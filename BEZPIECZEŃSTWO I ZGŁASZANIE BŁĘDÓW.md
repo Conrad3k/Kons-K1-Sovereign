@@ -1,5 +1,8 @@
 # Polityka Bezpieczeństwa i Zgłaszanie Błędów
 
+K1 ma za sobą i przed sobą wiele audytów bezpieczeństwa. Nic jednak nie jest w stanie zastąpić prawdziwego użytkownika, dlatego 
+gorąco zachęcamy do zgłaszania nam błędów i luk napotkanych podczas użytkowania systemu.
+
 ## Wspierane Wersje
 
 | Wersja | Wsparcie                     |
