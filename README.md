@@ -1,7 +1,13 @@
 # Kons K1 "Sovereign"
 Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source". 
 
-Stworzony wraz z Agentami LLM, pod nadzorem Konrada Wieczorka, legitymizującego się pseudonimem "Conrad3k"
+Kod własny systemu został napisany przez następujące modele LLM: 
+
+- Claude Opus 5.5, na poziomie wysiłku "High" - Odpowiada za cały fundament systemu - Nadzorcę, grafikę i jego wbudowane aplikacje.
+- Claude Fable 5.2, na poziomie wysiłku "High" - Wykonał pierwszy audyt, w trakcie prac nad wersją 0.10.0
+- GPT-6 Astra, na poziomie "Very High" - Pomagał w tworzeniu planu implementacji akceleracji GPU.
+
+Projekt jest nadzorowany przez Konrada Wieczorka, legitymizującego się pseudonimem "Conrad3k", który również jest właścicielem i opiekunem systemu Kons.
 
 Znalazłeś Błąd? Koniecznie przeczytaj "BEZPIECZEŃSTWO I ZGŁASZANIE BŁĘDÓW"
 
@@ -9,10 +15,10 @@ Znalazłeś Błąd? Koniecznie przeczytaj "BEZPIECZEŃSTWO I ZGŁASZANIE BŁĘD�
 
 | Wersja Systemu  | Status Wsparcia |
 | ------          | --------------- |
-| VX.X.X          | Wspierane       |
+| V0.X.X          | Wspierane       |
 
 ## Etap Rozwoju i Dalsza Wizja
 
 K1 znajduje się obecnie w finalnej fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0 - Po wydaniu, aktualizacje zabezpieczeń będą dostarczane zarówno w sposób automatyczny przez wbudowanego Robota (Jądro, Przeglądarka), jak i przez twórców projektu. 
 
-Zakończenie wsparcia dla systemu nie ma obecnie planowanej daty. Chcemy wspierać i rozwijać go w jak najdłuższym horyzoncie czasowym, a jeśli się to zmieni, poinformujemy o tym zarówno w repozytorium, jak i komunikatem w samym K1. 
+Zakończenie wsparcia dla systemu nie ma obecnie planowanej daty. Chcemy wspierać i rozwijać go w jak najdłuższym horyzoncie czasowym, a jeśli się to zmieni, poinformujemy użytowników zarówno w repozytorium, jak i komunikatem w samym K1. 
