@@ -1,5 +1,5 @@
 # Kons K1 "Sovereign"
-Bezpieczny, Publiczny i Niezależny System Operacyjny na bazie Jądra Linuxa.
+Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source". 
 
 Stworzony wraz z Agentami LLM, pod nadzorem Konrada Wieczorka, legitymizującego się pseudonimem "Conrad3k"
 
