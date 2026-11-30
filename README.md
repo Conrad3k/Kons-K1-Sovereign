@@ -1,5 +1,5 @@
 # Kons K1 "Sovereign"
-Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source". 
+Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source", na licencji Apache V2.0. 
 
 Kod własny systemu został napisany przez następujące modele LLM: 
 
