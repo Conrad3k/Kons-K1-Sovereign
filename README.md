@@ -3,6 +3,8 @@ Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source".
 
 Stworzony wraz z Agentami LLM, pod nadzorem Konrada Wieczorka, legitymizującego się pseudonimem "Conrad3k"
 
+Znalazłeś Błąd? Koniecznie przeczytaj "BEZPIECZEŃSTWO I ZGŁASZANIE BŁĘDÓOW"
+
 ## Wspierane Wersje
 
 | Wersja Systemu  | Status Wsparcia |
