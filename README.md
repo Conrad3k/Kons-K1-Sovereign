@@ -1,6 +1,15 @@
 # Kons K1 "Sovereign"
 Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source", na licencji Apache V2.0. 
 
+## Wymagania Sprzętowe
+By odpalić K1, komputer musi:
+
+- Posiadać 64-bitowy procesor w architekturze X86.
+- Mieć uruchomioną funkcję wirtualizacji w BIOSie (bez tego nie odpali aplikacji trzecich, takich jak przeglądarki).
+- Posiadać minimum 2GB pamięci RAM.
+- Mieć przynajmniej 20GB miejsca na dysku.
+- Zalecane jest wsparcie funkcji Secure Boot.
+  
 ## Kod i Sztuczna Inteligencja
 Kod własny systemu został napisany przez następujące modele LLM: 
 
