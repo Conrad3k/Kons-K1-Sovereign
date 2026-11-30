@@ -5,7 +5,7 @@
 | Wersja | Wsparcie                     |
 | ------ | ---------------------------- |
 | 0.x.x  | Wspierana aż do wydania 1.0.0|
-
+| 1.x.x  | Wspierana od momentu wydania |
 
 ## Zgłaszanie Luk w Zabezpieczeniach oraz Błędów
 
