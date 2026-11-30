@@ -1,6 +1,7 @@
 # Polityka Bezpieczeństwa i Zgłaszanie Błędów
 
-K1 ma za sobą i przed sobą wiele audytów bezpieczeństwa. Nic jednak nie jest w stanie zastąpić prawdziwego użytkownika, dlatego 
+K1 ma za sobą i przed sobą wiele audytów bezpieczeństwa. 
+Nic jednak nie jest w stanie zastąpić prawdziwego użytkownika, dlatego 
 gorąco zachęcamy do zgłaszania nam błędów i luk napotkanych podczas użytkowania systemu.
 
 ## Wspierane Wersje
@@ -21,4 +22,5 @@ Jeśli napotkałeś błąd bądź lukę w zabezpieczeniach K1:
 ---> Zgłoszenie powinno zawierać: 
 
 1. Specyfikację sprzętu, na którym problem występuje; Procesor, pamięć RAM, rozdzielczość ekranu, karta graficzna.
-2. Wersję K1 - Najlepiej, żeby była to wersja aktualna w chwili powstania zgłoszenia.
+2. Jeśli urządzenie, na którym występuje błąd/luka to laptop, prosimy o podanie jego producenta oraz modelu.
+3. Wersję K1 - Najlepiej, żeby była to wersja aktualna w chwili powstania zgłoszenia. 
