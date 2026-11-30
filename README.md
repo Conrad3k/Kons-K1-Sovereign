@@ -1,6 +1,7 @@
 # Kons K1 "Sovereign"
 Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source", na licencji Apache V2.0. 
 
+## Kod i Sztuczna Inteligencja
 Kod własny systemu został napisany przez następujące modele LLM: 
 
 - Claude Opus 5.5, na poziomie wysiłku "High" - Odpowiada za cały fundament systemu - Nadzorcę, grafikę i jego wbudowane aplikacje.
