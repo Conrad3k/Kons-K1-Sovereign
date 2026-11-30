@@ -19,7 +19,7 @@ Kod własny systemu został napisany przez następujące modele LLM:
 
 Projekt jest nadzorowany przez Konrada Wieczorka, legitymizującego się pseudonimem "Conrad3k", który również jest właścicielem i opiekunem systemu Kons.
 
-Znalazłeś Błąd? Koniecznie przeczytaj "BEZPIECZEŃSTWO I ZGŁASZANIE BŁĘDÓW"
+Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
 
 ## Wspierane Wersje
 
