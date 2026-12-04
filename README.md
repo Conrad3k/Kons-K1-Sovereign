@@ -29,7 +29,7 @@ Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
 
 ## Aktualizacje to Fundament Bezpieczeństwa
 
-Przeprowadzamy je automatycznie, gdy tylko pojawi się nowe stabilne wydanie zarówno Jądra Linuxa, jak i wbudowanej przeglądarki Firefox - za pomocą robota.
+Przeprowadzamy je automatycznie, gdy tylko pojawi się nowe stabilne wydanie zarówno Jądra Linuxa, jak i wbudowanej przeglądarki Firefox - za pomocą robota. Równolegle, K1 jest testowany pod kątem luk w kodzie własnym jak i kolejnych sposobów izolacji wrażliwych danych użytkownika. 
 
 ## Etap Rozwoju i Dalsza Wizja
 
