@@ -36,3 +36,9 @@ Przeprowadzamy je automatycznie, gdy tylko pojawi się nowe stabilne wydanie zar
 K1 znajduje się obecnie w finalnej fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0. Dodawane są też ostatnie funkcje. Po wydaniu, aktualizacje zabezpieczeń będą dostarczane zarówno w sposób automatyczny przez wbudowanego Robota (Jądro, Przeglądarka), jak i przez twórców projektu. 
 
 Zakończenie wsparcia dla systemu nie ma obecnie planowanej daty. Chcemy wspierać i rozwijać go w jak najdłuższym horyzoncie czasowym, a jeśli się to zmieni, poinformujemy użytowników zarówno w repozytorium, jak i komunikatem w samym K1. 
+
+## Bezpieczeństwo, Dług Techniczny i Vibe-Coding
+
+Projekt o takiej skali, pisany przez modele językowe rośnie w wielkości astronomicznie szybko, a co za tym idzie, rośnie też ilość potencjalnych luk w zabezpieczeniach. By temu zaradzić, wypracowaliśmy żelazną zasadę testów oraz audytów, które - w połączeniu z dedykowanymi skillami - mają na celu gruntowną weryfikację każdej nowo dodanej funkcji i funkcjonalności. 
+
+Każda funkcja w kodzie posiada dokumentację. To umożliwia szybkie zrozumienie, co odpowiada za co, minimalizując jednocześnie przyrost technicznego długu. Osobno przeprowadzane są też sesje, w których minimalizowana jest ilość zbędnych współzależności funkcji.
