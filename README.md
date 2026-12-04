@@ -29,6 +29,6 @@ Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
 
 ## Etap Rozwoju i Dalsza Wizja
 
-K1 znajduje się obecnie w finalnej fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0 - Po wydaniu, aktualizacje zabezpieczeń będą dostarczane zarówno w sposób automatyczny przez wbudowanego Robota (Jądro, Przeglądarka), jak i przez twórców projektu. 
+K1 znajduje się obecnie w finalnej fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0. Dodawane są też ostatnie funkcje. Po wydaniu, aktualizacje zabezpieczeń będą dostarczane zarówno w sposób automatyczny przez wbudowanego Robota (Jądro, Przeglądarka), jak i przez twórców projektu. 
 
 Zakończenie wsparcia dla systemu nie ma obecnie planowanej daty. Chcemy wspierać i rozwijać go w jak najdłuższym horyzoncie czasowym, a jeśli się to zmieni, poinformujemy użytowników zarówno w repozytorium, jak i komunikatem w samym K1. 
