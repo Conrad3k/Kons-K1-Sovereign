@@ -27,6 +27,10 @@ Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
 | ------          | --------------- |
 | V0.X.X          | Wspierane       |
 
+## Aktualizacje to Fundament Bezpieczeństwa
+
+Przeprowadzamy je automatycznie, gdy tylko pojawi się nowe stabilne wydanie zarówno Jądra Linuxa, jak i wbudowanej przeglądarki Firefox - za pomocą robota.
+
 ## Etap Rozwoju i Dalsza Wizja
 
 K1 znajduje się obecnie w finalnej fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0. Dodawane są też ostatnie funkcje. Po wydaniu, aktualizacje zabezpieczeń będą dostarczane zarówno w sposób automatyczny przez wbudowanego Robota (Jądro, Przeglądarka), jak i przez twórców projektu. 
