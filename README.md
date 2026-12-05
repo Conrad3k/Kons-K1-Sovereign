@@ -17,6 +17,8 @@ Kod własny systemu został napisany przez następujące modele LLM:
 - Claude Fable 5.2, na poziomie wysiłku "High" - Wykonał pierwszy audyt, w trakcie prac nad wersją 0.10.0
 - GPT-6 Astra, na poziomie wysiłku "Very High" - Pomagał w tworzeniu planu implementacji akceleracji GPU.
 - Gemini 4 Neon, na poziomie wysiłku "High" - Szeroko-zakrojony audyt całego kodu za pomocą wielu sub-agentów. Znalezienie kilku krytycznych, i wielu istotnych błędów.
+
+  
 Projekt jest nadzorowany przez Konrada Wieczorka, legitymizującego się pseudonimem "Conrad3k", który również jest właścicielem i opiekunem systemu Kons.
 
 Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
