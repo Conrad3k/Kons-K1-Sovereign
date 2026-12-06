@@ -288,7 +288,7 @@ jobs:
           p, w, podpis, repo = sys.argv[1:5]
           czesci = re.split(r"^## \[(\d+\.\d+\.\d+)\][^\n]*\n", open(p, encoding="utf-8").read(), flags=re.M)
           wpis = next((czesci[i + 1] for i in range(1, len(czesci) - 1, 2) if czesci[i] == w), "")
-          wpis = re.sub(r"^#### ", "##### ", re.sub(r"^### ", "#### ", wpis.strip(), flags=re.M), flags=re.M)
+          wpis = re.sub(r"^Opis w K1:.*?(?:\n[ \t]*\n|\Z)", "", wpis.strip(), flags=re.M | re.S)  # K1's own one-liner
           print(f"## Kons K1 {w}\n\n{wpis}\n\n### Pliki wydania\n")
           print("| Plik | Przeznaczenie |\n|---|---|")
           print(f"| `k1-{w}-usb.img.xz` | obraz na pendrive (co najmniej 2 GB) dla laptopa z UEFI: system i zaszyfrowane miejsce na dane; nagrywanie: Rufus albo balenaEtcher |")
