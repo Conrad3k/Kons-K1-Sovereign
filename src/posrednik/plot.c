@@ -90,17 +90,22 @@ static int wolne(void)
     return NIC;
 }
 
-/* No room: the broker waits for the first fences of the timelines (the guest waits for them anyway). */
+/* No room: the broker waits for the first fences of the timelines (the guest waits for them anyway). 0.20.0 (the GPU
+ * report, G1): what waits for the client goes on going meanwhile — the answers to earlier fences (POSR_PLOT_GOTOWY) used
+ * to stay in the queue until a fence was done, and the guest waited for them. */
 static int miejsce(void)
 {
-    struct pollfd p[K1_POSR_PLOTY_MAKS];
+    struct pollfd p[1 + K1_POSR_PLOTY_MAKS];
     int i;
     plot_pelno++;
     while ((i = wolne()) == NIC) {
-        int n = plot_deskryptory(p, (int)K1_POSR_PLOTY_MAKS);
-        if (poll(p, (nfds_t)n, -1) < 0 && errno != EINTR)
+        int n = plot_deskryptory(p + 1, (int)K1_POSR_PLOTY_MAKS);
+        p[0] = (struct pollfd){ wysylka_czeka() ? FD_KLIENT : -1, POLLOUT, 0 }; /* -1: poll leaves it out */
+        if (poll(p, (nfds_t)(1 + n), -1) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll płotów: %s", strerror(errno));
-        plot_gotowe(p, n);
+        if (p[0].revents & (POLLOUT | POLLERR | POLLHUP))
+            wysylka_pchnij(0);
+        plot_gotowe(p + 1, n);
     }
     return i;
 }

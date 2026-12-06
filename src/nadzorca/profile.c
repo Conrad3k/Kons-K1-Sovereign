@@ -162,13 +162,15 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
 
 /* the graphics broker (k1_posrednik.h, T14): the card's buffers up to K1_POSR_PAMIEC (charged to the cgroup of the
  * process that fills them — the broker when the card binds them, the VMM when the guest touches them through its mapping:
- * S26, plan T14) + 32 MiB: the code, its copy of a stream (1 MiB), the window and the shared memory (2 MiB), the table of
- * buffers. RLIMIT_FSIZE 0: it grows no file. Files (0.16.5, the GPU report S3): 1024 — K1_POSR_GOSCIE render nodes of
+ * S26, plan T14) + K1_POSR_ZAPAS: the code, its copy of a stream (1 MiB), the window and the shared memory (2 MiB), the
+ * table of buffers, the card driver's own allocations (0.20.0: 128 MiB, before 32). A zone's broker gets more for its
+ * buffers when the computer has it (karta.c: k1_posr_pamiec — 0.20.0, the GPU report G2). RLIMIT_FSIZE 0: it grows no
+ * file. Files (0.16.5, the GPU report S3; 0.20.0, G3: 4096, before 1024) — K1_POSR_GOSCIE render nodes of
  * the guest contexts (amdgpu, 0.14.8 step 5), the last fence of each timeline (K1_POSR_GOSCIE × K1_POSR_PIERSCIENIE at
  * most), K1_POSR_PLOTY_MAKS fences waited for and the dma-bufs waiting in its queue to the VMM; without a fd left an
  * amdgpu batch is waited for in place (amd_cs.c), i915 refuses the batch. */
 #define KLATKA_POSREDNIK .wywolania = sc_posrednik, .warunki = wa_ekran, .n_warunkow = N(wa_ekran), \
-                         .pamiec = K1_POSR_PAMIEC + (32u << 20), .pliki = 1024,                                        \
+                         .pamiec = K1_POSR_PAMIEC + K1_POSR_ZAPAS, .pliki = 4096,                                      \
                          .rozmiar_pliku = 0
 
 const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
@@ -189,9 +191,10 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
 #undef X_APL
     /* zones (k1_uslugi.h K1_STREFY): a thread per processor, the watchman's (strefa/stroz.c), the disk's (strefa/dane.c,
      * 0.10.0 step 5), the notifications' (strefa/powiadomienia.c, 0.11.2: with an eventfd per queue of each device — at
-     * most 9 devices × 4 queues, hence 36 more descriptors), the bridge's of fast graphics (strefa/gpu_lacze.c, 0.10.9
+     * most 9 devices × 4 queues, hence 36 more descriptors; 0.20.0, the GPU report G3: + 512 for the dma-bufs and
+     * shared memories of fast graphics), the bridge's of fast graphics (strefa/gpu_lacze.c, 0.10.9
      * step 6 — only with a graphics broker;
-     * then nadzorca also adds K1_POSR_PAMIEC to its memory: strefy.c) + 1 task KVM makes in the machine's process itself
+     * then nadzorca also adds the zone's card memory to its memory: strefy.c) + 1 task KVM makes in the machine's process itself
      * (the recovery of large pages: a vhost_task,
      * arch/x86/kvm/mmu/mmu.c — counted by the pids controller); the guest's memory + 184 MiB (the resources of
      * virtio-gpu, up to 96 MiB, the window, the VMM itself, KVM's structures; the disk's cache of 16 MiB and its
@@ -201,7 +204,7 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
 #define X_Z(n, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, ...)                                 \
     [profil_] = { .nazwa = "strefa-" #nr_, .uid = uid_, .wywolania = sc_strefa, .n_wywolan = N(sc_strefa),          \
                   .warunki = wa_strefa, .n_warunkow = N(wa_strefa), .pamiec = ((uint64_t)(pamiec_) + 184u) << 20,     \
-                  .watki = (procesory_) + 6, .pliki = 64 + K1_STREFA_POLACZENIA_MAKS + 8 + 36,                        \
+                  .watki = (procesory_) + 6, .pliki = 64 + K1_STREFA_POLACZENIA_MAKS + 8 + 36 + 512,                  \
                   .rozmiar_pliku = (uint64_t)(pamiec_) << 20 },
     K1_STREFY(X_Z)
 #undef X_Z

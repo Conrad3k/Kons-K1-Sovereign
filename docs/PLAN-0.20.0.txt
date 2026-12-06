@@ -1,0 +1,80 @@
+K1 0.20.0 — SZYBKA GRAFIKA BEZ WYWROTEK I RAMKA W KOLORZE APLIKACJI
+=====================================================================
+
+Temat wersji MINOR (decyzja właściciela, 2026-12-06): pierwszy temat po przeprowadzce (ADR 0085).
+  1. Szybka grafika (przeglądarka i Discord z kartą) bywa niestabilna, ciężkie strony i gry HTML5/WebGL ją przewracają,
+     zmiana rozmiaru okna potrafi ją zepsuć. Podstawa: raport właściciela „Audyt mechanizmu akceleracji GPU w
+     przeglądarce i strefach” (Gemini, 2026-12-06, wersja 0.18.1, 15 stron) — znaleziska G1–G6, R1–R5, O1–O7.
+  2. Okna aplikacji trzecich (strefy: przeglądarka, Discord, aplikacje ze Sklepu) — pasek tytułu w kolorze górnej
+     krawędzi tego, co aplikacja pokazuje; zmienia się „w locie”, z przejściem, bez marnowania procesora (ADR 0086).
+  3. K1 nie pyta już starego repozytorium o nic (ADR 0087).
+Jeden czat, jeden PR, wydanie 0.20.0 na końcu (zakres zamrożony; nowe pomysły → „Później”).
+
+0. Robot i wydania
+------------------
+Robot (ADR 0047) może wydać w trakcie wersję PATCH 0.19.x — przed scaleniem sprawdzić VERSION na main; 0.20.0 jest
+MINOR, więc numer się nie zmienia. Otwarte PR-y Dependabota (akcje GitHuba) — prowadzi je inny czat; CI tego planu
+rusza dopiero po nich.
+
+1. Raport a kod — co się potwierdziło
+-------------------------------------
+Raport pisano dla 0.18.1 (poprzednie repozytorium); numery wierszy się przesunęły. Sprawdzono każde znalezisko w kodzie
+0.19.1:
+  Potwierdzone i poprawiane w tej wersji:
+    R1  VMM odrzucał klatkę starego rozmiaru (SET_SCANOUT_BLOB większy niż okno → błąd virtio-gpu), a kompozytor strefy
+        po jednym takim błędzie składał ten bufor procesorem do końca jego życia (`bez_ekranu`).
+    R3  po zmianie rozmiaru kompozytor nie wysyłał klientom nowego trybu `wl_output` (GTK/Firefox liczą z niego
+        największy rozmiar okna i miejsce menu); `kms.c` przy nieudanym nowym buforze gubił bufor „dumb” (wyciek).
+    R4  jedno odrzucone zatwierdzenie atomowe wyłączało warstwę karty na zawsze; zmiana położenia okna nie powtarzała
+        próby TEST_ONLY.
+    R5  `set_window_geometry` z zerem w trakcie zmiany rozmiaru kończył Firefoksa błędem protokołu.
+    G1  pośrednik czekający na płoty (`plot.c: miejsce()`) nie wypychał kolejki do VMM-a; bufor amdgpu bez wolnego
+        deskryptora czekał w miejscu bez limitu (`INT64_MAX`).
+    G2  768 MiB na bufory karty strefy niezależnie od komputera; zapas klatki pośrednika 32 MiB.
+    G3  limity deskryptorów: pośrednik 1024, VMM 236 — za ciasno przy grze z wieloma buforami.
+    G4  blob_id ≥ 2³¹ przechodził przez VMM, a pośrednik odrzucał komunikat bez odpowiedzi → 10 s ciszy → koniec szybkiej
+        grafiki strefy; kilka kawałków FENCE w jednym CS_SUBMIT.
+    G5  kompozytor strefy: kolejka deskryptorów 28 i bufor wyjścia 256 KiB — pełne kończyły klienta.
+    O2  kompozytor mapował każdy bufor karty (VIRTGPU_MAP = miejsce pamięci KVM + kawałek okna 1 GiB), także te, które
+        idą prosto na ekran i których procesor gościa nigdy nie czyta.
+    O6  MAP_BLOB przeszukiwał 16 384 zasoby przy każdym mapowaniu.
+  Nieprawdziwe albo już poprawione:
+    R2.3 `failed` po `create_immed` — protokół linux-dmabuf wprost na to pozwala (nieważny wl_buffer + „failed”).
+    R2.4 Firefox bez zapasowego WebRendera — przy błędzie karty Firefox sam przechodzi na procesor; K1 nie ma tu
+         czego zmieniać (wymuszenie WebRender dotyczy tylko listy blokowanych sterowników).
+    R1 (ekran) bufory starego rozmiaru — ekran pomija już klatkę większą niż okno po cichu (0.18.0); bufory zwalnia, gdy
+         numer dostaje inny bufor.
+  Przeniesione do „Później” (przebudowa — osobna wersja, ADR): O1 stałe okno KVM, O3 podwójne PRIME na AMD, O4 trwały
+  syncobj, O5 pierścień w pamięci wspólnej zamiast komunikatów, O7 tempo klatek od ekranu K1 i bez VIRTGPU_WAIT,
+  G6 osobny wątek dekodera filmów, rozbicie `gpu_lacze.c`, kontekstów gościa 16 i kolejka virtio 512.
+
+2. Kroki (jeden PR)
+-------------------
+  [x] 1. Plan, ADR 0086 (ramka w kolorze aplikacji), ADR 0087 (jedno źródło wydań).
+  [ ] 2. Zmiana rozmiaru (R1, R3, R4, R5): VMM przyjmuje klatkę starego rozmiaru bez błędu i jej nie pokazuje;
+         kompozytor wysyła `wl_output.mode` + `done` po zmianie; `kms.c` sprząta po nieudanym buforze; warstwa karty —
+         odrzucone zatwierdzenie wyłącza warstwę tylko dla tego bufora, próba TEST_ONLY także po zmianie położenia
+         i rozmiaru; `set_window_geometry` z zerem pomijany, nie błąd.
+  [ ] 3. Obciążenie (G1–G5, O2, O6): pośrednik wypycha kolejkę także w czasie czekania na płot; bufor amdgpu bez
+         deskryptora czeka najwyżej 2 s; limity deskryptorów: pośrednik 4096, VMM + 512; pamięć buforów karty strefy
+         zależna od komputera (1/4 pamięci, od 768 MiB do 4 GiB — nadzorca podaje ją pośrednikowi i VMM-owi), zapas
+         pośrednika 128 MiB; VMM odrzuca blob_id ≥ 2³¹ od razu; jeden FENCE na zgłoszenie; kompozytor: 64 deskryptory
+         w kolejce, 1 MiB bufora wyjścia; kompozytor mapuje bufor karty dopiero, gdy pierwszy raz musi go czytać; MAP_BLOB
+         sprawdza nakładanie tylko na zmapowanych.
+  [ ] 4. Ramka okna strefy w kolorze górnej krawędzi obrazu (ADR 0086).
+  [ ] 5. Źródła wydań: tylko Kons-K1-Sovereign (ADR 0087).
+  [ ] 6. Testy: host (nowe: kolor ramki, VMM — blob_id i stary rozmiar, posrednik_amd — dwa FENCE), test-m1, test-strefa
+         (ramka), wzorce ramki (nowe obrazy — prośba właściciela, „przed / po” w raporcie), CI na PR-ze.
+  [ ] 7. Wydanie 0.20.0.
+
+3. Testy właściciela na sprzęcie (po wydaniu — DO_ZROBIENIA punkt 4)
+-------------------------------------------------------------------
+  Zephyrus i IdeaPad, szybka grafika włączona: ciężka strona i gra WebGL 10 minut; zmiana rozmiaru okna, maksymalizacja
+  i powrót 50 razy w czasie gry — przeglądarka nie zamyka się i dalej rysuje kartą; Discord i przeglądarka — kolor paska
+  tytułu idzie za górą aplikacji (karta z inną stroną, motyw jasny/ciemny), przejście płynne.
+
+4. Później (z raportu, poza tą wersją)
+--------------------------------------
+  O1, O3, O4, O5, O7, G6, rozbicie mostu na moduły (rysunek 3 raportu) — przebudowa z ADR; po pomiarach 0.20.0 na
+  Zephyrusie i IdeaPadzie (raport z Ustawień → Informacje: K1-POSREDNIK, K1-EKRAN „pomiar okien stref”).
+  Przełącznik „Ramka w kolorze aplikacji” w Ustawieniach → Wygląd — jeśli właściciel zechce wybór.

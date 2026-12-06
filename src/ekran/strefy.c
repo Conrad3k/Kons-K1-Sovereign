@@ -16,6 +16,7 @@
 #include "ekran.h"
 #include "k1_log.h"
 #include "k1_okno.h"
+#include "k1_ramka.h"
 #include "k1_rysuj.h"
 
 #define OBWODKA 3   /* the outline */
@@ -158,17 +159,37 @@ static void rysuj_przycisk(struct k1_obraz *o, const struct pow *p, const struct
     k1_ikona(o, ik, x + 6, y + 6, 16, k1_kolor(m->tekst2, 255));
 }
 
+/* 0.20.0 (ADR 0086): the colours of the bar — the colour of the app's top edge (strefy_kolor.c; without focus a little
+ * towards the theme's background), and on it the text, icons and buttons of the light or the dark theme, whichever
+ * reads better on it; before the first sample the theme's own. 1: the bar has the app's colour. */
+static int barwy(const struct pow *p, int fokus, struct k1_motyw *mk)
+{
+    const struct k1_motyw *motyw = k1_motyw(s.ust[K1_UST_MOTYW]);
+    uint32_t pasek;
+    *mk = *motyw;
+    if (!strefy_kolor((int)(p - s.p), &pasek))
+        return 0;
+    if (!fokus)
+        pasek = mieszaj(pasek, motyw->tlo, 60);
+    *mk = *k1_motyw(!k1_ramka_jasna(pasek));
+    mk->tlo = pasek;
+    mk->najechanie = mieszaj(pasek, mk->tekst, 28);
+    return 1;
+}
+
 /* 0.10.7 step 4 (ADR 0048, the owner's D1: sketch A): the frame of a K1 window — the theme's background, a hairline,
  * the title in the colours of text — and the session's colour in one place: a 10 px dot before the session's name
  * (0.17.0, ADR 0082: no coloured line under the bar any more — the bar looks exactly like a K1 window's). The outline
- * keeps its 3 px, in the window's background (the edges' grips and the sizes the VMM counts on stay as they were). */
+ * keeps its 3 px, in the window's background (the edges' grips and the sizes the VMM counts on stay as they were).
+ * 0.20.0 (ADR 0086): the background in the colour of the app (barwy), the dot with a thin ring in the text's colour. */
 void strefa_ramka(const struct pow *p, const struct prost *r)
 {
-    const struct k1_motyw *m = k1_motyw(s.ust[K1_UST_MOTYW]);
+    struct k1_motyw mk;
+    const struct k1_motyw *m = &mk;
     const struct k1_strefa_opis *z = opis(p);
     struct k1_obraz o = wycinek(r);
     struct prost f = strefa_obszar(p);
-    int fokus = (int)(p - s.p) == s.fokus;
+    int fokus = (int)(p - s.p) == s.fokus, kolorowy = barwy(p, fokus, &mk);
     uint32_t k = kolor(p), napis = k1_kolor(fokus ? m->tekst : m->tekst3, 255);
     float x = (float)(f.x - r->x), y = (float)(f.y - r->y), promien = p->maks ? 0 : PROMIEN;
     char przed[64], sesja[K1_STREFA_NAZWA_MAKS + 1], po[K1_STREFA_NAZWA_MAKS + 32];
@@ -186,6 +207,8 @@ void strefa_ramka(const struct pow *p, const struct prost *r)
     kon = (int32_t)x + ob + 36 + szer;
     tx += k1_tekst(&o, K1_CZ_TEKST_MOCNA, tx, ty, przed, napis, szer);
     if (tx + 16 < kon) { /* the dot, the session's name, the mark of fast graphics (D7), the rest */
+        if (kolorowy) /* the ring: the dot stays visible on a bar of the session's own colour */
+            k1_kolo(&o, (float)tx + 5, (float)ty - 5, 6.5f, k1_kolor(m->tekst, 140));
         k1_kolo(&o, (float)tx + 5, (float)ty - 5, 5, k1_kolor(k, 255));
         tx += 16;
         tx += k1_tekst(&o, K1_CZ_TEKST_MOCNA, tx, ty, sesja, napis, kon - tx);

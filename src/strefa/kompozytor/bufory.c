@@ -26,7 +26,8 @@ void pula_pusc(struct pula *p)
 {
     if (--p->odwolania > 0)
         return;
-    munmap(p->mapa, p->rozmiar);
+    if (p->mapa != NULL) /* a buffer of the card the scene never read: never mapped (0.20.0) */
+        munmap(p->mapa, p->rozmiar);
     free(p);
 }
 
@@ -52,7 +53,7 @@ static void s_utworz_pule(struct klient *k, struct obiekt *o, union arg *a)
         munmap(m, (size_t)a[2].i);
         return;
     }
-    *p = (struct pula){ m, (size_t)a[2].i, -1, 1 };
+    *p = (struct pula){ m, (size_t)a[2].i, -1, 1, 0 };
     n->dane = p;
 }
 

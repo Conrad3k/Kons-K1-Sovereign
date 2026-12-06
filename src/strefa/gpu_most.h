@@ -114,7 +114,7 @@ struct most {
     struct most_capset caps;
     uint32_t ctx[K1_POSR_GOSCIE + 1]; /* the guest's virtio-gpu context of each guest context (0: free) */
     struct most_zasob zasoby[K1_POSR_ZASOBY_MAKS];
-    uint8_t sloty[MOST_MAPY_MAKS];
+    uint16_t sloty[MOST_MAPY_MAKS];  /* the resource mapped in each slot (0: free; 0.20.0 — O6) */
     uint64_t okno_baza;               /* the host-visible region's guest address (most_okno_baza; most_start: the
                                        * smallest, MOST_OKNO_BAZA) */
     int padl;                         /* the broker ended (a crash, a hang): every 3D command fails, fences are done */

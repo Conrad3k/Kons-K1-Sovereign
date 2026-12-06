@@ -34,6 +34,10 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
         (termin ogłoszenia); potem — aktualizacja z pendrive'a (Ustawienia → Aktualizacje)
     [!] Discord usunięty przez wersje sprzed 0.19.0 (błąd spisu Sklepu) — raz zainstalować ponownie w Sklepie
 
+0.20.0 (2026-12-06, prośba właściciela) — plan: docs/PLAN-0.20.0.txt
+    [w toku: Claude, gałąź claude/adoring-cerf-1ts2bw] stabilniejsza szybka grafika (raport o akceleracji GPU),
+        ramka okna strefy w kolorze aplikacji (ADR 0086), jedno źródło wydań (ADR 0087)
+
 Zostało z poprzednich wersji (do zrobienia przy okazji):
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
     [ ] z raportu GPU 0.15.7 i audytu szybkiej grafiki 0.15.5 — „Później” w punkcie 3 („Strefy i przeglądarka”), po

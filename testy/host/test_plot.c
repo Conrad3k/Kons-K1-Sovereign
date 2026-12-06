@@ -33,6 +33,20 @@ void wyslij(struct k1_komunikat k, int fd)
     }
 }
 
+/* 0.20.0 (G1): plot.c pushes the queue to the client while it waits for a fence — nothing waits here */
+static unsigned pchniete;
+
+int wysylka_czeka(void)
+{
+    return 0;
+}
+
+void wysylka_pchnij(int czekaj)
+{
+    (void)czekaj;
+    pchniete++;
+}
+
 static int winny(uint32_t g, uint32_t ctx)
 {
     (void)g;

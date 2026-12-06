@@ -324,6 +324,10 @@ static void t_cs(void)
     pole16(40, K1_POSR_AMD_CHUNK_FENCE), pole16(42, 2), pole32(o + 16, 4); /* no IB at all: two fences */
     pole16(48, K1_POSR_AMD_CHUNK_FENCE);
     EXPECT(spr() == K1_POSR_BLAD_POLE);
+    o = zgloszenie(1); /* 0.20.0 (G4): an IB and two good fences — still only one */
+    EXPECT(spr() == 0);
+    pole16(56, K1_POSR_AMD_CHUNK_FENCE), pole16(58, 2), pole32(60, 48); /* the same fence's bytes once more */
+    EXPECT(spr() == K1_POSR_BLAD_POLE);
     o = zgloszenie(0);
     pole32(52, 0xfffffff0u); /* a chunk beyond the request */
     EXPECT(spr() == K1_POSR_BLAD_FORMAT);

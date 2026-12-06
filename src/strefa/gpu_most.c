@@ -192,7 +192,7 @@ static uint32_t nowy(struct most *m, const struct virtio_gpu_resource_create_blo
     if (m->padl || b->blob_mem != VIRTIO_GPU_BLOB_MEM_HOST3D || b->nr_entries != 0 || b->size == 0 ||
         b->size % STRONA != 0 || b->size > K1_POSR_BUFOR_MAKS ||
         (b->blob_flags & ~(uint32_t)(VIRTIO_GPU_BLOB_FLAG_USE_MAPPABLE | VIRTIO_GPU_BLOB_FLAG_USE_SHAREABLE)) != 0 ||
-        b->blob_id > UINT32_MAX ||
+        b->blob_id > INT32_MAX || /* 0.20.0 (the GPU report, G4): the broker's POSR_BLOB a is a positive int32 */
         (b->blob_id == 0 && (b->size < K1_POSR_WSPOLNA_MIN || b->size > K1_POSR_WSPOLNA_MAKS)))
         return blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
     r = b->blob_id == 0 ? m->l->wspolna(m->l->ja, g, b->size, &fd)
@@ -223,14 +223,14 @@ static uint32_t mapuj(struct most *m, const struct virtio_gpu_resource_map_blob 
     if (m->padl || !z->mapowalny || z->slot != 0 || b->offset % STRONA != 0 || b->offset > MOST_OKNO_DL ||
         z->rozmiar > MOST_OKNO_DL - b->offset)
         return blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
-    for (uint32_t i = 1; i < K1_POSR_ZASOBY_MAKS; i++) {
-        const struct most_zasob *o = &m->zasoby[i];
-        if (o->slot != 0 && b->offset < o->gpa - m->okno_baza + o->rozmiar && o->gpa - m->okno_baza < b->offset + z->rozmiar)
+    for (uint32_t i = 0; i < MOST_MAPY_MAKS; i++) { /* 0.20.0 (the GPU report, O6): only the mapped ones, not all 16384 */
+        const struct most_zasob *o = &m->zasoby[m->sloty[i]];
+        if (m->sloty[i] == 0) {
+            slot = slot == 0 ? MOST_SLOT_PIERWSZY + i : slot;
+        } else if (b->offset < o->gpa - m->okno_baza + o->rozmiar && o->gpa - m->okno_baza < b->offset + z->rozmiar) {
             return blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
+        }
     }
-    for (uint32_t i = 0; i < MOST_MAPY_MAKS && slot == 0; i++)
-        if (!m->sloty[i])
-            slot = MOST_SLOT_PIERWSZY + i;
     if (slot == 0)
         return blad(m, odp, VIRTIO_GPU_RESP_ERR_OUT_OF_MEMORY);
     if (z->rodzaj != MOST_BUFOR) { /* a shared memory (of a DRM context or a film context): our memfd */
@@ -249,7 +249,7 @@ static uint32_t mapuj(struct most *m, const struct virtio_gpu_resource_map_blob 
     }
     if (z->rodzaj == MOST_BUFOR)
         m->l->zamknij(m->l->ja, fd); /* the mapping keeps the buffer */
-    m->sloty[slot - MOST_SLOT_PIERWSZY] = 1;
+    m->sloty[slot - MOST_SLOT_PIERWSZY] = (uint16_t)b->resource_id;
     z->slot = slot, z->gpa = m->okno_baza + b->offset, z->mapa = (uint8_t)mapa;
     memset(&info, 0, sizeof info);
     info.hdr.type = VIRTIO_GPU_RESP_OK_MAP_INFO;

@@ -101,8 +101,8 @@ class Serwer(http.server.BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_GET(self):
-        if self.path.startswith("/nowe/"):  # 0.19.0 (ADR 0085): K1's first source of releases — this server is it
-            self.path = self.path[len("/nowe"):]
+        if self.path.startswith("/k1/"):  # 0.20.0 (ADR 0087): K1's one source of releases — this server is it
+            self.path = self.path[len("/k1"):]
         if self.path == SCIEZKA_KAT:  # the catalog (0.14.6: its image is ready at once)
             dane["katalogi"] += 1
             return self.odpowiedz(200, KATALOG)

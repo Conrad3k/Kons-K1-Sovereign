@@ -32,8 +32,7 @@
 # okienka) i otwiera aplikację znowu ze starym (NEGATYWNE); potem dobry: pierwszy start, pierwszy obraz w oknie — nowy
 # zostaje, stary znika ze skarbca. Na końcu Ustawienia → Aplikacje → „Ze Sklepu”: karta aplikacji, „Pamięta”, „Usuń…”
 # z „Usuń też dane aplikacji” — po nazwach.
-# 0.19.0 (ADR 0085): serwer udaje dwa repozytoria (dwa źródła wydań): nowe (/nowe/) ma katalog, stare (/stare/) obrazy —
-# katalog K1 bierze z nowego (o stary nie pyta), obraz najpierw z nowego (404), potem ze starego.
+# 0.20.0 (ADR 0087): serwer udaje jedno repozytorium (/k1/) — jedno źródło wydań: katalog i obrazy z niego, nic poza nim.
 # Bez KVM (emulacja QEMU, kontener) — ten sam scenariusz, wolniej. Dowody: build/testy/sklep.log.
 . "$(dirname "$0")/wspolne.sh"
 serwer_8443 # the test server's port, one test at a time — before anything of the run is touched (wspolne.sh)
@@ -103,23 +102,17 @@ for c in PLIK:
 DRUGI_ZLE_DRZEWO = DRUGI[:bloki2 * 4096 + 40] + bytes([DRUGI[bloki2 * 4096 + 40] ^ 0x5A]) + DRUGI[bloki2 * 4096 + 41:]
 ODPOWIEDZI = [DOBRY, DOBRY[: bajty // 2], zmieniony(srodek + 100), zmieniony(bloki * 4096 + 40), DOBRY, DOBRY,
               DRUGI_ZLE_DRZEWO, DRUGI]
-dane = {"zapytania": [], "katalogi": 0, "katalog2": 0, "nowe_obrazy": 0, "stare_katalogi": 0}
+dane = {"zapytania": [], "katalogi": 0, "katalog2": 0, "poza": 0}
 
 class Serwer(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
     def do_GET(self):
-        # 0.19.0 (ADR 0085): two pretend repositories (K1's sources of releases, k1_wydania.h). The new one (/nowe/) has
-        # the catalog, the old one (/stare/) the images: the catalog never comes from the old one (the new one has the
-        # greater power), an image comes from the old one after the new one's 404
-        if self.path.startswith("/stare/") and self.path[len("/stare"):] == SCIEZKA_KAT:
-            dane["stare_katalogi"] += 1
+        # 0.20.0 (ADR 0087): one pretend repository (K1's one source of releases, k1_wydania.h)
+        if not self.path.startswith("/k1/"):
+            dane["poza"] += 1
             self.send_response(404); self.end_headers(); return
-        if self.path.startswith("/nowe/") and self.path[len("/nowe"):] != SCIEZKA_KAT:
-            dane["nowe_obrazy"] += 1
-            self.send_response(404); self.end_headers(); return
-        self.path = self.path[len("/nowe"):] if self.path.startswith("/nowe/") else \
-            self.path[len("/stare"):] if self.path.startswith("/stare/") else "/poza-repozytorium" + self.path
+        self.path = self.path[len("/k1"):]
         if self.path == SCIEZKA_KAT:  # 0.14.0 step 2a: the catalog — broken first, then good
             dane["katalogi"] += 1
             b = KATALOG2 if dane["katalog2"] else ZLY_KATALOG if dane["katalogi"] == 1 else KATALOG  # step 2b: the second
@@ -335,8 +328,7 @@ sprawdz("Ustawienia: „Usuń…” z „Usuń też dane aplikacji” — oba mi
 # when K1's check every minute came between them (CI 2026-12-05: exactly 4, the whole scenario passed)
 sprawdz("serwer: obraz aplikacji 8 razy, katalog co najmniej 4 razy",
         dane["zapytania"] == [SCIEZKA_OBR] * 8 and dane["katalogi"] >= 4, f"{dane['zapytania']} {dane['katalogi']}")
-sprawdz("dwa źródła wydań (0.19.0): katalog tylko z nowego repozytorium, obraz — po jego 404 — ze starego",
-        dane["stare_katalogi"] == 0 and dane["nowe_obrazy"] == 8, f"{dane['stare_katalogi']} {dane['nowe_obrazy']}")
+sprawdz("NEGATYWNY: jedno źródło wydań (0.20.0) — żadnego pytania poza nim", dane["poza"] == 0, dane["poza"])
 t = q.tekst()
 sprawdz("K1 żyje: bez paniki jądra, zabronionych wywołań i awarii usług", "Kernel panic" not in t and
         "zabronione wywołanie" not in t and "K1-TEST: sklep: koniec scenariusza" in t)

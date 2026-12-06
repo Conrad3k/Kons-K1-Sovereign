@@ -1,6 +1,6 @@
 # 0082. Ramka okna strefy bez kolorowej linii
 
-- Status: Przyjęty; wdrożony w 0.17.0
+- Status: Przyjęty; wdrożony w 0.17.0; kolor tła paska od 0.20.0 [korekta: ADR 0086]
 - Data: 2026-12-05
 - Dotyczy: ADR 0048 (ramka okna strefy: kolor sesji w kropce i linii pod paskiem — tu korekta: bez linii), ADR 0020
   p. 3 i ADR 0042 („Zaufana ramka”); RYZYKA R80; prośba właściciela z 2026-12-05 („usuń ten kolorowy pasek w oknach

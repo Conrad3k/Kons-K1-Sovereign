@@ -148,9 +148,7 @@ static void p_dodaj(struct klient *k, struct obiekt *o, union arg *a)
 static int importuj(struct parametry *p, int32_t w, int32_t h, uint32_t format, struct pula **pula, uint32_t *uchwyt)
 {
     struct drm_prime_handle pr = { .fd = p->fd };
-    struct drm_virtgpu_map m = { 0 };
     off_t rozmiar;
-    void *mapa;
     if (w <= 0 || h <= 0 || w > POWIERZCHNIA_MAKS || h > POWIERZCHNIA_MAKS)
         return P_ROZMIAR;
     if (format != XR24 && format != AR24)
@@ -161,17 +159,12 @@ static int importuj(struct parametry *p, int32_t w, int32_t h, uint32_t format, 
         return P_POZA;
     if (io(DRM_IOCTL_PRIME_FD_TO_HANDLE, &pr) != 0)
         return P_NIEPELNE;
-    m.handle = pr.handle;
-    mapa = io(DRM_IOCTL_VIRTGPU_MAP, &m) == 0
-               ? mmap(NULL, (size_t)rozmiar, PROT_READ, MAP_SHARED, karta, (off_t)m.offset) : MAP_FAILED;
-    if (mapa == MAP_FAILED || (*pula = calloc(1, sizeof **pula)) == NULL) {
+    if ((*pula = calloc(1, sizeof **pula)) == NULL) {
         struct drm_gem_close z = { .handle = pr.handle };
-        if (mapa != MAP_FAILED)
-            munmap(mapa, (size_t)rozmiar);
         io(DRM_IOCTL_GEM_CLOSE, &z);
         return P_NIEPELNE;
     }
-    **pula = (struct pula){ mapa, (size_t)rozmiar, -1, 1 };
+    **pula = (struct pula){ NULL, (size_t)rozmiar, -1, 1, pr.handle }; /* mapped when first read (dmabuf_mapuj) */
     *uchwyt = pr.handle;
     return -1;
 }
@@ -238,6 +231,27 @@ void dmabuf_zamknij(uint32_t uchwyt)
     struct drm_gem_close z = { .handle = uchwyt };
     if (uchwyt != 0)
         io(DRM_IOCTL_GEM_CLOSE, &z);
+}
+
+/* 0.20.0 (the GPU report, O2): the buffer's pixels for the processor — only the first time the scene needs them. */
+int dmabuf_mapuj(struct pula *p)
+{
+    struct drm_virtgpu_map m = { .handle = p->uchwyt };
+    void *mapa;
+    static unsigned long nieudane;
+    if (p->mapa != NULL)
+        return 0;
+    if (p->uchwyt == 0)
+        return -1;
+    mapa = io(DRM_IOCTL_VIRTGPU_MAP, &m) == 0
+               ? mmap(NULL, p->rozmiar, PROT_READ, MAP_SHARED, karta, (off_t)m.offset) : MAP_FAILED;
+    if (mapa == MAP_FAILED) {
+        if (nieudane++ < 3)
+            kloguj("bufor karty: mapowanie nieudane — nie do pokazania w scenie");
+        return -1;
+    }
+    p->mapa = mapa;
+    return 0;
 }
 
 void dmabuf_czekaj(uint32_t uchwyt) /* the card finished drawing into the buffer */

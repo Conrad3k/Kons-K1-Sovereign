@@ -377,9 +377,11 @@ static void xs_wyskakujace(struct klient *k, struct obiekt *o, union arg *a)
 static void xs_geometria(struct klient *k, struct obiekt *o, union arg *a)
 {
     struct xdg_pow *x = o->dane;
-    if (a[2].i <= 0 || a[3].i <= 0 || a[2].i > POWIERZCHNIA_MAKS || a[3].i > POWIERZCHNIA_MAKS ||
-        a[0].i < -POWIERZCHNIA_MAKS || a[0].i > POWIERZCHNIA_MAKS || a[1].i < -POWIERZCHNIA_MAKS ||
-        a[1].i > POWIERZCHNIA_MAKS) {
+    if (a[2].i <= 0 || a[3].i <= 0) /* 0.20.0 (the GPU report, R5): GTK sends an empty geometry in the middle of a
+                                     * resize — ignored (the last one stays), not a protocol error that ends the client */
+        return;
+    if (a[2].i > POWIERZCHNIA_MAKS || a[3].i > POWIERZCHNIA_MAKS || a[0].i < -POWIERZCHNIA_MAKS ||
+        a[0].i > POWIERZCHNIA_MAKS || a[1].i < -POWIERZCHNIA_MAKS || a[1].i > POWIERZCHNIA_MAKS) {
         blad(k, o, 0, R_GEOMETRIA);
         return;
     }

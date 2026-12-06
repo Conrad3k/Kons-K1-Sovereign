@@ -308,6 +308,9 @@ int main(void)
         wyl_ms = glosnosc_czas_ms(); /* 0.12.0 step 2: the pill of the volume goes */
         if (wyl_ms >= 0 && wyl_ms < czekaj)
             czekaj = wyl_ms;
+        wyl_ms = strefy_kolor_czas_ms(); /* 0.20.0 (ADR 0086): a zone's bar samples or changes its colour */
+        if (wyl_ms >= 0 && wyl_ms < czekaj)
+            czekaj = wyl_ms;
         if (poll(pfd, 3 + MAKS_KLIENTOW, czekaj) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll: %s", strerror(errno));
         if (pfd[2 + MAKS_KLIENTOW].fd >= 0 && pfd[2 + MAKS_KLIENTOW].revents)

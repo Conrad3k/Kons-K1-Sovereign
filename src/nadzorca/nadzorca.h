@@ -464,7 +464,9 @@ int karta_otworz(int nr);
  * channel, fd 4 = the render node `karta_fd` or /dev/null. Returns our end of the channel (the client's), or -1.
  * karta_uruchom_pliki: fd 4 .. 3 + n = karty[0..n-1] (n at most 1 + K1_POSR_GOSCIE; -1 in it: /dev/null). */
 int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd);
-int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n);
+/* pamiec_mib (0.20.0, the GPU report G2): the broker's limit for the zone's card buffers, its third argument (its
+ * sandbox's memory grows by as much); 0: none (the profile's K1_POSR_PAMIEC). */
+int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n, uint32_t pamiec_mib);
 void karta_oom_tlo(pid_t pid);                        /* the kernel takes it before a K1 service */
 int32_t karta_pamiec_mib(const struct usluga *u);     /* its cgroup's memory, MiB; 0 when it does not run */
 struct usluga *karta_usluga_strefy(int baza, int nr); /* the service of zone nr: profile baza + nr, or NULL */
@@ -504,6 +506,7 @@ void posrednik_nowy_kanal_ustawien(void);
 int posrednik_dla_strefy(int nr, int test); /* the client's end of a new broker of zone nr, or -1; test: 1 the test
                                              * engine for the test program, 2 for the test zone's VMM */
 void posrednik_strefa_koniec(int nr);       /* the zone's VMM ended: its broker too */
+uint32_t posrednik_limit_mib(void);         /* 0.20.0 (G2): a zone's card buffers, MiB (k1_posr_pamiec) */
 int32_t posrednik_pamiec_mib(int nr);       /* T14: its broker's memory, MiB */
 int posrednik_dziala(int nr);               /* 0.10.9 step 6: zone nr's broker runs (the mark on its frame) */
 int posrednik_karta_umie(void);
