@@ -1,0 +1,38 @@
+name: Feedback z testu
+description: Wrażenia po uruchomieniu wersji K1
+title: "[Feedback] "
+labels: ["feedback"]
+body:
+  - type: input
+    id: wersja
+    attributes:
+      label: Wersja
+      description: Z Ustawień → Informacje albo z nazwy artefaktu k1-<wersja>-obraz
+      placeholder: "0.19.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: gdzie
+    attributes:
+      label: Gdzie uruchomione
+      options:
+        - QEMU (maszyna wirtualna)
+        - VMware / VirtualBox
+        - Pendrive (prawdziwy komputer)
+        - Dysk komputera (po instalacji)
+        - Inne
+    validations:
+      required: true
+  - type: textarea
+    id: dobre
+    attributes:
+      label: Co działa / podoba się
+  - type: textarea
+    id: zle
+    attributes:
+      label: Co nie działa / nie podoba się
+      description: Możesz wkleić zrzuty ekranu (przeciągnij je tutaj)
+  - type: textarea
+    id: pomysly
+    attributes:
+      label: Pomysły na zmiany
