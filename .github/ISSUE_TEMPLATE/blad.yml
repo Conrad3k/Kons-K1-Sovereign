@@ -1,0 +1,35 @@
+name: Błąd
+description: Coś nie działa tak, jak powinno
+title: "[Błąd] "
+labels: ["błąd"]
+body:
+  - type: input
+    id: wersja
+    attributes:
+      label: Wersja
+      placeholder: "0.19.1 (z Ustawień → Informacje albo z nazwy artefaktu k1-<wersja>-obraz)"
+    validations:
+      required: true
+  - type: dropdown
+    id: gdzie
+    attributes:
+      label: Gdzie uruchomione
+      options:
+        - QEMU (maszyna wirtualna)
+        - VMware / VirtualBox
+        - Pendrive (prawdziwy komputer)
+        - Dysk komputera (po instalacji)
+        - Inne
+    validations:
+      required: true
+  - type: textarea
+    id: co
+    attributes:
+      label: Co się stało
+      description: Krok po kroku, co zrobiłeś i co zobaczyłeś. Zrzut ekranu bardzo pomaga.
+    validations:
+      required: true
+  - type: textarea
+    id: oczekiwane
+    attributes:
+      label: Czego się spodziewałeś

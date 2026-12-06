@@ -1,0 +1,339 @@
+name: K1 — budowa i testy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "jadro/**"
+      - "testy/**"
+      - "scripts/**"
+      - "strefy/**"
+      - "musl/**"
+      - "narzedzia/**"
+      - "Makefile"
+      - "VERSION"
+      - ".github/workflows/k1.yml"
+  workflow_dispatch:
+    # 0.10.5 step 3 (ADR 0047, T9): the robot's PR — events of GITHUB_TOKEN start no workflow but this one, so the robot
+    # asks for the tests on its branch here (testy: true) and, after the merge, for the release build on main.
+    inputs:
+      testy:
+        description: "Pełne testy (gałąź robota) — jak etykieta „testy” na PR-ze"
+        type: boolean
+        default: false
+  # Claude cannot call workflow_dispatch (403): it starts a PR build by adding the label "testy".
+  pull_request:
+    types: [labeled]
+
+# Nowszy przebieg PR-a anuluje starszy (oszczędza minuty); na main — kolejka: budowa wydania (także robota, ADR 0047,
+# S33) nigdy nie jest przerywana przez następną.
+concurrency:
+  group: k1-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  k1:
+    # "testy": the full set (before every merge).
+    if: github.event_name != 'pull_request' || github.event.label.name == 'testy'
+    runs-on: ubuntu-24.04
+    # Room for a build with no cache (the first one after the kernel, Mesa or the download tables change) plus the tests.
+    timeout-minutes: 110
+    permissions:
+      contents: write   # tag k1-vX.Y.Z po udanym buildzie i testach
+    steps:
+      - name: Pobierz kod
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Odczytaj wersję
+        run: echo "K1_WERSJA=$(cat VERSION)" >> "$GITHUB_ENV"
+
+      - name: Włącz KVM, jeśli runner go ma (inaczej QEMU użyje emulacji TCG)
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+            sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          fi
+          ls -l /dev/kvm || echo "brak /dev/kvm"
+
+      # A copy of the downloaded packages in the Actions cache (not the artifact quota): when Ubuntu's
+      # mirrors do not answer, the tools install from it (scripts/przygotuj-srodowisko.sh, K1_APT_ZAPAS).
+      # The key follows the runner image and the package list, so a copy fits the system it goes on.
+      - name: Klucz kopii pakietów
+        id: klucz-apt
+        run: echo "klucz=k1-apt-${ImageOS:-ubuntu}-${ImageVersion:-0}-${{ hashFiles('scripts/przygotuj-srodowisko.sh') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Przywróć kopię pakietów (pamięć podręczna)
+        id: zapas-apt
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/k1-apt-zapas
+          key: ${{ steps.klucz-apt.outputs.klucz }}
+          restore-keys: k1-apt-
+
+      - name: Zainstaluj narzędzia
+        timeout-minutes: 10
+        env:
+          K1_APT_ZAPAS: ${{ runner.temp }}/k1-apt-zapas
+        run: scripts/przygotuj-srodowisko.sh
+
+      - name: Zapisz kopię pakietów (pamięć podręczna)
+        if: steps.zapas-apt.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/k1-apt-zapas
+          key: ${{ steps.klucz-apt.outputs.klucz }}
+
+      # D4 (0.9.0 step 9, the owner's decision): the kernel's build directory in the Actions cache, for the test runs of
+      # PRs only (label "testy") — the kernel then builds incrementally (about 7 of 30 minutes less). A build on main
+      # (a release) never starts from it: it builds the kernel from zero and saves the result for the PRs. The key:
+      # the kernel's version and configuration and the scripts that build it. Nothing secret is in it (no modules, no
+      # module keys; the Secure Boot key lives in build/gen, not here).
+      - name: Klucz pamięci podręcznej jądra
+        id: klucz-jadra
+        run: echo "klucz=k1-jadro-${{ hashFiles('jadro/**', 'scripts/wspolne.sh', 'scripts/zbuduj-jadro.sh', 'scripts/oprogramowanie-kart.sh', 'scripts/zbuduj-k1efi.sh', 'scripts/sprawdz-konfiguracje-jadra.sh') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Przywróć zbudowane jądro (tylko PR — wydanie zawsze od zera)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            build/jadro-obj
+            build/naglowki
+          key: ${{ steps.klucz-jadra.outputs.klucz }}
+
+      # The downloads (the kernel's and musl's sources, the firmware, the regulatory database, the zone's Debian
+      # packages, the firmware for the test machines) in the Actions cache: each is still checked by its SHA-256 (or
+      # signature) at every build, so a copy from the cache is the same file — but a slow server no longer holds the
+      # build (runs 83 and 87 of PR Kons-OS#119 waited an hour on git.kernel.org). The key: the tables of what is downloaded.
+      - name: Klucz pamięci podręcznej pobranych plików
+        id: klucz-pobranych
+        run: echo "klucz=k1-pobrane-${{ hashFiles('scripts/wspolne.sh', 'jadro/oprogramowanie-kart.txt', 'strefy/baza.txt', 'strefy/przegladarka.txt', 'src/zewnetrzne/va/zrodla.txt', 'src/zewnetrzne/ffmpeg/zrodla.txt', 'src/zewnetrzne/mesa/zrodla.txt') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Przywróć pobrane pliki (pamięć podręczna)
+        id: pobrane
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            build/pobrane
+            build/strefa-pakiety
+          key: ${{ steps.klucz-pobranych.outputs.klucz }}
+          restore-keys: k1-pobrane-
+
+      # 0.10.9 step 6: our Mesa for the browser zone (scripts/zbuduj-mese.sh, about 15 minutes) — as the kernel: PRs restore
+      # it, a release builds it from zero. The key: its table of sources and its script.
+      - name: Klucz pamięci podręcznej Mesy
+        id: klucz-mesy
+        run: echo "klucz=k1-mesa-${{ hashFiles('src/zewnetrzne/mesa/**', 'scripts/zbuduj-mese.sh', 'scripts/wspolne.sh') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Przywróć zbudowaną Mesę (tylko PR — wydanie zawsze od zera)
+        id: mesa
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: build/mesa
+          key: ${{ steps.klucz-mesy.outputs.klucz }}
+
+      - name: Zbuduj jądro, programy, obrazy i ISO
+        timeout-minutes: 75
+        # M6a (ADR 0021): the signing key (32 bytes, base64) — a secret the owner adds once in
+        # Settings → Secrets and variables → Actions. Without it: an unsigned developer build.
+        env:
+          K1_KLUCZ_PODPISU: ${{ secrets.K1_KLUCZ_PODPISU }}
+        run: |
+          set -o pipefail
+          mkdir -p build
+          scripts/zbuduj.sh 2>&1 | tee build/zbuduj.log
+          if grep -q "manifest.*podpisany" build/zbuduj.log && ! grep -q "BEZ podpisu" build/zbuduj.log; then
+            echo "K1_PODPIS=podpisane kluczem K1" >> "$GITHUB_ENV"
+          else
+            echo "K1_PODPIS=wersja deweloperska (bez podpisu — brak sekretu K1_KLUCZ_PODPISU)" >> "$GITHUB_ENV"
+          fi
+
+      - name: Zapisz pobrane pliki (pamięć podręczna)
+        if: steps.pobrane.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            build/pobrane
+            build/strefa-pakiety
+          key: ${{ steps.klucz-pobranych.outputs.klucz }}
+
+      - name: Zapisz zbudowaną Mesę
+        if: steps.mesa.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: build/mesa
+          key: ${{ steps.klucz-mesy.outputs.klucz }}
+
+      - name: Zapisz zbudowane jądro dla PR-ów (tylko main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            build/jadro-obj
+            build/naglowki
+          key: ${{ steps.klucz-jadra.outputs.klucz }}
+
+      # 0.10.0: the fuzzers' corpus (inputs that reach new code) is kept between runs in the Actions cache, so each
+      # run goes deeper instead of starting from nothing. Only generated test inputs, nothing secret.
+      - name: Przywróć korpus fuzzingu (pamięć podręczna)
+        if: (github.event_name == 'pull_request' || inputs.testy)
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: build/fuzz-korpus-*
+          key: k1-fuzz-${{ github.run_id }}
+          restore-keys: k1-fuzz-
+
+      # Its own limit, below the job's: a test that hangs ends here, and the steps after it still save the logs
+      # (CI run 125: no step limit, the run was stopped by hand with no result).
+      # Tests only on a PR (label "testy" — before every merge); main only builds and releases (the owner,
+      # 2026-11-17: run 171 of the 0.10.1 release hung in test-strefa although the PR's run 170 had passed).
+      - name: Testy (host + QEMU, także negatywne; M1–M6, start z ISO)
+        if: github.event_name == 'pull_request' || inputs.testy
+        timeout-minutes: 45
+        run: |
+          set -o pipefail
+          mkdir -p build/testy
+          K1_FUZZ_CZAS=30 scripts/testy.sh 2>&1 | tee build/testy/wynik.txt
+
+      - name: Zapisz korpus fuzzingu (pamięć podręczna)
+        if: always() && (github.event_name == 'pull_request' || inputs.testy)
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: build/fuzz-korpus-*
+          key: k1-fuzz-${{ github.run_id }}
+
+      # The tests' logs (PR only) are kept in places that do not depend on the artifact quota: the job console and the
+      # job summary; and as an artifact.
+      - name: Logi testów — podsumowanie i konsola (zawsze)
+        if: always() && (github.event_name == 'pull_request' || inputs.testy)
+        run: |
+          {
+            echo "## K1 ${K1_WERSJA} — wynik testów"
+            echo '```'
+            grep -a -E '\[(OK|BŁĄD)\]|wynik|WYNIK|zaliczone|BŁĄD' build/testy/wynik.txt 2>/dev/null || echo "brak wyniku testów"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for f in build/testy/*.log; do
+            [ -f "$f" ] || continue
+            echo "::group::$f (bez wierszy kursora, ostatnie 300)"
+            grep -av "K1-EKRAN: kursor" "$f" | tail -n 300
+            echo "::endgroup::"
+          done
+          # once more at the very end: the end of a long log is what one reads first (and all the API returns)
+          echo "=== K1 ${K1_WERSJA}: podsumowanie testów (niezaliczone i wynik) ==="
+          # with what a failed check printed under it (its lines start with "            |": the last lines of the
+          # system, the zone's and nadzorca's counts) — 0.10.0 step 2
+          grep -a -E '\[BŁĄD\]|\[uwaga\]|^\[k1\]|Traceback|Error|^            \| ' build/testy/wynik.txt 2>/dev/null |
+            tail -n 260 || echo "brak wyniku testów"
+          if grep -aq 'BŁĄD.*fuzzing' build/testy/wynik.txt 2>/dev/null; then
+            echo "=== fuzzing: co znalazł (build/testy/fuzz.log) ==="
+            grep -a -E 'ERROR|SUMMARY|crash-|leak-|timeout-|oom-|Test unit written|deadly|BŁĄD|==[0-9]+==' build/testy/fuzz.log |
+              tail -n 40
+          fi
+
+      - name: Spakuj logi testów (zawsze)
+        if: always() && (github.event_name == 'pull_request' || inputs.testy)
+        run: |
+          tar -czf "build/k1-${K1_WERSJA}-logi.tar.gz" --ignore-failed-read \
+            build/testy/*.log build/testy/*.png build/testy/wzorce/*.png build/testy/wynik.txt build/wynik/SHA256SUMS \
+            build/wynik/srodowisko.txt 2>/dev/null || true
+          ls -l "build/k1-${K1_WERSJA}-logi.tar.gz" || true
+
+      - name: Oznacz wersję tagiem (jeśli tagu jeszcze nie ma)
+        id: tag
+        if: github.ref == 'refs/heads/main'
+        run: |
+          TAG="k1-v${K1_WERSJA}"
+          # S33 (ADR 0047): a tag only for the VERSION that main still has — an older build in the queue (main moved on)
+          # does not tag or release a version a newer commit carries too
+          git fetch -q origin main
+          if [ "$(git show origin/main:VERSION)" != "${K1_WERSJA}" ]; then
+            echo "VERSION na main to już $(git show origin/main:VERSION) — ta budowa nie oznacza ani nie wydaje ${K1_WERSJA}"
+            echo "pomin=1" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} już istnieje — pomijam (czy podbito VERSION?)"
+          else
+            git tag "${TAG}" "${GITHUB_SHA}"
+            git push origin "${TAG}"
+          fi
+
+      - name: Opublikuj obrazy (ISO, USB) jako wydanie (Releases → k1-vX.Y.Z)
+        # Wydanie nie zajmuje limitu artefaktów i ma stały adres do pobrania. 0.10.5 krok 2 (ADR 0046): także paczka
+        # aktualizacji (k1-X.Y.Z.k1a) i ogłoszenie (k1-ogloszenie.bin) — K1 czyta ogłoszenie najnowszego wydania
+        # (releases/latest/download/k1-ogloszenie.bin), dlatego --latest. 0.13.0 (ADR 0056): też k1-ogloszenie2.bin
+        # (format 2 z czasem podpisu — czyta je K1 od 0.13; workflow „Ogłoszenie dnia” podpisuje je co dzień od nowa).
+        # 0.14.0 krok 3 (ADR 0070): też warstwy aplikacji ze Sklepu (k1-sklep-<obraz>.img — adres składa K1 z wersji
+        # z katalogu Sklepu i nazwy obrazu z wiersza; scripts/aplikacje-sklepu.py).
+        # No continue-on-error (audit 0.16.0, C2): a tag without its release must turn the build red, not green.
+        if: github.ref == 'refs/heads/main' && steps.tag.outputs.pomin != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="k1-v${K1_WERSJA}"
+          # Release notes: the version's CHANGELOG entry, then what each file is for and the signature state.
+          python3 -I - CHANGELOG.md "$K1_WERSJA" "$K1_PODPIS" "${{ github.server_url }}/${{ github.repository }}" \
+            > build/notatki-wydania.md <<'PY'
+          import re, sys
+          p, w, podpis, repo = sys.argv[1:5]
+          czesci = re.split(r"^## \[(\d+\.\d+\.\d+)\][^\n]*\n", open(p, encoding="utf-8").read(), flags=re.M)
+          wpis = next((czesci[i + 1] for i in range(1, len(czesci) - 1, 2) if czesci[i] == w), "")
+          wpis = re.sub(r"^#### ", "##### ", re.sub(r"^### ", "#### ", wpis.strip(), flags=re.M), flags=re.M)
+          print(f"## Kons K1 {w}\n\n{wpis}\n\n### Pliki wydania\n")
+          print("| Plik | Przeznaczenie |\n|---|---|")
+          print(f"| `k1-{w}-usb.img.xz` | obraz na pendrive (co najmniej 2 GB) dla laptopa z UEFI: system i zaszyfrowane miejsce na dane; nagrywanie: Rufus albo balenaEtcher |")
+          print(f"| `k1-{w}.iso` | obraz do maszyny wirtualnej (UEFI albo BIOS), bez zapisu danych |")
+          print(f"| `k1-{w}.k1a`, `k1-ogloszenie*.bin`, `k1-sklep*` | aktualizacja przez sieć i katalog Sklepu — pobiera je K1 |")
+          print("| `SHA256SUMS`, `*.sha256` | sumy kontrolne SHA-256 |\n")
+          print(f"System: {podpis}. Instrukcja: [docs/INSTRUKCJA.md]({repo}/blob/k1-v{w}/docs/INSTRUKCJA.md); "
+                f"pełna historia zmian: [CHANGELOG.md]({repo}/blob/k1-v{w}/CHANGELOG.md).")
+          PY
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Wydanie $TAG już istnieje — pomijam"
+          else
+            gh release create "$TAG" "build/wynik/k1-${K1_WERSJA}.iso" "build/wynik/k1-${K1_WERSJA}.iso.sha256" \
+              "build/wynik/k1-${K1_WERSJA}-usb.img.xz" "build/wynik/k1-${K1_WERSJA}-usb.img.xz.sha256" \
+              "build/wynik/k1-${K1_WERSJA}.k1a" build/wynik/k1-ogloszenie.bin build/wynik/k1-ogloszenie2.bin build/wynik/k1-sklep.bin \
+              $(python3 -I scripts/aplikacje-sklepu.py | while read -r _ o; do echo "build/wynik/k1-sklep-$o.img"; done) \
+              build/wynik/SHA256SUMS --title "Kons K1 ${K1_WERSJA}" --latest --notes-file build/notatki-wydania.md
+          fi
+
+      - name: Wyślij obrazy jako artefakt (tylko PR — na main obraz jest w wydaniu)
+        # Brak miejsca na artefakty (limit konta) nie może blokować wersji — tag jest wyżej.
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: k1-${{ env.K1_WERSJA }}-obraz
+          # Audit 0.16.0 (C1): what K1 takes as an update over the network — the package, the announcements, the
+          # Sklep catalog and the applications' layers, signed with the release key — never leaves a PR build
+          # (the code is not merged yet): only the images to try on a laptop.
+          path: |
+            build/wynik/
+            !build/wynik/*-usb.img
+            !build/wynik/*-test.iso
+            !build/wynik/k1-test.efi*
+            !build/wynik/*.k1a
+            !build/wynik/k1-ogloszenie*.bin
+            !build/wynik/k1-sklep*
+          retention-days: 7
+
+      - name: Wyślij logi testów jako artefakt (zawsze na PR-ze; dodatkowo do konsoli)
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: k1-${{ env.K1_WERSJA }}-logi
+          path: build/k1-${{ env.K1_WERSJA }}-logi.tar.gz
+          if-no-files-found: ignore
+          retention-days: 7

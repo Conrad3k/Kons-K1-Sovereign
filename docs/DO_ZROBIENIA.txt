@@ -1,0 +1,561 @@
+K1 — PLAN I CO DO ZROBIENIA
+===========================
+
+Jedno miejsce na plan (ADR 0035): mapa drogi, co teraz, co w kolejnych wersjach, otwarte decyzje i działania
+właściciela, testy na laptopach, rozwiązania tymczasowe i otwarte decyzje techniczne. Kroki bieżącej wersji — w jej
+planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — docs/adr/; zamknięte plany i historia do
+0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
+Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
+asystent pracujący w repo (AGENTS.md).
+Stan: 0.19.1 — przeprowadzka zakończona (ADR 0085): K1 wychodzi już tylko z repozytorium Kons-K1-Sovereign — kod, robot,
+„Ogłoszenie dnia”, sprzątanie i Dependabot działają tutaj; K1 0.19.0 bierze 0.19.1 sam (nowe repozytorium ma pierwszeństwo).
+Dokumentacja przeniesiona bez historii kroków; instrukcja uruchomienia i instalacji — docs/INSTRUKCJA.md (README pisze
+opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
+dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
+0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
+repozytorium), 0.18.1 (dźwięk i płynność przeglądarki na Zephyrusie), 0.18.0, 0.17.5, 0.16.x, 0.15.x, 0.14.8.
+Data: 2026-12-06.
+
+Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
+Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
+
+
+1. TERAZ — po przeprowadzce (0.19.1)
+------------------------------------
+0.19.1 (2026-12-06, decyzja właściciela; ADR 0085): pierwsze wydanie w tym repozytorium.
+    [x] kod, skrypty, testy i workflow (budowa i wydanie, robot, „Ogłoszenie dnia”, sprzątanie, Dependabot) z
+        harmonogramami; dokumentacja projektu bez historii kroków; AGENTS.md i skill kons-dev pod repozytorium publiczne
+        (konwencje commitów, PR-ów i wydań); opis wydania z wpisu CHANGELOG
+    [!] repozytorium: Settings → Actions → General → Workflow permissions → „Allow GitHub Actions to create and approve
+        pull requests” (robot otwiera PR-y — docs/komponenty/robot.md); „Watch → Releases” (powiadomienie o każdym
+        wydaniu)
+    [!] K1 starsze niż 0.19.0 znają tylko stare repozytorium: muszą wziąć 0.19.0 w ciągu 7 dni od jego wydania
+        (termin ogłoszenia); potem — aktualizacja z pendrive'a (Ustawienia → Aktualizacje)
+    [!] Discord usunięty przez wersje sprzed 0.19.0 (błąd spisu Sklepu) — raz zainstalować ponownie w Sklepie
+
+Zostało z poprzednich wersji (do zrobienia przy okazji):
+    [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
+    [ ] z raportu GPU 0.15.7 i audytu szybkiej grafiki 0.15.5 — „Później” w punkcie 3 („Strefy i przeglądarka”), po
+        pomiarach właściciela na sprzęcie
+    [ ] rozmowy na stronach (Meet, Teams): UDP w Raptor Bridge ma dziś tylko Discord (zgoda „rozmowy”, ADR 0071); UDP dla
+        przeglądarki — decyzja właściciela, gdy będzie potrzebne
+    [ ] filmy kartą AMD — „Później” (na Radeonie film gra procesorem)
+    [ ] 0.18.1 — gdy na Zephyrusie dalej cisza albo przeglądarka tnie: raport z Ustawień → Informacje (wiersze K1-DZWIEK,
+        K1-EKRAN „pomiar okien stref”, „warstwa karty …”); następny krok wtedy: warstwa karty na amdgpu albo bufory okna
+        w GTT z pamięcią podręczną (pośrednik)
+
+Dalej: tematy po 0.19 ustala właściciel (punkt 3).
+
+
+2. MAPA DROGI (ADR 0035, 0053, 0064, 0068)
+------------------------------------
+    0.1–0.7  gotowe: start, ekran, klatki, pulpit, aplikacje, dane, instalator, bezpieczne aktualizacje
+    0.8      Pliki — gotowe (0.8.0–0.8.7)
+    0.9      Sieć — gotowe: 0.9.0 kabel, 0.9.1 Wi-Fi
+    0.10     Strefy — gotowe: 0.10.0 przeglądarka w strefie, 0.10.1 Balon, 0.10.2 Testy, 0.10.5 Aktualizacje przez sieć,
+             0.10.7 Wygląd, 0.10.9 Szybka grafika, 0.10.11 Szybsza grafika
+    0.11     Pliki ze stref — gotowe: 0.11.0, poprawki 0.11.1–0.11.5, 0.11.8 Menu Start i górny pasek
+    0.12     Dźwięk — gotowe: 0.12.0 (głośność, klawisze, słuchawki, dźwięk z przeglądarki)
+             0.12.3 Dźwięk wysokiej jakości — gotowe (korektor, czystszy tor, Kons Spatial Audio)
+    0.13     Bezpieczny start — gotowe: 0.13.0 (łańcuch wydań, TPM, tryb ratunkowy, obraz wydania, dostęp fizyczny,
+             zaufany ekran K1, decyzje o jądrze)
+             0.13.2 Filmy kartą — gotowe (karta rozpakowuje H.264 w przeglądarce; ADR 0063)
+             0.13.5 Mikrofon — gotowe (mikrofon w K1 i w przeglądarce, znak; gładziki MacBooków, ładowanie; ADR 0065)
+    0.14     Aplikacje — gotowe: 0.14.2 (Sklep w K1, obraz bazowy, Discord z rozmowami głosowymi; ADR 0064, 0066, 0070,
+             0071; porządki przed dużymi planami)
+             0.14.8 Uniwersalizm — gotowe: Instalator obok innych systemów i na innych dyskach, AMD (procesor, Radeon,
+             szybka grafika), gładziki I2C, karty Wi-Fi; laptop testowy ASUS ROG Zephyrus G14 (ADR 0072, 0076–0079)
+    0.15–0.19 Porządki i usprawnienia przed przeprowadzką — tematy i plany ustala właściciel (ADR 0075)
+             0.15.0 — gotowe: bez „osobna maszyna” w oknach, ramka tylko od K1 dla okien Electrona i Discorda, rozmowy
+             Discorda
+             0.15.5 — gotowe: szybka grafika naprawdę na karcie (audyt właściciela, ADR 0080)
+             0.15.7 — gotowe: poprawka — przeglądarka z szybką grafiką znów się otwiera (pośrednik i Mesa)
+             0.16.0 — gotowe: instalacja w partycji przygotowanej dla K1 (ADR 0081), poprawki z audytu właściciela
+             0.16.5 — gotowe: szybka grafika bez zawieszeń przy dużym ruchu (raport GPU właściciela)
+             0.17.0 — gotowe: porządki dokumentacji (bezosobowo, skill zgodny ze stanem, opis szybkiej grafiki i Raptor
+             Bridge), ramka okien stref bez kolorowej linii (ADR 0082)
+             0.17.5 — gotowe: aplikacja Muzyka z biblioteką — MP3, FLAC, WAV, Ogg Vorbis, plakietki „Lossless”
+             i „Hi-Res Lossless”, dekoder muzyki w klatce (ADR 0084)
+             0.18.0 — gotowe: szybka grafika na kartach AMD (łatki Mesy), okienko sieci, „Nowy folder” na pulpicie
+             0.18.1 — gotowe: dźwięk na Zephyrusie (uśpienie kodeka), szybka grafika AMD bez cięcia
+    0.19     Przeprowadzka (ADR 0085) — gotowe: 0.19.0 pomost w poprzednim repozytorium (dwa źródła wydań), 0.19.1
+             pierwsze wydanie w Kons-K1-Sovereign
+    potem    do ustalenia (audyty, rozdzielczość, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
+    Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
+Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
+PATCH z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 0047), a K1 na dysku pobiera każde wydanie sam
+(ADR 0046) — pendrive tylko do nowych instalacji.
+
+
+3. NASTĘPNE WERSJE I PÓŹNIEJ (zakres wstępny — dokładny plan pisze pierwszy czat danej wersji: docs/PLAN-<wersja>.txt)
+-------------------------------------------------------------------------------------------------------------------
+Po 0.19 tematy ustala właściciel (kolejny MINOR — 0.20).
+
+Audyty (termin do ustalenia, przed 1.0; ADR 0075) — sprawy czekające na przegląd:
+    [ ] Sklep, katalog i obrazy aplikacji, program startowy Discorda, UDP w moście, mikrofon (ADR 0064)
+    [ ] fuzzing, testy penetracyjne i izolacji, analiza statyczna, dokumentacja końcowa; „opakowanie” pośrednika grafiki
+        (RYZYKA R100: węższe listy, limity czasu pracy karty)
+    [ ] zgłoszenia bezpieczeństwa z planu 0.13.0 (plan 0.13.0 (Kons-OS), punkt 6): nadzorca w klatce — własny
+        seccomp, mniej capabilities, dane z zewnątrz (nl80211, GPT pendrive'a) w usługach w klatkach (Kons-OS#234); łącznik
+        SOCKS5/DNS w osobnym procesie, fuzzing wszystkich urządzeń VMM-a, GPU 3D w osobnym procesie (Kons-OS#232); opcje jądra
+        osiągalne z zewnątrz, radio Wi-Fi wyłączone przy kablu (Kons-OS#231 p. 2, 4); ścieżka klawiszy hasła (wejście → ekran →
+        gui → skarbiec; Kons-OS#236 p. 3); pilne wydanie przy krytycznej poprawce Firefoksa, znak „czeka poprawka przeglądarki”
+        (Kons-OS#233); wymiana albo wyłączenie i965 (Kons-OS#237 p. 3); DNS przez HTTPS/TLS w łączniku, Bank i Prywatna bez sieci
+        lokalnej (Kons-OS#238 p. 1, 3); koniec ogłoszenia formatu 1 (ADR 0056 T1)
+    [ ] kCFI w jądrze K1 (ADR 0062 pkt 2, RYZYKA R11): Clang, który zachowa `KSTACK_ERASE`; najpierw `CFI_PERMISSIVE`
+        na X230 i IdeaPadzie z raportem na pendrive, potem pełne kCFI; `UBSAN_LOCAL_BOUNDS` razem z nim
+
+Laptop (PATCH w dowolnej wersji, po zgłoszeniach właściciela)
+    [ ] jasność ekranu i klawisze Fn (sterownik i915 jest od 0.10.9); tablet USB w maszynie wirtualnej (pozycja
+        bezwzględna); I2C-HID (gładziki nowszych laptopów) — od 0.14.8. Klawisze głośności — od 0.12.0; jeśli na laptopie nie działają,
+        log wejścia powie, czy potrzeba sterownika platformy (thinkpad_acpi, ideapad-laptop).
+    [ ] z planu 0.13.5: gładziki SPI nowszych MacBooków (applespi, od 2015/2016), Magic Trackpad przez Bluetooth, gesty
+        trzema palcami; klawisz Fn i podświetlenie klawiatury MacBooka (hid-apple — gdy test właściciela pokaże, że trzeba);
+        Wi-Fi i kamera MacBooków
+
+Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne)
+  Strefy i przeglądarka:
+    [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
+        strefami (DAX)
+    [ ] szybszy dysk sesji, która pamięta (CI 0.10.0: pierwsze okno po 156 s zamiast 62 s — skarbiec potwierdza na dysku
+        osobno każdy kawałek); kierunek: wiele kawałków jednym zatwierdzeniem przy FLUSH gościa
+    [ ] wspólna strefa na drobne, zaufane aplikacje (przełącznik osobna / wspólna; przeglądarka zawsze osobna; ADR 0024);
+        przypomnienie przy wysyłaniu pliku z internetu do wspólnej strefy
+    [ ] Przeglądarka K1: okno, karty i pasek adresu jako aplikacja K1, silnik (kierunek: WPE WebKit) w strefie (ADR 0025)
+    [ ] z planu 0.13.2 (punkt 6 i ustalenia kroków): filmy bez kopii (karta rozpakowuje prosto do bufora strefy — bufor
+        w kafelkach Y, L5); HEVC i VP8 kartą na IdeaPadzie; VP9 i AV1 kartą (nowsze karty, sterownik xe); robot dla FFmpeg
+        strefy (RYZYKA R114); procesor dekodera filmów doliczony do sesji w Zasobach
+    [ ] filmy kartą AMD (plan 0.14.8, T13; ADR 0079 pkt 8): sterownik VA z Mesy (radeonsi) w dekoderze filmów — największa
+        obca biblioteka w świecie natywnym; do tego czasu film na Radeonie gra procesorem
+    [ ] z audytu szybkiej grafiki (ADR 0080, „Później”) — po pomiarze właściciela 0.15.5: karta osobna dla stref przez PRIME
+        (pełna moc RX 6700S, wybór karty w Ustawieniach); odświeżanie ekranu (120/144 Hz) do strefy i kompozytor strefy
+        bez czekania na kartę; bufory kafelkowe (DCC) w linux-dmabuf; test mostu amdgpu z prawdziwą Mesą i jego narzut
+    [ ] z raportu GPU 0.15.7 (0.16.5, „Później” — wymagają sprzętu do sprawdzenia albo większej przebudowy): stałe
+        miejsce pamięci KVM dla buforów karty (W1 — dziś osobne `KVM_SET_USER_MEMORY_REGION` na każdy bufor); tempo
+        klatek strefy od przełączenia obrazu na ekranie K1 (S2 w całości, `KLATKA_MS` 16 — drgania przy 60/120 Hz);
+        niejawna synchronizacja w strefie na Radeonie (łatka Mesy: uchwyty buforów w zgłoszeniu amdgpu); bufory
+        kafelkowe i DCC; `K1_POSR_PAMIEC` zależne od karty; więcej kontekstów gościa (8 → 16) i kolejka virtio 512;
+        bez czekania kompozytora strefy na bufor karty (`dmabuf_czekaj`); bez podwójnego PRIME przy nowym buforze amdgpu
+    [ ] okno wyboru pliku K1 dla „Prześlij plik” na stronie (portal = D-Bus w strefie; ADR 0052 p. 14)
+    [ ] obraz przeglądarki na ISO (ADR 0050): jądro K1 bez napędu CD, więc K1 z ISO nie ma przeglądarki
+    [ ] z planu 0.10.11: karty Intela ze sterownikiem xe (Lunar Lake i nowsze), Arc, NVIDIA (AMD — od 0.14.8); ekran składający pulpit kartą; klatki na sekundę w Zasobach (plan 0.10.11 (Kons-OS), punkt 6)
+  Pliki:
+    [ ] Przeglądarka PDF K1 (był w planie 0.18.0 — usuniętym, ADR 0075)
+    [x] aplikacja Muzyka z biblioteką (0.17.5, ADR 0084)
+    [ ] Muzyka dalej (ADR 0084): granie ponad 48 kHz bez przeliczania („bit w bit” dla Hi-Res) — zmiana toru usługi
+        dźwięku (częstotliwość karty zależna od tego, co gra, albo tryb wyłączny), osobny ADR; AAC/M4A, ALAC, Opus;
+        okładki albumów; biblioteka zapamiętana w skarbcu (dziś opisy liczone przy każdym otwarciu okna); listy
+        odtwarzania; pliki muzyki zapisane przed 0.17.5 (typ „Plik”) — rozpoznanie typu przy naprawie skarbca
+    [ ] przeciąganie na okno aplikacji K1 (np. plik na Notatki); obrazy i pliki w schowku, historia schowka; kopiowanie
+        folderów z Ctrl
+    [ ] exFAT na pendrive'ach (karty SD i pendrive'y > 32 GB), potem NTFS (ocena: plan 0.8.2 (Kons-OS), dodatek A);
+        zapis plików na pendrive
+    [ ] HEIC (zdjęcia z iPhone'a); odtwarzanie wideo z Plików
+    [ ] pełne NFC i pełne porównanie wielkości liter Unicode w nazwach plików
+    [ ] Podgląd: powiększanie fragmentu w pełnej rozdzielczości, pełny ekran, pokaz slajdów, przybliżanie kółkiem
+        i touchpadem
+  Dźwięk (z planu 0.12.0, punkt 6): HDMI, karty i słuchawki USB, Bluetooth (mikrofon — w 0.13.5), budzik w Zegarze (korektor i dźwięk przestrzenny — 0.12.3). Z planu 0.12.3, punkt 6: śledzenie ruchu głowy, zbiory HRTF z pomiarów,
+    kształtowanie szumu, 96/192 kHz, korektor i scena dla każdej sesji osobno, wyrównywanie głośności, kompresor,
+    dźwięk 5.1 z filmów. Z planu 0.13.5, punkt 6: tłumienie echa i szumu, automatyczny poziom mikrofonu; mikrofon USB
+    i Bluetooth; kamera. UDP dla przeglądarki (rozmowy na
+    stronach: Meet, Teams) — decyzja właściciela (ADR 0071: dziś tylko zgoda „rozmowy” w wierszu Discorda).
+    [~] usypianie kodeka dźwięku: od 0.18.1 kodek zasypia w ciszy (uśpienie kodeka — poprawka dźwięku Zephyrusa); dalej
+        pomiar poboru w Zasobach na X230 i IdeaPadzie (plan 0.12.0 krok 2, T8; ADR 0054 pkt 12)
+  Aktualizacje (z planu 0.10.5): aktualizacja pendrive'a przez sieć; wznawianie przerwanego pobierania; kompresja paczki
+    i aktualizacja tylko zmienionych części; pełna historia zmian w K1; robot dla musl i plików od producentów kart.
+  Okna: zmiana rozmiaru okien aplikacji K1 (Pliki, Notatki, Podgląd), przyciąganie okien do połowy ekranu; przewijanie
+    w Ustawieniach.
+  Maszyny wirtualne: dopasowanie rozdzielczości do okna VirtualBoxa (dodatki gościa), VMware nie sprawdzony; drugi,
+    pusty dysk jako miejsce na dane.
+  Wi-Fi (z planu 0.9.1): sieci tylko WPA3 (SAE), firmowe i uczelniane z loginem (WPA2-Enterprise, eduroam), sieci ukryte;
+    karty Wi-Fi na USB; losowy adres karty; logowanie na stronie w sieciach otwartych; Bluetooth; IPv6.
+  Sprzęt (z planu 0.14.8 — po raporcie z Zephyrusa): obie karty w Zasobach, pobór mocy karty AMD, dźwięk przez HDMI,
+    głośniki ze wzmacniaczami Cirrus (CS35L41, ASUS 2023+), mikrofon cyfrowy AMD (ACP), mikrokod Intela (z robotem),
+    laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie), karty AMD stacjonarne; Wi-Fi
+    Qualcomm ath11k / ath12k i Broadcom (brcmfmac), WPA3 (6 GHz); asus-nb-wmi (podświetlenie, wentylatory); gładziki na
+    LPSS starszych Inteli i Atomów, gładziki SPI.
+  Jądro: ochrona jądra „piętro niżej” (mały hiperwizor pod jądrem, jak VBS/HVCI, pKVM; ADR 0062 pkt 3) — po 1.0 albo gdy
+    do jądra wejdzie pKVM / ochrona przez hiperwizor dla x86; wymaga przebudowy stref (ADR 0042).
+    [ ] „W+X mappings: FAILED” na nowszych procesorach Intela z Enhanced IBRS (RYZYKA R126; plan 0.14.8, krok 3): łatka
+        ITS jądra zostawia strony z kodem zapisywalne, bo bez modułów `execmem_restore_rox` jest pusta — błąd Linuksa.
+        decyzja właściciela 2026-12-04: na razie bez łatki w jądrze. Przy każdej nowej wersji jądra (robot) sprawdzić, czy
+        Linux to naprawił; jeśli nie do 0.20 — własna mała łatka albo `mitigations` ITS inaczej (ADR).
+
+Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej części:
+    [ ] Kons-OS#272 CI: niewyjaśnione błędy stref przy PR Kons-OS#271 („zła ramka” na porcie plików, gość z mikrofonem zrestartował się
+        po 1,4 s) — test-dzwiek przy błędzie wypisuje teraz konsolę gościa
+    [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
+    [ ] Kons-OS#99 pomysł po 1.0: boczna wersja K1 na stare laptopy 32-bit / BIOS
+
+
+4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
+   ASUS ROG Zephyrus G14 2022)
+-----------------------------------------------------------------------------------------------------------
+Jedna lista, ułożona tematami; w nawiasie wersja, która to wprowadziła. Sprawdza się na najnowszym wydaniu (dziś 0.19.1;
+aktualizacja: Ustawienia → Aktualizacje → „Sprawdź teraz”). Potwierdzone przez właściciela: Wi-Fi (2026-11-14), pulpit z i915 na obu laptopach (2026-11-20), instalacja
+0.10.9 od nowa (2026-11-20), przeglądarka i szybka grafika na IdeaPadzie (Speedometer, 2026-11-22), filmy kartą na
+IdeaPadzie (0.13.2: YouTube 1080p płynnie, laptop bierze 12,7 W — 2026-11-28).
+[!] Raz na każdym laptopie: wirtualizacja w BIOS-ie (docs/INSTRUKCJA.md, „Uruchom na laptopie”, punkt 8) — bez niej przeglądarka nie ruszy.
+Nowe w 0.19.0 i 0.19.1 (każdy laptop z K1 na dysku):
+    [ ] K1 0.19.0 na dysku: Ustawienia → Aktualizacje → „Sprawdź teraz” znajduje 0.19.1 (z nowego repozytorium),
+        po 20 minutach albo „Zainstaluj teraz” — instalacja i start 0.19.1; w Ustawieniach → Informacje wersja 0.19.1
+    [ ] Zephyrus z hasłem K1: Discord zainstalowany (raz od nowa, jeśli zniknął wcześniej), restart, logowanie hasłem —
+        Discord dalej na pasku i otwiera się zalogowany; to samo po drugim restarcie
+    [ ] Sklep: katalog się wczytuje (kafelek Discorda, „Zainstalowana”)
+Nowe w 0.18.1 (dźwięk; Zephyrus, potem X230 i IdeaPad):
+    [ ] Zephyrus: start BEZ słuchawek, okienko „Dźwięk” → „Odtwórz próbę” — słychać z głośników
+    [ ] potem wpięcie słuchawek: po chwili (do ok. 1,5 s) gra w słuchawkach, głośniki milkną; wypięcie — znów głośniki;
+        to samo w trakcie muzyki (Muzyka albo film w przeglądarce)
+    [ ] start ZE słuchawkami: dalej działa jak w 0.18.0 (słuchawki, po wypięciu głośniki)
+    [ ] mikrofon (Ustawienia → Dźwięk → „Powiedz coś”): pasek poziomu rośnie; Discord — rozmowa głosowa
+    [ ] X230 i IdeaPad: dźwięk po ciszy wraca bez trzasków i bez uciętego początku (pierwsze ok. 0,2 s); jeśli coś nie tak
+        — raport (Ustawienia → Informacje), wiersze K1-DZWIEK „karta zamknięta”, „budzę kartę”, „karta obudzona”
+    [ ] Zephyrus, szybka grafika włączona: przewijanie ciężkiej strony i film 1080p w oknie przeglądarki — płynnie
+        (wcześniej strasznie cięło); okno zmaksymalizowane i mniejsze; jeśli dalej tnie — minuta przewijania i raport:
+        linie K1-EKRAN „pomiar okien stref” i „warstwa karty …”
+    [ ] IdeaPad (Intel), szybka grafika włączona: przeglądarka rysuje jak w 0.18.0 (bez zmian dla kart Intela)
+Nowe w 0.18.0:
+    [ ] Zephyrus (Radeon 680M), Ustawienia → Przeglądarka → szybka grafika włączona: przeglądarka otwiera się i rysuje
+        (wcześniej kończyła się od razu); w Zasobach karta pracuje przy przewijaniu ciężkiej strony; jeśli dalej się
+        zamyka — raport (Ustawienia → Informacje): wiersze K1-POSREDNIK „jądro odmówiło: polecenie N, błąd E”
+    [ ] zmiana rozmiaru okna przeglądarki (ciągnięcie ramki, maksymalizacja, powrót) kilkanaście razy pod rząd —
+        z szybką grafiką i bez, na Zephyrusie i IdeaPadzie: przeglądarka nie zamyka się
+    [ ] kliknięcie ikony sieci na górnym pasku: okienko z „Wi-Fi” albo „Sieć przewodowa”, stanem, sygnałem (Wi-Fi)
+        albo czasem połączenia (kabel); „Ustawienia sieci” otwiera Ustawienia na sekcji Sieć; drugie kliknięcie zamyka
+    [ ] prawy przycisk na pustym miejscu pulpitu → „Nowy folder”: folder pojawia się pod kursorem; drugi tak samo obok
+        zajętego miejsca — „Nowy folder (2)”; nazwa zmienia się przez menu folderu → „Zmień nazwę”
+Nowe w 0.17.5 (Muzyka; dowolny laptop, najlepiej ze słuchawkami):
+    [ ] kilka plików muzyki (MP3, FLAC — także 24 bity, WAV, Ogg) z pendrive'a do folderu Muzyka w Plikach; menu Start
+        → Muzyka: wykonawcy i albumy z tagów, utwory po numerach; plik bez tagów — nazwa pliku, „Nieznany wykonawca”
+    [ ] plakietki: FLAC/WAV 16 bitów — „Lossless”, 24 bity i ponad 48 kHz — „Hi-Res Lossless”, MP3 — bez plakietki
+    [ ] odtwarzanie: start od razu, pauza (przycisk i spacja), następny utwór sam po końcu, pasek czasu; głośność K1,
+        korektor i Kons Spatial Audio działają też na Muzykę; brak trzasków przy przełączaniu utworów
+    [ ] podwójne kliknięcie pliku muzyki w Plikach otwiera Muzykę i gra ten plik
+    [ ] log K1-DZWIEK w raporcie: „karta gra … bity” — czy 24 bity (wtedy plik 24-bitowy dochodzi do karty cały)
+Najpierw — Discord i Sklep (0.14.2; X230 i IdeaPad):
+    [!] AWARIA (2026-12-03, IdeaPad, 0.14.3): Discord pada po kilkunastu sekundach („Program w strefie uległ awarii”, kod
+        139), z siecią i bez; pada mały program startowy Discorda, zanim uruchomi właściwego Discorda (z dysku czyta ok.
+        1,3 MB). Pierwszy start trwał kilka minut i też padł. Po aktualizacji do 0.14.5: Ustawienia → Aplikacje → Discord →
+        „Usuń…” z „Usuń też dane aplikacji”, zainstaluj go od nowa w Sklepie, otwórz; jeśli znów padnie — raport
+        (Ustawienia → Informacje → „Zapisz raport na pendrive”): wiersz „program … zakończony sygnałem …” powie, który
+        program Discorda pada.
+    [ ] Sklep (menu Start): kafelek „Discord” z logo; „Ma dostęp do: internetu, głośników, mikrofonu, rozmów głosowych”; „Zainstaluj” (od 0.14.6
+        od razu, bez czekania 20 minut) → postęp → Discord na dolnym pasku
+    [ ] pierwsze otwarcie: ekran startu „Pobieram: Discord… N %”, potem okno instalatora Discorda (ok. 100 MB — kilka
+        minut), potem ekran logowania; zaloguj się (hasło albo kod QR z telefonu); bez internetu przy pierwszym otwarciu —
+        „Discord potrzebuje internetu przy pierwszym uruchomieniu”, po podłączeniu kabla/Wi-Fi rusza sam
+    [ ] czat, serwery, obrazki; zamknij okno (krzyżyk Discorda albo ramki K1) i otwórz znowu — nadal zalogowany, bez
+        ponownego pobierania; po restarcie K1 też
+    [ ] Zasoby: ile pamięci bierze strefa Discorda po zalogowaniu i z kanałem z obrazkami (liczby do zgłoszenia — 768 MiB na start)
+    [ ] plik: „Wyślij do → Discord” z Plików (trafia do „Z K1”), plik pobrany w Discordzie — okienko „Zapisać w Pobranych?”
+        z pochodzeniem „z Discorda”; dźwięk powiadomień Discorda słychać
+    [ ] rozmowa głosowa (krok 4): Ustawienia → Aplikacje → karta Discorda — „Mikrofon” włączony; w Discordzie wejdź na
+        kanał głosowy albo zadzwoń do kogoś: Discord łączy się („Połączono z głosem”, nie „Łączenie RTC…”), rozmówcy słyszą się
+        nawzajem; na górnym pasku i na pasku okna Discorda terakotowy znak mikrofonu; kliknięcie znaku wycisza (rozmówca
+        nic nie słyszy); „Mikrofon” wyłączony w Ustawieniach i Discord otwarty od nowa — Discord nie widzi mikrofonu
+    [ ] rozmowa kilka minut: dźwięk bez przerw; Zasoby — pamięć strefy Discorda w rozmowie (liczba do zgłoszenia); jeśli rozmowa
+        się nie łączy — raport (Ustawienia → Informacje → „Zapisz raport na pendrive”: liczniki „rozmowy” VMM-a)
+Nowe w 0.17.0 (każdy laptop):
+    [ ] okno przeglądarki (Ogólna, Bank) i Discorda: pod paskiem tytułu bez kolorowej linii — pasek przechodzi prosto
+        w treść; kolor sesji tylko w kropce przed nazwą; to samo w pasku K1 pełnego ekranu (F11, kursor przy górnej krawędzi)
+Nowe w 0.16.5 (IdeaPad i Zephyrus, „Szybka grafika i filmy” włączona):
+    [ ] Zephyrus (zgłoszenie właściciela do 0.16.0: z szybką grafiką przeglądarka się zamyka — „Program w strefie uległ
+        awarii”): czy w 0.16.5 przeglądarka zostaje otwarta; jeśli dalej się zamyka — zaraz potem raport (Ustawienia →
+        Informacje → „Zapisz raport na pendrive”) do zgłoszenia: wiersze K1-POSREDNIK („prośba … odrzucona … polecenie
+        N”) i K1-STREFA („gość: kto …”) mówią, która prośba Mesy i który program
+    [ ] ta sama gra co w audycie przez 10 minut i ciężka strona (np. przewijanie długiej strony z obrazkami): obraz nie
+        staje na zawsze i nie przechodzi nagle na procesor (Zasoby → „Karta graficzna” dalej powyżej 0 %); ile klatek
+    [ ] obraz bez „szarpania” i bez fragmentów poprzedniej klatki w oknie przeglądarki (Zephyrus: Radeon, IdeaPad: Intel)
+    [ ] gdyby coś stanęło: raport (Ustawienia → Informacje → „Zapisz raport na pendrive”) — wiersze K1-POSREDNIK
+        („koniec (czekania na miejsce w kanale: …, płoty bez miejsca: …)”) i „szybka grafika: polecenia 3D …” mówią, co się
+        działo
+Nowe w 0.16.0 (Zephyrus z Windowsem i partycją „Nowy K”; najpierw: kopia ważnych plików i klucz BitLockera):
+    [ ] Instalator → dysk z Windowsem → „Gdzie zainstalować K1?”: jest „W partycji przygotowanej dla K1” z rodzajem
+        i rozmiarem partycji użytkownika (K1 liczy GB po 1000 MB: 17 GB z Windowsa to u K1 ok. 18 GB); „Obok” — wyszarzone
+    [ ] wybór → „Na pewno?” → wpisz USUŃ → „Usuń partycję i zainstaluj”; po instalacji Windows startuje jak dotąd
+        (menu startowe F12 / Esc — „Kons K1”), K1 startuje z wpisu
+    [ ] gdyby tej opcji nie było: raport (Ustawienia → Informacje → „Zapisz raport na pendrive”, dział „Sprzęt” ma mapę
+        dysków) — partycja musi być mniejsza od partycji z Windowsem, bez BitLockera i (z wolnym miejscem obok) od 16 GB
+    [ ] okienko „Pozwól” przy nowej myszy / klawiaturze USB działa jak dotąd (kliknięcie zaraz po pojawieniu się okienka
+        celowo nic nie robi)
+Nowe w 0.15.7 (IdeaPad i Zephyrus, „Szybka grafika i filmy” włączona):
+    [ ] przeglądarka otwiera się (okno „Uruchamiam…” znika jak zwykle, po kilku sekundach); potem punkty „Nowe w 0.15.5”
+    [ ] gdyby dalej wisiała albo rysowała procesorem: raport (Ustawienia → Informacje → „Zapisz raport na pendrive”) —
+        wiersze K1-POSREDNIK mówią teraz, które polecenie K1 odrzucił („polecenie N”)
+Nowe w 0.15.5 (IdeaPad i Zephyrus — przeglądarka z szybką grafiką; X230 — tylko ostatni punkt):
+    [ ] ta sama gra w przeglądarce co w audycie (Ogólna, „Szybka grafika i filmy” włączona): ile klatek na sekundę teraz
+        (było ok. 40); Zasoby → „Karta graficzna” w czasie gry — zajętość karty powyżej 0 %
+    [ ] w przeglądarce adres about:support, dział „Grafika”: „Compositing” — WebRender (nie „WebRender (Software)”),
+        „Canvas2D acceleration” / „Akceleracja Canvas 2D” włączona, WebGL — sterownik „virtio_gpu” albo nazwa karty, nie
+        „llvmpipe”; zrzut działu do zgłoszenia, jeśli coś jest „Software” albo „zablokowane”
+    [ ] Zephyrus: strefa rysuje Radeonem 680M (karta z ekranem); w raporcie (Ustawienia → Informacje → „Zapisz raport na
+        pendrive”) wiersze „szybka grafika: 1 węzłów render karty dla programu sesji”, „warstwa karty (amdgpu): płaszczyzna
+        …” i „okno … na warstwie karty”; czy pośrednik coś odrzucał (wiersze K1-POSREDNIK)
+    [ ] YouTube 1080p i Speedometer w Ogólnej z przełącznikiem i bez (oba wyniki do zgłoszenia) — porównanie z 0.14.8
+    [ ] gdyby z kartą coś było źle (czarne okno, zawieszenie, Firefox się zamyka): Ustawienia → Przeglądarka → „Szybka
+        grafika i filmy” wyłącz — wraca rysowanie procesorem; raport i opis, co widać
+    [ ] X230 (bez szybkiej grafiki): przeglądarka jak dotąd — strony, filmy, gra działają (procesorem)
+Nowe w 0.15.0 (dowolny laptop z Discordem):
+    [ ] ramka okna przeglądarki i Discorda: „Przeglądarka · ● Ogólna”, „Discord ●” — bez „osobna maszyna”; menu Start:
+        „Strony internetowe”, „Czat i serwery”, Sklep „Aplikacje do zainstalowania”; Ustawienia → Informacje — wiersz
+        „Strefy: Przeglądarka i aplikacje ze Sklepu: osobne maszyny”
+    [ ] Discord: u góry okna nie ma już paska Discorda z minimalizuj / maksymalizuj / zamknij (tylko ramka K1), górna
+        krawędź okna to od razu lista serwerów i kanałów — nic nie ucięte; jeśli widać pasek albo brakuje kawałka u góry,
+        zrzut do zgłoszenia (to jedna liczba w kodzie); przyciski ramki K1 działają (Discord otwiera się dalej zalogowany); film albo
+        udostępniony ekran na pełnym ekranie — cały obraz
+    [ ] rozmowa głosowa w Discordzie przez Wi-Fi i przez kabel, najlepiej 10 minut: „Połączono z głosem” i bez
+        „Rozłączono”; jeśli dalej się rozłącza — od razu raport (Ustawienia → Informacje → „Zapisz raport na pendrive”;
+        w nim wiersze „rozmowy co minutę” — liczniki rozmów i ile razy port UDP łączył się od nowa) i opis: po ilu
+        minutach i czy przez Wi-Fi
+Nowe w 0.14.8 (Zephyrus G14; X230 i IdeaPad — ostatnie punkty):
+    [!] PRZED instalacją K1 obok Windowsa: kopia ważnych plików na zewnętrzny dysk albo w chmurę i **klucz odzyskiwania
+        BitLockera** zapisany poza laptopem (konto Microsoft → Urządzenia → klucze odzyskiwania BitLockera) — zmiana
+        Secure Boot albo menu startowego może sprawić, że Windows o niego zapyta
+    [!] w BIOS-ie Zephyrusa: F2, tryb zaawansowany (F7) → Advanced → „SVM Mode” → Enabled (bez tego przeglądarka nie
+        ruszy); Secure Boot wyłączony (docs/INSTRUKCJA.md, punkt 2)
+    [ ] z pendrive'a: pulpit przez kartę AMD; Ustawienia → Informacje → „Zapisz raport na pendrive” — w raporcie „karta
+        ekranu: card… (amdgpu), z ekranem laptopa” i dział „Sprzęt” (raport do zgłoszenia — z niego „Później” dla Zephyrusa)
+    [ ] w Windowsie: Zarządzanie dyskami → „Zmniejsz wolumin” (najmniej 16 GB wolnego); Instalator K1: mapa dysku z
+        Windowsem i wolnym miejscem, instalacja obok (nie „Usuń wszystko i zainstaluj”); przełącznik „Uruchamiaj K1
+        domyślnie” zostaw wyłączony — komputer startuje Windowsa jak dotąd (pliki, BitLocker bez pytania o klucz), a K1
+        z menu startowego komputera (Esc albo F8 przy logo ASUS-a) → „Kons K1”; potem spróbuj z przełącznikiem włączonym
+    [ ] gładzik: ruch, dwa palce przewijają, stuknięcie 1 i 2 palcami, wciśnięcie w prawym dolnym rogu = prawy przycisk,
+        dłoń na płycie przy ruchu drugim palcem nie przeszkadza; klawisze głośności i wyciszenia mikrofonu (Fn)
+    [ ] Wi-Fi MediaTek MT7922: lista sieci, hasło, po restarcie łączy się samo
+    [ ] dźwięk z głośników i ze słuchawek (próba w okienku „Dźwięk”), mikrofon („Powiedz coś”)
+    [ ] bateria na górnym pasku; w spoczynku (pulpit, nic nie gra) pobór w okienku baterii — Radeon RX 6700S śpi (wynik w W do zgłoszenia)
+    [ ] Zasoby → „Karta graficzna” (zajętość i takt karty z ekranem)
+    [ ] przeglądarka z kartą: Ustawienia → Przeglądarka — „Szybka grafika” dostępna, przy Ogólnej włączona; Speedometer
+        w Ogólnej z przełącznikiem i bez (oba wyniki do zgłoszenia); YouTube 1080p (gra procesorem); Zasoby w czasie filmu;
+        w raporcie po teście „pośrednik grafiki: … amdgpu” i karta, którą dostała strefa (od 0.15.5 — Radeon 680M, karta z ekranem)
+    [ ] X230 i IdeaPad po aktualizacji do 0.14.8: pulpit, dźwięk, USB, Wi-Fi, touchpad, bateria (pobór taki jak przed —
+        od 0.14.8 jądro usypia nieużywane urządzenia); IdeaPad — przeglądarka z szybką grafiką jak dotąd (Speedometer)
+Potem — nowe w 0.13.5 (mikrofon — X230 i IdeaPad; gładzik — MacBook; ładowanie — Y700):
+    [ ] Ustawienia → Dźwięk → „Powiedz coś”: mowa — pasek się rusza; źródło „Wbudowany”; włóż słuchawki z mikrofonem —
+        „W słuchawkach” samo; na górnym pasku terakotowa pigułka z mikrofonem, póki próba trwa; „Zatrzymaj” — znika
+    [ ] pigułka → okienko „Mikrofon”: kto słucha, „Wycisz mikrofon” (pigułka szara, przekreślona, pasek stoi); przycisk
+        laptopa „wyłącz mikrofon” (X230: nad klawiaturą; gdy nic nie robi — raport, sterownik platformy) robi to samo; Ctrl+Alt+Del w czasie próby — pasek stoi
+    [ ] Ustawienia → Przeglądarka → „Mikrofon” przy Ogólnej, zamknij i otwórz sesję; strona z testem mikrofonu (np.
+        „mic test” w wyszukiwarce): Firefox pyta, potem pasek strony się rusza; na pasku okna sesji znak mikrofonu —
+        kliknięcie wycisza tylko tę sesję; sesja bez przełącznika (Bank) — strona mówi, że mikrofonu nie ma
+    [ ] gdy pasek stoi przy mówieniu: raport z Ustawień → Informacje (karta, kodek, gniazda — wtedy zdecydujemy D4)
+    [ ] MacBook (z lat ok. 2008–2015): gładzik — ruch, dwa palce przewijają, stuknięcie = klik, wciśnięcie płyty w prawym
+        dolnym rogu = prawy przycisk; klawiatura pisze (Fn może nie działać); gdy coś nie działa — raport (nazwa urządzenia
+        wejścia w logu)
+    [ ] Y700: zasilacz podłączony — po 2–3 minutach ikona ładowania; odłączony — znika od razu; przy 100 % „Naładowana”;
+        gdy nie — raport (w logu „bateria: stan od jądra …”)
+Nowe w 0.13.2 (filmy kartą; IdeaPad — X230 nie ma szybkiej grafiki, tam tylko ostatni punkt):
+    [ ] Ustawienia → Przeglądarka: pod listą „Karta graficzna rozpakowuje filmy: H.264.”; przy Ogólnej przełącznik
+        „Szybka grafika i filmy” (włącz, jeśli wyłączony; działa od następnego otwarcia sesji)
+    [x] Ogólna z przełącznikiem: YouTube 1080p płynnie, IdeaPad bierze 12,7 W (właściciel, 2026-11-28); do sprawdzenia przy okazji:
+        dźwięk zgodny z ustami, about:support → „Media” — dekodowanie
+        sprzętowe H.264; Zasoby w czasie filmu — procesor sesji wyraźnie niższy niż bez przełącznika
+    [ ] to samo bez przełącznika (zamknij i otwórz sesję) — film gra procesorem; przewijanie strony w czasie filmu,
+        pełny ekran, 10 minut filmu — sesja żyje; zamknij i od razu otwórz sesję — filmy dalej kartą
+    [ ] Bank (bez przełącznika) i X230: film gra procesorem; strona z plikiem .mp4 (H.264) gra w każdej sesji;
+        X230: Ustawienia → Przeglądarka mówią „Bez szybkiej grafiki filmy rozpakowuje procesor.”
+Nowe w 0.13.0 (bezpieczny start; najpierw w BIOS-ie obu laptopów Secure Boot z kluczem K1 i TPM — punkt 5;
+log K1 czytasz teraz z raportu: Ustawienia → Informacje → „Zapisz raport na pendrive”, plik na pendrivie z FAT32):
+    [ ] Ctrl+Alt+Del przy pulpicie, przy przeglądarce i na pełnym ekranie przeglądarki: zawsze ekran zabezpieczeń K1
+        (reszta przyciemniona), strona nic nie dostaje; Esc wraca; „Hasło” → ustaw hasło → po wyłączeniu i włączeniu ekran
+        hasła; „Zablokuj” zamyka aplikacje i pokazuje ekran hasła; Ustawienia → Hasło pokazują tylko stan
+    [ ] pierwszy start z nowego pendrive'a: okienko „Ustaw hasło” (z „Później”) — „Ustaw hasło” otwiera ekran zabezpieczeń
+    [ ] mysz albo klawiatura USB podłączona po włączeniu: okienko „Pozwolić?” — „Pozwól” działa od razu, „Nie pozwalaj”
+        — urządzenie martwe do wyłączenia; ta sama mysz drugi raz w tym starcie — bez pytania; wbudowana klawiatura
+        i touchpad — nigdy nie pytają
+    [ ] Esc w pierwszej sekundzie po wybraniu K1 (zaraz po logo firmy): menu startu → „Tryb ratunkowy” → ekran ratunkowy:
+        „Zapisz raport na pendrive” (plik na pendrivie), „Uruchom poprzednią wersję” (po aktualizacji — poprzednia),
+        „Uruchom K1 normalnie”; bez Esc start jak dotąd (ekran startowy bez zmian)
+    [ ] raport z Ustawień → Informacje: plik na pendrivie; w nim „TPM 2.0: …” na IdeaPadzie (X230: „TPM 1.2: K1 korzysta
+        tylko z TPM 2.0”), wiersze DMAR / IOMMU (czy ochrona przed urządzeniami działa) — do zgłoszenia, jeśli coś dziwne
+    [ ] IdeaPad z włączonym TPM: wszystko działa jak przed 0.13.0 (dane otwarte, bez okienek „za stara” ani „dane cofnięte”)
+    [ ] aktualizacja przez sieć do kolejnej wersji (po 0.13.0): okienko „Jest nowa wersja K1” najwcześniej ok. 20 minut po
+        pobraniu; Ustawienia → Aktualizacje bez sieci przez ponad tydzień — „Nie mogę sprawdzić, czy masz najnowszą wersję”
+    [ ] ekran awarii — na razie nie da się go wywołać ręcznie; jeśli kiedyś pojawi się ciemny ekran z opisem błędu po
+        angielsku bez polskich liter (np. uszkodzony pendrive) — zdjęcie do zgłoszenia; komputer sam uruchomi się ponownie po 60 s
+Nowe w 0.12.3 (dźwięk wysokiej jakości; najlepiej w słuchawkach i na głośnikach obu laptopów):
+    [ ] log K1-DZWIEK „karta gra … bity” — 24 czy 16 bitów na X230 i IdeaPadzie; cicha muzyka przy 5–10 % — bez „ziarna”
+        i szumu; dwie głośne rzeczy naraz (film i „Odtwórz próbę”) — bez trzasków
+    [ ] film w przeglądarce: log K1-STREFA „gość gra w formacie …”; usta zgadzają się z głosem
+    [ ] Ustawienia → Dźwięk → Korektor: „Więcej basu”, „Wyraźny głos”, „Laptop” na głośnikach, „Słuchawki” w słuchawkach
+        (każde wyjście ma swoje ustawienie, przełącza się samo); szybkie przeciąganie suwaka w trakcie muzyki — bez trzasków;
+        okienko „Dźwięk” → wiersz „Korektor” otwiera Ustawienia; po wyłączeniu i włączeniu ustawienie zostaje
+    [ ] Kons Spatial Audio w słuchawkach: „Naturalny” (dźwięk wychodzi „z głowy” do przodu?), „Kino” przy filmie (otoczenie
+        po bokach i z tyłu?), „Koncert”, „Głos” przy rozmowie; „Posłuchaj” — skąd gra każde pasmo; na głośnikach „Kino”
+        i „Koncert” — szerzej, a głos nie za cicho?
+    [ ] scena: przeciągnij „Górę” w prawo (myszą i touchpadem), „Posłuchaj” — góra z prawej?; przeciąganie w trakcie
+        muzyki — bez trzasków; potem „Kino” i kafelek „Własna” — wraca scena użytkownika; okienko „Dźwięk” — przełącznik Kons
+        Spatial Audio i nazwa sceny, kliknięcie nazwy otwiera scenę
+    [ ] log K1-DZWIEK raz na minutę: „korektor: średnio … µs”, „scena: średnio … µs” — czy X230 zostaje chłodny
+Nowe w 0.12.0 (dźwięk):
+    [ ] górny pasek → głośnik → „Odtwórz próbę”: dwie miękkie nuty z głośników; suwak, „Wycisz”; ikona głośnika zmienia się
+        z głośnością; log „K1-DZWIEK: karta 0: …, kodek …” — który kodek mają laptopy
+    [ ] klawisze głośności (X230: nad klawiaturą; IdeaPad: Fn+F2 / Fn+F3, wycisz Fn+F1): głośność o 5 %, pigułka u góry
+        ekranu na ok. 1,5 s — także nad przeglądarką na pełnym ekranie; strona ich nie dostaje. Nie działają — zgłoś
+        (log wejścia: „klawiatura (z klawiszami głośności)” albo jej brak)
+    [ ] słuchawki w gnieździe: dźwięk w słuchawkach, głośniki milkną; okienko i Ustawienia piszą „Słuchawki”; wyjęte —
+        głośniki; głośność słuchawek i głośników osobno
+    [ ] Ustawienia → Dźwięk: wyjście, wyciszenie, suwak, „Odtwórz próbę”
+    [ ] wyłącz i włącz komputer: głośność taka jak przed wyłączeniem (osobno głośniki i słuchawki)
+    [ ] przeglądarka: film na YouTube z dźwiękiem w Ogólnej i w Banku, z szybką grafiką i bez; obraz zgodny z dźwiękiem
+    [ ] na pasku okna sesji, która gra, mały głośnik; kliknięcie — sesja cicha (głośnik przekreślony), drugie — znów gra;
+        okienko „Dźwięk” → „Grają teraz”: dwie sesje naraz, każda z własnym suwakiem
+    [ ] mała głośność (5–10 %) na X230: czy słychać szum
+Nowe w 0.11.8:
+    [ ] menu Start (kliknięcie albo klawisz Super): niższe niż dotąd, widać 7 aplikacji od dołu listy; kółko myszy i dwa
+        palce na touchpadzie przewijają w górę do reszty, wiersze miękko znikają przy krawędzi; cienki pasek z boku
+        można chwycić; każde otwarcie znowu od dołu
+    [ ] górny pasek w jasnym i ciemnym motywie, na jasnej tapecie „Świt” — czytelny; sieć, bateria i dźwięk w jednej
+        „pigułce”, znak K1 przed nazwą aplikacji; kliknięcie głośnika — okienko „Dźwięk” pod nim
+    [ ] kliknięcie baterii → okienko: procent, stan, „Zostało” / „Do pełna” z czasem, „Pobór mocy” w watach — porównaj
+        z Zasobami (te same liczby); podłącz / odłącz zasilacz przy otwartym okienku — zmienia się samo w ok. 5–15 s;
+        „Ustawienia baterii” otwiera Ustawienia na sekcji Bateria; drugie kliknięcie baterii, kliknięcie obok i Start
+        zamykają okienko
+Nowe w 0.11.5:
+    [ ] bez hasła: menu Start ma tylko „Uruchom ponownie” i „Wyłącz”; Ctrl+Alt+Del → Hasło → ustaw hasło (od 0.13.0 tylko
+        tam) → menu Start od razu ma „Zablokuj” → kliknij: aplikacje się zamykają, wraca ekran hasła; po wyłączeniu hasła
+        przycisk znika
+Nowe w 0.11.4:
+    [ ] prawy przycisk na obrazku → „Zapisz obraz jako…”: okno zapisu całe w oknie sesji (pole nazwy u góry, „Zapisz”
+        widoczne — bez Entera); „Zapisz” → okienko K1 „Zapisz w Pobranych”
+    [ ] to samo, ale w oknie zapisu wybierz inny folder (np. „Katalog domowy” albo nowy folder) → okienko K1 też się pokazuje
+    [ ] kilka obrazków po kolei bez odpowiadania w okienku K1 (5–6) → okienka pokazują się po kolei dla każdego
+Nowe w 0.11.3:
+    [ ] IdeaPad — Speedometer 3.1 w Ogólnej (po 0.11.2: ten sam wynik z szybką grafiką i bez); dla porównania, jeśli
+        można: ten sam test w Firefoksie z pendrive'a z innym systemem (np. Ubuntu „bez instalacji”)
+    [ ] X230 — Speedometer 3.1 w Ogólnej; przewijanie długiej strony i film na YouTube płynne; dwie sesje naraz
+    [ ] komputer z 16 GB i więcej albo z 8 i więcej wątkami (jeśli kiedyś): Ogólna z szybką grafiką się otwiera
+Przeglądarka — okno i sesje:
+    [ ] menu Start → Przeglądarka → okienko „Którą sesję otworzyć?” → Ogólna: okno w ramce, Firefox po polsku; ile sekund
+        do strony startowej; „Uruchamiam…” z ruchomym odcinkiem zostaje do okna (0.10.0, 0.10.2)
+    [ ] drugi raz ta sama sesja — okno wychodzi na wierzch; „Anuluj” i kliknięcie obok — nic się nie otwiera (0.10.1)
+    [ ] okno: brzeg i róg zmieniają rozmiar, maksymalizacja do samych krawędzi i do górnej krawędzi dolnego paska
+        (1366 px na X230), po zamknięciu i otwarciu ten sam rozmiar; F11 i film „na cały ekran” — cały ekran z pigułką
+        „pełny ekran: Esc, aby wyjść”; wyjście: Esc, pasek K1 przy górnej krawędzi, Alt+Tab, klawisz Start (0.10.5, 0.11.0)
+    [ ] Ogólna i Bank obok siebie — po kropce przed nazwą widać, która jest która; pod paskiem tytułu bez kolorowej
+        linii (0.10.7, 0.17.0)
+    [ ] zamknij okno — znika od razu; zamknij i od razu otwórz tę samą sesję — otwiera się, gdy poprzednia skończy
+        (najwyżej ok. 40 s) (0.10.2)
+    [ ] sesja pamięta: zaloguj się na stronie w Ogólnej → zamknij → otwórz — dalej zalogowany, od razu (bez drugiego
+        logowania); to samo po wyłączeniu i włączeniu, także gdy zaraz po zamknięciu okna kliknąć Start → Wyłącz (0.10.0,
+        0.10.2); Prywatna (jasny pasek) po zamknięciu nic nie pamięta
+    [ ] Ustawienia → Przeglądarka (jasny i ciemny motyw): karty równe; „Zmień nazwę” (np. Bank → Urzędy) — nowa nazwa
+        w okienku sesji i na pasku okna; „Wyczyść dane…” pyta w okienku; „Zapomina” — od następnego otwarcia; Ustawienia →
+        Miejsce: część „Strefy” rośnie (0.10.0, 0.10.1)
+    [ ] Alt+Tab: z Firefoksa do Plików i z powrotem, Shift+Tab wstecz, Esc — bez zmiany; kursor w polu strony nie
+        przeskakuje (0.10.5); Przeglądarka przypięta na pasku i na pulpicie, kropka przy ikonie, gdy sesja otwarta
+Przeglądarka — pamięć, przewijanie, grafika:
+    [ ] przełączanie kart co 1–2 s ok. 20 razy, minimalizacja i przywrócenie 10 razy, dwie karty na kilka minut — żyje;
+        jeśli zniknie: zdanie z okienka „zamknęła się” (0.10.1)
+    [ ] kilka stron — w Zasobach sesja rośnie, po zamknięciu kart spada; ciężka strona (film, zdjęcia) — żyje; IdeaPad 4 GB:
+        Ogólna i Bank naraz, przy braku pamięci okienko „Mało pamięci” z „Zamknij” (0.10.1)
+    [ ] przewijanie: kółko i dwa palce na touchpadzie od razu po nowej karcie (Ctrl+T) i po powrocie do pierwszej;
+        touchpad: ruch, stuknięcia 1/2/3 palcami (0.10.0, 0.10.1)
+    [ ] IdeaPad — Ustawienia → Przeglądarka: „obsługuje szybką grafikę”, przełącznik przy Ogólnej włączony; Ogólna ze znakiem
+        „układ scalony” na ramce; WebGL (get.webgl.org — sześcian) działa; wyłączony przełącznik → bez znaku, strony
+        działają (0.10.9)
+    [ ] IdeaPad — Ogólna zmaksymalizowana: przewijanie i film bez błędów obrazu (pasy, migotanie, stara klatka) przy
+        przesuwaniu, minimalizacji, Alt+Tab, menu Start nad oknem; okno częściowo zasłonięte — dalej poprawne (0.10.11)
+    [ ] X230 — Ustawienia → Przeglądarka: „karta nie oddziela pracy stref”, przełącznik wyciszony (0.10.9)
+    [ ] Zasoby → „Karta graficzna”: obciążenie rośnie przy przewijaniu, taktowanie się zmienia, pobór mocy karty i — na
+        baterii — laptopa; IdeaPad: Ogólna na liście „Sesje rysujące kartą” (0.10.10, 0.10.11)
+    [ ] nowsza karta Intela (Kaby Lake … Meteor / Arrow Lake), jeśli kiedyś: pulpit, szybka grafika, Zasoby — model i co
+        widać (0.10.11)
+Pliki ze stref i schowek (0.11.0, 0.11.1, 0.11.4):
+    [ ] pobierz plik → okienko K1 „Zapisz w Pobranych” → plik w Plikach → Pobrane, w szczegółach „z przeglądarki ·
+        Ogólna”; „Pobrane” w przeglądarce nie wywraca jej; prawy przycisk na obrazku → „Zapisz obraz jako…” (i Ctrl+S) →
+        okno zapisu, sesja zostaje → obraz w Pobranych (z szybką grafiką i bez)
+    [ ] Pliki → prawy przycisk → „Wyślij do” → Ogólna: plik w „Z K1” („Prześlij plik” na stronie); „Otwórz za pomocą” →
+        Ogólna: plik w nowej karcie; PDF wypełniony i zapisany → „Zapisać zmiany w oryginale?” → „Zapisz” (stara wersja
+        w Koszu)
+    [ ] przeciąganie: z Plików na pulpit (przeniesiony), z Ctrl (kopia), z pulpitu do Plików; plik na pole „Prześlij plik”
+        strony — znak „Kopia do sesji…”, po puszczeniu pole ma plik
+    [ ] schowek: Notatki (Shift ze strzałkami albo Ctrl+A, Ctrl+C) → Ctrl+V w polu strony; ze strony → Notatki; Ctrl+V
+        w haśle Wi-Fi; tekst z Banku wklejony w Ogólnej — na ramce na chwilę „Wklejono z: Bank”
+Aktualizacje i instalacja (0.10.5, 0.10.9, 0.10.10):
+    [ ] Ustawienia → Aktualizacje: wersja, „Zweryfikowano”, „Sprawdź teraz”; okienko „Jest nowa wersja K1” z opisem →
+        „Zainstaluj” → nowa wersja, dane zostają; „Wróć do poprzedniej wersji” wraca (i znów „Zainstaluj”); otwórz,
+        zamknij i otwórz Ustawienia kilka razy — okno zostaje (0.10.7)
+    [ ] K1 z pendrive'a: Aktualizacje mówią o nowszej wersji tylko „nagraj nowy pendrive”
+    [ ] Instalator od nowa: K1 z dysku + pendrive → Instalator → dysk z K1 („z Twoimi danymi”) → „Zainstaluj od nowa” →
+        USUŃ → „Gotowe” → start z dysku: pusty K1 (nowe konto)
+    [ ] Secure Boot: K1 z dysku → Instalator → „Secure Boot…” → „Przygotuj klucz K1” → „Uruchom ponownie” → MokManager
+        (Enroll MOK, hasło kons) → F1: Secure Boot Enabled → „Wszystko gotowe” (docs/INSTRUKCJA.md → „Secure Boot z kluczem K1”)
+Pulpit, wyłączanie, energia:
+    [ ] Start → Wyłącz i „Uruchom ponownie”: od razu ekran „Wyłączanie” z kropkami (także bez przeglądarki), z otwartą
+        przeglądarką wyłącza się najwyżej po ok. 30 s, po starcie dalej zalogowany; Ustawienia → Bateria: wykres sięga do
+        wyłączenia (0.8.6, 0.10.7, 0.10.9)
+    [ ] napisy pod ikonami pulpitu czytelne na każdej z pięciu tapet (0.10.7); Zasoby: pamięć K1 po starcie (0.10.9)
+    [~] energia (0.8.6): wynik właściciela z 2026-11-13 — 0.8.5 stałe 11 W, 0.8.6 po minucie 9,5 W i dalej spadało. Zostaje:
+        wartość po 3–4 min bez ruszania laptopa; nic się nie zacina (mysz, okna, Podgląd); Zasoby — pobór mocy dogania
+        nową wartość w kilkanaście sekund (0.8.7)
+Sieć (0.9.0):
+    [ ] kabel — ikona sieci przechodzi z „łączę” na „połączono” w kilka sekund, wyjęcie — krzyżyk; Ustawienia → Sieć →
+        „Karty sieciowe”: sterownik, prędkość, adres; IdeaPad: kabel stabilny
+    [ ] zegar z internetu: po połączeniu godzina dobra; po wyłączeniu i włączeniu bez sieci — dalej dobra
+Pliki i pendrive (0.8.5, 0.8.6):
+    [ ] pendrive albo karta z telefonu: „Importuj wszystkie”, drugi import „Pominięto n”; duże zdjęcie, GIF/WebP; menu pod
+        prawym przyciskiem, zaznaczanie wielu i przeciąganie; po wyjęciu pendrive znika z Plików od razu
+    [ ] Podgląd płynny: duże zdjęcie, szybkie „+”, przesuwanie myszą i touchpadem; Ustawienia → Miejsce na dysku
+        i na pendrivie, po imporcie część „Obrazy” rośnie
+Uwagi i błędy: GitHub → Issues (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie.
+
+
+5. OTWARTE DECYZJE I DZIAŁANIA WŁAŚCICIELA
+------------------------------------
+[!] Bezpieczny start na sprzęcie (z planu 0.13.0, „Działania”): Secure Boot włączony na X230 i IdeaPadzie (klucz K1 przez
+    MokManagera — Instalator → „Secure Boot…”), TPM włączony w BIOS-ie (X230: Security → Security Chip → Active; IdeaPad:
+    Intel PTT albo TPM); GitHub: logowanie dwuetapowe kluczem sprzętowym i „Watch → Releases” (powiadomienie o każdym
+    wydaniu — w ciągu 20 minut da się je zatrzymać, usuwając wydanie).
+[x] Decyzje zamkniętych wersji podjęte (punkt 4 każdego zamkniętego planu); klucz podpisu dodany 2026-11-12.
+    0.13.5: D4 (pliki Intela dla mikrofonu cyfrowego) niepotrzebna, chyba że test właściciela pokaże, że mikrofonu nie ma
+    w kodeku.
+[!] 0.10.5 — decyzje D4, D5, D7 i D10 weszły jako rekomendacje (kroki szły bez właściciela) — do potwierdzenia albo zmiany:
+    D4 K1 sprawdza sam po połączeniu i co 6 godzin, pobiera od razu, instaluje po „Zainstaluj”; D5 przez sieć aktualizuje
+    się tylko K1 na dysku; D7 „Wróć do poprzedniej wersji” w Ustawieniach; D10 przegląd dokumentacji: powtórzenia →
+    odesłania (historię skrócił ADR 0067 na prośbę właściciela z 2026-11-29).
+
+ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLAD.md):
+  - styl: minimalistyczno-ciepły (Claude/Anthropic); pulpit jak w Windows 11, pasek na dole, wyśrodkowany; na górze
+    dźwięk, bateria, zegar; ekran hasła „Zegar”; pulpit „Kafelki” w kolorach motywu; znak K1 „Warstwy”;
+  - jedno konto na komputer; hasło opcjonalne (zapomniane = nowe konto, dane przepadają); bez hasła dane zaszyfrowane,
+    ale bez ochrony przed kradzieżą nośnika;
+  - X230 (8 GB) to maszyna testowa — szybka grafika i gry celują w nowszy sprzęt; dane na pendrivie albo, po
+    instalacji, na całym dysku (instalator może usuwać inne dane, ADR 0018) albo obok innego systemu w wolnym miejscu
+    (od 0.14.8; K1 nigdy nie zmienia cudzych partycji, Windows startuje domyślnie — ADR 0072, 0076);
+  - foldery jak w Windows (Pulpit, Dokumenty, Obrazy, Muzyka, Wideo, Pobrane); Kosz: 30 dni albo ręcznie;
+  - najpierw pliki i izolacja, potem internet (ADR 0026); strefy: każda obca aplikacja w swojej mikro-maszynie,
+    stała/jednorazowa, pełna izolacja/szybka grafika (ADR 0020); wspólna strefa na drobne aplikacje (ADR 0024);
+  - kolejność techniczną planu ustala asystent (ADR 0011, 0035); decyzje produktowe (wygląd, zachowanie) — właściciel;
+  - przeglądarkę (Firefox w strefie) sprawdza właściciel na sprzęcie — CI jej nie testuje (2026-11-17); jego zgłoszenia asystent
+    odtwarza na stanowisku na hoście (scripts/stanowisko.sh) i poprawia; lista „co sprawdzić” — punkt 4 przy każdym wydaniu;
+  - testy idą na PR-ze przed scaleniem; na main CI tylko buduje ISO i obraz USB i tworzy wydanie (2026-11-17); testy QEMU
+    w CI po kilka naraz (tyle, ile procesorów), nigdy wszystkie (2026-11-22);
+  - poprawki jądra i przeglądarki wydaje robot sam, po pełnych testach; zatrzymanie: GitHub → Actions → „Robot —
+    poprawki jądra i przeglądarki” → Disable workflow (2026-11-17, D6 planu 0.10.5); o instalację K1 zawsze pyta;
+  - obce aplikacje tylko ze Sklepu K1 (bez pendrive'a); każda w swojej strefie, z ikoną w stylu K1, z pamięcią na start
+    ustaloną dla niej osobno (Discord 768 MiB); robot może aktualizować obrazy aplikacji, ale jego błąd ich nie zatrzymuje
+    wydań; zamkniętych aplikacji nie rozpowszechniamy — strefa pobiera je od producenta (2026-11-27, ADR 0064).
+  - dokumentacja pokazuje system takim, jaki jest: bez dawnej historii, z uzasadnieniami w ADR-ach (2026-11-29,
+    ADR 0067).
+  - kolejność po 0.14.8: 0.15–0.18 porządki i usprawnienia przed przeprowadzką (2026-12-03, ADR 0075); przeprowadzka
+    jako 0.19.0 (pomost w starym repozytorium) i 0.19.1 (już tylko w nowym, Kons-K1-Sovereign), nowe repozytorium ma
+    większą moc niż stare, automaty starego zatrzymane (2026-12-06, ADR 0085). README i SECURITY nowego repozytorium
+    pisze opiekun projektu.
+
+
+6. TYMCZASOWE (zasada czytelności 3 — każde z terminem; przegląd przy porządkach każdej wersji MINOR)
+---------------------------------------------------------------------------------------------------
+    Każde miejsce w kodzie ma komentarz `k1: tymczasowe — usunąć w <termin>` i jest wymienione tutaj;
+    scripts/sprawdz-czytelnosc.py (testy) pilnuje, żeby żadne nie zostało bez wpisu.
+    [x] przegląd przy porządkach 0.18.0 (2026-12-06): w kodzie żadnego rozwiązania tymczasowego.
+    [ ] 0.19.0 (ADR 0085 pkt 7): stare źródło wydań w `K1_WYDANIA` (Kons-OS) — przegląd przed archiwizacją tamtego
+        repozytorium (termin: porządki 0.20).
+    Wcześniejsze przeglądy — CHANGELOG poprzedniego repozytorium, „Porządki”.
+
+
+7. OTWARTE DECYZJE TECHNICZNE (ADR — decyduje asystent, właściciel dostaje krótkie wyjaśnienie)
+---------------------------------------------------------------------------------------
+    brak otwartych; przeprowadzka — ADR 0085.
+    Podjęte wcześniej: docs/adr/README.md (spis wszystkich decyzji).
