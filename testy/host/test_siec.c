@@ -221,6 +221,15 @@ static void t_stan(void)
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_STAN, 0, K1_SIEC_WIFI_POLACZONO, 2, 120, 0, 4), OD)); /* + bars */
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_STAN, 0, K1_SIEC_WIFI_POLACZONO, 2, 120, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_STAN, 0, K1_SIEC_WIFI_POLACZONO, 2, 120, 0, 5), OD));
+    /* 0.20.7: SIEC_NAZWA — the Wi-Fi network's name for gui, two parts (part 1: d, e = 0), only from nadzorca */
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_NAZWA, 0, 0x2d31494b, 0x54534554, 0, 0, 0), OD)); /* "K1-TEST" */
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_NAZWA, 0, 1, 2, 3, 4, 5), OD)); /* the bytes: checked whole by gui */
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_NAZWA, 1, 1, 2, 3, 0, 0), OD));
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_NAZWA, 1, 0, 0, 0, 0, 0), OD)); /* no name */
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_NAZWA, 1, 1, 2, 3, 4, 0), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_NAZWA, 1, 1, 2, 3, 0, 5), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_NAZWA, 2, 0, 0, 0, 0, 0), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_NAZWA, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_STAN, 0, K1_SIEC_WIFI_LACZENIE, 2, 0, 0, 1), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_STAN, 0, 8, 2, 0, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_STAN, 0, K1_SIEC_BEZ_KABLA, K1_SIEC_LISTA_MAKS + 1, 0, 0, 0), OD));

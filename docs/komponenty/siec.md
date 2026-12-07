@@ -74,6 +74,7 @@ a gdy połączono — adres, maska i router (to, co nadzorca sam ustawił). Nazw
 | Typ | Kierunek | Pola |
 |---|---|---|
 | `SIEC_STAN` | nadzorca → gui, Ustawienia | a = `K1_SIEC_*` stan 0–5 (4, 5: Wi-Fi — od 0.9.1), b = kart na liście 0–8, c = połączono od (CLOCK_MONOTONIC, s; > 0 tylko „połączono”), d = zegar z internetu od (s; 0: jeszcze nie) |
+| `SIEC_NAZWA` | nadzorca → gui (0.20.7, zaraz po `SIEC_STAN`) | nazwa sieci Wi-Fi okienka „Sieć”: obiekt = część 0 (a…e: bajty 0–19) albo 1 (a…c: bajty 20–31, d, e = 0) — `k1_wifi_nazwa_do_pol`, ta sama nazwa, którą siec oczyściła dla listy (`k1_wifi_nazwa_czysta`); wszystko zero = bez nazwy (kabel, brak połączenia). Tylko przy zmianie, tylko gdy K1 łączy się albo jest połączony z siecią z listy; gui sprawdza całość (`k1_wifi_nazwa_dobra`). Tekst z powietrza — nigdy w logu |
 | `SIEC_KARTA` | nadzorca → Ustawienia | obiekt = pozycja 0–7, a = identyfikator (producent << 16 \| urządzenie; PCI albo USB), b = przewodowa / Wi-Fi / inna, c = `K1_SIEC_KF_*` (USB, sterownik, kabel, używana — kabel tylko przewodowa ze sterownikiem; używana: przewodowa z kablem albo, od 0.9.1, karta Wi-Fi ze sterownikiem) |
 | `SIEC_SZCZEGOLY` | nadzorca → Ustawienia | obiekt = pozycja, a = prędkość 0–800000 Mb/s (0: brak łącza), b = dupleks (0 nieznany, 1 pół, 2 pełny), c, d = MAC (`k1_siec_mac_dobry`) |
 | `SIEC_STEROWNIK` | nadzorca → Ustawienia | obiekt = pozycja, a…e = nazwa sterownika: 1–20 znaków `a-z 0-9 _ -`, reszta zera (`k1_siec_sterownik_dobry`) |

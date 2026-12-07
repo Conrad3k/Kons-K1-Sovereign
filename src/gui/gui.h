@@ -178,6 +178,7 @@ void bateria_okienko_wskaznik(const struct k1_komunikat *m); /* coordinates of t
 #define SIEC_OKIENKO_SZER 272
 #define SIEC_OKIENKO_WYS 202
 void siec_stan(const struct k1_komunikat *m); /* K1_KOM_SIEC_STAN from nadzorca (fd 5) */
+void siec_nazwa(const struct k1_komunikat *m); /* K1_KOM_SIEC_NAZWA from nadzorca (fd 5, 0.20.7) */
 int32_t siec_szer(void);                      /* the network's cell on the bar; 0: state not known yet */
 void siec_na_pasku(struct k1_obraz *o, int32_t x, uint32_t krem);
 void siec_okienko_otwarte(int tak);

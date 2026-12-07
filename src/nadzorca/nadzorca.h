@@ -430,6 +430,7 @@ int wifi_karta_nr(void);                /* the Wi-Fi card (ifindex) when its rad
 int wifi_karta_mac(uint8_t mac[6]);     /* its address: 0, or -1 */
 int wifi_poziom_sieci(int i);           /* bars 1..4 of network i of the list, 0 when there is no such network */
 int wifi_indeks_polaczenia(void);       /* the connected network in the list (siec says), -1 */
+void wifi_nazwa_polaczenia(uint8_t *t); /* 0.20.7: K1_WIFI_NAZWA_MAKS bytes: the network joined or connected to; 0s: none */
 void wifi_szukaj_wkrotce(void);         /* look for networks now (the connection ended) */
 void wifi_przelacz(int wlacz);          /* the radio on / off (soft rfkill) */
 void siec_zmiana(void);                 /* siec.c: look at the cards (and their address) at the next pass */

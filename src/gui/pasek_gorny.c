@@ -89,6 +89,10 @@ void odbierz_od_nadzorcy(void)
             siec_stan(&m);
             continue;
         }
+        if (w == K1_ODB_JEST && m.typ == K1_KOM_SIEC_NAZWA) { /* 0.20.7: the Wi-Fi network's name for the popover */
+            siec_nazwa(&m);
+            continue;
+        }
         if (w == K1_ODB_JEST && m.typ == K1_KOM_SKLEP_STAN) { /* 0.14.0 step 2a */
             sklep_stan(&m);
             continue;
