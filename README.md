@@ -9,7 +9,11 @@ By odpalić K1, komputer musi:
 - Posiadać minimum 2GB pamięci RAM.
 - Mieć przynajmniej 20GB miejsca na dysku.
 - Zalecane jest wsparcie funkcji Secure Boot.
-  
+
+## Secure Boot
+
+W obecnej wersji, należy pierwotnie wyłączyć w BIOSie Secure Boot, i następnie aktywować go w instalatorze już po instalacji systemu. Wynika to z faktu, że podpis kryptograficzny K1 nie jest znany płytom głównym, gdyż nie pochodzi od dużej korporacji.
+
 ## Kod i Sztuczna Inteligencja
 Kod własny systemu został napisany przez następujące modele LLM: 
 
@@ -23,11 +27,11 @@ Projekt jest nadzorowany przez Konrada Wieczorka, legitymizującego się pseudon
 
 Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
 
-## Wspierane Wersje
+## Wspierane Wersje 
 
 | Wersja Systemu  | Status Wsparcia |
 | ------          | --------------- |
-| V0.X.X          | Wspierane       |
+| K1              | Wspierana       |
 
 ## Aktualizacje to Fundament Bezpieczeństwa
 
