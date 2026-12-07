@@ -31,6 +31,14 @@ przewijają (lista sieci Wi-Fi pokazuje najwyżej 6 — przewijanie jej to pomys
 ### Zegar
 Tarcza analogowa (sekundnik w kolorze akcentu), godzina, data po polsku, czas
 letni/zimowy.
+**Drugi zegar (0.20.5, `drugi.c`):** pod tarczą karta z godziną w wybranym mieście, jego odstępem od UTC, różnicą
+względem Polski i „dziś / jutro / wczoraj”; miasto zmieniają strzałki na karcie („Poprzednie miasto”, „Następne miasto”),
+← → i kółko nad kartą (dookoła listy). Miasta to wiersze `K1_MIASTA` (`src/przybornik/k1_czas.h`: klucz, nazwa, odstęp
+w minutach, reguła czasu letniego UE / USA / Australia / Nowa Zelandia; K1 nie ma bazy stref czasowych — nowe miasto =
+wiersz, z regułą z tej czwórki albo bez czasu letniego). Wybór pamięta skarbiec: obiekt `K1_OB_MIASTO` (klucz miasta)
+przez kanał `KANAL_SKARBCA` (fd 4), zapis 0,8 s po ostatniej zmianie i przy zamknięciu okna; brak skarbca — miasto
+domyślne (Londyn), okno działa dalej. Log: „drugi zegar: <klucz> (ze skarbca | domyślne miasto | zapisano)” — klucz
+to tekst K1, nie użytkownika. Karta jest miejscem zmiennym w opisie ekranu („drugi zegar”).
 
 ### Notatki
 Od 0.5.8 wiele notatek: z lewej lista (tytuł = pierwsza niepusta linia, pod nim druga; ostatnio zmieniona na
@@ -476,7 +484,8 @@ fd 3: kanał do ekranu. Okno: memfd (ADR 0008). Notatki: fd 4 — kanał do skar
 własne pliki i pliki dane przez użytkownika (tabela praw w skarbcu), `DOK_WYBIERZ` → `DOK_WYBRANY`; stare obiekty
 1–33 tylko do przeniesienia (`SKARB_CZYTAJ`, `SKARB_USUN`); fd 5 — od nadzorcy, jednokierunkowo: `PLIK_OTWORZ`
 (obiekt = plik otwarty w Notatkach z Plików albo z pulpitu). Wybór pliku: fd 4 — kanał do skarbca (lista nazw,
-`DOK_PROSBA`, `DOK_WYBRANO`). Zasoby: fd 4 —
+`DOK_PROSBA`, `DOK_WYBRANO`). Zegar (0.20.5): fd 4 — kanał do skarbca, tylko obiekt `K1_OB_MIASTO` (miasto drugiego
+zegara; `SKARB_CZYTAJ`, `SKARB_ZAPISZ`). Zasoby: fd 4 —
 kanał od nadzorcy (`ZASOBY_SYSTEM`, `ZASOBY_USLUGA`, od 0.6.3 `BATERIA_POMIAR` (do 0.11.8 `ZASOBY_BATERIA`), od 0.10.10 `ZASOBY_KARTA`: a = obciążenie
 karty ‰, b = taktowanie MHz, c = najwyższe MHz, d = pobór mocy karty mW — każde −1, gdy nieznane; e = bity sesji rysujących
 kartą), aplikacja nie może do niego pisać.
@@ -516,7 +525,7 @@ Błąd zapisu notatki → komunikat w oknie i w logu.
 |---|---|
 | `test-m4.sh`: Notatki — „Zażółć K1” (AltGr), zapis 9 znaków, tekst na zrzucie, przeciąganie okna | funkcjonalny |
 | `test-m4.sh` (0.5.8): druga notatka, po ponownym starcie obie (ostatnio zmieniona na górze), otwarcie drugiej, usunięcie z potwierdzeniem | funkcjonalny |
-| `test-m4.sh`: Zegar — tarcza na zrzucie; Ustawienia — ciemny motyw i tapeta na zrzucie | funkcjonalny |
+| `test-m4.sh`: Zegar — tarcza na zrzucie, strzałka drugiego zegara zmienia miasto, po ponownym otwarciu miasto ze skarbca; Ustawienia — ciemny motyw i tapeta na zrzucie | funkcjonalny |
 | `test-m5.sh`: Ustawienia → Bateria — historia od nadzorcy (≥ 2 próbki), linia wykresu na całą szerokość na zrzucie `m5-bateria.png` | funkcjonalny |
 | `test-m4.sh`: Ustawienia → Ekran — zmiana rozdzielczości (zrzut w nowym rozmiarze, pulpit ułożony od nowa); Zasoby — dane od nadzorcy, wykres pamięci na zrzucie | funkcjonalny |
 | w systemie: klatki aplikacji (od 0.8.0 także Pliki: UID, brak plików i urządzeń) | funkcjonalny |

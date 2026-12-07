@@ -7,8 +7,12 @@
  * Limits: K1_STREFA_UDP_MAKS flows (a new one takes the place of the longest idle — idle at least UDP_WOLNY_S — or is
  * refused), UDP_NA_SEKUNDE datagrams a second each way (more: dropped, counted), K1_UDP_DANE_MAKS bytes each (larger
  * from the network: dropped); a flow idle UDP_ZAPOMNIJ_S ends. A frame against the rules closes the UDP connection
- * (RST; its flows end) — the machine goes on. Datagrams may be lost (full buffers drop them, counted), never reordered
- * within a flow. The log: counts only, never an address or a port (invariant 8); 0.15.0: the counters also every
+ * (RST; its flows end) — the machine goes on. 0.20.5: when the relay closes the port itself (it connects again
+ * after a pause — przekaznik/udp.c) the flows stay with their sockets: back on the port, a flow goes on from the same
+ * socket — the same source port for the far side, so a call (Discord's voice server knows the client by its address and
+ * port) goes on instead of being cut off; an idle flow still ends after UDP_ZAPOMNIJ_S. A failed request to nadzorca
+ * is a refusal at once (until 0.20.5 the flow waited for an answer that never came). Datagrams may be lost (full
+ * buffers drop them, counted), never reordered within a flow. The log: counts only, never an address or a port (invariant 8); 0.15.0: the counters also every
  * LICZNIKI_S while datagrams move (the report then shows a call that broke off), a bad frame with its type and length.
  * Under mz.zamek: the processor threads (vsock.c) keep the bytes, the main thread (polaczenia.c) does the rest. */
 #include <errno.h>
@@ -74,7 +78,8 @@ static void zwolnij(struct przeplyw *p)
     p->fd = -1;
 }
 
-/* Every flow ends with the connection; one waiting for nadzorca keeps its place until the answer comes. */
+/* Every flow ends (a frame against the rules, the device's reset); one waiting for nadzorca keeps its place until the
+ * answer comes. */
 static void przeplywy_koniec(void)
 {
     for (int i = 0; i < K1_STREFA_UDP_MAKS; i++)
@@ -114,10 +119,12 @@ int udp_polacz(uint32_t port_goscia, const struct pol_kredyt *kr)
     return 1;
 }
 
+/* The relay closed the port: the flows stay with their sockets (0.20.5) — the frames not passed yet are dropped, the
+ * sockets are not read (udp_deskryptory) until the relay is back. */
 void udp_rozlacz(void)
 {
     u.polaczony = 0;
-    przeplywy_koniec();
+    u.wej_n = u.wyj_n = u.wyj_od = 0;
 }
 
 int udp_od_goscia(const uint8_t *b, uint32_t dl)
@@ -165,7 +172,8 @@ void udp_wyslane(size_t n)
 
 void udp_wyczysc(void)
 {
-    udp_rozlacz();
+    u.polaczony = 0;
+    przeplywy_koniec(); /* the device's reset: a new guest — none of its flows */
     u.rst = 0;
 }
 
@@ -255,8 +263,12 @@ static void datagram(const struct k1_udp_ramka *r, double t)
         u.szczyt = zajete > u.szczyt ? zajete : u.szczyt;
         struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, (uint32_t)(p - prz) + 1, (int32_t)r->adres,
                                                   r->port, K1_STREFA_UDP, 0, 0);
-        if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) != 0)
+        if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) != 0) { /* no answer will come: refused now (0.20.5) */
             mz.nieznane++;
+            odmowa(r->adres, r->port, r->nasz);
+            zwolnij(p);
+            return;
+        }
     }
     p->ostatni = t;
     if (p->stan == P_JEST) {
@@ -333,8 +345,8 @@ static void liczniki(double t)
         return;
     u.liczniki_o = t, u.liczniki_ruch = u.do_sieci + u.z_sieci;
     k1_log(TAG, "rozmowy co minutę: przepływy %lu, datagramy do sieci %lu, z sieci %lu, odmowy %lu, utracone %lu, "
-           "złamania zasad %lu, połączenia portu %lu (odrzucone %lu)", u.przeplywy, u.do_sieci, u.z_sieci, u.odmowy,
-           u.utracone, u.zlamania, u.polaczenia_portu, u.odrzucone_polaczenia);
+           "za duże %lu, złamania zasad %lu, połączenia portu %lu (odrzucone %lu)", u.przeplywy, u.do_sieci, u.z_sieci,
+           u.odmowy, u.utracone, u.za_duze, u.zlamania, u.polaczenia_portu, u.odrzucone_polaczenia);
 }
 
 void udp_obsluz(const struct pollfd *p, int n)

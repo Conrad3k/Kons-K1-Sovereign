@@ -5,6 +5,48 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.5] — 2026-12-07
+
+**Rozmowy w Discordzie po sprawdzeniu raportu i drugi zegar.** Rozmowa głosowa w Discordzie nie urywa się już, gdy most
+sieci strefy na chwilę zamknie i otworzy drogę rozmów — serwer rozmowy widzi dalej ten sam adres i port K1. Raport
+o zrywanych rozmowach (analiza Gemini) został sprawdzony punkt po punkcie w kodzie: co się potwierdziło, jest poprawione,
+reszta jest opisana w planie wersji, a raport z Ustawień → Informacje pokazuje teraz to, czego brakowało do
+rozstrzygnięcia. Zegar ma pod tarczą **drugi zegar**: godzinę w wybranym mieście świata (Nowy Jork, Tokio, Londyn
+i inne), z różnicą względem Polski — miasto zmienia się strzałkami, a Zegar je pamięta.
+
+Opis w K1: Zegar pokazuje też godzinę w wybranym mieście, a rozmowy w Discordzie nie urywają się po chwili przerwy w sieci strefy.
+
+### Dodane
+- **Drugi zegar** w Zegarze: karta pod tarczą z godziną w wybranym mieście, jego odstępem od UTC, różnicą względem Polski
+  („6 godz. wcześniej”) i „dziś / jutro / wczoraj”. Miasto zmienia się strzałkami na karcie, klawiszami ← → i kółkiem nad
+  kartą; skarbiec pamięta wybór (Zegar dostaje kanał do skarbca — tylko na to). 18 miast od Honolulu do Auckland;
+  K1 nie ma bazy stref czasowych, więc miasto to wiersz tabeli `K1_MIASTA` (`k1_czas.h`) z odstępem i regułą czasu
+  letniego (UE, USA, Australia, Nowa Zelandia). Godzina K1 (pasek, daty plików) zostaje polska — drugi zegar jest
+  tylko informacją.
+
+### Naprawione
+- Rozmowy (Raptor Bridge, UDP): gdy przekaźnik strefy zamknął port rozmów i połączył się znowu, VMM zamykał gniazda
+  wszystkich przepływów — ten sam przepływ wychodził potem z nowego portu K1, a serwer rozmowy, który zna klienta po
+  adresie i porcie, przestawał wysyłać dźwięk. Teraz przepływy zostają z gniazdami; wszystkie kończy tylko ramka wbrew
+  zasadom albo reset urządzenia (nowy gość). Test: `test-most` sprawdza, że serwer echa widzi ten sam port przed
+  i po powrocie portu.
+- Przepływ UDP, którego prośba do nadzorcy się nie wysłała, czekał na gniazdo bez końca (zajmował miejsce, a gość nie
+  dostawał odpowiedzi) — teraz od razu odmowa i wolne miejsce.
+
+### Zmienione
+- Raport (Ustawienia → Informacje) pokazuje więcej o rozmowach: VMM — liczbę za dużych datagramów („za duże”) w wierszu
+  „rozmowy co minutę”; nadzorca — pierwszą odmowę gniazda UDP osobno („pierwsza odmowa UDP (powód N)”) i liczbę odmów UDP
+  w podsumowaniu strefy.
+
+### Porządki
+- Raport Gemini „Dlaczego Discord gubi połączenie przy próbie rozmowy głosowej” sprawdzony w kodzie
+  (`docs/PLAN-0.20.5.txt`, „Raport a kod”): potwierdzone i poprawione — utrata przepływów przy powrocie portu
+  i zawieszony przepływ; trafny mechanizm, ale bez skutku dla Discorda — osobne gniazdo na cel (Discord wysyła IP
+  Discovery i dźwięk na ten sam adres i port); zamierzone — brak DNS w strefie i ICMP dla TCP z pominięciem przekaźnika
+  (ADR 0071); niepotwierdzone — brak PulseAudio (WebRTC przechodzi na ALSA), do sprawdzenia raportem z rozmowy;
+  nieprawdziwe — „brak SNTP” (K1 ma zegar z internetu od 0.9.0).
+- Zamknięty plan 0.20.0 usunięty z repozytorium (zostaje w historii git).
+
 ## [0.20.0] — 2026-12-06
 
 **Stabilniejsza szybka grafika i pasek okna w kolorze aplikacji.** Przeglądarka z szybką grafiką lepiej znosi ciężkie

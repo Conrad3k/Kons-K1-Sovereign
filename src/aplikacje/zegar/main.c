@@ -1,17 +1,16 @@
-/* K1 Zegar — native application: an analog dial and the time and date for Poland (ADR 0008).
- * Sandbox: UID 200, seccomp (base + memfd_create, ftruncate), Landlock without any path.
- * Documentation: docs/komponenty/aplikacje.md. */
+/* K1 Zegar — native application: an analog dial and the time and date for Poland (ADR 0008); under it (0.20.5) the
+ * second clock — the time in a city the user chooses, information only (drugi.c).
+ * Sandbox: UID 200, seccomp (base + memfd_create, ftruncate), Landlock without any path; its channel to skarbiec
+ * (fd 4) keeps only the city of the second clock. Documentation: docs/komponenty/aplikacje.md. */
 #include <math.h>
 #include <stdio.h>
 #include <time.h>
 
-#include "k1_aplikacja.h"
 #include "k1_czas.h"
 #include "k1_uslugi.h"
+#include "zegar.h"
 
-#define TAG "K1-ZEGAR"
-
-static struct k1_apl apl;
+struct k1_apl apl;
 static time_t ostatnia;
 
 static void wskazowka(struct k1_obraz *o, float cx, float cy, float kat, float dl, float ogon, float g, uint32_t kolor)
@@ -54,17 +53,41 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     k1_tekst(o, K1_CZ_TEKST, 274, 44 + 156, buf, k1_kolor(m->tekst2, 255), 0);
     k1_tekst(o, K1_CZ_MALA, 274, 44 + 180, d.letni ? "Polska, czas letni (UTC+2)" : "Polska, czas zimowy (UTC+1)",
              k1_kolor(m->tekst3, 255), 0);
+    drugi_rysuj(o, m, (int64_t)t.tv_sec);
 }
 
+static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
+{
+    if (drugi_wskaznik(rodzaj, x, y, przycisk))
+        k1_apl_odswiez(&apl);
+}
+
+static void klawisz(unsigned kod, int wartosc, unsigned mody)
+{
+    (void)mody;
+    if (drugi_klawisz(kod, wartosc))
+        k1_apl_odswiez(&apl);
+}
+
+static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
+{
+    (void)dx;
+    if (drugi_przewin(x, y, dy))
+        k1_apl_odswiez(&apl);
+}
+
+/* Every second a new picture; a choice of the second clock is saved a moment after the last change. */
 static int zegar(void)
 {
     struct timespec t;
+    int zapis = drugi_zegar(), ms;
     clock_gettime(CLOCK_REALTIME, &t);
     if (t.tv_sec != ostatnia) {
         ostatnia = t.tv_sec;
         k1_apl_odswiez(&apl);
     }
-    return (int)(1000 - t.tv_nsec / 1000000) + 2;
+    ms = (int)(1000 - t.tv_nsec / 1000000) + 2;
+    return zapis >= 0 && zapis < ms ? zapis : ms;
 }
 
 int main(void)
@@ -72,8 +95,15 @@ int main(void)
     apl.tag = TAG;
     apl.numer = K1_APL_ZEGAR;
     apl.szer = 540;
-    apl.wys = 316;
+    apl.wys = 396; /* 0.20.5: 316 + the second clock */
     apl.rysuj = rysuj;
+    apl.wskaznik = wskaznik;
+    apl.klawisz = klawisz;
+    apl.przewin = przewin;
     apl.zegar = zegar;
+    apl.zamykanie = drugi_zapisz;
+    drugi_wczytaj();
+    apl.kanaly[0].fd = FD_SKARBIEC;
+    apl.kanaly[0].dane = drugi_skarb;
     k1_apl_uruchom(&apl);
 }

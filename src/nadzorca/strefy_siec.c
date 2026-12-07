@@ -22,6 +22,7 @@ int strefa_kanal[K1_STREFY_MAKS + 1];
 static struct {
     double okno_od;
     unsigned w_oknie, wszystkie, odmowy, udp; /* udp: of wszystkie, UDP flows (0.14.0 step 4) */
+    unsigned odmowy_udp;                       /* 0.20.5: of odmowy, UDP flows (the report of a broken-off call) */
 } licznik[K1_STREFY_MAKS + 1];
 
 static void __attribute__((constructor)) poczatek(void)
@@ -56,8 +57,8 @@ void strefa_kanal_koniec(int nr)
     strefa_do_koniec(nr);    /* step 3: a file being sent to it */
     dzwiek_strefa_koniec(nr); /* 0.12.0 step 3: its sound */
     if (licznik[nr].wszystkie > 0)
-        k1_log(TAG, "strefa %d: połączenia %u, odmowy %u, z nich UDP %u", nr, licznik[nr].wszystkie, licznik[nr].odmowy,
-               licznik[nr].udp);
+        k1_log(TAG, "strefa %d: połączenia %u, odmowy %u, z nich UDP %u (odmowy UDP %u)", nr, licznik[nr].wszystkie,
+               licznik[nr].odmowy, licznik[nr].udp, licznik[nr].odmowy_udp);
 }
 
 /* The socket for request k; 0 and *fd, or K1_STREFA_ODM_*. */
@@ -155,6 +156,8 @@ static void obsluz(int nr)
         if (powod != 0) {
             if (k.c != K1_STREFA_FILMY && licznik[nr].odmowy++ == 0)
                 k1_log(TAG, "strefa %d: pierwsza odmowa połączenia (powód %d)", nr, powod);
+            if (k.c == K1_STREFA_UDP && licznik[nr].odmowy_udp++ == 0) /* 0.20.5: a call's own, not lost among TCP */
+                k1_log(TAG, "strefa %d: pierwsza odmowa UDP (powód %d)", nr, powod);
             o = k1_komunikat_nowy(K1_KOM_STREFA_ODMOWA, k.obiekt, powod, k.c, 0, 0, 0); /* b: what (0.14.0 step 4) */
         } else {
             o = k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, k.obiekt, k.c, 0, 0, 0, 0);
