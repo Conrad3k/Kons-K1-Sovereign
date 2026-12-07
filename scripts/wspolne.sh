@@ -75,24 +75,62 @@ make_jadra_w() {
 
 # The start of every K1 grub.cfg (ISO and stick): no menu, the graphics mode, the boot screen settings.
 grub_poczatek() {
+    start=$K1_BUDOWA/gen/start
+    [ -f "$start/tryby.txt" ] && [ -f "$start/tryby-vm.txt" ] || blad "brak obrazów startowych: make"
     cat <<CFG
 # Kons K1 $K1_WERSJA — start bez menu. Tryb graficzny ustawia GRUB (UEFI GOP albo VESA),
-# jądro przejmuje go sterownikiem simpledrm. 1366x768 = ekran ThinkPada X230 (firmware laptopa
-# nie oferuje 1280x800 — za dużo linii); nie jako pierwszy: karty emulowane (QEMU) pokazują ten
-# tryb krzywo (szerokość zaokrąglona do 1360).
+# jądro przejmuje go sterownikiem simpledrm. 0.20.7: tryby z tabeli (narzedzia/ekran_startowy.c), każdy z własnym
+# obrazem startowym w dokładnie tym rozmiarze — ostry znak i napis bez rozciągania na każdym ekranie. Komputer: od
+# największego — firmware daje tryb panelu i mniejsze, więc pierwszy pasujący to zwykle tryb panelu (X230: 1366x768,
+# Zephyrus: 2560x1600). Maszyna wirtualna (SMBIOS): jak przed 0.20.7, od 1280x800 — jej firmware daje wiele większych
+# trybów, a bez sterownika K1 (simpledrm) cały K1 zostaje w trybie GRUB-a. Żaden nie pasuje: "auto" i start.png.
 set timeout=0
 set timeout_style=hidden
 insmod all_video
 insmod gfxterm
-set gfxmode=1280x800,1366x768,1280x720,1024x768,auto
 set gfxpayload=keep
 insmod png
-# Boot screen (0.5.8): the K1 mark on black; the kernel keeps it until the desktop's first frame.
-# GRUB draws the picture only when something is written (echo); black text on black (set after
-# terminal_output, which resets the colours) hides its cursor.
-terminal_output gfxterm
+# One mode at a time: gfxterm adds ";auto" to gfxmode, so "WxH" alone always succeeds (in some mode). The invalid entry
+# "x" after the mode stops GRUB before that fallback: a mode the firmware does not have fails, and k1_ekran is the mode
+# really set (checked in QEMU: OVMF, GRUB 2.12). The errors go to the text console: black on black.
 set color_normal=black/black
+set k1_ekran=
+smbios --type 1 --get-string 4 --set k1_producent
+smbios --type 1 --get-string 5 --set k1_model
+if regexp 'QEMU|VirtualBox|innotek|VMware|Virtual Machine|Parallels|Xen|KVM|Bochs|BHYVE' "\$k1_producent \$k1_model"; then
+    for k1_t in $(cat "$start/tryby-vm.txt"); do
+        set gfxmode="\$k1_t,x"
+        if terminal_output gfxterm; then set k1_ekran=\$k1_t; break; fi
+    done
+else
+    for k1_t in $(cat "$start/tryby.txt"); do
+        set gfxmode="\$k1_t,x"
+        if terminal_output gfxterm; then set k1_ekran=\$k1_t; break; fi
+    done
+fi
+if [ -z "\$k1_ekran" ]; then
+    set gfxmode=auto
+    terminal_output gfxterm
+fi
+# Boot screen (0.5.8): the K1 mark on black; the kernel keeps it until the desktop's first frame.
+# GRUB draws the picture only when something is written (echo, after k1_obraz_startowy); black text on black (set after
+# terminal_output, which resets the colours) hides its cursor.
+set color_normal=black/black
+function k1_obraz_startowy {
+    if [ -n "\$k1_ekran" -a -f "/boot/grub/ekran/\$k1_ekran.png" ]; then
+        background_image -m normal "/boot/grub/ekran/\$k1_ekran.png"
+    else
+        background_image -m stretch /boot/grub/start.png
+    fi
+}
 CFG
+}
+
+# The boot pictures (0.20.7) for obraz_fat: "source:/boot/grub/…" pairs — start.png and ekran/WxH.png of every mode.
+obrazy_startowe() {
+    start=$K1_BUDOWA/gen/start
+    echo "$start/start.png:/boot/grub/start.png"
+    for t in $(cat "$start/tryby.txt"); do echo "$start/$t.png:/boot/grub/ekran/$t.png"; done
 }
 
 # Signed EFI boot loader from Ubuntu (0.5.6): shim (signed by Microsoft) + GRUB for removable media
