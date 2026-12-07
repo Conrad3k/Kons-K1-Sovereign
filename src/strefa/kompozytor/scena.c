@@ -91,8 +91,11 @@ static void wklej(const struct powierzchnia *p, int32_t ox, int32_t oy)
 {
     int32_t x0 = ox > z0 ? ox : z0, y0 = oy > zy0 ? oy : zy0;
     int32_t x1 = ox + p->szer < z1 ? ox + p->szer : z1, y1 = oy + p->wys < zy1 ? oy + p->wys : zy1, x, y;
+    const uint32_t *obraz = zawartosc_obraz((struct powierzchnia *)(uintptr_t)p); /* 0.20.0 (O2): maps it the first time */
+    if (obraz == NULL)
+        return;
     for (y = y0; y < y1; y++) {
-        const uint32_t *s = p->obraz + (size_t)(y - oy) * (size_t)p->krok + (size_t)(x0 - ox);
+        const uint32_t *s = obraz + (size_t)(y - oy) * (size_t)p->krok + (size_t)(x0 - ox);
         uint32_t *d = ekran.px + (size_t)y * (size_t)ekran.krok + (size_t)x0;
         if (!p->alfa) {
             for (x = 0; x < x1 - x0; x++)

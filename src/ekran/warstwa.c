@@ -5,8 +5,8 @@
  * under the overlay otherwise). As soon as anything covers the picture (another window, a menu, a panel, the outline of a
  * resize, the screen "Wyłączanie"), the window is composed again from its buffer, as without the layer: the user sees
  * no difference but the smoothness. Frames go to the card in one atomic commit (the desktop's buffer, the layer, the
- * cursor) with a page flip event, as the plain page flip; a commit the card refuses — the layer is off for good (logged
- * once), the picture composed. ekran only shows a finished buffer: no work for the card (niezmiennik 7 unchanged).
+ * cursor) with a page flip event, as the plain page flip; a commit the card refuses — that buffer composed (0.20.0;
+ * before: the layer off for good), ODRZUCONE_MAKS in a row — the layer off for good. ekran only shows a finished buffer: no work for the card (niezmiennik 7 unchanged).
  * 0.15.5 (audit of fast graphics, #4; ADR 0080): the drivers with the layer are a table — i915 and amdgpu (Radeon: the
  * zones draw on the card of the screen, so the buffer is the screen card's own). Without the layer ekran reads every
  * frame of the window with the processor — from a Radeon's memory that is the slowest way there is. */
@@ -21,6 +21,7 @@
 
 #define PLASZCZYZNY_MAKS 32
 #define KURSOR_BOK 64 /* the cursor plane's buffer (every i915 and amdgpu takes 64 × 64) */
+#define ODRZUCONE_MAKS 8 /* refused commits in a row before the layer is off for good (0.20.0) */
 
 /* The drivers whose card gets the layer: one row each (a card the table does not know — composed, as before). */
 static const char *const STEROWNIKI_WARSTWY[] = { "i915", "amdgpu" };
@@ -45,6 +46,8 @@ static struct {
     uint32_t *kursor_px;
     int kursor_ksztalt;             /* what its buffer shows (-1: nothing yet) */
     unsigned long klatki;
+    struct prost miejsce;           /* the window's rectangle when its buffer was tested (0.20.0) */
+    int odrzucone, odrzucone_log;   /* refused commits in a row; how many were logged */
 } w = { .okno = -1, .bylo = -1, .kursor_ksztalt = -1 };
 
 struct zlecenie {
@@ -329,6 +332,13 @@ static int kursor_gotowy(void)
     return 0;
 }
 
+/* 0.20.0 (the GPU report, R4): a window that moved or changed its size is tested again (TEST_ONLY) before its commit —
+ * the card's limits for an overlay plane depend on where it is (the edge of the screen, the scaling). */
+static int to_samo_miejsce(int c)
+{
+    return w.miejsce.x == s.p[c].x && w.miejsce.y == s.p[c].y && w.miejsce.w == s.p[c].w && w.miejsce.h == s.p[c].h;
+}
+
 static void zejdz(int i) /* window i leaves the layer: its picture composed again */
 {
     if (i >= 0 && s.p[i].uzyta)
@@ -349,14 +359,14 @@ void warstwa_przed_klatka(void)
     }
     w.okno = c, w.fb = b != NULL ? b->fb : 0;
     w.kursor = c >= 0 && kursor_gotowy() == 0;
-    if (b != NULL && (c != stare || !b->sprawdzony) &&
+    if (b != NULL && (c != stare || !b->sprawdzony || !to_samo_miejsce(c)) &&
         zatwierdz_atomowo(s.buf[s.przedni].fb, DRM_MODE_ATOMIC_TEST_ONLY, 0) != 0) {
         k1_log(TAG, "okno %u: karta nie przyjmuje bufora jako warstwy (%s) — składany procesorem", s.p[c].okno,
                strerror(errno));
         b->bez_warstwy = 1, w.okno = -1, w.fb = 0, w.kursor = 0, c = -1;
     }
     if (b != NULL)
-        b->sprawdzony = 1;
+        b->sprawdzony = 1, w.miejsce = (struct prost){ s.p[c].x, s.p[c].y, s.p[c].w, s.p[c].h };
     if (stare >= 0 && c != stare)
         zejdz(stare);
     if (w.kursor != w.bylo_kursor) /* the cursor moves between its plane and the buffer: where it is, drawn anew */
@@ -368,11 +378,24 @@ int warstwa_wymiana(int tylny)
     if (!w.jest || (w.okno < 0 && w.bylo < 0 && !w.kursor && !w.bylo_kursor))
         return -1;
     if (zatwierdz_atomowo(s.buf[tylny].fb, DRM_MODE_ATOMIC_NONBLOCK | DRM_MODE_PAGE_FLIP_EVENT, (uint64_t)tylny) != 0) {
-        k1_log(TAG, "warstwa karty: zatwierdzenie odrzucone (%s) — od teraz bez warstwy", strerror(errno));
+        /* 0.20.0 (the GPU report, R4): a refusal ends the layer only for the buffer it showed (composed from now on);
+         * the next buffer of the zone gets its own try. EBUSY (a commit still in flight) costs nothing. Only refusals
+         * in a row without one commit that went (ODRZUCONE_MAKS) turn the layer off for good — before, the first one did. */
+        int e = errno;
+        struct bufor_strefy *b = w.okno >= 0 ? strefa_bufor(w.okno) : NULL;
+        if (b != NULL && e != EBUSY)
+            b->bez_warstwy = 1;
         warstwa_wylacz();
-        w.jest = 0;
+        if (e != EBUSY && ++w.odrzucone >= ODRZUCONE_MAKS) {
+            k1_log(TAG, "warstwa karty: zatwierdzenie odrzucone %d razy z rzędu (%s) — od teraz bez warstwy",
+                   w.odrzucone, strerror(e));
+            w.jest = 0;
+        } else if (w.odrzucone_log++ < 3) {
+            k1_log(TAG, "warstwa karty: zatwierdzenie odrzucone (%s) — ten bufor składany procesorem", strerror(e));
+        }
         return -1;
     }
+    w.odrzucone = 0;
     if (w.bylo < 0 && w.okno >= 0)
         k1_log(TAG, "okno %u na warstwie karty (obraz strefy bez kopii procesorem)", s.p[w.okno].okno);
     w.bylo = w.okno, w.bylo_fb = w.fb, w.bylo_kursor = w.kursor;

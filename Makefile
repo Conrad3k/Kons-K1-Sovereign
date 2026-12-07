@@ -267,7 +267,7 @@ $(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/touchpad.h
 
 # 0.10.0 (ADR 0042): the frame of the zones' windows (strefy.c) is drawn with przybornik's shapes, icons and text
 EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/drm.c src/ekran/zapis.c \
-         src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_dzwiek.c src/ekran/opis.c src/ekran/rozmiar.c \
+         src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/opis.c src/ekran/rozmiar.c \
          src/ekran/wylaczanie.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/zabezpieczenia.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c
 EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(GEN)/k1_czcionki_dane.c
@@ -397,6 +397,9 @@ $(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pli
 
 $(OBJ)/test_pomiar: testy/host/test_pomiar.c src/wspolne/k1_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_pomiar.c src/wspolne/k1_pomiar.c
+# 0.20.0 (ADR 0086): the colour of a zone window's title bar
+$(OBJ)/test_ramka: testy/host/test_ramka.c src/wspolne/k1_ramka.c src/wspolne/k1_ramka.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_ramka.c src/wspolne/k1_ramka.c -lm
 $(OBJ)/test_karty: testy/host/test_karty.c src/wspolne/k1_karty.c src/wspolne/k1_karty.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_karty.c src/wspolne/k1_karty.c
 $(OBJ)/test_karta_pomiar: testy/host/test_karta_pomiar.c src/wspolne/k1_karta_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
@@ -681,7 +684,7 @@ TESTY_HOST := test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http te
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_schowek test_agent_foldery test_palce \
-	test_opis test_obraz_strefy test_filmy test_posrednik test_karta_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_urz_wejscia test_karty test_posrednik_amd test_plot
+	test_opis test_obraz_strefy test_filmy test_posrednik test_karta_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_urz_wejscia test_karty test_posrednik_amd test_plot test_ramka
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania
 

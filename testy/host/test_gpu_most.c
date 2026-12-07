@@ -163,6 +163,8 @@ static void t_zasoby(void)
     EXPECT(nowy(3, 3, 2, 4096, VIRTIO_GPU_BLOB_FLAG_USE_CROSS_DEVICE) == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
     EXPECT(nowy(3, 3, 0, 2u << 20, 0) == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER); /* shared memory over 1 MiB */
     EXPECT(nowy(3, 3, 1ull << 32, 4096, 0) == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
+    /* 0.20.0 (G4): over INT32_MAX the broker would drop POSR_BLOB without an answer — refused here at once */
+    EXPECT(nowy(3, 3, 0x80000000u, 4096, 0) == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
     {
         struct virtio_gpu_resource_create_blob c = { .hdr = { .type = VIRTIO_GPU_CMD_RESOURCE_CREATE_BLOB, .ctx_id = 3 },
                                                      .resource_id = 3, .blob_mem = VIRTIO_GPU_BLOB_MEM_GUEST,

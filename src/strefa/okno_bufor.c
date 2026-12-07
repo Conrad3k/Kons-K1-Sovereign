@@ -22,7 +22,7 @@ struct miejsce {             /* number i + 1 at ekran */
 
 static struct miejsce m[K1_STREFA_BUFORY];
 static int pokazany;         /* 1..K1_STREFA_BUFORY, 0: the window shows its own pixels */
-static unsigned long licznik, wyslane;
+static unsigned long licznik, wyslane, za_duze;
 
 static int to_samo(const struct most_obraz *a, const struct most_obraz *b)
 {
@@ -35,8 +35,14 @@ int okno_bufor_obraz(const struct most_obraz *o, int fd, uint32_t szer, uint32_t
     if (o == NULL) { /* the guest shows no buffer: the window keeps the last picture until its own pixels come */
         return 0;
     }
-    if (o->szer > szer || o->wys > wys)
-        return -1;
+    if (o->szer > szer || o->wys > wys) { /* 0.20.0 (the GPU report, R1): a frame of the old size while the window
+                                           * shrinks — not the guest's error: skipped, the window keeps its picture
+                                           * until a frame of the new size (an error here made the guest's display
+                                           * refuse every later buffer: the browser drew in its scene for good) */
+        if (za_duze++ < 3)
+            k1_log(TAG, "okno: bufor karty %ux%u większy niż okno %ux%u — pominięty", o->szer, o->wys, szer, wys);
+        return 0;
+    }
     for (i = 0; i < K1_STREFA_BUFORY; i++)
         if (m[i].o.res == o->res && to_samo(&m[i].o, o))
             break;

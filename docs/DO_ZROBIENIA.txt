@@ -7,13 +7,14 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.19.1 — przeprowadzka zakończona (ADR 0085): K1 wychodzi już tylko z repozytorium Kons-K1-Sovereign — kod, robot,
-„Ogłoszenie dnia”, sprzątanie i Dependabot działają tutaj; K1 0.19.0 bierze 0.19.1 sam (nowe repozytorium ma pierwszeństwo).
-Dokumentacja przeniesiona bez historii kroków; instrukcja uruchomienia i instalacji — docs/INSTRUKCJA.md (README pisze
+Stan: 0.20.0 — stabilniejsza szybka grafika (zmiana rozmiaru okna w czasie gry, ciężkie strony, limit pamięci kart
+zależny od komputera), pasek tytułu okien przeglądarki i aplikacji ze Sklepu w kolorze aplikacji (ADR 0086); K1 pyta już
+tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowadzka zakończona (ADR 0085): kod, robot,
+„Ogłoszenie dnia”, sprzątanie i Dependabot działają tutaj. Dokumentacja przeniesiona bez historii kroków; instrukcja uruchomienia i instalacji — docs/INSTRUKCJA.md (README pisze
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
 repozytorium), 0.18.1 (dźwięk i płynność przeglądarki na Zephyrusie), 0.18.0, 0.17.5, 0.16.x, 0.15.x, 0.14.8.
 Data: 2026-12-06.
 
@@ -33,6 +34,12 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
     [!] K1 starsze niż 0.19.0 znają tylko stare repozytorium: muszą wziąć 0.19.0 w ciągu 7 dni od jego wydania
         (termin ogłoszenia); potem — aktualizacja z pendrive'a (Ustawienia → Aktualizacje)
     [!] Discord usunięty przez wersje sprzed 0.19.0 (błąd spisu Sklepu) — raz zainstalować ponownie w Sklepie
+
+0.20.0 (2026-12-06, prośba właściciela) — plan: docs/PLAN-0.20.0.txt
+    [x] stabilniejsza szybka grafika (raport o akceleracji GPU: R1, R3–R5, G1–G5, O2, O6), ramka okna strefy w kolorze
+        aplikacji (ADR 0086), jedno źródło wydań (ADR 0087)
+    [ ] z raportu o akceleracji GPU — O1, O3, O4, O5, O7, G6 i rozbicie mostu na moduły: „Później” w punkcie 3, po
+        pomiarach 0.20.0 na sprzęcie
 
 Zostało z poprzednich wersji (do zrobienia przy okazji):
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
@@ -137,6 +144,11 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
         niejawna synchronizacja w strefie na Radeonie (łatka Mesy: uchwyty buforów w zgłoszeniu amdgpu); bufory
         kafelkowe i DCC; `K1_POSR_PAMIEC` zależne od karty; więcej kontekstów gościa (8 → 16) i kolejka virtio 512;
         bez czekania kompozytora strefy na bufor karty (`dmabuf_czekaj`); bez podwójnego PRIME przy nowym buforze amdgpu
+    [ ] z raportu o akceleracji GPU (0.20.0, „Później” — przebudowa z ADR, po pomiarach 0.20.0 na sprzęcie): O1 stałe
+        okno KVM dla buforów karty, O3 bez podwójnego PRIME na AMD, O4 trwały syncobj, O5 pierścień w pamięci wspólnej
+        zamiast komunikatów, O7 tempo klatek od ekranu K1 i bez `VIRTGPU_WAIT`, G6 osobny wątek dekodera filmów, rozbicie
+        `gpu_lacze.c` na moduły, 16 kontekstów gościa i kolejka virtio 512; przełącznik „Ramka w kolorze aplikacji”
+        w Ustawieniach → Wygląd — jeśli właściciel zechce wybór
     [ ] okno wyboru pliku K1 dla „Prześlij plik” na stronie (portal = D-Bus w strefie; ADR 0052 p. 14)
     [ ] obraz przeglądarki na ISO (ADR 0050): jądro K1 bez napędu CD, więc K1 z ISO nie ma przeglądarki
     [ ] z planu 0.10.11: karty Intela ze sterownikiem xe (Lunar Lake i nowsze), Arc, NVIDIA (AMD — od 0.14.8); ekran składający pulpit kartą; klatki na sekundę w Zasobach (plan 0.10.11 (Kons-OS), punkt 6)
@@ -192,11 +204,20 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
-Jedna lista, ułożona tematami; w nawiasie wersja, która to wprowadziła. Sprawdza się na najnowszym wydaniu (dziś 0.19.1;
+Jedna lista, ułożona tematami; w nawiasie wersja, która to wprowadziła. Sprawdza się na najnowszym wydaniu (dziś 0.20.0;
 aktualizacja: Ustawienia → Aktualizacje → „Sprawdź teraz”). Potwierdzone przez właściciela: Wi-Fi (2026-11-14), pulpit z i915 na obu laptopach (2026-11-20), instalacja
 0.10.9 od nowa (2026-11-20), przeglądarka i szybka grafika na IdeaPadzie (Speedometer, 2026-11-22), filmy kartą na
 IdeaPadzie (0.13.2: YouTube 1080p płynnie, laptop bierze 12,7 W — 2026-11-28).
 [!] Raz na każdym laptopie: wirtualizacja w BIOS-ie (docs/INSTRUKCJA.md, „Uruchom na laptopie”, punkt 8) — bez niej przeglądarka nie ruszy.
+Nowe w 0.20.0 (Zephyrus i IdeaPad, Ustawienia → Wygląd i Ekran → „Szybka grafika” włączona):
+    [ ] ciężka strona (np. kilka kart z mapą i filmem) i gra WebGL przez 10 minut — przeglądarka nie zamyka się
+        i dalej rysuje kartą
+    [ ] w czasie gry: zmiana rozmiaru okna, maksymalizacja i powrót, ok. 50 razy — okno nie miga na czarno, strefa się
+        nie kończy
+    [ ] kolor paska tytułu: przeglądarka — pasek ma kolor paska kart Firefoksa; strona z innym kolorem u góry albo
+        przełączenie motywu jasny/ciemny — pasek przechodzi płynnie (ok. 0,2 s); Discord — pasek w kolorze Discorda;
+        napis i przyciski czytelne na jasnym i ciemnym pasku; okno bez fokusu — pasek przygaszony
+    [ ] K1 0.19.1 na dysku bierze 0.20.0 sam (Ustawienia → Aktualizacje)
 Nowe w 0.19.0 i 0.19.1 (każdy laptop z K1 na dysku):
     [ ] K1 0.19.0 na dysku: Ustawienia → Aktualizacje → „Sprawdź teraz” znajduje 0.19.1 (z nowego repozytorium),
         po 20 minutach albo „Zainstaluj teraz” — instalacja i start 0.19.1; w Ustawieniach → Informacje wersja 0.19.1
@@ -550,8 +571,9 @@ ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLA
     Każde miejsce w kodzie ma komentarz `k1: tymczasowe — usunąć w <termin>` i jest wymienione tutaj;
     scripts/sprawdz-czytelnosc.py (testy) pilnuje, żeby żadne nie zostało bez wpisu.
     [x] przegląd przy porządkach 0.18.0 (2026-12-06): w kodzie żadnego rozwiązania tymczasowego.
-    [ ] 0.19.0 (ADR 0085 pkt 7): stare źródło wydań w `K1_WYDANIA` (Kons-OS) — przegląd przed archiwizacją tamtego
-        repozytorium (termin: porządki 0.20).
+    [x] 0.19.0 (ADR 0085 pkt 7): stare źródło wydań w `K1_WYDANIA` (Kons-OS) — usunięte w 0.20.0 (ADR 0087); K1 0.19.x
+        pyta stare repozytorium tylko, gdy nowe nie ma pliku, więc jego archiwizacja niczego nie psuje.
+    [x] przegląd przy porządkach 0.20.0 (2026-12-06): w kodzie żadnego rozwiązania tymczasowego.
     Wcześniejsze przeglądy — CHANGELOG poprzedniego repozytorium, „Porządki”.
 
 

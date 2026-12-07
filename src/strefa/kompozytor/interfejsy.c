@@ -62,6 +62,18 @@ static void w_przywiaz(struct obiekt *o)
     o->klient->wyjscie = o;
 }
 
+/* 0.20.0 (the GPU report, R3): the display has a new size — the client's wl_output says so too (GTK and Firefox take
+ * the largest size of a window and where menus fit from it; before, they kept the size from the bind). */
+void wyjscie_nowy_rozmiar(struct klient *k)
+{
+    struct obiekt *o = k->wyjscie;
+    if (o == NULL)
+        return;
+    zdarzenie(o, 1, "uiii", 3u, ekran.szer, ekran.wys, 60000); /* mode: current | preferred */
+    if (o->wersja >= 2)
+        zdarzenie(o, 2, ""); /* done */
+}
+
 static void w_zwolnij(struct obiekt *o)
 {
     if (o->klient->wyjscie == o)

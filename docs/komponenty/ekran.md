@@ -127,7 +127,11 @@ tapety). Ekran rysuje mu **ramkę** (0.10.0 krok 3, zmiana D1: szkic A — `docs
 (`K1_STREFA_TYTUL`, `k1_okno.h`) nad obrazem strefy — ikona, „<tytuł> · ● <sesja>” (do 0.14 z dopiskiem „· osobna maszyna”), minimalizuj,
 maksymalizuj, zamknij — i obwódkę 3 px wokół paska i obrazu. Od 0.10.7 (krok 4, ADR 0048, D1: szkic A) ramka jest
 w kolorach okna K1 (tło, obrys, napis w kolorze tekstu), a kolor strefy z `K1_STREFY` jest tylko w kropce przed nazwą
-sesji (od 0.17.0 bez linii pod paskiem — ADR 0082). Cała ramka leży **na zewnątrz** prostokąta
+sesji (od 0.17.0 bez linii pod paskiem — ADR 0082). Od 0.20.0 (ADR 0086, `strefy_kolor.c`) tło paska ma **kolor aplikacji**:
+ekran próbkuje 64 piksele z dwóch górnych wierszy obrazu strefy (bufor karty albo własne piksele okna) najwyżej co 250 ms,
+tylko po nowej klatce (`strefy_kolor_klatka`), wybiera kolor większości (`k1_ramka_kolor`, czyste `k1_ramka.c`, `test_ramka`)
+i przechodzi do niego w 200 ms; pętla budzi się wtedy co 16 ms (`strefy_kolor_czas_ms`), inaczej nie. Napis i przyciski
+w kolorach motywu dobranego do jasności paska (`k1_ramka_jasna`). Cała ramka leży **na zewnątrz** prostokąta
 strefy i jest rysowana przed jej obrazem, więc strefa nie może jej zasłonić ani narysować (R26, R80); cień obejmuje okno
 z ramką. Wskaźnik na ramce nie trafia do strefy: chwycenie paska przesuwa okno (pasek nie wyżej niż górny pasek K1),
 minimalizuj chowa okno, zamknij wysyła VMM `ZAMKNIJ`; kursor nad przyciskiem go podświetla. VMM odejmuje wysokość paska
@@ -299,6 +303,8 @@ potem działa kolejka w ekranie.
   50 ms) i czyta wiersze ładowaniem strumieniowym (SSE4.1 `MOVNTDQA`, `odczyt.c`) — pamięci karty procesor nie trzyma
   w pamięci podręcznej (VRAM przez BAR, GTT z USWC), zwykłe ładowanie czeka na każde 16 bajtów osobno. Log: „warstwa karty (<sterownik>): płaszczyzna …”
   przy starcie (albo „niedostępna”), „okno N: obraz strefy z bufora karty …”, „okno N na warstwie karty …”.
+  Od 0.20.0 odmowa zatwierdzenia wyłącza warstwę tylko dla tego bufora (poza `EBUSY`), a całkiem — dopiero po 8 odmowach
+  z rzędu (udane zatwierdzenie zeruje licznik); przesunięcie okna sprawdza położenie nakładki od nowa (`TEST_ONLY`).
 - Pomiar (0.10.11 krok 1, `pomiar.c`): czas składania sceny, zapisu do bufora karty i wymiany na karcie (od `PAGE_FLIP`
   do `FLIP_COMPLETE`); co 10 s, gdy jest otwarte okno strefy: `pomiar ekranu (10 s, średnio/95%): klatki N, składanie
   A/B ms, zapis do karty …, wymiana na karcie …` (same liczby); od 0.18.1 druga linia — jak okna stref trafiły na ekran:

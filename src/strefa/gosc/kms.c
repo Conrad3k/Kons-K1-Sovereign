@@ -89,6 +89,18 @@ static int wyjscie(uint32_t *crtc, uint32_t *zlacze, struct drm_mode_modeinfo *t
 }
 
 /* A dumb buffer of mode `tryb` on the CRTC; 0 and *k, or -1 (logged). The previous buffer (if any) is let go after. */
+/* 0.20.0 (the GPU report, R3): a new size that failed half way gives back what it made — before, each failed attempt
+ * left a dumb buffer, a framebuffer and a mapping behind (a window resized many times ran the guest out of memory). */
+static void odrzuc(uint32_t uchwyt_d, uint32_t fb_d, void *p, uint64_t dl)
+{
+    struct drm_mode_destroy_dumb z = { .handle = uchwyt_d };
+    if (p != NULL)
+        munmap(p, (size_t)dl);
+    if (fb_d != 0)
+        io(DRM_IOCTL_MODE_RMFB, &fb_d);
+    io(DRM_IOCTL_MODE_DESTROY_DUMB, &z);
+}
+
 static int bufor(struct kms *k, const struct drm_mode_modeinfo *tryb)
 {
     struct drm_mode_create_dumb d;
@@ -118,11 +130,13 @@ static int bufor(struct kms *k, const struct drm_mode_modeinfo *tryb)
     m.handle = d.handle;
     if (io(DRM_IOCTL_MODE_ADDFB, &f) < 0 || io(DRM_IOCTL_MODE_MAP_DUMB, &m) < 0) {
         kms_log("ekran gościa: ADDFB/MAP_DUMB: %s", strerror(errno));
+        odrzuc(d.handle, f.fb_id, NULL, 0);
         return -1;
     }
     p = mmap(NULL, (size_t)d.size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, (off_t)m.offset);
     if (p == MAP_FAILED) {
         kms_log("ekran gościa: mmap: %s", strerror(errno));
+        odrzuc(d.handle, f.fb_id, NULL, 0);
         return -1;
     }
     memset(&c, 0, sizeof c);
@@ -134,7 +148,7 @@ static int bufor(struct kms *k, const struct drm_mode_modeinfo *tryb)
     c.mode_valid = 1;
     if (io(DRM_IOCTL_MODE_SETCRTC, &c) < 0) {
         kms_log("ekran gościa: SETCRTC: %s", strerror(errno));
-        munmap(p, (size_t)d.size);
+        odrzuc(d.handle, f.fb_id, p, d.size);
         return -1;
     }
     fb = f.fb_id, uchwyt = d.handle, mapa = p, mapa_dl = d.size;

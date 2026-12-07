@@ -152,6 +152,9 @@ static void petla(int g, int sfd)
             return;
         if ((p[n - 2].revents & POLLIN) && ekran_zmiana()) {
             kloguj("nowy rozmiar %dx%d", ekran.szer, ekran.wys);
+            for (i = 0; i < KLIENCI_MAKS; i++)
+                if (klienci[i] != NULL)
+                    wyjscie_nowy_rozmiar(klienci[i]);
             xdg_nowy_rozmiar();
         }
         wejscie_czas();

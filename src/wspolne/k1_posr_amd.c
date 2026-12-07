@@ -139,14 +139,19 @@ static int sprawdz_va(const uint8_t *p)
               v.offset % K1_POSR_AMD_STRONA == 0 && v.vm_map_size % K1_POSR_AMD_STRONA == 0 && v.vm_map_size != 0);
 }
 
-/* One chunk of a submission (its bytes at `c`, `dl` of them). `bo`, `ib`, `zal`: how many of those came before (the
- * limits are of the whole submission — the broker builds them in fixed arrays). */
-static int sprawdz_kawalek(uint16_t id, const uint8_t *c, uint32_t dl, uint32_t *bo, uint32_t *ib, uint32_t *zal)
+/* How many of each came before in a submission (the limits are of the whole submission — the broker builds them in fixed
+ * arrays). */
+struct ile {
+    uint32_t bo, ib, zal, plot;
+};
+
+/* One chunk of a submission (its bytes at `c`, `dl` of them). */
+static int sprawdz_kawalek(uint16_t id, const uint8_t *c, uint32_t dl, struct ile *n)
 {
     switch (id) {
     case K1_POSR_AMD_CHUNK_IB: {
         struct k1_posr_amd_ib b;
-        if (dl != sizeof b || ++*ib > K1_POSR_AMD_IB_MAKS)
+        if (dl != sizeof b || ++n->ib > K1_POSR_AMD_IB_MAKS)
             return dl != sizeof b ? K1_POSR_BLAD_FORMAT : K1_POSR_BLAD_LIMIT;
         memcpy(&b, c, sizeof b); /* _pad: not read (the broker passes 0) */
         return OK(b.ip_type <= K1_POSR_AMD_IP_MAKS && b.ip_instance == 0 && b.ring < 32 && b.ib_bytes != 0 &&
@@ -154,7 +159,7 @@ static int sprawdz_kawalek(uint16_t id, const uint8_t *c, uint32_t dl, uint32_t 
     }
     case K1_POSR_AMD_CHUNK_BO: /* 0.16.5 (the GPU report): empty too — radeonsi sends it so when all its buffers are
                                 * the context's own (VM_ALWAYS_VALID); virglrenderer passes it on the same */
-        if (dl % sizeof(struct k1_posr_amd_bo) != 0 || ++*bo > 1)
+        if (dl % sizeof(struct k1_posr_amd_bo) != 0 || ++n->bo > 1)
             return dl % sizeof(struct k1_posr_amd_bo) != 0 ? K1_POSR_BLAD_FORMAT : K1_POSR_BLAD_POLE;
         if (dl / sizeof(struct k1_posr_amd_bo) > K1_POSR_EXEC_BUFORY_MAKS)
             return K1_POSR_BLAD_LIMIT;
@@ -168,12 +173,14 @@ static int sprawdz_kawalek(uint16_t id, const uint8_t *c, uint32_t dl, uint32_t 
     case K1_POSR_AMD_CHUNK_FENCE:
         if (dl != sizeof(struct k1_posr_amd_plot))
             return K1_POSR_BLAD_FORMAT;
+        if (++n->plot > 1) /* 0.20.0 (the GPU report, G4): the broker keeps one user fence per submission */
+            return K1_POSR_BLAD_POLE;
         return !res_dobry(u32(c, 0)) ? K1_POSR_BLAD_ZASOB : OK(u32(c, 4) % 8 == 0);
     case K1_POSR_AMD_CHUNK_ZALEZNOSCI:
         if (dl == 0 || dl % sizeof(struct k1_posr_amd_zaleznosc) != 0)
             return K1_POSR_BLAD_FORMAT;
-        *zal += dl / (uint32_t)sizeof(struct k1_posr_amd_zaleznosc);
-        if (*zal > K1_POSR_AMD_ZALEZNOSCI_MAKS)
+        n->zal += dl / (uint32_t)sizeof(struct k1_posr_amd_zaleznosc);
+        if (n->zal > K1_POSR_AMD_ZALEZNOSCI_MAKS)
             return K1_POSR_BLAD_LIMIT;
         for (uint32_t o = 0; o < dl; o += sizeof(struct k1_posr_amd_zaleznosc))
             if (u32(c, o) > K1_POSR_AMD_HW_IP_MAKS || u32(c, o + 4) > K1_POSR_AMD_INSTANCJA_MAKS || u32(c, o + 8) >= 32)
@@ -188,7 +195,8 @@ static int sprawdz_kawalek(uint16_t id, const uint8_t *c, uint32_t dl, uint32_t 
 static int sprawdz_cs(const uint8_t *p, uint32_t len)
 {
     struct k1_posr_amd_cs_submit s;
-    uint32_t opisy, bo = 0, ib = 0, zal = 0;
+    struct ile n = { 0, 0, 0, 0 };
+    uint32_t opisy;
     memcpy(&s, p, sizeof s);
     if (s.pad != 0 || s.ring_idx < 1 || s.ring_idx > K1_POSR_AMD_PIERSCIEN_MAKS || s.num_chunks < 1 ||
         s.num_chunks > K1_POSR_AMD_KAWALKI_MAKS)
@@ -205,11 +213,11 @@ static int sprawdz_cs(const uint8_t *p, uint32_t len)
         dl = (uint64_t)d.length_dw * 4;
         if (od > len || dl > len - od)
             return K1_POSR_BLAD_FORMAT;
-        r = sprawdz_kawalek(d.chunk_id, p + od, (uint32_t)dl, &bo, &ib, &zal);
+        r = sprawdz_kawalek(d.chunk_id, p + od, (uint32_t)dl, &n);
         if (r != 0)
             return r;
     }
-    return OK(ib >= 1);
+    return OK(n.ib >= 1);
 }
 
 /* SET_METADATA: the metadata inside the request (Mesa rounds the request up to 8 bytes). */

@@ -25,8 +25,7 @@
 # 0.14.6 (ADR 0074): przebieg 4 — znów działa 0.0.1, serwer nie przesuwa Date (zwłoka trwa); Ustawienia → Aktualizacje
 #   pokazują „zwłoka wydania” z przyciskiem „Zainstaluj teraz” (okienka na pulpicie nie ma — NEGATYWNE); klik: program
 #   zapisujący zapisuje nową wersję do miejsca B bez reszty zwłoki, K1 uruchamia się ponownie.
-# 0.19.0 (ADR 0085): serwer udaje dwa repozytoria (dwa źródła wydań) — nowe (/nowe/) bez wydań, stare (/stare/) z plikami:
-#   każdy plik K1 bierze najpierw z nowego (404), dopiero potem ze starego.
+# 0.20.0 (ADR 0087): serwer udaje jedno repozytorium (/k1/) — jedno źródło wydań; K1 nie pyta o nic poza nim (NEGATYWNE).
 # Bez KVM (emulacja QEMU, kontener) — ten sam pełny scenariusz (2026-11-18: ok. 8 min, paczka 130 MB też).
 # Dowody: build/testy/akt-*.log, akt-*.png.
 . "$(dirname "$0")/wspolne.sh"
@@ -88,7 +87,7 @@ with open(dysk, "r+b") as p:
     p.seek(MIB + SLOT_A + MAN + 8); p.write(struct.pack("<I", 1))
     p.seek(MIB + SLOT_A + MAN + 24); p.write(b"0.0.1".ljust(24, b"\0"))
 
-dane = {"zla": False, "zapytania": [], "przesun": 0, "koniec_zwloki": True, "nowe": 0}
+dane = {"zla": False, "zapytania": [], "przesun": 0, "koniec_zwloki": True}
 class Serwer(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -96,16 +95,12 @@ class Serwer(http.server.BaseHTTPRequestHandler):
         import email.utils, time
         return email.utils.formatdate(time.time() + dane["przesun"], usegmt=True)
     def do_GET(self):
-        # 0.19.0 (ADR 0085): two pretend repositories, as K1's sources of releases (k1_wydania.h) — the new one (/nowe/)
-        # has no release yet, as the real one before 0.19.1: K1 asks it first, then the old one (/stare/) has the files
-        if self.path.startswith("/nowe/"):
-            dane["nowe"] += 1
-            self.send_response(404); self.end_headers(); return
-        sciezka = self.path[len("/stare"):] if self.path.startswith("/stare/") else "/poza-repozytorium" + self.path
+        # 0.20.0 (ADR 0087): one pretend repository, as K1's one source of releases (k1_wydania.h)
+        sciezka = self.path[len("/k1"):] if self.path.startswith("/k1/") else "/poza-repozytorium" + self.path
         dane["zapytania"].append(sciezka)
         if sciezka == "/latest/download/k1-ogloszenie2.bin":  # as GitHub: to the newest release
             self.send_response(302)
-            self.send_header("Location", f"/stare/download/k1-v{wersja}/k1-ogloszenie2.bin")
+            self.send_header("Location", f"/k1/download/k1-v{wersja}/k1-ogloszenie2.bin")
             self.end_headers()
             return
         pliki = {f"/download/k1-v{wersja}/k1-ogloszenie2.bin": ogl, f"/download/k1-v{wersja}/k1-{wersja}.k1a": paczka}
@@ -196,11 +191,9 @@ sprawdz(f"dysk: w miejscu B manifest wersji {wersja}", man_b[:4] == b"K1M1" and 
 sprawdz("dysk: znak poczekalni wyczyszczony (nic już nie czeka)", znak_p != b"K1W1")
 sprawdz("serwer: pytano tylko o ogłoszenie i paczkę", all(z.startswith(("/latest/download/", "/download/")) for z in dane["zapytania"]),
         dane["zapytania"])
-# 0.19.0 (ADR 0085): every file first from the new repository (it had none: 404), only then from the old one — the
-# announcement through the redirect is one question of curl, a package another
-pytania = sum(1 for z in dane["zapytania"] if z.startswith("/latest/") or z.endswith(".k1a"))
-sprawdz("dwa źródła wydań: każdy plik najpierw z nowego repozytorium, bez niego — ze starego",
-        pytania > 0 and dane["nowe"] == pytania, f"nowe {dane['nowe']}, stare {pytania}")
+# 0.20.0 (ADR 0087): one source of releases — nothing asked outside it (the old repository is gone from K1)
+sprawdz("NEGATYWNY: jedno źródło wydań — żadnego pytania poza nim", dane["zapytania"] and
+        not any(z.startswith("/poza-repozytorium") for z in dane["zapytania"]), dane["zapytania"])
 
 # NEGATIVE: a changed byte in the package — refused, nothing waits, no window
 with open(dysk, "r+b") as p:  # back to "0.0.1 runs, nothing tried"

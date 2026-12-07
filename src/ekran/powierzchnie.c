@@ -201,6 +201,8 @@ void zatwierdz(int kl, const struct k1_komunikat *m)
     }
     p->polowa = m->a;
     p->czeka_ramka = 1;
+    if (okno_strefy(p))
+        strefy_kolor_klatka(i); /* 0.20.0 (ADR 0086): the bar may take a new colour */
     if (p->bufor != 0) { /* 0.10.11 step 2: its own pixels again, not a buffer of the card */
         p->bufor = 0;
         uszkodz_pow(p);

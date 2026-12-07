@@ -19,7 +19,8 @@
  * the checked requests, and the card keeps each client's work in its own address space. A context of ours that hangs
  * the card ends the broker (exit K1_POSR_KONIEC_ZAWIESZENIE): fast graphics of this zone ends, not K1 (T15, S39).
  * Sandbox: UID 110 (the question) or 410 + zone, no paths, seccomp: the base + DRM ioctls only (no open, no memfd, no
- * socket); memory: K1_POSR_PAMIEC for the card's buffers + the code (profile.c).
+ * socket); memory: K1_POSR_PAMIEC for the card's buffers (0.20.0: a zone's broker — its third argument, a quarter of
+ * the computer's memory up to 4 GiB) + the code (profile.c).
  * The log: numbers only — never a byte of a request. Documentation: docs/komponenty/posrednik.md. */
 #include <errno.h>
 #include <fcntl.h>
@@ -205,15 +206,24 @@ int main(int argc, char **argv)
     test = argc > 2 && (strcmp(argv[2], "t") == 0 || strcmp(argv[2], "s") == 0); /* "s": for the test zone's VMM */
     if (strefa < 0 || strefa > K1_STREFY_MAKS || (strefa == 0 && test))
         k1_koniec(TAG, "złe argumenty");
+    if (argc > 3) { /* 0.20.0 (the GPU report, G2): the zone's card buffers, MiB (nadzorca: k1_posr_pamiec) */
+        char *kon;
+        long mib = strtol(argv[3], &kon, 10);
+        if (*kon != '\0' || mib < (long)(K1_POSR_PAMIEC >> 20) || mib > (long)(K1_POSR_PAMIEC_MAKS >> 20))
+            k1_koniec(TAG, "zły limit pamięci");
+        obiekty.limit = (uint64_t)mib << 20;
+    }
     klient = strefa == 0 || (argc > 2 && strcmp(argv[2], "t") == 0) ? 0 : (uid_t)k1_strefa(strefa)->uid;
     silnik = test ? &silnik_testowy : &silnik_karty;
     stan = posr_karta(&powod, &pci, &rewizja, &wersja);
     if (stan == K1_POSR_KARTA_UMIE && strefa > 0 && rodzina == &rodzina_amd && !amd_pliki())
         stan = K1_POSR_KARTA_NIE, powod = K1_POSR_NIE_PLIKI;
-    k1_log(TAG, "%s, strefa %d: %s (powód %d, karta 0x%04x rewizja %d, %s %d.%d.%d)", silnik->nazwa, strefa,
+    k1_log(TAG, "%s, strefa %d: %s (powód %d, karta 0x%04x rewizja %d, %s %d.%d.%d, bufory do %llu MiB)", silnik->nazwa,
+           strefa,
            stan == K1_POSR_KARTA_UMIE ? "szybka grafika możliwa" : stan == K1_POSR_KARTA_NIE ? "karta nie oddziela stref"
                                                                                              : "brak karty",
-           powod, (unsigned)pci, rewizja, rodzina->nazwa, wersja >> 16, wersja >> 8 & 0xff, wersja & 0xff);
+           powod, (unsigned)pci, rewizja, rodzina->nazwa, wersja >> 16, wersja >> 8 & 0xff, wersja & 0xff,
+           (unsigned long long)((obiekty.limit != 0 ? obiekty.limit : K1_POSR_PAMIEC) >> 20));
     wyslij(k1_komunikat_nowy(K1_KOM_POSR_UMIE, 0, stan,
                              stan == K1_POSR_KARTA_NIE    ? powod
                              : stan == K1_POSR_KARTA_UMIE ? (rodzina == &rodzina_amd ? K1_POSR_RODZINA_AMDGPU

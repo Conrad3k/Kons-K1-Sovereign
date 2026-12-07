@@ -6,7 +6,10 @@
  * K1's screen (the window of a zone always is): the browser's maximized window has no see-through pixels. */
 #include "kompozytor.h"
 
+#define PONOW_PO 120 /* frames a refused buffer goes through the scene before it is offered to the display again */
+
 static int bylo; /* the display showed a buffer of the card the last frame */
+static unsigned long odmowy;
 
 /* The surface drawn last (on top) of tree p at ox, oy — the same walk as drzewo() in scena.c. */
 static const struct powierzchnia *wierzch(const struct powierzchnia *p, int32_t ox, int32_t oy, int32_t *x, int32_t *y,
@@ -45,15 +48,21 @@ int bezposredni_rysuj(void)
     if (g != NULL && gx == 0 && gy == 0 && g->szer == ekran.szer && g->wys == ekran.wys && g->trzymany != NULL &&
         g->trzymany->dane != NULL) {
         struct bufor *b = g->trzymany->dane;
-        if (b->dmabuf >= 0 && !b->bez_ekranu && b->pula == g->pula) {
+        if (b->bez_ekranu > 0) /* 0.20.0 (the GPU report, R2): refused a while ago — tried again later */
+            b->bez_ekranu--;
+        else if (b->dmabuf >= 0 && b->pula == g->pula) {
             if (ekran_pokaz_bufor(b->dmabuf, b->szer, b->wys, b->krok, b->przes) == 0) {
                 if (!bylo)
                     kloguj("obraz przeglądarki prosto z bufora karty (%dx%d) — bez sceny", b->szer, b->wys);
                 bylo = 1;
                 return 1;
             }
-            b->bez_ekranu = 1;
-            kloguj("bufor karty nie do pokazania jako wyświetlacz — rysuję scenę");
+            /* a refusal during a resize is passing (the display's mode changes): the scene draws this buffer for
+             * PONOW_PO frames, then it is tried again — before, once refused it went through the scene for good */
+            if (odmowy++ < 3)
+                kloguj("bufor karty nie do pokazania jako wyświetlacz — rysuję scenę (próba znowu za %d klatek)",
+                       PONOW_PO);
+            b->bez_ekranu = PONOW_PO;
         }
     }
     if (bylo) { /* our own buffer again: drawn whole */

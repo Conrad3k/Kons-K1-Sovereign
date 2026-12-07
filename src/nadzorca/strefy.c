@@ -190,7 +190,8 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
             fd[7] = posrednik_dla_strefy(nr, test_grafiki ? 2 : 0); /* 2: the test engine for the VMM */
         filmy_strefa_start(nr, fd[7] >= 0, test_filmow); /* 0.13.2 step 3: the VMM may ask for its film decoder */
         if (fd[7] >= 0)
-            p.pamiec += K1_POSR_PAMIEC + K1_KF_PAMIEC_VMM; /* 0.13.2 step 3: + the film contexts (k1_filmy.h) */
+            p.pamiec += ((uint64_t)(test_grafiki ? K1_POSR_PAMIEC >> 20 : posrednik_limit_mib()) << 20) +
+                        K1_KF_PAMIEC_VMM; /* 0.13.2 step 3: + the film contexts (k1_filmy.h); 0.20.0: G2 */
         if (z->zrodlo == K1_OBRAZ_SKLEP)
             p.pamiec += 16u << 20; /* 0.14.0 step 1b: its layer's tree (up to 8 MiB) and pieces (warstwa_skarb.c) */
         /* the last descriptor it gets: the line of its image, the layer, the broker, the disk */

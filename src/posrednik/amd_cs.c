@@ -8,11 +8,13 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <drm/amdgpu_drm.h>
 #include <drm/drm.h>
 
+#include "k1_log.h"
 #include "posrednik.h"
 
 static struct drm_amdgpu_bo_list_entry bo[K1_POSR_EXEC_BUFORY_MAKS];
@@ -81,6 +83,21 @@ static int kawalki(uint32_t g, const uint8_t *p, struct drm_amdgpu_cs_chunk *kaw
     return (int)s.num_chunks;
 }
 
+/* 0.20.0: how long a submission whose fence could not become a sync_file is waited for here; the VMM ends fast graphics
+ * of the zone after 10 s without an answer (gpu_lacze.c), so this stays well under it. */
+#define CZEKAJ_S 2
+
+/* SYNCOBJ_WAIT's timeout is a point of CLOCK_MONOTONIC (drm_timeout_abs_to_jiffies): now + CZEKAJ_S. 0: done. */
+static int czekaj_na_plot(uint32_t g, uint32_t uchwyt)
+{
+    struct timespec t;
+    struct drm_syncobj_wait w = { .handles = (uintptr_t)&uchwyt, .count_handles = 1 };
+    if (clock_gettime(CLOCK_MONOTONIC, &t) != 0)
+        return -1;
+    w.timeout_nsec = (int64_t)t.tv_sec * 1000000000 + t.tv_nsec + (int64_t)CZEKAJ_S * 1000000000;
+    return karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_WAIT, &w) == 0 ? 0 : -1;
+}
+
 /* The submission with an out-fence; 0: the fence went to plot.c. */
 static int32_t zglos(uint32_t g, const struct k1_posr_amd_cs_submit *s, struct drm_amdgpu_cs_chunk *kaw, uint64_t *wsk,
                      uint32_t n)
@@ -104,9 +121,11 @@ static int32_t zglos(uint32_t g, const struct k1_posr_amd_cs_submit *s, struct d
             plot_nowy(g, s->ring_idx, sf.fd, s->ctx_id);
         } else { /* 0.16.5 (the GPU report): no sync_file (no fd left) — the batch is waited for here, so that its
                   * fence is never answered before the card finished it (an older fence of the timeline would be) */
-            struct drm_syncobj_wait w = { .handles = (uintptr_t)&so.handle, .timeout_nsec = INT64_MAX,
-                                          .count_handles = 1 };
-            karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_WAIT, &w);
+            if (czekaj_na_plot(g, so.handle) != 0) { /* 0.20.0 (the GPU report, G1): never forever */
+                k1_log(TAG, "gość %u: zgłoszenie bez płotu nie skończyło się w %d s — jak zawieszenie karty", g,
+                       CZEKAJ_S);
+                zawieszona = 1;
+            }
             plot_nowy(g, s->ring_idx, -1, s->ctx_id); /* -1: the timeline has nothing left to wait for */
         }
     }

@@ -180,6 +180,12 @@ enum k1_posr_ioctl_nr { K1_POSR_IOCTLE(K1_X_POSR_IOCTL) };
 /* T14: every buffer of one zone together (counted before the card is asked); the sandbox adds the code and the window.
  * The guest's memory has its own limit — this one is the card's memory the zone may take on top of it. */
 #define K1_POSR_PAMIEC (768ull << 20)
+/* 0.20.0 (the GPU report, G2): a zone's limit grows with the computer — a quarter of its memory, from K1_POSR_PAMIEC up to
+ * K1_POSR_PAMIEC_MAKS (heavy pages and WebGL games ran out of 768 MiB on a 16 GB laptop); nadzorca gives it to the broker
+ * as its third argument. K1_POSR_ZAPAS: the broker's own memory on top (its sandbox). */
+#define K1_POSR_PAMIEC_MAKS (4ull << 30)
+#define K1_POSR_ZAPAS (128ull << 20)
+uint64_t k1_posr_pamiec(uint64_t ram); /* RAM in bytes → the limit in bytes, whole MiB */
 #define K1_POSR_EXEC_BUFORY_MAKS 4096u    /* buffers of one batch */
 #define K1_POSR_KONTEKSTY_MAKS 64u        /* contexts of one zone (the banned mask has 64 bits) */
 #define K1_POSR_VM_MAKS 64u               /* address spaces of one zone */
@@ -263,6 +269,7 @@ struct k1_posr_obiekty {
     struct k1_posr_obiekt zasoby[K1_POSR_ZASOBY_MAKS]; /* by res_id */
     struct k1_posr_obiekt czekajace[K1_POSR_CZEKAJACE_MAKS]; /* created, not yet given a res_id */
     uint64_t pamiec;
+    uint64_t limit; /* 0.20.0 (G2): this zone's limit for pamiec (k1_posr_pamiec); 0: K1_POSR_PAMIEC */
 };
 /* May guest context `gosc` create a buffer of `rozmiar` with its blob number `blob`: 0 or K1_POSR_BLAD_* (before the
  * card is asked). Blob numbers are per guest context (each process of the zone counts its own from 1). */

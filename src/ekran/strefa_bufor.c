@@ -113,6 +113,7 @@ const char *strefa_obraz(int kl, const struct k1_komunikat *m)
         warstwa_zmiana();
     p->bufor = m->a;
     p->czeka_ramka = 1;
+    strefy_kolor_klatka(i); /* 0.20.0 (ADR 0086): the bar may take a new colour */
     {
         struct prost r = { 0, 0, p->w, p->h }, d = { m->b, m->c, m->d, m->e };
         if (m->d > 0 && m->e > 0 && !przetnij(&d, &r))

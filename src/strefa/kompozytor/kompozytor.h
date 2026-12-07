@@ -23,8 +23,9 @@
 #define KLIENCI_MAKS 8
 #define OBIEKTY_MAKS 8192         /* client object ids 1..OBIEKTY_MAKS-1 (libwayland reuses the lowest free id) */
 #define WIADOMOSC_MAKS 4096       /* the wire's limit for one message (libwayland: 4096) */
-#define FD_KOLEJKA 28             /* descriptors waiting for their message (libwayland: MAX_FDS_OUT 28) */
-#define BUFOR_WY (256 * 1024)     /* events not yet sent; full: the client ends (it does not read) */
+#define FD_KOLEJKA 64             /* descriptors waiting for their message (libwayland: MAX_FDS_OUT 28; 0.20.0, G5: more — a
+                                   * game's burst of dma-bufs overflowed 28 and ended the client) */
+#define BUFOR_WY (1024 * 1024)    /* events not yet sent; full: the client ends (it does not read; 0.20.0, G5: 1 MiB) */
 #define POWIERZCHNIA_MAKS 4096    /* a buffer's side in pixels */
 #define DZIECI_MAKS 32            /* subsurfaces of one surface */
 #define WYWOLANIA_MAKS 64         /* frame callbacks waiting on one surface */
@@ -193,6 +194,7 @@ struct klient {
 
 /* protokol.c */
 struct klient *klient_nowy(int fd);
+void wyjscie_nowy_rozmiar(struct klient *k);           /* interfejsy.c: wl_output's new mode */
 void klient_koniec(struct klient *k);
 int klient_czytaj(struct klient *k);                  /* 0, or -1: the client is gone or broke the protocol */
 int klient_wyslij_bufor(struct klient *k);            /* flushes events; -1: the client is gone */
@@ -221,13 +223,16 @@ struct bufor {
     uint32_t uchwyt;         /* 0.10.9 step 6: a buffer of the card — its GEM handle in our render node (0: wl_shm; a
                               * buffer of the card that could not be imported: pula NULL) */
     int dmabuf;              /* 0.10.11 step 2: our copy of its dma-buf (-1: none) — to show it as the display */
-    int bez_ekranu;          /* the display refused it: the scene draws it */
+    int bez_ekranu;          /* the display refused it: the scene draws it this many frames more (bezposredni.c) */
 };
 struct pula {
-    uint8_t *mapa;
+    uint8_t *mapa;           /* NULL: a buffer of the card not mapped yet */
     size_t rozmiar;
     int fd;
     int odwolania;           /* the pool object and its buffers */
+    uint32_t uchwyt;         /* a buffer of the card (its GEM handle): mapped only when the scene first reads it — 0.20.0
+                              * (the GPU report, O2): a mapping costs a slot of KVM and room in the guest's window of
+                              * 1 GiB, and a buffer that goes straight to the display is never read here; 0: wl_shm */
 };
 struct stan_pow {            /* the double-buffered state of a surface */
     struct obiekt *bufor;    /* wl_buffer attached, NULL = none (detach) */
@@ -249,6 +254,7 @@ struct powierzchnia {
     uint32_t *piksele;       /* our copy of the last committed wl_shm buffer (that buffer is released at once) */
     const uint32_t *obraz;   /* what the scene shows: piksele, or the card's buffer held (0.10.11 step 1, zawartosc.c) */
     int32_t krok;            /* of obraz, in pixels */
+    int32_t obraz_przes;     /* 0.20.0: where obraz starts in `pula` while it is not mapped (zawartosc_obraz) */
     struct obiekt *trzymany; /* the held buffer's wl_buffer, released when another one replaces it (NULL: none, or the
                               * client destroyed it — its mapping stays ours in `pula` until then) */
     struct pula *pula;       /* the held buffer's mapping (a reference) */
@@ -358,6 +364,8 @@ extern int dmabuf_wlaczony;          /* K1_GRAFIKA=1 in its environment (gosc) *
 int dmabuf_dostepny(void);           /* the global is offered (the render node opened) */
 void dmabuf_zamknij(uint32_t uchwyt);
 void dmabuf_czekaj(uint32_t uchwyt);
+int dmabuf_mapuj(struct pula *p);    /* 0.20.0 (O2): a buffer of the card mapped now; 0, or -1 */
+const uint32_t *zawartosc_obraz(struct powierzchnia *p); /* the pixels to read (maps them); NULL: none */
 void pula_pusc(struct pula *p);      /* bufory.c */
 
 /* drm.c (in the zone) or the host test's display: the guest's display */

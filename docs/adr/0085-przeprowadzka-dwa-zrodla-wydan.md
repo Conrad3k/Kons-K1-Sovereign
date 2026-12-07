@@ -1,6 +1,6 @@
 # 0085. Przeprowadzka do nowego repozytorium: dwa źródła wydań i koniec automatów w starym
 
-- Status: Przyjęty; wdrożony w 0.19.0 (pomost) i 0.19.1 (przeprowadzka)
+- Status: Przyjęty; wdrożony w 0.19.0 (pomost) i 0.19.1 (przeprowadzka); od 0.20.0 tylko nowe repozytorium [korekta: ADR 0087]
 - Data: 2026-12-06
 - Dotyczy: ADR 0046 (aktualizacje przez sieć, strefa pobierania), ADR 0056 (łańcuch wydań: podpis, termin 7 dni,
   „Ogłoszenie dnia”), ADR 0047 (robot), ADR 0064 i 0066 (Sklep, katalog), ADR 0075 (mapa drogi: nowe repozytorium jako

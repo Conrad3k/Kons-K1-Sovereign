@@ -224,6 +224,11 @@ int okno_strefy(const struct pow *p);
 struct prost strefa_obszar(const struct pow *p);              /* the window with K1's frame around it */
 int32_t strefa_nad(void);                                     /* how far the frame reaches above the picture */
 void strefa_ramka(const struct pow *p, const struct prost *r);   /* into the scene inside r, before the window */
+/* 0.20.0 (ADR 0086, strefy_kolor.c): the bar in the colour of the app — a new frame of window i; the bar's colour now
+ * (0: none sampled yet — the theme's); how soon the main loop must come back (-1: no need). */
+void strefy_kolor_klatka(int i);
+int strefy_kolor(int i, uint32_t *kolor);
+int strefy_kolor_czas_ms(void);
 int strefa_trafienie(const struct pow *p, int32_t x, int32_t y); /* STREFA_* or 0 */
 const char *strefa_sesja(const struct pow *p);                /* the session's name of zone window p ("" none) */
 void strefa_najechanie(int i, int co);                        /* the pointer on part co of window i's frame (-1, 0) */

@@ -56,6 +56,8 @@ static int wiersze(uint32_t *d, size_t d_krok, const uint8_t *z, size_t z_krok, 
 /* Copies the buffer's pixels (the damage only, unless the size changed); 0, or -1 (the pool went away: SIGBUS). */
 static int kopiuj(struct powierzchnia *p, const struct bufor *b, int32_t ux0, int32_t uy0, int32_t ux1, int32_t uy1)
 {
+    if (b->pula->mapa == NULL && dmabuf_mapuj(b->pula) != 0) /* 0.20.0 (O2): a buffer of the card, first read — */
+        return 0;                                               /* not mapped: this frame shows nothing new */
     int32_t x0 = 0, y0 = 0, x1 = b->szer, y1 = b->wys;
     if (p->piksele == NULL || p->szer != b->szer || p->wys != b->wys) {
         uint32_t *n = malloc((size_t)b->szer * (size_t)b->wys * 4u);
@@ -132,6 +134,20 @@ void zawartosc_bufor_znika(struct obiekt *bo)
 }
 
 /* Buffer b of the card shown where it is (the damage only, unless the size or the buffer changed). */
+/* 0.20.0 (the GPU report, O2): the picture of a held buffer of the card not mapped yet — "there is a picture" for
+ * everyone who asks, its pixels only through zawartosc_obraz. */
+static const uint32_t NIEZMAPOWANY[1];
+
+const uint32_t *zawartosc_obraz(struct powierzchnia *p)
+{
+    if (p->obraz != NIEZMAPOWANY)
+        return p->obraz;
+    if (p->pula == NULL || dmabuf_mapuj(p->pula) != 0)
+        return NULL;
+    p->obraz = (const uint32_t *)(const void *)(p->pula->mapa + (size_t)p->obraz_przes);
+    return p->obraz;
+}
+
 static void trzymaj(struct powierzchnia *p, struct obiekt *bo, const struct bufor *b, int32_t ux0, int32_t uy0,
                     int32_t ux1, int32_t uy1)
 {
@@ -150,7 +166,9 @@ static void trzymaj(struct powierzchnia *p, struct obiekt *bo, const struct bufo
     }
     free(p->piksele);
     p->piksele = NULL;
-    p->obraz = (const uint32_t *)(const void *)(b->pula->mapa + (size_t)b->przes);
+    p->obraz_przes = b->przes;
+    p->obraz = b->pula->mapa != NULL ? (const uint32_t *)(const void *)(b->pula->mapa + (size_t)b->przes)
+                                     : NIEZMAPOWANY; /* 0.20.0 (O2): mapped when the scene reads it */
     p->krok = b->krok / 4;
     p->szer = b->szer;
     p->wys = b->wys;

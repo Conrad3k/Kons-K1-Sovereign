@@ -356,6 +356,11 @@ static int gosc_dobry(uint32_t g)
     return g >= 1 && g <= K1_POSR_GOSCIE;
 }
 
+static uint64_t granica(const struct k1_posr_obiekty *t)
+{
+    return t->limit != 0 ? t->limit : K1_POSR_PAMIEC;
+}
+
 int k1_posr_ob_moze(const struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint64_t rozmiar)
 {
     uint32_t wolne = 0;
@@ -365,9 +370,15 @@ int k1_posr_ob_moze(const struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blo
         wolne += t->czekajace[i].uchwyt == 0;
     if (wolne == 0)
         return K1_POSR_BLAD_LIMIT;
-    if (rozmiar > K1_POSR_PAMIEC || t->pamiec > K1_POSR_PAMIEC - rozmiar)
+    if (rozmiar > granica(t) || t->pamiec > granica(t) - rozmiar)
         return K1_POSR_BLAD_PAMIEC;
     return 0;
+}
+
+uint64_t k1_posr_pamiec(uint64_t ram)
+{
+    uint64_t g = ram / 4 >> 20 << 20;
+    return g < K1_POSR_PAMIEC ? K1_POSR_PAMIEC : g > K1_POSR_PAMIEC_MAKS ? K1_POSR_PAMIEC_MAKS : g;
 }
 
 int k1_posr_ob_dodaj(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint32_t uchwyt, uint64_t rozmiar,

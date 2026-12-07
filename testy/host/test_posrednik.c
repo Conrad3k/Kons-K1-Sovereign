@@ -396,6 +396,16 @@ static void t_obiekty(void)
     EXPECT(k1_posr_ob_moze(&t, 1, 7, K1_POSR_PAMIEC) == K1_POSR_BLAD_PAMIEC);
     EXPECT(k1_posr_ob_moze(&t, 1, 7, K1_POSR_PAMIEC - 4096) == 0);
     EXPECT(k1_posr_ob_moze(&t, 1, 7, UINT64_MAX) == K1_POSR_BLAD_PAMIEC);
+    /* 0.20.0 (G2): the zone's limit from the computer — a quarter of its memory, from 768 MiB to 4 GiB */
+    EXPECT(k1_posr_pamiec(0) == K1_POSR_PAMIEC && k1_posr_pamiec(2ull << 30) == K1_POSR_PAMIEC);
+    EXPECT(k1_posr_pamiec(8ull << 30) == 2ull << 30 && k1_posr_pamiec(16ull << 30) == 4ull << 30);
+    EXPECT(k1_posr_pamiec(64ull << 30) == K1_POSR_PAMIEC_MAKS && k1_posr_pamiec(UINT64_MAX) == K1_POSR_PAMIEC_MAKS);
+    EXPECT(k1_posr_pamiec((6ull << 30) + 12345) == 1536ull << 20); /* whole MiB */
+    t.limit = 2ull << 30;
+    EXPECT(k1_posr_ob_moze(&t, 1, 7, K1_POSR_PAMIEC) == 0); /* more than the default fits now */
+    EXPECT(k1_posr_ob_moze(&t, 1, 7, (2ull << 30) - 4096) == 0);
+    EXPECT(k1_posr_ob_moze(&t, 1, 7, 2ull << 30) == K1_POSR_BLAD_PAMIEC);
+    t.limit = 0;
     EXPECT(k1_posr_ob_dodaj(&t, 1, 7, 0, 4096, 1) == K1_POSR_BLAD_KARTA); /* no handle */
     /* the waiting ones are limited (all guest contexts together) */
     memset(&t, 0, sizeof t);

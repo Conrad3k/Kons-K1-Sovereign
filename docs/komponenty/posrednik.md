@@ -45,7 +45,7 @@ nie ma (do następnego otwarcia sesji — T15).
 ## Uprawnienia
 | Proces | UID | seccomp (poza bazą) | Landlock | cgroup i limity | deskryptory |
 |---|---|---|---|---|---|
-| pytanie przy starcie (wiersz `POSREDNIK`) | 110 | nic; `ioctl` tylko typu DRM (`'d'`) | brak ścieżek | `posrednik`: `K1_POSR_PAMIEC` (768 MiB) + 32 MiB, 1 proces, `RLIMIT_FSIZE` 0, 1024 deskryptory (0.16.5) | fd 3: kanał do nadzorcy, fd 4: węzeł render karty |
+| pytanie przy starcie (wiersz `POSREDNIK`) | 110 | nic; `ioctl` tylko typu DRM (`'d'`) | brak ścieżek | `posrednik`: `K1_POSR_PAMIEC` (768 MiB) + `K1_POSR_ZAPAS` (128 MiB), 1 proces, `RLIMIT_FSIZE` 0, 4096 deskryptorów (0.20.0; 1024 od 0.16.5); pośrednik strefy — limit pamięci kart strefy (`k1_posr_pamiec`: ćwierć pamięci komputera, 768 MiB–4 GiB) + 128 MiB | fd 3: kanał do nadzorcy, fd 4: węzeł render karty |
 | pośrednik strefy *nr* | 410 + *nr* | jak wyżej | brak ścieżek | `posrednik-<nr>`, jak wyżej | fd 3: kanał do klienta, fd 4: węzeł render (silnik testowy: `/dev/null`), amdgpu: fd 5–12 — węzeł render jeszcze raz dla każdego kontekstu gościa; potem okno, pamięć wspólna (zmapowane), płoty partii |
 
 Pośrednik nie ma `open`, `memfd_create` ani `socket`: okno i pamięć wspólną daje mu klient, bufor dla VMM-a to dma-buf
@@ -92,7 +92,7 @@ Gość tworzy bufor (`GEM_CREATE`) pod numerem blob; gdy w strefie powstaje z ni
 `POSR_BLOB` (zasób, blob, rozmiar — musi się zgadzać) i od tej chwili prośby wskazują bufor numerem zasobu.
 `POSR_BUFOR` daje VMM-owi bufor jako dma-buf (do odczytu i zapisu; VMM zmapuje go do pamięci gościa jako miejsce pamięci
 KVM — **nigdy wykonywalnie**, niezmiennik 1; krok 6) i sposób mapowania (`K1_POSR_MAPA_*`). `POSR_ZWOLNIJ` — zasób
-odchodzi, uchwyt karty też. Wszystkie bufory strefy razem najwyżej `K1_POSR_PAMIEC` (768 MiB; liczone przed
+odchodzi, uchwyt karty też. Wszystkie bufory strefy razem najwyżej limit pamięci kart strefy (od 0.20.0 `k1_posr_pamiec` — ćwierć pamięci komputera, od 768 MiB do 4 GiB; nadzorca podaje go trzecim argumentem; wcześniej stałe 768 MiB; liczone przed
 utworzeniem — `K1_POSR_BLAD_PAMIEC`, gość dostaje błąd prośby, Firefox wraca do rysowania procesorem). Bufory liczą się
 do cgroup procesu, który je wypełnia (`mm/shmem.c`): pośrednika, gdy kartę z nimi wiąże, VMM-a, gdy gość pisze przez
 mapowanie. Rozdzielacz pamięci (ADR 0044) dolicza pamięć pośrednika do strefy (`posrednik_pamiec_mib`). Jądro przy

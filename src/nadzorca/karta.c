@@ -111,9 +111,10 @@ int karta_grafiki(int *rodzina)
     return w[j].nr;
 }
 
-int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n)
+int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n, uint32_t pamiec_mib)
 {
     int para[2], tak = 1, fds[2 + K1_POSR_GOSCIE];
+    struct k1_profil p;
     if (u == NULL || u->pid > 0 || n < 0 || n > 1 + K1_POSR_GOSCIE || k1_kanal_utworz(para) != 0)
         return -1;
     fds[0] = para[0];
@@ -124,8 +125,13 @@ int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty
     /* "k" the card; "t" the test engine for the test program (its client: UID 0); "s" (0.10.9 step 6 the broker, 0.13.2
      * step 3 the film decoder too) the test engine for the test zone's VMM (its client: the zone's UID) */
     snprintf(u->argument2, sizeof u->argument2, "%s", test == 2 ? "s" : test ? "t" : "k");
-    if (setsockopt(para[1], SOL_SOCKET, SO_PASSCRED, &tak, sizeof tak) != 0 ||
-        uruchom(u, &profile[u->profil], fds, n > 1 ? 1 + n : 2) <= 0) {
+    p = profile[u->profil];
+    u->argument3[0] = '\0';
+    if (pamiec_mib != 0) { /* 0.20.0 (G2): the zone's card memory as the computer allows (k1_posr_pamiec) */
+        snprintf(u->argument3, sizeof u->argument3, "%u", pamiec_mib);
+        p.pamiec = ((uint64_t)pamiec_mib << 20) + K1_POSR_ZAPAS;
+    }
+    if (setsockopt(para[1], SOL_SOCKET, SO_PASSCRED, &tak, sizeof tak) != 0 || uruchom(u, &p, fds, n > 1 ? 1 + n : 2) <= 0) {
         close(para[0]);
         close(para[1]);
         return -1;
@@ -138,7 +144,7 @@ int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty
 
 int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd)
 {
-    return karta_uruchom_pliki(u, strefa, test, &karta_fd, 1);
+    return karta_uruchom_pliki(u, strefa, test, &karta_fd, 1, 0);
 }
 
 void karta_oom_tlo(pid_t pid)

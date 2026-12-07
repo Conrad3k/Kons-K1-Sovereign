@@ -335,6 +335,14 @@ wybrany **A**. Znaczek i plakietka B2 zniknęły.
   (Discord) kropka stoi zaraz po tytule. Że przeglądarka i aplikacje ze Sklepu działają w osobnych maszynach, mówi tylko
   wiersz „Strefy” w Ustawieniach → Informacje i dokumentacja. Wiersze w menu Start: „Strony internetowe” (Przeglądarka),
   „Czat i serwery” (Discord), „Aplikacje do zainstalowania” (Sklep).
+- **Zmiana 0.20.0 (ADR 0086, prośba właściciela z 2026-12-06): pasek w kolorze aplikacji.** Tło paska tytułu (i obwódki)
+  okna strefy bierze kolor z górnej krawędzi tego, co pokazuje aplikacja — jak pasek kart Firefoksa albo ciemne tło
+  Discorda; okno wygląda jak jedna całość. Kolor większości 64 próbek z dwóch górnych wierszy obrazu (kubełki 4 bity na
+  kanał), liczony najwyżej co 250 ms i tylko po nowej klatce; zmiana płynna — przejście 200 ms (wygładzone). Napis, ikona
+  i przyciski w kolorach jasnego albo ciemnego motywu — według jasności paska (próg WCAG 0,18); najechanie przycisku —
+  kolor paska zmieszany z tekstem. Okno bez fokusu — kolor paska zmieszany w 60/255 z tłem motywu. Przed pierwszą klatką
+  (ekran startu S1) — tło okna motywu, z którego pasek przechodzi w kolor aplikacji. Kropka sesji zostaje, z pierścieniem
+  w kolorze tekstu, żeby było ją widać na pasku w podobnym kolorze.
 - **Przeglądarka bez własnych przycisków okna** (S28): Firefox w strefie nie rysuje minimalizuj / powiększ / zamknij
   (ustawienie GTK w obrazie strefy) — robi to tylko pasek K1.
 - **Start (S1):** okno w ramce od razu; w środku tło motywu, ikona strefy 40 px (`tekst3`), „Uruchamiam: <tytuł> ·

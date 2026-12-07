@@ -164,6 +164,15 @@ static void stary_zebrany(struct usluga *u, int nr)
         zakonczona(u, status);
 }
 
+/* 0.20.0 (the GPU report, G2): the card's buffers one zone may have — a quarter of the computer's memory, from
+ * K1_POSR_PAMIEC to K1_POSR_PAMIEC_MAKS (k1_posr_pamiec); before, 768 MiB on every computer. */
+uint32_t posrednik_limit_mib(void)
+{
+    struct sysinfo si;
+    uint64_t ram = sysinfo(&si) == 0 ? (uint64_t)si.totalram * si.mem_unit : 0;
+    return (uint32_t)(k1_posr_pamiec(ram) >> 20);
+}
+
 int posrednik_dla_strefy(int nr, int test)
 {
     struct usluga *u = karta_usluga_strefy(K1_PROFIL_POSREDNIK, nr);
@@ -177,7 +186,7 @@ int posrednik_dla_strefy(int nr, int test)
         zamknij(k, n);
         return -1;
     }
-    klient = karta_uruchom_pliki(u, nr, test, k, n);
+    klient = karta_uruchom_pliki(u, nr, test, k, n, test ? 0 : posrednik_limit_mib()); /* 0.20.0 (G2) */
     zamknij(k, n);
     if (klient >= 0)
         karta_oom_tlo(u->pid);
