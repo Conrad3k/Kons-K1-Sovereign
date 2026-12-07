@@ -359,7 +359,7 @@ ADR 0044), wszystkie procesory komputera do `K1_STREFA_PROCESORY_MAKS` = 254 (0.
   bez zapisu i sesja zapominała ostatnie ciasteczko (przebiegi CI 132, 136). SIGTERM dopiero po 15 s, koniec po 20 s,
   potem `sync` dysku i koniec maszyny. VMM dostaje „zamykanie gotowe\|sygnal\|po czasie” i loguje `gość: przeglądarka
   zamknęła się sama (dane sesji zapisane) po N s` (albo „zamknięta sygnałem”, „nie zamknęła się w czasie”). Bez pytania
-  „Zamknąć karty?” — `browser.tabs.warnOnClose`, `browser.warnOnQuit` wyłączone w `k1.js`. Krok 3 (S26): gdy przeglądarka skończy się sama — „koniec pamiec” (zabita przez jądro gościa z braku
+  „Zamknąć karty?” — `browser.tabs.warnOnClose`, `browser.warnOnQuit` wyłączone w `k1.js`. Od 0.20.9 najechanie na kartę nie otwiera jej podglądu ani nie „rozgrzewa” karty (`browser.tabs.hoverPreview.*`, `browser.tabs.remote.warmup.enabled` wyłączone w `k1.js`) — oba kazały grafice rysować kartę pod kursorem. Krok 3 (S26): gdy przeglądarka skończy się sama — „koniec pamiec” (zabita przez jądro gościa z braku
   pamięci: `/proc/vmstat` oom_kill), „koniec awaria” (sygnał, kod ≠ 0, padł kompozytor) albo „koniec sam” (zamknięta
   z jej menu); co sekundę „pamiec strona”, gdy jądro gościa zabiło proces strony.
 - **Pamięć strefy** (krok 3, S26; `gosc/pamiec.c`): na IdeaPadzie z 4 GB okno przeglądarki znikało — ciężkie strony

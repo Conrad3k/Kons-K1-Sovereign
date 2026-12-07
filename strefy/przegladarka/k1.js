@@ -72,6 +72,12 @@ pref("browser.tabs.warnOnClose", false, locked);
 pref("browser.warnOnQuit", false, locked);
 pref("browser.warnOnQuitShortcut", false, locked);
 pref("browser.tabs.unloadOnLowMemory", true);
+// Najechanie na kartę (0.20.9): bez podglądu karty (okienko z miniaturą — Firefox rysuje do niej całą kartę) i bez
+// „rozgrzewania” karty pod kursorem (Firefox rysuje ją z góry, na wypadek kliknięcia) — oba dawały nagłą pracę grafiki
+// i chwilowe przycięcie przy samym przesuwaniu myszy po pasku kart. Zostaje zwykła podpowiedź z tytułem karty.
+pref("browser.tabs.hoverPreview.enabled", false);
+pref("browser.tabs.hoverPreview.showThumbnails", false);
+pref("browser.tabs.remote.warmup.enabled", false);
 // Pobrane pliki (0.11.0 krok 2, ADR 0052): zawsze do jednego folderu sesji, bez pytania, gdzie zapisać (P9) — agent K1
 // w strefie widzi tylko ten folder i po skończonym pobraniu K1 pyta w swoim okienku „Zapisz w Pobranych”. Firefox pisze
 // pobranie do „<nazwa>.part” i na końcu zmienia nazwę (P10) — nie w katalogu tymczasowym.

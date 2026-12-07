@@ -5,6 +5,22 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.9] — 2026-12-07
+
+**Spokojniejsze karty w przeglądarce.** Najechanie myszą na inną kartę przeglądarki nie otwiera już jej podglądu
+(okienka z miniaturą strony) ani nie rysuje jej po cichu z góry. Dotąd samo przesunięcie kursora po pasku kart
+zmuszało grafikę do narysowania tamtej strony i przeglądarka na chwilę się przycinała. Pod kursorem zostaje zwykła
+podpowiedź z tytułem karty; przełączenie karty kliknięciem działa jak dotąd.
+
+Opis w K1: Najechanie na kartę przeglądarki nie otwiera już jej podglądu, więc przeglądarka nie przycina się przy ruchu myszy.
+
+### Zmienione
+- **Przeglądarka** (`strefy/przegladarka/k1.js`): `browser.tabs.hoverPreview.enabled` i
+  `browser.tabs.hoverPreview.showThumbnails` wyłączone (podgląd karty z miniaturą — Firefox rysuje do niej całą kartę),
+  `browser.tabs.remote.warmup.enabled` wyłączone (Firefox rysował kartę pod kursorem z wyprzedzeniem, na wypadek
+  kliknięcia). Nazwy i wartości domyślne sprawdzone w `omni.ja` Firefoksa ESR 153.8 z obrazu strefy. Ustawienia nie są
+  zablokowane — podgląd da się włączyć w ustawieniach przeglądarki.
+
 ## [0.20.7] — 2026-12-07
 
 **Okienko sieci z nazwą Wi-Fi i ostre logo przy starcie.** Okienko „Sieć” na górnym pasku pokazuje teraz, z którą
