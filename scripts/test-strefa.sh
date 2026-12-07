@@ -16,7 +16,8 @@
 #      balonu 32 MiB i z powrotem 0 (prośby programu testowego przez nadzorcę), nagły skok prawie do granicy — żyje
 #   (0.10.1 krok 3) ROZDZIELACZ: K1 (1 GiB) poniżej rezerwy — nadzorca sam bierze balonem wolną pamięć strefy (tryb 10),
 #      fokus od gui, Zasoby z przydziałem sesji, okienko „Mało pamięci” z „Zamknij” — zamyka strefę
-#   4. kursor na pasku: przyciski K1 (zrzut); przeciągnięcie paska przesuwa okno; „minimalizuj” chowa okno
+#   4. kursor na pasku: przyciski K1 (zrzut); przeciągnięcie paska przesuwa okno; „minimalizuj” chowa okno, a gość
+#      słyszy „widoczne 0” / po przywróceniu „widoczne 1” (0.20.10);
 #      (0.10.5 krok 4, D8) ZMIANA ROZMIARU za róg ramki (ekran → ROZMIAR → nowa powierzchnia VMM → nowy wyświetlacz gościa),
 #      najmniejszy 640×480, MAKSYMALIZACJA przyciskiem (obszar roboczy z paneli, oba paski widoczne — zrzut), zmaksymalizowane
 #      nie przesuwa się, podwójne kliknięcie paska przywraca; rozmiar zapamiętany dla sesji (następne okno strefy)
@@ -280,12 +281,19 @@ p = na_pasek()
 if p:
     q.klik(int(p.group(1)), int(p.group(2)))
 sprawdz("„minimalizuj” na pasku chowa okno strefy", p and czekaj(r"K1-EKRAN: okno {} zminimalizowane".format(nr), czas=30))
+# 0.20.10: the guest hears it — its compositor would hold the frames (the test zone has none: it only logs the line)
+sprawdz("zminimalizowane okno: ekran mówi VMM-owi (WIDOCZNOSC 0), VMM gościowi „widoczne 0”",
+        czekaj(r"K1-STREFA: okno: zminimalizowane — gość powiadomiony", czas=30) and
+        czekaj(r"K1-GOSC: okno zminimalizowane \(K1\)", czas=60))
 if pk:
     elementy = pk.group(4).split(", ")
     przypiete = next((i for i, e in enumerate(elementy) if e.startswith("| ")), len(elementy))
     q.klik(int(pk.group(1)) + (len(elementy) - 1) * int(pk.group(3)) + (9 if przypiete < len(elementy) else 0),
            int(pk.group(2)))
 sprawdz("kliknięcie strefy na pasku przywraca jej okno", czekaj(r"K1-EKRAN: okno {} przywrócone".format(nr), czas=30))
+sprawdz("przywrócone okno: gość słyszy „widoczne 1” (kompozytor rysuje znowu)",
+        czekaj(r"K1-STREFA: okno: pokazane — gość powiadomiony", czas=30) and
+        czekaj(r"K1-GOSC: okno pokazane \(K1\)", czas=60))
 
 # a K1 window on top: Zegar (the first application of the bottom bar — where it is now: the zone's item moved the
 # centred bar)

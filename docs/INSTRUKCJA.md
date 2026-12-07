@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.20.9)
+## Co już jest (0.20.10)
 K1 działa w maszynie wirtualnej i z pendrive'a na laptopach (ThinkPad X230, Lenovo IdeaPad
 110; ASUS ROG Zephyrus G14 z procesorem i kartą AMD — w trakcie sprawdzania), a Instalator zapisuje go na dysk: cały dysk
 albo **obok Windowsa** w wolnym miejscu lub w partycji przygotowanej dla K1 (pokazuje mapę dysków; Windows zostaje,
@@ -18,7 +18,8 @@ zdjęcia. **Muzyka**: biblioteka z folderu Muzyka (wykonawcy, albumy), MP3, FLAC
 „Lossless” i „Hi-Res Lossless”, 24-bitowe pliki w pełnej jakości. Zna dyski SATA/NVMe oraz klawiatury, myszy, touchpady (także gładziki na I2C nowszych laptopów — dłoń leżąca na
 gładziku nie przeszkadza — i gładziki starszych MacBooków), klawisze Fn laptopów ASUS ROG i pamięci USB. Karty Wi-Fi:
 Intel (także Wi-Fi 7: BE200, BE201), MediaTek (MT7921, MT7922, MT7902, MT7925), Realtek, Qualcomm Atheros (starsze). Karty graficzne Intela i AMD (Radeony zintegrowane od 2015 i laptopowe do RX 7000; laptop z dwiema kartami pokazuje
-pulpit na tej z ekranem, a nieużywany Radeon zasypia) i procesory Intela i AMD (częstotliwość, poprawki procesora) — AMD
+pulpit na tej z ekranem, a nieużywany Radeon wyłącza się całkiem) i procesory Intela i AMD (częstotliwość, najszybsze
+rdzenie najpierw, poprawki procesora; łącza PCIe i Wi-Fi w stanach oszczędnych) — AMD
 jeszcze niesprawdzone na prawdziwym laptopie. Notatki, pliki, ustawienia i hasło są
 zaszyfrowane na partycji K1-DANE (pendrive albo dysk po instalacji). **Sieć** kablem i Wi-Fi: adres od routera, zegar
 z internetu, lista sieci, hasło wpisane raz; z zewnątrz nic w K1 nie odpowiada. **Przeglądarka**: Firefox w osobnej
@@ -28,7 +29,7 @@ i nowsze karty zintegrowane Intela do Meteor / Arrow Lake i Radeony, które zna 
 przeglądarce kartę z ekranem - na X230 karta nie oddziela pracy stref), **filmy
 kartą** (w tej samej sesji film H.264 rozpakowuje karta Intela, nie procesor - przełącznik „Szybka grafika i filmy”; na
 Radeonie film gra procesorem), okno do krawędzi
-i pełny ekran. **Pliki ze stref**: pobrane pliki w Plikach → Pobrane (za zgodą użytkownika, z pochodzeniem),
+i pełny ekran; zminimalizowana przeglądarka nie rysuje w tle. **Pliki ze stref**: pobrane pliki w Plikach → Pobrane (za zgodą użytkownika, z pochodzeniem),
 „Wyślij do” i „Otwórz za pomocą” sesji przeglądarki, zmieniony plik wraca tylko po „Zapisz”, przeciąganie plików między
 oknami (Ctrl - kopia) i na okno przeglądarki, schowek (Ctrl+C / Ctrl+V w Notatkach, polach K1 i przeglądarce).
 **Dźwięk**: głośnik na górnym pasku - głośność, wyciszenie, próba i lista „Grają teraz” (sesje przeglądarki,

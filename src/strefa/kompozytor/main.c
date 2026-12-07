@@ -2,7 +2,9 @@
  * /run/k1/wayland-0 (gosc gives the browser XDG_RUNTIME_DIR=/run/k1, WAYLAND_DISPLAY=wayland-0) and the keymap of
  * the zone image. Draws at most every 16 ms, only when something changed. SIGUSR1 (from gosc, when the zone closes):
  * every window gets xdg_toplevel.close, so the browser quits by itself and saves its profile (0.10.0 step 5). SIGUSR2
- * (from gosc, 0.11.0 step 1): K1 ended the full screen — the windows leave it. K1_UKRYJ_PASEK=N (0.15.0, gosc: the
+ * (from gosc, 0.11.0 step 1): K1 ended the full screen — the windows leave it. SIGRTMIN / SIGRTMIN + 1 (from gosc,
+ * 0.20.10): K1 minimized the window / shows it again — while hidden nothing is drawn and the frame callbacks wait
+ * (scena.c), so the program draws no frames for nobody. K1_UKRYJ_PASEK=N (0.15.0, gosc: the
  * application's row) — the main window's top N rows are above the display (xdg.c). */
 #include <errno.h>
 #include <fcntl.h>
@@ -97,13 +99,16 @@ static void przyjmij(int g)
     kloguj("klient połączony");
 }
 
-/* gosc asks to close the windows (SIGUSR1) or tells that K1 ended the full screen (SIGUSR2), read from the signalfd */
+/* gosc asks to close the windows (SIGUSR1), tells that K1 ended the full screen (SIGUSR2) or that K1 minimized the
+ * window / shows it again (SIGRTMIN / SIGRTMIN + 1, 0.20.10), read from the signalfd */
 static void prosba_zamkniecia(int sfd)
 {
     struct signalfd_siginfo si;
     if (read(sfd, &si, sizeof si) != (ssize_t)sizeof si)
         return;
-    if (si.ssi_signo == SIGUSR2)
+    if (si.ssi_signo == (uint32_t)SIGRTMIN || si.ssi_signo == (uint32_t)SIGRTMIN + 1)
+        scena_ukryta(si.ssi_signo == (uint32_t)SIGRTMIN);
+    else if (si.ssi_signo == SIGUSR2)
         kloguj("K1 zakończył pełny ekran: okien %u", xdg_bez_pelnego());
     else
         kloguj("prośba o zamknięcie okien: %u", xdg_zamknij_okna());
@@ -188,6 +193,8 @@ int main(int argc, char **argv)
     sigemptyset(&m);
     sigaddset(&m, SIGUSR1);
     sigaddset(&m, SIGUSR2);
+    sigaddset(&m, SIGRTMIN);     /* 0.20.10: the window minimized */
+    sigaddset(&m, SIGRTMIN + 1); /* … and shown again */
     sfd = sigprocmask(SIG_BLOCK, &m, NULL) == 0 ? signalfd(-1, &m, SFD_CLOEXEC | SFD_NONBLOCK) : -1;
     if (sfd < 0)
         kloguj("signalfd nieudane — zamknięcie okien tylko sygnałem dla przeglądarki");

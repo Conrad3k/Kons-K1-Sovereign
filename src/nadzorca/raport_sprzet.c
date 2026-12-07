@@ -2,8 +2,8 @@
  * so that the owner's report says which driver is missing. Part of nadzorca (raport.c).
  *
  * From the kernel only (sysfs and the processor's CPUID): the model from the firmware (DMI, without its serial numbers
- * and UUID), PCI and USB devices (numbers, class, driver or "bez sterownika"), ACPI identifiers (touchpads on I2C,
- * sound amplifiers…), I2C devices, input devices, sound cards and codecs, and the map of the disks (kinds and sizes —
+ * and UUID), PCI (numbers, class, power state since 0.20.10, driver or "bez sterownika") and USB devices, ACPI
+ * identifiers (touchpads on I2C, sound amplifiers…), I2C devices, input devices, sound cards and codecs, and the map of the disks (kinds and sizes —
  * never a name from a disk; inst_mapa.c). No data, content or keys (niezmiennik 8). Text from the hardware and the
  * firmware goes in as printable ASCII only, cut short. */
 #include "nadzorca.h"
@@ -110,7 +110,7 @@ static size_t pci(char *b, size_t n, size_t p)
     int i, m = wpisy(SYS "/bus/pci/devices", nazwy, 512);
     p = raport_dopisz(b, n, p, "\r\nUrządzenia PCI (%d):\r\n", m);
     for (i = 0; i < m; i++) {
-        char kat[160], v[16], d[16], sv[16], sd[16], k[16];
+        char kat[160], v[16], d[16], sv[16], sd[16], k[16], z[16], r[16];
         snprintf(kat, sizeof kat, SYS "/bus/pci/devices/%s", nazwy[i]);
         atrybut(kat, "vendor", v, sizeof v), atrybut(kat, "device", d, sizeof d);
         atrybut(kat, "subsystem_vendor", sv, sizeof sv), atrybut(kat, "subsystem_device", sd, sizeof sd);
@@ -118,6 +118,11 @@ static size_t pci(char *b, size_t n, size_t p)
         p = raport_dopisz(b, n, p, "  %s %s:%s (%s:%s) klasa %s", nazwy[i], v + 2 * !strncmp(v, "0x", 2),
                           d + 2 * !strncmp(d, "0x", 2), sv + 2 * !strncmp(sv, "0x", 2), sd + 2 * !strncmp(sd, "0x", 2),
                           k + 2 * !strncmp(k, "0x", 2));
+        /* 0.20.10: the power state as the kernel keeps it (no access to the device: a sleeping card stays asleep) —
+         * D3cold of the second card means it has no power at all */
+        atrybut(kat, "power_state", z, sizeof z), atrybut(kat, "power/runtime_status", r, sizeof r);
+        if (z[0])
+            p = raport_dopisz(b, n, p, ", zasilanie %s (%s)", z, r[0] ? r : "?");
         p = z_sterownikiem(b, n, p, kat);
     }
     return p;

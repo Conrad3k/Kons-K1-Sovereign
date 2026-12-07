@@ -170,6 +170,8 @@ void aktywuj(int i)
     if (p->zmin) {
         p->zmin = 0;
         k1_log(TAG, "okno %u przywrócone", p->okno);
+        if (okno_strefy(p)) /* 0.20.10: the zone draws again */
+            wyslij(p->kl, k1_komunikat_nowy(K1_KOM_WIDOCZNOSC, p->id, 1, 0, 0, 0, 0));
     }
     na_wierzch(i);
     ustaw_fokus(i);
@@ -189,6 +191,8 @@ void minimalizuj(int i)
     if (s.ciagniete == i)
         s.ciagniete = -1;
     k1_log(TAG, "okno %u zminimalizowane", p->okno);
+    if (okno_strefy(p)) /* 0.20.10: nobody sees the zone's frames — its compositor holds them (power) */
+        wyslij(p->kl, k1_komunikat_nowy(K1_KOM_WIDOCZNOSC, p->id, 0, 0, 0, 0, 0));
     if (s.fokus == i)
         ustaw_fokus(najwyzsze_okno(i));
     zglos_okno(p, K1_OKNO_ZMINIMALIZOWANE);

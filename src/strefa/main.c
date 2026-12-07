@@ -47,6 +47,10 @@
 #define LINIA_GOSCIA                                                                                                   \
     "console=hvc0 root=/dev/vda ro rootfstype=squashfs init=/init reboot=k panic=-1 no-kvmapf print-fatal-signals=1"
 
+/* 0.20.10: the guest's halt polling on a real processor — at most 50 µs, growing from 10 µs (main.c, below) */
+#define HALTPOLL_GOSCIA                                                                                                \
+    "cpuidle_haltpoll.force=1 haltpoll.guest_halt_poll_ns=50000 haltpoll.guest_halt_poll_grow_start=10000"
+
 struct maszyna mz = { .kvm = FD_KVM, .vm = -1, .budzik = -1, .zamek = PTHREAD_MUTEX_INITIALIZER };
 
 void obudz(void)
@@ -131,9 +135,11 @@ static int przygotuj(void)
      * timer late (HRTIMER_REARM_DEFERRED, with high resolution timers), and under emulated SVM an idle guest then saw a
      * single key a minute or more later; with KVM on a real processor (and in CI) the zone keeps them. 0.11.3: the
      * guest's halt polling (jadro/strefa.config: HALTPOLL_CPUIDLE) only on a real processor — in the emulation the
-     * polling processor would only take the emulator's time */
+     * polling processor would only take the emulator's time. 0.20.10 (power): it polls at most 50 µs (the kernel's
+     * default 200 µs), from 10 µs — the quick wake-ups between the browser's threads still skip the exit, a longer idle
+     * goes to HLT at once instead of spinning a processor of the computer (a zone has as many as the computer) */
     snprintf(linia + p, sizeof linia - p, " " LINIA_GOSCIA "%s k1.tryb=%d%s%s%s%s%s%s%s%s",
-             emulacja_qemu() ? " highres=off" : " cpuidle_haltpoll.force=1", mz.tryb,
+             emulacja_qemu() ? " highres=off" : " " HALTPOLL_GOSCIA, mz.tryb,
              zlosliwy_gosc() ? " memmap=1M$0x3f00000" : "", /* the hostile test guest's queue (gosc/zlosliwy.c) */
              gpu_lacze_jest() ? " k1.grafika=1" : "", /* 0.10.9 step 6: the guest's browser draws with the card */
              gpu_lacze_capsety() == 2 ? " k1.filmy=1" : "", /* 0.13.2 step 4: … and decodes films with it (ADR 0063) */

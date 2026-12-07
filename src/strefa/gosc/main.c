@@ -186,6 +186,8 @@ static void petla(int ster, const int *wej, int n)
             ssize_t r = read(ster, b, sizeof b - 1);
             if (r > 0 && (b[r] = '\0', strstr(b, "pelny 0") != NULL))
                 pelny_od_k1(ster, &s);
+            if (r > 0)
+                widocznosc_od_k1(b); /* 0.20.10: the test zone only logs it (test-strefa) */
             if (r <= 0 || strstr(b, "zamknij") != NULL) {
                 loguj("zamykam (prośba VMM)");
                 if (r > 0 && write(ster, "zamykam\n", 8) != 8)
