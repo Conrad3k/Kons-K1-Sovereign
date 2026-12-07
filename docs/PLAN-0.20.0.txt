@@ -63,7 +63,7 @@ Raport pisano dla 0.18.1 (poprzednie repozytorium); numery wierszy się przesun�
          sprawdza nakładanie tylko na zmapowanych.
   [x] 4. Ramka okna strefy w kolorze górnej krawędzi obrazu (ADR 0086).
   [x] 5. Źródła wydań: tylko Kons-K1-Sovereign (ADR 0087).
-  [ ] 6. Testy: host (nowe: kolor ramki, VMM — blob_id i stary rozmiar, posrednik_amd — dwa FENCE), test-m1, test-strefa
+  [x] 6. Testy: host (nowe: kolor ramki, VMM — blob_id i stary rozmiar, posrednik_amd — dwa FENCE), test-m1, test-strefa
          (ramka), wzorce ramki (nowe obrazy — prośba właściciela, „przed / po” w raporcie), CI na PR-ze.
   [ ] 7. Wydanie 0.20.0.
 
