@@ -1,10 +1,20 @@
 # Pakiety Debiana 13 warstwy Discorda na obrazie bazowym — biblioteki bez samego Discorda (0.14.0 krok 3, ADR 0070). Nie edytuj ręcznie:
 # python3 -I scripts/odswiez-strefe.py. Budowa: scripts/zbuduj-strefe.sh (suma każdego pliku).
-# migawka 20261202T152545Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261202T152545Z/)
+# migawka 20261207T152945Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261207T152945Z/)
 # pakiet wersja archiwum sha256 plik
+libasyncns0 0.8-6+b5 debian e7958777b0e3586349c57ac759a95b68f80d28e5bd1c4225705198b39b436115 pool/main/liba/libasyncns/libasyncns0_0.8-6+b5_amd64.deb
+libflac14 1.5.0+ds-2 debian 658b9f77d35638caf75dfaea4f6d5cde196104d5662f0776e23d7cc450bd4cb5 pool/main/f/flac/libflac14_1.5.0+ds-2_amd64.deb
+libmp3lame0 3.100-6+b3 debian 3867319c9fbbc8cc25f2d1dc1d75d13548c84c37fa709c1ac9ca02ac051b63ab pool/main/l/lame/libmp3lame0_3.100-6+b3_amd64.deb
+libmpg123-0t64 1.32.10-1+deb13u1 debian 31fa6ef638f1fdbe198faee0b6fe50d9dd468077f8247cc3dbf6b2250abb6101 pool/main/m/mpg123/libmpg123-0t64_1.32.10-1+deb13u1_amd64.deb
 libnotify4 0.8.6-1 debian 6f2beb5a20e948247c0c62aba87a7a2cece07c10e09978d1039b3cad2fa16951 pool/main/libn/libnotify/libnotify4_0.8.6-1_amd64.deb
 libnspr4 2:4.36-1 debian 87fc2039ee89cff2b8010fa9535706b1def40031acfc52bf12197dcb3cb7b064 pool/main/n/nspr/libnspr4_4.36-1_amd64.deb
 libnss3 2:3.110-1+deb13u5 debian-security 7059839165c39e734ff59c712fde83ef5ea01328872819dfbabd1c08e75f3116 pool/updates/main/n/nss/libnss3_3.110-1+deb13u5_amd64.deb
+libogg0 1.3.5-3+b2 debian 911aec914f5bda0788164ff8068b682537378bf8d407b1d6c1b377522f96b83b pool/main/libo/libogg/libogg0_1.3.5-3+b2_amd64.deb
+libopus0 1.5.2-2 debian 794056db33d71b2ac4bd8b5a4eb23b627bcb8a49d123c33b6e841a996253a067 pool/main/o/opus/libopus0_1.5.2-2_amd64.deb
+libpulse0 17.0+dfsg1-2+b1 debian 786aca79119cb249562708fd24dcdf817604cfe75bbfcb8cda3464042e17f40e pool/main/p/pulseaudio/libpulse0_17.0+dfsg1-2+b1_amd64.deb
+libsndfile1 1.2.2-2+deb13u1 debian d92263a045554e6f39c6b1c2ee4cca44a3248d9b9339301ff195969bf84b75eb pool/main/libs/libsndfile/libsndfile1_1.2.2-2+deb13u1_amd64.deb
 libsqlite3-0 3.46.1-7+deb13u2 debian 0a459adaffd901109f7811ab65f58e7a957b4907d05539cf3d1184efdcde0468 pool/main/s/sqlite3/libsqlite3-0_3.46.1-7+deb13u2_amd64.deb
+libvorbis0a 1.3.7-3 debian 0465f7f602f7b00965e58e7273b5876060ab7946f0452a9f95d979046932cc42 pool/main/libv/libvorbis/libvorbis0a_1.3.7-3_amd64.deb
+libvorbisenc2 1.3.7-3 debian 5fbbf06a5b196235aa2753cd12bbe7f843328571d368f15b1c337578e29f73a2 pool/main/libv/libvorbis/libvorbisenc2_1.3.7-3_amd64.deb
 libxss1 1:1.2.3-1+b3 debian 302d4a97800429fa0d67ae2e0e8e3adc1228b12d25d3d3cca6c9d24eeff40a6c pool/main/libx/libxss/libxss1_1.2.3-1+b3_amd64.deb
 libxtst6 2:1.2.5-1 debian 4f254f80b8984203474745d6428e8c2de2148f19b37aa01a601dbe9ac03196eb pool/main/libx/libxtst/libxtst6_1.2.5-1_amd64.deb

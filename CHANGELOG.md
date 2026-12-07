@@ -5,6 +5,35 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.9] — 2026-12-07
+
+**Rozmowy w Discordzie i spokojniejsze karty w przeglądarce.** Discord nie pokazuje już czerwonego paska „instalacja
+uszkodzona”, mikrofon da się odciszyć, a rozmowa głosowa łączy się z serwerem. Przyczyną była jedna brakująca biblioteka
+dźwięku, bez której Discord nie ładował swojego modułu rozmów (z siecią, Wi-Fi ani maszyną wirtualną nie miało to związku).
+Najechanie myszą na inną kartę przeglądarki nie otwiera już jej podglądu (okienka z miniaturą strony) ani nie rysuje jej
+po cichu z góry. Dotąd samo przesunięcie kursora po pasku kart zmuszało grafikę do narysowania tamtej strony
+i przeglądarka na chwilę się przycinała. Pod kursorem zostaje zwykła podpowiedź z tytułem karty.
+
+Opis w K1: Discord łączy rozmowy i odcisza mikrofon, a najechanie na kartę przeglądarki nie otwiera jej podglądu.
+
+### Naprawione
+- **Discord: rozmowy, mikrofon, pasek „instalacja uszkodzona”.** Moduł głosu Discorda `discord_voice.node` (Discord 1.0.172)
+  jest powiązany z `libpulse.so.0` (`readelf -d`), a warstwa Discorda (`strefy/discord.txt`) jej nie miała — moduł się nie
+  ładował (sprawdzone ładowarką glibc Debiana 13 w chroot z pakietów obrazu bazowego i warstwy: „libpulse.so.0: cannot
+  open shared object file”). Warstwa ma teraz `libpulse0` i jego zależności (libsndfile i kodeki, libasyncns — razem
+  ok. 6 MiB; `scripts/odswiez-strefe.py`, korzenie Discorda); po zmianie moduły `discord_voice`, `discord_utils`
+  i `discord_krisp` rozwiązują wszystkie biblioteki. Demona PulseAudio w strefie nie ma: biblioteka nie znajduje
+  serwera i moduł gra i nagrywa przez ALSA, jak dźwięki powiadomień. Nowa warstwa trafia do laptopów jak każde
+  wydanie obrazu Discorda (Sklep pobiera ją w tle). Punkt #3 raportu Gemini (plan 0.20.5: „NIEPOTWIERDZONE”) był więc
+  trafny co do biblioteki.
+
+### Zmienione
+- **Przeglądarka** (`strefy/przegladarka/k1.js`): `browser.tabs.hoverPreview.enabled` i
+  `browser.tabs.hoverPreview.showThumbnails` wyłączone (podgląd karty z miniaturą — Firefox rysuje do niej całą kartę),
+  `browser.tabs.remote.warmup.enabled` wyłączone (Firefox rysował kartę pod kursorem z wyprzedzeniem, na wypadek
+  kliknięcia). Nazwy i wartości domyślne sprawdzone w `omni.ja` Firefoksa ESR 153.8 z obrazu strefy. Ustawienia nie są
+  zablokowane — podgląd da się włączyć w ustawieniach przeglądarki.
+
 ## [0.20.7] — 2026-12-07
 
 **Okienko sieci z nazwą Wi-Fi i ostre logo przy starcie.** Okienko „Sieć” na górnym pasku pokazuje teraz, z którą

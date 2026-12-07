@@ -290,7 +290,9 @@ VMM czyta to miejsce, którego linia jest linią od K1 (fd 12) — który obraz,
 
 ## Aplikacja ze Sklepu od producenta: Discord (0.14.0 krok 3, ADR 0070)
 Wiersz „Discord” (strefa 7, profil 27, UID 306): warstwa `discord` na obrazie bazowym (tylko biblioteki: `strefy/discord.txt` —
-NSS, NSPR, SQLite, libXss, libXtst, libnotify; obraz `k1-sklep-discord.img` w wydaniu), zgody internet i głośniki (od kroku 4
+NSS, NSPR, SQLite, libXss, libXtst, libnotify, od 0.20.9 libpulse — sama biblioteka, bez demona PulseAudio: wymaga jej moduł
+głosu `discord_voice.node`, a bez niej Discord pokazywał pasek „instalacja uszkodzona”, mikrofonu nie dało się odciszyć
+i rozmowa się nie łączyła; moduł gra i nagrywa przez ALSA strefy; obraz `k1-sklep-discord.img` w wydaniu), zgody internet i głośniki (od kroku 4
 także mikrofon i rozmowy — niżej), pamięta,
 768 MiB na start, kolor #5865F2, ikona — logo Discorda (D4). Samego Discorda w warstwie nie ma (ADR 0064 pkt 5):
 - VMM dopisuje gościowi `k1.aplikacja=<obraz>` (wiersz `SKLEP`); `gosc` wybiera wiersz tabeli `K1_APL_STREFY`
@@ -359,7 +361,7 @@ ADR 0044), wszystkie procesory komputera do `K1_STREFA_PROCESORY_MAKS` = 254 (0.
   bez zapisu i sesja zapominała ostatnie ciasteczko (przebiegi CI 132, 136). SIGTERM dopiero po 15 s, koniec po 20 s,
   potem `sync` dysku i koniec maszyny. VMM dostaje „zamykanie gotowe\|sygnal\|po czasie” i loguje `gość: przeglądarka
   zamknęła się sama (dane sesji zapisane) po N s` (albo „zamknięta sygnałem”, „nie zamknęła się w czasie”). Bez pytania
-  „Zamknąć karty?” — `browser.tabs.warnOnClose`, `browser.warnOnQuit` wyłączone w `k1.js`. Krok 3 (S26): gdy przeglądarka skończy się sama — „koniec pamiec” (zabita przez jądro gościa z braku
+  „Zamknąć karty?” — `browser.tabs.warnOnClose`, `browser.warnOnQuit` wyłączone w `k1.js`. Od 0.20.9 najechanie na kartę nie otwiera jej podglądu ani nie „rozgrzewa” karty (`browser.tabs.hoverPreview.*`, `browser.tabs.remote.warmup.enabled` wyłączone w `k1.js`) — oba kazały grafice rysować kartę pod kursorem. Krok 3 (S26): gdy przeglądarka skończy się sama — „koniec pamiec” (zabita przez jądro gościa z braku
   pamięci: `/proc/vmstat` oom_kill), „koniec awaria” (sygnał, kod ≠ 0, padł kompozytor) albo „koniec sam” (zamknięta
   z jej menu); co sekundę „pamiec strona”, gdy jądro gościa zabiło proces strony.
 - **Pamięć strefy** (krok 3, S26; `gosc/pamiec.c`): na IdeaPadzie z 4 GB okno przeglądarki znikało — ciężkie strony
