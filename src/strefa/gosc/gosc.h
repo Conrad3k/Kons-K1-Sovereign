@@ -48,6 +48,7 @@ int sesja_kompozytor_jest(void);        /* 1: the image has the compositor */
 void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny); /* "etap start", tmpfs, the home (wykonywalny: without
                                           * noexec — an application from the Sklep), the loopback, the sound nodes */
 void sesja_kompozytor(struct sesja *s); /* the relay, the agent, the compositor (waits for its socket) */
+int widocznosc_od_k1(const char *b); /* 0.20.10: "widoczne 0/1" from the VMM in b — 0/1 (logged), -1 none */
 pid_t sesja_uruchom(const char *program, char *const argv[], char *const env[], uid_t uid, int fd3); /* fd3 -1: none */
 int sesja_katalog(const char *sciezka); /* a folder of the user (0700): 0, -1 (logged) */
 int sesja_z_linii(const char *opcja);   /* 1: `opcja` (" k1.grafika=1") is on the kernel's command line */

@@ -397,7 +397,8 @@ Wiersze logu od usług (bufor 400 B, znaki sterujące zamieniane, limit 20/s), k
   ratunkowy albo zwykły start, nośniki startu z miejscami i grubenv — `ratunek_nosnik()`, TPM `tpm_opis()`, dyski,
   ostatnie wiersze logu z `logi.c`) w memfd → `inst_raport(fd, dl, okno)` (instalacja.c: program zapisujący, pierwszy
   pendrive bez K1); wynik do trybu ratunkowego (okno < 0) albo do Ustawień → Informacje (`INST_WYNIK`). Od 0.14.4 (krok 1 planu 0.14.8,
-  ADR 0072) dział „Sprzęt” (`raport_sprzet.c`): model z DMI (bez numerów seryjnych i UUID), procesor (CPUID), PCI, USB,
+  ADR 0072) dział „Sprzęt” (`raport_sprzet.c`): model z DMI (bez numerów seryjnych i UUID), procesor (CPUID), PCI (od 0.20.10 ze stanem zasilania — `power_state`
+  i `power/runtime_status`, np. „D3cold (suspended)” uśpionej drugiej karty), USB,
   identyfikatory ACPI, I2C, urządzenia wejścia, karty dźwięku i kodeki HDA, mapa dysków (rodzaje i rozmiary); tekst ze
   sprzętu tylko drukowalne ASCII, najwyżej 64 znaki. Raport najpierw prosi o mapę dysków (`inst_mapa_start`), a na pendrive
   idzie, gdy program zapisujący skończy (`raport_po_mapie` z `inst_koniec`; mapa raportu nie idzie do okna Instalatora).

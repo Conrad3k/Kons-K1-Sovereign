@@ -248,6 +248,16 @@ void strefy(void)
     EXPECT(zle(K(K1_KOM_ROZMIAR, 1, 800, 600, 3, 0, 0), K1_KIER_OD_EKRANU));
     EXPECT(zle(K(K1_KOM_ROZMIAR, 1, 800, 600, -1, 0, 0), K1_KIER_OD_EKRANU));
     EXPECT(zle(K(K1_KOM_ROZMIAR, 1, 800, 600, 2, 1, 0), K1_KIER_OD_EKRANU));
+    /* 0.20.10: WIDOCZNOSC only from ekran — a surface, a 0 minimized / 1 shown, the rest 0 */
+    EXPECT(ok(K(K1_KOM_WIDOCZNOSC, 1, 0, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(ok(K(K1_KOM_WIDOCZNOSC, 1, 1, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_WIDOCZNOSC, 1, 1, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
+    EXPECT(zle(K(K1_KOM_WIDOCZNOSC, 0, 1, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_WIDOCZNOSC, K1_POW_MAKS + 1, 1, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_WIDOCZNOSC, 1, 2, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_WIDOCZNOSC, 1, -1, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_WIDOCZNOSC, 1, 1, 1, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_WIDOCZNOSC, 1, 0, 0, 0, 0, 1), K1_KIER_OD_EKRANU));
     /* 0.11.0 step 1 (D1): PELNY_EKRAN only to ekran — a surface, a 0/1, the rest 0 */
     EXPECT(ok(K(K1_KOM_PELNY_EKRAN, 1, 1, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(ok(K(K1_KOM_PELNY_EKRAN, 1, 0, 0, 0, 0, 0), K1_KIER_DO_EKRANU));

@@ -188,7 +188,10 @@ także rzadkie odmiany („kicker”, `_k_`, `_2`). **Niesprawdzone na sprzęcie
 **Procesor AMD:** `CPU_SUP_AMD` wprost (x86 włączał go sam), `X86_AMD_PSTATE` — częstotliwość i turbo Zen 2 i nowszych
 (ACPI CPPC; tryb „active” z EPP, domyślny sterownika; wybiera `ACPI_CPPC_LIB` i `ACPI_PLATFORM_PROFILE`). Poprawki
 procesorów AMD (`MITIGATION_UNRET_ENTRY`, `_IBPB_ENTRY`, `_SRSO`, `_TSA`, `_RETBLEED`) były włączone. Bez `SENSORS_K10TEMP`
-(Zasoby nie pokazują temperatury). **Mikrokod** procesorów AMD wbudowany: `amd-ucode/microcode_amd_fam{15h,16h,17h,19h,1ah}.bin`
+(Zasoby nie pokazują temperatury). **Planista a budowa procesora (0.20.10, zdjęte z listy odrzuconych):** `SCHED_MC`
+(rdzenie dzielące pamięć podręczną ostatniego poziomu — do 0.20.9 planista widział tylko pary wątków SMT), `SCHED_MC_PRIO`
+(ranking rdzeni od firmware: najszybsze rdzenie Ryzena — amd-pstate „prefcore”, `sched_set_itmt_core_prio`; Intel Turbo
+Boost Max 3.0 i rdzenie P przed E w procesorach hybrydowych) i `SCHED_CLUSTER` (grupy rdzeni E Intela ze wspólną L2). **Mikrokod** procesorów AMD wbudowany: `amd-ucode/microcode_amd_fam{15h,16h,17h,19h,1ah}.bin`
 w tej samej tabeli (0,3 MiB) — jądro wgrywa go przy starcie (`get_builtin_microcode`). Mikrokod Intela — „Później”, z robotem
 (nie ma go w linux-firmware).
 
@@ -197,6 +200,18 @@ urządzeń w czasie pracy (runtime PM); `SUSPEND` wprost wyłączony, `HIBERNATI
 komputera nie ma. sysfs jest tylko do odczytu, więc działają same ustawienia domyślne sterowników: amdgpu usypia nieużywaną
 drugą kartę (BOCO / BACO), i915 — kartę zintegrowaną, USB — koncentratory bez urządzeń. `VGA_SWITCHEROO` (usypianie starszych
 laptopów z ATPX) wymaga `FB` — nie ma go; nowsze laptopy go nie potrzebują.
+
+**Porty i łącza PCIe (0.20.10, prośba właściciela: za duży pobór mocy, najbardziej na Zephyrusie).** Do 0.20.9 druga karta
+nigdy nie traciła prądu: amdgpu usypia ją trybem BOCO (prąd odcina ACPI — `_PR3` portu nad kartą), a port bez sterownika
+ma zablokowane usypianie (`pm_runtime_forbid` w `pci_pm_init`; sysfs tylko do odczytu) — karta zostawała w D3hot pod
+napięciem. Od 0.20.10: **`PCIEPORTBUS`** (sterownik portów — `pm_runtime_allow` dla portu, który może zasnąć; z nim
+`PCIE_PME`), **`PCIEASPM`** z zasadami z firmware (`PCIEASPM_DEFAULT`; stany oszczędne łączy dysku NVMe, Wi-Fi, kart —
+też na Intelu), **`PCI_MMCONFIG`** (rozszerzona przestrzeń konfiguracji: L1 Substates, LTR, Resizable BAR — zapisywane
+i odtwarzane, gdy urządzenie traci prąd) i **`PCI_QUIRKS`** (poprawki sprzętu PCI, m.in. powiązanie karty z jej wyjściem
+dźwięku HDMI — `quirk_gpu_hda`, kontrolery USB Ryzena — `quirk_ryzen_xhci_d3hot`). Bez usług portu AER, DPC i gorącego
+podłączania. Z listy odrzuconych zdjęte: `PCIEASPM`, `PCIEASPM_DEFAULT`, `PCI_MMCONFIG`, `PCI_QUIRKS`,
+`CFG80211_DEFAULT_PS` — ta ostatnia: **oszczędzanie energii Wi-Fi** po połączeniu (radio śpi między ramkami „beacon”).
+Efekt widać tylko na sprzęcie (QEMU nie ma poboru mocy): Zasoby — pobór mocy, raport z Ustawień → Informacje.
 
 ### Strefy (0.10.0, ADR 0042)
 `VIRTUALIZATION`, `KVM` (wbudowany), `KVM_INTEL`, `KVM_AMD`, `KVM_IOAPIC` (kontroler przerwań i PIT w jądrze — „default y”,
@@ -235,7 +250,10 @@ procesorów na komputerze, na którym pracuje też K1).
 0.11.3: jądro strefy — `NR_CPUS=256` (procesory komputera, do `K1_STREFA_PROCESORY_MAKS` = 254); **`TRANSPARENT_HUGEPAGE`**
 (`ALWAYS`, z `COMPACTION` i `MIGRATION` zdjętymi z `strefa-odrzucone.txt`) — duże strony w gościu na dużych stronach K1;
 **`CPU_IDLE` + `HALTPOLL_CPUIDLE`** (z listy odrzuconych zdjęte też `CPU_IDLE_GOV_HALTPOLL`) — bezczynny procesor strefy
-czeka chwilę czynnie przed HLT; włącza go `cpuidle_haltpoll.force=1` od VMM-a (poza emulacją QEMU).
+czeka chwilę czynnie przed HLT; włącza go `cpuidle_haltpoll.force=1` od VMM-a (poza emulacją QEMU). Od 0.20.10 najwyżej
+50 µs (`haltpoll.guest_halt_poll_ns=50000`, od 10 µs — `guest_halt_poll_grow_start`; jądro domyślnie 200 µs): szybkie
+obudzenia między wątkami przeglądarki dalej omijają wyjście z gościa, dłuższa bezczynność od razu idzie do HLT, zamiast
+kręcić procesorem komputera (strefa ma ich tyle, ile komputer).
 
 ### Gładziki I2C i klawisze ASUS (0.14.8 krok 4, ADR 0078)
 `I2C_HID` + `I2C_HID_ACPI` (gładzik HID przez I2C, opis z ACPI „PNP0C50”; bez wersji dla Device Tree), `HID_MULTITOUCH`

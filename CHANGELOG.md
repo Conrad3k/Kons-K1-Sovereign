@@ -5,6 +5,42 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.10] — 2026-12-07
+
+**Mniejszy pobór prądu i lepszy podział pracy procesora.** Druga karta graficzna laptopa (na Zephyrusie Radeon RX 6700S)
+wyłącza się teraz całkiem, gdy nic z niej nie korzysta — dotąd zostawała pod napięciem i grzała laptopa nawet przy
+pustym pulpicie. Łącza między procesorem a dyskiem, kartą Wi-Fi i kartami graficznymi przechodzą w stany oszczędne,
+a karta Wi-Fi drzemie między sygnałami routera — to dotyczy każdego laptopa, także z Intelem. System zna teraz budowę
+procesora: najszybsze rdzenie Ryzena i rdzenie wydajnościowe nowszych Inteli dostają pracę pierwsze, a rdzenie dzielące
+pamięć podręczną są używane razem. Zminimalizowana przeglądarka albo Discord nie rysują już klatek, których nikt nie widzi
+(dźwięk, rozmowy i strony działają dalej), a bezczynne procesory przeglądarki krócej „czekają czynnie”, zanim zasną.
+
+Opis w K1: Druga karta graficzna wyłącza się, gdy jest niepotrzebna, a zminimalizowane okna przeglądarki nie rysują w tle.
+
+### Zmienione
+- **Jądro — porty i łącza PCIe** (`jadro/k1.config`, zdjęte z `jadro/k1-odrzucone.txt` tam, gdzie tam były):
+  `PCIEPORTBUS` — sterownik portów PCIe; bez niego port nad drugą kartą miał zablokowane usypianie (`pm_runtime_forbid`
+  w `pci_pm_init`, sysfs w K1 tylko do odczytu), a amdgpu usypia kartę z `_PR3` trybem BOCO — prąd odcina ACPI dopiero
+  przy uśpionym porcie, więc karta stała w D3hot pod napięciem. `PCIEASPM` z zasadami firmware (`PCIEASPM_DEFAULT`) —
+  stany L0s/L1/L1.x łączy. `PCI_MMCONFIG` — rozszerzona przestrzeń konfiguracji (L1 Substates, LTR, Resizable BAR —
+  zapisywane i odtwarzane przy utracie prądu urządzenia). `PCI_QUIRKS` — poprawki sprzętu PCI potrzebne przy usypianiu
+  (`quirk_gpu_hda`, `quirk_ryzen_xhci_d3hot`, `quirk_d3hot_delay`). Bez usług portu AER, DPC i gorącego podłączania.
+- **Jądro — Wi-Fi:** `CFG80211_DEFAULT_PS` — oszczędzanie energii karty po połączeniu (mac80211 wyłącza je sam przy ruchu).
+- **Jądro — planista:** `SCHED_MC` (rdzenie ze wspólną pamięcią podręczną ostatniego poziomu; dotąd planista widział
+  tylko pary SMT), `SCHED_MC_PRIO` (ranking rdzeni: amd-pstate „prefcore” — `sched_set_itmt_core_prio`, Intel Turbo
+  Boost Max 3.0, rdzenie P przed E), `SCHED_CLUSTER` (grupy rdzeni E Intela ze wspólną L2). Porównanie jądra
+  (`scripts/porownaj-jadro.sh`) — bez nowych pytań.
+- **Wstrzymane klatki zminimalizowanego okna sesji:** nowy komunikat `WIDOCZNOSC` (ekran → VMM strefy, typ 272;
+  `k1_kom_ekran.c`, `test_komunikat_strefy`), VMM mówi gościowi „widoczne 0/1” (vsock, port 1), `gosc` daje znać
+  kompozytorowi strefy (SIGRTMIN / SIGRTMIN + 1). Póki okno jest ukryte, kompozytor nie rysuje sceny i nie oddaje
+  `wl_callback.done` — przeglądarka i Discord nie rysują; po pokazaniu cały obraz od razu. Test: `test-strefa`
+  (zminimalizowanie i przywrócenie — linie VMM i gościa).
+- **Czekanie czynne procesorów strefy** (`haltpoll` gościa): najwyżej 50 µs zamiast domyślnych 200 µs, od 10 µs
+  (`haltpoll.guest_halt_poll_ns`, `guest_halt_poll_grow_start` w linii poleceń gościa — `src/strefa/main.c`). Szybkie
+  obudzenia między wątkami nadal omijają wyjście z gościa; dłuższa bezczynność od razu idzie do HLT.
+
+Efekt w poborze mocy widać tylko na sprzęcie (QEMU go nie ma): Zasoby — pobór mocy, raport z Ustawień → Informacje.
+
 ## [0.20.9] — 2026-12-07
 
 **Rozmowy w Discordzie i spokojniejsze karty w przeglądarce.** Discord nie pokazuje już czerwonego paska „instalacja

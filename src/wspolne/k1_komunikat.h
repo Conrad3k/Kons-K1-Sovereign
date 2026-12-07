@@ -789,8 +789,12 @@ enum k1_komunikat_typ {
                                     * of the network K1 is joining or connected to, as shown — checked whole by gui
                                     * (k1_wifi_nazwa_dobra); all zero: no name (not Wi-Fi, or the network is not in the
                                     * list). Text from the air: never in a log */
+    /* 0.20.10: ekran → the client of a zone's window (K1_KIER_OD_EKRANU) */
+    K1_KOM_WIDOCZNOSC = 272,       /* obiekt=the window's surface, a=0 minimized / 1 shown again, b..e=0 — the VMM tells the
+                                    * guest, whose compositor holds the frame callbacks while it is hidden (no frames
+                                    * drawn for nobody: processor and card rest) */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_SIEC_NAZWA /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_WIDOCZNOSC /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {

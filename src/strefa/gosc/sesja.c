@@ -4,9 +4,9 @@
  * or on tmpfs; the loopback; the sound card's nodes for the user; a machine id — and starts, in this order, the relay
  * (przekaznik: the only way out), the agent (files into Pliki, 0.11.0 step 2) and the compositor (the guest's display and
  * input). Then the program of the session (the browser, the application) runs as user 1000; sesja_petla() reaps every
- * child, passes the compositor's lines to the VMM and the VMM's "pelny 0" to the compositor, and closes: on "zamknij"
- * the windows are closed (the compositor, SIGUSR1) and the program quits by itself, saving its data; SIGTERM only when it
- * has not quit in the row's time, the end ZAMYKANIE_RESZTA_MS later.
+ * child, passes the compositor's lines to the VMM and the VMM's "pelny 0" and "widoczne 0/1" (0.20.10) to the
+ * compositor, and closes: on "zamknij" the windows are closed (the compositor, SIGUSR1) and the program quits by itself,
+ * saving its data; SIGTERM only when it has not quit in the row's time, the end ZAMYKANIE_RESZTA_MS later.
  * 0.10.0 step 3 (S26): the VMM hears why the program ended by itself ("koniec pamiec|awaria|sam"), and when a page ended
  * for lack of memory ("pamiec strona"); the program goes last when memory runs out (pamiec.c). 0.10.1 step 1 (S13,
  * S15): every 5 s the counters, and who ended ("kto"). Paths here are the zone image's (Debian's tree), never K1's. */

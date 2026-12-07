@@ -355,6 +355,7 @@ extern const char *mapa_klawiatury;           /* the XKB keymap file (argv) */
 void scena_zmiana(int32_t x, int32_t y, int32_t w, int32_t h); /* this part of the display must be drawn again */
 void scena_zmiana_powierzchni(const struct powierzchnia *p);
 void scena_klatka(void);                      /* frame callbacks were committed: "done" at the next frame */
+void scena_ukryta(int tak);                   /* 0.20.10: K1 minimized the window (1) / shows it (0) — frames held */
 int scena_rysuj(void);                        /* 1 when something was drawn */
 int scena_pozycja(const struct powierzchnia *p, int32_t *x, int32_t *y); /* its place on the display; 0: not shown */
 struct powierzchnia *scena_pod(int32_t x, int32_t y, int32_t *lx, int32_t *ly); /* the surface under a point */

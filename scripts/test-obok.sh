@@ -256,6 +256,13 @@ if tryb == "odtworzenie":
         open(WPIS + "2", "w").write(o.group(1))
     koniec()
 
+if tryb == "usun":
+    # Started from the stick (QEMU bootindex), OVMF does not keep the disk's "Kons K1" entry: it is back only once
+    # nadzorca confirms the start (rozruch.c, 15 s after the first picture; an open Instalator puts that off). With KVM
+    # the removal came first and found no entry (CI, 0.20.10) — so the removal waits for it.
+    sprawdz("przed usuwaniem: wpis „Kons K1” dysku z Windowsem w zmiennych UEFI (K1 potwierdził start)",
+            czekaj(r"K1-NADZORCA: wpis startowy: (wpis „Kons K1” zniknął — odtworzony jako Boot|Boot[0-9A-F]{4} „Kons K1” jest)",
+                   czas=90))
 ox, oy, px, py, dyski = instalator()
 w = dyski.get(WIN_MIB)
 if tryb == "partycja":

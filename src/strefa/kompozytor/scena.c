@@ -9,10 +9,24 @@
 
 static int32_t z0, zy0, z1, zy1; /* the part to draw again (z1 <= z0: nothing) */
 static int wywolania;             /* frame callbacks wait (a commit without damage still gets its "done") */
+static int ukryta;                /* 0.20.10: K1 minimized the window — nothing is drawn, the frame callbacks wait */
 
 void scena_klatka(void)
 {
     wywolania = 1;
+}
+
+/* 0.20.10: K1 minimized the zone's window (1) or shows it again (0). While hidden the scene is not drawn and no frame
+ * callback is done — the program in the zone stops drawing frames nobody sees (the processor and the card rest), as
+ * other compositors do for a hidden window; its damage waits and is drawn at once when the window is back. */
+void scena_ukryta(int tak)
+{
+    if (tak == ukryta)
+        return;
+    ukryta = tak;
+    if (!tak && ekran.px != NULL)
+        scena_zmiana(0, 0, ekran.szer, ekran.wys); /* the whole picture again: K1 shows it from the first frame */
+    kloguj("okno %s", tak ? "zminimalizowane — klatki wstrzymane" : "pokazane — klatki wznowione");
 }
 
 void scena_zmiana(int32_t x, int32_t y, int32_t w, int32_t h)
@@ -128,6 +142,8 @@ int scena_rysuj(void)
     struct xdg_pow *x;
     uint64_t t0, t1;
     unsigned i;
+    if (ukryta) /* 0.20.10: nobody sees it — the damage and the frame callbacks wait */
+        return 0;
     if (z1 <= z0 || ekran.px == NULL) {
         if (!wywolania)
             return 0;

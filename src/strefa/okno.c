@@ -425,6 +425,12 @@ int okno_odbierz(void)
             if (m.a == 0)
                 wejscie_pusc();
             break;
+        case K1_KOM_WIDOCZNOSC: /* 0.20.10: minimized / shown — the guest's compositor holds its frames or draws again */
+            if (m.obiekt == OKNO_ID) {
+                vsock_linia(m.a ? "widoczne 1\n" : "widoczne 0\n");
+                k1_log(TAG, "okno: %s — gość powiadomiony", m.a ? "pokazane" : "zminimalizowane");
+            }
+            break;
         case K1_KOM_ZAMKNIJ:
             wynik = OKNO_ZAMKNIJ;
             break;

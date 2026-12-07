@@ -2,7 +2,8 @@
  * program of the session (the browser, an application from the Sklep) or the compositor ends, or the VMM closes the
  * machine. What the VMM hears: "koniec pamiec|awaria|sam" (0.10.0 step 3, S26), "kto" (0.10.1 step 1, S15), "pamiec
  * strona", the counters every 5 s, the compositor's "etap okno", "pomiar …", "pelny 1/0" (0.11.0 step 1), and when
- * closing — "zamykanie gotowe|sygnal|po czasie" (0.10.0 step 5). */
+ * closing — "zamykanie gotowe|sygnal|po czasie" (0.10.0 step 5). From the VMM: "zamknij", "pelny 0", "widoczne 0/1"
+ * (0.20.10) — to the compositor as signals. */
 #include <errno.h>
 #include <poll.h>
 #include <signal.h>
@@ -113,6 +114,27 @@ static void od_kompozytora(struct petla *p, int ster)
         }
 }
 
+/* 0.20.10: "widoczne 0" / "widoczne 1" from the VMM — the window was minimized / shown again; the last one in the read
+ * counts. 1 / 0, or -1: none in b. Logged here (test-strefa reads it); the session's loop tells the compositor. */
+int widocznosc_od_k1(const char *b)
+{
+    const char *l = NULL, *t = b;
+    while ((t = strstr(t, "widoczne ")) != NULL)
+        l = t, t += 9;
+    if (l == NULL || (l[9] != '0' && l[9] != '1'))
+        return -1;
+    loguj("okno %s (K1)", l[9] == '1' ? "pokazane" : "zminimalizowane");
+    return l[9] == '1';
+}
+
+/* The compositor hears it as a signal (SIGRTMIN: hidden, SIGRTMIN + 1: shown) and holds or gives the frames. */
+static void widocznosc(const char *b, pid_t komp)
+{
+    int w = widocznosc_od_k1(b);
+    if (w >= 0 && komp > 0)
+        kill(komp, w ? SIGRTMIN + 1 : SIGRTMIN);
+}
+
 static uint64_t teraz_ms(void)
 {
     struct timespec t;
@@ -171,6 +193,8 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
             ssize_t n = read(s->ster, b, sizeof b - 1);
             if (n > 0 && (b[n] = '\0', strstr(b, "pelny 0") != NULL)) /* 0.11.0 step 1: K1 ended the full screen */
                 kill(s->komp, SIGUSR2);
+            if (n > 0)
+                widocznosc(b, s->komp); /* 0.20.10 */
             if (n <= 0 || strstr(b, "zamknij") != NULL)
                 zamykanie_start(&p, n > 0);
         }
