@@ -5,6 +5,56 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.0] — 2026-12-06
+
+**Stabilniejsza szybka grafika i pasek okna w kolorze aplikacji.** Przeglądarka z szybką grafiką lepiej znosi ciężkie
+strony i gry: zmiana rozmiaru okna w czasie gry nie przełącza już rysowania na procesor, chwilowe zatory w moście grafiki
+nie kończą szybkiej grafiki strefy, a komputer z dużą pamięcią daje kartom więcej miejsca na bufory. Pasek tytułu okien
+przeglądarki, Discorda i innych aplikacji ze Sklepu ma teraz kolor górnej krawędzi tego, co pokazuje aplikacja — okno
+wygląda jak jedna całość, a kolor zmienia się płynnie razem z treścią. K1 pobiera aktualizacje i aplikacje już tylko
+z repozytorium Kons-K1-Sovereign.
+
+Opis w K1: Pasek okien aplikacji przyjmuje ich kolor, a szybka grafika lepiej znosi ciężkie strony i gry.
+
+### Dodane
+- **Pasek okna w kolorze aplikacji** (ADR 0086): ekran próbkuje górną krawędź obrazu strefy (64 próbki, najwyżej co 250 ms
+  i tylko po nowej klatce), wybiera kolor większości i przechodzi do niego płynnie w 200 ms. Napis, ikona i przyciski biorą
+  kolory jasnego albo ciemnego motywu według jasności paska; okno bez fokusu ma pasek przygaszony. Kropka sesji zostaje
+  (z pierścieniem, żeby było ją widać). Ramkę dalej rysuje tylko K1, poza obrazem strefy (R80).
+- **Limit pamięci kart strefy zależny od komputera:** ćwierć pamięci komputera, od 768 MiB do 4 GiB (wcześniej zawsze
+  768 MiB); nadzorca podaje go pośrednikowi grafiki i powiększa o niego pamięć VMM-a.
+
+### Naprawione
+- Szybka grafika po zmianie rozmiaru okna: VMM pomija klatkę starego rozmiaru zamiast zgłaszać błąd (kompozytor strefy
+  przełączał wtedy bufor na rysowanie procesorem do końca jego życia); kompozytor próbuje wyświetlać bufory karty znów po
+  chwili; klienci strefy dostają nowy rozmiar wyświetlacza (`wl_output`), więc menu i okna Firefoksa mieszczą się
+  w nowym oknie; `set_window_geometry` z zerem w trakcie zmiany rozmiaru nie kończy już Firefoksa; wyświetlacz gościa nie
+  gubi buforów przy nieudanej zmianie.
+- Warstwa karty ekranu: jedna odmowa zatwierdzenia nie wyłącza jej na zawsze (tylko dla tego bufora; całkiem po 8 odmowach
+  z rzędu), przesunięte okno sprawdza położenie nakładki od nowa.
+- Pośrednik grafiki czekający na płoty wypycha też odpowiedzi do VMM-a (wcześniej most mógł stanąć na 10 s i wyłączyć
+  szybką grafikę strefy); płot amdgpu czeka najwyżej 2 s zamiast bez końca.
+- VMM odrzuca od razu identyfikator bufora ≥ 2³¹ (pośrednik milczał, a VMM czekał 10 s); pośrednik amdgpu przyjmuje
+  najwyżej jeden płot na zgłoszenie.
+- Kompozytor strefy: 64 deskryptory w kolejce i 1 MiB bufora wyjścia (gra z wieloma buforami kończyła klienta).
+- Limity deskryptorów: pośrednik grafiki 4096 (było 1024), VMM strefy o 512 więcej; zapas pamięci pośrednika 128 MiB.
+
+### Zmienione
+- Kompozytor strefy mapuje bufor karty dopiero, gdy pierwszy raz musi go czytać — bufory wyświetlane wprost nie zajmują
+  okna mapowań VMM-a; VMM szuka miejsca na mapowanie tylko wśród zmapowanych buforów.
+- **Jedno źródło wydań** (ADR 0087): `K1_WYDANIA` ma tylko repozytorium Kons-K1-Sovereign — K1 nie pyta już starego
+  repozytorium (Kons-OS) o nic. Testy aktualizacji przez sieć i Sklepu sprawdzają, że żadna prośba nie wychodzi poza
+  to jedno źródło.
+
+### Porządki
+- Rozwiązania tymczasowe: przegląd 0.20.0 — w kodzie żadnego; wpis o starym źródle wydań (termin: porządki 0.20)
+  zamknięty usunięciem źródła.
+- Raport o akceleracji GPU sprawdzony znalezisko po znalezisku: dwa okazały się nieprawdziwe (R2.3, R2.4), jedno było już
+  poprawione; przebudowy (stałe okno KVM, pierścień zamiast komunikatów, tempo klatek od ekranu, rozbicie mostu) — do
+  „Później” w `docs/DO_ZROBIENIA.txt`, po pomiarach na sprzęcie.
+- Słownik: „kolor aplikacji”, „limit pamięci kart strefy”; „źródło wydań” — jedno.
+- Wzorce ramki strefy (jasny i ciemny) odświeżone pod pasek w kolorze aplikacji.
+
 ## [0.19.1] — 2026-12-06
 
 **Pierwsze wydanie w repozytorium Kons-K1-Sovereign — koniec przeprowadzki** (ADR 0085). K1 0.19.0 pobiera tę wersję

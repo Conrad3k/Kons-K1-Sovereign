@@ -69,6 +69,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   Z filmami kartą (`k1.filmy=1`): dekodowanie VA-API włączone, VP9 i AV1 w MSE wyłączone (strony wysyłają H.264).
 - **Kompozytor strefy** (`src/strefa/kompozytor/`): przyjmuje bufory karty przez `zwp_linux_dmabuf_v1` w wersji 4
   (`dmabuf.c`; tylko liniowe XRGB8888 i ARGB8888, tylko z `K1_GRAFIKA=1`), czeka, aż karta skończy (`VIRTGPU_WAIT`),
+  mapuje bufor dopiero, gdy scena go czyta (od 0.20.0 — bufor wyświetlany bez składania nie zajmuje okna mapowań VMM-a),
   nie kopiuje bufora (`zawartosc.c` — scena czyta go na miejscu, bufor wraca do przeglądarki przy następnym; dwa
   poprzednie trzymane jeszcze dwie klatki, bo ekran K1 może je pokazywać). Gdy na wierzchu jest bufor karty na cały
   wyświetlacz, sceny nie składa wcale (`bezposredni.c`): bufor przeglądarki staje się wyświetlaczem gościa (`gosc/kms.c`:

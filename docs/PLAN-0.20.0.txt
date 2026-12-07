@@ -51,18 +51,18 @@ Raport pisano dla 0.18.1 (poprzednie repozytorium); numery wierszy się przesun�
 2. Kroki (jeden PR)
 -------------------
   [x] 1. Plan, ADR 0086 (ramka w kolorze aplikacji), ADR 0087 (jedno źródło wydań).
-  [ ] 2. Zmiana rozmiaru (R1, R3, R4, R5): VMM przyjmuje klatkę starego rozmiaru bez błędu i jej nie pokazuje;
+  [x] 2. Zmiana rozmiaru (R1, R3, R4, R5): VMM przyjmuje klatkę starego rozmiaru bez błędu i jej nie pokazuje;
          kompozytor wysyła `wl_output.mode` + `done` po zmianie; `kms.c` sprząta po nieudanym buforze; warstwa karty —
          odrzucone zatwierdzenie wyłącza warstwę tylko dla tego bufora, próba TEST_ONLY także po zmianie położenia
          i rozmiaru; `set_window_geometry` z zerem pomijany, nie błąd.
-  [ ] 3. Obciążenie (G1–G5, O2, O6): pośrednik wypycha kolejkę także w czasie czekania na płot; bufor amdgpu bez
+  [x] 3. Obciążenie (G1–G5, O2, O6): pośrednik wypycha kolejkę także w czasie czekania na płot; bufor amdgpu bez
          deskryptora czeka najwyżej 2 s; limity deskryptorów: pośrednik 4096, VMM + 512; pamięć buforów karty strefy
          zależna od komputera (1/4 pamięci, od 768 MiB do 4 GiB — nadzorca podaje ją pośrednikowi i VMM-owi), zapas
          pośrednika 128 MiB; VMM odrzuca blob_id ≥ 2³¹ od razu; jeden FENCE na zgłoszenie; kompozytor: 64 deskryptory
          w kolejce, 1 MiB bufora wyjścia; kompozytor mapuje bufor karty dopiero, gdy pierwszy raz musi go czytać; MAP_BLOB
          sprawdza nakładanie tylko na zmapowanych.
-  [ ] 4. Ramka okna strefy w kolorze górnej krawędzi obrazu (ADR 0086).
-  [ ] 5. Źródła wydań: tylko Kons-K1-Sovereign (ADR 0087).
+  [x] 4. Ramka okna strefy w kolorze górnej krawędzi obrazu (ADR 0086).
+  [x] 5. Źródła wydań: tylko Kons-K1-Sovereign (ADR 0087).
   [ ] 6. Testy: host (nowe: kolor ramki, VMM — blob_id i stary rozmiar, posrednik_amd — dwa FENCE), test-m1, test-strefa
          (ramka), wzorce ramki (nowe obrazy — prośba właściciela, „przed / po” w raporcie), CI na PR-ze.
   [ ] 7. Wydanie 0.20.0.

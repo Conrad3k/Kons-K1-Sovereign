@@ -26,14 +26,14 @@ działa najwyżej 7 dni (termin ważności); czas do terminów — z nagłówka 
 | program zapisujący | `src/instalator/siec.c`, `siec_instaluj.c` | tryby `STAN`, `POBIERZ`, `ZAINSTALUJ`, `WROC` (`docs/komponenty/instalator.md`) |
 | nadzorca | `src/nadzorca/aktualizacja.c`, `aktualizacja_ust.c` | kiedy sprawdzać, strefa i program zapisujący, stan dla okien, „Sprawdzaj sam” w skarbcu |
 | strefa pobierania | wiersz `POBIERANIE` w `K1_STREFY` (bez okna), `src/strefa/gosc/pobieranie.c` | curl przez przekaźnik; bajty do K1 połączeniem `pobrane.k1` |
-| źródła wydań | `src/wspolne/k1_wydania.h` (`K1_WYDANIA`) | jedyne miejsce adresu repozytorium w kodzie: nowe repozytorium (`Kons-K1-Sovereign`) pierwsze, stare (`Kons-OS`) tylko, gdy nowe nie ma pliku (błąd HTTP) — ADR 0085 |
+| źródła wydań | `src/wspolne/k1_wydania.h` (`K1_WYDANIA`) | jedyne miejsce adresu repozytorium w kodzie: od 0.20.0 tylko `Kons-K1-Sovereign` (ADR 0087; w 0.19.x stare `Kons-OS` było drugie — ADR 0085) |
 | łącznik | `src/strefa/lacznik.c` (`lacznik_cel`, `K1_HOSTY_POBIERANIA`) | strefa pobierania łączy się tylko z hostami wydań GitHuba |
 | Ustawienia | `src/aplikacje/ustawienia/aktualizacje_siec.c` | stan, „Sprawdź teraz”, „Sprawdzaj sam”, opis, „Zainstaluj…”, „Zainstaluj teraz” (0.14.6), „Wróć…” |
 | gui | `src/gui/aktualizacja.c` | okienko „Jest nowa wersja K1”, kropka przy Start |
 
 ## Droga danych
 Każdy plik (ogłoszenie, paczka, katalog Sklepu, obraz aplikacji) strefa pobierania bierze z pierwszego **źródła wydań**,
-które go ma (`K1_WYDANIA`, ADR 0085); niżej „GitHub” to to źródło. Zaufanie daje tylko podpis klucza wydań.
+które go ma (`K1_WYDANIA`, ADR 0085; od 0.20.0 jedno — ADR 0087); niżej „GitHub” to to źródło. Zaufanie daje tylko podpis klucza wydań.
 1. **Kiedy** (D4): 30 s po tym, jak K1 ma sieć, potem co 6 godzin — gdy „Sprawdzaj sam” jest włączone (domyślnie tak;
    nadzorca trzyma to w skarbcu, obiekt `K1_OB_AKTUALIZACJE` właściciela `K1_WL_SYSTEM`). Dopóki ustawienie nie jest
    wczytane, K1 sam nie sprawdza. „Sprawdź teraz” w Ustawieniach — zawsze. Raz po starcie pulpitu, bez sieci: tryb `STAN`

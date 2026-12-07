@@ -66,10 +66,18 @@ static int pasek_widac(const struct pow *p)
     return okno_strefy(p) && p->widoczna && !p->zmin && !pelny_jest(p);
 }
 
+/* The frame around the picture — the bar and the outline on the other three sides — never the picture itself. */
 static void uszkodz_pasek(const struct pow *p)
 {
     struct prost f = strefa_obszar(p);
-    uszkodz(f.x, f.y, f.w, strefa_nad());
+    int32_t lewa = p->x - f.x, prawa = f.x + f.w - (p->x + p->w), dol = f.y + f.h - (p->y + p->h);
+    uszkodz(f.x, f.y, f.w, p->y - f.y);
+    if (lewa > 0)
+        uszkodz(f.x, p->y, lewa, p->h);
+    if (prawa > 0)
+        uszkodz(p->x + p->w, p->y, prawa, p->h);
+    if (dol > 0)
+        uszkodz(f.x, p->y + p->h, f.w, dol);
 }
 
 int strefy_kolor(int i, uint32_t *kolor)

@@ -26,8 +26,8 @@ bazowym), a to, który obraz jest właściwy, mówi **katalog Sklepu** — podpi
 1. **Kiedy:** 60 s po tym, jak K1 ma sieć, potem co 6 godzin; gdy otwiera się okno Sklepu, a ostatnie sprawdzenie było
    ponad 10 minut temu; po zwłoce nowego obrazu; po nieudanym — za 10 minut. Nigdy razem z inną pracą strefy pobierania
    albo programu zapisującego (aktualizacje, obraz aplikacji).
-2. **Jak:** strefa pobierania pobiera `latest/download/k1-sklep.bin` z pierwszego źródła wydań, które go ma (nowe
-   repozytorium przed starym — `K1_WYDANIA`, ADR 0085), do pary gniazd, program zapisujący w trybie
+2. **Jak:** strefa pobierania pobiera `latest/download/k1-sklep.bin` z pierwszego źródła wydań, które go ma (od 0.20.0
+   jedno — `Kons-K1-Sovereign`, `K1_WYDANIA`, ADR 0087), do pary gniazd, program zapisujący w trybie
    `SKLEP` (`K1_INST_SIEC_SKLEP`) czyta ją: stopka strefy (czas serwera HTTPS), format, **podpis kluczem wydań** (wersja
    deweloperska — bez podpisu, tylko w teście Sklepu), świeżość (podpisany najwyżej 7 dni przed czasem serwera). Przyjęty
    katalog i czas serwera trafiają do memfd; nadzorca czyta go tym samym parserem.
