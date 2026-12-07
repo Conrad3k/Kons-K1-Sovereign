@@ -115,11 +115,12 @@ Rysuje pulpit i jego panele i obsługuje je myszą:
 - **okienko sieci** (0.18.0, prośba właściciela: „pigułka” dla Wi-Fi jak bateria i dźwięk, „może być prosta”; `siec.c` —
   tam też ikona sieci na pasku): kliknięcie ikony sieci → tytuł („Wi-Fi”, „Sieć przewodowa”, „Sieć” bez karty), symbol
   w kolorach motywu (wachlarz z kreskami albo wtyczka; blady bez połączenia), krótki stan („Połączono”, „Łączę…”, „Kabel
-  odłączony”…), wiersz „Połączenie” (Wi-Fi / kabel / brak), wiersz „Sygnał” (słaby / średni / dobry / bardzo dobry — Wi-Fi
+  odłączony”…), wiersz „Połączenie” (Wi-Fi / kabel / brak; od 0.20.7 przy połączeniu Wi-Fi i łączeniu zamiast niego wiersz
+  „Sieć” z nazwą sieci — `SIEC_NAZWA` od nadzorcy, za długa kończy się „…” na całym znaku), wiersz „Sygnał” (słaby / średni / dobry / bardzo dobry — Wi-Fi
   połączone) albo „Połączono od” (`k1_minuty`; kabel) i przycisk „Ustawienia sieci” (`POKAZ_USTAWIENIA` a =
   `K1_UST_MIEJSCE_SIEC` → Ustawienia na sekcji Sieć). Wszystko ze `SIEC_STAN` (gui o nic nie pyta; okienko odświeża się
-  samo przy nowym stanie); nazwy sieci ani adresu nie pokazuje (te są w Ustawieniach). Log: „okienko sieci: Sieć
-  przewodowa, Połączono, Połączono od 3 min” przy otwarciu, „okienko sieci: Ustawienia sieci”. Opis ekranu: przycisk
+  samo przy nowym stanie); adresu nie pokazuje (jest w Ustawieniach). Log: „okienko sieci: Sieć
+  przewodowa, Połączono, Połączono od 3 min” przy otwarciu (Wi-Fi z nazwą: „…, nazwa sieci 7 B” — tylko długość), „okienko sieci: Ustawienia sieci”. Opis ekranu: przycisk
   „Ustawienia sieci”, miejsca zmienne „Stan sieci” i „Liczby sieci”,
 - **dolny pasek** wyśrodkowany (jak Windows 11): przycisk Start (znak K1), przypięte aplikacje w kolejności
   właściciela (przeciągnięcie zmienia kolejność), a za kreską uruchomione aplikacje spoza paska (dopóki

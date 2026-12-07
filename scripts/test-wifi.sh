@@ -15,7 +15,8 @@
 #   6. „Kawiarnia” (otwarta): kliknięcie → „Połącz” → adres od routera testowego (DHCP przez Wi-Fi), ikona z kreskami
 #   7. „K1-TEST” (WPA2): złe hasło → router nie przyjmuje wiadomości 2, „Złe hasło. Spróbuj jeszcze raz”
 #   8. dobre hasło → logowanie WPA2, klucze po obu stronach, adres od routera (dane płyną zaszyfrowane), „Połączono”;
-#      ramka EAPOL za krótka i podrobiona wiadomość 3 (zły MIC) od routera testowego — odrzucone, siec działa dalej
+#      ramka EAPOL za krótka i podrobiona wiadomość 3 (zły MIC) od routera testowego — odrzucone, siec działa dalej;
+#      0.20.7: okienko „Sieć” pod ikoną Wi-Fi pokazuje nazwę połączonej sieci (w logu tylko jej długość)
 #   9. „Kawiarnia” → „Zapomnij tę sieć”
 #  10. ponowny start z tym samym dyskiem (K1-DANE): K1 łączy się sam z zapamiętaną „K1-TEST”
 #  hasła i nazwy sieci nie ma w żadnym logu
@@ -203,6 +204,20 @@ sprawdz("dobre hasło: logowanie WPA2 (wymiana czterech wiadomości), klucze po 
         "(zły MIC) odrzucone, siec żyje (zrzut wifi-8-polaczono)",
         ok and L and L.group(8) == str(rzad(WPA2)[0]))
 q.zrzut("8-polaczono")
+
+# 0.20.7: the popover "Sieć" under the Wi-Fi icon names the network it is connected to (the log: its length only)
+iw = czekaj(r"K1-GUI: sieć: Wi-Fi połączono, kreski [1-4] \(ikona w (\d+),(\d+)\)", czas=10)
+OKS = r"K1-GUI: okienko paska: Sieć w (\d+),(\d+) \((\d+)x(\d+)\)"
+NAZWA = r"K1-GUI: okienko sieci: Wi-Fi, Połączono, Sygnał [^,]+, nazwa sieci 7 B"
+n = [q.ile(OKS), q.ile(NAZWA)]
+if iw:
+    q.klik(int(iw.group(1)) + 8, int(iw.group(2)) + 8)
+ok = iw and czekaj(OKS, od=n[0], czas=20) and czekaj(NAZWA, od=n[1], czas=20)
+if ok:
+    q.zrzut("8a-okienko-sieci", gdy=lambda w, h, px: True)
+    q.klik(int(iw.group(1)) + 8, int(iw.group(2)) + 8)  # the icon again: the popover closes
+sprawdz("okienko sieci pod ikoną Wi-Fi: „Wi-Fi”, „Połączono” i nazwa połączonej sieci „K1-TEST” (w logu tylko jej "
+        "długość, 7 B; zrzut wifi-8a-okienko-sieci)", ok)
 
 ZAP = r"K1-SIEC: wifi: sieć zapomniana \(zostało 1\)"
 n = q.ile(ZAP)

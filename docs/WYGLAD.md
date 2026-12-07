@@ -66,6 +66,14 @@ pierwszej klatki pulpitu tylko znak K1 (88 px) i „Kons K1” (Plex Serif 24, k
 trybu ekranu (najwyżej ~5 % zniekształcenia), jądro go zostawia (simpledrm, bez konsoli tekstowej),
 komunikaty „EFI stub” wyciszone (`quiet`). Kursor GRUB-a jest czarny, więc niewidoczny.
 
+**Od 0.20.7 ostry na każdym ekranie** (prośba właściciela: „zwiększ rozdzielczość logo przy starcie na odpowiednich
+ekranach”): zamiast jednego obrazu rozciąganego przez GRUB — osobny obraz dla każdego z 19 trybów tabeli `TRYBY`
+(`narzedzia/ekran_startowy.c`: od 1024×768 do 3840×2400, też 3:2 i 21:9), rysowany w dokładnie tym rozmiarze; znak
+i napis zachowują swój udział w wysokości ekranu (88 i 24 px przy 780 liniach), napis z FreeType w swojej wielkości.
+GRUB próbuje trybów z tabeli po kolei (`grub_poczatek` w `scripts/wspolne.sh`): na komputerze od największego (firmware
+daje tryb panelu i mniejsze — Zephyrus 2560×1600 zamiast dawnego 1280×800), w maszynie wirtualnej (SMBIOS) jak dotąd od
+1280×800, i pokazuje obraz tego trybu bez skalowania. Tryb spoza tabeli — dawny obraz 1320×780 rozciągnięty.
+
 ## Znak K1 (od 0.4.2): „Warstwy”
 Trzy arkusze papieru leżące jeden na drugim — ta sama myśl co tapeta: warstwy ochrony, każda
 osobno. Ćwiartki koła wychodzące z prawego dolnego rogu zaokrąglonego kwadratu, w trzech odcieniach

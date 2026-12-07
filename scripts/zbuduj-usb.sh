@@ -28,7 +28,7 @@ ESP_MIB=1600
 DANE_MIB=64
 PODPISZ=$K1_BUDOWA/obj/podpisz
 WYDANIE=$K1_BUDOWA/obj/wydanie
-[ -f "$EFI" ] && [ -f "$K1_WYNIK/wydanie" ] && [ -f "$K1_BUDOWA/gen/start.png" ] && [ -x "$PODPISZ" ] && [ -x "$WYDANIE" ] \
+[ -f "$EFI" ] && [ -f "$K1_WYNIK/wydanie" ] && [ -f "$K1_BUDOWA/gen/start/tryby.txt" ] && [ -x "$PODPISZ" ] && [ -x "$WYDANIE" ] \
     || blad "najpierw zbuduj system: scripts/zbuduj.sh"
 for n in apt-get dpkg-deb mformat mmd mcopy mshowfat sfdisk xz truncate od; do command -v $n >/dev/null || blad "brak $n (scripts/przygotuj-srodowisko.sh)"; done
 
@@ -69,7 +69,7 @@ truncate -s ${SLOT_MIB}M "$USB/b.img" # slot B: empty until the first update
 # plugged in, its search by /.disk/info may find the other one first.
 regexp --set=1:k1_dysk '^\(([^)]+)\)' "\$cmdpath"
 if [ -n "\$k1_dysk" -a -e "(\$k1_dysk)/k1/a.img" ]; then set root=\$k1_dysk; fi
-background_image -m stretch /boot/grub/start.png
+k1_obraz_startowy
 echo ""
 load_env --file /boot/grub/grubenv k1_slot k1_nowy k1_proba k1_licznik
 if [ "\$k1_slot" != b ]; then set k1_slot=a; fi
@@ -147,11 +147,12 @@ CFG
 efi_podpisane
 ESP=$USB/esp.img
 printf 'Kons K1 %s\n' "$K1_WERSJA" > "$USB/info"
+# shellcheck disable=SC2046 # obrazy_startowe: one "source:target" pair per word (build paths have no spaces)
 K1_FAT_OPCJE="-F -c 8" obraz_fat "$ESP" "$ESP_MIB" 4b315553 "$USB/grubenv:/boot/grub/grubenv" "$USB/b.img:/k1/b.img" \
     "$USB/a.img:/k1/a.img" "$K1_EFI/shimx64.efi.signed.latest:/EFI/BOOT/BOOTX64.EFI" \
     "$K1_EFI/gcdx64.efi.signed:/EFI/BOOT/grubx64.efi" "$K1_EFI/mmx64.efi:/EFI/BOOT/mmx64.efi" \
-    "$USB/info:/.disk/info" "$USB/grub.cfg:/boot/grub/grub.cfg" "$K1_BUDOWA/gen/start.png:/boot/grub/start.png" \
-    "$K1_WYNIK/k1-sb.cer:/k1/klucz.cer"
+    "$USB/info:/.disk/info" "$USB/grub.cfg:/boot/grub/grub.cfg" "$K1_WYNIK/k1-sb.cer:/k1/klucz.cer" \
+    $(obrazy_startowe)
 
 # Where the three files are: FAT32 boot sector (bytes/sector, sectors/cluster, reserved, FATs, FAT size)
 # and each file's cluster run (mshowfat "<first-last>"); every file must be one contiguous run.

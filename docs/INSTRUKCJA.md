@@ -4,13 +4,13 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.20.5)
+## Co już jest (0.20.7)
 K1 działa w maszynie wirtualnej i z pendrive'a na laptopach (ThinkPad X230, Lenovo IdeaPad
 110; ASUS ROG Zephyrus G14 z procesorem i kartą AMD — w trakcie sprawdzania), a Instalator zapisuje go na dysk: cały dysk
 albo **obok Windowsa** w wolnym miejscu lub w partycji przygotowanej dla K1 (pokazuje mapę dysków; Windows zostaje,
 w menu startowym komputera pojawia się „Kons K1”). Pulpit jak w Windows 11, w stylu K1: ikony na pulpicie (aplikacje, Kosz,
 pliki i foldery z folderu Pulpit), pasek na dole z menu Start i przypiętymi aplikacjami (Zegar, Notatki, Ustawienia, Zasoby,
-Kalkulator, Pliki, Przeglądarka; w menu Start też Instalator, Podgląd, Muzyka i Sklep), pasek na górze (sieć — kliknięcie pokazuje stan połączenia, bateria — czas i pobór
+Kalkulator, Pliki, Przeglądarka; w menu Start też Instalator, Podgląd, Muzyka i Sklep), pasek na górze (sieć — kliknięcie pokazuje stan połączenia i nazwę sieci Wi-Fi, bateria — czas i pobór
 mocy, dźwięk — głośniki albo słuchawki, przełączane po wpięciu, data i godzina), okna, Alt+Tab, menu pod prawym przyciskiem („Nowy folder” w miejscu kursora) i polska klawiatura. **Pliki**: foldery jak w Windows (Pulpit,
 Dokumenty, Obrazy…), Kosz, przeciąganie i zaznaczanie wielu, „Otwórz za pomocą”, zdjęcia z pendrive'a z aparatu albo
 telefonu (FAT; tylko odczyt i import), **Podgląd** zdjęć (PNG, JPEG, GIF, BMP, WebP, do 100 Mpx), tapeta z własnego

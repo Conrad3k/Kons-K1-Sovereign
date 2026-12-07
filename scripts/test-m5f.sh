@@ -349,7 +349,7 @@ fi
 # 0.9.0 step 3 (ADR 0038): the boot files of the disk (its K1-EFI at 1 MiB) and of the stick, through mtools
 export MTOOLS_SKIP_CHECK=1
 EFI_DYSK="$DYSK@@1M" EFI_PEN="$PEN@@1M"
-PLIKI_STARTOWE="EFI/BOOT/BOOTX64.EFI EFI/BOOT/grubx64.efi EFI/BOOT/mmx64.efi boot/grub/grub.cfg boot/grub/start.png .disk/info k1/klucz.cer"
+PLIKI_STARTOWE="EFI/BOOT/BOOTX64.EFI EFI/BOOT/grubx64.efi EFI/BOOT/mmx64.efi boot/grub/grub.cfg boot/grub/start.png boot/grub/ekran/1280x800.png .disk/info k1/klucz.cer"
 pliki_startowe() { # 0: the disk's boot files are the stick's (and nothing else), fsck.fat finds nothing wrong
     for p in $PLIKI_STARTOWE; do
         rm -f "$TESTY/m5f-p1" "$TESTY/m5f-p2"

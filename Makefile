@@ -85,7 +85,7 @@ VA_STREFY_SO := $(BUDOWA)/strefa-va/virtio_gpu_drv_video.so
 
 # 0.14.0 step 3: the program that plays Discord in scripts/test-discord.sh (versions 1 and 2; never in an image of K1)
 DISCORD_PROBNY := $(OBJ)/discord-probny-1 $(OBJ)/discord-probny-2
-all: $(PROGRAMY) $(GEN)/start.png $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(VA_STREFY_SO) \
+all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(VA_STREFY_SO) \
      $(DISCORD_PROBNY)
 $(OBJ)/discord-probny-%: testy/strefa/discord_probny.c | $(OBJ) $(MUSL)
 	$(CC_K1) $(CFLAGS_K1) -DWERSJA=$* -o $@ $< $(LDFLAGS_K1)
@@ -132,12 +132,14 @@ $(GEN)/sb/k1_sb_cert.h: narzedzia/klucz_sb.py FORCE | $(GEN)
 	mv -f $(GEN)/sb.nowy/k1-sb.key $(GEN)/sb.nowy/k1-sb.crt $(GEN)/sb.nowy/k1-sb.cer $(GEN)/sb/ && \
 	{ cmp -s $(GEN)/sb.nowy/k1_sb_cert.h $@ || mv -f $(GEN)/sb.nowy/k1_sb_cert.h $@; } && rm -rf $(GEN)/sb.nowy
 
-# Boot screen for GRUB (0.5.8): the K1 mark drawn on the host with the same code, as a PNG.
+# Boot screen for GRUB (0.5.8): the K1 mark drawn on the host with the same code, as PNGs — 0.20.7: one per screen mode
+# of the table in the tool, the text with FreeType in its size, and the lists of modes for grub.cfg (scripts/wspolne.sh).
 $(OBJ)/ekran_startowy: narzedzia/ekran_startowy.c $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ narzedzia/ekran_startowy.c $(HOST_PRZYB) -lm -lz
+	$(CC_HOST) $(CFLAGS_HOST) $(FT_CFLAGS) -o $@ narzedzia/ekran_startowy.c $(HOST_PRZYB) -lm -lz $(FT_LIBS)
 
-$(GEN)/start.png: $(OBJ)/ekran_startowy | $(GEN)
-	$(OBJ)/ekran_startowy > $@.tmp && mv $@.tmp $@
+$(GEN)/start/tryby.txt: $(OBJ)/ekran_startowy | $(GEN)
+	rm -rf $(GEN)/start $(GEN)/start.tmp && mkdir -p $(GEN)/start.tmp && $(OBJ)/ekran_startowy $(CZCIONKI) $(GEN)/start.tmp \
+		&& mv $(GEN)/start.tmp $(GEN)/start
 
 $(BIN)/k1-initramfs: src/initramfs/main.c src/wspolne/k1_verity.c src/wspolne/k1_verity.h $(WSPOLNE) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ src/initramfs/main.c src/wspolne/k1_verity.c $(WSPOLNE) $(LDFLAGS_K1)

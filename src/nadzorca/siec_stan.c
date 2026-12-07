@@ -1,11 +1,13 @@
 /* K1 nadzorca — the network as the person sees it (0.9.0 step 7): the state for the icon on gui's top bar (SIEC_STAN on
- * its fd 5) and the list of network cards for Ustawienia → Sieć (SIEC_STAN, then SIEC_KARTA 0..n-1 on its fd 4).
+ * its fd 5; 0.20.7: and SIEC_NAZWA — the name of the Wi-Fi network for its popover) and the list of network cards for
+ * Ustawienia → Sieć (SIEC_STAN, then SIEC_KARTA 0..n-1 on its fd 4).
  *
  * The list: the wired cards nadzorca uses (siec.c), then every other PCI network device (class 02) — also the ones the
  * kernel of K1 has no driver for (Wi-Fi: a later version), so that the person can read its identifier. Only numbers
  * travel: identifiers, kinds, flags; the names are a table in Ustawienia. Nothing from the network itself.
  * Part of nadzorca (see main.c). */
 #include "nadzorca.h"
+#include "k1_wifi.h"
 
 #define PCI SYS "/bus/pci/devices"
 
@@ -16,6 +18,8 @@ static int n_listy;
 static int lista_nowa = 1;                 /* changed since Ustawienia got it */
 static struct k1_komunikat gui_ma, ust_ma; /* the last SIEC_STAN each one got */
 static int gui_wie, ust_wie;
+static uint8_t gui_nazwa[K1_WIFI_NAZWA_MAKS]; /* 0.20.7: the last SIEC_NAZWA gui got (gui_nazwa_wie: it got one) */
+static int gui_nazwa_wie;
 
 static long liczba16(int kat, const char *p)
 {
@@ -87,6 +91,7 @@ void siec_stan_karty(void)
 void siec_stan_nowy_kanal_gui(void)
 {
     gui_wie = 0;
+    gui_nazwa_wie = 0;
 }
 
 void siec_stan_nowy_kanal_ustawien(void)
@@ -111,6 +116,32 @@ static int wyslij_stan(int fd, const struct k1_komunikat *k, struct k1_komunikat
     *ma = *k;
     *wie = 1;
     return 1;
+}
+
+/* 0.20.7: SIEC_NAZWA (both parts) to gui when the name changed: the Wi-Fi network joined or connected to, only with the
+ * state that shows it (WIFI_LACZENIE, WIFI_POLACZONO), else all zero. A part that does not fit: both again later. */
+static void wyslij_nazwe_gui(int stan)
+{
+    uint8_t t[K1_WIFI_NAZWA_MAKS];
+    int czesc;
+    if (stan == K1_SIEC_WIFI_LACZENIE || stan == K1_SIEC_WIFI_POLACZONO)
+        wifi_nazwa_polaczenia(t);
+    else
+        memset(t, 0, sizeof t);
+    if (gui_nazwa_wie && memcmp(t, gui_nazwa, sizeof t) == 0)
+        return;
+    for (czesc = 0; czesc < 2; czesc++) {
+        int32_t p[5];
+        struct k1_komunikat k;
+        k1_wifi_nazwa_do_pol(t, czesc, p);
+        k = k1_komunikat_nowy(K1_KOM_SIEC_NAZWA, (uint32_t)czesc, p[0], p[1], p[2], p[3], p[4]);
+        if (k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1) != 0) {
+            gui_nazwa_wie = 0;
+            return;
+        }
+    }
+    memcpy(gui_nazwa, t, sizeof t);
+    gui_nazwa_wie = 1;
 }
 
 /* SIEC_KARTA of entry i, and for a wired card with a driver its details (and its address, when it has one). */
@@ -144,8 +175,9 @@ void siec_stan_wyslij(void)
     int stan = siec_stan(&od), i, kreski = wifi_poziom_sieci(wifi_indeks_polaczenia());
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SIEC_STAN, 0, stan, n_listy, sekundy(od), sekundy(siec_zegar_od),
                                               stan == K1_SIEC_WIFI_POLACZONO ? (kreski > 0 ? kreski : 1) : 0);
-    if (bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI) /* the password screen has no network icon */
-        wyslij_stan(bateria_kanal, &k, &gui_ma, &gui_wie);
+    if (bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI && /* the password screen has no network icon */
+        wyslij_stan(bateria_kanal, &k, &gui_ma, &gui_wie))
+        wyslij_nazwe_gui(stan);
     if (ustaw_kanal < 0)
         return;
     if (lista_nowa)

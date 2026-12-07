@@ -784,8 +784,13 @@ enum k1_komunikat_typ {
     K1_KOM_DZWIEK_OBUDZ = 270,     /* obiekt=0, all 0: the service closed the card's PCM nodes (the codec could sleep) and
                                     * needs them again — nadzorca sends DZWIEK_KARTA ODTWARZANIE and NAGRYWANIE of the same
                                     * card again (never the controls) */
+    /* 0.20.7: nadzorca → gui (fd 5), right after SIEC_STAN: the Wi-Fi network of the popover "Sieć" */
+    K1_KOM_SIEC_NAZWA = 271,       /* obiekt=part 0/1 (k1_wifi_nazwa_do_pol: part 0 a..e, part 1 a..c, d, e = 0): the name
+                                    * of the network K1 is joining or connected to, as shown — checked whole by gui
+                                    * (k1_wifi_nazwa_dobra); all zero: no name (not Wi-Fi, or the network is not in the
+                                    * list). Text from the air: never in a log */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_DZWIEK_OBUDZ /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_SIEC_NAZWA /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {

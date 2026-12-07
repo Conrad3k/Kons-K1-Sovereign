@@ -49,6 +49,8 @@ int k1_kom_sprawdz_siec(const struct k1_komunikat *k, enum k1_kanal_kierunek kie
                w(k->b, 0, K1_SIEC_LISTA_MAKS) && w(k->c, 0, 0x7fffffff) &&
                (k->c == 0 || k->a == K1_SIEC_POLACZONO || k->a == K1_SIEC_WIFI_POLACZONO) && w(k->d, 0, 0x7fffffff) &&
                (k->a == K1_SIEC_WIFI_POLACZONO ? w(k->e, 1, 4) : k->e == 0);
+    case K1_KOM_SIEC_NAZWA: /* 0.20.7: a part of the name; the whole name is checked by gui */
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt <= 1 && (k->obiekt == 0 || zera(k, 3));
     case K1_KOM_SIEC_KARTA:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt < K1_SIEC_LISTA_MAKS &&
                w(k->b, K1_SIEC_PRZEWODOWA, K1_SIEC_INNA) && w(k->c, 0, K1_SIEC_KF_WSZYSTKIE) &&

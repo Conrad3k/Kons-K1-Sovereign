@@ -19,14 +19,14 @@ rm -rf "$ISO"; mkdir -p "$ISO/k1" "$ISO/boot/grub/i386-pc" "$ISO/.disk"
 # 0.7.0 (ADR 0022): the whole system is one signed file, k1.efi (command line and core inside)
 cp "$EFI" "$ISO/k1/k1.efi"
 { grub_poczatek; cat <<CFG; } > "$ISO/boot/grub/grub.cfg"
-background_image -m stretch /boot/grub/start.png
+k1_obraz_startowy
 echo ""
 menuentry "Kons K1 $K1_WERSJA" {
     linux /k1/k1.efi
 }
 CFG
 printf 'Kons K1 %s\n' "$K1_WERSJA" > "$ISO/.disk/info"
-cp "$K1_BUDOWA/gen/start.png" "$ISO/boot/grub/start.png"
+obrazy_startowe | while IFS=: read -r zrodlo cel; do mkdir -p "$ISO$(dirname "$cel")" && cp "$zrodlo" "$ISO$cel"; done
 
 # UEFI: shim + GRUB signed by Microsoft / Canonical (efi_podpisane, wspolne.sh) in a FAT image.
 efi_podpisane
@@ -41,7 +41,7 @@ configfile $prefix/grub.cfg
 CFG
 grub-mkimage -O i386-pc-eltorito -o "$ISO/boot/grub/i386-pc/eltorito.img" -c "$K1_BUDOWA/iso-bios.cfg" -p /boot/grub \
     biosdisk iso9660 part_msdos part_gpt search search_fs_file configfile normal linux echo test all_video gfxterm vbe \
-    video_bochs png gfxterm_background >"$K1_BUDOWA/iso.log" 2>&1 || { cat "$K1_BUDOWA/iso.log"; blad "grub-mkimage (BIOS)"; }
+    video_bochs png gfxterm_background smbios regexp >"$K1_BUDOWA/iso.log" 2>&1 || { cat "$K1_BUDOWA/iso.log"; blad "grub-mkimage (BIOS)"; }
 
 find "$ISO" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 rm -f "$WYJSCIE"

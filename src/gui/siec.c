@@ -2,21 +2,27 @@
  * sender UID 0 checked by k1_odbierz_komunikat), its icon in the bar's pill and — 0.18.0 (the owner's wish: "a pill for
  * the Wi-Fi icon, as the battery and the sound have") — its popover "Sieć" under it, like the battery's: what kind of
  * connection, its state, the signal or how long it has been connected, and the button "Ustawienia sieci" (Ustawienia →
- * Sieć through nadzorca, K1_KOM_POKAZ_USTAWIENIA). Split from pasek_gorny.c before the popover (readability 7). Only
- * the state and the number of bars come here — never a network's name (text from the air). */
+ * Sieć through nadzorca, K1_KOM_POKAZ_USTAWIENIA). Split from pasek_gorny.c before the popover (readability 7).
+ * 0.20.7 (the owner's wish: the popover shows the network K1 is connected to): the name of the Wi-Fi network comes too
+ * (K1_KOM_SIEC_NAZWA, two parts) — text from the air, cleaned by siec and checked whole here (k1_wifi_nazwa_dobra);
+ * shown in the row "Sieć", never in a log (only its length). */
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 
 #include "gui.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "k1_wachlarz.h"
+#include "k1_wifi.h"
 
 static int siec = -1;                 /* K1_SIEC_* from nadzorca; -1: not known yet (no icon) */
 static int kreski, kreski_zalogowane; /* 0.9.1 step 2: the bars of Wi-Fi when connected (SIEC_STAN e) */
 static int32_t polaczono_od;          /* SIEC_STAN c: connected since (CLOCK_MONOTONIC s; 0: not connected) */
 static int32_t siec_x_zalogowane;     /* the tests find the icon by the log line */
 static int siec_zalogowana = -1, otwarte, hover_przycisk;
+static uint8_t nazwa[K1_WIFI_NAZWA_MAKS], nazwa_czesc0[K1_WIFI_NAZWA_MAKS]; /* 0.20.7: SIEC_NAZWA; part 0 waits */
+static int nazwa_dl, czesc0_jest;                                          /* bytes of `nazwa`, 0: none */
 
 static const char *const stany[] = { "brak obsługiwanej karty", "kabel odłączony", "łączę (czekam na adres od routera)",
                                      "połączono", "Wi-Fi wyłączone", "Wi-Fi nie połączono", "Wi-Fi łączę",
@@ -35,6 +41,41 @@ void siec_stan(const struct k1_komunikat *m)
     gora.brudna = 1;
     if (otwarte)
         okienko_paska.brudna = 1; /* the popover follows the state while it is open */
+}
+
+/* 0.20.7: SIEC_NAZWA part 0, then part 1: the whole name taken only when it is a name to show (or all zero: none). */
+void siec_nazwa(const struct k1_komunikat *m)
+{
+    const int32_t p[5] = { m->a, m->b, m->c, m->d, m->e };
+    uint8_t t[K1_WIFI_NAZWA_MAKS];
+    int dl;
+    if (m->obiekt == 0) {
+        memset(nazwa_czesc0, 0, sizeof nazwa_czesc0);
+        k1_wifi_nazwa_z_pol(p, 0, nazwa_czesc0);
+        czesc0_jest = 1;
+        return;
+    }
+    if (!czesc0_jest)
+        return; /* part 1 without its part 0: nadzorca sends both again with the next change */
+    czesc0_jest = 0;
+    memcpy(t, nazwa_czesc0, sizeof t);
+    k1_wifi_nazwa_z_pol(p, 1, t);
+    for (dl = 0; dl < K1_WIFI_NAZWA_MAKS && t[dl] != 0; dl++)
+        ;
+    if (dl > 0 && !k1_wifi_nazwa_dobra(t, dl)) {
+        k1_log(TAG, "sieć: nazwa sieci odrzucona (%d B)", dl);
+        return;
+    }
+    memcpy(nazwa, t, sizeof nazwa);
+    nazwa_dl = dl;
+    if (otwarte)
+        okienko_paska.brudna = 1;
+}
+
+/* The name is shown only with the state it belongs to. */
+static int z_nazwa(void)
+{
+    return nazwa_dl > 0 && (siec == K1_SIEC_WIFI_LACZENIE || siec == K1_SIEC_WIFI_POLACZONO);
 }
 
 int32_t siec_szer(void)
@@ -144,9 +185,11 @@ static struct k1_przycisk przycisk(void)
 static void zaloguj_okienko(void)
 {
     const char *tytul, *stan;
-    char e[32], w[32];
+    char e[32], w[32], n[32] = "";
     opis(&tytul, &stan, e, sizeof e, w, sizeof w);
-    k1_log(TAG, "okienko sieci: %s, %s, %s %s", tytul, stan, e, w);
+    if (z_nazwa())
+        snprintf(n, sizeof n, ", nazwa sieci %d B", nazwa_dl); /* its length only: the name is text from the air */
+    k1_log(TAG, "okienko sieci: %s, %s, %s %s%s", tytul, stan, e, w, n);
 }
 
 void siec_okienko_otwarte(int tak)
@@ -163,6 +206,28 @@ static void wiersz(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, cons
     int32_t prawa = MARG + SIEC_OKIENKO_SZER - P;
     k1_tekst(o, K1_CZ_MALA, MARG + P, y, etykieta, k1_kolor(m->tekst2, 255), 0);
     k1_tekst(o, K1_CZ_MALA_MOCNA, prawa - k1_tekst_szer(K1_CZ_MALA_MOCNA, wartosc), y, wartosc, k1_kolor(m->tekst, 255), 0);
+}
+
+/* 0.20.7: the row "Sieć" — the network's name at the right, cut with "…" (whole characters) to what fits after the
+ * label. */
+static void wiersz_nazwy(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
+{
+    char t[K1_WIFI_NAZWA_MAKS + 4];
+    int32_t prawa = MARG + SIEC_OKIENKO_SZER - P, maks = prawa - (MARG + P + k1_tekst_szer(K1_CZ_MALA, "Sieć") + 12);
+    size_t dl = (size_t)nazwa_dl;
+    memcpy(t, nazwa, dl);
+    t[dl] = '\0';
+    if (k1_tekst_szer(K1_CZ_MALA_MOCNA, t) > maks) {
+        do {
+            while (dl > 0 && ((unsigned char)nazwa[dl - 1] & 0xC0) == 0x80)
+                dl--; /* back over the continuation bytes of the last character */
+            if (dl > 0)
+                dl--;
+            memcpy(t, nazwa, dl);
+            memcpy(t + dl, "\xE2\x80\xA6", 4); /* "…" and the end */
+        } while (dl > 0 && k1_tekst_szer(K1_CZ_MALA_MOCNA, t) > maks);
+    }
+    wiersz(o, m, y, "Sieć", t);
 }
 
 /* The symbol, larger and in the colours of the theme (the bar's one is cream on the dark bar): the fan with its bars,
@@ -187,13 +252,16 @@ void siec_okienko(struct k1_obraz *o, const struct k1_motyw *m)
     symbol(o, m, MARG + SIEC_OKIENKO_SZER - P - 30, MARG + 22);
     k1_tekst(o, K1_CZ_MALA, MARG + P, MARG + 68, stan, k1_kolor(m->tekst2, 255), 0);
     k1_prostokat(o, MARG + P, MARG + 84, SIEC_OKIENKO_SZER - 2 * P, 1, k1_kolor(m->tekst, 22));
-    wiersz(o, m, MARG + 110, "Połączenie", wifi() ? "Wi-Fi" : siec == K1_SIEC_BRAK_KARTY ? "brak" : "kabel");
+    if (z_nazwa()) /* 0.20.7: the network instead of "Połączenie: Wi-Fi" (the title says Wi-Fi) */
+        wiersz_nazwy(o, m, MARG + 110);
+    else
+        wiersz(o, m, MARG + 110, "Połączenie", wifi() ? "Wi-Fi" : siec == K1_SIEC_BRAK_KARTY ? "brak" : "kabel");
     wiersz(o, m, MARG + 134, e, w);
     k1_prostokat(o, MARG + P, MARG + 148, SIEC_OKIENKO_SZER - 2 * P, 1, k1_kolor(m->tekst, 22));
     k1_przycisk(o, m, &p, K1_CZ_MALA_MOCNA, hover_przycisk, 1);
     /* the title, the symbol, the state and the rows' values change by themselves (the rows' labels do not) */
     k1_el(K1_EL_ZMIENNE, "Stan sieci", MARG, MARG, SIEC_OKIENKO_SZER, 80, 0);
-    k1_el(K1_EL_ZMIENNE, "Liczby sieci", MARG + SIEC_OKIENKO_SZER / 2, MARG + 92, SIEC_OKIENKO_SZER / 2, 50, 0);
+    k1_el(K1_EL_ZMIENNE, "Liczby sieci", MARG + P + 40, MARG + 92, SIEC_OKIENKO_SZER - 2 * P - 40, 50, 0);
 }
 
 /* The pointer over the popover (its surface's coordinates): the button opens Ustawienia on Sieć, the popover closes. */

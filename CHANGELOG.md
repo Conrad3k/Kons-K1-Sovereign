@@ -5,6 +5,28 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.7] — 2026-12-07
+
+**Okienko sieci z nazwą Wi-Fi i ostre logo przy starcie.** Okienko „Sieć” na górnym pasku pokazuje teraz, z którą
+siecią Wi-Fi K1 jest połączony (albo z którą właśnie się łączy) — w wierszu „Sieć”, zamiast samego „Połączenie: Wi-Fi”.
+Logo przy starcie jest rysowane w rozdzielczości ekranu: na ekranach większych niż 1366×768 (np. 1920×1200 albo
+2560×1600 Zephyrusa) i w każdych proporcjach (16:9, 16:10, 3:2, 21:9) znak K1 jest ostry i okrągły, a nie rozmyty
+i rozciągnięty.
+
+Opis w K1: Okienko sieci pokazuje nazwę połączonej sieci Wi-Fi, a logo przy starcie jest ostre na każdym ekranie.
+
+### Zmienione
+- **Okienko „Sieć”** (górny pasek): przy połączeniu Wi-Fi i w trakcie łączenia wiersz „Sieć” z nazwą sieci (za długa
+  kończy się „…”); kabel i brak połączenia — jak dotąd. Nazwę podaje gui nadzorca nowym komunikatem `SIEC_NAZWA` (dwie
+  części, jak w Ustawieniach); to tekst z powietrza — oczyszczony przez usługę `siec`, sprawdzony w całości przez gui
+  (`k1_wifi_nazwa_dobra`), nigdy w logu (log podaje tylko jej długość).
+- **Logo przy starcie**: zamiast jednego obrazu 1320×780 rozciąganego przez GRUB — osobny obraz dla każdego z 19 trybów
+  ekranu z tabeli (od 1024×768 do 3840×2400, też 3:2 i 21:9), rysowany przy budowie w dokładnie tym rozmiarze (znak
+  wektorowo, napis z FreeType w swojej wielkości). GRUB wybiera tryb z tej tabeli: na komputerze od największego
+  (firmware daje tryb panelu i mniejsze — dotąd GRUB brał 1280×800 albo 1024×768, a panel rozciągał obraz), w maszynie
+  wirtualnej (SMBIOS) jak dotąd od 1280×800. Tryb spoza tabeli — dawny obraz rozciągnięty. Na ekranach bez sterownika
+  K1 (obraz z firmware, simpledrm) także cały K1 działa teraz w trybie panelu, a nie w mniejszym rozciągniętym.
+
 ## [0.20.5] — 2026-12-07
 
 **Rozmowy w Discordzie po sprawdzeniu raportu i drugi zegar.** Rozmowa głosowa w Discordzie nie urywa się już, gdy most

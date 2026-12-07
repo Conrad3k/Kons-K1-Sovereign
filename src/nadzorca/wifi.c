@@ -148,6 +148,16 @@ int wifi_indeks_polaczenia(void)
     return polaczenie == K1_WIFI_P_POLACZONO ? indeks : -1;
 }
 
+/* 0.20.7: the name (as shown, checked whole when siec's list was taken) of the network K1 is joining or connected to,
+ * for gui's popover; all zero when there is none (Wi-Fi off, not joining, or the network not in the list). */
+void wifi_nazwa_polaczenia(uint8_t *t)
+{
+    memset(t, 0, K1_WIFI_NAZWA_MAKS);
+    if (karta.nr != 0 && karta.stan == K1_WIFI_WLACZONE &&
+        (polaczenie == K1_WIFI_P_LACZE || polaczenie == K1_WIFI_P_POLACZONO) && indeks >= 0 && indeks < n_listy)
+        memcpy(t, lista[indeks].nazwa, K1_WIFI_NAZWA_MAKS);
+}
+
 /* The Wi-Fi card now (called with siec's look at the cards: a kernel message or every 10 s). */
 void wifi_przejrzyj(void)
 {
