@@ -31,9 +31,10 @@ Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
 
 ## Wspierane Wersje 
 
-| Wersja Systemu  | Status Wsparcia |
-| ------          | --------------- |
-| K1              | Wspierana       |
+| Wersja Systemu  | Status Wsparcia     |
+| ------          | ---------------     |
+| K1              | Aktywny rozwój      |
+
 
 ## Aktualizacje to Fundament Bezpieczeństwa
 
