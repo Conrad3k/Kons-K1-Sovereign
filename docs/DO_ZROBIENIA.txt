@@ -7,7 +7,8 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.20.9 — najechanie na kartę przeglądarki nie otwiera jej podglądu (bez przycięć grafiki). Przed nią 0.20.7 — okienko „Sieć” pokazuje nazwę połączonej sieci Wi-Fi, logo przy starcie ostre w trybie ekranu (obraz na
+Stan: 0.20.9 — Discord: moduł rozmów się ładuje (brakowało libpulse w warstwie: pasek „instalacja uszkodzona”,
+wyciszony mikrofon, rozmowa bez połączenia); najechanie na kartę przeglądarki nie otwiera jej podglądu. Przed nią 0.20.7 — okienko „Sieć” pokazuje nazwę połączonej sieci Wi-Fi, logo przy starcie ostre w trybie ekranu (obraz na
 każdy tryb z tabeli, GRUB wybiera tryb panelu). Przed nią 0.20.5 — rozmowy w Discordzie po sprawdzeniu raportu Gemini (przepływy UDP przeżywają powrót portu przekaźnika,
 więcej o rozmowach w raporcie K1) i drugi zegar w Zegarze (godzina w wybranym mieście). Przed nią 0.20.0 — stabilniejsza szybka grafika (zmiana rozmiaru okna w czasie gry, ciężkie strony, limit pamięci kart
 zależny od komputera), pasek tytułu okien przeglądarki i aplikacji ze Sklepu w kolorze aplikacji (ADR 0086); K1 pyta już
@@ -16,7 +17,7 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.9 (karty przeglądarki bez podglądu), 0.20.7 (logo przy starcie, nazwa sieci w okienku), 0.20.5 (rozmowa w Discordzie, drugi zegar), 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.9 (Discord: rozmowa i mikrofon; karty przeglądarki bez podglądu), 0.20.7 (logo przy starcie, nazwa sieci w okienku), 0.20.5 (rozmowa w Discordzie, drugi zegar), 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
 repozytorium), 0.18.1 (dźwięk i płynność przeglądarki na Zephyrusie), 0.18.0, 0.17.5, 0.16.x, 0.15.x, 0.14.8.
 Data: 2026-12-07.
 
@@ -50,7 +51,10 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
     [ ] gdy rozmowa w Discordzie dalej się urywa — raport z rozmowy (punkt 4) i następny krok według niego („Później”
         w planie 0.20.5: wspólne gniazdo na port strefy, demon dźwięku w strefie, liczniki przekaźnika w raporcie)
 
-0.20.9 (2026-12-07, prośba właściciela) — bez osobnego planu (jedna mała zmiana)
+0.20.9 (2026-12-07, prośba właściciela) — bez osobnego planu (dwie małe zmiany)
+    [x] Discord: libpulse0 w warstwie (moduł głosu discord_voice.node go wymaga — bez niego pasek „instalacja uszkodzona”,
+        mikrofon wyciszony na stałe, rozmowa bez połączenia; punkt #3 raportu Gemini z planu 0.20.5 był trafny)
+    [ ] Discord na sprzęcie (punkt 4): bez czerwonego paska, mikrofon odcisza się, rozmowa 10 minut
     [x] przeglądarka: najechanie na kartę bez podglądu z miniaturą i bez „rozgrzewania” karty (k1.js)
     [ ] na sprzęcie (punkt 4): przesuwanie myszy po kartach bez przycięć
 
@@ -236,6 +240,10 @@ aktualizacja: Ustawienia → Aktualizacje → „Sprawdź teraz”). Potwierdzon
 IdeaPadzie (0.13.2: YouTube 1080p płynnie, laptop bierze 12,7 W — 2026-11-28).
 [!] Raz na każdym laptopie: wirtualizacja w BIOS-ie (docs/INSTRUKCJA.md, „Uruchom na laptopie”, punkt 8) — bez niej przeglądarka nie ruszy.
 Nowe w 0.20.9:
+    [ ] Discord (po aktualizacji K1 do 0.20.9 nowy obraz Discorda pobiera się w tle; działa od następnego otwarcia
+        Discorda — najprościej: aktualizacja, restart, chwila na pobranie, Discord): bez czerwonego paska „instalacja
+        uszkodzona” u góry; mikrofon da się odciszyć; rozmowa głosowa łączy się („Połączono z głosem”), słychać obie strony;
+        jeśli nie — raport (Ustawienia → Informacje) i wiersze strefy Discorda jak przy 0.20.5
     [ ] przeglądarka z kilkoma kartami (najlepiej z szybką grafiką): kursor nad inną kartą — tylko podpowiedź z tytułem,
         bez okienka z miniaturą strony; przesuwanie myszy po kartach nie przycina przeglądarki ani filmu w tle
 Nowe w 0.20.7:

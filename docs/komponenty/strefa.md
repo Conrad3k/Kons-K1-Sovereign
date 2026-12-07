@@ -290,7 +290,9 @@ VMM czyta to miejsce, którego linia jest linią od K1 (fd 12) — który obraz,
 
 ## Aplikacja ze Sklepu od producenta: Discord (0.14.0 krok 3, ADR 0070)
 Wiersz „Discord” (strefa 7, profil 27, UID 306): warstwa `discord` na obrazie bazowym (tylko biblioteki: `strefy/discord.txt` —
-NSS, NSPR, SQLite, libXss, libXtst, libnotify; obraz `k1-sklep-discord.img` w wydaniu), zgody internet i głośniki (od kroku 4
+NSS, NSPR, SQLite, libXss, libXtst, libnotify, od 0.20.9 libpulse — sama biblioteka, bez demona PulseAudio: wymaga jej moduł
+głosu `discord_voice.node`, a bez niej Discord pokazywał pasek „instalacja uszkodzona”, mikrofonu nie dało się odciszyć
+i rozmowa się nie łączyła; moduł gra i nagrywa przez ALSA strefy; obraz `k1-sklep-discord.img` w wydaniu), zgody internet i głośniki (od kroku 4
 także mikrofon i rozmowy — niżej), pamięta,
 768 MiB na start, kolor #5865F2, ikona — logo Discorda (D4). Samego Discorda w warstwie nie ma (ADR 0064 pkt 5):
 - VMM dopisuje gościowi `k1.aplikacja=<obraz>` (wiersz `SKLEP`); `gosc` wybiera wiersz tabeli `K1_APL_STREFY`

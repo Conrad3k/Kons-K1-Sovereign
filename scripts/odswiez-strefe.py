@@ -41,8 +41,10 @@ OBRAZY = [("baza", ["libc-bin", "curl", "ca-certificates", "libdrm2", "libelf1t6
 # przeglądarki — robot zakłada Issue z nazwą aplikacji (ADR 0064 pkt 6), a jej tabela zostaje.
 # Discord (0.14.0 krok 3, ADR 0070): biblioteki Electrona spoza bazy (NSS — sprawdzone `readelf -d` na Electronie 37),
 # i te, które wymienia pakiet .deb Discorda (libxss1, libxtst6, libnotify4); samego Discorda w warstwie nie ma (ADR 0064
-# pkt 5) — pobiera go program startowy w strefie (gosc/aplikacja.c).
-APLIKACJE = [("discord", ["libnss3", "libxss1", "libxtst6", "libnotify4"],
+# pkt 5) — pobiera go program startowy w strefie (gosc/aplikacja.c). 0.20.9: libpulse0 — moduł głosu discord_voice.node
+# (Discord 1.0.172, `readelf -d`) wymaga libpulse.so.0; bez niej moduł się nie ładuje: pasek „instalacja uszkodzona”,
+# mikrofon wyciszony na stałe, rozmowa się nie łączy. Demona PulseAudio w strefie nie ma — moduł gra przez ALSA.
+APLIKACJE = [("discord", ["libnss3", "libxss1", "libxtst6", "libnotify4", "libpulse0"],
               "warstwy Discorda na obrazie bazowym — biblioteki bez samego Discorda (0.14.0 krok 3, ADR 0070)")]
 # Czego nie bierzemy, choć pakiety tego chcą: demony i narzędzia systemu (w strefie nie ma init-u Debiana ani
 # instalatora pakietów), powłoka i narzędzia, które jej używają (S14: strefa bez powłoki).
