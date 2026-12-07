@@ -974,6 +974,7 @@ _Static_assert(K1_TAPETY < K1_TAPETA_ZDJECIE, "k1_komunikat: the photo wallpaper
 #define K1_OB_USTAWIENIA 1        /* ekran: the settings */
 #define K1_OB_NOTATKA 2           /* Notatki: the first note (0.5.8: 1 = the list, 2..33 = notes) */
 #define K1_OB_BATERIA 3           /* nadzorca: battery history */
+#define K1_OB_MIASTO 1            /* Zegar (0.20.5): the city of the second clock — its key in K1_MIASTA (k1_czas.h) */
 #define K1_OB_ROZMIESZCZENIE 1    /* gui (0.7.5): the desktop arrangement — icons and the bottom bar */
 #define K1_OB_GLOSNOSC 2          /* gui (0.12.0 step 2, D5): the volume and the mute of each output (k1_dzwiek.h) */
 #define K1_OB_ZDJECIE 9           /* ekran (0.8.0 step 4): the wallpaper photo — its size (ekran/zdjecie.c) */

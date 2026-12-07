@@ -19,7 +19,8 @@
 #      odmawia i żyje; potem ponad kredyt — koniec tylko tej maszyny; pakiet z cudzym adresem — koniec tylko tej maszyny
 #  10. po złośliwych most działa jak przedtem (drugi pełny przebieg); w logu K1 żadnego adresu ani nazwy (niezmiennik 8)
 #  11. UDP (0.14.0 krok 4, ADR 0071; serwer echa UDP na routerze, port 8791): port UDP VMM-a wprost — zła ramka zamyka
-#      połączenie, dobra wraca; przez kartę k1udp strefy: echo 1…1472 B, 8 przepływów naraz po 20 datagramów; NEGATYWNE:
+#      połączenie, dobra wraca, a po powrocie portu ten sam przepływ wychodzi z tego samego gniazda (0.20.5: serwer widzi
+#      jeden port źródłowy — rozmowa Discorda trwa dalej); przez kartę k1udp strefy: echo 1…1472 B, 8 przepływów naraz po 20 datagramów; NEGATYWNE:
 #      adres w sieci domowej (D3) i TCP z pominięciem przekaźnika — „nieosiągalny” od razu; 40 przepływów na 32 miejsca —
 #      32 echa, 8 odmów; datagramy u serwera = wysłane przez gościa
 # Dowody: build/testy/most.log (czasy i MiB/s — liczby do docs/komponenty/raptor-bridge.md). Wymaga: scripts/zbuduj.sh.
@@ -98,6 +99,8 @@ class Echo(socketserver.BaseRequestHandler):  # 0.14.0 step 4: UDP — every dat
     def handle(self):
         dane, s = self.request
         licz("udp")
+        if dane[:1] in (b"\x05", b"\x06") and dane[1:] in (b"surowo", b"powrot"):  # 0.20.5: one flow, the port back
+            stan["port_" + dane[1:].decode()] = self.client_address[1]
         s.sendto(dane, self.client_address)
 
 
@@ -152,7 +155,7 @@ def przebieg(nr):
         r"K1-GOSC: most: zły SOCKS5 wprost do VMM: ok (\d+)/(\d+)",
         r"K1-GOSC: most: więcej połączeń niż miejsc: odpowiedź (\d+), odmowa (\d+), inne (\d+)",
         r"K1-GOSC: most: wynik (\S+): połączenia do serwera (\d+), odmowy D3 (\d+)",
-        r"K1-GOSC: most: port UDP wprost: zła ramka — (.*), dobra ramka — (\S+)",
+        r"K1-GOSC: most: port UDP wprost: zła ramka — (.*), dobra ramka — (\S+), po powrocie portu — (\S+)",
         r"K1-GOSC: most: UDP echo 1…1472 B: ok (\d+)/(\d+)",
         r"K1-GOSC: most: UDP 8 przepływów naraz po 20: ok (\d+)/(\d+)",
         r"K1-GOSC: most: UDP odmowy: sieć domowa (\S+), TCP z pominięciem przekaźnika (\S+)",
@@ -169,7 +172,11 @@ def przebieg(nr):
             czekaj(r"K1-GOSC: most: start", od=nr - 1, czas=300))
     m = linia(U[0], 300)
     sprawdz(f"[{nr}] NEGATYWNY: port UDP VMM-a wprost — zła ramka zamyka połączenie, dobra ramka wraca od serwera",
-            m and m.groups() == ("połączenie zamknięte", "echo"), m.group(0) if m else "brak")
+            m and m.groups()[:2] == ("połączenie zamknięte", "echo"), m.group(0) if m else "brak")
+    sprawdz(f"[{nr}] (0.20.5) UDP po powrocie portu: ten sam przepływ wychodzi z tego samego gniazda K1 (port u serwera)",
+            m and m.group(3) == "echo" and stan.get("port_surowo") is not None and
+            stan.get("port_surowo") == stan.get("port_powrot"),
+            f"{m.group(0) if m else 'brak'}; porty {stan.get('port_surowo')} / {stan.get('port_powrot')}")
     for f, wf in zip(FAZY[:-1], W):
         m = linia(wf, 900)
         sprawdz(f"[{nr}] {f}: wszystkie połączenia jak trzeba", m and m.group(1) == m.group(2),

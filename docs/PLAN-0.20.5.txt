@@ -1,0 +1,97 @@
+K1 0.20.5 — ROZMOWY DISCORDA PO RAPORCIE GEMINI I DRUGI ZEGAR
+================================================================
+
+Wersja PATCH (prośba właściciela, 2026-12-07), dwa tematy:
+  1. Raport „Dlaczego Discord gubi połączenie przy próbie rozmowy głosowej” (Gemini, analiza statyczna kodu 0.20.0,
+     2026-12-06, 3 strony): sprawdzić każde twierdzenie w kodzie, poprawić to, co się potwierdzi, i dać właścicielowi
+     sposób rozstrzygnięcia reszty na sprzęcie.
+  2. Zegar: wybór strefy czasowej, dla której widać godzinę — informacyjnie (drugi zegar pod tarczą).
+Jeden czat, jeden PR, wydanie na końcu (zakres zamrożony; nowe pomysły → „Później”).
+
+0. Robot i wydania
+------------------
+Robot (ADR 0047) może w trakcie wydać PATCH 0.20.x — przed scaleniem sprawdzić VERSION na main; zajęty numer → następny
+wolny.
+
+1. Raport a kod — co się potwierdziło
+-------------------------------------
+Jak naprawdę idzie rozmowa Discorda (ADR 0071): brama i WebSocket serwera głosu idą przez Chromium i proxy HTTP CONNECT
+przekaźnika (127.0.0.1:1081, TCP przez Raptor Bridge); serwer głosu podaje w odpowiedzi READY adres i port UDP jako
+liczby; moduł głosu (discord_voice) wysyła na ten jeden adres i port najpierw „IP Discovery” (pytanie o swój adres
+zewnętrzny), potem dźwięk — z jednego gniazda, przez kartę k1udp. Klient Discorda na komputer nie używa ICE/STUN (to
+robi wersja w przeglądarce, która w K1 nie ma UDP). To rozstrzyga kilka punktów raportu.
+
+  #1 „Przepływy UDP jak Symmetric NAT, gubione mapowanie portów” (raport: BARDZO WYSOKIE)
+     Mechanizm — PRAWDA: przepływ = (port strefy, adres, port), każdy z własnym połączonym gniazdem u nadzorcy, więc
+     każdy cel widzi inny port źródłowy K1 (udp.c, strefy_siec.c). Skutek dla Discorda — w zwykłym przebiegu NIE: IP
+     Discovery i dźwięk idą do tego samego adresu i portu, czyli jednym przepływem i jednym gniazdem — port zewnętrzny
+     z odpowiedzi IP Discovery jest portem całej rozmowy. Wywłaszczenie przepływu (32 miejsca, ≥ 5 s ciszy) przy
+     rozmowie nie zachodzi: Discord wysyła co najmniej co 5 s.
+     POTWIERDZONE w jednym miejscu: gdy przekaźnik zamknął port 4 i połączył się znowu (od 0.15.0 robi to sam), VMM
+     zamykał wszystkie gniazda przepływów — ten sam przepływ wychodził potem z nowego portu źródłowego, a serwer głosu
+     zna klienta po adresie i porcie: dźwięk przestawał dochodzić, rozmowa kończyła się „Rozłączono”.
+     → POPRAWKA (krok 2): przepływy zostają z gniazdami, gdy przekaźnik sam zamyka port; po powrocie portu przepływ
+       idzie dalej z tego samego gniazda (ten sam port u serwera). Wszystko kończy tylko ramka wbrew zasadom i reset
+       urządzenia (nowy gość). Test: test-most — serwer echa widzi jeden port źródłowy przed i po powrocie portu.
+     Wspólne gniazdo na port strefy dla wielu celów („endpoint-independent mapping”) — niepotrzebne dla Discorda, a
+     zmienia regułę „gniazdo połączone z jednym adresem” (ADR 0071 pkt 3) → nie teraz; dopiero gdy raport pokaże
+     potrzebę (np. rozmowy na stronach — decyzja właściciela, DO_ZROBIENIA).
+  #2 „Brak DNS w strefie, TCP i odmowy D3 kończone ICMP” (raport: BARDZO WYSOKIE)
+     Brak resolv.conf — PRAWDA, ale bez wpływu na UDP rozmowy: adres serwera głosu przychodzi jako liczby, a nazwy
+     rozwiązuje proxy (ADR 0071, „Nie w tej wersji”). ICMP „administratively prohibited” dla TCP z pominięciem
+     przekaźnika — PRAWDA i zamierzone (ADR 0071 pkt 2); Discord na komputer nie ma zapasowej drogi głosu po TCP
+     (ICE-TCP/TURN to WebRTC przeglądarki). Odmowy D3 przy sondowaniu adresów prywatnych — nie dotyczy (bez ICE);
+     serwery głosu mają adresy publiczne. Czy moduł głosu łączy się gdzieś po TCP z pominięciem proxy — nie da się
+     rozstrzygnąć bez Discorda; ślad: wiersz „pierwsza odmowa UDP (powód …)” (nowy, krok 3) i liczniki „rozmowy co
+     minutę” w raporcie z rozmowy.
+  #3 „Brak PulseAudio (libpulse0) i sztywne virtio-snd 48 kHz stereo” (raport: WYSOKIE)
+     Brak libpulse0 i demona — PRAWDA. Że moduł głosu bez niego nie ruszy — NIEPOTWIERDZONE: moduł głosu Discorda
+     korzysta z podsystemu dźwięku WebRTC, który bez biblioteki PulseAudio przechodzi na ALSA; dźwięki powiadomień
+     Discorda i mikrofon przeglądarki działają przez tę samą ALSA strefy. Sama biblioteka bez demona nic by nie dała
+     (połączenie z serwerem dźwięku się nie uda), demon PulseAudio/PipeWire w strefie to nowa część obrazu — decyzja
+     właściciela, dopiero gdy raport pokaże „mikrofon: starty 0” przy rozmowie.
+     48 kHz stereo — PRAWDA (dzwiek_prosby.c), bez skutku: ALSA strefy przelicza mono i inne częstotliwości wtyczką
+     „plug” urządzenia domyślnego, a WebRTC sam próbuje stereo, gdy mono się nie uda.
+  #4 „Drobne błędy UDP” (raport: ŚREDNIE)
+     P_CZEKA na zawsze, gdy prośba do nadzorcy się nie wyśle — PRAWDA → POPRAWKA (krok 2): od razu odmowa i wolne
+     miejsce (nadzorca nie dostał prośby, więc odpowiedź nie przyjdzie). Utrata wszystkich przepływów przy końcu portu 4
+     — PRAWDA → poprawka z #1. Bufor 4 datagramów na start przepływu — prawda, bez skutku: IP Discovery to jeden
+     datagram, który czeka na odpowiedź. Datagram z sieci > 1472 B i fragmenty — prawda, bez skutku: pakiety głosu mają
+     kilkaset bajtów; licznik „za duże” trafia teraz do wiersza „rozmowy co minutę” (krok 3), więc raport to pokaże.
+  #5 „Pamięć, limity, zegar” (raport: NISKIE)
+     768 MiB strefy Discorda — prawda; czy moduł głosu ginie z braku pamięci, mówi raport (wiersze „pamięć klatki”,
+     „pamiec strona” VMM-a). Limity 128 TCP i 400 na 10 s — prawda, rozmowa to 1–2 przepływy. „Brak SNTP” — NIEPRAWDA:
+     K1 ma zegar z internetu od 0.9.0 (src/siec/sntp.c, czas.c; większość zgodnych serwerów), a strefa bierze czas od
+     K1.
+  Tabela „jak potwierdzić winowajcę” z raportu — trafna i zostaje (docs/komponenty/raptor-bridge.md, „Gdy coś nie
+  działa”), uzupełniona o nowe wiersze.
+
+2. Kroki (jeden PR)
+-------------------
+  [x] 1. Plan (ten plik); zamknięty plan 0.20.0 usunięty (zostaje w historii git).
+  [x] 2. Most UDP (src/strefa/udp.c): przepływy przeżywają powrót portu (to samo gniazdo, ten sam port u serwera);
+         nieudana prośba do nadzorcy → odmowa od razu. Test: test-most („po powrocie portu ten sam przepływ”).
+  [x] 3. Ślady w raporcie: VMM — „za duże” w wierszu „rozmowy co minutę”; nadzorca — „pierwsza odmowa UDP (powód N)”
+         i „odmowy UDP N” w podsumowaniu strefy.
+  [x] 4. Zegar — drugi zegar (decyzja wyglądu: asystent, do oceny właściciela): pod tarczą karta „Drugi zegar” z
+         godziną w wybranym mieście, jego UTC, różnicą względem Polski i „dziś / jutro / wczoraj”; zmiana strzałkami na
+         karcie, ← → na klawiaturze i kółkiem; wybór pamięta skarbiec (Zegar dostaje kanał do skarbca — tylko swój
+         obiekt K1_OB_MIASTO). Miasta to wiersze tabeli K1_MIASTA (k1_czas.h: odstęp od UTC i reguła czasu letniego
+         UE / USA / Australia / Nowa Zelandia — K1 nie ma bazy stref czasowych). Testy: test_przybornik (zmiany czasu
+         w 2026 sprawdzone z bazą IANA), test-m4 (strzałka zmienia miasto, wybór wraca po ponownym otwarciu).
+  [x] 5. Wydanie 0.20.5 (ten PR; scalenie do main wydaje wersję).
+
+3. Testy właściciela na sprzęcie (po wydaniu — DO_ZROBIENIA punkt 4)
+-------------------------------------------------------------------
+  Discord: rozmowa głosowa 10 minut (najlepiej przez Wi-Fi); jeśli się rozłącza albo nie łączy — od razu raport
+  (Ustawienia → Informacje → „Zapisz raport na pendrive”) i z niego: „rozmowy co minutę” (przepływy, do sieci, z sieci,
+  połączenia portu), „pierwsza odmowa UDP”, „mikrofon: …”, „pamięć klatki” strefy Discorda. Zegar: drugi zegar, kilka
+  miast, ponowne otwarcie okna.
+
+4. Później
+----------
+  Wspólne gniazdo na port strefy (endpoint-independent mapping) — gdy będzie potrzebne (rozmowy na stronach).
+  Demon dźwięku (PulseAudio / PipeWire) w strefie Discorda — tylko gdy raport pokaże, że moduł głosu nie otwiera ALSA.
+  Liczniki przekaźnika strefy (TCP z pominięciem przekaźnika) w raporcie K1 — dziś wiersze przekaźnika do logu K1 nie
+  trafiają; potrzebna droga przez VMM (nowa ramka albo linia kanału sterującego).
+  Drugi zegar: więcej miast, wybór z listy, kilka zegarów naraz — jeśli właściciel zechce.

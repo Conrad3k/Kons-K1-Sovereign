@@ -141,6 +141,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **„Pokaż w Plikach”** | Pozycja menu pliku na pulpicie: Pliki otwierają się przy pliku (zaznaczony, szczegóły z prawej). |
 | **okno wyboru pliku** (program „Wybór pliku”) | Okno K1, w którym użytkownik wybiera plik dla aplikacji, która o niego prosi; aplikacja dostaje tylko wybrany plik, nigdy listę (ADR 0030). |
 | **dostęp do pliku** | Prawo aplikacji do jednego pliku, dane przez skarbiec po geście użytkownika („Otwórz za pomocą”, podwójne kliknięcie, okno wyboru pliku); trwa, dopóki aplikacja działa. |
+| **drugi zegar** | Karta w Zegarze pod tarczą: godzina w mieście wybranym przez użytkownika (0.20.5), tylko informacja — czas K1 zostaje polski. Miasta: tabela `K1_MIASTA` (odstęp od UTC i reguła czasu letniego). Nie mówimy „strefa czasowa” — **strefa** to mikro-maszyna. |
 | **gest zgody** | Działanie użytkownika w miejscu rysowanym przez K1 (Pobierz, wybór pliku, „Otwórz za pomocą”, przeciągnięcie) — jest zgodą na przeniesienie pliku. |
 | **czytnik** | Usługa K1, która czyta pendrive z innego komputera (FAT) dla Plików — w klatce, tylko do odczytu; jedyna część K1, która czyta obcy system plików (ADR 0031). |
 | **import** | Przeniesienie pliku z pendrive'a do Plików na wyraźny wybór użytkownika („Importuj”); oryginał zostaje na pendrivie, kopia dostaje pochodzenie „z pendrive'a”. |

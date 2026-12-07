@@ -57,7 +57,8 @@
  *   The numbers never change (the profile is the owner of the application's data in skarbiec); a new application
  *   takes the next ones. Applications start on request of gui and are not restarted (the user starts them again). */
 #define K1_APLIKACJE(X)                                                                                         \
-    X(ZEGAR, 1, 4, 200, "zegar", "K1-ZEGAR", "Zegar", "Godzina i data", ZEGAR, 1, ())                           \
+    /* 0.20.5: skarbiec keeps the city of its second clock (K1_OB_MIASTO) */                                    \
+    X(ZEGAR, 1, 4, 200, "zegar", "K1-ZEGAR", "Zegar", "Godzina i data", ZEGAR, 1, (KANAL_SKARBCA))              \
     X(NOTATKI, 2, 5, 201, "notatki", "K1-NOTATKI", "Notatki", "Twoje notatki, zaszyfrowane", NOTATKI, 1,        \
       (KANAL_SKARBCA, KANAL_PLIKU))                                                                             \
     X(USTAWIENIA, 3, 6, 202, "ustawienia", "K1-USTAWIENIA", "Ustawienia", "Wygląd, ekran, mysz, bateria, hasło", \

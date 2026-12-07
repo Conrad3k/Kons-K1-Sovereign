@@ -40,6 +40,46 @@ static void t_czas(void)
     EXPECT(strcmp(k1_dzien_skrot(-1), "?") == 0);
 }
 
+/* 0.20.5: the second clock — city `klucz` at utc (values checked against the IANA database). */
+static int miasto(const char *klucz, int64_t utc, int r, int m, int d, int g, int mi, int dt, int odstep)
+{
+    struct k1_data x;
+    int i = k1_miasto_klucz(klucz, strlen(klucz));
+    return i >= 0 && k1_czas_miasta(i, utc, &x) == odstep && x.rok == r && x.miesiac == m && x.dzien == d &&
+           x.godzina == g && x.minuta == mi && x.dzien_tygodnia == dt && x.letni == (odstep != k1_miasta[i].odstep);
+}
+
+static void t_miasta(void)
+{
+    EXPECT(miasto("nowy-jork", 1772953199, 2026, 3, 8, 1, 59, 0, -300));  /* EST to the second Sunday of March */
+    EXPECT(miasto("nowy-jork", 1772953200, 2026, 3, 8, 3, 0, 0, -240));   /* EDT */
+    EXPECT(miasto("nowy-jork", 1793512799, 2026, 11, 1, 1, 59, 0, -240));
+    EXPECT(miasto("nowy-jork", 1793512800, 2026, 11, 1, 1, 0, 0, -300)); /* the first Sunday of November */
+    EXPECT(miasto("sydney", 1775318399, 2026, 4, 5, 2, 59, 0, 660));      /* southern summer ends in April */
+    EXPECT(miasto("sydney", 1775318400, 2026, 4, 5, 2, 0, 0, 600));
+    EXPECT(miasto("sydney", 1791043199, 2026, 10, 4, 1, 59, 0, 600));
+    EXPECT(miasto("sydney", 1791043200, 2026, 10, 4, 3, 0, 0, 660));
+    EXPECT(miasto("auckland", 1775311199, 2026, 4, 5, 2, 59, 0, 780));
+    EXPECT(miasto("auckland", 1775311200, 2026, 4, 5, 2, 0, 0, 720));
+    EXPECT(miasto("auckland", 1790431199, 2026, 9, 27, 1, 59, 0, 720));    /* the last Sunday of September */
+    EXPECT(miasto("auckland", 1790431200, 2026, 9, 27, 3, 0, 0, 780));
+    EXPECT(miasto("auckland", 1798714800, 2027, 1, 1, 0, 0, 5, 780));      /* already the next year */
+    EXPECT(miasto("londyn", 1774745999, 2026, 3, 29, 0, 59, 0, 0));
+    EXPECT(miasto("londyn", 1774746000, 2026, 3, 29, 2, 0, 0, 60));
+    EXPECT(miasto("delhi", 1796673600, 2026, 12, 8, 1, 30, 2, 330));       /* half an hour */
+    EXPECT(miasto("los-angeles", 1798759800, 2026, 12, 31, 15, 30, 4, -480));
+    EXPECT(miasto("kijow", 1782907200, 2026, 7, 1, 15, 0, 3, 180));
+    EXPECT(k1_miasto_klucz("nowy-jor", 8) < 0 && k1_miasto_klucz("nowy-jorkk", 10) < 0 && k1_miasto_klucz("", 0) < 0);
+    for (int i = 0; i < k1_miasta_n; i++) { /* every key found back; west to east */
+        EXPECT(k1_miasto_klucz(k1_miasta[i].klucz, strlen(k1_miasta[i].klucz)) == i);
+        EXPECT(i == 0 || k1_miasta[i].odstep >= k1_miasta[i - 1].odstep);
+    }
+    {
+        struct k1_data x;
+        EXPECT(k1_czas_miasta(-1, 0, &x) == k1_miasta[0].odstep && k1_czas_miasta(k1_miasta_n, 0, &x) == k1_miasta[0].odstep);
+    }
+}
+
 static void t_klawiatura(void)
 {
     EXPECT(k1_znak_klawisza(KEY_A, 0) == 'a');
@@ -297,6 +337,7 @@ int main(void)
 {
     t_wachlarz();
     t_czas();
+    t_miasta();
     t_klawiatura();
     t_utf8();
     t_rysowanie();

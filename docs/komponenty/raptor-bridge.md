@@ -106,7 +106,8 @@ wiersz ma zgodę **`ROZMOWY`** (Discord; strefa próbna w testach), dostaje jedn
    `ODMOWA` → ICMP. Pełny bufor do VMM-a: karta czeka w jądrze strefy (w przekaźniku nic nie ginie).
 3. VMM (`udp.c`) przyjmuje połączenie portu 4 tylko ze zgodą `ROZMOWY` (inaczej RST). **Przepływ** = (port strefy, adres,
    port); pierwszy datagram przepływu prosi nadzorcę o gniazdo (`STREFA_POLACZ` c = `K1_STREFA_UDP`, obiekt = przepływ
-   1…32) i czeka z najwyżej 4 datagramami; odmowa → ramka `ODMOWA`.
+   1…32) i czeka z najwyżej 4 datagramami; odmowa → ramka `ODMOWA` (także gdy prośba do nadzorcy się nie wysłała —
+   0.20.5: wcześniej przepływ czekał wtedy bez końca).
 4. Nadzorca: zgoda `ROZMOWY`, reguła D3 (jak TCP), limit 400 na 10 s (razem z TCP); gniazdo UDP **połączone** z adresem
    przepływu — jądro K1 przyjmuje odpowiedzi tylko od niego, nikt inny z internetu nie dotrze do strefy.
 5. Limity VMM-a: 32 przepływy (nowy bierze miejsce najdłużej bezczynnego ≥ 5 s, inaczej odmowa), 4000 datagramów/s
@@ -119,6 +120,14 @@ wiersz ma zgodę **`ROZMOWY`** (Discord; strefa próbna w testach), dostaje jedn
    Zła ramka trafia do logu z typem i długością (bez adresu i portów); VMM wypisuje liczniki rozmów co minutę, póki płyną
    datagramy („rozmowy co minutę: …”, z liczbą połączeń portu — więcej niż 1 to powroty portu; widać je w raporcie
    z Ustawień → Informacje — wiersze przekaźnika w strefie Discorda do logu nie trafiają).
+7. **Przepływy przeżywają powrót portu (0.20.5).** Do 0.20.0 koniec portu 4 zamykał też gniazda wszystkich przepływów —
+   po powrocie portu ten sam przepływ wychodził z nowego portu K1, a serwer rozmowy Discorda (zna klienta po adresie
+   i porcie z IP Discovery) przestawał wysyłać dźwięk. Teraz przepływy zostają z gniazdami (odpowiedzi z sieci w przerwie
+   giną, liczone); wszystkie kończy tylko ramka wbrew zasadom i reset urządzenia (nowy gość). Wiersz „rozmowy co minutę”
+   ma też „za duże” (datagramy z sieci > 1472 B), a nadzorca loguje pierwszą odmowę gniazda UDP osobno („pierwsza odmowa
+   UDP (powód N)”) i liczbę odmów UDP w podsumowaniu strefy. Każde gniazdo przepływu jest połączone z jednym celem — inny
+   cel tego samego portu strefy widzi inny port K1 (jak „symmetric NAT”); Discord na komputer wysyła IP Discovery i dźwięk
+   na ten sam adres i port, więc mu to nie przeszkadza (`docs/PLAN-0.20.5.txt`, „Raport a kod”).
 
 ## Granice zaufania i kto co sprawdza
 | Granica | Kto sprawdza | Co |
@@ -183,7 +192,7 @@ powiadomienia kolejek bez wyjścia z KVM). Tanie poprawki — gdy pomiar na sprz
 | żadna strona się nie ładuje | Ustawienia → Sieć: czy K1 ma adres; raport — `strefa N: połączenia N, odmowy N` i numer pierwszej odmowy | powód 3 (brak sieci) → `docs/komponenty/siec.md`; powód 2 → zgody wiersza strefy |
 | jedna strona nie działa, reszta tak | adres w sieci domowej albo „specjalny” (D3 odmawia) | strony w sieci lokalnej (drukarka, NAS) celowo nieosiągalne — D3 |
 | strony stają po dłuższym czasie | `zajęte na końcu` > 0, `bez wolnego miejsca` > 0 | wiersz stanu pierwszego zajętego miejsca (liczby stanu z tabeli wyżej) |
-| rozmowa Discorda „Rozłączono” | raport: „rozmowy co minutę: …” (liczba połączeń portu > 1 — powroty portu) | `udp.c` limity, `odrzucone` |
+| rozmowa Discorda „Rozłączono” | raport: „rozmowy co minutę: …” (liczba połączeń portu > 1 — powroty portu; „za duże”), „pierwsza odmowa UDP (powód N)” | `udp.c` limity, `odrzucone`; „mikrofon: …” (K1-DZWIEK) i „pamięć klatki” strefy |
 | strefa kończy się przy ruchu sieciowym | powód końca w log nadzorcy (kod VMM-a) | ponad kredyt = wrogi gość (`fuzz_vsock` odtwarza ramki) |
 
 ## Pułapki (już raz zapłacone)
@@ -217,4 +226,4 @@ powiadomienia kolejek bez wyjścia z KVM). Tanie poprawki — gdy pomiar na sprz
 |---|---|
 | host | `test_udp_strefy`, `fuzz_udp_strefy`, `test_pakiety`, `fuzz_pakiety` (0.14.0 krok 4: ramki portu UDP — każde pole, w częściach, dwie w buforze; pakiety karty `k1udp` — sumy kontrolne liczone niezależnie, ICMP o pakiecie i o przepływie; NEGATYWNE: fragmenty, IPv6, opcje, długości, port 0, multicast, rozgłoszenie, ICMP o ICMP); `fuzz_vsock` obejmuje port 4 · `test_przekaznik_http`, `fuzz_przekaznik_http` (0.14.0 krok 3: HTTP CONNECT w przekaźniku — zapytanie, SOCKS5 z niego, odpowiedzi łącznika; NEGATYWNE: inne metody, porty, IPv6, znaki sterujące, za długie) · `test_lacznik` (SOCKS5, DNS, D3, cele strefy pobierania), `fuzz_lacznik`, `fuzz_virtq`, **`fuzz_vsock`** (0.10.5 krok 5: pakiety gościa z dowolnymi nagłówkami, odpowiedzi nadzorcy, gniazda — para gniazd zamiast TCP, reset urządzenia; nic nie wychodzi poza bufor, miejsc nie więcej niż 128) |
 | w systemie | `t_most.c` — scenariusz `test-most.sh` (dysk `k1-test-mostu`) |
-| QEMU | **`scripts/test-most.sh`** (0.10.5 krok 5, T15): strefa próbna jest własnym klientem (`gosc/most.c`, `most_fazy.c`): 1 bajt, 3 MiB, echo 1 MiB, 48 naraz, półzamknięcia w obie strony, przerwane w połowie (klient, reset serwera, klient bez bajtu), odmowy D3 i łącznika obok udanych, nazwy; NEGATYWNE: zły SOCKS5 wprost do VMM, 140 połączeń na 128 miejsc, złośliwy gość vsock (ponad kredyt, cudzy adres — `gosc/zlosliwy.c`); liczniki gościa, serwera, VMM i nadzorcy zgodne; drugi przebieg po złośliwych; żadnego adresu w logu K1; od 0.14.0 krok 4 **UDP** (`gosc/most_udp.c`, serwer echa UDP na „routerze”): port 4 wprost — zła ramka zamyka połączenie, dobra wraca; przez kartę `k1udp` echo 1…1472 B, 8 przepływów po 20 datagramów; NEGATYWNE: sieć domowa (D3) i TCP z pominięciem przekaźnika — `EHOSTUNREACH` od razu, 40 przepływów na 32 miejsca — 8 odmów; datagramy u serwera = wysłane przez gościa. `test-sklep.sh` — aplikacja bez zgody `ROZMOWY`: port 4 odrzucony, brak karty. `test-aktualizacja-siec.sh` — strefa pobierania przez most (HTTPS); `test-discord.sh` (0.14.0 krok 3) — HTTP CONNECT przez przekaźnik i łącznik do serwera na „routerze” |
+| QEMU | **`scripts/test-most.sh`** (0.10.5 krok 5, T15): strefa próbna jest własnym klientem (`gosc/most.c`, `most_fazy.c`): 1 bajt, 3 MiB, echo 1 MiB, 48 naraz, półzamknięcia w obie strony, przerwane w połowie (klient, reset serwera, klient bez bajtu), odmowy D3 i łącznika obok udanych, nazwy; NEGATYWNE: zły SOCKS5 wprost do VMM, 140 połączeń na 128 miejsc, złośliwy gość vsock (ponad kredyt, cudzy adres — `gosc/zlosliwy.c`); liczniki gościa, serwera, VMM i nadzorcy zgodne; drugi przebieg po złośliwych; żadnego adresu w logu K1; od 0.14.0 krok 4 **UDP** (`gosc/most_udp.c`, serwer echa UDP na „routerze”): port 4 wprost — zła ramka zamyka połączenie, dobra wraca; od 0.20.5 po powrocie portu ten sam przepływ wychodzi z tego samego gniazda K1 (port u serwera echa); przez kartę `k1udp` echo 1…1472 B, 8 przepływów po 20 datagramów; NEGATYWNE: sieć domowa (D3) i TCP z pominięciem przekaźnika — `EHOSTUNREACH` od razu, 40 przepływów na 32 miejsca — 8 odmów; datagramy u serwera = wysłane przez gościa. `test-sklep.sh` — aplikacja bez zgody `ROZMOWY`: port 4 odrzucony, brak karty. `test-aktualizacja-siec.sh` — strefa pobierania przez most (HTTPS); `test-discord.sh` (0.14.0 krok 3) — HTTP CONNECT przez przekaźnik i łącznik do serwera na „routerze” |

@@ -2,7 +2,8 @@
  * row has K1_ZGODA_ROZMOWY, so it has the card k1udp (rozmowy.c) and the relay passes its datagrams. The test server on
  * QEMU's router (scripts/test-most.sh, 10.0.2.2:MOST_PORT_UDP) sends every datagram back. Checked: first the UDP port
  * itself, without the relay — a frame against the rules closes the connection, a good one comes back; then through the
- * card as a program would: echoes of 1…1472 bytes, 8 flows at once, refusals — an address of the home network (D3,
+ * card as a program would (0.20.5: a flow goes on from the same socket after the port came back — the server checks
+ * the source port): echoes of 1…1472 bytes, 8 flows at once, refusals — an address of the home network (D3,
  * nadzorca) and TCP past the relay (the relay's ICMP) end in "unreachable" at once; more flows than places — 32 echo,
  * the rest are refused. Counts only in the log. */
 #include <errno.h>
@@ -74,25 +75,17 @@ static void czekaj(const int *fds, int n, const int *ile, const size_t *dl, int 
     }
 }
 
-/* The UDP port without the relay: a bad frame closes it; a good frame comes back as DANE from the server. */
-int most_udp_surowo(void)
+/* One connection to the UDP port without the relay: frame r goes out, 1 when the server's echo comes back; then the
+ * connection is closed as the relay closes it. */
+static int surowo_echo(const struct k1_udp_ramka *r)
 {
     struct sockaddr_vm v = { .svm_family = AF_VSOCK, .svm_cid = VMADDR_CID_HOST, .svm_port = K1_UDP_PORT };
-    static const uint8_t zla[K1_UDP_NAGLOWEK] = { 7, 0, 1, 0, 2, 2, 0, 10, 0x57, 0x22, 1, 0 };
     uint8_t b[64], o[64];
-    struct k1_udp_ramka r = { K1_UDP_DANE, MOST_ROUTER, MOST_PORT_UDP, 4242, (const uint8_t *)"\x05surowo", 7 };
     struct pollfd p;
-    int zamknieta = 0, echo = 0, fd = socket(AF_VSOCK, SOCK_STREAM | SOCK_CLOEXEC, 0);
     size_t n = 0;
-    if (fd >= 0 && connect(fd, (struct sockaddr *)&v, sizeof v) == 0 && write(fd, zla, sizeof zla) == sizeof zla) {
-        p = (struct pollfd){ fd, POLLIN, 0 };
-        zamknieta = poll(&p, 1, 10000) == 1 && read(fd, b, sizeof b) <= 0;
-    }
-    if (fd >= 0)
-        close(fd);
-    fd = socket(AF_VSOCK, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    int echo = 0, fd = socket(AF_VSOCK, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (fd >= 0 && connect(fd, (struct sockaddr *)&v, sizeof v) == 0 &&
-        write(fd, b, k1_udp_zapisz(&r, b, sizeof b)) == K1_UDP_NAGLOWEK + 7) {
+        write(fd, b, k1_udp_zapisz(r, b, sizeof b)) == (ssize_t)(K1_UDP_NAGLOWEK + r->dl)) {
         struct k1_udp_ramka w;
         double koniec = most_teraz() + CZEKAJ_MS / 1000.0;
         do_serwera++;
@@ -102,14 +95,36 @@ int most_udp_surowo(void)
             if (poll(&p, 1, 500) == 1 && (c = read(fd, o + n, sizeof o - n)) > 0)
                 n += (size_t)c;
         }
-        echo = k1_udp_czytaj(o, n, 0, &w) > 0 && w.typ == K1_UDP_DANE && w.adres == MOST_ROUTER &&
-               w.port == MOST_PORT_UDP && w.nasz == 4242 && w.dl == 7 && memcmp(w.dane, r.dane, 7) == 0;
+        echo = k1_udp_czytaj(o, n, 0, &w) > 0 && w.typ == K1_UDP_DANE && w.adres == r->adres && w.port == r->port &&
+               w.nasz == r->nasz && w.dl == r->dl && memcmp(w.dane, r->dane, r->dl) == 0;
     }
     if (fd >= 0)
         close(fd);
-    loguj("most: port UDP wprost: zła ramka — %s, dobra ramka — %s", zamknieta ? "połączenie zamknięte" : "BŁĄD",
-          echo ? "echo" : "BŁĄD");
-    return zamknieta && echo;
+    return echo;
+}
+
+/* The UDP port without the relay: a bad frame closes it; a good frame comes back as DANE from the server; 0.20.5: the
+ * same flow after the port came back goes on from the same socket (the server checks it saw one source port). */
+int most_udp_surowo(void)
+{
+    struct sockaddr_vm v = { .svm_family = AF_VSOCK, .svm_cid = VMADDR_CID_HOST, .svm_port = K1_UDP_PORT };
+    static const uint8_t zla[K1_UDP_NAGLOWEK] = { 7, 0, 1, 0, 2, 2, 0, 10, 0x57, 0x22, 1, 0 };
+    const struct k1_udp_ramka r = { K1_UDP_DANE, MOST_ROUTER, MOST_PORT_UDP, 4242, (const uint8_t *)"\x05surowo", 7 };
+    const struct k1_udp_ramka r2 = { K1_UDP_DANE, MOST_ROUTER, MOST_PORT_UDP, 4242, (const uint8_t *)"\x06powrot", 7 };
+    uint8_t b[64];
+    struct pollfd p;
+    int zamknieta = 0, echo, powrot, fd = socket(AF_VSOCK, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd >= 0 && connect(fd, (struct sockaddr *)&v, sizeof v) == 0 && write(fd, zla, sizeof zla) == sizeof zla) {
+        p = (struct pollfd){ fd, POLLIN, 0 };
+        zamknieta = poll(&p, 1, 10000) == 1 && read(fd, b, sizeof b) <= 0;
+    }
+    if (fd >= 0)
+        close(fd);
+    echo = surowo_echo(&r);
+    powrot = echo && surowo_echo(&r2);
+    loguj("most: port UDP wprost: zła ramka — %s, dobra ramka — %s, po powrocie portu — %s",
+          zamknieta ? "połączenie zamknięte" : "BŁĄD", echo ? "echo" : "BŁĄD", powrot ? "echo" : "BŁĄD");
+    return zamknieta && echo && powrot;
 }
 
 /* Datagrams od..do-1 of each flow fds[0..n) that is still fine (wynik[k] >= 0). */

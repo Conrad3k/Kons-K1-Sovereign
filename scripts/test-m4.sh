@@ -268,6 +268,12 @@ sprawdz("zrzut: jasne kafelki ikon na tapecie (motyw jasny)", kafel(px, "Zegar")
 q.dwuklik(*ikony["Zegar"])
 zo = czekaj(r"K1-EKRAN: okno (\d+) \(zegar\)", czas=30)
 sprawdz("pulpit: podwójne kliknięcie ikony otwiera Zegar", czekaj(r"K1-GUI: pulpit: otwieram Zegar") and zo)
+drugi = None  # 0.20.5: the second clock — an arrow of its card changes the city, skarbiec keeps it
+if zo:
+    nm = q.klik_w("Zegar", "Następne miasto")
+    drugi = czekaj(r"K1-ZEGAR: drugi zegar: (\S+) \(zapisano\)", czas=30) if nm else None
+    sprawdz("Zegar: strzałka „Następne miasto” zmienia miasto drugiego zegara, skarbiec je zapisuje", drugi,
+            "; ".join(re.findall(r"K1-ZEGAR: drugi zegar: .*", tekst())[-2:]) or "brak")
 
 
 PASEK = r"K1-GUI: (?:pulpit gotowy|pasek zmieniony): Start (\d+),(\d+), aplikacje od (\d+),(\d+) co (\d+)"
@@ -507,6 +513,10 @@ sprawdz("okno przeciągnięte za pasek tytułu", czekaj(rf"K1-EKRAN: okno {nid} 
 klik(ax, ay)
 z = czekaj(r"K1-EKRAN: okno (\d+) \(zegar\) (\d+)x(\d+) w (\d+),(\d+)")
 sprawdz("Zegar: uruchomiony z dolnego paska", z)
+if z and drugi:
+    sprawdz("Zegar: drugi zegar po ponownym otwarciu pokazuje miasto ze skarbca",
+            czekaj(rf"K1-ZEGAR: drugi zegar: {re.escape(drugi.group(1))} \(ze skarbca\)"),
+            ostatni(r"K1-ZEGAR: drugi zegar: .*"))
 if z:
     zx, zy = int(z.group(4)), int(z.group(5))
     w, h, px = zrzut("4-zegar", gdy=lambda w, h, px: akcent(px(zx + 140, zy + 172)))
