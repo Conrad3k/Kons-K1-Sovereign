@@ -5,6 +5,43 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.11] — 2026-12-08
+
+**Szybka grafika z mniejszym narzutem.** Przeglądarka z szybką grafiką traci mniej czasu na pracę między kartą graficzną
+a strefą. Zwolnienie każdego bufora karty nie zmusza już maszyny strefy do odbudowy całej mapy pamięci — dotąd działo
+się to wiele razy na sekundę przy przewijaniu i grach. Obraz przeglądarki trafia na ekran strefy bez czekania w jedynym
+wątku jej kompozytora, a strefa rysuje w tempie ekranu laptopa: na ekranie 120 albo 144 Hz (Zephyrus) przeglądarka nie
+jest już ograniczona do 60 klatek na sekundę. Na Radeonie każda paczka pracy karty kosztuje dwa wywołania jądra mniej.
+Propozycję uproszczeń sprawdzono w kodzie i w źródłach jądra — trzy punkty odrzucono, bo psułyby wyświetlanie,
+wykrywanie zawieszeń karty albo ochronę pamięci (ADR 0088).
+
+Opis w K1: Przeglądarka z szybką grafiką ma mniejszy narzut i rysuje w tempie ekranu laptopa (także 120/144 Hz).
+
+### Zmienione
+- **Stałe okno buforów karty w pamięci maszyny strefy** (`src/strefa/gpu_mapy.c`, ADR 0088 pkt 1): obszar widoczny dla
+  gościa to jedna rezerwa niedostępnej pamięci (`PROT_NONE`, `MAP_NORESERVE`) i jedno miejsce pamięci KVM
+  (`MOST_SLOT_OKNA`) na całe życie maszyny; bufor karty mapowany `MAP_FIXED` w swoim miejscu, odmapowanie oddaje miejsce
+  rezerwie. Dotąd każdy bufor był osobnym miejscem pamięci KVM, a usunięcie miejsca czekało na wszystkie procesory
+  gościa i przy domyślnym `KVM_X86_QUIRK_SLOT_ZAP_ALL` zrzucało tablice stron całego gościa. Nieudane `MAP_FIXED` może
+  zostawić dziurę w rezerwie (`vms_abort_munmap_vmas`) — VMM próbuje najpierw `mmap` bez adresu i od razu odtwarza
+  rezerwę. Okno ma teraz 5 GiB adresów gościa (`K1_POSR_PAMIEC_MAKS` + 1 GiB; było 1 GiB — mniej niż pamięć buforów
+  pośrednika). Gość sięgający do miejsca bez bufora kończy strefę (`KVM_RUN` → `EFAULT`).
+- **Trwały syncobj płotu wyjścia amdgpu** (`src/posrednik/amd_cs.c`, pkt 2): jeden na oś kontekstu gościa, niszczony
+  z kontekstem (`amd_cs_gosc_koniec`); jądro podmienia jego płot przy każdej paczce, sync_file dalej z każdej paczki.
+- **Wyświetlacz strefy bez czekania** (`src/strefa/gosc/kms.c`, `src/strefa/kompozytor/`, pkt 3): bufor przeglądarki
+  idzie na wyświetlacz gościa przez `PAGE_FLIP` ze zdarzeniem (było blokujące `SETCRTC`: płoty i udawane wygaszanie
+  pionowe w jedynym wątku kompozytora); następny czeka na zdarzenie, bez zdarzenia przez 200 ms albo przy odmowie — po
+  staremu. `VIRTGPU_WAIT` już nie przy każdym `commit`, tylko gdy procesor czyta bufor (scena, kopia); scena czyta
+  bufor karty ładowaniem strumieniowym (SSE4.1 `MOVNTDQA`, `odczyt_strumieniem` wspólne z ekranem K1).
+- **Odświeżanie ekranu K1 do strefy** (pkt 4): `WITAJ` niesie w polu `e` odświeżanie trybu ekranu (0…`K1_HZ_MAKS`;
+  `k1_kom_ekran.c`, `test_komunikat`), VMM buduje z niego EDID (30…240 Hz, nieznane — 60; `edid.c`, `test_edid`),
+  kompozytor strefy rysuje w rytmie trybu i ogłasza go w `wl_output`.
+- **Odrzucone z propozycji** (ADR 0088): `VM_ALWAYS_VALID` (takiego bufora nie da się wydać jako dma-buf),
+  `QUERY_STATE2` tylko po błędzie (rozpoznaje kontekst winny zawieszenia karty), wyłączenie `INIT_ON_ALLOC/FREE`
+  w jądrze strefy. Odłożone — `docs/DO_ZROBIENIA.txt`, „Później”.
+
+Zysku nie widać w emulacji (QEMU) — mierzy się na sprzęcie: Zasoby i linie „pomiar strefy” / „pomiar VMM” w raporcie.
+
 ## [0.20.10] — 2026-12-07
 
 **Mniejszy pobór prądu i lepszy podział pracy procesora.** Druga karta graficzna laptopa (na Zephyrusie Radeon RX 6700S)

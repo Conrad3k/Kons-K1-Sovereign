@@ -365,7 +365,8 @@ static void *petla(void *arg)
         if (ioctl(c->fd, (int)KVM_RUN, 0) != 0) {
             if (errno == EINTR || errno == EAGAIN)
                 continue;
-            koniec("KVM_RUN nieudane");
+            /* 0.20.11 (ADR 0088): a place of the card buffers' region with no buffer in it (gpu_mapy.c) */
+            koniec(errno == EFAULT ? "KVM_RUN: gość sięgnął do pamięci bez bufora" : "KVM_RUN nieudane");
             break;
         }
         if (c->run->exit_reason == KVM_EXIT_INTERNAL_ERROR && ponow(c, &razy))

@@ -12,9 +12,13 @@
 #define EDID_DL 128u
 #define EDID_BOK_MAKS 4095u /* 12 bits of a detailed timing's active pixels */
 #define EDID_BOK_MIN 64u    /* drm_mode_detailed ignores smaller ones */
+#define EDID_HZ_MIN 30u     /* 0.20.11 (ADR 0088): the refresh of the zone's display follows K1's screen within these */
+#define EDID_HZ_MAKS 240u   /* (more: the emulated vblank of the zone's kernel wakes it more often than it is worth) */
 
-/* EDID 1.4 of one block for a display of w × h (EDID_BOK_MIN..EDID_BOK_MAKS each): 0, or -1 for another size (the zone's
- * kernel then makes its mode from the display info as before). */
-int edid_zbuduj(uint8_t e[EDID_DL], uint32_t w, uint32_t h);
+/* EDID 1.4 of one block for a display of w × h (EDID_BOK_MIN..EDID_BOK_MAKS each) refreshed hz times a second (K1's
+ * screen; 0 unknown — 60): 0, or -1 for another size (the zone's kernel then makes its mode from the display info as
+ * before). edid_hz: the refresh the timing aims at for hz. */
+int edid_zbuduj(uint8_t e[EDID_DL], uint32_t w, uint32_t h, uint32_t hz);
+uint32_t edid_hz(uint32_t hz);
 
 #endif

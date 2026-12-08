@@ -215,13 +215,9 @@ static void zastosuj(struct powierzchnia *p, struct stan_pow *s)
         scena_zmiana_powierzchni(p);
         zawartosc_pusc(p, 1);
     } else if (s->dolaczono && s->bufor != NULL && s->bufor->typ == IF_BUFFER) {
-        const struct bufor *b = s->bufor->dane;
         int r;
-        if (b->uchwyt != 0) { /* a buffer of the card: drawn to the end (0.10.9 step 6) */
-            uint64_t t0 = k1_pomiar_teraz_us();
-            dmabuf_czekaj(b->uchwyt);
-            k1_pomiar_dodaj(&pomiar_czekanie, k1_pomiar_teraz_us() - t0);
-        }
+        /* 0.20.11 (ADR 0088): a buffer of the card is not waited for here any more — the display waits for its fences
+         * itself (the zone kernel, PAGE_FLIP), the processor only before it reads it (zawartosc_obraz) */
         r = zawartosc_pokaz(p, s->bufor, s->ux0, s->uy0, s->ux1, s->uy1);
         if (r < 0)
             blad(p->o->klient, s->bufor, BLAD_PAMIEC, R_BUFOR_ODCZYT);

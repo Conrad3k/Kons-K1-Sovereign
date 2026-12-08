@@ -7,7 +7,10 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.20.10 — mniejszy pobór prądu: druga karta graficzna (Zephyrus: RX 6700S) wyłącza się, gdy jest niepotrzebna
+Stan: 0.20.11 — szybka grafika z mniejszym narzutem (ADR 0088; propozycja uproszczenia mostu sprawdzona w źródłach):
+bufory karty w jednym stałym oknie pamięci maszyny (bez zrzucania stron całej strefy przy każdym zwolnionym buforze),
+jeden płot na oś na Radeonie, obraz przeglądarki na wyświetlacz strefy bez czekania (PAGE_FLIP), strefa rysuje
+w odświeżaniu ekranu K1 (120/144 Hz na Zephyrusie). Przed nią 0.20.10 — mniejszy pobór prądu: druga karta graficzna (Zephyrus: RX 6700S) wyłącza się, gdy jest niepotrzebna
 (sterownik portów PCIe), łącza PCIe i Wi-Fi w stanach oszczędnych, planista zna rdzenie procesora (preferowane rdzenie
 Ryzena, rdzenie P/E Intela), zminimalizowane okna sesji nie rysują klatek, krótsze czekanie czynne procesorów strefy.
 Przed nią 0.20.9 — Discord: moduł rozmów się ładuje (brakowało libpulse w warstwie: pasek „instalacja uszkodzona”,
@@ -20,9 +23,10 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.10 (pobór mocy, druga karta, Wi-Fi, zminimalizowana przeglądarka), 0.20.9 (Discord: rozmowa i mikrofon; karty przeglądarki bez podglądu), 0.20.7 (logo przy starcie, nazwa sieci w okienku), 0.20.5 (rozmowa w Discordzie, drugi zegar), 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.11 (płynność przeglądarki z szybką grafiką, 120/144 Hz),
+0.20.10 (pobór mocy, druga karta, Wi-Fi, zminimalizowana przeglądarka), 0.20.9 (Discord: rozmowa i mikrofon; karty przeglądarki bez podglądu), 0.20.7 (logo przy starcie, nazwa sieci w okienku), 0.20.5 (rozmowa w Discordzie, drugi zegar), 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
 repozytorium), 0.18.1 (dźwięk i płynność przeglądarki na Zephyrusie), 0.18.0, 0.17.5, 0.16.x, 0.15.x, 0.14.8.
-Data: 2026-12-07.
+Data: 2026-12-08.
 
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -53,6 +57,14 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
     [x] Zegar: drugi zegar (godzina w wybranym mieście, tabela K1_MIASTA)
     [ ] gdy rozmowa w Discordzie dalej się urywa — raport z rozmowy (punkt 4) i następny krok według niego („Później”
         w planie 0.20.5: wspólne gniazdo na port strefy, demon dźwięku w strefie, liczniki przekaźnika w raporcie)
+
+0.20.11 (2026-12-08, prośba właściciela: propozycja uproszczenia mostu szybkiej grafiki, „nie ufaj jej na ślepo”) — bez
+planu, ADR 0088
+    [x] O1 stałe okno buforów karty (jedna rezerwa, jedno miejsce pamięci KVM), O4 trwały syncobj amdgpu, wyświetlacz
+        strefy przez PAGE_FLIP bez czekania, VIRTGPU_WAIT tylko przed odczytem procesorem, odczyt strumieniowy w scenie,
+        odświeżanie ekranu K1 w WITAJ → EDID strefy i rytm kompozytora
+    [x] odrzucone z uzasadnieniem (ADR 0088): VM_ALWAYS_VALID, QUERY_STATE2 tylko po błędzie, wyłączenie INIT_ON_*
+    [ ] odłożone — „Później” w punkcie 3
 
 0.20.10 (2026-12-07, prośba właściciela: za duży pobór mocy procesora i Radeona, najbardziej na Zephyrusie) — bez planu
     [x] jądro: PCIEPORTBUS (port nad drugą kartą może zasnąć — BOCO odcina jej prąd), PCIEASPM (zasady firmware),
@@ -179,17 +191,17 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
     [ ] filmy kartą AMD (plan 0.14.8, T13; ADR 0079 pkt 8): sterownik VA z Mesy (radeonsi) w dekoderze filmów — największa
         obca biblioteka w świecie natywnym; do tego czasu film na Radeonie gra procesorem
     [ ] z audytu szybkiej grafiki (ADR 0080, „Później”) — po pomiarze właściciela 0.15.5: karta osobna dla stref przez PRIME
-        (pełna moc RX 6700S, wybór karty w Ustawieniach); odświeżanie ekranu (120/144 Hz) do strefy i kompozytor strefy
-        bez czekania na kartę; bufory kafelkowe (DCC) w linux-dmabuf; test mostu amdgpu z prawdziwą Mesą i jego narzut
-    [ ] z raportu GPU 0.15.7 (0.16.5, „Później” — wymagają sprzętu do sprawdzenia albo większej przebudowy): stałe
-        miejsce pamięci KVM dla buforów karty (W1 — dziś osobne `KVM_SET_USER_MEMORY_REGION` na każdy bufor); tempo
-        klatek strefy od przełączenia obrazu na ekranie K1 (S2 w całości, `KLATKA_MS` 16 — drgania przy 60/120 Hz);
-        niejawna synchronizacja w strefie na Radeonie (łatka Mesy: uchwyty buforów w zgłoszeniu amdgpu); bufory
+        (pełna moc RX 6700S, wybór karty w Ustawieniach); bufory kafelkowe (DCC) w linux-dmabuf; test mostu amdgpu
+        z prawdziwą Mesą i jego narzut (odświeżanie ekranu do strefy i kompozytor bez czekania — zrobione w 0.20.11)
+    [ ] z raportu GPU 0.15.7 (0.16.5, „Później” — wymagają sprzętu do sprawdzenia albo większej przebudowy; W1 stałe
+        miejsce pamięci KVM i rytm klatek od odświeżania ekranu — zrobione w 0.20.11): tempo klatek strefy od
+        przełączenia obrazu na ekranie K1 (reszta S2); niejawna synchronizacja w strefie na Radeonie (łatka Mesy: uchwyty buforów w zgłoszeniu amdgpu); bufory
         kafelkowe i DCC; `K1_POSR_PAMIEC` zależne od karty; więcej kontekstów gościa (8 → 16) i kolejka virtio 512;
-        bez czekania kompozytora strefy na bufor karty (`dmabuf_czekaj`); bez podwójnego PRIME przy nowym buforze amdgpu
-    [ ] z raportu o akceleracji GPU (0.20.0, „Później” — przebudowa z ADR, po pomiarach 0.20.0 na sprzęcie): O1 stałe
-        okno KVM dla buforów karty, O3 bez podwójnego PRIME na AMD, O4 trwały syncobj, O5 pierścień w pamięci wspólnej
-        zamiast komunikatów, O7 tempo klatek od ekranu K1 i bez `VIRTGPU_WAIT`, G6 osobny wątek dekodera filmów, rozbicie
+        bez podwójnego PRIME przy nowym buforze amdgpu
+    [ ] z raportu o akceleracji GPU (0.20.0, „Później” — przebudowa z ADR, po pomiarach na sprzęcie; O1, O4 i większość
+        O7 — zrobione w 0.20.11, ADR 0088): O3 bez podwójnego PRIME na AMD, O5 pierścień w pamięci wspólnej zamiast
+        komunikatów (i powiadomienia kolejki mostu prosto do pośrednika), rezerwa GTT dla buforów bez miejsca w VRAM,
+        pomijanie kopii tapety, G6 osobny wątek dekodera filmów, rozbicie
         `gpu_lacze.c` na moduły, 16 kontekstów gościa i kolejka virtio 512; przełącznik „Ramka w kolorze aplikacji”
         w Ustawieniach → Wygląd — jeśli właściciel zechce wybór
     [ ] okno wyboru pliku K1 dla „Prześlij plik” na stronie (portal = D-Bus w strefie; ADR 0052 p. 14)
@@ -247,11 +259,20 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
-Jedna lista, ułożona tematami; w nawiasie wersja, która to wprowadziła. Sprawdza się na najnowszym wydaniu (dziś 0.20.10;
+Jedna lista, ułożona tematami; w nawiasie wersja, która to wprowadziła. Sprawdza się na najnowszym wydaniu (dziś 0.20.11;
 aktualizacja: Ustawienia → Aktualizacje → „Sprawdź teraz”). Potwierdzone przez właściciela: Wi-Fi (2026-11-14), pulpit z i915 na obu laptopach (2026-11-20), instalacja
 0.10.9 od nowa (2026-11-20), przeglądarka i szybka grafika na IdeaPadzie (Speedometer, 2026-11-22), filmy kartą na
 IdeaPadzie (0.13.2: YouTube 1080p płynnie, laptop bierze 12,7 W — 2026-11-28).
 [!] Raz na każdym laptopie: wirtualizacja w BIOS-ie (docs/INSTRUKCJA.md, „Uruchom na laptopie”, punkt 8) — bez niej przeglądarka nie ruszy.
+Nowe w 0.20.11:
+    [ ] Zephyrus, szybka grafika włączona: przeglądarka na całe okno — przewijanie ciężkiej strony, gra w Canvas 2D albo
+        WebGL i film 1080p płynnie, nie gorzej niż w 0.20.10; na ekranie 120/144 Hz strona https://www.testufo.com pokazuje
+        odświeżanie ekranu (dotąd 60); raport z Ustawień → Informacje po kilku minutach takiej pracy (linie „pomiar
+        strefy” i „pomiar VMM”)
+    [ ] IdeaPad (Intel), szybka grafika włączona: przeglądarka rysuje jak w 0.20.10 (60 Hz)
+    [ ] każdy laptop z szybką grafiką: menu przeglądarki, podpowiedzi i okno wyboru pliku nad stroną (wtedy strefa
+        składa obraz procesorem) — bez migania i bez czarnych pól; zmiana rozmiaru okna przeglądarki w czasie filmu
+        i zamknięcie wielu kart naraz — przeglądarka się nie zamyka
 Nowe w 0.20.10:
     [ ] pobór mocy (Zasoby → pobór mocy, na baterii, ekran o tej samej jasności): pusty pulpit i przeglądarka z jedną
         stroną — porównać z 0.20.9; Zephyrus: wentylatory ciszej, laptop chłodniejszy na pustym pulpicie

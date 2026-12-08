@@ -54,7 +54,7 @@ static void r_przywiaz(struct klient *k, struct obiekt *o, union arg *a)
 static void w_przywiaz(struct obiekt *o)
 {
     zdarzenie(o, 0, "iiiiissi", 0, 0, 0, 0, 0, "K1", "strefa", 0); /* geometry: size unknown, subpixel unknown */
-    zdarzenie(o, 1, "uiii", 3u, ekran.szer, ekran.wys, 60000);    /* mode: current | preferred, 60 Hz */
+    zdarzenie(o, 1, "uiii", 3u, ekran.szer, ekran.wys, ekran.hz * 1000); /* mode: current | preferred, mHz */
     if (o->wersja >= 2) {
         zdarzenie(o, 3, "i", 1); /* scale */
         zdarzenie(o, 2, "");     /* done */
@@ -69,7 +69,7 @@ void wyjscie_nowy_rozmiar(struct klient *k)
     struct obiekt *o = k->wyjscie;
     if (o == NULL)
         return;
-    zdarzenie(o, 1, "uiii", 3u, ekran.szer, ekran.wys, 60000); /* mode: current | preferred */
+    zdarzenie(o, 1, "uiii", 3u, ekran.szer, ekran.wys, ekran.hz * 1000); /* mode: current | preferred */
     if (o->wersja >= 2)
         zdarzenie(o, 2, ""); /* done */
 }

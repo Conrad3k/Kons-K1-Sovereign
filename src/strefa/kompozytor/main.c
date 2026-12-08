@@ -23,7 +23,9 @@
 
 #include "kompozytor.h"
 
-#define KLATKA_MS 16
+/* 0.20.11 (ADR 0088): a frame of the display at its refresh (16 ms at 60 Hz, as before) */
+#define KLATKA_MS ((uint32_t)(1000 / (ekran.hz > 0 ? ekran.hz : 60)))
+#define FLIP_CZEKAJ_MS 50 /* 0.20.11: how often the loop looks at a flip still on its way */
 #define FD_ZGLOSZEN 3 /* from gosc */
 #define PASEK_MAKS 96 /* K1_UKRYJ_PASEK: at most this many rows of the window are hidden */
 
@@ -118,7 +120,7 @@ static void petla(int g, int sfd)
 {
     uint32_t ostatnia = 0;
     for (;;) {
-        struct pollfd p[1 + KLIENCI_MAKS + 4 + 3 + 8];
+        struct pollfd p[1 + KLIENCI_MAKS + 4 + 4 + 8];
         struct klient *kl[KLIENCI_MAKS];
         unsigned n = 1, nk = 0, i, nw, ns;
         short zd;
@@ -152,10 +154,15 @@ static void petla(int g, int sfd)
             p[n++] = (struct pollfd){ schowek_fd(ns, &zd), zd, 0 };
         p[n++] = (struct pollfd){ otworz_fd(), POLLIN, 0 };      /* 0.11.0 step 3: "Otwórz w…" from the agent */
         p[n++] = (struct pollfd){ ekran_zmiany_fd(), POLLIN, 0 }; /* 0.10.5 step 4: K1 resized the window */
+        p[n++] = (struct pollfd){ ekran_flip_fd(), POLLIN, 0 }; /* 0.20.11: the flip done (negative: ignored) */
         p[n++] = (struct pollfd){ sfd, POLLIN, 0 }; /* negative: ignored */
+        if (ekran_flip_fd() >= 0 && (czekaj < 0 || czekaj > FLIP_CZEKAJ_MS))
+            czekaj = FLIP_CZEKAJ_MS; /* a flip without its event ends on time too */
         if (poll(p, n, czekaj) < 0 && errno != EINTR)
             return;
-        if ((p[n - 2].revents & POLLIN) && ekran_zmiana()) {
+        if (p[n - 2].revents & POLLIN)
+            ekran_flip_zdarzenia();
+        if ((p[n - 3].revents & POLLIN) && ekran_zmiana()) {
             kloguj("nowy rozmiar %dx%d", ekran.szer, ekran.wys);
             for (i = 0; i < KLIENCI_MAKS; i++)
                 if (klienci[i] != NULL)
@@ -164,7 +171,7 @@ static void petla(int g, int sfd)
         }
         wejscie_czas();
         dane_czas();
-        if (p[n - 3].revents & POLLIN)
+        if (p[n - 4].revents & POLLIN)
             otworz_czytaj();
         if (p[n - 1].revents & POLLIN)
             prosba_zamkniecia(sfd);

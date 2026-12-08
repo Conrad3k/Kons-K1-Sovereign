@@ -1,11 +1,14 @@
-/* K1 strefa — fast graphics: KVM memory slots, the window and the film contexts for the bridge (gpu_mapy.c). */
+/* K1 strefa — fast graphics: the host-visible region in KVM's memory, the window and the film contexts for the bridge
+ * (gpu_mapy.c). */
 #ifndef K1_STREFA_GPU_MAPY_H
 #define K1_STREFA_GPU_MAPY_H
 
 #include "gpu_most.h"
 
-int gpu_mapuj(void *ja, uint32_t slot, uint64_t gpa, int fd, uint64_t rozmiar);
-void gpu_odmapuj(void *ja, uint32_t slot, uint64_t gpa, uint64_t rozmiar);
+/* 0.20.11 (ADR 0088, O1): the region [baza, baza + dl) reserved and given to KVM as one slot — 0, or -1 */
+int gpu_okno_start(uint64_t baza, uint64_t dl);
+int gpu_mapuj(void *ja, uint32_t nr, uint64_t gpa, int fd, uint64_t rozmiar);
+void gpu_odmapuj(void *ja, uint32_t nr, uint64_t gpa, uint64_t rozmiar);
 int gpu_wyswietlacz(void *ja, const struct most_obraz *o, int fd);
 void gpu_wyswietlacz_koniec(void *ja, uint32_t res);
 int gpu_filmy_wspolna(void *ja, uint32_t k, uint64_t rozmiar, int *fd);

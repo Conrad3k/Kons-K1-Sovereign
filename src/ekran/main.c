@@ -47,6 +47,12 @@ void zglos_obraz(void)
         k1_log(TAG, "obraz na ekranie — zgłoszony nadzorcy");
 }
 
+/* 0.20.11 (ADR 0088): the screen's refresh for WITAJ e (a zone's display runs at it), within the message's range. */
+static int32_t odswiezanie(void)
+{
+    return s.tryb.vrefresh <= K1_HZ_MAKS ? (int32_t)s.tryb.vrefresh : 0;
+}
+
 /* Control channel from the supervisor: new clients. Returns 0 when it is closed. */
 static int odbierz_sterowanie(void)
 {
@@ -107,7 +113,7 @@ static int odbierz_sterowanie(void)
         return 1;
     }
     k1_log(TAG, "klient %s połączony (uid %d)", nazwa_roli(&s.kl[wolny]), (int)k.c);
-    wyslij(wolny, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, k.a, k.b, 0));
+    wyslij(wolny, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, k.a, k.b, odswiezanie()));
     if (k.a == K1_ROLA_APLIKACJA && k.b == K1_APL_USTAWIENIA) /* the modes to choose from */
         for (i = 0; i < s.n_trybow; i++)
             wyslij(wolny, k1_komunikat_nowy(K1_KOM_TRYB, (uint32_t)i + 1, s.tryby[i].hdisplay, s.tryby[i].vdisplay,
@@ -179,7 +185,7 @@ static void przestaw_tryb(void)
     k1_log(TAG, "tryb %ux%u @ %u Hz (zmiana: %.1f s)", s.tryb.hdisplay, s.tryb.vdisplay, s.tryb.vrefresh, k1_teraz() - t0);
     for (i = 0; i < MAKS_KLIENTOW; i++)
         if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
-            wyslij(i, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, s.kl[i].rola, s.kl[i].apl, 0));
+            wyslij(i, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, s.kl[i].rola, s.kl[i].apl, odswiezanie()));
     ustawienie(K1_UST_ROZDZIELCZOSC, s.tryb_nr);
 }
 

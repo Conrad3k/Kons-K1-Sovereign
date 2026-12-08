@@ -1,4 +1,4 @@
-/* K1 ekran — a row of a zone's buffer of the card read by the processor (0.18.1; odczyt.c). */
+/* K1 ekran — a row of a zone's buffer of the card read by the processor (0.18.1; odczyt.c), also in the zone's compositor. */
 #ifndef K1_ODCZYT_H
 #define K1_ODCZYT_H
 
@@ -10,5 +10,8 @@
  * processor does not cache (amdgpu) — streaming loads of whole aligned 16-byte blocks (z lies in a mapping that starts and
  * ends on a page); else plain loads. */
 void odczyt_wiersza(uint32_t *d, const uint32_t *z, int32_t n, int strumieniem);
+/* 0.20.11: the same n pixels read with streaming loads into a buffer of our own (valid until the next call); z itself
+ * without SSE4.1 or when n is out of 1..K1_ODCZYT_MAKS. Also the zone's compositor (src/strefa/kompozytor/scena.c). */
+const uint32_t *odczyt_strumieniem(const uint32_t *z, int32_t n);
 
 #endif

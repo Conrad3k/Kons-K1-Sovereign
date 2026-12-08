@@ -347,6 +347,7 @@ static void gosc_koniec(uint32_t g)
     for (uint32_t r = 1; r < K1_POSR_ZASOBY_MAKS; r++)
         if (uchwyty[r][g] != 0)
             zamknij(g, uchwyty[r][g]), uchwyty[r][g] = 0;
+    amd_cs_gosc_koniec(g); /* 0.20.11: its out-fences' syncobjs */
 }
 
 static void zwolnij(uint32_t res)

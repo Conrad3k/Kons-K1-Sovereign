@@ -106,7 +106,9 @@ skończy (pusta oś: od razu). Od 0.16.5 (raport GPU K2, S3) płot jest **przeno
 `drm_timeline` — nie kopiowany), a odpowiedzi jednej osi idą **w kolejności pytań**: jądro gościa bierze odpowiedź za
 wszystkie wcześniejsze płoty tej osi, więc pytanie bez nowej paczki czeka za poprzednimi (kolejka osi; `poll` tylko na
 pierwszym płocie każdej osi). Więcej niż `K1_POSR_PLOTY_MAKS` (256) pytań naraz: pośrednik czeka na najstarszy płot (gość
-i tak na niego czeka) — dawniej kończył się. amdgpu: gdy syncobja nie da się wydać jako sync_file (brak deskryptora),
+i tak na niego czeka) — dawniej kończył się. amdgpu: płot wyjścia to syncobj pliku kontekstu gościa — od 0.20.11 jeden na
+oś, zrobiony przy pierwszej paczce i zniszczony z kontekstem gościa (ADR 0088; jądro podmienia jego płot przy każdej
+paczce, sync_file bierze płot z tej chwili). Gdy syncobja nie da się wydać jako sync_file (brak deskryptora),
 pośrednik czeka na paczkę na miejscu (`SYNCOBJ_WAIT`), żeby jej płot nie przyszedł za wcześnie. Gdy płot się skończy, pośrednik pyta kartę, czy kontekst tej paczki był winny resetu
 (`GET_RESET_STATS`: `batch_active`); i915 przy zawieszeniu resetuje sam silnik, oznacza winny kontekst i go blokuje
 (`gt/intel_reset.c`), więc następna paczka dostaje `EIO`. Jedno i drugie = **zawieszenie**: bit kontekstu w

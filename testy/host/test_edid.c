@@ -44,7 +44,7 @@ static void t_rozmiary(void)
     unsigned i;
     for (i = 0; i < sizeof r / sizeof r[0]; i++) {
         memset(e, 0xaa, sizeof e);
-        EXPECT(edid_zbuduj(e, r[i][0], r[i][1]) == 0);
+        EXPECT(edid_zbuduj(e, r[i][0], r[i][1], 0) == 0);
         EXPECT(czytaj(e, &t) == 0);
         EXPECT(t.w == r[i][0] && t.h == r[i][1]);
         EXPECT(t.hsync_end <= t.htotal && t.vsync_end <= t.vtotal && t.zegar > 0);
@@ -52,23 +52,46 @@ static void t_rozmiary(void)
         EXPECT(e[72 + 3] == 0xfc && memcmp(e + 72 + 5, "K1 strefa\n", 10) == 0);
         EXPECT(e[90 + 3] == 0x10 && e[108 + 3] == 0x10);
     }
-    EXPECT(edid_zbuduj(e, 1366, 768) == 0 && czytaj(e, &t) == 0);
+    EXPECT(edid_zbuduj(e, 1366, 768, 0) == 0 && czytaj(e, &t) == 0);
     EXPECT(t.zegar >= 73000 && t.zegar <= 73100); /* kHz: (1366 + 160) × (768 + 30) × 60 Hz */
-    EXPECT(edid_zbuduj(e, 4095, 4095) == 0 && czytaj(e, &t) == 0 && t.zegar == 655350); /* the largest that fits */
+    EXPECT(edid_zbuduj(e, 4095, 4095, 60) == 0 && czytaj(e, &t) == 0 && t.zegar == 655350); /* the largest that fits */
+}
+
+/* 0.20.11 (ADR 0088): the refresh of K1's screen — the mode the zone's kernel makes (drm_mode_vrefresh: clock /
+ * (htotal × vtotal), rounded) runs at it; unknown → 60, outside 30..240 → the nearest end; the clock still fits. */
+static unsigned hz_trybu(const struct tryb *t)
+{
+    return (unsigned)(((uint64_t)t->zegar * 1000u + (uint64_t)t->htotal * t->vtotal / 2) / ((uint64_t)t->htotal * t->vtotal));
+}
+
+static void t_odswiezanie(void)
+{
+    static const uint32_t hz[][2] = { { 0, 60 }, { 60, 60 }, { 75, 75 }, { 120, 120 }, { 144, 144 }, { 165, 165 },
+                                      { 240, 240 }, { 360, 240 }, { 1000, 240 }, { 24, 30 }, { 1, 30 } };
+    uint8_t e[EDID_DL];
+    struct tryb t;
+    unsigned i;
+    for (i = 0; i < sizeof hz / sizeof hz[0]; i++) {
+        EXPECT(edid_hz(hz[i][0]) == hz[i][1]);
+        EXPECT(edid_zbuduj(e, 1366, 768, hz[i][0]) == 0 && czytaj(e, &t) == 0 && hz_trybu(&t) == hz[i][1]);
+        EXPECT(edid_zbuduj(e, 1920, 1200, hz[i][0]) == 0 && czytaj(e, &t) == 0 && hz_trybu(&t) == hz[i][1]);
+    }
+    EXPECT(edid_zbuduj(e, 3840, 2160, 144) == 0 && czytaj(e, &t) == 0 && t.zegar == 655350); /* too fast: the largest */
 }
 
 static void t_poza(void)
 {
     uint8_t e[EDID_DL];
-    EXPECT(edid_zbuduj(e, 4096, 768) == -1);
-    EXPECT(edid_zbuduj(e, 1366, 4096) == -1);
-    EXPECT(edid_zbuduj(e, 63, 768) == -1);
-    EXPECT(edid_zbuduj(e, 1366, 0) == -1);
+    EXPECT(edid_zbuduj(e, 4096, 768, 60) == -1);
+    EXPECT(edid_zbuduj(e, 1366, 4096, 60) == -1);
+    EXPECT(edid_zbuduj(e, 63, 768, 60) == -1);
+    EXPECT(edid_zbuduj(e, 1366, 0, 60) == -1);
 }
 
 int main(void)
 {
     t_rozmiary();
     t_poza();
+    t_odswiezanie();
     return K1_TEST_KONIEC("test_edid");
 }

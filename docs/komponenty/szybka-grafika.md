@@ -68,27 +68,35 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   nie ma szyny PCI, więc lista blokad Firefoksa nie widzi karty i bez wymuszenia trzymałaby rysowanie na procesorze.
   Z filmami kartą (`k1.filmy=1`): dekodowanie VA-API włączone, VP9 i AV1 w MSE wyłączone (strony wysyłają H.264).
 - **Kompozytor strefy** (`src/strefa/kompozytor/`): przyjmuje bufory karty przez `zwp_linux_dmabuf_v1` w wersji 4
-  (`dmabuf.c`; tylko liniowe XRGB8888 i ARGB8888, tylko z `K1_GRAFIKA=1`), czeka, aż karta skończy (`VIRTGPU_WAIT`),
+  (`dmabuf.c`; tylko liniowe XRGB8888 i ARGB8888, tylko z `K1_GRAFIKA=1`), czeka, aż karta skończy (`VIRTGPU_WAIT`) —
+  od 0.20.11 dopiero wtedy, gdy procesor ma czytać bufor (ADR 0088; na wyświetlaczu czeka jądro strefy samo),
   mapuje bufor dopiero, gdy scena go czyta (od 0.20.0 — bufor wyświetlany bez składania nie zajmuje okna mapowań VMM-a),
   nie kopiuje bufora (`zawartosc.c` — scena czyta go na miejscu, bufor wraca do przeglądarki przy następnym; dwa
   poprzednie trzymane jeszcze dwie klatki, bo ekran K1 może je pokazywać). Gdy na wierzchu jest bufor karty na cały
   wyświetlacz, sceny nie składa wcale (`bezposredni.c`): bufor przeglądarki staje się wyświetlaczem gościa (`gosc/kms.c`:
-  framebuffer z dma-bufa, `SETCRTC`; jądro strefy wysyła `SET_SCANOUT_BLOB`). Rytm klatek: 16 ms (`KLATKA_MS`).
+  framebuffer z dma-bufa, od 0.20.11 `PAGE_FLIP` ze zdarzeniem — kompozytor nie czeka na zatwierdzenie, następny bufor
+  czeka na zdarzenie; jądro strefy wysyła `SET_SCANOUT_BLOB`). Scena czyta bufor karty ładowaniem strumieniowym
+  (`MOVNTDQA`, `src/ekran/odczyt.c`). Rytm klatek: odświeżanie ekranu K1 (`WITAJ` e → EDID strefy, 30…240 Hz, nieznane —
+  60 Hz; `KLATKA_MS`), to samo w `wl_output`.
 
 ### 2. VMM strefy: urządzenie virtio-gpu z mostem
 - **Start** (`src/strefa/gpu_lacze.c`): VMM dostaje od nadzorcy kanał do pośrednika na **fd 10**. Pierwsze słowo
   pośrednika `POSR_UMIE` (rodzina karty, numer karty PCI, rewizja, wersja sterownika; amdgpu — zaraz potem `POSR_AMD`
   z `address32_hi`). Dopiero wtedy urządzenie ogłasza cechy `VIRGL`, `RESOURCE_BLOB`, `CONTEXT_INIT`, zbiór możliwości
   DRM (capset 6, 592 bajty jak `virgl_renderer_capset_drm`) i obszar pamięci widocznej dla gościa: **1 GiB od 32 GiB**
-  adresów gościa (`MOST_OKNO_BAZA`; przy pamięci gościa od 28 GiB — tuż nad nią, `most_okno_baza`). Pośrednik mówi „nie”
+  adresów gościa (`MOST_OKNO_BAZA`; przy pamięci gościa od 28 GiB — tuż nad nią, `most_okno_baza`; od 0.20.11 5 GiB —
+  `K1_POSR_PAMIEC_MAKS` buforów i pamięci wspólne). Pośrednik mówi „nie”
   albo milczy 10 s — urządzenie zostaje 2D, a strefa rysuje procesorem.
 - **Polecenia 3D** (`src/strefa/gpu_most.c`, czyste — `test_gpu_most`, `fuzz_gpu_most`): konteksty z capsetem DRM
   (najwyżej `K1_POSR_GOSCIE` = 8 — każdy proces strefy z otwartą kartą to jeden), zasoby blob tylko z pamięci karty
   (≤ 512 MiB, całe strony; blob 0 = pamięć wspólna mostu kontekstu, 4 KiB…1 MiB), `MAP_BLOB` (tylko w obszarze, nigdy na
   innym mapowaniu), `SUBMIT_3D` (strumień ≤ 1 MiB do okna pośrednika), `UNMAP`, `UNREF`. Polecenia 3D virgl — błąd.
-- **Mapowania** (`src/strefa/gpu_mapy.c`): bufor karty przychodzi od pośrednika jako dma-buf (`POSR_BUFOR`) i staje się
-  miejscem pamięci KVM w obszarze gościa — do odczytu i zapisu, **nigdy wykonywalnie** (niezmiennik 1). Najwyżej 2048
-  mapowań naraz (`MOST_MAPY_MAKS`).
+- **Mapowania** (`src/strefa/gpu_mapy.c`, ADR 0088): obszar to jedna rezerwa niedostępnej pamięci (`PROT_NONE`) i jedno
+  miejsce pamięci KVM na całe życie maszyny (`MOST_SLOT_OKNA`). Bufor karty przychodzi od pośrednika jako dma-buf
+  (`POSR_BUFOR`) i jest mapowany `MAP_FIXED` w swoim miejscu rezerwy — do odczytu i zapisu, **nigdy wykonywalnie**
+  (niezmiennik 1); odmapowanie oddaje miejsce rezerwie. KVM zrzuca wtedy tylko strony tego bufora (dotąd każdy bufor
+  był osobnym miejscem pamięci, a jego usunięcie zrzucało tablice stron całego gościa). Gość, który sięgnie do miejsca
+  bez bufora — koniec strefy (`KVM_RUN` → `EFAULT`). Najwyżej 2048 mapowań naraz (`MOST_MAPY_MAKS`).
 - **Wątek mostu**: kolejkę sterującą virtio-gpu obsługuje osobny wątek — płot może czekać na kartę, a procesor gościa
   nie może stać. Odpowiedzi idą nie po kolei (virtio na to pozwala): `SUBMIT_3D` z płotem dostaje odpowiedź dopiero po
   `POSR_PLOT_GOTOWY`. Pełne gniazdo do pośrednika to nie koniec mostu: wątek czeka do 10 s i w tym czasie czyta
@@ -196,7 +204,11 @@ Z audytów 0.15.5 i 0.16.5 — każde sprawdzone w źródłach jądra 7.x, Mesy 
 
 ## Później (`docs/DO_ZROBIENIA.txt`, punkt 3 „Strefy i przeglądarka”)
 - karta osobna dla stref przez PRIME (bufor kopiowany przez kartę do pamięci wspólnej, nie przez procesor);
-- bufory kafelkowe (modyfikatory) i potokowanie w kompozytorze strefy, odświeżanie ponad 60 Hz;
+- bufory kafelkowe (modyfikatory) i DCC, potokowanie w kompozytorze strefy (od 0.20.11 jest odświeżanie ekranu K1
+  i `PAGE_FLIP` bez czekania — ADR 0088);
+- z propozycji uproszczenia mostu (ADR 0088, odłożone): pierścień poleceń w pamięci wspólnej zamiast `SUBMIT_3D`,
+  powiadomienia kolejki mostu prosto do pośrednika, większa kolejka i 16 kontekstów gościa, leniwe wydawanie dma-bufów,
+  rezerwa GTT dla buforów bez miejsca w VRAM;
 - filmy kartą na Radeonie (dekoder VA dla amdgpu);
 - „opakowanie” (R100): lista numerów ioctl w seccomp zamiast całego typu DRM, limit czasu pracy karty na strefę,
   czyszczenie przestrzeni adresów po kontekście gościa (amdgpu), długi fuzzing.
