@@ -5,6 +5,14 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.12] — 2026-12-08
+
+<!-- k1: poprawki -->
+**Poprawki** (robot, ADR 0047): nowe wersje tego, co K1 bierze z zewnątrz — bez zmian w kodzie K1.
+
+### Zmienione
+- **Jądro Linux 7.3.8** — poprawki bezpieczeństwa i błędów (było 7.3.7).
+
 ## [0.20.11] — 2026-12-08
 
 **Szybka grafika z mniejszym narzutem.** Przeglądarka z szybką grafiką traci mniej czasu na pracę między kartą graficzną
