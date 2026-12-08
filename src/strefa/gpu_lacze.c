@@ -510,8 +510,8 @@ int gpu_lacze_start(void)
     if (k.b == K1_POSR_RODZINA_AMDGPU)
         most_amd(&gl.m, adres32);
     gl.m.okno_baza = most_okno_baza(strefa_koniec_pamieci()); /* 0.11.3: above a large guest's memory */
-    if (gpu_okno_start(gl.m.okno_baza, MOST_OKNO_DL) != 0) { /* 0.20.11 (ADR 0088, O1) */
-        k1_log(TAG, "szybka grafika: okno buforów karty w pamięci maszyny nieudane — strefa rysuje procesorem");
+    if (gpu_okno_rezerwuj(gl.m.okno_baza, MOST_OKNO_DL) != 0) { /* 0.20.11 (ADR 0088, O1); in KVM: kvm.c */
+        k1_log(TAG, "szybka grafika: rezerwa okna buforów karty nieudana (%s) — strefa rysuje procesorem", strerror(errno));
         return 0;
     }
     if (filmy_lacze_start(&filmy) == 0) /* 0.13.2 step 3 (ADR 0063): the film context, when the card decodes */

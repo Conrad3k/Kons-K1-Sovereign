@@ -5,8 +5,10 @@
 
 #include "gpu_most.h"
 
-/* 0.20.11 (ADR 0088, O1): the region [baza, baza + dl) reserved and given to KVM as one slot — 0, or -1 */
-int gpu_okno_start(uint64_t baza, uint64_t dl);
+/* 0.20.11 (ADR 0088, O1): the region [baza, baza + dl) reserved (bridge start), then given to KVM as one slot (machine
+ * created) — 0, or -1 */
+int gpu_okno_rezerwuj(uint64_t baza, uint64_t dl);
+int gpu_okno_kvm(void);
 int gpu_mapuj(void *ja, uint32_t nr, uint64_t gpa, int fd, uint64_t rozmiar);
 void gpu_odmapuj(void *ja, uint32_t nr, uint64_t gpa, uint64_t rozmiar);
 int gpu_wyswietlacz(void *ja, const struct most_obraz *o, int fd);

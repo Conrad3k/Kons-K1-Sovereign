@@ -2,10 +2,10 @@
  * 0.16.5): the host-visible region is one memory slot of the machine, the guest's display from a buffer of the card goes
  * to the window (okno_bufor.c), the film contexts to filmy_lacze.c. The functions of struct most_lacze (gpu_most.h);
  * `ja` unused.
- * 0.20.11 (ADR 0088, O1): the region is reserved once — inaccessible memory (PROT_NONE) of its whole length — and given
- * to KVM as ONE slot when the bridge starts. A buffer the guest maps is put into its place of that reservation
- * (MAP_FIXED, read-write, never executable — niezmiennik 1); unmapped, its place becomes inaccessible again. KVM sees the
- * change through the kernel's notifiers and drops only those pages. Before, each buffer was its own slot: every MAP_BLOB
+ * 0.20.11 (ADR 0088, O1): the region is reserved once — inaccessible memory (PROT_NONE) of its whole length — when the
+ * bridge starts, and given to KVM as ONE slot as soon as the machine exists. A buffer the guest maps is put into its
+ * place of that reservation (MAP_FIXED, read-write, never executable — niezmiennik 1); unmapped, its place becomes
+ * inaccessible again. KVM sees the change through the kernel's notifiers and drops only those pages. Before, each buffer was its own slot: every MAP_BLOB
  * and UNMAP_BLOB changed the machine's slots (a wait for all processors of the guest — SRCU — and, at removal, the whole
  * guest's second-level page tables thrown away: Linux 7.3 KVM_X86_QUIRK_SLOT_ZAP_ALL, on by default). A guest that
  * touches a place without a buffer gets no memory of the VMM: KVM_RUN fails (EFAULT) and the machine ends (kvm.c). */
@@ -38,19 +38,24 @@ static int zarezerwuj(uint8_t *p, uint64_t n)
     return r == (void *)p ? 0 : -1;
 }
 
-int gpu_okno_start(uint64_t b, uint64_t n)
+int gpu_okno_rezerwuj(uint64_t b, uint64_t n)
 {
-    struct kvm_userspace_memory_region r = { .slot = MOST_SLOT_OKNA, .guest_phys_addr = b, .memory_size = n };
     void *p = mmap(NULL, n, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     if (p == MAP_FAILED)
         return -1;
-    r.userspace_addr = (uint64_t)(uintptr_t)p;
-    if (ioctl(mz.vm, (int)KVM_SET_USER_MEMORY_REGION, &r) != 0) {
-        munmap(p, n);
-        return -1;
-    }
     okno = p, baza = b, dlugosc = n;
     return 0;
+}
+
+/* The reservation as one slot of the machine — right after KVM_CREATE_VM (kvm.c), which the bridge's start precedes
+ * (main.c: fd 10 is read before the VMM opens anything). Nothing reserved — 0 (the session draws with the processor). */
+int gpu_okno_kvm(void)
+{
+    struct kvm_userspace_memory_region r = { .slot = MOST_SLOT_OKNA, .guest_phys_addr = baza, .memory_size = dlugosc };
+    if (okno == MAP_FAILED)
+        return 0;
+    r.userspace_addr = (uint64_t)(uintptr_t)okno;
+    return ioctl(mz.vm, (int)KVM_SET_USER_MEMORY_REGION, &r) == 0 ? 0 : -1;
 }
 
 /* The buffer at guest address gpa: mapped read-write (never PROT_EXEC — the sandbox forbids it anyway) into its place.
