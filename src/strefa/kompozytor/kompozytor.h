@@ -255,6 +255,7 @@ struct powierzchnia {
     const uint32_t *obraz;   /* what the scene shows: piksele, or the card's buffer held (0.10.11 step 1, zawartosc.c) */
     int32_t krok;            /* of obraz, in pixels */
     int32_t obraz_przes;     /* 0.20.0: where obraz starts in `pula` while it is not mapped (zawartosc_obraz) */
+    uint32_t plot;           /* 0.20.11: the held buffer's handle until the processor waited for the card (0: done) */
     struct obiekt *trzymany; /* the held buffer's wl_buffer, released when another one replaces it (NULL: none, or the
                               * client destroyed it — its mapping stays ours in `pula` until then) */
     struct pula *pula;       /* the held buffer's mapping (a reference) */
@@ -373,6 +374,7 @@ void pula_pusc(struct pula *p);      /* bufory.c */
 struct wyswietlacz {
     uint32_t *px;
     int32_t szer, wys, krok; /* krok in pixels */
+    int32_t hz;              /* 0.20.11 (ADR 0088): its refresh — the frames of the scene and wl_output follow it */
 };
 extern struct wyswietlacz ekran;
 int ekran_start(void);                        /* 0, or -1 (logged) */
@@ -383,6 +385,11 @@ int ekran_zmiany_fd(void);                    /* 0.10.5 step 4: readable when K1
 int ekran_pokaz_bufor(int dmabuf, int32_t w, int32_t h, int32_t krok, int32_t przes);
 int ekran_pokaz_swoj(void);
 void ekran_zapomnij(int dmabuf);
+/* 0.20.11 (ADR 0088): a buffer of the card flips onto the display without waiting — the scene draws nothing while it
+ * is on its way (ekran_flip_czeka); the descriptor readable when it is done (-1: nothing on its way) */
+int ekran_flip_czeka(void);
+int ekran_flip_fd(void);
+void ekran_flip_zdarzenia(void);
 int bezposredni_rysuj(void); /* bezposredni.c: 1 — this frame the browser's buffer is the display (no scene) */
 int ekran_zmiana(void);                       /* 1: `ekran` has the new size and buffer (the scene drawn again) */
 

@@ -187,7 +187,7 @@ static void t_mapowanie(void)
            most_okno_baza(32ull << 30) == MOST_OKNO_BAZA && most_okno_baza((32ull << 30) + 1) == (33ull << 30) &&
            most_okno_baza((4ull << 30) + (253ull << 30)) == (257ull << 30));
     EXPECT(mapuj(1, 0) == VIRTIO_GPU_RESP_OK_MAP_INFO && f.ost_gpa == MOST_OKNO_BAZA &&
-           f.ost_slot == MOST_SLOT_PIERWSZY && dl == sizeof info);
+           f.ost_nr == MOST_MAPOWANIE_PIERWSZE && dl == sizeof info);
     memcpy(&info, odp, sizeof info);
     EXPECT(info.map_info == VIRTIO_GPU_MAP_CACHE_CACHED);
     EXPECT(mapuj(1, 0x8000) == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER); /* mapped already */
@@ -197,14 +197,14 @@ static void t_mapowanie(void)
     EXPECT(mapuj(2, UINT64_MAX - 4095) == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
     EXPECT(mapuj(9, 0x10000) == VIRTIO_GPU_RESP_ERR_INVALID_RESOURCE_ID);
     EXPECT(mapuj(2, 0x10000) == VIRTIO_GPU_RESP_OK_MAP_INFO && f.ost_gpa == MOST_OKNO_BAZA + 0x10000 &&
-           f.ost_slot == MOST_SLOT_PIERWSZY + 1);
+           f.ost_nr == MOST_MAPOWANIE_PIERWSZE + 1);
     memcpy(&info, odp, sizeof info);
     EXPECT(info.map_info == VIRTIO_GPU_MAP_CACHE_WC && f.zamkniete >= 1); /* the dma-buf closed: the mapping keeps it */
     EXPECT(nowy(3, 4, 3, 4096, 0) == VIRTIO_GPU_RESP_OK_NODATA);
     EXPECT(mapuj(4, 0x40000) == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER); /* not mappable */
     EXPECT(zasob(VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB, 2) == VIRTIO_GPU_RESP_OK_NODATA && f.odmapy == 1);
     EXPECT(zasob(VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB, 2) == VIRTIO_GPU_RESP_ERR_INVALID_RESOURCE_ID);
-    EXPECT(mapuj(2, 0x20000) == VIRTIO_GPU_RESP_OK_MAP_INFO && f.ost_slot == MOST_SLOT_PIERWSZY + 1); /* slot again */
+    EXPECT(mapuj(2, 0x20000) == VIRTIO_GPU_RESP_OK_MAP_INFO && f.ost_nr == MOST_MAPOWANIE_PIERWSZE + 1); /* the number again */
 }
 
 /* 0.10.11 step 2 (ADR 0051): SET_SCANOUT_BLOB — a buffer of the card as the guest's display, its dma-buf asked for once */

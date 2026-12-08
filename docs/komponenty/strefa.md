@@ -158,7 +158,8 @@ przeglądarka rysuje procesorem.
   kartę — nic nie znaczy), zasoby blob tylko z pamięci karty (`HOST3D`, bez stron gościa, całe strony, ≤ 512 MiB; blob 0 =
   pamięć wspólna mostu tego kontekstu, 4 KiB…1 MiB — memfd VMM-a → `POSR_WSPOLNA`; inne → `POSR_BLOB`), mapowanie
   (`MAP_BLOB`: tylko zasób oznaczony do mapowania, całe strony, w obszarze, nigdy na innym mapowaniu; bufor karty jako
-  dma-buf od pośrednika — `POSR_BUFOR` — zmapowany do odczytu i zapisu, **nigdy wykonywalnie**, jako miejsce pamięci KVM;
+  dma-buf od pośrednika — `POSR_BUFOR` — zmapowany do odczytu i zapisu, **nigdy wykonywalnie**, w swoim miejscu obszaru,
+  który od 0.20.11 jest jedną rezerwą i jednym miejscem pamięci KVM — ADR 0088, `gpu_mapy.c`;
   odpowiedź mówi, jak gość ma go mapować: z pamięcią podręczną albo write-combining), `SUBMIT_3D` (strumień ≤ 1 MiB,
   wielokrotność 4 → okno → `POSR_PROSBY` z numerem kontekstu gościa; z płotem odpowiedź czeka na `POSR_PLOT_GOTOWY` —
   virtio pozwala odpowiadać nie po kolei), `UNMAP`, `UNREF` (`POSR_ZWOLNIJ`), koniec kontekstu (`POSR_GOSC_KONIEC`).
@@ -177,12 +178,14 @@ przeglądarka rysuje procesorem.
 - **W strefie**: nasza Mesa (`scripts/zbuduj-mese.sh`, ADR 0049 pkt 7 — iris z `intel-virtio-experimental`, od 0.14.8
   radeonsi z `amdgpu-virtio` — ADR 0079; bez LLVM),
   kompozytor przyjmuje bufory karty (`zwp_linux_dmabuf_v1` w wersji 4, tylko z `K1_GRAFIKA=1`: liniowe XRGB8888 i
-  ARGB8888, urządzenie z „feedbacku” — `/dev/dri/renderD128`; czeka, aż karta skończy — `VIRTGPU_WAIT`; od 0.10.11
+  ARGB8888, urządzenie z „feedbacku” — `/dev/dri/renderD128`; czeka, aż karta skończy — `VIRTGPU_WAIT`, od 0.20.11
+  tylko przed odczytem procesorem (ADR 0088); od 0.10.11
   krok 1 bufora karty nie kopiuje: scena czyta go tam, gdzie jest, a kompozytor oddaje go przeglądarce dopiero, gdy
   przyjdzie następny — `zawartosc.c`; jedna kopia każdej klatki mniej; od kroku 2 trzyma też poprzednie — od 0.16.5 dwa
   (`POPRZEDNIE`), oddaje je dwie klatki później, bo ekran K1 może jeszcze pokazywać jeden z nich); od 0.10.11 krok 2, gdy na wierzchu jest bufor karty na cały
   wyświetlacz (okno przeglądarki bez menu i podpowiedzi nad nim), nie rysuje sceny — ten bufor jest wyświetlaczem gościa
-  (`bezposredni.c`, `gosc/kms.c`: framebuffer z dma-bufa, `SETCRTC`; jądro strefy wysyła `SET_SCANOUT_BLOB`),
+  (`bezposredni.c`, `gosc/kms.c`: framebuffer z dma-bufa, od 0.20.11 `PAGE_FLIP` ze zdarzeniem zamiast blokującego
+  `SETCRTC`; jądro strefy wysyła `SET_SCANOUT_BLOB`; EDID z odświeżaniem ekranu K1 — `WITAJ` e, `edid.c`),
   a `gosc` pisze w profilu `user.js` z rysowaniem kartą (bez `gfx.webrender.software`) — przy każdym starcie, w obie
   strony; od 0.15.5 (ADR 0080) też `gfx.webrender.all`, `gfx.canvas.accelerated` (z `.force-enabled`) i
   `webgl.force-enabled` (strefa nie ma szyny PCI — GfxInfo Firefoksa nie widzi karty) i daje węzły `/dev/dri/renderD*`

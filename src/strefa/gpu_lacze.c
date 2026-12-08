@@ -9,8 +9,9 @@
  *    (gpu_most.c: checked field by field, then the broker); the answer under the lock. A SUBMIT_3D with a fence waits
  *    for the broker's POSR_PLOT_GOTOWY: its chain goes back then (virtio lets the device answer out of order).
  *  - A buffer the guest maps: its dma-buf from the broker (or the memfd of a guest context's shared memory) mapped here
- *    read-write — never executable (niezmiennik 1) — and given to KVM as a memory slot at the host-visible region
- *    (gl.m.okno_baza — MOST_OKNO_BAZA or right above a large guest's memory — + the place the guest kernel chose).
+ *    read-write — never executable (niezmiennik 1) — into its place of the host-visible region (gl.m.okno_baza —
+ *    MOST_OKNO_BAZA or right above a large guest's memory — + the place the guest kernel chose); since 0.20.11 the
+ *    region is one KVM slot for the machine's whole life (gpu_mapy.c, ADR 0088).
  *  - The broker ends (its crash, a hang of the card — T15): every 3D command fails, waiting fences are answered, the
  *    machine lives — the guest's Mesa fails and Firefox draws with the processor until the session opens again.
  * The broker's messages are checked field by field (k1_kom_posrednik.c) with its UID (K1_UID_POSREDNIK_STREF + zone). */
@@ -509,6 +510,10 @@ int gpu_lacze_start(void)
     if (k.b == K1_POSR_RODZINA_AMDGPU)
         most_amd(&gl.m, adres32);
     gl.m.okno_baza = most_okno_baza(strefa_koniec_pamieci()); /* 0.11.3: above a large guest's memory */
+    if (gpu_okno_rezerwuj(gl.m.okno_baza, MOST_OKNO_DL) != 0) { /* 0.20.11 (ADR 0088, O1); in KVM: kvm.c */
+        k1_log(TAG, "szybka grafika: rezerwa okna buforów karty nieudana (%s) — strefa rysuje procesorem", strerror(errno));
+        return 0;
+    }
     if (filmy_lacze_start(&filmy) == 0) /* 0.13.2 step 3 (ADR 0063): the film context, when the card decodes */
         most_filmy(&gl.m, &filmy);
     if (pthread_create(&gl.watek, NULL, watek, NULL) != 0)

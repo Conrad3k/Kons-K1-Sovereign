@@ -14,6 +14,7 @@
 
 #include <linux/kvm.h>
 
+#include "gpu_mapy.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
 #include "strefa.h"
@@ -93,6 +94,10 @@ int kvm_maszyna(uint64_t pamiec_mib, int procesory)
             k1_log(TAG, "pamięć w KVM ponad 4 GiB: %s", strerror(errno));
             return -1;
         }
+    }
+    if (gpu_okno_kvm() != 0) { /* 0.20.11 (ADR 0088, O1): the card buffers' window, reserved by the bridge's start */
+        k1_log(TAG, "okno buforów karty w KVM: %s", strerror(errno));
+        return -1;
     }
     {
         uint64_t mapa = MAPA_TOZSAMA;
@@ -365,7 +370,8 @@ static void *petla(void *arg)
         if (ioctl(c->fd, (int)KVM_RUN, 0) != 0) {
             if (errno == EINTR || errno == EAGAIN)
                 continue;
-            koniec("KVM_RUN nieudane");
+            /* 0.20.11 (ADR 0088): a place of the card buffers' region with no buffer in it (gpu_mapy.c) */
+            koniec(errno == EFAULT ? "KVM_RUN: gość sięgnął do pamięci bez bufora" : "KVM_RUN nieudane");
             break;
         }
         if (c->run->exit_reason == KVM_EXIT_INTERNAL_ERROR && ponow(c, &razy))

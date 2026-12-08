@@ -16,6 +16,7 @@
 struct k1_klient {
     int fd;
     int32_t szer_ekranu, wys_ekranu;
+    int32_t hz_ekranu; /* 0.20.11: the screen's refresh (WITAJ e; 0 unknown) */
     int rola, aplikacja;
     int ustawienia[K1_UST_MAKS + 1];
     const char *tag;

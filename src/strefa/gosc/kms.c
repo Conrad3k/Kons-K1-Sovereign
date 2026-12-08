@@ -7,6 +7,7 @@
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <linux/netlink.h>
@@ -27,6 +28,13 @@ static struct drm_mode_modeinfo tryb_teraz;
 #define BUFORY_FB 8
 static struct { int dmabuf; uint32_t w, h, krok, przes, fb, uchwyt; } fbs[BUFORY_FB];
 static uint32_t fb_teraz; /* the framebuffer on the CRTC: fb (the dumb buffer) or one of fbs */
+/* 0.20.11 (ADR 0088): a buffer of the card goes on the display with PAGE_FLIP and an event — the zone kernel's commit
+ * waits for the buffer's fences and the (emulated) vblank in its own worker, not in the compositor's only thread as
+ * SETCRTC did. The next buffer waits for the event; a flip without one for FLIP_MAKS_MS — the blocking way again. */
+#define FLIP_MAKS_MS 200u
+static int flip_czeka;
+static uint64_t flip_od;
+static unsigned long flip_bez_zdarzenia;
 
 static int io(unsigned long req, void *arg)
 {
@@ -157,6 +165,7 @@ static int bufor(struct kms *k, const struct drm_mode_modeinfo *tryb)
     k->szer = d.width;
     k->wys = d.height;
     k->krok = d.pitch / 4;
+    k->hz = tryb->vrefresh >= 30u && tryb->vrefresh <= 240u ? tryb->vrefresh : 60u;
     for (int i = 0; i < BUFORY_FB; i++) /* the buffers of the old size: never again */
         if (fbs[i].fb != 0)
             usun_fb(i);
@@ -268,12 +277,68 @@ static uint32_t fb_bufora(int dmabuf, uint32_t w, uint32_t h, uint32_t krok, uin
     return f.fb_id;
 }
 
+static uint64_t teraz_ms(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u;
+}
+
+int kms_flip_czeka(void)
+{
+    if (!flip_czeka)
+        return 0;
+    if (teraz_ms() - flip_od < FLIP_MAKS_MS)
+        return 1;
+    if (flip_bez_zdarzenia++ < 3)
+        kms_log("ekran gościa: brak zdarzenia końca PAGE_FLIP po %u ms — następny bufor bez czekania", FLIP_MAKS_MS);
+    flip_czeka = 0;
+    return 0;
+}
+
+int kms_flip_fd(void)
+{
+    return flip_czeka ? fd : -1;
+}
+
+void kms_flip_zdarzenia(void)
+{
+    char b[256];
+    ssize_t n = read(fd, b, sizeof b);
+    for (ssize_t i = 0; n > 0 && i + (ssize_t)sizeof(struct drm_event) <= n;) {
+        struct drm_event e;
+        memcpy(&e, b + i, sizeof e);
+        if (e.length < sizeof e)
+            break;
+        if (e.type == DRM_EVENT_FLIP_COMPLETE)
+            flip_czeka = 0;
+        i += (ssize_t)e.length;
+    }
+}
+
+static int flip(uint32_t f)
+{
+    struct drm_mode_crtc_page_flip p;
+    memset(&p, 0, sizeof p);
+    p.crtc_id = crtc_id;
+    p.fb_id = f;
+    p.flags = DRM_MODE_PAGE_FLIP_EVENT;
+    if (ioctl(fd, (int)DRM_IOCTL_MODE_PAGE_FLIP, &p) != 0)
+        return -1;
+    flip_czeka = 1;
+    flip_od = teraz_ms();
+    fb_teraz = f;
+    return 0;
+}
+
 int kms_pokaz_bufor(int dmabuf, uint32_t w, uint32_t h, uint32_t krok, uint32_t przes)
 {
     uint32_t f;
     if (fd < 0 || w != tryb_teraz.hdisplay || h != tryb_teraz.vdisplay || (f = fb_bufora(dmabuf, w, h, krok, przes)) == 0)
         return -1;
-    if (na_crtc(f) != 0) {
+    if (flip(f) == 0)
+        return 0;
+    if (na_crtc(f) != 0) { /* the flip refused (EBUSY: an earlier one without its event; EINVAL): the blocking way */
         kms_log("ekran gościa: bufor karty jako wyświetlacz: SETCRTC: %s", strerror(errno));
         return -1;
     }

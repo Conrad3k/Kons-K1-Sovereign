@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "kompozytor.h"
+#include "odczyt.h"
 
 #define TLO 0xff2b2a27u /* K1's dark neutral, where no window is */
 
@@ -111,6 +112,8 @@ static void wklej(const struct powierzchnia *p, int32_t ox, int32_t oy)
     for (y = y0; y < y1; y++) {
         const uint32_t *s = obraz + (size_t)(y - oy) * (size_t)p->krok + (size_t)(x0 - ox);
         uint32_t *d = ekran.px + (size_t)y * (size_t)ekran.krok + (size_t)x0;
+        if (obraz != p->piksele) /* 0.20.11 (ADR 0088): the card's memory — write-combined on amdgpu: streaming loads */
+            s = odczyt_strumieniem(s, x1 - x0);
         if (!p->alfa) {
             for (x = 0; x < x1 - x0; x++)
                 d[x] = s[x] | 0xff000000u;
@@ -143,6 +146,8 @@ int scena_rysuj(void)
     uint64_t t0, t1;
     unsigned i;
     if (ukryta) /* 0.20.10: nobody sees it — the damage and the frame callbacks wait */
+        return 0;
+    if (ekran_flip_czeka()) /* 0.20.11: the last buffer of the card is still on its way to the display */
         return 0;
     if (z1 <= z0 || ekran.px == NULL) {
         if (!wywolania)

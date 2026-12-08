@@ -27,6 +27,7 @@ void okno_sesja(const char *nazwa); /* the session's name for the start screen (
 void okno_zmiana(uint32_t x, uint32_t y, uint32_t w, uint32_t h);
 /* The window's size: the guest's display (gpu.c: GET_DISPLAY_INFO). */
 void okno_rozmiar(uint32_t *w, uint32_t *h);
+uint32_t okno_odswiezanie(void); /* 0.20.11: the refresh of K1's screen, Hz (WITAJ; 0 unknown) — the zone's EDID */
 
 /* okno_bufor.c (0.10.11 step 2, ADR 0051): the picture from buffers of the card, without a copy; under mz.zamek */
 #include "gpu_most.h"

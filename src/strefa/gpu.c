@@ -209,13 +209,14 @@ uint32_t gpu_odp_dl(uint32_t wynik)
                                                     : (uint32_t)sizeof(struct virtio_gpu_ctrl_hdr);
 }
 
-/* GET_EDID of scanout 0 (the only one): the EDID of the window's size now; another scanout or a size the EDID cannot
+/* GET_EDID of scanout 0 (the only one): the EDID of the window's size now (0.20.11: at the refresh of K1's screen);
+ * another scanout or a size the EDID cannot
  * hold — an error, and the zone's kernel makes its mode from the display info. */
 static uint32_t edid(const struct virtio_gpu_cmd_get_edid *g, struct virtio_gpu_resp_edid *e)
 {
     uint32_t w, h;
     okno_rozmiar(&w, &h);
-    if (g->scanout != 0 || edid_zbuduj(e->edid, w, h) != 0)
+    if (g->scanout != 0 || edid_zbuduj(e->edid, w, h, okno_odswiezanie()) != 0)
         return VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER;
     e->size = EDID_DL;
     return VIRTIO_GPU_RESP_OK_EDID;

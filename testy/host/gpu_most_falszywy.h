@@ -10,7 +10,7 @@ static struct {
     int odp;                           /* what the broker answers (0, K1_POSR_BLAD_*, MOST_PADL) */
     uint32_t prosby, ost_dl, ost_gosc, blobs, bufory, zwolnione, ploty, konce, mapy, odmapy, zamkniete;
     uint64_t ost_blob, ost_gpa;
-    uint32_t ost_slot;
+    uint32_t ost_nr;
     int fd;
     int obraz_odp, obraz_fd;           /* 0.10.11 step 2: what the window answers; the fd it was given last */
     uint32_t obrazy, obrazy_brak, obrazy_koniec, ost_obraz_res;
@@ -66,15 +66,15 @@ static void f_zamknij(void *ja, int fd)
     (void)ja, (void)fd;
     f.zamkniete++;
 }
-static int f_mapuj(void *ja, uint32_t slot, uint64_t gpa, int fd, uint64_t rozmiar)
+static int f_mapuj(void *ja, uint32_t nr, uint64_t gpa, int fd, uint64_t rozmiar)
 {
     (void)ja, (void)fd, (void)rozmiar;
-    f.mapy++, f.ost_slot = slot, f.ost_gpa = gpa;
+    f.mapy++, f.ost_nr = nr, f.ost_gpa = gpa;
     return 0;
 }
-static void f_odmapuj(void *ja, uint32_t slot, uint64_t gpa, uint64_t rozmiar)
+static void f_odmapuj(void *ja, uint32_t nr, uint64_t gpa, uint64_t rozmiar)
 {
-    (void)ja, (void)slot, (void)gpa, (void)rozmiar;
+    (void)ja, (void)nr, (void)gpa, (void)rozmiar;
     f.odmapy++;
 }
 static int f_obraz(void *ja, const struct most_obraz *o, int fd)

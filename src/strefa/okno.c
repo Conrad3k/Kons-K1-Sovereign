@@ -104,6 +104,11 @@ void okno_rozmiar(uint32_t *w, uint32_t *h)
     *h = wys;
 }
 
+uint32_t okno_odswiezanie(void)
+{
+    return kl.hz_ekranu > 0 ? (uint32_t)kl.hz_ekranu : 0;
+}
+
 int okno_fd(void)
 {
     return kl.fd;

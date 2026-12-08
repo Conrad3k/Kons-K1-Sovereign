@@ -106,7 +106,8 @@ enum k1_komunikat_typ {
                                  * 1..K1_DEK_MAKS_H; + 1 sealed memfd of a × b pixels from dekoder — the wallpaper */
 
     /* ekran → client */
-    K1_KOM_WITAJ = 30,      /* obiekt=0, a,b = screen width,height, c=rola, d=aplikacja */
+    K1_KOM_WITAJ = 30,      /* obiekt=0, a,b = screen width,height, c=rola, d=aplikacja, e = the screen's refresh in Hz
+                             * (0.20.11: 0..K1_HZ_MAKS, 0 unknown — a zone's display takes it, ADR 0088) */
     K1_KOM_WSKAZNIK = 31,   /* obiekt=surface (0: outside the client's surfaces), a,b = x,y, c=K1_WSK_*, d=button,
                              * e=K1_MOD_* bits held (0.8.2 step 6: Ctrl+click, Shift+click) */
     K1_KOM_KLAWISZ = 32,    /* obiekt=surface, a=Linux key code, b=0 up/1 down/2 repeat, c=K1_MOD_* bits; Shift, Ctrl,
@@ -813,6 +814,7 @@ enum k1_wifi_zdarzenie {
 #define K1_POW_MAKS_BOK 4096  /* max width/height of one surface */
 #define K1_POZ_MIN (-4096)    /* panel position range */
 #define K1_POZ_MAKS 8192
+#define K1_HZ_MAKS 1000 /* WITAJ e: the screen's refresh, Hz */
 /* OKNO: an application window; PANEL: a panel of the shell or the password screen, above the windows;
  * PULPIT (0.7.5): the shell's desktop layer (icons) — one, at 0,0, right above the wallpaper and below the
  * windows, catching the pointer in every pixel. */

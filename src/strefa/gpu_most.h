@@ -3,8 +3,8 @@
  * (Mesa, iris with intel-virtio): it opens a virtio-gpu context with the capset DRM (one per process of the zone that
  * opens the card), sends the bridge's requests in SUBMIT_3D, creates buffers as blob resources and maps them into its
  * memory (the host-visible region). This module checks every command field by field and turns it into what the broker
- * and the machine's memory do — through struct most_lacze (gpu_lacze.c: the broker's channel, the window, KVM's memory
- * slots; the host test: a fake). The requests inside SUBMIT_3D are not read here: the broker copies and checks them.
+ * and the machine's memory do — through struct most_lacze (gpu_lacze.c: the broker's channel, the window, the region in
+ * KVM's memory — gpu_mapy.c; the host test: a fake). The requests inside SUBMIT_3D are not read here: the broker copies and checks them.
  * Pure (no system calls of its own): tested on the host (test_gpu_most), fuzzed (fuzz_gpu_most).
  * Trust: the guest is hostile — a command no honest driver sends gets an error reply (the guest's Mesa fails, Firefox
  * draws with the processor), a command shorter than its structure ends the machine (as every device). A buffer is
@@ -25,9 +25,12 @@
 #define MOST_OKNO_BAZA (32ull << 30) /* the host-visible region (virtio-gpu shm id 1) in guest addresses: here for a guest
                                       * up to 28 GiB (below 36 bits: X230), else right above its memory (0.11.3:
                                       * most_okno_baza — a guest of 32 GiB and more would overlap it) */
-#define MOST_OKNO_DL (1ull << 30)    /* its length: K1_POSR_PAMIEC of buffers + the shared memories, with room */
-#define MOST_MAPY_MAKS 2048u         /* buffers mapped at once (each a memory slot of KVM) */
-#define MOST_SLOT_PIERWSZY 2u        /* KVM's slots 0, 1: the guest's memory (kvm.c) */
+/* its length: the largest limit of a zone's buffers (K1_POSR_PAMIEC_MAKS) + the shared memories, with room — 0.20.11
+ * (ADR 0088): the region is one reservation and one KVM slot (gpu_mapy.c), so its length costs nothing; it was 1 GiB */
+#define MOST_OKNO_DL (K1_POSR_PAMIEC_MAKS + (1ull << 30))
+#define MOST_MAPY_MAKS 2048u        /* buffers mapped at once */
+#define MOST_MAPOWANIE_PIERWSZE 1u  /* the numbers of the mappings (0: not mapped) */
+#define MOST_SLOT_OKNA 2u           /* the region's KVM slot (0, 1: the guest's memory — kvm.c) */
 #define MOST_ODP_MAKS 640u           /* the longest reply (the capset: 24 + 592) */
 #define MOST_SUBMIT 32u              /* struct virtio_gpu_cmd_submit: the header and the stream's size */
 #define MOST_POLECENIE_MAKS (MOST_SUBMIT + K1_POSR_PROSBY_BAJTY) /* the longest command: SUBMIT_3D with its stream */
@@ -78,8 +81,8 @@ struct most_lacze {
     void (*plot)(void *ja, uint32_t gosc, uint32_t pierscien, uint64_t nr);  /* POSR_PLOT */
     void (*gosc_koniec)(void *ja, uint32_t gosc);                            /* POSR_GOSC_KONIEC */
     void (*zamknij)(void *ja, int fd);                                       /* a descriptor of ours goes */
-    int (*mapuj)(void *ja, uint32_t slot, uint64_t gpa, int fd, uint64_t rozmiar); /* 0, or -1: not mapped */
-    void (*odmapuj)(void *ja, uint32_t slot, uint64_t gpa, uint64_t rozmiar);
+    int (*mapuj)(void *ja, uint32_t nr, uint64_t gpa, int fd, uint64_t rozmiar); /* 0, or -1: not mapped */
+    void (*odmapuj)(void *ja, uint32_t nr, uint64_t gpa, uint64_t rozmiar);
     /* 0.10.11 step 2: the guest shows buffer o (its dma-buf fd, ours: borrowed for the call) — 0, or -1: the window
      * cannot (bigger than it); o NULL: the guest shows no buffer of the card any more. obraz_koniec: buffer res is gone. */
     int (*obraz)(void *ja, const struct most_obraz *o, int fd);
@@ -99,7 +102,7 @@ struct most_zasob {
     uint8_t mapa;     /* VIRTIO_GPU_MAP_CACHE_* of its mapping */
     uint8_t mapowalny;
     int fd;           /* MOST_WSPOLNA: the memfd (ours); MOST_BUFOR: its dma-buf once the guest showed it (0.10.11) */
-    uint32_t slot;    /* mapped: its KVM slot (0: not mapped) */
+    uint32_t nr;      /* mapped: the number of its mapping (0: not mapped) */
     uint64_t rozmiar, gpa;
 };
 
@@ -114,7 +117,7 @@ struct most {
     struct most_capset caps;
     uint32_t ctx[K1_POSR_GOSCIE + 1]; /* the guest's virtio-gpu context of each guest context (0: free) */
     struct most_zasob zasoby[K1_POSR_ZASOBY_MAKS];
-    uint16_t sloty[MOST_MAPY_MAKS];  /* the resource mapped in each slot (0: free; 0.20.0 — O6) */
+    uint16_t mapowane[MOST_MAPY_MAKS]; /* the resource of each mapping's number (0: free; 0.20.0 — O6) */
     uint64_t okno_baza;               /* the host-visible region's guest address (most_okno_baza; most_start: the
                                        * smallest, MOST_OKNO_BAZA) */
     int padl;                         /* the broker ended (a crash, a hang): every 3D command fails, fences are done */

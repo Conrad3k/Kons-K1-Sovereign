@@ -79,6 +79,7 @@ int k1_odbierz_fd(struct k1_klient *k, struct k1_powierzchnia **pow, int n, stru
             k->nowy_rozmiar = k->szer_ekranu != 0 && (k->szer_ekranu != m->a || k->wys_ekranu != m->b);
             k->szer_ekranu = m->a;
             k->wys_ekranu = m->b;
+            k->hz_ekranu = m->e;
         }
         if (m->typ == K1_KOM_TRYB) {
             k->tryby[m->obiekt].szer = m->a;

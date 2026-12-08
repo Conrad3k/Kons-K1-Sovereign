@@ -4,14 +4,15 @@
 #include "edid.h"
 
 /* The blanking of the timing: any the zone's kernel accepts (a display that does not exist; only the active part
- * matters). The pixel clock follows 60 Hz while it fits in 16 bits of 10 kHz, else the largest that fits. */
+ * matters). The pixel clock follows the refresh of K1's screen (0.20.11, ADR 0088: EDID_HZ_MIN..EDID_HZ_MAKS, 60 Hz when
+ * unknown) while it fits in 16 bits of 10 kHz, else the largest that fits. */
 #define H_WYG 160u
 #define H_PRZED 48u
 #define H_SYNC 32u
 #define V_WYG 30u
 #define V_PRZED 3u
 #define V_SYNC 5u
-#define ODSWIEZANIE 60u
+#define ODSWIEZANIE 60u /* K1's screen's refresh unknown */
 #define PX_NA_CM 38u /* about 96 dpi: the size in mm / cm only for the record */
 
 static void opis_nazwa(uint8_t *d)
@@ -30,9 +31,14 @@ static void opis_pusty(uint8_t *d)
     d[3] = 0x10; /* dummy descriptor */
 }
 
-static void taktowanie(uint8_t *d, uint32_t w, uint32_t h)
+uint32_t edid_hz(uint32_t hz)
 {
-    uint64_t zegar = (uint64_t)(w + H_WYG) * (h + V_WYG) * ODSWIEZANIE / 10000u;
+    return hz == 0 ? ODSWIEZANIE : hz < EDID_HZ_MIN ? EDID_HZ_MIN : hz > EDID_HZ_MAKS ? EDID_HZ_MAKS : hz;
+}
+
+static void taktowanie(uint8_t *d, uint32_t w, uint32_t h, uint32_t hz)
+{
+    uint64_t zegar = (uint64_t)(w + H_WYG) * (h + V_WYG) * edid_hz(hz) / 10000u;
     uint32_t mm_w = w * 10u / PX_NA_CM, mm_h = h * 10u / PX_NA_CM;
     if (zegar > 0xffffu)
         zegar = 0xffffu;
@@ -55,7 +61,7 @@ static void taktowanie(uint8_t *d, uint32_t w, uint32_t h)
     d[17] = 0x1e; /* digital separate sync, both positive, not interlaced, not stereo */
 }
 
-int edid_zbuduj(uint8_t e[EDID_DL], uint32_t w, uint32_t h)
+int edid_zbuduj(uint8_t e[EDID_DL], uint32_t w, uint32_t h, uint32_t hz)
 {
     static const uint8_t naglowek[8] = { 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00 };
     uint8_t suma = 0;
@@ -74,7 +80,7 @@ int edid_zbuduj(uint8_t e[EDID_DL], uint32_t w, uint32_t h)
     e[23] = 120;  /* gamma 2.2 */
     e[24] = 0x02; /* the first detailed timing is the preferred (native) mode */
     memset(e + 38, 0x01, 16); /* no standard timings */
-    taktowanie(e + 54, w, h);
+    taktowanie(e + 54, w, h, hz);
     opis_nazwa(e + 72);
     opis_pusty(e + 90);
     opis_pusty(e + 108);

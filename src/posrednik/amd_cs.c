@@ -2,9 +2,12 @@
  * virglrenderer's amdgpu_ccmd_cs_submit (the pattern): the chunks are built anew in our memory — the IBs and the
  * dependencies copied, the buffers' list and the user fence with the buffers' handles in the guest context's own file,
  * and an out-fence K1 asks for itself (a syncobj of that file, exported as a sync_file for plot.c — the timeline
- * ring_idx of the guest). The guest's syncobjs never come here (Mesa turns them into virtio-gpu's own). A context the
- * card reset (ECANCELED): when it was guilty, fast graphics of the zone ends (T15, S39); else the guest context is told
- * its context is lost (async_error) and makes a new one. */
+ * ring_idx of the guest). 0.20.11 (ADR 0088, O4): one syncobj per guest context and timeline, made at its first
+ * submission and kept until the guest context ends (amd_cs_gosc_koniec) — the kernel replaces its fence at each
+ * submission (drm_syncobj_replace_fence) and the sync_file takes the fence of that moment; before, every submission
+ * made and destroyed its own (two calls of the kernel more each time). The guest's syncobjs never come here (Mesa
+ * turns them into virtio-gpu's own). A context the card reset (ECANCELED): when it was guilty, fast graphics of the
+ * zone ends (T15, S39); else the guest context is told its context is lost (async_error) and makes a new one. */
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
@@ -20,6 +23,7 @@
 static struct drm_amdgpu_bo_list_entry bo[K1_POSR_EXEC_BUFORY_MAKS];
 static struct drm_amdgpu_cs_chunk_ib ib[K1_POSR_AMD_IB_MAKS];
 static struct drm_amdgpu_cs_chunk_dep zal[K1_POSR_AMD_ZALEZNOSCI_MAKS];
+static uint32_t trwale[K1_POSR_GOSCIE + 1][K1_POSR_AMD_PIERSCIEN_MAKS + 1]; /* the out-fences' syncobjs (0: none yet) */
 
 static int plik(uint32_t g)
 {
@@ -98,30 +102,50 @@ static int czekaj_na_plot(uint32_t g, uint32_t uchwyt)
     return karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_WAIT, &w) == 0 ? 0 : -1;
 }
 
+/* The syncobj of g's timeline r (made the first time), 0: none (no memory, a timeline out of range). */
+static uint32_t trwaly(uint32_t g, uint32_t r)
+{
+    struct drm_syncobj_create so = { 0 };
+    if (g < 1 || g > K1_POSR_GOSCIE || r > K1_POSR_AMD_PIERSCIEN_MAKS)
+        return 0;
+    if (trwale[g][r] == 0 && karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_CREATE, &so) == 0)
+        trwale[g][r] = so.handle;
+    return trwale[g][r];
+}
+
+void amd_cs_gosc_koniec(uint32_t g)
+{
+    for (uint32_t r = 0; g >= 1 && g <= K1_POSR_GOSCIE && r <= K1_POSR_AMD_PIERSCIEN_MAKS; r++)
+        if (trwale[g][r] != 0) {
+            struct drm_syncobj_destroy sd = { .handle = trwale[g][r] };
+            karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_DESTROY, &sd);
+            trwale[g][r] = 0;
+        }
+}
+
 /* The submission with an out-fence; 0: the fence went to plot.c. */
 static int32_t zglos(uint32_t g, const struct k1_posr_amd_cs_submit *s, struct drm_amdgpu_cs_chunk *kaw, uint64_t *wsk,
                      uint32_t n)
 {
-    struct drm_syncobj_create so = { 0 };
-    struct drm_syncobj_destroy sd = { 0 };
+    uint32_t so = trwaly(g, s->ring_idx);
     struct drm_syncobj_handle sf = { 0 };
     struct drm_amdgpu_cs_chunk_sem sem = { 0 };
     union drm_amdgpu_cs cs = { 0 };
     int32_t ret;
-    if (karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_CREATE, &so) != 0)
+    if (so == 0)
         return -ENOMEM;
-    sem.handle = so.handle;
+    sem.handle = so;
     kaw[n].chunk_id = AMDGPU_CHUNK_ID_SYNCOBJ_OUT, kaw[n].length_dw = sizeof sem / 4;
     kaw[n].chunk_data = (uintptr_t)&sem, wsk[n] = (uintptr_t)&kaw[n];
     cs.in.ctx_id = s->ctx_id, cs.in.num_chunks = n + 1, cs.in.chunks = (uintptr_t)wsk;
     ret = -karta_ioctl_fd(plik(g), DRM_IOCTL_AMDGPU_CS, &cs);
     if (ret == 0) {
-        sf.handle = so.handle, sf.flags = DRM_SYNCOBJ_HANDLE_TO_FD_FLAGS_EXPORT_SYNC_FILE, sf.fd = -1;
+        sf.handle = so, sf.flags = DRM_SYNCOBJ_HANDLE_TO_FD_FLAGS_EXPORT_SYNC_FILE, sf.fd = -1;
         if (karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_HANDLE_TO_FD, &sf) == 0 && sf.fd >= 0) {
             plot_nowy(g, s->ring_idx, sf.fd, s->ctx_id);
         } else { /* 0.16.5 (the GPU report): no sync_file (no fd left) — the batch is waited for here, so that its
                   * fence is never answered before the card finished it (an older fence of the timeline would be) */
-            if (czekaj_na_plot(g, so.handle) != 0) { /* 0.20.0 (the GPU report, G1): never forever */
+            if (czekaj_na_plot(g, so) != 0) { /* 0.20.0 (the GPU report, G1): never forever */
                 k1_log(TAG, "gość %u: zgłoszenie bez płotu nie skończyło się w %d s — jak zawieszenie karty", g,
                        CZEKAJ_S);
                 zawieszona = 1;
@@ -129,8 +153,6 @@ static int32_t zglos(uint32_t g, const struct k1_posr_amd_cs_submit *s, struct d
             plot_nowy(g, s->ring_idx, -1, s->ctx_id); /* -1: the timeline has nothing left to wait for */
         }
     }
-    sd.handle = so.handle;
-    karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_DESTROY, &sd);
     return ret;
 }
 

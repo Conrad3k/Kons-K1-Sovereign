@@ -116,6 +116,7 @@ void zawartosc_pusc(struct powierzchnia *p, int zwolnij)
     free(p->piksele);
     p->piksele = NULL;
     p->obraz = NULL;
+    p->plot = 0;
     p->szer = p->wys = p->krok = 0;
 }
 
@@ -126,7 +127,8 @@ void zawartosc_bufor_znika(struct obiekt *bo)
         struct obiekt *x = &bo->klient->obiekty[j];
         struct powierzchnia *p = x->typ == IF_SURFACE ? x->dane : NULL;
         if (p != NULL && p->trzymany == bo)
-            p->trzymany = NULL; /* nothing to release; the mapping (p->pula) stays until another buffer */
+            p->trzymany = NULL, p->plot = 0; /* nothing to release or wait for (its handle goes); the mapping (p->pula)
+                                              * stays until another buffer */
         for (int i = 0; p != NULL && i < POPRZEDNIE; i++)
             if (p->poprzedni[i] == bo)
                 p->poprzedni[i] = NULL;
@@ -140,6 +142,12 @@ static const uint32_t NIEZMAPOWANY[1];
 
 const uint32_t *zawartosc_obraz(struct powierzchnia *p)
 {
+    if (p->plot != 0) { /* 0.20.11: the card drew it to the end before the processor reads it (0.10.9 step 6) */
+        uint64_t t0 = k1_pomiar_teraz_us();
+        dmabuf_czekaj(p->plot);
+        k1_pomiar_dodaj(&pomiar_czekanie, k1_pomiar_teraz_us() - t0);
+        p->plot = 0;
+    }
     if (p->obraz != NIEZMAPOWANY)
         return p->obraz;
     if (p->pula == NULL || dmabuf_mapuj(p->pula) != 0)
@@ -167,6 +175,7 @@ static void trzymaj(struct powierzchnia *p, struct obiekt *bo, const struct bufo
     free(p->piksele);
     p->piksele = NULL;
     p->obraz_przes = b->przes;
+    p->plot = b->uchwyt;
     p->obraz = b->pula->mapa != NULL ? (const uint32_t *)(const void *)(b->pula->mapa + (size_t)b->przes)
                                      : NIEZMAPOWANY; /* 0.20.0 (O2): mapped when the scene reads it */
     p->krok = b->krok / 4;
@@ -202,6 +211,9 @@ int zawartosc_pokaz(struct powierzchnia *p, struct obiekt *bo, int32_t ux0, int3
         p->obraz = NULL;
     }
     pusc_trzymany(p, 1);
+    p->plot = 0;
+    if (b->uchwyt != 0) /* 0.20.11: a buffer of the card copied at once (its layout odd): drawn to the end first */
+        dmabuf_czekaj(b->uchwyt);
     t0 = k1_pomiar_teraz_us();
     r = kopiuj(p, b, ux0, uy0, ux1, uy1);
     k1_pomiar_dodaj(&pomiar_kopia, k1_pomiar_teraz_us() - t0);

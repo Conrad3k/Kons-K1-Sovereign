@@ -243,9 +243,9 @@ $(BIN)/gosc: $(GOSC) $(wildcard src/strefa/gosc/*.h) src/wspolne/k1_pliki_strefy
 	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -o $@ $(GOSC) $(LDFLAGS_K1)
 # 0.10.0 step 2 (ADR 0043): the browser zone's own programs — the Wayland compositor (with gosc's display, kms.c) and
 # the relay of the browser's connections; they run inside the machine, built like gosc
-KOMPOZYTOR := $(sort $(wildcard src/strefa/kompozytor/*.c)) src/strefa/gosc/kms.c src/wspolne/k1_pomiar.c src/wspolne/k1_schowek.c
-$(BIN)/kompozytor: $(KOMPOZYTOR) $(wildcard src/strefa/kompozytor/*.h) src/strefa/gosc/kms.h src/wspolne/k1_pomiar.h | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -Isrc/strefa/gosc -o $@ $(KOMPOZYTOR) $(LDFLAGS_K1)
+KOMPOZYTOR := $(sort $(wildcard src/strefa/kompozytor/*.c)) src/strefa/gosc/kms.c src/ekran/odczyt.c src/wspolne/k1_pomiar.c src/wspolne/k1_schowek.c
+$(BIN)/kompozytor: $(KOMPOZYTOR) $(wildcard src/strefa/kompozytor/*.h) src/strefa/gosc/kms.h src/ekran/odczyt.h src/wspolne/k1_pomiar.h | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/strefa/gosc -Isrc/ekran -o $@ $(KOMPOZYTOR) $(LDFLAGS_K1)
 PRZEKAZNIK := $(sort $(wildcard src/strefa/przekaznik/*.c)) src/wspolne/k1_udp_strefy.c src/wspolne/k1_siec.c
 $(BIN)/przekaznik: $(PRZEKAZNIK) $(wildcard src/strefa/przekaznik/*.h) src/wspolne/k1_udp_strefy.h src/wspolne/k1_siec.h | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(PRZEKAZNIK) $(LDFLAGS_K1)

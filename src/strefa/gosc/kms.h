@@ -7,6 +7,7 @@
 struct kms {
     uint32_t *px;
     uint32_t szer, wys, krok; /* krok in pixels */
+    uint32_t hz;              /* 0.20.11: the mode's refresh (the EDID follows K1's screen; 60 when the mode has none) */
 };
 int kms_start(struct kms *k);                                  /* 0, or -1 (logged with kms_log) */
 /* 0.10.5 step 4: K1 gave the zone's window a new size — the zone kernel says so with a hotplug event (uevent). The
@@ -21,6 +22,11 @@ void kms_pokaz(uint32_t x, uint32_t y, uint32_t w, uint32_t h); /* this rectangl
 int kms_pokaz_bufor(int dmabuf, uint32_t w, uint32_t h, uint32_t krok, uint32_t przes);
 int kms_pokaz_swoj(void);
 void kms_zapomnij(int dmabuf);
+/* 0.20.11 (ADR 0088): kms_pokaz_bufor flips without waiting. kms_flip_czeka: 1 while the flip is on its way (show
+ * nothing else yet); kms_flip_fd: readable when it is done (-1: nothing on its way); then kms_flip_zdarzenia. */
+int kms_flip_czeka(void);
+int kms_flip_fd(void);
+void kms_flip_zdarzenia(void);
 void kms_log(const char *fmt, ...) __attribute__((format(printf, 1, 2))); /* each program its own */
 
 #endif

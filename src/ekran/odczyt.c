@@ -4,7 +4,8 @@
  * MOVNTDQA) take a whole line of 64 bytes at once into the processor's streaming buffer — the way the kernel reads such
  * memory (drm_memcpy_from_wc). The row goes into our own cached copy first, then into the scene, opaque. Only aligned
  * 16-byte blocks are read: the first and the last stay inside the mapping (it starts and ends on a page). Without SSE4.1
- * (or another card: i915, the test broker's memfd — cached memory) the plain loop. Pure: host test test_odczyt. */
+ * (or another card: i915, the test broker's memfd — cached memory) the plain loop. Pure: host test test_odczyt.
+ * 0.20.11 (ADR 0088): the zone's compositor reads the card's buffers the same way (odczyt_strumieniem, scena.c). */
 #include <cpuid.h>
 #include <smmintrin.h>
 #include <stdint.h>
@@ -37,16 +38,21 @@ __attribute__((target("sse4.1"))) static void strumien(uint8_t *d, uintptr_t z, 
         _mm_store_si128((__m128i *)(void *)(d + i), _mm_stream_load_si128((__m128i *)(z + i)));
 }
 
-void odczyt_wiersza(uint32_t *d, const uint32_t *z, int32_t n, int strumieniem)
+const uint32_t *odczyt_strumieniem(const uint32_t *z, int32_t n)
 {
     static uint8_t kopia[K1_ODCZYT_MAKS * 4 + 32] __attribute__((aligned(16)));
-    const uint32_t *w = z;
+    uintptr_t od, do_;
+    if (n <= 0 || n > K1_ODCZYT_MAKS || !jest_sse41())
+        return z;
+    od = (uintptr_t)z & ~(uintptr_t)15, do_ = ((uintptr_t)(z + n) + 15u) & ~(uintptr_t)15;
+    strumien(kopia, od, (size_t)(do_ - od));
+    return (const uint32_t *)(const void *)(kopia + ((uintptr_t)z - od));
+}
+
+void odczyt_wiersza(uint32_t *d, const uint32_t *z, int32_t n, int strumieniem)
+{
+    const uint32_t *w = strumieniem ? odczyt_strumieniem(z, n) : z;
     int32_t x;
-    if (strumieniem && n > 0 && n <= K1_ODCZYT_MAKS && jest_sse41()) {
-        uintptr_t od = (uintptr_t)z & ~(uintptr_t)15, do_ = ((uintptr_t)(z + n) + 15u) & ~(uintptr_t)15;
-        strumien(kopia, od, (size_t)(do_ - od));
-        w = (const uint32_t *)(const void *)(kopia + ((uintptr_t)z - od));
-    }
     for (x = 0; x < n; x++)
         d[x] = w[x] & 0xffffffu;
 }

@@ -107,11 +107,11 @@ static uint32_t kontekst(struct most *m, const struct virtio_gpu_ctx_create *c, 
 
 static void odmapuj(struct most *m, struct most_zasob *z)
 {
-    if (z->slot == 0)
+    if (z->nr == 0)
         return;
-    m->l->odmapuj(m->l->ja, z->slot, z->gpa, z->rozmiar);
-    m->sloty[z->slot - MOST_SLOT_PIERWSZY] = 0;
-    z->slot = 0;
+    m->l->odmapuj(m->l->ja, z->nr, z->gpa, z->rozmiar);
+    m->mapowane[z->nr - MOST_MAPOWANIE_PIERWSZE] = 0;
+    z->nr = 0;
 }
 
 static void usun(struct most *m, uint32_t res)
@@ -216,22 +216,22 @@ static uint32_t mapuj(struct most *m, const struct virtio_gpu_resource_map_blob 
 {
     struct most_zasob *z = b->resource_id >= 1 && b->resource_id < K1_POSR_ZASOBY_MAKS ? &m->zasoby[b->resource_id] : NULL;
     struct virtio_gpu_resp_map_info info;
-    uint32_t mapa = VIRTIO_GPU_MAP_CACHE_CACHED, slot = 0;
+    uint32_t mapa = VIRTIO_GPU_MAP_CACHE_CACHED, nr = 0;
     int fd;
     if (z == NULL || z->rodzaj == MOST_BRAK)
         return blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_RESOURCE_ID);
-    if (m->padl || !z->mapowalny || z->slot != 0 || b->offset % STRONA != 0 || b->offset > MOST_OKNO_DL ||
+    if (m->padl || !z->mapowalny || z->nr != 0 || b->offset % STRONA != 0 || b->offset > MOST_OKNO_DL ||
         z->rozmiar > MOST_OKNO_DL - b->offset)
         return blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
     for (uint32_t i = 0; i < MOST_MAPY_MAKS; i++) { /* 0.20.0 (the GPU report, O6): only the mapped ones, not all 16384 */
-        const struct most_zasob *o = &m->zasoby[m->sloty[i]];
-        if (m->sloty[i] == 0) {
-            slot = slot == 0 ? MOST_SLOT_PIERWSZY + i : slot;
+        const struct most_zasob *o = &m->zasoby[m->mapowane[i]];
+        if (m->mapowane[i] == 0) {
+            nr = nr == 0 ? MOST_MAPOWANIE_PIERWSZE + i : nr;
         } else if (b->offset < o->gpa - m->okno_baza + o->rozmiar && o->gpa - m->okno_baza < b->offset + z->rozmiar) {
             return blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
         }
     }
-    if (slot == 0)
+    if (nr == 0)
         return blad(m, odp, VIRTIO_GPU_RESP_ERR_OUT_OF_MEMORY);
     if (z->rodzaj != MOST_BUFOR) { /* a shared memory (of a DRM context or a film context): our memfd */
         fd = z->fd;
@@ -242,15 +242,15 @@ static uint32_t mapuj(struct most *m, const struct virtio_gpu_resource_map_blob 
         if (r != 0)
             return blad(m, odp, VIRTIO_GPU_RESP_ERR_UNSPEC);
     }
-    if (m->l->mapuj(m->l->ja, slot, m->okno_baza + b->offset, fd, z->rozmiar) != 0) {
+    if (m->l->mapuj(m->l->ja, nr, m->okno_baza + b->offset, fd, z->rozmiar) != 0) {
         if (z->rodzaj == MOST_BUFOR)
             m->l->zamknij(m->l->ja, fd);
         return blad(m, odp, VIRTIO_GPU_RESP_ERR_OUT_OF_MEMORY);
     }
     if (z->rodzaj == MOST_BUFOR)
         m->l->zamknij(m->l->ja, fd); /* the mapping keeps the buffer */
-    m->sloty[slot - MOST_SLOT_PIERWSZY] = (uint16_t)b->resource_id;
-    z->slot = slot, z->gpa = m->okno_baza + b->offset, z->mapa = (uint8_t)mapa;
+    m->mapowane[nr - MOST_MAPOWANIE_PIERWSZE] = (uint16_t)b->resource_id;
+    z->nr = nr, z->gpa = m->okno_baza + b->offset, z->mapa = (uint8_t)mapa;
     memset(&info, 0, sizeof info);
     info.hdr.type = VIRTIO_GPU_RESP_OK_MAP_INFO;
     info.map_info = mapa;
@@ -339,7 +339,7 @@ static uint32_t zasob(struct most *m, uint32_t typ, uint32_t res, uint32_t ctx, 
         naglowek(odp, ctx != 0 ? VIRTIO_GPU_RESP_OK_NODATA : VIRTIO_GPU_RESP_ERR_INVALID_CONTEXT_ID);
         return (uint32_t)sizeof(struct virtio_gpu_ctrl_hdr);
     }
-    if (z == NULL || z->rodzaj == MOST_BRAK || (typ == VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB && z->slot == 0))
+    if (z == NULL || z->rodzaj == MOST_BRAK || (typ == VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB && z->nr == 0))
         return blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_RESOURCE_ID);
     if (typ == VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB)
         odmapuj(m, z);
