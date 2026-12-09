@@ -7,7 +7,8 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.20.11 — szybka grafika z mniejszym narzutem (ADR 0088; propozycja uproszczenia mostu sprawdzona w źródłach):
+Stan: 0.20.13 — szybka grafika na procesorach AMD: jądro strefy z MTRR i X86_PAT (bufory karty z virtio-gpu mapowane
+jako WC zamiast niebuforowanego UC pod AMD SVM/NPT). Przed nią 0.20.11 — szybka grafika z mniejszym narzutem (ADR 0088; propozycja uproszczenia mostu sprawdzona w źródłach):
 bufory karty w jednym stałym oknie pamięci maszyny (bez zrzucania stron całej strefy przy każdym zwolnionym buforze),
 jeden płot na oś na Radeonie, obraz przeglądarki na wyświetlacz strefy bez czekania (PAGE_FLIP), strefa rysuje
 w odświeżaniu ekranu K1 (120/144 Hz na Zephyrusie). Przed nią 0.20.10 — mniejszy pobór prądu: druga karta graficzna (Zephyrus: RX 6700S) wyłącza się, gdy jest niepotrzebna
@@ -23,10 +24,11 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.11 (płynność przeglądarki z szybką grafiką, 120/144 Hz),
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.13 (wydajność akceleracji GPU na Zephyrusie z PAT/MTRR w jądrze strefy),
+0.20.11 (płynność przeglądarki z szybką grafiką, 120/144 Hz),
 0.20.10 (pobór mocy, druga karta, Wi-Fi, zminimalizowana przeglądarka), 0.20.9 (Discord: rozmowa i mikrofon; karty przeglądarki bez podglądu), 0.20.7 (logo przy starcie, nazwa sieci w okienku), 0.20.5 (rozmowa w Discordzie, drugi zegar), 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
 repozytorium), 0.18.1 (dźwięk i płynność przeglądarki na Zephyrusie), 0.18.0, 0.17.5, 0.16.x, 0.15.x, 0.14.8.
-Data: 2026-12-08.
+Data: 2026-12-09.
 
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -57,6 +59,14 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
     [x] Zegar: drugi zegar (godzina w wybranym mieście, tabela K1_MIASTA)
     [ ] gdy rozmowa w Discordzie dalej się urywa — raport z rozmowy (punkt 4) i następny krok według niego („Później”
         w planie 0.20.5: wspólne gniazdo na port strefy, demon dźwięku w strefie, liczniki przekaźnika w raporcie)
+
+0.20.13 (2026-12-09, zgłoszenie właściciela: akceleracja GPU na Zephyrusie G14 ponad 10× wolniejsza niż w Windowsie) —
+bez planu
+    [x] jądro strefy (`jadro/strefa.config`, zdjęte z `jadro/strefa-odrzucone.txt`): `CONFIG_MTRR=y` i `CONFIG_X86_PAT=y`
+        — bufory karty z virtio-gpu (`VIRTIO_GPU_MAP_CACHE_WC` → `pgprot_writecombine`) dostają wpis WC w PAT zamiast UC-
+        łączonego przez AMD SVM/NPT do niebuforowanego UC
+    [ ] na sprzęcie (punkt 4): porównanie wydajności GPU na Zephyrusie z 0.20.12 i z Windowsem, Zasoby (% i MHz karty)
+        oraz raport z Ustawień → Informacje; jeśli dalej wolniej — kolejny krok według raportu
 
 0.20.11 (2026-12-08, prośba właściciela: propozycja uproszczenia mostu szybkiej grafiki, „nie ufaj jej na ślepo”) — bez
 planu, ADR 0088
@@ -259,11 +269,20 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
-Jedna lista, ułożona tematami; w nawiasie wersja, która to wprowadziła. Sprawdza się na najnowszym wydaniu (dziś 0.20.11;
+Jedna lista, ułożona tematami; w nawiasie wersja, która to wprowadziła. Sprawdza się na najnowszym wydaniu (dziś 0.20.13;
 aktualizacja: Ustawienia → Aktualizacje → „Sprawdź teraz”). Potwierdzone przez właściciela: Wi-Fi (2026-11-14), pulpit z i915 na obu laptopach (2026-11-20), instalacja
 0.10.9 od nowa (2026-11-20), przeglądarka i szybka grafika na IdeaPadzie (Speedometer, 2026-11-22), filmy kartą na
 IdeaPadzie (0.13.2: YouTube 1080p płynnie, laptop bierze 12,7 W — 2026-11-28).
 [!] Raz na każdym laptopie: wirtualizacja w BIOS-ie (docs/INSTRUKCJA.md, „Uruchom na laptopie”, punkt 8) — bez niej przeglądarka nie ruszy.
+Nowe w 0.20.13:
+    [ ] Zephyrus (AMD), sesja Ogólna z szybką grafiką: ten sam test wydajności GPU w przeglądarce co wcześniej —
+        porównanie klatek / wyniku z 0.20.12 i z Windowsem; w Zasobach → „Karta graficzna” w czasie testu sprawdzić
+        obciążenie (%) i taktowanie (MHz wobec maksimum), a w about:support → Grafika: WebRender (nie Software) i sterownik
+        WebGL (radeonsi, nie llvmpipe)
+    [ ] jeśli wynik nadal wyraźnie odbiega od Windowsa: po 15–20 s testu zapisać raport (Ustawienia → Informacje → „Zapisz
+        raport na pendrive”) — wiersze K1-EKRAN („warstwa karty …”, „pomiar okien stref”), K1-STREFA („pomiar strefy”,
+        „pomiar VMM”) i ewentualne odmowy K1-POSREDNIK
+    [ ] IdeaPad (Intel), szybka grafika włączona: przeglądarka rysuje bez pogorszenia względem 0.20.12
 Nowe w 0.20.11:
     [ ] Zephyrus, szybka grafika włączona: przeglądarka na całe okno — przewijanie ciężkiej strony, gra w Canvas 2D albo
         WebGL i film 1080p płynnie, nie gorzej niż w 0.20.10; na ekranie 120/144 Hz strona https://www.testufo.com pokazuje
