@@ -1,6 +1,6 @@
 # Pakiety Debiana 13 obrazu bazowego stref (0.14.0 krok 1, ADR 0066). Nie edytuj ręcznie:
 # python3 -I scripts/odswiez-strefe.py. Budowa: scripts/zbuduj-strefe.sh (suma każdego pliku).
-# migawka 20261205T110934Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261205T110934Z/)
+# migawka 20261209T152905Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261209T152905Z/)
 # pakiet wersja archiwum sha256 plik
 adwaita-icon-theme 48.1-1 debian f60b0577aee314d43d6908ca7f0b8f07dc48e2bb766e7e25035330817e0e827c pool/main/a/adwaita-icon-theme/adwaita-icon-theme_48.1-1_all.deb
 at-spi2-common 2.56.2-1+deb13u2 debian a2a7b53c9925ec33a471d56dd60f5effe35cece109ec4296cc8d98a1250213b4 pool/main/a/at-spi2-core/at-spi2-common_2.56.2-1+deb13u2_all.deb
@@ -27,8 +27,8 @@ libavahi-common3 0.8-16 debian fb092fc55f1c7f3db0ac64467f30ebae8145543570b8e99f1
 libblkid1 2.41.5-0+deb13u1 debian-security 81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f pool/updates/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_amd64.deb
 libbrotli1 1.1.0-2+deb13u1 debian-security db46824c60fee46aff3cc0be3e5f736bc606cae669b1fb17516a41e8073251a9 pool/updates/main/b/brotli/libbrotli1_1.1.0-2+deb13u1_amd64.deb
 libbz2-1.0 1.0.8-6 debian cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310 pool/main/b/bzip2/libbz2-1.0_1.0.8-6_amd64.deb
-libc-bin 2.41-12+deb13u5 debian f30ee7381a9c6a3936165259bcd58e65f4b288e351606d200c8435724c5876dd pool/main/g/glibc/libc-bin_2.41-12+deb13u5_amd64.deb
-libc6 2.41-12+deb13u5 debian b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb
+libc-bin 2.41-12+deb13u6 debian-security dd40c7d860e114b554160c0c2834b91dd2d8f01d0ed20c7c429621aee15dd3b0 pool/updates/main/g/glibc/libc-bin_2.41-12+deb13u6_amd64.deb
+libc6 2.41-12+deb13u6 debian-security e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e pool/updates/main/g/glibc/libc6_2.41-12+deb13u6_amd64.deb
 libcairo-gobject2 1.18.4-1+b1 debian 4fcd432ebe8f93599bd05426f304e2f70409aad271fc6b4b3a2c6243c99c377c pool/main/c/cairo/libcairo-gobject2_1.18.4-1+b1_amd64.deb
 libcairo2 1.18.4-1+b1 debian 01390b049661e4cc8bd39cef78b41c2587d4035619d3b00d6c7846f43d80bbba pool/main/c/cairo/libcairo2_1.18.4-1+b1_amd64.deb
 libcap2 1:2.75-10+deb13u1+b3 debian 89fc4d34fc7a28ad6f0fcd0c561ab253b9dedf6f77f5a000b47c276c8295bf67 pool/main/libc/libcap2/libcap2_2.75-10+deb13u1+b3_amd64.deb
@@ -39,7 +39,7 @@ libcups2t64 2.4.10-3+deb13u1 debian-security 3ad4c8a3aeb00f3e5c950e43e92618f1b6e
 libcurl4t64 8.14.1-2+deb13u7 debian-security 4f89bd3e7a33bbd8f7422817a8a8e2233c9e194fda9c331e33bf98705f525bfc pool/updates/main/c/curl/libcurl4t64_8.14.1-2+deb13u7_amd64.deb
 libdatrie1 0.2.13-3+b1 debian 339eb88f23d72b8f0b7b1aebcefbab6de600d97b88bc6222dd8aad11d2ca9051 pool/main/libd/libdatrie/libdatrie1_0.2.13-3+b1_amd64.deb
 libdb5.3t64 5.3.28+dfsg2-9 debian 18d02510ee78b67e4504ba050176797a200ff24214a7cd318082ab60ad7bf3fc pool/main/d/db5.3/libdb5.3t64_5.3.28+dfsg2-9_amd64.deb
-libdbus-1-3 1.16.2-2 debian bbcb711daff7e104b5f80f9b05475b6142674bfe65518a36a56e96a91068a3f5 pool/main/d/dbus/libdbus-1-3_1.16.2-2_amd64.deb
+libdbus-1-3 1.16.6-0+deb13u1 debian-security d31c57efd9f75dbc86732f016ef7fb244edd9d0908186aaeddc7b6fb9109ff99 pool/updates/main/d/dbus/libdbus-1-3_1.16.6-0+deb13u1_amd64.deb
 libdconf1 0.40.0-5 debian 6e7f670e1cf493ae8f60dea52f5a4aef56605d5b06d921113d7c2a2800ff5af1 pool/main/d/dconf/libdconf1_0.40.0-5_amd64.deb
 libdeflate0 1.23-2 debian 5fe37fb79d53f5c91da6ba3ac4c1a8453e1f2b1ff0e0ea45189c5338bbfdbf82 pool/main/libd/libdeflate/libdeflate0_1.23-2_amd64.deb
 libdrm-common 2.4.124-2 debian 9a8a6c65c165e9964f106fb4ac710959b5d33e0790227e3ab6b27c4742d1254a pool/main/libd/libdrm/libdrm-common_2.4.124-2_all.deb
