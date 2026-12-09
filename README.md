@@ -24,10 +24,11 @@ W obecnej wersji, należy pierwotnie wyłączyć w BIOSie Secure Boot, i następ
 Kod własny systemu został napisany przez następujące modele LLM: 
 
 - Claude Opus 5.5, na poziomie wysiłku "High" - Odpowiada za cały fundament systemu - Nadzorcę, grafikę i jego wbudowane aplikacje.
-- Claude Fable 5.2, na poziomie wysiłku "High" - Wykonał pierwszy audyt, w trakcie prac nad wersją 0.10.0
-- GPT-6 Astra, na poziomie wysiłku "Very High" - Pomagał w tworzeniu planu implementacji akceleracji GPU.
-- Gemini 4 Neon, na poziomie wysiłku "High" - Szeroko-zakrojony audyt całego kodu za pomocą wielu sub-agentów. Znalezienie kilku krytycznych, i wielu istotnych błędów. Skutkiem audytu było wydanie 0.16.0
+- Gemini 4 Neon, na poziomie wysiłku "High" - Szeroko-zakrojony audyt całego kodu za pomocą wielu sub-agentów. Znalezienie kilku krytycznych, i wielu istotnych błędów. Skutkiem audytu było wydanie 0.16.0.
 
+Konsekwentnie, Gemini 4 Neon obecnie wdrażany jest do aktywnego rozwijania systemu, obok Opusa 5.5
+
+Dodatkowe modele używane wcześniej, z niewielkim wkładem: Fable 5.2 High, GPT-6 Astra High.
   
 Projekt jest nadzorowany przez Konrada Wieczorka, legitymizującego się pseudonimem "Conrad3k", który również jest właścicielem i opiekunem systemu Kons.
 
