@@ -13,12 +13,16 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "aplikacja.h"
 #include "gosc.h"
 
 #define BEZ_SIECI_S 10
+#define PULSE_BIN "/usr/bin/pulseaudio"
+#define PULSE_KAT "/run/k1/pulse"
+#define PULSE_GNIAZDO PULSE_KAT "/native"
 
 #define X_WIERSZ(o, ad, h, pl, kat, pr, ust, tr, ms, pa) { o, ad, h, pl, kat, pr, ust, tr, ms, pa },
 static const struct apl_strefy apl_strefy[] = { K1_APL_STREFY(X_WIERSZ) };
@@ -103,17 +107,72 @@ static int czekaj_na_siec(struct apl_pobieranie *p)
     }
 }
 
+/* 0.20.15 (#15): minimal PulseAudio server when the application's layer includes it (Discord): direct ALSA sink on
+ * virtio-snd, ALSA source only when the microphone switch exposed /dev/snd/pcmC0D0c, idle suspend after 1 s (T4: the
+ * capture device stays closed whenever no call uses it), local socket in /run/k1/pulse/native. 1: ready, 0: absent. */
+static int dzwiek_serwer(void)
+{
+    static char *const env_pa[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_RUNTIME_DIR=/run/k1",
+                                    "PULSE_RUNTIME_PATH=" PULSE_KAT, "PULSE_STATE_PATH=" PULSE_KAT, NULL };
+    char *argv[24];
+    int n = 0, i, mik;
+    if (access(PULSE_BIN, X_OK) != 0)
+        return 0;
+    if (sesja_katalog(PULSE_KAT) != 0)
+        return 0;
+    mik = access("/dev/snd/pcmC0D0c", F_OK) == 0;
+    argv[n++] = "pulseaudio";
+    argv[n++] = "-n";
+    argv[n++] = "--realtime=no";
+    argv[n++] = "--high-priority=no";
+    argv[n++] = "--no-cpu-limit=yes";
+    argv[n++] = "--disallow-exit=yes";
+    argv[n++] = "--disallow-module-loading=yes";
+    argv[n++] = "--exit-idle-time=-1";
+    argv[n++] = "--use-pid-file=no";
+    argv[n++] = "--daemonize=no";
+    argv[n++] = "--log-target=stderr";
+    argv[n++] = "--log-level=error";
+    if (access("/dev/snd/pcmC0D0p", F_OK) == 0) {
+        argv[n++] = "-L";
+        argv[n++] = "module-alsa-sink device=hw:0,0 sink_name=k1_wyjscie format=s16le rate=48000 channels=2 "
+                    "fragments=4 fragment_size=4096 tsched=0 sink_properties=device.description=K1";
+    }
+    if (mik) {
+        argv[n++] = "-L";
+        argv[n++] = "module-alsa-source device=hw:0,0 source_name=k1_mikrofon format=s16le rate=48000 channels=2 "
+                    "fragments=4 fragment_size=4096 tsched=0 source_properties=device.description=Mikrofon";
+    }
+    argv[n++] = "-L";
+    argv[n++] = "module-native-protocol-unix socket=" PULSE_GNIAZDO " auth-anonymous=1 auth-cookie-enabled=0";
+    argv[n++] = "-L";
+    argv[n++] = "module-suspend-on-idle timeout=1";
+    argv[n] = NULL;
+    if (sesja_uruchom(PULSE_BIN, argv, env_pa, SESJA_UZYTKOWNIK, -1) < 0)
+        return 0;
+    for (i = 0; i < 100 && access(PULSE_GNIAZDO, F_OK) != 0; i++) {
+        struct timespec t = { 0, 50 * 1000 * 1000 };
+        nanosleep(&t, NULL);
+    }
+    if (access(PULSE_GNIAZDO, F_OK) != 0) {
+        loguj("dźwięk: serwer PulseAudio nie wystartował");
+        return 0;
+    }
+    loguj("dźwięk: serwer PulseAudio gotowy (mikrofon: %s)", mik ? "tak" : "nie");
+    return 1;
+}
+
 void aplikacja(int ster, int test)
 {
-    static char *const env[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config",
-                                 "XDG_RUNTIME_DIR=/run/k1", "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland",
-                                 "ELECTRON_OZONE_PLATFORM_HINT=wayland", "LANG=C.UTF-8", "GSETTINGS_BACKEND=memory",
-                                 /* the relay's HTTP CONNECT (przekaznik/http.c): Discord's updater knows no SOCKS5;
-                                  * Chromium takes the same from the environment */
-                                 "HTTPS_PROXY=http://127.0.0.1:1081", "HTTP_PROXY=http://127.0.0.1:1081",
-                                 "https_proxy=http://127.0.0.1:1081", "http_proxy=http://127.0.0.1:1081",
-                                 "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost",
-                                 NULL }; /* no D-Bus in the zone: GSettings not in dconf */
+    char *env[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config",
+                    "XDG_RUNTIME_DIR=/run/k1", "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland",
+                    "ELECTRON_OZONE_PLATFORM_HINT=wayland", "LANG=C.UTF-8", "GSETTINGS_BACKEND=memory",
+                    /* the relay's HTTP CONNECT (przekaznik/http.c): Discord's updater knows no SOCKS5;
+                     * Chromium takes the same from the environment */
+                    "HTTPS_PROXY=http://127.0.0.1:1081", "HTTP_PROXY=http://127.0.0.1:1081",
+                    "https_proxy=http://127.0.0.1:1081", "http_proxy=http://127.0.0.1:1081",
+                    "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost",
+                    NULL, NULL, NULL }; /* no D-Bus in the zone: GSettings not in dconf; +2 slots for PulseAudio */
     const struct apl_strefy *a = wiersz();
     struct apl_pobieranie p = { a, test, ster, "" };
     struct sesja s;
@@ -133,6 +192,10 @@ void aplikacja(int ster, int test)
         return;
     }
     ustawienia(a);
+    if (dzwiek_serwer()) {
+        env[15] = "PULSE_SERVER=unix:" PULSE_GNIAZDO;
+        env[16] = "PULSE_AUTOSPAWN=no";
+    }
     snprintf(program, sizeof program, "%s/%s", apl_katalog(a), a->program);
     argv[0] = (char *)a->program;
     argv[2] = s.grafika ? NULL : "--disable-gpu"; /* without fast graphics the processor draws (as the browser) */

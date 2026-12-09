@@ -162,6 +162,7 @@ static void petla(int g, int sfd)
             return;
         if (p[n - 2].revents & POLLIN)
             ekran_flip_zdarzenia();
+        scena_po_flipie();
         if ((p[n - 3].revents & POLLIN) && ekran_zmiana()) {
             kloguj("nowy rozmiar %dx%d", ekran.szer, ekran.wys);
             for (i = 0; i < KLIENCI_MAKS; i++)

@@ -1,0 +1,180 @@
+--- a/src/amd/common/virtio/amdgpu_virtio_private.h
++++ b/src/amd/common/virtio/amdgpu_virtio_private.h
+@@ -49,6 +49,9 @@
+     */
+    simple_mtx_t handle_to_vbo_mutex;
+    struct hash_table_u64 *handle_to_vbo;
++   /* Kons K1: map virtio resource_id -> guest GEM handle for shareable/exported/imported BOs
++    * so amdvgpu_cs_submit_raw2 passes them to VIRTGPU_EXECBUFFER for implicit dma_resv sync. */
++   struct hash_table_u64 *res_id_to_handle;
+ 
+    /* Submission through virtio-gpu are ring based.
+     * Ring 0 is used for CPU jobs, then N rings are allocated: 1
+--- a/src/amd/common/virtio/amdgpu_virtio_device.c
++++ b/src/amd/common/virtio/amdgpu_virtio_device.c
+@@ -68,6 +68,7 @@
+          amdvgpu_bo_free(dev, bo);
+       }
+       _mesa_hash_table_u64_destroy(dev->handle_to_vbo);
++      _mesa_hash_table_u64_destroy(dev->res_id_to_handle);
+       /* Destroy contextx. */
+       hash_table_foreach(&dev->contexts, entry)
+          amdvgpu_cs_ctx_free(dev, (uint32_t)(uintptr_t)entry->key);
+@@ -139,6 +140,7 @@
+    simple_mtx_init(&dev->contexts_mutex, mtx_plain);
+ 
+    dev->handle_to_vbo = _mesa_hash_table_u64_create(NULL);
++   dev->res_id_to_handle = _mesa_hash_table_u64_create(NULL);
+ 
+    p_atomic_set(&dev->next_blob_id, 1);
+ 
+--- a/src/amd/common/virtio/amdgpu_virtio_bo.c
++++ b/src/amd/common/virtio/amdgpu_virtio_bo.c
+@@ -92,6 +92,8 @@
+ 
+       simple_mtx_lock(&bo->dev->handle_to_vbo_mutex);
+       _mesa_hash_table_u64_insert(bo->dev->handle_to_vbo, bo->host_blob->handle, bo);
++      if ((blob_flags & VIRTGPU_BLOB_FLAG_USE_SHAREABLE) && res_id > 0)
++         _mesa_hash_table_u64_insert(bo->dev->res_id_to_handle, res_id, (void *)(uintptr_t)kms_handle);
+       simple_mtx_unlock(&bo->dev->handle_to_vbo_mutex);
+ 
+       return 0;
+@@ -109,9 +111,17 @@
+       *shared_handle = amdvgpu_get_resource_id(bo);
+       return 0;
+ 
+-   case amdgpu_bo_handle_type_dma_buf_fd:
+-      *shared_handle = vdrm_bo_export_dmabuf(dev->vdev, bo->host_blob->handle);
++   case amdgpu_bo_handle_type_dma_buf_fd: {
++      int fd = vdrm_bo_export_dmabuf(dev->vdev, bo->host_blob->handle);
++      *shared_handle = (uint32_t)fd;
++      if (fd >= 0 && bo->host_blob->res_id > 0) {
++         simple_mtx_lock(&dev->handle_to_vbo_mutex);
++         _mesa_hash_table_u64_insert(dev->res_id_to_handle, bo->host_blob->res_id,
++                                     (void *)(uintptr_t)bo->host_blob->handle);
++         simple_mtx_unlock(&dev->handle_to_vbo_mutex);
++      }
+       return 0;
++   }
+ 
+    case amdgpu_bo_handle_type_kms_noimport:
+       /* Treat this deprecated type as _type_kms and return the GEM handle. */
+@@ -130,12 +140,17 @@
+ 
+    if (refcnt == 0) {
+       /* Remove it from the bo table. */
+-      if (bo->host_blob->handle > 0) {
+-         void *entry = _mesa_hash_table_u64_search(dev->handle_to_vbo, bo->host_blob->handle);
+-         if (entry) {
+-            /* entry can be NULL for the shmem buffer. */
+-            _mesa_hash_table_u64_remove(dev->handle_to_vbo, bo->host_blob->handle);
++      if (bo->host_blob) {
++         if (bo->host_blob->handle > 0) {
++            void *entry = _mesa_hash_table_u64_search(dev->handle_to_vbo, bo->host_blob->handle);
++            if (entry) {
++               /* entry can be NULL for the shmem buffer. */
++               _mesa_hash_table_u64_remove(dev->handle_to_vbo, bo->host_blob->handle);
++            }
+          }
++         if (bo->host_blob->res_id > 0 &&
++             _mesa_hash_table_u64_search(dev->res_id_to_handle, bo->host_blob->res_id))
++            _mesa_hash_table_u64_remove(dev->res_id_to_handle, bo->host_blob->res_id);
+       }
+       simple_mtx_unlock(&dev->handle_to_vbo_mutex);
+ 
+@@ -246,6 +261,9 @@
+ 
+    if (bo) {
+       p_atomic_inc(&bo->refcount);
++      if (bo->host_blob && bo->host_blob->res_id > 0)
++         _mesa_hash_table_u64_insert(dev->res_id_to_handle, bo->host_blob->res_id,
++                                     (void *)(uintptr_t)bo->host_blob->handle);
+       simple_mtx_unlock(&dev->handle_to_vbo_mutex);
+       result->buf_handle = (void*)bo;
+       result->alloc_size = bo->size;
+@@ -276,6 +294,7 @@
+ 
+    simple_mtx_lock(&dev->handle_to_vbo_mutex);
+    _mesa_hash_table_u64_insert(dev->handle_to_vbo, bo->host_blob->handle, bo);
++   _mesa_hash_table_u64_insert(dev->res_id_to_handle, res_id, (void *)(uintptr_t)kms_handle);
+    simple_mtx_unlock(&dev->handle_to_vbo_mutex);
+ 
+    return 0;
+--- a/src/amd/common/virtio/amdgpu_virtio.c
++++ b/src/amd/common/virtio/amdgpu_virtio.c
+@@ -239,6 +239,9 @@
+    uint32_t syncobj_in_count = 0, syncobj_out_count = 0;
+    struct drm_virtgpu_execbuffer_syncobj *syncobj_in = NULL;
+    struct drm_virtgpu_execbuffer_syncobj *syncobj_out = NULL;
++   uint32_t bo_handles_stack[32];
++   uint32_t *bo_handles = bo_handles_stack;
++   uint32_t bo_handles_cap = 32, bo_handles_count = 0;
+    uint8_t *buf = NULL;
+    int ret;
+ 
+@@ -258,6 +261,45 @@
+          struct drm_amdgpu_bo_list_in *list_in = (void*) (uintptr_t)chunks[i].chunk_data;
+          extra[extra_idx].ptr = (void*) (uintptr_t)list_in->bo_info_ptr;
+          extra[extra_idx].size = list_in->bo_info_size * list_in->bo_number;
++         /* Kons K1: forward shared/exported/imported BO handles to VIRTGPU_EXECBUFFER so guest
++          * virtio-gpu attaches an out_fence to their dma_resv (implicit sync for scanout/WAIT). */
++         if (list_in->bo_info_size >= sizeof(struct drm_amdgpu_bo_list_entry) && list_in->bo_number > 0) {
++            const uint8_t *entries = (const uint8_t *)(uintptr_t)list_in->bo_info_ptr;
++            simple_mtx_lock(&dev->handle_to_vbo_mutex);
++            for (uint32_t j = 0; j < list_in->bo_number; j++) {
++               struct drm_amdgpu_bo_list_entry ent;
++               memcpy(&ent, entries + (size_t)j * list_in->bo_info_size, sizeof(ent));
++               uint32_t gem_handle = (uint32_t)(uintptr_t)_mesa_hash_table_u64_search(dev->res_id_to_handle, ent.bo_handle);
++               if (!gem_handle)
++                  continue;
++               bool dup = false;
++               for (uint32_t k = 0; k < bo_handles_count; k++) {
++                  if (bo_handles[k] == gem_handle) {
++                     dup = true;
++                     break;
++                  }
++               }
++               if (dup)
++                  continue;
++               if (bo_handles_count == bo_handles_cap) {
++                  uint32_t new_cap = bo_handles_cap * 2;
++                  uint32_t *grown = bo_handles == bo_handles_stack
++                                       ? malloc(new_cap * sizeof(uint32_t))
++                                       : realloc(bo_handles, new_cap * sizeof(uint32_t));
++                  if (!grown) {
++                     simple_mtx_unlock(&dev->handle_to_vbo_mutex);
++                     ret = -ENOMEM;
++                     goto error;
++                  }
++                  if (bo_handles == bo_handles_stack)
++                     memcpy(grown, bo_handles_stack, bo_handles_count * sizeof(uint32_t));
++                  bo_handles = grown;
++                  bo_handles_cap = new_cap;
++               }
++               bo_handles[bo_handles_count++] = gem_handle;
++            }
++            simple_mtx_unlock(&dev->handle_to_vbo_mutex);
++         }
+       } else if (cid == AMDGPU_CHUNK_ID_DEPENDENCIES ||
+                  cid == AMDGPU_CHUNK_ID_FENCE ||
+                  cid == AMDGPU_CHUNK_ID_IB) {
+@@ -391,8 +433,8 @@
+    struct vdrm_execbuf_params vdrm_execbuf_p = {
+       .ring_idx = virtio_ring_idx,
+       .req = &req->hdr,
+-      .handles = NULL,
+-      .num_handles = 0,
++      .handles = bo_handles_count ? bo_handles : NULL,
++      .num_handles = bo_handles_count,
+       .in_syncobjs = syncobj_in,
+       .out_syncobjs = syncobj_out,
+       .has_in_fence_fd = 0,
+@@ -419,6 +461,8 @@
+    }
+ 
+ error:
++   if (bo_handles != bo_handles_stack)
++      free(bo_handles);
+    free(buf);
+    free(syncobj_in);
+    free(syncobj_out);

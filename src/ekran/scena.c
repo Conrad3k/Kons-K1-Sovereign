@@ -243,12 +243,28 @@ static void skomponuj(void)
         wylaczanie_rysuj(&r); /* 0.10.7 step 6: K1 powers off — the screen "Wyłączanie" over all of it */
     }
     s.nowe.n = 0;
-    /* The scene is our own copy now: clients may draw their other half again. */
+    /* The scene is our own copy now: clients may draw their other half again. A zone window shown directly on the
+     * card's overlay plane gets RAMKA only once the atomic flip completes (0.20.15, #28). */
     for (i = 0; i < MAKS_POW; i++) {
         struct pow *p = &s.p[i];
         if (p->uzyta && p->czeka_ramka) {
+            if (!s.brak_flip && warstwa_pokazuje(i)) {
+                p->czeka_ramka = 2;
+            } else {
+                p->czeka_ramka = 0;
+                wyslij(p->kl, k1_komunikat_nowy(K1_KOM_RAMKA, p->id, 0, 0, 0, 0, 0)); /* never lost (0.8.5 step 1) */
+            }
+        }
+    }
+}
+
+void ramki_po_flipie(void)
+{
+    for (int i = 0; i < MAKS_POW; i++) {
+        struct pow *p = &s.p[i];
+        if (p->uzyta && p->czeka_ramka == 2) {
             p->czeka_ramka = 0;
-            wyslij(p->kl, k1_komunikat_nowy(K1_KOM_RAMKA, p->id, 0, 0, 0, 0, 0)); /* never lost (0.8.5 step 1) */
+            wyslij(p->kl, k1_komunikat_nowy(K1_KOM_RAMKA, p->id, 0, 0, 0, 0, 0));
         }
     }
 }
@@ -374,6 +390,7 @@ void odbierz_drm(void)
                 s.klatki++;
                 pomiar_wymiana(1);
                 zglos_obraz(); /* the card shows our frames (0.10.9 step 2, S3) */
+                ramki_po_flipie(); /* 0.20.15 (#28): overlay plane finished flipping */
             }
         }
         off += e.length;

@@ -127,7 +127,7 @@ wiersz ma zgodę **`ROZMOWY`** (Discord; strefa próbna w testach), dostaje jedn
    ma też „za duże” (datagramy z sieci > 1472 B), a nadzorca loguje pierwszą odmowę gniazda UDP osobno („pierwsza odmowa
    UDP (powód N)”) i liczbę odmów UDP w podsumowaniu strefy. Każde gniazdo przepływu jest połączone z jednym celem — inny
    cel tego samego portu strefy widzi inny port K1 (jak „symmetric NAT”); Discord na komputer wysyła IP Discovery i dźwięk
-   na ten sam adres i port, więc mu to nie przeszkadza (`docs/PLAN-0.20.5.txt`, „Raport a kod”).
+   na ten sam adres i port, więc mu to nie przeszkadza (plan 0.20.5 w historii git, „Raport a kod”).
 
 ## Granice zaufania i kto co sprawdza
 | Granica | Kto sprawdza | Co |

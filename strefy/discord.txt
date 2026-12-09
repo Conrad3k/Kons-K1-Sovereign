@@ -1,9 +1,12 @@
 # Pakiety Debiana 13 warstwy Discorda na obrazie bazowym — biblioteki bez samego Discorda (0.14.0 krok 3, ADR 0070). Nie edytuj ręcznie:
 # python3 -I scripts/odswiez-strefe.py. Budowa: scripts/zbuduj-strefe.sh (suma każdego pliku).
-# migawka 20261207T152945Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261207T152945Z/)
+# migawka 20261209T201522Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261209T201522Z/)
 # pakiet wersja archiwum sha256 plik
+libabsl20240722 20240722.0-4 debian 78c6d7692890990a27cb1d5bbd95b7bfe47a4183ffafec5b30f689f9b58ec6f7 pool/main/a/abseil/libabsl20240722_20240722.0-4_amd64.deb
 libasyncns0 0.8-6+b5 debian e7958777b0e3586349c57ac759a95b68f80d28e5bd1c4225705198b39b436115 pool/main/liba/libasyncns/libasyncns0_0.8-6+b5_amd64.deb
 libflac14 1.5.0+ds-2 debian 658b9f77d35638caf75dfaea4f6d5cde196104d5662f0776e23d7cc450bd4cb5 pool/main/f/flac/libflac14_1.5.0+ds-2_amd64.deb
+libgomp1 14.2.0-19 debian 72b7a1a33c48f3195efeb044111b34ae684b1e640bb6495c832443b798601cd5 pool/main/g/gcc-14/libgomp1_14.2.0-19_amd64.deb
+libltdl7 2.5.4-4 debian ab38167fc5aba8d133309fa98ca0a8b4e8b3c31588214ea70803a2bf3c6aa5ba pool/main/libt/libtool/libltdl7_2.5.4-4_amd64.deb
 libmp3lame0 3.100-6+b3 debian 3867319c9fbbc8cc25f2d1dc1d75d13548c84c37fa709c1ac9ca02ac051b63ab pool/main/l/lame/libmp3lame0_3.100-6+b3_amd64.deb
 libmpg123-0t64 1.32.10-1+deb13u1 debian 31fa6ef638f1fdbe198faee0b6fe50d9dd468077f8247cc3dbf6b2250abb6101 pool/main/m/mpg123/libmpg123-0t64_1.32.10-1+deb13u1_amd64.deb
 libnotify4 0.8.6-1 debian 6f2beb5a20e948247c0c62aba87a7a2cece07c10e09978d1039b3cad2fa16951 pool/main/libn/libnotify/libnotify4_0.8.6-1_amd64.deb
@@ -11,10 +14,16 @@ libnspr4 2:4.36-1 debian 87fc2039ee89cff2b8010fa9535706b1def40031acfc52bf12197dc
 libnss3 2:3.110-1+deb13u5 debian-security 7059839165c39e734ff59c712fde83ef5ea01328872819dfbabd1c08e75f3116 pool/updates/main/n/nss/libnss3_3.110-1+deb13u5_amd64.deb
 libogg0 1.3.5-3+b2 debian 911aec914f5bda0788164ff8068b682537378bf8d407b1d6c1b377522f96b83b pool/main/libo/libogg/libogg0_1.3.5-3+b2_amd64.deb
 libopus0 1.5.2-2 debian 794056db33d71b2ac4bd8b5a4eb23b627bcb8a49d123c33b6e841a996253a067 pool/main/o/opus/libopus0_1.5.2-2_amd64.deb
+liborc-0.4-0t64 1:0.4.41-1 debian 5b9afe78be0dd71399c0d4d7e5f26beb6ddf207279997942d8280be1b20bd58c pool/main/o/orc/liborc-0.4-0t64_0.4.41-1_amd64.deb
 libpulse0 17.0+dfsg1-2+b1 debian 786aca79119cb249562708fd24dcdf817604cfe75bbfcb8cda3464042e17f40e pool/main/p/pulseaudio/libpulse0_17.0+dfsg1-2+b1_amd64.deb
 libsndfile1 1.2.2-2+deb13u1 debian d92263a045554e6f39c6b1c2ee4cca44a3248d9b9339301ff195969bf84b75eb pool/main/libs/libsndfile/libsndfile1_1.2.2-2+deb13u1_amd64.deb
+libsoxr0 0.1.3-4+b2 debian 384caa47b6cfe780f30d33c5dfb1c18f6579aed9f3bdbf7f8cd0395ab2d537b7 pool/main/libs/libsoxr/libsoxr0_0.1.3-4+b2_amd64.deb
+libspeexdsp1 1.2.1-3 debian 4f0f6fc83b2f9fbb85b5a1c1470033979bbcd4c72d2177fea98a55f014c4391e pool/main/s/speexdsp/libspeexdsp1_1.2.1-3_amd64.deb
 libsqlite3-0 3.46.1-7+deb13u2 debian 0a459adaffd901109f7811ab65f58e7a957b4907d05539cf3d1184efdcde0468 pool/main/s/sqlite3/libsqlite3-0_3.46.1-7+deb13u2_amd64.deb
+libtdb1 2:1.4.13+samba4.22.10+dfsg-0+deb13u2 debian-security 08bf208f68ed9ef88f571034ec2fc6837dcbd28987a111ec473778ad097c98b2 pool/updates/main/s/samba/libtdb1_1.4.13+samba4.22.10+dfsg-0+deb13u2_amd64.deb
 libvorbis0a 1.3.7-3 debian 0465f7f602f7b00965e58e7273b5876060ab7946f0452a9f95d979046932cc42 pool/main/libv/libvorbis/libvorbis0a_1.3.7-3_amd64.deb
 libvorbisenc2 1.3.7-3 debian 5fbbf06a5b196235aa2753cd12bbe7f843328571d368f15b1c337578e29f73a2 pool/main/libv/libvorbis/libvorbisenc2_1.3.7-3_amd64.deb
+libwrap0 7.6.q-36 debian cde12afa15d6b1556c5e0564d22edf3b99e6b8fa94c59ccd8b8eebbb62dc19ec pool/main/t/tcp-wrappers/libwrap0_7.6.q-36_amd64.deb
 libxss1 1:1.2.3-1+b3 debian 302d4a97800429fa0d67ae2e0e8e3adc1228b12d25d3d3cca6c9d24eeff40a6c pool/main/libx/libxss/libxss1_1.2.3-1+b3_amd64.deb
 libxtst6 2:1.2.5-1 debian 4f254f80b8984203474745d6428e8c2de2148f19b37aa01a601dbe9ac03196eb pool/main/libx/libxtst/libxtst6_1.2.5-1_amd64.deb
+pulseaudio 17.0+dfsg1-2+b1 debian e2961c81af7acd26d86faf1450fef37cb976343046641fd734089591a8d5e026 pool/main/p/pulseaudio/pulseaudio_17.0+dfsg1-2+b1_amd64.deb

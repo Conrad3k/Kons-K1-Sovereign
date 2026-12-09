@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #ifndef WERSJA
@@ -33,6 +34,22 @@ static int przez_przekaznik(void)
     return strncmp(b, "HTTP/1.1 200 ", 13) == 0;
 }
 
+static int pulseaudio_dziala(void)
+{
+    const char *s = getenv("PULSE_SERVER");
+    struct sockaddr_un a = { .sun_family = AF_UNIX };
+    int fd, ok;
+    if (s == NULL || strcmp(s, "unix:/run/k1/pulse/native") != 0)
+        return 0;
+    strcpy(a.sun_path, "/run/k1/pulse/native");
+    fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0)
+        return 0;
+    ok = connect(fd, (struct sockaddr *)&a, sizeof a) == 0;
+    close(fd);
+    return ok;
+}
+
 int main(int argc, char **argv)
 {
     const char *p = getenv("HTTPS_PROXY");
@@ -41,6 +58,8 @@ int main(int argc, char **argv)
         wayland |= strcmp(argv[i], "--ozone-platform=wayland") == 0;
     if (!wayland || p == NULL || strcmp(p, "http://127.0.0.1:1081") != 0)
         return 40; /* not started as Discord */
+    if (!pulseaudio_dziala())
+        return 44; /* PulseAudio server not ready or not reachable */
     if (WERSJA == 1)
         return 41;
     return przez_przekaznik() ? 42 : 43;

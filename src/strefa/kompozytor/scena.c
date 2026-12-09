@@ -11,10 +11,23 @@
 static int32_t z0, zy0, z1, zy1; /* the part to draw again (z1 <= z0: nothing) */
 static int wywolania;             /* frame callbacks wait (a commit without damage still gets its "done") */
 static int ukryta;                /* 0.20.10: K1 minimized the window — nothing is drawn, the frame callbacks wait */
+static int flip_klatki;           /* 0.20.15 (#28): frame callbacks and displaced releases wait for PAGE_FLIP */
 
 void scena_klatka(void)
 {
     wywolania = 1;
+}
+
+void scena_po_flipie(void)
+{
+    if (!flip_klatki || ekran_flip_czeka())
+        return;
+    flip_klatki = 0;
+    zawartosc_po_flipie();
+    if (ukryta)
+        wywolania = 1;
+    else
+        powierzchnie_klatka_gotowa(teraz_ms());
 }
 
 /* 0.20.10: K1 minimized the zone's window (1) or shows it again (0). While hidden the scene is not drawn and no frame
@@ -109,6 +122,7 @@ static void wklej(const struct powierzchnia *p, int32_t ox, int32_t oy)
     const uint32_t *obraz = zawartosc_obraz((struct powierzchnia *)(uintptr_t)p); /* 0.20.0 (O2): maps it the first time */
     if (obraz == NULL)
         return;
+    zawartosc_pokazany((struct powierzchnia *)(uintptr_t)p);
     for (y = y0; y < y1; y++) {
         const uint32_t *s = obraz + (size_t)(y - oy) * (size_t)p->krok + (size_t)(x0 - ox);
         uint32_t *d = ekran.px + (size_t)y * (size_t)ekran.krok + (size_t)x0;
@@ -149,10 +163,12 @@ int scena_rysuj(void)
         return 0;
     if (ekran_flip_czeka()) /* 0.20.11: the last buffer of the card is still on its way to the display */
         return 0;
+    scena_po_flipie(); /* 0.20.15 (#28): also on flip timeout */
     if (z1 <= z0 || ekran.px == NULL) {
         if (!wywolania)
             return 0;
         wywolania = 0;
+        zawartosc_po_flipie();
         powierzchnie_klatka_gotowa(teraz_ms()); /* nothing to draw, but the client waits for its frame */
         return 1;
     }
@@ -161,7 +177,12 @@ int scena_rysuj(void)
         z0 = zy0 = z1 = zy1 = 0;
         pomiar_klatki++;
         pomiar_bezposrednie++;
-        powierzchnie_klatka_gotowa(teraz_ms());
+        if (ekran_flip_czeka()) { /* 0.20.15 (#28): frame callbacks and buffer release wait for PAGE_FLIP */
+            flip_klatki = 1;
+        } else {
+            zawartosc_po_flipie();
+            powierzchnie_klatka_gotowa(teraz_ms());
+        }
         return 1;
     }
     t0 = k1_pomiar_teraz_us();
@@ -175,6 +196,7 @@ int scena_rysuj(void)
     k1_pomiar_dodaj(&pomiar_pokaz, k1_pomiar_teraz_us() - t1);
     pomiar_klatki++;
     z0 = zy0 = z1 = zy1 = 0;
+    zawartosc_po_flipie();
     powierzchnie_klatka_gotowa(teraz_ms());
     return 1;
 }

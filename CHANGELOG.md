@@ -5,6 +5,42 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.15] — 2026-12-09
+
+**Mikrofon w Discordzie i przeglądarka bez migania na kartach AMD.** W strefie Discorda działa teraz lekki serwer
+dźwięku PulseAudio (tylko moduły ALSA, gniazdo lokalne i usypianie po sekundzie ciszy), więc moduł głosu Discorda widzi
+mikrofon i wyjście dźwięku K1 (#15). Przy włączonej szybkiej grafice na Radeonach (Zephyrus G14) zamknięto trzy luki
+synchronizacji klatek: Mesa przekazuje teraz uchwyty współdzielonych buforów do `VIRTGPU_EXECBUFFER` (jądro strefy
+zakłada na nich płoty `dma_resv`), kompozytor strefy zwalnia zastąpione bufory i kończy wywołania klatki dopiero po
+zakończeniu przełączenia ekranu (`PAGE_FLIP`), a ekran K1 odsyła `K1_KOM_RAMKA` dla okna na warstwie karty dopiero po
+zakończeniu atomowego przełączenia płaszczyzn (#28).
+
+Opis w K1: Poprawka wykrywania mikrofonu w Discordzie (serwer PulseAudio w strefie) oraz usunięcie migania przeglądarki przy szybkiej grafice na kartach AMD.
+
+### Naprawione
+- **Mikrofon w Discordzie** (`strefy/discord.txt`, `scripts/odswiez-strefe.py`, `scripts/zbuduj-strefe.sh`,
+  `src/strefa/gosc/aplikacja.c`, `testy/strefa/discord_probny.c`, `scripts/test-discord.sh`; zamyka #15): sam pakiet
+  `libpulse0` (0.20.9) pozwalał załadować `discord_voice.node`, lecz bez działającego serwera PulseAudio moduł głosu
+  i Chromium nie znajdowały mikrofonu. Warstwa Discorda zawiera teraz pakiet `pulseaudio` (bez nieużywanych modułów
+  GStreamer/WebRTC/FFTW/X11 i bez skryptu `start-pulseaudio-x11`, S14), a `gosc/aplikacja.c` uruchamia serwer bez
+  `default.pa` i bez ładowania modułów przez klientów, wyłącznie z wyjściem ALSA (`hw:0,0`), wejściem ALSA tylko przy
+  obecności `/dev/snd/pcmC0D0c` (zgoda „Mikrofon”), gniazdem `/run/k1/pulse/native` i `module-suspend-on-idle timeout=1`
+  (zachowany niezmiennik T4: karta nagrywania pozostaje zamknięta poza rozmową).
+- **Miganie przeglądarki przy szybkiej grafice na kartach AMD** (`src/zewnetrzne/mesa/latki/04-amdgpu-virtio-uchwyty-buforow.patch`,
+  `src/strefa/kompozytor/`, `src/ekran/scena.c`, `src/ekran/main.c`, `test_zawartosc`; zamyka #28):
+  - **Mesa `amdgpu-virtio`** (łatka `04`): `amdvgpu_cs_submit_raw2` wysyłało `handles = NULL, num_handles = 0`, przez co
+    jądro gościa (`virtio_gpu_init_submit`) nie tworzyło `out_fence` i nie wpinało płotu w `dma_resv` buforów okna
+    — `PAGE_FLIP` i `VIRTGPU_WAIT` wyświetlały nieukończoną albo nadpisywaną klatkę. Łatka prowadzi tabelę `res_id →
+    uchwyt GEM` dla buforów współdzielonych, eksportowanych i importowanych oraz przekazuje ich uchwyty w
+    `vdrm_execbuf`.
+  - **Kompozytor strefy** (`zawartosc.c`, `scena.c`, `bezposredni.c`, `main.c`, `test_zawartosc`): wywołania klatki
+    (`wl_callback.done`) i zwolnienie wypchniętego bufora (`do_zwolnienia`) czekają na zakończenie `PAGE_FLIP`
+    (`scena_po_flipie`), a historia `poprzedni[]` przesuwa się dopiero po pokazaniu `trzymany` (niepokazane zatwierdzenie
+    zwalnia się od razu, nie wypychając buforów wciąż wyświetlanych na ekranie K1).
+  - **Ekran K1** (`src/ekran/scena.c`, `src/ekran/main.c`): gdy okno strefy leży bezpośrednio na warstwie karty
+    (`warstwa_pokazuje`), `K1_KOM_RAMKA` idzie do VMM-a dopiero po zdarzeniu `DRM_EVENT_FLIP_COMPLETE`
+    (`ramki_po_flipie`).
+
 ## [0.20.14] — 2026-12-09
 
 **Niezawodne upuszczanie plików na okno strefy i poprawki bezpieczeństwa bibliotek Debiana.** Przy przeciąganiu pliku
