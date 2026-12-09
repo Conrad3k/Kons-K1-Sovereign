@@ -254,6 +254,12 @@ czeka chwilę czynnie przed HLT; włącza go `cpuidle_haltpoll.force=1` od VMM-a
 50 µs (`haltpoll.guest_halt_poll_ns=50000`, od 10 µs — `guest_halt_poll_grow_start`; jądro domyślnie 200 µs): szybkie
 obudzenia między wątkami przeglądarki dalej omijają wyjście z gościa, dłuższa bezczynność od razu idzie do HLT, zamiast
 kręcić procesorem komputera (strefa ma ich tyle, ile komputer).
+0.20.13: jądro strefy — **`MTRR` + `X86_PAT`** (zdjęte z `jadro/strefa-odrzucone.txt`; `MTRR_SANITIZER` zostaje na liście
+odrzuconych). Bez `X86_PAT` jądro gościa nie ustawia wpisu `WC` w `MSR_IA32_CR_PAT`, więc bufory karty z `virtio-gpu`
+(`VIRTIO_GPU_MAP_CACHE_WC` → `pgprot_writecombine`) trafiają w tablicach stron gościa do `UC-`. Na Intelu KVM domyślnie
+ignoruje PAT gościa (`EPT IPAT`), ale na AMD SVM (NPT) łączy go z pamięcią hosta i daje niebuforowane `UC` przy każdym
+zapisie Mesy `radeonsi` oraz psuje ładowanie strumieniowe (`MOVNTDQA`) w kompozytorze strefy. Porównanie jądra
+(`scripts/porownaj-jadro.sh`) — bez nowych pytań; efekt sprawdza się na sprzęcie z procesorem AMD (Zephyrus G14).
 
 ### Gładziki I2C i klawisze ASUS (0.14.8 krok 4, ADR 0078)
 `I2C_HID` + `I2C_HID_ACPI` (gładzik HID przez I2C, opis z ACPI „PNP0C50”; bez wersji dla Device Tree), `HID_MULTITOUCH`

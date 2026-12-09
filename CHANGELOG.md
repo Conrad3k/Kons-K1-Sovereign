@@ -5,6 +5,27 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.13] — 2026-12-09
+
+**Szybsza grafika w strefie na procesorach AMD.** Jądro strefy ma teraz włączoną obsługę typów pamięci procesora (PAT
+i MTRR), tak jak jądro K1. Dotąd bez PAT bufory karty graficznej mapowane w strefie jako łączone przy zapisie (WC)
+spadały w tablicach stron gościa do pamięci całkowicie niebuforowanej (UC). Na procesorach Intela KVM domyślnie to
+ignorował, ale na procesorach AMD (SVM/NPT — Zephyrus G14) każdy zapis sterownika grafiki w przeglądarce do pamięci
+karty szedł bez buforowania, kilkunastokrotnie spowalniając akcelerację GPU.
+
+Opis w K1: Poprawka jądra strefy przyspieszająca grafikę w przeglądarce na laptopach z procesorem AMD (prawidłowe buforowanie zapisu pamięci karty).
+
+### Naprawione
+- **Jądro strefy — `MTRR` i `X86_PAT`** (`jadro/strefa.config`, zdjęte z `jadro/strefa-odrzucone.txt`; `MTRR_SANITIZER`
+  zostaje odrzucony): bez `X86_PAT` jądro gościa nie programuje rejestru `MSR_IA32_CR_PAT` (zostaje wartość startowa KVM
+  bez wpisu `WC`), więc `virtio_gpu_vram_mmap` (`VIRTIO_GPU_MAP_CACHE_WC` → `pgprot_writecombine`) przekierowuje bufory
+  karty na `UC-`. Pod AMD SVM sprzętowe NPT zawsze łączy PAT gościa z pamięcią hosta (`UC-` + `WC`/`WB` → efektywne
+  `UC`), co spowalnia każdy zapis Mesy `radeonsi` i wyłącza ładowanie strumieniowe (`MOVNTDQA`) w kompozytorze strefy.
+  Porównanie jądra (`scripts/porownaj-jadro.sh`) — bez nowych pytań.
+
+Zysku nie widać w emulacji (QEMU) — mierzy się na sprzęcie z procesorem AMD (Zephyrus G14): Zasoby, płynność w
+przeglądarce i raport z Ustawień → Informacje.
+
 ## [0.20.12] — 2026-12-08
 
 <!-- k1: poprawki -->
