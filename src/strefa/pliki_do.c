@@ -31,7 +31,7 @@ static struct {
 } d;
 static struct {
     int jest;
-    uint32_t x, y, n;
+    uint32_t x, y, n, oczekuje; /* oczekuje: dropped files covered by the last UPUSC frame sent */
     double od;
 } up;                               /* a drop for the agent (0.11.0 step 4) */
 static uint8_t kaw[K1_DOK_KAWALEK]; /* the piece from nadzorca, sent from kaw_od on */
@@ -84,6 +84,8 @@ void pliki_do_kawalek(const struct k1_komunikat *k, int fd)
 
 void pliki_do_upusc(uint32_t x, uint32_t y, uint32_t n)
 {
+    if (n == 0)
+        return;
     up.jest = 1, up.x = x, up.y = y, up.n = n, up.od = k1_teraz();
     k1_log(TAG, "pliki: upuszczono %u plików na okno", n);
     obudz();
@@ -94,19 +96,25 @@ void pliki_do_dalej(void)
     struct k1_ps_ramka r;
     if (up.jest && k1_teraz() - up.od > CZEKAJ_S)
         up.jest = 0;
+    if (!up.jest && !d.jest && up.oczekuje > 0 && k1_teraz() - up.od > CZEKAJ_S)
+        up.oczekuje = 0;
     if (up.jest && pliki_polaczony() && !(d.jest && d.naglowek)) { /* never in the middle of a file's frames */
         r = (struct k1_ps_ramka){ .typ = K1_PS_UPUSC, .nr = up.n, .x = up.x, .y = up.y };
         if (pliki_dopisz(&r) == 0)
-            up.jest = 0;
+            up.oczekuje = up.n, up.jest = 0;
     }
     if (!d.jest || !pliki_polaczony())
         return;
     if (!d.naglowek) {
+        if (d.otworz == K1_PS_TRYB_UPUSC && (up.jest || up.oczekuje == 0))
+            return; /* UPUSC_STREFA from ekran may arrive after STREFA_DO_PLIK from nadzorca: never send PLIK first */
         r = (struct k1_ps_ramka){ .typ = K1_PS_PLIK, .nr = d.nr, .rozmiar = d.rozmiar, .dodatek = (uint32_t)d.otworz,
                                   .nl = (uint8_t)strlen(d.nazwa) };
         memcpy(r.nazwa, d.nazwa, r.nl);
         if (pliki_dopisz(&r) != 0)
             return;
+        if (d.otworz == K1_PS_TRYB_UPUSC)
+            up.oczekuje--;
         d.naglowek = 1;
         if (d.rozmiar > 0)
             d.odp = K1_PLIK_DALEJ; /* the first piece, please */
@@ -138,6 +146,7 @@ void pliki_do_odebrany(uint32_t nr, uint32_t wynik)
 
 void pliki_do_rozlacz(void)
 {
+    up.oczekuje = 0;
     if (d.jest && d.naglowek) { /* the agent went with the file half sent */
         d.jest = 0;
         zakoncz(1, "agent odszedł");

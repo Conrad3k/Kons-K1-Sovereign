@@ -7,7 +7,8 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.20.13 — szybka grafika na procesorach AMD: jądro strefy z MTRR i X86_PAT (bufory karty z virtio-gpu mapowane
+Stan: 0.20.14 — poprawka wyścigu przy upuszczaniu plików na okno strefy (K1_PS_UPUSC zawsze przed K1_PS_PLIK, zamyka #29)
+oraz poprawki bezpieczeństwa bibliotek Debiana 13 (libc6, libdbus-1-3). Przed nią 0.20.13 — szybka grafika na procesorach AMD: jądro strefy z MTRR i X86_PAT (bufory karty z virtio-gpu mapowane
 jako WC zamiast niebuforowanego UC pod AMD SVM/NPT). Przed nią 0.20.11 — szybka grafika z mniejszym narzutem (ADR 0088; propozycja uproszczenia mostu sprawdzona w źródłach):
 bufory karty w jednym stałym oknie pamięci maszyny (bez zrzucania stron całej strefy przy każdym zwolnionym buforze),
 jeden płot na oś na Radeonie, obraz przeglądarki na wyświetlacz strefy bez czekania (PAGE_FLIP), strefa rysuje
@@ -269,7 +270,7 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
-Jedna lista, ułożona tematami; w nawiasie wersja, która to wprowadziła. Sprawdza się na najnowszym wydaniu (dziś 0.20.13;
+Jedna lista, ułożona tematami; w nawiasie wersja, która to wprowadziła. Sprawdza się na najnowszym wydaniu (dziś 0.20.14;
 aktualizacja: Ustawienia → Aktualizacje → „Sprawdź teraz”). Potwierdzone przez właściciela: Wi-Fi (2026-11-14), pulpit z i915 na obu laptopach (2026-11-20), instalacja
 0.10.9 od nowa (2026-11-20), przeglądarka i szybka grafika na IdeaPadzie (Speedometer, 2026-11-22), filmy kartą na
 IdeaPadzie (0.13.2: YouTube 1080p płynnie, laptop bierze 12,7 W — 2026-11-28).

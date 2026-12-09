@@ -5,6 +5,28 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.14] — 2026-12-09
+
+**Niezawodne upuszczanie plików na okno strefy i poprawki bezpieczeństwa bibliotek Debiana.** Przy przeciąganiu pliku
+z pulpitu albo z Plików na okno przeglądarki lub aplikacji ze Sklepu VMM mógł wysłać gościowi nagłówek pliku zanim
+odebrał od ekranu punkt upuszczenia — wtedy strefa odrzucała upuszczenie. Wyścig ujawnił przebieg robota aktualizacji
+(#29). Wydanie zawiera też trzy poprawki bezpieczeństwa bibliotek Debiana 13 z tego przebiegu robota.
+
+Opis w K1: Poprawka kolejności komunikatów przy upuszczaniu plików na okno przeglądarki oraz poprawki bezpieczeństwa bibliotek Debiana 13.
+
+### Naprawione
+- **Kolejność ramek `UPUSC` i `PLIK` przy upuszczaniu plików na okno strefy** (`src/strefa/pliki_do.c`,
+  `src/strefa/main.c`, `test_pliki_do`; zamyka #29): w pętli głównej VMM-a kanał od nadzorcy (`pol_obsluz`) był
+  obsługiwany przed kanałem od ekranu (`okno_odbierz`), więc gdy `UPUSC_STREFA` od ekranu i `STREFA_DO_PLIK` od
+  nadzorcy przyszły razem (albo w odwrotnej kolejności), `pliki_do_dalej` wysyłało `K1_PS_PLIK` w trybie `UPUSC`
+  przed ramką `K1_PS_UPUSC`. VMM wstrzymuje teraz wysłanie `K1_PS_PLIK` w trybie upuszczenia do czasu wysłania
+  odpowiadającej mu ramki `K1_PS_UPUSC` (licznik `up.oczekuje`), a w pętli głównej odbiera wiadomości ekranu przed
+  obsługą kanału nadzorcy i wcześniej opróżnia budzik (`eventfd`).
+
+### Zmienione
+- **Obraz bazowy stref** (`strefy/baza.txt`, `strefy/przegladarka.txt`): poprawki bezpieczeństwa Debiana 13 z PR-a
+  robota #27 (`libc6` i `libc-bin` 2.41-12+deb13u6, `libdbus-1-3` 1.16.6-0+deb13u1).
+
 ## [0.20.13] — 2026-12-09
 
 **Szybsza grafika w strefie na procesorach AMD.** Jądro strefy ma teraz włączoną obsługę typów pamięci procesora (PAT

@@ -224,12 +224,6 @@ static void petla(void)
         petla_krok("poll");
         if (poll(p, (nfds_t)n, czas) < 0 && errno != EINTR)
             koniec("poll nieudane");
-        petla_krok("gniazda połączeń");
-        pol_obsluz(p + 3, n - 3);
-        petla_krok("dźwięk");
-        if (p[2].fd >= 0 && (p[2].revents & (POLLIN | POLLHUP | POLLERR)))
-            dzwiek_odbierz();
-        dzwiek_zegar();
         if (p[0].revents & POLLIN) {
             uint64_t v;
             if (read(mz.budzik, &v, sizeof v) < 0)
@@ -238,6 +232,12 @@ static void petla(void)
         petla_krok("wiadomości ekranu");
         if (okno_fd() >= 0 && (p[1].revents & (POLLIN | POLLHUP | POLLERR)) && okno_odbierz() == OKNO_ZAMKNIJ)
             zamknij("ekranu");
+        petla_krok("gniazda połączeń");
+        pol_obsluz(p + 3, n - 3);
+        petla_krok("dźwięk");
+        if (p[2].fd >= 0 && (p[2].revents & (POLLIN | POLLHUP | POLLERR)))
+            dzwiek_odbierz();
+        dzwiek_zegar();
         if (mz.prosba_nadzorcy)
             zamknij("nadzorcy (wyłączanie K1)");
         petla_krok("obraz okna");
