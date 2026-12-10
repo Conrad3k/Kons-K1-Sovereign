@@ -43,19 +43,16 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
 - Nie działają poprawki.
 
+Wydać wersje 0.21.0, która naprawi wszystkie błędy zapisane w "Issues".
+
 Zostało z poprzednich wersji (do zrobienia przy okazji):
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
-    [ ] z raportu GPU 0.15.7 i audytu szybkiej grafiki 0.15.5 — „Później” w punkcie 3 („Strefy i przeglądarka”), po
-        pomiarach właściciela na sprzęcie
     [ ] rozmowy na stronach (Meet, Teams): UDP w Raptor Bridge ma dziś tylko Discord (zgoda „rozmowy”, ADR 0071); UDP dla
         przeglądarki — decyzja właściciela, gdy będzie potrzebne
     [ ] filmy kartą AMD — „Później” (na Radeonie film gra procesorem)
     [ ] 0.18.1 — gdy na Zephyrusie dalej cisza albo przeglądarka tnie: raport z Ustawień → Informacje (wiersze K1-DZWIEK,
         K1-EKRAN „pomiar okien stref”, „warstwa karty …”); następny krok wtedy: warstwa karty na amdgpu albo bufory okna
         w GTT z pamięcią podręczną (pośrednik)
-
-Dalej: tematy po 0.19 ustala właściciel (punkt 3).
-
 
 2. MAPA DROGI (ADR 0035, 0053, 0064, 0068)
 ------------------------------------
