@@ -7,15 +7,8 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.20.15 — poprawka wykrywania mikrofonu w Discordzie (lekki serwer PulseAudio w strefie, zamyka #15) oraz usunięcie
-migania przeglądarki przy włączonej szybkiej grafice na kartach AMD (łatka Mesy `04-amdgpu-virtio-uchwyty-buforow.patch`
-dla niejawnej synchronizacji `dma_resv`, zwalnianie buforów i `wl_callback.done` w kompozytorze strefy po `PAGE_FLIP`,
-`K1_KOM_RAMKA` dla warstwy karty ekranu K1 po atomowym przełączeniu płaszczyzn; zamyka #28). Przed nią 0.20.14 — poprawka wyścigu przy upuszczaniu plików na okno strefy (K1_PS_UPUSC zawsze przed K1_PS_PLIK, zamyka #29)
-oraz poprawki bezpieczeństwa bibliotek Debiana 13 (libc6, libdbus-1-3). Przed nią 0.20.13 — szybka grafika na procesorach AMD: jądro strefy z MTRR i X86_PAT (bufory karty z virtio-gpu mapowane
-jako WC zamiast niebuforowanego UC pod AMD SVM/NPT). Przed nią 0.20.11 — szybka grafika z mniejszym narzutem (ADR 0088; propozycja uproszczenia mostu sprawdzona w źródłach):
-bufory karty w jednym stałym oknie pamięci maszyny (bez zrzucania stron całej strefy przy każdym zwolnionym buforze),
-jeden płot na oś na Radeonie, obraz przeglądarki na wyświetlacz strefy bez czekania (PAGE_FLIP), strefa rysuje
-w odświeżaniu ekranu K1 (120/144 Hz na Zephyrusie). Przed nią 0.20.10 — mniejszy pobór prądu: druga karta graficzna (Zephyrus: RX 6700S) wyłącza się, gdy jest niepotrzebna
+Stan: 0.20.15 — Nieudany fix dwóch błędów; Mikrofonu w Discordzie oraz migotania akceleracji GPU AMD w Przeglądarce. 
+Przed nią 0.20.10 — mniejszy pobór prądu: druga karta graficzna (Zephyrus: RX 6700S) wyłącza się, gdy jest niepotrzebna
 (sterownik portów PCIe), łącza PCIe i Wi-Fi w stanach oszczędnych, planista zna rdzenie procesora (preferowane rdzenie
 Ryzena, rdzenie P/E Intela), zminimalizowane okna sesji nie rysują klatek, krótsze czekanie czynne procesorów strefy.
 Przed nią 0.20.9 — Discord: moduł rozmów się ładuje (brakowało libpulse w warstwie: pasek „instalacja uszkodzona”,
