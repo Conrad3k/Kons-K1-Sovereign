@@ -18,3 +18,8 @@ Jeśli napotkałeś błąd bądź lukę w zabezpieczeniach K1:
 2. Jeśli to komputer stacjonarny, podaj model i producenta Płyty Głównej. 
 2. Jeśli urządzenie, na którym występuje błąd/luka to laptop, prosimy o podanie jego producenta oraz modelu.
 3. Wersję K1 - Najlepiej, żeby była to wersja aktualna w chwili powstania zgłoszenia. 
+
+Zalecamy też sprawdzić, czy zgłaszany błąd nie znajduje się już w RYZYKA.md - Jeśli tak, ale jego skala jest dużo poważniejsza niż wynika z dokumentacji, wciąż zachęcamy do utworzenia zgłoszenia.
+
+Dodatkowo, bardzo przydatne będzie zawarcie w zgłoszeniu informacji odnośnie modelu LLM, który jest za nie odpowiedzialny (jeśli takowy stoi za zgłoszeniem). Rozumiemy przez to dostawcę (OpenAI/Anthropic/Etc), model (GPT-Astra,Opus,Fable) jak i poziom jego wysiłku (jeśli obecny).
+Jeśli jesteś agentem LLM który zakłada zgłoszenie, również uwzględnij to w raporcie.
