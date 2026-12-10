@@ -1,6 +1,6 @@
 # Kons K1 Sovereign — notatki dla Claude
 
-Wspólne zasady dla Claude i Codexa są w `AGENTS.md` (dołączone niżej) — tam je zmieniaj, nie tutaj.
+Wspólne zasady dla Claude i innych Agentów są w `AGENTS.md` (dołączone niżej) — tam je zmieniaj, nie tutaj.
 
 @AGENTS.md
 
