@@ -24,9 +24,7 @@ W obecnej wersji, należy pierwotnie wyłączyć w BIOSie Secure Boot, i następ
 Kod własny systemu został napisany przez następujące modele LLM: 
 
 - Claude Opus 5.5, na poziomie wysiłku "High" - Odpowiada za cały fundament systemu - Nadzorcę, grafikę i jego wbudowane aplikacje.
-- Gemini 4 Neon, na poziomie wysiłku "High" - Szeroko-zakrojony audyt całego kodu za pomocą wielu sub-agentów. Znalezienie kilku krytycznych, i wielu istotnych błędów. Skutkiem audytu było wydanie 0.16.0.
-
-Konsekwentnie, Gemini 4 Neon obecnie wdrażany jest do aktywnego rozwijania systemu, obok Opusa 5.5
+- Gemini 4 Neon, na poziomie wysiłku "High" - Audyty, testy i poprawki drobnych błędów. Odpowiada za wydawanie jedynie drobnych poprawek; Jego zdolności oceniono na zbyt małe na nadanie kompetencji Opusa. 
 
 Dodatkowe modele używane wcześniej, z niewielkim wkładem: Fable 5.2 High, GPT-6 Astra High.
   
