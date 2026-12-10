@@ -5,6 +5,15 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.16] — 2026-12-10
+
+<!-- k1: poprawki -->
+**Poprawki** (robot, ADR 0047): nowe wersje tego, co K1 bierze z zewnątrz — bez zmian w kodzie K1.
+
+### Zmienione
+- **Przeglądarka: Firefox ESR 153.9.0esr-1~deb13u1** i biblioteki z Debiana 13 — poprawki bezpieczeństwa (pakietów zmienionych: 2).
+- **Aplikacja ze Sklepu (discord):** biblioteki z Debiana 13 — poprawki bezpieczeństwa, nowy obraz w Sklepie (pakietów zmienionych: 1).
+
 ## [0.20.15] — 2026-12-09
 
 **Oba błędy wciąż występują, mimo wprowadzonych w tej wersji poprawek.** W strefie Discorda działa teraz lekki serwer

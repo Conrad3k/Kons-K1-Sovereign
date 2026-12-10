@@ -1,6 +1,6 @@
 # Pakiety Debiana 13 obrazu bazowego stref (0.14.0 krok 1, ADR 0066). Nie edytuj ręcznie:
 # python3 -I scripts/odswiez-strefe.py. Budowa: scripts/zbuduj-strefe.sh (suma każdego pliku).
-# migawka 20261209T190120Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261209T190120Z/)
+# migawka 20261210T171726Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261210T171726Z/)
 # pakiet wersja archiwum sha256 plik
 adwaita-icon-theme 48.1-1 debian f60b0577aee314d43d6908ca7f0b8f07dc48e2bb766e7e25035330817e0e827c pool/main/a/adwaita-icon-theme/adwaita-icon-theme_48.1-1_all.deb
 at-spi2-common 2.56.2-1+deb13u2 debian a2a7b53c9925ec33a471d56dd60f5effe35cece109ec4296cc8d98a1250213b4 pool/main/a/at-spi2-core/at-spi2-common_2.56.2-1+deb13u2_all.deb

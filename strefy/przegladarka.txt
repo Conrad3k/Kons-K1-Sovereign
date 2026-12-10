@@ -1,9 +1,9 @@
 # Pakiety Debiana 13 warstwy przeglądarki na obrazie bazowym (0.10.0 krok 2, ADR 0043; warstwa od 0.14.0 krok 1, ADR 0066). Nie edytuj ręcznie:
 # python3 -I scripts/odswiez-strefe.py. Budowa: scripts/zbuduj-strefe.sh (suma każdego pliku).
-# migawka 20261209T190120Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261209T190120Z/)
+# migawka 20261210T171726Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261210T171726Z/)
 # pakiet wersja archiwum sha256 plik
-firefox-esr 153.8.0esr-1~deb13u1 debian-security 617eb4cb88a9b9cdb4960de96ef6312cfe8bb79c634ac4cc6b5ee89e5c1079cb pool/updates/main/f/firefox-esr/firefox-esr_153.8.0esr-1~deb13u1_amd64.deb
-firefox-esr-l10n-pl 153.8.0esr-1~deb13u1 debian-security 41924991295edd3244baefb49e1d3e6c61d3e4d3e55fa75641e53fcc3fa005a6 pool/updates/main/f/firefox-esr/firefox-esr-l10n-pl_153.8.0esr-1~deb13u1_all.deb
+firefox-esr 153.9.0esr-1~deb13u1 debian-security 1600260ade514bf9be6e8d211e7815c2d09519c8b1f7dd54c139de5e0f715700 pool/updates/main/f/firefox-esr/firefox-esr_153.9.0esr-1~deb13u1_amd64.deb
+firefox-esr-l10n-pl 153.9.0esr-1~deb13u1 debian-security dc361a5b237e6afb3fb0d4dc071dac941ddd73ca8a34a1d82b565d610baca53d pool/updates/main/f/firefox-esr/firefox-esr-l10n-pl_153.9.0esr-1~deb13u1_all.deb
 libevent-2.1-7t64 2.1.13-stable-1~deb13u1 debian-security 9a2a9a6c4ceaafe280f8f39ffa217bb50719c5e79feb75f412755c4036a76ca0 pool/updates/main/libe/libevent/libevent-2.1-7t64_2.1.13-stable-1~deb13u1_amd64.deb
 libnspr4 2:4.36-1 debian 87fc2039ee89cff2b8010fa9535706b1def40031acfc52bf12197dcb3cb7b064 pool/main/n/nspr/libnspr4_4.36-1_amd64.deb
 libvpx9 1.15.0-2.1+deb13u1 debian-security 5c2baac5c97a1fe01c4f0a2216743b901dc72437351e7451725a394c08037bcc pool/updates/main/libv/libvpx/libvpx9_1.15.0-2.1+deb13u1_amd64.deb
