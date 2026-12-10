@@ -7,7 +7,7 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 
 ## [0.20.15] — 2026-12-09
 
-**Mikrofon w Discordzie i przeglądarka bez migania na kartach AMD.** W strefie Discorda działa teraz lekki serwer
+**Oba błędy wciąż występują, mimo wprowadzonych w tej wersji poprawek.** W strefie Discorda działa teraz lekki serwer
 dźwięku PulseAudio (tylko moduły ALSA, gniazdo lokalne i usypianie po sekundzie ciszy), więc moduł głosu Discorda widzi
 mikrofon i wyjście dźwięku K1 (#15). Przy włączonej szybkiej grafice na Radeonach (Zephyrus G14) zamknięto trzy luki
 synchronizacji klatek: Mesa przekazuje teraz uchwyty współdzielonych buforów do `VIRTGPU_EXECBUFFER` (jądro strefy
@@ -17,7 +17,7 @@ zakończeniu atomowego przełączenia płaszczyzn (#28).
 
 Opis w K1: Poprawka wykrywania mikrofonu w Discordzie (serwer PulseAudio w strefie) oraz usunięcie migania przeglądarki przy szybkiej grafice na kartach AMD.
 
-### Naprawione
+### Zmienione
 - **Mikrofon w Discordzie** (`strefy/discord.txt`, `scripts/odswiez-strefe.py`, `scripts/zbuduj-strefe.sh`,
   `src/strefa/gosc/aplikacja.c`, `testy/strefa/discord_probny.c`, `scripts/test-discord.sh`; zamyka #15): sam pakiet
   `libpulse0` (0.20.9) pozwalał załadować `discord_voice.node`, lecz bez działającego serwera PulseAudio moduł głosu
