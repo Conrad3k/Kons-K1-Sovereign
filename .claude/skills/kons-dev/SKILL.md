@@ -37,7 +37,7 @@ dokumenty, a skill i `AGENTS.md` poprawia się w tym samym PR-ze.
 
 ## 2. Czym jest K1
 
-**Nie dystrybucja.** Z Linuksa bierzemy tylko jądro (własna, minimalna konfiguracja). Reszta to nasz kod
+**Nie dystrybucja.** Z Linuksa bierze tylko jądro (własna, minimalna konfiguracja). Reszta to nasz kod
 w C, statycznie z musl: bez powłoki, pakietów, systemd, X11/Wayland, bibliotek współdzielonych i drzewa
 FHS (`/usr`, `/etc`, `/bin`…). Docelowo dwa światy (SPEC §4): **natywny** (nasz kod) i **strefy** —
 mikro-maszyny wirtualne dla obcych aplikacji (ADR 0020). Pliki między nimi tylko przez Pliki K1
@@ -136,7 +136,7 @@ instalacji nadzorca `efi_wpis.c` (w `inst_koniec`, po `BLKRRPART`) pisze `Boot##
 z dysku zgubiony wpis wraca na koniec kolejności. Test: `scripts/test-obok.sh` (OVMF z trwałymi zmiennymi,
 `uruchom-qemu.sh --kolejnosc-uefi` — bez bootindex, `virt-fw-vars --print -v` na hoście).
 
-**Sprzęt właściciela:** ThinkPad X230 (8 GB, SATA/AHCI, PS/2, EHCI+xHCI, Intel HD 4000 — przez i915,
+**Sprzęt używany do testów:** ThinkPad X230 (8 GB, SATA/AHCI, PS/2, EHCI+xHCI, Intel HD 4000 — przez i915,
 TPM 1.2; kabel: Intel 82579LM, `e1000e`) i Lenovo IdeaPad 110-15ISK (Skylake, tylko xHCI, Intel HD 520;
 kabel 10/100 i Wi-Fi Qualcomm Atheros — ath10k; Ustawienia → Sieć pokazują identyfikatory kart), jedno konto na komputer.
 Od 0.14.8 też ASUS ROG Zephyrus G14 2022 (Ryzen 7 6800HS, Radeon 680M + RX 6700S — amdgpu, dwie karty;
@@ -190,7 +190,7 @@ scena do przeciągania `scena.c`, „Własna” — a = wyjście + `K1_DZW_SCENA
 
 ## 4. Niezmienniki — nie wolno złamać
 
-Każdego pilnuje test. Zmiana któregokolwiek = zmiana architektury → ADR i decyzja.
+Każdego pilnuje test. Zmiana któregokolwiek = zmiana architektury → ADR i decyzja właściciela.
 
 1. **Nic nie jest jednocześnie zapisywalne i wykonywalne.** Korzeń i `/rdzen` ro, zapis tylko w noexec,
    `vm.memfd_noexec=2`, bez `BINFMT_SCRIPT` (`#!`) i `binfmt_misc`. Dlatego żadnego JIT w świecie natywnym.
@@ -555,6 +555,7 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   **techniczne** — asystenta, z krótkim uzasadnieniem. Przy rekomendacji: jedna propozycja, nie przegląd wszystkiego.
 - Mów o skutkach, nie mechanice; pojęcia ze słownika. Uwagi, których nie robisz od razu → zgłoszenie
   (`gh issue create` / `issue_write`). Przy błędzie dopytaj: wersja, gdzie uruchomione, co widać, czego się spodziewał.
+- Zachowaj profesjonalny, ale miły ton. Nie bądź chłodnym, oziębłym naukowcem. 
 - **Raport po etapie (SPEC §2.11):** cel, co zrobiono, dowody (log, testy, zrzuty), testy negatywne,
   ograniczenia, statusy, pytania do właściciela; `DO_ZROBIENIA.txt` zaktualizowany; linki pełnym URL-em.
 - **Każdy raport o nowej wersji kończ linkami** — dopiero gdy wydanie istnieje (`gh release view` / `get_release_by_tag`):
