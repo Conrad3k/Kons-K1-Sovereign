@@ -43,11 +43,11 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
     [x] Discord (#15): pakiet `pulseaudio` w warstwie (`strefy/discord.txt`, bez nieużywanych modułów i bez skryptu
         `start-pulseaudio-x11`); `gosc/aplikacja.c` uruchamia serwer PulseAudio z ALSA (`hw:0,0`), wejściem tylko przy
-        obecności `/dev/snd/pcmC0D0c`, gniazdem `/run/k1/pulse/native` i `module-suspend-on-idle timeout=1` (T4)
+        obecności `/dev/snd/pcmC0D0c`, gniazdem `/run/k1/pulse/native` i `module-suspend-on-idle timeout=1` (T4) BŁĄD WCIĄŻ WYSTĘPUJE
     [x] Szybka grafika na AMD (#28): łatka Mesy `04-amdgpu-virtio-uchwyty-buforow.patch` (uchwyty współdzielonych buforów
         w `VIRTGPU_EXECBUFFER` → płoty `dma_resv`), kompozytor strefy synchronizuje `wl_callback.done` i zwalnianie
         buforów z `PAGE_FLIP` (`test_zawartosc`), ekran K1 wysyła `K1_KOM_RAMKA` dla warstwy karty po zakończeniu
-        atomowego przełączenia płaszczyzn
+        atomowego przełączenia płaszczyzn. BŁĄD WCIĄŻ WYSTĘPUJE
     [ ] na sprzęcie (punkt 4): Discord widzi mikrofon i słychać głos; przeglądarka z szybką grafiką na Zephyrusie nie
         miga (jeśli miganie zostanie — sprawdzić PSR ekranu eDP przez `amdgpu.dcdebugmask=0x10`)
 
