@@ -161,6 +161,7 @@ static void przestaw_tryb(void)
     double t0 = k1_teraz();
     s.nowy_tryb = 0;
     warstwa_wylacz(); /* 0.10.11 step 2: no layer over a mode set */
+    ramki_po_flipie();
     if (zmien_tryb(nr) != 0) {
         k1_log(TAG, "nie udało się przełączyć na tryb %d — zostaje poprzedni", nr);
         ustawienie(K1_UST_ROZDZIELCZOSC, stary);

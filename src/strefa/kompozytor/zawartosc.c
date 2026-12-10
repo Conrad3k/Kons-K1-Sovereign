@@ -105,9 +105,27 @@ static void pusc(struct obiekt **bo, struct pula **pula, int zwolnij)
 
 static void pusc_trzymany(struct powierzchnia *p, int zwolnij)
 {
+    pusc(&p->do_zwolnienia, &p->pula_do_zwolnienia, zwolnij);
     for (int i = 0; i < POPRZEDNIE; i++)
         pusc(&p->poprzedni[i], &p->pula_poprz[i], zwolnij);
     pusc(&p->trzymany, &p->pula, zwolnij);
+    p->pokazany = 0;
+}
+
+void zawartosc_pokazany(struct powierzchnia *p)
+{
+    if (p->trzymany != NULL || p->pula != NULL)
+        p->pokazany = 1;
+}
+
+void zawartosc_po_flipie(void)
+{
+    for (unsigned i = 0; i < KLIENCI_MAKS; i++)
+        for (unsigned j = 1; klienci[i] != NULL && j < OBIEKTY_MAKS; j++)
+            if (klienci[i]->obiekty[j].typ == IF_SURFACE && klienci[i]->obiekty[j].dane != NULL) {
+                struct powierzchnia *p = klienci[i]->obiekty[j].dane;
+                pusc(&p->do_zwolnienia, &p->pula_do_zwolnienia, 1);
+            }
 }
 
 void zawartosc_pusc(struct powierzchnia *p, int zwolnij)
@@ -129,6 +147,8 @@ void zawartosc_bufor_znika(struct obiekt *bo)
         if (p != NULL && p->trzymany == bo)
             p->trzymany = NULL, p->plot = 0; /* nothing to release or wait for (its handle goes); the mapping (p->pula)
                                               * stays until another buffer */
+        if (p != NULL && p->do_zwolnienia == bo)
+            p->do_zwolnienia = NULL;
         for (int i = 0; p != NULL && i < POPRZEDNIE; i++)
             if (p->poprzedni[i] == bo)
                 p->poprzedni[i] = NULL;
@@ -163,14 +183,23 @@ static void trzymaj(struct powierzchnia *p, struct obiekt *bo, const struct bufo
     int caly = p->obraz == NULL || p->szer != b->szer || p->wys != b->wys;
     if (caly)
         scena_zmiana_powierzchni(p); /* the old size */
-    if (p->trzymany != bo || p->pula != b->pula) { /* the ones before stay POPRZEDNIE frames more (the oldest goes) */
-        pusc(&p->poprzedni[POPRZEDNIE - 1], &p->pula_poprz[POPRZEDNIE - 1], 1);
-        for (int i = POPRZEDNIE - 1; i > 0; i--)
-            p->poprzedni[i] = p->poprzedni[i - 1], p->pula_poprz[i] = p->pula_poprz[i - 1];
-        p->poprzedni[0] = p->trzymany, p->pula_poprz[0] = p->pula;
+    if (p->trzymany != bo || p->pula != b->pula) {
+        if (p->trzymany != NULL || p->pula != NULL) {
+            if (!p->pokazany) { /* 0.20.15 (#28): never presented — release at once, keep scanout history intact */
+                pusc(&p->trzymany, &p->pula, 1);
+            } else { /* presented: keep POPRZEDNIE frames, oldest waits until flip completes */
+                pusc(&p->do_zwolnienia, &p->pula_do_zwolnienia, 1);
+                p->do_zwolnienia = p->poprzedni[POPRZEDNIE - 1];
+                p->pula_do_zwolnienia = p->pula_poprz[POPRZEDNIE - 1];
+                for (int i = POPRZEDNIE - 1; i > 0; i--)
+                    p->poprzedni[i] = p->poprzedni[i - 1], p->pula_poprz[i] = p->pula_poprz[i - 1];
+                p->poprzedni[0] = p->trzymany, p->pula_poprz[0] = p->pula;
+            }
+        }
         p->trzymany = bo;
         p->pula = b->pula;
         b->pula->odwolania++;
+        p->pokazany = 0;
     }
     free(p->piksele);
     p->piksele = NULL;

@@ -260,9 +260,13 @@ struct powierzchnia {
                               * client destroyed it — its mapping stays ours in `pula` until then) */
     struct pula *pula;       /* the held buffer's mapping (a reference) */
     /* 0.10.11 step 2: the ones before it, released later (K1's screen may still show one while the next goes to it);
-     * 0.16.5 (the GPU report S2): two of them — a frame can reach K1 before its screen flipped to the one before */
+     * 0.16.5 (the GPU report S2): two of them — a frame can reach K1 before its screen flipped to the one before;
+     * 0.20.15 (#28): shifted only once `trzymany` was shown (`pokazany`), oldest waits in `do_zwolnienia` until flip. */
+    int pokazany;
     struct obiekt *poprzedni[POPRZEDNIE];
     struct pula *pula_poprz[POPRZEDNIE];
+    struct obiekt *do_zwolnienia;
+    struct pula *pula_do_zwolnienia;
     int32_t szer, wys;
     int alfa;                /* argb8888: blend; xrgb8888: copy */
     int wej_jest;
@@ -281,12 +285,12 @@ struct powierzchnia {
 int powierzchnia_widoczna(const struct powierzchnia *p);
 void powierzchnia_klatka_gotowa(struct powierzchnia *p, uint32_t ms); /* frame callbacks done */
 void powierzchnie_klatka_gotowa(uint32_t ms);  /* every surface */
-/* zawartosc.c: buffer b into the surface's picture (the damage box ux0..uy1 when the size is the same); 0, or -1 (the
- * client's pool went away: SIGBUS, or no memory) */
 /* zawartosc.c: buffer `bo` committed with the damage box ux0..uy1 into the surface's picture — a wl_shm buffer copied
  * (returns 0: release it now), a buffer of the card held and shown as it is (1: released later, by another buffer);
  * -1: the client's pool went away (SIGBUS) or no memory */
 int zawartosc_pokaz(struct powierzchnia *p, struct obiekt *bo, int32_t ux0, int32_t uy0, int32_t ux1, int32_t uy1);
+void zawartosc_pokazany(struct powierzchnia *p);           /* 0.20.15 (#28): `trzymany` went to display or scene */
+void zawartosc_po_flipie(void);                          /* 0.20.15 (#28): release buffers displaced before flip */
 void zawartosc_pusc(struct powierzchnia *p, int zwolnij); /* no picture any more; zwolnij: release the held buffer */
 void zawartosc_bufor_znika(struct obiekt *bo);           /* the client destroyed wl_buffer bo (bufory.c) */
 
@@ -356,6 +360,7 @@ extern const char *mapa_klawiatury;           /* the XKB keymap file (argv) */
 void scena_zmiana(int32_t x, int32_t y, int32_t w, int32_t h); /* this part of the display must be drawn again */
 void scena_zmiana_powierzchni(const struct powierzchnia *p);
 void scena_klatka(void);                      /* frame callbacks were committed: "done" at the next frame */
+void scena_po_flipie(void);                   /* 0.20.15 (#28): release displaced buffers and run callbacks after flip */
 void scena_ukryta(int tak);                   /* 0.20.10: K1 minimized the window (1) / shows it (0) — frames held */
 int scena_rysuj(void);                        /* 1 when something was drawn */
 int scena_pozycja(const struct powierzchnia *p, int32_t *x, int32_t *y); /* its place on the display; 0: not shown */

@@ -58,7 +58,9 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   bufora okna i — przez błąd Mesy — Firefox kończył się sygnałem 11 przed pierwszą klatką (Zephyrus, Radeon 680M; iris
   ogłasza modyfikatory zawsze, więc Intel działał); 03 (0.18.0) — ten błąd Mesy: nieudany przydział bufora okna
   zostawiał wybrany bufor bez obrazu i następne `eglSwapBuffers` odwoływało się do pustego wskaźnika; teraz to czysty
-  `EGL_BAD_ALLOC`.
+  `EGL_BAD_ALLOC`; 04 (0.20.15) — `amdvgpu_cs_submit_raw2` przekazuje uchwyty GEM buforów współdzielonych,
+  eksportowanych i importowanych do `VIRTGPU_EXECBUFFER`, żeby jądro strefy wpinało płot `dma_resv` (niejawna
+  synchronizacja dla `PAGE_FLIP` i `VIRTGPU_WAIT`).
 - **Węzeł render dla programu sesji** (ADR 0080 pkt 1): jądro strefy nie ma udev i daje węzły `/dev/dri/*` tylko
   rootowi. Przy szybkiej grafice (`k1.grafika=1` w linii gościa) `gosc` oddaje `/dev/dri/renderD*` użytkownikowi sesji
   (`sesja_karta_dla_uzytkownika`, `src/strefa/gosc/sesja.c`); `card0` zostaje kompozytora. Do 0.15.5 Firefox dostawał
@@ -71,8 +73,9 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   (`dmabuf.c`; tylko liniowe XRGB8888 i ARGB8888, tylko z `K1_GRAFIKA=1`), czeka, aż karta skończy (`VIRTGPU_WAIT`) —
   od 0.20.11 dopiero wtedy, gdy procesor ma czytać bufor (ADR 0088; na wyświetlaczu czeka jądro strefy samo),
   mapuje bufor dopiero, gdy scena go czyta (od 0.20.0 — bufor wyświetlany bez składania nie zajmuje okna mapowań VMM-a),
-  nie kopiuje bufora (`zawartosc.c` — scena czyta go na miejscu, bufor wraca do przeglądarki przy następnym; dwa
-  poprzednie trzymane jeszcze dwie klatki, bo ekran K1 może je pokazywać). Gdy na wierzchu jest bufor karty na cały
+  nie kopiuje bufora (`zawartosc.c` — scena czyta go na miejscu; dwa poprzednie trzymane są jeszcze dwie klatki, bo
+  ekran K1 może je pokazywać; od 0.20.15 historia przesuwa się dopiero po pokazaniu bufora, a zwolnienie wypchniętego
+  bufora i `wl_callback.done` idą dopiero po zakończeniu `PAGE_FLIP`). Gdy na wierzchu jest bufor karty na cały
   wyświetlacz, sceny nie składa wcale (`bezposredni.c`): bufor przeglądarki staje się wyświetlaczem gościa (`gosc/kms.c`:
   framebuffer z dma-bufa, od 0.20.11 `PAGE_FLIP` ze zdarzeniem — kompozytor nie czeka na zatwierdzenie, następny bufor
   czeka na zdarzenie; jądro strefy wysyła `SET_SCANOUT_BLOB`). Scena czyta bufor karty ładowaniem strumieniowym
@@ -145,6 +148,8 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 - `src/ekran/warstwa.c` (**warstwa karty**): obraz okna strefy idzie na osobną płaszczyznę karty — bez żadnej kopii.
   Sterowniki z warstwą — tabela `STEROWNIKI_WARSTWY` (i915, amdgpu). Nowy bufor na warstwie najpierw próbą (`TEST_ONLY`);
   bufor, którego karta nie przyjmie, składa procesor; zatwierdzenie odrzucone w biegu wyłącza warstwę na dobre (log raz).
+  Od 0.20.15 okno na warstwie karty dostaje `K1_KOM_RAMKA` dopiero po zakończeniu atomowego przełączenia płaszczyzn
+  (`DRM_EVENT_FLIP_COMPLETE`, `ramki_po_flipie`).
 - Składanie procesorem na amdgpu (od 0.18.1, `strefa_bufor.c`, `odczyt.c`): bez `DMA_BUF_IOCTL_SYNC` — amdgpu przenosiłby
   przy nim bufor z VRAM do GTT co klatkę (przeglądarka cięła); ekran czeka `poll` na koniec rysowania i czyta ładowaniem
   strumieniowym. Ile klatek idzie warstwą, a ile procesorem — linia „pomiar okien stref” w logu ekranu (co 10 s).

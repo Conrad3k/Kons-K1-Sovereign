@@ -64,7 +64,8 @@ rozpakuj() {
     rm -rf "$2/usr/share/doc" "$2/usr/share/man" "$2/usr/share/info" "$2/usr/share/lintian" "$2/usr/share/bug" \
         "$2/usr/share/doc-base" "$2/usr/share/gdb" "$2/usr/share/gcc" "$2/usr/share/bash-completion" \
         "$2/usr/lib/firefox-esr/crashreporter" "$2/usr/lib/firefox-esr/crashhelper" "$2/usr/lib/firefox-esr/pingsender" \
-        "$2/usr/lib/firefox-esr/minidump-analyzer" "$2/etc/init.d" "$2/etc/cron.daily" "$2/usr/sbin"
+        "$2/usr/lib/firefox-esr/minidump-analyzer" "$2/etc/init.d" "$2/etc/cron.daily" "$2/usr/sbin" \
+        "$2/usr/bin/start-pulseaudio-x11" "$2/etc/xdg/Xwayland-session.d"
     if [ -d "$2/usr/share/locale" ]; then
         find "$2/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name pl ! -name locale.alias -exec rm -rf {} +
     fi

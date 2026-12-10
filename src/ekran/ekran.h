@@ -72,7 +72,7 @@ struct pow {
     const uint32_t *mem;
     size_t rozmiar;
     int polowa;           /* committed half, -1 = nothing yet */
-    int czeka_ramka;      /* send RAMKA after the scene used the commit */
+    int czeka_ramka;      /* 1: send RAMKA after compose; 2: after flip completes (overlay plane, 0.20.15) */
     unsigned z;
     /* 0.10.5 step 4 (rozmiar.c): a zone's window — the size ekran asked for (ROZMIAR; 0: none), the surface of that
      * size the zone gave (shown from its first commit), maximized and the picture's rectangle before it */
@@ -152,6 +152,7 @@ void uszkodz_pow(const struct pow *p);
 int widac(const struct pow *p);
 int kolejnosc(int *idx); /* visible surfaces bottom to top; returns how many */
 void zapisz_klatke(struct bufor *b, struct drm_clip_rect *zmiany, unsigned *n_zmian);
+void ramki_po_flipie(void); /* 0.20.15 (#28): RAMKA for overlay-plane windows once atomic flip completes */
 void sprawdz_sterownik(void);
 
 /* zapis.c — the settings saved in skarbiec */

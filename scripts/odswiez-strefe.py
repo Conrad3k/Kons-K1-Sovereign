@@ -42,10 +42,15 @@ OBRAZY = [("baza", ["libc-bin", "curl", "ca-certificates", "libdrm2", "libelf1t6
 # Discord (0.14.0 krok 3, ADR 0070): biblioteki Electrona spoza bazy (NSS — sprawdzone `readelf -d` na Electronie 37),
 # i te, które wymienia pakiet .deb Discorda (libxss1, libxtst6, libnotify4); samego Discorda w warstwie nie ma (ADR 0064
 # pkt 5) — pobiera go program startowy w strefie (gosc/aplikacja.c). 0.20.9: libpulse0 — moduł głosu discord_voice.node
-# (Discord 1.0.172, `readelf -d`) wymaga libpulse.so.0; bez niej moduł się nie ładuje: pasek „instalacja uszkodzona”,
-# mikrofon wyciszony na stałe, rozmowa się nie łączy. Demona PulseAudio w strefie nie ma — moduł gra przez ALSA.
-APLIKACJE = [("discord", ["libnss3", "libxss1", "libxtst6", "libnotify4", "libpulse0"],
+# wymaga libpulse.so.0. 0.20.15 (#15): pulseaudio — discord_voice.node i Chromium wykrywają mikrofon i wyjście dźwięku
+# przez serwer PulseAudio; gosc uruchamia go tylko z modułami ALSA (wyjście, a wejście wyłącznie przy włączonym
+# mikrofonie), gniazdem lokalnym w /run/k1/pulse/native i usypianiem bezczynnego urządzenia (timeout=1).
+APLIKACJE = [("discord", ["libnss3", "libxss1", "libxtst6", "libnotify4", "libpulse0", "pulseaudio"],
               "warstwy Discorda na obrazie bazowym — biblioteki bez samego Discorda (0.14.0 krok 3, ADR 0070)")]
+# Pakiety pomijane tylko dla wybranych aplikacji ze Sklepu (opcjonalne moduły pulseaudio, których K1 nie ładuje:
+# GStreamer/RTP, WebRTC AEC, korektor FFTW, SM/ICE dla X11 — sprawdzone `readelf -d` na binariach i użytych modułach).
+POMIN_APL = {"discord": {"libgstreamer1.0-0", "libgstreamer-plugins-base1.0-0", "libwebrtc-audio-processing-1-3",
+                         "libfftw3-single3", "libice6", "libsm6"}}
 # Czego nie bierzemy, choć pakiety tego chcą: demony i narzędzia systemu (w strefie nie ma init-u Debiana ani
 # instalatora pakietów), powłoka i narzędzia, które jej używają (S14: strefa bez powłoki).
 POMIN = {"debconf", "dpkg", "perl-base", "systemd", "systemd-sysv", "dbus", "dbus-user-session", "dbus-bin",
@@ -53,7 +58,8 @@ POMIN = {"debconf", "dpkg", "perl-base", "systemd", "systemd-sysv", "dbus", "dbu
          "base-files", "gawk", "mawk", "debianutils", "dash", "bash", "coreutils", "libc-dev-bin", "sensible-utils",
          "init-system-helpers", "passwd", "login",
          "openssl",  # ca-certificates wants it only for its script (the bundle is made by zbuduj-strefe.sh)
-         "x11-common", "lsb-base", "sysvinit-utils"}  # 0.14.0 step 3: libxss1/libxtst6 want them only for X11's scripts
+         "x11-common", "lsb-base", "sysvinit-utils",  # 0.14.0 step 3: libxss1/libxtst6 want them only for X11's scripts
+         "libasound2-plugins", "pulseaudio-utils"}  # 0.20.15 (#15): unused ALSA plugins and CLI tools for pulseaudio
 
 
 def pobierz(url):
@@ -104,8 +110,9 @@ def wpisy(tekst, archiwum):
             yield p
 
 
-def rozwiaz(pakiety, korzenie, juz):
+def rozwiaz(pakiety, korzenie, juz, pomin=()):
     """The packages `korzenie` need, without those `juz` (an image below) has."""
+    pomin = POMIN | set(pomin)
     dostarcza = {}
     for n, p in pakiety.items():
         for d in p.get("Provides", "").split(","):
@@ -115,7 +122,7 @@ def rozwiaz(pakiety, korzenie, juz):
     wybrane, kolejka = {}, list(korzenie)
     while kolejka:
         n = kolejka.pop(0)
-        if n in wybrane or n in POMIN or n in juz:
+        if n in wybrane or n in pomin or n in juz:
             continue
         wybrane[n] = pakiety[n]
         for alt in (pakiety[n].get("Pre-Depends", "") + "," + pakiety[n].get("Depends", "")).split(","):
@@ -124,7 +131,7 @@ def rozwiaz(pakiety, korzenie, juz):
             wybor = None
             for a in alt.split("|"):
                 a = re.sub(r"\(.*?\)|\[.*?\]|:any", "", a).strip()
-                if a in POMIN:
+                if a in pomin:
                     wybor = ""
                     break
                 if a in wybrane or a in juz or a in pakiety:
@@ -173,7 +180,7 @@ def main():
             baza = dict(wybrane)
     for nazwa, korzenie, opis in APLIKACJE:  # 0.14.0 step 2b: each on the base alone; an error keeps its table
         try:
-            zapisz(nazwa, opis, rozwiaz(pakiety, korzenie, dict(baza)), chwila)
+            zapisz(nazwa, opis, rozwiaz(pakiety, korzenie, dict(baza), POMIN_APL.get(nazwa, ())), chwila)
         except SystemExit as e:
             if bledy is None:
                 raise
