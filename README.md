@@ -16,6 +16,8 @@ By odpalić K1, komputer musi:
 
 System obecne obsługuje zintegrowane oraz dedykowane karty AMD, jak i karty Intela z serii Intel HD/UHD Graphics. Planowana jest rozbudowa kompatybilności o nowsze układy Intela.
 
+ISTOTNE: Akceleracja GPU, zwłaszcza AMD, może zawierać błędy i powodować powstawanie artefaktów obrazu. Jeśli jesteś osobą z epilepsją, przed wydaniem 1.0.0 zalecamy nie używać akceleracji.
+
 ## Secure Boot
 
 W obecnej wersji, należy pierwotnie wyłączyć w BIOSie Secure Boot, i następnie aktywować go w instalatorze już po instalacji systemu. Wynika to z faktu, że podpis kryptograficzny K1 nie jest znany płytom głównym, gdyż nie pochodzi od dużej korporacji. Do wydania 1.0.0, planowane jest usunięcie tej przeszkody.
