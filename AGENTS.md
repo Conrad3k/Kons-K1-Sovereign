@@ -1,4 +1,4 @@
-# Kons K1 Sovereign — zasady i przewodnik dla asystentów (Claude, Codex i inni)
+# Kons K1 Sovereign — zasady i przewodnik dla asystentów 
 
 Jedno źródło zasad i pełny przewodnik dla każdego asystenta pracującego w tym repo (Claude, Codex i inni).
 `CLAUDE.md` dołącza ten plik; inni asystenci czytają go bezpośrednio — wszyscy dostają więc te same instrukcje
@@ -21,12 +21,12 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
   jeden czat = jeden PR, zakres zamrożony). Tu stanu nie powtarzamy.
 
 ## Właściciel
-- Pisze po polsku; kod piszą dla niego asystenci (Claude, Codex i inni). Dokumentacja, PR-y, komunikaty
+- Pisze po polsku; kod piszą dla niego asystenci. Dokumentacja, PR-y, komunikaty
   w systemie i raporty — po polsku, prostym językiem; commity i komentarze w kodzie — po angielsku.
 - Po każdej nowej wersji podaj bezpośredni link do ISO i obrazu USB z wydania:
   `https://github.com/Conrad3k/Kons-K1-Sovereign/releases/download/k1-v<wersja>/k1-<wersja>.iso` oraz
   `…/k1-<wersja>-usb.img.xz` — dopiero gdy wydanie naprawdę istnieje.
-- Testuje na ThinkPadzie X230 (UEFI, Secure Boot na razie wyłączony), od 2026-11-13 na Lenovo IdeaPad 110-15ISK, a od 0.14.8
+- Testy przeprowadzane są na ThinkPadzie X230 (UEFI, Secure Boot), Lenovo IdeaPad 110-15ISK, a od 0.14.8
   na ASUS ROG Zephyrus G14 2022 (AMD, Radeon; obok Windowsa).
 
 ## Czytelność (decyzja właściciela, 2026-11-09)
