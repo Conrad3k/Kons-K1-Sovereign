@@ -102,6 +102,8 @@ int sterowanie_linia(const char *l)
     }
     else if (strcmp(l, "zamykam") == 0)
         k1_log(TAG, "gość się zamyka");
+    else if (strcmp(l, "grafika bez") == 0) /* 0.20.17 (#19): the application showed no window with fast graphics */
+        k1_log(TAG, "gość: aplikacja nie pokazała okna z szybką grafiką — uruchomiona od nowa bez niej");
     else if (strcmp(l, "zamykanie gotowe") == 0 || strcmp(l, "zamykanie sygnal") == 0 ||
              strcmp(l, "zamykanie po czasie") == 0)
         k1_log(TAG, "gość: przeglądarka %s po %.1f s",

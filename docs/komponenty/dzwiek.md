@@ -37,7 +37,7 @@ ADR 0054 pkt 1); swoje kopie zamyka od razu. Bez `open`, `socket`, `memfd_create
 2. **Karta** (nadzorca `dzwiek.c`): urządzenie odtwarzania z sysfs `class/sound` — od 0.14.8 krok 3 (ADR 0077)
    analogowe (HD Audio numeruje je 0; HDMI 3, 7, 8, 9) z najniższej karty, bo na laptopach AMD wyjścia HDMI kart
    graficznych to osobne karty dźwiękowe z niższymi numerami; gdy 5 s od startu systemu żadnej karty z urządzeniem 0 nie
-   ma — jakiekolwiek (najniższa karta, potem urządzenie; czysta reguła `k1_karta_dzwieku`, test `test_karty`). Szukana co 2 s i od razu po zdarzeniu jądra „sound”. Węzeł odtwarzania (`O_NONBLOCK`) → `DZWIEK_KARTA`
+   ma — jakiekolwiek (najniższa karta, potem urządzenie; czysta reguła `k1_karta_dzwieku`, test `test_karty`). Szukana co 2 s i od razu po zdarzeniu jądra „sound”. Od 0.20.17 (#17) szukanie trwa też po wysłaniu karty: gdy później (np. po kilkunastu sekundach, jak kodek ALC289 w Zephyrusie G14) zgłosi się karta z wyjściem analogowym, a usługa dostała tylko kartę HDMI — albo karta, która tylko nagrywa — nadzorca uruchamia usługę dźwięku od nowa (log „karta N … pojawiła się później”, bez liczenia jako awaria) i daje jej lepszą kartę. Węzeł odtwarzania (`O_NONBLOCK`) → `DZWIEK_KARTA`
    ODTWARZANIE, kontrolki → `DZWIEK_KARTA` KONTROLKI. Usługa pyta węzeł o nazwę (log: „karta 0, urządzenie 0: odtwarzanie
    „ALC269VC Analog””) i włącza wyjścia kodeka (`kontrolki.c`: przełączniki „… Playback Switch” i głośność „… Playback
    Volume” wyjść o nazwach z parsera HDA — na 0 dB ze skali dB karty, bez niej na największą; nazwy w logu). 5 s po starcie
@@ -96,7 +96,11 @@ wtedy w gniazdach, jak każdy Linux z serwerem dźwięku. Log: „karta zamknię
 
 ## Mikrofon (0.13.5 krok 1, ADR 0065; D2: A, D3: A)
 Nagrywa ta sama usługa (jeden właściciel karty). Nadzorca daje jej z kartą jej pierwszy węzeł nagrywania (`DZWIEK_KARTA`
-NAGRYWANIE, `O_RDONLY`); karta bez niego — „brak mikrofonu” (źródło BRAK w stanie). **Karta nagrywa tylko, gdy ktoś słucha**
+NAGRYWANIE, `O_RDONLY`); od 0.20.17 (#15) najpierw węzeł karty, która tylko nagrywa — wbudowany mikrofon cyfrowy na
+koprocesorze dźwięku AMD (karta „acp6x”, laptopy z Ryzenem 6000, np. Zephyrus G14 2022; reguła `k1_mikrofon_dzwieku`),
+bo kodek HDA takich laptopów ma tylko gniazdo słuchawek; gdy ta karta zgłosi się później niż kodek, usługa startuje od
+nowa (`pozniejsza_karta` w nadzorcy, nie liczy się jako awaria). Karta bez węzła nagrywania — „brak mikrofonu” (źródło
+BRAK w stanie). **Karta nagrywa tylko, gdy ktoś słucha**
 (`nagrywanie.c`): HW_PARAMS (48 kHz; S32_LE, inaczej S16_LE; stereo, inaczej mono), SW_PARAMS (start przy pierwszym
 odczycie), PREPARE i jeden odczyt, który ją uruchamia; potem okres po każdym `POLLIN` (`READI_FRAMES`); przepełnienie
 (EPIPE) — PREPARE i dalej (licznik w logu); nikt nie słucha — DROP i HW_FREE (log „mikrofon nie nagrywa”).

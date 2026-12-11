@@ -52,7 +52,7 @@ int bezposredni_rysuj(void)
             b->bez_ekranu--;
         else if (b->dmabuf >= 0 && b->pula == g->pula) {
             if (ekran_pokaz_bufor(b->dmabuf, b->szer, b->wys, b->krok, b->przes) == 0) {
-                zawartosc_pokazany((struct powierzchnia *)(uintptr_t)g);
+                zawartosc_pokazany((struct powierzchnia *)(uintptr_t)g, ZAW_EKRAN);
                 if (!bylo)
                     kloguj("obraz przeglądarki prosto z bufora karty (%dx%d) — bez sceny", b->szer, b->wys);
                 bylo = 1;

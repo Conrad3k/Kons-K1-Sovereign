@@ -423,16 +423,22 @@ void vsock_kolejka(int *czeka, unsigned long *odrzucone)
     *odrzucone = v.odrzucone;
 }
 
-void vsock_linia(const char *l)
+int vsock_linia_cicha(const char *l)
 {
     uint32_t n = (uint32_t)strlen(l);
-    if (!v.polaczony || v.kr.jego_bufor - (v.kr.wyslane - v.kr.jego_fwd) < n) {
-        k1_log(TAG, "vsock: gość nie słucha — linia „%.*s” niewysłana", (int)(n > 0 ? n - 1 : 0), l);
-        return;
-    }
+    if (!v.polaczony || v.kr.jego_bufor - (v.kr.wyslane - v.kr.jego_fwd) < n)
+        return -1;
     kolejkuj(VSOCK_STEROWANIE, v.port_goscia, VIRTIO_VSOCK_OP_RW, 0, l, n);
     v.kr.wyslane += n;
     vsock_wyslij();
+    return 0;
+}
+
+void vsock_linia(const char *l)
+{
+    uint32_t n = (uint32_t)strlen(l);
+    if (vsock_linia_cicha(l) != 0)
+        k1_log(TAG, "vsock: gość nie słucha — linia „%.*s” niewysłana", (int)(n > 0 ? n - 1 : 0), l);
 }
 
 void vsock_zamknij(void)

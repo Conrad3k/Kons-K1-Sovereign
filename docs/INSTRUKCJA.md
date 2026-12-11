@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.20.16)
+## Co już jest (0.20.17)
 K1 działa w maszynie wirtualnej i z pendrive'a na laptopach (ThinkPad X230, Lenovo IdeaPad
 110; ASUS ROG Zephyrus G14 z procesorem i kartą AMD — w trakcie sprawdzania), a Instalator zapisuje go na dysk: cały dysk
 albo **obok Windowsa** w wolnym miejscu lub w partycji przygotowanej dla K1 (pokazuje mapę dysków; Windows zostaje,

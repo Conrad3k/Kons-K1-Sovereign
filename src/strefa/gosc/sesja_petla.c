@@ -3,10 +3,11 @@
  * machine. What the VMM hears: "koniec pamiec|awaria|sam" (0.10.0 step 3, S26), "kto" (0.10.1 step 1, S15), "pamiec
  * strona", the counters every 5 s, the compositor's "etap okno", "pomiar …", "pelny 1/0" (0.11.0 step 1), and when
  * closing — "zamykanie gotowe|sygnal|po czasie" (0.10.0 step 5). From the VMM: "zamknij", "pelny 0", "widoczne 0/1"
- * (0.20.10) — to the compositor as signals. */
+ * (0.20.10), "pokazany <res>" (0.20.17) — to the compositor as signals. */
 #include <errno.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -54,6 +55,8 @@ struct petla {
     unsigned long zabite, zabite_od;
     int zamyka, sygnal, ster_zamykania; /* ster_zamykania: where to say how closing went (-1: nowhere) */
     uint64_t zamyka_od;                 /* ms (CLOCK_MONOTONIC) */
+    int okno;                           /* 0.20.17: the compositor said "okno" (the program's first window) */
+    uint64_t od;                        /* ms: the loop's start */
 };
 
 static void sprzataj(struct petla *p, int ster)
@@ -61,7 +64,13 @@ static void sprzataj(struct petla *p, int ster)
     pid_t q;
     int st;
     while ((q = waitpid(-1, &st, WNOHANG)) > 0)
-        if (q == p->glowny || q == p->s->komp) {
+        if (q == p->glowny && p->s->proba && !p->okno && !p->zamyka) { /* 0.20.17 (#19): only the try ended */
+            kill(-q, SIGKILL); /* what is left of its group (the GPU process of a Chromium) */
+            loguj("program sesji zakończony przed pierwszym oknem (%d) — próba z szybką grafiką nieudana",
+                  WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st));
+            p->s->bez_okna = 1;
+            p->koniec = 1;
+        } else if (q == p->glowny || q == p->s->komp) {
             loguj("%s zakończony (%d)", q == p->glowny ? "program sesji" : "kompozytor",
                   WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st));
             if (ster >= 0 && !p->koniec) {
@@ -104,7 +113,7 @@ static void od_kompozytora(struct petla *p, int ster)
     b[n] = '\0';
     for (l = strtok_r(b, "\n", &z); l != NULL; l = strtok_r(NULL, "\n", &z))
         if (strcmp(l, "okno") == 0)
-            do_vmm(ster, "etap okno\n");
+            p->okno = 1, do_vmm(ster, "etap okno\n");
         else if (strncmp(l, "regula ", 7) == 0)
             p->regula = atoi(l + 7) > 0 && atoi(l + 7) < 1000 ? atoi(l + 7) : 0;
         else if (strncmp(l, "pomiar ", 7) == 0 || strcmp(l, "pelny 1") == 0 || strcmp(l, "pelny 0") == 0) {
@@ -133,6 +142,26 @@ static void widocznosc(const char *b, pid_t komp)
     int w = widocznosc_od_k1(b);
     if (w >= 0 && komp > 0)
         kill(komp, w ? SIGRTMIN + 1 : SIGRTMIN);
+}
+
+/* 0.20.17 (#28, #32): "pokazany <res>" — the buffer of the card K1's screen shows now (0: none); the last whole line of
+ * the read counts (a line cut by the read is left: the next frame says it again). To the compositor as SIGRTMIN + 2
+ * with the number: it gives the browser back only the buffers K1 no longer shows. */
+static void pokazany(const char *b, pid_t komp)
+{
+    const char *t = b;
+    long ost = -1;
+    while ((t = strstr(t, "pokazany ")) != NULL) {
+        char *k;
+        long r;
+        t += 9;
+        errno = 0;
+        r = strtol(t, &k, 10);
+        if (k != t && *k == '\n' && errno == 0 && r >= 0 && r <= INT32_MAX)
+            ost = r;
+    }
+    if (ost >= 0 && komp > 0)
+        sigqueue(komp, SIGRTMIN + 2, (union sigval){ .sival_int = (int)ost });
 }
 
 static uint64_t teraz_ms(void)
@@ -177,8 +206,9 @@ static void zamykanie_koniec(const struct petla *p)
 
 void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
 {
-    struct petla p = { s, glowny, 0, 0, 0, pamiec_zabite(), 0, 0, 0, -1, 0 };
+    struct petla p = { s, glowny, 0, 0, 0, pamiec_zabite(), 0, 0, 0, -1, 0, 0, teraz_ms() };
     p.zabite_od = p.zabite;
+    s->bez_okna = 0;
     pamiec_chron(glowny);
     while (!p.koniec) {
         struct pollfd f[2] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 } }; /* negative fds: ignored */
@@ -189,16 +219,23 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
         if (++p.krok % 5 == 0 && !p.koniec)
             pilnuj(&p, ster);
         if (r > 0 && (f[0].revents & (POLLIN | POLLHUP)) && !p.zamyka) {
-            char b[64];
+            char b[512]; /* 0.20.17: "pokazany" comes with each frame — more than one line per read */
             ssize_t n = read(s->ster, b, sizeof b - 1);
             if (n > 0 && (b[n] = '\0', strstr(b, "pelny 0") != NULL)) /* 0.11.0 step 1: K1 ended the full screen */
                 kill(s->komp, SIGUSR2);
-            if (n > 0)
+            if (n > 0) {
                 widocznosc(b, s->komp); /* 0.20.10 */
+                pokazany(b, s->komp);   /* 0.20.17 */
+            }
             if (n <= 0 || strstr(b, "zamknij") != NULL)
                 zamykanie_start(&p, n > 0);
         }
         zamykanie_krok(&p, zamknij_okna_ms);
+        if (s->proba && !p.okno && !p.zamyka && !p.koniec && teraz_ms() - p.od >= SESJA_PROBA_MS && p.od != 0) {
+            loguj("program sesji bez okna po %d s — próba z szybką grafiką kończona", SESJA_PROBA_MS / 1000);
+            kill(-glowny, SIGKILL); /* the program's group (sesja_uruchom): its children too */
+            p.od = 0; /* once */
+        }
     }
     zamykanie_koniec(&p);
 }

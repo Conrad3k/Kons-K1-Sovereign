@@ -5,6 +5,45 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.17] — 2026-12-11
+
+Druga połowa zgłoszonych błędów. Przeglądarka z szybką grafiką na Radeonach nie pokazuje już czarnych pasków: strefa
+oddaje Firefoksowi bufor okna dopiero wtedy, gdy ekran K1 potwierdzi, że pokazuje nowszy (#28, #32). Wbudowany
+mikrofon laptopów z Ryzenem 6000 (Zephyrus G14 2022) działa w K1 i w Discordzie — K1 obsługuje mikrofon cyfrowy
+koprocesora dźwięku AMD (#15). Gdy po starcie Zephyrusa jest tylko HDMI, a głośniki laptopa zgłoszą się później,
+dźwięk przełącza się na nie (#17). Discord z szybką grafiką startuje bez osobnej piaskownicy procesu GPU, a jeśli
+mimo to nie pokaże okna, uruchamia się od nowa bez szybkiej grafiki (#19).
+
+Opis w K1: Przeglądarka bez czarnych pasków przy szybkiej grafice na kartach AMD, wbudowany mikrofon laptopów z Ryzenem 6000 w K1 i w Discordzie, głośniki Zephyrusa po każdym starcie, Discord z szybką grafiką.
+
+### Naprawione
+- **Czarne paski w przeglądarce z szybką grafiką** (`src/strefa/okno_bufor.c`, `src/strefa/okno.c`,
+  `src/strefa/vsock.c`, `src/strefa/gosc/sesja_petla.c`, `src/strefa/kompozytor/zawartosc.c`, `dmabuf.c`, `main.c`,
+  `test_zawartosc`; zamyka #28, #32): 0.20.15 zwalniała wypchnięty bufor po `PAGE_FLIP` w strefie, ale jądro strefy
+  kończy przełączenie na buforze blob karty od razu (`virtgpu_plane.c`: płot tylko dla buforów dumb i importowanych),
+  więc Firefox rysował w buforze, który ekran K1 wciąż wyświetlał. Teraz VMM po każdym `K1_KOM_RAMKA` mówi gościowi,
+  który zasób karty jest na ekranie K1 (`pokazany <zasób>` na porcie 1 vsock; 0 — własne piksele okna), `gosc`
+  przekazuje to kompozytorowi sygnałem `SIGRTMIN + 2`, a kompozytor oddaje (`wl_buffer.release`) bufor, który był
+  wyświetlaczem, dopiero gdy K1 pokazuje nowszy (zasób z `VIRTGPU_RESOURCE_INFO`); bufor odczytany tylko przez scenę
+  wraca po najbliższym przełączeniu, bez potwierdzenia — po 1 s (wpis w logu kompozytora).
+- **Wbudowany mikrofon na Zephyrusie G14 2022** (`jadro/k1.config`, `src/wspolne/k1_karty.c`, `src/nadzorca/dzwiek.c`,
+  `test_karty`; zamyka #15): mikrofon tych laptopów to mikrofon cyfrowy (PDM) koprocesora dźwięku AMD ACP 6.x, nie
+  kodeka HDA — K1 nagrywał z gniazda słuchawek. Jądro ma `SND_SOC`, `SND_SOC_AMD_ACP6x` i `SND_SOC_AMD_YC_MACH`
+  (karta „acp6x” powstaje tylko, gdy ACPI albo tabela DMI mówi o mikrofonie); nadzorca wybiera kartę, która tylko
+  nagrywa, przed nagrywaniem karty odtwarzania (czysta reguła `k1_mikrofon_dzwieku`), a gdy pojawi się później —
+  uruchamia usługę dźwięku od nowa (nie liczy się jako awaria). Format 48 kHz, S32_LE, stereo usługa już obsługuje.
+- **Discord bez mikrofonu przy błędzie wejścia** (`src/strefa/gosc/aplikacja.c`): moduł PulseAudio podany przez `-L`,
+  który się nie załaduje, kończy cały serwer — teraz strefa uruchamia go od nowa bez wejścia (dźwięk działa, w logu
+  „wejście PulseAudio (mikrofon) nie wystartowało”) i nie czeka 5 s na serwer, który już się zakończył.
+- **Głośniki Zephyrusa po starcie** (`src/nadzorca/dzwiek.c`; zamyka #17): po 5 s bez karty analogowej nadzorca daje
+  usłudze dźwięku HDMI i dotąd nie wracał do tego wyboru; gdy kodek ALC289 zgłosi się później, usługa dźwięku startuje
+  od nowa z głośnikami laptopa (`pozniejsza_karta`, wpis „karta … z wyjściem analogowym pojawiła się później”).
+- **Discord z szybką grafiką** (`src/strefa/gosc/aplikacja.c`, `sesja_petla.c`, `sesja.c`, `src/strefa/sterowanie.c`;
+  zamyka #19): z szybką grafiką Discord dostaje `--disable-gpu-sandbox` (strefa jest jego piaskownicą — osobna maszyna);
+  jeśli program skończy się przed pierwszym oknem albo nie pokaże go w 90 s, strefa kończy jego grupę procesów
+  i uruchamia go od nowa z `--disable-gpu` — VMM zapisuje w logu K1 „aplikacja nie pokazała okna z szybką grafiką”
+  (raport z Ustawień → Informacje pokaże, czy tak było).
+
 ## [0.20.16] — 2026-12-11
 
 Trzy poprawki zgłoszonych błędów. „Otwórz…” w Muzyce otwiera okno wyboru pliku (#18). Po usunięciu K1 z dysku

@@ -145,7 +145,8 @@ static void p_dodaj(struct klient *k, struct obiekt *o, union arg *a)
 /* The buffer of params p as a pool: imported into our render node, mapped (read only). -1 when done; else the code of
  * the protocol's error (a field outside the buffer, an unknown format), or P_NIEPELNE: the import failed (the card's
  * memory refused — not the client's fault: its buffer just shows nothing). */
-static int importuj(struct parametry *p, int32_t w, int32_t h, uint32_t format, struct pula **pula, uint32_t *uchwyt)
+static int importuj(struct parametry *p, int32_t w, int32_t h, uint32_t format, struct pula **pula, uint32_t *uchwyt,
+                    uint32_t *zasob)
 {
     struct drm_prime_handle pr = { .fd = p->fd };
     off_t rozmiar;
@@ -166,6 +167,10 @@ static int importuj(struct parametry *p, int32_t w, int32_t h, uint32_t format, 
     }
     **pula = (struct pula){ NULL, (size_t)rozmiar, -1, 1, pr.handle }; /* mapped when first read (dmabuf_mapuj) */
     *uchwyt = pr.handle;
+    {   /* 0.20.17: its resource of virtio-gpu — K1 names the buffer it shows by it ("pokazany"); 0 when unknown */
+        struct drm_virtgpu_resource_info ri = { .bo_handle = pr.handle };
+        *zasob = io(DRM_IOCTL_VIRTGPU_RESOURCE_INFO, &ri) == 0 ? ri.res_handle : 0;
+    }
     return -1;
 }
 
@@ -177,14 +182,14 @@ static void p_utworz_teraz(struct klient *k, struct obiekt *o, union arg *a)
     struct pula *pula = NULL;
     struct obiekt *n;
     struct bufor *b;
-    uint32_t uchwyt = 0;
+    uint32_t uchwyt = 0, zasob = 0;
     int r;
     if (p->uzyte || p->fd < 0) {
         blad(k, o, p->uzyte ? P_UZYTE : P_NIEPELNE, R_DMABUF);
         return;
     }
     p->uzyte = 1;
-    r = importuj(p, a[1].i, a[2].i, a[3].u, &pula, &uchwyt);
+    r = importuj(p, a[1].i, a[2].i, a[3].u, &pula, &uchwyt, &zasob);
     if (r >= 0 && r != P_NIEPELNE) {
         blad(k, o, (uint32_t)r, R_DMABUF);
         return;
@@ -200,7 +205,7 @@ static void p_utworz_teraz(struct klient *k, struct obiekt *o, union arg *a)
         return;
     }
     *b = (struct bufor){ pula, (int32_t)p->przes, a[1].i, a[2].i, (int32_t)p->krok, a[3].u == AR24 ? 0u : 1u, n,
-                         uchwyt, pula != NULL ? fcntl(p->fd, F_DUPFD_CLOEXEC, 0) : -1, 0 };
+                         uchwyt, pula != NULL ? fcntl(p->fd, F_DUPFD_CLOEXEC, 0) : -1, 0, zasob };
     n->dane = b;
 }
 

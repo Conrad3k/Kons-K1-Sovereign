@@ -76,7 +76,7 @@ static void p_utworz_bufor(struct klient *k, struct obiekt *o, union arg *a)
     b = n != NULL ? calloc(1, sizeof *b) : NULL;
     if (b == NULL)
         return;
-    *b = (struct bufor){ p, przes, w, h, krok, a[5].u, n, 0, -1, 0 };
+    *b = (struct bufor){ p, przes, w, h, krok, a[5].u, n, 0, -1, 0, 0 };
     p->odwolania++;
     n->dane = b;
 }

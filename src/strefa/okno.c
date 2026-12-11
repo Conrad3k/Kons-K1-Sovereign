@@ -356,6 +356,7 @@ void okno_obraz(void)
         kopiuj(o, src, w, h, r);
     pomiar_okno(k1_pomiar_teraz_us() - t0); /* 0.10.11 step 1 */
     brud[pol] = (struct prost){ 0, 0, 0, 0 };
+    okno_bufor_wlasne(); /* 0.20.17: once ekran takes it, K1 shows no buffer of the card */
     zamek_oddaj();
     k1_pow_zatwierdz_obszar(&kl, &okno, (int32_t)r.x0, (int32_t)r.y0, (int32_t)(r.x1 - r.x0), (int32_t)(r.y1 - r.y0));
     pomiar_zatwierdzone();
@@ -381,6 +382,7 @@ static void nowy_rozmiar(const struct k1_komunikat *m)
     szer = w;
     wys = h;
     k1_pow_zamien(&kl, &okno, (int32_t)w, (int32_t)h);
+    okno_bufor_bez_ramki();
     czysta[0] = czysta[1] = 1;
     brud[0] = brud[1] = (struct prost){ 0, 0, w, h };
     anim_n = 0; /* the start screen, if it still shows: whole frames again */
@@ -391,14 +393,25 @@ static void nowy_rozmiar(const struct k1_komunikat *m)
     obudz();
 }
 
+/* 0.20.17 (#28, #32): ekran confirmed the last frame (RAMKA cleared okno.czeka) — the guest hears what K1 shows now */
+static void po_ramce(int czekal)
+{
+    if (!czekal || okno.czeka)
+        return;
+    zamek_wez("okno: ramka");
+    okno_bufor_ramka();
+    zamek_oddaj();
+}
+
 int okno_odbierz(void)
 {
     struct k1_powierzchnia *p = &okno;
     struct k1_komunikat m;
-    int wynik = OKNO_NIC, fd;
+    int wynik = OKNO_NIC, fd, czekal = okno.czeka;
     if (schowane) { /* nothing is shown: what ekran says is drained, nothing more */
         while (kl.fd >= 0 && k1_odbierz(&kl, &p, 0, &m) == 1)
             ;
+        po_ramce(czekal);
         return wynik;
     }
     while (kl.fd >= 0 && k1_odbierz_fd(&kl, &p, 1, &m, &fd) == 1) {
@@ -454,6 +467,7 @@ int okno_odbierz(void)
     }
     if (!okno.czeka) /* ekran took the last frame (RAMKA): the wait for it measured */
         pomiar_ramka();
+    po_ramce(czekal);
     return wynik;
 }
 

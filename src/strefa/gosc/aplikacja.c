@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -109,30 +110,20 @@ static int czekaj_na_siec(struct apl_pobieranie *p)
 
 /* 0.20.15 (#15): minimal PulseAudio server when the application's layer includes it (Discord): direct ALSA sink on
  * virtio-snd, ALSA source only when the microphone switch exposed /dev/snd/pcmC0D0c, idle suspend after 1 s (T4: the
- * capture device stays closed whenever no call uses it), local socket in /run/k1/pulse/native. 1: ready, 0: absent. */
-static int dzwiek_serwer(void)
+ * capture device stays closed whenever no call uses it), local socket in /run/k1/pulse/native. 0.20.17 (#15): a module
+ * given with -L that fails ends the whole server — then it starts again without the source (sound without the
+ * microphone, said in the log), and a server that ended is not waited for 5 s. The pid, or -1. */
+static pid_t pulse_start(int mik)
 {
     static char *const env_pa[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_RUNTIME_DIR=/run/k1",
                                     "PULSE_RUNTIME_PATH=" PULSE_KAT, "PULSE_STATE_PATH=" PULSE_KAT, NULL };
+    static char *const stale[] = { "pulseaudio", "-n", "--realtime=no", "--high-priority=no", "--no-cpu-limit=yes",
+                                   "--disallow-exit=yes", "--disallow-module-loading=yes", "--exit-idle-time=-1",
+                                   "--use-pid-file=no", "--daemonize=no", "--log-target=stderr", "--log-level=error" };
     char *argv[24];
-    int n = 0, i, mik;
-    if (access(PULSE_BIN, X_OK) != 0)
-        return 0;
-    if (sesja_katalog(PULSE_KAT) != 0)
-        return 0;
-    mik = access("/dev/snd/pcmC0D0c", F_OK) == 0;
-    argv[n++] = "pulseaudio";
-    argv[n++] = "-n";
-    argv[n++] = "--realtime=no";
-    argv[n++] = "--high-priority=no";
-    argv[n++] = "--no-cpu-limit=yes";
-    argv[n++] = "--disallow-exit=yes";
-    argv[n++] = "--disallow-module-loading=yes";
-    argv[n++] = "--exit-idle-time=-1";
-    argv[n++] = "--use-pid-file=no";
-    argv[n++] = "--daemonize=no";
-    argv[n++] = "--log-target=stderr";
-    argv[n++] = "--log-level=error";
+    unsigned n = 0;
+    for (; n < sizeof stale / sizeof stale[0]; n++)
+        argv[n] = stale[n];
     if (access("/dev/snd/pcmC0D0p", F_OK) == 0) {
         argv[n++] = "-L";
         argv[n++] = "module-alsa-sink device=hw:0,0 sink_name=k1_wyjscie format=s16le rate=48000 channels=2 "
@@ -148,11 +139,41 @@ static int dzwiek_serwer(void)
     argv[n++] = "-L";
     argv[n++] = "module-suspend-on-idle timeout=1";
     argv[n] = NULL;
-    if (sesja_uruchom(PULSE_BIN, argv, env_pa, SESJA_UZYTKOWNIK, -1) < 0)
-        return 0;
-    for (i = 0; i < 100 && access(PULSE_GNIAZDO, F_OK) != 0; i++) {
+    return sesja_uruchom(PULSE_BIN, argv, env_pa, SESJA_UZYTKOWNIK, -1);
+}
+
+/* 1: its socket is there; 0: it ended (reaped here) or 5 s passed. */
+static int pulse_gotowy(pid_t pid)
+{
+    for (int i = 0; i < 100; i++) {
         struct timespec t = { 0, 50 * 1000 * 1000 };
+        int st;
+        if (access(PULSE_GNIAZDO, F_OK) == 0)
+            return 1;
+        if (waitpid(pid, &st, WNOHANG) == pid) {
+            loguj("dźwięk: serwer PulseAudio zakończony (%d)", WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st));
+            return 0;
+        }
         nanosleep(&t, NULL);
+    }
+    return access(PULSE_GNIAZDO, F_OK) == 0;
+}
+
+static int dzwiek_serwer(void)
+{
+    pid_t pid;
+    int mik;
+    if (access(PULSE_BIN, X_OK) != 0 || sesja_katalog(PULSE_KAT) != 0)
+        return 0;
+    mik = access("/dev/snd/pcmC0D0c", F_OK) == 0;
+    if ((pid = pulse_start(mik)) < 0)
+        return 0;
+    if (!pulse_gotowy(pid) && mik) {
+        loguj("dźwięk: wejście PulseAudio (mikrofon) nie wystartowało — serwer bez mikrofonu");
+        mik = 0;
+        if ((pid = pulse_start(0)) < 0)
+            return 0;
+        pulse_gotowy(pid);
     }
     if (access(PULSE_GNIAZDO, F_OK) != 0) {
         loguj("dźwięk: serwer PulseAudio nie wystartował");
@@ -178,6 +199,7 @@ void aplikacja(int ster, int test)
     struct sesja s;
     char program[300];
     char *argv[] = { NULL, "--ozone-platform=wayland", NULL, NULL };
+    int z_grafika;
     pid_t pid;
     int r;
     sesja_przygotuj(&s, ster, 1); /* its home exec: the application runs from it (aplikacja_paczka.c, its updater) */
@@ -198,9 +220,19 @@ void aplikacja(int ster, int test)
     }
     snprintf(program, sizeof program, "%s/%s", apl_katalog(a), a->program);
     argv[0] = (char *)a->program;
-    argv[2] = s.grafika ? NULL : "--disable-gpu"; /* without fast graphics the processor draws (as the browser) */
-    pid = sesja_uruchom(program, argv, env, SESJA_UZYTKOWNIK, -1);
-    loguj("aplikacja %s uruchomiona (wersja %s)", a->obraz, p.wersja);
-    sesja_petla(&s, pid, a->zamknij_ms);
+    /* without fast graphics the processor draws (as the browser); 0.20.17 (#19): with it, Chromium's GPU process without
+     * its own sandbox (the zone is the sandbox: a machine of its own) — and a try: no window, then again without it */
+    for (z_grafika = s.grafika;; z_grafika = 0) {
+        argv[2] = z_grafika ? "--disable-gpu-sandbox" : "--disable-gpu";
+        s.proba = z_grafika;
+        pid = sesja_uruchom(program, argv, env, SESJA_UZYTKOWNIK, -1);
+        loguj("aplikacja %s uruchomiona (wersja %s%s)", a->obraz, p.wersja, z_grafika ? ", szybka grafika" : "");
+        sesja_petla(&s, pid, a->zamknij_ms);
+        if (!s.bez_okna)
+            break;
+        loguj("aplikacja: z szybką grafiką bez okna — od nowa bez niej");
+        if (ster >= 0 && write(ster, "grafika bez\n", 12) != 12)
+            loguj("kanał sterujący: zapis nieudany");
+    }
     sesja_koniec(&s);
 }

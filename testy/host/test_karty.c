@@ -62,6 +62,27 @@ static void t_dzwiek(void)
     EXPECT(k1_karta_dzwieku(NULL, 3, 1) == -1);
 }
 
+static void t_mikrofon(void)
+{
+    /* Zephyrus G14 2022: card 0 the 680M's HDMI, 1 the ALC289 (playback 0, the headset jack records on 0), 2 the RX 6700S's
+     * HDMI, 3 the ACP's digital microphone (records only) — the built-in microphone wins */
+    struct k1_wezel_dzwieku odtw[] = { { 0, 3 }, { 1, 0 }, { 2, 3 } };
+    struct k1_wezel_dzwieku nagr[] = { { 1, 0 }, { 3, 0 } };
+    /* X230 / IdeaPad: the codec card alone records (its built-in microphone on the codec): devices 2 and 0 — the lower */
+    struct k1_wezel_dzwieku odtw_intel[] = { { 0, 0 }, { 0, 3 } };
+    struct k1_wezel_dzwieku nagr_intel[] = { { 0, 2 }, { 0, 0 } };
+    /* recording only on another card that plays too (a USB headset): not ours */
+    struct k1_wezel_dzwieku odtw_usb[] = { { 0, 0 }, { 1, 0 } };
+    struct k1_wezel_dzwieku nagr_usb[] = { { 1, 0 } };
+    EXPECT(k1_mikrofon_dzwieku(nagr, 2, odtw, 3, 1) == 1);
+    EXPECT(k1_mikrofon_dzwieku(nagr, 1, odtw, 3, 1) == 0); /* without the ACP: the jack, as before */
+    EXPECT(k1_mikrofon_dzwieku(nagr_intel, 2, odtw_intel, 2, 0) == 1);
+    EXPECT(k1_mikrofon_dzwieku(nagr_usb, 1, odtw_usb, 2, 0) == -1);
+    EXPECT(k1_mikrofon_dzwieku(nagr, 0, odtw, 3, 1) == -1);
+    EXPECT(k1_mikrofon_dzwieku(NULL, 2, odtw, 3, 1) == -1);
+    EXPECT(k1_mikrofon_dzwieku(nagr + 1, 1, NULL, 0, 1) == 0); /* no playback known: a recording-only card */
+}
+
 static void t_grafika(void)
 {
     /* Zephyrus 14 (2022): renderD128 = Radeon RX 6700S (10 GB), renderD129 = the Radeon 680M of the processor (512 MB);
@@ -106,6 +127,7 @@ int main(void)
     t_zlacza();
     t_ekran();
     t_dzwiek();
+    t_mikrofon();
     t_grafika();
     return K1_TEST_KONIEC("test_karty");
 }

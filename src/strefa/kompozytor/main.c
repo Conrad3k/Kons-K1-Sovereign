@@ -4,7 +4,8 @@
  * every window gets xdg_toplevel.close, so the browser quits by itself and saves its profile (0.10.0 step 5). SIGUSR2
  * (from gosc, 0.11.0 step 1): K1 ended the full screen — the windows leave it. SIGRTMIN / SIGRTMIN + 1 (from gosc,
  * 0.20.10): K1 minimized the window / shows it again — while hidden nothing is drawn and the frame callbacks wait
- * (scena.c), so the program draws no frames for nobody. K1_UKRYJ_PASEK=N (0.15.0, gosc: the
+ * (scena.c), so the program draws no frames for nobody. SIGRTMIN + 2 (from gosc, 0.20.17): which buffer of the card
+ * K1's screen shows — the replaced ones before it go back to their clients (zawartosc.c). K1_UKRYJ_PASEK=N (0.15.0, gosc: the
  * application's row) — the main window's top N rows are above the display (xdg.c). */
 #include <errno.h>
 #include <fcntl.h>
@@ -101,19 +102,27 @@ static void przyjmij(int g)
     kloguj("klient połączony");
 }
 
-/* gosc asks to close the windows (SIGUSR1), tells that K1 ended the full screen (SIGUSR2) or that K1 minimized the
- * window / shows it again (SIGRTMIN / SIGRTMIN + 1, 0.20.10), read from the signalfd */
+/* gosc asks to close the windows (SIGUSR1), tells that K1 ended the full screen (SIGUSR2), that K1 minimized the
+ * window / shows it again (SIGRTMIN / SIGRTMIN + 1, 0.20.10) or which buffer of the card K1's screen shows
+ * (SIGRTMIN + 2 with its resource, 0.20.17), read from the signalfd — every one waiting */
 static void prosba_zamkniecia(int sfd)
 {
     struct signalfd_siginfo si;
-    if (read(sfd, &si, sizeof si) != (ssize_t)sizeof si)
-        return;
-    if (si.ssi_signo == (uint32_t)SIGRTMIN || si.ssi_signo == (uint32_t)SIGRTMIN + 1)
-        scena_ukryta(si.ssi_signo == (uint32_t)SIGRTMIN);
-    else if (si.ssi_signo == SIGUSR2)
-        kloguj("K1 zakończył pełny ekran: okien %u", xdg_bez_pelnego());
-    else
-        kloguj("prośba o zamknięcie okien: %u", xdg_zamknij_okna());
+    while (read(sfd, &si, sizeof si) == (ssize_t)sizeof si) {
+        if (si.ssi_signo == (uint32_t)SIGRTMIN + 2)
+            zawartosc_k1_pokazuje((uint32_t)si.ssi_int);
+        else if (si.ssi_signo == (uint32_t)SIGRTMIN || si.ssi_signo == (uint32_t)SIGRTMIN + 1)
+            scena_ukryta(si.ssi_signo == (uint32_t)SIGRTMIN);
+        else if (si.ssi_signo == SIGUSR2)
+            kloguj("K1 zakończył pełny ekran: okien %u", xdg_bez_pelnego());
+        else
+            kloguj("prośba o zamknięcie okien: %u", xdg_zamknij_okna());
+    }
+}
+
+static int krocej(int czekaj, int ms) /* the sooner of two waits (-1: none) */
+{
+    return ms >= 0 && (czekaj < 0 || ms < czekaj) ? ms : czekaj;
 }
 
 static void petla(int g, int sfd)
@@ -133,10 +142,9 @@ static void petla(int g, int sfd)
         } else {
             czekaj = (int)(KLATKA_MS - (t - ostatnia));
         }
-        if (wejscie_czekaj() >= 0 && (czekaj < 0 || wejscie_czekaj() < czekaj))
-            czekaj = wejscie_czekaj(); /* the fingers' gesture ends on time, also with nothing else going on */
-        if (dane_czekaj() >= 0 && (czekaj < 0 || dane_czekaj() < czekaj))
-            czekaj = dane_czekaj(); /* 0.11.0 step 4: the drop of files from K1 on time */
+        czekaj = krocej(czekaj, wejscie_czekaj()); /* the fingers' gesture ends on time, also with nothing else */
+        czekaj = krocej(czekaj, dane_czekaj());    /* 0.11.0 step 4: the drop of files from K1 on time */
+        czekaj = krocej(czekaj, zawartosc_czekaj()); /* 0.20.17: a display buffer K1 never confirmed goes back */
         p[0] = (struct pollfd){ g, POLLIN, 0 };
         for (i = 0; i < KLIENCI_MAKS; i++)
             if (klienci[i] != NULL) {
@@ -172,6 +180,7 @@ static void petla(int g, int sfd)
         }
         wejscie_czas();
         dane_czas();
+        zawartosc_czas();
         if (p[n - 4].revents & POLLIN)
             otworz_czytaj();
         if (p[n - 1].revents & POLLIN)
@@ -203,6 +212,7 @@ int main(int argc, char **argv)
     sigaddset(&m, SIGUSR2);
     sigaddset(&m, SIGRTMIN);     /* 0.20.10: the window minimized */
     sigaddset(&m, SIGRTMIN + 1); /* … and shown again */
+    sigaddset(&m, SIGRTMIN + 2); /* 0.20.17: the buffer of the card K1's screen shows */
     sfd = sigprocmask(SIG_BLOCK, &m, NULL) == 0 ? signalfd(-1, &m, SFD_CLOEXEC | SFD_NONBLOCK) : -1;
     if (sfd < 0)
         kloguj("signalfd nieudane — zamknięcie okien tylko sygnałem dla przeglądarki");

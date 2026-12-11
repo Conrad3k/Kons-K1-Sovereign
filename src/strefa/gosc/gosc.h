@@ -43,7 +43,12 @@ struct sesja {
     int okno[2];             /* the compositor's lines */
     pid_t komp;
     int pasek;               /* 0.15.0: the application's own top bar the compositor hides, px (0: none) */
+    int proba;               /* 0.20.17 (#19): a try with fast graphics — the program that ends (or shows nothing for
+                              * SESJA_PROBA_MS) before its first window ends only this try: bez_okna 1, the VMM hears
+                              * nothing of its end */
+    int bez_okna;
 };
+#define SESJA_PROBA_MS 90000
 int sesja_kompozytor_jest(void);        /* 1: the image has the compositor */
 void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny); /* "etap start", tmpfs, the home (wykonywalny: without
                                           * noexec — an application from the Sklep), the loopback, the sound nodes */

@@ -323,7 +323,11 @@ zasnąć: wyjście dźwięku HDMI karty to osobna funkcja PCI, od której karta 
 kodeka HDMI AMD pozwala jej zasnąć (`auto_runtime_pm`). Dźwięku przez HDMI K1 nie wybiera. Kodeki HDMI Intela, NVIDII,
 Tegry, „simple” — wprost wyłączone (kodek HDMI Intela na X230 i IdeaPadzie obsługuje część ogólna HDMI). Laptopy AMD:
 kontroler HD Audio AMD zna `SND_HDA_INTEL`, kodeki Realtek ALC2xx z laptopów ASUS (Zephyrus G14 2022: ALC289) — rodzina
-`ALC269`; wzmacniacze Cirrus CS35L41 i mikrofon cyfrowy przez ACP AMD (`SND_SOC`) — „Później”.
+`ALC269`; wzmacniacze Cirrus CS35L41 — „Później”. Od 0.20.17 (#15) **mikrofon cyfrowy przez ACP AMD** (Ryzen 6000,
+Zephyrus G14 2022: PCI 1022:15e2): `SND_SOC`, `SND_SOC_AMD_ACP6x` i `SND_SOC_AMD_YC_MACH` (wybierają `SND_SOC_DMIC`,
+`SND_SOC_ACPI`, `SND_AMD_ACP_CONFIG`) — osobna karta „acp6x” z samym węzłem nagrywania (S32_LE, 48 kHz, 2 kanały);
+karta rejestruje się tylko, gdy ACPI albo tabela DMI sterownika mówi, że mikrofon jest. Inne części ASoC (SOF, AVS, SST,
+pozostałe ACP) zostają wyłączone.
 Węzły `/dev/snd` otwiera tylko nadzorca i daje tylko usłudze dźwięku (`docs/komponenty/dzwiek.md`).
 
 DMI (0.14.8 krok 1, ADR 0072): `DMI` i `DMIID` — model komputera z firmware w `/sys/class/dmi/id` (producent, model, płyta,

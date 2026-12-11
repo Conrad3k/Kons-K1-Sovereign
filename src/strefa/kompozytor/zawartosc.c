@@ -103,28 +103,129 @@ static void pusc(struct obiekt **bo, struct pula **pula, int zwolnij)
     *pula = NULL;
 }
 
-static void pusc_trzymany(struct powierzchnia *p, int zwolnij)
+#define CZEKA_MAKS_MS 1000u /* 0.20.17: a replaced display buffer K1 never confirmed goes back after this anyway */
+
+/* The i-th replaced buffer of p goes back to its client; the ones after it move up. */
+static void oddaj(struct powierzchnia *p, unsigned i)
 {
-    pusc(&p->do_zwolnienia, &p->pula_do_zwolnienia, zwolnij);
-    for (int i = 0; i < POPRZEDNIE; i++)
-        pusc(&p->poprzedni[i], &p->pula_poprz[i], zwolnij);
-    pusc(&p->trzymany, &p->pula, zwolnij);
-    p->pokazany = 0;
+    pusc(&p->czeka[i].bo, &p->czeka[i].pula, 1);
+    for (; i + 1 < p->n_czeka; i++)
+        p->czeka[i] = p->czeka[i + 1];
+    p->n_czeka--;
+    memset(&p->czeka[p->n_czeka], 0, sizeof p->czeka[p->n_czeka]);
 }
 
-void zawartosc_pokazany(struct powierzchnia *p)
+static void pusc_trzymany(struct powierzchnia *p, int zwolnij)
 {
-    if (p->trzymany != NULL || p->pula != NULL)
-        p->pokazany = 1;
+    for (unsigned i = 0; i < p->n_czeka; i++)
+        pusc(&p->czeka[i].bo, &p->czeka[i].pula, zwolnij);
+    memset(p->czeka, 0, sizeof p->czeka);
+    p->n_czeka = 0;
+    pusc(&p->trzymany, &p->pula, zwolnij);
+    p->pokazany = ZAW_NIE;
+}
+
+/* `trzymany` leaves: back at once when nothing read it yet, else it waits (the oldest goes when the list is full). */
+static void odsun(struct powierzchnia *p)
+{
+    struct czekajacy *c;
+    if (p->pokazany == ZAW_NIE) {
+        pusc(&p->trzymany, &p->pula, 1);
+        return;
+    }
+    if (p->n_czeka == CZEKAJACE)
+        oddaj(p, 0);
+    c = &p->czeka[p->n_czeka++];
+    c->bo = p->trzymany;
+    c->pula = p->pula;
+    c->zasob = p->trzymany != NULL ? ((const struct bufor *)p->trzymany->dane)->zasob : 0;
+    c->gdzie = p->pokazany;
+    c->od_ms = teraz_ms();
+    p->trzymany = NULL;
+    p->pula = NULL;
+}
+
+void zawartosc_pokazany(struct powierzchnia *p, int gdzie)
+{
+    if ((p->trzymany != NULL || p->pula != NULL) && gdzie > p->pokazany)
+        p->pokazany = gdzie;
+}
+
+/* Every surface of every client, one by one. */
+static struct powierzchnia *nastepna(unsigned *i, unsigned *j)
+{
+    for (; *i < KLIENCI_MAKS; (*i)++, *j = 0)
+        while (klienci[*i] != NULL && ++(*j) < OBIEKTY_MAKS)
+            if (klienci[*i]->obiekty[*j].typ == IF_SURFACE && klienci[*i]->obiekty[*j].dane != NULL)
+                return klienci[*i]->obiekty[*j].dane;
+    return NULL;
 }
 
 void zawartosc_po_flipie(void)
 {
-    for (unsigned i = 0; i < KLIENCI_MAKS; i++)
-        for (unsigned j = 1; klienci[i] != NULL && j < OBIEKTY_MAKS; j++)
-            if (klienci[i]->obiekty[j].typ == IF_SURFACE && klienci[i]->obiekty[j].dane != NULL) {
-                struct powierzchnia *p = klienci[i]->obiekty[j].dane;
-                pusc(&p->do_zwolnienia, &p->pula_do_zwolnienia, 1);
+    unsigned i = 0, j = 0;
+    struct powierzchnia *p;
+    while ((p = nastepna(&i, &j)) != NULL)
+        for (unsigned k = 0; k < p->n_czeka;)
+            if (p->czeka[k].gdzie == ZAW_SCENA)
+                oddaj(p, k);
+            else
+                k++;
+}
+
+/* 0.20.17 (#28, #32): K1's screen shows the buffer with resource `zasob` (0: our own pixels, not a buffer). Every
+ * replaced display buffer older than it goes back; it itself stays (it is what K1 shows). One K1 does not show at all
+ * (another surface's, 0, or the held one) — every replaced display buffer goes back. */
+void zawartosc_k1_pokazuje(uint32_t zasob)
+{
+    unsigned i = 0, j = 0;
+    struct powierzchnia *p;
+    while ((p = nastepna(&i, &j)) != NULL) {
+        int ten = -1;
+        for (unsigned k = 0; zasob != 0 && k < p->n_czeka; k++)
+            if (p->czeka[k].gdzie == ZAW_EKRAN && p->czeka[k].zasob == zasob)
+                ten = (int)k;
+        for (unsigned k = 0; k < p->n_czeka && (ten < 0 || k < (unsigned)ten);)
+            if (p->czeka[k].gdzie == ZAW_EKRAN)
+                oddaj(p, k), ten -= ten > 0;
+            else
+                k++;
+    }
+}
+
+/* ms until the oldest waiting display buffer goes back anyway (-1: none waits). */
+int zawartosc_czekaj(void)
+{
+    unsigned i = 0, j = 0;
+    struct powierzchnia *p;
+    uint32_t t = teraz_ms();
+    int r = -1;
+    while ((p = nastepna(&i, &j)) != NULL)
+        for (unsigned k = 0; k < p->n_czeka; k++) {
+            uint32_t minelo = t - p->czeka[k].od_ms;
+            int zostalo = p->czeka[k].gdzie != ZAW_EKRAN ? -1
+                          : minelo >= CZEKA_MAKS_MS       ? 0
+                                                          : (int)(CZEKA_MAKS_MS - minelo);
+            if (zostalo >= 0 && (r < 0 || zostalo < r))
+                r = zostalo;
+        }
+    return r;
+}
+
+void zawartosc_czas(void)
+{
+    static unsigned long po_czasie;
+    unsigned i = 0, j = 0;
+    struct powierzchnia *p;
+    uint32_t t = teraz_ms();
+    while ((p = nastepna(&i, &j)) != NULL)
+        for (unsigned k = 0; k < p->n_czeka;)
+            if (p->czeka[k].gdzie == ZAW_EKRAN && t - p->czeka[k].od_ms >= CZEKA_MAKS_MS) {
+                oddaj(p, k);
+                if (po_czasie++ % 256 == 0)
+                    kloguj("bufor wyświetlacza oddany bez potwierdzenia K1 (%lu razy)", po_czasie);
+            } else {
+                k++;
             }
 }
 
@@ -147,11 +248,9 @@ void zawartosc_bufor_znika(struct obiekt *bo)
         if (p != NULL && p->trzymany == bo)
             p->trzymany = NULL, p->plot = 0; /* nothing to release or wait for (its handle goes); the mapping (p->pula)
                                               * stays until another buffer */
-        if (p != NULL && p->do_zwolnienia == bo)
-            p->do_zwolnienia = NULL;
-        for (int i = 0; p != NULL && i < POPRZEDNIE; i++)
-            if (p->poprzedni[i] == bo)
-                p->poprzedni[i] = NULL;
+        for (unsigned i = 0; p != NULL && i < p->n_czeka; i++)
+            if (p->czeka[i].bo == bo)
+                p->czeka[i].bo = NULL; /* its mapping's reference goes with the entry */
     }
 }
 
@@ -184,22 +283,12 @@ static void trzymaj(struct powierzchnia *p, struct obiekt *bo, const struct bufo
     if (caly)
         scena_zmiana_powierzchni(p); /* the old size */
     if (p->trzymany != bo || p->pula != b->pula) {
-        if (p->trzymany != NULL || p->pula != NULL) {
-            if (!p->pokazany) { /* 0.20.15 (#28): never presented — release at once, keep scanout history intact */
-                pusc(&p->trzymany, &p->pula, 1);
-            } else { /* presented: keep POPRZEDNIE frames, oldest waits until flip completes */
-                pusc(&p->do_zwolnienia, &p->pula_do_zwolnienia, 1);
-                p->do_zwolnienia = p->poprzedni[POPRZEDNIE - 1];
-                p->pula_do_zwolnienia = p->pula_poprz[POPRZEDNIE - 1];
-                for (int i = POPRZEDNIE - 1; i > 0; i--)
-                    p->poprzedni[i] = p->poprzedni[i - 1], p->pula_poprz[i] = p->pula_poprz[i - 1];
-                p->poprzedni[0] = p->trzymany, p->pula_poprz[0] = p->pula;
-            }
-        }
+        if (p->trzymany != NULL || p->pula != NULL)
+            odsun(p);
         p->trzymany = bo;
         p->pula = b->pula;
         b->pula->odwolania++;
-        p->pokazany = 0;
+        p->pokazany = ZAW_NIE;
     }
     free(p->piksele);
     p->piksele = NULL;

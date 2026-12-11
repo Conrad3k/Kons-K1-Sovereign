@@ -6,7 +6,8 @@
  *    resource, niezmiennik 7; t_sprzet). 0.13.5 (ADR 0065): with them the card's first recording node (pcmC<k>D<u>c, the
  *    microphone) — the service records only while someone hears it. No card 5 s after the start: DZWIEK_BEZ_KARTY (the
  *    popover says so); a card found later still goes to the service. A card that comes later than the first (USB) is
- *    ignored (plan 0.12.0, punkt 6).
+ *    ignored (plan 0.12.0, punkt 6) — except the analog output after an HDMI-only start and a card with only a
+ *    microphone after the codec's (0.20.17, #17, #15: the service starts again with them, pozniejsza_karta).
  *  - The clients (k1_dzwiek.h, K1_DZW_KLIENCI): a new socketpair for each, the service's end with the client's row and UID
  *    (DZWIEK_KLIENT), the client's end: gui on its fd 5 (DZWIEK_KANAL), Ustawienia on its fd 4 (step 2: the section Dźwięk),
  *    the test program in TEST_GNIAZDO, and (step 3) the VMM of each zone with a window on its fd 7 (for its guest's
@@ -23,13 +24,14 @@ int dzwiek_kanal = -1; /* our end of the service's fd 3 (KN_OD since 0.18.1: its
 int uevent_dzwiek;      /* a kernel event of "sound" since the last loop pass (urzadzenia.c) */
 static int karta_wyslana, bez_karty_wyslano, gui_wyslano, ustawienia_wyslano, muzyka_wyslano;
 static int karta_nr = -1, karta_urz; /* 0.18.1: the card sent, for DZWIEK_OBUDZ (its PCM nodes again) */
+static int mikrofon_nr = -1;         /* 0.20.17: the card of the microphone sent (-1: none) */
 static int strefa_wyslano[K1_STREFY_MAKS + 1];
 
 /* A new service: the card and the clients again (KANAL_DZWIEKU, kanaly.h). */
 void dzwiek_nowy_kanal(void)
 {
     karta_wyslana = bez_karty_wyslano = gui_wyslano = ustawienia_wyslano = muzyka_wyslano = 0;
-    karta_nr = -1;
+    karta_nr = mikrofon_nr = -1;
     memset(strefa_wyslano, 0, sizeof strefa_wyslano);
 }
 
@@ -105,25 +107,29 @@ static int znajdz_odtwarzanie(int *karta, int *urz)
     return 0;
 }
 
-/* 0.13.5: the first recording device of card `karta`: 0 and *urz, or -1 when there is none. */
-static int znajdz_nagrywanie(int karta, int *urz)
+/* 0.13.5: the recording device for the microphone — 0.20.17 (#15, k1_mikrofon_dzwieku): a card that only records (the
+ * laptop's digital microphone on AMD's coprocessor) first, else the first one of the playback card `karta`. 0 and
+ * *nr, *urz; -1: none. */
+static int znajdz_nagrywanie(int karta, int *nr, int *urz)
 {
+    struct k1_wezel_dzwieku nagr[16], odtw[32];
     DIR *d = opendir(SYS "/class/sound");
     struct dirent *e;
-    int jest = -1;
+    int n = 0, m = 0, j;
     if (d == NULL)
         return -1;
     while ((e = readdir(d)) != NULL) {
-        int k, u;
-        if (wezel(e->d_name, 'c', &k, &u) != 0 || k != karta)
-            continue;
-        if (jest != 0 || u < *urz) {
-            *urz = u;
-            jest = 0;
-        }
+        if (n < 16 && wezel(e->d_name, 'c', &nagr[n].karta, &nagr[n].urz) == 0)
+            n++;
+        else if (m < 32 && wezel(e->d_name, 'p', &odtw[m].karta, &odtw[m].urz) == 0)
+            m++;
     }
     closedir(d);
-    return jest;
+    j = k1_mikrofon_dzwieku(nagr, n, odtw, m, karta);
+    if (j < 0)
+        return -1;
+    *nr = nagr[j].karta, *urz = nagr[j].urz;
+    return 0;
 }
 
 static int wyslij_wezel(int rodzaj, int karta, int urz, const char *sciezka, int flagi)
@@ -139,18 +145,20 @@ static int wyslij_wezel(int rodzaj, int karta, int urz, const char *sciezka, int
     return r;
 }
 
-/* The card's PCM nodes: playback, and (0.13.5) the first recording node of the same card — the service records only on
- * request. `log`: say it (at the start; 0.18.1: not each time the service wakes the card). 0 or -1. */
+/* The card's PCM nodes: playback, and (0.13.5) the microphone's recording node (znajdz_nagrywanie) — the service
+ * records only on request. `log`: say it (at the start; 0.18.1: not each time the service wakes the card). 0 or -1. */
 static int wyslij_pcm(int karta, int urz, int log)
 {
     char sciezka[64];
+    int nr;
     snprintf(sciezka, sizeof sciezka, DEV "/snd/pcmC%dD%dp", karta, urz);
     if (wyslij_wezel(K1_DZW_WEZEL_ODTWARZANIE, karta, urz, sciezka, O_RDWR | O_NONBLOCK) != 0)
         return -1;
-    if (znajdz_nagrywanie(karta, &urz) == 0) {
-        snprintf(sciezka, sizeof sciezka, DEV "/snd/pcmC%dD%dc", karta, urz);
-        if (wyslij_wezel(K1_DZW_WEZEL_NAGRYWANIE, karta, urz, sciezka, O_RDONLY | O_NONBLOCK) == 0 && log)
-            k1_log(TAG, "dźwięk: mikrofon — karta %d, urządzenie %d", karta, urz);
+    if (znajdz_nagrywanie(karta, &nr, &urz) == 0) {
+        snprintf(sciezka, sizeof sciezka, DEV "/snd/pcmC%dD%dc", nr, urz);
+        if (wyslij_wezel(K1_DZW_WEZEL_NAGRYWANIE, nr, urz, sciezka, O_RDONLY | O_NONBLOCK) == 0 && (mikrofon_nr = nr, log))
+            k1_log(TAG, "dźwięk: mikrofon — karta %d, urządzenie %d%s", nr, urz,
+                   nr != karta ? " (sam mikrofon — wbudowany)" : "");
     } else if (log) {
         k1_log(TAG, "dźwięk: karta %d nie ma mikrofonu", karta);
     }
@@ -168,8 +176,33 @@ static int wyslij_karte(void)
     if (wyslij_pcm(karta, urz, 1) != 0)
         return -1;
     karta_nr = karta, karta_urz = urz;
-    k1_log(TAG, "dźwięk: karta %d, urządzenie %d dla usługi dźwięku", karta, urz);
+    k1_log(TAG, "dźwięk: karta %d, urządzenie %d dla usługi dźwięku%s", karta, urz,
+           urz != 0 ? " (bez wyjścia analogowego — czekamy dalej na głośniki)" : "");
     return 0;
+}
+
+/* 0.20.17: a card that came after the service got its own: the analog output after an HDMI-only start (#17 — the
+ * laptop's speakers; the HDA driver probes its codec in the background, on the Zephyrus G14 it sometimes needed longer
+ * than 5 s), or a card that only records — the built-in microphone (#15, AMD's coprocessor) — after the codec's jack.
+ * The service starts again (not counted as a failure) and dzwiek_nowy_kanal gives it both. On a kernel event of "sound"
+ * and every 2 s; once per card. */
+static void pozniejsza_karta(void)
+{
+    static int sam = -1; /* the microphone-only card the service started again for (never twice: a node that fails) */
+    struct usluga *u = usluga_profilu(K1_PROFIL_DZWIEK);
+    int karta, urz, nr = -1, mu;
+    const char *co = NULL;
+    if (karta_nr < 0 || u->pid <= 0)
+        return;
+    if (karta_urz != 0 && znajdz_odtwarzanie(&karta, &urz) == 0 && urz == 0)
+        co = "z wyjściem analogowym", karta_urz = 0;
+    else if (znajdz_nagrywanie(karta_nr, &nr, &mu) == 0 && nr != karta_nr && nr != mikrofon_nr && nr != sam)
+        co = "z samym mikrofonem", karta = sam = nr;
+    if (co == NULL)
+        return;
+    k1_log(TAG, "dźwięk: karta %d %s pojawiła się później — usługa dźwięku od nowa", karta, co);
+    u->bez_liczenia = 1;
+    kill(u->pid, SIGTERM);
 }
 
 /* 0.18.1: the service's fd 3 — it may only ask for the card's PCM nodes again (DZWIEK_OBUDZ): it closes them after the
@@ -244,12 +277,15 @@ static int dla_klienta(int kanal, int rodzaj, int uid, int strefa)
 /* Every loop: the card (at once on a kernel event, else every 2 s until it is found), no card after 5 s, gui's channel. */
 void dzwiek_okresowe(double t)
 {
-    static double nastepne;
+    static double nastepne, pozniej; /* own clocks: a new service gets the card at once (not 2 s after the last check) */
     if (dzwiek_kanal < 0) {
         uevent_dzwiek = 0;
         return;
     }
-    if (!karta_wyslana && (uevent_dzwiek || t >= nastepne)) {
+    if (karta_wyslana && (uevent_dzwiek || t >= pozniej)) {
+        pozniej = t + 2.0;
+        pozniejsza_karta();
+    } else if (!karta_wyslana && (uevent_dzwiek || t >= nastepne)) {
         nastepne = t + 2.0;
         if (wyslij_karte() == 0) {
             karta_wyslana = 1;

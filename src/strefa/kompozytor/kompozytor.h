@@ -224,6 +224,7 @@ struct bufor {
                               * buffer of the card that could not be imported: pula NULL) */
     int dmabuf;              /* 0.10.11 step 2: our copy of its dma-buf (-1: none) — to show it as the display */
     int bez_ekranu;          /* the display refused it: the scene draws it this many frames more (bezposredni.c) */
+    uint32_t zasob;          /* 0.20.17: its resource of virtio-gpu (0: unknown) */
 };
 struct pula {
     uint8_t *mapa;           /* NULL: a buffer of the card not mapped yet */
@@ -245,7 +246,15 @@ struct stan_pow {            /* the double-buffered state of a surface */
     struct region wej;
 };
 enum rola { ROLA_BRAK = 0, ROLA_PODPOW, ROLA_XDG, ROLA_KURSOR };
-#define POPRZEDNIE 2 /* buffers of the card a surface keeps after they were replaced (zawartosc.c) */
+#define CZEKAJACE 6 /* buffers of the card a surface still holds after they were replaced (zawartosc.c) */
+enum { ZAW_NIE = 0, ZAW_SCENA = 1, ZAW_EKRAN = 2 }; /* where a held buffer went: nowhere, the scene read it, the display */
+struct czekajacy {           /* 0.20.17 (#28, #32): a replaced buffer of the card not given back yet */
+    struct obiekt *bo;
+    struct pula *pula;
+    uint32_t zasob;          /* its resource of virtio-gpu — what K1 names in "pokazany" */
+    int gdzie;               /* ZAW_SCENA: back after the next flip; ZAW_EKRAN: once K1's screen shows a newer one */
+    uint32_t od_ms;
+};
 struct powierzchnia {
     struct obiekt *o;
     int rola;
@@ -259,14 +268,13 @@ struct powierzchnia {
     struct obiekt *trzymany; /* the held buffer's wl_buffer, released when another one replaces it (NULL: none, or the
                               * client destroyed it — its mapping stays ours in `pula` until then) */
     struct pula *pula;       /* the held buffer's mapping (a reference) */
-    /* 0.10.11 step 2: the ones before it, released later (K1's screen may still show one while the next goes to it);
-     * 0.16.5 (the GPU report S2): two of them — a frame can reach K1 before its screen flipped to the one before;
-     * 0.20.15 (#28): shifted only once `trzymany` was shown (`pokazany`), oldest waits in `do_zwolnienia` until flip. */
-    int pokazany;
-    struct obiekt *poprzedni[POPRZEDNIE];
-    struct pula *pula_poprz[POPRZEDNIE];
-    struct obiekt *do_zwolnienia;
-    struct pula *pula_do_zwolnienia;
+    /* 0.10.11 step 2: the ones before it, released later (K1's screen may still show one while the next goes to it).
+     * 0.20.17 (#28, #32): not by a count of frames (0.16.5: two; 0.20.15: until the guest's flip — which the guest's
+     * kernel finishes at once): one that was the display waits until K1 says its screen shows a newer one
+     * (zawartosc_k1_pokazuje), one only the scene read — until the next flip, oldest first. */
+    int pokazany;                            /* ZAW_* of `trzymany` */
+    struct czekajacy czeka[CZEKAJACE];
+    unsigned n_czeka;
     int32_t szer, wys;
     int alfa;                /* argb8888: blend; xrgb8888: copy */
     int wej_jest;
@@ -289,8 +297,11 @@ void powierzchnie_klatka_gotowa(uint32_t ms);  /* every surface */
  * (returns 0: release it now), a buffer of the card held and shown as it is (1: released later, by another buffer);
  * -1: the client's pool went away (SIGBUS) or no memory */
 int zawartosc_pokaz(struct powierzchnia *p, struct obiekt *bo, int32_t ux0, int32_t uy0, int32_t ux1, int32_t uy1);
-void zawartosc_pokazany(struct powierzchnia *p);           /* 0.20.15 (#28): `trzymany` went to display or scene */
-void zawartosc_po_flipie(void);                          /* 0.20.15 (#28): release buffers displaced before flip */
+void zawartosc_pokazany(struct powierzchnia *p, int gdzie); /* 0.20.15 (#28): `trzymany` went to the scene / display */
+void zawartosc_po_flipie(void);                          /* 0.20.15 (#28): back — the replaced ones the scene read */
+void zawartosc_k1_pokazuje(uint32_t zasob);              /* 0.20.17: K1's screen shows that buffer (0: none of ours) */
+int zawartosc_czekaj(void);                              /* 0.20.17: ms until a replaced buffer goes back anyway, -1 */
+void zawartosc_czas(void);
 void zawartosc_pusc(struct powierzchnia *p, int zwolnij); /* no picture any more; zwolnij: release the held buffer */
 void zawartosc_bufor_znika(struct obiekt *bo);           /* the client destroyed wl_buffer bo (bufory.c) */
 

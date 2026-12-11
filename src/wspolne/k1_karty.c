@@ -49,6 +49,27 @@ int k1_karta_dzwieku(const struct k1_wezel_dzwieku *w, int n, int czekano)
     return analog >= 0 ? analog : czekano ? jaki : -1;
 }
 
+static int odtwarza(const struct k1_wezel_dzwieku *odtw, int m, int karta)
+{
+    for (int i = 0; odtw != NULL && i < m; i++)
+        if (odtw[i].karta == karta)
+            return 1;
+    return 0;
+}
+
+int k1_mikrofon_dzwieku(const struct k1_wezel_dzwieku *nagr, int n, const struct k1_wezel_dzwieku *odtw, int m,
+                        int karta)
+{
+    int sam = -1, tej = -1;
+    for (int i = 0; nagr != NULL && i < n; i++) {
+        if (!odtwarza(odtw, m, nagr[i].karta) && (sam < 0 || przed(&nagr[i], &nagr[sam])))
+            sam = i;
+        if (nagr[i].karta == karta && (tej < 0 || przed(&nagr[i], &nagr[tej])))
+            tej = i;
+    }
+    return sam >= 0 ? sam : tej;
+}
+
 static const struct {
     int rodzina, sila;
     const char *sterownik;
