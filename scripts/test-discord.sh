@@ -166,7 +166,9 @@ sprawdz("NEGATYWNE: pierwszy start bez odpowiedzi producenta — ekran startu �
         q.ile(r"K1-GOSC: aplikacja: pierwszy start bez sieci — czekam") == 1)
 sprawdz("…potem pobiera 1.0.1 (postęp na ekranie startu), rozpakowuje i uruchamia z argumentami i proxy Discorda",
         czekaj(r"K1-GOSC: aplikacja: wersja 1\.0\.1 gotowa", czas=600) and
-        czekaj(r"K1-GOSC: dźwięk: serwer PulseAudio gotowy \(mikrofon: tak\)", czas=60) and
+        # a zone the test program starts hears no microphone unless in its mode (nadzorca strefy.c) — the server
+        # without a source (0.20.17: before, this expected "tak" and could not pass)
+        czekaj(r"K1-GOSC: dźwięk: serwer PulseAudio gotowy \(mikrofon: nie\)", czas=60) and
         czekaj(r"K1-GOSC: aplikacja discord uruchomiona \(wersja 1\.0\.1\)", czas=60) and start(1, 41) and
         q.ile(KOD.format(44)) == 0)
 sprawdz("start 2: ta sama wersja — bez pobierania",

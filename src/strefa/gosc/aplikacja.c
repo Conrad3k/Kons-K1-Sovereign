@@ -112,7 +112,7 @@ static int czekaj_na_siec(struct apl_pobieranie *p)
  * virtio-snd, ALSA source only when the microphone switch exposed /dev/snd/pcmC0D0c, idle suspend after 1 s (T4: the
  * capture device stays closed whenever no call uses it), local socket in /run/k1/pulse/native. 0.20.17 (#15): a module
  * given with -L that fails ends the whole server — then it starts again without the source (sound without the
- * microphone, said in the log), and a server that ended is not waited for 5 s. The pid, or -1. */
+ * microphone, said in the log), and a server that ended is not waited for. The pid, or -1. */
 static pid_t pulse_start(int mik)
 {
     static char *const env_pa[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_RUNTIME_DIR=/run/k1",
@@ -142,17 +142,18 @@ static pid_t pulse_start(int mik)
     return sesja_uruchom(PULSE_BIN, argv, env_pa, SESJA_UZYTKOWNIK, -1);
 }
 
-/* 1: its socket is there; 0: it ended (reaped here) or 5 s passed. */
+/* 1: its socket is there; -1: it ended (reaped here); 0: still starting after 10 s (slow under emulation — not a
+ * failure: a second server would only fight it for the card). */
 static int pulse_gotowy(pid_t pid)
 {
-    for (int i = 0; i < 100; i++) {
+    for (int i = 0; i < 200; i++) {
         struct timespec t = { 0, 50 * 1000 * 1000 };
         int st;
         if (access(PULSE_GNIAZDO, F_OK) == 0)
             return 1;
         if (waitpid(pid, &st, WNOHANG) == pid) {
             loguj("dźwięk: serwer PulseAudio zakończony (%d)", WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st));
-            return 0;
+            return -1;
         }
         nanosleep(&t, NULL);
     }
@@ -168,7 +169,7 @@ static int dzwiek_serwer(void)
     mik = access("/dev/snd/pcmC0D0c", F_OK) == 0;
     if ((pid = pulse_start(mik)) < 0)
         return 0;
-    if (!pulse_gotowy(pid) && mik) {
+    if (pulse_gotowy(pid) < 0 && mik) {
         loguj("dźwięk: wejście PulseAudio (mikrofon) nie wystartowało — serwer bez mikrofonu");
         mik = 0;
         if ((pid = pulse_start(0)) < 0)
