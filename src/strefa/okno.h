@@ -38,5 +38,8 @@ int okno_bufor_pokazany(void);                     /* the number of the shown on
 void okno_bufor_wylacz(void);                      /* SET_SCANOUT of a 2D resource: own pixels again */
 int okno_bufor_wyslij(int fd, uint32_t id, uint32_t x0, uint32_t y0, uint32_t x1, uint32_t y1); /* to ekran */
 void okno_bufor_start(void);
+void okno_bufor_wlasne(void);                      /* 0.20.17: a frame of own pixels went to ekran */
+void okno_bufor_bez_ramki(void);                   /* 0.20.17: a new surface — the frame in flight is not confirmed */
+void okno_bufor_ramka(void);                       /* 0.20.17: ekran confirmed it (RAMKA) — "pokazany <res>" to the guest */
 
 #endif

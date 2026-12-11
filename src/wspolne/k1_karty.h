@@ -37,6 +37,13 @@ struct k1_wezel_dzwieku {
  * (the codecs had their time, 5 s after the start), any — the lowest card, then device. Index into `w`, -1: none (yet). */
 int k1_karta_dzwieku(const struct k1_wezel_dzwieku *w, int n, int czekano);
 
+/* 0.20.17 (#15): the recording device (pcmC<karta>D<urz>c, `nagr`) for the microphone, next to the playback card
+ * `karta` and every playback device `odtw`: the lowest one of a card that only records — a laptop's own digital
+ * microphone on a processor's audio coprocessor (AMD ACP: the card "acp6x"), its codec card having just the headset jack;
+ * else the lowest one of the playback card. Index into `nagr`, -1: none. */
+int k1_mikrofon_dzwieku(const struct k1_wezel_dzwieku *nagr, int n, const struct k1_wezel_dzwieku *odtw, int m,
+                        int karta);
+
 /* The families of cards the graphics broker serves: one row each — the enum (= K1_POSR_RODZINA_*, k1_posrednik.h), the
  * driver's name in sysfs (device/driver) and its strength (more: the zones prefer it). A new family = a row here, its
  * requests' format in src/wspolne and its file in src/posrednik (posrednik.h: struct rodzina). */

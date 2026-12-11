@@ -2,8 +2,14 @@
  * buffer of the card as its display (SET_SCANOUT_BLOB, gpu_most.c), the VMM copies nothing — it hands the buffer's
  * dma-buf to ekran once (STREFA_BUFOR, a number 1..K1_STREFA_BUFORY) and then only says which one to show and what
  * changed (STREFA_OBRAZ). ekran shows it as a layer of the card, or composes it itself (D4). The numbers are given to
- * the buffers shown last; one that comes back after its number went to another one is sent again. Under mz.zamek. */
+ * the buffers shown last; one that comes back after its number went to another one is sent again. Under mz.zamek.
+ * 0.20.17 (#28, #32): the guest's kernel finishes a flip to a buffer of the card at once (virtgpu_plane.c: no fence for
+ * a host3d blob), so the guest's compositor knew nothing of when K1's screen really stopped showing the previous one and
+ * handed it back to the browser too early — the browser drew into a buffer still on the screen (a black band for a
+ * moment). Now, once ekran confirmed a frame (RAMKA: its plane flipped, or it composed the buffer), the guest hears
+ * which buffer K1 shows ("pokazany <res>", 0: none of the card) and its compositor gives back only the older ones. */
 #include <fcntl.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -22,7 +28,9 @@ struct miejsce {             /* number i + 1 at ekran */
 
 static struct miejsce m[K1_STREFA_BUFORY];
 static int pokazany;         /* 1..K1_STREFA_BUFORY, 0: the window shows its own pixels */
-static unsigned long licznik, wyslane, za_duze;
+static unsigned long licznik, wyslane, za_duze, niezgloszone;
+static uint32_t w_drodze = UINT32_MAX; /* the frame ekran has not confirmed: its buffer's res, 0: own pixels, MAX: none */
+static uint32_t zgloszony = UINT32_MAX; /* what the guest heard last (MAX: unknown — say it whatever it is) */
 
 static int to_samo(const struct most_obraz *a, const struct most_obraz *b)
 {
@@ -114,7 +122,36 @@ int okno_bufor_wyslij(int fd, uint32_t id, uint32_t x0, uint32_t y0, uint32_t x1
     }
     k = k1_komunikat_nowy(K1_KOM_STREFA_OBRAZ, id, pokazany, (int32_t)x0, (int32_t)y0, (int32_t)(x1 - x0),
                           (int32_t)(y1 - y0));
-    return k1_kanal_wyslij(fd, &k, sizeof k, -1);
+    if (k1_kanal_wyslij(fd, &k, sizeof k, -1) != 0)
+        return -1;
+    w_drodze = b->o.res;
+    return 0;
+}
+
+void okno_bufor_wlasne(void)
+{
+    w_drodze = 0;
+}
+
+void okno_bufor_bez_ramki(void)
+{
+    w_drodze = UINT32_MAX; /* a new surface: the RAMKA of the frame in flight never comes */
+}
+
+void okno_bufor_ramka(void)
+{
+    char l[32];
+    uint32_t r = w_drodze;
+    if (r == UINT32_MAX)
+        return;
+    w_drodze = UINT32_MAX;
+    if (r == zgloszony)
+        return;
+    snprintf(l, sizeof l, "pokazany %u\n", r);
+    if (vsock_linia_cicha(l) == 0) /* not heard: the next frame says it again (it never waits on this) */
+        zgloszony = r;
+    else if ((zgloszony = UINT32_MAX), niezgloszone++ % 1024 == 0)
+        k1_log(TAG, "okno: gość nie słyszy, który bufor karty jest na ekranie (%lu razy)", niezgloszone);
 }
 
 

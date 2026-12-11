@@ -122,7 +122,7 @@ static void wklej(const struct powierzchnia *p, int32_t ox, int32_t oy)
     const uint32_t *obraz = zawartosc_obraz((struct powierzchnia *)(uintptr_t)p); /* 0.20.0 (O2): maps it the first time */
     if (obraz == NULL)
         return;
-    zawartosc_pokazany((struct powierzchnia *)(uintptr_t)p);
+    zawartosc_pokazany((struct powierzchnia *)(uintptr_t)p, ZAW_SCENA);
     for (y = y0; y < y1; y++) {
         const uint32_t *s = obraz + (size_t)(y - oy) * (size_t)p->krok + (size_t)(x0 - ox);
         uint32_t *d = ekran.px + (size_t)y * (size_t)ekran.krok + (size_t)x0;

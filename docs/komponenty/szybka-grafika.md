@@ -74,8 +74,8 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   od 0.20.11 dopiero wtedy, gdy procesor ma czytać bufor (ADR 0088; na wyświetlaczu czeka jądro strefy samo),
   mapuje bufor dopiero, gdy scena go czyta (od 0.20.0 — bufor wyświetlany bez składania nie zajmuje okna mapowań VMM-a),
   nie kopiuje bufora (`zawartosc.c` — scena czyta go na miejscu; dwa poprzednie trzymane są jeszcze dwie klatki, bo
-  ekran K1 może je pokazywać; od 0.20.15 historia przesuwa się dopiero po pokazaniu bufora, a zwolnienie wypchniętego
-  bufora i `wl_callback.done` idą dopiero po zakończeniu `PAGE_FLIP`). Gdy na wierzchu jest bufor karty na cały
+  ekran K1 może je pokazywać; od 0.20.15 `wl_callback.done` idzie dopiero po zakończeniu `PAGE_FLIP`; od 0.20.17 bufor, który był
+  wyświetlaczem, wraca do klienta dopiero, gdy ekran K1 potwierdzi nowszy — „pokazany N” od VMM-a, `strefa.md`). Gdy na wierzchu jest bufor karty na cały
   wyświetlacz, sceny nie składa wcale (`bezposredni.c`): bufor przeglądarki staje się wyświetlaczem gościa (`gosc/kms.c`:
   framebuffer z dma-bufa, od 0.20.11 `PAGE_FLIP` ze zdarzeniem — kompozytor nie czeka na zatwierdzenie, następny bufor
   czeka na zdarzenie; jądro strefy wysyła `SET_SCANOUT_BLOB`). Scena czyta bufor karty ładowaniem strumieniowym

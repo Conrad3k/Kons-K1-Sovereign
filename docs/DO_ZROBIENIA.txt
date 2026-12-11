@@ -7,7 +7,10 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.20.16 — pierwsza połowa zgłoszonych błędów: „Otwórz…” w Muzyce, wpis startowy po usunięciu K1, tekst przed logo.
+Stan: 0.20.17 — druga połowa zgłoszonych błędów: miganie przeglądarki z szybką grafiką (bufor okna wraca do strefy
+dopiero po potwierdzeniu od ekranu K1), wbudowany mikrofon laptopów z Ryzenem 6000 (koprocesor dźwięku AMD), głośniki
+Zephyrusa przy późnym starcie kodeka, Discord z szybką grafiką (bez piaskownicy GPU, a bez okna — od nowa bez niej).
+Przed nią 0.20.16 — pierwsza połowa zgłoszonych błędów: „Otwórz…” w Muzyce, wpis startowy po usunięciu K1, tekst przed logo.
 Przed nią 0.20.15 — nieudana poprawka dwóch błędów: mikrofonu w Discordzie oraz migotania przeglądarki z akceleracją GPU AMD.
 Przed nią 0.20.10 — mniejszy pobór prądu: druga karta graficzna (Zephyrus: RX 6700S) wyłącza się, gdy jest niepotrzebna
 (sterownik portów PCIe), łącza PCIe i Wi-Fi w stanach oszczędnych, planista zna rdzenie procesora (preferowane rdzenie
@@ -22,7 +25,8 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.16 (Muzyka „Otwórz…”, brak tekstu przed logo, usunięcie K1 obok Windowsa), 0.20.15 (mikrofon w Discordzie, przeglądarka bez migania na AMD), 0.20.13 (wydajność akceleracji GPU na Zephyrusie z PAT/MTRR w jądrze strefy),
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.17 (przeglądarka bez czarnych pasków na AMD, mikrofon K1
+i Discorda na Zephyrusie, dźwięk po każdym starcie, Discord z szybką grafiką), 0.20.16 (Muzyka „Otwórz…”, brak tekstu przed logo, usunięcie K1 obok Windowsa), 0.20.15 (mikrofon w Discordzie, przeglądarka bez migania na AMD), 0.20.13 (wydajność akceleracji GPU na Zephyrusie z PAT/MTRR w jądrze strefy),
 0.20.11 (płynność przeglądarki z szybką grafiką, 120/144 Hz),
 0.20.10 (pobór mocy, druga karta, Wi-Fi, zminimalizowana przeglądarka), 0.20.9 (Discord: rozmowa i mikrofon; karty przeglądarki bez podglądu), 0.20.7 (logo przy starcie, nazwa sieci w okienku), 0.20.5 (rozmowa w Discordzie, drugi zegar), 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
 repozytorium), 0.18.1 (dźwięk i płynność przeglądarki na Zephyrusie), 0.18.0, 0.17.5, 0.16.x, 0.15.x, 0.14.8.
@@ -40,7 +44,10 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 Błędy zapisane w "Issues" — po połowie, każda seria jako PATCH (decyzja właściciela 2026-12-11):
     [x] pierwsza połowa — 0.20.16: #18, #14, #16 naprawione; #34 (czerwone testy robota) naprawione w dokumentacji;
         #20 (szybka grafika w sesji Prywatnej) nieodtworzony w QEMU — potrzebne kroki albo raport właściciela
-    [ ] druga połowa — następny PATCH: #19, #17, #15, #28, #32 (#15, #28, #32 — raport z Zephyrusa)
+    [x] druga połowa — 0.20.17: #28, #32 (bufory okna), #15 (mikrofon ACP, PulseAudio bez mikrofonu nie gaśnie),
+        #17 (późna karta analogowa), #19 (Discord: bez piaskownicy GPU, bez okna — od nowa bez szybkiej grafiki);
+        potwierdzenie na Zephyrusie — punkt 4; gdy dalej źle: raport z Ustawień → Informacje (wiersze K1-DZWIEK,
+        K1-NADZORCA „dźwięk:”, K1-STREFA „gość: aplikacja nie pokazała okna…”, „okno: gość nie słyszy…”)
 
 Zostało z poprzednich wersji (do zrobienia przy okazji):
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310

@@ -131,6 +131,7 @@ pid_t sesja_uruchom(const char *program, char *const argv[], char *const env[], 
 {
     pid_t p = fork();
     if (p == 0) {
+        setpgid(0, 0); /* 0.20.17: its own group — a failed try ends with all its children (sesja_petla) */
         if (fd3 >= 0 && (fd3 == 3 ? fcntl(3, F_SETFD, 0) : dup2(fd3, 3) - 3) != 0) /* dup2 onto itself keeps CLOEXEC */
             _exit(126);
         if (uid != 0 && (setgroups(0, NULL) != 0 || setgid(uid) != 0 || setuid(uid) != 0))
@@ -172,6 +173,7 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
     s->ster = ster;
     s->komp = -1;
     s->pasek = 0;
+    s->proba = s->bez_okna = 0;
     s->okno[0] = s->okno[1] = -1;
     if (ster >= 0 && write(ster, "etap start\n", 11) != 11) /* 0.10.2 step 1: the start screen until "etap okno" */
         loguj("kanał sterujący: zapis nieudany");
