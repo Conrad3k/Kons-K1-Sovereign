@@ -1,7 +1,7 @@
 # Znane ograniczenia i ryzyka K1
 
 Zasada (SPEC §2.5): mechanizm bezpieczeństwa to nie gwarancja. Tu zapisujemy, czego system
-**jeszcze nie chroni** albo **nie może chronić**, i kiedy planujemy to zmienić. Załatane Błędy Są widoczne w ARCHIWALNERYZYKA.md
+**jeszcze nie chroni** albo **nie może chronić**, i kiedy planujemy to zmienić. Załatane ryzyka są opisane w [ARCHIWALNERYZYKA.md](ARCHIWALNERYZYKA.md).
 
 | Nr | Ryzyko / ograniczenie | Waga | Co je ogranicza teraz | Plan |
 |---|---|---|---|---|
@@ -25,6 +25,7 @@ Zasada (SPEC §2.5): mechanizm bezpieczeństwa to nie gwarancja. Tu zapisujemy, 
 | R18 | **Powierzchnia ataku jądra:** podsystem DRM (ioctl) i wejścia (evdev, i8042; od 0.13.5 sterowniki gładzików Apple `bcm5974` i `hid-magicmouse` — czytają dane od urządzenia USB, także od podłączonego później, zanim zgoda USB z ADR 0060 zdecyduje, czy K1 je dostanie); od 0.5.0 duży sterownik **vmwgfx** (TTM, wiele ioctl; ADR 0012). | Ś | sterowniki: `bochs`, `simpledrm`, `vmwgfx` (tylko z kartą VMware), od 0.10.9 krok 2 `i915` (laptopy), bez fbdev/fbcon i mousedev; obraz (węzeł card) tylko dla `ekran` (seccomp: tylko `ioctl` typu `'d'`); węzeł render i915 tylko dla dekodera filmów i pośrednika grafiki stref (ADR 0049 — R98, R100) | 0.16: audyt; ewentualnie zawężenie numerów `ioctl` |
 | R19 | Załatane.
 | R20 | Załatane.
+| R21 | Załatane.
 | R22 | Załatane.
 | R23 | **Nadzorca działa jako root bez klatki** (zmienia UID, tworzy cgroups, otwiera urządzenia) — błąd w nim to przejęcie systemu. | Ś | mały kod, stała lista usług, od usług przyjmuje tylko wiersze logu (oczyszczane, limit) i komunikaty 32 B (walidacja, fuzzing) | 0.16: audyt; ewentualnie własny filtr seccomp nadzorcy |
 | R24 | **Zablokowane wywołanie systemowe kończy usługę** (`SECCOMP_RET_TRAP` + wyjście). Nowa wersja musl albo jądra może wymagać wywołania spoza listy → usługa nie wstanie. | N | test w CI: każde „zabronione wywołanie systemowe” w logu = błąd testu | przy aktualizacjach |

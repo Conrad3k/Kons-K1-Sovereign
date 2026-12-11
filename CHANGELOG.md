@@ -15,7 +15,7 @@ zakłada na nich płoty `dma_resv`), kompozytor strefy zwalnia zastąpione bufor
 zakończeniu przełączenia ekranu (`PAGE_FLIP`), a ekran K1 odsyła `K1_KOM_RAMKA` dla okna na warstwie karty dopiero po
 zakończeniu atomowego przełączenia płaszczyzn (#28).
 
-Opis w K1: Poprawka wykrywania mikrofonu w Discordzie (serwer PulseAudio w strefie) oraz usunięcie migania przeglądarki przy szybkiej grafice na kartach AMD.
+Opis w K1: Próba poprawki mikrofonu w Discordzie i migania przeglądarki przy szybkiej grafice na kartach AMD — oba błędy wciąż występują.
 
 ### Zmienione
 - **Mikrofon w Discordzie** (`strefy/discord.txt`, `scripts/odswiez-strefe.py`, `scripts/zbuduj-strefe.sh`,

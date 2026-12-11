@@ -25,7 +25,7 @@ Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.15 (mikrofon w Dis
 0.20.11 (płynność przeglądarki z szybką grafiką, 120/144 Hz),
 0.20.10 (pobór mocy, druga karta, Wi-Fi, zminimalizowana przeglądarka), 0.20.9 (Discord: rozmowa i mikrofon; karty przeglądarki bez podglądu), 0.20.7 (logo przy starcie, nazwa sieci w okienku), 0.20.5 (rozmowa w Discordzie, drugi zegar), 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
 repozytorium), 0.18.1 (dźwięk i płynność przeglądarki na Zephyrusie), 0.18.0, 0.17.5, 0.16.x, 0.15.x, 0.14.8.
-Data: 2026-12-09.
+Data: 2026-12-11.
 
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -36,7 +36,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
 - Nie działają poprawki.
 
-Wydać wersje 0.21.0, która naprawi wszystkie błędy zapisane w "Issues".
+[w toku: Claude, gałąź claude/happy-gauss-jd4ywf — pierwsza połowa błędów] Wydać wersję 0.21.0, która naprawi
+wszystkie błędy zapisane w "Issues".
 
 Zostało z poprzednich wersji (do zrobienia przy okazji):
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
