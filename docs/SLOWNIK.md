@@ -88,6 +88,9 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **komunikat** | Wiadomość w kanale: zawsze 32 bajty, sprawdzana pole po polu przez odbiorcę. |
 | **wejście** | Usługa, która jako jedyna czyta klawiaturę, mysz i touchpad. |
 | **ekran** | Usługa, która jako jedyna rysuje na karcie graficznej: składa okna, rysuje kursor, ramki stref. |
+| **skala** | Ile pikseli ekranu przypada na piksel interfejsu: 75, 100, 125 albo 150 %, jedna dla całego ekranu. Liczy ją ekran — z wyboru w Ustawieniach → Ekran albo automatycznie (**skala automatyczna**: z gęstości ekranu, 100–150 %; ADR 0089). Nie mylić ze skalowaniem zdjęcia (`k1_skaluj`) ani z pełną skalą dźwięku. |
+| **piksel ekranu** | Piksel karty graficznej. W nim są komunikaty protokołu okien, powierzchnie, obraz strefy, zdjęcia i miniatury. |
+| **piksel interfejsu** | Jednostka układu okien K1, pulpitu i ramek (rozmiary przycisków, pasków, siatka 4 px). Przy skali 100 % równa pikselowi ekranu; przelicza przybornik (ADR 0089). |
 | **pulpit** (`gui`) | Usługa rysująca paski, menu Start i ikony na pulpicie. Nie widzi treści okien. |
 | **przybornik** | Wspólna biblioteka do rysowania: tekst, przyciski, okna, ikony, kolory K1. |
 | **ikona na pulpicie** | Kafelek aplikacji (też pliku) w siatce na pulpicie: zaznacz, przeciągnij, otwórz podwójnym kliknięciem. Gdy plików Pulpitu jest więcej niż miejsc, ostatnia wolna komórka to „Jeszcze n” — otwiera Pliki w folderze Pulpit. |

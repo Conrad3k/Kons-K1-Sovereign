@@ -36,8 +36,16 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — po przeprowadzce (0.19.1)
-------------------------------------
+1. TERAZ — 0.21.0 Skalowanie (plan: docs/PLAN-0.21.0.txt, ADR 0089)
+------------------------------------------------------------------
+Interfejs K1 skaluje się do ekranu: domyślnie automatycznie z gęstości ekranu (bez proporcji IdeaPada na ekranach
+o większej rozdzielczości), w Ustawieniach → Ekran wybór 75–150 %. Kroki 2–8 wchodzą do main ze skalą 100 % (bez
+widocznej zmiany), włączenie w kroku 8, wydanie w kroku 9.
+    [x] krok 1 — plan i ADR 0089
+    [ ] krok 2 — fundament: skala w przyborniku, czcionki w czterech skalach, automat (tylko w logu)
+    [!] D1 (kroki co 25 %) i D2 (wzór automatu) — propozycje asystenta w planie; właściciel potwierdza albo zmienia
+        przed krokiem 2
+
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
 - Nie działają poprawki.
 
@@ -62,7 +70,9 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
 ------------------------------------
     0.19     Przeprowadzka (ADR 0085) — gotowe: 0.19.0 pomost w poprzednim repozytorium (dwa źródła wydań), 0.19.1
              pierwsze wydanie w Kons-K1-Sovereign
-    potem    do ustalenia (audyty, rozdzielczość, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
+    0.20     poprawki po przeprowadzce i zgłoszenia właściciela (PATCH-e 0.20.x)
+    0.21     Skalowanie (ADR 0089) — teraz, plan docs/PLAN-0.21.0.txt
+    potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
 PATCH z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 0047), a K1 na dysku pobiera każde wydanie sam
@@ -71,7 +81,7 @@ PATCH z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 004
 
 3. NASTĘPNE WERSJE I PÓŹNIEJ (zakres wstępny — dokładny plan pisze pierwszy czat danej wersji: docs/PLAN-<wersja>.txt)
 -------------------------------------------------------------------------------------------------------------------
-Po 0.19 tematy ustala właściciel (kolejny MINOR — 0.20).
+Tematy kolejnych wersji MINOR ustala właściciel (po 0.21 Skalowanie — do ustalenia).
 
 Audyty (termin do ustalenia, przed 1.0; ADR 0075) — sprawy czekające na przegląd:
     [ ] Sklep, katalog i obrazy aplikacji, program startowy Discorda, UDP w moście, mikrofon (ADR 0064)
@@ -97,8 +107,8 @@ Laptop (PATCH w dowolnej wersji, po zgłoszeniach właściciela)
 
 Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne)
   Wygląd:
-    [ ] skalowanie interfejsu (125 %, 150 %, 200 %) na ekranach o dużej gęstości (4K, Zephyrus 2560×1600 na 14″) —
-        dziś interfejs zawsze 1:1; przegląd 0.20.7: układ poprawny w każdych proporcjach, na 4K bardzo drobny
+    [ ] skale ponad 150 % i kroki drobniejsze niż 25 % (4K na małym ekranie); skala w strefie bez ponownego otwarcia
+        sesji — po 0.21.0 (plan 0.21.0, „Później”)
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)

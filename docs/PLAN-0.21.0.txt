@@ -1,0 +1,126 @@
+K1 0.21.0 — SKALOWANIE
+=====================
+
+Wersja MINOR (temat od właściciela, 2026-12-11): interfejs K1 skaluje się do ekranu. Dziś rysuje się zawsze 1:1 —
+na IdeaPadzie 110 (1366 × 768) proporcje są duże, na Zephyrusie G14 (2560 × 1600 na 14″) i ekranach 4K bardzo drobne.
+Cel właściciela: K1 powiększa się tam, gdzie jest za mały, ale nie do proporcji IdeaPada — większa rozdzielczość dalej
+daje „mniejszy” interfejs i więcej miejsca. Domyślnie automatycznie; w Ustawieniach → Ekran wybór 75–150 %.
+Architektura i uzasadnienie: ADR 0089 (docs/adr/0089-skalowanie-interfejsu.md).
+Jeden krok = jeden czat = jeden PR; zakres zamrożony, nowe pomysły → „Później” (punkt 6).
+
+0. Robot i wydania
+------------------
+Robot (ADR 0047) wydaje z main codziennie — każdy krok wchodzi do main ze skalą 100 % (bez widocznej zmiany; zrzuty
+wzorcowe 100 % zostają bez zmian i to pilnują). Skala automatyczna i wybór w Ustawieniach włączają się dopiero
+w kroku 8, gdy każda część K1 rysuje w skali. Robota nie trzeba wyłączać. Numer 0.21.0 dostaje wydanie (krok 9);
+VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualizacja gałęzi z main.
+
+1. Jak to działa (skrót ADR 0089)
+--------------------------------
+- Piksel ekranu (karta) i piksel interfejsu (jednostka układu w K1: dzisiejsze stałe, siatka 4 px). Przy 100 % równe.
+- Skala: 75, 100, 125 albo 150 %, jedna dla ekranu. Liczy ją ekran: wybór użytkownika albo automat.
+- Automat: gęstość z EDID (milimetry złącza DRM), skala surowa = pierwiastek(gęstość / 100 ppi), najbliższy krok
+  100–150 %, ekran w pikselach interfejsu co najmniej 1280 × 720; bez wymiarów w EDID — pierwiastek(wysokość / 768).
+  Wyniki: IdeaPad 110 i X230 — 100 %; 15,6″ Full HD — 125 %; Zephyrus G14 — 150 % (interfejs fizycznie ok. 0,7
+  wielkości z IdeaPada); 27″ 1440p — 100 %; 27″ 4K — 125 %; 15,6″ 4K — 150 %; QEMU — 100 %.
+- Protokół okien zostaje w pikselach ekranu; przelicza przybornik (k1_klient.c) i funkcje rysowania (k1_rysuj.c…).
+  Aplikacje dalej piszą układ w swoich stałych.
+- Czcionki: cztery komplety wypalone przy budowie (narzedzia/czcionki.c), bez czytania plików czcionek w czasie pracy.
+- Strefy: obraz w pikselach ekranu; aplikacja w strefie dostaje skalę przy starcie sesji (Firefox, Discord).
+
+2. Luki — co dziś zakłada 1:1 (znalezione przy pisaniu planu)
+-------------------------------------------------------------
+  L1 Czcionki: jeden komplet (13, 15, 24, 64 px; ok. 73 KB bitmap), k1_tekst_szer bez skali.
+  L2 Przybornik: funkcje rysowania biorą piksele ekranu; k1_klient podaje rozmiar ekranu i położenia wskaźnika
+     w pikselach ekranu; k1_aplikacja tworzy okno w pikselach ekranu i nie umie go wymienić po zmianie skali.
+  L3 Aplikacje: ok. 125 miejsc z szer/wys obrazu i kilkanaście zapisów pikseli wprost (miniatury tapet w Ustawieniach,
+     zdjęcie w Podglądzie, miniatury w Plikach, wykresy w Zasobach i Ustawieniach → Bateria, Muzyka).
+  L4 Powłoka (gui): pasek górny K1_PASEK_GORNY 32 px, dolny pasek, menu Start, siatka ikon pulpitu liczona z rozmiaru
+     ekranu, okienka; logowanie i ekran ratunkowy.
+  L5 Ekran: sam rysuje ramkę okna strefy (K1_STREFA_TYTUL 40 px, przyciski, kropka sesji), uchwyty zmiany rozmiaru,
+     pigułkę głośności, pasek pełnego ekranu, „Wyłączanie”, kursor (stały obraz 24 × 32); obszar roboczy z
+     K1_PANEL_MARGINES; zapamiętany rozmiar okna sesji w pikselach ekranu.
+  L6 Strefy: Firefox i Discord rysują w 100 % (Wayland strefy ogłasza skalę 1).
+  L7 Ekran nie czyta wymiarów ekranu w milimetrach (EDID); nie ma ustawienia skali ani miejsca na nie w zapisie
+     ustawień ekranu w skarbcu.
+
+3. Decyzje
+----------
+  D1 (właściciel; propozycja asystenta) Kroki co 25 %: 75 / 100 / 125 / 150. Siatka 4 px przechodzi w całe piksele
+     (3 / 4 / 5 / 6), krawędzie się nie rozjeżdżają, cztery komplety czcionek. Inaczej (np. co 5 %) — więcej czcionek
+     i nierówne krawędzie; do decyzji przed krokiem 2.
+  D2 (właściciel; propozycja asystenta) Wzór automatu jak w punkcie 1: pierwiastek z gęstości, IdeaPad 110 = 100 %,
+     automat tylko 100–150 %. Ocena na sprzęcie: po kroku 2 raport K1 (Ustawienia → Informacje) ma wiersz
+     „skala automatyczna: N % (P ppi, S × W mm)” — właściciel widzi, co wyjdzie na każdym laptopie, zanim się włączy.
+  D3 (właściciel, w kroku 8) Wygląd wyboru skali w Ustawieniach → Ekran — najpierw szkice do wyboru. Propozycja: pod
+     trybami ekranu wiersz „Skala” z przyciskami jak tryby: „Automatycznie (150 %)”, „75 %”, „100 %”, „125 %”,
+     „150 %”; krok, który nie mieści interfejsu (ekran w pikselach interfejsu < 1024 × 640), wyszarzony z dopiskiem.
+  D4 (właściciel; propozycja asystenta) Strefy: nowa skala obejmuje sesję przeglądarki i aplikację ze Sklepu po ich
+     ponownym otwarciu (Ustawienia to mówią; ramka okna zmienia się od razu). Zmiana na żywo — „Później”.
+
+4. Kroki
+--------
+  [x] 1. Plan (ten plik) i ADR 0089.
+  [ ] 2. Fundament: skala w przyborniku, czcionki, automat.
+         - k1_skala (procent, jedna na proces) i przeliczanie we wszystkich funkcjach rysowania przybornika i
+           k1_grafika (kształty, ikony, bateria, tekst; krawędzie round(x·s), linia ≥ 1 px); kursor rysowany w skali.
+         - narzedzia/czcionki.c: style × skale (tabela), k1_czcionki[skala][styl]; k1_tekst / k1_tekst_szer w skali.
+         - k1_skala_auto (czysta, src/wspolne/) + test na hoście z tabelą prawdziwych ekranów (IdeaPad, X230,
+           Zephyrus, Full HD, 4K, rzutnik bez wymiarów).
+         - ekran czyta mm_width/mm_height złącza i loguje „skala automatyczna: …” (wiersz w raporcie K1) — bez
+           zastosowania; sprawdzić, jakie wymiary podaje EDID QEMU (oczekiwane 100 ppi → 100 %).
+         Testy: test_przybornik (100 % — te same piksele co przed zmianą; 125 / 150 % — bez szczelin, tekst
+         i ikony w skali), test-wzorce bez zmian, test-m1.
+  [ ] 3. Klient w pikselach interfejsu (przybornik).
+         - k1_klient: WITAJ (rozmiar ekranu), WSKAZNIK, PRZEWIN, UPUSZCZANIE → piksele interfejsu; powierzchnie,
+           ZATWIERDZ, PRZESUN, k1_pow_zamien, elementy opisu ekranu (ADR 0045) → piksele ekranu.
+         - k1_aplikacja: okno w pikselach interfejsu; nowa skala → okno wymienione (k1_pow_zamien) i narysowane od nowa;
+           k1_menu, k1_przeciaganie, k1_wycinek, k1_prz_okienko.
+         - Przełącznik tylko w obrazie testowym: dysk-znak „k1-test-skala” — ekran wymusza 150 % (i tryb 1920 × 1200),
+           żeby kroki 3–7 dało się sprawdzić, zanim skala się włączy.
+         Testy: test_przybornik (przeliczanie w obie strony, zaokrąglenia), test-m4 — nowy przebieg „skala” (Kalkulator
+         i Notatki klikane po nazwach przy 150 %), test-wzorce bez zmian.
+  [ ] 4. Aplikacje w skali: przegląd wszystkich jedenastu (Zegar, Notatki, Ustawienia, Zasoby, Instalator,
+         Kalkulator, Pliki, Wybór pliku, Podgląd, Sklep, Muzyka) — szer/wys obrazu zamiast pikseli interfejsu,
+         zdjęcia, miniatury i wykresy w pikselach ekranu (ostrzej przy 150 %), okna wymiarowane względem ekranu.
+         Testy: test-m4 przebieg „skala” rozszerzony o każdą aplikację (otwiera się, klik po nazwie działa), test-pliki,
+         test-muzyka, test-wzorce bez zmian; zrzuty 150 % każdej aplikacji dla właściciela.
+  [ ] 5. Powłoka w skali: gui (pasek górny i dolny, menu Start, pulpit — siatka ikon w pikselach interfejsu, ikony
+         spoza siatki na najbliższe wolne pola, okienka paska, Alt+Tab, ekran zabezpieczeń, okienka sesji, pamięci,
+         ochrony, pobrania), logowanie i ekran ratunkowy.
+         Testy: test-m4 („pulpit” przy 150 %), test-m5 (hasło, ekran zabezpieczeń), test-ratunek, test-wzorce bez
+         zmian; zrzuty pulpitu 150 % dla właściciela.
+  [ ] 6. Ekran w skali: ramka okna strefy, uchwyty, przyciski, pigułka głośności, pasek pełnego ekranu,
+         „Wyłączanie”, kursor; obszar roboczy z K1_PASEK_GORNY i K1_PANEL_MARGINES w pikselach interfejsu; po zmianie
+         skali okna zostają w obszarze roboczym; zapamiętany rozmiar okna sesji przeliczony przy zmianie skali.
+         Testy: test-strefa (ramka, zmiana rozmiaru, maksymalizacja przy 150 %), test-dzwiek (pigułka), test-wzorce
+         bez zmian.
+  [ ] 7. Strefy w skali: skala do strefy przy jej starcie (VMM → gosc); Firefox — layout.css.devPixelsPerPx,
+         Discord — --force-device-scale-factor; strefa próbna loguje, co dostała.
+         Testy: test-strefa (gość dostaje skalę 150 % w obrazie testowym), stanowisko (Firefox w 150 %, menu i okno
+         wyboru pliku na miejscu: K1_EKRAN=… scripts/stanowisko.sh), test-sklep.
+  [ ] 8. Ustawienia → Ekran „Skala” i włączenie (szkice najpierw — D3).
+         - K1_UST_SKALA (wybór: 0 automatycznie, 75, 100, 125, 150) od Ustawień; K1_UST_SKALA_EKRANU (obowiązująca)
+           od ekranu; WITAJ od nowa po zmianie; zapis w skarbcu razem z ustawieniami ekranu (stary zapis czytany dalej).
+         - Skala automatyczna włączona dla wszystkich; kroki za duże dla ekranu nieaktywne.
+         - Zrzuty wzorcowe 125 % i 150 % kilku okien (Ustawienia, Kalkulator, menu Start) — po „OK” właściciela.
+         - Dokumentacja: WYGLAD.md (skala), komponenty/ekran.md, aplikacje.md, INSTRUKCJA.md (Ustawienia → Ekran),
+           SLOWNIK.
+         Testy: test-m4 (zmiana skali w Ustawieniach → okna i pulpit od nowa, klik po nazwie po zmianie), test-wzorce
+         z nowymi wzorcami, test-m1, pełny komplet w CI.
+  [ ] 9. Porządki 0.21 i wydanie 0.21.0: stałe w pikselach powtórzone w kilku plikach → jedna tabela; przełącznik
+         testowy „k1-test-skala” zostaje tylko, jeśli używa go test; terminy „Tymczasowe”; CHANGELOG (z „Porządki”),
+         VERSION, „Opis w K1:”; lista testów na sprzęcie (punkt 5).
+
+5. Testy właściciela na sprzęcie (po wydaniu — DO_ZROBIENIA punkt 4)
+-------------------------------------------------------------------
+  Na każdym laptopie: jaką skalę wybrał automat (Ustawienia → Ekran) i czy wygląda dobrze; zmiana na każdy krok
+  i z powrotem; pulpit, menu Start, kilka aplikacji, okno przeglądarki (ramka od razu, strona po ponownym otwarciu
+  sesji), Discord; ostrość tekstu przy 125 % i 150 %; ekran hasła po restarcie. Zephyrus — najważniejszy (150 %).
+
+6. Później
+----------
+  Zmiana skali w strefie bez ponownego otwarcia sesji (wp_fractional_scale_v1 i wp_viewporter w kompozytorze strefy).
+  Kroki drobniejsze niż 25 % i skale ponad 150 % (np. 175 / 200 % dla 4K na małym ekranie) — więcej kompletów czcionek.
+  Czcionki w jednym pliku rdzenia dawanym przez nadzorcę (deskryptor) — gdy rozmiar obrazu zacznie przeszkadzać.
+  Większy kursor osobno od skali (dostępność).
