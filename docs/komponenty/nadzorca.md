@@ -258,7 +258,8 @@ okna zapisu `k1-okno` nad dyskiem testu (numer seryjny „k1test”: części LB
   `PARTUUID`), `Boot####` „Kons K1” (bajty: `k1_efi_wpis.c`) i ten wpis pierwszy w `BootOrder` → `INST_WYNIK` d =
   `K1_WPIS_ZAPISANY` albo `K1_WPIS_BRAK`. Numer: własny dla tej partycji, inaczej wpis „Kons K1” po partycji, której już
   nie ma, inaczej najniższy wolny. `efi_wpis_przy_starcie` (z `rozruch.c`, gdy start jest potwierdzany — K1 z dysku, nie
-  z pendrive'a): log `BootCurrent`, wpis zgubiony → odtworzony na końcu `BootOrder`. Log: „wpis startowy: …”.
+  z pendrive'a): log `BootCurrent`, wpis zgubiony → odtworzony na końcu `BootOrder` — ale nie na dysku, z którego K1
+  usunięto w tym starcie („Usuń K1 z tego dysku”; #14), nawet gdy jądro widzi jeszcze stare partycje. Log: „wpis startowy: …”.
 - Instalacja obok innego systemu i „Usuń K1 z tego dysku” (`inst_okno.c`, 0.14.8 krok 2, ADR 0076): `INST_START` a =
   `K1_INST_OBOK` (b = pierwszy MiB miejsca, c = przełącznik „Uruchamiaj K1 domyślnie”) albo `K1_INST_USUN` — tylko od okna
   Instalatora. Miejsce z ostatniej mapy (`inst_mapa_ostatnia`; ten sam rozmiar sektora i dysku) według `k1_okno_wybierz`,

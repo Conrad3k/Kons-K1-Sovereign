@@ -6,11 +6,13 @@
  * Boot#### "Kons K1" → HD(K1-EFI by its GUID)/File(\EFI\BOOT\BOOTX64.EFI) and that entry in BootOrder: first after an
  * install on a whole disk; beside another system (0.14.8 step 2, ADR 0076) as the owner's D1 says — first only when the
  * switch "Uruchamiaj K1 domyślnie" was on, else at the end (the other system starts as before; K1 from the boot menu).
- * K1 taken away from a disk: its entries out of BootOrder and away (efi_wpis_usun). At a start from the disk: the entry made again when the
- * firmware lost it (an update of the firmware, a reset of its settings) — at the end of BootOrder, the owner's order
- * stays. The entry's number: K1's own for this partition, else a "Kons K1" entry whose partition no longer exists (K1
- * installed anew), else the lowest free one — entries do not pile up. Bytes: k1_efi_wpis.c (pure, test_efi_wpis). A
- * firmware that refuses the write: the default path stays, the window says how to pick K1 from the boot menu. */
+ * K1 taken away from a disk: its entries out of BootOrder and away (efi_wpis_usun) — and not made again on that disk until
+ * the next start (#14: removed before the start was confirmed, the kernel may still see the old partitions). At a start
+ * from the disk: the entry made again when the firmware lost it (an update of the firmware, a reset of its settings) —
+ * at the end of BootOrder, the owner's order stays. The entry's number: K1's own for this partition, else a "Kons K1"
+ * entry whose partition no longer exists (K1 installed anew), else the lowest free one — entries do not pile up. Bytes:
+ * k1_efi_wpis.c (pure, test_efi_wpis). A firmware that refuses the write: the default path stays, the window says how to
+ * pick K1 from the boot menu. */
 #include "nadzorca.h"
 
 #include <dirent.h>
@@ -162,11 +164,16 @@ static int czytaj_tablice(const char *dysk)
     return r;
 }
 
+/* #14: the disk K1 was taken away from during this start ("": none) — efi_wpis_przy_starcie leaves it alone. */
+static char usuniety[32];
+
 int efi_wpis_po_instalacji(const char *dysk, int na_poczatek)
 {
     struct k1_dyski l;
     struct k1_efi_hd p;
     int i, nr = -1, nowy = 0;
+    if (strcmp(usuniety, dysk) == 0)
+        usuniety[0] = '\0'; /* K1 on that disk again */
     if (czytaj_tablice(dysk) != 0 || k1_dyski_skanuj(SYS, &l) != 0)
         return K1_WPIS_BRAK;
     for (i = 0; i < l.n && strcmp(l.d[i].nazwa, dysk) != 0; i++)
@@ -221,6 +228,7 @@ int efi_wpis_usun(const char *dysk, const uint8_t guid[16])
     struct dirent *de;
     DIR *d;
     int usuniete = 0, nr;
+    snprintf(usuniety, sizeof usuniety, "%s", dysk);
     czytaj_tablice(dysk); /* the kernel forgets K1's partitions (an error: they stay until the next start) */
     if (guid == NULL || efi_zamontuj() != 0)
         return 0;
@@ -269,11 +277,18 @@ int efi_dysk_startu(char dysk[32])
 void efi_wpis_przy_starcie(void)
 {
     struct k1_efi_hd p;
+    struct k1_czesc c;
     uint8_t b[2];
     char efi[32];
     int pendrive = 0, nr, nowy = 0;
-    if (inst_efi_k1(efi, sizeof efi, &pendrive) != 0 || pendrive || partycja(efi, &p) != 0 || efi_zamontuj() != 0)
-        return; /* from a stick, or no UEFI variables: nothing to keep */
+    if (inst_efi_k1(efi, sizeof efi, &pendrive) != 0 || pendrive)
+        return; /* from a stick: nothing to keep */
+    if (usuniety[0] && k1_czesc_opis(SYS, efi, &c) == 0 && strcmp(c.dysk, usuniety) == 0) {
+        k1_log(TAG, "wpis startowy: K1 usunięty z tego dysku — bez odtwarzania wpisu");
+        return;
+    }
+    if (partycja(efi, &p) != 0 || efi_zamontuj() != 0)
+        return; /* no UEFI variables: nothing to keep */
     if (efi_czytaj("BootCurrent-" GLOBALNA, b, sizeof b) == 2)
         k1_log(TAG, "wpis startowy: start z Boot%04X", (unsigned)(b[0] | b[1] << 8));
     nr = zapisz_wpis(&p, 0, &nowy);
