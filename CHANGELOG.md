@@ -5,6 +5,27 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.16] — 2026-12-11
+
+Trzy poprawki zgłoszonych błędów. „Otwórz…” w Muzyce otwiera okno wyboru pliku (#18). Po usunięciu K1 z dysku
+wpis „Kons K1” nie wraca do menu startowego komputera przy kolejnym starcie z tego dysku (#14). Przed logo przy starcie
+nie widać już kilku linijek tekstu z błędami GRUB-a (#16).
+
+Opis w K1: Muzyka otwiera pliki przyciskiem „Otwórz…”, usunięty K1 nie wraca do menu startowego komputera, a przed logo przy starcie nie widać już linijek tekstu.
+
+### Naprawione
+- **„Otwórz…” w Muzyce** (`src/skarbiec/dok_kanal.c`, `scripts/test-muzyka.sh`; zamyka #18): tabela praw skarbca nie
+  dawała Muzyce prawa `P_WYBIERZ`, więc skarbiec odmawiał prośby o okno wyboru pliku. `test-muzyka.sh` klika teraz
+  „Otwórz…”, czeka na prośbę o okno wyboru od aplikacji 11, zamyka je Esc i sprawdza, że skarbiec niczego nie odmówił.
+- **Wpis startowy po usunięciu K1** (`src/nadzorca/efi_wpis.c`, `docs/komponenty/nadzorca.md`; zamyka #14): nadzorca
+  pamięta dysk, z którego w tej sesji usunięto K1, i przy potwierdzanym starcie z tego dysku nie odtwarza wpisu
+  `Boot####`; nowa instalacja na ten dysk zeruje tę pamięć.
+- **Tekst przed logo przy starcie** (`scripts/wspolne.sh`, `testy/qemu/k1qemu.py`; zamyka #16): konsola EFI GRUB-a 2.12
+  przyjmuje kolor dopiero po pierwszym znaku (`term/efi/console.c`), więc `color_normal=black/black` przepadał,
+  a nieudane próby trybów ekranu zostawiały szare wiersze „error: invalid video mode specification”. `grub.cfg`
+  wypisuje teraz pusty wiersz przed kolorem i drugi po nim (na porcie szeregowym kolor idzie sekwencją ANSI bez końca
+  wiersza); `k1qemu.py` nie bierze samego `\r` (GRUB kończy wiersze `\n\r`) za tekst wiersza, w który wpisało się jądro.
+
 ## [0.20.15] — 2026-12-09
 
 **Oba błędy wciąż występują, mimo wprowadzonych w tej wersji poprawek.** W strefie Discorda działa teraz lekki serwer
