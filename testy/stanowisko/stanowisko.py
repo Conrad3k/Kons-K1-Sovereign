@@ -96,6 +96,28 @@ elif os.environ.get("K1_DISCORD"):
                 sh("certutil", "-A", "-d", f"sql:{ROOT}/home/k1/.pki/nssdb", "-n", f"stanowisko-{i}", "-t", "C,,", "-i",
                    f"{praca}/ca-{i}.pem")
             sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.pki")
+    if os.environ.get("K1_PULSE"):  # 0.20.17: PulseAudio as gosc/aplikacja.c starts it — null sink / source in place
+        # of the zone's sound card (the stand has none); K1_PULSE=mikrofon adds the source as the microphone switch does
+        os.makedirs(f"{ROOT}/run/k1/pulse")
+        sh("chown", "1000:1000", f"{ROOT}/run/k1/pulse")
+        pa = ["/usr/bin/pulseaudio", "-n", "--realtime=no", "--high-priority=no", "--no-cpu-limit=yes",
+              "--disallow-exit=yes", "--disallow-module-loading=yes", "--exit-idle-time=-1", "--use-pid-file=no",
+              "--daemonize=no", "--log-target=stderr", "--log-level=info",
+              "-L", "module-null-sink sink_name=k1_wyjscie rate=48000 channels=2 sink_properties=device.description=K1"]
+        if os.environ["K1_PULSE"] == "mikrofon":
+            pa += ["-L", "module-null-source source_name=k1_mikrofon rate=48000 channels=2 "
+                   "source_properties=device.description=Mikrofon"]
+        pa += ["-L", "module-native-protocol-unix socket=/run/k1/pulse/native auth-anonymous=1 auth-cookie-enabled=0",
+               "-L", "module-suspend-on-idle timeout=1"]
+        log_pa = open(f"{praca}/pulse.log", "w")
+        subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT] + pa, stdout=log_pa, stderr=log_pa,
+                         env={"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_RUNTIME_DIR": "/run/k1",
+                              "PULSE_RUNTIME_PATH": "/run/k1/pulse", "PULSE_STATE_PATH": "/run/k1/pulse"})
+        for _ in range(100):
+            if os.path.exists(f"{ROOT}/run/k1/pulse/native"):
+                break
+            time.sleep(0.1)
+        env_d.update({"PULSE_SERVER": "unix:/run/k1/pulse/native", "PULSE_AUTOSPAWN": "no"})
     # --no-sandbox only on the stand: in a chroot the kernel gives no user namespace (in the zone gosc moves the root as
     # switch_root does, which is not a chroot to the kernel — Chromium's sandbox works there)
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/Discord/discord",
