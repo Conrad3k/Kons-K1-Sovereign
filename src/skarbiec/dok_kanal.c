@@ -46,8 +46,9 @@ static const struct prawa {
     { K1_PROFIL_WYBOR, P_LISTA | P_WYBRANO, Z_WIDOCZNE, NULL },
     /* Podgląd: the pictures of the folders the user opened a picture of in it — read, and into Kosz (D2) — nothing else */
     { K1_PROFIL_PODGLAD, P_LISTA | P_CZYTAJ | P_KOSZ | P_WYBIERZ, Z_OBRAZY_FOLDERU, NULL },
-    /* Muzyka (0.17.5): its library — the music files it may see, read (for the music decoder) — nothing else */
-    { K1_PROFIL_MUZYKA, P_LISTA | P_CZYTAJ, Z_MUZYKA, NULL },
+    /* Muzyka (0.17.5): its library — the music files it may see, read (for the music decoder), the file picker with
+     * music only ("Otwórz…") — nothing else */
+    { K1_PROFIL_MUZYKA, P_LISTA | P_CZYTAJ | P_WYBIERZ, Z_MUZYKA, NULL },
     /* nadzorca's channel for a file from a zone the user chose to save (0.11.0 step 2, ADR 0052): a new file in Pobrane with
      * the zone's origin — it reads, lists and changes nothing */
     { K1_WL_POBRANIA, P_NOWY | P_POCHODZENIE, Z_POBRANE, NULL },
