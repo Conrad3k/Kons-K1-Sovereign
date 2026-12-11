@@ -48,6 +48,16 @@ q.sprawdz("albumy i utwory w opisie ekranu (3 albumy, 4 wiersze)",
                       all(q.element(M, f"utwór {i}") for i in (1, 2, 3, 4)), czas=30))
 q.zrzut("biblioteka", gdy=lambda w, h, px: True)
 
+# "Otwórz…" (#18): the skarbiec lets Muzyka ask for the file picker (music only); Esc — cancelled, Muzyka lives on
+n_p, n_a = q.ile(r"K1-WYBOR: prośba: aplikacja 11"), q.ile(r"K1-MUZYKA: okno wyboru pliku: anulowano")
+q.klik_w(M, "Otwórz…")
+ok = q.czekaj(r"K1-WYBOR: prośba: aplikacja 11, typ 0, rodzina [1-9]", od=n_p, czas=60)
+q.zrzut("otworz", gdy=lambda w, h, px: True)
+q.pisz("esc")
+q.sprawdz("„Otwórz…”: okno wyboru pliku z samą muzyką; Esc — anulowano",
+          ok and q.czekaj(r"K1-MUZYKA: okno wyboru pliku: anulowano", od=n_a, czas=30) and
+          q.ile(r"K1-MUZYKA: skarbiec odmówił \(komunikat") == 0)
+
 n = q.ile(r"K1-MUZYKA: błąd utworu")
 q.klik_w(M, "utwór 2")
 q.sprawdz("NEGATYWNY: uszkodzony FLAC — „błąd utworu”, Muzyka żyje",
