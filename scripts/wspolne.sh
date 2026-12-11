@@ -92,7 +92,10 @@ set gfxpayload=keep
 insmod png
 # One mode at a time: gfxterm adds ";auto" to gfxmode, so "WxH" alone always succeeds (in some mode). The invalid entry
 # "x" after the mode stops GRUB before that fallback: a mode the firmware does not have fails, and k1_ekran is the mode
-# really set (checked in QEMU: OVMF, GRUB 2.12). The errors go to the text console: black on black.
+# really set (checked in QEMU: OVMF, GRUB 2.12). The errors go to the text console: black on black. GRUB 2.12's EFI
+# console takes a colour only after its first character (term/efi/console.c sets text_mode after the cached colour), so
+# an empty line first — without it every mode the firmware lacked left a grey "error: …" line before the logo (#16).
+echo ""
 set color_normal=black/black
 set k1_ekran=
 smbios --type 1 --get-string 4 --set k1_producent
