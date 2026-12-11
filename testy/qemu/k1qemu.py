@@ -32,7 +32,9 @@ PRZYCISK = r"K1-EKRAN: kursor \d+,\d+ przycisk "
 # before decoding: it may split a character of UTF-8 in two (0.9.1: "sie\xc4[ 12.1] wlan0: …\n\x87 w zasięgu").
 # Several kernel messages in a row are removed together (0.15.5, CI of test-pliki: "Przeglądarka 142,82[ 1.52] tsc: …\n
 # [ 1.53] clocksource: … max_idle_ns: … ns\n" — only the first went, the icon's place became "ns").
-WTRACENIE = re.compile(rb"(?<=[^\n])(?:\[\s*\d+\.\d+\][^\n]*\n)+")
+# A carriage return alone is no text of a line: GRUB ends its lines on the firmware's serial console with "\n\r" (#16:
+# its echo "" before the boot screen), and the kernel's first message after it starts a line, it is not cut into one.
+WTRACENIE = re.compile(rb"(?<=[^\n\r])(?:\[\s*\d+\.\d+\][^\n]*\n)+")
 # The machine stops or restarts: nothing more will come, waiting longer only wastes time.
 KONIEC_MASZYNY = r"Kernel panic|reboot: Power down|reboot: Restarting"
 ZACHETA = b"(qemu) "
