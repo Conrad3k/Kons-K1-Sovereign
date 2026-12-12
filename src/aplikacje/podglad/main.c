@@ -16,6 +16,7 @@
 #include "k1_klawiatura.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
+#include "k1_opis_klient.h"
 #include "k1_uslugi.h"
 #include "kolejnosc.h"
 #include "podglad.h"
@@ -152,6 +153,8 @@ static void etykieta(struct k1_obraz *o, int32_t x, int32_t y, const char *t, ui
 
 static void pasek(struct k1_obraz *o, const struct k1_motyw *m)
 {
+    /* the round ones have no label: their names in the screen's description (ADR 0045) */
+    static const char *const okragle[] = { "Poprzednie zdjęcie", "Następne zdjęcie", "Pomniejsz", "Powiększ" };
     char t[24];
     const struct k1_przycisk *l = &przyciski[B_POPRZEDNIE], *p = &przyciski[B_NASTEPNE];
     k1_zaokraglony(o, (float)pasek_x, PASEK_Y, (float)pasek_w, PASEK_H, PASEK_H / 2.0f, k1_kolor(PIGULKA, 215));
@@ -159,6 +162,7 @@ static void pasek(struct k1_obraz *o, const struct k1_motyw *m)
         const struct k1_przycisk *b = &przyciski[i];
         int okragly = i <= B_WIECEJ, jest = dostepny(i);
         uint32_t a = jest ? 235 : 90;
+        k1_el(K1_EL_PRZYCISK, okragly ? okragle[i] : b->etykieta, b->x, b->y, b->w, b->h, jest ? 0 : K1_EL_NIEDOSTEPNY);
         if (okragly) {
             float cx = (float)b->x + (float)b->w / 2, cy = PASEK_Y + PASEK_H / 2.0f;
             k1_kolo(o, cx, cy, 15, k1_kolor(BIALY, nad == i && jest ? 50 : 28));

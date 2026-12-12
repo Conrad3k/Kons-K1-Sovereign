@@ -13,6 +13,7 @@
 #include "k1_log.h"
 #include "k1_teraz.h"
 #include "k1_uslugi.h"
+#include "k1_wycinek.h"
 #include "ustawienia.h"
 
 #define PASEK_W 440
@@ -178,7 +179,7 @@ static void wycinek(struct k1_obraz *o, int32_t y, int32_t x0, int32_t x1, uint3
     struct k1_obraz v;
     if (x1 <= x0)
         return;
-    v = (struct k1_obraz){ o->px + (size_t)y * o->krok + (size_t)x0, (uint32_t)(x1 - x0), PASEK_H, o->krok };
+    v = k1_wycinek(o, x0, y, x1 - x0, PASEK_H); /* interface px (ADR 0089) */
     k1_zaokraglony(&v, (float)(TRESC_X - x0), 0, PASEK_W, PASEK_H, PASEK_H / 2.0f, c);
 }
 

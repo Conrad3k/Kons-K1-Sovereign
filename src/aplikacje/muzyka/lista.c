@@ -8,6 +8,7 @@
 
 #include "k1_liczba.h"
 #include "k1_opis_klient.h"
+#include "k1_wycinek.h"
 #include "muzyka.h"
 
 #define LEWY 32
@@ -176,7 +177,7 @@ static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
 
 void lista_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    struct k1_obraz w = { o->px + (size_t)LISTA_Y * o->krok, o->szer, LISTA_H, o->krok };
+    struct k1_obraz w = k1_wycinek(o, 0, LISTA_Y, k1_obraz_szer(o), LISTA_H); /* interface px (ADR 0089) */
     struct rys r = { &w, m };
     ogranicz();
     naglowek(o, m);

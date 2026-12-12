@@ -34,6 +34,7 @@ static uint32_t klucz;
 static int nowy_kol, nowy_wiersz; /* the desktop's menu: the cell under the pointer ("Nowy folder") */
 static int32_t gx, gy, px, py, ox, oy; /* on the screen: the menu's body, the submenu's body, the panel's origin */
 int kontekst_otwarte;
+static int pokaz_czeka; /* opened: ekran shows the panel after its first frame, never the last menu's rows */
 
 static void dodaj(const char *tekst, int akcja)
 {
@@ -195,8 +196,9 @@ void kontekst_otworz(int nowy_cel, uint32_t nowy_klucz, int32_t x, int32_t y)
         gy = dok_y + MARG - 8 - k1_menu_wys(&glowne);
     }
     uloz();
-    k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_KONTEKST, 1, 0, 0, 0, 0));
     kontekst_otwarte = 1;
+    pokaz_czeka = 1;
+    rysuj_kontekst(); /* the new rows first; POKAZ follows their frame (here, or once ekran frees the surface) */
     loguj();
 }
 
@@ -207,6 +209,7 @@ void kontekst_zamknij(void)
     if (!kontekst_otwarte)
         return;
     kontekst_otwarte = 0;
+    pokaz_czeka = 0;
     pod_wiersz = -1;
     k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_KONTEKST, 0, 0, 0, 0, 0));
     if (o != NULL) /* the window closed without a row: "Anuluj" */
@@ -254,6 +257,10 @@ void rysuj_kontekst(void)
     if (pod_wiersz >= 0)
         k1_menu_rysuj(o, m, &pod, px - ox, py - oy, hover_pod);
     k1_pow_zatwierdz(&k, &kontekst);
+    if (pokaz_czeka) {
+        pokaz_czeka = 0;
+        k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_KONTEKST, 1, 0, 0, 0, 0));
+    }
 }
 
 /* A row of the desktop's own (not a file's). */

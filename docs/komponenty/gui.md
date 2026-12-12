@@ -142,7 +142,8 @@ Rysuje pulpit i jego panele i obsługuje je myszą:
   którą coś jest, zanika (`k1_zanik`); pasek przewijania z prawej da się chwycić. Opis ekranu ma tylko wiersze widoczne
   co najmniej w połowie (ich widoczna część); log „menu Start otwarte (pierwszy wiersz x,y co 56; Wyłącz …; Zablokuj …;
   lista y0–y1, widać n z m, przesunięcie p)” — „pierwszy wiersz” to miejsce, gdzie byłby wiersz 1 (testy dodają do niego
-  wiersze; wiersze nad listą są schowane).
+  wiersze; wiersze nad listą są schowane). Menu Start i menu kontekstowe pokazują się (`POKAZ`) dopiero po pierwszej
+  klatce nowej zawartości (od 0.21.0 krok 4) — nigdy przez chwilę z listą z poprzedniego otwarcia.
 
 ## Ekran zabezpieczeń (0.13.0 krok 6, ADR 0061, D8: A)
 Ctrl+Alt+Del rozpoznaje ekran i daje go tylko powłoce (`KLAWISZ` Delete do powierzchni `P_ZABEZPIECZENIA`): gui pokazuje

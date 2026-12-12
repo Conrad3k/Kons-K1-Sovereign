@@ -18,11 +18,25 @@
 enum cel { CEL_MINIATURA = 1, CEL_TAPETA = 2 };
 
 static struct k1_dekodowanie dek;
-static uint32_t miniatura[MIN_W * MIN_H];
+/* The thumbnail is decoded in screen px (ADR 0089): sharp at 125 and 150 %. */
+#define MIN_MAKS_PX ((MIN_W * 3 / 2) * (MIN_H * 3 / 2))
+static uint32_t miniatura[MIN_MAKS_PX];
 static struct miniatura {
     uint32_t id, gen, w, h;
-    int blad, mpx; /* K1_DEK_BLAD_* when the picture could not be shown (mpx: how large it is) */
+    int blad, mpx;   /* K1_DEK_BLAD_* when the picture could not be shown (mpx: how large it is) */
+    int32_t mw, mh;  /* the box it was asked for: a new scale asks again */
 } min;
+
+/* The box of a thumbnail at the scale in force, screen px. */
+static int32_t min_w(void)
+{
+    return k1_na_ekran(MIN_W);
+}
+
+static int32_t min_h(void)
+{
+    return k1_na_ekran(MIN_H);
+}
 static char tapeta_tekst[96];
 const char *tapeta_stan; /* a message for the footer about the wallpaper (NULL: none) */
 
@@ -44,8 +58,8 @@ static int aktualna(struct k1_dek_praca *p)
 
 static void zadaj(const struct k1_dok_wpis *w, enum cel cel)
 {
-    struct k1_dek_praca p = { w->id, w->generacja, w->rozmiar, cel == CEL_TAPETA ? K1_DEK_MAKS_W : MIN_W,
-                              cel == CEL_TAPETA ? K1_DEK_MAKS_H : MIN_H, cel };
+    struct k1_dek_praca p = { w->id, w->generacja, w->rozmiar, cel == CEL_TAPETA ? K1_DEK_MAKS_W : min_w(),
+                              cel == CEL_TAPETA ? K1_DEK_MAKS_H : min_h(), cel };
     k1_dek_zadaj(&dek, &p);
 }
 
@@ -53,7 +67,7 @@ void obraz_miniatura(uint32_t id)
 {
     const struct k1_dok_wpis *w = wpis(id);
     const struct k1_dek_praca *robi = k1_dek_robi(&dek), *czeka = k1_dek_czeka(&dek);
-    if (!obraz_pliku(w) || (min.id == id && min.gen == w->generacja) ||
+    if (!obraz_pliku(w) || (min.id == id && min.gen == w->generacja && min.mw == min_w() && min.mh == min_h()) ||
         (robi != NULL && robi->id == id && robi->cel == CEL_MINIATURA))
         return;
     if (czeka == NULL || czeka->cel == CEL_MINIATURA) /* a wallpaper asked for is not dropped for a thumbnail */
@@ -104,7 +118,7 @@ static void blad_dekodera(const struct k1_dek_praca *p, int kod, int mpx)
     else
         k1_log(TAG, "obraz: dekoder nie odczytał pliku (%d)", kod);
     if (p->cel == CEL_MINIATURA) {
-        min = (struct miniatura){ p->id, p->gen, 0, 0, kod, mpx };
+        min = (struct miniatura){ p->id, p->gen, 0, 0, kod, mpx, p->mw, p->mh };
         return;
     }
     if (kod == K1_DEK_BLAD_DUZY)
@@ -126,11 +140,12 @@ static void zdekodowane(const struct k1_dek_praca *p, const struct k1_dek_wynik 
         tapeta(w, fd);
         return;
     }
-    if (w->w > MIN_W || w->h > MIN_H || k1_memfd_czytaj(fd, miniatura, (size_t)w->w * (size_t)w->h * 4) != 0) {
+    if (w->w > p->mw || w->h > p->mh || (size_t)w->w * (size_t)w->h > MIN_MAKS_PX ||
+        k1_memfd_czytaj(fd, miniatura, (size_t)w->w * (size_t)w->h * 4) != 0) {
         k1_log(TAG, "obraz: odrzucono miniaturę od dekodera");
         return;
     }
-    min = (struct miniatura){ p->id, p->gen, (uint32_t)w->w, (uint32_t)w->h, 0, 0 };
+    min = (struct miniatura){ p->id, p->gen, (uint32_t)w->w, (uint32_t)w->h, 0, 0, p->mw, p->mh };
     k1_log(TAG, "miniatura: %dx%d", w->w, w->h);
 }
 
@@ -153,12 +168,15 @@ int32_t obraz_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k
 {
     const char *t = NULL, *t2 = NULL;
     char ile[48], gran[48];
-    int ten = min.id == w->id && min.gen == w->generacja;
+    int ten = min.id == w->id && min.gen == w->generacja && min.mw == min_w() && min.mh == min_h();
     if (!obraz_pliku(w))
         return 0;
+    if (!ten && min.id == w->id)
+        obraz_miniatura(w->id); /* a new scale: the thumbnail again, in the new size */
     k1_zaokraglony(o, (float)x, (float)y, MIN_W, MIN_H, 8, k1_kolor(m->tekst, 12));
-    if (ten && min.blad == 0)
-        k1_naloz_sprite(o, miniatura, min.w, min.h, x + (int32_t)(MIN_W - min.w) / 2, y + (int32_t)(MIN_H - min.h) / 2);
+    if (ten && min.blad == 0) /* in screen px, centred in the box */
+        k1_naloz_sprite(o, miniatura, min.w, min.h, k1_na_ekran(x) + (min_w() - (int32_t)min.w) / 2,
+                        k1_na_ekran(y) + (min_h() - (int32_t)min.h) / 2);
     else if (ten && min.blad == K1_DEK_BLAD_DUZY) {
         snprintf(ile, sizeof ile, "Zdjęcie ma %d Mpx.", min.mpx);
         t = ile;

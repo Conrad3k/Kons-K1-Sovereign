@@ -100,11 +100,25 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          test_komunikat (skala), fuzz_komunikat, test-m1 12/12, test-wzorce zgodne co do piksela, test-m4 152/152
          (przebieg „skala”: okno Kalkulatora wymienione na 540 px, 1 + 2 = 3 i „Zamknij” po nazwach, Notatki od razu
          w 150 % z tekstem na miejscu; zrzuty m4-skala-1-kalkulator, m4-skala-2-notatki).
-  [ ] 4. Aplikacje w skali: przegląd wszystkich jedenastu (Zegar, Notatki, Ustawienia, Zasoby, Instalator,
+  [x] 4. Aplikacje w skali: przegląd wszystkich jedenastu (Zegar, Notatki, Ustawienia, Zasoby, Instalator,
          Kalkulator, Pliki, Wybór pliku, Podgląd, Sklep, Muzyka) — szer/wys obrazu zamiast pikseli interfejsu,
          zdjęcia, miniatury i wykresy w pikselach ekranu (ostrzej przy 150 %), okna wymiarowane względem ekranu.
          Testy: test-m4 przebieg „skala” rozszerzony o każdą aplikację (otwiera się, klik po nazwie działa), test-pliki,
          test-muzyka, test-wzorce bez zmian; zrzuty 150 % każdej aplikacji dla właściciela.
+         Zrobione inaczej niż wyżej: zamiast przebiegu w test-m4 — osobny scripts/test-skala.sh (150 % na 1920 × 1200
+         z pendrive'em i zdjęciem 2400 × 1600, 125 % na 1920 × 1080, 75 % na 1280 × 800); dysk-znak
+         „k1-test-opis-s<skala>” zamiast „k1-test-opis-skala”, q.zrzut_okna (zrzut jednego okna po opisie ekranu).
+         Przegląd: wykresy, paski i listy rysują już przez szer/wys obrazu (krok 2–3), więc zmiany tylko tam, gdzie
+         obraz jest w pikselach ekranu — Podgląd (zdjęcie i powiększenie w pikselach ekranu, „nigdy ponad 100 %” = piksel
+         zdjęcia na piksel ekranu), miniatura w Plikach i miniatury tapet w Wyglądzie (dekodowane w pikselach ekranu,
+         od nowa po zmianie skali), k1_wycinek w Instalatorze, Miejscu i Muzyce. Przy okazji: menu Start i menu
+         kontekstowe pokazywały przez jedną klatkę poprzednią listę (POKAZ przed narysowaniem) — w skali test klikał
+         wtedy zły wiersz; teraz POKAZ idzie po pierwszej klatce. Pasek Podglądu zgłasza przyciski w opisie ekranu
+         („Poprzednie zdjęcie”, „Następne zdjęcie”, „Pomniejsz”, „Powiększ”, „Otwórz…”…). Okno wyższe niż obszar
+         roboczy z przesunięciem kaskady (Zasoby w 150 %) zachodzi na dolny pasek — położenie nowego okna w obszarze
+         roboczym to krok 6.
+         Testy: test-skala 84/84, testy na hoście, test-m1 12/12, test-wzorce zgodne co do piksela, test-m4 139/139,
+         test-pliki 74/74, test-pendrive 60/60, test-muzyka 18/18; zrzuty build/testy/skala-150-*.png.
   [ ] 5. Powłoka w skali: gui (pasek górny i dolny, menu Start, pulpit — siatka ikon w pikselach interfejsu, ikony
          spoza siatki na najbliższe wolne pola, okienka paska, Alt+Tab, ekran zabezpieczeń, okienka sesji, pamięci,
          ochrony, pobrania), logowanie i ekran ratunkowy.
@@ -130,7 +144,7 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          Testy: test-m4 (zmiana skali w Ustawieniach → okna i pulpit od nowa, klik po nazwie po zmianie), test-wzorce
          z nowymi wzorcami, test-m1, pełny komplet w CI.
   [ ] 9. Porządki 0.21 i wydanie 0.21.0: stałe w pikselach powtórzone w kilku plikach → jedna tabela; przełącznik
-         testowy „k1-test-opis-skala” zostaje tylko, jeśli używa go test; terminy „Tymczasowe”; CHANGELOG (z „Porządki”),
+         testowy „k1-test-opis-s<skala>” zostaje tylko, jeśli używa go test; terminy „Tymczasowe”; CHANGELOG (z „Porządki”),
          VERSION, „Opis w K1:”; lista testów na sprzęcie (punkt 5).
 
 5. Testy właściciela na sprzęcie (po wydaniu — DO_ZROBIENIA punkt 4)

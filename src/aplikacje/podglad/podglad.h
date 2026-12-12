@@ -69,10 +69,10 @@ void widok_obroc(void);                       /* R: a quarter turn to the right 
 int widok_mozna(int krok);                    /* whether widok_powieksz(krok) would change anything */
 void widok_powieksz(int krok);                /* +1 / -1 a level in or out, 0 fitted again */
 int widok_powiekszony(void);                  /* larger than fitted: dragging moves it */
-void widok_przesun(int32_t dx, int32_t dy);   /* dragged by dx, dy screen pixels */
+void widok_przesun(int32_t dx, int32_t dy);   /* dragged by dx, dy interface pixels */
 int widok_zegar(void);                        /* the animation: ms to its next frame, -1 none */
 int widok_rysuj(struct k1_obraz *o);          /* 1 when drawn */
-void widok_rozmiar(int32_t *w, int32_t *h);
-int widok_prostokat(int32_t *x, int32_t *y, int32_t *w, int32_t *h); /* where it is drawn; 1 when it covers it (opaque) */
+void widok_rozmiar(int32_t *w, int32_t *h);   /* the view, in screen px (ADR 0089) */
+int widok_prostokat(int32_t *x, int32_t *y, int32_t *w, int32_t *h); /* interface px under it; 1 when it covers them (opaque) */
 
 #endif
