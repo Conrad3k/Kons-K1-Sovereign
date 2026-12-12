@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "k1_opis_klient.h"
+#include "k1_wycinek.h"
 #include "instalacja.h"
 
 enum { G_WINDOWS, G_ODZYSK, G_DANE, G_LINUX, G_MACOS, G_NIEZNANA, G_K1, G_START, G_WOLNE, GRUP };
@@ -91,7 +92,7 @@ static void wycinek(struct k1_obraz *o, int32_t x, int32_t w, int32_t y, int32_t
     struct k1_obraz v;
     if (x1 <= x0)
         return;
-    v = (struct k1_obraz){ o->px + (size_t)y * o->krok + (size_t)x0, (uint32_t)(x1 - x0), PASEK_H, o->krok };
+    v = k1_wycinek(o, x0, y, x1 - x0, PASEK_H); /* interface px (ADR 0089) */
     k1_zaokraglony(&v, (float)(x - x0), 0, (float)w, PASEK_H, PASEK_H / 2.0f, c);
 }
 

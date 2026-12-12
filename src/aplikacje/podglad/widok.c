@@ -7,11 +7,16 @@
  * Smooth (0.8.5 step 2): zooming and dragging only change the state; the pixels are computed once per frame, when the
  * window is drawn. While the picture moves they come from a smaller copy, bilinearly (skala.c: about 1/8 of the time);
  * ZOSTAJE after the last move the exact filter (k1_skaluj) draws it once more — sharp. The animation follows the clock,
- * not the frames: a slow frame skips ahead instead of making it longer. */
+ * not the frames: a slow frame skips ahead instead of making it longer.
+ *
+ * The view is in screen pixels (0.21.0, ADR 0089): at 150 % the window has 1.5 × the pixels and a photo fills them —
+ * sharp, never a picture of 958 pixels stretched; "never enlarged above 100 %" means one pixel of the photo on one pixel
+ * of the screen. */
 #include <math.h>
 #include <string.h>
 
 #include "k1_log.h"
+#include "k1_skala.h"
 #include "k1_skaluj.h"
 #include "k1_teraz.h"
 #include "podglad.h"
@@ -25,8 +30,9 @@
 static const double POZIOMY[] = { 1, 1.5, 2, 3, 4, 6, 8 }; /* × the fitted size */
 #define N_POZIOMOW (int)(sizeof POZIOMY / sizeof POZIOMY[0])
 
-static uint32_t obrocony[BOK * BOK], polowa[(BOK / 2) * (BOK / 2)], cwierc[(BOK / 4) * (BOK / 4)],
-    widok[OBSZAR_W * OBSZAR_H];
+#define WIDOK_MAKS ((OBSZAR_W * 3 / 2 + 1) * (OBSZAR_H * 3 / 2 + 1)) /* the area in screen px at 150 % at most */
+
+static uint32_t obrocony[BOK * BOK], polowa[(BOK / 2) * (BOK / 2)], cwierc[(BOK / 4) * (BOK / 4)], widok[WIDOK_MAKS];
 static struct sk_obraz kopie[SK_KOPIE] = { { obrocony, 0, 0 }, { polowa, 0, 0 }, { cwierc, 0, 0 } };
 static const uint32_t *zrodlo; /* the picture as dekoder gave it (NULL: none) */
 static int32_t zw, zh;         /* its size */
@@ -35,9 +41,10 @@ static int32_t ow, oh;         /* obrocony: the picture turned */
 static double skala = 1;       /* × the fitted size, as shown now */
 static double cel = 1, od = 1, t0 = -1; /* the zoom wanted, where the animation started and when (-1: none) */
 static double cx, cy;          /* the middle of the view, in pixels of obrocony */
-static int32_t ww, wh;         /* the view: widok, ww × wh */
+static int32_t ww, wh;         /* the view: widok, ww × wh screen px */
 static double vx, vy, vw, vh;  /* the part of obrocony it shows */
 static int nieaktualny, szybki; /* widok must be computed again; widok was computed the fast way */
+static int przy_skali;         /* the interface scale ww, wh were computed at (another: computed again) */
 static double ruch = -1;       /* when the view last moved (zoom or drag) */
 static struct {
     unsigned long klatki;
@@ -65,10 +72,16 @@ static void obroc(void)
     cy = oh / 2.0;
 }
 
+/* Where the picture may be, in screen px: the edges of the area as the window draws them. */
+static int32_t obszar_x(void) { return k1_na_ekran(OBSZAR_X); }
+static int32_t obszar_y(void) { return k1_na_ekran(OBSZAR_Y); }
+static int32_t obszar_w(void) { return k1_na_ekran(OBSZAR_X + OBSZAR_W) - obszar_x(); }
+static int32_t obszar_h(void) { return k1_na_ekran(OBSZAR_Y + OBSZAR_H) - obszar_y(); }
+
 /* Screen pixels per pixel of obrocony when fitted (never above 1). */
 static double dopasowanie(void)
 {
-    double f = fmin((double)OBSZAR_W / ow, (double)OBSZAR_H / oh);
+    double f = fmin((double)obszar_w() / ow, (double)obszar_h() / oh);
     return f < 1 ? f : 1;
 }
 
@@ -84,8 +97,8 @@ static void geometria(void)
     ww = wh = 0;
     if (zrodlo == NULL)
         return;
-    ww = (int32_t)fmin(floor(ow * s + 0.5), OBSZAR_W);
-    wh = (int32_t)fmin(floor(oh * s + 0.5), OBSZAR_H);
+    ww = (int32_t)fmin(floor(ow * s + 0.5), obszar_w());
+    wh = (int32_t)fmin(floor(oh * s + 0.5), obszar_h());
     ww = ww < 1 ? 1 : ww;
     wh = wh < 1 ? 1 : wh;
     vw = fmin(ww / s, ow);
@@ -94,7 +107,15 @@ static void geometria(void)
     cy = ogranicz(cy, vh / 2, oh);
     vx = cx - vw / 2;
     vy = cy - vh / 2;
+    przy_skali = k1_skala();
     nieaktualny = 1;
+}
+
+/* The scale changed (Ustawienia → Ekran): the window has other screen px, the view is fitted to them again. */
+static void w_skali(void)
+{
+    if (zrodlo != NULL && przy_skali != k1_skala())
+        geometria();
 }
 
 /* The pixels of the view: fast from a copy while it moves, else exact. */
@@ -190,7 +211,7 @@ int widok_powiekszony(void)
 
 void widok_przesun(int32_t dx, int32_t dy)
 {
-    double s = dopasowanie() * skala;
+    double s = dopasowanie() * skala * 100.0 / k1_skala(); /* dx, dy are interface px */
     if (!widok_powiekszony())
         return;
     cx -= dx / s;
@@ -228,8 +249,11 @@ int widok_zegar(void)
 
 int widok_rysuj(struct k1_obraz *o)
 {
-    int32_t x = OBSZAR_X + (OBSZAR_W - ww) / 2, y = OBSZAR_Y + (OBSZAR_H - wh) / 2;
+    int32_t x, y;
     double t0_ = k1_teraz(), t;
+    w_skali();
+    x = obszar_x() + (obszar_w() - ww) / 2;
+    y = obszar_y() + (obszar_h() - wh) / 2;
     if (zrodlo == NULL || ww == 0)
         return 0;
     if (nieaktualny) {
@@ -262,9 +286,14 @@ void widok_rozmiar(int32_t *w, int32_t *h)
 
 int widok_prostokat(int32_t *x, int32_t *y, int32_t *w, int32_t *h)
 {
-    *x = OBSZAR_X + (OBSZAR_W - ww) / 2;
-    *y = OBSZAR_Y + (OBSZAR_H - wh) / 2;
-    *w = ww;
-    *h = wh;
-    return zrodlo != NULL && ww > 0 && pelne;
+    int32_t ex, ey;
+    w_skali();
+    ex = obszar_x() + (obszar_w() - ww) / 2;
+    ey = obszar_y() + (obszar_h() - wh) / 2;
+    /* the interface px whose screen px all lie under the picture: what is drawn around it then covers the rest */
+    *x = k1_na_interfejs(ex);
+    *y = k1_na_interfejs(ey);
+    *w = k1_punkt_interfejsu(ex + ww) - *x;
+    *h = k1_punkt_interfejsu(ey + wh) - *y;
+    return zrodlo != NULL && ww > 0 && pelne && *w > 0 && *h > 0;
 }

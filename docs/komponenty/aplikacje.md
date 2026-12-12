@@ -22,6 +22,12 @@ przelicza je na piksele ekranu dla ekranu — powierzchnia, zatwierdzony prostok
 Skalę obowiązującą ekran daje tuż przed `WITAJ`; gdy się zmieni, `k1_aplikacja` wymienia okno (`k1_pow_zamien`, log „okno
 w skali N % (S×W px)”) i rysuje je od nowa. Obraz w pamięci okna (`k1_obraz`) jest w pikselach ekranu —
 `k1_obraz_szer`/`k1_obraz_wys` dają jego rozmiar w pikselach interfejsu.
+Zdjęcia i obrazy liczone piksel po pikselu są w **pikselach ekranu** (krok 4) — ostre w każdej skali: widok zdjęcia
+w Podglądzie (dopasowany do obszaru okna w pikselach ekranu; „najwyżej 100 %” to piksel zdjęcia na piksel ekranu),
+miniatura w szczegółach Plików (dekoder daje ją w rozmiarze pola w pikselach ekranu), miniatury tapet w Ustawieniach →
+Wygląd (rysowane od nowa w rozmiarze karty, gdy zmieni się skala); wycinki okna (`k1_wycinek`) w Instalatorze, Ustawieniach
+→ Miejsce i liście Muzyki. Położenia w logach aplikacji („układ: …”, „przycisk tapety”) są w pikselach interfejsu
+względem okna — testy w skali klikają po nazwach (`scripts/test-skala.sh`).
 
 ## Cel
 Każda aplikacja to jeden wiersz w `K1_APLIKACJE` (`src/wspolne/k1_uslugi.h`) i katalog
@@ -376,7 +382,8 @@ Podgląd jest domyślną aplikacją zdjęć (`K1_OTWIERANIE`; inną można wybra
 i pochodzenie („Zachód.jpg · 4000 × 2667 · 2,4 MB · 10.11.2026 18:42 · z pendrive'a”); na dole pływający pasek:
 **‹** „3 z 27” **›** (kolejność jak w Plikach — po nazwie; po ostatnim pierwsze), **−** **+** (przybliżenie: 1,5×, 2×,
 3×, 4×… dopasowanego zdjęcia, z krótką animacją, najwyżej do 4 pikseli ekranu na piksel obrazu; przybliżone zdjęcie
-przesuwa się przeciągnięciem myszą), **„Otwórz…”**, **„Obróć”**, **„Ustaw jako tapetę”**, **„Do Kosza”**.
+przesuwa się przeciągnięciem myszą), **„Otwórz…”**, **„Obróć”**, **„Ustaw jako tapetę”**, **„Do Kosza”**. W opisie
+ekranu (ADR 0045) okrągłe przyciski to „Poprzednie zdjęcie”, „Następne zdjęcie”, „Pomniejsz” i „Powiększ” (od 0.21.0).
 Klawisze: ← / → (poprzednie / następne), Home / End, **+** / **−** (przybliż / oddal), **0** (dopasuj), **R** (obrót widoku o 90° w prawo — pliku nie zmienia), **Delete**
 (do Kosza bez pytania — decyzja D2; potem następne zdjęcie), **Ctrl+O** („Otwórz…”: okno wyboru pliku z samymi
 zdjęciami). Uruchomiony z menu Start pokazuje „Otwórz zdjęcie z Plików albo przyciskiem „Otwórz…” (Ctrl+O).”

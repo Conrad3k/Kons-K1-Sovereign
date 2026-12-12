@@ -524,6 +524,29 @@ class Maszyna:
         if kandydaci:
             self.idz(*min(kandydaci, key=lambda p: abs(p[0] - k[0]) + abs(p[1] - k[1])))
 
+    def zrzut_okna(self, nazwa, okno, czas=30):
+        """Window or panel `okno` cut out of the screen (by the description) when it stopped changing: PNG
+        <out>/<prefix>-<nazwa>.png for a person to look at (no reference picture: the scale's screenshots, 0.21.0).
+        Its (w, h), or None when it is not on the screen."""
+        self.czekaj_na_element(okno, czas=czas)
+        r, _ = self._wycinek(okno, False, None)
+        if r is None:
+            return None
+        self._poza(r)
+        ppm = f"{self.out}/.{self.przedrostek}-okno-{os.getpid()}.ppm"
+        koniec, ost, takie_same = time.time() + czas, None, 0
+        while takie_same < 2 and time.time() < koniec:
+            e = ekran(self.mon, ppm)
+            r, _ = self._wycinek(okno, False, None)
+            if e and r and r[0] >= 0 and r[1] >= 0 and r[0] + r[2] <= e[0] and r[1] + r[3] <= e[1]:
+                teraz = (r[2], r[3], k1wzorce.wytnij(e[0], e[1], e[2], *r))
+                takie_same = takie_same + 1 if ost == teraz else 0
+                ost = teraz
+            time.sleep(0.2)
+        if ost:
+            k1wzorce.zapisz(os.path.join(self.out, f"{self.przedrostek}-{nazwa}.png"), *ost)
+        return ost[:2] if ost else None
+
     def wzorzec(self, nazwa, okno=None, elementy=False, prostokat=None, pomin=(), czas=30):
         """Window or panel `okno` (whole; with `elementy`: the box of its elements; or `prostokat` on the screen) equal
         to testy/wzorce/<nazwa>.png pixel by pixel, the changing places and `pomin` (rectangles in the cut-out) left out.

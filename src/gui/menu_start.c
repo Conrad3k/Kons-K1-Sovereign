@@ -23,6 +23,7 @@ static int32_t przes;       /* how far the list is scrolled down: 0..przes_maks(
 static int32_t reszta;      /* a touchpad's scrolling not yet a pixel, in 1/K1_PRZEWIN_ZABEK px */
 static int32_t wsk_x = -1, wsk_y = -1;  /* the pointer over the menu (-1: elsewhere) — the hover after scrolling */
 static int32_t chwyt_y = -1, chwyt_przes; /* the scroll bar dragged from (its y, the list's offset then) */
+static int pokaz_czeka; /* opened: ekran shows the panel after its first frame, never the last opening's list */
 
 /* The item in row `r` (1..MENU_APL) of the menu: the windows of K1 itself are skipped; the zones with a menu line
  * (the browser) come after the applications. */
@@ -144,6 +145,10 @@ void rysuj_menu(void)
     k1_prostokat(o, MARG + 16, stopka_y(), MENU_SZER - 32, 1, k1_kolor(m->tekst, 24));
     rysuj_stopke(o, m, stopka_y() + 10);
     k1_pow_zatwierdz(&k, &menu);
+    if (pokaz_czeka) {
+        pokaz_czeka = 0;
+        k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_MENU, 1, 0, 0, 0, 0));
+    }
 }
 
 /* Footer button under (x, y) in menu coordinates: STOPKA + its index, -1 = none. With `srodek` != NULL
@@ -178,10 +183,13 @@ void pokaz_menu(int tak)
     przes = przes_maks(); /* D2: A — every opening shows the end of the list, the rest above it */
     reszta = 0;
     menu.brudna = 1;
-    k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_MENU, tak, 0, 0, 0, 0));
     dok.brudna = 1;
-    if (!tak)
+    pokaz_czeka = tak;
+    if (!tak) {
+        k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_MENU, 0, 0, 0, 0, 0));
         return;
+    }
+    rysuj_menu(); /* the list at its new offset first; POKAZ follows its frame (here, or once ekran frees the surface) */
     okienko_paska_zamknij();
     przycisk_stopki(0, 0, &wyl);
     if (przycisk_stopki(0, 0, &wyg) < 0)
