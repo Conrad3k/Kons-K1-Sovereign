@@ -137,3 +137,18 @@ void ekran_zapomnij(int dmabuf)
 {
     (void)dmabuf;
 }
+
+/* 0.20.15: the stand's display flips at once — nothing is ever on its way */
+int ekran_flip_czeka(void)
+{
+    return 0;
+}
+
+int ekran_flip_fd(void)
+{
+    return -1;
+}
+
+void ekran_flip_zdarzenia(void)
+{
+}

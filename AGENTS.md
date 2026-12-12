@@ -102,6 +102,10 @@ czerwone wydanie), `VERSION`, `CHANGELOG.md`, na gałęziach `robot/…`. Dział
   2026-12-02): uruchamia je lokalnie czat, który pracuje nad tą aplikacją; **nie wchodzą** do pełnego kompletu
   (`scripts/testy.sh`, CI). Testy części K1, z których aplikacje korzystają (Sklep, obraz bazowy, przekaźnik, czytnik
   paczki producenta — także na hoście), zostają w komplecie.
+- **Prawdziwy Discord na stanowisku przed wydaniem** (decyzja właściciela 2026-12-12): wydanie, które zmienia Discorda
+  albo strefy (VMM, `gosc`, kompozytor, przekaźnik, obraz bazowy, warstwa aplikacji), czeka na przebieg prawdziwego
+  Discorda na stanowisku — z serwerem dźwięku i piaskownicą jak w strefie, do ekranu logowania, bez awarii okna
+  (`docs/TESTY.md`, „Prawdziwy Discord na stanowisku”); wynik w opisie PR-a. Wydania robota — bez tego.
 - Nie edytuj skryptów ani kodu, gdy budowanie albo testy działają w tle.
 - **Zrzuty wzorcowe** (0.10.2, decyzja właściciela D3): wygląd okien K1 pilnuje `scripts/test-wzorce.sh` (`testy/wzorce/`).
   Wzorce zmienia się dopiero po „OK” właściciela na obrazy „przed / po” (`scripts/przyjmij-wzorce.sh`, `docs/TESTY.md`).
@@ -418,7 +422,7 @@ Sans/Serif, ikony liniowe; pulpit jak w Windows 11 (pasek na dole, wyśrodkowany
 | host | `make testy-host`, `make fuzz` | parsery, formaty, logika (ASan/UBSan, libFuzzer); sprawdzaj zachowanie, nie powtarzaj wzorów z kodu |
 | w systemie | `testy/system/` → `/rdzen/system/test-systemu` | obraz testowy = produkcyjny + program testowy; wynik `K1-TEST: WYNIK: OK (n/n)`; klatki, próby, złośliwe komunikaty |
 | QEMU z zewnątrz | `scripts/test-*.sh` — jeden skrypt na część (mapa „która część — który skrypt” w `docs/TESTY.md`) na `testy/qemu/k1qemu.py` | start i błędy startu, pulpit i aplikacje, zrzuty wzorcowe, USB, instalator i aktualizacje (z pendrive'a i przez sieć), Secure Boot, Pliki, pendrive, skarbiec, sieć, Wi-Fi (`mac80211_hwsim`), strefa próbna, Raptor Bridge |
-| aplikacja ze Sklepu | `scripts/test-<aplikacja>.sh` (np. `test-discord.sh`) | **poza kompletem** (decyzja właściciela 2026-12-02): uruchamiasz go, gdy pracujesz nad tą aplikacją; nie w `testy.sh` ani w CI |
+| aplikacja ze Sklepu | `scripts/test-<aplikacja>.sh` (np. `test-discord.sh`) | **poza kompletem** (decyzja właściciela 2026-12-02): uruchamiasz go, gdy pracujesz nad tą aplikacją; nie w `testy.sh` ani w CI; przed wydaniem, które zmienia Discorda albo strefy — też prawdziwy Discord na stanowisku (decyzja właściciela 2026-12-12, `docs/TESTY.md`) |
 | wszystko | `scripts/testy.sh` | to samo uruchamia CI (z KVM po tyle naraz, ile procesorów — `K1_TESTY_NARAZ`; nigdy wszystkie naraz, decyzja właściciela 2026-11-22) — przed scaleniem: CI na PR-ze (§9) |
 
 - **Po nazwach (ADR 0045):** pulpit i okna K1 — obraz testowy z dyskiem `k1-test-opis` (wzór: `test-m4`, przebieg

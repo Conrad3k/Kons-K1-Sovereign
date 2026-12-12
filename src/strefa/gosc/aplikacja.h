@@ -31,6 +31,12 @@ struct apl_strefy {
     int zamknij_ms, pasek;
 };
 
+/* pulse.c (0.20.15, #15): the application's PulseAudio server — 1: ready at PULSE_GNIAZDO, 0: none; says "dzwiek W M"
+ * on the control channel ster (0.20.18) */
+#define PULSE_KAT "/run/k1/pulse"
+#define PULSE_GNIAZDO PULSE_KAT "/native"
+int pulse_serwer(int ster);
+
 #define APL_WERSJA_MAKS 24 /* digits and dots */
 #define APL_ADRES_MAKS 512
 

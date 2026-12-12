@@ -167,8 +167,10 @@ sprawdz("NEGATYWNE: pierwszy start bez odpowiedzi producenta — ekran startu �
 sprawdz("…potem pobiera 1.0.1 (postęp na ekranie startu), rozpakowuje i uruchamia z argumentami i proxy Discorda",
         czekaj(r"K1-GOSC: aplikacja: wersja 1\.0\.1 gotowa", czas=600) and
         # a zone the test program starts hears no microphone unless in its mode (nadzorca strefy.c) — the server
-        # without a source (0.20.17: before, this expected "tak" and could not pass)
-        czekaj(r"K1-GOSC: dźwięk: serwer PulseAudio gotowy \(mikrofon: nie\)", czas=60) and
+        # without a source (0.20.17: before, this expected "tak" and could not pass); 0.20.18: the card's output
+        # started (no silent one in its place) and the VMM says so in K1's log
+        czekaj(r"K1-GOSC: dźwięk: serwer PulseAudio gotowy \(wyjście 1, mikrofon 0\)", czas=60) and
+        czekaj(r"K1-STREFA: gość: dźwięk aplikacji — wyjście: karta strefy; mikrofon: brak", czas=10) and
         czekaj(r"K1-GOSC: aplikacja discord uruchomiona \(wersja 1\.0\.1\)", czas=60) and start(1, 41) and
         q.ile(KOD.format(44)) == 0)
 sprawdz("start 2: ta sama wersja — bez pobierania",
@@ -186,8 +188,9 @@ sprawdz("serwer: warstwa raz, paczki 1.0.1, 1.0.3 (zła) i 1.0.2 (nic z obcego h
         dane["obrazy"] == 1 and dane["paczki"] == ["1.0.1", "1.0.3", "1.0.2"], f"{dane}")
 # 0.14.0 step 4 (ADR 0071, the owner's D5): Discord's card in Ustawienia → Aplikacje (by names)
 czekaj(r"K1-TEST: discord: koniec scenariusza", czas=600)
-q.klik(*q.srodek(q.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
-q.klik_w("Menu Start", "Ustawienia")
+# from the taskbar, not Menu Start: with Discord installed the menu's list (12 rows) opens scrolled to its end, and its
+# first description came before that — the click on "Ustawienia" opened Podgląd (0.20.18)
+q.klik(*q.srodek(q.czekaj_na_element("Pasek", "Ustawienia", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
 for _ in range(3):  # the list may still change under the click (Bateria goes when nadzorca says there is none)
     q.klik_w("Ustawienia", "Aplikacje", "zakladka", czas=60)
     if q.czekaj_na(lambda: (q.element("Ustawienia", "Aplikacje", "zakladka") or {"stan": 0})["stan"] & 1, 10):

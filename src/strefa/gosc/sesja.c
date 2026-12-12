@@ -54,7 +54,7 @@ void katalog_tmpfs(const char *gdzie, const char *opcje, uid_t wlasciciel)
 
 /* 0.12.0 step 3: the sound card's nodes (/dev/snd: virtio-snd of the VMM — root's only in devtmpfs) for the program's
  * user, which plays through ALSA (T6 = A). */
-static void dzwiek_dla_uzytkownika(void)
+void sesja_dzwiek_dla_uzytkownika(void)
 {
     DIR *d = opendir("/dev/snd");
     struct dirent *e;
@@ -191,7 +191,7 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
     sesja_katalog(SESJA_POBRANE);
     sesja_katalog(SESJA_Z_K1);
     petla_zwrotna();
-    dzwiek_dla_uzytkownika();
+    sesja_dzwiek_dla_uzytkownika();
     s->grafika = sesja_z_linii(" k1.grafika=1");
     if (s->grafika) /* without fast graphics the node stays root's: the program draws with the processor anyway */
         sesja_karta_dla_uzytkownika();

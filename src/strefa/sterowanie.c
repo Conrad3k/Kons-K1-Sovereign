@@ -74,6 +74,21 @@ static void kto(const uint32_t *w)
         k1_log(TAG, "gość: %s zakończony (kod %u)", w[0] == 1 ? "program strefy" : "kompozytor", w[1]);
 }
 
+/* "dzwiek <output> <microphone>" (0.20.18, gosc/pulse.c): what the application's PulseAudio server has — numbers only,
+ * logged once. Output 1: the zone's card, 2: silent (the card's did not start), 3: silent (the zone has no card);
+ * microphone 0: none, 1: the card's input, 2: the card's input did not start. */
+static void dzwiek_aplikacji(const uint32_t *w)
+{
+    static const char *const wyj[] = { "", "karta strefy", "ciche zastępcze — wyjście karty nie wystartowało",
+                                       "ciche zastępcze — strefa bez karty dźwięku" };
+    static const char *const mik[] = { "brak", "wejście karty", "nie wystartował" };
+    static int byl;
+    if (byl || w[0] < 1 || w[1] > 2)
+        return;
+    byl = 1;
+    k1_log(TAG, "gość: dźwięk aplikacji — wyjście: %s; mikrofon: %s", wyj[w[0]], mik[w[1]]);
+}
+
 int sterowanie_linia(const char *l)
 {
     uint32_t w[POMIAR_GOSC_LICZB];
@@ -102,6 +117,8 @@ int sterowanie_linia(const char *l)
     }
     else if (strcmp(l, "zamykam") == 0)
         k1_log(TAG, "gość się zamyka");
+    else if (linia_liczby(l, "dzwiek", w, 2, 3)) /* 0.20.18: an application's PulseAudio server (gosc/pulse.c) */
+        dzwiek_aplikacji(w);
     else if (strcmp(l, "grafika bez") == 0) /* 0.20.17 (#19): the application showed no window with fast graphics */
         k1_log(TAG, "gość: aplikacja nie pokazała okna z szybką grafiką — uruchomiona od nowa bez niej");
     else if (strcmp(l, "zamykanie gotowe") == 0 || strcmp(l, "zamykanie sygnal") == 0 ||

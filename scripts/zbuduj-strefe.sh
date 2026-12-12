@@ -65,7 +65,10 @@ rozpakuj() {
         "$2/usr/share/doc-base" "$2/usr/share/gdb" "$2/usr/share/gcc" "$2/usr/share/bash-completion" \
         "$2/usr/lib/firefox-esr/crashreporter" "$2/usr/lib/firefox-esr/crashhelper" "$2/usr/lib/firefox-esr/pingsender" \
         "$2/usr/lib/firefox-esr/minidump-analyzer" "$2/etc/init.d" "$2/etc/cron.daily" "$2/usr/sbin" \
-        "$2/usr/bin/start-pulseaudio-x11" "$2/etc/xdg/Xwayland-session.d"
+        "$2/usr/bin/start-pulseaudio-x11" "$2/etc/xdg/Xwayland-session.d" "$2/etc/alsa/conf.d/99-pulse.conf"
+    # 0.20.18: pulseaudio's 99-pulse.conf makes ALSA load libasound_module_conf_pulse.so (libasound2-plugins, not in any
+    # zone image) — without it ALSA's whole configuration fails ("Unknown PCM"), so no ALSA device opened in the Discord
+    # zone since 0.20.15: not the card's output of the application's PulseAudio (gosc/pulse.c), not Discord itself
     if [ -d "$2/usr/share/locale" ]; then
         find "$2/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name pl ! -name locale.alias -exec rm -rf {} +
     fi

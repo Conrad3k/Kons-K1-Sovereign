@@ -16,6 +16,24 @@ def sh(*a):
     subprocess.run(a, check=True)
 
 
+def korzen_strefy():  # 0.20.17 (K1_PIASKOWNICA): in the child — ROOT as / by pivot_root (not chroot), then user 1000
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    os.setpgid(0, 0)  # as sesja_uruchom (0.20.17): its own process group
+    os.unshare(os.CLONE_NEWNS)
+    if libc.mount(b"none", b"/", None, 0x4000 | 0x40000, None) != 0:  # MS_REC | MS_PRIVATE
+        raise OSError(ctypes.get_errno(), "mount private")
+    os.chdir(ROOT)
+    if libc.syscall(155, b".", b"tmp/.stary") != 0:  # SYS_pivot_root (x86_64)
+        raise OSError(ctypes.get_errno(), "pivot_root")
+    if libc.umount2(b"/tmp/.stary", 2) != 0:  # MNT_DETACH
+        raise OSError(ctypes.get_errno(), "umount2")
+    os.chdir("/")
+    os.setgroups([])
+    os.setgid(1000)
+    os.setuid(1000)
+
+
 # the zone's root: the image read-only with tmpfs where gosc puts them (gosc/przegladarka.c)
 os.makedirs(ROOT, exist_ok=True)
 sh("mount", "--bind", "-o", "ro", obraz, ROOT)
@@ -96,11 +114,46 @@ elif os.environ.get("K1_DISCORD"):
                 sh("certutil", "-A", "-d", f"sql:{ROOT}/home/k1/.pki/nssdb", "-n", f"stanowisko-{i}", "-t", "C,,", "-i",
                    f"{praca}/ca-{i}.pem")
             sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.pki")
+    if os.environ.get("K1_PULSE"):  # 0.20.17: PulseAudio as gosc/aplikacja.c starts it — null sink / source in place
+        # of the zone's sound card (the stand has none); K1_PULSE=mikrofon adds the source as the microphone switch does
+        os.makedirs(f"{ROOT}/run/k1/pulse")
+        sh("chown", "1000:1000", f"{ROOT}/run/k1/pulse")
+        pa = ["/usr/bin/pulseaudio", "-n", "--realtime=no", "--high-priority=no", "--no-cpu-limit=yes",
+              "--disallow-exit=yes", "--disallow-module-loading=yes", "--exit-idle-time=-1", "--use-pid-file=no",
+              "--daemonize=no", "--log-target=stderr", "--log-level=info",
+              "-L", "module-null-sink sink_name=k1_wyjscie rate=48000 channels=2 sink_properties=device.description=K1"]
+        if os.environ["K1_PULSE"] == "mikrofon":
+            pa += ["-L", "module-null-source source_name=k1_mikrofon rate=48000 channels=2 description=Mikrofon"]
+        if os.environ["K1_PULSE"] == "zrodlo":  # a microphone but no output (the zone's output that did not start)
+            pa[-1] = "module-null-source source_name=k1_mikrofon rate=48000 channels=2 description=Mikrofon"
+        if os.environ["K1_PULSE"] == "alsa":  # devices of the ALSA modules (as in the zone), on ALSA's "null" device
+            pa[-1] = ("module-alsa-sink device=null sink_name=k1_wyjscie format=s16le rate=48000 channels=2 fragments=4 "
+                      "fragment_size=4096 tsched=0 sink_properties=device.description=K1")
+            pa += ["-L", "module-alsa-source device=null source_name=k1_mikrofon format=s16le rate=48000 channels=2 "
+                   "fragments=4 fragment_size=4096 tsched=0 source_properties=device.description=Mikrofon"]
+        pa += ["-L", "module-native-protocol-unix socket=/run/k1/pulse/native auth-anonymous=1 auth-cookie-enabled=0",
+               "-L", "module-suspend-on-idle timeout=1"]
+        log_pa = open(f"{praca}/pulse.log", "w")
+        subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT] + pa, stdout=log_pa, stderr=log_pa,
+                         env={"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_RUNTIME_DIR": "/run/k1",
+                              "PULSE_RUNTIME_PATH": "/run/k1/pulse", "PULSE_STATE_PATH": "/run/k1/pulse"})
+        for _ in range(100):
+            if os.path.exists(f"{ROOT}/run/k1/pulse/native"):
+                break
+            time.sleep(0.1)
+        env_d.update({"PULSE_SERVER": "unix:/run/k1/pulse/native", "PULSE_AUTOSPAWN": "no"})
     # --no-sandbox only on the stand: in a chroot the kernel gives no user namespace (in the zone gosc moves the root as
     # switch_root does, which is not a chroot to the kernel — Chromium's sandbox works there)
-    ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/Discord/discord",
-                           "--ozone-platform=wayland", "--disable-gpu", "--no-sandbox"], stdout=log_f, stderr=log_f,
-                          env=env_d)
+    # 0.20.17: K1_PIASKOWNICA=1 — the root moved with pivot_root (as gosc does) and Chromium's sandbox on, as in the zone
+    if os.environ.get("K1_PIASKOWNICA"):
+        os.makedirs(f"{ROOT}/tmp/.stary")
+        ff = subprocess.Popen(["/tmp/Discord/discord", "--ozone-platform=wayland", "--disable-gpu"] +
+                              os.environ.get("K1_DISCORD_ARGS", "").split(), stdout=log_f, stderr=log_f, env=env_d,
+                              preexec_fn=korzen_strefy)
+    else:
+        ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/Discord/discord",
+                               "--ozone-platform=wayland", "--disable-gpu", "--no-sandbox"], stdout=log_f,
+                              stderr=log_f, env=env_d)
 else:
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/usr/bin/firefox-esr", "--no-remote",
                            "--profile", "/home/k1/profil", "file:///tmp/d.html"], stdout=log_f, stderr=log_f, env=env_p)
