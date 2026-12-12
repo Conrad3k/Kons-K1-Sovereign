@@ -144,11 +144,23 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          Testy: test-skala 134/134, testy na hoście (test_przybornik: szerokość tekstu w każdej skali ±1 px od 100 %,
          test_rozmieszczenie: najbliższe wolne pole), test-m1 12/12, test-wzorce zgodne co do piksela, test-m4
          139/139, test-m5, test-ratunek; zrzuty build/testy/skala-150-*.png (pulpit, menu, zabezpieczenia, hasło).
-  [ ] 6. Ekran w skali: ramka okna strefy, uchwyty, przyciski, pigułka głośności, pasek pełnego ekranu,
+  [x] 6. Ekran w skali: ramka okna strefy, uchwyty, przyciski, pigułka głośności, pasek pełnego ekranu,
          „Wyłączanie”, kursor; obszar roboczy z K1_PASEK_GORNY i K1_PANEL_MARGINES w pikselach interfejsu; po zmianie
          skali okna zostają w obszarze roboczym; zapamiętany rozmiar okna sesji przeliczony przy zmianie skali.
          Testy: test-strefa (ramka, zmiana rozmiaru, maksymalizacja przy 150 %), test-dzwiek (pigułka), test-wzorce
          bez zmian; test-skala znów otwiera Wybór pliku przyciskiem „Otwórz…” na pasku Podglądu (w kroku 5 Ctrl+O).
+         Zrobione: składanie zostaje w pikselach ekranu; każdy własny element ekranu ma funkcję rysującą w pikselach
+         interfejsu i rysuje się przez element_rysuj (skala.c: przy 100 % prosto w scenę, bajt w bajt; w innej skali
+         pasami po 64 wiersze na kopii sceny) albo element_pasy (cztery pasy wokół wnętrza — obwódka, zarys); kursor
+         w skali; obszar roboczy, uchwyty, maksymalizacja i przeciąganie okna w skali; rozmiar sesji zapisany
+         w pikselach interfejsu; pierwszy rozmiar okna strefy (VMM) w skali. Nowe okno w skali innej niż 100 % staje
+         od razu nad dolnym paskiem (Podgląd przy 150 % sięgał pod pasek); przy 100 % okna stoją jak dotąd — wzorzec
+         Zasobów 1280 × 800 ma dolny pasek nad oknem, zmiana tylko po „OK” właściciela przy wzorcach kroku 8.
+         Ramkę strefy przy 150 % sprawdza test-skala (strefa próbna z programu testowego: pierwszy rozmiar, przyciski
+         paska, róg, maksymalizacja, powrót, zamknięcie; maszyna testu 150 % z pamięcią jak test-strefa), nie
+         test-strefa (ta zostaje przy 100 % i wzorcu ramki). Przewodnik (AGENTS.md, skill kons-dev) opisuje skalę.
+         Testy: CI na PR-ze (pełny komplet z KVM); lokalnie (TCG) test-m1, test-skala 150 % bez strefy — strefa
+         w emulacji zagnieżdżonej za wolna, sprawdza ją CI.
   [ ] 7. Strefy w skali: skala do strefy przy jej starcie (VMM → gosc); Firefox — layout.css.devPixelsPerPx,
          Discord — --force-device-scale-factor; strefa próbna loguje, co dostała.
          Testy: test-strefa (gość dostaje skalę 150 % w obrazie testowym), stanowisko (Firefox w 150 %, menu i okno
