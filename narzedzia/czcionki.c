@@ -57,20 +57,39 @@ static unsigned kody_stylu(const struct styl *st, unsigned *kody)
     return n;
 }
 
-/* One style at one size: its bitmaps px<k>_<s>[], glyphs gl<k>_<s>[] and the initialiser CZ<k>_<s>. Returns the bytes
+/* The advances (1/64 px) of the style's glyphs at its 100 % size, scaled to `procent`. Hinting rounds every advance to
+ * a whole pixel, so the advances of a glyph rasterised at the scaled size are up to 7 % wider or narrower than the
+ * scaled 100 % ones: "Przeglądarka" took 82 interface px at 150 % and 78 at 100 %, and no longer fitted its 80 px
+ * desktop label. With the scaled 100 % advances a text is as wide at every scale as at 100 % (0.21.0, ADR 0089). */
+static int kroki(FT_Face f, const struct styl *st, const unsigned *kody, unsigned n, int procent, long *krok)
+{
+    unsigned i;
+    if (FT_Set_Pixel_Sizes(f, 0, (FT_UInt)st->px) != 0)
+        return -1;
+    for (i = 0; i < n; i++) {
+        if (FT_Load_Char(f, kody[i], FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT) != 0)
+            return -1;
+        krok[i] = ((long)f->glyph->advance.x * procent + 50) / 100;
+    }
+    /* The glyphs themselves at the exact scaled size: 13 px at 150 % is 19.5 px (26.6 points at 72 dpi = pixels). */
+    return FT_Set_Char_Size(f, 0, (FT_F26Dot6)((st->px * 64 * procent + 50) / 100), 72, 72) != 0 ? -1 : 0;
+}
+
+/* One style at one scale: its bitmaps px<k>_<s>[], glyphs gl<k>_<s>[] and the initialiser CZ<k>_<s>. Returns the bytes
  * of its bitmaps, or -1. */
-static long styl(FT_Library ft, const char *katalog, size_t k, size_t s, int px)
+static long styl(FT_Library ft, const char *katalog, size_t k, size_t s)
 {
     char sciezka[512];
     FT_Face f;
     unsigned kody[256], n, i;
+    long krok[256];
     unsigned long offset = 0;
     snprintf(sciezka, sizeof sciezka, "%s/%s", katalog, style[s].plik);
-    if (FT_New_Face(ft, sciezka, 0, &f) != 0 || FT_Set_Pixel_Sizes(f, 0, (FT_UInt)px) != 0) {
+    n = kody_stylu(&style[s], kody);
+    if (FT_New_Face(ft, sciezka, 0, &f) != 0 || kroki(f, &style[s], kody, n, skale[k], krok) != 0) {
         fprintf(stderr, "czcionki: nie można wczytać %s\n", sciezka);
         return -1;
     }
-    n = kody_stylu(&style[s], kody);
     printf("static const uint8_t px%zu_%zu[] = {", k, s);
     for (i = 0; i < n; i++) {
         unsigned x, y;
@@ -86,7 +105,7 @@ static long styl(FT_Library ft, const char *katalog, size_t k, size_t s, int px)
     for (i = 0; i < n; i++) {
         FT_Load_Char(f, kody[i], FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT);
         printf("  { 0x%x, %d, %d, %u, %u, %ld, %lu },\n", kody[i], f->glyph->bitmap_left, f->glyph->bitmap_top,
-               f->glyph->bitmap.width, f->glyph->bitmap.rows, (long)f->glyph->advance.x, offset);
+               f->glyph->bitmap.width, f->glyph->bitmap.rows, krok[i], offset);
         offset += (unsigned long)f->glyph->bitmap.width * f->glyph->bitmap.rows;
     }
     printf("};\n\n");
@@ -108,7 +127,7 @@ int main(int argc, char **argv)
     printf("#include \"k1_czcionka.h\"\n\n");
     for (k = 0; k < sizeof skale / sizeof skale[0]; k++) {
         for (s = 0; s < sizeof style / sizeof style[0]; s++) {
-            long b = styl(ft, argv[1], k, s, (style[s].px * skale[k] + 50) / 100); /* round(px · scale) */
+            long b = styl(ft, argv[1], k, s);
             if (b < 0)
                 return 1;
             razem += (unsigned long)b;

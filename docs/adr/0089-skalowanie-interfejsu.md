@@ -62,7 +62,10 @@ oprogramowaniem (Firefox, Discord) w buforze o rozmiarze okna w pikselach karty.
    Ustawienia → Wygląd, Zasoby) rysują się w pikselach ekranu — przy 150 % ostrzej, nie rozciągnięte. Składanie
    powierzchni (`k1_skladaj`) i tapety (`k1_rysuj_tlo`) pracują w pikselach ekranu jak dziś.
 8. **Czcionki: cztery komplety wypalone przy budowie** (ADR 0009 bez zmian — nic nie czyta plików czcionek w czasie
-   pracy): tabela stylów `K1_STYLE` (`k1_czcionka.h`, czyta ją `narzedzia/czcionki.c`) × skale 75/100/125/150 (rozmiar = round(rozmiar · skala)); razem ok.
+   pracy): tabela stylów `K1_STYLE` (`k1_czcionka.h`, czyta ją `narzedzia/czcionki.c`) × skale 75/100/125/150 (litery w dokładnym rozmiarze, np. 13 px przy 150 % to 19,5 px; odstępy
+   między literami — z kompletu 100 % razy skala, więc tekst ma w każdej skali tę samą szerokość w pikselach interfejsu
+   co przy 100 % — inaczej zaokrąglanie odstępów do pełnych pikseli poszerzało go do 7 % i „Przeglądarka” nie mieściła
+   się pod ikoną pulpitu; od kroku 5); razem ok.
    400 KB bitmap w każdym programie z oknem. Gdy rozmiar obrazu zacznie przeszkadzać — jeden plik czcionek w rdzeniu
    dawany przez nadzorcę jako deskryptor (osobny ADR).
 9. **Strefy:** obraz strefy zostaje w pikselach ekranu (ostry). Ramkę okna strefy rysuje ekran w skali. Aplikacja
