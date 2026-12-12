@@ -10,6 +10,7 @@
 #include <drm/drm.h>
 #include <drm/drm_mode.h>
 
+#include "k1_czcionka.h"
 #include "k1_grafika.h"
 #include "k1_komunikat.h"
 #include "k1_teraz.h"
@@ -44,7 +45,7 @@ struct bufor {
     uint64_t rozmiar;
     struct k1_obraz obraz;
     struct obszar brud;   /* what must be copied from the scene before this buffer is shown again */
-    int32_t kx, ky;       /* cursor drawn here (top-left), valid if ma_kursor */
+    struct prost kursor;  /* cursor drawn here (0.21.0 step 6: its size at the scale then), valid if ma_kursor */
     int ma_kursor;
 };
 
@@ -124,6 +125,7 @@ struct stan {
     struct obszar nowe;   /* scene areas to recompose */
     uint32_t kursor[2][K1_KURSOR_MAKS_SZER * K1_KURSOR_MAKS_WYS]; /* room for every scale (ADR 0089) */
     uint32_t kursor_rozm[4][K1_KURSOR_MAKS_SZER * K1_KURSOR_MAKS_WYS]; /* resize shapes (0.10.5 step 4): K1_KURSOR_POZIOMO… */
+    struct k1_kursor_wymiary kursor_wym; /* the sprites' size and hotspots at the scale in force (skala.c) */
     int ksztalt;               /* the cursor's shape now: K1_KURSOR_* */
     int32_t x, y;         /* cursor hotspot */
     float rx, ry;         /* sub-pixel motion remainder (pointer speed) */
@@ -251,7 +253,9 @@ void rozmiar_ruch(void);
 void rozmiar_koniec(void);                  /* released: the zone gets the size */
 void rozmiar_usun(int i);                   /* window i gone (-1: any): the outline goes, no size sent */
 void rozmiar_rysuj(const struct prost *k);  /* the outline, into the scene inside k (last) */
-void rozmiar_sprawdz(void);                 /* the work area changed: maximized windows follow */
+void rozmiar_sprawdz(void);                 /* the work area changed: maximized windows follow, the others stay under
+                                             * the top bar */
+void rozmiar_dopasuj(int i);                /* window i into the work area (0.21.0 step 6: new, or grown with a new scale) */
 void rozmiar_pelny(int i, int tak);         /* 0.11.0 step 1: window i into the full screen / back to its size */
 
 /* pelny.c — the full screen of a zone's window (0.11.0 step 1, D1: sketch A) */
@@ -272,7 +276,7 @@ void pelny_rysuj(const struct prost *k);    /* the pill or K1's bar, into the sc
 struct k1_motyw;
 void strefa_dzwiek(const struct k1_komunikat *m); /* STREFA_DZWIEK from the shell: which session plays, muted */
 int strefa_gra(const struct pow *p);              /* the session of zone window p plays */
-int32_t strefa_glosnik_rysuj(struct k1_obraz *o, const struct pow *p, const struct prost *r, int32_t tx, int32_t ty,
+int32_t strefa_glosnik_rysuj(struct k1_obraz *o, const struct pow *p, int32_t x0, int32_t y0, int32_t tx, int32_t ty,
                              int32_t kon, const struct k1_motyw *m, int fokus); /* into the bar; the text's next x */
 int strefa_glosnik_pod(int i, int32_t x, int32_t y); /* STREFA_GLOSNIK / STREFA_MIKROFON of window i under (x, y), or 0 */
 void strefa_glosnik_klik(int i, int co);           /* STREFA_WYCISZ to the shell (co: which of the two) */
@@ -348,6 +352,24 @@ void skala_loguj(void);
  * K1_UST_SKALA changed — every client gets WITAJ again, an application's window may come again in any size (skala.c) */
 void witaj(int kl);
 void skala_przestaw(void);
+/* skala.c, 0.21.0 step 6: ekran's own elements at the scale in force — an interface length in screen px (rounded like
+ * k1_na_ekran), a screen length in interface px (covering it), the interface rectangle (x, y, w, h) of an element whose
+ * origin is the screen point (ex, ey), on the screen. The cursor's sprites at the scale (s.kursor_wym). */
+int32_t na_ekran(int32_t v);
+int32_t na_interfejs(int32_t v);
+struct prost na_ekranie(int32_t ex, int32_t ey, int32_t x, int32_t y, int32_t w, int32_t h);
+int32_t szer_tekstu(enum k1_cz cz, const char *t); /* a text's width in interface px, drawn at the scale in force */
+void kursor_przygotuj(void);
+/* An element ekran draws itself (a frame, a pill, an outline) into the part k of the scene being composed: f draws it
+ * in interface px into o with the element's origin at (x, y) of o; ekran's process has the scale in force while f
+ * runs. Only the pixels of k inside `zasieg` (screen px: all the element may touch) change. */
+typedef void (*rysuj_elementu)(struct k1_obraz *o, int32_t x, int32_t y, const void *dane);
+void element_rysuj(const struct prost *k, struct prost zasieg, int32_t ex, int32_t ey, rysuj_elementu f,
+                   const void *dane);
+/* The same for an element that shows only around `wew` (inside `zew`: a frame around a picture, an outline): four
+ * strips that do not overlap, nothing of the middle. */
+void element_pasy(const struct prost *k, struct prost zew, struct prost wew, int32_t ex, int32_t ey, rysuj_elementu f,
+                  const void *dane);
 int utworz_bufor(struct bufor *b, uint32_t w, uint32_t h);
 int ustaw_crtc(uint32_t fb, const struct drm_mode_modeinfo *tryb);
 int zmien_tryb(int nr);

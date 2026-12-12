@@ -43,5 +43,9 @@ int32_t k1_na_interfejs(int32_t v);
 /* Screen px → interface px, a position: the interface pixel drawn over screen pixel v (a pointer). Always inside a
  * surface of interface width w for 0 <= v < k1_na_ekran(w), and exactly what the drawing functions put there. */
 int32_t k1_punkt_interfejsu(int32_t v);
+/* The same two at another scale `procent` (one of K1_SKALE) than this process's: ekran, whose own drawing stays at
+ * 100 % outside its elements (src/ekran/skala.c), and a zone's VMM, which counts in screen px (0.21.0 step 6). */
+int32_t k1_na_ekran_w(int32_t v, int procent);
+int32_t k1_na_interfejs_w(int32_t v, int procent);
 
 #endif

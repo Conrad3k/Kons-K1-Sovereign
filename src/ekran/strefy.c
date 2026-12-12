@@ -90,31 +90,33 @@ static int z_karta_strefa(const struct pow *p)
     return nr >= 1 && nr <= K1_STREFY_MAKS && (z_karta >> (nr - 1) & 1);
 }
 
+/* The outline in screen px (0.21.0 step 6: the frame's sizes are interface px, at the screen's scale — skala.c). */
 static int32_t obwodka(const struct pow *p)
 {
-    return p->maks ? 0 : OBWODKA;
+    return p->maks ? 0 : na_ekran(OBWODKA);
 }
 
 struct prost strefa_obszar(const struct pow *p)
 {
-    int32_t o = obwodka(p);
+    int32_t o = obwodka(p), t = na_ekran(K1_STREFA_TYTUL);
     if (pelny_jest(p)) /* 0.11.0 step 1: full screen — the picture only, no K1 frame */
         return (struct prost){ p->x, p->y, p->w, p->h };
-    struct prost r = { p->x - o, p->y - K1_STREFA_TYTUL - o, p->w + 2 * o, p->h + K1_STREFA_TYTUL + 2 * o };
+    struct prost r = { p->x - o, p->y - t - o, p->w + 2 * o, p->h + t + 2 * o };
     return r;
 }
 
 int32_t strefa_nad(void)
 {
-    return K1_STREFA_TYTUL + OBWODKA;
+    return na_ekran(K1_STREFA_TYTUL) + na_ekran(OBWODKA);
 }
 
-/* The button `co` (STREFA_MINIMALIZUJ / _MAKSYMALIZUJ / _ZAMKNIJ) of window p, in screen coordinates. */
+/* The button `co` (STREFA_MINIMALIZUJ / _MAKSYMALIZUJ / _ZAMKNIJ) of window p, in screen coordinates — an element of
+ * its own, whose origin is its corner (its icon lands on the same pixels wherever the frame is). */
 static struct prost przycisk(const struct pow *p, int co)
 {
-    struct prost r = { p->x + p->w + obwodka(p) - MARGINES - PRZYCISK,
-                       p->y - K1_STREFA_TYTUL + (K1_STREFA_TYTUL - PRZYCISK) / 2, PRZYCISK, PRZYCISK };
-    r.x -= co == STREFA_MINIMALIZUJ ? 2 * ODSTEP : co == STREFA_MAKSYMALIZUJ ? ODSTEP : 0;
+    int32_t k = co == STREFA_MINIMALIZUJ ? 2 : co == STREFA_MAKSYMALIZUJ ? 1 : 0, bok = na_ekran(PRZYCISK);
+    struct prost r = { p->x + p->w + obwodka(p) - na_ekran(MARGINES + PRZYCISK + k * ODSTEP),
+                       p->y - na_ekran(K1_STREFA_TYTUL) + na_ekran((K1_STREFA_TYTUL - PRZYCISK) / 2), bok, bok };
     return r;
 }
 
@@ -139,24 +141,23 @@ static uint32_t kolor(const struct pow *p)
     return (int)(p - s.p) == s.fokus ? opis(p)->kolor : mieszaj(opis(p)->kolor, m->tlo, 115);
 }
 
-/* The part of the scene inside r as an image whose (0, 0) is r's corner: drawing there is clipped to r. */
-static struct k1_obraz wycinek(const struct prost *r)
-{
-    struct k1_obraz o = { s.scena.px + (size_t)r->y * s.scena.krok + (size_t)r->x, (uint32_t)r->w, (uint32_t)r->h,
-                          s.scena.krok };
-    return o;
-}
+/* What a part of the frame is drawn with (element_rysuj, skala.c). */
+struct rysunek {
+    const struct pow *p;
+    struct k1_motyw m;
+    int fokus, kolorowy, co;
+    float w, h; /* the frame's size in interface px */
+};
 
-static void rysuj_przycisk(struct k1_obraz *o, const struct pow *p, const struct prost *r, int co,
-                           const struct k1_motyw *m)
+static void rysuj_przycisk(struct k1_obraz *o, int32_t x, int32_t y, const void *d)
 {
-    struct prost b = przycisk(p, co);
-    float x = (float)(b.x - r->x), y = (float)(b.y - r->y);
-    enum k1_ikona ik = co == STREFA_ZAMKNIJ ? K1_IK_ZAMKNIJ : co == STREFA_MINIMALIZUJ ? K1_IK_MINIMALIZUJ
+    const struct rysunek *r = d;
+    const struct pow *p = r->p;
+    enum k1_ikona ik = r->co == STREFA_ZAMKNIJ ? K1_IK_ZAMKNIJ : r->co == STREFA_MINIMALIZUJ ? K1_IK_MINIMALIZUJ
                      : p->maks ? K1_IK_PRZYWROC : K1_IK_MAKSYMALIZUJ;
-    if ((int)(p - s.p) == s.strefa_okno && s.strefa_przycisk == co)
-        k1_zaokraglony(o, x, y, PRZYCISK, PRZYCISK, 8, k1_kolor(m->najechanie, 255));
-    k1_ikona(o, ik, x + 6, y + 6, 16, k1_kolor(m->tekst2, 255));
+    if ((int)(p - s.p) == s.strefa_okno && s.strefa_przycisk == r->co)
+        k1_zaokraglony(o, (float)x, (float)y, PRZYCISK, PRZYCISK, 8, k1_kolor(r->m.najechanie, 255));
+    k1_ikona(o, ik, (float)x + 6, (float)y + 6, 16, k1_kolor(r->m.tekst2, 255));
 }
 
 /* 0.20.0 (ADR 0086): the colours of the bar — the colour of the app's top edge (strefy_kolor.c; without focus a little
@@ -177,52 +178,72 @@ static int barwy(const struct pow *p, int fokus, struct k1_motyw *mk)
     return 1;
 }
 
+/* The title "<title> · ● <session>[ ▣][ 🔈][ · zapomina]" from tx on the baseline ty, before `kon`. */
+static void rysuj_tytul(struct k1_obraz *o, const struct rysunek *r, int32_t x0, int32_t y0, int32_t tx, int32_t ty,
+                        int32_t kon)
+{
+    const struct pow *p = r->p;
+    const struct k1_motyw *m = &r->m;
+    uint32_t k = kolor(p), napis = k1_kolor(r->fokus ? m->tekst : m->tekst3, 255);
+    char przed[64], sesja[K1_STREFA_NAZWA_MAKS + 1], po[K1_STREFA_NAZWA_MAKS + 32];
+    tekst(p, przed, sizeof przed, sesja, sizeof sesja, po, sizeof po);
+    tx += k1_tekst(o, K1_CZ_TEKST_MOCNA, tx, ty, przed, napis, kon - tx);
+    if (tx + 16 >= kon)
+        return;
+    if (r->kolorowy) /* the ring: the dot stays visible on a bar of the session's own colour */
+        k1_kolo(o, (float)tx + 5, (float)ty - 5, 6.5f, k1_kolor(m->tekst, 140));
+    k1_kolo(o, (float)tx + 5, (float)ty - 5, 5, k1_kolor(k, 255));
+    tx += 16;
+    tx += k1_tekst(o, K1_CZ_TEKST_MOCNA, tx, ty, sesja, napis, kon - tx);
+    if (z_karta_strefa(p) && tx + 22 < kon) { /* the mark of fast graphics (D7) */
+        k1_ikona(o, K1_IK_KARTA, (float)tx + 5, (float)ty - 13, 16, k1_kolor(r->fokus ? m->tekst2 : m->tekst3, 255));
+        tx += 22;
+    }
+    tx = strefa_glosnik_rysuj(o, p, x0, y0, tx, ty, kon, m, r->fokus); /* 0.12.0 step 3 (D6: A): it plays; 0.13.5: hears */
+    if (tx < kon)
+        k1_tekst(o, K1_CZ_TEKST_MOCNA, tx, ty, po, napis, kon - tx);
+}
+
+/* The frame but its buttons, its corner at (x, y) of o. */
+static void rysuj_ramke(struct k1_obraz *o, int32_t x, int32_t y, const void *d)
+{
+    const struct rysunek *r = d;
+    const struct pow *p = r->p;
+    int32_t ob = p->maks ? 0 : OBWODKA, tx = x + ob + 36,
+            szer = na_interfejs(p->w) - 36 - 3 * ODSTEP - MARGINES - 8;
+    float promien = p->maks ? 0 : PROMIEN;
+    k1_zaokraglony(o, (float)x, (float)y, r->w, r->h, promien, k1_kolor(r->m.tlo, 255));
+    if (!p->maks)
+        k1_obrys(o, (float)x, (float)y, r->w, r->h, promien, 1.0f, k1_kolor(r->m.tekst, 26));
+    k1_ikona(o, (enum k1_ikona)opis(p)->ikona, (float)(x + ob + 10), (float)(y + ob) + (K1_STREFA_TYTUL - 18) / 2.0f, 18,
+             k1_kolor(r->fokus ? r->m.tekst2 : r->m.tekst3, 255));
+    rysuj_tytul(o, r, x, y, tx, y + ob + K1_STREFA_TYTUL / 2 + 5, tx + szer);
+}
+
 /* 0.10.7 step 4 (ADR 0048, the owner's D1: sketch A): the frame of a K1 window — the theme's background, a hairline,
  * the title in the colours of text — and the session's colour in one place: a 10 px dot before the session's name
  * (0.17.0, ADR 0082: no coloured line under the bar any more — the bar looks exactly like a K1 window's). The outline
  * keeps its 3 px, in the window's background (the edges' grips and the sizes the VMM counts on stay as they were).
- * 0.20.0 (ADR 0086): the background in the colour of the app (barwy), the dot with a thin ring in the text's colour. */
+ * 0.20.0 (ADR 0086): the background in the colour of the app (barwy), the dot with a thin ring in the text's colour.
+ * 0.21.0 step 6: in interface px at the screen's scale, in four strips around the picture (under it nothing shows). */
 void strefa_ramka(const struct pow *p, const struct prost *r)
 {
-    struct k1_motyw mk;
-    const struct k1_motyw *m = &mk;
-    const struct k1_strefa_opis *z = opis(p);
-    struct k1_obraz o = wycinek(r);
-    struct prost f = strefa_obszar(p);
-    int fokus = (int)(p - s.p) == s.fokus, kolorowy = barwy(p, fokus, &mk);
-    uint32_t k = kolor(p), napis = k1_kolor(fokus ? m->tekst : m->tekst3, 255);
-    float x = (float)(f.x - r->x), y = (float)(f.y - r->y), promien = p->maks ? 0 : PROMIEN;
-    char przed[64], sesja[K1_STREFA_NAZWA_MAKS + 1], po[K1_STREFA_NAZWA_MAKS + 32];
-    int32_t ob = obwodka(p), tx, ty, szer = p->w - 36 - 3 * ODSTEP - MARGINES - 8, kon;
+    static const int przyciski[] = { STREFA_MINIMALIZUJ, STREFA_MAKSYMALIZUJ, STREFA_ZAMKNIJ };
+    struct prost f = strefa_obszar(p), b;
+    struct rysunek d = { .p = p, .fokus = (int)(p - s.p) == s.fokus };
+    float skala = (float)s.ust[K1_UST_SKALA_EKRANU] / 100.0f;
+    size_t i;
     if (pelny_jest(p)) /* 0.11.0 step 1: full screen — K1's pill and bar instead (pelny.c) */
         return;
-    k1_zaokraglony(&o, x, y, (float)f.w, (float)f.h, promien, k1_kolor(m->tlo, 255));
-    if (!p->maks)
-        k1_obrys(&o, x, y, (float)f.w, (float)f.h, promien, 1.0f, k1_kolor(m->tekst, 26));
-    k1_ikona(&o, (enum k1_ikona)z->ikona, x + (float)ob + 10, y + (float)ob + (K1_STREFA_TYTUL - 18) / 2.0f, 18,
-             k1_kolor(fokus ? m->tekst2 : m->tekst3, 255));
-    tekst(p, przed, sizeof przed, sesja, sizeof sesja, po, sizeof po);
-    tx = (int32_t)x + ob + 36;
-    ty = (int32_t)y + ob + K1_STREFA_TYTUL / 2 + 5;
-    kon = (int32_t)x + ob + 36 + szer;
-    tx += k1_tekst(&o, K1_CZ_TEKST_MOCNA, tx, ty, przed, napis, szer);
-    if (tx + 16 < kon) { /* the dot, the session's name, the mark of fast graphics (D7), the rest */
-        if (kolorowy) /* the ring: the dot stays visible on a bar of the session's own colour */
-            k1_kolo(&o, (float)tx + 5, (float)ty - 5, 6.5f, k1_kolor(m->tekst, 140));
-        k1_kolo(&o, (float)tx + 5, (float)ty - 5, 5, k1_kolor(k, 255));
-        tx += 16;
-        tx += k1_tekst(&o, K1_CZ_TEKST_MOCNA, tx, ty, sesja, napis, kon - tx);
-        if (z_karta_strefa(p) && tx + 22 < kon) {
-            k1_ikona(&o, K1_IK_KARTA, (float)tx + 5, (float)ty - 13, 16, k1_kolor(fokus ? m->tekst2 : m->tekst3, 255));
-            tx += 22;
-        }
-        tx = strefa_glosnik_rysuj(&o, p, r, tx, ty, kon, m, fokus); /* 0.12.0 step 3 (D6: A): it plays; 0.13.5: hears */
-        if (tx < kon)
-            k1_tekst(&o, K1_CZ_TEKST_MOCNA, tx, ty, po, napis, kon - tx);
+    d.kolorowy = barwy(p, d.fokus, &d.m);
+    d.w = (float)f.w / skala;
+    d.h = (float)f.h / skala;
+    element_pasy(r, f, (struct prost){ p->x, p->y, p->w, p->h }, f.x, f.y, rysuj_ramke, &d);
+    for (i = 0; i < sizeof przyciski / sizeof przyciski[0]; i++) {
+        d.co = przyciski[i];
+        b = przycisk(p, d.co);
+        element_rysuj(r, b, b.x, b.y, rysuj_przycisk, &d);
     }
-    rysuj_przycisk(&o, p, r, STREFA_MINIMALIZUJ, m);
-    rysuj_przycisk(&o, p, r, STREFA_MAKSYMALIZUJ, m);
-    rysuj_przycisk(&o, p, r, STREFA_ZAMKNIJ, m);
 }
 
 int strefa_trafienie(const struct pow *p, int32_t x, int32_t y)
@@ -270,8 +291,8 @@ void strefa_najechanie(int i, int co)
         struct prost mi = przycisk(&s.p[i], STREFA_MINIMALIZUJ), ma = przycisk(&s.p[i], STREFA_MAKSYMALIZUJ),
                      za = przycisk(&s.p[i], STREFA_ZAMKNIJ);
         k1_log(TAG, "strefa: pasek okna %u (minimalizuj %d,%d, maksymalizuj %d,%d, zamknij %d,%d)", s.p[i].okno,
-               (int)(mi.x + PRZYCISK / 2), (int)(mi.y + PRZYCISK / 2), (int)(ma.x + PRZYCISK / 2),
-               (int)(ma.y + PRZYCISK / 2), (int)(za.x + PRZYCISK / 2), (int)(za.y + PRZYCISK / 2));
+               (int)(mi.x + mi.w / 2), (int)(mi.y + mi.h / 2), (int)(ma.x + ma.w / 2), (int)(ma.y + ma.h / 2),
+               (int)(za.x + za.w / 2), (int)(za.y + za.h / 2));
     }
     s.strefa_okno = i;
     s.strefa_przycisk = przyc;

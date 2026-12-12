@@ -183,8 +183,9 @@ static void przestaw_tryb(void)
         struct pow *p = &s.p[i];
         if (!p->uzyta || p->rodzaj != K1_POW_OKNO)
             continue;
-        p->x = p->x > s.W - 80 ? (s.W - p->w > 0 ? s.W - p->w : 0) : p->x;
-        p->y = p->y > s.H - 48 ? (s.H - p->h > K1_PASEK_GORNY ? s.H - p->h : K1_PASEK_GORNY) : p->y;
+        p->x = p->x > s.W - na_ekran(80) ? (s.W - p->w > 0 ? s.W - p->w : 0) : p->x;
+        p->y = p->y > s.H - na_ekran(48) ? (s.H - p->h > na_ekran(K1_PASEK_GORNY) ? s.H - p->h : na_ekran(K1_PASEK_GORNY))
+                                         : p->y;
     }
     s.nowe.n = s.buf[0].brud.n = s.buf[1].brud.n = 0;
     s.buf[0].ma_kursor = s.buf[1].ma_kursor = 0;
@@ -236,10 +237,7 @@ static void start(void)
     t0 = k1_teraz();
     if (przygotuj_tlo() != 0)
         k1_koniec(TAG, "brak pamięci na tło");
-    k1_rysuj_kursor(s.kursor[0], 0);
-    k1_rysuj_kursor(s.kursor[1], 1);
-    for (i = 0; i < 4; i++) /* 0.10.5 step 4: the grips of a zone's frame */
-        k1_rysuj_kursor_rozmiar(s.kursor_rozm[i], K1_KURSOR_POZIOMO + i);
+    kursor_przygotuj(); /* also the grips of a zone's frame (0.10.5 step 4); 0.21.0 step 6: at the scale */
     for (i = 0; i < 2; i++) {
         if (utworz_bufor(&s.buf[i], s.tryb.hdisplay, s.tryb.vdisplay) != 0)
             k1_koniec(TAG, "nie można utworzyć bufora obrazu");

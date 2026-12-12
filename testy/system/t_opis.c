@@ -6,7 +6,7 @@
  * t_opis_scenariusz (scripts/test-m4.sh: a disk with the serial number "k1-test-opis"): no checks — the description
  * twice a second, logged when it changed, for the script to click by name (testy/qemu/k1qemu.py: q.ekran()); with
  * "k1-test-opis-s<percent>" (scripts/test-skala.sh, 0.21.0, ADR 0089) it also asks ekran for that scale once Kalkulator's
- * window is there:
+ * window is there, and at 150 % starts the test zone when Kalkulator's window comes again (step 6: K1's frame at the scale):
  *   K1-TEST: ekran <n> <part>/<parts>: <record> | <record> | …
  *   record: <kind> <window> <x>,<y>,<w>,<h> <state> <name>   (kind: O window, P panel, B button, W row, K tile,
  *   I icon, Z tab, F field; window: ekran's number, 0 for a panel; state: K1_EL_* bits) */
@@ -171,6 +171,23 @@ static int skala_testowa(int n, int procent, int od_razu)
     return ok;
 }
 
+/* 0.21.0 step 6 (scripts/test-skala.sh at 150 %): after the scale, Kalkulator's window gone and then there again — the
+ * test zone (an ordinary guest; the script closes it on its bar), for K1's frame, the resize and the maximization at the
+ * scale. Once. */
+static void strefa_w_skali(int n)
+{
+    static int etap;
+    int okno = jest(n, K1_EL_OKNO, "Kalkulator");
+    if (etap == 0 && !okno)
+        etap = 1;
+    else if (etap == 1 && okno) {
+        etap = 2;
+        k1_log(TAG, "skala: strefa próbna — %s",
+               zapytaj(k1_komunikat_nowy(K1_KOM_URUCHOM_STREFE, 0, K1_STREFA_PROBNA, 0, 0, 0, 0), NULL, 10) == 0
+                   ? "uruchomiona" : "NIE uruchomiona");
+    }
+}
+
 int t_opis_scenariusz(void)
 {
     static struct k1_opis_el ostatni[K1_OPIS_EKRAN_MAKS];
@@ -199,6 +216,8 @@ int t_opis_scenariusz(void)
                 t_dzwiek_opis(el, n); /* 0.12.0 step 1: scripts/test-dzwiek.sh — the service killed on cue */
             if (skala && skala_testowa(n, skala, od_razu))
                 skala = od_razu = 0;
+            else if (!skala && skala_z_dysku() == 150)
+                strefa_w_skali(n);
         }
         msleep(500);
     }

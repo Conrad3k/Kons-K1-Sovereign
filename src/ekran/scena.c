@@ -288,10 +288,11 @@ static void dodaj_zmiane(struct drm_clip_rect *z, unsigned *n, struct prost r)
  * NULL it receives the changed rectangles (at most MAKS_PROST + 1; *n_zmian must start at 0). */
 void zapisz_klatke(struct bufor *b, struct drm_clip_rect *zmiany, unsigned *n_zmian)
 {
+    struct k1_kursor_wymiary w;
     int k;
     int32_t y;
     if (b->ma_kursor)
-        dodaj(&b->brud, (struct prost){ b->kx, b->ky, K1_KURSOR_SZER, K1_KURSOR_WYS });
+        dodaj(&b->brud, b->kursor);
     for (k = 0; k < b->brud.n; k++) {
         struct prost r = b->brud.r[k];
         for (y = r.y; y < r.y + r.h; y++)
@@ -305,17 +306,17 @@ void zapisz_klatke(struct bufor *b, struct drm_clip_rect *zmiany, unsigned *n_zm
         b->ma_kursor = 0;
         return;
     }
+    w = s.kursor_wym;
+    b->kursor = (struct prost){ s.x - w.hot_x, s.y - w.hot_y, (int32_t)w.szer, (int32_t)w.wys };
     if (s.ksztalt != K1_KURSOR_STRZALKA) { /* 0.10.5 step 4: over a grip of a zone's frame, its hotspot in the middle */
-        b->kx = s.x - K1_KURSOR_SROD_X;
-        b->ky = s.y - K1_KURSOR_SROD_Y;
-        k1_naloz_sprite(&b->obraz, s.kursor_rozm[s.ksztalt - 1], K1_KURSOR_SZER, K1_KURSOR_WYS, b->kx, b->ky);
+        b->kursor.x = s.x - w.srod_x;
+        b->kursor.y = s.y - w.srod_y;
+        k1_naloz_sprite(&b->obraz, s.kursor_rozm[s.ksztalt - 1], w.szer, w.wys, b->kursor.x, b->kursor.y);
     } else {
-        b->kx = s.x - K1_KURSOR_HOT_X;
-        b->ky = s.y - K1_KURSOR_HOT_Y;
-        k1_naloz_sprite(&b->obraz, s.kursor[s.wcisniety ? 1 : 0], K1_KURSOR_SZER, K1_KURSOR_WYS, b->kx, b->ky);
+        k1_naloz_sprite(&b->obraz, s.kursor[s.wcisniety ? 1 : 0], w.szer, w.wys, b->kursor.x, b->kursor.y);
     }
     b->ma_kursor = 1;
-    dodaj_zmiane(zmiany, n_zmian, (struct prost){ b->kx, b->ky, K1_KURSOR_SZER, K1_KURSOR_WYS });
+    dodaj_zmiane(zmiany, n_zmian, b->kursor);
 }
 
 void pokaz(void)

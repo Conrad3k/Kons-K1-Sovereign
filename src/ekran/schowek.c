@@ -95,7 +95,7 @@ void schowek_do_strefy(int i)
     if (zrodlo != 0 && zrodlo != nr) { /* D5: A — from another session: its frame says so for a while */
         notka.i = i, notka.z = zrodlo, notka.do_ = k1_teraz() + NOTKA_S;
         uszkodz_pow(&s.p[i]);
-        uszkodz(s.p[i].x, s.p[i].y - K1_STREFA_TYTUL - 4, s.p[i].w, K1_STREFA_TYTUL + 4);
+        uszkodz(s.p[i].x, s.p[i].y - strefa_nad(), s.p[i].w, strefa_nad());
     }
 }
 
@@ -114,7 +114,7 @@ int schowek_czas_ms(void)
     if (zostalo > 0)
         return (int)(zostalo * 1000.0) + 1;
     if (s.p[notka.i].uzyta)
-        uszkodz(s.p[notka.i].x, s.p[notka.i].y - K1_STREFA_TYTUL - 4, s.p[notka.i].w, K1_STREFA_TYTUL + 4);
+        uszkodz(s.p[notka.i].x, s.p[notka.i].y - strefa_nad(), s.p[notka.i].w, strefa_nad());
     notka.i = -1;
     return -1;
 }

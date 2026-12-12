@@ -7,11 +7,14 @@
 # panele od nowa w pikselach ekranu — górny i dolny pasek, ikony, menu Start, menu pod prawym przyciskiem, okienko paska,
 # ekran zabezpieczeń; w 150 % także Alt+Tab, hasło z formularza ekranu zabezpieczeń, Start → Zablokuj (ekran hasła
 # w skali) i pulpit po odblokowaniu oraz zdjęcie z pendrive'a: miniatura w Plikach i Podgląd w pikselach ekranu (ostre,
-# większe niż okno w pikselach interfejsu), powiększenie, Wybór pliku. Dowody: build/testy/skala-*.log, zrzuty okien build/testy/skala-<skala>-*.png (do obejrzenia
+# większe niż okno w pikselach interfejsu), powiększenie, Wybór pliku przyciskiem „Otwórz…”; ekran w skali (krok 6):
+# strefa próbna (program testowy uruchamia ją, gdy Kalkulator wraca na ekran) — pierwsze okno VMM w skali, ramka K1 (pasek
+# tytułu 60 px, obwódka 5 px), przyciski na pasku, zmiana rozmiaru za róg z zarysem i rozmiarem, maksymalizacja do
+# obszaru roboczego pasków w skali, podwójne kliknięcie, „zamknij”. Dowody: build/testy/skala-*.log, zrzuty okien build/testy/skala-<skala>-*.png (do obejrzenia
 # — wzorców w skali nie ma; okna w 100 % pilnuje test-wzorce.sh). Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
-CZAS=${K1_TEST_CZAS:-900}
+CZAS=${K1_TEST_CZAS:-1500}
 mkdir -p "$TESTY"; rm -f "$TESTY"/skala-*
 export LC_ALL=C.UTF-8 MTOOLS_SKIP_CHECK=1
 r=0
@@ -21,7 +24,7 @@ uruchom() {
     n=$1; shift
     rm -f "$TESTY/skala-$n.log" "$TESTY/skala-$n.sock"
     "$K1_REPO/scripts/uruchom-qemu.sh" --log "$TESTY/skala-$n.log" --monitor "$TESTY/skala-$n.sock" --czas "$CZAS" \
-        --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "$*" &
+        --obraz "$K1_WYNIK/rdzen-test.squashfs" $OPCJE --qemu "$*" &
     QPID=$!
 }
 sprawdz() { # SKALA — scenariusz w Pythonie (niżej) na działającej maszynie
@@ -167,14 +170,120 @@ def pliki_i_podglad():
     q.zrzut_okna("podglad-plus", "Podgląd")
     pisz("0")
     n = q.ile(r"K1-EKRAN: okno \d+ \(wybor\) ")
-    # Ctrl+O, not a click on „Otwórz…” — until step 6 ekran places windows by the bars at 100 %, so the bottom bar at
-    # 150 % covers the bottom of Podgląd's window (its floating bar)
-    pisz("ctrl-o")
+    q.klik_w("Podgląd", "Otwórz…", "przycisk")  # step 6: the window in the work area of the bars at the scale
     if okno_w_skali("Wybór pliku", "wybor", n):
         q.zrzut_okna("wybor", "Wybór pliku")
     zamknij("Wybór pliku")
     zamknij("Podgląd", z_paska=False)
     zamknij("Pliki")
+
+
+TLO_GOSCIA = (0x20, 0x30, 0x4A)  # the test guest's background: K1's frame takes the colour of its top edge (ADR 0086)
+PIASEK = (0xA8, 0x83, 0x4A)  # K1_STREFY: the test zone's colour — the outline while resizing
+STREFA = r"K1-EKRAN: okno (\d+) \(strefa\) (\d+)x(\d+) w (\d+),(\d+)"
+
+
+def blisko(c, w, tol=12):
+    return c is not None and all(abs(a - b) <= tol for a, b in zip(c[:3], w))
+
+
+def strefa_ramka(x, y, w_, h_, T, B):
+    """K1's frame around the picture (x, y, w_, h_): the outline B px wide on each side, the title bar T px above —
+    in the guest's colour inside, something else just outside (the desktop)."""
+    def ok(w, h, px):
+        wew = [(x - B + 1, y + h_ // 2), (x + w_ + B - 2, y + h_ // 2), (x + w_ // 2, y + h_ + B - 2),
+               (x + w_ // 2, y - T - B + 1), (x + w_ // 2, y - T // 2 - 12)]
+        zew = [(x - B - 2, y + h_ // 2), (x + w_ + B + 1, y + h_ // 2), (x + w_ // 2, y + h_ + B + 1),
+               (x + w_ // 2, y - T - B - 2)]
+        return (all(blisko(px(a, b), TLO_GOSCIA) for a, b in wew) and
+                all(not blisko(px(a, b), TLO_GOSCIA) for a, b in zew if 0 <= a < w and 0 <= b < h))
+    return ok
+
+
+def strefa_w_skali():
+    """Step 6: the test zone at 150 % — the VMM's first window, K1's frame in screen px, the buttons on its bar, the resize
+    by the corner (the outline and its size while dragging), the maximization into the work area, back, the close."""
+    T, B = na_ekran(40), na_ekran(3)
+    n = q.ile(STREFA)
+    otworz("Kalkulator", "kalkulator")  # the cue for the test program (t_opis.c)
+    sprawdz("program testowy uruchamia strefę próbną", czekaj(r"K1-TEST: skala: strefa próbna — uruchomiona", czas=60))
+    zamknij("Kalkulator")
+    o = czekaj(STREFA, od=n, czas=600)
+    if not sprawdz("okno strefy próbnej i pierwszy obraz gościa",
+                   o and czekaj(r"K1-STREFA: pierwszy obraz gościa", czas=300), o and o.group(0)):
+        return
+    nr, w_, h_, x, y = (int(o.group(i)) for i in range(1, 6))
+    oczek = (min(W - na_ekran(160), na_ekran(1024)), min(H - na_ekran(32 + 40 + 120), na_ekran(720)))
+    sprawdz(f"pierwsze okno strefy w {S} %: marginesy i największy rozmiar VMM w skali {oczek}", (w_, h_) == oczek,
+            o.group(0))
+    w, h, px = q.zrzut("strefa", gdy=strefa_ramka(x, y, w_, h_, T, B))
+    sprawdz(f"ramka K1 w {S} %: pasek tytułu {T} px nad obrazem, obwódka {B} px (zrzut skala-{S}-strefa)",
+            strefa_ramka(x, y, w_, h_, T, B)(w, h, px))
+    pasek = (rf"K1-EKRAN: strefa: pasek okna {nr} \(minimalizuj (\d+),(\d+), maksymalizuj (\d+),(\d+), "
+             r"zamknij (\d+),(\d+)\)")
+
+    def na_pasek(x, y, w_):
+        k = q.ile(pasek)
+        q.idz(x + w_ // 2, y + 60)
+        q.idz(x + w_ // 3, y - T // 2)
+        return czekaj(pasek, od=k, czas=30)
+
+    p = na_pasek(x, y, w_)
+    b = [int(v) for v in p.groups()] if p else [0] * 6
+    sprawdz(f"przyciski na pasku w {S} %: w pasku nad obrazem, co {na_ekran(32)} px, „zamknij” przy prawej krawędzi",
+            p and all(abs(b[i] - (y - T // 2)) <= 2 for i in (1, 3, 5)) and
+            all(abs(b[i + 2] - b[i] - na_ekran(32)) <= 1 for i in (0, 2)) and x + w_ - na_ekran(40) < b[4] < x + w_,
+            p and p.group(0))
+    roz = rf"K1-EKRAN: okno {nr}: nowy rozmiar (\d+)x(\d+)( \(zmaksymalizowane\))?"
+    gosc = r"K1-GOSC: ekran gościa: nowy rozmiar (\d+)x(\d+)"
+    k = (q.ile(roz), q.ile(gosc))
+    q.idz(x + w_ + 1, y + h_ + 1)  # the corner: K1's grips are na_ekran(3) px on each side of the frame's edge
+    q.przycisk(True)
+    q.idz(x + w_ + 34, y + h_ + 14)
+    fr, fb = x + w_ + 33 + B, y + h_ + 13 + B  # the outline's frame: right and bottom edges
+
+    def zarys(w, h, px):  # the outline in the zone's colour, the size in its dark pill at the bottom right
+        return blisko(px(fr - 3, y + h_ // 2), PIASEK, 30) and blisko(px(fr - na_ekran(28), fb - na_ekran(32)),
+                                                                      (0x2B, 0x25, 0x20), 24)
+    w, h, px = q.zrzut("strefa-zarys", gdy=zarys)
+    sprawdz(f"ciągnięcie rogu: zarys w kolorze sesji i rozmiar w pigułce, w {S} % (zrzut skala-{S}-strefa-zarys)",
+            zarys(w, h, px), str((px(fr - 3, y + h_ // 2), px(fr - na_ekran(28), fb - na_ekran(32)))))
+    q.przycisk(False)
+    r_, g_ = czekaj(roz, od=k[0], czas=30), czekaj(gosc, od=k[1], czas=180)
+    sprawdz("puszczenie: strefa dostaje dokładnie ten rozmiar (+33×13 px ekranu), gość taki wyświetlacz",
+            r_ and g_ and (int(r_.group(1)), int(r_.group(2))) == (w_ + 33, h_ + 13) ==
+            (int(g_.group(1)), int(g_.group(2))), f"{r_ and r_.group(0)} / {g_ and g_.group(0)}")
+    w_, h_ = w_ + 33, h_ + 13
+    p = na_pasek(x, y, w_)
+    ob = r"K1-EKRAN: obszar roboczy (\d+),(\d+) (\d+)x(\d+)"
+    k = (q.ile(roz), q.ile(ob), q.ile(gosc))
+    if p:
+        q.klik(int(p.group(3)), int(p.group(4)))
+    r_, a_, g_ = czekaj(roz, od=k[0], czas=30), czekaj(ob, od=k[1], czas=30), czekaj(gosc, od=k[2], czas=180)
+    a = tuple(int(v) for v in a_.groups()) if a_ else (0, 0, 0, 0)
+    d = q.element("Pasek")
+    sprawdz(f"„maksymalizuj”: obszar roboczy pasków w {S} % — pod górnym paskiem ({na_ekran(32)} px), do dolnego paska",
+            a[:3] == (0, na_ekran(32), W) and d and abs(a[1] + a[3] - d["y"] - na_ekran(16)) <= 1, f"{a}; {krotko(d)}")
+    sprawdz(f"okno zmaksymalizowane: cała szerokość, wysokość obszaru bez paska tytułu ({T} px), gość taki wyświetlacz",
+            r_ and r_.group(3) and (int(r_.group(1)), int(r_.group(2))) == (a[2], a[3] - T) and g_ and
+            (int(g_.group(1)), int(g_.group(2))) == (a[2], a[3] - T), f"{r_ and r_.group(0)} / {g_ and g_.group(0)}")
+
+    def maks(w, h, px):  # its bar right under the top bar, no outline at the sides
+        return blisko(px(W // 2, a[1] + T - 1), TLO_GOSCIA) and not blisko(px(W // 2, a[1] - 2), TLO_GOSCIA)
+    w, h, px = q.zrzut("strefa-maks", gdy=maks)
+    sprawdz(f"zmaksymalizowane: pasek tytułu strefy tuż pod górnym paskiem (zrzut skala-{S}-strefa-maks)", maks(w, h, px))
+    k = (q.ile(roz), q.ile(gosc))
+    q.dwuklik(W // 3, a[1] + T // 2)
+    r_, g_ = czekaj(roz, od=k[0], czas=30), czekaj(gosc, od=k[1], czas=180)
+    sprawdz("podwójne kliknięcie paska: poprzedni rozmiar, gość taki wyświetlacz", r_ and not r_.group(3) and g_ and
+            (int(r_.group(1)), int(r_.group(2))) == (w_, h_) == (int(g_.group(1)), int(g_.group(2))),
+            f"{r_ and r_.group(0)} / {g_ and g_.group(0)}")
+    p = na_pasek(x, y, w_)
+    if p:
+        q.klik(int(p.group(5)), int(p.group(6)))
+    sprawdz("„zamknij” na pasku: okno strefy znika, maszyna kończy się",
+            p and czekaj(rf"K1-EKRAN: okno {nr} zamknięte", czas=60) and
+            czekaj(r"K1-STREFA: strefa 1: koniec — gość zakończył pracę", czas=240))
 
 
 def na_ekranie(e):
@@ -306,6 +415,7 @@ if S == 150:
     przelacznik_okien()
     pozostale()
     pliki_i_podglad()
+    strefa_w_skali()
     haslo_i_zablokuj()
 else:
     if otworz("Pliki", "pliki"):
@@ -357,10 +467,18 @@ skala() {
     sprawdz "$s"
     rm -f "$DANE" "$ZNAK"
 }
-# 150 %: 1920×1200 (QEMU's VGA: its preferred mode, memory for two buffers), every application and the stick
+# 150 %: 1920×1200 (QEMU's VGA: its preferred mode, memory for two buffers), every application and the stick; the test
+# zone (0.21.0 step 6) wants K1's memory of test-strefa and, on a runner with KVM but without nested virtualization,
+# the emulated one
+OPCJE="--pamiec 1088"
+if [ -w /dev/kvm ]; then
+    grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested ||
+        OPCJE="$OPCJE --emulacja"
+fi
 skala 150 1920x1200 -device qemu-xhci,id=xhci -drive if=none,id=pendrive,file="$PEN",format=raw \
     -device usb-storage,id=pen,bus=xhci.0,drive=pendrive
 # 125 % (the 4 px grid on 5 screen px) and 75 % (on 3): Ustawienia, Notatki, Pliki
+OPCJE=
 skala 125 1920x1080
 skala 75 1280x800
 rm -f "$PEN"

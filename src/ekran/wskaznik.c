@@ -56,9 +56,10 @@ static void ruch_wskaznika(void)
     }
     if (s.ciagniete >= 0) {
         struct pow *p = &s.p[s.ciagniete];
-        int32_t nx = s.x - s.ciag_dx, ny = s.y - s.ciag_dy, gora = K1_PASEK_GORNY + (okno_strefy(p) ? strefa_nad() : 0);
-        nx = nx < 80 - p->w ? 80 - p->w : (nx > s.W - 80 ? s.W - 80 : nx);
-        ny = ny < gora ? gora : (ny > s.H - 48 ? s.H - 48 : ny);
+        int32_t nx = s.x - s.ciag_dx, ny = s.y - s.ciag_dy, zostaje = na_ekran(80), dol = s.H - na_ekran(48),
+                gora = na_ekran(K1_PASEK_GORNY) + (okno_strefy(p) ? strefa_nad() : 0);
+        nx = nx < zostaje - p->w ? zostaje - p->w : (nx > s.W - zostaje ? s.W - zostaje : nx);
+        ny = ny < gora ? gora : (ny > dol ? dol : ny);
         if (nx != p->x || ny != p->y) {
             uszkodz_pow(p);
             p->x = nx;

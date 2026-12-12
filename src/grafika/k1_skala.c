@@ -43,9 +43,14 @@ static int32_t podloga(int64_t a, int64_t b)
     return (int32_t)(a >= 0 ? a / b : -((-a + b - 1) / b));
 }
 
+int32_t k1_na_ekran_w(int32_t v, int procent)
+{
+    return procent == 100 ? v : podloga((int64_t)v * procent + 50, 100);
+}
+
 int32_t k1_na_ekran(int32_t v)
 {
-    return skala == 100 ? v : podloga((int64_t)v * skala + 50, 100);
+    return k1_na_ekran_w(v, skala);
 }
 
 float k1_na_ekran_f(float v)
@@ -54,9 +59,14 @@ float k1_na_ekran_f(float v)
 }
 
 /* The smallest x with round(x · s) >= v: x >= (v - 1/2) / s, i.e. ceil((200 v - 100) / 2S). */
+int32_t k1_na_interfejs_w(int32_t v, int procent)
+{
+    return procent == 100 ? v : podloga((int64_t)v * 200 - 100 + 2 * procent - 1, 2 * procent);
+}
+
 int32_t k1_na_interfejs(int32_t v)
 {
-    return skala == 100 ? v : podloga((int64_t)v * 200 - 100 + 2 * skala - 1, 2 * skala);
+    return k1_na_interfejs_w(v, skala);
 }
 
 /* Interface pixel x covers the screen pixels [round(x · s), round((x + 1) · s)); v lies in the largest x with
