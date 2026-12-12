@@ -40,5 +40,7 @@ void przeciaganie(void); /* 0.11.0 step 4 */
 void ochrona(void);
 /* test_komunikat_muzyka.c (0.17.5) */
 void muzyka(void);
+/* test_komunikat_skala.c (0.21.0 step 3) */
+void skala(void);
 
 #endif

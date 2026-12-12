@@ -24,7 +24,8 @@ const struct k1_motyw *k1_motyw(int c)
 
 void k1_ramka_okna(struct k1_obraz *o, const struct k1_motyw *m, const char *tytul, int aktywne, int najechany)
 {
-    float w = (float)o->szer, h = (float)o->wys;
+    /* the whole image, exactly (ADR 0089: its interface size times the scale is its size in screen px) */
+    float w = (float)o->szer * 100.0f / (float)k1_skala(), h = (float)o->wys * 100.0f / (float)k1_skala();
     float bx = w - MARGINES_PRZ - PRZYCISK, by = (K1_OKNO_TYTUL - PRZYCISK) / 2.0f;
     k1_wyczysc(o, 0);
     k1_zaokraglony(o, 0, 0, w, h, K1_OKNO_PROMIEN, k1_kolor(m->tlo, 255));

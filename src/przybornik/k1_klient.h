@@ -2,7 +2,13 @@
  *
  * fd 3 is the channel to ekran (from the supervisor). A surface is a sealed memfd with two halves
  * (premultiplied ARGB, w×h each): the client draws into the half ekran is not showing, commits it
- * and waits for RAMKA before drawing again. */
+ * and waits for RAMKA before drawing again.
+ *
+ * The scale (ADR 0089, 0.21.0 step 3): ekran counts in screen px, a client that draws at a scale in interface px. The
+ * client applies the scale that comes with WITAJ (K1_UST_SKALA_EKRANU just before it) and converts here, in both
+ * directions: sizes, positions and rectangles of the messages, surfaces (their memory in screen px), the elements of
+ * the screen's description. Only the roles that lay out at a scale do (an application; a zone's window and the test
+ * client never: always 100 %). */
 #ifndef K1_KLIENT_H
 #define K1_KLIENT_H
 
@@ -15,7 +21,8 @@
 
 struct k1_klient {
     int fd;
-    int32_t szer_ekranu, wys_ekranu;
+    int32_t szer_ekranu, wys_ekranu; /* interface px (the whole screen covered) */
+    int32_t szer_px, wys_px;         /* screen px, as in WITAJ */
     int32_t hz_ekranu; /* 0.20.11: the screen's refresh (WITAJ e; 0 unknown) */
     int rola, aplikacja;
     int ustawienia[K1_UST_MAKS + 1];
@@ -25,12 +32,14 @@ struct k1_klient {
     } tryby[K1_TRYBY_MAKS + 1]; /* screen modes (Ustawienia only), 1..n_trybow */
     int n_trybow, zalecany; /* zalecany: the preferred mode (1..n_trybow, 0: unknown) */
     int nowy_rozmiar;           /* WITAJ with a new screen size arrived (cleared by the client) */
+    int nowa_skala;             /* 0.21.0 step 3: WITAJ with a new scale arrived — surfaces again (cleared by the client) */
 };
 
 struct k1_el_tab; /* k1_opis_klient.c (0.10.2 step 2): its elements for the screen's description, NULL: none */
 struct k1_powierzchnia {
     uint32_t id;
-    int32_t szer, wys;
+    int32_t szer, wys;       /* interface px */
+    int32_t szer_px, wys_px; /* screen px: its memory, the image to draw into */
     uint32_t *pamiec;
     int pokazywana;     /* half ekran shows (-1: none yet) */
     int czeka;          /* commit sent, waiting for RAMKA */

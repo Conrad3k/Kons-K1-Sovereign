@@ -48,7 +48,9 @@ widocznej zmiany), włączenie w kroku 8, wydanie w kroku 9.
     [x] krok 1 — plan i ADR 0089
     [x] krok 2 — fundament: skala w przyborniku, czcionki w czterech skalach, automat (tylko w logu i raporcie)
     [x] D1 (kroki co 25 %) i D2 (wzór automatu) — potwierdzone przez właściciela 2026-12-12
-    [ ] krok 3 — klient w pikselach interfejsu (przybornik), przełącznik testowy „k1-test-skala”
+    [x] krok 3 — klient w pikselach interfejsu (przybornik), skala obowiązująca od ekranu, przełącznik testowy
+        „k1-test-opis-skala” (program testowy prosi o 150 %)
+    [ ] krok 4 — aplikacje w skali (wszystkie jedenaście, zrzuty 150 % dla właściciela)
 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
 - Nie działają poprawki.

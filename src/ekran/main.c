@@ -53,6 +53,12 @@ static int32_t odswiezanie(void)
     return s.tryb.vrefresh <= K1_HZ_MAKS ? (int32_t)s.tryb.vrefresh : 0;
 }
 
+void witaj(int kl)
+{
+    wyslij(kl, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, K1_UST_SKALA_EKRANU, s.ust[K1_UST_SKALA_EKRANU], 0, 0, 0));
+    wyslij(kl, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, s.kl[kl].rola, s.kl[kl].apl, odswiezanie()));
+}
+
 /* Control channel from the supervisor: new clients. Returns 0 when it is closed. */
 static int odbierz_sterowanie(void)
 {
@@ -113,7 +119,7 @@ static int odbierz_sterowanie(void)
         return 1;
     }
     k1_log(TAG, "klient %s połączony (uid %d)", nazwa_roli(&s.kl[wolny]), (int)k.c);
-    wyslij(wolny, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, k.a, k.b, odswiezanie()));
+    witaj(wolny);
     if (k.a == K1_ROLA_APLIKACJA && k.b == K1_APL_USTAWIENIA) /* the modes to choose from */
         for (i = 0; i < s.n_trybow; i++)
             wyslij(wolny, k1_komunikat_nowy(K1_KOM_TRYB, (uint32_t)i + 1, s.tryby[i].hdisplay, s.tryby[i].vdisplay,
@@ -187,7 +193,7 @@ static void przestaw_tryb(void)
     skala_loguj();
     for (i = 0; i < MAKS_KLIENTOW; i++)
         if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
-            wyslij(i, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, s.kl[i].rola, s.kl[i].apl, odswiezanie()));
+            witaj(i);
     ustawienie(K1_UST_ROZDZIELCZOSC, s.tryb_nr);
 }
 
@@ -205,6 +211,7 @@ static void start(void)
     s.ust[K1_UST_MOTYW] = 0;
     s.ust[K1_UST_SEKUNDY] = 0;
     s.ust[K1_UST_MYSZ] = 2;
+    s.ust[K1_UST_SKALA_EKRANU] = 100; /* 0.21.0 (ADR 0089): skala.c */
     for (i = 1; i <= K1_TYPY_MAKS; i++) /* the default application of every file type (ADR 0030) */
         s.ust[K1_UST_OTWIERANIE + i - 1] = k1_dok_domyslna(i);
     if (fcntl(FD_STEROWANIE, F_SETFL, O_NONBLOCK) < 0 || fcntl(FD_KARTA, F_GETFD) < 0)

@@ -291,6 +291,8 @@ void ustawienie(int k, int32_t v)
         if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
             wyslij(i, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, k, v, 0, 0, 0));
     ustawienia_zapisz(); /* A new version in skarbiec */
+    if (k == K1_UST_SKALA) /* 0.21.0 step 3 (ADR 0089): the choice is sent, now the scale in force and WITAJ */
+        skala_przestaw();
 }
 
 /* 0.10.2 step 2 (opis.c): the screen's description, and the test client that may only ask for it; a descriptor no

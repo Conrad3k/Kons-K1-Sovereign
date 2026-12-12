@@ -154,7 +154,7 @@ void k1_apl_uruchom(struct k1_apl *a)
     k1_klient_start(&a->k, a->tag);
     k1_pow_utworz(&a->k, &a->okno, 1, a->szer, a->wys, K1_POW_OKNO, 0, 0);
     rysuj(a);
-    k1_log(a->tag, "okno gotowe (%dx%d)", (int)a->szer, (int)a->wys);
+    k1_log(a->tag, "okno gotowe (%dx%d, skala %d %%)", (int)a->szer, (int)a->wys, k1_skala());
     for (;;) {
         struct pollfd p[1 + K1_APL_KANALY];
         struct k1_komunikat m;
@@ -183,6 +183,11 @@ void k1_apl_uruchom(struct k1_apl *a)
                 continue;
             }
             komunikat(a, &m);
+        }
+        if (a->k.nowa_skala) { /* 0.21.0 step 3 (ADR 0089): the window again, in its size at the new scale */
+            a->k.nowa_skala = 0;
+            k1_pow_zamien(&a->k, &a->okno, a->szer, a->wys);
+            k1_log(a->tag, "okno w skali %d %% (%dx%d px)", k1_skala(), (int)a->okno.szer_px, (int)a->okno.wys_px);
         }
         if (a->okno.brudna)
             rysuj(a);

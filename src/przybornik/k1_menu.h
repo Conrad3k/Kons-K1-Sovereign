@@ -61,7 +61,8 @@ void k1_menu_rysuj(struct k1_obraz *o, const struct k1_motyw *mt, const struct k
 void k1_menu_el(const struct k1_menu *m, int32_t x, int32_t y);
 /* The row to click under (x, y) relative to the body (not a hairline, text, nor a muted row), or -1. */
 int k1_menu_pod(const struct k1_menu *m, int32_t x, int32_t y);
-/* "Otwórz 120,300; Usuń 120,336": the centre of every row to click, the body at (x, y) — the tests click by it. */
+/* "Otwórz 120,300; Usuń 120,336": the centre of every row to click, the body at (x, y) — the tests click by it (in screen
+ * px: at a scale, ADR 0089). */
 void k1_menu_opis(const struct k1_menu *m, int32_t x, int32_t y, char *buf, size_t n);
 
 /* Where the body goes: at the pointer (px, py), to the left of it / above it when it would leave the area w × h. */

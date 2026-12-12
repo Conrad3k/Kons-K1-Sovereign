@@ -230,8 +230,8 @@ void k1_menu_opis(const struct k1_menu *m, int32_t x, int32_t y, char *buf, size
         int w;
         if (m->p[i].styl != K1_MS_WIERSZ || m->p[i].wyszarzona)
             continue;
-        w = snprintf(buf + d, n - d, "%s%s %d,%d", d ? "; " : "", m->p[i].tekst, (int)(x + m->szer / 2),
-                     (int)(y + k1_menu_y(m, i) + K1_MENU_WIERSZ / 2 - 2));
+        w = snprintf(buf + d, n - d, "%s%s %d,%d", d ? "; " : "", m->p[i].tekst, (int)k1_na_ekran(x + m->szer / 2),
+                     (int)k1_na_ekran(y + k1_menu_y(m, i) + K1_MENU_WIERSZ / 2 - 2)); /* screen px (ADR 0089) */
         if (w < 0 || (size_t)w >= n - d) {
             buf[d] = '\0';
             return;

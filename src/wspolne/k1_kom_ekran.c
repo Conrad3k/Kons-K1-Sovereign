@@ -4,6 +4,7 @@
 #include "k1_dzwiek.h"
 #include "k1_opis.h"
 #include "k1_schowek.h"
+#include "k1_skala.h"
 #include "k1_uslugi.h"
 
 static int powierzchnia(uint32_t obiekt)
@@ -41,8 +42,12 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return w(wartosc, 0, 1);
     case K1_UST_ROZDZIELCZOSC:
         return w(wartosc, 1, K1_TRYBY_MAKS);
+    case K1_UST_SKALA: /* 0.21.0 (ADR 0089): 0 automatic */
+        return wartosc == 0 || k1_skala_jest(wartosc);
+    case K1_UST_SKALA_EKRANU:
+        return k1_skala_jest(wartosc);
     default: /* the default application of a file type: one that opens it */
-        return w(klucz, K1_UST_OTWIERANIE, K1_UST_MAKS) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
+        return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }
 }
 
@@ -142,9 +147,9 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_MINIMALIZUJ_OKNO:
     case K1_KOM_ZAMKNIJ_OKNO:
         return kier == K1_KIER_DO_EKRANU && k->obiekt != 0 && zera(k, 0);
-    case K1_KOM_USTAW: /* whether ekran keeps a photo is not a setting anyone sets */
+    case K1_KOM_USTAW: /* what ekran says of itself (a photo kept, a test client, the scale in force) nobody sets */
         return kier == K1_KIER_DO_EKRANU && k->obiekt == 0 && k->a != K1_UST_ZDJECIE && k->a != K1_UST_OPIS &&
-               k1_ustawienie_poprawne(k->a, k->b) && zera(k, 2);
+               k->a != K1_UST_SKALA_EKRANU && k1_ustawienie_poprawne(k->a, k->b) && zera(k, 2);
     case K1_KOM_OPIS: /* 0.10.2 step 2 (ADR 0045) */
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, K1_OPIS_MAKS) && zera(k, 1);
     case K1_KOM_OPIS_PYTANIE:

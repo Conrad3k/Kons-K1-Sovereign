@@ -17,9 +17,57 @@
 #define MFD_NOEXEC_SEAL 0x0008U
 #endif
 
+/* 0.21.0 step 3 (ADR 0089): the roles that lay out in interface px — the applications. The shell and logowanie follow
+ * in step 5 of the plan; a zone's window and the test client count in screen px. */
+static int w_skali(int rola)
+{
+    return rola == K1_ROLA_APLIKACJA;
+}
+
+/* A message from ekran in interface px: sizes cover the screen, positions land in the interface pixel drawn there. */
+static void od_ekranu(struct k1_komunikat *m)
+{
+    switch (m->typ) {
+    case K1_KOM_WITAJ:
+        m->a = k1_na_interfejs(m->a);
+        m->b = k1_na_interfejs(m->b);
+        break;
+    case K1_KOM_WSKAZNIK:
+    case K1_KOM_PRZEWIN:
+    case K1_KOM_UPUSZCZANIE:
+        m->a = k1_punkt_interfejsu(m->a);
+        m->b = k1_punkt_interfejsu(m->b);
+        break;
+    default:
+        break;
+    }
+}
+
+/* WITAJ: the role, the scale that came just before it, the screen's size. */
+static void witaj(struct k1_klient *k, struct k1_komunikat *m)
+{
+    int stara = k1_skala();
+    if (k1_skala_ustaw(w_skali(m->c) ? k->ustawienia[K1_UST_SKALA_EKRANU] : 100) != 0)
+        k1_skala_ustaw(100); /* none came: 100 % */
+    k->rola = m->c;
+    k->aplikacja = m->d;
+    k->nowa_skala = k->szer_px != 0 && k1_skala() != stara;
+    k->nowy_rozmiar = k->szer_px != 0 && (k->szer_px != m->a || k->wys_px != m->b || k->nowa_skala);
+    k->szer_px = m->a;
+    k->wys_px = m->b;
+    od_ekranu(m);
+    k->szer_ekranu = m->a;
+    k->wys_ekranu = m->b;
+    k->hz_ekranu = m->e;
+}
+
 void k1_wyslij(struct k1_klient *k, struct k1_komunikat m)
 {
     int i;
+    if (m.typ == K1_KOM_PRZESUN) { /* a panel's place, in screen px (ADR 0089) */
+        m.a = k1_na_ekran(m.a);
+        m.b = k1_na_ekran(m.b);
+    }
     for (i = 0; i < 200; i++) {
         if (k1_kanal_wyslij(k->fd, &m, sizeof m, -1) == 0)
             return;
@@ -75,12 +123,10 @@ int k1_odbierz_fd(struct k1_klient *k, struct k1_powierzchnia **pow, int n, stru
                     pow[i]->czeka = 0;
         if (m->typ == K1_KOM_USTAWIENIE)
             ustaw(k, m, pow, n);
-        if (m->typ == K1_KOM_WITAJ) {
-            k->nowy_rozmiar = k->szer_ekranu != 0 && (k->szer_ekranu != m->a || k->wys_ekranu != m->b);
-            k->szer_ekranu = m->a;
-            k->wys_ekranu = m->b;
-            k->hz_ekranu = m->e;
-        }
+        if (m->typ == K1_KOM_WITAJ)
+            witaj(k, m);
+        else
+            od_ekranu(m);
         if (m->typ == K1_KOM_TRYB) {
             k->tryby[m->obiekt].szer = m->a;
             k->tryby[m->obiekt].wys = m->b;
@@ -107,12 +153,8 @@ void k1_klient_start(struct k1_klient *k, const char *tag)
         struct k1_komunikat m;
         struct pollfd p = { k->fd, POLLIN, 0 };
         poll(&p, 1, 10);
-        while (k1_odbierz(k, NULL, 0, &m)) {
-            if (m.typ == K1_KOM_WITAJ) {
-                k->rola = m.c;
-                k->aplikacja = m.d;
-            }
-        }
+        while (k1_odbierz(k, NULL, 0, &m))
+            ;
     }
     if (k->szer_ekranu == 0)
         k1_koniec(tag, "ekran nie odpowiedział");
@@ -135,19 +177,33 @@ static int pamiec_powierzchni(struct k1_klient *k, size_t rozmiar, uint32_t **me
     return fd;
 }
 
+/* The size of a surface (ADR 0089): in screen px its memory; in interface px what covers it exactly. */
+static void rozmiar_pow(struct k1_powierzchnia *p, int32_t szer, int32_t wys)
+{
+    p->szer_px = k1_na_ekran(szer);
+    p->wys_px = k1_na_ekran(wys);
+    p->szer = k1_na_interfejs(p->szer_px);
+    p->wys = k1_na_interfejs(p->wys_px);
+}
+
+static size_t bajty_pow(const struct k1_powierzchnia *p)
+{
+    return (size_t)p->szer_px * (size_t)p->wys_px * 4u * 2u;
+}
+
 void k1_pow_utworz(struct k1_klient *k, struct k1_powierzchnia *p, uint32_t id, int32_t szer, int32_t wys, int rodzaj,
                    int32_t x, int32_t y)
 {
-    size_t rozmiar = (size_t)szer * (size_t)wys * 4u * 2u;
-    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, id, szer, wys, rodzaj,
-                                              rodzaj == K1_POW_PANEL || rodzaj == K1_POW_ZABEZPIECZENIA ? x : 0,
-                                              rodzaj == K1_POW_PANEL || rodzaj == K1_POW_ZABEZPIECZENIA ? y : 0);
+    int panel = rodzaj == K1_POW_PANEL || rodzaj == K1_POW_ZABEZPIECZENIA;
+    struct k1_komunikat m;
     uint32_t *mem;
-    int fd = pamiec_powierzchni(k, rozmiar, &mem);
+    int fd;
     memset(p, 0, sizeof *p);
+    rozmiar_pow(p, szer, wys);
+    m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, id, p->szer_px, p->wys_px, rodzaj, panel ? k1_na_ekran(x) : 0,
+                          panel ? k1_na_ekran(y) : 0);
+    fd = pamiec_powierzchni(k, bajty_pow(p), &mem);
     p->id = id;
-    p->szer = szer;
-    p->wys = wys;
     p->pamiec = mem;
     p->pokazywana = -1;
     p->brudna = 1;
@@ -163,10 +219,10 @@ struct k1_obraz *k1_pow_rysuj(struct k1_powierzchnia *p)
         p->brudna = 1;
         return NULL;
     }
-    p->obraz.px = p->pamiec + (size_t)pol * (size_t)p->szer * (size_t)p->wys;
-    p->obraz.szer = (uint32_t)p->szer;
-    p->obraz.wys = (uint32_t)p->wys;
-    p->obraz.krok = (uint32_t)p->szer;
+    p->obraz.px = p->pamiec + (size_t)pol * (size_t)p->szer_px * (size_t)p->wys_px;
+    p->obraz.szer = (uint32_t)p->szer_px;
+    p->obraz.wys = (uint32_t)p->wys_px;
+    p->obraz.krok = (uint32_t)p->szer_px;
     k1_el_cel(p);
     return &p->obraz;
 }
@@ -176,9 +232,26 @@ void k1_pow_zatwierdz(struct k1_klient *k, struct k1_powierzchnia *p)
     k1_pow_zatwierdz_obszar(k, p, 0, 0, 0, 0);
 }
 
+/* A changed rectangle in screen px (ADR 0089): its rounded edges and one pixel more around (smoothed edges, text),
+ * within the surface; nothing left of it — the whole surface (w = h = 0). */
+static void obszar_px(const struct k1_powierzchnia *p, int32_t *x, int32_t *y, int32_t *w, int32_t *h)
+{
+    int32_t x0 = k1_na_ekran(*x) - 1, y0 = k1_na_ekran(*y) - 1, x1 = k1_na_ekran(*x + *w) + 1,
+            y1 = k1_na_ekran(*y + *h) + 1;
+    x0 = x0 < 0 ? 0 : x0;
+    y0 = y0 < 0 ? 0 : y0;
+    x1 = x1 > p->szer_px ? p->szer_px : x1;
+    y1 = y1 > p->wys_px ? p->wys_px : y1;
+    if (x1 <= x0 || y1 <= y0)
+        x0 = y0 = x1 = y1 = 0;
+    *x = x0, *y = y0, *w = x1 - x0, *h = y1 - y0;
+}
+
 void k1_pow_zatwierdz_obszar(struct k1_klient *k, struct k1_powierzchnia *p, int32_t x, int32_t y, int32_t w, int32_t h)
 {
     int pol = p->pokazywana == 0 ? 1 : 0;
+    if (w > 0 && h > 0 && k1_skala() != 100)
+        obszar_px(p, &x, &y, &w, &h);
     k1_opis_wyslij(k, p); /* 0.10.2 step 2: only while ekran asks, and only a changed table */
     k1_wyslij(k, k1_komunikat_nowy(K1_KOM_ZATWIERDZ, p->id, pol, x, y, w, h));
     p->pokazywana = pol;
@@ -188,18 +261,23 @@ void k1_pow_zatwierdz_obszar(struct k1_klient *k, struct k1_powierzchnia *p, int
 
 void k1_pow_zamien(struct k1_klient *k, struct k1_powierzchnia *p, int32_t szer, int32_t wys)
 {
-    size_t rozmiar = (size_t)szer * (size_t)wys * 4u * 2u;
-    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, p->id, szer, wys, K1_POW_OKNO, 0, 1);
+    struct k1_powierzchnia nowa = { 0 };
+    struct k1_komunikat m;
     uint32_t *mem;
-    int fd = pamiec_powierzchni(k, rozmiar, &mem);
+    int fd;
+    rozmiar_pow(&nowa, szer, wys);
+    m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, p->id, nowa.szer_px, nowa.wys_px, K1_POW_OKNO, 0, 1);
+    fd = pamiec_powierzchni(k, bajty_pow(&nowa), &mem);
     if (k1_kanal_wyslij(k->fd, &m, sizeof m, fd) != 0)
         k1_koniec(k->tag, "nowa powierzchnia okna: %s", strerror(errno));
     close(fd);
     if (p->pamiec != NULL)
-        munmap(p->pamiec, (size_t)p->szer * (size_t)p->wys * 4u * 2u);
+        munmap(p->pamiec, bajty_pow(p));
     p->pamiec = mem;
-    p->szer = szer;
-    p->wys = wys;
+    p->szer = nowa.szer;
+    p->wys = nowa.wys;
+    p->szer_px = nowa.szer_px;
+    p->wys_px = nowa.wys_px;
     p->pokazywana = -1;
     p->czeka = 0; /* a RAMKA of the old one may still come: it says nothing about this one */
     p->brudna = 1;
@@ -210,6 +288,6 @@ void k1_pow_usun(struct k1_klient *k, struct k1_powierzchnia *p)
     k1_opis_usun(p);
     k1_wyslij(k, k1_komunikat_nowy(K1_KOM_USUN, p->id, 0, 0, 0, 0, 0));
     if (p->pamiec != NULL)
-        munmap(p->pamiec, (size_t)p->szer * (size_t)p->wys * 4u * 2u);
+        munmap(p->pamiec, bajty_pow(p));
     memset(p, 0, sizeof *p);
 }
