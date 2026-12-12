@@ -232,7 +232,9 @@ zabijały przeglądarkę; jądro K1 dalej bez swapu — niezmiennik 3 dotyczy ś
 procesorze osobno (S30: szybszy start przeglądarki).
 0.12.0 krok 3 (ADR 0054 T5): **`SOUND`, `SND`, `SND_VIRTIO`** — karta virtio-snd, którą udaje VMM strefy (przeglądarka gra
 przez ALSA); wprost wyłączone opcje „default y” (OSS, timery, `/proc/asound`, stare ioctl, karty PCI/USB/FireWire/x86/SoC,
-sekwencer, zastępcze), żeby robot nie miał pytań (`porownaj-jadro.sh`: 0).
+sekwencer, zastępcze), żeby robot nie miał pytań (`porownaj-jadro.sh`: 0). Od 0.20.18 **`SND_PCM_TIMER`** (wybiera
+`SND_TIMER`, węzeł `/dev/snd/timer`): serwer PulseAudio Discorda (`gosc/pulse.c`) przy karcie virtio-snd (flaga BATCH)
+zawsze prosi o zdarzenia okresu, a libasound otwiera do nich zegar PCM — bez niego wyjście karty nie startowało (ENOENT).
 0.10.0 krok 5: **`EXT4_FS`** — dysk sesji, która pamięta (`/dev/vdb`): ext4 z dziennikiem (przerwane wyłączenie naprawia
 jądro gościa przy montowaniu; `JBD2`, `CRC32` jako biblioteka, bez `CRYPTO`); pusty system plików robi budowa
 (`mke2fs`), w strefie nie ma `mkfs` (ADR 0042 T11).
