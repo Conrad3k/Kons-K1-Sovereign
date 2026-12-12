@@ -19,6 +19,11 @@
 enum k1_skala_nr { K1_SKALE(K1_SKALA_NR) K1_SKALE_LICZBA };
 #undef K1_SKALA_NR
 
+/* Whether `procent` is one of K1_SKALE — in the header, so the message checks (src/wspolne) need no drawing code. */
+#define K1_SKALA_JEST(nr, procent) || p == (procent)
+static inline int k1_skala_jest(int32_t p) { return 0 K1_SKALE(K1_SKALA_JEST); }
+#undef K1_SKALA_JEST
+
 /* Sets the scale of this process: one of K1_SKALE; anything else is refused (-1, the scale stays). */
 int k1_skala_ustaw(int procent);
 /* The scale of this process in percent: 100 until set. */
@@ -32,7 +37,11 @@ int k1_skala_nr_z(int procent);
 int32_t k1_na_ekran(int32_t v);
 /* Interface px → screen px, exactly: v · s (a position or a length that is not an edge: a centre, a radius). */
 float k1_na_ekran_f(float v);
-/* Screen px → interface px: round(v / s) (a pointer position, the width of a text drawn on the screen). */
+/* Screen px → interface px, a length: the shortest interface length that covers v screen px when drawn (the screen's
+ * size, the width of a text drawn on the screen). At 100 %… 150 % the exact inverse of k1_na_ekran where there is one. */
 int32_t k1_na_interfejs(int32_t v);
+/* Screen px → interface px, a position: the interface pixel drawn over screen pixel v (a pointer). Always inside a
+ * surface of interface width w for 0 <= v < k1_na_ekran(w), and exactly what the drawing functions put there. */
+int32_t k1_punkt_interfejsu(int32_t v);
 
 #endif

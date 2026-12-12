@@ -205,7 +205,7 @@ wywołań i odrzuconych komunikatów; tekstów, haseł, nazw plików i sieci nie
 | Skrypt | Starty | Co sprawdza |
 |---|---|---|
 | `test-m1.sh` | `start`, `testy-w-systemie`, 7 negatywnych (z KVM równolegle) | start z dm-verity aż do pulpitu, brak baterii; testy w systemie (warstwa 5) z restartem ekranu i kontrolowanym wyłączeniem; NEGATYWNE: brak dysku, dysk bez obrazu, obraz bez init, zły `k1.rdzen` (pozostałe przypadki parametru — `test_cmdline`), brak skrótu, zły skrót, jeden bajt obrazu zmieniony — każdy kończy się komunikatem i wyłączeniem, bez paniki |
-| `test-m4.sh` | `pulpit` (od 0.10.2 obraz testowy z opisem ekranu — klika po nazwach), `ponownie`, `haslo`, `iso-bios` | kursor, mysz i klawiatura (dawny `test-m2.sh`: ruch, strzałki, przycisk, brak śladu); pulpit (ikony, menu pod prawym przyciskiem, przypinanie, przeciąganie na pasku i pulpicie), menu Start, okienko sesji (0.10.1 krok 4: Start → Przeglądarka — kafelki Ogólnej, Banku i Prywatnej z kropką w kolorze sesji, zrzut `m4-1f-okienko-sesji`; „Anuluj” nie uruchamia strefy), Notatki (polskie znaki, dwie notatki), Zegar, Ustawienia (ciemny motyw, tapeta, rozdzielczość; 0.10.1 krok 4: Przeglądarka w obu motywach — trzy karty sesji, rząd pikseli między kartami w kolorze tła okna, czyli opis nie wchodzi na następną kartę; zrzuty `m4-5c-przegladarka-jasny`, `-ciemny`), Zasoby, Kalkulator, minimalizacja, Start → Wyłącz; 0.10.5 krok 6: **Przeglądarka na pasku i pulpicie** (przy pierwszym
+| `test-m4.sh` | `pulpit` (od 0.10.2 obraz testowy z opisem ekranu — klika po nazwach), `skala` (0.21.0), `ponownie`, `haslo`, `iso-bios` | kursor, mysz i klawiatura (dawny `test-m2.sh`: ruch, strzałki, przycisk, brak śladu); pulpit (ikony, menu pod prawym przyciskiem, przypinanie, przeciąganie na pasku i pulpicie), menu Start, okienko sesji (0.10.1 krok 4: Start → Przeglądarka — kafelki Ogólnej, Banku i Prywatnej z kropką w kolorze sesji, zrzut `m4-1f-okienko-sesji`; „Anuluj” nie uruchamia strefy), Notatki (polskie znaki, dwie notatki), Zegar, Ustawienia (ciemny motyw, tapeta, rozdzielczość; 0.10.1 krok 4: Przeglądarka w obu motywach — trzy karty sesji, rząd pikseli między kartami w kolorze tła okna, czyli opis nie wchodzi na następną kartę; zrzuty `m4-5c-przegladarka-jasny`, `-ciemny`), Zasoby, Kalkulator, minimalizacja, Start → Wyłącz; 0.10.5 krok 6: **Przeglądarka na pasku i pulpicie** (przy pierwszym
 starcie przypięta i na pulpicie; z menu Start odpięta i przypięta — wraca na koniec, usunięta z pulpitu i dodana; kliknięcie
 przypiętej ikony, podwójne kliknięcie ikony pulpitu i „Otwórz” w jej menu — okienko sesji; zrzut `m4-1g-przegladarka`),
 **Alt+Tab** (trzy okna: przytrzymany Alt i dwa Tab — przełącznik z kafelkami od ostatnio używanego, wybrane trzecie, zrzut
@@ -242,6 +242,11 @@ kółkiem nad menu, aż element jest w opisie (`q.przewin_do(okno, nazwa)` — w
 widoczne). Nazwy paneli powłoki: „Pasek”, „Pasek górny” (0.10.2 krok 3: „Dźwięk”, miejsce zmienne „Stan i zegar”; 0.11.8: też „Sieć”, „Bateria”), „Okienko paska” (0.11.8), „Menu Start”, „Pulpit” (ikony: nazwy
 aplikacji, „Kosz”, „plik N”), „Menu” (menu pod prawym przyciskiem), „Okienko” (okienka pulpitu: „sesja N”, „Anuluj”);
 okno aplikacji — jej tytuł (przyciski przybornika, „Minimalizuj”, „Zamknij”, sekcje i segmenty jako zakładki).
+**Skala w testach (0.21.0 krok 3, ADR 0089).** Dysk-znak `k1-test-opis-skala` (opis ekranu jak `k1-test-opis`): program
+testowy, gdy w opisie pojawi się okno Kalkulatora, łączy się z ekranem jako Ustawienia i prosi o 150 % (`USTAW`
+`K1_UST_SKALA`). Przebieg `skala` w `test-m4.sh` daje maszynie ekran 1920×1200 (`-global VGA.xres=1920 -global
+VGA.yres=1200 -global VGA.vgamem_mb=64`) i klika po nazwach przy 150 % — opis ekranu jest zawsze w pikselach ekranu, więc
+`klik_w` działa bez zmian; zrzuty `m4-skala-*.png`.
 **Położenia z logu zostają** tam, gdzie opis ich nie daje: listy plików i notatek (nazwy to treść użytkownika),
 przyciski Kalkulatora, przesuwanie okien, pasek okna strefy (rysuje go ekran). Od 0.10.7 krok 2 tryby ekranu
 („1280 × 800”, przycisk) i karty tapet („Zmierzch”, kafelek) są w opisie. Sekcje Ustawień w skryptach bez opisu: wiersz

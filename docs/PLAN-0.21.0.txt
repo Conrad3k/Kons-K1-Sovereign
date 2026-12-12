@@ -77,7 +77,7 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          k1_skala_auto + test_skala_auto, wiersz w logu ekranu i dział „Ekrany” w raporcie. Przy 100 % stary i nowy kod
          rysują te same piksele (tapety, kształty, wszystkie ikony, tekst, znak, kursory — porównane bajt w bajt).
          Przy okazji: k1_tekst z max_szer węższym niż „…” rysował cały tekst poza ramką — teraz nic.
-  [ ] 3. Klient w pikselach interfejsu (przybornik).
+  [x] 3. Klient w pikselach interfejsu (przybornik).
          - k1_klient: WITAJ (rozmiar ekranu), WSKAZNIK, PRZEWIN, UPUSZCZANIE → piksele interfejsu; powierzchnie,
            ZATWIERDZ, PRZESUN, k1_pow_zamien, elementy opisu ekranu (ADR 0045) → piksele ekranu.
          - k1_aplikacja: okno w pikselach interfejsu; nowa skala → okno wymienione (k1_pow_zamien) i narysowane od nowa;
@@ -86,6 +86,20 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
            żeby kroki 3–7 dało się sprawdzić, zanim skala się włączy.
          Testy: test_przybornik (przeliczanie w obie strony, zaokrąglenia), test-m4 — nowy przebieg „skala” (Kalkulator
          i Notatki klikane po nazwach przy 150 %), test-wzorce bez zmian.
+         Zrobione inaczej niż wyżej (prościej i bliżej kroku 8): klucze K1_UST_SKALA (wybór, tylko od Ustawień) i
+         K1_UST_SKALA_EKRANU (obowiązująca, tylko od ekranu, zawsze tuż przed WITAJ) weszły już teraz; wybór nie jest
+         zapisywany, a „automatycznie” znaczy na razie 100 %. Przełącznik testowy: dysk-znak „k1-test-opis-skala” —
+         program testowy prosi ekran o 150 % (USTAW jako Ustawienia), gdy na ekranie jest okno Kalkulatora; ekran
+         1920 × 1200 daje QEMU (VGA xres / yres), nie ekran. Skalę stosują tylko aplikacje (rola APLIKACJA): k1_klient
+         (witaj, od_ekranu, rozmiar_pow, obszar_px), k1_na_interfejs (najkrótsza długość, która pokrywa piksele ekranu)
+         i nowe k1_punkt_interfejsu (piksel interfejsu pod pikselem ekranu — zawsze w powierzchni), ekran skala.c
+         (skala_przestaw, okna `po_skali` — jedna zamiana w dowolnym rozmiarze), opis sprawdzany w nowym rozmiarze, gdy
+         zamiana czeka na zatwierdzenie. k1_menu, k1_przeciaganie, k1_wycinek i k1_prz_okienko rysują w pikselach
+         interfejsu od kroku 2 — nic do zmiany; położenia w logach aplikacji („układ”) — krok 4.
+         Testy: test_przybornik (każda skala: długość pokrywa, punkt zgodny z rysowaniem i w powierzchni),
+         test_komunikat (skala), fuzz_komunikat, test-m1 12/12, test-wzorce zgodne co do piksela, test-m4 152/152
+         (przebieg „skala”: okno Kalkulatora wymienione na 540 px, 1 + 2 = 3 i „Zamknij” po nazwach, Notatki od razu
+         w 150 % z tekstem na miejscu; zrzuty m4-skala-1-kalkulator, m4-skala-2-notatki).
   [ ] 4. Aplikacje w skali: przegląd wszystkich jedenastu (Zegar, Notatki, Ustawienia, Zasoby, Instalator,
          Kalkulator, Pliki, Wybór pliku, Podgląd, Sklep, Muzyka) — szer/wys obrazu zamiast pikseli interfejsu,
          zdjęcia, miniatury i wykresy w pikselach ekranu (ostrzej przy 150 %), okna wymiarowane względem ekranu.
@@ -107,7 +121,8 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          wyboru pliku na miejscu: K1_EKRAN=… scripts/stanowisko.sh), test-sklep.
   [ ] 8. Ustawienia → Ekran: „Rozdzielczość” i „Skala” z listy rozwijanej, włączenie (szkice najpierw — D3).
          - K1_UST_SKALA (wybór: 0 automatycznie, 75, 100, 125, 150) od Ustawień; K1_UST_SKALA_EKRANU (obowiązująca)
-           od ekranu; WITAJ od nowa po zmianie; zapis w skarbcu razem z ustawieniami ekranu (stary zapis czytany dalej).
+           od ekranu; WITAJ od nowa po zmianie (te trzy są od kroku 3); zapis w skarbcu razem z ustawieniami ekranu
+           (stary zapis czytany dalej); „automatycznie” = k1_skala_auto zamiast 100 %.
          - Skala automatyczna włączona dla wszystkich; kroki za duże dla ekranu nieaktywne.
          - Zrzuty wzorcowe 125 % i 150 % kilku okien (Ustawienia, Kalkulator, menu Start) — po „OK” właściciela.
          - Dokumentacja: WYGLAD.md (skala), komponenty/ekran.md, aplikacje.md, INSTRUKCJA.md (Ustawienia → Ekran),
@@ -115,7 +130,7 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          Testy: test-m4 (zmiana skali w Ustawieniach → okna i pulpit od nowa, klik po nazwie po zmianie), test-wzorce
          z nowymi wzorcami, test-m1, pełny komplet w CI.
   [ ] 9. Porządki 0.21 i wydanie 0.21.0: stałe w pikselach powtórzone w kilku plikach → jedna tabela; przełącznik
-         testowy „k1-test-skala” zostaje tylko, jeśli używa go test; terminy „Tymczasowe”; CHANGELOG (z „Porządki”),
+         testowy „k1-test-opis-skala” zostaje tylko, jeśli używa go test; terminy „Tymczasowe”; CHANGELOG (z „Porządki”),
          VERSION, „Opis w K1:”; lista testów na sprzęcie (punkt 5).
 
 5. Testy właściciela na sprzęcie (po wydaniu — DO_ZROBIENIA punkt 4)

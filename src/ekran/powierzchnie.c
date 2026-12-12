@@ -100,7 +100,8 @@ static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
 }
 
 /* 0.10.5 step 4 (T12): a window's surface in the size ekran asked for (ROZMIAR) in place of the old one — shown from
- * its first commit; any other size, or no request, is refused (the old picture stays). NULL: taken. */
+ * its first commit; any other size, or no request, is refused (the old picture stays). 0.21.0 step 3: after a new
+ * scale an application's window once in any size (skala.c). NULL: taken. */
 static const char *zamiana(int kl, const struct k1_komunikat *m, int fd)
 {
     int i = znajdz_pow(kl, m->obiekt);
@@ -111,7 +112,7 @@ static const char *zamiana(int kl, const struct k1_komunikat *m, int fd)
     struct pow *p;
     if (i < 0 || s.p[i].rodzaj != K1_POW_OKNO)
         powod = "zamiana nieznanej powierzchni";
-    else if (s.p[i].zadany_w == 0 || m->a != s.p[i].zadany_w || m->b != s.p[i].zadany_h)
+    else if (!s.p[i].po_skali && (s.p[i].zadany_w == 0 || m->a != s.p[i].zadany_w || m->b != s.p[i].zadany_h))
         powod = "rozmiar inny niż ten, o który prosił ekran";
     else if ((powod = miejsce_na_pow(kl, m, rozmiar, &wolny)) == NULL)
         powod = sprawdz_memfd(fd, rozmiar);
@@ -130,6 +131,7 @@ static const char *zamiana(int kl, const struct k1_komunikat *m, int fd)
     p->nowa_rozmiar = rozmiar;
     p->nowa_w = m->a;
     p->nowa_h = m->b;
+    p->po_skali = 0;
     return NULL;
 }
 

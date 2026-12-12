@@ -25,8 +25,13 @@
 /* An XRGB8888 image: `krok` = pixels per row (>= szer). */
 struct k1_obraz {
     uint32_t *px;
-    uint32_t szer, wys, krok;
+    uint32_t szer, wys, krok; /* screen px */
 };
+
+/* The size of an image in interface px (ADR 0089): how far the drawing functions reach across it — what a window
+ * lays itself out in. At 100 % the same as szer, wys. */
+static inline int32_t k1_obraz_szer(const struct k1_obraz *o) { return k1_na_interfejs((int32_t)o->szer); }
+static inline int32_t k1_obraz_wys(const struct k1_obraz *o) { return k1_na_interfejs((int32_t)o->wys); }
 
 /* Cursor sprite: premultiplied ARGB8888, 24 × 32 interface px, hotspot (tip of the arrow) at (2, 2). In screen px at
  * the process's scale (ADR 0089): k1_kursor_wymiary; at most K1_KURSOR_MAKS_SZER × K1_KURSOR_MAKS_WYS (150 %). */

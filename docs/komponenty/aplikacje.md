@@ -16,6 +16,13 @@ zrzuty wzorcowe (`docs/TESTY.md`) tego nie porównują. Dziś: Ustawienia — ze
 (Informacje), bateria, miejsce na pliki, karty sieciowe (`zmienne()` w `ustawienia.h`); Zasoby — liczby, wykresy, sesje,
 usługi i czas pracy. Nowa liczba albo czas w oknie, które ma zrzut wzorcowy = nowe miejsce zmienne.
 
+**Skala interfejsu (0.21.0 krok 3, ADR 0089).** Aplikacja liczy, rysuje i dostaje zdarzenia w **pikselach interfejsu**
+(`apl.szer`, `apl.wys`, punkty `WSKAZNIK`, `PRZEWIN`, `UPUSZCZANIE`, rozmiar ekranu z `WITAJ`); przybornik (`k1_klient.c`)
+przelicza je na piksele ekranu dla ekranu — powierzchnia, zatwierdzony prostokąt, położenie panelu, elementy opisu ekranu.
+Skalę obowiązującą ekran daje tuż przed `WITAJ`; gdy się zmieni, `k1_aplikacja` wymienia okno (`k1_pow_zamien`, log „okno
+w skali N % (S×W px)”) i rysuje je od nowa. Obraz w pamięci okna (`k1_obraz`) jest w pikselach ekranu —
+`k1_obraz_szer`/`k1_obraz_wys` dają jego rozmiar w pikselach interfejsu.
+
 ## Cel
 Każda aplikacja to jeden wiersz w `K1_APLIKACJE` (`src/wspolne/k1_uslugi.h`) i katalog
 `src/aplikacje/<program>/`; każda ma tu swój rozdział (sprawdza `scripts/sprawdz-czytelnosc.py`).

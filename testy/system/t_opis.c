@@ -4,7 +4,8 @@
  * description with the shell's bar and its "Start"; NEGATIVE: the same question on a channel of another role (an
  * application) gets nothing — ekran refuses it (fail closed, T3).
  * t_opis_scenariusz (scripts/test-m4.sh: a disk with the serial number "k1-test-opis"): no checks — the description
- * twice a second, logged when it changed, for the script to click by name (testy/qemu/k1qemu.py: q.ekran()):
+ * twice a second, logged when it changed, for the script to click by name (testy/qemu/k1qemu.py: q.ekran()); with
+ * "k1-test-opis-skala" (0.21.0 step 3, ADR 0089) it also asks ekran for 150 % once Kalkulator's window is there:
  *   K1-TEST: ekran <n> <part>/<parts>: <record> | <record> | …
  *   record: <kind> <window> <x>,<y>,<w>,<h> <state> <name>   (kind: O window, P panel, B button, W row, K tile,
  *   I icon, Z tab, F field; window: ekran's number, 0 for a panel; state: K1_EL_* bits) */
@@ -134,10 +135,26 @@ static void loguj(unsigned nr, int n)
     }
 }
 
+/* 0.21.0 step 3 (the run "skala" of scripts/test-m4.sh): with Kalkulator's window on the screen, 150 % from ekran the way
+ * Ustawienia will ask for it (K1_UST_SKALA; until step 8 of the plan the only way to a scale) — the open window comes
+ * again in its new size, the next ones open at it. 1: sent. */
+static int skala_testowa(int n)
+{
+    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_USTAW, 0, K1_UST_SKALA, 150, 0, 0, 0);
+    int fd, ok;
+    if (!jest(n, K1_EL_OKNO, "Kalkulator") || (fd = polacz(K1_ROLA_APLIKACJA, K1_APL_USTAWIENIA, 0)) < 0)
+        return 0;
+    ok = k1_kanal_wyslij(fd, &m, sizeof m, -1) == 0;
+    k1_log(TAG, "skala 150 %%: prośba do ekranu %s", ok ? "wysłana" : "nieudana");
+    msleep(1000); /* ekran reads it before it sees the channel closed */
+    close(fd);
+    return ok;
+}
+
 int t_opis_scenariusz(void)
 {
     static struct k1_opis_el ostatni[K1_OPIS_EKRAN_MAKS];
-    int fd = -1, n_ost = -1, i, dzwiek = znak_dysku("k1-test-opis-dzwieku");
+    int fd = -1, n_ost = -1, i, dzwiek = znak_dysku("k1-test-opis-dzwieku"), skala = znak_dysku("k1-test-opis-skala");
     unsigned nr = 0;
     for (i = 0; i < 600 && find_process("gui") <= 0; i++)
         msleep(100);
@@ -158,6 +175,8 @@ int t_opis_scenariusz(void)
             loguj(++nr, n);
             if (dzwiek)
                 t_dzwiek_opis(el, n); /* 0.12.0 step 1: scripts/test-dzwiek.sh — the service killed on cue */
+            if (skala && skala_testowa(n))
+                skala = 0;
         }
         msleep(500);
     }

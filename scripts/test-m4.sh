@@ -199,6 +199,51 @@ def otworz_start():
     """Start clicked, the Start menu in the description."""
     q.klik(*na_pasku("Start"))
     return q.czekaj_na_element("Menu Start", "Wyłącz", czas=20)
+
+
+if tryb == "skala":
+    # 0.21.0 step 3 (ADR 0089): the applications at 150 % on a 1920×1200 screen. The test program (disk
+    # "k1-test-opis-skala") asks ekran for the scale as Ustawienia will, once Kalkulator's window is on the screen: that
+    # window comes again in its new size, Notatki opens at it; both clicked by name (the description is in screen px).
+    if not sprawdz("skala: ekran 1920×1200 (QEMU: VGA xres, yres)", (W, H) == (1920, 1200), f"{W}x{H}"): sys.exit(1)
+    q.klik_w("Pasek", "Kalkulator", "ikona")
+    k1 = czekaj(r"K1-EKRAN: okno (\d+) \(kalkulator\) 360x(\d+) w", czas=30)
+    sprawdz("skala: Kalkulator otwarty w 100 % (360 px)", k1 and czekaj(r"K1-KALKULATOR: okno gotowe \(360x\d+, skala 100 %\)"))
+    sprawdz("skala: program testowy prosi o 150 %, ekran ją ustawia i wysyła klientom",
+            czekaj(r"K1-TEST: skala 150 %: prośba do ekranu wysłana", czas=60) and
+            czekaj(r"K1-EKRAN: skala interfejsu: 150 %", czas=30))
+    h150 = (int(k1.group(2)) * 3 + 1) // 2 if k1 else 0  # round(h · 1.5), halves up (k1_na_ekran)
+    sprawdz(f"skala: otwarte okno Kalkulatora wymienione na 150 % (540x{h150})",
+            czekaj(rf"K1-KALKULATOR: okno w skali 150 % \(540x{h150} px\)", czas=30) and
+            czekaj(rf"K1-EKRAN: okno {k1.group(1) if k1 else 0}: powierzchnia 540x{h150} w", czas=30))
+
+    def w_150():
+        """The description at 150 %: the window 540 px, its "=" (the right column) past 360 px from its left edge."""
+        o, e = q.element("Kalkulator"), q.element("Kalkulator", "=", "przycisk")
+        return o is not None and e is not None and o["w"] == 540 and e["x"] + e["w"] - o["x"] > 400
+    sprawdz("skala: opis ekranu w pikselach ekranu (okno 540 px, przyciski na swoich miejscach)", q.czekaj_na(w_150, czas=30),
+            str(q.element("Kalkulator"))[:300])
+    for n_ in ("1", "+", "2", "="):
+        q.klik_w("Kalkulator", n_, "przycisk")
+    sprawdz("skala: Kalkulator klikany po nazwach przy 150 %: 1 + 2 = 3", czekaj(r"K1-KALKULATOR: klawisz = → 3\n", czas=20))
+    zrzut("skala-1-kalkulator")
+    q.klik_w("Kalkulator", "Zamknij", "przycisk")
+    sprawdz("skala: przycisk „Zamknij” ramki trafiony przy 150 %", czekaj(r"K1-KALKULATOR: okno zamknięte przez użytkownika", czas=20))
+    q.klik_w("Pasek", "Notatki", "ikona")
+    o = czekaj(r"K1-EKRAN: okno \d+ \(notatki\) 1200x750 w (\d+),(\d+)", czas=30)
+    sprawdz("skala: Notatki otwierają się od razu w 150 % (800×500 → 1200×750 px)",
+            o and czekaj(r"K1-NOTATKI: okno gotowe \(800x500, skala 150 %\)"))
+    pisz("shift-s", "k", "a", "l", "a")
+    sprawdz("skala: Notatki — tekst wpisany i zapisany (5 znaków)", czekaj(r"K1-NOTATKI: zapisano notatkę \(5 znaków\)"))
+    if o:  # the text where it stands at 100 % (256..372, 58..76 in the window), times 1.5
+        nx, ny = int(o.group(1)), int(o.group(2))
+        ciemne_w = lambda px: sum(1 for x in range(nx + 384, nx + 558) for y in range(ny + 87, ny + 114) if max(px(x, y)) < 110)
+        w, h, px = zrzut("skala-2-notatki", gdy=lambda w, h, px: ciemne_w(px) > 40)
+        sprawdz("skala: zrzut — tekst w oknie Notatek na swoim miejscu w 150 %", ciemne_w(px) > 40, f"ciemnych: {ciemne_w(px)}")
+    t_ = tekst()
+    sprawdz("brak 'Kernel panic', błędów i zablokowanych wywołań", "Kernel panic" not in t_ and "BŁĄD" not in t_
+            and "zabronione wywołanie" not in t_ and "odrzucono komunikat" not in t_)
+    sys.exit(0 if all(wyniki) else 1)
 kursor[:] = [int(k0.group(1)), int(k0.group(2))]
 w, h, px = zrzut(f"{tryb}-1-pulpit", gdy=lambda w, h, px: (w, h) == (W, H) and max(px(W // 2, 6)) < 120
                  and jasny(px(W // 2, ay - 26)))
@@ -811,6 +856,16 @@ print(f"  [{'OK' if ok else 'BŁĄD'}]    dysk danych: magazyn K1 zapisany, nota
       + ("" if ok else f" — jawne: {jawne}, nagłówek: {b'K1SKARB1' in d}"))
 sys.exit(0 if ok else 1)
 PY
+# 0.21.0 step 3 (ADR 0089): the applications at 150 % — a 1920×1200 screen (QEMU's VGA: its preferred mode, memory for
+# two buffers) and the test program asking for the scale (disk "k1-test-opis-skala"); its own empty data disk
+SKALA=$TESTY/m4-skala-dane.img
+dd if=/dev/zero of="$SKALA" bs=1M count=16 status=none
+printf 'label: gpt\nstart=2048, size=30000, name="K1-DANE"\n' | sfdisk -q "$SKALA" >/dev/null
+echo "[k1] test M4: aplikacje w skali 150 % (ekran 1920×1200, opis ekranu)"
+uruchom skala --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "-drive if=none,id=dane,file=$SKALA,format=raw \
+-device ide-hd,drive=dane,bus=ide.0 $(echo "$ZNAK_OPISU" | sed 's/serial=k1-test-opis,/serial=k1-test-opis-skala,/') \
+-global VGA.xres=1920 -global VGA.yres=1200 -global VGA.vgamem_mb=64"
+sprawdz skala
 echo "[k1] test M5d: ponowne uruchomienie z tym samym dyskiem danych"
 uruchom ponownie --qemu "$DYSK_DANYCH"
 sprawdz ponownie

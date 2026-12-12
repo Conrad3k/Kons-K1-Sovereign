@@ -375,6 +375,33 @@ static void t_skala_liczby(void)
     EXPECT(k1_skala_ustaw(100) == 0);
 }
 
+/* Screen → interface at every scale: a length covers what it was measured on, a pointer lands on the interface pixel
+ * the drawing put under it, and stays inside the surface. */
+static void t_skala_punkty(void)
+{
+    size_t s;
+    int32_t v, d, p;
+    for (s = 0; s < sizeof SKALE / sizeof SKALE[0]; s++) {
+        EXPECT(k1_skala_ustaw(SKALE[s]) == 0);
+        for (v = -300; v <= 3000; v++) {
+            d = k1_na_interfejs(v);
+            /* the shortest interface length that covers v screen px */
+            EXPECT(k1_na_ekran(d) >= v && k1_na_ekran(d - 1) < v);
+            /* pixel v is drawn by interface pixel p: na_ekran(p) <= v < na_ekran(p + 1) */
+            p = k1_punkt_interfejsu(v);
+            EXPECT(k1_na_ekran(p) <= v && v < k1_na_ekran(p + 1));
+        }
+        /* a surface of screen width W has interface width na_interfejs(W): its first and last pixel stay inside */
+        for (v = 1; v <= 3000; v++) {
+            EXPECT(k1_punkt_interfejsu(0) == 0);
+            EXPECT(k1_punkt_interfejsu(v - 1) < k1_na_interfejs(v));
+        }
+    }
+    EXPECT(k1_skala_ustaw(150) == 0 && k1_punkt_interfejsu(1) == 0 && k1_punkt_interfejsu(2) == 1);
+    EXPECT(k1_skala_ustaw(75) == 0 && k1_na_interfejs(3) == 4 && k1_punkt_interfejsu(2) == 3);
+    EXPECT(k1_skala_ustaw(100) == 0);
+}
+
 /* Rectangles side by side: every screen pixel of their row covered exactly once (half-transparent: twice is lighter). */
 static void t_skala_krawedzie(void)
 {
@@ -468,6 +495,7 @@ static void t_skala(void)
     size_t s;
     int w;
     t_skala_liczby();
+    t_skala_punkty();
     for (s = 0; s < sizeof SKALE / sizeof SKALE[0]; s++) {
         EXPECT(k1_skala_ustaw(SKALE[s]) == 0);
         t_skala_krawedzie();

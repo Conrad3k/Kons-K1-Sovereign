@@ -77,6 +77,7 @@ struct pow {
     /* 0.10.5 step 4 (rozmiar.c): a zone's window — the size ekran asked for (ROZMIAR; 0: none), the surface of that
      * size the zone gave (shown from its first commit), maximized and the picture's rectangle before it */
     int32_t zadany_w, zadany_h;
+    int po_skali; /* 0.21.0 step 3 (skala.c): an application's window — the scale changed, its next size is taken */
     const uint32_t *nowa_mem;
     size_t nowa_rozmiar;
     int32_t nowa_w, nowa_h;
@@ -343,6 +344,10 @@ int drm(int fd, unsigned long req, void *arg);
 double czas_procesora(void); /* CPU time of this process, s */
 void wybierz_wyjscie(void);
 void skala_loguj(void);
+/* 0.21.0 step 3 (ADR 0089): WITAJ to a client, the scale in force just before it (main.c); the scale in force after
+ * K1_UST_SKALA changed — every client gets WITAJ again, an application's window may come again in any size (skala.c) */
+void witaj(int kl);
+void skala_przestaw(void);
 int utworz_bufor(struct bufor *b, uint32_t w, uint32_t h);
 int ustaw_crtc(uint32_t fb, const struct drm_mode_modeinfo *tryb);
 int zmien_tryb(int nr);

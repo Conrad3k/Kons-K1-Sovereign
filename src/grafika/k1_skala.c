@@ -53,7 +53,15 @@ float k1_na_ekran_f(float v)
     return skala == 100 ? v : v * (float)skala / 100.0f;
 }
 
+/* The smallest x with round(x · s) >= v: x >= (v - 1/2) / s, i.e. ceil((200 v - 100) / 2S). */
 int32_t k1_na_interfejs(int32_t v)
 {
-    return skala == 100 ? v : podloga((int64_t)v * 100 + skala / 2, skala);
+    return skala == 100 ? v : podloga((int64_t)v * 200 - 100 + 2 * skala - 1, 2 * skala);
+}
+
+/* Interface pixel x covers the screen pixels [round(x · s), round((x + 1) · s)); v lies in the largest x with
+ * round(x · s) <= v, i.e. x < (v + 1/2) / s: x = ceil((2v + 1) · 100 / 2S) - 1 = floor((200 v + 99) / 2S). */
+int32_t k1_punkt_interfejsu(int32_t v)
+{
+    return skala == 100 ? v : podloga((int64_t)v * 200 + 99, 2 * skala);
 }

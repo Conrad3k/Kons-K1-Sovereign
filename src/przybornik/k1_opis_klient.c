@@ -68,6 +68,9 @@ void k1_el(enum k1_el_rodzaj rodzaj, const char *nazwa, int32_t x, int32_t y, in
     y = y < 0 ? 0 : y;
     if (x1 <= x || y1 <= y)
         return;
+    x = k1_na_ekran(x), y = k1_na_ekran(y), x1 = k1_na_ekran(x1), y1 = k1_na_ekran(y1); /* ekran's px (ADR 0089) */
+    if (x1 <= x || y1 <= y)
+        return;
     dl = strlen(nazwa);
     if (dl >= sizeof e.nazwa) /* cut on a character's boundary */
         dl = k1_utf8_poczatek(nazwa, sizeof e.nazwa - 1);
@@ -103,7 +106,7 @@ void k1_opis_wyslij(struct k1_klient *k, struct k1_powierzchnia *p)
     if (!wlaczony || t == NULL || (h = skrot(t)) == t->wyslany)
         return;
     dl = sizeof(struct k1_opis_naglowek) + (size_t)t->n * sizeof t->el[0];
-    k1_opis_naglowek(buf, (uint16_t)t->n, p->szer, p->wys);
+    k1_opis_naglowek(buf, (uint16_t)t->n, p->szer_px, p->wys_px);
     memcpy(buf + sizeof(struct k1_opis_naglowek), t->el, (size_t)t->n * sizeof t->el[0]);
     fd = k1_memfd_z_danymi("k1-opis", buf, dl);
     if (fd < 0)

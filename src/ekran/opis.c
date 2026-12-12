@@ -67,8 +67,10 @@ static const char *przyjmij(int kl, const struct k1_komunikat *m, int fd)
     int i = znajdz_pow(kl, m->obiekt), r = -1;
     if (fd < 0)
         return "opis bez deskryptora";
-    if (s.ust[K1_UST_OPIS] && i >= 0 && k1_memfd_czytaj(fd, buf, dl) == 0)
-        r = k1_opis_sprawdz(buf, dl, K1_OPIS_OD_KLIENTA, s.p[i].w, s.p[i].h, el);
+    if (s.ust[K1_UST_OPIS] && i >= 0 && k1_memfd_czytaj(fd, buf, dl) == 0) /* it describes the next commit: a new
+                                                                             * size waiting for it, when there is one */
+        r = k1_opis_sprawdz(buf, dl, K1_OPIS_OD_KLIENTA, s.p[i].nowa_mem != NULL ? s.p[i].nowa_w : s.p[i].w,
+                            s.p[i].nowa_mem != NULL ? s.p[i].nowa_h : s.p[i].h, el);
     close(fd);
     if (!s.ust[K1_UST_OPIS])
         return "opis ekranu bez klienta testowego";
