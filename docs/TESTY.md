@@ -294,3 +294,19 @@ bez adresów — odrzucone; `testy/stanowisko/menu.py` — 0.11.1: prawy przycis
 (`unshare -m`, `chroot`) i `scripts/zbuduj.sh`. Nie wchodzi do `scripts/testy.sh` (Firefox na hoście zależy od komputera
 budowy) — błędy, które tak znaleziono: reguła 28 (0.10.1 krok 1), brak `axis_stop` (krok 5). Wyniki:
 `build/stanowisko/` (logi, zrzuty `.ppm` — `python3 -I scripts/ppm-na-png.py`).
+
+### Prawdziwy Discord na stanowisku (przed wydaniem — decyzja właściciela 2026-12-12)
+`test-discord.sh` sprawdza tylko program startowy z programem próbnym zamiast Discorda — awarii samego Discorda w strefie
+nie widzi. Dlatego wydanie, które zmienia Discorda albo strefy (VMM, `gosc`, kompozytor, przekaźnik, obraz bazowy, warstwa
+aplikacji), czeka na przebieg prawdziwego Discorda na stanowisku, tak jak go uruchamia strefa:
+
+```
+K1_DISCORD=<rozpakowany folder Discord/ z paczki discord.com> K1_PROXY=<pośrednik HTTP CONNECT> K1_CA=<jego certyfikat> \
+  K1_PULSE=1 K1_PIASKOWNICA=1 scripts/stanowisko.sh testy/stanowisko/discord.py
+```
+
+`K1_PULSE=1` — serwer PulseAudio z wyjściem jak w strefie (`gosc/pulse.c`; `mikrofon` — też mikrofon; `zrodlo` i `alsa` —
+serwer bez wyjścia: tak wyglądała awaria z 0.20.17 na Zephyrusie), `K1_PIASKOWNICA=1` — korzeń przeniesiony `pivot_root`
+i piaskownica Chromium włączona jak w strefie. Wynik dobry: „okno Discorda (logowanie)” i w `build/stanowisko/firefox.log`
+żadnego „WebContents … crashed”. Wydania robota (jądro, pakiety) — bez tego; sprawdza je najbliższe wydanie człowieka.
+Wynik przebiegu idzie do opisu PR-a („Testy”).
