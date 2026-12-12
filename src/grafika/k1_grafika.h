@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #include "k1_komunikat.h" /* K1_TAPETY */
+#include "k1_skala.h"
 
 /* The K1 colours (docs/WYGLAD.md): the mark's three terracottas (the middle one is the accent of the dark
  * theme and of everything drawn over the wallpaper), cream, and the evening brown of the top bar and the
@@ -27,11 +28,14 @@ struct k1_obraz {
     uint32_t szer, wys, krok;
 };
 
-/* Cursor sprite: premultiplied ARGB8888, fixed size, hotspot (tip of the arrow) at (2, 2). */
+/* Cursor sprite: premultiplied ARGB8888, 24 × 32 interface px, hotspot (tip of the arrow) at (2, 2). In screen px at
+ * the process's scale (ADR 0089): k1_kursor_wymiary; at most K1_KURSOR_MAKS_SZER × K1_KURSOR_MAKS_WYS (150 %). */
 #define K1_KURSOR_SZER 24
 #define K1_KURSOR_WYS 32
 #define K1_KURSOR_HOT_X 2
 #define K1_KURSOR_HOT_Y 2
+#define K1_KURSOR_MAKS_SZER 36
+#define K1_KURSOR_MAKS_WYS 48
 
 /* The shell's top bar: gui draws it this tall, ekran keeps windows below it. */
 #define K1_PASEK_GORNY 32
@@ -40,7 +44,15 @@ struct k1_obraz {
  * and variant → same pixels). */
 void k1_rysuj_tlo(struct k1_obraz *o, int wariant);
 
-/* Renders the cursor sprite (K1_KURSOR_SZER x K1_KURSOR_WYS). `wcisniety` = mouse button held. */
+/* The cursor sprites at the process's scale, in screen px: size, the arrow's hotspot, the middle (the resize shapes'
+ * hotspot). At 100 %: 24 × 32, (2, 2), (12, 16). */
+struct k1_kursor_wymiary {
+    uint32_t szer, wys;
+    int32_t hot_x, hot_y, srod_x, srod_y;
+};
+struct k1_kursor_wymiary k1_kursor_wymiary(void);
+
+/* Renders the cursor sprite (k1_kursor_wymiary: szer × wys). `wcisniety` = mouse button held. */
 void k1_rysuj_kursor(uint32_t *sprite, int wcisniety);
 /* 0.10.5 step 4 (D8): the cursor over a grip of a window's frame — a double-headed arrow in the same style, its hotspot
  * in the middle of the sprite (K1_KURSOR_SROD_X, _Y). */
@@ -53,7 +65,8 @@ void k1_rysuj_kursor_rozmiar(uint32_t *sprite, int ksztalt);
 void k1_naloz_sprite(struct k1_obraz *o, const uint32_t *sprite, uint32_t sw, uint32_t sh,
                      int32_t x, int32_t y);
 
-/* The K1 mark („Warstwy”: three sheets of paper) over a premultiplied ARGB image, wys × wys px. */
+/* The K1 mark („Warstwy”: three sheets of paper) over a premultiplied ARGB image, wys × wys interface px (exactly
+ * scaled, ADR 0089). */
 void k1_rysuj_znak(struct k1_obraz *o, float cx, float cy, float wys);
 /* The same mark in other colours: the back sheet, the middle one, the front one (0xRRGGBB; 0.10.7 step 3: grey in an
  * empty folder of Pliki). */

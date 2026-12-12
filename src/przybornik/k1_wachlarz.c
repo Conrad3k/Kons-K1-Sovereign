@@ -4,6 +4,7 @@
 #include <math.h>
 
 #include "k1_rysuj.h"
+#include "k1_skala.h"
 
 /* A sector of radius r around (cx, cy) between -45° and 45° from straight up: signed distance of a pixel centre. */
 static float odleglosc(float px, float py, float cx, float cy, float r)
@@ -48,7 +49,11 @@ static void sektor(struct k1_obraz *o, float x, float y, float s, float r, uint3
 void k1_wachlarz(struct k1_obraz *o, float x, float y, float rozmiar, int poziom, uint32_t rgb, uint32_t tlo,
                  uint32_t alfa)
 {
-    float s = rozmiar / 16.0f, r = 12.0f * s;
+    float s, r;
+    x = k1_na_ekran_f(x); /* the scale (ADR 0089): exactly */
+    y = k1_na_ekran_f(y);
+    s = k1_na_ekran_f(rozmiar) / 16.0f;
+    r = 12.0f * s;
     if (tlo > 0)
         sektor(o, x, y, s, r, k1_kolor(rgb, tlo));
     if (poziom >= 1 && poziom <= 4)

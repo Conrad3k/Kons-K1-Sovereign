@@ -184,6 +184,7 @@ static void przestaw_tryb(void)
     s.buf[0].ma_kursor = s.buf[1].ma_kursor = 0;
     uszkodz(0, 0, s.W, s.H);
     k1_log(TAG, "tryb %ux%u @ %u Hz (zmiana: %.1f s)", s.tryb.hdisplay, s.tryb.vdisplay, s.tryb.vrefresh, k1_teraz() - t0);
+    skala_loguj();
     for (i = 0; i < MAKS_KLIENTOW; i++)
         if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
             wyslij(i, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, s.kl[i].rola, s.kl[i].apl, odswiezanie()));
@@ -218,6 +219,7 @@ static void start(void)
     s.W = (int32_t)s.tryb.hdisplay;
     s.H = (int32_t)s.tryb.vdisplay;
     k1_log(TAG, "tryb %ux%u @ %u Hz", s.tryb.hdisplay, s.tryb.vdisplay, s.tryb.vrefresh);
+    skala_loguj();
 
     s.ust[K1_UST_ROZDZIELCZOSC] = s.tryb_nr;
     k1_log(TAG, "tryby do wyboru: %d", s.n_trybow);

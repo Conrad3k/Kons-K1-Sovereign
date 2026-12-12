@@ -109,6 +109,7 @@ struct bufor_strefy {
 struct stan {
     int fd;
     uint32_t crtc, zlacze;
+    uint32_t mm_szer, mm_wys; /* the screen's size from EDID (0 when unknown): the automatic scale (ADR 0089) */
     struct drm_mode_modeinfo tryb;
     struct drm_mode_modeinfo tryby[MAKS_TRYBOW_LISTY]; /* distinct modes, widest first; the first
                                                         * K1_TRYBY_MAKS are offered */
@@ -120,8 +121,8 @@ struct stan {
     int32_t W, H;
     struct k1_obraz tlo, scena;
     struct obszar nowe;   /* scene areas to recompose */
-    uint32_t kursor[2][K1_KURSOR_SZER * K1_KURSOR_WYS];
-    uint32_t kursor_rozm[4][K1_KURSOR_SZER * K1_KURSOR_WYS]; /* resize shapes (0.10.5 step 4): K1_KURSOR_POZIOMO… */
+    uint32_t kursor[2][K1_KURSOR_MAKS_SZER * K1_KURSOR_MAKS_WYS]; /* room for every scale (ADR 0089) */
+    uint32_t kursor_rozm[4][K1_KURSOR_MAKS_SZER * K1_KURSOR_MAKS_WYS]; /* resize shapes (0.10.5 step 4): K1_KURSOR_POZIOMO… */
     int ksztalt;               /* the cursor's shape now: K1_KURSOR_* */
     int32_t x, y;         /* cursor hotspot */
     float rx, ry;         /* sub-pixel motion remainder (pointer speed) */
@@ -341,6 +342,7 @@ void pomiar_warstwa(void);          /* 0.18.1: a frame with a zone's window on t
 int drm(int fd, unsigned long req, void *arg);
 double czas_procesora(void); /* CPU time of this process, s */
 void wybierz_wyjscie(void);
+void skala_loguj(void);
 int utworz_bufor(struct bufor *b, uint32_t w, uint32_t h);
 int ustaw_crtc(uint32_t fb, const struct drm_mode_modeinfo *tryb);
 int zmien_tryb(int nr);

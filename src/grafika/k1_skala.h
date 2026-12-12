@@ -1,0 +1,38 @@
+/* K1 — the interface scale (ADR 0089).
+ *
+ * Two units: the screen pixel (a pixel of the card) and the interface pixel (the unit of every layout constant of K1:
+ * the 36 px buttons, the 32 px top bar, the 4 px grid). A process has one scale, in percent; the drawing functions of
+ * przybornik take interface px and draw screen px. At 100 % the two are equal and nothing is converted (the reference
+ * screenshots stay the same pixel for pixel). The steps are 25 % apart: the 4 px grid lands on whole screen pixels
+ * (3, 4, 5, 6) and there are four font sets, no more.
+ *
+ * No includes but <stdint.h>: narzedzia/czcionki.c (host, build time) reads the table of the scales from here. */
+#ifndef K1_SKALA_H
+#define K1_SKALA_H
+
+#include <stdint.h>
+
+/* The scales, one row each: index, percent. Every font style is baked at each of them (narzedzia/czcionki.c). */
+#define K1_SKALE(X) X(K1_SKALA_75, 75) X(K1_SKALA_100, 100) X(K1_SKALA_125, 125) X(K1_SKALA_150, 150)
+
+#define K1_SKALA_NR(nr, procent) nr,
+enum k1_skala_nr { K1_SKALE(K1_SKALA_NR) K1_SKALE_LICZBA };
+#undef K1_SKALA_NR
+
+/* Sets the scale of this process: one of K1_SKALE; anything else is refused (-1, the scale stays). */
+int k1_skala_ustaw(int procent);
+/* The scale of this process in percent: 100 until set. */
+int k1_skala(void);
+/* Its row in K1_SKALE (which font set). */
+enum k1_skala_nr k1_skala_nr(void);
+/* The row of `procent` in K1_SKALE, or -1. */
+int k1_skala_nr_z(int procent);
+
+/* Interface px → screen px: an edge, round(v · s) — the edges of neighbouring rectangles meet without a gap. */
+int32_t k1_na_ekran(int32_t v);
+/* Interface px → screen px, exactly: v · s (a position or a length that is not an edge: a centre, a radius). */
+float k1_na_ekran_f(float v);
+/* Screen px → interface px: round(v / s) (a pointer position, the width of a text drawn on the screen). */
+int32_t k1_na_interfejs(int32_t v);
+
+#endif

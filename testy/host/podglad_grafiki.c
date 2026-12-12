@@ -12,7 +12,7 @@ int main(int argc, char **argv)
     unsigned long h = argc > 2 ? strtoul(argv[2], NULL, 10) : 800;
     long cx = argc > 3 ? strtol(argv[3], NULL, 10) : -100, cy = argc > 4 ? strtol(argv[4], NULL, 10) : -100;
     int pressed = argc > 5 ? atoi(argv[5]) : 0, wariant = argc > 6 ? atoi(argv[6]) : 0;
-    uint32_t sprite[K1_KURSOR_SZER * K1_KURSOR_WYS];
+    uint32_t sprite[K1_KURSOR_MAKS_SZER * K1_KURSOR_MAKS_WYS];
     struct k1_obraz o;
     size_t i;
 

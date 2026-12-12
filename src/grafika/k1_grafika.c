@@ -268,18 +268,29 @@ void k1_rysuj_tlo(struct k1_obraz *o, int wariant)
     }
 }
 
-/* One cursor sprite from polygon pts (already in sprite pixels): fill, 1.3 px dark outline, a soft shadow. */
+struct k1_kursor_wymiary k1_kursor_wymiary(void)
+{
+    struct k1_kursor_wymiary w = { (uint32_t)k1_na_ekran(K1_KURSOR_SZER), (uint32_t)k1_na_ekran(K1_KURSOR_WYS),
+                                   k1_na_ekran(K1_KURSOR_HOT_X),           k1_na_ekran(K1_KURSOR_HOT_Y),
+                                   k1_na_ekran(K1_KURSOR_SROD_X),          k1_na_ekran(K1_KURSOR_SROD_Y) };
+    return w;
+}
+
+/* One cursor sprite from polygon pts (already in sprite pixels): fill, 1.3 px dark outline, a soft shadow — all three
+ * in interface px, so the cursor at 150 % is the same cursor, larger. */
 static void kursor_z(uint32_t *sprite, const struct v2 *pts, size_t n, struct rgb wypelnienie)
 {
     struct rgb obrys = hex(0x141110u);
+    struct k1_kursor_wymiary w = k1_kursor_wymiary();
+    float s = k1_na_ekran_f(1.0f);
     uint32_t x, y;
-    for (y = 0; y < K1_KURSOR_WYS; y++) {
-        for (x = 0; x < K1_KURSOR_SZER; x++) {
+    for (y = 0; y < w.wys; y++) {
+        for (x = 0; x < w.szer; x++) {
             struct v2 p = { (float)x + 0.5f, (float)y + 0.5f };
-            struct v2 ps = { p.x - 1.2f, p.y - 1.8f };
+            struct v2 ps = { p.x - 1.2f * s, p.y - 1.8f * s };
             float d = sd_polygon(p, pts, n);
-            float cien = 0.35f * (1.0f - smoothstep(-0.5f, 2.5f, sd_polygon(ps, pts, n)));
-            float a_obrys = pokrycie(d - 1.3f); /* fill + 1.3 px outline */
+            float cien = 0.35f * (1.0f - smoothstep(-0.5f * s, 2.5f * s, sd_polygon(ps, pts, n)));
+            float a_obrys = pokrycie(d - 1.3f * s); /* fill + 1.3 px outline */
             float a_wyp = pokrycie(d + 0.2f);
             /* premultiplied: start with shadow, put outline over it, then fill */
             float a = cien, r = 0.0f, g = 0.0f, b = 0.0f;
@@ -291,7 +302,7 @@ static void kursor_z(uint32_t *sprite, const struct v2 *pts, size_t n, struct rg
             g = g * (1.0f - a_wyp) + wypelnienie.g * a_wyp;
             b = b * (1.0f - a_wyp) + wypelnienie.b * a_wyp;
             a = a * (1.0f - a_wyp) + a_wyp;
-            sprite[y * K1_KURSOR_SZER + x] = ((uint32_t)(a * 255.0f + 0.5f) << 24) |
+            sprite[y * w.szer + x] = ((uint32_t)(a * 255.0f + 0.5f) << 24) |
                                              ((uint32_t)(r * 255.0f + 0.5f) << 16) |
                                              ((uint32_t)(g * 255.0f + 0.5f) << 8) | (uint32_t)(b * 255.0f + 0.5f);
         }
@@ -306,10 +317,11 @@ void k1_rysuj_kursor(uint32_t *sprite, int wcisniety)
         { 11.5f, 22.4f }, { 8.1f, 14.5f }, { 14.4f, 14.5f },
     };
     struct v2 pts[sizeof strzalka / sizeof strzalka[0]];
+    struct k1_kursor_wymiary w = k1_kursor_wymiary();
     size_t i;
     for (i = 0; i < sizeof pts / sizeof pts[0]; i++) {
-        pts[i].x = strzalka[i].x + (float)K1_KURSOR_HOT_X;
-        pts[i].y = strzalka[i].y + (float)K1_KURSOR_HOT_Y;
+        pts[i].x = k1_na_ekran_f(strzalka[i].x) + (float)w.hot_x;
+        pts[i].y = k1_na_ekran_f(strzalka[i].y) + (float)w.hot_y;
     }
     kursor_z(sprite, pts, sizeof pts / sizeof pts[0], hex(wcisniety ? K1_TERAKOTA : K1_KREM));
 }
@@ -322,10 +334,11 @@ void k1_rysuj_kursor_rozmiar(uint32_t *sprite, int ksztalt)
     static const float katy[] = { 0, 0, 90, 45, -45 }; /* K1_KURSOR_*: ↔, ↕, ↖↘, ↗↙ (y grows down) */
     struct v2 pts[sizeof dwie / sizeof dwie[0]];
     float k = katy[ksztalt >= 1 && ksztalt <= 4 ? ksztalt : 1] * 3.14159265f / 180.0f, c = cosf(k), sn = sinf(k);
+    struct k1_kursor_wymiary w = k1_kursor_wymiary();
     size_t i;
     for (i = 0; i < sizeof pts / sizeof pts[0]; i++) {
-        pts[i].x = dwie[i].x * c - dwie[i].y * sn + (float)K1_KURSOR_SROD_X;
-        pts[i].y = dwie[i].x * sn + dwie[i].y * c + (float)K1_KURSOR_SROD_Y;
+        pts[i].x = k1_na_ekran_f(dwie[i].x * c - dwie[i].y * sn) + (float)w.srod_x;
+        pts[i].y = k1_na_ekran_f(dwie[i].x * sn + dwie[i].y * c) + (float)w.srod_y;
     }
     kursor_z(sprite, pts, sizeof pts / sizeof pts[0], hex(K1_KREM));
 }
@@ -389,10 +402,19 @@ void k1_rysuj_znak(struct k1_obraz *o, float cx, float cy, float wys)
 void k1_rysuj_znak_barwy(struct k1_obraz *o, float cx, float cy, float wys, const uint32_t kolory[3])
 {
     static const float promienie[3] = { 1.75f, 1.25f, 0.75f };
-    const float h = wys / 2.0f, px = 2.0f / wys; /* unit square [-1, 1]; one pixel in units */
-    int32_t x0 = (int32_t)floorf(cx - h), x1 = (int32_t)ceilf(cx + h), y0 = (int32_t)floorf(cy - h),
-            y1 = (int32_t)ceilf(cy + h), x, y;
+    float h, px;
+    int32_t x0, x1, y0, y1, x, y;
     int k;
+
+    cx = k1_na_ekran_f(cx); /* the scale (ADR 0089): exactly */
+    cy = k1_na_ekran_f(cy);
+    wys = k1_na_ekran_f(wys);
+    h = wys / 2.0f;
+    px = 2.0f / wys; /* unit square [-1, 1]; one pixel in units */
+    x0 = (int32_t)floorf(cx - h);
+    x1 = (int32_t)ceilf(cx + h);
+    y0 = (int32_t)floorf(cy - h);
+    y1 = (int32_t)ceilf(cy + h);
 
     if (x0 < 0)
         x0 = 0;

@@ -3,8 +3,9 @@
  *
  * From the kernel only (sysfs and the processor's CPUID): the model from the firmware (DMI, without its serial numbers
  * and UUID), PCI (numbers, class, power state since 0.20.10, driver or "bez sterownika") and USB devices, ACPI
- * identifiers (touchpads on I2C, sound amplifiers…), I2C devices, input devices, sound cards and codecs, and the map of the disks (kinds and sizes —
- * never a name from a disk; inst_mapa.c). No data, content or keys (niezmiennik 8). Text from the hardware and the
+ * identifiers (touchpads on I2C, sound amplifiers…), I2C devices, input devices, sound cards and codecs, the connected
+ * screens with the automatic scale (0.21.0 step 2, ADR 0089) and the map of the disks (kinds and sizes — never a name
+ * from a disk; inst_mapa.c). No data, content or keys (niezmiennik 8). Text from the hardware and the
  * firmware goes in as printable ASCII only, cut short. */
 #include "nadzorca.h"
 
@@ -13,6 +14,7 @@
 
 #include "k1_io.h"
 #include "k1_mapa.h"
+#include "k1_skala_auto.h"
 
 #define TEKST 64          /* the longest text from the hardware in the report */
 #define ACPI_ROZNYCH 160  /* different ACPI identifiers counted */
@@ -232,6 +234,38 @@ static size_t wejscie_dzwiek(char *b, size_t n, size_t p)
     return brak(b, n, p, p0);
 }
 
+/* The connected screens (DRM connectors): the preferred mode, the size from EDID and the scale the automat gives them
+ * (ADR 0089 D2: the owner sees it on every laptop before it is switched on). The size as DRM gives it to ekran: EDID's
+ * centimetres × 10. */
+static size_t ekrany(char *b, size_t n, size_t p)
+{
+    int i, m = wpisy(SYS "/class/drm", nazwy, 512);
+    size_t p0 = p = raport_dopisz(b, n, p, "\r\nEkrany:\r\n");
+    for (i = 0; i < m; i++) {
+        char kat[160], st[16], tryb[24], edid[260];
+        unsigned szer = 0, wys = 0, mm_szer = 0, mm_wys = 0;
+        uint32_t ppi;
+        int procent;
+        snprintf(kat, sizeof kat, SYS "/class/drm/%s", nazwy[i]);
+        if (strncmp(nazwy[i], "card", 4) != 0 || strchr(nazwy[i], '-') == NULL ||
+            strcmp(atrybut(kat, "status", st, sizeof st), "connected") != 0)
+            continue;
+        if (sscanf(atrybut(kat, "modes", tryb, sizeof tryb), "%ux%u", &szer, &wys) != 2)
+            szer = wys = 0;
+        snprintf(kat, sizeof kat, SYS "/class/drm/%s/edid", nazwy[i]);
+        if (k1_czytaj_plik(AT_FDCWD, kat, edid, sizeof edid) >= 128) {
+            mm_szer = (unsigned char)edid[21] * 10u;
+            mm_wys = (unsigned char)edid[22] * 10u;
+        }
+        procent = k1_skala_auto(szer, wys, mm_szer, mm_wys, &ppi);
+        p = raport_dopisz(b, n, p, "  %s: %ux%u, %u × %u mm — skala automatyczna: %d %%", nazwy[i], szer, wys, mm_szer,
+                          mm_wys, procent);
+        p = ppi != 0 ? raport_dopisz(b, n, p, " (%u ppi)\r\n", ppi)
+                     : raport_dopisz(b, n, p, " (bez wiarygodnych wymiarów)\r\n");
+    }
+    return brak(b, n, p, p0);
+}
+
 /* The map of the disks as the writing program read it last (inst_mapa.c): kinds and sizes. */
 static size_t mapa(char *b, size_t n, size_t p)
 {
@@ -267,5 +301,6 @@ size_t raport_sprzet(char *b, size_t n, size_t p)
     p = acpi(b, n, p);
     p = i2c(b, n, p);
     p = wejscie_dzwiek(b, n, p);
+    p = ekrany(b, n, p);
     return mapa(b, n, p);
 }

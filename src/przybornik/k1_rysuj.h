@@ -3,7 +3,12 @@
  * All drawing goes into premultiplied ARGB8888 images (struct k1_obraz) that the screen process
  * composes. Shapes use signed distance functions for anti-aliased edges; text uses the build-time
  * bitmap fonts (k1_czcionka.h). Pure functions without system calls or allocation — tested on the
- * host with ASan/UBSan (testy/host/test_przybornik.c). */
+ * host with ASan/UBSan (testy/host/test_przybornik.c).
+ *
+ * Scale (ADR 0089, k1_skala.h): positions and sizes are interface px; the functions draw in screen px at the process's
+ * scale — rectangles with each edge rounded (neighbours meet without a gap), outlines in whole pixels and at least 1 px,
+ * circles, lines, icons and the K1 mark exactly scaled, text in the font set of the scale. The image itself (k1_obraz:
+ * szer, wys, px) is in screen px. At 100 % nothing is converted. */
 #ifndef K1_RYSUJ_H
 #define K1_RYSUJ_H
 
@@ -28,11 +33,14 @@ void k1_kreska(struct k1_obraz *o, float x0, float y0, float x1, float y1, float
  * (panels of the shell are translucent: the shadow must not show through them). */
 void k1_cien(struct k1_obraz *o, float x, float y, float w, float h, float r, float dy, float rozmycie, uint32_t alfa);
 
-/* Text (UTF-8; invalid sequences are drawn as '?'). `y` is the baseline. Returns the advance in px.
+/* Text (UTF-8; invalid sequences are drawn as '?'). `y` is the baseline. Returns the advance in (interface) px.
  * With max_szer > 0 the text is cut and ended with "…" so that it fits. */
 int32_t k1_tekst(struct k1_obraz *o, enum k1_cz cz, int32_t x, int32_t y, const char *utf8, uint32_t kolor,
                  int32_t max_szer);
 int32_t k1_tekst_szer(enum k1_cz cz, const char *utf8);
+/* The advance of one character in 1/64 interface px ('?' for one the font lacks): for a program that lays out text
+ * itself (Notatki's word wrap). */
+int32_t k1_znak_krok(enum k1_cz cz, uint32_t kod);
 /* Decodes one UTF-8 code point at s (at most `n` bytes); returns its length (>= 1), *kod = U+FFFD
  * for invalid input. */
 int k1_utf8(const char *s, uint32_t n, uint32_t *kod);

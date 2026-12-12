@@ -10,10 +10,7 @@ uint32_t n_linii;
 
 static int32_t krok(uint32_t kod)
 {
-    const struct k1_glif *g = k1_glif(&k1_czcionki[K1_CZ_TEKST], kod);
-    if (g == NULL)
-        g = k1_glif(&k1_czcionki[K1_CZ_TEKST], '?');
-    return g ? g->krok : 0;
+    return k1_znak_krok(K1_CZ_TEKST, kod);
 }
 
 /* Greedy word wrap of the open note into lines of at most `szer` px. */
