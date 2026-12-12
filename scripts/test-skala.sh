@@ -73,9 +73,12 @@ def otworz(tytul, program, z_paska=True):
     return okno_w_skali(tytul, program, n)
 
 
-def zamknij(tytul):
+def zamknij(tytul, z_paska=True):
     q.klik_w(tytul, "Zamknij", "przycisk")
-    return q.czekaj_na(lambda: q.element(tytul) is None, czas=60)
+    ok = q.czekaj_na(lambda: q.element(tytul) is None, czas=60)
+    if not z_paska:  # not pinned: its icon leaves the bar, which centres again (Start moves) — wait for it
+        ok = ok and q.czekaj_na(lambda: q.element("Pasek", tytul) is None, czas=30)
+    return ok
 
 
 def kalkulator():
@@ -125,7 +128,7 @@ def pozostale():
     for tytul, program, z_paska in APLIKACJE:
         if otworz(tytul, program, z_paska):
             q.zrzut_okna(program, tytul)
-        zamknij(tytul)
+        zamknij(tytul, z_paska)
 
 
 def pliki_i_podglad():
@@ -166,7 +169,7 @@ def pliki_i_podglad():
     if okno_w_skali("Wybór pliku", "wybor", n):
         q.zrzut_okna("wybor", "Wybór pliku")
     zamknij("Wybór pliku")
-    zamknij("Podgląd")
+    zamknij("Podgląd", z_paska=False)
     zamknij("Pliki")
 
 
