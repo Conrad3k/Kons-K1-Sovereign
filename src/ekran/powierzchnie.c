@@ -80,8 +80,8 @@ static const char *sprawdz_memfd(int fd, size_t rozmiar)
 }
 
 /* Where a new surface appears: a panel where the shell says, a window in the middle, cascaded (0.21.0 step 6: the bars
- * and the steps in interface px; nowa_pow then moves a window up into the work area where it would reach under the
- * bottom bar). */
+ * and the steps in interface px; at a scale other than 100 % nowa_pow then moves a window up into the work area where it
+ * would reach under the bottom bar — at 100 % windows stand as before 0.21, which the reference screenshots hold). */
 static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
 {
     if (p->rodzaj == K1_POW_PANEL || p->rodzaj == K1_POW_ZABEZPIECZENIA) {
@@ -183,7 +183,7 @@ void nowa_pow(int kl, const struct k1_komunikat *m, int fd)
     p->pokaz = 1;
     p->z = ++s.z_licznik;
     polozenie_nowej(p, m);
-    if (p->rodzaj == K1_POW_OKNO)
+    if (p->rodzaj == K1_POW_OKNO && s.ust[K1_UST_SKALA_EKRANU] != 100)
         rozmiar_dopasuj(wolny);
 }
 

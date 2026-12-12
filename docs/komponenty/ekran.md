@@ -87,8 +87,9 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   pasy wokół wnętrza (obwódka, zarys — bez kopiowania obrazu okna). Położenia poza elementami są w pikselach ekranu:
   `na_ekran(v)`, `na_ekranie(…)`, `strefa_nad()` (pasek tytułu z obwódką), `strefa_obszar()`; obszar roboczy liczy
   `K1_PASEK_GORNY` i `K1_PANEL_MARGINES` w skali (`rozmiar.c`). Kursor powstaje w skali przy starcie i przy każdej nowej
-  skali (`kursor_przygotuj`, `s.kursor_wym`). Nowe okno i okno aplikacji K1 po zmianie skali stają w obszarze
-  roboczym (`rozmiar_dopasuj`: dół nad dolnym paskiem, góra pod górnym — gdy okno jest wyższe, wygrywa góra); okna sesji —
+  skali (`kursor_przygotuj`, `s.kursor_wym`). Okno aplikacji K1 po zmianie skali i nowe okno w skali innej niż
+  100 % stają w obszarze roboczym (`rozmiar_dopasuj`: dół nad dolnym paskiem, góra pod górnym — gdy okno jest wyższe,
+  wygrywa góra; przy 100 % nowe okna stoją jak przed 0.21 — wzorzec Zasobów 1280 × 800 ma dolny pasek nad oknem); okna sesji —
   przy następnym sprawdzeniu obszaru (zmaksymalizowane od nowa na cały obszar). Zapamiętany rozmiar okna sesji jest w pikselach interfejsu (tę samą sesję otwartą przy innej skali
   ekran przelicza na piksele ekranu; najmniejszy rozmiar — `K1_OKNO_MIN_*` w najmniejszej skali, żeby żaden zapis nie
   wypadł poza zakres). Pierwszy rozmiar okna strefy (VMM, `okno.c`) też bierze skalę: odstęp od brzegów ekranu i górna
