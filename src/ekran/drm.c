@@ -8,6 +8,7 @@
 
 #include "ekran.h"
 #include "k1_log.h"
+#include "k1_skala_auto.h"
 
 #define MAKS_OBIEKTOW 32
 #define MAKS_TRYBOW 256
@@ -178,11 +179,26 @@ void wybierz_wyjscie(void)
         if (s.crtc == 0)
             continue;
         s.zlacze = zlacza[i];
+        s.mm_szer = c.mm_width;
+        s.mm_wys = c.mm_height;
         s.tryb = tryby[wybrany];
         lista_trybow(tryby, c.count_modes, wybrany);
         return;
     }
     k1_koniec(TAG, "brak podłączonego monitora z obsługiwanym trybem");
+}
+
+/* 0.21.0 step 2 (ADR 0089, D2): the scale the automat would give the current mode — only in the log (and so in the
+ * K1 report) until every part of K1 draws at a scale; the owner checks it on his laptops first. */
+void skala_loguj(void)
+{
+    uint32_t ppi;
+    int procent = k1_skala_auto(s.tryb.hdisplay, s.tryb.vdisplay, s.mm_szer, s.mm_wys, &ppi);
+    if (ppi != 0)
+        k1_log(TAG, "skala automatyczna: %d %% (%u ppi, %u × %u mm)", procent, ppi, s.mm_szer, s.mm_wys);
+    else
+        k1_log(TAG, "skala automatyczna: %d %% (bez wiarygodnych wymiarów ekranu: %u × %u mm)", procent, s.mm_szer,
+               s.mm_wys);
 }
 
 /* A dumb buffer of w×h with a framebuffer, mapped. Returns 0, or -1 with nothing left allocated. */

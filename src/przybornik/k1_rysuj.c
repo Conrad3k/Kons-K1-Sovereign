@@ -40,9 +40,37 @@ int k1_rw_ramka(const struct k1_obraz *o, float fx0, float fy0, float fx1, float
     return *x0 < *x1 && *y0 < *y1;
 }
 
+/* ---- the scale (ADR 0089): the public functions take interface px and draw screen px; at 100 % they are equal ---- */
+
+/* A rectangle's edges in screen px: each rounded on its own, so neighbours meet without a gap; at least 1 px each way. */
+static void krawedzie(float *x, float *y, float *w, float *h)
+{
+    float x0 = krawedz(*x), y0 = krawedz(*y), x1 = krawedz(*x + *w), y1 = krawedz(*y + *h);
+    *x = x0;
+    *y = y0;
+    *w = x1 - x0 < 1 ? 1 : x1 - x0;
+    *h = y1 - y0 < 1 ? 1 : y1 - y0;
+}
+
+/* An outline's width in screen px: whole pixels (the edges are whole too), at least 1. */
+static float grubosc(float g)
+{
+    return g > 0 ? fmaxf(1.0f, roundf(k1_na_ekran_f(g))) : g;
+}
+
 void k1_prostokat(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t kolor)
 {
     int32_t x0, y0, x1, y1, i, j;
+    if (w > 0 && h > 0 && k1_skala() != 100) {
+        x0 = k1_na_ekran(x);
+        y0 = k1_na_ekran(y);
+        x1 = k1_na_ekran(x + w);
+        y1 = k1_na_ekran(y + h);
+        x = x0;
+        y = y0;
+        w = x1 - x0 < 1 ? 1 : x1 - x0;
+        h = y1 - y0 < 1 ? 1 : y1 - y0;
+    }
     if (w <= 0 || h <= 0 || !k1_rw_ramka(o, (float)x, (float)y, (float)x + (float)w, (float)y + (float)h, &x0, &y0, &x1, &y1))
         return;
     for (j = y0; j < y1; j++) {
@@ -106,18 +134,31 @@ static void box(struct k1_obraz *o, float x, float y, float w, float h, float r,
 
 void k1_zaokraglony(struct k1_obraz *o, float x, float y, float w, float h, float r, uint32_t kolor)
 {
-    box(o, x, y, w, h, r, 0, kolor);
+    k1_obrys(o, x, y, w, h, r, 0, kolor);
 }
 
 void k1_obrys(struct k1_obraz *o, float x, float y, float w, float h, float r, float g, uint32_t kolor)
 {
+    if (w > 0 && h > 0 && k1_skala() != 100) {
+        krawedzie(&x, &y, &w, &h);
+        r = k1_na_ekran_f(r);
+        g = grubosc(g);
+    }
     box(o, x, y, w, h, r, g, kolor);
 }
 
 void k1_cien(struct k1_obraz *o, float x, float y, float w, float h, float r, float dy, float rozmycie, uint32_t alfa)
 {
     int32_t x0, y0, x1, y1, i, j;
-    float cx = x + w / 2, cy = y + h / 2;
+    float cx, cy;
+    if (w > 0 && h > 0 && k1_skala() != 100) {
+        krawedzie(&x, &y, &w, &h);
+        r = k1_na_ekran_f(r);
+        dy = k1_na_ekran_f(dy);
+        rozmycie = k1_na_ekran_f(rozmycie);
+    }
+    cx = x + w / 2;
+    cy = y + h / 2;
     r = ogr(r, 0.0f, fminf(w, h) / 2);
     if (w <= 0 || h <= 0 ||
         !k1_rw_ramka(o, x - rozmycie, y + dy - rozmycie, x + w + rozmycie, y + dy + h + rozmycie, &x0, &y0, &x1, &y1))
@@ -138,13 +179,22 @@ void k1_cien(struct k1_obraz *o, float x, float y, float w, float h, float r, fl
     }
 }
 
+/* Circles keep their exact centre and radius (rounded edges would make a small one an ellipse). */
 void k1_kolo(struct k1_obraz *o, float cx, float cy, float r, uint32_t kolor)
 {
+    cx = k1_na_ekran_f(cx);
+    cy = k1_na_ekran_f(cy);
+    r = k1_na_ekran_f(r);
     box(o, cx - r, cy - r, 2 * r, 2 * r, r, 0, kolor);
 }
 
 void k1_okrag(struct k1_obraz *o, float cx, float cy, float r, float g, uint32_t kolor)
 {
+    cx = k1_na_ekran_f(cx);
+    cy = k1_na_ekran_f(cy);
+    r = k1_na_ekran_f(r);
+    if (k1_skala() != 100)
+        g = grubosc(g);
     box(o, cx - r - g / 2, cy - r - g / 2, 2 * r + g, 2 * r + g, r + g / 2, g, kolor);
 }
 
@@ -159,6 +209,13 @@ float k1_rw_sd_kreska(float px, float py, float ax, float ay, float bx, float by
 void k1_kreska(struct k1_obraz *o, float x0f, float y0f, float x1f, float y1f, float g, uint32_t kolor)
 {
     int32_t x0, y0, x1, y1, i, j;
+    if (k1_skala() != 100) { /* exactly: a chevron or a chart's line keeps its shape; at least 1 px wide */
+        x0f = k1_na_ekran_f(x0f);
+        y0f = k1_na_ekran_f(y0f);
+        x1f = k1_na_ekran_f(x1f);
+        y1f = k1_na_ekran_f(y1f);
+        g = fmaxf(1.0f, k1_na_ekran_f(g));
+    }
     if (!k1_rw_ramka(o, fminf(x0f, x1f) - g, fminf(y0f, y1f) - g, fmaxf(x0f, x1f) + g, fmaxf(y0f, y1f) + g, &x0, &y0, &x1, &y1))
         return;
     for (j = y0; j < y1; j++) {
@@ -290,9 +347,24 @@ static void glif(struct k1_obraz *o, const struct k1_czcionka *c, const struct k
     }
 }
 
-int32_t k1_tekst_szer(enum k1_cz cz, const char *s)
+/* The font of style `cz` at the process's scale. */
+static const struct k1_czcionka *czcionka(enum k1_cz cz)
 {
-    const struct k1_czcionka *c = &k1_czcionki[cz];
+    return &k1_czcionki[k1_skala_nr()][cz];
+}
+
+int32_t k1_znak_krok(enum k1_cz cz, uint32_t kod)
+{
+    const struct k1_glif *g = znak(czcionka(cz), kod);
+    int s = k1_skala();
+    if (g == NULL)
+        return 0;
+    return s == 100 ? (int32_t)g->krok : (int32_t)(((int64_t)g->krok * 100 + s / 2) / s);
+}
+
+/* The width of `s` in screen px. */
+static int32_t szer_ekranu(const struct k1_czcionka *c, const char *s)
+{
     uint32_t n = (uint32_t)strlen(s), kod;
     int32_t w = 0;
     while (n > 0) {
@@ -306,15 +378,23 @@ int32_t k1_tekst_szer(enum k1_cz cz, const char *s)
     return (w + 32) / 64;
 }
 
-int32_t k1_tekst(struct k1_obraz *o, enum k1_cz cz, int32_t x, int32_t y, const char *s, uint32_t kolor,
-                 int32_t max_szer)
+int32_t k1_tekst_szer(enum k1_cz cz, const char *s)
 {
-    const struct k1_czcionka *c = &k1_czcionki[cz];
+    return k1_na_interfejs(szer_ekranu(czcionka(cz), s));
+}
+
+/* Text in screen px: from the pen at (x, y), cut with "…" to `max_szer` (> 0). Returns the width drawn. */
+static int32_t tekst_ekranu(struct k1_obraz *o, const struct k1_czcionka *c, int32_t x, int32_t y, const char *s,
+                            uint32_t kolor, int32_t max_szer)
+{
     const struct k1_glif *kropki = k1_glif(c, 0x2026);
     uint32_t n = (uint32_t)strlen(s), kod;
     int32_t pen = 0, limit = -1;
-    if (max_szer > 0 && k1_tekst_szer(cz, s) > max_szer)
+    if (max_szer > 0 && szer_ekranu(c, s) > max_szer) {
         limit = (max_szer - (kropki ? (kropki->krok + 32) / 64 : 0)) * 64;
+        if (limit < 0) /* not even "…" fits: nothing (it used to draw the whole text past the box) */
+            return 0;
+    }
     while (n > 0) {
         int l = k1_utf8(s, n, &kod);
         const struct k1_glif *g = znak(c, kod);
@@ -331,6 +411,20 @@ int32_t k1_tekst(struct k1_obraz *o, enum k1_cz cz, int32_t x, int32_t y, const 
         n -= (uint32_t)l;
     }
     return (pen + 32) / 64;
+}
+
+int32_t k1_tekst(struct k1_obraz *o, enum k1_cz cz, int32_t x, int32_t y, const char *s, uint32_t kolor,
+                 int32_t max_szer)
+{
+    int32_t max_ekranu = max_szer;
+    if (k1_skala() == 100)
+        return tekst_ekranu(o, czcionka(cz), x, y, s, kolor, max_szer);
+    if (max_szer > 0) { /* the limit rounded down: the text never reaches past `max_szer` interface px */
+        max_ekranu = (int32_t)((int64_t)max_szer * k1_skala() / 100);
+        if (max_ekranu == 0)
+            return 0;
+    }
+    return k1_na_interfejs(tekst_ekranu(o, czcionka(cz), k1_na_ekran(x), k1_na_ekran(y), s, kolor, max_ekranu));
 }
 
 void k1_bateria(struct k1_obraz *o, float x, float y, int procent, int niska, uint32_t alfa)

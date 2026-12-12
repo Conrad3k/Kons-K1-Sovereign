@@ -248,9 +248,13 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_MIKROFON] = IK(ik_mikrofon),   [K1_IK_MIKROFON_WYCISZONY] = IK(ik_mikrofon_wyciszony),
         [K1_IK_SKLEP] = IK(ik_sklep),       [K1_IK_DISCORD] = IK(ik_discord),
     };
-    float s = rozmiar / 24.0f, g = 1.6f;
+    float s, g = 1.6f;
     int32_t x0, y0, x1, y1, i, j;
     size_t k;
+    x = k1_na_ekran_f(x); /* the scale (ADR 0089): the icon exactly scaled, its strokes with it */
+    y = k1_na_ekran_f(y);
+    rozmiar = k1_na_ekran_f(rozmiar);
+    s = rozmiar / 24.0f;
     if ((unsigned)ik >= sizeof t / sizeof t[0] || t[ik].p == NULL ||
         !k1_rw_ramka(o, x, y, x + rozmiar, y + rozmiar, &x0, &y0, &x1, &y1))
         return;

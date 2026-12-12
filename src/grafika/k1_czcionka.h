@@ -8,6 +8,8 @@
 
 #include <stdint.h>
 
+#include "k1_skala.h"
+
 struct k1_glif {
     uint32_t kod;         /* Unicode code point */
     int16_t lewo, gora;   /* bitmap offset from the pen position: x, and y above the baseline */
@@ -23,17 +25,23 @@ struct k1_czcionka {
     const uint8_t *piksele;
 };
 
-enum k1_cz {
-    K1_CZ_MALA = 0,        /* Plex Sans 13 */
-    K1_CZ_MALA_MOCNA = 1,  /* Plex Sans Medium 13 */
-    K1_CZ_TEKST = 2,       /* Plex Sans 15 */
-    K1_CZ_TEKST_MOCNA = 3, /* Plex Sans Medium 15 */
-    K1_CZ_TYTUL = 4,       /* Plex Serif 24 */
-    K1_CZ_ZEGAR = 5,       /* Plex Serif Light 64, digits and ':' only */
-    K1_CZ_LICZBA = 6
-};
+/* The styles, one row each: name, font file, size at 100 % (px), digits only (0/1). narzedzia/czcionki.c bakes every
+ * row at every scale of K1_SKALE (size = round(size · scale)): 13 px is 10, 13, 16 and 20 px. */
+#define K1_STYLE(X)                                                                                                     \
+    X(K1_CZ_MALA, "IBMPlexSans-Regular.ttf", 13, 0)       /* the small text */                                     \
+    X(K1_CZ_MALA_MOCNA, "IBMPlexSans-Medium.ttf", 13, 0)  /* the small text, medium */                             \
+    X(K1_CZ_TEKST, "IBMPlexSans-Regular.ttf", 15, 0)      /* the text */                                           \
+    X(K1_CZ_TEKST_MOCNA, "IBMPlexSans-Medium.ttf", 15, 0) /* the text, medium */                                   \
+    X(K1_CZ_TYTUL, "IBMPlexSerif-Regular.ttf", 24, 0)     /* titles */                                             \
+    X(K1_CZ_ZEGAR, "IBMPlexSerif-Light.ttf", 64, 1)       /* the big clock and the Kalkulator: digits, ':' ' ' ',' '-' 'e' */
 
-extern const struct k1_czcionka k1_czcionki[K1_CZ_LICZBA];
+#define K1_CZ_NR(nazwa, plik, px, cyfry) nazwa,
+enum k1_cz { K1_STYLE(K1_CZ_NR) K1_CZ_LICZBA };
+#undef K1_CZ_NR
+
+/* Every style at every scale: k1_czcionki[k1_skala_nr()][styl]. Programs draw text with k1_tekst (k1_rysuj.h), which
+ * picks the set of the process's scale. */
+extern const struct k1_czcionka k1_czcionki[K1_SKALE_LICZBA][K1_CZ_LICZBA];
 
 /* The glyph for `kod`, or NULL. Binary search, no allocation. */
 const struct k1_glif *k1_glif(const struct k1_czcionka *c, uint32_t kod);

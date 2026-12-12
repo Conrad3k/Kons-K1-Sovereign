@@ -2,9 +2,11 @@
 #ifndef K1_RYSUJ_WEW_H
 #define K1_RYSUJ_WEW_H
 
+#include <math.h>
 #include <stdint.h>
 
 #include "k1_grafika.h"
+#include "k1_skala.h"
 
 /* dst = src*cov + dst*(1 - alpha(src)*cov); cov in 0..256. */
 static inline uint32_t mieszaj(uint32_t dst, uint32_t src, uint32_t cov)
@@ -25,6 +27,12 @@ static inline float ogr(float v, float lo, float hi)
 static inline uint32_t pokr(float d)
 {
     return (uint32_t)(ogr(0.5f - d, 0.0f, 1.0f) * 256.0f);
+}
+
+/* The scale (ADR 0089): an edge in interface px → screen px, rounded like k1_na_ekran (floor(v · s + 0.5)). */
+static inline float krawedz(float v)
+{
+    return floorf(k1_na_ekran_f(v) + 0.5f);
 }
 
 /* Bounding box of [x0,x1)×[y0,y1) clipped to the image; returns 0 if empty. */

@@ -46,22 +46,24 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
 
 3. Decyzje
 ----------
-  D1 (właściciel; propozycja asystenta) Kroki co 25 %: 75 / 100 / 125 / 150. Siatka 4 px przechodzi w całe piksele
-     (3 / 4 / 5 / 6), krawędzie się nie rozjeżdżają, cztery komplety czcionek. Inaczej (np. co 5 %) — więcej czcionek
-     i nierówne krawędzie; do decyzji przed krokiem 2.
-  D2 (właściciel; propozycja asystenta) Wzór automatu jak w punkcie 1: pierwiastek z gęstości, IdeaPad 110 = 100 %,
-     automat tylko 100–150 %. Ocena na sprzęcie: po kroku 2 raport K1 (Ustawienia → Informacje) ma wiersz
-     „skala automatyczna: N % (P ppi, S × W mm)” — właściciel widzi, co wyjdzie na każdym laptopie, zanim się włączy.
-  D3 (właściciel, w kroku 8) Wygląd wyboru skali w Ustawieniach → Ekran — najpierw szkice do wyboru. Propozycja: pod
-     trybami ekranu wiersz „Skala” z przyciskami jak tryby: „Automatycznie (150 %)”, „75 %”, „100 %”, „125 %”,
-     „150 %”; krok, który nie mieści interfejsu (ekran w pikselach interfejsu < 1024 × 640), wyszarzony z dopiskiem.
+  D1 (właściciel, potwierdzone 2026-12-12) Kroki co 25 %: 75 / 100 / 125 / 150. Siatka 4 px przechodzi w całe
+     piksele (3 / 4 / 5 / 6), krawędzie się nie rozjeżdżają, cztery komplety czcionek.
+  D2 (właściciel, potwierdzone 2026-12-12) Wzór automatu jak w punkcie 1: pierwiastek z gęstości, IdeaPad 110 =
+     100 %, automat tylko 100–150 %. Ocena na sprzęcie: od kroku 2 raport K1 (Ustawienia → Informacje) ma dział
+     „Ekrany” z wierszem „skala automatyczna: N % (P ppi)” dla każdego podłączonego ekranu — właściciel widzi, co
+     wyjdzie na każdym laptopie, zanim się włączy.
+  D3 (właściciel, w kroku 8) Wygląd wyboru w Ustawieniach → Ekran — najpierw szkice do wyboru. Życzenie właściciela
+     (2026-12-11): i rozdzielczość, i skala wybierane z listy rozwijanej („pod-menu”) zamiast dzisiejszych przycisków
+     trybów. Propozycja: dwa wiersze „Rozdzielczość” i „Skala”, każdy z polem, które rozwija listę; w skali
+     „Automatycznie (150 %)”, „75 %”, „100 %”, „125 %”, „150 %”; krok, który nie mieści interfejsu (ekran w pikselach
+     interfejsu < 1024 × 640), wyszarzony z dopiskiem. Lista rozwijana to nowa część przybornika (k1_lista).
   D4 (właściciel; propozycja asystenta) Strefy: nowa skala obejmuje sesję przeglądarki i aplikację ze Sklepu po ich
      ponownym otwarciu (Ustawienia to mówią; ramka okna zmienia się od razu). Zmiana na żywo — „Później”.
 
 4. Kroki
 --------
   [x] 1. Plan (ten plik) i ADR 0089.
-  [ ] 2. Fundament: skala w przyborniku, czcionki, automat.
+  [x] 2. Fundament: skala w przyborniku, czcionki, automat.
          - k1_skala (procent, jedna na proces) i przeliczanie we wszystkich funkcjach rysowania przybornika i
            k1_grafika (kształty, ikony, bateria, tekst; krawędzie round(x·s), linia ≥ 1 px); kursor rysowany w skali.
          - narzedzia/czcionki.c: style × skale (tabela), k1_czcionki[skala][styl]; k1_tekst / k1_tekst_szer w skali.
@@ -71,6 +73,10 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
            zastosowania; sprawdzić, jakie wymiary podaje EDID QEMU (oczekiwane 100 ppi → 100 %).
          Testy: test_przybornik (100 % — te same piksele co przed zmianą; 125 / 150 % — bez szczelin, tekst
          i ikony w skali), test-wzorce bez zmian, test-m1.
+         Zrobione: k1_skala.{h,c} (src/grafika), K1_STYLE × K1_SKALE w narzedzia/czcionki.c (ok. 390 KB bitmap),
+         k1_skala_auto + test_skala_auto, wiersz w logu ekranu i dział „Ekrany” w raporcie. Przy 100 % stary i nowy kod
+         rysują te same piksele (tapety, kształty, wszystkie ikony, tekst, znak, kursory — porównane bajt w bajt).
+         Przy okazji: k1_tekst z max_szer węższym niż „…” rysował cały tekst poza ramką — teraz nic.
   [ ] 3. Klient w pikselach interfejsu (przybornik).
          - k1_klient: WITAJ (rozmiar ekranu), WSKAZNIK, PRZEWIN, UPUSZCZANIE → piksele interfejsu; powierzchnie,
            ZATWIERDZ, PRZESUN, k1_pow_zamien, elementy opisu ekranu (ADR 0045) → piksele ekranu.
@@ -99,7 +105,7 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          Discord — --force-device-scale-factor; strefa próbna loguje, co dostała.
          Testy: test-strefa (gość dostaje skalę 150 % w obrazie testowym), stanowisko (Firefox w 150 %, menu i okno
          wyboru pliku na miejscu: K1_EKRAN=… scripts/stanowisko.sh), test-sklep.
-  [ ] 8. Ustawienia → Ekran „Skala” i włączenie (szkice najpierw — D3).
+  [ ] 8. Ustawienia → Ekran: „Rozdzielczość” i „Skala” z listy rozwijanej, włączenie (szkice najpierw — D3).
          - K1_UST_SKALA (wybór: 0 automatycznie, 75, 100, 125, 150) od Ustawień; K1_UST_SKALA_EKRANU (obowiązująca)
            od ekranu; WITAJ od nowa po zmianie; zapis w skarbcu razem z ustawieniami ekranu (stary zapis czytany dalej).
          - Skala automatyczna włączona dla wszystkich; kroki za duże dla ekranu nieaktywne.

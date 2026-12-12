@@ -3,10 +3,14 @@
 
 #include <stddef.h>
 
+#include "k1_skala.h"
+
 struct k1_obraz k1_wycinek(const struct k1_obraz *o, int32_t x, int32_t y, int32_t w, int32_t h)
 {
     struct k1_obraz w0 = { o->px, 0, 0, o->krok };
-    int32_t x1 = x + w, y1 = y + h;
+    int32_t x1 = k1_na_ekran(x + w), y1 = k1_na_ekran(y + h); /* the scale (ADR 0089): edges like k1_prostokat */
+    x = k1_na_ekran(x);
+    y = k1_na_ekran(y);
     if (x < 0)
         x = 0;
     if (y < 0)
@@ -42,6 +46,7 @@ static uint32_t ku_tlu(uint32_t p, uint32_t tlo, uint32_t f)
 
 void k1_zanik(struct k1_obraz *o, uint32_t tlo, int gora, int dol, int32_t pas)
 {
+    pas = k1_na_ekran(pas);
     if (pas <= 0)
         return;
     for (uint32_t y = 0; y < o->wys; y++) {

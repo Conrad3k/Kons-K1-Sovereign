@@ -9,6 +9,7 @@
 #include <linux/input-event-codes.h>
 
 #include "k1_czas.h"
+#include "k1_grafika.h"
 #include "k1_klawiatura.h"
 #include "k1_komunikat.h"
 #include "k1_okno.h"
@@ -333,6 +334,159 @@ static void t_wycinek(void)
     EXPECT(px[0] == tusz && px[29 * 40] == tusz);
 }
 
+/* 0.21.0 step 2 (ADR 0089): the interface scale. Every drawing function takes interface px and draws screen px; at
+ * 100 % nothing changes (t_zaokraglone and the reference screenshots pin that), at 75–150 % the shapes keep their
+ * edges together, lines stay visible, text keeps to its width. */
+static const int SKALE[] = { 75, 100, 125, 150 };
+
+/* The bounding box of the pixels that differ from `tlo`; 0 when none. */
+static int ramka_rysunku(const struct k1_obraz *o, uint32_t tlo, uint32_t *x1, uint32_t *y1)
+{
+    uint32_t x, y;
+    int jest = 0;
+    *x1 = *y1 = 0;
+    for (y = 0; y < o->wys; y++)
+        for (x = 0; x < o->szer; x++)
+            if (o->px[y * o->krok + x] != tlo) {
+                jest = 1;
+                *x1 = x + 1 > *x1 ? x + 1 : *x1;
+                *y1 = y + 1 > *y1 ? y + 1 : *y1;
+            }
+    return jest;
+}
+
+static void t_skala_liczby(void)
+{
+    int32_t v;
+    EXPECT(k1_skala() == 100 && k1_skala_nr() == K1_SKALA_100);
+    EXPECT(k1_skala_ustaw(110) == -1 && k1_skala() == 100);
+    EXPECT(k1_skala_ustaw(0) == -1 && k1_skala_ustaw(200) == -1 && k1_skala() == 100);
+    EXPECT(k1_skala_nr_z(75) == K1_SKALA_75 && k1_skala_nr_z(150) == K1_SKALA_150 && k1_skala_nr_z(110) == -1);
+    for (v = -1000; v <= 1000; v++)
+        EXPECT(k1_na_ekran(v) == v && k1_na_interfejs(v) == v);
+    EXPECT(k1_skala_ustaw(75) == 0 && k1_na_ekran(4) == 3 && k1_na_ekran(36) == 27 && k1_na_ekran(1) == 1);
+    EXPECT(k1_skala_ustaw(125) == 0 && k1_na_ekran(4) == 5 && k1_na_ekran(36) == 45 && k1_na_ekran(-4) == -5);
+    EXPECT(k1_skala_ustaw(150) == 0 && k1_na_ekran(4) == 6 && k1_na_ekran(36) == 54 && k1_na_ekran_f(3.0f) == 4.5f);
+    /* screen → interface → screen: a pointer at a drawn edge lands on that edge (scales of 100 % and more) */
+    for (v = -500; v <= 2000; v++) {
+        EXPECT(k1_skala_ustaw(125) == 0 && k1_na_interfejs(k1_na_ekran(v)) == v);
+        EXPECT(k1_skala_ustaw(150) == 0 && k1_na_interfejs(k1_na_ekran(v)) == v);
+    }
+    EXPECT(k1_skala_ustaw(100) == 0);
+}
+
+/* Rectangles side by side: every screen pixel of their row covered exactly once (half-transparent: twice is lighter). */
+static void t_skala_krawedzie(void)
+{
+    static uint32_t px[400 * 8];
+    struct k1_obraz o = { px, 400, 8, 400 };
+    const uint32_t polowa = k1_kolor(0xffffff, 128);
+    int32_t x = 3, w;
+    uint32_t i, raz, *wiersz;
+    k1_wyczysc(&o, 0xff000000u);
+    for (w = 1; x + w <= 250; w = w % 7 + 1) {
+        k1_prostokat(&o, x, 1, w, 2, polowa);
+        x += w;
+    }
+    wiersz = px + (uint32_t)k1_na_ekran(1) * 400;
+    raz = wiersz[k1_na_ekran(3)];
+    EXPECT(raz != 0xff000000u);
+    for (i = (uint32_t)k1_na_ekran(3); i < (uint32_t)k1_na_ekran(x); i++)
+        EXPECT(wiersz[i] == raz);
+    EXPECT(wiersz[k1_na_ekran(3) - 1] == 0xff000000u && wiersz[k1_na_ekran(x)] == 0xff000000u);
+}
+
+static void t_skala_ksztalty(void)
+{
+    static uint32_t px[160 * 120];
+    struct k1_obraz o = { px, 160, 120, 160 };
+    uint32_t x1, y1, i;
+    int jest;
+    /* a 1 px line and a 1 px outline stay at least 1 screen px, also at 75 % */
+    k1_wyczysc(&o, 0);
+    k1_prostokat(&o, 10, 10, 40, 1, 0xffffffffu);
+    EXPECT(ramka_rysunku(&o, 0, &x1, &y1) && y1 > (uint32_t)k1_na_ekran(10));
+    k1_wyczysc(&o, 0);
+    k1_obrys(&o, 10, 10, 40, 30, 0, 1, 0xffffffffu);
+    EXPECT(px[(uint32_t)k1_na_ekran(20) * 160 + (uint32_t)k1_na_ekran(10)] != 0); /* the left side */
+    EXPECT(px[(uint32_t)k1_na_ekran(25) * 160 + (uint32_t)k1_na_ekran(30)] == 0); /* inside stays empty */
+    k1_wyczysc(&o, 0);
+    k1_kreska(&o, 10, 50, 90, 50, 1, 0xffffffffu);
+    EXPECT(ramka_rysunku(&o, 0, &x1, &y1));
+    /* an icon of 24 interface px fills about 24 · s screen px, never more than its box */
+    k1_wyczysc(&o, 0);
+    for (i = 1; i <= K1_IK_EKRAN; i++)
+        k1_ikona(&o, (enum k1_ikona)i, 0, 0, 24, 0xffffffffu);
+    jest = ramka_rysunku(&o, 0, &x1, &y1);
+    EXPECT(jest && x1 <= (uint32_t)k1_na_ekran(24) + 1 && y1 <= (uint32_t)k1_na_ekran(24) + 1);
+    EXPECT(x1 + 2 >= (uint32_t)k1_na_ekran(22) && y1 + 2 >= (uint32_t)k1_na_ekran(22));
+    /* the mark K1 and a circle: centred where asked */
+    k1_wyczysc(&o, 0);
+    k1_kolo(&o, 40, 40, 10, 0xffffffffu);
+    EXPECT(ramka_rysunku(&o, 0, &x1, &y1) && x1 <= (uint32_t)k1_na_ekran(50) + 1 && x1 + 1 >= (uint32_t)k1_na_ekran(50));
+    k1_rysuj_znak(&o, 60, 60, 26);
+    k1_cien(&o, 10, 10, 40, 10, 8, 4, 16, 60);
+    k1_zaokraglony(&o, -10, -10, 200, 100, 12, k1_kolor(0x123456, 128));
+}
+
+static void t_skala_tekst(void)
+{
+    static const char *const teksty[] = { "Zażółć gęślą jaźń", "Ustawienia", "Wyłącz komputer", "12:34", "Ą" };
+    static uint32_t px[600 * 120];
+    struct k1_obraz o = { px, 600, 120, 600 };
+    int32_t szer100[5] = { 0 }, w, z;
+    size_t s, t;
+    for (s = 0; s < sizeof SKALE / sizeof SKALE[0]; s++) {
+        EXPECT(k1_skala_ustaw(SKALE[s]) == 0);
+        for (t = 0; t < 5; t++) {
+            w = k1_tekst_szer(K1_CZ_TEKST, teksty[t]);
+            if (SKALE[s] == 75)
+                szer100[t] = -1;
+            if (SKALE[s] == 100)
+                szer100[t] = w;
+            /* the width in interface px close to the one at 100 % (each scale's own font, hinted) */
+            if (szer100[t] > 0)
+                EXPECT(w * 100 >= szer100[t] * 90 - 200 && w * 100 <= szer100[t] * 110 + 200);
+            /* what k1_tekst draws is what k1_tekst_szer measured */
+            k1_wyczysc(&o, 0);
+            z = k1_tekst(&o, K1_CZ_TEKST, 4, 4, teksty[t], 0xffffffffu, 0);
+            EXPECT(z == w);
+            /* never wider than allowed, at any width */
+            for (z = 1; z <= w + 2; z += 3)
+                EXPECT(k1_tekst(&o, K1_CZ_TEKST, 4, 40, teksty[t], 0xffffffffu, z) <= z);
+        }
+        EXPECT(k1_tekst_szer(K1_CZ_ZEGAR, "12:34") > 100);
+        k1_tekst(&o, K1_CZ_TYTUL, 580, 100, "Za brzegiem", 0xffffffffu, 0);
+    }
+    EXPECT(k1_skala_ustaw(100) == 0);
+}
+
+static void t_skala(void)
+{
+    static uint32_t kursor[K1_KURSOR_MAKS_SZER * K1_KURSOR_MAKS_WYS];
+    struct k1_kursor_wymiary k;
+    size_t s;
+    int w;
+    t_skala_liczby();
+    for (s = 0; s < sizeof SKALE / sizeof SKALE[0]; s++) {
+        EXPECT(k1_skala_ustaw(SKALE[s]) == 0);
+        t_skala_krawedzie();
+        t_skala_ksztalty();
+        k = k1_kursor_wymiary();
+        EXPECT(k.szer == (uint32_t)k1_na_ekran(K1_KURSOR_SZER) && k.wys == (uint32_t)k1_na_ekran(K1_KURSOR_WYS));
+        EXPECT(k.szer <= K1_KURSOR_MAKS_SZER && k.wys <= K1_KURSOR_MAKS_WYS && k.hot_x == k1_na_ekran(K1_KURSOR_HOT_X));
+        k1_rysuj_kursor(kursor, 0);
+        k1_rysuj_kursor(kursor, 1);
+        for (w = K1_KURSOR_POZIOMO; w <= K1_KURSOR_UKOS_PG; w++)
+            k1_rysuj_kursor_rozmiar(kursor, w);
+    }
+    EXPECT(k1_skala_ustaw(150) == 0);
+    k = k1_kursor_wymiary();
+    EXPECT(k.szer == 36 && k.wys == 48 && k.hot_x == 3 && k.srod_x == 18 && k.srod_y == 24);
+    t_skala_tekst();
+    EXPECT(k1_skala_ustaw(100) == 0 && k1_skala() == 100);
+}
+
 int main(void)
 {
     t_wachlarz();
@@ -344,5 +498,6 @@ int main(void)
     t_zaokraglone();
     t_okno();
     t_wycinek();
+    t_skala();
     return K1_TEST_KONIEC("test_przybornik");
 }

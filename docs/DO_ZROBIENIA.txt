@@ -46,9 +46,9 @@ Interfejs K1 skaluje się do ekranu: domyślnie automatycznie z gęstości ekran
 o większej rozdzielczości), w Ustawieniach → Ekran wybór 75–150 %. Kroki 2–8 wchodzą do main ze skalą 100 % (bez
 widocznej zmiany), włączenie w kroku 8, wydanie w kroku 9.
     [x] krok 1 — plan i ADR 0089
-    [ ] krok 2 — fundament: skala w przyborniku, czcionki w czterech skalach, automat (tylko w logu)
-    [!] D1 (kroki co 25 %) i D2 (wzór automatu) — propozycje asystenta w planie; właściciel potwierdza albo zmienia
-        przed krokiem 2
+    [x] krok 2 — fundament: skala w przyborniku, czcionki w czterech skalach, automat (tylko w logu i raporcie)
+    [x] D1 (kroki co 25 %) i D2 (wzór automatu) — potwierdzone przez właściciela 2026-12-12
+    [ ] krok 3 — klient w pikselach interfejsu (przybornik), przełącznik testowy „k1-test-skala”
 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
 - Nie działają poprawki.

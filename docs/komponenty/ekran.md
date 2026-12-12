@@ -65,6 +65,9 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   rozmiary 800×600…1920×1200 + preferowany, do 18) → Ustawienia (`K1_KOM_TRYB`); `K1_UST_ROZDZIELCZOSC` przełącza
   tryb między klatkami (nowe bufory → `SETCRTC` → zwolnienie starych; błąd = poprzedni tryb), po
   czym klienci dostają `WITAJ` z nowym rozmiarem.
+- Skala interfejsu (0.21.0, ADR 0089): `drm.c` czyta przy wyborze złącza jego wymiary w milimetrach (`mm_width`,
+  `mm_height` z EDID) i po każdym „tryb …” loguje „skala automatyczna: N % (P ppi, S × W mm)” — czysta reguła
+  `src/wspolne/k1_skala_auto.c` (`test_skala_auto`). Do kroku 8 planu 0.21.0 tylko log: ekran rysuje w 100 %.
 - Log: tryb, pierwsza klatka, okna (powstanie, przesunięcie, minimalizacja, zamknięcie), ustawienia,
   odrzucone komunikaty (z powodem, ≤ 8 na klienta), stan kursora ≤ 2×/s. **Bez kodów klawiszy.**
 
