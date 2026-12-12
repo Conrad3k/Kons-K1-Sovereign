@@ -189,10 +189,13 @@ def blisko(c, w, tol=12):
 
 def strefa_ramka(x, y, w_, h_, T, B):
     """K1's frame around the picture (x, y, w_, h_): the outline B px wide on each side, the title bar T px above —
-    in the guest's colour inside, something else just outside (the desktop)."""
+    in the guest's colour inside, something else just outside (the desktop). The frame's hairline (1 px of interface)
+    covers its outer L px of screen: 2 px at 125 and 150 %."""
+    L = -(-S // 100)
+
     def ok(w, h, px):
-        wew = [(x - B + 1, y + h_ // 2), (x + w_ + B - 2, y + h_ // 2), (x + w_ // 2, y + h_ + B - 2),
-               (x + w_ // 2, y - T - B + 1), (x + w_ // 2, y - T // 2 - 12)]
+        wew = [(x - B + L, y + h_ // 2), (x + w_ + B - 1 - L, y + h_ // 2), (x + w_ // 2, y + h_ + B - 1 - L),
+               (x + w_ // 2, y - T - B + L), (x + w_ // 2, y - T // 2 - 12)]
         zew = [(x - B - 2, y + h_ // 2), (x + w_ + B + 1, y + h_ // 2), (x + w_ // 2, y + h_ + B + 1),
                (x + w_ // 2, y - T - B - 2)]
         return (all(blisko(px(a, b), TLO_GOSCIA) for a, b in wew) and
