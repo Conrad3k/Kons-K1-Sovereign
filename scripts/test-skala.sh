@@ -3,9 +3,11 @@
 # z opisem ekranu; dysk-znak „k1-test-opis-s<procent>” każe programowi testowemu poprosić ekran o skalę, gdy na ekranie
 # jest okno Kalkulatora (tak, jak poprosi Ustawienia → Ekran, krok 8). Sprawdza: otwarte okno przychodzi na nowo
 # w nowym rozmiarze, następne otwierają się od razu w skali (rozmiar w pikselach ekranu = rozmiar okna × skala),
-# klikanie po nazwach (opis ekranu w pikselach ekranu), każda aplikacja i każda sekcja Ustawień; w 150 % także zdjęcie
-# z pendrive'a: miniatura w Plikach i Podgląd w pikselach ekranu (ostre, większe niż okno w pikselach interfejsu),
-# powiększenie, Wybór pliku. Dowody: build/testy/skala-*.log, zrzuty okien build/testy/skala-<skala>-*.png (do obejrzenia
+# klikanie po nazwach (opis ekranu w pikselach ekranu), każda aplikacja i każda sekcja Ustawień; pulpit w skali (krok 5):
+# panele od nowa w pikselach ekranu — górny i dolny pasek, ikony, menu Start, menu pod prawym przyciskiem, okienko paska,
+# ekran zabezpieczeń; w 150 % także Alt+Tab, hasło z formularza ekranu zabezpieczeń, Start → Zablokuj (ekran hasła
+# w skali) i pulpit po odblokowaniu oraz zdjęcie z pendrive'a: miniatura w Plikach i Podgląd w pikselach ekranu (ostre,
+# większe niż okno w pikselach interfejsu), powiększenie, Wybór pliku. Dowody: build/testy/skala-*.log, zrzuty okien build/testy/skala-<skala>-*.png (do obejrzenia
 # — wzorców w skali nie ma; okna w 100 % pilnuje test-wzorce.sh). Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
@@ -121,7 +123,7 @@ def ustawienia():
         ok = q.czekaj_na(lambda: (q.element("Ustawienia", sekcja, "zakladka") or {}).get("stan", 0) & 1, czas=30)
         sprawdz(f"Ustawienia → {sekcja}: wybrana po nazwie w {S} %", ok)
         q.zrzut_okna(f"ustawienia-{krotko}", "Ustawienia")
-    zamknij("Ustawienia")
+    sprawdz("Ustawienia zamknięte", zamknij("Ustawienia"))
 
 
 def pozostale():
@@ -165,7 +167,9 @@ def pliki_i_podglad():
     q.zrzut_okna("podglad-plus", "Podgląd")
     pisz("0")
     n = q.ile(r"K1-EKRAN: okno \d+ \(wybor\) ")
-    q.klik_w("Podgląd", "Otwórz…", "przycisk")
+    # Ctrl+O, not a click on „Otwórz…” — until step 6 ekran places windows by the bars at 100 %, so the bottom bar at
+    # 150 % covers the bottom of Podgląd's window (its floating bar)
+    pisz("ctrl-o")
     if okno_w_skali("Wybór pliku", "wybor", n):
         q.zrzut_okna("wybor", "Wybór pliku")
     zamknij("Wybór pliku")
@@ -173,12 +177,136 @@ def pliki_i_podglad():
     zamknij("Pliki")
 
 
+def na_ekranie(e):
+    return e and e["x"] >= 0 and e["y"] >= 0 and e["x"] + e["w"] <= W and e["y"] + e["h"] <= H
+
+
+def krotko(e):
+    return e and f"{e['nazwa']} {e['x']},{e['y']} {e['w']}x{e['h']}"
+
+
+def powloka():
+    """Step 5: the shell at the scale — its panels made again in screen px: the top bar, the bottom bar, the desktop and
+    its icons, the Start menu, the right-click menu, the top bar's popover and the security screen (Ctrl+Alt+Del)."""
+    sprawdz(f"pulpit: panele utworzone od nowa w {S} %", czekaj(rf"K1-GUI: panele w skali {S} %", czas=60))
+    q.czekaj_na(lambda: (q.element("Pasek górny") or {}).get("h") == na_ekran(32), czas=30)
+    g = q.element("Pasek górny")
+    sprawdz(f"górny pasek: cała szerokość, {na_ekran(32)} px wysokości", g and (g["x"], g["y"], g["w"], g["h"]) ==
+            (0, 0, W, na_ekran(32)), krotko(g))
+    p = q.element("Pulpit")
+    sprawdz(f"warstwa pulpitu: cały ekran {W}×{H}", p and (p["x"], p["y"], p["w"], p["h"]) == (0, 0, W, H), krotko(p))
+    ik = [e for e in (p or {"elementy": []})["elementy"] if e["rodzaj"] == "ikona"]
+    sprawdz(f"ikony pulpitu: komórki {na_ekran(84)}×{na_ekran(92)} px, pod górnym paskiem, całe na ekranie",
+            ik and all((e["w"], e["h"]) == (na_ekran(84), na_ekran(92)) and na_ekranie(e) and e["y"] >= na_ekran(32)
+                       for e in ik), "; ".join(krotko(e) for e in ik[:4]))
+    d, st = q.element("Pasek"), q.element("Pasek", "Start", "ikona")
+    sprawdz("dolny pasek: wyśrodkowany, „Start” cały na ekranie", d and st and abs(2 * d["x"] + d["w"] - W) <= 2 and
+            na_ekranie(st), f"{krotko(d)}; {krotko(st)}")
+    q.zrzut("pulpit")
+    q.klik_w("Pasek", "Start", "ikona")
+    m = q.czekaj_na_element("Menu Start", "Wyłącz", "przycisk", czas=30)
+    ms = q.element("Menu Start")
+    sprawdz(f"menu Start w {S} %: całe na ekranie, nad „Start”", na_ekranie(ms) and m and st and
+            ms["y"] + ms["h"] <= st["y"] + na_ekran(16), f"{krotko(ms)}; {krotko(m)}")
+    q.zrzut_okna("menu-start", "Menu Start")
+    q.klik_w("Pasek", "Start", "ikona")
+    sprawdz("„Start” drugi raz zamyka menu", q.czekaj_na(lambda: q.element("Menu Start") is None, czas=30))
+    n = q.ile(r"K1-GUI: menu kontekstowe \(")
+    q.prawy_klik(W * 3 // 4, H // 2)
+    k_ = czekaj(r"K1-GUI: menu kontekstowe \(pulpit", od=n, czas=30)
+    mk = q.czekaj_na_element("Menu", czas=30)
+    sprawdz(f"prawy przycisk na pulpicie: menu w {S} %, całe na ekranie, przy kursorze",
+            k_ and na_ekranie(mk) and mk["x"] - na_ekran(24) <= W * 3 // 4 <= mk["x"] + mk["w"] + na_ekran(24), krotko(mk))
+    q.zrzut_okna("menu-pulpit", "Menu")
+    q.klik(W // 3, H // 2)
+    sprawdz("kliknięcie obok zamyka menu", q.czekaj_na(lambda: q.element("Menu") is None, czas=30))
+    przyciski = [e for e in (g or {"elementy": []})["elementy"] if e["rodzaj"] == "przycisk"]
+    if przyciski:
+        q.klik(*q.srodek(przyciski[-1]))
+        o = q.czekaj_na_element("Okienko paska", czas=30)
+        sprawdz(f"górny pasek → {przyciski[-1]['nazwa']}: okienko paska w {S} %, całe na ekranie, pod paskiem",
+                na_ekranie(o) and o["y"] >= na_ekran(32) - na_ekran(16), krotko(o))
+        q.zrzut_okna("okienko-paska", "Okienko paska")
+        q.klik(W // 3, H // 2)
+        q.czekaj_na(lambda: q.element("Okienko paska") is None, czas=30)
+    q.monitor("sendkey ctrl-alt-delete")
+    z = q.czekaj_na_element("Ekran zabezpieczeń", "Hasło", "przycisk", czas=30)
+    e = q.element("Ekran zabezpieczeń")
+    sprawdz(f"Ctrl+Alt+Del: ekran zabezpieczeń w {S} %, na środku ekranu", z and na_ekranie(e) and
+            abs(2 * e["x"] + e["w"] - W) <= 2, krotko(e))
+    q.zrzut("zabezpieczenia", gdy=lambda w_, h_, px: q.element("Ekran zabezpieczeń") is not None)
+
+
+def zamknij_zabezpieczenia():
+    n = q.ile(r"K1-GUI: ekran zabezpieczeń zamknięty")
+    pisz("esc")
+    sprawdz("Esc zamyka ekran zabezpieczeń", czekaj(r"K1-GUI: ekran zabezpieczeń zamknięty", od=n, czas=30))
+
+
+def przelacznik_okien():
+    """150 %: Alt+Tab with two windows — the switcher's tiles in screen px."""
+    otworz("Zegar", "zegar")
+    otworz("Notatki", "notatki")
+    n = q.ile(r"K1-GUI: przełącznik okien: ")
+    q.klawisze(("alt", 1), ("tab", 1), ("tab", 0))
+    czekaj(r"K1-GUI: przełącznik okien: ", od=n, czas=30)
+    q.czekaj_na(lambda: len([e for e in (q.element("Przełącznik okien") or {"elementy": []})["elementy"]
+                             if e["rodzaj"] == "kafelek"]) == 2, czas=30)
+    p = q.element("Przełącznik okien")
+    kaf = [e for e in (p or {"elementy": []})["elementy"] if e["rodzaj"] == "kafelek"]
+    sprawdz(f"Alt+Tab: przełącznik okien w {S} % — dwa kafelki po ok. {na_ekran(120)}×{na_ekran(104)} px, całe na ekranie",
+            len(kaf) == 2 and na_ekranie(p) and all(abs(e["w"] - na_ekran(120)) <= 1 and
+                                                   abs(e["h"] - na_ekran(104)) <= 1 for e in kaf),
+            "; ".join(krotko(e) for e in kaf))
+    q.zrzut_okna("przelacznik", "Przełącznik okien")
+    q.klawisze(("esc", 1), ("esc", 0), ("alt", 0))
+    sprawdz("Esc: przełącznik znika", q.czekaj_na(lambda: q.element("Przełącznik okien") is None, czas=30))
+    zamknij("Notatki")
+    zamknij("Zegar")
+
+
+def haslo_i_zablokuj():
+    """150 %: a password through the security screen's form, Start → Zablokuj — the password screen at the scale —
+    and back to the desktop, made at the scale from its start."""
+    q.monitor("sendkey ctrl-alt-delete")
+    q.klik_w("Ekran zabezpieczeń", "Hasło", "przycisk")
+    f = q.czekaj_na_element("Ekran zabezpieczeń", "Powtórz nowe hasło", "pole", czas=30)
+    sprawdz(f"ekran zabezpieczeń → Hasło: formularz w {S} %", f and na_ekranie(f), krotko(f))
+    q.zrzut("zabezpieczenia-haslo", gdy=lambda w_, h_, px: q.element("Ekran zabezpieczeń", "Zapisz") is not None)
+    pisz("t", "a", "j", "n", "e", "1", "tab", "t", "a", "j", "n", "e", "1", "ret")
+    sprawdz("hasło ustawione (skarbiec), w menu Start „Zablokuj”", czekaj(r"K1-SKARBIEC: hasło ustawione", czas=90) and
+            czekaj(r"K1-GUI: hasło ustawione: Zablokuj dostępne", czas=30))
+    zamknij_zabezpieczenia()
+    n_l, n_o, n_p = (q.ile(w) for w in (r"K1-LOGOWANIE: ekran hasła gotowy", r"K1-SKARBIEC: magazyn odblokowany",
+                                        r"K1-GUI: pulpit gotowy"))
+    q.klik_w("Pasek", "Start", "ikona")
+    q.klik_w("Menu Start", "Zablokuj", "przycisk")
+    # ekran starts again (its scale is not saved before step 8): the test program asks for it again at once — the
+    # password screen comes at the scale or draws itself again at it
+    sprawdz(f"Start → Zablokuj: ekran hasła w {S} %", czekaj(r"K1-NADZORCA: zablokowanie na prośbę", czas=30) and
+            czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", od=n_l, czas=90) and
+            czekaj(rf"K1-LOGOWANIE: ekran hasła (gotowy|w nowym rozmiarze) \(skala {S} %", czas=60))
+    q.zrzut("haslo")
+    pisz("t", "a", "j", "n", "e", "1", "ret")
+    sprawdz("hasło otwiera pulpit", czekaj(r"K1-SKARBIEC: magazyn odblokowany", od=n_o, czas=120) and
+            czekaj(r"K1-GUI: pulpit gotowy", od=n_p, czas=90))
+    sprawdz(f"pulpit po odblokowaniu w {S} %: górny pasek {na_ekran(32)} px",
+            q.czekaj_na(lambda: (q.element("Pasek górny") or {}).get("h") == na_ekran(32) and
+                        (q.element("Pulpit") or {}).get("w") == W, czas=60), krotko(q.element("Pasek górny")))
+    q.zrzut("pulpit-odblokowany")
+    sprawdz("hasło nie trafia do logu", "tajne1" not in q.tekst())
+
+
 kalkulator()
+powloka()
+zamknij_zabezpieczenia()
 notatki()
 ustawienia()
 if S == 150:
+    przelacznik_okien()
     pozostale()
     pliki_i_podglad()
+    haslo_i_zablokuj()
 else:
     if otworz("Pliki", "pliki"):
         q.zrzut_okna("pliki", "Pliki")

@@ -21,6 +21,7 @@
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
 #include "k1_teraz.h"
+#include "k1_wycinek.h"
 
 #define KOM_W 84
 #define KOM_H 92
@@ -229,8 +230,8 @@ void rysuj_pulpit(void)
     r = brud;
     x1 = r.x + r.w < e.w ? r.x + r.w : e.w;
     y1 = r.y + r.h < e.h ? r.y + r.h : e.h;
-    r.x = r.x < 0 ? 0 : r.x;
-    r.y = r.y < 0 ? 0 : r.y;
+    r.x = r.x < 0 ? 0 : r.x & ~3; /* on the 4 px grid: its corner on a whole screen px at every scale (ADR 0089), so */
+    r.y = r.y < 0 ? 0 : r.y & ~3; /* an icon drawn into the part lands on the same pixels as drawn into the whole */
     r.w = x1 - r.x;
     r.h = y1 - r.y;
     brud_poprz = nowe;
@@ -239,9 +240,9 @@ void rysuj_pulpit(void)
         pulpit.brudna = 0;
         return;
     }
-    cz = (struct k1_obraz){ o->px + (size_t)r.y * o->krok + (size_t)r.x, (uint32_t)r.w, (uint32_t)r.h, o->krok };
-    for (y = 0; y < r.h; y++) /* transparent: the wallpaper shows through */
-        memset(cz.px + (size_t)y * cz.krok, 0, (size_t)r.w * sizeof(uint32_t));
+    cz = k1_wycinek(o, r.x, r.y, r.w, r.h); /* the part in screen px */
+    for (y = 0; y < (int32_t)cz.wys; y++) /* transparent: the wallpaper shows through */
+        memset(cz.px + (size_t)y * cz.krok, 0, (size_t)cz.szer * sizeof(uint32_t));
     for (i = 0; i < rozm.n_ikon; i++) {
         miejsce(i, &kol, &wiersz);
         if (!(wcisk.ciagnie && rozm.ikony[i].klucz == wcisk.klucz)) /* the dragged one on top of the rest */

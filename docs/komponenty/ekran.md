@@ -75,7 +75,9 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   wybór → `skala_przestaw()`: nowa skala obowiązująca, okna aplikacji K1 oznaczone `po_skali` (jedna zamiana powierzchni
   w dowolnym rozmiarze, `powierzchnie.c`) i `WITAJ` od nowa dla wszystkich klientów poza `wejscie`. Okna, rysunek
   ramek i powierzchnie zostają w pikselach ekranu; piksele interfejsu przelicza przybornik po stronie klienta (ADR 0089).
-  W kroku 3 skalę stosują tylko aplikacje (rola `APLIKACJA`); powłoka, logowanie i strefy — w krokach 5–7.
+  W kroku 3 skalę stosują aplikacje (rola `APLIKACJA`), od kroku 5 też powłoka (`POWLOKA`) i ekran hasła
+  (`LOGOWANIE`) — gui tworzy wtedy wszystkie panele od nowa; strefy — krok 7. Powierzchnia klienta w skali nigdy nie
+  jest większa niż ekran (przybornik przycina ją do trybu).
 - Log: tryb, pierwsza klatka, okna (powstanie, przesunięcie, minimalizacja, zamknięcie), ustawienia,
   odrzucone komunikaty (z powodem, ≤ 8 na klienta), stan kursora ≤ 2×/s. **Bez kodów klawiszy.**
 

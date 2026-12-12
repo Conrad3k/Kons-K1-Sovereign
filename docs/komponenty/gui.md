@@ -158,6 +158,17 @@ Wygląd zawsze ciemny (`k1_motyw(1)`). Log: „ekran zabezpieczeń otwarty[ (has
 d; ]Zablokuj x,y; Hasło x,y; …”, „ekran zabezpieczeń: hasło | zablokowanie | …”, „zmiana hasła wysłana do skarbca”,
 „hasło zapisane | wyłączone”, „ekran zabezpieczeń zamknięty”.
 
+## Skala interfejsu (0.21.0 krok 5, ADR 0089)
+Pulpit liczy, rysuje i dostaje zdarzenia w **pikselach interfejsu**, jak aplikacje (przybornik `k1_klient`: rola `POWLOKA`
+w skali): siatka ikon 84 × 92, paski, menu, okienka i ekran zabezpieczeń mają te same liczby w każdej skali, a ekran
+dostaje powierzchnie w pikselach ekranu (najwyżej cały ekran). Nowa skala przychodzi jako `WITAJ` od nowa: `uloz()`
+zamyka menu i okienka, tworzy od nowa warstwę pulpitu, oba paski, menu Start, okienko paska, menu kontekstowe i ekran
+zabezpieczeń (otwarty pokazuje się znowu po pierwszej klatce) — log „panele w skali N %”. Warstwa pulpitu rysuje
+zmienione miejsce w wycinku wyrównanym do siatki 4 px (`k1_wycinek`), więc kafelek nie gubi piksela na krawędzi. Ikony,
+które nie mieszczą się w mniejszej siatce (większa skala, mniejszy ekran), trafiają na **najbliższe** wolne komórki
+(`rozm_dopasuj`, odległość od starej komórki), nie na pierwsze. Położenia w logu („pulpit gotowy: Start x,y …”, „ikony
+na pulpicie …”) są w pikselach interfejsu; testy w skali klikają po nazwach (opis ekranu w pikselach ekranu).
+
 ## Granica zaufania
 Klient `ekran` w roli **powłoki**; prośby do nadzorcy wysyła kanałem fd 4. Nie widzi treści okien
 aplikacji (składa je ekran), nie ma plików ani urządzeń. Ufa tylko komunikatom, które sprawdza
@@ -322,7 +333,7 @@ treści ani innych folderów; RYZYKA R27, R48).
 | w systemie: awaria gui → wraca, okna zostają | negatywny |
 | `test-m5.sh`: bateria ACPI w QEMU (73 %, ładowanie) → log i zrzut z ikoną; `test-m1.sh` start: „brak baterii” | funkcjonalny |
 | `test_komunikat`: `BATERIA` — zakresy, kierunek, brak baterii z procentem | negatywny |
-| `test_rozmieszczenie` (host, ASan/UBSan): pierwszy start (Kosz w rogu), klucze ikon, przypinanie i kolejność, komórki, pliki, „Ułóż ikony”, „Nowy folder” w komórce pod kursorem albo najbliższej wolnej (0.18.0), mniejszy ekran, zapisane bajty i uszkodzone, zapis 0.7.5; `fuzz_rozmieszczenie` | jednostkowy / fuzzing |
+| `test_rozmieszczenie` (host, ASan/UBSan): pierwszy start (Kosz w rogu), klucze ikon, przypinanie i kolejność, komórki, pliki, „Ułóż ikony”, „Nowy folder” w komórce pod kursorem albo najbliższej wolnej (0.18.0), mniejszy ekran (od 0.21.0 — najbliższe wolne komórki), zapisane bajty i uszkodzone, zapis 0.7.5; `fuzz_rozmieszczenie` | jednostkowy / fuzzing |
 | `test-m4.sh` (0.8.0): Kosz na pulpicie, plik z folderu Pulpit jako ikona, podwójne kliknięcie otwiera Pliki, „Usuń” z menu pliku, Kosz pełny / pusty | funkcjonalny |
 | `test-m4.sh` (0.7.5): ikony na zrzucie, podwójne kliknięcie, przeciągnięcie ikony, menu kontekstowe (odepnij, zamknij okno, usuń i dodaj do pulpitu), rozmieszczenie po ponownym starcie | funkcjonalny |
 | w systemie (0.7.5): warstwa pulpitu i zamykanie cudzych okien od aplikacji — odrzucone | negatywny |

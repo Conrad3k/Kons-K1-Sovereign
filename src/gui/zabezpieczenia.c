@@ -46,14 +46,17 @@ static int32_t zab_y(void)
     return (k.wys_ekranu - ZAB_WYS) / 2;
 }
 
-void zab_utworz(int pierwszy)
+void zab_utworz(int jak)
 {
-    if (!pierwszy) {
+    if (jak == ZAB_PRZESUN) {
         k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_PRZESUN, P_ZABEZPIECZENIA, zab_x(), zab_y(), 0, 0, 0));
         return;
     }
+    if (jak == ZAB_OD_NOWA)
+        k1_pow_usun(&k, &zab);
     k1_pow_utworz(&k, &zab, P_ZABEZPIECZENIA, ZAB_SZER, ZAB_WYS, K1_POW_ZABEZPIECZENIA, zab_x(), zab_y());
-    k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_ZABEZPIECZENIA, 0, 0, 0, 0, 0));
+    /* open at a new scale: shown again (ekran shows a new surface from its first commit) */
+    k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_ZABEZPIECZENIA, otwarty, 0, 0, 0, 0));
 }
 
 static int dostepny(int i)

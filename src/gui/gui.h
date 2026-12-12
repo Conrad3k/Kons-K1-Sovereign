@@ -326,7 +326,8 @@ void ochrona_stan(const struct k1_komunikat *m); /* OCHRONA: the TPM's windows, 
 void ochrona_bez_hasla(int bez_hasla);           /* SESJA b (0.13.0 step 5): "Ustaw hasło" on the first start */
 /* zabezpieczenia.c (0.13.0 step 6, ADR 0061, D8: A) — Ctrl+Alt+Del: the menu and the password's form */
 extern struct k1_powierzchnia zab;
-void zab_utworz(int pierwszy);                  /* the panel (hidden); after a mode change: centred again */
+enum { ZAB_UTWORZ, ZAB_PRZESUN, ZAB_OD_NOWA };
+void zab_utworz(int jak); /* the panel (hidden); after a mode change centred again; at a new scale again (0.21.0) */
 void zab_otworz(int na_hasle);                  /* shown — on the menu, or on the password's form */
 int zab_otwarty(void);
 void rysuj_zab(void);

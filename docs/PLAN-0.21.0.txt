@@ -119,16 +119,36 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          roboczym to krok 6.
          Testy: test-skala 84/84, testy na hoście, test-m1 12/12, test-wzorce zgodne co do piksela, test-m4 139/139,
          test-pliki 74/74, test-pendrive 60/60, test-muzyka 18/18; zrzuty build/testy/skala-150-*.png.
-  [ ] 5. Powłoka w skali: gui (pasek górny i dolny, menu Start, pulpit — siatka ikon w pikselach interfejsu, ikony
+  [x] 5. Powłoka w skali: gui (pasek górny i dolny, menu Start, pulpit — siatka ikon w pikselach interfejsu, ikony
          spoza siatki na najbliższe wolne pola, okienka paska, Alt+Tab, ekran zabezpieczeń, okienka sesji, pamięci,
          ochrony, pobrania), logowanie i ekran ratunkowy.
          Testy: test-m4 („pulpit” przy 150 %), test-m5 (hasło, ekran zabezpieczeń), test-ratunek, test-wzorce bez
          zmian; zrzuty pulpitu 150 % dla właściciela.
+         Zrobione: k1_klient daje powierzchnię w skali także powłoce (POWLOKA) i logowaniu (LOGOWANIE), nigdy większą
+         niż ekran; gui przy nowej skali zamyka menu i tworzy panele od nowa (pasek górny i dolny, menu Start,
+         okienko paska, menu kontekstowe — na nim okienka sesji, pamięci, ochrony i pobrania — ekran zabezpieczeń);
+         pulpit rysuje zmieniony kawałek przez k1_wycinek (siatka 4 px). Ikony, które nie mieszczą się w mniejszej
+         siatce, idą na najbliższe wolne pole (rozm_dopasuj, rozm_dodaj_blisko), nie na pierwsze wolne. Logowanie
+         i ekran ratunkowy tworzą się od nowa po WITAJ z nową skalą; log „ekran hasła gotowy (skala N %, …)”
+         (ekranu ratunkowego w skali nie sprawdza żaden test — w trybie ratunkowym nie ma programu testowego; ta sama
+         droga co ekran hasła, test-ratunek przy 100 %).
+         Czcionki: odstępy między literami w każdej skali to odstępy 100 % razy skala (narzedzia/czcionki.c), litery
+         w dokładnym rozmiarze (13 px przy 150 % = 19,5 px) — tekst ma w każdej skali tę samą szerokość w pikselach
+         interfejsu co przy 100 % (wcześniej do 7 % szerszy: „Przeglądarka” nie mieściła się pod ikoną); komplet
+         100 % bez zmian co do bajtu, wzorce bez zmian.
+         Zamiast test-m4 — test-skala.sh rozszerzony (pulpit, paski, menu Start, menu pulpitu, okienko paska,
+         Ctrl+Alt+Del, przełącznik okien, hasło z ekranu zabezpieczeń, Start → Zablokuj, ekran hasła i powrót do
+         pulpitu w skali); Zablokuj uruchamia ekran od nowa, a skala przed krokiem 8 nie jest zapisana — program
+         testowy prosi o nią po restarcie ekranu. Okno Wyboru pliku z Podglądu otwiera Ctrl+O: przed krokiem 6 ekran
+         stawia okna według pasków 100 %, a dolny pasek 150 % zasłania dół Podglądu (krok 6: znów „Otwórz…”).
+         Testy: test-skala 134/134, testy na hoście (test_przybornik: szerokość tekstu w każdej skali ±1 px od 100 %,
+         test_rozmieszczenie: najbliższe wolne pole), test-m1 12/12, test-wzorce zgodne co do piksela, test-m4
+         139/139, test-m5, test-ratunek; zrzuty build/testy/skala-150-*.png (pulpit, menu, zabezpieczenia, hasło).
   [ ] 6. Ekran w skali: ramka okna strefy, uchwyty, przyciski, pigułka głośności, pasek pełnego ekranu,
          „Wyłączanie”, kursor; obszar roboczy z K1_PASEK_GORNY i K1_PANEL_MARGINES w pikselach interfejsu; po zmianie
          skali okna zostają w obszarze roboczym; zapamiętany rozmiar okna sesji przeliczony przy zmianie skali.
          Testy: test-strefa (ramka, zmiana rozmiaru, maksymalizacja przy 150 %), test-dzwiek (pigułka), test-wzorce
-         bez zmian.
+         bez zmian; test-skala znów otwiera Wybór pliku przyciskiem „Otwórz…” na pasku Podglądu (w kroku 5 Ctrl+O).
   [ ] 7. Strefy w skali: skala do strefy przy jej starcie (VMM → gosc); Firefox — layout.css.devPixelsPerPx,
          Discord — --force-device-scale-factor; strefa próbna loguje, co dostała.
          Testy: test-strefa (gość dostaje skalę 150 % w obrazie testowym), stanowisko (Firefox w 150 %, menu i okno
