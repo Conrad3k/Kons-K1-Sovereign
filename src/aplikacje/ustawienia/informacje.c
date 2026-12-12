@@ -49,7 +49,7 @@ void informacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     snprintf(wersja, sizeof wersja, "Wersja %s", K1_WERSJA);
     k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + ZNAK + 66, wersja, k1_kolor(m->tekst2, 255), 0);
     zmienne("Wersja systemu", y + ZNAK + 48, 26); /* a new version every release */
-    snprintf(ekran, sizeof ekran, "%d × %d", (int)apl.k.szer_ekranu, (int)apl.k.wys_ekranu);
+    snprintf(ekran, sizeof ekran, "%d × %d", (int)apl.k.szer_px, (int)apl.k.wys_px); /* the mode, not interface px */
     for (int i = 0; i < WIERSZE; i++) {
         k1_tekst(o, K1_CZ_TEKST, TRESC_X, dane + i * DANE_KROK, etykiety[i], k1_kolor(m->tekst2, 255), 0);
         k1_tekst(o, K1_CZ_TEKST, TRESC_X + ETYKIETA_W, dane + i * DANE_KROK, wartosci[i], k1_kolor(m->tekst, 255),
