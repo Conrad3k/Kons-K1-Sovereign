@@ -5,6 +5,37 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.20.18] — 2026-12-12
+
+Discord znowu startuje i ma dźwięk. Od 0.20.15 serwer dźwięku w strefie Discorda nie mógł otworzyć karty strefy, a
+Discord bez żadnego wyjścia dźwięku zamykał okno zaraz po „Uruchamianie” (Zephyrus) albo pokazywał pasek „instalacja
+uszkodzona” (IdeaPad). Karta strefy znowu działa, a gdyby kiedyś nie wystartowała, serwer dostaje ciche wyjście
+zastępcze i Discord działa dalej.
+
+Opis w K1: Discord znowu startuje i ma dźwięk — okno nie zamyka się już po „Uruchamianie”, a pasek „instalacja uszkodzona” nie wraca.
+
+### Naprawione
+- **Wyjście karty w strefie Discorda** (`scripts/zbuduj-strefe.sh`, `jadro/strefa.config`): nie startowało od 0.20.15
+  z dwóch powodów. Plik `99-pulse.conf` z pakietu pulseaudio kazał ALSA ładować wtyczkę z libasound2-plugins, której
+  w obrazie nie ma, więc cała konfiguracja ALSA nie działała („Unknown PCM”) — budowa obrazów strefy go usuwa. Jądro
+  strefy nie miało zegara PCM, o który PulseAudio przy karcie virtio-snd (flaga BATCH) zawsze prosi, więc
+  `snd_pcm_sw_params` kończyło się ENOENT — jądro strefy ma teraz `SND_PCM_TIMER` (węzeł `/dev/snd/timer`).
+- **Discord bez wyjścia dźwięku** (`src/strefa/gosc/pulse.c`, `aplikacja.c`, `sesja.c`, `src/strefa/sterowanie.c`):
+  serwer PulseAudio aplikacji po nieudanym module wyjścia działał dalej bez żadnego wyjścia, a Discord kończył wtedy
+  okno dwiema awariami procesu strony (sygnał 11). Teraz serwer ma zawsze wyjście — kartę strefy albo ciche zastępcze
+  (`module-null-sink`), gdy wyjście karty nie wystartowało albo strefa nie ma karty; mikrofon, który nie wystartuje,
+  pomija. `gosc` czeka do 3 s na węzły karty. Co dostał serwer, gość mówi VMM-owi wierszem „dzwiek W M”, a VMM zapisuje
+  to raz w logu K1 („gość: dźwięk aplikacji — wyjście: …; mikrofon: …”) — widać to w raporcie z Ustawień → Informacje.
+
+### Zmienione
+- **Prawdziwy Discord na stanowisku przed wydaniem** (decyzja właściciela 2026-12-12; `AGENTS.md`, `docs/TESTY.md`,
+  `scripts/stanowisko.sh`, `testy/stanowisko/`): wydanie, które zmienia Discorda albo strefy, czeka na przebieg
+  prawdziwego Discorda na stanowisku z serwerem dźwięku i piaskownicą jak w strefie (`K1_PULSE=1`,
+  `K1_PIASKOWNICA=1` — korzeń przeniesiony `pivot_root`, piaskownica Chromium włączona) — do okna logowania, bez awarii
+  okna. Wydania robota — bez tego.
+- `scripts/test-discord.sh` sprawdza wyjście karty strefy i wpis o dźwięku aplikacji; Ustawienia otwiera z paska
+  (z zainstalowanym Discordem lista menu Start przewijała się po pierwszym opisie i kliknięcie trafiało w Podgląd).
+
 ## [0.20.17] — 2026-12-11
 
 Druga połowa zgłoszonych błędów. Przeglądarka z szybką grafiką na Radeonach nie pokazuje już czarnych pasków: strefa
