@@ -135,7 +135,7 @@ void aplikacja(int ster, int test)
         return;
     }
     ustawienia(a);
-    if (pulse_serwer()) {
+    if (pulse_serwer(ster)) {
         env[15] = "PULSE_SERVER=unix:" PULSE_GNIAZDO;
         env[16] = "PULSE_AUTOSPAWN=no";
     }

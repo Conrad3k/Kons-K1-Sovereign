@@ -16,6 +16,24 @@ def sh(*a):
     subprocess.run(a, check=True)
 
 
+def korzen_strefy():  # 0.20.17 (K1_PIASKOWNICA): in the child — ROOT as / by pivot_root (not chroot), then user 1000
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    os.setpgid(0, 0)  # as sesja_uruchom (0.20.17): its own process group
+    os.unshare(os.CLONE_NEWNS)
+    if libc.mount(b"none", b"/", None, 0x4000 | 0x40000, None) != 0:  # MS_REC | MS_PRIVATE
+        raise OSError(ctypes.get_errno(), "mount private")
+    os.chdir(ROOT)
+    if libc.syscall(155, b".", b"tmp/.stary") != 0:  # SYS_pivot_root (x86_64)
+        raise OSError(ctypes.get_errno(), "pivot_root")
+    if libc.umount2(b"/tmp/.stary", 2) != 0:  # MNT_DETACH
+        raise OSError(ctypes.get_errno(), "umount2")
+    os.chdir("/")
+    os.setgroups([])
+    os.setgid(1000)
+    os.setuid(1000)
+
+
 # the zone's root: the image read-only with tmpfs where gosc puts them (gosc/przegladarka.c)
 os.makedirs(ROOT, exist_ok=True)
 sh("mount", "--bind", "-o", "ro", obraz, ROOT)
@@ -105,8 +123,14 @@ elif os.environ.get("K1_DISCORD"):
               "--daemonize=no", "--log-target=stderr", "--log-level=info",
               "-L", "module-null-sink sink_name=k1_wyjscie rate=48000 channels=2 sink_properties=device.description=K1"]
         if os.environ["K1_PULSE"] == "mikrofon":
-            pa += ["-L", "module-null-source source_name=k1_mikrofon rate=48000 channels=2 "
-                   "source_properties=device.description=Mikrofon"]
+            pa += ["-L", "module-null-source source_name=k1_mikrofon rate=48000 channels=2 description=Mikrofon"]
+        if os.environ["K1_PULSE"] == "zrodlo":  # a microphone but no output (the zone's output that did not start)
+            pa[-1] = "module-null-source source_name=k1_mikrofon rate=48000 channels=2 description=Mikrofon"
+        if os.environ["K1_PULSE"] == "alsa":  # devices of the ALSA modules (as in the zone), on ALSA's "null" device
+            pa[-1] = ("module-alsa-sink device=null sink_name=k1_wyjscie format=s16le rate=48000 channels=2 fragments=4 "
+                      "fragment_size=4096 tsched=0 sink_properties=device.description=K1")
+            pa += ["-L", "module-alsa-source device=null source_name=k1_mikrofon format=s16le rate=48000 channels=2 "
+                   "fragments=4 fragment_size=4096 tsched=0 source_properties=device.description=Mikrofon"]
         pa += ["-L", "module-native-protocol-unix socket=/run/k1/pulse/native auth-anonymous=1 auth-cookie-enabled=0",
                "-L", "module-suspend-on-idle timeout=1"]
         log_pa = open(f"{praca}/pulse.log", "w")
@@ -120,9 +144,16 @@ elif os.environ.get("K1_DISCORD"):
         env_d.update({"PULSE_SERVER": "unix:/run/k1/pulse/native", "PULSE_AUTOSPAWN": "no"})
     # --no-sandbox only on the stand: in a chroot the kernel gives no user namespace (in the zone gosc moves the root as
     # switch_root does, which is not a chroot to the kernel — Chromium's sandbox works there)
-    ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/Discord/discord",
-                           "--ozone-platform=wayland", "--disable-gpu", "--no-sandbox"], stdout=log_f, stderr=log_f,
-                          env=env_d)
+    # 0.20.17: K1_PIASKOWNICA=1 — the root moved with pivot_root (as gosc does) and Chromium's sandbox on, as in the zone
+    if os.environ.get("K1_PIASKOWNICA"):
+        os.makedirs(f"{ROOT}/tmp/.stary")
+        ff = subprocess.Popen(["/tmp/Discord/discord", "--ozone-platform=wayland", "--disable-gpu"] +
+                              os.environ.get("K1_DISCORD_ARGS", "").split(), stdout=log_f, stderr=log_f, env=env_d,
+                              preexec_fn=korzen_strefy)
+    else:
+        ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/Discord/discord",
+                               "--ozone-platform=wayland", "--disable-gpu", "--no-sandbox"], stdout=log_f,
+                              stderr=log_f, env=env_d)
 else:
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/usr/bin/firefox-esr", "--no-remote",
                            "--profile", "/home/k1/profil", "file:///tmp/d.html"], stdout=log_f, stderr=log_f, env=env_p)
