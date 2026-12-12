@@ -52,7 +52,9 @@ widocznej zmiany), włączenie w kroku 8, wydanie w kroku 9.
         (dysk-znak „k1-test-opis-s<skala>” — program testowy prosi o tę skalę)
     [x] krok 4 — aplikacje w skali (wszystkie jedenaście; zdjęcia, miniatury w pikselach ekranu; test-skala.sh
         w 150, 125 i 75 %; zrzuty 150 % dla właściciela)
-    [ ] krok 5 — powłoka w skali (pulpit, paski, menu Start, okienka, logowanie, ekran ratunkowy)
+    [x] krok 5 — powłoka w skali (pulpit, paski, menu Start, okienka, logowanie, ekran ratunkowy; tekst tej samej
+        szerokości w każdej skali)
+    [ ] krok 6 — ekran w skali (ramka okna strefy, pigułka, pasek pełnego ekranu, „Wyłączanie”, kursor, obszar roboczy)
 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
 - Nie działają poprawki.

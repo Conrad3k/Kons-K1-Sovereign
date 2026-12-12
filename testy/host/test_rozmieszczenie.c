@@ -157,6 +157,8 @@ static void test_mniejszy_ekran(void)
     EXPECT(rozm_dopasuj(&r, 8, 5) == 3);  /* Zasoby (column 12), Kalkulator (row 5) and Pliki (row 6) */
     EXPECT(rozm_w_komorce(&r, 12, 5) == 0 && rozm_ikona(&r, K1_APL_ZASOBY) >= 0);
     EXPECT(r.ikony[rozm_ikona(&r, K1_APL_ZASOBY)].kol < 8 && r.ikony[rozm_ikona(&r, K1_APL_PLIKI)].wiersz < 5);
+    EXPECT(rozm_w_komorce(&r, 7, 4) == K1_APL_ZASOBY); /* the nearest free cell, not the first one (0.21.0) */
+    EXPECT(rozm_w_komorce(&r, 0, 4) == K1_APL_KALKULATOR && rozm_w_komorce(&r, 1, 4) == K1_APL_PLIKI); /* bottom left */
     EXPECT(rozm_w_komorce(&r, 0, 0) == ROZM_KOSZ); /* the ones inside stay */
 }
 

@@ -458,22 +458,27 @@ static void t_skala_ksztalty(void)
 
 static void t_skala_tekst(void)
 {
-    static const char *const teksty[] = { "Zażółć gęślą jaźń", "Ustawienia", "Wyłącz komputer", "12:34", "Ą" };
+    static const char *const teksty[] = { "Zażółć gęślą jaźń", "Przeglądarka", "Wyłącz komputer", "12:34", "Ą" };
     static uint32_t px[600 * 120];
     struct k1_obraz o = { px, 600, 120, 600 };
-    int32_t szer100[5] = { 0 }, w, z;
+    int32_t szer100[K1_CZ_LICZBA][5], w, z;
     size_t s, t;
+    int cz;
+    EXPECT(k1_skala_ustaw(100) == 0);
+    for (cz = 0; cz < K1_CZ_LICZBA; cz++)
+        for (t = 0; t < 5; t++)
+            szer100[cz][t] = k1_tekst_szer((enum k1_cz)cz, teksty[t]);
     for (s = 0; s < sizeof SKALE / sizeof SKALE[0]; s++) {
         EXPECT(k1_skala_ustaw(SKALE[s]) == 0);
+        /* a text as wide in interface px at every scale as at 100 % (the advances are scaled from 100 %, 0.21.0):
+         * what fits at 100 % fits at 150 % — "Przeglądarka" under a desktop icon */
+        for (cz = 0; cz < K1_CZ_LICZBA; cz++)
+            for (t = 0; t < 5; t++) {
+                w = k1_tekst_szer((enum k1_cz)cz, teksty[t]);
+                EXPECT(w >= szer100[cz][t] - 1 && w <= szer100[cz][t] + 1);
+            }
         for (t = 0; t < 5; t++) {
             w = k1_tekst_szer(K1_CZ_TEKST, teksty[t]);
-            if (SKALE[s] == 75)
-                szer100[t] = -1;
-            if (SKALE[s] == 100)
-                szer100[t] = w;
-            /* the width in interface px close to the one at 100 % (each scale's own font, hinted) */
-            if (szer100[t] > 0)
-                EXPECT(w * 100 >= szer100[t] * 90 - 200 && w * 100 <= szer100[t] * 110 + 200);
             /* what k1_tekst draws is what k1_tekst_szer measured */
             k1_wyczysc(&o, 0);
             z = k1_tekst(&o, K1_CZ_TEKST, 4, 4, teksty[t], 0xffffffffu, 0);

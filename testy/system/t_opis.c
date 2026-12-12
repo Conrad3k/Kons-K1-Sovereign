@@ -156,12 +156,13 @@ static int skala_z_dysku(void)
 
 /* 0.21.0 (scripts/test-skala.sh): with Kalkulator's window on the screen, the scale from ekran the way Ustawienia will
  * ask for it (K1_UST_SKALA; until step 8 of the plan the only way to a scale) — the open window comes again in its new
- * size, the next ones open at it. 1: sent. */
-static int skala_testowa(int n, int procent)
+ * size, the next ones open at it. After ekran started again (Zablokuj, step 5) at once, without a window: nothing saves
+ * the scale before step 8, so the password screen and the desktop after it get it as a new WITAJ. 1: sent. */
+static int skala_testowa(int n, int procent, int od_razu)
 {
     struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_USTAW, 0, K1_UST_SKALA, procent, 0, 0, 0);
     int fd, ok;
-    if (!jest(n, K1_EL_OKNO, "Kalkulator") || (fd = polacz(K1_ROLA_APLIKACJA, K1_APL_USTAWIENIA, 0)) < 0)
+    if ((!od_razu && !jest(n, K1_EL_OKNO, "Kalkulator")) || (fd = polacz(K1_ROLA_APLIKACJA, K1_APL_USTAWIENIA, 0)) < 0)
         return 0;
     ok = k1_kanal_wyslij(fd, &m, sizeof m, -1) == 0;
     k1_log(TAG, "skala %d %%: prośba do ekranu %s", procent, ok ? "wysłana" : "nieudana");
@@ -173,7 +174,7 @@ static int skala_testowa(int n, int procent)
 int t_opis_scenariusz(void)
 {
     static struct k1_opis_el ostatni[K1_OPIS_EKRAN_MAKS];
-    int fd = -1, n_ost = -1, i, dzwiek = znak_dysku("k1-test-opis-dzwieku"), skala = skala_z_dysku();
+    int fd = -1, n_ost = -1, i, dzwiek = znak_dysku("k1-test-opis-dzwieku"), skala = skala_z_dysku(), od_razu = 0;
     unsigned nr = 0;
     for (i = 0; i < 600 && find_process("gui") <= 0; i++)
         msleep(100);
@@ -188,14 +189,16 @@ int t_opis_scenariusz(void)
         if (n == -2) {
             close(fd);
             fd = -1;
+            if (skala_z_dysku() != 0 && skala == 0) /* ekran started again: its scale is gone */
+                skala = skala_z_dysku(), od_razu = 1;
         } else if (n >= 0 && (n != n_ost || memcmp(el, ostatni, (size_t)n * sizeof el[0]) != 0)) {
             memcpy(ostatni, el, (size_t)n * sizeof el[0]);
             n_ost = n;
             loguj(++nr, n);
             if (dzwiek)
                 t_dzwiek_opis(el, n); /* 0.12.0 step 1: scripts/test-dzwiek.sh — the service killed on cue */
-            if (skala && skala_testowa(n, skala))
-                skala = 0;
+            if (skala && skala_testowa(n, skala, od_razu))
+                skala = od_razu = 0;
         }
         msleep(500);
     }

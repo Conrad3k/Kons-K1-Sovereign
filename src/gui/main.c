@@ -99,40 +99,60 @@ static void odswiez(void)
         rysuj_zab();
 }
 
-/* Positions of the panels for the current screen size. The first time it creates the surfaces;
- * after a change of the screen mode it recreates the desktop layer and the top bar (full screen and
- * full width) and moves the rest. */
+/* The surfaces of the panels, hidden but the bars: at the start, and every one again at a new scale (ADR 0089: a
+ * surface's memory is in screen px). The right-click menu last — above every other panel. */
+static void panele_utworz(void)
+{
+    k1_pow_utworz(&k, &gora, P_GORA, k.szer_ekranu, K1_PASEK_GORNY, K1_POW_PANEL, 0, 0);
+    k1_pow_utworz(&k, &dok, P_DOK, DOK_SZER + 2 * MARG, DOK_WYS + 2 * MARG, K1_POW_PANEL, dok_x, dok_y);
+    k1_pow_utworz(&k, &menu, P_MENU, MENU_SZER + 2 * MARG, MENU_WYS + 2 * MARG, K1_POW_PANEL, menu_x, menu_y);
+    k1_pow_utworz(&k, &okienko_paska, P_OKIENKO_PASKA, OKIENKO_PASKA_SZER + 2 * MARG, OKIENKO_PASKA_WYS + 2 * MARG,
+                  K1_POW_PANEL, 0, 0); /* moved under its icon when it opens */
+    k1_pow_utworz(&k, &kontekst, P_KONTEKST, KONT_SZER + 2 * MARG, KONT_WYS + 2 * MARG, K1_POW_PANEL, 0, 0);
+    k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_MENU, 0, 0, 0, 0, 0));
+    k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_OKIENKO_PASKA, 0, 0, 0, 0, 0));
+    k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_KONTEKST, 0, 0, 0, 0, 0));
+}
+
+/* Positions of the panels for the current screen size (interface px). The first time it creates the surfaces; after a
+ * change of the screen mode it recreates the desktop layer and the top bar (full screen and full width) and moves the
+ * rest; at a new scale (0.21.0 step 5) it recreates every surface. */
 static void uloz(int pierwszy)
 {
     int32_t W = k.szer_ekranu, H = k.wys_ekranu;
+    int skala = !pierwszy && k.nowa_skala;
+    k.nowa_skala = 0;
     dok_x = (W - DOK_SZER) / 2 - MARG;
     dok_y = H - 8 - DOK_WYS - MARG;
     menu_dopasuj(H);
     menu_x = (W - MENU_SZER) / 2 - MARG;
     menu_y = dok_y + MARG - 8 - MENU_WYS - MARG;
-    pulpit_utworz(pierwszy);
-    if (pierwszy) {
-        k1_pow_utworz(&k, &gora, P_GORA, W, K1_PASEK_GORNY, K1_POW_PANEL, 0, 0);
-        k1_pow_utworz(&k, &dok, P_DOK, DOK_SZER + 2 * MARG, DOK_WYS + 2 * MARG, K1_POW_PANEL, dok_x, dok_y);
-        k1_pow_utworz(&k, &menu, P_MENU, MENU_SZER + 2 * MARG, MENU_WYS + 2 * MARG, K1_POW_PANEL, menu_x, menu_y);
-        k1_pow_utworz(&k, &okienko_paska, P_OKIENKO_PASKA, OKIENKO_PASKA_SZER + 2 * MARG, OKIENKO_PASKA_WYS + 2 * MARG,
-                      K1_POW_PANEL, 0, 0); /* moved under its icon when it opens */
-        k1_pow_utworz(&k, &kontekst, P_KONTEKST, KONT_SZER + 2 * MARG, KONT_WYS + 2 * MARG, K1_POW_PANEL, 0, 0);
-        k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_MENU, 0, 0, 0, 0, 0));
-        k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_OKIENKO_PASKA, 0, 0, 0, 0, 0));
-        k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_KONTEKST, 0, 0, 0, 0, 0));
-        zab_utworz(1); /* 0.13.0 step 6: the security screen, hidden until Ctrl+Alt+Del */
-    } else {
+    if (!pierwszy) {
         pokaz_menu(0);
         okienko_paska_zamknij();
         kontekst_zamknij();
+    }
+    pulpit_utworz(pierwszy);
+    if (skala) {
+        k1_pow_usun(&k, &gora);
+        k1_pow_usun(&k, &dok);
+        k1_pow_usun(&k, &menu);
+        k1_pow_usun(&k, &okienko_paska);
+        k1_pow_usun(&k, &kontekst);
+        k1_log(TAG, "panele w skali %d %%", k1_skala());
+    }
+    if (pierwszy || skala) {
+        panele_utworz();
+        zab_utworz(pierwszy ? ZAB_UTWORZ : ZAB_OD_NOWA); /* 0.13.0 step 6: the security screen, hidden until Ctrl+Alt+Del */
+    } else {
         k1_pow_usun(&k, &gora);
         k1_pow_utworz(&k, &gora, P_GORA, W, K1_PASEK_GORNY, K1_POW_PANEL, 0, 0);
         k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_PRZESUN, P_DOK, dok_x, dok_y, 0, 0, 0));
         k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_PRZESUN, P_MENU, menu_x, menu_y, 0, 0, 0));
-        zab_utworz(0);
-        rysuj_wszystko();
+        zab_utworz(ZAB_PRZESUN);
     }
+    if (!pierwszy)
+        rysuj_wszystko();
     dok_zmiana();
     odswiez();
     dok_gotowy();

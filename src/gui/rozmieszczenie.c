@@ -136,14 +136,11 @@ int rozm_dodaj_ikone(struct rozmieszczenie *r, uint32_t klucz, int kolumn, int w
     return 0;
 }
 
-int rozm_dodaj_blisko(struct rozmieszczenie *r, uint32_t klucz, int kol, int wiersz, int kolumn, int wierszy)
+/* The free cell of a `kolumn` × `wierszy` grid nearest to (kol, wiersz) — a cell outside the grid too (ties: column by
+ * column); 0, or -1 when every cell is taken. */
+static int najblizsza_wolna(const struct rozmieszczenie *r, int kol, int wiersz, int kolumn, int wierszy, int *bk, int *bw)
 {
-    int bk = -1, bw = -1;
     long najblizej = -1;
-    if (!klucz_dobry(klucz) || rozm_ikona(r, klucz) >= 0)
-        return 0;
-    if (r->n_ikon >= ROZM_IKON_MAKS)
-        return -1;
     kol = kol < -1 ? -1 : kol > ROZM_KOMORKA_MAKS + 1 ? ROZM_KOMORKA_MAKS + 1 : kol; /* a pointer far outside the grid */
     wiersz = wiersz < -1 ? -1 : wiersz > ROZM_KOMORKA_MAKS + 1 ? ROZM_KOMORKA_MAKS + 1 : wiersz;
     for (int k = 0; k < kolumn && k <= ROZM_KOMORKA_MAKS; k++)
@@ -151,11 +148,19 @@ int rozm_dodaj_blisko(struct rozmieszczenie *r, uint32_t klucz, int kol, int wie
             long d = (long)(k - kol) * (k - kol) + (long)(w - wiersz) * (w - wiersz);
             if (rozm_w_komorce(r, k, w) == 0 && (najblizej < 0 || d < najblizej)) {
                 najblizej = d;
-                bk = k;
-                bw = w;
+                *bk = k;
+                *bw = w;
             }
         }
-    if (najblizej < 0)
+    return najblizej < 0 ? -1 : 0;
+}
+
+int rozm_dodaj_blisko(struct rozmieszczenie *r, uint32_t klucz, int kol, int wiersz, int kolumn, int wierszy)
+{
+    int bk, bw;
+    if (!klucz_dobry(klucz) || rozm_ikona(r, klucz) >= 0)
+        return 0;
+    if (r->n_ikon >= ROZM_IKON_MAKS || najblizsza_wolna(r, kol, wiersz, kolumn, wierszy, &bk, &bw) != 0)
         return -1;
     r->ikony[r->n_ikon++] = (struct rozm_ikona){ klucz, (uint8_t)bk, (uint8_t)bw };
     return 0;
@@ -269,10 +274,11 @@ int rozm_dopasuj(struct rozmieszczenie *r, int kolumn, int wierszy)
     for (i = 0; i < r->n_ikon; i++) {
         struct rozm_ikona *ik = &r->ikony[i];
         int k, w;
+        int stara_k = ik->kol, stary_w = ik->wiersz;
         if (ik->kol < kolumn && ik->wiersz < wierszy)
             continue;
         ik->kol = ik->wiersz = ROZM_KOMORKA_MAKS + 1; /* out of the way while looking for a free cell */
-        if (wolna(r, kolumn, wierszy, &k, &w) != 0) {
+        if (najblizsza_wolna(r, stara_k, stary_w, kolumn, wierszy, &k, &w) != 0) {
             k = 0;
             w = 0; /* a full grid: on top of the first icon (still reachable from the Start menu) */
         }

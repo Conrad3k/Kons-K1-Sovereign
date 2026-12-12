@@ -26,7 +26,8 @@ struct k1_czcionka {
 };
 
 /* The styles, one row each: name, font file, size at 100 % (px), digits only (0/1). narzedzia/czcionki.c bakes every
- * row at every scale of K1_SKALE (size = round(size · scale)): 13 px is 10, 13, 16 and 20 px. */
+ * row at every scale of K1_SKALE: glyphs at the exact scaled size (13 px is 9.75, 13, 16.25 and 19.5 px), advances
+ * scaled from 100 % — a text is as wide in interface px at every scale as at 100 %. */
 #define K1_STYLE(X)                                                                                                     \
     X(K1_CZ_MALA, "IBMPlexSans-Regular.ttf", 13, 0)       /* the small text */                                     \
     X(K1_CZ_MALA_MOCNA, "IBMPlexSans-Medium.ttf", 13, 0)  /* the small text, medium */                             \

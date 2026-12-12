@@ -200,7 +200,7 @@ int ratunek_main(void)
             else if (m.typ == K1_KOM_WSKAZNIK)
                 wskaznik(&m);
             else if (m.typ == K1_KOM_WITAJ && k.nowy_rozmiar) {
-                k.nowy_rozmiar = 0;
+                k.nowy_rozmiar = k.nowa_skala = 0; /* a new mode or scale (0.21.0): the panel again */
                 k1_pow_usun(&k, &ekr);
                 k1_pow_utworz(&k, &ekr, 1, k.szer_ekranu, k.wys_ekranu, K1_POW_PANEL, 0, 0);
                 ekr.brudna = 1;

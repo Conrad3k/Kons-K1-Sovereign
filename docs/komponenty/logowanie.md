@@ -22,8 +22,12 @@ UID/GID 104, klatka: seccomp = baza + `memfd_create`, `ftruncate`; Landlock bez 
 
 ## Wejścia i wyjścia
 fd 3: ekran (rola LOGOWANIE); fd 4: prośby do nadzorcy (tylko `WYLACZ`); fd 5: bateria (od nadzorcy,
-jednokierunkowo); fd 6: skarbiec (`SKARB_ODBLOKUJ` + memfd z hasłem). Log: „ekran hasła gotowy”
-(położenia dla testów), „próba odblokowania”, „złe hasło”, „odblokowano” — nigdy hasło ani jego długość.
+jednokierunkowo); fd 6: skarbiec (`SKARB_ODBLOKUJ` + memfd z hasłem). Log: „ekran hasła gotowy (skala N %, …)”
+(położenia dla testów w pikselach interfejsu), „próba odblokowania”, „złe hasło”, „odblokowano” — nigdy hasło ani jego długość.
+
+**Skala interfejsu (0.21.0 krok 5, ADR 0089):** ekran hasła i ekran ratunkowy liczą w pikselach interfejsu (przybornik
+`k1_klient`, rola `LOGOWANIE` w skali); jeden panel na cały ekran w pikselach ekranu — tło (tapeta) liczone piksel po
+pikselu, ostre w każdej skali. Nowa skala albo tryb — `WITAJ` od nowa: panel i tło od nowa.
 
 ## Ekran ratunkowy (0.13.0 krok 3, ADR 0058)
 Ten sam program z argumentem `--ratunek` (nadzorca w trybie ratunkowym): bez skarbca; ciemny ekran „Tryb ratunkowy”

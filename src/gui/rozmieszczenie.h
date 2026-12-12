@@ -78,7 +78,8 @@ int rozm_ostatnia_wolna(const struct rozmieszczenie *r, int kolumn, int wierszy,
 /* "Ułóż ikony": Kosz, the applications in number order, the zones (Przeglądarka), then the files (oldest first),
  * column by column. */
 void rozm_uloz(struct rozmieszczenie *r, int wierszy);
-/* Icons outside a `kolumn` × `wierszy` grid (a smaller screen) go to the first free cells; how many moved. */
+/* Icons outside a `kolumn` × `wierszy` grid (a smaller screen, a larger scale — 0.21.0) go to the free cells nearest to
+ * where they were; how many moved. */
 int rozm_dopasuj(struct rozmieszczenie *r, int kolumn, int wierszy);
 
 /* Bytes to save (at most ROZM_BAJTY_MAKS); reading checks everything: 0, or -1 with `r` unchanged. */

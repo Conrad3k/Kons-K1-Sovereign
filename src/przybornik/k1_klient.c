@@ -17,11 +17,11 @@
 #define MFD_NOEXEC_SEAL 0x0008U
 #endif
 
-/* 0.21.0 step 3 (ADR 0089): the roles that lay out in interface px — the applications. The shell and logowanie follow
- * in step 5 of the plan; a zone's window and the test client count in screen px. */
+/* 0.21.0 (ADR 0089): the roles that lay out in interface px — the applications (step 3), the shell and the password and
+ * rescue screens (step 5); a zone's window and the test client count in screen px. */
 static int w_skali(int rola)
 {
-    return rola == K1_ROLA_APLIKACJA;
+    return rola == K1_ROLA_APLIKACJA || rola == K1_ROLA_POWLOKA || rola == K1_ROLA_LOGOWANIE;
 }
 
 /* A message from ekran in interface px: sizes cover the screen, positions land in the interface pixel drawn there. */
@@ -177,11 +177,17 @@ static int pamiec_powierzchni(struct k1_klient *k, size_t rozmiar, uint32_t **me
     return fd;
 }
 
-/* The size of a surface (ADR 0089): in screen px its memory; in interface px what covers it exactly. */
-static void rozmiar_pow(struct k1_powierzchnia *p, int32_t szer, int32_t wys)
+/* The size of a surface (ADR 0089): in screen px its memory — never larger than the screen (a full-screen one: the
+ * screen's width in interface px may round one screen px past it; ekran refuses that) — and in interface px what covers
+ * it exactly. */
+static void rozmiar_pow(const struct k1_klient *k, struct k1_powierzchnia *p, int32_t szer, int32_t wys)
 {
     p->szer_px = k1_na_ekran(szer);
     p->wys_px = k1_na_ekran(wys);
+    if (k->szer_px > 0 && p->szer_px > k->szer_px)
+        p->szer_px = k->szer_px;
+    if (k->wys_px > 0 && p->wys_px > k->wys_px)
+        p->wys_px = k->wys_px;
     p->szer = k1_na_interfejs(p->szer_px);
     p->wys = k1_na_interfejs(p->wys_px);
 }
@@ -199,7 +205,7 @@ void k1_pow_utworz(struct k1_klient *k, struct k1_powierzchnia *p, uint32_t id, 
     uint32_t *mem;
     int fd;
     memset(p, 0, sizeof *p);
-    rozmiar_pow(p, szer, wys);
+    rozmiar_pow(k, p, szer, wys);
     m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, id, p->szer_px, p->wys_px, rodzaj, panel ? k1_na_ekran(x) : 0,
                           panel ? k1_na_ekran(y) : 0);
     fd = pamiec_powierzchni(k, bajty_pow(p), &mem);
@@ -265,7 +271,7 @@ void k1_pow_zamien(struct k1_klient *k, struct k1_powierzchnia *p, int32_t szer,
     struct k1_komunikat m;
     uint32_t *mem;
     int fd;
-    rozmiar_pow(&nowa, szer, wys);
+    rozmiar_pow(k, &nowa, szer, wys);
     m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, p->id, nowa.szer_px, nowa.wys_px, K1_POW_OKNO, 0, 1);
     fd = pamiec_powierzchni(k, bajty_pow(&nowa), &mem);
     if (k1_kanal_wyslij(k->fd, &m, sizeof m, fd) != 0)

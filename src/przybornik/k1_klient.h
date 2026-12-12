@@ -7,8 +7,9 @@
  * The scale (ADR 0089, 0.21.0 step 3): ekran counts in screen px, a client that draws at a scale in interface px. The
  * client applies the scale that comes with WITAJ (K1_UST_SKALA_EKRANU just before it) and converts here, in both
  * directions: sizes, positions and rectangles of the messages, surfaces (their memory in screen px), the elements of
- * the screen's description. Only the roles that lay out at a scale do (an application; a zone's window and the test
- * client never: always 100 %). */
+ * the screen's description. Only the roles that lay out at a scale do (an application, the shell, the password and
+ * rescue screens — 0.21.0 step 5; a zone's window and the test client never: always 100 %). A surface is never larger
+ * than the screen. */
 #ifndef K1_KLIENT_H
 #define K1_KLIENT_H
 
@@ -32,7 +33,8 @@ struct k1_klient {
     } tryby[K1_TRYBY_MAKS + 1]; /* screen modes (Ustawienia only), 1..n_trybow */
     int n_trybow, zalecany; /* zalecany: the preferred mode (1..n_trybow, 0: unknown) */
     int nowy_rozmiar;           /* WITAJ with a new screen size arrived (cleared by the client) */
-    int nowa_skala;             /* 0.21.0 step 3: WITAJ with a new scale arrived — surfaces again (cleared by the client) */
+    int nowa_skala;             /* 0.21.0 step 3: WITAJ with a new scale arrived — every surface again (cleared by the
+                                 * client; nowy_rozmiar is set with it) */
 };
 
 struct k1_el_tab; /* k1_opis_klient.c (0.10.2 step 2): its elements for the screen's description, NULL: none */

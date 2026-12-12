@@ -31,6 +31,7 @@
 #include "k1_odbior.h"
 #include "k1_memfd.h"
 #include "k1_okno.h"
+#include "k1_skala.h"
 #include "k1_skarb_klient.h"
 #include "k1_uslugi.h"
 #include "logowanie.h"
@@ -69,11 +70,12 @@ static int32_t pole_y(void)
     return k.wys_ekranu - 190;
 }
 
+/* The background in the panel's screen px (ADR 0089: the wallpaper is drawn pixel by pixel, sharp at every scale). */
 static void przygotuj_tlo(void)
 {
     free(tlo.px);
-    tlo.szer = tlo.krok = (uint32_t)k.szer_ekranu;
-    tlo.wys = (uint32_t)k.wys_ekranu;
+    tlo.szer = tlo.krok = (uint32_t)ekran_pow.szer_px;
+    tlo.wys = (uint32_t)ekran_pow.wys_px;
     tlo.px = malloc((size_t)tlo.szer * tlo.wys * sizeof(uint32_t));
     if (tlo.px == NULL)
         k1_koniec(TAG, "brak pamięci na tło");
@@ -102,7 +104,7 @@ static void rysuj(void)
     size_t znaki = 0;
     if (o == NULL)
         return;
-    memcpy(o->px, tlo.px, (size_t)W * (size_t)H * sizeof(uint32_t));
+    memcpy(o->px, tlo.px, (size_t)tlo.szer * tlo.wys * sizeof(uint32_t)); /* the same size: the panel's screen px */
     k1_rysuj_znak(o, 40, 38, 22);
     k1_tekst(o, K1_CZ_MALA_MOCNA, 60, 43, "Kons K1", k1_kolor(K1_KREM, 230), 0);
     clock_gettime(CLOCK_REALTIME, &t);
@@ -256,11 +258,11 @@ int main(int argc, char **argv)
     else
         k1_log(TAG, "brak kanału do skarbca");
     k1_klient_start(&k, TAG);
-    przygotuj_tlo();
     k1_pow_utworz(&k, &ekran_pow, P_EKRAN, k.szer_ekranu, k.wys_ekranu, K1_POW_PANEL, 0, 0);
+    przygotuj_tlo();
     rysuj();
-    k1_log(TAG, "ekran hasła gotowy (pole hasła %d,%d, przycisk %d,%d, wyłączanie %d,%d)", pole_x() + 26,
-           pole_y() + 24, pole_x() + POLE_W - 26, pole_y() + 24, k.szer_ekranu - 34, k.wys_ekranu - 33);
+    k1_log(TAG, "ekran hasła gotowy (skala %d %%, pole hasła %d,%d, przycisk %d,%d, wyłączanie %d,%d)", k1_skala(),
+           pole_x() + 26, pole_y() + 24, pole_x() + POLE_W - 26, pole_y() + 24, k.szer_ekranu - 34, k.wys_ekranu - 33);
     for (;;) {
         struct pollfd p[3] = { { k.fd, POLLIN, 0 }, { bat_kanal ? FD_BATERIA : -1, POLLIN, 0 }, { skarb, POLLIN, 0 } };
         struct timespec t;
@@ -277,11 +279,13 @@ int main(int argc, char **argv)
             else if (m.typ == K1_KOM_WSKAZNIK)
                 wskaznik(&m);
             else if (m.typ == K1_KOM_WITAJ && k.nowy_rozmiar) {
-                k.nowy_rozmiar = 0;
-                przygotuj_tlo();
+                k.nowy_rozmiar = k.nowa_skala = 0; /* a new mode or scale (0.21.0): the panel and its background again */
                 k1_pow_usun(&k, &ekran_pow);
                 k1_pow_utworz(&k, &ekran_pow, P_EKRAN, k.szer_ekranu, k.wys_ekranu, K1_POW_PANEL, 0, 0);
+                przygotuj_tlo();
                 ekran_pow.brudna = 1;
+                k1_log(TAG, "ekran hasła w nowym rozmiarze (skala %d %%, %dx%d)", k1_skala(), k.szer_ekranu,
+                       k.wys_ekranu);
             }
         }
         clock_gettime(CLOCK_REALTIME, &t);
