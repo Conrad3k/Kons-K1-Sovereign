@@ -16,9 +16,12 @@ i wydania; drugi raz od kroku 4 planu 0.10.9, który zmienił to, co niesie aktu
 
 Przy zmianie robot podbija `VERSION` (tylko PATCH) i dopisuje wpis w `CHANGELOG.md` ze znacznikiem `<!-- k1: poprawki -->`
 (K1 pokazuje swoje zdanie „Ta aktualizacja zawiera istotne poprawki dotyczące bezpieczeństwa i jakości.”).
-Od 0.22.0 (ADR 0090) numer jest wspólny dla gałęzi Głównej i Beta: `k1.yml` odmawia wydania, gdy tag tej wersji jest już na
-innym commicie; robot weźmie numer z `scripts/nastepna-wersja.sh` w kroku 7 planu 0.22.0 — do tego czasu jest wyłączony
-(`docs/DO_ZROBIENIA.txt`, „Tymczasowe”).
+Od 0.22.0 (ADR 0090, D6) numer jest wspólny dla gałęzi Głównej i Beta: `scripts/robot.sh` bierze następny wolny numer
+w MINOR Głównej z `scripts/nastepna-wersja.sh` (a `k1.yml` odmawia wydania, gdy tag tej wersji jest już na innym commicie).
+Robot wydaje tylko do `main` i niczego nie scala do `beta`; jeden wyjątek po wydaniu Głównym: gdy gałąź Beta istnieje,
+ma starszą wersję i nie wprowadza zmian poza `VERSION` i `CHANGELOG.md` (`scripts/beta-rowna-glownej.sh`, np. po otwarciu
+Bety, przeniesieniu albo wyrzuceniu), workflow czeka na wydanie `k1-v<wersja>`, przepisuje jego ogłoszenie i katalog Sklepu
+na flagę Beta (`narzedzia/wydanie na-bete`) i wgrywa je do `k1-galaz-beta`.
 
 ## Czego nie rusza
 - **Pliki:** wszystko poza `jadro/wersja.env`, tabelami pakietów stref (`strefy/<nazwa>.txt`: baza, przeglądarka, aplikacje ze

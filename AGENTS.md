@@ -137,6 +137,8 @@ różnią, wygrywają dokumenty, a `AGENTS.md` i `.claude/skills/kons-dev/SKILL.
 
 1. `git fetch origin main`; własna gałąź (`claude/…`, `codex/…`, `agent/…`) od `origin/main` (scalona wcześniej → `git checkout -B <gałąź>
    origin/main`; gdy wypychanie z nadpisaniem jest zablokowane → `git merge -s ours origin/<gałąź>` i zwykły push).
+   Od kroku 9 planu 0.22.0 (gałąź Beta, ADR 0090): zamiast tego `scripts/synchronizuj-bete.sh <gałąź>` (gałąź robocza od
+   `origin/beta` + scalenie `origin/main`, konflikty `VERSION` i `CHANGELOG.md` rozstrzyga `scripts/scal-galezie.py`).
 2. Otwarte PR-y i zgłoszenia (`gh pr list`, `gh issue list`, gdzie działa tylko REST — `gh api repos/Conrad3k/Kons-K1-Sovereign/pulls`, `…/issues`;
    albo MCP `list_pull_requests`, `list_issues`: etykiety `feedback`, `błąd`, `pomysł`).
    Punkt z `DO_ZROBIENIA.txt` oznacz `[w toku: <Asystent>, gałąź …]` w pierwszym commicie; punktów innych asystentów nie ruszaj.
@@ -667,8 +669,9 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   przebieg z zadaniem `k1`; sprawdź, że ruszył i na którym commicie (PR Kons-OS#124: przebiegi 110–112).
 - **Gałąź Beta (ADR 0090) — obowiązuje od kroku 9 planu 0.22.0** (otwarcie gałęzi `beta`; do tego czasu wszystko idzie
   drogą wyżej: PR → `main`). Wtedy: PR-y asystentów idą do `beta`, nie do `main`; sesja zaczyna się od synchronizacji
-  (gałąź robocza od `origin/beta`, `merge origin/main`, konflikty `VERSION` i `CHANGELOG.md` — skrypt z kroku 7); numer
-  wersji ze wspólnego licznika obu gałęzi (następny wolny w MINOR); opis każdego PR-a do `beta` ma wiersz „Drzwi w jedną
+  (`scripts/synchronizuj-bete.sh <gałąź>`: gałąź robocza od `origin/beta`, `merge origin/main`, konflikty `VERSION`
+  i `CHANGELOG.md` — `scripts/scal-galezie.py`); numer
+  wersji ze wspólnego licznika obu gałęzi (`scripts/nastepna-wersja.sh`, następny wolny w MINOR); opis każdego PR-a do `beta` ma wiersz „Drzwi w jedną
   stronę: brak / jakie” (nic, czego Główna nie przeczyta — format w skarbcu, K1-EFI, grubenv, generacja, klucze,
   ogłoszenie, katalog). Do `main` tylko: robot, przeniesienie do Głównej na słowo właściciela i pilna poprawka na jego
   wyraźne słowo; wyrzucenie Bety — procedura w ADR 0090 (Z2).

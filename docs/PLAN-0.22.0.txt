@@ -178,7 +178,7 @@ z main.
          - „Ogłoszenie dnia”: odświeża też ogłoszenie i katalog w `k1-galaz-beta`.
          Testy: testy na hoście skryptów (`nastepna-wersja.sh`, `opisy-wersji.py` z wpisami BETA, wybór plików
          wydania), `sh -n`; próba na prawdziwym GitHubie dopiero w kroku 9.
-  [ ] 7. Robot i synchronizacja (D6): `scripts/robot.sh` bierze numer z `nastepna-wersja.sh`; po wydaniu Głównym,
+  [x] 7. Robot i synchronizacja (D6): `scripts/robot.sh` bierze numer z `nastepna-wersja.sh`; po wydaniu Głównym,
          gdy Beta nie ma nic ponad Główną — `wydanie na-bete` (tylko ogłoszenie Bety); pliki, które robot może
          zmieniać — bez zmian. `scripts/synchronizuj-bete.sh` na start sesji: gałąź robocza od `origin/beta`,
          `merge origin/main`, konflikty VERSION i CHANGELOG przez `scripts/scal-galezie.py` (VERSION — większy z obu;

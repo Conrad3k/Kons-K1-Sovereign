@@ -712,7 +712,7 @@ TESTY_HOST := test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http te
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filmy test_posrednik test_karta_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_urz_wejscia test_karty test_posrednik_amd test_plot test_ramka
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
-	podglad_wylaczania test_wydania
+	podglad_wylaczania test_wydania test_synchronizacja
 
 # notatki_w_plikach and magazyn_testowy are not run here: scripts/test-*.sh use them
 testy-host: $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) $(OBJ)/notatki_w_plikach $(OBJ)/magazyn_testowy
@@ -723,6 +723,10 @@ $(TESTY_HOST:%=host-%): host-%: $(OBJ)/%
 # 0.22.0 step 6 (ADR 0090): the release scripts of both branches (next version, release notes and files, k1.yml's guards)
 host-test_wydania: | $(OBJ)
 	sh testy/host/test_wydania.sh $(OBJ)/wydania
+
+# 0.22.0 step 7 (ADR 0090, D6): branch sync (scal-galezie.py, synchronizuj-bete.sh), beta-rowna-glownej.sh, robot.sh
+host-test_synchronizacja: | $(OBJ)
+	sh testy/host/test_synchronizacja.sh $(OBJ)/synchronizacja
 
 host-test_uklad: $(OBJ)/test_uklad
 	rm -f $(OBJ)/grubenv.ref && grub-editenv $(OBJ)/grubenv.ref create && \
