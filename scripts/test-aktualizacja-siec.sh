@@ -26,18 +26,23 @@
 #   pokazują „zwłoka wydania” z przyciskiem „Zainstaluj teraz” (okienka na pulpicie nie ma — NEGATYWNE); klik: program
 #   zapisujący zapisuje nową wersję do miejsca B bez reszty zwłoki, K1 uruchamia się ponownie.
 # 0.20.0 (ADR 0087): serwer udaje jedno repozytorium (/k1/) — jedno źródło wydań; K1 nie pyta o nic poza nim (NEGATYWNE).
+# 0.22.0 krok 5 (ADR 0090, D7): przebieg 5 — ta sama wersja na dysku, ekran 1920 × 1200, zrzuty wzorcowe widoku
+#   Aktualizacji z listą „Gałąź aktualizacji”, otwartej listy i okienka „Przełączyć na gałąź Beta?” (jasny, ciemny,
+#   150 % — tylko na gałęzi Głównej); anulowanie pytania (NEGATYWNE), przełączenie na Betę → odrzucenie ogłoszenia
+#   Głównej spod k1-galaz-beta (NEGATYWNE), przyjęcie ogłoszenia Bety, powrót listą na Główną (bez pytania).
 # Bez KVM (emulacja QEMU, kontener) — ten sam pełny scenariusz (2026-11-18: ok. 8 min, paczka 130 MB też).
 # Dowody: build/testy/akt-*.log, akt-*.png.
 . "$(dirname "$0")/wspolne.sh"
 serwer_8443 # the test server's port, one test at a time (wspolne.sh; 0.14.0 step 1b: test-sklep has one too)
 TESTY=$K1_BUDOWA/testy
-CZAS=${K1_TEST_CZAS:-1500}
+CZAS=${K1_TEST_CZAS:-1800}
 mkdir -p "$TESTY"; rm -f "$TESTY"/akt-*
 CMDLINE="$(cat "$K1_REPO/jadro/cmdline")"
 ESP=$K1_BUDOWA/usb/esp.img
 PACZKA=$K1_WYNIK/k1-$K1_WERSJA.k1a
-OGL=$K1_WYNIK/k1-ogloszenie2.bin # 0.13.0 (ADR 0056): the file K1 0.13+ reads
-for f in "$ESP" "$PACZKA" "$OGL" "$K1_WYNIK/rdzen-test.squashfs"; do [ -f "$f" ] || blad "brak $f — najpierw scripts/zbuduj.sh"; done
+OGL_GLOWNA=$K1_WYNIK/k1-ogloszenie2-glowna-test.bin # 0.22.0 step 5: signed announcements of both branches (zbuduj-usb.sh)
+OGL_BETA=$K1_WYNIK/k1-ogloszenie2-beta-test.bin
+for f in "$ESP" "$PACZKA" "$OGL_GLOWNA" "$OGL_BETA" "$K1_WYNIK/rdzen-test.squashfs"; do [ -f "$f" ] || blad "brak $f — najpierw scripts/zbuduj.sh"; done
 command -v openssl >/dev/null || blad "brak openssl (certyfikat serwera testowego)"
 EMULACJA=--emulacja
 if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
@@ -63,9 +68,9 @@ cat > "$K1_BUDOWA/aktualizacja.py" <<'PY'
 import http.server, os, re, ssl, struct, subprocess, sys, threading
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
-repo, out, limit, cmdline, dysk, znak, paczka, ogl, wersja = sys.argv[1:10]
+repo, out, limit, cmdline, dysk, znak, paczka, ogl_glowna, ogl_beta, wersja, galaz = sys.argv[1:12]
 limit = float(limit)
-emulacja = sys.argv[10:]
+emulacja = sys.argv[12:]
 MIB = 1 << 20
 
 def czytaj(f, od, n):
@@ -87,7 +92,7 @@ with open(dysk, "r+b") as p:
     p.seek(MIB + SLOT_A + MAN + 8); p.write(struct.pack("<I", 1))
     p.seek(MIB + SLOT_A + MAN + 24); p.write(b"0.0.1".ljust(24, b"\0"))
 
-dane = {"zla": False, "zapytania": [], "przesun": 0, "koniec_zwloki": True}
+dane = {"zla": False, "zapytania": [], "przesun": 0, "koniec_zwloki": True, "beta_zla_galaz": False}
 class Serwer(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -103,7 +108,11 @@ class Serwer(http.server.BaseHTTPRequestHandler):
             self.send_header("Location", f"/k1/download/k1-v{wersja}/k1-ogloszenie2.bin")
             self.end_headers()
             return
-        pliki = {f"/download/k1-v{wersja}/k1-ogloszenie2.bin": ogl, f"/download/k1-v{wersja}/k1-{wersja}.k1a": paczka}
+        pliki = {
+            f"/download/k1-v{wersja}/k1-ogloszenie2.bin": ogl_glowna,
+            "/download/k1-galaz-beta/k1-ogloszenie2.bin": ogl_glowna if dane["beta_zla_galaz"] else ogl_beta,
+            f"/download/k1-v{wersja}/k1-{wersja}.k1a": paczka,
+        }
         if sciezka not in pliki:
             self.send_response(404); self.end_headers(); return
         b = open(pliki[sciezka], "rb").read()
@@ -125,15 +134,17 @@ threading.Thread(target=serwer.serve_forever, daemon=True).start()
 SIEC = "-netdev user,id=n0 -device e1000e,netdev=n0"
 DYSKI = (f"-drive if=none,id=znak,file={znak},format=raw,readonly=on -device virtio-blk-pci,drive=znak,"
          f"serial=k1-test-aktualizacji,addr=0x1e -drive if=none,id=dysk,file={dysk},format=raw -device ide-hd,drive=dysk,bus=ide.0")
+DUZY_EKRAN = " -global VGA.xres=1920 -global VGA.yres=1200 -global VGA.vgamem_mb=64"
 
-def uruchom(nazwa, opis=False):
+def uruchom(nazwa, opis=False, ekran_duzy=False):
     log, mon = f"{out}/akt-{nazwa}.log", f"{out}/akt-{nazwa}.sock"
     for f in (log, mon):
         if os.path.exists(f):
             os.remove(f)
+    extra = (OPIS if opis else "") + (DUZY_EKRAN if ekran_duzy else "")
     subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/build/wynik/rdzen-test.squashfs",
                       "--cmdline", cmdline, "--log", log, "--monitor", mon, "--czas", str(int(limit) // 2),
-                      "--pamiec", "2048", "--qemu", SIEC + " " + DYSKI + (OPIS if opis else "")] + emulacja)
+                      "--pamiec", "2048", "--qemu", SIEC + " " + DYSKI + extra] + emulacja)
     return Maszyna(log, mon, out, limit // 2, f"akt-{nazwa}")
 
 # 0.10.7 step 5: the screen's description too (the test program's scenario; the disk of the test of updates stays)
@@ -300,11 +311,117 @@ env = czytaj(dysk, MIB + GENV, 1024).decode("ascii", "replace")
 q4.sprawdz("dysk po „Zainstaluj teraz”: grubenv „spróbuj miejsca B raz”", "k1_nowy=b" in env, env.split("\n")[1:5])
 q.wyniki += q4.wyniki
 q4.monitor("quit")
+
+# 0.22.0 step 5 (ADR 0090, D7): the branch dropdown "Gałąź aktualizacji", the Beta modal, golden screenshots (light,
+# dark, 150 %) on a disk running this build's version, and switching branches both ways (negative: wrong-branch
+# announcement refused under k1-galaz-beta). Fresh K1-DANE (zeros at its start) so theme, scale and branch start clean.
+with open(dysk, "r+b") as p:
+    p.seek(MIB + SLOT_A + MAN); p.write(MANIFEST_A)
+    p.seek(MIB + GENV); p.write(GENV_PRZED)
+    p.seek(MIB + SLOT_B + MAN); p.write(b"\0" * 1024)
+    p.seek(MIB + POCZ); p.write(b"\0" * 4096)
+    p.seek(6293504 * 512); p.write(b"\0" * 65536)
+dane["zla"], dane["przesun"], dane["koniec_zwloki"], dane["beta_zla_galaz"] = False, 0, True, False
+q5 = uruchom("5", opis=True, ekran_duzy=True)
+OK_OGL = r"K1-INSTALATOR: ogłoszenie wydania: \d+ B, podpis i format poprawne"
+ZLA_GALAZ = r"K1-INSTALATOR: ogłoszenie wydania: \d+ B, ODRZUCONE \(podpis, format albo gałąź\)"
+q5.sprawdz("przebieg 5: sprawdzenie początkowe (ta sama wersja na dysku)", q5.czekaj(OK_OGL, czas=1200))
+
+def otworz_akt5():
+    if q5.element("Ustawienia") is None:
+        q5.klik(*q5.srodek(q5.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+        q5.klik_w("Menu Start", "Ustawienia")
+    for _ in range(3):
+        q5.klik_w("Ustawienia", "Aktualizacje", "zakladka", czas=60)
+        if q5.czekaj_na(lambda: (q5.element("Ustawienia", "Aktualizacje", "zakladka") or {"stan": 0})["stan"] & 1, 10):
+            break
+    return q5.czekaj(NAJNOWSZA, czas=60) and q5.czekaj_na_element("Ustawienia", "Gałąź aktualizacji", "pole", czas=60)
+
+def wzorce_galaz5(w):
+    q5.wzorzec(f"ustawienia-aktualizacje-dysk-{w}", "Ustawienia")
+    q5.klik_w("Ustawienia", "Gałąź aktualizacji", "pole")
+    if q5.sprawdz(f"lista „Gałąź aktualizacji” otwarta ({w})",
+                  q5.czekaj_na_element("Ustawienia", "Beta", "wiersz", czas=30) is not None):
+        q5.wzorzec(f"ustawienia-aktualizacje-lista-{w}", "Ustawienia")
+        q5.klik_w("Ustawienia", "Beta", "wiersz")
+        if q5.sprawdz(f"okienko „Przełączyć na gałąź Beta?” ({w})",
+                      q5.czekaj_na_element("Ustawienia", "Przełącz na Betę", "przycisk", czas=30) is not None):
+            q5.wzorzec(f"ustawienia-aktualizacje-beta-pytanie-{w}", "Ustawienia")
+
+if galaz == "glowna":
+    q5.sprawdz("Ustawienia → Aktualizacje z listą „Gałąź aktualizacji” (jasny)", otworz_akt5())
+    wzorce_galaz5("jasny")
+    q5.klik_w("Ustawienia", "Anuluj", "przycisk")
+    q5.sprawdz("NEGATYWNE: „Anuluj” zamyka pytanie, gałąź zostaje Główna",
+               q5.czekaj_na(lambda: q5.element("Ustawienia", "Przełącz na Betę") is None, 30) and
+               q5.czekaj(r"K1-USTAWIENIA: aktualizacje: przełączenie na gałąź Beta anulowane", czas=10) and
+               q5.ile(r"K1-NADZORCA: aktualizacja: K1 słucha teraz gałęzi Beta") == 0)
+    q5.klik_w("Ustawienia", "Wygląd", "zakladka")
+    q5.klik_w("Ustawienia", "Ciemny", "zakladka")
+    q5.sprawdz("ciemny motyw dla wzorców Aktualizacji", q5.czekaj(r"K1-EKRAN: ustawienie 1=1", czas=60))
+    q5.sprawdz("Ustawienia → Aktualizacje (ciemny)", otworz_akt5())
+    wzorce_galaz5("ciemny")
+    q5.klik_w("Ustawienia", "Anuluj", "przycisk")
+    q5.czekaj_na(lambda: q5.element("Ustawienia", "Przełącz na Betę") is None, 30)
+    q5.klik_w("Ustawienia", "Wygląd", "zakladka")
+    n_j = q5.ile(r"K1-EKRAN: ustawienie 1=0")
+    q5.klik_w("Ustawienia", "Jasny", "zakladka")
+    q5.czekaj(r"K1-EKRAN: ustawienie 1=0", od=n_j, czas=60)
+    q5.klik_w("Ustawienia", "Ekran", "zakladka")
+    q5.czekaj_na_element("Ustawienia", "Skala", "pole", czas=30)
+    n_p = q5.ile(r"K1-GUI: pulpit gotowy")
+    q5.sprawdz("skala 150 % dla wzorców Aktualizacji",
+               q5.wybierz_z_listy("Ustawienia", "Skala", "150 %") and
+               q5.czekaj(r"K1-EKRAN: skala interfejsu: 150 %\n", czas=60) and
+               q5.czekaj(r"K1-GUI: pulpit gotowy", od=n_p, czas=60) and
+               q5.czekaj_na(lambda: (q5.element("Ustawienia") or {}).get("w", 0) == 720 * 150 // 100, czas=60))
+    q5.sprawdz("Ustawienia → Aktualizacje (150 %, jasny)", otworz_akt5())
+    wzorce_galaz5("150-jasny")
+else:
+    q5.sprawdz("D2: budowa Beta startuje na gałęzi Beta",
+               otworz_akt5() and q5.czekaj(NAJNOWSZA + r" .*gałąź Beta", czas=30))
+    n_ok = q5.ile(OK_OGL)
+    q5.wybierz_z_listy("Ustawienia", "Gałąź aktualizacji", "Główna")
+    q5.sprawdz("przejście na Główną (bez pytania) na budowie Beta: zdanie D3, ogłoszenie Głównej przyjęte",
+               q5.czekaj(r"K1-NADZORCA: aktualizacja: K1 słucha teraz gałęzi Głównej", czas=60) and
+               q5.czekaj(OK_OGL, od=n_ok, czas=900) and
+               q5.czekaj(NAJNOWSZA + r" .*gałąź Główna", czas=60))
+    q5.zrzut("5-d3")
+    q5.klik_w("Ustawienia", "Gałąź aktualizacji", "pole")
+    q5.klik_w("Ustawienia", "Beta", "wiersz")
+    q5.czekaj_na_element("Ustawienia", "Przełącz na Betę", "przycisk", czas=30)
+
+dane["beta_zla_galaz"] = True
+q5.klik_w("Ustawienia", "Przełącz na Betę", "przycisk")
+q5.sprawdz("NEGATYWNE: po przełączeniu na Betę ogłoszenie Głównej spod k1-galaz-beta odrzucone",
+           q5.czekaj(r"K1-NADZORCA: aktualizacja: K1 słucha teraz gałęzi Beta", czas=60) and
+           q5.czekaj(ZLA_GALAZ, czas=900) and
+           q5.czekaj(r"K1-USTAWIENIA: aktualizacje: sieć — odrzucona .*gałąź Beta", czas=60))
+dane["beta_zla_galaz"] = False
+n_ok, n_nb = q5.ile(OK_OGL), q5.ile(NAJNOWSZA + r" .*gałąź Beta")
+q5.klik_w("Ustawienia", "Sprawdź teraz", "przycisk")
+q5.sprawdz("gałąź Beta: ogłoszenie Bety spod k1-galaz-beta przyjęte, Ustawienia pokazują gałąź Beta",
+           q5.czekaj(OK_OGL, od=n_ok, czas=900) and
+           q5.czekaj(NAJNOWSZA + r" .*gałąź Beta", od=n_nb, czas=60) and
+           "/download/k1-galaz-beta/k1-ogloszenie2.bin" in dane["zapytania"])
+n_ok, n_ng = q5.ile(OK_OGL), q5.ile(NAJNOWSZA + r" .*gałąź Główna")
+n_gl = q5.ile(r"K1-NADZORCA: aktualizacja: K1 słucha teraz gałęzi Głównej")
+q5.wybierz_z_listy("Ustawienia", "Gałąź aktualizacji", "Główna")
+q5.sprawdz("powrót listą na Główną (bez pytania): K1 słucha Głównej, ogłoszenie Głównej przyjęte",
+           q5.element("Ustawienia", "Przełącz na Betę") is None and
+           q5.czekaj(r"K1-NADZORCA: aktualizacja: K1 słucha teraz gałęzi Głównej", od=n_gl, czas=60) and
+           q5.czekaj(OK_OGL, od=n_ok, czas=900) and
+           q5.czekaj(NAJNOWSZA + r" .*gałąź Główna", od=n_ng, czas=60))
+t5 = q5.tekst()
+q5.sprawdz("przebieg 5: w logu K1 żadnego adresu (niezmiennik 8)", "10.0.2.2" not in t5 and "github" not in t5.lower())
+q5.czysty_log()
+q.wyniki += q5.wyniki
+q5.monitor("quit")
 q.koniec(wylacz=False)
 PY
 
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/aktualizacja.py" "$K1_REPO" "$TESTY" "$CZAS" "$CMDLINE" "$DYSK" "$ZNAK" \
-    "$PACZKA" "$OGL" "$K1_WERSJA" $EMULACJA
+    "$PACZKA" "$OGL_GLOWNA" "$OGL_BETA" "$K1_WERSJA" "$K1_GALAZ" $EMULACJA
 r=$?
 rm -f "$DYSK" "$TESTY"/akt-klucz.pem
 if [ $r -eq 0 ]; then info "aktualizacja przez sieć: wszystko zaliczone (logi: $TESTY/akt-*.log)"; else echo "[k1] aktualizacja przez sieć: BŁĄD (logi: $TESTY/akt-*.log)"; fi

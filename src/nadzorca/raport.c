@@ -10,6 +10,7 @@
 #include <time.h>
 
 #include "k1_memfd.h"
+#include "k1_wydania.h"
 
 size_t raport_dopisz(char *b, size_t n, size_t p, const char *fmt, ...)
 {
@@ -60,9 +61,10 @@ static size_t tresc(char *b, size_t n)
     clock_gettime(CLOCK_REALTIME, &t);
     gmtime_r(&t.tv_sec, &tm);
     p = raport_dopisz(b, n, p, "Kons K1: raport\r\n===============\r\n");
-    p = raport_dopisz(b, n, p, "Wersja: %s\r\nTryb: %s\r\nCzas (UTC): %04d-%02d-%02d %02d:%02d\r\n", K1_WERSJA,
-               tryb_ratunkowy ? "ratunkowy" : "zwykły start (Ustawienia → Informacje)", tm.tm_year + 1900, tm.tm_mon + 1,
-               tm.tm_mday, tm.tm_hour, tm.tm_min);
+    p = raport_dopisz(b, n, p, "Wersja: %s\r\nGałąź: %s\r\nTryb: %s\r\nCzas (UTC): %04d-%02d-%02d %02d:%02d\r\n",
+                      K1_WERSJA_PELNA, akt_galaz() == K1_GALAZ_BETA ? "Beta" : "Główna",
+                      tryb_ratunkowy ? "ratunkowy" : "zwykły start (Ustawienia → Informacje)", tm.tm_year + 1900,
+                      tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
     p = nosniki(b, n, p);
     p = raport_dopisz(b, n, p, "%s\r\n", tpm_opis());
     if (k1_dyski_skanuj(SYS, &l) == 0) {

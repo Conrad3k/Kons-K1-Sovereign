@@ -18,10 +18,17 @@
 /* 0.22.0 step 4 (ADR 0090 pkt 7, 8): where the announcement and the Sklep's catalog of an update branch are — the Main
  * branch: the newest release ("latest", never a prerelease); the Beta branch: the one prerelease that keeps its name,
  * k1-galaz-beta (letters, digits and '-': lacznik_cel_dobry). `plik` a string literal. */
-enum { K1_GALAZ_GLOWNA = 0, K1_GALAZ_BETA = 1 };
+#define K1_GALAZ_GLOWNA 0
+#define K1_GALAZ_BETA 1
 #ifndef K1_GALAZ_BUDOWY /* the branch this K1 was built for (Makefile, from K1_GALAZ — ADR 0090 pkt 6) */
 #define K1_GALAZ_BUDOWY K1_GALAZ_GLOWNA
 #endif
+#if K1_GALAZ_BUDOWY == K1_GALAZ_BETA
+#define K1_WERSJA_BETA_DOP " BETA"
+#else
+#define K1_WERSJA_BETA_DOP ""
+#endif
+#define K1_WERSJA_PELNA K1_WERSJA K1_WERSJA_BETA_DOP /* 0.22.0 step 5 (ADR 0090 pkt 1): "0.22.3 BETA" on Beta builds */
 #define K1_GALAZ_BETA_WYDANIE "k1-galaz-beta"
 #define K1_GALAZ_CEL(beta, plik) ((beta) ? "download/" K1_GALAZ_BETA_WYDANIE "/" plik : "latest/download/" plik)
 

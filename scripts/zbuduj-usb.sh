@@ -183,6 +183,11 @@ NOWA_LINIA=; python3 -I "$K1_REPO/scripts/opisy-wersji.py" --nowa-linia "$K1_REP
 rm -f "$OGL"; if [ "$K1_GALAZ" = beta ]; then OGL=-; fi
 "$WYDANIE" --galaz "$K1_GALAZ" ogloszenie "$PACZKA" "$USB/opisy.txt" "$SOURCE_DATE_EPOCH" "$OGL" "$OGL2" $NOWA_LINIA ||
     blad "ogłoszenie wydania"
+# 0.22.0 step 5: signed announcements of both branches for scripts/test-aktualizacja-siec.sh (never released or packed)
+"$WYDANIE" --galaz glowna ogloszenie "$PACZKA" "$USB/opisy.txt" "$SOURCE_DATE_EPOCH" - "$K1_WYNIK/k1-ogloszenie2-glowna-test.bin" $NOWA_LINIA >/dev/null ||
+    blad "ogłoszenie Głównej dla testu"
+"$WYDANIE" --galaz beta ogloszenie "$PACZKA" "$USB/opisy.txt" "$SOURCE_DATE_EPOCH" - "$K1_WYNIK/k1-ogloszenie2-beta-test.bin" $NOWA_LINIA >/dev/null ||
+    blad "ogłoszenie Bety dla testu"
 # 0.14.0 step 2a (ADR 0066 pkt 5): the catalog of the Sklep — this release's base image's compatibility (ADR 0073:
 # zbuduj-obraz.sh, the same as in the core) and (step 3, ADR 0070) the layer
 # of every application from the Sklep this release builds (scripts/aplikacje-sklepu.py: its zone's number, the line of

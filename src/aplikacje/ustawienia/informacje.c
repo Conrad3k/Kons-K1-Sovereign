@@ -10,6 +10,7 @@
 
 #include "k1_log.h"
 #include "k1_raport_opis.h"
+#include "k1_wydania.h"
 #include "ustawienia.h"
 
 #define ZNAK 72       /* the K1 mark „Warstwy”, px */
@@ -46,7 +47,7 @@ void informacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     naglowek(o, m, "Informacje");
     k1_rysuj_znak(o, (float)TRESC_X + ZNAK / 2.0f, (float)y + ZNAK / 2.0f, ZNAK);
     k1_tekst(o, K1_CZ_TYTUL, TRESC_X, y + ZNAK + 40, "Kons K1", k1_kolor(m->tekst, 255), 0);
-    snprintf(wersja, sizeof wersja, "Wersja %s", K1_WERSJA);
+    snprintf(wersja, sizeof wersja, "Wersja %s", K1_WERSJA_PELNA);
     k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + ZNAK + 66, wersja, k1_kolor(m->tekst2, 255), 0);
     zmienne("Wersja systemu", y + ZNAK + 48, 26); /* a new version every release */
     snprintf(ekran, sizeof ekran, "%d × %d", (int)apl.k.szer_px, (int)apl.k.wys_px); /* the mode, not interface px */

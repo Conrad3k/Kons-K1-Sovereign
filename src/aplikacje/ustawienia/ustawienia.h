@@ -147,6 +147,8 @@ int aktualizacje_start(void);   /* fd 7 when there is the channel, else -1 */
 void aktualizacje_dane(void);   /* what nadzorca sent */
 void aktualizacje_pokazane(void); /* the section was opened: the disks again */
 void aktualizacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
+int aktualizacje_otwarta(void); /* 0.22.0 step 5: branch dropdown or Beta confirm modal open (takes pointer and Esc) */
+int aktualizacje_zamknij(void); /* Esc or leaving the section: 1 = closed */
 int aktualizacje_najechanie(int32_t x, int32_t y); /* x < 0: the pointer left; 1 = redraw */
 int aktualizacje_klik(int32_t x, int32_t y);       /* 1 = handled */
 void aktualizacje_wyslij(struct k1_komunikat k); /* to nadzorca on fd 7 */
@@ -155,8 +157,19 @@ int akt_siec_komunikat(const struct k1_komunikat *k, int fd); /* 1: it was AKT_S
 int akt_siec_widok(void);           /* 1: K1 runs from a disk with K1 — the view of updates through the network */
 int akt_siec_pendrive(char *buf, size_t n); /* 1: on a stick, a newer version (D5): the line in buf */
 void akt_siec_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
+int akt_siec_otwarte(void);
+int akt_siec_zamknij(void);
 int akt_siec_najechanie(int32_t x, int32_t y);
 int akt_siec_klik(int32_t x, int32_t y);
+/* aktualizacje_galaz.c (0.22.0 step 5, ADR 0090, D1/D3/D7): "Gałąź aktualizacji" dropdown, Beta confirm modal, D3 line */
+int32_t akt_galaz_sam_y(int d3);
+void akt_galaz_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int beta, int d3, const char *wersja);
+void akt_galaz_nakladka(struct k1_obraz *o, const struct k1_motyw *m);
+int akt_galaz_otwarte(void);
+int akt_galaz_pytanie(void);
+int akt_galaz_najechanie(int32_t x, int32_t y);
+int akt_galaz_klik(int32_t x, int32_t y, int beta, int *nowa);
+int akt_galaz_zamknij(void);
 
 /* dzwiek.c (0.12.0 step 2): Ustawienia → Dźwięk, a client of the sound service (its channel: kanaly[3]) */
 void dzwiek_kanal(int fd);  /* DZWIEK_KANAL from nadzorca (fd 4): the caller closes `fd` */

@@ -77,7 +77,7 @@ static void opis(char *a, char *b, size_t n)
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y)
 {
     struct k1_przycisk p[2];
-    char w[16], t[120], a[K1_OGL_TEKST_MAKS + 1], b[K1_OGL_TEKST_MAKS + 1];
+    char w[24], t[120], a[K1_OGL_TEKST_MAKS + 1], b[K1_OGL_TEKST_MAKS + 1];
     int i;
     int32_t yy = y + 100;
     k1_cien(o, (float)x, (float)y, SZER, WYS, 16, 4, 16, 60);
@@ -86,7 +86,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
     k1_ikona(o, K1_IK_AKTUALIZACJE, (float)x + PAD, (float)y + 20, 18, k1_kolor(m->akcent_tekst, 255));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 30, y + 34, "Jest nowa wersja K1", k1_kolor(m->tekst, 255), 0);
     k1_wersja_tekst((uint32_t)czeka, w, sizeof w);
-    snprintf(t, sizeof t, "K1 %s jest gotowa do instalacji.", w);
+    snprintf(t, sizeof t, "K1 %s%s jest gotowa do instalacji.", w, flagi & K1_AKT_FL_BETA ? " BETA" : "");
     k1_tekst(o, K1_CZ_TEKST, x + PAD, y + 72, t, k1_kolor(m->tekst, 255), SZER - 2 * PAD);
     k1_tekst(o, K1_CZ_MALA, x + PAD, y + 92, "Komputer uruchomi się ponownie (ok. 30 s).", k1_kolor(m->tekst2, 255), 0);
     opis(a, b, sizeof a);

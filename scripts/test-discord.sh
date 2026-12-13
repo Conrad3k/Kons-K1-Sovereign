@@ -51,12 +51,12 @@ cat > "$K1_BUDOWA/discord.py" <<'PY'
 import http.server, io, os, re, ssl, subprocess, sys, tarfile, threading
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
-repo, out, limit, cmdline, znak, dane_img, obraz, katalog, wersja, probny1, probny2 = sys.argv[1:12]
+repo, out, limit, cmdline, znak, dane_img, obraz, katalog, wersja, probny1, probny2, galaz = sys.argv[1:13]
 limit = float(limit)
-emulacja = sys.argv[12:]
+emulacja = sys.argv[13:]
 KATALOG = open(katalog, "rb").read()
 OBRAZ = open(obraz, "rb").read()
-SCIEZKA_KAT = "/latest/download/k1-sklep.bin"
+SCIEZKA_KAT = "/download/k1-galaz-beta/k1-sklep.bin" if galaz == "beta" else "/latest/download/k1-sklep.bin"
 SCIEZKA_OBR = f"/download/k1-v{wersja}/k1-sklep-discord.img"
 NAJNOWSZA = "/discord/najnowsza"  # gosc/aplikacja_paczka.c: ADRES_TESTU + <obraz>/najnowsza
 
@@ -216,6 +216,6 @@ PY
 echo "[k1] test programu startowego Discorda (0.14.0 krok 3): paczka od producenta, wersje, złe paczki, HTTP CONNECT"
 r=0
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/discord.py" "$K1_REPO" "$TESTY" "$CZAS" "$CMDLINE" "$ZNAK" "$DANE" \
-    "$OBRAZ" "$KATALOG" "$K1_WERSJA" "$K1_BUDOWA/obj/discord-probny-1" "$K1_BUDOWA/obj/discord-probny-2" $EMULACJA || r=1
+    "$OBRAZ" "$KATALOG" "$K1_WERSJA" "$K1_BUDOWA/obj/discord-probny-1" "$K1_BUDOWA/obj/discord-probny-2" "$K1_GALAZ" $EMULACJA || r=1
 if [ $r -eq 0 ]; then info "discord: wszystko zaliczone"; else echo "[k1] discord: BŁĄD (log: $TESTY/discord.log)"; fi
 exit $r

@@ -734,3 +734,21 @@ różnicy poza płynnością. Okno częściowo zasłonięte — K1 sam wraca do 
   z dysku. Jego miejsce jest wolne.” i podpowiedź „Rozszerz wolumin”.
 - Zrzuty wzorcowe: `instalator-lista-*` (nowy nagłówek), `instalator-gdzie-*`, `instalator-obok-*`, `instalator-usun-*`
   (rysowane na hoście, `podglad_instalatora`).
+
+## Gałąź aktualizacji (0.22.0 krok 5, ADR 0090, D7)
+- **Ustawienia → Aktualizacje** (na dysku z zainstalowanym K1, `aktualizacje_galaz.c`): pod stanem aktualizacji i jego
+  przyciskami włoskowata linia oddzielająca, etykieta „Gałąź aktualizacji” (Sans 13, `tekst2`) i lista rozwijana
+  `k1_lista` na całą szerokość treści (jak listy w Ustawieniach → Ekran): „Główna” z dopiskiem „zalecana” oraz „Beta”
+  z dopiskiem „nowości wcześniej, mogą mieć błędy”. Pod nią na dole sekcji zostaje przełącznik „Sprawdzaj sam”.
+- **Pytanie przy wyborze Bety:** okienko w oknie Ustawień (420 × 196, wyśrodkowane poniżej paska tytułu, przyciemnienie
+  tła okna jak w Sklepie): „Przełączyć na gałąź Beta?” (Medium 15), krótkie wyjaśnienie (Sans 13, `tekst2`) oraz
+  przyciski „Anuluj” (zwykły) i „Przełącz na Betę” (główny, akcent). Esc albo kliknięcie poza okienkiem anuluje.
+- **Powrót z Bety na Główną (D3):** bez pytania; gdy działa budowa Beta, a K1 słucha Głównej, pod polem listy pojawia
+  się spokojne zdanie (Sans 13, `tekst2`): „Zostajesz przy <wersja> BETA. Następną wersję dostaniesz z gałęzi Głównej,
+  gdy będzie nowsza.”.
+- **Oznaczenie „BETA”:** budowa Beta (`K1_GALAZ=beta`, `K1_WERSJA_PELNA`) pokazuje dopisek „BETA” (np. „0.22.3 BETA”)
+  w kafelku Ustawień → Aktualizacje, w Ustawieniach → Informacje, w menu Start (pole zmienne „Wersja” poszerzone do
+  168 px), na ekranie ratunkowym i w raporcie na pendrive (dodatkowy wiersz „Gałąź: Główna / Beta”); okienko pulpitu
+  i Ustawienia dopisują „BETA” przy pobieranej, pobranej i gotowej wersji z gałęzi Beta.
+- Zrzuty wzorcowe (`scripts/test-aktualizacja-siec.sh`, przebieg 5 — jasny, ciemny i 150 %):
+  `ustawienia-aktualizacje-dysk-*`, `ustawienia-aktualizacje-lista-*`, `ustawienia-aktualizacje-beta-pytanie-*`.

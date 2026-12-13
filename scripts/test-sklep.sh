@@ -68,13 +68,13 @@ cat > "$K1_BUDOWA/sklep.py" <<'PY'
 import http.server, os, re, ssl, subprocess, sys, threading
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
-repo, out, limit, cmdline, znak, dane_img, obraz, linia, katalog, wersja, obraz2, katalog2 = sys.argv[1:13]
+repo, out, limit, cmdline, znak, dane_img, obraz, linia, katalog, wersja, obraz2, katalog2, galaz = sys.argv[1:14]
 limit = float(limit)
-emulacja = sys.argv[13:]
+emulacja = sys.argv[14:]
 KATALOG = open(katalog, "rb").read()
 KATALOG2 = open(katalog2, "rb").read()  # 0.14.0 step 2b: image 2 of the test application (an update)
 ZLY_KATALOG = KATALOG[:100] + b"\x01" + KATALOG[101:]  # a reserved byte of the header: not a catalog
-SCIEZKA_KAT = "/latest/download/k1-sklep.bin"
+SCIEZKA_KAT = "/download/k1-galaz-beta/k1-sklep.bin" if galaz == "beta" else "/latest/download/k1-sklep.bin"
 SCIEZKA_OBR = f"/download/k1-v{wersja}/k1-sklep-aplikacja-probna.img"
 skrot, bloki, bajty, _ = open(linia).read().split()
 bloki, bajty = int(bloki), int(bajty)
@@ -343,6 +343,6 @@ PY
 echo "[k1] test aplikacji ze Sklepu (0.14.0 krok 1b–2b): obraz w skarbcu, drzewo skrótów w VMM-ie, zgody z wiersza, aktualizacja"
 r=0
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/sklep.py" "$K1_REPO" "$TESTY" "$CZAS" "$CMDLINE" "$ZNAK" "$DANE" \
-    "$OBRAZ" "$LINIA" "$KATALOG" "$K1_WERSJA" "$OBRAZ2" "$KATALOG2" $EMULACJA || r=1
+    "$OBRAZ" "$LINIA" "$KATALOG" "$K1_WERSJA" "$OBRAZ2" "$KATALOG2" "$K1_GALAZ" $EMULACJA || r=1
 if [ $r -eq 0 ]; then info "sklep: wszystko zaliczone"; else echo "[k1] sklep: BŁĄD (log: $TESTY/sklep.log)"; fi
 exit $r

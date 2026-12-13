@@ -23,7 +23,7 @@
 
 struct k1_lista_poz {
     char tekst[40];   /* "1920 × 1080", "Automatycznie (125 %)" */
-    char dopisek[40]; /* small, after the text: "zalecana"; on a muted row why it is muted */
+    char dopisek[64]; /* small, after the text: "zalecana", "nowości wcześniej, mogą mieć błędy" */
     int wartosc;      /* what the caller gets when it is chosen */
     uint8_t wyszarzona;
 };

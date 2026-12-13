@@ -157,7 +157,7 @@ z main.
          mówi ogłoszenie, które poczekalnia trzyma obok paczki (flaga w podpisanej części). Przebieg 5 „Beta”
          w test-aktualizacja-siec (przełączenie w obie strony) i katalog Bety w test-sklep — w kroku 5: przełącza
          lista w Ustawieniach, której przed krokiem 5 nie ma.
-  [ ] 5. Ustawienia i powłoka (wygląd — D7).
+  [w toku: Antigravity, gałąź agent/0.22-krok5] 5. Ustawienia i powłoka (wygląd — D7).
          - Ustawienia → Aktualizacje: lista „Gałąź aktualizacji”, okienko przy wyborze Bety, zdanie z D3; wersja
            z „BETA” w Aktualizacjach i Informacjach; okienko gui „Jest nowa wersja K1 0.22.3 BETA”; raport na
            pendrive (wiersz „gałąź: …”); ekran ratunkowy pokazuje wersję z „BETA”.
