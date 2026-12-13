@@ -83,6 +83,8 @@ uint32_t poprzedni(uint32_t p);
 /* schowek.c (0.11.0 step 5): the selection and the clipboard */
 int zaznaczenie(uint32_t *od, uint32_t *do_); /* 1 and its bytes when something is selected */
 void zaznaczenie_zapomnij(void);
+void mysz_wcisnij(uint32_t p, int shift); /* a press in the text at byte p (Shift: the selection goes on) */
+void mysz_ciagnij(uint32_t p);            /* moved with the left button held: selected up to p */
 void przed_ruchem(unsigned kod, unsigned mody); /* a move: with Shift the selection starts or goes on; else it ends */
 int usun_zaznaczenie(void);                 /* 1 when there was one (deleted now) */
 int schowek_klawisz(unsigned kod, unsigned mody); /* Ctrl+A, Ctrl+C, Ctrl+X: 1 when taken */

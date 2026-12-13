@@ -40,6 +40,7 @@ uint32_t kursor, pierwsza;
 int lista_od, pytanie;
 const char *komunikat;
 static int nad_wierszem = -1; /* hover: row of the list, -2 = the new note button, -5 = "Otwórz…" */
+static int ciagnie;            /* 0.21.5 (#23): the left button pressed in the text and still held */
 static int sledz = 1;         /* the text follows the cursor (0: scrolled away by the wheel — until a key or a click) */
 double zmiana;
 int zapis_blad, skarb = -1, tryb = -1;
@@ -319,10 +320,39 @@ static int w_liscie(int32_t x, int32_t y)
     return lista_od + r;
 }
 
-static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
+/* The byte of the open note under (x, y) in the text; above or below the lines shown — the line just past them, so
+ * a selection dragged out of the text scrolls it (sledz: the text follows the cursor). */
+static uint32_t pozycja_tekstu(int32_t x, int32_t y)
 {
     uint32_t ln;
+    uloz(szer_tekstu());
+    sledz = 1;
+    if (y < GORA)
+        ln = pierwsza > 0 ? pierwsza - 1 : 0;
+    else if (y >= GORA + widoczne() * WIERSZ)
+        ln = pierwsza + (uint32_t)widoczne();
+    else
+        ln = pierwsza + (uint32_t)((y - GORA) / WIERSZ);
+    if (ln >= n_linii)
+        ln = n_linii - 1;
+    return pozycja_w_linii(ln, x - LEWO);
+}
+
+static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
+{
     int cel = rodzaj == K1_WSK_WYJSCIE ? -1 : w_liscie(x, y);
+    if ((rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY) || rodzaj == K1_WSK_WYJSCIE)
+        ciagnie = 0; /* a release missed out of the window never leaves it selecting */
+    if (rodzaj == K1_WSK_PUSZCZENIE) {
+        return;
+    }
+    if (rodzaj == K1_WSK_RUCH && ciagnie && b->wczytana) { /* 0.21.5 (#23): the left button held — select */
+        uint32_t p = pozycja_tekstu(x, y), byl = kursor;
+        mysz_ciagnij(p);
+        if (kursor != byl)
+            k1_apl_odswiez(&apl);
+        return;
+    }
     if (rodzaj == K1_WSK_RUCH || rodzaj == K1_WSK_WYJSCIE) {
         int nad = cel >= 0 || cel == -2 || cel == -5 ? cel : -1;
         if (nad != nad_wierszem) {
@@ -367,13 +397,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     }
     if (y < GORA || !b->wczytana)
         return;
-    uloz(szer_tekstu());
-    sledz = 1;
-    ln = pierwsza + (uint32_t)((y - GORA) / WIERSZ);
-    if (ln >= n_linii)
-        ln = n_linii - 1;
-    kursor = pozycja_w_linii(ln, x - LEWO);
-    zaznaczenie_zapomnij();
+    mysz_wcisnij(pozycja_tekstu(x, y), (apl.mody & K1_MOD_SHIFT) != 0);
+    ciagnie = 1;
     k1_apl_odswiez(&apl);
 }
 
