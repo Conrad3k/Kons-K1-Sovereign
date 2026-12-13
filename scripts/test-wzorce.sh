@@ -206,10 +206,11 @@ def okienko_baterii():
 
 def w_skali():
     """0.21.0 step 8: the interface scale chosen in Ustawienia → Ekran (the dropdown list), 150 % then 125 % — Ustawienia
-    (Ekran: the lists), the Start menu and Kalkulator at each (light theme; the screen 1920 x 1200 has room for both)."""
-    if not otworz("Ustawienia"):
-        return q.sprawdz("Ustawienia otwarte", False)
+    (Ekran: the lists), the Start menu and Kalkulator at each (light theme; the screen 1920 x 1200 has room for both).
+    Ustawienia closes before the Start menu: the menu is translucent, and a window behind it would be in its picture."""
     for skala in (150, 125):
+        if not q.element("Ustawienia") and not otworz("Ustawienia"):
+            return q.sprawdz("Ustawienia otwarte", False)
         q.klik_w("Ustawienia", "Ekran", "zakladka")
         n = q.ile(r"K1-GUI: pulpit gotowy")
         if not q.sprawdz(f"Ustawienia → Ekran → Skala „{skala} %”: ekran ją ustawia, pulpit od nowa",
@@ -220,6 +221,7 @@ def w_skali():
             continue
         q.czekaj_na(lambda: (q.element("Ustawienia", "Ekran", "zakladka") or {}).get("stan", 0) & 1, czas=30)
         q.wzorzec(f"ustawienia-ekran-{skala}-jasny", "Ustawienia")
+        zamknij("Ustawienia")
         q.klik_w("Pasek", "Start", "ikona")
         if q.czekaj_na_element("Menu Start", "Wyłącz", czas=30):
             q.wzorzec(f"menu-start-{skala}-jasny", "Menu Start")
@@ -227,8 +229,6 @@ def w_skali():
         if otworz("Kalkulator"):
             q.wzorzec(f"kalkulator-{skala}-jasny", "Kalkulator")
             zamknij("Kalkulator")
-        if not q.element("Ustawienia"):
-            otworz("Ustawienia")
 
 
 if SKALA:
