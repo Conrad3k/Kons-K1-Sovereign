@@ -5,7 +5,8 @@
 
 /* 0.10.5 step 2b (ADR 0046): the writing program in mode `tryb` (K1_INST_SIEC_*) for aktualizacja.c — fd 4 `zrodlo`,
  * fd 5 the K1-EFI of the disk K1 runs from (a stick's: read only, STAN only), fd 6 `ogl` (-1: /dev/null for both);
- * `c` — INST_ZADANIE c: K1_INST_SIEC_TEST, with ZAINSTALUJ also K1_INST_SIEC_TERAZ (0.14.6). */
+ * `c` — INST_ZADANIE c: K1_INST_SIEC_TEST, with ZAINSTALUJ also K1_INST_SIEC_TERAZ (0.14.6); K1_INST_SIEC_BETA (0.22.0
+ * step 4, ADR 0090: K1 listens to the Beta branch). */
 int inst_siec(int tryb, int zrodlo, int ogl, int c)
 {
     char efi[32];
@@ -27,11 +28,12 @@ int inst_siec(int tryb, int zrodlo, int ogl, int c)
 }
 
 /* 0.14.0 step 2a (ADR 0066 pkt 5): the writing program in mode SKLEP for sklep_katalog.c — fd 4 `zrodlo` (the catalog from
- * the download zone), fd 5 /dev/null (no disk), fd 6 `wynik` (an empty memfd: the time and the catalog checked). */
-int inst_sklep(int zrodlo, int wynik, int test)
+ * the download zone), fd 5 /dev/null (no disk), fd 6 `wynik` (an empty memfd: the time and the catalog checked); `c` —
+ * INST_ZADANIE c: K1_INST_SIEC_TEST, K1_INST_SIEC_BETA (0.22.0 step 4: the catalog of the Beta branch). */
+int inst_sklep(int zrodlo, int wynik, int c)
 {
     int fds[3] = { zrodlo, zero, wynik };
-    return inst_uruchom(fds, 3, K1_INST_SIEC_SKLEP, ZADANIE_SKLEP, 512, test);
+    return inst_uruchom(fds, 3, K1_INST_SIEC_SKLEP, ZADANIE_SKLEP, 512, c);
 }
 
 /* 0.13.0 step 3 (ADR 0058): the writing program with the report (nadzorca raport.c) — fd 4 the report (`fd_raport`, `dl`

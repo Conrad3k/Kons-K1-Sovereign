@@ -324,10 +324,11 @@ sprawdz("Ustawienia: „Usuń…” z „Usuń też dane aplikacji” — oba mi
         czekaj(USUNIETY, od=4, czas=300) and czekaj(r"K1-NADZORCA: strefa 6: dane sesji usunięte", od=1, czas=60) and
         czekaj(r"K1-USTAWIENIA: aplikacje: Aplikacja próbna usunięta", czas=60) and
         q.czekaj_na(lambda: q.element("Ustawienia", "Ze Sklepu") is None, 60))
-# the catalog at least 4 times: the broken one, the good one, the second one twice (the update and its retry); more only
-# when K1's check every minute came between them (CI 2026-12-05: exactly 4, the whole scenario passed)
-sprawdz("serwer: obraz aplikacji 8 razy, katalog co najmniej 4 razy",
-        dane["zapytania"] == [SCIEZKA_OBR] * 8 and dane["katalogi"] >= 4, f"{dane['zapytania']} {dane['katalogi']}")
+# the catalog at least 3 times: the broken one, the good one, the second one (the update). The retry of the update takes
+# the accepted catalog (sklep_obrazy.c, aktualizuj — a tree refused at the first start is not "odrzucona"); more only when
+# K1's check every minute came between them (CI 2026-12-05: 4, 2026-12-13: 3 — the whole scenario passed both times)
+sprawdz("serwer: obraz aplikacji 8 razy, katalog co najmniej 3 razy",
+        dane["zapytania"] == [SCIEZKA_OBR] * 8 and dane["katalogi"] >= 3, f"{dane['zapytania']} {dane['katalogi']}")
 sprawdz("NEGATYWNY: jedno źródło wydań (0.20.0) — żadnego pytania poza nim", dane["poza"] == 0, dane["poza"])
 t = q.tekst()
 sprawdz("K1 żyje: bez paniki jądra, zabronionych wywołań i awarii usług", "Kernel panic" not in t and

@@ -63,8 +63,10 @@ pendrive'y K1 — który odłączyć; K1 zainstalowany na dysku — karta z link
 do 0.10.2 jedno zdanie „Aktualizacje są możliwe poprzez nośnik USB.”).
 
 ## Aktualizacja przez sieć (0.10.5 krok 2, ADR 0046)
-Tryby `K1_INST_SIEC_*` (`INST_ZADANIE` a = 3…6; o każdy prosi tylko nadzorca, żadne okno — c = 1: test aktualizacji)
-w `src/instalator/siec.c` i `siec_instaluj.c`. Program zapisujący to jedyne miejsce w K1, które czyta bajty z sieci.
+Tryby `K1_INST_SIEC_*` (`INST_ZADANIE` a = 3…6; o każdy prosi tylko nadzorca, żadne okno — c = 1: test aktualizacji;
+od 0.22.0 c = 4 `K1_INST_SIEC_BETA`: K1 słucha gałęzi Beta — przyjmuje tylko ogłoszenie i katalog z jej flagą, bez tej
+flagi — tylko gałęzi Głównej; wersję czekającą z drugiej gałęzi usuwa z poczekalni, `docs/komponenty/aktualizacja.md`
+punkt 8) w `src/instalator/siec.c` i `siec_instaluj.c`. Program zapisujący to jedyne miejsce w K1, które czyta bajty z sieci.
 - **Poczekalnia:** część partycji K1-EFI dysku za jej FAT32 (od `k1_pocz_od(fat)`; partycja 3 GiB, FAT 1600 MiB — od 0.10.9 krok 4b; wcześniej 512 i 280 MiB). Znak
   (4 KiB, `k1_paczka.h`) zerowany przed pobieraniem, zapisany po sprawdzeniu; za nim ogłoszenie, od 1 MiB paczka. Nic, co
   startuje, jej nie czyta. Pendrive jej nie ma (partycja = FAT) — K1 z pendrive'a przez sieć się nie aktualizuje.

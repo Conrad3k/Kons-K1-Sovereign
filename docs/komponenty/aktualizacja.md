@@ -23,8 +23,8 @@ działa najwyżej 7 dni (termin ważności); czas do terminów — z nagłówka 
 | stopka strefy pobierania | `src/wspolne/k1_stopka.{h,c}` | 0.13.0: 16 B za każdym całym plikiem — czas z nagłówka `Date`; `k1_data_http` |
 | narzędzie wydania | `narzedzia/wydanie.c`, `scripts/opisy-wersji.py` | paczka i oba ogłoszenia przy budowie (`scripts/zbuduj-usb.sh`; `--galaz beta` — ogłoszenie i katalog gałęzi Beta, bez formatu 1); `odswiez` — „Ogłoszenie dnia” (flaga gałęzi zostaje); `na-bete` — ogłoszenie albo katalog wydania Głównego podpisane od nowa jako gałęzi Beta (ADR 0090 pkt 8, 11) |
 | „Ogłoszenie dnia” | `.github/workflows/ogloszenie.yml` | 0.13.0: co dzień `k1-ogloszenie2.bin` najnowszego wydania podpisane od nowa (`docs/komponenty/robot.md`); od 0.14.0 krok 2a także katalog Sklepu `k1-sklep.bin` (`wydanie odswiez-sklep`, `docs/komponenty/sklep.md`) |
-| program zapisujący | `src/instalator/siec.c`, `siec_instaluj.c` | tryby `STAN`, `POBIERZ`, `ZAINSTALUJ`, `WROC` (`docs/komponenty/instalator.md`); ogłoszenie i katalog Sklepu z flagą gałęzi Beta odrzuca — K1 słucha gałęzi Głównej (wybór gałęzi: plan 0.22.0, krok 4) |
-| nadzorca | `src/nadzorca/aktualizacja.c`, `aktualizacja_ust.c` | kiedy sprawdzać, strefa i program zapisujący, stan dla okien, „Sprawdzaj sam” w skarbcu |
+| program zapisujący | `src/instalator/siec.c`, `siec_instaluj.c` | tryby `STAN`, `POBIERZ`, `ZAINSTALUJ`, `WROC` (`docs/komponenty/instalator.md`); od 0.22.0 przyjmuje tylko ogłoszenie i katalog Sklepu gałęzi, której słucha K1 (`K1_INST_SIEC_BETA` w c), wersję z drugiej gałęzi usuwa z poczekalni |
+| nadzorca | `src/nadzorca/aktualizacja.c`, `aktualizacja_ust.c` | kiedy sprawdzać, strefa i program zapisujący, stan dla okien, „Sprawdzaj sam” i gałąź w skarbcu |
 | strefa pobierania | wiersz `POBIERANIE` w `K1_STREFY` (bez okna), `src/strefa/gosc/pobieranie.c` | curl przez przekaźnik; bajty do K1 połączeniem `pobrane.k1` |
 | źródła wydań | `src/wspolne/k1_wydania.h` (`K1_WYDANIA`) | jedyne miejsce adresu repozytorium w kodzie: od 0.20.0 tylko `Kons-K1-Sovereign` (ADR 0087; w 0.19.x stare `Kons-OS` było drugie — ADR 0085) |
 | łącznik | `src/strefa/lacznik.c` (`lacznik_cel`, `K1_HOSTY_POBIERANIA`) | strefa pobierania łączy się tylko z hostami wydań GitHuba |
@@ -36,10 +36,11 @@ Każdy plik (ogłoszenie, paczka, katalog Sklepu, obraz aplikacji) strefa pobier
 które go ma (`K1_WYDANIA`, ADR 0085; od 0.20.0 jedno — ADR 0087); niżej „GitHub” to to źródło. Zaufanie daje tylko podpis klucza wydań.
 1. **Kiedy** (D4): 30 s po tym, jak K1 ma sieć, potem co 6 godzin — gdy „Sprawdzaj sam” jest włączone (domyślnie tak;
    nadzorca trzyma to w skarbcu, obiekt `K1_OB_AKTUALIZACJE` właściciela `K1_WL_SYSTEM`). Dopóki ustawienie nie jest
-   wczytane, K1 sam nie sprawdza. „Sprawdź teraz” w Ustawieniach — zawsze. Raz po starcie pulpitu, bez sieci: tryb `STAN`
-   (co czeka, co jest poprzednią wersją).
+   wczytane, K1 sam nie sprawdza. „Sprawdź teraz” w Ustawieniach — zawsze. Raz po starcie pulpitu (po wczytaniu
+   ustawienia — 0.22.0), bez sieci: tryb `STAN` (co czeka, co jest poprzednią wersją).
 2. **Sprawdzenie:** nadzorca tworzy parę gniazd. Jeden koniec dostaje program zapisujący (tryb `STAN`, fd 4), drugi czeka
-   na strefę pobierania. Strefę nadzorca uruchamia z celem `latest/download/k1-ogloszenie2.bin` (0.13.0; do 0.12.x
+   na strefę pobierania. Strefę nadzorca uruchamia z celem `latest/download/k1-ogloszenie2.bin` (na gałęzi Beta —
+   `download/k1-galaz-beta/k1-ogloszenie2.bin`, punkt 8; 0.13.0; do 0.12.x
    `k1-ogloszenie.bin`, który każde wydanie wciąż ma — w formacie 1 — dla starszych K1) (argv[4] VMM →
    `k1.pobierz=` jądra strefy). Gość (`gosc/pobieranie.c`) uruchamia przekaźnik, łączy się przez niego z `pobrane.k1:1` —
    VMM prosi wtedy nadzorcę o gniazdo (`STREFA_POLACZ` c = `K1_STREFA_POBRANE`) i dostaje jego koniec pary — i uruchamia
@@ -68,6 +69,19 @@ które go ma (`K1_WYDANIA`, ADR 0085; od 0.20.0 jedno — ADR 0087); niżej „G
    Wersji, z której wrócono, K1 nie proponuje znowu — dopiero następną (program zapisujący porównuje z wolnym miejscem).
 7. **Pendrive** (D5): K1-EFI pendrive'a nie ma poczekalni. Tryb `STAN` mówi wtedy o nowszej wersji, a sekcja pokazuje
    „Jest nowsza wersja K1 X. Nagraj nowy pendrive z wydania na GitHubie.”.
+8. **Gałąź** (0.22.0 krok 4, ADR 0090): K1 słucha jednej gałęzi aktualizacji — Głównej albo Beta. Ustawienie jest w tym
+   samym obiekcie skarbca co „Sprawdzaj sam”: zapis `K1S2` (12 B: „K1S2”, „Sprawdzaj sam” 1/0, gałąź 0 Główna / 1 Beta);
+   dawny `K1S1` (8 B) czytany jako gałąź Główna; bez zapisu — **gałąź budowy** (`K1_GALAZ_BUDOWY`, D2: K1 z obrazu Beta
+   słucha Bety od początku); zły zapis — „Sprawdzaj sam” włączone i gałąź budowy. K1 do 0.21.x czyta `K1S2` jak zły zapis
+   (włączone, Główna) — nic, czego nie zniesie (Z1). Ogłoszenie i katalog Sklepu nadzorca bierze spod adresu gałęzi
+   (`K1_GALAZ_CEL`, `k1_wydania.h`): Główna — `latest/download/…`, Beta — stałe wydanie wstępne `download/k1-galaz-beta/…`;
+   program zapisujący dostaje gałąź w `INST_ZADANIE` c (`K1_INST_SIEC_BETA`) i przyjmuje tylko pliki z flagą tej gałęzi
+   (flaga jest w podpisanej części). Poczekalnia trzyma ogłoszenie, z którym przyszła wersja — z niego program zapisujący
+   wie, z której gałęzi czeka wersja; wersja drugiej gałęzi (jeszcze nie zainstalowana) wychodzi z poczekalni przy
+   najbliższym `STAN`. **Zmiana gałęzi** (`AKT_PROSBA` `GALAZ_GLOWNA` / `GALAZ_BETA`, tylko Ustawienia): zapis w skarbcu,
+   opis ogłoszenia poprzedniej gałęzi zapomniany, katalog Sklepu poprzedniej gałęzi też (`sklep_katalog_galaz`), i od razu
+   sprawdzenie jak „Sprawdź teraz” (bez sieci — sam `STAN`). Wersja nigdy się nie cofa (D3): K1, który wraca z Bety na
+   Główną, zostaje przy swojej wersji, aż Główna wyda nowszą (program zapisujący bierze tylko wersję nowszą niż działająca).
 
 Limity: jedno zadanie naraz (wspólne z aktualizacją z pendrive'a), jedna strefa pobierania. Zadanie trwa najwyżej 40 min —
 potem nadzorca kończy strefę i program zapisujący. curl: tylko `https`, przekierowania tylko na `https`, do 5, odrzuca
@@ -76,13 +90,13 @@ plik ponad 600 MB i łącze wolniejsze niż 1 KB/s przez 2 min.
 ## Komunikaty
 | Komunikat | Kierunek | Pola |
 |---|---|---|
-| `INST_ZADANIE` | nadzorca → program zapisujący | a = `K1_INST_SIEC_*` (3…6), b = 512, c = `K1_INST_SIEC_TEST` (1) test aktualizacji, z `ZAINSTALUJ` też `K1_INST_SIEC_TERAZ` (2, 0.14.6) |
+| `INST_ZADANIE` | nadzorca → program zapisujący | a = `K1_INST_SIEC_*` (3…6), b = 512, c = flagi: `K1_INST_SIEC_TEST` (1) test aktualizacji, z `ZAINSTALUJ` też `K1_INST_SIEC_TERAZ` (2, 0.14.6), `K1_INST_SIEC_BETA` (4, 0.22.0: K1 słucha gałęzi Beta) |
 | `INST_SIEC` | program zapisujący → nadzorca | a = działa, b = czeka, c = nowsza do pobrania, d = `K1_SIEC_FL_*`, e = poprzednia |
 | `STREFA_POLACZ` c = `K1_STREFA_POBRANE` | VMM strefy pobierania → nadzorca | a = b = 0: koniec pary do programu zapisującego (raz); odpowiedź `STREFA_GNIAZDO` a = `POBRANE` + fd |
-| `AKT_STAN` | nadzorca → Ustawienia (fd 7), gui (fd 5) | a = działa, b = czeka, c = nowsza w wydaniu (z `K1_AKT_FL_ZWLOKA`: pobrana, w zwłoce), d = poprzednia, e = `K1_AKT_FL_*` (nowa linia jądra, pendrive, „Sprawdzaj sam”, próba w toku, K1 na dysku, 0.13.0: zwłoka wydania) |
+| `AKT_STAN` | nadzorca → Ustawienia (fd 7), gui (fd 5) | a = działa, b = czeka, c = nowsza w wydaniu (z `K1_AKT_FL_ZWLOKA`: pobrana, w zwłoce), d = poprzednia, e = `K1_AKT_FL_*` (nowa linia jądra, pendrive, „Sprawdzaj sam”, próba w toku, K1 na dysku, 0.13.0: zwłoka wydania; 0.22.0: `BETA` — K1 słucha gałęzi Beta, b i c to wersje Beta; `WERSJA_BETA` — działająca wersja to budowa Beta) |
 | `AKT_ETAP` | nadzorca → Ustawienia, gui | a = `K1_AKT_E_*` (sprawdza, pobiera, instaluje, wraca), b = procent, c = `K1_AKT_W_*` ostatnie sprawdzenie (0.13.0: też `STARE` — ogłoszenie podpisane ponad 7 dni temu), d = kiedy (s), e = wynik ostatniego zadania |
 | `AKT_OPIS` | nadzorca → Ustawienia, gui | a = bajty; + memfd zapieczętowany z ogłoszeniem (odbiorca czyta je `k1_ogloszenie_czytaj`) |
-| `AKT_PROSBA` | Ustawienia (fd 7; gui fd 5 — tylko `ZAINSTALUJ`) → nadzorca | a = `K1_AKT_P_*`: sprawdź, zainstaluj, wróć, „Sprawdzaj sam” wł./wył., zainstaluj teraz (0.14.6, tylko Ustawienia) |
+| `AKT_PROSBA` | Ustawienia (fd 7; gui fd 5 — tylko `ZAINSTALUJ`) → nadzorca | a = `K1_AKT_P_*`: sprawdź, zainstaluj, wróć, „Sprawdzaj sam” wł./wył., zainstaluj teraz (0.14.6, tylko Ustawienia), gałąź Główna / Beta (0.22.0, tylko Ustawienia) |
 
 Kto o co może prosić: `inst_prawa.c` (Ustawienia — `AKT_PROSBA`; Instalator — nie), `obsluz_gui` (gui — tylko
 „Zainstaluj”). Złe pola odrzuca `k1_odbierz_komunikat` (`test_komunikat`).
@@ -102,7 +116,8 @@ Scenariusz: `scripts/test-aktualizacja-siec.sh` (`docs/TESTY.md`).
   Beta — zamrożony czytnik 0.21.5 jej nie przyjmuje), `test_paczka`
   (znak 2, zwłoka), `test_stopka`, `test_siec_instalatora` (cała droga programu zapisującego na obrazach K1-EFI; od
   0.13.0 stopka, za stare / odświeżone ogłoszenie, zwłoka, wycofanie; 0.14.6 „Zainstaluj teraz”; 0.22.0 ogłoszenie i katalog
-  gałęzi Beta odrzucone), `test_lacznik` (lista hostów, cel strefy),
+  gałęzi Beta odrzucone na Głównej, Głównej — na Becie; wersja pobrana na Becie wychodzi z poczekalni po powrocie na Główną,
+  starsza wersja Bety nie jest proponowana), `test_lacznik` (lista hostów, cel strefy),
   `test_komunikat`, `test_inst_prawa`; `obrazy_paczki.sh` (`wydanie odswiez`, `na-bete`, `--galaz beta` i ich odmowy). Fuzzing: `fuzz_ogloszenie`,
   `fuzz_paczka`, `fuzz_stopka`.
 - QEMU: `scripts/test-aktualizacja-siec.sh` (0.14.6: przebieg 4 — „Zainstaluj teraz” w zwłoce).

@@ -46,15 +46,23 @@ static int sklep_stan(const struct k1_komunikat *k)
            w(k->c, 0, 1024) && w(k->d, 0, k->b == K1_SKLEP_POBIERA ? 100 : 0) && w(k->e, 0, K1_SKLEP_BL_MAKS);
 }
 
-/* INST_ZADANIE c: 0.10.5 a test of a network update (0/1; 0.14.6 ZAINSTALUJ also K1_INST_SIEC_TERAZ); 0.13.0 step 3 the
- * report's bytes; 0.14.8 step 1 the disks of the map. */
+/* Flags only from `maska` (INST_ZADANIE c of the network modes). */
+static int flagi_z(int32_t c, int32_t maska)
+{
+    return c >= 0 && (c & ~maska) == 0;
+}
+
+/* INST_ZADANIE c: 0.10.5 a test of a network update (K1_INST_SIEC_TEST; 0.14.6 ZAINSTALUJ also K1_INST_SIEC_TERAZ; 0.22.0
+ * step 4 the Beta branch, K1_INST_SIEC_BETA); 0.13.0 step 3 the report's bytes; 0.14.8 step 1 the disks of the map. */
 static int inst_c(const struct k1_komunikat *k)
 {
+    int32_t siec = K1_INST_SIEC_TEST | K1_INST_SIEC_BETA;
     return k->a == K1_INST_RAPORT ? w(k->c, 1, K1_RAPORT_BAJTY)
            : k->a == K1_INST_MAPA ? w(k->c, 1, K1_INST_DYSKI_MAKS)
            : k->a == K1_INST_OBOK ? k->c >= 1 /* 0.14.8 step 2: where the free space begins, MiB (never at 0) */
-                                  : k->a == K1_INST_SIEC_ZAINSTALUJ ? w(k->c, 0, K1_INST_SIEC_TEST | K1_INST_SIEC_TERAZ)
-                                                                    : w(k->c, 0, k->a >= K1_INST_SIEC_STAN && k->a <= K1_INST_SIEC_SKLEP);
+           : k->a == K1_INST_SIEC_ZAINSTALUJ                     ? flagi_z(k->c, siec | K1_INST_SIEC_TERAZ)
+           : k->a >= K1_INST_SIEC_STAN && k->a <= K1_INST_SIEC_SKLEP ? flagi_z(k->c, siec)
+                                                                     : k->c == 0;
 }
 
 /* INST_START: a disk from the list; 0.13.0 step 4: the report — no disk; 0.14.8 step 2: OBOK — where (MiB) and the

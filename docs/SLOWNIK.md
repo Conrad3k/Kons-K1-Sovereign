@@ -297,6 +297,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **gałąź** (aktualizacji; ADR 0090) | Droga, którą K1 dostaje nowe wersje — i gałąź repozytorium, z której te wersje są wydawane (`main`, `beta`). Dwie: **gałąź Główna** i **gałąź Beta**. Laptop słucha jednej (Ustawienia → Aktualizacje, „Gałąź aktualizacji”); w kodzie `galaz`. Nie mylić z **kanałem** (droga między programami). |
 | **gałąź Główna** | Gałąź `main`: wydania, które dostaje każdy laptop (domyślna); tu wydaje robot. |
 | **gałąź Beta** | Gałąź `beta`: praca właściciela z asystentami, zanim trafi do wszystkich; wydania tylko dla laptopów, które wybrały Betę. Zawsze da się ją wyrzucić bez szkody dla danych (**drzwi w jedną stronę** — żadnych). |
+| **gałąź budowy** | Gałąź, dla której zbudowano dany K1 (`K1_GALAZ` przy budowie, w kodzie `K1_GALAZ_BUDOWY`): wersja z gałęzi Beta ma w nazwie „BETA”; K1 bez zapisanego wyboru gałęzi słucha gałęzi budowy. |
 | **wydanie Beta** | Wydanie z gałęzi Beta: wydanie wstępne GitHuba (nigdy „latest”), numer z dopiskiem „BETA” (0.22.3 BETA); jego ogłoszenie i katalog Sklepu mają flagę Beta i leżą też w stałym wydaniu `k1-galaz-beta`. |
 | **wspólny licznik numerów** | Zasada numeracji obu gałęzi: następna wersja to następny wolny numer w danym MINOR (tagi i `VERSION` obu gałęzi) — dwa różne wydania nigdy nie mają tego samego numeru. |
 | **synchronizacja Bety** | Początek każdej sesji nad Betą: gałąź robocza od `beta` i scalenie `main` do niej (konflikty `VERSION` i `CHANGELOG.md` rozstrzyga skrypt); jedzie w PR-ze sesji do `beta`. |

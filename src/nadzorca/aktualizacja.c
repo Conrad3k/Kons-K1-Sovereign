@@ -19,11 +19,13 @@
 #include <time.h>
 
 #include "k1_ogloszenie.h"
+#include "k1_wydania.h"
 
 #define CO_ILE (6.0 * 3600) /* D4: every 6 hours */
 #define PO_SIECI 30.0       /* the first check after the network came up */
 #define LIMIT_S (40.0 * 60) /* one job at most: then the zone and the writing program are ended */
-#define OGL_CEL "latest/download/" K1_OGL_PLIK /* 0.13.0 (ADR 0056): format 2; K1 up to 0.12.x reads k1-ogloszenie.bin */
+/* 0.13.0 (ADR 0056): format 2 (K1 up to 0.12.x reads k1-ogloszenie.bin); 0.22.0 step 4: of the branch K1 listens to */
+#define OGL_CEL K1_GALAZ_CEL(galaz == K1_GALAZ_BETA, K1_OGL_PLIK)
 #define POTWIERDZ_PO (K1_OGL_ZWLOKA + 60.0) /* D1: A — the check that ends the waiting of a downloaded version */
 #define POTWIERDZ_TEST 20.0                 /* …in the test of updates (its server's time jumps ahead instead) */
 #define ZNAK_TESTU "k1-test-aktualizacji"
@@ -31,6 +33,9 @@
 static int praca = -1;             /* the writing program's mode now (K1_INST_SIEC_*), -1: none */
 static int z_sieci, z_ustawien;    /* this STAN has an announcement from the zone; "Sprawdź teraz" asked for it */
 static int sam = 1, test = -1;     /* "Sprawdzaj sam"; the test of updates (-1: not looked yet) */
+static int galaz = K1_GALAZ_BUDOWY; /* 0.22.0 step 4 (ADR 0090, D2): the branch K1 listens to — the build's until read */
+static int galaz_zmieniona;        /* another branch: 1 the user's choice — a check as soon as nothing else runs; 2 read
+                                    * from skarbiec after the first look at the disk — that look again */
 static int stan_jest, start_zrobiony;
 static double nastepne = -1, praca_od, siec_od = -1, potwierdz = -1; /* potwierdz: the check after the waiting */
 static int32_t procent, wynik_spr = K1_AKT_W_NIC, wynik_pracy;
@@ -75,7 +80,8 @@ static void wyslij(int zawsze)
     int32_t fl = (stan.d & K1_SIEC_FL_NOWA_LINIA ? K1_AKT_FL_NOWA_LINIA : 0) |
                  (stan.d & K1_SIEC_FL_BEZ_MIEJSCA ? K1_AKT_FL_PENDRIVE : stan_jest ? K1_AKT_FL_DYSK : 0) |
                  (sam ? K1_AKT_FL_SAM : 0) | (stan.d & K1_SIEC_FL_PROBA ? K1_AKT_FL_PROBA : 0) |
-                 (zwloka ? K1_AKT_FL_ZWLOKA : 0);
+                 (zwloka ? K1_AKT_FL_ZWLOKA : 0) | (galaz == K1_GALAZ_BETA ? K1_AKT_FL_BETA : 0) |
+                 (K1_GALAZ_BUDOWY == K1_GALAZ_BETA ? K1_AKT_FL_WERSJA_BETA : 0);
     /* 0.13.0 (D1: A): a version in its waiting is no "Zainstaluj" yet — the windows get it as c with K1_AKT_FL_ZWLOKA */
     s = k1_komunikat_nowy(K1_KOM_AKT_STAN, 0, stan_jest ? stan.a : 0, stan_jest && !zwloka ? stan.b : 0,
                           zwloka ? stan.b : stan_jest ? stan.c : 0, stan_jest ? stan.e : 0, fl);
@@ -132,7 +138,8 @@ static void zacznij(int tryb, const char *cel)
         ogl = k1_memfd_nowy("k1-ogloszenie");
     }
     r = inst_siec(tryb, para[1], tryb == K1_INST_SIEC_STAN ? ogl : tryb == K1_INST_SIEC_POBIERZ ? pokaz : -1,
-                  (test == 1 ? K1_INST_SIEC_TEST : 0) | (tryb == K1_INST_SIEC_ZAINSTALUJ && teraz ? K1_INST_SIEC_TERAZ : 0));
+                  (test == 1 ? K1_INST_SIEC_TEST : 0) | (tryb == K1_INST_SIEC_ZAINSTALUJ && teraz ? K1_INST_SIEC_TERAZ : 0) |
+                      (galaz == K1_GALAZ_BETA ? K1_INST_SIEC_BETA : 0));
     teraz = 0;
     zamknij(&para[1]);
     if (r != 0) {
@@ -172,7 +179,8 @@ static void sprawdz(void)
         wyslij(0);
         return;
     }
-    k1_log(TAG, "aktualizacja: sprawdzam, czy jest nowa wersja%s", test == 1 ? " (test aktualizacji)" : "");
+    k1_log(TAG, "aktualizacja: sprawdzam, czy jest nowa wersja (gałąź %s)%s", galaz == K1_GALAZ_BETA ? "Beta" : "Główna",
+           test == 1 ? " (test aktualizacji)" : "");
     zacznij(K1_INST_SIEC_STAN, OGL_CEL);
 }
 
@@ -249,12 +257,30 @@ void akt_od_zapisu(const struct k1_komunikat *k)
     wyslij(0);
 }
 
+/* 0.22.0 step 4 (ADR 0090, D3): another branch — saved; what waits from the old one goes at the next look at the disk
+ * (the writing program), and K1 checks at once (with the network) — never a version older than what runs. */
+static void zmien_galaz(int g)
+{
+    if (g == galaz)
+        return;
+    galaz = g;
+    akt_zapisz_ustawienie(sam, galaz);
+    k1_log(TAG, "aktualizacja: K1 słucha teraz gałęzi %s", galaz == K1_GALAZ_BETA ? "Beta" : "Głównej");
+    potwierdz = -1;
+    zamknij(&pokaz); /* the announcement shown was of the other branch */
+    pokaz_bajty = 0;
+    galaz_zmieniona = 1;
+    sklep_katalog_galaz();
+}
+
 void akt_prosba(int a)
 {
     if (a == K1_AKT_P_SAM_WL || a == K1_AKT_P_SAM_WYL) {
         sam = a == K1_AKT_P_SAM_WL;
-        akt_zapisz_ustawienie(sam);
+        akt_zapisz_ustawienie(sam, galaz);
         k1_log(TAG, "aktualizacja: „Sprawdzaj sam” %s", sam ? "włączone" : "wyłączone");
+    } else if (a == K1_AKT_P_GALAZ_GLOWNA || a == K1_AKT_P_GALAZ_BETA) {
+        zmien_galaz(a == K1_AKT_P_GALAZ_BETA ? K1_GALAZ_BETA : K1_GALAZ_GLOWNA);
     } else if (praca >= 0 || nastepna >= 0) {
         k1_log(TAG, "aktualizacja: prośba odrzucona — trwa inne zadanie");
     } else if (a == K1_AKT_P_SPRAWDZ) {
@@ -280,9 +306,19 @@ int akt_sam(void)
     return sam && akt_ustawienie_wczytane();
 }
 
-void akt_ustawienie(int wlaczone)
+int akt_galaz(void)
+{
+    return galaz;
+}
+
+void akt_ustawienie(int wlaczone, int g)
 {
     sam = wlaczone;
+    if (g != galaz) { /* read after the first look at the disk: look again with this branch */
+        galaz = g;
+        galaz_zmieniona = start_zrobiony ? 2 : 0;
+        sklep_katalog_galaz();
+    }
     wyslij(0);
 }
 
@@ -299,7 +335,9 @@ void akt_okresowe(double t)
     }
     if (nastepna >= 0 && praca < 0 && !zajete())
         zacznij(nastepna, nastepny_cel[0] ? nastepny_cel : NULL);
-    if (!start_zrobiony && praca < 0 && instalator()->pid <= 0) { /* what the disk holds, once after the start */
+    /* what the disk holds, once after the start — with the branch read from skarbiec (0.22.0 step 4: the first look at
+     * the disk with another branch would take a waiting version of the chosen one out of the waiting room) */
+    if (!start_zrobiony && praca < 0 && instalator()->pid <= 0 && akt_ustawienie_wczytane()) {
         start_zrobiony = 1;
         zacznij(K1_INST_SIEC_STAN, NULL);
     }
@@ -308,7 +346,16 @@ void akt_okresowe(double t)
         siec_od = t, nastepne = t + PO_SIECI;
     else if (!siec)
         siec_od = -1;
-    if (siec && sam && akt_ustawienie_wczytane() && (access(TEST, X_OK) != 0 || test == 1) && praca < 0 &&
+    if (galaz_zmieniona && praca < 0 && nastepna < 0 && !zajete()) {
+        int wybor = galaz_zmieniona == 1;
+        galaz_zmieniona = 0;
+        if (siec && wybor) {
+            z_ustawien = 1; /* the user's choice, as "Sprawdź teraz" */
+            sprawdz();
+        } else {
+            zacznij(K1_INST_SIEC_STAN, NULL); /* without the network: what waits, for this branch */
+        }
+    } else if (siec && sam && akt_ustawienie_wczytane() && (access(TEST, X_OK) != 0 || test == 1) && praca < 0 &&
         nastepna < 0 && !zajete() && nastepne >= 0 && t >= nastepne) {
         nastepne = t + CO_ILE;
         sprawdz();
