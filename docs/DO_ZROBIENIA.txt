@@ -290,6 +290,10 @@ ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLA
     Każde miejsce w kodzie ma komentarz `k1: tymczasowe — usunąć w <termin>` i jest wymienione tutaj;
     scripts/sprawdz-czytelnosc.py (testy) pilnuje, żeby żadne nie zostało bez wpisu.
 
+    [ ] Robot aktualizacji wyłączony (Actions → „Robot — poprawki jądra i przeglądarki” → Disable workflow) od scalenia
+        kroku 6 planu 0.22.0 (2026-12-13; k1.yml wydaje też Betę, wspólny licznik numerów) — termin: krok 7 (robot bierze
+        numer z scripts/nastepna-wersja.sh); krok 7 włącza go z powrotem i usuwa ten wpis.
+
 
 7. OTWARTE DECYZJE TECHNICZNE (ADR — decyduje asystent, właściciel dostaje krótkie wyjaśnienie)
 ---------------------------------------------------------------------------------------

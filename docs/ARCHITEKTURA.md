@@ -69,7 +69,9 @@ asystentów — skill `kons-dev`, §3.
 | `zrzut-ekranu.sh` | zrzut ekranu działającej maszyny (PNG) |
 | `testy.sh`, `test-*.sh` (także `test-ratunek.sh`, `test-tpm.sh`, `test-wydanie.sh`, `test-obok.sh`), `stanowisko.sh`, `przyjmij-wzorce.sh` | testy (to uruchamia CI) — co sprawdza każdy skrypt: [`docs/TESTY.md`](TESTY.md) |
 | `robot.sh`, `porownaj-jadro.sh` | robot aktualizacji (ADR 0047): nowe jądro i pakiety strefy, porównanie konfiguracji przy nowej linii jądra (`docs/komponenty/robot.md`) |
-| `opisy-wersji.py` | „Opis w K1:” z `CHANGELOG.md` do ogłoszenia wydania (ADR 0046); sprawdza, że każdy wpis od 0.10.5 go ma |
+| `opisy-wersji.py` | „Opis w K1:” z `CHANGELOG.md` do ogłoszenia wydania (ADR 0046); sprawdza, że każdy wpis od 0.10.5 go ma; `--galaz`: ogłoszenie Głównej bez wpisów „BETA” (ADR 0090) |
+| `nastepna-wersja.sh` | (0.22.0 krok 6, ADR 0090) następny wolny numer w MINOR — wspólny licznik obu gałęzi: tagi `k1-v<MINOR>.*` i `VERSION` gałęzi `main` i `beta` |
+| `pliki-wydania.sh`, `notatki-wydania.py` | (0.22.0 krok 6) pliki, tytuł i notatki wydania na GitHubie dla `k1.yml` — Głównego i Beta (tytuł z „BETA”, bez ogłoszenia formatu 1; ogłoszenie i katalog Bety także w `k1-galaz-beta`) |
 | `oprogramowanie-kart.sh` | pliki od producentów kart Wi-Fi i baza przepisów radiowych dla jądra (tabela `jadro/oprogramowanie-kart.txt`, sumy SHA-256; 0.9.1) |
 | `uslugi-systemu.sh` | nazwy usług systemu z `K1_SYSTEM` (dla `Makefile` i `zbuduj-obraz.sh` — jedna lista) |
 | `ppm-na-png.py` | podgląd grafiki na hoście: PPM → PNG |
@@ -185,6 +187,12 @@ SemVer od 0.1.0 w `VERSION`; tagi `k1-vX.Y.Z` zakłada CI po udanej budowie na `
 (testy przeszły wcześniej na PR-ze). Wydanie ma ISO, obraz USB,
 ogłoszenie i paczkę — K1 na dysku pobiera z niego nową wersję sam (ADR 0046). Wersje PATCH z poprawionym jądrem i
 pakietami przeglądarki wydaje robot (ADR 0047); MINOR i kroki planów — ludzie.
+
+**Dwie gałęzie (ADR 0090, od 0.22.0):** to samo CI buduje też gałąź `beta` — wydanie Beta to wydanie wstępne GitHuba
+(tytuł „Kons K1 <wersja> BETA”, nigdy „latest”), jego ogłoszenie i katalog Sklepu idą też do stałego wydania wstępnego
+`k1-galaz-beta`. Numer jest jeden na obie gałęzie: następny wolny w MINOR (`scripts/nastepna-wersja.sh`); tag, który już
+jest na innym commicie, to czerwone CI. Wpis Bety w `CHANGELOG.md` ma nagłówek `## [0.22.3] BETA — <data>` — ogłoszenie
+Głównej go nie opisuje (to, co przeszło do Głównej, opisuje wpis zbiorczy przeniesienia).
 
 | Zmiana | Co podbić |
 |---|---|

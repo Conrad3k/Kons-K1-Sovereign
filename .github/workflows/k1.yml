@@ -2,7 +2,9 @@ name: K1 — budowa i testy
 
 on:
   push:
-    branches: [main]
+    # 0.22.0 step 6 (ADR 0090 pkt 4): beta — the Beta branch; a push that raises VERSION there is released as a Beta
+    # release (a GitHub prerelease, never "latest"). The branch itself opens after the 0.22.0 release (plan step 9).
+    branches: [main, beta]
     paths:
       - "src/**"
       - "jadro/**"
@@ -41,9 +43,16 @@ jobs:
     timeout-minutes: 125
     permissions:
       contents: write   # tag k1-vX.Y.Z po udanym buildzie i testach
+    env:
+      # 0.22.0 step 6 (ADR 0090 pkt 6): the update branch this build is for — beta only for the beta branch itself.
+      # A PR's build (also a PR into beta) is a Główna build: the tests start K1 listening to Główna (test-aktualizacja-siec
+      # chooses Beta in Ustawienia); the two builds differ only in K1_GALAZ_BUDOWY (the default branch).
+      K1_GALAZ: ${{ github.ref == 'refs/heads/beta' && 'beta' || 'glowna' }}
     steps:
       - name: Pobierz kod
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2  # the tag guard compares VERSION with the commit before (HEAD^)
       - name: Odczytaj wersję
         run: echo "K1_WERSJA=$(cat VERSION)" >> "$GITHUB_ENV"
 
@@ -253,17 +262,31 @@ jobs:
 
       - name: Oznacz wersję tagiem (jeśli tagu jeszcze nie ma)
         id: tag
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta'
         run: |
           TAG="k1-v${K1_WERSJA}"
-          # S33 (ADR 0047): a tag only for the VERSION that main still has — an older build in the queue (main moved on)
-          # does not tag or release a version a newer commit carries too
-          git fetch -q origin main
-          if [ "$(git show origin/main:VERSION)" != "${K1_WERSJA}" ]; then
-            echo "VERSION na main to już $(git show origin/main:VERSION) — ta budowa nie oznacza ani nie wydaje ${K1_WERSJA}"
+          G="${GITHUB_REF#refs/heads/}"
+          # 0.22.0 step 6: the build's branch must be the one this ref releases (main — Główna, beta — Beta)
+          case "$G:$K1_GALAZ" in main:glowna | beta:beta) ;; *) echo "::error::$G buduje gałąź $K1_GALAZ"; exit 1 ;; esac
+          # S33 (ADR 0047): a tag only for the VERSION that the branch still has — an older build in the queue (the
+          # branch moved on) does not tag or release a version a newer commit carries too
+          git fetch -q origin "$G"
+          if [ "$(git show "origin/$G:VERSION")" != "${K1_WERSJA}" ]; then
+            echo "VERSION na $G to już $(git show "origin/$G:VERSION") — ta budowa nie oznacza ani nie wydaje ${K1_WERSJA}"
             echo "pomin=1" >> "$GITHUB_OUTPUT"
-          elif git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null; then
-            echo "Tag ${TAG} już istnieje — pomijam (czy podbito VERSION?)"
+          elif SHA=$(git ls-remote --tags origin "refs/tags/${TAG}" | cut -f1) && [ -n "$SHA" ]; then
+            # 0.22.0 step 6 (ADR 0090 pkt 5): one counter for both branches — a tag on another commit means the number
+            # is taken; only a re-run of the same commit (tag already here) or a commit that did not change VERSION
+            # (nothing to release) goes on
+            if [ "$SHA" = "${GITHUB_SHA}" ]; then
+              echo "Tag ${TAG} już jest na tym commicie (ponowiona budowa) — wydanie dokończę, jeśli go brak"
+            elif [ "$(git show HEAD^:VERSION 2>/dev/null)" = "${K1_WERSJA}" ]; then
+              echo "VERSION bez zmian w tym commicie (${K1_WERSJA} już wydana) — nic do wydania"
+              echo "pomin=1" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::Tag ${TAG} już jest na innym commicie — numer zajęty (wspólny licznik Głównej i Bety). Weź następny wolny: scripts/nastepna-wersja.sh"
+              exit 1
+            fi
           else
             git tag "${TAG}" "${GITHUB_SHA}"
             git push origin "${TAG}"
@@ -275,43 +298,70 @@ jobs:
         # (releases/latest/download/k1-ogloszenie.bin), dlatego --latest. 0.13.0 (ADR 0056): też k1-ogloszenie2.bin
         # (format 2 z czasem podpisu — czyta je K1 od 0.13; workflow „Ogłoszenie dnia” podpisuje je co dzień od nowa).
         # 0.14.0 krok 3 (ADR 0070): też warstwy aplikacji ze Sklepu (k1-sklep-<obraz>.img — adres składa K1 z wersji
-        # z katalogu Sklepu i nazwy obrazu z wiersza; scripts/aplikacje-sklepu.py).
+        # z katalogu Sklepu i nazwy obrazu z wiersza). Lista plików: scripts/pliki-wydania.sh, notatki i tytuł:
+        # scripts/notatki-wydania.py (0.22.0 krok 6). Wydanie Beta (ADR 0090 pkt 4): tytuł z „BETA”, wydanie wstępne,
+        # nigdy „latest” — inaczej trafiłoby do wszystkich laptopów na Głównej.
         # No continue-on-error (audit 0.16.0, C2): a tag without its release must turn the build red, not green.
-        if: github.ref == 'refs/heads/main' && steps.tag.outputs.pomin != '1'
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') && steps.tag.outputs.pomin != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="k1-v${K1_WERSJA}"
-          # Release notes: the version's CHANGELOG entry, then what each file is for and the signature state.
-          python3 -I - CHANGELOG.md "$K1_WERSJA" "$K1_PODPIS" "${{ github.server_url }}/${{ github.repository }}" \
-            > build/notatki-wydania.md <<'PY'
-          import re, sys
-          p, w, podpis, repo = sys.argv[1:5]
-          czesci = re.split(r"^## \[(\d+\.\d+\.\d+)\][^\n]*\n", open(p, encoding="utf-8").read(), flags=re.M)
-          wpis = next((czesci[i + 1] for i in range(1, len(czesci) - 1, 2) if czesci[i] == w), "")
-          wpis = re.sub(r"^Opis w K1:.*?(?:\n[ \t]*\n|\Z)", "", wpis.strip(), flags=re.M | re.S)  # K1's own one-liner
-          print(f"## Kons K1 {w}\n\n{wpis}\n\n### Pliki wydania\n")
-          print("| Plik | Przeznaczenie |\n|---|---|")
-          print(f"| `k1-{w}-usb.img.xz` | obraz na pendrive (co najmniej 2 GB) dla laptopa z UEFI: system i zaszyfrowane miejsce na dane; nagrywanie: Rufus albo balenaEtcher |")
-          print(f"| `k1-{w}.iso` | obraz do maszyny wirtualnej (UEFI albo BIOS), bez zapisu danych |")
-          print(f"| `k1-{w}.k1a`, `k1-ogloszenie*.bin`, `k1-sklep*` | aktualizacja przez sieć i katalog Sklepu — pobiera je K1 |")
-          print("| `SHA256SUMS`, `*.sha256` | sumy kontrolne SHA-256 |\n")
-          print(f"System: {podpis}. Instrukcja: [docs/INSTRUKCJA.md]({repo}/blob/k1-v{w}/docs/INSTRUKCJA.md); "
-                f"pełna historia zmian: [CHANGELOG.md]({repo}/blob/k1-v{w}/CHANGELOG.md).")
-          PY
+          python3 -I scripts/notatki-wydania.py CHANGELOG.md "$K1_WERSJA" "$K1_GALAZ" "$K1_PODPIS" \
+            "${{ github.server_url }}/${{ github.repository }}" > build/notatki-wydania.md
+          TYTUL=$(python3 -I scripts/notatki-wydania.py --tytul "$K1_WERSJA" "$K1_GALAZ")
+          if [ "$K1_GALAZ" = beta ]; then GDZIE="--prerelease --latest=false"; else GDZIE="--latest"; fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Wydanie $TAG już istnieje — pomijam"
           else
-            gh release create "$TAG" "build/wynik/k1-${K1_WERSJA}.iso" "build/wynik/k1-${K1_WERSJA}.iso.sha256" \
-              "build/wynik/k1-${K1_WERSJA}-usb.img.xz" "build/wynik/k1-${K1_WERSJA}-usb.img.xz.sha256" \
-              "build/wynik/k1-${K1_WERSJA}.k1a" build/wynik/k1-ogloszenie.bin build/wynik/k1-ogloszenie2.bin build/wynik/k1-sklep.bin \
-              $(python3 -I scripts/aplikacje-sklepu.py | while read -r _ o; do echo "build/wynik/k1-sklep-$o.img"; done) \
-              build/wynik/SHA256SUMS --title "Kons K1 ${K1_WERSJA}" --latest --notes-file build/notatki-wydania.md
+            # shellcheck disable=SC2046,SC2086 # one file per line; the flags as separate words
+            gh release create "$TAG" $(scripts/pliki-wydania.sh "$K1_GALAZ" "$K1_WERSJA") --title "$TYTUL" $GDZIE \
+              --notes-file build/notatki-wydania.md
           fi
 
-      - name: Wyślij obrazy jako artefakt (tylko PR — na main obraz jest w wydaniu)
+      - name: Ogłoszenie i katalog Bety → k1-galaz-beta (tylko beta)
+        # 0.22.0 step 6 (ADR 0090 pkt 7): a prerelease is never "latest", so K1 on Beta reads its announcement and catalog
+        # from the one fixed prerelease k1-galaz-beta (download/k1-galaz-beta/…). Only a build of beta writes there.
+        if: github.ref == 'refs/heads/beta' && steps.tag.outputs.pomin != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$K1_GALAZ" = beta ] || { echo "::error::k1-galaz-beta tylko z budowy Bety"; exit 1; }
+          if ! gh release view k1-galaz-beta >/dev/null 2>&1; then
+            O="Stałe miejsce ogłoszenia i katalogu Sklepu gałęzi Beta (ADR 0090). Obrazy: wydania „Kons K1 <wersja> BETA”."
+            gh release create k1-galaz-beta --target "${GITHUB_SHA}" --prerelease --latest=false \
+              --title "Kons K1 — gałąź Beta" --notes "$O"
+          fi
+          # shellcheck disable=SC2046 # one file per line
+          gh release upload k1-galaz-beta $(scripts/pliki-wydania.sh --galaz-beta) --clobber
+
+      - name: Straż — „latest” to wydanie Główne
+        # 0.22.0 step 6 (ADR 0090): K1 on Główna reads releases/latest — a Beta release marked "latest" by mistake would
+        # go to every laptop. After every release: latest must be a Główna release (no "BETA" in the title, not
+        # k1-galaz-beta); otherwise the newest Główna release becomes latest again, the Beta one a prerelease, and the
+        # build is red.
+        if: always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') && steps.tag.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null) || {
+            echo "brak wydania „latest” — nic do sprawdzenia"; exit 0; }
+          NAZWA=$(gh release view "$TAG" --json name --jq .name)
+          case "$TAG:$NAZWA" in
+          k1-galaz-beta:* | *" BETA") ;;
+          *) echo "„latest” to $TAG ($NAZWA) — wydanie Główne"; exit 0 ;;
+          esac
+          GLOWNE=$(gh release list --exclude-pre-releases --exclude-drafts --limit 100 --json tagName,name \
+            --jq '[.[] | select(.tagName != "k1-galaz-beta" and (.name | endswith(" BETA") | not))][0].tagName')
+          gh release edit "$TAG" --prerelease --latest=false
+          [ -z "$GLOWNE" ] || [ "$GLOWNE" = null ] || gh release edit "$GLOWNE" --latest
+          echo "::error::„latest” było wydaniem Bety ($TAG) — przywrócone: ${GLOWNE:-brak wydania Głównego}"
+          exit 1
+
+      - name: Wyślij obrazy jako artefakt (tylko PR — na main i beta obraz jest w wydaniu)
         # Brak miejsca na artefakty (limit konta) nie może blokować wersji — tag jest wyżej.
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/beta'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

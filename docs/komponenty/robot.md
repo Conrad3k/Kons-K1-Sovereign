@@ -16,6 +16,9 @@ i wydania; drugi raz od kroku 4 planu 0.10.9, który zmienił to, co niesie aktu
 
 Przy zmianie robot podbija `VERSION` (tylko PATCH) i dopisuje wpis w `CHANGELOG.md` ze znacznikiem `<!-- k1: poprawki -->`
 (K1 pokazuje swoje zdanie „Ta aktualizacja zawiera istotne poprawki dotyczące bezpieczeństwa i jakości.”).
+Od 0.22.0 (ADR 0090) numer jest wspólny dla gałęzi Głównej i Beta: `k1.yml` odmawia wydania, gdy tag tej wersji jest już na
+innym commicie; robot weźmie numer z `scripts/nastepna-wersja.sh` w kroku 7 planu 0.22.0 — do tego czasu jest wyłączony
+(`docs/DO_ZROBIENIA.txt`, „Tymczasowe”).
 
 ## Czego nie rusza
 - **Pliki:** wszystko poza `jadro/wersja.env`, tabelami pakietów stref (`strefy/<nazwa>.txt`: baza, przeglądarka, aplikacje ze

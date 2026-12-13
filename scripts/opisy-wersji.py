@@ -6,6 +6,12 @@
 #   python3 -I scripts/opisy-wersji.py --nowa-linia CHANGELOG.md WERSJA → kod 0, gdy wpis WERSJI ma znacznik nowej
 #                                                                       linii jądra
 #   python3 -I scripts/opisy-wersji.py --sprawdz CHANGELOG.md          → kod 0, gdy każdy wpis od 0.10.5 ma opis
+#   python3 -I scripts/opisy-wersji.py --galaz glowna|beta CHANGELOG.md WERSJA → jak pierwsze, dla ogłoszenia tej
+#                                                                       gałęzi (domyślnie glowna)
+#
+# 0.22.0 krok 6 (ADR 0090): wpis wydania Beta ma nagłówek „## [0.22.3] BETA — <data>”. Ogłoszenie Głównej opisuje tylko
+# wpisy Głównej (to, co z Bety przeszło do Głównej, opisuje wpis zbiorczy przeniesienia) — laptop na Głównej nie
+# czyta o zmianach, których nie dostanie; ogłoszenie Bety opisuje wszystkie (Beta zawiera całą Główną).
 #
 # Wpis wersji od ludzi ma wiersz „Opis w K1: …” (jeden akapit prostym językiem, bez numerów kroków i ADR; może iść
 # w kilku wierszach — do pustego wiersza). Wpis robota (krok 3) zamiast niego ma znacznik `<!-- k1: poprawki -->` —
@@ -22,10 +28,15 @@ def wersja(t):
 
 
 def wpisy(sciezka):
-    """[(wersja, tekst wpisu)] od najnowszego."""
+    """[(wersja, tekst wpisu, czy wpis Bety)] od najnowszego."""
     tekst = open(sciezka, encoding="utf-8").read()
-    czesci = re.split(r"^## \[(\d+\.\d+\.\d+)\][^\n]*\n", tekst, flags=re.M)
-    return [(wersja(czesci[i]), czesci[i + 1]) for i in range(1, len(czesci) - 1, 2)]
+    czesci = re.split(r"^## \[(\d+\.\d+\.\d+)\]([^\n]*)\n", tekst, flags=re.M)
+    return [(wersja(czesci[i]), czesci[i + 2], beta(czesci[i + 1])) for i in range(1, len(czesci) - 2, 3)]
+
+
+def beta(naglowek):
+    """Reszta nagłówka po „## [X.Y.Z]” — wpis Bety: „ BETA — <data>”."""
+    return re.match(r"\s+BETA\b", naglowek) is not None
 
 
 def opis(tresc):
@@ -40,21 +51,24 @@ def opis(tresc):
 
 def main(a):
     if len(a) == 2 and a[0] == "--sprawdz":
-        zle = [".".join(map(str, w)) for w, t in wpisy(a[1]) if w >= OD and opis(t) is None]
+        zle = [".".join(map(str, w)) for w, t, _ in wpisy(a[1]) if w >= OD and opis(t) is None]
         for w in zle:
             print(f"CHANGELOG.md: wpis {w} bez „Opis w K1:” (ani znacznika robota)")
         return 1 if zle else 0
     if len(a) == 3 and a[0] == "--nowa-linia":
-        for w, t in wpisy(a[1]):
+        for w, t, _ in wpisy(a[1]):
             if w == wersja(a[2]):
                 return 0 if "<!-- k1: nowa linia jądra -->" in t else 1
         return 1
+    galaz = "glowna"
+    if len(a) == 4 and a[0] == "--galaz" and a[1] in ("glowna", "beta"):
+        galaz, a = a[1], a[2:]
     if len(a) != 2:
         print(__doc__ or "użycie: opisy-wersji.py CHANGELOG WERSJA", file=sys.stderr)
         return 2
     n = 0
-    for w, t in wpisy(a[0]):
-        if w > wersja(a[1]):
+    for w, t, b in wpisy(a[0]):
+        if w > wersja(a[1]) or (b and galaz == "glowna"):
             continue
         if w < OD or n == MAKS:
             break

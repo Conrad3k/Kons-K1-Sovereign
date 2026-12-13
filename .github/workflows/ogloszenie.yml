@@ -7,6 +7,7 @@ name: Ogłoszenie dnia
 # Gdy ten workflow nie działa ponad 7 dni (np. GitHub wyłączył zaplanowane workflow po 60 dniach bez zmian w repo),
 # K1 mówi „Nie mogę sprawdzić, czy masz najnowszą wersję” i nie pobiera nic, dopóki ogłoszenie nie będzie świeże.
 # Wydanie sprzed 0.13.0 nie ma tego pliku — wtedy nie ma czego odświeżać. Opis: docs/komponenty/aktualizacja.md.
+# 0.22.0 krok 6 (ADR 0090 pkt 7): tak samo ogłoszenie i katalog gałęzi Beta w stałym wydaniu wstępnym k1-galaz-beta.
 
 on:
   schedule:
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # plik ogłoszenia w najnowszym wydaniu
+  contents: write # plik ogłoszenia w najnowszym wydaniu i w k1-galaz-beta
 
 concurrency:
   group: ogloszenie-dnia
@@ -31,7 +32,7 @@ jobs:
       - name: Narzędzie wydania
         run: make build/obj/wydanie
 
-      - name: Podpisz ogłoszenie najnowszego wydania z dzisiejszym czasem
+      - name: Podpisz ogłoszenia najnowszego wydania i gałęzi Beta z dzisiejszym czasem
         env:
           GH_TOKEN: ${{ github.token }}
           K1_KLUCZ_PODPISU: ${{ secrets.K1_KLUCZ_PODPISU }}
@@ -40,16 +41,28 @@ jobs:
           if [ -z "${K1_KLUCZ_PODPISU:-}" ]; then
             echo "brak sekretu K1_KLUCZ_PODPISU — bez niego nie ma czego podpisać"; exit 1
           fi
-          TAG=$(gh release view --json tagName -q .tagName)
-          mkdir -p build/ogl/we build/ogl/wy
-          if ! gh release download "$TAG" -p k1-ogloszenie2.bin -D build/ogl/we; then
-            echo "$TAG nie ma k1-ogloszenie2.bin (wydanie sprzed 0.13.0) — nie ma czego odświeżać"; exit 0
+          mkdir -p build/ogl
+          # odswiez RELEASE — the announcement (format 2) and the Sklep catalog of one release, signed again with today's
+          # time (narzedzia/wydanie keeps everything else, the branch's flag too); a file the release lacks is skipped
+          odswiez() {
+            rm -rf build/ogl/we build/ogl/wy && mkdir -p build/ogl/we build/ogl/wy
+            if ! gh release download "$1" -p k1-ogloszenie2.bin -D build/ogl/we; then
+              echo "$1 nie ma k1-ogloszenie2.bin (wydanie sprzed 0.13.0) — nie ma czego odświeżać"; return 0
+            fi
+            build/obj/wydanie odswiez build/ogl/we/k1-ogloszenie2.bin "$(date -u +%s)" build/ogl/wy/k1-ogloszenie2.bin
+            gh release upload "$1" build/ogl/wy/k1-ogloszenie2.bin --clobber
+            # 0.14.0 krok 2a (ADR 0066 pkt 5): katalog Sklepu tak samo (wydanie sprzed 0.14 go nie ma)
+            if gh release download "$1" -p k1-sklep.bin -D build/ogl/we; then
+              build/obj/wydanie odswiez-sklep build/ogl/we/k1-sklep.bin "$(date -u +%s)" build/ogl/wy/k1-sklep.bin
+              gh release upload "$1" build/ogl/wy/k1-sklep.bin --clobber
+            fi
+            echo "### Ogłoszenie dnia: $1 podpisane $(date -u '+%Y-%m-%d %H:%M') UTC" >> "$GITHUB_STEP_SUMMARY"
+          }
+          # the newest release (Główna — releases/latest is never a prerelease, so never a Beta release)
+          odswiez "$(gh release view --json tagName -q .tagName)"
+          # 0.22.0 krok 6 (ADR 0090 pkt 7): gałąź Beta — jej stałe wydanie wstępne k1-galaz-beta (przed otwarciem Bety go nie ma)
+          if gh release view k1-galaz-beta >/dev/null 2>&1; then
+            odswiez k1-galaz-beta
+          else
+            echo "nie ma wydania k1-galaz-beta (gałąź Beta jeszcze nie otwarta) — tylko Główna"
           fi
-          build/obj/wydanie odswiez build/ogl/we/k1-ogloszenie2.bin "$(date -u +%s)" build/ogl/wy/k1-ogloszenie2.bin
-          gh release upload "$TAG" build/ogl/wy/k1-ogloszenie2.bin --clobber
-          # 0.14.0 krok 2a (ADR 0066 pkt 5): katalog Sklepu tak samo (wydanie sprzed 0.14 go nie ma)
-          if gh release download "$TAG" -p k1-sklep.bin -D build/ogl/we; then
-            build/obj/wydanie odswiez-sklep build/ogl/we/k1-sklep.bin "$(date -u +%s)" build/ogl/wy/k1-sklep.bin
-            gh release upload "$TAG" build/ogl/wy/k1-sklep.bin --clobber
-          fi
-          echo "### Ogłoszenie dnia: $TAG podpisane $(date -u '+%Y-%m-%d %H:%M') UTC" >> "$GITHUB_STEP_SUMMARY"
