@@ -1,5 +1,6 @@
 /* K1 — host test of the service protocol: OCHRONA — the TPM (0.13.0 step 2, ADR 0057), the rescue mode (step 3, ADR
- * 0058), the input devices from USB that wait for the owner (step 5, ADR 0060); src/wspolne/k1_kom_nadzorca.c. Part of
+ * 0058), the input devices from USB that wait for the owner (step 5, ADR 0060); src/wspolne/k1_kom_nadzorca.c; the state
+ * of the vault SKARB_STAN (0.21.5, k1_kom_skarb.c). Part of
  * test_komunikat (test_komunikat.h). */
 #define K1_TEST_CZESC
 #include "test_komunikat.h"
@@ -59,4 +60,16 @@ void ochrona(void)
     EXPECT(zle(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB_ZGODA, 1, 7, 0, 0), K1_KIER_OD_NADZORCY)); /* the answer only in */
     EXPECT(zle(K(K1_KOM_OCHRONA, 1, K1_OCHR_USB_ZGODA, 1, 7, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(zle(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB_ZGODA + 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+}
+
+/* The state of the vault: skarbiec → nadzorca; 0.21.5 (#21) also nadzorca → ekran, when the vault opens after the
+ * password (moved here from test_komunikat.c, which reached its limit) */
+void stan_magazynu(void)
+{
+    EXPECT(ok(K(K1_KOM_SKARB_STAN, 0, K1_SKARB_ZABLOKOWANY, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SKARB_STAN, 0, 3, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SKARB_STAN, 0, 2, 1, 0, 0, 0), K1_KIER_OD_SKARBCA));
+    EXPECT(ok(K(K1_KOM_SKARB_STAN, 0, K1_SKARB_TRWALY, 1, 0, 0, 0), K1_KIER_STEROWANIE)); /* 0.21.5: nadzorca → ekran */
+    EXPECT(zle(K(K1_KOM_SKARB_STAN, 1, K1_SKARB_TRWALY, 1, 0, 0, 0), K1_KIER_STEROWANIE));
+    EXPECT(zle(K(K1_KOM_SKARB_STAN, 0, K1_SKARB_TRWALY, 1, 0, 0, 1), K1_KIER_STEROWANIE));
 }

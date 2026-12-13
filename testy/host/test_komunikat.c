@@ -460,9 +460,6 @@ static void skarbiec(void)
     EXPECT(zle(K(K1_KOM_SKARB_HASLO, 1, 2 * K1_HASLO_MAKS + 3, 0, 0, 0, 0), K1_KIER_DO_SKARBCA));
     EXPECT(ok(K(K1_KOM_SKARB_INFO, 1, 0, 0, 0, 0, 0), K1_KIER_DO_SKARBCA));
     EXPECT(zle(K(K1_KOM_SKARB_INFO, 1, 1, 0, 0, 0, 0), K1_KIER_DO_SKARBCA));
-    EXPECT(ok(K(K1_KOM_SKARB_STAN, 0, K1_SKARB_ZABLOKOWANY, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
-    EXPECT(zle(K(K1_KOM_SKARB_STAN, 0, 3, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
-    EXPECT(zle(K(K1_KOM_SKARB_STAN, 0, 2, 1, 0, 0, 0), K1_KIER_OD_SKARBCA));
     EXPECT(ok(K(K1_KOM_KLIENT, 0, K1_ROLA_LOGOWANIE, 0, K1_UID_LOGOWANIE, 0, 0), K1_KIER_STEROWANIE));
 }
 
@@ -592,6 +589,7 @@ int main(void)
     raport(), mapa();
     muzyka(), skala();
     ochrona();
+    stan_magazynu();
     kanal();
     strefy();
     pobrane();

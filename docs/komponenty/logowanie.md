@@ -28,6 +28,9 @@ jednokierunkowo); fd 6: skarbiec (`SKARB_ODBLOKUJ` + memfd z hasłem). Log: „e
 **Skala interfejsu (0.21.0 krok 5, ADR 0089):** ekran hasła i ekran ratunkowy liczą w pikselach interfejsu (przybornik
 `k1_klient`, rola `LOGOWANIE` w skali); jeden panel na cały ekran w pikselach ekranu — tło (tapeta) liczone piksel po
 pikselu, ostre w każdej skali. Nowa skala albo tryb — `WITAJ` od nowa: panel i tło od nowa.
+Od 0.21.5 (#21) tło rysuje wspólna funkcja przybornika `k1_tlo_hasla` (Zmierzch pod nocnym cieniem) — ta sama, którą
+ekran rysuje swoje tło, dopóki magazyn jest zablokowany; po poprawnym haśle ekran zostaje (nie gaśnie) i sam przechodzi na
+zapisaną tapetę.
 
 ## Ekran ratunkowy (0.13.0 krok 3, ADR 0058)
 Ten sam program z argumentem `--ratunek` (nadzorca w trybie ratunkowym): bez skarbca; ciemny ekran „Tryb ratunkowy”

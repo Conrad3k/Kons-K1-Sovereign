@@ -15,6 +15,7 @@
 #include "k1_log.h"
 #include "k1_memfd.h"
 #include "k1_skarb_klient.h"
+#include "k1_rysuj.h"
 #include "k1_skaluj.h"
 
 #define MAGIA "K1Z1"
@@ -110,9 +111,22 @@ void zdjecie_wczytaj(void)
         k1_log(TAG, "zdjęcie na tapetę wczytane ze skarbca (%ux%u)", zw, zh);
 }
 
-/* The wallpaper `wariant` on s.tlo: the photo, or a painted variant. */
+static int haslo; /* s.tlo is the password screen's background (0.21.5) */
+
+int tlo_hasla(void)
+{
+    return haslo;
+}
+
+/* The wallpaper `wariant` on s.tlo: the photo, or a painted variant; while the vault is locked — the password screen's
+ * background (0.21.5, #21: the same picture as the password screen, so none other shows a moment before or after it). */
 void rysuj_tlo(int wariant)
 {
+    haslo = ustawienia_zablokowane();
+    if (haslo) {
+        k1_tlo_hasla(&s.tlo);
+        return;
+    }
     if (wariant == K1_TAPETA_ZDJECIE && zdj != NULL &&
         k1_skaluj(zdj, zw, zh, zw, k1_skaluj_wypelnij(zw, zh, s.tlo.szer, s.tlo.wys), s.tlo.px, s.tlo.szer, s.tlo.wys,
                   s.tlo.krok) == 0)

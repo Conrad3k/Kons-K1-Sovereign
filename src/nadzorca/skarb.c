@@ -9,7 +9,7 @@ int haslo_skarbca;     /* skarbiec reported a password set (SKARB_STAN b) — 0.
  *   DANE        skarbiec not started yet: waiting for the data partition (USB sticks come late)
  *   STAN        skarbiec runs: waiting for the state of the vault (at most 20 s, then the desktop)
  *   HASLO       the vault is locked: the password screen instead of the desktop
- *   PRZELACZANIE unlocked: the password screen and ekran stop, the new ekran reads the settings
+ *   PRZELACZANIE unlocked and ekran could not be told (0.21.5: only then): ekran stops, the new one reads the settings
  *   PULPIT      the desktop may run
  * A restarted skarbiec goes back to STAN (it may be locked now). */
 static enum etap_startu etap = E_DANE;
@@ -150,8 +150,27 @@ static void uruchom_z_plikiem(int apl, uint32_t plik)
     k1_log(TAG, "skarbiec: aplikacja %d uruchomiona %s", apl, plik != 0 ? "z plikiem" : "(okno wyboru pliku)");
 }
 
+/* The vault opened after the password (0.21.5, #21): ekran stays — it reads the saved settings again when told (the
+ * screen never goes dark); the desktop may start at once. Only if it cannot be told: stopped, the new one reads them. */
+static void odblokowany_ekran(int32_t stan, int32_t haslo)
+{
+    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_SKARB_STAN, 0, stan, haslo, 0, 0, 0);
+    int fd = do_ekranu_fd();
+    if (fd < 0) {
+        przejdz(E_PULPIT, "poprawne hasło");
+        return;
+    }
+    if (k1_kanal_wyslij(fd, &m, sizeof m, -1) == 0) {
+        przejdz(E_PULPIT, "poprawne hasło — ekran wczytuje ustawienia");
+        return;
+    }
+    przejdz(E_PRZELACZANIE, "poprawne hasło — nowy ekran");
+    ekran()->bez_liczenia = 1;
+    kill(ekran()->pid, SIGTERM);
+}
+
 /* State of the vault from skarbiec: locked → the password screen instead of the desktop;
- * unlocked → restart ekran (the settings are readable now) and with it the desktop. */
+ * unlocked → ekran reads the saved settings (odblokowany_ekran) and the desktop starts. */
 void obsluz_skarbiec(void)
 {
     int i;
@@ -202,17 +221,12 @@ void obsluz_skarbiec(void)
             if (usluga_profilu(K1_PROFIL_LOGOWANIE)->pid <= 0)
                 usluga_profilu(K1_PROFIL_LOGOWANIE)->nastepny = k1_teraz();
         } else if (poprzedni == K1_SKARB_ZABLOKOWANY && k.a != K1_SKARB_ZABLOKOWANY) {
-            k1_log(TAG, "magazyn odblokowany — uruchamiam pulpit z zapisanymi ustawieniami");
-            /* the password screen first (quietly), then ekran: the desktop starts with the new ekran */
-            if (usluga_profilu(K1_PROFIL_LOGOWANIE)->pid > 0) {
+            k1_log(TAG, "magazyn odblokowany — pulpit z zapisanymi ustawieniami");
+            if (usluga_profilu(K1_PROFIL_LOGOWANIE)->pid > 0) { /* the password screen goes (quietly) */
                 usluga_profilu(K1_PROFIL_LOGOWANIE)->bez_liczenia = 1;
                 kill(usluga_profilu(K1_PROFIL_LOGOWANIE)->pid, SIGTERM);
             }
-            przejdz(ekran()->pid > 0 ? E_PRZELACZANIE : E_PULPIT, "poprawne hasło");
-            if (ekran()->pid > 0) {
-                ekran()->bez_liczenia = 1;
-                kill(ekran()->pid, SIGTERM); /* its clients (the password screen) stop with it */
-            }
+            odblokowany_ekran(k.a, k.b);
         }
     }
 }

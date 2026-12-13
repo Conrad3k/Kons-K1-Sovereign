@@ -75,8 +75,11 @@ static int odbierz_sterowanie(void)
     if (o.ma_nadawce && o.uid == 0 && !o.obciete && o.fd < 0 &&
         k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_STEROWANIE, &k) == 0 &&
         (k.typ == K1_KOM_STREFY_STAN || k.typ == K1_KOM_STREFA_NAZWA || k.typ == K1_KOM_STREFY_GRAFIKA ||
-         k.typ == K1_KOM_WYLACZANIE)) {
-        if (k.typ == K1_KOM_WYLACZANIE) { /* 0.10.7 step 6: K1 powers off */
+         k.typ == K1_KOM_WYLACZANIE || k.typ == K1_KOM_SKARB_STAN)) {
+        if (k.typ == K1_KOM_SKARB_STAN) { /* 0.21.5 (#21): the vault opened after the password — we stay */
+            if (k.a != K1_SKARB_ZABLOKOWANY)
+                ustawienia_odblokowane();
+        } else if (k.typ == K1_KOM_WYLACZANIE) { /* 0.10.7 step 6: K1 powers off */
             wylaczanie_start(k.a);
             schowek_wyczysc(); /* 0.11.0 step 5: the clipboard never outlives K1 */
         } else
