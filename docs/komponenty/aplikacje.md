@@ -96,8 +96,9 @@ nie prosi teraz o plik.” Moduły: `main.c` (okno), `dane.c` (skarbiec).
 ### Ustawienia
 Wygląd (motyw jasny/ciemny, tapeta: 5 wariantów z miniaturami, po 4 w rzędzie; od 0.8.0 szósty kafelek „Zdjęcie”, gdy
 ekran ma zdjęcie ustawione w Plikach — bez niego podpowiedź, jak je ustawić; samego zdjęcia Ustawienia nie widzą), Ekran
-(rozdzielczość z listy od ekranu — do 18 trybów w trzech kolumnach, „zalecana” = preferowana przez monitor/kartę;
-zmiana w locie, ADR 0012), Bateria (0.5.5: procent, stan, wykres naładowania od uruchomienia — linia
+(od 0.21.0 krok 8 dwie listy rozwijane — `k1_lista`, `ekran.c`: „Rozdzielczość” z trybów od ekranu, do 18, „zalecana” =
+preferowana przez monitor/kartę, zmiana w locie, ADR 0012; „Skala” — „Automatycznie (N %)” i 75–150 %, kroki za duże dla
+ekranu wyszarzone, ADR 0089), Bateria (0.5.5: procent, stan, wykres naładowania od uruchomienia — linia
 w kolorze akcentu z delikatnym wypełnieniem, pasek pod wykresem = zasilacz podłączony, godzina startu,
 najniższy poziom; od 0.6.0 pod wykresem ostatnie wcześniejsze uruchomienie z małym wykresem — archiwum
 od nadzorcy jako zapieczętowany memfd `BATERIA_ARCH`; bez baterii — napis; od 0.11.8 krok 3 `USTAWIENIA_MIEJSCE` (Bateria; do 0.12.3 krok 3: `BATERIA_POKAZ`) od nadzorcy —
@@ -225,13 +226,17 @@ na pendrive” — ten sam raport co w trybie ratunkowym (wersja, nośniki, dysk
 na pierwszy pendrive bez K1 (FAT32/FAT16): `INST_START` obiekt = 0, a = `K1_INST_RAPORT` kanałem aktualizacji (fd 7),
 wynik `INST_WYNIK` b = `K1_INST_RAPORT` (`aktualizacje.c` przekazuje go `informacje_wynik`); pod przyciskiem stan słowami
 z `k1_raport_opis` (przybornik — te same zdania co ekran ratunkowy), log „informacje: raport zapisany / niezapisany (kod
-N)”. Wydanie nie pisze nic na port szeregowy: raport to sposób na zgłoszenie błędu. Wygląd i Ekran (karty tapet, tryby
-ekranu) — od 0.13.0 krok 4 w `wyglad.c` (podział przed rozbudową).
+N)”. Wydanie nie pisze nic na port szeregowy: raport to sposób na zgłoszenie błędu. Wygląd (karty tapet) — od 0.13.0
+krok 4 w `wyglad.c` (podział przed rozbudową); Ekran — od 0.21.0 krok 8 w `ekran.c`: lista otwarta dostaje pierwsza
+wskaźnik, kółko i Esc (`main.c`: `lista_ekranu`, `przewin`), wybór idzie do ekranu jako `USTAW` (`K1_UST_ROZDZIELCZOSC`,
+`K1_UST_SKALA`; ekran zapisuje oba), log „skala: wybrana …, automatyczna … %, obowiązuje … %” i raz „tryby ekranu: …” —
+wiersze list w opisie ekranu (`k1_el` `K1_EL_POLE` „Rozdzielczość”, „Skala”, wiersze `K1_EL_WIERSZ` po tekście, np.
+„1024 × 768”, „125 %”; test: `q.wybierz_z_listy`).
 Od 0.10.7 krok 1 sekcje mają sam tytuł, bez opisu pod nim (zasada właściciela Z2, `docs/WYGLAD.md`); treść zaczyna się
 32 px pod tytułem (`seg_y()` w `ustawienia.h`), w Sieci w tym miejscu stoją zakładki, a jej treść pod nimi (`SIEC_Y`).
 Od 0.10.7 krok 2 (`docs/WYGLAD.md`, „Ustawienia: sekcje w środku”): bez baterii sekcji „Bateria” nie ma na liście
-(`na_liscie()` w `main.c`; numery `S_*` bez zmian, log „sekcje na liście: …” dla testów); Ekran — tryby w rzędach po 3,
-od największej, „zalecana” w przycisku, tryby i karty tapet w opisie ekranu; Informacje — wizytówka, wersja jądra
+(`na_liscie()` w `main.c`; numery `S_*` bez zmian, log „sekcje na liście: …” dla testów); Ekran — do 0.20 tryby w rzędach
+po 3 (od 0.21.0 listy rozwijane, wyżej), karty tapet w opisie ekranu; Informacje — wizytówka, wersja jądra
 z `jadro/wersja.env` (`K1_JADRO`, Makefile); Hasło — karta ze stanem i wyjaśnieniem, pod nią podpowiedź „Ctrl+Alt+Del → Hasło” (0.13.0 krok 6); Aplikacje — wiersze.
 
 ### Instalator
@@ -541,7 +546,7 @@ Błąd zapisu notatki → komunikat w oknie i w logu.
 | `test-m4.sh` (0.5.8): druga notatka, po ponownym starcie obie (ostatnio zmieniona na górze), otwarcie drugiej, usunięcie z potwierdzeniem | funkcjonalny |
 | `test-m4.sh`: Zegar — tarcza na zrzucie, strzałka drugiego zegara zmienia miasto, po ponownym otwarciu miasto ze skarbca; Ustawienia — ciemny motyw i tapeta na zrzucie | funkcjonalny |
 | `test-m5.sh`: Ustawienia → Bateria — historia od nadzorcy (≥ 2 próbki), linia wykresu na całą szerokość na zrzucie `m5-bateria.png` | funkcjonalny |
-| `test-m4.sh`: Ustawienia → Ekran — zmiana rozdzielczości (zrzut w nowym rozmiarze, pulpit ułożony od nowa); Zasoby — dane od nadzorcy, wykres pamięci na zrzucie | funkcjonalny |
+| `test-m4.sh`: Ustawienia → Ekran — zmiana skali na 125 % i rozdzielczości z list rozwijanych (zrzut w nowym rozmiarze, pulpit ułożony od nowa; 125 % na 1024 × 768 wyszarzone); Zasoby — dane od nadzorcy, wykres pamięci na zrzucie | funkcjonalny |
 | w systemie: klatki aplikacji (od 0.8.0 także Pliki: UID, brak plików i urządzeń) | funkcjonalny |
 | w systemie: próby w klatkach (także Notatki: `open` zablokowane, dysk niedostępny) | negatywny |
 | `test-m4.sh`: notatka wraca po wyłączeniu i ponownym starcie z tym samym dyskiem danych | funkcjonalny |

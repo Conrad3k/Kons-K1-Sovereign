@@ -4,7 +4,9 @@
 # dyskiem danych; okna z decyzji właściciela D4, w obu motywach: dolny i górny pasek, ikony pulpitu, menu Start, okienko
 # „Którą sesję otworzyć?”, Ustawienia (każda sekcja), Pliki (pusty folder, zaznaczony folder, Kosz — 0.10.7 krok 3), Zasoby,
 # Kalkulator, przełącznik okien (0.10.5 krok 6), okienko „Dźwięk” (0.12.0 krok 1, z kartą dźwiękową QEMU; od 0.12.3 krok 2 z wierszem „Korektor”), Ustawienia → Dźwięk → Korektor (0.12.3 krok 2), Ustawienia → Dźwięk → Kons Spatial Audio (krok 3); ekran zabezpieczeń i jego „Hasło” (0.13.0 krok 6); ekran „Wyłączanie” (0.10.7 krok 6, na hoście: k1_wylaczanie); okienko
-# baterii (0.11.8 krok 3) — w osobnym przebiegu z tablicą ACPI baterii (z baterią Ustawienia i Zasoby wyglądają inaczej).
+# baterii (0.11.8 krok 3) — w osobnym przebiegu z tablicą ACPI baterii (z baterią Ustawienia i Zasoby wyglądają inaczej);
+# skala interfejsu (0.21.0 krok 8): Ustawienia → Ekran, menu Start i Kalkulator w 150 % i 125 %, wybrane w Ustawieniach —
+# trzeci przebieg, ekran 1920 × 1200.
 # Ramkę strefy sprawdza test-strefa.
 # Każde okno wycięte według opisu ekranu; miejsca zmienne (zegar, liczby, wykresy, wersja) się nie liczą; kursor poza
 # oknem. Różnica: build/testy/wzorce/<nazwa>-przed/-po/-roznica.png (w CI: artefakt z logami). Zmianę wyglądu
@@ -22,6 +24,7 @@ sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
 log, mon, out, limit = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
 BATERIA = sys.argv[5:] == ["bateria"]  # 0.11.8 step 3: the pass with a battery — its popover only
+SKALA = sys.argv[5:] == ["skala"]  # 0.21.0 step 8: the pass at 150 % and 125 % (1920 x 1200)
 q = Maszyna(log, mon, out, limit, "wzorce")
 # QEMU has no battery: Bateria is not on the list (0.10.7 step 2; with a battery: test-m5)
 SEKCJE = {"Wygląd": "wyglad", "Ekran": "ekran", "Mysz": "mysz", "Data i czas": "czas",
@@ -201,6 +204,37 @@ def okienko_baterii():
         q.czekaj_na(lambda: q.element("Okienko paska") is None, czas=30)
 
 
+def w_skali():
+    """0.21.0 step 8: the interface scale chosen in Ustawienia → Ekran (the dropdown list), 150 % then 125 % — Ustawienia
+    (Ekran: the lists), the Start menu and Kalkulator at each (light theme; the screen 1920 x 1200 has room for both)."""
+    if not otworz("Ustawienia"):
+        return q.sprawdz("Ustawienia otwarte", False)
+    for skala in (150, 125):
+        q.klik_w("Ustawienia", "Ekran", "zakladka")
+        n = q.ile(r"K1-GUI: pulpit gotowy")
+        if not q.sprawdz(f"Ustawienia → Ekran → Skala „{skala} %”: ekran ją ustawia, pulpit od nowa",
+                         q.wybierz_z_listy("Ustawienia", "Skala", f"{skala} %") and
+                         q.czekaj(rf"K1-EKRAN: skala interfejsu: {skala} %\n", czas=60) and
+                         q.czekaj(r"K1-GUI: pulpit gotowy", od=n, czas=60) and
+                         q.czekaj_na(lambda: (q.element("Ustawienia") or {}).get("w", 0) == 720 * skala // 100, czas=60)):
+            continue
+        q.czekaj_na(lambda: (q.element("Ustawienia", "Ekran", "zakladka") or {}).get("stan", 0) & 1, czas=30)
+        q.wzorzec(f"ustawienia-ekran-{skala}-jasny", "Ustawienia")
+        q.klik_w("Pasek", "Start", "ikona")
+        if q.czekaj_na_element("Menu Start", "Wyłącz", czas=30):
+            q.wzorzec(f"menu-start-{skala}-jasny", "Menu Start")
+            pusty_pulpit()
+        if otworz("Kalkulator"):
+            q.wzorzec(f"kalkulator-{skala}-jasny", "Kalkulator")
+            zamknij("Kalkulator")
+        if not q.element("Ustawienia"):
+            otworz("Ustawienia")
+
+
+if SKALA:
+    w_skali()
+    q.czysty_log()
+    q.koniec()
 if BATERIA:
     okienko_baterii()
     q.czysty_log()
@@ -300,6 +334,18 @@ QPID=$!
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/wzorce.py" "$TESTY/wzorce-bateria.log" "$TESTY/wzorce-bateria.sock" \
     "$TESTY" "$CZAS" bateria || r=1
 zamknij_qemu "$TESTY/wzorce-bateria.sock" $QPID
+# 0.21.0 step 8: the interface scale — 150 % and 125 % chosen in Ustawienia → Ekran, a screen with room for both
+info "test wzorców: skala interfejsu 150 % i 125 % (ekran 1920 × 1200, wybór w Ustawieniach → Ekran)"
+dd if=/dev/zero of="$DANE" bs=1M count=16 status=none
+printf 'label: gpt\nstart=2048, size=30000, name="K1-DANE"\n' | sfdisk -q "$DANE" >/dev/null
+rm -f "$TESTY/wzorce-skala.log" "$TESTY/wzorce-skala.sock"
+"$K1_REPO/scripts/uruchom-qemu.sh" --log "$TESTY/wzorce-skala.log" --monitor "$TESTY/wzorce-skala.sock" --czas "$CZAS" \
+    --obraz "$K1_WYNIK/rdzen-test.squashfs" \
+    --qemu "$DYSKI -global VGA.xres=1920 -global VGA.yres=1200 -global VGA.vgamem_mb=64" &
+QPID=$!
+K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/wzorce.py" "$TESTY/wzorce-skala.log" "$TESTY/wzorce-skala.sock" \
+    "$TESTY" "$CZAS" skala || r=1
+zamknij_qemu "$TESTY/wzorce-skala.sock" $QPID
 if [ $r -eq 0 ]; then
     info "wzorce: wszystko zgodne co do piksela"
 else

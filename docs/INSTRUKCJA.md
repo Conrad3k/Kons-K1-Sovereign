@@ -68,7 +68,7 @@ w nowszych laptopach AMD (WCN6855, WCN7850) i Broadcom, głośników ze wzmacnia
    - „Włącz EFI” może być włączone albo nie.
    - Ekran: kontroler **VMSVGA**, pamięć wideo **64 MB lub więcej** (większe rozdzielczości
      potrzebują więcej pamięci karty). Rozdzielczość wybiera się w K1:
-     **Ustawienia → Ekran**. Gdyby przy VMSVGA obraz w ogóle się nie pojawił, zmień kontroler na
+     **Ustawienia → Ekran** (tam też wielkość interfejsu — „Skala”; w maszynie wirtualnej K1 dobiera zwykle 100 %). Gdyby przy VMSVGA obraz w ogóle się nie pojawił, zmień kontroler na
      **VBoxSVGA** — wtedy K1 użyje obrazu z firmware (z EFI tylko 1024×768; większy:
      `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "NAZWA MASZYNY" VBoxInternal2/EfiGraphicsResolution 1920x1080`).
    - Pamięć masowa: napęd optyczny → wybierz pobrany plik ISO. Sieć można wyłączyć. Dźwięk: kontroler „Intel HD
@@ -107,7 +107,10 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    dwoma palcami) i mysz USB z kółkiem powinny działać. Na górnym pasku przy głośniku — bateria
    (procent; błyskawica, gdy podłączysz zasilacz — zmiana widoczna do 15 s; kliknięcie baterii — okienko z czasem
    i poborem mocy). Jasność ekranu i klawisze
-   Fn — jeszcze nie.
+   Fn — jeszcze nie. **Wielkość interfejsu** K1 dobiera sam do ekranu (skala automatyczna: X230 i IdeaPad — 100 %,
+   Zephyrus G14 — 150 %, bo ma dużo pikseli na małym ekranie). Inną wybierzesz w **Ustawieniach → Ekran → Skala**
+   (75, 100, 125 albo 150 %; skala za duża dla ekranu jest wyszarzona) — pulpit i okna K1 zmieniają się od razu, sesja
+   przeglądarki po ponownym otwarciu.
 4. Wyłączenie: znak K1 → **Wyłącz** (laptop powinien się sam wyłączyć), potem wyjmij pendrive.
 5. Zapis: zmień tapetę albo motyw (Ustawienia), napisz coś w Notatkach, wyłącz i uruchom ponownie —
    wszystko powinno wrócić. Bez hasła dane są zaszyfrowane, ale ktoś z pendrive'em użytkownika może je

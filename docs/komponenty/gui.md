@@ -163,7 +163,9 @@ Pulpit liczy, rysuje i dostaje zdarzenia w **pikselach interfejsu**, jak aplikac
 w skali): siatka ikon 84 × 92, paski, menu, okienka i ekran zabezpieczeń mają te same liczby w każdej skali, a ekran
 dostaje powierzchnie w pikselach ekranu (najwyżej cały ekran). Nowa skala przychodzi jako `WITAJ` od nowa: `uloz()`
 zamyka menu i okienka, tworzy od nowa warstwę pulpitu, oba paski, menu Start, okienko paska, menu kontekstowe i ekran
-zabezpieczeń (otwarty pokazuje się znowu po pierwszej klatce) — log „panele w skali N %”. Warstwa pulpitu rysuje
+zabezpieczeń (otwarty pokazuje się znowu po pierwszej klatce) — log „panele w skali N %”. Stare panele usuwa **przed**
+utworzeniem nowych: ekran liczy pamięć powierzchni powłoki z budżetu dla skali obowiązującej (`budzet_klienta`,
+`docs/komponenty/ekran.md`), a stare i nowe naraz go przekraczały. Warstwa pulpitu rysuje
 zmienione miejsce w wycinku wyrównanym do siatki 4 px (`k1_wycinek`), więc kafelek nie gubi piksela na krawędzi. Ikony,
 które nie mieszczą się w mniejszej siatce (większa skala, mniejszy ekran), trafiają na **najbliższe** wolne komórki
 (`rozm_dopasuj`, odległość od starej komórki), nie na pierwsze. Położenia w logu („pulpit gotowy: Start x,y …”, „ikony

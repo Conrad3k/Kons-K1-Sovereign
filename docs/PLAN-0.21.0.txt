@@ -174,7 +174,16 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          --force-device-scale-factor=1.5 Chromium bez wp_fractional_scale_v1 w kompozytorze daje set_buffer_scale(2)
          i rysuje stronę w ćwiartce okna (stanowisko); prawdziwy Discord z PulseAudio i piaskownicą — logowanie, bez
          awarii. Oba → „Później”.
-  [ ] 8. Ustawienia → Ekran: „Rozdzielczość” i „Skala” z listy rozwijanej, włączenie (szkice najpierw — D3).
+  [x] 8. Ustawienia → Ekran: „Rozdzielczość” i „Skala” z listy rozwijanej, włączenie (szkice najpierw — D3).
+         Zrobione (2026-12-13): bez szkiców — decyzja właściciela z 2026-12-13 (D3, wyżej): jeden projekt asystenta
+         spójny z systemem (`docs/WYGLAD.md`, „Ustawienia → Ekran”). Nowa część przybornika `k1_lista` (lista rozwijana
+         w wyglądzie menu pod prawym przyciskiem; `test_lista`), Ustawienia → Ekran w osobnym `ekran.c`. Ekran wysyła
+         skalę automatyczną `K1_UST_SKALA_AUTO` (nigdy nie zapisywaną) i zapisuje wybór w `K1U5`; krok, przy którym ekran
+         w pikselach interfejsu ma mniej niż 1024 × 640 (`k1_skala_miesci`), nie obowiązuje (ekran bierze niższy)
+         i w liście jest wyszarzony. W QEMU EDID daje ok. 100 ppi — automat 100 %, wzorce 100 % bez zmian poza
+         Ustawieniami → Ekran. Wzorce 150 % i 125 % (Ustawienia → Ekran, menu Start, Kalkulator) — trzeci przebieg
+         `test-wzorce.sh`, ekran 1920 × 1200; przyjęte bez osobnego „OK” (właściciel zlecił projekt, obrazy przed / po
+         w raporcie).
          - K1_UST_SKALA (wybór: 0 automatycznie, 75, 100, 125, 150) od Ustawień; K1_UST_SKALA_EKRANU (obowiązująca)
            od ekranu; WITAJ od nowa po zmianie (te trzy są od kroku 3); zapis w skarbcu razem z ustawieniami ekranu
            (stary zapis czytany dalej); „automatycznie” = k1_skala_auto zamiast 100 %.

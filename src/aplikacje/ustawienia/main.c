@@ -4,6 +4,7 @@
  * its history since boot come from the supervisor on fd 4 (one way, sender UID 0 checked; 0.5.5).
  * Sandbox: UID 202, seccomp (base + memfd_create, ftruncate), no paths. Sections: the table sekcje[].
  * Modules: ustawienia.h. Documentation: docs/komponenty/aplikacje.md. */
+#include <linux/input-event-codes.h>
 #include <stdio.h>
 
 #include "k1_opis_klient.h"
@@ -67,7 +68,9 @@ void naglowek(struct k1_obraz *o, const struct k1_motyw *m, const char *tytul)
 
 static void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
-    if (sekcja == S_SIEC)
+    if (sekcja == S_EKRAN && kod == KEY_ESC && wartosc == 1 && ekran_zamknij()) /* 0.21.0 step 8: an open list */
+        k1_apl_odswiez(&apl);
+    else if (sekcja == S_SIEC)
         wifi_haslo_klawisz(kod, wartosc, mody); /* 0.9.1 step 2: the password of a Wi-Fi network */
     else if (sekcja == S_PRZEGLADARKA)
         przegladarka_klawisz(kod, wartosc, mody); /* 0.10.0 step 5: a session's new name */
@@ -133,7 +136,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         break;
     case S_EKRAN:
         naglowek(o, m, "Ekran");
-        ekran_tryby(o, m);
+        ekran_rysuj(o, m);
         break;
     case S_BATERIA:
         bateria_rysuj(o, m);
@@ -229,11 +232,35 @@ static int segmenty(int32_t *w)
     return sekcja == S_MYSZ ? 3 : (sekcja == S_WYGLAD || sekcja == S_CZAS ? 2 : 0);
 }
 
+/* 0.21.0 step 8: the wheel scrolls an open list of Ekran */
+static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
+{
+    static int32_t reszta;
+    int wiersze = k1_przewin_wiersze(&reszta, dy);
+    (void)dx;
+    if (wiersze != 0 && ekran_przewin(x, y, wiersze))
+        k1_apl_odswiez(&apl);
+}
+
+/* An open list of Ekran takes the pointer: the row under it, a click chooses or closes (1 = taken). */
+static int lista_ekranu(int rodzaj, int32_t x, int32_t y, int przycisk)
+{
+    if (!ekran_otwarta())
+        return 0;
+    if (ekran_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
+        k1_apl_odswiez(&apl);
+    if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY)
+        ekran_klik(x, y);
+    return 1;
+}
+
 static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
 {
     int32_t w;
     int n = segmenty(&w), nav = -1, seg;
     int l[S_LICZBA], nl = na_liscie(l);
+    if (lista_ekranu(rodzaj, x, y, przycisk))
+        return;
     if (rodzaj != K1_WSK_WYJSCIE && x >= 8 && x < BOK - 8 && y >= NAV_Y && y < NAV_Y + nl * NAV_WIERSZ)
         nav = l[(y - NAV_Y) / NAV_WIERSZ];
     seg = rodzaj == K1_WSK_WYJSCIE ? -1 : k1_segment_trafienie(TRESC_X, seg_y(), w, SEG_H, n, x, y);
@@ -250,6 +277,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     if (sekcja == S_INFO && informacje_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
         k1_apl_odswiez(&apl);
     if (wyglad_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
+        k1_apl_odswiez(&apl);
+    if (ekran_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
         k1_apl_odswiez(&apl);
     if (nav != hover_nav || seg != hover_seg) {
         hover_nav = nav;
@@ -269,6 +298,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     if (sekcja == S_AKTUALIZACJE && nav < 0 && aktualizacje_klik(x, y))
         return;
     if (sekcja == S_INFO && nav < 0 && informacje_klik(x, y))
+        return;
+    if (sekcja == S_EKRAN && nav < 0 && ekran_klik(x, y))
         return;
     if (nav >= 0) {
         ustawienia_pokaz(nav);
@@ -291,6 +322,7 @@ int main(void)
     apl.rysuj = rysuj;
     apl.wskaznik = wskaznik;
     apl.klawisz = klawisz;
+    apl.przewin = przewin;
     apl.wklej = wklej;
     apl.zegar = miejsce_zegar;
     apl.kanaly[0].fd = FD_NADZORCA; /* battery state and history */

@@ -24,6 +24,17 @@ enum k1_skala_nr { K1_SKALE(K1_SKALA_NR) K1_SKALE_LICZBA };
 static inline int k1_skala_jest(int32_t p) { return 0 K1_SKALE(K1_SKALA_JEST); }
 #undef K1_SKALA_JEST
 
+/* 0.21.0 step 8 (ADR 0089): a scale above 100 % fits a screen of szer × wys screen px only while the screen in interface
+ * px stays at least K1_SKALA_MIN_SZER × K1_SKALA_MIN_WYS (K1's windows and panels fit); 100 % and 75 % always fit.
+ * ekran keeps a choice that does not fit at the largest step that does; Ustawienia mutes the others. */
+#define K1_SKALA_MIN_SZER 1024
+#define K1_SKALA_MIN_WYS 640
+static inline int k1_skala_miesci(int32_t szer, int32_t wys, int32_t procent)
+{
+    return procent <= 100 || ((int64_t)szer * 100 >= (int64_t)K1_SKALA_MIN_SZER * procent &&
+                              (int64_t)wys * 100 >= (int64_t)K1_SKALA_MIN_WYS * procent);
+}
+
 /* Sets the scale of this process: one of K1_SKALE; anything else is refused (-1, the scale stays). */
 int k1_skala_ustaw(int procent);
 /* The scale of this process in percent: 100 until set. */

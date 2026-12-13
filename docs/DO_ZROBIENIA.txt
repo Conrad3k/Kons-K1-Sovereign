@@ -55,7 +55,8 @@ widocznej zmiany), włączenie w kroku 8, wydanie w kroku 9.
     [x] krok 5 — powłoka w skali (pulpit, paski, menu Start, okienka, logowanie, ekran ratunkowy; tekst tej samej
         szerokości w każdej skali)
     [x] krok 6 — ekran w skali (ramka okna strefy, pigułka, pasek pełnego ekranu, „Wyłączanie”, kursor, obszar roboczy)
-    [ ] krok 7 — strefy w skali (Firefox w skali K1; Discord i okna GTK zostają w 100 % — „Później”)
+    [x] krok 7 — strefy w skali (Firefox w skali K1; Discord i okna GTK zostają w 100 % — „Później”)
+    [ ] krok 8 — Ustawienia → Ekran z list rozwijanych, skala automatyczna włączona dla wszystkich
         [w toku: Claude, gałąź claude/gifted-noether-ivqk7g]
 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
