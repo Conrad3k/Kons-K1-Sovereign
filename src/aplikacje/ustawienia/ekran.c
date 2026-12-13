@@ -58,10 +58,12 @@ static void wiersze_trybow(void)
     k1_lista_wybierz(&rozdzielczosc, apl.k.ustawienia[K1_UST_ROZDZIELCZOSC]);
 }
 
-/* "Automatycznie (125 %)", then every step; one the screen has no room for is muted. */
+/* "Automatycznie (125 %)", then every step of K1_SKALE; one the screen has no room for is muted. */
+#define SKALA_PROCENT(nr, procent) procent,
 static void wiersze_skali(void)
 {
-    static const int skale[] = { 75, 100, 125, 150 };
+    static const int skale[] = { K1_SKALE(SKALA_PROCENT) };
+#undef SKALA_PROCENT
     int32_t w, h;
     char t[40];
     tryb_teraz(&w, &h);

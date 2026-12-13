@@ -7,7 +7,11 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.20.18 — Discord znowu startuje i ma dźwięk: wyjście karty strefy działa (bez pliku 99-pulse.conf, z zegarem PCM
+Stan: 0.21.0 — skalowanie interfejsu (ADR 0089): K1 rysuje w skali 75, 100, 125 albo 150 %, domyślnie dobranej
+automatycznie z gęstości ekranu (IdeaPad i X230 — 100 %, Full HD 15,6″ — 125 %, Zephyrus — 150 %); Ustawienia → Ekran
+z listami rozwijanymi „Rozdzielczość” i „Skala”; skala obejmuje pulpit, aplikacje K1, ekran hasła, ramkę okien stref
+i stronę w Firefoksie (po ponownym otwarciu sesji). Discord i okna GTK Firefoksa zostają w 100 % (plan 0.21.0, „Później”).
+Przed nią 0.20.18 — Discord znowu startuje i ma dźwięk: wyjście karty strefy działa (bez pliku 99-pulse.conf, z zegarem PCM
 w jądrze strefy), a serwer dźwięku aplikacji ma zawsze wyjście (gdy karta nie wystartuje — ciche zastępcze); przed
 wydaniem, które zmienia Discorda albo strefy — prawdziwy Discord na stanowisku (decyzja właściciela 2026-12-12).
 Przed nią 0.20.17 — druga połowa zgłoszonych błędów: miganie przeglądarki z szybką grafiką (bufor okna wraca do strefy
@@ -28,19 +32,19 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
 mikrofon, rozmowa), 0.20.17 (przeglądarka bez czarnych pasków na AMD, mikrofon K1
 i Discorda na Zephyrusie, dźwięk po każdym starcie, Discord z szybką grafiką), 0.20.16 (Muzyka „Otwórz…”, brak tekstu przed logo, usunięcie K1 obok Windowsa), 0.20.15 (mikrofon w Discordzie, przeglądarka bez migania na AMD), 0.20.13 (wydajność akceleracji GPU na Zephyrusie z PAT/MTRR w jądrze strefy),
 0.20.11 (płynność przeglądarki z szybką grafiką, 120/144 Hz),
 0.20.10 (pobór mocy, druga karta, Wi-Fi, zminimalizowana przeglądarka), 0.20.9 (Discord: rozmowa i mikrofon; karty przeglądarki bez podglądu), 0.20.7 (logo przy starcie, nazwa sieci w okienku), 0.20.5 (rozmowa w Discordzie, drugi zegar), 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
 repozytorium), 0.18.1 (dźwięk i płynność przeglądarki na Zephyrusie), 0.18.0, 0.17.5, 0.16.x, 0.15.x, 0.14.8.
-Data: 2026-12-12.
+Data: 2026-12-13.
 
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.21.0 Skalowanie (plan: docs/PLAN-0.21.0.txt, ADR 0089)
+1. TERAZ — 0.21.0 Skalowanie wydane (plan: docs/PLAN-0.21.0.txt, ADR 0089); następny temat — do ustalenia
 ------------------------------------------------------------------
 Interfejs K1 skaluje się do ekranu: domyślnie automatycznie z gęstości ekranu (bez proporcji IdeaPada na ekranach
 o większej rozdzielczości), w Ustawieniach → Ekran wybór 75–150 %. Kroki 2–8 wchodzą do main ze skalą 100 % (bez
@@ -56,8 +60,10 @@ widocznej zmiany), włączenie w kroku 8, wydanie w kroku 9.
         szerokości w każdej skali)
     [x] krok 6 — ekran w skali (ramka okna strefy, pigułka, pasek pełnego ekranu, „Wyłączanie”, kursor, obszar roboczy)
     [x] krok 7 — strefy w skali (Firefox w skali K1; Discord i okna GTK zostają w 100 % — „Później”)
-    [ ] krok 8 — Ustawienia → Ekran z list rozwijanych, skala automatyczna włączona dla wszystkich
-        [w toku: Claude, gałąź claude/gifted-noether-ivqk7g]
+    [x] krok 8 — Ustawienia → Ekran z list rozwijanych, skala automatyczna włączona dla wszystkich (bez szkiców —
+        decyzja właściciela 2026-12-13; wzorce 125 / 150 % przyjęte, obrazy w raporcie wydania)
+    [x] krok 9 — porządki 0.21 i wydanie 0.21.0
+    [ ] testy właściciela na sprzęcie — punkt 4
 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
 - Nie działają poprawki.
@@ -88,7 +94,7 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     0.19     Przeprowadzka (ADR 0085) — gotowe: 0.19.0 pomost w poprzednim repozytorium (dwa źródła wydań), 0.19.1
              pierwsze wydanie w Kons-K1-Sovereign
     0.20     poprawki po przeprowadzce i zgłoszenia właściciela (PATCH-e 0.20.x)
-    0.21     Skalowanie (ADR 0089) — teraz, plan docs/PLAN-0.21.0.txt
+    0.21     Skalowanie (ADR 0089) — gotowe: 0.21.0 (plan docs/PLAN-0.21.0.txt)
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -208,6 +214,18 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
+
+0.21.0 Skalowanie — na każdym laptopie (Zephyrus najważniejszy — automat powinien dać 150 %):
+  [ ] Ustawienia → Ekran: jaką skalę wybrał automat („Automatycznie (N %)”) i czy wygląda dobrze; raport z Ustawień →
+      Informacje, dział „Ekrany” — wiersz „skala automatyczna: N % (P ppi)”.
+  [ ] Zmiana na każdy krok (75, 100, 125, 150 %) i z powrotem na „Automatycznie”: pulpit, paski, menu Start i kilka
+      aplikacji układają się od nowa, nic nie wychodzi poza ekran ani pod dolny pasek; skale za duże dla ekranu wyszarzone.
+  [ ] Zmiana rozdzielczości z listy: przy mniejszej skala 125 / 150 % ustępuje niższej (napis w Ustawieniach).
+  [ ] Ostrość tekstu i ikon przy 125 % i 150 %; kursor w skali.
+  [ ] Restart: skala zostaje (zapisana w skarbcu); ekran hasła i ekran zabezpieczeń (Ctrl+Alt+Del) w skali.
+  [ ] Przeglądarka: ramka okna w skali od razu; strona, menu i okno „Zapisz jako…” w skali po ponownym otwarciu sesji;
+      zmiana rozmiaru, maksymalizacja i pełny ekran.
+  [ ] Discord: otwiera się i działa (rysuje w 100 % — tak ma być w tej wersji).
 
 Uwagi i błędy: GitHub → Issues (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie.
 

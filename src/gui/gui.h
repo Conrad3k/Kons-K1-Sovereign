@@ -198,14 +198,15 @@ void siec_okienko_wskaznik(const struct k1_komunikat *m); /* coordinates of the 
                      menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, ...)                                       \
     +((okno_) ? (K1_OBRAZ_##zrodlo_ == K1_OBRAZ_SKLEP ? 2 : 1) : 0)
 enum { DOK_ELEMENTY_WSZYSTKIE = K1_APL_MAKS + 0 K1_STREFY(X_DOK_STREFA) };
-/* ...but the surface never grows past a screen 1024 px wide (ekran refuses a surface wider than the screen — 0.17.5: with
- * Muzyka, all the items needed 1026 px and the bar was refused at 1024x768): 18 items, the 978 px of 0.17.0 */
-#define DOK_EKRAN_SZER 1024
+/* ...but the surface never grows past the narrowest screen K1 lays out, in interface px (ekran refuses a surface wider
+ * than the screen — 0.17.5: with Muzyka, all the items needed 1026 px and the bar was refused at 1024x768; a scale above
+ * 100 % keeps the screen at least this wide — k1_skala_miesci, 0.21.0): 18 items, the 978 px of 0.17.0 */
+#define DOK_EKRAN_SZER K1_SKALA_MIN_SZER
 #define DOK_STALE (DOK_PAD + EL + 13 + 9 + DOK_PAD) /* the bar without its items: Start, hairlines, padding */
 #define DOK_MIESCI ((DOK_EKRAN_SZER - 2 * MARG - DOK_STALE) / (EL + ODST))
 enum { DOK_ELEMENTY = DOK_ELEMENTY_WSZYSTKIE < DOK_MIESCI ? DOK_ELEMENTY_WSZYSTKIE : DOK_MIESCI }; /* items after Start */
 #define DOK_SZER (DOK_STALE + DOK_ELEMENTY * (EL + ODST))
-_Static_assert(DOK_SZER + 2 * MARG <= DOK_EKRAN_SZER, "the bar's surface fits a screen 1024 px wide");
+_Static_assert(DOK_SZER + 2 * MARG <= DOK_EKRAN_SZER, "the bar's surface fits the narrowest screen K1 lays out");
 void rysuj_dok(void);
 void wskaznik_dok(const struct k1_komunikat *m);
 void dok_zmiana(void); /* pinned or running applications changed: new positions, logged for the tests */
