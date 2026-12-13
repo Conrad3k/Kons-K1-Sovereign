@@ -17,7 +17,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     static uint8_t b[K1_SKLEP_BAJTY_MAKS];
     uint32_t i;
     if (k1_sklep_czytaj(data, size, &s) == 0) {
-        if (s.wersja == 0 || s.n > K1_SKLEP_MAKS || (size_t)s.dl + 64 != size || s.podpisano == 0)
+        if (s.wersja == 0 || s.n > K1_SKLEP_MAKS || (size_t)s.dl + 64 != size || s.podpisano == 0 ||
+            (s.flagi & ~K1_SKLEP_FLAGI) != 0) /* 0.22.0 (ADR 0090): known flags only */
             abort();
         for (i = 0; i < s.n; i++)
             if (s.w[i].nr == 0 || s.w[i].nr > 255 || (i > 0 && s.w[i].nr <= s.w[i - 1].nr) ||

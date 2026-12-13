@@ -14,6 +14,8 @@
  * same signed again 6 days later ("Ogłoszenie dnia"): fresh; NEGATIVE: no footer — taken as nothing; a package without
  * its footer — refused; a downloaded version waits (K1_SIEC_FL_ZWLOKA, "Zainstaluj" refused) until an announcement
  * still names it 20 minutes after it was seen; an announcement of an older version withdraws it (the release deleted).
+ * 0.22.0 step 3 (ADR 0090): K1 listens to the Main branch — NEGATIVE: the announcement of the Beta branch (beta.bin) is
+ * refused by STAN (K1_SIEC_FL_OGL_ZLE) and POBIERZ, the Beta's catalog of the Sklep by SKLEP; the Main's catalog is taken.
  * Usage: test_siec_instalatora DIR (obrazy_paczki.sh DIR first). */
 #include <fcntl.h>
 #include <stdio.h>
@@ -124,7 +126,7 @@ static int uruchom(int tryb, const char *zrodlo, const char *ogl, struct k1_komu
     close(para[1]);
     na(z, FD_ZRODLO, O_RDONLY);
     na(p("d.img"), FD_CEL, O_RDWR);
-    na(o, FD_OGL, tryb == K1_INST_SIEC_STAN ? O_RDWR | O_CREAT | O_TRUNC : O_RDONLY);
+    na(o, FD_OGL, tryb == K1_INST_SIEC_STAN || tryb == K1_INST_SIEC_SKLEP ? O_RDWR | O_CREAT | O_TRUNC : O_RDONLY);
     r = siec_zadanie(tryb, zadanie_c, nowy);
     memset(s, 0, sizeof *s);
     while (recv(para[0], &k, sizeof k, MSG_DONTWAIT) == (ssize_t)sizeof k)
@@ -399,6 +401,21 @@ static void powrot(void)
     EXPECT(czytaj_dysk().env.nowy == 0);
 }
 
+/* 0.22.0 step 3 (ADR 0090): the Beta branch's files are not this K1's (it listens to the Main branch until step 4). */
+static void galaz(void)
+{
+    struct k1_komunikat s;
+    int nowy;
+    nowy_dysk();
+    EXPECT(uruchom(K1_INST_SIEC_STAN, ze_stopka("beta.bin", T0 + 60), p("pokaz.bin"), &s, &nowy) == 0);
+    EXPECT(s.c == 0 && (s.d & K1_SIEC_FL_OGL_ZLE) && !(s.d & K1_SIEC_FL_OGL)); /* NEGATIVE: the Beta's announcement */
+    EXPECT(uruchom(K1_INST_SIEC_POBIERZ, ze_stopka("paczka.k1a", T0 + 60), p("beta.bin"), &s, &nowy) == K1_INST_BLAD_PODPIS);
+    EXPECT(uruchom(K1_INST_SIEC_STAN, "/dev/null", p("pokaz.bin"), &s, &nowy) == 0 && s.b == 0); /* nothing waits */
+    EXPECT(uruchom(K1_INST_SIEC_SKLEP, ze_stopka("sklep.bin", T0 + 60), p("katalog.bin"), &s, &nowy) == 0);
+    EXPECT(uruchom(K1_INST_SIEC_SKLEP, ze_stopka("sklep-beta.bin", T0 + 60), p("katalog.bin"), &s, &nowy) ==
+           K1_INST_BLAD_ZRODLO); /* NEGATIVE: the Beta's catalog */
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2)
@@ -411,5 +428,6 @@ int main(int argc, char **argv)
     wycofane();
     teraz();
     powrot();
+    galaz();
     return K1_TEST_KONIEC("test_siec_instalatora");
 }

@@ -178,7 +178,11 @@ OGL2=$K1_WYNIK/k1-ogloszenie2.bin
 python3 -I "$K1_REPO/scripts/opisy-wersji.py" "$K1_REPO/CHANGELOG.md" "$K1_WERSJA" > "$USB/opisy.txt" || blad "opisy wersji (CHANGELOG.md)"
 NOWA_LINIA=; python3 -I "$K1_REPO/scripts/opisy-wersji.py" --nowa-linia "$K1_REPO/CHANGELOG.md" "$K1_WERSJA" && NOWA_LINIA=nowa-linia
 "$WYDANIE" paczka "$ESP" "$PACZKA" || blad "paczka aktualizacji"
-"$WYDANIE" ogloszenie "$PACZKA" "$USB/opisy.txt" "$SOURCE_DATE_EPOCH" "$OGL" "$OGL2" $NOWA_LINIA || blad "ogłoszenie wydania"
+# 0.22.0 step 3 (ADR 0090 pkt 8): the branch's flag in the announcement and the catalog; a Beta release has no format 1
+# (k1-ogloszenie.bin is for K1 up to 0.12.x, which has no branches)
+rm -f "$OGL"; if [ "$K1_GALAZ" = beta ]; then OGL=-; fi
+"$WYDANIE" --galaz "$K1_GALAZ" ogloszenie "$PACZKA" "$USB/opisy.txt" "$SOURCE_DATE_EPOCH" "$OGL" "$OGL2" $NOWA_LINIA ||
+    blad "ogłoszenie wydania"
 # 0.14.0 step 2a (ADR 0066 pkt 5): the catalog of the Sklep — this release's base image's compatibility (ADR 0073:
 # zbuduj-obraz.sh, the same as in the core) and (step 3, ADR 0070) the layer
 # of every application from the Sklep this release builds (scripts/aplikacje-sklepu.py: its zone's number, the line of
@@ -189,7 +193,7 @@ for o in $(python3 -I "$K1_REPO/scripts/aplikacje-sklepu.py" | tr ' ' ':'); do
     APL_SKLEPU="$APL_SKLEPU ${o%%:*} $K1_WYNIK/k1-sklep-${o#*:}.img.linia"
 done
 # shellcheck disable=SC2086 # the pairs "number line" as separate arguments
-"$WYDANIE" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" "$K1_WYNIK/k1-sklep.bin" $APL_SKLEPU ||
+"$WYDANIE" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" "$K1_WYNIK/k1-sklep.bin" $APL_SKLEPU ||
     blad "katalog Sklepu"
 fi
 
@@ -207,6 +211,6 @@ if [ -n "$TEST" ]; then info "gotowe: $WYJSCIE ($(du -k "$WYJSCIE" | cut -f1) Ki
 xz -T0 -6 -k "$WYJSCIE"
 (cd "$K1_WYNIK" && sha256sum "k1-$K1_WERSJA-usb.img.xz" > "k1-$K1_WERSJA-usb.img.xz.sha256" &&
     sed -i '/  k1-.*\.k1a$\|  k1-ogloszenie\.bin$\|  k1-sklep-.*\.img$/d' SHA256SUMS &&
-    sha256sum "k1-$K1_WERSJA.k1a" k1-ogloszenie.bin >> SHA256SUMS &&
+    sha256sum "k1-$K1_WERSJA.k1a" $([ "$K1_GALAZ" = beta ] || echo k1-ogloszenie.bin) >> SHA256SUMS &&
     for o in $(python3 -I "$K1_REPO/scripts/aplikacje-sklepu.py" | cut -d' ' -f2); do sha256sum "k1-sklep-$o.img"; done >> SHA256SUMS)
 info "gotowe: $WYJSCIE ($(du -k "$WYJSCIE" | cut -f1) KiB), do pobrania: .img.xz ($(du -k "$WYJSCIE.xz" | cut -f1) KiB)"

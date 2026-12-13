@@ -22,6 +22,13 @@ CZCIONKI  ?= /usr/share/fonts/truetype/ibm-plex
 WERSJA    := $(shell cat VERSION)
 # The kernel's version (Ustawienia → Informacje, 0.10.7 step 2): from its one source, jadro/wersja.env.
 JADRO     := $(shell sed -n 's/^K1_JADRO_WERSJA=//p' jadro/wersja.env)
+# 0.22.0 step 3 (ADR 0090 pkt 6): the update branch this K1 is built for — from the environment (CI sets K1_GALAZ; never a
+# file in the repository: a merge would carry it to the other branch), glowna by default. K1_GALAZ_BUDOWY: 0 Główna, 1 Beta.
+GALAZ     := $(or $(K1_GALAZ),glowna)
+ifeq ($(filter glowna beta,$(GALAZ)),)
+$(error K1_GALAZ: glowna albo beta, nie „$(GALAZ)”)
+endif
+GALAZ_NR  := $(if $(filter beta,$(GALAZ)),1,0)
 # The build time (skarbiec's lower bound for the clock, 0.8.1): the time of the commit, as scripts/wspolne.sh sets it.
 CZAS_BUDOWY := $(or $(SOURCE_DATE_EPOCH),$(shell git log -1 --format=%ct 2>/dev/null),0)
 
@@ -31,17 +38,17 @@ OSTRZEZENIA := -Wall -Wextra -Werror -Wformat=2 -Wformat-security -Wconversion -
 CFLAGS_K1   := -std=c11 -O2 -D_GNU_SOURCE -D_FORTIFY_SOURCE=3 $(OSTRZEZENIA) -fstack-protector-strong \
                -fstack-clash-protection -fPIE -ftrivial-auto-var-init=zero -ffile-prefix-map=$(CURDIR)=. \
                -isystem src/zewnetrzne/fortify-headers/include -isystem $(NAGLOWKI) -Isrc/wspolne -Isrc/grafika -Isrc/przybornik \
-               '-DK1_WERSJA="$(WERSJA)"'
+               '-DK1_WERSJA="$(WERSJA)"' -DK1_GALAZ_BUDOWY=$(GALAZ_NR)
 LDFLAGS_K1  := -static-pie -Wl,-z,relro,-z,now,-z,noexecstack -Wl,--build-id=none -s
 CFLAGS_HOST := -std=c11 -O1 -g -D_GNU_SOURCE $(OSTRZEZENIA) -fsanitize=address,undefined \
                -fno-sanitize-recover=all -fno-omit-frame-pointer -D_FORTIFY_SOURCE=3 -Isrc/wspolne -Isrc/grafika \
-               -Isrc/przybornik '-DK1_WERSJA="$(WERSJA)"'
+               -Isrc/przybornik '-DK1_WERSJA="$(WERSJA)"' -DK1_GALAZ_BUDOWY=$(GALAZ_NR)
 
 # The user's files: entries, types, names (k1_dokument.h) — linked by services, Pliki and host tests.
 DOK_C   := src/wspolne/k1_dokument.c src/wspolne/k1_nazwy.c
 WSPOLNE := src/wspolne/k1_log.c src/wspolne/k1_cmdline.c src/wspolne/k1_zdarzenie.c
 # Every program depends on all shared headers: one list to keep, a header change rebuilds a little more.
-NAGL    := $(wildcard src/wspolne/*.h)
+NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz
 # The message of the services and its checks, one file per group of channels (0.9.0 step 2).
 KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k1_kom_skarb.c \
              src/wspolne/k1_kom_nadzorca.c src/wspolne/k1_kom_pliki.c src/wspolne/k1_kom_siec.c src/wspolne/k1_siec.c \
@@ -123,6 +130,11 @@ $(OBJ)/wydanie: narzedzia/wydanie.c narzedzia/klucz.c narzedzia/klucz.h $(PACZKA
 $(GEN)/k1_klucz.h: $(OBJ)/podpisz FORCE | $(GEN)
 	$(OBJ)/podpisz klucz-publiczny > $@.tmp && { cmp -s $@.tmp $@ && rm -f $@.tmp || mv $@.tmp $@; }
 FORCE:
+
+# 0.22.0 step 3: the build's branch as a file replaced only when K1_GALAZ changed — every program depends on it (NAGL), so
+# a build for the other branch in the same build directory compiles everything again with its K1_GALAZ_BUDOWY
+$(GEN)/galaz: FORCE | $(GEN)
+	echo $(GALAZ) > $@.tmp && { cmp -s $@.tmp $@ && rm -f $@.tmp || mv $@.tmp $@; }
 
 # M6d (ADR 0022): the Secure Boot key derived from the same seed (narzedzia/klucz_sb.py) — the private key for
 # scripts/zbuduj-k1efi.sh (deleted there after signing), the certificate for nadzorca (MOK enrolment). The
@@ -588,13 +600,15 @@ $(OBJ)/test_start: testy/host/test_start.c src/instalator/start.c src/instalator
 $(OBJ)/test_ogloszenie: testy/host/test_ogloszenie.c $(OGLOSZENIE) src/wspolne/k1_ogloszenie_podpis.c $(MANIFEST) $(NAGL) testy/host/k1_test_host.h \
 		$(wildcard testy/host/zgodnosc/*) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/zewnetrzne/monocypher -Itesty/host/zgodnosc -o $@ testy/host/test_ogloszenie.c \
-		testy/host/zgodnosc/ogloszenie_0123.c $(OGLOSZENIE) \
+		testy/host/zgodnosc/ogloszenie_0123.c testy/host/zgodnosc/ogloszenie_0215.c $(OGLOSZENIE) \
 		src/wspolne/k1_ogloszenie_podpis.c src/wspolne/k1_manifest.c $(MONOCYPHER)
 
 # 0.14.0 step 2a: the Sklep's catalog and its signature, the waiting of an image
-$(OBJ)/test_sklep: testy/host/test_sklep.c $(SKLEP) src/wspolne/k1_sklep_podpis.c $(OGLOSZENIE) $(MANIFEST) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/zewnetrzne/monocypher -o $@ testy/host/test_sklep.c $(SKLEP) \
-		src/wspolne/k1_sklep_podpis.c src/wspolne/k1_manifest.c $(MONOCYPHER)
+# 0.22.0 step 3 (ADR 0090): also against the frozen reader of K1 0.21.5 (testy/host/zgodnosc/)
+$(OBJ)/test_sklep: testy/host/test_sklep.c $(SKLEP) src/wspolne/k1_sklep_podpis.c $(OGLOSZENIE) $(MANIFEST) $(NAGL) testy/host/k1_test_host.h \
+		$(wildcard testy/host/zgodnosc/*) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/zewnetrzne/monocypher -Itesty/host/zgodnosc -o $@ testy/host/test_sklep.c $(SKLEP) \
+		testy/host/zgodnosc/sklep_0215.c src/wspolne/k1_sklep_podpis.c src/wspolne/k1_manifest.c $(MONOCYPHER)
 
 $(OBJ)/test_paczka: testy/host/test_paczka.c src/wspolne/k1_paczka.c $(MANIFEST) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/zewnetrzne/monocypher -o $@ testy/host/test_paczka.c src/wspolne/k1_paczka.c $(MANIFEST)

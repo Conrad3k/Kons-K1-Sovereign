@@ -33,6 +33,11 @@
 #define K1_OGL_TEKST_MAKS 400u
 #define K1_OGL_PACZKA_MAKS (512ull << 20)
 #define K1_OGL_NOWA_LINIA 1u /* flag: a new line of the Linux kernel (the question says so — T3, T11) */
+/* 0.22.0 step 3 (ADR 0090 pkt 8): flag of format 2 only — the announcement of the Beta update branch (download/k1-galaz-beta/…).
+ * The parser takes it; whether it fits the branch K1 listens to, the writing program decides. K1 up to 0.21.x refuses any
+ * announcement with it (an unknown flag), and the frozen reader of 0.12.3 any of format 2. */
+#define K1_OGL_BETA 2u
+#define K1_OGL_FLAGI (K1_OGL_NOWA_LINIA | K1_OGL_BETA)
 /* The chain of releases (0.13.0, ADR 0056): how long an announcement of format 2 is fresh after it was signed (T1), and
  * how long a new version waits on the disk after K1 first saw it before "Zainstaluj" (the owner's D1: A — 20 minutes,
  * the time to stop a release nobody meant: delete it on GitHub, and no laptop installs it). */

@@ -4,6 +4,11 @@ K1_REPO=$(cd "$(dirname "$0")/.." && pwd)
 K1_BUDOWA=${K1_BUDOWA:-$K1_REPO/build}
 K1_WYNIK=$K1_BUDOWA/wynik
 K1_WERSJA=$(cat "$K1_REPO/VERSION")
+# 0.22.0 krok 3 (ADR 0090 pkt 6): gałąź aktualizacji, dla której jest ta budowa — ze zmiennej (CI), domyślnie Główna;
+# Makefile czyta ją z otoczenia (K1_GALAZ_BUDOWY), narzędzie wydania oznacza nią ogłoszenie i katalog Sklepu
+K1_GALAZ=${K1_GALAZ:-glowna}
+case $K1_GALAZ in glowna | beta) ;; *) printf '[k1] BŁĄD: K1_GALAZ: glowna albo beta, nie „%s”\n' "$K1_GALAZ" >&2; exit 1 ;; esac
+export K1_GALAZ
 . "$K1_REPO/jadro/wersja.env"
 K1_JADRO_ZRODLA=$K1_BUDOWA/zrodla/linux-$K1_JADRO_WERSJA
 K1_JADRO_OBJ=$K1_BUDOWA/jadro-obj

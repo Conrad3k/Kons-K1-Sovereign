@@ -111,6 +111,11 @@ src/ ──► build/musl/bin/musl-gcc (static-pie, flagi SPEC §11, _FORTIFY_SO
 ```
 Wynik w `build/wynik/` (+ `SHA256SUMS`, `srodowisko.txt`). Build jest powtarzalny: stały
 `SOURCE_DATE_EPOCH` (data ostatniego commita), stałe dane budowy jądra, `-frandom-seed`.
+**Gałąź budowy** (ADR 0090 pkt 6): zmienna `K1_GALAZ` (`glowna` — domyślnie — albo `beta`; ustawia ją CI, nigdy plik
+w repozytorium) trafia do programów jako `K1_GALAZ_BUDOWY` (0 / 1, `Makefile`, plik `build/gen/galaz` — zmiana gałęzi buduje
+programy od nowa) i do narzędzia wydania (`--galaz`: flaga w ogłoszeniu i katalogu Sklepu, wydanie Beta bez
+`k1-ogloszenie.bin` formatu 1). Powtarzalność sprawdza się dla każdej gałęzi osobno
+(`K1_GALAZ=beta scripts/zbuduj.sh && K1_GALAZ=beta scripts/sprawdz-powtarzalnosc.sh`).
 
 ## Jak startuje system
 

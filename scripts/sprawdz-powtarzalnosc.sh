@@ -1,6 +1,8 @@
 #!/bin/sh
 # Sprawdza powtarzalność builda: buduje wszystko drugi raz w osobnym katalogu (z tym samym
 # SOURCE_DATE_EPOCH) i porównuje sumy SHA-256 wyników. Trwa tyle co pełny build (~3–8 min).
+# Gałąź budowy (0.22.0, ADR 0090) — z K1_GALAZ, jak pierwszy build: sprawdź każdą gałąź osobno
+# (K1_GALAZ=beta scripts/zbuduj.sh && K1_GALAZ=beta scripts/sprawdz-powtarzalnosc.sh).
 . "$(dirname "$0")/wspolne.sh"
 DRUGI=${1:-$K1_BUDOWA/powtorka}
 [ -f "$K1_WYNIK/SHA256SUMS" ] || blad "najpierw scripts/zbuduj.sh"
