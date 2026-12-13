@@ -82,7 +82,8 @@ enum { BLAD_ZLY_OBIEKT = 0, BLAD_ZLA_METODA = 1, BLAD_PAMIEC = 2, BLAD_WEWNETRZN
     X(WYSKAKUJACE, "wyskakujące bez rodzica albo rozmiaru") \
     X(GEOMETRIA, "zła geometria okna") \
     X(CHWYT, "chwyt po pokazaniu") \
-    X(DMABUF, "zły bufor karty")
+    X(DMABUF, "zły bufor karty") \
+    X(IKONA_ROLA, "powierzchnia ma już rolę") /* 0.21.5: the icon of a drag inside the zone */
 #define X_R(n, t) R_##n,
 enum { R_BRAK = 0, K1_REGULY(X_R) R_LICZBA };
 #undef X_R
@@ -351,12 +352,36 @@ void wpis_adres(const char *adres);
 int wpis_czekaj(void);                        /* ms until wpis_krok has a key to give; -1: none */
 void wpis_krok(void);
 struct klient *wejscie_klient_klawiatury(void); /* 0.11.0 step 5: whose window has the keys (NULL: nobody's) */
+int wejscie_przejmij(int32_t *x, int32_t *y); /* 0.21.5: a drag takes the pointer (the left button held); 0, or -1 */
 /* dane.c (0.11.0 step 4): wl_data_device_manager, wl_data_source, wl_data_device, wl_data_offer — files dropped on the
  * window from K1 (an offer of text/uri-list at that point) */
 void dane_upusc(int32_t x, int32_t y, const char *adresy); /* adresy: "file:…\r\nfile:…\r\n" */
 int dane_czekaj(void);                        /* ms until dane_czas has something to do; -1: nothing */
 void dane_czas(void);
 int dane_zaznaczenie(const uint8_t *t, size_t n); /* 0.11.0 step 5: K1's text as the selection of the client with the keys */
+#define ZRODLO_TYPY 16
+struct zrodlo {              /* a wl_data_source of the client */
+    const char *tekst;       /* the best text type it offers (NULL: none) — the clipboard (schowek.c) */
+    char *typy[ZRODLO_TYPY]; /* 0.21.5 (#42): every type it offers, for a drag inside the zone (the first ZRODLO_TYPY) */
+    int n_typow;
+    uint32_t akcje;          /* its set_actions (version 3) */
+};
+struct oferta {              /* a wl_data_offer we made */
+    char *tresc;             /* what receive writes */
+    size_t dl;
+    int tekst;               /* 0.11.0 step 5: K1's text as a selection (else files dropped: text/uri-list) */
+    int przeciaganie;        /* 0.21.5 (#42): 1 — of a drag inside the zone (przeciaganie.c), 2 — of one that is over */
+};
+/* przeciaganie.c (0.21.5, #42): drag and drop inside the zone — the browser's tabs, links */
+enum { PZ_PRZYJMIJ = 1, PZ_AKCJE, PZ_ODBIERZ, PZ_KONIEC };
+int przeciaganie_zacznij(struct klient *k, struct obiekt *urz, struct obiekt *zrodlo); /* 0, or -1: refused */
+int przeciaganie_trwa(void);                  /* the pointer is the drag's */
+void przeciaganie_ruch(int32_t x, int32_t y);
+void przeciaganie_pusc(void);                 /* the left button went up */
+int przeciaganie_oferta(struct obiekt *o, int prosba, const char *mime, uint32_t akcje, uint32_t wolana, int fd);
+void przeciaganie_obiekt_znika(struct obiekt *o);
+void przeciaganie_powierzchnia_znika(const struct powierzchnia *p);
+void przeciaganie_klient_koniec(const struct klient *k);
 /* schowek.c (0.11.0 step 5, ADR 0052 T8): the clipboard in the zone — copies to K1, K1's text at Ctrl+V */
 void schowek_start(const char *gniazdo);     /* the FIFO to the agent next to the socket */
 int schowek_typ_tekstu(const char *mime);    /* a text type we offer and take */

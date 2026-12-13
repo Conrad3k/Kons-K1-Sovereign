@@ -3,7 +3,8 @@
  * agent (otworz.c: "upusc X Y <addresses>" — the copies are in "Z K1" already): the compositor plays the drop at that
  * point for the surface there — an offer of text/uri-list (wl_data_device.data_offer, enter, motion; drop once the client
  * said which actions it takes, or after DROP_MS), and on receive it writes the addresses. A drag started inside the zone
- * (start_drag: a tab, a link) is cancelled at once, as before: nothing leaves the zone that way. The clipboard (0.11.0
+ * (start_drag: a tab, a link) is led by przeciaganie.c since 0.21.5 (#42) — only within the client's own windows:
+ * nothing leaves the zone that way. The clipboard (0.11.0
  * step 5, schowek.c): a source's text types are noted here (offer), its selection goes to schowek.c, and K1's text is
  * offered as a selection of ours. The objects we make (wl_data_offer) have ids from SERWEROWE_ID (protokol.c). */
 #include <fcntl.h>
@@ -18,14 +19,7 @@
 #define AKCJA_KOPIA 1u  /* wl_data_device_manager.dnd_action.copy */
 #define URI_LISTA "text/uri-list"
 
-struct oferta {
-    char *tresc;        /* what receive writes */
-    size_t dl;
-    int tekst;          /* 0.11.0 step 5: K1's text as a selection (else files dropped: text/uri-list) */
-};
-struct zrodlo {
-    const char *tekst;  /* the best text type the browser's source offers (NULL: none) */
-};
+/* struct oferta, struct zrodlo: kompozytor.h (0.21.5: przeciaganie.c uses them too) */
 
 static struct {
     int etap;           /* 0: none, 1: entered (the drop waits), 2: dropped */
@@ -51,15 +45,29 @@ static void ds_oferuje(struct klient *k, struct obiekt *o, union arg *a)
 {
     struct zrodlo *z = o->dane;
     (void)k;
+    if (z != NULL && z->n_typow < ZRODLO_TYPY && (z->typy[z->n_typow] = strdup(a[0].s)) != NULL)
+        z->n_typow++; /* 0.21.5: every type, for a drag inside the zone */
     if (z != NULL && schowek_typ_tekstu(a[0].s) && (z->tekst == NULL || strcmp(a[0].s, "text/plain;charset=utf-8") == 0))
         z->tekst = strcmp(a[0].s, "text/plain;charset=utf-8") == 0 ? "text/plain;charset=utf-8"
                    : strcmp(a[0].s, "UTF8_STRING") == 0              ? "UTF8_STRING"
                                                                       : "text/plain";
 }
 
+static void ds_akcje(struct klient *k, struct obiekt *o, union arg *a)
+{
+    struct zrodlo *z = o->dane;
+    (void)k;
+    if (z != NULL)
+        z->akcje = a[0].u & 7u; /* copy, move, ask */
+}
+
 static void ds_zwolnij(struct obiekt *o)
 {
+    struct zrodlo *z = o->dane;
+    przeciaganie_obiekt_znika(o);
     schowek_zrodlo_znika(o);
+    for (int i = 0; z != NULL && i < z->n_typow; i++)
+        free(z->typy[i]);
     free(o->dane);
     o->dane = NULL;
 }
@@ -93,21 +101,32 @@ static void dd_zaznacz(struct klient *k, struct obiekt *o, union arg *a)
     schowek_zrodlo(a[0].o, z != NULL ? z->tekst : NULL);
 }
 
+/* start_drag: led by przeciaganie.c while the left button is held (0.21.5, #42); the icon gets the role of a drag icon —
+ * never drawn, like the cursor. Refused (no button held, one already on): cancelled at once, as before 0.21.5. */
 static void dd_przeciagnij(struct klient *k, struct obiekt *o, union arg *a)
 {
-    (void)o;
     if (a[0].o != NULL && obiekt_typu(k, a[0].o, IF_DATA_SOURCE, 0) == NULL)
         return;
     if (obiekt_typu(k, a[1].o, IF_SURFACE, 0) == NULL)
         return;
-    if (a[2].o != NULL)
-        obiekt_typu(k, a[2].o, IF_SURFACE, 0);
-    if (a[0].o != NULL)
-        zdarzenie(a[0].o, 2, ""); /* wl_data_source.cancelled: no drag and drop out of the zone's own windows */
+    if (a[2].o != NULL) {
+        struct powierzchnia *p;
+        if (obiekt_typu(k, a[2].o, IF_SURFACE, 0) == NULL)
+            return;
+        p = a[2].o->dane;
+        if (p->rola != ROLA_BRAK && p->rola != ROLA_KURSOR) {
+            blad(k, o, 0, R_IKONA_ROLA); /* wl_data_device.error.role */
+            return;
+        }
+        p->rola = ROLA_KURSOR; /* the drag icon: never drawn */
+    }
+    if (przeciaganie_zacznij(k, o, a[0].o) != 0 && a[0].o != NULL)
+        zdarzenie(a[0].o, 2, ""); /* wl_data_source.cancelled */
 }
 
 static void dd_zwolnij(struct obiekt *o)
 {
+    przeciaganie_obiekt_znika(o);
     for (unsigned i = 0; i < URZ_KLIENTA; i++)
         if (o->klient->urz_danych[i] == o)
             o->klient->urz_danych[i] = NULL;
@@ -120,6 +139,8 @@ static void of_odbierz(struct klient *k, struct obiekt *o, union arg *a)
 {
     struct oferta *of = o->dane;
     (void)k;
+    if (przeciaganie_oferta(o, PZ_ODBIERZ, a[0].s, 0, 0, a[1].h))
+        return; /* 0.21.5: the source writes it (the descriptor is taken) */
     if (of != NULL && of->tekst && schowek_typ_tekstu(a[0].s)) { /* 0.11.0 step 5: K1's text */
         schowek_daj(a[1].h, of->tresc, of->dl);
         return;
@@ -130,9 +151,17 @@ static void of_odbierz(struct klient *k, struct obiekt *o, union arg *a)
     close(a[1].h);
 }
 
+static void of_przyjmij(struct klient *k, struct obiekt *o, union arg *a)
+{
+    (void)k;
+    przeciaganie_oferta(o, PZ_PRZYJMIJ, a[1].s, 0, 0, -1); /* only a drag inside the zone wants to know */
+}
+
 static void of_akcje(struct klient *k, struct obiekt *o, union arg *a)
 {
     (void)k;
+    if (przeciaganie_oferta(o, PZ_AKCJE, NULL, a[0].u, a[1].u, -1))
+        return;
     if ((a[0].u & AKCJA_KOPIA) == 0)
         return;
     zdarzenie(o, 2, "u", AKCJA_KOPIA); /* wl_data_offer.action: copy — the only one (the files stay in Pliki too) */
@@ -143,6 +172,8 @@ static void of_akcje(struct klient *k, struct obiekt *o, union arg *a)
 static void of_koniec(struct klient *k, struct obiekt *o, union arg *a)
 {
     (void)k, (void)a;
+    if (przeciaganie_oferta(o, PZ_KONIEC, NULL, 0, 0, -1))
+        return;
     if (up.oferta == o)
         kloguj("upuszczenie: przeglądarka przyjęła pliki");
 }
@@ -150,6 +181,7 @@ static void of_koniec(struct klient *k, struct obiekt *o, union arg *a)
 static void of_zwolnij(struct obiekt *o)
 {
     struct oferta *of = o->dane;
+    przeciaganie_obiekt_znika(o);
     if (of != NULL)
         free(of->tresc);
     free(of);
@@ -242,10 +274,10 @@ void dane_czas(void)
 static const struct zadanie z_dm[] = { { "create_data_source", "n", dm_zrodlo, 0 },
                                        { "get_data_device", "no", dm_urzadzenie, 0 } };
 static const struct zadanie z_ds[] = { { "offer", "s", ds_oferuje, 0 }, { "destroy", "", nic, 1 },
-                                       { "set_actions", "u", nic, 0 } };
+                                       { "set_actions", "u", ds_akcje, 0 } };
 static const struct zadanie z_dd[] = { { "start_drag", "?oo?ou", dd_przeciagnij, 0 },
                                        { "set_selection", "?ou", dd_zaznacz, 0 }, { "release", "", nic, 1 } };
-static const struct zadanie z_of[] = { { "accept", "u?s", nic, 0 }, { "receive", "sh", of_odbierz, 0 },
+static const struct zadanie z_of[] = { { "accept", "u?s", of_przyjmij, 0 }, { "receive", "sh", of_odbierz, 0 },
                                        { "destroy", "", nic, 1 }, { "finish", "", of_koniec, 0 },
                                        { "set_actions", "uu", of_akcje, 0 } };
 const struct obsluga ob_data_manager = OBSLUGA(z_dm, NULL, NULL);

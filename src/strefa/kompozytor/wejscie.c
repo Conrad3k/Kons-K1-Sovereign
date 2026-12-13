@@ -161,6 +161,7 @@ void wejscie_okno_zmiana(void)
 
 void wejscie_zapomnij(struct powierzchnia *p)
 {
+    przeciaganie_powierzchnia_znika(p);
     if (pod_kursorem == p) {
         pod_kursorem = NULL;
         palce_koniec(&gest, 0, 1); /* gone with its surface: nothing to tell */
@@ -171,6 +172,7 @@ void wejscie_zapomnij(struct powierzchnia *p)
 
 void wejscie_klient_koniec(struct klient *k)
 {
+    przeciaganie_klient_koniec(k);
     if (pod_kursorem != NULL && pod_kursorem->o->klient == k) {
         pod_kursorem = NULL;
         palce_koniec(&gest, 0, 1);
@@ -245,10 +247,15 @@ void wejscie_czas(void)
 static void ruch(void)
 {
     int32_t lx = 0, ly = 0;
-    struct powierzchnia *p = przyciski ? pod_kursorem : scena_pod(kx, ky, &lx, &ly);
+    struct powierzchnia *p;
     struct obiekt *w;
     unsigned i;
     uint32_t s;
+    if (przeciaganie_trwa()) { /* 0.21.5 (#42): the drag's — the target gets enter and motion of the drag instead */
+        przeciaganie_ruch(kx, ky);
+        return;
+    }
+    p = przyciski ? pod_kursorem : scena_pod(kx, ky, &lx, &ly);
     if (przyciski && p != NULL) { /* held: the same surface, coordinates relative to it */
         int32_t sx, sy;
         if (scena_pozycja(p, &sx, &sy))
@@ -271,6 +278,25 @@ static void ruch(void)
     ramka(p);
 }
 
+/* 0.21.5 (#42): a drag starts (start_drag) — only while the left button is held; the surface under the pointer leaves
+ * the pointer (it gets the drag's events now); where the pointer is. 0, or -1. */
+int wejscie_przejmij(int32_t *x, int32_t *y)
+{
+    struct obiekt *w;
+    unsigned i;
+    uint32_t s;
+    if ((przyciski & 1u) == 0 || pod_kursorem == NULL)
+        return -1;
+    palce_stop(1);
+    s = kolejny_serial();
+    KAZDY(wskazniki, pod_kursorem, i, w)
+        zdarzenie(w, 1, "uo", s, pod_kursorem->o); /* wl_pointer.leave */
+    ramka(pod_kursorem);
+    pod_kursorem = NULL;
+    *x = kx, *y = ky;
+    return 0;
+}
+
 /* A popup's surface tree contains p (a click there does not close the popups). */
 static int w_wyskakujacym(const struct powierzchnia *p)
 {
@@ -287,6 +313,14 @@ static void przycisk(int kod, int wartosc)
     unsigned i;
     if (bit == 0 || ((przyciski & bit) != 0) == (wartosc != 0))
         return;
+    if (przeciaganie_trwa()) { /* 0.21.5: no pointer events while a drag goes; the left button up ends it */
+        przyciski = wartosc ? przyciski | bit : przyciski & ~bit;
+        if (bit == 1u && !wartosc)
+            przeciaganie_pusc();
+        if (!przyciski)
+            ruch(); /* the surface under the pointer gets it again */
+        return;
+    }
     if (wartosc)
         palce_stop(1);
     if (wartosc && !przyciski && !w_wyskakujacym(pod_kursorem))
