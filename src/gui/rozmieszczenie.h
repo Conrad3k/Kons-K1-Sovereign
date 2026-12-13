@@ -68,6 +68,11 @@ int rozm_dodaj_blisko(struct rozmieszczenie *r, uint32_t klucz, int kol, int wie
 void rozm_usun_ikone(struct rozmieszczenie *r, uint32_t klucz);
 /* Moves the icon of `klucz` to a cell; an icon already there takes the cell it left. */
 void rozm_przenies_ikone(struct rozmieszczenie *r, uint32_t klucz, int kol, int wiersz);
+/* 0.21.5 (#22): the icons `klucze` (n of them) moved together by `dk` columns and `dw` rows — all or none: each new cell
+ * inside kolumn × wierszy and not taken by an icon outside the group. rozm_grupa_mozna: 1 if so (nothing changes);
+ * rozm_przenies_grupe: 1 moved, 0 nothing moved. */
+int rozm_grupa_mozna(const struct rozmieszczenie *r, const uint32_t *klucze, int n, int dk, int dw, int kolumn, int wierszy);
+int rozm_przenies_grupe(struct rozmieszczenie *r, const uint32_t *klucze, int n, int dk, int dw, int kolumn, int wierszy);
 /* The files of Pulpit (0.8.2 step 6, L19): the `n` keys (ROZM_PLIK + entry, in the order of the list) without an
  * icon get the first free cells. When not all fit, the last free cell (column by column) stays free for "Jeszcze n"
  * — with no free cell at all, the icon of the file in the last such cell leaves it. How many files have no icon (0:

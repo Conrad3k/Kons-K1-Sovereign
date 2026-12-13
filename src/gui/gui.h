@@ -251,6 +251,11 @@ void pulpit_loguj(void);    /* "ikony na pulpicie": where each icon is (the test
 int pulpit_kolumn(void);
 int pulpit_wierszy(void);
 int pulpit_komorka(int32_t x, int32_t y, int *kol, int *wiersz); /* the cell under (x, y): 1 inside the grid */
+/* pulpit_zazn.c — many icons selected (0.21.5, #22): what their menu needs */
+int zazn_plikow(int *folderow); /* selected files of Pulpit (folders among them; NULL: not counted) */
+int zazn_aplikacji(void);       /* selected icons of applications and zones */
+void zazn_do_kosza(void);       /* "Przenieś do Kosza": every selected file */
+void zazn_usun_z_pulpitu(char *co, size_t n); /* "Usuń z pulpitu": the icons of applications and zones; what was done */
 
 /* pliki.c: what an icon shows and does, whatever it is (an application, Kosz, a file — rozmieszczenie.h keys; and
  * "Jeszcze n" — the files of Pulpit that did not fit, never saved, 0.8.2 step 6) */
@@ -260,6 +265,7 @@ void pliki_dopasuj(void); /* the icons follow the files (again after "Ułóż ik
 /* A file dropped on Kosz or a folder of Pulpit (0.8.2 step 6): DOK_KOSZ / DOK_PRZENIES; skarbiec's refusal: the window
  * of a question or a refusal at (x, y) on the screen. */
 void plik_przenies(uint32_t klucz, uint32_t folder_klucz, int32_t x, int32_t y);
+void plik_przenies_grupe(const uint32_t *klucze, int n, uint32_t folder_klucz, int32_t x, int32_t y); /* 0.21.5 */
 int plik_typ(uint32_t klucz, int *folder);               /* a file's type (0: not a file; *folder: 1 for a folder) */
 void plik_do_sesji(uint32_t klucz, int strefa, int otworz); /* 0.11.0 step 3: "Wyślij do", a session in "Otwórz za pomocą" */
 void plik_otworz_w(uint32_t klucz, int apl);             /* "Otwórz za pomocą": skarbiec gives it the file (ADR 0030) */
@@ -276,7 +282,7 @@ void pliki_nowy_folder(int kol, int wiersz); /* 0.18.0: "Nowy folder" in Pulpit,
 int kosz_pelny(void);
 
 /* kontekst.c */
-enum { K_PULPIT = 1, K_IKONA, K_PASEK, K_MENU, K_KOMUNIKAT, K_OKIENKO, K_WLASNE };
+enum { K_PULPIT = 1, K_IKONA, K_PASEK, K_MENU, K_KOMUNIKAT, K_OKIENKO, K_WLASNE, K_ZAZNACZONE /* 0.21.5 */ };
 /* the panel: the menu and its submenu side by side — or the window switcher (przelacznik.c: PRZEL_KOLUMN tiles in a
  * row, PRZEL_WIERSZY rows), whichever is larger */
 #define PRZEL_KAF_W 120
