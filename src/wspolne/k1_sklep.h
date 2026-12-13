@@ -12,7 +12,8 @@
  *    4 format 1            32 the base image the images fit (T6): the root hash of its dm-verity tree, 32 bytes — an
  *    8 version (u32) of the  image built for another base waits until K1 has that base (an update of K1)
  *      release that holds  64 signed bytes dl (u32) = 128 + n·128
- *      the images          68..127 zeros
+ *      the images          68 flags (u32, K1_SKLEP_*; zeros up to 0.21.x — K1 of then refuses any other)
+ *                          72..127 zeros
  *   12 entries n (u32, 0..K1_SKLEP_MAKS)
  *   16 signed at (u64, s, not 0)
  *  128 n entries of 128 bytes: the zone's number (u32, 1..255, each greater than the one before), the line's length
@@ -37,6 +38,11 @@
 #define K1_SKLEP_LINIA_MAKS 120u
 #define K1_SKLEP_BAJTY_MAKS (K1_SKLEP_NAGLOWEK + K1_SKLEP_MAKS * K1_SKLEP_WPIS + 64u)
 #define K1_SKLEP_PLIK "k1-sklep.bin"
+/* 0.22.0 step 3 (ADR 0090 pkt 8): the catalog of the Beta update branch (download/k1-galaz-beta/k1-sklep.bin) — its
+ * images fit the Beta's base image. The parser takes it; whether it fits the branch K1 listens to, the writing program
+ * decides. */
+#define K1_SKLEP_BETA 1u
+#define K1_SKLEP_FLAGI K1_SKLEP_BETA
 
 struct k1_sklep_wpis {
     uint32_t nr;                          /* the zone's number (its row in K1_STREFY) */
@@ -50,6 +56,7 @@ struct k1_sklep {
     uint64_t podpisano; /* s */
     uint8_t klucz_id[8];
     uint8_t baza[32];   /* the base image's compatibility (ADR 0073: scripts/zgodnosc-bazy.py; root hash before) */
+    uint32_t flagi;     /* K1_SKLEP_* */
     uint32_t n, dl;
     struct k1_sklep_wpis w[K1_SKLEP_MAKS];
 };

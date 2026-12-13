@@ -131,7 +131,7 @@ z main.
          robot, przeniesienie, wyrzucenie); SLOWNIK (gałąź, gałąź Główna, gałąź Beta, wydanie Beta, przeniesienie do
          Głównej, wyrzucenie Bety, wydanie powrotu, drzwi w jedną stronę, wspólny licznik numerów); ADR 0046 i 0047 —
          dopiski `[korekta: ADR 0090]`. Nowe zasady pracy w AGENTS.md i skillu zapisane jako „od kroku 9”.
-  [ ] 3. Formaty: gałąź w ogłoszeniu i katalogu Sklepu.
+  [x] 3. Formaty: gałąź w ogłoszeniu i katalogu Sklepu.
          - `K1_OGL_BETA` w flagach ogłoszenia; `k1_ogloszenie_czytaj` przyjmuje ją, decyzję „czy ta gałąź” podejmuje
            program zapisujący; katalog Sklepu — gałąź według L2 (rozstrzygnięte w ADR 0090 pkt 8: pole flag w bajtach
            68–71 nagłówka, dotąd zarezerwowane zera — `K1_SKLEP_BETA`; format 1 zostaje, K1 do 0.21.x odrzuca).

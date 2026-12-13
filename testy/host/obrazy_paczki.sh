@@ -9,6 +9,8 @@
 #                odswiezone.bin — to samo podpisane 6 dni później (wydanie odswiez)
 #   obcy.bin     to samo ogłoszenie podpisane innym kluczem; stare.bin — ogłoszenie wersji 0.10.8
 #   inna.k1a, inna.bin   wydanie 0.11.0 z miejscami po 129 MiB (0.10.9 krok 4b: inny układ niż dysk — odmowa)
+#   beta.bin     0.22.0 krok 3 (ADR 0090): ogloszenie.bin jako ogłoszenie gałęzi Beta (wydanie na-bete; to samo daje
+#                --galaz beta ogloszenie); sklep.bin, sklep-beta.bin — katalog Sklepu 0.11.0 gałęzi Głównej i Beta
 # Użycie: obrazy_paczki.sh KATALOG BUDOWA_OBJ (podpisz i wydanie są w BUDOWA_OBJ)
 set -eu
 OUT=$1 OBJ=$2
@@ -73,6 +75,37 @@ nie "$OBJ/wydanie" odswiez "$OUT/ogloszenie.bin" 1794900000 "$Z/x.bin"
 nie "$OBJ/wydanie" odswiez "$OUT/obcy.bin" $((1795000000 + 86400)) "$Z/x.bin"
 nie "$OBJ/wydanie" odswiez "$OUT/ogloszenie1.bin" $((1795000000 + 86400)) "$Z/x.bin"
 nie env K1_KLUCZ_PODPISU= "$OBJ/wydanie" odswiez "$OUT/ogloszenie.bin" $((1795000000 + 86400)) "$Z/x.bin"
+# 0.22.0 step 3 (ADR 0090 pkt 8): the Beta branch. The Main branch's announcement signed again as the Beta's is the same,
+# byte for byte, as one built for the Beta (no format 1 then); "Ogłoszenie dnia" keeps the flag
+flaga() { od -An -tu4 -j "$2" -N4 "$1" | tr -d ' '; } # flaga PLIK PRZESUNIĘCIE — the flags (u32)
+"$OBJ/wydanie" na-bete "$OUT/ogloszenie.bin" 1795000000 "$OUT/beta.bin" >/dev/null
+"$OBJ/wydanie" --galaz beta ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 - "$Z/beta2.bin" >/dev/null
+cmp -s "$OUT/beta.bin" "$Z/beta2.bin" || { echo "obrazy_paczki: na-bete i --galaz beta — różne ogłoszenia" >&2; exit 1; }
+"$OBJ/wydanie" --galaz glowna ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 "$Z/g1.bin" "$Z/g2.bin" >/dev/null
+cmp -s "$OUT/ogloszenie.bin" "$Z/g2.bin" || { echo "obrazy_paczki: --galaz glowna zmienia ogłoszenie" >&2; exit 1; }
+"$OBJ/wydanie" odswiez "$OUT/beta.bin" $((1795000000 + 86400)) "$Z/beta3.bin" >/dev/null
+[ "$(flaga "$OUT/beta.bin" 12)" = 2 ] && [ "$(flaga "$Z/beta3.bin" 12)" = 2 ] && [ "$(flaga "$OUT/ogloszenie.bin" 12)" = 0 ] ||
+    { echo "obrazy_paczki: flaga gałęzi Beta w ogłoszeniu" >&2; exit 1; }
+nie "$OBJ/wydanie" na-bete "$OUT/beta.bin" $((1795000000 + 86400)) "$Z/x.bin"        # the Beta's already
+nie "$OBJ/wydanie" na-bete "$OUT/ogloszenie1.bin" $((1795000000 + 86400)) "$Z/x.bin" # format 1
+nie "$OBJ/wydanie" na-bete "$OUT/obcy.bin" $((1795000000 + 86400)) "$Z/x.bin"        # another key's
+nie "$OBJ/wydanie" na-bete "$OUT/ogloszenie.bin" 1794900000 "$Z/x.bin"               # earlier
+nie env K1_KLUCZ_PODPISU= "$OBJ/wydanie" na-bete "$OUT/ogloszenie.bin" $((1795000000 + 86400)) "$Z/x.bin"
+nie "$OBJ/wydanie" na-bete "$OUT/paczka.k1a" $((1795000000 + 86400)) "$Z/x.bin"     # neither of the two
+nie "$OBJ/wydanie" --galaz beta ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 "$Z/x1.bin" "$Z/x.bin" # format 1
+nie "$OBJ/wydanie" --galaz glowna ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 - "$Z/x.bin"
+nie "$OBJ/wydanie" --galaz nocna ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 - "$Z/x.bin"
+nie "$OBJ/wydanie" --galaz beta odswiez "$OUT/ogloszenie.bin" $((1795000000 + 86400)) "$Z/x.bin"
+# the Sklep's catalog of 0.11.0 (no applications) for both branches, the same ways
+printf '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff' > "$Z/baza"
+"$OBJ/wydanie" sklep 0.11.0 "$Z/baza" 1795000000 "$OUT/sklep.bin" >/dev/null
+"$OBJ/wydanie" na-bete "$OUT/sklep.bin" 1795000000 "$OUT/sklep-beta.bin" >/dev/null
+"$OBJ/wydanie" --galaz beta sklep 0.11.0 "$Z/baza" 1795000000 "$Z/sklep2.bin" >/dev/null
+cmp -s "$OUT/sklep-beta.bin" "$Z/sklep2.bin" || { echo "obrazy_paczki: na-bete i --galaz beta — różne katalogi" >&2; exit 1; }
+"$OBJ/wydanie" odswiez-sklep "$OUT/sklep-beta.bin" $((1795000000 + 86400)) "$Z/sklep3.bin" >/dev/null
+[ "$(flaga "$OUT/sklep-beta.bin" 68)" = 1 ] && [ "$(flaga "$Z/sklep3.bin" 68)" = 1 ] && [ "$(flaga "$OUT/sklep.bin" 68)" = 0 ] ||
+    { echo "obrazy_paczki: flaga gałęzi Beta w katalogu" >&2; exit 1; }
+nie "$OBJ/wydanie" na-bete "$OUT/sklep-beta.bin" $((1795000000 + 86400)) "$Z/x.bin"
 # an announcement of 0.10.8: the package's header names another version — built from a slot of that version
 slot "$Z/stara-a.img" 0.10.8 8; efi "$Z/stara.img" "$Z/stara-a.img" "$Z/pusty.img" 3
 "$OBJ/wydanie" paczka "$Z/stara.img" "$Z/stara.k1a" >/dev/null

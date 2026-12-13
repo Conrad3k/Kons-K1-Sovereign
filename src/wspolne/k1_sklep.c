@@ -38,8 +38,10 @@ int k1_sklep_czytaj(const uint8_t *b, size_t n, struct k1_sklep *s)
     memcpy(s->klucz_id, b + 24, 8);
     memcpy(s->baza, b + 32, 32);
     s->dl = k1_c32(b + 64);
+    s->flagi = k1_c32(b + 68);
     if (s->wersja == 0 || s->wersja > 0xffffffu || s->n > K1_SKLEP_MAKS || s->podpisano == 0 ||
-        s->dl != K1_SKLEP_NAGLOWEK + s->n * K1_SKLEP_WPIS || (size_t)s->dl + 64 != n || !zera(b, 68, K1_SKLEP_NAGLOWEK))
+        (s->flagi & ~K1_SKLEP_FLAGI) != 0 || s->dl != K1_SKLEP_NAGLOWEK + s->n * K1_SKLEP_WPIS ||
+        (size_t)s->dl + 64 != n || !zera(b, 72, K1_SKLEP_NAGLOWEK))
         goto zle;
     for (i = 0; i < s->n; i++) {
         const uint8_t *p = b + K1_SKLEP_NAGLOWEK + (size_t)i * K1_SKLEP_WPIS;
@@ -62,7 +64,8 @@ size_t k1_sklep_zbuduj(struct k1_sklep *s, uint8_t *b, size_t maks)
 {
     uint32_t i;
     size_t dl = K1_SKLEP_NAGLOWEK + (size_t)s->n * K1_SKLEP_WPIS;
-    if (s->wersja == 0 || s->wersja > 0xffffffu || s->n > K1_SKLEP_MAKS || s->podpisano == 0 || maks < dl + 64)
+    if (s->wersja == 0 || s->wersja > 0xffffffu || s->n > K1_SKLEP_MAKS || s->podpisano == 0 ||
+        (s->flagi & ~K1_SKLEP_FLAGI) != 0 || maks < dl + 64)
         return 0;
     for (i = 0; i < s->n; i++)
         if (!wpis_dobry(&s->w[i], i > 0 ? s->w[i - 1].nr : 0))
@@ -76,6 +79,7 @@ size_t k1_sklep_zbuduj(struct k1_sklep *s, uint8_t *b, size_t maks)
     memcpy(b + 24, s->klucz_id, 8);
     memcpy(b + 32, s->baza, 32);
     k1_z32(b + 64, (uint32_t)dl);
+    k1_z32(b + 68, s->flagi);
     for (i = 0; i < s->n; i++) {
         uint8_t *p = b + K1_SKLEP_NAGLOWEK + (size_t)i * K1_SKLEP_WPIS;
         k1_z32(p, s->w[i].nr);

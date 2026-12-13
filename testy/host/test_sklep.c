@@ -4,7 +4,9 @@
  * image), a NUL inside the line, bytes after the line, reserved bytes, too many entries; fresh for 7 days (a time ahead
  * counts as fresh); the base image's hash; the waiting of an image (ADR 0056 D1: A): a new line waits 20 minutes from
  * when K1 saw it, the same line after that is confirmed, a changed line waits again, a withdrawn one is forgotten, a
- * clock that went back does not confirm. */
+ * clock that went back does not confirm. 0.22.0 step 3 (ADR 0090 pkt 8): the flag of the Beta branch (bytes 68–71) read
+ * back; NEGATIVE: an unknown flag; the frozen reader of K1 0.21.5 (testy/host/zgodnosc/) reads a catalog of the Main branch
+ * and refuses one of the Beta branch. */
 #include <string.h>
 
 #include "k1_komunikat.h"
@@ -13,6 +15,7 @@
 #include "k1_sklep.h"
 #include "k1_sklep_podpis.h"
 #include "k1_test_host.h"
+#include "sklep_0215.h"
 #include "monocypher.h"
 
 #define LINIA_A "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 768 3158016 0\n"
@@ -38,6 +41,8 @@ static void wpis(struct k1_sklep *s, uint32_t nr, const char *linia)
     memcpy(w->linia, linia, w->dl);
 }
 
+static uint32_t flagi; /* of the catalog zbuduj makes */
+
 /* a catalog of release 0.14.0 with two entries, signed by `klucz` (NULL: unsigned); its bytes */
 static size_t zbuduj(uint8_t *b, size_t maks, const uint8_t *klucz_tajny, const uint8_t *klucz_pub)
 {
@@ -53,6 +58,7 @@ static size_t zbuduj(uint8_t *b, size_t maks, const uint8_t *klucz_tajny, const 
         k1_klucz_id(klucz_pub, s.klucz_id);
     wpis(&s, 6, LINIA_A);
     wpis(&s, 7, LINIA_B);
+    s.flagi = flagi;
     n = k1_sklep_zbuduj(&s, b, maks);
     if (n > 0)
         k1_sklep_podpisz(b, n, klucz_tajny);
@@ -67,7 +73,7 @@ static void czytanie(void)
     const struct k1_sklep_wpis *w;
     EXPECT(n == K1_SKLEP_NAGLOWEK + 2 * K1_SKLEP_WPIS + 64);
     EXPECT(k1_sklep_czytaj(b, n, &s) == 0);
-    EXPECT(s.wersja == 0x000e00 && s.podpisano == 1800000000 && s.n == 2 && s.dl == n - 64);
+    EXPECT(s.wersja == 0x000e00 && s.podpisano == 1800000000 && s.n == 2 && s.dl == n - 64 && s.flagi == 0);
     EXPECT(k1_sklep_ta_sama_baza(BAZA, s.baza) && !k1_sklep_ta_sama_baza(LINIA_A, s.baza));
     w = k1_sklep_wpis(&s, 6);
     EXPECT(w != NULL && strcmp(w->linia, LINIA_A) == 0 && w->o.bloki == 768 && w->o.bajty == 3158016);
@@ -107,6 +113,8 @@ static void negatywne(void)
     EXPECT(zle_po_zmianie(b, n, 16, 0) && zle_po_zmianie(b, n, 20, 0) == 0); /* signed at 0; its high half may be 0 */
     EXPECT(zle_po_zmianie(b, n, 64, (uint32_t)(n - 60))); /* dl */
     EXPECT(zle_po_zmianie(b, n, 100, 1));            /* reserved */
+    EXPECT(zle_po_zmianie(b, n, 72, 1));             /* reserved, right after the flags */
+    EXPECT(zle_po_zmianie(b, n, 68, 2));             /* an unknown flag */
     EXPECT(zle_po_zmianie(b, n, w2, 6));             /* the same zone twice */
     EXPECT(zle_po_zmianie(b, n, w2, 5));             /* out of order */
     EXPECT(zle_po_zmianie(b, n, w1, 0));             /* zone 0 */
@@ -190,6 +198,27 @@ static void spis_mozna(void)
     EXPECT(!k1_sklep_spis_mozna(3));
 }
 
+/* 0.22.0 step 3 (ADR 0090 pkt 8): the catalog of the Beta branch — its flag read back and signed; K1 0.21.5 (its reader,
+ * frozen) reads the Main branch's catalog as before and refuses the Beta's. */
+static void galaz(void)
+{
+    static uint8_t b[K1_SKLEP_BAJTY_MAKS];
+    struct k1_sklep s, t;
+    static struct sklep0215 r;
+    size_t n = zbuduj(b, sizeof b, tajny, pub);
+    EXPECT(n > 0 && sklep0215_czytaj(b, n, &r) == 0 && r.n == 2 && r.wersja == 0x000e00 &&
+           strcmp(r.w[0].linia, LINIA_A) == 0);
+    flagi = K1_SKLEP_BETA;
+    n = zbuduj(b, sizeof b, tajny, pub);
+    flagi = 0;
+    EXPECT(n > 0 && k1_sklep_czytaj(b, n, &s) == 0 && s.flagi == K1_SKLEP_BETA && s.n == 2 &&
+           k1_sklep_sprawdz_podpis(b, n, pub) == 0);
+    EXPECT(b[68] == 1 && sklep0215_czytaj(b, n, &r) != 0); /* NEGATIVE: K1 up to 0.21.x never takes it */
+    memset(&t, 0, sizeof t);
+    t.wersja = 1, t.podpisano = 1, t.flagi = 2;
+    EXPECT(k1_sklep_zbuduj(&t, b, sizeof b) == 0); /* NEGATIVE: an unknown flag is not built */
+}
+
 int main(void)
 {
     spis_mozna();
@@ -198,5 +227,6 @@ int main(void)
     czytanie();
     negatywne();
     swiezosc();
+    galaz();
     return K1_TEST_KONIEC("test_sklep");
 }

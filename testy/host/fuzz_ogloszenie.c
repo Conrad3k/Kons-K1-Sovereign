@@ -22,6 +22,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         if ((o.format != 1 && o.format != 2) || (o.format == 2) != (o.podpisano != 0) ||
             (o.format == 1 && k1_ogl_swieze(&o, o.czas)))
             abort(); /* 0.13.0: format 2 always has the time of signing, format 1 never; format 1 is never fresh */
+        if ((o.flagi & ~K1_OGL_FLAGI) != 0 || (o.format == 1 && (o.flagi & K1_OGL_BETA) != 0))
+            abort(); /* 0.22.0 (ADR 0090): known flags only, the Beta branch's in format 2 only */
         {
             static uint8_t b[K1_OGL_MAKS];
             if (k1_ogloszenie_zbuduj(&o, b, sizeof b) != (size_t)o.dl || memcmp(b, data, o.dl) != 0)

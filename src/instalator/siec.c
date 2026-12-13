@@ -39,6 +39,8 @@ int siec_ogl_dobre(const uint8_t *b, size_t n, int test, struct k1_ogloszenie *o
 {
     if (k1_ogloszenie_czytaj(b, n, o) != 0)
         return 0;
+    if (o->flagi & K1_OGL_BETA)
+        return 0; /* ADR 0090: K1 listens to the Main branch (the choice of the branch: plan 0.22.0 step 4) */
     if (K1_KLUCZ_JEST)
         return k1_ogloszenie_sprawdz_podpis(b, n, k1_klucz_publiczny) == 0;
     return test; /* a developer build: only in the test of updates */
@@ -230,7 +232,7 @@ static int przyjmij(const uint8_t *b, ssize_t n, int test, struct k1_ogloszenie 
         return 0;
     }
     if (!siec_ogl_dobre(b, (size_t)m, test, o) || o->format != 2) {
-        k1_log(TAG, "ogłoszenie wydania: %zd B, ODRZUCONE (podpis albo format)", m);
+        k1_log(TAG, "ogłoszenie wydania: %zd B, ODRZUCONE (podpis, format albo gałąź)", m);
         *flagi |= K1_SIEC_FL_OGL_ZLE;
         return 0;
     }
@@ -429,6 +431,10 @@ static int sklep(int test)
     if (K1_KLUCZ_JEST ? k1_sklep_sprawdz_podpis(b, (size_t)m, k1_klucz_publiczny) != 0 : !test) {
         k1_log(TAG, "katalog Sklepu: %zd B, ODRZUCONY (podpis)", m);
         return K1_INST_BLAD_PODPIS;
+    }
+    if (s.flagi & K1_SKLEP_BETA) { /* ADR 0090: K1 listens to the Main branch (the choice: plan 0.22.0 step 4) */
+        k1_log(TAG, "katalog Sklepu: gałęzi Beta — K1 słucha gałęzi Głównej, nie biorę go");
+        return K1_INST_BLAD_ZRODLO;
     }
     teraz = https != 0 ? teraz_wg(https) : 0; /* N4: only the HTTPS server's time says "fresh" */
     if (!k1_sklep_swiezy(&s, teraz)) {

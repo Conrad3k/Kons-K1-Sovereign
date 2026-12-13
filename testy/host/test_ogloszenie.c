@@ -5,7 +5,9 @@
  * (k1_ogl_wybierz): only versions newer than the running one, fixes in a row as one line, "oraz wcześniejsze". 0.13.0
  * (ADR 0056): format 2 with its signed time of signing, fresh for 7 days; NEGATIVE: format 2 without the time, format 1
  * with one, format 3; format 1 of this build read field by field by the frozen reader of K1 0.12.3, format 2 refused by
- * it (testy/host/zgodnosc/). */
+ * it (testy/host/zgodnosc/). 0.22.0 step 3 (ADR 0090 pkt 8): the flag of the Beta branch in format 2 read back; NEGATIVE:
+ * in format 1 (neither built nor read), an unknown flag; the frozen reader of K1 0.21.5 reads an announcement of the Main
+ * branch and refuses one of the Beta branch, the frozen reader of 0.12.3 a format 1 with it. */
 #include <stdio.h>
 #include <string.h>
 
@@ -13,6 +15,7 @@
 #include "k1_ogloszenie.h"
 #include "k1_ogloszenie_podpis.h"
 #include "ogloszenie_0123.h"
+#include "ogloszenie_0215.h"
 #include "k1_test_host.h"
 #include "monocypher.h"
 
@@ -142,7 +145,7 @@ static void zasady(void)
     o.opis[1].rodzaj = 3;
     EXPECT(k1_ogloszenie_zbuduj(&o, b, sizeof b) == 0);
     wzor(&o);
-    o.flagi = 2; /* reserved */
+    o.flagi = 4; /* reserved */
     EXPECT(k1_ogloszenie_zbuduj(&o, b, sizeof b) == 0);
     wzor(&o);
     o.paczka_bajty = K1_OGL_PACZKA_MAKS + 1;
@@ -259,6 +262,44 @@ static void zgodnosc(void)
     EXPECT(n > 0 && ogl0123_czytaj(b, n, &r) != 0);
 }
 
+/* 0.22.0 step 3 (ADR 0090 pkt 8): the Beta branch's flag — format 2 only, and K1 0.21.5 refuses it. */
+static void galaz(void)
+{
+    static uint8_t b[K1_OGL_MAKS];
+    static struct k1_ogloszenie o, r;
+    static struct ogl0215 r21;
+    static struct ogl0123 r12;
+    size_t n;
+    wzor(&o);
+    o.format = 2;
+    o.podpisano = 1795719669ull;
+    o.flagi = K1_OGL_NOWA_LINIA;
+    n = zbuduj(&o, tajny, b);
+    EXPECT(n > 0 && ogl0215_czytaj(b, n, &r21) == 0 && r21.wersja == o.wersja && r21.flagi == K1_OGL_NOWA_LINIA);
+    o.flagi = K1_OGL_BETA | K1_OGL_NOWA_LINIA;
+    n = zbuduj(&o, tajny, b);
+    EXPECT(n > 0 && k1_ogloszenie_czytaj(b, n, &r) == 0 && r.flagi == (K1_OGL_BETA | K1_OGL_NOWA_LINIA) &&
+           r.format == 2 && k1_ogloszenie_sprawdz_podpis(b, n, pub) == 0);
+    EXPECT(ogl0215_czytaj(b, n, &r21) != 0); /* NEGATIVE: K1 up to 0.21.x never takes it */
+    EXPECT(ogl0123_czytaj(b, n, &r12) != 0);
+    wzor(&o);
+    o.flagi = K1_OGL_BETA;
+    EXPECT(k1_ogloszenie_zbuduj(&o, b, sizeof b) == 0); /* NEGATIVE: not in format 1 */
+    o.flagi = 0;
+    n = zbuduj(&o, tajny, b);
+    b[12] = (uint8_t)K1_OGL_BETA; /* format 1 with the flag, made by hand */
+    EXPECT(n > 0 && k1_ogloszenie_czytaj(b, n, &r) != 0 && ogl0123_czytaj(b, n, &r12) != 0);
+    wzor(&o);
+    o.format = 2;
+    o.podpisano = 1795719669ull;
+    o.flagi = 8; /* NEGATIVE: unknown */
+    EXPECT(k1_ogloszenie_zbuduj(&o, b, sizeof b) == 0);
+    o.flagi = 0;
+    n = zbuduj(&o, tajny, b);
+    b[12] = 8;
+    EXPECT(n > 0 && k1_ogloszenie_czytaj(b, n, &r) != 0);
+}
+
 int main(void)
 {
     klucze();
@@ -268,5 +309,6 @@ int main(void)
     wybor();
     format2();
     zgodnosc();
+    galaz();
     return K1_TEST_KONIEC("test_ogloszenie");
 }

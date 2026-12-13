@@ -20,6 +20,13 @@
  *                                               number NR and the file LINIA with its image's line (strefa-*.img.linia)
  *   wydanie odswiez-sklep WE CZAS WYJSCIE        the catalog in WE, signed by this very key, signed again at CZAS (the
  *                                               daily workflow, as odswiez)
+ *   wydanie na-bete WE CZAS WYJSCIE              0.22.0 step 3 (ADR 0090 pkt 8, 11): the announcement of format 2 or the
+ *                                               catalog in WE — a release of the Main branch, signed by this very key —
+ *                                               signed again at CZAS as the Beta branch's (its flag set, nothing else
+ *                                               changes): the Beta branch then names that release
+ *   wydanie --galaz beta ogloszenie|sklep …       0.22.0 step 3: the files of a release of the Beta branch (the flag in
+ *                                               the signed part); the announcement of format 1 is not made (WYJSCIE "-":
+ *                                               K1 up to 0.12.x has no branches). --galaz glowna (the default): as before
  *
  * Every text is checked as K1 checks it (k1_ogl_tekst_dobry): what K1 would refuse is not signed. The key:
  * K1_KLUCZ_PODPISU (klucz.c); without it the announcement is unsigned (a developer build — K1 takes it only in the
@@ -42,6 +49,7 @@
 #include "monocypher.h"
 
 static uint8_t buf[1u << 20];
+static int beta; /* --galaz beta */
 
 static int czytaj(int fd, void *b, size_t n, uint64_t od)
 {
@@ -230,16 +238,20 @@ static int ogloszenie(const char *plik, const char *plik_opisow, const char *cza
     memset(&o, 0, sizeof o);
     k1_sha256_koniec(&c, o.sha256);
     o.wersja = p.wersja;
-    o.flagi = nowa_linia ? K1_OGL_NOWA_LINIA : 0;
+    o.flagi = (nowa_linia ? K1_OGL_NOWA_LINIA : 0) | (beta ? K1_OGL_BETA : 0);
     memcpy(o.wydanie, p.slot.wydanie, sizeof o.wydanie);
     o.paczka_bajty = (uint64_t)rozm;
     o.czas = strtoull(czas, NULL, 10);
     if (opisy(plik_opisow, &o) != 0)
         return 1;
+    if (beta != (strcmp(wyjscie, "-") == 0)) {
+        fprintf(stderr, "wydanie ogloszenie: format 1 tylko dla gałęzi Głównej (Beta: WYJSCIE \"-\")\n");
+        return 1;
+    }
     jest = klucze(tajny, pub);
     if (jest)
         k1_klucz_id(pub, o.klucz_id);
-    r = zapisz_ogloszenie(&o, jest, tajny, pub, wyjscie);
+    r = beta ? 0 : zapisz_ogloszenie(&o, jest, tajny, pub, wyjscie);
     o.format = 2; /* 0.13.0: the same, signed at the release time — the daily workflow signs it again later */
     o.podpisano = o.czas;
     if (r == 0)
@@ -249,8 +261,9 @@ static int ogloszenie(const char *plik, const char *plik_opisow, const char *cza
 }
 
 /* 0.13.0 (ADR 0056, "Ogłoszenie dnia"): the announcement of format 2 signed again at `czas`. Only with the key, only one
- * this key signed: the workflow never signs what it did not make. */
-static int odswiez(const char *plik, const char *czas, const char *wyjscie)
+ * this key signed: the workflow never signs what it did not make. 0.22.0 (na_bete): an announcement of the Main branch
+ * signed again as the Beta branch's — never one that is the Beta's already. */
+static int odswiez(const char *plik, const char *czas, const char *wyjscie, int na_bete)
 {
     static uint8_t b[K1_OGL_MAKS + 1];
     static struct k1_ogloszenie o;
@@ -278,6 +291,13 @@ static int odswiez(const char *plik, const char *czas, const char *wyjscie)
         crypto_wipe(tajny, sizeof tajny);
         return 1;
     }
+    if (na_bete && (o.flagi & K1_OGL_BETA) != 0) {
+        fprintf(stderr, "wydanie na-bete: %s jest już ogłoszeniem gałęzi Beta — nic nie podpisuję\n", plik);
+        crypto_wipe(tajny, sizeof tajny);
+        return 1;
+    }
+    if (na_bete)
+        o.flagi |= K1_OGL_BETA;
     o.podpisano = c;
     r = zapisz_ogloszenie(&o, 1, tajny, pub, wyjscie);
     crypto_wipe(tajny, sizeof tajny);
@@ -352,6 +372,7 @@ static int sklep(int argc, char **argv)
         fprintf(stderr, "wydanie sklep: za dużo aplikacji albo numer bez linii\n");
         return 1;
     }
+    s.flagi = beta ? K1_SKLEP_BETA : 0;
     jest = klucze(tajny, pub);
     if (jest)
         k1_klucz_id(pub, s.klucz_id);
@@ -360,8 +381,8 @@ static int sklep(int argc, char **argv)
     return r;
 }
 
-/* the catalog signed again at `czas` — as odswiez: only one this key signed, never earlier */
-static int odswiez_sklep(const char *plik, const char *czas, const char *wyjscie)
+/* the catalog signed again at `czas` — as odswiez: only one this key signed, never earlier; na_bete as odswiez */
+static int odswiez_sklep(const char *plik, const char *czas, const char *wyjscie, int na_bete)
 {
     static uint8_t b[K1_SKLEP_BAJTY_MAKS + 1];
     static struct k1_sklep s;
@@ -383,25 +404,60 @@ static int odswiez_sklep(const char *plik, const char *czas, const char *wyjscie
         crypto_wipe(tajny, sizeof tajny);
         return 1;
     }
+    if (na_bete && (s.flagi & K1_SKLEP_BETA) != 0) {
+        fprintf(stderr, "wydanie na-bete: %s jest już katalogiem gałęzi Beta — nic nie podpisuję\n", plik);
+        crypto_wipe(tajny, sizeof tajny);
+        return 1;
+    }
+    if (na_bete)
+        s.flagi |= K1_SKLEP_BETA;
     s.podpisano = c;
     r = zapisz_sklep(&s, 1, tajny, pub, wyjscie);
     crypto_wipe(tajny, sizeof tajny);
     return r;
 }
 
+/* na-bete: which file WE is (its first four bytes) */
+static int na_bete(const char *plik, const char *czas, const char *wyjscie)
+{
+    char m[4] = { 0 };
+    FILE *we = fopen(plik, "rb");
+    size_t n = we != NULL ? fread(m, 1, sizeof m, we) : 0;
+    if (we != NULL)
+        fclose(we);
+    if (n == sizeof m && memcmp(m, "K1O1", 4) == 0)
+        return odswiez(plik, czas, wyjscie, 1);
+    if (n == sizeof m && memcmp(m, "K1K1", 4) == 0)
+        return odswiez_sklep(plik, czas, wyjscie, 1);
+    fprintf(stderr, "wydanie na-bete: %s nie jest ogłoszeniem ani katalogiem Sklepu\n", plik);
+    return 1;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc >= 3 && strcmp(argv[1], "--galaz") == 0) { /* only before ogloszenie and sklep */
+        if (strcmp(argv[2], "beta") != 0 && strcmp(argv[2], "glowna") != 0)
+            goto uzycie;
+        beta = strcmp(argv[2], "beta") == 0;
+        argc -= 2, argv += 2;
+        if (argc < 2 || (strcmp(argv[1], "ogloszenie") != 0 && strcmp(argv[1], "sklep") != 0))
+            goto uzycie;
+    }
     if (argc >= 6 && argc % 2 == 0 && strcmp(argv[1], "sklep") == 0)
         return sklep(argc, argv);
     if (argc == 5 && strcmp(argv[1], "odswiez-sklep") == 0)
-        return odswiez_sklep(argv[2], argv[3], argv[4]);
+        return odswiez_sklep(argv[2], argv[3], argv[4], 0);
     if (argc == 4 && strcmp(argv[1], "paczka") == 0)
         return paczka(argv[2], argv[3]);
     if ((argc == 7 || (argc == 8 && strcmp(argv[7], "nowa-linia") == 0)) && strcmp(argv[1], "ogloszenie") == 0)
         return ogloszenie(argv[2], argv[3], argv[4], argv[5], argv[6], argc == 8);
     if (argc == 5 && strcmp(argv[1], "odswiez") == 0)
-        return odswiez(argv[2], argv[3], argv[4]);
-    fprintf(stderr, "użycie: wydanie paczka ESP WYJSCIE | ogloszenie PACZKA OPISY CZAS WYJSCIE WYJSCIE2 [nowa-linia] | "
-                    "odswiez WE CZAS WYJSCIE | sklep WERSJA BAZA CZAS WYJSCIE [NR LINIA]… | odswiez-sklep WE CZAS WYJSCIE\n");
+        return odswiez(argv[2], argv[3], argv[4], 0);
+    if (argc == 5 && strcmp(argv[1], "na-bete") == 0)
+        return na_bete(argv[2], argv[3], argv[4]);
+uzycie:
+    fprintf(stderr, "użycie: wydanie paczka ESP WYJSCIE | [--galaz glowna|beta] ogloszenie PACZKA OPISY CZAS WYJSCIE "
+                    "WYJSCIE2 [nowa-linia] | odswiez WE CZAS WYJSCIE | [--galaz glowna|beta] sklep WERSJA BAZA CZAS "
+                    "WYJSCIE [NR LINIA]… | odswiez-sklep WE CZAS WYJSCIE | na-bete WE CZAS WYJSCIE\n");
     return 2;
 }

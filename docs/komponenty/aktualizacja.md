@@ -18,12 +18,12 @@ działa najwyżej 7 dni (termin ważności); czas do terminów — z nagłówka 
 ## Części
 | Część | Plik | Co robi |
 |---|---|---|
-| ogłoszenie wydania | `src/wspolne/k1_ogloszenie.{h,c}`, `k1_ogloszenie_podpis.c` | format (do 8 KiB): wersja, skrót paczki, opisy wersji, podpis; zasady tekstu (T18); od 0.13.0 format 2 z czasem podpisu (`k1-ogloszenie2.bin`), świeże 7 dni (`k1_ogl_swieze`) |
+| ogłoszenie wydania | `src/wspolne/k1_ogloszenie.{h,c}`, `k1_ogloszenie_podpis.c` | format (do 8 KiB): wersja, skrót paczki, opisy wersji, podpis; zasady tekstu (T18); od 0.13.0 format 2 z czasem podpisu (`k1-ogloszenie2.bin`), świeże 7 dni (`k1_ogl_swieze`); od 0.22.0 flaga gałęzi Beta `K1_OGL_BETA` (tylko format 2, ADR 0090) |
 | paczka, poczekalnia | `src/wspolne/k1_paczka.{h,c}` | nagłówek paczki, przód i tył K1-EFI, znak poczekalni (od 0.13.0 format 2: widziane, potwierdzone; `k1_pocz_zwloka`) |
 | stopka strefy pobierania | `src/wspolne/k1_stopka.{h,c}` | 0.13.0: 16 B za każdym całym plikiem — czas z nagłówka `Date`; `k1_data_http` |
-| narzędzie wydania | `narzedzia/wydanie.c`, `scripts/opisy-wersji.py` | paczka i oba ogłoszenia przy budowie (`scripts/zbuduj-usb.sh`); `odswiez` — „Ogłoszenie dnia” |
+| narzędzie wydania | `narzedzia/wydanie.c`, `scripts/opisy-wersji.py` | paczka i oba ogłoszenia przy budowie (`scripts/zbuduj-usb.sh`; `--galaz beta` — ogłoszenie i katalog gałęzi Beta, bez formatu 1); `odswiez` — „Ogłoszenie dnia” (flaga gałęzi zostaje); `na-bete` — ogłoszenie albo katalog wydania Głównego podpisane od nowa jako gałęzi Beta (ADR 0090 pkt 8, 11) |
 | „Ogłoszenie dnia” | `.github/workflows/ogloszenie.yml` | 0.13.0: co dzień `k1-ogloszenie2.bin` najnowszego wydania podpisane od nowa (`docs/komponenty/robot.md`); od 0.14.0 krok 2a także katalog Sklepu `k1-sklep.bin` (`wydanie odswiez-sklep`, `docs/komponenty/sklep.md`) |
-| program zapisujący | `src/instalator/siec.c`, `siec_instaluj.c` | tryby `STAN`, `POBIERZ`, `ZAINSTALUJ`, `WROC` (`docs/komponenty/instalator.md`) |
+| program zapisujący | `src/instalator/siec.c`, `siec_instaluj.c` | tryby `STAN`, `POBIERZ`, `ZAINSTALUJ`, `WROC` (`docs/komponenty/instalator.md`); ogłoszenie i katalog Sklepu z flagą gałęzi Beta odrzuca — K1 słucha gałęzi Głównej (wybór gałęzi: plan 0.22.0, krok 4) |
 | nadzorca | `src/nadzorca/aktualizacja.c`, `aktualizacja_ust.c` | kiedy sprawdzać, strefa i program zapisujący, stan dla okien, „Sprawdzaj sam” w skarbcu |
 | strefa pobierania | wiersz `POBIERANIE` w `K1_STREFY` (bez okna), `src/strefa/gosc/pobieranie.c` | curl przez przekaźnik; bajty do K1 połączeniem `pobrane.k1` |
 | źródła wydań | `src/wspolne/k1_wydania.h` (`K1_WYDANIA`) | jedyne miejsce adresu repozytorium w kodzie: od 0.20.0 tylko `Kons-K1-Sovereign` (ADR 0087; w 0.19.x stare `Kons-OS` było drugie — ADR 0085) |
@@ -98,9 +98,11 @@ Obraz testowy z dyskiem o numerze seryjnym `k1-test-aktualizacji` (bez niego obr
 Scenariusz: `scripts/test-aktualizacja-siec.sh` (`docs/TESTY.md`).
 
 ## Testy
-- Na hoście: `test_ogloszenie` (od 0.13.0: format 2, termin, zgodność z zamrożonym czytnikiem 0.12.3), `test_paczka`
+- Na hoście: `test_ogloszenie` (od 0.13.0: format 2, termin, zgodność z zamrożonym czytnikiem 0.12.3; od 0.22.0 flaga gałęzi
+  Beta — zamrożony czytnik 0.21.5 jej nie przyjmuje), `test_paczka`
   (znak 2, zwłoka), `test_stopka`, `test_siec_instalatora` (cała droga programu zapisującego na obrazach K1-EFI; od
-  0.13.0 stopka, za stare / odświeżone ogłoszenie, zwłoka, wycofanie; 0.14.6 „Zainstaluj teraz”), `test_lacznik` (lista hostów, cel strefy),
-  `test_komunikat`, `test_inst_prawa`; `obrazy_paczki.sh` (`wydanie odswiez` i jego odmowy). Fuzzing: `fuzz_ogloszenie`,
+  0.13.0 stopka, za stare / odświeżone ogłoszenie, zwłoka, wycofanie; 0.14.6 „Zainstaluj teraz”; 0.22.0 ogłoszenie i katalog
+  gałęzi Beta odrzucone), `test_lacznik` (lista hostów, cel strefy),
+  `test_komunikat`, `test_inst_prawa`; `obrazy_paczki.sh` (`wydanie odswiez`, `na-bete`, `--galaz beta` i ich odmowy). Fuzzing: `fuzz_ogloszenie`,
   `fuzz_paczka`, `fuzz_stopka`.
 - QEMU: `scripts/test-aktualizacja-siec.sh` (0.14.6: przebieg 4 — „Zainstaluj teraz” w zwłoce).

@@ -83,6 +83,12 @@ static int zera(const uint8_t *b, size_t od, size_t do_)
     return 1;
 }
 
+/* Known flags only; the Beta flag never in format 1 (that file is for K1 up to 0.12.x, which has no branches). */
+static int flagi_dobre(uint32_t flagi, uint32_t format)
+{
+    return (flagi & ~K1_OGL_FLAGI) == 0 && (format == 2 || (flagi & K1_OGL_BETA) == 0);
+}
+
 /* The rules of the descriptions (both ways): kinds, texts, versions newest first and not newer than the release. */
 static int opisy_dobre(const struct k1_ogloszenie *o)
 {
@@ -118,7 +124,7 @@ int k1_ogloszenie_czytaj(const uint8_t *b, size_t n, struct k1_ogloszenie *o)
     memcpy(o->klucz_id, b + 80, 8);
     o->n = k1_c32(b + 88);
     o->dl = k1_c32(b + 92);
-    if (o->wersja == 0 || o->wersja > 0xffffffu || (o->flagi & ~K1_OGL_NOWA_LINIA) != 0 || o->paczka_bajty == 0 ||
+    if (o->wersja == 0 || o->wersja > 0xffffffu || !flagi_dobre(o->flagi, o->format) || o->paczka_bajty == 0 ||
         o->paczka_bajty > K1_OGL_PACZKA_MAKS || o->n > K1_OGL_OPISOW_MAKS || (size_t)o->dl + 64 != n ||
         (o->format == 2) != (o->podpisano != 0) || !zera(b, 104, K1_OGL_NAGLOWEK))
         goto zle;
@@ -154,7 +160,7 @@ size_t k1_ogloszenie_zbuduj(struct k1_ogloszenie *o, uint8_t *b, size_t maks)
     uint32_t i, format = o->format == 0 ? 1 : o->format;
     if (format > 2 || (format == 2) != (o->podpisano != 0))
         return 0;
-    if (o->wersja == 0 || o->wersja > 0xffffffu || (o->flagi & ~K1_OGL_NOWA_LINIA) != 0 || o->paczka_bajty == 0 ||
+    if (o->wersja == 0 || o->wersja > 0xffffffu || !flagi_dobre(o->flagi, format) || o->paczka_bajty == 0 ||
         o->paczka_bajty > K1_OGL_PACZKA_MAKS || maks < K1_OGL_NAGLOWEK + 64 || !opisy_dobre(o))
         return 0;
     memset(b, 0, K1_OGL_NAGLOWEK);
