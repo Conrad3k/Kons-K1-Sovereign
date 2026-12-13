@@ -29,7 +29,7 @@ LINIA=${STARA%.*}
 pobierz() { curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 1800 -o "$2" "$1"; }
 
 # --- (a) the kernel ---
-pobierz https://www.kernel.org/releases.json "$T/releases.json"
+pobierz "${ROBOT_RELEASES_URL:-https://www.kernel.org/releases.json}" "$T/releases.json"
 NOWA=$(python3 -I - "$T/releases.json" "$LINIA" "${ROBOT_NOWA_LINIA:-0}" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))["releases"]
@@ -155,8 +155,8 @@ if [ -z "$ZMIANY" ]; then
     wyjscie "co=$([ -n "$PYTANIE" ] && echo pytanie || echo nic)"
     exit 0
 fi
-W=$(cat VERSION)
-NW=${W%.*}.$((${W##*.} + 1))
+# 0.22.0 step 7 (ADR 0090 pkt 5, D6): next free PATCH in Main's MINOR across tags, main and beta
+NW=$(sh "$REPO/scripts/nastepna-wersja.sh")
 echo "$NW" > VERSION
 DZIS=$(date -u +%Y-%m-%d)
 python3 -I - CHANGELOG.md "$NW" "$DZIS" "$OPISY" <<'PY'

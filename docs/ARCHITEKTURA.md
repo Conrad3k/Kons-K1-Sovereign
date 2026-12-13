@@ -72,6 +72,7 @@ asystentów — skill `kons-dev`, §3.
 | `opisy-wersji.py` | „Opis w K1:” z `CHANGELOG.md` do ogłoszenia wydania (ADR 0046); sprawdza, że każdy wpis od 0.10.5 go ma; `--galaz`: ogłoszenie Głównej bez wpisów „BETA” (ADR 0090) |
 | `nastepna-wersja.sh` | (0.22.0 krok 6, ADR 0090) następny wolny numer w MINOR — wspólny licznik obu gałęzi: tagi `k1-v<MINOR>.*` i `VERSION` gałęzi `main` i `beta` |
 | `pliki-wydania.sh`, `notatki-wydania.py` | (0.22.0 krok 6) pliki, tytuł i notatki wydania na GitHubie dla `k1.yml` — Głównego i Beta (tytuł z „BETA”, bez ogłoszenia formatu 1; ogłoszenie i katalog Bety także w `k1-galaz-beta`) |
+| `synchronizuj-bete.sh`, `scal-galezie.py`, `beta-rowna-glownej.sh` | (0.22.0 krok 7, ADR 0090, D6) start sesji na gałęzi Beta: gałąź robocza od `origin/beta` + scalenie `origin/main` z rozstrzyganiem konfliktów `VERSION` (większy) i `CHANGELOG.md` (kolejność numerów); sprawdzenie dla robota, czy Beta ma jakieś zmiany ponad Główną |
 | `oprogramowanie-kart.sh` | pliki od producentów kart Wi-Fi i baza przepisów radiowych dla jądra (tabela `jadro/oprogramowanie-kart.txt`, sumy SHA-256; 0.9.1) |
 | `uslugi-systemu.sh` | nazwy usług systemu z `K1_SYSTEM` (dla `Makefile` i `zbuduj-obraz.sh` — jedna lista) |
 | `ppm-na-png.py` | podgląd grafiki na hoście: PPM → PNG |
