@@ -5,6 +5,9 @@
 - Dotyczy: ADR 0003 (wersja jądra — uzupełniony: linię wybiera robot), ADR 0043 (pakiety strefy), ADR 0046 (aktualizacje
   przez sieć), AGENTS.md (praca we dwóch — robot trzeci); plan `docs/PLAN-0.10.5.txt`: krok 3, D6, T8–T11, T18, T19, S17–S24,
   S33, S51
+- [korekta: ADR 0090 — od 0.22.0 robot wydaje tylko do gałęzi Głównej (`main`) i niczego nie scala do gałęzi Beta; numer
+  bierze ze wspólnego licznika obu gałęzi (następny wolny w MINOR Głównej); gdy Beta nie ma nic ponad Główną, po wydaniu
+  przepisuje ogłoszenie Bety na nowe wydanie Główne (`wydanie na-bete`)]
 
 ## Kontekst
 Poprawki bezpieczeństwa jądra Linux i Firefoksa wychodzą co kilka dni. Do 0.10.4 każdą wnosił do K1 człowiek (zmiana

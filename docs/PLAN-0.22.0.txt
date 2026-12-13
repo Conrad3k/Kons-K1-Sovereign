@@ -8,7 +8,7 @@ laptopów, które wybrały Betę; do Głównej przechodzi dopiero po słowie wł
 wybór, której gałęzi K1 słucha.
 Cel właściciela: śmiało prosić o trudne zmiany — **Betę zawsze da się wyrzucić bez konsekwencji** (punkt 2). To jest
 miara każdej decyzji w tym planie.
-Architektura i uzasadnienie: ADR 0090 (powstaje w kroku 2, po decyzjach D1–D7).
+Architektura i uzasadnienie: ADR 0090 (krok 2). Decyzje D1–D6 przyjęte przez właściciela 2026-12-13; D7 — w kroku 5.
 Jeden krok = jeden czat = jeden PR; zakres zamrożony, nowe pomysły → „Później” (punkt 8).
 Plan zaczyna się po zamknięciu 0.21.x (w toku: 0.21.5) — wszystkie kroki idą jeszcze starą drogą: PR → main.
 
@@ -95,21 +95,21 @@ z main.
 
 4. Decyzje
 ----------
-  D1 (właściciel; propozycja asystenta) Nazwa: **gałąź** — „gałąź Główna” i „gałąź Beta”, w kodzie `galaz`.
+  D1 (właściciel, 2026-12-13 — przyjęte; propozycja asystenta) Nazwa: **gałąź** — „gałąź Główna” i „gałąź Beta”, w kodzie `galaz`.
      To samo słowo co gałąź w repozytorium (`main`, `beta`) — jedno słowo, jedno znaczenie, a „kanał” zostaje dla
      dróg między programami. W Ustawieniach → Aktualizacje: lista rozwijana „Gałąź aktualizacji”: „Główna
      (zalecana)” i „Beta — nowości wcześniej, mogą mieć błędy”. Wersja Beta zawsze z dopiskiem „BETA” (0.22.3 BETA).
-  D2 (właściciel; propozycja asystenta) Domyślnie Główna. K1 zainstalowany z obrazu Beta (pendrive z wydania Beta)
+  D2 (właściciel, 2026-12-13 — przyjęte; propozycja asystenta) Domyślnie Główna. K1 zainstalowany z obrazu Beta (pendrive z wydania Beta)
      słucha od początku Bety.
-  D3 (właściciel; propozycja asystenta) Przejście z Bety na Główną bez cofania wersji: K1 zostaje przy swojej
+  D3 (właściciel, 2026-12-13 — przyjęte; propozycja asystenta) Przejście z Bety na Główną bez cofania wersji: K1 zostaje przy swojej
      wersji Beta, aż Główna wyda nowszą (Ustawienia: „Zostajesz przy 0.22.3 BETA. Następną wersję dostaniesz
      z gałęzi Głównej, gdy będzie nowsza.”). Szybciej — „Wróć do poprzedniej wersji”, jeśli poprzednia była z Głównej.
      Cofanie wersji z automatu — nie (ryzyko danych, którego Z1 nie obejmie w całości: dane zapisane w Becie przez
      aplikacje w strefach).
-  D4 (właściciel) Przeniesienie Bety do Głównej tylko na słowo właściciela („przenieś do Głównej”), po jego testach na
+  D4 (właściciel, 2026-12-13 — przyjęte) Przeniesienie Bety do Głównej tylko na słowo właściciela („przenieś do Głównej”), po jego testach na
      sprzęcie; bez stałego czasu w Becie. Asystent robi PR `beta` → `main` z następnym numerem i jednym wpisem
      CHANGELOG, który zbiera wersje Beta (notatka wydania dla Głównej, „Opis w K1:” dla laptopów z Głównej).
-  D5 (właściciel; propozycja asystenta) Pilna poprawka prosto do Głównej tylko na wyraźne słowo właściciela (np.
+  D5 (właściciel, 2026-12-13 — przyjęte; propozycja asystenta) Pilna poprawka prosto do Głównej tylko na wyraźne słowo właściciela (np.
      Discord nie startuje u wszystkich); do Bety wchodzi przy następnej synchronizacji (D6).
   D6 (właściciel, 2026-12-13 — przyjęte) Robot wydaje tylko do Głównej i nie scala niczego do Bety — ma własne
      zabezpieczenia: zmienia tylko tabele jądra i pakietów (każdy inny plik przerywa bieg), sprawdza podpisy źródeł i
@@ -127,13 +127,14 @@ z main.
 5. Kroki
 --------
   [x] 1. Plan (ten plik).
-  [ ] 2. ADR 0090 i zasady (sama dokumentacja, po decyzjach D1–D7): ADR (gałęzie, numery, ogłoszenie Bety, Z1–Z4,
+  [x] 2. ADR 0090 i zasady (sama dokumentacja, po decyzjach D1–D7): ADR (gałęzie, numery, ogłoszenie Bety, Z1–Z4,
          robot, przeniesienie, wyrzucenie); SLOWNIK (gałąź, gałąź Główna, gałąź Beta, wydanie Beta, przeniesienie do
          Głównej, wyrzucenie Bety, wydanie powrotu, drzwi w jedną stronę, wspólny licznik numerów); ADR 0046 i 0047 —
          dopiski `[korekta: ADR 0090]`. Nowe zasady pracy w AGENTS.md i skillu zapisane jako „od kroku 9”.
   [ ] 3. Formaty: gałąź w ogłoszeniu i katalogu Sklepu.
          - `K1_OGL_BETA` w flagach ogłoszenia; `k1_ogloszenie_czytaj` przyjmuje ją, decyzję „czy ta gałąź” podejmuje
-           program zapisujący; katalog Sklepu — gałąź według L2.
+           program zapisujący; katalog Sklepu — gałąź według L2 (rozstrzygnięte w ADR 0090 pkt 8: pole flag w bajtach
+           68–71 nagłówka, dotąd zarezerwowane zera — `K1_SKLEP_BETA`; format 1 zostaje, K1 do 0.21.x odrzuca).
          - `narzedzia/wydanie.c`: `--galaz beta` przy budowie; `odswiez` i `odswiez-sklep` zachowują flagę;
            `na-bete` — ogłoszenie wydania Głównego podpisane od nowa jako ogłoszenie Bety (D6, Z2).
          - Gałąź budowy: `K1_GALAZ` (główna / beta) z `scripts/wspolne.sh` do Makefile (`-DK1_GALAZ…`), domyślnie
