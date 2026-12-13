@@ -166,6 +166,8 @@ void ustawienia_zapisz(void);
 int ustawienia_fd(void);
 void ustawienia_odbierz(void);
 int ustawienia_czeka(void); /* the settings of the start have not come yet (0.8.1) */
+int ustawienia_zablokowane(void); /* 0.21.5: the vault is locked — the settings come after the password */
+void ustawienia_odblokowane(void); /* 0.21.5: nadzorca — the vault is open: read the settings again */
 void pokaz(void);
 void odbierz_drm(void);
 void zglos_obraz(void); /* main.c (0.10.9 step 2, S3): the first frame is on the screen — to nadzorca, once */
@@ -173,6 +175,7 @@ void zglos_obraz(void); /* main.c (0.10.9 step 2, S3): the first frame is on the
 /* zdjecie.c — the wallpaper photo (0.8.0 step 4, ADR 0032) */
 void zdjecie_wczytaj(void);
 void rysuj_tlo(int wariant); /* s.tlo: the photo (K1_TAPETA_ZDJECIE) or a painted variant */
+int tlo_hasla(void);         /* 0.21.5: s.tlo is the password screen's background */
 const char *zdjecie_przyjmij(int kl, const struct k1_komunikat *m, int fd); /* closes fd; NULL or why rejected */
 
 /* okna.c */

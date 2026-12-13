@@ -38,6 +38,7 @@ void pobrane(void); /* 0.11.0 step 2 (ADR 0052) */
 void przeciaganie(void); /* 0.11.0 step 4 */
 /* test_komunikat_ochrona.c (0.13.0 steps 2, 3, 5) */
 void ochrona(void);
+void stan_magazynu(void); /* 0.21.5 */
 /* test_komunikat_muzyka.c (0.17.5) */
 void muzyka(void);
 /* test_komunikat_skala.c (0.21.0 step 3) */

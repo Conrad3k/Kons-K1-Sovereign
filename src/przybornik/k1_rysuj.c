@@ -80,6 +80,20 @@ void k1_prostokat(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, int32_t h
     }
 }
 
+/* The password screen's background (0.21.5, #21): the Zmierzch wallpaper, opaque, under a 70/255 night shade — in every
+ * pixel of `o`. The password screen and ekran (while the vault is locked) draw the same one: no other picture shows for a
+ * moment between them. */
+void k1_tlo_hasla(struct k1_obraz *o)
+{
+    uint32_t cien = k1_kolor(K1_NOC, 70);
+    k1_rysuj_tlo(o, 1);
+    for (uint32_t y = 0; y < o->wys; y++) {
+        uint32_t *r = o->px + (size_t)y * o->krok;
+        for (uint32_t x = 0; x < o->szer; x++)
+            r[x] = mieszaj(r[x] | 0xff000000u, cien, 256);
+    }
+}
+
 /* Signed distance to a rounded box centred at (cx, cy) with half sizes (hx, hy), radius r. */
 float k1_rw_sd_box(float px, float py, float cx, float cy, float hx, float hy, float r)
 {

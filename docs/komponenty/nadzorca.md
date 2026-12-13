@@ -18,7 +18,8 @@ węzeł render: dekoderowi filmów tylko sterownika i915, pośrednikowi — ze z
 ## Etapy startu (0.6.0)
 `dane` (czeka na partycję K1-DANE: do 3 s, z pendrive'em bez dysku do 15 s) → `stan magazynu` (skarbiec
 działa; do 20 s na jego stan) → `hasło` (magazyn zablokowany: ekran hasła zamiast pulpitu) →
-`przełączanie` (po haśle: nowy ekran z ustawieniami) → `pulpit`. Ponowny start skarbca wraca do
+`pulpit` (od 0.21.5 po haśle wprost: ekran zostaje i dostaje `SKARB_STAN` — wczytuje zapisane ustawienia bez gaśnięcia
+obrazu; `przełączanie` — nowy ekran z ustawieniami — tylko gdy tego komunikatu nie dało się wysłać). Ponowny start skarbca wraca do
 `stan magazynu`. Każde przejście: wiersz `start: A → B (powód)` w logu.
 
 ## Zdarzenia jądra (0.6.0)
@@ -234,7 +235,8 @@ okna zapisu `k1-okno` nad dyskiem testu (numer seryjny „k1test”: części LB
   i odłączone urządzenia zgłasza jądro od razu (sekcja „Zdarzenia jądra”); okresowe sprawdzanie zostało jako zapas.
 - Hasło (0.5.7, ADR 0017): skarbiec zgłasza na kanale sterującym `SKARB_STAN`; „zablokowany” →
   uruchamia `logowanie` zamiast `gui` (fd 4 prośby — tylko `WYLACZ`, fd 5 bateria, fd 6 skarbiec);
-  „odblokowany” → zatrzymuje logowanie, restartuje ekran, potem pulpit. Ustawienia dostają fd 5 do skarbca.
+  „odblokowany” → zatrzymuje logowanie, wysyła ekranowi `SKARB_STAN` (od 0.21.5 — wcześniej restartował ekran, a obraz
+  gasł na ok. 1 s, #21), potem pulpit. Ustawienia dostają fd 5 do skarbca.
 - Skarbiec (0.5.6, ADR 0015/0016): uruchamiany **przed** ekranem; partycja danych = dokładnie jedna
   partycja GPT o nazwie „K1-DANE” (sysfs `PARTNAME`), otwierana `O_RDWR|O_EXCL` i przekazywana jako
   fd 4; czeka na nią do 3 s po starcie, a gdy usb-storage ma urządzenie bez dysku — do 15 s (pendrive

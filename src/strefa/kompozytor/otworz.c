@@ -150,7 +150,7 @@ void otworz_czytaj(void)
         } else {
             ostatni = teraz_ms();
             kloguj("otwórz w: nowa karta z plikiem z K1");
-            wejscie_wpisz(linia);
+            wpis_adres(linia);
         }
         dl = 0;
     }

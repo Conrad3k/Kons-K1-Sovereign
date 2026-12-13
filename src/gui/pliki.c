@@ -31,6 +31,7 @@ static struct {
     uint32_t id, folder; /* a move waiting for skarbiec's answer (0: none) */
     int32_t x, y;        /* where it was dropped: the window of a question goes there */
     int typ;
+    int grupa;           /* 0.21.5: selected files moved together — a refusal about any of them is shown */
 } czeka;
 static uint32_t w_koszu;
 static uint8_t lista[K1_DOK_LISTA_MAKS];
@@ -180,11 +181,21 @@ void plik_przenies(uint32_t klucz, uint32_t folder_klucz, int32_t x, int32_t y)
     if (plik(klucz) == NULL || plik_nazwa_folderu(folder_klucz) == NULL || klucz == folder_klucz)
         return;
     czeka.id = (uint32_t)rozm_plik(klucz);
+    czeka.grupa = 0;
     czeka.folder = (uint32_t)rozm_plik(folder_klucz);
     czeka.x = x;
     czeka.y = y;
     k1_log(TAG, "pulpit: plik %u do folderu %u", czeka.id, czeka.folder);
     wyslij_przenies(0);
+}
+
+/* 0.21.5 (#22): the selected files into one folder (never the folder itself); skarbiec answers each — the window shows
+ * the last refusal. */
+void plik_przenies_grupe(const uint32_t *klucze, int n, uint32_t folder_klucz, int32_t x, int32_t y)
+{
+    for (int i = 0; i < n; i++)
+        plik_przenies(klucze[i], folder_klucz, x, y);
+    czeka.grupa = n > 1;
 }
 
 static void nazwa_odpowiedz(int odpowiedz)
@@ -341,7 +352,9 @@ void pliki_odbierz(const struct k1_komunikat *m, int fd)
             rozm_zmienione("nowy folder na pulpicie");
     } else if (m->typ == K1_KOM_DOK_WYNIK && m->b != 0) {
         k1_log(TAG, "skarbiec odmówił (komunikat %d, wynik %d)", m->a, m->b);
-        if (m->a == K1_KOM_DOK_PRZENIES && m->obiekt == czeka.id)
+        if (m->a == K1_KOM_DOK_PRZENIES && (m->obiekt == czeka.id || czeka.grupa)) {
+            czeka.id = m->obiekt; /* "Zachowaj oba" sends this one again */
             odmowa(m);
+        }
     }
 }

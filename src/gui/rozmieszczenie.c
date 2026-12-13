@@ -245,6 +245,47 @@ void rozm_przenies_ikone(struct rozmieszczenie *r, uint32_t klucz, int kol, int 
     r->ikony[i].wiersz = (uint8_t)wiersz;
 }
 
+static int w_grupie(const uint32_t *klucze, int n, uint32_t klucz)
+{
+    for (int i = 0; i < n; i++)
+        if (klucze[i] == klucz)
+            return 1;
+    return 0;
+}
+
+int rozm_grupa_mozna(const struct rozmieszczenie *r, const uint32_t *klucze, int n, int dk, int dw, int kolumn, int wierszy)
+{
+    if (n < 1 || (dk == 0 && dw == 0))
+        return 0;
+    for (int g = 0; g < n; g++) {
+        int i = rozm_ikona(r, klucze[g]), kol, wiersz;
+        uint32_t tam;
+        if (i < 0)
+            return 0;
+        kol = r->ikony[i].kol + dk;
+        wiersz = r->ikony[i].wiersz + dw;
+        if (kol < 0 || wiersz < 0 || kol >= kolumn || wiersz >= wierszy || kol > ROZM_KOMORKA_MAKS ||
+            wiersz > ROZM_KOMORKA_MAKS)
+            return 0;
+        tam = rozm_w_komorce(r, kol, wiersz);
+        if (tam != 0 && !w_grupie(klucze, n, tam))
+            return 0;
+    }
+    return 1;
+}
+
+int rozm_przenies_grupe(struct rozmieszczenie *r, const uint32_t *klucze, int n, int dk, int dw, int kolumn, int wierszy)
+{
+    if (!rozm_grupa_mozna(r, klucze, n, dk, dw, kolumn, wierszy))
+        return 0;
+    for (int g = 0; g < n; g++) {
+        int i = rozm_ikona(r, klucze[g]);
+        r->ikony[i].kol = (uint8_t)(r->ikony[i].kol + dk);
+        r->ikony[i].wiersz = (uint8_t)(r->ikony[i].wiersz + dw);
+    }
+    return 1;
+}
+
 /* Order of "Ułóż ikony": Kosz, applications by number, the zones (ROZM_STREFA + n: above every application), files by
  * number (the oldest first). */
 static uint64_t porzadek(uint32_t klucz)

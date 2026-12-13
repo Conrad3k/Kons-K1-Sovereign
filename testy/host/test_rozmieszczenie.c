@@ -276,6 +276,33 @@ static void test_za_duzo(void)
     EXPECT(rozm_pliki(&r, pliki, 0, 22, 10) == 0);
 }
 
+/* 0.21.5 (#22): icons selected together move by the same offset — all or none; an icon outside the group is never pushed
+ * aside, and none leaves the grid. */
+static void test_grupa(void)
+{
+    struct rozmieszczenie r;
+    uint32_t g[3] = { K1_APL_ZEGAR, K1_APL_NOTATKI, ROZM_PLIK + 300 };
+    memset(&r, 0, sizeof r);
+    rozm_przenies_ikone(&r, 0, 0, 0); /* no icon: nothing */
+    r.ikony[0] = (struct rozm_ikona){ K1_APL_ZEGAR, 0, 0 };
+    r.ikony[1] = (struct rozm_ikona){ K1_APL_NOTATKI, 0, 1 };
+    r.ikony[2] = (struct rozm_ikona){ ROZM_PLIK + 300, 1, 1 };
+    r.ikony[3] = (struct rozm_ikona){ ROZM_KOSZ, 3, 1 };
+    r.n_ikon = 4;
+    EXPECT(rozm_grupa_mozna(&r, g, 3, 1, 0, 5, 4)); /* a member's own cell is free for another member */
+    EXPECT(!rozm_grupa_mozna(&r, g, 3, 2, 0, 5, 4)); /* Kosz at (3,1) is in the way: nothing moves */
+    EXPECT(!rozm_przenies_grupe(&r, g, 3, 2, 0, 5, 4) && rozm_w_komorce(&r, 0, 0) == K1_APL_ZEGAR &&
+           rozm_w_komorce(&r, 3, 1) == ROZM_KOSZ);
+    EXPECT(!rozm_grupa_mozna(&r, g, 3, -1, 0, 5, 4) && !rozm_grupa_mozna(&r, g, 3, 0, 3, 5, 4)); /* out of the grid */
+    EXPECT(!rozm_grupa_mozna(&r, g, 3, 0, 0, 5, 4)); /* no move */
+    EXPECT(rozm_przenies_grupe(&r, g, 3, 1, 2, 5, 4));
+    EXPECT(rozm_w_komorce(&r, 1, 2) == K1_APL_ZEGAR && rozm_w_komorce(&r, 1, 3) == K1_APL_NOTATKI &&
+           rozm_w_komorce(&r, 2, 3) == ROZM_PLIK + 300 && rozm_w_komorce(&r, 3, 1) == ROZM_KOSZ &&
+           rozm_w_komorce(&r, 0, 0) == 0);
+    g[2] = ROZM_PLIK + 301; /* an icon not on the desktop: none moves */
+    EXPECT(!rozm_przenies_grupe(&r, g, 3, -1, -2, 5, 4) && rozm_w_komorce(&r, 1, 2) == K1_APL_ZEGAR);
+}
+
 int main(void)
 {
 #define X_DOM(n, apl, profil, uid, program, tag, tytul, opis, ikona, pasek, ...) domyslne[apl] = pasek;
@@ -292,5 +319,6 @@ int main(void)
     test_zapis();
     test_stary_zapis();
     test_za_duzo();
+    test_grupa();
     return K1_TEST_KONIEC("test_rozmieszczenie");
 }

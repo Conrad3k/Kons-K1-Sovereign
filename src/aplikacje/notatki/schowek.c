@@ -1,5 +1,6 @@
 /* K1 Notatki — selecting and the clipboard (0.11.0 step 5, ADR 0052 T8, D5: A): Shift with the arrows, Home and End
- * selects from where the cursor was (as in Windows), Ctrl+A all of it; Ctrl+C copies the selection (ekran keeps it),
+ * selects from where the cursor was (as in Windows), so does dragging with the left button and Shift+click (0.21.5),
+ * Ctrl+A all of it; Ctrl+C copies the selection (ekran keeps it),
  * Ctrl+X copies and deletes it, Ctrl+V pastes (the skeleton asks ekran, the text comes to wklej — it replaces the
  * selection; "\r\n" and a lone "\r" become "\n"; what does not fit the note is left out, whole characters only). Typing,
  * Enter, Backspace and Delete with a selection replace it. The text never reaches the log — only how many bytes. */
@@ -25,6 +26,23 @@ int zaznaczenie(uint32_t *od, uint32_t *do_)
 void zaznaczenie_zapomnij(void)
 {
     zaznacza = 0;
+}
+
+/* The mouse (0.21.5, #23): a press in the text puts the cursor at `p` and the selection starts there (with Shift: it
+ * goes on from where it was, as in Windows); moving with the left button held takes the cursor along — what is between
+ * is selected. */
+void mysz_wcisnij(uint32_t p, int shift)
+{
+    if (!shift || !zaznacza)
+        kotwica = shift ? kursor : p;
+    kursor = p;
+    zaznacza = kursor != kotwica;
+}
+
+void mysz_ciagnij(uint32_t p)
+{
+    kursor = p;
+    zaznacza = kursor != kotwica;
 }
 
 /* Before a key that moves the cursor: with Shift the selection starts (or goes on) here; without it, it ends. */

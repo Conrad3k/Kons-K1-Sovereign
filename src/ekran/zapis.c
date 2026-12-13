@@ -5,7 +5,11 @@
  * that comes later, while skarbiec opens a vault of many GB, is still applied) and after every change it saves a
  * new version. Every value read back is checked like a USTAW message
  * (k1_ustawienie_poprawne): a bad value leaves the default (fail safe). The resolution is saved as
- * width × height (mode numbers differ between computers) and restored after the first frame. */
+ * width × height (mode numbers differ between computers) and restored after the first frame.
+ * 0.21.5 (#21): a vault locked with a password answers "locked" — ekran draws the password screen's background (no other
+ * picture for a moment before or after the password screen) and keeps running; when nadzorca says the vault is open
+ * (SKARB_STAN), the settings are read again and applied like late ones. Before 0.21.5 nadzorca stopped ekran then: the
+ * screen went dark for about a second while a new one started. */
 #include <fcntl.h>
 #include <stddef.h>
 #include <string.h>
@@ -43,6 +47,9 @@ _Static_assert(K1_TYPY_MAKS <= TYPY_ZAPIS, "zapis ustawień: more file types tha
 static int skarb = -1;
 static int32_t zapisana_szer, zapisana_wys;
 static int czeka; /* 0.8.1: skarbiec was still opening a large vault at start — its answer comes later */
+static int zablokowane; /* 0.21.5: the vault is locked with a password — the settings come after it opens */
+
+static void spoznione(const struct zapis *z, int n);
 
 /* The saved settings `z` (n bytes) into `ust` (a copy of s.ust), each value checked; 0, or -1 for an unknown format. */
 static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
@@ -113,6 +120,11 @@ void ustawienia_wczytaj(void)
         k1_log(TAG, "skarbiec jeszcze otwiera magazyn — na razie ustawienia domyślne, zapisane po jego odpowiedzi");
         return;
     }
+    if (n < 0 && tryb == K1_SKARB_ZABLOKOWANY) {
+        zablokowane = 1;
+        k1_log(TAG, "magazyn zablokowany hasłem — tło ekranu hasła, ustawienia po odblokowaniu");
+        return;
+    }
     if (n < 0) {
         k1_log(TAG, "brak zapisanych ustawień — domyślne (%s)", tryb == K1_SKARB_RAM ? "zapis tylko w pamięci" : "na dysku");
         return;
@@ -123,6 +135,26 @@ void ustawienia_wczytaj(void)
 int ustawienia_czeka(void)
 {
     return czeka;
+}
+
+int ustawienia_zablokowane(void)
+{
+    return zablokowane;
+}
+
+/* nadzorca: the vault is open (0.21.5). The settings are asked for again; their answer is taken as late ones. */
+void ustawienia_odblokowane(void)
+{
+    struct zapis z;
+    int tryb = -1;
+    if (!zablokowane)
+        return;
+    zablokowane = 0;
+    k1_log(TAG, "magazyn odblokowany — wczytuję zapisane ustawienia (ekran zostaje)");
+    if (skarb >= 0 && k1_skarb_czytaj(skarb, K1_OB_USTAWIENIA, &z, sizeof z, 0, &tryb) == -2)
+        czeka = 1; /* sent: the answer comes in ustawienia_odbierz */
+    else
+        spoznione(&z, 0);
 }
 
 /* The settings that came late (0.8.1): the photo, then every value that differs, as if Ustawienia changed it (drawn
@@ -144,6 +176,10 @@ static void spoznione(const struct zapis *z, int n)
             ustawienie(k, ust[k]);
     if (n > 0)
         ustawienia_po_starcie();
+    if (tlo_hasla() != zablokowane) { /* locked → open (or the late answer "locked"): the other background */
+        rysuj_tlo(s.ust[K1_UST_TAPETA]);
+        uszkodz(0, 0, s.W, s.H);
+    }
 }
 
 /* After the first frame: the saved resolution, if this card offers it. */
@@ -192,8 +228,10 @@ void ustawienia_odbierz(void)
         if (w == K1_ODB_JEST && czeka && k.obiekt == K1_OB_USTAWIENIA && k.typ == K1_KOM_SKARB_DANE)
             spoznione(&z, (size_t)k.a <= sizeof z && k1_memfd_czytaj(fd, &z, (size_t)k.a) == 0 ? k.a : 0);
         else if (w == K1_ODB_JEST && czeka && k.obiekt == K1_OB_USTAWIENIA && k.typ == K1_KOM_SKARB_WYNIK &&
-                 k.a == K1_KOM_SKARB_CZYTAJ)
+                 k.a == K1_KOM_SKARB_CZYTAJ) {
+            zablokowane = k.c == K1_SKARB_ZABLOKOWANY; /* 0.21.5: locked — the settings after the password */
             spoznione(&z, 0); /* nothing saved: the defaults stay, the photo may still be there */
+        }
         else if (w == K1_ODB_JEST && k.typ == K1_KOM_SKARB_WYNIK && k.a == K1_KOM_SKARB_ZAPISZ && k.b != 0)
             k1_log(TAG, "zapis ustawień: błąd %d", k.b);
         else if (w == K1_ODB_JEST && k.typ == K1_KOM_SKARB_WYNIK && k.a == K1_KOM_SKARB_ZAPISZ && !zalogowane++)

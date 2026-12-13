@@ -31,7 +31,11 @@ otwarcie jest DRM masterem) i przekazuje jako fd 4. Od 0.14.8 krok 3 (ADR 0077) 
 z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
 
 ## Wejścia i wyjścia
-- fd 3: kanał sterujący od nadzorcy — `KLIENT(rola, aplikacja, uid)` + koniec kanału klienta.
+- fd 3: kanał sterujący od nadzorcy — `KLIENT(rola, aplikacja, uid)` + koniec kanału klienta. Od 0.21.5 (#21) także
+  `SKARB_STAN` (a ≠ „zablokowany”): magazyn otwarty po haśle — ekran prosi skarbiec o zapisane ustawienia jeszcze raz
+  i stosuje je jak spóźnione (tapeta, motyw, skala, rozdzielczość), bez nowego startu. Dopóki magazyn jest zablokowany
+  (odpowiedź skarbca „zablokowany”), tłem ekranu jest tło ekranu hasła (`k1_tlo_hasla` — ten sam obraz, co rysuje
+  `logowanie`), więc przed ekranem hasła i po nim nie widać na chwilę innej tapety.
 - Rola `LOGOWANIE` (0.5.7, ADR 0017): panele jak powłoka; dopóki taki klient jest połączony, dostaje
   każdy klawisz (także Super i Alt+Tab).
 - **Alt+Tab** (0.10.5 krok 6, T16; `wskaznik.c`): od pierwszego Tab przy wciśniętym lewym Alt aż do puszczenia Alt

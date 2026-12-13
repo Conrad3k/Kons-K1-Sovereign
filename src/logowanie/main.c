@@ -79,14 +79,7 @@ static void przygotuj_tlo(void)
     tlo.px = malloc((size_t)tlo.szer * tlo.wys * sizeof(uint32_t));
     if (tlo.px == NULL)
         k1_koniec(TAG, "brak pamięci na tło");
-    k1_rysuj_tlo(&tlo, 1); /* Zmierzch, as in the sketch the owner chose */
-    {
-        /* the panel covers the whole screen: opaque (premultiplied ARGB, ekran's wallpaper is below) */
-        size_t i, n = (size_t)tlo.szer * tlo.wys;
-        for (i = 0; i < n; i++)
-            tlo.px[i] |= 0xff000000u;
-    }
-    k1_prostokat(&tlo, 0, 0, k.szer_ekranu, k.wys_ekranu, k1_kolor(K1_NOC, 70));
+    k1_tlo_hasla(&tlo); /* Zmierzch under a night shade, as in the sketch the owner chose; ekran draws the same below */
 }
 
 static void srodek(struct k1_obraz *o, enum k1_cz cz, int32_t cx, int32_t y, const char *t, uint32_t kolor)

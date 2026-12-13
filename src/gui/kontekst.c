@@ -22,7 +22,8 @@
 #include "k1_przeciaganie.h"
 
 /* The desktop's own rows (a file's rows act by K1_MA_*, k1_menu.h). */
-enum { A_PRZYPNIJ = 20, A_ODEPNIJ, A_DODAJ, A_USUN_IKONE, A_ZAMKNIJ, A_ULOZ, A_WYGLAD, A_OPROZNIJ, A_NOWY_FOLDER };
+enum { A_PRZYPNIJ = 20, A_ODEPNIJ, A_DODAJ, A_USUN_IKONE, A_ZAMKNIJ, A_ULOZ, A_WYGLAD, A_OPROZNIJ, A_NOWY_FOLDER,
+       A_KOSZ_ZAZN, A_USUN_ZAZN /* many selected icons (0.21.5) */ };
 #define A_SESJA 40 /* + the zone: open that session (0.10.0 step 5) */
 
 static struct k1_menu glowne, pod, okienko;
@@ -86,6 +87,11 @@ static void wiersze(void)
         dodaj("Tapeta i wygląd…", A_WYGLAD);
     } else if (cel == K_KOMUNIKAT) {
         k1_menu_bez_aplikacji(&glowne, typ, 1);
+    } else if (cel == K_ZAZNACZONE) { /* many selected icons: what can happen to all of them */
+        if (zazn_plikow(NULL) > 0)
+            dodaj("Przenieś do Kosza", A_KOSZ_ZAZN);
+        if (zazn_aplikacji() > 0)
+            dodaj("Usuń z pulpitu", A_USUN_ZAZN);
     } else if (klucz == ROZM_KOSZ) {
         k1_menu_dodaj(&glowne, "Otwórz", K1_MA_OTWORZ, 0)->mocna = 1;
         if (kosz_pelny()) {
@@ -126,7 +132,8 @@ static const struct k1_menu *bez_nazw(void)
 
 static void loguj(void)
 {
-    static const char *const cele[] = { "", "pulpit", "ikona", "pasek", "menu Start", "komunikat" };
+    static const char *const cele[] = { "", "pulpit", "ikona", "pasek", "menu Start", "komunikat", "okienko",
+                                         "własne", "zaznaczone" };
     const struct k1_menu *kopia = bez_nazw();
     char buf[400];
     if (cel == K_WLASNE) {
@@ -274,6 +281,8 @@ static void wykonaj_pulpit(int akcja)
     case A_ZAMKNIJ: zamknij_aplikacje(apl); return;
     case A_WYGLAD: otworz_aplikacje(K1_APL_USTAWIENIA); return;
     case A_NOWY_FOLDER: pliki_nowy_folder(nowy_kol, nowy_wiersz); return;
+    case A_KOSZ_ZAZN: zazn_do_kosza(); return;
+    case A_USUN_ZAZN: zazn_usun_z_pulpitu(co, sizeof co); break;
     case A_PRZYPNIJ: rozm_przypnij(&rozm, kl); snprintf(co, sizeof co, "przypięto do paska: %s", nazwa); break;
     case A_ODEPNIJ: rozm_odepnij(&rozm, kl); snprintf(co, sizeof co, "odpięto od paska: %s", nazwa); break;
     case A_DODAJ:

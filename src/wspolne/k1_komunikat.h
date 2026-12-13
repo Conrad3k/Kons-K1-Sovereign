@@ -347,7 +347,8 @@ enum k1_komunikat_typ {
                                * c=K1_SKARB_TRWALY / _RAM / _ZABLOKOWANY, d: bit 0 password set, bit 1 K1-DANE on USB,
                                * e=seconds until the next password attempt is accepted (0..K1_HASLO_PRZERWA) */
     /* skarbiec → nadzorca, on the control channel (direction K1_KIER_DO_NADZORCY) */
-    K1_KOM_SKARB_STAN = 82,   /* a=K1_SKARB_* mode, b=1 password set */
+    K1_KOM_SKARB_STAN = 82,   /* a=K1_SKARB_* mode, b=1 password set; 0.21.5: also nadzorca → ekran (K1_KIER_STEROWANIE)
+                               * when the vault opens after the password — ekran reads the saved settings again */
     K1_KOM_POWIEKSZ_DANE = 114, /* (0.8.1 step 3, ADR 0033) obiekt=0: Ustawienia asked (a gesture) and the vault is open —
                                  * grow K1-DANE to the end of its USB stick (reply: POWIEKSZONO) */
     /* nadzorca → Instalator application */

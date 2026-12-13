@@ -13,35 +13,29 @@
  * where it goes (PRZECIAGANIE_CEL: Pulpit, one of its folders, Kosz) — Pliki does it (the desktop sees only Pulpit).
  *
  * Only what changed is drawn and committed (k1_pow_zatwierdz_obszar): the half being drawn is two commits old, so a
- * change is drawn twice — now and in the next frame (brud_poprz). */
+ * change is drawn twice — now and in the next frame (brud_poprz). The grid, the screen's description and the log of
+ * the icons: pulpit_siatka.c (0.21.5). */
 #include <stdio.h>
 #include <string.h>
 
 #include "gui.h"
+#include "pulpit_wew.h"
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
 #include "k1_teraz.h"
 #include "k1_wycinek.h"
 
-#define KOM_W 84
-#define KOM_H 92
-#define SIATKA_X 16
-#define SIATKA_Y (K1_PASEK_GORNY + 16)
-#define DOL 100          /* the bottom bar's strip: no icons there */
-#define KAFEL 52
 #define DWUKLIK 0.45     /* s between the two clicks of a double click */
 
-struct prost {
-    int32_t x, y, w, h;
-};
-
 static struct prost brud, brud_poprz; /* to draw now; drawn in the previous frame (w = 0: nothing) */
-static uint32_t zaznaczona, najechana; /* icon keys (rozmieszczenie.h), 0 = none */
+static uint32_t najechana; /* an icon key (rozmieszczenie.h), 0 = none; the selection: pulpit_zazn.c (0.21.5) */
 static struct {
     uint32_t klucz;  /* icon pressed with the left button (0: none) */
     int32_t x, y;    /* where */
     int ciagnie;     /* moved far enough: dragging */
     int kol, wiersz; /* the cell under the pointer while dragging */
+    int grupa;       /* 0.21.5 (#22): pressed on one of many selected icons — they move together */
+    int grupa_ok;    /* the group fits where it is dragged (rozm_grupa_mozna) */
 } wcisk;
 static struct { uint32_t klucz; double t; } klik; /* the last click, for a double click */
 static struct {
@@ -62,12 +56,6 @@ static struct {
 } upusc;
 #define DUCH_W 340 /* the see-through tile and the sign at the pointer: the rectangle redrawn as it moves */
 #define DUCH_H (KAFEL + 8 + K1_PRZ_ZNAK_WYS + 32)
-
-int pulpit_kolumn(void)
-{
-    int n = (k.szer_ekranu - 2 * SIATKA_X) / KOM_W;
-    return n < 1 ? 1 : (n > ROZM_KOMORKA_MAKS + 1 ? ROZM_KOMORKA_MAKS + 1 : n);
-}
 
 int pulpit_wierszy(void)
 {
@@ -93,11 +81,6 @@ static void dodaj_brud(struct prost r)
     pulpit.brudna = 1;
 }
 
-static struct prost komorka(int kol, int wiersz)
-{
-    return (struct prost){ SIATKA_X + kol * KOM_W, SIATKA_Y + wiersz * KOM_H, KOM_W, KOM_H };
-}
-
 static void uszkodz_komorke(int kol, int wiersz)
 {
     struct prost r = komorka(kol, wiersz);
@@ -108,24 +91,21 @@ static void uszkodz_komorke(int kol, int wiersz)
     dodaj_brud(r);
 }
 
-/* The cell of an icon ("Jeszcze n": the last free cell while some files do not fit); 0, or -1. */
-static int komorka_klucza(uint32_t klucz, int *kol, int *wiersz)
-{
-    int i = rozm_ikona(&rozm, klucz);
-    if (klucz == KLUCZ_WIECEJ)
-        return pliki_ukryte() > 0 ? rozm_ostatnia_wolna(&rozm, pulpit_kolumn(), pulpit_wierszy(), kol, wiersz) : -1;
-    if (i < 0)
-        return -1;
-    *kol = rozm.ikony[i].kol;
-    *wiersz = rozm.ikony[i].wiersz;
-    return 0;
-}
-
 static void uszkodz_ikone(uint32_t klucz)
 {
     int kol, wiersz;
     if (klucz != 0 && komorka_klucza(klucz, &kol, &wiersz) == 0)
         uszkodz_komorke(kol, wiersz);
+}
+
+void pulpit_brud(struct prost r)
+{
+    dodaj_brud(r);
+}
+
+void pulpit_uszkodz_ikone(uint32_t klucz)
+{
+    uszkodz_ikone(klucz);
 }
 
 static void uszkodz_ducha(void)
@@ -152,6 +132,14 @@ static void miejsce(int i, int *kol, int *wiersz)
     *wiersz = ik->wiersz;
     if (!wcisk.ciagnie)
         return;
+    if (wcisk.grupa) { /* 0.21.5: every selected icon by the pressed one's offset, when the group fits there */
+        int j = rozm_ikona(&rozm, wcisk.klucz);
+        if (wcisk.grupa_ok && zazn_jest(ik->klucz)) {
+            *kol += wcisk.kol - rozm.ikony[j].kol;
+            *wiersz += wcisk.wiersz - rozm.ikony[j].wiersz;
+        }
+        return;
+    }
     if (ik->klucz == wcisk.klucz) {
         *kol = wcisk.kol;
         *wiersz = wcisk.wiersz;
@@ -166,7 +154,7 @@ static void miejsce(int i, int *kol, int *wiersz)
 static void ikona(struct k1_obraz *o, int32_t ox, int32_t oy, uint32_t klucz, int kol, int wiersz)
 {
     const struct k1_motyw *m = motyw();
-    int ciemny = k.ustawienia[K1_UST_MOTYW] != 0, zazn = klucz == zaznaczona, nad = klucz == najechana;
+    int ciemny = k.ustawienia[K1_UST_MOTYW] != 0, zazn = zazn_jest(klucz), nad = klucz == najechana;
     struct prost c = komorka(kol, wiersz);
     float x = (float)(c.x - ox), y = (float)(c.y - oy), cx = x + KOM_W / 2.0f;
     const char *nazwa = ikona_nazwa(klucz);
@@ -214,8 +202,6 @@ static void duch(struct k1_obraz *o, int32_t ox, int32_t oy)
     k1_prz_znak_rysuj(o, (int32_t)x, (int32_t)y + KAFEL + 8, &upusc.oc);
 }
 
-static void elementy(void);
-
 void rysuj_pulpit(void)
 {
     struct k1_obraz *o = k1_pow_rysuj(&pulpit), cz;
@@ -223,9 +209,10 @@ void rysuj_pulpit(void)
     int32_t x1, y1, y;
     int i, kol, wiersz;
     wcisk_sprawdz();
+    zazn_przytnij();
     if (o == NULL)
         return;
-    elementy(); /* 0.10.2 step 2 */
+    pulpit_elementy(); /* 0.10.2 step 2 */
     dodaj_brud(brud_poprz); /* this half has not seen the previous frame's change yet */
     r = brud;
     x1 = r.x + r.w < e.w ? r.x + r.w : e.w;
@@ -245,69 +232,19 @@ void rysuj_pulpit(void)
         memset(cz.px + (size_t)y * cz.krok, 0, (size_t)cz.szer * sizeof(uint32_t));
     for (i = 0; i < rozm.n_ikon; i++) {
         miejsce(i, &kol, &wiersz);
-        if (!(wcisk.ciagnie && rozm.ikony[i].klucz == wcisk.klucz)) /* the dragged one on top of the rest */
+        if (!(wcisk.ciagnie && !wcisk.grupa && rozm.ikony[i].klucz == wcisk.klucz)) /* the dragged one on top */
             ikona(&cz, r.x, r.y, rozm.ikony[i].klucz, kol, wiersz);
     }
     if (komorka_klucza(KLUCZ_WIECEJ, &kol, &wiersz) == 0)
         ikona(&cz, r.x, r.y, KLUCZ_WIECEJ, kol, wiersz);
-    if (wcisk.ciagnie)
+    if (wcisk.ciagnie && !wcisk.grupa)
         ikona(&cz, r.x, r.y, wcisk.klucz, wcisk.kol, wcisk.wiersz);
+    ramka_rysuj(&cz, r.x, r.y); /* 0.21.5: the selection frame over the icons */
     if (wcisk.ciagnie && upusc.cel != 0) /* a see-through tile and the sign at the pointer */
         duch(&cz, r.x, r.y);
     else if (obcy.jest && upusc.cel != 0) /* files of Pliki: the sign only (0.11.0 step 4) */
         k1_prz_znak_rysuj(&cz, upusc.px + 6 - r.x, upusc.py + 10 - r.y, &upusc.oc);
     k1_pow_zatwierdz_obszar(&k, &pulpit, r.x, r.y, r.w, r.h);
-}
-
-/* The icons as elements of the screen's description (0.10.2 step 2, ADR 0045): the names of the log below; sent now
- * (a commit of the desktop layer may be far away). Every drawing too: the description may have just been switched on. */
-static void elementy(void)
-{
-    char nazwa[24];
-    int i, kol, wiersz;
-    if (!k1_opis_wlaczony())
-        return;
-    k1_el_od_nowa(&pulpit, "Pulpit");
-    for (i = 0; i < rozm.n_ikon; i++) {
-        struct prost c = komorka(rozm.ikony[i].kol, rozm.ikony[i].wiersz);
-        uint32_t kl = rozm.ikony[i].klucz;
-        snprintf(nazwa, sizeof nazwa, "plik %d", rozm_plik(kl));
-        k1_el(K1_EL_IKONA, rozm_plik(kl) ? nazwa : ikona_nazwa(kl), c.x, c.y, KOM_W, KOM_H, 0);
-    }
-    if (komorka_klucza(KLUCZ_WIECEJ, &kol, &wiersz) == 0) {
-        struct prost c = komorka(kol, wiersz);
-        k1_el(K1_EL_IKONA, ikona_nazwa(KLUCZ_WIECEJ), c.x, c.y, KOM_W, KOM_H, 0);
-    }
-    k1_opis_wyslij(&k, &pulpit);
-}
-
-/* The positions of the icons on the screen (centres of the tiles), for the tests: applications and Kosz by name,
- * files by number ("plik 104") — a file's name never goes to the log. */
-void pulpit_loguj(void)
-{
-    static char ostatni[1200 + 96]; /* "(siatka …, co …): " and the icons */
-    char buf[1200], nazwa[24], linia[sizeof ostatni];
-    size_t n = 0;
-    int i, kol, wiersz;
-    elementy();
-    for (i = 0; i < rozm.n_ikon && n < sizeof buf - 48; i++) {
-        struct prost c = komorka(rozm.ikony[i].kol, rozm.ikony[i].wiersz);
-        uint32_t kl = rozm.ikony[i].klucz;
-        if (rozm_plik(kl))
-            snprintf(nazwa, sizeof nazwa, "plik %d", rozm_plik(kl));
-        n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%s %d,%d", i ? "; " : "", rozm_plik(kl) ? nazwa : ikona_nazwa(kl),
-                              c.x + KOM_W / 2, c.y + 8 + KAFEL / 2);
-    }
-    if (komorka_klucza(KLUCZ_WIECEJ, &kol, &wiersz) == 0 && n < sizeof buf - 48) { /* "Jeszcze 12" (L19) */
-        struct prost c = komorka(kol, wiersz);
-        n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%s %d,%d", n ? "; " : "", ikona_nazwa(KLUCZ_WIECEJ), c.x + KOM_W / 2,
-                              c.y + 8 + KAFEL / 2);
-    }
-    snprintf(linia, sizeof linia, "(siatka %dx%d, co %d,%d): %s", pulpit_kolumn(), pulpit_wierszy(), KOM_W, KOM_H, n ? buf : "brak");
-    if (strcmp(linia, ostatni) == 0)
-        return; /* the same as last time (every change of the files sends a list: an import of 1000 files, 0.8.2) */
-    memcpy(ostatni, linia, sizeof linia);
-    k1_log(TAG, "ikony na pulpicie %s", linia);
 }
 
 void pulpit_utworz(int pierwszy)
@@ -321,14 +258,6 @@ void pulpit_utworz(int pierwszy)
     brud_poprz.w = 0;
     pulpit_wszystko();
     pulpit_loguj();
-}
-
-/* The cell under (x, y): 1 inside the grid, 0 outside it (left of it or above it: -1). */
-int pulpit_komorka(int32_t x, int32_t y, int *kol, int *wiersz)
-{
-    *kol = x < SIATKA_X ? -1 : (x - SIATKA_X) / KOM_W;
-    *wiersz = y < SIATKA_Y ? -1 : (y - SIATKA_Y) / KOM_H;
-    return *kol >= 0 && *wiersz >= 0 && *kol < pulpit_kolumn() && *wiersz < pulpit_wierszy();
 }
 
 static uint32_t ikona_pod(int32_t x, int32_t y)
@@ -345,9 +274,10 @@ static uint32_t ikona_pod(int32_t x, int32_t y)
 static void cel_upuszczenia(int32_t x, int32_t y, int kopia)
 {
     uint32_t kl = ikona_pod(x, y);
-    int cel = !obcy.jest && !rozm_plik(wcisk.klucz) ? 0
+    int grupa_folderow = 0, grupa_plikow = wcisk.grupa ? zazn_plikow(&grupa_folderow) : 0;
+    int cel = !obcy.jest && (wcisk.grupa ? grupa_plikow == 0 : !rozm_plik(wcisk.klucz)) ? 0
               : kl == ROZM_KOSZ      ? K1_PC_KOSZ
-              : kl != wcisk.klucz && plik_nazwa_folderu(kl) != NULL ? K1_PC_FOLDER
+              : kl != wcisk.klucz && !(wcisk.grupa && zazn_jest(kl)) && plik_nazwa_folderu(kl) != NULL ? K1_PC_FOLDER
               : obcy.jest            ? K1_PC_FOLDER /* files of Pliki: anywhere else — into Pulpit */
                                      : 0;
     int folder = 0;
@@ -364,31 +294,22 @@ static void cel_upuszczenia(int32_t x, int32_t y, int kopia)
         upusc.cel_klucz = cel != 0 ? kl : 0;
         uszkodz_ikone(upusc.cel_klucz);
         memset(&c, 0, sizeof c);
-        if (!obcy.jest)
+        if (!obcy.jest && !wcisk.grupa)
             plik_typ(wcisk.klucz, &folder);
         c.zrodlo = obcy.jest ? obcy.zrodlo : K1_PZ_PULPIT;
         c.cel = cel;
-        c.ile = obcy.jest ? obcy.ile : 1;
-        c.folderow = obcy.jest ? obcy.folderow : folder;
+        c.ile = obcy.jest ? obcy.ile : wcisk.grupa ? grupa_plikow : 1;
+        c.folderow = obcy.jest ? obcy.folderow : wcisk.grupa ? grupa_folderow : folder;
         c.w_srodku = -1; /* the desktop does not see inside folders: it asks for every folder (D8) */
         c.wolne_mb = -1;
         c.cel_nazwa = cel != K1_PC_FOLDER ? NULL : kl != 0 ? plik_nazwa_folderu(kl) : k1_folder_nazwa(K1_FOLDER_PULPIT);
-        c.nazwa = obcy.jest ? "" : ikona_nazwa(wcisk.klucz);
+        c.nazwa = obcy.jest || wcisk.grupa ? "" : ikona_nazwa(wcisk.klucz);
         c.kopia = kopia;
         c.ten_sam = obcy.jest && cel == K1_PC_FOLDER && (kl != 0 ? (uint32_t)rozm_plik(kl) : K1_FOLDER_PULPIT) == obcy.skad;
         k1_prz_ocen(&c, &upusc.oc);
     }
     if (cel != 0)
         uszkodz_ducha();
-}
-
-static void zaznacz(uint32_t klucz)
-{
-    if (klucz == zaznaczona)
-        return;
-    uszkodz_ikone(zaznaczona);
-    zaznaczona = klucz;
-    uszkodz_ikone(klucz);
 }
 
 static int wcisk_zaczete; /* ekran heard of this drag (PRZECIAGANIE) */
@@ -427,7 +348,8 @@ static void ruch(int32_t x, int32_t y)
     }
     if (wcisk.ciagnie && !wcisk_zaczete) {
         wcisk_zaczete = 1;
-        przeciaganie_zacznij();
+        if (!wcisk.grupa) /* a group stays on the desktop (0.21.5) */
+            przeciaganie_zacznij();
     }
     if (miedzy.poza) /* over another window: it draws (0.11.0 step 4) */
         return;
@@ -440,7 +362,15 @@ static void ruch(int32_t x, int32_t y)
     } else if (!wcisk.ciagnie || !pulpit_komorka(x, y, &kol, &wiersz)) {
         return;
     }
-    if (kol != wcisk.kol || wiersz != wcisk.wiersz) {
+    if ((kol != wcisk.kol || wiersz != wcisk.wiersz) && wcisk.grupa) { /* 0.21.5: does the whole group fit there? */
+        uint32_t klucze[ROZM_IKON_MAKS];
+        int i = rozm_ikona(&rozm, wcisk.klucz), n = zazn_klucze(klucze, ROZM_IKON_MAKS);
+        wcisk.kol = kol;
+        wcisk.wiersz = wiersz;
+        wcisk.grupa_ok = rozm_grupa_mozna(&rozm, klucze, n, kol - rozm.ikony[i].kol, wiersz - rozm.ikony[i].wiersz,
+                                          pulpit_kolumn(), pulpit_wierszy());
+        pulpit_wszystko();
+    } else if (kol != wcisk.kol || wiersz != wcisk.wiersz) {
         uszkodz_komorke(wcisk.kol, wcisk.wiersz); /* the old target and the one leaving it */
         wcisk.kol = kol;
         wcisk.wiersz = wiersz;
@@ -486,6 +416,23 @@ static void upusc_plik(void)
     }
 }
 
+/* 0.21.5 (#22): the selected icons dropped on the grid — all moved by the same offset, or none. */
+static void puszczenie_grupy(void)
+{
+    char co[96];
+    uint32_t klucze[ROZM_IKON_MAKS];
+    int i = rozm_ikona(&rozm, wcisk.klucz), n = zazn_klucze(klucze, ROZM_IKON_MAKS);
+    int dk = wcisk.kol - rozm.ikony[i].kol, dw = wcisk.wiersz - rozm.ikony[i].wiersz;
+    if (wcisk.grupa_ok && rozm_przenies_grupe(&rozm, klucze, n, dk, dw, pulpit_kolumn(), pulpit_wierszy())) {
+        snprintf(co, sizeof co, "zaznaczone ikony (%d) przeniesione: kolumny %+d, wiersze %+d", n, dk, dw);
+        wcisk.ciagnie = 0;
+        rozm_zmienione(co);
+    } else if (dk != 0 || dw != 0) {
+        k1_log(TAG, "pulpit: zaznaczone ikony (%d) się tam nie mieszczą — zostają", n);
+    }
+    pulpit_wszystko();
+}
+
 static void puszczenie(void)
 {
     char co[96];
@@ -493,10 +440,15 @@ static void puszczenie(void)
         miedzy.koniec = k1_teraz(), miedzy.klucz = wcisk.klucz, miedzy.poza = 0;
         pulpit_wszystko();
     } else if (wcisk.ciagnie && upusc.cel != 0) {
-        upusc_plik();
+        if (wcisk.grupa)
+            zazn_upusc(upusc.cel, upusc.cel_klucz, &upusc.oc, upusc.px, upusc.py); /* 0.21.5 */
+        else
+            upusc_plik();
         upusc.cel = 0;
         upusc.cel_klucz = 0;
         pulpit_wszystko();
+    } else if (wcisk.ciagnie && wcisk.grupa) {
+        puszczenie_grupy();
     } else if (wcisk.ciagnie) {
         int i = rozm_ikona(&rozm, wcisk.klucz);
         if (rozm.ikony[i].kol != wcisk.kol || rozm.ikony[i].wiersz != wcisk.wiersz) {
@@ -507,9 +459,12 @@ static void puszczenie(void)
             rozm_zmienione(co);
         }
         pulpit_wszystko();
+    } else if (wcisk.grupa) { /* a click on one of many selected, without moving: only that one now */
+        zazn_jeden(wcisk.klucz);
     }
     wcisk.klucz = 0;
     wcisk.ciagnie = 0;
+    wcisk.grupa = wcisk.grupa_ok = 0;
     wcisk_zaczete = 0;
 }
 
@@ -572,13 +527,23 @@ void wskaznik_pulpit(const struct k1_komunikat *m)
 {
     uint32_t kl = ikona_pod(m->a, m->b);
     wcisk_sprawdz();
-    if (m->c == K1_WSK_RUCH) {
+    if (m->c == K1_WSK_RUCH && ramka_trwa()) {
+        ramka_ruch(m->a, m->b); /* 0.21.5: the selection frame */
+    } else if (m->c == K1_WSK_RUCH) {
         ruch(m->a, m->b);
     } else if (m->c == K1_WSK_WYJSCIE && !wcisk.ciagnie) {
         uszkodz_ikone(najechana);
         najechana = 0;
+    } else if (m->c == K1_WSK_WCISNIECIE && m->d == K1_PRZYCISK_LEWY && (kl == 0 || (m->e & K1_MOD_CTRL))) {
+        klik.klucz = 0; /* 0.21.5 (#22): an empty place starts the selection frame, Ctrl+click adds or takes away */
+        if (kl == 0)
+            ramka_zacznij(m->a, m->b, (m->e & K1_MOD_CTRL) != 0);
+        else
+            zazn_przelacz(kl);
     } else if (m->c == K1_WSK_WCISNIECIE && m->d == K1_PRZYCISK_LEWY) {
-        zaznacz(kl);
+        wcisk.grupa = zazn_ile() > 1 && zazn_jest(kl) && kl != KLUCZ_WIECEJ; /* many selected: they go together */
+        if (!wcisk.grupa)
+            zazn_jeden(kl);
         if (kl != 0 && klik.klucz == kl && k1_teraz() - klik.t < DWUKLIK) {
             klik.klucz = 0;
             k1_log(TAG, "pulpit: otwieram %s", rozm_plik(kl) ? "plik" : ikona_nazwa(kl));
@@ -590,9 +555,13 @@ void wskaznik_pulpit(const struct k1_komunikat *m)
         wcisk.klucz = kl == KLUCZ_WIECEJ ? 0 : kl; /* "Jeszcze n" never moves */
         wcisk.x = m->a;
         wcisk.y = m->b;
+    } else if (m->c == K1_WSK_WCISNIECIE && m->d == K1_PRZYCISK_PRAWY && zazn_ile() > 1 && zazn_jest(kl)) {
+        kontekst_otworz(K_ZAZNACZONE, 0, m->a, m->b); /* 0.21.5: the menu of the selected icons */
     } else if (m->c == K1_WSK_WCISNIECIE && m->d == K1_PRZYCISK_PRAWY) {
-        zaznacz(kl);
+        zazn_jeden(kl);
         kontekst_otworz(kl && kl != KLUCZ_WIECEJ ? K_IKONA : K_PULPIT, kl == KLUCZ_WIECEJ ? 0 : kl, m->a, m->b);
+    } else if (m->c == K1_WSK_PUSZCZENIE && m->d == K1_PRZYCISK_LEWY && ramka_trwa()) {
+        ramka_koniec();
     } else if (m->c == K1_WSK_PUSZCZENIE && m->d == K1_PRZYCISK_LEWY) {
         puszczenie();
     }
