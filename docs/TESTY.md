@@ -20,7 +20,7 @@ scripts/testy.sh                  # wszystko — to uruchamia CI (z KVM po tyle 
 ```
 
 **Przed scaleniem** (decyzja właściciela 2026-11-14, `AGENTS.md`): lokalnie `scripts/test-m1.sh` i skrypty zmienianej
-części; pełny komplet — CI na PR-ze (etykieta `testy`, z KVM ok. 12 min testów). Repo jest publiczne, minuty CI są
+części; pełny komplet — CI na PR-ze (etykieta `testy`, z KVM ok. 40 min testów). Repo jest publiczne, minuty CI są
 bezpłatne; kontener bez KVM liczy QEMU w emulacji, więc pełny komplet lokalnie — tylko gdy CI nie działa.
 **Przeglądarki nie testuje CI** (decyzja właściciela 2026-11-17, przy wydaniu 0.10.1): `test-przegladarka.sh` usunięty
 — przez wiele dni padał w CI na zachowaniu Firefoksa (przebiegi 125–142 i dalej), a błędy, które naprawdę coś znaczyły
@@ -37,7 +37,8 @@ idzie wcześniej, na PR-ze (etykieta `testy` — liczy stan „`main` + PR”); 
 o „Run workflow” (Actions → „K1 — budowa i testy”; `workflow_dispatch` z tokenu asystenta dostaje 403).
 **Pamięć podręczna na PR-ze:** PR widzi kopie zapisane na `main` i swoje własne, nie cudze. Zbudowane jądro zapisuje
 tylko przebieg na `main`, więc pierwszy PR po zmianie jądra albo tabel pobieranych plików buduje i pobiera wszystko od
-zera — dłużej niż zwykle (limit zadania: 80 min; sam krok testów: 45 min, żeby po zawieszonym teście zostały logi). Z KVM `testy.sh` co minutę pisze, które testy jeszcze trwają i od ilu minut („[k1] trwa (12 min): test-strefa”) — widać to na żywo na stronie przebiegu. Gdy `git.kernel.org` nie odpowiada, pliki kart idą z zapasu (gitlab.com)
+zera — dłużej niż zwykle (limit zadania: 125 min; sam krok testów: 60 min, żeby po zawieszonym teście zostały logi — od 0.21.0 testy trwają
+ok. 40 min, najdłużej `test-skala` i `test-wzorce`). Z KVM `testy.sh` co minutę pisze, które testy jeszcze trwają i od ilu minut („[k1] trwa (12 min): test-strefa”) — widać to na żywo na stronie przebiegu. Gdy `git.kernel.org` nie odpowiada, pliki kart idą z zapasu (gitlab.com)
 po pierwszej nieudanej próbie (przebieg 108 PR-a Kons-OS#123 wisiał na tym ponad 40 min).
 
 Zmienne: `K1_TEST_CZAS` — limit na jedno uruchomienie QEMU (domyślnie 240 s), `K1_FUZZ_CZAS` — sekundy na fuzzer
