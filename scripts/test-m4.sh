@@ -53,6 +53,14 @@ if tryb == "haslo":
             czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(tapeta 1, motyw 1", czas=90) and
             czekaj(r"K1-GUI: pulpit gotowy", czas=90))
     zrzut("haslo-3-pulpit")
+    # 0.21.5 (#21): ekran stays from the password screen to the desktop — no restart, no dark screen between them; it
+    # reads the saved settings once nadzorca says the vault is open
+    t_ = tekst()
+    pierwszy = t_.find("K1-GUI: pulpit gotowy")
+    sprawdz("(0.21.5) po haśle ekran zostaje (bez ponownego uruchomienia, bez czarnego ekranu)",
+            t_[:pierwszy].count("K1-NADZORCA: uruchomiono ekran (") == 1 and
+            "K1-EKRAN: magazyn odblokowany — wczytuję zapisane ustawienia (ekran zostaje)" in t_[:pierwszy],
+            f"uruchomień ekranu: {t_[:pierwszy].count('K1-NADZORCA: uruchomiono ekran (')}")
     sprawdz("z hasłem: w menu Start jest „Zablokuj” (0.11.5)",
             czekaj(r"K1-GUI: hasło ustawione: Zablokuj dostępne", czas=30))
     # 0.6.3: Start → Zablokuj (0.11.5; before: Wyloguj): the apps close, the vault locks again, the password screen
@@ -463,6 +471,47 @@ sprawdz("pulpit: przeciągnięcie ikony do innej komórki (Kalkulator → kolumn
         czekaj(r"K1-GUI: rozmieszczenie pulpitu zapisane", od=n_zap))
 w, h, px = zrzut("1e-pulpit-po-zmianach", gdy=lambda w, h, px: jasny(px(cel[0] - 20, cel[1])))
 sprawdz("zrzut: kafelek Kalkulatora w nowej komórce", jasny(px(cel[0] - 20, cel[1])), str(px(cel[0] - 20, cel[1])))
+# 0.21.5 (#22): the selection frame from the empty column 2 over Zegar and the icon under it selects both; the menu of
+# the right button is the selected icons' own; dragged by Zegar they move together one column right (all or none), and
+# dragged back they are where they were (the next start finds the desktop as above)
+pod = next((n for n, p_ in ikony.items() if p_ == (ikony["Zegar"][0], ikony["Zegar"][1] + kw)), None)
+zx, zy = ikony["Zegar"]
+wolne = all(p_ not in ((zx + kk, zy), (zx + kk, zy + kw)) for p_ in ikony.values())
+
+
+def ramka():
+    n_r = q.ile(r"K1-GUI: pulpit: ramka zaznaczenia")
+    q.przeciagnij(zx + kk, zy, zx - 30, zy + kw)
+    return czekaj(r"K1-GUI: pulpit: ramka zaznaczenia — zaznaczone ikony: (\d+)", od=n_r)
+
+
+def grupa(dk):
+    n_g = q.ile(r"K1-GUI: zaznaczone ikony")
+    q.przeciagnij(zx + (0 if dk > 0 else kk), zy, zx + (kk if dk > 0 else 0), zy)
+    g_ = czekaj(rf"K1-GUI: zaznaczone ikony \(2\) przeniesione: kolumny {dk:+d}, wiersze \+0", od=n_g)
+    i_ = czekaj(IKONY, od=q.ile(IKONY) - 1) if g_ else None
+    return {n: (int(x), int(y)) for n, x, y in re.findall(r"(\w+) (\d+),(\d+)", i_.group(5))} if i_ else {}
+
+
+if sprawdz("(0.21.5) pod Zegarem jest ikona, obok nich wolna kolumna (do ramki zaznaczenia)", pod and wolne, str(ikony)):
+    ra = ramka()
+    sprawdz(f"(0.21.5) ramka zaznaczenia z pustego miejsca zaznacza dwie ikony (Zegar, {pod})", ra and ra.group(1) == "2",
+            ra.group(0) if ra else "brak")
+    n_m = q.ile(r"K1-GUI: menu kontekstowe \(zaznaczone\)")
+    q.prawy_klik(zx, zy)
+    mz = czekaj(r"K1-GUI: menu kontekstowe \(zaznaczone\): (.*)", od=n_m, czas=20)
+    sprawdz("(0.21.5) prawy przycisk na zaznaczonych: ich menu („Usuń z pulpitu”, bez „Otwórz”)",
+            mz and mz.group(1).startswith("Usuń z pulpitu") and "Otwórz" not in mz.group(1), mz.group(0) if mz else "brak")
+    klik(W // 2, H // 3)  # an empty place: the menu closes, nothing selected
+    q.czekaj_na(lambda: q.element("Menu") is None, czas=10)
+    ramka()
+    p1 = grupa(1)
+    sprawdz("(0.21.5) zaznaczone ikony przeciągnięte razem o kolumnę w prawo",
+            p1.get("Zegar") == (zx + kk, zy) and p1.get(pod) == (zx + kk, zy + kw), ostatni(r"K1-GUI: zaznaczone.*"))
+    p2 = grupa(-1)
+    sprawdz("(0.21.5) przeciągnięte z powrotem — ikony na swoich miejscach",
+            p2.get("Zegar") == (zx, zy) and p2.get(pod) == (zx, zy + kw), ostatni(r"K1-GUI: zaznaczone.*"))
+    klik(W // 2, H // 3)  # nothing selected again
 
 # menu Start → Notatki
 m = otworz_start()
@@ -500,6 +549,21 @@ ciemne_w = lambda px: sum(1 for x in range(nx + 256, nx + 372) for y in range(ny
 w, h, px = zrzut("3-notatki", gdy=lambda w, h, px: ciemne_w(px) > 40)
 ciemne = ciemne_w(px)
 sprawdz("zrzut: tekst w oknie Notatek", ciemne > 40, f"ciemnych pikseli: {ciemne}")
+# 0.21.5 (#23): the text selected by dragging with the left button held (from before its start to past its end — all
+# 13 bytes), and again by a click and a Shift+click; Ctrl+C copies what is selected (the log: only how many bytes)
+SKOP = r"K1-NOTATKI: schowek: skopiowano (\d+) B"
+n_s = q.ile(SKOP)
+q.przeciagnij(nx + 250, ny + 67, nx + 480, ny + 67)
+pisz("ctrl-c")
+sk = czekaj(SKOP, od=n_s)
+sprawdz("(0.21.5) Notatki: przeciągnięcie z wciśniętym przyciskiem zaznacza tekst (Ctrl+C: 13 B)",
+        sk and sk.group(1) == "13", sk.group(0) if sk else "brak")
+klik(nx + 480, ny + 67)
+q.klik_z("shift", nx + 250, ny + 67)
+pisz("ctrl-c")
+sk = czekaj(SKOP, od=n_s + 1)
+sprawdz("(0.21.5) Notatki: kliknięcie i Shift+kliknięcie zaznaczają tekst między nimi (Ctrl+C: 13 B)",
+        sk and sk.group(1) == "13", sk.group(0) if sk else "brak")
 # 0.5.8: a second note („Druga”) — the list keeps both, the last changed on top
 u_n = czekaj(r"K1-NOTATKI: układ: nowa (\d+),(\d+); lista od (\d+),(\d+) co (\d+)")
 if u_n:
