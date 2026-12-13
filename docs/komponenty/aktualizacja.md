@@ -28,8 +28,8 @@ działa najwyżej 7 dni (termin ważności); czas do terminów — z nagłówka 
 | strefa pobierania | wiersz `POBIERANIE` w `K1_STREFY` (bez okna), `src/strefa/gosc/pobieranie.c` | curl przez przekaźnik; bajty do K1 połączeniem `pobrane.k1` |
 | źródła wydań | `src/wspolne/k1_wydania.h` (`K1_WYDANIA`) | jedyne miejsce adresu repozytorium w kodzie: od 0.20.0 tylko `Kons-K1-Sovereign` (ADR 0087; w 0.19.x stare `Kons-OS` było drugie — ADR 0085) |
 | łącznik | `src/strefa/lacznik.c` (`lacznik_cel`, `K1_HOSTY_POBIERANIA`) | strefa pobierania łączy się tylko z hostami wydań GitHuba |
-| Ustawienia | `src/aplikacje/ustawienia/aktualizacje_siec.c` | stan, „Sprawdź teraz”, „Sprawdzaj sam”, opis, „Zainstaluj…”, „Zainstaluj teraz” (0.14.6), „Wróć…” |
-| gui | `src/gui/aktualizacja.c` | okienko „Jest nowa wersja K1”, kropka przy Start |
+| Ustawienia | `src/aplikacje/ustawienia/aktualizacje_siec.c`, `aktualizacje_galaz.c` | stan, „Sprawdź teraz”, „Sprawdzaj sam”, opis, „Zainstaluj…”, „Zainstaluj teraz” (0.14.6), „Wróć…”, lista „Gałąź aktualizacji” z pytaniem o Betę i zdaniem D3 (0.22.0) |
+| gui | `src/gui/aktualizacja.c` | okienko „Jest nowa wersja K1” (z „BETA” dla wersji Beta — 0.22.0), kropka przy Start |
 
 ## Droga danych
 Każdy plik (ogłoszenie, paczka, katalog Sklepu, obraz aplikacji) strefa pobierania bierze z pierwszego **źródła wydań**,
@@ -126,4 +126,4 @@ Scenariusz: `scripts/test-aktualizacja-siec.sh` (`docs/TESTY.md`).
   starsza wersja Bety nie jest proponowana), `test_lacznik` (lista hostów, cel strefy),
   `test_komunikat`, `test_inst_prawa`; `obrazy_paczki.sh` (`wydanie odswiez`, `na-bete`, `--galaz beta` i ich odmowy). Fuzzing: `fuzz_ogloszenie`,
   `fuzz_paczka`, `fuzz_stopka`.
-- QEMU: `scripts/test-aktualizacja-siec.sh` (0.14.6: przebieg 4 — „Zainstaluj teraz” w zwłoce).
+- QEMU: `scripts/test-aktualizacja-siec.sh` (0.14.6: przebieg 4 — „Zainstaluj teraz” w zwłoce; 0.22.0 krok 5: przebieg 5 — lista „Gałąź aktualizacji”, zrzuty wzorcowe jasny / ciemny / 150 %, przełączenie na Betę i z powrotem, odrzucenie ogłoszenia złej gałęzi).

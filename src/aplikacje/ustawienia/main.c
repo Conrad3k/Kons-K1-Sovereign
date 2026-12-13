@@ -70,6 +70,8 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
     if (sekcja == S_EKRAN && kod == KEY_ESC && wartosc == 1 && ekran_zamknij()) /* 0.21.0 step 8: an open list */
         k1_apl_odswiez(&apl);
+    else if (sekcja == S_AKTUALIZACJE && kod == KEY_ESC && wartosc == 1 && aktualizacje_zamknij()) /* 0.22.0 step 5 */
+        k1_apl_odswiez(&apl);
     else if (sekcja == S_SIEC)
         wifi_haslo_klawisz(kod, wartosc, mody); /* 0.9.1 step 2: the password of a Wi-Fi network */
     else if (sekcja == S_PRZEGLADARKA)
@@ -187,6 +189,7 @@ void ustawienia_pokaz(int s)
         wifi_zamknij(); /* a typed Wi-Fi password is wiped */
         przegladarka_zamknij();
         sklep_ust_zamknij();
+        aktualizacje_zamknij();
     }
     if (s != S_DZWIEK)
         dzwiek_ukryty(); /* 0.13.5: the microphone's test stops */
@@ -242,16 +245,24 @@ static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
         k1_apl_odswiez(&apl);
 }
 
-/* An open list of Ekran takes the pointer: the row under it, a click chooses or closes (1 = taken). */
-static int lista_ekranu(int rodzaj, int32_t x, int32_t y, int przycisk)
+/* An open list of Ekran or Aktualizacje (or its Beta modal) takes the pointer: a click chooses or closes (1 = taken). */
+static int nakladka(int rodzaj, int32_t x, int32_t y, int przycisk)
 {
-    if (!ekran_otwarta())
-        return 0;
-    if (ekran_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
-        k1_apl_odswiez(&apl);
-    if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY)
-        ekran_klik(x, y);
-    return 1;
+    if (ekran_otwarta()) {
+        if (ekran_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
+            k1_apl_odswiez(&apl);
+        if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY)
+            ekran_klik(x, y);
+        return 1;
+    }
+    if (aktualizacje_otwarta()) {
+        if (aktualizacje_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
+            k1_apl_odswiez(&apl);
+        if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY)
+            aktualizacje_klik(x, y);
+        return 1;
+    }
+    return 0;
 }
 
 static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
@@ -259,7 +270,7 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     int32_t w;
     int n = segmenty(&w), nav = -1, seg;
     int l[S_LICZBA], nl = na_liscie(l);
-    if (lista_ekranu(rodzaj, x, y, przycisk))
+    if (nakladka(rodzaj, x, y, przycisk))
         return;
     if (rodzaj != K1_WSK_WYJSCIE && x >= 8 && x < BOK - 8 && y >= NAV_Y && y < NAV_Y + nl * NAV_WIERSZ)
         nav = l[(y - NAV_Y) / NAV_WIERSZ];

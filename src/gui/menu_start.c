@@ -11,6 +11,7 @@
 #include "gui.h"
 #include "k1_log.h"
 #include "k1_wycinek.h"
+#include "k1_wydania.h"
 
 int menu_otwarte;
 int menu_widac = MENU_LISTA_MAKS;
@@ -137,10 +138,10 @@ void rysuj_menu(void)
     }
     k1_rysuj_znak(o, MARG + 34, (float)y + 36, 30);
     k1_tekst(o, K1_CZ_TYTUL, MARG + 60, y + 44, "Kons K1", k1_kolor(m->tekst, 255), 0);
-    snprintf(wersja, sizeof wersja, "wersja %s", K1_WERSJA);
+    snprintf(wersja, sizeof wersja, "wersja %s", K1_WERSJA_PELNA);
     k1_tekst(o, K1_CZ_MALA, MARG + MENU_SZER - 20 - k1_tekst_szer(K1_CZ_MALA, wersja), y + 42, wersja,
              k1_kolor(m->tekst3, 255), 0);
-    k1_el(K1_EL_ZMIENNE, "Wersja", MARG + MENU_SZER - 140, y + 26, 128, 24, 0); /* 0.10.2 step 3: a new one each release */
+    k1_el(K1_EL_ZMIENNE, "Wersja", MARG + MENU_SZER - 180, y + 26, 168, 24, 0); /* 0.10.2 step 3; 0.22.0: fits BETA */
     rysuj_liste(o, m);
     k1_prostokat(o, MARG + 16, stopka_y(), MENU_SZER - 32, 1, k1_kolor(m->tekst, 24));
     rysuj_stopke(o, m, stopka_y() + 10);

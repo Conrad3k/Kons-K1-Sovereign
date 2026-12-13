@@ -3,6 +3,7 @@
  * wheel at the ends and drawing at the edges of an image. ASan/UBSan build. */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "k1_lista.h"
 #include "k1_test_host.h"
@@ -44,6 +45,13 @@ static void t_wiersze(void)
     k1_lista_wiersze(&l);
     k1_lista_dodaj(&l, "Automatycznie (125 %) — bardzo długi tekst, który się nie zmieści", 1);
     EXPECT(l.n == 1 && l.p[0].tekst[sizeof l.p[0].tekst - 1] == '\0');
+    /* 0.22.0 step 5: the Beta branch's note (40 UTF-8 bytes + NUL) fits without cutting */
+    {
+        static const char beta_dop[] = "nowości wcześniej, mogą mieć błędy";
+        struct k1_lista_poz *p = k1_lista_dodaj(&l, "Beta", 2);
+        snprintf(p->dopisek, sizeof p->dopisek, "%s", beta_dop);
+        EXPECT(strcmp(p->dopisek, beta_dop) == 0);
+    }
 }
 
 static void t_miejsce(void)

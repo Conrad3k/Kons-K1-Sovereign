@@ -118,6 +118,7 @@ sprawdz_raport() { # $1 = description, $2 = a pattern grep -E must find
 sprawdz_raport "plik K1RAPORT.TXT na pendrivie, nagłówek" "Kons K1: raport"
 sprawdz_raport "tryb ratunkowy" "Tryb: ratunkowy"
 sprawdz_raport "wersja" "Wersja: $K1_WERSJA"
+sprawdz_raport "gałąź aktualizacji" "^Gałąź: (Główna|Beta)"
 sprawdz_raport "grubenv z licznikiem i trybem" "k1_licznik=2 k1_tryb=r"
 sprawdz_raport "miejsca A i B" "miejsce A: [0-9.]+, miejsce B: [0-9.]+"
 sprawdz_raport "dysk SATA z K1-EFI i K1-DANE" "SATA, [0-9]+ GiB, K1-EFI, K1-DANE"

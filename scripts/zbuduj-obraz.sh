@@ -133,14 +133,14 @@ warstwa_aplikacji_probnej "$K1_WYNIK/strefa-aplikacja-probna-2.img" 2 # step 2b:
 # 0.14.0 step 2a: the test server's catalog of the Sklep (scripts/test-sklep.sh) — made here, at the build, signed with the
 # release key when the build has it (CI: the key is in the build's step only, and a K1 with the key takes nothing
 # unsigned); the test application and zone 9 (no such row: skipped). Signed at the build's time, as the announcement.
-"$K1_BUDOWA/obj/wydanie" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
+"$K1_BUDOWA/obj/wydanie" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
     "$K1_WYNIK/sklep-test.bin" 6 "$K1_WYNIK/strefa-aplikacja-probna.img.linia" 9 "$K1_WYNIK/strefa-aplikacja-probna.img.linia" \
     >/dev/null || blad "katalog Sklepu dla testu"
-"$K1_BUDOWA/obj/wydanie" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
+"$K1_BUDOWA/obj/wydanie" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
     "$K1_WYNIK/sklep-test-2.bin" 6 "$K1_WYNIK/strefa-aplikacja-probna-2.img.linia" \
     >/dev/null || blad "drugi katalog Sklepu dla testu (aktualizacja obrazu, krok 2b)"
 # 0.14.0 step 3 (ADR 0070): the catalog of scripts/test-discord.sh — Discord's layer as the release builds it (zbuduj-strefe.sh)
-"$K1_BUDOWA/obj/wydanie" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
+"$K1_BUDOWA/obj/wydanie" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
     "$K1_WYNIK/sklep-test-discord.bin" 7 "$K1_WYNIK/k1-sklep-discord.img.linia" \
     >/dev/null || blad "katalog Sklepu dla testu Discorda"
 squashfs "$K1_BUDOWA/rdzen-test" "$K1_WYNIK/rdzen-test.squashfs"

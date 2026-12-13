@@ -14,6 +14,7 @@
 #include "k1_log.h"
 #include "k1_manifest.h"
 #include "k1_odbior.h"
+#include "k1_wydania.h"
 #include "ustawienia.h"
 
 #define KAFEL_Y (seg_y() - 4)
@@ -291,7 +292,7 @@ static void kafel(struct k1_obraz *o, const struct k1_motyw *m)
     /* 0.10.7 step 2: no accent square — the icon in the text colour on a quiet field */
     k1_zaokraglony(o, (float)TRESC_X + 16, (float)KAFEL_Y + 16, 40, 40, 10, k1_kolor(m->zaznaczenie, 255));
     k1_ikona(o, K1_IK_AKTUALIZACJE, (float)TRESC_X + 24, (float)KAFEL_Y + 24, 24, k1_kolor(m->tekst, 255));
-    snprintf(w, sizeof w, "%s", K1_WERSJA); /* the owner (2026-11-17): the number alone */
+    snprintf(w, sizeof w, "%s", K1_WERSJA_PELNA); /* the owner (2026-11-17): the number alone; 0.22.0: " BETA" on Beta */
     k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X + 72, KAFEL_Y + 32, w, k1_kolor(m->tekst, 255), 0);
     static const char *const tpm[] = { [K1_TPM_BRAK] = " · bez TPM", [K1_TPM_12] = " · TPM 1.2 nieużywany",
                                        [K1_TPM_20] = " · chroni TPM", [K1_TPM_ZAJETY] = " · TPM niedostępny" };
@@ -420,6 +421,16 @@ void aktualizacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 }
 
 /* ---- input ---- */
+
+int aktualizacje_otwarta(void)
+{
+    return sekcja == S_AKTUALIZACJE && sieciowy() && akt_siec_otwarte();
+}
+
+int aktualizacje_zamknij(void)
+{
+    return akt_siec_zamknij();
+}
 
 int aktualizacje_najechanie(int32_t x, int32_t y)
 {

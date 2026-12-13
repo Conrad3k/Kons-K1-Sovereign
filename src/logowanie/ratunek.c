@@ -20,6 +20,7 @@
 #include "k1_odbior.h"
 #include "k1_okno.h"
 #include "k1_raport_opis.h"
+#include "k1_wydania.h"
 #include "logowanie.h"
 
 #define SZER 460
@@ -86,7 +87,8 @@ static void rysuj(void)
     k1_tekst(o, K1_CZ_MALA_MOCNA, 60, 43, "Kons K1", k1_kolor(K1_KREM, 230), 0);
     k1_tekst(o, K1_CZ_TYTUL, x, y0 - 118, "Tryb ratunkowy", k1_kolor(K1_KREM, 255), 0);
     k1_wersja_tekst(stan.typ == K1_KOM_OCHRONA ? (uint32_t)stan.b : 0, w, sizeof w);
-    snprintf(t, sizeof t, "K1 %s uruchomił się bez pulpitu, żeby pomóc Ci go naprawić.", stan.b > 0 ? w : K1_WERSJA);
+    snprintf(t, sizeof t, "K1 %s%s uruchomił się bez pulpitu, żeby pomóc Ci go naprawić.", stan.b > 0 ? w : K1_WERSJA,
+             K1_WERSJA_BETA_DOP);
     k1_tekst(o, K1_CZ_TEKST, x, y0 - 78, t, k1_kolor(K1_KREM, 230), SZER);
     k1_tekst(o, K1_CZ_MALA, x, y0 - 50, "Twoje dane są bezpieczne: ten tryb ich nie otwiera.", k1_kolor(K1_KREM, 170), SZER);
     n = przyciski(p, nr);
