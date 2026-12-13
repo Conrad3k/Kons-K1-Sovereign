@@ -215,7 +215,7 @@ void od_nowa_krok(double t);  /* from the main loop */
 int od_nowa_bez_danych(void); /* 1: no K1-DANE for skarbiec any more */
 /* inst_zadania.c (0.14.8 step 1: out of instalacja.c) */
 int inst_siec(int tryb, int zrodlo, int ogl, int c); /* the writing program for updates through the network */
-int inst_sklep(int zrodlo, int wynik, int test); /* 0.14.0 step 2a: the writing program checks the Sklep's catalog */
+int inst_sklep(int zrodlo, int wynik, int c); /* 0.14.0 step 2a: the writing program checks the Sklep's catalog */
 
 /* aktualizacja.c, aktualizacja_ust.c — updates through the network (0.10.5 step 2b, ADR 0046) */
 void akt_okresowe(double t);
@@ -224,10 +224,11 @@ void akt_prosba(int a);           /* AKT_PROSBA a (Ustawienia; gui: ZAINSTALUJ o
 void akt_nowe_okno(void);         /* Ustawienia connected: the state again */
 int akt_gniazdo(void);            /* the download zone asks for its end (once): the fd, or -1 */
 void akt_strefa_koniec(void);     /* the download zone ended */
-void akt_ustawienie(int wlaczone); /* "Sprawdzaj sam" as read from skarbiec */
+void akt_ustawienie(int wlaczone, int galaz); /* "Sprawdzaj sam" and the branch (K1_GALAZ_*) as read from skarbiec */
 int akt_ustawienie_wczytane(void);
 int akt_sam(void);                 /* 0.14.0 step 2b: "Sprawdzaj sam" is on (and read) — the Sklep's updates too */
-void akt_zapisz_ustawienie(int wlaczone);
+int akt_galaz(void);               /* 0.22.0 step 4 (ADR 0090): the update branch K1 listens to, K1_GALAZ_* */
+void akt_zapisz_ustawienie(int wlaczone, int galaz);
 void akt_ustawienie_okresowe(void);
 
 /* sklep.c — the jobs on the images of the applications from the Sklep in skarbiec (0.14.0 step 1b, ADR 0066 pkt 4; step
@@ -275,6 +276,7 @@ void sklep_katalog_strefa_koniec(void);
 void sklep_katalog_wynik(int32_t r);   /* the writing program's result of mode SKLEP (instalacja.c) */
 void sklep_katalog_teraz(void);        /* the Sklep window opened: a check unless a recent one */
 void sklep_katalog_okresowe(double t);
+void sklep_katalog_galaz(void);        /* 0.22.0 step 4: K1 listens to another branch — its catalog, checked anew */
 /* sklep_okno.c — the Sklep window's channel (0.14.0 step 2a) */
 extern int sklep_kanal;
 void sklep_nowy_kanal(void);

@@ -17,7 +17,9 @@ bazowym), a to, który obraz jest właściwy, mówi **katalog Sklepu** — podpi
   (`k1_obraz_strefy.h`: skrót główny drzewa, bloki, bajty — to samo, co sprawdza VMM). Na końcu podpis EdDSA.
 - Od 0.22.0 (ADR 0090 pkt 8) nagłówek ma pole flag (bajty 68–71, wcześniej zera): `K1_SKLEP_BETA` — katalog gałęzi Beta
   (jej obrazy pasują do obrazu bazowego Bety). K1 do 0.21.x takiego katalogu nie przyjmie; program zapisujący przyjmuje
-  tylko katalog gałęzi, której słucha K1 (do kroku 4 planu 0.22.0 — tylko Głównej). `wydanie --galaz beta sklep` i
+  tylko katalog gałęzi, której słucha K1 (`K1_INST_SIEC_BETA` w `INST_ZADANIE` c; nadzorca pobiera go spod adresu gałęzi —
+  Beta: `download/k1-galaz-beta/k1-sklep.bin`; po zmianie gałęzi katalog poprzedniej jest zapomniany i sprawdzany od
+  nowa — `sklep_katalog_galaz`, `docs/komponenty/aktualizacja.md` punkt 8). `wydanie --galaz beta sklep` i
   `wydanie na-bete` robią katalog Bety; `odswiez-sklep` zostawia flagę.
 - Adresu obrazu w katalogu nie ma: K1 składa go z wersji i nazwy obrazu z wiersza —
   `download/k1-v<wersja>/k1-sklep-<obraz>.img` (żaden tekst z sieci nie trafia do adresu).

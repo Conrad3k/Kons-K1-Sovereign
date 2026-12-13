@@ -1,7 +1,8 @@
 /* K1 nadzorca — the Sklep's catalog (0.14.0 step 2a, ADR 0066 pkt 5, T5, T6): what K1 knows of each application from
  * the Sklep — the catalog's entry for it (k1_sklep.h), the waiting of its image, its installed line (sklep.c reads it from
  * skarbiec once after the start) — and the state the Sklep window and gui see (sklep_stan).
- *   - a check: the download zone downloads releases/latest/download/k1-sklep.bin into one end of a socket pair, the
+ *   - a check: the download zone downloads releases/latest/download/k1-sklep.bin (0.22.0 step 4, ADR 0090: on the Beta
+ *     branch releases/download/k1-galaz-beta/k1-sklep.bin) into one end of a socket pair, the
  *     writing program in mode SKLEP (instalacja.c, inst_sklep) reads the other end, checks the signature and the
  *     freshness by the HTTPS server's time and gives us a memfd: that time and the catalog's bytes. nadzorca reads them
  *     with the same parser (fail closed) — never what the signature check did not pass;
@@ -21,8 +22,9 @@
 #include <sys/socket.h>
 
 #include "k1_sklep.h"
+#include "k1_wydania.h"
 
-#define KAT_CEL "latest/download/" K1_SKLEP_PLIK
+#define KAT_CEL(beta) K1_GALAZ_CEL(beta, K1_SKLEP_PLIK) /* 0.22.0 step 4 (ADR 0090 pkt 8): the catalog of K1's branch */
 #define PO_SIECI 60.0
 #define CO_ILE (6.0 * 3600)
 #define CO_ILE_TEST 60.0           /* step 2b: the test of the Sklep — a new catalog (an update) within a minute */
@@ -42,6 +44,7 @@ static struct k1_sklep kat;
 static int kat_jest;               /* an accepted catalog */
 static double kat_od = -1;         /* when (k1_teraz) */
 static int praca, wynik_mem = -1, gniazdo = -1;
+static int praca_galaz;            /* the branch the running check is for (akt_galaz then) */
 static double praca_od, nastepne = -1, siec_od = -1;
 static char baza[65];              /* this K1's base image's compatibility hash ("": none read) */
 
@@ -121,7 +124,10 @@ static void zacznij(void)
         return;
     zamknij(&wynik_mem);
     wynik_mem = k1_memfd_nowy("k1-sklep");
-    if (wynik_mem < 0 || inst_sklep(para[1], wynik_mem, sklep_test == 1) != 0) {
+    praca_galaz = akt_galaz();
+    if (wynik_mem < 0 ||
+        inst_sklep(para[1], wynik_mem, (sklep_test == 1 ? K1_INST_SIEC_TEST : 0) |
+                                           (praca_galaz == K1_GALAZ_BETA ? K1_INST_SIEC_BETA : 0)) != 0) {
         k1_log(TAG, "sklep: katalogu nie sprawdzę (program zapisujący się nie uruchomił)");
         close(para[0]), close(para[1]);
         return;
@@ -131,7 +137,7 @@ static void zacznij(void)
     praca = 1, praca_od = k1_teraz();
     sklep_katalog_stan = K1_SKLEP_KAT_SPRAWDZA;
     k1_log(TAG, "sklep: sprawdzam katalog Sklepu%s", sklep_test == 1 ? " (test Sklepu)" : "");
-    if (!strefa_pobierania(KAT_CEL, sklep_test == 1))
+    if (!strefa_pobierania(KAT_CEL(praca_galaz == K1_GALAZ_BETA), sklep_test == 1))
         zamknij(&gniazdo); /* the writing program sees the end at once */
     sklep_okno_katalog();
 }
@@ -183,7 +189,10 @@ static void opisz_katalog(void)
 void sklep_katalog_wynik(int32_t r)
 {
     praca = 0;
-    if (r == 0 && przyjmij() == 0) {
+    if (praca_galaz != akt_galaz()) { /* 0.22.0 step 4: checked for the branch K1 listened to before — once more */
+        k1_log(TAG, "sklep: katalog sprawdzony dla poprzedniej gałęzi — sprawdzę katalog wybranej");
+        nastepne = k1_teraz();
+    } else if (r == 0 && przyjmij() == 0) {
         sklep_katalog_stan = K1_SKLEP_KAT_DOBRY;
         k1_log(TAG, "sklep: katalog przyjęty (%u aplikacji)", kat.n);
         opisz_katalog();
@@ -204,6 +213,19 @@ void sklep_katalog_teraz(void)
     if (siec_dla_stref(&a, &p, &rr, &d) && (access(TEST, X_OK) != 0 || sklep_test == 1) &&
         (kat_od < 0 || k1_teraz() - kat_od > SWIEZY))
         nastepne = k1_teraz(); /* sklep_katalog_okresowe starts it when nothing else runs */
+}
+
+/* 0.22.0 step 4 (ADR 0090 pkt 8): K1 listens to another branch — its images fit another base image; the catalog of the
+ * old branch is forgotten (nothing new installs from it) and the new branch's is checked as soon as nothing else runs. */
+void sklep_katalog_galaz(void)
+{
+    if (!kat_jest && !praca)
+        return;
+    kat_jest = 0;
+    kat_od = -1;
+    sklep_katalog_stan = K1_SKLEP_KAT_NIE_MA;
+    nastepne = k1_teraz();
+    sklep_okno_wszystko();
 }
 
 void sklep_katalog_okresowe(double t)

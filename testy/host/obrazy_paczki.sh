@@ -10,7 +10,8 @@
 #   obcy.bin     to samo ogłoszenie podpisane innym kluczem; stare.bin — ogłoszenie wersji 0.10.8
 #   inna.k1a, inna.bin   wydanie 0.11.0 z miejscami po 129 MiB (0.10.9 krok 4b: inny układ niż dysk — odmowa)
 #   beta.bin     0.22.0 krok 3 (ADR 0090): ogloszenie.bin jako ogłoszenie gałęzi Beta (wydanie na-bete; to samo daje
-#                --galaz beta ogloszenie); sklep.bin, sklep-beta.bin — katalog Sklepu 0.11.0 gałęzi Głównej i Beta
+#                --galaz beta ogloszenie); sklep.bin, sklep-beta.bin — katalog Sklepu 0.11.0 gałęzi Głównej i Beta;
+#                beta-stare.bin (krok 4) — stare.bin gałęzi Beta
 # Użycie: obrazy_paczki.sh KATALOG BUDOWA_OBJ (podpisz i wydanie są w BUDOWA_OBJ)
 set -eu
 OUT=$1 OBJ=$2
@@ -115,4 +116,6 @@ slot "$Z/inna-a.img" 0.11.0 11 129; truncate -s 129M "$Z/pusty129.img"; efi "$Z/
 "$OBJ/wydanie" ogloszenie "$OUT/inna.k1a" "$Z/opisy" 1795000000 "$Z/inna1.bin" "$OUT/inna.bin" >/dev/null
 printf '' > "$Z/bez"
 "$OBJ/wydanie" ogloszenie "$Z/stara.k1a" "$Z/bez" 1794900000 "$Z/stare1.bin" "$OUT/stare.bin" >/dev/null
+# 0.22.0 step 4: the older version's announcement on the Beta branch (D3 — K1 never goes back to it)
+"$OBJ/wydanie" na-bete "$OUT/stare.bin" 1795000000 "$OUT/beta-stare.bin" >/dev/null
 rm -rf "$Z"

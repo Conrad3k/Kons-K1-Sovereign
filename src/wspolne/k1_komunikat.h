@@ -1076,6 +1076,10 @@ enum { K1_INST_SIEC_STAN = 3, K1_INST_SIEC_POBIERZ = 4, K1_INST_SIEC_ZAINSTALUJ 
  * "Zainstaluj teraz" — a downloaded version that still waits out K1_OGL_ZWLOKA is installed */
 #define K1_INST_SIEC_TEST 1
 #define K1_INST_SIEC_TERAZ 2
+/* 0.22.0 step 4 (ADR 0090): INST_ZADANIE c of the network modes — K1 listens to the Beta update branch: only an
+ * announcement and a Sklep catalog with the Beta flag are taken (else only ones without it); a version waiting from the
+ * other branch is removed from the waiting room */
+#define K1_INST_SIEC_BETA 4
 /* 0.14.8 step 1 (ADR 0072): the map of the disks (k1_mapa.h) — fd 4: a memfd with nadzorca's question, the writing
  * program writes the map over it; fd 5…: the disks, read only; INST_ZADANIE c = their number 1..K1_INST_DYSKI_MAKS */
 #define K1_INST_MAPA 9
@@ -1107,7 +1111,9 @@ enum { K1_WPIS_NIC = 0, K1_WPIS_ZAPISANY = 1, K1_WPIS_BRAK = 2 }; /* BRAK: no UE
 #define K1_AKT_FL_PROBA 8      /* a new version waits to be tried or confirmed */
 #define K1_AKT_FL_DYSK 16      /* K1 runs from a disk with K1 installed */
 #define K1_AKT_FL_ZWLOKA 32    /* 0.13.0 (ADR 0056, D1: A): c is downloaded and waits out the 20 minutes (K1_OGL_ZWLOKA) */
-#define K1_AKT_FL_MAKS 63
+#define K1_AKT_FL_BETA 64      /* 0.22.0 step 4 (ADR 0090): K1 listens to the Beta branch — b and c are Beta versions */
+#define K1_AKT_FL_WERSJA_BETA 128 /* 0.22.0 step 4: the version that runs (a) is a Beta build ("0.22.3 BETA") */
+#define K1_AKT_FL_MAKS 255
 /* 0.13.0 step 2 (ADR 0057): OCHRONA — the TPM and what it found */
 enum { K1_OCHR_STAN = 1, K1_OCHR_MOJE_DANE = 2, K1_OCHR_TEST = 3,
        /* 0.13.0 step 3 (ADR 0058): the rescue mode — nadzorca → the rescue screen (logowanie, fd 5): RATUNEK b=this version,
@@ -1138,9 +1144,11 @@ enum { K1_AKT_W_NIC = 0 /* not yet */, K1_AKT_W_OK = 1, K1_AKT_W_BRAK_SIECI = 2 
 #define K1_AKT_W_MAKS 5
 /* ZAINSTALUJ_TERAZ (0.14.6, ADR 0074): the user's own choice in Ustawienia — the downloaded version without the rest of
  * its waiting (K1_OGL_ZWLOKA); K1 itself never proposes a version before the waiting ends */
+/* GALAZ_GLOWNA, GALAZ_BETA (0.22.0 step 4, ADR 0090): the update branch K1 listens to, the user's choice in Ustawienia
+ * (saved in skarbiec); a version of the other branch waiting in the waiting room goes, K1 checks at once */
 enum { K1_AKT_P_SPRAWDZ = 1, K1_AKT_P_ZAINSTALUJ = 2, K1_AKT_P_WROC = 3, K1_AKT_P_SAM_WL = 4, K1_AKT_P_SAM_WYL = 5,
-       K1_AKT_P_ZAINSTALUJ_TERAZ = 6 };
-#define K1_AKT_P_MAKS 6
+       K1_AKT_P_ZAINSTALUJ_TERAZ = 6, K1_AKT_P_GALAZ_GLOWNA = 7, K1_AKT_P_GALAZ_BETA = 8 };
+#define K1_AKT_P_MAKS 8
 #define K1_OGL_MAKS_BAJTOW 8192 /* AKT_OPIS a: K1_OGL_MAKS (k1_ogloszenie.h; checked there) */
 #define K1_INST_WERSJA 0x1000000 /* INST_DYSK c: flag "version follows" (major<<16|minor<<8|patch) */
 enum { K1_DYSK_SATA = 1, K1_DYSK_NVME = 2, K1_DYSK_VIRTIO = 3, K1_DYSK_INNY = 4 };

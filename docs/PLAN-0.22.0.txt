@@ -141,7 +141,7 @@ z main.
            główna; wchodzi do powtarzalności (`scripts/sprawdz-powtarzalnosc.sh` dla obu).
          Testy: test_ogloszenie (flaga, zamrożony czytnik 0.12.3 i czytnik 0.21 odrzucają Betę), test_sklep,
          fuzz_ogloszenie, obrazy_paczki.sh (`na-bete`, odmowy), test-m1.
-  [ ] 4. K1 słucha wybranej gałęzi (nadzorca, program zapisujący).
+  [x] 4. K1 słucha wybranej gałęzi (nadzorca, program zapisujący).
          - Zapis „K1S2” w `K1_OB_AKTUALIZACJE`: „Sprawdzaj sam” + gałąź („K1S1” czytany dalej jako Główna; bez zapisu
            — gałąź budowy, D2).
          - Nadzorca: cel ogłoszenia i katalogu z gałęzi (`latest/download/…` albo `download/k1-galaz-beta/…`);
@@ -152,14 +152,19 @@ z main.
          - Komunikaty: `K1_AKT_P_GALAZ_GLOWNA`, `K1_AKT_P_GALAZ_BETA` (tylko Ustawienia, `inst_prawa.c`),
            `K1_AKT_FL_BETA` w `AKT_STAN` (słucha Bety) i gałąź działającej wersji; wpisy w aktualizacja.md.
          Testy: test_siec_instalatora (ogłoszenie złej gałęzi odrzucone, zmiana gałęzi czyści poczekalnię, brak
-         cofnięcia), test_komunikat, test_inst_prawa, fuzz_paczka; test-aktualizacja-siec — przebieg 5 „Beta”
-         (udawane repozytorium z `k1-galaz-beta`, przełączenie w obie strony), test-sklep (katalog Bety).
+         cofnięcia), test_komunikat, test_inst_prawa, test_lacznik (adresy obu gałęzi); test-aktualizacja-siec i
+         test-sklep bez zmian (Główna jak dotąd). Zrobione: znak poczekalni bez nowego pola — gałąź czekającej wersji
+         mówi ogłoszenie, które poczekalnia trzyma obok paczki (flaga w podpisanej części). Przebieg 5 „Beta”
+         w test-aktualizacja-siec (przełączenie w obie strony) i katalog Bety w test-sklep — w kroku 5: przełącza
+         lista w Ustawieniach, której przed krokiem 5 nie ma.
   [ ] 5. Ustawienia i powłoka (wygląd — D7).
          - Ustawienia → Aktualizacje: lista „Gałąź aktualizacji”, okienko przy wyborze Bety, zdanie z D3; wersja
            z „BETA” w Aktualizacjach i Informacjach; okienko gui „Jest nowa wersja K1 0.22.3 BETA”; raport na
            pendrive (wiersz „gałąź: …”); ekran ratunkowy pokazuje wersję z „BETA”.
          - Zrzuty wzorcowe nowych widoków (jasny, ciemny, 150 %) — po „OK” właściciela na „przed / po”.
-         Testy: test-m4 (przełączenie gałęzi po nazwach, `q.wybierz_z_listy`), test-wzorce, test-skala, test-ratunek.
+         Testy: test-m4 (przełączenie gałęzi po nazwach, `q.wybierz_z_listy`), test-wzorce, test-skala, test-ratunek;
+         z kroku 4: test-aktualizacja-siec — przebieg 5 „Beta” (udawane repozytorium z `k1-galaz-beta`, przełączenie
+         w obie strony listą), test-sklep (katalog Bety).
   [ ] 6. CI wydaje Betę (robot wyłączony — punkt 0).
          - `k1.yml`: budowa także z `beta` (push); tam wydanie wstępne: tytuł z „BETA”, `--prerelease
            --latest=false`, ogłoszenie i katalog Bety wgrane też do `k1-galaz-beta` (`--clobber`); `K1_GALAZ` z gałęzi.

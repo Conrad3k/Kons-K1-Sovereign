@@ -8,7 +8,9 @@
  * server); only an announcement of format 2 signed at most K1_OGL_WAZNE before that time is taken (an older one: "I do
  * not know whether it is the newest"); a downloaded version waits K1_OGL_ZWLOKA after it was seen, and only a fresh
  * announcement that still names it then confirms it for "Zainstaluj" — one that names an older version withdraws it
- * (the owner deleted the release on GitHub). */
+ * (the owner deleted the release on GitHub).
+ * 0.22.0 step 4 (ADR 0090): K1 listens to one update branch (INST_ZADANIE c: K1_INST_SIEC_BETA) — only announcements
+ * and catalogs with its flag are taken; a version waiting from the other branch is removed from the waiting room. */
 #include <errno.h>
 #include <poll.h>
 #include <string.h>
@@ -34,16 +36,27 @@
 #define KAWALEK (1u << 20)
 
 static uint8_t bufor[KAWALEK];
+static int beta; /* 0.22.0 step 4 (ADR 0090): K1 listens to the Beta branch (INST_ZADANIE c: K1_INST_SIEC_BETA) */
 
-int siec_ogl_dobre(const uint8_t *b, size_t n, int test, struct k1_ogloszenie *o)
+/* The announcement parsed and signed (a developer build: only in the test of updates) — of either branch. */
+static int ogl_podpisane(const uint8_t *b, size_t n, int test, struct k1_ogloszenie *o)
 {
     if (k1_ogloszenie_czytaj(b, n, o) != 0)
         return 0;
-    if (o->flagi & K1_OGL_BETA)
-        return 0; /* ADR 0090: K1 listens to the Main branch (the choice of the branch: plan 0.22.0 step 4) */
     if (K1_KLUCZ_JEST)
         return k1_ogloszenie_sprawdz_podpis(b, n, k1_klucz_publiczny) == 0;
-    return test; /* a developer build: only in the test of updates */
+    return test;
+}
+
+/* ADR 0090 pkt 8: the branch K1 listens to takes only its own announcements — the flag is in the signed part. */
+static int ta_galaz(const struct k1_ogloszenie *o)
+{
+    return !!(o->flagi & K1_OGL_BETA) == beta;
+}
+
+int siec_ogl_dobre(const uint8_t *b, size_t n, int test, struct k1_ogloszenie *o)
+{
+    return ogl_podpisane(b, n, test, o) && ta_galaz(o);
 }
 
 int siec_man_dobry(const uint8_t *man, int test)
@@ -87,17 +100,24 @@ static int nowsza(const struct siec_dysk *d, uint32_t w)
     return w > d->wersja && (d->inna <= d->wersja || w > d->inna);
 }
 
-int siec_czeka(const struct siec_dysk *d, int test, struct k1_ogloszenie *o, struct k1_pocz *z)
+/* What waits, whatever its branch: the mark, the signed announcement it came with (kept in the waiting room — it says the
+ * branch), newer than what runs. */
+static int czeka_dowolna(const struct siec_dysk *d, int test, struct k1_ogloszenie *o, struct k1_pocz *z)
 {
     static uint8_t b[K1_OGL_MAKS];
     uint8_t znak[K1_POCZ_ZNAK];
     if (!miesci(d, 0) || k1_czytaj_calosc(FD_CEL, znak, sizeof znak, d->pocz) != 0 || k1_pocz_czytaj(znak, z) != 0 ||
         z->ogl_bajty > sizeof b || !nowsza(d, z->wersja) || !miesci(d, z->paczka_bajty) ||
         k1_czytaj_calosc(FD_CEL, b, z->ogl_bajty, d->pocz + K1_POCZ_OGL_OFF) != 0 ||
-        !siec_ogl_dobre(b, z->ogl_bajty, test, o) || o->wersja != z->wersja || o->paczka_bajty != z->paczka_bajty ||
+        !ogl_podpisane(b, z->ogl_bajty, test, o) || o->wersja != z->wersja || o->paczka_bajty != z->paczka_bajty ||
         memcmp(o->sha256, z->sha256, 32) != 0)
         return 0;
     return 1;
+}
+
+int siec_czeka(const struct siec_dysk *d, int test, struct k1_ogloszenie *o, struct k1_pocz *z)
+{
+    return czeka_dowolna(d, test, o, z) && ta_galaz(o);
 }
 
 /* The mark of the waiting room written again (0.13.0: seen, confirmed), or zeroed (`z` NULL: nothing waits). */
@@ -268,8 +288,14 @@ static int stan(int test)
         flagi |= K1_SIEC_FL_PROBA;
     if (n > 0)
         przyjete = przyjmij(b, n, test, &o, &teraz, &flagi);
-    if (siec_czeka(&d, test, &oc, &z))
+    if (czeka_dowolna(&d, test, &oc, &z) && !ta_galaz(&oc)) { /* 0.22.0 step 4: the user chose the other branch */
+        k1_log(TAG, "poczekalnia: wersja z gałęzi %s — K1 słucha teraz gałęzi %s: usuwam ją (nie była zainstalowana)",
+               beta ? "Głównej" : "Beta", beta ? "Beta" : "Głównej");
+        if (zapisz_znak(&d, NULL) != 0)
+            k1_log(TAG, "poczekalnia: zapis znaku nieudany");
+    } else if (siec_czeka(&d, test, &oc, &z)) {
         czeka = przyjete ? zwloka(&d, &z, &o, teraz) : oc.wersja;
+    }
     if (czeka && z.potwierdzone == 0)
         flagi |= K1_SIEC_FL_ZWLOKA;
     if (!miesci(&d, przyjete ? o.paczka_bajty : d.e.uklad.slot_bajty)) /* a stick's K1-EFI: "nagraj nowy pendrive" (D5) */
@@ -432,8 +458,9 @@ static int sklep(int test)
         k1_log(TAG, "katalog Sklepu: %zd B, ODRZUCONY (podpis)", m);
         return K1_INST_BLAD_PODPIS;
     }
-    if (s.flagi & K1_SKLEP_BETA) { /* ADR 0090: K1 listens to the Main branch (the choice: plan 0.22.0 step 4) */
-        k1_log(TAG, "katalog Sklepu: gałęzi Beta — K1 słucha gałęzi Głównej, nie biorę go");
+    if (!!(s.flagi & K1_SKLEP_BETA) != beta) { /* ADR 0090 pkt 8: the images fit the base image of its branch */
+        k1_log(TAG, "katalog Sklepu: gałęzi %s — K1 słucha gałęzi %s, nie biorę go", beta ? "Głównej" : "Beta",
+               beta ? "Beta" : "Głównej");
         return K1_INST_BLAD_ZRODLO;
     }
     teraz = https != 0 ? teraz_wg(https) : 0; /* N4: only the HTTPS server's time says "fresh" */
@@ -457,6 +484,7 @@ int siec_zadanie(int tryb, int c, int *nowy)
     struct siec_dysk d;
     int test = !!(c & K1_INST_SIEC_TEST), r;
     *nowy = 0;
+    beta = !!(c & K1_INST_SIEC_BETA);
     switch (tryb) {
     case K1_INST_SIEC_STAN:
         return stan(test);

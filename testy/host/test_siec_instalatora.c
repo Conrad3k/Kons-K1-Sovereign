@@ -16,6 +16,10 @@
  * still names it 20 minutes after it was seen; an announcement of an older version withdraws it (the release deleted).
  * 0.22.0 step 3 (ADR 0090): K1 listens to the Main branch — NEGATIVE: the announcement of the Beta branch (beta.bin) is
  * refused by STAN (K1_SIEC_FL_OGL_ZLE) and POBIERZ, the Beta's catalog of the Sklep by SKLEP; the Main's catalog is taken.
+ * 0.22.0 step 4: K1 listening to the Beta branch (INST_ZADANIE c K1_INST_SIEC_BETA) takes the Beta's announcement and
+ * catalog — NEGATIVE: the Main's are refused; a version downloaded on the Beta leaves the waiting room when K1 listens to
+ * the Main branch again (and is not installed, also with "Zainstaluj teraz"), never comes back by itself; D3: an older
+ * version on the Beta is never offered.
  * Usage: test_siec_instalatora DIR (obrazy_paczki.sh DIR first). */
 #include <fcntl.h>
 #include <stdio.h>
@@ -416,6 +420,42 @@ static void galaz(void)
            K1_INST_BLAD_ZRODLO); /* NEGATIVE: the Beta's catalog */
 }
 
+/* 0.22.0 step 4 (ADR 0090): K1 listens to the Beta branch; then back to the Main one (D3). */
+static void beta(void)
+{
+    struct k1_komunikat s;
+    struct k1_efi e;
+    int nowy;
+    nowy_dysk();
+    zadanie_c = K1_INST_SIEC_BETA;
+    EXPECT(uruchom(K1_INST_SIEC_STAN, ze_stopka("ogloszenie.bin", T0 + 60), p("pokaz.bin"), &s, &nowy) == 0);
+    EXPECT(s.c == 0 && (s.d & K1_SIEC_FL_OGL_ZLE)); /* NEGATIVE: the Main's announcement on the Beta */
+    EXPECT(uruchom(K1_INST_SIEC_STAN, ze_stopka("beta-stare.bin", T0 + 60), p("pokaz.bin"), &s, &nowy) == 0);
+    EXPECT(s.c == 0 && (s.d & K1_SIEC_FL_OGL)); /* D3: an older version — nothing */
+    EXPECT(uruchom(K1_INST_SIEC_STAN, ze_stopka("beta.bin", T0 + 60), p("pokaz.bin"), &s, &nowy) == 0);
+    EXPECT(s.c == W(0, 11, 0) && (s.d & K1_SIEC_FL_OGL) && !(s.d & K1_SIEC_FL_OGL_ZLE));
+    EXPECT(uruchom(K1_INST_SIEC_POBIERZ, ze_stopka("paczka.k1a", T0 + 60), p("ogloszenie.bin"), &s, &nowy) ==
+           K1_INST_BLAD_PODPIS); /* NEGATIVE: the Main's announcement */
+    EXPECT(uruchom(K1_INST_SIEC_POBIERZ, ze_stopka("paczka.k1a", T0 + 100), p("beta.bin"), &s, &nowy) == 0);
+    EXPECT(uruchom(K1_INST_SIEC_STAN, "/dev/null", p("pokaz.bin"), &s, &nowy) == 0 && s.b == W(0, 11, 0) &&
+           (s.d & K1_SIEC_FL_ZWLOKA));
+    EXPECT(uruchom(K1_INST_SIEC_SKLEP, ze_stopka("sklep-beta.bin", T0 + 60), p("katalog.bin"), &s, &nowy) == 0);
+    EXPECT(uruchom(K1_INST_SIEC_SKLEP, ze_stopka("sklep.bin", T0 + 60), p("katalog.bin"), &s, &nowy) ==
+           K1_INST_BLAD_ZRODLO); /* NEGATIVE: the Main's catalog on the Beta */
+    /* back to the Main branch: the Beta's version is not installed, leaves the waiting room, does not come back */
+    zadanie_c = K1_INST_SIEC_TERAZ;
+    EXPECT(uruchom(K1_INST_SIEC_ZAINSTALUJ, "/dev/null", "/dev/null", &s, &nowy) == K1_INST_BLAD_MIEJSCE && !nowy);
+    zadanie_c = 0;
+    EXPECT(uruchom(K1_INST_SIEC_STAN, "/dev/null", p("pokaz.bin"), &s, &nowy) == 0 && s.b == 0 && s.c == 0);
+    zadanie_c = K1_INST_SIEC_BETA;
+    EXPECT(uruchom(K1_INST_SIEC_STAN, "/dev/null", p("pokaz.bin"), &s, &nowy) == 0 && s.b == 0); /* the mark is gone */
+    zadanie_c = 0;
+    e = czytaj_dysk();
+    EXPECT(e.env.nowy == 0 && e.slot[1].wersja == (uint32_t)W(0, 10, 8)); /* nothing installed */
+    EXPECT(uruchom(K1_INST_SIEC_STAN, ze_stopka("ogloszenie.bin", T0 + 200), p("pokaz.bin"), &s, &nowy) == 0 &&
+           s.c == W(0, 11, 0)); /* the Main's own release: as before */
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2)
@@ -429,5 +469,6 @@ int main(int argc, char **argv)
     teraz();
     powrot();
     galaz();
+    beta();
     return K1_TEST_KONIEC("test_siec_instalatora");
 }

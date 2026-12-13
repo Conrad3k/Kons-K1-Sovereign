@@ -15,5 +15,14 @@
     X("https://github.com/Conrad3k/Kons-K1-Sovereign/releases/") /* the repository of K1 (from 0.19.1) */
 #define K1_WYDANIA_TESTU(X) X("https://10.0.2.2:8443/k1/") /* as many pretend repositories as K1 has sources */
 #define K1_WYDANIA_ADRES_MAKS 64 /* the longest address above, with room */
+/* 0.22.0 step 4 (ADR 0090 pkt 7, 8): where the announcement and the Sklep's catalog of an update branch are — the Main
+ * branch: the newest release ("latest", never a prerelease); the Beta branch: the one prerelease that keeps its name,
+ * k1-galaz-beta (letters, digits and '-': lacznik_cel_dobry). `plik` a string literal. */
+enum { K1_GALAZ_GLOWNA = 0, K1_GALAZ_BETA = 1 };
+#ifndef K1_GALAZ_BUDOWY /* the branch this K1 was built for (Makefile, from K1_GALAZ — ADR 0090 pkt 6) */
+#define K1_GALAZ_BUDOWY K1_GALAZ_GLOWNA
+#endif
+#define K1_GALAZ_BETA_WYDANIE "k1-galaz-beta"
+#define K1_GALAZ_CEL(beta, plik) ((beta) ? "download/" K1_GALAZ_BETA_WYDANIE "/" plik : "latest/download/" plik)
 
 #endif
