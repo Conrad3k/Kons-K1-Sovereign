@@ -1,6 +1,6 @@
 # 0089. Skalowanie interfejsu: skala automatyczna z gęstości ekranu i wybór 75–150 %
 
-- Status: Przyjęty; wdrażany w 0.21.0 (plan `docs/PLAN-0.21.0.txt`)
+- Status: Przyjęty; wdrożony w 0.21.0 (plan 0.21.0 — w historii git)
 - Data: 2026-12-11
 - Dotyczy: ADR 0008 (przybornik i protokół okien), ADR 0009 (czcionki wypalane przy budowie), ADR 0045 (opis
   ekranu dla testów), ADR 0042 (strefy), `docs/WYGLAD.md` (siatka 4 px)

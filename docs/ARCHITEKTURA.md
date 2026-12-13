@@ -167,6 +167,9 @@ Szczegóły i tabela montowań: ADR 0004. Błędy: ADR 0005.
   błędy krytyczne PID 1 `BŁĄD KRYTYCZNY:` (`k1_awaria` — wyłączenie), błędy usług `BŁĄD:` (`k1_koniec` — wyjście z kodem 1).
 - **Kanały usług:** kanał od nadzorcy to zawsze fd 3. Komunikaty: stały rozmiar, wersja, typ, długość,
   pole zarezerwowane = 0, odbiorca sprawdza każde pole (SPEC §12).
+- **Wymiary na ekranie** (ADR 0089): układ okien K1, powłoki i ekranu hasła w **pikselach interfejsu** — liczby jak przy
+  100 %, siatka 4 px; przybornik i ekran przeliczają je na piksele ekranu w skali obowiązującej (75–150 %). W pikselach
+  ekranu: protokół okien, powierzchnie, zdjęcia i miniatury, obraz strefy, opis ekranu dla testów.
 - **Ścieżki w systemie** po polsku (`/rdzen`, `/dane_uzytkownika`, `/rdzen/system/…`).
 - **Komponent = dokument** w `docs/komponenty/` (cel, granica zaufania, uprawnienia, wejścia/wyjścia,
   zależności, syscalle, błędy, powierzchnia ataku, testy) — SPEC §2.6.
@@ -190,4 +193,4 @@ pakietami przeglądarki wydaje robot (ADR 0047); MINOR i kroki planów — ludzi
 - Sieć kontenera: tylko HTTPS przez proxy; dozwolone m.in. apt Ubuntu, deb.debian.org, GitHub,
   cdn/www/git.kernel.org.
 - CI (GitHub Actions): PR z etykietą „testy” — budowa i pełne testy (z KVM), `main` — sama budowa i wydanie (repo
-  publiczne — minuty bez limitu, ADR 0040; przebieg trwa ok. 30 min, więc zmiany łączymy w paczki).
+  publiczne — minuty bez limitu, ADR 0040; przebieg trwa ok. 1 h — budowa ok. 15 min, testy ok. 40 min — więc zmiany łączymy w paczki).

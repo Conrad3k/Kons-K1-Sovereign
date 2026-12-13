@@ -38,7 +38,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.label.name == 'testy'
     runs-on: ubuntu-24.04
     # Room for a build with no cache (the first one after the kernel, Mesa or the download tables change) plus the tests.
-    timeout-minutes: 110
+    timeout-minutes: 125
     permissions:
       contents: write   # tag k1-vX.Y.Z po udanym buildzie i testach
     steps:
@@ -199,7 +199,8 @@ jobs:
       # 2026-11-17: run 171 of the 0.10.1 release hung in test-strefa although the PR's run 170 had passed).
       - name: Testy (host + QEMU, także negatywne; M1–M6, start z ISO)
         if: github.event_name == 'pull_request' || inputs.testy
-        timeout-minutes: 45
+        # 60, not 45: since 0.21.0 (test-skala, the 125/150 % pass of test-wzorce) the tests take about 40 minutes.
+        timeout-minutes: 60
         run: |
           set -o pipefail
           mkdir -p build/testy

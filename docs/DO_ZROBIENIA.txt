@@ -44,7 +44,7 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.21.0 Skalowanie wydane (plan: docs/PLAN-0.21.0.txt, ADR 0089); następny temat — do ustalenia
+1. TERAZ — 0.21.0 Skalowanie wydane (ADR 0089; plan 0.21.0 — w historii git); następny temat — do ustalenia
 ------------------------------------------------------------------
 Interfejs K1 skaluje się do ekranu: domyślnie automatycznie z gęstości ekranu (bez proporcji IdeaPada na ekranach
 o większej rozdzielczości), w Ustawieniach → Ekran wybór 75–150 %. Kroki 2–8 wchodzą do main ze skalą 100 % (bez
@@ -94,7 +94,7 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     0.19     Przeprowadzka (ADR 0085) — gotowe: 0.19.0 pomost w poprzednim repozytorium (dwa źródła wydań), 0.19.1
              pierwsze wydanie w Kons-K1-Sovereign
     0.20     poprawki po przeprowadzce i zgłoszenia właściciela (PATCH-e 0.20.x)
-    0.21     Skalowanie (ADR 0089) — gotowe: 0.21.0 (plan docs/PLAN-0.21.0.txt)
+    0.21     Skalowanie (ADR 0089) — gotowe: 0.21.0
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -132,7 +132,8 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
   Wygląd:
     [ ] skale ponad 150 % i kroki drobniejsze niż 25 % (4K na małym ekranie); skala w strefie bez ponownego otwarcia
         sesji; Discord (Chromium) i okna GTK Firefoksa w skali K1 — wp_fractional_scale_v1 i wp_viewporter
-        w kompozytorze strefy — po 0.21.0 (plan 0.21.0, „Później”)
+        w kompozytorze strefy — po 0.21.0 (plan 0.21.0, „Później”); czcionki w jednym pliku rdzenia dawanym przez
+        nadzorcę (deskryptor), gdy rozmiar obrazu zacznie przeszkadzać; większy kursor osobno od skali (dostępność)
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)

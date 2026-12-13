@@ -178,7 +178,7 @@ scena do przeciągania `scena.c`, „Własna” — a = wyjście + `K1_DZW_SCENA
 | `src/czytnik/` | `system/czytnik` | pendrive dla Plików: FAT w klatce, tylko odczyt (ADR 0031); nadzorca `pendrive.c` |
 | `src/dekoder/` | `system/dekoder` | jeden obraz (PNG, JPEG, GIF, BMP, WebP) → piksele, jednorazowy proces w klatce (Wuffs, ADR 0032); plik kawałkami, limity w jednej tabeli `k1_dekoder.h`, dekodery w `K1_DEKODERY`; nadzorca `dekoder.c` (tabela klientów: Pliki, Podgląd), Pliki `obrazy.c`, Podgląd `obraz.c`, ekran `zdjecie.c` (tabela nadawców tapety) |
 | `src/dekoder_muzyki/` | `system/dekoder_muzyki` | jeden plik muzyki (MP3, FLAC, WAV, Ogg Vorbis) dla Muzyki, jednorazowy proces w klatce (ADR 0084, wzór: dekoder): OPIS — tagi i nagłówki z pierwszego kawałka (`tagi.c`, `opis.c` — czyste), GRAJ — próbki F32 48 kHz w częściach (`graj.c`; biblioteki dr_mp3, dr_flac, dr_wav, stb_vorbis — `biblioteki.c`, `src/zewnetrzne/muzyka/`; przeliczanie częstotliwości filtrem wielofazowym — `przelicz.c`, 48 kHz bit w bit); limity i rekord opisu `k1_muzyka.h`, plakietki `K1_MUZ_JAKOSCI`, komunikaty `k1_kom_muzyka.c`; nadzorca `muzyka.c` (`KANAL_MUZYKI`, jeden dekoder naraz); `test_muzyka`, `fuzz_muzyka`, `scripts/test-muzyka.sh` |
-| `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator (`instalacja`), Kalkulator, Pliki (`kopia.c` — Ctrl przy puszczeniu kopiuje pliki), Wybór pliku (`wybor`), Podgląd (`podglad`: zdjęcie w oknie, zdjęcia jednego folderu — ADR 0037: w ruchu szybko z kopii — `skala.c`, po zatrzymaniu `k1_skaluj`); Ustawienia → Miejsce (`miejsce.c`: części z tabeli `K1_CZESCI` przez `SKARB_PODZIAL`/`SKARB_CZESC`, tylko liczby); Ustawienia → Aktualizacje (`aktualizacje.c`: wersja, A/B, aktualizacja z pendrive'a — kanał fd 7 `KANAL_AKTUALIZACJI`; okno 720 × 520); Ustawienia → Informacje (`informacje.c`: „Zapisz raport na pendrive” tym samym kanałem; Wygląd i Ekran — `wyglad.c`); Instalator tylko instaluje; Muzyka (`muzyka`, ADR 0084: biblioteka z folderu Muzyka, odtwarzacz, plakietki „Lossless” / „Hi-Res Lossless”; plików nie czyta — kawałki od skarbca idą do dekodera muzyki, próbki do pierścienia F32 usługi dźwięku) |
+| `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator (`instalacja`), Kalkulator, Pliki (`kopia.c` — Ctrl przy puszczeniu kopiuje pliki), Wybór pliku (`wybor`), Podgląd (`podglad`: zdjęcie w oknie, zdjęcia jednego folderu — ADR 0037: w ruchu szybko z kopii — `skala.c`, po zatrzymaniu `k1_skaluj`); Ustawienia → Miejsce (`miejsce.c`: części z tabeli `K1_CZESCI` przez `SKARB_PODZIAL`/`SKARB_CZESC`, tylko liczby); Ustawienia → Aktualizacje (`aktualizacje.c`: wersja, A/B, aktualizacja z pendrive'a — kanał fd 7 `KANAL_AKTUALIZACJI`; okno 720 × 520); Ustawienia → Informacje (`informacje.c`: „Zapisz raport na pendrive” tym samym kanałem; Wygląd — `wyglad.c`; Ekran — `ekran.c`: rozdzielczość i skala z list rozwijanych); Instalator tylko instaluje; Muzyka (`muzyka`, ADR 0084: biblioteka z folderu Muzyka, odtwarzacz, plakietki „Lossless” / „Hi-Res Lossless”; plików nie czyta — kawałki od skarbca idą do dekodera muzyki, próbki do pierścienia F32 usługi dźwięku) |
 | `src/przybornik/` | (linkowane) | okno aplikacji (`k1_aplikacja`), rysowanie, ikony `K1_IK_*`, tekst, liczby, czas i klawiatura PL, zdjęcie przez dekoder (`k1_dekodowanie`: prośba, kawałki od skarbca, odpowiedź — Pliki i Podgląd), menu pod prawym przyciskiem (`k1_menu`: wygląd i wiersze menu pliku — jedno dla pulpitu i Plików), przeciąganie (`k1_przeciaganie`: jedna tabela reguł źródło/cel dla Plików, pulpitu i — — okna sesji, Ctrl = kopia; okienka pytania w `k1_prz_okienko.c`) i zaznaczanie wielu (`k1_zaznaczenie`), wycinek obrazu i zanikanie krawędzi listy (`k1_wycinek`: przewijana lista menu Start) |
 | `src/wspolne/` | (linkowane) | `k1_uslugi.h` **listy usług i aplikacji**, `k1_komunikat` (32 B), `k1_kanal`, `k1_odbior`, `k1_klatka`, `k1_log`, `k1_skarb_klient`, `k1_memfd`, `k1_indeks` (indeks po kluczu), `k1_dokument` (foldery, **typy plików `K1_TYPY`** i ich rodziny, wpis pliku) + `k1_nazwy.c` (zasady nazw), `k1_pendrive` (lista folderu z pendrive'a), `k1_dekoder.h` (limity dekodera), `k1_skaluj`, `k1_efi`, `k1_uklad`, `k1_manifest`, `k1_fat32` (drzewo plików K1-EFI), `k1_wifi` (nazwy sieci, kreski, format wyników szukania), `k1_nl` (generic netlink — tylko nadzorca i program testowy), `k1_sha256`, `k1_bajty.h`, `k1_io.h`, `k1_teraz.h` |
 | `src/zewnetrzne/` | (linkowane) | Monocypher (skarbiec), Wuffs (dekoder), fortify-headers (każdy program) i libva + i965 + libdrm (dekoder filmów; tylko sumy źródeł `va/zrodla.txt`, budowa `scripts/zbuduj-va.sh`) — jedyne obce biblioteki w systemie (`docs/ZALEZNOSCI.md`) |
@@ -265,7 +265,8 @@ Komentarze i commity po angielsku; nazwy w kodzie po polsku, zgodnie ze słownik
    kanał = linia tam + moduł nadzorcy, który go obsługuje; wzór: Zasoby, fd 4). Nigdy ścieżki.
 Gotowe części przybornika: `k1_przycisk`, `k1_pole_klawisz`, `k1_menu` (menu pod prawym przyciskiem), `k1_przeciaganie`
 (tabela reguł przeciągania, okienko pytania, karteczka i znak przy kursorze), `k1_zaznaczenie` (wiele zaznaczonych),
-`k1_liczba.h` (też `k1_odmiana`: „1 plik / 3 pliki / 5 plików”), kolory `k1_motyw` / `K1_*` (`k1_grafika.h`).
+`k1_liczba.h` (też `k1_odmiana`: „1 plik / 3 pliki / 5 plików”), `k1_lista` (lista rozwijana: pole, panel z przewijaniem,
+wiersze wyszarzone z dopiskiem — Ustawienia → Ekran), kolory `k1_motyw` / `K1_*` (`k1_grafika.h`).
 Ctrl/Shift przy kliknięciu: `apl.mody` (ekran podaje je w `WSKAZNIK` e).
 
 **Nowa usługa systemowa** (wzór: `siec`) — jeden wiersz w tabeli:
@@ -304,15 +305,19 @@ pulpit w QEMU + `scripts/zrzut-ekranu.sh`; zrzuty pokazuj właścicielowi (`Send
 Styl: minimalistyczno-ciepły (Claude/Anthropic), neutralne tła, jeden akcent (terakota), siatka 4 px, IBM Plex
 Sans/Serif, ikony liniowe; pulpit jak w Windows 11 (pasek na dole, wyśrodkowany), ale w stylu K1.
 
-**Skala interfejsu (ADR 0089, od 0.21):** K1 rysuje w skali 75, 100, 125 albo 150 %, jednej dla całego ekranu (automat
-z gęstości ekranu albo wybór w Ustawieniach → Ekran; dla użytkownika włączone w kroku 8 planu 0.21.0). Wymiary w kodzie
+**Skala interfejsu (ADR 0089, od 0.21.0):** K1 rysuje w skali 75, 100, 125 albo 150 %, jednej dla całego ekranu —
+domyślnie automatycznej z gęstości ekranu (`K1_UST_SKALA_AUTO` od ekranu, 100–150 %), albo wybranej w Ustawieniach → Ekran
+(`K1_UST_SKALA`, zapis `K1U5` w skarbcu). Krok, przy którym ekran w pikselach interfejsu ma mniej niż 1024 × 640, się nie
+mieści (`k1_skala_miesci`) — ekran bierze niższy (**skala obowiązująca**, `K1_UST_SKALA_EKRANU`). Wymiary w kodzie
 aplikacji, powłoki (gui) i ekranu hasła to **piksele interfejsu** — piszesz je jak przy 100 % (siatka 4 px), a przybornik
 (`k1_rysuj`, `k1_tekst`, okno `k1_aplikacja`, kliknięcia przez `k1_punkt_interfejsu`) przelicza je sam: nie mnóż ręcznie
 i nie zakładaj, że powierzchnia ma tyle pikseli, ile okno pikseli interfejsu. Ekran składa w pikselach ekranu: własny
 element rysuj funkcją `rysuj_elementu` przez `element_rysuj` / `element_pasy` (`src/ekran/skala.c`), położenia licz
 `na_ekran()`. VMM strefy i program testowy pracują w pikselach ekranu (skala procesu 100), opis ekranu dla testów też.
 Nowe okno albo element sprawdź przy 150 % w `scripts/test-skala.sh` (dysk-znak `k1-test-opis-s<skala>`); przy 100 % wygląd
-zostaje co do piksela (pilnują zrzuty wzorcowe).
+zostaje co do piksela (pilnują zrzuty wzorcowe; okna w 125 i 150 % — trzeci przebieg `test-wzorce.sh`, ekran 1920 × 1200).
+QEMU podaje w EDID ok. 100 ppi, więc w testach automat daje 100 %; inną skalę test wybiera w Ustawieniach
+(`q.wybierz_z_listy("Ustawienia", "Skala", "125 %")` — `test-m4`, `test-wzorce`) albo dyskiem-znakiem.
 
 ## 7. Testy
 
@@ -449,7 +454,10 @@ zostaje co do piksela (pilnują zrzuty wzorcowe).
   w skali rysuje się na kopii pikseli sceny — nie poszerzaj obszaru uszkodzenia „na zapas”, bo odsłoni stare piksele;
   menu pokazane przed pierwszą klatką z nową listą (`POKAZ` przed `RAMKA`) pokazywało przez klatkę poprzednią listę, a test
   w skali w nią klikał; okna stawiane według pasków 100 % chowały dół pod dolnym paskiem 150 % — obszar roboczy zawsze
-  w skali (`rozmiar.c`).
+  w skali (`rozmiar.c`). Panele powłoki rosną z kwadratem skali: ekran daje jej budżet pamięci powierzchni dla skali
+  obowiązującej (`budzet_klienta`, `powierzchnie.c`), a gui przy nowej skali usuwa stare panele **przed** utworzeniem nowych —
+  razem przekraczały limit (zmiana 125 % → 100 % z 1024 × 768). Menu Start jest półprzezroczyste: zrzut wzorcowy menu
+  bez okien za nim.
 - *Czas lokalny:* `localtime_r`, `mktime`, `strftime` z musl czytają strefę z `/etc/localtime` (`open`) —
   w klatce to kod 159 (Ustawienia → Aktualizacje padały dopiero w widoku „Sprawdzono o …”); czas polski tylko
   `k1_czas_warszawa` (`src/przybornik/k1_czas.h`), pilnuje `sprawdz-czytelnosc` (punkt 12).
@@ -537,8 +545,8 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   scalaj, gdy na `main` trwa budowa wydania; przeszkadzający PR robota możesz zamknąć (zrobi nowy jutro); robota wyłącza
   się na czas dużych prac (Actions → Disable workflow + wpis „Tymczasowe” w DO_ZROBIENIA). Wpis ma wiersz
   „Opis w K1:” (ADR 0046, `scripts/opisy-wersji.py`, pilnuje `sprawdz-czytelnosc`); wpis
-  w `CHANGELOG.md`. `VERSION`, `CHANGELOG.md` i `DO_ZROBIENIA.txt` zmienia ten, kto robi wydanie. CI trwa ok. 25 min
-  (budowa ~11, na PR-ze z jądrem z pamięci podręcznej mniej; testy ~12); repo jest publiczne, więc minuty CI są bezpłatne.
+  w `CHANGELOG.md`. `VERSION`, `CHANGELOG.md` i `DO_ZROBIENIA.txt` zmienia ten, kto robi wydanie. CI trwa ok. 1 h
+  (budowa ok. 15 min, z jądrem z pamięci podręcznej; testy ok. 40 min); repo jest publiczne, więc minuty CI są bezpłatne.
   Pobrane pliki (`build/pobrane`, `build/strefa-pakiety`) są w pamięci podręcznej Actions (klucz: tabele pobieranych
   plików) — wolny serwer nie trzyma budowy; każde `curl` ma limit połączenia i zatrzymania (60 s poniżej 2 KB/s).
 - **CI na PR-ze:** etykieta `testy` (`gh pr edit --add-label testy` / `issue_write`) — build i testy bez wydania; to jest pełny komplet testów przed
@@ -557,7 +565,7 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   „Testy” (co uruchomiono, wynik), `Closes #N`. Opis wydania składa `k1.yml` z wpisu wersji w `CHANGELOG.md` (i tabeli
   plików) — wpis to notatka wydania: co się zmieniło dla użytkownika, potem technika, bez historii prób. Zgłoszenia
   i PR-y poprzedniego repozytorium — `Kons-OS#N` (samo `#N` wskazuje to repozytorium).
-- **Czekanie na CI:** testy z KVM trwają zwykle ok. 13–15 min (cały przebieg ok. 30 min). Trwają ponad dwa razy
+- **Czekanie na CI:** testy z KVM trwają zwykle ok. 40 min (cały przebieg ok. 1 h; limit kroku testów 60 min). Trwają ponad dwa razy
   dłużej — od razu powiedz właścicielowi, zamiast czekać w ciszy. Logu trwającego zadania API nie daje; artefakt
   z logami pobierasz z `productionresultssa1.blob.core.windows.net` (dozwolony w środowisku od 2026-11-16).
 - **Po scaleniu:** na `main` CI tylko buduje (bez testów — decyzja właściciela 2026-11-17; testy idą na PR-ze); budowa
