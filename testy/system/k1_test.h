@@ -152,5 +152,6 @@ int t_opis_scenariusz(void);
 void t_tpm(void);              /* 0.13.0 step 2 (ADR 0057): the TPM (t_tpm.c) */
 void t_okno(void);             /* 0.14.8 step 2 (ADR 0076): the write window refuses writes outside it (t_okno.c) */
 int t_tpm_scenariusz(int generacja);     /* …the scenario of scripts/test-tpm.sh */
+int t_powrot_scenariusz(void);           /* 0.22.0 step 8 (ADR 0090 Z1): scripts/test-powrot.sh */
 
 #endif

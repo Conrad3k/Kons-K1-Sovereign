@@ -152,6 +152,14 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    Nowe wersje wydaje opiekun projektu (nowe funkcje) albo robot na GitHubie (poprawki bezpieczeństwa jądra i przeglądarki, z opisem
    „Ta aktualizacja zawiera istotne poprawki dotyczące bezpieczeństwa i jakości.”) — każda przechodzi pełne testy
    i jest podpisana kluczem K1; K1 przyjmie tylko taką.
+   **Gałąź aktualizacji (Główna i Beta):** w **Ustawieniach → Aktualizacje** można wybrać gałąź **Główna** (domyślna,
+   zalecana — stabilne wydania i poprawki robota) albo **Beta** (nowe funkcje wcześniej, wersje z dopiskiem „BETA”, mogą
+   mieć błędy). Przejście z Bety z powrotem na Główną nie cofa wersji: K1 zostaje przy obecnej wersji Beta z wyjaśnieniem,
+   aż Główna wyda nowszą (szybciej można użyć *Wróć do poprzedniej wersji*, jeśli poprzednia była z Głównej). Gdyby zmiany
+   na gałęzi Beta zostały odrzucone, opiekun projektu wydaje **wydanie powrotu** (kod Głównej z kolejnym numerem) — laptopy
+   na Becie wracają wtedy do kodu Głównej zwykłą aktualizacją, bez utraty danych. Procedury przeniesienia do Głównej,
+   wyrzucenia Bety, cofnięcia pojedynczej Bety i pilnej poprawki: [`aktualizacja.md`](komponenty/aktualizacja.md#procedury-gałęzi-beta-adr-0090),
+   [`robot.md`](komponenty/robot.md#procedury-gałęzi-beta-i-rola-robota-0220-krok-8-adr-0090).
    **Aktualizacja z pendrive'a** (K1 na dysku bez internetu): nagraj nowszy `k1-…-usb.img.xz` na pendrive, **uruchom K1
    z dysku** (bez F12), podłącz pendrive, **Ustawienia → Aktualizacje** → *Zaktualizuj K1 na dysku do …*. Wymienia tylko
    system — dane użytkownika zostają.
