@@ -191,7 +191,11 @@ static void przestaw_tryb(void)
     s.buf[0].ma_kursor = s.buf[1].ma_kursor = 0;
     uszkodz(0, 0, s.W, s.H);
     k1_log(TAG, "tryb %ux%u @ %u Hz (zmiana: %.1f s)", s.tryb.hdisplay, s.tryb.vdisplay, s.tryb.vrefresh, k1_teraz() - t0);
-    skala_loguj();
+    skala_automat(); /* 0.21.0 step 8: another mode, maybe another automatic scale and another one that fits */
+    for (i = 0; i < MAKS_KLIENTOW; i++)
+        if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
+            wyslij(i, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, K1_UST_SKALA_AUTO, s.ust[K1_UST_SKALA_AUTO], 0, 0, 0));
+    skala_przestaw(0);
     for (i = 0; i < MAKS_KLIENTOW; i++)
         if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
             witaj(i);
@@ -212,7 +216,7 @@ static void start(void)
     s.ust[K1_UST_MOTYW] = 0;
     s.ust[K1_UST_SEKUNDY] = 0;
     s.ust[K1_UST_MYSZ] = 2;
-    s.ust[K1_UST_SKALA_EKRANU] = 100; /* 0.21.0 (ADR 0089): skala.c */
+    s.ust[K1_UST_SKALA_EKRANU] = 100; /* 0.21.0 (ADR 0089): skala.c — skala_start after the saved settings */
     for (i = 1; i <= K1_TYPY_MAKS; i++) /* the default application of every file type (ADR 0030) */
         s.ust[K1_UST_OTWIERANIE + i - 1] = k1_dok_domyslna(i);
     if (fcntl(FD_STEROWANIE, F_SETFL, O_NONBLOCK) < 0 || fcntl(FD_KARTA, F_GETFD) < 0)
@@ -227,13 +231,14 @@ static void start(void)
     s.W = (int32_t)s.tryb.hdisplay;
     s.H = (int32_t)s.tryb.vdisplay;
     k1_log(TAG, "tryb %ux%u @ %u Hz", s.tryb.hdisplay, s.tryb.vdisplay, s.tryb.vrefresh);
-    skala_loguj();
+    skala_automat();
 
     s.ust[K1_UST_ROZDZIELCZOSC] = s.tryb_nr;
     k1_log(TAG, "tryby do wyboru: %d", s.n_trybow);
 
     ustawienia_wczytaj(); /* Saved wallpaper, theme, pointer speed (before the first frame) */
     zdjecie_wczytaj();    /* 0.8.0: the wallpaper photo, if there is one */
+    skala_start();        /* 0.21.0 step 8: the saved choice or the automat */
     t0 = k1_teraz();
     if (przygotuj_tlo() != 0)
         k1_koniec(TAG, "brak pamięci na tło");

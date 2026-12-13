@@ -88,7 +88,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **komunikat** | Wiadomość w kanale: zawsze 32 bajty, sprawdzana pole po polu przez odbiorcę. |
 | **wejście** | Usługa, która jako jedyna czyta klawiaturę, mysz i touchpad. |
 | **ekran** | Usługa, która jako jedyna rysuje na karcie graficznej: składa okna, rysuje kursor, ramki stref. |
-| **skala** | Ile pikseli ekranu przypada na piksel interfejsu: 75, 100, 125 albo 150 %, jedna dla całego ekranu. Liczy ją ekran — z wyboru w Ustawieniach → Ekran albo automatycznie (**skala automatyczna**: z gęstości ekranu, 100–150 %; ADR 0089). Nie mylić ze skalowaniem zdjęcia (`k1_skaluj`) ani z pełną skalą dźwięku. |
+| **skala** | Ile pikseli ekranu przypada na piksel interfejsu: 75, 100, 125 albo 150 %, jedna dla całego ekranu. Liczy ją ekran — z wyboru w Ustawieniach → Ekran albo automatycznie (**skala automatyczna**, domyślna: z gęstości ekranu, 100–150 %; ADR 0089). Krok, przy którym ekran ma w pikselach interfejsu mniej niż 1024 × 640, się nie mieści — ekran bierze wtedy niższy (**skala obowiązująca**). Nie mylić ze skalowaniem zdjęcia (`k1_skaluj`) ani z pełną skalą dźwięku. |
+| **lista rozwijana** (`k1_lista`) | Pole z wybraną wartością i strzałką; kliknięcie rozwija pod nim (albo nad nim) panel z wierszami do wyboru, jak menu pod prawym przyciskiem. Wiersz wyszarzony ma przy sobie powód i nie da się go wybrać. Dziś: Ustawienia → Ekran („Rozdzielczość”, „Skala”). |
 | **piksel ekranu** | Piksel karty graficznej. W nim są komunikaty protokołu okien, powierzchnie, obraz strefy, zdjęcia i miniatury. |
 | **piksel interfejsu** | Jednostka układu okien K1, pulpitu i ramek (rozmiary przycisków, pasków, siatka 4 px). Przy skali 100 % równa pikselowi ekranu; przelicza przybornik (ADR 0089). |
 | **pulpit** (`gui`) | Usługa rysująca paski, menu Start i ikony na pulpicie. Nie widzi treści okien. |

@@ -965,12 +965,14 @@ enum k1_ustawienie {
                                * send ekran your elements (K1_KOM_OPIS); sent by ekran, nobody sets it, never saved */
     /* 0.21.0 (ADR 0089): the interface scale */
     K1_UST_SKALA,        /* the user's choice: 0 automatic, or one of K1_SKALE (75, 100, 125, 150) — Ustawienia only;
-                          * until step 8 of the plan 0.21.0 not saved (the test program asks for it: the disk
+                          * saved by ekran (step 8; the test program also asks for it: the disk
                           * "k1-test-opis-s<percent>", scripts/test-skala.sh) */
     K1_UST_SKALA_EKRANU, /* the scale in force, one of K1_SKALE — sent by ekran (nobody sets it), always right before
                           * WITAJ: a client converts WITAJ and everything after it with it (k1_klient.c) */
+    K1_UST_SKALA_AUTO,   /* 0.21.0 step 8: the automatic scale of this screen and mode (k1_skala_auto: 100, 125 or 150)
+                          * — sent by ekran (nobody sets it, never saved): Ustawienia shows "Automatycznie (N %)" */
 };
-#define K1_UST_MAKS K1_UST_SKALA_EKRANU
+#define K1_UST_MAKS K1_UST_SKALA_AUTO
 
 /* Wallpaper variants: one palette each in k1_grafika.c, names in Ustawienia (docs/WYGLAD.md). */
 #define K1_TAPETY 5

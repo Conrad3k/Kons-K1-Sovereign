@@ -58,7 +58,7 @@ if tryb == "haslo":
     # 0.6.3: Start → Zablokuj (0.11.5; before: Wyloguj): the apps close, the vault locks again, the password screen
     # comes back. The saved resolution comes back a moment after the first desktop (TCG: seconds later): the Start
     # button moves — wait for the mode, then for a desktop laid out after it.
-    u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(.*rozdzielczość (\d+)x(\d+)\)", czas=10)
+    u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(.*rozdzielczość (\d+)x(\d+), skala \d+\)", czas=10)
     if u:
         czekaj(rf"K1-EKRAN: tryb {u.group(1)}x{u.group(2)} ", czas=30)
     q.czekaj_na(lambda: tekst().rfind("K1-GUI: pulpit gotowy") > tekst().rfind("K1-EKRAN: tryb "), czas=60)
@@ -112,8 +112,10 @@ if tryb == "ponownie":
     # The same data disk after power off — the settings and the note come back from skarbiec
     sprawdz("skarbiec: magazyn z dysku otwarty (obiekty z poprzedniego uruchomienia)",
             czekaj(r"K1-SKARBIEC: magazyn otwarty: [1-9]\d* obiektów", czas=30))
-    u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(tapeta 1, motyw 1, mysz \d, rozdzielczość (\d+)x(\d+)\)", czas=30)
-    sprawdz("ustawienia wróciły: tapeta „Zmierzch”, ciemny motyw", u, u.group(0) if u else "brak")
+    u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(tapeta 1, motyw 1, mysz \d, rozdzielczość (\d+)x(\d+), "
+               r"skala 0\)", czas=30)
+    sprawdz("ustawienia wróciły: tapeta „Zmierzch”, ciemny motyw, skala automatyczna (0.21.0: zapis K1U5)", u,
+            u.group(0) if u else "brak")
     t_start = re.search(r"K1-EKRAN: tryb (\d+)x(\d+)", tekst())  # the first mode, before the restore
     if u and t_start and (u.group(1), u.group(2)) != (t_start.group(1), t_start.group(2)):
         sprawdz(f"rozdzielczość {u.group(1)}x{u.group(2)} wróciła",
@@ -668,18 +670,39 @@ if u and l:
     c = px(12, H - 12)
     sprawdz("zrzut: nowa tapeta (fiolet/niebieski w rogu)", c[2] > c[0], str(c))
     ust_przegladarka(ux, uy, True)
-    # Ustawienia → Ekran: inna rozdzielczość, pulpit układa się od nowa (karta bochs ma wiele trybów)
+    # Ustawienia → Ekran (0.21.0 step 8): the resolution and the interface scale, each from a dropdown list
     q.klik_w("Ustawienia", "Ekran", "zakladka")
-    tr = czekaj(r"tryby ekranu: ([\dx ]+) \(przyciski w opisie ekranu")
+    tr = czekaj(r"tryby ekranu: ([\dx ]+) \(wiersze listy")
     sprawdz("Ustawienia → Ekran: lista rozdzielczości od ekranu", tr and len(tr.group(1).split()) >= 2,
             tr.group(1) if tr else "brak")
+    sk = czekaj(r"K1-USTAWIENIA: skala: wybrana 0 \(0 = automatycznie\), automatyczna (\d+) %, obowiązuje (\d+) %")
+    sprawdz("skala automatyczna włączona: ekran QEMU ma ok. 100 ppi — 100 %", sk and sk.groups() == ("100", "100"),
+            sk.group(0) if sk else "brak")
+    q.zrzut_okna("ekran-100", "Ustawienia")
+    # 125 %: W x H at 125 % is 1024 x 640 px of the interface or more (k1_skala_miesci) — the desktop again, bigger
+    if W * 100 // 125 >= 1024 and H * 100 // 125 >= 640:
+        st100 = (q.element("Pasek", "Start") or {}).get("w", 0)  # the description is in screen px
+        n_ = q.ile(r"K1-GUI: pulpit gotowy")
+        e = q.wybierz_z_listy("Ustawienia", "Skala", "125 %")
+        sprawdz("Ustawienia → Ekran → Skala „125 %”: ekran ją ustawia, pulpit układa się od nowa",
+                e and czekaj(r"K1-EKRAN: skala interfejsu: 125 %\n", czas=60) and
+                czekaj(r"K1-GUI: pulpit gotowy", od=n_, czas=60))
+        sprawdz("w 125 % przycisk Start na pasku i okno Ustawień większe o 1/4 (opis ekranu w pikselach ekranu)",
+                q.czekaj_na(lambda: abs((q.element("Pasek", "Start") or {}).get("w", 0) - st100 * 125 // 100) <= 2 and
+                            (q.element("Ustawienia") or {}).get("w", 0) >= 720 * 125 // 100, czas=60),
+                f"Start {st100} → {(q.element('Pasek', 'Start') or {}).get('w')}, {str(q.element('Ustawienia'))[:120]}")
+        sprawdz("125 %: ekran przyjął wszystkie panele powłoki (budżet pamięci powierzchni rośnie ze skalą)",
+                "odrzucono komunikat (powłoka)" not in tekst())
+        zrzut("7-skala-125")
+        q.zrzut_okna("ekran-125", "Ustawienia")
     if tr:
         lista = tr.group(1).split(); cel = "1024x768" if "1024x768" in lista and f"{W}x{H}" != "1024x768" else \
             next(t for t in lista if t != f"{W}x{H}")
         cw, ch = (int(v) for v in cel.split("x"))
-        q.klik_w("Ustawienia", f"{cw} × {ch}", "przycisk")  # 0.10.7 step 2 (T3): the mode by its name
+        n_ = q.ile(r"K1-GUI: pulpit gotowy")
+        q.wybierz_z_listy("Ustawienia", "Rozdzielczość", f"{cw} × {ch}")  # the mode by its name
         nowy = czekaj(rf"K1-EKRAN: tryb {cw}x{ch} @ \d+ Hz \(zmiana")
-        g2 = czekaj(r"K1-GUI: pulpit gotowy: Start (\d+),(\d+), aplikacje od (\d+),(\d+) co (\d+)", od=1)
+        g2 = czekaj(r"K1-GUI: pulpit gotowy: Start (\d+),(\d+), aplikacje od (\d+),(\d+) co (\d+)", od=n_)
         sprawdz(f"zmiana rozdzielczości {W}x{H} → {cel}: ekran przełącza tryb, pulpit układa się od nowa", nowy and g2)
         if nowy and g2:
             W, H = cw, ch
@@ -687,6 +710,21 @@ if u and l:
             w, h, px = zrzut("7-rozdzielczosc", gdy=lambda w, h, px: (w, h) == (W, H) and max(px(W - 8, 6)) < 120)
             sprawdz(f"zrzut: obraz {w}x{h} = {cel}, górny pasek na całą szerokość", (w, h) == (W, H)
                     and max(px(W - 8, 6)) < 120, f"{w}x{h} {px(W - 8, 6)}")
+        if nowy and W * 100 // 125 < 1024:  # 125 % has no room on 1024 x 768: back to 100 %, the step muted
+            sprawdz(f"wybrane 125 % nie mieści się na {W}x{H}: obowiązuje 100 %",
+                    czekaj(rf"K1-EKRAN: skala interfejsu: 100 % \(wybrana 125 % nie mieści się na ekranie {W}x{H}\)",
+                           czas=30))
+            # the window again at 100 % first: the description from before (125 %) would put the field elsewhere
+            q.czekaj_na(lambda: (q.element("Ustawienia") or {}).get("w") == 720, czas=60)
+            q.klik_w("Ustawienia", "Skala", "pole")
+            w125 = q.czekaj_na_element("Ustawienia", "125 %", "wiersz", czas=20)
+            sprawdz("lista „Skala”: „125 %” wyszarzona (za duża dla ekranu)", w125 and w125["stan"] & q.NIEDOSTEPNY,
+                    str(w125))
+            q.zrzut_okna("ekran-lista-skali", "Ustawienia")
+            n_ = q.ile(r"K1-EKRAN: ustawienie \d+=0\n")
+            q.wybierz_z_listy("Ustawienia", "Skala", "Automatycznie (100 %)")
+            sprawdz("z powrotem „Automatycznie” (zapis ze skalą automatyczną: przebieg „ponownie”)",
+                    czekaj(r"K1-EKRAN: ustawienie \d+=0\n", od=n_, czas=30))
     klik(ax + 2 * krok, ay)
     sprawdz("kliknięcie aktywnej aplikacji na pasku minimalizuje okno", czekaj(rf"K1-EKRAN: okno {uid_} zminimalizowane"))
 
@@ -807,7 +845,7 @@ CZAS=$CZAS_ZW
 python3 -I - "$DANE" <<'PY' || r=1
 import sys
 d = open(sys.argv[1], "rb").read()
-jawne = [t for t in ("Zażółć".encode(), b"K1U1", b"K1U2", b"K1U3", b"K1U4") if t in d]
+jawne = [t for t in ("Zażółć".encode(), b"K1U1", b"K1U2", b"K1U3", b"K1U4", b"K1U5") if t in d]
 ok = b"K1SKARB1" in d and not jawne
 print(f"  [{'OK' if ok else 'BŁĄD'}]    dysk danych: magazyn K1 zapisany, notatka i ustawienia zaszyfrowane (brak jawnego tekstu)"
       + ("" if ok else f" — jawne: {jawne}, nagłówek: {b'K1SKARB1' in d}"))

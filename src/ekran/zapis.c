@@ -7,6 +7,7 @@
  * (k1_ustawienie_poprawne): a bad value leaves the default (fail safe). The resolution is saved as
  * width × height (mode numbers differ between computers) and restored after the first frame. */
 #include <fcntl.h>
+#include <stddef.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -20,20 +21,25 @@
 #include "k1_uslugi.h"
 
 #define FD_SKARBIEC 5
-#define MAGIA "K1U4"   /* 0.8.2: room for 32 file types (with Podgląd for pictures) */
+#define MAGIA "K1U5"   /* 0.21.0 step 8: K1U4 and the interface scale chosen */
+#define MAGIA_K1U4 "K1U4" /* 0.8.2: room for 32 file types (with Podgląd for pictures) — still read */
 #define TYPY_ZAPIS 32  /* room for file types in the saved settings */
 #define ZAPIS_STARY 28 /* the settings without file types */
+#define ZAPIS_K1U4 (ZAPIS_STARY + 4 * TYPY_ZAPIS)
 
 struct zapis {
     char magia[4];
     int32_t motyw, sekundy, mysz, tapeta, szer, wys;
     int32_t otwieranie[TYPY_ZAPIS]; /* K1_UST_OTWIERANIE + i */
+    int32_t skala;                  /* K1U5: K1_UST_SKALA (0 automatic) */
 };
-_Static_assert(sizeof(struct zapis) == ZAPIS_STARY + 4 * TYPY_ZAPIS, "zapis ustawień: unexpected size");
+_Static_assert(sizeof(struct zapis) == ZAPIS_K1U4 + 4, "zapis ustawień: unexpected size");
+_Static_assert(offsetof(struct zapis, skala) == ZAPIS_K1U4, "zapis ustawień: K1U5 is K1U4 and the scale after it");
 _Static_assert(K1_TYPY_MAKS <= TYPY_ZAPIS, "zapis ustawień: more file types than room");
 
-/* Only K1U4 is read (0.11.0: the older K1U1–K1U3 went — every vault opened once with 0.10.x was saved again as K1U4;
- * older settings, never opened since, are defaults now: a fail-safe start). */
+/* K1U5 and K1U4 are read (0.21.0: K1U4 has no scale — "automatic"; saved again as K1U5 at the next change). 0.11.0: the
+ * older K1U1–K1U3 went — every vault opened once with 0.10.x was saved again as K1U4; older settings, never opened
+ * since, are defaults now: a fail-safe start. */
 static int skarb = -1;
 static int32_t zapisana_szer, zapisana_wys;
 static int czeka; /* 0.8.1: skarbiec was still opening a large vault at start — its answer comes later */
@@ -41,10 +47,13 @@ static int czeka; /* 0.8.1: skarbiec was still opening a large vault at start �
 /* The saved settings `z` (n bytes) into `ust` (a copy of s.ust), each value checked; 0, or -1 for an unknown format. */
 static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
 {
-    if (n != (int)sizeof *z || memcmp(z->magia, MAGIA, 4) != 0) {
+    int k1u5 = n == (int)sizeof *z && memcmp(z->magia, MAGIA, 4) == 0;
+    if (!k1u5 && (n != ZAPIS_K1U4 || memcmp(z->magia, MAGIA_K1U4, 4) != 0)) {
         k1_log(TAG, "zapisane ustawienia w nieznanym formacie — domyślne");
         return -1;
     }
+    if (k1u5 && k1_ustawienie_poprawne(K1_UST_SKALA, z->skala))
+        ust[K1_UST_SKALA] = z->skala;
     for (int i = 0; i < K1_TYPY_MAKS; i++)
         if (k1_ustawienie_poprawne(K1_UST_OTWIERANIE + i, z->otwieranie[i]))
             ust[K1_UST_OTWIERANIE + i] = z->otwieranie[i];
@@ -60,12 +69,13 @@ static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
         zapisana_szer = z->szer;
         zapisana_wys = z->wys;
     }
-    k1_log(TAG, "ustawienia wczytane ze skarbca (tapeta %d, motyw %d, mysz %d, rozdzielczość %dx%d)", ust[K1_UST_TAPETA],
-           ust[K1_UST_MOTYW], ust[K1_UST_MYSZ], (int)zapisana_szer, (int)zapisana_wys);
+    k1_log(TAG, "ustawienia wczytane ze skarbca (tapeta %d, motyw %d, mysz %d, rozdzielczość %dx%d, skala %d)",
+           ust[K1_UST_TAPETA], ust[K1_UST_MOTYW], ust[K1_UST_MYSZ], (int)zapisana_szer, (int)zapisana_wys,
+           ust[K1_UST_SKALA]);
     return 0;
 }
 
-/* The settings now, with the resolution `szer` × `wys`, to skarbiec (K1U4); `dlaczego`: logged when not a change. */
+/* The settings now, with the resolution `szer` × `wys`, to skarbiec (K1U5); `dlaczego`: logged when not a change. */
 static void zapisz(int32_t szer, int32_t wys, const char *dlaczego)
 {
     struct zapis z;
@@ -81,6 +91,7 @@ static void zapisz(int32_t szer, int32_t wys, const char *dlaczego)
     memset(z.otwieranie, 0, sizeof z.otwieranie);
     for (int i = 0; i < K1_TYPY_MAKS; i++)
         z.otwieranie[i] = s.ust[K1_UST_OTWIERANIE + i];
+    z.skala = s.ust[K1_UST_SKALA];
     if (k1_skarb_zapisz(skarb, K1_OB_USTAWIENIA, &z, sizeof z) != 0)
         k1_log(TAG, "zapis ustawień nieudany");
     else if (dlaczego != NULL)
@@ -129,7 +140,7 @@ static void spoznione(const struct zapis *z, int n)
         ust[K1_UST_TAPETA] = s.ust[K1_UST_TAPETA];
     for (int k = 1; k <= K1_UST_MAKS; k++)
         if (k != K1_UST_ROZDZIELCZOSC && k != K1_UST_ZDJECIE && k != K1_UST_OPIS && k != K1_UST_SKALA_EKRANU &&
-            ust[k] != s.ust[k])
+            k != K1_UST_SKALA_AUTO && ust[k] != s.ust[k])
             ustawienie(k, ust[k]);
     if (n > 0)
         ustawienia_po_starcie();

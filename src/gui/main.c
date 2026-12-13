@@ -132,15 +132,17 @@ static void uloz(int pierwszy)
         okienko_paska_zamknij();
         kontekst_zamknij();
     }
-    pulpit_utworz(pierwszy);
-    if (skala) {
+    if (skala) { /* the old panels go first: with them and the new desktop layer at once the shell's surfaces could
+                  * exceed what ekran gives it (0.21.0 step 8: the new layer was refused at 125 % → 100 % on 1024 x 768) */
         k1_pow_usun(&k, &gora);
         k1_pow_usun(&k, &dok);
         k1_pow_usun(&k, &menu);
         k1_pow_usun(&k, &okienko_paska);
         k1_pow_usun(&k, &kontekst);
-        k1_log(TAG, "panele w skali %d %%", k1_skala());
     }
+    pulpit_utworz(pierwszy);
+    if (skala)
+        k1_log(TAG, "panele w skali %d %%", k1_skala());
     if (pierwszy || skala) {
         panele_utworz();
         zab_utworz(pierwszy ? ZAB_UTWORZ : ZAB_OD_NOWA); /* 0.13.0 step 6: the security screen, hidden until Ctrl+Alt+Del */

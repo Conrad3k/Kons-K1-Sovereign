@@ -46,6 +46,8 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return wartosc == 0 || k1_skala_jest(wartosc);
     case K1_UST_SKALA_EKRANU:
         return k1_skala_jest(wartosc);
+    case K1_UST_SKALA_AUTO: /* 0.21.0 step 8: the automat gives 100–150 % only */
+        return wartosc == 100 || wartosc == 125 || wartosc == 150;
     default: /* the default application of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }
@@ -123,6 +125,14 @@ static int miedzy_oknami(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     }
 }
 
+/* USTAW: what ekran says of itself (a photo kept, a test client, the scale in force and the automatic one) nobody
+ * sets. */
+static int ustaw(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
+{
+    return kier == K1_KIER_DO_EKRANU && k->obiekt == 0 && k->a != K1_UST_ZDJECIE && k->a != K1_UST_OPIS &&
+           k->a != K1_UST_SKALA_EKRANU && k->a != K1_UST_SKALA_AUTO && k1_ustawienie_poprawne(k->a, k->b) && zera(k, 2);
+}
+
 /* Messages of ekran and its clients (ADR 0008); 0 also for a type of another group. */
 int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
@@ -147,9 +157,8 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_MINIMALIZUJ_OKNO:
     case K1_KOM_ZAMKNIJ_OKNO:
         return kier == K1_KIER_DO_EKRANU && k->obiekt != 0 && zera(k, 0);
-    case K1_KOM_USTAW: /* what ekran says of itself (a photo kept, a test client, the scale in force) nobody sets */
-        return kier == K1_KIER_DO_EKRANU && k->obiekt == 0 && k->a != K1_UST_ZDJECIE && k->a != K1_UST_OPIS &&
-               k->a != K1_UST_SKALA_EKRANU && k1_ustawienie_poprawne(k->a, k->b) && zera(k, 2);
+    case K1_KOM_USTAW:
+        return ustaw(k, kier);
     case K1_KOM_OPIS: /* 0.10.2 step 2 (ADR 0045) */
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, K1_OPIS_MAKS) && zera(k, 1);
     case K1_KOM_OPIS_PYTANIE:

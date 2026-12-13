@@ -190,10 +190,11 @@ void wybierz_wyjscie(void)
 
 /* 0.21.0 step 2 (ADR 0089, D2): the scale the automat would give the current mode — only in the log (and so in the
  * K1 report) until every part of K1 draws at a scale; the owner checks it on his laptops first. */
-void skala_loguj(void)
+void skala_automat(void)
 {
     uint32_t ppi;
     int procent = k1_skala_auto(s.tryb.hdisplay, s.tryb.vdisplay, s.mm_szer, s.mm_wys, &ppi);
+    s.ust[K1_UST_SKALA_AUTO] = procent;
     if (ppi != 0)
         k1_log(TAG, "skala automatyczna: %d %% (%u ppi, %u × %u mm)", procent, ppi, s.mm_szer, s.mm_wys);
     else

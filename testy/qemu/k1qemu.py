@@ -465,6 +465,33 @@ class Maszyna:
                     break  # nothing moved: the end of the list this way
         return self.element(okno, nazwa, rodzaj)
 
+    def wybierz_z_listy(self, okno, pole, wiersz, zabkow=8):
+        """0.21.0 step 8: row `wiersz` of the dropdown list `pole` (k1_lista: Ustawienia → Ekran) in window `okno`: a click
+        on the field opens its panel; while the row is not in the description, the wheel over the panel's rows one notch
+        at a time — down first, then up; then a click on the row (a muted row is not clicked). The row or None (the
+        panel then stays open: Esc closes it)."""
+        def wiersze():
+            o = self.element(okno)
+            return [e for e in (o or {"elementy": []})["elementy"] if e["rodzaj"] == "wiersz"]
+        if self.element(okno, wiersz, "wiersz") is None:
+            if self.klik_w(okno, pole, "pole") is None or not self.czekaj_na(lambda: wiersze(), czas=20):
+                return None
+        for w_dol in (1, -1):
+            for _ in range(zabkow):
+                if self.element(okno, wiersz, "wiersz") is not None:
+                    break
+                przed = [e["nazwa"] for e in wiersze()]
+                if not przed:
+                    return None
+                self.kolko(*self.srodek(wiersze()[len(przed) // 2]), w_dol=w_dol)
+                if not self.czekaj_na(lambda: self.element(okno, wiersz, "wiersz") is not None or
+                                      [e["nazwa"] for e in wiersze()] != przed, czas=5):
+                    break  # nothing moved: the end of the list this way
+        e = self.element(okno, wiersz, "wiersz", dostepny=True)
+        if e is not None:
+            self.klik(*self.srodek(e))
+        return e
+
     def klik_w(self, okno, nazwa, rodzaj=None, czas=30):
         """A click in the middle of element `nazwa` of window or panel `okno` (waits for it, and for it not to be muted —
         the Sklep's "Zainstaluj" while the image waits; a list that scrolls is scrolled to it); the element or None."""

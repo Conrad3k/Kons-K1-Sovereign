@@ -347,11 +347,16 @@ void pomiar_warstwa(void);          /* 0.18.1: a frame with a zone's window on t
 int drm(int fd, unsigned long req, void *arg);
 double czas_procesora(void); /* CPU time of this process, s */
 void wybierz_wyjscie(void);
-void skala_loguj(void);
+/* The automatic scale of this screen in its mode (k1_skala_auto, ADR 0089 point 3), logged, into
+ * s.ust[K1_UST_SKALA_AUTO] (0.21.0 step 8: in force when the user's choice is "automatic"). */
+void skala_automat(void);
 /* 0.21.0 step 3 (ADR 0089): WITAJ to a client, the scale in force just before it (main.c); the scale in force after
- * K1_UST_SKALA changed — every client gets WITAJ again, an application's window may come again in any size (skala.c) */
+ * K1_UST_SKALA or the mode changed — every client gets WITAJ again when `witaj_teraz` (after a mode change the caller
+ * sends it), an application's window may come again in any size (skala.c). skala_start: the scale in force before
+ * the first frame (step 8: the saved choice, or the automat; a step that does not fit the screen goes down). */
 void witaj(int kl);
-void skala_przestaw(void);
+void skala_przestaw(int witaj_teraz);
+void skala_start(void);
 /* skala.c, 0.21.0 step 6: ekran's own elements at the scale in force — an interface length in screen px (rounded like
  * k1_na_ekran), a screen length in interface px (covering it), the interface rectangle (x, y, w, h) of an element whose
  * origin is the screen point (ex, ey), on the screen. The cursor's sprites at the scale (s.kursor_wym). */

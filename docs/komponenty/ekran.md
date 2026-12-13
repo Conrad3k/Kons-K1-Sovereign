@@ -47,7 +47,8 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   GIF, BMP i WebP dały 9 typów, a `K1U2` mieścił 8); ekran czyta też `K1U2` (0.8.0–0.8.1) i `K1U1` (0.5.6–0.7.6) —
   typy, których stary zapis nie ma, zostają domyślne. Od 0.8.2 krok 4 zapis `K1U4`: w `K1U1`–`K1U3` aplikacją zdjęć
   mogły być tylko Pliki (nie wybór użytkownika), więc dla typów rodziny „obrazy” ekran bierze wtedy domyślną —
-  Podgląd (ADR 0037).
+  Podgląd (ADR 0037). Od 0.21.0 krok 8 zapis `K1U5` = `K1U4` i za nim wybór skali (`K1_UST_SKALA`); `K1U4` czytany dalej
+  (skala „automatycznie”), zapisany jako `K1U5` przy następnej zmianie.
 - Zdjęcie na tapetę (0.8.0, ADR 0032, `src/ekran/zdjecie.c`): przyjmuje je tylko od aplikacji z tabeli nadawców —
   Plików i (od 0.8.2, ADR 0037) Podglądu (`TAPETA_ZDJECIE`:
   piksele z dekodera, do 2560×1600, zapieczętowany memfd dokładnie tego rozmiaru — pliku zdjęcia ekran nie widzi).
@@ -67,16 +68,24 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   czym klienci dostają `WITAJ` z nowym rozmiarem.
 - Skala interfejsu (0.21.0, ADR 0089): `drm.c` czyta przy wyborze złącza jego wymiary w milimetrach (`mm_width`,
   `mm_height` z EDID) i po każdym „tryb …” loguje „skala automatyczna: N % (P ppi, S × W mm)” — czysta reguła
-  `src/wspolne/k1_skala_auto.c` (`test_skala_auto`). Do kroku 8 planu 0.21.0 tylko log: ekran rysuje w 100 %.
+  `src/wspolne/k1_skala_auto.c` (`test_skala_auto`). Od kroku 8 planu 0.21.0 to **skala automatyczna** tego ekranu
+  i trybu: `K1_UST_SKALA_AUTO` (100/125/150; wysyła go tylko ekran, przy połączeniu i po każdej zmianie trybu, nigdy nie
+  zapisywany) — Ustawienia pokazują „Automatycznie (N %)”.
   **Skala obowiązująca** (0.21.0 krok 3, `skala.c`): jedna dla całego ekranu, `K1_UST_SKALA_EKRANU` (75/100/125/150).
   Ekran wysyła ją każdemu klientowi w `USTAWIENIE` **zawsze tuż przed `WITAJ`** (przy połączeniu, po zmianie trybu i po
   zmianie skali — `witaj()` w `main.c`); nikt jej nie ustawia (`USTAW` odrzucone). Wybór użytkownika to `K1_UST_SKALA`
-  (0 = automatycznie albo 75…150 %, tylko od Ustawień; do kroku 8 nie zapisywany i „automatycznie” znaczy 100 %). Nowy
+  (0 = automatycznie albo 75…150 %, tylko od Ustawień; od kroku 8 zapisany w skarbcu). Obowiązuje wybór albo — przy 0 —
+  skala automatyczna, ale krok, przy którym ekran w pikselach interfejsu ma mniej niż 1024 × 640 (`k1_skala_miesci`,
+  `k1_skala.h`), schodzi o 25 % niżej, aż się zmieści (log „skala interfejsu: 100 % (wybrana 125 % nie mieści się na
+  ekranie 1024x768)”); po zmianie trybu ekran liczy ją od nowa (`przestaw_tryb`, jeden `WITAJ` na tryb i skalę). Nowy
   wybór → `skala_przestaw()`: nowa skala obowiązująca, okna aplikacji K1 oznaczone `po_skali` (jedna zamiana powierzchni
   w dowolnym rozmiarze, `powierzchnie.c`) i `WITAJ` od nowa dla wszystkich klientów poza `wejscie`. Okna, rysunek
   ramek i powierzchnie zostają w pikselach ekranu; piksele interfejsu przelicza przybornik po stronie klienta (ADR 0089).
   W kroku 3 skalę stosują aplikacje (rola `APLIKACJA`), od kroku 5 też powłoka (`POWLOKA`) i ekran hasła
-  (`LOGOWANIE`) — gui tworzy wtedy wszystkie panele od nowa; aplikacje w strefach — krok 7. Powierzchnia klienta w skali
+  (`LOGOWANIE`) — gui tworzy wtedy wszystkie panele od nowa; aplikacje w strefach — krok 7. Pamięć powierzchni powłoki
+  (`budzet_klienta`, `powierzchnie.c`; od kroku 8): ekran (warstwa pulpitu) i panele — tyle, ile na ekranie co najmniej
+  1280 × 800, razy kwadrat skali (dwa ekrany jak u aplikacji nie mieściły paneli przy 125 % na 1280 × 800 ani przy
+  zmianie na 1024 × 768 razem ze skalą — ostatni panel był odrzucany). Powierzchnia klienta w skali
   nigdy nie jest większa niż ekran (przybornik przycina ją do trybu).
   **Własne elementy ekranu w skali** (0.21.0 krok 6, `skala.c`): ramka okna strefy (pasek tytułu, obwódka, przyciski,
   głośnik i mikrofon na pasku), pigułka głośności, pasek i pigułka pełnego ekranu, znak przeciągania nad oknem sesji, zarys
@@ -128,7 +137,7 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `STREFA_DZWIEK` (0.12.0 krok 3, D6: A) | powłoka → ekran | tylko powłoka | `obiekt` = 0, `a` = strefa 1…`K1_STREFY_MAKS`, `b` = 1 jej sesja gra, `c` = 1 wyciszona, `d` = 1 słucha mikrofonu, `e` = 1 jej mikrofon wyciszony (0.13.5 krok 2); ekran rysuje głośnik na pasku okna tej strefy, póki `b` = 1, i znak mikrofonu, póki `d` = 1 (`strefy_dzwiek.c`) |
 | `STREFA_WYCISZ` (0.12.0 krok 3) | ekran → powłoka | ekran | `obiekt` = 0, `a` = strefa, `b` = 0 — użytkownik kliknął głośnik na pasku okna sesji: powłoka wycisza sesję albo pozwala jej znów grać (usługa dźwięku, `DZWIEK_GLOSNOSC` d = strefa); `b` = 1 (0.13.5 krok 2) — znak mikrofonu: powłoka wycisza mikrofon tej sesji albo go przywraca (`DZWIEK_MIKROFON` SESJA) |
 | `GLOSNOSC_POKAZ` (0.12.0 krok 2, D4: A) | powłoka → ekran | tylko powłoka | po klawiszu głośności: `obiekt` = 0, `a` = głośność 0…100, `b` = 1 wyciszone, `c` = wyjście `K1_DZW_WYJSCIE_*` (BRAK: komputer bez karty — wtedy `a` = `b` = 0). Ekran pokazuje na 1,5 s **pigułkę głośności** (`glosnosc.c`) |
-| `USTAW` | Ustawienia → ekran | Ustawienia; klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS` ani `K1_UST_SKALA_EKRANU` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150 |
+| `USTAW` | Ustawienia → ekran | Ustawienia; klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150 |
 | `TAPETA_ZDJECIE` | Pliki, Podgląd → ekran | tabela nadawców (`zdjecie.c`) | zdjęcie na tapetę (0.8.0): szerokość, wysokość; + memfd z pikselami od dekodera |
 | `WITAJ` | ekran → klient | — | rozmiar ekranu w pikselach ekranu, rola, aplikacja, odświeżanie trybu w Hz (e, od 0.20.11 — EDID strefy, ADR 0088; 0 nieznane); ponownie po zmianie rozdzielczości i po zmianie skali (0.21.0); zawsze tuż po `USTAWIENIE` `K1_UST_SKALA_EKRANU` |
 | `WSKAZNIK` | ekran → klient | — | mysz nad powierzchnią klienta (0 = poza nią): x, y, ruch / przycisk, który przycisk, e = wciśnięte Shift / Ctrl / Alt / AltGr (`K1_MOD_*`, 0.8.2 krok 6: Ctrl+klik i Shift+klik w Plikach) |
@@ -140,7 +149,7 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `ZAMKNIJ` | ekran → aplikacja | — | zamknij to okno — jak przycisk × (0.7.5; Notatki najpierw zapisują) |
 | `ROZMIAR` (0.10.5 krok 4) | ekran → strefa (VMM) | — | nowy rozmiar obrazu okna strefy po geście użytkownika na ramce K1: `a` = szerokość `K1_OKNO_MIN_SZER`…`K1_POW_MAKS_BOK` (do 0.11.0 wielokrotność 8; od 0.11.0 dowolna — tryb gościa z EDID od VMM), `b` = wysokość `K1_OKNO_MIN_WYS`…`K1_POW_MAKS_BOK`, `c` = `K1_ROZMIAR_*`: 0 zwykłe, 1 zmaksymalizowane, 2 pełny ekran (0.11.0: cały ekran, bez ramki K1), reszta 0; strefa odpowiada `POWIERZCHNIA` z `e` = 1 dokładnie w tym rozmiarze. VMM, którego gość jest w pełnym ekranie, a dostaje `c` ≠ 2, mówi gościowi „pelny 0” (K1 zakończył pełny ekran) |
 | `OKNO` | ekran → powłoka | — | okno aplikacji powstało / zmieniło stan / zniknęło (dolny pasek); okno strefy (0.10.0): `a` = 0, `c` = numer strefy |
-| `USTAWIENIE` | ekran → wszyscy | — | nowa wartość ustawienia (motyw, tapeta, mysz, sekundy, rozdzielczość, czy jest zdjęcie na tapetę, domyślne aplikacje; od 0.21.0 wybór skali `K1_UST_SKALA` i skala obowiązująca `K1_UST_SKALA_EKRANU` — ta tylko od ekranu, tuż przed `WITAJ`) |
+| `USTAWIENIE` | ekran → wszyscy | — | nowa wartość ustawienia (motyw, tapeta, mysz, sekundy, rozdzielczość, czy jest zdjęcie na tapetę, domyślne aplikacje; od 0.21.0 wybór skali `K1_UST_SKALA`, skala obowiązująca `K1_UST_SKALA_EKRANU` — ta tylko od ekranu, tuż przed `WITAJ` — i skala automatyczna `K1_UST_SKALA_AUTO`) |
 | `TRYB` | ekran → Ustawienia | — | jeden z trybów ekranu (rozmiar, Hz, czy zalecany) |
 | `OPIS` (0.10.2 krok 2, ADR 0045) | klient → ekran, tylko gdy `K1_UST_OPIS` = 1 | memfd (`k1_opis.h`) | elementy jednej powierzchni (obiekt), `a` = liczba rekordów 0…`K1_OPIS_MAKS`, w pikselach ekranu (0.21.0: przybornik przelicza); sprawdzane pole po polu (rodzaj, stan, prostokąt w powierzchni — w nowym rozmiarze, gdy zamiana powierzchni czeka na zatwierdzenie, nazwa UTF-8 bez znaków sterujących); bez włączonego opisu — odrzucone |
 | `OPIS_PYTANIE` | klient roli `TEST` → ekran | — | co jest na ekranie? Od innej roli — odrzucone |
@@ -380,7 +389,7 @@ w jądrze (ioctl).
 | w systemie (0.5.0): późniejsze okno innej aplikacji nie dostaje fokusu; trzecie pełnoekranowe okno klienta odrzucone (limit pamięci) | negatywny |
 | host `test_zalegle`: RAMKA raz na powierzchnię, scalanie ruchów i ustawień, kolejność ważnych, przepełnienie (ruchy i powtórzenia najpierw, RAMKA nigdy) | jednostkowy (ASan/UBSan) |
 | w systemie (0.8.5): klient, który nie odbiera, gdy mysz wysyła 1500 ruchów, dostaje potem RAMKA i PUSZCZENIE; inny klient w tym czasie rysuje normalnie | negatywny |
-| `test-m4.sh` (0.5.0): zmiana rozdzielczości z Ustawień — nowy tryb, zrzut w nowym rozmiarze, panele na nowych miejscach | funkcjonalny |
+| `test-m4.sh` (0.5.0): zmiana rozdzielczości z Ustawień — nowy tryb, zrzut w nowym rozmiarze, panele na nowych miejscach; od 0.21.0 krok 8 z list rozwijanych: skala automatyczna 100 % (QEMU ok. 100 ppi), „125 %” — pulpit i okno Ustawień od nowa o 1/4 większe (opis ekranu), potem 1024 × 768, na którym 125 % się nie mieści: obowiązuje 100 %, wiersz „125 %” wyszarzony, powrót do „Automatycznie”; przebieg „ponownie” — zapis `K1U5` ze skalą | funkcjonalny, negatywny |
 | `test-skala.sh` (0.21.0): ekran 1920×1200 (też 1920×1080 i 1280×800), program testowy prosi o 150 % (125 %, 75 %) — otwarte okno Kalkulatora wymienione w nowym rozmiarze, opis ekranu w pikselach ekranu, klik po nazwach (1 + 2 = 3, „Zamknij”), każda następna aplikacja od razu w skali (zrzuty okien); od kroku 6 też okno strefy próbnej przy 150 % — pierwszy rozmiar, ramka i przyciski paska w skali (piksele zrzutu, położenia z logu), zmiana rozmiaru za róg (zarys i pigułka rozmiaru na zrzucie, gość dostaje nowy rozmiar), maksymalizacja do obszaru roboczego w skali i powrót, zamknięcie; host `test_komunikat` (`skala`: wartości spoza kroków, `K1_UST_SKALA_EKRANU` od klienta), `test_przybornik` (przeliczanie w obie strony przy każdej skali) | funkcjonalny, negatywny (IPC) |
 | host: `test_komunikat`, `fuzz_komunikat`, `test_zdarzenie`, `fuzz_zdarzenie`, renderer z ASan/UBSan | jednostkowy / fuzzing |
 | `test-pobrane.sh` (0.11.0 krok 5): schowek — Notatki → Ctrl+V w oknie strefy (dokładnie ten tekst, klawisz po potwierdzeniu gościa), kopia strefy → Notatki; NEGATYWNE: bez Ctrl+V strefa nic nie dostaje, kopia bez gestu odrzucona; host `test_komunikat` (`SCHOWEK*`), `test_schowek`, `fuzz_schowek` | funkcjonalny, negatywny (IPC) |

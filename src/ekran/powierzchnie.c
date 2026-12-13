@@ -11,10 +11,24 @@
 #include "ekran.h"
 #include "k1_log.h"
 
+/* The shell's panels at 100 % (the bars, the Start menu, the window switcher, the popovers: about 0.8 Mpx of interface
+ * px whatever the screen) fit in this many pixels. */
+#define PANELE_PX (1280u * 800u)
+
+/* The memory a client's surfaces (each double-buffered) may take: two full screens; the password screen one. The shell
+ * has its desktop layer (the screen) and its panels, of a size of their own in interface px: room for them as on a
+ * 1280 x 800 screen at least, growing with the scale as its square (0.21.0 step 8: at 125 % on 1280 x 800, and at 100 %
+ * on 1024 x 768 when it made its panels again, its last panel no longer fit in two screens). */
 static size_t budzet_klienta(const struct klient *k)
 {
-    size_t ekran = (size_t)s.W * (size_t)s.H * 4u * 2u;
-    return k->rola == K1_ROLA_LOGOWANIE ? ekran : 2u * ekran;
+    size_t ekran = (size_t)s.W * (size_t)s.H * 4u * 2u, skala = (size_t)s.ust[K1_UST_SKALA_EKRANU], panele;
+    if (k->rola == K1_ROLA_LOGOWANIE)
+        return ekran;
+    if (k->rola != K1_ROLA_POWLOKA)
+        return 2u * ekran;
+    skala = skala < 100 ? 100 : skala;
+    panele = ekran > (size_t)PANELE_PX * 8u ? ekran : (size_t)PANELE_PX * 8u;
+    return ekran + panele * skala * skala / 10000u;
 }
 
 static int ma_rodzaj(int kl, int rodzaj)
@@ -57,7 +71,7 @@ static const char *miejsce_na_pow(int kl, const struct k1_komunikat *m, size_t r
     if (*wolny < 0 || okien >= (panele(k) ? K1_POW_MAKS : k->rola == K1_ROLA_STREFA ? 1 : MAKS_OKIEN_KLIENTA))
         return "za dużo powierzchni";
     /* Every mapped surface costs ekran memory when it is composed: at most what two full-screen
-     * windows need per client (shell: one), so that clients cannot exhaust ekran's cgroup. */
+     * windows need per client (budzet_klienta), so that clients cannot exhaust ekran's cgroup. */
     /* 0.13.0 step 6: the security screen outside the budget — one, never larger than the screen, and it must always show */
     if (m->c != K1_POW_ZABEZPIECZENIA && zajete + rozmiar > budzet_klienta(k))
         return "przekroczony limit pamięci powierzchni";

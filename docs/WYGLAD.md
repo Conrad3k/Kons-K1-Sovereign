@@ -513,11 +513,47 @@ znak A**, okno 720 × 520 (D2) i Instalator tylko do instalacji (D3).
   „Nie” (ciche). Menu pliku: „Wyślij do” ze strzałką podmenu (sesje „Przeglądarka · Ogólna”…), w „Otwórz za pomocą” sesje
   pod kreską po aplikacjach K1.
 
-## Ustawienia → Ekran (0.10.7 krok 2)
-Rozdzielczości jako przyciski 152 × 36 **w rzędach po 3, od największej** (odstęp 12 i 8): wybrana — wypełnienie
-akcentem, pozostałe — `pole` z obrysem; zalecana (preferowana przez monitor/kartę) ma w przycisku mały dopisek
-„zalecana” (Plex Sans 13, `tekst2`). Na dole „Wybór obowiązuje do wyłączenia komputera.”. Przy jednym trybie (obraz
-z firmware) — wyjaśnienie i wskazówka dla VirtualBoxa.
+## Ustawienia → Ekran (0.21.0 krok 8)
+Projekt asystenta bez szkiców do wyboru — decyzja właściciela z 2026-12-13 („stwórz jeden ładny, spójny z systemem
+design”) zamiast D3. Do 0.20 rozdzielczości były przyciskami 152 × 36 w rzędach po 3 (0.10.7 krok 2); od 0.21.0 dwie
+**listy rozwijane** jedna pod drugą, co 112 px: podpis („Rozdzielczość”, „Skala” — Plex Sans 13, `tekst2`), pod nim pole
+300 × 36, pod polem podpowiedź (Plex Sans 13, `tekst3`).
+- **Lista rozwijana** (`k1_lista`, przybornik): pole zaokrąglone 8 px w kolorze `pole` (najechane — `najechanie`),
+  włoskowaty obrys (`tekst` 24/255; otwarta — obrys 1,5 px w akcencie), wybrany wiersz (Plex Sans 15) z dopiskiem (Plex
+  Sans 13, `tekst2`), szewron 10 × 5 po prawej (otwarta — w górę). Panel jak menu pod prawym przyciskiem: zaokrąglony
+  12 px, cień, tło okna, wiersze po 36 px z odstępem 6 px od krawędzi; najechany — zaokrąglone tło `najechanie`, wybrany —
+  znaczek w `akcent_tekst` i tekst Medium; wyszarzony — `tekst3`, powód przy prawej krawędzi. Panel stoi 4 px pod polem,
+  nad nim, gdy pod spodem nie zmieszczą się 3 wiersze; gdy wierszy jest więcej niż miejsca — przewija się kółkiem,
+  a krawędź z dalszymi wierszami zanika (`k1_zanik`); otwarty pokazuje wybrany wiersz w środku. Kliknięcie obok zamyka
+  (nie trafia dalej — jak menu), Esc też.
+- **Rozdzielczość:** tryby od największego, zalecany (preferowany przez monitor) z dopiskiem „zalecana”; podpowiedź
+  „Zalecana to ta, którą podaje sam ekran.”; przy jednym trybie (obraz z firmware) — wyjaśnienie i wskazówka dla
+  VirtualBoxa (jak od 0.10.7).
+- **Skala:** „Automatycznie (N %)” (skala automatyczna tego ekranu w obecnym trybie), potem 75, 100, 125 i 150 %; krok za
+  duży dla ekranu w obecnym trybie (`k1_skala_miesci`: ekran w pikselach interfejsu mniejszy niż 1024 × 640) wyszarzony
+  z dopiskiem „za duża dla ekranu”. Podpowiedź „Wielkość tekstu, okien i ikon K1.” — albo, gdy wybrana skala przestała
+  się mieścić po zmianie rozdzielczości, „Przy tej rozdzielczości N % się nie mieści, teraz jest M %.”; pod nią „Sesje
+  przeglądarki przyjmą nową skalę po ponownym otwarciu.”.
+- Zrzuty wzorcowe: `ustawienia-ekran-jasny`/`-ciemny` (100 %), `ustawienia-ekran-150-jasny`, `ustawienia-ekran-125-jasny`.
+
+## Skala interfejsu (0.21.0, ADR 0089)
+Cały wygląd K1 jest opisany w **pikselach interfejsu** — przy 100 % obraz co do piksela taki jak przed 0.21.0; przy 75,
+125 i 150 % ten sam układ w innej wielkości, bez rozmycia (nic nie jest powiększaną bitmapą).
+- **Kroki co 25 %**: siatka 4 px to w pikselach ekranu 3, 4, 5 albo 6 px — krawędzie sąsiednich elementów się nie
+  rozjeżdżają. Kształty (prostokąty, zaokrąglenia, ikony liniowe) liczone w skali ekranu; linie mają zawsze co najmniej
+  1 px ekranu.
+- **Tekst:** IBM Plex wypalony przy budowie w każdej skali osobno (`narzedzia/czcionki.c`, cztery komplety); odstępy
+  liter to odstępy 100 % razy skala — tekst ma w każdej skali tę samą szerokość w pikselach interfejsu (z odstępami
+  zaokrąglanymi osobno „Przeglądarka” nie mieściła się pod ikoną przy 150 %).
+- **Zdjęcia i obrazy** liczone piksel po pikselu (Podgląd, miniatury, tapety, zdjęcie na tapetę) są w pikselach ekranu —
+  ostre w każdej skali.
+- **Własne elementy ekranu** (ramka okna sesji, pigułka głośności, pasek pełnego ekranu, znak przeciągania, zarys i pigułka
+  rozmiaru, „Wyłączanie”, kursor) rysują się w skali tak samo jak okna K1.
+- **Sesje przeglądarki:** Firefox dostaje skalę K1 przy otwarciu sesji (`layout.css.devPixelsPerPx`) — strona, menu
+  i karty w tej samej wielkości co K1; okna wyboru pliku GTK zostają w wielkości GTK, a Discord w 100 % (krok 7 —
+  ułamkowa skala w kompozytorze strefy jest w „Później” planu).
+- Zrzuty wzorcowe w 150 % i 125 %: Ustawienia → Ekran, menu Start, Kalkulator (`test-wzorce.sh`, trzeci przebieg —
+  ekran 1920 × 1200); wszystkie okna i aplikacje w skali — `test-skala.sh` (zrzuty do obejrzenia).
 
 ## Ustawienia: sekcje w środku (0.10.7 krok 2, decyzja właściciela D3 z 2026-11-18)
 - **Lista sekcji:** bez zmian (Z1), ale komputer bez baterii nie ma „Baterii” (prośba właściciela 2026-11-18: wiersz

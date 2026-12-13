@@ -18,11 +18,31 @@
 
 #define PAS 64 /* the rows of the scene an element is drawn into at once at a scale: the working copy stays small */
 
-/* The scale in force: the user's choice (K1_UST_SKALA, 0 automatic). Until step 8 of the plan the automat only logs
- * (skala_loguj) and "automatic" is 100 %. */
+/* The scale in force: the user's choice (K1_UST_SKALA), with 0 the automatic one of this screen and mode (step 8);
+ * a step above 100 % the screen has no room for goes down to one it has (k1_skala_miesci). */
 static int32_t obowiazujaca(void)
 {
-    return s.ust[K1_UST_SKALA] != 0 ? s.ust[K1_UST_SKALA] : 100;
+    int32_t p = s.ust[K1_UST_SKALA] != 0 ? s.ust[K1_UST_SKALA] : s.ust[K1_UST_SKALA_AUTO];
+    while (p > 100 && !k1_skala_miesci(s.W, s.H, p))
+        p -= 25;
+    return k1_skala_jest(p) ? p : 100;
+}
+
+static void loguj(int32_t p)
+{
+    if (s.ust[K1_UST_SKALA] == 0)
+        k1_log(TAG, "skala interfejsu: %d %% (automatycznie)", (int)p);
+    else if (p != s.ust[K1_UST_SKALA])
+        k1_log(TAG, "skala interfejsu: %d %% (wybrana %d %% nie mieści się na ekranie %dx%d)", (int)p,
+               (int)s.ust[K1_UST_SKALA], (int)s.W, (int)s.H);
+    else
+        k1_log(TAG, "skala interfejsu: %d %%", (int)p);
+}
+
+void skala_start(void)
+{
+    s.ust[K1_UST_SKALA_EKRANU] = obowiazujaca();
+    loguj(s.ust[K1_UST_SKALA_EKRANU]);
 }
 
 int32_t na_ekran(int32_t v)
@@ -63,20 +83,20 @@ void kursor_przygotuj(void)
     k1_skala_ustaw(100);
 }
 
-void skala_przestaw(void)
+void skala_przestaw(int witaj_teraz)
 {
     int32_t nowa = obowiazujaca();
     int i;
     if (nowa == s.ust[K1_UST_SKALA_EKRANU])
         return;
     s.ust[K1_UST_SKALA_EKRANU] = nowa;
-    k1_log(TAG, "skala interfejsu: %d %%", (int)nowa);
+    loguj(nowa);
     kursor_przygotuj();
     uszkodz(0, 0, s.W, s.H); /* the frames, the pills: everything ekran draws itself, in the new size */
     for (i = 0; i < MAKS_POW; i++) /* an application's window comes again, in its size at the new scale */
         if (s.p[i].uzyta && s.p[i].rodzaj == K1_POW_OKNO && s.kl[s.p[i].kl].rola == K1_ROLA_APLIKACJA)
             s.p[i].po_skali = 1;
-    for (i = 0; i < MAKS_KLIENTOW; i++)
+    for (i = 0; i < MAKS_KLIENTOW && witaj_teraz; i++)
         if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
             witaj(i);
 }
