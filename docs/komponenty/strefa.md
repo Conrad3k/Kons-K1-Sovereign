@@ -522,8 +522,16 @@ Popupów gui o tej strefie nie ma (nadzorca `zglos` ją pomija). Cała droga: `d
   kompozytorowi „upusc X Y <adresy>” → kompozytor (`kompozytor/dane.c`) odgrywa upuszczenie w tym punkcie: `wl_data_offer`
   (numer od `0xff000000` — obiekt kompozytora), `text/uri-list`, `enter`, `motion`, akcja „kopia”, `drop`, adresy na
   `receive`. Tylko adresy „Z K1”, najwyżej 8, punkt na ekranie strefy, raz na sekundę. Firefox bierze je jak pliki
-  (strona: `dataTransfer.files`; pole „Prześlij plik” się wypełnia — stanowisko `upusc.py`). Przeciąganie zaczęte w strefie
-  dalej anulowane od razu.
+  (strona: `dataTransfer.files`; pole „Prześlij plik” się wypełnia — stanowisko `upusc.py`).
+- **Przeciąganie w strefie (0.21.5, #42):** przeciąganie, które zaczyna przeglądarka (`wl_data_device.start_drag` — karta
+  przesuwana po pasku kart, odnośnik, obrazek), prowadzi kompozytor (`kompozytor/przeciaganie.c`), póki lewy przycisk jest
+  wciśnięty: powierzchnia pod kursorem dostaje ofertę typów źródła (`data_offer`, `enter`, `motion`, `leave`), co cel przyjął
+  i jaką akcję uzgodniono, wraca do źródła (`target`, `action`), a przy puszczeniu — `drop`, gdy cel przyjął typ, inaczej
+  `cancelled`. Dane nie idą przez kompozytor: `receive` celu to `send` źródła z tym samym deskryptorem. Oferty dostają tylko
+  powierzchnie tego samego klienta (jedna aplikacja w strefie; poza strefę pliki idą tylko przez agenta K1, ADR 0052).
+  Ikony przeciągania kompozytor nie rysuje (jak kursora — rysuje go ekran K1); ikona z inną rolą to błąd protokołu
+  (reguła `IKONA_ROLA`). Do 0.21.5 każde takie przeciąganie było anulowane od razu i kart nie dało się przestawiać.
+  Stanowisko: `karty.py`.
 - **Schowek (0.11.0 krok 5, ADR 0052 T8, D5: A):** Ctrl+V w oknie — ekran daje VMM-owi tekst (`SCHOWEK`) przed klawiszem;
   VMM (`schowek.c`) wysyła agentowi `WKLEJ` + `WKLEJ_TEKST` i wstrzymuje klawisze (najwyżej 0,5 s), aż agent powie
   `WKLEJONE` — kompozytor (`kompozytor/schowek.c`) zrobił z tekstu zaznaczenie okna (`wl_data_offer` tekstu,
