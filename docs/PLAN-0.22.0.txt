@@ -118,7 +118,7 @@ z main.
      (propozycja asystenta): gdy Beta nie ma nic ponad Główną (zaraz po przeniesieniu albo wyrzuceniu), robot po wydaniu
      przepisuje tylko ogłoszenie Bety na nowe wydanie Główne (`wydanie na-bete`) — laptopy na Becie nie zostają wtedy w
      tyle.
-  D7 (właściciel, w kroku 5) Wygląd listy i okienek w Ustawieniach — zrzuty „przed / po” (lista rozwijana jak
+  D7 (właściciel, przyjęte 2026-12-13) Wygląd listy i okienek w Ustawieniach — zrzuty „przed / po” (lista rozwijana jak
      w Ustawieniach → Ekran; przy wyborze Bety okienko z pytaniem i krótkim wyjaśnieniem; przy powrocie na Główną —
      zdanie z D3).
   Techniczne (asystent): wspólny licznik numerów w MINOR (punkt 1); stały adres `k1-galaz-beta` (litery, cyfry
@@ -157,7 +157,7 @@ z main.
          mówi ogłoszenie, które poczekalnia trzyma obok paczki (flaga w podpisanej części). Przebieg 5 „Beta”
          w test-aktualizacja-siec (przełączenie w obie strony) i katalog Bety w test-sklep — w kroku 5: przełącza
          lista w Ustawieniach, której przed krokiem 5 nie ma.
-  [w toku: Antigravity, gałąź agent/0.22-krok5] 5. Ustawienia i powłoka (wygląd — D7).
+  [x] 5. Ustawienia i powłoka (wygląd — D7).
          - Ustawienia → Aktualizacje: lista „Gałąź aktualizacji”, okienko przy wyborze Bety, zdanie z D3; wersja
            z „BETA” w Aktualizacjach i Informacjach; okienko gui „Jest nowa wersja K1 0.22.3 BETA”; raport na
            pendrive (wiersz „gałąź: …”); ekran ratunkowy pokazuje wersję z „BETA”.
