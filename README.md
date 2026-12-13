@@ -1,5 +1,5 @@
 # Kons K1 "Sovereign"
-Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source", na licencji Apache V2.0. Spośród innych systemów bazujących na jądrze Linuxa wyróżnia się własną architekturą, uruchamiając aplikacje trzecie w izolowanych środowiskach, nie rezygnując przy tym z akceleracji GPU. 
+Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source", na licencji Apache 2.0. Spośród innych systemów bazujących na jądrze Linuxa wyróżnia się własną architekturą, uruchamiając aplikacje trzecie w izolowanych środowiskach, nie rezygnując przy tym z akceleracji GPU. 
 
 K1 to pierwsze wydanie systemu Kons, objęte pełnym wsparciem aktualizacyjnym i będące obecnie w fazie aktywnego rozwoju (więcej niżej). 
 
