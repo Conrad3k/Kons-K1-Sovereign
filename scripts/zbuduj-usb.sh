@@ -175,7 +175,7 @@ if [ -z "$TEST" ]; then
 PACZKA=$K1_WYNIK/k1-$K1_WERSJA.k1a
 OGL=$K1_WYNIK/k1-ogloszenie.bin
 OGL2=$K1_WYNIK/k1-ogloszenie2.bin
-python3 -I "$K1_REPO/scripts/opisy-wersji.py" "$K1_REPO/CHANGELOG.md" "$K1_WERSJA" > "$USB/opisy.txt" || blad "opisy wersji (CHANGELOG.md)"
+python3 -I "$K1_REPO/scripts/opisy-wersji.py" --galaz "$K1_GALAZ" "$K1_REPO/CHANGELOG.md" "$K1_WERSJA" > "$USB/opisy.txt" || blad "opisy wersji (CHANGELOG.md)"
 NOWA_LINIA=; python3 -I "$K1_REPO/scripts/opisy-wersji.py" --nowa-linia "$K1_REPO/CHANGELOG.md" "$K1_WERSJA" && NOWA_LINIA=nowa-linia
 "$WYDANIE" paczka "$ESP" "$PACZKA" || blad "paczka aktualizacji"
 # 0.22.0 step 3 (ADR 0090 pkt 8): the branch's flag in the announcement and the catalog; a Beta release has no format 1

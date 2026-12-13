@@ -165,7 +165,7 @@ z main.
          Testy: test-m4 (przełączenie gałęzi po nazwach, `q.wybierz_z_listy`), test-wzorce, test-skala, test-ratunek;
          z kroku 4: test-aktualizacja-siec — przebieg 5 „Beta” (udawane repozytorium z `k1-galaz-beta`, przełączenie
          w obie strony listą), test-sklep (katalog Bety).
-  [ ] 6. CI wydaje Betę (robot wyłączony — punkt 0).
+  [x] 6. CI wydaje Betę (robot wyłączony — punkt 0).
          - `k1.yml`: budowa także z `beta` (push); tam wydanie wstępne: tytuł z „BETA”, `--prerelease
            --latest=false`, ogłoszenie i katalog Bety wgrane też do `k1-galaz-beta` (`--clobber`); `K1_GALAZ` z gałęzi.
          - Straże: tag już istnieje → czerwone (wspólny licznik); po każdym wydaniu sprawdzenie, że „latest” to
