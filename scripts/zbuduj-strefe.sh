@@ -45,9 +45,10 @@ pobierz() {
                 debian-security) adres=https://security.debian.org/debian-security ;;
                 *) blad "nieznane archiwum $archiwum ($pakiet)" ;;
             esac
-            # Debian keeps only the newest versions: an older one is on snapshot.debian.org at the table's moment
+            # Debian keeps only the newest versions: an older one is on snapshot.debian.org at the table's moment (it
+            # answers with a redirect to /file/<sum> on the same host — followed, the sum below checks what came)
             curl -fsS --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 900 -o "$cel.part" "$adres/$plik" ||
-                curl -fsS --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 900 -o "$cel.part" "https://snapshot.debian.org/archive/$archiwum/$MIGAWKA/$plik" ||
+                curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 900 -o "$cel.part" "https://snapshot.debian.org/archive/$archiwum/$MIGAWKA/$plik" ||
                 blad "nie pobrano $pakiet $wersja"
             mv "$cel.part" "$cel"
         fi
