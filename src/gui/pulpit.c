@@ -13,27 +13,19 @@
  * where it goes (PRZECIAGANIE_CEL: Pulpit, one of its folders, Kosz) — Pliki does it (the desktop sees only Pulpit).
  *
  * Only what changed is drawn and committed (k1_pow_zatwierdz_obszar): the half being drawn is two commits old, so a
- * change is drawn twice — now and in the next frame (brud_poprz). */
+ * change is drawn twice — now and in the next frame (brud_poprz). The grid, the screen's description and the log of
+ * the icons: pulpit_siatka.c (0.21.5). */
 #include <stdio.h>
 #include <string.h>
 
 #include "gui.h"
+#include "pulpit_wew.h"
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
 #include "k1_teraz.h"
 #include "k1_wycinek.h"
 
-#define KOM_W 84
-#define KOM_H 92
-#define SIATKA_X 16
-#define SIATKA_Y (K1_PASEK_GORNY + 16)
-#define DOL 100          /* the bottom bar's strip: no icons there */
-#define KAFEL 52
 #define DWUKLIK 0.45     /* s between the two clicks of a double click */
-
-struct prost {
-    int32_t x, y, w, h;
-};
 
 static struct prost brud, brud_poprz; /* to draw now; drawn in the previous frame (w = 0: nothing) */
 static uint32_t zaznaczona, najechana; /* icon keys (rozmieszczenie.h), 0 = none */
@@ -63,12 +55,6 @@ static struct {
 #define DUCH_W 340 /* the see-through tile and the sign at the pointer: the rectangle redrawn as it moves */
 #define DUCH_H (KAFEL + 8 + K1_PRZ_ZNAK_WYS + 32)
 
-int pulpit_kolumn(void)
-{
-    int n = (k.szer_ekranu - 2 * SIATKA_X) / KOM_W;
-    return n < 1 ? 1 : (n > ROZM_KOMORKA_MAKS + 1 ? ROZM_KOMORKA_MAKS + 1 : n);
-}
-
 int pulpit_wierszy(void)
 {
     int n = (k.wys_ekranu - SIATKA_Y - DOL) / KOM_H;
@@ -93,11 +79,6 @@ static void dodaj_brud(struct prost r)
     pulpit.brudna = 1;
 }
 
-static struct prost komorka(int kol, int wiersz)
-{
-    return (struct prost){ SIATKA_X + kol * KOM_W, SIATKA_Y + wiersz * KOM_H, KOM_W, KOM_H };
-}
-
 static void uszkodz_komorke(int kol, int wiersz)
 {
     struct prost r = komorka(kol, wiersz);
@@ -106,19 +87,6 @@ static void uszkodz_komorke(int kol, int wiersz)
     r.w += 16;
     r.h += 16;
     dodaj_brud(r);
-}
-
-/* The cell of an icon ("Jeszcze n": the last free cell while some files do not fit); 0, or -1. */
-static int komorka_klucza(uint32_t klucz, int *kol, int *wiersz)
-{
-    int i = rozm_ikona(&rozm, klucz);
-    if (klucz == KLUCZ_WIECEJ)
-        return pliki_ukryte() > 0 ? rozm_ostatnia_wolna(&rozm, pulpit_kolumn(), pulpit_wierszy(), kol, wiersz) : -1;
-    if (i < 0)
-        return -1;
-    *kol = rozm.ikony[i].kol;
-    *wiersz = rozm.ikony[i].wiersz;
-    return 0;
 }
 
 static void uszkodz_ikone(uint32_t klucz)
@@ -214,8 +182,6 @@ static void duch(struct k1_obraz *o, int32_t ox, int32_t oy)
     k1_prz_znak_rysuj(o, (int32_t)x, (int32_t)y + KAFEL + 8, &upusc.oc);
 }
 
-static void elementy(void);
-
 void rysuj_pulpit(void)
 {
     struct k1_obraz *o = k1_pow_rysuj(&pulpit), cz;
@@ -225,7 +191,7 @@ void rysuj_pulpit(void)
     wcisk_sprawdz();
     if (o == NULL)
         return;
-    elementy(); /* 0.10.2 step 2 */
+    pulpit_elementy(); /* 0.10.2 step 2 */
     dodaj_brud(brud_poprz); /* this half has not seen the previous frame's change yet */
     r = brud;
     x1 = r.x + r.w < e.w ? r.x + r.w : e.w;
@@ -259,57 +225,6 @@ void rysuj_pulpit(void)
     k1_pow_zatwierdz_obszar(&k, &pulpit, r.x, r.y, r.w, r.h);
 }
 
-/* The icons as elements of the screen's description (0.10.2 step 2, ADR 0045): the names of the log below; sent now
- * (a commit of the desktop layer may be far away). Every drawing too: the description may have just been switched on. */
-static void elementy(void)
-{
-    char nazwa[24];
-    int i, kol, wiersz;
-    if (!k1_opis_wlaczony())
-        return;
-    k1_el_od_nowa(&pulpit, "Pulpit");
-    for (i = 0; i < rozm.n_ikon; i++) {
-        struct prost c = komorka(rozm.ikony[i].kol, rozm.ikony[i].wiersz);
-        uint32_t kl = rozm.ikony[i].klucz;
-        snprintf(nazwa, sizeof nazwa, "plik %d", rozm_plik(kl));
-        k1_el(K1_EL_IKONA, rozm_plik(kl) ? nazwa : ikona_nazwa(kl), c.x, c.y, KOM_W, KOM_H, 0);
-    }
-    if (komorka_klucza(KLUCZ_WIECEJ, &kol, &wiersz) == 0) {
-        struct prost c = komorka(kol, wiersz);
-        k1_el(K1_EL_IKONA, ikona_nazwa(KLUCZ_WIECEJ), c.x, c.y, KOM_W, KOM_H, 0);
-    }
-    k1_opis_wyslij(&k, &pulpit);
-}
-
-/* The positions of the icons on the screen (centres of the tiles), for the tests: applications and Kosz by name,
- * files by number ("plik 104") — a file's name never goes to the log. */
-void pulpit_loguj(void)
-{
-    static char ostatni[1200 + 96]; /* "(siatka …, co …): " and the icons */
-    char buf[1200], nazwa[24], linia[sizeof ostatni];
-    size_t n = 0;
-    int i, kol, wiersz;
-    elementy();
-    for (i = 0; i < rozm.n_ikon && n < sizeof buf - 48; i++) {
-        struct prost c = komorka(rozm.ikony[i].kol, rozm.ikony[i].wiersz);
-        uint32_t kl = rozm.ikony[i].klucz;
-        if (rozm_plik(kl))
-            snprintf(nazwa, sizeof nazwa, "plik %d", rozm_plik(kl));
-        n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%s %d,%d", i ? "; " : "", rozm_plik(kl) ? nazwa : ikona_nazwa(kl),
-                              c.x + KOM_W / 2, c.y + 8 + KAFEL / 2);
-    }
-    if (komorka_klucza(KLUCZ_WIECEJ, &kol, &wiersz) == 0 && n < sizeof buf - 48) { /* "Jeszcze 12" (L19) */
-        struct prost c = komorka(kol, wiersz);
-        n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%s %d,%d", n ? "; " : "", ikona_nazwa(KLUCZ_WIECEJ), c.x + KOM_W / 2,
-                              c.y + 8 + KAFEL / 2);
-    }
-    snprintf(linia, sizeof linia, "(siatka %dx%d, co %d,%d): %s", pulpit_kolumn(), pulpit_wierszy(), KOM_W, KOM_H, n ? buf : "brak");
-    if (strcmp(linia, ostatni) == 0)
-        return; /* the same as last time (every change of the files sends a list: an import of 1000 files, 0.8.2) */
-    memcpy(ostatni, linia, sizeof linia);
-    k1_log(TAG, "ikony na pulpicie %s", linia);
-}
-
 void pulpit_utworz(int pierwszy)
 {
     if (!pierwszy) {
@@ -321,14 +236,6 @@ void pulpit_utworz(int pierwszy)
     brud_poprz.w = 0;
     pulpit_wszystko();
     pulpit_loguj();
-}
-
-/* The cell under (x, y): 1 inside the grid, 0 outside it (left of it or above it: -1). */
-int pulpit_komorka(int32_t x, int32_t y, int *kol, int *wiersz)
-{
-    *kol = x < SIATKA_X ? -1 : (x - SIATKA_X) / KOM_W;
-    *wiersz = y < SIATKA_Y ? -1 : (y - SIATKA_Y) / KOM_H;
-    return *kol >= 0 && *wiersz >= 0 && *kol < pulpit_kolumn() && *wiersz < pulpit_wierszy();
 }
 
 static uint32_t ikona_pod(int32_t x, int32_t y)
