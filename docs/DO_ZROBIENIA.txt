@@ -7,7 +7,10 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.21.0 — skalowanie interfejsu (ADR 0089): K1 rysuje w skali 75, 100, 125 albo 150 %, domyślnie dobranej
+Stan: 0.21.5 — cztery zgłoszenia z GitHuba: ekran nie gaśnie po haśle i od włączenia widać jedno tło (#21), ramka
+zaznaczenia na pulpicie i ikony przesuwane razem (#22), zaznaczanie tekstu myszą w Notatkach (#23), karty przeglądarki
+znowu przestawia się, przeciągając je (#42).
+Przed nią 0.21.0 — skalowanie interfejsu (ADR 0089): K1 rysuje w skali 75, 100, 125 albo 150 %, domyślnie dobranej
 automatycznie z gęstości ekranu (IdeaPad i X230 — 100 %, Full HD 15,6″ — 125 %, Zephyrus — 150 %); Ustawienia → Ekran
 z listami rozwijanymi „Rozdzielczość” i „Skala”; skala obejmuje pulpit, aplikacje K1, ekran hasła, ramkę okien stref
 i stronę w Firefoksie (po ponownym otwarciu sesji). Discord i okna GTK Firefoksa zostają w 100 % (plan 0.21.0, „Później”).
@@ -32,7 +35,7 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.21.5 (hasło, ramka zaznaczenia, Notatki, karty przeglądarki), 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
 mikrofon, rozmowa), 0.20.17 (przeglądarka bez czarnych pasków na AMD, mikrofon K1
 i Discorda na Zephyrusie, dźwięk po każdym starcie, Discord z szybką grafiką), 0.20.16 (Muzyka „Otwórz…”, brak tekstu przed logo, usunięcie K1 obok Windowsa), 0.20.15 (mikrofon w Discordzie, przeglądarka bez migania na AMD), 0.20.13 (wydajność akceleracji GPU na Zephyrusie z PAT/MTRR w jądrze strefy),
 0.20.11 (płynność przeglądarki z szybką grafiką, 120/144 Hz),
@@ -64,6 +67,12 @@ widocznej zmiany), włączenie w kroku 8, wydanie w kroku 9.
         decyzja właściciela 2026-12-13; wzorce 125 / 150 % przyjęte, obrazy w raporcie wydania)
     [x] krok 9 — porządki 0.21 i wydanie 0.21.0
     [ ] testy właściciela na sprzęcie — punkt 4
+
+0.21.5 (2026-12-13, zgłoszenia „Warte poprawy” i „Błąd”) — bez planu
+    [x] #21 ekran gaśnie po haśle, inne tło przez moment po włączeniu; #22 zaznaczanie wielu ikon pulpitu przeciąganiem;
+        #23 zaznaczanie tekstu w Notatkach przeciąganiem; #42 przestawianie kart w przeglądarce
+        (#22 i #23 mówią o „prawym przycisku” — zrobione lewym, jak przy przeciąganiu w każdym systemie; prawy otwiera menu)
+    [ ] #45 („Do wdrożenia”) — nie w tym wydaniu; testy właściciela — punkt 4
 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
 - Nie działają poprawki.
@@ -218,6 +227,15 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
+
+0.21.5 Zgłoszenia — na dowolnym laptopie:
+  [ ] Start z hasłem: od włączenia do pulpitu jedno tło (to z ekranu hasła), po wpisaniu hasła ekran nie gaśnie.
+  [ ] Pulpit: przeciągnięcie po pustym miejscu rysuje ramkę i zaznacza ikony; zaznaczone przesuwają się razem; prawy
+      przycisk na zaznaczonych — „Przenieś do Kosza” / „Usuń z pulpitu”; zaznaczone pliki upuszczone na Kosz.
+  [ ] Notatki: przeciąganie myszą zaznacza tekst (też w dół poza okno — przewija), Shift + kliknięcie, potem Ctrl+C / Ctrl+V.
+  [ ] Przeglądarka: karta przeciągnięta po pasku kart zmienia miejsce; karta przeciągnięta w dół poza pasek otwiera się
+      w nowym oknie; przeciągnięcie odnośnika do paska adresu albo na pasek kart otwiera go.
+  [ ] Touchpad: to samo przytrzymanym przyciskiem touchpada.
 
 0.21.0 Skalowanie — na każdym laptopie (Zephyrus najważniejszy — automat powinien dać 150 %):
   [ ] Ustawienia → Ekran: jaką skalę wybrał automat („Automatycznie (N %)”) i czy wygląda dobrze; raport z Ustawień →

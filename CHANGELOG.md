@@ -5,6 +5,48 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.21.5] — 2026-12-13
+
+Cztery zgłoszenia z GitHuba (etykiety „Warte poprawy” i „Błąd”). Po wpisaniu hasła ekran już nie gaśnie na chwilę, a od
+włączenia do pulpitu widać jedno tło — to z ekranu hasła. Na pulpicie można zaznaczyć kilka ikon ramką (przeciągając po
+pustym miejscu) i przesunąć je razem, przenieść do Kosza albo usunąć z pulpitu jednym poleceniem. W Notatkach tekst
+zaznacza się, przeciągając myszą (i Shift + kliknięciem). W przeglądarce karty da się znowu przestawiać, przeciągając je po
+pasku kart, a karta przeciągnięta poza pasek otwiera się w nowym oknie.
+
+Opis w K1: Ekran nie gaśnie po haśle, ikony pulpitu zaznaczysz ramką, tekst w Notatkach — myszą, a karty przeglądarki przestawisz, przeciągając je.
+
+### Naprawione
+- **Przestawianie kart w przeglądarce** (#42; `src/strefa/kompozytor/przeciaganie.c`, `dane.c`, `wejscie.c`): kompozytor
+  strefy anulował od razu każde przeciąganie zaczęte w strefie (`wl_data_device.start_drag`), więc kart, odnośników ani
+  obrazków nie dało się przeciągać. Teraz prowadzi je według protokołu, póki lewy przycisk jest wciśnięty: oferta typów
+  źródła dla powierzchni pod kursorem (`data_offer`, `enter`, `motion`, `leave`), `target` i `action` do źródła, przy
+  puszczeniu `drop` albo `cancelled`. Dane idą prosto od źródła do celu (`receive` → `send` z tym samym deskryptorem);
+  oferty dostają tylko powierzchnie tego samego klienta — nic nie wychodzi tą drogą ze strefy (pliki dalej tylko przez
+  agenta K1, ADR 0052). Wpisywanie adresu („Otwórz w…”) przeniesione do `wpis.c`.
+- **Ciemny ekran po haśle** (#21; `src/nadzorca/skarb.c`, `src/ekran/zapis.c`, `zdjecie.c`, `src/przybornik/k1_rysuj.c`):
+  po odblokowaniu skarbca nadzorca zatrzymywał ekran, żeby nowy wczytał zapisane ustawienia — z nim znikały bufory obrazu
+  i ekran był ciemny przez ok. 1 s. Teraz nadzorca wysyła ekranowi `SKARB_STAN` kanałem sterowania (dozwolony też w tę
+  stronę, `k1_kom_skarb.c`), a ekran wczytuje ustawienia i stosuje je bez restartu. Gdy skarbiec jest zablokowany hasłem,
+  ekran rysuje tło ekranu hasła (`k1_tlo_hasla`, wspólne z `logowanie`) zamiast tapety domyślnej — przy starcie nie
+  mignie już inna tapeta.
+
+### Dodane
+- **Ramka zaznaczenia na pulpicie** (#22; `src/gui/pulpit_zazn.c`, `pulpit.c`, `rozmieszczenie.c`, `kontekst.c`):
+  przeciągnięcie po pustym miejscu pulpitu rysuje ramkę i zaznacza ikony w niej (z Ctrl — dodaje do zaznaczenia).
+  Zaznaczone ikony przesuwa się razem (wszystkie albo żadna — gdy któraś się nie mieści, zostają), a upuszczone na folder
+  albo Kosz idą tam razem. Menu pod prawym przyciskiem na zaznaczonych: „Przenieś do Kosza” (pliki) i „Usuń z pulpitu”
+  (aplikacje i sesje). Siatka pulpitu wydzielona do `pulpit_siatka.c`. Nowe pojęcie: **ramka zaznaczenia**
+  (`docs/SLOWNIK.md`).
+- **Zaznaczanie tekstu myszą w Notatkach** (#23; `src/aplikacje/notatki/main.c`, `schowek.c`): wciśnięcie lewego przycisku
+  stawia kursor, przeciąganie zaznacza (przy górnej i dolnej krawędzi tekst się przewija), Shift + kliknięcie zaznacza od
+  kursora do miejsca kliknięcia.
+
+### Zmienione
+- `scripts/test-m4.sh`: sprawdza, że ekran startuje raz przed pierwszym pulpitem (przebieg z hasłem), ramkę zaznaczenia,
+  menu zaznaczonych, przesunięcie dwóch ikon razem, zaznaczanie myszą i Shift + kliknięciem w Notatkach; limit przebiegu
+  pulpitu — trzy razy czas podstawowy. Stanowisko: scenariusz `karty.py` (karta przeciągnięta po pasku zmienia miejsce —
+  ze zrzutów; przeciągnięta poza pasek — przeglądarka działa dalej).
+
 ## [0.21.0] — 2026-12-13
 
 **Skalowanie interfejsu.** K1 dopasowuje wielkość tekstu, okien i ikon do ekranu. Na gęstych ekranach (Zephyrus G14,
