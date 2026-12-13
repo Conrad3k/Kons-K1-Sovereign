@@ -119,6 +119,8 @@ void aplikacja(int ster, int test)
     struct apl_pobieranie p = { a, test, ster, "" };
     struct sesja s;
     char program[300];
+    /* 0.21.0: no --force-device-scale-factor at K1's scale — without wp_fractional_scale_v1 in our compositor Chromium
+     * falls back to a buffer scale of 2 and draws into a quarter of its window (the stand, 2026-12-13) */
     char *argv[] = { NULL, "--ozone-platform=wayland", NULL, NULL };
     int z_grafika;
     pid_t pid;

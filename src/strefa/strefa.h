@@ -107,6 +107,7 @@ struct maszyna {
     const char *volatile petla_krok;
     const char *volatile zamek_kto;      /* who holds mz.zamek (a constant name), NULL: nobody */
     char pobierz[LACZNIK_CEL_MAKS + 1];  /* 0.10.5 step 2: the download zone — what it downloads (argv[4], checked) */
+    int skala;                           /* 0.21.0 step 7: ekran's scale at the start, % (okno_polacz); 0 no window */
 };
 extern struct maszyna mz;
 #define ST_TRYB_ZLOSLIWY 4 /* test modes 1..4 and K1_STREFA_TRYB_BALON_OD..DO: a hostile guest (gosc/zlosliwy.c) */

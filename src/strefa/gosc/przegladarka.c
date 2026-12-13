@@ -46,8 +46,11 @@ int przegladarka_jest(void)
  * 0.13.2 step 4 (ADR 0063 pkt 7, plan D2): films by the card (k1.filmy=1 — only with fast graphics) — VA-API on (our VA
  * driver, gosc/va), force-enabled past Firefox's list of blocked drivers (it does not know ours; it never skips the
  * check for drawing with the card — L2), and the pages get no VP9 and AV1 to offer, so they send H.264 (the card decodes
- * nothing else). Without films: VA-API off and VP9/AV1 as Firefox has them. Both ways are written at every start. */
-static void prefy(int grafika, int filmy)
+ * nothing else). Without films: VA-API off and VP9/AV1 as Firefox has them. Both ways are written at every start.
+ * 0.21.0 step 7 (ADR 0089 pkt 9): K1's scale (sesja_skala) — layout.css.devPixelsPerPx, how many pixels of the zone's
+ * display one CSS pixel takes (the page and Firefox's own bars, menus and panels); at 100 % "-1.0", Firefox's default, as
+ * before (the compositor says scale 1). The picture stays sharp: the display is in screen px. */
+static void prefy(int grafika, int filmy, int skala)
 {
     const char *t = grafika ? "// K1: szybka grafika (0.10.9) — rysuje karta; 0.15.5: też Canvas 2D i WebGL\n"
                               "user_pref(\"gfx.webrender.software\", false);\n"
@@ -73,14 +76,18 @@ static void prefy(int grafika, int filmy)
                             "user_pref(\"media.hardware-video-decoding.force-enabled\", false);\n"
                             "user_pref(\"media.mediasource.vp9.enabled\", true);\n"
                             "user_pref(\"media.av1.enabled\", true);\n";
+    char sk[160];
+    int n = skala == 100 ? snprintf(sk, sizeof sk, "// K1: skala 100 %% (0.21.0)\nuser_pref(\"layout.css.devPixelsPerPx\", \"-1.0\");\n")
+                         : snprintf(sk, sizeof sk, "// K1: skala %d %% (0.21.0)\nuser_pref(\"layout.css.devPixelsPerPx\", \"%d.%02d\");\n",
+                                    skala, skala / 100, skala % 100);
     int fd = open("/home/k1/profil/user.js", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0644);
     if (fd < 0 || write(fd, t, strlen(t)) != (ssize_t)strlen(t) || write(fd, f, strlen(f)) != (ssize_t)strlen(f) ||
-        fchown(fd, SESJA_UZYTKOWNIK, SESJA_UZYTKOWNIK) != 0)
+        n <= 0 || write(fd, sk, (size_t)n) != n || fchown(fd, SESJA_UZYTKOWNIK, SESJA_UZYTKOWNIK) != 0)
         loguj("user.js: %s", strerror(errno));
     if (fd >= 0)
         close(fd);
-    loguj("przeglądarka: %s%s", grafika ? "szybka grafika — rysuje karta" : "rysuje procesor",
-          filmy ? ", filmy kartą" : "");
+    loguj("przeglądarka: %s%s, skala %d %%", grafika ? "szybka grafika — rysuje karta" : "rysuje procesor",
+          filmy ? ", filmy kartą" : "", skala);
 }
 
 void przegladarka(int ster)
@@ -96,7 +103,7 @@ void przegladarka(int ster)
      * compositor in the zone. */
     sesja_przygotuj(&s, ster, 0); /* its home noexec: what it downloads never runs */
     sesja_katalog(SESJA_DOM "/profil");
-    prefy(s.grafika, s.grafika && sesja_z_linii(" k1.filmy=1"));
+    prefy(s.grafika, s.grafika && sesja_z_linii(" k1.filmy=1"), sesja_skala());
     sesja_kompozytor(&s);
     przegl = sesja_uruchom(PRZEGLADARKA, a_przegl, env_p, SESJA_UZYTKOWNIK, -1);
     loguj("przeglądarka uruchomiona");

@@ -10,7 +10,8 @@
 # większe niż okno w pikselach interfejsu), powiększenie, Wybór pliku przyciskiem „Otwórz…”; ekran w skali (krok 6):
 # strefa próbna (program testowy uruchamia ją, gdy Kalkulator wraca na ekran) — pierwsze okno VMM w skali, ramka K1 (pasek
 # tytułu 60 px, obwódka 5 px), przyciski na pasku, zmiana rozmiaru za róg z zarysem i rozmiarem, maksymalizacja do
-# obszaru roboczego pasków w skali, podwójne kliknięcie, „zamknij”. Dowody: build/testy/skala-*.log, zrzuty okien build/testy/skala-<skala>-*.png (do obejrzenia
+# obszaru roboczego pasków w skali, podwójne kliknięcie, „zamknij”; strefy w skali (krok 7): gość dostaje skalę przy
+# starcie (k1.skala w linii jądra strefy — Firefox i Discord biorą ją z niej). Dowody: build/testy/skala-*.log, zrzuty okien build/testy/skala-<skala>-*.png (do obejrzenia
 # — wzorców w skali nie ma; okna w 100 % pilnuje test-wzorce.sh). Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
@@ -215,6 +216,8 @@ def strefa_w_skali():
     if not sprawdz("okno strefy próbnej i pierwszy obraz gościa",
                    o and czekaj(r"K1-STREFA: pierwszy obraz gościa", czas=300), o and o.group(0)):
         return
+    sprawdz(f"gość dostaje skalę K1 przy starcie (krok 7: k1.skala): {S} %",
+            czekaj(rf"K1-GOSC: start \(tryb \d+, skala {S} %\)", czas=30))
     nr, w_, h_, x, y = (int(o.group(i)) for i in range(1, 6))
     oczek = (min(W - na_ekran(160), na_ekran(1024)), min(H - na_ekran(32 + 40 + 120), na_ekran(720)))
     sprawdz(f"pierwsze okno strefy w {S} %: marginesy i największy rozmiar VMM w skali {oczek}", (w_, h_) == oczek,

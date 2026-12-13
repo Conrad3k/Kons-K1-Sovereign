@@ -52,7 +52,8 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
      100 %, automat tylko 100–150 %. Ocena na sprzęcie: od kroku 2 raport K1 (Ustawienia → Informacje) ma dział
      „Ekrany” z wierszem „skala automatyczna: N % (P ppi)” dla każdego podłączonego ekranu — właściciel widzi, co
      wyjdzie na każdym laptopie, zanim się włączy.
-  D3 (właściciel, w kroku 8) Wygląd wyboru w Ustawieniach → Ekran — najpierw szkice do wyboru. Życzenie właściciela
+  D3 (właściciel; 2026-12-13: bez szkiców — „stwórz jeden ładny, spójny z systemem design”, asystent projektuje sam,
+     właściciel ogląda zrzuty w raporcie wydania) Wygląd wyboru w Ustawieniach → Ekran — najpierw szkice do wyboru. Życzenie właściciela
      (2026-12-11): i rozdzielczość, i skala wybierane z listy rozwijanej („pod-menu”) zamiast dzisiejszych przycisków
      trybów. Propozycja: dwa wiersze „Rozdzielczość” i „Skala”, każdy z polem, które rozwija listę; w skali
      „Automatycznie (150 %)”, „75 %”, „100 %”, „125 %”, „150 %”; krok, który nie mieści interfejsu (ekran w pikselach
@@ -161,10 +162,18 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
          test-strefa (ta zostaje przy 100 % i wzorcu ramki). Przewodnik (AGENTS.md, skill kons-dev) opisuje skalę.
          Testy: CI na PR-ze (pełny komplet z KVM); lokalnie (TCG) test-m1, test-skala 150 % bez strefy — strefa
          w emulacji zagnieżdżonej za wolna, sprawdza ją CI.
-  [ ] 7. Strefy w skali: skala do strefy przy jej starcie (VMM → gosc); Firefox — layout.css.devPixelsPerPx,
+  [x] 7. Strefy w skali: skala do strefy przy jej starcie (VMM → gosc); Firefox — layout.css.devPixelsPerPx,
          Discord — --force-device-scale-factor; strefa próbna loguje, co dostała.
          Testy: test-strefa (gość dostaje skalę 150 % w obrazie testowym), stanowisko (Firefox w 150 %, menu i okno
          wyboru pliku na miejscu: K1_EKRAN=… scripts/stanowisko.sh), test-sklep.
+         Zrobione: VMM łączy się z ekranem przed startem gościa (okno_polacz) i dopisuje k1.skala=N do jego linii;
+         ekran startu strefy rysowany w skali; gosc — sesja_skala, Firefox z layout.css.devPixelsPerPx; strefa próbna
+         loguje skalę (test-strefa: 100 %, test-skala: 150 %). Stanowisko (K1_SKALA=150, skala.py): Firefox, strona
+         i menu w 150 %, okno wyboru pliku otwiera się i mieści — samo w rozmiarze GTK (GDK_DPI_SCALE powiększał je, ale
+         Firefox brał większą czcionkę GTK drugi raz do swoich menu). Discord zostaje w 100 %: z
+         --force-device-scale-factor=1.5 Chromium bez wp_fractional_scale_v1 w kompozytorze daje set_buffer_scale(2)
+         i rysuje stronę w ćwiartce okna (stanowisko); prawdziwy Discord z PulseAudio i piaskownicą — logowanie, bez
+         awarii. Oba → „Później”.
   [ ] 8. Ustawienia → Ekran: „Rozdzielczość” i „Skala” z listy rozwijanej, włączenie (szkice najpierw — D3).
          - K1_UST_SKALA (wybór: 0 automatycznie, 75, 100, 125, 150) od Ustawień; K1_UST_SKALA_EKRANU (obowiązująca)
            od ekranu; WITAJ od nowa po zmianie (te trzy są od kroku 3); zapis w skarbcu razem z ustawieniami ekranu
@@ -187,7 +196,8 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
 
 6. Później
 ----------
-  Zmiana skali w strefie bez ponownego otwarcia sesji (wp_fractional_scale_v1 i wp_viewporter w kompozytorze strefy).
+  Zmiana skali w strefie bez ponownego otwarcia sesji (wp_fractional_scale_v1 i wp_viewporter w kompozytorze strefy);
+  z nimi też Discord (Chromium) i okna GTK Firefoksa w skali K1 (krok 7).
   Kroki drobniejsze niż 25 % i skale ponad 150 % (np. 175 / 200 % dla 4K na małym ekranie) — więcej kompletów czcionek.
   Czcionki w jednym pliku rdzenia dawanym przez nadzorcę (deskryptor) — gdy rozmiar obrazu zacznie przeszkadzać.
   Większy kursor osobno od skali (dostępność).

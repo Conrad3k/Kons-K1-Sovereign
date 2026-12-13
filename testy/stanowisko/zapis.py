@@ -45,7 +45,7 @@ def prawy(x, y):
 
 
 def okno_zapisu():  # right click on the picture, "Zapisz obraz jako…" (Z, Enter), the chooser open
-    prawy(300, 250)
+    prawy(300 * SKALA // 100, 250 * SKALA // 100)  # 0.21.0: inside the picture at K1_SKALA too
     time.sleep(1.5)
     klawisz(KLAWISZE["z"])
     klawisz(28)

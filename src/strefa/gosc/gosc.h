@@ -58,6 +58,9 @@ pid_t sesja_uruchom(const char *program, char *const argv[], char *const env[], 
 void sesja_dzwiek_dla_uzytkownika(void); /* the card's nodes (/dev/snd) for user 1000 — again when they came late */
 int sesja_katalog(const char *sciezka); /* a folder of the user (0700): 0, -1 (logged) */
 int sesja_z_linii(const char *opcja);   /* 1: `opcja` (" k1.grafika=1") is on the kernel's command line */
+/* 0.21.0 step 7 (ADR 0089 pkt 9): K1's scale for the session's program, from " k1.skala=N" (the VMM: ekran's scale at the
+ * zone's start) — one of K1_SKALE (75, 100, 125, 150); none or anything else: 100 */
+int sesja_skala(void);
 int sesja_karta_dla_uzytkownika(void);  /* 0.15.5: /dev/dri/renderD* for SESJA_UZYTKOWNIK; how many nodes */
 void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms); /* until the program ends or the VMM closes */
 void sesja_koniec(struct sesja *s);     /* every process killed, the session's disk unmounted */

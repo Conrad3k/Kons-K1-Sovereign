@@ -63,6 +63,7 @@ static int schowane;              /* closed by the user: the surface is gone, th
 static double anim_t;             /* the start screen's last frame (k1_teraz) */
 static unsigned anim_n;
 static char sesja[K1_STREFA_NAZWA_MAKS + 1]; /* the session's name as the user set it (argv[4]), "" none */
+static int skala = 100;           /* 0.21.0 step 7: ekran's scale when the zone started (okno_polacz) */
 static int czysta[2];         /* 0.10.5 step 4: a half of a new surface still to be cleared (opaque) before copying */
 static unsigned long zmiany_rozmiaru;
 /* 0.11.0 step 1 (D1): full screen. The guest says "pelny 1/0" (vsock.c); only changes go to ekran (PELNY_EKRAN, sent by
@@ -116,16 +117,20 @@ int okno_fd(void)
 }
 
 /* The start screen in the colours of the theme; `faza` 0..1: where the segment is on the bar. Each frame draws all of
- * it (both halves of the surface stay whole); after the first two only the bar goes to ekran. */
+ * it (both halves of the surface stay whole); after the first two only the bar goes to ekran. 0.21.0 step 7 (ADR 0089):
+ * drawn in interface px at ekran's scale, as ekran draws its own elements (src/ekran/skala.c) — this process's scale
+ * only while it draws; the surface and the rectangle committed to ekran stay screen px. */
 static void rysuj_start(float faza)
 {
     const struct k1_motyw *m = k1_motyw(kl.ustawienia[K1_UST_MOTYW]);
     struct k1_obraz *o = k1_pow_rysuj(&okno);
-    float bx = (float)szer / 2 - PASEK_W / 2, by = (float)wys / 2 + 22;
+    int32_t sw = k1_na_interfejs_w((int32_t)szer, skala), sh = k1_na_interfejs_w((int32_t)wys, skala), x0, y0;
+    float bx = (float)sw / 2 - PASEK_W / 2, by = (float)sh / 2 + 22;
     char t[128];
     int32_t tw;
     if (o == NULL)
         return;
+    k1_skala_ustaw(skala);
     k1_wyczysc(o, k1_kolor(m->tlo, 255));
     if (bez_sieci)
         snprintf(t, sizeof t, "%s potrzebuje internetu przy pierwszym uruchomieniu", mz.opis->tytul);
@@ -136,17 +141,21 @@ static void rysuj_start(float faza)
     else
         snprintf(t, sizeof t, "Uruchamiam: %s…", mz.opis->tytul);
     tw = k1_tekst_szer(K1_CZ_TEKST, t);
-    k1_ikona(o, (enum k1_ikona)mz.opis->ikona, (float)szer / 2 - 20, (float)wys / 2 - 70, 40, k1_kolor(m->tekst3, 255));
-    k1_tekst(o, K1_CZ_TEKST, ((int32_t)szer - tw) / 2, (int32_t)wys / 2 + 4, t, k1_kolor(m->tekst, 255), 0);
+    k1_ikona(o, (enum k1_ikona)mz.opis->ikona, (float)sw / 2 - 20, (float)sh / 2 - 70, 40, k1_kolor(m->tekst3, 255));
+    k1_tekst(o, K1_CZ_TEKST, (sw - tw) / 2, sh / 2 + 4, t, k1_kolor(m->tekst, 255), 0);
     k1_zaokraglony(o, bx, by, PASEK_W, 4, 2, k1_kolor(m->tekst, 24));
     if (pobieranie >= 0 && !bez_sieci) /* the part downloaded */
         k1_zaokraglony(o, bx, by, (float)PASEK_W * (float)pobieranie / 100.0f, 4, 2, k1_kolor(mz.opis->kolor, 255));
     else if (!bez_sieci)
         k1_zaokraglony(o, bx + faza * (PASEK_W - ODCINEK_W), by, ODCINEK_W, 4, 2, k1_kolor(mz.opis->kolor, 255));
+    k1_skala_ustaw(100);
+    x0 = k1_na_ekran_w((int32_t)bx - 2, skala);
+    y0 = k1_na_ekran_w((int32_t)by - 2, skala);
     if (anim_n++ < 2)
         k1_pow_zatwierdz(&kl, &okno);
     else
-        k1_pow_zatwierdz_obszar(&kl, &okno, (int32_t)bx - 2, (int32_t)by - 2, PASEK_W + 4, 8);
+        k1_pow_zatwierdz_obszar(&kl, &okno, x0, y0, k1_na_ekran_w((int32_t)bx + PASEK_W + 2, skala) - x0,
+                                k1_na_ekran_w((int32_t)by + 6, skala) - y0);
 }
 
 /* The next frame of the start screen, when its time came: the segment to and fro once in OKRES_MS. */
@@ -220,22 +229,31 @@ void okno_schowaj(void)
     k1_log(TAG, "okno strefy zamknięte — maszyna kończy się w tle");
 }
 
-void okno_start(void)
+int okno_polacz(void)
 {
     struct stat st;
-    int32_t w, h, skala;
     if (fstat(FD_EKRAN, &st) != 0 || !S_ISSOCK(st.st_mode)) {
         k1_log(TAG, "bez kanału do ekranu — strefa bez okna");
         szer = 800;
         wys = 600;
-        return;
+        return 0;
     }
     kl.fd = FD_EKRAN;
     okno_bufor_start();
     k1_klient_start(&kl, TAG);
-    /* 0.21.0 step 6: the margins and the largest first size are interface px (ADR 0089) — the bars, the frame and the
-     * windows grow with ekran's scale; the VMM itself counts in screen px */
+    /* ekran's scale in force (ADR 0089): the VMM itself counts in screen px; the margins, the start screen and the
+     * guest's program (k1.skala=, main.c) take it */
     skala = k1_skala_jest(kl.ustawienia[K1_UST_SKALA_EKRANU]) ? kl.ustawienia[K1_UST_SKALA_EKRANU] : 100;
+    return skala;
+}
+
+void okno_start(void)
+{
+    int32_t w, h;
+    if (kl.fd < 0)
+        return;
+    /* 0.21.0 step 6: the margins and the largest first size are interface px (ADR 0089) — the bars, the frame and the
+     * windows grow with ekran's scale */
     w = kl.szer_ekranu - k1_na_ekran_w(160, skala);
     w = w < k1_na_ekran_w(OKNO_MAKS_W, skala) ? w : k1_na_ekran_w(OKNO_MAKS_W, skala);
     /* 0.10.0 step 3: K1's title bar (strefy.c in ekran) above the picture — the picture as high as before (576 px on
