@@ -5,6 +5,9 @@
 - Data: 2026-11-18
 - Dotyczy: ADR 0021 (bezpieczne aktualizacje — uzupełniony), ADR 0022 (A/B), ADR 0038 (pliki startowe), ADR 0042
   i 0043 (strefy, łącznik), SPEC §8 (aktualizacje); plan `docs/PLAN-0.10.5.txt`: krok 2, T2–T7, T18, S7–S16, S25, S50
+- [korekta: ADR 0090 — od 0.22.0 dwie gałęzie aktualizacji: K1 słuchający gałęzi Beta czyta ogłoszenie i katalog Sklepu ze
+  stałego wydania `k1-galaz-beta` (nie z `latest/download/`); ogłoszenie i katalog mają flagę gałęzi w podpisanej części,
+  program zapisujący przyjmuje tylko ogłoszenie gałęzi, której słucha K1, a poczekalnia pamięta gałąź czekającej wersji]
 
 ## Kontekst
 Do 0.10.4 nowa wersja K1 trafiała na dysk tylko z pendrive'a (Ustawienia → Aktualizacje, ADR 0021, 0022). Właściciel chce,

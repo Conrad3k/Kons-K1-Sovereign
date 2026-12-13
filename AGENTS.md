@@ -665,6 +665,13 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   Ponowny przebieg po nowym commicie: `issue_write` z `labels: []` NIE zdejmuje etykiety — zamień na `["feedback"]`, potem
   `["testy"]`. Każda zmiana etykiety to osobny przebieg, a nowszy anuluje starszy (`concurrency`) — liczy się ostatni
   przebieg z zadaniem `k1`; sprawdź, że ruszył i na którym commicie (PR Kons-OS#124: przebiegi 110–112).
+- **Gałąź Beta (ADR 0090) — obowiązuje od kroku 9 planu 0.22.0** (otwarcie gałęzi `beta`; do tego czasu wszystko idzie
+  drogą wyżej: PR → `main`). Wtedy: PR-y asystentów idą do `beta`, nie do `main`; sesja zaczyna się od synchronizacji
+  (gałąź robocza od `origin/beta`, `merge origin/main`, konflikty `VERSION` i `CHANGELOG.md` — skrypt z kroku 7); numer
+  wersji ze wspólnego licznika obu gałęzi (następny wolny w MINOR); opis każdego PR-a do `beta` ma wiersz „Drzwi w jedną
+  stronę: brak / jakie” (nic, czego Główna nie przeczyta — format w skarbcu, K1-EFI, grubenv, generacja, klucze,
+  ogłoszenie, katalog). Do `main` tylko: robot, przeniesienie do Głównej na słowo właściciela i pilna poprawka na jego
+  wyraźne słowo; wyrzucenie Bety — procedura w ADR 0090 (Z2).
 - **Scalanie** (repozytorium publiczne — scalasz sam po zielonych testach): commit po angielsku → `git push -u origin
   <gałąź>` → PR po polsku (najpierw co widzi użytkownik, potem technika, `Closes #N`) → **squash z własnym
   `commit_message`**. Tylko docs: `[skip ci]` w tytule commita scalenia. Zmiana w systemie: **bez**
