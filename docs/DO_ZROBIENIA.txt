@@ -54,7 +54,9 @@ widocznej zmiany), włączenie w kroku 8, wydanie w kroku 9.
         w 150, 125 i 75 %; zrzuty 150 % dla właściciela)
     [x] krok 5 — powłoka w skali (pulpit, paski, menu Start, okienka, logowanie, ekran ratunkowy; tekst tej samej
         szerokości w każdej skali)
-    [ ] krok 6 — ekran w skali (ramka okna strefy, pigułka, pasek pełnego ekranu, „Wyłączanie”, kursor, obszar roboczy)
+    [x] krok 6 — ekran w skali (ramka okna strefy, pigułka, pasek pełnego ekranu, „Wyłączanie”, kursor, obszar roboczy)
+    [ ] krok 7 — strefy w skali (Firefox w skali K1; Discord i okna GTK zostają w 100 % — „Później”)
+        [w toku: Claude, gałąź claude/gifted-noether-ivqk7g]
 
 0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
 - Nie działają poprawki.
@@ -122,7 +124,8 @@ Laptop (PATCH w dowolnej wersji, po zgłoszeniach właściciela)
 Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne)
   Wygląd:
     [ ] skale ponad 150 % i kroki drobniejsze niż 25 % (4K na małym ekranie); skala w strefie bez ponownego otwarcia
-        sesji — po 0.21.0 (plan 0.21.0, „Później”)
+        sesji; Discord (Chromium) i okna GTK Firefoksa w skali K1 — wp_fractional_scale_v1 i wp_viewporter
+        w kompozytorze strefy — po 0.21.0 (plan 0.21.0, „Później”)
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)
