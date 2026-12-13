@@ -5,6 +5,60 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.21.0] — 2026-12-13
+
+**Skalowanie interfejsu.** K1 dopasowuje wielkość tekstu, okien i ikon do ekranu. Na gęstych ekranach (Zephyrus G14,
+laptopy Full HD i 4K) wszystko jest większe i wygodne do czytania, a na IdeaPadzie i X230 zostaje jak dotąd — większa
+rozdzielczość dalej daje więcej miejsca, tylko bez drobnego tekstu. Domyślnie skalę dobiera K1 sam z wymiarów ekranu;
+w Ustawieniach → Ekran można wybrać 75, 100, 125 albo 150 %, a rozdzielczość i skalę wybiera się teraz z listy
+rozwijanej. Skala obejmuje pulpit, paski, menu Start, wszystkie aplikacje K1, ekran hasła, ekran zabezpieczeń, ramkę
+okien przeglądarki i Discorda oraz kursor. Strona w przeglądarce przyjmuje nową skalę po ponownym otwarciu sesji.
+
+Opis w K1: Interfejs w skali ekranu — K1 sam dobiera wielkość tekstu, okien i ikon, a w Ustawieniach (Ekran) można wybrać 75–150 %.
+
+### Dodane
+- **Skala interfejsu** (ADR 0089): 75, 100, 125 albo 150 %, jedna dla całego ekranu. Przybornik, powłoka i ekran hasła
+  rysują w **pikselach interfejsu** (te same liczby w każdej skali, siatka 4 px przechodzi w całe piksele 3 / 4 / 5 / 6),
+  ekran składa w pikselach ekranu. Cztery komplety czcionek IBM Plex wypalone przy budowie (`narzedzia/czcionki.c`) —
+  tekst ma w każdej skali tę samą szerokość co przy 100 %. Zdjęcia, miniatury i wykresy rysowane w pikselach ekranu
+  (ostrzej przy 125 i 150 %).
+- **Skala automatyczna:** z gęstości ekranu (milimetry z EDID), pierwiastek z gęstości / 100 ppi, najbliższy krok
+  100–150 %, ekran w pikselach interfejsu co najmniej 1280 × 720 (`k1_skala_auto`). IdeaPad 110 i X230 — 100 %,
+  15,6″ Full HD — 125 %, Zephyrus G14 — 150 %. Raport K1 (Ustawienia → Informacje) ma dział „Ekrany” z wierszem
+  „skala automatyczna: N % (P ppi)”.
+- **Ustawienia → Ekran:** listy rozwijane „Rozdzielczość” (tryby ekranu, zalecana podpisana) i „Skala”
+  („Automatycznie (N %)”, 75–150 %); skala, która przy danej rozdzielczości się nie mieści (ekran w pikselach interfejsu
+  mniejszy niż 1024 × 640), jest wyszarzona z dopiskiem „za duża dla ekranu”. Wybór zostaje w skarbcu. Nowa część
+  przybornika: lista rozwijana (`k1_lista`).
+- **Ekran w skali:** ramka okna strefy, przyciski i uchwyty, pigułka głośności, pasek pełnego ekranu, „Wyłączanie”,
+  kursor; obszar roboczy i maksymalizacja liczone w skali, zapamiętany rozmiar okna sesji w pikselach interfejsu.
+- **Strefy w skali:** VMM podaje skalę gościowi przy starcie (`k1.skala`); Firefox rysuje strony i menu w skali K1
+  (`layout.css.devPixelsPerPx`), strefa próbna loguje skalę, którą dostała.
+
+### Zmienione
+- Po zmianie rozdzielczości wybrana skala, która się nie mieści, ustępuje najbliższej mniejszej (ekran mówi o tym
+  w logu, Ustawienia — w liście); zapis ustawień ekranu `K1U5` z polem skali (`K1U4` czytany dalej).
+- Budżet pamięci powierzchni powłoki rośnie z kwadratem skali; gui usuwa stare panele przed utworzeniem nowych.
+- Nowe okno w skali innej niż 100 % staje od razu nad dolnym paskiem; okna w skali zostają w obszarze roboczym.
+- Menu Start i menu kontekstowe pokazują się dopiero po narysowaniu nowej listy (wcześniej przez klatkę było widać
+  poprzednią).
+
+### Naprawione
+- `k1_tekst` z szerokością węższą niż „…” rysował cały tekst poza ramką — teraz nic.
+
+### Porządki
+- Rozwiązania tymczasowe: przegląd 0.21.0 — w kodzie żadnego, w `docs/DO_ZROBIENIA.txt` żadnego wpisu.
+- Kroki skali w jednej tabeli `K1_SKALE`: lista „Skala” w Ustawieniach i sprawdzanie skali automatycznej w komunikacie
+  biorą je z tabeli (wcześniej powtórzone liczby); szerokość dolnego paska liczona z najwęższego ekranu, który K1
+  układa (`K1_SKALA_MIN_SZER`), tej samej stałej co reguła „skala się mieści”.
+- Przełącznik testowy „k1-test-opis-s<skala>” zostaje — używa go `scripts/test-skala.sh`.
+- Słownik: „piksel interfejsu”, „piksel ekranu”, „skala”, „skala obowiązująca”, „lista rozwijana”.
+- Testy: `scripts/test-skala.sh` (aplikacje, powłoka, ekran i strefa próbna przy 150, 125 i 75 %), `test-m4` (zmiana
+  skali i rozdzielczości w Ustawieniach), zrzuty wzorcowe 125 i 150 % (Ustawienia → Ekran, menu Start, Kalkulator),
+  `test_lista`, `test_skala_auto`.
+- Zostaje na później: Discord i okna GTK Firefoksa w 100 % (kompozytor strefy bez `wp_fractional_scale_v1`), zmiana
+  skali strefy bez ponownego otwarcia sesji, kroki ponad 150 %.
+
 ## [0.20.18] — 2026-12-12
 
 Discord znowu startuje i ma dźwięk. Od 0.20.15 serwer dźwięku w strefie Discorda nie mógł otworzyć karty strefy, a

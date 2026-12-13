@@ -46,8 +46,8 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return wartosc == 0 || k1_skala_jest(wartosc);
     case K1_UST_SKALA_EKRANU:
         return k1_skala_jest(wartosc);
-    case K1_UST_SKALA_AUTO: /* 0.21.0 step 8: the automat gives 100–150 % only */
-        return wartosc == 100 || wartosc == 125 || wartosc == 150;
+    case K1_UST_SKALA_AUTO: /* 0.21.0 step 8: a step of K1_SKALE, never below 100 % (k1_skala_auto) */
+        return k1_skala_jest(wartosc) && wartosc >= 100;
     default: /* the default application of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }

@@ -193,9 +193,13 @@ VERSION i CHANGELOG zmienia tylko ono. Przed scaleniem każdego kroku: aktualiza
            SLOWNIK.
          Testy: test-m4 (zmiana skali w Ustawieniach → okna i pulpit od nowa, klik po nazwie po zmianie), test-wzorce
          z nowymi wzorcami, test-m1, pełny komplet w CI.
-  [ ] 9. Porządki 0.21 i wydanie 0.21.0: stałe w pikselach powtórzone w kilku plikach → jedna tabela; przełącznik
+  [x] 9. Porządki 0.21 i wydanie 0.21.0: stałe w pikselach powtórzone w kilku plikach → jedna tabela; przełącznik
          testowy „k1-test-opis-s<skala>” zostaje tylko, jeśli używa go test; terminy „Tymczasowe”; CHANGELOG (z „Porządki”),
          VERSION, „Opis w K1:”; lista testów na sprzęcie (punkt 5).
+         Zrobione (2026-12-13): kroki skali tylko w tabeli K1_SKALE (lista „Skala” w Ustawieniach, sprawdzanie
+         K1_UST_SKALA_AUTO); szerokość dolnego paska z K1_SKALA_MIN_SZER (ta sama stała co k1_skala_miesci); przełącznik
+         „k1-test-opis-s<skala>” zostaje (test-skala.sh); „Tymczasowe” — żadnych; lista testów na sprzęcie —
+         DO_ZROBIENIA punkt 4.
 
 5. Testy właściciela na sprzęcie (po wydaniu — DO_ZROBIENIA punkt 4)
 -------------------------------------------------------------------
