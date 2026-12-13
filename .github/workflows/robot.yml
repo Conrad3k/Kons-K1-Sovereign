@@ -74,8 +74,8 @@ jobs:
           [ "$(gh pr list --state open --label robot --json number --jq length)" = 0 ] || stop "otwarty PR robota — jeden naraz"
           [ "$(gh run list --workflow k1.yml --branch main --json status --jq '[.[] | select(.status != "completed")] | length')" = 0 ] ||
             stop "na main trwa budowa — następnym razem"
-          # T11: a new line of the kernel only after 7 days of the last robot release without an Issue "błąd"
-          ostatni=$(gh release list --limit 20 --json tagName,publishedAt --jq '.[0].publishedAt' 2>/dev/null || echo "")
+          # T11: a new line of the kernel only after 7 days of the last Main release without an Issue "błąd"
+          ostatni=$(gh release list --exclude-pre-releases --exclude-drafts --limit 20 --json tagName,publishedAt --jq '.[0].publishedAt' 2>/dev/null || echo "")
           bledy=$(gh issue list --state open --label "błąd" --json number --jq length 2>/dev/null || echo 1)
           if [ -n "$ostatni" ] && [ $(( $(date +%s) - $(date -d "$ostatni" +%s) )) -ge $((7 * 86400)) ] && [ "$bledy" = 0 ]; then
             echo "ROBOT_NOWA_LINIA=1" >> "$GITHUB_ENV"
@@ -183,6 +183,7 @@ jobs:
             --body "PR #$NR zostaje otwarty. Przebieg k1.yml: $PRZEBIEG. Zmianę robi człowiek (Claude albo Codex) zwykłym PR-em."
 
       - name: Scal i wydaj (nie w próbie)
+        id: wydanie
         if: steps.testy.outputs.wynik == 'ok' && env.PROBA == '0'
         run: |
           git fetch -q origin main
@@ -192,8 +193,58 @@ jobs:
             gh pr close "${{ steps.pr.outputs.nr }}" --delete-branch --comment "main zmienił się w trakcie testów — robot zacznie od nowa od świeżego main."
             exit 0
           fi
+          przed=$(gh run list --workflow k1.yml --branch main --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""')
           gh pr merge "${{ steps.pr.outputs.nr }}" --squash --delete-branch --match-head-commit "$(git rev-parse HEAD)"
           gh workflow run k1.yml --ref main
+          echo "wydane=1" >> "$GITHUB_OUTPUT"
+          echo "przed=$przed" >> "$GITHUB_OUTPUT"
+
+      # 0.22.0 step 7 (ADR 0090 pkt 11, D6): when Beta has nothing beyond Main (right after moving to Main or dropping
+      # Beta), the robot re-signs only the Beta announcement and Store catalog to point to this new Main release —
+      # without touching the beta branch itself.
+      - name: Ogłoszenie Bety na nowe wydanie Główne, gdy Beta nie ma nic ponad Główną (ADR 0090, D6)
+        if: steps.wydanie.outputs.wydane == '1' && env.PROBA == '0'
+        env:
+          WERSJA: ${{ steps.co.outputs.wersja }}
+          PRZED: ${{ steps.wydanie.outputs.przed }}
+          K1_KLUCZ_PODPISU: ${{ secrets.K1_KLUCZ_PODPISU }}
+        run: |
+          set -eu
+          git fetch -q origin beta 2>/dev/null || { echo "brak gałęzi beta — nic do przepisania"; exit 0; }
+          if ! scripts/beta-rowna-glownej.sh "$SHA_MAIN" "$WERSJA" origin/beta; then
+            echo "Beta ma własne zmiany albo nowszą wersję — k1-galaz-beta zostaje bez zmian"
+            exit 0
+          fi
+          if ! gh release view k1-galaz-beta >/dev/null 2>&1; then
+            echo "brak wydania k1-galaz-beta — gałąź Beta jeszcze nie otwarta"
+            exit 0
+          fi
+          if [ -z "${K1_KLUCZ_PODPISU:-}" ]; then
+            echo "brak sekretu K1_KLUCZ_PODPISU — nie mogę podpisać ogłoszenia Bety" >&2
+            exit 1
+          fi
+          id=
+          for i in $(seq 1 30); do
+            kand=$(gh run list --workflow k1.yml --branch main --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""')
+            if [ -n "$kand" ] && [ "$kand" != "$PRZED" ]; then id=$kand; break; fi
+            gh release view "k1-v$WERSJA" >/dev/null 2>&1 && break
+            sleep 10
+          done
+          if [ -n "$id" ]; then
+            gh run watch "$id" --exit-status --interval 60 >/dev/null
+          fi
+          gh release view "k1-v$WERSJA" >/dev/null
+          make build/obj/wydanie
+          rm -rf build/beta-we build/beta-wy && mkdir -p build/beta-we build/beta-wy
+          teraz=$(date -u +%s)
+          gh release download "k1-v$WERSJA" -p k1-ogloszenie2.bin -D build/beta-we
+          build/obj/wydanie na-bete build/beta-we/k1-ogloszenie2.bin "$teraz" build/beta-wy/k1-ogloszenie2.bin
+          gh release upload k1-galaz-beta build/beta-wy/k1-ogloszenie2.bin --clobber
+          if gh release download "k1-v$WERSJA" -p k1-sklep.bin -D build/beta-we; then
+            build/obj/wydanie na-bete build/beta-we/k1-sklep.bin "$teraz" build/beta-wy/k1-sklep.bin
+            gh release upload k1-galaz-beta build/beta-wy/k1-sklep.bin --clobber
+          fi
+          echo "k1-galaz-beta wskazuje teraz wydanie Główne $WERSJA (wydanie na-bete)"
 
       - name: Próba — bez scalania
         if: steps.testy.outputs.wynik == 'ok' && env.PROBA == '1'

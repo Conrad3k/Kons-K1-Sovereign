@@ -107,7 +107,7 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     0.22     Gałąź Beta (prośba właściciela 2026-12-13; plan docs/PLAN-0.22.0.txt, po zamknięciu 0.21.x): gałąź Główna
              jak dotąd (robot), gałąź Beta na sesje z asystentami, wybór gałęzi w Ustawieniach → Aktualizacje;
              Betę zawsze da się wyrzucić bez szkody dla danych (ADR 0090); D1–D6 przyjęte 2026-12-13, D7 — w kroku 5;
-             kroki 1–4 i 6 gotowe, krok 5 — następny
+             kroki 1–4, 6 i 7 gotowe, krok 5 — następny
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -290,9 +290,7 @@ ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLA
     Każde miejsce w kodzie ma komentarz `k1: tymczasowe — usunąć w <termin>` i jest wymienione tutaj;
     scripts/sprawdz-czytelnosc.py (testy) pilnuje, żeby żadne nie zostało bez wpisu.
 
-    [ ] Robot aktualizacji wyłączony (Actions → „Robot — poprawki jądra i przeglądarki” → Disable workflow) od scalenia
-        kroku 6 planu 0.22.0 (2026-12-13; k1.yml wydaje też Betę, wspólny licznik numerów) — termin: krok 7 (robot bierze
-        numer z scripts/nastepna-wersja.sh); krok 7 włącza go z powrotem i usuwa ten wpis.
+    brak.
 
 
 7. OTWARTE DECYZJE TECHNICZNE (ADR — decyduje asystent, właściciel dostaje krótkie wyjaśnienie)
