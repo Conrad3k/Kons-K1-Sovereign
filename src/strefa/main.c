@@ -149,6 +149,11 @@ static int przygotuj(void)
              mz.opis->zrodlo == K1_OBRAZ_SKLEP ? " k1.aplikacja=" : "", mz.opis->zrodlo == K1_OBRAZ_SKLEP ? mz.opis->obraz : "",
              /* 0.14.0 step 4 (ADR 0071): voice calls — the guest makes the card k1udp for the relay (gosc/rozmowy.c) */
              k1_strefa_moze(mz.opis, K1_ZGODA_ROZMOWY) ? " k1.rozmowy=1" : "");
+    /* 0.21.0 step 7 (ADR 0089 pkt 9): K1's scale for the guest's program (Firefox, Discord) — at its start, a window's
+     * zone only; a new scale reaches the session when it opens again */
+    p = strlen(linia);
+    if (mz.skala > 0)
+        snprintf(linia + p, sizeof linia - p, " k1.skala=%d", mz.skala);
     jadro = wczytaj_jadro(&dl);
     if (jadro == NULL) {
         k1_log(TAG, "brak jądra strefy");
@@ -301,6 +306,7 @@ int main(int argc, char **argv)
     if (gpu_lacze_start() != 0)
         k1_koniec(TAG, "nie można przygotować maszyny");
     mz.budzik = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    mz.skala = okno_polacz(); /* 0.21.0 step 7: before the machine — its command line carries ekran's scale */
     if (mz.budzik < 0 || przygotuj() != 0 || dane_start() != 0)
         k1_koniec(TAG, "nie można przygotować maszyny");
     if (mz.opis->okno)

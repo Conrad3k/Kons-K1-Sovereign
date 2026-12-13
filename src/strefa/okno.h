@@ -11,7 +11,8 @@ enum { OKNO_NIC = 0, OKNO_ZAMKNIJ = 1 };
 enum { OKNO_ETAP_START = 1, OKNO_ETAP_OKNO = 2, /* the guest's "etap start" / "etap okno" (vsock.c) */
        OKNO_ETAP_BEZ_SIECI = 3 }; /* 0.14.0 step 3: "etap bez-sieci" — an application's first start without the network */
 
-void okno_start(void);          /* connects (WITAJ), creates the window with "Uruchamiam …" */
+int okno_polacz(void);          /* connects (WITAJ) before the machine: ekran's scale in force (%), 0 without a window */
+void okno_start(void);          /* creates the window with "Uruchamiam …" (after okno_polacz) */
 int okno_fd(void);              /* the channel to ekran, -1 without a window */
 int okno_odbierz(void);         /* messages from ekran: OKNO_ZAMKNIJ when ekran asks to close the zone */
 void okno_obraz(void);          /* the guest's changed picture into the window, when ekran allows */

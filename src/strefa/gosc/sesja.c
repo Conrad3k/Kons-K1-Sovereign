@@ -29,6 +29,8 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "k1_skala.h"
+
 #include "gosc.h"
 
 #define KOMPOZYTOR "/usr/lib/k1/kompozytor"
@@ -153,19 +155,36 @@ int sesja_katalog(const char *sciezka)
     return 0;
 }
 
+/* The kernel's command line into b (n bytes); 0, or -1 when it cannot be read. */
+static int linia_jadra(char *b, size_t n)
+{
+    ssize_t r;
+    int fd = open("/proc/cmdline", O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        return -1;
+    r = read(fd, b, n - 1);
+    close(fd);
+    if (r <= 0)
+        return -1;
+    b[r] = '\0';
+    return 0;
+}
+
 int sesja_z_linii(const char *opcja)
 {
     char b[2048];
-    ssize_t n;
-    int fd = open("/proc/cmdline", O_RDONLY | O_CLOEXEC);
-    if (fd < 0)
-        return 0;
-    n = read(fd, b, sizeof b - 1);
-    close(fd);
-    if (n <= 0)
-        return 0;
-    b[n] = '\0';
-    return strstr(b, opcja) != NULL;
+    return linia_jadra(b, sizeof b) == 0 && strstr(b, opcja) != NULL;
+}
+
+int sesja_skala(void)
+{
+    char b[2048];
+    const char *p;
+    long v;
+    if (linia_jadra(b, sizeof b) != 0 || (p = strstr(b, " k1.skala=")) == NULL)
+        return 100;
+    v = strtol(p + strlen(" k1.skala="), NULL, 10);
+    return v >= 0 && v <= 1000 && k1_skala_jest((int32_t)v) ? (int)v : 100;
 }
 
 void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)

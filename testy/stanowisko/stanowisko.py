@@ -49,6 +49,12 @@ os.makedirs(f"{ROOT}/run/k1")
 with open(f"{ROOT}/run/machine-id", "w") as f:  # as gosc (id_maszyny): GLib looks for D-Bus with it
     f.write("%032x\n" % int.from_bytes(os.urandom(16), "big"))
 os.makedirs(f"{ROOT}/home/k1/profil")
+# 0.21.0 step 7: K1_SKALA=150 — Firefox at K1's interface scale, as gosc gives it (gosc/przegladarka.c); Discord keeps
+# 100 % (gosc/aplikacja.c: Chromium's scale needs wp_fractional_scale_v1, which our compositor has not got)
+SKALA = int(os.environ.get("K1_SKALA", "100"))
+if SKALA != 100:
+    with open(f"{ROOT}/home/k1/profil/user.js", "w") as f:
+        f.write('user_pref("layout.css.devPixelsPerPx", "%d.%02d");\n' % (SKALA // 100, SKALA % 100))
 os.makedirs(f"{ROOT}/home/k1/Pobrane")  # 0.11.0 step 2: the folder of downloads (gosc/przegladarka.c)
 os.makedirs(f"{ROOT}/home/k1/Z K1")  # 0.11.0 step 3: files from Pliki (the agent writes there)
 sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1")

@@ -239,7 +239,7 @@ $(BIN)/strefa: $(STREFA) $(wildcard src/strefa/*.h) $(STREFA_PRZYB) $(WSPOLNE) $
 GOSC := $(sort $(wildcard src/strefa/gosc/*.c)) src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c src/wspolne/k1_stopka.c \
         src/wspolne/k1_udp_strefy.c src/wspolne/k1_siec.c # 0.14.0 step 4: the UDP port in the test of the bridge
 # 0.14.0 step 3 (ADR 0070): gosc reads an application's package (gosc/rozpakuj.c) — gzip with Wuffs (gosc/gzip.c)
-$(BIN)/gosc: $(GOSC) $(wildcard src/strefa/gosc/*.h) src/wspolne/k1_pliki_strefy.h src/wspolne/k1_stopka.h src/wspolne/k1_udp_strefy.h src/wspolne/k1_wydania.h $(WUFFS) | $(BIN)
+$(BIN)/gosc: $(GOSC) $(wildcard src/strefa/gosc/*.h) src/grafika/k1_skala.h src/wspolne/k1_pliki_strefy.h src/wspolne/k1_stopka.h src/wspolne/k1_udp_strefy.h src/wspolne/k1_wydania.h $(WUFFS) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -o $@ $(GOSC) $(LDFLAGS_K1)
 # 0.10.0 step 2 (ADR 0043): the browser zone's own programs — the Wayland compositor (with gosc's display, kms.c) and
 # the relay of the browser's connections; they run inside the machine, built like gosc

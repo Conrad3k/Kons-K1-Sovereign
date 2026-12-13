@@ -240,6 +240,13 @@ filmów:
 - **Prefy** (`gosc/przegladarka.c`): VMM dopisuje `k1.filmy=1` do linii gościa, gdy urządzenie ma zbiór `K1_FILMY`;
   `user.js` dostaje wtedy `media.hardware-video-decoding.enabled` i `.force-enabled` = `true`, `media.mediasource.vp9.enabled`
   i `media.av1.enabled` = `false` (strony wysyłają H.264 — D2); bez filmów odwrotnie, przy każdym starcie.
+- **Skala** (0.21.0 krok 7, ADR 0089 pkt 9): VMM łączy się z ekranem (`WITAJ`) przed startem gościa i dopisuje do jego
+  linii `k1.skala=N` — skalę obowiązującą K1 (75–150; bez okna nic). `gosc` (`sesja_skala`, `gosc/sesja.c`) daje ją
+  przeglądarce jako `layout.css.devPixelsPerPx` w `user.js` („1.50”; przy 100 % „-1.0” — Firefox sam); strefa próbna
+  loguje „start (tryb N, skala N %)”. Zmiana skali obejmuje sesję po jej ponownym otwarciu (D4). Okna GTK Firefoksa (okno
+  wyboru pliku) zostają w swoim rozmiarze, a Discord w 100 %: Chromium w skali innej niż całkowita potrzebuje
+  `wp_fractional_scale_v1`, którego kompozytor strefy nie ma (bez niego `set_buffer_scale(2)` i obraz w ćwiartce okna —
+  stanowisko 2026-12-13; „Później”).
 - Testy: `test_va_strefy` (sterownik przez tabelę libva jak vaapitest i FFmpeg, przeciw udawanemu K1, który sprawdza każdą
   prośbę `k1_filmy_sprawdz`), `fuzz_va_strefy`; Firefox z kartą — właściciel na IdeaPadzie (about:support → „Media”).
 

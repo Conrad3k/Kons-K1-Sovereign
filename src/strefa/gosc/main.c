@@ -305,7 +305,7 @@ int main(void)
     if (warstwa_naloz() != 0) /* 0.14.0 step 1: the application's files over the base image */
         wylacz();
     t = tryb();
-    loguj("start (tryb %d)", t);
+    loguj("start (tryb %d, skala %d %%)", t, sesja_skala()); /* 0.21.0 step 7: the scale the VMM gave (test-skala) */
     tryb_jednorazowy(t);
     pamiec_zram(); /* 0.10.0 step 3: compressed memory (the test zone too: test-strefa sees it in the log) */
     if (aplikacja_jest()) { /* 0.14.0 step 3 (ADR 0070): an application from the Sklep — its package from its maker */
