@@ -5,7 +5,9 @@
  * with a surface of exactly that size (powierzchnie.c) — until then its old picture stays. A maximized window fills the
  * work area (the screen without the top and the bottom bar — from the shell's panels ekran composes, T13), without the
  * side outline; it cannot be moved or resized until restored. The zone has no message to change its size or place.
- * The size and maximization of each session are kept in skarbiec (ekran's object K1_OB_OKNA_STREF). Part of ekran. */
+ * The size and maximization of each session are kept in skarbiec (ekran's object K1_OB_OKNA_STREF), in interface px
+ * (0.21.0 step 6, ADR 0089: a window keeps its size in the interface when the scale changes; a record of a K1 before
+ * 0.21 was written at 100 %, where the two units are the same). Part of ekran. */
 #include <stdio.h>
 #include <string.h>
 
@@ -15,10 +17,11 @@
 #include "k1_rysuj.h"
 #include "k1_skarb_klient.h"
 
-#define CHWYT 3          /* px on each side of the frame's edge that grab it (6 in all) */
-#define ROG 16           /* px along an edge from a corner that grab the corner */
+#define CHWYT 3          /* interface px on each side of the frame's edge that grab it (6 in all) */
+#define ROG 16           /* interface px along an edge from a corner that grab the corner */
 #define DWUKLIK_S 0.45   /* two presses on the title bar within this: maximize / restore */
-#define ZARYS 3          /* the outline's width while dragging */
+#define ZARYS 3          /* the outline's width while dragging (interface px) */
+#define ZARYS_PAS 16     /* how far into the frame the outline and its rounded corners reach (interface px) */
 #define FD_SKARBIEC 5
 #define MAGIA "K1O1"
 
@@ -31,7 +34,7 @@ static struct prost obszar;        /* the work area last seen */
 static int tytul_okno = -1;        /* the last press on a title bar: its window and when */
 static double tytul_t;
 
-/* Each session's window as the user left it: picture size and maximized (saved in skarbiec). */
+/* Each session's window as the user left it: picture size in interface px and maximized (saved in skarbiec). */
 struct okno_sesji {
     int32_t w, h, maks;
 };
@@ -43,15 +46,15 @@ static int wczytane;
 
 struct prost obszar_roboczy(void)
 {
-    int32_t gora = K1_PASEK_GORNY, dol = s.H, i;
+    int32_t gora = na_ekran(K1_PASEK_GORNY), dol = s.H, margines = na_ekran(K1_PANEL_MARGINES), i;
     for (i = 0; i < MAKS_POW; i++) {
         const struct pow *p = &s.p[i];
         if (!widac(p) || p->rodzaj != K1_POW_PANEL)
             continue;
         if (p->x == 0 && p->y == 0 && p->w == s.W && p->h < s.H / 4)
             gora = p->h; /* the top bar */
-        else if (p->y > s.H / 2 && p->y + p->h >= s.H - K1_PANEL_MARGINES && p->y + K1_PANEL_MARGINES < dol)
-            dol = p->y + K1_PANEL_MARGINES; /* the bottom bar: its visible edge (inside its shadow's margin, P3) */
+        else if (p->y > s.H / 2 && p->y + p->h >= s.H - margines && p->y + margines < dol)
+            dol = p->y + margines; /* the bottom bar: its visible edge (inside its shadow's margin, P3) */
     }
     return (struct prost){ 0, gora, s.W, dol - gora };
 }
@@ -60,21 +63,22 @@ struct prost obszar_roboczy(void)
 int rozmiar_brzeg(const struct pow *p, int32_t x, int32_t y)
 {
     struct prost f = strefa_obszar(p);
+    int32_t chwyt = na_ekran(CHWYT), rog = na_ekran(ROG);
     int k = 0;
-    if (p->maks || x < f.x - CHWYT || y < f.y - CHWYT || x >= f.x + f.w + CHWYT || y >= f.y + f.h + CHWYT)
+    if (p->maks || x < f.x - chwyt || y < f.y - chwyt || x >= f.x + f.w + chwyt || y >= f.y + f.h + chwyt)
         return 0;
-    if (x < f.x + CHWYT)
+    if (x < f.x + chwyt)
         k |= K_LEWA;
-    else if (x >= f.x + f.w - CHWYT)
+    else if (x >= f.x + f.w - chwyt)
         k |= K_PRAWA;
-    if (y < f.y + CHWYT)
+    if (y < f.y + chwyt)
         k |= K_GORA;
-    else if (y >= f.y + f.h - CHWYT)
+    else if (y >= f.y + f.h - chwyt)
         k |= K_DOL;
     if ((k & (K_LEWA | K_PRAWA)) && !(k & (K_GORA | K_DOL)))
-        k |= y < f.y + ROG ? K_GORA : y >= f.y + f.h - ROG ? K_DOL : 0;
+        k |= y < f.y + rog ? K_GORA : y >= f.y + f.h - rog ? K_DOL : 0;
     else if ((k & (K_GORA | K_DOL)) && !(k & (K_LEWA | K_PRAWA)))
-        k |= x < f.x + ROG ? K_LEWA : x >= f.x + f.w - ROG ? K_PRAWA : 0;
+        k |= x < f.x + rog ? K_LEWA : x >= f.x + f.w - rog ? K_PRAWA : 0;
     return k;
 }
 
@@ -97,11 +101,28 @@ static void zapisz(void)
         k1_log(TAG, "zapis rozmiarów okien stref nieudany");
 }
 
+/* The shortest interface length a window side of v screen px can be saved as: at the largest of K1_SKALE. */
+static int32_t najkrotszy(int32_t v)
+{
+    int32_t n = v;
+#define K1_NAJKROTSZY(nr, procent) n = k1_na_interfejs_w(v, procent) < n ? k1_na_interfejs_w(v, procent) : n;
+    K1_SKALE(K1_NAJKROTSZY)
+#undef K1_NAJKROTSZY
+    return n;
+}
+
 static int dobre(const struct okno_sesji *o)
 {
     return (o->w == 0 && o->h == 0 && o->maks == 0) ||
-           (o->w >= K1_OKNO_MIN_SZER && o->w <= K1_POW_MAKS_BOK && o->h >= K1_OKNO_MIN_WYS &&
+           (o->w >= najkrotszy(K1_OKNO_MIN_SZER) && o->w <= K1_POW_MAKS_BOK && o->h >= najkrotszy(K1_OKNO_MIN_WYS) &&
             o->h <= K1_POW_MAKS_BOK && (o->maks == 0 || o->maks == 1));
+}
+
+/* A saved side (interface px) on the screen now: the window's limits in screen px (ROZMIAR's range) hold. */
+static int32_t na_ekran_bok(int32_t v, int32_t min)
+{
+    int32_t e = na_ekran(v);
+    return e < min ? min : e > K1_POW_MAKS_BOK ? K1_POW_MAKS_BOK : e;
 }
 
 /* Once, when the first zone window comes (the settings are read by then): what skarbiec keeps, each row checked. */
@@ -142,11 +163,14 @@ static void wyslij_rozmiar(int i, int32_t w, int32_t h)
     wyslij(p->kl, k1_komunikat_nowy(K1_KOM_ROZMIAR, p->id, w, h, pelny ? K1_ROZMIAR_PELNY : p->maks, 0, 0));
     k1_log(TAG, "okno %u: nowy rozmiar %dx%d%s", p->okno, (int)w, (int)h,
            pelny ? " (pełny ekran)" : p->maks ? " (zmaksymalizowane)" : "");
-    if (z != NULL && !pelny && (z->w != w || z->h != h || z->maks != p->maks)) { /* the full screen is never saved */
-        *z = (struct okno_sesji){ p->maks ? z->w : w, p->maks ? z->h : h, p->maks };
-        if (z->w == 0) /* maximized before it was ever resized: restored to its first size */
-            z->w = p->przed.w, z->h = p->przed.h;
-        zapisz();
+    if (z != NULL && !pelny) { /* the full screen is never saved */
+        struct okno_sesji n = { p->maks ? z->w : na_interfejs(w), p->maks ? z->h : na_interfejs(h), p->maks };
+        if (n.w == 0) /* maximized before it was ever resized: restored to its first size */
+            n.w = na_interfejs(p->przed.w), n.h = na_interfejs(p->przed.h);
+        if (n.w != z->w || n.h != z->h || n.maks != z->maks) {
+            *z = n;
+            zapisz();
+        }
     }
 }
 
@@ -156,13 +180,13 @@ static void maksymalizuj(int i)
 {
     struct pow *p = &s.p[i];
     struct prost a = obszar_roboczy();
-    int32_t w = a.w, h = a.h - K1_STREFA_TYTUL;
+    int32_t w = a.w, h = a.h - na_ekran(K1_STREFA_TYTUL);
     uszkodz_pow(p);
     if (!p->maks)
         p->przed = (struct prost){ p->x, p->y, p->zadany_w ? p->zadany_w : p->w, p->zadany_h ? p->zadany_h : p->h };
     p->maks = 1;
     p->x = a.x + (a.w - w) / 2;
-    p->y = a.y + K1_STREFA_TYTUL;
+    p->y = a.y + na_ekran(K1_STREFA_TYTUL);
     obszar = a;
     k1_log(TAG, "obszar roboczy %d,%d %dx%d", (int)a.x, (int)a.y, (int)a.w, (int)a.h);
     uszkodz_pow(p);
@@ -205,23 +229,34 @@ void rozmiar_nowe_okno(int i)
 {
     struct pow *p = &s.p[i];
     const struct okno_sesji *z;
+    int32_t w, h;
     wczytaj();
     if ((z = sesja(p)) == NULL || z->w == 0)
         return;
-    k1_log(TAG, "okno %u: rozmiar sesji %dx%d%s", p->okno, (int)z->w, (int)z->h, z->maks ? ", zmaksymalizowane" : "");
-    p->przed = (struct prost){ p->x, p->y, z->w, z->h };
+    w = na_ekran_bok(z->w, K1_OKNO_MIN_SZER);
+    h = na_ekran_bok(z->h, K1_OKNO_MIN_WYS);
+    k1_log(TAG, "okno %u: rozmiar sesji %dx%d%s", p->okno, (int)w, (int)h, z->maks ? ", zmaksymalizowane" : "");
+    p->przed = (struct prost){ p->x, p->y, w, h };
     if (z->maks)
         maksymalizuj(i);
-    else if (z->w != p->w || z->h != p->h)
-        wyslij_rozmiar(i, z->w, z->h);
+    else if (w != p->w || h != p->h)
+        wyslij_rozmiar(i, w, h);
 }
 
 /* ---- dragging an edge ---- */
 
-static void uszkodz_zarys(void)
+/* The outline's rectangle on the screen: the frame the window would have (its title bar and the outline around). */
+static struct prost ramka_zarysu(void)
 {
     struct prost z = r.zarys;
-    uszkodz(z.x - ZARYS - 2, z.y - K1_STREFA_TYTUL - ZARYS - 2, z.w + 2 * ZARYS + 4, z.h + K1_STREFA_TYTUL + 2 * ZARYS + 4);
+    int32_t b = na_ekran(ZARYS), t = na_ekran(K1_STREFA_TYTUL);
+    return (struct prost){ z.x - b, z.y - t - b, z.w + 2 * b, z.h + t + 2 * b };
+}
+
+static void uszkodz_zarys(void)
+{
+    struct prost f = ramka_zarysu();
+    uszkodz(f.x - 2, f.y - 2, f.w + 4, f.h + 4);
 }
 
 void rozmiar_start(int i, int kraw)
@@ -246,7 +281,8 @@ int rozmiar_trwa(void)
 void rozmiar_ruch(void)
 {
     struct prost n = r.start, a = obszar;
-    int32_t dx = s.x - r.sx, dy = s.y - r.sy, maks_w = a.w - 2 * 3, maks_h = a.h - K1_STREFA_TYTUL - 2 * 3;
+    int32_t b = na_ekran(ZARYS), dx = s.x - r.sx, dy = s.y - r.sy, maks_w = a.w - 2 * b,
+            maks_h = a.h - na_ekran(K1_STREFA_TYTUL) - 2 * b;
     if (r.okno < 0)
         return;
     if (r.kraw & K_PRAWA)
@@ -263,8 +299,8 @@ void rozmiar_ruch(void)
         n.x = r.start.x + r.start.w - n.w;
     if (r.kraw & K_GORA)
         n.y = r.start.y + r.start.h - n.h;
-    if (n.y - K1_STREFA_TYTUL - 3 < a.y) /* never above the top bar */
-        n.y = a.y + K1_STREFA_TYTUL + 3;
+    if (n.y - strefa_nad() < a.y) /* never above the top bar */
+        n.y = a.y + strefa_nad();
     if (n.x == r.zarys.x && n.y == r.zarys.y && n.w == r.zarys.w && n.h == r.zarys.h)
         return;
     uszkodz_zarys();
@@ -299,30 +335,49 @@ void rozmiar_usun(int i)
     r.okno = -1;
 }
 
-/* Into the scene inside k (after the windows and panels): the outline and the size. */
-void rozmiar_rysuj(const struct prost *k)
-{
-    struct prost z = r.zarys, f = { z.x - ZARYS, z.y - K1_STREFA_TYTUL - ZARYS, z.w + 2 * ZARYS,
-                                    z.h + K1_STREFA_TYTUL + 2 * ZARYS };
-    struct prost c = *k;
-    struct k1_obraz o;
+/* What the outline's elements draw: its frame in interface px (fractional at a scale), the colour, the size. */
+struct rysunek {
+    float w, h;
     uint32_t kolor;
     char t[32];
-    int32_t tw;
-    if (r.okno < 0 || !przetnij(&c, &(struct prost){ 0, 0, s.W, s.H }))
+};
+
+/* The outline: an element whose origin is the frame's corner. */
+static void rysuj_obrys(struct k1_obraz *o, int32_t x, int32_t y, const void *d)
+{
+    const struct rysunek *n = d;
+    k1_obrys(o, (float)x + 1.5f, (float)y + 1.5f, n->w - 3, n->h - 3, 10, ZARYS, k1_kolor(n->kolor, 255));
+    k1_obrys(o, (float)x + ZARYS + 0.5f, (float)y + ZARYS + 0.5f, n->w - 2 * ZARYS - 1, n->h - 2 * ZARYS - 1, 8, 1,
+             k1_kolor(0xffffff, 200));
+}
+
+/* The size in a pill at the bottom right corner (the same origin). */
+static void rysuj_rozmiar(struct k1_obraz *o, int32_t x, int32_t y, const void *d)
+{
+    const struct rysunek *n = d;
+    int32_t tw = k1_tekst_szer(K1_CZ_TEKST, n->t);
+    float px = (float)x + n->w - (float)tw - 44, py = (float)y + n->h - 46;
+    k1_zaokraglony(o, px, py, (float)tw + 20, 28, 8, k1_kolor(0x2b2520, 235));
+    k1_tekst(o, K1_CZ_TEKST, (int32_t)(px + 10), (int32_t)(py + 19), n->t, k1_kolor(0xffffff, 255), 0);
+}
+
+/* Into the scene inside k (after the windows and panels): the outline and the size. The size is the picture's in
+ * screen px — what the zone gets. */
+void rozmiar_rysuj(const struct prost *k)
+{
+    struct prost f = ramka_zarysu();
+    int32_t pas = na_ekran(ZARYS_PAS), tw;
+    struct rysunek n;
+    if (r.okno < 0)
         return;
-    o = (struct k1_obraz){ s.scena.px + (size_t)c.y * s.scena.krok + (size_t)c.x, (uint32_t)c.w, (uint32_t)c.h,
-                           s.scena.krok };
-    kolor = k1_strefa(s.kl[s.p[r.okno].kl].apl)->kolor;
-    k1_obrys(&o, (float)(f.x - c.x) + 1.5f, (float)(f.y - c.y) + 1.5f, (float)f.w - 3, (float)f.h - 3, 10, ZARYS,
-             k1_kolor(kolor, 255));
-    k1_obrys(&o, (float)(f.x - c.x) + ZARYS + 0.5f, (float)(f.y - c.y) + ZARYS + 0.5f, (float)f.w - 2 * ZARYS - 1,
-             (float)f.h - 2 * ZARYS - 1, 8, 1, k1_kolor(0xffffff, 200));
-    snprintf(t, sizeof t, "%d × %d", (int)z.w, (int)z.h);
-    tw = k1_tekst_szer(K1_CZ_TEKST, t);
-    k1_zaokraglony(&o, (float)(f.x + f.w - tw - 44 - c.x), (float)(f.y + f.h - 46 - c.y), (float)tw + 20, 28, 8,
-                   k1_kolor(0x2b2520, 235));
-    k1_tekst(&o, K1_CZ_TEKST, f.x + f.w - tw - 34 - c.x, f.y + f.h - 27 - c.y, t, k1_kolor(0xffffff, 255), 0);
+    n.w = (float)f.w * 100.0f / (float)s.ust[K1_UST_SKALA_EKRANU];
+    n.h = (float)f.h * 100.0f / (float)s.ust[K1_UST_SKALA_EKRANU];
+    n.kolor = k1_strefa(s.kl[s.p[r.okno].kl].apl)->kolor;
+    snprintf(n.t, sizeof n.t, "%d × %d", (int)r.zarys.w, (int)r.zarys.h);
+    element_pasy(k, f, (struct prost){ f.x + pas, f.y + pas, f.w - 2 * pas, f.h - 2 * pas }, f.x, f.y, rysuj_obrys, &n);
+    tw = szer_tekstu(K1_CZ_TEKST, n.t);
+    element_rysuj(k, (struct prost){ f.x + f.w - na_ekran(tw + 46), f.y + f.h - na_ekran(48), na_ekran(tw + 24),
+                                     na_ekran(32) }, f.x, f.y, rysuj_rozmiar, &n);
 }
 
 /* 0.11.0 step 1 (pelny.c): window i into the full screen — the whole screen, its rectangle and maximization kept — or
@@ -351,8 +406,40 @@ void rozmiar_pelny(int i, int tak)
     wyslij_rozmiar(i, p->przed_pelny.w, p->przed_pelny.h);
 }
 
-/* Each frame: the work area changed (the resolution, the bars): maximized windows follow it; a window in full screen
- * follows the screen's size. */
+/* 0.21.0 step 6: window i (not maximized, not in full screen) into the work area a — its top (a zone's: its frame's)
+ * never above it; with `caly` also its bottom above the bottom bar and its right edge on the screen where the window
+ * fits (an application's window grown with a new scale), the top winning. */
+static void dopasuj(int i, struct prost a, int caly)
+{
+    struct pow *p = &s.p[i];
+    struct prost f = okno_strefy(p) ? strefa_obszar(p) : (struct prost){ p->x, p->y, p->w, p->h };
+    int32_t dx = 0, dy = 0;
+    if (!p->uzyta || p->rodzaj != K1_POW_OKNO || p->maks || pelny_jest(p))
+        return;
+    if (caly && f.y + f.h > a.y + a.h)
+        dy = a.y + a.h - f.y - f.h;
+    if (f.y + dy < a.y)
+        dy = a.y - f.y;
+    if (caly && f.x + f.w > s.W)
+        dx = s.W - f.x - f.w;
+    if (f.x + dx < 0 && caly)
+        dx = -f.x;
+    if (dx == 0 && dy == 0)
+        return;
+    uszkodz_pow(p);
+    p->x += dx;
+    p->y += dy;
+    uszkodz_pow(p);
+    k1_log(TAG, "okno %u w obszarze roboczym: %d,%d", p->okno, (int)p->x, (int)p->y);
+}
+
+void rozmiar_dopasuj(int i)
+{
+    dopasuj(i, obszar_roboczy(), 1);
+}
+
+/* Each frame: the work area changed (the resolution, the bars, the scale): maximized windows follow it, the others stay
+ * under the top bar; a window in full screen follows the screen's size. */
 void rozmiar_sprawdz(void)
 {
     struct prost a = obszar_roboczy();
@@ -366,4 +453,6 @@ void rozmiar_sprawdz(void)
     for (i = 0; i < MAKS_POW; i++)
         if (s.p[i].uzyta && s.p[i].maks && okno_strefy(&s.p[i]))
             maksymalizuj(i);
+        else
+            dopasuj(i, a, 0);
 }

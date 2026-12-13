@@ -54,10 +54,19 @@ void strefa_dzwiek(const struct k1_komunikat *m)
         }
 }
 
-/* 0.13.5 step 2 (D2: A): the sign of the microphone at tx — a terracotta pill (muted: crossed out, the window's colour). */
-static int32_t mikrofon_rysuj(struct k1_obraz *o, int i, int nr, const struct prost *r, int32_t tx, int32_t ty,
-                              int32_t kon, const struct k1_motyw *m)
+/* Where a pill drawn at (x, y) of the frame's part o (whose corner is at (x0, y0) of o) is on the screen (0.21.0 step 6:
+ * the frame is drawn at the screen's scale — skala.c). */
+static struct prost na_ramie(const struct pow *p, int32_t x0, int32_t y0, float x, float y)
 {
+    struct prost f = strefa_obszar(p);
+    return na_ekranie(f.x, f.y, (int32_t)x - x0, (int32_t)y - y0, SZER, WYS);
+}
+
+/* 0.13.5 step 2 (D2: A): the sign of the microphone at tx — a terracotta pill (muted: crossed out, the window's colour). */
+static int32_t mikrofon_rysuj(struct k1_obraz *o, const struct pow *p, int nr, int32_t x0, int32_t y0, int32_t tx,
+                              int32_t ty, int32_t kon, const struct k1_motyw *m)
+{
+    int i = (int)(p - s.p);
     float x = (float)tx + 6, y = (float)ty - 5 - WYS / 2.0f;
     int wyc = z[nr].mik_wyciszony, nad = s.strefa_okno == i && s.strefa_przycisk == STREFA_MIKROFON;
     mik[i].w = 0;
@@ -67,14 +76,14 @@ static int32_t mikrofon_rysuj(struct k1_obraz *o, int i, int nr, const struct pr
                    wyc ? k1_kolor(nad ? m->najechanie : m->pole, 255) : k1_kolor(nad ? K1_TERAKOTA_CIEMNA : K1_TERAKOTA, 255));
     k1_ikona(o, wyc ? K1_IK_MIKROFON_WYCISZONY : K1_IK_MIKROFON, x + (SZER - 16) / 2.0f, y + (WYS - 16) / 2.0f, 16,
              wyc ? k1_kolor(m->tekst2, 255) : k1_kolor(0xffffff, 255));
-    mik[i] = (struct prost){ (int32_t)x + r->x, (int32_t)y + r->y, SZER, WYS };
+    mik[i] = na_ramie(p, x0, y0, x, y);
     return tx + 6 + SZER + 6;
 }
 
-/* Into the bar of window p (its scene part `o`, whose corner is r's), at text position tx (the baseline ty), before
- * `kon`: the speaker while its session plays, the sign of the microphone while it hears (0.13.5). Returns where the text
- * goes on. */
-int32_t strefa_glosnik_rysuj(struct k1_obraz *o, const struct pow *p, const struct prost *r, int32_t tx, int32_t ty,
+/* Into the bar of window p (a part `o` of its frame, the frame's corner at (x0, y0) of o), at text position tx (the
+ * baseline ty), before `kon`: the speaker while its session plays, the sign of the microphone while it hears (0.13.5).
+ * Returns where the text goes on. */
+int32_t strefa_glosnik_rysuj(struct k1_obraz *o, const struct pow *p, int32_t x0, int32_t y0, int32_t tx, int32_t ty,
                              int32_t kon, const struct k1_motyw *m, int fokus)
 {
     int i = (int)(p - s.p), nr = numer(p);
@@ -84,15 +93,15 @@ int32_t strefa_glosnik_rysuj(struct k1_obraz *o, const struct pow *p, const stru
     if (nr < 1 || nr > K1_STREFY_MAKS)
         return tx;
     if (!strefa_gra(p) || tx + 6 + SZER > kon)
-        return mikrofon_rysuj(o, i, nr, r, tx, ty, kon, m);
+        return mikrofon_rysuj(o, p, nr, x0, y0, tx, ty, kon, m);
     if (z[nr].wyciszona)
         k1_zaokraglony(o, x, y, SZER, WYS, WYS / 2.0f, k1_kolor(m->akcent, 255));
     else if (s.strefa_okno == i && s.strefa_przycisk == STREFA_GLOSNIK)
         k1_zaokraglony(o, x, y, SZER, WYS, WYS / 2.0f, k1_kolor(m->najechanie, 255));
     k1_ikona(o, z[nr].wyciszona ? K1_IK_GLOSNIK_WYCISZONY : K1_IK_GLOSNIK, x + (SZER - 16) / 2.0f, y + (WYS - 16) / 2.0f,
              16, k1_kolor(z[nr].wyciszona ? m->na_akcencie : fokus ? m->tekst2 : m->tekst3, 255));
-    miejsce[i] = (struct prost){ (int32_t)x + r->x, (int32_t)y + r->y, SZER, WYS };
-    return mikrofon_rysuj(o, i, nr, r, tx + 6 + SZER + 6, ty, kon, m);
+    miejsce[i] = na_ramie(p, x0, y0, x, y);
+    return mikrofon_rysuj(o, p, nr, x0, y0, tx + 6 + SZER + 6, ty, kon, m);
 }
 
 static int na(const struct prost *g, int32_t x, int32_t y)

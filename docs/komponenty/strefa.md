@@ -244,7 +244,7 @@ filmów:
   prośbę `k1_filmy_sprawdz`), `fuzz_va_strefy`; Firefox z kartą — właściciel na IdeaPadzie (about:support → „Media”).
 
 ## Okno
-Klient ekranu z rolą `STREFA`, jedno okno (≤ 1024 × 720, z rozmiaru ekranu; tyle widzi gość jako wyświetlacz). Na
+Klient ekranu z rolą `STREFA`, jedno okno (≤ 1024 × 720 pikseli interfejsu, z rozmiaru ekranu i skali obowiązującej z `USTAWIENIE` przed `WITAJ` — 0.21.0; tyle widzi gość jako wyświetlacz). Na
 początku **ekran startu**: „Uruchamiam: <tytuł> · <sesja>…” z ikoną strefy i paskiem, po którym przesuwa się odcinek w
 kolorze strefy (0.10.2 krok 1, D1 właściciela: szkic A; VMM rysuje go co 100 ms, nazwę sesji dostaje od nadzorcy jako
 `argv[4]` i sprawdza jak każdą nazwę — `k1_strefa_nazwa_dobra`). Zostaje do „etap okno” od gościa, który powiedział „etap

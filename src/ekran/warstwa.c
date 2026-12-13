@@ -230,8 +230,8 @@ static void plaszczyzna(struct zlecenie *z, int pl, uint32_t fb, int32_t x, int3
 
 static void kursor_miejsce(int32_t *x, int32_t *y)
 {
-    *x = s.ksztalt != K1_KURSOR_STRZALKA ? s.x - K1_KURSOR_SROD_X : s.x - K1_KURSOR_HOT_X;
-    *y = s.ksztalt != K1_KURSOR_STRZALKA ? s.y - K1_KURSOR_SROD_Y : s.y - K1_KURSOR_HOT_Y;
+    *x = s.ksztalt != K1_KURSOR_STRZALKA ? s.x - s.kursor_wym.srod_x : s.x - s.kursor_wym.hot_x;
+    *y = s.ksztalt != K1_KURSOR_STRZALKA ? s.y - s.kursor_wym.srod_y : s.y - s.kursor_wym.hot_y;
 }
 
 static int zatwierdz_atomowo(uint32_t fb_glowny, uint32_t flagi, uint64_t dane)
@@ -289,7 +289,7 @@ static int kandydat(void)
                 return -1;
         }
         kursor_miejsce(&kx, &ky);
-        if (w.pl[W_KURSOR].id == 0 && nachodzi(&(struct prost){ kx, ky, K1_KURSOR_SZER, K1_KURSOR_WYS }, &r))
+        if (w.pl[W_KURSOR].id == 0 && nachodzi(&(struct prost){ kx, ky, (int32_t)s.kursor_wym.szer, (int32_t)s.kursor_wym.wys }, &r))
             return -1;
         if (pelny_rysuje() || glosnosc_widac() || zabezpieczenia() >= 0) /* K1's pills (0.11.0 step 1, 0.12.0 step 2), the
                                                                             * security screen (0.13.0 step 6) — never under */
@@ -319,15 +319,16 @@ static int importuj(struct bufor_strefy *b)
 /* The cursor's buffer shows the cursor of now (premultiplied ARGB, as the sprites); 0, or -1: no cursor plane. */
 static int kursor_gotowy(void)
 {
-    int ksztalt = s.ksztalt * 2 + (s.wcisniety && s.ksztalt == K1_KURSOR_STRZALKA);
+    /* the shape, and the size: the sprites change with the scale (0.21.0 step 6) */
+    int ksztalt = (s.ksztalt * 2 + (s.wcisniety && s.ksztalt == K1_KURSOR_STRZALKA)) | (int)(s.kursor_wym.szer << 8);
     const uint32_t *z = s.ksztalt != K1_KURSOR_STRZALKA ? s.kursor_rozm[s.ksztalt - 1] : s.kursor[s.wcisniety ? 1 : 0];
     if (w.kursor_px == NULL)
         return -1;
     if (ksztalt == w.kursor_ksztalt)
         return 0;
     memset(w.kursor_px, 0, KURSOR_BOK * KURSOR_BOK * 4);
-    for (int y = 0; y < K1_KURSOR_WYS; y++)
-        memcpy(w.kursor_px + y * KURSOR_BOK, z + y * K1_KURSOR_SZER, K1_KURSOR_SZER * 4);
+    for (uint32_t y = 0; y < s.kursor_wym.wys; y++)
+        memcpy(w.kursor_px + y * KURSOR_BOK, z + y * s.kursor_wym.szer, s.kursor_wym.szer * 4);
     w.kursor_ksztalt = ksztalt;
     return 0;
 }

@@ -76,8 +76,24 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   w dowolnym rozmiarze, `powierzchnie.c`) i `WITAJ` od nowa dla wszystkich klientów poza `wejscie`. Okna, rysunek
   ramek i powierzchnie zostają w pikselach ekranu; piksele interfejsu przelicza przybornik po stronie klienta (ADR 0089).
   W kroku 3 skalę stosują aplikacje (rola `APLIKACJA`), od kroku 5 też powłoka (`POWLOKA`) i ekran hasła
-  (`LOGOWANIE`) — gui tworzy wtedy wszystkie panele od nowa; strefy — krok 7. Powierzchnia klienta w skali nigdy nie
-  jest większa niż ekran (przybornik przycina ją do trybu).
+  (`LOGOWANIE`) — gui tworzy wtedy wszystkie panele od nowa; aplikacje w strefach — krok 7. Powierzchnia klienta w skali
+  nigdy nie jest większa niż ekran (przybornik przycina ją do trybu).
+  **Własne elementy ekranu w skali** (0.21.0 krok 6, `skala.c`): ramka okna strefy (pasek tytułu, obwódka, przyciski,
+  głośnik i mikrofon na pasku), pigułka głośności, pasek i pigułka pełnego ekranu, znak przeciągania nad oknem sesji, zarys
+  i pigułka rozmiaru przy zmianie rozmiaru, „Wyłączanie” i kursor. Składanie okien zostaje w pikselach ekranu (skala
+  procesu ekranu 100); każdy element ma funkcję rysującą w pikselach interfejsu (jak przy 100 %) i rysuje się przez
+  `element_rysuj(prostokąt, x, y, funkcja, dane)`: przy 100 % prosto w scenę (bajt w bajt jak przed 0.21), w innej skali
+  pasami po 64 wiersze — kopia pikseli sceny, rysunek w skali ekranu, kopia z powrotem; `element_pasy` rysuje tylko cztery
+  pasy wokół wnętrza (obwódka, zarys — bez kopiowania obrazu okna). Położenia poza elementami są w pikselach ekranu:
+  `na_ekran(v)`, `na_ekranie(…)`, `strefa_nad()` (pasek tytułu z obwódką), `strefa_obszar()`; obszar roboczy liczy
+  `K1_PASEK_GORNY` i `K1_PANEL_MARGINES` w skali (`rozmiar.c`). Kursor powstaje w skali przy starcie i przy każdej nowej
+  skali (`kursor_przygotuj`, `s.kursor_wym`). Okno aplikacji K1 po zmianie skali i nowe okno w skali innej niż
+  100 % stają w obszarze roboczym (`rozmiar_dopasuj`: dół nad dolnym paskiem, góra pod górnym — gdy okno jest wyższe,
+  wygrywa góra; przy 100 % nowe okna stoją jak przed 0.21 — wzorzec Zasobów 1280 × 800 ma dolny pasek nad oknem); okna sesji —
+  przy następnym sprawdzeniu obszaru (zmaksymalizowane od nowa na cały obszar). Zapamiętany rozmiar okna sesji jest w pikselach interfejsu (tę samą sesję otwartą przy innej skali
+  ekran przelicza na piksele ekranu; najmniejszy rozmiar — `K1_OKNO_MIN_*` w najmniejszej skali, żeby żaden zapis nie
+  wypadł poza zakres). Pierwszy rozmiar okna strefy (VMM, `okno.c`) też bierze skalę: odstęp od brzegów ekranu i górna
+  granica 1024 × 720 w pikselach interfejsu.
 - Log: tryb, pierwsza klatka, okna (powstanie, przesunięcie, minimalizacja, zamknięcie), ustawienia,
   odrzucone komunikaty (z powodem, ≤ 8 na klienta), stan kursora ≤ 2×/s. **Bez kodów klawiszy.**
 
@@ -365,7 +381,7 @@ w jądrze (ioctl).
 | host `test_zalegle`: RAMKA raz na powierzchnię, scalanie ruchów i ustawień, kolejność ważnych, przepełnienie (ruchy i powtórzenia najpierw, RAMKA nigdy) | jednostkowy (ASan/UBSan) |
 | w systemie (0.8.5): klient, który nie odbiera, gdy mysz wysyła 1500 ruchów, dostaje potem RAMKA i PUSZCZENIE; inny klient w tym czasie rysuje normalnie | negatywny |
 | `test-m4.sh` (0.5.0): zmiana rozdzielczości z Ustawień — nowy tryb, zrzut w nowym rozmiarze, panele na nowych miejscach | funkcjonalny |
-| `test-skala.sh` (0.21.0): ekran 1920×1200 (też 1920×1080 i 1280×800), program testowy prosi o 150 % (125 %, 75 %) — otwarte okno Kalkulatora wymienione w nowym rozmiarze, opis ekranu w pikselach ekranu, klik po nazwach (1 + 2 = 3, „Zamknij”), każda następna aplikacja od razu w skali (zrzuty okien); host `test_komunikat` (`skala`: wartości spoza kroków, `K1_UST_SKALA_EKRANU` od klienta), `test_przybornik` (przeliczanie w obie strony przy każdej skali) | funkcjonalny, negatywny (IPC) |
+| `test-skala.sh` (0.21.0): ekran 1920×1200 (też 1920×1080 i 1280×800), program testowy prosi o 150 % (125 %, 75 %) — otwarte okno Kalkulatora wymienione w nowym rozmiarze, opis ekranu w pikselach ekranu, klik po nazwach (1 + 2 = 3, „Zamknij”), każda następna aplikacja od razu w skali (zrzuty okien); od kroku 6 też okno strefy próbnej przy 150 % — pierwszy rozmiar, ramka i przyciski paska w skali (piksele zrzutu, położenia z logu), zmiana rozmiaru za róg (zarys i pigułka rozmiaru na zrzucie, gość dostaje nowy rozmiar), maksymalizacja do obszaru roboczego w skali i powrót, zamknięcie; host `test_komunikat` (`skala`: wartości spoza kroków, `K1_UST_SKALA_EKRANU` od klienta), `test_przybornik` (przeliczanie w obie strony przy każdej skali) | funkcjonalny, negatywny (IPC) |
 | host: `test_komunikat`, `fuzz_komunikat`, `test_zdarzenie`, `fuzz_zdarzenie`, renderer z ASan/UBSan | jednostkowy / fuzzing |
 | `test-pobrane.sh` (0.11.0 krok 5): schowek — Notatki → Ctrl+V w oknie strefy (dokładnie ten tekst, klawisz po potwierdzeniu gościa), kopia strefy → Notatki; NEGATYWNE: bez Ctrl+V strefa nic nie dostaje, kopia bez gestu odrzucona; host `test_komunikat` (`SCHOWEK*`), `test_schowek`, `fuzz_schowek` | funkcjonalny, negatywny (IPC) |
 | `test-pliki.sh` (0.11.0 krok 4): folder z Plików na pulpit i z pulpitu na listę Plików (przeniesiony), Ctrl + folder na pulpit — odmowa w Plikach; `test-pobrane.sh`: plik z pulpitu na okno strefy próbnej — znak K1, nic do strefy przed puszczeniem, potem `UPUSC_STREFA` w punkcie i kopia bajt w bajt; host `test_komunikat` (`przeciaganie`: każde pole poza zakresem, zły kierunek), `test_przeciaganie` (`K1_PC_STREFA`, Ctrl) | funkcjonalny, negatywny (IPC) |

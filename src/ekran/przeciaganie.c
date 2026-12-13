@@ -60,10 +60,17 @@ static void do_pow(int i, int typ, int32_t a, int32_t b, int32_t c, int32_t dd, 
     wyslij(s.p[i].kl, k1_komunikat_nowy(typ, s.p[i].id, a, b, c, dd, e));
 }
 
+/* The rectangle drawn again as the sign moves (0.21.0 step 6: at the screen's scale — skala.c). */
+static struct prost zasieg(void)
+{
+    return (struct prost){ d.znak.x - na_ekran(8), d.znak.y - na_ekran(8), d.znak.w, d.znak.h };
+}
+
 static void znak_uszkodz(void)
 {
+    struct prost z = zasieg();
     if (d.znak.w > 0)
-        uszkodz(d.znak.x - 8, d.znak.y - 8, d.znak.w, d.znak.h);
+        uszkodz(z.x, z.y, z.w, z.h);
     d.znak.w = 0;
 }
 
@@ -134,8 +141,9 @@ void przeciaganie_ruch(void)
     d.rysuje = cel >= 0 && okno_strefy(&s.p[cel]);
     if (d.rysuje) {
         ocen_strefe(&s.p[cel]);
-        d.znak = (struct prost){ s.x + ZNAK_DX, s.y + ZNAK_DY, ZNAK_SZER, ZNAK_WYS };
-        uszkodz(d.znak.x - 8, d.znak.y - 8, d.znak.w, d.znak.h);
+        d.znak = (struct prost){ s.x + na_ekran(ZNAK_DX), s.y + na_ekran(ZNAK_DY), na_ekran(ZNAK_SZER), na_ekran(ZNAK_WYS) };
+        struct prost z = zasieg();
+        uszkodz(z.x, z.y, z.w, z.h);
     } else if (cel >= 0) {
         do_pow(cel, K1_KOM_UPUSZCZANIE, s.x - s.p[cel].x, s.y - s.p[cel].y, K1_UP_RUCH, s.mody, 0);
     }
@@ -185,14 +193,15 @@ void przeciaganie_usun(int i)
         d.cel = -1, d.rysuje = 0, znak_uszkodz();
 }
 
+static void rysuj_znak(struct k1_obraz *o, int32_t x, int32_t y, const void *dane)
+{
+    (void)dane;
+    k1_prz_znak_rysuj(o, x, y, &d.oc);
+}
+
 /* The sign at the pointer over a session's window, into the scene inside k (over everything but the pointer). */
 void przeciaganie_rysuj(const struct prost *k)
 {
-    struct prost c = *k;
-    struct k1_obraz o;
-    if (!przeciaganie_rysuje() || !przetnij(&c, &(struct prost){ d.znak.x - 8, d.znak.y - 8, d.znak.w, d.znak.h }))
-        return;
-    o = (struct k1_obraz){ s.scena.px + (size_t)c.y * s.scena.krok + (size_t)c.x, (uint32_t)c.w, (uint32_t)c.h,
-                           s.scena.krok };
-    k1_prz_znak_rysuj(&o, d.znak.x - c.x, d.znak.y - c.y, &d.oc);
+    if (przeciaganie_rysuje())
+        element_rysuj(k, zasieg(), d.znak.x, d.znak.y, rysuj_znak, NULL);
 }

@@ -38,12 +38,18 @@ static double czas_animacji(void)
     return s.ust[K1_UST_OPIS] ? 0.0 : k1_teraz() - od;
 }
 
+/* The whole screen, its corner at (x, y) of o — at the screen's scale (0.21.0 step 6, skala.c). */
+static void rysuj(struct k1_obraz *o, int32_t x, int32_t y, const void *d)
+{
+    (void)d;
+    k1_wylaczanie(o, -x, -y, na_interfejs(s.W), na_interfejs(s.H), k1_motyw(s.ust[K1_UST_MOTYW]), restart,
+                  czas_animacji());
+}
+
 void wylaczanie_rysuj(const struct prost *r)
 {
-    struct k1_obraz o = { s.scena.px + (size_t)r->y * s.scena.krok + (size_t)r->x, (uint32_t)r->w, (uint32_t)r->h,
-                          s.scena.krok };
     if (trwa)
-        k1_wylaczanie(&o, r->x, r->y, s.W, s.H, k1_motyw(s.ust[K1_UST_MOTYW]), restart, czas_animacji());
+        element_rysuj(r, (struct prost){ 0, 0, s.W, s.H }, 0, 0, rysuj, NULL);
 }
 
 int wylaczanie_czas_ms(void)
@@ -56,7 +62,8 @@ int wylaczanie_czas_ms(void)
     if (zostalo > 0)
         return (int)(zostalo * 1000.0) + 1;
     ostatnia = k1_teraz();
-    k1_wylaczanie_kropki(s.W, s.H, k);
-    uszkodz(k[0], k[1], k[2], k[3]);
+    k1_wylaczanie_kropki(na_interfejs(s.W), na_interfejs(s.H), k);
+    struct prost r = na_ekranie(0, 0, k[0], k[1], k[2], k[3]);
+    uszkodz(r.x, r.y, r.w, r.h);
     return (int)(KLATKA_S * 1000.0);
 }

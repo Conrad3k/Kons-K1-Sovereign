@@ -48,10 +48,18 @@ int pelny_rysuje(void)
     return f.okno >= 0 && (f.pigulka || f.pasek);
 }
 
+/* Its button on K1's bar in interface px (0.21.0 step 6: the bar is drawn at the screen's scale, its corner the
+ * screen's — skala.c); on the screen: na_ekranie(0, 0, …). */
 static struct prost przycisk(void)
 {
-    int32_t w = k1_tekst_szer(K1_CZ_TEKST, PRZYCISK_TEKST) + 24;
-    return (struct prost){ s.W - 16 - w, (K1_STREFA_TYTUL - PRZYCISK_WYS) / 2, w, PRZYCISK_WYS };
+    int32_t w = szer_tekstu(K1_CZ_TEKST, PRZYCISK_TEKST) + 24;
+    return (struct prost){ na_interfejs(s.W) - 16 - w, (K1_STREFA_TYTUL - PRZYCISK_WYS) / 2, w, PRZYCISK_WYS };
+}
+
+static struct prost przycisk_na_ekranie(void)
+{
+    struct prost b = przycisk();
+    return na_ekranie(0, 0, b.x, b.y, b.w, b.h);
 }
 
 static void tekst_okna(const struct pow *p, char *b, size_t n, int z_pomoca)
@@ -63,7 +71,7 @@ static void tekst_okna(const struct pow *p, char *b, size_t n, int z_pomoca)
 
 static void uszkodz_gore(void)
 {
-    uszkodz(0, 0, s.W, PIGULKA_Y + PIGULKA_WYS + 4 > K1_STREFA_TYTUL ? PIGULKA_Y + PIGULKA_WYS + 4 : K1_STREFA_TYTUL);
+    uszkodz(0, 0, s.W, na_ekran(PIGULKA_Y + PIGULKA_WYS + 4 > K1_STREFA_TYTUL ? PIGULKA_Y + PIGULKA_WYS + 4 : K1_STREFA_TYTUL));
 }
 
 void pelny_gest(int i)
@@ -132,12 +140,12 @@ void pelny_usun(int i)
 int pelny_wskaznik(void)
 {
     int pasek = f.pasek, naj = f.najechany;
-    struct prost b = przycisk();
+    struct prost b = przycisk_na_ekranie();
     if (f.okno < 0)
         return 0;
     if (s.y <= 0)
         f.pasek = 1;
-    else if (s.y >= CHOWAJ_Y)
+    else if (s.y >= na_ekran(CHOWAJ_Y))
         f.pasek = 0;
     f.najechany = f.pasek && s.x >= b.x && s.x < b.x + b.w && s.y >= b.y && s.y < b.y + b.h;
     if (f.pasek && !pasek) {
@@ -146,7 +154,7 @@ int pelny_wskaznik(void)
     }
     if (f.pasek != pasek || f.najechany != naj)
         uszkodz_gore();
-    return f.pasek && s.y < K1_STREFA_TYTUL;
+    return f.pasek && s.y < na_ekran(K1_STREFA_TYTUL);
 }
 
 /* A press of the left button on K1's bar (wskaznik.c, after pelny_wskaznik said 1): its button ends the full screen. */
@@ -172,48 +180,57 @@ int pelny_czas_ms(void)
     return (int)(zostalo * 1000.0) + 1;
 }
 
-static void rysuj_pigulke(struct k1_obraz *o, const struct prost *c, const struct k1_motyw *m, uint32_t kolor,
-                          const char *t)
+/* What the pill and the bar are drawn with (element_rysuj, skala.c). */
+struct rysunek {
+    const struct k1_motyw *m;
+    uint32_t kolor;
+    const char *t;
+};
+
+/* The pill "<title> · <session> · pełny ekran: Esc, aby wyjść", its corner at (x, y) of o. */
+static void rysuj_pigulke(struct k1_obraz *o, int32_t x, int32_t y, const void *d)
 {
-    int32_t tw = k1_tekst_szer(K1_CZ_TEKST, t), w = tw + 48, x = (s.W - w) / 2;
-    k1_zaokraglony(o, (float)(x - c->x), (float)(PIGULKA_Y - c->y), (float)w, PIGULKA_WYS, PIGULKA_WYS / 2.0f,
-                   k1_kolor(m->tlo, 245));
-    k1_obrys(o, (float)(x - c->x) + 1, (float)(PIGULKA_Y - c->y) + 1, (float)w - 2, PIGULKA_WYS - 2,
-             PIGULKA_WYS / 2.0f - 1, 2, k1_kolor(kolor, 255));
-    k1_kolo(o, (float)(x + 21 - c->x), (float)(PIGULKA_Y + PIGULKA_WYS / 2 - c->y), 5, k1_kolor(kolor, 255));
-    k1_tekst(o, K1_CZ_TEKST, x + 34 - c->x, PIGULKA_Y + PIGULKA_WYS / 2 + 5 - c->y, t, k1_kolor(m->tekst, 255), 0);
+    const struct rysunek *r = d;
+    int32_t w = k1_tekst_szer(K1_CZ_TEKST, r->t) + 48;
+    k1_zaokraglony(o, (float)x, (float)y, (float)w, PIGULKA_WYS, PIGULKA_WYS / 2.0f, k1_kolor(r->m->tlo, 245));
+    k1_obrys(o, (float)x + 1, (float)y + 1, (float)w - 2, PIGULKA_WYS - 2, PIGULKA_WYS / 2.0f - 1, 2,
+             k1_kolor(r->kolor, 255));
+    k1_kolo(o, (float)(x + 21), (float)(y + PIGULKA_WYS / 2), 5, k1_kolor(r->kolor, 255));
+    k1_tekst(o, K1_CZ_TEKST, x + 34, y + PIGULKA_WYS / 2 + 5, r->t, k1_kolor(r->m->tekst, 255), 0);
 }
 
-static void rysuj_pasek(struct k1_obraz *o, const struct prost *c, const struct k1_motyw *m, uint32_t kolor,
-                        const char *t)
+/* K1's bar across the top of the screen, the screen's corner at (x, y) of o. */
+static void rysuj_pasek(struct k1_obraz *o, int32_t x, int32_t y, const void *d)
 {
+    const struct rysunek *r = d;
+    const struct k1_motyw *m = r->m;
     struct prost b = przycisk();
     int32_t bw = k1_tekst_szer(K1_CZ_TEKST, PRZYCISK_TEKST);
-    k1_prostokat(o, -c->x, -c->y, s.W, K1_STREFA_TYTUL, k1_kolor(m->tlo, 255));
-    k1_kolo(o, (float)(21 - c->x), (float)(K1_STREFA_TYTUL / 2 - c->y), 5, k1_kolor(kolor, 255));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, 34 - c->x, K1_STREFA_TYTUL / 2 + 5 - c->y, t, k1_kolor(m->tekst, 255), b.x - 50);
-    k1_zaokraglony(o, (float)(b.x - c->x), (float)(b.y - c->y), (float)b.w, (float)b.h, 8,
+    k1_prostokat(o, x, y, na_interfejs(s.W), K1_STREFA_TYTUL, k1_kolor(m->tlo, 255));
+    k1_kolo(o, (float)(x + 21), (float)(y + K1_STREFA_TYTUL / 2), 5, k1_kolor(r->kolor, 255));
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + 34, y + K1_STREFA_TYTUL / 2 + 5, r->t, k1_kolor(m->tekst, 255), b.x - 50);
+    k1_zaokraglony(o, (float)(x + b.x), (float)(y + b.y), (float)b.w, (float)b.h, 8,
                    k1_kolor(f.najechany ? m->zaznaczenie : m->najechanie, 255));
-    k1_tekst(o, K1_CZ_TEKST, b.x + (b.w - bw) / 2 - c->x, b.y + b.h / 2 + 5 - c->y, PRZYCISK_TEKST,
-             k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST, x + b.x + (b.w - bw) / 2, y + b.y + b.h / 2 + 5, PRZYCISK_TEKST, k1_kolor(m->tekst, 255), 0);
 }
 
 /* Into the scene inside k, over the window in full screen: the pill or K1's bar. */
 void pelny_rysuj(const struct prost *k)
 {
-    const struct k1_motyw *m = k1_motyw(s.ust[K1_UST_MOTYW]);
-    struct prost c = *k;
-    struct k1_obraz o;
     const struct pow *p;
     char t[160];
-    if (!pelny_rysuje() || !przetnij(&c, &(struct prost){ 0, 0, s.W, K1_STREFA_TYTUL + PIGULKA_Y + PIGULKA_WYS }))
+    struct rysunek r;
+    int32_t w;
+    if (!pelny_rysuje())
         return;
     p = &s.p[f.okno];
-    o = (struct k1_obraz){ s.scena.px + (size_t)c.y * s.scena.krok + (size_t)c.x, (uint32_t)c.w, (uint32_t)c.h,
-                           s.scena.krok };
     tekst_okna(p, t, sizeof t, !f.pasek);
-    if (f.pasek)
-        rysuj_pasek(&o, &c, m, k1_strefa(s.kl[p->kl].apl)->kolor, t);
-    else
-        rysuj_pigulke(&o, &c, m, k1_strefa(s.kl[p->kl].apl)->kolor, t);
+    r = (struct rysunek){ k1_motyw(s.ust[K1_UST_MOTYW]), k1_strefa(s.kl[p->kl].apl)->kolor, t };
+    if (f.pasek) {
+        element_rysuj(k, (struct prost){ 0, 0, s.W, na_ekran(K1_STREFA_TYTUL) }, 0, 0, rysuj_pasek, &r);
+        return;
+    }
+    w = na_ekran(szer_tekstu(K1_CZ_TEKST, t) + 48);
+    element_rysuj(k, (struct prost){ (s.W - w) / 2, na_ekran(PIGULKA_Y), w, na_ekran(PIGULKA_WYS) }, (s.W - w) / 2,
+                  na_ekran(PIGULKA_Y), rysuj_pigulke, &r);
 }

@@ -42,7 +42,7 @@ static const char *miejsce_na_pow(int kl, const struct k1_komunikat *m, size_t r
         return m->c == K1_POW_PANEL ? "panele tylko dla powłoki" : "okna tylko dla aplikacji";
     i = znajdz_pow(kl, m->obiekt);
     if (m->a > s.W || m->b > s.H ||
-        (m->c == K1_POW_OKNO && m->b > s.H - K1_PASEK_GORNY && !(m->e == 1 && i >= 0 && pelny_jest(&s.p[i]))))
+        (m->c == K1_POW_OKNO && m->b > s.H - na_ekran(K1_PASEK_GORNY) && !(m->e == 1 && i >= 0 && pelny_jest(&s.p[i]))))
         return "powierzchnia większa niż ekran"; /* 0.11.0 step 1: a zone's window in full screen — the whole screen */
     *wolny = -1;
     for (i = 0; i < MAKS_POW; i++) {
@@ -79,7 +79,9 @@ static const char *sprawdz_memfd(int fd, size_t rozmiar)
     return NULL;
 }
 
-/* Where a new surface appears: a panel where the shell says, a window in the middle, cascaded. */
+/* Where a new surface appears: a panel where the shell says, a window in the middle, cascaded (0.21.0 step 6: the bars
+ * and the steps in interface px; at a scale other than 100 % nowa_pow then moves a window up into the work area where it
+ * would reach under the bottom bar — at 100 % windows stand as before 0.21, which the reference screenshots hold). */
 static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
 {
     if (p->rodzaj == K1_POW_PANEL || p->rodzaj == K1_POW_ZABEZPIECZENIA) {
@@ -88,14 +90,15 @@ static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
     } else if (p->rodzaj == K1_POW_PULPIT) {
         p->x = p->y = 0;
     } else {
-        int32_t nr = (int32_t)(s.nastepne_okno % 6), gora = K1_PASEK_GORNY + (okno_strefy(p) ? strefa_nad() : 0);
+        int32_t nr = (int32_t)(s.nastepne_okno % 6),
+                gora = na_ekran(K1_PASEK_GORNY) + (okno_strefy(p) ? strefa_nad() : 0);
         p->okno = ++s.nastepne_okno;
-        p->x = (s.W - p->w) / 2 + nr * 28 - 70;
-        p->y = gora + (s.H - gora - 80 - p->h) / 2 + nr * 28 - 40; /* a zone's frame above its picture: strefy.c */
+        p->x = (s.W - p->w) / 2 + na_ekran(nr * 28 - 70);
+        p->y = gora + (s.H - gora - na_ekran(80) - p->h) / 2 + na_ekran(nr * 28 - 40); /* a zone's frame: strefy.c */
         if (p->x < 0)
             p->x = 0;
-        if (p->y < gora + 8)
-            p->y = gora + 8;
+        if (p->y < gora + na_ekran(8))
+            p->y = gora + na_ekran(8);
     }
 }
 
@@ -180,6 +183,8 @@ void nowa_pow(int kl, const struct k1_komunikat *m, int fd)
     p->pokaz = 1;
     p->z = ++s.z_licznik;
     polozenie_nowej(p, m);
+    if (p->rodzaj == K1_POW_OKNO && s.ust[K1_UST_SKALA_EKRANU] != 100)
+        rozmiar_dopasuj(wolny);
 }
 
 void zatwierdz(int kl, const struct k1_komunikat *m)
@@ -200,6 +205,8 @@ void zatwierdz(int kl, const struct k1_komunikat *m)
         p->polowa = m->a;
         uszkodz_pow(p);
         k1_log(TAG, "okno %u: powierzchnia %dx%d w %d,%d", p->okno, (int)p->w, (int)p->h, (int)p->x, (int)p->y);
+        if (!okno_strefy(p)) /* an application's window is replaced only at a new scale (zamiana) */
+            rozmiar_dopasuj(i);
     }
     p->polowa = m->a;
     p->czeka_ramka = 1;

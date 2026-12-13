@@ -12,6 +12,7 @@
 #include "k1_teraz.h"
 #include "k1_okno.h"
 #include "k1_rysuj.h"
+#include "k1_skala.h"
 #include "k1_pomiar.h"
 #include "okno.h"
 #include "pliki.h"
@@ -222,7 +223,7 @@ void okno_schowaj(void)
 void okno_start(void)
 {
     struct stat st;
-    int32_t w, h;
+    int32_t w, h, skala;
     if (fstat(FD_EKRAN, &st) != 0 || !S_ISSOCK(st.st_mode)) {
         k1_log(TAG, "bez kanału do ekranu — strefa bez okna");
         szer = 800;
@@ -232,11 +233,15 @@ void okno_start(void)
     kl.fd = FD_EKRAN;
     okno_bufor_start();
     k1_klient_start(&kl, TAG);
-    w = kl.szer_ekranu - 160 < OKNO_MAKS_W ? kl.szer_ekranu - 160 : OKNO_MAKS_W;
+    /* 0.21.0 step 6: the margins and the largest first size are interface px (ADR 0089) — the bars, the frame and the
+     * windows grow with ekran's scale; the VMM itself counts in screen px */
+    skala = k1_skala_jest(kl.ustawienia[K1_UST_SKALA_EKRANU]) ? kl.ustawienia[K1_UST_SKALA_EKRANU] : 100;
+    w = kl.szer_ekranu - k1_na_ekran_w(160, skala);
+    w = w < k1_na_ekran_w(OKNO_MAKS_W, skala) ? w : k1_na_ekran_w(OKNO_MAKS_W, skala);
     /* 0.10.0 step 3: K1's title bar (strefy.c in ekran) above the picture — the picture as high as before (576 px on
      * the IdeaPad's 1366 × 768): 40 px less of the margin for the bars */
-    h = kl.wys_ekranu - K1_PASEK_GORNY - K1_STREFA_TYTUL - 120;
-    h = h < OKNO_MAKS_H ? h : OKNO_MAKS_H;
+    h = kl.wys_ekranu - k1_na_ekran_w(K1_PASEK_GORNY + K1_STREFA_TYTUL + 120, skala);
+    h = h < k1_na_ekran_w(OKNO_MAKS_H, skala) ? h : k1_na_ekran_w(OKNO_MAKS_H, skala);
     szer = (uint32_t)(w < OKNO_MIN_W ? OKNO_MIN_W : w); /* 0.11.0 step 1: any size — the guest's mode from the EDID */
     wys = (uint32_t)(h < OKNO_MIN_H ? OKNO_MIN_H : h);
     k1_pow_utworz(&kl, &okno, OKNO_ID, (int32_t)szer, (int32_t)wys, K1_POW_OKNO, 0, 0);

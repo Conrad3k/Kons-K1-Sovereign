@@ -25,16 +25,25 @@ static struct {
     int glosnosc, wyciszone, wyjscie; /* wyjscie K1_DZW_WYJSCIE_*: BRAK — no card */
 } g;
 
+/* Its place on the screen (0.21.0 step 6: its size at the screen's scale — skala.c). */
 static struct prost miejsce(void)
 {
-    int32_t y = pelny_trwa() ? ODSTEP : obszar_roboczy().y + ODSTEP;
-    return (struct prost){ (s.W - SZER) / 2, y, SZER, WYS };
+    int32_t y = pelny_trwa() ? na_ekran(ODSTEP) : obszar_roboczy().y + na_ekran(ODSTEP), w = na_ekran(SZER);
+    return (struct prost){ (s.W - w) / 2, y, w, na_ekran(WYS) };
+}
+
+/* With its shadow. */
+static struct prost zasieg(void)
+{
+    struct prost r = miejsce();
+    int32_t c = na_ekran(8);
+    return (struct prost){ r.x - c, r.y - c, r.w + 2 * c, r.h + 2 * c };
 }
 
 static void uszkodz_pigulke(void)
 {
-    struct prost r = miejsce();
-    uszkodz(r.x - 8, r.y - 8, r.w + 16, r.h + 16); /* with its shadow */
+    struct prost r = zasieg();
+    uszkodz(r.x, r.y, r.w, r.h);
 }
 
 void glosnosc_pokaz(const struct k1_komunikat *m)
@@ -77,33 +86,33 @@ static enum k1_ikona ikona(void)
     return g.glosnosc < 50 ? K1_IK_GLOSNIK_CICHO : K1_IK_GLOSNIK;
 }
 
-void glosnosc_rysuj(const struct prost *k)
+/* The pill, its corner at (x, y) of o (element_rysuj, skala.c). */
+static void rysuj(struct k1_obraz *o, int32_t xi, int32_t yi, const void *d)
 {
     const struct k1_motyw *m = k1_motyw(s.ust[K1_UST_MOTYW]);
-    struct prost r = miejsce(), c = *k;
-    struct k1_obraz o;
-    float x, y;
+    float x = (float)xi, y = (float)yi;
     char proc[16];
-    if (!g.widac || !przetnij(&c, &(struct prost){ r.x - 8, r.y - 8, r.w + 16, r.h + 16 }))
-        return;
-    o = (struct k1_obraz){ s.scena.px + (size_t)c.y * s.scena.krok + (size_t)c.x, (uint32_t)c.w, (uint32_t)c.h,
-                           s.scena.krok };
-    x = (float)(r.x - c.x);
-    y = (float)(r.y - c.y);
-    k1_cien(&o, x, y, SZER, WYS, WYS / 2.0f, 2, 6, 60);
-    k1_zaokraglony(&o, x, y, SZER, WYS, WYS / 2.0f, k1_kolor(m->tlo, 245));
-    k1_obrys(&o, x, y, SZER, WYS, WYS / 2.0f, 1.0f, k1_kolor(m->tekst, 22));
-    k1_ikona(&o, ikona(), x + 16, y + (WYS - 18) / 2.0f, 18, k1_kolor(g.wyjscie ? m->tekst : m->tekst3, 255));
+    (void)d;
+    k1_cien(o, x, y, SZER, WYS, WYS / 2.0f, 2, 6, 60);
+    k1_zaokraglony(o, x, y, SZER, WYS, WYS / 2.0f, k1_kolor(m->tlo, 245));
+    k1_obrys(o, x, y, SZER, WYS, WYS / 2.0f, 1.0f, k1_kolor(m->tekst, 22));
+    k1_ikona(o, ikona(), x + 16, y + (WYS - 18) / 2.0f, 18, k1_kolor(g.wyjscie ? m->tekst : m->tekst3, 255));
     if (g.wyjscie == K1_DZW_WYJSCIE_BRAK) {
-        k1_kreska(&o, x + 17, y + 14, x + 33, y + 30, 1.4f, k1_kolor(m->tekst3, 255));
-        k1_tekst(&o, K1_CZ_MALA, (int32_t)x + SUWAK_X, (int32_t)y + WYS / 2 + 5, "Brak karty dźwiękowej",
-                 k1_kolor(m->tekst2, 255), 0);
+        k1_kreska(o, x + 17, y + 14, x + 33, y + 30, 1.4f, k1_kolor(m->tekst3, 255));
+        k1_tekst(o, K1_CZ_MALA, xi + SUWAK_X, yi + WYS / 2 + 5, "Brak karty dźwiękowej", k1_kolor(m->tekst2, 255), 0);
         return;
     }
-    k1_suwak(&o, m, x + SUWAK_X, y + WYS / 2.0f, SUWAK_W, g.glosnosc, K1_DZW_GLOSNOSC_MAKS, g.wyciszone, 0);
+    k1_suwak(o, m, x + SUWAK_X, y + WYS / 2.0f, SUWAK_W, g.glosnosc, K1_DZW_GLOSNOSC_MAKS, g.wyciszone, 0);
     snprintf(proc, sizeof proc, "%d %%", g.glosnosc);
-    k1_tekst(&o, K1_CZ_MALA_MOCNA, (int32_t)x + SZER - 18 - k1_tekst_szer(K1_CZ_MALA_MOCNA, proc), (int32_t)y + WYS / 2 + 5,
-             proc, k1_kolor(g.wyciszone ? m->tekst3 : m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA_MOCNA, xi + SZER - 18 - k1_tekst_szer(K1_CZ_MALA_MOCNA, proc), yi + WYS / 2 + 5, proc,
+             k1_kolor(g.wyciszone ? m->tekst3 : m->tekst, 255), 0);
+}
+
+void glosnosc_rysuj(const struct prost *k)
+{
+    struct prost r = miejsce();
+    if (g.widac)
+        element_rysuj(k, zasieg(), r.x, r.y, rysuj, NULL);
 }
 
 int glosnosc_opis(struct k1_opis_el *el, int n)
@@ -111,9 +120,10 @@ int glosnosc_opis(struct k1_opis_el *el, int n)
     struct prost r = miejsce();
     if (!g.widac || n < 2)
         return 0;
+    struct prost suwak = na_ekranie(r.x, r.y, SUWAK_X, 0, SUWAK_W, WYS);
     return opis_rekord(&el[0], K1_EL_PANEL, 0, 0, r.x, r.y, r.w, r.h, "Pigułka głośności") &&
-                   opis_rekord(&el[1], K1_EL_ZMIENNE, g.wyciszone ? K1_EL_WYBRANY : 0, 0, r.x + SUWAK_X, r.y, SUWAK_W, r.h,
-                               "Głośność")
+                   opis_rekord(&el[1], K1_EL_ZMIENNE, g.wyciszone ? K1_EL_WYBRANY : 0, 0, suwak.x, suwak.y, suwak.w,
+                               suwak.h, "Głośność")
                ? 2
                : 0;
 }
