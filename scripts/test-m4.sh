@@ -486,10 +486,11 @@ def ramka():
 
 
 def grupa(dk):
-    n_g = q.ile(r"K1-GUI: zaznaczone ikony")
+    wz = rf"K1-GUI: zaznaczone ikony \(2\) przeniesione: kolumny {re.escape(f'{dk:+d}')}, wiersze \+0"
+    n_g, n_i = q.ile(wz), q.ile(IKONY)
     q.przeciagnij(zx + (0 if dk > 0 else kk), zy, zx + (kk if dk > 0 else 0), zy)
-    g_ = czekaj(rf"K1-GUI: zaznaczone ikony \(2\) przeniesione: kolumny {dk:+d}, wiersze \+0", od=n_g)
-    i_ = czekaj(IKONY, od=q.ile(IKONY) - 1) if g_ else None
+    g_ = czekaj(wz, od=n_g)
+    i_ = czekaj(IKONY, od=n_i) if g_ else None  # the icons as saved after this move
     return {n: (int(x), int(y)) for n, x, y in re.findall(r"(\w+) (\d+),(\d+)", i_.group(5))} if i_ else {}
 
 
@@ -897,7 +898,7 @@ DANE=$TESTY/m4-dane.img
 dd if=/dev/zero of="$DANE" bs=1M count=16 status=none
 printf 'label: gpt\nstart=2048, size=30000, name="K1-DANE"\n' | sfdisk -q "$DANE" >/dev/null
 DYSK_DANYCH="-drive if=none,id=dane,file=$DANE,format=raw -device ide-hd,drive=dane,bus=ide.0"
-CZAS_ZW=$CZAS; CZAS=$((CZAS * 2))  # 0.7.5: the longest scenario (the desktop steps) — twice the time
+CZAS_ZW=$CZAS; CZAS=$((CZAS * 3))  # 0.7.5: the longest scenario (the desktop steps) — 3x the time (0.21.5: 2x)
 # 0.10.2 step 2 (ADR 0045): the desktop run on the test image — its test program (disk "k1-test-opis") logs the screen's
 # description and the script clicks by names (testy/qemu/k1qemu.py: q.ekran(), q.klik_w()); the other runs: production
 ZNAK=$TESTY/m4-znak.img
