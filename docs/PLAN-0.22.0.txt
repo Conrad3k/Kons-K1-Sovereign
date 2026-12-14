@@ -186,7 +186,7 @@ z main.
          i skill, „Na start sesji”, punkt 1 — wywołanie skryptu. Robot znowu włączony (koniec „Tymczasowe”).
          Testy: `scal-galezie.py` i `synchronizuj-bete.sh` na hoście (kopia repo z udawanymi gałęziami: konflikty
          VERSION i CHANGELOG, wpisy robota, wpisy BETA), robot.sh w kopii repo z udawanymi tagami.
-  [ ] 8. Przeniesienie, wyrzucenie i test powrotu.
+  [x] 8. Przeniesienie, wyrzucenie i test powrotu.
          - `scripts/test-powrot.sh` (Z1): obraz „Beta” zapisuje dane (pliki, ustawienia, sesja, obraz aplikacji ze
            Sklepu), aktualizacja przez sieć do obrazu z kodem Głównej i wyższym numerem — dane czytelne, Sklep działa;
            do kompletu testów.

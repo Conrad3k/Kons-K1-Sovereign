@@ -139,6 +139,18 @@ warstwa_aplikacji_probnej "$K1_WYNIK/strefa-aplikacja-probna-2.img" 2 # step 2b:
 "$K1_BUDOWA/obj/wydanie" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
     "$K1_WYNIK/sklep-test-2.bin" 6 "$K1_WYNIK/strefa-aplikacja-probna-2.img.linia" \
     >/dev/null || blad "drugi katalog Sklepu dla testu (aktualizacja obrazu, krok 2b)"
+# 0.22.0 step 8 (ADR 0090 Z1): signed test catalogs of both branches for scripts/test-powrot.sh (never released or packed)
+if [ "$K1_GALAZ" = beta ]; then
+    "$K1_BUDOWA/obj/wydanie" --galaz glowna sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
+        "$K1_WYNIK/k1-sklep-glowna-test.bin" 6 "$K1_WYNIK/strefa-aplikacja-probna.img.linia" >/dev/null ||
+        blad "katalog Sklepu Głównej dla testu"
+    cp "$K1_WYNIK/sklep-test.bin" "$K1_WYNIK/k1-sklep-beta-test.bin"
+else
+    cp "$K1_WYNIK/sklep-test.bin" "$K1_WYNIK/k1-sklep-glowna-test.bin"
+    "$K1_BUDOWA/obj/wydanie" --galaz beta sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
+        "$K1_WYNIK/k1-sklep-beta-test.bin" 6 "$K1_WYNIK/strefa-aplikacja-probna.img.linia" >/dev/null ||
+        blad "katalog Sklepu Bety dla testu"
+fi
 # 0.14.0 step 3 (ADR 0070): the catalog of scripts/test-discord.sh — Discord's layer as the release builds it (zbuduj-strefe.sh)
 "$K1_BUDOWA/obj/wydanie" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
     "$K1_WYNIK/sklep-test-discord.bin" 7 "$K1_WYNIK/k1-sklep-discord.img.linia" \

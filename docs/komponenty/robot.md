@@ -75,6 +75,22 @@ przebieg nie skończył się” (tak było 2026-11-24 i 2026-11-25: Issue Kons-O
   `ogloszenie.yml`. Nowsze proponuje Dependabot raz w miesiącu (`.github/dependabot.yml`) — PR scala człowiek po
   zielonych testach; robot ich nie zmienia (zmiana workflow jest poza jego plikami).
 
+## Procedury gałęzi Beta i rola robota (0.22.0 krok 8, ADR 0090)
+Robot zawsze działa tylko na `main` (Głównej) i nigdy nie scala zmian do `beta`. Pełne kroki dla każdej procedury opisuje
+[`aktualizacja.md`](aktualizacja.md#procedury-gałęzi-beta-adr-0090):
+- **Przeniesienie do Głównej (D4):** na słowo właściciela PR `beta` → `main` z kolejnym numerem ze wspólnego licznika
+  (`scripts/nastepna-wersja.sh`) i zbiorczym wpisem w `CHANGELOG.md`. Po wydaniu Głównym `beta` i `main` mają ten sam kod
+  — najbliższy bieg robota przepisze ogłoszenie i katalog Bety (`narzedzia/wydanie na-bete`) na nowe wydanie Główne.
+- **Wyrzucenie Bety i wydanie powrotu (Z2):** na słowo właściciela `beta` wraca do treści `main` (`git checkout -B beta
+  origin/main` + `git merge -s ours origin/beta`), dostaje kolejny numer i wychodzi jako wydanie Beta z kodem Głównej.
+  Od tej chwili `scripts/beta-rowna-glownej.sh` znów zwraca 0, więc robot przy kolejnych wydaniach Głównej utrzymuje
+  `k1-galaz-beta` na bieżąco.
+- **Pojedyncza zła Beta (Z3):** usunięcie wydania w zwłoce 20 minut na GitHubie (Releases → Delete), `git revert` w PR-ze do
+  `beta` i kolejne wydanie Beta — `main` i robot zostają nietknięte.
+- **Pilna poprawka (D5):** tylko na wyraźne słowo właściciela PR prosto do `main` z kolejnym numerem ze wspólnego licznika;
+  do `beta` wchodzi przy następnej sesji przez `scripts/synchronizuj-bete.sh` (robot jej nie rusza). Gdy na `main` trwa
+  przeniesienie albo pilna poprawka (otwarty PR zmienia `VERSION`, jądro lub pakiety stref), robot sam czeka.
+
 ## Jak przetestować
 - **Ręcznie:** Actions → „Robot — poprawki jądra i przeglądarki” → Run workflow (`proba` = tak, `start` = gałąź startowa —
   np. z celowo starszym jądrem w `jadro/wersja.env`).

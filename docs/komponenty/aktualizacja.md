@@ -117,6 +117,40 @@ Obraz testowy z dyskiem o numerze seryjnym `k1-test-aktualizacji` (bez niego obr
 
 Scenariusz: `scripts/test-aktualizacja-siec.sh` (`docs/TESTY.md`).
 
+## Procedury gałęzi Beta (ADR 0090)
+Każdy PR do `beta` wypełnia w szablonie `.github/pull_request_template.md` sekcję **„Drzwi w jedną stronę”** (zasada Z1):
+Beta nie zmienia niczego, czego Główna nie potrafi przeczytać (formaty w skarbcu, układ K1-EFI i grubenv, `K1_GENERACJA`,
+klucze, format ogłoszenia i katalogu). Zmiana formatu idzie zawsze w dwóch krokach: najpierw Główna uczy się czytać nowy
+format (zwykłe przeniesienie, nic go jeszcze nie pisze), dopiero potem Beta zaczyna go zapisywać.
+
+1. **Przeniesienie do Głównej (D4)** — tylko na słowo właściciela („przenieś do Głównej”), po testach na sprzęcie:
+   - sprawdzić, że na `main` nie trwa budowa wydania i że nie ma konfliktu z otwartym PR-em robota;
+   - zsynchronizować `beta` z `main` (`scripts/synchronizuj-bete.sh`), wyznaczyć kolejny wolny numer ze wspólnego licznika
+     (`scripts/nastepna-wersja.sh`) i otworzyć PR `beta` → `main`;
+   - w `CHANGELOG.md` dodać jeden zbiorczy wpis Głównej (bez dopisku `BETA`) z wierszem `Opis w K1:`, zbierający zmiany
+     z wersji Beta dla użytkowników Głównej; zaktualizować `VERSION`, `docs/DO_ZROBIENIA.txt` („Stan:”) i `docs/INSTRUKCJA.md`;
+   - dodać etykietę `testy`, po zielonym CI scalić do `main` (squash bez `[skip ci]`) i poczekać na wydanie `k1-v<wersja>`;
+   - po wydaniu Głównym opublikować w `k1-galaz-beta` ogłoszenie i katalog tego wydania podpisane z flagą Beta
+     (`narzedzia/wydanie na-bete`) — albo zostawić to najbliższemu biegowi robota / „Ogłoszenia dnia”, gdy Beta nie ma
+     już własnych zmian.
+2. **Wyrzucenie Bety i wydanie powrotu (Z2)** — na słowo właściciela, w każdej chwili:
+   - na świeżym `origin/main` i `origin/beta`: odtworzyć treść `main` na gałęzi roboczej z historią starej Bety bez
+     przepisywania historii (`git checkout -B <gałąź> origin/main && git merge -s ours origin/beta`);
+   - wyznaczyć kolejny wolny numer (`scripts/nastepna-wersja.sh`), wpisać go w `VERSION`, dodać w `CHANGELOG.md` wpis
+     `## [<wersja>] BETA — <data>` z `Opis w K1:` informującym o powrocie do kodu gałęzi Głównej;
+   - otworzyć PR do `beta` (etykieta `testy`), po zielonym CI scalić — CI wyda **wydanie powrotu** jako wydanie Beta
+     i zaktualizuje `k1-galaz-beta`. Laptopy na Becie pobiorą je zwykłą aktualizacją (ze zwłoką 20 minut) i wrócą do kodu
+     Głównej bez utraty danych (Z1). Odrzucone zmiany zostają w historii git i zamkniętych PR-ach.
+3. **Pojedyncza zła Beta (Z3)** — bez wyrzucania całej gałęzi:
+   - jeśli wydanie jest jeszcze w 20-minutowej zwłoce: usunąć je na GitHubie (Releases → wydanie → Delete) i uruchomić
+     „Ogłoszenie dnia” (albo wgrać poprzednie ogłoszenie Bety do `k1-galaz-beta`) — laptopy usuną pobraną paczkę z poczekalni;
+   - cofnąć wadliwy commit (`git revert`) w PR-ze do `beta`, podbić `VERSION` kolejnym numerem z `scripts/nastepna-wersja.sh`,
+     przejść pełne testy (`testy`) i wydać poprawioną Betę.
+4. **Pilna poprawka na Głównej (D5)** — tylko na wyraźne słowo właściciela (np. krytyczna awaria u wszystkich):
+   - gałąź robocza od `origin/main`, mała poprawka, numer z `scripts/nastepna-wersja.sh`, PR prosto do `main` z etykietą
+     `testy`, scalenie po zielonym CI;
+   - do `beta` poprawka trafia automatycznie przy następnej sesji przez `scripts/synchronizuj-bete.sh`.
+
 ## Testy
 - Na hoście: `test_ogloszenie` (od 0.13.0: format 2, termin, zgodność z zamrożonym czytnikiem 0.12.3; od 0.22.0 flaga gałęzi
   Beta — zamrożony czytnik 0.21.5 jej nie przyjmuje), `test_paczka`
@@ -126,4 +160,4 @@ Scenariusz: `scripts/test-aktualizacja-siec.sh` (`docs/TESTY.md`).
   starsza wersja Bety nie jest proponowana), `test_lacznik` (lista hostów, cel strefy),
   `test_komunikat`, `test_inst_prawa`; `obrazy_paczki.sh` (`wydanie odswiez`, `na-bete`, `--galaz beta` i ich odmowy). Fuzzing: `fuzz_ogloszenie`,
   `fuzz_paczka`, `fuzz_stopka`.
-- QEMU: `scripts/test-aktualizacja-siec.sh` (0.14.6: przebieg 4 — „Zainstaluj teraz” w zwłoce; 0.22.0 krok 5: przebieg 5 — lista „Gałąź aktualizacji”, zrzuty wzorcowe jasny / ciemny / 150 %, przełączenie na Betę i z powrotem, odrzucenie ogłoszenia złej gałęzi).
+- QEMU: `scripts/test-aktualizacja-siec.sh` (0.14.6: przebieg 4 — „Zainstaluj teraz” w zwłoce; 0.22.0 krok 5: przebieg 5 — lista „Gałąź aktualizacji”, zrzuty wzorcowe jasny / ciemny / 150 %, przełączenie na Betę i z powrotem, odrzucenie ogłoszenia złej gałęzi); `scripts/test-powrot.sh` (0.22.0 krok 8, zasada Z1: na gałęzi Beta zapis plików w Notatkach, ustawień, sesji i dysku sesji oraz instalacja aplikacji ze Sklepu z katalogu Bety, potem aktualizacja przez sieć do paczki z kodem Głównej i wyższym numerem — wszystkie dane czytelne, powrót na Główną, odrzucenie katalogu Bety na Głównej i uruchomienie aplikacji ze Sklepu).

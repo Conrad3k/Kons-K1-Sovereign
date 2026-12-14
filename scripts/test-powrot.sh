@@ -1,0 +1,423 @@
+#!/bin/sh
+# Test powrotu z gałęzi Beta (0.22.0 krok 8, ADR 0090 zasada Z1; powtarzalny): sprawdza, że Beta nie zostawia w skarbcu
+# niczego, czego gałąź Główna nie przeczyta („drzwi w jedną stronę”).
+#   Faza 1 („Beta”): dysk GPT (K1-EFI z miejscem A udającym 0.0.1 + pusta K1-DANE), K1 słucha gałęzi Beta (na budowie
+#   Głównej przełącza listą w Ustawieniach → Aktualizacje). Na Becie zapisuje wszystkie cztery rodzaje danych w skarbcu:
+#     1. sesja — dysk sesji strefy próbnej (TRYB_DYSK: uruchomienie 1) i ustawienie sesji w Ustawieniach → Przeglądarka
+#        (Mikrofon sesji Ogólnej, zapis K1Z2);
+#     2. pliki — notatka zapisana w Notatkach (11 znaków w Dokumenty › Notatki);
+#     3. ustawienia — ciemny motyw w Ustawieniach → Wygląd (zapis K1U5) i gałąź Beta (zapis K1S2);
+#     4. obraz aplikacji ze Sklepu — katalog Sklepu Bety spod k1-galaz-beta, instalacja Aplikacji próbnej w skarbcu
+#        i jej start (drzewo dm-verity sprawdzone, warstwa nałożona na obraz bazowy).
+#   Potem aktualizacja przez sieć na gałęzi Beta (wydanie powrotu Z2: ogłoszenie Bety wskazujące paczkę z kodem Głównej
+#   i wyższym numerem, zwłoka wydania, „Zainstaluj” → miejsce B, grubenv k1_nowy=b).
+#   Faza 2 (po aktualizacji — kod Głównej i wyższy numer z miejsca B, ten sam dysk z K1-DANE):
+#     - skarbiec otwiera istniejący magazyn (bez tworzenia nowego);
+#     - ekran wczytuje ciemny motyw, nadzorca wczytuje sesje i gałąź Beta;
+#     - dysk sesji strefy próbnej pamięta stan z Bety (TRYB_DYSK: uruchomienie 2);
+#     - Notatki wczytują zapisaną notatkę (11 B); Ustawienia → Przeglądarka pokazują włączony Mikrofon sesji Ogólnej;
+#     - Ustawienia → Aktualizacje widzą nową wersję z miejsca B, powrót listą na Główną (bez pytania) przyjmuje
+#       ogłoszenie Głównej spod latest/download/;
+#     - NEGATYWNE: na gałęzi Głównej katalog Sklepu z flagą Beta pod latest/download/k1-sklep.bin jest odrzucony;
+#     - katalog Sklepu Głównej przyjęty, Aplikacja próbna zainstalowana na Becie jest aktualna i otwiera się ze skarbca.
+# Dowody: build/testy/powrot-*.log, powrot-*.png. Wymaga: scripts/zbuduj.sh.
+. "$(dirname "$0")/wspolne.sh"
+serwer_8443 # port 8443 shared with test-aktualizacja-siec and test-sklep (wspolne.sh)
+TESTY=$K1_BUDOWA/testy
+CZAS=${K1_TEST_CZAS:-2400}
+mkdir -p "$TESTY"; rm -f "$TESTY"/powrot-*
+CMDLINE="$(cat "$K1_REPO/jadro/cmdline")"
+ESP=$K1_BUDOWA/usb/esp.img
+PACZKA=$K1_WYNIK/k1-$K1_WERSJA.k1a
+OGL_GLOWNA=$K1_WYNIK/k1-ogloszenie2-glowna-test.bin
+OGL_BETA=$K1_WYNIK/k1-ogloszenie2-beta-test.bin
+KAT_GLOWNA=$K1_WYNIK/k1-sklep-glowna-test.bin
+KAT_BETA=$K1_WYNIK/k1-sklep-beta-test.bin
+OBRAZ=$K1_WYNIK/strefa-aplikacja-probna.img
+LINIA=$K1_WYNIK/strefa-aplikacja-probna.img.linia
+BAZA=$K1_WYNIK/strefa-baza.img
+for f in "$ESP" "$PACZKA" "$OGL_GLOWNA" "$OGL_BETA" "$KAT_GLOWNA" "$KAT_BETA" "$OBRAZ" "$LINIA" "$BAZA" \
+         "$K1_WYNIK/rdzen-test.squashfs"; do
+    [ -f "$f" ] || blad "brak $f — najpierw scripts/zbuduj.sh"
+done
+command -v openssl >/dev/null || blad "brak openssl (certyfikat serwera testowego)"
+EMULACJA=--emulacja
+if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
+    EMULACJA=
+fi
+
+DYSK=$TESTY/powrot-dysk.img
+rm -f "$DYSK"; truncate -s 3700M "$DYSK"
+sfdisk -q "$DYSK" >/dev/null <<TAB || blad "sfdisk"
+label: gpt
+start=2048, size=6291456, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="K1-EFI"
+start=6293504, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="K1-DANE"
+TAB
+dd if="$ESP" of="$DYSK" bs=1M seek=1 conv=notrunc,sparse status=none
+ZNAK=$TESTY/powrot-znak.img
+dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=k1-test -days 2 \
+    -keyout "$TESTY/powrot-klucz.pem" -out "$TESTY/powrot-cert.pem" 2>/dev/null || blad "certyfikat testowy"
+
+cat > "$K1_BUDOWA/powrot.py" <<'PY'
+import email.utils, http.server, os, re, ssl, struct, subprocess, sys, threading, time
+sys.path.insert(0, os.environ["K1_TESTY_PY"])
+from k1qemu import Maszyna
+
+repo, out, limit, cmdline, dysk, znak, paczka = sys.argv[1:8]
+ogl_glowna, ogl_beta, kat_glowna, kat_beta, obraz, linia, wersja, galaz = sys.argv[8:16]
+limit = float(limit)
+emulacja = sys.argv[16:]
+MIB = 1 << 20
+_, bloki_s, bajty_s, _ = open(linia).read().split()
+bloki, bajty = int(bloki_s), int(bajty_s)
+OBRAZ_B = open(obraz, "rb").read()
+assert len(OBRAZ_B) == bajty
+
+
+def czytaj(f, od, n):
+    with open(f, "rb") as p:
+        p.seek(od)
+        return p.read(n)
+
+
+def uklad():  # K1-EFI layout block (k1_uklad.h): FAT bytes, grubenv, slot bytes, slot A, slot B
+    b = czytaj(dysk, MIB + 1024, 512)
+    return [struct.unpack_from("<Q", b, o)[0] for o in (8, 16, 24, 32, 40)]
+
+
+def grubenv_b():  # confirmed slot B after the return update (same bytes as k1_grubenv_zbuduj in k1_uklad.c)
+    t = (
+        "# GRUB Environment Block\n"
+        "# WARNING: Do not edit this file by tools other than grub-editenv!!!\n"
+        "k1_slot=b\nk1_start=b\nk1_nowy=\nk1_proba=\nk1_licznik=\nk1_tryb=\n"
+    ).encode("ascii")
+    return t + b"#" * (1024 - len(t))
+
+
+FAT, GENV, SLOT, SLOT_A, SLOT_B = uklad()
+MAN = SLOT - MIB
+POCZ = (FAT + MIB - 1) // MIB * MIB
+# Phase 1: slot A pretends to be an older version 0.0.1 so the return update (Main's package of `wersja`) is newer
+with open(dysk, "r+b") as p:
+    p.seek(MIB + SLOT_A + MAN + 8); p.write(struct.pack("<I", 1))
+    p.seek(MIB + SLOT_A + MAN + 24); p.write(b"0.0.1".ljust(24, b"\0"))
+
+dane = {
+    "powrot_gotowy": False, "beta_ogl_gotowy": True, "przesun": 0,
+    "sklep_beta_gotowy": True, "sklep_glowna_gotowy": False,
+    "sklep_zla_galaz": False, "zapytania": [], "poza": 0,
+}
+
+
+class Serwer(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def date_time_string(self, timestamp=None):
+        return email.utils.formatdate(time.time() + dane["przesun"], usegmt=True)
+
+    def do_GET(self):
+        if not self.path.startswith("/k1/"):
+            dane["poza"] += 1
+            self.send_response(404); self.end_headers(); return
+        sciezka = self.path[len("/k1"):]
+        dane["zapytania"].append(sciezka)
+        if sciezka == "/latest/download/k1-ogloszenie2.bin":
+            if not dane["powrot_gotowy"]:
+                self.send_response(404); self.end_headers(); return
+            self.send_response(302)
+            self.send_header("Location", f"/k1/download/k1-v{wersja}/k1-ogloszenie2.bin")
+            self.end_headers()
+            return
+        b = None
+        if sciezka == "/download/k1-galaz-beta/k1-ogloszenie2.bin" and dane["powrot_gotowy"] and dane["beta_ogl_gotowy"]:
+            b = open(ogl_beta, "rb").read()
+        elif sciezka == f"/download/k1-v{wersja}/k1-ogloszenie2.bin" and dane["powrot_gotowy"]:
+            b = open(ogl_glowna, "rb").read()
+        elif sciezka == f"/download/k1-v{wersja}/k1-{wersja}.k1a" and dane["powrot_gotowy"]:
+            b = open(paczka, "rb").read()
+        elif sciezka == "/download/k1-galaz-beta/k1-sklep.bin" and dane["sklep_beta_gotowy"]:
+            b = open(kat_beta, "rb").read()
+        elif sciezka == "/latest/download/k1-sklep.bin" and dane["sklep_glowna_gotowy"]:
+            if dane["sklep_zla_galaz"]:
+                dane["sklep_zla_galaz"] = False
+                b = open(kat_beta, "rb").read()
+            else:
+                b = open(kat_glowna, "rb").read()
+        elif sciezka == f"/download/k1-v{wersja}/k1-sklep-aplikacja-probna.img":
+            b = OBRAZ_B
+        if b is None:
+            self.send_response(404); self.end_headers(); return
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+        if sciezka.endswith(".k1a") and dane["przesun"] == 0:
+            dane["przesun"] = 25 * 60
+
+
+serwer = http.server.ThreadingHTTPServer(("127.0.0.1", 8443), Serwer)
+kontekst = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+kontekst.load_cert_chain(f"{out}/powrot-cert.pem", f"{out}/powrot-klucz.pem")
+serwer.socket = kontekst.wrap_socket(serwer.socket, server_side=True)
+threading.Thread(target=serwer.serve_forever, daemon=True).start()
+
+SIEC = "-netdev user,id=n0 -device e1000e,netdev=n0"
+DYSKI = (
+    f"-drive if=none,id=powrot,file={znak},format=raw,readonly=on -device virtio-blk-pci,drive=powrot,serial=k1-test-powrot,addr=0x1a "
+    f"-drive if=none,id=opis,file={znak},format=raw,readonly=on -device virtio-blk-pci,drive=opis,serial=k1-test-opis,addr=0x1c "
+    f"-drive if=none,id=sklep,file={znak},format=raw,readonly=on -device virtio-blk-pci,drive=sklep,serial=k1-test-sklep,addr=0x1d "
+    f"-drive if=none,id=akt,file={znak},format=raw,readonly=on -device virtio-blk-pci,drive=akt,serial=k1-test-aktualizacji,addr=0x1e "
+    f"-drive if=none,id=dysk,file={dysk},format=raw -device ide-hd,drive=dysk,bus=ide.0"
+)
+OKNO_STREFY = r"K1-EKRAN: okno (\d+) \(strefa\) (\d+)x(\d+) w (\d+),(\d+)"
+PASEK = r"K1-EKRAN: strefa: pasek okna {} \(minimalizuj \d+,\d+, maksymalizuj \d+,\d+, zamknij (\d+),(\d+)\)"
+KONIEC_6 = r"K1-NADZORCA: strefa 6: pamięć klatki — szczyt"
+KONIEC_UST = r"K1-NADZORCA: ustawienia zakończ"
+KONIEC_NOT = r"K1-NADZORCA: notatki zakończ"
+KONIEC_SKL = r"K1-NADZORCA: sklep zakończ"
+OK_OGL = r"K1-INSTALATOR: ogłoszenie wydania: \d+ B, podpis i format poprawne"
+DRZEWO = r"K1-STREFA: warstwa ze skarbca: \d+ kawałków, drzewo sprawdzone \(%d bloków danych, miejsce 0\)" % bloki
+
+
+def uruchom(nazwa):
+    log, mon = f"{out}/powrot-{nazwa}.log", f"{out}/powrot-{nazwa}.sock"
+    for f in (log, mon):
+        if os.path.exists(f):
+            os.remove(f)
+    subprocess.Popen([
+        f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/build/wynik/rdzen-test.squashfs",
+        "--obraz-strefy", f"{repo}/build/wynik/strefa-baza.img", "--cmdline", cmdline, "--log", log, "--monitor", mon,
+        "--czas", str(int(limit) // 2), "--pamiec", "2048", "--qemu", SIEC + " " + DYSKI,
+    ] + emulacja)
+    return Maszyna(log, mon, out, limit // 2, f"powrot-{nazwa}")
+
+
+def otworz_ustawienia(q, zakladka):
+    if q.element("Ustawienia") is None:
+        q.klik_w("Pasek", "Ustawienia", czas=60)
+    for _ in range(3):
+        q.klik_w("Ustawienia", zakladka, "zakladka", czas=60)
+        if q.czekaj_na(lambda: (q.element("Ustawienia", zakladka, "zakladka") or {"stan": 0})["stan"] & 1, 10):
+            return True
+    return False
+
+
+def otworz_sklep(q):
+    if q.element("Sklep") is None:
+        q.klik(*q.srodek(q.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+        q.klik_w("Menu Start", "Sklep", czas=60)
+    return q.czekaj_na_element("Sklep", czas=60) is not None
+
+
+def zamknij_strefe(q, o):
+    if o is None:
+        return False
+    nr, w_, x, y = int(o.group(1)), int(o.group(2)), int(o.group(4)), int(o.group(5))
+    n, k = q.ile(PASEK.format(nr)), q.ile(KONIEC_6)
+    q.idz(x + w_ // 2, y + 60)
+    q.idz(x + w_ // 2, y - 20)
+    p = q.czekaj(PASEK.format(nr), od=n, czas=60)
+    if p:
+        q.klik(int(p.group(1)), int(p.group(2)))
+    return p is not None and q.czekaj(KONIEC_6, od=k, czas=300) is not None
+
+
+# ---- Phase 1: Beta writes files, settings, session and a Sklep app image, then takes the return update ----
+q1 = uruchom("1")
+q1.sprawdz("faza 1: tryb testu aktualizacji i Sklepu, dysk z 0.0.1",
+           q1.czekaj(r"K1-NADZORCA: aktualizacja: test aktualizacji", czas=600) and
+           q1.czekaj(r"K1-NADZORCA: sklep: test Sklepu", czas=60) and
+           q1.czekaj(r"K1-INSTALATOR: aktualizacja przez sieć: działa 0\.0\.1, czeka 0\.0\.0, do pobrania 0\.0\.0", czas=300))
+q1.sprawdz("faza 1 (sesja): dysk sesji strefy próbnej w skarbcu — uruchomienie 1",
+           q1.czekaj(r"K1-GOSC: dysk: uruchomienie 1", czas=600) and
+           q1.czekaj(r"K1-TEST: opis ekranu dla testów: start", czas=120))
+
+# Files: a note saved in Dokumenty › Notatki
+q1.klik_w("Pasek", "Notatki", czas=60)
+q1.czekaj(r"K1-EKRAN: okno (\d+) \(notatki\)", czas=60)
+q1.czekaj_na_element("Notatki", "Zamknij", "przycisk", czas=60)
+q1.pisz("b", "e", "t", "a", "spc", "p", "o", "w", "r", "o", "t")
+q1.sprawdz("faza 1 (pliki): notatka zapisana w skarbcu (11 znaków)",
+           q1.czekaj(r"K1-NOTATKI: zapisano notatkę \(11 znaków\)", czas=60))
+n_not = q1.ile(KONIEC_NOT)
+q1.klik_w("Notatki", "Zamknij", "przycisk")
+q1.czekaj(KONIEC_NOT, od=n_not, czas=30)
+
+# Settings: dark theme (K1U5), browser session switch (K1Z2), Beta branch (K1S2)
+q1.sprawdz("faza 1 (ustawienia): ciemny motyw zapisany w skarbcu",
+           otworz_ustawienia(q1, "Wygląd") and
+           q1.klik_w("Ustawienia", "Ciemny", "zakladka") is not None and
+           q1.czekaj(r"K1-EKRAN: ustawienie 1=1", czas=60))
+q1.sprawdz("faza 1 (sesja): ustawienie sesji przeglądarki zapisane (Mikrofon sesji Ogólnej)",
+           otworz_ustawienia(q1, "Przeglądarka") and
+           q1.klik_w("Ustawienia", "Mikrofon 2", "przycisk") is not None and
+           q1.czekaj(r"K1-NADZORCA: strefa 2: mikrofon włączony", czas=60))
+otworz_ustawienia(q1, "Aktualizacje")
+q1.czekaj_na_element("Ustawienia", "Gałąź aktualizacji", "pole", czas=60)
+if galaz == "glowna":
+    q1.klik_w("Ustawienia", "Gałąź aktualizacji", "pole")
+    q1.klik_w("Ustawienia", "Beta", "wiersz")
+    q1.klik_w("Ustawienia", "Przełącz na Betę", "przycisk")
+    q1.sprawdz("faza 1 (ustawienia): przełączenie na gałąź Beta (zapis K1S2 w skarbcu)",
+               q1.czekaj(r"K1-NADZORCA: aktualizacja: K1 słucha teraz gałęzi Beta", czas=60))
+else:
+    q1.sprawdz("faza 1 (ustawienia): budowa Beta startuje na gałęzi Beta",
+               q1.czekaj(r"K1-USTAWIENIA: aktualizacje: sieć — .*gałąź Beta", czas=60))
+n_ust = q1.ile(KONIEC_UST)
+q1.klik_w("Ustawienia", "Zamknij", "przycisk")
+q1.czekaj(KONIEC_UST, od=n_ust, czas=30)
+
+# Sklep on Beta: Beta catalog, install and run the test application
+q1.sprawdz("faza 1 (Sklep): katalog Sklepu Bety spod k1-galaz-beta przyjęty",
+           otworz_sklep(q1) and
+           q1.czekaj(r"K1-NADZORCA: sklep: katalog przyjęty", czas=900) and
+           "/download/k1-galaz-beta/k1-sklep.bin" in dane["zapytania"])
+q1.klik_w("Sklep", "Aplikacja próbna", czas=120)
+q1.klik_w("Sklep", "Zainstaluj", czas=120)
+q1.sprawdz("faza 1 (Sklep): obraz aplikacji próbnej pobrany i zapisany w skarbcu",
+           q1.czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — obraz zainstalowany w skarbcu", czas=limit * 0.25) and
+           q1.czekaj_na_element("Sklep", "Otwórz", czas=60) is not None)
+n_okno = q1.ile(OKNO_STREFY)
+q1.klik_w("Sklep", "Otwórz", czas=120)
+o1 = q1.czekaj(OKNO_STREFY, od=n_okno, czas=600)
+q1.sprawdz("faza 1 (Sklep): aplikacja próbna uruchamia się na Becie (drzewo dm-verity i warstwa)",
+           q1.czekaj(DRZEWO, czas=300) and
+           q1.czekaj(r"K1-GOSC: warstwa aplikacji nałożona na obraz bazowy", czas=300) and
+           o1 is not None and zamknij_strefe(q1, o1))
+n_skl = q1.ile(KONIEC_SKL)
+q1.klik_w("Sklep", "Zamknij", "przycisk")
+q1.czekaj(KONIEC_SKL, od=n_skl, czas=30)
+
+# Return update on Beta (Z2): Beta announcement pointing to Main's package of `wersja` (> 0.0.1)
+n_ogl = q1.ile(OK_OGL)
+dane["powrot_gotowy"] = True
+otworz_ustawienia(q1, "Aktualizacje")
+for _ in range(3):
+    if q1.ile(OK_OGL) > n_ogl:
+        break
+    if q1.czekaj_na_element("Ustawienia", "Sprawdź teraz", "przycisk", czas=120) is not None:
+        q1.klik_w("Ustawienia", "Sprawdź teraz", "przycisk")
+    if q1.czekaj(OK_OGL, od=n_ogl, czas=900):
+        break
+q1.sprawdz("faza 1 (aktualizacja powrotu): ogłoszenie Bety i paczka z kodem Głównej pobrane, zwłoka minęła",
+           q1.ile(OK_OGL) > n_ogl and
+           "/download/k1-galaz-beta/k1-ogloszenie2.bin" in dane["zapytania"] and
+           q1.czekaj(rf"K1-INSTALATOR: gotowe: {re.escape(wersja)} czeka w poczekalni", czas=1200) and
+           q1.czekaj(rf"K1-INSTALATOR: {re.escape(wersja)}: wydanie wciąż jest najnowsze", czas=900))
+ok_w = q1.czekaj(r"K1-GUI: okienko \(jest nowa wersja\): Zainstaluj (\d+),(\d+); Później (\d+),(\d+)", czas=120)
+q1.sprawdz("faza 1 (aktualizacja powrotu): okienko „Jest nowa wersja K1” i instalacja do miejsca B", ok_w is not None)
+if ok_w:
+    q1.zrzut("1-okienko")
+    q1.klik(int(ok_w.group(1)), int(ok_w.group(2)))
+q1.sprawdz("faza 1 (aktualizacja powrotu): zapis do miejsca B i ponowne uruchomienie",
+           q1.czekaj(rf"K1-INSTALATOR: gotowe: {re.escape(wersja)} w miejscu b — wystartuje na próbę", czas=600) and
+           q1.czekaj(r"K1-NADZORCA: aktualizacja: nowa wersja zapisana — uruchamiam ponownie", czas=60))
+t1 = q1.tekst()
+q1.sprawdz("faza 1: w logu K1 żadnego adresu (niezmiennik 8)", "10.0.2.2" not in t1 and "github" not in t1.lower())
+q1.czysty_log()
+q1.czekaj(r"K1-INIT: (wyłączam|uruchamiam ponownie)", czas=120)
+q1.monitor("quit")
+
+env = czytaj(dysk, MIB + GENV, 1024).decode("ascii", "replace")
+man_b = czytaj(dysk, MIB + SLOT_B + MAN, 48)
+znak_p = czytaj(dysk, MIB + POCZ, 4)
+q1.sprawdz("dysk po aktualizacji: grubenv k1_nowy=b, manifest miejsca B z wyższym numerem, poczekalnia pusta",
+           "k1_nowy=b" in env and man_b[:4] == b"K1M1" and man_b[24:24 + len(wersja)] == wersja.encode() and znak_p != b"K1W1",
+           f"{env.split(chr(10))[1:5]} {man_b[24:40]}")
+
+# Simulate GRUB + rozruch.c confirming slot B (higher version, Main's code) while K1-DANE stays untouched
+with open(dysk, "r+b") as p:
+    p.seek(MIB + GENV); p.write(grubenv_b())
+
+# ---- Phase 2: Main's code with the higher version on the same K1-DANE — all data readable, Sklep works ----
+dane["przesun"] = 0
+dane["powrot_gotowy"] = True
+dane["beta_ogl_gotowy"] = False
+dane["sklep_beta_gotowy"] = False
+dane["sklep_glowna_gotowy"] = True
+dane["sklep_zla_galaz"] = True
+dane["zapytania"] = []
+q2 = uruchom("2")
+q2.sprawdz("faza 2 (skarbiec): otwarty istniejący magazyn z Bety (bez tworzenia nowego)",
+           q2.czekaj(r"K1-SKARBIEC: magazyn otwarty", czas=300) and "utworzono nowy magazyn" not in q2.tekst())
+q2.sprawdz("faza 2 (ustawienia): ciemny motyw wczytany ze skarbca",
+           q2.czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(tapeta 0, motyw 1,", czas=120))
+q2.sprawdz("faza 2 (sesja): sesje wczytane, dysk sesji strefy próbnej pamięta stan z Bety — uruchomienie 2",
+           q2.czekaj(r"K1-NADZORCA: sesje stref: wczytane", czas=120) and
+           q2.czekaj(r"K1-GOSC: dysk: uruchomienie 2", czas=600) and
+           q2.czekaj(r"K1-TEST: opis ekranu dla testów: start", czas=120))
+q2.sprawdz(f"faza 2 (wersja): działa wyższy numer {wersja} z miejsca B (poprzednia 0.0.1)",
+           q2.czekaj(rf"K1-INSTALATOR: aktualizacja przez sieć: działa {re.escape(wersja)}, czeka 0\.0\.0, do pobrania 0\.0\.0",
+                     czas=300))
+
+# Files: the note written on Beta is intact
+q2.klik_w("Pasek", "Notatki", czas=60)
+q2.sprawdz("faza 2 (pliki): notatka zapisana na Becie czytelna w całości (11 B)",
+           q2.czekaj(r"K1-NOTATKI: notatki wczytane: 1 \(pierwsza: 11 B\)", czas=60))
+n_not = q2.ile(KONIEC_NOT)
+q2.klik_w("Notatki", "Zamknij", "przycisk")
+q2.czekaj(KONIEC_NOT, od=n_not, czas=30)
+
+# Settings: session switch intact, branch K1S2 intact, switching back to Main works
+otworz_ustawienia(q2, "Przeglądarka")
+el_mik = q2.czekaj_na_element("Ustawienia", "Mikrofon 2", "przycisk", czas=60)
+q2.sprawdz("faza 2 (sesja): przełącznik „Mikrofon” sesji Ogólnej zachowany po powrocie",
+           el_mik is not None and (el_mik["stan"] & 1) != 0, str(el_mik))
+otworz_ustawienia(q2, "Aktualizacje")
+q2.sprawdz("faza 2 (ustawienia): gałąź Beta (K1S2) wczytana ze skarbca",
+           q2.czekaj(r"K1-USTAWIENIA: aktualizacje: sieć — .*gałąź Beta", czas=60) and
+           q2.czekaj_na_element("Ustawienia", "Gałąź aktualizacji", "pole", czas=60) is not None)
+n_ogl = q2.ile(OK_OGL)
+n_gl = q2.ile(r"K1-NADZORCA: aktualizacja: K1 słucha teraz gałęzi Głównej")
+n_ng = q2.ile(r"K1-USTAWIENIA: aktualizacje: sieć — najnowsza .*gałąź Główna")
+n_kat = q2.ile(r"K1-NADZORCA: sklep: katalog przyjęty")
+q2.wybierz_z_listy("Ustawienia", "Gałąź aktualizacji", "Główna")
+q2.sprawdz("faza 2 (powrót na Główną): zmiana listą bez pytania, ogłoszenie Głównej spod latest przyjęte",
+           q2.element("Ustawienia", "Przełącz na Betę") is None and
+           q2.czekaj(r"K1-NADZORCA: aktualizacja: K1 słucha teraz gałęzi Głównej", od=n_gl, czas=60) and
+           q2.czekaj(OK_OGL, od=n_ogl, czas=900) and
+           q2.czekaj(r"K1-USTAWIENIA: aktualizacje: sieć — najnowsza .*gałąź Główna", od=n_ng, czas=900) and
+           "/latest/download/k1-ogloszenie2.bin" in dane["zapytania"])
+n_ust = q2.ile(KONIEC_UST)
+q2.klik_w("Ustawienia", "Zamknij", "przycisk")
+q2.czekaj(KONIEC_UST, od=n_ust, czas=30)
+
+# Sklep on Main: Beta catalog refused under latest (negative), Main catalog accepted, Beta-installed app still runs
+otworz_sklep(q2)
+q2.sprawdz("faza 2 (Sklep, NEGATYWNE): na gałęzi Głównej katalog z flagą Beta pod latest odrzucony",
+           q2.czekaj(r"K1-INSTALATOR: katalog Sklepu: gałęzi Beta — K1 słucha gałęzi Głównej, nie biorę go", czas=900))
+q2.sprawdz("faza 2 (Sklep): katalog Głównej przyjęty — aplikacja zainstalowana na Becie aktualna",
+           q2.czekaj(r"K1-NADZORCA: sklep: katalog przyjęty", od=n_kat, czas=900) and
+           q2.czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — zainstalowany obraz jest aktualny", czas=30) and
+           "/latest/download/k1-sklep.bin" in dane["zapytania"])
+q2.klik_w("Sklep", "Aplikacja próbna", czas=120)
+q2.sprawdz("faza 2 (Sklep): aplikacja z Bety gotowa do otwarcia (bez ponownej instalacji)",
+           q2.czekaj_na_element("Sklep", "Otwórz", czas=60) is not None)
+n_okno = q2.ile(OKNO_STREFY)
+q2.klik_w("Sklep", "Otwórz", czas=120)
+o2 = q2.czekaj(OKNO_STREFY, od=n_okno, czas=600)
+if o2:
+    q2.zrzut("2-sklep-dziala")
+q2.sprawdz("faza 2 (Sklep): aplikacja zainstalowana na Becie otwiera się po powrocie (dm-verity, warstwa)",
+           q2.czekaj(DRZEWO, czas=300) and
+           q2.czekaj(r"K1-GOSC: warstwa aplikacji nałożona na obraz bazowy", czas=300) and
+           o2 is not None and zamknij_strefe(q2, o2))
+
+t2 = q2.tekst()
+q2.sprawdz("faza 2 (NEGATYWNE): jedno źródło wydań — żadnego pytania poza nim", dane["poza"] == 0, dane["poza"])
+q2.sprawdz("faza 2: w logu K1 żadnego adresu (niezmiennik 8)", "10.0.2.2" not in t2 and "github" not in t2.lower())
+q2.czysty_log()
+q1.wyniki += q2.wyniki
+q2.monitor("quit")
+q1.koniec(wylacz=False)
+PY
+
+echo "[k1] test powrotu z Bety (0.22.0 krok 8, ADR 0090 Z1): pliki, ustawienia, sesja, Sklep i aktualizacja do Głównej"
+K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/powrot.py" "$K1_REPO" "$TESTY" "$CZAS" "$CMDLINE" "$DYSK" "$ZNAK" \
+    "$PACZKA" "$OGL_GLOWNA" "$OGL_BETA" "$KAT_GLOWNA" "$KAT_BETA" "$OBRAZ" "$LINIA" "$K1_WERSJA" "$K1_GALAZ" $EMULACJA
+r=$?
+rm -f "$DYSK" "$TESTY"/powrot-klucz.pem
+if [ $r -eq 0 ]; then info "powrót z Bety: wszystko zaliczone (logi: $TESTY/powrot-*.log)"; else echo "[k1] powrót z Bety: BŁĄD (logi: $TESTY/powrot-*.log)"; fi
+exit $r
