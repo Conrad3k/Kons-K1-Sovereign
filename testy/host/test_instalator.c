@@ -13,7 +13,7 @@
 #include <unistd.h>
 
 #include "dyski.h"
-#include "gpt.h"
+#include "k1_gpt.h"
 #include "k1_komunikat.h"
 #include "k1_test_host.h"
 

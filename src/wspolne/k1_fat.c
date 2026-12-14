@@ -1,12 +1,12 @@
-/* K1 czytnik — the FAT file system of a USB stick, read only (0.8.0 step 3, ADR 0031). See fat.h.
+/* K1 — the FAT file system of a USB stick, read only (0.8.0 step 3, ADR 0031; shared by czytnik and instalator). See k1_fat.h.
  * Sources of the rules: Microsoft "FAT32 File System Specification" (1.03): the boot sector fields, the FAT type from
  * the number of clusters (< 4085 FAT12, < 65525 FAT16), the end-of-chain values, the long name entries and their
  * checksum; Linux (fs/fat/inode.c): FAT32 is what has BPB_FATSz16 == 0 (here also BPB_RootEntCnt == 0), whatever
- * the number of clusters. Part of czytnik. */
+ * the number of clusters. */
 #include <string.h>
 
-#include "fat.h"
 #include "k1_bajty.h"
+#include "k1_fat.h"
 
 #define WPIS 32
 #define ATR_UKRYTY 0x02

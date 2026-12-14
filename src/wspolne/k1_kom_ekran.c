@@ -4,7 +4,7 @@
 #include "k1_dzwiek.h"
 #include "k1_opis.h"
 #include "k1_schowek.h"
-#include "k1_skala.h"
+#include "k1_skala_auto.h"
 #include "k1_uslugi.h"
 
 static int powierzchnia(uint32_t obiekt)

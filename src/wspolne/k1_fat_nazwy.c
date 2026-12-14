@@ -3,11 +3,11 @@
  * the same table skarbiec checks, 0.8.2 step 2): what a name cannot hold becomes "_" (control and invisible
  * characters, \ / : * ? " < > |, text-direction marks, broken UTF-16), a letter + a mark becomes one letter, no spaces
  * at the edges; a name over 127 bytes keeps its extension; a name with nothing before its extension ("    .jpg")
- * becomes "Plik.jpg" — not a hidden ".jpg". Part of czytnik (fat.h). */
+ * becomes "Plik.jpg" — not a hidden ".jpg". Shared FAT reader (k1_fat.h). */
 #include <stdio.h>
 #include <string.h>
 
-#include "fat.h"
+#include "k1_fat.h"
 
 #define ZAMIENNIK '_'
 

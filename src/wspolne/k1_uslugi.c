@@ -4,8 +4,8 @@
 
 #include <stddef.h>
 
+#include "k1_ikony.h"
 #include "k1_komunikat.h"
-#include "k1_rysuj.h"
 
 #define X_S(n, profil, uid, program, nazwa, ...) [profil] = { program, nazwa },
 #define X_A(n, apl, profil, uid, program, tag, tytul, ...) [profil] = { program, tytul },

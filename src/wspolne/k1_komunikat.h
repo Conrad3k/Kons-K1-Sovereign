@@ -809,6 +809,7 @@ enum k1_wifi_zdarzenie {
 };
 
 #define K1_ZEGAR_SKOK_MAKS (200LL * 366 * 86400) /* ZEGAR_PRZESUNIETY: seconds */
+#define K1_WYLACZANIE_OBIEG 1.5                  /* K1_KOM_WYLACZANIE: seconds for one round of the dots */
 
 /* Surfaces */
 #define K1_POW_MAKS 8         /* surfaces per client */

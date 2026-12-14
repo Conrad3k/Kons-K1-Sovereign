@@ -11,7 +11,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "gpt.h"
+#include "k1_gpt.h"
 #include "gpt_czytaj.h"
 #include "gpt_obok.h"
 #include "k1_bajty.h"

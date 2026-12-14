@@ -29,7 +29,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "gpt.h"
+#include "k1_gpt.h"
 #include "raport.h"
 #include "k1_kanal.h"
 #include "k1_klatka.h"

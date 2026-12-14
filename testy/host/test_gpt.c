@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "gpt.h"
+#include "k1_gpt.h"
 #include "gpt_czytaj.h"
 #include "k1_bajty.h"
 #include "k1_mapa.h"

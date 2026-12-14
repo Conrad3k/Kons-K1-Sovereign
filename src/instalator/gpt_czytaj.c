@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include "gpt.h"
+#include "k1_gpt.h"
 #include "k1_bajty.h"
 
 #define CZESCI_MAKS 255                 /* used entries K1 can number (k1_mapa_czesc.nr) */

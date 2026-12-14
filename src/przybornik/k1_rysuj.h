@@ -17,6 +17,7 @@
 
 #include "k1_czcionka.h"
 #include "k1_grafika.h"
+#include "k1_ikony.h"
 
 /* 0xRRGGBB + alpha 0..255 → premultiplied ARGB. */
 uint32_t k1_kolor(uint32_t rgb, uint32_t alfa);
@@ -53,51 +54,6 @@ size_t k1_utf8_znaki(const char *s, size_t n);
  * for Backspace (k1_utf8_poczatek(s, dl - 1)) and for cutting text without splitting a character. */
 size_t k1_utf8_poczatek(const char *s, size_t p);
 
-/* Line icons drawn on a 24×24 grid scaled to `rozmiar` px, stroke 1.5 (at 24 px). */
-enum k1_ikona {
-    K1_IK_ZEGAR = 1,
-    K1_IK_NOTATKI,
-    K1_IK_USTAWIENIA,
-    K1_IK_GLOSNIK,
-    K1_IK_ZASILANIE,
-    K1_IK_RESTART,
-    K1_IK_ZAMKNIJ,
-    K1_IK_MINIMALIZUJ,
-    K1_IK_KLODKA,
-    K1_IK_INFO,
-    K1_IK_MYSZ,
-    K1_IK_WYGLAD,
-    K1_IK_ZASOBY,
-    K1_IK_EKRAN,
-    K1_IK_BATERIA,
-    K1_IK_DYSK, /* Instalator */
-    K1_IK_KALKULATOR,
-    /* 0.8.0 Pliki (ADR 0029) */
-    K1_IK_FOLDER,
-    K1_IK_PLIK,
-    K1_IK_OBRAZ,
-    K1_IK_KOSZ,
-    K1_IK_KOSZ_PELNY,
-    K1_IK_MUZYKA,
-    K1_IK_WIDEO,
-    K1_IK_POBRANE,
-    K1_IK_W_GORE,
-    /* 0.9.0 step 7: the network */
-    K1_IK_SIEC,           /* a network plug with its cable (connected; Ustawienia → Sieć) */
-    K1_IK_SIEC_BEZ_KABLA, /* the plug alone */
-    K1_IK_WIFI,
-    K1_IK_PRZEGLADARKA, /* 0.10.0 step 2 (D1: icon A): a globe — the browser in its zone */
-    K1_IK_AKTUALIZACJE, /* 0.10.5 step 1 (D1: icon B, turned down): an arrow down in a circle — Ustawienia → Aktualizacje */
-    K1_IK_MAKSYMALIZUJ, /* 0.10.5 step 4 (D8): a square — the frame of a zone's window */
-    K1_IK_PRZYWROC,     /* two squares: a maximized window back to its size */
-    K1_IK_KARTA,        /* 0.10.9 step 6 (D7, the owner's choice: a chip) — a zone draws with the card (its frame's mark) */
-    K1_IK_GLOSNIK_CICHO,     /* 0.12.0 step 1: the speaker with one wave (the volume under 50 %) */
-    K1_IK_GLOSNIK_WYCISZONY, /* the speaker with a × (muted, or the volume 0) */
-    K1_IK_MIKROFON,          /* 0.13.5 step 1 (D2: A): a microphone on its stand — the sign "mikrofon włączony" */
-    K1_IK_MIKROFON_WYCISZONY, /* the microphone crossed out (muted) */
-    K1_IK_SKLEP,             /* 0.14.0 step 2a: a bag — the Sklep */
-    K1_IK_DISCORD,           /* 0.14.0 step 3 (D4, the owner: Discord's own logo) — a filled face with its eyes cut out */
-};
 void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozmiar, uint32_t kolor);
 /* An application from the Sklep (the owner, 2026-12-03: "kolorowa wszędzie"): its sign in white on a circle of diameter
  * `srednica` at (x, y) in `kolo` (its zone's colour) — in the Sklep, the Start menu, on the bar and the desktop. */
