@@ -40,14 +40,13 @@ Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
 | ------          | ---------------     |
 | K1              | Aktywny rozwój      |
 
-
 ## Aktualizacje to Fundament Bezpieczeństwa
 
 Przeprowadzamy je automatycznie, gdy tylko pojawi się nowe stabilne wydanie zarówno Jądra Linuxa, jak i wbudowanej przeglądarki Firefox - za pomocą robota. Równolegle, K1 jest testowany pod kątem luk w kodzie własnym jak i kolejnych sposobów izolacji wrażliwych danych użytkownika. 
 
 ## Etap Rozwoju i Dalsza Wizja
 
-K1 znajduje się obecnie w finalnej fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0. Dodawane są też ostatnie funkcje. Po wydaniu, aktualizacje zabezpieczeń będą dostarczane zarówno w sposób automatyczny przez wbudowanego Robota (Jądro, Przeglądarka), jak i przez twórców projektu. 
+K1 znajduje się obecnie w fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0. Dodawane są też nowe funkcje. Projekt stoi już na solidnych fundamentach i jest już po kilku niezależnych audytach, jednakże wciąż nie została jeszcze wdrożona pełna funkcjonalność i kompatybilność, której użytkownik oczekuje od nowoczesnego systemu operacyjnego. 
 
 Zakończenie wsparcia dla systemu nie ma obecnie planowanej daty. Chcemy wspierać i rozwijać go w jak najdłuższym horyzoncie czasowym, a jeśli się to zmieni, poinformujemy użytowników zarówno w repozytorium, jak i komunikatem w samym K1. 
 
