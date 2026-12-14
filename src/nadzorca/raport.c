@@ -74,14 +74,10 @@ static size_t tresc(char *b, size_t n)
                        l.d[i].dane[0] ? ", K1-DANE" : "");
         p = raport_dopisz(b, n, p, "Pendrive'y z K1: %d\r\n", l.zrodel);
     }
-    p = raport_sprzet(b, n, p); /* 0.14.8 step 1d */
+    p = raport_sprzet(b, n, p);
     p = raport_dopisz(b, n, p, "\r\nOstatnie wpisy logu tego startu:\r\n");
-    if (p + 1 < n) {
-        size_t m = logi_ostatnie(b + p, n - p - 1), j, k = p;
-        for (j = 0; j < m; j++) /* the log's '\n' as it is: Windows' Notatnik reads both since 2018 */
-            b[k++] = b[p + j];
-        p = k;
-    }
+    if (p + 1 < n)
+        p += logi_ostatnie(b + p, n - p - 1); /* the log's '\n' as it is: Windows' Notatnik reads both since 2018 */
     return p;
 }
 

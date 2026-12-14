@@ -22,7 +22,7 @@
 /* 0xRRGGBB + alpha 0..255 → premultiplied ARGB. */
 uint32_t k1_kolor(uint32_t rgb, uint32_t alfa);
 
-void k1_wyczysc(struct k1_obraz *o, uint32_t kolor); /* set every pixel */
+void k1_wyczysc(struct k1_obraz *o, uint32_t kolor);
 /* Blend `kolor` over a rectangle / rounded rectangle (radius r) / its outline (width g). */
 void k1_prostokat(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t kolor);
 void k1_tlo_hasla(struct k1_obraz *o); /* 0.21.5: the password screen's background, the whole image */

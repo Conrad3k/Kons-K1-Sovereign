@@ -10,8 +10,8 @@
 #define X_S(n, profil, uid, program, nazwa, ...) [profil] = { program, nazwa },
 #define X_A(n, apl, profil, uid, program, tag, tytul, ...) [profil] = { program, tytul },
 #define X_Z(n, nr, profil, uid, obraz, tytul, ...) [profil] = { "strefa", tytul },
-#define X_F(n, nr, ...) [K1_PROFIL_FILMY + nr] = { "filmy", "Dekoder filmów" }, /* 0.10.9 step 2 */
-#define X_P(n, nr, ...) [K1_PROFIL_POSREDNIK + nr] = { "posrednik", "Pośrednik grafiki" }, /* 0.10.9 step 5 */
+#define X_F(n, nr, ...) [K1_PROFIL_FILMY + nr] = { "filmy", "Dekoder filmów" },
+#define X_P(n, nr, ...) [K1_PROFIL_POSREDNIK + nr] = { "posrednik", "Pośrednik grafiki" },
 static const struct {
     const char *program, *nazwa;
 } profile[K1_PROFIL_MAKS + 1] = { K1_SYSTEM(X_S) K1_APLIKACJE(X_A) K1_STREFY(X_Z) K1_STREFY(X_F)

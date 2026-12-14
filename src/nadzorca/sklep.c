@@ -313,7 +313,7 @@ static void wynik(int32_t b)
         } else {
             sk.kawalek++;
             sk.w_buforze = 0;
-            sklep_czytaj = sk.pobrane; /* the next bytes */
+            sklep_czytaj = sk.pobrane;
         }
     }
 }

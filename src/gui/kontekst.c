@@ -251,7 +251,7 @@ void rysuj_kontekst(void)
     if (o == NULL)
         return;
     k1_el_od_nowa(&kontekst, cel == K_WLASNE && wlasne->nazwa ? wlasne->nazwa : cel == K_WLASNE || cel == K_OKIENKO ? "Okienko"
-                                                                                                      : "Menu"); /* 0.10.2 step 2 */
+                                                                                                      : "Menu");
     k1_wyczysc(o, 0);
     if (cel == K_WLASNE)
         wlasne->rysuj(o, m, gx - ox, gy - oy);
@@ -336,7 +336,7 @@ static void wykonaj(const struct k1_menu_poz *p)
             k1_wyslij(&k, ust[i - 1]);
         plik_otworz_w(klucz, arg);
         return;
-    case K1_MA_DO_SESJI: /* 0.11.0 step 3 */
+    case K1_MA_DO_SESJI:
     case K1_MA_W_SESJI: plik_do_sesji(klucz, arg, akcja == K1_MA_W_SESJI); return;
     case K1_MA_POKAZ: plik_pokaz(klucz, K1_PLIKI_MIEJSCE); return;
     case K1_MA_NAZWA: plik_pokaz(klucz, K1_PLIKI_NAZWA); return;

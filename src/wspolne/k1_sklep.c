@@ -7,14 +7,6 @@
 #include "k1_komunikat.h"
 #include "k1_ogloszenie.h"
 
-static int zera(const uint8_t *b, size_t od, size_t do_)
-{
-    for (; od < do_; od++)
-        if (b[od] != 0)
-            return 0;
-    return 1;
-}
-
 /* One entry's rules (both ways): its number after the one before, a line K1 reads as an image line with nothing after
  * it in a slot (an image in skarbiec stands alone), no NUL inside. */
 static int wpis_dobry(struct k1_sklep_wpis *w, uint32_t poprzedni)
@@ -41,7 +33,7 @@ int k1_sklep_czytaj(const uint8_t *b, size_t n, struct k1_sklep *s)
     s->flagi = k1_c32(b + 68);
     if (s->wersja == 0 || s->wersja > 0xffffffu || s->n > K1_SKLEP_MAKS || s->podpisano == 0 ||
         (s->flagi & ~K1_SKLEP_FLAGI) != 0 || s->dl != K1_SKLEP_NAGLOWEK + s->n * K1_SKLEP_WPIS ||
-        (size_t)s->dl + 64 != n || !zera(b, 72, K1_SKLEP_NAGLOWEK))
+        (size_t)s->dl + 64 != n || !k1_same_zera(b + 72, K1_SKLEP_NAGLOWEK - 72))
         goto zle;
     for (i = 0; i < s->n; i++) {
         const uint8_t *p = b + K1_SKLEP_NAGLOWEK + (size_t)i * K1_SKLEP_WPIS;
@@ -51,7 +43,7 @@ int k1_sklep_czytaj(const uint8_t *b, size_t n, struct k1_sklep *s)
         if (w->dl == 0 || w->dl > K1_SKLEP_LINIA_MAKS)
             goto zle;
         memcpy(w->linia, p + 8, w->dl);
-        if (!wpis_dobry(w, i > 0 ? s->w[i - 1].nr : 0) || !zera(p, 8 + w->dl, K1_SKLEP_WPIS))
+        if (!wpis_dobry(w, i > 0 ? s->w[i - 1].nr : 0) || !k1_same_zera(p + 8 + w->dl, K1_SKLEP_WPIS - 8 - w->dl))
             goto zle;
     }
     return 0;

@@ -83,7 +83,7 @@ static int sesje(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
     }
     case K1_KOM_STREFA_TRWALOSC:
         return kier == K1_KIER_DO_NADZORCY && strefa(k->obiekt) && w(k->a, K1_JEDNORAZOWA, K1_STALA) && zera(k, 1);
-    case K1_KOM_STREFY_GRAFIKA: /* 0.10.9 step 6 */
+    case K1_KOM_STREFY_GRAFIKA:
         return (kier == K1_KIER_OD_NADZORCY || kier == K1_KIER_STEROWANIE) && k->obiekt == 0 &&
                (k->a & ~STREFY_BITY) == 0 && (k->b & ~STREFY_BITY) == 0 && (k->c & ~STREFY_BITY) == 0 && zera(k, 3);
     case K1_KOM_STREFA_GRAFIKA: /* b: which switch (0.13.5 step 2: the microphone) */
@@ -137,12 +137,12 @@ int k1_kom_sprawdz_strefa(const struct k1_komunikat *k, enum k1_kanal_kierunek k
     case K1_KOM_STREFA_BALON:
         return (kier == K1_KIER_OD_NADZORCY || kier == K1_KIER_DO_NADZORCY) && strefa(k->obiekt) &&
                w(k->a, 0, K1_STREFA_PAMIEC_MAKS) && zera(k, 1);
-    case K1_KOM_STREFA_ZAMYKA: /* 0.10.2 step 1 */
-    case K1_KOM_STREFA_OBRAZ_W_OKNIE: /* 0.14.0 step 2b */
+    case K1_KOM_STREFA_ZAMYKA:
+    case K1_KOM_STREFA_OBRAZ_W_OKNIE:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && zera(k, 0);
     case K1_KOM_STREFA_ZAMKNIJ:
         return kier == K1_KIER_OD_NADZORCY && strefa(k->obiekt) && zera(k, 0);
-    case K1_KOM_STREFA_FOKUS: /* 0.10.1 step 3 */
+    case K1_KOM_STREFA_FOKUS:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_STREFY_MAKS) && zera(k, 1);
     case K1_KOM_STREFA_PRZYDZIAL:
         return kier == K1_KIER_OD_NADZORCY && strefa(k->obiekt) && w(k->a, 0, K1_STREFA_PAMIEC_MAKS) &&

@@ -273,7 +273,7 @@ static void miejsca(struct k1_obraz *o, const struct k1_motyw *m)
         const char *nazwa = pendrive ? "Pendrive" : kosz ? "Kosz" : t[i].nazwa;
         k1_ikona(o, ik, 18, (float)y + 6, 18, k1_kolor(wybrane ? m->tekst : m->tekst2, 255));
         k1_tekst(o, wybrane ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 20, nazwa, k1_kolor(wybrane ? m->tekst : m->tekst2, 255), 0);
-        k1_el(K1_EL_ZAKLADKA, nazwa, 8, y, BOK - 16, NAV_WIERSZ - 4, wybrane ? K1_EL_WYBRANY : 0); /* 0.10.7 step 3 */
+        k1_el(K1_EL_ZAKLADKA, nazwa, 8, y, BOK - 16, NAV_WIERSZ - 4, wybrane ? K1_EL_WYBRANY : 0);
     }
     k1_prostokat(o, 18, KOSZ_Y - 8, BOK - 36, 1, k1_kolor(m->tekst, 20));
     k1_prostokat(o, BOK, K1_OKNO_TYTUL + 8, 1, apl.wys - K1_OKNO_TYTUL - 16, k1_kolor(m->tekst, 20));

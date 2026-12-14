@@ -189,10 +189,10 @@ int k1_dzw_gniazdo_mikrofonu(const char *nazwa);
 #define K1_DZW_ZAPIS_BAJTY (K1_DZW_ZAPIS_G4_BAJTY + 2)
 struct k1_dzw_zapamietane {
     int glosnosc[K1_DZW_WYJSCIE_MAKS + 1], wyciszone[K1_DZW_WYJSCIE_MAKS + 1]; /* by output; [BRAK] unused */
-    int8_t korektor[K1_DZW_WYJSCIE_MAKS + 1][K1_KOR_PASMA_N];                    /* 0.12.3 step 2 */
-    struct k1_prz_scena scena[K1_DZW_WYJSCIE_MAKS + 1];                         /* 0.12.3 step 3 */
+    int8_t korektor[K1_DZW_WYJSCIE_MAKS + 1][K1_KOR_PASMA_N];
+    struct k1_prz_scena scena[K1_DZW_WYJSCIE_MAKS + 1];
     struct k1_prz_scena wlasna[K1_DZW_WYJSCIE_MAKS + 1];                        /* step 4 (wlaczona: there is one) */
-    int mik_poziom, mik_wyciszony;                                              /* 0.13.5 */
+    int mik_poziom, mik_wyciszony;
 };
 void k1_dzw_zapamietane_domyslne(struct k1_dzw_zapamietane *z);
 size_t k1_dzw_zapamietane_zapisz(const struct k1_dzw_zapamietane *z, uint8_t *buf); /* K1_DZW_ZAPIS_BAJTY */

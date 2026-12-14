@@ -223,8 +223,8 @@ static void usun_pow(int i)
     strefa_bufory_zwolnij(i); /* 0.10.11 step 2: its buffers of the card (off the layer first) */
     pelny_usun(i);
     rozmiar_usun(i);      /* audit 0.16.0 (B4): an outline of a window gone would draw its colour from nothing */
-    przeciaganie_usun(i); /* 0.11.0 step 4 */
-    schowek_usun(i);      /* step 5 */
+    przeciaganie_usun(i);
+    schowek_usun(i);
     p->uzyta = 0;
     if (s.pod == i)
         s.pod = -1;
@@ -427,11 +427,11 @@ static void komunikat(int kl, const struct k1_komunikat *m, int fd)
             { odrzuc(kl, "minimalizacja tylko okien"); return; }
         { minimalizuj(i); return; }
     case K1_KOM_USUN: { usun_pow(i); return; }
-    case K1_KOM_PRZECIAGANIE: case K1_KOM_PRZECIAGANIE_CEL: /* 0.11.0 step 4 */
+    case K1_KOM_PRZECIAGANIE: case K1_KOM_PRZECIAGANIE_CEL:
         { przeciaganie_komunikat(kl, i, m); return; }
-    case K1_KOM_SCHOWEK_USTAW: case K1_KOM_SCHOWEK_DAJ: /* step 5 */
+    case K1_KOM_SCHOWEK_USTAW: case K1_KOM_SCHOWEK_DAJ:
         { schowek_komunikat(kl, i, m, fd); return; }
-    case K1_KOM_PELNY_EKRAN: /* 0.11.0 step 1 */
+    case K1_KOM_PELNY_EKRAN:
         if (!okno_strefy(&s.p[i]))
             { odrzuc(kl, "pełny ekran tylko dla okna strefy"); return; }
         { pelny_prosba(i, m->a); return; }

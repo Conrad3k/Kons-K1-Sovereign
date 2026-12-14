@@ -217,7 +217,7 @@ void sesje_prosba(const struct k1_komunikat *k, int z_testu)
     if (k->typ == K1_KOM_STREFA_TRWALOSC) {
         ses[nr].trwalosc = k->a;
         k1_log(TAG, "strefa %d: %s (od następnego otwarcia)", nr, k->a == K1_STALA ? "pamięta" : "zapomina");
-    } else if (k->typ == K1_KOM_STREFA_GRAFIKA && k->b == K1_PRZEL_MIKROFON) { /* 0.13.5 step 2 */
+    } else if (k->typ == K1_KOM_STREFA_GRAFIKA && k->b == K1_PRZEL_MIKROFON) {
         ses[nr].mikrofon = k->a;
         k1_log(TAG, "strefa %d: mikrofon %s (od następnego otwarcia)", nr, k->a ? "włączony" : "wyłączony");
     } else if (k->typ == K1_KOM_STREFA_GRAFIKA) {

@@ -53,34 +53,35 @@
  * X(NAME, application number, profile, UID, program (= directory src/aplikacje/<program>), log tag,
  *   title, description in the Start menu, icon (K1_IK_<icon>), on the bottom bar and the desktop at the first start —
  *   the owner moves them later, 0.7.5; -1: a window of K1 itself, never in the Start menu, ADR 0030 —,
- *   its channels from nadzorca from fd 4 (fd 3 is its channel to ekran; KANAL_* in src/nadzorca/kanaly.h)).
+ *   its channels from nadzorca from fd 4 (fd 3 is its channel to ekran; KANAL_* in src/nadzorca/kanaly.h),
+ *   its memory limit in MiB (cgroup; 32 MiB by default — Podgląd 96, Muzyka 64)).
  *   The numbers never change (the profile is the owner of the application's data in skarbiec); a new application
  *   takes the next ones. Applications start on request of gui and are not restarted (the user starts them again). */
 #define K1_APLIKACJE(X)                                                                                         \
     /* 0.20.5: skarbiec keeps the city of its second clock (K1_OB_MIASTO) */                                    \
-    X(ZEGAR, 1, 4, 200, "zegar", "K1-ZEGAR", "Zegar", "Godzina i data", ZEGAR, 1, (KANAL_SKARBCA))              \
+    X(ZEGAR, 1, 4, 200, "zegar", "K1-ZEGAR", "Zegar", "Godzina i data", ZEGAR, 1, (KANAL_SKARBCA), 32)          \
     X(NOTATKI, 2, 5, 201, "notatki", "K1-NOTATKI", "Notatki", "Twoje notatki, zaszyfrowane", NOTATKI, 1,        \
-      (KANAL_SKARBCA, KANAL_PLIKU))                                                                             \
+      (KANAL_SKARBCA, KANAL_PLIKU), 32)                                                                         \
     X(USTAWIENIA, 3, 6, 202, "ustawienia", "K1-USTAWIENIA", "Ustawienia", "Wygląd, ekran, mysz, bateria, hasło", \
-      USTAWIENIA, 1, (KANAL_USTAWIEN, KANAL_SKARBCA, KANAL_DO_SIECI, KANAL_AKTUALIZACJI))                       \
-    X(ZASOBY, 4, 7, 203, "zasoby", "K1-ZASOBY", "Zasoby", "Procesor, pamięć, bateria", ZASOBY, 1, (KANAL_ZASOBOW)) \
+      USTAWIENIA, 1, (KANAL_USTAWIEN, KANAL_SKARBCA, KANAL_DO_SIECI, KANAL_AKTUALIZACJI), 32)                   \
+    X(ZASOBY, 4, 7, 203, "zasoby", "K1-ZASOBY", "Zasoby", "Procesor, pamięć, bateria", ZASOBY, 1, (KANAL_ZASOBOW), 32) \
     X(INSTALACJA, 5, 11, 204, "instalacja", "K1-INSTALACJA", "Instalator", "Instalacja na dysku, Secure Boot", \
-      DYSK, 0, (KANAL_INSTALACJI))                                                                              \
+      DYSK, 0, (KANAL_INSTALACJI), 32)                                                                          \
     X(KALKULATOR, 6, 12, 205, "kalkulator", "K1-KALKULATOR", "Kalkulator", "Działania, procenty, pamięć",          \
-      KALKULATOR, 1, ())                                                                                        \
+      KALKULATOR, 1, (), 32)                                                                                    \
     X(PLIKI, 7, 13, 206, "pliki", "K1-PLIKI", "Pliki", "Foldery, pliki i Kosz", FOLDER, 1,                       \
-      (KANAL_SKARBCA, KANAL_PLIKU, KANAL_PENDRIVE))                                                             \
+      (KANAL_SKARBCA, KANAL_PLIKU, KANAL_PENDRIVE), 32)                                                         \
     X(WYBOR, 8, 14, 207, "wybor", "K1-WYBOR", "Wybór pliku", "Okno, w którym wybierasz plik dla aplikacji", FOLDER, -1, \
-      (KANAL_SKARBCA))                                                                                          \
+      (KANAL_SKARBCA), 32)                                                                                      \
     X(PODGLAD, 9, 17, 208, "podglad", "K1-PODGLAD", "Podgląd", "Zdjęcia i obrazy", OBRAZ, 0,                    \
-      (KANAL_SKARBCA, KANAL_PLIKU, KANAL_DEKODERA))                                                             \
+      (KANAL_SKARBCA, KANAL_PLIKU, KANAL_DEKODERA), 96)                                                         \
     /* 0.14.0 step 2a (ADR 0066 pkt 5; the owner's D1: A — its own window): the applications from the Sklep, install and \
      * remove; what it knows comes from nadzorca (sklep_okno.c) — never a path, never the catalog's bytes */          \
-    X(SKLEP, 10, 26, 209, "sklep", "K1-SKLEP", "Sklep", "Aplikacje do zainstalowania", SKLEP, 0, (KANAL_SKLEPU)) \
+    X(SKLEP, 10, 26, 209, "sklep", "K1-SKLEP", "Sklep", "Aplikacje do zainstalowania", SKLEP, 0, (KANAL_SKLEPU), 32) \
     /* 0.17.5 (ADR 0084): music from the folder Muzyka — the library, playing; the files through the music decoder  \
      * (KANAL_MUZYKI: the decoder and the channel to the sound service), never a byte of them read by itself */       \
     X(MUZYKA, 11, 28, 210, "muzyka", "K1-MUZYKA", "Muzyka", "Twoja muzyka: MP3, FLAC, WAV, Ogg", MUZYKA, 0,        \
-      (KANAL_SKARBCA, KANAL_PLIKU, KANAL_MUZYKI))
+      (KANAL_SKARBCA, KANAL_PLIKU, KANAL_MUZYKI), 64)
 
 /* 0.14.0 step 1 (ADR 0066, T1): what a zone may use — one line each; a zone's row ORs the bits it has (its column
  * `zgody`). Only the row decides: an image (from the release or, from step 2, from the Sklep) never brings permissions.

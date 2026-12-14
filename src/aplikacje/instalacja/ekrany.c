@@ -52,7 +52,7 @@ static void rysuj_bez_zrodla(struct k1_obraz *o, const struct k1_motyw *m)
     };
     const char *const *t = zrodlo == 2 ? kroki_dwa : kroki_iso;
     if (zrodlo != 2 && zainstalowany()) { /* K1 runs from this disk: the card about Ustawienia (karta) */
-        k1_tekst(o, K1_CZ_TEKST, LEWO, DYSKI_Y + KARTA_H + 32, /* 0.10.10 step 1 */
+        k1_tekst(o, K1_CZ_TEKST, LEWO, DYSKI_Y + KARTA_H + 32,
                  "Instalacja od nowa: podłącz pendrive z Kons K1 i otwórz Instalator jeszcze raz.",
                  k1_kolor(m->tekst2, 255), apl.szer - 2 * LEWO);
         return;
@@ -362,7 +362,7 @@ void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     case S_SB:
         rysuj_sb(o, m);
         break;
-    case S_GDZIE: /* 0.14.8 step 2 */
+    case S_GDZIE:
         rysuj_gdzie(o, m);
         break;
     case S_OBOK:

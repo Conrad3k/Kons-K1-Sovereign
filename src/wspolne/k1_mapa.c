@@ -70,19 +70,11 @@ void k1_mapa_pytanie(struct k1_mapa *m, int n, const uint32_t *sektor, const uin
     }
 }
 
-static int zera(const uint8_t *p, size_t n)
-{
-    while (n-- > 0)
-        if (p[n] != 0)
-            return 0;
-    return 1;
-}
-
 static int czesc_dobra(const struct k1_mapa_czesc *c, const struct k1_mapa_dysk *d, uint64_t *pos, uint8_t *uzyte)
 {
     uint64_t mib = K1_MAPA_MIB / d->sektor;
-    if (!zera(c->zero, sizeof c->zero) || c->rodzaj > K1_CZ_RODZAJ_MAKS || (c->flagi & ~K1_CZ_FL_MAKS) != 0 || c->dl == 0 ||
-        c->od < *pos || c->od >= d->sektory || c->dl > d->sektory - c->od)
+    if (!k1_same_zera(c->zero, sizeof c->zero) || c->rodzaj > K1_CZ_RODZAJ_MAKS || (c->flagi & ~K1_CZ_FL_MAKS) != 0 ||
+        c->dl == 0 || c->od < *pos || c->od >= d->sektory || c->dl > d->sektory - c->od)
         return 0;
     if (c->rodzaj == K1_CZ_WOLNE) {
         if (c->nr != 0 || c->flagi != 0 || c->od % mib != 0 || c->dl % mib != 0)
@@ -113,7 +105,7 @@ static int dysk_dobry(const struct k1_mapa_dysk *d, const struct k1_mapa_dysk *p
         if (!czesc_dobra(&d->c[i], d, &pos, uzyte))
             return 0;
     for (; i < (int)K1_MAPA_CZESCI; i++) /* unused segments all zero */
-        if (!zera((const uint8_t *)&d->c[i], sizeof d->c[i]))
+        if (!k1_same_zera((const uint8_t *)&d->c[i], sizeof d->c[i]))
             return 0;
     return 1;
 }
@@ -127,7 +119,7 @@ int k1_mapa_sprawdz(const void *b, size_t dl, const struct k1_mapa *pyt, struct 
     if (m->magia != K1_MAPA_MAGIA || m->wersja != K1_MAPA_WERSJA || m->n != pyt->n || m->zero != 0)
         goto zle;
     for (i = 0; i < (int)K1_MAPA_DYSKI; i++) {
-        if (i >= m->n ? !zera((const uint8_t *)&m->d[i], sizeof m->d[i]) : !dysk_dobry(&m->d[i], &pyt->d[i]))
+        if (i >= m->n ? !k1_same_zera((const uint8_t *)&m->d[i], sizeof m->d[i]) : !dysk_dobry(&m->d[i], &pyt->d[i]))
             goto zle;
     }
     return 0;

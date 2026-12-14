@@ -383,7 +383,7 @@ static int klik_karty(int i, int z, int32_t x, int32_t y)
         return 1;
     }
     if (x >= p[P_MIKROFON].x - 10 - k1_tekst_szer(K1_CZ_MALA, MIKROFON_NAPIS) && x < p[P_MIKROFON].x + p[P_MIKROFON].w &&
-        y >= p[P_MIKROFON].y && y < p[P_MIKROFON].y + p[P_MIKROFON].h) { /* 0.13.5 step 2 */
+        y >= p[P_MIKROFON].y && y < p[P_MIKROFON].y + p[P_MIKROFON].h) {
         int g = !z_mikrofonem(z);
         k1_log(TAG, "przeglądarka: sesja %d — mikrofon %s", z, g ? "włączony" : "wyłączony");
         do_nadzorcy(k1_komunikat_nowy(K1_KOM_STREFA_GRAFIKA, (uint32_t)z, g, K1_PRZEL_MIKROFON, 0, 0, 0));

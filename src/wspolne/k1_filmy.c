@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_bajty.h"
+
 #define X_OPIS(n, nr_, nazwa_, rodz_, prof_, w_, h_, kl_, pl_, d_)                                            \
     [nr_] = { .nr = nr_, .nazwa = nazwa_, .rodzina = K1_FILMY_RODZ_##rodz_, .profil_va = prof_, .maks_w = w_,    \
               .maks_h = h_, .klatki = kl_, .plasterki = pl_, .dane = d_ },
@@ -37,14 +39,6 @@ int k1_filmy_otworz_dobre(int kodek, uint32_t w, uint32_t h, uint32_t klatki)
 static int w(int v, int lo, int hi)
 {
     return v >= lo && v <= hi;
-}
-
-static int zera(const uint8_t *p, size_t n)
-{
-    for (size_t i = 0; i < n; i++)
-        if (p[i] != 0)
-            return 0;
-    return 1;
 }
 
 /* One frame field: "none" exactly as K1_FILMY_BRAK + INVALID; otherwise a surface of the film with valid flags. A
@@ -83,7 +77,7 @@ static int obraz_h264(const struct k1_h264_obraz *o, const struct k1_filmy_film 
         return 0;
     return w(o->pic_init_qp_minus26, -26, 25) && w(o->pic_init_qs_minus26, -26, 25) &&
            w(o->chroma_qp_index_offset, -12, 12) && w(o->second_chroma_qp_index_offset, -12, 12) &&
-           zera(o->zarezerwowane, sizeof o->zarezerwowane);
+           k1_same_zera(o->zarezerwowane, sizeof o->zarezerwowane);
 }
 
 static int macierz_h264(const struct k1_h264_macierz *m)
@@ -163,7 +157,7 @@ static int naglowek(const uint8_t *p, size_t n, const struct k1_filmy_film *f, s
     memcpy(&g, p, sizeof g);
     if (g.wersja != K1_FILMY_WERSJA || g.kodek != (uint32_t)f->kodek || g.plasterki < 1 || g.plasterki > k->plasterki ||
         g.dane < 1 || g.dane > k->dane || (g.flagi & ~K1_FILMY_FL_MACIERZ) != 0 ||
-        !zera((const uint8_t *)g.zarezerwowane, sizeof g.zarezerwowane))
+        !k1_same_zera((const uint8_t *)g.zarezerwowane, sizeof g.zarezerwowane))
         return 0;
     k1_filmy_czesci(p, c);
     return (uint64_t)c->dane + g.dane == n;

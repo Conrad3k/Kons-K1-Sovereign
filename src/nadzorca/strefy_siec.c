@@ -78,7 +78,7 @@ static int gniazdo(int nr, const struct k1_komunikat *k, int *fd)
             *fd = sklep_gniazdo();
         return *fd >= 0 ? 0 : K1_STREFA_ODM_BLAD;
     }
-    if (!k1_strefa_moze(k1_strefa(nr), k->c == K1_STREFA_UDP ? K1_ZGODA_ROZMOWY /* 0.14.0 step 4 */
+    if (!k1_strefa_moze(k1_strefa(nr), k->c == K1_STREFA_UDP ? K1_ZGODA_ROZMOWY
                                                               : K1_ZGODA_INTERNET | K1_ZGODA_HOSTY)) /* step 1: its row */
         return K1_STREFA_ODM_ZGODA;
     if (!siec_dla_stref(&nasz, &prefiks, &router, &dns) || (k->c == K1_STREFA_DNS && dns == 0))

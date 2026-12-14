@@ -41,7 +41,7 @@ void strefa_dzwiek(const struct k1_komunikat *m)
         return;
     if (z[m->a].gra != m->b || z[m->a].wyciszona != m->c)
         k1_log(TAG, "strefa %d: %s", (int)m->a, !m->b ? "nie gra" : m->c ? "gra, wyciszona" : "gra");
-    if (z[m->a].slucha != m->d || z[m->a].mik_wyciszony != m->e) /* 0.13.5 step 2 */
+    if (z[m->a].slucha != m->d || z[m->a].mik_wyciszony != m->e)
         k1_log(TAG, "strefa %d: mikrofon %s", (int)m->a, !m->d ? "nie słucha" : m->e ? "słucha, wyciszony" : "słucha");
     z[m->a].gra = m->b;
     z[m->a].wyciszona = m->c;

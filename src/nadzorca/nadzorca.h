@@ -423,7 +423,7 @@ struct wifi_zdarzenia {
 };
 void wifi_nl_zdarzenia(int nr, struct wifi_zdarzenia *z);
 int wifi_nl_wyniki(int nr, uint8_t *buf, size_t maks, int *rekordy, size_t *dl, int *pominiete);
-int wifi_nl_polacz(int nr, const uint8_t bssid[6], int mhz, const uint8_t *ssid, size_t n, int tryb); /* 0.9.1 step 2 */
+int wifi_nl_polacz(int nr, const uint8_t bssid[6], int mhz, const uint8_t *ssid, size_t n, int tryb);
 int wifi_nl_klucz(int nr, const uint8_t *bssid, int id, int szyfr, const uint8_t *klucz, size_t n, const uint8_t *rsc);
 int wifi_nl_otworz_port(int nr, const uint8_t bssid[6]);
 int wifi_nl_rozlacz(int nr);

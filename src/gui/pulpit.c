@@ -212,7 +212,7 @@ void rysuj_pulpit(void)
     zazn_przytnij();
     if (o == NULL)
         return;
-    pulpit_elementy(); /* 0.10.2 step 2 */
+    pulpit_elementy();
     dodaj_brud(brud_poprz); /* this half has not seen the previous frame's change yet */
     r = brud;
     x1 = r.x + r.w < e.w ? r.x + r.w : e.w;
@@ -441,7 +441,7 @@ static void puszczenie(void)
         pulpit_wszystko();
     } else if (wcisk.ciagnie && upusc.cel != 0) {
         if (wcisk.grupa)
-            zazn_upusc(upusc.cel, upusc.cel_klucz, &upusc.oc, upusc.px, upusc.py); /* 0.21.5 */
+            zazn_upusc(upusc.cel, upusc.cel_klucz, &upusc.oc, upusc.px, upusc.py);
         else
             upusc_plik();
         upusc.cel = 0;
