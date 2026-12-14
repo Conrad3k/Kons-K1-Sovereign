@@ -20,10 +20,19 @@
 #define WUFFS_CONFIG__MODULE__BMP
 #define WUFFS_CONFIG__MODULE__VP8
 #define WUFFS_CONFIG__MODULE__WEBP
+#include <string.h>
+
+/* Wuffs 0.4.0-alpha.12 (swizzle_transparent_black_src) calls memset(NULL, 0, 0) on an empty BMP RLE row past height;
+ * C11 forbids NULL even with size 0 (UBSan in fuzz_dekoder). Guard size 0 while keeping wuffs-v0.4.c verbatim. */
+static inline void *k1_wuffs_memset(void *p, int c, size_t n)
+{
+    return n > 0 ? memset(p, c, n) : p;
+}
+#define memset k1_wuffs_memset
 #include "wuffs-v0.4.c"
+#undef memset
 
 #include <stdlib.h>
-#include <string.h>
 
 #include "k1_dekoder.h"
 #include "k1_dokument.h"
