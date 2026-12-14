@@ -45,7 +45,7 @@ static int ogl = -1, pokaz = -1;   /* the memfd the writing program fills (STAN)
 static size_t pokaz_bajty;
 static int gniazdo = -1;           /* the zone's end of the pair, until its VMM takes it */
 static struct k1_komunikat wyslane_etap, wyslane_stan;
-static int gui_fd = -1;            /* the gui channel the state went to last */
+static int gui_nowe;               /* gui (re)started: send the state again */
 static int nastepna = -1;          /* a job to start once the writing program and the zone have ended (-1: none) */
 static int teraz;                  /* 0.14.6 (ADR 0074): the next ZAINSTALUJ is the user's "Zainstaluj teraz" */
 static char nastepny_cel[K1_STREFA_CEL_MAKS + 1];
@@ -145,6 +145,8 @@ static void zacznij(int tryb, const char *cel)
     if (r != 0) {
         k1_log(TAG, "aktualizacja: program zapisujący się nie uruchomił (%d)", r);
         zamknij(&para[0]);
+        if (tryb == K1_INST_SIEC_STAN)
+            zamknij(&ogl);
         return;
     }
     praca = tryb;
@@ -322,18 +324,23 @@ void akt_ustawienie(int wlaczone, int g)
     wyslij(0);
 }
 
+void akt_nowy_gui(void)
+{
+    gui_nowe = 1;
+}
+
 static void wyslij_gui(void)
 {
-    if (bateria_kanal == gui_fd)
+    if (!gui_nowe)
         return;
-    gui_fd = bateria_kanal; /* gui (re)started: send the last state and announcement again */
-    if (gui_fd < 0 || gui_kanal_uid != K1_UID_GUI)
+    gui_nowe = 0; /* gui (re)started: send the last state and announcement again */
+    if (bateria_kanal < 0 || gui_kanal_uid != K1_UID_GUI)
         return;
     if (wyslane_stan.typ == K1_KOM_AKT_STAN)
-        k1_kanal_wyslij(gui_fd, &wyslane_stan, sizeof wyslane_stan, -1);
+        k1_kanal_wyslij(bateria_kanal, &wyslane_stan, sizeof wyslane_stan, -1);
     if (pokaz >= 0 && pokaz_bajty > 0) {
         struct k1_komunikat o = k1_komunikat_nowy(K1_KOM_AKT_OPIS, 0, (int32_t)pokaz_bajty, 0, 0, 0, 0);
-        k1_kanal_wyslij(gui_fd, &o, sizeof o, pokaz);
+        k1_kanal_wyslij(bateria_kanal, &o, sizeof o, pokaz);
     }
 }
 

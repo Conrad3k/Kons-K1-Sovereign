@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include "k1_sha1.h"
+#include "k1_wymaz.h"
 
 int k1_wifi_pamiec_czytaj(const uint8_t *b, size_t n, struct k1_wifi_pamiec *p)
 {
@@ -18,7 +18,7 @@ int k1_wifi_pamiec_czytaj(const uint8_t *b, size_t n, struct k1_wifi_pamiec *p)
         struct k1_wifi_wpis *w = &p->w[i];
         int j, zera = 1;
         if (e[0] < 1 || e[0] > K1_WIFI_NAZWA_MAKS || e[1] > 1) {
-            memset(p, 0, sizeof *p);
+            k1_wymaz(p, sizeof *p);
             return -1;
         }
         for (j = e[0]; j < K1_WIFI_NAZWA_MAKS; j++)
@@ -26,7 +26,7 @@ int k1_wifi_pamiec_czytaj(const uint8_t *b, size_t n, struct k1_wifi_pamiec *p)
         for (j = 0; j < 32 && !e[1]; j++)
             zera &= e[34 + j] == 0;
         if (!zera) {
-            memset(p, 0, sizeof *p);
+            k1_wymaz(p, sizeof *p);
             return -1;
         }
         w->dl_ssid = e[0];
@@ -83,6 +83,6 @@ void k1_wifi_pamiec_dodaj(struct k1_wifi_pamiec *p, const struct k1_wifi_wpis *w
     p->w[p->n] = *w;
     memset(p->w[p->n].ssid + w->dl_ssid, 0, (size_t)(K1_WIFI_NAZWA_MAKS - w->dl_ssid));
     if (!w->haslo)
-        memset(p->w[p->n].pmk, 0, 32);
+        k1_wymaz(p->w[p->n].pmk, 32);
     p->n++;
 }

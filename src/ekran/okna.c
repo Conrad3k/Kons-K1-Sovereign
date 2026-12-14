@@ -306,8 +306,7 @@ static int opis_albo_test(int kl, const struct k1_komunikat *m, int fd)
         if (fd >= 0)
             close(fd);
         powod = "klient testowy tylko pyta o opis ekranu";
-    } else if (m->typ != K1_KOM_POWIERZCHNIA && m->typ != K1_KOM_TAPETA_ZDJECIE && m->typ != K1_KOM_STREFA_BUFOR &&
-               m->typ != K1_KOM_SCHOWEK_USTAW && fd >= 0) {
+    } else if (!k1_komunikat_z_deskryptorem(m->typ, K1_KIER_DO_EKRANU) && fd >= 0) {
         close(fd);
         powod = "niespodziewany deskryptor";
     } else {

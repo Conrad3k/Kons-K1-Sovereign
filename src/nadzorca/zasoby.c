@@ -80,6 +80,7 @@ void bateria_nowy_kanal(void)
     tpm_nowy_gui();    /* 0.13.0 step 2: OCHRONA */
     wejscia_nowy_gui(); /* 0.13.0 step 5: OCHRONA USB */
     ratunek_nowy_ekran(); /* step 3: the rescue screen's state */
+    akt_nowy_gui();
 }
 
 void zasoby_nowy_kanal(void)

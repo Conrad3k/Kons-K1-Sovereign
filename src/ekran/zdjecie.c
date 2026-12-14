@@ -62,8 +62,10 @@ static void zapisz(void)
     if (fd < 0)
         return;
     for (size_t k = 0; k < n; k++)
-        if (k1_skarb_zapisz(fd, (int)(K1_OB_ZDJECIE_KAWALEK + k), kawalek, do_kawalka(k)) != 0)
+        if (k1_skarb_zapisz(fd, (int)(K1_OB_ZDJECIE_KAWALEK + k), kawalek, do_kawalka(k)) != 0) {
             k1_log(TAG, "zdjęcie: zapis kawałka %zu nieudany", k);
+            return;
+        }
     for (size_t k = n; k < K1_ZDJECIE_KAWALKI; k++) /* pieces of a larger photo before */
         k1_skarb_usun(fd, (int)(K1_OB_ZDJECIE_KAWALEK + k));
     memcpy(nagl, MAGIA, 4);

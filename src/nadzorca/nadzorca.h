@@ -222,6 +222,7 @@ void akt_okresowe(double t);
 void akt_od_zapisu(const struct k1_komunikat *k); /* INST_ETAP, INST_SIEC, INST_GOTOWE of its jobs */
 void akt_prosba(int a);           /* AKT_PROSBA a (Ustawienia; gui: ZAINSTALUJ only) */
 void akt_nowe_okno(void);         /* Ustawienia connected: the state again */
+void akt_nowy_gui(void);          /* gui (re)started: send the last state and announcement again */
 int akt_gniazdo(void);            /* the download zone asks for its end (once): the fd, or -1 */
 void akt_strefa_koniec(void);     /* the download zone ended */
 void akt_ustawienie(int wlaczone, int galaz); /* "Sprawdzaj sam" and the branch (K1_GALAZ_*) as read from skarbiec */

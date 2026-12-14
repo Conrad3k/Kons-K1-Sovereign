@@ -19,6 +19,7 @@
 #include "k1_memfd.h"
 #include "k1_okno.h"
 #include "k1_schowek.h"
+#include "k1_wymaz.h"
 
 #define GEST_K1_S 2.0
 #define GEST_STREFA_S 10.0
@@ -64,18 +65,23 @@ void schowek_komunikat(int kl, int i, const struct k1_komunikat *m, int fd)
             k1_log(TAG, "schowek: wklejone w oknie %u (%zu B, %s %d)", s.p[i].okno, dl, zrodlo ? "ze strefy" : "z K1", zrodlo);
         return;
     }
-    if (!po_gescie(kl, i, strefa ? GEST_STREFA_S : GEST_K1_S) || fd < 0 ||
-        k1_memfd_czytaj(fd, nowy, (size_t)m->a) != 0 || !k1_schowek_dobry(nowy, (size_t)m->a)) {
+    if (!po_gescie(kl, i, strefa ? GEST_STREFA_S : GEST_K1_S) || fd < 0) {
         if (fd >= 0)
             close(fd);
         odrzuc(kl, "schowek: kopia bez gestu użytkownika albo zły tekst");
         return;
     }
+    if (k1_memfd_czytaj(fd, nowy, (size_t)m->a) != 0 || !k1_schowek_dobry(nowy, (size_t)m->a)) {
+        k1_wymaz(nowy, (size_t)m->a);
+        close(fd);
+        odrzuc(kl, "schowek: kopia bez gestu użytkownika albo zły tekst");
+        return;
+    }
     close(fd);
-    explicit_bzero(tekst, dl);
+    k1_wymaz(tekst, dl);
     dl = (size_t)m->a;
     memcpy(tekst, nowy, dl);
-    explicit_bzero(nowy, dl);
+    k1_wymaz(nowy, dl);
     zrodlo = strefa ? s.kl[kl].apl : 0;
     k1_log(TAG, "schowek: skopiowano %zu B (%s %d)", dl, zrodlo ? "ze strefy" : "z K1", zrodlo);
 }
@@ -129,7 +135,7 @@ void schowek_usun(int i)
 
 void schowek_wyczysc(void)
 {
-    explicit_bzero(tekst, sizeof tekst);
+    k1_wymaz(tekst, sizeof tekst);
     dl = 0;
     zrodlo = 0;
 }

@@ -38,8 +38,10 @@ static void zla_proba(void)
 /* A password from a sealed memfd: 1..K1_HASLO_MAKS bytes, no NUL inside → NUL-terminated in `h`. */
 static int czytaj_haslo(int fd, size_t dl, char *h)
 {
-    if (dl < 1 || dl > K1_HASLO_MAKS || k1_memfd_czytaj(fd, h, dl) != 0 || memchr(h, '\0', dl) != NULL)
+    if (dl < 1 || dl > K1_HASLO_MAKS || k1_memfd_czytaj(fd, h, dl) != 0 || memchr(h, '\0', dl) != NULL) {
+        crypto_wipe(h, K1_HASLO_MAKS + 1);
         return -1;
+    }
     h[dl] = '\0';
     return 0;
 }
@@ -81,11 +83,15 @@ int haslo_zmien(int fd, size_t dl)
         return zablokowany ? K1_MAG_HASLO : K1_MAG_ARG;
     if (sekund_do_proby() > 0)
         return K1_MAG_HASLO;
-    if (dl < 2 || dl > sizeof b || k1_memfd_czytaj(fd, b, dl) != 0 || b[dl - 1] != '\0')
+    if (dl < 2 || dl > sizeof b || k1_memfd_czytaj(fd, b, dl) != 0 || b[dl - 1] != '\0') {
+        crypto_wipe(b, sizeof b);
         return K1_MAG_ARG;
+    }
     n1 = strnlen(b, dl);
-    if (n1 >= dl - 1 || n1 > K1_HASLO_MAKS)
+    if (n1 >= dl - 1 || n1 > K1_HASLO_MAKS) {
+        crypto_wipe(b, sizeof b);
         return K1_MAG_ARG;
+    }
     nowe = b + n1 + 1;
     n2 = strnlen(nowe, dl - n1 - 1);
     if (n1 + 1 + n2 + 1 != dl || n2 > K1_HASLO_MAKS || (n2 > 0 && n2 < 4)) {
