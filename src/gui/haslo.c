@@ -15,6 +15,7 @@
 #include "k1_log.h"
 #include "k1_memfd.h"
 #include "k1_rysuj.h"
+#include "k1_wymaz.h"
 
 struct haslo_stan hasla;
 static char tekst[3][K1_HASLO_MAKS + 1];
@@ -22,9 +23,7 @@ static size_t dl[3];
 
 static void wyczysc(void)
 {
-    volatile char *p = &tekst[0][0];
-    for (size_t i = 0; i < sizeof tekst; i++)
-        p[i] = 0;
+    k1_wymaz(tekst, sizeof tekst);
     dl[0] = dl[1] = dl[2] = 0;
 }
 
@@ -114,11 +113,7 @@ void haslo_wyslij(void)
     }
     if (fd >= 0)
         close(fd);
-    {
-        volatile char *p = buf;
-        for (size_t i = 0; i < sizeof buf; i++)
-            p[i] = 0;
-    }
+    k1_wymaz(buf, sizeof buf);
     wyczysc();
 }
 

@@ -298,7 +298,7 @@ void klienci_nowy(const struct k1_komunikat *m, int fd)
                 sesje_zglos(&klienci[i]);
                 wyjscie_zglos(&klienci[i], K1_DZW_WYJSCIE_BRAK, korektor_stan);
                 wyjscie_zglos(&klienci[i], K1_DZW_WYJSCIE_BRAK, przestrzen_stan);
-                wyjscie_zglos(&klienci[i], K1_DZW_WYJSCIE_BRAK, przestrzen_wlasna_stan); /* step 4 */
+                wyjscie_zglos(&klienci[i], K1_DZW_WYJSCIE_BRAK, przestrzen_wlasna_stan);
             }
             return;
         }

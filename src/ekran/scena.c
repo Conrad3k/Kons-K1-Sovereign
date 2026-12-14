@@ -325,7 +325,7 @@ void pokaz(void)
     warstwa_przed_klatka(); /* 0.10.11 step 2: what the layer of the card shows this frame */
     skomponuj();
     t1 = k1_pomiar_teraz_us();
-    pomiar_skladanie(t1 - t0); /* 0.10.11 step 1 */
+    pomiar_skladanie(t1 - t0);
     if (s.brak_flip) {
         struct bufor *b = &s.buf[s.przedni];
         struct drm_mode_fb_dirty_cmd dc;

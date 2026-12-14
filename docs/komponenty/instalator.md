@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | PRZETESTOWANE (w QEMU: instalacja na dysk SATA, start z dysku przez UEFI, aktualizacja z zachowaniem danych — 0.5.9; A/B, potwierdzenie i wycofanie, Secure Boot — 0.7.0; wymiana plików startowych — 0.9.0; aktualizacja z Ustawień → Aktualizacje — 0.10.5 krok 1, test-m5f) |
-| **Pliki** | `src/aplikacje/instalacja/` (okno: `main.c` stan i komunikaty, `ekrany.c` rysowanie), `src/aplikacje/ustawienia/aktualizacje.c` (sekcja Aktualizacje, 0.10.5), `src/wspolne/k1_inst_teksty.h` (etapy i błędy — wspólne dla obu okien), `src/nadzorca/instalacja.c`, `inst_prawa.c` (co które okno może), `src/instalator/main.c` (zapis), `src/instalator/start.{c,h}` (wymiana plików startowych, 0.9.0), `src/instalator/gpt.{c,h}` (tablica partycji), `src/wspolne/k1_fat32.{c,h}` (drzewo plików K1-EFI i jego skrót), `src/nadzorca/dyski.{c,h}` (lista dysków); od 0.14.8 krok 2: `src/aplikacje/instalacja/obok.c` (ekrany „Gdzie zainstalować K1?”, „K1 obok innych systemów”), `src/instalator/obok.{c,h}` i `gpt_obok.{c,h}` (dopisanie i usunięcie wpisów K1), `src/wspolne/k1_okno_zapisu.{c,h}` (okno zapisu, wybór miejsca), `src/nadzorca/inst_okno.c` (urządzenie okna zapisu) |
+| **Pliki** | `src/aplikacje/instalacja/` (okno: `main.c` stan i komunikaty, `ekrany.c` rysowanie), `src/aplikacje/ustawienia/aktualizacje.c` (sekcja Aktualizacje, 0.10.5), `src/wspolne/k1_inst_teksty.h` (etapy i błędy — wspólne dla obu okien), `src/nadzorca/instalacja.c`, `inst_prawa.c` (co które okno może), `src/instalator/main.c` (zapis), `src/instalator/start.{c,h}` (wymiana plików startowych, 0.9.0), `src/wspolne/k1_gpt.{c,h}` (tablica partycji), `src/wspolne/k1_fat32.{c,h}` (drzewo plików K1-EFI i jego skrót), `src/nadzorca/dyski.{c,h}` (lista dysków); od 0.14.8 krok 2: `src/aplikacje/instalacja/obok.c` (ekrany „Gdzie zainstalować K1?”, „K1 obok innych systemów”), `src/instalator/obok.{c,h}` i `gpt_obok.{c,h}` (dopisanie i usunięcie wpisów K1), `src/wspolne/k1_okno_zapisu.{c,h}` (okno zapisu, wybór miejsca), `src/nadzorca/inst_okno.c` (urządzenie okna zapisu) |
 | **Decyzje** | ADR 0018, 0021, 0022, 0038, 0072, 0076 |
 
 ## Cel
@@ -166,8 +166,8 @@ K1-DANE dysku, z którego K1 wystartował (`docs/komponenty/skarbiec.md`).
 ## Raport trybu ratunkowego (0.13.0 krok 3, ADR 0058)
 Tryb `K1_INST_RAPORT` (`INST_ZADANIE` a = 7, c = bajty raportu 1…64 KiB; prosi tylko nadzorca — tryb ratunkowy i od 0.13.0
 krok 4 Ustawienia → Informacje; od 0.14.4 (krok 1 planu 0.14.8) zaraz po trybie mapy, której wynik idzie do działu „Sprzęt” raportu): fd 4 —
-memfd z raportem, fd 5 — cały pierwszy pendrive bez K1 (`O_EXCL`). `raport.c`: wolumin FAT16/FAT32 znajduje czytnik FAT
-czytnika (`src/czytnik/fat.c`), jeden nowy plik `K1RAPORT.TXT` (zajęte — `K1RAPOR1.TXT` … `K1RAPOR9.TXT`) w katalogu
+memfd z raportem, fd 5 — cały pierwszy pendrive bez K1 (`O_EXCL`). `raport.c`: wolumin FAT16/FAT32 znajduje wspólny czytnik FAT
+(`src/wspolne/k1_fat.c`), jeden nowy plik `K1RAPORT.TXT` (zajęte — `K1RAPOR1.TXT` … `K1RAPOR9.TXT`) w katalogu
 głównym, data i czas zapisu (UTC) z zegara; kolejność: dane → łańcuch w każdej kopii FAT → wpis katalogu → FSInfo
 „nieznane”. `INST_GOTOWE` b = numer pliku. Błędy: `K1_INST_BLAD_FAT`, `K1_INST_BLAD_MALY`, `K1_INST_BLAD_ZAPIS`. Opis:
 `docs/komponenty/ratunek.md`.

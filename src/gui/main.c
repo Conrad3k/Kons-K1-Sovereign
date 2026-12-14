@@ -298,7 +298,7 @@ int main(void)
             sek = (int32_t)t.tv_sec;
             gora.brudna = 1;
         }
-        pobranie_okresowe(); /* 0.11.0 step 2 */
+        pobranie_okresowe();
         dzwiek_okresowe(k1_teraz()); /* 0.12.0 step 2: the remembered volume written */
         odswiez();
     }

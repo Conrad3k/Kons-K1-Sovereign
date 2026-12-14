@@ -142,8 +142,8 @@ static void okresowe(void)
     posrednik_po_starcie(t); /* 0.10.9 step 5: the question, whether the card serves fast graphics */
     posrednik_wyslij_ustawieniom();
     sesje_okresowe();
-    strefy_rozdziel(); /* 0.10.1 step 3 */
-    strefy_zamykanie(); /* 0.10.2 step 1 */
+    strefy_rozdziel();
+    strefy_zamykanie();
     strefy_do_okresowe(); /* 0.11.0 step 3: a file waiting for its zone's VMM */
     bateria_archiwum(t);
     rozruch_po_starcie(t);
@@ -153,7 +153,7 @@ static void okresowe(void)
     od_nowa_krok(t); /* 0.10.10 step 1: the Instalator installs anew on the disk of the data */
     akt_ustawienie_okresowe(); /* 0.10.5 step 2b: updates through the network */
     akt_okresowe(t);
-    sklep_okresowe(t); /* 0.14.0 step 1b */
+    sklep_okresowe(t);
     sklep_katalog_okresowe(t); /* 0.14.0 step 2a: the Sklep's catalog, what is installed */
     sklep_okno_okresowe();
     if (zasoby_kanal >= 0 && t >= nastepny_raport) {
@@ -173,7 +173,7 @@ int main(void)
             int *fd;
             void (*obsluz)(void);
         } kanaly[] = {
-            { &test_kanal, obsluz_test },     { &gui_kanal, obsluz_gui }, { &dzwiek_kanal, obsluz_dzwiek }, /* 0.18.1 */
+            { &test_kanal, obsluz_test },     { &gui_kanal, obsluz_gui }, { &dzwiek_kanal, obsluz_dzwiek },
             { &skarb_ster, obsluz_skarbiec }, /* skarbiec ending is seen by waitpid */
             { &inst_kanal, obsluz_instalacje }, { &inst_ster, obsluz_zapis },
             { &akt_kanal, obsluz_aktualizacje }, /* 0.10.5 step 1: Ustawienia → Aktualizacje */

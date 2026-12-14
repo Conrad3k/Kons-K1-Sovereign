@@ -43,10 +43,14 @@ int k1_skarb_czytaj(int fd, int id, void *buf, size_t maks, int ms, int *tryb)
         while ((r = odbierz(fd, &k, &fd_dane)) != 0) {
             if (r == -1)
                 return -2;
-            if (r == -2 || k.obiekt != (uint32_t)id)
+            if (r == -2 || k.obiekt != (uint32_t)id) {
+                if (fd_dane >= 0)
+                    close(fd_dane);
                 continue;
+            }
             if (k.typ == K1_KOM_SKARB_WYNIK && k.a == K1_KOM_SKARB_CZYTAJ) {
-                *tryb = k.c;
+                if (tryb != NULL)
+                    *tryb = k.c;
                 return -1;
             }
             if (k.typ == K1_KOM_SKARB_DANE) {

@@ -93,7 +93,7 @@ void przyciski(struct k1_przycisk p[2])
              : cel == CEL_W_PARTYCJI    ? "Usuń partycję i zainstaluj"
                                         : USUN_PRZYCISK;
         break;
-    case S_GDZIE: /* 0.14.8 step 2 */
+    case S_GDZIE:
         e1 = "Dalej";
         e2 = "Wróć";
         break;

@@ -35,7 +35,7 @@ int sesje_czytaj(const uint8_t *buf, size_t n, struct sesja s[K1_STREFY_MAKS + 1
             s[nr].trwalosc = (int)t;
         if (z2 && (cechy & ~SESJA_ZNANE) == 0) {
             s[nr].grafika = (cechy & SESJA_GRAFIKA) != 0;
-            s[nr].mikrofon = (cechy & SESJA_MIKROFON) != 0; /* 0.13.5 step 2 */
+            s[nr].mikrofon = (cechy & SESJA_MIKROFON) != 0;
         }
         if (k1_strefa_nazwa_dobra(nazwa))
             memcpy(s[nr].nazwa, nazwa, sizeof nazwa);

@@ -292,7 +292,7 @@ static void obsluz_okno(int okno)
             int r = raport_zapisz(okno);
             if (r != 0)
                 inst_odmowa(okno, k.a, r);
-        } else if (k.typ == K1_KOM_INST_START && (k.a == K1_INST_OBOK || k.a == K1_INST_USUN)) { /* 0.14.8 step 2 */
+        } else if (k.typ == K1_KOM_INST_START && (k.a == K1_INST_OBOK || k.a == K1_INST_USUN)) {
             int r = inst_okno(okno, (int)k.obiekt, k.a, k.b, k.c);
             if (r != 0)
                 inst_odmowa(okno, k.a, r);

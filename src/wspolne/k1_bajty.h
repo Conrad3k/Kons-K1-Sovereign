@@ -2,6 +2,7 @@
 #ifndef K1_BAJTY_H
 #define K1_BAJTY_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 static inline uint64_t k1_c_le(const uint8_t *p, int n)
@@ -30,5 +31,13 @@ static inline uint32_t k1_c32be(const uint8_t *p)
 static inline void k1_z16(uint8_t *p, uint16_t v) { k1_z_le(p, v, 2); }
 static inline void k1_z32(uint8_t *p, uint32_t v) { k1_z_le(p, v, 4); }
 static inline void k1_z64(uint8_t *p, uint64_t v) { k1_z_le(p, v, 8); }
+
+static inline int k1_same_zera(const uint8_t *p, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+        if (p[i] != 0)
+            return 0;
+    return 1;
+}
 
 #endif

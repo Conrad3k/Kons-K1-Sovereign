@@ -222,6 +222,7 @@ void akt_okresowe(double t);
 void akt_od_zapisu(const struct k1_komunikat *k); /* INST_ETAP, INST_SIEC, INST_GOTOWE of its jobs */
 void akt_prosba(int a);           /* AKT_PROSBA a (Ustawienia; gui: ZAINSTALUJ only) */
 void akt_nowe_okno(void);         /* Ustawienia connected: the state again */
+void akt_nowy_gui(void);          /* gui (re)started: send the last state and announcement again */
 int akt_gniazdo(void);            /* the download zone asks for its end (once): the fd, or -1 */
 void akt_strefa_koniec(void);     /* the download zone ended */
 void akt_ustawienie(int wlaczone, int galaz); /* "Sprawdzaj sam" and the branch (K1_GALAZ_*) as read from skarbiec */
@@ -422,7 +423,7 @@ struct wifi_zdarzenia {
 };
 void wifi_nl_zdarzenia(int nr, struct wifi_zdarzenia *z);
 int wifi_nl_wyniki(int nr, uint8_t *buf, size_t maks, int *rekordy, size_t *dl, int *pominiete);
-int wifi_nl_polacz(int nr, const uint8_t bssid[6], int mhz, const uint8_t *ssid, size_t n, int tryb); /* 0.9.1 step 2 */
+int wifi_nl_polacz(int nr, const uint8_t bssid[6], int mhz, const uint8_t *ssid, size_t n, int tryb);
 int wifi_nl_klucz(int nr, const uint8_t *bssid, int id, int szyfr, const uint8_t *klucz, size_t n, const uint8_t *rsc);
 int wifi_nl_otworz_port(int nr, const uint8_t bssid[6]);
 int wifi_nl_rozlacz(int nr);

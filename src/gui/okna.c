@@ -255,7 +255,7 @@ void strefa_stan(const struct k1_komunikat *m)
                                         "F1 (ThinkPad) albo F2 (IdeaPad) → „Intel Virtualization Technology”: Enabled.",
         [K1_STREFA_ZA_MALO_PAMIECI] = "Za mało wolnej pamięci. Zamknij inną strefę albo aplikację.",
         [K1_STREFA_BRAK_OBRAZU] = "Brak obrazu tej strefy albo jest uszkodzony. Zaktualizuj K1 (Ustawienia → "
-                                  "Aktualizacje) albo uruchom go z pendrive'a. Twoje dane zostają.", /* 0.10.9 step 4 */
+                                  "Aktualizacje) albo uruchom go z pendrive'a. Twoje dane zostają.",
         [K1_STREFA_KONIEC_PAMIEC] = "Strony zajęły całą pamięć strefy. Otwórz ją ponownie; zamykaj karty, których "
                                     "nie używasz.",
         [K1_STREFA_KONIEC_PAMIEC_K1] = "Komputerowi zabrakło pamięci, więc K1 ją zatrzymał. Zamknij inne okna i otwórz "
@@ -266,7 +266,7 @@ void strefa_stan(const struct k1_komunikat *m)
         [K1_STREFA_KONIEC_LIMIT] = "Strefa zużyła całą pamięć, którą K1 jej daje. Otwórz ją ponownie; zamykaj karty, "
                                    "których nie używasz.",
         [K1_STREFA_KONIEC_OBRAZ] = "Obraz tej aplikacji na dysku był uszkodzony, więc K1 go usunął. Zainstaluj ją "
-                                   "ponownie. Twoje dane zostają.", /* 0.14.0 step 1b */
+                                   "ponownie. Twoje dane zostają.",
     };
     int apl = POZYCJA_STREFY(m->a), koniec = m->b >= K1_STREFA_KONIEC_OD;
     struct k1_menu okno;
@@ -276,7 +276,7 @@ void strefa_stan(const struct k1_komunikat *m)
     k1_menu_zacznij(&okno, K1_MENU_SZER_PYTANIE);
     k1_menu_tekst(&okno, t)->mocna = 1;
     k1_menu_tekst(&okno, m->b == K1_STREFA_BRAK_OBRAZU && k1_strefa(m->a)->zrodlo == K1_OBRAZ_SKLEP
-                             ? "Ta aplikacja nie jest zainstalowana. Zainstaluj ją ponownie." /* 0.14.0 step 1b */
+                             ? "Ta aplikacja nie jest zainstalowana. Zainstaluj ją ponownie."
                              : powody[m->b]);
     k1_menu_kreska(&okno);
     k1_menu_dodaj(&okno, "Rozumiem", K1_PO_OK, 0)->mocna = 1;

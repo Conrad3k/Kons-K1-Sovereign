@@ -70,7 +70,7 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
     if (sekcja == S_EKRAN && kod == KEY_ESC && wartosc == 1 && ekran_zamknij()) /* 0.21.0 step 8: an open list */
         k1_apl_odswiez(&apl);
-    else if (sekcja == S_AKTUALIZACJE && kod == KEY_ESC && wartosc == 1 && aktualizacje_zamknij()) /* 0.22.0 step 5 */
+    else if (sekcja == S_AKTUALIZACJE && kod == KEY_ESC && wartosc == 1 && aktualizacje_zamknij())
         k1_apl_odswiez(&apl);
     else if (sekcja == S_SIEC)
         wifi_haslo_klawisz(kod, wartosc, mody); /* 0.9.1 step 2: the password of a Wi-Fi network */
@@ -275,7 +275,7 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     if (rodzaj != K1_WSK_WYJSCIE && x >= 8 && x < BOK - 8 && y >= NAV_Y && y < NAV_Y + nl * NAV_WIERSZ)
         nav = l[(y - NAV_Y) / NAV_WIERSZ];
     seg = rodzaj == K1_WSK_WYJSCIE ? -1 : k1_segment_trafienie(TRESC_X, seg_y(), w, SEG_H, n, x, y);
-    if (sekcja == S_DZWIEK && dzwiek_wskaznik(rodzaj, nav < 0 ? x : -1, y, przycisk)) /* 0.12.0 step 2 */
+    if (sekcja == S_DZWIEK && dzwiek_wskaznik(rodzaj, nav < 0 ? x : -1, y, przycisk))
         k1_apl_odswiez(&apl);
     if (sekcja == S_APLIKACJE && aplikacje_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
         k1_apl_odswiez(&apl);

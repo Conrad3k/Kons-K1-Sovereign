@@ -99,7 +99,6 @@ void ustawienia_odbierz(const struct pollfd *p)
     for (i = 0; i < 8 && ust >= 0 && p->revents; i++) {
         struct k1_komunikat k;
         enum k1_odbior_wynik w = k1_odbierz_komunikat(ust, K1_UID_USTAWIENIA, K1_KIER_DO_SIECI, &k, NULL);
-        const int32_t pola[5] = { k.a, k.b, k.c, k.d, k.e };
         if (w == K1_ODB_PUSTO)
             return;
         if (w == K1_ODB_KONIEC) {
@@ -109,9 +108,12 @@ void ustawienia_odbierz(const struct pollfd *p)
         if (w != K1_ODB_JEST) {
             k1_log(TAG, "wifi: odrzucono prośbę Ustawień");
         } else if (k.typ == K1_KOM_WIFI_HASLO) {
+            int32_t pola[5] = { k.a, k.b, k.c, k.d, k.e };
             k1_wifi_haslo_z_pol(pola, (int)k.obiekt, haslo);
+            k1_wymaz(pola, sizeof pola);
             haslo_ma |= 1 << k.obiekt;
         } else if (k.typ == K1_KOM_WIFI_WYBRANA) {
+            const int32_t pola[5] = { k.a, k.b, k.c, k.d, k.e };
             k1_wifi_nazwa_z_pol(pola, (int)k.obiekt, wybrana);
             wybrana_ma |= 1 << k.obiekt;
         } else if (k.typ == K1_KOM_WIFI_POLACZ) {

@@ -13,6 +13,29 @@
 
 #include <stdint.h>
 
+/* The scales, one row each: index, percent. Every font style is baked at each of them (narzedzia/czcionki.c). */
+#define K1_SKALE(X) X(K1_SKALA_75, 75) X(K1_SKALA_100, 100) X(K1_SKALA_125, 125) X(K1_SKALA_150, 150)
+
+#define K1_SKALA_NR(nr, procent) nr,
+enum k1_skala_nr { K1_SKALE(K1_SKALA_NR) K1_SKALE_LICZBA };
+#undef K1_SKALA_NR
+
+/* Whether `procent` is one of K1_SKALE — in src/wspolne, so the message checks need no drawing code. */
+#define K1_SKALA_JEST(nr, procent) || p == (procent)
+static inline int k1_skala_jest(int32_t p) { return 0 K1_SKALE(K1_SKALA_JEST); }
+#undef K1_SKALA_JEST
+
+/* 0.21.0 step 8 (ADR 0089): a scale above 100 % fits a screen of szer × wys screen px only while the screen in interface
+ * px stays at least K1_SKALA_MIN_SZER × K1_SKALA_MIN_WYS (K1's windows and panels fit); 100 % and 75 % always fit.
+ * ekran keeps a choice that does not fit at the largest step that does; Ustawienia mutes the others. */
+#define K1_SKALA_MIN_SZER 1024
+#define K1_SKALA_MIN_WYS 640
+static inline int k1_skala_miesci(int32_t szer, int32_t wys, int32_t procent)
+{
+    return procent <= 100 || ((int64_t)szer * 100 >= (int64_t)K1_SKALA_MIN_SZER * procent &&
+                              (int64_t)wys * 100 >= (int64_t)K1_SKALA_MIN_WYS * procent);
+}
+
 /* The screen in interface px is never smaller than this at the automatic scale. */
 #define K1_SKALA_AUTO_MIN_SZER 1280
 #define K1_SKALA_AUTO_MIN_WYS 720

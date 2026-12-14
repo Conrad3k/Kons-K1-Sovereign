@@ -184,9 +184,9 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
                               (z_testu ? tryb == K1_STREFA_TRYB_MIKROFON : z->okno && sesja_mikrofon(nr));
         snprintf(u->argument5, sizeof u->argument5, "%d", strefa_mikrofon[nr]);
         d = dysk(z, fd);
-        test_filmow = z_testu && (tryb == K1_STREFA_TRYB_FILMY || tryb == K1_STREFA_TRYB_FILMY_ZLE); /* 0.13.2 step 3 */
+        test_filmow = z_testu && (tryb == K1_STREFA_TRYB_FILMY || tryb == K1_STREFA_TRYB_FILMY_ZLE);
         test_grafiki = test_filmow || (z_testu && (tryb == K1_STREFA_TRYB_GRAFIKA || tryb == K1_STREFA_TRYB_GRAFIKA_ZLA));
-        if (test_grafiki || (z->okno && sesja_grafika(nr) && posrednik_karta_umie())) /* 0.10.9 step 6 */
+        if (test_grafiki || (z->okno && sesja_grafika(nr) && posrednik_karta_umie()))
             fd[7] = posrednik_dla_strefy(nr, test_grafiki ? 2 : 0); /* 2: the test engine for the VMM */
         filmy_strefa_start(nr, fd[7] >= 0, test_filmow); /* 0.13.2 step 3: the VMM may ask for its film decoder */
         if (fd[7] >= 0)

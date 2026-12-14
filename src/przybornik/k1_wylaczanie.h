@@ -5,9 +5,8 @@
 #ifndef K1_WYLACZANIE_H
 #define K1_WYLACZANIE_H
 
+#include "k1_komunikat.h"
 #include "k1_okno.h"
-
-#define K1_WYLACZANIE_OBIEG 1.5 /* s: one round of the dots */
 
 /* The screen W × H as at second `t` of its animation, into `o` — a part of the screen whose top left corner is the
  * screen's point (ox, oy) (ekran draws only the damaged rectangles). */

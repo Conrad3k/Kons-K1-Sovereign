@@ -301,7 +301,7 @@ void dzwiek_okresowe(double t)
         gui_wyslano = dla_klienta(bateria_kanal, K1_DZW_KLIENT_GUI, K1_UID_GUI, 0);
     if (!ustawienia_wyslano)
         ustawienia_wyslano = dla_klienta(ustaw_kanal, K1_DZW_KLIENT_USTAWIENIA, K1_UID_USTAWIENIA, 0);
-    if (!muzyka_wyslano) /* 0.17.5 */
+    if (!muzyka_wyslano)
         muzyka_wyslano = dla_klienta(muzyka_kanal, K1_DZW_KLIENT_MUZYKA, K1_UID_MUZYKA, 0);
     for (int nr = 1; nr <= K1_STREFY_MAKS; nr++) /* step 3: the VMMs of the zones (0.14.0: whose row lets them play) */
         if (!strefa_wyslano[nr] && k1_strefa_moze(k1_strefa(nr), K1_ZGODA_GLOSNIKI) && strefa_kanal[nr] >= 0)

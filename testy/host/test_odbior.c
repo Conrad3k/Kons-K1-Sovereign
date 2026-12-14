@@ -57,6 +57,29 @@ int main(void)
     /* short packet */
     k1_kanal_wyslij(p[1], &bat, 31, -1);
     EXPECT(k1_odbierz_komunikat(p[0], ja, K1_KIER_OD_NADZORCY, &k, NULL) == K1_ODB_ODRZUCONY);
+    /* ekran control & client descriptor rules: single source of truth (k1_komunikat_z_deskryptorem) */
+    EXPECT(k1_komunikat_z_deskryptorem(K1_KOM_KLIENT, K1_KIER_STEROWANIE));
+    EXPECT(!k1_komunikat_z_deskryptorem(K1_KOM_WYLACZANIE, K1_KIER_STEROWANIE) &&
+           !k1_komunikat_z_deskryptorem(K1_KOM_SKARB_STAN, K1_KIER_STEROWANIE));
+    EXPECT(k1_komunikat_z_deskryptorem(K1_KOM_POWIERZCHNIA, K1_KIER_DO_EKRANU) &&
+           k1_komunikat_z_deskryptorem(K1_KOM_TAPETA_ZDJECIE, K1_KIER_DO_EKRANU) &&
+           k1_komunikat_z_deskryptorem(K1_KOM_STREFA_BUFOR, K1_KIER_DO_EKRANU) &&
+           k1_komunikat_z_deskryptorem(K1_KOM_SCHOWEK_USTAW, K1_KIER_DO_EKRANU) &&
+           k1_komunikat_z_deskryptorem(K1_KOM_OPIS, K1_KIER_DO_EKRANU));
+    EXPECT(!k1_komunikat_z_deskryptorem(K1_KOM_OPIS_PYTANIE, K1_KIER_DO_EKRANU) &&
+           !k1_komunikat_z_deskryptorem(K1_KOM_USTAW, K1_KIER_DO_EKRANU));
+    {
+        struct k1_komunikat wyl = k1_komunikat_nowy(K1_KOM_WYLACZANIE, 0, 0, 0, 0, 0, 0);
+        struct k1_komunikat kl = k1_komunikat_nowy(K1_KOM_KLIENT, 0, K1_ROLA_APLIKACJA, K1_APL_ZEGAR, 200, 0, 0);
+        k1_kanal_wyslij(p[1], &wyl, sizeof wyl, -1);
+        EXPECT(k1_odbierz_komunikat(p[0], ja, K1_KIER_STEROWANIE, &k, &fd) == K1_ODB_JEST && k.typ == K1_KOM_WYLACZANIE && fd == -1);
+        plik = open("/dev/null", O_RDONLY);
+        k1_kanal_wyslij(p[1], &kl, sizeof kl, plik);
+        close(plik);
+        EXPECT(k1_odbierz_komunikat(p[0], ja, K1_KIER_STEROWANIE, &k, &fd) == K1_ODB_JEST && k.typ == K1_KOM_KLIENT && fd >= 0);
+        if (fd >= 0)
+            close(fd);
+    }
     /* the other end closed */
     close(p[1]);
     EXPECT(k1_odbierz_komunikat(p[0], ja, K1_KIER_OD_NADZORCY, &k, NULL) == K1_ODB_KONIEC);

@@ -25,7 +25,7 @@
 #define OBRAZY_MAKS 4 /* 0.14.0 step 1: the base image and the browser's layer (2 more for the next step) */
 
 static struct {
-    char nazwa[16];
+    char nazwa[32];
     int fd; /* the dm-verity device, -1: none */
 } obrazy[OBRAZY_MAKS];
 static unsigned licznik; /* device names are never reused: a removed one may still be held by a VMM */

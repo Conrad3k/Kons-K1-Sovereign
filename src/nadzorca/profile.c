@@ -182,11 +182,9 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
      * 10 MiB) and the same turned, so that zooming in has pixels to show — two times what fits in 32 MiB with the list
      * of files and the window. Muzyka 64 MiB (0.17.5): the descriptions of its library and the ring; the samples it plays
      * are counted in the music decoder's cgroup (KLATKA_DEKODER_MUZYKI). */
-#define X_APL(n, a_, p_, uid_, program_, ...)                                                                       \
-    [K1_PROFIL_##n] = { .nazwa = program_, .uid = uid_, .wywolania = sc_okna, .n_wywolan = N(sc_okna),                \
-                        .pamiec = (K1_APL_##n == K1_APL_PODGLAD ? 96u : K1_APL_##n == K1_APL_MUZYKA ? 64u : 32u) << 20, \
-                        .pliki = 32,                                                                               \
-                        .rozmiar_pliku = 16u << 20 },
+#define X_APL(n, a_, p_, uid_, program_, tag_, tytul_, opis_, ikona_, pasek_, lista_, pamiec_)                 \
+    [K1_PROFIL_##n] = { .nazwa = program_, .uid = uid_, .wywolania = sc_okna, .n_wywolan = N(sc_okna),          \
+                        .pamiec = (uint64_t)(pamiec_) << 20, .pliki = 32, .rozmiar_pliku = 16u << 20 },
     K1_APLIKACJE(X_APL)
 #undef X_APL
     /* zones (k1_uslugi.h K1_STREFY): a thread per processor, the watchman's (strefa/stroz.c), the disk's (strefa/dane.c,

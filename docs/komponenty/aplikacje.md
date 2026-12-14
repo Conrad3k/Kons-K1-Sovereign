@@ -46,7 +46,7 @@ Tarcza analogowa (sekundnik w kolorze akcentu), godzina, data po polsku, czas
 letni/zimowy.
 **Drugi zegar (0.20.5, `drugi.c`):** pod tarczą karta z godziną w wybranym mieście, jego odstępem od UTC, różnicą
 względem Polski i „dziś / jutro / wczoraj”; miasto zmieniają strzałki na karcie („Poprzednie miasto”, „Następne miasto”),
-← → i kółko nad kartą (dookoła listy). Miasta to wiersze `K1_MIASTA` (`src/przybornik/k1_czas.h`: klucz, nazwa, odstęp
+← → i kółko nad kartą (dookoła listy). Miasta to wiersze `K1_MIASTA` (`src/wspolne/k1_czas.h`: klucz, nazwa, odstęp
 w minutach, reguła czasu letniego UE / USA / Australia / Nowa Zelandia; K1 nie ma bazy stref czasowych — nowe miasto =
 wiersz, z regułą z tej czwórki albo bez czasu letniego). Wybór pamięta skarbiec: obiekt `K1_OB_MIASTO` (klucz miasta)
 przez kanał `KANAL_SKARBCA` (fd 4), zapis 0,8 s po ostatniej zmianie i przy zamknięciu okna; brak skarbca — miasto

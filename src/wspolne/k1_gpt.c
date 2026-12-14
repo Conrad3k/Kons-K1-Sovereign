@@ -1,5 +1,5 @@
-/* K1 instalator — GPT for the installed disk. See gpt.h. */
-#include "gpt.h"
+/* K1 — GPT for the installed disk (shared by instalator and nadzorca). See k1_gpt.h. */
+#include "k1_gpt.h"
 
 #include <string.h>
 

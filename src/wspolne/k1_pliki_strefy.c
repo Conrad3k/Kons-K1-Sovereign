@@ -17,7 +17,7 @@ static const struct {
     { K1_PS_BRAK, 1, K1_PS_U_NR, 0, 0, 0, 0, 0 },        { K1_PS_ODEBRANY, 1, K1_PS_U_WYNIK, 1, 0, 0, 0, 0 },
     { K1_PS_WYSLIJ, 0, K1_PS_U_NR, 0, 0, 0, 0, 0 },      { K1_PS_WYNIK, 0, K1_PS_U_WYNIK, K1_PS_W_MAKS, 0, 0, 0, 0 },
     { K1_PS_PLIK, 0, K1_PS_U_NAZWA, 0, 0, 0, 0, 0 },     { K1_PS_BAJTY, 0, K1_PS_U_BAJTY, 0, 0, 0, 0, 0 },
-    { K1_PS_UPUSC, 0, K1_PS_U_TRZY, 0, K1_PRZ_DO_STREFY_MAKS, 0, K1_PS_POZ_MAKS, K1_PS_POZ_MAKS }, /* step 4 */
+    { K1_PS_UPUSC, 0, K1_PS_U_TRZY, 0, K1_PRZ_DO_STREFY_MAKS, 0, K1_PS_POZ_MAKS, K1_PS_POZ_MAKS },
     /* step 5: the clipboard — x = the text's length, y = where it was copied (0 K1, a zone's number) */
     { K1_PS_KOPIA, 1, K1_PS_U_TRZY, 0, K1_PS_NR_MAKS, 1, K1_SCHOWEK_MAKS, 0 },
     { K1_PS_KOPIA_TEKST, 1, K1_PS_U_BAJTY, 0, 0, 0, 0, 0 }, { K1_PS_WKLEJONE, 1, K1_PS_U_NR, 0, 0, 0, 0, 0 },

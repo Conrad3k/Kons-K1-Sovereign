@@ -9,7 +9,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "fat.h"
+#include "k1_fat.h"
 #include "k1_bajty.h"
 #include "k1_pendrive.h"
 #include "k1_test_host.h"

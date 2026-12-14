@@ -130,9 +130,12 @@ void strefa_plik(int nr, const struct k1_komunikat *k, int fd)
            p->dotyczy ? ", zmieniona wersja" : "");
     if (p->dotyczy) { /* the window shows the original's name */
         int nfd = k1_memfd_z_danymi("k1-nazwa", p->nazwa, p->nl);
+        if (nfd < 0) {
+            koniec(p, K1_PS_W_BLAD, 1);
+            return;
+        }
         do_gui(k1_komunikat_nowy(K1_KOM_POBRANIE, (uint32_t)nr, (int32_t)p->id, k->a, k->b, (int32_t)p->nl, 1), nfd);
-        if (nfd >= 0)
-            close(nfd);
+        close(nfd);
         return;
     }
     do_gui(k1_komunikat_nowy(K1_KOM_POBRANIE, (uint32_t)nr, (int32_t)p->id, k->a, k->b, k->c, 0), fd);

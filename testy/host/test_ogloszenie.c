@@ -219,6 +219,11 @@ static void format2(void)
     EXPECT(k1_ogl_swieze(&r, o.podpisano - K1_OGL_PRZED));      /* K1's clock a little behind: fresh */
     EXPECT(!k1_ogl_swieze(&r, o.podpisano - K1_OGL_PRZED - 1)); /* audit 0.16.0 (N4): signed "in the future": not */
     EXPECT(!k1_ogl_swieze(&r, 0));                              /* no time: not fresh */
+    r.podpisano = UINT64_MAX - 100;
+    EXPECT(k1_ogl_swieze(&r, UINT64_MAX));
+    r.podpisano = 1000;
+    EXPECT(!k1_ogl_swieze(&r, UINT64_MAX));
+    r.podpisano = o.podpisano;
     EXPECT(K1_OGL_WAZNE == 7u * 86400u && strcmp(K1_OGL_PLIK, "k1-ogloszenie2.bin") == 0);
     b[96] ^= 1; /* NEGATIVE: the time of signing is signed */
     EXPECT(k1_ogloszenie_sprawdz_podpis(b, n, pub) != 0);

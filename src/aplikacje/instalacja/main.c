@@ -144,7 +144,7 @@ static void komunikat(const struct k1_komunikat *k)
         wpis = k->d;
         stan = k->a == 0 ? S_GOTOWE : S_BLAD;
         k1_log(TAG, "%s", k->a != 0 ? "błąd instalacji" : k->b == K1_INST_USUN ? "usunięto K1 z dysku" : "zainstalowano");
-        if (k->a == 0 && k->b != K1_INST_USUN) /* 0.14.8 step 1 */
+        if (k->a == 0 && k->b != K1_INST_USUN)
             k1_log(TAG, "wpis startowy „Kons K1”: %s", wpis == K1_WPIS_ZAPISANY ? "zapisany" : "brak — menu startowe");
         if (k->a != 0)
             k1_log(TAG, "kod %d", (int)k->a);
@@ -323,7 +323,7 @@ static int pod(int32_t x, int32_t y)
         return 10 + b;
     if (stan == S_LISTA && sb >= 0 && x >= LEWO && x < LEWO + k1_tekst_szer(K1_CZ_TEKST, SB_LINK) && y >= py && y < py + PRZ_H)
         return 12;
-    if (stan == S_GDZIE && x >= LEWO && x < apl.szer - LEWO) { /* 0.14.8 step 2 */
+    if (stan == S_GDZIE && x >= LEWO && x < apl.szer - LEWO) {
         struct opcja o[OPCJE];
         int n = opcje(wybrany, o);
         for (int j = 0; j < n; j++)

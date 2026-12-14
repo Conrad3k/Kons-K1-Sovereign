@@ -265,7 +265,7 @@ void pliki_dopasuj(void); /* the icons follow the files (again after "Ułóż ik
 /* A file dropped on Kosz or a folder of Pulpit (0.8.2 step 6): DOK_KOSZ / DOK_PRZENIES; skarbiec's refusal: the window
  * of a question or a refusal at (x, y) on the screen. */
 void plik_przenies(uint32_t klucz, uint32_t folder_klucz, int32_t x, int32_t y);
-void plik_przenies_grupe(const uint32_t *klucze, int n, uint32_t folder_klucz, int32_t x, int32_t y); /* 0.21.5 */
+void plik_przenies_grupe(const uint32_t *klucze, int n, uint32_t folder_klucz, int32_t x, int32_t y);
 int plik_typ(uint32_t klucz, int *folder);               /* a file's type (0: not a file; *folder: 1 for a folder) */
 void plik_do_sesji(uint32_t klucz, int strefa, int otworz); /* 0.11.0 step 3: "Wyślij do", a session in "Otwórz za pomocą" */
 void plik_otworz_w(uint32_t klucz, int apl);             /* "Otwórz za pomocą": skarbiec gives it the file (ADR 0030) */
@@ -282,7 +282,7 @@ void pliki_nowy_folder(int kol, int wiersz); /* 0.18.0: "Nowy folder" in Pulpit,
 int kosz_pelny(void);
 
 /* kontekst.c */
-enum { K_PULPIT = 1, K_IKONA, K_PASEK, K_MENU, K_KOMUNIKAT, K_OKIENKO, K_WLASNE, K_ZAZNACZONE /* 0.21.5 */ };
+enum { K_PULPIT = 1, K_IKONA, K_PASEK, K_MENU, K_KOMUNIKAT, K_OKIENKO, K_WLASNE, K_ZAZNACZONE };
 /* the panel: the menu and its submenu side by side — or the window switcher (przelacznik.c: PRZEL_KOLUMN tiles in a
  * row, PRZEL_WIERSZY rows), whichever is larger */
 #define PRZEL_KAF_W 120

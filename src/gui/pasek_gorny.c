@@ -93,7 +93,7 @@ void odbierz_od_nadzorcy(void)
             siec_nazwa(&m);
             continue;
         }
-        if (w == K1_ODB_JEST && m.typ == K1_KOM_SKLEP_STAN) { /* 0.14.0 step 2a */
+        if (w == K1_ODB_JEST && m.typ == K1_KOM_SKLEP_STAN) {
             sklep_stan(&m);
             continue;
         }
@@ -101,7 +101,7 @@ void odbierz_od_nadzorcy(void)
             strefa_stan(&m);
             continue;
         }
-        if (w == K1_ODB_JEST && (m.typ == K1_KOM_STREFA_NAZWA || m.typ == K1_KOM_STREFY_STAN)) { /* 0.10.0 step 5 */
+        if (w == K1_ODB_JEST && (m.typ == K1_KOM_STREFA_NAZWA || m.typ == K1_KOM_STREFY_STAN)) {
             strefy_sesje(&m);
             continue;
         }

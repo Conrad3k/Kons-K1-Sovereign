@@ -12,7 +12,7 @@ struct usluga uslugi[] = {
       .kiedy = START_##start_, .rola = K1_ROLA_##rola_, .kanaly = { ROZWIN lista }, .log = -1 },
     K1_SYSTEM(X_S)
 #undef X_S
-#define X_APL(n, apl_, profil_, uid_, program_, tag_, tytul_, opis_, ikona_, pasek_, lista)                  \
+#define X_APL(n, apl_, profil_, uid_, program_, tag_, tytul_, opis_, ikona_, pasek_, lista, ...)              \
     { .nazwa = program_, .program = "/rdzen/aplikacje/" program_, .tag = tag_, .profil = K1_PROFIL_##n,         \
       .kiedy = START_NA_PROSBE, .rola = K1_ROLA_APLIKACJA, .aplikacja = K1_APL_##n, .kanaly = { ROZWIN lista }, \
       .log = -1 },
@@ -441,11 +441,11 @@ static void po_koncu(const struct usluga *u, int status)
     }
     if (u->profil == K1_PROFIL_DEKODER)
         dekoder_koniec();
-    if (u->profil == K1_PROFIL_DEKODER_MUZYKI) /* 0.17.5 */
+    if (u->profil == K1_PROFIL_DEKODER_MUZYKI)
         muzyka_dekoder_koniec();
-    if (u->profil == K1_PROFIL_FILMY || k1_profil_filmow(u->profil)) /* 0.10.9 step 2 */
+    if (u->profil == K1_PROFIL_FILMY || k1_profil_filmow(u->profil))
         filmy_koniec(u, status);
-    if (u->profil == K1_PROFIL_POSREDNIK || k1_profil_posrednika(u->profil)) /* 0.10.9 step 5 */
+    if (u->profil == K1_PROFIL_POSREDNIK || k1_profil_posrednika(u->profil))
         posrednik_koniec(u, status);
     if (u->profil == K1_PROFIL_SKARBIEC) {
         if (skarb_ster >= 0)
@@ -549,7 +549,7 @@ void obsluz_gui(void)
              k.typ != K1_KOM_STREFA_FOKUS && k.typ != K1_KOM_OTWORZ_AKTUALIZACJE && k.typ != K1_KOM_POBRANIE_DECYZJA &&
              k.typ != K1_KOM_BATERIA_OKIENKO && k.typ != K1_KOM_POKAZ_USTAWIENIA && /* 0.11.8, 0.12.3: popovers */
              (k.typ != K1_KOM_OCHRONA || (k.a != K1_OCHR_MOJE_DANE && k.a != K1_OCHR_USB_ZGODA)) && /* 0.13.0 steps 2, 5 */
-             (k.typ != K1_KOM_OCHRONA || !tryb_ratunkowy || gui_kanal_uid != K1_UID_LOGOWANIE) && /* step 3 */
+             (k.typ != K1_KOM_OCHRONA || !tryb_ratunkowy || gui_kanal_uid != K1_UID_LOGOWANIE) &&
              (k.typ != K1_KOM_AKT_PROSBA || k.a != K1_AKT_P_ZAINSTALUJ)) || /* 0.10.5 step 2b: the window's button */
             ((k.typ != K1_KOM_WYLACZ || k.a == 2) && gui_kanal_uid != K1_UID_GUI &&
              (k.typ != K1_KOM_OCHRONA || !tryb_ratunkowy)) ||
