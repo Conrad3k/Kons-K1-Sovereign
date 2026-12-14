@@ -80,7 +80,7 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   zmianie skali — `witaj()` w `main.c`); nikt jej nie ustawia (`USTAW` odrzucone). Wybór użytkownika to `K1_UST_SKALA`
   (0 = automatycznie albo 75…150 %, tylko od Ustawień; od kroku 8 zapisany w skarbcu). Obowiązuje wybór albo — przy 0 —
   skala automatyczna, ale krok, przy którym ekran w pikselach interfejsu ma mniej niż 1024 × 640 (`k1_skala_miesci`,
-  `k1_skala.h`), schodzi o 25 % niżej, aż się zmieści (log „skala interfejsu: 100 % (wybrana 125 % nie mieści się na
+  `src/wspolne/k1_skala_auto.h`), schodzi o 25 % niżej, aż się zmieści (log „skala interfejsu: 100 % (wybrana 125 % nie mieści się na
   ekranie 1024x768)”); po zmianie trybu ekran liczy ją od nowa (`przestaw_tryb`, jeden `WITAJ` na tryb i skalę). Nowy
   wybór → `skala_przestaw()`: nowa skala obowiązująca, okna aplikacji K1 oznaczone `po_skali` (jedna zamiana powierzchni
   w dowolnym rozmiarze, `powierzchnie.c`) i `WITAJ` od nowa dla wszystkich klientów poza `wejscie`. Okna, rysunek
