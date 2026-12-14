@@ -19,8 +19,7 @@ zdjęcia. **Muzyka**: biblioteka z folderu Muzyka (wykonawcy, albumy), MP3, FLAC
 gładziku nie przeszkadza — i gładziki starszych MacBooków), klawisze Fn laptopów ASUS ROG i pamięci USB. Karty Wi-Fi:
 Intel (także Wi-Fi 7: BE200, BE201), MediaTek (MT7921, MT7922, MT7902, MT7925), Realtek, Qualcomm Atheros (starsze). Karty graficzne Intela i AMD (Radeony zintegrowane od 2015 i laptopowe do RX 7000; laptop z dwiema kartami pokazuje
 pulpit na tej z ekranem, a nieużywany Radeon wyłącza się całkiem) i procesory Intela i AMD (częstotliwość, najszybsze
-rdzenie najpierw, poprawki procesora; łącza PCIe i Wi-Fi w stanach oszczędnych) — AMD
-jeszcze niesprawdzone na prawdziwym laptopie. Notatki, pliki, ustawienia i hasło są
+rdzenie najpierw, poprawki procesora; łącza PCIe i Wi-Fi w stanach oszczędnych). Notatki, pliki, ustawienia i hasło są
 zaszyfrowane na partycji K1-DANE (pendrive albo dysk po instalacji). **Sieć** kablem i Wi-Fi: adres od routera, zegar
 z internetu, lista sieci, hasło wpisane raz; z zewnątrz nic w K1 nie odpowiada. **Przeglądarka**: Firefox w osobnej
 mikro-maszynie (strefie) w zaufanej ramce K1 (pasek w kolorze strony), sesje Ogólna / Bank / Prywatna, okno o dowolnym rozmiarze, **szybka
@@ -56,7 +55,7 @@ ustawia się hasło — żadna strona go nie podrobi), nowa klawiatura albo mysz
 **tryb ratunkowy** (Esc w pierwszej sekundzie startu albo sam po dwóch nieudanych startach: poprzednia wersja, raport na
 pendrive). Czego jeszcze nie ma: innych aplikacji w Sklepie,
 rozmów głosowych na stronach (Meet, Teams), kamery i udostępniania ekranu w Discordzie, dźwięku i mikrofonu przez HDMI, USB i Bluetooth, kart Wi-Fi Qualcomm
-w nowszych laptopach AMD (WCN6855, WCN7850) i Broadcom, głośników ze wzmacniaczami Cirrus i mikrofonu cyfrowego w nowszych laptopach AMD, usypiania całego komputera (pokrywa), jasności ekranu i innych klawiszy Fn. Wygląd: [`WYGLAD.md`](WYGLAD.md).
+w nowszych laptopach AMD (WCN6855, WCN7850) i Broadcom, głośników ze wzmacniaczami Cirrus i mikrofonu cyfrowego w najnowszych laptopach AMD (Ryzen 7000+; Ryzen 6000 / ACP 6.x jest od 0.20.17), usypiania całego komputera (pokrywa), jasności ekranu i innych klawiszy Fn. Wygląd: [`WYGLAD.md`](WYGLAD.md).
 
 ## Uruchom w maszynie wirtualnej
 1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (ok. 27 MB; bez przeglądarki — K1 nie ma
@@ -217,12 +216,12 @@ i raport z Ustawień → Informacje → „Zapisz raport na pendrive”. Co spra
 w [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 4.
 
 ## Jak sprawdzić testy bez instalowania niczego
-Każda zmiana w systemie przechodzi pełne testy na GitHubie, zanim trafi do `main`:
+Każda zmiana w systemie przechodzi pełne testy na GitHubie, zanim trafi do `beta` albo `main`:
 
 1. Zakładka **Pull requests** → zamknięty PR → zakładka **Checks** (albo **Actions** → „K1 — budowa i testy” → przebieg
    z gałęzi PR-a).
 2. Zielony ✔ = system się zbudował i przeszedł wszystkie testy (logi i zrzuty ekranu w artefakcie `k1-<wersja>-logi`).
-   Na `main` CI już tylko buduje i tworzy wydanie.
+   Na `main` i `beta` CI już tylko buduje i tworzy wydanie.
 
 ## Budowanie i testy (dla programisty)
 Ubuntu 24.04:
@@ -241,7 +240,7 @@ Szczegóły: [`docs/ARCHITEKTURA.md`](ARCHITEKTURA.md), [`docs/TESTY.md`](TESTY.
 - [`docs/ARCHITEKTURA.md`](ARCHITEKTURA.md) — jak to jest zbudowane, mapa repo
 - [`docs/komponenty/`](komponenty/) — opis każdego elementu systemu
 - [`docs/SLOWNIK.md`](SLOWNIK.md) — pojęcia K1 (jedno słowo = jedno znaczenie)
-- [`WYGLAD.md`](WYGLAD.md) — ustalenia wyglądu, [`docs/TESTY.md`](TESTY.md) — testy
+- [`docs/WYGLAD.md`](WYGLAD.md) — ustalenia wyglądu, [`docs/TESTY.md`](TESTY.md) — testy
 - [`docs/RYZYKA.md`](RYZYKA.md) — czego system jeszcze nie chroni
 - [`docs/ZALEZNOSCI.md`](ZALEZNOSCI.md) — z czego korzystamy i dlaczego
 - [`CHANGELOG.md`](../CHANGELOG.md) — co się zmieniło w każdej wersji (historia do 0.18.x — w poprzednim repozytorium

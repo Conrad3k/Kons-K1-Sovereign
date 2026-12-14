@@ -107,9 +107,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
              pierwsze wydanie w Kons-K1-Sovereign
     0.20     poprawki po przeprowadzce i zgłoszenia właściciela (PATCH-e 0.20.x)
     0.21     Skalowanie (ADR 0089) — gotowe: 0.21.0
-    0.22     Gałąź Beta (ADR 0090; plan docs/PLAN-0.22.0.txt) — gotowe: 0.22.0 (gałąź Główna jak dotąd z robotem,
-             wybór gałęzi w Ustawieniach → Aktualizacje, podpisana flaga gałęzi, test powrotu Z1 i procedury D4/Z2/Z3/D5;
-             otwarcie gałęzi `beta` i pierwsza próba po zgodzie właściciela)
+    0.22     Gałąź Beta (ADR 0090; plan docs/PLAN-0.22.0.txt) — gotowe: 0.22.0, otwarta gałąź `beta`, pierwsze wydanie
+             0.22.1 BETA przeniesione jako 0.22.2 na `main` (w toku: próbne wyrzucenie Z2 i testy właściciela na sprzęcie)
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -209,7 +208,7 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
   Wi-Fi (z planu 0.9.1): sieci tylko WPA3 (SAE), firmowe i uczelniane z loginem (WPA2-Enterprise, eduroam), sieci ukryte;
     karty Wi-Fi na USB; losowy adres karty; logowanie na stronie w sieciach otwartych; Bluetooth; IPv6.
   Sprzęt (z planu 0.14.8 — po raporcie z Zephyrusa): obie karty w Zasobach, pobór mocy karty AMD, dźwięk przez HDMI,
-    głośniki ze wzmacniaczami Cirrus (CS35L41, ASUS 2023+), mikrofon cyfrowy AMD (ACP), mikrokod Intela (z robotem),
+    głośniki ze wzmacniaczami Cirrus (CS35L41, ASUS 2023+), mikrofon cyfrowy AMD nowszych generacji (ACP 6.3+; Ryzen 6000 / ACP 6.x — od 0.20.17), mikrokod Intela (z robotem),
     laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie), karty AMD stacjonarne; Wi-Fi
     Qualcomm ath11k / ath12k i Broadcom (brcmfmac), WPA3 (6 GHz); asus-nb-wmi (podświetlenie, wentylatory); gładziki na
     LPSS starszych Inteli i Atomów, gładziki SPI.

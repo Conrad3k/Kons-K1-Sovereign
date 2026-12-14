@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | PRZETESTOWANE (0.2, 0.3) — `scripts/test-m4.sh` (mysz i klawiatura przez monitor QEMU; do 0.10.0 `test-m2.sh`), `scripts/test-m5.sh` (USB), klatka: testy w systemie. Kółko (0.10.0 krok 4): PRZETESTOWANE w QEMU (`test-pendrive.sh`, `test-strefa.sh`); touchpad: ZAIMPLEMENTOWANE, test na hoście (`test_touchpad`) — QEMU nie udaje touchpada, sprawdza właściciel na X230 i IdeaPadzie; gładziki I2C i dłoń (0.14.8 krok 4): ZAIMPLEMENTOWANE, `test_touchpad` z zapisem zdarzeń jak z hid-multitouch — sprawdza właściciel na Zephyrusie |
+| **Status** | PRZETESTOWANE (0.2, 0.3) — `scripts/test-m4.sh` (mysz i klawiatura przez monitor QEMU), `scripts/test-m5.sh` (USB), klatka: testy w systemie. Kółko (0.10.0 krok 4): PRZETESTOWANE w QEMU (`test-pendrive.sh`, `test-strefa.sh`); touchpad: ZAIMPLEMENTOWANE, test na hoście (`test_touchpad`) — QEMU nie udaje touchpada, sprawdza właściciel na X230 i IdeaPadzie; gładziki I2C i dłoń (0.14.8 krok 4): ZAIMPLEMENTOWANE, `test_touchpad` z zapisem zdarzeń jak z hid-multitouch — sprawdza właściciel na Zephyrusie |
 | **Kod** | `src/wejscie/main.c` (urządzenia, klawiatura, mysz, kółko), `src/wejscie/touchpad.c` (touchpad — czysty, bez wywołań systemu), protokół `src/wspolne/k1_zdarzenie.h` |
 | **Decyzje** | ADR 0006, ADR 0007 (klatka, kanał) |
 
