@@ -36,9 +36,9 @@ Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
 
 ## Wspierane Wersje 
 
-| Wersja Systemu  | Status Wsparcia     |
-| ------          | ---------------     |
-| K1              | Aktywny rozwój      |
+| Wersja Systemu  | Status Wsparcia | Minimalna długość Wsparcia |
+| ------          | --------------- | -------------------------- |
+| K1              | Aktywny rozwój  | Do Q3 2027 włącznie        |
 
 ## Aktualizacje to Fundament Bezpieczeństwa
 
