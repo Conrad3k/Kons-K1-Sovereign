@@ -20,7 +20,7 @@ static void dodaj(struct k1_okno *o, uint64_t od, uint64_t dl)
 static int mapa_cala(const struct k1_mapa_dysk *d)
 {
     return d->stan == K1_MAPA_GPT && d->flagi == 0 && d->n > 0 && d->n <= (int)K1_MAPA_CZESCI &&
-           (d->sektor == 512 || d->sektor == 4096) && d->c[0].od >= 1;
+           (d->sektor == 512 || d->sektor == 4096) && d->sektory <= UINT64_MAX / d->sektor && d->c[0].od >= 1;
 }
 
 int k1_okno_zbuduj(const struct k1_mapa_dysk *d, int a, int b, struct k1_okno *o)

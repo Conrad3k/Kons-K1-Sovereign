@@ -32,16 +32,27 @@ static int rozmowa(enum k1_tpm_polecenie p, const uint8_t *dane, struct k1_tpm_o
     uint8_t b[K1_TPM_RAMKA], r[4096];
     size_t n = k1_tpm_polecenie(p, dane, b, sizeof b);
     int raz, wynik = -1;
+    memset(o, 0, sizeof *o);
     for (raz = 0; raz < 5; raz++) {
         int fd = open(TPM_WEZEL, O_RDWR | O_CLOEXEC | O_NOFOLLOW);
         ssize_t w;
         uint32_t rc;
         if (fd < 0)
             return -1;
-        w = write(fd, b, n) == (ssize_t)n ? read(fd, r, sizeof r) : -1;
+        do
+            w = write(fd, b, n);
+        while (w < 0 && errno == EINTR);
+        if (w == (ssize_t)n)
+            do
+                w = read(fd, r, sizeof r);
+            while (w < 0 && errno == EINTR);
+        else
+            w = -1;
         close(fd);
-        if (w < 0 || k1_tpm_odpowiedz(p, r, (size_t)w, o) != 0)
+        if (w < 0 || k1_tpm_odpowiedz(p, r, (size_t)w, o) != 0) {
+            memset(o, 0, sizeof *o);
             return -1;
+        }
         rc = k1_tpm_rc(o->rc);
         wynik = 0;
         if (rc != K1_TPM_RC_RETRY && rc != K1_TPM_RC_YIELDED && rc != K1_TPM_RC_TESTING)

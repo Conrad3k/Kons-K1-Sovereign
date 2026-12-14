@@ -126,14 +126,14 @@ void k1_pocz_zbuduj(const struct k1_pocz *z, uint8_t *b)
 
 int k1_pocz_zwloka(struct k1_pocz *z, uint64_t teraz)
 {
-    if (z->potwierdzone != 0)
+    if (z->potwierdzone != 0 || teraz == 0)
         return 0;
-    if (z->widziane == 0 || teraz + 3600u < z->widziane) { /* not seen yet, or seen "in the future": from now */
+    if (z->widziane == 0 || (z->widziane > teraz && z->widziane - teraz > 3600u)) { /* not seen yet, or seen "in the future": from now */
         z->widziane = teraz;
         return 1;
     }
-    if (teraz >= z->widziane + K1_OGL_ZWLOKA) {
-        z->potwierdzone = teraz != 0 ? teraz : 1;
+    if (teraz >= z->widziane && teraz - z->widziane >= K1_OGL_ZWLOKA) {
+        z->potwierdzone = teraz;
         return 1;
     }
     return 0;

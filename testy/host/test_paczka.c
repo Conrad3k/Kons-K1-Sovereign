@@ -217,6 +217,14 @@ static void zwloka(void)
     EXPECT(k1_pocz_zwloka(&z, 1000000) == 0 && z.widziane == 1003600);
     z.widziane = 1000000 + 3601;
     EXPECT(k1_pocz_zwloka(&z, 1000000) == 1 && z.widziane == 1000000);
+    EXPECT(k1_pocz_zwloka(&z, 0) == 0 && z.widziane == 1000000 && z.potwierdzone == 0);
+    z.widziane = UINT64_MAX - 10;
+    z.potwierdzone = 0;
+    EXPECT(k1_pocz_zwloka(&z, UINT64_MAX) == 0 && z.widziane == UINT64_MAX - 10 && z.potwierdzone == 0);
+    z.widziane = UINT64_MAX - 100;
+    EXPECT(k1_pocz_zwloka(&z, UINT64_MAX) == 0 && z.widziane == UINT64_MAX - 100 && z.potwierdzone == 0);
+    z.widziane = UINT64_MAX - K1_OGL_ZWLOKA;
+    EXPECT(k1_pocz_zwloka(&z, UINT64_MAX) == 1 && z.potwierdzone == UINT64_MAX);
     EXPECT(K1_OGL_ZWLOKA == 1200u); /* the owner's D1: 20 minutes */
 }
 

@@ -103,7 +103,8 @@ static int dysk_dobry(const struct k1_mapa_dysk *d, const struct k1_mapa_dysk *p
     uint8_t uzyte[32] = { 0 };
     uint64_t pos = 1; /* nothing over the protective MBR */
     int i;
-    if (d->sektor != p->sektor || d->sektory != p->sektory || d->zero != 0 || d->stan > K1_MAPA_STAN_MAKS ||
+    if (d->sektor != p->sektor || (d->sektor != 512 && d->sektor != 4096) || d->sektory != p->sektory ||
+        d->sektory > UINT64_MAX / d->sektor || d->zero != 0 || d->stan > K1_MAPA_STAN_MAKS ||
         (d->flagi & ~K1_MAPA_FL_MAKS) != 0 || d->n > K1_MAPA_CZESCI)
         return 0;
     if (d->stan != K1_MAPA_GPT && (d->n != 0 || d->flagi != 0))

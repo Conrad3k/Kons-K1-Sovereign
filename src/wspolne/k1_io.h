@@ -48,11 +48,16 @@ static inline int k1_pisz_calosc(int fd, const void *buf, size_t n, uint64_t off
  * (missing, empty, a symlink). `dir`: AT_FDCWD or an open directory the path is relative to. */
 static inline ssize_t k1_czytaj_plik(int dir, const char *sciezka, char *buf, size_t n)
 {
-    int fd = openat(dir, sciezka, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    int fd;
     ssize_t r;
+    if (n < 2)
+        return -1;
+    fd = openat(dir, sciezka, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
     if (fd < 0)
         return -1;
-    r = read(fd, buf, n - 1);
+    do
+        r = read(fd, buf, n - 1);
+    while (r < 0 && errno == EINTR);
     close(fd);
     if (r <= 0)
         return -1;

@@ -198,7 +198,7 @@ int k1_gpt_czytaj(const struct k1_gpt_we *we, struct k1_mapa_dysk *d)
     d->flagi = 0;
     d->n = 0;
     memset(d->c, 0, sizeof d->c);
-    if ((d->sektor != 512 && d->sektor != 4096) || d->sektory < 3)
+    if ((d->sektor != 512 && d->sektor != 4096) || d->sektory < 3 || d->sektory > UINT64_MAX / d->sektor)
         return -1;
     ok_g = naglowek(we, d, 1, &g, &pod_g);
     if (ok_g < 0)

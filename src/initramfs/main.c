@@ -23,6 +23,7 @@
 
 
 #include "k1_cmdline.h"
+#include "k1_io.h"
 #include "k1_log.h"
 #include "k1_verity.h"
 
@@ -97,21 +98,27 @@ static void verity(const char *device, const char *skrot, char *out, size_t outs
     unsigned char sb[96];
     static char buf[65536];
     unsigned long long bajty, bloki, rozmiar, i;
+    off_t rozm;
     int fd = open(device, O_RDONLY | O_CLOEXEC), dm;
     ssize_t n;
 
-    if (fd < 0 || pread(fd, sb, sizeof sb, 0) != (ssize_t)sizeof sb)
+    if (fd < 0 || k1_czytaj_calosc(fd, sb, sizeof sb, 0) != 0)
         k1_awaria(TAG, "nie można odczytać obrazu rdzenia z %s: %s", device, strerror(errno));
     if (sb[0] != 'h' || sb[1] != 's' || sb[2] != 'q' || sb[3] != 's')
         k1_awaria(TAG, "nie udało się zamontować obrazu rdzenia z %s: to nie jest obraz SquashFS", device);
     bajty = 0;
     for (i = 0; i < 8; i++)
         bajty |= (unsigned long long)sb[40 + i] << (8 * i); /* bytes_used */
-    bloki = (bajty + K1_VERITY_BLOK - 1) / K1_VERITY_BLOK;
-    rozmiar = (unsigned long long)lseek(fd, 0, SEEK_END);
+    rozm = lseek(fd, 0, SEEK_END);
     close(fd);
+    if (rozm <= 0)
+        k1_awaria(TAG, "nie można odczytać rozmiaru obrazu rdzenia z %s", device);
+    rozmiar = (unsigned long long)rozm;
+    if (bajty == 0 || bajty > rozmiar)
+        k1_awaria(TAG, "obraz rdzenia bez drzewa skrótów (dm-verity) — nie może być sprawdzony");
+    bloki = (bajty - 1) / K1_VERITY_BLOK + 1;
     /* one data block: the root hash is its own hash, no tree blocks follow */
-    if (bloki == 0 || rozmiar < (bloki + (bloki > 1 ? 1 : 0)) * K1_VERITY_BLOK)
+    if (bloki + (bloki > 1 ? 1 : 0) > rozmiar / K1_VERITY_BLOK)
         k1_awaria(TAG, "obraz rdzenia bez drzewa skrótów (dm-verity) — nie może być sprawdzony");
 
     switch (k1_verity_utworz("/dev", VERITY_NAME, device, bloki, skrot, out, outsz)) {
