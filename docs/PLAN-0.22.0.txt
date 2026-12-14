@@ -194,13 +194,14 @@ z main.
            wyrzucenie Bety i wydanie powrotu (Z2), pojedyncza zła Beta (Z3), pilna poprawka (D5); szablon PR-a
            z wierszem „Drzwi w jedną stronę”.
          Testy: test-powrot, test-aktualizacja-siec, test-m1.
-  [ ] 9. Porządki 0.22 i wydanie 0.22.0 (na `main`, jak dotąd), potem otwarcie Bety.
-         - Porządki: co da się uprościć w aktualizacja.c / aktualizacja_ust.c / siec.c po kroku 4; terminy
-           „Tymczasowe”; CHANGELOG (z „Porządki”), VERSION, „Opis w K1:”; lista testów na sprzęcie (punkt 6).
-         - Po wydaniu 0.22.0 (za zgodą właściciela — nowa gałąź w repozytorium): gałąź `beta` od `main`, wydanie
+  [~] 9. Porządki 0.22 i wydanie 0.22.0 (na `main`, jak dotąd), potem otwarcie Bety.
+         - [x] Porządki: uproszczenia w `siec.c`, `aktualizacja.c`, `aktualizacja_ust.c` i `aktualizacje_siec.c`; przegląd
+           „Tymczasowe” (brak); CHANGELOG (z „Porządki”), VERSION `0.22.0`, „Opis w K1:”; lista testów na sprzęcie
+           w `docs/DO_ZROBIENIA.txt` (punkt 4).
+         - [!] Po wydaniu 0.22.0 (za zgodą właściciela — nowa gałąź w repozytorium): gałąź `beta` od `main`, wydanie
            `k1-galaz-beta` (ogłoszenie Bety = ogłoszenie 0.22.0 przez `na-bete`), zasady w AGENTS.md i skillu
            obowiązują (PR-y do `beta`); ochrona gałęzi `beta` w ustawieniach repozytorium — właściciel.
-         - Pierwsza Beta jako próba całej drogi: mała, nieszkodliwa zmiana → 0.22.1 BETA na laptopie właściciela;
+         - [ ] Pierwsza Beta jako próba całej drogi: mała, nieszkodliwa zmiana → 0.22.1 BETA na laptopie właściciela;
            potem przeniesienie (0.22.2) i jedno próbne wyrzucenie — sprawdzone na prawdziwym GitHubie.
 
 6. Testy właściciela na sprzęcie (po wydaniu — DO_ZROBIENIA punkt 4)

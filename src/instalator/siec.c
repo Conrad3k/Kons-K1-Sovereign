@@ -48,6 +48,11 @@ static int ogl_podpisane(const uint8_t *b, size_t n, int test, struct k1_oglosze
     return test;
 }
 
+static const char *galaz_nazwa(int b)
+{
+    return b ? "Beta" : "Głównej";
+}
+
 /* ADR 0090 pkt 8: the branch K1 listens to takes only its own announcements — the flag is in the signed part. */
 static int ta_galaz(const struct k1_ogloszenie *o)
 {
@@ -288,13 +293,15 @@ static int stan(int test)
         flagi |= K1_SIEC_FL_PROBA;
     if (n > 0)
         przyjete = przyjmij(b, n, test, &o, &teraz, &flagi);
-    if (czeka_dowolna(&d, test, &oc, &z) && !ta_galaz(&oc)) { /* 0.22.0 step 4: the user chose the other branch */
-        k1_log(TAG, "poczekalnia: wersja z gałęzi %s — K1 słucha teraz gałęzi %s: usuwam ją (nie była zainstalowana)",
-               beta ? "Głównej" : "Beta", beta ? "Beta" : "Głównej");
-        if (zapisz_znak(&d, NULL) != 0)
-            k1_log(TAG, "poczekalnia: zapis znaku nieudany");
-    } else if (siec_czeka(&d, test, &oc, &z)) {
-        czeka = przyjete ? zwloka(&d, &z, &o, teraz) : oc.wersja;
+    if (czeka_dowolna(&d, test, &oc, &z)) {
+        if (!ta_galaz(&oc)) { /* 0.22.0 step 4: the user chose the other branch */
+            k1_log(TAG, "poczekalnia: wersja z gałęzi %s — K1 słucha teraz gałęzi %s: usuwam ją (nie była zainstalowana)",
+                   galaz_nazwa(!beta), galaz_nazwa(beta));
+            if (zapisz_znak(&d, NULL) != 0)
+                k1_log(TAG, "poczekalnia: zapis znaku nieudany");
+        } else {
+            czeka = przyjete ? zwloka(&d, &z, &o, teraz) : oc.wersja;
+        }
     }
     if (czeka && z.potwierdzone == 0)
         flagi |= K1_SIEC_FL_ZWLOKA;
@@ -380,7 +387,7 @@ static int pobierz(int test)
 {
     static uint8_t b[K1_OGL_MAKS + 1], naglowek[K1_PACZKA_NAGLOWEK];
     static struct k1_ogloszenie o;
-    uint8_t znak[K1_POCZ_ZNAK], sha[32], slot[32], sha2[32];
+    uint8_t sha[32], slot[32], sha2[32];
     uint64_t https = 0;
     struct siec_dysk d;
     struct k1_paczka p;
@@ -398,8 +405,7 @@ static int pobierz(int test)
         return K1_INST_BLAD_STARSZA;
     if (!miesci(&d, o.paczka_bajty))
         return K1_INST_BLAD_MIEJSCE;
-    memset(znak, 0, sizeof znak); /* nothing waits from now on, until this one is whole */
-    if (k1_pisz_calosc(FD_CEL, znak, sizeof znak, d.pocz) != 0 || fdatasync(FD_CEL) != 0)
+    if (zapisz_znak(&d, NULL) != 0) /* nothing waits from now on, until this one is whole */
         return K1_INST_BLAD_ZAPIS;
     etap(1, K1_INST_ETAP_KOPIA);
     if (pobierz_kawalek(naglowek, sizeof naglowek) != 0 || k1_paczka_czytaj(naglowek, &p) != 0) {
@@ -431,9 +437,8 @@ static int pobierz(int test)
     z.ogl_bajty = (uint32_t)n;
     memcpy(z.sha256, sha, 32);
     memcpy(z.wydanie, o.wydanie, 16);
-    k1_pocz_zbuduj(&z, znak);
     if (k1_pisz_calosc(FD_CEL, b, (size_t)n, d.pocz + K1_POCZ_OGL_OFF) != 0 || fdatasync(FD_CEL) != 0 ||
-        k1_pisz_calosc(FD_CEL, znak, sizeof znak, d.pocz) != 0 || fdatasync(FD_CEL) != 0)
+        zapisz_znak(&d, &z) != 0)
         return K1_INST_BLAD_ZAPIS;
     etap(100, K1_INST_ETAP_SPRAWDZANIE);
     k1_log(TAG, "gotowe: %s czeka w poczekalni na „Zainstaluj” (najpierw zwłoka wydania: %u min)", p.slot.tekst,
@@ -459,8 +464,7 @@ static int sklep(int test)
         return K1_INST_BLAD_PODPIS;
     }
     if (!!(s.flagi & K1_SKLEP_BETA) != beta) { /* ADR 0090 pkt 8: the images fit the base image of its branch */
-        k1_log(TAG, "katalog Sklepu: gałęzi %s — K1 słucha gałęzi %s, nie biorę go", beta ? "Głównej" : "Beta",
-               beta ? "Beta" : "Głównej");
+        k1_log(TAG, "katalog Sklepu: gałęzi %s — K1 słucha gałęzi %s, nie biorę go", galaz_nazwa(!beta), galaz_nazwa(beta));
         return K1_INST_BLAD_ZRODLO;
     }
     teraz = https != 0 ? teraz_wg(https) : 0; /* N4: only the HTTPS server's time says "fresh" */

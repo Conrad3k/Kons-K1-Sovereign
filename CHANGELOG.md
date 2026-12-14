@@ -5,6 +5,69 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.22.0] — 2026-12-14
+
+**Gałąź Beta.** K1 zyskuje drugą gałąź aktualizacji: obok **gałęzi Głównej** (zalecanej, którą automatycznie utrzymuje
+robot aktualizacji) pojawia się **gałąź Beta**, na którą będą trafiać nowe zmiany do wcześniejszego sprawdzenia na
+sprzęcie, zanim wejdą do Głównej. W Ustawieniach → Aktualizacje pojawiła się lista rozwijana „Gałąź aktualizacji”
+z wyborem „Główna (zalecana)” albo „Beta — nowości wcześniej, mogą mieć błędy” (przełączenie na Betę wymaga
+potwierdzenia w okienku). K1 pobiera ogłoszenia wydań i katalog Sklepu wyłącznie z wybranej gałęzi, każda wersja Beta
+nosi dopisek „BETA” (w Ustawieniach, okienku aktualizacji, ekranie ratunkowym i raporcie), a powrót na Główną zostawia
+wszystkie dane nienaruszone. Sama gałąź `beta` w repozytorium i pierwsze próbne wydanie Beta zostaną otwarte po
+opublikowaniu 0.22.0.
+
+Opis w K1: Gałąź aktualizacji w Ustawieniach (Aktualizacje): można zostać przy Głównej albo włączyć Betę z nowościami wcześniej, bez ryzyka dla danych.
+
+### Dodane
+- **Architektura i zasady gałęzi Beta** (ADR 0090, `docs/SLOWNIK.md`, `docs/RYZYKA.md`): podział na gałąź Główną
+  (`main`) i Betę (`beta`), wspólny licznik numerów w MINOR (unikatowe tagi `k1-vX.Y.Z`), zasada „drzwi w jedną stronę”
+  (Z1: Beta nie zostawia w skarbcu ani układzie dysku niczego, czego Główna nie przeczyta), brak automatycznego cofania
+  wersji przy powrocie na Główną (D3) oraz procedury przeniesienia do Głównej (D4), wyrzucenia Bety przez wydanie
+  powrotu (Z2), cofnięcia pojedynczej złej Bety (Z3) i pilnej poprawki (D5) w `docs/komponenty/robot.md`,
+  `docs/komponenty/aktualizacja.md` i `docs/INSTRUKCJA.md`.
+- **Flaga gałęzi w podpisanych formatach** (`src/wspolne/k1_ogloszenie.h`, `k1_sklep.h`, `k1_wydania.h`,
+  `narzedzia/wydanie.c`, `scripts/wspolne.sh`): flaga `K1_OGL_BETA` w ogłoszeniu formatu 2 i `K1_SKLEP_BETA` w katalogu
+  Sklepu (w podpisanej części — starsze K1 do 0.21.x odrzucają Betę), gałąź budowy `K1_GALAZ` (`K1_GALAZ_BUDOWY`),
+  polecenie `wydanie na-bete` (przepisanie ogłoszenia Głównego na Betę przy D6 i Z2).
+- **Obsługa wybranej gałęzi w systemie** (`src/nadzorca/aktualizacja.c`, `aktualizacja_ust.c`, `sklep_katalog.c`,
+  `src/instalator/siec.c`, `src/wspolne/k1_kom_nadzorca.c`): zapis wyboru w skarbcu w formacie `K1S2` (z zachowaniem
+  odczytu starszego `K1S1` jako Głównej; bez zapisu domyślnie gałąź budowy — D2), adresy obu gałęzi (`latest/download/…`
+  oraz `download/k1-galaz-beta/…`), sprawdzanie flagi gałęzi dla ogłoszeń i katalogu Sklepu oraz usuwanie nieinstalowanej
+  wersji z poczekalni po zmianie gałęzi.
+- **Wybór gałęzi i oznaczenia „BETA” w interfejsie** (`src/aplikacje/ustawienia/aktualizacje_galaz.c`,
+  `aktualizacje_siec.c`, `informacje.c`, `src/gui/aktualizacja.c`, `src/nadzorca/raport.c`, `src/nadzorca/ratunek.c`):
+  lista „Gałąź aktualizacji”, okienko potwierdzenia „Przełączyć na gałąź Beta?”, zdanie wyjaśniające powrót bez cofania
+  wersji (D3), oznaczenie „BETA” w wersji oraz nowe zrzuty wzorcowe (jasny, ciemny, 150 % — D7).
+- **Wydania obu gałęzi, synchronizacja i robot** (`.github/workflows/k1.yml`, `ogloszenie.yml`, `robot.yml`,
+  `scripts/nastepna-wersja.sh`, `opisy-wersji.py`, `notatki-wydania.py`, `pliki-wydania.sh`, `scal-galezie.py`,
+  `synchronizuj-bete.sh`, `beta-rowna-glownej.sh`, `robot.sh`): wydania wstępne Bety z zapisem do `k1-galaz-beta`
+  i strażą „latest”, codzienne odświeżanie podpisu ogłoszenia i katalogu Bety, wspólny licznik numerów u robota,
+  odświeżanie ogłoszenia Bety przez `na-bete`, gdy Beta nie ma własnych zmian ponad Główną, oraz narzędzia synchronizacji
+  `main` → `beta`.
+- **Test powrotu z Bety i szablon PR-a** (`scripts/test-powrot.sh`, `testy/system/t_powrot.c`,
+  `.github/pull_request_template.md`): dwufazowy test QEMU (w `scripts/testy.sh`) sprawdzający zapis plików, ustawień,
+  sesji i aplikacji ze Sklepu na Becie, aktualizację powrotu przez sieć do kodu Głównej o wyższym numerze i pełną
+  czytelność wszystkich danych po powrocie (w tym test negatywny katalogu Bety pod `latest`); szablon PR-a z sekcją
+  „Drzwi w jedną stronę”.
+
+### Zmienione
+- `scripts/test-aktualizacja-siec.sh`, `scripts/zbuduj-obraz.sh`, `scripts/zbuduj-usb.sh`, `testy/host/test_wydania.sh`,
+  `testy/host/test_synchronizacja.sh`, `testy/host/test_ogloszenie.c`, `testy/host/test_sklep.c`,
+  `testy/host/test_siec_instalatora.c`: pokrycie testami flag gałęzi, wyboru gałęzi z listy, odmowy ogłoszeń i katalogów
+  drugiej gałęzi, wzorców D7, skryptów wydania i synchronizacji.
+
+### Porządki
+- `src/instalator/siec.c`: usunięto podwójny odczyt i podwójną weryfikację podpisu ogłoszenia z poczekalni w `stan()`,
+  ujednolicono zapis znaku poczekalni w `pobierz()` przez `zapisz_znak()` oraz nazwę gałęzi w logach przez
+  `galaz_nazwa()`.
+- `src/nadzorca/aktualizacja.c`, `aktualizacja_ust.c`: nazwano stany zmiany gałęzi (`GZ_NIC`, `GZ_WYBOR`, `GZ_ODCZYT`),
+  wydzielono ponowne wysyłanie stanu do `gui` (`wyslij_gui()`) z `akt_okresowe()`, uaktualniono komentarz obiektu
+  `K1_OB_AKTUALIZACJE`.
+- `src/aplikacje/ustawienia/aktualizacje_siec.c`: przestano powtarzać wiersz logu `aktualizacje: sieć — pobieram` przy
+  każdym procencie postępu (log powstaje przy zmianie etapu, wyniku sprawdzenia, stanu albo gałęzi).
+- Przegląd wpisów tymczasowych (`docs/DO_ZROBIENIA.txt` pkt 6, `k1: tymczasowe`): brak zaległych pozycji; robot
+  aktualizacji włączony.
+
 ## [0.21.5] — 2026-12-13
 
 Cztery zgłoszenia z GitHuba (etykiety „Warte poprawy” i „Błąd”). Po wpisaniu hasła ekran już nie gaśnie na chwilę, a od
