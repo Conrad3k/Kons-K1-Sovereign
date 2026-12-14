@@ -22,7 +22,9 @@ Opis w K1: Poprawki bezpieczeństwa i stabilności po audycie systemu: dokładni
   `lseek` przed rzutowaniem bez znaku i ochrona przed przepełnieniem rozmiaru rdzenia przed dm-verity; zerowanie struktury
   odpowiedzi TPM na wejściu `rozmowa()` i ponawianie po `EINTR`; arytmetyka czasu i sektorów bez przepełnienia dodawania
   i mnożenia; ochrona `n < 2` i `EINTR` w `k1_czytaj_plik`; obsługa `poll` + `EINTR` i pełnego zapisu `k1_pisz_calosc`
-  w instalatorze sieciowym; poszerzenie arytmetyki osi i kółka myszy w `wejscie` do `int64_t`.
+  w instalatorze sieciowym; poszerzenie arytmetyki osi i kółka myszy w `wejscie` do `int64_t`; osłona przed `memset(NULL, 0, 0)`
+  dla pustego wiersza BMP RLE w `src/dekoder/wuffs.c` (znalezione przez `fuzz_dekoder`, plik Wuffs bez zmian; test regresji
+  w `testy/host/test_dekoder.c`).
 - **Wymazywanie sekretów na ścieżkach błędu** (`src/skarbiec/haslo.c`, `src/ekran/schowek.c`, `src/siec/wybor.c`,
   `src/siec/pamiec.c`, `src/nadzorca/wifi_polacz.c`, `src/gui/haslo.c`, `src/logowanie/main.c`): czyszczenie buforów haseł,
   kluczy Wi-Fi i odrzuconego schowka na wszystkich ścieżkach błędu, zerowanie stanu `klucz_ma` i `ssid` przy wczesnych

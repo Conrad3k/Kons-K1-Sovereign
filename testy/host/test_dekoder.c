@@ -172,6 +172,19 @@ static void t_zle(void)
         static const uint8_t z2[] = { 0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff, 'E', 'x' };
         EXPECT(obraz_orientacja(z1, sizeof z1) == 1 && obraz_orientacja(z2, sizeof z2) == 1);
     }
+    {
+        /* 1 × 1 BMP RLE8: end-of-line then end-of-bitmap leaves Wuffs past the last row (empty dst slice, memset 0 B) */
+        static const uint8_t bmp_rle[] = {
+            'B', 'M', 62, 0, 0, 0, 0, 0, 0, 0, 58, 0, 0, 0,
+            40,  0,   0,  0, 1, 0, 0, 0, 1, 0, 0,  0, 1, 0, 8, 0, 1, 0, 0, 0, 4, 0, 0, 0,
+            0,   0,   0,  0, 0, 0, 0, 0, 1, 0, 0,  0, 0, 0, 0, 0,
+            0,   0,   0,  0,
+            0,   0,   0,  1,
+        };
+        int r = obraz_przygotuj(bmp_rle, sizeof bmp_rle, 16, 16, &o);
+        EXPECT(r == 0 && o.w == 1 && o.h == 1 && o.px != NULL);
+        free(o.px);
+    }
 }
 
 static void t_skaluj(void)
