@@ -30,9 +30,11 @@ static int32_t prz_y, sam_y; /* where the drawing put the button and the switch 
 int akt_siec_komunikat(const struct k1_komunikat *k, int fd)
 {
     static uint8_t b[K1_OGL_MAKS];
+    int zmieniony = 1;
     if (k->typ == K1_KOM_AKT_STAN) {
         st = *k;
     } else if (k->typ == K1_KOM_AKT_ETAP) {
+        zmieniony = et.typ != K1_KOM_AKT_ETAP || et.a != k->a || et.c != k->c;
         et = *k;
         if (k->a != K1_AKT_E_NIC)
             pytanie_wroc = 0;
@@ -45,7 +47,8 @@ int akt_siec_komunikat(const struct k1_komunikat *k, int fd)
     } else {
         return 0;
     }
-    zalogowany = -1;
+    if (zmieniony)
+        zalogowany = -1;
     return 1;
 }
 

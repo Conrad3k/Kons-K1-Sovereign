@@ -34,8 +34,8 @@ static int praca = -1;             /* the writing program's mode now (K1_INST_SI
 static int z_sieci, z_ustawien;    /* this STAN has an announcement from the zone; "Sprawdź teraz" asked for it */
 static int sam = 1, test = -1;     /* "Sprawdzaj sam"; the test of updates (-1: not looked yet) */
 static int galaz = K1_GALAZ_BUDOWY; /* 0.22.0 step 4 (ADR 0090, D2): the branch K1 listens to — the build's until read */
-static int galaz_zmieniona;        /* another branch: 1 the user's choice — a check as soon as nothing else runs; 2 read
-                                    * from skarbiec after the first look at the disk — that look again */
+enum { GZ_NIC, GZ_WYBOR, GZ_ODCZYT }; /* another branch: user's choice (check), or read from skarbiec after first look */
+static int galaz_zmieniona;
 static int stan_jest, start_zrobiony;
 static double nastepne = -1, praca_od, siec_od = -1, potwierdz = -1; /* potwierdz: the check after the waiting */
 static int32_t procent, wynik_spr = K1_AKT_W_NIC, wynik_pracy;
@@ -269,7 +269,7 @@ static void zmien_galaz(int g)
     potwierdz = -1;
     zamknij(&pokaz); /* the announcement shown was of the other branch */
     pokaz_bajty = 0;
-    galaz_zmieniona = 1;
+    galaz_zmieniona = GZ_WYBOR;
     sklep_katalog_galaz();
 }
 
@@ -316,10 +316,25 @@ void akt_ustawienie(int wlaczone, int g)
     sam = wlaczone;
     if (g != galaz) { /* read after the first look at the disk: look again with this branch */
         galaz = g;
-        galaz_zmieniona = start_zrobiony ? 2 : 0;
+        galaz_zmieniona = start_zrobiony ? GZ_ODCZYT : GZ_NIC;
         sklep_katalog_galaz();
     }
     wyslij(0);
+}
+
+static void wyslij_gui(void)
+{
+    if (bateria_kanal == gui_fd)
+        return;
+    gui_fd = bateria_kanal; /* gui (re)started: send the last state and announcement again */
+    if (gui_fd < 0 || gui_kanal_uid != K1_UID_GUI)
+        return;
+    if (wyslane_stan.typ == K1_KOM_AKT_STAN)
+        k1_kanal_wyslij(gui_fd, &wyslane_stan, sizeof wyslane_stan, -1);
+    if (pokaz >= 0 && pokaz_bajty > 0) {
+        struct k1_komunikat o = k1_komunikat_nowy(K1_KOM_AKT_OPIS, 0, (int32_t)pokaz_bajty, 0, 0, 0, 0);
+        k1_kanal_wyslij(gui_fd, &o, sizeof o, pokaz);
+    }
 }
 
 void akt_okresowe(double t)
@@ -346,9 +361,9 @@ void akt_okresowe(double t)
         siec_od = t, nastepne = t + PO_SIECI;
     else if (!siec)
         siec_od = -1;
-    if (galaz_zmieniona && praca < 0 && nastepna < 0 && !zajete()) {
-        int wybor = galaz_zmieniona == 1;
-        galaz_zmieniona = 0;
+    if (galaz_zmieniona != GZ_NIC && praca < 0 && nastepna < 0 && !zajete()) {
+        int wybor = galaz_zmieniona == GZ_WYBOR;
+        galaz_zmieniona = GZ_NIC;
         if (siec && wybor) {
             z_ustawien = 1; /* the user's choice, as "Sprawdź teraz" */
             sprawdz();
@@ -375,18 +390,6 @@ void akt_okresowe(double t)
             kill(instalator()->pid, SIGKILL);
         praca_od = t; /* their ends come through uslugi.c */
     }
-    if (bateria_kanal != gui_fd) { /* gui (re)started: the state again */
-        gui_fd = bateria_kanal;
-        if (gui_fd >= 0 && gui_kanal_uid == K1_UID_GUI) {
-            struct k1_komunikat s = wyslane_stan;
-            s.typ = K1_KOM_AKT_STAN;
-            if (wyslane_stan.typ == K1_KOM_AKT_STAN)
-                k1_kanal_wyslij(gui_fd, &s, sizeof s, -1);
-            if (pokaz >= 0 && pokaz_bajty > 0) {
-                struct k1_komunikat o = k1_komunikat_nowy(K1_KOM_AKT_OPIS, 0, (int32_t)pokaz_bajty, 0, 0, 0, 0);
-                k1_kanal_wyslij(gui_fd, &o, sizeof o, pokaz);
-            }
-        }
-    }
+    wyslij_gui();
     wyslij(0);
 }

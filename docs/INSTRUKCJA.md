@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.21.5)
+## Co już jest (0.22.0)
 K1 działa w maszynie wirtualnej i z pendrive'a na laptopach (ThinkPad X230, Lenovo IdeaPad
 110; ASUS ROG Zephyrus G14 z procesorem i kartą AMD — w trakcie sprawdzania), a Instalator zapisuje go na dysk: cały dysk
 albo **obok Windowsa** w wolnym miejscu lub w partycji przygotowanej dla K1 (pokazuje mapę dysków; Windows zostaje,
@@ -49,7 +49,8 @@ w tle, a zły nowy obraz nie psuje aplikacji. Pierwsza: **Discord** - pobiera go
 pliki do i z Discorda jak w przeglądarce, **rozmowy głosowe** z mikrofonem K1 (przełącznik w Ustawienia → Aplikacje,
 znak mikrofonu jak w przeglądarce). **Zegar**: tarcza z godziną w Polsce i drugi zegar — godzina w wybranym mieście
 świata (strzałki na karcie, K1 pamięta wybór). **Aktualizacje**: K1 na dysku sam sprawdza wydania na GitHubie, pobiera
-nową wersję i pyta przed instalacją (Ustawienia → Aktualizacje). **Bezpieczny start**: nowa wersja czeka
+nową wersję i pyta przed instalacją (Ustawienia → Aktualizacje), z wyborem **gałęzi aktualizacji** — Główna (zalecana)
+albo Beta (nowości wcześniej, bez ryzyka dla danych). **Bezpieczny start**: nowa wersja czeka
 20 minut po wydaniu, starsza nie otworzy danych (TPM 2.0), **Ctrl+Alt+Del** zawsze otwiera ekran zabezpieczeń K1 (tam
 ustawia się hasło — żadna strona go nie podrobi), nowa klawiatura albo mysz z USB czeka na „Pozwól”, a gdy K1 nie wstaje —
 **tryb ratunkowy** (Esc w pierwszej sekundzie startu albo sam po dwóch nieudanych startach: poprzednia wersja, raport na

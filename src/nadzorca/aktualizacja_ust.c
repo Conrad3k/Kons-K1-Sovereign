@@ -11,7 +11,7 @@
 #include "k1_bajty.h"
 #include "k1_wydania.h"
 
-#define K1_OB_AKTUALIZACJE 5 /* nadzorca (K1_WL_SYSTEM): "Sprawdzaj sam" — beside K1_OB_STREFY (sesje.h) */
+#define K1_OB_AKTUALIZACJE 5 /* nadzorca (K1_WL_SYSTEM): "Sprawdzaj sam" and update branch — beside K1_OB_STREFY */
 
 static int kanal = -1, wczytane, czyta;
 
