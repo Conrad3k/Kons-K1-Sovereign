@@ -97,7 +97,11 @@ static void t_pamiec(void)
     EXPECT(k1_wifi_pamiec_czytaj(b, n, &q) == -1);
     b[8 + 2 + 5] = 0;
     b[8 + K1_WIFI_PAMIEC_WPIS + 1] = 0; /* the second network (with a password) without one: its key must be zeros */
-    EXPECT(k1_wifi_pamiec_czytaj(b, n, &q) == -1);
+    EXPECT(k1_wifi_pamiec_czytaj(b, n, &q) == -1 && q.n == 0);
+    {
+        uint8_t zero[32] = { 0 };
+        EXPECT(memcmp(q.w[0].pmk, zero, sizeof zero) == 0); /* earlier PMK already copied must be wiped on error */
+    }
     b[6] = K1_WIFI_PAMIEC_MAKS + 1;
     EXPECT(k1_wifi_pamiec_czytaj(b, n, &q) == -1);
 }

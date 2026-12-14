@@ -16,7 +16,7 @@
 #include <linux/blkpg.h>
 #include <sys/ioctl.h>
 
-#include "gpt.h"
+#include "k1_gpt.h"
 #include "k1_bajty.h"
 
 #define PUSTE (1u << 20) /* "empty" for skarbiec too (magazyn.c PUSTE_BAJTY) */

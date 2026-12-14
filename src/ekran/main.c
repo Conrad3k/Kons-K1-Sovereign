@@ -25,6 +25,7 @@
 #include "k1_kanal.h"
 #include "k1_klatka.h"
 #include "k1_log.h"
+#include "k1_odbior.h"
 #include "k1_uslugi.h"
 
 #define FD_STEROWANIE 3
@@ -59,38 +60,47 @@ void witaj(int kl)
     wyslij(kl, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, s.kl[kl].rola, s.kl[kl].apl, odswiezanie()));
 }
 
+static int zdarzenie_sterowania(const struct k1_komunikat *k)
+{
+    if (k->typ == K1_KOM_SKARB_STAN) { /* 0.21.5 (#21): the vault opened after the password — we stay */
+        if (k->a != K1_SKARB_ZABLOKOWANY)
+            ustawienia_odblokowane();
+        return 1;
+    }
+    if (k->typ == K1_KOM_WYLACZANIE) { /* 0.10.7 step 6: K1 powers off */
+        wylaczanie_start(k->a);
+        schowek_wyczysc(); /* 0.11.0 step 5: the clipboard never outlives K1 */
+        return 1;
+    }
+    if (k->typ == K1_KOM_STREFY_STAN || k->typ == K1_KOM_STREFA_NAZWA || k->typ == K1_KOM_STREFY_GRAFIKA) {
+        strefy_sesje(k); /* the sessions (0.10.0 step 5) */
+        return 1;
+    }
+    return 0;
+}
+
 /* Control channel from the supervisor: new clients. Returns 0 when it is closed. */
 static int odbierz_sterowanie(void)
 {
-    struct k1_odebrane o;
     struct k1_komunikat k;
-    enum k1_kanal_wynik w = k1_kanal_odbierz(FD_STEROWANIE, &o);
-    int i, wejsc = 0, wolny = -1;
-
-    if (w == K1_KANAL_PUSTO)
-        return 1;
-    if (w != K1_KANAL_KOMUNIKAT)
-        return 0;
+    int fd = -1, i, wejsc = 0, wolny = -1;
     /* Only the supervisor (root) holds the other end; check it anyway, and every field. */
-    if (o.ma_nadawce && o.uid == 0 && !o.obciete && o.fd < 0 &&
-        k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_STEROWANIE, &k) == 0 &&
-        (k.typ == K1_KOM_STREFY_STAN || k.typ == K1_KOM_STREFA_NAZWA || k.typ == K1_KOM_STREFY_GRAFIKA ||
-         k.typ == K1_KOM_WYLACZANIE || k.typ == K1_KOM_SKARB_STAN)) {
-        if (k.typ == K1_KOM_SKARB_STAN) { /* 0.21.5 (#21): the vault opened after the password — we stay */
-            if (k.a != K1_SKARB_ZABLOKOWANY)
-                ustawienia_odblokowane();
-        } else if (k.typ == K1_KOM_WYLACZANIE) { /* 0.10.7 step 6: K1 powers off */
-            wylaczanie_start(k.a);
-            schowek_wyczysc(); /* 0.11.0 step 5: the clipboard never outlives K1 */
-        } else
-            strefy_sesje(&k); /* the sessions (0.10.0 step 5) */
+    enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_STEROWANIE, 0, K1_KIER_STEROWANIE, &k, &fd);
+
+    if (w == K1_ODB_PUSTO)
+        return 1;
+    if (w == K1_ODB_KONIEC)
+        return 0;
+    if (w != K1_ODB_JEST) {
+        k1_log(TAG, "odrzucono komunikat sterujący");
         return 1;
     }
-    if (!o.ma_nadawce || o.uid != 0 || o.obciete || o.fd < 0 ||
-        k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_STEROWANIE, &k) != 0 || k.typ != K1_KOM_KLIENT) {
+    if (zdarzenie_sterowania(&k))
+        return 1;
+    if (k.typ != K1_KOM_KLIENT) {
+        if (fd >= 0)
+            close(fd);
         k1_log(TAG, "odrzucono komunikat sterujący");
-        if (o.fd >= 0)
-            close(o.fd);
         return 1;
     }
     for (i = 0; i < MAKS_KLIENTOW; i++) {
@@ -105,13 +115,13 @@ static int odbierz_sterowanie(void)
         if (wolny < 0)
             wolny = i;
     }
-    if (wolny < 0 || (k.a == K1_ROLA_WEJSCIE && wejsc >= 4) || fcntl(o.fd, F_SETFL, O_NONBLOCK) != 0) {
+    if (wolny < 0 || (k.a == K1_ROLA_WEJSCIE && wejsc >= 4) || fcntl(fd, F_SETFL, O_NONBLOCK) != 0) {
         k1_log(TAG, "za dużo klientów — odrzucono");
-        close(o.fd);
+        close(fd);
         return 1;
     }
     memset(&s.kl[wolny], 0, sizeof s.kl[wolny]);
-    s.kl[wolny].fd = o.fd;
+    s.kl[wolny].fd = fd;
     s.kl[wolny].uid = (uid_t)k.c;
     s.kl[wolny].rola = k.a;
     s.kl[wolny].apl = k.b;

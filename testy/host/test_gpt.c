@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "gpt.h"
+#include "k1_gpt.h"
 #include "gpt_czytaj.h"
 #include "k1_bajty.h"
 #include "k1_mapa.h"
@@ -275,6 +275,27 @@ static void sprawdzenie(void)
 #undef ZLE
     EXPECT(strcmp(k1_mapa_nazwa(K1_CZ_WIN_ODZYSK), "Odzyskiwanie Windows") == 0 && strcmp(k1_mapa_nazwa(99), "") == 0);
     EXPECT(k1_mapa_mib(262144, 4096) == 1024 && k1_mapa_mib(2047, 512) == 0);
+    {
+        struct obraz puste = { NULL, 0 };
+        struct k1_gpt_we we = { czytaj, &puste };
+        struct k1_mapa_dysk zly;
+        uint32_t zle_sek[1] = { 1024 };
+        uint64_t duze_sek[1] = { UINT64_MAX / 512 + 1 };
+        struct k1_mapa pq, pm;
+        memset(&zly, 0, sizeof zly);
+        zly.sektor = 512;
+        zly.sektory = UINT64_MAX / 512 + 1;
+        EXPECT(k1_gpt_czytaj(&we, &zly) == -1);
+        k1_mapa_pytanie(&pq, 1, zle_sek, sektory);
+        pm = pq;
+        pm.d[0].stan = K1_MAPA_PUSTY;
+        EXPECT(k1_mapa_sprawdz(&pm, sizeof pm, &pq, &w) == -1);
+        zle_sek[0] = 512;
+        k1_mapa_pytanie(&pq, 1, zle_sek, duze_sek);
+        pm = pq;
+        pm.d[0].stan = K1_MAPA_PUSTY;
+        EXPECT(k1_mapa_sprawdz(&pm, sizeof pm, &pq, &w) == -1);
+    }
 }
 
 int main(int argc, char **argv)

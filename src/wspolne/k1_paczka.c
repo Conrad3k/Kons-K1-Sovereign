@@ -7,14 +7,6 @@
 
 #include "monocypher.h"
 
-static int zera(const uint8_t *b, size_t od, size_t do_)
-{
-    for (; od < do_; od++)
-        if (b[od] != 0)
-            return 0;
-    return 1;
-}
-
 /* The sizes and the two manifests agree with each other and with the version; the slots (between the front and the
  * back) a whole number of MiB from K1_SLOT_MIN to K1_SLOT_MAKS, the system before its slot's manifests (0.10.9 step 4b). */
 static int zgodne(const struct k1_paczka *p)
@@ -33,8 +25,10 @@ static int zgodne(const struct k1_paczka *p)
 int k1_paczka_czytaj(const uint8_t *b, struct k1_paczka *p)
 {
     memset(p, 0, sizeof *p);
-    if (memcmp(b, "K1A1", 4) != 0 || k1_c32(b + 4) != 1 || k1_c32(b + 12) != 0 || !zera(b, 56, K1_PACZKA_MAN_OFF) ||
-        !zera(b, K1_PACZKA_MAN_OFF + 2 * K1_MANIFEST_BAJTY, K1_PACZKA_NAGLOWEK))
+    if (memcmp(b, "K1A1", 4) != 0 || k1_c32(b + 4) != 1 || k1_c32(b + 12) != 0 ||
+        !k1_same_zera(b + 56, K1_PACZKA_MAN_OFF - 56) ||
+        !k1_same_zera(b + K1_PACZKA_MAN_OFF + 2 * K1_MANIFEST_BAJTY,
+                      K1_PACZKA_NAGLOWEK - (K1_PACZKA_MAN_OFF + 2 * K1_MANIFEST_BAJTY)))
         goto zle;
     p->wersja = k1_c32(b + 8);
     p->slot_bajty = k1_c64(b + 16);
@@ -88,10 +82,11 @@ int k1_paczka_zbuduj(struct k1_paczka *p, uint8_t *b)
 int k1_pocz_czytaj(const uint8_t *b, struct k1_pocz *z)
 {
     uint8_t s[16];
+    size_t od_z = k1_c32(b + 4) == 1 ? 80 : 96;
     memset(z, 0, sizeof *z);
     crypto_blake2b(s, sizeof s, b, SKROT_OFF);
     if (memcmp(b, "K1W1", 4) != 0 || (k1_c32(b + 4) != 1 && k1_c32(b + 4) != 2) || k1_c32(b + 12) != 0 ||
-        k1_c32(b + 28) != 0 || !zera(b, k1_c32(b + 4) == 1 ? 80 : 96, SKROT_OFF) || memcmp(s, b + SKROT_OFF, sizeof s) != 0)
+        k1_c32(b + 28) != 0 || !k1_same_zera(b + od_z, SKROT_OFF - od_z) || memcmp(s, b + SKROT_OFF, sizeof s) != 0)
         goto zle;
     z->widziane = k1_c64(b + 80);
     z->potwierdzone = k1_c64(b + 88);
@@ -126,14 +121,14 @@ void k1_pocz_zbuduj(const struct k1_pocz *z, uint8_t *b)
 
 int k1_pocz_zwloka(struct k1_pocz *z, uint64_t teraz)
 {
-    if (z->potwierdzone != 0)
+    if (z->potwierdzone != 0 || teraz == 0)
         return 0;
-    if (z->widziane == 0 || teraz + 3600u < z->widziane) { /* not seen yet, or seen "in the future": from now */
+    if (z->widziane == 0 || (z->widziane > teraz && z->widziane - teraz > 3600u)) { /* not seen yet, or seen "in the future": from now */
         z->widziane = teraz;
         return 1;
     }
-    if (teraz >= z->widziane + K1_OGL_ZWLOKA) {
-        z->potwierdzone = teraz != 0 ? teraz : 1;
+    if (teraz >= z->widziane && teraz - z->widziane >= K1_OGL_ZWLOKA) {
+        z->potwierdzone = teraz;
         return 1;
     }
     return 0;

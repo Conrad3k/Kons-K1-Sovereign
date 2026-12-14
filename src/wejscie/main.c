@@ -74,10 +74,10 @@ static int32_t ogranicz(int32_t v, int32_t m)
 }
 
 /* Adds v to the accumulator *a, both kept within ±m even for a misbehaving device. */
-static void dodaj(int32_t *a, int32_t v, int32_t m)
+static void dodaj(int32_t *a, int64_t v, int32_t m)
 {
-    if (v > -m && v < m)
-        *a = ogranicz(*a + v, m);
+    if (v > -(int64_t)m && v < (int64_t)m)
+        *a = ogranicz(*a + (int32_t)v, m);
 }
 
 static void wyslij_ruch(struct urzadzenie *d)
@@ -121,13 +121,13 @@ static void kolko(struct urzadzenie *d, const struct input_event *ev)
 {
     const int32_t m = 64 * K1_ZD_ZABEK;
     if (ev->code == REL_WHEEL && !d->dokladne_y)
-        dodaj(&d->ky, -ev->value * K1_ZD_ZABEK, m);
+        dodaj(&d->ky, -(int64_t)ev->value * K1_ZD_ZABEK, m);
     else if (ev->code == REL_WHEEL_HI_RES && d->dokladne_y)
-        dodaj(&d->ky, -ev->value, m);
+        dodaj(&d->ky, -(int64_t)ev->value, m);
     else if (ev->code == REL_HWHEEL && !d->dokladne_x)
-        dodaj(&d->kx, ev->value * K1_ZD_ZABEK, m);
+        dodaj(&d->kx, (int64_t)ev->value * K1_ZD_ZABEK, m);
     else if (ev->code == REL_HWHEEL_HI_RES && d->dokladne_x)
-        dodaj(&d->kx, ev->value, m);
+        dodaj(&d->kx, (int64_t)ev->value, m);
 }
 
 static void obsluz(struct urzadzenie *d, const struct input_event *ev)

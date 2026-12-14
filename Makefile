@@ -68,7 +68,7 @@ MAGAZYN_C := src/skarbiec/magazyn.c src/skarbiec/naglowek.c src/skarbiec/odcinki
 MAGAZYN := $(MAGAZYN_C) src/wspolne/k1_indeks.c $(MONOCYPHER)
 GRAFIKA := src/grafika/k1_grafika.c src/grafika/k1_skala.c src/grafika/k1_grafika.h src/grafika/k1_skala.h
 # GUI toolkit (M4): drawing, fonts (generated at build time), time, keyboard, client, windows.
-PRZYB   := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_wachlarz.c src/przybornik/k1_liczba.c src/przybornik/k1_czas.c src/przybornik/k1_klawiatura.c \
+PRZYB   := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_wachlarz.c src/przybornik/k1_liczba.c src/wspolne/k1_czas.c src/przybornik/k1_klawiatura.c \
            src/przybornik/k1_okno.c src/przybornik/k1_klient.c src/przybornik/k1_opis_klient.c src/przybornik/k1_aplikacja.c \
            src/przybornik/k1_dekodowanie.c src/przybornik/k1_menu.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_prz_okienko.c \
            src/przybornik/k1_zaznaczenie.c src/przybornik/k1_wycinek.c src/przybornik/k1_lista.c src/przybornik/k1_raport_opis.c src/przybornik/k1_dzwiek_klient.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c \
@@ -164,19 +164,19 @@ $(BIN)/init: src/init/main.c $(WSPOLNE) $(NAGL) | $(BIN)
 NADZORCA := $(sort $(wildcard src/nadzorca/*.c))
 # 0.10.9 step 4 (ADR 0050): the zone images outside the core (obraz_strefy.c)
 OBRAZ_STREFY := src/wspolne/k1_obraz_strefy.h src/wspolne/k1_verity.c src/wspolne/k1_verity.h # k1_obraz_strefy.c: USLUGI
-# 0.8.0 step 5: nadzorca grows an empty K1-DANE to the end of the stick with the installer's GPT code (powieksz.c)
-$(BIN)/nadzorca: $(NADZORCA) $(wildcard src/nadzorca/*.h) $(OBRAZ_STREFY) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/instalator/gpt.c src/instalator/gpt.h $(EFI) $(GEN)/sb/k1_sb_cert.h src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h src/wspolne/k1_karty.c src/wspolne/k1_karty.h src/wspolne/k1_skala_auto.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -DK1_CZAS_BUDOWY=$(CZAS_BUDOWY) -Isrc/zewnetrzne/monocypher -Isrc/instalator -I$(GEN)/sb -o $@ $(NADZORCA) src/instalator/gpt.c $(EFI) \
+# 0.8.0 step 5: nadzorca grows an empty K1-DANE to the end of the stick with the shared GPT code (powieksz.c)
+$(BIN)/nadzorca: $(NADZORCA) $(wildcard src/nadzorca/*.h) $(OBRAZ_STREFY) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_gpt.c $(EFI) $(GEN)/sb/k1_sb_cert.h src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h src/wspolne/k1_karty.c src/wspolne/k1_karty.h src/wspolne/k1_skala_auto.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -DK1_CZAS_BUDOWY=$(CZAS_BUDOWY) -Isrc/zewnetrzne/monocypher -I$(GEN)/sb -o $@ $(NADZORCA) src/wspolne/k1_gpt.c $(EFI) \
 		$(filter %.c,$(OBRAZ_STREFY)) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_nl.c \
 		src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_karty.c src/wspolne/k1_skala_auto.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # M5f (ADR 0018): the program that writes the disk, and its partition table (host test: test_gpt)
 # 0.9.0 step 3 (ADR 0038): start.c — the boot files swapped beside the old ones (host test: test_start)
 INSTALATOR := $(sort $(wildcard src/instalator/*.c))
-# 0.13.0 step 3 (ADR 0058): the rescue mode's report onto a USB stick (raport.c) finds the FAT volume with czytnik's reader
-CZYTNIK_FAT := src/czytnik/fat.c src/czytnik/nazwy.c
-$(BIN)/instalator: $(INSTALATOR) $(wildcard src/instalator/*.h) $(EFI) $(FAT32) $(PACZKA) $(CZYTNIK_FAT) src/czytnik/fat.h $(GEN)/k1_klucz.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/monocypher -Isrc/czytnik -I$(GEN) -o $@ $(INSTALATOR) \
+# 0.13.0 step 3 (ADR 0058): the rescue mode's report onto a USB stick (raport.c) uses the shared FAT reader
+CZYTNIK_FAT := src/wspolne/k1_fat.c src/wspolne/k1_fat_nazwy.c
+$(BIN)/instalator: $(INSTALATOR) $(wildcard src/instalator/*.h) src/wspolne/k1_gpt.c $(EFI) $(FAT32) $(PACZKA) $(CZYTNIK_FAT) $(GEN)/k1_klucz.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/monocypher -I$(GEN) -o $@ $(INSTALATOR) src/wspolne/k1_gpt.c \
 		$(EFI) $(FAT32) $(PACZKA) $(CZYTNIK_FAT) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # 0.8.0 step 3 (ADR 0031): the USB stick reader — FAT in a sandbox (host test: test_fat, fuzzing: fuzz_fat)
@@ -226,8 +226,8 @@ $(BIN)/dzwiek: $(DZWIEK) $(wildcard src/dzwiek/*.h) $(WSPOLNE) $(USLUGI) $(NAGL)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(DZWIEK) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 CZYTNIK := $(sort $(wildcard src/czytnik/*.c))
-$(BIN)/czytnik: $(CZYTNIK) src/czytnik/fat.h src/przybornik/k1_czas.c src/wspolne/k1_indeks.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -o $@ $(CZYTNIK) src/przybornik/k1_czas.c src/wspolne/k1_indeks.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+$(BIN)/czytnik: $(CZYTNIK) $(CZYTNIK_FAT) src/wspolne/k1_czas.c src/wspolne/k1_indeks.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -o $@ $(CZYTNIK) $(CZYTNIK_FAT) src/wspolne/k1_czas.c src/wspolne/k1_indeks.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # skarbiec in modules (0.8.0): main.c (loop, channels), obiekty, haslo, dokumenty, dok_kanal + the format — skarbiec.h
 SKARBIEC := $(filter-out $(MAGAZYN_C),$(sort $(wildcard src/skarbiec/*.c))) $(MAGAZYN)
@@ -305,8 +305,8 @@ $(BIN)/%: src/aplikacje/%/main.c $$(wildcard src/aplikacje/$$*/*.c src/aplikacje
 # Fonts: rasterised on the host with FreeType (narzedzia/czcionki.c), compiled into the programs.
 FT_CFLAGS = $(shell pkg-config --cflags freetype2)
 FT_LIBS = $(shell pkg-config --libs freetype2)
-$(OBJ)/czcionki: narzedzia/czcionki.c src/grafika/k1_czcionka.h src/grafika/k1_skala.h | $(OBJ)
-	$(CC_HOST) -std=c11 -O1 -Wall -Wextra -Werror $(FT_CFLAGS) -o $@ narzedzia/czcionki.c $(FT_LIBS)
+$(OBJ)/czcionki: narzedzia/czcionki.c src/grafika/k1_czcionka.h src/grafika/k1_skala.h src/wspolne/k1_skala_auto.h | $(OBJ)
+	$(CC_HOST) -std=c11 -O1 -Wall -Wextra -Werror -Isrc/wspolne $(FT_CFLAGS) -o $@ narzedzia/czcionki.c $(FT_LIBS)
 
 $(GEN)/k1_czcionki_dane.c: $(OBJ)/czcionki | $(GEN)
 	$(OBJ)/czcionki $(CZCIONKI) > $@.tmp && mv $@.tmp $@
@@ -376,8 +376,8 @@ $(OBJ)/test_przestrzen: testy/host/test_przestrzen.c src/wspolne/k1_korektor.c s
 
 # 0.13.0 (ADR 0056): the footer of the download zone — the time of HTTPS
 # 0.13.0 step 3 (ADR 0058): the rescue mode's report onto a FAT16/FAT32 stick (images: testy/host/obrazy_raport.sh)
-$(OBJ)/test_raport: testy/host/test_raport.c src/instalator/raport.c src/instalator/raport.h $(CZYTNIK_FAT) src/czytnik/fat.h $(DOK_C) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/czytnik -Isrc/instalator -o $@ testy/host/test_raport.c src/instalator/raport.c $(CZYTNIK_FAT) $(DOK_C)
+$(OBJ)/test_raport: testy/host/test_raport.c src/instalator/raport.c src/instalator/raport.h $(CZYTNIK_FAT) $(DOK_C) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/instalator -o $@ testy/host/test_raport.c src/instalator/raport.c $(CZYTNIK_FAT) $(DOK_C)
 # 0.13.0 step 5 (ADR 0060): an input device in sysfs — what it is, on USB, its mark
 $(OBJ)/test_urz_wejscia: testy/host/test_urz_wejscia.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_urz_wejscia.c src/wspolne/k1_urz_wejscia.c
@@ -490,25 +490,25 @@ $(OBJ)/test_muzyka: testy/host/test_muzyka.c testy/host/test_muzyka_przelicz.c t
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/dekoder_muzyki -isystem src/zewnetrzne/muzyka -o $@ testy/host/test_muzyka.c \
 		testy/host/test_muzyka_przelicz.c $(MUZYKA_HOST) $(DOK_C) src/wspolne/k1_uslugi.c -lm
 
-# 0.8.0 step 3: czytnik's FAT reader on images made by mtools/sfdisk (testy/host/obrazy_fat.sh), and the list format
-$(OBJ)/test_fat: testy/host/test_fat.c $(CZYTNIK_FAT) src/czytnik/fat.h src/wspolne/k1_pendrive.c $(DOK_C) $(NAGL) | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/czytnik -o $@ testy/host/test_fat.c $(CZYTNIK_FAT) src/wspolne/k1_pendrive.c \
+# 0.8.0 step 3: FAT reader on images made by mtools/sfdisk (testy/host/obrazy_fat.sh), and the list format
+$(OBJ)/test_fat: testy/host/test_fat.c $(CZYTNIK_FAT) src/wspolne/k1_pendrive.c $(DOK_C) $(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_fat.c $(CZYTNIK_FAT) src/wspolne/k1_pendrive.c \
 		$(DOK_C) src/wspolne/k1_uslugi.c
 
 # 0.14.8 step 1 (ADR 0072): the map of the disks — other systems' partition tables read and checked
-$(OBJ)/test_gpt: testy/host/test_gpt.c src/instalator/gpt_czytaj.c src/instalator/gpt_czytaj.h src/instalator/gpt.c src/instalator/gpt.h \
-		src/wspolne/k1_mapa.c src/wspolne/k1_mapa.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/instalator -o $@ testy/host/test_gpt.c src/instalator/gpt_czytaj.c src/instalator/gpt.c src/wspolne/k1_mapa.c
+$(OBJ)/test_gpt: testy/host/test_gpt.c src/instalator/gpt_czytaj.c src/instalator/gpt_czytaj.h src/wspolne/k1_gpt.c \
+		src/wspolne/k1_mapa.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/instalator -o $@ testy/host/test_gpt.c src/instalator/gpt_czytaj.c src/wspolne/k1_gpt.c src/wspolne/k1_mapa.c
 # 0.14.8 step 2 (ADR 0076): K1 beside another system — the write window and K1's entries in someone else's GPT
-GPT_OBOK := src/instalator/gpt_obok.c src/instalator/gpt_czytaj.c src/instalator/gpt.c src/wspolne/k1_mapa.c src/wspolne/k1_okno_zapisu.c
-$(OBJ)/test_gpt_obok: testy/host/test_gpt_obok.c $(GPT_OBOK) $(wildcard src/instalator/gpt*.h) src/wspolne/k1_okno_zapisu.h \
-		src/wspolne/k1_mapa.h testy/host/k1_test_host.h | $(OBJ)
+GPT_OBOK := src/instalator/gpt_obok.c src/instalator/gpt_czytaj.c src/wspolne/k1_gpt.c src/wspolne/k1_mapa.c src/wspolne/k1_okno_zapisu.c
+$(OBJ)/test_gpt_obok: testy/host/test_gpt_obok.c $(GPT_OBOK) $(wildcard src/instalator/gpt*.h) $(NAGL) \
+		testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/instalator -o $@ testy/host/test_gpt_obok.c $(GPT_OBOK)
 $(OBJ)/test_efi_wpis: testy/host/test_efi_wpis.c src/wspolne/k1_efi_wpis.c src/wspolne/k1_efi_wpis.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wspolne -o $@ testy/host/test_efi_wpis.c src/wspolne/k1_efi_wpis.c
-$(OBJ)/test_instalator: testy/host/test_instalator.c src/instalator/gpt.c src/instalator/gpt.h src/nadzorca/dyski.c src/nadzorca/dyski.h \
-		src/wspolne/k1_io.h src/wspolne/k1_bajty.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/instalator -Isrc/nadzorca -o $@ testy/host/test_instalator.c src/instalator/gpt.c src/nadzorca/dyski.c
+$(OBJ)/test_instalator: testy/host/test_instalator.c src/wspolne/k1_gpt.c src/nadzorca/dyski.c src/nadzorca/dyski.h \
+		$(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_instalator.c src/wspolne/k1_gpt.c src/nadzorca/dyski.c
 
 # 0.9.0 step 8: the clock from the internet — SNTP packets, a round of several sources, the messages of the clock
 $(OBJ)/test_czas: testy/host/test_czas.c $(SIEC) $(wildcard src/siec/*.h) $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
@@ -845,7 +845,7 @@ FUZZ_ZR_stopka    := src/wspolne/k1_stopka.c
 FUZZ_DL_stopka    := 64
 FUZZ_ZR_tpm       := src/wspolne/k1_tpm.c
 FUZZ_DL_tpm       := 160
-FUZZ_ZR_raport    := src/instalator/raport.c src/czytnik/fat.c src/czytnik/nazwy.c $(DOK_C)
+FUZZ_ZR_raport    := src/instalator/raport.c $(CZYTNIK_FAT) $(DOK_C)
 FUZZ_DL_raport    := 1048576
 FUZZ_ZR_paczka    := src/wspolne/k1_paczka.c $(MANIFEST)
 FUZZ_DL_paczka    := 8800

@@ -118,7 +118,7 @@ void zmien_nazwe(uint32_t id, const char *t, size_t dl)
 {
     const struct k1_dok_wpis *w = wpis(id);
     if (w == NULL || (strlen(w->nazwa) == dl && memcmp(w->nazwa, t, dl) == 0))
-        return; /* nothing changed */
+        return;
     if (!k1_dok_nazwa_poprawna(t, dl)) {
         blad = dl == 0 ? "Nazwa nie może być pusta." : "Nazwa nie może zawierać znaków \\ / : * ? \" < > | ani kończyć się kropką.";
         return;

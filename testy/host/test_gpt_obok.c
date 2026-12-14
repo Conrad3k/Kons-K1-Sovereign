@@ -11,7 +11,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "gpt.h"
+#include "k1_gpt.h"
 #include "gpt_czytaj.h"
 #include "gpt_obok.h"
 #include "k1_bajty.h"
@@ -309,6 +309,25 @@ static void nowyk(const char *kat)
     close(fd);
 }
 
+/* Boundary checks for k1_okno_pozwala: length 0, overflow, sector 0, exact start/end bytes of a segment. */
+static void okno_brzegi(void)
+{
+    struct k1_okno o;
+    memset(&o, 0, sizeof o);
+    o.sektor = 512;
+    o.sektory = 10000;
+    o.n = 1;
+    o.c[0].od = 10;
+    o.c[0].dl = 4;
+    EXPECT(!k1_okno_pozwala(&o, 10 * 512, 0));
+    EXPECT(!k1_okno_pozwala(&o, UINT64_MAX, 1) && !k1_okno_pozwala(&o, UINT64_MAX - 5, 10));
+    EXPECT(k1_okno_pozwala(&o, 10 * 512, 1) && k1_okno_pozwala(&o, 10 * 512, 4 * 512));
+    EXPECT(!k1_okno_pozwala(&o, 10 * 512 - 1, 1) && !k1_okno_pozwala(&o, 14 * 512, 1));
+    EXPECT(!k1_okno_pozwala(&o, 10 * 512, 4 * 512 + 1));
+    o.sektor = 0;
+    EXPECT(!k1_okno_pozwala(&o, 0, 1));
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) {
@@ -319,5 +338,6 @@ int main(int argc, char **argv)
     maly(argv[1]);
     nowyk(argv[1]);
     sektor4k(argv[1]);
+    okno_brzegi();
     return K1_TEST_KONIEC("test_gpt_obok");
 }

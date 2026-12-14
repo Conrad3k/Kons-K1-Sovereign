@@ -132,10 +132,8 @@ int k1_mag_sprawdz_haslo(struct k1_magazyn *m, const char *haslo);
  * free again; worth doing when fewer than `rezerwa` + 2 segments are free and one would give a quarter of a segment
  * (k1_mag_kompaktowac: 1), urgent when at most `rezerwa` + 1 are free (2: a write would soon have to compact a whole
  * segment itself — skarbiec then takes a step between requests, not only in a quiet moment); 0: not needed.
- * k1_mag_kompaktuj empties one segment; k1_mag_kompaktuj_krok moves at most `maks_blokow` blocks (between requests of
- * clients) — 1: more to do, 0: done. */
+ * k1_mag_kompaktuj_krok moves at most `maks_blokow` blocks (between requests of clients) — 1: more to do, 0: done. */
 int k1_mag_kompaktowac(const struct k1_magazyn *m);
-int k1_mag_kompaktuj(struct k1_magazyn *m);
 int k1_mag_kompaktuj_krok(struct k1_magazyn *m, uint32_t maks_blokow);
 /* Growing (0.8.1 step 3, ADR 0033): the partition under the vault is now `bajty` long (nadzorca grew it after the
  * user's gesture) and the vault takes all of it: new free segments, only the header changes (both slots). A power

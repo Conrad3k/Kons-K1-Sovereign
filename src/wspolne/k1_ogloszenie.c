@@ -75,14 +75,6 @@ int k1_ogl_tekst_dobry(const char *t, size_t n)
     return 1;
 }
 
-static int zera(const uint8_t *b, size_t od, size_t do_)
-{
-    for (; od < do_; od++)
-        if (b[od] != 0)
-            return 0;
-    return 1;
-}
-
 /* Known flags only; the Beta flag never in format 1 (that file is for K1 up to 0.12.x, which has no branches). */
 static int flagi_dobre(uint32_t flagi, uint32_t format)
 {
@@ -126,7 +118,7 @@ int k1_ogloszenie_czytaj(const uint8_t *b, size_t n, struct k1_ogloszenie *o)
     o->dl = k1_c32(b + 92);
     if (o->wersja == 0 || o->wersja > 0xffffffu || !flagi_dobre(o->flagi, o->format) || o->paczka_bajty == 0 ||
         o->paczka_bajty > K1_OGL_PACZKA_MAKS || o->n > K1_OGL_OPISOW_MAKS || (size_t)o->dl + 64 != n ||
-        (o->format == 2) != (o->podpisano != 0) || !zera(b, 104, K1_OGL_NAGLOWEK))
+        (o->format == 2) != (o->podpisano != 0) || !k1_same_zera(b + 104, K1_OGL_NAGLOWEK - 104))
         goto zle;
     for (i = 0; i < o->n; i++) {
         struct k1_ogl_opis *d = &o->opis[i];
@@ -142,7 +134,7 @@ int k1_ogloszenie_czytaj(const uint8_t *b, size_t n, struct k1_ogloszenie *o)
         memcpy(d->tekst, b + p, d->dl);
         d->tekst[d->dl] = '\0';
         z = (d->dl + 3u) & ~3u;
-        if (o->dl - p < z || !zera(b, p + d->dl, p + z))
+        if (o->dl - p < z || !k1_same_zera(b + p + d->dl, z - d->dl))
             goto zle;
         p += z;
     }
@@ -195,8 +187,8 @@ size_t k1_ogloszenie_zbuduj(struct k1_ogloszenie *o, uint8_t *b, size_t maks)
 int k1_ogl_swieze(const struct k1_ogloszenie *o, uint64_t teraz)
 {
     /* audit 0.16.0 (N4): no time (0) is not "now"; a signing more than K1_OGL_PRZED ahead of the time is not fresh */
-    return o->format == 2 && o->podpisano != 0 && teraz != 0 && o->podpisano <= teraz + K1_OGL_PRZED &&
-           (teraz <= o->podpisano || teraz - o->podpisano <= K1_OGL_WAZNE);
+    return o->format == 2 && o->podpisano != 0 && teraz != 0 &&
+           (o->podpisano <= teraz ? teraz - o->podpisano <= K1_OGL_WAZNE : o->podpisano - teraz <= K1_OGL_PRZED);
 }
 
 void k1_ogl_wybierz(const struct k1_ogloszenie *o, uint32_t dziala, struct k1_ogl_wybor *w)

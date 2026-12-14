@@ -75,10 +75,10 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
            (typ == K1_KOM_DEKM_KAWALEK && kierunek == K1_KIER_DO_DEKODERA_MUZYKI) ||
            ((typ == K1_KOM_DEKM_OPIS || typ == K1_KOM_DEKM_PROBKI) && kierunek == K1_KIER_OD_DEKODERA_MUZYKI) ||
            (typ == K1_KOM_FILMY_OKNO && kierunek == K1_KIER_DO_FILMOW) || /* 0.10.9 step 2: the decoder's window */
-           ((typ == K1_KOM_POSR_OKNO || typ == K1_KOM_POSR_WSPOLNA) && kierunek == K1_KIER_DO_POSREDNIKA) || /* step 5 */
+           ((typ == K1_KOM_POSR_OKNO || typ == K1_KOM_POSR_WSPOLNA) && kierunek == K1_KIER_DO_POSREDNIKA) ||
            (typ == K1_KOM_POSR_DMABUF && kierunek == K1_KIER_OD_POSREDNIKA) || /* …and a buffer for the VMM */
            (typ == K1_KOM_DEK_PIKSELE && kierunek == K1_KIER_OD_DEKODERA) ||
-           ((typ == K1_KOM_DZWIEK_KARTA || typ == K1_KOM_DZWIEK_KLIENT) && kierunek == K1_KIER_STEROWANIE) || /* 0.12.0 */
+           ((typ == K1_KOM_DZWIEK_KARTA || typ == K1_KOM_DZWIEK_KLIENT) && kierunek == K1_KIER_STEROWANIE) ||
            (typ == K1_KOM_DZWIEK_OTWORZ && kierunek == K1_KIER_DO_DZWIEKU) ||  /* …the ring of a stream */
            (typ == K1_KOM_DZWIEK_KANAL && kierunek == K1_KIER_OD_NADZORCY) ||  /* …gui's channel to dzwiek */
            ((typ == K1_KOM_STREFA_PLIK || typ == K1_KOM_STREFA_PLIK_KAWALEK || typ == K1_KOM_SKARB_DO_STREFY) &&

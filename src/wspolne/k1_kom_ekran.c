@@ -4,7 +4,7 @@
 #include "k1_dzwiek.h"
 #include "k1_opis.h"
 #include "k1_schowek.h"
-#include "k1_skala.h"
+#include "k1_skala_auto.h"
 #include "k1_uslugi.h"
 
 static int powierzchnia(uint32_t obiekt)
@@ -93,7 +93,7 @@ static int nowa_powierzchnia(const struct k1_komunikat *k)
 static int miedzy_oknami(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
     switch (k->typ) {
-    case K1_KOM_SCHOWEK_USTAW: /* 0.11.0 step 5 */
+    case K1_KOM_SCHOWEK_USTAW:
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, 1, (int32_t)K1_SCHOWEK_MAKS) && zera(k, 1);
     case K1_KOM_SCHOWEK_DAJ:
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && zera(k, 0);
@@ -173,8 +173,8 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
                zera(k, 2);
 
     case K1_KOM_PRZECIAGANIE: case K1_KOM_UPUSZCZANIE_CO: case K1_KOM_PRZECIAGANIE_CEL: case K1_KOM_UPUSZCZANIE:
-    case K1_KOM_PRZECIAGANIE_GDZIE: case K1_KOM_PRZECIAGANIE_KONIEC: case K1_KOM_UPUSC_STREFA: /* 0.11.0 step 4 */
-    case K1_KOM_SCHOWEK_USTAW: case K1_KOM_SCHOWEK_DAJ: case K1_KOM_SCHOWEK: /* step 5 */
+    case K1_KOM_PRZECIAGANIE_GDZIE: case K1_KOM_PRZECIAGANIE_KONIEC: case K1_KOM_UPUSC_STREFA:
+    case K1_KOM_SCHOWEK_USTAW: case K1_KOM_SCHOWEK_DAJ: case K1_KOM_SCHOWEK:
         return miedzy_oknami(k, kier);
     case K1_KOM_WITAJ:
         return kier == K1_KIER_OD_EKRANU && k->obiekt == 0 && w(k->a, 1, K1_POZ_MAKS) && w(k->b, 1, K1_POZ_MAKS) &&
@@ -192,9 +192,9 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, 1, K1_KLAWISZ_MAKS) && w(k->b, 0, 2) &&
                w(k->c, 0, K1_MOD_MASKA) && zera(k, 3);
     case K1_KOM_FOKUS:
-    case K1_KOM_WIDOCZNOSC: /* 0.20.10 */
+    case K1_KOM_WIDOCZNOSC:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, 1) && zera(k, 1);
-    case K1_KOM_ROZMIAR: /* 0.10.5 step 4 */
+    case K1_KOM_ROZMIAR:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, K1_OKNO_MIN_SZER, K1_POW_MAKS_BOK) &&
                w(k->b, K1_OKNO_MIN_WYS, K1_POW_MAKS_BOK) && w(k->c, K1_ROZMIAR_ZWYKLY, K1_ROZMIAR_PELNY) && zera(k, 3);
     case K1_KOM_RAMKA:

@@ -206,8 +206,13 @@ int inst_okno_test(void)
     snprintf(sciezka, sizeof sciezka, DEV "/%s", dysk);
     if ((d = open(sciezka, O_RDONLY | O_CLOEXEC | O_NOFOLLOW)) < 0)
         return -1;
-    o.sektory = (uint64_t)lseek(d, 0, SEEK_END) / 512;
-    close(d);
+    {
+        off_t rozm = lseek(d, 0, SEEK_END);
+        close(d);
+        if (rozm < 0)
+            return -1;
+        o.sektory = (uint64_t)rozm / 512;
+    }
     if (o.sektory < 12288 || utworz(dysk, o.sektory, &o, wezel, sizeof wezel) != 0)
         return -1;
     fd = open(wezel, O_RDWR | O_CLOEXEC | O_NOFOLLOW);

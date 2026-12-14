@@ -385,15 +385,6 @@ int k1_mag_kompaktuj_krok(struct k1_magazyn *m, uint32_t maks_blokow)
     return r == K1_MAG_BRAK ? 0 : r;
 }
 
-int k1_mag_kompaktuj(struct k1_magazyn *m)
-{
-    int r;
-    do
-        r = k1_mag_kompaktuj_krok(m, UINT32_MAX);
-    while (r == 1);
-    return r;
-}
-
 int k1_mag_powieksz(struct k1_magazyn *m, uint64_t bajty)
 {
     int r, i;

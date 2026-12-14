@@ -5,6 +5,50 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.22.1] BETA — 2026-12-14
+
+**Poprawki po audycie i porządki.** Pierwsze wydanie na gałęzi Beta: uszczelnienie granic sprawdzania danych (start
+rdzenia, TPM, arytmetyka czasu i sektorów, odbiór w instalatorze sieciowym i wejściu), domknięcie wymazywania sekretów
+na ścieżkach błędu, usunięcie wycieków deskryptorów oraz uporządkowanie kierunku zależności wspólnych modułów
+(przeniesienie współdzielonych części do `src/wspolne/`). Formaty danych w skarbcu, na dysku i w sieci nie uległy
+zmianie (zgodność z powrotem na gałąź Główną).
+
+Opis w K1: Poprawki bezpieczeństwa i stabilności po audycie systemu: dokładniejsze sprawdzanie danych, wymazywanie haseł przy błędach i porządki w kodzie.
+
+### Naprawione
+- **Sprawdzanie granic, czasu i `lseek` / `EINTR`** (`src/initramfs/main.c`, `src/nadzorca/inst_okno.c`,
+  `src/nadzorca/tpm.c`, `src/wspolne/k1_io.h`, `src/wejscie/main.c`, `src/instalator/siec.c`, `src/instalator/gpt_czytaj.c`,
+  `src/wspolne/k1_paczka.c`, `k1_ogloszenie.c`, `k1_sklep.c`, `k1_okno_zapisu.c`, `k1_mapa.c`): sprawdzenie ujemnego wyniku
+  `lseek` przed rzutowaniem bez znaku i ochrona przed przepełnieniem rozmiaru rdzenia przed dm-verity; zerowanie struktury
+  odpowiedzi TPM na wejściu `rozmowa()` i ponawianie po `EINTR`; arytmetyka czasu i sektorów bez przepełnienia dodawania
+  i mnożenia; ochrona `n < 2` i `EINTR` w `k1_czytaj_plik`; obsługa `poll` + `EINTR` i pełnego zapisu `k1_pisz_calosc`
+  w instalatorze sieciowym; poszerzenie arytmetyki osi i kółka myszy w `wejscie` do `int64_t` (brak UB dla `INT32_MIN`).
+- **Wymazywanie sekretów na ścieżkach błędu** (`src/skarbiec/haslo.c`, `src/ekran/schowek.c`, `src/siec/wybor.c`,
+  `src/siec/pamiec.c`, `src/nadzorca/wifi_polacz.c`, `src/gui/haslo.c`, `src/logowanie/main.c`): czyszczenie buforów haseł,
+  kluczy Wi-Fi i odrzuconego schowka na wszystkich ścieżkach błędu, zerowanie stanu `klucz_ma` i `ssid` przy wczesnych
+  zwrotach oraz zastąpienie ręcznych pętli `volatile` wspólnym `k1_wymaz()`.
+- **Wycieki deskryptorów, błędy zapisu i komunikacja `ekran`** (`src/skarbiec/dok_kanal.c`,
+  `src/wspolne/k1_skarb_klient.c`, `src/ekran/zdjecie.c`, `src/ekran/okna.c`, `src/ekran/main.c`,
+  `src/nadzorca/aktualizacja.c`, `zasoby.c`, `sklep_katalog.c`, `strefy_pliki.c`, `obraz_strefy.c`): domykanie deskryptorów
+  w ścieżkach błędu i przy niezgodnym `obiekt` w `k1_skarb_czytaj`, przerwanie zapisu tapety przy błędzie kawałka zamiast
+  nadpisania nagłówka, wykrywanie nowego `gui` wywołaniem `akt_nowy_gui()` zamiast porównywania numerów fd, zamknięcie
+  slotu transferu pliku strefy przy błędzie memfd, poszerzenie bufora nazwy obrazu strefy (`nazwa[32]`) oraz ujednolicenie
+  odbioru komunikatów w `ekran` przez `k1_komunikat_z_deskryptorem()` i `k1_odbierz_komunikat()`.
+
+### Porządki
+- **Kierunek zależności (6 → 0 krawędzi pod prąd i w bok poza `src/strefa/`)**: przeniesiono współdzielone definicje
+  i czyste moduły do `src/wspolne/` — `k1_skala_auto.h` (z `src/grafika/k1_skala.h`), `k1_ikony.h` (z
+  `src/przybornik/k1_rysuj.h`), `K1_WYLACZANIE_OBIEG` (do `src/wspolne/k1_komunikat.h`), `k1_czas.{c,h}` (z
+  `src/przybornik/`), `k1_gpt.{c,h}` (z `src/instalator/gpt.{c,h}`) oraz `k1_fat.{c,h}` i `k1_fat_nazwy.c` (z
+  `src/czytnik/`), z aktualizacją `Makefile`, testów i dokumentacji komponentów.
+- **Usunięcie martwego kodu, duplikacji i wyjątków**: usunięto nieużywaną funkcję `k1_mag_kompaktuj()` z
+  `src/skarbiec/magazyn.{c,h}` oraz pustą pętlę samokopiowania w `src/nadzorca/raport.c`; dodano wspólne `k1_same_zera()`
+  w `src/wspolne/k1_bajty.h` (zastąpiło 5 lokalnych kopii `zera()`); przeniesiono limit pamięci aplikacji `pamiec_mib` do
+  tabeli `K1_APLIKACJE` (`src/wspolne/k1_uslugi.h`, usunięto wyjątek `if` w `src/nadzorca/profile.c`).
+- **Komentarze i testy regresji**: usunięto 89 zbędnych komentarzy znacznikowych i powtarzających kod; dodano testy
+  brzegowe i regresji w `testy/host/` (`test_odbior.c`, `test_wifi_polacz.c`, `test_gpt_obok.c`, `test_gpt.c`,
+  `test_paczka.c`, `test_ogloszenie.c`, `test_sklep.c`).
+
 ## [0.22.0] — 2026-12-14
 
 **Gałąź Beta.** K1 zyskuje drugą gałąź aktualizacji: obok **gałęzi Głównej** (zalecanej, którą automatycznie utrzymuje

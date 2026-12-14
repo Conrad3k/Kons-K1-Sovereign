@@ -203,9 +203,9 @@ size_t k1_dzw_zapamietane_zapisz(const struct k1_dzw_zapamietane *z, uint8_t *bu
         for (int i = 0; i < K1_KOR_PASMA_N; i++)
             buf[K1_DZW_ZAPIS_G1_BAJTY + K1_KOR_PASMA_N * (w - 1) + i] = (uint8_t)z->korektor[w][i];
         scena_zapisz(&z->scena[w], buf + K1_DZW_ZAPIS_G2_BAJTY + K1_DZW_ZAPIS_SCENA * (w - 1));
-        scena_zapisz(&z->wlasna[w], buf + K1_DZW_ZAPIS_G3_BAJTY + K1_DZW_ZAPIS_SCENA * (w - 1)); /* step 4 */
+        scena_zapisz(&z->wlasna[w], buf + K1_DZW_ZAPIS_G3_BAJTY + K1_DZW_ZAPIS_SCENA * (w - 1));
     }
-    buf[K1_DZW_ZAPIS_G4_BAJTY] = (uint8_t)z->mik_poziom; /* 0.13.5 */
+    buf[K1_DZW_ZAPIS_G4_BAJTY] = (uint8_t)z->mik_poziom;
     buf[K1_DZW_ZAPIS_G4_BAJTY + 1] = (uint8_t)(z->mik_wyciszony != 0);
     return K1_DZW_ZAPIS_BAJTY;
 }
@@ -233,9 +233,9 @@ int k1_dzw_zapamietane_czytaj(const uint8_t *buf, size_t n, struct k1_dzw_zapami
             t.korektor[w][i] = p;
         }
         if (g3 && scena_czytaj(buf + K1_DZW_ZAPIS_G2_BAJTY + K1_DZW_ZAPIS_SCENA * (w - 1), &t.scena[w]) != 0)
-            return -1; /* 0.12.3 step 3 */
+            return -1;
         if (g4 && scena_czytaj(buf + K1_DZW_ZAPIS_G3_BAJTY + K1_DZW_ZAPIS_SCENA * (w - 1), &t.wlasna[w]) != 0)
-            return -1; /* step 4 */
+            return -1;
     }
     if (g5) { /* 0.13.5: the microphone */
         if (buf[K1_DZW_ZAPIS_G4_BAJTY] > K1_DZW_GLOSNOSC_MAKS || buf[K1_DZW_ZAPIS_G4_BAJTY + 1] > 1)

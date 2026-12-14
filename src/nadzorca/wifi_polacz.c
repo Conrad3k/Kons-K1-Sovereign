@@ -102,6 +102,8 @@ static void polacz(const struct k1_komunikat *k)
     p.tryb = k->e;
     if (wifi_karta_mac(mac) != 0 || (p.tryb != K1_WIFI_TRYB_OTWARTA && (fd = gniazdo_eapol(p.nr)) < 0)) {
         do_sieci(K1_WIFI_Z_NIEUDANE, -1, 0, 0, -1);
+        memset(ssid, 0, sizeof ssid);
+        ssid_ma = 0;
         return;
     }
     r = wifi_nl_polacz(p.nr, p.bssid, k->c, ssid, (size_t)k->d, p.tryb);
@@ -160,10 +162,11 @@ static void otworz(void)
 
 void wifi_polacz_od_sieci(const struct k1_komunikat *k)
 {
-    const int32_t pola[5] = { k->a, k->b, k->c, k->d, k->e };
     if (k->typ == K1_KOM_SIEC_WIFI_SSID || k->typ == K1_KOM_SIEC_WIFI_KLUCZ_CZESC) {
+        int32_t pola[5] = { k->a, k->b, k->c, k->d, k->e };
         uint8_t *cel = k->typ == K1_KOM_SIEC_WIFI_SSID ? ssid : klucz;
         memcpy(cel + 20 * k->obiekt, pola, k->obiekt == 0 ? 20 : 12);
+        k1_wymaz(pola, sizeof pola);
         *(k->typ == K1_KOM_SIEC_WIFI_SSID ? &ssid_ma : &klucz_ma) |= 1 << k->obiekt;
         return;
     }
@@ -174,8 +177,10 @@ void wifi_polacz_od_sieci(const struct k1_komunikat *k)
     }
     if (k->obiekt != (uint32_t)wifi_karta_nr()) { /* not the Wi-Fi card, or its radio is off */
         k1_log(TAG, "wifi: prośba usługi sieci o inną kartę — odrzucona");
-        if (k->typ == K1_KOM_SIEC_WIFI_KLUCZ_CZESC || k->typ == K1_KOM_SIEC_WIFI_KLUCZ)
+        if (k->typ == K1_KOM_SIEC_WIFI_KLUCZ) {
             k1_wymaz(klucz, sizeof klucz);
+            klucz_ma = 0;
+        }
         return;
     }
     if (k->typ == K1_KOM_SIEC_WIFI_POLACZ) {

@@ -15,7 +15,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "fat.h"
+#include "k1_fat.h"
 #include "k1_czas.h"
 #include "k1_indeks.h"
 #include "k1_io.h"

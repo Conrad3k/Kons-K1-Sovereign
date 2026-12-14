@@ -4,7 +4,7 @@
 
 #include <stdint.h>
 
-#include "fat.h"
+#include "k1_fat.h"
 #include "k1_komunikat.h"
 
 #define RAPORT_BLAD_MIEJSCE (-40)    /* no free clusters, no free root entry, or K1RAPORT … K1RAPOR9 all taken */

@@ -161,14 +161,14 @@ void dzwiek_kanal_nowy(int fd)
     zgodne = 0;
     sesje(1); /* step 3: no session plays until the new service says so */
     kor_zgodne = sc_zgodne = mik_zgodne = 0;
-    k1_dzwk_mikrofon(&dz, zap.mik_poziom, zap.mik_wyciszony); /* 0.13.5 */
+    k1_dzwk_mikrofon(&dz, zap.mik_poziom, zap.mik_wyciszony);
     if (zab_otwarty())
         k1_dzwk_mik_wstrzymaj(&dz, 1); /* a new service while the security screen is on top: silence at once */
     for (int w = K1_DZW_WYJSCIE_GLOSNIKI; w <= K1_DZW_WYJSCIE_MAKS; w++) {
         k1_dzwk_glosnosc(&dz, zap.glosnosc[w], zap.wyciszone[w], w);
-        k1_dzwk_korektor(&dz, w, zap.korektor[w]); /* 0.12.3 step 2 */
-        k1_dzwk_scena(&dz, w, &zap.scena[w]);      /* step 3 */
-        k1_dzwk_scena_wlasna(&dz, w, &zap.wlasna[w]); /* step 4 */
+        k1_dzwk_korektor(&dz, w, zap.korektor[w]);
+        k1_dzwk_scena(&dz, w, &zap.scena[w]);
+        k1_dzwk_scena_wlasna(&dz, w, &zap.wlasna[w]);
     }
 }
 

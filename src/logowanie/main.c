@@ -34,6 +34,7 @@
 #include "k1_skala.h"
 #include "k1_skarb_klient.h"
 #include "k1_uslugi.h"
+#include "k1_wymaz.h"
 #include "logowanie.h"
 
 #define POLE_W 340
@@ -53,10 +54,7 @@ static char komunikat[96];
 
 static void wyczysc_haslo(void)
 {
-    volatile char *p = haslo;
-    size_t i;
-    for (i = 0; i < sizeof haslo; i++)
-        p[i] = 0;
+    k1_wymaz(haslo, sizeof haslo);
     dl = 0;
 }
 

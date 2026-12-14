@@ -129,6 +129,7 @@ static void zacznij(void)
         inst_sklep(para[1], wynik_mem, (sklep_test == 1 ? K1_INST_SIEC_TEST : 0) |
                                            (praca_galaz == K1_GALAZ_BETA ? K1_INST_SIEC_BETA : 0)) != 0) {
         k1_log(TAG, "sklep: katalogu nie sprawdzę (program zapisujący się nie uruchomił)");
+        zamknij(&wynik_mem);
         close(para[0]), close(para[1]);
         return;
     }

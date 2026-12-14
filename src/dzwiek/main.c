@@ -181,7 +181,7 @@ int main(void)
         if (kfd >= 0 && klienci_strumienie() == 0)
             czas = 250; /* the silence after the last stream: look whether it is time to sleep */
         czas = klienci_czas(czas);
-        czas = kodek_czas(czas, k1_teraz()); /* 0.18.1 */
+        czas = kodek_czas(czas, k1_teraz());
         for (int j = 0; j < 2; j++) { /* 0.12.3 steps 2–3: the last change of the bands, of a scene, said within 0.5 s */
             int zal = j == 0 ? korektor_zalegle(k1_teraz()) : przestrzen_zalegle(k1_teraz());
             if (zal >= 0 && (czas < 0 || czas > zal))

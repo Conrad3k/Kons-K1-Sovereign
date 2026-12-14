@@ -253,6 +253,7 @@ static void wyslij_tresc(int fd, uint32_t id, uint32_t od_kawalka, uint64_t maks
     }
     r = dok_czytaj_tresc(id, od_kawalka, maks, &c, &ile);
     if (r == 0 && k1_memfd_zapieczetuj(m_fd) != 0) {
+        close(m_fd);
         wynik(fd, id, K1_KOM_DOK_CZYTAJ, K1_MAG_PAMIEC, 0);
         return;
     }

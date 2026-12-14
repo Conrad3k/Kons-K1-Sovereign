@@ -14,7 +14,7 @@
 
 #include <stdint.h>
 
-#include "gpt.h"
+#include "k1_gpt.h"
 #include "gpt_czytaj.h"
 
 struct k1_gpt_tablica {

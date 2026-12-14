@@ -11,7 +11,6 @@
  *     the rest (the owner's report of 2026-11-19: on the X230, with no zone open, K1 powered off before ekran drew it).
  * Part of nadzorca (see main.c). */
 #include "nadzorca.h"
-#include "k1_wylaczanie.h"
 
 #define WYLACZ_CZEKAJ_S 30.0 /* the browser gets 20 s from its guest, then the guest syncs its disk */
 #define POKAZ_S K1_WYLACZANIE_OBIEG /* the screen "Wyłączanie" at least this long (one round of the dots) */

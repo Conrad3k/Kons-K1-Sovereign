@@ -160,6 +160,10 @@ static void swiezosc(void)
     EXPECT(!k1_sklep_swiezy(&s, 1000000 + K1_OGL_WAZNE + 1));
     EXPECT(k1_sklep_swiezy(&s, 1000000 - K1_OGL_PRZED)); /* K1's clock a little behind */
     EXPECT(!k1_sklep_swiezy(&s, 5));                      /* audit 0.16.0 (N4): signed far "in the future": not */
+    s.podpisano = UINT64_MAX - 100;
+    EXPECT(k1_sklep_swiezy(&s, UINT64_MAX));
+    s.podpisano = 1000;
+    EXPECT(!k1_sklep_swiezy(&s, UINT64_MAX));
     s.podpisano = 0;
     EXPECT(!k1_sklep_swiezy(&s, 0));
 }

@@ -170,7 +170,7 @@ static void karta(struct k1_obraz *o, const struct k1_motyw *m, int i, int nr)
     k1_przycisk(o, m, &p[P_USUN], K1_CZ_MALA, najechany == i * P_LICZBA + P_USUN, !bit(sa.dzialaja, nr));
     snprintf(el, sizeof el, "Szybka grafika %d", nr);
     przelacznik(o, m, &p[P_GRAFIKA], GRAFIKA_NAPIS, el, bit(sa.grafika, nr), sa.karta);
-    if (z_mikrofonem(nr)) { /* 0.14.0 step 4 */
+    if (z_mikrofonem(nr)) {
         snprintf(el, sizeof el, "Mikrofon %d", nr);
         przelacznik(o, m, &p[P_MIKROFON], MIKROFON_NAPIS, el, bit(sa.mikrofon, nr), 1);
     }

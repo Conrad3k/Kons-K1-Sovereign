@@ -95,7 +95,8 @@ static int dysk(struct siec_dysk *d)
 /* Room for a package of `bajty` in the waiting room. */
 static int miesci(const struct siec_dysk *d, uint64_t bajty)
 {
-    return d->rozmiar > d->pocz && d->rozmiar - d->pocz >= K1_POCZ_PACZKA_OFF + bajty;
+    return d->rozmiar > d->pocz && d->rozmiar - d->pocz >= K1_POCZ_PACZKA_OFF &&
+           d->rozmiar - d->pocz - K1_POCZ_PACZKA_OFF >= bajty;
 }
 
 /* A version K1 may take: newer than the one that runs and than one tried before (a newer one in the free slot: it
@@ -142,12 +143,13 @@ static int zapisz_znak(const struct siec_dysk *d, const struct k1_pocz *z)
 static uint64_t teraz_wg(uint64_t https)
 {
     time_t t = time(NULL);
-    uint64_t k = t > 0 ? (uint64_t)t : 0;
+    uint64_t k = t > 0 ? (uint64_t)t : 0, roznica;
     if (https == 0)
         return k;
-    if (https > k + 3600u || k > https + 3600u)
+    roznica = https > k ? https - k : k - https;
+    if (roznica > 3600u)
         k1_log(TAG, "zegar K1 różni się od czasu serwera HTTPS o %llu min — terminy liczę według serwera",
-               (unsigned long long)((https > k ? https - k : k - https) / 60u));
+               (unsigned long long)(roznica / 60u));
     return https;
 }
 
@@ -161,14 +163,38 @@ static ssize_t bez_stopki(const uint8_t *b, ssize_t n, uint64_t *https)
     return n - (ssize_t)K1_STOPKA;
 }
 
+static int czekaj_zrodlo(void)
+{
+    struct pollfd p = { FD_ZRODLO, POLLIN, 0 };
+    int r;
+    do
+        r = poll(&p, 1, CZEKAJ_MS);
+    while (r < 0 && errno == EINTR);
+    return r > 0 ? 0 : -1;
+}
+
+/* 1 when the zone closed the stream cleanly (EOF within CZEKAJ_MS, no extra byte). */
+static int koniec_zrodla(void)
+{
+    uint8_t x;
+    ssize_t r;
+    for (;;) {
+        if (czekaj_zrodlo() != 0)
+            return 0;
+        r = read(FD_ZRODLO, &x, 1);
+        if (r < 0 && errno == EINTR)
+            continue;
+        return r == 0;
+    }
+}
+
 /* Up to `maks` bytes from the zone until its end (EOF); -1 when more came or it stopped sending. */
 static ssize_t odbierz(uint8_t *b, size_t maks)
 {
     size_t n = 0;
     for (;;) {
-        struct pollfd p = { FD_ZRODLO, POLLIN, 0 };
         ssize_t r;
-        if (poll(&p, 1, CZEKAJ_MS) <= 0)
+        if (czekaj_zrodlo() != 0)
             return -1;
         r = read(FD_ZRODLO, b + n, maks - n);
         if (r < 0 && errno == EINTR)
@@ -176,10 +202,8 @@ static ssize_t odbierz(uint8_t *b, size_t maks)
         if (r <= 0)
             return r < 0 ? -1 : (ssize_t)n;
         n += (size_t)r;
-        if (n == maks) { /* full: one byte more is too much */
-            uint8_t x;
-            return read(FD_ZRODLO, &x, 1) == 0 ? (ssize_t)n : -1;
-        }
+        if (n == maks)
+            return koniec_zrodla() ? (ssize_t)n : -1;
     }
 }
 
@@ -188,9 +212,8 @@ static int pobierz_kawalek(uint8_t *b, size_t n)
 {
     size_t m = 0;
     while (m < n) {
-        struct pollfd p = { FD_ZRODLO, POLLIN, 0 };
         ssize_t r;
-        if (poll(&p, 1, CZEKAJ_MS) <= 0)
+        if (czekaj_zrodlo() != 0)
             return -1;
         r = read(FD_ZRODLO, b + m, n - m);
         if (r < 0 && errno == EINTR)
@@ -223,10 +246,13 @@ static uint32_t zwloka(const struct siec_dysk *d, struct k1_pocz *z, const struc
             k1_log(TAG, "poczekalnia: zapis znaku nieudany");
         if (z->potwierdzone != 0)
             k1_log(TAG, "%s: wydanie wciąż jest najnowsze %llu min po pierwszym zobaczeniu — gotowe do instalacji", w,
-                   (unsigned long long)((z->potwierdzone - z->widziane) / 60u));
-        else
-            k1_log(TAG, "%s czeka (zwłoka wydania: jeszcze %llu min)", w,
-                   (unsigned long long)((z->widziane + K1_OGL_ZWLOKA - teraz + 59u) / 60u));
+                   (unsigned long long)(z->potwierdzone > z->widziane ? (z->potwierdzone - z->widziane) / 60u : 0));
+        else {
+            uint64_t zostalo = teraz >= z->widziane
+                                   ? (teraz - z->widziane < K1_OGL_ZWLOKA ? K1_OGL_ZWLOKA - (teraz - z->widziane) : 0)
+                                   : (z->widziane - teraz <= 3600u ? (z->widziane - teraz) + K1_OGL_ZWLOKA : K1_OGL_ZWLOKA);
+            k1_log(TAG, "%s czeka (zwłoka wydania: jeszcze %llu min)", w, (unsigned long long)((zostalo + 59u) / 60u));
+        }
         return z->wersja;
     }
     if (o->wersja > z->wersja)
@@ -271,7 +297,7 @@ static int przyjmij(const uint8_t *b, ssize_t n, int test, struct k1_ogloszenie 
         return 0;
     }
     k1_log(TAG, "ogłoszenie wydania: %zd B, podpis i format poprawne, podpisane %s", m,
-           *teraz >= o->podpisano + 86400u ? "ponad dobę temu" : "w ostatniej dobie");
+           *teraz > o->podpisano && *teraz - o->podpisano >= 86400u ? "ponad dobę temu" : "w ostatniej dobie");
     *flagi |= K1_SIEC_FL_OGL;
     return 1;
 }
@@ -333,7 +359,6 @@ static int strumien(const struct siec_dysk *d, const struct k1_paczka *p, const 
     uint64_t slot_do = k1_paczka_slot_od() + p->slot_bajty;
     struct k1_sha256 c;
     crypto_blake2b_ctx s;
-    uint8_t x;
     k1_sha256_init(&c);
     k1_sha256_dodaj(&c, naglowek, K1_PACZKA_NAGLOWEK);
     crypto_blake2b_init(&s, 32);
@@ -355,7 +380,7 @@ static int strumien(const struct siec_dysk *d, const struct k1_paczka *p, const 
         etap((int)(2 + 88 * off / razem), K1_INST_ETAP_KOPIA);
     }
     /* 0.13.0: then the zone's footer (the server's time), and the end */
-    if (pobierz_kawalek(bufor, K1_STOPKA) != 0 || k1_stopka_czytaj(bufor, https) != 0 || read(FD_ZRODLO, &x, 1) != 0) {
+    if (pobierz_kawalek(bufor, K1_STOPKA) != 0 || k1_stopka_czytaj(bufor, https) != 0 || !koniec_zrodla()) {
         k1_log(TAG, "pobieranie: po paczce nie ma stopki strefy pobierania albo jest więcej bajtów — odrzucone");
         return K1_INST_BLAD_SIEC;
     }
@@ -477,7 +502,7 @@ static int sklep(int test)
         return K1_INST_BLAD_STARSZA;
     }
     k1_z64(t, teraz);
-    if (write(FD_OGL, t, sizeof t) != (ssize_t)sizeof t || write(FD_OGL, b, (size_t)m) != m)
+    if (k1_pisz_calosc(FD_OGL, t, sizeof t, 0) != 0 || k1_pisz_calosc(FD_OGL, b, (size_t)m, sizeof t) != 0)
         return K1_INST_BLAD_ARG;
     k1_log(TAG, "katalog Sklepu: %zd B, %u aplikacji, podpis i format poprawne", m, s.n);
     return 0;

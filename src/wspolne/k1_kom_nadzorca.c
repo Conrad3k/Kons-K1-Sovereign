@@ -116,10 +116,10 @@ static int ochrona(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
     if (k->obiekt != 0)
         return 0;
-    if (kier == K1_KIER_OD_NADZORCY && k->a == K1_OCHR_RATUNEK) /* 0.13.0 step 3 */
+    if (kier == K1_KIER_OD_NADZORCY && k->a == K1_OCHR_RATUNEK)
         return w(k->b, 0, K1_INST_WERSJA - 1) && w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, K1_RAP_NIC, K1_RAP_MAKS) &&
                (k->d == K1_RAP_ZAPISANY ? w(k->e, 0, 9) : k->d == K1_RAP_BLAD ? w(k->e, K1_INST_BLAD_MIN, -1) : k->e == 0);
-    if (kier == K1_KIER_OD_NADZORCY && k->a == K1_OCHR_USB) /* 0.13.0 step 5 */
+    if (kier == K1_KIER_OD_NADZORCY && k->a == K1_OCHR_USB)
         return w(k->c, 0, 32) && (k->c == 0 ? k->b == 0 : w(k->b, 1, K1_URZ_MAKS)) && w(k->d, 0, K1_OCHR_PYTANIE_MAKS) &&
                k->e == 0;
     if (kier == K1_KIER_OD_NADZORCY)
@@ -141,10 +141,10 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
         return kier == K1_KIER_STEROWANIE && k->obiekt == 0 &&
                (w(k->a, 1, K1_PROFIL_MAKS) || k->a == K1_WL_SYSTEM || k->a == K1_WL_POBRANIA || k->a == K1_WL_DO_STREF) && w(k->b, 0, 65535) && w(k->c, 0, 1) &&
                w(k->d, 0, k->c ? K1_PAMIEC_MAKS_MIB : 0) &&
-               (k->e == 0 || (k->e == K1_SKARB_KL_OBRAZ && k1_profil_strefy(k->a) && k->b == 0)); /* 0.14.0 step 1b */
+               (k->e == 0 || (k->e == K1_SKARB_KL_OBRAZ && k1_profil_strefy(k->a) && k->b == 0));
     case K1_KOM_WYLACZANIE: /* 0.10.7 step 6: only nadzorca, on ekran's control channel */
         return kier == K1_KIER_STEROWANIE && k->obiekt == 0 && w(k->a, 0, 1) && zera(k, 1);
-    case K1_KOM_SKARB_ZWOLNIJ: /* 0.10.10 step 1 */
+    case K1_KOM_SKARB_ZWOLNIJ:
         return kier == K1_KIER_STEROWANIE && k->obiekt == 0 && zera(k, 0);
     case K1_KOM_POWIEKSZONO:
         return kier == K1_KIER_STEROWANIE && k->obiekt == 0 && (k->a == 0 || k->a == K1_SKARB_ARG || k->a == K1_SKARB_IO) &&
@@ -248,7 +248,7 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
     case K1_KOM_ZASOBY_SYSTEM:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, 1000) && w(k->b, 0, K1_PAMIEC_MAKS_MIB) &&
                w(k->c, 1, K1_PAMIEC_MAKS_MIB) && k->b <= k->c && w(k->d, 1, 4096) && k->e >= 0;
-    case K1_KOM_ZASOBY_KARTA: /* 0.10.10 step 2 */
+    case K1_KOM_ZASOBY_KARTA:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, -1, 1000) && w(k->b, -1, K1_KARTA_MHZ_MAKS) &&
                w(k->c, -1, K1_KARTA_MHZ_MAKS) && w(k->d, -1, K1_MOC_MAKS_MW) && w(k->e, 0, (1 << K1_STREFY_MAKS) - 1);
     case K1_KOM_ZASOBY_USLUGA:
@@ -267,9 +267,9 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
         if (k->a == 0)
             return k->b == -1 && k->c == K1_BAT_NIEZNANY;
         return w(k->b, -1, 100) && w(k->c, K1_BAT_NIEZNANY, K1_BAT_STAN_MAKS);
-    case K1_KOM_BATERIA_OKIENKO: /* 0.11.8 step 3 */
+    case K1_KOM_BATERIA_OKIENKO:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, K1_BOK_ZAMKNIETE, K1_BOK_USTAWIENIA) && zera(k, 1);
-    case K1_KOM_POKAZ_USTAWIENIA: /* 0.12.3 step 2 */
+    case K1_KOM_POKAZ_USTAWIENIA:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 1, K1_UST_MIEJSCA_MAKS) && zera(k, 1);
     case K1_KOM_USTAWIENIA_MIEJSCE:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 1, K1_UST_MIEJSCA_MAKS) && zera(k, 1);
@@ -283,7 +283,7 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
     case K1_KOM_STREFA_STAN:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 1, K1_STREFY_MAKS) &&
                w(k->b, 1, K1_STREFA_STAN_MAKS) && zera(k, 2);
-    case K1_KOM_SKLEP_STAN: /* 0.14.0 step 2a */
+    case K1_KOM_SKLEP_STAN:
         return kier == K1_KIER_OD_NADZORCY && sklep_stan(k);
     case K1_KOM_SKLEP_KATALOG:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_SKLEP_KAT_MAKS) && w(k->b, 0, 1) && zera(k, 2);
