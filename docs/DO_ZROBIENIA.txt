@@ -7,12 +7,16 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.22.0 — Gałąź Beta (ADR 0090): druga gałąź aktualizacji obok Głównej; w Ustawieniach → Aktualizacje lista
+Stan: 0.22.1 BETA — pierwsze wydanie na gałęzi Beta: poprawki bezpieczeństwa i granic po audycie (start rdzenia, TPM,
+arytmetyka czasu i sektorów, `lseek`/`EINTR`, wymazywanie sekretów na ścieżkach błędu, wycieki deskryptorów, ujednolicenie
+odbioru w `ekran`) oraz porządki (usunięcie wszystkich 6 krawędzi zależności pod prąd i w bok poza `src/strefa/`,
+usunięcie martwej funkcji `k1_mag_kompaktuj`, wspólne `k1_same_zera()`, `pamiec_mib` w tabeli `K1_APLIKACJE`, czyszczenie
+zbędnych komentarzy). Bez zmian formatów danych i bez zmian w strefach (`src/strefa/`, `strefy/`).
+Przed nią 0.22.0 — Gałąź Beta (ADR 0090): druga gałąź aktualizacji obok Głównej; w Ustawieniach → Aktualizacje lista
 rozwijana „Gałąź aktualizacji” („Główna (zalecana)” / „Beta — nowości wcześniej, mogą mieć błędy”) z oknem
 potwierdzenia; podpisana flaga gałęzi w ogłoszeniu i katalogu Sklepu, oznaczenia „BETA” w systemie, powrót bez cofania
 wersji (D3), wspólny licznik numerów, skrypty wydania i synchronizacji, test powrotu z Bety (`test-powrot.sh`),
-procedury D4/Z2/Z3/D5 i szablon PR-a z sekcją „Drzwi w jedną stronę”. Otwarcie gałęzi `beta` i wydania `k1-galaz-beta`
-w repozytorium czeka na zgodę właściciela po wydaniu 0.22.0.
+procedury D4/Z2/Z3/D5 i szablon PR-a z sekcją „Drzwi w jedną stronę”.
 Przed nią 0.21.5 — cztery zgłoszenia z GitHuba: ekran nie gaśnie po haśle i od włączenia widać jedno tło (#21), ramka
 zaznaczenia na pulpicie i ikony przesuwane razem (#22), zaznaczanie tekstu myszą w Notatkach (#23), karty przeglądarki
 znowu przestawia się, przeciągając je (#42).
@@ -41,7 +45,7 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.22.0 (Gałąź Beta po otwarciu gałęzi `beta` — lista w punkcie 4), 0.21.5 (hasło, ramka zaznaczenia, Notatki, karty przeglądarki), 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.22.1 BETA (pierwsze wydanie na gałęzi Beta: aktualizacja z 0.22.0, poprawki po audycie), 0.22.0 (Gałąź Beta — lista w punkcie 4), 0.21.5 (hasło, ramka zaznaczenia, Notatki, karty przeglądarki), 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
 mikrofon, rozmowa), 0.20.17 (przeglądarka bez czarnych pasków na AMD, mikrofon K1
 i Discorda na Zephyrusie, dźwięk po każdym starcie, Discord z szybką grafiką), 0.20.16 (Muzyka „Otwórz…”, brak tekstu przed logo, usunięcie K1 obok Windowsa), 0.20.15 (mikrofon w Discordzie, przeglądarka bez migania na AMD), 0.20.13 (wydajność akceleracji GPU na Zephyrusie z PAT/MTRR w jądrze strefy),
 0.20.11 (płynność przeglądarki z szybką grafiką, 120/144 Hz),
@@ -52,17 +56,16 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.22.0 Gałąź Beta wydane (ADR 0090; plan docs/PLAN-0.22.0.txt); otwarcie gałęzi beta po zgodzie właściciela
-----------------------------------------------------------------------------------------------------------------------
+1. TERAZ — 0.22.1 BETA wydane na gałęzi beta (ADR 0090; plan docs/PLAN-0.22.0.txt)
+----------------------------------------------------------------------------------
 Druga gałąź aktualizacji (Beta) obok Głównej: wybór w Ustawieniach → Aktualizacje, podpisana flaga gałęzi w ogłoszeniu
 i katalogu Sklepu, powrót bez cofania wersji (D3) i bez ryzyka dla danych (Z1), wspólny licznik numerów w MINOR.
     [x] kroki 1–8 — plan, ADR 0090, formaty, obsługa gałęzi w systemie, Ustawienia i powłoka (wzorce D7), CI wydań Bety,
         robot i synchronizacja gałęzi, test powrotu (`test-powrot.sh`), procedury D4/Z2/Z3/D5 i szablon PR-a
     [x] krok 9a — porządki 0.22 i wydanie 0.22.0 na `main`
-    [!] krok 9b (po wydaniu 0.22.0, za zgodą właściciela) — utworzenie gałęzi `beta` z `main`, stałego wydania
-        `k1-galaz-beta` (`wydanie na-bete` z 0.22.0) oraz ustawienie ochrony gałęzi `beta` w GitHub Settings
-    [ ] próba pierwszej Bety na prawdziwym GitHubie (0.22.1 BETA → przeniesienie 0.22.2 → próbne wyrzucenie) i testy
-        właściciela na sprzęcie — punkt 4
+    [x] krok 9b — otwarcie gałęzi `beta` z `main` i stałego wydania `k1-galaz-beta`
+    [~] próba pierwszej Bety na prawdziwym GitHubie (0.22.1 BETA — poprawki po audycie i porządki; dalej przeniesienie
+        0.22.2 na `main` i próbne wyrzucenie) oraz testy właściciela na sprzęcie — punkt 4
 
 0.21.5 (2026-12-13, zgłoszenia „Warte poprawy” i „Błąd”) — bez planu
     [x] #21 ekran gaśnie po haśle, inne tło przez moment po włączeniu; #22 zaznaczanie wielu ikon pulpitu przeciąganiem;
