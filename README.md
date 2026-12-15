@@ -50,6 +50,8 @@ K1 znajduje się obecnie w fazie weryfikacji, poprawiania kompatybilności oraz 
 
 Zakończenie wsparcia dla systemu planowane jest na datę nie wcześniejszą niż 31 stycznia 2028. Deklarujemy, że wypełnimy te zobowiązanie, jednakże jeśli wystąpią nieoczekiwane okoliczności, poinformujemy użytkowników zarówno w repozytorium, jak i komunikatem w samym K1. 
 
+W ostatnich latach i miesiącach, agenci LLM wykazali ogromny wzrost swych możliwości. Widzimy wszyscy, gdzie może to prowadzić i jak wielkie zagrożenia w przestrzeni cyfrowej mogą pojawić się na horyzoncie, jeśli już ich nie ma. Dlatego też, K1 jest zaprojektowany tak, jak jest; chcemy zbudować system, który w niepewnych czasach zakłada z góry, że gdzieś może dojść do wyłomu, i nie dopuszcza do tego, by przekształcił się on w efekt domina. Decyzja o upublicznieniu całego kodu źródłowego ma podobne pobudki; system rozwijany przez pojedynczą osobę może zdobyć zaufanie jedynie poprzez fizyczne umożliwienie każdemu zlecenie analizy kodu, linijka po linijce. 
+
 ## Bezpieczeństwo, Dług Techniczny i Vibe-Coding
 
 Projekt o takiej skali, pisany przez modele językowe rośnie w wielkości astronomicznie szybko, a co za tym idzie, rośnie też ilość potencjalnych luk w zabezpieczeniach. By temu zaradzić, wypracowaliśmy żelazną zasadę testów oraz audytów, które - w połączeniu z dedykowanymi skillami - mają na celu gruntowną weryfikację każdej nowo dodanej funkcji i funkcjonalności. 
