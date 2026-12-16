@@ -5,6 +5,30 @@
 #include "k1_karty.h"
 
 int karta_ekranu_nr = -1; /* N of drm/cardN given to ekran (fast graphics prefers it: karta.c, ADR 0080), -1 none */
+static unsigned long long bez_monitora; /* 0.22.6: cards on which ekran found no monitor (bit = N of drm/cardN) */
+
+/* 0.22.6: a service ended (its wait status); ekran with K1_EKRAN_BEZ_MONITORA — its next start gets another card, if any. */
+void karta_bez_monitora(int profil, int status)
+{
+    if (profil == K1_PROFIL_EKRAN && WIFEXITED(status) && WEXITSTATUS(status) == K1_EKRAN_BEZ_MONITORA && karta_ekranu_nr >= 0 && karta_ekranu_nr < 64) {
+        bez_monitora |= 1ull << karta_ekranu_nr;
+        k1_log(TAG, "karta ekranu: card%d bez monitora — następnym razem inna karta", karta_ekranu_nr);
+    }
+}
+
+/* Cards without a monitor rank lowest; once every card was tried, all of them count again. */
+static void pomin_bez_monitora(struct k1_karta_obrazu *k, int n)
+{
+    int i, wszystkie = n > 0;
+    for (i = 0; i < n; i++)
+        if (!(bez_monitora >> k[i].nr & 1))
+            wszystkie = 0;
+    if (wszystkie)
+        bez_monitora = 0;
+    for (i = 0; i < n; i++)
+        if (bez_monitora >> k[i].nr & 1)
+            k[i].zlacza = k[i].podlaczony = k[i].wbudowany = 0;
+}
 
 /* The graphics cards of sysfs class drm: each cardN and its connectors cardN-<type>-<i> with their status (cached by
  * the driver — reading it wakes no card). The number of cards (at most `maks`). */
@@ -49,7 +73,9 @@ int otworz_karte(void)
 {
     for (int proba_nr = 0; proba_nr < 50; proba_nr++) {
         struct k1_karta_obrazu k[8];
-        int n = zbierz_karty(k, 8), j = k1_karta_ekranu(k, n);
+        int n = zbierz_karty(k, 8), j;
+        pomin_bez_monitora(k, n);
+        j = k1_karta_ekranu(k, n);
         if (j >= 0) {
             char sciezka[64], cel[96] = "?";
             const char *ster;

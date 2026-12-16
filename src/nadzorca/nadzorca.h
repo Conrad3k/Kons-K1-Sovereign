@@ -139,6 +139,7 @@ void zamknij_log(struct usluga *u);
 /* urzadzenia.c */
 int otworz_karte(void); /* the card node for ekran: the card with the laptop's own screen (0.14.8 step 3) */
 extern int karta_ekranu_nr; /* its N of drm/cardN, -1 none */
+void karta_bez_monitora(int profil, int status); /* a service ended: ekran with no monitor → another card next time */
 int otworz_partycje_danych(int *ile);
 int dane_z_pendrive(int stan); /* 0.22.4: the disk's K1-DANE failed on a start from a stick — use the stick's */
 int otworz_dane(int *ile); /* powieksz.c: the same, K1-DANE first grown to the end of a USB stick when still empty */

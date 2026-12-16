@@ -1,12 +1,14 @@
 /* K1 ekran — KMS part (split out of main.c): output, mode, dumb buffers. Uses the kernel KMS
  * API directly (ioctl on the card the supervisor passed as fd 4) — no libdrm. */
 #include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <time.h>
 
 #include "ekran.h"
+#include "k1_karty.h"
 #include "k1_log.h"
 #include "k1_skala_auto.h"
 
@@ -185,7 +187,8 @@ void wybierz_wyjscie(void)
         lista_trybow(tryby, c.count_modes, wybrany);
         return;
     }
-    k1_koniec(TAG, "brak podłączonego monitora z obsługiwanym trybem");
+    k1_log(TAG, "BŁĄD: brak podłączonego monitora z obsługiwanym trybem");
+    exit(K1_EKRAN_BEZ_MONITORA); /* nadzorca tries the next card */
 }
 
 /* 0.21.0 step 2 (ADR 0089, D2): the scale the automat would give the current mode — only in the log (and so in the
