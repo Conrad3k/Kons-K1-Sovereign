@@ -213,6 +213,10 @@ void obsluz_skarbiec(void)
         }
         stan_skarbca = k.a;
         haslo_skarbca = k.b;
+        if (dane_z_pendrive(k.a)) { /* 0.22.4: skarbiec again, with the stick's K1-DANE */
+            zamknij_sesje();
+            continue;
+        }
         if (k.a != K1_SKARB_ZABLOKOWANY && etap == E_STAN)
             przejdz(E_PULPIT, k.a == K1_SKARB_TRWALY ? "magazyn otwarty" : "dane tylko w pamięci");
         if (k.a == K1_SKARB_ZABLOKOWANY && poprzedni != K1_SKARB_ZABLOKOWANY) {

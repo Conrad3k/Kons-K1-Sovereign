@@ -30,6 +30,7 @@
 #include "zalegle.h"
 
 _Static_assert(K1_MAG_HASLO == K1_SKARB_ZLE_HASLO, "K1_SKARB_ZLE_HASLO must match K1_MAG_HASLO");
+_Static_assert(K1_MAG_USZKODZONY == K1_SKARB_USZKODZONY, "K1_SKARB_USZKODZONY must match K1_MAG_USZKODZONY");
 _Static_assert(K1_MAG_PELNY == K1_SKARB_PELNY, "K1_SKARB_PELNY must match K1_MAG_PELNY");
 _Static_assert(K1_MAG_IO == K1_SKARB_IO && K1_MAG_ARG == K1_SKARB_ARG, "K1_SKARB_IO/ARG must match K1_MAG_IO/ARG");
 

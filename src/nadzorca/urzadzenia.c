@@ -91,24 +91,38 @@ static int dane_startu(char (*w)[32], int n)
     return -1;
 }
 
-/* The data partition: a block device partition named "K1-DANE" (GPT, sysfs PARTNAME —
- * block/partitions/core.c part_uevent). Exactly one, or (ADR 0018) exactly one on an internal disk:
- * an installed K1 keeps its data there even when started from a K1 stick (an update), the stick's own
- * partition is then left alone; two internal ones — the one on the disk this start came from (0.14.8 step 2). Otherwise -1 (*ile = how many were found; errno set if open failed). */
-int otworz_partycje_danych(int *ile)
+/* 0.22.4 (ADR 0091): the internal K1-DANE could not be opened on a start from a K1 stick — the stick's own one now */
+static int dane_pendrive;
+
+/* Whether this start came from a K1 stick: the disk of BootCurrent's entry; unknown — every medium that started this
+ * very build is a stick (with the same build on the disk too there is no telling: no). */
+static int start_z_pendrive(void)
 {
-    char dev[64] = "", wew[K1_DYSKI_MAKS][32];
-    int wewn = 0;
+    char dysk[32];
+    const char *nazwa;
+    struct k1_efi e;
+    int i, r, usb = 0;
+    if (efi_dysk_startu(dysk) == 0)
+        return k1_dysk_na_usb(SYS, dysk);
+    for (i = 0; (r = ratunek_nosnik(i, &e, &nazwa)) >= 0; i++) {
+        if (!k1_dysk_na_usb(SYS, nazwa))
+            return 0;
+        usb = 1;
+    }
+    return usb;
+}
+
+/* The K1-DANE partitions: the internal ones into wew (*wewn of them), the first on a USB stick into usb (*usbn of
+ * them); the number of all. */
+static int zbierz_dane(char (*wew)[32], int *wewn, char usb[32], int *usbn)
+{
     DIR *d = opendir(SYS "/class/block");
     struct dirent *de;
-    *ile = 0;
-    skarb_dane[0] = '\0';
-    if (od_nowa_bez_danych()) { /* 0.10.10 step 1: the disk is being installed anew — skarbiec keeps memory only */
-        errno = ENOENT;
-        return -1;
-    }
+    int ile = 0;
+    *wewn = *usbn = 0;
+    usb[0] = '\0';
     while (d != NULL && (de = readdir(d)) != NULL) {
-        char sciezka[320], buf[512];
+        char sciezka[320], buf[512], dev[32];
         const char *p;
         if (de->d_name[0] == '.')
             continue;
@@ -122,19 +136,63 @@ int otworz_partycje_danych(int *ile)
         if (strcspn(p, "\n") >= 32 || strchr(p, '/') != NULL)
             continue;
         snprintf(dev, sizeof dev, "%.*s", (int)strcspn(p, "\n"), p);
-        if (!k1_dysk_na_usb(SYS, dev) && wewn < K1_DYSKI_MAKS)
-            snprintf(wew[wewn++], sizeof wew[0], "%s", dev);
-        (*ile)++;
+        if (!k1_dysk_na_usb(SYS, dev)) {
+            if (*wewn < K1_DYSKI_MAKS)
+                snprintf(wew[(*wewn)++], 32, "%s", dev);
+        } else if ((*usbn)++ == 0) {
+            snprintf(usb, 32, "%s", dev);
+        }
+        ile++;
     }
     if (d != NULL)
         closedir(d);
-    if (*ile > 1 && (wewn == 1 || dane_startu(wew, wewn) == 0)) {
+    return ile;
+}
+
+/* skarbiec reports state `stan`: the vault only in memory although it got an internal K1-DANE (damaged, unknown or not
+ * openable), K1 started from a stick and the stick has one K1-DANE — 1: skarbiec is to start again with the stick's
+ * partition (once per start; the disk's partition stays untouched). */
+int dane_z_pendrive(int stan)
+{
+    char wew[K1_DYSKI_MAKS][32], usb[32];
+    int wewn, usbn;
+    if (dane_pendrive || stan != K1_SKARB_RAM || skarb_dane[0] == '\0' || k1_dysk_na_usb(SYS, skarb_dane))
+        return 0;
+    if (zbierz_dane(wew, &wewn, usb, &usbn) < 2 || usbn != 1 || !start_z_pendrive())
+        return 0;
+    dane_pendrive = 1;
+    k1_log(TAG, "K1-DANE na dysku wewnętrznym nie do otwarcia, start z pendrive'a — skarbiec z partycją pendrive'a (%s)",
+           usb);
+    return 1;
+}
+
+/* The data partition: a block device partition named "K1-DANE" (GPT, sysfs PARTNAME —
+ * block/partitions/core.c part_uevent). Exactly one, or (ADR 0018) exactly one on an internal disk:
+ * an installed K1 keeps its data there even when started from a K1 stick (an update), the stick's own
+ * partition is then left alone; two internal ones — the one on the disk this start came from (0.14.8 step 2). Otherwise -1 (*ile = how many were found; errno set if open failed). */
+int otworz_partycje_danych(int *ile)
+{
+    char dev[64] = "", wew[K1_DYSKI_MAKS][32], usb[32];
+    int wewn, usbn;
+    *ile = 0;
+    skarb_dane[0] = '\0';
+    if (od_nowa_bez_danych()) { /* 0.10.10 step 1: the disk is being installed anew — skarbiec keeps memory only */
+        errno = ENOENT;
+        return -1;
+    }
+    *ile = zbierz_dane(wew, &wewn, usb, &usbn);
+    if (dane_pendrive && usbn == 1) {
+        k1_log(TAG, "K1-DANE z pendrive'a (%s) — partycja na dysku wewnętrznym pominięta", usb);
+        snprintf(dev, sizeof dev, "%s", usb);
+    } else if (*ile > 1 && (wewn == 1 || dane_startu(wew, wewn) == 0)) {
         k1_log(TAG, "K1-DANE na dysku wewnętrznym (%s) — %s", wew[0],
                wewn == 1 ? "partycja na pendrivie pominięta" : "z dysku, z którego K1 wystartował");
         snprintf(dev, sizeof dev, "%s", wew[0]);
     } else if (*ile != 1) {
         errno = EINVAL;
         return -1;
+    } else {
+        snprintf(dev, sizeof dev, "%s", wewn == 1 ? wew[0] : usb);
     }
     {
         char sciezka[96];

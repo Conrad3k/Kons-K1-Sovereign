@@ -1052,6 +1052,7 @@ static inline int32_t k1_ob_dlugosc_maks(uint32_t ob)
 #define K1_HASLO_PRZERWA 300      /* longest wait between password attempts, seconds */
 #define K1_MAG_WYNIK_MIN (-8)     /* most negative K1_MAG_* result */
 #define K1_SKARB_ZLE_HASLO (-1)   /* WYNIK b: wrong password (= K1_MAG_HASLO, magazyn.h) */
+#define K1_SKARB_USZKODZONY (-2) /* ODBLOKUJ: the data are damaged — the vault goes on in memory (= K1_MAG_USZKODZONY) */
 #define K1_SKARB_PELNY (-3)       /* WYNIK b: no room left (= K1_MAG_PELNY) */
 #define K1_SKARB_BRAK (-6)        /* WYNIK b: no such object (= K1_MAG_BRAK) */
 #define K1_SKARB_IO (-4)          /* WYNIK b, POWIEKSZONO a: writing failed (= K1_MAG_IO) */
