@@ -5,6 +5,22 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.22.6] — 2026-12-16
+
+**Laptopy z dwiema kartami graficznymi znowu pokazują obraz.** Na ASUS Zephyrus G14 z włączonym Radeonem K1 wybierał kartę bez
+ekranu laptopa i zostawało logo. Teraz, gdy na wybranej karcie nie ma monitora, K1 próbuje drugiej.
+
+Opis w K1: Laptopy z dwiema kartami graficznymi (np. ASUS Zephyrus G14) znowu pokazują obraz zamiast samego logo.
+
+### Naprawione
+- **Karta ekranu bez monitora** (`src/nadzorca/urzadzenia.c`, `src/ekran/drm.c`, `src/wspolne/k1_karty.h`): bez konsoli jądra
+  nikt nie sprawdza wyjść przed usługą ekranu, więc sysfs często pokazuje na każdej karcie stan „unknown” zamiast „connected” —
+  reguła `k1_karta_ekranu` brała wtedy kartę o najniższym numerze (Zephyrus G14: Radeon RX 6700S jako card0, ekran laptopa na
+  zintegrowanym 680M jako card1). Ekran kończył się kodem 1 („brak podłączonego monitora”), ponawiany na tej samej karcie,
+  aż nadzorca go wyłączył — system działał, obraz nie. Teraz ekran kończy się kodem `K1_EKRAN_BEZ_MONITORA` (4), nadzorca
+  zapamiętuje tę kartę i przy następnym starcie ekranu daje inną; gdy żadna nie ma monitora, próbuje znowu wszystkich.
+  Przyczynę pokazał raport bez obrazu z 0.22.5.
+
 ## [0.22.5] — 2026-12-16
 
 **Raport, gdy ekran zostaje czarny.** Gdy przez 90 sekund od startu K1 nic nie narysuje (zostaje logo albo czarny ekran),
