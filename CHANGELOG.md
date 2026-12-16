@@ -5,6 +5,18 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.22.5] — 2026-12-16
+
+**Raport, gdy ekran zostaje czarny.** Gdy przez 90 sekund od startu K1 nic nie narysuje (zostaje logo albo czarny ekran),
+zapisuje sam raport na podłączony zwykły pendrive z FAT32 — log startu i sprzęt, jak w trybie ratunkowym.
+
+Opis w K1: Gdy po starcie przez 90 sekund nic się nie pokaże, K1 sam zapisze raport na podłączony pendrive z FAT32.
+
+### Dodane
+- **Raport bez obrazu** (`src/nadzorca/rozruch.c`): brak pierwszej klatki ekranu (`EKRAN_OBRAZ`) 90 s po starcie → jeden raport
+  (`raport_zapisz`, ta sama droga co w trybie ratunkowym) na zwykły pendrive z FAT32, nigdy na pendrive K1. Do szukania
+  przyczyny startu bez obrazu na nowym sprzęcie (ASUS Zephyrus G14: logo K1 zostaje, K1 nie rysuje pulpitu).
+
 ## [0.22.4] — 2026-12-16
 
 **Pilna poprawka: uszkodzone dane na dysku nie blokują już startu.** Po uszkodzeniu partycji danych K1 z hasłem
