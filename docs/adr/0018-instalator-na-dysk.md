@@ -1,6 +1,6 @@
 # 0018. Instalator: K1 na dysku komputera (M5f)
 
-- Status: Przyjęty; pkt 5 i „Rozważone i odrzucone” (wpis w NVRAM, instalacja obok innego systemu) [korekta: ADR 0072]
+- Status: Przyjęty; pkt 5 i „Rozważone i odrzucone” (wpis w NVRAM, instalacja obok innego systemu) [korekta: ADR 0072] [korekta: ADR 0091 — dane pendrive'a, gdy K1-DANE dysku nie da się otworzyć]
 - Data: 2026-11-07
 - Dotyczy: ADR 0016 (obraz USB, „dysk laptopa nietknięty” — **zmienione**), ADR 0015, ADR 0007 (klatki),
   SPEC §6 (start, aktualizacje), etap M5f

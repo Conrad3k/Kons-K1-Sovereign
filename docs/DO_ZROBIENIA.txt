@@ -7,7 +7,7 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.22.2 — przeniesienie `0.22.1 BETA` do gałęzi Głównej (ADR 0090, D4): poprawki bezpieczeństwa i granic po audycie
+Stan: 0.22.4 — pilna poprawka: uszkodzone dane na dysku nie blokują startu — z dysku start z danymi tylko w pamięci, z pendrive'a — z K1-DANE pendrive'a (ADR 0091). Wcześniej 0.22.2 — przeniesienie `0.22.1 BETA` do gałęzi Głównej (ADR 0090, D4): poprawki bezpieczeństwa i granic po audycie
 (start rdzenia, TPM, arytmetyka czasu i sektorów, `lseek`/`EINTR`, wymazywanie sekretów na ścieżkach błędu, wycieki
 deskryptorów, ujednolicenie odbioru w `ekran`) oraz porządki (usunięcie wszystkich 6 krawędzi zależności pod prąd i w bok
 poza `src/strefa/`, usunięcie martwej funkcji `k1_mag_kompaktuj`, wspólne `k1_same_zera()`, `pamiec_mib` w tabeli

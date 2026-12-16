@@ -5,6 +5,22 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.22.4] — 2026-12-16
+
+**Pilna poprawka: uszkodzone dane na dysku nie blokują już startu.** Po uszkodzeniu partycji danych K1 z hasłem
+pokazywał „Złe hasło” w kółko — także po starcie z pendrive'a, bo pendrive brał dane z dysku (ADR 0091).
+
+Opis w K1: Uszkodzone dane na dysku nie blokują już startu: K1 uruchamia się bez nich, a z pendrive'a — z danymi pendrive'a.
+
+### Naprawione
+- **„Złe hasło” przy uszkodzonych danych** (`src/skarbiec/haslo.c`, `src/logowanie/main.c`): gdy hasło jest poprawne,
+  a magazynu nie da się odczytać, ekran logowania pisze „Dane na dysku są uszkodzone. Uruchamiam bez nich…” i pulpit
+  startuje z danymi tylko w pamięci; partycja zostaje nietknięta, następny start próbuje znowu. Inne błędy — „Nie udało
+  się odblokować”, nie „Złe hasło”.
+- **Start z pendrive'a przy uszkodzonych danych na dysku** (`src/nadzorca/urzadzenia.c`, `skarb.c`; korekta ADR 0018):
+  gdy K1-DANE z dysku nie daje się otworzyć, a K1 wystartował z pendrive'a, skarbiec uruchamia się ponownie z K1-DANE
+  pendrive'a. Partycja na dysku zostaje nietknięta, a Instalator może zainstalować K1 na dysku od nowa.
+
 ## [0.22.3] — 2026-12-16
 
 <!-- k1: poprawki -->
