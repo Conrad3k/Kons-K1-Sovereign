@@ -26,9 +26,9 @@ Przy pierwszym uruchomieniu, należy wyłączyć w BIOSie Secure Boot, i następ
 Kod własny systemu został napisany przez następujące modele LLM: 
 
 - Claude Opus 5.5, na poziomie wysiłku "High" - Odpowiada za cały fundament systemu - Nadzorcę, grafikę i jego wbudowane aplikacje.
-- Gemini 4 Neon, na poziomie wysiłku "High" - Od wersji 0.21.5 pracuje jako drugi główny inżynier systemowy.
+- Gemini 4 Neon, na poziomie wysiłku "xHigh" - Od wersji 0.21.5 pracuje jako drugi główny inżynier systemowy.
 
-Dodatkowe modele używane wcześniej, z niewielkim wkładem: Fable 5.2 High, GPT-6 Astra High.
+Każda sesja wykorzystuje autorski skill "Kons-Dev", dzięki któremu rozwój opiera się o sztywne zasady dokumentacji. Od wersji 0.21.5 staramy się również stosować niezależność względem dostawców modeli LLM i wzajemną weryfikację kodu przez obu głównych inżynierów; Claude i Gemini.
   
 Projekt jest nadzorowany przez Konrada Wieczorka, legitymizującego się pseudonimem "Conrad3k", który również jest właścicielem i opiekunem systemu Kons.
 
@@ -36,20 +36,21 @@ Znalazłeś Błąd? Koniecznie przeczytaj "SECURITY"
 
 ## Wspierane Wersje 
 
-| Wersja Systemu  | Status Wsparcia     |
-| ------          | ---------------     |
-| K1              | Aktywny rozwój      |
-
+| Wersja Systemu  | Status Wsparcia | Aktualizacje Bezpieczeństwa   |
+| ------          | --------------- | ----------------------------- |
+| K1              | Aktywny rozwój  | Do 31 Stycznia 2028 (minimum) |
 
 ## Aktualizacje to Fundament Bezpieczeństwa
 
 Przeprowadzamy je automatycznie, gdy tylko pojawi się nowe stabilne wydanie zarówno Jądra Linuxa, jak i wbudowanej przeglądarki Firefox - za pomocą robota. Równolegle, K1 jest testowany pod kątem luk w kodzie własnym jak i kolejnych sposobów izolacji wrażliwych danych użytkownika. 
 
-## Etap Rozwoju i Dalsza Wizja
+## Wizja i Rozwój
 
-K1 znajduje się obecnie w finalnej fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0. Dodawane są też ostatnie funkcje. Po wydaniu, aktualizacje zabezpieczeń będą dostarczane zarówno w sposób automatyczny przez wbudowanego Robota (Jądro, Przeglądarka), jak i przez twórców projektu. 
+W ostatnich latach i miesiącach, agenci LLM wykazali ogromny wzrost swych możliwości. Widzimy wszyscy, gdzie może to prowadzić i jak wielkie zagrożenia w przestrzeni cyfrowej mogą pojawić się na horyzoncie, jeśli już ich nie ma. Dlatego też, K1 jest zaprojektowany tak, jak jest; chcemy zbudować system, który w niepewnych czasach zakłada z góry, że gdzieś może dojść do wyłomu, i nie dopuszcza do tego, by przekształcił się on w efekt domina. Decyzja o upublicznieniu całego kodu źródłowego ma podobne pobudki; system rozwijany przez pojedynczą osobę może zdobyć zaufanie jedynie poprzez fizyczne umożliwienie każdemu zlecenie analizy kodu, linijka po linijce. 
 
-Zakończenie wsparcia dla systemu nie ma obecnie planowanej daty. Chcemy wspierać i rozwijać go w jak najdłuższym horyzoncie czasowym, a jeśli się to zmieni, poinformujemy użytowników zarówno w repozytorium, jak i komunikatem w samym K1. 
+K1 znajduje się obecnie w fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0. Dodawane są też nowe funkcje. Projekt stoi na solidnych fundamentach i jest już po kilku niezależnych audytach, jednakże wciąż nie została jeszcze wdrożona pełna funkcjonalność i kompatybilność, której użytkownik oczekuje od nowoczesnego systemu operacyjnego. 
+
+Zakończenie wsparcia dla systemu planowane jest na datę nie wcześniejszą niż 31 stycznia 2028. Deklarujemy, że wypełnimy te zobowiązanie, jednakże jeśli wystąpią nieoczekiwane okoliczności, poinformujemy użytkowników zarówno w repozytorium, jak i komunikatem w samym K1. 
 
 ## Bezpieczeństwo, Dług Techniczny i Vibe-Coding
 

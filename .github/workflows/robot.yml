@@ -162,12 +162,28 @@ jobs:
         env:
           GALAZ: ${{ steps.co.outputs.galaz }}
         run: |
-          gh workflow run k1.yml --ref "$GALAZ" -f testy=true
-          for i in $(seq 1 30); do
-            id=$(gh run list --workflow k1.yml --branch "$GALAZ" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId')
-            [ -n "$id" ] && break
-            sleep 10
-          done
+          # Match only the newly dispatched run — the same branch name may already have an older failed run (#76)
+          sha=$(git rev-parse HEAD)
+          przed=$(gh run list --workflow k1.yml --branch "$GALAZ" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""')
+          wyj=$(gh workflow run k1.yml --ref "$GALAZ" -f testy=true 2>&1)
+          echo "$wyj"
+          id=$(printf '%s\n' "$wyj" | sed -n 's|.*/actions/runs/\([0-9][0-9]*\)[[:space:]]*$|\1|p' | head -n 1)
+          if [ -n "$id" ]; then
+            for i in $(seq 1 12); do
+              gh run view "$id" --json status >/dev/null 2>&1 && break
+              sleep 5
+            done
+          else
+            for i in $(seq 1 30); do
+              kand=$(SHA="$sha" PRZED="$przed" gh run list --workflow k1.yml --branch "$GALAZ" --event workflow_dispatch --limit 5 --json databaseId,headSha --jq '[.[] | select(.headSha == env.SHA and (.databaseId | tostring) != env.PRZED)][0].databaseId // ""')
+              [ -n "$kand" ] && { id=$kand; break; }
+              sleep 10
+            done
+          fi
+          if [ -z "$id" ]; then
+            echo "robot: nie znalazłem przebiegu k1.yml dla $GALAZ ($sha)" >&2
+            exit 1
+          fi
           if gh run watch "$id" --exit-status --interval 60 >/dev/null; then echo "wynik=ok" >> "$GITHUB_OUTPUT"; else echo "wynik=zle" >> "$GITHUB_OUTPUT"; fi
           echo "przebieg=$id" >> "$GITHUB_OUTPUT"
 
@@ -195,9 +211,12 @@ jobs:
           fi
           przed=$(gh run list --workflow k1.yml --branch main --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""')
           gh pr merge "${{ steps.pr.outputs.nr }}" --squash --delete-branch --match-head-commit "$(git rev-parse HEAD)"
-          gh workflow run k1.yml --ref main
+          wyj=$(gh workflow run k1.yml --ref main 2>&1)
+          echo "$wyj"
+          id=$(printf '%s\n' "$wyj" | sed -n 's|.*/actions/runs/\([0-9][0-9]*\)[[:space:]]*$|\1|p' | head -n 1)
           echo "wydane=1" >> "$GITHUB_OUTPUT"
           echo "przed=$przed" >> "$GITHUB_OUTPUT"
+          echo "przebieg=$id" >> "$GITHUB_OUTPUT"
 
       # 0.22.0 step 7 (ADR 0090 pkt 11, D6): when Beta has nothing beyond Main (right after moving to Main or dropping
       # Beta), the robot re-signs only the Beta announcement and Store catalog to point to this new Main release —
@@ -207,6 +226,7 @@ jobs:
         env:
           WERSJA: ${{ steps.co.outputs.wersja }}
           PRZED: ${{ steps.wydanie.outputs.przed }}
+          PRZEBIEG: ${{ steps.wydanie.outputs.przebieg }}
           K1_KLUCZ_PODPISU: ${{ secrets.K1_KLUCZ_PODPISU }}
         run: |
           set -eu
@@ -223,13 +243,20 @@ jobs:
             echo "brak sekretu K1_KLUCZ_PODPISU — nie mogę podpisać ogłoszenia Bety" >&2
             exit 1
           fi
-          id=
-          for i in $(seq 1 30); do
-            kand=$(gh run list --workflow k1.yml --branch main --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""')
-            if [ -n "$kand" ] && [ "$kand" != "$PRZED" ]; then id=$kand; break; fi
-            gh release view "k1-v$WERSJA" >/dev/null 2>&1 && break
-            sleep 10
-          done
+          id=${PRZEBIEG:-}
+          if [ -n "$id" ]; then
+            for i in $(seq 1 12); do
+              gh run view "$id" --json status >/dev/null 2>&1 && break
+              sleep 5
+            done
+          else
+            for i in $(seq 1 30); do
+              kand=$(gh run list --workflow k1.yml --branch main --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""')
+              if [ -n "$kand" ] && [ "$kand" != "$PRZED" ]; then id=$kand; break; fi
+              gh release view "k1-v$WERSJA" >/dev/null 2>&1 && break
+              sleep 10
+            done
+          fi
           if [ -n "$id" ]; then
             gh run watch "$id" --exit-status --interval 60 >/dev/null
           fi

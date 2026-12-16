@@ -431,6 +431,7 @@ static void po_koncu(const struct usluga *u, int status)
     size_t i;
     if (u->profil == K1_PROFIL_INSTALATOR)
         inst_koniec();
+    karta_bez_monitora(u->profil, status); /* 0.22.6: ekran without a monitor → another card next time */
     if (u->profil == K1_PROFIL_CZYTNIK)
         pendrive_koniec();
     if (k1_strefa_profilu(u->profil) != NULL) { /* 0.10.0 step 2: a zone's channel; step 3: why it ended */

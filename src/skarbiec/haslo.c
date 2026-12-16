@@ -68,6 +68,13 @@ int haslo_odblokuj(int fd, size_t dl)
         zglos_stan();
     } else if (r == K1_MAG_HASLO) {
         zla_proba();
+    } else if (r == K1_MAG_USZKODZONY || r == K1_MAG_IO) {
+        /* The right password, the data cannot be read: not an endless "wrong password" — the session goes on in
+         * memory, the partition is left as it is (nothing written; the next start tries again). */
+        zablokowany = 0;
+        k1_log(TAG, "odblokowanie: %s — partycja zostaje nietknięta, dane tylko w pamięci", k1_mag_opis(r));
+        zglos_stan();
+        r = K1_MAG_USZKODZONY;
     } else {
         k1_log(TAG, "odblokowanie: %s", k1_mag_opis(r));
     }

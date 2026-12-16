@@ -7,7 +7,7 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.22.2 — przeniesienie `0.22.1 BETA` do gałęzi Głównej (ADR 0090, D4): poprawki bezpieczeństwa i granic po audycie
+Stan: 0.22.6 — laptopy z dwiema kartami: ekran bez monitora na wybranej karcie → druga karta (Zephyrus G14 z włączonym Radeonem: logo zostawało). Wcześniej 0.22.5 — raport bez obrazu: 90 s bez pierwszej klatki → raport na zwykły pendrive z FAT32 (szukanie przyczyny startu bez obrazu na Zephyrusie G14). Wcześniej 0.22.4 — pilna poprawka: uszkodzone dane na dysku nie blokują startu — z dysku start z danymi tylko w pamięci, z pendrive'a — z K1-DANE pendrive'a (ADR 0091). Wcześniej 0.22.2 — przeniesienie `0.22.1 BETA` do gałęzi Głównej (ADR 0090, D4): poprawki bezpieczeństwa i granic po audycie
 (start rdzenia, TPM, arytmetyka czasu i sektorów, `lseek`/`EINTR`, wymazywanie sekretów na ścieżkach błędu, wycieki
 deskryptorów, ujednolicenie odbioru w `ekran`) oraz porządki (usunięcie wszystkich 6 krawędzi zależności pod prąd i w bok
 poza `src/strefa/`, usunięcie martwej funkcji `k1_mag_kompaktuj`, wspólne `k1_same_zera()`, `pamiec_mib` w tabeli
@@ -56,8 +56,8 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.22.2 wydane na main (przeniesienie 0.22.1 BETA; ADR 0090, plan docs/PLAN-0.22.0.txt)
-------------------------------------------------------------------------------------------------
+1. TERAZ — 0.22.2 wydane na main (przeniesienie 0.22.1 BETA; ADR 0090)
+----------------------------------------------------------------------
 Druga gałąź aktualizacji (Beta) obok Głównej: wybór w Ustawieniach → Aktualizacje, podpisana flaga gałęzi w ogłoszeniu
 i katalogu Sklepu, powrót bez cofania wersji (D3) i bez ryzyka dla danych (Z1), wspólny licznik numerów w MINOR.
     [x] kroki 1–8 — plan, ADR 0090, formaty, obsługa gałęzi w systemie, Ustawienia i powłoka (wzorce D7), CI wydań Bety,
@@ -107,8 +107,9 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
              pierwsze wydanie w Kons-K1-Sovereign
     0.20     poprawki po przeprowadzce i zgłoszenia właściciela (PATCH-e 0.20.x)
     0.21     Skalowanie (ADR 0089) — gotowe: 0.21.0
-    0.22     Gałąź Beta (ADR 0090; plan docs/PLAN-0.22.0.txt) — gotowe: 0.22.0, otwarta gałąź `beta`, pierwsze wydanie
-             0.22.1 BETA przeniesione jako 0.22.2 na `main` (w toku: próbne wyrzucenie Z2 i testy właściciela na sprzęcie)
+    0.22     Gałąź Beta (ADR 0090) — gotowe: 0.22.0 (gałąź Główna jak dotąd z robotem,
+             wybór gałęzi w Ustawieniach → Aktualizacje, podpisana flaga gałęzi, test powrotu Z1 i procedury D4/Z2/Z3/D5;
+             otwarcie gałęzi `beta` i pierwsza próba po zgodzie właściciela)
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -208,7 +209,7 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
   Wi-Fi (z planu 0.9.1): sieci tylko WPA3 (SAE), firmowe i uczelniane z loginem (WPA2-Enterprise, eduroam), sieci ukryte;
     karty Wi-Fi na USB; losowy adres karty; logowanie na stronie w sieciach otwartych; Bluetooth; IPv6.
   Sprzęt (z planu 0.14.8 — po raporcie z Zephyrusa): obie karty w Zasobach, pobór mocy karty AMD, dźwięk przez HDMI,
-    głośniki ze wzmacniaczami Cirrus (CS35L41, ASUS 2023+), mikrofon cyfrowy AMD nowszych generacji (ACP 6.3+; Ryzen 6000 / ACP 6.x — od 0.20.17), mikrokod Intela (z robotem),
+    głośniki ze wzmacniaczami Cirrus (CS35L41, ASUS 2023+), mikrofon cyfrowy AMD (ACP), mikrokod Intela (z robotem),
     laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie), karty AMD stacjonarne; Wi-Fi
     Qualcomm ath11k / ath12k i Broadcom (brcmfmac), WPA3 (6 GHz); asus-nb-wmi (podświetlenie, wentylatory); gładziki na
     LPSS starszych Inteli i Atomów, gładziki SPI.

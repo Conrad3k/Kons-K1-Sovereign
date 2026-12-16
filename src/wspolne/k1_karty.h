@@ -28,6 +28,11 @@ int k1_zlacze_wbudowane(const char *nazwa);
  * a connector at all, else the first; among equals the lowest number. Index into `k`, -1 when n <= 0. */
 int k1_karta_ekranu(const struct k1_karta_obrazu *k, int n);
 
+/* 0.22.6: ekran's exit code when its card has no monitor with a usable mode. Without the kernel's console nothing probes
+ * the outputs before ekran, so sysfs often says "unknown" on every card — with two cards (Zephyrus G14: Radeon card0,
+ * the panel on the integrated card1) nadzorca then gives ekran the next card (urzadzenia.c: karta_bez_monitora). */
+#define K1_EKRAN_BEZ_MONITORA 4
+
 /* A playback device of the sound class: pcmC<karta>D<urz>p. */
 struct k1_wezel_dzwieku {
     int karta, urz;
