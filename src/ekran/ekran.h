@@ -285,12 +285,20 @@ int strefa_glosnik_pod(int i, int32_t x, int32_t y); /* STREFA_GLOSNIK / STREFA_
 void strefa_glosnik_klik(int i, int co);           /* STREFA_WYCISZ to the shell (co: which of the two) */
 int strefa_glosnik_opis(struct k1_opis_el *el, int n, int i); /* their records for the screen's description (0..2) */
 
-/* glosnosc.c — the pill of the volume keys (0.12.0 step 2, D4: A) */
+/* glosnosc.c — the pill of the volume keys (0.12.0 step 2, D4: A) and of the brightness keys (0.23.0) */
 void glosnosc_pokaz(const struct k1_komunikat *m); /* GLOSNOSC_POKAZ from the shell */
+void jasnosc_pokaz(int32_t procent);               /* a brightness key: the pill with the brightness */
 int glosnosc_widac(void);                   /* it shows now */
 int glosnosc_czas_ms(void);                 /* how soon the loop must come back (it goes), -1: no need */
 void glosnosc_rysuj(const struct prost *k); /* into the scene inside k, over the windows and panels */
 int glosnosc_opis(struct k1_opis_el *el, int n); /* its records for the screen's description (0..2) */
+
+/* jasnosc.c — the screen's brightness (0.23.0, ADR 0092): the backlight's file from nadzorca, K1_UST_JASNOSC */
+struct k1_zdarzenie;
+int jasnosc_jest(void);                                              /* a backlight to drive */
+void jasnosc_podswietlenie(const struct k1_komunikat *k, int fd);    /* PODSWIETLENIE from nadzorca (fd: its file) */
+void jasnosc_ustaw(int32_t procent);                                 /* K1_JASNOSC_MIN..100: written, sent to all */
+int jasnosc_klawisz(const struct k1_zdarzenie *z); /* a brightness key: stepped, the pill; 1 when it was one */
 
 /* przeciaganie.c — dragging files between windows (0.11.0 step 4, ADR 0052 T6) */
 void przeciaganie_komunikat(int kl, int i, const struct k1_komunikat *m); /* PRZECIAGANIE, _CEL (refused: odrzuc) */

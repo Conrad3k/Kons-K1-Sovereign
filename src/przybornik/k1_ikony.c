@@ -50,9 +50,21 @@ static const struct prym ik_karta[] = {
     { P_KRESKA, 3.5f, 9.5f, 6.5f, 9.5f, 0 },  { P_KRESKA, 3.5f, 14.5f, 6.5f, 14.5f, 0 }, { P_KRESKA, 17.5f, 9.5f, 20.5f, 9.5f, 0 },
     { P_KRESKA, 17.5f, 14.5f, 20.5f, 14.5f, 0 },
 };
-/* 0.14.0 step 2a: the Sklep — a bag with its handle */
-static const struct prym ik_sklep[] = { { P_PROST, 5, 9, 14, 11, 2 }, { P_LUK, 12, 9, 3.5f, -90, 90 },
-                                        { P_KRESKA, 8.5f, 9, 8.5f, 8, 0 }, { P_KRESKA, 15.5f, 9, 15.5f, 8, 0 } };
+/* 0.23.0: the Sklep — a shop front: an awning with three scallops, the walls and a door (the bag of 0.14.0 looked like
+ * the lock) */
+static const struct prym ik_sklep[] = {
+    { P_KRESKA, 5, 4.5f, 19, 4.5f, 0 },        { P_KRESKA, 5, 4.5f, 3.5f, 9, 0 },        { P_KRESKA, 19, 4.5f, 20.5f, 9, 0 },
+    { P_LUK, 6.33f, 9, 2.83f, 90, 270 },       { P_LUK, 12, 9, 2.83f, 90, 270 },         { P_LUK, 17.67f, 9, 2.83f, 90, 270 },
+    { P_KRESKA, 9.17f, 9, 9.67f, 4.5f, 0 },    { P_KRESKA, 14.83f, 9, 14.33f, 4.5f, 0 }, { P_KRESKA, 5, 13.5f, 5, 19.5f, 0 },
+    { P_KRESKA, 19, 13.5f, 19, 19.5f, 0 },     { P_KRESKA, 5, 19.5f, 19, 19.5f, 0 },     { P_KRESKA, 10, 19.5f, 10, 15, 0 },
+    { P_KRESKA, 14, 19.5f, 14, 15, 0 },        { P_KRESKA, 10, 15, 14, 15, 0 },
+};
+/* 0.23.0: the screen's brightness — a sun: a circle and eight rays */
+static const struct prym ik_jasnosc[] = {
+    { P_OKRAG, 12, 12, 3.8f, 0, 0 },          { P_KRESKA, 12, 3.5f, 12, 5.5f, 0 },      { P_KRESKA, 12, 18.5f, 12, 20.5f, 0 },
+    { P_KRESKA, 3.5f, 12, 5.5f, 12, 0 },      { P_KRESKA, 18.5f, 12, 20.5f, 12, 0 },    { P_KRESKA, 6, 6, 7.4f, 7.4f, 0 },
+    { P_KRESKA, 18, 6, 16.6f, 7.4f, 0 },      { P_KRESKA, 6, 18, 7.4f, 16.6f, 0 },      { P_KRESKA, 18, 18, 16.6f, 16.6f, 0 },
+};
 static const struct prym ik_klodka[] = { { P_PROST, 5.5f, 10.5f, 13, 10, 2.5f }, { P_LUK, 12, 10.5f, 4, -90, 90 },
                                          { P_KRESKA, 8, 10.5f, 8, 9, 0 }, { P_KRESKA, 16, 10.5f, 16, 9, 0 } };
 static const struct prym ik_info[] = { { P_OKRAG, 12, 12, 8.5f, 0, 0 }, { P_KOLO, 12, 8, 1.2f, 0, 0 },
@@ -247,6 +259,7 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_GLOSNIK_CICHO] = IK(ik_glosnik_cicho), [K1_IK_GLOSNIK_WYCISZONY] = IK(ik_glosnik_wyciszony),
         [K1_IK_MIKROFON] = IK(ik_mikrofon),   [K1_IK_MIKROFON_WYCISZONY] = IK(ik_mikrofon_wyciszony),
         [K1_IK_SKLEP] = IK(ik_sklep),       [K1_IK_DISCORD] = IK(ik_discord),
+        [K1_IK_JASNOSC] = IK(ik_jasnosc),
     };
     float s, g = 1.6f;
     int32_t x0, y0, x1, y1, i, j;

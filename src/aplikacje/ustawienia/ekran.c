@@ -3,7 +3,9 @@
  * (K1_KOM_TRYB, the largest first, the recommended one marked); the scale: "Automatycznie (N %)" — ekran's automat
  * for this screen and mode (K1_UST_SKALA_AUTO) — and 75–150 %, a step the screen in the mode in force has no room for
  * muted (k1_skala_miesci). A choice goes to ekran as USTAW (it keeps both in skarbiec); a new scale comes back as a new
- * WITAJ and the window again in its size at it. Part of Ustawienia (ustawienia.h). */
+ * WITAJ and the window again in its size at it. 0.23.0 (ADR 0092): the brightness, a slider under them — only when the
+ * screen has a backlight (K1_UST_JASNOSC > 0 from ekran); USTAW to ekran, which writes the backlight. Part of
+ * Ustawienia (ustawienia.h). */
 #include <stdio.h>
 
 #include "k1_lista.h"
@@ -16,12 +18,17 @@
 #define POLE_Y 24
 #define WSKAZOWKA_Y (POLE_Y + K1_LISTA_POLE_H + 22)
 
+#define JAS_SUWAK_X (TRESC_X + 32) /* the brightness: the sun, the slider, the percent */
+#define JAS_SUWAK_W (POLE_W - 32)
+#define JAS_Y (POLE_Y + 18)       /* the slider's middle, from its block */
+
 static struct k1_lista rozdzielczosc, skala;
-static int zalogowane;
+static int zalogowane, jas_hover, jas_wcisniety;
+static int32_t jas_przesuwana; /* the brightness while the slider is held (ekran's answer comes a moment later); 0: none */
 
 static int32_t blok_y(int i)
 {
-    return seg_y() + i * BLOK_H;
+    return seg_y() + i * BLOK_H + (i >= 2 ? 20 : 0); /* the scale's hint has a second line */
 }
 
 /* The mode in force in screen px (0 × 0 before ekran sent its modes). */
@@ -111,6 +118,29 @@ static void wskazowka_skali(struct k1_obraz *o, const struct k1_motyw *m)
              k1_kolor(m->tekst3, 255), 0);
 }
 
+/* 0.23.0: the brightness — its slider, or why there is none */
+static void jasnosc_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
+{
+    int32_t y = blok_y(2), v = jas_przesuwana > 0 ? jas_przesuwana : apl.k.ustawienia[K1_UST_JASNOSC];
+    char proc[16];
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + PODPIS_Y, "Jasność", k1_kolor(m->tekst2, 255), 0);
+    if (v <= 0) {
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + POLE_Y + 22, "Ten ekran nie ma podświetlenia, którym K1 może sterować.",
+                 k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + POLE_Y + 42, "Jasność monitora zmienisz jego przyciskami.",
+                 k1_kolor(m->tekst3, 255), 0);
+        return;
+    }
+    k1_ikona(o, K1_IK_JASNOSC, (float)TRESC_X, (float)(y + JAS_Y - 11), 22, k1_kolor(m->tekst, 255));
+    k1_suwak(o, m, (float)JAS_SUWAK_X, (float)(y + JAS_Y), JAS_SUWAK_W, v, 100, 0, jas_hover || jas_wcisniety);
+    k1_el(K1_EL_PRZYCISK, "Jasność", JAS_SUWAK_X, y + JAS_Y - 12, JAS_SUWAK_W, 24, 0);
+    snprintf(proc, sizeof proc, "%d %%", (int)v);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, JAS_SUWAK_X + JAS_SUWAK_W + 20, y + JAS_Y + 6, proc, k1_kolor(m->tekst, 255), 0);
+    k1_el(K1_EL_ZMIENNE, "Procent jasności", JAS_SUWAK_X + JAS_SUWAK_W + 16, y + JAS_Y - 12, 56, 24, 0);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + WSKAZOWKA_Y, "Także klawiszami jasności i z ikony słońca na górnym pasku.",
+             k1_kolor(m->tekst3, 255), 0);
+}
+
 void ekran_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int32_t y0 = blok_y(0), y1 = blok_y(1);
@@ -129,6 +159,7 @@ void ekran_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     k1_tekst(o, K1_CZ_MALA, TRESC_X, y1 + PODPIS_Y, "Skala", k1_kolor(m->tekst2, 255), 0);
     k1_lista_pole(o, m, &skala);
     wskazowka_skali(o, m);
+    jasnosc_rysuj(o, m);
     k1_lista_panel(o, m, &rozdzielczosc, apl.wys); /* last: over the rest */
     k1_lista_panel(o, m, &skala, apl.wys);
 }
@@ -207,4 +238,40 @@ int ekran_zamknij(void)
 {
     int a = k1_lista_zamknij(&rozdzielczosc) != K1_LW_NIC, b = k1_lista_zamknij(&skala) != K1_LW_NIC;
     return a || b;
+}
+
+/* 0.23.0: the brightness slider under the pointer — pressed, held, let go; 1 = redraw */
+static void jasnosc_do(int32_t x)
+{
+    int v = k1_suwak_wartosc((float)JAS_SUWAK_X, JAS_SUWAK_W, x, 100);
+    v = v < K1_JASNOSC_MIN ? K1_JASNOSC_MIN : v; /* never a dark screen */
+    if (v == (jas_przesuwana > 0 ? jas_przesuwana : apl.k.ustawienia[K1_UST_JASNOSC]))
+        return;
+    jas_przesuwana = v;
+    k1_wyslij(&apl.k, k1_komunikat_nowy(K1_KOM_USTAW, 0, K1_UST_JASNOSC, v, 0, 0, 0));
+}
+
+int ekran_wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
+{
+    int32_t sy = blok_y(2) + JAS_Y;
+    int pod = x >= JAS_SUWAK_X - 10 && x <= JAS_SUWAK_X + JAS_SUWAK_W + 10 && y >= sy - 12 && y <= sy + 12 &&
+              apl.k.ustawienia[K1_UST_JASNOSC] > 0 && rodzaj != K1_WSK_WYJSCIE,
+        zmiana = pod != jas_hover;
+    jas_hover = pod;
+    if (rodzaj == K1_WSK_WCISNIECIE && przycisk == K1_PRZYCISK_LEWY && pod) {
+        jas_wcisniety = 1;
+        jasnosc_do(x);
+        return 1;
+    }
+    if (rodzaj == K1_WSK_RUCH && jas_wcisniety) {
+        jasnosc_do(x);
+        return 1;
+    }
+    if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY && jas_wcisniety) {
+        k1_log(TAG, "jasność: %d%% (suwak)", (int)(jas_przesuwana > 0 ? jas_przesuwana : apl.k.ustawienia[K1_UST_JASNOSC]));
+        jas_wcisniety = 0;
+        jas_przesuwana = 0;
+        return 1;
+    }
+    return zmiana;
 }

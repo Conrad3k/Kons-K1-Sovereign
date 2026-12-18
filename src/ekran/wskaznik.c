@@ -261,6 +261,8 @@ static void klawisz(const struct k1_zdarzenie *z)
         do_powloki(z);
         return;
     }
+    if (jasnosc_klawisz(z)) /* 0.23.0: the brightness keys are ekran's own (the backlight is ekran's) */
+        return;
     if (z->kod == KEY_LEFTMETA || z->kod == KEY_RIGHTMETA) {
         if (z->wartosc)
             pelny_koniec("klawisz Start"); /* 0.11.0 step 1: the Start menu, never under the full screen */

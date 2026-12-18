@@ -54,7 +54,7 @@ Montowania i ich flagi: tabela w ADR 0004. Sysctl (wszystkie wymagane, inaczej a
 kart podłączonych później (przejściówki USB). Bez `log_martians` — wpisy z adresami (niezmiennik 8).
 
 ## Zależności
-musl (statycznie); jądro: devtmpfs, proc, sysfs, cgroup2, tmpfs, Yama, PID_NS (memfd_noexec), INET (sysctl sieci).
+musl (statycznie); jądro: devtmpfs, proc, sysfs (od 0.23.0, ADR 0092: superblok zapisywalny, montowanie od razu ponownie tylko do odczytu — `MS_REMOUNT | MS_BIND`), cgroup2, tmpfs, Yama, PID_NS (memfd_noexec), INET (sysctl sieci).
 
 ## Wywołania systemowe
 `getpid`, `umask`, `chdir`, `rt_sigprocmask`, `reboot` (`RB_DISABLE_CAD`, `RB_POWER_OFF`,

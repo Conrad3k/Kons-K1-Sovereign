@@ -226,10 +226,20 @@ static void odbierz_wynik(void)
             pokaz_blad = 0;
             snprintf(komunikat, sizeof komunikat, "Odblokowano. Uruchamiam pulpit…");
             k1_log(TAG, "odblokowano");
-        } else {
+        } else if (w.b == K1_SKARB_USZKODZONY) {
+            /* the vault goes on in memory: nadzorca starts the desktop and closes this screen */
+            odblokowano = 1;
+            pokaz_blad = 1;
+            snprintf(komunikat, sizeof komunikat, "Dane na dysku są uszkodzone. Uruchamiam bez nich…");
+            k1_log(TAG, "dane uszkodzone — start bez nich");
+        } else if (w.b == K1_SKARB_ZLE_HASLO) {
             pokaz_blad = 1;
             snprintf(komunikat, sizeof komunikat, "Złe hasło");
             k1_log(TAG, "złe hasło");
+        } else {
+            pokaz_blad = 1;
+            snprintf(komunikat, sizeof komunikat, "Nie udało się odblokować. Spróbuj jeszcze raz");
+            k1_log(TAG, "odblokowanie nieudane: %d", (int)w.b);
         }
     }
     ekran_pow.brudna = 1;

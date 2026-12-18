@@ -126,11 +126,27 @@ void obsluz_ekran(void)
     }
 }
 
+/* 0.22.5: no picture BEZ_OBRAZU_S after the start (ekran never said EKRAN_OBRAZ) — the report goes once to an ordinary
+ * FAT32 stick, if one is plugged in (never to a K1 stick: k1_pendrive_znajdz), so a black screen on new hardware can be
+ * read: the log and the hardware, as in the rescue mode. */
+#define BEZ_OBRAZU_S 90.0
+static void raport_bez_obrazu(void)
+{
+    static int zrobiony;
+    if (obraz || zrobiony || tryb_ratunkowy || od_startu_systemu() < BEZ_OBRAZU_S)
+        return;
+    zrobiony = 1;
+    k1_log(TAG, "brak obrazu %.0f s po starcie — raport na pendrive (zwykły, z FAT32)", BEZ_OBRAZU_S);
+    if (raport_zapisz(-1) != 0)
+        k1_log(TAG, "brak obrazu: raportu nie zapisano (brak zwykłego pendrive'a z FAT32?)");
+}
+
 void rozruch_po_starcie(double t)
 {
     struct k1_dyski l;
     enum etap_startu e = etap_startu();
     int i, czeka = 0;
+    raport_bez_obrazu();
     if (ab_do_gui.typ != 0 && bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI) { /* not the password screen */
         if (k1_kanal_wyslij(bateria_kanal, &ab_do_gui, sizeof ab_do_gui, -1) == 0)
             k1_log(TAG, "A/B: okienko o nieudanej próbie — do pulpitu");

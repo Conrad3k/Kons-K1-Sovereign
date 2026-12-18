@@ -172,6 +172,15 @@ void bateria_okienko_otwarte(int tak); /* the popover opened / closed: nadzorca 
 void bateria_okienko(struct k1_obraz *o, const struct k1_motyw *m);
 void bateria_okienko_wskaznik(const struct k1_komunikat *m); /* coordinates of the popover's surface */
 
+/* jasnosc.c (0.23.0, ADR 0092) — the sun on the bar (only with a backlight) and its popover "Jasność" with a slider */
+#define JASNOSC_OKIENKO_SZER 300
+#define JASNOSC_OKIENKO_WYS 100
+int32_t jasnosc_szer(void); /* its cell on the bar; 0: the screen has no backlight */
+void jasnosc_na_pasku(struct k1_obraz *o, int32_t x, uint32_t krem);
+void jasnosc_okienko(struct k1_obraz *o, const struct k1_motyw *m);
+void jasnosc_okienko_wskaznik(const struct k1_komunikat *m);
+void jasnosc_okienko_otwarte(int tak);
+
 /* siec.c (0.18.0: split from pasek_gorny.c) — the network's icon on the bar and its popover "Sieć" (the battery's shape:
  * kind, state, signal or time connected, the button "Ustawienia sieci") */
 #define SIEC_KOMORKA 32 /* the cell of an icon in the bar's pill */

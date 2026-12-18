@@ -5,6 +5,103 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.23.0] BETA — 2026-12-18
+
+**Jasność ekranu.** Na laptopie jasność ekranu zmienisz teraz w K1: suwakiem w **Ustawieniach → Ekran → Jasność**, ze
+**słońca na górnym pasku** (kliknięcie otwiera okienko „Jasność” z suwakiem) i **klawiszami jasności** (Fn) — na środku
+u góry ekranu pokazuje się wtedy na chwilę pigułka ze słońcem, jak przy głośności. K1 nie schodzi niżej niż 5 %, żeby ekran
+nigdy nie zgasł. Na monitorze bez podświetlenia sterowanego przez komputer słońca nie ma. **Nowa ikona Sklepu** — witryna
+sklepu z markizą zamiast torby, łatwa do odróżnienia od kłódki. **Bateria na pasku** — białe wypełnienie stoi teraz
+dokładnie na środku obrysu w każdej skali interfejsu.
+
+Opis w K1: Jasność ekranu laptopa — w Ustawieniach → Ekran, ze słońca na górnym pasku i klawiszami jasności. Nowa ikona Sklepu.
+
+### Dodane
+- **Jasność ekranu** (ADR 0092; `src/nadzorca/jasnosc.c`, `src/ekran/jasnosc.c`, `src/gui/jasnosc.c`,
+  `src/aplikacje/ustawienia/ekran.c`, czyste reguły `src/wspolne/k1_jasnosc.c`): nadzorca przy starcie ekranu wybiera
+  podświetlenie (`class/backlight`: „firmware”, potem „platform”, potem „raw”), otwiera jego plik `brightness` do zapisu
+  przez odłączoną kopię montowania sysfs (`open_tree` + `mount_setattr` tylko na kopii) i daje go ekranowi nowym
+  komunikatem `PODSWIETLENIE` (typ 273). Ekran trzyma jasność jako ustawienie `K1_UST_JASNOSC` (5–100 %, 0 = brak
+  podświetlenia) i rozsyła je jak inne; `USTAW` przyjmuje od Ustawień i od powłoki. Jasność nie jest zapisywana w skarbcu —
+  zapis ustawień zostaje czytelny dla gałęzi Głównej; po starcie jasność jest taka, jaką zostawił firmware.
+- **Klawisze jasności** (`src/wejscie/main.c`, `src/ekran/wskaznik.c`, `src/ekran/glosnosc.c`): `wejscie` zostawia
+  urządzenie z samymi klawiszami głośności i jasności (np. „Video Bus”), ekran zmienia jasność do następnych 10 % i pokazuje
+  pigułkę jasności; jądro dostaje `video.brightness_switch_enabled=0`, żeby nie zmieniało jasności drugi raz samo.
+- **Ikona `K1_IK_JASNOSC`** (słońce) w przyborniku.
+- **Testy:** na hoście `test_jasnosc` (wybór podświetlenia, poziom ↔ procent, krok klawiszy) i `test_komunikat`
+  (`PODSWIETLENIE`, `USTAW` jasności); w QEMU `scripts/test-jasnosc.sh` (udawane podświetlenie z dyskiem-znakiem
+  „k1-test-opis-jasnosc”: słońce, okienko, suwaki, najniżej 5 %; negatywnie — ekran bez podświetlenia); w systemie
+  `t_sys_dev` — zapis do sysfs kończy się `EROFS` także dla roota.
+
+### Zmienione
+- **sysfs** (`src/init/main.c`, korekta ADR 0004): montowany z zapisywalnym superblokiem i od razu ponownie tylko do
+  odczytu (`MS_REMOUNT | MS_BIND`) — dla każdego procesu nadal tylko do odczytu; nieudane drugie montowanie zatrzymuje start.
+- **Ikona Sklepu** (`src/przybornik/k1_ikony.c`): witryna sklepu — markiza z trzema łukami, ściany i drzwi — zamiast torby,
+  która przypominała kłódkę.
+
+### Naprawione
+- **Wypełnienie baterii** (`src/przybornik/k1_rysuj.c`): w skalach innych niż 100 % obrys, przerwa i wypełnienie były
+  zaokrąglane osobno, więc wypełnienie stało piksel obok środka. Teraz `k1_bateria_rysuj` liczy je razem w pikselach ekranu
+  (tabela kształtów dla paska i okienka baterii); przy 100 % obraz bez zmian co do piksela.
+
+## [0.22.6] — 2026-12-16
+
+**Laptopy z dwiema kartami graficznymi znowu pokazują obraz.** Na ASUS Zephyrus G14 z włączonym Radeonem K1 wybierał kartę bez
+ekranu laptopa i zostawało logo. Teraz, gdy na wybranej karcie nie ma monitora, K1 próbuje drugiej.
+
+Opis w K1: Laptopy z dwiema kartami graficznymi (np. ASUS Zephyrus G14) znowu pokazują obraz zamiast samego logo.
+
+### Naprawione
+- **Karta ekranu bez monitora** (`src/nadzorca/urzadzenia.c`, `src/ekran/drm.c`, `src/wspolne/k1_karty.h`): bez konsoli jądra
+  nikt nie sprawdza wyjść przed usługą ekranu, więc sysfs często pokazuje na każdej karcie stan „unknown” zamiast „connected” —
+  reguła `k1_karta_ekranu` brała wtedy kartę o najniższym numerze (Zephyrus G14: Radeon RX 6700S jako card0, ekran laptopa na
+  zintegrowanym 680M jako card1). Ekran kończył się kodem 1 („brak podłączonego monitora”), ponawiany na tej samej karcie,
+  aż nadzorca go wyłączył — system działał, obraz nie. Teraz ekran kończy się kodem `K1_EKRAN_BEZ_MONITORA` (4), nadzorca
+  zapamiętuje tę kartę i przy następnym starcie ekranu daje inną; gdy żadna nie ma monitora, próbuje znowu wszystkich.
+  Przyczynę pokazał raport bez obrazu z 0.22.5.
+
+## [0.22.5] — 2026-12-16
+
+**Raport, gdy ekran zostaje czarny.** Gdy przez 90 sekund od startu K1 nic nie narysuje (zostaje logo albo czarny ekran),
+zapisuje sam raport na podłączony zwykły pendrive z FAT32 — log startu i sprzęt, jak w trybie ratunkowym.
+
+Opis w K1: Gdy po starcie przez 90 sekund nic się nie pokaże, K1 sam zapisze raport na podłączony pendrive z FAT32.
+
+### Dodane
+- **Raport bez obrazu** (`src/nadzorca/rozruch.c`): brak pierwszej klatki ekranu (`EKRAN_OBRAZ`) 90 s po starcie → jeden raport
+  (`raport_zapisz`, ta sama droga co w trybie ratunkowym) na zwykły pendrive z FAT32, nigdy na pendrive K1. Do szukania
+  przyczyny startu bez obrazu na nowym sprzęcie (ASUS Zephyrus G14: logo K1 zostaje, K1 nie rysuje pulpitu).
+
+## [0.22.4] — 2026-12-16
+
+**Pilna poprawka: uszkodzone dane na dysku nie blokują już startu.** Po uszkodzeniu partycji danych K1 z hasłem
+pokazywał „Złe hasło” w kółko — także po starcie z pendrive'a, bo pendrive brał dane z dysku (ADR 0091).
+
+Opis w K1: Uszkodzone dane na dysku ani zawieszony TPM nie blokują już startu: K1 uruchamia się bez nich, a z pendrive'a — z danymi pendrive'a.
+
+### Naprawione
+- **„Złe hasło” przy uszkodzonych danych** (`src/skarbiec/haslo.c`, `src/logowanie/main.c`): gdy hasło jest poprawne,
+  a magazynu nie da się odczytać, ekran logowania pisze „Dane na dysku są uszkodzone. Uruchamiam bez nich…” i pulpit
+  startuje z danymi tylko w pamięci; partycja zostaje nietknięta, następny start próbuje znowu. Inne błędy — „Nie udało
+  się odblokować”, nie „Złe hasło”.
+- **Start z pendrive'a przy uszkodzonych danych na dysku** (`src/nadzorca/urzadzenia.c`, `skarb.c`; korekta ADR 0018):
+  gdy K1-DANE z dysku nie daje się otworzyć, a K1 wystartował z pendrive'a, skarbiec uruchamia się ponownie z K1-DANE
+  pendrive'a. Partycja na dysku zostaje nietknięta, a Instalator może zainstalować K1 na dysku od nowa.
+- **Start nie czeka na TPM** (`src/nadzorca/tpm.c`): nadzorca pyta TPM, zanim cokolwiek narysuje (także w trybie
+  ratunkowym). Polecenie do TPM idzie teraz bez blokowania, z limitem 5 s; TPM, który milczy, jest pomijany do
+  następnego startu, a K1 startuje bez niego (bez licznika wersji i sprawdzania danych). Wcześniej zawieszony TPM
+  zatrzymywał start na logo.
+
+## [0.22.3] — 2026-12-16
+
+<!-- k1: poprawki -->
+**Poprawki** (robot, ADR 0047): nowe wersje tego, co K1 bierze z zewnątrz — bez zmian w kodzie K1.
+
+### Zmienione
+- **Jądro Linux 7.3.9** — poprawki bezpieczeństwa i błędów (było 7.3.8).
+- **Przeglądarka: Firefox ESR 153.9.0esr-1~deb13u1** i biblioteki z Debiana 13 — poprawki bezpieczeństwa (pakietów zmienionych: 2).
+- **Aplikacja ze Sklepu (discord):** biblioteki z Debiana 13 — poprawki bezpieczeństwa, nowy obraz w Sklepie (pakietów zmienionych: 1).
+
 ## [0.22.2] — 2026-12-14
 
 **Przeniesienie z Bety (`0.22.1 BETA`): poprawki po audycie i porządki.** Zbiorcze wydanie gałęzi Głównej przenoszące

@@ -26,15 +26,23 @@ static struct k1_tpm_rekord rekord;
 static uint8_t dane_id[8];
 static uint64_t dane_gen;
 
-/* One command and its reply; a warning (retry, yielded, testing) is tried again a little later. 0 and *o, or -1. */
+/* 0.22.4: how long one command may take (an NV write of a firmware TPM: well under a second) */
+#define TPM_LIMIT_MS 5000
+static int milczy; /* the TPM did not answer in TPM_LIMIT_MS: not asked again until the next start */
+
+/* One command and its reply; a warning (retry, yielded, testing) is tried again a little later. 0 and *o, or -1.
+ * 0.22.4: non-blocking (the kernel sends the command from its work queue, poll says when the reply is there) — a TPM
+ * that hangs must not hold the start: nadzorca asks it before ekran draws anything, the rescue mode too. On a silent
+ * TPM the node stays open: closing it would wait for the command (tpm-dev-common.c, flush_work in release). */
 static int rozmowa(enum k1_tpm_polecenie p, const uint8_t *dane, struct k1_tpm_odpowiedz *o)
 {
     uint8_t b[K1_TPM_RAMKA], r[4096];
     size_t n = k1_tpm_polecenie(p, dane, b, sizeof b);
     int raz, wynik = -1;
     memset(o, 0, sizeof *o);
-    for (raz = 0; raz < 5; raz++) {
-        int fd = open(TPM_WEZEL, O_RDWR | O_CLOEXEC | O_NOFOLLOW);
+    for (raz = 0; raz < 5 && !milczy; raz++) {
+        int fd = open(TPM_WEZEL, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+        struct pollfd pfd;
         ssize_t w;
         uint32_t rc;
         if (fd < 0)
@@ -42,12 +50,23 @@ static int rozmowa(enum k1_tpm_polecenie p, const uint8_t *dane, struct k1_tpm_o
         do
             w = write(fd, b, n);
         while (w < 0 && errno == EINTR);
-        if (w == (ssize_t)n)
+        pfd.fd = fd, pfd.events = POLLIN, pfd.revents = 0;
+        if (w == (ssize_t)n) {
+            int c;
             do
-                w = read(fd, r, sizeof r);
+                c = poll(&pfd, 1, TPM_LIMIT_MS);
+            while (c < 0 && errno == EINTR);
+            if (c == 0) {
+                milczy = 1; /* fd left open on purpose (see above) */
+                k1_log(TAG, "TPM: brak odpowiedzi w %d s — start bez TPM", TPM_LIMIT_MS / 1000);
+                return -1;
+            }
+            do
+                w = c > 0 ? read(fd, r, sizeof r) : -1;
             while (w < 0 && errno == EINTR);
-        else
+        } else {
             w = -1;
+        }
         close(fd);
         if (w < 0 || k1_tpm_odpowiedz(p, r, (size_t)w, o) != 0) {
             memset(o, 0, sizeof *o);
@@ -60,7 +79,7 @@ static int rozmowa(enum k1_tpm_polecenie p, const uint8_t *dane, struct k1_tpm_o
         struct timespec t = { 0, 100 * 1000 * 1000 };
         nanosleep(&t, NULL);
     }
-    return wynik;
+    return milczy ? -1 : wynik;
 }
 
 static int zapisz(const char *po_co)

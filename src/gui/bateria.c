@@ -153,11 +153,8 @@ static void wiersz(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, cons
 static void symbol(struct k1_obraz *o, const struct k1_motyw *m, float x, float y)
 {
     const uint32_t c = k1_kolor(m->tekst, 255);
-    k1_obrys(o, x, y, 30, 16, 4, 1.5f, c);
-    k1_zaokraglony(o, x + 30.5f, y + 5, 3, 6, 1.2f, c);
-    if (bat.procent >= 0)
-        k1_zaokraglony(o, x + 2.5f, y + 2.5f, 25.0f * (float)(bat.procent > 100 ? 100 : bat.procent) / 100.0f, 11, 2,
-                       k1_bateria_niska(bat.procent, bat.stan) ? k1_kolor(K1_TERAKOTA, 255) : c);
+    k1_bateria_rysuj(o, K1_BATERIA_DUZA, x, y, bat.procent, c,
+                     k1_bateria_niska(bat.procent, bat.stan) ? k1_kolor(K1_TERAKOTA, 255) : c);
 }
 
 /* What the first row says: the time to empty or to full; otherwise whether it is on mains. */

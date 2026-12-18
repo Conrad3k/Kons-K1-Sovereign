@@ -139,7 +139,9 @@ void zamknij_log(struct usluga *u);
 /* urzadzenia.c */
 int otworz_karte(void); /* the card node for ekran: the card with the laptop's own screen (0.14.8 step 3) */
 extern int karta_ekranu_nr; /* its N of drm/cardN, -1 none */
+void karta_bez_monitora(int profil, int status); /* a service ended: ekran with no monitor → another card next time */
 int otworz_partycje_danych(int *ile);
+int dane_z_pendrive(int stan); /* 0.22.4: the disk's K1-DANE failed on a start from a stick — use the stick's */
 int otworz_dane(int *ile); /* powieksz.c: the same, K1-DANE first grown to the end of a USB stick when still empty */
 int zapas_danych_mib(void);    /* powieksz.c: MiB the stick has after K1-DANE (0: not a stick, under 16 MiB) */
 void powieksz_na_prosbe(void); /* powieksz.c: skarbiec's POWIEKSZ_DANE (a gesture in Ustawienia, ADR 0033) */
@@ -581,6 +583,9 @@ int efi_wpis_guid(const char *efi, uint8_t guid[16]);         /* the GUID of K1-
 int efi_wpis_usun(const char *dysk, const uint8_t guid[16]); /* 0.14.8 step 2: K1 away — its entries away; how many */
 int efi_dysk_startu(char dysk[32]); /* the disk of the partition this start came from (BootCurrent → its HD node): 0, -1 */
 void efi_wpis_przy_starcie(void);
+
+/* jasnosc.c (0.23.0, ADR 0092): the screen's backlight — its file for writing goes to ekran when ekran starts */
+void jasnosc_dla_ekranu(void);
 
 /* zasoby.c */
 extern int zasoby_kanal;

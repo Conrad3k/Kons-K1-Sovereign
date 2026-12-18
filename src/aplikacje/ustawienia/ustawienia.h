@@ -68,6 +68,7 @@ int ekran_najechanie(int32_t x, int32_t y); /* x < 0: nowhere; 1 = redraw */
 int ekran_klik(int32_t x, int32_t y);       /* 1 = handled (a list opened, closed or chose) */
 int ekran_przewin(int32_t x, int32_t y, int wiersze); /* 1 = handled */
 int ekran_zamknij(void);                    /* Esc: 1 = a list closed */
+int ekran_wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk); /* 0.23.0: the brightness slider; 1 = redraw */
 
 /* The title of a section (0.10.7 step 1: without a description, the owner's Z2). */
 void naglowek(struct k1_obraz *o, const struct k1_motyw *m, const char *tytul);
