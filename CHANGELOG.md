@@ -14,7 +14,7 @@ nigdy nie zgasł. Na monitorze bez podświetlenia sterowanego przez komputer sł
 sklepu z markizą zamiast torby, łatwa do odróżnienia od kłódki. **Bateria na pasku** — białe wypełnienie stoi teraz
 dokładnie na środku obrysu w każdej skali interfejsu.
 
-Opis w K1: Jasność ekranu laptopa — w Ustawieniach → Ekran, ze słońca na górnym pasku i klawiszami jasności. Nowa ikona Sklepu.
+Opis w K1: Jasność ekranu laptopa: w Ustawieniach (Ekran), ze słońca na górnym pasku i klawiszami jasności. Nowa ikona Sklepu.
 
 ### Dodane
 - **Jasność ekranu** (ADR 0092; `src/nadzorca/jasnosc.c`, `src/ekran/jasnosc.c`, `src/gui/jasnosc.c`,
@@ -43,6 +43,14 @@ Opis w K1: Jasność ekranu laptopa — w Ustawieniach → Ekran, ze słońca na
 - **Wypełnienie baterii** (`src/przybornik/k1_rysuj.c`): w skalach innych niż 100 % obrys, przerwa i wypełnienie były
   zaokrąglane osobno, więc wypełnienie stało piksel obok środka. Teraz `k1_bateria_rysuj` liczy je razem w pikselach ekranu
   (tabela kształtów dla paska i okienka baterii); przy 100 % obraz bez zmian co do piksela.
+
+## [0.22.7] — 2026-12-18
+
+<!-- k1: poprawki -->
+**Poprawki** (robot, ADR 0047): nowe wersje tego, co K1 bierze z zewnątrz — bez zmian w kodzie K1.
+
+### Zmienione
+- **Aplikacja ze Sklepu (discord):** biblioteki z Debiana 13 — poprawki bezpieczeństwa, nowy obraz w Sklepie (pakietów zmienionych: 1).
 
 ## [0.22.6] — 2026-12-16
 
