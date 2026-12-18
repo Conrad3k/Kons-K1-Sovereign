@@ -47,6 +47,7 @@ enum k1_ikona {
     K1_IK_MIKROFON_WYCISZONY, /* the microphone crossed out (muted) */
     K1_IK_SKLEP,             /* 0.14.0 step 2a: the Sklep — since 0.23.0 a shop front */
     K1_IK_DISCORD,           /* 0.14.0 step 3 (D4, the owner: Discord's own logo) — a filled face with its eyes cut out */
+    K1_IK_JASNOSC,           /* 0.23.0: the screen's brightness — a sun */
 };
 
 #endif

@@ -28,21 +28,26 @@ struct k1_mount {
     const char *source, *target, *fstype;
     unsigned long flags;
     const char *options;
+    unsigned long ro; /* non-zero: right after, this mount (not its filesystem) is made read only with these flags */
 };
 
 /* Order matters: cgroup2 goes on a directory inside sysfs. */
 static const struct k1_mount mounts[] = {
-    { "devtmpfs", "/rdzen/jadro/dev", "devtmpfs", MS_NOSUID | MS_NOEXEC, NULL },
+    { "devtmpfs", "/rdzen/jadro/dev", "devtmpfs", MS_NOSUID | MS_NOEXEC, NULL, 0 },
     /* proc: other users' processes are invisible, only per-process entries (no /proc/sys,
      * /proc/kallsyms, …). Sysctls are set before this mount through a temporary full proc. */
     { "proc", "/rdzen/jadro/proc", "proc", MS_NOSUID | MS_NODEV | MS_NOEXEC,
-      "hidepid=invisible,subset=pid" },
-    { "sysfs", "/rdzen/jadro/sys", "sysfs", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL },
+      "hidepid=invisible,subset=pid", 0 },
+    /* sysfs: read only for everyone, as the mount; its filesystem itself writable (0.23.0, ADR 0092) — only so that
+     * nadzorca can make a writable clone of this mount, in no directory, for the one file of the screen's brightness
+     * (nadzorca/jasnosc.c). A filesystem mounted read only stays read only in every clone. */
+    { "sysfs", "/rdzen/jadro/sys", "sysfs", MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL,
+      MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC },
     { "cgroup2", "/rdzen/jadro/sys/fs/cgroup", "cgroup2", MS_NOSUID | MS_NODEV | MS_NOEXEC,
-      "nsdelegate" },
+      "nsdelegate", 0 },
     /* RAM only, lost on power-off: what must last is kept by skarbiec on the K1-DANE partition. */
     { "dane", "/dane_uzytkownika", "tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
-      "mode=0711,size=16m,nr_inodes=4096" }, /* 0711: services may enter their own subdirectory */
+      "mode=0711,size=16m,nr_inodes=4096", 0 }, /* 0711: services may enter their own subdirectory */
 };
 
 struct k1_sysctl {
@@ -139,6 +144,8 @@ static void mount_all(void)
         const struct k1_mount *m = &mounts[i];
         if (mount(m->source, m->target, m->fstype, m->flags, m->options) != 0)
             k1_awaria(TAG, "montowanie %s (%s): %s", m->target, m->fstype, strerror(errno));
+        if (m->ro != 0 && mount(NULL, m->target, NULL, MS_REMOUNT | MS_BIND | m->ro, NULL) != 0)
+            k1_awaria(TAG, "tylko do odczytu %s: %s", m->target, strerror(errno));
     }
     k1_log(TAG, "zamontowano: /rdzen/jadro/{dev,proc,sys}, cgroup2, /dane_uzytkownika (tmpfs)");
 }

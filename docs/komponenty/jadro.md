@@ -18,8 +18,12 @@ osobne jądro dla przeglądarki (0.10, strefy).
 
 ## Wejścia i wyjścia
 - Wejście: linia poleceń — testy (`jadro/cmdline`: `console=ttyS0 panic=-1 oops=panic k1.rdzen=/dev/vda
-  mac80211_hwsim.radios=0`), wydanie (`jadro/cmdline-wydanie`, wbudowana w `k1.efi`: `console=ttynull panic=60 oops=panic
-  k1.rdzen=wbudowany`), initramfs, urządzenie blokowe z obrazem rdzenia, wywołania systemowe procesów.
+  mac80211_hwsim.radios=0 video.brightness_switch_enabled=0`), wydanie (`jadro/cmdline-wydanie`, wbudowana w `k1.efi`:
+  `console=ttynull panic=60 oops=panic k1.rdzen=wbudowany video.brightness_switch_enabled=0`), initramfs, urządzenie blokowe
+  z obrazem rdzenia, wywołania systemowe procesów.
+- `video.brightness_switch_enabled=0` (0.23.0, ADR 0092): sterownik ACPI „video” przy klawiszach jasności tylko zgłasza klawisz
+  (urządzenie wejścia „Video Bus”), sam jasności nie zmienia — zmienia ją ekran K1 (inaczej każdy klawisz zmieniałby jasność
+  dwa razy, a późniejsza zmiana jądra nadpisywałaby wybór K1).
 - Wyjście: konsola na porcie szeregowym `ttyS0` tylko w testach (`bzImage`, `k1-test.efi`); wydanie od 0.13.0 krok 4
   (ADR 0059) — `ttynull` (`NULL_TTY`: `/dev/console` jest, ale pisze donikąd); ekran paniki (`DRM_PANIC`, niżej).
 - `panic=-1` (testy) — po panic natychmiastowy restart (w QEMU z `-no-reboot` = koniec maszyny); `panic=60` (wydanie) —

@@ -99,7 +99,9 @@ Wygląd (motyw jasny/ciemny, tapeta: 5 wariantów z miniaturami, po 4 w rzędzie
 ekran ma zdjęcie ustawione w Plikach — bez niego podpowiedź, jak je ustawić; samego zdjęcia Ustawienia nie widzą), Ekran
 (od 0.21.0 krok 8 dwie listy rozwijane — `k1_lista`, `ekran.c`: „Rozdzielczość” z trybów od ekranu, do 18, „zalecana” =
 preferowana przez monitor/kartę, zmiana w locie, ADR 0012; „Skala” — „Automatycznie (N %)” i 75–150 %, kroki za duże dla
-ekranu wyszarzone, ADR 0089), Bateria (0.5.5, `bateria.c`: procent, stan, wykres naładowania od uruchomienia — linia
+ekranu wyszarzone, ADR 0089; od 0.23.0 trzeci blok „Jasność” — słońce, suwak 5–100 % i procent, `USTAW` `K1_UST_JASNOSC` przy
+przeciąganiu, log „jasność: N% (suwak)” po puszczeniu; ekran bez podświetlenia — „Ten ekran nie ma podświetlenia, którym
+K1 może sterować”, ADR 0092), Bateria (0.5.5, `bateria.c`: procent, stan, wykres naładowania od uruchomienia — linia
 w kolorze akcentu z delikatnym wypełnieniem, pasek pod wykresem = zasilacz podłączony, godzina startu,
 najniższy poziom; od 0.6.0 pod wykresem ostatnie wcześniejsze uruchomienie z małym wykresem — archiwum
 od nadzorcy jako zapieczętowany memfd `BATERIA_ARCH`; bez baterii — napis; od 0.11.8 krok 3 `USTAWIENIA_MIEJSCE` (Bateria; do 0.12.3 krok 3: `BATERIA_POKAZ`) od nadzorcy —

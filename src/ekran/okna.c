@@ -110,12 +110,15 @@ void odrzuc(int kl, const char *powod)
 }
 
 /* Who changes which settings: Ustawienia every one; the default application of a file type also Pliki and the desktop
- * ("Zawsze otwieraj tą aplikacją" in "Otwórz za pomocą", 0.8.2 step 5). */
+ * ("Zawsze otwieraj tą aplikacją" in "Otwórz za pomocą", 0.8.2 step 5); the brightness also the shell (its popover on
+ * the top bar, 0.23.0). */
 static int ustawia(const struct klient *k, int32_t klucz)
 {
     int otwieranie = klucz >= K1_UST_OTWIERANIE && klucz < K1_UST_OPIS;
     if (k->rola == K1_ROLA_APLIKACJA && k->apl == K1_APL_USTAWIENIA)
         return 1;
+    if (klucz == K1_UST_JASNOSC)
+        return k->rola == K1_ROLA_POWLOKA;
     return otwieranie && (k->rola == K1_ROLA_POWLOKA || (k->rola == K1_ROLA_APLIKACJA && k->apl == K1_APL_PLIKI));
 }
 
@@ -384,6 +387,10 @@ static void komunikat(int kl, const struct k1_komunikat *m, int fd)
             { odrzuc(kl, "tego ustawienia ten klient nie zmienia"); return; }
         if (m->a == K1_UST_ROZDZIELCZOSC && m->b > s.n_trybow)
             { odrzuc(kl, "nieznany tryb ekranu"); return; }
+        if (m->a == K1_UST_JASNOSC && !jasnosc_jest())
+            { odrzuc(kl, "ekran bez podświetlenia"); return; }
+        if (m->a == K1_UST_JASNOSC) /* 0.23.0: written to the backlight, never saved (its log: jasnosc.c) */
+            { jasnosc_ustaw(m->b); return; }
         if (m->a == K1_UST_TAPETA && m->b == K1_TAPETA_ZDJECIE && !s.ust[K1_UST_ZDJECIE])
             { odrzuc(kl, "brak zdjęcia na tapetę"); return; }
         k1_log(TAG, "ustawienie %d=%d", (int)m->a, (int)m->b);

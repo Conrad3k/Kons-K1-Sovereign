@@ -160,6 +160,13 @@ void t_sys_dev(void)
     size_t i;
     unsigned long f = vfs_flags("/rdzen/jadro/sys");
     check(f != ~0UL && (f & ST_RDONLY), "sysfs tylko do odczytu", "f_flag=%#lx", f);
+    { /* 0.23.0 (ADR 0092): the filesystem is writable (for nadzorca's clone), the mount never — not even for root */
+        int fd = open("/rdzen/jadro/sys/kernel/uevent_seqnum", O_WRONLY | O_CLOEXEC), e = errno;
+        if (fd >= 0)
+            close(fd);
+        check(fd < 0 && e == EROFS, "NEGATYWNY: root nie otworzy pliku sysfs do zapisu (EROFS)", "fd=%d errno=%d", fd,
+              fd < 0 ? e : 0);
+    }
     check(fs_type("/rdzen/jadro/sys/fs/cgroup") == CGROUP2_SUPER_MAGIC &&
               !absent("/rdzen/jadro/sys/fs/cgroup/cgroup.controllers"),
           "cgroup2 zamontowane w /rdzen/jadro/sys/fs/cgroup", "%s", "");

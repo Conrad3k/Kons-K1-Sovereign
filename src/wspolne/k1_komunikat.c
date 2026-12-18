@@ -50,7 +50,7 @@ int k1_komunikat_sprawdz(const void *buf, size_t len, enum k1_kanal_kierunek kie
 
 int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
 {
-    return (typ == K1_KOM_KLIENT && kierunek == K1_KIER_STEROWANIE) ||
+    return ((typ == K1_KOM_KLIENT || typ == K1_KOM_PODSWIETLENIE) && kierunek == K1_KIER_STEROWANIE) ||
            (typ == K1_KOM_POWIERZCHNIA && kierunek == K1_KIER_DO_EKRANU) ||
            (typ == K1_KOM_TEST_GNIAZDO && kierunek == K1_KIER_OD_NADZORCY) ||
            (typ == K1_KOM_SKARB_KLIENT && kierunek == K1_KIER_STEROWANIE) ||

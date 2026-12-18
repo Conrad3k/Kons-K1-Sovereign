@@ -795,8 +795,12 @@ enum k1_komunikat_typ {
     K1_KOM_WIDOCZNOSC = 272,       /* obiekt=the window's surface, a=0 minimized / 1 shown again, b..e=0 — the VMM tells the
                                     * guest, whose compositor holds the frame callbacks while it is hidden (no frames
                                     * drawn for nobody: processor and card rest) */
+    /* 0.23.0 (ADR 0092): the screen's brightness */
+    K1_KOM_PODSWIETLENIE = 273,    /* nadzorca → ekran (K1_KIER_STEROWANIE): obiekt=0, a=the backlight's highest level
+                                    * 1..K1_PODSW_MAKS, b=its level now 0..a, c..e=0; + 1 fd: the backlight's "brightness"
+                                    * file, opened for writing only (ekran writes a level as decimal text) */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_WIDOCZNOSC /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_PODSWIETLENIE /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -973,8 +977,13 @@ enum k1_ustawienie {
                           * WITAJ: a client converts WITAJ and everything after it with it (k1_klient.c) */
     K1_UST_SKALA_AUTO,   /* 0.21.0 step 8: the automatic scale of this screen and mode (k1_skala_auto: 100, 125 or 150)
                           * — sent by ekran (nobody sets it, never saved): Ustawienia shows "Automatycznie (N %)" */
+    K1_UST_JASNOSC,      /* 0.23.0 (ADR 0092): the screen's brightness, K1_JASNOSC_MIN..100 % — Ustawienia and the shell
+                          * set it (the brightness keys: ekran itself); 0 = no backlight (sent by ekran, nobody sets
+                          * it). Never saved: the screen starts at the level the firmware left */
 };
-#define K1_UST_MAKS K1_UST_SKALA_AUTO
+#define K1_UST_MAKS K1_UST_JASNOSC
+#define K1_JASNOSC_MIN 5     /* the lowest brightness: never a dark screen */
+#define K1_PODSW_MAKS 1000000 /* the highest backlight level K1 takes (i915: up to 0xffff and more, amdgpu 255) */
 
 /* Wallpaper variants: one palette each in k1_grafika.c, names in Ustawienia (docs/WYGLAD.md). */
 #define K1_TAPETY 5

@@ -43,7 +43,7 @@ void skala(void)
     EXPECT(k1_skala_miesci(2560, 1600, 150) && !k1_skala_miesci(1920, 959, 150));
     /* the keys before them still mean what they meant; nothing after the last */
     EXPECT(K1_UST_SKALA == K1_UST_OPIS + 1 && K1_UST_SKALA_AUTO == K1_UST_SKALA_EKRANU + 1);
-    EXPECT(K1_UST_MAKS == K1_UST_SKALA_AUTO);
+    EXPECT(K1_UST_MAKS >= K1_UST_SKALA_AUTO); /* 0.23.0: K1_UST_JASNOSC after it (test_komunikat_jasnosc.c) */
     EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_MAKS + 1, 100, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_USTAWIENIE, 0, K1_UST_MAKS + 1, 100, 0, 0, 0), K1_KIER_OD_EKRANU));
 }

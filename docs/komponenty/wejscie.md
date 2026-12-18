@@ -66,6 +66,9 @@ nadzorca i przekazuje jako fd 4, 5, … — wejscie samo niczego nie otwiera.
   podaje klawisze producenta klawiatury ASUS jako osobne urządzenie). X230 i IdeaPad: klawisze głośności idą
   przez klawiaturę (atkbd) — do sprawdzenia w logu na sprzęcie; sterowników platformy (thinkpad_acpi, ideapad-laptop)
   jądro K1 nie ma.
+  Od 0.23.0 (ADR 0092) tak samo **klawisze jasności** (`KEY_BRIGHTNESSUP` i `KEY_BRIGHTNESSDOWN` — np. „Video Bus”
+  sterownika ACPI video): urządzenie z samymi klawiszami głośności i jasności zostaje, przechodzą z niego tylko te klawisze
+  (log: „klawisze jasności”, „klawisze głośności i jasności”); ekran daje je tylko sobie (`ekran.md`, „Jasność ekranu”).
 - Wyjście: fd 3 — kanał `SOCK_SEQPACKET` do ekranu (ekran sprawdza, że nadawca ma UID 100):
   `K1_ZD_KLAWISZ`, `K1_ZD_RUCH`, `K1_ZD_PRZYCISK`, `K1_ZD_PRZEWIJANIE` (0.10.0: `kod` = źródło, `dx`, `dy` w 1/120
   ząbka, |d| ≤ `K1_ZD_PRZEWIN_MAX`, nie oba 0). Gdy ekran nie nadąża — zdarzenia są pomijane

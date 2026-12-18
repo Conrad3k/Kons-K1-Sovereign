@@ -172,7 +172,7 @@ static void spoznione(const struct zapis *z, int n)
         ust[K1_UST_TAPETA] = s.ust[K1_UST_TAPETA];
     for (int k = 1; k <= K1_UST_MAKS; k++)
         if (k != K1_UST_ROZDZIELCZOSC && k != K1_UST_ZDJECIE && k != K1_UST_OPIS && k != K1_UST_SKALA_EKRANU &&
-            k != K1_UST_SKALA_AUTO && ust[k] != s.ust[k])
+            k != K1_UST_SKALA_AUTO && k != K1_UST_JASNOSC && ust[k] != s.ust[k])
             ustawienie(k, ust[k]);
     if (n > 0)
         ustawienia_po_starcie();

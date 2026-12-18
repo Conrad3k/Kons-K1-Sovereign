@@ -584,6 +584,9 @@ int efi_wpis_usun(const char *dysk, const uint8_t guid[16]); /* 0.14.8 step 2: K
 int efi_dysk_startu(char dysk[32]); /* the disk of the partition this start came from (BootCurrent → its HD node): 0, -1 */
 void efi_wpis_przy_starcie(void);
 
+/* jasnosc.c (0.23.0, ADR 0092): the screen's backlight — its file for writing goes to ekran when ekran starts */
+void jasnosc_dla_ekranu(void);
+
 /* zasoby.c */
 extern int zasoby_kanal;
 /* A number in a cgroup file: the value of `klucz` ("oom", "usage_usec") in a key-value file, or the file's single number

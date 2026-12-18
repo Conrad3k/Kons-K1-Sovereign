@@ -103,8 +103,8 @@ Wybór: **Ustawienia → Wygląd → Tapeta** (miniatury z tego samego kodu).
   przed nią data lżej („śr. 25 lis”, krem 75%; sekundy — w Ustawieniach); 12 px przed datą **pigułka** (24 px, 4 px od góry,
   zaokrąglenie 12, krem 10%) z ikonami stanu w komórkach — sieć (32 px), bateria tylko na laptopie ([błyskawica przy
   ładowaniu] „73%” + kontur baterii 22×12, zaokrąglenie 3, linia 1,25, kremowe wypełnienie; ≤ 15 % przy rozładowywaniu
-  `#D97757`; 8 px z boków), dźwięk (32 px). Komórka, która coś otwiera, podświetla się pod kursorem i gdy jej okienko jest
-  otwarte (krem 16%, pełne zaokrąglenie): dźwięk i bateria. **Okienka paska** (np. „Dźwięk”, 300×158)
+  `#D97757`; 8 px z boków), od 0.23.0 słońce jasności (32 px; tylko gdy ekran ma podświetlenie), dźwięk (32 px). Komórka, która coś otwiera, podświetla się pod kursorem i gdy jej okienko jest
+  otwarte (krem 16%, pełne zaokrąglenie): dźwięk, jasność i bateria. **Okienka paska** (np. „Dźwięk”, 300×158)
   w stylu paneli (tło motywu, zaokrąglenie 16, cień) stoją 4 px pod paskiem, wyśrodkowane pod swoją ikoną (przy prawej
   krawędzi przesunięte, by zostało 8 px).
 - **Okienko „Dźwięk”** (0.12.0 krok 1, szkic B — decyzja właściciela D2 z 2026-11-25, w kroku 1 jego górna część;
@@ -170,6 +170,11 @@ Wybór: **Ustawienia → Wygląd → Tapeta** (miniatury z tego samego kodu).
   pod kreską wiersz 36 px (zaokrąglenie 9; pod kursorem tło „najechanie”): z lewej „Korektor” (Sans 13, tekst drugi),
   z prawej nazwa ustawienia wyjścia, które gra (Medium 13) i strzałka „›” (kreski 1,5 px, tekst drugi); okienko ma
   300 × 202.
+- **Okienko jasności** (0.23.0, ADR 0092; 300×100, okienko paska): w wierszu tytułu „Jasność” (Medium) i z prawej „Ekran”
+  (mała, tekst drugi); pod nim słońce 22 px w kolorze tekstu (`K1_IK_JASNOSC`: krążek r 3,8 i 8 promieni, linia ikon), suwak
+  jak w okienku „Dźwięk” i procent „60 %” (mała, Medium) przy prawej krawędzi. Ten sam układ ma blok „Jasność” w Ustawieniach
+  → Ekran (pod „Skalą”) z podpowiedzią „Także klawiszami jasności i z ikony słońca na górnym pasku.”. **Pigułka jasności** —
+  pigułka głośności ze słońcem zamiast głośnika.
 - **Okienko baterii** (0.11.8 krok 3, szkic A — decyzja właściciela D4 z 2026-11-25; 272×202, okienko paska): z lewej u góry
   procent IBM Plex Serif 24 („73 %”), z prawej symbol baterii 30×16 (zaokrąglenie 4, linia 1,5) w kolorze tekstu motywu,
   wypełnienie jak procent (≤ 15 % przy rozładowywaniu — terakota); pod procentem stan (Sans 13, tekst drugi: „Ładowanie”,

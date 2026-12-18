@@ -43,5 +43,7 @@ void stan_magazynu(void); /* 0.21.5 */
 void muzyka(void);
 /* test_komunikat_skala.c (0.21.0 step 3) */
 void skala(void);
+/* test_komunikat_jasnosc.c (0.23.0) */
+void jasnosc(void);
 
 #endif

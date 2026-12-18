@@ -142,6 +142,9 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
                (w(k->a, 1, K1_PROFIL_MAKS) || k->a == K1_WL_SYSTEM || k->a == K1_WL_POBRANIA || k->a == K1_WL_DO_STREF) && w(k->b, 0, 65535) && w(k->c, 0, 1) &&
                w(k->d, 0, k->c ? K1_PAMIEC_MAKS_MIB : 0) &&
                (k->e == 0 || (k->e == K1_SKARB_KL_OBRAZ && k1_profil_strefy(k->a) && k->b == 0));
+    case K1_KOM_PODSWIETLENIE: /* 0.23.0 (ADR 0092): only nadzorca, on ekran's control channel */
+        return kier == K1_KIER_STEROWANIE && k->obiekt == 0 && w(k->a, 1, K1_PODSW_MAKS) && w(k->b, 0, k->a) &&
+               zera(k, 2);
     case K1_KOM_WYLACZANIE: /* 0.10.7 step 6: only nadzorca, on ekran's control channel */
         return kier == K1_KIER_STEROWANIE && k->obiekt == 0 && w(k->a, 0, 1) && zera(k, 1);
     case K1_KOM_SKARB_ZWOLNIJ:

@@ -5,6 +5,45 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.23.0] BETA — 2026-12-18
+
+**Jasność ekranu.** Na laptopie jasność ekranu zmienisz teraz w K1: suwakiem w **Ustawieniach → Ekran → Jasność**, ze
+**słońca na górnym pasku** (kliknięcie otwiera okienko „Jasność” z suwakiem) i **klawiszami jasności** (Fn) — na środku
+u góry ekranu pokazuje się wtedy na chwilę pigułka ze słońcem, jak przy głośności. K1 nie schodzi niżej niż 5 %, żeby ekran
+nigdy nie zgasł. Na monitorze bez podświetlenia sterowanego przez komputer słońca nie ma. **Nowa ikona Sklepu** — witryna
+sklepu z markizą zamiast torby, łatwa do odróżnienia od kłódki. **Bateria na pasku** — białe wypełnienie stoi teraz
+dokładnie na środku obrysu w każdej skali interfejsu.
+
+Opis w K1: Jasność ekranu laptopa — w Ustawieniach → Ekran, ze słońca na górnym pasku i klawiszami jasności. Nowa ikona Sklepu.
+
+### Dodane
+- **Jasność ekranu** (ADR 0092; `src/nadzorca/jasnosc.c`, `src/ekran/jasnosc.c`, `src/gui/jasnosc.c`,
+  `src/aplikacje/ustawienia/ekran.c`, czyste reguły `src/wspolne/k1_jasnosc.c`): nadzorca przy starcie ekranu wybiera
+  podświetlenie (`class/backlight`: „firmware”, potem „platform”, potem „raw”), otwiera jego plik `brightness` do zapisu
+  przez odłączoną kopię montowania sysfs (`open_tree` + `mount_setattr` tylko na kopii) i daje go ekranowi nowym
+  komunikatem `PODSWIETLENIE` (typ 273). Ekran trzyma jasność jako ustawienie `K1_UST_JASNOSC` (5–100 %, 0 = brak
+  podświetlenia) i rozsyła je jak inne; `USTAW` przyjmuje od Ustawień i od powłoki. Jasność nie jest zapisywana w skarbcu —
+  zapis ustawień zostaje czytelny dla gałęzi Głównej; po starcie jasność jest taka, jaką zostawił firmware.
+- **Klawisze jasności** (`src/wejscie/main.c`, `src/ekran/wskaznik.c`, `src/ekran/glosnosc.c`): `wejscie` zostawia
+  urządzenie z samymi klawiszami głośności i jasności (np. „Video Bus”), ekran zmienia jasność do następnych 10 % i pokazuje
+  pigułkę jasności; jądro dostaje `video.brightness_switch_enabled=0`, żeby nie zmieniało jasności drugi raz samo.
+- **Ikona `K1_IK_JASNOSC`** (słońce) w przyborniku.
+- **Testy:** na hoście `test_jasnosc` (wybór podświetlenia, poziom ↔ procent, krok klawiszy) i `test_komunikat`
+  (`PODSWIETLENIE`, `USTAW` jasności); w QEMU `scripts/test-jasnosc.sh` (udawane podświetlenie z dyskiem-znakiem
+  „k1-test-opis-jasnosc”: słońce, okienko, suwaki, najniżej 5 %; negatywnie — ekran bez podświetlenia); w systemie
+  `t_sys_dev` — zapis do sysfs kończy się `EROFS` także dla roota.
+
+### Zmienione
+- **sysfs** (`src/init/main.c`, korekta ADR 0004): montowany z zapisywalnym superblokiem i od razu ponownie tylko do
+  odczytu (`MS_REMOUNT | MS_BIND`) — dla każdego procesu nadal tylko do odczytu; nieudane drugie montowanie zatrzymuje start.
+- **Ikona Sklepu** (`src/przybornik/k1_ikony.c`): witryna sklepu — markiza z trzema łukami, ściany i drzwi — zamiast torby,
+  która przypominała kłódkę.
+
+### Naprawione
+- **Wypełnienie baterii** (`src/przybornik/k1_rysuj.c`): w skalach innych niż 100 % obrys, przerwa i wypełnienie były
+  zaokrąglane osobno, więc wypełnienie stało piksel obok środka. Teraz `k1_bateria_rysuj` liczy je razem w pikselach ekranu
+  (tabela kształtów dla paska i okienka baterii); przy 100 % obraz bez zmian co do piksela.
+
 ## [0.22.6] — 2026-12-16
 
 **Laptopy z dwiema kartami graficznymi znowu pokazują obraz.** Na ASUS Zephyrus G14 z włączonym Radeonem K1 wybierał kartę bez

@@ -1,1 +1,1 @@
-console=ttynull panic=60 oops=panic k1.rdzen=wbudowany
+console=ttynull panic=60 oops=panic k1.rdzen=wbudowany video.brightness_switch_enabled=0

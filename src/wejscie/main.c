@@ -37,10 +37,13 @@
 #define BITY_NA_LONG (8 * sizeof(unsigned long))
 #define BIT_JEST(tab, n) (((tab)[(n) / BITY_NA_LONG] >> ((n) % BITY_NA_LONG)) & 1UL)
 
-enum { MYSZ = 1, KLAWIATURA = 2, TOUCHPAD = 4, GLOSNOSC = 8 }; /* GLOSNOSC: has the volume keys (0.12.0 step 2) */
+/* GLOSNOSC: has the volume keys (0.12.0 step 2); JASNOSC: the brightness keys (0.23.0 — on laptops mostly a device of
+ * their own, ACPI's "Video Bus") */
+enum { MYSZ = 1, KLAWIATURA = 2, TOUCHPAD = 4, GLOSNOSC = 8, JASNOSC = 16 };
+#define KLAWISZE (GLOSNOSC | JASNOSC) /* a device of these keys only: nothing else of it passes */
 
 struct urzadzenie {
-    int fd, rodzaj;  /* MYSZ | KLAWIATURA (| GLOSNOSC), TOUCHPAD, or GLOSNOSC alone */
+    int fd, rodzaj;  /* MYSZ | KLAWIATURA (| KLAWISZE), TOUCHPAD, or GLOSNOSC and/or JASNOSC alone */
     int32_t dx, dy;  /* relative motion accumulated until SYN_REPORT */
     int32_t kx, ky;  /* the wheel (1/K1_ZD_ZABEK of a notch, K1's direction) until SYN_REPORT */
     int dokladne_x, dokladne_y; /* REL_HWHEEL_HI_RES / REL_WHEEL_HI_RES: the plain ones are ignored */
@@ -108,6 +111,14 @@ static void wyslij_kolko(struct urzadzenie *d)
     }
 }
 
+/* A key a device of only the volume or brightness keys may pass (0.23.0: rodzaj & ~KLAWISZE == 0). */
+static int klawisz_specjalny(int rodzaj, unsigned kod)
+{
+    if ((rodzaj & GLOSNOSC) && (kod == KEY_VOLUMEUP || kod == KEY_VOLUMEDOWN || kod == KEY_MUTE || kod == KEY_MICMUTE))
+        return 1;
+    return (rodzaj & JASNOSC) && (kod == KEY_BRIGHTNESSUP || kod == KEY_BRIGHTNESSDOWN);
+}
+
 static void klawisz_dla_touchpadow(const struct input_event *ev)
 {
     size_t i;
@@ -146,9 +157,8 @@ static void obsluz(struct urzadzenie *d, const struct input_event *ev)
         } else if (ev->code > 0 && ev->code <= K1_ZD_KOD_MAX && (ev->code < BTN_MISC || ev->code >= KEY_OK)) {
             if (ev->value < 0 || ev->value > 2)
                 return;
-            if (d->rodzaj == GLOSNOSC && ev->code != KEY_VOLUMEUP && ev->code != KEY_VOLUMEDOWN && ev->code != KEY_MUTE &&
-                ev->code != KEY_MICMUTE)
-                return; /* a device of the volume keys: nothing else of it (brightness, its own buttons) */
+            if ((d->rodzaj & ~KLAWISZE) == 0 && !klawisz_specjalny(d->rodzaj, ev->code))
+                return; /* a device of the volume or brightness keys: nothing else of it (its own buttons) */
             z.typ = K1_ZD_KLAWISZ;
             if (ev->value == 1)
                 klawisz_dla_touchpadow(ev);
@@ -250,18 +260,23 @@ static int rozpoznaj(struct urzadzenie *d, int fd)
     if (r != TOUCHPAD && r != MYSZ && BIT_JEST(typy, EV_KEY) &&
         ((BIT_JEST(klawisze, KEY_VOLUMEUP) && BIT_JEST(klawisze, KEY_VOLUMEDOWN)) || BIT_JEST(klawisze, KEY_MICMUTE)))
         r |= GLOSNOSC;
+    if (r != TOUCHPAD && r != MYSZ && BIT_JEST(typy, EV_KEY) && BIT_JEST(klawisze, KEY_BRIGHTNESSUP) &&
+        BIT_JEST(klawisze, KEY_BRIGHTNESSDOWN))
+        r |= JASNOSC;
     return r;
 }
 
 static const char *rodzaj_nazwa(const struct urzadzenie *d)
 {
-    int r = d->rodzaj & ~GLOSNOSC, g = (d->rodzaj & GLOSNOSC) != 0;
+    int r = d->rodzaj & ~KLAWISZE, g = (d->rodzaj & GLOSNOSC) != 0;
     if (d->rodzaj == TOUCHPAD && d->tp.dlonie)
         return d->tp.przyciskowy ? "touchpad (cały jest przyciskiem, rozpoznaje dłoń)" : "touchpad (rozpoznaje dłoń)";
     if (d->rodzaj == TOUCHPAD)
         return d->tp.przyciskowy ? "touchpad (cały jest przyciskiem)" : "touchpad";
     if (r == 0)
-        return "klawisze głośności";
+        return d->rodzaj == KLAWISZE ? "klawisze głośności i jasności"
+               : g                   ? "klawisze głośności"
+                                     : "klawisze jasności";
     if (r == (KLAWIATURA | MYSZ))
         return g ? "klawiatura mysz (z klawiszami głośności)" : "klawiatura mysz";
     if (r == KLAWIATURA)

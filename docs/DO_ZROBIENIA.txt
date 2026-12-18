@@ -7,7 +7,9 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.22.6 — laptopy z dwiema kartami: ekran bez monitora na wybranej karcie → druga karta (Zephyrus G14 z włączonym Radeonem: logo zostawało). Wcześniej 0.22.5 — raport bez obrazu: 90 s bez pierwszej klatki → raport na zwykły pendrive z FAT32 (szukanie przyczyny startu bez obrazu na Zephyrusie G14). Wcześniej 0.22.4 — pilna poprawka: uszkodzone dane na dysku nie blokują startu — z dysku start z danymi tylko w pamięci, z pendrive'a — z K1-DANE pendrive'a (ADR 0091). Wcześniej 0.22.2 — przeniesienie `0.22.1 BETA` do gałęzi Głównej (ADR 0090, D4): poprawki bezpieczeństwa i granic po audycie
+Stan: 0.23.0 BETA — jasność ekranu (ADR 0092): suwak w Ustawieniach → Ekran, słońce z okienkiem „Jasność” na górnym
+pasku, klawisze jasności z pigułką; nowa ikona Sklepu (witryna sklepu — łatwiejsza do odróżnienia od kłódki); wypełnienie
+baterii na pasku wyśrodkowane w każdej skali. Wcześniej 0.22.6 — laptopy z dwiema kartami: ekran bez monitora na wybranej karcie → druga karta (Zephyrus G14 z włączonym Radeonem: logo zostawało). Wcześniej 0.22.5 — raport bez obrazu: 90 s bez pierwszej klatki → raport na zwykły pendrive z FAT32 (szukanie przyczyny startu bez obrazu na Zephyrusie G14). Wcześniej 0.22.4 — pilna poprawka: uszkodzone dane na dysku nie blokują startu — z dysku start z danymi tylko w pamięci, z pendrive'a — z K1-DANE pendrive'a (ADR 0091). Wcześniej 0.22.2 — przeniesienie `0.22.1 BETA` do gałęzi Głównej (ADR 0090, D4): poprawki bezpieczeństwa i granic po audycie
 (start rdzenia, TPM, arytmetyka czasu i sektorów, `lseek`/`EINTR`, wymazywanie sekretów na ścieżkach błędu, wycieki
 deskryptorów, ujednolicenie odbioru w `ekran`) oraz porządki (usunięcie wszystkich 6 krawędzi zależności pod prąd i w bok
 poza `src/strefa/`, usunięcie martwej funkcji `k1_mag_kompaktuj`, wspólne `k1_same_zera()`, `pamiec_mib` w tabeli
@@ -110,6 +112,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     0.22     Gałąź Beta (ADR 0090) — gotowe: 0.22.0 (gałąź Główna jak dotąd z robotem,
              wybór gałęzi w Ustawieniach → Aktualizacje, podpisana flaga gałęzi, test powrotu Z1 i procedury D4/Z2/Z3/D5;
              otwarcie gałęzi `beta` i pierwsza próba po zgodzie właściciela)
+    0.23     Laptop: jasność ekranu i ikona Sklepu (prośba właściciela 2026-12-18; ADR 0092) — 0.23.0 BETA; porządki MINOR-a
+             w następnym PATCH-u
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -119,7 +123,7 @@ PATCH z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 004
 
 3. NASTĘPNE WERSJE I PÓŹNIEJ (zakres wstępny — dokładny plan pisze pierwszy czat danej wersji: docs/PLAN-<wersja>.txt)
 -------------------------------------------------------------------------------------------------------------------
-Tematy kolejnych wersji MINOR ustala właściciel (po 0.22 Gałąź Beta — do ustalenia).
+Tematy kolejnych wersji MINOR ustala właściciel (po 0.23 — do ustalenia).
 
 Audyty (termin do ustalenia, przed 1.0; ADR 0075) — sprawy czekające na przegląd:
     [ ] Sklep, katalog i obrazy aplikacji, program startowy Discorda, UDP w moście, mikrofon (ADR 0064)
@@ -136,7 +140,9 @@ Audyty (termin do ustalenia, przed 1.0; ADR 0075) — sprawy czekające na przeg
         na X230 i IdeaPadzie z raportem na pendrive, potem pełne kCFI; `UBSAN_LOCAL_BOUNDS` razem z nim
 
 Laptop (PATCH w dowolnej wersji, po zgłoszeniach właściciela)
-    [ ] jasność ekranu i klawisze Fn (sterownik i915 jest od 0.10.9); tablet USB w maszynie wirtualnej (pozycja
+    [x] jasność ekranu — 0.23.0 (ADR 0092): suwak, słońce na pasku, klawisze jasności; do sprawdzenia przez właściciela na
+        X230, IdeaPadzie i Zephyrusie G14 (Ustawienia → Ekran → Jasność, klawisze Fn jasności, pigułka ze słońcem)
+    [ ] inne klawisze Fn (poza głośnością i jasnością); tablet USB w maszynie wirtualnej (pozycja
         bezwzględna); I2C-HID (gładziki nowszych laptopów) — od 0.14.8. Klawisze głośności — od 0.12.0; jeśli na laptopie nie działają,
         log wejścia powie, czy potrzeba sterownika platformy (thinkpad_acpi, ideapad-laptop).
     [ ] z planu 0.13.5: gładziki SPI nowszych MacBooków (applespi, od 2015/2016), Magic Trackpad przez Bluetooth, gesty
@@ -145,6 +151,8 @@ Laptop (PATCH w dowolnej wersji, po zgłoszeniach właściciela)
 
 Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne)
   Wygląd:
+    [ ] pamiętanie jasności ekranu między startami (0.23.0 jej nie zapisuje — zapis `K1U5` musi zostać czytelny dla Głównej,
+        ADR 0090 Z1; ADR 0092 pkt 5); jasność monitora przez DDC/CI; przyciemnianie po bezczynności
     [ ] skale ponad 150 % i kroki drobniejsze niż 25 % (4K na małym ekranie); skala w strefie bez ponownego otwarcia
         sesji; Discord (Chromium) i okna GTK Firefoksa w skali K1 — wp_fractional_scale_v1 i wp_viewporter
         w kompozytorze strefy — po 0.21.0 (plan 0.21.0, „Później”); czcionki w jednym pliku rdzenia dawanym przez
