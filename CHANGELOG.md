@@ -44,6 +44,14 @@ Opis w K1: Jasność ekranu laptopa — w Ustawieniach → Ekran, ze słońca na
   zaokrąglane osobno, więc wypełnienie stało piksel obok środka. Teraz `k1_bateria_rysuj` liczy je razem w pikselach ekranu
   (tabela kształtów dla paska i okienka baterii); przy 100 % obraz bez zmian co do piksela.
 
+## [0.22.7] — 2026-12-18
+
+<!-- k1: poprawki -->
+**Poprawki** (robot, ADR 0047): nowe wersje tego, co K1 bierze z zewnątrz — bez zmian w kodzie K1.
+
+### Zmienione
+- **Aplikacja ze Sklepu (discord):** biblioteki z Debiana 13 — poprawki bezpieczeństwa, nowy obraz w Sklepie (pakietów zmienionych: 1).
+
 ## [0.22.6] — 2026-12-16
 
 **Laptopy z dwiema kartami graficznymi znowu pokazują obraz.** Na ASUS Zephyrus G14 z włączonym Radeonem K1 wybierał kartę bez
