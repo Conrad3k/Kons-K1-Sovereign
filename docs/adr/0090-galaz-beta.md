@@ -69,7 +69,10 @@ flagą, a czytnik katalogu Sklepu (`k1_sklep_czytaj`, od 0.14.0) — katalog z c
      Nic innego w nich się nie zmienia.
 9. **Przeniesienie do Głównej** (D4) tylko na słowo właściciela („przenieś do Głównej”), po jego testach na sprzęcie;
    bez stałego czasu w Becie. Asystent robi PR `beta` → `main` z następnym numerem i jednym wpisem CHANGELOG, który
-   zbiera wersje Beta (notatka wydania Głównej, „Opis w K1:” dla laptopów z Głównej).
+   zbiera wersje Beta (notatka wydania Głównej, „Opis w K1:” dla laptopów z Głównej). [Decyzja właściciela 2026-12-18:]
+   PR przeniesienia idzie bez pełnych testów CI (bez etykiety `testy`) — wersje Bety przeszły je na swoich PR-ach;
+   scalony zwykłym commitem scalenia (nie squashem), `main` od razu buduje i wydaje. Główna ma pierwszeństwo przed
+   Betą: przed przeniesieniem Beta dociąga `main` (np. wydania robota) synchronizacją; konflikt — na rzecz `main`.
 10. **Wybór gałęzi na laptopie** (D2, D3). Domyślnie Główna; K1 zainstalowany z obrazu Beta słucha od początku Bety.
     Wybór zapisuje skarbiec przy ustawieniu aktualizacji. Wersje nigdy się nie cofają (instalator dalej odmawia
     starszych): laptop, który przechodzi z Bety na Główną, zostaje przy swojej wersji Beta, aż Główna wyda nowszą —
