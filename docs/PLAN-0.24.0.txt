@@ -21,9 +21,9 @@ Wydanie idzie do gałęzi Beta (ADR 0090): `0.24.0 BETA`, do Głównej — na s�
     #68  filmy kartą AMD i przegląd całej akceleracji kart Intel i AMD — ADR 0093: sterownik VA radeonsi z naszej Mesy
          w strefie, praca silników wideo VCN tą samą drogą co grafika (pośrednik przyjmuje VCN_DEC i VCN_ENC), Firefox
          z VA-API na Radeonie (`k1.filmy=2`); przegląd: tabela w ADR 0093, uwagi U1–U5, ryzyko R135.
-    #67  przeglądarka z filmem: zmiana rozmiaru okna kończy ją — przyczyna w kodzie K1 nieznana (logów brak). Jedna próba
-         na stanowisku; potem — zgodnie z zasadą 1–2 prób — lista dla właściciela (raport z Ustawień → Informacje
-         po błędzie na 0.24.0 BETA).
+    #67  przeglądarka z filmem: zmiana rozmiaru okna kończy ją — odtworzone na stanowisku (film w pętli + 131 zmian
+         rozmiaru, `film_rozmiar.py`): kompozytor strefy rysował obszar ze starego, większego rozmiaru poza nowym buforem;
+         obszar przycinany do ekranu przed rysowaniem (`scena.c`).
     Zasoby (prośba właściciela):
          kolumna plakietek Zasobów (Procesor, Pamięć, Sieć, Karta graficzna, Bateria — gdy jest) z samym procentem;
          wybrana mówi wiersz więcej, obok jej panel ze szczegółami. Nowe: sieć — nadzorca co sekundę wysyła

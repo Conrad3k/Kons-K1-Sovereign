@@ -164,6 +164,12 @@ int scena_rysuj(void)
     if (ekran_flip_czeka()) /* 0.20.11: the last buffer of the card is still on its way to the display */
         return 0;
     scena_po_flipie(); /* 0.20.15 (#28): also on flip timeout */
+    /* 0.24.0 (#67): damage gathered before K1 made the display smaller lies partly outside the new buffer — drawing it
+     * wrote past the display's memory (a film adds damage every frame), the compositor died and the browser with it */
+    if (z1 > ekran.szer) z1 = ekran.szer;
+    if (zy1 > ekran.wys) zy1 = ekran.wys;
+    if (zy1 <= zy0)
+        z1 = z0;
     if (z1 <= z0 || ekran.px == NULL) {
         if (!wywolania)
             return 0;

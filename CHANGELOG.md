@@ -13,11 +13,11 @@ wykorzystania; wybrana mówi wiersz więcej (rdzenie, ile pamięci, łącze, tak
 panel z wykresem z ostatniej minuty i szczegółami. **Sieć** pokazuje pobieranie i wysyłanie całego K1 (także sesji
 przeglądarki i aplikacji ze Sklepu), rodzaj i prędkość łącza (kabel albo Wi-Fi) i wykorzystanie łącza w procentach.
 **Filmy kartą AMD** — na Radeonie (Zephyrus G14) przeglądarka z włączoną szybką grafiką rozpakowuje filmy kartą, a nie
-procesorem. **Muzyka** — przyciski Odtwórz, Poprzedni i Następny mają gładkie krawędzie, bez schodków i pasków.
+procesorem. **Przeglądarka z filmem** nie zamyka się już przy zmianie rozmiaru okna. **Muzyka** — przyciski Odtwórz, Poprzedni i Następny mają gładkie krawędzie, bez schodków i pasków.
 **Ustawienia → Aktualizacje** od razu pokazują „Sprawdzam aktualizacje…”, zamiast mignąć widokiem aktualizacji
 z pendrive'a. Budowa obrazu przeglądarki ma zapasowy adres źródeł Mesy.
 
-Opis w K1: Zasoby: plakietki Procesor, Pamięć, Sieć, Karta graficzna i Bateria. Filmy kartą AMD. Gładkie przyciski Muzyki.
+Opis w K1: Zasoby: plakietki Procesor, Pamięć, Sieć, Karta graficzna i Bateria. Filmy kartą AMD. Przeglądarka z filmem nie zamyka się przy zmianie rozmiaru okna.
 
 ### Dodane
 - **Plakietki Zasobów** (`src/aplikacje/zasoby/plakietki.c`, tabela `K1_PLAKIETKI`; panele `system.c`, `siec.c`,
@@ -43,6 +43,10 @@ Opis w K1: Zasoby: plakietki Procesor, Pamięć, Sieć, Karta graficzna i Bateri
 - **#71** — przyciski Muzyki rysowane wierszami z zaokrągleniem dawały paski i schodki: rysuje je `k1_trojkat`.
 - **#70** — Ustawienia → Aktualizacje pokazywały najpierw widok pendrive'a: nadzorca wysyła flagę `K1_AKT_FL_SPRAWDZA`
   w `AKT_STAN`, a Ustawienia do pierwszego stanu pokazują „Sprawdzam aktualizacje…”.
+- **#67** — przeglądarka zamykała się przy zmianie rozmiaru okna, gdy grał film: kompozytor strefy rysował obszar zebrany
+  przy starym, większym rozmiarze poza nowym, mniejszym buforem ekranu sesji i padał, a z nim przeglądarka (`scena.c` —
+  obszar przycinany do ekranu przed rysowaniem). Odtworzone na stanowisku nowym scenariuszem
+  `testy/stanowisko/film_rozmiar.py` (film w pętli, 131 zmian rozmiaru): przed poprawką ASan i koniec Firefoksa, po — bez błędów.
 - **#68** — filmy na Radeonie grał procesor (wyżej, „Dodane”).
 
 ### Porządki

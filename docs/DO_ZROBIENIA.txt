@@ -8,7 +8,7 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
 Stan: 0.24.0 BETA — Zasoby z plakietkami (Procesor, Pamięć, Sieć, Karta graficzna, Bateria; nowy pomiar sieci), filmy kartą AMD
-(ADR 0093), poprawki #85, #71, #70; #67 przekazane właścicielowi. Wcześniej 0.23.1 — przeniesienie `0.23.0 BETA` do gałęzi Głównej (ADR 0090, D4): jasność ekranu (ADR 0092): suwak w Ustawieniach → Ekran, słońce z okienkiem „Jasność” na górnym
+(ADR 0093), poprawki #85, #71, #70, #67 (przeglądarka z filmem przy zmianie rozmiaru okna). Wcześniej 0.23.1 — przeniesienie `0.23.0 BETA` do gałęzi Głównej (ADR 0090, D4): jasność ekranu (ADR 0092): suwak w Ustawieniach → Ekran, słońce z okienkiem „Jasność” na górnym
 pasku, klawisze jasności z pigułką; nowa ikona Sklepu (witryna sklepu — łatwiejsza do odróżnienia od kłódki); wypełnienie
 baterii na pasku wyśrodkowane w każdej skali. Wcześniej 0.22.6 — laptopy z dwiema kartami: ekran bez monitora na wybranej karcie → druga karta (Zephyrus G14 z włączonym Radeonem: logo zostawało). Wcześniej 0.22.5 — raport bez obrazu: 90 s bez pierwszej klatki → raport na zwykły pendrive z FAT32 (szukanie przyczyny startu bez obrazu na Zephyrusie G14). Wcześniej 0.22.4 — pilna poprawka: uszkodzone dane na dysku nie blokują startu — z dysku start z danymi tylko w pamięci, z pendrive'a — z K1-DANE pendrive'a (ADR 0091). Wcześniej 0.22.2 — przeniesienie `0.22.1 BETA` do gałęzi Głównej (ADR 0090, D4): poprawki bezpieczeństwa i granic po audycie
 (start rdzenia, TPM, arytmetyka czasu i sektorów, `lseek`/`EINTR`, wymazywanie sekretów na ścieżkach błędu, wycieki
