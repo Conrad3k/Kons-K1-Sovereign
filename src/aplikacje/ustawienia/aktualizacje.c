@@ -374,6 +374,10 @@ void aktualizacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         break;
     case A_NA_DYSKU:
     case A_NIEUDANA:
+        if (s == A_NA_DYSKU && akt_siec_sprawdza()) { /* 0.24.0 (#70): not "z pendrive'a" for a moment */
+            zdanie(o, m, "Sprawdzam aktualizacje…", NULL, NULL, 0);
+            break;
+        }
         if (sieciowy()) {
             akt_siec_rysuj(o, m, ZDANIE_Y);
             return;

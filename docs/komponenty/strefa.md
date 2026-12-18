@@ -196,6 +196,9 @@ przeglądarka rysuje procesorem.
   (`STREFY_GRAFIKA` b; D7 właściciela). Gdy pośrednik się skończy, znak znika.
 
 ## Filmy kartą: kontekst filmów (0.13.2 krok 3, ADR 0063 pkt 1, 3, 4)
+Tylko karty Intela z dekoderem filmów. Z kartą AMD (od 0.24.0, ADR 0093) zbioru filmów nie ma: VMM daje gościowi
+`k1.filmy=2` (`gpu_lacze_amd`), a przeglądarka rozpakowuje filmy sterownikiem VA radeonsi przez kontekst DRM (silniki VCN
+karty, ten sam most co rysowanie — `docs/komponenty/szybka-grafika.md`, część 6).
 Sesja z pośrednikiem grafiki, której karta rozpakowuje filmy, dostaje w tym samym urządzeniu virtio-gpu **drugi
 zbiór możliwości** — K1 `K1_FILMY` = 20 (`num_capsets` = 2; jądro strefy przyjmuje 1…63, ale maskę liczy na `int`, więc
 poniżej 31). Jego treść (`struct k1_filmy_zbior`, 16 B): wersja, bity kodeków, największy film. VMM bierze ją przy

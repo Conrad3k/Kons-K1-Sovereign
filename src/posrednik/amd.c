@@ -30,7 +30,9 @@ _Static_assert(sizeof(struct drm_amdgpu_bo_list_entry) == sizeof(struct k1_posr_
 #define X_ZAP(n, nr) _Static_assert(AMDGPU_INFO_##n == nr, "AMDGPU_INFO_" #n);
 K1_POSR_AMD_ZAPYTANIA(X_ZAP)
 #undef X_ZAP
-_Static_assert(AMDGPU_HW_IP_VPE == K1_POSR_AMD_HW_IP_MAKS && AMDGPU_INFO_FW_VPE == K1_POSR_AMD_FW_MAKS &&
+_Static_assert(AMDGPU_HW_IP_VPE == K1_POSR_AMD_HW_IP_MAKS &&
+                   K1_POSR_AMD_IP_DOZWOLONE == (1 << AMDGPU_HW_IP_GFX | 1 << AMDGPU_HW_IP_COMPUTE | 1 << AMDGPU_HW_IP_DMA |
+                                                1 << AMDGPU_HW_IP_VCN_DEC | 1 << AMDGPU_HW_IP_VCN_ENC) && AMDGPU_INFO_FW_VPE == K1_POSR_AMD_FW_MAKS &&
                    AMDGPU_GEM_DOMAIN_GTT == 0x2 && AMDGPU_GEM_DOMAIN_VRAM == 0x4 &&
                    AMDGPU_GEM_DOMAIN_OA == K1_POSR_AMD_DOMENA_OA && AMDGPU_GEM_CREATE_VM_ALWAYS_VALID == 1 << 6 &&
                    AMDGPU_GEM_CREATE_ENCRYPTED == 1 << 10 && AMDGPU_GEM_CREATE_GFX12_DCC == 1 << 16 &&

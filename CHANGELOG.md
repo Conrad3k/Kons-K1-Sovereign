@@ -5,6 +5,68 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.24.0] BETA — 2026-12-18
+
+**Zasoby z plakietkami i poprawki zgłoszonych błędów.** **Zasoby** mają po lewej kolumnę plakietek: **Procesor**,
+**Pamięć**, nowa **Sieć**, **Karta graficzna** i — na laptopie — **Bateria**. Każda plakietka pokazuje tylko procent
+wykorzystania; wybrana mówi wiersz więcej (rdzenie, ile pamięci, łącze, taktowanie, stan baterii), a obok niej stoi jej
+panel z wykresem z ostatniej minuty i szczegółami. **Sieć** pokazuje pobieranie i wysyłanie całego K1 (także sesji
+przeglądarki i aplikacji ze Sklepu), rodzaj i prędkość łącza (kabel albo Wi-Fi) i wykorzystanie łącza w procentach.
+**Filmy kartą AMD** — na Radeonie (Zephyrus G14) przeglądarka z włączoną szybką grafiką rozpakowuje filmy kartą, a nie
+procesorem. **Przeglądarka z filmem** nie zamyka się już przy zmianie rozmiaru okna. **Muzyka** — przyciski Odtwórz, Poprzedni i Następny mają gładkie krawędzie, bez schodków i pasków.
+**Ustawienia → Aktualizacje** od razu pokazują „Sprawdzam aktualizacje…”, zamiast mignąć widokiem aktualizacji
+z pendrive'a. Budowa obrazu przeglądarki ma zapasowy adres źródeł Mesy.
+
+Opis w K1: Zasoby: plakietki Procesor, Pamięć, Sieć, Karta graficzna i Bateria. Filmy kartą AMD. Przeglądarka z filmem nie zamyka się przy zmianie rozmiaru okna.
+
+### Dodane
+- **Plakietki Zasobów** (`src/aplikacje/zasoby/plakietki.c`, tabela `K1_PLAKIETKI`; panele `system.c`, `siec.c`,
+  `karta.c`, wspólne rysowanie `wykres.c`): plakietka w opisie ekranu to zakładka (`K1_EL_ZAKLADKA`) — testy klikają ją po
+  nazwie; okno 788 × 500. Plakietka „Bateria” tylko przy baterii laptopa.
+- **Pomiar sieci dla Zasobów** (`src/nadzorca/zasoby_siec.c`, czyste reguły `src/wspolne/k1_siec_pomiar.h`,
+  `test_siec_pomiar`): nadzorca co sekundę sumuje liczniki bajtów kart (`class/net/*/statistics`, bez `lo`) i wysyła nowy
+  komunikat `ZASOBY_SIEC` (typ 274: KiB/s pobierania i wysyłania, prędkość łącza w Mb/s, rodzaj łącza). Prędkość kabla —
+  z sysfs (`siec_lacze`), Wi-Fi — z nl80211 (`NL80211_CMD_GET_STATION`, `TX_BITRATE`; `wifi_nl_predkosc`).
+- **Filmy kartą AMD** (ADR 0093, #68): pośrednik grafiki przyjmuje pracę silników wideo VCN (`K1_POSR_AMD_IP_DOZWOLONE`
+  z `VCN_DEC` i `VCN_ENC`), Mesa w strefie ma sterownik VA radeonsi (`-Dgallium-va=enabled`, kodeki H.264, H.265, VP9,
+  AV1), VMM z kartą AMD daje gościowi `k1.filmy=2`, a przeglądarka bierze wtedy VA-API z `LIBVA_DRIVER_NAME=radeonsi`.
+  Przegląd całej akceleracji kart Intel i AMD — tabela i uwagi U1–U5 w ADR 0093; ryzyko R135.
+- `k1_trojkat` w przyborniku — trójkąt wygładzony z odległości od krawędzi (`t_trojkat` w `test_przybornik`).
+
+### Zmienione
+- `scripts/zbuduj-mese.sh`: kilka adresów źródła w tabeli (`|`), próbowane po kolei; nazwy `handle_table_*` z libdrm_amdgpu
+  zmienione `objcopy` na `k1drm_handle_table_*` (gallium ma własne o tych nazwach — frontend VA łączy oba).
+- Sprawdzanie komunikatów Zasobów wydzielone do `zasoby()` w `k1_kom_nadzorca.c`.
+
+### Naprawione
+- **#85** — adres źródeł Mesy 26.2.6 zwracał 404: zapasowy adres snapshot.debian.org w `src/zewnetrzne/mesa/zrodla.txt`.
+- **#71** — przyciski Muzyki rysowane wierszami z zaokrągleniem dawały paski i schodki: rysuje je `k1_trojkat`.
+- **#70** — Ustawienia → Aktualizacje pokazywały najpierw widok pendrive'a: nadzorca wysyła flagę `K1_AKT_FL_SPRAWDZA`
+  w `AKT_STAN`, a Ustawienia do pierwszego stanu pokazują „Sprawdzam aktualizacje…”.
+- **#67** — przeglądarka zamykała się przy zmianie rozmiaru okna, gdy grał film: kompozytor strefy rysował obszar zebrany
+  przy starym, większym rozmiarze poza nowym, mniejszym buforem ekranu sesji i padał, a z nim przeglądarka (`scena.c` —
+  obszar przycinany do ekranu przed rysowaniem). Odtworzone na stanowisku nowym scenariuszem
+  `testy/stanowisko/film_rozmiar.py` (film w pętli, 131 zmian rozmiaru): przed poprawką ASan i koniec Firefoksa, po — bez błędów.
+- **#68** — filmy na Radeonie grał procesor (wyżej, „Dodane”).
+
+### Porządki
+- Zasoby podzielone na małe pliki (plakietki, system, sieć, karta, wykres) zamiast jednego `main.c` z rysowaniem wszystkiego;
+  wspólne rysowanie wykresu i nagłówka panelu w jednym miejscu (`wykres.c`) zamiast kopii w `karta.c`.
+- Zamknięty punkt „filmy kartą AMD — Później” z poprzednich wersji.
+
+## [0.23.1] — 2026-12-18
+
+**Przeniesienie z Bety (`0.23.0 BETA`): jasność ekranu i nowa ikona Sklepu.** Zbiorcze wydanie gałęzi Głównej przenoszące
+zmiany sprawdzone w `0.23.0 BETA` na sprzęcie. Na laptopie jasność ekranu zmienisz w K1: suwakiem w **Ustawieniach → Ekran
+→ Jasność**, ze **słońca na górnym pasku** (okienko „Jasność” z suwakiem) i **klawiszami jasności** (Fn) — na środku u góry
+ekranu pokazuje się wtedy na chwilę pigułka ze słońcem. K1 nie schodzi niżej niż 5 %, żeby ekran nigdy nie zgasł; na
+monitorze bez podświetlenia sterowanego przez komputer słońca nie ma. **Nowa ikona Sklepu** — witryna sklepu z markizą
+zamiast torby, łatwa do odróżnienia od kłódki. **Bateria na pasku** — białe wypełnienie stoi dokładnie na środku obrysu
+w każdej skali interfejsu. Szczegóły techniczne — wpis `0.23.0 BETA` niżej (ADR 0092). Formaty danych w skarbcu, na dysku
+i w sieci nie uległy zmianie (jasność nie jest zapisywana).
+
+Opis w K1: Jasność ekranu laptopa: w Ustawieniach (Ekran), ze słońca na górnym pasku i klawiszami jasności. Nowa ikona Sklepu.
+
 ## [0.23.0] BETA — 2026-12-18
 
 **Jasność ekranu.** Na laptopie jasność ekranu zmienisz teraz w K1: suwakiem w **Ustawieniach → Ekran → Jasność**, ze

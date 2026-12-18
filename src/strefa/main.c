@@ -142,7 +142,9 @@ static int przygotuj(void)
              emulacja_qemu() ? " highres=off" : " " HALTPOLL_GOSCIA, mz.tryb,
              zlosliwy_gosc() ? " memmap=1M$0x3f00000" : "", /* the hostile test guest's queue (gosc/zlosliwy.c) */
              gpu_lacze_jest() ? " k1.grafika=1" : "", /* 0.10.9 step 6: the guest's browser draws with the card */
-             gpu_lacze_capsety() == 2 ? " k1.filmy=1" : "", /* 0.13.2 step 4: … and decodes films with it (ADR 0063) */
+             /* 0.13.2 step 4: … and decodes films with it — Intel: K1's film decoder (ADR 0063); 0.24.0 (#68, ADR 0093):
+              * AMD — Mesa's VA driver in the guest, on the card's video engines through the same bridge */
+             gpu_lacze_capsety() == 2 ? " k1.filmy=1" : gpu_lacze_amd() ? " k1.filmy=2" : "",
              mz.pobierz[0] ? " k1.pobierz=" : "", mz.pobierz, /* 0.10.5 step 2: the download zone (gosc/pobieranie.c) */
              /* 0.14.0 step 3 (ADR 0070): an application from the Sklep — its row's image names the guest's starting
               * program (gosc/aplikacja.c; a name from K1's table, never from the guest) */

@@ -154,8 +154,8 @@ static int sprawdz_kawalek(uint16_t id, const uint8_t *c, uint32_t dl, struct il
         if (dl != sizeof b || ++n->ib > K1_POSR_AMD_IB_MAKS)
             return dl != sizeof b ? K1_POSR_BLAD_FORMAT : K1_POSR_BLAD_LIMIT;
         memcpy(&b, c, sizeof b); /* _pad: not read (the broker passes 0) */
-        return OK(b.ip_type <= K1_POSR_AMD_IP_MAKS && b.ip_instance == 0 && b.ring < 32 && b.ib_bytes != 0 &&
-                  (b.flags & ~(uint32_t)K1_POSR_AMD_IB_FLAGI) == 0);
+        return OK(b.ip_type < 32 && (K1_POSR_AMD_IP_DOZWOLONE >> b.ip_type & 1) && b.ip_instance == 0 && b.ring < 32 &&
+                  b.ib_bytes != 0 && (b.flags & ~(uint32_t)K1_POSR_AMD_IB_FLAGI) == 0);
     }
     case K1_POSR_AMD_CHUNK_BO: /* 0.16.5 (the GPU report): empty too — radeonsi sends it so when all its buffers are
                                 * the context's own (VM_ALWAYS_VALID); virglrenderer passes it on the same */

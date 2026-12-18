@@ -99,7 +99,7 @@ plik ponad 600 MB i łącze wolniejsze niż 1 KB/s przez 2 min.
 | `INST_ZADANIE` | nadzorca → program zapisujący | a = `K1_INST_SIEC_*` (3…6), b = 512, c = flagi: `K1_INST_SIEC_TEST` (1) test aktualizacji, z `ZAINSTALUJ` też `K1_INST_SIEC_TERAZ` (2, 0.14.6), `K1_INST_SIEC_BETA` (4, 0.22.0: K1 słucha gałęzi Beta) |
 | `INST_SIEC` | program zapisujący → nadzorca | a = działa, b = czeka, c = nowsza do pobrania, d = `K1_SIEC_FL_*`, e = poprzednia |
 | `STREFA_POLACZ` c = `K1_STREFA_POBRANE` | VMM strefy pobierania → nadzorca | a = b = 0: koniec pary do programu zapisującego (raz); odpowiedź `STREFA_GNIAZDO` a = `POBRANE` + fd |
-| `AKT_STAN` | nadzorca → Ustawienia (fd 7), gui (fd 5) | a = działa, b = czeka, c = nowsza w wydaniu (z `K1_AKT_FL_ZWLOKA`: pobrana, w zwłoce), d = poprzednia, e = `K1_AKT_FL_*` (nowa linia jądra, pendrive, „Sprawdzaj sam”, próba w toku, K1 na dysku, 0.13.0: zwłoka wydania; 0.22.0: `BETA` — K1 słucha gałęzi Beta, b i c to wersje Beta; `WERSJA_BETA` — działająca wersja to budowa Beta) |
+| `AKT_STAN` | nadzorca → Ustawienia (fd 7), gui (fd 5) | a = działa, b = czeka, c = nowsza w wydaniu (z `K1_AKT_FL_ZWLOKA`: pobrana, w zwłoce), d = poprzednia, e = `K1_AKT_FL_*` (nowa linia jądra, pendrive, „Sprawdzaj sam”, próba w toku, K1 na dysku, 0.13.0: zwłoka wydania; 0.22.0: `BETA` — K1 słucha gałęzi Beta, b i c to wersje Beta; `WERSJA_BETA` — działająca wersja to budowa Beta; 0.24.0, #70: `SPRAWDZA` — pierwszy odczyt stanu dysku po starcie jeszcze trwa: okna piszą „Sprawdzam aktualizacje…”, nie „z pendrive'a”) |
 | `AKT_ETAP` | nadzorca → Ustawienia, gui | a = `K1_AKT_E_*` (sprawdza, pobiera, instaluje, wraca), b = procent, c = `K1_AKT_W_*` ostatnie sprawdzenie (0.13.0: też `STARE` — ogłoszenie podpisane ponad 7 dni temu), d = kiedy (s), e = wynik ostatniego zadania |
 | `AKT_OPIS` | nadzorca → Ustawienia, gui | a = bajty; + memfd zapieczętowany z ogłoszeniem (odbiorca czyta je `k1_ogloszenie_czytaj`) |
 | `AKT_PROSBA` | Ustawienia (fd 7; gui fd 5 — tylko `ZAINSTALUJ`) → nadzorca | a = `K1_AKT_P_*`: sprawdź, zainstaluj, wróć, „Sprawdzaj sam” wł./wył., zainstaluj teraz (0.14.6, tylko Ustawienia), gałąź Główna / Beta (0.22.0, tylko Ustawienia) |
@@ -125,11 +125,14 @@ format (zwykłe przeniesienie, nic go jeszcze nie pisze), dopiero potem Beta zac
 
 1. **Przeniesienie do Głównej (D4)** — tylko na słowo właściciela („przenieś do Głównej”), po testach na sprzęcie:
    - sprawdzić, że na `main` nie trwa budowa wydania i że nie ma konfliktu z otwartym PR-em robota;
-   - zsynchronizować `beta` z `main` (`scripts/synchronizuj-bete.sh`), wyznaczyć kolejny wolny numer ze wspólnego licznika
+   - zsynchronizować `beta` z `main` (`scripts/synchronizuj-bete.sh`; **Główna ma pierwszeństwo** — konflikt rozstrzygany
+     na rzecz `main`, `origin/main` musi być przodkiem gałęzi przeniesienia), wyznaczyć kolejny wolny numer ze wspólnego licznika
      (`scripts/nastepna-wersja.sh`) i otworzyć PR `beta` → `main`;
    - w `CHANGELOG.md` dodać jeden zbiorczy wpis Głównej (bez dopisku `BETA`) z wierszem `Opis w K1:`, zbierający zmiany
      z wersji Beta dla użytkowników Głównej; zaktualizować `VERSION`, `docs/DO_ZROBIENIA.txt` („Stan:”) i `docs/INSTRUKCJA.md`;
-   - dodać etykietę `testy`, po zielonym CI scalić do `main` (squash bez `[skip ci]`) i poczekać na wydanie `k1-v<wersja>`;
+   - **bez etykiety `testy`** (decyzja właściciela 2026-12-18: wersje Bety przeszły pełne testy na swoich PR-ach i sprawdził
+     je właściciel na sprzęcie) scalić do `main` **zwykłym commitem scalenia** (nie squashem, bez `[skip ci]`) i poczekać na
+     wydanie `k1-v<wersja>` — `main` buduje i wydaje sam;
    - po wydaniu Głównym opublikować w `k1-galaz-beta` ogłoszenie i katalog tego wydania podpisane z flagą Beta
      (`narzedzia/wydanie na-bete`) — albo zostawić to najbliższemu biegowi robota / „Ogłoszenia dnia”, gdy Beta nie ma
      już własnych zmian.

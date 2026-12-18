@@ -802,23 +802,36 @@ sprawdz("Zasoby: uruchomione z dolnego paska, dane od nadzorcy (procesor, pamię
 sprawdz("Zasoby: wiersz baterii (QEMU bez baterii: zasilanie z sieci)",
         czekaj(r"K1-ZASOBY: bateria: Brak baterii, zasilanie z sieci", czas=10))
 if zs:
-    zx, zy = int(zs.group(4)), int(zs.group(5))
-    # wykres pamięci: linia w kolorze akcentu (motyw ciemny), próbka co sekundę; ok. 7 próbek to ≈ 50 px
-    # szerokości przy prawej krawędzi — liczymy każdą kolumnę, bo linia jest płaska i cienka
-    # (0.10.10 step 2: 40 px lower — the tabs above)
-    linia_w = lambda px: sum(1 for x in range(zx + 32, zx + 536) for y in range(zy + 240, zy + 316) if akcent(px(x, y)))
-    w, h, px = zrzut("8-zasoby", gdy=lambda w, h, px: linia_w(px) >= 30, czas=60)
-    linia = linia_w(px)
-    sprawdz("zrzut: wykres pamięci w oknie Zasobów", linia >= 30, f"pikseli linii: {linia}")
-    # 0.10.10 step 2: the tab "Karta graficzna" — QEMU has no i915 or amdgpu card (0.14.8 step 3) and no RAPL: everything "unknown"
-    zk = czekaj(r"K1-ZASOBY: zakładki: (\d+),(\d+) i (\d+),(\d+)", czas=10)
-    if zk:
-        klik(zx + int(zk.group(3)), zy + int(zk.group(4)))
-    sprawdz("Zasoby → „Karta graficzna”: zakładka przełączona, dane od nadzorcy (QEMU: karta i moc nieznane)",
-            zk and czekaj(r"K1-ZASOBY: zakładka: Karta graficzna", czas=20)
+    # 0.24.0: a badge per resource — the panel "Pamięć": its chart, a line in the accent colour (the dark theme), a sample a
+    # second; about 7 samples are ≈ 50 px at the right edge — every column counts, the line is flat and thin
+    n_ = q.ile(r"K1-ZASOBY: plakietka: Pamięć\n")
+    q.klik_w("Zasoby", "Pamięć", "zakladka")
+    wp = czekaj(r"K1-ZASOBY: plakietka: Pamięć\n", od=n_, czas=20) and q.czekaj_na_element("Zasoby", "Wykres pamięci", czas=20)
+    sprawdz("Zasoby → plakietka „Pamięć”: panel z wykresem pamięci", wp, str(wp))
+    if wp:
+        wx, wy, ww, wh = wp["x"], wp["y"], wp["w"], wp["h"]
+        linia_w = lambda px: sum(1 for x in range(wx + 8, wx + ww - 8) for y in range(wy + 2, wy + wh - 2) if akcent(px(x, y)))
+        w, h, px = zrzut("8-zasoby", gdy=lambda w, h, px: linia_w(px) >= 30, czas=60)
+        linia = linia_w(px)
+        sprawdz("zrzut: wykres pamięci w oknie Zasobów", linia >= 30, f"pikseli linii: {linia}")
+    # the badge "Sieć": numbers from nadzorca (QEMU's user network: a cable, its speed from the driver or unknown)
+    n_ = q.ile(r"K1-ZASOBY: plakietka: Sieć\n")
+    q.klik_w("Zasoby", "Sieć", "zakladka")
+    sprawdz("Zasoby → plakietka „Sieć”: przełączona, dane od nadzorcy",
+            czekaj(r"K1-ZASOBY: plakietka: Sieć\n", od=n_, czas=20)
+            and czekaj(r"K1-ZASOBY: sieć: pobieranie \d+ KiB/s, wysyłanie \d+ KiB/s, łącze -?\d+ Mb/s \((kabel|Wi-Fi|brak)\)",
+                       czas=10)
+            and q.czekaj_na_element("Zasoby", "Wykres sieci", czas=20))
+    zrzut("8-zasoby-siec")
+    # 0.10.10 step 2: "Karta graficzna" — QEMU has no i915 or amdgpu card (0.14.8 step 3) and no RAPL: everything "unknown"
+    n_ = q.ile(r"K1-ZASOBY: plakietka: Karta graficzna\n")
+    q.klik_w("Zasoby", "Karta graficzna", "zakladka")
+    sprawdz("Zasoby → „Karta graficzna”: plakietka przełączona, dane od nadzorcy (QEMU: karta i moc nieznane)",
+            czekaj(r"K1-ZASOBY: plakietka: Karta graficzna\n", od=n_, czas=20)
             and czekaj(r"K1-ZASOBY: karta: obciążenie -1‰, taktowanie -1 z -1 MHz, moc karty -1 mW, laptop -1 mW", czas=10)
             and czekaj(r"K1-NADZORCA: zasoby: karta graficzna — brak karty i915 ani amdgpu; pobór mocy karty: nieznany", czas=10))
     zrzut("8-zasoby-karta")
+    sprawdz("NEGATYWNY: bez baterii w QEMU nie ma plakietki „Bateria”", q.element("Zasoby", "Bateria", "zakladka") is None)
 
 # 0.7.1: Kalkulator z dolnego paska (piąta ikona): klawiatura, mysz, dzielenie przez zero
 klik(ax + 4 * krok, ay)
