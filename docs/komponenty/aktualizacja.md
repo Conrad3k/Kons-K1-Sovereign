@@ -125,11 +125,14 @@ format (zwykłe przeniesienie, nic go jeszcze nie pisze), dopiero potem Beta zac
 
 1. **Przeniesienie do Głównej (D4)** — tylko na słowo właściciela („przenieś do Głównej”), po testach na sprzęcie:
    - sprawdzić, że na `main` nie trwa budowa wydania i że nie ma konfliktu z otwartym PR-em robota;
-   - zsynchronizować `beta` z `main` (`scripts/synchronizuj-bete.sh`), wyznaczyć kolejny wolny numer ze wspólnego licznika
+   - zsynchronizować `beta` z `main` (`scripts/synchronizuj-bete.sh`; **Główna ma pierwszeństwo** — konflikt rozstrzygany
+     na rzecz `main`, `origin/main` musi być przodkiem gałęzi przeniesienia), wyznaczyć kolejny wolny numer ze wspólnego licznika
      (`scripts/nastepna-wersja.sh`) i otworzyć PR `beta` → `main`;
    - w `CHANGELOG.md` dodać jeden zbiorczy wpis Głównej (bez dopisku `BETA`) z wierszem `Opis w K1:`, zbierający zmiany
      z wersji Beta dla użytkowników Głównej; zaktualizować `VERSION`, `docs/DO_ZROBIENIA.txt` („Stan:”) i `docs/INSTRUKCJA.md`;
-   - dodać etykietę `testy`, po zielonym CI scalić do `main` (squash bez `[skip ci]`) i poczekać na wydanie `k1-v<wersja>`;
+   - **bez etykiety `testy`** (decyzja właściciela 2026-12-18: wersje Bety przeszły pełne testy na swoich PR-ach i sprawdził
+     je właściciel na sprzęcie) scalić do `main` **zwykłym commitem scalenia** (nie squashem, bez `[skip ci]`) i poczekać na
+     wydanie `k1-v<wersja>` — `main` buduje i wydaje sam;
    - po wydaniu Głównym opublikować w `k1-galaz-beta` ogłoszenie i katalog tego wydania podpisane z flagą Beta
      (`narzedzia/wydanie na-bete`) — albo zostawić to najbliższemu biegowi robota / „Ogłoszenia dnia”, gdy Beta nie ma
      już własnych zmian.

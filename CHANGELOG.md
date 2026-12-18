@@ -5,6 +5,19 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.23.1] — 2026-12-18
+
+**Przeniesienie z Bety (`0.23.0 BETA`): jasność ekranu i nowa ikona Sklepu.** Zbiorcze wydanie gałęzi Głównej przenoszące
+zmiany sprawdzone w `0.23.0 BETA` na sprzęcie. Na laptopie jasność ekranu zmienisz w K1: suwakiem w **Ustawieniach → Ekran
+→ Jasność**, ze **słońca na górnym pasku** (okienko „Jasność” z suwakiem) i **klawiszami jasności** (Fn) — na środku u góry
+ekranu pokazuje się wtedy na chwilę pigułka ze słońcem. K1 nie schodzi niżej niż 5 %, żeby ekran nigdy nie zgasł; na
+monitorze bez podświetlenia sterowanego przez komputer słońca nie ma. **Nowa ikona Sklepu** — witryna sklepu z markizą
+zamiast torby, łatwa do odróżnienia od kłódki. **Bateria na pasku** — białe wypełnienie stoi dokładnie na środku obrysu
+w każdej skali interfejsu. Szczegóły techniczne — wpis `0.23.0 BETA` niżej (ADR 0092). Formaty danych w skarbcu, na dysku
+i w sieci nie uległy zmianie (jasność nie jest zapisywana).
+
+Opis w K1: Jasność ekranu laptopa: w Ustawieniach (Ekran), ze słońca na górnym pasku i klawiszami jasności. Nowa ikona Sklepu.
+
 ## [0.23.0] BETA — 2026-12-18
 
 **Jasność ekranu.** Na laptopie jasność ekranu zmienisz teraz w K1: suwakiem w **Ustawieniach → Ekran → Jasność**, ze
