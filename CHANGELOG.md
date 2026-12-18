@@ -14,7 +14,7 @@ nigdy nie zgasł. Na monitorze bez podświetlenia sterowanego przez komputer sł
 sklepu z markizą zamiast torby, łatwa do odróżnienia od kłódki. **Bateria na pasku** — białe wypełnienie stoi teraz
 dokładnie na środku obrysu w każdej skali interfejsu.
 
-Opis w K1: Jasność ekranu laptopa — w Ustawieniach → Ekran, ze słońca na górnym pasku i klawiszami jasności. Nowa ikona Sklepu.
+Opis w K1: Jasność ekranu laptopa: w Ustawieniach (Ekran), ze słońca na górnym pasku i klawiszami jasności. Nowa ikona Sklepu.
 
 ### Dodane
 - **Jasność ekranu** (ADR 0092; `src/nadzorca/jasnosc.c`, `src/ekran/jasnosc.c`, `src/gui/jasnosc.c`,

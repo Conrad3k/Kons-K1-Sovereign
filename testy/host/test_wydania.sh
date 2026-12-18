@@ -85,6 +85,11 @@ if $OP --sprawdz "$C" >/dev/null; then ok; else zle "--sprawdz nie przyjął wpi
 $OP --galaz zla "$C" 0.22.3 >/dev/null 2>&1 && zle "--galaz zla przyjęte" || ok
 printf '## [0.22.5] BETA — 2026-12-21\n\nBez opisu.\n\n' | cat - "$C" > "$C.2"
 $OP --sprawdz "$C.2" >/dev/null && zle "wpis BETA bez „Opis w K1:” przeszedł --sprawdz" || ok
+# 0.23.0: a character K1 cannot show stopped the release build of Beta — --sprawdz catches it before the merge
+printf '## [0.22.5] BETA — 2026-12-21\n\nOpis w K1: Ustawienia → Ekran.\n\n' | cat - "$C" > "$C.3"
+$OP --sprawdz "$C.3" | grep -q "znaki spoza tabeli K1: →" && ok || zle "--sprawdz przyjął „→” w opisie"
+printf '## [0.22.5] BETA — 2026-12-21\n\nOpis w K1: Ustawienia (Ekran) — „nowe” … 100 %%.\n\n' | cat - "$C" > "$C.4"
+$OP --sprawdz "$C.4" >/dev/null && ok || zle "--sprawdz odrzucił znaki z tabeli K1"
 
 # --- 3. notatki-wydania.py ---
 NW="python3 -I $REPO/scripts/notatki-wydania.py"
