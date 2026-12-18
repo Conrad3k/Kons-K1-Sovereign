@@ -594,7 +594,7 @@ poziomu 264 × 6 w kolorze akcentu).
 Szkice z hosta (Plex i kolory K1, oba motywy): A „Lista” (karta aplikacji ze wszystkim) i B „Kafelki” (kafelki z lewej,
 szczegóły z prawej) oraz okienko „Usuń”. Właściciel wybrał **B**, zainstalowana aplikacja **w menu Start i na dolnym
 pasku** („da się ją odpiąć — jak każdą”), usuwanie z **pytaniem o dane, domyślnie „zostaw”**.
-- **Okno** 720 × 520, tytuł „Sklep”, ikona `K1_IK_SKLEP` (torba z uchwytem). Z lewej „Sklep” (Plex Serif 24, linia 76),
+- **Okno** 720 × 520, tytuł „Sklep”, ikona `K1_IK_SKLEP` (od 0.23.0 witryna sklepu: markiza z trzema falbanami, ściany i drzwi — torba z 0.14.0 myliła się z kłódką). Z lewej „Sklep” (Plex Serif 24, linia 76),
   kafelki 108 × 116 w dwóch kolumnach co 116 px od (28, 96): zaokrąglenie 10, tło `pole` (wybrany — `zaznaczenie`, pod
   kursorem — `najechanie`), obwódka `linia`; ikona aplikacji 48 px — koło w jej kolorze z białym znakiem 75 % (od 2026-12-03, jak
   w menu Start i na pasku; `k1_ikona_w_kole`), nazwa Medium 13 i stan Sans 13 (`tekst3`) wyśrodkowane. Pod kafelkami u dołu — stan katalogu (Sans 13,
