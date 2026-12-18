@@ -92,7 +92,8 @@ czerwone wydanie), `VERSION`, `CHANGELOG.md`, na gałęziach `robot/…`. Dział
 - Przed scaleniem zmian w systemie (kod, skrypty, jądro) — decyzja właściciela 2026-11-14 (repo publiczne, CI bez
   limitu minut): **lokalnie** `scripts/test-m1.sh` (czytelność, testy na hoście, fuzzing, start, testy w systemie)
   i skrypty QEMU zmienianej części (`scripts/test-<część>.sh`, mapa w `docs/TESTY.md`); **pełny komplet** — CI na
-  PR-ze (etykieta `testy`, z KVM ok. 40 min testów). Scalasz dopiero, gdy CI na PR-ze jest zielone. **Przeglądarki
+  PR-ze (etykieta `testy`, z KVM ok. 40 min testów). Scalasz dopiero, gdy CI na PR-ze jest zielone (wyjątek:
+  przeniesienie Bety do Głównej — bez etykiety, decyzja właściciela 2026-12-18; §9). **Przeglądarki
   (Firefox w strefie) nie testuje CI** (decyzja właściciela 2026-11-17): sprawdza ją właściciel na sprzęcie i zgłasza
   błędy, a asystent odtwarza je na stanowisku (`scripts/stanowisko.sh`) i poprawia; testy części K1 pod nią (strefa, łącznik,
   dysk sesji, kompozytor) zostają w CI. Nie dodawaj z powrotem testu QEMU z Firefoksem bez decyzji właściciela. Pełny
@@ -672,7 +673,15 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   wersji ze wspólnego licznika obu gałęzi (`scripts/nastepna-wersja.sh`, następny wolny w MINOR); opis każdego PR-a do `beta` ma wiersz „Drzwi w jedną
   stronę: brak / jakie” (nic, czego Główna nie przeczyta — format w skarbcu, K1-EFI, grubenv, generacja, klucze,
   ogłoszenie, katalog). Do `main` tylko: robot, przeniesienie do Głównej na słowo właściciela i pilna poprawka na jego
-  wyraźne słowo; wyrzucenie Bety — procedura w ADR 0090 (Z2).
+  wyraźne słowo; wyrzucenie Bety — procedura w ADR 0090 (Z2). **Przeniesienie do Głównej** (PR `beta` → `main`) idzie
+  **bez etykiety `testy`** (decyzja właściciela 2026-12-18): wersje Bety przeszły pełne testy na swoich PR-ach i sprawdził
+  je właściciel na sprzęcie — scalasz od razu, a `main` po scaleniu sam buduje i wydaje (bez testów, jak zawsze). Gałąź ze
+  scaleniem `origin/main` (synchronizacja) i przeniesienie scalasz **zwykłym commitem scalenia, nie squashem** — squash
+  gubi w historii, że jedna gałąź ma już drugą, i następna synchronizacja daje konflikty w każdym pliku zmienianym
+  po obu stronach (0.23.0). **Główna ma pierwszeństwo przed Betą** (decyzja właściciela 2026-12-18): zanim Beta trafi
+  do `main`, dociąga wszystko z `main` (np. wydania robota) — najpierw synchronizacja (`origin/main` przodkiem `beta`,
+  `git merge-base --is-ancestor origin/main origin/beta`), konflikt rozstrzygany na rzecz `main` (tabele robota: jądro,
+  pakiety stref, aplikacje ze Sklepu — zmiana Bety w nich wraca po nim osobno), dopiero potem PR przeniesienia.
 - **Scalanie** (repozytorium publiczne — scalasz sam po zielonych testach): commit po angielsku → `git push -u origin
   <gałąź>` → PR po polsku (najpierw co widzi użytkownik, potem technika, `Closes #N`) → **squash z własnym
   `commit_message`**. Tylko docs: `[skip ci]` w tytule commita scalenia. Zmiana w systemie: **bez**
