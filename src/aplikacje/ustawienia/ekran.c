@@ -28,7 +28,7 @@ static int32_t jas_przesuwana; /* the brightness while the slider is held (ekran
 
 static int32_t blok_y(int i)
 {
-    return seg_y() + i * BLOK_H;
+    return seg_y() + i * BLOK_H + (i >= 2 ? 20 : 0); /* the scale's hint has a second line */
 }
 
 /* The mode in force in screen px (0 × 0 before ekran sent its modes). */
