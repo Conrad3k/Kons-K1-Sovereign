@@ -20,7 +20,7 @@
 #define MARG 24
 #define WYKRES_H 76
 #define GORA (K1_OKNO_TYTUL + 12)    /* the badges and the panel start here */
-#define PLAK_W 192                   /* a badge */
+#define PLAK_W 208                   /* a badge */
 #define PLAK_H 60
 #define PLAK_ODSTEP 8
 #define PANEL_X (MARG + PLAK_W + 20) /* the panel of the chosen badge */

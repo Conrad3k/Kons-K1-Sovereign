@@ -69,7 +69,7 @@ static void rysuj_jedna(struct k1_obraz *o, const struct k1_motyw *m, int nr, in
     }
     procent_tekst(liczba, sizeof liczba, p->promile());
     k1_tekst(o, wybrana ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, MARG + 18, bazowa, p->nazwa,
-             k1_kolor(wybrana ? m->tekst : m->tekst2, 255), PLAK_W - 90);
+             k1_kolor(wybrana ? m->tekst : m->tekst2, 255), PLAK_W - 42 - k1_tekst_szer(K1_CZ_TEKST_MOCNA, liczba));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + PLAK_W - 16 - k1_tekst_szer(K1_CZ_TEKST_MOCNA, liczba), bazowa, liczba,
              k1_kolor(m->tekst, 255), 0);
     if (wybrana) { /* only the chosen badge says more than its percent */

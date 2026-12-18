@@ -22,7 +22,7 @@ Opis w K1: Zasoby: plakietki Procesor, Pamięć, Sieć, Karta graficzna i Bateri
 ### Dodane
 - **Plakietki Zasobów** (`src/aplikacje/zasoby/plakietki.c`, tabela `K1_PLAKIETKI`; panele `system.c`, `siec.c`,
   `karta.c`, wspólne rysowanie `wykres.c`): plakietka w opisie ekranu to zakładka (`K1_EL_ZAKLADKA`) — testy klikają ją po
-  nazwie; okno 772 × 500. Plakietka „Bateria” tylko przy baterii laptopa.
+  nazwie; okno 788 × 500. Plakietka „Bateria” tylko przy baterii laptopa.
 - **Pomiar sieci dla Zasobów** (`src/nadzorca/zasoby_siec.c`, czyste reguły `src/wspolne/k1_siec_pomiar.h`,
   `test_siec_pomiar`): nadzorca co sekundę sumuje liczniki bajtów kart (`class/net/*/statistics`, bez `lo`) i wysyła nowy
   komunikat `ZASOBY_SIEC` (typ 274: KiB/s pobierania i wysyłania, prędkość łącza w Mb/s, rodzaj łącza). Prędkość kabla —

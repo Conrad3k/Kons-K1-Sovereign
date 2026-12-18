@@ -309,7 +309,7 @@ Pamięć, Sieć, Karta graficzna i Bateria (tylko gdy jest bateria); na plakietc
 5 × 10ⁿ od 64 KB/s, łącze („Kabel, 1000 Mb/s”, „Wi-Fi, 866 Mb/s”, „Brak połączenia”) i wykorzystanie łącza (kierunek bardziej
 obciążony wobec prędkości łącza; nieznane, gdy łącze nie podaje prędkości) — cały ruch K1, także sesji; Karta graficzna —
 jak wyżej; Bateria — pasek naładowania, stan, pobór mocy, czas. Czas pracy systemu pod plakietkami. Plakietki to jedna tabela
-(`K1_PLAKIETKI`, `plakietki.c`); wykresy wspólne (`wykres.c`), procesor, pamięć i bateria w `system.c`. Okno 772 × 500.
+(`K1_PLAKIETKI`, `plakietki.c`); wykresy wspólne (`wykres.c`), procesor, pamięć i bateria w `system.c`. Okno 788 × 500.
 Log: „plakietka: <nazwa>” przy wyborze, „sieć: pobieranie … KiB/s, wysyłanie … KiB/s, łącze … Mb/s (kabel)” (raz);
 plakietki są w opisie ekranu jako zakładki (`q.klik_w("Zasoby", "Sieć", "zakladka")`).
 
