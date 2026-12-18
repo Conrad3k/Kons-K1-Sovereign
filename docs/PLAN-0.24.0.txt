@@ -1,0 +1,48 @@
+K1 0.24.0 — PLAN (błędy z GitHuba i Zasoby z plakietkami)
+==========================================================
+
+Prośba właściciela (2026-12-18): wersja 0.24.0, w której (1) rozwiązane są wszystkie zgłoszenia z etykietą „błąd”,
+(2) Zasoby pokazują Procesor, Pamięć i nowe rzeczy — Sieć i Kartę graficzną — osobno, a na plakietkach jest tylko procent
+wykorzystania, chyba że plakietka jest wybrana. Bez dzielenia na wiele kroków: jeden krok pracy i wydanie.
+Wydanie idzie do gałęzi Beta (ADR 0090): `0.24.0 BETA`, do Głównej — na słowo właściciela.
+
+0. Robot i wydania
+    Robot wydaje z `main`, ta wersja idzie do `beta` — nie przeszkadza mu. Przed scaleniem: synchronizacja z `main`
+    (wydanie robota → numer bez zmian, bo 0.24.0 to nowy MINOR; wpis CHANGELOG nad jego wpisem).
+
+1. Zakres
+    Zgłoszenia z etykietą „błąd” (stan na 2026-12-18):
+    #85  adres źródeł Mesy 26.2.6 nie działa (404) — zapasowy adres (snapshot.debian.org) w tabeli źródeł, skrypt
+         próbuje adresów po kolei.
+    #71  Muzyka: przyciski Odtwórz / poprzedni / następny z paskami i schodkami — trójkąt wygładzony z odległości od
+         krawędzi (`k1_trojkat` w przyborniku, test na hoście).
+    #70  Ustawienia → Aktualizacje: najpierw widok pendrive'a, potem widok aktualizacji przez sieć — do pierwszego stanu
+         od nadzorcy „Sprawdzam aktualizacje…” (flaga `K1_AKT_FL_SPRAWDZA` w `AKT_STAN`).
+    #68  filmy kartą AMD i przegląd całej akceleracji kart Intel i AMD — ADR 0093: sterownik VA radeonsi z naszej Mesy
+         w strefie, praca silników wideo VCN tą samą drogą co grafika (pośrednik przyjmuje VCN_DEC i VCN_ENC), Firefox
+         z VA-API na Radeonie (`k1.filmy=2`); przegląd: tabela w ADR 0093, uwagi U1–U5, ryzyko R135.
+    #67  przeglądarka z filmem: zmiana rozmiaru okna kończy ją — przyczyna w kodzie K1 nieznana (logów brak). Jedna próba
+         na stanowisku; potem — zgodnie z zasadą 1–2 prób — lista dla właściciela (raport z Ustawień → Informacje
+         po błędzie na 0.24.0 BETA).
+    Zasoby (prośba właściciela):
+         kolumna plakietek Zasobów (Procesor, Pamięć, Sieć, Karta graficzna, Bateria — gdy jest) z samym procentem;
+         wybrana mówi wiersz więcej, obok jej panel ze szczegółami. Nowe: sieć — nadzorca co sekundę wysyła
+         `ZASOBY_SIEC` (KiB/s pobierania i wysyłania z liczników kart, prędkość i rodzaj łącza: kabel z sysfs, Wi-Fi
+         z nl80211); procent plakietki „Sieć” = wykorzystanie łącza. Wygląd — zrzuty „przed / po” do „OK” właściciela
+         (zrzuty wzorcowe Zasobów zmieniają się dopiero po nim).
+
+2. Kroki
+    [ ] krok 1 — całość zakresu z punktu 1: kod, testy (host, test-m1, test-m4, test-wzorce, test-skala), dokumenty
+        (aplikacje.md, nadzorca.md, szybka-grafika.md, posrednik.md, strefa.md, ADR 0093, RYZYKA, SLOWNIK, TESTY)
+    [ ] krok 2 — wydanie `0.24.0 BETA`: CHANGELOG, PR do `beta` z etykietą `testy`, scalenie po zielonym CI;
+        porządki MINOR-a (co usunąć, scalić, uprościć) — w CHANGELOG
+
+3. Decyzje
+    D1 (asystent): plakietki jako jedna tabela `K1_PLAKIETKI`, w opisie ekranu jako zakładki — testy klikają po nazwie.
+    D2 (asystent): procent sieci = kierunek bardziej obciążony wobec prędkości łącza; bez prędkości — „–”.
+    D3 (asystent): filmy na AMD przez sterownik VA z Mesy (VCN za pośrednikiem), nie przez usługę `filmy` — ADR 0093.
+    D4 (właściciel): wygląd Zasobów — zrzuty „przed / po”.
+
+4. Później
+    filmy kartą na nowszych Intelach (Gen 9+, iris — ten sam sposób co na AMD; ADR 0093 U2); historia sieci dłuższa niż
+    minuta; ruch każdej sesji osobno w panelu sieci.

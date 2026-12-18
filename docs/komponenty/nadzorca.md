@@ -315,6 +315,10 @@ okna zapisu `k1-okno` nad dyskiem testu (numer seryjny „k1test”: części LB
   RAPL (`powercap/intel-rapl:0:K` o nazwie „uncore”) — `energy_uj` z zawinięciem przy `max_energy_range_uj` (plik tylko dla
   root — nadzorca daje Zasobom średnią z sekundy); sesje z działającym pośrednikiem grafiki. Raz w logu: „zasoby: karta
   graficzna — cardN; pobór mocy karty: RAPL uncore”.
+  Od 0.24.0 (`zasoby_siec.c`) także `ZASOBY_SIEC`: suma `statistics/rx_bytes` i `tx_bytes` wszystkich kart z `class/net`
+  bez `lo` (ruch stref idzie gniazdami nadzorcy, więc też jest liczony) → KiB/s (czyste `k1_siec_pomiar.h`, licznik cofnięty
+  = 0), łącze, przez które K1 ma adres (`siec_lacze`, `siec.c`): kabel — `speed` z sysfs, Wi-Fi — prędkość nadawania do
+  punktu dostępu z nl80211 (`NL80211_CMD_GET_STATION`, `wifi_nl_predkosc`). Same liczby: bez nazw kart i adresów.
 - Logi usług: wiersz oczyszczany przez `k1_log_oczysc` (znaki sterujące C0/DEL/C1, błędne UTF-8 → `?`),
   sprawdzany prefiks usługi, limit 20 wierszy/s.
 - Zakończenie usługi → wpis w logu (kod 159 = zabronione wywołanie systemowe) → restart po

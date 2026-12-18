@@ -286,8 +286,17 @@ static void t_cs(void)
     pole32(24, 1);
     EXPECT(spr() == K1_POSR_BLAD_POLE); /* pad */
     o = zgloszenie(0);
-    pole32(o + 16 + 20, 3); /* ip_type UVD: a video engine */
+    pole32(o + 16 + 20, 3); /* ip_type UVD: an old video engine */
     EXPECT(spr() == K1_POSR_BLAD_POLE);
+    static const uint32_t silniki[] = { 0, 1, 2, 6, 7 }; /* GFX, COMPUTE, DMA, VCN_DEC, VCN_ENC (0.24.0, #68) */
+    for (uint32_t t = 0; t < 40; t++) {
+        int jest = 0;
+        for (size_t i = 0; i < sizeof silniki / sizeof silniki[0]; i++)
+            jest |= silniki[i] == t;
+        o = zgloszenie(0);
+        pole32(o + 16 + 20, t);
+        EXPECT(jest ? spr() == 0 : spr() == K1_POSR_BLAD_POLE);
+    }
     o = zgloszenie(0);
     pole32(o + 16 + 4, 1 << 5); /* SECURE */
     EXPECT(spr() == K1_POSR_BLAD_POLE);

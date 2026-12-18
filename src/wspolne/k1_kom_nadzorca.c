@@ -4,6 +4,8 @@
 #include "k1_mapa.h"
 
 #include "k1_bat_arch.h"
+#include "k1_siec.h"
+#include "k1_siec_pomiar.h"
 #include "k1_tpm.h"
 #include "k1_urz_wejscia.h"
 #include "k1_uslugi.h"
@@ -218,6 +220,26 @@ static int miejsce_plikow(int32_t wpis_, int32_t co)
     return co == K1_PLIKI_MIEJSCE || (co == K1_PLIKI_KOSZ && wpis_ == 0) || (co == K1_PLIKI_NAZWA && wpis_ != 0);
 }
 
+/* Zasoby's numbers once a second (nadzorca → Zasoby). */
+static int zasoby(const struct k1_komunikat *k)
+{
+    switch (k->typ) {
+    case K1_KOM_ZASOBY_SYSTEM:
+        return k->obiekt == 0 && w(k->a, 0, 1000) && w(k->b, 0, K1_PAMIEC_MAKS_MIB) && w(k->c, 1, K1_PAMIEC_MAKS_MIB) &&
+               k->b <= k->c && w(k->d, 1, 4096) && k->e >= 0;
+    case K1_KOM_ZASOBY_KARTA:
+        return k->obiekt == 0 && w(k->a, -1, 1000) && w(k->b, -1, K1_KARTA_MHZ_MAKS) && w(k->c, -1, K1_KARTA_MHZ_MAKS) &&
+               w(k->d, -1, K1_MOC_MAKS_MW) && w(k->e, 0, (1 << K1_STREFY_MAKS) - 1);
+    case K1_KOM_ZASOBY_SIEC: /* 0.24.0: KiB/s down, up; the link's Mb/s and kind — none exactly when 0 Mb/s */
+        return k->obiekt == 0 && w(k->a, 0, K1_SIEC_KIBS_MAKS) && w(k->b, 0, K1_SIEC_KIBS_MAKS) &&
+               w(k->c, -1, K1_SIEC_PREDKOSC_MAKS) && w(k->d, 0, K1_SIEC_LACZE_MAKS) &&
+               (k->c == 0) == (k->d == K1_SIEC_LACZE_BRAK) && k->e == 0;
+    default: /* K1_KOM_ZASOBY_USLUGA */
+        return k->obiekt >= 1 && k->obiekt <= K1_PROFIL_MAKS && w(k->a, 0, 1000) && k->b >= 0 && w(k->c, 0, 1) &&
+               zera(k, 3);
+    }
+}
+
 /* Messages of gui, the test program, Zasoby, Ustawienia ↔ nadzorca; 0 also for a type of another group. */
 int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
@@ -249,14 +271,10 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
     case K1_KOM_TEST_GNIAZDO:
         return kier == (k->typ == K1_KOM_TEST_OKNO ? K1_KIER_DO_NADZORCY : K1_KIER_OD_NADZORCY) && k->obiekt == 0 && zera(k, 0);
     case K1_KOM_ZASOBY_SYSTEM:
-        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, 1000) && w(k->b, 0, K1_PAMIEC_MAKS_MIB) &&
-               w(k->c, 1, K1_PAMIEC_MAKS_MIB) && k->b <= k->c && w(k->d, 1, 4096) && k->e >= 0;
     case K1_KOM_ZASOBY_KARTA:
-        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, -1, 1000) && w(k->b, -1, K1_KARTA_MHZ_MAKS) &&
-               w(k->c, -1, K1_KARTA_MHZ_MAKS) && w(k->d, -1, K1_MOC_MAKS_MW) && w(k->e, 0, (1 << K1_STREFY_MAKS) - 1);
+    case K1_KOM_ZASOBY_SIEC:
     case K1_KOM_ZASOBY_USLUGA:
-        return kier == K1_KIER_OD_NADZORCY && k->obiekt >= 1 && k->obiekt <= K1_PROFIL_MAKS && w(k->a, 0, 1000) &&
-               k->b >= 0 && w(k->c, 0, 1) && zera(k, 3);
+        return kier == K1_KIER_OD_NADZORCY && zasoby(k);
     case K1_KOM_BATERIA_POMIAR:
         if (kier != K1_KIER_OD_NADZORCY || k->obiekt != 0 || !w(k->a, 0, 1))
             return 0;

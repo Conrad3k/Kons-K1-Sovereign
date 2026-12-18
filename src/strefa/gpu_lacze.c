@@ -54,6 +54,7 @@ struct czeka { /* a chain whose answer waits for a fence */
 
 static struct {
     int jest;              /* the broker said UMIE: the device offers 3D */
+    int amd;               /* 0.24.0 (#68): the card is AMD's (its video engines decode films in the zone) */
     int budzik;            /* eventfd: the queue was notified, or the end */
     int padl_w_logu;       /* the broker's end is in the log */
     pthread_t watek;
@@ -398,6 +399,11 @@ int gpu_lacze_jest(void)
     return gl.jest;
 }
 
+int gpu_lacze_amd(void)
+{
+    return gl.jest && gl.amd;
+}
+
 uint32_t gpu_lacze_capsety(void)
 {
     return gl.jest ? most_capsety(&gl.m) : 0;
@@ -518,6 +524,7 @@ int gpu_lacze_start(void)
         most_filmy(&gl.m, &filmy);
     if (pthread_create(&gl.watek, NULL, watek, NULL) != 0)
         return -1;
+    gl.amd = k.b == K1_POSR_RODZINA_AMDGPU;
     gl.jest = 1;
     k1_log(TAG, "szybka grafika: most do karty %s 0x%04x (rewizja %d) — virtio-gpu z kontekstami DRM",
            k.b == K1_POSR_RODZINA_AMDGPU ? "AMD" : "Intel", (unsigned)k.c, k.d);

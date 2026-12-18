@@ -301,6 +301,17 @@ z `gpu_busy_percent`, taktowanie z `pp_dpm_sclk`, pobór mocy karty nieznany —
 „Żadna sesja nie rysuje teraz kartą.”. Bez karty i915 ani amdgpu (QEMU, inna karta) albo bez RAPL: „Ta karta graficzna nie podaje
 swojego obciążenia” / „Pobór mocy nieznany…”. Log: „zakładki: x,y i x,y” (raz), „zakładka: …” przy przełączeniu,
 „karta: obciążenie …‰, taktowanie … z … MHz, moc karty … mW…” (raz).
+0.24.0 (życzenie właściciela z 2026-12-18): zamiast dwóch zakładek — z lewej kolumna **plakietek Zasobów**: Procesor,
+Pamięć, Sieć, Karta graficzna i Bateria (tylko gdy jest bateria); na plakietce tylko procent (procesor, pamięć, wykorzystanie
+łącza, obciążenie karty, naładowanie; „–”, gdy nieznany). Wybrana plakietka mówi wiersz więcej (rdzenie, „3,2 GB z 7,6 GB”,
+łącze, taktowanie, stan baterii), a z prawej jej **panel**: Procesor — wykres i usługi; Pamięć — wykres, sesje i usługi; Sieć
+(`siec.c`, z `ZASOBY_SIEC`) — wykres pobierania (kolor akcentu) i wysyłania (szara linia) z ostatniej minuty, skala 1, 2 albo
+5 × 10ⁿ od 64 KB/s, łącze („Kabel, 1000 Mb/s”, „Wi-Fi, 866 Mb/s”, „Brak połączenia”) i wykorzystanie łącza (kierunek bardziej
+obciążony wobec prędkości łącza; nieznane, gdy łącze nie podaje prędkości) — cały ruch K1, także sesji; Karta graficzna —
+jak wyżej; Bateria — pasek naładowania, stan, pobór mocy, czas. Czas pracy systemu pod plakietkami. Plakietki to jedna tabela
+(`K1_PLAKIETKI`, `plakietki.c`); wykresy wspólne (`wykres.c`), procesor, pamięć i bateria w `system.c`. Okno 772 × 500.
+Log: „plakietka: <nazwa>” przy wyborze, „sieć: pobieranie … KiB/s, wysyłanie … KiB/s, łącze … Mb/s (kabel)” (raz);
+plakietki są w opisie ekranu jako zakładki (`q.klik_w("Zasoby", "Sieć", "zakladka")`).
 
 ### Pliki
 (0.8.0, ADR 0029, `src/aplikacje/pliki/`, UID 206) — pliki i foldery użytkownika, jak w Windows: z lewej
@@ -510,7 +521,8 @@ własne pliki i pliki dane przez użytkownika (tabela praw w skarbcu), `DOK_WYBI
 zegara; `SKARB_CZYTAJ`, `SKARB_ZAPISZ`). Zasoby: fd 4 —
 kanał od nadzorcy (`ZASOBY_SYSTEM`, `ZASOBY_USLUGA`, od 0.6.3 `BATERIA_POMIAR` (do 0.11.8 `ZASOBY_BATERIA`), od 0.10.10 `ZASOBY_KARTA`: a = obciążenie
 karty ‰, b = taktowanie MHz, c = najwyższe MHz, d = pobór mocy karty mW — każde −1, gdy nieznane; e = bity sesji rysujących
-kartą), aplikacja nie może do niego pisać.
+kartą; od 0.24.0 `ZASOBY_SIEC`: a = pobieranie KiB/s, b = wysyłanie KiB/s, c = prędkość łącza Mb/s — 0 bez połączenia,
+−1 nieznana —, d = rodzaj łącza `K1_SIEC_LACZE_*`: brak dokładnie przy c = 0, kabel, Wi-Fi), aplikacja nie może do niego pisać.
 Ustawienia: lista trybów ekranu (`K1_KOM_TRYB`) dostaje tylko ona; od 0.5.5 fd 4 — kanał od nadzorcy
 (`BATERIA`, `BATERIA_HIST`: do 16 próbek po 1 bajcie w komunikacie), jednokierunkowy, nadawca UID 0; od 0.9.0 ten sam
 kanał: `SIEC_STAN`, `SIEC_KARTA`, `SIEC_SZCZEGOLY`, `SIEC_STEROWNIK`, `SIEC_ADRESY` (sekcja Sieć; `komponenty/siec.md`; od 0.18.0

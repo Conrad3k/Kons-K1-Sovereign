@@ -203,6 +203,34 @@ static void ref_box(uint32_t *px, int32_t W, int32_t H, float x, float y, float 
         }
 }
 
+/* 0.24.0 (#71): a triangle — the same colour everywhere inside (no stripes of rows), soft only along the edges, nothing
+ * outside; either winding; in a scale too. */
+static void t_trojkat(void)
+{
+    static uint32_t px[48 * 48];
+    struct k1_obraz o = { px, 48, 48, 48 };
+    for (int nawijanie = 0; nawijanie < 2; nawijanie++) {
+        int pelne = 0, czesciowe = 0, zle = 0;
+        k1_wyczysc(&o, 0);
+        if (nawijanie == 0)
+            k1_trojkat(&o, 10, 6, 10, 40, 38, 23, 0xffffffffu);
+        else
+            k1_trojkat(&o, 38, 23, 10, 40, 10, 6, 0xffffffffu);
+        for (int y = 0; y < 48; y++)
+            for (int x = 0; x < 48; x++) {
+                uint32_t a = px[y * 48 + x] >> 24;
+                pelne += a == 255;
+                czesciowe += a > 0 && a < 255;
+                zle += a > 0 && (x < 9 || x > 39 || y < 5 || y > 41);
+            }
+        EXPECT(px[23 * 48 + 20] == 0xffffffffu && px[12 * 48 + 12] == 0xffffffffu); /* inside: whole */
+        EXPECT(px[23 * 48 + 5] == 0 && px[4 * 48 + 20] == 0);                        /* outside: nothing */
+        EXPECT(zle == 0 && pelne > 350 && czesciowe > 20 && czesciowe < 140);        /* the edges only are soft */
+        for (int y = 10; y < 36; y++)                                                  /* a column inside: no stripes */
+            EXPECT(px[y * 48 + 14] == 0xffffffffu);
+    }
+}
+
 static void t_zaokraglone(void)
 {
     static uint32_t a[97 * 61], b[97 * 61];
@@ -529,6 +557,7 @@ int main(void)
     t_utf8();
     t_rysowanie();
     t_zaokraglone();
+    t_trojkat();
     t_okno();
     t_wycinek();
     t_skala();

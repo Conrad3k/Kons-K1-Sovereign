@@ -308,6 +308,22 @@ int siec_przewodowe(struct siec_karta *t, int maks)
     return i;
 }
 
+/* 0.24.0 (Zasoby): the link K1 is connected through (a card with an address): its speed in Mb/s — a cable's from sysfs,
+ * Wi-Fi's from nl80211 —, -1 unknown, 0 not connected; *wifi: 1 when it is the Wi-Fi card. */
+int siec_lacze(int *wifi)
+{
+    const struct karta *k;
+    *wifi = 0;
+    if (aktywna == 0 || !z_adresem)
+        return 0;
+    if (aktywna_wifi) {
+        *wifi = 1;
+        return wifi_nl_predkosc(aktywna);
+    }
+    k = karta_nr(aktywna);
+    return k != NULL && k->predkosc > 0 ? k->predkosc : -1;
+}
+
 /* The state on the top bar; *od = connected since (k1_teraz), 0 when not connected. */
 int siec_stan(double *od)
 {

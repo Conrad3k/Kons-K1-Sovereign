@@ -397,6 +397,7 @@ struct siec_karta {
 };
 int siec_przewodowe(struct siec_karta *t, int maks); /* the wired cards nadzorca uses */
 int siec_stan(double *od);                           /* K1_SIEC_*; *od: connected since (k1_teraz) or 0 */
+int siec_lacze(int *wifi); /* 0.24.0 (Zasoby): Mb/s of the link K1 is connected through: 0 none, -1 unknown */
 int siec_dla_stref(uint32_t *nasz, int *prefiks, uint32_t *router, uint32_t *dns); /* 1: K1 has an address (0.10.0) */
 /* siec_stan.c — the network for gui (the top bar) and Ustawienia → Sieć (0.9.0 step 7) */
 void siec_stan_karty(void);          /* the cards changed (or a look at them): the PCI list again */
@@ -418,6 +419,7 @@ extern int wifi_nl;           /* the kernel's notices of the "scan" group (main.
 int wifi_nl_otworz(void);
 int wifi_nl_stacja(int nr);   /* 1: a Wi-Fi card that joins networks */
 int wifi_nl_szukaj(int nr);
+int wifi_nl_predkosc(int nr); /* 0.24.0 (Zasoby): Mb/s of the link to the joined network, -1 unknown */
 struct wifi_zdarzenia {
     int koniec_szukania; /* the look finished (or was aborted) */
     int polaczenie;      /* joining ended: 0 joined, the router's status code > 0; -1 no notice */
@@ -516,6 +518,7 @@ uint32_t posrednik_limit_mib(void);         /* 0.20.0 (G2): a zone's card buffer
 int32_t posrednik_pamiec_mib(int nr);       /* T14: its broker's memory, MiB */
 int posrednik_dziala(int nr);               /* 0.10.9 step 6: zone nr's broker runs (the mark on its frame) */
 int posrednik_karta_umie(void);
+void raport_sieci(int kanal); /* zasoby_siec.c (0.24.0): ZASOBY_SIEC to Zasoby */
 void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby */             /* the question said: the card serves fast graphics */
 
 /* rozruch.c — A/B after a start (0.7.0, ADR 0022) */

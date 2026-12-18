@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE (0.10.9 — 0.16.5); PRZETESTOWANE na hoście i w QEMU z silnikiem testowym (CI nie ma karty Intela ani Radeona); na sprzęcie sprawdza właściciel (IdeaPad — Intel, Zephyrus — Radeon; X230 szybkiej grafiki nie ma) |
 | **Czym jest ten dokument** | przewodnik po całości: od programu w strefie do płaszczyzny ekranu. Szczegóły każdej części są w jej opisie: `docs/komponenty/posrednik.md` (pośrednik grafiki), `docs/komponenty/strefa.md` („Szybka grafika”, „Filmy kartą”, „Sterownik VA strefy”), `docs/komponenty/filmy.md` (dekoder filmów), `docs/komponenty/ekran.md` (warstwa karty) |
-| **Decyzje** | ADR 0049 (most native context, dekoder filmów, pośrednik), ADR 0051 (bufor karty jako obraz okna, warstwa karty), ADR 0063 (filmy kartą w strefie), ADR 0079 (karty AMD), ADR 0080 (karta ekranu dla stref, węzeł render dla programu sesji, warstwa na amdgpu) |
+| **Decyzje** | ADR 0049 (most native context, dekoder filmów, pośrednik), ADR 0051 (bufor karty jako obraz okna, warstwa karty), ADR 0063 (filmy kartą w strefie), ADR 0079 (karty AMD), ADR 0080 (karta ekranu dla stref, węzeł render dla programu sesji, warstwa na amdgpu), ADR 0093 (filmy kartą AMD, przegląd całej drogi) |
 | **Ryzyka** | `docs/RYZYKA.md` R100 (i915 w zasięgu strefy), R128 (amdgpu w zasięgu strefy) |
 
 ## Po co i dlaczego tak
@@ -69,6 +69,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   WebRender na karcie, `gfx.webrender.all`, `gfx.canvas.accelerated` (+ `.force-enabled`), `webgl.force-enabled` — strefa
   nie ma szyny PCI, więc lista blokad Firefoksa nie widzi karty i bez wymuszenia trzymałaby rysowanie na procesorze.
   Z filmami kartą (`k1.filmy=1`): dekodowanie VA-API włączone, VP9 i AV1 w MSE wyłączone (strony wysyłają H.264).
+  Z kartą AMD (`k1.filmy=2`, od 0.24.0): `LIBVA_DRIVER_NAME=radeonsi`, VA-API włączone, VP9 i AV1 zostają (ADR 0093).
 - **Kompozytor strefy** (`src/strefa/kompozytor/`): przyjmuje bufory karty przez `zwp_linux_dmabuf_v1` w wersji 4
   (`dmabuf.c`; tylko liniowe XRGB8888 i ARGB8888, tylko z `K1_GRAFIKA=1`), czeka, aż karta skończy (`VIRTGPU_WAIT`) —
   od 0.20.11 dopiero wtedy, gdy procesor ma czytać bufor (ADR 0088; na wyświetlaczu czeka jądro strefy samo),
@@ -164,7 +165,12 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 - VMM (`gpu_filmy.c`, `filmy_lacze.c`) sprawdza polecenia pole po polu i przy pierwszym filmie prosi nadzorcę o **dekoder
   filmów strefy** (UID 400 + nr, `src/filmy/`, libva + i965 statycznie, tylko karty i915). Klatki NV12 trafiają prosto do
   bufora karty strefy (z pośrednika), więc film nie przechodzi przez procesor.
-- Na Radeonie filmy rozpakowuje procesor strefy (dekoder AMD — „Później”).
+- **Na Radeonie (od 0.24.0, ADR 0093)** filmy nie idą przez dekoder filmów K1: sterownik VA radeonsi z naszej Mesy
+  (`radeonsi_drv_video.so`, `-Dgallium-va=enabled`; H.264, H.265, VP9, AV1) wysyła paczki pracy na silniki wideo karty
+  (VCN) **tym samym mostem native context** co rysowanie — pośrednik przepuszcza w kawałku IB silniki z tabeli
+  `K1_POSR_AMD_IP_DOZWOLONE` (GFX, obliczenia, SDMA, `VCN_DEC`, `VCN_ENC`; nigdy UVD/VCE z adresami fizycznymi). VMM daje
+  gościowi `k1.filmy=2` (`gpu_lacze_amd`), przeglądarka — `LIBVA_DRIVER_NAME=radeonsi`.
+- Nowsze karty Intela (od ok. 10. generacji) — filmy procesorem (i965 ich nie zna; ADR 0093 U2, „Później”).
 
 ## Przełącznik i ustawienia
 - **„Szybka grafika i filmy”** — przy każdej sesji przeglądarki (Ustawienia → Przeglądarka, `przegladarka.c`) i każdej
@@ -214,7 +220,7 @@ Z audytów 0.15.5 i 0.16.5 — każde sprawdzone w źródłach jądra 7.x, Mesy 
 - z propozycji uproszczenia mostu (ADR 0088, odłożone): pierścień poleceń w pamięci wspólnej zamiast `SUBMIT_3D`,
   powiadomienia kolejki mostu prosto do pośrednika, większa kolejka i 16 kontekstów gościa, leniwe wydawanie dma-bufów,
   rezerwa GTT dla buforów bez miejsca w VRAM;
-- filmy kartą na Radeonie (dekoder VA dla amdgpu);
+- filmy kartą na nowszych kartach Intela (i965 ich nie zna — iHD albo Vulkan Video w dekoderze filmów; ADR 0093 U2);
 - „opakowanie” (R100): lista numerów ioctl w seccomp zamiast całego typu DRM, limit czasu pracy karty na strefę,
   czyszczenie przestrzeni adresów po kontekście gościa (amdgpu), długi fuzzing.
 

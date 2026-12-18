@@ -799,8 +799,13 @@ enum k1_komunikat_typ {
     K1_KOM_PODSWIETLENIE = 273,    /* nadzorca → ekran (K1_KIER_STEROWANIE): obiekt=0, a=the backlight's highest level
                                     * 1..K1_PODSW_MAKS, b=its level now 0..a, c..e=0; + 1 fd: the backlight's "brightness"
                                     * file, opened for writing only (ekran writes a level as decimal text) */
+    /* 0.24.0: the network in Zasoby (k1_siec_pomiar.h) */
+    K1_KOM_ZASOBY_SIEC = 274,      /* nadzorca → Zasoby, once a second: obiekt=0, a=received KiB/s, b=sent KiB/s (all the
+                                    * cards but loopback; 0..K1_SIEC_KIBS_MAKS), c=the link's speed Mb/s of the card K1 is
+                                    * connected through (0: not connected, -1: unknown, ≤ K1_SIEC_PREDKOSC_MAKS),
+                                    * d=K1_SIEC_LACZE_* (BRAK exactly when c=0), e=0 */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_PODSWIETLENIE /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_ZASOBY_SIEC /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -1124,7 +1129,9 @@ enum { K1_WPIS_NIC = 0, K1_WPIS_ZAPISANY = 1, K1_WPIS_BRAK = 2 }; /* BRAK: no UE
 #define K1_AKT_FL_ZWLOKA 32    /* 0.13.0 (ADR 0056, D1: A): c is downloaded and waits out the 20 minutes (K1_OGL_ZWLOKA) */
 #define K1_AKT_FL_BETA 64      /* 0.22.0 step 4 (ADR 0090): K1 listens to the Beta branch — b and c are Beta versions */
 #define K1_AKT_FL_WERSJA_BETA 128 /* 0.22.0 step 4: the version that runs (a) is a Beta build ("0.22.3 BETA") */
-#define K1_AKT_FL_MAKS 255
+#define K1_AKT_FL_SPRAWDZA 256 /* 0.24.0 (#70): nadzorca has not read the disk's state yet (the first look after the start
+                                * runs) — the windows say "Sprawdzam…", not the way through a stick */
+#define K1_AKT_FL_MAKS 511
 /* 0.13.0 step 2 (ADR 0057): OCHRONA — the TPM and what it found */
 enum { K1_OCHR_STAN = 1, K1_OCHR_MOJE_DANE = 2, K1_OCHR_TEST = 3,
        /* 0.13.0 step 3 (ADR 0058): the rescue mode — nadzorca → the rescue screen (logowanie, fd 5): RATUNEK b=this version,
