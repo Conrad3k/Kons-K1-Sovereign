@@ -277,6 +277,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     seg = rodzaj == K1_WSK_WYJSCIE ? -1 : k1_segment_trafienie(TRESC_X, seg_y(), w, SEG_H, n, x, y);
     if (sekcja == S_DZWIEK && dzwiek_wskaznik(rodzaj, nav < 0 ? x : -1, y, przycisk))
         k1_apl_odswiez(&apl);
+    if (sekcja == S_EKRAN && ekran_wskaznik(rodzaj, nav < 0 ? x : -1, y, przycisk))
+        k1_apl_odswiez(&apl);
     if (sekcja == S_APLIKACJE && aplikacje_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
         k1_apl_odswiez(&apl);
     if (sekcja == S_MIEJSCE && miejsce_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))

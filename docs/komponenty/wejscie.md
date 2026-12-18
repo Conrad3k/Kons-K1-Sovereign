@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | PRZETESTOWANE (0.2, 0.3) — `scripts/test-m4.sh` (mysz i klawiatura przez monitor QEMU; do 0.10.0 `test-m2.sh`), `scripts/test-m5.sh` (USB), klatka: testy w systemie. Kółko (0.10.0 krok 4): PRZETESTOWANE w QEMU (`test-pendrive.sh`, `test-strefa.sh`); touchpad: ZAIMPLEMENTOWANE, test na hoście (`test_touchpad`) — QEMU nie udaje touchpada, sprawdza właściciel na X230 i IdeaPadzie; gładziki I2C i dłoń (0.14.8 krok 4): ZAIMPLEMENTOWANE, `test_touchpad` z zapisem zdarzeń jak z hid-multitouch — sprawdza właściciel na Zephyrusie |
+| **Status** | PRZETESTOWANE (0.2, 0.3) — `scripts/test-m4.sh` (mysz i klawiatura przez monitor QEMU), `scripts/test-m5.sh` (USB), klatka: testy w systemie. Kółko (0.10.0 krok 4): PRZETESTOWANE w QEMU (`test-pendrive.sh`, `test-strefa.sh`); touchpad: ZAIMPLEMENTOWANE, test na hoście (`test_touchpad`) — QEMU nie udaje touchpada, sprawdza właściciel na X230 i IdeaPadzie; gładziki I2C i dłoń (0.14.8 krok 4): ZAIMPLEMENTOWANE, `test_touchpad` z zapisem zdarzeń jak z hid-multitouch — sprawdza właściciel na Zephyrusie |
 | **Kod** | `src/wejscie/main.c` (urządzenia, klawiatura, mysz, kółko), `src/wejscie/touchpad.c` (touchpad — czysty, bez wywołań systemu), protokół `src/wspolne/k1_zdarzenie.h` |
 | **Decyzje** | ADR 0006, ADR 0007 (klatka, kanał) |
 
@@ -66,6 +66,9 @@ nadzorca i przekazuje jako fd 4, 5, … — wejscie samo niczego nie otwiera.
   podaje klawisze producenta klawiatury ASUS jako osobne urządzenie). X230 i IdeaPad: klawisze głośności idą
   przez klawiaturę (atkbd) — do sprawdzenia w logu na sprzęcie; sterowników platformy (thinkpad_acpi, ideapad-laptop)
   jądro K1 nie ma.
+  Od 0.23.0 (ADR 0092) tak samo **klawisze jasności** (`KEY_BRIGHTNESSUP` i `KEY_BRIGHTNESSDOWN` — np. „Video Bus”
+  sterownika ACPI video): urządzenie z samymi klawiszami głośności i jasności zostaje, przechodzą z niego tylko te klawisze
+  (log: „klawisze jasności”, „klawisze głośności i jasności”); ekran daje je tylko sobie (`ekran.md`, „Jasność ekranu”).
 - Wyjście: fd 3 — kanał `SOCK_SEQPACKET` do ekranu (ekran sprawdza, że nadawca ma UID 100):
   `K1_ZD_KLAWISZ`, `K1_ZD_RUCH`, `K1_ZD_PRZYCISK`, `K1_ZD_PRZEWIJANIE` (0.10.0: `kod` = źródło, `dx`, `dy` w 1/120
   ząbka, |d| ≤ `K1_ZD_PRZEWIN_MAX`, nie oba 0). Gdy ekran nie nadąża — zdarzenia są pomijane

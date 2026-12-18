@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | PRZETESTOWANE (0.2–0.4) — `scripts/test-m4.sh` (zrzuty), testy w systemie (klatka, złośliwe IPC, restart) |
-| **Kod** | `src/ekran/main.c` (start, kanał sterujący, pętla, zmiana trybu), `scena.c` (składanie, wyjście), `okna.c` (klienci, okna, fokus, komunikaty), `pelny.c` (pełny ekran okna strefy, 0.11.0), `powierzchnie.c` (pamięć, nowa powierzchnia, zatwierdzanie; 0.9.0; od 0.10.5 krok 4 zamiana powierzchni okna strefy w nowym rozmiarze), `rozmiar.c` (0.10.5 krok 4: zmiana rozmiaru i maksymalizacja okna strefy, obszar roboczy, zapamiętany rozmiar sesji), `wskaznik.c` (mysz, klawiatura), `zabezpieczenia.c` (Ctrl+Alt+Del i ekran zabezpieczeń, 0.13.0 krok 6), `drm.c` (KMS, lista trybów), renderer `src/grafika/k1_grafika.c`, protokoły `src/wspolne/k1_zdarzenie.c`, `k1_komunikat.c` |
+| **Kod** | `src/ekran/main.c` (start, kanał sterujący, pętla, zmiana trybu), `scena.c` (składanie, wyjście), `okna.c` (klienci, okna, fokus, komunikaty), `pelny.c` (pełny ekran okna strefy, 0.11.0), `powierzchnie.c` (pamięć, nowa powierzchnia, zatwierdzanie; 0.9.0; od 0.10.5 krok 4 zamiana powierzchni okna strefy w nowym rozmiarze), `rozmiar.c` (0.10.5 krok 4: zmiana rozmiaru i maksymalizacja okna strefy, obszar roboczy, zapamiętany rozmiar sesji), `wskaznik.c` (mysz, klawiatura), `jasnosc.c` (jasność ekranu, 0.23.0), `zabezpieczenia.c` (Ctrl+Alt+Del i ekran zabezpieczeń, 0.13.0 krok 6), `drm.c` (KMS, lista trybów), renderer `src/grafika/k1_grafika.c`, protokoły `src/wspolne/k1_zdarzenie.c`, `k1_komunikat.c` |
 | **Decyzje** | ADR 0006, ADR 0007 (klatka, kanały), ADR 0008 (okna), ADR 0010 (simpledrm), ADR 0012 (przegląd, tryby); wygląd: `docs/WYGLAD.md` |
 
 ## Cel
@@ -80,7 +80,7 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   zmianie skali — `witaj()` w `main.c`); nikt jej nie ustawia (`USTAW` odrzucone). Wybór użytkownika to `K1_UST_SKALA`
   (0 = automatycznie albo 75…150 %, tylko od Ustawień; od kroku 8 zapisany w skarbcu). Obowiązuje wybór albo — przy 0 —
   skala automatyczna, ale krok, przy którym ekran w pikselach interfejsu ma mniej niż 1024 × 640 (`k1_skala_miesci`,
-  `k1_skala.h`), schodzi o 25 % niżej, aż się zmieści (log „skala interfejsu: 100 % (wybrana 125 % nie mieści się na
+  `src/wspolne/k1_skala_auto.h`), schodzi o 25 % niżej, aż się zmieści (log „skala interfejsu: 100 % (wybrana 125 % nie mieści się na
   ekranie 1024x768)”); po zmianie trybu ekran liczy ją od nowa (`przestaw_tryb`, jeden `WITAJ` na tryb i skalę). Nowy
   wybór → `skala_przestaw()`: nowa skala obowiązująca, okna aplikacji K1 oznaczone `po_skali` (jedna zamiana powierzchni
   w dowolnym rozmiarze, `powierzchnie.c`) i `WITAJ` od nowa dla wszystkich klientów poza `wejscie`. Okna, rysunek
@@ -140,8 +140,9 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `ZAMKNIJ_OKNO` | powłoka → ekran | tylko powłoka | `obiekt` = numer okna: ekran prosi aplikację o zamknięcie (0.7.5, „Zamknij okno” na dolnym pasku) |
 | `STREFA_DZWIEK` (0.12.0 krok 3, D6: A) | powłoka → ekran | tylko powłoka | `obiekt` = 0, `a` = strefa 1…`K1_STREFY_MAKS`, `b` = 1 jej sesja gra, `c` = 1 wyciszona, `d` = 1 słucha mikrofonu, `e` = 1 jej mikrofon wyciszony (0.13.5 krok 2); ekran rysuje głośnik na pasku okna tej strefy, póki `b` = 1, i znak mikrofonu, póki `d` = 1 (`strefy_dzwiek.c`) |
 | `STREFA_WYCISZ` (0.12.0 krok 3) | ekran → powłoka | ekran | `obiekt` = 0, `a` = strefa, `b` = 0 — użytkownik kliknął głośnik na pasku okna sesji: powłoka wycisza sesję albo pozwala jej znów grać (usługa dźwięku, `DZWIEK_GLOSNOSC` d = strefa); `b` = 1 (0.13.5 krok 2) — znak mikrofonu: powłoka wycisza mikrofon tej sesji albo go przywraca (`DZWIEK_MIKROFON` SESJA) |
+| `PODSWIETLENIE` (0.23.0, ADR 0092) | nadzorca → ekran (kanał sterujący) | tylko nadzorca | podświetlenie ekranu: `obiekt` = 0, `a` = najwyższy poziom 1…`K1_PODSW_MAKS`, `b` = poziom teraz 0…`a`, reszta 0; + plik `brightness` podświetlenia otwarty tylko do zapisu. Ekran pisze tam poziom tekstem dziesiętnym (`jasnosc.c`); bez podświetlenia (monitor, maszyna wirtualna) komunikatu nie ma — `K1_UST_JASNOSC` = 0 |
 | `GLOSNOSC_POKAZ` (0.12.0 krok 2, D4: A) | powłoka → ekran | tylko powłoka | po klawiszu głośności: `obiekt` = 0, `a` = głośność 0…100, `b` = 1 wyciszone, `c` = wyjście `K1_DZW_WYJSCIE_*` (BRAK: komputer bez karty — wtedy `a` = `b` = 0). Ekran pokazuje na 1,5 s **pigułkę głośności** (`glosnosc.c`) |
-| `USTAW` | Ustawienia → ekran | Ustawienia; klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150 |
+| `USTAW` | Ustawienia → ekran | Ustawienia; klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150; `K1_UST_JASNOSC` (0.23.0) — 5…100 %, także od powłoki (okienko „Jasność”), odrzucone bez podświetlenia; ekran pisze ją do podświetlenia i nie zapisuje w skarbcu |
 | `TAPETA_ZDJECIE` | Pliki, Podgląd → ekran | tabela nadawców (`zdjecie.c`) | zdjęcie na tapetę (0.8.0): szerokość, wysokość; + memfd z pikselami od dekodera |
 | `WITAJ` | ekran → klient | — | rozmiar ekranu w pikselach ekranu, rola, aplikacja, odświeżanie trybu w Hz (e, od 0.20.11 — EDID strefy, ADR 0088; 0 nieznane); ponownie po zmianie rozdzielczości i po zmianie skali (0.21.0); zawsze tuż po `USTAWIENIE` `K1_UST_SKALA_EKRANU` |
 | `WSKAZNIK` | ekran → klient | — | mysz nad powierzchnią klienta (0 = poza nią): x, y, ruch / przycisk, który przycisk, e = wciśnięte Shift / Ctrl / Alt / AltGr (`K1_MOD_*`, 0.8.2 krok 6: Ctrl+klik i Shift+klik w Plikach) |
@@ -153,7 +154,7 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `ZAMKNIJ` | ekran → aplikacja | — | zamknij to okno — jak przycisk × (0.7.5; Notatki najpierw zapisują) |
 | `ROZMIAR` (0.10.5 krok 4) | ekran → strefa (VMM) | — | nowy rozmiar obrazu okna strefy po geście użytkownika na ramce K1: `a` = szerokość `K1_OKNO_MIN_SZER`…`K1_POW_MAKS_BOK` (do 0.11.0 wielokrotność 8; od 0.11.0 dowolna — tryb gościa z EDID od VMM), `b` = wysokość `K1_OKNO_MIN_WYS`…`K1_POW_MAKS_BOK`, `c` = `K1_ROZMIAR_*`: 0 zwykłe, 1 zmaksymalizowane, 2 pełny ekran (0.11.0: cały ekran, bez ramki K1), reszta 0; strefa odpowiada `POWIERZCHNIA` z `e` = 1 dokładnie w tym rozmiarze. VMM, którego gość jest w pełnym ekranie, a dostaje `c` ≠ 2, mówi gościowi „pelny 0” (K1 zakończył pełny ekran) |
 | `OKNO` | ekran → powłoka | — | okno aplikacji powstało / zmieniło stan / zniknęło (dolny pasek); okno strefy (0.10.0): `a` = 0, `c` = numer strefy |
-| `USTAWIENIE` | ekran → wszyscy | — | nowa wartość ustawienia (motyw, tapeta, mysz, sekundy, rozdzielczość, czy jest zdjęcie na tapetę, domyślne aplikacje; od 0.21.0 wybór skali `K1_UST_SKALA`, skala obowiązująca `K1_UST_SKALA_EKRANU` — ta tylko od ekranu, tuż przed `WITAJ` — i skala automatyczna `K1_UST_SKALA_AUTO`) |
+| `USTAWIENIE` | ekran → wszyscy | — | nowa wartość ustawienia (motyw, tapeta, mysz, sekundy, rozdzielczość, czy jest zdjęcie na tapetę, domyślne aplikacje; od 0.21.0 wybór skali `K1_UST_SKALA`, skala obowiązująca `K1_UST_SKALA_EKRANU` — ta tylko od ekranu, tuż przed `WITAJ` — i skala automatyczna `K1_UST_SKALA_AUTO`; od 0.23.0 jasność `K1_UST_JASNOSC` — 0 = ekran bez podświetlenia) |
 | `TRYB` | ekran → Ustawienia | — | jeden z trybów ekranu (rozmiar, Hz, czy zalecany) |
 | `OPIS` (0.10.2 krok 2, ADR 0045) | klient → ekran, tylko gdy `K1_UST_OPIS` = 1 | memfd (`k1_opis.h`) | elementy jednej powierzchni (obiekt), `a` = liczba rekordów 0…`K1_OPIS_MAKS`, w pikselach ekranu (0.21.0: przybornik przelicza); sprawdzane pole po polu (rodzaj, stan, prostokąt w powierzchni — w nowym rozmiarze, gdy zamiana powierzchni czeka na zatwierdzenie, nazwa UTF-8 bez znaków sterujących); bez włączonego opisu — odrzucone |
 | `OPIS_PYTANIE` | klient roli `TEST` → ekran | — | co jest na ekranie? Od innej roli — odrzucone |
@@ -274,6 +275,20 @@ strefy. Powłoka zmienia głośność K1 (usługa dźwięku) i wysyła `GLOSNOSC
 nad każdym oknem i panelem, także nad pełnym ekranem przeglądarki (pod nim są panele gui), i strefa jej nie zasłoni (przy
 pigułce okno strefy nie idzie na warstwę karty — `warstwa.c`). Opis ekranu: panel „Pigułka głośności” z elementem
 „Głośność” (`K1_EL_ZMIENNE`, wybrany = wyciszone). Log: „pigułka głośności: P%[, wyciszone | (brak karty)]”.
+
+## Jasność ekranu (0.23.0, ADR 0092)
+Podświetlenie ekranu należy do ekranu, jak obraz. Nadzorca przy starcie ekranu wybiera podświetlenie (`class/backlight`:
+najpierw „firmware” — ACPI, potem „platform”, potem „raw” — karta; przy remisie mniejsza nazwa; czysta reguła
+`k1_podsw_lepszy`, `src/wspolne/k1_jasnosc.c`), otwiera jego plik `brightness` do zapisu (sysfs jest dla wszystkich tylko do
+odczytu — nadzorca robi zapisywalną kopię samego montowania, bez katalogu, na czas otwarcia; `src/nadzorca/jasnosc.c`) i daje
+go ekranowi komunikatem `PODSWIETLENIE`. Ekran (`jasnosc.c`) trzyma jasność jako ustawienie `K1_UST_JASNOSC` (5…100 %;
+najniżej 5 % — nigdy ciemny ekran) i rozsyła je wszystkim; nie zapisuje jej (ekran startuje z jasnością od firmware). Zmieniają
+ją: Ustawienia → Ekran (suwak), okienko „Jasność” powłoki (słońce na górnym pasku) — oba `USTAW` — i **klawisze jasności**
+(`KEY_BRIGHTNESSUP`/`DOWN`, `wskaznik.c`): krok do następnych 10 %, nigdy do okna z fokusem; po klawiszu ekran pokazuje na
+1,5 s pigułkę jak przy głośności, ze słońcem (`glosnosc.c`; opis ekranu: „Pigułka jasności” z elementem „Jasność”). Jądro przy
+klawiszach samo jasności nie zmienia (`video.brightness_switch_enabled=0`, `docs/komponenty/jadro.md`). Logi: „jasność:
+podświetlenie (N poziomów), teraz P %”, „jasność: P %”, „pigułka jasności: P%”. Test: `scripts/test-jasnosc.sh` (dysk-znak
+„k1-test-opis-jasnosc” — nadzorca daje wtedy ekranowi memfd zamiast podświetlenia, którego QEMU nie ma).
 
 ## Głośnik na pasku sesji (0.12.0 krok 3, decyzja właściciela D6: A)
 Póki sesja przeglądarki gra (powłoka mówi `STREFA_DZWIEK` — wie od usługi dźwięku, nigdy od strefy), na pasku jej okna

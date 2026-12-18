@@ -48,6 +48,8 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return k1_skala_jest(wartosc);
     case K1_UST_SKALA_AUTO: /* 0.21.0 step 8: a step of K1_SKALE, never below 100 % (k1_skala_auto) */
         return k1_skala_jest(wartosc) && wartosc >= 100;
+    case K1_UST_JASNOSC: /* 0.23.0: 0 = no backlight */
+        return wartosc == 0 || w(wartosc, K1_JASNOSC_MIN, 100);
     default: /* the default application of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }
@@ -125,12 +127,13 @@ static int miedzy_oknami(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     }
 }
 
-/* USTAW: what ekran says of itself (a photo kept, a test client, the scale in force and the automatic one) nobody
- * sets. */
+/* USTAW: what ekran says of itself (a photo kept, a test client, the scale in force and the automatic one, no
+ * backlight) nobody sets. */
 static int ustaw(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
     return kier == K1_KIER_DO_EKRANU && k->obiekt == 0 && k->a != K1_UST_ZDJECIE && k->a != K1_UST_OPIS &&
-           k->a != K1_UST_SKALA_EKRANU && k->a != K1_UST_SKALA_AUTO && k1_ustawienie_poprawne(k->a, k->b) && zera(k, 2);
+           k->a != K1_UST_SKALA_EKRANU && k->a != K1_UST_SKALA_AUTO && (k->a != K1_UST_JASNOSC || k->b != 0) &&
+           k1_ustawienie_poprawne(k->a, k->b) && zera(k, 2);
 }
 
 /* Messages of ekran and its clients (ADR 0008); 0 also for a type of another group. */

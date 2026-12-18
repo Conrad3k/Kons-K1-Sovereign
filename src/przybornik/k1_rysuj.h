@@ -62,5 +62,9 @@ void k1_ikona_w_kole(struct k1_obraz *o, enum k1_ikona ik, float x, float y, flo
 /* The battery symbol over the wallpaper (top bar, password screen): a 22×12 body at (x, y) with its
  * terminal, filled to `procent` (no fill when < 0), the fill terracotta when `niska`. `alfa` 0..255. */
 void k1_bateria(struct k1_obraz *o, float x, float y, int procent, int niska, uint32_t alfa);
+/* A battery of one of two sizes: the top bar's (22 × 12) and the battery popup's (30 × 16); procent < 0 — no fill. */
+enum k1_bateria_rodzaj { K1_BATERIA_PASEK, K1_BATERIA_DUZA };
+void k1_bateria_rysuj(struct k1_obraz *o, enum k1_bateria_rodzaj rodzaj, float x, float y, int procent,
+                      uint32_t kolor, uint32_t wypelnienie);
 
 #endif

@@ -251,7 +251,10 @@ static void komunikat(struct k1_komunikat *m)
         gora.brudna = 1;
         break;
     case K1_KOM_USTAWIENIE:
-        rysuj_wszystko();
+        if (m->a == K1_UST_JASNOSC) /* 0.23.0: only the sun and its popover show it (a slider moves it often) */
+            gora.brudna = okienko_paska.brudna = 1;
+        else
+            rysuj_wszystko();
         break;
     case K1_KOM_WITAJ:
         if (k.nowy_rozmiar) {

@@ -49,11 +49,35 @@ def opis(tresc):
     return ("opis", " ".join(m.group(1).split()))
 
 
+# The characters K1 can show in a description (k1_ogl_tekst_dobry, src/wspolne/k1_ogloszenie.c: ZNAKI and the ASCII
+# letters and digits) — the release build refuses any other (0.23.0: "→" stopped the build of Beta)
+ZNAKI = set(" .,:;!?()-\"'/%+ĄąĆćĘęŁłŃńÓóŚśŹźŻż·–—…„”")
+TEKST_MAKS = 400
+
+
+def tekst_zly(tekst):
+    """Why the build would refuse the description (T18), or None."""
+    zle = sorted({z for z in tekst if not (z.isascii() and z.isalnum()) and z not in ZNAKI})
+    if zle:
+        return "znaki spoza tabeli K1: " + " ".join(zle)
+    if len(tekst.encode()) > TEKST_MAKS:
+        return f"dłuższy niż {TEKST_MAKS} bajtów"
+    if "://" in tekst or "www." in tekst:
+        return "adres"
+    return None
+
+
 def main(a):
     if len(a) == 2 and a[0] == "--sprawdz":
-        zle = [".".join(map(str, w)) for w, t, _ in wpisy(a[1]) if w >= OD and opis(t) is None]
-        for w in zle:
-            print(f"CHANGELOG.md: wpis {w} bez „Opis w K1:” (ani znacznika robota)")
+        zle = []
+        for w, t, _ in wpisy(a[1]):
+            o = opis(t) if w >= OD else ("poprawki", None)
+            if o is None:
+                zle.append(f"CHANGELOG.md: wpis {'.'.join(map(str, w))} bez „Opis w K1:” (ani znacznika robota)")
+            elif o[0] == "opis" and tekst_zly(o[1]):
+                zle.append(f"CHANGELOG.md: wpis {'.'.join(map(str, w))}: „Opis w K1:” — {tekst_zly(o[1])}")
+        for z in zle:
+            print(z)
         return 1 if zle else 0
     if len(a) == 3 and a[0] == "--nowa-linia":
         for w, t, _ in wpisy(a[1]):

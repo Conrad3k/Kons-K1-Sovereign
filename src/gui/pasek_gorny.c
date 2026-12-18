@@ -157,9 +157,11 @@ _Static_assert(DZWIEK_OKIENKO_SZER <= OKIENKO_PASKA_SZER, "okienko paska w powie
 _Static_assert(MIKROFON_OKIENKO_SZER <= OKIENKO_PASKA_SZER, "okienko mikrofonu w powierzchni");
 _Static_assert(SIEC_OKIENKO_SZER <= OKIENKO_PASKA_SZER && SIEC_OKIENKO_WYS <= OKIENKO_PASKA_WYS,
                "okienko sieci w powierzchni");
+_Static_assert(JASNOSC_OKIENKO_SZER <= OKIENKO_PASKA_SZER && JASNOSC_OKIENKO_WYS <= OKIENKO_PASKA_WYS,
+               "okienko jasności w powierzchni");
 
 /* The popovers of the bar: one surface (P_OKIENKO_PASKA) the size of the largest, under the icon that opens it. */
-enum { OK_DZWIEK = 0, OK_BATERIA, OK_MIKROFON, OK_SIEC, OK_N };
+enum { OK_DZWIEK = 0, OK_BATERIA, OK_MIKROFON, OK_SIEC, OK_JASNOSC, OK_N };
 static const struct {
     const char *nazwa;
     int32_t szer, wys;
@@ -175,6 +177,8 @@ static const struct {
                       mikrofon_okienko_wskaznik }, /* 0.13.5 step 1 (D2: A): its height — mikrofon_okienko_wys */
     [OK_SIEC] = { "Sieć", SIEC_OKIENKO_SZER, SIEC_OKIENKO_WYS, siec_okienko, siec_okienko_otwarte,
                   siec_okienko_wskaznik }, /* 0.18.0: the network's popover, the battery's shape */
+    [OK_JASNOSC] = { "Jasność", JASNOSC_OKIENKO_SZER, JASNOSC_OKIENKO_WYS, jasnosc_okienko, jasnosc_okienko_otwarte,
+                     jasnosc_okienko_wskaznik }, /* 0.23.0: the screen's brightness */
 };
 _Static_assert(BATERIA_OKIENKO_SZER <= OKIENKO_PASKA_SZER && BATERIA_OKIENKO_WYS <= OKIENKO_PASKA_WYS,
                "okienko baterii w powierzchni");
@@ -201,7 +205,7 @@ static void dopasuj_powierzchnie(int32_t wys)
 
 /* The elements at the right of the bar, left to right, in one pill — 0.13.5 (D2: A): the microphone's sign first, in a
  * pill of its own left of it, only while anything hears the microphone. */
-enum { EL_MIKROFON = 0, EL_SIEC, EL_BATERIA, EL_DZWIEK, EL_N };
+enum { EL_MIKROFON = 0, EL_SIEC, EL_BATERIA, EL_JASNOSC, EL_DZWIEK, EL_N };
 static const struct {
     const char *nazwa;     /* in the screen's description */
     int okienko;           /* the popover it opens (OK_*); -1: none — then no hover either (nothing to promise) */
@@ -211,6 +215,7 @@ static const struct {
     [EL_MIKROFON] = { "Mikrofon", OK_MIKROFON, mikrofon_szer, mikrofon_na_pasku },
     [EL_SIEC] = { "Sieć", OK_SIEC, siec_szer, siec_na_pasku }, /* 0.18.0: its popover (siec.c) */
     [EL_BATERIA] = { "Bateria", OK_BATERIA, bateria_szer, bateria_na_pasku }, /* 0.11.8 step 3: its popover */
+    [EL_JASNOSC] = { "Jasność", OK_JASNOSC, jasnosc_szer, jasnosc_na_pasku }, /* 0.23.0: only with a backlight */
     [EL_DZWIEK] = { "Dźwięk", OK_DZWIEK, szer_dzwieku, dzwiek_na_pasku },
 };
 static int32_t el_x[EL_N], el_w[EL_N];

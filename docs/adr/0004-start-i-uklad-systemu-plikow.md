@@ -40,7 +40,7 @@ montowania dla devtmpfs, proc, sysfs, cgroup2 i `/dev/console` przy starcie. Spr
 | `/rdzen` | SquashFS (zstd) | `ro,nosuid,nodev` | od M10 przez dm-verity |
 | `/rdzen/jadro/dev` | devtmpfs | `nosuid,noexec` | brak TTY/pts (ADR 0003) |
 | `/rdzen/jadro/proc` | proc | `nosuid,nodev,noexec`, `hidepid=invisible,subset=pid` | brak `/proc/sys` itd. |
-| `/rdzen/jadro/sys` | sysfs | `ro,nosuid,nodev,noexec` | |
+| `/rdzen/jadro/sys` | sysfs | `ro,nosuid,nodev,noexec` | [korekta: ADR 0092] superblok zapisywalny, montowanie tylko do odczytu — plik jasności otwiera nadzorca przez odłączoną kopię montowania |
 | `/rdzen/jadro/sys/fs/cgroup` | cgroup2 | `nosuid,nodev,noexec`, `nsdelegate` | |
 | `/aplikacje` | (pusty katalog) | — | M4+: podpisany obraz aplikacji |
 | `/dane_uzytkownika` | tmpfs 16 MiB | `nosuid,nodev,noexec`, `mode=0700` | **tymczasowo do M5**: RAM, bez szyfrowania |

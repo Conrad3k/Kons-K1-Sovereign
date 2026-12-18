@@ -441,14 +441,43 @@ int32_t k1_tekst(struct k1_obraz *o, enum k1_cz cz, int32_t x, int32_t y, const 
     return k1_na_interfejs(tekst_ekranu(o, czcionka(cz), k1_na_ekran(x), k1_na_ekran(y), s, kolor, max_ekranu));
 }
 
+/* A battery's shape (interface px): the body with its outline, the terminal and the fill 'przerwa' inside the outline. */
+struct bateria_ksztalt {
+    float w, h, r, g, przerwa, r_wyp, min_wyp, kw, kh, kr;
+};
+static const struct bateria_ksztalt BATERIE[] = {
+    [K1_BATERIA_PASEK] = { 22, 12, 3, 1.25f, 0.75f, 1.5f, 2, 2.5f, 4, 1 },
+    [K1_BATERIA_DUZA] = { 30, 16, 4, 1.5f, 1, 2, 0, 3, 6, 1.2f },
+};
+
+/* At 100 % the shape is drawn as given. At another scale the outline's edges and width are whole screen px, and the
+ * terminal and the fill are laid out inside the outline as rounded, so the gaps match on every side (0.23.0: the fill
+ * sat a pixel off the middle at 125 %). */
+void k1_bateria_rysuj(struct k1_obraz *o, enum k1_bateria_rodzaj rodzaj, float x, float y, int procent,
+                      uint32_t kolor, uint32_t wypelnienie)
+{
+    const struct bateria_ksztalt *k = &BATERIE[rodzaj];
+    float w = k->w, h = k->h, g = k->g, przerwa = k->przerwa, kh = k->kh, s = 1, pelna, wyp;
+    if (k1_skala() != 100) {
+        krawedzie(&x, &y, &w, &h);
+        g = grubosc(g);
+        przerwa = fmaxf(1.0f, roundf(k1_na_ekran_f(przerwa)));
+        kh = roundf(k1_na_ekran_f(kh));
+        if (fmodf(h - kh, 2) != 0) /* the terminal on the body's middle: the same parity */
+            kh += 1;
+        s = k1_na_ekran_f(1);
+    }
+    box(o, x, y, w, h, k->r * s, g, kolor);
+    box(o, x + w + 0.5f * s, y + (h - kh) / 2, k->kw * s, kh, k->kr * s, 0, kolor);
+    if (procent < 0)
+        return;
+    pelna = w - 2 * (g + przerwa);
+    wyp = fmaxf(pelna * (float)(procent > 100 ? 100 : procent) / 100.0f, k->min_wyp * s);
+    box(o, x + g + przerwa, y + g + przerwa, wyp, h - 2 * (g + przerwa), k->r_wyp * s, 0, wypelnienie);
+}
+
 void k1_bateria(struct k1_obraz *o, float x, float y, int procent, int niska, uint32_t alfa)
 {
     const uint32_t krem = k1_kolor(K1_KREM, alfa);
-    float w;
-    k1_obrys(o, x, y, 22, 12, 3, 1.25f, krem);
-    k1_zaokraglony(o, x + 22.5f, y + 4, 2.5f, 4, 1, krem);
-    if (procent < 0)
-        return;
-    w = 18.0f * (float)(procent > 100 ? 100 : procent) / 100.0f;
-    k1_zaokraglony(o, x + 2, y + 2, w < 2.0f ? 2.0f : w, 8, 1.5f, niska ? k1_kolor(K1_TERAKOTA, alfa) : krem);
+    k1_bateria_rysuj(o, K1_BATERIA_PASEK, x, y, procent, krem, niska ? k1_kolor(K1_TERAKOTA, alfa) : krem);
 }

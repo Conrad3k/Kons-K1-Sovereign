@@ -7,7 +7,7 @@ zmieniaj ten plik (i utrzymuj `.claude/skills/kons-dev/SKILL.md` zgodny z nim).
 
 ## Projekt
 Własny system operacyjny na jądrze Linux: nasz initramfs, init, nadzorca usług i grafika w C,
-statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHub Actions (tylko `main`).
+statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHub Actions (`main` i `beta`).
 
 - Architektura, niezmienniki bezpieczeństwa, mapa kodu, przepisy (nowa usługa, aplikacja, protokół, opcja
   jądra, wygląd), testy i ich pułapki, proces, scalanie i raport: **niżej w tym pliku (rozdziały 1–10)** —
@@ -78,13 +78,12 @@ czerwone wydanie), `VERSION`, `CHANGELOG.md`, na gałęziach `robot/…`. Dział
 ## Praca we dwóch i z innymi asystentami (Claude, Codex, inni)
 - **Jedno zadanie — jeden asystent.** Zanim zaczniesz punkt z `docs/DO_ZROBIENIA.txt`, sprawdź otwarte
   PR-y i oznacz punkt `[w toku: <Asystent>, gałąź …]` (np. `Claude`, `Codex`) w tym samym pierwszym commicie; po scaleniu zmień na `[x]`. Nie ruszaj punktu oznaczonego przez innego asystenta.
-- Własne gałęzie: Claude `claude/…`, Codex `codex/…`, inni asystenci własny prefiks (np. `agent/…`). Zawsze od świeżego `main`; przed PR-em zaktualizuj
-  gałąź z `main` (merge, bez przepisywania historii cudzych gałęzi).
+- Własne gałęzie: Claude `claude/…`, Codex `codex/…`, inni asystenci własny prefiks (np. `agent/…`). Sesja na gałęzi Beta (ADR 0090) zaczyna się od `scripts/synchronizuj-bete.sh <gałąź>` (od świeżego `origin/beta` ze scalonym `origin/main`; bez przepisywania historii cudzych gałęzi).
 - Małe PR-y, jeden temat każdy. Pliki, które zmieniają prawie wszyscy (`VERSION`, `CHANGELOG.md`,
   `docs/DO_ZROBIENIA.txt`), zmienia ten, kto robi wydanie — inni dopisują swoje zmiany w opisie PR-a.
 - Repozytorium jest publiczne od początku (ADR 0040, 0085 — nigdy żadnych sekretów w repo; commity, PR-y i wydania
   rzeczowo, według konwencji z §9): po zakończeniu pracy i zielonych
-  testach scalaj PR do `main` sam (squash, z wyraźnym opisem commita). CI na `main` tylko buduje i tworzy wydanie, gdy `VERSION` ma nową
+  testach scalaj PR do `beta` sam (squash, z wyraźnym opisem commita; do `main` tylko robot, przeniesienie do Głównej na słowo właściciela albo pilna poprawka na jego wyraźne słowo — ADR 0090). CI na `main` i `beta` tylko buduje i tworzy wydanie, gdy `VERSION` ma nową
   wersję — bez testów (decyzja właściciela 2026-11-17: testy idą na PR-ze, przed scaleniem).
 
 ## Środowisko i testy
@@ -93,7 +92,8 @@ czerwone wydanie), `VERSION`, `CHANGELOG.md`, na gałęziach `robot/…`. Dział
 - Przed scaleniem zmian w systemie (kod, skrypty, jądro) — decyzja właściciela 2026-11-14 (repo publiczne, CI bez
   limitu minut): **lokalnie** `scripts/test-m1.sh` (czytelność, testy na hoście, fuzzing, start, testy w systemie)
   i skrypty QEMU zmienianej części (`scripts/test-<część>.sh`, mapa w `docs/TESTY.md`); **pełny komplet** — CI na
-  PR-ze (etykieta `testy`, z KVM ok. 40 min testów). Scalasz dopiero, gdy CI na PR-ze jest zielone. **Przeglądarki
+  PR-ze (etykieta `testy`, z KVM ok. 40 min testów). Scalasz dopiero, gdy CI na PR-ze jest zielone (wyjątek:
+  przeniesienie Bety do Głównej — bez etykiety, decyzja właściciela 2026-12-18; §9). **Przeglądarki
   (Firefox w strefie) nie testuje CI** (decyzja właściciela 2026-11-17): sprawdza ją właściciel na sprzęcie i zgłasza
   błędy, a asystent odtwarza je na stanowisku (`scripts/stanowisko.sh`) i poprawia; testy części K1 pod nią (strefa, łącznik,
   dysk sesji, kompozytor) zostają w CI. Nie dodawaj z powrotem testu QEMU z Firefoksem bez decyzji właściciela. Pełny
@@ -135,14 +135,14 @@ różnią, wygrywają dokumenty, a `AGENTS.md` i `.claude/skills/kons-dev/SKILL.
 
 ## 1. Na start sesji
 
-1. `git fetch origin main`; własna gałąź (`claude/…`, `codex/…`, `agent/…`) od `origin/main` (scalona wcześniej → `git checkout -B <gałąź>
-   origin/main`; gdy wypychanie z nadpisaniem jest zablokowane → `git merge -s ours origin/<gałąź>` i zwykły push).
-   Od kroku 9 planu 0.22.0 (gałąź Beta, ADR 0090): zamiast tego `scripts/synchronizuj-bete.sh <gałąź>` (gałąź robocza od
-   `origin/beta` + scalenie `origin/main`, konflikty `VERSION` i `CHANGELOG.md` rozstrzyga `scripts/scal-galezie.py`).
+1. Gałąź robocza (`claude/…`, `codex/…`, `agent/…`) przez `scripts/synchronizuj-bete.sh <gałąź>` (od `origin/beta`
+   + scalenie `origin/main`, konflikty `VERSION` i `CHANGELOG.md` rozstrzyga `scripts/scal-galezie.py`; ADR 0090).
+   Od `origin/main` tylko przeniesienie do Głównej albo pilna poprawka na wyraźne słowo właściciela (gdy wypychanie
+   z nadpisaniem jest zablokowane → `git merge -s ours origin/<gałąź>` i zwykły push).
 2. Otwarte PR-y i zgłoszenia (`gh pr list`, `gh issue list`, gdzie działa tylko REST — `gh api repos/Conrad3k/Kons-K1-Sovereign/pulls`, `…/issues`;
    albo MCP `list_pull_requests`, `list_issues`: etykiety `feedback`, `błąd`, `pomysł`).
    Punkt z `DO_ZROBIENIA.txt` oznacz `[w toku: <Asystent>, gałąź …]` w pierwszym commicie; punktów innych asystentów nie ruszaj.
-3. Ostatni run „K1 — budowa i testy” na `main` (od 2026-11-17 sama budowa) — czerwony naprawiasz najpierw. **Robot**
+3. Ostatni run „K1 — budowa i testy” na `main` i `beta` (sama budowa i wydanie) — czerwony naprawiasz najpierw. **Robot**
    (ADR 0047): otwarte PR-y robota (gałęzie `robot/…`, etykieta „robot”), Issue „robot”, ostatni bieg workflow
    „Robot — poprawki jądra i przeglądarki” — Issue robota naprawiasz jak czerwone CI.
 4. Środowisko: `scripts/przygotuj-srodowisko.sh && scripts/zbuduj.sh` (szybko: `make && make -j4 -O testy-host`).
@@ -598,7 +598,7 @@ QEMU podaje w EDID ok. 100 ppi, więc w testach automat daje 100 %; inną skalę
   na `main` tuż przed scaleniem. `k1.yml` na `main` nie anuluje trwającej budowy (kolejka) i taguje tylko `VERSION`, który
   `main` wciąż ma. Zdarzenia `GITHUB_TOKEN` nie uruchamiają workflow — robot woła `k1.yml` przez `workflow_dispatch`.
 - *CI i testy naraz (decyzja właściciela 2026-11-22 — na stałe):* `testy.sh` puszcza testy QEMU po tyle naraz, ile
-  procesorów (najdłuższe pierwsze), nigdy wszystkie 14 — inaczej runner (4 procesory, 16 GB) dławi się: strefy w środku
+  procesorów (najdłuższe pierwsze), nigdy wszystkie naraz — inaczej runner (4 procesory, 16 GB) dławi się: strefy w środku
   nie zdążają (losowe „D2”, awarie jądra gościa w `test-most`, Kons-OS#159, Kons-OS#208), a runner pada bez logów (kod 143, brak
   artefaktu, API: 404). Każde czekanie skryptu na linię gościa kończy też koniec jego maszyny (`albo_koniec` w
   `test-most.sh`) — po awarii gościa test ma paść od razu, a nie czekać do limitu kroku. Program testowy patrzy na krótko
@@ -667,14 +667,21 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   Ponowny przebieg po nowym commicie: `issue_write` z `labels: []` NIE zdejmuje etykiety — zamień na `["feedback"]`, potem
   `["testy"]`. Każda zmiana etykiety to osobny przebieg, a nowszy anuluje starszy (`concurrency`) — liczy się ostatni
   przebieg z zadaniem `k1`; sprawdź, że ruszył i na którym commicie (PR Kons-OS#124: przebiegi 110–112).
-- **Gałąź Beta (ADR 0090) — obowiązuje od kroku 9 planu 0.22.0** (otwarcie gałęzi `beta`; do tego czasu wszystko idzie
-  drogą wyżej: PR → `main`). Wtedy: PR-y asystentów idą do `beta`, nie do `main`; sesja zaczyna się od synchronizacji
-  (`scripts/synchronizuj-bete.sh <gałąź>`: gałąź robocza od `origin/beta`, `merge origin/main`, konflikty `VERSION`
-  i `CHANGELOG.md` — `scripts/scal-galezie.py`); numer
+- **Gałąź Beta (ADR 0090, aktywna od 0.22.0):** PR-y asystentów idą do `beta`, nie do `main`; sesja zaczyna się od
+  synchronizacji (`scripts/synchronizuj-bete.sh <gałąź>`: gałąź robocza od `origin/beta`, `merge origin/main`, konflikty
+  `VERSION` i `CHANGELOG.md` — `scripts/scal-galezie.py`); numer
   wersji ze wspólnego licznika obu gałęzi (`scripts/nastepna-wersja.sh`, następny wolny w MINOR); opis każdego PR-a do `beta` ma wiersz „Drzwi w jedną
   stronę: brak / jakie” (nic, czego Główna nie przeczyta — format w skarbcu, K1-EFI, grubenv, generacja, klucze,
   ogłoszenie, katalog). Do `main` tylko: robot, przeniesienie do Głównej na słowo właściciela i pilna poprawka na jego
-  wyraźne słowo; wyrzucenie Bety — procedura w ADR 0090 (Z2).
+  wyraźne słowo; wyrzucenie Bety — procedura w ADR 0090 (Z2). **Przeniesienie do Głównej** (PR `beta` → `main`) idzie
+  **bez etykiety `testy`** (decyzja właściciela 2026-12-18): wersje Bety przeszły pełne testy na swoich PR-ach i sprawdził
+  je właściciel na sprzęcie — scalasz od razu, a `main` po scaleniu sam buduje i wydaje (bez testów, jak zawsze). Gałąź ze
+  scaleniem `origin/main` (synchronizacja) i przeniesienie scalasz **zwykłym commitem scalenia, nie squashem** — squash
+  gubi w historii, że jedna gałąź ma już drugą, i następna synchronizacja daje konflikty w każdym pliku zmienianym
+  po obu stronach (0.23.0). **Główna ma pierwszeństwo przed Betą** (decyzja właściciela 2026-12-18): zanim Beta trafi
+  do `main`, dociąga wszystko z `main` (np. wydania robota) — najpierw synchronizacja (`origin/main` przodkiem `beta`,
+  `git merge-base --is-ancestor origin/main origin/beta`), konflikt rozstrzygany na rzecz `main` (tabele robota: jądro,
+  pakiety stref, aplikacje ze Sklepu — zmiana Bety w nich wraca po nim osobno), dopiero potem PR przeniesienia.
 - **Scalanie** (repozytorium publiczne — scalasz sam po zielonych testach): commit po angielsku → `git push -u origin
   <gałąź>` → PR po polsku (najpierw co widzi użytkownik, potem technika, `Closes #N`) → **squash z własnym
   `commit_message`**. Tylko docs: `[skip ci]` w tytule commita scalenia. Zmiana w systemie: **bez**
@@ -689,9 +696,9 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
 - **Czekanie na CI:** testy z KVM trwają zwykle ok. 40 min (cały przebieg ok. 1 h; limit kroku testów 60 min). Trwają ponad dwa razy
   dłużej — od razu powiedz właścicielowi, zamiast czekać w ciszy. Logu trwającego zadania API nie daje; artefakt
   z logami pobierasz z `productionresultssa1.blob.core.windows.net` (dozwolony w środowisku od 2026-11-16).
-- **Po scaleniu:** na `main` CI tylko buduje (bez testów — decyzja właściciela 2026-11-17; testy idą na PR-ze); budowa
+- **Po scaleniu:** na `main` i `beta` CI tylko buduje (bez testów — decyzja właściciela 2026-11-17; testy idą na PR-ze); budowa
   z jądrem od zera ok. 15 min. Padła → `gh run view --log-failed` / `get_job_logs` (`failed_only`) i poprawka (PATCH); przeszła → tag `k1-v<wersja>`
-  i wydanie z ISO i obrazem USB. Logi testów są na PR-ze: konsola zadania (krok „Logi testów”), podsumowanie, artefakt
+  i wydanie z ISO i obrazem USB (na `beta`: wydanie wstępne „BETA” + aktualizacja `k1-galaz-beta`). Logi testów są na PR-ze: konsola zadania (krok „Logi testów”), podsumowanie, artefakt
   (7 dni). Stare artefakty usuwa workflow „Sprzątanie artefaktów”, stare przebiegi — ręcznie „Sprzątanie przebiegów” (`docs/komponenty/sprzatanie.md`), aktywowane przez właściciela repo.
 
 ## 10. Właściciel i raport

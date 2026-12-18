@@ -95,6 +95,10 @@ static int odbierz_sterowanie(void)
         k1_log(TAG, "odrzucono komunikat sterujący");
         return 1;
     }
+    if (k.typ == K1_KOM_PODSWIETLENIE) { /* 0.23.0 (ADR 0092): the backlight's file, ours from now on */
+        jasnosc_podswietlenie(&k, fd);
+        return 1;
+    }
     if (zdarzenie_sterowania(&k))
         return 1;
     if (k.typ != K1_KOM_KLIENT) {

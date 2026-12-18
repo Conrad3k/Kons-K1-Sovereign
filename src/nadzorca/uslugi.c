@@ -308,7 +308,7 @@ static void start_skarbiec(struct usluga *u, const struct k1_profil *p)
 /* ekran: fd 3 = control channel, fd 4 = the graphics card, fd 5 = skarbiec (its saved settings). */
 static void start_ekran(struct usluga *u, const struct k1_profil *p)
 {
-    int fds[3], n, para[2], karta, skarb;
+    int fds[3], n, para[2], karta, skarb, tak = 1;
     if (etap_startu() == E_DANE) { /* skarbiec first (it may still be waiting for the data partition) */
         u->nastepny = k1_teraz() + 0.25;
         return;
@@ -325,10 +325,7 @@ static void start_ekran(struct usluga *u, const struct k1_profil *p)
         return;
     }
     fds[0] = para[0]; /* ekran: fd 3 = control channel (its end has SO_PASSCRED: it checks us; ours too: S3) */
-    {
-        int tak = 1; /* we check that EKRAN_OBRAZ comes from ekran (0.10.9 step 2) */
-        setsockopt(para[1], SOL_SOCKET, SO_PASSCRED, &tak, sizeof tak);
-    }
+    setsockopt(para[1], SOL_SOCKET, SO_PASSCRED, &tak, sizeof tak); /* EKRAN_OBRAZ comes from ekran (0.10.9 step 2) */
     fds[1] = karta;   /* fd 4 = card (we opened it first: this file is the DRM master) */
     n = 2;
     skarb = kanal_do_skarbca(K1_PROFIL_EKRAN, (int)p->uid);
@@ -341,6 +338,7 @@ static void start_ekran(struct usluga *u, const struct k1_profil *p)
         if (etap_startu() == E_PRZELACZANIE)
             przejdz(E_PULPIT, "nowy ekran z zapisanymi ustawieniami");
         k1_log(TAG, "uruchomiono %s (pid %d, uid %d)", u->nazwa, (int)u->pid, (int)p->uid);
+        jasnosc_dla_ekranu(); /* 0.23.0: the backlight's file, waiting in the channel until ekran reads it */
     } else {
         close(para[1]);
         u->nastepny = k1_teraz() + 1.0; /* try again (0.8.6) */
