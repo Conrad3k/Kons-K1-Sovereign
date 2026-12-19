@@ -19,6 +19,11 @@ struct sklep_stan {
     int32_t stan, mib, d, blad;
 };
 extern struct sklep_stan stany[K1_STREFY_MAKS + 1];
+/* The application's own versions (SKLEP_WERSJA, 0.25.0 — ADR 0094): installed, in the catalog for this K1; 0 — unknown. */
+struct sklep_wersje {
+    uint32_t zainstalowana, w_katalogu;
+};
+extern struct sklep_wersje wersje[K1_STREFY_MAKS + 1];
 extern int32_t katalog, siec; /* K1_SKLEP_KAT_*; 1: K1 has a network */
 extern int wybrana;           /* the tile whose details are shown: a zone, 0 — none (no application in the Sklep) */
 extern int pytanie, z_danymi; /* the question "Usunąć…?" is open; its box "Usuń też dane aplikacji" */

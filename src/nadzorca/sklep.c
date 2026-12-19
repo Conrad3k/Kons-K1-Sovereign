@@ -5,8 +5,8 @@
  * (SKARB_KLIENT e = K1_SKARB_KL_OBRAZ). The zone's VMM only reads them and checks every block against the tree
  * (src/strefa/warstwa_skarb.c). What the jobs are and when they run: sklep_obrazy.c (and sklep_spis.c after the start);
  * here how one runs — its steps (sklep_wew.h) one at a time, each object's answer from skarbiec before the next:
- *   K_POBIERZ: the download zone downloads download/k1-v<release>/k1-sklep-<obraz>.img (the image the catalog names,
- *     confirmed after the waiting — sklep_katalog.c) into a socket pair (strefy_siec.c gives its VMM our end:
+ *   K_POBIERZ: the download zone downloads download/k1-sklep/k1-sklep-<obraz>-<16 hex digits of its root hash>.img
+ *     (the image the catalog names for this K1 — sklep_katalog.c; ADR 0094) into a socket pair (strefy_siec.c gives its VMM our end:
  *     sklep_gniazdo), we cut the bytes into pieces and write them one by one — reading the socket again only when
  *     skarbiec said the last one is saved (the zone waits meanwhile); exactly the image's bytes and the zone's footer
  *     (k1_stopka.h, 16 B) — anything else is a wrong file. Then the place's line is written: that image is there.
@@ -133,15 +133,13 @@ static int pobieranie(int nr, int z_testu)
 {
     const struct k1_strefa_opis *z = k1_strefa(nr);
     char cel[K1_STREFA_CEL_MAKS + 1];
-    uint32_t w = 0;
     int para[2];
     memset(&sk.o, 0, sizeof sk.o);
-    sk.linia_dl = sklep_katalog_linia(nr, sk.linia, sizeof sk.linia, &sk.o, &w);
+    sk.linia_dl = sklep_katalog_linia(nr, sk.linia, sizeof sk.linia, &sk.o, cel, sizeof cel); /* ADR 0094: its address */
     if (sk.linia_dl == 0 || sk.o.za != 0 || sk.o.bajty > (uint64_t)K1_OBRAZ_KAWALKI * K1_OBRAZ_KAWALEK) {
         k1_log(TAG, "sklep: %s — nie ma czego instalować (katalog bez potwierdzonego obrazu dla tego K1)", z->tytul);
         return -1;
     }
-    snprintf(cel, sizeof cel, "download/k1-v%u.%u.%u/k1-sklep-%s.img", w >> 16, w >> 8 & 255, w & 255, z->obraz);
     if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, para) != 0)
         return -1;
     sk.pobrane = para[0], sk.dla_strefy = para[1];

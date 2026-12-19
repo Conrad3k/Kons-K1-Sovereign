@@ -7,7 +7,8 @@
 #        (Mikrofon sesji Ogólnej, zapis K1Z2);
 #     2. pliki — notatka zapisana w Notatkach (11 znaków w Dokumenty › Notatki);
 #     3. ustawienia — ciemny motyw w Ustawieniach → Wygląd (zapis K1U5) i gałąź Beta (zapis K1S2);
-#     4. obraz aplikacji ze Sklepu — katalog Sklepu Bety spod k1-galaz-beta, instalacja Aplikacji próbnej w skarbcu
+#     4. obraz aplikacji ze Sklepu — katalog Sklepu Bety (od 0.25.0: k1-sklep/k1-sklep2-beta.bin), instalacja Aplikacji
+#        próbnej w skarbcu
 #        i jej start (drzewo dm-verity sprawdzone, warstwa nałożona na obraz bazowy).
 #   Potem aktualizacja przez sieć na gałęzi Beta (wydanie powrotu Z2: ogłoszenie Bety wskazujące paczkę z kodem Głównej
 #   i wyższym numerem, zwłoka wydania, „Zainstaluj” → miejsce B, grubenv k1_nowy=b).
@@ -18,7 +19,7 @@
 #     - Notatki wczytują zapisaną notatkę (11 B); Ustawienia → Przeglądarka pokazują włączony Mikrofon sesji Ogólnej;
 #     - Ustawienia → Aktualizacje widzą nową wersję z miejsca B, powrót listą na Główną (bez pytania) przyjmuje
 #       ogłoszenie Głównej spod latest/download/;
-#     - NEGATYWNE: na gałęzi Głównej katalog Sklepu z flagą Beta pod latest/download/k1-sklep.bin jest odrzucony;
+#     - NEGATYWNE: na gałęzi Głównej katalog Sklepu z flagą Beta pod adresem katalogu Głównej (k1-sklep2.bin) jest odrzucony;
 #     - katalog Sklepu Głównej przyjęty, Aplikacja próbna zainstalowana na Becie jest aktualna i otwiera się ze skarbca.
 # Dowody: build/testy/powrot-*.log, powrot-*.png. Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
@@ -69,7 +70,7 @@ ogl_glowna, ogl_beta, kat_glowna, kat_beta, obraz, linia, wersja, galaz = sys.ar
 limit = float(limit)
 emulacja = sys.argv[16:]
 MIB = 1 << 20
-_, bloki_s, bajty_s, _ = open(linia).read().split()
+skrot, bloki_s, bajty_s, _ = open(linia).read().split()
 bloki, bajty = int(bloki_s), int(bajty_s)
 OBRAZ_B = open(obraz, "rb").read()
 assert len(OBRAZ_B) == bajty
@@ -137,15 +138,15 @@ class Serwer(http.server.BaseHTTPRequestHandler):
             b = open(ogl_glowna, "rb").read()
         elif sciezka == f"/download/k1-v{wersja}/k1-{wersja}.k1a" and dane["powrot_gotowy"]:
             b = open(paczka, "rb").read()
-        elif sciezka == "/download/k1-galaz-beta/k1-sklep.bin" and dane["sklep_beta_gotowy"]:
+        elif sciezka == "/download/k1-sklep/k1-sklep2-beta.bin" and dane["sklep_beta_gotowy"]:
             b = open(kat_beta, "rb").read()
-        elif sciezka == "/latest/download/k1-sklep.bin" and dane["sklep_glowna_gotowy"]:
+        elif sciezka == "/download/k1-sklep/k1-sklep2.bin" and dane["sklep_glowna_gotowy"]:
             if dane["sklep_zla_galaz"]:
                 dane["sklep_zla_galaz"] = False
                 b = open(kat_beta, "rb").read()
             else:
                 b = open(kat_glowna, "rb").read()
-        elif sciezka == f"/download/k1-v{wersja}/k1-sklep-aplikacja-probna.img":
+        elif sciezka == f"/download/k1-sklep/k1-sklep-aplikacja-probna-{skrot[:16]}.img":  # 0.25.0 (ADR 0094)
             b = OBRAZ_B
         if b is None:
             self.send_response(404); self.end_headers(); return
@@ -270,10 +271,10 @@ q1.klik_w("Ustawienia", "Zamknij", "przycisk")
 q1.czekaj(KONIEC_UST, od=n_ust, czas=30)
 
 # Sklep on Beta: Beta catalog, install and run the test application
-q1.sprawdz("faza 1 (Sklep): katalog Sklepu Bety spod k1-galaz-beta przyjęty",
+q1.sprawdz("faza 1 (Sklep): katalog Sklepu Bety przyjęty",
            otworz_sklep(q1) and
            q1.czekaj(r"K1-NADZORCA: sklep: katalog przyjęty", czas=900) and
-           "/download/k1-galaz-beta/k1-sklep.bin" in dane["zapytania"])
+           "/download/k1-sklep/k1-sklep2-beta.bin" in dane["zapytania"])
 q1.klik_w("Sklep", "Aplikacja próbna", czas=120)
 q1.klik_w("Sklep", "Zainstaluj", czas=120)
 q1.sprawdz("faza 1 (Sklep): obraz aplikacji próbnej pobrany i zapisany w skarbcu",
@@ -384,14 +385,14 @@ n_ust = q2.ile(KONIEC_UST)
 q2.klik_w("Ustawienia", "Zamknij", "przycisk")
 q2.czekaj(KONIEC_UST, od=n_ust, czas=30)
 
-# Sklep on Main: Beta catalog refused under latest (negative), Main catalog accepted, Beta-installed app still runs
+# Sklep on Main: Beta catalog refused under the Main address (negative), Main catalog accepted, Beta-installed app still runs
 otworz_sklep(q2)
-q2.sprawdz("faza 2 (Sklep, NEGATYWNE): na gałęzi Głównej katalog z flagą Beta pod latest odrzucony",
+q2.sprawdz("faza 2 (Sklep, NEGATYWNE): na gałęzi Głównej katalog z flagą Beta pod adresem Głównej odrzucony",
            q2.czekaj(r"K1-INSTALATOR: katalog Sklepu: gałęzi Beta — K1 słucha gałęzi Głównej, nie biorę go", czas=900))
 q2.sprawdz("faza 2 (Sklep): katalog Głównej przyjęty — aplikacja zainstalowana na Becie aktualna",
            q2.czekaj(r"K1-NADZORCA: sklep: katalog przyjęty", od=n_kat, czas=900) and
            q2.czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — zainstalowany obraz jest aktualny", czas=30) and
-           "/latest/download/k1-sklep.bin" in dane["zapytania"])
+           "/download/k1-sklep/k1-sklep2.bin" in dane["zapytania"])
 q2.klik_w("Sklep", "Aplikacja próbna", czas=120)
 q2.sprawdz("faza 2 (Sklep): aplikacja z Bety gotowa do otwarcia (bez ponownej instalacji)",
            q2.czekaj_na_element("Sklep", "Otwórz", czas=60) is not None)

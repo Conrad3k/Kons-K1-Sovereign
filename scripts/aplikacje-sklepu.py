@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-# Aplikacje ze Sklepu, które wydanie K1 buduje (0.14.0 krok 3, ADR 0070): wiersze K1_STREFY (src/wspolne/k1_uslugi.h —
+# Aplikacje ze Sklepu z warstwą do zbudowania (0.14.0 krok 3, ADR 0070): wiersze K1_STREFY (src/wspolne/k1_uslugi.h —
 # jedyna lista) z kolumną `zrodlo` = SKLEP, których warstwa ma tabelę pakietów strefy/<obraz>.txt (aplikacja próbna
 # obrazu testowego jej nie ma). Wypisuje „<numer strefy> <obraz>” po jednej w wierszu, rosnąco.
-# Używają: scripts/zbuduj-strefe.sh (warstwy), scripts/zbuduj-usb.sh (katalog Sklepu), .github/workflows/k1.yml (zasoby).
+# Używają: scripts/zbuduj-strefe.sh i zbuduj-aplikacje.sh (warstwy), wersje-aplikacji.py (strefy/sklep.txt),
+# katalog-sklepu.py (katalog Sklepu w wydaniu k1-sklep — ADR 0094).
 import os, re
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

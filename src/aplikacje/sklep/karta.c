@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_manifest.h"
 #include "k1_opis_klient.h"
 #include "sklep.h"
 
@@ -19,7 +20,8 @@ static void tlo_karty(struct k1_obraz *o, const struct k1_motyw *m)
 }
 
 /* The line under the button: why it cannot be installed now, what comes at the first start, where it is. */
-static const char *pod_przyciskiem(const struct sklep_stan *s, const struct k1_strefa_opis *z, char *t, size_t n)
+static const char *pod_przyciskiem(const struct sklep_stan *s, const struct sklep_wersje *v, const struct k1_strefa_opis *z,
+                                   char *t, size_t n)
 {
     if (s->blad)
         return s->blad == K1_SKLEP_BL_MIEJSCE ? "Za mało miejsca na dysku. Zwolnij miejsce i spróbuj znowu."
@@ -33,7 +35,14 @@ static const char *pod_przyciskiem(const struct sklep_stan *s, const struct k1_s
         return t;
     case K1_SKLEP_INNA_BAZA: return "Potrzebna nowsza wersja K1. Zaktualizuj K1 w Ustawieniach → Aktualizacje.";
     case K1_SKLEP_POBIERA: return "Możesz zamknąć to okno, pobieranie trwa dalej.";
-    case K1_SKLEP_ZAINSTALOWANA: return "Jest też w menu Start i na pasku.";
+    case K1_SKLEP_ZAINSTALOWANA:
+        if (v->zainstalowana != 0 && v->w_katalogu > v->zainstalowana) { /* 0.25.0: its update downloads by itself */
+            char w[16];
+            k1_wersja_tekst(v->w_katalogu, w, sizeof w);
+            snprintf(t, n, "Wersja %s pobiera się sama w tle.", w);
+            return t;
+        }
+        return "Jest też w menu Start i na pasku.";
     default: return "";
     }
 }
@@ -56,7 +65,7 @@ static int32_t akcja(struct k1_obraz *o, const struct k1_motyw *m, const struct 
     } else if (s->stan == K1_SKLEP_USUWA) {
         k1_tekst(o, K1_CZ_MALA_MOCNA, TX, AKCJA_Y + 23, "Usuwam…", k1_kolor(m->tekst2, 255), 0);
     }
-    pod = pod_przyciskiem(s, z, t, sizeof t);
+    pod = pod_przyciskiem(s, &wersje[wybrana], z, t, sizeof t);
     if (!pod[0])
         return AKCJA_Y + AKCJA_H;
     return zawiniety(o, K1_CZ_MALA, TX, AKCJA_Y + AKCJA_H + 22, TW, pod,
@@ -126,6 +135,21 @@ static void uprawnienia(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     kolumna(o, m, TX + kol + 24, y, kol, "Nigdy nie dostanie", nigdy, 3, 0);
 }
 
+/* "wersja 1.0.2" beside the name (0.25.0, ADR 0094: each application has its own version) — the installed one, else the
+ * one in the catalog; nothing while nadzorca has not said (no catalog). */
+static void wersja(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y)
+{
+    const struct sklep_wersje *v = &wersje[wybrana];
+    uint32_t w = v->zainstalowana ? v->zainstalowana : v->w_katalogu;
+    char t[32], liczba[16];
+    if (w == 0 || x >= TX + TW)
+        return;
+    k1_wersja_tekst(w, liczba, sizeof liczba);
+    snprintf(t, sizeof t, "wersja %s", liczba);
+    k1_tekst(o, K1_CZ_MALA, x, y, t, k1_kolor(m->tekst3, 255), TX + TW - x);
+    k1_el(K1_EL_ZMIENNE, "Wersja aplikacji", x, y - 16, TX + TW - x, 20, 0);
+}
+
 void karta_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     const struct k1_strefa_opis *z = k1_strefa(wybrana);
@@ -134,6 +158,7 @@ void karta_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     tlo_karty(o, m);
     ikona(o, wybrana, TX, KARTA_Y + 20, 60);
     k1_tekst(o, K1_CZ_TYTUL, TX + 76, KARTA_Y + 50, z->tytul, k1_kolor(m->tekst, 255), TW - 76);
+    wersja(o, m, TX + 76 + k1_tekst_szer(K1_CZ_TYTUL, z->tytul) + 10, KARTA_Y + 50);
     k1_tekst(o, K1_CZ_MALA, TX + 76, KARTA_Y + 72, z->menu, k1_kolor(m->tekst3, 255), TW - 76);
     y = akcja(o, m, s, z);
     y = fakty(o, m, s, z, y + 16);

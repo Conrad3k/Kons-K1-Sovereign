@@ -7,7 +7,11 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.24.5 — przeniesienie `0.24.4 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.4 BETA — mniej prądu przy otwartej sesji (#45): bezczynne procesory sesji zasypiają od razu (bez czekania
+Stan: 0.25.0 BETA — aplikacje ze Sklepu z własnymi wersjami (ADR 0094: nowa wersja Discorda bez wydania K1, robot aplikacji,
+katalog Sklepu format 2 w wydaniu `k1-sklep`); karta graficzna przy dwóch kartach (karta startu — ta, na której firmware
+pokazał obraz: Zephyrus w trybie Eco i hybrydowym — Radeon 680M); druga karta wyłącza się całkiem (BOCO — gorące
+podłączanie PCIe w jądrze); zmaksymalizowane okno sesji na warstwie karty (pas warstwy — bez kopiowania obrazu procesorem).
+Wcześniej 0.24.5 — przeniesienie `0.24.4 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.4 BETA — mniej prądu przy otwartej sesji (#45): bezczynne procesory sesji zasypiają od razu (bez czekania
 czynnego w sesji i w K1), przeglądarka ma najwyżej 8 procesorów, Discord 4, sesja bez szybkiej grafiki — obraz do 60 Hz;
 filmy kartą AMD nie wyłączają się po jednym błędzie, VP9 i AV1 przez kartę (#68); log „praca karty” w pośredniku grafiki.
 Wcześniej 0.24.3 — przeniesienie `0.24.2 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.2 BETA — poprawki Bety na Zephyrusie G14: dźwięk wraca sam, gdy karta utknie albo nie odpowie przy starcie;
@@ -54,7 +58,8 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.24.4 BETA (pobór mocy z otwartą przeglądarką i Discordem, filmy
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.0 BETA (karta graficzna w trybie Eco i hybrydowym, pobór mocy
+z filmem na YouTube w zmaksymalizowanym oknie, nowa wersja Discorda ze Sklepu — Zephyrus), 0.24.4 BETA (pobór mocy z otwartą przeglądarką i Discordem, filmy
 kartą AMD na YouTube — Zephyrus), 0.22.2 (powrót z 0.22.1 BETA na Główną i aktualizacja Głównej — punkt 4), 0.21.5 (hasło, ramka zaznaczenia, Notatki, karty przeglądarki), 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
 mikrofon, rozmowa), 0.20.17 (przeglądarka bez czarnych pasków na AMD, mikrofon K1
 i Discorda na Zephyrusie, dźwięk po każdym starcie, Discord z szybką grafiką), 0.20.16 (Muzyka „Otwórz…”, brak tekstu przed logo, usunięcie K1 obok Windowsa), 0.20.15 (mikrofon w Discordzie, przeglądarka bez migania na AMD), 0.20.13 (wydajność akceleracji GPU na Zephyrusie z PAT/MTRR w jądrze strefy),
@@ -72,6 +77,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
         (`ZASOBY_KARTY`, `ZASOBY_KARTA_INNA`), nazwy z libdrm i Mesy
     [x] krok 2 — wydanie 0.24.2 BETA (2026-12-19, PR #93); na Zephyrusie do sprawdzenia: dźwięk przy starcie, filmy
         na YouTube, Zasoby — „AMD Radeon 680M” i „AMD Radeon RX 6700S”
+    0.25.0 BETA (2026-12-19, bez planu): wersje aplikacji ze Sklepu (ADR 0094), karta startu, BOCO, pas warstwy —
+        na Zephyrusie do sprawdzenia (punkt 4)
     0.24.4 BETA (2026-12-19, bez planu — #45, #68): na Zephyrusie do sprawdzenia — pobór mocy z otwartą przeglądarką
         i Discordem, filmy kartą AMD na YouTube (punkt 4)
     0.24.1 BETA (2026-12-19, PR #91): na sprzęcie do sprawdzenia — nazwy procesora i kart w Zasobach (X230, IdeaPad),
@@ -94,7 +101,7 @@ i katalogu Sklepu, powrót bez cofania wersji (D3) i bez ryzyka dla danych (Z1),
         #23 zaznaczanie tekstu w Notatkach przeciąganiem; #42 przestawianie kart w przeglądarce
         (#22 i #23 mówią o „prawym przycisku” — zrobione lewym, jak przy przeciąganiu w każdym systemie; prawy otwiera menu)
     [~] #45 („Do wdrożenia”) — pobór mocy przy otwartej strefie: 0.24.4 BETA (procesory sesji bez czekania czynnego, mniej
-        procesorów, obraz bez karty do 60 Hz); pomiar na Zephyrusie — punkt 4
+        procesorów, obraz bez karty do 60 Hz), 0.25.0 BETA (pas warstwy, BOCO); pomiar na Zephyrusie — punkt 4
 
 0.21.0 (2026-12-13, Skalowanie interfejsu, ADR 0089)
     [x] kroki 1–9 gotowe, 0.21.0 wydane
@@ -265,6 +272,18 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
+
+0.25.0 BETA Karta graficzna, pobór mocy z filmem, wersje aplikacji — Zephyrus G14 na baterii, ekran wewnętrzny:
+  [ ] Start po wyłączeniu z Windowsa w trybie Eco i w trybie hybrydowym (Standard): obraz od razu, bez czekania na drugą
+      kartę; w raporcie z Ustawień → Informacje — K1-NADZORCA „karta ekranu: card… (amdgpu), z obrazem startu” i dla
+      sesji przeglądarki „strefa N: szybka grafika na renderD… (amdgpu, karta ekranu …)”.
+  [ ] Druga karta wyłącza się całkiem: w raporcie wiersz jądra „Using BOCO for runtime pm” (wcześniej BACO); pobór mocy
+      samego pulpitu w Zasobach niższy niż w 0.24.4 BETA.
+  [ ] YouTube 1080p w zmaksymalizowanym oknie przeglądarki z szybką grafiką: K1-EKRAN „okno N na warstwie karty (… pas:
+      X z Y wierszy)”; użycie procesora w Zasobach wyraźnie niższe niż bez szybkiej grafiki, pobór mocy poniżej 30 W
+      (zgłoszenie: ponad 30 W, to samo z szybką grafiką i bez); menu Start i okienka paska nad filmem bez śladów.
+  [ ] Sklep: Discord pokazuje wersję aplikacji (Ustawienia → Aplikacje → „Ze Sklepu”); po nowej wersji Discorda od robota
+      aplikacji — aktualizacja bez nowego wydania K1.
 
 0.24.4 BETA Pobór mocy i filmy kartą AMD (#45, #68) — Zephyrus G14 na baterii, ekran wewnętrzny, ta sama jasność:
   [ ] Pobór mocy w Zasobach (plakietka Bateria — „… W”, wykres „cały laptop” w panelu Karta graficzna): (a) sam

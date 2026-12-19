@@ -1,0 +1,179 @@
+name: Robot aplikacji ze Sklepu
+
+# 0.25.0 (ADR 0094). Raz dziennie: nowe pakiety warstw aplikacji ze Sklepu (Debian 13, na obrazie bazowym, który K1 już
+# ma) → nowa wersja aplikacji w strefy/sklep.txt — bez nowej wersji K1 (VERSION i CHANGELOG.md bez zmian). Gałąź
+# robot/aplikacje-…, PR z etykietą „robot”, sprawdzenie: „Sklep — aplikacje” na tej gałęzi (warstwy się budują, sumy
+# i podpis Debiana się zgadzają), po zielonym: squash do main i „Sklep — aplikacje” na main — obraz i wpis w katalogu
+# Sklepu, K1 pobiera go sam, w tle. Aplikacja, której tabela się nie odświeżyła → Issue „robot” (reszta idzie dalej).
+# Nowy obraz bazowy (i wersje aplikacji dla niego) nadal wydaje robot K1 (robot.yml). Obaj roboci są w jednej kolejce
+# (concurrency „robot”) i robią najwyżej jeden PR naraz. Zatrzymanie: Actions → „Robot aplikacji ze Sklepu” → ⋯ →
+# Disable workflow (docs/komponenty/robot.md).
+
+on:
+  schedule:
+    - cron: "7 5 * * *" # 05:07 UTC, raz dziennie
+  workflow_dispatch:
+    inputs:
+      proba:
+        description: "Próba: PR i sprawdzenie, bez scalania"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write      # gałąź robota, scalenie
+  pull-requests: write # PR robota
+  actions: write       # workflow_dispatch sklep.yml
+  issues: write        # Issue „robot”, gdy robot nie umie
+
+concurrency:
+  group: robot
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  robot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Pobierz kod
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Tryb i stan startu
+        run: |
+          if [ "${{ inputs.proba }}" = true ]; then echo "PROBA=1" >> "$GITHUB_ENV"; else echo "PROBA=0" >> "$GITHUB_ENV"; fi
+          echo "SHA_MAIN=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          gh label create robot --color 8D8A84 --description "Robot aktualizacji (ADR 0047)" 2>/dev/null || true
+          git config user.name "K1 robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # People first; one robot PR at a time (both robots)
+      - name: Czy robot może zacząć
+        id: start
+        run: |
+          stop() { echo "$1"; echo "stop=1" >> "$GITHUB_OUTPUT"; exit 0; }
+          for n in $(gh pr list --state open --json number,headRefName --jq '.[] | select(.headRefName | startswith("robot/") | not) | .number'); do
+            if gh pr diff "$n" --name-only | grep -qxE 'strefy/[a-z0-9-]+\.txt'; then
+              stop "czekam na ludzi (PR #$n zmienia tabele stref albo wersje aplikacji)"
+            fi
+          done
+          [ "$(gh pr list --state open --label robot --json number --jq length)" = 0 ] || stop "otwarty PR robota — jeden naraz"
+
+      - name: Narzędzia
+        if: steps.start.outputs.stop != '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gnupg gpgv xz-utils >/dev/null
+
+      - name: Co nowego w aplikacjach ze Sklepu
+        id: co
+        if: steps.start.outputs.stop != '1'
+        run: scripts/robot-aplikacje.sh
+
+      - name: Issue, gdy robot nie umie przy aplikacji ze Sklepu
+        if: steps.co.outputs.aplikacje_blad == '1'
+        env:
+          TYTUL: ${{ steps.co.outputs.aplikacje_tytul }}
+        run: |
+          # one open Issue per title: the robot runs every day
+          if [ "$(gh issue list --state open --label robot --json title --jq "[.[] | select(.title == env.TYTUL)] | length")" = 0 ]; then
+            gh issue create --label robot --title "$TYTUL" --body-file build/robot-aplikacje.md
+          fi
+
+      # The application robot changes package tables and application versions only
+      - name: Tylko tabele aplikacji
+        if: steps.co.outputs.co == 'zmiana'
+        run: |
+          { echo strefy/sklep.txt; python3 -I scripts/odswiez-strefe.py --aplikacje | sed 's|.*|strefy/&.txt|'; } > /tmp/wolno.txt
+          inne=$(git status --porcelain | awk '{print $2}' | grep -vxFf /tmp/wolno.txt || true)
+          if [ -n "$inne" ]; then echo "robot aplikacji zmienił pliki spoza listy: $inne"; exit 1; fi
+
+      - name: PR robota
+        id: pr
+        if: steps.co.outputs.co == 'zmiana'
+        env:
+          GALAZ: ${{ steps.co.outputs.galaz }}
+          TYTUL: ${{ steps.co.outputs.tytul }}
+        run: |
+          git checkout -b "$GALAZ"
+          git commit -qam "$TYTUL"
+          git push -q -f origin "$GALAZ"
+          {
+            cat build/robot-aplikacje-opis.md
+            echo; git show --stat --format= HEAD; echo
+            echo "Tryb: $([ "$PROBA" = 1 ] && echo 'PRÓBA — bez scalania' || echo 'po zielonym sprawdzeniu: scalenie i katalog Sklepu')."
+            echo; echo "Sprawdzenie: „Sklep — aplikacje” na tej gałęzi (budowa warstw, bez wydania)."
+          } > /tmp/opis.md
+          gh pr create --base main --head "$GALAZ" --title "$TYTUL" --label robot --body-file /tmp/opis.md
+          echo "nr=$(gh pr view "$GALAZ" --json number --jq .number)" >> "$GITHUB_OUTPUT"
+
+      - name: Sprawdzenie na gałęzi robota
+        id: testy
+        if: steps.pr.outputs.nr != ''
+        env:
+          GALAZ: ${{ steps.co.outputs.galaz }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          przed=$(gh run list --workflow sklep.yml --branch "$GALAZ" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""')
+          wyj=$(gh workflow run sklep.yml --ref "$GALAZ" 2>&1)
+          echo "$wyj"
+          id=$(printf '%s\n' "$wyj" | sed -n 's|.*/actions/runs/\([0-9][0-9]*\)[[:space:]]*$|\1|p' | head -n 1)
+          if [ -n "$id" ]; then
+            for i in $(seq 1 12); do
+              gh run view "$id" --json status >/dev/null 2>&1 && break
+              sleep 5
+            done
+          else
+            for i in $(seq 1 30); do
+              kand=$(SHA="$sha" PRZED="$przed" gh run list --workflow sklep.yml --branch "$GALAZ" --event workflow_dispatch --limit 5 --json databaseId,headSha --jq '[.[] | select(.headSha == env.SHA and (.databaseId | tostring) != env.PRZED)][0].databaseId // ""')
+              [ -n "$kand" ] && { id=$kand; break; }
+              sleep 10
+            done
+          fi
+          if [ -z "$id" ]; then
+            echo "robot: nie znalazłem przebiegu sklep.yml dla $GALAZ ($sha)" >&2
+            exit 1
+          fi
+          if gh run watch "$id" --exit-status --interval 60 >/dev/null; then echo "wynik=ok" >> "$GITHUB_OUTPUT"; else echo "wynik=zle" >> "$GITHUB_OUTPUT"; fi
+          echo "przebieg=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Czerwone sprawdzenie → Issue
+        if: steps.testy.outputs.wynik == 'zle'
+        env:
+          TYTUL: ${{ steps.co.outputs.tytul }}
+          NR: ${{ steps.pr.outputs.nr }}
+          PRZEBIEG: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ steps.testy.outputs.przebieg }}
+        run: |
+          gh issue create --label robot --title "Robot aplikacji: sprawdzenie czerwone — $TYTUL" \
+            --body "PR #$NR zostaje otwarty. Przebieg sklep.yml: $PRZEBIEG. Zmianę robi człowiek (Claude albo Codex) zwykłym PR-em."
+
+      - name: Scal i dopisz do katalogu Sklepu (nie w próbie)
+        if: steps.testy.outputs.wynik == 'ok' && env.PROBA == '0'
+        env:
+          NR: ${{ steps.pr.outputs.nr }}
+        run: |
+          git fetch -q origin main
+          # main moved meanwhile (a K1 release, a person): the check ran on the old main — start again tomorrow
+          if [ "$(git rev-parse origin/main)" != "$SHA_MAIN" ]; then
+            gh pr close "$NR" --delete-branch --comment "main zmienił się w trakcie sprawdzenia — robot zacznie od nowa od świeżego main."
+            exit 0
+          fi
+          gh pr merge "$NR" --squash --delete-branch --match-head-commit "$(git rev-parse HEAD)"
+          # events of GITHUB_TOKEN start no workflow: the catalog of Main is asked for here
+          gh workflow run sklep.yml --ref main
+
+      - name: Próba — bez scalania
+        if: steps.testy.outputs.wynik == 'ok' && env.PROBA == '1'
+        env:
+          NR: ${{ steps.pr.outputs.nr }}
+        run: echo "Tryb próbny — PR #$NR zostaje otwarty, bez scalania."
+
+      - name: Błąd robota → Issue
+        if: failure()
+        run: |
+          gh issue create --label robot --title "Robot aplikacji: przebieg nie skończył się (zła suma, podpis albo błąd)" \
+            --body "Przebieg: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} — nic nie zostało scalone."

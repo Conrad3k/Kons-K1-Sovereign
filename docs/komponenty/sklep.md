@@ -2,46 +2,63 @@
 
 | | |
 |---|---|
-| **Status** | ZAIMPLEMENTOWANE (0.14.0 krok 2a; krok 2b — aktualizacje obrazów w tle, Ustawienia → Aplikacje, robot); PRZETESTOWANE: `scripts/test-sklep.sh`, `test_sklep`, `fuzz_sklep`, `test_komunikat`, `test_sesje` |
-| **Kod** | nadzorca `src/nadzorca/sklep_katalog.c` (katalog, stan), `sklep.c` (prace na obrazie w skarbcu — kroki), `sklep_spis.c` (spis zainstalowanych, sprzątanie po przerwanej pracy), `sklep_obrazy.c` (z którym obrazem startuje aplikacja: instalacja, usunięcie, aktualizacja w tle, pierwszy start nowego obrazu), `sklep_okno.c` (kanał okna Sklepu, gui i Ustawień); czyste `k1_sklep_miejsca` (`k1_sklep.c`); Ustawienia `src/aplikacje/ustawienia/aplikacje_sklep.c`; robot `scripts/robot.sh` (część b2); program zapisujący `src/instalator/siec.c` (tryb `SKLEP`); format `src/wspolne/k1_sklep.{h,c}`, `k1_sklep_podpis.c`; okno `src/aplikacje/sklep/`; pulpit `src/gui/sklep.c`; narzędzie `narzedzia/wydanie.c` (`sklep`, `odswiez-sklep`) |
-| **Decyzje** | ADR 0064 (aplikacje ze Sklepu), ADR 0066 pkt 4 (obraz w skarbcu, drzewo w VMM-ie), pkt 5 (katalog, T5, T6; D1–D3) i pkt 6 (aktualizacje obrazów w tle, Ustawienia → Aplikacje, robot), ADR 0056 (łańcuch wydań: podpis, 7 dni, zwłoka 20 minut), ADR 0046 („Sprawdzaj sam”) |
+| **Status** | ZAIMPLEMENTOWANE (0.14.0 krok 2a; krok 2b — aktualizacje obrazów w tle, Ustawienia → Aplikacje, robot; 0.25.0 — własne wersje aplikacji, katalog w wydaniu `k1-sklep`, robot aplikacji); PRZETESTOWANE: `scripts/test-sklep.sh`, `test_sklep`, `fuzz_sklep`, `test_katalog_sklepu`, `test_komunikat`, `test_sesje` |
+| **Kod** | nadzorca `src/nadzorca/sklep_katalog.c` (katalog, stan), `sklep.c` (prace na obrazie w skarbcu — kroki), `sklep_spis.c` (spis zainstalowanych, sprzątanie po przerwanej pracy), `sklep_obrazy.c` (z którym obrazem startuje aplikacja: instalacja, usunięcie, aktualizacja w tle, pierwszy start nowego obrazu), `sklep_okno.c` (kanał okna Sklepu, gui i Ustawień); czyste `k1_sklep_miejsca` (`k1_sklep.c`); Ustawienia `src/aplikacje/ustawienia/aplikacje_sklep.c`; robot K1 `scripts/robot.sh` (część b2), robot aplikacji `scripts/robot-aplikacje.sh` + `.github/workflows/robot-aplikacje.yml`; wersje aplikacji `strefy/sklep.txt` (`scripts/wersje-aplikacji.py`); katalog i obrazy — `.github/workflows/sklep.yml`, `scripts/katalog-sklepu.py`, `scripts/zbuduj-aplikacje.sh`; program zapisujący `src/instalator/siec.c` (tryb `SKLEP`); format `src/wspolne/k1_sklep.{h,c}`, `k1_sklep_podpis.c`; okno `src/aplikacje/sklep/`; pulpit `src/gui/sklep.c`; narzędzie `narzedzia/wydanie.c` (`sklep`, `odswiez-sklep`) |
+| **Decyzje** | ADR 0064 (aplikacje ze Sklepu), ADR 0066 pkt 4 (obraz w skarbcu, drzewo w VMM-ie), pkt 5 (katalog, T5, T6; D1–D3) i pkt 6 (aktualizacje obrazów w tle, Ustawienia → Aplikacje, robot), ADR 0056 (łańcuch wydań: podpis, 7 dni, zwłoka 20 minut), ADR 0046 („Sprawdzaj sam”), ADR 0094 (własne wersje aplikacji, katalog format 2 w wydaniu `k1-sklep`) |
 
 ## Cel
 Jedyna droga obcej aplikacji do K1 (ADR 0064 pkt 2). Aplikacja ze Sklepu to wiersz `K1_STREFY` z kolumną `zrodlo` =
 `SKLEP` — numer, zgody, pamięć, ikona, kolor są w kodzie K1. Z sieci przychodzi tylko **obraz** (warstwa na obrazie
 bazowym), a to, który obraz jest właściwy, mówi **katalog Sklepu** — podpisany kluczem wydań plik w wydaniu na GitHubie.
 
-## Katalog Sklepu (`k1-sklep.bin`, `k1_sklep.h`)
-- Nagłówek: wersja wydania, w którym leżą obrazy; liczba aplikacji (do 16); czas podpisu; id klucza; **skrót główny
-  obrazu bazowego**, do którego pasują obrazy (T6). Potem po 128 B na aplikację: numer strefy (rosnąco) i linia obrazu
-  (`k1_obraz_strefy.h`: skrót główny drzewa, bloki, bajty — to samo, co sprawdza VMM). Na końcu podpis EdDSA.
-- Od 0.22.0 (ADR 0090 pkt 8) nagłówek ma pole flag (bajty 68–71, wcześniej zera): `K1_SKLEP_BETA` — katalog gałęzi Beta
-  (jej obrazy pasują do obrazu bazowego Bety). K1 do 0.21.x takiego katalogu nie przyjmie; program zapisujący przyjmuje
-  tylko katalog gałęzi, której słucha K1 (`K1_INST_SIEC_BETA` w `INST_ZADANIE` c; nadzorca pobiera go spod adresu gałęzi —
-  Beta: `download/k1-galaz-beta/k1-sklep.bin`; po zmianie gałęzi katalog poprzedniej jest zapomniany i sprawdzany od
-  nowa — `sklep_katalog_galaz`, `docs/komponenty/aktualizacja.md` punkt 8). `wydanie --galaz beta sklep` i
-  `wydanie na-bete` robią katalog Bety; `odswiez-sklep` zostawia flagę.
-- Adresu obrazu w katalogu nie ma: K1 składa go z wersji i nazwy obrazu z wiersza —
-  `download/k1-v<wersja>/k1-sklep-<obraz>.img` (żaden tekst z sieci nie trafia do adresu).
-- Buduje go `scripts/zbuduj-usb.sh` (`wydanie sklep`) dla każdego wydania; workflow „Ogłoszenie dnia” podpisuje go co dzień
-  od nowa (`wydanie odswiez-sklep`), jak ogłoszenie formatu 2. Od kroku 3 (ADR 0070) katalog wydania ma warstwę każdej aplikacji
-  ze Sklepu, którą to wydanie buduje (`scripts/aplikacje-sklepu.py`: wiersze `SKLEP` z tabelą `strefy/<obraz>.txt` — dziś Discord);
-  obrazy `k1-sklep-<obraz>.img` buduje `scripts/zbuduj-strefe.sh`, a workflow wydania dodaje je do zasobów wydania.
+## Katalog Sklepu (format 2 od 0.25.0, `k1_sklep.h`; ADR 0094)
+- **Wersja aplikacji:** każda aplikacja ze Sklepu ma własną wersję X.Y.Z w `strefy/sklep.txt` (obraz, wersja, najstarsza
+  wersja K1 — `0` każda —, suma wierszy pakietów `strefy/<obraz>.txt`; tabela nie zmieni się bez nowej wersji —
+  `sprawdz-czytelnosc` punkt 15). Nową podnosi `scripts/wersje-aplikacji.py --nowa OBRAZ [WERSJA]` (robot: PATCH + 1).
+- **Gdzie:** stałe wydanie wstępne **`k1-sklep`** (nigdy „latest”): `k1-sklep2.bin` — katalog Głównej, `k1-sklep2-beta.bin`
+  — katalog Bety (flaga `K1_SKLEP_BETA`, ADR 0090 pkt 8), obrazy `k1-sklep-<obraz>-<16 cyfr skrótu głównego>.img`.
+  Adresu obrazu w katalogu nie ma: K1 składa go z nazwy obrazu w wierszu `K1_STREFY` i linii z katalogu
+  (`k1_sklep_cel_obrazu`; żaden tekst z sieci nie trafia do adresu). Obraz o danej nazwie ma zawsze te same bajty.
+- **Format 2:** nagłówek 128 B (format, liczba wpisów do 32, czas podpisu, id klucza, flagi), po 192 B na wpis: numer
+  strefy (rosnąco), **wersja aplikacji**, najstarsza wersja K1, **zgodność bazy** (ADR 0073), linia obrazu
+  (`k1_obraz_strefy.h`: skrót główny drzewa, bloki, bajty — to samo, co sprawdza VMM); na końcu podpis EdDSA. Jedna
+  strefa najwyżej raz na zgodność bazy — w czasie zmiany obrazu bazowego katalog ma wpisy obecnej zgodności i dwóch
+  wcześniejszych (K1, który się jeszcze nie zaktualizował). K1 bierze wpis swojej zgodności, gdy sam jest co najmniej tak
+  nowy jak „od K1” (`k1_sklep_dla`).
+- **Format 1** (`k1-sklep.bin` wydania K1, 0.14.0–0.24.x: jedna zgodność i wersja wydania w nagłówku, obrazy
+  `download/k1-v<wersja>/k1-sklep-<obraz>.img`): K1 0.25 go nie czyta. Dla K1 do 0.24.x wydanie Główne przenosi zamrożony
+  plik z poprzedniego wydania (`k1.yml`), „Ogłoszenie dnia” podpisuje go co dzień od nowa (`wydanie odswiez-sklep`),
+  `k1-galaz-beta` zostawia swój; jego zamrożony czytnik — `testy/host/zgodnosc/`.
+- **Kto go robi:** workflow „Sklep — aplikacje” (`.github/workflows/sklep.yml`) przy każdym wypchnięciu na `main`
+  i `beta`, na prośbę robotów i raz dziennie (Główna, potem Beta):
+  1. `scripts/katalog-sklepu.py plan` — aplikacje, które nie mają w katalogu gałęzi wpisu swojej wersji dla zgodności bazy
+     tego drzewa; Beta najpierw bierze nowsze wpisy Głównej tej samej zgodności (`odbij`, wersja Bety się nie cofa);
+  2. budowa tylko ich warstw: `scripts/zbuduj-aplikacje.sh` (programy strefy, Mesa, FFmpeg, `zbuduj-strefe.sh`, zgodność
+     bazy w `build/wynik/strefa-baza.zgodnosc`);
+  3. `zloz` — katalog gałęzi od nowa (nowe wpisy, najwyżej dwie stare zgodności, aplikacje spoza `K1_STREFY` wypadają,
+     świeży podpis kluczem wydań; bez klucza — odmowa); najpierw obrazy, potem katalog;
+  4. Główna: jej wpisy trafiają też do katalogu Bety, gdy Beta ma tę samą zgodność bazy i ten sam `zbuduj-strefe.sh`
+     (Główna ma pierwszeństwo);
+  5. `sprzataj` — obraz, którego żaden katalog nie wymienia od ponad 8 dni, znika z wydania (stan:
+     `k1-sklep-odstawione.txt`; katalog jest ważny 7 dni).
+  Inna gałąź (robot aplikacji przed scaleniem) — tylko budowa warstw, bez klucza i bez wydania. Błąd na `main` albo `beta`
+  → Issue „robot”. Do przeniesienia Bety do Głównej przebiegu dziennego nie ma (harmonogram działa tylko z `main`).
 
 ## Sprawdzanie katalogu (nadzorca `sklep_katalog.c`)
 1. **Kiedy:** 60 s po tym, jak K1 ma sieć, potem co 6 godzin; gdy otwiera się okno Sklepu, a ostatnie sprawdzenie było
    ponad 10 minut temu; po zwłoce nowego obrazu; po nieudanym — za 10 minut. Nigdy razem z inną pracą strefy pobierania
    albo programu zapisującego (aktualizacje, obraz aplikacji).
-2. **Jak:** strefa pobierania pobiera `latest/download/k1-sklep.bin` z pierwszego źródła wydań, które go ma (od 0.20.0
-   jedno — `Kons-K1-Sovereign`, `K1_WYDANIA`, ADR 0087), do pary gniazd, program zapisujący w trybie
+2. **Jak:** strefa pobierania pobiera katalog gałęzi (`download/k1-sklep/k1-sklep2.bin`, Beta: `…/k1-sklep2-beta.bin`;
+   `K1_SKLEP_CEL`) z pierwszego źródła wydań, które go ma (od 0.20.0 jedno — `Kons-K1-Sovereign`, `K1_WYDANIA`, ADR 0087),
+   do pary gniazd, program zapisujący w trybie
    `SKLEP` (`K1_INST_SIEC_SKLEP`) czyta ją: stopka strefy (czas serwera HTTPS), format, **podpis kluczem wydań** (wersja
    deweloperska — bez podpisu, tylko w teście Sklepu), świeżość (podpisany najwyżej 7 dni przed czasem serwera). Przyjęty
    katalog i czas serwera trafiają do memfd; nadzorca czyta go tym samym parserem.
 3. **Zwłoka (ADR 0056, D1: A):** obraz, który K1 widzi pierwszy raz, czeka 20 minut (czas serwera); dopiero następny
    katalog, który wciąż go ma, potwierdza go — wtedy „Zainstaluj”. Obraz, którego katalog już nie ma, jest zapominany.
    Co K1 widział, trzyma w pamięci: po restarcie niezainstalowany obraz czeka od nowa.
-4. **Niezgodny obraz bazowy (T6, ADR 0073):** **zgodność bazy** w katalogu ≠ zgodność tego K1 (`/rdzen/strefy/baza.zgodnosc`)
-   — aplikacja czeka na aktualizację K1 („Potrzebna nowsza wersja K1”, „Zainstaluj” wyszarzony). Zgodność liczy
+4. **Niezgodny obraz bazowy (T6, ADR 0073):** katalog nie ma wpisu dla **zgodności bazy** tego K1
+   (`/rdzen/strefy/baza.zgodnosc`) albo wpis chce nowszego K1 („od K1”) — aplikacja czeka na aktualizację K1 („Potrzebna nowsza wersja K1”, „Zainstaluj” wyszarzony). Zgodność liczy
    `scripts/zgodnosc-bazy.py` z wydania Debiana i nazw pakietów `strefy/baza.txt` (bez wersji): wydania robota jej nie
    zmieniają, więc starszy K1 instaluje aplikacje z najnowszego katalogu. Do 0.14.3 było tu skrótem obrazu bazowego,
    który zmieniał się przy każdym wydaniu.
@@ -98,18 +115,28 @@ filmy” (tylko gdzie karta może), od 0.14.0 krok 4 „Mikrofon” (tylko wiers
 `URUCHOM_STREFE` c = `USUN` na fd 4, przyjmuje `wifi.c` → `sklep_prosba`). Stan aplikacji (`SKLEP_STAN`) nadzorca wysyła
 też do Ustawień. Zmiana działa od następnego otwarcia aplikacji.
 
-## Robot (krok 2b, ADR 0064 pkt 6)
-Tabele warstw aplikacji ze Sklepu (`strefy/<aplikacja>.txt`, lista `APLIKACJE` w `scripts/odswiez-strefe.py` — pierwsza
-w kroku 3) robot odświeża razem z bazą i przeglądarką, każdą osobno: zmiana = wiersz w CHANGELOG wydania robota (wydanie
-buduje obrazy z tabel, katalog je nazywa, K1 pobiera je w tle); błąd jednej (np. pakiet zniknął z Debiana) — jej tabela
-zostaje, Issue „robot” z nazwą aplikacji, jądro i przeglądarka idą dalej. Zmiana obrazu bazowego zmienia skrót bazy
-w katalogu — obrazy aplikacji buduje wtedy to samo wydanie.
+## Roboci (ADR 0064 pkt 6, od 0.25.0 — ADR 0094)
+- **Robot aplikacji** (`.github/workflows/robot-aplikacje.yml`, `scripts/robot-aplikacje.sh`, raz dziennie): tabele
+  pakietów aplikacji (`strefy/<aplikacja>.txt`, korzenie — `APLIKACJE` w `scripts/odswiez-strefe.py`) na obrazie bazowym,
+  który K1 już ma (`--tylko-aplikacje`; zależność od pakietu bazy z warunkiem wersji sprawdzana na wersji z bazy — czego
+  baza nie spełnia, czeka na nowy obraz bazowy); zmieniona tabela → nowa wersja aplikacji (PATCH + 1) → PR z etykietą
+  „robot”, sprawdzenie „Sklep — aplikacje” na gałęzi robota (warstwa się buduje), scalenie do `main`, „Sklep — aplikacje”
+  na `main` (obraz i wpis w katalogu). Bez nowej wersji K1: `VERSION` i `CHANGELOG.md` się nie zmieniają. Błąd jednej
+  aplikacji (np. pakiet zniknął z Debiana) — jej tabela zostaje, Issue „robot” z nazwą aplikacji, reszta idzie dalej.
+- **Robot K1** (ADR 0047) zmienia tabele aplikacji tylko razem z nowym obrazem bazowym (nowa zgodność): każda aplikacja
+  dostaje wtedy nową wersję dla nowej bazy, a po scaleniu robot woła „Sklep — aplikacje” obok budowy wydania; katalog
+  zostawia wpisy starej zgodności dla K1, który się jeszcze nie zaktualizował.
+- Obaj roboci są w jednej kolejce (concurrency „robot”) i robią najwyżej jeden PR naraz.
 
 ## Stan aplikacji (`SKLEP_STAN`)
 Do okna Sklepu (fd 4) i do gui (fd 5), gdy się zmienia: `BRAK` (nie ma w katalogu i nie jest zainstalowana — okno jej nie
 pokazuje), `DO_INSTALACJI` (od 0.14.6 od razu po przyjęciu katalogu — ADR 0074; numer 1, dawne `CZEKA`, odrzucany), `INNA_BAZA`, `POBIERA` (d = procent), `ZAINSTALOWANA`, `USUWA`;
 c = MiB obrazu; e = co poszło źle ostatnio (`MIEJSCE`, `POBIERANIE`, `OBRAZ`). Stan katalogu (`SKLEP_KATALOG`,
 tylko do okna): `NIE_MA`, `SPRAWDZA`, `DOBRY`, `STARY`, `BLAD`; b = 1 — K1 ma sieć.
+**`SKLEP_WERSJA`** (0.25.0, ADR 0094; do okna Sklepu — fd 4 — i Ustawień, gdy się zmienia): a = strefa ze Sklepu, b = wersja
+zainstalowanego obrazu (0 — nie zainstalowana albo katalog jej już nie wymienia), c = wersja w katalogu dla tego K1 (0 —
+brak); wersja to a<<16 | b<<8 | c jak w katalogu. Okno Sklepu pokazuje „wersja X.Y.Z” obok nazwy i „Wersja X.Y.Z pobiera się
+sama w tle.”, Ustawienia → Aplikacje — wersję zainstalowaną.
 Pierwsze typy komunikatów ponad 255 (od wersji 2 komunikatu typ ma 16 bitów — zmiana zaraz po kroku 2a); `URUCHOM_STREFE`
 z polem d (z danymi) zostaje.
 
@@ -134,3 +161,11 @@ z polem d (z danymi) zostaje.
   aktualizacja w tle (drugi katalog, od razu pobranie do miejsca 1), NEGATYWNE: nowy obraz ze złym drzewem — powrót do
   starego i otwarcie ze starym (bez okienka), potem dobry: pierwszy obraz w oknie, stary usunięty, następny start bez próby;
   Ustawienia → Aplikacje po nazwach („Ze Sklepu”, „Pamięta”, „Usuń…” z danymi).
+- Host (0.25.0, ADR 0094): `test_sklep` i `fuzz_sklep` — format 2 (wersja aplikacji, „od K1”, zgodność we wpisie, wybór wpisu
+  `k1_sklep_dla`, adres obrazu `k1_sklep_cel_obrazu`; NEGATYWNE: wersja 0, strefa dwa razy dla jednej bazy, zła nazwa
+  obrazu) i format 1 tylko do odczytu; `test_katalog_sklepu` — `scripts/katalog-sklepu.py` na prawdziwym narzędziu
+  `wydanie` (pierwszy katalog, nowa wersja aplikacji, nowa zgodność bazy — najwyżej dwie stare, NEGATYWNE: inna zgodność
+  w wyniku budowy, brak obrazu, Beta nie cofa wersji; odbicie Głównej w Becie, sprzątanie po 8 dniach) i
+  `scripts/robot-aplikacje.sh` (sama migawka — bez nowej wersji, nowe pakiety — PATCH + 1, błąd aplikacji — tabela bez
+  zmian i Issue); `test_wydania` — wydanie K1 bez obrazów aplikacji, przeniesiony katalog formatu 1 tylko w Głównej;
+  `test_synchronizacja` — robot K1 zmienia wersje aplikacji tylko przy nowej zgodności bazy.

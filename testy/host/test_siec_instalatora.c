@@ -32,8 +32,12 @@
 #include "k1_fat32.h"
 #include "k1_io.h"
 #include "k1_komunikat.h"
+#include "k1_manifest.h"
 #include "k1_paczka.h"
+#include "k1_sklep.h"
+#include "k1_sklep_podpis.h"
 #include "k1_stopka.h"
+#include "monocypher.h"
 #include "k1_test_host.h"
 #include "siec.h"
 
@@ -405,6 +409,32 @@ static void powrot(void)
     EXPECT(czytaj_dysk().env.nowy == 0);
 }
 
+/* 0.25.0 (ADR 0094): a catalog of format 1 — what a K1 release up to 0.24.x carries — signed by the same test key as the
+ * rest (the seed of KLUCZ_TESTU in the Makefile: 32 bytes of 1), as `nazwa` */
+static void sklep_format1(const char *nazwa)
+{
+    static struct k1_sklep k;
+    uint8_t ziarno[32], tajny[64], pub[32], b[K1_SKLEP_BAJTY_MAKS];
+    size_t dl;
+    FILE *f;
+    memset(ziarno, 1, sizeof ziarno);
+    crypto_eddsa_key_pair(tajny, pub, ziarno);
+    memset(&k, 0, sizeof k);
+    k.format = 1;
+    k.wersja = W(0, 11, 0);
+    k.podpisano = T0;
+    k1_klucz_id(pub, k.klucz_id);
+    memset(k.baza, 0x11, sizeof k.baza);
+    dl = k1_sklep_zbuduj(&k, b, sizeof b);
+    EXPECT(dl > 0);
+    k1_sklep_podpisz(b, dl, tajny);
+    EXPECT(k1_sklep_sprawdz_podpis(b, dl + 64, pub) == 0);
+    f = fopen(p(nazwa), "wb");
+    EXPECT(f != NULL && fwrite(b, 1, dl + 64, f) == dl + 64);
+    if (f != NULL)
+        fclose(f);
+}
+
 /* 0.22.0 step 3 (ADR 0090): the Beta branch's files are not this K1's (it listens to the Main branch until step 4). */
 static void galaz(void)
 {
@@ -418,6 +448,9 @@ static void galaz(void)
     EXPECT(uruchom(K1_INST_SIEC_SKLEP, ze_stopka("sklep.bin", T0 + 60), p("katalog.bin"), &s, &nowy) == 0);
     EXPECT(uruchom(K1_INST_SIEC_SKLEP, ze_stopka("sklep-beta.bin", T0 + 60), p("katalog.bin"), &s, &nowy) ==
            K1_INST_BLAD_ZRODLO); /* NEGATIVE: the Beta's catalog */
+    sklep_format1("sklep1.bin");
+    EXPECT(uruchom(K1_INST_SIEC_SKLEP, ze_stopka("sklep1.bin", T0 + 60), p("katalog.bin"), &s, &nowy) ==
+           K1_INST_BLAD_ZRODLO); /* NEGATIVE: format 1 (0.25.0, ADR 0094) — signed by the right key, still not taken */
 }
 
 /* 0.22.0 step 4 (ADR 0090): K1 listens to the Beta branch; then back to the Main one (D3). */

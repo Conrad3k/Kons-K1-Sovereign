@@ -1,0 +1,5 @@
+# Aplikacje ze Sklepu — ich własne wersje, niezależne od wydań K1 (0.25.0, ADR 0094). Nie zmieniaj sumy ręcznie:
+# python3 -I scripts/wersje-aplikacji.py --nowa <obraz> [<wersja>] (robot aplikacji podnosi PATCH sam).
+# Nowa wersja trafia do katalogu Sklepu (wydanie k1-sklep) bez nowej wersji K1: .github/workflows/sklep.yml.
+# obraz wersja od_k1 suma — od_k1: najstarsza wersja K1, na której działa (0 — każda); suma: wierszy strefy/<obraz>.txt
+discord 1.0.0 0 4b53e1ca3f86ab62dd40105fb110f341b5618bbc7b92a88981f4f9bf50965146

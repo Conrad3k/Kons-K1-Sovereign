@@ -821,8 +821,13 @@ enum k1_komunikat_typ {
                                      * a=its number 1..K1_ZASOBY_KARTY_MAKS-1, b=how busy ‰ (-1 unknown — a sleeping
                                      * amdgpu card does not say), c=its clock now MHz, d=its highest MHz (-1 unknown,
                                      * ≤ K1_KARTA_MHZ_MAKS), e=0 */
+    /* 0.25.0 (ADR 0094): the applications from the Sklep have their own versions — nadzorca → the Sklep window (fd 4) and
+     * Ustawienia (fd 4), K1_KIER_OD_NADZORCY, when they change (after SKLEP_STAN); a version is a<<16 | b<<8 | c */
+    K1_KOM_SKLEP_WERSJA = 278,      /* obiekt=0, a=a zone from the Sklep, b=the version of its installed image (0: not
+                                     * installed, or not in the catalog), c=the catalog's version for this K1 (0: none),
+                                     * d..e=0 */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_ZASOBY_KARTA_INNA /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_SKLEP_WERSJA /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {

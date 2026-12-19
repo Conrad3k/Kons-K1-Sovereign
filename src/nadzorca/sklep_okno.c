@@ -1,5 +1,6 @@
 /* K1 nadzorca — the Sklep window's channel (0.14.0 step 2a, ADR 0066 pkt 5; KANAL_SKLEPU, the window's fd 4). nadzorca
- * tells the window the catalog's state and each application's (SKLEP_KATALOG, SKLEP_STAN) and takes its two requests: URUCHOM_STREFE c = INSTALUJ / USUN
+ * tells the window the catalog's state and each application's (SKLEP_KATALOG, SKLEP_STAN; its versions — SKLEP_WERSJA,
+ * 0.25.0) and takes its two requests: URUCHOM_STREFE c = INSTALUJ / USUN
  * (d = 1: the application's data too — the owner's D3: A). The applications' states go to gui too (its fd 5, the channel
  * of the battery): the Start menu and the bar show what is installed (the owner's D2); since step 2b to Ustawienia too
  * (its fd 4: Aplikacje → "Ze Sklepu", which may ask for USUN as well — wifi.c takes it). Each state is sent when it
@@ -9,6 +10,7 @@
 int sklep_kanal = -1;
 
 static struct k1_komunikat do_okna[K1_STREFY_MAKS + 1], do_gui[K1_STREFY_MAKS + 1], do_ust[K1_STREFY_MAKS + 1], katalog;
+static struct k1_komunikat wer_okna[K1_STREFY_MAKS + 1], wer_ust[K1_STREFY_MAKS + 1]; /* SKLEP_WERSJA (ADR 0094) */
 static int gui_fd = -1, ust_fd = -1;
 
 static int gui(void)
@@ -36,6 +38,11 @@ static void stan(int nr)
     wyslij(sklep_kanal, &do_okna[nr], &k);
     wyslij(gui(), &do_gui[nr], &k);
     wyslij(ustaw_kanal, &do_ust[nr], &k); /* 0.14.0 step 2b: Ustawienia → Aplikacje */
+    uint32_t zainstalowana, w_katalogu;
+    sklep_katalog_wersje(nr, &zainstalowana, &w_katalogu); /* 0.25.0 (ADR 0094): the applications' own versions */
+    k = k1_komunikat_nowy(K1_KOM_SKLEP_WERSJA, 0, nr, (int32_t)zainstalowana, (int32_t)w_katalogu, 0, 0);
+    wyslij(sklep_kanal, &wer_okna[nr], &k);
+    wyslij(ustaw_kanal, &wer_ust[nr], &k);
 }
 
 void sklep_okno_katalog(void)
@@ -56,6 +63,7 @@ void sklep_okno_wszystko(void)
 void sklep_nowy_kanal(void)
 {
     memset(do_okna, 0, sizeof do_okna);
+    memset(wer_okna, 0, sizeof wer_okna);
     memset(&katalog, 0, sizeof katalog);
     sklep_okno_wszystko();
     sklep_katalog_teraz(); /* the window opened: a fresh look at the catalog, unless the last one is recent */
@@ -92,6 +100,7 @@ void sklep_okno_okresowe(void)
     if (ustaw_kanal != ust_fd) { /* Ustawienia opened again (step 2b) */
         ust_fd = ustaw_kanal;
         memset(do_ust, 0, sizeof do_ust);
+        memset(wer_ust, 0, sizeof wer_ust);
     }
     sklep_okno_wszystko(); /* only what changed goes (the minutes of a waiting, the percent of a download) */
 }

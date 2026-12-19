@@ -56,8 +56,9 @@ limit = float(limit)
 emulacja = sys.argv[13:]
 KATALOG = open(katalog, "rb").read()
 OBRAZ = open(obraz, "rb").read()
-SCIEZKA_KAT = "/download/k1-galaz-beta/k1-sklep.bin" if galaz == "beta" else "/latest/download/k1-sklep.bin"
-SCIEZKA_OBR = f"/download/k1-v{wersja}/k1-sklep-discord.img"
+# 0.25.0 (ADR 0094): the catalog of the branch and the image (by its root hash) in the one prerelease "k1-sklep"
+SCIEZKA_KAT = "/download/k1-sklep/k1-sklep2-beta.bin" if galaz == "beta" else "/download/k1-sklep/k1-sklep2.bin"
+SCIEZKA_OBR = f"/download/k1-sklep/k1-sklep-discord-{open(obraz + '.linia').read()[:16]}.img"
 NAJNOWSZA = "/discord/najnowsza"  # gosc/aplikacja_paczka.c: ADRES_TESTU + <obraz>/najnowsza
 
 

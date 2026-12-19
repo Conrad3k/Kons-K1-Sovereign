@@ -480,7 +480,7 @@ static int sklep(int test)
     uint64_t https, teraz;
     uint8_t t[8];
     ssize_t n = odbierz(b, sizeof b), m = n < 0 ? -1 : bez_stopki(b, n, &https);
-    if (m <= 0 || k1_sklep_czytaj(b, (size_t)m, &s) != 0) {
+    if (m <= 0 || k1_sklep_czytaj(b, (size_t)m, &s) != 0 || s.format != 2) { /* 0.25.0 (ADR 0094): format 2 only */
         k1_log(TAG, "katalog Sklepu: %s — nie biorę go", m < 0 ? "pobieranie niepełne" : "zły format");
         return K1_INST_BLAD_ZRODLO;
     }

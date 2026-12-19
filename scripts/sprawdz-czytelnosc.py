@@ -34,7 +34,9 @@
  13. (0.17.0, ADR 0083) jeden przewodnik: AGENTS.md i skill .claude/skills/kons-dev/SKILL.md od wiersza
      „## 1. Na start sesji” do końca są identyczne;
  14. (0.17.0, ADR 0083) żywe dokumenty są bezosobowe: bez zaimków drugiej osoby (Ty, Twój…, Tobie, Ciebie) — poza
-     cytatami „…” (teksty z ekranów K1), kodem w `…` i wierszami „Opis w K1:” w CHANGELOG.md.
+     cytatami „…” (teksty z ekranów K1), kodem w `…` i wierszami „Opis w K1:” w CHANGELOG.md;
+ 15. (0.25.0, ADR 0094) każda aplikacja ze Sklepu ma wiersz w strefy/sklep.txt z dobrą wersją, a jej tabela pakietów
+     (strefy/<obraz>.txt) nie zmieniła się bez nowej wersji aplikacji (scripts/wersje-aplikacji.py --sprawdz).
 
 Użycie: python3 -I scripts/sprawdz-czytelnosc.py [KATALOG_REPO]. Kod wyjścia 0 = wszystko w porządku.
 """
@@ -411,6 +413,14 @@ def sprawdz_opisy_wersji(repo, bledy):
         bledy.extend([l for l in w.stdout.splitlines() if l] or ["CHANGELOG.md: opisy wersji — " + w.stderr.strip()])
 
 
+def sprawdz_wersje_aplikacji(repo, bledy):
+    """0.25.0 (ADR 0094): the Sklep applications' own versions match their package tables."""
+    w = subprocess.run([sys.executable, "-I", os.path.join(repo, "scripts", "wersje-aplikacji.py"), "--sprawdz"],
+                       capture_output=True, text=True)
+    if w.returncode != 0:
+        bledy.extend([l for l in w.stdout.splitlines() if l] or ["strefy/sklep.txt — " + w.stderr.strip()])
+
+
 PRZEWODNIK = "\n## 1. Na start sesji\n"
 
 
@@ -493,6 +503,7 @@ def main():
     sprawdz_sciezki(repo, bledy)
     sprawdz_opis_ekranu(repo, bledy)
     sprawdz_opisy_wersji(repo, bledy)
+    sprawdz_wersje_aplikacji(repo, bledy)
     sprawdz_sciezki_repo(repo, bledy)
     sprawdz_spisy(repo, bledy)
     sprawdz_stan(repo, bledy)
@@ -507,7 +518,7 @@ def main():
         return 1
     print("[k1] czytelność: pliki ≤ 600 wierszy, funkcje ≤ 80, opisy usług, aplikacji i komunikatów, "
           "spis ADR, ścieżki, spisy skryptów i testów, stan wersji, napisy bez półpauz, czas lokalny bez musl, "
-          "przewodnik zgodny ze skillem, dokumenty bez drugiej osoby — OK")
+          "przewodnik zgodny ze skillem, dokumenty bez drugiej osoby, wersje aplikacji ze Sklepu — OK")
     return 0
 
 
