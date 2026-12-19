@@ -7,7 +7,10 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.24.3 — przeniesienie `0.24.2 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.2 BETA — poprawki Bety na Zephyrusie G14: dźwięk wraca sam, gdy karta utknie albo nie odpowie przy starcie;
+Stan: 0.24.5 — przeniesienie `0.24.4 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.4 BETA — mniej prądu przy otwartej sesji (#45): bezczynne procesory sesji zasypiają od razu (bez czekania
+czynnego w sesji i w K1), przeglądarka ma najwyżej 8 procesorów, Discord 4, sesja bez szybkiej grafiki — obraz do 60 Hz;
+filmy kartą AMD nie wyłączają się po jednym błędzie, VP9 i AV1 przez kartę (#68); log „praca karty” w pośredniku grafiki.
+Wcześniej 0.24.3 — przeniesienie `0.24.2 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.2 BETA — poprawki Bety na Zephyrusie G14: dźwięk wraca sam, gdy karta utknie albo nie odpowie przy starcie;
 filmy w przeglądarce bez fałszywego „resetu karty” przy odmapowaniu bufora; Zasoby pokazują obie karty graficzne z nazwami
 z tabel libdrm i Mesy. Wcześniej 0.24.1 BETA — Zasoby pokazują modele urządzeń (procesor, pamięć, karta graficzna, karta sieciowa) w wierszu tytułu
 panelu; nowy wygląd okna Sklepu (lista aplikacji i karta aplikacji). Wcześniej 0.24.0 BETA — Zasoby z plakietkami (Procesor, Pamięć, Sieć, Karta graficzna, Bateria; nowy pomiar sieci), filmy kartą AMD
@@ -51,13 +54,14 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.22.2 (powrót z 0.22.1 BETA na Główną i aktualizacja Głównej — punkt 4), 0.21.5 (hasło, ramka zaznaczenia, Notatki, karty przeglądarki), 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.24.4 BETA (pobór mocy z otwartą przeglądarką i Discordem, filmy
+kartą AMD na YouTube — Zephyrus), 0.22.2 (powrót z 0.22.1 BETA na Główną i aktualizacja Głównej — punkt 4), 0.21.5 (hasło, ramka zaznaczenia, Notatki, karty przeglądarki), 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
 mikrofon, rozmowa), 0.20.17 (przeglądarka bez czarnych pasków na AMD, mikrofon K1
 i Discorda na Zephyrusie, dźwięk po każdym starcie, Discord z szybką grafiką), 0.20.16 (Muzyka „Otwórz…”, brak tekstu przed logo, usunięcie K1 obok Windowsa), 0.20.15 (mikrofon w Discordzie, przeglądarka bez migania na AMD), 0.20.13 (wydajność akceleracji GPU na Zephyrusie z PAT/MTRR w jądrze strefy),
 0.20.11 (płynność przeglądarki z szybką grafiką, 120/144 Hz),
 0.20.10 (pobór mocy, druga karta, Wi-Fi, zminimalizowana przeglądarka), 0.20.9 (Discord: rozmowa i mikrofon; karty przeglądarki bez podglądu), 0.20.7 (logo przy starcie, nazwa sieci w okienku), 0.20.5 (rozmowa w Discordzie, drugi zegar), 0.20.0 (szybka grafika pod obciążeniem, kolor paska), 0.19.0/0.19.1 (Discord po restarcie, aktualizacja z nowego
 repozytorium), 0.18.1 (dźwięk i płynność przeglądarki na Zephyrusie), 0.18.0, 0.17.5, 0.16.x, 0.15.x, 0.14.8.
-Data: 2026-12-14.
+Data: 2026-12-19.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
@@ -68,6 +72,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
         (`ZASOBY_KARTY`, `ZASOBY_KARTA_INNA`), nazwy z libdrm i Mesy
     [x] krok 2 — wydanie 0.24.2 BETA (2026-12-19, PR #93); na Zephyrusie do sprawdzenia: dźwięk przy starcie, filmy
         na YouTube, Zasoby — „AMD Radeon 680M” i „AMD Radeon RX 6700S”
+    0.24.4 BETA (2026-12-19, bez planu — #45, #68): na Zephyrusie do sprawdzenia — pobór mocy z otwartą przeglądarką
+        i Discordem, filmy kartą AMD na YouTube (punkt 4)
     0.24.1 BETA (2026-12-19, PR #91): na sprzęcie do sprawdzenia — nazwy procesora i kart w Zasobach (X230, IdeaPad),
         Sklep z Discordem
     0.24.0 BETA (2026-12-19, PR #89): na Zephyrusie do sprawdzenia — filmy kartą AMD (#68), zmiana rozmiaru okna
@@ -87,7 +93,8 @@ i katalogu Sklepu, powrót bez cofania wersji (D3) i bez ryzyka dla danych (Z1),
     [x] #21 ekran gaśnie po haśle, inne tło przez moment po włączeniu; #22 zaznaczanie wielu ikon pulpitu przeciąganiem;
         #23 zaznaczanie tekstu w Notatkach przeciąganiem; #42 przestawianie kart w przeglądarce
         (#22 i #23 mówią o „prawym przycisku” — zrobione lewym, jak przy przeciąganiu w każdym systemie; prawy otwiera menu)
-    [ ] #45 („Do wdrożenia”) — nie w tym wydaniu; testy właściciela — punkt 4
+    [~] #45 („Do wdrożenia”) — pobór mocy przy otwartej strefie: 0.24.4 BETA (procesory sesji bez czekania czynnego, mniej
+        procesorów, obraz bez karty do 60 Hz); pomiar na Zephyrusie — punkt 4
 
 0.21.0 (2026-12-13, Skalowanie interfejsu, ADR 0089)
     [x] kroki 1–9 gotowe, 0.21.0 wydane
@@ -112,7 +119,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
     [ ] rozmowy na stronach (Meet, Teams): UDP w Raptor Bridge ma dziś tylko Discord (zgoda „rozmowy”, ADR 0071); UDP dla
         przeglądarki — decyzja właściciela, gdy będzie potrzebne
-    [~] filmy kartą AMD — 0.24.0 (ADR 0093, #68): sterownik VA radeonsi w strefie; sprawdzenie na Zephyrusie — punkt 4
+    [~] filmy kartą AMD — 0.24.0 (ADR 0093, #68): sterownik VA radeonsi w strefie; 0.24.4 — flaga awarii Firefoksa
+        zerowana przy każdym starcie, VP9 i AV1 przez ffvpx kartą, log „praca karty”; sprawdzenie na Zephyrusie — punkt 4
     [ ] 0.18.1 — gdy na Zephyrusie dalej cisza albo przeglądarka tnie: raport z Ustawień → Informacje (wiersze K1-DZWIEK,
         K1-EKRAN „pomiar okien stref”, „warstwa karty …”); następny krok wtedy: warstwa karty na amdgpu albo bufory okna
         w GTT z pamięcią podręczną (pośrednik)
@@ -131,7 +139,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     0.24     błędy z GitHuba (#85, #71, #70, #68 — filmy kartą AMD, ADR 0093 —, #67) i Zasoby z plakietkami (prośba
              właściciela 2026-12-18) — 0.24.0 BETA; 0.24.1 BETA — modele urządzeń w Zasobach i nowy wygląd Sklepu
              (prośba właściciela 2026-12-19); 0.24.2 BETA — poprawki z Zephyrusa (dźwięk, filmy, dwie karty w
-             Zasobach) — plan docs/PLAN-0.24.2.txt; w Głównej 0.24.3
+             Zasobach) — plan docs/PLAN-0.24.2.txt; w Głównej 0.24.3; 0.24.4 BETA — pobór mocy
+             sesji i filmy kartą AMD (#45, #68) — w Głównej 0.24.5
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -256,6 +265,17 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
+
+0.24.4 BETA Pobór mocy i filmy kartą AMD (#45, #68) — Zephyrus G14 na baterii, ekran wewnętrzny, ta sama jasność:
+  [ ] Pobór mocy w Zasobach (plakietka Bateria — „… W”, wykres „cały laptop” w panelu Karta graficzna): (a) sam
+      pulpit; (b) otwarta przeglądarka (sesja Ogólna) z pustą kartą, po minucie spoczynku; (c) otwarty Discord po minucie
+      spoczynku. Dla porównania wartości z 0.24.3 (zgłoszenie: 8–9 W sam pulpit,
+      20–35 W z otwartą sesją) — w (b) i (c) pobór powinien wrócić blisko (a).
+  [ ] YouTube w przeglądarce z szybką grafiką: film 1080p gra płynnie, pobór mocy niższy niż ten sam film bez szybkiej
+      grafiki; potem raport z Ustawień → Informacje — wiersze K1-POSREDNIK „praca karty … filmy N” (N > 0 — film
+      rozpakowuje karta; brak „filmy” — procesor) i K1-EKRAN „pomiar okien stref” / „warstwa karty”.
+  [ ] Przeglądarka i Discord bez zmian w działaniu: strony, przewijanie, rozmowa w Discordzie; gra albo ciężka strona
+      z szybką grafiką bez zacięć (sesja ma teraz najwyżej 8 procesorów, Discord 4).
 
 0.22.0 Gałąź Beta — po otwarciu gałęzi `beta` i próbnym wydaniu 0.22.1 BETA (na jednym laptopie; pozostałe zostają na Głównej):
   [ ] Ustawienia → Aktualizacje: lista rozwijana „Gałąź aktualizacji” („Główna (zalecana)” / „Beta — nowości wcześniej,

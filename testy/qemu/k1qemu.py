@@ -26,6 +26,9 @@ import k1wzorce  # noqa: E402
 
 KURSOR = re.compile(r"K1-EKRAN: kursor (\d+),(\d+) ")
 PRZYCISK = r"K1-EKRAN: kursor \d+,\d+ przycisk "
+# Lines logged every 10 s whatever happens (the screen's measurement, a zone's counters): left out of what a failed
+# check prints under it, or a wait until its limit shows only them and not the last thing the system did.
+OKRESOWE = re.compile(r"K1-EKRAN: pomiar |K1-STREFA: liczniki: ")
 # A kernel message printed in the middle of one of our lines on the shared serial console
 # ("K1: wyłączanie[   12.3] reboot: …\nzasilania", the CI failure of 0.6.1): cut out, the line joined again.
 # A kernel message printed in the middle of a line of K1 (the serial console has one stream) — removed from the bytes,
@@ -190,8 +193,8 @@ class Maszyna:
     def sprawdz(self, nazwa, warunek, opis=""):
         self.wyniki.append(bool(warunek))
         print(f"  [{'OK' if warunek else 'BŁĄD'}]    {nazwa}" + ("" if warunek else f" — {opis}"), flush=True)
-        if not warunek:  # what the system did last (cursor lines included): the CI console shows it
-            for w in [w for w in self.tekst().splitlines() if w.startswith("K1")][-12:]:
+        if not warunek:  # what the system did last (cursor lines included, the 10 s measurements not): the CI console shows it
+            for w in [w for w in self.tekst().splitlines() if w.startswith("K1") and not OKRESOWE.match(w)][-12:]:
                 print(f"            | {w}", flush=True)
         return warunek
 
