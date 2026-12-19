@@ -64,8 +64,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 ---------------------------------------------------------------------------------------------
     [x] krok 1 — Zasoby: model urządzenia w każdym panelu (`ZASOBY_SPRZET`, tabela `K1_MODELE`); Sklep: lista aplikacji
         i karta aplikacji, okno 760 × 520
-    [w toku: Claude, gałąź claude/nice-davinci-ufzg0q] krok 2 — wydanie 0.24.1 BETA; na sprzęcie do sprawdzenia: nazwy
-        procesora i kart w Zasobach (X230, IdeaPad, Zephyrus), Sklep z Discordem
+    [x] krok 2 — wydanie 0.24.1 BETA (2026-12-19, PR #91); na sprzęcie do sprawdzenia: nazwy procesora i kart
+        w Zasobach (X230, IdeaPad, Zephyrus), Sklep z Discordem
     0.24.0 BETA (2026-12-19, PR #89): na Zephyrusie do sprawdzenia — filmy kartą AMD (#68), zmiana rozmiaru okna
         przeglądarki z filmem (#67), Zasoby → Sieć na Wi-Fi
 
