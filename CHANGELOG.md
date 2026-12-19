@@ -5,6 +5,58 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.24.4] BETA — 2026-12-19
+
+**Mniej prądu przy otwartej przeglądarce albo Discordzie (#45) i filmy kartą AMD bez wyłączania się na stałe (#68).**
+Sesja przeglądarki albo Discord w spoczynku nie trzyma już procesora komputera w ciągłej gotowości. Do tej pory każdy
+bezczynny procesor sesji przed zaśnięciem przez chwilę „kręcił się w miejscu” (do 50 µs w sesji, a K1 czekał za niego
+jeszcze do 200 µs), a sesja przeglądarki miała tyle procesorów, ile komputer (Zephyrus G14 — 16) — więc rdzenie komputera
+prawie nigdy nie zasypiały głęboko i pobór mocy zostawał wysoki, nawet gdy nic się nie działo. Teraz bezczynny procesor
+sesji zasypia od razu, sesja przeglądarki ma najwyżej 8 procesorów, a Discord 4. Sesja rysowana procesorem (bez szybkiej
+grafiki) dostaje obraz najwyżej 60 razy na sekundę, a nie tyle, ile ekran laptopa (120–144 Hz). **Filmy kartą AMD:**
+przeglądarka, która raz nie zdołała rozpakować filmu kartą, zapisywała to w profilu i od tej pory zawsze używała
+procesora — teraz przy każdym starcie sesji próbuje karty od nowa, a filmy VP9 i AV1 (YouTube) idą przez kartę także
+wbudowanym dekoderem Firefoksa. Pośrednik grafiki zapisuje w logu, ile pracy dostały silniki karty (rysowanie, filmy) —
+raport z Ustawień → Informacje pokazuje, czy filmy naprawdę rozpakowuje karta. Formaty danych w skarbcu, na dysku i w sieci
+bez zmian.
+
+Opis w K1: Mniej prądu przy otwartej przeglądarce i Discordzie: bezczynne procesory sesji zasypiają od razu. Filmy kartą AMD nie wyłączają się po jednym błędzie.
+
+### Zmienione
+- **Procesory sesji** (`K1_STREFY`, `src/wspolne/k1_uslugi.h`): Ogólna, Bank i Prywatna — 8 zamiast
+  `K1_STREFA_PROCESORY_MAKS` (wszystkie procesory komputera), Discord — 4; dalej najwyżej tyle, ile komputer
+  (`KVM_CAP_NR_VCPUS`), a w emulacji QEMU 1 (`procesory_strefy`, `src/strefa/kvm.c`).
+- **Bez czekania czynnego** (#45): jądro strefy bez `CONFIG_HALTPOLL_CPUIDLE` (wyłączone wprost w `jadro/strefa.config`;
+  0.11.3–0.24.3 do 50 µs przed HLT), VMM bez `cpuidle_haltpoll.force=1` w linii poleceń gościa i z `KVM_CAP_HALT_POLL` = 0
+  dla każdej maszyny (`bez_czekania_czynnego`, `kvm.c`; domyślnie KVM czeka do 200 µs, zanim uśpi wątek procesora gościa).
+- **Odświeżanie obrazu sesji bez szybkiej grafiki** — najwyżej 60 Hz w EDID gościa (`edid_hz_strefy`, `src/strefa/edid.c`,
+  `t_odswiezanie_procesora` w `test_edid`); z szybką grafiką, jak od 0.20.11, odświeżanie ekranu K1.
+- **Filmy kartą w przeglądarce** (`src/strefa/gosc/przegladarka.c`, `user.js`): `media.hardware-video-decoding.failed`
+  = false przy filmach kartą (Intel i AMD) — Firefox po jednej awarii procesu RDD zapisywał tę flagę w `prefs.js`
+  zapamiętanego profilu i już nigdy nie próbował karty; przy karcie AMD też `media.ffvpx-hw.enabled` (VP9 i AV1 przez
+  ffvpx kartą, H.264 — jak dotąd przez nasze FFmpeg).
+- Opisy: `docs/komponenty/strefa.md`, `jadro.md`, `posrednik.md`, `szybka-grafika.md` (jak sprawdzić, czy filmy rozpakowuje
+  karta), słownik („praca karty”, „czekanie czynne”).
+
+### Dodane
+- **Praca karty w logu pośrednika grafiki** (`src/posrednik/praca.c`): liczniki zgłoszeń pracy według silników — grafika,
+  obliczenia, kopiowanie, filmy (na AMD z typu IB: GFX, COMPUTE, DMA, VCN; na Intelu każde `execbuffer` to grafika);
+  wiersz „praca karty …” najwyżej co 10 s, gdy coś przybyło, i „razem” na końcu pośrednika.
+
+### Naprawione
+- `test-pobrane` czasem padał bez błędu w K1: złośliwy gość wysyłał zgłoszenie pliku i jego bajty dwoma zapisami, a „Zapisz”
+  programu testowego mogło trafić między nie — port plików nie był wtedy zamykany i brakowało trzeciego złamania; teraz
+  zgłoszenie i bajty idą jednym zapisem (`zglos_z_bajtami`, `gosc/pobrane.c`).
+- Kontekst błędu testów QEMU (`k1qemu.py`) i ostatnie wiersze logu w CI (`k1.yml`) bez wierszy powtarzanych co 10 s
+  („K1-EKRAN: pomiar”, „K1-STREFA: liczniki”) — zasłaniały zdarzenia sprzed błędu.
+
+### Porządki
+- Usunięte: stała `HALTPOLL_GOSCIA` i jej trzy parametry gościa (`src/strefa/main.c`), `CONFIG_HALTPOLL_CPUIDLE` w jądrze
+  strefy; liczba procesorów strefy w jednej funkcji (`procesory_strefy`) zamiast warunków w `kvm_maszyna`.
+- Liczby: procesory sesji przeglądarki na Zephyrusie G14 16 → 8, Discorda 16 → 4; czekanie czynne przed snem procesora
+  sesji 50 µs w sesji + 200 µs w K1 → 0; obraz sesji bez szybkiej grafiki 120–144 Hz → 60 Hz. Pobór mocy na sprzęcie
+  sprawdza właściciel (`docs/DO_ZROBIENIA.txt`, punkt 4).
+
 ## [0.24.3] — 2026-12-19
 
 **Przeniesienie z Bety (`0.24.2 BETA`): Zasoby z plakietkami i nazwami urządzeń, nowy Sklep, dźwięk i filmy na laptopach
