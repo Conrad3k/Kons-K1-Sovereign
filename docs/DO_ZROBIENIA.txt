@@ -7,7 +7,7 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.24.4 BETA — mniej prądu przy otwartej sesji (#45): bezczynne procesory sesji zasypiają od razu (bez czekania
+Stan: 0.24.5 — przeniesienie `0.24.4 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.4 BETA — mniej prądu przy otwartej sesji (#45): bezczynne procesory sesji zasypiają od razu (bez czekania
 czynnego w sesji i w K1), przeglądarka ma najwyżej 8 procesorów, Discord 4, sesja bez szybkiej grafiki — obraz do 60 Hz;
 filmy kartą AMD nie wyłączają się po jednym błędzie, VP9 i AV1 przez kartę (#68); log „praca karty” w pośredniku grafiki.
 Wcześniej 0.24.3 — przeniesienie `0.24.2 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.2 BETA — poprawki Bety na Zephyrusie G14: dźwięk wraca sam, gdy karta utknie albo nie odpowie przy starcie;
@@ -139,7 +139,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     0.24     błędy z GitHuba (#85, #71, #70, #68 — filmy kartą AMD, ADR 0093 —, #67) i Zasoby z plakietkami (prośba
              właściciela 2026-12-18) — 0.24.0 BETA; 0.24.1 BETA — modele urządzeń w Zasobach i nowy wygląd Sklepu
              (prośba właściciela 2026-12-19); 0.24.2 BETA — poprawki z Zephyrusa (dźwięk, filmy, dwie karty w
-             Zasobach) — plan docs/PLAN-0.24.2.txt; w Głównej 0.24.3
+             Zasobach) — plan docs/PLAN-0.24.2.txt; w Głównej 0.24.3; 0.24.4 BETA — pobór mocy
+             sesji i filmy kartą AMD (#45, #68) — w Głównej 0.24.5
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje

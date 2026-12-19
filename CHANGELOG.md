@@ -5,6 +5,19 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.24.5] — 2026-12-19
+
+**Przeniesienie z Bety (`0.24.4 BETA`): mniej prądu przy otwartej przeglądarce albo Discordzie i filmy kartą AMD bez
+wyłączania się na stałe.** Wydanie gałęzi Głównej z wersją `0.24.4 BETA`. **Pobór mocy:** bezczynna sesja przeglądarki
+albo Discorda nie trzyma już procesora komputera w ciągłej gotowości — jej bezczynne procesory zasypiają od razu, sesja
+przeglądarki ma najwyżej 8 procesorów, Discord 4, a sesja bez szybkiej grafiki dostaje obraz najwyżej 60 razy na sekundę.
+**Filmy kartą AMD:** przeglądarka, która raz nie zdołała rozpakować filmu kartą, nie przechodzi już na stałe na procesor —
+przy każdym starcie sesji próbuje karty od nowa, a filmy VP9 i AV1 (YouTube) idą przez kartę. Pośrednik grafiki zapisuje
+w logu, ile pracy dostały silniki karty (rysowanie, filmy) — raport z Ustawień → Informacje pokazuje, czy filmy naprawdę
+rozpakowuje karta. Szczegóły techniczne — wpis `0.24.4 BETA` niżej. Formaty danych w skarbcu, na dysku i w sieci bez zmian.
+
+Opis w K1: Mniej prądu przy otwartej przeglądarce i Discordzie: bezczynne procesory sesji zasypiają od razu. Filmy kartą AMD nie wyłączają się po jednym błędzie.
+
 ## [0.24.4] BETA — 2026-12-19
 
 **Mniej prądu przy otwartej przeglądarce albo Discordzie (#45) i filmy kartą AMD bez wyłączania się na stałe (#68).**
