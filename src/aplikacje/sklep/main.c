@@ -2,7 +2,7 @@
  * the applications from the Sklep — each a row of K1_STREFY in K1's own code (its name, colour, icon, permissions,
  * memory: k1_uslugi.h), only its image comes from the network. The window shows what nadzorca says of each (fd 4,
  * KANAL_SKLEPU: SKLEP_STAN — not in the catalog, waiting, to install, needs a newer K1, downloading, installed,
- * removing; SKLEP_KATALOG — the catalog) and asks for two things on the user's
+ * removing; SKLEP_KATALOG — the catalog; SKLEP_WERSJA — its own versions, 0.25.0) and asks for two things on the user's
  * click (URUCHOM_STREFE c = INSTALUJ / USUN, d = 1: the data too; c = 0: open it). It never sees the catalog's bytes,
  * an image, an address or a path; installing, checking and removing are nadzorca's (sklep.c, sklep_katalog.c).
  * Sandbox: UID 209, the base of the applications. Documentation: docs/komponenty/aplikacje.md, docs/komponenty/sklep.md. */
@@ -16,6 +16,7 @@
 
 struct k1_apl apl;
 struct sklep_stan stany[K1_STREFY_MAKS + 1];
+struct sklep_wersje wersje[K1_STREFY_MAKS + 1];
 int32_t katalog, siec;
 int wybrana, pytanie, z_danymi, najechany = -1;
 
@@ -47,10 +48,13 @@ static void odbierz(void)
             break;
         if (w == K1_ODB_KONIEC)
             k1_koniec(TAG, "nadzorca zamknął kanał");
-        if (w != K1_ODB_JEST || (k.typ != K1_KOM_SKLEP_STAN && k.typ != K1_KOM_SKLEP_KATALOG))
+        if (w != K1_ODB_JEST ||
+            (k.typ != K1_KOM_SKLEP_STAN && k.typ != K1_KOM_SKLEP_KATALOG && k.typ != K1_KOM_SKLEP_WERSJA))
             continue;
         if (k.typ == K1_KOM_SKLEP_KATALOG) {
             katalog = k.a, siec = k.b;
+        } else if (k.typ == K1_KOM_SKLEP_WERSJA) { /* a zone from the Sklep, versions up to 0xffffff (checked) */
+            wersje[k.a] = (struct sklep_wersje){ (uint32_t)k.b, (uint32_t)k.c };
         } else { /* a zone from the Sklep (checked) */
             struct sklep_stan *s = &stany[k.a];
             if (s->stan != k.b || !s->znany)

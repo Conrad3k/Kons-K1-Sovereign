@@ -33,6 +33,10 @@
 # zostaje, stary znika ze skarbca. Na końcu Ustawienia → Aplikacje → „Ze Sklepu”: karta aplikacji, „Pamięta”, „Usuń…”
 # z „Usuń też dane aplikacji” — po nazwach.
 # 0.20.0 (ADR 0087): serwer udaje jedno repozytorium (/k1/) — jedno źródło wydań: katalog i obrazy z niego, nic poza nim.
+# 0.25.0 (ADR 0094): aplikacje mają własne wersje — katalog formatu 2 (k1-sklep2.bin, Beta: k1-sklep2-beta.bin) i obrazy
+# leżą w jednym wydaniu „k1-sklep”, obraz pod adresem ze skrótem głównym (serwer podaje każdy tylko pod jego adresem).
+# Katalog ma też wpis aplikacji próbnej dla innego obrazu bazowego (wersja 9.9.9, obraz 2) — NEGATYWNE: K1 go pomija i
+# bierze wpis dla swojej bazy (1.0.0); okno Sklepu pokazuje wersję przy nazwie; drugi katalog — wersja 1.0.1.
 # Bez KVM (emulacja QEMU, kontener) — ten sam scenariusz, wolniej. Dowody: build/testy/sklep.log.
 . "$(dirname "$0")/wspolne.sh"
 serwer_8443 # the test server's port, one test at a time — before anything of the run is touched (wspolne.sh)
@@ -74,9 +78,10 @@ emulacja = sys.argv[14:]
 KATALOG = open(katalog, "rb").read()
 KATALOG2 = open(katalog2, "rb").read()  # 0.14.0 step 2b: image 2 of the test application (an update)
 ZLY_KATALOG = KATALOG[:100] + b"\x01" + KATALOG[101:]  # a reserved byte of the header: not a catalog
-SCIEZKA_KAT = "/download/k1-galaz-beta/k1-sklep.bin" if galaz == "beta" else "/latest/download/k1-sklep.bin"
-SCIEZKA_OBR = f"/download/k1-v{wersja}/k1-sklep-aplikacja-probna.img"
+# 0.25.0 (ADR 0094): the catalog of the branch and the images in the one prerelease "k1-sklep" — an image by its root hash
+SCIEZKA_KAT = "/download/k1-sklep/k1-sklep2-beta.bin" if galaz == "beta" else "/download/k1-sklep/k1-sklep2.bin"
 skrot, bloki, bajty, _ = open(linia).read().split()
+SCIEZKA_OBR = f"/download/k1-sklep/k1-sklep-aplikacja-probna-{skrot[:16]}.img"
 bloki, bajty = int(bloki), int(bajty)
 DOBRY = open(obraz, "rb").read()
 assert len(DOBRY) == bajty
@@ -95,6 +100,7 @@ assert srodek > 0 and srodek + 4096 <= bloki * 4096
 DRUGI = open(obraz2, "rb").read()
 skrot2, bloki2, bajty2, _ = open(obraz2 + ".linia").read().split()
 bloki2 = int(bloki2)
+SCIEZKA_OBR2 = f"/download/k1-sklep/k1-sklep-aplikacja-probna-{skrot2[:16]}.img"
 assert len(DRUGI) == int(bajty2)
 suma2 = 1469598103934665603
 for c in PLIK:
@@ -102,6 +108,7 @@ for c in PLIK:
 DRUGI_ZLE_DRZEWO = DRUGI[:bloki2 * 4096 + 40] + bytes([DRUGI[bloki2 * 4096 + 40] ^ 0x5A]) + DRUGI[bloki2 * 4096 + 41:]
 ODPOWIEDZI = [DOBRY, DOBRY[: bajty // 2], zmieniony(srodek + 100), zmieniony(bloki * 4096 + 40), DOBRY, DOBRY,
               DRUGI_ZLE_DRZEWO, DRUGI]
+SCIEZKI = [SCIEZKA_OBR] * 6 + [SCIEZKA_OBR2] * 2  # each answer only at its image's address
 dane = {"zapytania": [], "katalogi": 0, "katalog2": 0, "poza": 0}
 
 class Serwer(http.server.BaseHTTPRequestHandler):
@@ -119,7 +126,7 @@ class Serwer(http.server.BaseHTTPRequestHandler):
         else:
             n = len(dane["zapytania"])
             dane["zapytania"].append(self.path)
-            if self.path != SCIEZKA_OBR or n >= len(ODPOWIEDZI):
+            if n >= len(ODPOWIEDZI) or self.path != SCIEZKI[n]:
                 self.send_response(404); self.end_headers(); return
             b = ODPOWIEDZI[n]
         self.send_response(200)
@@ -156,8 +163,8 @@ sprawdz("NEGATYWNE: zepsuty katalog Sklepu odrzucony (program zapisujący), K1 s
         czekaj(r"K1-INSTALATOR: katalog Sklepu: zły format", czas=900) and
         czekaj(r"K1-NADZORCA: sklep: katalog nie przyjęty", czas=60))
 sprawdz("katalog przyjęty; obraz aplikacji od razu gotowy do instalacji (0.14.6: bez zwłoki) — strefy spoza K1 pominięte",
-        czekaj(r"K1-NADZORCA: sklep: katalog przyjęty \(2 aplikacji\)", czas=900) and
-        czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — obraz gotowy do instalacji", czas=10) and
+        czekaj(r"K1-NADZORCA: sklep: katalog przyjęty \(wpisów: 3\)", czas=900) and
+        czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — obraz gotowy do instalacji \(wersja 1\.0\.0\)", czas=10) and
         q.ile(r"K1-NADZORCA: sklep: .*zwłok") == 0)
 sprawdz("NEGATYWNE: przed instalacją aplikacja nie rusza („nie jest zainstalowana”), pulpit mówi to okienkiem",
         czekaj(APL.format("przed instalacją"), czas=600) and q.ile(NIE_MA) == 1 and q.ile(KONIEC_3) == 0 and
@@ -230,6 +237,8 @@ sprawdz("okno Sklepu: „Zainstaluj” — pobranie, zapis w skarbcu, aplikacja 
         czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — obraz zainstalowany w skarbcu", od=4, czas=limit * 0.2) and
         czekaj(r"K1-GUI: sklep: zainstalowana aplikacja na pasku", od=4, czas=60) and
         q.czekaj_na_element("Sklep", "Otwórz", czas=60) is not None)
+# 0.25.0 (ADR 0094): the application's own version beside its name (only when nadzorca knows it)
+sprawdz("okno Sklepu: wersja aplikacji przy nazwie", q.czekaj_na_element("Sklep", "Wersja aplikacji", czas=60) is not None)
 q.zrzut("sklep-okno")
 # 0.14.0 step 2b: the update in the background, the first start of the new image, the way back
 OKNO_STREFY = r"K1-EKRAN: okno (\d+) \(strefa\) (\d+)x(\d+) w (\d+),(\d+)"
@@ -271,7 +280,8 @@ dane["katalog2"] = 1
 okienka_9 = q.ile(r"K1-GUI: strefa 6 zamknęła się \(powód 9\): okienko")
 m0 = q.ile(MIEJSCE.format(bloki, 0))
 sprawdz("aktualizacja: drugi katalog ma nowy obraz — K1 od razu pobiera go w tle do drugiego miejsca",
-        czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — nowa wersja obrazu gotowa \(aktualizacja w tle\)", czas=900) and
+        czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — nowa wersja obrazu gotowa \(aktualizacja w tle\) \(wersja 1\.0\.1\)",
+                czas=900) and
         czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — nowa wersja obrazu w katalogu: pobieram ją w tle \(miejsce 1\)",
                czas=300) and
         czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — nowy obraz pobrany w tle", czas=limit * 0.2))
@@ -328,7 +338,7 @@ sprawdz("Ustawienia: „Usuń…” z „Usuń też dane aplikacji” — oba mi
 # the accepted catalog (sklep_obrazy.c, aktualizuj — a tree refused at the first start is not "odrzucona"); more only when
 # K1's check every minute came between them (CI 2026-12-05: 4, 2026-12-13: 3 — the whole scenario passed both times)
 sprawdz("serwer: obraz aplikacji 8 razy, katalog co najmniej 3 razy",
-        dane["zapytania"] == [SCIEZKA_OBR] * 8 and dane["katalogi"] >= 3, f"{dane['zapytania']} {dane['katalogi']}")
+        dane["zapytania"] == SCIEZKI and dane["katalogi"] >= 3, f"{dane['zapytania']} {dane['katalogi']}")
 sprawdz("NEGATYWNY: jedno źródło wydań (0.20.0) — żadnego pytania poza nim", dane["poza"] == 0, dane["poza"])
 t = q.tekst()
 sprawdz("K1 żyje: bez paniki jądra, zabronionych wywołań i awarii usług", "Kernel panic" not in t and

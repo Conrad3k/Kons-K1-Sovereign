@@ -19,14 +19,27 @@ struct k1_karta_obrazu {
     int zlacza;     /* how many connectors it has (cardN-<type>-<i>) */
     int podlaczony; /* one of them is "connected" */
     int wbudowany;  /* one of them is the laptop's own screen (k1_zlacze_wbudowane) and "connected" */
+    int startu;     /* 0.25.0: the firmware showed the start's picture from this card's memory (k1_obraz_startu) */
 };
 
 /* Is a connector (its name after "cardN-": "eDP-1", "LVDS-1", "DSI-1", "HDMI-A-1") the laptop's own screen? 1 / 0. */
 int k1_zlacze_wbudowane(const char *nazwa);
 
-/* The card for ekran: the one with the laptop's own screen connected, else one with any screen connected, else one with
- * a connector at all, else the first; among equals the lowest number. Index into `k`, -1 when n <= 0. */
+/* The card for ekran: the one with the laptop's own screen connected, else the card of the start's picture (0.25.0),
+ * else one with any screen connected, else one with a connector at all, else the first; among equals the lowest number.
+ * Index into `k`, -1 when n <= 0. */
 int k1_karta_ekranu(const struct k1_karta_obrazu *k, int n);
+
+/* 0.25.0: where the firmware drew the start's picture — the frame buffer's address in boot_params (`bp`, n bytes of
+ * /sys/kernel/boot_params/data: its screen_info, which the EFI stub fills from UEFI GOP, or VESA's). The connectors'
+ * status in sysfs is often "unknown" before ekran (no console of the kernel probes them), but this address says which
+ * card the user saw the start on: with two cards (Zephyrus G14 in the hybrid mode) the integrated one with the panel,
+ * not the Radeon card0. 0: none (a text console, QEMU's -kernel, a short or garbled `bp`). */
+unsigned long long k1_obraz_startu(const unsigned char *bp, unsigned long n);
+
+/* Whether address a lies in one of the windows (BARs) of a PCI device: `zasoby` is its sysfs file "resource" (lines
+ * "0x<start> 0x<end> 0x<flags>", an unused window all zeros). 1 / 0. */
+int k1_okno_obejmuje(const char *zasoby, unsigned long long a);
 
 /* 0.22.6: ekran's exit code when its card has no monitor with a usable mode. Without the kernel's console nothing probes
  * the outputs before ekran, so sysfs often says "unknown" on every card — with two cards (Zephyrus G14: Radeon card0,
@@ -58,6 +71,9 @@ int k1_mikrofon_dzwieku(const struct k1_wezel_dzwieku *nagr, int n, const struct
 
 /* The family of a driver's name: K1_POSR_RODZINA_*, 0: one the broker does not know. */
 int k1_rodzina_sterownika(const char *nazwa);
+
+/* 0.25.0: the driver's name of a family (for the log), "?" for one the table does not know. */
+const char *k1_sterownik_rodziny(int rodzina);
 
 /* A render node as nadzorca sees it in sysfs (class drm/renderD<N>). */
 struct k1_wezel_grafiki {

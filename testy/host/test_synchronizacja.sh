@@ -10,7 +10,8 @@
 #      wyrzuceniu Z2, po przeniesieniu D4); NEGATYWNE: Beta ma zmiany w kodzie albo w jadro/wersja.env, Beta ma
 #      nowszą wersję (0.23.0), brak gałęzi beta
 #   4. scripts/robot.sh — bierze następny numer z scripts/nastepna-wersja.sh w kopii repo z udawanymi tagami
-#      (k1-v0.22.2 na beta → robot bierze 0.22.3; Beta w 0.23.0 → robot zostaje w 0.22.N; PATCH 255 → błąd)
+#      (k1-v0.22.2 na beta → robot bierze 0.22.3; Beta w 0.23.0 → robot zostaje w 0.22.N; PATCH 255 → błąd); od 0.25.0
+#      (ADR 0094) tabela aplikacji ze Sklepu i jej wersja zmieniają się tylko z nową zgodnością obrazu bazowego
 #   5. .github/workflows/robot.yml — lista dozwolonych plików T8 bez zmian, wykluczenie prerelease przy 7 dniach,
 #      wydanie na-bete tylko po wydaniu Głównym (nie w próbie) z beta-rowna-glownej.sh
 # Użycie: sh testy/host/test_synchronizacja.sh KATALOG_ROBOCZY (Makefile: host-test_synchronizacja).
@@ -265,8 +266,9 @@ brg "$M3" 0.22.8 beta && zle "brg: 0.22.8 <= 0.23.0 miało dać 1" || ok
 # --- 4. robot.sh w kopii repo z udawanymi tagami ---
 git init -q --bare "$T/rob-zdalne.git"
 git init -q -b main "$T/rob"
-mkdir -p "$T/rob/scripts" "$T/rob/jadro" "$T/rob/strefy"
-cp "$REPO/scripts/robot.sh" "$REPO/scripts/nastepna-wersja.sh" "$T/rob/scripts/"
+mkdir -p "$T/rob/scripts" "$T/rob/jadro" "$T/rob/strefy" "$T/rob/src/wspolne"
+for s in robot.sh nastepna-wersja.sh zgodnosc-bazy.py wersje-aplikacji.py aplikacje-sklepu.py; do cp "$REPO/scripts/$s" "$T/rob/scripts/"; done
+cp "$REPO/src/wspolne/k1_uslugi.h" "$T/rob/src/wspolne/"
 cat > "$T/rob/jadro/wersja.env" <<'EOF'
 K1_JADRO_WERSJA=7.3.5
 K1_JADRO_SHA256=0000000000000000000000000000000000000000000000000000000000000000
@@ -274,13 +276,22 @@ K1_JADRO_URL=https://example.invalid
 EOF
 printf 'pkg1 1.0\n' > "$T/rob/strefy/baza.txt"
 printf 'firefox-esr 140.1\n' > "$T/rob/strefy/przegladarka.txt"
+printf 'libnss3 3.110\n' > "$T/rob/strefy/discord.txt"
+printf 'discord 1.0.0 0 x\n' > "$T/rob/strefy/sklep.txt"
+(cd "$T/rob" && python3 -I scripts/wersje-aplikacji.py --nowa discord 1.0.0 >/dev/null)
 echo "0.22.0" > "$T/rob/VERSION"
 cp "$T/scal/c-baza" "$T/rob/CHANGELOG.md"
+# A fake refresh: the browser always gets a new Firefox, the application a new package; ROBOT_TEST_BAZA=1 — also a new
+# package of the base (a new compatibility, ADR 0073)
 cat > "$T/rob/scripts/odswiez-strefe.py" <<'EOF'
-import sys
+import os, sys
 if "--aplikacje" in sys.argv:
+    print("discord")
     sys.exit(0)
 open("strefy/przegladarka.txt", "w").write("firefox-esr 140.2\n")
+open("strefy/discord.txt", "w").write("libnss3 3.111\n")
+if os.environ.get("ROBOT_TEST_BAZA") == "1":
+    open("strefy/baza.txt", "a").write("pkg2 1.0\n")
 EOF
 printf '{"releases":[{"version":"7.3.5","moniker":"stable","iseol":false}]}\n' > "$T/releases.json"
 r() { git -C "$T/rob" "$@"; }
@@ -294,16 +305,26 @@ OUT=$(ROBOT_RELEASES_URL="file://$T/releases.json" bash "$T/rob/scripts/robot.sh
 rowne "$(cat "$T/rob/VERSION")" 0.22.3 "robot.sh: bierze 0.22.3 ze wspólnego licznika (tag k1-v0.22.2 na beta)"
 printf '%s\n' "$OUT" | grep -qx 'wersja=0.22.3' && ok || zle "robot.sh: wyjście wersja=0.22.3"
 grep -q '^## \[0.22.3\] — ' "$T/rob/CHANGELOG.md" && ok || zle "robot.sh: wpis 0.22.3 w CHANGELOG"
+# 0.25.0 (ADR 0094): the same compatibility of the base — the application's table and version stay (its own robot)
+rowne "$(cat "$T/rob/strefy/discord.txt")" "libnss3 3.110" "robot.sh: tabela aplikacji bez nowej zgodności bez zmian"
+rowne "$(cut -d' ' -f2 "$T/rob/strefy/sklep.txt")" 1.0.0 "robot.sh: wersja aplikacji bez nowej zgodności bez zmian"
+# a new compatibility: the table follows the base and the application gets a new version
+r checkout -q -- VERSION CHANGELOG.md strefy/przegladarka.txt
+OUT=$(ROBOT_TEST_BAZA=1 ROBOT_RELEASES_URL="file://$T/releases.json" bash "$T/rob/scripts/robot.sh")
+rowne "$(cat "$T/rob/strefy/discord.txt")" "libnss3 3.111" "robot.sh: nowa zgodność — nowa tabela aplikacji"
+rowne "$(cut -d' ' -f2 "$T/rob/strefy/sklep.txt")" 1.0.1 "robot.sh: nowa zgodność — nowa wersja aplikacji"
+(cd "$T/rob" && python3 -I scripts/wersje-aplikacji.py --sprawdz) >/dev/null && ok || zle "robot.sh: strefy/sklep.txt po nowej zgodności"
+printf '%s\n' "$OUT" | grep -q '^galaz=robot/przegladarka-discord-' && ok || zle "robot.sh: gałąź z nazwą aplikacji"
+r checkout -q -- VERSION CHANGELOG.md strefy/
 
 # Beta już w 0.23.0 — robot zostaje w MINOR Głównej (0.22.4)
-r checkout -q -- VERSION CHANGELOG.md strefy/przegladarka.txt
 r checkout -q beta && echo "0.23.0" > "$T/rob/VERSION" && r commit -qam "beta 0.23.0" && r tag k1-v0.23.0 && r push -q origin beta --tags
 r checkout -q main && r tag k1-v0.22.3 && r push -q origin k1-v0.22.3
 ROBOT_RELEASES_URL="file://$T/releases.json" bash "$T/rob/scripts/robot.sh" >/dev/null
 rowne "$(cat "$T/rob/VERSION")" 0.22.4 "robot.sh: przy Becie 0.23.0 zostaje w MINOR Głównej (0.22.4)"
 
 # PATCH 255 — błąd (nowy MINOR)
-r checkout -q -- VERSION CHANGELOG.md strefy/przegladarka.txt
+r checkout -q -- VERSION CHANGELOG.md strefy/
 r tag k1-v0.22.255 && r push -q origin k1-v0.22.255
 ROBOT_RELEASES_URL="file://$T/releases.json" bash "$T/rob/scripts/robot.sh" >/dev/null 2>&1 \
     && zle "robot.sh: PATCH 255 miał być błędem" || ok

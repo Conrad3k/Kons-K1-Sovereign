@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.24.4)
+## Co już jest (0.25.0)
 K1 działa w maszynie wirtualnej i z pendrive'a na laptopach (ThinkPad X230, Lenovo IdeaPad
 110; ASUS ROG Zephyrus G14 z procesorem i kartą AMD — w trakcie sprawdzania), a Instalator zapisuje go na dysk: cały dysk
 albo **obok Windowsa** w wolnym miejscu lub w partycji przygotowanej dla K1 (pokazuje mapę dysków; Windows zostaje,
@@ -18,7 +18,8 @@ zdjęcia. **Muzyka**: biblioteka z folderu Muzyka (wykonawcy, albumy), MP3, FLAC
 „Lossless” i „Hi-Res Lossless”, 24-bitowe pliki w pełnej jakości. Zna dyski SATA/NVMe oraz klawiatury, myszy, touchpady (także gładziki na I2C nowszych laptopów — dłoń leżąca na
 gładziku nie przeszkadza — i gładziki starszych MacBooków), klawisze Fn laptopów ASUS ROG i pamięci USB. Karty Wi-Fi:
 Intel (także Wi-Fi 7: BE200, BE201), MediaTek (MT7921, MT7922, MT7902, MT7925), Realtek, Qualcomm Atheros (starsze). Karty graficzne Intela i AMD (Radeony zintegrowane od 2015 i laptopowe do RX 7000; laptop z dwiema kartami pokazuje
-pulpit na tej z ekranem, a nieużywany Radeon wyłącza się całkiem) i procesory Intela i AMD (częstotliwość, najszybsze
+pulpit na tej z ekranem albo na tej, na której komputer pokazał obraz przy starcie, a nieużywany Radeon wyłącza się
+całkiem; film w zmaksymalizowanym oknie przeglądarki pokazuje sama karta, bez kopii procesorem) i procesory Intela i AMD (częstotliwość, najszybsze
 rdzenie najpierw, poprawki procesora; łącza PCIe i Wi-Fi w stanach oszczędnych) — AMD
 jeszcze niesprawdzone na prawdziwym laptopie. Notatki, pliki, ustawienia i hasło są
 zaszyfrowane na partycji K1-DANE (pendrive albo dysk po instalacji). **Sieć** kablem i Wi-Fi: adres od routera, zegar
@@ -44,8 +45,8 @@ gotowe sceny (Kino, Koncert…), „Posłuchaj”; w słuchawkach naprawdę wok�
 słyszy go tylko to, czemu użytkownik pozwoli: Ustawienia i sesja przeglądarki z przełącznikiem „Mikrofon” (domyślnie wyłączony).
 Gdy coś słucha, K1 rysuje **znak „mikrofon włączony”** na górnym pasku i na pasku okna sesji - kliknięcie wycisza;
 przy ekranie zabezpieczeń mikrofon milczy. **Sklep** (menu Start): obce aplikacje tylko stąd, każda w osobnej
-mikro-maszynie w ramce K1 i tylko z dostępem, który Sklep pokazuje przed instalacją; nowe wersje aplikacji K1 pobiera
-w tle, a zły nowy obraz nie psuje aplikacji. Pierwsza: **Discord** - pobiera go od twórców jego strefa, logowanie zostaje,
+mikro-maszynie w ramce K1 i tylko z dostępem, który Sklep pokazuje przed instalacją; każda aplikacja ma własną wersję,
+nowe wersje aplikacji K1 pobiera w tle, bez nowego wydania K1 (okno Sklepu pokazuje wersję), a zły nowy obraz nie psuje aplikacji. Pierwsza: **Discord** - pobiera go od twórców jego strefa, logowanie zostaje,
 pliki do i z Discorda jak w przeglądarce, **rozmowy głosowe** z mikrofonem K1 (przełącznik w Ustawienia → Aplikacje,
 znak mikrofonu jak w przeglądarce). **Zegar**: tarcza z godziną w Polsce i drugi zegar — godzina w wybranym mieście
 świata (strzałki na karcie, K1 pamięta wybór). **Aktualizacje**: K1 na dysku sam sprawdza wydania na GitHubie, pobiera

@@ -27,7 +27,32 @@ static void pomin_bez_monitora(struct k1_karta_obrazu *k, int n)
         bez_monitora = 0;
     for (i = 0; i < n; i++)
         if (bez_monitora >> k[i].nr & 1)
-            k[i].zlacza = k[i].podlaczony = k[i].wbudowany = 0;
+            k[i].zlacza = k[i].podlaczony = k[i].wbudowany = k[i].startu = 0;
+}
+
+/* 0.25.0: the address of the start's picture (k1_obraz_startu), read once: boot_params do not change. 0: none. */
+static unsigned long long obraz_startu(void)
+{
+    static int czytano;
+    static unsigned long long a;
+    unsigned char bp[0x41]; /* its screen_info (0x40 B) and the end mark of k1_czytaj_plik */
+    ssize_t n;
+    if (czytano++)
+        return a;
+    n = k1_czytaj_plik(AT_FDCWD, SYS "/kernel/boot_params/data", (char *)bp, sizeof bp);
+    a = n > 0 ? k1_obraz_startu(bp, (unsigned long)n) : 0;
+    return a;
+}
+
+/* 1: the start's picture lies in one of card N's windows (its PCI device's "resource"). */
+static int karta_startu(int nr)
+{
+    char s[96], z[1536]; /* a device's 13 windows, 57 characters each */
+    unsigned long long a = obraz_startu();
+    if (a == 0)
+        return 0;
+    snprintf(s, sizeof s, SYS "/class/drm/card%d/device/resource", nr);
+    return k1_czytaj_plik(AT_FDCWD, s, z, sizeof z) > 0 && k1_okno_obejmuje(z, a);
 }
 
 /* The graphics cards of sysfs class drm: each cardN and its connectors cardN-<type>-<i> with their status (cached by
@@ -64,6 +89,8 @@ static int zbierz_karty(struct k1_karta_obrazu *k, int maks)
     }
     if (d != NULL)
         closedir(d);
+    for (int i = 0; i < n; i++)
+        k[i].startu = karta_startu(k[i].nr);
     return n;
 }
 
@@ -89,8 +116,9 @@ int otworz_karte(void)
             fd = open(sciezka, O_RDWR | O_CLOEXEC | O_NOFOLLOW);
             if (fd >= 0) {
                 karta_ekranu_nr = k[j].nr;
-                k1_log(TAG, "karta ekranu: card%d (%s)%s; kart graficznych: %d", k[j].nr, ster,
-                       k[j].wbudowany ? ", z ekranem laptopa" : k[j].podlaczony ? ", z ekranem" : "", n);
+                k1_log(TAG, "karta ekranu: card%d (%s)%s%s; kart graficznych: %d", k[j].nr, ster,
+                       k[j].wbudowany ? ", z ekranem laptopa" : k[j].podlaczony ? ", z ekranem" : "",
+                       k[j].startu ? ", z obrazem startu" : "", n);
                 return fd;
             }
         }

@@ -78,13 +78,19 @@ hosty, głośniki, mikrofon) w wierszu `K1_STREFY`; obrazy czytane z pominięcie
 (Discord; w obrazie testowym też aplikacja próbna, strefa 6); jej warstwa w skarbcu (kawałki `k1_ob_obrazu(m, i)` w dwóch
 **miejscach obrazu** i linia obrazu; pisze tylko kanał obrazu nadzorcy — `sklep.c`, `sklep_obrazy.c`, `sklep_spis.c`, strefą
 pobierania); VMM dostaje fd 11 = kanał do skarbca, fd 12 = linię obrazu od K1 i sprawdza drzewo dm-verity sam (`drzewo.c`,
-`warstwa_skarb.c`); zły blok → kod 9, nadzorca usuwa obraz. **Katalog Sklepu** `k1-sklep.bin` (`k1_sklep.h`: wersja
-wydania z obrazami, skrót obrazu bazowego, linie obrazów; podpis jak ogłoszenie, 7 dni, odświeża „Ogłoszenie dnia”) sprawdza
-program zapisujący (tryb `K1_INST_SIEC_SKLEP`); nadzorca `sklep_katalog.c` instaluje obraz z przyjętego katalogu od razu (od 0.14.6 bez zwłoki —
+`warstwa_skarb.c`); zły blok → kod 9, nadzorca usuwa obraz. **Wersja aplikacji** (ADR 0094, od 0.25.0): każda aplikacja ze
+Sklepu ma własną wersję w `strefy/sklep.txt` (`scripts/wersje-aplikacji.py`; tabela pakietów nie zmieni się bez nowej
+wersji), niezależną od wersji K1. **Katalog Sklepu** (`k1_sklep.h`, format 2: na wpis wersja aplikacji, najstarsza wersja
+K1, zgodność bazy i linia obrazu; obecna zgodność + dwie wcześniejsze; podpis jak ogłoszenie, 7 dni) leży z obrazami
+(`k1-sklep-<obraz>-<16 cyfr skrótu>.img`) w stałym wydaniu wstępnym **`k1-sklep`** (`k1-sklep2.bin` — Główna,
+`k1-sklep2-beta.bin` — Beta), poza wydaniami K1; robi go workflow „Sklep — aplikacje” (`sklep.yml`: `katalog-sklepu.py`
+plan → `zbuduj-aplikacje.sh` → złożenie, podpis, sprzątanie); wydanie K1 przenosi tylko zamrożony `k1-sklep.bin`
+(format 1) dla K1 do 0.24. Katalog sprawdza program zapisujący (tryb `K1_INST_SIEC_SKLEP`); nadzorca `sklep_katalog.c` instaluje obraz z przyjętego katalogu od razu (od 0.14.6 bez zwłoki —
 ADR 0074). Nowy obraz pobiera się w tle do drugiego miejsca; pierwszy obraz w oknie (`STREFA_OBRAZ_W_OKNIE`) go zostawia, zły
 obraz albo awaria — powrót do starego (czysta reguła `k1_sklep_miejsca`). Okno Sklepu: aplikacja 10, `KANAL_SKLEPU`; gui
 `sklep.c` (menu Start, pasek; `SKLEP_STAN`, `SKLEP_KATALOG`); Ustawienia → Aplikacje → „Ze Sklepu” (`aplikacje_sklep.c`).
-Robot odświeża tabele aplikacji (`APLIKACJE` w `odswiez-strefe.py`, błąd → Issue). Discord: program startowy pobiera paczkę
+Tabele aplikacji odświeża **robot aplikacji** (`robot-aplikacje.yml`, `scripts/robot-aplikacje.sh`: nowa wersja aplikacji
+bez wydania K1; `APLIKACJE` w `odswiez-strefe.py`, błąd → Issue), a robot K1 — tylko z nowym obrazem bazowym. Discord: program startowy pobiera paczkę
 producenta (`gosc/aplikacja.c`, ADR 0070). **Rozmowy** (ADR 0071): zgoda `ROZMOWY` w wierszu (Discord, strefa próbna;
 przeglądarka nie) — `gosc` zakłada kartę `k1udp` (TUN, `gosc/rozmowy.c`), przekaźnik przepuszcza tylko UDP ramkami na port
 vsock 4 (`przekaznik/udp.c`, `pakiety.c`; format `k1_udp_strefy.h`), resztę kończy ICMP; VMM `udp.c` (przepływy, 32 naraz)

@@ -228,10 +228,11 @@ static void skomponuj(void)
                 strefa_ramka(p, &r); /* before the zone's picture: outside it, never covered by it */
             if (strefa_bufor(idx[i]) != NULL) { /* 0.10.11 step 2: from its buffer of the card, or on the layer */
                 const struct bufor_strefy *b = strefa_bufor(idx[i]);
+                struct prost cz[2]; /* 0.25.0: on the layer, only the rows outside its band */
                 if (b->w < p->w || b->h < p->h) /* smaller than the window (a new size coming): the rest its own */
                     k1_skladaj(&s.scena, &o, p->x, p->y, r.x, r.y, r.w, r.h);
-                if (!warstwa_pokazuje(idx[i]))
-                    strefa_bufor_skladaj(p, b, &r);
+                for (int c = 0, m = warstwa_poza(idx[i], &r, cz); c < m; c++)
+                    strefa_bufor_skladaj(p, b, &cz[c]);
             } else {
                 k1_skladaj(&s.scena, &o, p->x, p->y, r.x, r.y, r.w, r.h);
             }

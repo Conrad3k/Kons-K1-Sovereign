@@ -9,7 +9,11 @@
  * before: the layer off for good), ODRZUCONE_MAKS in a row — the layer off for good. ekran only shows a finished buffer: no work for the card (niezmiennik 7 unchanged).
  * 0.15.5 (audit of fast graphics, #4; ADR 0080): the drivers with the layer are a table — i915 and amdgpu (Radeon: the
  * zones draw on the card of the screen, so the buffer is the screen card's own). Without the layer ekran reads every
- * frame of the window with the processor — from a Radeon's memory that is the slowest way there is. */
+ * frame of the window with the processor — from a Radeon's memory that is the slowest way there is.
+ * 0.25.0 (the band of the layer, pas_warstwy.c): what covers only some rows of the picture — the bottom panel's margin
+ * over a maximized window, a menu — no longer keeps the window off the layer: the plane shows the longest run of rows
+ * nothing touches (at least half of the picture) and only the other rows are composed by the processor. Until then a
+ * maximized window was never on the layer. */
 #include <errno.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -46,7 +50,8 @@ static struct {
     uint32_t *kursor_px;
     int kursor_ksztalt;             /* what its buffer shows (-1: nothing yet) */
     unsigned long klatki;
-    struct prost miejsce;           /* the window's rectangle when its buffer was tested (0.20.0) */
+    struct pas_warstwy pas;         /* the rows of the picture on the layer this frame (0.25.0) */
+    struct prost miejsce;           /* the band on the screen when it was tested (0.20.0; 0.25.0: the band, not the window) */
     int odrzucone, odrzucone_log;   /* refused commits in a row; how many were logged */
 } w = { .okno = -1, .bylo = -1, .kursor_ksztalt = -1 };
 
@@ -216,15 +221,16 @@ static void wl(struct zlecenie *z, int pl, int k, uint64_t v)
     z->ile[z->n_obj - 1]++;
 }
 
-/* A plane on our CRTC showing fb at x, y, w × h (the whole of it, unscaled), or off (fb 0). */
-static void plaszczyzna(struct zlecenie *z, int pl, uint32_t fb, int32_t x, int32_t y, uint32_t sz, uint32_t wy)
+/* A plane on our CRTC showing sz × wy pixels of fb from its row zy at x, y (unscaled), or off (fb 0). */
+static void plaszczyzna(struct zlecenie *z, int pl, uint32_t fb, int32_t x, int32_t y, uint32_t sz, uint32_t wy, uint32_t zy)
 {
     obiekt(z, pl);
     wl(z, pl, P_FB, fb);
     wl(z, pl, P_CRTC, fb != 0 ? s.crtc : 0);
     if (fb == 0)
         return;
-    wl(z, pl, P_SX, 0), wl(z, pl, P_SY, 0), wl(z, pl, P_SW, (uint64_t)sz << 16), wl(z, pl, P_SH, (uint64_t)wy << 16);
+    wl(z, pl, P_SX, 0), wl(z, pl, P_SY, (uint64_t)zy << 16), wl(z, pl, P_SW, (uint64_t)sz << 16);
+    wl(z, pl, P_SH, (uint64_t)wy << 16);
     wl(z, pl, P_CX, (uint64_t)(int64_t)x), wl(z, pl, P_CY, (uint64_t)(int64_t)y), wl(z, pl, P_CW, sz), wl(z, pl, P_CH, wy);
 }
 
@@ -243,14 +249,15 @@ static int zatwierdz_atomowo(uint32_t fb_glowny, uint32_t flagi, uint64_t dane)
         wl(&z, W_GLOWNA, P_FB, fb_glowny);
         wl(&z, W_GLOWNA, P_CRTC, s.crtc);
     }
-    if (w.okno >= 0)
-        plaszczyzna(&z, W_NAKLADKA, w.fb, s.p[w.okno].x, s.p[w.okno].y, (uint32_t)s.p[w.okno].w, (uint32_t)s.p[w.okno].h);
+    if (w.okno >= 0) /* the band of the picture: its rows from w.pas.od, where they are on the screen */
+        plaszczyzna(&z, W_NAKLADKA, w.fb, s.p[w.okno].x, s.p[w.okno].y + w.pas.od, (uint32_t)s.p[w.okno].w,
+                    (uint32_t)w.pas.wys, (uint32_t)w.pas.od);
     else
-        plaszczyzna(&z, W_NAKLADKA, 0, 0, 0, 0, 0);
+        plaszczyzna(&z, W_NAKLADKA, 0, 0, 0, 0, 0, 0);
     if (w.pl[W_KURSOR].id != 0) {
         int32_t kx, ky;
         kursor_miejsce(&kx, &ky);
-        plaszczyzna(&z, W_KURSOR, w.kursor ? w.kursor_fb : 0, kx, ky, KURSOR_BOK, KURSOR_BOK);
+        plaszczyzna(&z, W_KURSOR, w.kursor ? w.kursor_fb : 0, kx, ky, KURSOR_BOK, KURSOR_BOK, 0);
     }
     a.flags = flagi;
     a.count_objs = z.n_obj;
@@ -266,10 +273,12 @@ static int nachodzi(const struct prost *a, const struct prost *b)
     return przetnij(&c, b);
 }
 
-/* The topmost zone's window with a buffer whose picture nothing covers and that lies whole on the screen; -1: none. */
-static int kandydat(void)
+/* The topmost zone's window with a buffer and its band (*pas): the rows of its picture on the screen that nothing above
+ * touches (0.25.0: before, nothing above could touch the picture at all); -1: none. */
+static int kandydat(struct pas_warstwy *pas)
 {
-    int idx[MAKS_POW], n = kolejnosc(idx);
+    int idx[MAKS_POW], n = kolejnosc(idx), m = 0;
+    struct prost nad[PAS_NAD_MAKS];
     for (int i = n - 1; i >= 0; i--) {
         const struct pow *p = &s.p[idx[i]];
         const struct bufor_strefy *b = strefa_bufor(idx[i]);
@@ -277,16 +286,14 @@ static int kandydat(void)
         int32_t kx, ky;
         if (!okno_strefy(p) || b == NULL)
             continue;
-        if (b->bez_warstwy || b->w != p->w || b->h != p->h || p->x < 0 || p->y < 0 || p->x + p->w > s.W ||
-            p->y + p->h > s.H)
+        if (b->bez_warstwy || b->w != p->w || b->h != p->h)
             return -1;
-        for (int j = i + 1; j < n; j++) {
+        for (int j = i + 1; j < n && m < PAS_NAD_MAKS; j++) {
             const struct pow *q = &s.p[idx[j]];
             struct prost o = { q->x, q->y, q->w, q->h };
             if (q->rodzaj == K1_POW_OKNO) /* its frame (a zone's) and its shadow */
                 o = okno_strefy(q) ? strefa_obszar(q) : o, o.x -= CIEN, o.y -= CIEN, o.w += 2 * CIEN, o.h += 2 * CIEN;
-            if (nachodzi(&o, &r))
-                return -1;
+            nad[m++] = o;
         }
         kursor_miejsce(&kx, &ky);
         if (w.pl[W_KURSOR].id == 0 && nachodzi(&(struct prost){ kx, ky, (int32_t)s.kursor_wym.szer, (int32_t)s.kursor_wym.wys }, &r))
@@ -294,9 +301,26 @@ static int kandydat(void)
         if (pelny_rysuje() || glosnosc_widac() || zabezpieczenia() >= 0) /* K1's pills (0.11.0 step 1, 0.12.0 step 2), the
                                                                             * security screen (0.13.0 step 6) — never under */
             return -1;
-        return idx[i];
+        return pas_warstwy(&r, nad, m, s.W, s.H, pas) == 0 ? idx[i] : -1;
     }
     return -1;
+}
+
+/* The band of window i on the screen (its rows on the layer). */
+static struct prost pas_na_ekranie(int i, const struct pas_warstwy *pas)
+{
+    return (struct prost){ s.p[i].x, s.p[i].y + pas->od, s.p[i].w, pas->wys };
+}
+
+int warstwa_poza(int i, const struct prost *r, struct prost cz[2])
+{
+    struct prost p;
+    if (!warstwa_pokazuje(i)) {
+        cz[0] = *r;
+        return 1;
+    }
+    p = pas_na_ekranie(i, &w.pas);
+    return pas_poza(r, p.y, p.h, cz);
 }
 
 /* The buffer as a framebuffer of our card: its dma-buf in our card (the same buffer — never a copy), XRGB8888. */
@@ -334,10 +358,11 @@ static int kursor_gotowy(void)
 }
 
 /* 0.20.0 (the GPU report, R4): a window that moved or changed its size is tested again (TEST_ONLY) before its commit —
- * the card's limits for an overlay plane depend on where it is (the edge of the screen, the scaling). */
-static int to_samo_miejsce(int c)
+ * the card's limits for an overlay plane depend on where it is (the edge of the screen, the scaling); 0.25.0: so is a
+ * new band. */
+static int to_samo(const struct prost *a, const struct prost *b)
 {
-    return w.miejsce.x == s.p[c].x && w.miejsce.y == s.p[c].y && w.miejsce.w == s.p[c].w && w.miejsce.h == s.p[c].h;
+    return a->x == b->x && a->y == b->y && a->w == b->w && a->h == b->h;
 }
 
 static void zejdz(int i) /* window i leaves the layer: its picture composed again */
@@ -349,27 +374,32 @@ static void zejdz(int i) /* window i leaves the layer: its picture composed agai
 void warstwa_przed_klatka(void)
 {
     int c, stare = w.okno;
+    struct pas_warstwy pas = { 0 };
+    struct prost bylo = w.miejsce, teraz;
     struct bufor_strefy *b;
     if (!w.jest)
         return;
-    c = rozmiar_trwa() || wylaczanie_trwa() || przeciaganie_rysuje() ? -1 : kandydat(); /* the sign: never under it */
+    c = rozmiar_trwa() || wylaczanie_trwa() || przeciaganie_rysuje() ? -1 : kandydat(&pas); /* the sign: never under it */
     b = c >= 0 ? strefa_bufor(c) : NULL;
     if (b != NULL && b->fb == 0 && importuj(b) != 0) {
         k1_log(TAG, "okno %u: bufor karty nie nadaje się na warstwę — składany procesorem", s.p[c].okno);
         b->bez_warstwy = 1, b = NULL, c = -1;
     }
-    w.okno = c, w.fb = b != NULL ? b->fb : 0;
+    w.okno = c, w.fb = b != NULL ? b->fb : 0, w.pas = pas;
     w.kursor = c >= 0 && kursor_gotowy() == 0;
-    if (b != NULL && (c != stare || !b->sprawdzony || !to_samo_miejsce(c)) &&
+    teraz = c >= 0 ? pas_na_ekranie(c, &pas) : (struct prost){ 0 };
+    if (b != NULL && (c != stare || !b->sprawdzony || !to_samo(&teraz, &bylo)) &&
         zatwierdz_atomowo(s.buf[s.przedni].fb, DRM_MODE_ATOMIC_TEST_ONLY, 0) != 0) {
         k1_log(TAG, "okno %u: karta nie przyjmuje bufora jako warstwy (%s) — składany procesorem", s.p[c].okno,
                strerror(errno));
         b->bez_warstwy = 1, w.okno = -1, w.fb = 0, w.kursor = 0, c = -1;
     }
-    if (b != NULL)
-        b->sprawdzony = 1, w.miejsce = (struct prost){ s.p[c].x, s.p[c].y, s.p[c].w, s.p[c].h };
+    if (b != NULL && c >= 0)
+        b->sprawdzony = 1, w.miejsce = teraz;
     if (stare >= 0 && c != stare)
         zejdz(stare);
+    else if (c >= 0 && c == stare && !to_samo(&teraz, &bylo)) /* a new band: the rows that left it composed again */
+        uszkodz(bylo.x, bylo.y, bylo.w, bylo.h);
     if (w.kursor != w.bylo_kursor) /* the cursor moves between its plane and the buffer: where it is, drawn anew */
         s.zmiana = 1;
 }
@@ -398,7 +428,8 @@ int warstwa_wymiana(int tylny)
     }
     w.odrzucone = 0;
     if (w.bylo < 0 && w.okno >= 0)
-        k1_log(TAG, "okno %u na warstwie karty (obraz strefy bez kopii procesorem)", s.p[w.okno].okno);
+        k1_log(TAG, "okno %u na warstwie karty (obraz strefy bez kopii procesorem; pas: %d z %d wierszy)",
+               s.p[w.okno].okno, w.pas.wys, s.p[w.okno].h);
     w.bylo = w.okno, w.bylo_fb = w.fb, w.bylo_kursor = w.kursor;
     w.klatki++;
     if (w.okno >= 0)

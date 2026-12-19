@@ -271,9 +271,12 @@ extern struct sklep_apl sklep_apl[K1_STREFY_MAKS + 1];
 extern int sklep_katalog_stan; /* K1_SKLEP_KAT_* */
 extern int sklep_test;         /* the test of the Sklep (disk "k1-test-sklep"; -1: not looked yet) */
 int sklep_stan(int nr, int32_t *mib, int32_t *d); /* K1_SKLEP_* of zone nr; its image's MiB, the percent / minutes */
-/* The line to install for zone nr — the catalog's, confirmed, for this base, from a recent catalog: its length (into t,
- * NUL ended; its release in *wersja), or 0. */
-size_t sklep_katalog_linia(int nr, char *t, size_t n, struct k1_obraz_strefy *o, uint32_t *wersja);
+/* The line to install for zone nr — the catalog's, confirmed, for this base and K1, from a recent catalog: its length
+ * (into t, NUL ended; where its image is — k1_sklep_cel_obrazu — into cel), or 0. */
+size_t sklep_katalog_linia(int nr, char *t, size_t n, struct k1_obraz_strefy *o, char *cel, size_t cel_n);
+/* 0.25.0 (ADR 0094): the versions of zone nr's application — of its installed image (0: not installed or not in the
+ * catalog) and the catalog's for this K1 (0: none). */
+void sklep_katalog_wersje(int nr, uint32_t *zainstalowana, uint32_t *w_katalogu);
 int sklep_katalog_gniazdo(void);       /* the download zone's end for the catalog (once), or -1 */
 void sklep_katalog_strefa_koniec(void);
 void sklep_katalog_wynik(int32_t r);   /* the writing program's result of mode SKLEP (instalacja.c) */

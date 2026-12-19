@@ -8,11 +8,16 @@
 #   … --bledy-aplikacji PLIK                         — (robot, 0.14.0 krok 2b) błąd tabeli aplikacji ze Sklepu nie
 #                                                      przerywa reszty: jej tabela zostaje, błąd trafia do PLIKU
 #   … --aplikacje                                    — same nazwy tabel aplikacji ze Sklepu (po jednej w wierszu)
+#   … --tylko-aplikacje [--bledy-aplikacji PLIK]     — (robot aplikacji, 0.25.0, ADR 0094) same tabele aplikacji ze
+#                                                      Sklepu, na pakietach obrazu bazowego z strefy/baza.txt (tabeli
+#                                                      bazy i przeglądarki nie rusza; aplikacje mają własne wersje)
 #
 # Łańcuch zaufania: InRelease każdej gałęzi sprawdza gpgv kluczami Debiana 13 z repo (strefy/klucze/debian-trixie.gpg,
 # skąd są — strefy/README.md); spis pakietów (Packages.xz) — sumą SHA-256 z podpisanego InRelease; każdy pakiet — sumą
 # z tabeli (scripts/zbuduj-strefe.sh). Zależności: pierwsza możliwa z alternatyw, bez wersji (bierzemy najnowsze);
-# zależność, która jest już w obrazie bazowym, nie trafia do warstwy (warstwa leży na bazie: gosc/warstwa.c).
+# zależność, która jest już w obrazie bazowym, nie trafia do warstwy (warstwa leży na bazie: gosc/warstwa.c) — od 0.25.0
+# (ADR 0094) z warunkiem wersji sprawdzonym na wersji z bazy (dpkg --compare-versions): aplikacje odświeża osobny robot,
+# a ich warstwa działa też na obrazie bazowym starszej wersji K1 tej samej zgodności, więc nie może chcieć nowszej bazy.
 # Wynik zmienia się tylko, gdy Debian wyda nowe wersje — wtedy nowa wersja K1 (PATCH, poprawki przeglądarki).
 import lzma, os, re, subprocess, sys, tempfile, time, urllib.request, hashlib
 
@@ -110,8 +115,14 @@ def wpisy(tekst, archiwum):
             yield p
 
 
+def spelnia(wersja, op, wymagana):
+    """Debian's version relation, as dpkg compares versions: `wersja` op `wymagana` (op: << <= = >= >>)."""
+    return subprocess.run(["dpkg", "--compare-versions", wersja, op, wymagana]).returncode == 0
+
+
 def rozwiaz(pakiety, korzenie, juz, pomin=()):
-    """The packages `korzenie` need, without those `juz` (an image below) has."""
+    """The packages `korzenie` need, without those `juz` (an image below) has. A dependency `juz` gives must be met
+    by its version there (0.25.0, ADR 0094): a layer never needs a newer image below than the one it is built on."""
     pomin = POMIN | set(pomin)
     dostarcza = {}
     for n, p in pakiety.items():
@@ -130,7 +141,11 @@ def rozwiaz(pakiety, korzenie, juz, pomin=()):
                 continue
             wybor = None
             for a in alt.split("|"):
+                warunek = re.search(r"\(\s*([<>=]+)\s*([^)\s]+)\s*\)", a)
                 a = re.sub(r"\(.*?\)|\[.*?\]|:any", "", a).strip()
+                if warunek and a in juz and not spelnia(juz[a]["Version"], warunek[1], warunek[2]):
+                    sys.exit(f"{n} chce {a} ({warunek[1]} {warunek[2]}), a obraz bazowy ma {juz[a]['Version']} — "
+                             "czeka na nowy obraz bazowy (robot K1)")
                 if a in pomin:
                     wybor = ""
                     break
@@ -165,14 +180,23 @@ def main():
         for nazwa, _, _ in APLIKACJE:
             print(nazwa)
         return
-    bledy = sys.argv[2] if sys.argv[1:2] == ["--bledy-aplikacji"] and len(sys.argv) == 3 else None
+    argumenty = sys.argv[1:]
+    tylko_aplikacje = "--tylko-aplikacje" in argumenty
+    if tylko_aplikacje:
+        argumenty.remove("--tylko-aplikacje")
+    bledy = argumenty[1] if argumenty[:1] == ["--bledy-aplikacji"] and len(argumenty) == 2 else None
+    if argumenty and bledy is None:
+        sys.exit("użycie: odswiez-strefe.py [--tylko-aplikacje] [--bledy-aplikacji PLIK] | --aplikacje")
     pakiety = {}
     for archiwum, adres, galaz in GALEZIE:
         for p in wpisy(spis(adres, galaz), archiwum):
             pakiety[p["Package"]] = p
     chwila = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     juz, baza = {}, {}
-    for nazwa, korzenie, opis in OBRAZY:
+    if tylko_aplikacje:  # 0.25.0 (ADR 0094): the base as K1 has it — the packages and versions in strefy/baza.txt
+        with open(os.path.join(REPO, "strefy", "baza.txt"), encoding="utf-8") as t:
+            baza = {w.split()[0]: {"Version": w.split()[1]} for w in t if w.strip() and not w.startswith("#")}
+    for nazwa, korzenie, opis in ([] if tylko_aplikacje else OBRAZY):
         wybrane = rozwiaz(pakiety, korzenie, juz)
         zapisz(nazwa, opis, wybrane, chwila)
         juz.update(wybrane)

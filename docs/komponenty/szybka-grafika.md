@@ -136,6 +136,13 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   `K1_RODZINY_KART`; ADR 0080): najpierw karta, do której podłączony jest ekran — jej bufor trafia na warstwę karty bez
   kopii przez PCIe; potem silniejsza rodzina, więcej własnej pamięci, niższy numer. Na Zephyrusie strefy rysują więc
   Radeonem 680M (z ekranem), nie RX 6700S; przełącznik BIOS-u „tylko karta osobna” daje ekran i strefy RX 6700S.
+  Od 0.25.0 kartą ekranu przy dwóch kartach bez widocznego ekranu laptopa (stan złączy jeszcze nieznany) jest **karta
+  startu** — ta, na której firmware pokazał obraz (adres obrazu z `/sys/kernel/boot_params/data` w oknie pamięci karty;
+  `k1_obraz_startu`, `k1_okno_obejmuje`). Nadzorca zapisuje w logu dla każdej sesji „strefa N: szybka grafika na
+  renderD… (rodzina, karta ekranu …)”; gdy karta szybkiej grafiki zmieni się po pytaniu przy starcie (druga karta
+  doszła później), pyta od nowa zamiast dawać sesji niesprawdzoną kartę.
+- **Druga karta wyłączona** (od 0.25.0, `CONFIG_HOTPLUG_PCI_PCIE`, `docs/komponenty/jadro.md`): nieużywany Radeon
+  RX 6700S zasypia w BOCO (wyłączone zasilanie, log jądra „Using BOCO for runtime pm”), a nie tylko w BACO.
 - **Kto ma węzeł render** (niezmiennik 7): tylko dekoder filmów (tylko i915) i pośrednik grafiki — nigdy ekran,
   aplikacja ani VMM. Węzeł `card` (obraz, DRM master) ma tylko `ekran`.
 - **Pamięć** (`src/nadzorca/strefy_balon.c`): VMM z pośrednikiem dostaje limit większy o `K1_POSR_PAMIEC` (zmapowane
@@ -151,6 +158,11 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   bufor, którego karta nie przyjmie, składa procesor; zatwierdzenie odrzucone w biegu wyłącza warstwę na dobre (log raz).
   Od 0.20.15 okno na warstwie karty dostaje `K1_KOM_RAMKA` dopiero po zakończeniu atomowego przełączenia płaszczyzn
   (`DRM_EVENT_FLIP_COMPLETE`, `ramki_po_flipie`).
+  Od 0.25.0 warstwa pokazuje **pas warstwy** (czyste `src/ekran/pas_warstwy.c`, `test_pas_warstwy`): najdłuższy ciąg
+  wierszy obrazu, nad którym nic nie leży, jeśli to co najmniej połowa obrazu (`SRC_Y`/`CRTC_Y` płaszczyzny); wiersze
+  poza pasem składa procesor (`warstwa_poza`). Wcześniej okno zmaksymalizowane, którego dół leży pod dolnym paskiem
+  (`K1_PANEL_MARGINES`), nigdy nie trafiało na warstwę — ekran czytał cały obraz z pamięci karty co klatkę (pobór mocy
+  na YouTube ten sam z szybką grafiką i bez). Log: „okno N na warstwie karty (…; pas: X z Y wierszy)”.
 - Składanie procesorem na amdgpu (od 0.18.1, `strefa_bufor.c`, `odczyt.c`): bez `DMA_BUF_IOCTL_SYNC` — amdgpu przenosiłby
   przy nim bufor z VRAM do GTT co klatkę (przeglądarka cięła); ekran czeka `poll` na koniec rysowania i czyta ładowaniem
   strumieniowym. Ile klatek idzie warstwą, a ile procesorem — linia „pomiar okien stref” w logu ekranu (co 10 s).

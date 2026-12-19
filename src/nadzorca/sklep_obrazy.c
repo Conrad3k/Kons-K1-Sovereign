@@ -158,13 +158,12 @@ static int aktualizuj(int nr, double t)
 {
     struct sklep_apl *a = &sklep_apl[nr];
     struct usluga *u = usluga_profilu(k1_strefa(nr)->profil);
-    char l[LINIA_MAKS];
+    char l[LINIA_MAKS], cel[K1_STREFA_CEL_MAKS + 1];
     struct k1_obraz_strefy o;
-    uint32_t w;
     struct krok k[3];
     unsigned m;
     if (a->linia[0] == '\0' || a->miejsce < 0 || t < ponow[nr] || !akt_sam() ||
-        sklep_katalog_linia(nr, l, sizeof l, &o, &w) == 0)
+        sklep_katalog_linia(nr, l, sizeof l, &o, cel, sizeof cel) == 0)
         return 0;
     if (a->nowe >= 0) {
         if (strcmp(l, a->nowa) == 0 || (u != NULL && u->pid > 0))

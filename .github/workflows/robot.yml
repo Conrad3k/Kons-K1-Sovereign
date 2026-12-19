@@ -5,6 +5,9 @@ name: Robot — poprawki jądra i przeglądarki
 # wpis w CHANGELOG ze znacznikiem robota, PR z etykietą „robot”, pełne testy (k1.yml na tej gałęzi), po zielonych:
 # squash do main i budowa wydania na main (tag, ISO, obraz USB, ogłoszenie, paczka). Czerwone, zły podpis źródła,
 # porównanie konfiguracji z pytaniami (T19) → Issue z etykietą „robot” zamiast wydania.
+# 0.25.0 (ADR 0094): aplikacje ze Sklepu mają własne wersje i własnego robota (robot-aplikacje.yml) — tu ich tabele zmieniają
+# się tylko razem z nowym obrazem bazowym (nowa zgodność), z nową wersją aplikacji w strefy/sklep.txt; obrazy i wpisy
+# katalogu Sklepu robi po scaleniu „Sklep — aplikacje” (sklep.yml, wołany niżej). Obaj roboci: jedna kolejka „robot”.
 # TRYB PEŁNY od wydania 0.10.5 (ROBOT_PROBNY = "0"; do 0.10.5 był "1" — PR i testy, bez scalania i wydania; znowu "1"
 # od kroku 4 planu 0.10.9 do wydania 0.10.9 — env niżej). Ręczne
 # uruchomienie z „proba” nadal robi tylko PR i testy. Zatrzymanie robota w każdej chwili: Actions → „Robot — poprawki jądra i przeglądarki” → ⋯ →
@@ -119,8 +122,8 @@ jobs:
             gh issue create --label robot --title "$TYTUL" --body-file build/robot-pytanie.md
           fi
 
-      # 0.14.0 step 2b (ADR 0064 pkt 6): an application's table the robot could not refresh — an Issue with its name; the
-      # kernel and the browser go on (its table stays as it was)
+      # 0.14.0 step 2b (ADR 0064 pkt 6), 0.25.0 (ADR 0094): an application's table the robot could not move to the new
+      # base image — an Issue with its name; the kernel and the browser go on (its table and version stay as they were)
       - name: Issue, gdy robot nie umie przy aplikacji ze Sklepu
         if: steps.co.outputs.aplikacje_blad == '1'
         env:
@@ -211,6 +214,9 @@ jobs:
           fi
           przed=$(gh run list --workflow k1.yml --branch main --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""')
           gh pr merge "${{ steps.pr.outputs.nr }}" --squash --delete-branch --match-head-commit "$(git rev-parse HEAD)"
+          # 0.25.0 (ADR 0094): the Store images for a new base image (and a fresh catalog) — events of GITHUB_TOKEN start
+          # no workflow, so it is asked for here; it runs next to the K1 build
+          gh workflow run sklep.yml --ref main || echo "::warning::sklep.yml nie ruszył — zrobi to jego przebieg dzienny"
           wyj=$(gh workflow run k1.yml --ref main 2>&1)
           echo "$wyj"
           id=$(printf '%s\n' "$wyj" | sed -n 's|.*/actions/runs/\([0-9][0-9]*\)[[:space:]]*$|\1|p' | head -n 1)

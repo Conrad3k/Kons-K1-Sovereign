@@ -132,28 +132,29 @@ warstwa_aplikacji_probnej "$K1_WYNIK/strefa-aplikacja-probna.img" 1 # 0.14.0 ste
 warstwa_aplikacji_probnej "$K1_WYNIK/strefa-aplikacja-probna-2.img" 2 # step 2b: its update (the second catalog)
 # 0.14.0 step 2a: the test server's catalog of the Sklep (scripts/test-sklep.sh) — made here, at the build, signed with the
 # release key when the build has it (CI: the key is in the build's step only, and a K1 with the key takes nothing
-# unsigned); the test application and zone 9 (no such row: skipped). Signed at the build's time, as the announcement.
-"$K1_BUDOWA/obj/wydanie" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
-    "$K1_WYNIK/sklep-test.bin" 6 "$K1_WYNIK/strefa-aplikacja-probna.img.linia" 9 "$K1_WYNIK/strefa-aplikacja-probna.img.linia" \
-    >/dev/null || blad "katalog Sklepu dla testu"
-"$K1_BUDOWA/obj/wydanie" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
-    "$K1_WYNIK/sklep-test-2.bin" 6 "$K1_WYNIK/strefa-aplikacja-probna-2.img.linia" \
+# unsigned). Signed at the build's time, as the announcement. 0.25.0 (ADR 0094): format 2 — each entry "NR WERSJA MIN_K1
+# ZGODNOSC LINIA": the test application for another base (9.9.9, image 2: K1 skips it), for this base (1.0.0) and zone 9
+# (no such row: skipped); the second catalog (step 2b): its update 1.0.1.
+SKLEP_WYDANIE="$K1_BUDOWA/obj/wydanie"
+ZGODNOSC="$K1_WYNIK/strefa-baza.zgodnosc"
+INNA_ZGODNOSC="$K1_BUDOWA/inna-baza.zgodnosc"
+printf '%064d\n' 0 | tr 0 f > "$INNA_ZGODNOSC"
+LINIA_PROBNA="$K1_WYNIK/strefa-aplikacja-probna.img.linia"
+"$SKLEP_WYDANIE" --galaz "$K1_GALAZ" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/sklep-test.bin" \
+    6 9.9.9 0 "$INNA_ZGODNOSC" "$K1_WYNIK/strefa-aplikacja-probna-2.img.linia" 6 1.0.0 0 "$ZGODNOSC" "$LINIA_PROBNA" \
+    9 1.0.0 0 "$ZGODNOSC" "$LINIA_PROBNA" >/dev/null || blad "katalog Sklepu dla testu"
+"$SKLEP_WYDANIE" --galaz "$K1_GALAZ" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/sklep-test-2.bin" \
+    6 1.0.1 0 "$ZGODNOSC" "$K1_WYNIK/strefa-aplikacja-probna-2.img.linia" \
     >/dev/null || blad "drugi katalog Sklepu dla testu (aktualizacja obrazu, krok 2b)"
 # 0.22.0 step 8 (ADR 0090 Z1): signed test catalogs of both branches for scripts/test-powrot.sh (never released or packed)
-if [ "$K1_GALAZ" = beta ]; then
-    "$K1_BUDOWA/obj/wydanie" --galaz glowna sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
-        "$K1_WYNIK/k1-sklep-glowna-test.bin" 6 "$K1_WYNIK/strefa-aplikacja-probna.img.linia" >/dev/null ||
-        blad "katalog Sklepu Głównej dla testu"
-    cp "$K1_WYNIK/sklep-test.bin" "$K1_WYNIK/k1-sklep-beta-test.bin"
-else
-    cp "$K1_WYNIK/sklep-test.bin" "$K1_WYNIK/k1-sklep-glowna-test.bin"
-    "$K1_BUDOWA/obj/wydanie" --galaz beta sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
-        "$K1_WYNIK/k1-sklep-beta-test.bin" 6 "$K1_WYNIK/strefa-aplikacja-probna.img.linia" >/dev/null ||
-        blad "katalog Sklepu Bety dla testu"
-fi
-# 0.14.0 step 3 (ADR 0070): the catalog of scripts/test-discord.sh — Discord's layer as the release builds it (zbuduj-strefe.sh)
-"$K1_BUDOWA/obj/wydanie" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" \
-    "$K1_WYNIK/sklep-test-discord.bin" 7 "$K1_WYNIK/k1-sklep-discord.img.linia" \
+for g in glowna beta; do
+    "$SKLEP_WYDANIE" --galaz "$g" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/k1-sklep-$g-test.bin" \
+        6 1.0.0 0 "$ZGODNOSC" "$LINIA_PROBNA" >/dev/null || blad "katalog Sklepu gałęzi $g dla testu"
+done
+# 0.14.0 step 3 (ADR 0070): the catalog of scripts/test-discord.sh — Discord's layer as zbuduj-strefe.sh builds it, at its
+# version from strefy/sklep.txt (0.25.0)
+"$SKLEP_WYDANIE" --galaz "$K1_GALAZ" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/sklep-test-discord.bin" \
+    7 "$(awk '$1 == "discord" { print $2 }' "$K1_REPO/strefy/sklep.txt")" 0 "$ZGODNOSC" "$K1_WYNIK/k1-sklep-discord.img.linia" \
     >/dev/null || blad "katalog Sklepu dla testu Discorda"
 squashfs "$K1_BUDOWA/rdzen-test" "$K1_WYNIK/rdzen-test.squashfs"
 

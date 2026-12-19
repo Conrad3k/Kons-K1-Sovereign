@@ -350,8 +350,9 @@ potem działa kolejka w ekranie.
 - Prędkość myszy: 0,5× / 1× / 2× (ustawienie). Bez okna z fokusem strzałki przesuwają kursor o 20 px.
 - Zmiana tapety: ponowne liczenie (ok. 2 s w emulacji TCG) i przerysowanie.
 - **Obraz bez kopii** (0.10.11 krok 2, ADR 0051; `strefa_bufor.c`, `warstwa.c`): okno strefy z szybką grafiką pokazuje bufor
-  karty przeglądarki (`STREFA_BUFOR`, `STREFA_OBRAZ`). Gdy okno widać w całości (nic nad obrazem: okno z cieniem, panel,
-  menu, obrys zmiany rozmiaru, „Wyłączanie”; obraz cały na ekranie) i karta ma nakładkę (i915, od 0.15.5 też amdgpu —
+  karty przeglądarki (`STREFA_BUFOR`, `STREFA_OBRAZ`). Gdy co najmniej połowę wierszy obrazu widać w jednym kawałku (od
+  0.25.0 **pas warstwy**, `pas_warstwy.c`: nad pasem nic — okno z cieniem, panel, menu, obrys zmiany rozmiaru,
+  „Wyłączanie”; obraz w poziomie cały na ekranie; wiersze poza pasem składa procesor) i karta ma nakładkę (i915, od 0.15.5 też amdgpu —
   tabela `STEROWNIKI_WARSTWY`, ADR 0080) — **warstwa karty**: nakładka
   pokazuje bufor bez kopii, kursor na płaszczyźnie kursora, jedno zatwierdzenie atomowe na klatkę (bufor pulpitu, nakładka,
   kursor) ze zdarzeniem wymiany; nowy bufor najpierw próbą `TEST_ONLY`, odmowa = składanie. Inaczej (D4 „A”) ekran składa
