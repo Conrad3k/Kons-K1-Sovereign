@@ -97,7 +97,7 @@ void amd_cs_gosc_koniec(uint32_t g); /* 0.20.11: guest context g ended — its o
 uint32_t amd_uchwyt(uint32_t g, uint32_t res);
 int amd_kontekst_goscia(uint32_t g, uint32_t id); /* its place in the table of the card's contexts, -1: not g's */
 int amd_winny(uint32_t g, uint32_t ctx);
-void amd_blad_asynchroniczny(uint32_t g); /* amdvgpu_shmem.async_error + 1: the guest treats its context as lost */
+void amd_blad_asynchroniczny(uint32_t g, const char *co, int blad); /* async_error + 1: the guest's context is lost */
 
 /* plot.c: the fences (each guest context has its own timelines). */
 void plot_nowy(uint32_t gosc, uint32_t pierscien, int fd, uint32_t ctx); /* a batch's out-fence (fd: ours from now on) */

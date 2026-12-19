@@ -801,12 +801,14 @@ sprawdz("Zasoby: uruchomione z dolnego paska, dane od nadzorcy (procesor, pamię
         dane.group(0) if dane else "brak danych")
 sprawdz("Zasoby: wiersz baterii (QEMU bez baterii: zasilanie z sieci)",
         czekaj(r"K1-ZASOBY: bateria: Brak baterii, zasilanie z sieci", czas=10))
-# 0.24.1: which devices — numbers from nadzorca (QEMU: its graphics card; this machine has no network card, -nic none),
-# names in Zasoby
-ur = czekaj(r"K1-ZASOBY: urządzenia: karta ([0-9a-f]{4}):([0-9a-f]{4}), sieć ([0-9a-f]{4}):([0-9a-f]{4}) \((\d)\)", czas=10)
-sprawdz("Zasoby: urządzenia od nadzorcy (karta graficzna QEMU, bez karty sieciowej)",
-        ur and ur.group(1) != "0000" and ur.group(3) == "0000" and ur.group(4) == "0000" and ur.group(5) == "0",
-        ur.group(0) if ur else "brak")
+# 0.24.1: which devices — numbers from nadzorca (this machine has no network card, -nic none), names in Zasoby;
+# 0.24.2: every graphics card (QEMU: one — its standard VGA, named from K1_MODELE)
+ur = czekaj(r"K1-ZASOBY: urządzenia: sieć ([0-9a-f]{4}):([0-9a-f]{4}) \((\d)\)", czas=10)
+kz = czekaj(r"K1-ZASOBY: karta 0 z (\d): ([0-9a-f]{4}):([0-9a-f]{4}) rew\. [0-9a-f]{2} — (.+)", czas=10)
+sprawdz("Zasoby: urządzenia od nadzorcy (jedna karta graficzna QEMU z nazwą, bez karty sieciowej)",
+        ur and ur.group(1) == "0000" and ur.group(2) == "0000" and ur.group(3) == "0" and kz and kz.group(1) == "1"
+        and kz.group(2) == "1234" and kz.group(4) == "QEMU Standard VGA",
+        f"{ur.group(0) if ur else 'brak sieci'}; {kz.group(0) if kz else 'brak karty'}")
 if zs:
     # 0.24.0: a badge per resource — the panel "Pamięć": its chart, a line in the accent colour (the dark theme), a sample a
     # second; about 7 samples are ≈ 50 px at the right edge — every column counts, the line is flat and thin
@@ -829,15 +831,19 @@ if zs:
                        czas=10)
             and q.czekaj_na_element("Zasoby", "Wykres sieci", czas=20))
     zrzut("8-zasoby-siec")
-    # 0.10.10 step 2: "Karta graficzna" — QEMU has no i915 or amdgpu card (0.14.8 step 3) and no RAPL: everything "unknown"
+    # 0.10.10 step 2: "Karta graficzna" — QEMU has no i915 or amdgpu card (0.14.8 step 3) and no RAPL: everything "unknown";
+    # 0.24.2: one card — one badge, its old name, no second
     n_ = q.ile(r"K1-ZASOBY: plakietka: Karta graficzna\n")
     q.klik_w("Zasoby", "Karta graficzna", "zakladka")
     sprawdz("Zasoby → „Karta graficzna”: plakietka przełączona, dane od nadzorcy (QEMU: karta i moc nieznane)",
             czekaj(r"K1-ZASOBY: plakietka: Karta graficzna\n", od=n_, czas=20)
-            and czekaj(r"K1-ZASOBY: karta: obciążenie -1‰, taktowanie -1 z -1 MHz, moc karty -1 mW, laptop -1 mW", czas=10)
-            and czekaj(r"K1-NADZORCA: zasoby: karta graficzna — brak karty i915 ani amdgpu; pobór mocy karty: nieznany", czas=10))
+            and czekaj(r"K1-ZASOBY: karta 0: obciążenie -1‰, taktowanie -1 z -1 MHz, moc karty -1 mW, laptop -1 mW", czas=10)
+            and czekaj(r"K1-NADZORCA: zasoby: karta graficzna 0 — card\d+ 1234:1111 rew\. [0-9a-f]{2}\n", czas=10)
+            and czekaj(r"K1-NADZORCA: zasoby: kart graficznych 1; pobór mocy karty: nieznany", czas=10))
     zrzut("8-zasoby-karta")
     sprawdz("NEGATYWNY: bez baterii w QEMU nie ma plakietki „Bateria”", q.element("Zasoby", "Bateria", "zakladka") is None)
+    sprawdz("NEGATYWNY: z jedną kartą graficzną nie ma plakietki „Karta graficzna 2”",
+            q.element("Zasoby", "Karta graficzna 2", "zakladka") is None)
 
 # 0.7.1: Kalkulator z dolnego paska (piąta ikona): klawiatura, mysz, dzielenie przez zero
 klik(ax + 4 * krok, ay)

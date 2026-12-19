@@ -1,9 +1,13 @@
 /* K1 Zasoby — the names of devices (0.24.1, the owner's wish of 2026-12-19: each panel says which device it is, as the
- * Task Manager of Windows does). nadzorca sends only numbers (ZASOBY_SPRZET: PCI vendor and device of the graphics card
- * and of the network card); the names come from this table — one row per device, written from pci.ids (the PCI ID
- * Repository) for the cards of the test laptops, their usual neighbours and QEMU. A device not in the table gets its
- * maker's name and its number; an unknown maker — the numbers only. The processor's name is its own (CPUID brand
- * string), only tidied: without "(R)", "(TM)" and doubled spaces. Pure (no system calls): test_modele.
+ * Task Manager of Windows does). nadzorca sends only numbers (ZASOBY_KARTY: PCI vendor, device and revision of each
+ * graphics card; ZASOBY_SPRZET: the network card). 0.24.2 (the owner's wish: "nazwy zgodne z prawdą — jak te sprzęty
+ * przedstawiają się jądru, a jeśli się nie da, ogólniej"): a graphics card is named from the tables every Linux uses —
+ * libdrm's amdgpu.ids for AMD (device and revision: 1002:1681 rev. c8 is the Radeon 680M, rev. c9 the 660M) and Mesa's
+ * pci_ids for Intel (src/zewnetrzne/karty/, unchanged); a card not in them gets its maker's general name ("AMD Radeon",
+ * "Intel Graphics", "NVIDIA"). Network cards: K1_MODELE, written from pci.ids (the PCI ID Repository) for the cards of
+ * the test laptops, their usual neighbours and QEMU; a device not in it gets its maker's name and its number, an unknown
+ * maker the numbers only. Names are tidied as the processor's: without "(R)", "(TM)" and doubled spaces. Pure (no
+ * system calls): test_modele.
  * Part of Zasoby (zasoby.h). */
 #include <stdio.h>
 #include <string.h>
@@ -12,19 +16,6 @@
 
 /* vendor, device, the name shown */
 #define K1_MODELE(X)                                                                                                    \
-    X(0x8086, 0x0162, "Intel HD Graphics 4000")                                                                       \
-    X(0x8086, 0x0166, "Intel HD Graphics 4000")                                                                       \
-    X(0x8086, 0x1916, "Intel HD Graphics 520")                                                                        \
-    X(0x8086, 0x1921, "Intel HD Graphics 520")                                                                        \
-    X(0x8086, 0x5916, "Intel HD Graphics 620")                                                                        \
-    X(0x8086, 0x3ea0, "Intel UHD Graphics 620")                                                                       \
-    X(0x8086, 0x9a49, "Intel Iris Xe Graphics")                                                                       \
-    X(0x8086, 0x46a6, "Intel Iris Xe Graphics")                                                                       \
-    X(0x8086, 0xa7a0, "Intel Iris Xe Graphics")                                                                       \
-    X(0x8086, 0x7d55, "Intel Arc Graphics")                                                                           \
-    X(0x1002, 0x1681, "AMD Radeon 660M / 680M")                                                                       \
-    X(0x1002, 0x15bf, "AMD Radeon 740M / 760M / 780M")                                                                \
-    X(0x1002, 0x73ef, "AMD Radeon RX 6650 XT / 6700S / 6800S")                                                        \
     X(0x1234, 0x1111, "QEMU Standard VGA")                                                                            \
     X(0x1af4, 0x1050, "Virtio GPU")                                                                                   \
     X(0x8086, 0x100e, "Intel 82540EM Gigabit Ethernet")                                                               \
@@ -56,7 +47,6 @@
 /* PCI vendors: the maker's name of a device not in K1_MODELE */
 #define K1_PRODUCENCI(X)                                                                                                \
     X(0x8086, "Intel")                                                                                                \
-    X(0x1002, "AMD")                                                                                                  \
     X(0x10de, "NVIDIA")                                                                                               \
     X(0x168c, "Qualcomm Atheros")                                                                                     \
     X(0x17cb, "Qualcomm")                                                                                             \
@@ -73,6 +63,53 @@ static const struct model {
     uint16_t producent, urzadzenie;
     const char *nazwa;
 } modele[] = { K1_MODELE(WIERSZ_MODELU) }, producenci[] = { K1_PRODUCENCI(WIERSZ_PRODUCENTA) };
+
+/* The graphics cards of AMD (libdrm) and of Intel (Mesa: iris from Gen8, crocus Gen4..Gen7.5). */
+#define AMDGPU_ID(d, r, n) { d, r, n },
+static const struct karta_amd {
+    uint16_t urzadzenie;
+    uint8_t rewizja;
+    const char *nazwa;
+} karty_amd[] = {
+#include "../../zewnetrzne/karty/amdgpu_ids.h"
+};
+
+#define CHIPSET(d, symbol, rodzina, n, ...) { d, n }, /* as Mesa: a fifth, FORCE_PROBE, on new cards */
+static const struct karta_intel {
+    uint16_t urzadzenie;
+    const char *nazwa;
+} karty_intel[] = {
+#include "../../zewnetrzne/karty/iris_pci_ids.h"
+#include "../../zewnetrzne/karty/crocus_pci_ids.h"
+};
+
+/* The maker's general name of a graphics card not in the tables, "" another maker */
+static const char *ogolna(uint16_t producent)
+{
+    return producent == 0x1002 ? "AMD Radeon" : producent == 0x8086 ? "Intel Graphics" : producent == 0x10de ? "NVIDIA" : "";
+}
+
+static const char *z_tabel(uint16_t producent, uint16_t urzadzenie, uint8_t rewizja)
+{
+    size_t i;
+    for (i = 0; producent == 0x1002 && i < sizeof karty_amd / sizeof karty_amd[0]; i++)
+        if (karty_amd[i].urzadzenie == urzadzenie && karty_amd[i].rewizja == rewizja)
+            return karty_amd[i].nazwa;
+    for (i = 0; producent == 0x8086 && i < sizeof karty_intel / sizeof karty_intel[0]; i++)
+        if (karty_intel[i].urzadzenie == urzadzenie && karty_intel[i].nazwa[0])
+            return karty_intel[i].nazwa;
+    return ogolna(producent);
+}
+
+int model_karty(char *buf, size_t n, uint16_t producent, uint16_t urzadzenie, uint8_t rewizja)
+{
+    const char *nazwa = z_tabel(producent, urzadzenie, rewizja);
+    if (nazwa[0] == '\0')
+        return model_urzadzenia(buf, n, producent, urzadzenie, 0);
+    snprintf(buf, n, "%s", nazwa);
+    model_oczysc(buf);
+    return 1;
+}
 
 int model_urzadzenia(char *buf, size_t n, uint16_t producent, uint16_t urzadzenie, int usb)
 {
@@ -108,7 +145,7 @@ static int bez_znaku(char *s)
     return 0;
 }
 
-void model_procesora_oczysc(char *s)
+void model_oczysc(char *s)
 {
     char *z = s, *d = s;
     int spacja = 1; /* drops the leading spaces */

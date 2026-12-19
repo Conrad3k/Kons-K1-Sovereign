@@ -76,7 +76,10 @@ void karta_zamknij(void);                           /* 0.18.1: close the node, s
 /* kodek.c — the codec's sleep (0.18.1): the PCM nodes closed while nobody needs them, asked for again (DZWIEK_OBUDZ);
  * closed and asked for again after a jack changes — the kernel sets the codec up for the new output when it wakes. */
 void kodek_okresowe(double t);
-void kodek_karta(void);              /* the playback node came */
+void kodek_karta(double t);          /* the playback node came */
+int kodek_awaria(const char *powod, double t);   /* 0.24.2: the card failed — opened anew (0), or too often (-1) */
+void kodek_zawiodla(const char *powod, double t); /* 0.24.2: the card cannot play: streams end, it comes back later */
+void kodek_zagrala(double t);                    /* 0.24.2: the card took a period */
 void kodek_gniazdo(double t);        /* the jacks changed */
 int kodek_czas(int czas, double t);  /* the poll's timeout */
 unsigned long karta_przerwy(void);                  /* underruns since the start (the log: a number only) */

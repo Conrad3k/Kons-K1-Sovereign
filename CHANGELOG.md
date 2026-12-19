@@ -5,6 +5,50 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.24.2] BETA — 2026-12-19
+
+**Poprawki Bety z Zephyrusa: dźwięk, filmy i obie karty graficzne w Zasobach.** **Dźwięk** wraca sam, gdy karta
+dźwiękowa utknie albo nie odpowie przy starcie: usługa dźwięku otwiera ją od nowa (najwyżej 3 razy w minucie), a potem
+próbuje co 15 sekund — wcześniej jeden błąd karty zostawiał system bez dźwięku do ponownego uruchomienia, a gra
+i przeglądarka czekały bez końca. **Filmy w przeglądarce** na karcie AMD: drobny błąd przy zwalnianiu pamięci karty nie
+jest już zgłaszany sesji jako „reset karty” — przeglądarka brała go za utratę karty i film kończył się komunikatem „coś
+poszło nie tak”. **Zasoby** pokazują każdą kartę graficzną — przy dwóch „Karta graficzna 1” (ta, którą rysują sesje)
+i „Karta graficzna 2”, każda z obciążeniem i taktowaniem. Nazwy kart są zgodne z prawdą: pochodzą z tych samych tabel,
+których używa każdy Linux (libdrm i Mesa) — Zephyrus G14 pokazuje „AMD Radeon 680M” i „AMD Radeon RX 6700S”; karta spoza
+tabel dostaje ogólną nazwę producenta, np. „AMD Radeon”.
+
+Opis w K1: Dźwięk wraca sam po błędzie karty. Filmy bez fałszywego resetu karty. Zasoby pokazują obie karty graficzne.
+
+### Dodane
+- **Strażnik karty dźwiękowej** (`src/dzwiek/kodek.c`): karta, która przy graniu przez 2 s nie przyjęła okresu, błąd
+  zapisu albo parametrów, strumień czekający 6 s na węzły — węzły zamknięte i po 1,5 s otwarte od nowa (`kodek_awaria`, do
+  3 razy w minucie); potem stan „błąd” (`kodek_zawiodla`): strumienie klientów zakończone (`klienci_zerwij`, strefa wraca do
+  własnego zegara), stan do klientów, prośba o węzły co 15 s. Nadzorca (`src/nadzorca/dzwiek.c`, `karta_od_nowa`): gdy
+  odtwarzanie jest teraz na innej karcie albo urządzeniu — usługa dźwięku od nowa.
+- **Komunikaty `ZASOBY_KARTY`** (typ 276: numer karty, producent, urządzenie, rewizja PCI, ile kart) i
+  **`ZASOBY_KARTA_INNA`** (typ 277: obciążenie i taktowanie drugiej karty), nadzorca → Zasoby co sekundę
+  (`karta_pomiar.c`: każda karta z urządzeniem PCI, najwyżej `K1_ZASOBY_KARTY_MAKS` = 2, najpierw karta mierzona; i915 —
+  RC6, amdgpu — `gpu_busy_percent`, `pp_dpm_sclk`). Sprawdzanie pole po polu w `k1_kom_nadzorca.c`, przypadki
+  w `test_komunikat_zasoby.c`.
+- **Tabele nazw kart graficznych** (`src/zewnetrzne/karty/`, bez zmian, MIT): `amdgpu.ids` z libdrm 2.4.134 (karty AMD po
+  urządzeniu i rewizji), `iris_pci_ids.h` i `crocus_pci_ids.h` z Mesy 26.2.6 (Intel); `amdgpu_ids.h` generuje
+  `scripts/nazwy-kart.py`, `test_modele` porównuje go z `amdgpu.ids` co do wiersza. Wpis w `docs/ZALEZNOSCI.md`.
+- Pośrednik grafiki AMD: każdy powód, który strefa widzi jako reset karty, w logu („gość N: <powód> — błąd E, strefa widzi
+  reset karty”; pierwsze 10, potem co 100.).
+
+### Zmienione
+- **Zasoby**: plakietka „Karta graficzna 2”, gdy komputer ma drugą kartę (przy jednej wygląd bez zmian); nazwy kart
+  z tabel libdrm i Mesy (`model_karty`, `modele.c`), poza nimi „AMD Radeon”, „Intel Graphics”, „NVIDIA”; tabela `K1_MODELE`
+  ma już tylko karty sieciowe i QEMU. `ZASOBY_SPRZET` niesie już tylko kartę sieciową (a = b = 0). Log Zasobów: „karta 0 z 2:
+  1002:1681 rew. c8 — AMD Radeon 680M”, „urządzenia: sieć …” (sprawdza `test-m4`).
+
+### Naprawione
+- Dźwięk czasem nie startował z systemem na Zephyrusie G14: błąd zapisu albo parametrów karty zostawiał stan „błąd” do
+  ponownego uruchomienia, a karta, która przestała przyjmować dźwięk, wstrzymywała klientów bez końca.
+- Film w przeglądarce kończył się „coś poszło nie tak” (YouTube, Zephyrus G14): nieudane odmapowanie bufora w pośredniku
+  AMD ustawiało błąd asynchroniczny, który Mesa w strefie zgłasza jako reset karty (`VRAMLOST`); teraz tylko wpis w logu.
+- Zasoby na Zephyrusie G14 pokazywały „Radeon 660M / 680M” (jeden numer PCI, dwie karty) i tylko jedną kartę graficzną.
+
 ## [0.24.1] BETA — 2026-12-19
 
 **Modele urządzeń w Zasobach i nowy wygląd Sklepu.** Każdy panel **Zasobów** zaczyna się wierszem tytułu z nazwą

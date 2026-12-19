@@ -419,7 +419,8 @@ $(OBJ)/test_pomiar: testy/host/test_pomiar.c src/wspolne/k1_pomiar.c $(NAGL) tes
 # 0.20.0 (ADR 0086): the colour of a zone window's title bar
 $(OBJ)/test_ramka: testy/host/test_ramka.c src/wspolne/k1_ramka.c src/wspolne/k1_ramka.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_ramka.c src/wspolne/k1_ramka.c -lm
-$(OBJ)/test_modele: testy/host/test_modele.c src/aplikacje/zasoby/modele.c src/aplikacje/zasoby/modele.h testy/host/k1_test_host.h | $(OBJ)
+$(OBJ)/test_modele: testy/host/test_modele.c src/aplikacje/zasoby/modele.c src/aplikacje/zasoby/modele.h testy/host/k1_test_host.h \
+                    $(wildcard src/zewnetrzne/karty/*) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/zasoby -o $@ testy/host/test_modele.c src/aplikacje/zasoby/modele.c
 
 $(OBJ)/test_karty: testy/host/test_karty.c src/wspolne/k1_karty.c src/wspolne/k1_karty.h testy/host/k1_test_host.h | $(OBJ)

@@ -522,8 +522,7 @@ int posrednik_dziala(int nr);               /* 0.10.9 step 6: zone nr's broker r
 int posrednik_karta_umie(void);
 void raport_sieci(int kanal); /* zasoby_siec.c (0.24.0): ZASOBY_SIEC to Zasoby */
 void raport_sprzetu(int kanal); /* zasoby_siec.c (0.24.1): ZASOBY_SPRZET to Zasoby */
-uint32_t karta_model(void); /* karta_pomiar.c (0.24.1): PCI vendor:device of the card measured, 0 unknown */
-void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby */             /* the question said: the card serves fast graphics */
+void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby; 0.24.2: also ZASOBY_KARTY, _INNA */             /* the question said: the card serves fast graphics */
 
 /* rozruch.c — A/B after a start (0.7.0, ADR 0022) */
 extern char ab_nieudana[32];

@@ -318,6 +318,18 @@ QEMU), inaczej producent z `K1_PRODUCENCI` i numer urządzenia albo „Urządzen
 Numery kart daje nadzorca (`ZASOBY_SPRZET`), nazwy nigdy nie wychodzą z okna. Nagłówki wewnątrz paneli: „Wykorzystanie”,
 „W użyciu”, „Ruch”, „Obciążenie”, „Naładowanie”. Usług najwyżej 10 wierszy (okno tej samej wysokości). Log raz przy zmianie:
 „urządzenia: karta 8086:0166, sieć 8086:1502 (0)” — same numery.
+0.24.2 (życzenie właściciela z 2026-12-19: „pokazywane są oba GPU, jeśli są dwa, a nazwy zgodne z prawdą — jak te sprzęty
+przedstawiają się jądru; jeśli się nie da, ogólniej”): każda karta graficzna z urządzeniem PCI ma swoją plakietkę — przy
+jednej „Karta graficzna” jak dotąd, przy dwóch „Karta graficzna 1” (ta, którą rysują sesje: obciążenie, taktowanie, pobór
+mocy, sesje) i „Karta graficzna 2” (obciążenie i taktowanie; uśpiona karta AMD ich nie podaje — „Karta jest uśpiona albo
+nie podaje obciążenia”; „Sesje K1 nie rysują tą kartą.”); trzeciej karty Zasoby nie pokazują (`K1_ZASOBY_KARTY_MAKS`).
+Karta mówi jądru tylko liczby — producenta, urządzenie i rewizję PCI; nazwa, pod którą jest sprzedawana, pochodzi z tabel
+każdego Linuksa (`src/zewnetrzne/karty/`, bez zmian): karty AMD z `amdgpu.ids` biblioteki libdrm — po urządzeniu **i
+rewizji** (1002:1681 rew. c8 to Radeon 680M, rew. c9 — 660M; dawna tabela pokazywała „660M / 680M”), karty Intela
+z `pci_ids` Mesy (iris, crocus); karta spoza nich — ogólna nazwa producenta („AMD Radeon”, „Intel Graphics”, „NVIDIA”);
+QEMU i virtio — `K1_MODELE`. Tabela `K1_MODELE` ma już tylko karty sieciowe (i QEMU). Log raz przy zmianie: „karta 0 z 2:
+1002:1681 rew. c8 — AMD Radeon 680M” (urządzenie, nie sekret), „urządzenia: sieć 14c3:0616 (2)”; „karta 0: obciążenie …”
+(raz na kartę).
 Log: „plakietka: <nazwa>” przy wyborze, „sieć: pobieranie … KiB/s, wysyłanie … KiB/s, łącze … Mb/s (kabel)” (raz);
 plakietki są w opisie ekranu jako zakładki (`q.klik_w("Zasoby", "Sieć", "zakladka")`).
 
@@ -539,8 +551,11 @@ kanał od nadzorcy (`ZASOBY_SYSTEM`, `ZASOBY_USLUGA`, od 0.6.3 `BATERIA_POMIAR` 
 karty ‰, b = taktowanie MHz, c = najwyższe MHz, d = pobór mocy karty mW — każde −1, gdy nieznane; e = bity sesji rysujących
 kartą; od 0.24.0 `ZASOBY_SIEC`: a = pobieranie KiB/s, b = wysyłanie KiB/s, c = prędkość łącza Mb/s — 0 bez połączenia,
 −1 nieznana —, d = rodzaj łącza `K1_SIEC_LACZE_*`: brak dokładnie przy c = 0, kabel, Wi-Fi; od 0.24.1 `ZASOBY_SPRZET`:
-a, b = producent i urządzenie PCI mierzonej karty graficznej, c, d = karty sieciowej (0 — nieznana), e = bity
-`K1_SPRZET_SIEC_USB`, `K1_SPRZET_SIEC_WIFI`), aplikacja nie może do niego pisać.
+a, b = producent i urządzenie PCI mierzonej karty graficznej (od 0.24.2 a = b = 0), c, d = karty sieciowej (0 —
+nieznana), e = bity `K1_SPRZET_SIEC_USB`, `K1_SPRZET_SIEC_WIFI`; od 0.24.2 `ZASOBY_KARTY` — jeden na kartę graficzną: a = jej
+numer 0…e−1 (0 — karta `ZASOBY_KARTA`), b = producent PCI 1…0xffff, c = urządzenie, d = rewizja 0…255, e = ile kart
+1…`K1_ZASOBY_KARTY_MAKS` (2) — i `ZASOBY_KARTA_INNA` dla pozostałych: a = numer 1…, b = obciążenie ‰, c = taktowanie MHz,
+d = najwyższe MHz — każde −1, gdy nieznane —, e = 0), aplikacja nie może do niego pisać.
 Ustawienia: lista trybów ekranu (`K1_KOM_TRYB`) dostaje tylko ona; od 0.5.5 fd 4 — kanał od nadzorcy
 (`BATERIA`, `BATERIA_HIST`: do 16 próbek po 1 bajcie w komunikacie), jednokierunkowy, nadawca UID 0; od 0.9.0 ten sam
 kanał: `SIEC_STAN`, `SIEC_KARTA`, `SIEC_SZCZEGOLY`, `SIEC_STEROWNIK`, `SIEC_ADRESY` (sekcja Sieć; `komponenty/siec.md`; od 0.18.0

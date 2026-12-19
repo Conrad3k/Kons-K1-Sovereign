@@ -205,6 +205,19 @@ static void pozniejsza_karta(void)
     kill(u->pid, SIGTERM);
 }
 
+/* 0.24.2: the card did not come back to the service (its node is gone): when the playback device is another one now
+ * (the kernel set the card up again under a new number), the service starts again with it — not counted as a failure. */
+static void karta_od_nowa(void)
+{
+    struct usluga *u = usluga_profilu(K1_PROFIL_DZWIEK);
+    int karta, urz;
+    if (u->pid <= 0 || znajdz_odtwarzanie(&karta, &urz) != 0 || (karta == karta_nr && urz == karta_urz))
+        return;
+    k1_log(TAG, "dźwięk: odtwarzanie jest teraz na karcie %d, urządzeniu %d — usługa dźwięku od nowa", karta, urz);
+    u->bez_liczenia = 1;
+    kill(u->pid, SIGTERM);
+}
+
 /* 0.18.1: the service's fd 3 — it may only ask for the card's PCM nodes again (DZWIEK_OBUDZ): it closes them after the
  * silence and when a jack changes, so that the codec sleeps (power_save) and the kernel sets it up again when it wakes
  * (with what is in the jacks then — the Zephyrus G14's ALC289 powers its outputs up only there). Once per pass. */
@@ -226,8 +239,10 @@ void obsluz_dzwiek(void)
         else
             k1_log(TAG, "dźwięk: odrzucono prośbę usługi");
     }
-    if (prosba && karta_wyslana && karta_nr >= 0 && wyslij_pcm(karta_nr, karta_urz, 0) != 0)
+    if (prosba && karta_wyslana && karta_nr >= 0 && wyslij_pcm(karta_nr, karta_urz, 0) != 0) {
         k1_log(TAG, "dźwięk: karta %d nie wróciła do usługi", karta_nr);
+        karta_od_nowa();
+    }
 }
 
 /* A new channel of client `rodzaj` (K1_DZW_KLIENT_*) with UID `uid` (a zone's: its number, `mikrofon` 1 — it may hear

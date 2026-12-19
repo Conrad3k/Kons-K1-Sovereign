@@ -92,9 +92,15 @@ uint32_t amd_uchwyt(uint32_t g, uint32_t res)
     return uchwyty[res][g];
 }
 
-void amd_blad_asynchroniczny(uint32_t g)
+/* 0.24.2: what made a zone see "the card reset" — the first ten, then every hundredth (numbers only: a YouTube film that
+ * stopped on the Zephyrus G14 left no trace of why; the report now says which request and the kernel's error). */
+static unsigned long bledy_strefy;
+
+void amd_blad_asynchroniczny(uint32_t g, const char *co, int blad)
 {
     volatile uint8_t *w = wspolna[g];
+    if (++bledy_strefy <= 10 || bledy_strefy % 100 == 0)
+        k1_log(TAG, "gość %u: %s — błąd %d, strefa widzi reset karty (razem: %lu)", g, co, blad, bledy_strefy);
     if (w != NULL) /* one store (0.16.5, S4) */
         __atomic_fetch_add((volatile uint32_t *)(volatile void *)(w + offsetof(struct k1_posr_amd_wspolna, async_error)),
                            1u, __ATOMIC_RELEASE);
@@ -163,22 +169,22 @@ static int nowy_bufor(uint32_t g, const uint8_t *p)
     memcpy(&n, p, sizeof n);
     w = k1_posr_ob_moze(&obiekty, g, (uint32_t)n.blob_id, n.alloc_size);
     if (w != 0)
-        return amd_blad_asynchroniczny(g), w;
+        return amd_blad_asynchroniczny(g, "bufor ponad limit K1", w), w;
     c.in.bo_size = n.alloc_size, c.in.alignment = n.phys_alignment, c.in.domains = n.preferred_heap;
     c.in.domain_flags = n.flags;
-    if (amd_ioctl(g, DRM_IOCTL_AMDGPU_GEM_CREATE, &c) != 0)
-        return amd_blad_asynchroniczny(g), K1_POSR_BLAD_KARTA;
+    if ((w = amd_ioctl(g, DRM_IOCTL_AMDGPU_GEM_CREATE, &c)) != 0)
+        return amd_blad_asynchroniczny(g, "nowy bufor", w), K1_POSR_BLAD_KARTA;
     dom = przenies(g, c.out.handle, 0);
     zamknij(g, c.out.handle); /* in g's file again on its first use (amd_uchwyt) */
     if (dom == 0)
-        return amd_blad_asynchroniczny(g), K1_POSR_BLAD_KARTA;
+        return amd_blad_asynchroniczny(g, "bufor do pliku domowego", 0), K1_POSR_BLAD_KARTA;
     /* the processor's view (virglrenderer: enable_cache_wc): write-combined, but a GTT buffer without USWC cached */
     mapa = n.preferred_heap == AMDGPU_GEM_DOMAIN_GTT && !(n.flags & AMDGPU_GEM_CREATE_CPU_GTT_USWC) ? K1_POSR_MAPA_CACHED
                                                                                                     : K1_POSR_MAPA_WC;
     w = k1_posr_ob_dodaj(&obiekty, g, (uint32_t)n.blob_id, dom, n.alloc_size, mapa);
     if (w != 0) {
         zamknij(0, dom);
-        amd_blad_asynchroniczny(g);
+        amd_blad_asynchroniczny(g, "bufor w tabeli", w);
     }
     return w;
 }
@@ -196,8 +202,12 @@ static int32_t mapowanie(uint32_t g, const uint8_t *p)
     a.operation = v.op, a.flags = (uint32_t)v.flags;
     a.va_address = v.va, a.offset_in_bo = v.offset, a.map_size = v.vm_map_size;
     ret = -amd_ioctl(g, DRM_IOCTL_AMDGPU_GEM_VA, &a);
-    if (ret != 0)
-        amd_blad_asynchroniczny(g);
+    if (ret != 0 && (v.op == AMDGPU_VA_OP_UNMAP || v.op == AMDGPU_VA_OP_CLEAR)) {
+        if (++bledy_strefy <= 10 || bledy_strefy % 100 == 0) /* 0.24.2: nothing mapped there — nothing the zone lost */
+            k1_log(TAG, "gość %u: odmapowanie — błąd %d, bez skutku dla strefy (razem: %lu)", g, (int)-ret, bledy_strefy);
+    } else if (ret != 0) {
+        amd_blad_asynchroniczny(g, "mapowanie bufora", (int)-ret);
+    }
     return ret;
 }
 
@@ -361,8 +371,7 @@ static void zwolnij(uint32_t res)
 
 static void zawieszony(uint32_t g, uint32_t ctx)
 {
-    (void)ctx;
-    amd_blad_asynchroniczny(g);
+    amd_blad_asynchroniczny(g, "kontekst zawiesił kartę", (int)ctx);
 }
 
 const struct rodzina rodzina_amd = { "amdgpu", sizeof(struct k1_posr_amd_wspolna), k1_posr_amd_sprawdz, wykonaj,

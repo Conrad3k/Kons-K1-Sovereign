@@ -168,10 +168,12 @@ static void otworz(struct klient *k, int fd, int format)
         k->odrzucone++;
         k1_log(TAG, "klient %s: pierścień odrzucony", k1_dzw_klient_nazwa(k->rodzaj));
         wyslij(k, k1_komunikat_nowy(K1_KOM_DZWIEK_ODTWORZONO, 0, 0, 1, 0, 0, 0)); /* no stream: it ended at once */
-    } else if (stan_karty != K1_DZW_KARTA_JEST || karta_obudz() != 0) {
+    } else if (stan_karty != K1_DZW_KARTA_JEST) {
         zamknij_strumien(k, 1); /* no card: the stream ends at once, the client hears it */
     } else {
         k1_log(TAG, "klient %s: strumień otwarty (%s)", k1_dzw_klient_nazwa(k->rodzaj), k1_dzw_format_nazwa(format));
+        if (karta_obudz() != 0 && kodek_awaria("parametry", k1_teraz()) != 0) /* 0.24.2: the stream waits for it */
+            kodek_zawiodla("parametry", k1_teraz());
     }
 }
 

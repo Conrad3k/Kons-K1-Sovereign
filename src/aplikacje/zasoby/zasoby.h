@@ -4,7 +4,7 @@
  *   main.c — the window, the data from nadzorca, the click;
  *   plakietki.c — the column of badges (one table, K1_PLAKIETKI);
  *   system.c — the processor, memory and battery panels, the sessions and services;
- *   siec.c — the network panel; karta.c — the graphics card panel (0.10.10 step 2);
+ *   siec.c — the network panel; karta.c — the graphics cards' panels (0.10.10 step 2; two cards: 0.24.2);
  *   wykres.c — the chart, the headings, the percent;
  *   urzadzenia.c, modele.c — the devices' names in the panels' title rows (0.24.1). */
 #ifndef K1_ZASOBY_H
@@ -71,16 +71,25 @@ int32_t siec_promile(void);
 void siec_opis(char *buf, size_t n);
 void rysuj_siec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 
-/* karta.c: ZASOBY_KARTA (with the laptop's power draw now, mW or -1) */
+/* karta.c: ZASOBY_KARTA (with the laptop's power draw now, mW or -1); 0.24.2: ZASOBY_KARTY, ZASOBY_KARTA_INNA — the
+ * first card (the zones') karta_*, the second druga_* */
 void karta_dane(const struct k1_komunikat *k, int32_t laptop_mw);
+void karta_inna_dane(const struct k1_komunikat *k);
+void karty_dane(const struct k1_komunikat *k);
+int karty_ile(void);
 int32_t karta_promile(void);
 void karta_opis(char *buf, size_t n);
+void karta_model(char *buf, size_t n);
 void rysuj_karte(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
+int druga_jest(void);
+int32_t druga_promile(void);
+void druga_opis(char *buf, size_t n);
+void druga_model(char *buf, size_t n);
+void rysuj_druga(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 
 /* urzadzenia.c (0.24.1): ZASOBY_SPRZET; the devices' names; the panel's title row */
 void sprzet_dane(const struct k1_komunikat *k);
 void procesor_model(char *buf, size_t n);
-void karta_model(char *buf, size_t n);
 void siec_model(char *buf, size_t n);
 void tytul_panelu(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, const char *nazwa, const char *model);
 
