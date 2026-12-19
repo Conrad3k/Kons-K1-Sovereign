@@ -71,7 +71,8 @@ Kody klawiszy nigdy nie trafiają do logu: gosc loguje tylko liczniki.
   `_MP_` dalej w ostatnim KiB pamięci podstawowej. CPUID od 0.11.3 z bitem TSC-deadline (`KVM_CAP_TSC_DEADLINE_TIMER`,
   poza emulacją QEMU). **Bez czekania czynnego** (0.24.4, #45): bezczynny procesor strefy od razu zasypia (HLT) — VMM
   ustawia maszynie `KVM_CAP_HALT_POLL` = 0 (KVM nie kręci się za nią do 200 µs), a gość nie ma już `cpuidle_haltpoll`
-  (0.11.3–0.24.3 kręcił się do 50 µs przed każdym HLT).
+  (0.11.3–0.24.3 kręcił się do 50 µs przed każdym HLT). W emulacji QEMU (testy bez KVM) KVM czeka jak domyślnie: tam
+  procesor strefy bez czekania budził się z uśpienia bardzo późno (`sleep(40)` gościa w `test-pobrane` — ok. 8 minut).
 - **Przerwania:** w jądrze (`KVM_CREATE_IRQCHIP`, `KVM_CREATE_PIT2`), irqfd na urządzenie (linie 5…11).
 - **Powiadomienia kolejek** (0.11.2, `powiadomienia.c`): zapis gościa „kolejka N” do `QueueNotify` nie wychodzi z KVM —
   KVM sam sygnalizuje eventfd tej kolejki (`KVM_IOEVENTFD` z `datamatch`), procesor wraca od razu do gościa, a wątek

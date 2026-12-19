@@ -259,7 +259,8 @@ procesorów na komputerze, na którym pracuje też K1).
 czekał chwilę czynnie przed HLT (`cpuidle_haltpoll.force=1` od VMM-a, od 0.20.10 najwyżej 50 µs). **0.24.4 (#45, pobór
 mocy):** `HALTPOLL_CPUIDLE` wyłączony wprost (`# CONFIG_HALTPOLL_CPUIDLE is not set` — opcja „domyślnie tak”), VMM nie
 dodaje już `cpuidle_haltpoll`, a maszynie ustawia `KVM_CAP_HALT_POLL` = 0 (K1 też nie kręci się za procesor strefy;
-domyślnie do 200 µs): bezczynny procesor strefy zasypia od razu i nie trzyma procesora komputera w pracy.
+domyślnie do 200 µs; poza emulacją QEMU w testach): bezczynny procesor strefy zasypia od razu i nie trzyma procesora
+komputera w pracy.
 0.20.13: jądro strefy — **`MTRR` + `X86_PAT`** (zdjęte z `jadro/strefa-odrzucone.txt`; `MTRR_SANITIZER` zostaje na liście
 odrzuconych). Bez `X86_PAT` jądro gościa nie ustawia wpisu `WC` w `MSR_IA32_CR_PAT`, więc bufory karty z `virtio-gpu`
 (`VIRTIO_GPU_MAP_CACHE_WC` → `pgprot_writecombine`) trafiają w tablicach stron gościa do `UC-`. Na Intelu KVM domyślnie

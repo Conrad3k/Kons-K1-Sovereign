@@ -57,7 +57,10 @@ static void procesory_strefy(int procesory)
 /* 0.24.4 (#45): no halt polling for this machine — a processor of the zone with nothing to do sleeps at once (HLT) and
  * its thread gives the computer's processor back, instead of spinning up to 200 µs first (KVM's default, the module's
  * halt_poll_ns; KVM_CAP_HALT_POLL sets this VM's own most, virt/kvm/kvm_main.c). The guest no longer polls either
- * (main.c: no cpuidle_haltpoll since 0.24.4). Without it (an older kernel): KVM's default, as before. */
+ * (main.c: no cpuidle_haltpoll since 0.24.4). Without it (an older kernel): KVM's default, as before. Not in QEMU's
+ * emulation (the tests without KVM): there a blocked processor thread of the zone wakes up very late — the guest's
+ * sleep(40) in test-pobrane took about 8 minutes without polling, 40 s with it; on a real processor and under KVM (CI)
+ * a timer wakes it on time. */
 static void bez_czekania_czynnego(void)
 {
     struct kvm_enable_cap c = { .cap = KVM_CAP_HALT_POLL, .args = { 0 } };
@@ -133,7 +136,8 @@ int kvm_maszyna(uint64_t pamiec_mib, int procesory)
         }
     }
     procesory_strefy(procesory);
-    bez_czekania_czynnego();
+    if (!emulacja_qemu())
+        bez_czekania_czynnego();
     return 0;
 }
 

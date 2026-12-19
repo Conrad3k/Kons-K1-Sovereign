@@ -28,7 +28,9 @@ Opis w K1: Mniej prądu przy otwartej przeglądarce i Discordzie: bezczynne proc
   (`KVM_CAP_NR_VCPUS`), a w emulacji QEMU 1 (`procesory_strefy`, `src/strefa/kvm.c`).
 - **Bez czekania czynnego** (#45): jądro strefy bez `CONFIG_HALTPOLL_CPUIDLE` (wyłączone wprost w `jadro/strefa.config`;
   0.11.3–0.24.3 do 50 µs przed HLT), VMM bez `cpuidle_haltpoll.force=1` w linii poleceń gościa i z `KVM_CAP_HALT_POLL` = 0
-  dla każdej maszyny (`bez_czekania_czynnego`, `kvm.c`; domyślnie KVM czeka do 200 µs, zanim uśpi wątek procesora gościa).
+  dla maszyny strefy (`bez_czekania_czynnego`, `kvm.c`; domyślnie KVM czeka do 200 µs, zanim uśpi wątek procesora gościa).
+  W emulacji QEMU (testy bez KVM) K1 czeka jak dotąd: tam procesor strefy bez czekania budził się z uśpienia po minutach
+  (`sleep(40)` gościa w `test-pobrane` — ok. 8 minut zamiast 40 s).
 - **Odświeżanie obrazu sesji bez szybkiej grafiki** — najwyżej 60 Hz w EDID gościa (`edid_hz_strefy`, `src/strefa/edid.c`,
   `t_odswiezanie_procesora` w `test_edid`); z szybką grafiką, jak od 0.20.11, odświeżanie ekranu K1.
 - **Filmy kartą w przeglądarce** (`src/strefa/gosc/przegladarka.c`, `user.js`): `media.hardware-video-decoding.failed`
