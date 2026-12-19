@@ -77,7 +77,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
         (`ZASOBY_KARTY`, `ZASOBY_KARTA_INNA`), nazwy z libdrm i Mesy
     [x] krok 2 — wydanie 0.24.2 BETA (2026-12-19, PR #93); na Zephyrusie do sprawdzenia: dźwięk przy starcie, filmy
         na YouTube, Zasoby — „AMD Radeon 680M” i „AMD Radeon RX 6700S”
-    0.25.0 BETA (2026-12-19, bez planu): wersje aplikacji ze Sklepu (ADR 0094), karta startu, BOCO, pas warstwy —
+    0.25.0 BETA (2026-12-19, bez planu, PR #99): wersje aplikacji ze Sklepu (ADR 0094), karta startu, BOCO, pas warstwy —
         na Zephyrusie do sprawdzenia (punkt 4)
     0.24.4 BETA (2026-12-19, bez planu — #45, #68): na Zephyrusie do sprawdzenia — pobór mocy z otwartą przeglądarką
         i Discordem, filmy kartą AMD na YouTube (punkt 4)
