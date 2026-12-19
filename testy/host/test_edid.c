@@ -79,6 +79,23 @@ static void t_odswiezanie(void)
     EXPECT(edid_zbuduj(e, 3840, 2160, 144) == 0 && czytaj(e, &t) == 0 && t.zegar == 655350); /* too fast: the largest */
 }
 
+/* 0.24.4 (#45): a zone the processor draws gets at most 60 Hz whatever K1's screen does (60 also when unknown); with
+ * fast graphics the screen's refresh as it is — and the mode the zone's kernel makes from it runs at 60. */
+static void t_odswiezanie_procesora(void)
+{
+    static const uint32_t hz[][3] = { { 0, 0, 60 }, { 48, 48, 48 }, { 60, 60, 60 }, { 120, 120, 60 },
+                                      { 144, 144, 60 }, { 240, 240, 60 } };
+    uint8_t e[EDID_DL];
+    struct tryb t;
+    unsigned i;
+    for (i = 0; i < sizeof hz / sizeof hz[0]; i++) {
+        EXPECT(edid_hz_strefy(hz[i][0], 1) == hz[i][1]);
+        EXPECT(edid_hz_strefy(hz[i][0], 0) == hz[i][2]);
+    }
+    EXPECT(edid_zbuduj(e, 2560, 1600, edid_hz_strefy(120, 0)) == 0 && czytaj(e, &t) == 0 && hz_trybu(&t) == 60);
+    EXPECT(edid_zbuduj(e, 2560, 1600, edid_hz_strefy(120, 1)) == 0 && czytaj(e, &t) == 0 && hz_trybu(&t) == 120);
+}
+
 static void t_poza(void)
 {
     uint8_t e[EDID_DL];
@@ -93,5 +110,6 @@ int main(void)
     t_rozmiary();
     t_poza();
     t_odswiezanie();
+    t_odswiezanie_procesora();
     return K1_TEST_KONIEC("test_edid");
 }

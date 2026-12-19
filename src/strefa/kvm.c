@@ -40,6 +40,34 @@ int emulacja_qemu(void)
     return strcmp(p, "TCGTCGTCGTCG") == 0;
 }
 
+/* How many processors the zone gets: the row's number is the most (0.24.4, #45: the browser 8, Discord 4 — before, every
+ * processor of the computer, 16 on the Zephyrus: each one more thread to wake and more interrupts between processors for
+ * the same work); 0.11.2: never more than the computer has (KVM's recommendation: the online ones, api.rst
+ * KVM_CAP_NR_VCPUS) — more would only queue on the same ones; in QEMU's emulation (the tests) one. */
+static void procesory_strefy(int procesory)
+{
+    int komputer = ioctl(mz.kvm, (int)KVM_CHECK_EXTENSION, KVM_CAP_NR_VCPUS);
+    mz.n_cpu = procesory > 1 && emulacja_qemu() ? 1 : procesory;
+    if (mz.n_cpu != procesory)
+        k1_log(TAG, "emulacja QEMU (testy): 1 procesor zamiast %d", procesory);
+    if (komputer >= 1 && mz.n_cpu > komputer)
+        mz.n_cpu = komputer;
+}
+
+/* 0.24.4 (#45): no halt polling for this machine — a processor of the zone with nothing to do sleeps at once (HLT) and
+ * its thread gives the computer's processor back, instead of spinning up to 200 µs first (KVM's default, the module's
+ * halt_poll_ns; KVM_CAP_HALT_POLL sets this VM's own most, virt/kvm/kvm_main.c). The guest no longer polls either
+ * (main.c: no cpuidle_haltpoll since 0.24.4). Without it (an older kernel): KVM's default, as before. Not in QEMU's
+ * emulation (the tests without KVM): there a blocked processor thread of the zone wakes up very late — the guest's
+ * sleep(40) in test-pobrane took about 8 minutes without polling, 40 s with it; on a real processor and under KVM (CI)
+ * a timer wakes it on time. */
+static void bez_czekania_czynnego(void)
+{
+    struct kvm_enable_cap c = { .cap = KVM_CAP_HALT_POLL, .args = { 0 } };
+    if (ioctl(mz.vm, (int)KVM_ENABLE_CAP, &c) != 0)
+        k1_log(TAG, "bez czekania czynnego procesorów: %s", strerror(errno));
+}
+
 int kvm_maszyna(uint64_t pamiec_mib, int procesory)
 {
     struct kvm_userspace_memory_region r = { 0 };
@@ -107,16 +135,9 @@ int kvm_maszyna(uint64_t pamiec_mib, int procesory)
             return -1;
         }
     }
-    mz.n_cpu = procesory > 1 && emulacja_qemu() ? 1 : procesory;
-    if (mz.n_cpu != procesory)
-        k1_log(TAG, "emulacja QEMU (testy): 1 procesor zamiast %d", procesory);
-    {
-        /* 0.11.2: the row's number is the most a zone gets — never more processors than the computer has (KVM's
-         * recommendation: the online ones, api.rst KVM_CAP_NR_VCPUS); more would only queue on the same ones */
-        int komputer = ioctl(mz.kvm, (int)KVM_CHECK_EXTENSION, KVM_CAP_NR_VCPUS);
-        if (komputer >= 1 && mz.n_cpu > komputer)
-            mz.n_cpu = komputer;
-    }
+    procesory_strefy(procesory);
+    if (!emulacja_qemu())
+        bez_czekania_czynnego();
     return 0;
 }
 

@@ -50,6 +50,11 @@ int przegladarka_jest(void)
  * 0.24.0 (#68, ADR 0093): with an AMD card (k1.filmy=2) Mesa's VA driver radeonsi decodes on the card's own video engines
  * (VCN, through the native context) — LIBVA_DRIVER_NAME picks it (libva would ask the virtio_gpu node and take ours, which
  * talks to K1's film decoder: Intel only); VA-API forced on as for Intel, and VP9 and AV1 stay (VCN 3 decodes them).
+ * 0.24.4 (#68): with films by the card both ways also media.hardware-video-decoding.failed = false — Firefox writes it
+ * to the profile's prefs.js when decoding with the card once failed (its RDD process crashed) and from then on never
+ * tries again, and Ogólna remembers its profile: one bad moment turned films by the card off for good; user.js wins over
+ * prefs.js at every start. With AMD also media.ffvpx-hw.enabled — VP9 and AV1 (what YouTube sends most) go through
+ * Firefox's own ffvpx, which decodes with the card only with it; H.264 goes through our FFmpeg (scripts/zbuduj-ffmpeg.sh).
  * 0.21.0 step 7 (ADR 0089 pkt 9): K1's scale (sesja_skala) — layout.css.devPixelsPerPx, how many pixels of the zone's
  * display one CSS pixel takes (the page and Firefox's own bars, menus and panels); at 100 % "-1.0", Firefox's default, as
  * before (the compositor says scale 1). The picture stays sharp: the display is in screen px. */
@@ -72,11 +77,14 @@ static void prefy(int grafika, int filmy, int skala)
     const char *f = filmy == 2 ? "// K1: filmy kartą AMD (0.24.0) — rozpakowuje karta (VCN) przez sterownik VA radeonsi\n"
                                  "user_pref(\"media.hardware-video-decoding.enabled\", true);\n"
                                  "user_pref(\"media.hardware-video-decoding.force-enabled\", true);\n"
+                                 "user_pref(\"media.hardware-video-decoding.failed\", false);\n"
+                                 "user_pref(\"media.ffvpx-hw.enabled\", true);\n"
                                  "user_pref(\"media.mediasource.vp9.enabled\", true);\n"
                                  "user_pref(\"media.av1.enabled\", true);\n"
                   : filmy ? "// K1: filmy kartą (0.13.2) — H.264 rozpakowuje karta przez dekoder filmów K1\n"
                             "user_pref(\"media.hardware-video-decoding.enabled\", true);\n"
                             "user_pref(\"media.hardware-video-decoding.force-enabled\", true);\n"
+                            "user_pref(\"media.hardware-video-decoding.failed\", false);\n"
                             "user_pref(\"media.mediasource.vp9.enabled\", false);\n"
                             "user_pref(\"media.av1.enabled\", false);\n"
                           : "// K1: filmy rozpakowuje procesor\n"

@@ -201,7 +201,15 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   „Pomiar drogi obrazu”; jak mierzyć na laptopie — `docs/TESTY.md`.
 - Na końcu strefy: `szybka grafika: polecenia 3D …, płoty …, mapowania …, czekania na miejsce w kanale …` i u pośrednika
   liczby kolejki (`płoty bez miejsca`); filmy — `filmy kartą: polecenia N (błędy M)`.
+- **Praca karty** (0.24.4, #45, #68): pośrednik strefy co 10 s, póki strefa coś zleca karcie, zapisuje
+  `praca karty w ostatnich N s (zgłoszeń): grafika …, filmy …`, a na końcu `praca karty razem (zgłoszeń): …` (rodzaje —
+  tabela w `src/posrednik/praca.c`: grafika, obliczenia, kopiowanie, filmy). **Tak sprawdza się na sprzęcie, czy karta
+  naprawdę rysuje i rozpakowuje filmy:** przeglądarka z YouTube — rosnące „grafika” to strony rysowane kartą; „filmy”
+  (AMD: silnik VCN karty) rośnie tylko wtedy, gdy film rozpakowuje karta — bez „filmy” robi to procesor. Intel rozpakowuje
+  filmy dekoderem filmów K1 (`filmy kartą: polecenia N` na końcu strefy), nie przez pośrednika.
 - W strefie: `about:support` w Firefoksie (sekcja „Grafika”: WebRender, „Compositing”; „Media”: dekodowanie sprzętowe).
+  Firefox po nieudanym rozpakowaniu kartą zapisuje w profilu `media.hardware-video-decoding.failed` i już nie próbuje —
+  od 0.24.4 `user.js` kasuje to przy każdym starcie sesji (`src/strefa/gosc/przegladarka.c`).
 
 ## Sprawdzone i niezachodzące w K1 (nie szukać ponownie)
 Z audytów 0.15.5 i 0.16.5 — każde sprawdzone w źródłach jądra 7.x, Mesy 26.2.6 i virglrenderera 1.3.0:

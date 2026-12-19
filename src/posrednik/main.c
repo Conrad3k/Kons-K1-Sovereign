@@ -238,6 +238,7 @@ int main(int argc, char **argv)
         return 0; /* nadzorca's question answered, or a card that cannot keep the zones apart */
     petla();
     wysylka_pchnij(1); /* the answers of the last fences (the client reads them until it ends) */
+    praca_koniec();
     k1_log(TAG, "strefa %d: koniec (czekania na miejsce w kanale: %lu, najwięcej w kolejce: %lu, płoty bez miejsca: %lu)",
            strefa, wysylka_czekala, wysylka_najwiecej, plot_pelno);
     if (zawieszona) {

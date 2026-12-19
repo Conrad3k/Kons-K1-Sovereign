@@ -69,6 +69,14 @@ int wysylka_czeka(void);                    /* something waits for room (main.c 
 extern unsigned long wysylka_czekala, wysylka_najwiecej; /* for the log at the end */
 extern unsigned long plot_pelno;                         /* plot.c: waits for room among the fences */
 
+/* praca.c (0.24.4, #45, #68): the zone's submissions counted by the card's engine, in the log every 10 s while there are
+ * any and the total at the end — does the card draw and decode films. praca_amd: one IB of an amdgpu submission by its
+ * ip_type; praca_koniec: the total. */
+enum posr_praca { POSR_PRACA_GRAFIKA, POSR_PRACA_OBLICZENIA, POSR_PRACA_KOPIOWANIE, POSR_PRACA_FILMY, POSR_PRACA_RODZAJE };
+void praca_dodaj(enum posr_praca r);
+void praca_amd(uint32_t ip_type);
+void praca_koniec(void);
+
 /* main.c */
 extern struct k1_posr_obiekty obiekty;
 /* The shared memory of each guest context's bridge (step 6: one per process of the zone with the card open); [0] unused,
