@@ -662,9 +662,14 @@ def przelacznik(tabow, nazwa_zrzutu=None, shift=False):
     q.czekaj_na(lambda: nazwy is None or kafelki() == nazwy, czas=20)
     p_ = q.czekaj_na_element("Przełącznik okien", czas=20)
     kaf = {e["nazwa"]: e for e in (p_ or {"elementy": []})["elementy"] if e["rodzaj"] == "kafelek"}
-    wyb = q.czekaj_na(lambda: [e["nazwa"] for e in (q.element("Przełącznik okien") or {"elementy": []})["elementy"]
-                               if e["stan"] & 1], czas=10)
-    wybrane = [e["nazwa"] for e in (q.element("Przełącznik okien") or {"elementy": []})["elementy"] if e["stan"] & 1]
+    # the one chosen as gui logged it last: the description can still show the frame before the last Tab (CI, PR #96:
+    # description 61 with Zegar, gui already "wybrane Notatki") — wait for the one that agrees, as with the tiles
+    wl = list(re.finditer(r"K1-GUI: przełącznik okien: (?:.* \(wybrane: ([^)]*)\)|wybrane (.+))$", tekst(), re.M))
+    w_log = (wl[-1].group(1) or wl[-1].group(2)).strip() if wl else None
+    wybrane_ = lambda: [e["nazwa"] for e in (q.element("Przełącznik okien") or {"elementy": []})["elementy"]
+                        if e["stan"] & 1]
+    wyb = q.czekaj_na(lambda: wybrane_() and (w_log is None or wybrane_() == [w_log]), czas=10)
+    wybrane = wybrane_()
     if nazwa_zrzutu and wybrane:
         e = kaf[wybrane[0]]
         obrys = lambda px: akcent(px(e["x"] + 1, e["y"] + e["h"] // 2))

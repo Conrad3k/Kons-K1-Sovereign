@@ -51,6 +51,8 @@ Opis w K1: Mniej prądu przy otwartej przeglądarce i Discordzie: bezczynne proc
   zgłoszenie i bajty idą jednym zapisem (`zglos_z_bajtami`, `gosc/pobrane.c`).
 - Kontekst błędu testów QEMU (`k1qemu.py`) i ostatnie wiersze logu w CI (`k1.yml`) bez wierszy powtarzanych co 10 s
   („K1-EKRAN: pomiar”, „K1-STREFA: liczniki”) — zasłaniały zdarzenia sprzed błędu.
+- `test-m4` (Alt+Tab) czasem padał bez błędu w K1: wybrany kafelek brał z opisu ekranu o klatkę wcześniejszego niż ostatni
+  wybór pulpitu (opis — Zegar, pulpit — już Notatki); teraz czeka, aż opis zgodzi się z ostatnim wyborem z logu pulpitu.
 
 ### Porządki
 - Usunięte: stała `HALTPOLL_GOSCIA` i jej trzy parametry gościa (`src/strefa/main.c`), `CONFIG_HALTPOLL_CPUIDLE` w jądrze
