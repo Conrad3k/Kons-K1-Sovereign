@@ -25,8 +25,8 @@ następna beta: `0.24.2 BETA` (ADR 0090), do Głównej — na słowo właścicie
          dla Intela; `src/zewnetrzne/karty/`), poza nimi — ogólna nazwa producenta. Ręczne zgadywanie nazw kart znika.
 
 2. Kroki
-    [ ] krok 1 — całość zakresu: kod, testy (host — `test_modele`, `test_komunikat`; test-m1, test-m4, test-dzwiek;
-        prawdziwy Discord na stanowisku — zmiana pośrednika), dokumenty (dzwiek.md, posrednik.md, aplikacje.md,
+    [x] krok 1 — całość zakresu: kod, testy (host — `test_modele`, `test_komunikat`; test-m1, test-m4, test-dzwiek;
+        ręcznie QEMU z dwiema kartami — `-device secondary-vga`), dokumenty (dzwiek.md, posrednik.md, aplikacje.md,
         nadzorca.md, ZALEZNOSCI, ARCHITEKTURA)
     [ ] krok 2 — wydanie `0.24.2 BETA`: CHANGELOG, PR do `beta` z etykietą `testy`, scalenie po zielonym CI
 
