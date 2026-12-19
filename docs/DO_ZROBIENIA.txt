@@ -87,7 +87,8 @@ i katalogu Sklepu, powrót bez cofania wersji (D3) i bez ryzyka dla danych (Z1),
     [x] #21 ekran gaśnie po haśle, inne tło przez moment po włączeniu; #22 zaznaczanie wielu ikon pulpitu przeciąganiem;
         #23 zaznaczanie tekstu w Notatkach przeciąganiem; #42 przestawianie kart w przeglądarce
         (#22 i #23 mówią o „prawym przycisku” — zrobione lewym, jak przy przeciąganiu w każdym systemie; prawy otwiera menu)
-    [ ] #45 („Do wdrożenia”) — nie w tym wydaniu; testy właściciela — punkt 4
+    [w toku: Claude, gałąź claude/dazzling-ritchie-suwdc1] #45 („Do wdrożenia”) — pobór mocy przy otwartej strefie;
+        testy właściciela — punkt 4
 
 0.21.0 (2026-12-13, Skalowanie interfejsu, ADR 0089)
     [x] kroki 1–9 gotowe, 0.21.0 wydane
