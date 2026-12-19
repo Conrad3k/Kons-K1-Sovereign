@@ -125,6 +125,9 @@ struct most {
     uint32_t ctx_filmy[K1_KF_KONTEKSTY + 1]; /* the guest's virtio-gpu context of each film context (0: free) */
     uint32_t wspolna_filmow[K1_KF_KONTEKSTY + 1]; /* its shared memory's resource (0: none yet) */
     unsigned long polecenia, bledy, obrazy; /* obrazy: SET_SCANOUT_BLOB accepted (0.10.11 step 2) */
+    /* 0.25.1: the guest's contexts with the card now and since the start — read by another thread (rysowanie.c through
+     * gpu_lacze_konteksty), so written and read with __atomic; padl too */
+    uint32_t zywe, utworzone;
 };
 
 /* The bridge with the card the broker described (POSR_UMIE: PCI id, revision, the driver's version). */
