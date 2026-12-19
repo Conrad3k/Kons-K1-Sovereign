@@ -804,8 +804,14 @@ enum k1_komunikat_typ {
                                     * cards but loopback; 0..K1_SIEC_KIBS_MAKS), c=the link's speed Mb/s of the card K1 is
                                     * connected through (0: not connected, -1: unknown, ≤ K1_SIEC_PREDKOSC_MAKS),
                                     * d=K1_SIEC_LACZE_* (BRAK exactly when c=0), e=0 */
+    K1_KOM_ZASOBY_SPRZET = 275,    /* 0.24.1, nadzorca → Zasoby, once a second: which devices (only numbers — the names are
+                                    * Zasoby's table, modele.c): obiekt=0, a=PCI vendor, b=device of the graphics card
+                                    * Zasoby measure (0..0xffff; a=0: unknown, then b=0), c=vendor, d=device of the network
+                                    * card (the one K1 is connected through, else the Wi-Fi card, else the first wired;
+                                    * PCI, or idVendor:idProduct of a USB adapter; c=0: none, then d=e=0),
+                                    * e=K1_SPRZET_SIEC_* bits */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_ZASOBY_SIEC /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_ZASOBY_SPRZET /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -1223,6 +1229,8 @@ enum { K1_UST_MIEJSCA_MAKS = 0 K1_UST_MIEJSCA(K1_X_UST_LICZ) };
 /* STREFA_GRAFIKA b (0.13.5 step 2): a switch of a session */
 enum { K1_PRZEL_GRAFIKA = 0, K1_PRZEL_MIKROFON = 1 };
 #define K1_MOC_MAKS_MW 1000000  /* 1 kW: anything above is a firmware error */
+#define K1_SPRZET_SIEC_USB 1  /* 0.24.1, ZASOBY_SPRZET e: the network card is a USB adapter (c, d: USB ids) */
+#define K1_SPRZET_SIEC_WIFI 2 /* ... and it is a Wi-Fi card */
 #define K1_KARTA_MHZ_MAKS 5000  /* 0.10.10 step 2: a card's clock above it is a driver's error (ZASOBY_KARTA) */
 #define K1_BAT_MINUT_MAKS (99 * 60)
 #define K1_BAT_HIST_MAKS 1440   /* samples of the battery history (nadzorca halves it when full) */

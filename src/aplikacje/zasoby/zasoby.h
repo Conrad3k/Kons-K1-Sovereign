@@ -5,7 +5,8 @@
  *   plakietki.c — the column of badges (one table, K1_PLAKIETKI);
  *   system.c — the processor, memory and battery panels, the sessions and services;
  *   siec.c — the network panel; karta.c — the graphics card panel (0.10.10 step 2);
- *   wykres.c — the chart, the headings, the percent. */
+ *   wykres.c — the chart, the headings, the percent;
+ *   urzadzenia.c, modele.c — the devices' names in the panels' title rows (0.24.1). */
 #ifndef K1_ZASOBY_H
 #define K1_ZASOBY_H
 
@@ -25,6 +26,7 @@
 #define PLAK_ODSTEP 8
 #define PANEL_X (MARG + PLAK_W + 20) /* the panel of the chosen badge */
 #define PANEL_W 512
+#define TYTUL_H 48 /* 0.24.1: the panel's title row (its name, the device) above its content */
 
 extern struct k1_apl apl;
 extern struct zasoby_strefa {
@@ -53,10 +55,12 @@ void procesor_opis(char *buf, size_t n);
 void rysuj_procesor(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 int32_t pamiec_promile(void);
 void pamiec_opis(char *buf, size_t n);
+void pamiec_model(char *buf, size_t n); /* 0.24.1: how much memory the computer has */
 void rysuj_pamiec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 int bateria_jest(void);       /* a battery is in (its badge shows) */
 int32_t bateria_promile(void); /* its charge */
 void bateria_opis(char *buf, size_t n);
+void bateria_model(char *buf, size_t n); /* 0.24.1: nothing yet (nadzorca sends no battery name) */
 int32_t bateria_laptop_mw(void); /* the laptop's draw from the battery now, mW, or -1 (on mains: unknown) */
 void rysuj_baterie(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 int32_t system_czas_pracy(void);
@@ -72,6 +76,13 @@ void karta_dane(const struct k1_komunikat *k, int32_t laptop_mw);
 int32_t karta_promile(void);
 void karta_opis(char *buf, size_t n);
 void rysuj_karte(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
+
+/* urzadzenia.c (0.24.1): ZASOBY_SPRZET; the devices' names; the panel's title row */
+void sprzet_dane(const struct k1_komunikat *k);
+void procesor_model(char *buf, size_t n);
+void karta_model(char *buf, size_t n);
+void siec_model(char *buf, size_t n);
+void tytul_panelu(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, const char *nazwa, const char *model);
 
 /* plakietki.c */
 void rysuj_plakietki(struct k1_obraz *o, const struct k1_motyw *m, int wybrana, int najechana);

@@ -398,6 +398,7 @@ struct siec_karta {
 int siec_przewodowe(struct siec_karta *t, int maks); /* the wired cards nadzorca uses */
 int siec_stan(double *od);                           /* K1_SIEC_*; *od: connected since (k1_teraz) or 0 */
 int siec_lacze(int *wifi); /* 0.24.0 (Zasoby): Mb/s of the link K1 is connected through: 0 none, -1 unknown */
+uint32_t siec_karta_sieci(int *flagi); /* 0.24.1 (Zasoby): vendor:device of K1's network card, 0 none */
 int siec_dla_stref(uint32_t *nasz, int *prefiks, uint32_t *router, uint32_t *dns); /* 1: K1 has an address (0.10.0) */
 /* siec_stan.c — the network for gui (the top bar) and Ustawienia → Sieć (0.9.0 step 7) */
 void siec_stan_karty(void);          /* the cards changed (or a look at them): the PCI list again */
@@ -433,6 +434,7 @@ int wifi_nl_otworz_port(int nr, const uint8_t bssid[6]);
 int wifi_nl_rozlacz(int nr);
 void obsluz_wifi_nl(void);
 /* wifi.c — what wifi_polacz.c needs of the card */
+uint32_t wifi_karta_id(int *usb);       /* 0.24.1: vendor:device of the Wi-Fi card, 0 none */
 int wifi_karta_nr(void);                /* the Wi-Fi card (ifindex) when its radio is on, else 0 */
 int wifi_karta_mac(uint8_t mac[6]);     /* its address: 0, or -1 */
 int wifi_poziom_sieci(int i);           /* bars 1..4 of network i of the list, 0 when there is no such network */
@@ -519,6 +521,8 @@ int32_t posrednik_pamiec_mib(int nr);       /* T14: its broker's memory, MiB */
 int posrednik_dziala(int nr);               /* 0.10.9 step 6: zone nr's broker runs (the mark on its frame) */
 int posrednik_karta_umie(void);
 void raport_sieci(int kanal); /* zasoby_siec.c (0.24.0): ZASOBY_SIEC to Zasoby */
+void raport_sprzetu(int kanal); /* zasoby_siec.c (0.24.1): ZASOBY_SPRZET to Zasoby */
+uint32_t karta_model(void); /* karta_pomiar.c (0.24.1): PCI vendor:device of the card measured, 0 unknown */
 void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby */             /* the question said: the card serves fast graphics */
 
 /* rozruch.c — A/B after a start (0.7.0, ADR 0022) */

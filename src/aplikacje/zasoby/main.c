@@ -5,7 +5,7 @@
  * two tabs ("Procesor i pamięć", "Karta graficzna" — 0.10.10 step 2).
  *
  * The numbers come from the supervisor once a second on fd 4 (k1_komunikat ZASOBY_SYSTEM, ZASOBY_USLUGA, ZASOBY_KARTA,
- * ZASOBY_SIEC, BATERIA_POMIAR, STREFA_PRZYDZIAL, STREFA_NAZWA — from the cgroup statistics, sysinfo and sysfs): the
+ * ZASOBY_SIEC, ZASOBY_SPRZET, BATERIA_POMIAR, STREFA_PRZYDZIAL, STREFA_NAZWA — from the cgroup statistics, sysinfo and sysfs): the
  * application reads no files and cannot write to that channel (the supervisor shut its reading side). Every packet is
  * checked: sender UID 0 (SO_PASSCRED), no descriptors, every field (k1_komunikat_sprawdz).
  * Sandbox: UID 203, seccomp (base + memfd_create, ftruncate), Landlock without any path.
@@ -45,7 +45,7 @@ static int nasz_typ(uint16_t typ)
 {
     return typ == K1_KOM_ZASOBY_SYSTEM || typ == K1_KOM_ZASOBY_USLUGA || typ == K1_KOM_BATERIA_POMIAR ||
            typ == K1_KOM_STREFA_PRZYDZIAL || typ == K1_KOM_STREFA_NAZWA || typ == K1_KOM_ZASOBY_KARTA ||
-           typ == K1_KOM_ZASOBY_SIEC;
+           typ == K1_KOM_ZASOBY_SIEC || typ == K1_KOM_ZASOBY_SPRZET;
 }
 
 /* Everything the supervisor sent (its channel has data). */
@@ -70,6 +70,8 @@ static void odbierz(void)
             karta_dane(&k, bateria_laptop_mw());
         else if (k.typ == K1_KOM_ZASOBY_SIEC) /* 0.24.0 */
             siec_dane(&k);
+        else if (k.typ == K1_KOM_ZASOBY_SPRZET) /* 0.24.1 */
+            sprzet_dane(&k);
         else
             system_dane(&k);
         zmiana = 1;
@@ -98,9 +100,9 @@ int main(void)
     apl.tag = TAG;
     apl.numer = K1_APL_ZASOBY;
     /* the badges, the panel of the chosen one (512 px — as wide as the window's content before 0.24.0); the height: the
-     * chart, a row per service running (at most 12 — the window fits a screen of 1024 × 768 below the top bar) */
+     * chart, a row per service running (at most 10 under the device title — the window fits a screen of 1024 × 640 below the top bar) */
     apl.szer = PANEL_X + PANEL_W + MARG;
-    apl.wys = GORA + 26 + WYKRES_H + 20 + 24 + 12 * 22 + 34;
+    apl.wys = GORA + TYTUL_H + 26 + WYKRES_H + 20 + 24 + 10 * 22 + 30;
     apl.rysuj = rysuj;
     apl.wskaznik = wskaznik;
     apl.kanaly[0].fd = FD_NADZORCA;

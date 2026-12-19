@@ -419,6 +419,9 @@ $(OBJ)/test_pomiar: testy/host/test_pomiar.c src/wspolne/k1_pomiar.c $(NAGL) tes
 # 0.20.0 (ADR 0086): the colour of a zone window's title bar
 $(OBJ)/test_ramka: testy/host/test_ramka.c src/wspolne/k1_ramka.c src/wspolne/k1_ramka.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_ramka.c src/wspolne/k1_ramka.c -lm
+$(OBJ)/test_modele: testy/host/test_modele.c src/aplikacje/zasoby/modele.c src/aplikacje/zasoby/modele.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/zasoby -o $@ testy/host/test_modele.c src/aplikacje/zasoby/modele.c
+
 $(OBJ)/test_karty: testy/host/test_karty.c src/wspolne/k1_karty.c src/wspolne/k1_karty.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_karty.c src/wspolne/k1_karty.c
 $(OBJ)/test_karta_pomiar: testy/host/test_karta_pomiar.c src/wspolne/k1_karta_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
@@ -714,7 +717,7 @@ TESTY_HOST := test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http te
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
-	test_opis test_obraz_strefy test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_urz_wejscia test_karty test_posrednik_amd test_plot test_ramka
+	test_opis test_obraz_strefy test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania test_wydania test_synchronizacja
 
