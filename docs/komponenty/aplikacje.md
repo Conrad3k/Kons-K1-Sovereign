@@ -310,6 +310,14 @@ Pamięć, Sieć, Karta graficzna i Bateria (tylko gdy jest bateria); na plakietc
 obciążony wobec prędkości łącza; nieznane, gdy łącze nie podaje prędkości) — cały ruch K1, także sesji; Karta graficzna —
 jak wyżej; Bateria — pasek naładowania, stan, pobór mocy, czas. Czas pracy systemu pod plakietkami. Plakietki to jedna tabela
 (`K1_PLAKIETKI`, `plakietki.c`); wykresy wspólne (`wykres.c`), procesor, pamięć i bateria w `system.c`. Okno 788 × 500.
+0.24.1 (życzenie właściciela z 2026-12-19, „jak w menedżerze zadań Windowsa”): panel zaczyna się wierszem tytułu — nazwa
+plakietki i z prawej **model urządzenia** (`urzadzenia.c`): procesor — nazwa z CPUID (instrukcja procesora, bez pliku;
+„(R)”, „(TM)” i podwójne spacje usunięte), pamięć — ile jej jest, karta graficzna i karta sieciowa — nazwa z tabeli
+`K1_MODELE` (`modele.c`, czyste, `test_modele`; nazwy z bazy pci.ids dla kart, które znamy — X230, IdeaPad, Zephyrus,
+QEMU), inaczej producent z `K1_PRODUCENCI` i numer urządzenia albo „Urządzenie 8086:1234”; karta USB — „Karta USB …”.
+Numery kart daje nadzorca (`ZASOBY_SPRZET`), nazwy nigdy nie wychodzą z okna. Nagłówki wewnątrz paneli: „Wykorzystanie”,
+„W użyciu”, „Ruch”, „Obciążenie”, „Naładowanie”. Usług najwyżej 10 wierszy (okno tej samej wysokości). Log raz przy zmianie:
+„urządzenia: karta 8086:0166, sieć 8086:1502 (0)” — same numery.
 Log: „plakietka: <nazwa>” przy wyborze, „sieć: pobieranie … KiB/s, wysyłanie … KiB/s, łącze … Mb/s (kabel)” (raz);
 plakietki są w opisie ekranu jako zakładki (`q.klik_w("Zasoby", "Sieć", "zakladka")`).
 
@@ -447,9 +455,17 @@ Okno nie widzi katalogu, obrazu, adresu ani ścieżki: wszystko wie od nadzorcy 
 rzeczy po kliknięciu (`URUCHOM_STREFE` c = `INSTALUJ` / `USUN`, d = 1 — z danymi; c = 0 — „Otwórz”, tylko zainstalowaną
 aplikację ze Sklepu). Zainstalowana aplikacja jest w menu Start i — po instalacji — na dolnym pasku (D2; odpina się jak
 każda), usunięta znika z paska i pulpitu (gui `sklep.c`). Jak to działa pod spodem: `docs/komponenty/sklep.md`. Moduły:
-`main.c` (stan od nadzorcy, mysz, klawisze), `widok.c` (jedyny układ: kafelki, szczegóły, okienko pytania). W menu Start
-(nie na pasku przy pierwszym starcie). Opis ekranu: kafelki (`K1_EL_KAFELEK`, nazwa aplikacji z wiersza), przyciski,
-pole „Usuń też dane aplikacji”; postęp pobierania — miejsce zmienne.
+`main.c` (stan od nadzorcy, mysz, klawisze), `widok.c` (lista, przyciski, okienko pytania; układ w stałych `sklep.h`),
+`karta.c` (karta wybranej aplikacji i pusty Sklep). W menu Start
+(nie na pasku przy pierwszym starcie). Opis ekranu: wiersze listy (`K1_EL_KAFELEK`, nazwa aplikacji z wiersza), przyciski,
+pole „Usuń też dane aplikacji”; postęp pobierania („Postęp pobierania”, „Postęp na liście”) i rozmiar aplikacji — miejsca zmienne.
+0.24.1 (życzenie właściciela z 2026-12-19: „obecny jest bardzo toporny”) — nowy wygląd, okno 760 × 520: z lewej tytuł
+„Sklep” z podpisem „Każda aplikacja w swojej strefie”, **lista aplikacji** (wiersz: ikona 36 px, nazwa, stan; wybrany
+wiersz jak wybrana plakietka Zasobów — tło, obwódka, kreska w akcencie) i u dołu stan katalogu; z prawej **karta
+aplikacji** (zaokrąglone tło): duża ikona, nazwa, wiersz z menu Start, przycisk w stałym miejscu i jedno zdanie pod nim,
+trzy pola **„Rozmiar”**, **„Pamięć na start”**, **„Po zamknięciu”**, opis, a na dole dwie kolumny **„Może używać”**
+(zgody z ✓ w akcencie) i **„Nigdy nie dostanie”** (pliki, których jej nie dasz, kamera, ekran i inne okna — z ✕).
+Bez katalogu — wyśrodkowany znak Sklepu w kole i „Aplikacje do zainstalowania” z dwoma zdaniami.
 
 ### Muzyka
 (0.17.5, ADR 0084, `src/aplikacje/muzyka/`, UID 210, profil 28) — **muzyka użytkownika**: prosta biblioteka i odtwarzacz.
@@ -522,7 +538,9 @@ zegara; `SKARB_CZYTAJ`, `SKARB_ZAPISZ`). Zasoby: fd 4 —
 kanał od nadzorcy (`ZASOBY_SYSTEM`, `ZASOBY_USLUGA`, od 0.6.3 `BATERIA_POMIAR` (do 0.11.8 `ZASOBY_BATERIA`), od 0.10.10 `ZASOBY_KARTA`: a = obciążenie
 karty ‰, b = taktowanie MHz, c = najwyższe MHz, d = pobór mocy karty mW — każde −1, gdy nieznane; e = bity sesji rysujących
 kartą; od 0.24.0 `ZASOBY_SIEC`: a = pobieranie KiB/s, b = wysyłanie KiB/s, c = prędkość łącza Mb/s — 0 bez połączenia,
-−1 nieznana —, d = rodzaj łącza `K1_SIEC_LACZE_*`: brak dokładnie przy c = 0, kabel, Wi-Fi), aplikacja nie może do niego pisać.
+−1 nieznana —, d = rodzaj łącza `K1_SIEC_LACZE_*`: brak dokładnie przy c = 0, kabel, Wi-Fi; od 0.24.1 `ZASOBY_SPRZET`:
+a, b = producent i urządzenie PCI mierzonej karty graficznej, c, d = karty sieciowej (0 — nieznana), e = bity
+`K1_SPRZET_SIEC_USB`, `K1_SPRZET_SIEC_WIFI`), aplikacja nie może do niego pisać.
 Ustawienia: lista trybów ekranu (`K1_KOM_TRYB`) dostaje tylko ona; od 0.5.5 fd 4 — kanał od nadzorcy
 (`BATERIA`, `BATERIA_HIST`: do 16 próbek po 1 bajcie w komunikacie), jednokierunkowy, nadawca UID 0; od 0.9.0 ten sam
 kanał: `SIEC_STAN`, `SIEC_KARTA`, `SIEC_SZCZEGOLY`, `SIEC_STEROWNIK`, `SIEC_ADRESY` (sekcja Sieć; `komponenty/siec.md`; od 0.18.0

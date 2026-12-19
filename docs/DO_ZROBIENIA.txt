@@ -7,7 +7,8 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.24.0 BETA — Zasoby z plakietkami (Procesor, Pamięć, Sieć, Karta graficzna, Bateria; nowy pomiar sieci), filmy kartą AMD
+Stan: 0.24.1 BETA — Zasoby pokazują modele urządzeń (procesor, pamięć, karta graficzna, karta sieciowa) w wierszu tytułu
+panelu; nowy wygląd okna Sklepu (lista aplikacji i karta aplikacji). Wcześniej 0.24.0 BETA — Zasoby z plakietkami (Procesor, Pamięć, Sieć, Karta graficzna, Bateria; nowy pomiar sieci), filmy kartą AMD
 (ADR 0093), poprawki #85, #71, #70, #67 (przeglądarka z filmem przy zmianie rozmiaru okna). Wcześniej 0.23.1 — przeniesienie `0.23.0 BETA` do gałęzi Głównej (ADR 0090, D4): jasność ekranu (ADR 0092): suwak w Ustawieniach → Ekran, słońce z okienkiem „Jasność” na górnym
 pasku, klawisze jasności z pigułką; nowa ikona Sklepu (witryna sklepu — łatwiejsza do odróżnienia od kłódki); wypełnienie
 baterii na pasku wyśrodkowane w każdej skali. Wcześniej 0.22.6 — laptopy z dwiema kartami: ekran bez monitora na wybranej karcie → druga karta (Zephyrus G14 z włączonym Radeonem: logo zostawało). Wcześniej 0.22.5 — raport bez obrazu: 90 s bez pierwszej klatki → raport na zwykły pendrive z FAT32 (szukanie przyczyny startu bez obrazu na Zephyrusie G14). Wcześniej 0.22.4 — pilna poprawka: uszkodzone dane na dysku nie blokują startu — z dysku start z danymi tylko w pamięci, z pendrive'a — z K1-DANE pendrive'a (ADR 0091). Wcześniej 0.22.2 — przeniesienie `0.22.1 BETA` do gałęzi Głównej (ADR 0090, D4): poprawki bezpieczeństwa i granic po audycie
@@ -59,12 +60,14 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.24.0: błędy z GitHuba i Zasoby z plakietkami (plan: docs/PLAN-0.24.0.txt)
------------------------------------------------------------------------------------
-    [x] krok 1 — #85, #71, #70, #68 (filmy kartą AMD, ADR 0093), #67, Zasoby: plakietki Procesor / Pamięć / Sieć /
-        Karta graficzna / Bateria (PR #89)
-    [x] krok 2 — wydanie 0.24.0 BETA (2026-12-19); na Zephyrusie do sprawdzenia: filmy kartą AMD (#68), zmiana rozmiaru
-        okna przeglądarki z filmem (#67), Zasoby → Sieć na Wi-Fi
+1. TERAZ — 0.24.1: modele urządzeń w Zasobach i nowy wygląd Sklepu (plan: docs/PLAN-0.24.1.txt)
+---------------------------------------------------------------------------------------------
+    [x] krok 1 — Zasoby: model urządzenia w każdym panelu (`ZASOBY_SPRZET`, tabela `K1_MODELE`); Sklep: lista aplikacji
+        i karta aplikacji, okno 760 × 520
+    [w toku: Claude, gałąź claude/nice-davinci-ufzg0q] krok 2 — wydanie 0.24.1 BETA; na sprzęcie do sprawdzenia: nazwy
+        procesora i kart w Zasobach (X230, IdeaPad, Zephyrus), Sklep z Discordem
+    0.24.0 BETA (2026-12-19, PR #89): na Zephyrusie do sprawdzenia — filmy kartą AMD (#68), zmiana rozmiaru okna
+        przeglądarki z filmem (#67), Zasoby → Sieć na Wi-Fi
 
 0.22.2 wydane na main (przeniesienie 0.22.1 BETA; ADR 0090)
 Druga gałąź aktualizacji (Beta) obok Głównej: wybór w Ustawieniach → Aktualizacje, podpisana flaga gałęzi w ogłoszeniu
@@ -122,7 +125,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     0.23     Laptop: jasność ekranu i ikona Sklepu (prośba właściciela 2026-12-18; ADR 0092) — 0.23.0 BETA, w Głównej 0.23.1; porządki MINOR-a
              w następnym PATCH-u
     0.24     błędy z GitHuba (#85, #71, #70, #68 — filmy kartą AMD, ADR 0093 —, #67) i Zasoby z plakietkami (prośba
-             właściciela 2026-12-18) — plan docs/PLAN-0.24.0.txt
+             właściciela 2026-12-18) — 0.24.0 BETA; 0.24.1 BETA — modele urządzeń w Zasobach i nowy wygląd Sklepu
+             (prośba właściciela 2026-12-19) — plan docs/PLAN-0.24.1.txt
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
