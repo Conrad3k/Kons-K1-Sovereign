@@ -36,6 +36,11 @@ uint32_t edid_hz(uint32_t hz)
     return hz == 0 ? ODSWIEZANIE : hz < EDID_HZ_MIN ? EDID_HZ_MIN : hz > EDID_HZ_MAKS ? EDID_HZ_MAKS : hz;
 }
 
+uint32_t edid_hz_strefy(uint32_t hz, int karta)
+{
+    return karta || (hz != 0 && hz <= EDID_HZ_PROCESOR) ? hz : EDID_HZ_PROCESOR;
+}
+
 static void taktowanie(uint8_t *d, uint32_t w, uint32_t h, uint32_t hz)
 {
     uint64_t zegar = (uint64_t)(w + H_WYG) * (h + V_WYG) * edid_hz(hz) / 10000u;
