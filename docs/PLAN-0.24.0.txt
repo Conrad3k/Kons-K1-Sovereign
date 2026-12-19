@@ -32,9 +32,9 @@ Wydanie idzie do gałęzi Beta (ADR 0090): `0.24.0 BETA`, do Głównej — na s�
          (zrzuty wzorcowe Zasobów zmieniają się dopiero po nim).
 
 2. Kroki
-    [ ] krok 1 — całość zakresu z punktu 1: kod, testy (host, test-m1, test-m4, test-wzorce, test-skala), dokumenty
+    [x] krok 1 — całość zakresu z punktu 1: kod, testy (host, test-m1, test-m4, test-wzorce, test-skala), dokumenty
         (aplikacje.md, nadzorca.md, szybka-grafika.md, posrednik.md, strefa.md, ADR 0093, RYZYKA, SLOWNIK, TESTY)
-    [ ] krok 2 — wydanie `0.24.0 BETA`: CHANGELOG, PR do `beta` z etykietą `testy`, scalenie po zielonym CI;
+    [x] krok 2 — wydanie `0.24.0 BETA`: CHANGELOG, PR do `beta` z etykietą `testy`, scalenie po zielonym CI;
         porządki MINOR-a (co usunąć, scalić, uprościć) — w CHANGELOG
 
 3. Decyzje

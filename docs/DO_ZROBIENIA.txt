@@ -61,9 +61,10 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.24.0: błędy z GitHuba i Zasoby z plakietkami (plan: docs/PLAN-0.24.0.txt)
 -----------------------------------------------------------------------------------
-    [w toku: Claude, gałąź claude/nice-davinci-ufzg0q] krok 1 — #85, #71, #70, #68 (filmy kartą AMD, ADR 0093), #67,
-        Zasoby: plakietki Procesor / Pamięć / Sieć / Karta graficzna / Bateria
-    [ ] krok 2 — wydanie 0.24.0 BETA
+    [x] krok 1 — #85, #71, #70, #68 (filmy kartą AMD, ADR 0093), #67, Zasoby: plakietki Procesor / Pamięć / Sieć /
+        Karta graficzna / Bateria (PR #89)
+    [x] krok 2 — wydanie 0.24.0 BETA (2026-12-19); na Zephyrusie do sprawdzenia: filmy kartą AMD (#68), zmiana rozmiaru
+        okna przeglądarki z filmem (#67), Zasoby → Sieć na Wi-Fi
 
 0.22.2 wydane na main (przeniesienie 0.22.1 BETA; ADR 0090)
 Druga gałąź aktualizacji (Beta) obok Głównej: wybór w Ustawieniach → Aktualizacje, podpisana flaga gałęzi w ogłoszeniu
