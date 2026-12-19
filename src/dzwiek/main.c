@@ -59,7 +59,7 @@ static void karta_od_nadzorcy(const struct k1_komunikat *m, int fd)
         int byla = stan_karty == K1_DZW_KARTA_JEST;
         stan_karty = K1_DZW_KARTA_JEST;
         cisza_od = k1_teraz();
-        kodek_karta(); /* 0.18.1: again after the codec slept — a waiting stream plays */
+        kodek_karta(k1_teraz()); /* 0.18.1: again after the codec slept — a waiting stream plays */
         if (!byla)
             klienci_stan_wszystkim();
     }
@@ -108,12 +108,10 @@ static void okres(void)
     ograniczone += (unsigned long)k1_dzw_ogranicz(&ogranicznik, suma, K1_DZW_OKRES);
     k1_dzw_na_karte(wyj, suma, K1_DZW_OKRES, karta_bajty(), karta_bity(), &dither);
     r = karta_zapisz(wyj);
-    if (r < 0) {
-        k1_log(TAG, "karta przestała grać");
-        stan_karty = K1_DZW_KARTA_BLAD;
-        klienci_zerwij();
-        klienci_stan_wszystkim();
-    }
+    if (r >= 0)
+        kodek_zagrala(k1_teraz());
+    else if (kodek_awaria("zapis", k1_teraz()) != 0) /* 0.24.2: opened anew, the streams wait; too often — failed */
+        kodek_zawiodla("zapis", k1_teraz());
 }
 
 /* Once a minute while it plays: how often the limiter worked and how many samples of F32 rings were not valid — only

@@ -30,6 +30,15 @@ if [ "$(basename "$SCEN")" = rozmiar.py ] && [ -z "${K1_EKRAN_POTEM:-}" ]; then
         printf "%s900x640@%dms", s, t + 1000 }')
     export K1_EKRAN_POTEM
 fi
+# 0.24.0 (#67): film_rozmiar.py — once the film plays (30 s): dragged smaller and back every 150 ms, then 40 fast swaps
+if [ "$(basename "$SCEN")" = film_rozmiar.py ] && [ -z "${K1_EKRAN_POTEM:-}" ]; then
+    K1_EKRAN_POTEM=$(awk 'BEGIN { t = 30000; s = "";
+        for (i = 1; i <= 45; i++) { s = s sprintf("%dx%d@%dms,", 1024 - 8 * i, 700 - 5 * i, t); t += 150 }
+        for (i = 44; i >= 0; i--) { s = s sprintf("%dx%d@%dms,", 1024 - 8 * i, 700 - 5 * i, t); t += 150 }
+        for (i = 0; i < 40; i++) { s = s sprintf("%s@%dms,", i % 2 ? "1024x700" : "640x420", t); t += 80 }
+        printf "%s900x640@%dms", s, t + 1000 }')
+    export K1_EKRAN_POTEM
+fi
 gcc -std=c11 -g -O1 -D_GNU_SOURCE -fsanitize=address,undefined -fno-omit-frame-pointer \
     -I"$K1_REPO/src/strefa/kompozytor" -I"$K1_REPO/src/strefa/gosc" -I"$K1_REPO/src/ekran" -I"$K1_REPO/src/wspolne" -I"$K1_BUDOWA/naglowki/include" \
     $(ls "$K1_REPO"/src/strefa/kompozytor/*.c | grep -v '/drm\.c$') "$K1_REPO/src/ekran/odczyt.c" "$K1_REPO/src/wspolne/k1_pomiar.c" "$K1_REPO/src/wspolne/k1_schowek.c" "$K1_REPO/testy/stanowisko/ekran.c" \

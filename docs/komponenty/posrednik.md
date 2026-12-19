@@ -199,15 +199,17 @@ Warunki startu: amdgpu 3.40 lub nowszy, `ACCEL_WORKING`, `DEV_INFO`.
 |---|---|---|---|
 | `QUERY_INFO` | zapytanie o kartę | rodzaj z listy `K1_POSR_AMD_ZAPYTANIA` (20), argumenty zapytania (rejestry: 1…128, długość = 4 × liczba), odpowiedź 1 B…64 KiB | `ret`, dane |
 | `GEM_NEW` | bufor nazwany numerem blob | rozmiar 1 B…512 MiB, wyrównanie potęgą 2 do 1 GiB, domeny GTT/VRAM (albo sama OA ≤ 16 B), flagi z białej listy — bez `VM_ALWAYS_VALID`, `ENCRYPTED`, `CP_MQD`, `PREEMPTIBLE`, `COHERENT`, `UNCACHED`; pamięć strefy | — (błąd: `async_error` + 1) |
-| `BO_VA_OP` | mapowanie bufora w przestrzeni adresów kontekstu gościa | operacja 1…4, flagi z listy, adres, przesunięcie, długość w stronach 4 KiB; zakres rzadki (PRT) tylko bez zasobu; bufor już zwolniony przez strefę — `−EINVAL` bez `async_error` (0.16.5, jak virglrenderer) | `ret` |
-| `CS_SUBMIT` | paczka pracy | kontekst tego kontekstu gościa, oś 1…64, do 128 kawałków w granicach prośby (0.16.5; jak virglrenderer): IB (32 B, do 16; GFX, obliczenia, SDMA; instancja 0), lista buforów (jedna, do 4096 — także pusta, 0.16.5; priorytet ≤ 32), płot użytkownika (zasób), zależności (wielokrotność 24 B, razem do 64); co najmniej jeden IB; kawałki składa pośrednik, płot wyjścia (syncobj → sync_file) — on sam | `ret` |
+| `BO_VA_OP` | mapowanie bufora w przestrzeni adresów kontekstu gościa | operacja 1…4, flagi z listy, adres, przesunięcie, długość w stronach 4 KiB; zakres rzadki (PRT) tylko bez zasobu; bufor już zwolniony przez strefę — `−EINVAL` bez `async_error` (0.16.5, jak virglrenderer); od 0.24.2 nieudane odmapowanie (`UNMAP`, `CLEAR`) też bez `async_error` — nic tam nie było, strefa nic nie traci | `ret` |
+| `CS_SUBMIT` | paczka pracy | kontekst tego kontekstu gościa, oś 1…64, do 128 kawałków w granicach prośby (0.16.5; jak virglrenderer): IB (32 B, do 16; GFX, obliczenia, SDMA, od 0.24.0 silniki wideo `VCN_DEC` i `VCN_ENC` — ADR 0093; instancja 0), lista buforów (jedna, do 4096 — także pusta, 0.16.5; priorytet ≤ 32), płot użytkownika (zasób), zależności (wielokrotność 24 B, razem do 64); co najmniej jeden IB; kawałki składa pośrednik, płot wyjścia (syncobj → sync_file) — on sam | `ret` |
 | `SET_METADATA` | metadane bufora (tiling) | zasób, metadane do 256 B (wielokrotność 4) | `ret` |
 | `BO_QUERY_INFO` | o buforze | zasób | `ret`, 312 B (rozmiar, domeny, flagi, metadane) |
 | `CREATE_CTX` | kontekst karty albo jego koniec | priorytet −1023…0; koniec — tylko kontekst tego kontekstu gościa | `ret`, numer kontekstu |
 
 Kolejki użytkownika (prośby 8–10, `AMD_USERQ`) — odmowa. Odmowa jądra wraca w `ret` (od 0.18.0 też w logu, same liczby,
 wiersz na 100: „jądro odmówiło: polecenie N, błąd E”), a przy prośbach bez odpowiedzi —
-`async_error` (radeonsi traktuje kontekst jak utracony i robi nowy). Zawieszenie: `CS` z `ECANCELED` i stan kontekstu
+`async_error` (radeonsi traktuje kontekst jak utracony i robi nowy; od 0.24.2 każdy taki błąd ma w logu wiersz
+„gość G: <co> — błąd E, strefa widzi reset karty” — dziesięć pierwszych, potem co setny — żeby raport mówił, czemu film
+w strefie się zatrzymał). Zawieszenie: `CS` z `ECANCELED` i stan kontekstu
 „winny” (`AMDGPU_CTX_OP_QUERY_STATE2`) = koniec pośrednika kodem 3, jak i915. Uwaga: amdgpu przy zawieszeniu potrafi
 zresetować całą kartę (RYZYKA R128). VMM podaje gościowi capset 592 B z `context_type` 2 (`most_amd`).
 

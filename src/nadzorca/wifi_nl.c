@@ -12,6 +12,7 @@
 
 #include "k1_nl.h"
 #include "k1_sha1.h"
+#include "k1_siec.h"
 #include "k1_wifi.h"
 
 /* include/linux/ieee80211.h (not in the UAPI headers): the suite selectors of IEEE 802.11-2020 tables 9-149, 9-151 */
@@ -265,4 +266,36 @@ int wifi_nl_wyniki(int nr, uint8_t *buf, size_t maks, int *rekordy, size_t *dl, 
     *dl = x.dl;
     *pominiete = x.pominiete;
     return r;
+}
+
+/* 0.24.0 (Zasoby): the speed of the link to the network K1 joined — the TX bitrate the card uses with it now (a dump of
+ * the stations of card `nr`: for a station card only the access point; RATE_INFO_BITRATE32, else BITRATE — 100 kbit/s). */
+static void stacja_odp(void *c, uint8_t polecenie, const void *atr, size_t dl)
+{
+    const struct nlattr *t[NL80211_ATTR_STA_INFO + 1], *s[NL80211_STA_INFO_TX_BITRATE + 1];
+    const struct nlattr *r[NL80211_RATE_INFO_BITRATE32 + 1];
+    uint32_t v;
+    (void)polecenie;
+    if (k1_nl_atrybuty(atr, dl, t, NL80211_ATTR_STA_INFO) != 0 || t[NL80211_ATTR_STA_INFO] == NULL ||
+        k1_nl_atrybuty(k1_nl_dane(t[NL80211_ATTR_STA_INFO]), k1_nl_dl(t[NL80211_ATTR_STA_INFO]), s,
+                       NL80211_STA_INFO_TX_BITRATE) != 0 || s[NL80211_STA_INFO_TX_BITRATE] == NULL ||
+        k1_nl_atrybuty(k1_nl_dane(s[NL80211_STA_INFO_TX_BITRATE]), k1_nl_dl(s[NL80211_STA_INFO_TX_BITRATE]), r,
+                       NL80211_RATE_INFO_BITRATE32) != 0)
+        return;
+    v = r[NL80211_RATE_INFO_BITRATE32] != NULL ? k1_nl_u32(r[NL80211_RATE_INFO_BITRATE32])
+                                                 : k1_nl_u16(r[NL80211_RATE_INFO_BITRATE]);
+    if (v >= 5 && v / 10 <= K1_SIEC_PREDKOSC_MAKS)
+        *(int *)c = (int)((v + 5) / 10);
+}
+
+/* Mb/s of the link of card `nr`, or -1 unknown. */
+int wifi_nl_predkosc(int nr)
+{
+    struct k1_nl_wiad w;
+    int mbps = -1;
+    if (prosby < 0)
+        return -1;
+    k1_nl_nowa(&w, rodzina, NL80211_CMD_GET_STATION, NLM_F_DUMP);
+    k1_nl_atr32(&w, NL80211_ATTR_IFINDEX, (uint32_t)nr);
+    return k1_nl_wyslij(prosby, &w, stacja_odp, &mbps, 200) == 0 ? mbps : -1;
 }

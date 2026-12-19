@@ -625,6 +625,16 @@ pasku** („da się ją odpiąć — jak każdą”), usuwanie z **pytaniem o da
   (dwa wiersze) i wiersz „Każda aplikacja ma dostęp tylko do tego, co pokazuje Sklep.” (Sans 13; do 0.14 dwa wiersze
   o osobnych maszynach);
   kafelek „Wkrótce” z kroku 2a usunięty w kroku 3.
+- **Nowy wygląd (0.24.1, życzenie właściciela 2026-12-19: „bardzo toporny”; zrzuty przyjęte przez właściciela):** okno
+  760 × 520. Z lewej (x = 24) „Sklep” (Serif 24) i „Każda aplikacja w swojej strefie” (Sans 13 `tekst3`), od 68 px pod
+  nimi **lista**: wiersze 220 × 60 co 66 px — ikona w kole 36 px, nazwa Medium 15, stan Sans 13 (`tekst3`;
+  „Zainstalowana” w `akcent_tekst`); wybrany wiersz jak wybrana plakietka Zasobów (tło `pole`, obwódka, kreska akcentu
+  z lewej), pod kursorem — `najechanie`. U dołu stan katalogu (bez internetu — z ikoną sieci). Z prawej **karta**
+  (od x = 264 do 24 px od prawej, zaokrąglenie 14, tło `pole`, obwódka): ikona 60 px, nazwa Serif 24, wiersz z menu Start;
+  przycisk 140 × 36 zawsze w tym samym miejscu (pasek pobierania 200 px z „Pobieram… N %”), zdanie pod nim; trzy pola
+  faktów (tło `tlo`, zaokrąglenie 10, wys. 48: nazwa Sans 13 `tekst3`, wartość Medium 13); opis zawijany; dwie kolumny
+  „Może używać” (✓ akcent) i „Nigdy nie dostanie” (✕ `tekst3`). Pusty Sklep: znak Sklepu w kole `tlo` 72 px, tytuł i dwa
+  zdania wyśrodkowane w karcie.
 
 ## Discord (0.14.0 krok 3, ADR 0070)
 - **Ikona (D4 — decyzja właściciela 2026-12-02: „dostarczamy po prostu ich aplikację, więc ich logo”):** logo Discorda,

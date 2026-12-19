@@ -32,14 +32,26 @@ fi
 rm -rf "$B"
 mkdir -p "$B/zr" "$B/meson-py" "$POB"
 
-while read -r adres suma reszta; do
-    case $adres in '' | '#'*) continue ;; esac
-    [ -n "$suma" ] && [ -z "$reszta" ] || blad "src/zewnetrzne/mesa/zrodla.txt: zły wiersz „$adres”"
+# A row's first column may hold several addresses of the same file, separated by "|" (0.24.0, #85: a mirror goes away —
+# the next one); the file keeps the name of the first, so the cache of build/pobrane stays valid.
+while read -r adresy suma reszta; do
+    case $adresy in '' | '#'*) continue ;; esac
+    [ -n "$suma" ] && [ -z "$reszta" ] || blad "src/zewnetrzne/mesa/zrodla.txt: zły wiersz „$adresy”"
+    adres=${adresy%%|*}
     plik=$POB/$(basename "$adres")
     if [ ! -f "$plik" ]; then
-        curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 900 -o "$plik.tmp" \
-            "$adres" || blad "nie pobrano $(basename "$adres")"
-        mv "$plik.tmp" "$plik"
+        reszta_adresow=$adresy
+        while [ -n "$reszta_adresow" ]; do
+            adres=${reszta_adresow%%|*}
+            [ "$adres" = "$reszta_adresow" ] && reszta_adresow= || reszta_adresow=${reszta_adresow#*|}
+            if curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 900 \
+                -o "$plik.tmp" "$adres"; then
+                mv "$plik.tmp" "$plik"
+                break
+            fi
+            info "mesa: nie pobrano z $adres — następny adres"
+        done
+        [ -f "$plik" ] || blad "nie pobrano $(basename "$plik") z żadnego adresu"
     fi
     echo "$suma  $plik" | sha256sum -c --quiet - || { rm -f "$plik"; blad "zła suma kontrolna $(basename "$plik")"; }
     case $plik in
@@ -88,6 +100,11 @@ ninja -C "$B/drm" amdgpu/libdrm_amdgpu.a >>"$B/drm.log" 2>&1 || { tail -20 "$B/d
 WERSJA_DRM=$(basename "$DRM" | cut -d- -f2)
 mkdir -p "$B/drm-pc" "$B/drm-inc/libdrm" "$B/drm-lib"
 cp "$B/drm/amdgpu/libdrm_amdgpu.a" "$B/drm-lib/"
+# 0.24.0: libdrm's own handle table (handle_table.c, hidden in its shared library) has a function named like one of
+# Mesa's (util/u_handle_table.c: handle_table_remove) — linked statically into libgallium together with the VA frontend,
+# the two clash; libdrm's four get our prefix
+for s in insert remove lookup fini; do echo "handle_table_$s k1drm_handle_table_$s"; done >"$B/drm-nazwy.txt"
+objcopy --redefine-syms="$B/drm-nazwy.txt" "$B/drm-lib/libdrm_amdgpu.a" || blad "mesa: zmiana nazw w libdrm_amdgpu nieudana"
 cp "$DRM/amdgpu/amdgpu.h" "$B/drm-inc/libdrm/"
 printf '%s\n' "Name: libdrm_amdgpu" "Description: libdrm_amdgpu, static (K1)" "Version: $WERSJA_DRM" "Requires: libdrm" \
     "Libs: -L$B/drm-lib -ldrm_amdgpu -pthread" "Cflags: -I$B/drm-inc/libdrm -pthread" >"$B/drm-pc/libdrm_amdgpu.pc"
@@ -98,13 +115,13 @@ printf '%s\n' "Name: libdrm" "Description: libdrm from the system, version of li
     "Libs: $(pkg-config --libs libdrm)" "Cflags: $(pkg-config --cflags libdrm)" >"$B/drm-pc/libdrm.pc"
 export PKG_CONFIG_PATH="$B/drm-pc"
 
-info "mesa: etap 3 — Mesa dla strefy (iris + intel-virtio, radeonsi + amdgpu-virtio, EGL na Waylandzie, GBM, bez LLVM)"
+info "mesa: etap 3 — Mesa dla strefy (iris + intel-virtio, radeonsi + amdgpu-virtio, EGL na Waylandzie, GBM, VA-API radeonsi, bez LLVM)"
 (cd "$ZR" && meson setup "$B/strefa" --native-file "$B/narzedzia.ini" --prefix=/usr --libdir=lib/x86_64-linux-gnu \
     -Dbuildtype=release -Db_ndebug=true -Dplatforms=wayland -Dgallium-drivers=iris,radeonsi -Dvulkan-drivers= \
     -Dintel-virtio-experimental=true -Damdgpu-virtio=true -Dmesa-clc=system -Dprecomp-compiler=system -Dllvm=disabled \
     -Dglx=disabled \
-    -Dglvnd=disabled -Degl=enabled -Dgbm=enabled -Dopengl=true -Dgles1=disabled -Dgles2=enabled -Dgallium-va=disabled \
-    -Dvideo-codecs= -Dxmlconfig=disabled -Dvalgrind=disabled -Dlibunwind=disabled -Dzstd=disabled -Dintel-rt=disabled \
+    -Dglvnd=disabled -Degl=enabled -Dgbm=enabled -Dopengl=true -Dgles1=disabled -Dgles2=enabled -Dgallium-va=enabled \
+    -Dvideo-codecs=h264dec,h265dec,vp9dec,av1dec -Dxmlconfig=disabled -Dvalgrind=disabled -Dlibunwind=disabled -Dzstd=disabled -Dintel-rt=disabled \
     -Dtools= -Dbuild-tests=false -Dshader-cache=enabled -Dgallium-extra-hud=false -Dlmsensors=disabled \
     -Dperfetto=false -Dc_args="-ffile-prefix-map=$ZR=." -Dcpp_args="-ffile-prefix-map=$ZR=.") >"$B/strefa.log" 2>&1 ||
     { tail -20 "$B/strefa.log"; blad "mesa: konfiguracja nieudana"; }
@@ -114,7 +131,8 @@ L=$B/inst/usr/lib/x86_64-linux-gnu
 rm -rf "$B/inst/usr/include" "$L/pkgconfig" "$B/inst/usr/share"
 find "$L" -maxdepth 1 -type l -name '*.so' -delete # the links for linking (libEGL.so…); libgallium-*.so stays
 find "$L" -name '*.so*' -type f -exec strip --strip-unneeded {} +
-for f in libEGL.so.1 libGLESv2.so.2 libgbm.so.1 gbm/dri_gbm.so; do [ -e "$L/$f" ] || blad "mesa: brak $f"; done
+# 0.24.0 (#68, ADR 0093): the VA driver of radeonsi — films by an AMD card decoded by its VCN through the same bridge
+for f in libEGL.so.1 libGLESv2.so.2 libgbm.so.1 gbm/dri_gbm.so dri/radeonsi_drv_video.so; do [ -e "$L/$f" ] || blad "mesa: brak $f"; done
 ls "$L"/libgallium-*.so >/dev/null 2>&1 || blad "mesa: brak libgallium"
 echo "$ZNAK" >"$B/gotowe"
 info "mesa: gotowa — $(du -sk "$L" | cut -f1) KiB (bibliotek: $(find "$L" -name '*.so*' -type f | wc -l))"

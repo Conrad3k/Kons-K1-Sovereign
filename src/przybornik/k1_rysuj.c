@@ -242,6 +242,44 @@ void k1_kreska(struct k1_obraz *o, float x0f, float y0f, float x1f, float y1f, f
     }
 }
 
+/* Signed distance from p to triangle a b c (negative inside; either winding): the nearest edge, the sign from the edges'
+ * sides — as k1_rw_sd_kreska, but filled. */
+static float sd_trojkat(float px, float py, const float *x, const float *y)
+{
+    float d = 1e30f, s = 1.0f;
+    float w = (x[1] - x[0]) * (y[2] - y[0]) - (y[1] - y[0]) * (x[2] - x[0]);
+    int wew = 1;
+    for (int i = 0; i < 3; i++) {
+        int j = (i + 1) % 3;
+        float c = (x[j] - x[i]) * (py - y[i]) - (y[j] - y[i]) * (px - x[i]);
+        d = fminf(d, k1_rw_sd_kreska(px, py, x[i], y[i], x[j], y[j]));
+        wew &= w >= 0 ? c >= 0 : c <= 0;
+    }
+    if (wew)
+        s = -1.0f;
+    return s * d;
+}
+
+/* 0.24.0 (#71): a filled triangle, every pixel by its coverage — no rows of lines (they overlapped into stripes and
+ * stepped along the slanted edges, more so in a scale other than 100 %). */
+void k1_trojkat(struct k1_obraz *o, float x0, float y0, float x1, float y1, float x2, float y2, uint32_t kolor)
+{
+    float x[3] = { k1_na_ekran_f(x0), k1_na_ekran_f(x1), k1_na_ekran_f(x2) };
+    float y[3] = { k1_na_ekran_f(y0), k1_na_ekran_f(y1), k1_na_ekran_f(y2) };
+    int32_t a0, b0, a1, b1, i, j;
+    if (!k1_rw_ramka(o, fminf(x[0], fminf(x[1], x[2])) - 1, fminf(y[0], fminf(y[1], y[2])) - 1,
+                     fmaxf(x[0], fmaxf(x[1], x[2])) + 1, fmaxf(y[0], fmaxf(y[1], y[2])) + 1, &a0, &b0, &a1, &b1))
+        return;
+    for (j = b0; j < b1; j++) {
+        uint32_t *row = o->px + (size_t)j * o->krok;
+        for (i = a0; i < a1; i++) {
+            uint32_t c = pokr(sd_trojkat((float)i + 0.5f, (float)j + 0.5f, x, y));
+            if (c)
+                row[i] = mieszaj(row[i], kolor, c);
+        }
+    }
+}
+
 /* ---- text ---- */
 
 const struct k1_glif *k1_glif(const struct k1_czcionka *c, uint32_t kod)

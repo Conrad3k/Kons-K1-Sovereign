@@ -1,10 +1,11 @@
 /* K1 Sklep — what the parts of the window share (main.c: the state from nadzorca, the pointer and the keys; widok.c: the
- * tiles, the details, the question). */
+ * list of the applications, the question, the clicks; karta.c: the card of the chosen one). */
 #ifndef K1_SKLEP_APL_H
 #define K1_SKLEP_APL_H
 
 #include "k1_aplikacja.h"
 #include "k1_komunikat.h"
+#include "k1_rysuj.h"
 #include "k1_uslugi.h"
 
 #define TAG "K1-SKLEP"
@@ -23,10 +24,35 @@ extern int wybrana;           /* the tile whose details are shown: a zone, 0 —
 extern int pytanie, z_danymi; /* the question "Usunąć…?" is open; its box "Usuń też dane aplikacji" */
 extern int najechany;         /* the button or the tile under the pointer (widok_pod), -1 */
 
-/* widok.c — the only layout: drawing and clicks take it from the same place */
+/* The layout (0.24.1, the owner 2026-12-19: "bardzo toporna" — a new look): on the left the title and the list of the
+ * applications, on the right a card with the chosen one. Drawing and clicks take the same rectangles. */
+#define LEWA_X 24
+#define LISTA_Y (KARTA_Y + 68)
+#define LISTA_W 220
+#define WIERSZ_H 60
+#define WIERSZ_ODST 6
+#define KARTA_X (LEWA_X + LISTA_W + 20)
+#define KARTA_Y (K1_OKNO_TYTUL + 12)
+#define KARTA_W (apl.szer - KARTA_X - 24)
+#define KARTA_H (apl.wys - KARTA_Y - 20)
+#define TX (KARTA_X + 24)  /* the card's text column */
+#define TW (KARTA_W - 48)
+#define AKCJA_Y (KARTA_Y + 96)
+#define AKCJA_W 140
+#define AKCJA_H 36
+#define LINIA 20 /* the line of K1_CZ_MALA in wrapped text */
+
+/* widok.c — the list, the question, the clicks */
 enum { W_KAFELEK = 0, W_ZAINSTALUJ = 100, W_OTWORZ, W_USUN, W_P_DANE, W_P_ANULUJ, W_P_USUN };
-int widok_kafelki(int *nr);  /* the tiles in order (zones); how many */
+int widok_kafelki(int *nr);  /* the applications of the list in order (zones); how many */
 void widok_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
-int widok_pod(int32_t x, int32_t y); /* W_KAFELEK + i (the tile i), W_* — or -1 */
+int widok_pod(int32_t x, int32_t y); /* W_KAFELEK + i (the row i), W_* — or -1 */
+void ikona(struct k1_obraz *o, int nr, int32_t x, int32_t y, int32_t r);
+int32_t zawiniety(struct k1_obraz *o, enum k1_cz cz, int32_t x, int32_t y, int32_t w, const char *t, uint32_t kolor);
+int32_t zawiniety_srodkiem(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, const char *t, uint32_t kolor);
+
+/* karta.c — the card of the chosen application (or of none) */
+void karta_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
+void pusta_karta(struct k1_obraz *o, const struct k1_motyw *m);
 
 #endif

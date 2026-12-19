@@ -47,6 +47,9 @@ int przegladarka_jest(void)
  * driver, gosc/va), force-enabled past Firefox's list of blocked drivers (it does not know ours; it never skips the
  * check for drawing with the card — L2), and the pages get no VP9 and AV1 to offer, so they send H.264 (the card decodes
  * nothing else). Without films: VA-API off and VP9/AV1 as Firefox has them. Both ways are written at every start.
+ * 0.24.0 (#68, ADR 0093): with an AMD card (k1.filmy=2) Mesa's VA driver radeonsi decodes on the card's own video engines
+ * (VCN, through the native context) — LIBVA_DRIVER_NAME picks it (libva would ask the virtio_gpu node and take ours, which
+ * talks to K1's film decoder: Intel only); VA-API forced on as for Intel, and VP9 and AV1 stay (VCN 3 decodes them).
  * 0.21.0 step 7 (ADR 0089 pkt 9): K1's scale (sesja_skala) — layout.css.devPixelsPerPx, how many pixels of the zone's
  * display one CSS pixel takes (the page and Firefox's own bars, menus and panels); at 100 % "-1.0", Firefox's default, as
  * before (the compositor says scale 1). The picture stays sharp: the display is in screen px. */
@@ -66,7 +69,12 @@ static void prefy(int grafika, int filmy, int skala)
                               "user_pref(\"gfx.canvas.accelerated.force-enabled\", false);\n"
                               "user_pref(\"webgl.force-enabled\", false);\n"
                               "user_pref(\"widget.dmabuf.force-enabled\", false);\n";
-    const char *f = filmy ? "// K1: filmy kartą (0.13.2) — H.264 rozpakowuje karta przez dekoder filmów K1\n"
+    const char *f = filmy == 2 ? "// K1: filmy kartą AMD (0.24.0) — rozpakowuje karta (VCN) przez sterownik VA radeonsi\n"
+                                 "user_pref(\"media.hardware-video-decoding.enabled\", true);\n"
+                                 "user_pref(\"media.hardware-video-decoding.force-enabled\", true);\n"
+                                 "user_pref(\"media.mediasource.vp9.enabled\", true);\n"
+                                 "user_pref(\"media.av1.enabled\", true);\n"
+                  : filmy ? "// K1: filmy kartą (0.13.2) — H.264 rozpakowuje karta przez dekoder filmów K1\n"
                             "user_pref(\"media.hardware-video-decoding.enabled\", true);\n"
                             "user_pref(\"media.hardware-video-decoding.force-enabled\", true);\n"
                             "user_pref(\"media.mediasource.vp9.enabled\", false);\n"
@@ -87,15 +95,16 @@ static void prefy(int grafika, int filmy, int skala)
     if (fd >= 0)
         close(fd);
     loguj("przeglądarka: %s%s, skala %d %%", grafika ? "szybka grafika — rysuje karta" : "rysuje procesor",
-          filmy ? ", filmy kartą" : "", skala);
+          filmy == 2 ? ", filmy kartą AMD" : filmy ? ", filmy kartą" : "", skala);
 }
 
 void przegladarka(int ster)
 {
-    static char *const env_p[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_RUNTIME_DIR=/run/k1",
-                                   "WAYLAND_DISPLAY=wayland-0", "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8",
-                                   "MOZ_CRASHREPORTER_DISABLE=1", "MOZ_DISABLE_WAYLAND_PROXY=1",
-                                   "GSETTINGS_BACKEND=memory", NULL }; /* no D-Bus in the zone: GSettings not in dconf */
+    static char *env_p[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_RUNTIME_DIR=/run/k1",
+                             "WAYLAND_DISPLAY=wayland-0", "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8",
+                             "MOZ_CRASHREPORTER_DISABLE=1", "MOZ_DISABLE_WAYLAND_PROXY=1",
+                             "GSETTINGS_BACKEND=memory", /* no D-Bus in the zone: GSettings not in dconf */
+                             NULL, NULL };               /* the slot: LIBVA_DRIVER_NAME with an AMD card */
     char *a_przegl[] = { "firefox-esr", "--no-remote", "--profile", SESJA_DOM "/profil", NULL };
     struct sesja s;
     pid_t przegl;
@@ -103,7 +112,10 @@ void przegladarka(int ster)
      * compositor in the zone. */
     sesja_przygotuj(&s, ster, 0); /* its home noexec: what it downloads never runs */
     sesja_katalog(SESJA_DOM "/profil");
-    prefy(s.grafika, s.grafika && sesja_z_linii(" k1.filmy=1"), sesja_skala());
+    int filmy = !s.grafika ? 0 : sesja_z_linii(" k1.filmy=1") ? 1 : sesja_z_linii(" k1.filmy=2") ? 2 : 0;
+    if (filmy == 2) /* 0.24.0 (#68): Mesa's VA driver for the AMD card, in the slot after the list */
+        env_p[sizeof env_p / sizeof env_p[0] - 2] = (char *)"LIBVA_DRIVER_NAME=radeonsi";
+    prefy(s.grafika, filmy, sesja_skala());
     sesja_kompozytor(&s);
     przegl = sesja_uruchom(PRZEGLADARKA, a_przegl, env_p, SESJA_UZYTKOWNIK, -1);
     loguj("przeglądarka uruchomiona");

@@ -156,8 +156,10 @@ enum {
     K1_POSR_AMD_CHUNK_BO = 0x06,
     K1_POSR_AMD_IB_MAKS = 16,         /* IB chunks of one submission (the kernel: AMDGPU_INFO_MAX_IBS per ring type) */
     K1_POSR_AMD_ZALEZNOSCI_MAKS = 64, /* dependencies of one submission */
-    /* the IB's engines: GFX, COMPUTE, DMA (SDMA) — never the video engines (not in this step) */
-    K1_POSR_AMD_IP_MAKS = 2,
+    /* the IB's engines: GFX (0), COMPUTE (1), DMA (2, SDMA), and since 0.24.0 (#68, ADR 0093) the VCN video engines —
+     * VCN_DEC (6) and VCN_ENC (7: VCN 4 and later decode on that unified queue too). Never UVD, VCE, UVD_ENC (3–5: the
+     * old engines, physical addressing), JPEG or VPE. A bit set per allowed ip_type. */
+    K1_POSR_AMD_IP_DOZWOLONE = 1 << 0 | 1 << 1 | 1 << 2 | 1 << 6 | 1 << 7,
     /* IB flags: CE, PREAMBLE, PREEMPT, TC_WB_NOT_INVALIDATE, RESET_GDS_MAX_WAVE_ID, EMIT_MEM_SYNC — not SECURE (5) */
     K1_POSR_AMD_IB_FLAGI = 1 << 0 | 1 << 1 | 1 << 2 | 1 << 3 | 1 << 4 | 1 << 6,
     K1_POSR_AMD_PIERSCIEN_MAKS = 64,  /* ring_idx 1..64 (the guest's timelines; 0 is the host CPU's) */

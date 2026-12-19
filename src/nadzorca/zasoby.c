@@ -279,6 +279,8 @@ void raport_zasobow(void)
     }
     strefy_przydzial(zasoby_kanal); /* 0.10.1 step 3: the sessions' shares */
     raport_karty(zasoby_kanal);     /* 0.10.10 step 2: the graphics card (karta_pomiar.c) */
+    raport_sieci(zasoby_kanal);     /* 0.24.0: the network (zasoby_siec.c) */
+    raport_sprzetu(zasoby_kanal);   /* 0.24.1: which devices (zasoby_siec.c) */
     poprz_sys = uz;
     poprz_t = t;
 }

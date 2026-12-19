@@ -93,6 +93,16 @@ wtedy w gniazdach, jak każdy Linux z serwerem dźwięku. Log: „karta zamknię
   starcie: głośniki milczały, słuchawki wpięte później nie grały, a wszystko działało tylko po starcie ze słuchawkami.
   Potwierdzenie na sprzęcie — właściciel (`DO_ZROBIENIA.txt`).
 - Energia: kodek śpi w ciszy (wcześniej — „Później”, po pomiarze; pomiar na baterii dalej w „Później”).
+- **Strażnik karty (0.24.2, `kodek.c`; Zephyrus G14: „czasem nie wystartuje z systemem dźwięk”, film z YouTube raz stanął):**
+  gdy karta odrzuci zapis albo parametry, albo przez 2 s nie weźmie żadnego okresu, choć gra strumień (zawieszone DMA —
+  bez błędu i bez `POLLOUT`), usługa zamyka węzły i po 1,5 s prosi o nie od nowa (log „karta zamknięta (zapis | parametry |
+  karta stoi)”); strumienie czekają. Do 0.24.1 jeden taki błąd znaczył brak dźwięku aż do ponownego startu, a strumień
+  klienta stał: gość strefy nie dostawał z powrotem transferów i jego film czekał na dźwięk. Trzy razy w minucie albo
+  strumień, który 6 s czeka na węzły — karta „przestała grać” (`K1_DZW_KARTA_BLAD`, log „karta przestała grać (…)”):
+  strumienie się kończą (klienci grają według własnego zegara — strefa dalej odtwarza film), a usługa prosi o węzły co 15 s;
+  gdy przyjdą, karta znowu „jest” i każdy klient dostaje `DZWIEK_STAN` (strefa otwiera strumień od nowa). Nadzorca, któremu
+  karta nie wróciła na prośbę usługi, szuka urządzenia odtwarzania jeszcze raz; jest inne (jądro ustawiło kartę od nowa pod
+  innym numerem) — usługa startuje od nowa z nim (log „odtwarzanie jest teraz na karcie N”).
 
 ## Mikrofon (0.13.5 krok 1, ADR 0065; D2: A, D3: A)
 Nagrywa ta sama usługa (jeden właściciel karty). Nadzorca daje jej z kartą jej pierwszy węzeł nagrywania (`DZWIEK_KARTA`

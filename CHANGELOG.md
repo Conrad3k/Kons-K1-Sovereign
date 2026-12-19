@@ -5,6 +5,144 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.24.3] — 2026-12-19
+
+**Przeniesienie z Bety (`0.24.2 BETA`): Zasoby z plakietkami i nazwami urządzeń, nowy Sklep, dźwięk i filmy na laptopach
+z kartą AMD.** Wydanie gałęzi Głównej z wersją `0.24.2 BETA`, sprawdzoną przez właściciela na sprzęcie. **Zasoby** mają
+plakietki Procesor, Pamięć, Sieć, Karta graficzna i Bateria — każda z procentem wykorzystania, wybrana z wykresem
+i szczegółami — a w panelach nazwy urządzeń (procesor, ilość pamięci, model karty sieciowej). Przy dwóch kartach graficznych
+są dwie plakietki, a nazwy kart pochodzą z tabel libdrm i Mesy (np. „AMD Radeon 680M”, „AMD Radeon RX 6700S”). **Sklep**
+ma nowy wygląd: lista aplikacji i karta aplikacji. **Dźwięk** wraca sam, gdy karta dźwiękowa utknie albo nie odpowie przy
+starcie. **Filmy kartą AMD** w przeglądarce, bez fałszywego „resetu karty”; przeglądarka z filmem nie zamyka się przy
+zmianie rozmiaru okna. Szczegóły techniczne — wpisy `0.24.0 BETA`–`0.24.2 BETA` niżej. Formaty danych w skarbcu, na dysku
+i w sieci bez zmian.
+
+Opis w K1: Zasoby: plakietki i nazwy urządzeń, obie karty graficzne. Nowy wygląd Sklepu. Dźwięk wraca sam po błędzie karty. Filmy kartą AMD.
+
+## [0.24.2] BETA — 2026-12-19
+
+**Poprawki Bety z Zephyrusa: dźwięk, filmy i obie karty graficzne w Zasobach.** **Dźwięk** wraca sam, gdy karta
+dźwiękowa utknie albo nie odpowie przy starcie: usługa dźwięku otwiera ją od nowa (najwyżej 3 razy w minucie), a potem
+próbuje co 15 sekund — wcześniej jeden błąd karty zostawiał system bez dźwięku do ponownego uruchomienia, a gra
+i przeglądarka czekały bez końca. **Filmy w przeglądarce** na karcie AMD: drobny błąd przy zwalnianiu pamięci karty nie
+jest już zgłaszany sesji jako „reset karty” — przeglądarka brała go za utratę karty i film kończył się komunikatem „coś
+poszło nie tak”. **Zasoby** pokazują każdą kartę graficzną — przy dwóch „Karta graficzna 1” (ta, którą rysują sesje)
+i „Karta graficzna 2”, każda z obciążeniem i taktowaniem. Nazwy kart są zgodne z prawdą: pochodzą z tych samych tabel,
+których używa każdy Linux (libdrm i Mesa) — Zephyrus G14 pokazuje „AMD Radeon 680M” i „AMD Radeon RX 6700S”; karta spoza
+tabel dostaje ogólną nazwę producenta, np. „AMD Radeon”.
+
+Opis w K1: Dźwięk wraca sam po błędzie karty. Filmy bez fałszywego resetu karty. Zasoby pokazują obie karty graficzne.
+
+### Dodane
+- **Strażnik karty dźwiękowej** (`src/dzwiek/kodek.c`): karta, która przy graniu przez 2 s nie przyjęła okresu, błąd
+  zapisu albo parametrów, strumień czekający 6 s na węzły — węzły zamknięte i po 1,5 s otwarte od nowa (`kodek_awaria`, do
+  3 razy w minucie); potem stan „błąd” (`kodek_zawiodla`): strumienie klientów zakończone (`klienci_zerwij`, strefa wraca do
+  własnego zegara), stan do klientów, prośba o węzły co 15 s. Nadzorca (`src/nadzorca/dzwiek.c`, `karta_od_nowa`): gdy
+  odtwarzanie jest teraz na innej karcie albo urządzeniu — usługa dźwięku od nowa.
+- **Komunikaty `ZASOBY_KARTY`** (typ 276: numer karty, producent, urządzenie, rewizja PCI, ile kart) i
+  **`ZASOBY_KARTA_INNA`** (typ 277: obciążenie i taktowanie drugiej karty), nadzorca → Zasoby co sekundę
+  (`karta_pomiar.c`: każda karta z urządzeniem PCI, najwyżej `K1_ZASOBY_KARTY_MAKS` = 2, najpierw karta mierzona; i915 —
+  RC6, amdgpu — `gpu_busy_percent`, `pp_dpm_sclk`). Sprawdzanie pole po polu w `k1_kom_nadzorca.c`, przypadki
+  w `test_komunikat_zasoby.c`.
+- **Tabele nazw kart graficznych** (`src/zewnetrzne/karty/`, bez zmian, MIT): `amdgpu.ids` z libdrm 2.4.134 (karty AMD po
+  urządzeniu i rewizji), `iris_pci_ids.h` i `crocus_pci_ids.h` z Mesy 26.2.6 (Intel); `amdgpu_ids.h` generuje
+  `scripts/nazwy-kart.py`, `test_modele` porównuje go z `amdgpu.ids` co do wiersza. Wpis w `docs/ZALEZNOSCI.md`.
+- Pośrednik grafiki AMD: każdy powód, który strefa widzi jako reset karty, w logu („gość N: <powód> — błąd E, strefa widzi
+  reset karty”; pierwsze 10, potem co 100.).
+
+### Zmienione
+- **Zasoby**: plakietka „Karta graficzna 2”, gdy komputer ma drugą kartę (przy jednej wygląd bez zmian); nazwy kart
+  z tabel libdrm i Mesy (`model_karty`, `modele.c`), poza nimi „AMD Radeon”, „Intel Graphics”, „NVIDIA”; tabela `K1_MODELE`
+  ma już tylko karty sieciowe i QEMU. `ZASOBY_SPRZET` niesie już tylko kartę sieciową (a = b = 0). Log Zasobów: „karta 0 z 2:
+  1002:1681 rew. c8 — AMD Radeon 680M”, „urządzenia: sieć …” (sprawdza `test-m4`).
+
+### Naprawione
+- Dźwięk czasem nie startował z systemem na Zephyrusie G14: błąd zapisu albo parametrów karty zostawiał stan „błąd” do
+  ponownego uruchomienia, a karta, która przestała przyjmować dźwięk, wstrzymywała klientów bez końca.
+- Film w przeglądarce kończył się „coś poszło nie tak” (YouTube, Zephyrus G14): nieudane odmapowanie bufora w pośredniku
+  AMD ustawiało błąd asynchroniczny, który Mesa w strefie zgłasza jako reset karty (`VRAMLOST`); teraz tylko wpis w logu.
+- Zasoby na Zephyrusie G14 pokazywały „Radeon 660M / 680M” (jeden numer PCI, dwie karty) i tylko jedną kartę graficzną.
+
+## [0.24.1] BETA — 2026-12-19
+
+**Modele urządzeń w Zasobach i nowy wygląd Sklepu.** Każdy panel **Zasobów** zaczyna się wierszem tytułu z nazwą
+urządzenia, jak w menedżerze zadań Windowsa: **Procesor** — jego pełna nazwa, tak jak podaje ją sam procesor,
+**Pamięć** — ile jej jest, **Karta graficzna** i **Sieć** — model karty (np. „Intel HD Graphics 4000”, „MediaTek MT7922”). Karty, których K1 jeszcze nie zna z nazwy, pokazują producenta i numer urządzenia. Nagłówki w panelach są
+krótsze („Wykorzystanie”, „W użyciu”, „Ruch”, „Obciążenie”). **Sklep** ma nowy wygląd: z lewej lista aplikacji (ikona,
+nazwa, stan), z prawej karta wybranej aplikacji — duża ikona i nazwa, przycisk zawsze w tym samym miejscu, pola
+„Rozmiar”, „Pamięć na start” i „Po zamknięciu”, opis oraz dwie kolumny: co aplikacja **może używać** i czego **nigdy nie
+dostanie**. Pusty Sklep (bez internetu) pokazuje wyśrodkowaną informację.
+
+Opis w K1: Zasoby pokazują modele procesora, pamięci i kart. Nowy wygląd Sklepu.
+
+### Dodane
+- **Modele urządzeń w Zasobach** (`src/aplikacje/zasoby/urzadzenia.c`, `modele.c` — czyste, `test_modele`): nazwa
+  procesora z CPUID (`__get_cpuid` 0x80000002–4, bez pliku; „(R)”, „(TM)”, znaki spoza ASCII i podwójne spacje usunięte),
+  nazwy kart z tabeli `K1_MODELE` (nazwy z bazy pci.ids: karty X230, IdeaPada, Zephyrusa, QEMU i kilka częstych), inaczej
+  producent z `K1_PRODUCENCI` i numer urządzenia; karta USB — „Karta USB …”. Wiersz tytułu panelu (`tytul_panelu`) z modelem
+  jako miejsce zmienne w opisie ekranu.
+- **Komunikat `ZASOBY_SPRZET`** (typ 275, nadzorca → Zasoby co sekundę): numery PCI karty graficznej mierzonej przez
+  `ZASOBY_KARTA` (`karta_model`, `karta_pomiar.c`) i karty sieciowej (`siec_karta_sieci`: z adresem przez kabel, inaczej
+  Wi-Fi, inaczej pierwsza; `wifi_karta_id`), bity USB i Wi-Fi. Same numery — nazwy zna tylko okno. Sprawdzanie pole po polu
+  w `k1_kom_nadzorca.c`, przypadki w `test_komunikat_zasoby.c`; log Zasobów przy zmianie: „urządzenia: karta …, sieć …”
+  (sprawdza `test-m4`).
+
+### Zmienione
+- **Okno Sklepu** 760 × 520 (było 720 × 520): lista aplikacji zamiast kafelków, karta aplikacji z polami faktów
+  i uprawnieniami (`src/aplikacje/sklep/karta.c` nowy, `widok.c` przepisany, układ w stałych `sklep.h`). Nazwy elementów dla
+  testów bez zmian.
+- **Zasoby**: wiersz tytułu nad każdym panelem, usług najwyżej 10 wierszy (okno dalej 788 × 500).
+- Zrzuty wzorcowe Zasobów i Sklepu — nowe (przyjęte przez właściciela 2026-12-19).
+
+## [0.24.0] BETA — 2026-12-18
+
+**Zasoby z plakietkami i poprawki zgłoszonych błędów.** **Zasoby** mają po lewej kolumnę plakietek: **Procesor**,
+**Pamięć**, nowa **Sieć**, **Karta graficzna** i — na laptopie — **Bateria**. Każda plakietka pokazuje tylko procent
+wykorzystania; wybrana mówi wiersz więcej (rdzenie, ile pamięci, łącze, taktowanie, stan baterii), a obok niej stoi jej
+panel z wykresem z ostatniej minuty i szczegółami. **Sieć** pokazuje pobieranie i wysyłanie całego K1 (także sesji
+przeglądarki i aplikacji ze Sklepu), rodzaj i prędkość łącza (kabel albo Wi-Fi) i wykorzystanie łącza w procentach.
+**Filmy kartą AMD** — na Radeonie (Zephyrus G14) przeglądarka z włączoną szybką grafiką rozpakowuje filmy kartą, a nie
+procesorem. **Przeglądarka z filmem** nie zamyka się już przy zmianie rozmiaru okna. **Muzyka** — przyciski Odtwórz, Poprzedni i Następny mają gładkie krawędzie, bez schodków i pasków.
+**Ustawienia → Aktualizacje** od razu pokazują „Sprawdzam aktualizacje…”, zamiast mignąć widokiem aktualizacji
+z pendrive'a. Budowa obrazu przeglądarki ma zapasowy adres źródeł Mesy.
+
+Opis w K1: Zasoby: plakietki Procesor, Pamięć, Sieć, Karta graficzna i Bateria. Filmy kartą AMD. Przeglądarka z filmem nie zamyka się przy zmianie rozmiaru okna.
+
+### Dodane
+- **Plakietki Zasobów** (`src/aplikacje/zasoby/plakietki.c`, tabela `K1_PLAKIETKI`; panele `system.c`, `siec.c`,
+  `karta.c`, wspólne rysowanie `wykres.c`): plakietka w opisie ekranu to zakładka (`K1_EL_ZAKLADKA`) — testy klikają ją po
+  nazwie; okno 788 × 500. Plakietka „Bateria” tylko przy baterii laptopa.
+- **Pomiar sieci dla Zasobów** (`src/nadzorca/zasoby_siec.c`, czyste reguły `src/wspolne/k1_siec_pomiar.h`,
+  `test_siec_pomiar`): nadzorca co sekundę sumuje liczniki bajtów kart (`class/net/*/statistics`, bez `lo`) i wysyła nowy
+  komunikat `ZASOBY_SIEC` (typ 274: KiB/s pobierania i wysyłania, prędkość łącza w Mb/s, rodzaj łącza). Prędkość kabla —
+  z sysfs (`siec_lacze`), Wi-Fi — z nl80211 (`NL80211_CMD_GET_STATION`, `TX_BITRATE`; `wifi_nl_predkosc`).
+- **Filmy kartą AMD** (ADR 0093, #68): pośrednik grafiki przyjmuje pracę silników wideo VCN (`K1_POSR_AMD_IP_DOZWOLONE`
+  z `VCN_DEC` i `VCN_ENC`), Mesa w strefie ma sterownik VA radeonsi (`-Dgallium-va=enabled`, kodeki H.264, H.265, VP9,
+  AV1), VMM z kartą AMD daje gościowi `k1.filmy=2`, a przeglądarka bierze wtedy VA-API z `LIBVA_DRIVER_NAME=radeonsi`.
+  Przegląd całej akceleracji kart Intel i AMD — tabela i uwagi U1–U5 w ADR 0093; ryzyko R135.
+- `k1_trojkat` w przyborniku — trójkąt wygładzony z odległości od krawędzi (`t_trojkat` w `test_przybornik`).
+
+### Zmienione
+- `scripts/zbuduj-mese.sh`: kilka adresów źródła w tabeli (`|`), próbowane po kolei; nazwy `handle_table_*` z libdrm_amdgpu
+  zmienione `objcopy` na `k1drm_handle_table_*` (gallium ma własne o tych nazwach — frontend VA łączy oba).
+- Sprawdzanie komunikatów Zasobów wydzielone do `zasoby()` w `k1_kom_nadzorca.c`.
+
+### Naprawione
+- **#85** — adres źródeł Mesy 26.2.6 zwracał 404: zapasowy adres snapshot.debian.org w `src/zewnetrzne/mesa/zrodla.txt`.
+- **#71** — przyciski Muzyki rysowane wierszami z zaokrągleniem dawały paski i schodki: rysuje je `k1_trojkat`.
+- **#70** — Ustawienia → Aktualizacje pokazywały najpierw widok pendrive'a: nadzorca wysyła flagę `K1_AKT_FL_SPRAWDZA`
+  w `AKT_STAN`, a Ustawienia do pierwszego stanu pokazują „Sprawdzam aktualizacje…”.
+- **#67** — przeglądarka zamykała się przy zmianie rozmiaru okna, gdy grał film: kompozytor strefy rysował obszar zebrany
+  przy starym, większym rozmiarze poza nowym, mniejszym buforem ekranu sesji i padał, a z nim przeglądarka (`scena.c` —
+  obszar przycinany do ekranu przed rysowaniem). Odtworzone na stanowisku nowym scenariuszem
+  `testy/stanowisko/film_rozmiar.py` (film w pętli, 131 zmian rozmiaru): przed poprawką ASan i koniec Firefoksa, po — bez błędów.
+- **#68** — filmy na Radeonie grał procesor (wyżej, „Dodane”).
+
+### Porządki
+- Zasoby podzielone na małe pliki (plakietki, system, sieć, karta, wykres) zamiast jednego `main.c` z rysowaniem wszystkiego;
+  wspólne rysowanie wykresu i nagłówka panelu w jednym miejscu (`wykres.c`) zamiast kopii w `karta.c`.
+- Zamknięty punkt „filmy kartą AMD — Później” z poprzednich wersji.
+
 ## [0.23.1] — 2026-12-18
 
 **Przeniesienie z Bety (`0.23.0 BETA`): jasność ekranu i nowa ikona Sklepu.** Zbiorcze wydanie gałęzi Głównej przenoszące

@@ -50,31 +50,10 @@ void odznaka(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y,
 
 /* ---- the buttons ---- */
 
-/* A filled triangle by rows (the tips of each row smoothed by k1_kreska) */
-static void trojkat(struct k1_obraz *o, float x0, float y0, float x1, float y1, float x2, float y2, uint32_t kolor)
-{
-    float gora = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
-    float dol = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
-    const float px[3] = { x0, x1, x2 }, py[3] = { y0, y1, y2 };
-    for (float y = gora + 0.5f; y < dol; y += 1.0f) {
-        float l = 1e9f, p = -1e9f;
-        for (int i = 0; i < 3; i++) {
-            int j = (i + 1) % 3;
-            if ((py[i] <= y && py[j] > y) || (py[j] <= y && py[i] > y)) {
-                float x = px[i] + (y - py[i]) * (px[j] - px[i]) / (py[j] - py[i]);
-                l = x < l ? x : l;
-                p = x > p ? x : p;
-            }
-        }
-        if (p > l)
-            k1_kreska(o, l, y, p, y, 1.0f, kolor);
-    }
-}
-
 static void znak_kroku(struct k1_obraz *o, float cx, float cy, int naprzod, uint32_t kolor)
 {
     float s = naprzod ? 1.0f : -1.0f;
-    trojkat(o, cx - 6 * s, cy - 8, cx - 6 * s, cy + 8, cx + 5 * s, cy, kolor);
+    k1_trojkat(o, cx - 6 * s, cy - 8, cx - 6 * s, cy + 8, cx + 5 * s, cy, kolor);
     k1_zaokraglony(o, naprzod ? cx + 5 : cx - 7.5f, cy - 8, 2.5f, 16, 1.0f, kolor);
 }
 
@@ -88,7 +67,7 @@ static void przycisk(struct k1_obraz *o, const struct k1_motyw *m, int b, int je
             k1_zaokraglony(o, cx - 7, cy - 8, 4.5f, 16, 1.5f, k1_kolor(m->na_akcencie, 255));
             k1_zaokraglony(o, cx + 2.5f, cy - 8, 4.5f, 16, 1.5f, k1_kolor(m->na_akcencie, 255));
         } else {
-            trojkat(o, cx - 5, cy - 9, cx - 5, cy + 9, cx + 10, cy, k1_kolor(m->na_akcencie, 255));
+            k1_trojkat(o, cx - 5, cy - 9, cx - 5, cy + 9, cx + 10, cy, k1_kolor(m->na_akcencie, 255));
         }
         k1_el(K1_EL_PRZYCISK, g_stan == G_GRA || g_stan == G_LADUJE ? "Wstrzymaj" : "Odtwórz", (int32_t)cx - GRAJ_R,
               (int32_t)cy - GRAJ_R, 2 * GRAJ_R, 2 * GRAJ_R, jest ? 0 : K1_EL_NIEDOSTEPNY);

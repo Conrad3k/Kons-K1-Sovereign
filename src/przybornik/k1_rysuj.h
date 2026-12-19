@@ -31,6 +31,8 @@ void k1_obrys(struct k1_obraz *o, float x, float y, float w, float h, float r, f
 void k1_kolo(struct k1_obraz *o, float cx, float cy, float r, uint32_t kolor);
 void k1_okrag(struct k1_obraz *o, float cx, float cy, float r, float g, uint32_t kolor);
 void k1_kreska(struct k1_obraz *o, float x0, float y0, float x1, float y1, float g, uint32_t kolor);
+/* A filled triangle (0.24.0): smooth edges, the same colour in every pixel inside. */
+void k1_trojkat(struct k1_obraz *o, float x0, float y0, float x1, float y1, float x2, float y2, uint32_t kolor);
 /* Soft shadow of a rounded rectangle cast `dy` pixels down, drawn only outside the rectangle itself
  * (panels of the shell are translucent: the shadow must not show through them). */
 void k1_cien(struct k1_obraz *o, float x, float y, float w, float h, float r, float dy, float rozmycie, uint32_t alfa);

@@ -154,11 +154,12 @@ def pulpit(motyw):
             q.wzorzec(f"{apl.lower()}-{motyw}", apl)
             if apl == "Pliki":
                 pliki_z_folderem(motyw)
-            if apl == "Zasoby":  # 0.10.10 step 2: the tab "Karta graficzna" (QEMU: no i915 card — "nie podaje")
-                n = q.ile(r"K1-ZASOBY: zakładka: Karta graficzna")
-                q.klik_w("Zasoby", "Karta graficzna", "zakladka")
-                if q.czekaj(r"K1-ZASOBY: zakładka: Karta graficzna", od=n, czas=30):
-                    q.wzorzec(f"zasoby-karta-{motyw}", "Zasoby")
+            if apl == "Zasoby":  # 0.24.0: a badge per resource (QEMU: no i915 card — "nie podaje", no Wi-Fi)
+                for plak, plik in (("Pamięć", "pamiec"), ("Sieć", "siec"), ("Karta graficzna", "karta")):
+                    n = q.ile(rf"K1-ZASOBY: plakietka: {plak}\n")
+                    q.klik_w("Zasoby", plak, "zakladka")
+                    if q.czekaj(rf"K1-ZASOBY: plakietka: {plak}\n", od=n, czas=30):
+                        q.wzorzec(f"zasoby-{plik}-{motyw}", "Zasoby")
             zamknij(apl)
         else:
             q.sprawdz(f"{apl} otwarte", False)
@@ -188,7 +189,8 @@ def pulpit(motyw):
 
 
 def okienko_baterii():
-    """0.11.8 step 3 (D4: A): the battery's popover in both themes (its numbers are changing places)."""
+    """0.11.8 step 3 (D4: A): the battery's popover in both themes (its numbers are changing places); 0.24.0: and the
+    battery's panel in Zasoby."""
     for motyw in ("jasny", "ciemny"):
         if motyw == "ciemny" and otworz("Ustawienia"):
             q.klik_w("Ustawienia", "Ciemny", "zakladka")
@@ -202,6 +204,13 @@ def okienko_baterii():
             q.wzorzec(f"okienko-baterii-{motyw}", "Okienko paska", pomin=[(0, 0, 332, 12)])
         q.klik_w("Pasek górny", "Bateria", "przycisk")
         q.czekaj_na(lambda: q.element("Okienko paska") is None, czas=30)
+        if otworz("Zasoby"):  # 0.24.0: with a battery Zasoby have its badge — and its panel
+            n = q.ile(r"K1-ZASOBY: plakietka: Bateria\n")
+            q.klik_w("Zasoby", "Bateria", "zakladka")
+            if q.sprawdz(f"Zasoby → plakietka „Bateria” ({motyw})",
+                         q.czekaj(r"K1-ZASOBY: plakietka: Bateria\n", od=n, czas=30)):
+                q.wzorzec(f"zasoby-bateria-{motyw}", "Zasoby")
+            zamknij("Zasoby")
 
 
 def w_skali():

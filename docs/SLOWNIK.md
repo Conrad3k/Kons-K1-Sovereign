@@ -171,6 +171,10 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **Muzyka** | Aplikacja z biblioteką muzyki użytkownika i odtwarzaczem (ADR 0084). Także stały folder „Muzyka” — z niego Muzyka bierze bibliotekę. |
 | **biblioteka** (Muzyki) | Pliki muzyki z folderu Muzyka i z folderów plików otwartych w Muzyce, ułożone: wykonawca → album → numer → tytuł. Nie jest osobną kopią plików. |
 | **plakietka jakości** | Znak przy utworze w Muzyce mówiący o jakości **pliku**: „Lossless” — bezstratny, co najmniej 16 bitów; „Hi-Res Lossless” — bezstratny, co najmniej 24 bity i ponad 48 kHz (tabela `K1_MUZ_JAKOSCI`). Nie mówi, co gra karta. |
+| **plakietka Zasobów** | Prostokąt w kolumnie z lewej w Zasobach — jeden na zasób: Procesor, Pamięć, Sieć, Karta graficzna, Bateria (gdy jest). Pokazuje tylko procent; wybrana mówi wiersz więcej, a obok niej jest jej **panel** ze szczegółami (od 0.24.0). Nie mylić z plakietką jakości w Muzyce. |
+| **wykorzystanie łącza** | Ile prędkości łącza (kabla albo Wi-Fi) zajmuje teraz kierunek bardziej obciążony — pobieranie albo wysyłanie; procent plakietki „Sieć” w Zasobach. Nieznane, gdy łącze nie podaje prędkości. |
+| **model urządzenia** | Nazwa procesora, karty graficznej albo karty sieciowej w wierszu tytułu panelu Zasobów (od 0.24.1), np. „Intel HD Graphics 4000”. Procesor podaje ją sam (CPUID); karty — K1 z numerów PCI według tabeli `K1_MODELE`, a nieznane — producent i numer urządzenia. |
+| **karta aplikacji** | Prawa część okna Sklepu: wszystko o wybranej aplikacji — przycisk, rozmiar, pamięć na start, co po zamknięciu, opis, „Może używać” i „Nigdy nie dostanie” (od 0.24.1). Nie mylić z kartą graficzną ani sieciową. |
 | **Podgląd** | Aplikacja, która pokazuje zdjęcie w osobnym oknie: ← / →, obrót widoku, do Kosza, tapeta (ADR 0037). Panel po prawej w Plikach to **szczegóły**, nie „podgląd” (decyzja D1). |
 | **szczegóły** | Panel po prawej w Plikach: ikona, nazwa, typ, rozmiar, daty, pochodzenie zaznaczonego pliku, początek tekstu albo miniatura zdjęcia. |
 | **miniatura** | Zdjęcie zmniejszone do 200 × 150 w szczegółach w Plikach (od dekodera). |

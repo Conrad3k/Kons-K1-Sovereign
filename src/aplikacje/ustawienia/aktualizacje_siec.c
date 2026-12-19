@@ -57,6 +57,12 @@ int akt_siec_widok(void)
     return st.typ == K1_KOM_AKT_STAN && (st.e & K1_AKT_FL_DYSK) && !(st.e & K1_AKT_FL_PROBA);
 }
 
+/* 0.24.0 (#70): nadzorca has not said yet what the disk holds — no guess about the way of updates */
+int akt_siec_sprawdza(void)
+{
+    return st.typ != K1_KOM_AKT_STAN || (st.e & K1_AKT_FL_SPRAWDZA);
+}
+
 int akt_siec_pendrive(char *buf, size_t n) /* D5: the line under a stick's state, or 0 */
 {
     char w[24];
