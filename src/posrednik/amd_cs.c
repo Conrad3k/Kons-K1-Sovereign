@@ -167,12 +167,12 @@ int32_t amd_zgloszenie(uint32_t g, const uint8_t *p)
     int32_t ret;
     memcpy(&s, p, sizeof s);
     if (amd_kontekst_goscia(g, s.ctx_id) < 0)
-        return amd_blad_asynchroniczny(g), -EINVAL;
+        return amd_blad_asynchroniczny(g, "zgłoszenie z obcym kontekstem", EINVAL), -EINVAL;
     n = kawalki(g, p, kaw, wsk, &l, &plot);
     ret = n < 0 ? n : zglos(g, &s, kaw, wsk, (uint32_t)n);
     if (ret == -ECANCELED && amd_winny(g, s.ctx_id))
         zawieszona = 1; /* T15, S39: this zone's context hung the card */
     if (ret != 0)
-        amd_blad_asynchroniczny(g);
+        amd_blad_asynchroniczny(g, "zgłoszenie do karty", (int)-ret);
     return ret;
 }

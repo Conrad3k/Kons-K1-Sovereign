@@ -1,0 +1,43 @@
+K1 0.24.2 — PLAN (poprawki Bety na Zephyrusie: dźwięk, filmy, dwie karty graficzne w Zasobach)
+==============================================================================================
+
+Zgłoszenie właściciela (2026-12-19, 0.24.1 BETA na ASUS ROG Zephyrus G14 2022): czasem dźwięk nie startuje z systemem;
+Zasoby pokazują tylko „Radeona 660M”, którego ten laptop nie ma; raz film na YouTube zawiesił się z „coś poszło nie
+tak”. Dopisek: w Zasobach mają być obie karty graficzne (gdy są dwie), z nazwami zgodnymi z prawdą — tak, jak sprzęt
+przedstawia się jądru, a gdy się nie da, ogólniej („AMD Radeon”); wszystko ma działać uniwersalnie. Wydanie jako
+następna beta: `0.24.2 BETA` (ADR 0090), do Głównej — na słowo właściciela. Jeden krok pracy i wydanie.
+
+0. Robot i wydania
+    Robot wydaje z `main`, ta wersja idzie do `beta` — nie przeszkadza mu. Przed scaleniem: synchronizacja z `main`;
+    numer ze wspólnego licznika (`scripts/nastepna-wersja.sh`).
+
+1. Zakres
+    Dźwięk — strażnik karty (usługa dźwięku, `kodek.c`): karta, która przy graniu nie przyjmuje okresów przez 2 s, albo
+         strumień czekający 6 s na węzły — zamknięcie i ponowne otwarcie węzłów (do 3 razy w minucie), potem stan „błąd”
+         z ponawianiem co 15 s zamiast błędu do restartu; strumienie klientów (też strefy) nie czekają w nieskończoność.
+         Nadzorca: gdy odtwarzanie przeniosło się na inną kartę albo urządzenie — usługa dźwięku od nowa.
+    Filmy w strefie (pośrednik grafiki AMD): nieudane odmapowanie bufora nie jest już „resetem karty” dla strefy (Firefox
+         brał go za utratę karty — prawdopodobna przyczyna „coś poszło nie tak”); każdy powód błędu, który strefa widzi
+         jako reset karty, w logu (do raportu).
+    Zasoby — dwie karty graficzne: nadzorca zgłasza każdą kartę z urządzeniem PCI (producent, urządzenie, rewizja;
+         `ZASOBY_KARTY`, typ 276) i mierzy każdą (`ZASOBY_KARTA_INNA`, typ 277); przy dwóch kartach plakietki „Karta
+         graficzna 1” i „2”. Nazwy z tabel każdego Linuksa (libdrm `amdgpu.ids` — po urządzeniu i rewizji, Mesa `pci_ids`
+         dla Intela; `src/zewnetrzne/karty/`), poza nimi — ogólna nazwa producenta. Ręczne zgadywanie nazw kart znika.
+
+2. Kroki
+    [x] krok 1 — całość zakresu: kod, testy (host — `test_modele`, `test_komunikat`; test-m1, test-m4, test-dzwiek;
+        ręcznie QEMU z dwiema kartami — `-device secondary-vga`), dokumenty (dzwiek.md, posrednik.md, aplikacje.md,
+        nadzorca.md, ZALEZNOSCI, ARCHITEKTURA)
+    [ ] krok 2 — wydanie `0.24.2 BETA`: CHANGELOG, PR do `beta` z etykietą `testy`, scalenie po zielonym CI
+
+3. Decyzje
+    D1 (asystent): nazwy kart z tabel libdrm i Mesy w repozytorium bez zmian (same dane, MIT; sumy, generator, test
+         zgodności), nie własna tabela — jeden numer PCI AMD bywa dwiema kartami i tylko rewizja je rozróżnia; dawna
+         tabela pokazywała „660M / 680M”, a wersja ze zgadywaniem po nazwie procesora — nie zawsze prawdę.
+    D2 (asystent): Zasoby pokazują najwyżej dwie karty (`K1_ZASOBY_KARTY_MAKS`) — okno ma stałą wysokość, a trzy karty
+         to rzadkość; przy jednej karcie wygląd bez zmian (zrzuty wzorcowe zostają).
+    D3 (asystent): dźwięk i filmy — bez logów z laptopa; poprawki tam, gdzie kod mógł utknąć na zawsze. Gdy się powtórzy:
+         raport (Ustawienia → Informacje → „Zapisz raport na pendrive”) — log ma teraz powód.
+
+4. Później
+    pobór mocy karty AMD (procesory AMD nie mają RAPL „uncore”; amdgpu: `hwmon/power1_average`).

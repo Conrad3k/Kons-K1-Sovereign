@@ -809,9 +809,20 @@ enum k1_komunikat_typ {
                                     * Zasoby measure (0..0xffff; a=0: unknown, then b=0), c=vendor, d=device of the network
                                     * card (the one K1 is connected through, else the Wi-Fi card, else the first wired;
                                     * PCI, or idVendor:idProduct of a USB adapter; c=0: none, then d=e=0),
-                                    * e=K1_SPRZET_SIEC_* bits */
+                                    * e=K1_SPRZET_SIEC_* bits; 0.24.2: a=b=0 — the graphics cards come in
+                                    * ZASOBY_KARTY */
+    /* 0.24.2: every graphics card in Zasoby (the owner's wish of 2026-12-19: both cards of a laptop with two, named
+     * truthfully — the names are Zasoby's tables of libdrm and Mesa, modele.c) */
+    K1_KOM_ZASOBY_KARTY = 276,      /* nadzorca → Zasoby, once a second, one per graphics card: obiekt=0, a=its number in
+                                     * Zasoby 0..e-1 (0: the card ZASOBY_KARTA measures — the zones' card), b=PCI vendor
+                                     * 1..0xffff, c=device 0..0xffff, d=revision 0..255, e=how many cards
+                                     * 1..K1_ZASOBY_KARTY_MAKS */
+    K1_KOM_ZASOBY_KARTA_INNA = 277, /* nadzorca → Zasoby, once a second: another card than ZASOBY_KARTA's: obiekt=0,
+                                     * a=its number 1..K1_ZASOBY_KARTY_MAKS-1, b=how busy ‰ (-1 unknown — a sleeping
+                                     * amdgpu card does not say), c=its clock now MHz, d=its highest MHz (-1 unknown,
+                                     * ≤ K1_KARTA_MHZ_MAKS), e=0 */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_ZASOBY_SPRZET /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_ZASOBY_KARTA_INNA /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -1231,6 +1242,7 @@ enum { K1_PRZEL_GRAFIKA = 0, K1_PRZEL_MIKROFON = 1 };
 #define K1_MOC_MAKS_MW 1000000  /* 1 kW: anything above is a firmware error */
 #define K1_SPRZET_SIEC_USB 1  /* 0.24.1, ZASOBY_SPRZET e: the network card is a USB adapter (c, d: USB ids) */
 #define K1_SPRZET_SIEC_WIFI 2 /* ... and it is a Wi-Fi card */
+#define K1_ZASOBY_KARTY_MAKS 2 /* 0.24.2, ZASOBY_KARTY: the graphics cards Zasoby show (a third is not shown) */
 #define K1_KARTA_MHZ_MAKS 5000  /* 0.10.10 step 2: a card's clock above it is a driver's error (ZASOBY_KARTA) */
 #define K1_BAT_MINUT_MAKS (99 * 60)
 #define K1_BAT_HIST_MAKS 1440   /* samples of the battery history (nadzorca halves it when full) */

@@ -5,7 +5,7 @@
  * two tabs ("Procesor i pamięć", "Karta graficzna" — 0.10.10 step 2).
  *
  * The numbers come from the supervisor once a second on fd 4 (k1_komunikat ZASOBY_SYSTEM, ZASOBY_USLUGA, ZASOBY_KARTA,
- * ZASOBY_SIEC, ZASOBY_SPRZET, BATERIA_POMIAR, STREFA_PRZYDZIAL, STREFA_NAZWA — from the cgroup statistics, sysinfo and sysfs): the
+ * ZASOBY_SIEC, ZASOBY_SPRZET, ZASOBY_KARTY, ZASOBY_KARTA_INNA, BATERIA_POMIAR, STREFA_PRZYDZIAL, STREFA_NAZWA — from the cgroup statistics, sysinfo and sysfs): the
  * application reads no files and cannot write to that channel (the supervisor shut its reading side). Every packet is
  * checked: sender UID 0 (SO_PASSCRED), no descriptors, every field (k1_komunikat_sprawdz).
  * Sandbox: UID 203, seccomp (base + memfd_create, ftruncate), Landlock without any path.
@@ -45,7 +45,8 @@ static int nasz_typ(uint16_t typ)
 {
     return typ == K1_KOM_ZASOBY_SYSTEM || typ == K1_KOM_ZASOBY_USLUGA || typ == K1_KOM_BATERIA_POMIAR ||
            typ == K1_KOM_STREFA_PRZYDZIAL || typ == K1_KOM_STREFA_NAZWA || typ == K1_KOM_ZASOBY_KARTA ||
-           typ == K1_KOM_ZASOBY_SIEC || typ == K1_KOM_ZASOBY_SPRZET;
+           typ == K1_KOM_ZASOBY_SIEC || typ == K1_KOM_ZASOBY_SPRZET || typ == K1_KOM_ZASOBY_KARTY ||
+           typ == K1_KOM_ZASOBY_KARTA_INNA;
 }
 
 /* Everything the supervisor sent (its channel has data). */
@@ -72,6 +73,10 @@ static void odbierz(void)
             siec_dane(&k);
         else if (k.typ == K1_KOM_ZASOBY_SPRZET) /* 0.24.1 */
             sprzet_dane(&k);
+        else if (k.typ == K1_KOM_ZASOBY_KARTY) /* 0.24.2: every graphics card */
+            karty_dane(&k);
+        else if (k.typ == K1_KOM_ZASOBY_KARTA_INNA)
+            karta_inna_dane(&k);
         else
             system_dane(&k);
         zmiana = 1;
