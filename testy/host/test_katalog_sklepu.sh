@@ -124,8 +124,15 @@ printf '%s\n' "$(H 7)" "$(H 6)" "$(H 1)" "$(H 2)" "$(H 3)" "$(H 5)" k1-sklep2.bi
 printf '%s %s\n' "$(H 2)" 1765000000 "$(H 3)" 1765000000 "$(H 5)" 1766001000 "zly wiersz" x > "$T/stan"
 $KS sprzataj 1766002000 "$T/stan" "$T/zasoby" "$T/usun" "$T/stan2" "$T/g7.bin" "$T/b3.bin" "$T/brak.bin"
 rowne "$(cat "$T/usun")" "$(H 2)" "sprzataj: usuwa obraz bez wpisu od ponad 8 dni"
-rowne "$(tr '\n' ';' < "$T/stan2")" "$(H 1) 1766002000;$(H 5) 1766001000;$(H 6) 1766002000;" \
+rowne "$(grep -v '^#' "$T/stan2" | tr '\n' ';')" "$(H 1) 1766002000;$(H 5) 1766001000;$(H 6) 1766002000;" \
     "sprzataj: nowy stan (obrazy bez wpisu, od kiedy)"
+grep -vx "$(H 2)" "$T/zasoby" > "$T/zasoby2"
+$KS sprzataj 1766002000 "$T/stan2" "$T/zasoby2" "$T/usun2" "$T/stan3" "$T/g7.bin" "$T/b3.bin" "$T/brak.bin"
+rowne "$(tr '\n' ';' < "$T/stan3")" "$(tr '\n' ';' < "$T/stan2")" "sprzataj: czyta własny stan z nagłówkiem bez zmian"
+: > "$T/puste"
+$KS sprzataj 1766002000 "$T/brak-stanu" "$T/puste" "$T/usun3" "$T/stan4" "$T/g7.bin"
+[ -s "$T/stan4" ] && [ ! -s "$T/usun3" ] && ok "sprzataj: nic do sprzątania — stan nie jest pusty (GitHub nie przyjmuje pustego pliku)" \
+    || zle "sprzataj: pusty stan"
 
 # --- 7. robot-aplikacje.sh: a fake refresh writes what ROBOT_TEST says (snapshot line, new package, error) ---
 cp "$REPO/scripts/robot-aplikacje.sh" "$D/scripts/"
