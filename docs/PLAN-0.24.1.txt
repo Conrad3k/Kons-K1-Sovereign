@@ -25,7 +25,8 @@ zadań Windowsa; okno Sklepu dostaje nowy wygląd („obecny jest bardzo toporny
     [x] krok 1 — całość zakresu: kod, testy (host — `test_modele`, `test_komunikat`; test-m1, test-m4, test-sklep,
         test-wzorce), dokumenty (aplikacje.md, nadzorca.md, WYGLAD, SLOWNIK, TESTY), nowe zrzuty wzorcowe Zasobów i Sklepu
         (przyjęte przez właściciela 2026-12-19)
-    [ ] krok 2 — wydanie `0.24.1 BETA`: CHANGELOG, PR do `beta` z etykietą `testy`, scalenie po zielonym CI
+    [x] krok 2 — wydanie `0.24.1 BETA` (2026-12-19, PR #91): CHANGELOG, PR do `beta` z etykietą `testy`, scalenie po
+        zielonym CI
 
 3. Decyzje
     D1 (asystent): nazwy kart z własnej małej tabeli (sprzęt, na którym K1 jest sprawdzany, i QEMU), nie cała baza pci.ids
