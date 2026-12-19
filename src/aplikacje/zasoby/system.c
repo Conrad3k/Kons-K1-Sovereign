@@ -12,7 +12,7 @@
 
 #define WIERSZ 22
 /* rows of services at most (0.8.2: with Podgląd a row for each would not fit 1024 × 768) */
-#define WIERSZE_MAKS 12
+#define WIERSZE_MAKS 10
 #define SESJA_H 46
 
 static int32_t cpu[PROBKI], pam[PROBKI]; /* ‰ of all CPUs, ‰ of the memory */
@@ -56,6 +56,19 @@ void pamiec_opis(char *buf, size_t n)
     k1_pamiec_tekst(a, sizeof a, pam_uzyta);
     k1_pamiec_tekst(b, sizeof b, pam_calk);
     snprintf(buf, n, "%s z %s", a, b);
+}
+
+void pamiec_model(char *buf, size_t n)
+{
+    buf[0] = '\0';
+    if (pam_calk > 0)
+        k1_pamiec_tekst(buf, n, pam_calk);
+}
+
+void bateria_model(char *buf, size_t n)
+{
+    if (n > 0)
+        buf[0] = '\0';
 }
 
 /* What the battery does now (the same words as Ustawienia → Bateria). */
@@ -159,9 +172,10 @@ void rysuj_procesor(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     char a[24], buf[64];
     k1_dziesietne(a, sizeof a, probek ? cpu[PROBKI - 1] : 0);
     snprintf(buf, sizeof buf, "%s %%", a);
-    naglowek(o, m, y, "Procesor", buf);
+    naglowek(o, m, y, "Wykorzystanie", buf);
     snprintf(buf, sizeof buf, "%d %s, ostatnia minuta", (int)procesory, rdzenie(procesory));
-    k1_tekst(o, K1_CZ_MALA, PANEL_X + 84, y + 16, procesory ? buf : "", k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, "Wykorzystanie") + 10, y + 16, procesory ? buf : "",
+             k1_kolor(m->tekst3, 255), 0);
     wykres(o, m, PANEL_X, y + 26, PANEL_W, WYKRES_H, cpu, probek);
     zmienna(PANEL_X + 260, y, PANEL_W - 260, 22, "Procesor teraz"); /* 0.10.2 step 3: the numbers and charts change */
     zmienna(PANEL_X, y + 24, PANEL_W, WYKRES_H + 4, "Wykres procesora");
@@ -172,8 +186,9 @@ void rysuj_pamiec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
     char buf[64];
     pamiec_opis(buf, sizeof buf);
-    naglowek(o, m, y, "Pamięć", pam_calk > 0 ? buf : "");
-    k1_tekst(o, K1_CZ_MALA, PANEL_X + 84, y + 16, "ostatnia minuta", k1_kolor(m->tekst3, 255), 0);
+    naglowek(o, m, y, "W użyciu", pam_calk > 0 ? buf : "");
+    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, "W użyciu") + 10, y + 16, "ostatnia minuta",
+             k1_kolor(m->tekst3, 255), 0);
     wykres(o, m, PANEL_X, y + 26, PANEL_W, WYKRES_H, pam, probek);
     zmienna(PANEL_X + 200, y, PANEL_W - 200, 22, "Pamięć teraz");
     zmienna(PANEL_X, y + 24, PANEL_W, WYKRES_H + 4, "Wykres pamięci");
@@ -186,7 +201,7 @@ void rysuj_baterie(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     char a[24], buf[96];
     int32_t p = bat.procent < 0 ? 0 : bat.procent > 100 ? 100 : bat.procent;
     procent_tekst(a, sizeof a, bateria_promile());
-    naglowek(o, m, y, "Bateria", a);
+    naglowek(o, m, y, "Naładowanie", a);
     zmienna(PANEL_X + 120, y, PANEL_W - 120, 22, "Bateria teraz");
     y += 30;
     k1_zaokraglony(o, (float)PANEL_X, (float)y, (float)PANEL_W, 12, 6, k1_kolor(m->tekst, 22));

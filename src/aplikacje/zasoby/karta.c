@@ -125,8 +125,8 @@ void rysuj_karte(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     int32_t z = obciazenie[PROBKI - 1];
     k1_dziesietne(a, sizeof a, z);
     snprintf(buf, sizeof buf, "%s %%", a);
-    naglowek(o, m, y, "Obciążenie karty", probek && z >= 0 ? buf : "");
-    k1_tekst(o, K1_CZ_MALA, PANEL_X + 138, y + 16, "ostatnia minuta", k1_kolor(m->tekst3, 255), 0);
+    naglowek(o, m, y, "Obciążenie", probek && z >= 0 ? buf : "");
+    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, "Obciążenie") + 10, y + 16, "ostatnia minuta", k1_kolor(m->tekst3, 255), 0);
     zmienna(PANEL_X + 260, y, PANEL_W - 260, 22, "Obciążenie karty teraz");
     ramka_wykresu(o, m, PANEL_X, y + 26, PANEL_W, WYKRES_H);
     zmienna(PANEL_X, y + 24, PANEL_W, WYKRES_H + 4, "Wykres obciążenia karty");

@@ -234,6 +234,10 @@ static int zasoby(const struct k1_komunikat *k)
         return k->obiekt == 0 && w(k->a, 0, K1_SIEC_KIBS_MAKS) && w(k->b, 0, K1_SIEC_KIBS_MAKS) &&
                w(k->c, -1, K1_SIEC_PREDKOSC_MAKS) && w(k->d, 0, K1_SIEC_LACZE_MAKS) &&
                (k->c == 0) == (k->d == K1_SIEC_LACZE_BRAK) && k->e == 0;
+    case K1_KOM_ZASOBY_SPRZET: /* 0.24.1: vendor and device of the card and of the network card; 0 = unknown */
+        return k->obiekt == 0 && w(k->a, 0, 0xffff) && w(k->b, 0, 0xffff) && (k->a != 0 || k->b == 0) &&
+               w(k->c, 0, 0xffff) && w(k->d, 0, 0xffff) && w(k->e, 0, K1_SPRZET_SIEC_USB | K1_SPRZET_SIEC_WIFI) &&
+               (k->c != 0 || (k->d == 0 && k->e == 0));
     default: /* K1_KOM_ZASOBY_USLUGA */
         return k->obiekt >= 1 && k->obiekt <= K1_PROFIL_MAKS && w(k->a, 0, 1000) && k->b >= 0 && w(k->c, 0, 1) &&
                zera(k, 3);
@@ -273,6 +277,7 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
     case K1_KOM_ZASOBY_SYSTEM:
     case K1_KOM_ZASOBY_KARTA:
     case K1_KOM_ZASOBY_SIEC:
+    case K1_KOM_ZASOBY_SPRZET:
     case K1_KOM_ZASOBY_USLUGA:
         return kier == K1_KIER_OD_NADZORCY && zasoby(k);
     case K1_KOM_BATERIA_POMIAR:

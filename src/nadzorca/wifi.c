@@ -49,6 +49,13 @@ int wifi_karta_nr(void)
     return karta.nr != 0 && karta.stan == K1_WIFI_WLACZONE ? karta.nr : 0;
 }
 
+/* 0.24.1 (Zasoby): which device the Wi-Fi card is (PCI vendor:device or USB ids, *usb), 0 when there is none. */
+uint32_t wifi_karta_id(int *usb)
+{
+    *usb = karta.nr != 0 && karta.usb;
+    return karta.nr != 0 ? karta.id : 0;
+}
+
 int wifi_karta_mac(uint8_t mac[6])
 {
     char p[64], v[32];

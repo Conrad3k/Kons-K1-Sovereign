@@ -126,7 +126,7 @@ int main(void)
 {
     apl.tag = TAG;
     apl.numer = K1_APL_SKLEP;
-    apl.szer = 720;
+    apl.szer = 760;
     apl.wys = 520;
     apl.rysuj = rysuj;
     apl.wskaznik = wskaznik;

@@ -324,6 +324,28 @@ int siec_lacze(int *wifi)
     return k != NULL && k->predkosc > 0 ? k->predkosc : -1;
 }
 
+/* 0.24.1 (Zasoby): which device is K1's network card — the one K1 is connected through, else the Wi-Fi card, else the
+ * first wired one; its id (siec_identyfikuj), *flagi K1_SPRZET_SIEC_*; 0 when none is known. */
+uint32_t siec_karta_sieci(int *flagi)
+{
+    int usb = 0;
+    uint32_t id;
+    const struct karta *k = NULL;
+    *flagi = 0;
+    if (aktywna != 0 && !aktywna_wifi) {
+        k = karta_nr(aktywna);
+    } else if ((id = wifi_karta_id(&usb)) != 0) {
+        *flagi = K1_SPRZET_SIEC_WIFI | (usb ? K1_SPRZET_SIEC_USB : 0);
+        return id;
+    } else if (n_kart > 0) {
+        k = &karty[0];
+    }
+    if (k == NULL || k->id == 0)
+        return 0;
+    *flagi = k->usb ? K1_SPRZET_SIEC_USB : 0;
+    return k->id;
+}
+
 /* The state on the top bar; *od = connected since (k1_teraz), 0 when not connected. */
 int siec_stan(double *od)
 {

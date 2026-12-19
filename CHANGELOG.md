@@ -5,6 +5,37 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.24.1] BETA — 2026-12-19
+
+**Modele urządzeń w Zasobach i nowy wygląd Sklepu.** Każdy panel **Zasobów** zaczyna się wierszem tytułu z nazwą
+urządzenia, jak w menedżerze zadań Windowsa: **Procesor** — jego pełna nazwa, tak jak podaje ją sam procesor,
+**Pamięć** — ile jej jest, **Karta graficzna** i **Sieć** — model karty (np. „Intel HD Graphics 4000”, „MediaTek MT7922”). Karty, których K1 jeszcze nie zna z nazwy, pokazują producenta i numer urządzenia. Nagłówki w panelach są
+krótsze („Wykorzystanie”, „W użyciu”, „Ruch”, „Obciążenie”). **Sklep** ma nowy wygląd: z lewej lista aplikacji (ikona,
+nazwa, stan), z prawej karta wybranej aplikacji — duża ikona i nazwa, przycisk zawsze w tym samym miejscu, pola
+„Rozmiar”, „Pamięć na start” i „Po zamknięciu”, opis oraz dwie kolumny: co aplikacja **może używać** i czego **nigdy nie
+dostanie**. Pusty Sklep (bez internetu) pokazuje wyśrodkowaną informację.
+
+Opis w K1: Zasoby pokazują modele procesora, pamięci i kart. Nowy wygląd Sklepu.
+
+### Dodane
+- **Modele urządzeń w Zasobach** (`src/aplikacje/zasoby/urzadzenia.c`, `modele.c` — czyste, `test_modele`): nazwa
+  procesora z CPUID (`__get_cpuid` 0x80000002–4, bez pliku; „(R)”, „(TM)”, znaki spoza ASCII i podwójne spacje usunięte),
+  nazwy kart z tabeli `K1_MODELE` (nazwy z bazy pci.ids: karty X230, IdeaPada, Zephyrusa, QEMU i kilka częstych), inaczej
+  producent z `K1_PRODUCENCI` i numer urządzenia; karta USB — „Karta USB …”. Wiersz tytułu panelu (`tytul_panelu`) z modelem
+  jako miejsce zmienne w opisie ekranu.
+- **Komunikat `ZASOBY_SPRZET`** (typ 275, nadzorca → Zasoby co sekundę): numery PCI karty graficznej mierzonej przez
+  `ZASOBY_KARTA` (`karta_model`, `karta_pomiar.c`) i karty sieciowej (`siec_karta_sieci`: z adresem przez kabel, inaczej
+  Wi-Fi, inaczej pierwsza; `wifi_karta_id`), bity USB i Wi-Fi. Same numery — nazwy zna tylko okno. Sprawdzanie pole po polu
+  w `k1_kom_nadzorca.c`, przypadki w `test_komunikat_zasoby.c`; log Zasobów przy zmianie: „urządzenia: karta …, sieć …”
+  (sprawdza `test-m4`).
+
+### Zmienione
+- **Okno Sklepu** 760 × 520 (było 720 × 520): lista aplikacji zamiast kafelków, karta aplikacji z polami faktów
+  i uprawnieniami (`src/aplikacje/sklep/karta.c` nowy, `widok.c` przepisany, układ w stałych `sklep.h`). Nazwy elementów dla
+  testów bez zmian.
+- **Zasoby**: wiersz tytułu nad każdym panelem, usług najwyżej 10 wierszy (okno dalej 788 × 500).
+- Zrzuty wzorcowe Zasobów i Sklepu — nowe (przyjęte przez właściciela 2026-12-19).
+
 ## [0.24.0] BETA — 2026-12-18
 
 **Zasoby z plakietkami i poprawki zgłoszonych błędów.** **Zasoby** mają po lewej kolumnę plakietek: **Procesor**,

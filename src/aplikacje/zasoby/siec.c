@@ -95,8 +95,9 @@ void rysuj_siec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     int32_t s = skala();
     predkosc(a, sizeof a, probek ? pobieranie[PROBKI - 1] : 0);
     predkosc(b, sizeof b, probek ? wysylanie[PROBKI - 1] : 0);
-    naglowek(o, m, y, "Sieć", "");
-    k1_tekst(o, K1_CZ_MALA, PANEL_X + 48, y + 16, "ostatnia minuta", k1_kolor(m->tekst3, 255), 0);
+    naglowek(o, m, y, "Ruch", "");
+    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, "Ruch") + 10, y + 16, "ostatnia minuta",
+             k1_kolor(m->tekst3, 255), 0);
     snprintf(buf, sizeof buf, "pobieranie %s", a);
     legenda(o, m, PANEL_X, y + 39, m->akcent, buf);
     snprintf(buf, sizeof buf, "wysyłanie %s", b);

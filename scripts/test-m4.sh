@@ -801,6 +801,12 @@ sprawdz("Zasoby: uruchomione z dolnego paska, dane od nadzorcy (procesor, pamię
         dane.group(0) if dane else "brak danych")
 sprawdz("Zasoby: wiersz baterii (QEMU bez baterii: zasilanie z sieci)",
         czekaj(r"K1-ZASOBY: bateria: Brak baterii, zasilanie z sieci", czas=10))
+# 0.24.1: which devices — numbers from nadzorca (QEMU: its graphics card; this machine has no network card, -nic none),
+# names in Zasoby
+ur = czekaj(r"K1-ZASOBY: urządzenia: karta ([0-9a-f]{4}):([0-9a-f]{4}), sieć ([0-9a-f]{4}):([0-9a-f]{4}) \((\d)\)", czas=10)
+sprawdz("Zasoby: urządzenia od nadzorcy (karta graficzna QEMU, bez karty sieciowej)",
+        ur and ur.group(1) != "0000" and ur.group(3) == "0000" and ur.group(4) == "0000" and ur.group(5) == "0",
+        ur.group(0) if ur else "brak")
 if zs:
     # 0.24.0: a badge per resource — the panel "Pamięć": its chart, a line in the accent colour (the dark theme), a sample a
     # second; about 7 samples are ≈ 50 px at the right edge — every column counts, the line is flat and thin

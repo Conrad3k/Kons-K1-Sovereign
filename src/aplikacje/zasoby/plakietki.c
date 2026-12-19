@@ -1,6 +1,7 @@
 /* K1 Zasoby — the column of badges (0.24.0, the owner's wish of 2026-12-18): one badge per resource with only its percent;
  * the chosen badge says a line more (the cores, the memory, the link, the clock, the battery's state) and its panel is
- * drawn beside the column. A new resource is a row of K1_PLAKIETKI. Part of Zasoby (zasoby.h). */
+ * drawn beside the column, under its title row with the device's name (0.24.1). A new resource is a row of K1_PLAKIETKI.
+ * Part of Zasoby (zasoby.h). */
 #include <stdio.h>
 
 #include "k1_opis_klient.h"
@@ -13,13 +14,14 @@ static const struct plakietka {
     int (*widoczna)(void);
     int32_t (*promile)(void); /* the badge's percent, -1 unknown */
     void (*opis)(char *buf, size_t n);
+    void (*model)(char *buf, size_t n); /* 0.24.1: the device's name in the panel's title row, "" none */
     void (*panel)(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 } K1_PLAKIETKI[] = {
-    { "Procesor", zawsze, procesor_promile, procesor_opis, rysuj_procesor },
-    { "Pamięć", zawsze, pamiec_promile, pamiec_opis, rysuj_pamiec },
-    { "Sieć", zawsze, siec_promile, siec_opis, rysuj_siec },
-    { "Karta graficzna", zawsze, karta_promile, karta_opis, rysuj_karte },
-    { "Bateria", bateria_jest, bateria_promile, bateria_opis, rysuj_baterie },
+    { "Procesor", zawsze, procesor_promile, procesor_opis, procesor_model, rysuj_procesor },
+    { "Pamięć", zawsze, pamiec_promile, pamiec_opis, pamiec_model, rysuj_pamiec },
+    { "Sieć", zawsze, siec_promile, siec_opis, siec_model, rysuj_siec },
+    { "Karta graficzna", zawsze, karta_promile, karta_opis, karta_model, rysuj_karte },
+    { "Bateria", bateria_jest, bateria_promile, bateria_opis, bateria_model, rysuj_baterie },
 };
 #define N_PLAKIETEK ((int)(sizeof K1_PLAKIETKI / sizeof K1_PLAKIETKI[0]))
 
@@ -98,5 +100,9 @@ void rysuj_plakietki(struct k1_obraz *o, const struct k1_motyw *m, int wybrana, 
 
 void rysuj_panel(struct k1_obraz *o, const struct k1_motyw *m, int wybrana)
 {
-    K1_PLAKIETKI[wybrana].panel(o, m, GORA);
+    const struct plakietka *p = &K1_PLAKIETKI[wybrana];
+    char model[96];
+    p->model(model, sizeof model);
+    tytul_panelu(o, m, GORA, p->nazwa, model);
+    p->panel(o, m, GORA + TYTUL_H);
 }

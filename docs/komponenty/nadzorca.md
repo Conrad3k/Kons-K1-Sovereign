@@ -319,6 +319,10 @@ okna zapisu `k1-okno` nad dyskiem testu (numer seryjny „k1test”: części LB
   bez `lo` (ruch stref idzie gniazdami nadzorcy, więc też jest liczony) → KiB/s (czyste `k1_siec_pomiar.h`, licznik cofnięty
   = 0), łącze, przez które K1 ma adres (`siec_lacze`, `siec.c`): kabel — `speed` z sysfs, Wi-Fi — prędkość nadawania do
   punktu dostępu z nl80211 (`NL80211_CMD_GET_STATION`, `wifi_nl_predkosc`). Same liczby: bez nazw kart i adresów.
+  Od 0.24.1 (`raport_sprzetu`, `zasoby_siec.c`) także `ZASOBY_SPRZET` co sekundę: numery PCI (`device/vendor`, `device/device`
+  z sysfs) karty graficznej, którą mierzy `ZASOBY_KARTA` (`karta_model`, `karta_pomiar.c`), i karty sieciowej — tej z adresem
+  przez kabel, inaczej karty Wi-Fi, inaczej pierwszej (`siec_karta_sieci`, `wifi_karta_id`); bity: karta na USB, Wi-Fi.
+  Same numery — nazwę modelu zna tylko okno Zasobów.
 - Logi usług: wiersz oczyszczany przez `k1_log_oczysc` (znaki sterujące C0/DEL/C1, błędne UTF-8 → `?`),
   sprawdzany prefiks usługi, limit 20 wierszy/s.
 - Zakończenie usługi → wpis w logu (kod 159 = zabronione wywołanie systemowe) → restart po

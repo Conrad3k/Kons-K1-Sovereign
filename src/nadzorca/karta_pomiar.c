@@ -97,6 +97,29 @@ static void karta_amd(int32_t *obciazenie, uint64_t *akt, uint64_t *rp0)
     }
 }
 
+/* A hex number 0..0xffff of the card's device directory ("vendor", "device"); -1 when unreadable. */
+static long liczba16(int nr, const char *plik)
+{
+    char s[96], b[16], *k;
+    ssize_t n;
+    long x;
+    snprintf(s, sizeof s, SYS "/class/drm/card%d/device/%s", nr, plik);
+    n = k1_czytaj_plik(AT_FDCWD, s, b, sizeof b - 1);
+    if (n <= 0)
+        return -1;
+    b[n] = '\0';
+    x = strtol(b, &k, 16);
+    return k != b && x >= 0 && x <= 0xffff ? x : -1;
+}
+
+/* 0.24.1: which device the card measured is (Zasoby name it), vendor << 16 | device; 0 unknown. */
+uint32_t karta_model(void)
+{
+    int nr = mierzona();
+    long v = nr >= 0 ? liczba16(nr, "vendor") : -1, d = nr >= 0 ? liczba16(nr, "device") : -1;
+    return v > 0 && d >= 0 ? (uint32_t)v << 16 | (uint32_t)d : 0;
+}
+
 /* ZASOBY_KARTA to Zasoby (its channel `kanal`). */
 void raport_karty(int kanal)
 {
