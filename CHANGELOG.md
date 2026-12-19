@@ -5,6 +5,20 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.24.3] — 2026-12-19
+
+**Przeniesienie z Bety (`0.24.2 BETA`): Zasoby z plakietkami i nazwami urządzeń, nowy Sklep, dźwięk i filmy na laptopach
+z kartą AMD.** Wydanie gałęzi Głównej z wersją `0.24.2 BETA`, sprawdzoną przez właściciela na sprzęcie. **Zasoby** mają
+plakietki Procesor, Pamięć, Sieć, Karta graficzna i Bateria — każda z procentem wykorzystania, wybrana z wykresem
+i szczegółami — a w panelach nazwy urządzeń (procesor, ilość pamięci, model karty sieciowej). Przy dwóch kartach graficznych
+są dwie plakietki, a nazwy kart pochodzą z tabel libdrm i Mesy (np. „AMD Radeon 680M”, „AMD Radeon RX 6700S”). **Sklep**
+ma nowy wygląd: lista aplikacji i karta aplikacji. **Dźwięk** wraca sam, gdy karta dźwiękowa utknie albo nie odpowie przy
+starcie. **Filmy kartą AMD** w przeglądarce, bez fałszywego „resetu karty”; przeglądarka z filmem nie zamyka się przy
+zmianie rozmiaru okna. Szczegóły techniczne — wpisy `0.24.0 BETA`–`0.24.2 BETA` niżej. Formaty danych w skarbcu, na dysku
+i w sieci bez zmian.
+
+Opis w K1: Zasoby: plakietki i nazwy urządzeń, obie karty graficzne. Nowy wygląd Sklepu. Dźwięk wraca sam po błędzie karty. Filmy kartą AMD.
+
 ## [0.24.2] BETA — 2026-12-19
 
 **Poprawki Bety z Zephyrusa: dźwięk, filmy i obie karty graficzne w Zasobach.** **Dźwięk** wraca sam, gdy karta
