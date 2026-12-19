@@ -170,6 +170,9 @@ int32_t amd_zgloszenie(uint32_t g, const uint8_t *p)
         return amd_blad_asynchroniczny(g, "zgłoszenie z obcym kontekstem", EINVAL), -EINVAL;
     n = kawalki(g, p, kaw, wsk, &l, &plot);
     ret = n < 0 ? n : zglos(g, &s, kaw, wsk, (uint32_t)n);
+    for (int i = 0; ret == 0 && i < n; i++) /* 0.24.4: each IB by its engine, for the log (praca.c) */
+        if (kaw[i].chunk_id == AMDGPU_CHUNK_ID_IB)
+            praca_amd(((const struct drm_amdgpu_cs_chunk_ib *)(uintptr_t)kaw[i].chunk_data)->ip_type);
     if (ret == -ECANCELED && amd_winny(g, s.ctx_id))
         zawieszona = 1; /* T15, S39: this zone's context hung the card */
     if (ret != 0)

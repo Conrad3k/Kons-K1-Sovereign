@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE (0.10.9 krok 5: usługa, format próśb mostu, pytanie przy starcie, linia w Ustawieniach; krok 6: konteksty gościa, pośrednik strefy uruchamiany z jej VMM-em przy włączonym przełączniku, strona strefy — `docs/komponenty/strefa.md`, „Szybka grafika”); PRZETESTOWANE na hoście (`test_posrednik`, `fuzz_posrednik`, `test_gpu_most`, `fuzz_gpu_most`), w systemie w QEMU (`t_posrednik`: silnik testowy, prośby i odpowiedzi, złośliwe prośby, drugi kontekst gościa, pamięć, zawieszenie) i z wnętrza strefy próbnej (`test-strefa.sh`, tryby 16 i 17). Praca na prawdziwej karcie Intela (Firefox rysuje kartą) — do sprawdzenia przez właściciela na IdeaPadzie (QEMU nie udaje karty Intela). 0.14.8 krok 5: karty AMD (rodzina amdgpu) — ZAIMPLEMENTOWANE, PRZETESTOWANE na hoście (`test_posrednik_amd`, `fuzz_posrednik_amd`, `test_karty`, `test_gpu_most`); na Radeonie sprawdza właściciel (Zephyrus) |
-| **Pliki** | `src/posrednik/main.c` (kanał, okno, pamięć wspólna, udostępnianie i zwalnianie buforów), `wysylka.c` (kolejka do klienta, 0.16.5), `prosby.c` (prośby mostu: kopia, sprawdzenie, wykonanie, odpowiedzi), `plot.c` (płoty: kiedy karta skończyła paczkę pracy, zawieszenie), `karta.c` (karta przez węzeł render; co umie karta), `testowy.c` (silnik testowy: karty nie ma), `amd.c` + `amd_cs.c` (rodzina amdgpu, 0.14.8), `posrednik.h` (tabela rodzin: `struct rodzina`); `src/wspolne/k1_posrednik.{h,c}` (format próśb, tabele `K1_POSR_PROSBY` i `K1_POSR_IOCTLE`, sprawdzanie pole po polu, tabela buforów), `k1_posr_amd.{h,c}` (prośby amdgpu, sprawdzanie pole po polu), `k1_karty.{h,c}` (`K1_RODZINY_KART`, `k1_karta_grafiki`), `k1_kom_posrednik.c` (komunikaty); `src/nadzorca/posrednik.c` (pytanie przy starcie, pośrednik strefy), `karta.c` (węzeł render — wspólne z dekoderem filmów), `profile.c` (`KLATKA_POSREDNIK`); Ustawienia `przegladarka.c` (linia o szybkiej grafice) |
+| **Pliki** | `src/posrednik/main.c` (kanał, okno, pamięć wspólna, udostępnianie i zwalnianie buforów), `wysylka.c` (kolejka do klienta, 0.16.5), `prosby.c` (prośby mostu: kopia, sprawdzenie, wykonanie, odpowiedzi), `plot.c` (płoty: kiedy karta skończyła paczkę pracy, zawieszenie), `karta.c` (karta przez węzeł render; co umie karta), `testowy.c` (silnik testowy: karty nie ma), `amd.c` + `amd_cs.c` (rodzina amdgpu, 0.14.8), `praca.c` (praca karty w logu według silnika, 0.24.4), `posrednik.h` (tabela rodzin: `struct rodzina`); `src/wspolne/k1_posrednik.{h,c}` (format próśb, tabele `K1_POSR_PROSBY` i `K1_POSR_IOCTLE`, sprawdzanie pole po polu, tabela buforów), `k1_posr_amd.{h,c}` (prośby amdgpu, sprawdzanie pole po polu), `k1_karty.{h,c}` (`K1_RODZINY_KART`, `k1_karta_grafiki`), `k1_kom_posrednik.c` (komunikaty); `src/nadzorca/posrednik.c` (pytanie przy starcie, pośrednik strefy), `karta.c` (węzeł render — wspólne z dekoderem filmów), `profile.c` (`KLATKA_POSREDNIK`); Ustawienia `przegladarka.c` (linia o szybkiej grafice) |
 | **Przewodnik po całości** | `docs/komponenty/szybka-grafika.md` — od Firefoksa w strefie do płaszczyzny ekranu |
 | **Decyzje** | ADR 0049 (pkt 2, 7; plan 0.10.9 T10–T15, S36–S41, S44), ADR 0079 (karty AMD; plan 0.14.8 T12, T13) |
 
@@ -233,8 +233,13 @@ nigdy dla sesji przeglądarki: niczego nie rysuje, więc i tak nie zastąpiłby 
 ## Pomiar (0.10.11 krok 1)
 Od 0.10.11 krok 2 (ADR 0051) dma-buf bufora (`POSR_BUFOR`) VMM bierze też, gdy strefa pokaże bufor jako swój wyświetlacz
 (`SET_SCANOUT_BLOB`) — i podaje go ekranowi K1 (nigdy strefie); pośrednik nie robi nic nowego. VMM mierzy każdą prośbę mostu (`POSR_PROSBY`) tam i z powrotem i liczy rodzaje mapowań buforów (`POSR_DMABUF` a: WB,
-UC, WC) — wiersz `pomiar VMM` co 10 s (`docs/komponenty/strefa.md`, „Pomiar drogi obrazu”). Pośrednik sam nic nie loguje
-więcej.
+UC, WC) — wiersz `pomiar VMM` co 10 s (`docs/komponenty/strefa.md`, „Pomiar drogi obrazu”).
+
+**Praca karty (0.24.4, #45, #68; `praca.c`):** pośrednik liczy zgłoszenia do karty według jej silnika — tabela `rodzaje`
+(grafika, obliczenia, kopiowanie, filmy; amdgpu po `ip_type` każdego IB: VCN_DEC i — od VCN 4, kolejka wspólna — VCN_ENC to
+filmy; i915 — każdy batch to grafika). Póki strefa coś zleca, co 10 s wiersz `praca karty w ostatnich N s (zgłoszeń): …`,
+na końcu `praca karty razem (zgłoszeń): …`; strefa bez pracy nie loguje nic. Same liczby (niezmiennik 8). Po tym na
+sprzęcie widać, czy karta rysuje strony i rozpakowuje filmy strefy (`docs/komponenty/szybka-grafika.md`, „Diagnostyka”).
 
 ## Testy
 | Test | Rodzaj |

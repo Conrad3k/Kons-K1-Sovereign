@@ -302,9 +302,11 @@ static int32_t execbuffer(const uint8_t *p)
     x.batch_start_offset = e.batch_start_offset, x.batch_len = e.batch_len;
     x.flags = e.flags | I915_EXEC_FENCE_OUT, x.rsvd1 = e.context_id;
     ret = silnik->ioctl(DRM_IOCTL_I915_GEM_EXECBUFFER2_WR, &x);
-    if (ret == 0)
+    if (ret == 0) {
         plot_nowy(posr_biezacy, 1 + (uint32_t)(e.flags & I915_EXEC_RING_MASK), (int)(int32_t)(x.rsvd2 >> 32),
                   (uint32_t)e.context_id);
+        praca_dodaj(POSR_PRACA_GRAFIKA); /* 0.24.4: counted for the log (praca.c) */
+    }
     if (ret == EIO) { /* T15, S39: the context was banned after it hung the card — fast graphics of this zone ends */
         ban(posr_biezacy, (uint32_t)e.context_id);
         zawieszona = 1;
