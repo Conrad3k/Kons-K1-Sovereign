@@ -63,11 +63,15 @@ Kody klawiszy nigdy nie trafiają do logu: gosc loguje tylko liczniki.
   urządzenia virtio-mmio, `console=hvc0 root=/dev/vda ro rootfstype=squashfs init=/init reboot=k panic=-1 k1.tryb=N`.
 - **Procesory:** wątek na procesor; CPUID od KVM z identyfikatorem APIC, bitem „hiperwizor” i bez LA57 (ADR 0042 T10).
   Liczba z wiersza `K1_STREFY` to najwięcej, ile strefa dostaje — od 0.11.2 nigdy więcej, niż ma komputer
-  (`KVM_CAP_NR_VCPUS`: procesory włączone w K1); sesje przeglądarki mają w wierszu od 0.11.3 `K1_STREFA_PROCESORY_MAKS`
-  (254 — wszystkie procesory komputera; 0.11.2: 4, do 0.11.1: 2). 254, bo tablica MP daje procesorowi 8-bitowy
+  (`KVM_CAP_NR_VCPUS`: procesory włączone w K1); sesje przeglądarki mają w wierszu od 0.24.4 (#45) 8 procesorów, Discord 4
+  (0.11.3–0.24.3: `K1_STREFA_PROCESORY_MAKS` — wszystkie procesory komputera, na Zephyrusie 16; każdy bezczynny procesor
+  strefy to jeszcze jeden wątek do budzenia i więcej przerwań między procesorami przy tej samej pracy; 0.11.2: 4, do
+  0.11.1: 2). Górna granica wiersza to `K1_STREFA_PROCESORY_MAKS` = 254, bo tablica MP daje procesorowi 8-bitowy
   identyfikator APIC (255 = wszystkie, jeden bierze I/O APIC); tablica od 0.11.3 pod `ST_MP_TABELA` (0x9e000), wskaźnik
   `_MP_` dalej w ostatnim KiB pamięci podstawowej. CPUID od 0.11.3 z bitem TSC-deadline (`KVM_CAP_TSC_DEADLINE_TIMER`,
-  poza emulacją QEMU).
+  poza emulacją QEMU). **Bez czekania czynnego** (0.24.4, #45): bezczynny procesor strefy od razu zasypia (HLT) — VMM
+  ustawia maszynie `KVM_CAP_HALT_POLL` = 0 (KVM nie kręci się za nią do 200 µs), a gość nie ma już `cpuidle_haltpoll`
+  (0.11.3–0.24.3 kręcił się do 50 µs przed każdym HLT).
 - **Przerwania:** w jądrze (`KVM_CREATE_IRQCHIP`, `KVM_CREATE_PIT2`), irqfd na urządzenie (linie 5…11).
 - **Powiadomienia kolejek** (0.11.2, `powiadomienia.c`): zapis gościa „kolejka N” do `QueueNotify` nie wychodzi z KVM —
   KVM sam sygnalizuje eventfd tej kolejki (`KVM_IOEVENTFD` z `datamatch`), procesor wraca od razu do gościa, a wątek
@@ -356,7 +360,7 @@ przeglądarki — od 0.10.9 krok 4 poza rdzeniem (ADR 0050): w miejscu A/B zaraz
 tylko jego skrót `/rdzen/strefy/przegladarka.skrot`; nadzorca (`obraz_strefy.c`) zakłada dm-verity i daje VMM-owi
 urządzenie jako fd 6 (VMM bierze rozmiar przez `lseek`); w testach QEMU z rdzeniem na `/dev/vda` obraz to drugi dysk
 virtio (`scripts/uruchom-qemu.sh`, `--obraz-strefy`); 1536 MiB na start (od 0.10.1 górna granica: pamięć komputera minus rezerwa K1, balon —
-ADR 0044), wszystkie procesory komputera do `K1_STREFA_PROCESORY_MAKS` = 254 (0.11.3; 0.11.2: 4, do 0.11.1: 2; w emulacji QEMU — 1, i od 0.10.5 krok 7 gość z `highres=off`: jądro strefy 7.x odracza przestawianie zegara (`HRTIMER_REARM_DEFERRED`) i pod emulowanym SVM bezczynny gość widział klawisz po minucie; z KVM na prawdziwym procesorze bez zmian); Ogólna i Bank pamiętają (krok 5), Prywatna zapomina.
+ADR 0044), 8 procesorów (0.24.4, #45; 0.11.3–0.24.3 wszystkie procesory komputera do `K1_STREFA_PROCESORY_MAKS` = 254, 0.11.2: 4, do 0.11.1: 2; w emulacji QEMU — 1, i od 0.10.5 krok 7 gość z `highres=off`: jądro strefy 7.x odracza przestawianie zegara (`HRTIMER_REARM_DEFERRED`) i pod emulowanym SVM bezczynny gość widział klawisz po minucie; z KVM na prawdziwym procesorze bez zmian); Ogólna i Bank pamiętają (krok 5), Prywatna zapomina.
 - **Obraz** (`scripts/zbuduj-strefe.sh`; od 0.14.0 krok 1 obraz bazowy `strefy/baza.txt` + warstwa `strefy/przegladarka.txt`, oba w miejscu A/B — ADR 0066): pakiety Debiana 13 z tabel (wersje i sumy;
   odświeżenie `scripts/odswiez-strefe.py` — podpisy Debiana sprawdzane kluczami z `strefy/klucze/`), rozpakowane bez
   skryptów pakietów, bez powłoki; nasze: `/init` (`gosc`), `/usr/lib/k1/kompozytor`, `/usr/lib/k1/przekaznik`, mapa
