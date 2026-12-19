@@ -236,8 +236,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           for f in build/testy/*.log; do
             [ -f "$f" ] || continue
-            echo "::group::$f (bez wierszy kursora, ostatnie 300)"
-            grep -av "K1-EKRAN: kursor" "$f" | tail -n 300
+            echo "::group::$f (bez wierszy kursora i pomiarów co 10 s, ostatnie 300)"
+            grep -av -E "K1-EKRAN: kursor|K1-EKRAN: pomiar |K1-STREFA: liczniki: " "$f" | tail -n 300
             echo "::endgroup::"
           done
           # once more at the very end: the end of a long log is what one reads first (and all the API returns)

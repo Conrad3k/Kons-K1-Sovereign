@@ -5,7 +5,9 @@ testu. Każdy mechanizm bezpieczeństwa ma test negatywny (co ma się NIE udać)
 
 Ten plik opisuje, **co** sprawdza każda warstwa i każdy skrypt — krótko. Każde pojedyncze sprawdzenie ma w skrypcie
 opis, który test wypisuje (`[OK]`/`[BŁĄD]` + opis); pełna lista jest więc w wyniku testu (CI: podsumowanie zadania,
-artefakt `k1-<wersja>-logi` przebiegu PR-a). Dawne tabele kroków 0.5–0.10.0 i zamknięte plany wersji —
+artefakt `k1-<wersja>-logi` przebiegu PR-a). Pod niezaliczonym sprawdzeniem `sprawdz` wypisuje 12 ostatnich wierszy K1, a CI
+pokazuje w konsoli 300 ostatnich wierszy logu każdego testu — jedno i drugie bez wierszy, które przychodzą co 10 s bez względu
+na to, co się dzieje (pomiar ekranu, liczniki strefy; od 0.24.4): czekanie do limitu zostawiało w nich tylko pomiary. Dawne tabele kroków 0.5–0.10.0 i zamknięte plany wersji —
 w poprzednim repozytorium projektu (Conrad3k/Kons-OS).
 
 ## Jak uruchomić

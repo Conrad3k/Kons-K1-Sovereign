@@ -175,6 +175,23 @@ static int czekaj_wyslij(uint32_t nr, uint32_t *wynik)
     return 0;
 }
 
+/* ZGLOS of file nr and its first `ile` bytes (at most 64) in one write: the VMM reads both frames at once, so the
+ * bytes always come before any WYSLIJ. Two writes let K1's consent (the test program says "Zapisz" at once) slip in
+ * between them on a loaded machine, and the bytes were then allowed (a flaky test-pobrane). */
+static int zglos_z_bajtami(uint32_t nr, const char *nazwa, uint64_t rozmiar, uint32_t ile)
+{
+    uint8_t d[64];
+    struct k1_ps_ramka z = { .typ = K1_PS_ZGLOS, .nr = nr, .rozmiar = rozmiar, .nl = (uint8_t)strlen(nazwa) };
+    struct k1_ps_ramka r = { .typ = K1_PS_DANE, .nr = nr, .dane = d, .dl = ile < sizeof d ? ile : (uint32_t)sizeof d };
+    size_t n, m;
+    memcpy(z.nazwa, nazwa, z.nl);
+    for (uint32_t i = 0; i < r.dl; i++)
+        d[i] = pobrane_wzor(i);
+    n = k1_ps_zapisz(&z, 1, b, sizeof b);
+    m = n > 0 ? k1_ps_zapisz(&r, 1, b + n, sizeof b - n) : 0;
+    return m > 0 ? pisz(b, n + m) : -1;
+}
+
 static void zalew(void)
 {
     struct k1_ps_ramka r;
@@ -197,7 +214,7 @@ static void pobranie_zle(void)
 {
     static const uint8_t zla[12] = { 9, 0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 0 };
     uint32_t w;
-    if (polacz() == 0 && zglos(1, "a.bin", 100) == 0 && bajty(1, 0, 50) == 0)
+    if (polacz() == 0 && zglos_z_bajtami(1, "a.bin", 100, 50) == 0)
         zamknieta("bajty bez zgody");
     if (polacz() == 0 && zglos(2, "b.bin", 100) == 0 && czekaj_wyslij(2, &w) && bajty(2, 0, 200) == 0)
         zamknieta("więcej niż rozmiar");
