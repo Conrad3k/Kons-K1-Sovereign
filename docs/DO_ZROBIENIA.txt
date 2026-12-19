@@ -64,9 +64,10 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.24.2: poprawki Bety na Zephyrusie — dźwięk, filmy, dwie karty w Zasobach (plan: docs/PLAN-0.24.2.txt)
 ----------------------------------------------------------------------------------------------------------------
-    [ ] krok 1 — strażnik karty dźwiękowej; pośrednik AMD bez fałszywego resetu karty; Zasoby: każda karta graficzna
-        (`ZASOBY_KARTY`, `ZASOBY_KARTA_INNA`), nazwy z libdrm i Mesy  [w toku: Claude, gałąź claude/nice-davinci-ufzg0q]
-    [ ] krok 2 — wydanie 0.24.2 BETA
+    [x] krok 1 — strażnik karty dźwiękowej; pośrednik AMD bez fałszywego resetu karty; Zasoby: każda karta graficzna
+        (`ZASOBY_KARTY`, `ZASOBY_KARTA_INNA`), nazwy z libdrm i Mesy
+    [x] krok 2 — wydanie 0.24.2 BETA (2026-12-19, PR #93); na Zephyrusie do sprawdzenia: dźwięk przy starcie, filmy
+        na YouTube, Zasoby — „AMD Radeon 680M” i „AMD Radeon RX 6700S”
     0.24.1 BETA (2026-12-19, PR #91): na sprzęcie do sprawdzenia — nazwy procesora i kart w Zasobach (X230, IdeaPad),
         Sklep z Discordem
     0.24.0 BETA (2026-12-19, PR #89): na Zephyrusie do sprawdzenia — filmy kartą AMD (#68), zmiana rozmiaru okna
