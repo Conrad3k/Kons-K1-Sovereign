@@ -28,7 +28,7 @@ następna beta: `0.24.2 BETA` (ADR 0090), do Głównej — na słowo właścicie
     [x] krok 1 — całość zakresu: kod, testy (host — `test_modele`, `test_komunikat`; test-m1, test-m4, test-dzwiek;
         ręcznie QEMU z dwiema kartami — `-device secondary-vga`), dokumenty (dzwiek.md, posrednik.md, aplikacje.md,
         nadzorca.md, ZALEZNOSCI, ARCHITEKTURA)
-    [ ] krok 2 — wydanie `0.24.2 BETA`: CHANGELOG, PR do `beta` z etykietą `testy`, scalenie po zielonym CI
+    [x] krok 2 — wydanie `0.24.2 BETA`: CHANGELOG, PR do `beta` z etykietą `testy`, scalenie po zielonym CI
 
 3. Decyzje
     D1 (asystent): nazwy kart z tabel libdrm i Mesy w repozytorium bez zmian (same dane, MIT; sumy, generator, test
