@@ -1,9 +1,9 @@
 # Kons K1 Sovereign — zasady i przewodnik dla asystentów 
 
 Jedno źródło zasad i pełny przewodnik dla każdego asystenta pracującego w tym repo (Claude, Codex i inni).
-`CLAUDE.md` dołącza ten plik; inni asystenci czytają go bezpośrednio — wszyscy dostają więc te same instrukcje
+`CLAUDE.md` dołącza ten plik (bez osobnego ładowania skilla `kons-dev`); inni asystenci czytają go bezpośrednio — wszyscy dostają więc te same instrukcje
 co Claude, razem z pełną treścią skilla `kons-dev` (rozdziały 1–10 niżej). Zmieniasz zasadę albo przewodnik —
-zmieniaj ten plik (i utrzymuj `.claude/skills/kons-dev/SKILL.md` zgodny z nim).
+zmieniaj ten plik (i utrzymuj `.claude/skills/kons-dev/SKILL.md` zgodny z nim od rozdziału 1).
 
 ## Projekt
 Własny system operacyjny na jądrze Linux: nasz initramfs, init, nadzorca usług i grafika w C,
@@ -67,8 +67,8 @@ czerwone wydanie; od 0.25.0 tylko razem z nowym obrazem bazowym, z nową wersją
 robi po scaleniu workflow „Sklep — aplikacje” (`sklep.yml`).
 - Na start pracy sprawdź też otwarte PR-y robota (etykieta „robot”), Issue „robot” i ostatni bieg workflow „Robot”;
   Issue robota naprawiasz jak czerwone CI.
-- Przed scaleniem PR-a, który zmienia `VERSION`: zaktualizuj gałąź z `main` tuż przed scaleniem i sprawdź `VERSION` na
-  `main` — jeśli robot wydał w tym czasie wersję, nowa wersja bierze następny numer, a jej wpis w CHANGELOG idzie nad wpisem robota.
+- Przed scaleniem PR-a, który zmienia `VERSION`: zaktualizuj gałąź z `origin/beta` (dla Bety; `origin/main` dla `main` i robota) tuż przed scaleniem i sprawdź `VERSION` na
+  `origin/main` i `origin/beta` — jeśli robot albo Beta zajęły numer, nowa wersja bierze następny wolny, a jej wpis w CHANGELOG idzie nad nowszym wpisem.
   Nie scalaj w trakcie budowy wydania na `main`. Otwarty PR robota, który przeszkadza, możesz zamknąć — robot zrobi nowy
   następnego dnia.
 - Robot wydaje z `main` — każdy scalony krok planu trafia do laptopów z najbliższym wydaniem robota, przed wydaniem swojej
@@ -87,7 +87,7 @@ robi po scaleniu workflow „Sklep — aplikacje” (`sklep.yml`).
   `docs/DO_ZROBIENIA.txt`), zmienia ten, kto robi wydanie — inni dopisują swoje zmiany w opisie PR-a.
 - Repozytorium jest publiczne od początku (ADR 0040, 0085 — nigdy żadnych sekretów w repo; commity, PR-y i wydania
   rzeczowo, według konwencji z §9): po zakończeniu pracy i zielonych
-  testach scalaj PR do `beta` sam (squash, z wyraźnym opisem commita; do `main` tylko robot, przeniesienie do Głównej na słowo właściciela albo pilna poprawka na jego wyraźne słowo — ADR 0090). CI na `main` i `beta` tylko buduje i tworzy wydanie, gdy `VERSION` ma nową
+  testach scalaj PR do `beta` sam (squash, albo `--merge`, gdy gałąź ma commit scalenia z `origin/main`, z wyraźnym opisem commita; do `main` tylko robot, przeniesienie do Głównej na słowo właściciela albo pilna poprawka na jego wyraźne słowo — ADR 0090). CI na `main` i `beta` tylko buduje i tworzy wydanie, gdy `VERSION` ma nową
   wersję — bez testów (decyzja właściciela 2026-11-17: testy idą na PR-ze, przed scaleniem).
 
 ## Środowisko i testy

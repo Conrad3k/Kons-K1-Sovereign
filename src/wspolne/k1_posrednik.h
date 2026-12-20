@@ -195,7 +195,7 @@ uint64_t k1_posr_pamiec(uint64_t ram); /* RAM in bytes → the limit in bytes, w
 #define K1_POSR_SILNIKI_MAKS 8            /* engines of one context (I915_CONTEXT_PARAM_ENGINES) */
 #define K1_POSR_PIERSCIENIE 65            /* the timelines of fences: 0 (none) and 1 + the batch's engine 0..63 */
 #define K1_POSR_PLOTY_MAKS 256u           /* fences waiting at once */
-#define K1_POSR_GOSCIE 8                  /* guest contexts at once (processes of the zone with the card open) */
+#define K1_POSR_GOSCIE 16                 /* guest contexts at once (processes of the zone with the card open) */
 #define K1_POSR_ID_MAKS 256u              /* the card's context and address space numbers K1 follows (whose they are) */
 
 /* The values the checks know (i915_drm.h, Linux 7.3.5 — karta.c checks them). */

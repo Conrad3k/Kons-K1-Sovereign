@@ -285,36 +285,149 @@ void strefa_stan(const struct k1_komunikat *m)
     kontekst_okienko(&okno, "strefa", (k.szer_ekranu - K1_MENU_SZER_PYTANIE) / 2, k.wys_ekranu / 3, rozumiem);
 }
 
-/* 0.25.1: a session with fast graphics on still draws with the processor (STREFA_PROCESOR from nadzorca; the VMM's
- * rysowanie.c decided it, once in the zone's life): the window says so, with the reason's code and the numbers behind
- * it — the user can tell which part to look at (the log has the rest). */
-void strefa_procesor(const struct k1_komunikat *m)
+/* 0.25.1 (fixed 0.25.3): persistent okienko_wlasne (like pobranie.c) — fits KONT_SZER x KONT_WYS with room to spare so
+ * "Rozumiem" is never clipped, and comes back after clicks outside until the user dismisses it. */
+#define PROC_SZER 440
+#define PROC_WYS 296
+#define PROC_PAD 20
+#define PROC_PRZ_Y (PROC_WYS - 52)
+#define PROC_KOL 4
+_Static_assert(PROC_SZER <= KONT_SZER && PROC_WYS <= KONT_WYS, "okienko rysowania procesorem w panelu");
+
+static struct proc_wpis {
+    int strefa, powod, karty, pamieci;
+} proc_kol[PROC_KOL];
+static int proc_n, proc_hover = -1;
+
+static void proc_przycisk(struct k1_przycisk *p)
+{
+    p->etykieta = "Rozumiem";
+    p->w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p->etykieta) + 32;
+    p->h = 36;
+    p->x = PROC_SZER - PROC_PAD - p->w;
+    p->y = PROC_PRZ_Y;
+    p->styl = K1_PRZ_GLOWNY;
+}
+
+static int proc_zawin(struct k1_obraz *o, int32_t x, int32_t y, const char *t, uint32_t kolor, int32_t max_w, int32_t lim_y)
+{
+    const char *p = t;
+    while (*p && y <= lim_y) {
+        char linia[128];
+        size_t len = 0, ost_sp = 0;
+        while (p[len] != '\0' && len + 1 < sizeof linia) {
+            linia[len] = p[len];
+            linia[len + 1] = '\0';
+            if (p[len] == ' ')
+                ost_sp = len;
+            if (k1_tekst_szer(K1_CZ_MALA, linia) > max_w)
+                break;
+            len++;
+        }
+        if (p[len] != '\0' && ost_sp > 0)
+            len = ost_sp;
+        if (len == 0)
+            break;
+        memcpy(linia, p, len);
+        linia[len] = '\0';
+        k1_tekst(o, K1_CZ_MALA, x, y, linia, kolor, 0);
+        y += 18;
+        p += len;
+        while (*p == ' ')
+            p++;
+    }
+    return y;
+}
+
+static void proc_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y)
 {
     static const char *const powody[K1_STREFA_PROC_MAKS + 1] = {
-        [K1_STREFA_PROC_POSREDNIK] = "pośrednik grafiki się zakończył (jego awaria albo zawieszona karta). Otwórz sesję "
-                                     "ponownie.",
+        [K1_STREFA_PROC_POSREDNIK] = "pośrednik grafiki się zakończył (jego awaria albo zawieszona karta). Otwórz sesję ponownie.",
         [K1_STREFA_PROC_BEZ_KARTY] = "program w strefie ani razu nie otworzył karty graficznej.",
-        [K1_STREFA_PROC_ZAMKNELA] = "program w strefie przestał korzystać z karty graficznej w trakcie pracy (tak "
-                                    "przeglądarka przechodzi na procesor po błędzie karty).",
+        [K1_STREFA_PROC_ZAMKNELA] = "program w strefie przestał korzystać z karty graficznej w trakcie pracy.",
         [K1_STREFA_PROC_MIMO_KARTY] = "program w strefie ma kartę graficzną, ale obraz okna wypełnia sam.",
         [K1_STREFA_PROC_BEZ_MOSTU] = "karta graficzna nie dała tej sesji szybkiej grafiki przy starcie.",
     };
-    int apl = POZYCJA_STREFY(m->a);
-    struct k1_menu okno;
-    char t[96], n[64], p[200], l[96];
+    const struct proc_wpis *w = &proc_kol[0];
+    struct k1_przycisk p;
+    char t[96], n[64], opis[220], liczby[96];
+    int apl = POZYCJA_STREFY(w->strefa), ty = y + 60;
+    if (proc_n == 0)
+        return;
+    k1_cien(o, (float)x, (float)y, PROC_SZER, PROC_WYS, 16, 4, 16, 60);
+    k1_zaokraglony(o, (float)x, (float)y, PROC_SZER, PROC_WYS, 16, k1_kolor(m->tlo, m->panel_alfa));
+    k1_obrys(o, (float)x, (float)y, PROC_SZER, PROC_WYS, 16, 1.0f, k1_kolor(m->tekst, 22));
+    k1_kolo(o, (float)x + PROC_PAD + 5, (float)y + 29, 5, k1_kolor(k1_strefa(w->strefa)->kolor, 255));
     snprintf(t, sizeof t, "%s rysuje procesorem", nazwa_pozycji(apl, n, sizeof n));
-    snprintf(p, sizeof p, "Powód (kod %d, rysowanie.c): %s", (int)m->b, powody[m->b]);
-    snprintf(l, sizeof l, "W ostatnich 10 s: %d %s z karty, %d z pamięci.", (int)m->c,
-             k1_odmiana(m->c, "obraz", "obrazy", "obrazów"), (int)m->d);
-    k1_menu_zacznij(&okno, K1_MENU_SZER_PYTANIE);
-    k1_menu_tekst(&okno, t)->mocna = 1;
-    k1_menu_tekst(&okno, "Szybka grafika jest włączona, a obraz tej sesji i tak rysuje procesor. Strony i filmy "
-                         "zużywają przez to więcej prądu.");
-    k1_menu_tekst(&okno, p);
-    k1_menu_tekst(&okno, l);
-    k1_menu_tekst(&okno, "Raport z Ustawień → Informacje pomoże znaleźć przyczynę.");
-    k1_menu_kreska(&okno);
-    k1_menu_dodaj(&okno, "Rozumiem", K1_PO_OK, 0)->mocna = 1;
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PROC_PAD + 18, y + 34, t, k1_kolor(m->tekst, 255), PROC_SZER - 2 * PROC_PAD - 18);
+    ty = proc_zawin(o, x + PROC_PAD, ty, "Szybka grafika jest włączona, a obraz tej sesji i tak rysuje procesor. "
+                    "Strony i filmy zużywają przez to więcej prądu.", k1_kolor(m->tekst, 255),
+                    PROC_SZER - 2 * PROC_PAD, y + PROC_PRZ_Y - 24);
+    snprintf(opis, sizeof opis, "Powód (kod %d): %s", w->powod, powody[w->powod]);
+    ty = proc_zawin(o, x + PROC_PAD, ty + 8, opis, k1_kolor(m->tekst2, 255), PROC_SZER - 2 * PROC_PAD,
+                    y + PROC_PRZ_Y - 24);
+    snprintf(liczby, sizeof liczby, "W ostatnich 10 s: %d %s z karty, %d z pamięci.", w->karty,
+             k1_odmiana(w->karty, "obraz", "obrazy", "obrazów"), w->pamieci);
+    ty = proc_zawin(o, x + PROC_PAD, ty + 8, liczby, k1_kolor(m->tekst2, 255), PROC_SZER - 2 * PROC_PAD,
+                    y + PROC_PRZ_Y - 24);
+    proc_zawin(o, x + PROC_PAD, ty + 8, "Raport z Ustawień → Informacje pomoże znaleźć przyczynę.",
+               k1_kolor(m->tekst2, 255), PROC_SZER - 2 * PROC_PAD, y + PROC_PRZ_Y - 24);
+    k1_prostokat(o, x + 16, y + PROC_PRZ_Y - 12, PROC_SZER - 32, 1, k1_kolor(m->tekst, 22));
+    proc_przycisk(&p);
+    p.x += x, p.y += y;
+    k1_przycisk(o, m, &p, K1_CZ_TEKST_MOCNA, proc_hover == 0, 1);
+}
+
+static void proc_loguj(int32_t x, int32_t y)
+{
+    struct k1_przycisk p;
+    proc_przycisk(&p);
+    k1_log(TAG, "okienko (rysuje procesorem): strefa %d, powód %d; Rozumiem %d,%d", proc_kol[0].strefa,
+           proc_kol[0].powod, x + p.x + p.w / 2, y + p.y + p.h / 2);
+}
+
+static void proc_pokaz(void);
+
+static void proc_wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
+{
+    struct k1_przycisk p;
+    int w;
+    proc_przycisk(&p);
+    w = rodzaj == K1_WSK_WYJSCIE ? -1 : k1_przycisk_pod(&p, 1, x, y);
+    if (w != proc_hover) {
+        proc_hover = w;
+        kontekst.brudna = 1;
+    }
+    if (rodzaj != K1_WSK_PUSZCZENIE || przycisk != K1_PRZYCISK_LEWY || w < 0 || proc_n == 0)
+        return;
+    memmove(proc_kol, proc_kol + 1, (size_t)(proc_n - 1) * sizeof proc_kol[0]);
+    proc_n--;
+    proc_hover = -1;
+    kontekst_zamknij();
+    if (proc_n > 0)
+        proc_pokaz();
+}
+
+static const struct okienko_wlasne proc_okienko = { proc_rysuj, proc_loguj, proc_wskaznik, "Rysuje procesorem" };
+
+static void proc_pokaz(void)
+{
+    proc_hover = -1;
+    kontekst_wlasne(&proc_okienko, 0, (k.szer_ekranu - PROC_SZER) / 2, (k.wys_ekranu - PROC_WYS) / 3);
+}
+
+void strefa_procesor(const struct k1_komunikat *m)
+{
+    if (proc_n >= PROC_KOL)
+        return;
+    proc_kol[proc_n++] = (struct proc_wpis){ (int)m->a, (int)m->b, (int)m->c, (int)m->d };
     k1_log(TAG, "strefa %d rysuje procesorem (powód %d): okienko", (int)m->a, (int)m->b);
-    kontekst_okienko(&okno, "strefa", (k.szer_ekranu - K1_MENU_SZER_PYTANIE) / 2, k.wys_ekranu / 3, rozumiem);
+    if (proc_n == 1 && !kontekst_otwarte)
+        proc_pokaz();
+}
+
+void strefa_procesor_okresowe(void)
+{
+    if (proc_n > 0 && !kontekst_otwarte)
+        proc_pokaz();
 }

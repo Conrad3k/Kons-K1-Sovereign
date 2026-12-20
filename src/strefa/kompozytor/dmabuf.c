@@ -64,12 +64,19 @@ int dmabuf_dostepny(void)
     return dmabuf_wlaczony && otworz() == 0;
 }
 
+#define MOD_INVALID_HI 0x00ffffffu /* DRM_FORMAT_MOD_INVALID: implicit/default layout */
+#define MOD_INVALID_LO 0xffffffffu
+
 /* --- zwp_linux_dmabuf_v1 --- */
 static void d_przywiaz(struct obiekt *o)
 {
-    if (o->wersja < 4) { /* the old way (format, modifier events): our two formats, linear */
-        zdarzenie(o, 1, "uuu", XR24, 0u, 0u);
-        zdarzenie(o, 1, "uuu", AR24, 0u, 0u);
+    if (o->wersja < 4) { /* v1-v3: format (opcode 0), and modifier (opcode 1, since v3) */
+        zdarzenie(o, 0, "u", XR24);
+        zdarzenie(o, 0, "u", AR24);
+        if (o->wersja >= 3) {
+            zdarzenie(o, 1, "uuu", XR24, 0u, 0u);
+            zdarzenie(o, 1, "uuu", AR24, 0u, 0u);
+        }
     }
 }
 
@@ -134,9 +141,9 @@ static void p_dodaj(struct klient *k, struct obiekt *o, union arg *a)
     } else if (p->fd >= 0) {
         close(fd);
         blad(k, o, P_USTAWIONA, R_DMABUF);
-    } else if (a[4].u != 0 || a[5].u != 0) {
+    } else if (!((a[4].u == 0 && a[5].u == 0) || (a[4].u == MOD_INVALID_HI && a[5].u == MOD_INVALID_LO))) {
         close(fd);
-        blad(k, o, P_FORMAT, R_DMABUF); /* only linear (the modifier we offer) */
+        blad(k, o, P_FORMAT, R_DMABUF); /* only linear or implicit/default modifier */
     } else {
         p->fd = fd, p->przes = a[2].u, p->krok = a[3].u;
     }

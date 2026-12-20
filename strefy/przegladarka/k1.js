@@ -53,10 +53,7 @@ pref("browser.shell.checkDefaultBrowser", false);
 pref("trailhead.firstrun.didSeeAboutWelcome", true);
 pref("datareporting.policy.firstRunURL", "");
 pref("browser.uitour.enabled", false);
-// Rysowanie procesorem (strefa ma tylko obraz 2D, ADR 0042 T6) — bez prób z OpenGL/VA-API.
-pref("gfx.webrender.software", true);
-pref("widget.dmabuf.force-enabled", false);
-pref("media.hardware-video-decoding.enabled", false);
+// Tryb rysowania i dekodowania filmów ustawia user.js profilu przy każdym starcie (src/strefa/gosc/przegladarka.c).
 // Filmy H.264 (0.13.2 krok 2, ADR 0063 pkt 7): Firefox rozpakowuje je naszym FFmpeg z obrazu strefy (libavcodec.so.61) —
 // procesorem; media.ffmpeg.enabled jest na Linuksie domyślnie włączone. Kartą (VA-API) — tylko w sesji z filmami kartą
 // (krok 4: user.js od gosc).

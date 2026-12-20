@@ -114,7 +114,8 @@ static void rysowanie(const uint32_t *w)
     utw = karta.utworzone > K1_STREFA_PROC_LICZBA_MAKS ? K1_STREFA_PROC_LICZBA_MAKS : karta.utworzone;
     zywe = karta.zywe > utw ? utw : karta.zywe;
     k1_log(TAG, "szybka grafika: sesja rysuje procesorem — powód %d: %s; bufory w 10 s: karty %u, pamięci %u; "
-                "konteksty karty gościa: teraz %u, od startu %u", p, opis[p], w[1], w[2], zywe, utw);
+                "konteksty karty gościa: teraz %u, od startu %u; zgłoszenia karty razem %u", p, opis[p], w[1], w[2],
+           zywe, utw, karta.zgloszenia);
     k = k1_komunikat_nowy(K1_KOM_STREFA_PROCESOR, 0, p, (int32_t)w[1], (int32_t)w[2], (int32_t)zywe, (int32_t)utw);
     if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) != 0)
         mz.nieznane++;

@@ -72,7 +72,10 @@ static int od_posrednika(const struct k1_komunikat *k)
         return (k->obiekt == 0 || zasob(k->obiekt)) &&
                (w(k->a, K1_KOM_POSR_OKNO, K1_KOM_POSR_ZWOLNIJ) || k->a == K1_KOM_POSR_GOSC_KONIEC) &&
                w(k->b, K1_POSR_BLAD_MIN, 0) &&
-               (k->a == K1_KOM_POSR_PROSBY ? w(k->c, 0, (int32_t)(K1_POSR_PROSBY_BAJTY / 16)) : k->c == 0) && zera(k, 3);
+               (k->a == K1_KOM_POSR_PROSBY
+                    ? w(k->c, 0, (int32_t)(K1_POSR_PROSBY_BAJTY / 16)) && w(k->d, 0, (int32_t)(K1_POSR_PROSBY_BAJTY / 16))
+                    : k->c == 0 && k->d == 0) &&
+               k->e == 0;
     case K1_KOM_POSR_DMABUF:
         return zasob(k->obiekt) && w(k->a, K1_POSR_MAPA_CACHED, K1_POSR_MAPA_WC) && rozmiar(k->b, k->c) && zera(k, 3);
     case K1_KOM_POSR_PLOT_GOTOWY:

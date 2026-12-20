@@ -30,8 +30,8 @@ Traktuj to jako cel i doprowadź do końca.
 2. **Dwa rytmy pracy:**
    - Analiza (kroki 1–3) idzie jednym przejściem w jednym czacie, bez żadnej zmiany w repo, i kończy się propozycją
      planu dla właściciela.
-   - Wykonanie (krok 4) idzie według zasad planów z repo (dziś: jeden krok = jeden czat = jeden PR). Każdy scalony
-     krok zostawia `main` gotowy dla użytkownika, bo wydanie może z niego powstać w każdej chwili (np. przez robota).
+   - Wykonanie (krok 4) idzie według zasad planów z repo (dziś: jeden krok = jeden czat = jeden PR do `beta`, ADR 0090).
+     Każdy scalony krok zostawia gałąź gotową dla użytkownika (na `main` działa też robot).
 3. **Tematy i zakres porządków ustala właściciel.** Bez jego „OK” na plan nie zaczynasz wykonania.
 4. **Niezmienniki nie podlegają porządkom** (lista w `kons-dev`). Pomysł ich zmiany to ADR i decyzja właściciela,
    a nie krok porządków.
@@ -62,7 +62,7 @@ proponujesz jako dodatków, bo są stałą częścią kroków 2–4.
   ściśnięciu kontekstu najpierw czytasz dziennik i nie czytasz drugi raz kodu, który już w nim opisałeś. Dziennik
   nie przetrwa nowego kontenera, więc zatwierdzony plan musi być samodzielny.
 - **Historia git.** Klon w kontenerze bywa płytki: sprawdź `git rev-parse --is-shallow-repository` i w razie potrzeby
-  wykonaj `git fetch --unshallow origin main`. Jeśli PR-y scala się squashem, jeden commit na `main` to cały PR.
+  wykonaj `git fetch --unshallow origin beta main`. PR-y do `beta` scala się squashem (albo zwykłym scaleniem, gdy gałąź zawiera scalenie `origin/main` z `scripts/synchronizuj-bete.sh`).
 - **Kolejność czytania (największa dźwignia):**
   1. Tabele i formaty, z których wynika reszta: listy usług i aplikacji, kanałów, profili klatek, typów komunikatów,
      układy formatów. `kons-dev` mówi, gdzie są.
@@ -304,7 +304,7 @@ Poproś o „OK” i **zatrzymaj się**. Plan trafia do repo dopiero po „OK”
 
 Po każdym kroku zrób przegląd na świeżo:
 1. Uruchom skrypty jeszcze raz i porównaj liczby z dziennikiem.
-2. Przeczytaj raz cały diff (`git diff origin/main...`) i szukaj:
+2. Przeczytaj raz cały diff (`git diff origin/beta...`) i szukaj:
    - szerszych profili klatek;
    - nowych połkniętych błędów i nowych pauz;
    - usuniętych sprawdzeń u odbiorcy;
