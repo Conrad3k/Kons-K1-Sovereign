@@ -37,6 +37,7 @@ static struct drm_i915_gem_exec_object2 bufory[K1_POSR_EXEC_BUFORY_MAKS];
 static uint32_t konteksty, przestrzenie;      /* T15: a zone's contexts and address spaces are limited */
 uint32_t posr_biezacy;                        /* the guest context of the stream being done (step 6) */
 uint32_t posr_odrzucona;                      /* the request (cmd) of the last stream's first refusal (for the log) */
+uint32_t posr_zgloszenia;                     /* draw submissions (not video) executed in the last stream */
 /* whose (the guest context) is each context and address space of the card: destroyed when it ends */
 static uint8_t wlasciciel_ctx[K1_POSR_ID_MAKS], wlasciciel_vm[K1_POSR_ID_MAKS];
 
@@ -439,6 +440,7 @@ int posr_prosby(const volatile uint8_t *okno, uint32_t dl, uint32_t gosc, int32_
     uint32_t o = 0;
     int pierwszy = 0; /* the first refusal: the answer to the whole stream */
     posr_biezacy = gosc; /* checked: 1..K1_POSR_GOSCIE */
+    posr_zgloszenia = 0;
     if (strumien == NULL && (strumien = malloc(K1_POSR_PROSBY_BAJTY)) == NULL)
         return K1_POSR_BLAD_PAMIEC;
     /* first a copy: the client may change the window while we look. One memcpy (0.15.5, audit #7: it was a loop of

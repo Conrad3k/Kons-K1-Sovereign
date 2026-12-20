@@ -68,6 +68,7 @@ static struct {
     struct most_lacze l;
     struct czeka czeka[CZEKAJACE];
     unsigned long plotki, odrzucone, pelny; /* pelny: the broker's socket was full (do_posrednika waited) */
+    uint32_t zgloszenia;                    /* draw submissions (not video) reported by POSR_WYNIK.d */
 } gl = { .budzik = -1 };
 
 static uint8_t polecenie[MOST_POLECENIE_MAKS];
@@ -160,9 +161,14 @@ static int wynik(struct k1_komunikat k, int fd)
 static int l_prosby(void *ja, uint32_t g, uint32_t dl)
 {
     uint64_t t0 = k1_pomiar_teraz_us();
-    int r;
+    struct k1_komunikat o;
+    int f = -1, r;
     (void)ja;
-    r = wynik(k1_komunikat_nowy(K1_KOM_POSR_PROSBY, g, (int32_t)dl, 0, 0, 0, 0), -1);
+    r = pytaj(k1_komunikat_nowy(K1_KOM_POSR_PROSBY, g, (int32_t)dl, 0, 0, 0, 0), -1, K1_KOM_POSR_WYNIK, &o, &f);
+    if (f >= 0)
+        close(f);
+    if (r != MOST_PADL && o.d > 0)
+        __atomic_fetch_add(&gl.zgloszenia, (uint32_t)o.d, __ATOMIC_RELAXED);
     pomiar_most(k1_pomiar_teraz_us() - t0); /* 0.10.11 step 1: there and back (plan P6) */
     return r;
 }
@@ -409,6 +415,7 @@ int gpu_lacze_karta(struct rysowanie_karta *k)
     k->padl = gl.jest && __atomic_load_n(&gl.m.padl, __ATOMIC_RELAXED);
     k->zywe = gl.jest ? __atomic_load_n(&gl.m.zywe, __ATOMIC_RELAXED) : 0;
     k->utworzone = gl.jest ? __atomic_load_n(&gl.m.utworzone, __ATOMIC_RELAXED) : 0;
+    k->zgloszenia = gl.jest ? __atomic_load_n(&gl.zgloszenia, __ATOMIC_RELAXED) : 0;
     return gl.wlaczona;
 }
 

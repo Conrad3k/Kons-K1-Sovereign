@@ -5,6 +5,52 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.3] — 2026-12-20 — BETA
+
+**Wydanie gałęzi Beta: poprawki akceleracji GPU w strefach (AMD i Intel), działające okienko „rysuje procesorem” oraz porządki w dokumentacji i skillach.**
+Strefa z włączoną szybką grafiką wymusza ścieżkę EGL/GLES2 w Firefoksie (Mesa w strefie nie zawiera `libGL.so.1`), kompozytor strefy akceptuje niejawny modyfikator `dmabuf` i poprawnie ogłasza formaty w wersji v1–v3, a limit jednoczesnych kontekstów karty gościa rośnie z 8 do 16. Okienko „`<nazwa>` rysuje procesorem” wykrywa teraz także Software WebRender rysujący procesorem do `dmabuf`, nie obcina przycisku „Rozumiem”, nie znika po kliknięciu obok i zgłasza brak mostu także wtedy, gdy `nadzorca` nie uruchomił pośrednika. Dokumentacja i skille zostały ujednolicone z obiegiem gałęzi Beta (ADR 0090), a `CLAUDE.md` nie ładuje już drugi raz treści `kons-dev`.
+
+Opis w K1: Poprawki akceleracji GPU w strefach AMD i Intel (EGL/GLES2, dmabuf, wiecej kontekstow karty). Okienko "rysuje procesorem" wykrywa SW-WR, nie obcina przycisku i nie znika po kliknieciu.
+
+### Naprawione
+- **Akceleracja GPU w strefach (AMD i Intel):**
+  - `src/strefa/gosc/przegladarka.c`: dodano `gfx.egl.prefer-gles.enabled = true` (gdy szybka grafika jest włączona; obraz strefy ma `libEGL.so.1` i `libGLESv2.so.2`, bez `libGL.so.1`) oraz zmienne `MOZ_WEBRENDER=1` i `MOZ_ACCELERATED=1`.
+  - `strefy/przegladarka/k1.js`: usunięto kolidujące wczesne `pref("gfx.webrender.software", true)`, `widget.dmabuf.force-enabled=false` i `media.hardware-video-decoding.enabled=false` (ustawia je `user.js` przy każdym starcie sesji).
+  - `src/strefa/kompozytor/dmabuf.c`: `p_dodaj()` akceptuje `DRM_FORMAT_MOD_INVALID` obok liniowego `0`, a `d_przywiaz()` dla wersji `< 4` wysyła zdarzenia `format` (opcode 0) i dla v3 zdarzenia `modifier` (opcode 1).
+  - `src/wspolne/k1_posrednik.h`: `K1_POSR_GOSCIE` zwiększono z `8` do `16`, aby wieloprocesowa przeglądarka nie wyczerpywała kontekstów karty.
+  - `src/strefa/gosc/aplikacja.c`: dodano `--ignore-gpu-blocklist` dla aplikacji Chromium/Electron (Discord) przy włączonej szybkiej grafice.
+- **Okienko „`<nazwa>` rysuje procesorem”:**
+  - `src/posrednik/{praca,prosby,main}.c`, `src/wspolne/k1_kom_posrednik.c`, `src/strefa/gpu_lacze.c`: pośrednik zwraca w polu `d` komunikatu `K1_KOM_POSR_WYNIK` liczbę rzeczywistych zgłoszeń rysowania do karty (bez filmów).
+  - `src/strefa/{rysowanie.h,rysowanie.c,sterowanie.c}`: wykrywa teraz także Software WebRender rysujący procesorem do `dmabuf` (≥ 20 obrazów w 10 s przy 0 zgłoszeń rysowania karty), a ciche okresy (< 5 obrazów) nie zerują licznika.
+  - `src/nadzorca/strefy.c`: zgłasza powód 5 (`K1_STREFA_PROC_BEZ_MOSTU`) również wtedy, gdy szybka grafika była włączona, ale `nadzorca` nie podał kanału pośrednika `fd 10`.
+  - `src/gui/{okna.c,gui.h,main.c}`: zamieniono ucinane `kontekst_okienko()` (`KONT_WYS = 360`) na trwałe `okienko_wlasne` 440×296 z zawijaniem wierszy i kolejką, które wraca po kliknięciu poza nim aż do kliknięcia „Rozumiem”.
+
+### Zmienione
+- **Dokumentacja i skille:** `CLAUDE.md` nie każe już osobno ładować `.claude/skills/kons-dev/SKILL.md` (pełny przewodnik jest już dołączony przez `@AGENTS.md` — oszczędność ok. 80 KB kontekstu na sesję) i kieruje do `scripts/synchronizuj-bete.sh` (ADR 0090); zaktualizowano `.claude/skills/porzadki-k1/SKILL.md`, `AGENTS.md` (bez nieaktualnych skrótów o `main`), `docs/DO_ZROBIENIA.txt` i `docs/komponenty/szybka-grafika.md`.
+
+## [0.25.2] — 2026-12-20
+
+**Przeniesienie z Bety (`0.25.0 BETA` i `0.25.1 BETA`): aplikacje ze Sklepu z własnymi wersjami, właściwa karta graficzna
+na laptopie z dwiema kartami, mniej prądu przy filmach i okienko, gdy sesja z szybką grafiką i tak rysuje procesorem.**
+Wydanie gałęzi Głównej z wersją `0.25.1 BETA`. **Wersje aplikacji:** Discord i każda następna aplikacja ze Sklepu ma
+własny numer wersji, niezależny od K1 — nowa wersja aplikacji pobiera się sama w tle bez nowego wydania K1 i bez
+ponownego uruchamiania komputera; okno Sklepu i Ustawienia → Aplikacje → „Ze Sklepu” pokazują jej wersję. **Karta
+graficzna:** na laptopie z dwiema kartami (Zephyrus G14) K1 rysuje pulpit na karcie, na której firmware pokazał obraz przy
+starcie (w trybie Eco i hybrydowym — Radeon 680M), a nieużywana karta osobna wyłącza się całkiem. **Filmy:** okno
+przeglądarki zmaksymalizowane albo z filmem pod paskami trafia na warstwę karty — procesor nie kopiuje już całego obrazu
+w każdej klatce. **Rysowanie procesorem:** gdy przełącznik „Szybka grafika” jest włączony, a sesja i tak rysuje
+procesorem, K1 pokazuje raz okienko „<nazwa> rysuje procesorem” z kodem powodu i liczbą obrazów z karty i z pamięci.
+Szczegóły techniczne — wpisy `0.25.1 BETA` i `0.25.0 BETA` niżej. Od tego wydania nowe wersje aplikacji ze Sklepu daje
+osobny robot aplikacji (raz dziennie, bez wydania K1). Formaty danych w skarbcu, na dysku i w ogłoszeniu bez zmian;
+katalog Sklepu formatu 2 leży obok dawnego (K1 do 0.24 czyta dalej swój).
+
+Opis w K1: Aplikacje ze Sklepu mają własne wersje i aktualizują się bez nowego K1. Właściwa karta graficzna na laptopie z dwiema kartami, mniej prądu przy filmach. Okienko, gdy sesja z szybką grafiką rysuje procesorem.
+
+### Naprawione
+- Test `test-m4` (przebieg „hasło”): po ponownym odblokowaniu czekał na pulpit, który był gotowy już przed zablokowaniem,
+  i wysyłał Ctrl+Alt+Del, zanim pulpit wrócił — trzy sprawdzenia padały losowo (bieg robota z jądrem 7.3.10, PR #102).
+  Test czeka teraz na nowy pulpit. K1 bez zmian.
+
 ## [0.25.1] BETA — 2026-12-20
 
 **K1 mówi, gdy sesja z szybką grafiką i tak rysuje procesorem — i dlaczego.** Gdy przełącznik „Szybka grafika” jest
