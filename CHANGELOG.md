@@ -5,6 +5,29 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.2] — 2026-12-20
+
+**Przeniesienie z Bety (`0.25.0 BETA` i `0.25.1 BETA`): aplikacje ze Sklepu z własnymi wersjami, właściwa karta graficzna
+na laptopie z dwiema kartami, mniej prądu przy filmach i okienko, gdy sesja z szybką grafiką i tak rysuje procesorem.**
+Wydanie gałęzi Głównej z wersją `0.25.1 BETA`. **Wersje aplikacji:** Discord i każda następna aplikacja ze Sklepu ma
+własny numer wersji, niezależny od K1 — nowa wersja aplikacji pobiera się sama w tle bez nowego wydania K1 i bez
+ponownego uruchamiania komputera; okno Sklepu i Ustawienia → Aplikacje → „Ze Sklepu” pokazują jej wersję. **Karta
+graficzna:** na laptopie z dwiema kartami (Zephyrus G14) K1 rysuje pulpit na karcie, na której firmware pokazał obraz przy
+starcie (w trybie Eco i hybrydowym — Radeon 680M), a nieużywana karta osobna wyłącza się całkiem. **Filmy:** okno
+przeglądarki zmaksymalizowane albo z filmem pod paskami trafia na warstwę karty — procesor nie kopiuje już całego obrazu
+w każdej klatce. **Rysowanie procesorem:** gdy przełącznik „Szybka grafika” jest włączony, a sesja i tak rysuje
+procesorem, K1 pokazuje raz okienko „<nazwa> rysuje procesorem” z kodem powodu i liczbą obrazów z karty i z pamięci.
+Szczegóły techniczne — wpisy `0.25.1 BETA` i `0.25.0 BETA` niżej. Od tego wydania nowe wersje aplikacji ze Sklepu daje
+osobny robot aplikacji (raz dziennie, bez wydania K1). Formaty danych w skarbcu, na dysku i w ogłoszeniu bez zmian;
+katalog Sklepu formatu 2 leży obok dawnego (K1 do 0.24 czyta dalej swój).
+
+Opis w K1: Aplikacje ze Sklepu mają własne wersje i aktualizują się bez nowego K1. Właściwa karta graficzna na laptopie z dwiema kartami, mniej prądu przy filmach. Okienko, gdy sesja z szybką grafiką rysuje procesorem.
+
+### Naprawione
+- Test `test-m4` (przebieg „hasło”): po ponownym odblokowaniu czekał na pulpit, który był gotowy już przed zablokowaniem,
+  i wysyłał Ctrl+Alt+Del, zanim pulpit wrócił — trzy sprawdzenia padały losowo (bieg robota z jądrem 7.3.10, PR #102).
+  Test czeka teraz na nowy pulpit. K1 bez zmian.
+
 ## [0.25.1] BETA — 2026-12-20
 
 **K1 mówi, gdy sesja z szybką grafiką i tak rysuje procesorem — i dlaczego.** Gdy przełącznik „Szybka grafika” jest
