@@ -421,6 +421,21 @@ def sprawdz_wersje_aplikacji(repo, bledy):
         bledy.extend([l for l in w.stdout.splitlines() if l] or ["strefy/sklep.txt — " + w.stderr.strip()])
 
 
+def sprawdz_uruchamialne(repo, bledy):
+    """0.25.2: every scripts/*.sh can be run as it is — workflows and people call them by path, not through sh
+    (the app robot's first run stopped at "Permission denied": its script came in as 100644)."""
+    w = subprocess.run(["git", "-C", repo, "ls-files", "-s", "--", "scripts/*.sh"], capture_output=True, text=True)
+    if w.returncode == 0 and w.stdout:
+        # "100755 <object> 0<TAB>scripts/name.sh"
+        zle = [l.split("\t", 1)[1] for l in w.stdout.splitlines() if not l.startswith("100755 ")]
+    else:  # not a git checkout: the file modes on disk
+        d = os.path.join(repo, "scripts")
+        zle = ["scripts/" + n for n in sorted(os.listdir(d))
+               if n.endswith(".sh") and not os.stat(os.path.join(d, n)).st_mode & 0o100]
+    for z in zle:
+        bledy.append(f"{z}: bez prawa uruchamiania (git update-index --chmod=+x {z})")
+
+
 PRZEWODNIK = "\n## 1. Na start sesji\n"
 
 
@@ -504,6 +519,7 @@ def main():
     sprawdz_opis_ekranu(repo, bledy)
     sprawdz_opisy_wersji(repo, bledy)
     sprawdz_wersje_aplikacji(repo, bledy)
+    sprawdz_uruchamialne(repo, bledy)
     sprawdz_sciezki_repo(repo, bledy)
     sprawdz_spisy(repo, bledy)
     sprawdz_stan(repo, bledy)
@@ -518,7 +534,8 @@ def main():
         return 1
     print("[k1] czytelność: pliki ≤ 600 wierszy, funkcje ≤ 80, opisy usług, aplikacji i komunikatów, "
           "spis ADR, ścieżki, spisy skryptów i testów, stan wersji, napisy bez półpauz, czas lokalny bez musl, "
-          "przewodnik zgodny ze skillem, dokumenty bez drugiej osoby, wersje aplikacji ze Sklepu — OK")
+          "przewodnik zgodny ze skillem, dokumenty bez drugiej osoby, wersje aplikacji ze Sklepu, "
+          "skrypty z prawem uruchamiania — OK")
     return 0
 
 
