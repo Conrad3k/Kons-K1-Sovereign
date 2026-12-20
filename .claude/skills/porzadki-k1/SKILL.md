@@ -1,6 +1,6 @@
 ---
 name: porzadki-k1
-description: "Porządki w kodzie Kons K1 jednym przemyślanym przejściem — rozplątanie ukrytych i zbędnych powiązań, nadmiaru i wyjątków, z naciskiem na bezpieczeństwo (granice zaufania, klatki, fail closed), przypadki brzegowe i mierzoną optymalizację. Bez dodatkowych agentów. Wynik: propozycja planu porządków dla właściciela, potem jej kroki jako osobne PR-y."
+description: "Porządki w kodzie Kons K1 jednym przemyślanym przejściem — rozplątanie ukrytych i zbędnych powiązań, nadmiaru i wyjątków, z naciskiem na bezpieczeństwo (granice zaufania, klatki, fail closed), przypadki brzegowe i mierzoną optymalizację. Na start pyta właściciela, czy pracować samemu, czy z subagentami (tylko do czytania). Wynik: propozycja planu porządków dla właściciela, potem jej kroki jako osobne PR-y."
 disable-model-invocation: true
 argument-hint: "[część albo temat, np. „nadzorca”, „formaty komunikatów” — albo „krok N” zatwierdzonego planu porządków]"
 ---
@@ -25,8 +25,15 @@ Traktuj to jako cel i doprowadź do końca.
 
 ## Stałe zasady
 
-1. **Bez dodatkowych agentów.** Wszystko robisz sam. Kontekst oszczędzasz skryptami z dodatku i dziennikiem na
-   dysku, a nie delegowaniem.
+1. **Sposób pracy — zapytaj właściciela na start.** Zanim zaczniesz analizę, zadaj właścicielowi jedno pytanie: pracować
+   samemu w jednym czacie czy z pomocą subagentów. Podaj przy tym krótko, co proponujesz i dlaczego (ile części systemu
+   obejmuje przejście, ile kontekstu zajmie). Do wyboru:
+   - **sam** — kontekst oszczędzasz skryptami z dodatku i dziennikiem na dysku;
+   - **z subagentami** — każdy dostaje jedną część systemu (np. jeden katalog z „Mapy kodu”) i to samo zadanie z kroków
+     1–3, a zwraca znaleziska w formacie dziennika (miejsce w kodzie, co jest zbędne albo ryzykowne, dowód). Subagenci
+     tylko czytają i liczą: zmiany w repo, commity, wypychanie, PR-y i scalanie robi wyłącznie główny asystent. Każde
+     ich znalezisko sprawdzasz sam w kodzie, zanim trafi do planu.
+   Bez odpowiedzi właściciela — pracujesz sam.
 2. **Dwa rytmy pracy:**
    - Analiza (kroki 1–3) idzie jednym przejściem w jednym czacie, bez żadnej zmiany w repo, i kończy się propozycją
      planu dla właściciela.
@@ -300,7 +307,7 @@ Poproś o „OK” i **zatrzymaj się**. Plan trafia do repo dopiero po „OK”
     Potem pełny komplet w CI i scalenie według `AGENTS.md` §9. Wpis w CHANGELOG w sekcji „Porządki”, z miarami przed
     i po.
 
-## 5. Sprawdź i powtarzaj (sam, bez agentów)
+## 5. Sprawdź i powtarzaj (przegląd na świeżo robi główny asystent)
 
 Po każdym kroku zrób przegląd na świeżo:
 1. Uruchom skrypty jeszcze raz i porównaj liczby z dziennikiem.
