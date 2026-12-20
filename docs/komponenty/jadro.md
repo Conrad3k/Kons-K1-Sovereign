@@ -217,6 +217,15 @@ podłączania. Z listy odrzuconych zdjęte: `PCIEASPM`, `PCIEASPM_DEFAULT`, `PCI
 `CFG80211_DEFAULT_PS` — ta ostatnia: **oszczędzanie energii Wi-Fi** po połączeniu (radio śpi między ramkami „beacon”).
 Efekt widać tylko na sprzęcie (QEMU nie ma poboru mocy): Zasoby — pobór mocy, raport z Ustawień → Informacje.
 
+**Gorące podłączanie PCIe (0.25.0, prośba właściciela: YouTube na Zephyrusie ponad 30 W).** `HOTPLUG_PCI` i
+`HOTPLUG_PCI_PCIE` (sterownik `pciehp`). Do 0.24 amdgpu nie mógł wybrać trybu BOCO (`amdgpu_device_supports_boco` zwraca
+fałsz bez `HOTPLUG_PCI_PCIE`), a port nad drugą kartą — zwykle z gniazdem gorącego podłączania — nie mógł zasnąć
+(`pci_bridge_d3_possible`: port `pciehp` bez sterownika w systemie zostaje w D0). Druga karta spała więc tylko trybem BACO:
+rdzeń wyłączony, łącze i pamięć karty pod napięciem — opis „wyłącza się całkiem” z 0.20.10 był nieprawdziwy. Teraz amdgpu
+pisze w logu jądra „Using BOCO for runtime pm” i odcina karcie prąd przez ACPI (`_PR3` portu). Inne sterowniki gorącego
+podłączania (ACPI, SHPC, Compaq, IBM, CompactPCI) zostają wyłączone; urządzenie dołożone do gniazda PCIe w czasie pracy ma
+DMA tylko w swojej domenie IOMMU (`IOMMU_DEFAULT_DMA_STRICT`; `docs/RYZYKA.md`).
+
 ### Strefy (0.10.0, ADR 0042)
 `VIRTUALIZATION`, `KVM` (wbudowany), `KVM_INTEL`, `KVM_AMD`, `KVM_IOAPIC` (kontroler przerwań i PIT w jądrze — „default y”,
 który allnoconfig wyłącza) i z powrotem `MITIGATION_VMSCAPE`. Bez `KVM_SMM`, `KVM_HYPERV`, `KVM_XEN`, `X86_SGX_KVM`,

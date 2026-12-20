@@ -172,6 +172,9 @@ int gpu_lacze_start(void);      /* 0 (with or without a broker), -1: the machine
 int gpu_lacze_jest(void);       /* the device offers 3D (the broker said the card can) */
 uint32_t gpu_lacze_capsety(void); /* 0.13.2 step 3: its capsets — 0, 1 (DRM) or 2 (+ K1_FILMY) */
 int gpu_lacze_amd(void);       /* 0.24.0 (#68): the 3D card is AMD's — the guest decodes films on it (radeonsi VA) */
+struct rysowanie_karta;
+int gpu_lacze_karta(struct rysowanie_karta *k); /* 0.25.1: the bridge, the broker's end, the guest's card contexts;
+                                                * 0: fast graphics is off */
 int gpu_lacze_zasob(uint32_t id); /* a blob resource id exists */
 void gpu_lacze_obudz(struct mmio_urz *u);
 void gpu_lacze_reset(struct mmio_urz *u);

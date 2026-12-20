@@ -821,8 +821,20 @@ enum k1_komunikat_typ {
                                      * a=its number 1..K1_ZASOBY_KARTY_MAKS-1, b=how busy ‰ (-1 unknown — a sleeping
                                      * amdgpu card does not say), c=its clock now MHz, d=its highest MHz (-1 unknown,
                                      * ≤ K1_KARTA_MHZ_MAKS), e=0 */
+    /* 0.25.0 (ADR 0094): the applications from the Sklep have their own versions — nadzorca → the Sklep window (fd 4) and
+     * Ustawienia (fd 4), K1_KIER_OD_NADZORCY, when they change (after SKLEP_STAN); a version is a<<16 | b<<8 | c */
+    K1_KOM_SKLEP_WERSJA = 278,      /* obiekt=0, a=a zone from the Sklep, b=the version of its installed image (0: not
+                                     * installed, or not in the catalog), c=the catalog's version for this K1 (0: none),
+                                     * d..e=0 */
+    /* 0.25.1: a session with fast graphics on still draws with the processor (the VMM's rysowanie.c: two measurements
+     * of its compositor in a row with the windows' pictures in memory) — once in the zone's life, with the reason
+     * K1_STREFA_PROC_* and the numbers behind it (≤ K1_STREFA_PROC_LICZBA_MAKS each) */
+    K1_KOM_STREFA_PROCESOR = 279,   /* VMM → nadzorca: obiekt=0, a=the reason, b=buffers of the card, c=buffers of
+                                     * memory (in the last 10 s), d=the guest's card contexts now, e=since the start;
+                                     * nadzorca → gui: obiekt=0, a=zone, b=the reason, c=buffers of the card, d=of memory,
+                                     * e=0 (gui says it, ekran nothing) */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_ZASOBY_KARTA_INNA /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_STREFA_PROCESOR /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -893,6 +905,14 @@ enum { K1_STREFA_BEZ_WIRTUALIZACJI = 1, K1_STREFA_ZA_MALO_PAMIECI = 2, K1_STREFA
  * too: the line of the installed image is not the one K1 vouches for); KONIEC_OBRAZ — a block of its image in skarbiec
  * did not match the tree: the VMM ended it, nadzorca deleted the image */
 #define K1_STREFA_STAN_MAKS 9
+/* 0.25.1: why a session with fast graphics draws with the processor (STREFA_PROCESOR; rysowanie.c in the VMM):
+ * POSREDNIK — the graphics broker ended (its crash, the card hung); BEZ_KARTY — the program in the zone never opened a
+ * card context; ZAMKNELA — it closed every one it had; MIMO_KARTY — it has one and still fills its pictures itself;
+ * BEZ_MOSTU — the broker gave no bridge at the start (no answer, the card cannot keep zones apart) */
+enum { K1_STREFA_PROC_POSREDNIK = 1, K1_STREFA_PROC_BEZ_KARTY = 2, K1_STREFA_PROC_ZAMKNELA = 3,
+       K1_STREFA_PROC_MIMO_KARTY = 4, K1_STREFA_PROC_BEZ_MOSTU = 5 };
+#define K1_STREFA_PROC_MAKS 5
+#define K1_STREFA_PROC_LICZBA_MAKS (1 << 24) /* a count in STREFA_PROCESOR (the guest's numbers end there: linia.c) */
 enum { K1_STREFA_INSTALUJ = 1, K1_STREFA_USUN = 2 }; /* URUCHOM_STREFE c (the test program, 0.14.0 step 1b) */
 /* 0.14.0 step 2a (ADR 0066 pkt 5): an application's state in the Sklep (SKLEP_STAN b) — BRAK: not in the
  * catalog and not installed (the Sklep does not show it), DO_INSTALACJI (1: the waiting of an image, until 0.14.5 —

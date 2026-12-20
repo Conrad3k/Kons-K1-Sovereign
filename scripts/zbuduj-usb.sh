@@ -195,18 +195,9 @@ else
         - "$K1_WYNIK/k1-ogloszenie2-beta-test.bin" $NOWA_LINIA >/dev/null ||
         blad "ogłoszenie Bety dla testu"
 fi
-# 0.14.0 step 2a (ADR 0066 pkt 5): the catalog of the Sklep — this release's base image's compatibility (ADR 0073:
-# zbuduj-obraz.sh, the same as in the core) and (step 3, ADR 0070) the layer
-# of every application from the Sklep this release builds (scripts/aplikacje-sklepu.py: its zone's number, the line of
-# k1-sklep-<obraz>.img — scripts/zbuduj-strefe.sh); the images themselves are the release's assets (k1.yml)
-APL_SKLEPU=
-for o in $(python3 -I "$K1_REPO/scripts/aplikacje-sklepu.py" | tr ' ' ':'); do
-    [ -s "$K1_WYNIK/k1-sklep-${o#*:}.img.linia" ] || blad "brak warstwy aplikacji ${o#*:} (scripts/zbuduj-strefe.sh)"
-    APL_SKLEPU="$APL_SKLEPU ${o%%:*} $K1_WYNIK/k1-sklep-${o#*:}.img.linia"
-done
-# shellcheck disable=SC2086 # the pairs "number line" as separate arguments
-"$WYDANIE" --galaz "$K1_GALAZ" sklep "$K1_WERSJA" "$K1_WYNIK/strefa-baza.zgodnosc" "$SOURCE_DATE_EPOCH" "$K1_WYNIK/k1-sklep.bin" $APL_SKLEPU ||
-    blad "katalog Sklepu"
+# 0.25.0 (ADR 0094): no catalog of the Sklep or application layers in a K1 release — applications have their own
+# versions in the k1-sklep release (.github/workflows/sklep.yml, scripts/katalog-sklepu.py); the layers built here
+# (scripts/zbuduj-strefe.sh) serve the tests only (scripts/zbuduj-obraz.sh: the test catalogs)
 fi
 
 # The disk: GPT with fixed GUIDs, the EFI partition copied in, K1-DANE left as zeros.
@@ -223,6 +214,5 @@ if [ -n "$TEST" ]; then info "gotowe: $WYJSCIE ($(du -k "$WYJSCIE" | cut -f1) Ki
 xz -T0 -6 -k "$WYJSCIE"
 (cd "$K1_WYNIK" && sha256sum "k1-$K1_WERSJA-usb.img.xz" > "k1-$K1_WERSJA-usb.img.xz.sha256" &&
     sed -i '/  k1-.*\.k1a$\|  k1-ogloszenie\.bin$\|  k1-sklep-.*\.img$/d' SHA256SUMS &&
-    sha256sum "k1-$K1_WERSJA.k1a" $([ "$K1_GALAZ" = beta ] || echo k1-ogloszenie.bin) >> SHA256SUMS &&
-    for o in $(python3 -I "$K1_REPO/scripts/aplikacje-sklepu.py" | cut -d' ' -f2); do sha256sum "k1-sklep-$o.img"; done >> SHA256SUMS)
+    sha256sum "k1-$K1_WERSJA.k1a" $([ "$K1_GALAZ" = beta ] || echo k1-ogloszenie.bin) >> SHA256SUMS)
 info "gotowe: $WYJSCIE ($(du -k "$WYJSCIE" | cut -f1) KiB), do pobrania: .img.xz ($(du -k "$WYJSCIE.xz" | cut -f1) KiB)"

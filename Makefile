@@ -282,10 +282,10 @@ $(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/touchpad.h
 # 0.10.0 (ADR 0042): the frame of the zones' windows (strefy.c) is drawn with przybornik's shapes, icons and text
 EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/drm.c src/ekran/zapis.c \
          src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/opis.c src/ekran/rozmiar.c \
-         src/ekran/wylaczanie.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/wspolne/k1_skaluj.c \
+         src/ekran/wylaczanie.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c
 EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(GEN)/k1_czcionki_dane.c
-$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/zalegle.h src/ekran/odczyt.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
+$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/zalegle.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(EKRAN) $(EKRAN_PRZYB) src/grafika/k1_grafika.c src/grafika/k1_skala.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 $(BIN)/logowanie: $(wildcard src/logowanie/*.c src/logowanie/*.h) $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
@@ -666,6 +666,13 @@ $(OBJ)/pomiar_podgladu: testy/host/pomiar_podgladu.c src/aplikacje/podglad/skala
 $(OBJ)/test_odczyt: testy/host/test_odczyt.c src/ekran/odczyt.c src/ekran/odczyt.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_odczyt.c src/ekran/odczyt.c
 
+# 0.25.0: the band of the layer — the rows of a zone window's picture the overlay plane shows (pure functions)
+$(OBJ)/test_rysowanie: testy/host/test_rysowanie.c src/strefa/rysowanie.c src/strefa/rysowanie.h src/wspolne/k1_komunikat.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/test_rysowanie.c src/strefa/rysowanie.c
+
+$(OBJ)/test_pas_warstwy: testy/host/test_pas_warstwy.c src/ekran/pas_warstwy.c src/ekran/pas_warstwy.h src/ekran/prost.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_pas_warstwy.c src/ekran/pas_warstwy.c
+
 $(OBJ)/test_zalegle: testy/host/test_zalegle.c src/ekran/zalegle.c src/ekran/zalegle.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_zalegle.c src/ekran/zalegle.c $(KOMUNIKAT) $(DOK_C)
 
@@ -714,13 +721,13 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
 TESTY_HOST := test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio \
-	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_skarb_zalegle test_notatki \
+	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
-	podglad_wylaczania test_wydania test_synchronizacja
+	podglad_wylaczania test_wydania test_synchronizacja test_katalog_sklepu
 
 # notatki_w_plikach and magazyn_testowy are not run here: scripts/test-*.sh use them
 testy-host: $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) $(OBJ)/notatki_w_plikach $(OBJ)/magazyn_testowy
@@ -731,6 +738,10 @@ $(TESTY_HOST:%=host-%): host-%: $(OBJ)/%
 # 0.22.0 step 6 (ADR 0090): the release scripts of both branches (next version, release notes and files, k1.yml's guards)
 host-test_wydania: | $(OBJ)
 	sh testy/host/test_wydania.sh $(OBJ)/wydania
+
+# 0.25.0 (ADR 0094): the Sklep catalog in the k1-sklep release (katalog-sklepu.py, wersje-aplikacji.py)
+host-test_katalog_sklepu: $(OBJ)/wydanie
+	sh testy/host/test_katalog_sklepu.sh $(OBJ)/wydanie $(OBJ)/katalog_sklepu
 
 # 0.22.0 step 7 (ADR 0090, D6): branch sync (scal-galezie.py, synchronizuj-bete.sh), beta-rowna-glownej.sh, robot.sh
 host-test_synchronizacja: | $(OBJ)
@@ -887,7 +898,7 @@ FUZZ_ZR_lacznik   := src/strefa/lacznik.c src/wspolne/k1_siec.c
 FUZZ_DL_lacznik   := 700
 FUZZ_ZR_balon     := src/strefa/strony.c
 # 0.10.5 step 5 (Raptor Bridge, S35): a packet's whole path with the connections' state
-FUZZ_ZR_vsock     := src/strefa/vsock.c src/strefa/sterowanie.c src/strefa/pliki.c src/strefa/pliki_do.c src/strefa/schowek.c src/strefa/polaczenia.c src/strefa/lacznik.c src/strefa/linia.c src/strefa/virtq.c \
+FUZZ_ZR_vsock     := src/strefa/vsock.c src/strefa/sterowanie.c src/strefa/rysowanie.c src/strefa/pliki.c src/strefa/pliki_do.c src/strefa/schowek.c src/strefa/polaczenia.c src/strefa/lacznik.c src/strefa/linia.c src/strefa/virtq.c \
                      src/strefa/udp.c src/wspolne/k1_udp_strefy.c \
                      src/strefa/mmio.c src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C)
 FUZZ_DL_vsock     := 20000

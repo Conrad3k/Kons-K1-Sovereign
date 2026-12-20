@@ -297,8 +297,10 @@ jobs:
         # aktualizacji (k1-X.Y.Z.k1a) i ogłoszenie (k1-ogloszenie.bin) — K1 czyta ogłoszenie najnowszego wydania
         # (releases/latest/download/k1-ogloszenie.bin), dlatego --latest. 0.13.0 (ADR 0056): też k1-ogloszenie2.bin
         # (format 2 z czasem podpisu — czyta je K1 od 0.13; workflow „Ogłoszenie dnia” podpisuje je co dzień od nowa).
-        # 0.14.0 krok 3 (ADR 0070): też warstwy aplikacji ze Sklepu (k1-sklep-<obraz>.img — adres składa K1 z wersji
-        # z katalogu Sklepu i nazwy obrazu z wiersza). Lista plików: scripts/pliki-wydania.sh, notatki i tytuł:
+        # 0.25.0 (ADR 0094): bez katalogu Sklepu i obrazów aplikacji — mają własne wersje w wydaniu k1-sklep (sklep.yml);
+        # wydanie Główne niesie tylko zamrożony katalog formatu 1 dla K1 do 0.24.x, przeniesiony z poprzedniego wydania
+        # Głównego (jak ogłoszenie formatu 1: nigdy się nie zmienia, „Ogłoszenie dnia” podpisuje go od nowa). Lista
+        # plików: scripts/pliki-wydania.sh, notatki i tytuł:
         # scripts/notatki-wydania.py (0.22.0 krok 6). Wydanie Beta (ADR 0090 pkt 4): tytuł z „BETA”, wydanie wstępne,
         # nigdy „latest” — inaczej trafiłoby do wszystkich laptopów na Głównej.
         # No continue-on-error (audit 0.16.0, C2): a tag without its release must turn the build red, not green.
@@ -314,21 +316,32 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Wydanie $TAG już istnieje — pomijam"
           else
+            rm -f build/wynik/k1-sklep.bin
+            if [ "$K1_GALAZ" = glowna ]; then
+              POPRZ=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null || true)
+              if [ -n "$POPRZ" ] && gh release download "$POPRZ" -p k1-sklep.bin -D build/wynik; then
+                echo "katalog Sklepu formatu 1 (K1 do 0.24.x) przeniesiony z $POPRZ"
+              else
+                echo "::warning::$POPRZ nie ma k1-sklep.bin — K1 do 0.24.x zostaje bez katalogu Sklepu"
+              fi
+            fi
             # shellcheck disable=SC2046,SC2086 # one file per line; the flags as separate words
             gh release create "$TAG" $(scripts/pliki-wydania.sh "$K1_GALAZ" "$K1_WERSJA") --title "$TYTUL" $GDZIE \
               --notes-file build/notatki-wydania.md
           fi
 
-      - name: Ogłoszenie i katalog Bety → k1-galaz-beta (tylko beta)
-        # 0.22.0 step 6 (ADR 0090 pkt 7): a prerelease is never "latest", so K1 on Beta reads its announcement and catalog
-        # from the one fixed prerelease k1-galaz-beta (download/k1-galaz-beta/…). Only a build of beta writes there.
+      - name: Ogłoszenie Bety → k1-galaz-beta (tylko beta)
+        # 0.22.0 step 6 (ADR 0090 pkt 7): a prerelease is never "latest", so K1 on Beta reads its announcement from the one
+        # fixed prerelease k1-galaz-beta (download/k1-galaz-beta/…). Only a build of beta writes there. Since 0.25.0
+        # (ADR 0094) no catalog of the Sklep: the format-1 one there stays for K1 up to 0.24.x ("Ogłoszenie dnia" signs
+        # it again); K1 from 0.25.0 reads the k1-sklep release.
         if: github.ref == 'refs/heads/beta' && steps.tag.outputs.pomin != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "$K1_GALAZ" = beta ] || { echo "::error::k1-galaz-beta tylko z budowy Bety"; exit 1; }
           if ! gh release view k1-galaz-beta >/dev/null 2>&1; then
-            O="Stałe miejsce ogłoszenia i katalogu Sklepu gałęzi Beta (ADR 0090). Obrazy: wydania „Kons K1 <wersja> BETA”."
+            O="Stałe miejsce ogłoszenia gałęzi Beta (ADR 0090). Obrazy: wydania „Kons K1 <wersja> BETA”."
             gh release create k1-galaz-beta --target "${GITHUB_SHA}" --prerelease --latest=false \
               --title "Kons K1 — gałąź Beta" --notes "$O"
           fi
@@ -367,7 +380,8 @@ jobs:
         with:
           name: k1-${{ env.K1_WERSJA }}-obraz
           # Audit 0.16.0 (C1): what K1 takes as an update over the network — the package, the announcements, the
-          # Sklep catalog and the applications' layers, signed with the release key — never leaves a PR build
+          # Sklep catalogs and the applications' layers (built here for the tests), signed with the release key — never
+          # leaves a PR build
           # (the code is not merged yet): only the images to try on a laptop.
           path: |
             build/wynik/

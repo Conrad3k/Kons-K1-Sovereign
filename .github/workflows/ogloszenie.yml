@@ -51,7 +51,8 @@ jobs:
             fi
             build/obj/wydanie odswiez build/ogl/we/k1-ogloszenie2.bin "$(date -u +%s)" build/ogl/wy/k1-ogloszenie2.bin
             gh release upload "$1" build/ogl/wy/k1-ogloszenie2.bin --clobber
-            # 0.14.0 krok 2a (ADR 0066 pkt 5): katalog Sklepu tak samo (wydanie sprzed 0.14 go nie ma)
+            # 0.14.0 krok 2a (ADR 0066 pkt 5): katalog Sklepu tak samo (wydanie sprzed 0.14 go nie ma); od 0.25.0 to zamrożony
+            # katalog formatu 1 dla K1 do 0.24 — K1 0.25+ czyta katalogi gałęzi z wydania k1-sklep (sklep.yml, ADR 0094)
             if gh release download "$1" -p k1-sklep.bin -D build/ogl/we; then
               build/obj/wydanie odswiez-sklep build/ogl/we/k1-sklep.bin "$(date -u +%s)" build/ogl/wy/k1-sklep.bin
               gh release upload "$1" build/ogl/wy/k1-sklep.bin --clobber

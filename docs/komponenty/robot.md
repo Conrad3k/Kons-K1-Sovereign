@@ -12,7 +12,7 @@ i wydania; drugi raz od kroku 4 planu 0.10.9, który zmienił to, co niesie aktu
 | jądro Linux — ta sama linia | `www.kernel.org/releases.json` (stable, longterm) | `sha256sums.asc` podpisany kluczem z `jadro/klucze/` | `jadro/wersja.env` |
 | jądro — nowsza linia długoterminowa | jw., `longterm`, po 7 dniach spokoju | jw. + `scripts/porownaj-jadro.sh` (T19) | `jadro/wersja.env` |
 | pakiety przeglądarki (Firefox ESR, biblioteki, curl) | Debian 13 (trixie, -updates, -security) | `InRelease` kluczami z `strefy/klucze/` (`scripts/odswiez-strefe.py`) | `strefy/baza.txt` (obraz bazowy stref, od 0.14.0 krok 1 — ADR 0066), `strefy/przegladarka.txt` (warstwa przeglądarki) |
-| pakiety aplikacji ze Sklepu (0.14.0 krok 2b, ADR 0066 pkt 6; pierwsza — Discord, krok 3) | jw. | jw. (lista `APLIKACJE` w `scripts/odswiez-strefe.py`, każda osobno) | `strefy/<aplikacja>.txt`; błąd jednej — jej tabela bez zmian i Issue „robot” z jej nazwą (ADR 0064 pkt 6), reszta idzie dalej |
+| pakiety aplikacji ze Sklepu — tylko razem z nowym obrazem bazowym (od 0.25.0, ADR 0094; poprawki bez nowej bazy robi robot aplikacji, niżej) | jw. | jw. (lista `APLIKACJE` w `scripts/odswiez-strefe.py`, każda osobno) | `strefy/<aplikacja>.txt` i nowa wersja aplikacji w `strefy/sklep.txt`; błąd jednej — jej tabela i wersja bez zmian i Issue „robot” z jej nazwą (ADR 0064 pkt 6), reszta idzie dalej; po scaleniu robot woła „Sklep — aplikacje” (`sklep.yml`) |
 
 Przy zmianie robot podbija `VERSION` (tylko PATCH) i dopisuje wpis w `CHANGELOG.md` ze znacznikiem `<!-- k1: poprawki -->`
 (K1 pokazuje swoje zdanie „Ta aktualizacja zawiera istotne poprawki dotyczące bezpieczeństwa i jakości.”).
@@ -22,6 +22,19 @@ Robot wydaje tylko do `main` i niczego nie scala do `beta`; jeden wyjątek po wy
 ma starszą wersję i nie wprowadza zmian poza `VERSION` i `CHANGELOG.md` (`scripts/beta-rowna-glownej.sh`, np. po otwarciu
 Bety, przeniesieniu albo wyrzuceniu), workflow czeka na wydanie `k1-v<wersja>`, przepisuje jego ogłoszenie i katalog Sklepu
 na flagę Beta (`narzedzia/wydanie na-bete`) i wgrywa je do `k1-galaz-beta`.
+
+## Robot aplikacji ze Sklepu (0.25.0, ADR 0094)
+Drugi workflow, `.github/workflows/robot-aplikacje.yml` („Robot aplikacji ze Sklepu”, raz dziennie o 05:07 UTC), robi
+poprawki aplikacji ze Sklepu **bez nowej wersji K1**: `scripts/robot-aplikacje.sh` odświeża tabele pakietów aplikacji na
+obrazie bazowym, który K1 już ma (`odswiez-strefe.py --tylko-aplikacje`; pakiet, który chce nowszej wersji pakietu bazy,
+niż ma baza, czeka na nowy obraz bazowy robota K1 — Issue), a zmieniona tabela (nie sam wiersz migawki) dostaje nową
+wersję aplikacji (`wersje-aplikacji.py --nowa`, PATCH + 1). Dalej jak robot K1: gałąź `robot/aplikacje-<aplikacja>-<wersja>`,
+PR z etykietą „robot”, sprawdzenie — „Sklep — aplikacje” na gałęzi robota (warstwa się buduje: sumy, podpis Debiana),
+scalenie do `main`, gdy `main` się w tym czasie nie zmienił, i „Sklep — aplikacje” na `main` (obraz i wpis w katalogu
+Sklepu — K1 pobiera go sam, w tle). Zmienia tylko `strefy/<aplikacja>.txt` i `strefy/sklep.txt`; `VERSION`
+i `CHANGELOG.md` — nigdy. Obaj roboci są w jednej kolejce (`concurrency: robot`) i robią najwyżej jeden PR naraz; robot
+aplikacji czeka też, gdy otwarty PR człowieka zmienia tabele stref. Ręcznie: Actions → „Robot aplikacji ze Sklepu” →
+Run workflow (`proba` — PR i sprawdzenie, bez scalania). Zatrzymanie — tak samo jak robota K1 (niżej).
 
 ## Czego nie rusza
 - **Pliki:** wszystko poza `jadro/wersja.env`, tabelami pakietów stref (`strefy/<nazwa>.txt`: baza, przeglądarka, aplikacje ze
@@ -35,8 +48,10 @@ na flagę Beta (`narzedzia/wydanie na-bete`) i wgrywa je do `k1-galaz-beta`.
   - gdy na main trwa budowa.
 
 ## Kiedy prosi człowieka (Issue z etykietą „robot”)
-- **Tabela aplikacji ze Sklepu nie odświeżona (0.14.0 krok 2b):** np. pakiet zniknął z Debiana — tytuł z nazwą aplikacji,
-  treść z powodem (`build/robot-aplikacje.md`); jądro i przeglądarka idą w tym samym biegu dalej.
+- **Tabela aplikacji ze Sklepu nie odświeżona (0.14.0 krok 2b; od 0.25.0 też robot aplikacji):** np. pakiet zniknął
+  z Debiana albo chce nowszej bazy — tytuł z nazwą aplikacji, treść z powodem (`build/robot-aplikacje.md`); jądro,
+  przeglądarka i inne aplikacje idą w tym samym biegu dalej. Katalog gałęzi nie odświeżony („Sklep — aplikacje” czerwony
+  na `main` albo `beta`) — Issue „Sklep: katalog gałęzi … nie odświeżony”.
 - **Nowa linia jądra z pytaniami o konfigurację:** lista opcji z opisem z Kconfig. Każdą rozstrzyga człowiek: do fragmentu
   albo do `jadro/*-odrzucone.txt` z powodem. Następny bieg robota rusza dalej.
 - **Koniec krótkiej linii jądra (T20, 0.10.5 krok 7):** K1 może stać na linii „stable”, która nie jest długoterminowa (od

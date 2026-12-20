@@ -85,10 +85,13 @@ if tryb == "haslo":
             czekaj(r"K1-NADZORCA: zablokowanie na prośbę", czas=30) and
             czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", od=1, czas=90))
     zrzut("haslo-4-zablokowano")
+    # The desktop was ready twice before the lock (before and after the saved resolution): wait for a new one, or
+    # Ctrl+Alt+Del below reaches the screen before gui is back and nobody opens the security screen.
+    n_p = q.ile(r"K1-GUI: pulpit gotowy")
     pisz("t", "a", "j", "n", "e", "1", "ret")
     sprawdz("po zablokowaniu hasło znów otwiera pulpit",
             czekaj(r"K1-SKARBIEC: magazyn odblokowany", od=1, czas=120) and
-            czekaj(r"K1-GUI: pulpit gotowy", od=1, czas=90))
+            czekaj(r"K1-GUI: pulpit gotowy", od=n_p, czas=90))
     # 0.13.0 step 6: Ctrl+Alt+Del → "Zablokuj" (with a password the menu has it) — the password screen again
     n_m = q.ile(r"K1-GUI: ekran zabezpieczeń: Zablokuj")
     monitor("sendkey ctrl-alt-delete")

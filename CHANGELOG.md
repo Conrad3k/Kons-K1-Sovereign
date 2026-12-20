@@ -5,6 +5,115 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.2] — 2026-12-20
+
+**Przeniesienie z Bety (`0.25.0 BETA` i `0.25.1 BETA`): aplikacje ze Sklepu z własnymi wersjami, właściwa karta graficzna
+na laptopie z dwiema kartami, mniej prądu przy filmach i okienko, gdy sesja z szybką grafiką i tak rysuje procesorem.**
+Wydanie gałęzi Głównej z wersją `0.25.1 BETA`. **Wersje aplikacji:** Discord i każda następna aplikacja ze Sklepu ma
+własny numer wersji, niezależny od K1 — nowa wersja aplikacji pobiera się sama w tle bez nowego wydania K1 i bez
+ponownego uruchamiania komputera; okno Sklepu i Ustawienia → Aplikacje → „Ze Sklepu” pokazują jej wersję. **Karta
+graficzna:** na laptopie z dwiema kartami (Zephyrus G14) K1 rysuje pulpit na karcie, na której firmware pokazał obraz przy
+starcie (w trybie Eco i hybrydowym — Radeon 680M), a nieużywana karta osobna wyłącza się całkiem. **Filmy:** okno
+przeglądarki zmaksymalizowane albo z filmem pod paskami trafia na warstwę karty — procesor nie kopiuje już całego obrazu
+w każdej klatce. **Rysowanie procesorem:** gdy przełącznik „Szybka grafika” jest włączony, a sesja i tak rysuje
+procesorem, K1 pokazuje raz okienko „<nazwa> rysuje procesorem” z kodem powodu i liczbą obrazów z karty i z pamięci.
+Szczegóły techniczne — wpisy `0.25.1 BETA` i `0.25.0 BETA` niżej. Od tego wydania nowe wersje aplikacji ze Sklepu daje
+osobny robot aplikacji (raz dziennie, bez wydania K1). Formaty danych w skarbcu, na dysku i w ogłoszeniu bez zmian;
+katalog Sklepu formatu 2 leży obok dawnego (K1 do 0.24 czyta dalej swój).
+
+Opis w K1: Aplikacje ze Sklepu mają własne wersje i aktualizują się bez nowego K1. Właściwa karta graficzna na laptopie z dwiema kartami, mniej prądu przy filmach. Okienko, gdy sesja z szybką grafiką rysuje procesorem.
+
+### Naprawione
+- Test `test-m4` (przebieg „hasło”): po ponownym odblokowaniu czekał na pulpit, który był gotowy już przed zablokowaniem,
+  i wysyłał Ctrl+Alt+Del, zanim pulpit wrócił — trzy sprawdzenia padały losowo (bieg robota z jądrem 7.3.10, PR #102).
+  Test czeka teraz na nowy pulpit. K1 bez zmian.
+
+## [0.25.1] BETA — 2026-12-20
+
+**K1 mówi, gdy sesja z szybką grafiką i tak rysuje procesorem — i dlaczego.** Gdy przełącznik „Szybka grafika” jest
+włączony, a obraz okna sesji wypełnia procesor (strony i filmy zużywają wtedy więcej prądu), K1 pokazuje raz okienko
+„<nazwa> rysuje procesorem” z kodem powodu i jego opisem: pośrednik grafiki się zakończył (1), program w strefie ani razu
+nie otworzył karty (2), przestał z niej korzystać w trakcie pracy — tak przeglądarka przechodzi na procesor po błędzie
+karty (3), ma kartę, a obraz wypełnia sam (4), karta nie dała sesji szybkiej grafiki przy starcie (5); do tego liczba
+obrazów z karty i z pamięci w ostatnich 10 s. Ten sam wiersz trafia do logu i raportu. Do tej pory taki powrót na
+procesor był cichy — tak wyglądał zgłoszony pobór ponad 30 W przy YouTube z szybką grafiką i bez. Przy okazji: sprzątanie
+obrazów Sklepu nie wysyła już pustego pliku (#101). Formaty danych w skarbcu, na dysku i w ogłoszeniu bez zmian.
+
+Opis w K1: Gdy sesja z szybką grafiką i tak rysuje procesorem, K1 mówi o tym okienkiem z kodem powodu.
+
+### Dodane
+- **Rysowanie procesorem mimo szybkiej grafiki** — czysta reguła `src/strefa/rysowanie.c` (`test_rysowanie`): pomiar
+  kompozytora strefy co 10 s z co najmniej 20 obrazami okien z pamięci i mniej niż ćwiercią tego z karty, dwa pod rząd,
+  raz w życiu strefy; powód z tego, co VMM wie o karcie (`gpu_lacze_karta`: most, koniec pośrednika, konteksty karty
+  gościa teraz i od startu — liczniki w `gpu_most.c`). Log VMM „szybka grafika: sesja rysuje procesorem — powód N: …”.
+- Komunikat `STREFA_PROCESOR` (typ 279): VMM → nadzorca (powód, obrazy z karty i z pamięci, konteksty) i nadzorca → gui
+  (strefa, powód, liczby); nadzorca przekazuje go raz w życiu strefy, tylko strefom z oknem; okienko gui w `okna.c`.
+
+### Zmienione
+- Kompozytor strefy nie liczy kursora w obrazach okien z karty i z pamięci (`pomiar`): kursor jest zawsze w pamięci
+  i nie mówi nic o tym, czym rysuje program w strefie.
+
+### Naprawione
+- Workflow „Sklep — aplikacje”: lista obrazów do usunięcia bez wpisów była pustym plikiem, a GitHub odrzuca pusty plik
+  wydania (HTTP 400) — krok sprzątania padał po udanym złożeniu katalogu (#101). Lista ma teraz wiersz nagłówka
+  (`katalog-sklepu.py`, `test_katalog_sklepu.sh`).
+
+### Porządki
+- Ustawienie Firefoksa `gfx.webrender.fallback.software` sprawdzone i pominięte: Firefox przechodzi z karty na procesor
+  po błędzie karty bez pytania o nie (`gfxPlatform::FallbackFromAcceleration`) — taki powrót łapie teraz reguła (powód 3).
+
+## [0.25.0] BETA — 2026-12-19
+
+**Aplikacje ze Sklepu z własnymi wersjami, właściwa karta graficzna na laptopie z dwiema kartami i mniej prądu przy
+filmach.** **Wersje aplikacji (ADR 0094):** Discord i każda następna aplikacja ze Sklepu ma własny numer wersji,
+niezależny od K1. Nowa wersja aplikacji trafia do Sklepu bez nowego wydania K1 i pobiera się sama w tle na już
+zainstalowanym K1 — bez ponownego uruchamiania komputera. Okno Sklepu pokazuje wersję aplikacji obok nazwy i to, że nowsza
+pobiera się w tle; Ustawienia → Aplikacje → „Ze Sklepu” — wersję zainstalowaną. **Karta graficzna:** na laptopie z dwiema
+kartami (Zephyrus G14) K1 rysuje pulpit na karcie, na której firmware pokazał obraz przy starcie — w trybie Eco
+i hybrydowym to Radeon 680M — zamiast najpierw próbować karty osobnej. Nieużywana karta osobna (RX 6700S) wyłącza się teraz
+całkiem; do tej pory tylko zasypiała z zasilaniem na szynie i w pamięci. **Filmy i pobór mocy:** okno przeglądarki
+zmaksymalizowane albo z filmem pod paskami trafia na warstwę karty: obraz pokazuje sama karta, a procesor nie kopiuje już
+całego obrazu z pamięci karty w każdej klatce. To była przyczyna tego samego użycia procesora z szybką grafiką i bez
+oraz ponad 30 W przy YouTube. Formaty danych w skarbcu, na dysku i w ogłoszeniu bez zmian; katalog Sklepu formatu 2 leży
+obok dawnego (K1 do 0.24 czyta dalej swój).
+
+Opis w K1: Aplikacje ze Sklepu mają własne wersje i aktualizują się bez nowego K1. Właściwa karta graficzna na laptopie z dwiema kartami. Mniej prądu przy filmach.
+
+### Dodane
+- **Wersje aplikacji ze Sklepu** (ADR 0094): tabela `strefy/sklep.txt` (wersja, najstarsza wersja K1, suma tabeli pakietów;
+  `scripts/wersje-aplikacji.py`), katalog Sklepu format 2 (`k1_sklep.h`: wpis na aplikację i zgodność bazy, obecna
+  zgodność i dwie wcześniejsze) w stałym wydaniu wstępnym `k1-sklep` (`k1-sklep2.bin`, `k1-sklep2-beta.bin`, obrazy
+  `k1-sklep-<obraz>-<16 cyfr skrótu>.img`), workflow „Sklep — aplikacje” (`sklep.yml`: plan, budowa warstw, złożenie,
+  podpis, sprzątanie), **robot aplikacji** (`robot-aplikacje.yml`, `scripts/robot-aplikacje.sh`), komunikat
+  `SKLEP_WERSJA` (typ 278) do okna Sklepu i Ustawień.
+- **Karta startu** (`k1_obraz_startu`, `k1_okno_obejmuje` w `src/wspolne/k1_karty.c`, nadzorca `urzadzenia.c`): adres
+  obrazu firmware z `/sys/kernel/boot_params/data` porównany z oknami pamięci karty; w rankingu karty ekranu — za kartą
+  z ekranem laptopa, przed kartą z monitorem. Log „karta ekranu: cardN (…), z obrazem startu”.
+- **Pas warstwy** (`src/ekran/pas_warstwy.c`, `test_pas_warstwy`): warstwa karty pokazuje najdłuższy ciąg wierszy obrazu
+  sesji, nad którym nic nie leży (co najmniej połowę obrazu); resztę wierszy składa procesor (`warstwa_poza`). Log „okno N
+  na warstwie karty (…; pas: X z Y wierszy)”.
+- Log nadzorcy dla każdej sesji: „strefa N: szybka grafika na renderD… (rodzina, karta ekranu …)”.
+
+### Zmienione
+- **Jądro:** `CONFIG_HOTPLUG_PCI` i `CONFIG_HOTPLUG_PCI_PCIE` — porty PCIe w trybie gorącego podłączania pozwalają karcie
+  osobnej amdgpu zasnąć w BOCO (wyłączone zasilanie; log jądra „Using BOCO for runtime pm”); bez nich tylko BACO.
+  Opis z 0.20.10 („wyłącza się całkiem”) był nieścisły — `docs/komponenty/jadro.md`, `docs/RYZYKA.md` R136.
+- **Robot K1** zmienia tabele aplikacji tylko razem z nowym obrazem bazowym; wydanie K1 nie niesie już obrazów aplikacji
+  ani katalogu formatu 2 (przenosi tylko zamrożony `k1-sklep.bin` formatu 1 dla K1 do 0.24).
+- Pośrednik strefy dostaje kartę tylko po pytaniu przy starcie o tę samą kartę; gdy karta szybkiej grafiki zmieni się
+  później (druga karta doszła po starcie), nadzorca pyta od nowa.
+
+### Naprawione
+- Okno sesji zmaksymalizowane (dół obrazu pod dolnym paskiem, `K1_PANEL_MARGINES`) nigdy nie trafiało na warstwę karty —
+  ekran czytał cały obraz z pamięci karty co klatkę.
+- Na laptopie z dwiema kartami bez ekranu laptopa na żadnej z nich (stan złączy nieznany przy starcie) ekran K1 próbował
+  najpierw karty osobnej.
+
+### Porządki
+- `struct prost` w osobnym nagłówku `src/ekran/prost.h` (wspólny dla `ekran.h` i czystego `pas_warstwy.c`).
+- `warstwa_przed_klatka`: po nieudanej próbie `TEST_ONLY` nie czyta już powierzchni spod indeksu -1.
+- Wydanie K1 bez budowy obrazów aplikacji (krótsza budowa), jedno miejsce wersji aplikacji (`strefy/sklep.txt`).
+
 ## [0.24.5] — 2026-12-19
 
 **Przeniesienie z Bety (`0.24.4 BETA`): mniej prądu przy otwartej przeglądarce albo Discordzie i filmy kartą AMD bez

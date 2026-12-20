@@ -13,11 +13,14 @@
  *  - T14: its memory counts to the zone (posrednik_pamiec_mib: the rozdzielacz). */
 #include "nadzorca.h"
 
+#include "k1_karty.h"
+
 int posrednik_kanal = -1; /* our end of the question's channel */
 static struct {
     int stan, kod;
 } karta = { K1_POSR_KARTA_SPRAWDZA, 0 };
 static int zapytano, wezel_sprawdzony, wyslano = -1;
+static int wezel_pytania = -1; /* 0.25.0: the render node the question at boot was about */
 
 static void zamknij(const int *k, int n)
 {
@@ -25,12 +28,38 @@ static void zamknij(const int *k, int n)
         close(k[i]);
 }
 
+static void ustaw(int stan, int kod);
+
+/* 0.25.0: which card a zone draws on — in the log (the render node, its driver, the screen's card or not). The answer
+ * at boot is about one card: when the card of fast graphics is another one by now (ekran started again on another
+ * card), the zone gets no card and the question runs again (posrednik_po_starcie) — never a card nobody asked. 0 / -1. */
+static int ta_sama_karta(int wezel, int rodzina, int strefa)
+{
+    int ekranu = karta_ekranu_nr >= 0 && karta_nr_dla_render(wezel) == karta_ekranu_nr;
+    if (strefa == 0) {
+        wezel_pytania = wezel;
+        k1_log(TAG, "szybka grafika: pytanie o renderD%d (%s%s)", wezel, k1_sterownik_rodziny(rodzina),
+               ekranu ? ", karta ekranu" : ", nie karta ekranu");
+        return 0;
+    }
+    if (wezel != wezel_pytania) {
+        k1_log(TAG, "strefa %d: karta szybkiej grafiki to teraz renderD%d, a pytanie było o renderD%d — pytam od nowa",
+               strefa, wezel, wezel_pytania);
+        zapytano = wezel_sprawdzony = 0;
+        ustaw(K1_POSR_KARTA_SPRAWDZA, 0);
+        return -1;
+    }
+    k1_log(TAG, "strefa %d: szybka grafika na renderD%d (%s%s)", strefa, wezel, k1_sterownik_rodziny(rodzina),
+           ekranu ? ", karta ekranu — obraz bez kopii przez PCIe" : ", nie karta ekranu");
+    return 0;
+}
+
 /* The render node(s) of the broker's card into k: one, and on amdgpu for a zone's broker one more per guest context.
  * How many, or -1: no card. */
 static int pliki_karty(int *k, int strefa)
 {
     int rodzina = 0, wezel = karta_grafiki(&rodzina), n;
-    if (wezel < 0)
+    if (wezel < 0 || ta_sama_karta(wezel, rodzina, strefa) != 0)
         return -1;
     n = rodzina == K1_POSR_RODZINA_AMDGPU && strefa > 0 ? 1 + K1_POSR_GOSCIE : 1;
     for (int i = 0; i < n; i++)
@@ -181,7 +210,7 @@ int posrednik_dla_strefy(int nr, int test)
     if (test)
         k[0] = pamiec_testowa(), n = k[0] >= 0;
     else
-        n = pliki_karty(k, nr);
+        n = karta.stan == K1_POSR_KARTA_UMIE ? pliki_karty(k, nr) : -1;
     if (u == NULL || (!test && (n < 1 || karta.stan != K1_POSR_KARTA_UMIE))) {
         zamknij(k, n);
         return -1;

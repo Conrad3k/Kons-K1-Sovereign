@@ -229,7 +229,7 @@ int aplikacje_najechanie(int32_t x, int32_t y); /* 1 = redraw */
 int aplikacje_klik(int32_t x, int32_t y);       /* 1 = handled */
 void aplikacje_loguj(void);                     /* the tests click by this line */
 /* aplikacje_sklep.c (0.14.0 step 2b): Aplikacje → "Ze Sklepu" — the installed applications from the Sklep */
-void sklep_ust_odbierz(const struct k1_komunikat *k); /* SKLEP_STAN, STREFY_STAN, STREFY_GRAFIKA, POSR_KARTA */
+void sklep_ust_odbierz(const struct k1_komunikat *k); /* SKLEP_STAN, SKLEP_WERSJA, STREFY_STAN, STREFY_GRAFIKA, POSR_KARTA */
 int sklep_ust_zakladki(void); /* 1: one is installed — the tabs "Ze Sklepu | Otwieranie plików" */
 int sklep_ust_pliki(void);    /* 1: the default applications of file types are shown (no tabs, or that tab) */
 void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m);

@@ -8,10 +8,13 @@
 #   (b) przeglądarka: scripts/odswiez-strefe.py (podpis InRelease Debiana) → strefy/baza.txt (obraz bazowy stref, od
 #       0.14.0 krok 1) i strefy/przegladarka.txt (warstwa przeglądarki);
 #   (c) coś nowego → VERSION +1 PATCH, wpis w CHANGELOG.md ze znacznikiem robota (K1 pokazuje swoje stałe zdanie, D13).
-#   (b2) aplikacje ze Sklepu (0.14.0 krok 2b): tabela warstwy każdej (strefy/<aplikacja>.txt — lista APLIKACJE w
-#       odswiez-strefe.py) osobno; błąd jednej → aplikacje_blad=1 i build/robot-aplikacje.md (Issue), reszta idzie dalej;
+#   (b2) aplikacje ze Sklepu: od 0.25.0 (ADR 0094) mają własne wersje i własnego robota (scripts/robot-aplikacje.sh,
+#       .github/workflows/robot-aplikacje.yml) — tu ich tabele (strefy/<aplikacja>.txt) zmieniają się tylko razem
+#       z nową zgodnością obrazu bazowego (nowy albo usunięty pakiet bazy, ADR 0073): zmieniona tabela → nowa wersja
+#       aplikacji (scripts/wersje-aplikacji.py --nowa → strefy/sklep.txt); błąd jednej → aplikacje_blad=1
+#       i build/robot-aplikacje.md (Issue), reszta idzie dalej; obrazy dla nowej zgodności buduje sklep.yml po scaleniu;
 # Zmienia wyłącznie: jadro/wersja.env, strefy/baza.txt, strefy/przegladarka.txt, tabele aplikacji ze Sklepu
-# (strefy/<aplikacja>.txt), VERSION, CHANGELOG.md (robot.yml to sprawdza, T8).
+# (strefy/<aplikacja>.txt) i ich wersje (strefy/sklep.txt), VERSION, CHANGELOG.md (robot.yml to sprawdza, T8).
 # Wynik (dla robot.yml, także w $GITHUB_OUTPUT, gdy jest): co=nic|zmiana|pytanie, tytul=…, galaz=…, a przy „pytanie”
 # plik build/robot-pytanie.md (treść Issue: czego robot nie umie rozstrzygnąć sam). Kod ≠ 0: błąd źródła (zła suma,
 # zły podpis) — robot.yml zakłada Issue.
@@ -104,6 +107,7 @@ then
 fi
 
 # --- (b) the browser's packages: the base image's and the browser layer's tables (0.14.0 step 1) ---
+ZGODNOSC=$(python3 -I scripts/zgodnosc-bazy.py)
 cp strefy/baza.txt "$T/baza.txt"
 cp strefy/przegladarka.txt "$T/przegladarka.txt"
 APLIKACJE=$(python3 -I scripts/odswiez-strefe.py --aplikacje)
@@ -127,19 +131,28 @@ else
     fi
 fi
 
-# --- (b2) the applications from the Sklep (0.14.0 step 2b, ADR 0064 pkt 6, ADR 0066 pkt 6): each layer's table on its
-# own — a change is a line of the release (the release builds the images from the tables, the catalog names them, K1
-# downloads them in the background); an error of one is an Issue with its name and stops nothing else ---
-for a in $APLIKACJE; do
-    if diff <(grep -v '^#' "$T/$a.txt" | LC_ALL=C sort) <(grep -v '^#' "strefy/$a.txt" | LC_ALL=C sort) >/dev/null 2>&1; then
-        cp "$T/$a.txt" strefy/ # only the snapshot line moved
-    else
-        N=$(diff <(grep -v '^#' "$T/$a.txt" | LC_ALL=C sort) <(grep -v '^#' "strefy/$a.txt" | LC_ALL=C sort) | grep -c '^>' || true)
-        ZMIANY="${ZMIANY:+$ZMIANY-}$a"
-        OPISY="${OPISY:+$OPISY
-}- **Aplikacja ze Sklepu ($a):** biblioteki z Debiana 13 — poprawki bezpieczeństwa, nowy obraz w Sklepie (pakietów zmienionych: $N)."
-    fi
-done
+# --- (b2) the applications from the Sklep (0.25.0, ADR 0094): their own versions and their own robot
+# (scripts/robot-aplikacje.sh) — a release of K1 does not carry them. Their tables follow the base only when its
+# compatibility changes (a new or removed package of the base, ADR 0073): a layer is built on it. Then each changed table
+# gets a new version of its application, and sklep.yml (dispatched by robot.yml after the merge) builds the images for the
+# new compatibility; the catalog keeps the earlier ones for K1 that has not updated yet. An error of one is an Issue ---
+if [ "$ZGODNOSC" = "$(python3 -I scripts/zgodnosc-bazy.py)" ]; then
+    for a in $APLIKACJE; do cp "$T/$a.txt" strefy/; done # the applications' robot refreshes them
+    : > "$T/bledy-aplikacji.txt"
+else
+    for a in $APLIKACJE; do
+        if diff <(grep -v '^#' "$T/$a.txt" | LC_ALL=C sort) <(grep -v '^#' "strefy/$a.txt" | LC_ALL=C sort) >/dev/null 2>&1; then
+            cp "$T/$a.txt" strefy/ # only the snapshot line moved
+        elif ! python3 -I scripts/wersje-aplikacji.py --nowa "$a" >/dev/null 2>"$T/nowa.txt"; then
+            cp "$T/$a.txt" strefy/
+            printf '%s\t%s\n' "$a" "$(cat "$T/nowa.txt")" >> "$T/bledy-aplikacji.txt"
+        else
+            ZMIANY="${ZMIANY:+$ZMIANY-}$a"
+        fi
+    done
+    OPISY="${OPISY:+$OPISY
+}- **Aplikacje ze Sklepu:** nowe obrazy dla nowego obrazu bazowego — K1 pobierze je sam, w tle."
+fi
 if [ -s "$T/bledy-aplikacji.txt" ]; then
     wyjscie "aplikacje_blad=1"
     wyjscie "aplikacje_tytul=Robot: tabela aplikacji ze Sklepu nie odświeżona — $(cut -f1 "$T/bledy-aplikacji.txt" | paste -sd ',' | sed 's/,/, /g')"

@@ -4,7 +4,8 @@
 #      zdalnym (git init --bare); bez beta, z beta, MINOR bez niczego, PATCH 255, zły MINOR
 #   2. scripts/opisy-wersji.py — wpisy „BETA”: ogłoszenie Głównej ich nie opisuje, ogłoszenie Bety tak; --sprawdz je przyjmuje
 #   3. scripts/notatki-wydania.py — tytuł i treść z wpisu „BETA”, brak wpisu = błąd
-#   4. scripts/pliki-wydania.sh — Beta bez ogłoszenia formatu 1, k1-galaz-beta tylko ogłoszenie i katalog
+#   4. scripts/pliki-wydania.sh — Beta bez ogłoszenia formatu 1, k1-galaz-beta tylko ogłoszenie; od 0.25.0 bez katalogu
+#      i obrazów Sklepu (poza katalogiem formatu 1 przeniesionym do wydania Głównego)
 #   5. .github/workflows/k1.yml — tylko budowa beta pisze do k1-galaz-beta; wydanie Bety nigdy „latest”; straż „latest”
 # Użycie: sh testy/host/test_wydania.sh KATALOG_ROBOCZY (Makefile: host-test_wydania).
 set -eu
@@ -107,12 +108,16 @@ PW="sh $REPO/scripts/pliki-wydania.sh"
 G=$($PW glowna 0.22.4 W) BT=$($PW beta 0.22.3 W)
 printf '%s\n' "$G" | grep -qx W/k1-ogloszenie.bin && ok || zle "Główna bez k1-ogloszenie.bin (format 1)"
 printf '%s\n' "$BT" | grep -qx W/k1-ogloszenie.bin && zle "Beta z k1-ogloszenie.bin (format 1)" || ok
-for f in k1-0.22.3.iso k1-0.22.3-usb.img.xz k1-0.22.3.k1a k1-ogloszenie2.bin k1-sklep.bin SHA256SUMS; do
+for f in k1-0.22.3.iso k1-0.22.3-usb.img.xz k1-0.22.3.k1a k1-ogloszenie2.bin SHA256SUMS; do
     printf '%s\n' "$BT" | grep -qx "W/$f" && ok || zle "Beta bez $f"
 done
-rowne "$(printf '%s\n' "$G" | grep -c '^W/k1-sklep-.*\.img$')" "$(python3 -I "$REPO/scripts/aplikacje-sklepu.py" | wc -l)" \
-    "warstwy aplikacji ze Sklepu"
-rowne "$($PW --galaz-beta W | tr '\n' ' ')" "W/k1-ogloszenie2.bin W/k1-sklep.bin " "k1-galaz-beta: ogłoszenie i katalog"
+# 0.25.0 (ADR 0094): no catalog of the Sklep or application images in a K1 release (they live in k1-sklep); only Main
+# carries the frozen format-1 catalog for K1 up to 0.24.x, when k1.yml put it into the directory
+printf '%s\n' "$G" "$BT" | grep -q 'k1-sklep' && zle "wydanie K1 z katalogiem albo obrazem Sklepu" || ok
+mkdir -p "$T/w" && : > "$T/w/k1-sklep.bin"
+$PW glowna 0.22.4 "$T/w" | grep -qx "$T/w/k1-sklep.bin" && ok || zle "Główna bez przeniesionego katalogu formatu 1"
+$PW beta 0.22.3 "$T/w" | grep -q 'k1-sklep' && zle "Beta z katalogiem formatu 1" || ok
+rowne "$($PW --galaz-beta W | tr '\n' ' ')" "W/k1-ogloszenie2.bin " "k1-galaz-beta: samo ogłoszenie"
 $PW beta 0.22 W >/dev/null 2>&1 && zle "zła wersja przyjęta" || ok
 $PW obie 0.22.3 W >/dev/null 2>&1 && zle "zła gałąź przyjęta" || ok
 

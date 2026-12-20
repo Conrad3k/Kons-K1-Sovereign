@@ -115,14 +115,15 @@ const char *strefa_obraz(int kl, const struct k1_komunikat *m)
     p->czeka_ramka = 1;
     strefy_kolor_klatka(i); /* 0.20.0 (ADR 0086): the bar may take a new colour */
     {
-        struct prost r = { 0, 0, p->w, p->h }, d = { m->b, m->c, m->d, m->e };
+        struct prost r = { 0, 0, p->w, p->h }, d = { m->b, m->c, m->d, m->e }, cz[2];
         if (m->d > 0 && m->e > 0 && !przetnij(&d, &r))
             return NULL;
         if (m->d > 0 && m->e > 0)
             r = d;
-        if (!warstwa_pokazuje(i))
-            uszkodz(p->x + r.x, p->y + r.y, r.w, r.h);
-        else
+        r.x += p->x, r.y += p->y; /* on the screen; 0.25.0: a window on the layer — only the rows outside its band */
+        for (int c = 0, n = warstwa_poza(i, &r, cz); c < n; c++)
+            uszkodz(cz[c].x, cz[c].y, cz[c].w, cz[c].h);
+        if (warstwa_pokazuje(i))
             warstwa_zmiana();
     }
     return NULL;

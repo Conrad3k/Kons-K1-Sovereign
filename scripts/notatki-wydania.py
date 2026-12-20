@@ -44,7 +44,8 @@ def main(a):
     print(f"| `k1-{w}-usb.img.xz` | obraz na pendrive (co najmniej 2 GB) dla laptopa z UEFI: system i zaszyfrowane miejsce "
           "na dane; nagrywanie: Rufus albo balenaEtcher |")
     print(f"| `k1-{w}.iso` | obraz do maszyny wirtualnej (UEFI albo BIOS), bez zapisu danych |")
-    print(f"| `k1-{w}.k1a`, `k1-ogloszenie*.bin`, `k1-sklep*` | aktualizacja przez sieć i katalog Sklepu — pobiera je K1 |")
+    print(f"| `k1-{w}.k1a`, `k1-ogloszenie*.bin` | aktualizacja przez sieć — pobiera je K1 (aplikacje ze Sklepu mają "
+          "własne wersje w wydaniu `k1-sklep`) |")
     print("| `SHA256SUMS`, `*.sha256` | sumy kontrolne SHA-256 |\n")
     print(f"System: {podpis}. Instrukcja: [docs/INSTRUKCJA.md]({repo}/blob/k1-v{w}/docs/INSTRUKCJA.md); "
           f"pełna historia zmian: [CHANGELOG.md]({repo}/blob/k1-v{w}/CHANGELOG.md).")

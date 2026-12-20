@@ -97,8 +97,8 @@ void odbierz_od_nadzorcy(void)
             sklep_stan(&m);
             continue;
         }
-        if (w == K1_ODB_JEST && m.typ == K1_KOM_STREFA_STAN) { /* 0.10.0: a zone did not start */
-            strefa_stan(&m);
+        if (w == K1_ODB_JEST && (m.typ == K1_KOM_STREFA_STAN || m.typ == K1_KOM_STREFA_PROCESOR)) { /* okna.c */
+            (m.typ == K1_KOM_STREFA_STAN ? strefa_stan : strefa_procesor)(&m); /* 0.10.0: did not start; 0.25.1: CPU */
             continue;
         }
         if (w == K1_ODB_JEST && (m.typ == K1_KOM_STREFA_NAZWA || m.typ == K1_KOM_STREFY_STAN)) {

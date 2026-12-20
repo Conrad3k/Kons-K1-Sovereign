@@ -10,7 +10,8 @@
 #   obcy.bin     to samo ogłoszenie podpisane innym kluczem; stare.bin — ogłoszenie wersji 0.10.8
 #   inna.k1a, inna.bin   wydanie 0.11.0 z miejscami po 129 MiB (0.10.9 krok 4b: inny układ niż dysk — odmowa)
 #   beta.bin     0.22.0 krok 3 (ADR 0090): ogloszenie.bin jako ogłoszenie gałęzi Beta (wydanie na-bete; to samo daje
-#                --galaz beta ogloszenie); sklep.bin, sklep-beta.bin — katalog Sklepu 0.11.0 gałęzi Głównej i Beta;
+#                --galaz beta ogloszenie); sklep.bin, sklep-beta.bin — katalog Sklepu gałęzi Głównej i Beta (od 0.25.0
+#                format 2, bez aplikacji — ADR 0094);
 #                beta-stare.bin (krok 4) — stare.bin gałęzi Beta
 # Użycie: obrazy_paczki.sh KATALOG BUDOWA_OBJ (podpisz i wydanie są w BUDOWA_OBJ)
 set -eu
@@ -97,11 +98,10 @@ nie "$OBJ/wydanie" --galaz beta ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 17950000
 nie "$OBJ/wydanie" --galaz glowna ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 - "$Z/x.bin"
 nie "$OBJ/wydanie" --galaz nocna ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 - "$Z/x.bin"
 nie "$OBJ/wydanie" --galaz beta odswiez "$OUT/ogloszenie.bin" $((1795000000 + 86400)) "$Z/x.bin"
-# the Sklep's catalog of 0.11.0 (no applications) for both branches, the same ways
-printf '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff' > "$Z/baza"
-"$OBJ/wydanie" sklep 0.11.0 "$Z/baza" 1795000000 "$OUT/sklep.bin" >/dev/null
+# the Sklep's catalog (format 2, no applications) for both branches, the same ways
+"$OBJ/wydanie" sklep 1795000000 "$OUT/sklep.bin" >/dev/null
 "$OBJ/wydanie" na-bete "$OUT/sklep.bin" 1795000000 "$OUT/sklep-beta.bin" >/dev/null
-"$OBJ/wydanie" --galaz beta sklep 0.11.0 "$Z/baza" 1795000000 "$Z/sklep2.bin" >/dev/null
+"$OBJ/wydanie" --galaz beta sklep 1795000000 "$Z/sklep2.bin" >/dev/null
 cmp -s "$OUT/sklep-beta.bin" "$Z/sklep2.bin" || { echo "obrazy_paczki: na-bete i --galaz beta — różne katalogi" >&2; exit 1; }
 "$OBJ/wydanie" odswiez-sklep "$OUT/sklep-beta.bin" $((1795000000 + 86400)) "$Z/sklep3.bin" >/dev/null
 [ "$(flaga "$OUT/sklep-beta.bin" 68)" = 1 ] && [ "$(flaga "$Z/sklep3.bin" 68)" = 1 ] && [ "$(flaga "$OUT/sklep.bin" 68)" = 0 ] ||

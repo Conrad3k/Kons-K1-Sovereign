@@ -5,12 +5,14 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
 #include "linia.h"
 #include "okno.h"
 #include "polaczenia.h"
 #include "pomiar.h"
+#include "rysowanie.h"
 #include "sterowanie.h"
 #include "strefa.h"
 
@@ -89,12 +91,42 @@ static void dzwiek_aplikacji(const uint32_t *w)
     k1_log(TAG, "gość: dźwięk aplikacji — wyjście: %s; mikrofon: %s", wyj[w[0]], mik[w[1]]);
 }
 
+/* 0.25.1: a session with fast graphics on that still draws with the processor (rysowanie.c) — said once: to the log
+ * with the numbers behind it and to nadzorca, which tells gui (the user sees why). w: the "pomiar" numbers (w[1] buffers
+ * of the card, w[2] of memory, both ≤ 1 << 24 — linia.c). */
+static void rysowanie(const uint32_t *w)
+{
+    static const char *const opis[] = { "", "pośrednik grafiki się zakończył",
+                                        "program w strefie nie otworzył kontekstu karty",
+                                        "program w strefie zamknął konteksty karty",
+                                        "program w strefie ma kontekst karty, a obraz wypełnia sam",
+                                        "pośrednik grafiki nie dał mostu przy starcie" };
+    static struct rysowanie r;
+    struct rysowanie_karta karta;
+    struct k1_komunikat k;
+    uint32_t utw, zywe;
+    int p;
+    if (!gpu_lacze_karta(&karta)) /* fast graphics off: the user chose the processor */
+        return;
+    p = rysowanie_ocen(&r, w[1], w[2], &karta);
+    if (p < 1 || p > K1_STREFA_PROC_MAKS)
+        return;
+    utw = karta.utworzone > K1_STREFA_PROC_LICZBA_MAKS ? K1_STREFA_PROC_LICZBA_MAKS : karta.utworzone;
+    zywe = karta.zywe > utw ? utw : karta.zywe;
+    k1_log(TAG, "szybka grafika: sesja rysuje procesorem — powód %d: %s; bufory w 10 s: karty %u, pamięci %u; "
+                "konteksty karty gościa: teraz %u, od startu %u", p, opis[p], w[1], w[2], zywe, utw);
+    k = k1_komunikat_nowy(K1_KOM_STREFA_PROCESOR, 0, p, (int32_t)w[1], (int32_t)w[2], (int32_t)zywe, (int32_t)utw);
+    if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) != 0)
+        mz.nieznane++;
+}
+
 int sterowanie_linia(const char *l)
 {
     uint32_t w[POMIAR_GOSC_LICZB];
-    if (linia_liczby(l, "pomiar", w, POMIAR_GOSC_LICZB, 1u << 24)) /* 0.10.11 step 1: the compositor's links */
+    if (linia_liczby(l, "pomiar", w, POMIAR_GOSC_LICZB, 1u << 24)) { /* 0.10.11 step 1: the compositor's links */
         pomiar_gosc(w);
-    else if (linia_liczby(l, "liczniki", w, 3, 1u << 24)) {
+        rysowanie(w);
+    } else if (linia_liczby(l, "liczniki", w, 3, 1u << 24)) {
         memcpy(lz.g, w, sizeof lz.g);
         lz.sa = 1;
     } else if (linia_liczby(l, "kto", w, 3, 999))

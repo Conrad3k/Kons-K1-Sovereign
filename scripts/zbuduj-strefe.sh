@@ -190,8 +190,9 @@ obraz "$B" baza "$(stat -c %s "$K1_WYNIK/strefa-przegladarka.img")"
 [ "$K1_OBRAZY_STREF" = "baza przegladarka" ] || blad "K1_OBRAZY_STREF: inna kolejność niż ta, którą zna ta budowa"
 
 # 0.14.0 step 3 (ADR 0070): the layers of the applications from the Sklep (scripts/aplikacje-sklepu.py: the rows of
-# K1_STREFY from the Sklep with a table strefy/<obraz>.txt) — build/wynik/k1-sklep-<obraz>.img, a release's asset, and its
-# line (.linia: what the catalog of the Sklep names, ADR 0066 pkt 5); not in the A/B slot. Only libraries: the application
+# K1_STREFY from the Sklep with a table strefy/<obraz>.txt) — build/wynik/k1-sklep-<obraz>.img and its line (.linia: what
+# the catalog of the Sklep names, ADR 0066 pkt 5); not in the A/B slot. Since 0.25.0 (ADR 0094) an asset of the k1-sklep
+# release (.github/workflows/sklep.yml, scripts/zbuduj-aplikacje.sh), not of a K1 release (there only for the tests). Only libraries: the application
 # itself comes from its maker's site (gosc/aplikacja.c, ADR 0064 pkt 5). build/strefa-<obraz> — the base and the layer
 # together (the stand: scripts/stanowisko.sh).
 for a in $APLIKACJE; do

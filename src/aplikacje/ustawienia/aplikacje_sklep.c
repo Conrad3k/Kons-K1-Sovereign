@@ -4,8 +4,8 @@
  * forgets when closed (its disk in skarbiec), "Szybka grafika i filmy" (only where the card serves it), "Mikrofon" (0.14.0
  * step 4, ADR 0071: only a row that may hear it; on after installing — the owner's D5) and "Usuń…" —
  * asked on the card, with "Usuń też dane aplikacji" unticked (as in the Sklep: the owner's D3: A). nadzorca keeps the
- * choices (fd 4: SKLEP_STAN, STREFY_STAN, STREFY_GRAFIKA (c: the microphones), POSR_KARTA in; STREFA_TRWALOSC,
- * STREFA_GRAFIKA (b = K1_PRZEL_MIKROFON: the microphone's switch) and
+ * choices (fd 4: SKLEP_STAN, SKLEP_WERSJA (its own version, 0.25.0 — ADR 0094), STREFY_STAN, STREFY_GRAFIKA (c: the
+ * microphones), POSR_KARTA in; STREFA_TRWALOSC, STREFA_GRAFIKA (b = K1_PRZEL_MIKROFON: the microphone's switch) and
  * URUCHOM_STREFE c = USUN out); a change works from the application's next start. The tabs "Ze Sklepu | Otwieranie
  * plików" are there only while one is installed: without it the section is as before (aplikacje.c). The names are the
  * rows' titles (code, not the user's text). Part of Ustawienia (ustawienia.h). */
@@ -14,6 +14,7 @@
 
 #include "k1_kanal.h"
 #include "k1_log.h"
+#include "k1_manifest.h"
 #include "k1_posrednik.h"
 #include "k1_uslugi.h"
 #include "ustawienia.h"
@@ -31,6 +32,7 @@
 static struct {
     int zainstalowana[K1_STREFY_MAKS + 1];
     int32_t mib[K1_STREFY_MAKS + 1];
+    uint32_t wersja[K1_STREFY_MAKS + 1]; /* SKLEP_WERSJA b: the installed one, 0 — unknown */
     int32_t pamietaja, dysk, dzialaja, grafika, mikrofon; /* STREFY_GRAFIKA a, c */
     int karta; /* POSR_KARTA a == UMIE */
 } sa;
@@ -47,6 +49,8 @@ void sklep_ust_odbierz(const struct k1_komunikat *k)
             k1_log(TAG, "aplikacje: %s %s", k1_strefa(k->a)->tytul, bylo ? "usunięta" : "zainstalowana");
         if (!sa.zainstalowana[k->a] && pytana == k->a)
             pytana = 0;
+    } else if (k->typ == K1_KOM_SKLEP_WERSJA) { /* a zone from the Sklep (checked) */
+        sa.wersja[k->a] = (uint32_t)k->b;
     } else if (k->typ == K1_KOM_STREFY_STAN) {
         sa.pamietaja = k->a, sa.dysk = k->c, sa.dzialaja = k->d;
     } else if (k->typ == K1_KOM_STREFY_GRAFIKA) {
@@ -162,9 +166,15 @@ static void karta(struct k1_obraz *o, const struct k1_motyw *m, int i, int nr)
         k1_przycisk(o, m, &p[P_NIE], K1_CZ_MALA, najechany == i * P_LICZBA + P_NIE, 1);
         return;
     }
-    snprintf(t, sizeof t, "Zajmuje ok. %d MB.", (int)sa.mib[nr]);
+    if (sa.wersja[nr] != 0) {
+        char w[16];
+        k1_wersja_tekst(sa.wersja[nr], w, sizeof w);
+        snprintf(t, sizeof t, "Wersja %s, zajmuje ok. %d MB.", w, (int)sa.mib[nr]);
+    } else {
+        snprintf(t, sizeof t, "Zajmuje ok. %d MB.", (int)sa.mib[nr]);
+    }
     k1_tekst(o, K1_CZ_MALA, k->x + 38, k->y + 50, t, k1_kolor(m->tekst2, 255), k->w - 54);
-    zmienne("Miejsce aplikacji", k->y + 36, 20); /* the MB change with an update */
+    zmienne("Miejsce aplikacji", k->y + 36, 20); /* the version and the MB change with an update */
     opis(nr, t, sizeof t);
     k1_tekst(o, K1_CZ_MALA, k->x + 38, k->y + 72, t, k1_kolor(m->tekst2, 255), k->w - 54);
     k1_przycisk(o, m, &p[P_USUN], K1_CZ_MALA, najechany == i * P_LICZBA + P_USUN, !bit(sa.dzialaja, nr));
@@ -188,7 +198,7 @@ void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         return;
     for (int i = 0; i < n; i++)
         karta(o, m, i, nr[i]);
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, "Nowe wersje aplikacji K1 pobiera sam, razem z aktualizacjami K1.",
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, "Nowe wersje aplikacji K1 pobiera sam, w tle, niezależnie od wersji K1.",
              k1_kolor(m->tekst3, 255), apl.szer - TRESC_X - 24);
 }
 

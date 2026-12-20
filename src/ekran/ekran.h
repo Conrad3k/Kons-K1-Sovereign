@@ -15,6 +15,8 @@
 #include "k1_komunikat.h"
 #include "k1_teraz.h"
 #include "k1_uslugi.h"
+#include "pas_warstwy.h"
+#include "prost.h"
 #include "zalegle.h"
 
 #define TAG "K1-EKRAN"
@@ -29,10 +31,6 @@
 #define MAKS_OKIEN_KLIENTA 4
 #define MAKS_TRYBOW_LISTY 64 /* distinct sizes collected from the connector */
 #define CZAS_PIERWSZEGO_OKNA 10.0 /* s after connecting: the first window may take the focus */
-
-struct prost {
-    int32_t x, y, w, h;
-};
 
 /* A small set of damaged rectangles; on overflow they collapse into their bounding box. */
 struct obszar {
@@ -338,7 +336,9 @@ void strefa_bufor_skladaj(const struct pow *p, const struct bufor_strefy *b, con
 
 /* warstwa.c — the layer of the card for a zone's window seen whole (0.10.11 step 2, ADR 0051 T3, D4: A) */
 void warstwa_start(void);           /* after the output is chosen: atomic, an overlay plane and the cursor's */
-int warstwa_pokazuje(int i);        /* surface i's picture is on the layer now (the scene does not compose it) */
+int warstwa_pokazuje(int i);        /* surface i's picture (its band) is on the layer now */
+int warstwa_poza(int i, const struct prost *r, struct prost cz[2]); /* the parts of r the scene composes from surface
+                                                                     * i's buffer: all of r, or what is outside its band */
 void warstwa_zmiana(void);          /* a new frame is needed (a buffer changed while on the layer) */
 void warstwa_zapomnij(struct bufor_strefy *b); /* its framebuffer goes (off the layer first) */
 void warstwa_przed_klatka(void);    /* pokaz: what goes on the layer this frame — damages what leaves it */

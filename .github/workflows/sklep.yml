@@ -1,0 +1,239 @@
+name: Sklep — aplikacje
+
+# 0.25.0 (ADR 0094). Aplikacje ze Sklepu mają własne wersje (strefy/sklep.txt), niezależne od wydań K1, i własne stałe
+# wydanie wstępne „k1-sklep”: katalogi gałęzi (k1-sklep2.bin — Główna, k1-sklep2-beta.bin — Beta) i obrazy aplikacji
+# (k1-sklep-<obraz>-<16 cyfr skrótu głównego>.img; adres składa K1 — k1_sklep_cel_obrazu). Nowa wersja aplikacji (robot
+# aplikacji albo człowiek) albo nowa zgodność obrazu bazowego (robot K1, ADR 0073) → tu warstwa i nowy wpis w katalogu
+# gałęzi — bez nowej wersji K1. Katalog trzyma też wpisy dwóch wcześniejszych zgodności (K1, który się jeszcze nie
+# zaktualizował). Logika katalogu: scripts/katalog-sklepu.py (test na hoście: testy/host/test_katalog_sklepu.sh).
+#   main  → katalog Głównej, a gdy Beta ma tę samą zgodność obrazu bazowego i ten sam sposób budowy warstw — też wpisy
+#           Bety (Główna ma pierwszeństwo; nowsza wersja Bety zostaje);
+#   beta  → katalog Bety (najpierw nowsze wpisy Głównej tej samej zgodności, potem budowa tego, czego brak);
+#   inna gałąź (robot aplikacji przed scaleniem, ręcznie) → sama budowa warstw, bez klucza i bez wydania;
+#   raz dziennie — Główna i Beta po kolei: brakujące obrazy, katalogi podpisane od nowa (K1 bierze katalog podpisany
+#           najwyżej 7 dni temu) i sprzątanie obrazów, których żaden katalog nie wymienia od ponad 8 dni.
+# Wszystko, co pisze do wydania k1-sklep, idzie po kolei (concurrency „sklep-wydanie”). Opis: docs/komponenty/sklep.md.
+
+on:
+  # Every push: a merge that changes nothing for the Store costs a minute (a fresh signature of the branch catalog); the
+  # daily run below exists only on the default branch, so until Beta has moved to Main this keeps the Beta catalog fresh
+  push:
+    branches: [main, beta]
+  schedule:
+    - cron: "17 6 * * *" # 06:17 UTC, raz dziennie — po robocie K1 (02:41) i robocie aplikacji (05:07)
+  # Events of GITHUB_TOKEN start no workflow: the robots ask for this one here (on their branch: a check; on main after
+  # their merge: the catalog).
+  workflow_dispatch:
+
+permissions:
+  contents: write # wydanie k1-sklep
+  issues: write   # Issue „robot”, gdy katalogu gałęzi nie udało się odświeżyć
+
+jobs:
+  wybor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      galezie: ${{ steps.g.outputs.galezie }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZDARZENIE: ${{ github.event_name }}
+          GALAZ: ${{ github.ref_name }}
+        run: |
+          if [ "$ZDARZENIE" = schedule ]; then
+            if gh api "repos/${GITHUB_REPOSITORY}/branches/beta" >/dev/null 2>&1; then
+              echo 'galezie=["main","beta"]' >> "$GITHUB_OUTPUT"
+            else
+              echo 'galezie=["main"]' >> "$GITHUB_OUTPUT"
+            fi
+          else
+            printf 'galezie=["%s"]\n' "$GALAZ" >> "$GITHUB_OUTPUT"
+          fi
+
+  sklep:
+    needs: wybor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        galaz: ${{ fromJSON(needs.wybor.outputs.galezie) }}
+    # main and beta write the release one after another; a check of another branch never waits for them
+    concurrency:
+      group: ${{ (matrix.galaz == 'main' || matrix.galaz == 'beta') && 'sklep-wydanie' || format('sklep-{0}', matrix.galaz) }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GALAZ: ${{ matrix.galaz }}
+      K1_SKLEP: build/sklep
+    steps:
+      - name: Pobierz kod
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.galaz }}
+
+      - name: Narzędzie wydania
+        run: make build/obj/wydanie
+
+      # The catalogs as they are now; Beta first takes Main's newer entries of its compatibility (Główna has priority),
+      # then the plan: which applications have no entry of their version for this tree's base image
+      - name: Katalogi i plan
+        id: plan
+        run: |
+          set -eu
+          mkdir -p "$K1_SKLEP/we" "$K1_SKLEP/wy"
+          case "$GALAZ" in main) G=glowna PLIK=k1-sklep2.bin ;; beta) G=beta PLIK=k1-sklep2-beta.bin ;; *) G=sprawdzenie PLIK= ;; esac
+          if gh release view k1-sklep >/dev/null 2>&1; then
+            gh release download k1-sklep -p 'k1-sklep2*.bin' -D "$K1_SKLEP/we" || true
+          fi
+          Z=$(python3 -I scripts/zgodnosc-bazy.py)
+          STARY=$K1_SKLEP/we/k1-sklep2.bin
+          if [ "$G" = beta ]; then
+            STARY=$K1_SKLEP/we/k1-sklep2-beta.bin
+            python3 -I scripts/katalog-sklepu.py odbij "$STARY" "$K1_SKLEP/we/k1-sklep2.bin" "$Z" "$(date -u +%s)" \
+              "$K1_SKLEP/wy/odbite.bin"
+            [ ! -f "$K1_SKLEP/wy/odbite.bin" ] || STARY=$K1_SKLEP/wy/odbite.bin
+          fi
+          DO=$(python3 -I scripts/katalog-sklepu.py plan "$STARY")
+          echo "### Sklep — $GALAZ: zgodność obrazu bazowego ${Z%"${Z#????????????????}"}…" >> "$GITHUB_STEP_SUMMARY"
+          echo "Do zbudowania: ${DO:-nic}" | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "g=$G"; echo "plik=$PLIK"; echo "stary=$STARY"; echo "zgodnosc=$Z"
+            [ -z "$DO" ] || echo "budowa=1"; } >> "$GITHUB_OUTPUT"
+        env:
+          K1_KLUCZ_PODPISU: ${{ (matrix.galaz == 'main' || matrix.galaz == 'beta') && secrets.K1_KLUCZ_PODPISU || '' }}
+
+      # The same caches as k1.yml (the same keys): the tools, the downloads, Mesa
+      - name: Klucze pamięci podręcznej
+        if: steps.plan.outputs.budowa == '1'
+        id: klucze
+        run: |
+          echo "apt=k1-apt-${ImageOS:-ubuntu}-${ImageVersion:-0}-${{ hashFiles('scripts/przygotuj-srodowisko.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "pobrane=k1-pobrane-${{ hashFiles('scripts/wspolne.sh', 'jadro/oprogramowanie-kart.txt', 'strefy/baza.txt', 'strefy/przegladarka.txt', 'src/zewnetrzne/va/zrodla.txt', 'src/zewnetrzne/ffmpeg/zrodla.txt', 'src/zewnetrzne/mesa/zrodla.txt') }}" >> "$GITHUB_OUTPUT"
+          echo "mesa=k1-mesa-${{ hashFiles('src/zewnetrzne/mesa/**', 'scripts/zbuduj-mese.sh', 'scripts/wspolne.sh') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Przywróć kopię pakietów (pamięć podręczna)
+        if: steps.plan.outputs.budowa == '1'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/k1-apt-zapas
+          key: ${{ steps.klucze.outputs.apt }}
+          restore-keys: k1-apt-
+
+      - name: Przywróć pobrane pliki (pamięć podręczna)
+        if: steps.plan.outputs.budowa == '1'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/pobrane
+            build/strefa-pakiety
+          key: ${{ steps.klucze.outputs.pobrane }}
+          restore-keys: k1-pobrane-
+
+      - name: Przywróć zbudowaną Mesę (pamięć podręczna)
+        if: steps.plan.outputs.budowa == '1'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/mesa
+          key: ${{ steps.klucze.outputs.mesa }}
+
+      - name: Zainstaluj narzędzia
+        if: steps.plan.outputs.budowa == '1'
+        timeout-minutes: 10
+        env:
+          K1_APT_ZAPAS: ${{ runner.temp }}/k1-apt-zapas
+        run: scripts/przygotuj-srodowisko.sh
+
+      - name: Zbuduj warstwy aplikacji
+        if: steps.plan.outputs.budowa == '1'
+        timeout-minutes: 75
+        run: scripts/zbuduj-aplikacje.sh
+
+      # Images first, then the catalog that names them; the catalog always anew (a fresh signature, applications that
+      # left K1_STREFY drop out), also when nothing was built
+      - name: Wydanie k1-sklep — obrazy i katalog gałęzi
+        if: steps.plan.outputs.g != 'sprawdzenie'
+        env:
+          K1_KLUCZ_PODPISU: ${{ secrets.K1_KLUCZ_PODPISU }}
+          G: ${{ steps.plan.outputs.g }}
+          PLIK: ${{ steps.plan.outputs.plik }}
+          STARY: ${{ steps.plan.outputs.stary }}
+          Z: ${{ steps.plan.outputs.zgodnosc }}
+        run: |
+          set -eu
+          [ -n "${K1_KLUCZ_PODPISU:-}" ] || { echo "::error::brak sekretu K1_KLUCZ_PODPISU — K1 nie przyjmie katalogu bez podpisu"; exit 1; }
+          if ! gh release view k1-sklep >/dev/null 2>&1; then
+            gh release create k1-sklep --target "${GITHUB_SHA}" --prerelease --latest=false \
+              --title "Kons K1 — aplikacje ze Sklepu" \
+              --notes "Stałe miejsce aplikacji ze Sklepu (ADR 0094): katalogi gałęzi (k1-sklep2.bin — Główna, k1-sklep2-beta.bin — Beta) i obrazy aplikacji. Aplikacje mają własne wersje — K1 od 0.25.0 pobiera je sam, w tle."
+          fi
+          mkdir -p build/wynik
+          [ -f build/wynik/strefa-baza.zgodnosc ] || echo "$Z" > build/wynik/strefa-baza.zgodnosc
+          python3 -I scripts/katalog-sklepu.py zloz "$G" "$STARY" build/wynik "$(date -u +%s)" "$K1_SKLEP/wy/$PLIK" \
+            > "$K1_SKLEP/wyslij.txt"
+          while read -r plik nazwa; do
+            ln -f "$plik" "$K1_SKLEP/wy/$nazwa"
+            gh release upload k1-sklep "$K1_SKLEP/wy/$nazwa" --clobber
+            echo "- obraz $nazwa" >> "$GITHUB_STEP_SUMMARY"
+          done < "$K1_SKLEP/wyslij.txt"
+          gh release upload k1-sklep "$K1_SKLEP/wy/$PLIK" --clobber
+          build/obj/wydanie pokaz-sklep "$K1_SKLEP/wy/$PLIK" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+
+      # Główna has priority: Beta gets Main's newer entries of the same compatibility of the base image — only when Beta
+      # builds its layers the same way (the same scripts/zbuduj-strefe.sh)
+      - name: Wpisy Głównej w katalogu Bety
+        if: steps.plan.outputs.g == 'glowna'
+        env:
+          K1_KLUCZ_PODPISU: ${{ secrets.K1_KLUCZ_PODPISU }}
+          Z: ${{ steps.plan.outputs.zgodnosc }}
+        run: |
+          set -eu
+          git fetch -q --depth=1 origin beta || { echo "brak gałęzi beta — nic do odbicia"; exit 0; }
+          if [ "$(git rev-parse HEAD:scripts/zbuduj-strefe.sh)" != "$(git rev-parse FETCH_HEAD:scripts/zbuduj-strefe.sh)" ]; then
+            echo "Beta buduje warstwy inaczej — jej katalog robi budowa Bety"; exit 0
+          fi
+          mkdir -p "$K1_SKLEP/beta"
+          git archive FETCH_HEAD strefy/baza.txt scripts/zgodnosc-bazy.py | tar -x -C "$K1_SKLEP/beta"
+          if [ "$(python3 -I "$K1_SKLEP/beta/scripts/zgodnosc-bazy.py")" != "$Z" ]; then
+            echo "Beta ma inną zgodność obrazu bazowego — jej katalog robi budowa Bety"; exit 0
+          fi
+          python3 -I scripts/katalog-sklepu.py odbij "$K1_SKLEP/we/k1-sklep2-beta.bin" "$K1_SKLEP/wy/k1-sklep2.bin" "$Z" \
+            "$(date -u +%s)" "$K1_SKLEP/wy/k1-sklep2-beta.bin"
+          if [ -f "$K1_SKLEP/wy/k1-sklep2-beta.bin" ]; then
+            gh release upload k1-sklep "$K1_SKLEP/wy/k1-sklep2-beta.bin" --clobber
+            echo "- katalog Bety: nowsze wpisy Głównej" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # An image no catalog names for more than 8 days goes (a catalog is valid 7 days after its signature); the
+      # state — since when each image has no entry — in k1-sklep-odstawione.txt of the release
+      - name: Sprzątanie obrazów bez wpisu
+        if: steps.plan.outputs.g != 'sprawdzenie'
+        run: |
+          set -eu
+          S=$K1_SKLEP/sprzatanie && rm -rf "$S" && mkdir -p "$S/kat" "$S/stan"
+          gh release download k1-sklep -p 'k1-sklep2*.bin' -D "$S/kat"
+          gh release download k1-sklep -p k1-sklep-odstawione.txt -D "$S/stan" || : > "$S/stan/k1-sklep-odstawione.txt"
+          gh release view k1-sklep --json assets --jq '.assets[].name' > "$S/zasoby.txt"
+          python3 -I scripts/katalog-sklepu.py sprzataj "$(date -u +%s)" "$S/stan/k1-sklep-odstawione.txt" "$S/zasoby.txt" \
+            "$S/usun.txt" "$S/k1-sklep-odstawione.txt" "$S"/kat/k1-sklep2*.bin
+          while read -r o; do
+            gh release delete-asset k1-sklep "$o" -y
+            echo "- usunięty obraz bez wpisu: $o" >> "$GITHUB_STEP_SUMMARY"
+          done < "$S/usun.txt"
+          gh release upload k1-sklep "$S/k1-sklep-odstawione.txt" --clobber
+
+      # A branch catalog that did not refresh is fixed like red CI (a check of another branch: its robot reports it)
+      - name: Błąd → Issue
+        if: failure() && (matrix.galaz == 'main' || matrix.galaz == 'beta')
+        env:
+          TYTUL: "Sklep: katalog gałęzi ${{ matrix.galaz }} nie odświeżony"
+          PRZEBIEG: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$(gh issue list --state open --label robot --json title --jq "[.[] | select(.title == env.TYTUL)] | length")" = 0 ]; then
+            gh issue create --label robot --title "$TYTUL" --body "Przebieg „Sklep — aplikacje”: $PRZEBIEG. Aplikacje już pobrane w K1 działają dalej; nowe wersje czekają na poprawkę."
+          fi

@@ -3,6 +3,8 @@
 # Wynik: build/wynik/bzImage, build/wynik/jadro.config, build/wynik/strefa-jadro i strefa-jadro.config (jądro
 #        strefy, 0.10.0, ADR 0042: te same źródła, fragment jadro/strefa.config), build/naglowki (nagłówki UAPI dla programów K1),
 #        build/jadro-obj/usr/gen_init_cpio (narzędzie do budowy initramfs).
+# scripts/zbuduj-jadro.sh --naglowki — same nagłówki UAPI (0.25.0: warstwy aplikacji ze Sklepu, scripts/zbuduj-aplikacje.sh;
+#        te same sprawdzone źródła, bez budowy jądra).
 . "$(dirname "$0")/wspolne.sh"
 
 PLIK=linux-$K1_JADRO_WERSJA.tar.xz
@@ -28,6 +30,14 @@ if [ ! -d "$K1_JADRO_ZRODLA" ]; then
     fi
     info "rozpakowuję źródła"
     tar -C "$K1_BUDOWA/zrodla" -xf "$POBRANE/$PLIK"
+fi
+
+# 0.25.0: only the UAPI headers (no configuration needed — headers_install is one of the kernel's no-config targets)
+if [ "${1:-}" = --naglowki ]; then
+    info "same nagłówki UAPI jądra $K1_JADRO_WERSJA"
+    mkdir -p "$K1_JADRO_OBJ"
+    make_jadra headers_install INSTALL_HDR_PATH="$K1_NAGLOWKI" >/dev/null
+    exit 0
 fi
 
 
