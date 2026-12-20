@@ -5,7 +5,14 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
-## [0.25.3] — 2026-12-20 — BETA
+## [0.25.4] — 2026-12-20
+
+**Przeniesienie z Bety (`0.25.3 BETA`): poprawki akceleracji GPU w strefach (AMD i Intel), działające okienko „rysuje procesorem” oraz porządki w dokumentacji i skillach.**
+Wydanie gałęzi Głównej z wersją `0.25.3 BETA`. **Akceleracja GPU w strefach (AMD i Intel):** strefa z włączoną szybką grafiką wymusza ścieżkę EGL/GLES2 w Firefoksie (Mesa w strefie nie zawiera `libGL.so.1`), usuwa kolidujące wczesne `gfx.webrender.software=true` z `k1.js`, kompozytor strefy akceptuje `DRM_FORMAT_MOD_INVALID` i poprawnie ogłasza zdarzenia `format` v1–v3, limit kontekstów karty gościa rośnie z 8 do 16, a Discord uruchamia się z `--ignore-gpu-blocklist`. **Rysowanie procesorem:** okienko „`<nazwa>` rysuje procesorem” wykrywa teraz także Software WebRender rysujący procesorem do `dmabuf` (przy 0 zgłoszeń karty), zgłasza brak mostu także bez `fd 10`, nie obcina przycisku „Rozumiem” i wraca po kliknięciu obok. **Dokumentacja i skille:** ujednolicenie z obiegiem gałęzi Beta (ADR 0090) oraz usunięcie podwójnego ładowania `kons-dev` z `CLAUDE.md`. Szczegóły techniczne — wpis 0.25.3 BETA niżej. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Poprawki akceleracji GPU w strefach AMD i Intel (EGL/GLES2, dmabuf, więcej kontekstów karty). Naprawione okienko „rysuje procesorem” wykrywa rysowanie programowe przez dmabuf, nie obcina przycisku i nie znika po kliknięciu obok.
+
+## [0.25.3] BETA — 2026-12-20
 
 **Wydanie gałęzi Beta: poprawki akceleracji GPU w strefach (AMD i Intel), działające okienko „rysuje procesorem” oraz porządki w dokumentacji i skillach.**
 Strefa z włączoną szybką grafiką wymusza ścieżkę EGL/GLES2 w Firefoksie (Mesa w strefie nie zawiera `libGL.so.1`), kompozytor strefy akceptuje niejawny modyfikator `dmabuf` i poprawnie ogłasza formaty w wersji v1–v3, a limit jednoczesnych kontekstów karty gościa rośnie z 8 do 16. Okienko „`<nazwa>` rysuje procesorem” wykrywa teraz także Software WebRender rysujący procesorem do `dmabuf`, nie obcina przycisku „Rozumiem”, nie znika po kliknięciu obok i zgłasza brak mostu także wtedy, gdy `nadzorca` nie uruchomił pośrednika. Dokumentacja i skille zostały ujednolicone z obiegiem gałęzi Beta (ADR 0090), a `CLAUDE.md` nie ładuje już drugi raz treści `kons-dev`.

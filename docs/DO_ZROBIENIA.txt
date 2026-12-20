@@ -7,7 +7,7 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.3 BETA — poprawki akceleracji GPU w strefach (AMD i Intel: `gfx.egl.prefer-gles.enabled`, `MOZ_WEBRENDER=1`,
+Stan: 0.25.4 — przeniesienie `0.25.3 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.25.3 BETA — poprawki akceleracji GPU w strefach (AMD i Intel: `gfx.egl.prefer-gles.enabled`, `MOZ_WEBRENDER=1`,
 `MOZ_ACCELERATED=1`, bez wczesnego `gfx.webrender.software=true` w `k1.js`, `DRM_FORMAT_MOD_INVALID` i poprawne zdarzenia
 `format` v1–v3 w `kompozytor/dmabuf.c`, `K1_POSR_GOSCIE` = 16, `--ignore-gpu-blocklist` dla Discorda), naprawa okienka
 „<nazwa> rysuje procesorem” (wykrywanie Software WebRender przez `dmabuf` przy 0 zgłoszeń karty z `POSR_WYNIK.d`, powód 5
@@ -82,14 +82,14 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.3 BETA: poprawki akceleracji GPU w strefach (AMD i Intel), okienko „rysuje procesorem” i porządki
+1. TERAZ — 0.25.4: przeniesienie 0.25.3 BETA do Głównej (akceleracja GPU w strefach AMD i Intel, okienko „rysuje procesorem”)
 ----------------------------------------------------------------------------------------------------------------
-    0.25.3 BETA (2026-12-20, bez planu): wymuszenie EGL/GLES2 w Firefoksie (`gfx.egl.prefer-gles.enabled`,
-        `MOZ_WEBRENDER=1`, `MOZ_ACCELERATED=1`, usunięcie kolidującego `gfx.webrender.software=true` z `k1.js`),
-        `DRM_FORMAT_MOD_INVALID` i poprawne zdarzenia `format` v1–v3 w `kompozytor/dmabuf.c`, `K1_POSR_GOSCIE` = 16,
-        `--ignore-gpu-blocklist` dla Discorda, wykrywanie SW-WR przez `dmabuf` (0 zgłoszeń karty z `POSR_WYNIK.d`),
-        powód 5 bez `fd 10`, trwałe `okienko_wlasne` 440×296, porządki w dokumentacji i skillach — na Zephyrusie
-        i IdeaPadzie do sprawdzenia (punkt 4)
+    [x] 0.25.4 (2026-12-20, przeniesienie 0.25.3 BETA do Głównej; ADR 0090, D4): wymuszenie EGL/GLES2 w Firefoksie
+        (`gfx.egl.prefer-gles.enabled`, `MOZ_WEBRENDER=1`, `MOZ_ACCELERATED=1`, usunięcie kolidującego
+        `gfx.webrender.software=true` z `k1.js`), `DRM_FORMAT_MOD_INVALID` i poprawne zdarzenia `format` v1–v3
+        w `kompozytor/dmabuf.c`, `K1_POSR_GOSCIE` = 16, `--ignore-gpu-blocklist` dla Discorda, wykrywanie SW-WR
+        przez `dmabuf` (0 zgłoszeń karty z `POSR_WYNIK.d`), powód 5 bez `fd 10`, trwałe `okienko_wlasne` 440×296,
+        porządki w dokumentacji i skillach — na Zephyrusie i IdeaPadzie do sprawdzenia (punkt 4)
     [x] krok 1 (0.24.2) — strażnik karty dźwiękowej; pośrednik AMD bez fałszywego resetu karty; Zasoby: każda karta graficzna
         (`ZASOBY_KARTY`, `ZASOBY_KARTA_INNA`), nazwy z libdrm i Mesy
     [x] krok 2 (0.24.2) — wydanie 0.24.2 BETA (2026-12-19, PR #93); na Zephyrusie do sprawdzenia: dźwięk przy starcie, filmy
@@ -170,7 +170,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
              sesji i filmy kartą AMD (#45, #68) — w Głównej 0.24.5
     0.25     wersje aplikacji ze Sklepu i robot aplikacji (ADR 0094), karta startu i warstwa karty na Zephyrusie
              (prośba właściciela 2026-12-19) — 0.25.0 BETA; 0.25.1 BETA — okienko „rysuje procesorem” z kodem
-             powodu — w Głównej 0.25.2
+             powodu — w Głównej 0.25.2; 0.25.3 BETA — poprawki akceleracji GPU w strefach (AMD i Intel) i okienko
+             „rysuje procesorem” — w Głównej 0.25.4
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
