@@ -6,6 +6,7 @@
 
 #include "gui.h"
 #include "k1_kanal.h"
+#include "k1_liczba.h"
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
 #include "k1_teraz.h"
@@ -281,5 +282,39 @@ void strefa_stan(const struct k1_komunikat *m)
     k1_menu_kreska(&okno);
     k1_menu_dodaj(&okno, "Rozumiem", K1_PO_OK, 0)->mocna = 1;
     k1_log(TAG, "strefa %d %s (powód %d): okienko", (int)m->a, koniec ? "zamknęła się" : "nie ruszyła", (int)m->b);
+    kontekst_okienko(&okno, "strefa", (k.szer_ekranu - K1_MENU_SZER_PYTANIE) / 2, k.wys_ekranu / 3, rozumiem);
+}
+
+/* 0.25.1: a session with fast graphics on still draws with the processor (STREFA_PROCESOR from nadzorca; the VMM's
+ * rysowanie.c decided it, once in the zone's life): the window says so, with the reason's code and the numbers behind
+ * it — the user can tell which part to look at (the log has the rest). */
+void strefa_procesor(const struct k1_komunikat *m)
+{
+    static const char *const powody[K1_STREFA_PROC_MAKS + 1] = {
+        [K1_STREFA_PROC_POSREDNIK] = "pośrednik grafiki się zakończył (jego awaria albo zawieszona karta). Otwórz sesję "
+                                     "ponownie.",
+        [K1_STREFA_PROC_BEZ_KARTY] = "program w strefie ani razu nie otworzył karty graficznej.",
+        [K1_STREFA_PROC_ZAMKNELA] = "program w strefie przestał korzystać z karty graficznej w trakcie pracy (tak "
+                                    "przeglądarka przechodzi na procesor po błędzie karty).",
+        [K1_STREFA_PROC_MIMO_KARTY] = "program w strefie ma kartę graficzną, ale obraz okna wypełnia sam.",
+        [K1_STREFA_PROC_BEZ_MOSTU] = "karta graficzna nie dała tej sesji szybkiej grafiki przy starcie.",
+    };
+    int apl = POZYCJA_STREFY(m->a);
+    struct k1_menu okno;
+    char t[96], n[64], p[200], l[96];
+    snprintf(t, sizeof t, "%s rysuje procesorem", nazwa_pozycji(apl, n, sizeof n));
+    snprintf(p, sizeof p, "Powód (kod %d, rysowanie.c): %s", (int)m->b, powody[m->b]);
+    snprintf(l, sizeof l, "W ostatnich 10 s: %d %s z karty, %d z pamięci.", (int)m->c,
+             k1_odmiana(m->c, "obraz", "obrazy", "obrazów"), (int)m->d);
+    k1_menu_zacznij(&okno, K1_MENU_SZER_PYTANIE);
+    k1_menu_tekst(&okno, t)->mocna = 1;
+    k1_menu_tekst(&okno, "Szybka grafika jest włączona, a obraz tej sesji i tak rysuje procesor. Strony i filmy "
+                         "zużywają przez to więcej prądu.");
+    k1_menu_tekst(&okno, p);
+    k1_menu_tekst(&okno, l);
+    k1_menu_tekst(&okno, "Raport z Ustawień → Informacje pomoże znaleźć przyczynę.");
+    k1_menu_kreska(&okno);
+    k1_menu_dodaj(&okno, "Rozumiem", K1_PO_OK, 0)->mocna = 1;
+    k1_log(TAG, "strefa %d rysuje procesorem (powód %d): okienko", (int)m->a, (int)m->b);
     kontekst_okienko(&okno, "strefa", (k.szer_ekranu - K1_MENU_SZER_PYTANIE) / 2, k.wys_ekranu / 3, rozumiem);
 }

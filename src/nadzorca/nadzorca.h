@@ -321,6 +321,7 @@ int strefa_pobierania(const char *cel, int test); /* 0.10.5 step 2b: the downloa
 void strefa_koniec(int nr, int status, int cicho);
 /* strefy_zamyk.c (0.10.2 step 1): closing in the background, opening again while closing (D2), power off (S5) */
 void strefa_zamyka(int nr);       /* the VMM said STREFA_ZAMYKA: its window is gone, its machine ends */
+void strefa_procesor(int nr, const struct k1_komunikat *k); /* 0.25.1 (strefy.c): STREFA_PROCESOR — to the log and gui */
 int strefa_otworz_po_zamknieciu(int nr, int tryb, int z_testu); /* 1: it is closing — it opens when it ended */
 int32_t strefy_zamykane(void);    /* bit nr-1: zone nr is closing (STREFY_STAN e) */
 void strefy_przed_wylaczeniem(int restart); /* asks the zones to close; wylacz_teraz follows from strefy_zamykanie

@@ -5,6 +5,40 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.1] BETA — 2026-12-20
+
+**K1 mówi, gdy sesja z szybką grafiką i tak rysuje procesorem — i dlaczego.** Gdy przełącznik „Szybka grafika” jest
+włączony, a obraz okna sesji wypełnia procesor (strony i filmy zużywają wtedy więcej prądu), K1 pokazuje raz okienko
+„<nazwa> rysuje procesorem” z kodem powodu i jego opisem: pośrednik grafiki się zakończył (1), program w strefie ani razu
+nie otworzył karty (2), przestał z niej korzystać w trakcie pracy — tak przeglądarka przechodzi na procesor po błędzie
+karty (3), ma kartę, a obraz wypełnia sam (4), karta nie dała sesji szybkiej grafiki przy starcie (5); do tego liczba
+obrazów z karty i z pamięci w ostatnich 10 s. Ten sam wiersz trafia do logu i raportu. Do tej pory taki powrót na
+procesor był cichy — tak wyglądał zgłoszony pobór ponad 30 W przy YouTube z szybką grafiką i bez. Przy okazji: sprzątanie
+obrazów Sklepu nie wysyła już pustego pliku (#101). Formaty danych w skarbcu, na dysku i w ogłoszeniu bez zmian.
+
+Opis w K1: Gdy sesja z szybką grafiką i tak rysuje procesorem, K1 mówi o tym okienkiem z kodem powodu.
+
+### Dodane
+- **Rysowanie procesorem mimo szybkiej grafiki** — czysta reguła `src/strefa/rysowanie.c` (`test_rysowanie`): pomiar
+  kompozytora strefy co 10 s z co najmniej 20 obrazami okien z pamięci i mniej niż ćwiercią tego z karty, dwa pod rząd,
+  raz w życiu strefy; powód z tego, co VMM wie o karcie (`gpu_lacze_karta`: most, koniec pośrednika, konteksty karty
+  gościa teraz i od startu — liczniki w `gpu_most.c`). Log VMM „szybka grafika: sesja rysuje procesorem — powód N: …”.
+- Komunikat `STREFA_PROCESOR` (typ 279): VMM → nadzorca (powód, obrazy z karty i z pamięci, konteksty) i nadzorca → gui
+  (strefa, powód, liczby); nadzorca przekazuje go raz w życiu strefy, tylko strefom z oknem; okienko gui w `okna.c`.
+
+### Zmienione
+- Kompozytor strefy nie liczy kursora w obrazach okien z karty i z pamięci (`pomiar`): kursor jest zawsze w pamięci
+  i nie mówi nic o tym, czym rysuje program w strefie.
+
+### Naprawione
+- Workflow „Sklep — aplikacje”: lista obrazów do usunięcia bez wpisów była pustym plikiem, a GitHub odrzuca pusty plik
+  wydania (HTTP 400) — krok sprzątania padał po udanym złożeniu katalogu (#101). Lista ma teraz wiersz nagłówka
+  (`katalog-sklepu.py`, `test_katalog_sklepu.sh`).
+
+### Porządki
+- Ustawienie Firefoksa `gfx.webrender.fallback.software` sprawdzone i pominięte: Firefox przechodzi z karty na procesor
+  po błędzie karty bez pytania o nie (`gfxPlatform::FallbackFromAcceleration`) — taki powrót łapie teraz reguła (powód 3).
+
 ## [0.25.0] BETA — 2026-12-19
 
 **Aplikacje ze Sklepu z własnymi wersjami, właściwa karta graficzna na laptopie z dwiema kartami i mniej prądu przy

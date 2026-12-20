@@ -38,6 +38,7 @@
 #include "k1_teraz.h"
 #include "okno.h"
 #include "pomiar.h"
+#include "rysowanie.h"
 #include "strefa.h"
 
 #define CZEKAJ_S 10.0 /* one answer of the broker, at most (then: it is gone) */
@@ -57,6 +58,7 @@ static struct {
     int amd;               /* 0.24.0 (#68): the card is AMD's (its video engines decode films in the zone) */
     int budzik;            /* eventfd: the queue was notified, or the end */
     int padl_w_logu;       /* the broker's end is in the log */
+    int wlaczona;          /* 0.25.1: the session's fast graphics is on (fd 10 is the broker's channel) */
     pthread_t watek;
     volatile int koniec;
     unsigned gen;          /* resets of the device */
@@ -399,6 +401,17 @@ int gpu_lacze_jest(void)
     return gl.jest;
 }
 
+/* 0.25.1 (rysowanie.c, sterowanie.c): what the VMM knows of the card — the guest's contexts are this file's thread's,
+ * so read with __atomic (gpu_most.c writes them so). 0: the session's fast graphics is off (no fd 10). */
+int gpu_lacze_karta(struct rysowanie_karta *k)
+{
+    k->most = gl.jest;
+    k->padl = gl.jest && __atomic_load_n(&gl.m.padl, __ATOMIC_RELAXED);
+    k->zywe = gl.jest ? __atomic_load_n(&gl.m.zywe, __ATOMIC_RELAXED) : 0;
+    k->utworzone = gl.jest ? __atomic_load_n(&gl.m.utworzone, __ATOMIC_RELAXED) : 0;
+    return gl.wlaczona;
+}
+
 int gpu_lacze_amd(void)
 {
     return gl.jest && gl.amd;
@@ -485,6 +498,7 @@ int gpu_lacze_start(void)
     uint32_t adres32 = 0;
     if (fstat(FD_POSREDNIK, &st) != 0 || !S_ISSOCK(st.st_mode))
         return 0; /* the session draws with the processor (main.c calls this before it opens a descriptor itself) */
+    gl.wlaczona = 1;
     gl.uid = (uid_t)(K1_UID_POSREDNIK_STREF + mz.opis->nr);
     while (r == 0 && k1_teraz() < do_kiedy)
         r = odbierz(&k, &fd, 200);

@@ -154,6 +154,8 @@ def sprzataj(czas, stan, zasoby, usun, nowy_stan, katalogi):
     with open(zasoby) as f:
         obrazy = [l.strip() for l in f if OBRAZ.fullmatch(l.strip())]
     with open(usun, "w") as u, open(nowy_stan, "w") as s:
+        # The header keeps the file non-empty: GitHub rejects an empty release asset (HTTP 400). Reading skips it.
+        s.write("# k1-sklep: obrazy bez wpisu w katalogach (nazwa, od kiedy), usuwane po 8 dniach\n")
         for o in sorted(obrazy):
             if OBRAZ.fullmatch(o)[1] in skroty:
                 continue

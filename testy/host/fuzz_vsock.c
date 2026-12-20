@@ -21,6 +21,7 @@
 #include "k1_odbior.h"
 #include "okno.h"
 #include "polaczenia.h"
+#include "rysowanie.h"
 #include "strefa.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -55,6 +56,13 @@ void okno_kopia(const uint8_t *t, uint32_t n) { (void)t, (void)n; } /* step 5: t
 void wejscie_klawisz(int kod, int wartosc) { (void)kod, (void)wartosc; }
 void gpu_liczniki(unsigned *n, unsigned *mib) { *n = 0, *mib = 0; }
 void pomiar_gosc(const uint32_t *w) { (void)w; } /* 0.10.11 step 1: the guest's measurement line */
+/* 0.25.1: fast graphics on, a card context made and still open — a "pomiar" line full of memory buffers then reports
+ * STREFA_PROCESOR, which k1_kanal_wyslij below checks like every other message */
+int gpu_lacze_karta(struct rysowanie_karta *k)
+{
+    *k = (struct rysowanie_karta){ .most = 1, .padl = 0, .zywe = 1, .utworzone = 2 };
+    return 1;
+}
 void balon_cel(uint32_t mib) { (void)mib; }
 void dzwiek_kanal(int fd) { (void)fd; } /* 0.12.0 step 3: the channel to the sound service (dzwiek.c) */
 void filmy_od_nadzorcy(int fd, int powod) { (void)fd, (void)powod; } /* 0.13.2 step 3: the film decoder's channel (filmy_lacze.c) */

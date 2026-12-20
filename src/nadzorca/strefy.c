@@ -35,6 +35,23 @@ static void zglos(int nr, int powod)
         k1_log(TAG, "strefa %d: powiadomienie pulpitu nieudane", nr);
 }
 
+/* 0.25.1: STREFA_PROCESOR passed on in this life of the zone (strefa_uruchom clears it) — gui says it once. */
+static int procesor_zgloszony[K1_STREFY_MAKS + 1];
+
+/* 0.25.1: the VMM says its session draws with the processor although fast graphics is on (src/strefa/rysowanie.c): the
+ * numbers to the log, the zone and the reason to gui — once in the zone's life, also from a VMM that says it again. */
+void strefa_procesor(int nr, const struct k1_komunikat *k)
+{
+    struct k1_komunikat g = k1_komunikat_nowy(K1_KOM_STREFA_PROCESOR, 0, nr, k->a, k->b, k->c, 0);
+    if (procesor_zgloszony[nr])
+        return;
+    procesor_zgloszony[nr] = 1;
+    k1_log(TAG, "strefa %d: rysuje procesorem mimo szybkiej grafiki — powód %d; bufory w 10 s: karty %d, pamięci %d; "
+                "konteksty karty gościa: teraz %d, od startu %d", nr, k->a, k->b, k->c, k->d, k->e);
+    if (k1_strefa(nr)->okno && bateria_kanal >= 0 && k1_kanal_wyslij(bateria_kanal, &g, sizeof g, -1) != 0)
+        k1_log(TAG, "strefa %d: powiadomienie pulpitu nieudane", nr);
+}
+
 /* The zone's upper limit (pamiec_stref.c: D2) into its sandbox's copy: memory.max = the limit + the VMM's own room
  * (VMM_ZAPAS), fixed for the zone's whole life (ADR 0044 T4); RLIMIT_FSIZE = the limit (the memfd of its memory).
  * 0.11.3: the room grows with the guest (KVM's page tables of its memory: at most 8 B per 4 KiB page — 2 MiB a GiB)
@@ -201,6 +218,7 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
             if (fd[i] < 0)
                 fd[i] = dup(zero); /* the places before it: none (dane.c, gpu_lacze.c see /dev/null) */
         zdarzenia_start(nr);
+        procesor_zgloszony[nr] = 0;
         if (fd[0] >= 0 && fd[4] >= 0 && uruchom(u, &p, fd, n) > 0 &&
             (strefa_pamiec_start(nr, granica, z->pamiec_mib, !z_testu || tryb == K1_STREFA_TRYB_ROZDZIELACZ), 1))
             k1_log(TAG, "strefa %d (%s): pid %d, uid %d, pamięć %u MiB na start, granica %u MiB, procesory %u, %s%s%s%s", nr,

@@ -99,8 +99,11 @@ static uint32_t kontekst(struct most *m, const struct virtio_gpu_ctx_create *c, 
         ;
     if (g > K1_POSR_GOSCIE) /* more processes with the card than K1_POSR_GOSCIE */
         return blad(m, odp, VIRTIO_GPU_RESP_ERR_OUT_OF_MEMORY);
-    if (capset != 0) /* without a capset (a context the guest kernel makes for an opener of the card): nothing */
+    if (capset != 0) { /* without a capset (a context the guest kernel makes for an opener of the card): nothing */
         m->ctx[g] = c->hdr.ctx_id;
+        __atomic_store_n(&m->zywe, m->zywe + 1, __ATOMIC_RELAXED);
+        __atomic_store_n(&m->utworzone, m->utworzone + 1, __ATOMIC_RELAXED);
+    }
     naglowek(odp, VIRTIO_GPU_RESP_OK_NODATA);
     return (uint32_t)sizeof(struct virtio_gpu_ctrl_hdr);
 }
@@ -133,6 +136,7 @@ static void usun(struct most *m, uint32_t res)
 static void koniec_goscia(struct most *m, uint32_t g)
 {
     m->ctx[g] = 0;
+    __atomic_store_n(&m->zywe, m->zywe - 1, __ATOMIC_RELAXED); /* koniec_goscia only for a taken g */
     if (!m->padl)
         m->l->gosc_koniec(m->l->ja, g);
 }
@@ -422,5 +426,5 @@ void most_reset(struct most *m)
 /* What is mapped stays (a mapping holds its buffer even without the broker): the guest's driver only gets errors. */
 void most_padl(struct most *m)
 {
-    m->padl = 1;
+    __atomic_store_n(&m->padl, 1, __ATOMIC_RELAXED); /* read by rysowanie.c's thread too */
 }

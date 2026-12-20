@@ -321,7 +321,7 @@ int zawartosc_pokaz(struct powierzchnia *p, struct obiekt *bo, int32_t ux0, int3
         return 0;
     if (b->uchwyt != 0 && b->przes % 4 == 0 && b->krok % 4 == 0) { /* dmabuf.c checked it lies inside its buffer */
         trzymaj(p, bo, b, ux0, uy0, ux1, uy1);
-        pomiar_bufory_karty++;
+        pomiar_bufory_karty += p->rola != ROLA_KURSOR; /* 0.25.1: the windows' pictures only (rysowanie.c in the VMM) */
         return 1;
     }
     if (p->obraz != NULL && p->obraz != p->piksele) { /* it showed a held buffer: the copy of this one starts whole */
@@ -335,6 +335,6 @@ int zawartosc_pokaz(struct powierzchnia *p, struct obiekt *bo, int32_t ux0, int3
     t0 = k1_pomiar_teraz_us();
     r = kopiuj(p, b, ux0, uy0, ux1, uy1);
     k1_pomiar_dodaj(&pomiar_kopia, k1_pomiar_teraz_us() - t0);
-    pomiar_bufory_pamieci += b->uchwyt == 0;
+    pomiar_bufory_pamieci += b->uchwyt == 0 && p->rola != ROLA_KURSOR; /* a cursor is always in memory */
     return r;
 }
