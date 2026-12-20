@@ -22,7 +22,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.25.6 BETA: obciążenie karty, Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice
 ----------------------------------------------------------------------------------------------------------------
-    [w toku: Claude, gałąź claude/kind-edison-aal9og] 0.25.6 BETA (2026-12-20, bez planu): `k1_karta_sen` (RC6 + RC6p +
+    [x] 0.25.6 BETA (2026-12-20, bez planu, PR #112): `k1_karta_sen` (RC6 + RC6p +
         RC6pp), AMD `max(gpu_busy_percent, vcn_busy_percent)`; `akt_po_probie` (stan dysku od nowa po próbie, SPRAWDZA
         do tego czasu, Ustawienia „Nowa wersja działa na próbę.”); dźwięk: pierwszy sen kodeka, kontrolki po otwarciu
         węzła odtwarzania, ponawiany kanał klienta, węzły PCM w raporcie; szybka grafika: `czeka_na_karte` (odpowiedź
