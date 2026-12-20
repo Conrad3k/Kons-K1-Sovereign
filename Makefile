@@ -898,7 +898,7 @@ FUZZ_ZR_lacznik   := src/strefa/lacznik.c src/wspolne/k1_siec.c
 FUZZ_DL_lacznik   := 700
 FUZZ_ZR_balon     := src/strefa/strony.c
 # 0.10.5 step 5 (Raptor Bridge, S35): a packet's whole path with the connections' state
-FUZZ_ZR_vsock     := src/strefa/vsock.c src/strefa/sterowanie.c src/strefa/pliki.c src/strefa/pliki_do.c src/strefa/schowek.c src/strefa/polaczenia.c src/strefa/lacznik.c src/strefa/linia.c src/strefa/virtq.c \
+FUZZ_ZR_vsock     := src/strefa/vsock.c src/strefa/sterowanie.c src/strefa/rysowanie.c src/strefa/pliki.c src/strefa/pliki_do.c src/strefa/schowek.c src/strefa/polaczenia.c src/strefa/lacznik.c src/strefa/linia.c src/strefa/virtq.c \
                      src/strefa/udp.c src/wspolne/k1_udp_strefy.c \
                      src/strefa/mmio.c src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C)
 FUZZ_DL_vsock     := 20000
