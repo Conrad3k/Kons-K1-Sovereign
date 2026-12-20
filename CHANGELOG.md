@@ -5,6 +5,30 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.5] BETA — 2026-12-20
+
+**Wydanie gałęzi Beta: Zasoby mówią, czym naprawdę rysuje każda sesja, Ustawienia → Aktualizacje bez mignięcia „z pendrive'a” po starcie, przeglądarka ze znakiem Firefoksa i nazwy robotów w Actions.**
+**Czy sesja rysuje kartą:** Zasoby → Karta graficzna mają teraz część „Czym rysują sesje” — wiersz na każdą otwartą sesję z szybką grafiką i to, co mówi jej ostatni pomiar: „kartą · w 10 s N zgłoszeń pracy karty” (i filmy kartą), „procesorem …” z liczbą obrazów okna, „procesorem: karta nie dała szybkiej grafiki przy starcie”, „procesorem: pośrednik grafiki się zakończył” albo „nic teraz: okno się nie zmienia”. To liczby pracy, którą pośrednik grafiki naprawdę wysłał do karty — wcześniej lista pokazywała sesję już wtedy, gdy jej pośrednik tylko działał. Obciążenie karty AMD w Zasobach to tylko część 3D: 0 % przy stojącym oknie albo filmie rozpakowywanym kartą nie znaczy, że sesja rysuje procesorem. Każda zmiana trafia też do logu nadzorcy, więc „Zapisz raport na pendrive” ją pokazuje. **Aktualizacje:** zaraz po starcie, gdy strefa pobierania pobiera jeszcze katalog Sklepu, Ustawienia → Aktualizacje pokazują „Sprawdzam…”, a nie widok aktualizacji z pendrive'a (#70 tego nie łapał). **Przeglądarka:** zamiast globusa — biały znak Firefoksa w kole w kolorze sesji (jak Discord), w menu Start, na pasku, pulpicie i w przełączniku okien. **Roboci:** przebiegi w Actions nazywają się „Robot K1 — aktualizacja systemu (jądro i przeglądarka)” i „Robot Sklepu — aktualizacja aplikacji”, a przebiegi, które roboci uruchamiają sami, mówią, czyje są. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Zasoby pokazują, czym naprawdę rysuje każda sesja: kartą (ile pracy poszło do karty) albo procesorem i dlaczego. Aktualizacje po starcie bez mignięcia widoku z pendrive'a. Przeglądarka ze znakiem Firefoksa.
+
+### Dodane
+- **Komunikat `STREFA_KARTA` (typ 280):** VMM → nadzorca po każdym pomiarze kompozytora strefy (zgłoszenia rysowania i filmów wysłane do karty od poprzedniego pomiaru, obrazy okna z karty i z pamięci, bity: most, pośrednik zakończony) i nadzorca → Zasoby co sekundę przed `ZASOBY_KARTA` (ostatni pomiar każdej strefy z oknem i szybką grafiką, bit „stare” po 25 s bez pomiaru). Sprawdzanie pole po polu w `k1_kom_strefa.c`, testy w `test_komunikat_strefy.c`, fuzzing `fuzz_vsock`; nadzorca `karta_pomiar.c` loguje zmianę rodzaju („rysuje kartą / procesorem / nic”).
+- `POSR_WYNIK` pole `e`: zgłoszenia filmów (VCN) wykonane przez pośrednika w strumieniu `POSR_PROSBY` (`posr_filmy`, `praca.c`); VMM sumuje je razem z klatkami dekodera filmów Intela (`filmy_lacze_klatki`).
+- `AGENTS.md` i skill `kons-dev`: przepis „Nowa aplikacja ze Sklepu” (wiersz `K1_STREFY`, znak, warstwa, wersja, program od producenta, test) i co zawsze wymaga wydania K1.
+- `run-name` w workflow robotów (`robot.yml`, `robot-aplikacje.yml`) i w przebiegach, które roboci uruchamiają (`k1.yml`, `sklep.yml`); opis w `docs/komponenty/robot.md`.
+
+### Zmienione
+- Zasoby → Karta graficzna: „Sesje rysujące kartą” → „Czym rysują sesje” (`src/aplikacje/zasoby/karta.c`).
+- Ikona przeglądarki (`K1_IK_PRZEGLADARKA`): znak Firefoksa (Simple Icons, CC0) w tabeli znaków `k1_ikony.c` obok znaku Discorda; gui rysuje go białym w kole w kolorze sesji (`ikona_pozycji`). Ustawienia → Przeglądarka zostają przy liniowym globusie (`K1_IK_GLOBUS`). Zrzuty wzorcowe z tą ikoną — nowe, po zgodzie właściciela.
+- Nazwy workflow: „Robot K1 — aktualizacja systemu”, „Robot Sklepu — aktualizacja aplikacji” (dokumenty i przewodnik zaktualizowane).
+
+### Naprawione
+- Ustawienia → Aktualizacje po starcie: nadzorca wysyła `K1_AKT_FL_SPRAWDZA` także wtedy, gdy pierwsze sprawdzenie dysku czeka na swoją kolej za pobieraniem katalogu Sklepu (`src/nadzorca/aktualizacja.c`).
+
+### Usunięte
+- `docs/PLAN-0.24.2.txt` — zamknięty plan (oba kroki wydane; zostaje w historii git, ADR 0035).
+
 ## [0.25.4] — 2026-12-20
 
 **Przeniesienie z Bety (`0.25.3 BETA`): poprawki akceleracji GPU w strefach (AMD i Intel), działające okienko „rysuje procesorem” oraz porządki w dokumentacji i skillach.**

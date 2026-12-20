@@ -63,6 +63,8 @@ int gpu_lacze_karta(struct rysowanie_karta *k)
     *k = (struct rysowanie_karta){ .most = 1, .padl = 0, .zywe = 1, .utworzone = 2, .zgloszenia = 0 };
     return 1;
 }
+uint32_t gpu_lacze_filmy(void) { return 0; }     /* 0.25.5: STREFA_KARTA after every "pomiar" line */
+uint32_t filmy_lacze_klatki(void) { return 0; }
 void balon_cel(uint32_t mib) { (void)mib; }
 void dzwiek_kanal(int fd) { (void)fd; } /* 0.12.0 step 3: the channel to the sound service (dzwiek.c) */
 void filmy_od_nadzorcy(int fd, int powod) { (void)fd, (void)powod; } /* 0.13.2 step 3: the film decoder's channel (filmy_lacze.c) */

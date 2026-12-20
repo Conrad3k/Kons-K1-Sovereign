@@ -146,6 +146,10 @@ static void obsluz(int nr)
             strefa_procesor(nr, &k);
             continue;
         }
+        if (w == K1_ODB_JEST && k.typ == K1_KOM_STREFA_KARTA) { /* 0.25.5: karta_pomiar.c (Zasoby) */
+            strefa_karta(nr, &k);
+            continue;
+        }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_STREFA_ZAMYKA) { /* 0.10.2 step 1: strefy_zamyk.c */
             strefa_zamyka(nr);
             continue;

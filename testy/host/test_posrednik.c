@@ -475,6 +475,11 @@ static void t_komunikaty(void)
     EXPECT(!ok_k(K(K1_KOM_POSR_WYNIK, 0, K1_KOM_POSR_BLOB, 0, 3, 0, 0), OD));
     EXPECT(!ok_k(K(K1_KOM_POSR_WYNIK, 0, K1_KOM_POSR_PLOT, 0, 0, 0, 0), OD));
     EXPECT(ok_k(K(K1_KOM_POSR_WYNIK, 2, K1_KOM_POSR_GOSC_KONIEC, 0, 0, 0, 0), OD));
+    /* 0.25.5: e = video submissions of a PROSBY stream; other answers keep e = 0 */
+    EXPECT(ok_k(K(K1_KOM_POSR_WYNIK, 0, K1_KOM_POSR_PROSBY, 0, 3, 1, 2), OD));
+    EXPECT(!ok_k(K(K1_KOM_POSR_WYNIK, 0, K1_KOM_POSR_PROSBY, 0, 3, 1, -1), OD));
+    EXPECT(!ok_k(K(K1_KOM_POSR_WYNIK, 0, K1_KOM_POSR_PROSBY, 0, 3, 1, (int32_t)(K1_POSR_PROSBY_BAJTY / 16) + 1), OD));
+    EXPECT(!ok_k(K(K1_KOM_POSR_WYNIK, 2, K1_KOM_POSR_GOSC_KONIEC, 0, 0, 0, 1), OD));
     EXPECT(!ok_k(K(K1_KOM_POSR_WYNIK, 0, K1_KOM_POSR_OKNO, K1_POSR_BLAD_MIN - 1, 0, 0, 0), OD));
     EXPECT(ok_k(K(K1_KOM_POSR_DMABUF, 3, K1_POSR_MAPA_WC, 4096, 0, 0, 0), OD));
     EXPECT(!ok_k(K(K1_KOM_POSR_DMABUF, 3, 0, 4096, 0, 0, 0), OD));

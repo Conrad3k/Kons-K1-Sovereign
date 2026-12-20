@@ -44,6 +44,7 @@ static struct {
     } k[K1_KF_KONTEKSTY + 1];
     uint8_t wlasciciel[K1_FILMY_FILMOW_MAKS + 1][2]; /* decoder's film → (context, its film); 0: free */
     unsigned long polecenia, bledy;
+    uint32_t klatki; /* 0.25.5: frames the decoder took (Zasoby: films with the card) — read by the main thread */
 } fl = { .kanal = -1 };
 
 /* nadzorca's answer: the main thread puts it here, the asking thread takes it */
@@ -255,6 +256,8 @@ void filmy_lacze_polecenie(uint32_t k, const struct k1_kf_polecenie *p, int fd, 
     o.numer = p->numer;
     o.wynik = blad != 0 ? blad : fl.k[k].wsp == NULL ? K1_FILMY_BLAD_OKNO : wykonaj(k, p, fd);
     fl.polecenia++, fl.bledy += o.wynik != 0;
+    if (p->typ == K1_KF_KLATKA && o.wynik == 0)
+        __atomic_fetch_add(&fl.klatki, 1u, __ATOMIC_RELAXED);
     if (fl.k[k].wsp != NULL) {
         memcpy(fl.k[k].wsp, &o, sizeof o); /* before the command is answered: the guest reads it after the fence */
         __atomic_thread_fence(__ATOMIC_RELEASE);
@@ -294,6 +297,11 @@ void filmy_lacze_koniec(uint32_t k)
         zostaly |= fl.k[i].wsp != NULL;
     if (!zostaly && fl.kanal >= 0)
         zamknij_kanal(); /* no film context left: the decoder ends, its memory goes back (ADR 0063 pkt 4) */
+}
+
+uint32_t filmy_lacze_klatki(void)
+{
+    return __atomic_load_n(&fl.klatki, __ATOMIC_RELAXED);
 }
 
 void filmy_lacze_podsumowanie(void)

@@ -6,10 +6,11 @@
 #include <math.h>
 #include <stddef.h>
 
-enum { P_KRESKA = 1, P_OKRAG, P_PROST, P_KOLO, P_LUK, P_DISCORD };
+enum { P_KRESKA = 1, P_OKRAG, P_PROST, P_KOLO, P_LUK, P_ZNAK };
 struct prym {
     int typ;
-    float a, b, c, d, e; /* kreska: x0 y0 x1 y1; okrag/kolo: cx cy r; prost: x y w h r; luk: cx cy r od do (deg) */
+    float a, b, c, d, e; /* kreska: x0 y0 x1 y1; okrag/kolo: cx cy r; prost: x y w h r; luk: cx cy r od do (deg);
+                          * znak: a = its number in znaki[] */
 };
 
 static const struct prym ik_zegar[] = { { P_OKRAG, 12, 12, 8.5f, 0, 0 }, { P_KRESKA, 12, 12, 12, 7.5f, 0 },
@@ -100,9 +101,10 @@ static const struct prym ik_siec_bez[] = { WTYCZKA };
 static const struct prym ik_wifi[] = { { P_LUK, 12, 19, 4.5f, -45, 45 }, { P_LUK, 12, 19, 9, -45, 45 },
                                        { P_LUK, 12, 19, 13.5f, -45, 45 }, { P_KOLO, 12, 19, 1.3f, 0, 0 } };
 
-/* 0.10.0 step 2 (D1: A): a globe — its outline, the equator and a meridian (two arcs) */
-static const struct prym ik_przegladarka[] = { { P_OKRAG, 12, 12, 8.5f, 0, 0 }, { P_KRESKA, 3.5f, 12, 20.5f, 12, 0 },
-                                               { P_LUK, 19, 12, 9, -140, -40 }, { P_LUK, 5, 12, 9, 40, 140 } };
+/* 0.10.0 step 2 (D1: A): a globe — its outline, the equator and a meridian (two arcs); the browser's icon until 0.25.5,
+ * now the section of Ustawienia (line icons there) */
+static const struct prym ik_globus[] = { { P_OKRAG, 12, 12, 8.5f, 0, 0 }, { P_KRESKA, 3.5f, 12, 20.5f, 12, 0 },
+                                         { P_LUK, 19, 12, 9, -140, -40 }, { P_LUK, 5, 12, 9, 40, 140 } };
 
 /* 0.10.5 step 1 (D1: icon B, the arrow turned down — the owner 2026-11-17): an arrow down in a circle — a version to get */
 static const struct prym ik_aktualizacje[] = { { P_OKRAG, 12, 12, 8.5f, 0, 0 }, { P_KRESKA, 12, 7.5f, 12, 16.5f, 0 },
@@ -179,16 +181,57 @@ static const float discord_punkty[][2] = {
     { 16.43f, 14.36f }, { 16.04f, 14.62f }, { 15.58f, 14.76f },
 };
 static const int discord_wielokaty[] = { 70, 32, 32 };
-static const struct prym ik_discord[] = { { P_DISCORD, 0, 0, 0, 0, 0 } };
 
-/* The signed distance to Discord's mark: negative inside (an odd number of its edges to the left). */
-static float sd_discord(float x, float y)
+/* 0.25.5 (the owner 2026-12-20: "ikonkę przeglądarki podmienić na logo Firefoxa, ale również białe … żeby użytkownik od
+ * razu wiedział, jaka przeglądarka jest zainstalowana"): Firefox's own mark — the fox around the globe, flattened the
+ * same way from the published monochrome path (simple-icons, "Firefox Browser") into 20 units across, centred on
+ * (12, 12). One polygon. */
+static const float firefox_punkty[][2] = {
+    { 20.98f, 8.71f }, { 20.59f, 7.94f }, { 20.10f, 7.23f }, { 19.56f, 6.64f }, { 19.04f, 6.25f }, { 19.40f, 7.05f },
+    { 19.69f, 7.83f }, { 20.02f, 9.21f }, { 19.73f, 8.56f }, { 19.07f, 7.42f }, { 18.33f, 6.44f }, { 16.73f, 4.58f },
+    { 15.93f, 3.56f }, { 15.29f, 2.56f }, { 15.07f, 2.01f }, { 15.02f, 2.00f }, { 14.51f, 2.33f }, { 13.63f, 3.10f },
+    { 13.26f, 3.51f }, { 12.66f, 4.39f }, { 12.42f, 4.83f }, { 12.05f, 5.70f }, { 11.74f, 6.88f }, { 10.76f, 7.03f },
+    { 10.28f, 7.18f }, { 9.76f, 7.41f }, { 9.69f, 7.61f }, { 9.75f, 7.76f }, { 9.93f, 7.84f }, { 10.85f, 7.52f },
+    { 11.27f, 7.43f }, { 12.17f, 7.37f }, { 12.99f, 7.47f }, { 13.73f, 7.68f }, { 14.35f, 7.96f }, { 15.08f, 8.45f },
+    { 15.53f, 8.87f }, { 15.93f, 9.33f }, { 16.27f, 9.85f }, { 15.63f, 9.50f }, { 15.04f, 9.32f }, { 14.38f, 9.24f },
+    { 13.94f, 9.28f }, { 14.72f, 9.80f }, { 15.31f, 10.46f }, { 15.73f, 11.22f }, { 15.97f, 12.05f }, { 16.03f, 12.92f },
+    { 15.91f, 13.78f }, { 15.63f, 14.59f }, { 15.17f, 15.34f }, { 14.54f, 15.96f }, { 13.74f, 16.44f }, { 12.78f, 16.73f },
+    { 11.66f, 16.80f }, { 10.70f, 16.65f }, { 10.17f, 16.46f }, { 9.65f, 16.20f }, { 9.11f, 15.80f }, { 8.62f, 15.33f },
+    { 8.21f, 14.79f }, { 7.90f, 14.19f }, { 7.71f, 13.53f }, { 7.66f, 13.19f }, { 7.78f, 12.93f }, { 8.03f, 12.56f },
+    { 8.49f, 12.15f }, { 9.20f, 11.78f }, { 9.67f, 11.65f }, { 10.22f, 11.55f }, { 10.87f, 11.52f }, { 11.06f, 11.46f },
+    { 11.68f, 10.96f }, { 11.96f, 10.61f }, { 12.03f, 10.45f }, { 10.85f, 9.83f }, { 10.09f, 9.37f }, { 8.77f, 8.22f },
+    { 8.64f, 7.64f }, { 8.59f, 7.04f }, { 8.63f, 6.44f }, { 8.74f, 5.86f }, { 8.26f, 6.10f }, { 7.61f, 6.53f },
+    { 7.04f, 7.01f }, { 6.40f, 7.66f }, { 6.24f, 7.33f }, { 6.14f, 6.89f }, { 6.04f, 5.23f }, { 5.58f, 5.52f },
+    { 4.94f, 6.07f }, { 4.40f, 6.65f }, { 3.89f, 7.30f }, { 3.46f, 7.98f }, { 3.10f, 8.70f }, { 2.81f, 9.45f },
+    { 2.59f, 10.23f }, { 2.38f, 11.49f }, { 2.32f, 12.26f }, { 2.41f, 13.63f }, { 2.67f, 14.89f }, { 3.08f, 16.08f },
+    { 3.65f, 17.20f }, { 4.34f, 18.23f }, { 5.16f, 19.16f }, { 6.09f, 19.98f }, { 7.12f, 20.68f }, { 8.24f, 21.24f },
+    { 9.44f, 21.65f }, { 10.70f, 21.91f }, { 12.01f, 22.00f }, { 13.19f, 21.93f }, { 14.33f, 21.72f }, { 15.42f, 21.38f },
+    { 16.45f, 20.93f }, { 17.41f, 20.36f }, { 18.29f, 19.69f }, { 19.10f, 18.92f }, { 19.81f, 18.07f }, { 20.42f, 17.14f },
+    { 20.92f, 16.13f }, { 21.31f, 15.07f }, { 21.57f, 13.95f }, { 21.68f, 12.32f }, { 21.60f, 11.07f }, { 21.46f, 10.25f },
+    { 21.25f, 9.46f },
+};
+static const int firefox_wielokaty[] = { 127 };
+
+/* The brand marks (filled, the even-odd rule) — a row each; P_ZNAK's a is the row's number. */
+enum { ZNAK_DISCORD, ZNAK_FIREFOX };
+#define ZNAK(p, w) { p, w, sizeof w / sizeof w[0] }
+static const struct znak {
+    const float (*punkty)[2];
+    const int *wielokaty;
+    size_t n;
+} znaki[] = { [ZNAK_DISCORD] = ZNAK(discord_punkty, discord_wielokaty),
+              [ZNAK_FIREFOX] = ZNAK(firefox_punkty, firefox_wielokaty) };
+static const struct prym ik_discord[] = { { P_ZNAK, ZNAK_DISCORD, 0, 0, 0, 0 } };
+static const struct prym ik_przegladarka[] = { { P_ZNAK, ZNAK_FIREFOX, 0, 0, 0, 0 } };
+
+/* The signed distance to a brand mark: negative inside (an odd number of its edges to the left). */
+static float sd_znak(const struct znak *z, float x, float y)
 {
     float d = 1e9f;
     int w = 0, od = 0;
-    for (size_t k = 0; k < sizeof discord_wielokaty / sizeof discord_wielokaty[0]; od += discord_wielokaty[k++])
-        for (int i = 0, j = discord_wielokaty[k] - 1; i < discord_wielokaty[k]; j = i++) {
-            const float *a = discord_punkty[od + j], *b = discord_punkty[od + i];
+    for (size_t k = 0; k < z->n; od += z->wielokaty[k++])
+        for (int i = 0, j = z->wielokaty[k] - 1; i < z->wielokaty[k]; j = i++) {
+            const float *a = z->punkty[od + j], *b = z->punkty[od + i];
             d = fminf(d, k1_rw_sd_kreska(x, y, a[0], a[1], b[0], b[1]));
             if ((b[1] > y) != (a[1] > y) && x < (a[0] - b[0]) * (y - b[1]) / (a[1] - b[1]) + b[0])
                 w = !w;
@@ -224,8 +267,8 @@ static float sd_prym(const struct prym *p, float x, float y, float g)
                    g / 2;
         }
     }
-    case P_DISCORD:
-        return sd_discord(x, y);
+    case P_ZNAK:
+        return (size_t)p->a < sizeof znaki / sizeof znaki[0] ? sd_znak(&znaki[(size_t)p->a], x, y) : 1e9f;
     default:
         return 1e9f;
     }
@@ -259,7 +302,7 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_GLOSNIK_CICHO] = IK(ik_glosnik_cicho), [K1_IK_GLOSNIK_WYCISZONY] = IK(ik_glosnik_wyciszony),
         [K1_IK_MIKROFON] = IK(ik_mikrofon),   [K1_IK_MIKROFON_WYCISZONY] = IK(ik_mikrofon_wyciszony),
         [K1_IK_SKLEP] = IK(ik_sklep),       [K1_IK_DISCORD] = IK(ik_discord),
-        [K1_IK_JASNOSC] = IK(ik_jasnosc),
+        [K1_IK_JASNOSC] = IK(ik_jasnosc),   [K1_IK_GLOBUS] = IK(ik_globus),
     };
     float s, g = 1.6f;
     int32_t x0, y0, x1, y1, i, j;

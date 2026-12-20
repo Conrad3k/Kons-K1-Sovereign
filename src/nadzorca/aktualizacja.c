@@ -82,8 +82,11 @@ static void wyslij(int zawsze)
                  (sam ? K1_AKT_FL_SAM : 0) | (stan.d & K1_SIEC_FL_PROBA ? K1_AKT_FL_PROBA : 0) |
                  (zwloka ? K1_AKT_FL_ZWLOKA : 0) | (galaz == K1_GALAZ_BETA ? K1_AKT_FL_BETA : 0) |
                  (K1_GALAZ_BUDOWY == K1_GALAZ_BETA ? K1_AKT_FL_WERSJA_BETA : 0) |
-                 /* 0.24.0 (#70): until the first look at the disk is over, the windows do not guess */
-                 (!stan_jest && (!start_zrobiony || praca == K1_INST_SIEC_STAN) ? K1_AKT_FL_SPRAWDZA : 0);
+                 /* 0.24.0 (#70): until the first look at the disk is over, the windows do not guess; 0.25.5: also
+                  * while it waits its turn (the download zone fetches the Sklep's catalog right after the start) —
+                  * Ustawienia showed "z pendrive'a" for that while */
+                 (!stan_jest && (!start_zrobiony || praca == K1_INST_SIEC_STAN || nastepna == K1_INST_SIEC_STAN)
+                      ? K1_AKT_FL_SPRAWDZA : 0);
     /* 0.13.0 (D1: A): a version in its waiting is no "Zainstaluj" yet — the windows get it as c with K1_AKT_FL_ZWLOKA */
     s = k1_komunikat_nowy(K1_KOM_AKT_STAN, 0, stan_jest ? stan.a : 0, stan_jest && !zwloka ? stan.b : 0,
                           zwloka ? stan.b : stan_jest ? stan.c : 0, stan_jest ? stan.e : 0, fl);

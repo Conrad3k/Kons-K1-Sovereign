@@ -526,6 +526,8 @@ int posrednik_dziala(int nr);               /* 0.10.9 step 6: zone nr's broker r
 int posrednik_karta_umie(void);
 void raport_sieci(int kanal); /* zasoby_siec.c (0.24.0): ZASOBY_SIEC to Zasoby */
 void raport_sprzetu(int kanal); /* zasoby_siec.c (0.24.1): ZASOBY_SPRZET to Zasoby */
+void strefa_karta_start(int nr);                            /* karta_pomiar.c (0.25.5): a new life of the zone */
+void strefa_karta(int nr, const struct k1_komunikat *k);    /* STREFA_KARTA from its VMM: kept for Zasoby, to the log */
 void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby; 0.24.2: also ZASOBY_KARTY, _INNA */             /* the question said: the card serves fast graphics */
 
 /* rozruch.c — A/B after a start (0.7.0, ADR 0022) */

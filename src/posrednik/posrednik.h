@@ -91,6 +91,7 @@ int posr_prosby(const volatile uint8_t *okno, uint32_t dl, uint32_t gosc, int32_
 extern uint32_t posr_biezacy;     /* the guest context of the stream being done */
 extern uint32_t posr_odrzucona;   /* the request (cmd) of the last stream's first refusal (prosby.c; for the log) */
 extern uint32_t posr_zgloszenia;  /* draw submissions (not video) executed in the last posr_prosby() stream */
+extern uint32_t posr_filmy;       /* 0.25.5: video submissions (VCN) executed in that stream */
 extern uint8_t posr_odp[];        /* the reply being built (its length: ok->odp) */
 void posr_odpowiedz(const struct k1_posr_prosba_ok *ok); /* posr_odp → the shared memory at the reply's place */
 void posr_zapisz32(volatile uint8_t *gdzie, uint32_t v);

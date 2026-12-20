@@ -36,7 +36,7 @@ enum k1_ikona {
     K1_IK_SIEC,           /* a network plug with its cable (connected; Ustawienia → Sieć) */
     K1_IK_SIEC_BEZ_KABLA, /* the plug alone */
     K1_IK_WIFI,
-    K1_IK_PRZEGLADARKA, /* 0.10.0 step 2 (D1: icon A): a globe — the browser in its zone */
+    K1_IK_PRZEGLADARKA, /* the browser in its zone: 0.10.0 step 2 a globe; 0.25.5 Firefox's own mark (filled) */
     K1_IK_AKTUALIZACJE, /* 0.10.5 step 1 (D1: icon B, turned down): an arrow down in a circle — Ustawienia → Aktualizacje */
     K1_IK_MAKSYMALIZUJ, /* 0.10.5 step 4 (D8): a square — the frame of a zone's window */
     K1_IK_PRZYWROC,     /* two squares: a maximized window back to its size */
@@ -48,6 +48,7 @@ enum k1_ikona {
     K1_IK_SKLEP,             /* 0.14.0 step 2a: the Sklep — since 0.23.0 a shop front */
     K1_IK_DISCORD,           /* 0.14.0 step 3 (D4, the owner: Discord's own logo) — a filled face with its eyes cut out */
     K1_IK_JASNOSC,           /* 0.23.0: the screen's brightness — a sun */
+    K1_IK_GLOBUS, /* 0.25.5: the line globe (the browser's icon until 0.25.4) — Ustawienia → Przeglądarka among line icons */
 };
 
 #endif

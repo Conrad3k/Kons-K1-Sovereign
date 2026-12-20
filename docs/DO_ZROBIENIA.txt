@@ -7,67 +7,13 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.4 — przeniesienie `0.25.3 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.25.3 BETA — poprawki akceleracji GPU w strefach (AMD i Intel: `gfx.egl.prefer-gles.enabled`, `MOZ_WEBRENDER=1`,
-`MOZ_ACCELERATED=1`, bez wczesnego `gfx.webrender.software=true` w `k1.js`, `DRM_FORMAT_MOD_INVALID` i poprawne zdarzenia
-`format` v1–v3 w `kompozytor/dmabuf.c`, `K1_POSR_GOSCIE` = 16, `--ignore-gpu-blocklist` dla Discorda), naprawa okienka
-„<nazwa> rysuje procesorem” (wykrywanie Software WebRender przez `dmabuf` przy 0 zgłoszeń karty z `POSR_WYNIK.d`, powód 5
-także gdy `nadzorca` nie dał `fd 10`, trwałe `okienko_wlasne` 440×296 bez obcinania przycisku i bez zamykania kliknięciem
-obok) oraz optymalizacja/ujednolicenie dokumentacji i skilli (`CLAUDE.md`, `AGENTS.md`, `porzadki-k1`). Wcześniej 0.25.2 — przeniesienie `0.25.1 BETA` (z `0.25.0 BETA`) do gałęzi Głównej (ADR 0090, D4); od niego nowe wersje
-aplikacji ze Sklepu daje robot aplikacji. Wcześniej 0.25.1 BETA — sesja z włączoną szybką grafiką, która i tak rysuje procesorem, mówi o tym okienkiem „<nazwa> rysuje
-procesorem” z kodem powodu (pośrednik się zakończył, program nie otworzył karty, przestał z niej korzystać, ma kartę a obraz
-wypełnia sam, brak mostu przy starcie) i liczbami obrazów z karty i z pamięci (`src/strefa/rysowanie.c`, `STREFA_PROCESOR`).
-Wcześniej 0.25.0 BETA — aplikacje ze Sklepu z własnymi wersjami (ADR 0094: nowa wersja Discorda bez wydania K1, robot aplikacji,
-katalog Sklepu format 2 w wydaniu `k1-sklep`); karta graficzna przy dwóch kartach (karta startu — ta, na której firmware
-pokazał obraz: Zephyrus w trybie Eco i hybrydowym — Radeon 680M); druga karta wyłącza się całkiem (BOCO — gorące
-podłączanie PCIe w jądrze); zmaksymalizowane okno sesji na warstwie karty (pas warstwy — bez kopiowania obrazu procesorem).
-Wcześniej 0.24.5 — przeniesienie `0.24.4 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.4 BETA — mniej prądu przy otwartej sesji (#45): bezczynne procesory sesji zasypiają od razu (bez czekania
-czynnego w sesji i w K1), przeglądarka ma najwyżej 8 procesorów, Discord 4, sesja bez szybkiej grafiki — obraz do 60 Hz;
-filmy kartą AMD nie wyłączają się po jednym błędzie, VP9 i AV1 przez kartę (#68); log „praca karty” w pośredniku grafiki.
-Wcześniej 0.24.3 — przeniesienie `0.24.2 BETA` do gałęzi Głównej (ADR 0090, D4). Wcześniej 0.24.2 BETA — poprawki Bety na Zephyrusie G14: dźwięk wraca sam, gdy karta utknie albo nie odpowie przy starcie;
-filmy w przeglądarce bez fałszywego „resetu karty” przy odmapowaniu bufora; Zasoby pokazują obie karty graficzne z nazwami
-z tabel libdrm i Mesy. Wcześniej 0.24.1 BETA — Zasoby pokazują modele urządzeń (procesor, pamięć, karta graficzna, karta sieciowa) w wierszu tytułu
-panelu; nowy wygląd okna Sklepu (lista aplikacji i karta aplikacji). Wcześniej 0.24.0 BETA — Zasoby z plakietkami (Procesor, Pamięć, Sieć, Karta graficzna, Bateria; nowy pomiar sieci), filmy kartą AMD
-(ADR 0093), poprawki #85, #71, #70, #67 (przeglądarka z filmem przy zmianie rozmiaru okna). Wcześniej 0.23.1 — przeniesienie `0.23.0 BETA` do gałęzi Głównej (ADR 0090, D4): jasność ekranu (ADR 0092): suwak w Ustawieniach → Ekran, słońce z okienkiem „Jasność” na górnym
-pasku, klawisze jasności z pigułką; nowa ikona Sklepu (witryna sklepu — łatwiejsza do odróżnienia od kłódki); wypełnienie
-baterii na pasku wyśrodkowane w każdej skali. Wcześniej 0.22.6 — laptopy z dwiema kartami: ekran bez monitora na wybranej karcie → druga karta (Zephyrus G14 z włączonym Radeonem: logo zostawało). Wcześniej 0.22.5 — raport bez obrazu: 90 s bez pierwszej klatki → raport na zwykły pendrive z FAT32 (szukanie przyczyny startu bez obrazu na Zephyrusie G14). Wcześniej 0.22.4 — pilna poprawka: uszkodzone dane na dysku nie blokują startu — z dysku start z danymi tylko w pamięci, z pendrive'a — z K1-DANE pendrive'a (ADR 0091). Wcześniej 0.22.2 — przeniesienie `0.22.1 BETA` do gałęzi Głównej (ADR 0090, D4): poprawki bezpieczeństwa i granic po audycie
-(start rdzenia, TPM, arytmetyka czasu i sektorów, `lseek`/`EINTR`, wymazywanie sekretów na ścieżkach błędu, wycieki
-deskryptorów, ujednolicenie odbioru w `ekran`) oraz porządki (usunięcie wszystkich 6 krawędzi zależności pod prąd i w bok
-poza `src/strefa/`, usunięcie martwej funkcji `k1_mag_kompaktuj`, wspólne `k1_same_zera()`, `pamiec_mib` w tabeli
-`K1_APLIKACJE`, czyszczenie zbędnych komentarzy). Bez zmian formatów danych i bez zmian w strefach (`src/strefa/`, `strefy/`).
-Przed nią 0.22.0 — Gałąź Beta (ADR 0090): druga gałąź aktualizacji obok Głównej; w Ustawieniach → Aktualizacje lista
-rozwijana „Gałąź aktualizacji” („Główna (zalecana)” / „Beta — nowości wcześniej, mogą mieć błędy”) z oknem
-potwierdzenia; podpisana flaga gałęzi w ogłoszeniu i katalogu Sklepu, oznaczenia „BETA” w systemie, powrót bez cofania
-wersji (D3), wspólny licznik numerów, skrypty wydania i synchronizacji, test powrotu z Bety (`test-powrot.sh`),
-procedury D4/Z2/Z3/D5 i szablon PR-a z sekcją „Drzwi w jedną stronę”.
-Przed nią 0.21.5 — cztery zgłoszenia z GitHuba: ekran nie gaśnie po haśle i od włączenia widać jedno tło (#21), ramka
-zaznaczenia na pulpicie i ikony przesuwane razem (#22), zaznaczanie tekstu myszą w Notatkach (#23), karty przeglądarki
-znowu przestawia się, przeciągając je (#42).
-Przed nią 0.21.0 — skalowanie interfejsu (ADR 0089): K1 rysuje w skali 75, 100, 125 albo 150 %, domyślnie dobranej
-automatycznie z gęstości ekranu (IdeaPad i X230 — 100 %, Full HD 15,6″ — 125 %, Zephyrus — 150 %); Ustawienia → Ekran
-z listami rozwijanymi „Rozdzielczość” i „Skala”; skala obejmuje pulpit, aplikacje K1, ekran hasła, ramkę okien stref
-i stronę w Firefoksie (po ponownym otwarciu sesji). Discord i okna GTK Firefoksa zostają w 100 % (plan 0.21.0, „Później”).
-Przed nią 0.20.18 — Discord znowu startuje i ma dźwięk: wyjście karty strefy działa (bez pliku 99-pulse.conf, z zegarem PCM
-w jądrze strefy), a serwer dźwięku aplikacji ma zawsze wyjście (gdy karta nie wystartuje — ciche zastępcze); przed
-wydaniem, które zmienia Discorda albo strefy — prawdziwy Discord na stanowisku (decyzja właściciela 2026-12-12).
-Przed nią 0.20.17 — druga połowa zgłoszonych błędów: miganie przeglądarki z szybką grafiką (bufor okna wraca do strefy
-dopiero po potwierdzeniu od ekranu K1), wbudowany mikrofon laptopów z Ryzenem 6000 (koprocesor dźwięku AMD), głośniki
-Zephyrusa przy późnym starcie kodeka, Discord z szybką grafiką (bez piaskownicy GPU, a bez okna — od nowa bez niej).
-Przed nią 0.20.16 — pierwsza połowa zgłoszonych błędów: „Otwórz…” w Muzyce, wpis startowy po usunięciu K1, tekst przed logo.
-Przed nią 0.20.15 — nieudana poprawka dwóch błędów: mikrofonu w Discordzie oraz migotania przeglądarki z akceleracją GPU AMD.
-Przed nią 0.20.10 — mniejszy pobór prądu: druga karta graficzna (Zephyrus: RX 6700S) wyłącza się, gdy jest niepotrzebna
-(sterownik portów PCIe), łącza PCIe i Wi-Fi w stanach oszczędnych, planista zna rdzenie procesora (preferowane rdzenie
-Ryzena, rdzenie P/E Intela), zminimalizowane okna sesji nie rysują klatek, krótsze czekanie czynne procesorów strefy.
-Przed nią 0.20.9 — Discord: moduł rozmów się ładuje (brakowało libpulse w warstwie: pasek „instalacja uszkodzona”,
-wyciszony mikrofon, rozmowa bez połączenia); najechanie na kartę przeglądarki nie otwiera jej podglądu. Przed nią 0.20.7 — okienko „Sieć” pokazuje nazwę połączonej sieci Wi-Fi, logo przy starcie ostre w trybie ekranu (obraz na
-każdy tryb z tabeli, GRUB wybiera tryb panelu). Przed nią 0.20.5 — rozmowy w Discordzie po sprawdzeniu raportu Gemini (przepływy UDP przeżywają powrót portu przekaźnika,
-więcej o rozmowach w raporcie K1) i drugi zegar w Zegarze (godzina w wybranym mieście). Przed nią 0.20.0 — stabilniejsza szybka grafika (zmiana rozmiaru okna w czasie gry, ciężkie strony, limit pamięci kart
-zależny od komputera), pasek tytułu okien przeglądarki i aplikacji ze Sklepu w kolorze aplikacji (ADR 0086); K1 pyta już
-tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowadzka zakończona (ADR 0085): kod, robot,
-„Ogłoszenie dnia”, sprzątanie i Dependabot działają tutaj. Dokumentacja przeniesiona bez historii kroków; instrukcja uruchomienia i instalacji — docs/INSTRUKCJA.md (README pisze
-opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
-dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
-0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.3 BETA (akceleracja GPU w strefach AMD i Intel, okienko
+Stan: 0.25.5 BETA — Zasoby → Karta graficzna mówią, czym naprawdę rysuje każda sesja z szybką grafiką („Czym rysują
+sesje”: ile zgłoszeń pracy poszło do karty w ostatnich 10 s albo dlaczego procesorem; `STREFA_KARTA`, zmiana w logu
+nadzorcy i w raporcie), Ustawienia → Aktualizacje bez mignięcia widoku z pendrive'a po starcie, znak Firefoksa jako ikona
+przeglądarki, nazwy przebiegów robotów w Actions, przepis „Nowa aplikacja ze Sklepu” w AGENTS.md. Główna: 0.25.4
+(przeniesienie 0.25.3 BETA). Co było wcześniej — CHANGELOG.md (od 0.25.5 ten wiersz nie powtarza historii).
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.5 BETA (Zasoby → Karta graficzna → „Czym rysują sesje”
+z przeglądarką i YouTube, raport na pendrive — Zephyrus i IdeaPad; ikona przeglądarki), 0.25.3 BETA (akceleracja GPU w strefach AMD i Intel, okienko
 „rysuje procesorem” i Discord — Zephyrus i IdeaPad), 0.25.1 BETA (czy przy YouTube z szybką grafiką pojawia się okienko
 „rysuje procesorem” i z jakim kodem — Zephyrus), 0.25.0 BETA (karta graficzna w trybie Eco i hybrydowym, pobór mocy
 z filmem na YouTube w zmaksymalizowanym oknie, nowa wersja Discorda ze Sklepu — Zephyrus), 0.24.4 BETA (pobór mocy z otwartą przeglądarką i Discordem, filmy
@@ -82,8 +28,13 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.4: przeniesienie 0.25.3 BETA do Głównej (akceleracja GPU w strefach AMD i Intel, okienko „rysuje procesorem”)
+1. TERAZ — 0.25.5 BETA: czym naprawdę rysuje sesja (Zasoby), Aktualizacje bez mignięcia, znak Firefoksa, nazwy robotów
 ----------------------------------------------------------------------------------------------------------------
+    [w toku: Claude, gałąź claude/kind-edison-aal9og] 0.25.5 BETA (bez planu): `STREFA_KARTA` (typ 280) — Zasoby →
+        Karta graficzna → „Czym rysują sesje” z liczbą zgłoszeń pracy karty (rysowanie, filmy) w 10 s; `POSR_WYNIK` e;
+        `K1_AKT_FL_SPRAWDZA` także, gdy pierwsze sprawdzenie dysku czeka w kolejce; znak Firefoksa (`K1_IK_PRZEGLADARKA`,
+        koło w kolorze sesji); `run-name` robotów; przepis „Nowa aplikacja ze Sklepu”; usunięty zamknięty
+        `PLAN-0.24.2.txt` — na Zephyrusie i IdeaPadzie do sprawdzenia (punkt 4)
     [x] 0.25.4 (2026-12-20, przeniesienie 0.25.3 BETA do Głównej; ADR 0090, D4): wymuszenie EGL/GLES2 w Firefoksie
         (`gfx.egl.prefer-gles.enabled`, `MOZ_WEBRENDER=1`, `MOZ_ACCELERATED=1`, usunięcie kolidującego
         `gfx.webrender.software=true` z `k1.js`), `DRM_FORMAT_MOD_INVALID` i poprawne zdarzenia `format` v1–v3
@@ -166,7 +117,7 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     0.24     błędy z GitHuba (#85, #71, #70, #68 — filmy kartą AMD, ADR 0093 —, #67) i Zasoby z plakietkami (prośba
              właściciela 2026-12-18) — 0.24.0 BETA; 0.24.1 BETA — modele urządzeń w Zasobach i nowy wygląd Sklepu
              (prośba właściciela 2026-12-19); 0.24.2 BETA — poprawki z Zephyrusa (dźwięk, filmy, dwie karty w
-             Zasobach) — plan docs/PLAN-0.24.2.txt; w Głównej 0.24.3; 0.24.4 BETA — pobór mocy
+             Zasobach; plan — w historii git); w Głównej 0.24.3; 0.24.4 BETA — pobór mocy
              sesji i filmy kartą AMD (#45, #68) — w Głównej 0.24.5
     0.25     wersje aplikacji ze Sklepu i robot aplikacji (ADR 0094), karta startu i warstwa karty na Zephyrusie
              (prośba właściciela 2026-12-19) — 0.25.0 BETA; 0.25.1 BETA — okienko „rysuje procesorem” z kodem
@@ -393,8 +344,8 @@ ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLA
     odtwarza na stanowisku na hoście (scripts/stanowisko.sh) i poprawia; lista „co sprawdzić” — punkt 4 przy każdym wydaniu;
   - testy idą na PR-ze przed scaleniem; na main CI tylko buduje ISO i obraz USB i tworzy wydanie (2026-11-17); testy QEMU
     w CI po kilka naraz (tyle, ile procesorów), nigdy wszystkie (2026-11-22);
-  - poprawki jądra i przeglądarki wydaje robot sam, po pełnych testach; zatrzymanie: GitHub → Actions → „Robot —
-    poprawki jądra i przeglądarki” → Disable workflow (2026-11-17, D6 planu 0.10.5); o instalację K1 zawsze pyta;
+  - poprawki jądra i przeglądarki wydaje robot sam, po pełnych testach; zatrzymanie: GitHub → Actions → „Robot K1 —
+    aktualizacja systemu” → Disable workflow (od 0.25.5 ta nazwa; robot aplikacji: „Robot Sklepu — aktualizacja aplikacji”) (2026-11-17, D6 planu 0.10.5); o instalację K1 zawsze pyta;
   - obce aplikacje tylko ze Sklepu K1 (bez pendrive'a); każda w swojej strefie, z ikoną w stylu K1, z pamięcią na start
     ustaloną dla niej osobno (Discord 768 MiB); robot może aktualizować obrazy aplikacji, ale jego błąd ich nie zatrzymuje
     wydań; zamkniętych aplikacji nie rozpowszechniamy — strefa pobiera je od producenta (2026-11-27, ADR 0064).

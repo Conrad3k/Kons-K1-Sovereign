@@ -175,6 +175,7 @@ int gpu_lacze_amd(void);       /* 0.24.0 (#68): the 3D card is AMD's — the gue
 struct rysowanie_karta;
 int gpu_lacze_karta(struct rysowanie_karta *k); /* 0.25.1: the bridge, the broker's end, the guest's card contexts;
                                                 * 0: fast graphics is off */
+uint32_t gpu_lacze_filmy(void);                 /* 0.25.5: cumulative video submissions (VCN) done by the broker */
 int gpu_lacze_zasob(uint32_t id); /* a blob resource id exists */
 void gpu_lacze_obudz(struct mmio_urz *u);
 void gpu_lacze_reset(struct mmio_urz *u);

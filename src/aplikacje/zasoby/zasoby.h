@@ -74,6 +74,7 @@ void rysuj_siec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 /* karta.c: ZASOBY_KARTA (with the laptop's power draw now, mW or -1); 0.24.2: ZASOBY_KARTY, ZASOBY_KARTA_INNA — the
  * first card (the zones') karta_*, the second druga_* */
 void karta_dane(const struct k1_komunikat *k, int32_t laptop_mw);
+void karta_sesja_dane(const struct k1_komunikat *k); /* 0.25.5: STREFA_KARTA — what a session draws with */
 void karta_inna_dane(const struct k1_komunikat *k);
 void karty_dane(const struct k1_komunikat *k);
 int karty_ile(void);

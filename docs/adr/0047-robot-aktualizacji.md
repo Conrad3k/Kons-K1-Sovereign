@@ -76,7 +76,7 @@ gdy na main trwa budowa.
 - Do wydania 0.10.5 `ROBOT_PROBNY: "1"` w `robot.yml`: PR i testy, bez scalania i wydania (inaczej robot wydałby 0.10.x
   przed 0.10.5).
 - Krok 8 przestawia na `"0"`.
-- Ręcznie: Actions → „Robot — poprawki jądra i przeglądarki” → Run workflow (wejście `proba`, `start` — gałąź startowa
+- Ręcznie: Actions → „Robot K1 — aktualizacja systemu” → Run workflow (wejście `proba`, `start` — gałąź startowa
   do prób, np. z celowo starszym jądrem).
 
 ## Konsekwencje

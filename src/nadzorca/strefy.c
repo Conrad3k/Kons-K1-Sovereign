@@ -219,6 +219,7 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
                 fd[i] = dup(zero); /* the places before it: none (dane.c, gpu_lacze.c see /dev/null) */
         zdarzenia_start(nr);
         procesor_zgloszony[nr] = 0;
+        strefa_karta_start(nr);
         if (fd[0] >= 0 && fd[4] >= 0 && uruchom(u, &p, fd, n) > 0 &&
             (strefa_pamiec_start(nr, granica, z->pamiec_mib, !z_testu || tryb == K1_STREFA_TRYB_ROZDZIELACZ), 1)) {
             k1_log(TAG, "strefa %d (%s): pid %d, uid %d, pamięć %u MiB na start, granica %u MiB, procesory %u, %s%s%s%s", nr,
