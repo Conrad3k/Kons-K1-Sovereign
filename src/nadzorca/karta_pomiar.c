@@ -165,6 +165,65 @@ static void zmierz(struct karta_z *z, double t, int32_t *obciazenie, int32_t *ak
     *rp0_mhz = rp0 > K1_KARTA_MHZ_MAKS ? -1 : (int32_t)rp0;
 }
 
+/* 0.25.5 (the owner 2026-12-20: "wciąż nie wiadomo, czy ta akceleracja działa"): what each session with fast graphics
+ * really draws with — STREFA_KARTA from its VMM after every measurement of its compositor (10 s). Zasoby show the last
+ * one; a change of kind goes to the log, so the report on a pendrive has it. */
+#define KARTA_STARE_S 25.0 /* no measurement for longer: the window draws nothing (the compositor says only changes) */
+enum { RYSUJE_NIC_NIE_WIEMY, RYSUJE_KARTA, RYSUJE_PROCESOR, RYSUJE_NIC };
+static struct {
+    struct k1_komunikat k; /* the last measurement */
+    double t;              /* when; 0: none in this life of the zone */
+    int rodzaj;            /* RYSUJE_*, the last one in the log */
+} w_strefie[K1_STREFY_MAKS + 1];
+
+static int rodzaj_pomiaru(const struct k1_komunikat *k)
+{
+    if (!(k->e & K1_STREFA_KARTA_FL_MOST) || (k->e & K1_STREFA_KARTA_FL_PADL))
+        return RYSUJE_PROCESOR;
+    if (k->a > 0 || k->b > 0)
+        return RYSUJE_KARTA;
+    return k->c == 0 && k->d == 0 ? RYSUJE_NIC : RYSUJE_PROCESOR;
+}
+
+void strefa_karta_start(int nr)
+{
+    memset(&w_strefie[nr], 0, sizeof w_strefie[nr]);
+}
+
+void strefa_karta(int nr, const struct k1_komunikat *k)
+{
+    static const char *const opis[] = { "", "kartą", "procesorem", "nic (okno stoi)" };
+    int r = rodzaj_pomiaru(k);
+    if (r != w_strefie[nr].rodzaj) /* numbers only; at most one line per 10 s of a zone */
+        k1_log(TAG, "strefa %d: szybka grafika — rysuje %s; w 10 s: zgłoszenia karty %d, filmy kartą %d, bufory karty %d, "
+                    "pamięci %d%s%s", nr, opis[r], k->a, k->b, k->c, k->d,
+               (k->e & K1_STREFA_KARTA_FL_MOST) ? "" : "; bez mostu", (k->e & K1_STREFA_KARTA_FL_PADL) ? "; pośrednik zakończony" : "");
+    w_strefie[nr].k = *k, w_strefie[nr].t = k1_teraz(), w_strefie[nr].rodzaj = r;
+}
+
+/* STREFA_KARTA to Zasoby for every zone with a window, its VMM running and fast graphics on in its session: the last
+ * measurement, or none yet (FL_STARE; FL_MOST while its broker runs) — before ZASOBY_KARTA, which closes the second. */
+static void raport_stref(int kanal, double t)
+{
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++) {
+        const struct k1_strefa_opis *z = k1_strefa(nr);
+        struct usluga *u = z != NULL ? usluga_profilu(z->profil) : NULL;
+        struct k1_komunikat k;
+        if (z == NULL || !z->okno || u == NULL || u->pid <= 0 || (w_strefie[nr].t == 0 && !sesja_grafika(nr)))
+            continue;
+        if (w_strefie[nr].t == 0)
+            k = k1_komunikat_nowy(K1_KOM_STREFA_KARTA, (uint32_t)nr, 0, 0, 0, 0,
+                                  K1_STREFA_KARTA_FL_STARE | (posrednik_dziala(nr) ? K1_STREFA_KARTA_FL_MOST : 0));
+        else {
+            k = w_strefie[nr].k;
+            k.obiekt = (uint32_t)nr;
+            if (t - w_strefie[nr].t > KARTA_STARE_S)
+                k.e |= K1_STREFA_KARTA_FL_STARE;
+        }
+        k1_kanal_wyslij(kanal, &k, sizeof k, -1);
+    }
+}
+
 /* ZASOBY_KARTY for every card, ZASOBY_KARTA (the measured card, with the power draw and the zones) and
  * ZASOBY_KARTA_INNA (the others) to Zasoby (its channel `kanal`). */
 void raport_karty(int kanal)
@@ -198,6 +257,7 @@ void raport_karty(int kanal)
     for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
         if (posrednik_dziala(nr))
             strefy |= 1 << (nr - 1);
+    raport_stref(kanal, t);
     k = k1_komunikat_nowy(K1_KOM_ZASOBY_KARTA, 0, obciazenie, akt, rp0, moc, strefy);
     k1_kanal_wyslij(kanal, &k, sizeof k, -1);
 }

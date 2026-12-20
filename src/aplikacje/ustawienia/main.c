@@ -22,7 +22,7 @@ static const struct {
 } sekcje[S_LICZBA] = {
     { "Wygląd", K1_IK_WYGLAD },  { "Ekran", K1_IK_EKRAN }, { "Bateria", K1_IK_BATERIA }, { "Mysz", K1_IK_MYSZ },
     { "Data i czas", K1_IK_ZEGAR }, { "Hasło", K1_IK_KLODKA }, { "Aplikacje", K1_IK_FOLDER }, { "Miejsce", K1_IK_DYSK },
-    { "Sieć", K1_IK_WIFI },      { "Przeglądarka", K1_IK_PRZEGLADARKA }, { "Aktualizacje", K1_IK_AKTUALIZACJE },
+    { "Sieć", K1_IK_WIFI },      { "Przeglądarka", K1_IK_GLOBUS }, { "Aktualizacje", K1_IK_AKTUALIZACJE },
     { "Dźwięk", K1_IK_GLOSNIK }, { "Informacje", K1_IK_INFO },
 };
 

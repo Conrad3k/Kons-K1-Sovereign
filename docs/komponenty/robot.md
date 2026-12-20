@@ -24,7 +24,7 @@ Bety, przeniesieniu albo wyrzuceniu), workflow czeka na wydanie `k1-v<wersja>`, 
 na flagę Beta (`narzedzia/wydanie na-bete`) i wgrywa je do `k1-galaz-beta`.
 
 ## Robot aplikacji ze Sklepu (0.25.0, ADR 0094)
-Drugi workflow, `.github/workflows/robot-aplikacje.yml` („Robot aplikacji ze Sklepu”, raz dziennie o 05:07 UTC), robi
+Drugi workflow, `.github/workflows/robot-aplikacje.yml` („Robot Sklepu — aktualizacja aplikacji”, raz dziennie o 05:07 UTC), robi
 poprawki aplikacji ze Sklepu **bez nowej wersji K1**: `scripts/robot-aplikacje.sh` odświeża tabele pakietów aplikacji na
 obrazie bazowym, który K1 już ma (`odswiez-strefe.py --tylko-aplikacje`; pakiet, który chce nowszej wersji pakietu bazy,
 niż ma baza, czeka na nowy obraz bazowy robota K1 — Issue), a zmieniona tabela (nie sam wiersz migawki) dostaje nową
@@ -33,8 +33,17 @@ PR z etykietą „robot”, sprawdzenie — „Sklep — aplikacje” na gałęz
 scalenie do `main`, gdy `main` się w tym czasie nie zmienił, i „Sklep — aplikacje” na `main` (obraz i wpis w katalogu
 Sklepu — K1 pobiera go sam, w tle). Zmienia tylko `strefy/<aplikacja>.txt` i `strefy/sklep.txt`; `VERSION`
 i `CHANGELOG.md` — nigdy. Obaj roboci są w jednej kolejce (`concurrency: robot`) i robią najwyżej jeden PR naraz; robot
-aplikacji czeka też, gdy otwarty PR człowieka zmienia tabele stref. Ręcznie: Actions → „Robot aplikacji ze Sklepu” →
+aplikacji czeka też, gdy otwarty PR człowieka zmienia tabele stref. Ręcznie: Actions → „Robot Sklepu — aktualizacja aplikacji” →
 Run workflow (`proba` — PR i sprawdzenie, bez scalania). Zatrzymanie — tak samo jak robota K1 (niżej).
+
+## Nazwy przebiegów w Actions (0.25.5)
+Właściciel chce od razu widzieć, który robot ruszył. Każdy workflow robotów ma `run-name`:
+- „Robot K1 — aktualizacja systemu (jądro i przeglądarka)” — `robot.yml` (z dopiskiem „— próba” przy `proba`);
+- „Robot Sklepu — aktualizacja aplikacji” — `robot-aplikacje.yml` (też z „— próba”);
+- przebiegi, które roboci uruchamiają sami (`workflow_dispatch` od `github-actions[bot]`): w `k1.yml` „Robot K1 — testy
+  gałęzi robot/…” i „Robot K1 — budowa wydania na Głównej”, w `sklep.yml` „Robot Sklepu — sprawdzenie warstw na gałęzi …”
+  i „Sklep — katalog po scaleniu robota”; codzienny bieg `sklep.yml` — „Sklep — codzienne odświeżenie katalogów”.
+Przebiegi ludzi (push, PR, ręczne) zostają przy nazwie, którą daje GitHub (tytuł commita albo PR-a).
 
 ## Czego nie rusza
 - **Pliki:** wszystko poza `jadro/wersja.env`, tabelami pakietów stref (`strefy/<nazwa>.txt`: baza, przeglądarka, aplikacje ze
@@ -71,7 +80,7 @@ przebieg nie skończył się” (tak było 2026-11-24 i 2026-11-25: Issue Kons-O
 ## Jak zatrzymać
 - **Przeprowadzka (ADR 0085):** robot, „Ogłoszenie dnia” i sprzątanie artefaktów działają od 0.19.1 w tym repozytorium;
   w poprzednim (`Kons-OS`) od 0.19.0 nie mają harmonogramu.
-- **Zawsze:** GitHub → Actions → „Robot — poprawki jądra i przeglądarki” → ⋯ → **Disable workflow**. Włączenie — to samo
+- **Zawsze:** GitHub → Actions → „Robot K1 — aktualizacja systemu” → ⋯ → **Disable workflow**. Włączenie — to samo
   miejsce.
 - **Na czas dużych prac** (np. ręczna zmiana jądra w kroku planu): wyłącz workflow i dopisz to w `docs/DO_ZROBIENIA.txt`
   („Tymczasowe”, z terminem), żeby robot nie został wyłączony na zawsze.
@@ -107,7 +116,7 @@ Robot zawsze działa tylko na `main` (Głównej) i nigdy nie scala zmian do `bet
   przeniesienie albo pilna poprawka (otwarty PR zmienia `VERSION`, jądro lub pakiety stref), robot sam czeka.
 
 ## Jak przetestować
-- **Ręcznie:** Actions → „Robot — poprawki jądra i przeglądarki” → Run workflow (`proba` = tak, `start` = gałąź startowa —
+- **Ręcznie:** Actions → „Robot K1 — aktualizacja systemu” → Run workflow (`proba` = tak, `start` = gałąź startowa —
   np. z celowo starszym jądrem w `jadro/wersja.env`).
 - **Lokalnie, bez GitHuba:** `scripts/robot.sh` w kopii repo — wypisze `co=…` i zmieni pliki.
 - **Porównanie konfiguracji:**

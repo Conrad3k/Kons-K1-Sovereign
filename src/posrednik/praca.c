@@ -56,6 +56,8 @@ void praca_dodaj(enum posr_praca r)
     okres[r]++, razem[r]++;
     if (r != POSR_PRACA_FILMY && posr_zgloszenia < K1_POSR_PROSBY_BAJTY / 16)
         posr_zgloszenia++;
+    else if (r == POSR_PRACA_FILMY && posr_filmy < K1_POSR_PROSBY_BAJTY / 16)
+        posr_filmy++; /* 0.25.5: films through the card (VCN) — for Zasoby, apart from drawing */
     if (okres_od == 0)
         okres_od = t;
     if (t - okres_od >= PRACA_CO_S) {

@@ -298,7 +298,13 @@ w której karta nie spała: i915 RC6), **taktowanie** („650 z 1050 MHz”), **
 5 W w górę (od 0.14.8 krok 3, ADR 0077: karta ekranu — przy dwóch kartach ta z ekranem laptopa; od 0.15.5, ADR 0080:
 karta szybkiej grafiki — ta, którą rysują strefy, bez niej karta ekranu; karta AMD — obciążenie
 z `gpu_busy_percent`, taktowanie z `pp_dpm_sclk`, pobór mocy karty nieznany — procesory AMD nie mają RAPL „uncore”); **sesje rysujące kartą** (kropka w kolorze sesji i jej nazwa — te, którym działa pośrednik grafiki) albo
-„Żadna sesja nie rysuje teraz kartą.”. Bez karty i915 ani amdgpu (QEMU, inna karta) albo bez RAPL: „Ta karta graficzna nie podaje
+„Żadna sesja nie rysuje teraz kartą.”. Od 0.25.5 (właściciel: „wciąż nie wiadomo, czy ta akceleracja działa”) zamiast nich
+**„Czym rysują sesje”** (`STREFA_KARTA`): wiersz na każdą otwartą sesję z szybką grafiką — kropka, nazwa i to, co mówi jej
+ostatni pomiar: „kartą · w 10 s N zgłoszeń pracy karty[, filmy: M]”, „procesorem · w 10 s 0 zgłoszeń karty, N obrazów
+okna”, „procesorem: karta nie dała szybkiej grafiki przy starcie”, „procesorem: pośrednik grafiki się zakończył” albo „nic
+teraz: okno się nie zmienia”; bez takich sesji — „Żadna sesja z szybką grafiką nie jest otwarta.”. Obciążenie karty AMD
+(`gpu_busy_percent`) liczy tylko część 3D: film rozpakowywany kartą (VCN) albo okno, które stoi, daje tam 0 %, choć
+sesja rysuje kartą — liczby zgłoszeń mówią prawdę. Bez karty i915 ani amdgpu (QEMU, inna karta) albo bez RAPL: „Ta karta graficzna nie podaje
 swojego obciążenia” / „Pobór mocy nieznany…”. Log: „zakładki: x,y i x,y” (raz), „zakładka: …” przy przełączeniu,
 „karta: obciążenie …‰, taktowanie … z … MHz, moc karty … mW…” (raz).
 0.24.0 (życzenie właściciela z 2026-12-18): zamiast dwóch zakładek — z lewej kolumna **plakietek Zasobów**: Procesor,
@@ -555,7 +561,8 @@ a, b = producent i urządzenie PCI mierzonej karty graficznej (od 0.24.2 a = b =
 nieznana), e = bity `K1_SPRZET_SIEC_USB`, `K1_SPRZET_SIEC_WIFI`; od 0.24.2 `ZASOBY_KARTY` — jeden na kartę graficzną: a = jej
 numer 0…e−1 (0 — karta `ZASOBY_KARTA`), b = producent PCI 1…0xffff, c = urządzenie, d = rewizja 0…255, e = ile kart
 1…`K1_ZASOBY_KARTY_MAKS` (2) — i `ZASOBY_KARTA_INNA` dla pozostałych: a = numer 1…, b = obciążenie ‰, c = taktowanie MHz,
-d = najwyższe MHz — każde −1, gdy nieznane —, e = 0), aplikacja nie może do niego pisać.
+d = najwyższe MHz — każde −1, gdy nieznane —, e = 0; od 0.25.5 `STREFA_KARTA` — jeden na sesję z szybką grafiką przed
+`ZASOBY_KARTA` tej samej sekundy, opis w `strefa.md`), aplikacja nie może do niego pisać.
 Ustawienia: lista trybów ekranu (`K1_KOM_TRYB`) dostaje tylko ona; od 0.5.5 fd 4 — kanał od nadzorcy
 (`BATERIA`, `BATERIA_HIST`: do 16 próbek po 1 bajcie w komunikacie), jednokierunkowy, nadawca UID 0; od 0.9.0 ten sam
 kanał: `SIEC_STAN`, `SIEC_KARTA`, `SIEC_SZCZEGOLY`, `SIEC_STEROWNIK`, `SIEC_ADRESY` (sekcja Sieć; `komponenty/siec.md`; od 0.18.0

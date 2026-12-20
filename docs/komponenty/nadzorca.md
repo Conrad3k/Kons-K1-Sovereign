@@ -313,7 +313,9 @@ okna zapisu `k1-okno` nad dyskiem testu (numer seryjny „k1test”: części LB
   `K1_KARTA_PLIKI`: najpierw `gt/gt0/` (część graficzna; Meteor / Arrow Lake mają też `gt1` — media — a pliki samej karty
   łączą obie), potem `power/rc6_residency_ms`, `gt_act_freq_mhz`, `gt_RP0_freq_mhz`;
   RAPL (`powercap/intel-rapl:0:K` o nazwie „uncore”) — `energy_uj` z zawinięciem przy `max_energy_range_uj` (plik tylko dla
-  root — nadzorca daje Zasobom średnią z sekundy); sesje z działającym pośrednikiem grafiki. Raz w logu (do 0.24.1): „zasoby: karta
+  root — nadzorca daje Zasobom średnią z sekundy); sesje z działającym pośrednikiem grafiki; od 0.25.5 przed nim
+  `STREFA_KARTA` dla każdej sesji z szybką grafiką — ostatni pomiar jej VMM-a (ile pracy poszło do karty), zmiana rodzaju
+  w logu. Raz w logu (do 0.24.1): „zasoby: karta
   graficzna — cardN; pobór mocy karty: RAPL uncore”.
   Od 0.24.0 (`zasoby_siec.c`) także `ZASOBY_SIEC`: suma `statistics/rx_bytes` i `tx_bytes` wszystkich kart z `class/net`
   bez `lo` (ruch stref idzie gniazdami nadzorcy, więc też jest liczony) → KiB/s (czyste `k1_siec_pomiar.h`, licznik cofnięty

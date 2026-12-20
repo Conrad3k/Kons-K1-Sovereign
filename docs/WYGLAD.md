@@ -657,6 +657,20 @@ pasku** („da się ją odpiąć — jak każdą”), usuwanie z **pytaniem o da
   Discorda nie mieścił się w jednym wierszu); „Mikrofon” z przełącznikiem pod „Szybka grafika i filmy” (y + 40, jak na
   kartach sesji przeglądarki) — tylko aplikacja ze zgodą na mikrofon; przyciski i „Pamięta | Zapomina” na y + 94.
 
+## Ikona przeglądarki: znak Firefoksa (0.25.5)
+- **Prośba właściciela (2026-12-20):** „ikonkę przeglądarki należałoby podmienić na logo Firefoxa, ale również białe. Takie,
+  żeby było spójne z systemem… żeby użytkownik od razu wiedział, jaka przeglądarka jest zainstalowana”. Globus z 0.10.0
+  (D1: ikona A) odchodzi.
+- **Kształt:** sylwetka znaku Firefoksa z Simple Icons („firefoxbrowser”, licencja CC0 — jak znak Discorda, ADR 0070 D4):
+  jeden wielokąt 127 punktów na siatce 24 × 24 (znak 20 jednostek na środku), wypełniany regułą parzystości
+  (`k1_ikony.c`, tabela `znaki`; Discord i Firefox to dwa wiersze tej tabeli). `K1_IK_PRZEGLADARKA`.
+- **Kolor — bez tła (decyzja właściciela 2026-12-20: „niech ikona będzie bez tego tła zielonego”):** sam znak w kolorze
+  tekstu, jak każda ikona K1 — w ciemnym motywie biały, w jasnym ciemny; wszędzie: menu Start, pasek, pulpit, przełącznik
+  okien, ramka okna, ekran „Uruchamiam…”, okienko „Którą sesję otworzyć?”. Szkic z białym znakiem w kole w kolorze sesji
+  (jak Discord) — odrzucony.
+- **Ustawienia → Przeglądarka** zostaje przy liniowym globusie (`K1_IK_GLOBUS`): lista sekcji Ustawień to same ikony liniowe,
+  wypełniony znak producenta wyglądałby tam jak obcy element.
+
 ## Motywy okien
 
 | Rola | Jasny (domyślny) | Ciemny |

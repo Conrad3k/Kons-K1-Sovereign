@@ -7,7 +7,9 @@
  * busy it is (the time it did not sleep — i915's RC6, amdgpu's gpu_busy_percent), its clock, its power draw (RAPL
  * "uncore") and which sessions draw with it (their graphics broker runs); the laptop's power draw from the battery (only
  * on the battery — on mains power the battery says nothing about it). The other card — ZASOBY_KARTA_INNA: how busy and
- * its clock (a sleeping amdgpu card says neither). Part of Zasoby (zasoby.h). */
+ * its clock (a sleeping amdgpu card says neither). 0.25.5 (the owner: "wciąż nie wiadomo, czy ta akceleracja działa"):
+ * per session what it really draws with — STREFA_KARTA, the work its broker sent to the card in the compositor's last
+ * 10 s (before: the sessions whose broker merely ran). Part of Zasoby (zasoby.h). */
 #include <stdio.h>
 #include <string.h>
 
@@ -23,6 +25,8 @@ static struct karta_stan {
     int32_t producent, urzadzenie, rewizja; /* ZASOBY_KARTY; producent 0: not yet */
 } karty[K1_ZASOBY_KARTY_MAKS] = { { .mhz = -1, .mhz_maks = -1 }, { .mhz = -1, .mhz_maks = -1 } };
 static int ile = 1; /* how many cards (ZASOBY_KARTY e) */
+/* 0.25.5: STREFA_KARTA of this second (nowe) and of the one shown (sesje) — ZASOBY_KARTA closes a second */
+static struct k1_komunikat nowe[K1_STREFY_MAKS + 1], sesje[K1_STREFY_MAKS + 1];
 
 static void probka(int32_t *tab, int32_t v)
 {
@@ -47,8 +51,15 @@ static void dane(int nr, int32_t obc, int32_t mhz, int32_t mhz_maks, int32_t moc
     }
 }
 
+void karta_sesja_dane(const struct k1_komunikat *k)
+{
+    nowe[k->obiekt] = *k; /* the checks: a zone 1..K1_STREFY_MAKS */
+}
+
 void karta_dane(const struct k1_komunikat *k, int32_t laptop_mw)
 {
+    memcpy(sesje, nowe, sizeof sesje);
+    memset(nowe, 0, sizeof nowe);
     karty[0].rysuja = k->e;
     dane(0, k->a, k->b, k->c, k->d, laptop_mw);
 }
@@ -161,23 +172,55 @@ static int32_t rysuj_moc(struct k1_obraz *o, const struct k1_motyw *m, int32_t y
     return y + WYKRES_H + 20;
 }
 
+/* What session's measurement `k` says (0.25.5) — the words of Zasoby, the numbers of its last 10 s. */
+static void sesja_opis(const struct k1_komunikat *k, char *buf, size_t n)
+{
+    char zgl[48], fil[48];
+    if (!(k->e & K1_STREFA_KARTA_FL_MOST)) {
+        snprintf(buf, n, "procesorem: karta nie dała szybkiej grafiki przy starcie");
+        return;
+    }
+    if (k->e & K1_STREFA_KARTA_FL_PADL) {
+        snprintf(buf, n, "procesorem: pośrednik grafiki się zakończył");
+        return;
+    }
+    if (k->a > 0 || k->b > 0) {
+        snprintf(zgl, sizeof zgl, "%d %s", k->a, k1_odmiana(k->a, "zgłoszenie", "zgłoszenia", "zgłoszeń"));
+        snprintf(fil, sizeof fil, ", filmy: %d", k->b);
+        snprintf(buf, n, "kartą · w 10 s %s pracy karty%s", zgl, k->b > 0 ? fil : "");
+        return;
+    }
+    if ((k->e & K1_STREFA_KARTA_FL_STARE) || (k->c == 0 && k->d == 0)) {
+        snprintf(buf, n, "nic teraz: okno się nie zmienia");
+        return;
+    }
+    snprintf(buf, n, "procesorem · w 10 s 0 zgłoszeń karty, %d %s okna", k->c + k->d,
+             k1_odmiana(k->c + k->d, "obraz", "obrazy", "obrazów"));
+}
+
 static void rysuj_sesje_karta(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
     int n = 0;
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, PANEL_X, y + 16, "Sesje rysujące kartą", k1_kolor(m->tekst, 255), 0);
+    char buf[128];
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, PANEL_X, y + 16, "Czym rysują sesje", k1_kolor(m->tekst, 255), 0);
     zmienna(PANEL_X, y + 24, PANEL_W, 4 * 22, "Sesje kartą teraz");
     y += 28;
-    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++) {
+    for (int nr = 1; nr <= K1_STREFY_MAKS && n < 4; nr++) {
         const struct k1_strefa_opis *z = k1_strefa(nr);
-        if (!(karty[0].rysuja & 1 << (nr - 1)))
+        const char *nazwa = strefy[nr].nazwa[0] ? strefy[nr].nazwa : z->tytul;
+        int32_t w;
+        if (sesje[nr].typ != K1_KOM_STREFA_KARTA)
             continue;
         k1_kolo(o, (float)PANEL_X + 5, (float)y + 8, 4, k1_kolor(z->kolor, 255));
-        k1_tekst(o, K1_CZ_MALA_MOCNA, PANEL_X + 16, y + 13, strefy[nr].nazwa[0] ? strefy[nr].nazwa : z->tytul,
-                 k1_kolor(m->tekst, 255), PANEL_W - 16);
+        w = k1_tekst_szer(K1_CZ_MALA_MOCNA, nazwa);
+        w = w > 160 ? 160 : w;
+        k1_tekst(o, K1_CZ_MALA_MOCNA, PANEL_X + 16, y + 13, nazwa, k1_kolor(m->tekst, 255), 160);
+        sesja_opis(&sesje[nr], buf, sizeof buf);
+        k1_tekst(o, K1_CZ_MALA, PANEL_X + 16 + w + 8, y + 13, buf, k1_kolor(m->tekst2, 255), PANEL_W - 24 - w);
         y += 22, n++;
     }
     if (n == 0)
-        k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 13, "Żadna sesja nie rysuje teraz kartą.", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 13, "Żadna sesja z szybką grafiką nie jest otwarta.", k1_kolor(m->tekst3, 255), 0);
 }
 
 /* The chart of how busy card `nr` was and its clock; returns the y below them. */

@@ -16,7 +16,7 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
 - Mapa repo, konwencje, wersje: `docs/ARCHITEKTURA.md`. Testy: `docs/TESTY.md`. Wygląd: `docs/WYGLAD.md`.
   Pojęcia (jedno słowo = jedno znaczenie): `docs/SLOWNIK.md`.
 - Historia zmian: `CHANGELOG.md`; wersja: `VERSION` (SemVer, tagi `k1-vX.Y.Z`).
-- **Plan — jedno miejsce (ADR 0035):** co teraz, mapa drogi (wersje MINOR z tematami: 0.14 Aplikacje, 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta…),
+- **Plan — jedno miejsce (ADR 0035):** co teraz, mapa drogi (wersje MINOR z tematami: 0.14 Aplikacje, 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.25 Wersje aplikacji…),
   otwarte decyzje: `docs/DO_ZROBIENIA.txt`; kroki bieżącej wersji: jej plan `docs/PLAN-<wersja>.txt` (jeden krok =
   jeden czat = jeden PR, zakres zamrożony). Tu stanu nie powtarzamy.
 
@@ -148,7 +148,7 @@ różnią, wygrywają dokumenty, a `AGENTS.md` i `.claude/skills/kons-dev/SKILL.
    Punkt z `DO_ZROBIENIA.txt` oznacz `[w toku: <Asystent>, gałąź …]` w pierwszym commicie; punktów innych asystentów nie ruszaj.
 3. Ostatni run „K1 — budowa i testy” na `main` i `beta` (sama budowa i wydanie) — czerwony naprawiasz najpierw. **Robot**
    (ADR 0047): otwarte PR-y robota (gałęzie `robot/…`, etykieta „robot”), Issue „robot”, ostatni bieg workflow
-   „Robot — poprawki jądra i przeglądarki” — Issue robota naprawiasz jak czerwone CI.
+   „Robot K1 — aktualizacja systemu” — Issue robota naprawiasz jak czerwone CI.
 4. Środowisko: `scripts/przygotuj-srodowisko.sh && scripts/zbuduj.sh` (szybko: `make && make -j4 -O testy-host`).
    Jeśli środowisko nie ma KVM — QEMU działa w emulacji (TCG); pełny komplet testów robi CI na PR-ze (§9).
 
@@ -391,6 +391,22 @@ Gotowe części przybornika: `k1_przycisk`, `k1_pole_klawisz`, `k1_menu` (menu p
 `k1_liczba.h` (też `k1_odmiana`: „1 plik / 3 pliki / 5 plików”), `k1_lista` (lista rozwijana: pole, panel z przewijaniem,
 wiersze wyszarzone z dopiskiem — Ustawienia → Ekran), kolory `k1_motyw` / `K1_*` (`k1_grafika.h`).
 Ctrl/Shift przy kliknięciu: `apl.mody` (ekran podaje je w `WSKAZNIK` e).
+
+**Nowa aplikacja ze Sklepu** (wzór: Discord; ADR 0064, 0070, 0094) — przychodzi z wydaniem K1, jej kolejne wersje już nie:
+1. Wiersz w `K1_STREFY` (`src/wspolne/k1_uslugi.h`) z kolumną `zrodlo` = `SKLEP`: numer strefy, profil, UID, obraz, tytuł,
+   pamięć, procesory, kolor, zgody (`K1_ZGODY`), opis w Sklepie. Numery się nie zmieniają; profile dekoderów filmów
+   i pośredników stref idą po profilach stref (komentarz nad tabelą mówi, który numer zajęła ostatnia).
+2. Ikona — znak producenta: wiersz w tabeli `znaki` (`src/przybornik/k1_ikony.c`) i `K1_IK_*` (`k1_ikony.h`); biały znak
+   w kole w kolorze strefy rysuje się sam (`k1_ikona_w_kole`, `ikona_pozycji` w gui).
+3. Warstwa: korzenie pakietów w `APLIKACJE` (`scripts/odswiez-strefe.py`; czego nie chcemy — `POMIN_APL`), tabela
+   `strefy/<obraz>.txt` (`odswiez-strefe.py --tylko-aplikacje`) i wiersz w `strefy/sklep.txt`
+   (`scripts/wersje-aplikacji.py --nowa <obraz> 1.0.0`).
+4. Program od producenta (gdy nie ma go w pakietach Debiana): wiersz `K1_APL_STREFY` (`src/strefa/gosc/aplikacja.h`:
+   adres paczki, hosty, plik, nazwa, program, plik ustawień).
+5. Test `scripts/test-<obraz>.sh` (poza kompletem), opis w `docs/komponenty/sklep.md`, wygląd w `docs/WYGLAD.md`, słownik.
+Potem: nowe wersje pakietów daje robot aplikacji (bez wydania K1); większą wersję podnosi człowiek —
+`wersje-aplikacji.py --nowa <obraz> X.Y.Z` w PR-ze do `beta`, katalog Bety robi „Sklep — aplikacje”. Zmiana po stronie K1
+(VMM, `gosc`, kompozytor, przekaźnik — są w obrazie bazowym i w `system/`) zawsze idzie z wydaniem K1.
 
 **Nowa usługa systemowa** (wzór: `siec`) — jeden wiersz w tabeli:
 1. Wiersz w `K1_SYSTEM` (`src/wspolne/k1_uslugi.h`): nazwa, profil, UID, program, nazwa w Zasobach, kiedy startuje
@@ -638,7 +654,7 @@ zamknięty plan usuwa się z repozytorium — zostaje w historii git; plany do 0
 repozytorium projektu, Conrad3k/Kons-OS). Nie powtarzaj stanu w innych plikach.
 Etapy to wersje MINOR z tematem: **0.8 Pliki** → **0.9 Sieć** → **0.10 Strefy** (mikro-maszyny, ramka, przeglądarka,
 aktualizacje przez sieć; ADR 0020, 0024, 0025) → **0.11 Pliki ze stref** (ADR 0027) → **0.12 Dźwięk** (ADR 0053) →
-**0.13 Bezpieczny start** (recovery, TPM) → **0.14 Aplikacje** (Sklep, Discord; ADR 0064; potem 0.14.8 Uniwersalizm — instalacja obok innych systemów, AMD, gładziki I2C, Wi-Fi) → **0.15–0.18 porządki i usprawnienia** (ADR 0075) → **0.19 Przeprowadzka** do repozytorium Kons-K1-Sovereign (ADR 0085) → **0.21 Skalowanie** interfejsu (ADR 0089) → **0.22 Gałąź Beta** (ADR 0090) → do ustalenia → 1.0. Co gotowe, co teraz i który plan jest bieżący — tylko
+**0.13 Bezpieczny start** (recovery, TPM) → **0.14 Aplikacje** (Sklep, Discord; ADR 0064; potem 0.14.8 Uniwersalizm — instalacja obok innych systemów, AMD, gładziki I2C, Wi-Fi) → **0.15–0.18 porządki i usprawnienia** (ADR 0075) → **0.19 Przeprowadzka** do repozytorium Kons-K1-Sovereign (ADR 0085) → **0.21 Skalowanie** interfejsu (ADR 0089) → **0.22 Gałąź Beta** (ADR 0090) → **0.23 Laptop** (jasność, ADR 0092) → **0.24 Zasoby i błędy z GitHuba** (ADR 0093) → **0.25 Wersje aplikacji ze Sklepu** (ADR 0094) → do ustalenia → 1.0. Co gotowe, co teraz i który plan jest bieżący — tylko
 w `docs/DO_ZROBIENIA.txt` (tu tego nie powtarzamy). ADR-y i zamknięte plany mówią M0…M12 (żywe dokumenty — tylko numery wersji, ADR 0067) — tłumaczenie: tabela w ADR 0035 (M7 = 0.9,
 M8 = 0.10, M9 = 0.11, M5.3 Laptop = PATCH w dowolnej wersji) z poprawką ADR 0053 (M10 = 0.13, M12 = 0.14 — od ADR 0064: 0.15, od ADR 0069: 0.16; „0.12” i „0.13”
 w dokumentach sprzed 2026-11-22 to Bezpieczny start i Audyt, „0.14” sprzed 2026-11-27 — Audyt).

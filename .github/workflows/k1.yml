@@ -1,4 +1,9 @@
 name: K1 — budowa i testy
+# 0.25.5: a run the robot K1 asked for (workflow_dispatch by GITHUB_TOKEN) says so; every other run keeps GitHub's name
+# (the commit's title, the PR's title) — an empty run-name means "the default".
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && (github.ref_name == 'main'
+  && 'Robot K1 — budowa wydania na Głównej' || format('Robot K1 — testy gałęzi {0}', github.ref_name)) || '' }}
 
 on:
   push:

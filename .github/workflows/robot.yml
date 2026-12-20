@@ -1,4 +1,6 @@
-name: Robot — poprawki jądra i przeglądarki
+name: Robot K1 — aktualizacja systemu
+# 0.25.5: każdy przebieg nosi nazwę robota (właściciel 2026-12-20: „żeby robot, kiedy startuje, miał odpowiednią nazwę”).
+run-name: "Robot K1 — aktualizacja systemu (jądro i przeglądarka)${{ inputs.proba && ' — próba' || '' }}"
 
 # 0.10.5 krok 3 (ADR 0047; plan 0.10.5 T8–T11, D6). Raz dziennie: nowe jądro Linux (ta sama linia długoterminowa albo —
 # po 7 dniach spokoju — nowsza, T11) i nowe pakiety przeglądarki strefy (Debian 13) → gałąź robot/…, VERSION +1 PATCH,
@@ -10,7 +12,7 @@ name: Robot — poprawki jądra i przeglądarki
 # katalogu Sklepu robi po scaleniu „Sklep — aplikacje” (sklep.yml, wołany niżej). Obaj roboci: jedna kolejka „robot”.
 # TRYB PEŁNY od wydania 0.10.5 (ROBOT_PROBNY = "0"; do 0.10.5 był "1" — PR i testy, bez scalania i wydania; znowu "1"
 # od kroku 4 planu 0.10.9 do wydania 0.10.9 — env niżej). Ręczne
-# uruchomienie z „proba” nadal robi tylko PR i testy. Zatrzymanie robota w każdej chwili: Actions → „Robot — poprawki jądra i przeglądarki” → ⋯ →
+# uruchomienie z „proba” nadal robi tylko PR i testy. Zatrzymanie robota w każdej chwili: Actions → „Robot K1 — aktualizacja systemu” → ⋯ →
 # Disable workflow (docs/komponenty/robot.md).
 
 on:

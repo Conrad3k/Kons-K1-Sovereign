@@ -718,7 +718,8 @@ enum k1_komunikat_typ {
                                     * (c..e: UMIE only; else 0). With K1_POSR_RODZINA_AMDGPU POSR_AMD follows at once. */
     K1_KOM_POSR_WYNIK = 214,       /* obiekt=as the request, a=the request's type (POSR_OKNO..POSR_ZWOLNIJ, GOSC_KONIEC), b=0
                                     * or K1_POSR_BLAD_*, c=PROSBY: the requests done 0..K1_POSR_PROSBY_BAJTY/16 (else 0),
-                                    * d=PROSBY: draw submissions executed 0..K1_POSR_PROSBY_BAJTY/16 (else 0), e=0 */
+                                    * d=PROSBY: draw submissions executed 0..K1_POSR_PROSBY_BAJTY/16 (else 0), e=PROSBY:
+                                    * video submissions (VCN) executed, the same range (0.25.5; else 0) */
     K1_KOM_POSR_DMABUF = 215,      /* obiekt=res_id, a=K1_POSR_MAPA_*, b,c=the size (k1_kom_u64), d=e=0; + 1 fd: the buffer
                                     * (dma-buf: the VMM maps it into the guest — never executable) */
     K1_KOM_POSR_PLOT_GOTOWY = 216, /* obiekt=the timeline, a,b=the fence's number, c=the guest context, d=e=0 */
@@ -833,8 +834,16 @@ enum k1_komunikat_typ {
                                      * memory (in the last 10 s), d=the guest's card contexts now, e=since the start;
                                      * nadzorca → gui: obiekt=0, a=zone, b=the reason, c=buffers of the card, d=of memory,
                                      * e=0 (gui says it, ekran nothing) */
+    /* 0.25.5 (the owner 2026-12-20: "wciąż nie wiadomo, czy ta akceleracja działa"): what a session with fast graphics
+     * on really draws with — every measurement of its compositor (10 s); Zasoby show it per session (karta.c) */
+    K1_KOM_STREFA_KARTA = 280,      /* VMM → nadzorca: obiekt=0, a=draw submissions the broker sent to the card, b=film
+                                     * submissions (VCN through the broker, frames of the film decoder), c=buffers of the
+                                     * card shown, d=buffers of memory shown — all in the last measurement,
+                                     * ≤ K1_STREFA_PROC_LICZBA_MAKS each; e=K1_STREFA_KARTA_FL_MOST | _PADL;
+                                     * nadzorca → Zasoby, once a second per zone with fast graphics: obiekt=the zone,
+                                     * a..d the same (its last measurement), e=those flags | K1_STREFA_KARTA_FL_STARE */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_STREFA_PROCESOR /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_STREFA_KARTA /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -913,6 +922,11 @@ enum { K1_STREFA_PROC_POSREDNIK = 1, K1_STREFA_PROC_BEZ_KARTY = 2, K1_STREFA_PRO
        K1_STREFA_PROC_MIMO_KARTY = 4, K1_STREFA_PROC_BEZ_MOSTU = 5 };
 #define K1_STREFA_PROC_MAKS 5
 #define K1_STREFA_PROC_LICZBA_MAKS (1 << 24) /* a count in STREFA_PROCESOR (the guest's numbers end there: linia.c) */
+/* STREFA_KARTA e (0.25.5) */
+#define K1_STREFA_KARTA_FL_MOST 1  /* the device has the bridge to the broker (3D) */
+#define K1_STREFA_KARTA_FL_PADL 2  /* the broker ended */
+#define K1_STREFA_KARTA_FL_STARE 4 /* nadzorca → Zasoby: no measurement in the last 25 s (the window draws nothing) */
+#define K1_STREFA_KARTA_FL_MAKS 7
 enum { K1_STREFA_INSTALUJ = 1, K1_STREFA_USUN = 2 }; /* URUCHOM_STREFE c (the test program, 0.14.0 step 1b) */
 /* 0.14.0 step 2a (ADR 0066 pkt 5): an application's state in the Sklep (SKLEP_STAN b) — BRAK: not in the
  * catalog and not installed (the Sklep does not show it), DO_INSTALACJI (1: the waiting of an image, until 0.14.5 —

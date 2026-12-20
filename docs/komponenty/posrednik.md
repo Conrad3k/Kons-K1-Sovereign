@@ -171,7 +171,7 @@ Komunikat, który nie przejdzie sprawdzenia, jest odrzucany bez odpowiedzi (licz
 | `POSR_GOSC_KONIEC` | klient → posrednik | obiekt = kontekst gościa, reszta 0 — proces strefy zamknął kartę (odpowiedź `POSR_WYNIK`) |
 | `POSR_UMIE` | posrednik → klient | a = `K1_POSR_KARTA_BRAK`/`NIE`/`UMIE`, b = powód (`K1_POSR_NIE_*`, tylko NIE) albo rodzina karty (`K1_POSR_RODZINA_I915` 1 / `_AMDGPU` 2, tylko UMIE; 0.14.8), c = numer karty PCI, d = rewizja, e = wersja sterownika (c–e tylko UMIE) |
 | `POSR_AMD` | posrednik → klient | tylko amdgpu, zaraz po `POSR_UMIE`: a = górne 32 bity adresów 32-bitowych karty (`address32_hi` do capsetu), reszta 0 (0.14.8, ADR 0079) |
-| `POSR_WYNIK` | posrednik → klient | obiekt = zasób albo 0, a = typ prośby, b = 0 albo `K1_POSR_BLAD_*`, c = ile próśb zrobiono (`POSR_PROSBY`) |
+| `POSR_WYNIK` | posrednik → klient | obiekt = zasób albo 0, a = typ prośby, b = 0 albo `K1_POSR_BLAD_*`, c = ile próśb zrobiono (`POSR_PROSBY`), d = ile zgłoszeń rysowania (bez filmów) trafiło do karty, e = ile zgłoszeń filmów (VCN, od 0.25.5) — d i e tylko dla `POSR_PROSBY`, inaczej 0; VMM sumuje je dla Zasobów (`STREFA_KARTA`) |
 | `POSR_DMABUF` | posrednik → klient | obiekt = zasób, a = `K1_POSR_MAPA_*`, b, c = rozmiar; + dma-buf |
 | `POSR_PLOT_GOTOWY` | posrednik → klient | obiekt = oś, a, b = numer płotu, c = kontekst gościa |
 | `POSR_KARTA` | nadzorca → Ustawienia (fd 4) | a = `K1_POSR_KARTA_*` (też `SPRAWDZA`, `BLAD`), b = kod (NIE: powód; BLAD: kod wyjścia albo 128 + sygnał) |

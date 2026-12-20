@@ -1,4 +1,6 @@
-name: Robot aplikacji ze Sklepu
+name: Robot Sklepu — aktualizacja aplikacji
+# 0.25.5: każdy przebieg nosi nazwę robota (jak robot K1).
+run-name: "Robot Sklepu — aktualizacja aplikacji${{ inputs.proba && ' — próba' || '' }}"
 
 # 0.25.0 (ADR 0094). Raz dziennie: nowe pakiety warstw aplikacji ze Sklepu (Debian 13, na obrazie bazowym, który K1 już
 # ma) → nowa wersja aplikacji w strefy/sklep.txt — bez nowej wersji K1 (VERSION i CHANGELOG.md bez zmian). Gałąź
@@ -6,7 +8,7 @@ name: Robot aplikacji ze Sklepu
 # i podpis Debiana się zgadzają), po zielonym: squash do main i „Sklep — aplikacje” na main — obraz i wpis w katalogu
 # Sklepu, K1 pobiera go sam, w tle. Aplikacja, której tabela się nie odświeżyła → Issue „robot” (reszta idzie dalej).
 # Nowy obraz bazowy (i wersje aplikacji dla niego) nadal wydaje robot K1 (robot.yml). Obaj roboci są w jednej kolejce
-# (concurrency „robot”) i robią najwyżej jeden PR naraz. Zatrzymanie: Actions → „Robot aplikacji ze Sklepu” → ⋯ →
+# (concurrency „robot”) i robią najwyżej jeden PR naraz. Zatrzymanie: Actions → „Robot Sklepu — aktualizacja aplikacji” → ⋯ →
 # Disable workflow (docs/komponenty/robot.md).
 
 on:
