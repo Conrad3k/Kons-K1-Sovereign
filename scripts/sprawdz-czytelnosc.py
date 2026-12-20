@@ -31,8 +31,8 @@
  12. (0.10.7 krok 5) czas lokalny tylko przez k1_czas_warszawa (src/wspolne/k1_czas.h): localtime, mktime, tzset,
      ctime, strftime z musl w kodzie src/ (bez src/zewnetrzne/) = błąd — musl czyta wtedy strefę czasową z
      /etc/localtime, a klatki nie mają open (Ustawienia → Aktualizacje kończyły się kodem 159);
- 13. (0.17.0, ADR 0083) jeden przewodnik: AGENTS.md i skill .claude/skills/kons-dev/SKILL.md od wiersza
-     „## 1. Na start sesji” do końca są identyczne;
+ 13. (0.17.0, ADR 0083; ADR 0095) jeden przewodnik: AGENTS.md ma rozdziały 1–10 („## 1. Na start sesji”),
+     a skill .claude/skills/kons-dev/SKILL.md tylko na niego wskazuje — krótki (≤ 4 KB), bez rozdziałów przewodnika;
  14. (0.17.0, ADR 0083) żywe dokumenty są bezosobowe: bez zaimków drugiej osoby (Ty, Twój…, Tobie, Ciebie) — poza
      cytatami „…” (teksty z ekranów K1), kodem w `…` i wierszami „Opis w K1:” w CHANGELOG.md;
  15. (0.25.0, ADR 0094) każda aplikacja ze Sklepu ma wiersz w strefy/sklep.txt z dobrą wersją, a jej tabela pakietów
@@ -440,22 +440,15 @@ PRZEWODNIK = "\n## 1. Na start sesji\n"
 
 
 def sprawdz_przewodnik(repo, bledy):
-    """ADR 0083 point 4: AGENTS.md and the kons-dev skill carry the same guide from "## 1. Na start sesji" on."""
-    czesci = []
-    for wzgl in ("AGENTS.md", ".claude/skills/kons-dev/SKILL.md"):
-        with open(os.path.join(repo, wzgl), encoding="utf-8") as f:
-            tekst = f.read()
-        if tekst.count(PRZEWODNIK) != 1:
-            bledy.append(f"{wzgl}: wiersz „## 1. Na start sesji” nie jest dokładnie jeden")
-            return
-        czesci.append(tekst[tekst.index(PRZEWODNIK):].split("\n"))
-    for nr, (a, b) in enumerate(zip(*czesci)):
-        if a != b:
-            bledy.append(f"AGENTS.md i skill kons-dev różnią się od „## 1. Na start sesji” (wiersz {nr} rozdziału): "
-                         f"„{a[:60]}” / „{b[:60]}” — poprawia się oba naraz")
-            return
-    if len(czesci[0]) != len(czesci[1]):
-        bledy.append("AGENTS.md i skill kons-dev: różna długość przewodnika od „## 1. Na start sesji”")
+    """ADR 0095 (correcting ADR 0083 point 4): the guide lives in AGENTS.md only; the kons-dev skill points at it."""
+    with open(os.path.join(repo, "AGENTS.md"), encoding="utf-8") as f:
+        if f.read().count(PRZEWODNIK) != 1:
+            bledy.append("AGENTS.md: wiersz „## 1. Na start sesji” nie jest dokładnie jeden")
+    sciezka = os.path.join(repo, ".claude/skills/kons-dev/SKILL.md")
+    with open(sciezka, encoding="utf-8") as f:
+        skill = f.read()
+    if os.path.getsize(sciezka) > 4096 or PRZEWODNIK in skill or "AGENTS.md" not in skill:
+        bledy.append("skill kons-dev: ma tylko wskazywać przewodnik w AGENTS.md (≤ 4 KB, bez rozdziałów; ADR 0095)")
 
 
 ZAIMEK = re.compile(r"\b(?:[Tt]w(?:ój|oja|oje|ojego|ojej|oją|oim|oich|oimi)|[Tt]obie|[Cc]iebie|Ty)\b")
@@ -534,7 +527,7 @@ def main():
         return 1
     print("[k1] czytelność: pliki ≤ 600 wierszy, funkcje ≤ 80, opisy usług, aplikacji i komunikatów, "
           "spis ADR, ścieżki, spisy skryptów i testów, stan wersji, napisy bez półpauz, czas lokalny bez musl, "
-          "przewodnik zgodny ze skillem, dokumenty bez drugiej osoby, wersje aplikacji ze Sklepu, "
+          "przewodnik w AGENTS.md (skill tylko wskazuje), dokumenty bez drugiej osoby, wersje aplikacji ze Sklepu, "
           "skrypty z prawem uruchamiania — OK")
     return 0
 

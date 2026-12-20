@@ -1,0 +1,153 @@
+# Pułapki, które już wystąpiły
+
+Rzeczy, na których praca nad K1 już raz utknęła — jądro, QEMU, strefy, Firefox, GRUB, kanały, CI. Czytaj sekcję swojej
+części przed pracą nad nią i dopisz nową pułapkę, gdy ją znajdziesz (jedna pozycja: objaw, przyczyna, co robić).
+Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
+
+- *Jądro 7.x:* nowe nazwy opcji wychodzą w `scripts/porownaj-jadro.sh` jako „ZNIKNĘŁA” + „PYTANIE”
+  (`PROC_SYSCTL` → `SYSCTL`, `RANDOM_KMALLOC_CACHES` → `KMALLOC_PARTITION_*`, `MEMORY_BALLOON` → `BALLOON`); wybory
+  (choice) allnoconfig potrafią się zmienić (TSX „auto”) — wpisuj je wprost; nowe pola UAPI łamią inicjalizację pozycyjną
+  struktur (`-Werror`) — inicjuj po nazwach; jądro gościa z `HRTIMER_REARM_DEFERRED` pod emulowanym SVM gubi czas
+  (klawisz po minutach) — VMM daje gościowi `highres=off` tylko w emulacji. Ścieżka gniazda monitora QEMU < 108 B: drzewo
+  robocze w długim katalogu (scratchpad) psuje wszystkie testy QEMU — trzymaj je pod krótką ścieżką.
+- *Dysk strefy:* gość w trybie testowym 5 (`TRYB_DYSK`) jest uczciwy — VMM traktuje jako złośliwe tylko
+  tryby 1–4 (`zlosliwy_gosc()`); strefa pamięta tylko z danymi na dysku (test-strefa dodaje K1-DANE),
+  a nadzorca daje dysk dopiero po wczytaniu sesji ze skarbca; nazwy sesji to tekst użytkownika — nigdy w logu (menu gui
+  loguje „sesja N”); `mke2fs` bez `MKE2FS_CONFIG=/dev/null` bierze cechy z konfiguracji komputera budowy (niepowtarzalnie).
+- *Strefy (ADR 0042 T10):* QEMU 8.2 w TCG udaje AMD SVM z NPT, ale gość **bez stronicowania** (tryb rzeczywisty,
+  przełączanie na LA57) widzi złą pamięć — start jądra strefy prosto w trybie 64-bit, CPUID bez LA57, strefa testowa
+  z 1 procesorem; QEMU zostawia typ zdarzenia w `exit_int_info`, KVM 6.18 widzi „dostarczanie w toku” przy MMIO tuż po
+  przerwaniu (`KVM_INTERNAL_ERROR_DELIVERY_EV`) — VMM ponawia, gość z x2APIC; bez `KVM_SET_CPUID2` gość nie wejdzie w tryb
+  64-bit (EINVAL); bez `init=/init` jądro z rootfs nie szuka `/init`; KVM tworzy w procesie maszyny własne zadanie
+  (`vhost_task`) — `pids.max` = 1 + procesory + 1; `GETCONNECTOR` w gościu: najpierw z liczbą trybów 0 (dopiero to
+  wykrywa tryby), tablica nie mniejsza niż liczba trybów; `/proc/cmdline` nie istnieje dla procesów K1 (`subset=pid`) —
+  tryb testu stref oznacza dysk z numerem seryjnym `k1-test-strefy` (`addr=0x1e`, żeby rdzeń został `/dev/vda`);
+  zrzut ekranu ma kursor — piksel do sprawdzenia obok jego czubka; element strefy na pasku przesuwa wyśrodkowany pasek.
+- *Kompozytor strefy na hoście:* błąd Firefoksa w strefie da się odtworzyć bez maszyny — Firefox z kopii
+  `build/strefa-przegladarka` w chroot (bind `/dev/null`, `/dev/urandom`…, tmpfs `/run`, `/tmp`, `/home`, `/dev/shm`;
+  użytkownik 1000, środowisko jak w `gosc/przegladarka.c`) i kompozytor zbudowany na hoście z ASan: `drm.c` zastąpiony
+  wyświetlaczem w pamięci (zrzut PPM), `/dev/input/eventN` — kolejka FIFO, do której skrypt pisze `struct input_event`
+  (EV_ABS 0…32767). Tak znaleziono regułę 28 (podgląd karty). Rola powierzchni: ta sama rola drugi raz jest dozwolona.
+  Gotowe narzędzie: `scripts/stanowisko.sh [scenariusz]` (`testy/stanowisko/`, opis w TESTY.md).
+- *Przewijanie w strefie:* GTK kończy gest touchpada przeglądarki tylko ramką z `axis_stop` — i tylko
+  z `axis_source` „finger” w tej samej ramce (bez niego bierze koniec za kółko); Firefox (APZ) wysyła każdą ramkę
+  niezakończonego gestu do celu z jego początku — bez `axis_stop` po nowej karcie nic się nie przewijało, w żadnej karcie.
+  Ramkę palców oznacza VMM (`BTN_TOOL_FINGER`), nie „same części ząbka” — tak wygląda też precyzyjne kółko. QEMU nie
+  udaje touchpada ani precyzyjnego kółka: palce w Firefoksie sprawdza stanowisko.
+- *Balon:* bez FREE_PAGE_HINT zgłaszanie to kolejka 3; zgłaszane bloki to bufory do zapisu; pamięć
+  wraca przez `fallocate(PUNCH_HOLE)` (nie `MADV_DONTNEED` — memfd współdzielony); gość ponad 3 GiB ma drugą część od
+  4 GiB (`gosc_pamiec.dol`) — adres gościa zawsze przez `gp_wsk`. W emulacji (kontener) bezczynny gość bywa budzony
+  z dużym opóźnieniem („rcu_sched self-detected stall”) — scenariusze gościa czekają aktywnie, nie śpią; bez czekania
+  czynnego KVM (`KVM_CAP_HALT_POLL` = 0, 0.24.4) `sleep(40)` gościa trwał ok. 8 minut — VMM wyłącza je tylko poza emulacją.
+- *Rozdzielacz:* rządzi balonem każdej strefy z gui, a ze stref programu testowego tylko trybu 10 —
+  tryby 0–9 w test-strefa mają balon „testowy” (K1 w teście ma 1 GiB, czyli mniej niż rezerwa 768 MiB: rozdzielacz
+  pompowałby balon i pokazywał „Mało pamięci” w środku klikania); okienka gui spoza menu (sesje, „Mało pamięci”) rysuje się
+  na panelu menu kontekstowego przez `struct okienko_wlasne` (`kontekst_wlasne`), nie nowym panelem.
+- *Pamięć strefy:* gość ma stałą pamięć z wiersza `K1_STREFY` i bez wymiany — przy braku pamięci jego
+  jądro zabija największy proces (często przeglądarkę = koniec strefy); dlatego zram w jądrze strefy (`gosc/pamiec.c`,
+  nagłówek wymiany piszemy sami — obraz nie ma `mkswap`) i `oom_score_adj`; `/proc/vmstat` ma `oom_kill` tylko z
+  `VM_EVENT_COUNTERS` (za EXPERT); katalog domowy przeglądarki to tmpfs — każda „pamięć podręczna na dysku” to pamięć.
+  Firefox z obrazu strefy da się uruchomić w kontenerze pod Xvfb (`chroot` w kopię `build/strefa-przegladarka`,
+  `GDK_BACKEND=x11`, `MOZ_GTK_TITLEBAR_DECORATION=client` udaje dekoracje Waylanda) — tak sprawdzono S28 (zrzut).
+- *Przewijanie:* QEMU `mouse_move 0 0 dz` — dz > 0 to kółko od siebie (`Maszyna.kolko(x, y, w_dol)`
+  odwraca znak sam); QEMU nie udaje touchpada wielodotykowego — touchpad sprawdza właściciel na sprzęcie (log wejścia:
+  nazwa i identyfikatory). Touchpad we własnym trybie nie ma `REL_X/REL_Y` — bez `touchpad.c` byłby martwy.
+- *Wyłączanie:* init zatrzymuje najpierw samego nadzorcę (ten zapisuje historię baterii, póki skarbiec działa),
+  potem resztę; usługi giną razem z nadzorcą (`PR_SET_PDEATHSIG`), więc nic w usłudze nie może liczyć na sprzątanie.
+- *Wi-Fi:* sysfs jest w K1 tylko do odczytu — przełącznik radia przez `/dev/rfkill` (`RFKILL_OP_CHANGE`), nie
+  `rfkillN/soft`; typ komunikatu niesie deskryptor zawsze albo nigdy (`k1_komunikat_z_deskryptorem`, inaczej odbiorca go
+  odrzuca — stąd osobny `SIEC_WIFI_EAPOL`); klatka, która pisze memfd (np. dla skarbca), potrzebuje `.rozmiar_pliku`
+  (inaczej SIGXFSZ = 25); jądro potrafi wpisać swój komunikat w środek wiersza K1 na porcie szeregowym, nawet w środku
+  znaku UTF-8 — `k1qemu.py` usuwa je z bajtów przed dekodowaniem, a skrypty w powłoce czytają log przez `log_k1`
+  (`scripts/wspolne.sh`; `test-m5` padł w CI na „partycja danych [ 2.79] sda: sda1 sda2⏎K1-DANE otwarta”); bez `MAC80211_RC_MINSTREL` (za EXPERT) mac80211 nie rejestruje kart bez własnego doboru prędkości
+  („Failed to select rate control algorithm”: ath9k, rtw88, hwsim); `Maszyna.czekaj(wzor, od=n)` — `n` to liczba
+  wcześniejszych dopasowań (`q.ile(wzor)`), nie długość logu; pętla `timeout … until grep KONIEC` mogła skończyć się
+  limitem — przed nowym przebiegiem testu sprawdź `pgrep -af wifi.py|qemu`, inaczej dwa przebiegi mieszają log (to
+  samo z `test-wzorce` — koniec starego przebiegu zamknął gniazdem monitora maszynę nowego).
+- *Obraz przeglądarki poza rdzeniem:* miejsce A/B 768 MiB (k1.efi 20 MiB + obraz zstd 126 MiB, zapas
+  620 MiB); `zbuduj-usb.sh` przerywa z „brakuje N KiB”. Obrazy testów na hoście zostają przy miejscach 128 MiB (format czyta
+  każdy rozmiar od 128 MiB do 2 GiB) — nie powiększaj ich: `mcopy` pisze zera całego miejsca. Pendrive 1,6 GB: kopiuj go
+  `cp --sparse=always`, `dd … conv=sparse`. Urządzenie blokowe nie ma `st_size` — rozmiar
+  przez `lseek(SEEK_END)`. Test w systemie `t_sprzet` liczy deskryptory urządzeń blokowych: nadzorca może trzymać tylko
+  obraz strefy `k1-strefa-*` pod dm-verity, do odczytu. Wyłączanie: nadzorca czeka co najmniej obieg kropek (1,5 s) — bez
+  tego init kończył ekran, zanim narysował „Wyłączanie” (X230, 2026-11-19).
+- *Nowsze karty Intela:* na Alder Lake P, Raptor Lake i Meteor / Arrow Lake i915 zleca pracę tylko przez
+  GuC — bez pliku GuC w `jadro/oprogramowanie-kart.txt` karta jest „zawieszona” od startu (obraz działa, rysowanie nie);
+  Mesa na Meteor / Arrow Lake dodaje do każdego bufora rozszerzenie `SET_PAT` (pośrednik je przyjmuje); pliki sysfs samej
+  karty z dwiema częściami (gt0, gt1) dają min / max obu — czytaj `gt/gt0/`. Tabela generacji: `docs/komponenty/jadro.md`.
+- *GRUB i grubenv:* zmienne w `menuentry` widać tylko po `export`; funkcje GRUB-a (`function`) działają pod
+  Secure Boot z gcdx64 Ubuntu; nowa zmienna grubenv = wiersz w tabeli `ZMIENNE` (`k1_uklad.c`) i w `host-test_uklad`
+  (`grub-editenv`); testy, które sprawdzają grubenv tekstem, widzą też `k1_licznik=` `k1_tryb=`. W teście QEMU start
+  „nieudany” = maszyna bez karty graficznej (`--vga none`): z KVM obraz zdążał przed `quit`, nawet
+  wysłanym przy pierwszym wierszu initramfs (CI 393, 395) — nie wyłączaj „na czas”, odbierz możliwość.
+- *Ekran awarii w QEMU:* `DRM_PANIC` rysuje tylko na obrazie, który sterownik już wyświetla — `bochs`
+  (SeaBIOS, `-vga std`) przed ekranem K1 nie ma ustawionego trybu i panika w initramfs zostawia tekst SeaBIOS-u; test
+  idzie przez UEFI z `-vga virtio` (obraz z firmware, simpledrm): `uruchom-qemu.sh --uefi --vga virtio` (bez `--iso`).
+  Wiersze initramfs i init nie trafiają do logu w pamięci (`logi.c` zaczyna od nadzorcy) — raport ich nie ma. Plik wyniku
+  testu nie może pasować do `rm -f $TESTY/<przedrostek>-*` samego skryptu.
+- *Zgoda USB w QEMU:* QEMU kieruje `mouse_move` do **najnowszej** myszy — tej, która czeka na zgodę, więc
+  „Pozwól” trzeba kliknąć starą: `mouse_set` z numerem z `info mice` (`q.monitor_tekst`, `test-m5.sh`); klawisze `sendkey`
+  idą do najnowszej klawiatury (test negatywny „Nie pozwalaj” z tego korzysta). Kopia testowa (konsola na porcie szeregowym)
+  nie pokazuje „Ustaw hasło” — tylko z dyskiem-znakiem „k1-test-haslo” (`test-m5`); obraz wydania — zawsze (`test-wydanie`).
+- *Ctrl+Alt+Del w QEMU:* `monitor("sendkey ctrl-alt-delete")` — ekran daje go powłoce (ekran
+  zabezpieczeń, log „Ctrl+Alt+Del: do powłoki”); jego wiersze i pola testy biorą z logu gui „ekran zabezpieczeń: …”, Esc
+  zamyka (z formularza — dwa razy). Hasło K1 ustawiają testy tylko tam (Ustawienia → Hasło to sam stan). `test-m4`
+  w kontenerze bez KVM: żadnych innych wywołań w trakcie — kontener stoi między nimi, maszyna „gubi” kliknięcia.
+- *TPM w QEMU:* swtpm (`swtpm socket --tpm2 --tpmstate dir=… --ctrl type=unixio,path=…`) + `-tpmdev
+  emulator` + `-device tpm-tis` — ACPI `MSFT0101`, jądro bez PNP go widzi; numer seryjny dysku virtio ma najwyżej 20 znaków
+  („k1-test-tpm-generacja” obcięte pasowało do „k1-test-tpm” — znaki krótkie). `jadro/k1-odrzucone.txt` zmienia tylko
+  człowiek — opcję „domyślnie tak”, której nie chcesz, wyłącz wprost we fragmencie (`# CONFIG_X is not set` z komentarzem).
+- *Skala interfejsu:* odstępy liter w każdej skali to odstępy 100 % razy skala (`narzedzia/czcionki.c`) — z odstępami
+  zaokrąglanymi osobno tekst przy 150 % był do 7 % szerszy i „Przeglądarka” nie mieściła się pod ikoną; element ekranu
+  w skali rysuje się na kopii pikseli sceny — nie poszerzaj obszaru uszkodzenia „na zapas”, bo odsłoni stare piksele;
+  menu pokazane przed pierwszą klatką z nową listą (`POKAZ` przed `RAMKA`) pokazywało przez klatkę poprzednią listę, a test
+  w skali w nią klikał; okna stawiane według pasków 100 % chowały dół pod dolnym paskiem 150 % — obszar roboczy zawsze
+  w skali (`rozmiar.c`). Panele powłoki rosną z kwadratem skali: ekran daje jej budżet pamięci powierzchni dla skali
+  obowiązującej (`budzet_klienta`, `powierzchnie.c`), a gui przy nowej skali usuwa stare panele **przed** utworzeniem nowych —
+  razem przekraczały limit (zmiana 125 % → 100 % z 1024 × 768). Menu Start jest półprzezroczyste: zrzut wzorcowy menu
+  bez okien za nim.
+- *Czas lokalny:* `localtime_r`, `mktime`, `strftime` z musl czytają strefę z `/etc/localtime` (`open`) —
+  w klatce to kod 159 (Ustawienia → Aktualizacje padały dopiero w widoku „Sprawdzono o …”); czas polski tylko
+  `k1_czas_warszawa` (`src/wspolne/k1_czas.h`), pilnuje `sprawdz-czytelnosc` (punkt 12).
+- *Jądro i procesy:* `/proc/cmdline` nie istnieje dla usług (`subset=pid`) — o nośniku czytaj z sysfs;
+  `hidepid` daje ENOENT zamiast EACCES; rodzicem usług jest nadzorca, nie init; filtr seccomp działa od
+  `execve`, więc obejmuje start musl; `RLIMIT_FSIZE` ogranicza też `ftruncate` memfd (SIGXFSZ = 25).
+- *Kanały:* `SO_PASSCRED` ustawia się na końcu **odbiorcy** (`k1_kanal_utworz`: `pary[0]` dla sprawdzającego);
+  pipe otwarty ponownie przez `/proc/<pid>/fd` nie jest pakietowy, a `O_DIRECT` przy open → EINVAL.
+- *C i musl:* `ioctl(int, int, …)` — rzutuj numer żądania na `int`; `-Wformat-truncation` wymaga buforów na
+  pełny `d_name`; `read_file` w testach zwraca 0 przy sukcesie.
+- *Urządzenia:* `LO_FLAGS_AUTOCLEAR` odłącza loop przy zamknięciu ostatniego deskryptora — zamykaj po `mount`;
+  usb-storage pokazuje dysk po ~1 s; na X230 pendrive potrafi zniknąć i wrócić (EHCI → xHCI) — K1-DANE
+  szukamy też po starcie.
+- *QEMU:* usuń stary log i gniazdo **przed** startem QEMU w tle; q35 ma wbudowany AHCI (`bus=ide.0`);
+  `mouse_move`/`sendkey` idą do ostatnio aktywnego urządzenia (z USB — do USB); „przerwanie w trakcie” (monitor `quit` po
+  wpisie w logu) w CI z KVM przychodzi za późno — zapis kończy się wcześniej; spowolnij dysk tego przebiegu
+  (`throttling.bps-write`, test-m5f) i sprawdź, że przerwanie trafiło przed końcem; USB bez PS/2:
+  `--maszyna ",i8042=off"`. **Wydajności nie widać w TCG** — emulator ignoruje typy pamięci (brak PAT dał na
+  X230 zacinający się pulpit).
+- *GRUB i ekran startowy:* `background_image` rysuje się po wypisaniu czegoś (`echo ""`); `set color_normal=
+  black/black` **po** `terminal_output gfxterm`; `quiet` wycisza „EFI stub”; w QEMU fazę GRUB-a widać na
+  zrzutach dopiero z `sleep` w kopii `grub.cfg` (`mcopy -i obraz@@1M`).
+- *Robot i numery wersji (ADR 0047, S19, S33):* robot i człowiek mogą podbić `VERSION` do tego samego numeru — git
+  połączy dwie takie same zmiany bez konfliktu, a CHANGELOG dostanie dwa wpisy; dlatego obie strony sprawdzają `VERSION`
+  na `main` tuż przed scaleniem. `k1.yml` na `main` nie anuluje trwającej budowy (kolejka) i taguje tylko `VERSION`, który
+  `main` wciąż ma. Zdarzenia `GITHUB_TOKEN` nie uruchamiają workflow — robot woła `k1.yml` przez `workflow_dispatch`.
+- *CI i testy naraz (decyzja właściciela 2026-11-22 — na stałe):* `testy.sh` puszcza testy QEMU po tyle naraz, ile
+  procesorów (najdłuższe pierwsze), nigdy wszystkie naraz — inaczej runner (4 procesory, 16 GB) dławi się: strefy w środku
+  nie zdążają (losowe „D2”, awarie jądra gościa w `test-most`, Kons-OS#159, Kons-OS#208), a runner pada bez logów (kod 143, brak
+  artefaktu, API: 404). Każde czekanie skryptu na linię gościa kończy też koniec jego maszyny (`albo_koniec` w
+  `test-most.sh`) — po awarii gościa test ma paść od razu, a nie czekać do limitu kroku. Program testowy patrzy na krótko
+  żyjące strefy co 50 ms, nie co kilka sekund.
+- *Okna dialogowe w strefie:* okno wyboru pliku GTK („Zapisz obraz jako…”) ma ok. 1124×859 px — więcej niż okno
+  sesji na laptopie (1366×768: ok. 640 px); kompozytor strefy daje dialogowi większemu niż ekran `configure` z rozmiarem
+  ekranu i nie stawia go ponad górną krawędzią. Stanowisko z ekranem laptopa: `K1_EKRAN=1366x640 scripts/stanowisko.sh …`.
+- *Obraz strefy bez skryptów pakietów:* `zbuduj-strefe.sh` rozpakowuje pakiety bez ich skryptów — to, co robią
+  wyzwalacze Debiana (spis typów plików, `loaders.cache`, `gschemas.compiled`), robimy sami programem z pakietu. Brak
+  `gschemas.compiled` kończył Firefoksa („GLib-GIO-ERROR: No GSettings schemas”) przy pierwszym oknie wyboru pliku
+  („Zapisz obraz jako…”), a za nim strefę; GTK w strefie — `GSETTINGS_BACKEND=memory` (bez D-Bus). Scenariusz `menu.py`.
+- *Przeglądarka w CI:* test z prawdziwym Firefoksem w strefie (CI z KVM) przez wiele dni padał na
+  zachowaniu Firefoksa (Enter bez skutku, lista podpowiedzi niewidoczna, limity czasu), którego na sprzęcie nie było —
+  go nie ma (decyzja właściciela 2026-11-17). Firefox w strefie ocenia sieć po kartach systemu (strefa ich nie
+  ma) — `network.manage-offline-status` wyłączone w `strefy/przegladarka/k1.js`. Pełny Firefox w emulacji zagnieżdżonej
+  (kontener bez KVM) nie rysuje okna — do szukania błędów: stanowisko (`scripts/stanowisko.sh`), obraz strefy wprost
+  w QEMU z jednorazowym przekaźnikiem albo sonda zamiast Firefoksa w K1 (tak znaleziono zamykanie fd 0 w VMM).

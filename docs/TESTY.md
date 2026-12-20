@@ -115,8 +115,8 @@ Błąd = budowa przerwana. Powtarzalność: `scripts/sprawdz-powtarzalnosc.sh` (
 Plik `.c` ≤ 600 wierszy, funkcja ≤ 80 (wyjątek tylko z `k1: limit`), pliki testów ≤ 600; opis każdej usługi, aplikacji
 i komunikatu; wpisy „Tymczasowe”; spis ADR; ścieżki `docs/…` w dokumentach istnieją; od 0.10.7 napisy okien K1 bez
 półpauz (zasada Z3; logi nie, napis budowany dla logu — `/* k1: napis do logu */`); od 0.10.7 krok 5 czas lokalny tylko
-przez `k1_czas_warszawa` (localtime, mktime, strftime… z musl czytają `/etc/localtime` — w klatce kod 159); od 0.17.0 (ADR 0083)
-`AGENTS.md` i skill `kons-dev` mają ten sam przewodnik od rozdziału 1, a żywe dokumenty — bez zaimków drugiej osoby
+przez `k1_czas_warszawa` (localtime, mktime, strftime… z musl czytają `/etc/localtime` — w klatce kod 159); przewodnik
+jest tylko w `AGENTS.md`, a skill `kons-dev` krótko na niego wskazuje (ADR 0095), żywe dokumenty — bez zaimków drugiej osoby
 (poza cytatami z ekranów K1 i wierszami „Opis w K1:”).
 
 ### 3. Na hoście (`make testy-host`, glibc + ASan/UBSan)
@@ -284,7 +284,7 @@ PR, który zmienia wygląd, pokazuje mu obrazy „przed / po” (w opisie PR-a a
 Wzorców nie zmienia się „przy okazji”. Nowy wzorzec (nowe okno) — tak samo: pierwszy przebieg daje „po”, właściciel
 ogląda, skrypt przyjmuje. Okna z Firefoksem i Podgląd ze zdjęciem — bez wzorców (D4). Rozmiar: 44 obrazy, ok. 2 MB.
 
-Pułapki QEMU, Wi-Fi, jądra i kanałów, które już wystąpiły: skill `kons-dev`, §7.
+Pułapki QEMU, Wi-Fi, jądra i kanałów, które już wystąpiły: `docs/PULAPKI.md`.
 
 ## Pomiar szybkiej grafiki (0.10.11 krok 1)
 Wydajności nie widać w QEMU (TCG), a log K1 idzie tylko na port szeregowy (niezmiennik 2) — laptop go nie ma, więc liczb
