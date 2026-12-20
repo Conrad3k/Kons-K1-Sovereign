@@ -142,6 +142,10 @@ static void obsluz(int nr)
             sklep_obraz_w_oknie(nr);
             continue;
         }
+        if (w == K1_ODB_JEST && k.typ == K1_KOM_STREFA_PROCESOR) { /* 0.25.1: strefy.c */
+            strefa_procesor(nr, &k);
+            continue;
+        }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_STREFA_ZAMYKA) { /* 0.10.2 step 1: strefy_zamyk.c */
             strefa_zamyka(nr);
             continue;

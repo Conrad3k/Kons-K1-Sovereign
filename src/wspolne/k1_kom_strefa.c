@@ -147,6 +147,14 @@ int k1_kom_sprawdz_strefa(const struct k1_komunikat *k, enum k1_kanal_kierunek k
     case K1_KOM_STREFA_PRZYDZIAL:
         return kier == K1_KIER_OD_NADZORCY && strefa(k->obiekt) && w(k->a, 0, K1_STREFA_PAMIEC_MAKS) &&
                w(k->b, 0, K1_STREFA_PAMIEC_MAKS) && w(k->c, 0, 1) && zera(k, 3);
+    case K1_KOM_STREFA_PROCESOR: /* 0.25.1: the VMM's numbers (a hint only: nadzorca passes them on, decides nothing) */
+        if (kier == K1_KIER_DO_NADZORCY)
+            return k->obiekt == 0 && w(k->a, 1, K1_STREFA_PROC_MAKS) && w(k->b, 0, K1_STREFA_PROC_LICZBA_MAKS) &&
+                   w(k->c, 0, K1_STREFA_PROC_LICZBA_MAKS) && w(k->d, 0, K1_STREFA_PROC_LICZBA_MAKS) &&
+                   w(k->e, k->d, K1_STREFA_PROC_LICZBA_MAKS);
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && strefa((uint32_t)k->a) &&
+               w(k->b, 1, K1_STREFA_PROC_MAKS) && w(k->c, 0, K1_STREFA_PROC_LICZBA_MAKS) &&
+               w(k->d, 0, K1_STREFA_PROC_LICZBA_MAKS) && zera(k, 4);
     case K1_KOM_MALO_PAMIECI:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_PAMIEC_MAKS_MIB) && k->b > 0 &&
                (k->b & ~((1 << K1_STREFY_MAKS) - 1)) == 0 && zera(k, 2);

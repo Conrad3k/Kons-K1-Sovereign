@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.25.0)
+## Co już jest (0.25.1)
 K1 działa w maszynie wirtualnej i z pendrive'a na laptopach (ThinkPad X230, Lenovo IdeaPad
 110; ASUS ROG Zephyrus G14 z procesorem i kartą AMD — w trakcie sprawdzania), a Instalator zapisuje go na dysk: cały dysk
 albo **obok Windowsa** w wolnym miejscu lub w partycji przygotowanej dla K1 (pokazuje mapę dysków; Windows zostaje,
@@ -28,7 +28,8 @@ mikro-maszynie (strefie) w zaufanej ramce K1 (pasek w kolorze strony), sesje Og�
 grafika** (strony rysuje karta, obraz idzie z karty na ekran bez kopiowania, w tempie ekranu — także 120/144 Hz,
 każdą prośbę strefy sprawdza K1; IdeaPad
 i nowsze karty zintegrowane Intela do Meteor / Arrow Lake i Radeony, które zna K1; laptop z dwiema kartami daje
-przeglądarce kartę z ekranem - na X230 karta nie oddziela pracy stref), **filmy
+przeglądarce kartę z ekranem - na X230 karta nie oddziela pracy stref; gdy sesja z szybką grafiką i tak rysuje
+procesorem, K1 mówi o tym okienkiem z kodem powodu), **filmy
 kartą** (w tej samej sesji film H.264 rozpakowuje karta Intela, nie procesor - przełącznik „Szybka grafika i filmy”; na
 Radeonie od 0.24.0 też kartą, także H.265, VP9 i AV1), okno do krawędzi
 i pełny ekran; zminimalizowana przeglądarka nie rysuje w tle. **Pliki ze stref**: pobrane pliki w Plikach → Pobrane (za zgodą użytkownika, z pochodzeniem),

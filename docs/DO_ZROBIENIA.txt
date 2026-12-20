@@ -7,7 +7,10 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.0 BETA — aplikacje ze Sklepu z własnymi wersjami (ADR 0094: nowa wersja Discorda bez wydania K1, robot aplikacji,
+Stan: 0.25.1 BETA — sesja z włączoną szybką grafiką, która i tak rysuje procesorem, mówi o tym okienkiem „<nazwa> rysuje
+procesorem” z kodem powodu (pośrednik się zakończył, program nie otworzył karty, przestał z niej korzystać, ma kartę a obraz
+wypełnia sam, brak mostu przy starcie) i liczbami obrazów z karty i z pamięci (`src/strefa/rysowanie.c`, `STREFA_PROCESOR`).
+Wcześniej 0.25.0 BETA — aplikacje ze Sklepu z własnymi wersjami (ADR 0094: nowa wersja Discorda bez wydania K1, robot aplikacji,
 katalog Sklepu format 2 w wydaniu `k1-sklep`); karta graficzna przy dwóch kartach (karta startu — ta, na której firmware
 pokazał obraz: Zephyrus w trybie Eco i hybrydowym — Radeon 680M); druga karta wyłącza się całkiem (BOCO — gorące
 podłączanie PCIe w jądrze); zmaksymalizowane okno sesji na warstwie karty (pas warstwy — bez kopiowania obrazu procesorem).
@@ -58,7 +61,8 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.0 BETA (karta graficzna w trybie Eco i hybrydowym, pobór mocy
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.1 BETA (czy przy YouTube z szybką grafiką pojawia się okienko
+„rysuje procesorem” i z jakim kodem — Zephyrus), 0.25.0 BETA (karta graficzna w trybie Eco i hybrydowym, pobór mocy
 z filmem na YouTube w zmaksymalizowanym oknie, nowa wersja Discorda ze Sklepu — Zephyrus), 0.24.4 BETA (pobór mocy z otwartą przeglądarką i Discordem, filmy
 kartą AMD na YouTube — Zephyrus), 0.22.2 (powrót z 0.22.1 BETA na Główną i aktualizacja Głównej — punkt 4), 0.21.5 (hasło, ramka zaznaczenia, Notatki, karty przeglądarki), 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
 mikrofon, rozmowa), 0.20.17 (przeglądarka bez czarnych pasków na AMD, mikrofon K1
@@ -77,6 +81,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
         (`ZASOBY_KARTY`, `ZASOBY_KARTA_INNA`), nazwy z libdrm i Mesy
     [x] krok 2 — wydanie 0.24.2 BETA (2026-12-19, PR #93); na Zephyrusie do sprawdzenia: dźwięk przy starcie, filmy
         na YouTube, Zasoby — „AMD Radeon 680M” i „AMD Radeon RX 6700S”
+    0.25.1 BETA (2026-12-20, bez planu, PR #100): okienko „<nazwa> rysuje procesorem” z kodem powodu, gdy sesja z szybką
+        grafiką i tak rysuje procesorem; sprzątanie Sklepu bez pustego pliku (#101) — na Zephyrusie do sprawdzenia (punkt 4)
     0.25.0 BETA (2026-12-19, bez planu, PR #99): wersje aplikacji ze Sklepu (ADR 0094), karta startu, BOCO, pas warstwy —
         na Zephyrusie do sprawdzenia (punkt 4)
     0.24.4 BETA (2026-12-19, bez planu — #45, #68): na Zephyrusie do sprawdzenia — pobór mocy z otwartą przeglądarką
@@ -101,7 +107,8 @@ i katalogu Sklepu, powrót bez cofania wersji (D3) i bez ryzyka dla danych (Z1),
         #23 zaznaczanie tekstu w Notatkach przeciąganiem; #42 przestawianie kart w przeglądarce
         (#22 i #23 mówią o „prawym przycisku” — zrobione lewym, jak przy przeciąganiu w każdym systemie; prawy otwiera menu)
     [~] #45 („Do wdrożenia”) — pobór mocy przy otwartej strefie: 0.24.4 BETA (procesory sesji bez czekania czynnego, mniej
-        procesorów, obraz bez karty do 60 Hz), 0.25.0 BETA (pas warstwy, BOCO); pomiar na Zephyrusie — punkt 4
+        procesorów, obraz bez karty do 60 Hz), 0.25.0 BETA (pas warstwy, BOCO), 0.25.1 BETA (okienko „rysuje procesorem”
+        z powodem); pomiar na Zephyrusie — punkt 4
 
 0.21.0 (2026-12-13, Skalowanie interfejsu, ADR 0089)
     [x] kroki 1–9 gotowe, 0.21.0 wydane
@@ -272,6 +279,13 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
+
+0.25.1 BETA Rysowanie procesorem mimo szybkiej grafiki — Zephyrus G14, sesja przeglądarki z szybką grafiką:
+  [ ] YouTube 1080p przez kilka minut: pojawiło się okienko „<nazwa> rysuje procesorem”? Jeśli tak — kod powodu i liczby
+      z okienka, potem raport (Ustawienia → Informacje): K1-STREFA „szybka grafika: sesja rysuje procesorem — powód …”
+      i wiersze „pomiar strefy …”. Brak okienka = przeglądarka rysuje kartą (w raporcie „bufory karty” dużo większe niż
+      „pamięci”) — wtedy pobór mocy i użycie procesora w Zasobach z szybką grafiką i bez.
+  [ ] Sesja bez szybkiej grafiki: okienko nie pojawia się nigdy.
 
 0.25.0 BETA Karta graficzna, pobór mocy z filmem, wersje aplikacji — Zephyrus G14 na baterii, ekran wewnętrzny:
   [ ] Start po wyłączeniu z Windowsa w trybie Eco i w trybie hybrydowym (Standard): obraz od razu, bez czekania na drugą
