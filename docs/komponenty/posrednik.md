@@ -53,7 +53,7 @@ z karty (`PRIME_HANDLE_TO_FD`, ioctl DRM), kopia dma-bufu w kolejce do klienta �
 nadzorca (`karta.c`, wspólne z dekoderem filmów): dekoder filmów — tylko karty **i915**, pośrednik — karty ze znanych
 rodzin (**i915** albo **amdgpu**, 0.14.8): od 0.15.5 najpierw karty ekranu (jej bufor idzie na warstwę karty bez kopii
 przez PCIe — ADR 0080), potem mocniejszej; dostają go wyłącznie dekoder filmów
-i pośrednik grafiki — nigdy ekran, aplikacje ani VMM (skill kons-dev §4 p. 7, ADR 0049 pkt 2). Węższa lista numerów
+i pośrednik grafiki — nigdy ekran, aplikacje ani VMM (`AGENTS.md` §4 p. 7, ADR 0049 pkt 2). Węższa lista numerów
 ioctl w seccomp (dziś: cały typ `'d'`, jak ekran i dekoder filmów) — „opakowanie” z T15 (RYZYKA R100).
 
 ## Prośby mostu — jedna tabela (`K1_POSR_PROSBY`, `k1_posrednik.h`)

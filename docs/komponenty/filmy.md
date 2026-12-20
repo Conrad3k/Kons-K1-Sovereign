@@ -34,7 +34,7 @@ otwarcia sesji — T6).
 | dekoder strefy *nr* | 400 + *nr* | jak wyżej | brak ścieżek | `filmy-<nr>`, jak wyżej | fd 3: kanał do klienta, fd 4: węzeł render (dekoder testowy: `/dev/null`) |
 
 Węzeł render (`/dev/dri/renderD*`) otwiera tylko nadzorca i tylko sterownika **i915** (`/sys/class/drm/renderD*/device/driver`);
-dostaje go wyłącznie dekoder filmów — nigdy ekran (on ma węzeł card i DRM master), aplikacje ani VMM (skill kons-dev §4
+dostaje go wyłącznie dekoder filmów — nigdy ekran (on ma węzeł card i DRM master), aplikacje ani VMM (`AGENTS.md` §4
 p. 7, ADR 0049 pkt 2). Na węźle render jądro przyjmuje tylko ioctl rysowania i buforów (`DRM_RENDER_ALLOW`), nie obrazu.
 
 Obce biblioteki (`obce.c`, lista `obce.txt` → `--wrap` w Makefile): funkcje plikowe (`open`, `fopen`, `access`, `stat`,

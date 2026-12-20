@@ -12,7 +12,7 @@ bibliotek. Obce aplikacje (przeglądarka) działają w strefach — mikro-maszyn
 ## Mapa repozytorium
 
 Jeden wiersz na katalog. Szczegóły części (moduły, kanały, klatki, testy) — w jej opisie w `docs/komponenty/`; skrót dla
-asystentów — skill `kons-dev`, §3.
+asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 
 | Ścieżka | Co tu jest |
 |---|---|
@@ -216,3 +216,79 @@ Głównej go nie opisuje (to, co przeszło do Głównej, opisuje wpis zbiorczy p
   cdn/www/git.kernel.org.
 - CI (GitHub Actions): PR z etykietą „testy” — budowa i pełne testy (z KVM), `main` i `beta` — sama budowa i wydanie (repo
   publiczne — minuty bez limitu, ADR 0040; przebieg trwa ok. 1 h — budowa ok. 15 min, testy ok. 40 min — więc zmiany łączymy w paczki).
+
+## Najważniejsze mechanizmy
+Szczegóły dróg, które przecinają wiele części systemu (skrót: `AGENTS.md` §2; pełne opisy: `docs/komponenty/` i ADR).
+
+### Testy QEMU, obraz przeglądarki i aplikacje ze Sklepu
+Testy QEMU startują też `bzImage` + `initramfs.cpio` (tylko `test-m1`). Obraz przeglądarki (ADR 0050) nie
+jest w rdzeniu: leży w miejscu A/B zaraz za k1.efi (na końcu obrazu miejsca, manifest go obejmuje), w rdzeniu tylko jego
+skrót; nadzorca zakłada dm-verity i daje go VMM-owi (fd 6). To dwa obrazy: **obraz bazowy**
+(`strefy/baza.txt` + nasze programy; fd 6, `/dev/vda`) i **warstwa aplikacji** (`strefy/przegladarka.txt`; fd 11,
+`k1-strefa-warstwa`), które `gosc` (`gosc/warstwa.c`) składa overlayfs-em; kolumny `baza` i `zgody` (`K1_ZGODY`: internet,
+hosty, głośniki, mikrofon) w wierszu `K1_STREFY`; obrazy czytane z pominięciem pamięci podręcznej K1 (loop
+`LO_FLAGS_DIRECT_IO`, VMM `O_DIRECT`).
+**Aplikacja ze Sklepu** (ADR 0064, 0066, `docs/komponenty/sklep.md`): wiersz `K1_STREFY` z kolumną `zrodlo` = `SKLEP`
+(Discord; w obrazie testowym też aplikacja próbna, strefa 6); jej warstwa w skarbcu (kawałki `k1_ob_obrazu(m, i)` w dwóch
+**miejscach obrazu** i linia obrazu; pisze tylko kanał obrazu nadzorcy — `sklep.c`, `sklep_obrazy.c`, `sklep_spis.c`, strefą
+pobierania); VMM dostaje fd 11 = kanał do skarbca, fd 12 = linię obrazu od K1 i sprawdza drzewo dm-verity sam (`drzewo.c`,
+`warstwa_skarb.c`); zły blok → kod 9, nadzorca usuwa obraz. **Wersja aplikacji** (ADR 0094, od 0.25.0): każda aplikacja ze
+Sklepu ma własną wersję w `strefy/sklep.txt` (`scripts/wersje-aplikacji.py`; tabela pakietów nie zmieni się bez nowej
+wersji), niezależną od wersji K1. **Katalog Sklepu** (`k1_sklep.h`, format 2: na wpis wersja aplikacji, najstarsza wersja
+K1, zgodność bazy i linia obrazu; obecna zgodność + dwie wcześniejsze; podpis jak ogłoszenie, 7 dni) leży z obrazami
+(`k1-sklep-<obraz>-<16 cyfr skrótu>.img`) w stałym wydaniu wstępnym **`k1-sklep`** (`k1-sklep2.bin` — Główna,
+`k1-sklep2-beta.bin` — Beta), poza wydaniami K1; robi go workflow „Sklep — aplikacje” (`sklep.yml`: `katalog-sklepu.py`
+plan → `zbuduj-aplikacje.sh` → złożenie, podpis, sprzątanie); wydanie K1 przenosi tylko zamrożony `k1-sklep.bin`
+(format 1) dla K1 do 0.24. Katalog sprawdza program zapisujący (tryb `K1_INST_SIEC_SKLEP`); nadzorca `sklep_katalog.c` instaluje obraz z przyjętego katalogu od razu (od 0.14.6 bez zwłoki —
+ADR 0074). Nowy obraz pobiera się w tle do drugiego miejsca; pierwszy obraz w oknie (`STREFA_OBRAZ_W_OKNIE`) go zostawia, zły
+obraz albo awaria — powrót do starego (czysta reguła `k1_sklep_miejsca`). Okno Sklepu: aplikacja 10, `KANAL_SKLEPU`; gui
+`sklep.c` (menu Start, pasek; `SKLEP_STAN`, `SKLEP_KATALOG`); Ustawienia → Aplikacje → „Ze Sklepu” (`aplikacje_sklep.c`).
+Tabele aplikacji odświeża **robot aplikacji** (`robot-aplikacje.yml`, `scripts/robot-aplikacje.sh`: nowa wersja aplikacji
+bez wydania K1; `APLIKACJE` w `odswiez-strefe.py`, błąd → Issue), a robot K1 — tylko z nowym obrazem bazowym. Discord: program startowy pobiera paczkę
+producenta (`gosc/aplikacja.c`, ADR 0070). **Rozmowy** (ADR 0071): zgoda `ROZMOWY` w wierszu (Discord, strefa próbna;
+przeglądarka nie) — `gosc` zakłada kartę `k1udp` (TUN, `gosc/rozmowy.c`), przekaźnik przepuszcza tylko UDP ramkami na port
+vsock 4 (`przekaznik/udp.c`, `pakiety.c`; format `k1_udp_strefy.h`), resztę kończy ICMP; VMM `udp.c` (przepływy, 32 naraz)
+prosi nadzorcę o gniazdo UDP (`STREFA_POLACZ` c = `K1_STREFA_UDP`, D3). Typ komunikatu ma **16 bitów** — nowe typy od 256
+(`K1_KOM_TYP_MAKS`). Testy: `scripts/test-sklep.sh`, `test-most.sh` (faza UDP). W testach z rdzeniem na `/dev/vda` — dyski virtio od 0x1b
+(`uruchom-qemu.sh --obraz-strefy PLIK[,PLIK…]`). ISO nie ma obrazu przeglądarki (jądro bez napędu CD). ISO/USB mają GRUB-a (ADR 0058).
+
+### Aktualizacje, tryb ratunkowy, TPM, łańcuch wydań, obraz wydania, mapa dysku
+**Aktualizacje (ADR 0021, 0022, 0046):** wydanie ma manifest z podpisem EdDSA (`narzedzia/podpisz.c`, sekret CI
+`K1_KLUCZ_PODPISU`; bez sekretu = wersja deweloperska, `K1_KLUCZ_JEST 0`). K1-EFI (format 2, `k1_uklad.h`):
+FAT32 1600 MiB, blok układu, grubenv (`k1_slot/k1_nowy/k1_start/k1_proba`), `/k1/a.img` i `/k1/b.img`
+(768 MiB — rozmiar w bloku układu: k1.efi + obraz przeglądarki + manifest
+z identyfikatorem wydania w ostatnim MiB; partycja na dysku 3 GiB z poczekalnią; inny rozmiar dysku i wydania →
+`K1_INST_BLAD_UKLAD`, instalacja od nowa). Aktualizacja idzie do wolnego miejsca, nowa wersja
+startuje raz na próbę, `rozruch.c` w nadzorcy zatwierdza ją po 15 s albo zgłasza wycofanie. Instalator
+odmawia niepodpisanych i starszych wersji. Klucz Secure Boot K1 wpisuje się przez MokManagera (`efi.c`:
+`MokNew`/`MokAuth`). Pliki startowe (shim, GRUB, `grub.cfg`…) sprawdza **manifest plików startowych** (format 3, obok
+manifestu miejsca A: skrót drzewa plików `k1_fat32`, bez grubenv i miejsc); aktualizacja je wymienia, gdy się różnią —
+nowe obok starych, przełączenie jednym zapisem sektora startowego FAT (`src/instalator/start.c`, ADR 0038).
+**Tryb ratunkowy (ADR 0058):** `grub.cfg` czeka 1 s na Esc (`sleep --interruptible`), menu na konsoli
+firmware (ASCII — gcdx64 nie ma czcionki dla gfxterm); GRUB liczy starty (`k1_licznik`), dwa bez obrazu → menu z trybem
+ratunkowym domyślnym; tryb ratunkowy = ten sam `k1.efi`, flaga `k1_tryb=r` w grubenv.
+**TPM i SBAT (ADR 0057):** `k1.efi` ma sekcję `.sbat` (`k1,<K1_GENERACJA>`); odwołanie starszych wersji robi
+TPM 2.0 (shim nie zna „k1”); TPM 1.2 (X230) — bez PNP niewidoczny, K1 z niego nie korzysta. Generację podnosi człowiek, tylko
+przy dziurze, która nie może wrócić. **Łańcuch wydań (ADR 0056):** przez sieć K1 czyta `k1-ogloszenie2.bin` (format 2 z czasem podpisu, ważne 7 dni;
+`k1-ogloszenie.bin` format 1 zostaje bajt w bajt dla starszych K1 — zgodność pilnuje zamrożony czytnik w
+`testy/host/zgodnosc/`, nigdy nie zmieniaj formatu 1); workflow „Ogłoszenie dnia” (`ogloszenie.yml`) podpisuje go co dzień
+od nowa; strefa pobierania dokleja **stopkę** z czasem `Date` serwera HTTPS (`k1_stopka.h`) — według niego liczone są
+terminy; pobrana wersja czeka **20 minut** (zwłoka wydania, D1 właściciela) i dopiero ogłoszenie tego samego wydania po
+zwłoce ją potwierdza (znak poczekalni format 2), starsze — wycofuje; od 0.14.6 „Zainstaluj teraz” w Ustawieniach → Aktualizacje
+pomija resztę zwłoki na wybór użytkownika (`K1_AKT_P_ZAINSTALUJ_TERAZ` → `K1_INST_SIEC_TERAZ`, ADR 0074). Akcje GitHuba przypięte skrótem commita (Dependabot).
+
+**Obraz wydania (ADR 0059):** `k1.efi` z `jadro/cmdline-wydanie` (`console=ttynull panic=60`) — nic na port
+szeregowy; `scripts/zbuduj-k1efi.sh` składa też **kopię testową wydania** `k1-test.efi` (ta sama linia + `console=ttyS0
+panic=-1`) i z niej obrazy `k1-<wersja>-test.iso`, `-test-usb.img` (`zbuduj-iso.sh --test`, `zbuduj-usb.sh --test`) —
+testy QEMU z ISO/USB (`test-m4`, `-m5`, `-m5f`, `-m6`, `test-ratunek`) biorą je, wydanie i artefakt PR-a nie. Obraz
+wydania sprawdza `test-wydanie.sh` (zrzuty, port pusty). `mac80211_hwsim` tylko w `bzImage` (`k1-zamkniete.config`).
+„Zapisz raport na pendrive”: tryb ratunkowy i Ustawienia → Informacje (`src/nadzorca/raport.c`, `INST_START` a =
+`K1_INST_RAPORT`; od 0.14.4 dział „Sprzęt” — `raport_sprzet.c`: DMI, CPUID, PCI, USB, ACPI, I2C, wejście, dźwięk, mapa dysków;
+raport najpierw prosi o mapę dysków). **Mapa dysku i wpis startowy (ADR 0072, korekta ADR 0018):** obce tablice partycji czyta
+program zapisujący w trybie `K1_INST_MAPA` (dyski `O_RDONLY`, memfd `k1_mapa.h`, czytnik `src/instalator/gpt_czytaj.c`,
+rodzaje — tabela `K1_RODZAJE_CZESCI`), nadzorca `inst_mapa.c` sprawdza (`k1_mapa_sprawdz`) i wysyła oknu `INST_MAPA`/`INST_CZESC`
+— nazwy z dysku nigdy poza klatką; okno: pasek + legenda (`mapa_dysku.c`), „Usuń wszystko i zainstaluj” nie domyślny. Po
+instalacji nadzorca `efi_wpis.c` (w `inst_koniec`, po `BLKRRPART`) pisze `Boot####` „Kons K1” → HD(GUID K1-EFI)/shim w
+`EFI/BOOT`, pierwszy w `BootOrder` (bajty: czyste `k1_efi_wpis.c`, `test_efi_wpis` z `efibootmgr`); przy potwierdzanym starcie
+z dysku zgubiony wpis wraca na koniec kolejności. Test: `scripts/test-obok.sh` (OVMF z trwałymi zmiennymi,
+`uruchom-qemu.sh --kolejnosc-uefi` — bez bootindex, `virt-fw-vars --print -v` na hoście).

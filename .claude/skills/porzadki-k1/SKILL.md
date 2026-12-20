@@ -7,11 +7,11 @@ argument-hint: "[część albo temat, np. „nadzorca”, „formaty komunikató
 
 # Porządki w K1
 
-Najpierw przeczytaj skill `kons-dev` i `AGENTS.md`: niezmienniki bezpieczeństwa, zasady czytelności, testy, scalanie
-i raport. Ten skill ich nie zastępuje. Gdy się różnią, wygrywają `kons-dev` i dokumenty w repo.
+Najpierw przeczytaj `AGENTS.md` (przewodnik `kons-dev`): niezmienniki bezpieczeństwa, zasady czytelności, testy, scalanie
+i raport. Ten skill ich nie zastępuje. Gdy się różnią, wygrywają `AGENTS.md` i dokumenty w repo.
 
 Skill nie opisuje stanu systemu. Mapę kodu, tabele, formaty, numery wersji i listę testów bierzesz za każdym razem
-z repo: `kons-dev`, `docs/ARCHITEKTURA.md`, `docs/TESTY.md`, `docs/SLOWNIK.md` i `docs/DO_ZROBIENIA.txt`. Przykłady
+z repo: `AGENTS.md`, `docs/MAPA-KODU.md`, `docs/PULAPKI.md`, `docs/ARCHITEKTURA.md`, `docs/TESTY.md`, `docs/SLOWNIK.md` i `docs/DO_ZROBIENIA.txt`. Przykłady
 niżej pokazują tylko rodzaj problemu. Nie zakładaj, że dany plik albo stała nadal istnieje.
 
 Traktuj to jako cel i doprowadź do końca.
@@ -33,7 +33,7 @@ Traktuj to jako cel i doprowadź do końca.
    - Wykonanie (krok 4) idzie według zasad planów z repo (dziś: jeden krok = jeden czat = jeden PR do `beta`, ADR 0090).
      Każdy scalony krok zostawia gałąź gotową dla użytkownika (na `main` działa też robot).
 3. **Tematy i zakres porządków ustala właściciel.** Bez jego „OK” na plan nie zaczynasz wykonania.
-4. **Niezmienniki nie podlegają porządkom** (lista w `kons-dev`). Pomysł ich zmiany to ADR i decyzja właściciela,
+4. **Niezmienniki nie podlegają porządkom** (lista w `AGENTS.md` §4). Pomysł ich zmiany to ADR i decyzja właściciela,
    a nie krok porządków.
 5. **Zachowanie zostaje takie samo**, poza błędami, które naprawia przebudowa. Dowodzą tego: testy, zrzuty wzorcowe
    i formaty bajt w bajt.
@@ -65,14 +65,14 @@ proponujesz jako dodatków, bo są stałą częścią kroków 2–4.
   wykonaj `git fetch --unshallow origin beta main`. PR-y do `beta` scala się squashem (albo zwykłym scaleniem, gdy gałąź zawiera scalenie `origin/main` z `scripts/synchronizuj-bete.sh`).
 - **Kolejność czytania (największa dźwignia):**
   1. Tabele i formaty, z których wynika reszta: listy usług i aplikacji, kanałów, profili klatek, typów komunikatów,
-     układy formatów. `kons-dev` mówi, gdzie są.
+     układy formatów. `AGENTS.md` i `docs/MAPA-KODU.md` mówią, gdzie są.
   2. `Makefile`, wspólne skrypty budowy i testów, biblioteka testów QEMU.
   3. Szkielet danej części.
 
   Całe pliki czytasz tylko tam, gdzie szkielet albo skrypt wskazuje problem: wtedy `Read` z `offset`/`limit`
   i `Grep` zamiast czytania całości.
 - Jedna część naraz, potem wpis w dzienniku i dopiero następna część.
-- **Środowisko.** Zasady kontenera i testów w tle są w `CLAUDE.md` i `kons-dev`. W skrócie:
+- **Środowisko.** Zasady kontenera i testów w tle są w `CLAUDE.md` i `AGENTS.md`. W skrócie:
   - czekaj na długie testy poleceniem;
   - w trakcie testów nie rób innych wywołań i nie edytuj kodu;
   - drzewa robocze trzymaj pod krótką ścieżką.
@@ -264,7 +264,7 @@ Poproś o „OK” i **zatrzymaj się**. Plan trafia do repo dopiero po „OK”
 
 ## 4. Wykonaj krok planu
 
-1. Start i oznaczenie kroku według zasad z `kons-dev` i `AGENTS.md`.
+1. Start i oznaczenie kroku według zasad z `AGENTS.md`.
 2. Miary przed (`wyjatki.sh`, `graf.py`, rozmiary, profile klatek) zapisz w dzienniku.
 3. Siatka: brakujące testy przypadków brzegowych w osobnym commicie, zielone na starym kodzie.
 4. Plik blisko limitu najpierw podziel (osobny commit), potem przebudowuj.
@@ -288,7 +288,7 @@ Poproś o „OK” i **zatrzymaj się**. Plan trafia do repo dopiero po „OK”
    - **Nigdy nie usuwaj:** testów negatywnych i złośliwych, celów fuzzingu, testów zgodności formatów.
    - Wzorce zrzutów zmieniasz tylko po „OK” właściciela.
    - Testów, które właściciel świadomie usunął, nie dodajesz z powrotem.
-9. **Dokumenty razem z kodem:** opisy komponentów, mapa repo, słownik, opis testów i mapa w skillu `kons-dev` (po
+9. **Dokumenty razem z kodem:** opisy komponentów, mapa repo, słownik, opis testów i mapa kodu (`AGENTS.md` §3, `docs/MAPA-KODU.md`) (po
    przeniesieniu plików). Potem uruchom skrypt sprawdzający czytelność.
 10. **Dowód, że zachowanie się nie zmieniło:**
     - testy z mapy „która część — który skrypt”;
@@ -297,7 +297,7 @@ Poproś o „OK” i **zatrzymaj się**. Plan trafia do repo dopiero po „OK”
     - sprawdzenie powtarzalności budowy przy zmianach w budowie;
     - porównanie profili klatek.
 
-    Potem pełny komplet w CI i scalenie według `kons-dev`. Wpis w CHANGELOG w sekcji „Porządki”, z miarami przed
+    Potem pełny komplet w CI i scalenie według `AGENTS.md` §9. Wpis w CHANGELOG w sekcji „Porządki”, z miarami przed
     i po.
 
 ## 5. Sprawdź i powtarzaj (sam, bez agentów)
@@ -325,7 +325,7 @@ pełne przejście.
 - Żaden profil klatki nie jest szerszy, a żadna granica zaufania słabsza. Zamrożone formaty są bajt w bajt.
 - Twój przegląd nie znajduje nic wartego poprawienia.
 - Zachowanie jest takie samo jak na starcie, poza naprawionymi błędami: testy, zrzuty wzorcowe i CI są zielone.
-- Raport dla właściciela według `kons-dev` zawiera:
+- Raport dla właściciela według `AGENTS.md` §10 zawiera:
   - co zyskał system (skutki);
   - miary przed i po;
   - listę „co sprawdzić na sprzęcie” dla hipotez wydajności;
