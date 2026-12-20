@@ -132,6 +132,10 @@ w kolejce, płoty bez miejsca.
 pulpitu (sekundę po dekoderze filmów) nadzorca uruchamia pośrednika `POSREDNIK` (argument 0), ten sprawdza kartę
 (`karta.c`: sterownik i915, pełne PPGTT, izolacja kontekstów, przypięte adresy, płoty wyjścia), odpowiada `POSR_UMIE`
 i kończy. Nadzorca podaje wynik Ustawieniom (`POSR_KARTA`); pośrednik zakończony bez odpowiedzi → stan „błąd” z kodem.
+Sesja z włączoną szybką grafiką otwierana, zanim jest odpowiedź (albo odpowiedź dotyczy innej karty niż obecna karta
+szybkiej grafiki, albo pośrednik jej poprzedniego otwarcia jeszcze się kończy), **czeka na nią** do 10 s (`strefy.c`,
+`czeka_na_karte`; log „strefa N: czeka na kartę graficzną …”), a pytanie idzie od razu (`posrednik_pytaj_teraz`, po
+pytaniu dekodera filmów — nigdy oba naraz). Po 10 s bez odpowiedzi sesja otwiera się bez szybkiej grafiki.
 
 **Pośrednik strefy** (`posrednik_dla_strefy`): nadzorca uruchamia go dla strefy *nr* (karta: tylko gdy pytanie dało
 „umie”), klient dostaje drugi koniec kanału. Od kroku 6 razem z VMM-em strefy, gdy jej sesja ma włączony przełącznik

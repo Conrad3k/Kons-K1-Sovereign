@@ -222,6 +222,10 @@ static size_t wejscie_dzwiek(char *b, size_t n, size_t p)
         snprintf(kat, sizeof kat, SYS "/class/sound/%s/device", nazwy[i]);
         p = z_sterownikiem(b, n, p, kat);
     }
+    /* 0.25.6: the PCM nodes (p: playback, c: recording) — which the sound service could get (nadzorca dzwiek.c) */
+    for (i = 0; i < m; i++)
+        if (strncmp(nazwy[i], "pcmC", 4) == 0)
+            p = raport_dopisz(b, n, p, "  węzeł %s\r\n", nazwy[i]);
     m = wpisy(SYS "/bus/hdaudio/devices", nazwy, 512);
     for (i = 0; i < m; i++) {
         char kat[160], v[16], s[16], pr[TEKST + 1], c[TEKST + 1];

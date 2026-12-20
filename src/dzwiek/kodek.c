@@ -15,12 +15,18 @@
  * a zone's guest got its transfers back never, and its film waited for the sound). KODEK_PROBY times a minute, then the
  * card failed (K1_DZW_KARTA_BLAD): the streams end — their clients play by their own clocks — and the nodes are asked
  * for every KODEK_BLAD_PONOW_S; when they come, the card is back (DZWIEK_STAN to all — a zone opens its stream again).
- * A stream that waits KODEK_CZEKA_S for the nodes: the same. */
+ * A stream that waits KODEK_CZEKA_S for the nodes: the same.
+ * 0.25.6 (the owner's Zephyrus G14: "wciąż czasem dźwięk się nie inicjalizuje"): the codec's state from the kernel's
+ * start is the one without the speakers, so the first wake after the service got the card must follow a real sleep.
+ * Until then a sound that came within a second of the first close reopened the nodes before the codec slept (power_save
+ * 1 s), and the speakers stayed silent for as long as sounds kept it awake. Now the first close (the silence at the start,
+ * or the service's own close when a stream already waits) holds the next request back KODEK_PO_GNIEZDZIE_S. */
 #include <string.h>
 
 #include "dzwiek.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
+#include "k1_teraz.h"
 
 #define KODEK_PO_GNIEZDZIE_S 1.5 /* the kernel's power_save (1 s) and a margin: the codec sleeps before we ask again */
 #define KODEK_PONOW_S 2.0        /* no nodes after a request: ask again */
@@ -37,6 +43,7 @@ static double zagrala;          /* 0.24.2: when the card last took a period (or 
 static int grala;               /* 0.24.2: karta_gra() at the last pass */
 static double proby[KODEK_PROBY]; /* 0.24.2: when the card was opened anew, the last KODEK_PROBY times */
 static int proba;
+static int przespal;            /* 0.25.6: the codec had its first full sleep since the service got the card */
 
 static int potrzebne(void)
 {
@@ -56,9 +63,15 @@ static double ponow(void)
 
 static void zamknij(const char *powod)
 {
+    double t = k1_teraz();
     karta_zamknij();
     nagr_odloz();
     zamkniete = 1;
+    if (!przespal) { /* 0.25.6: the first sleep is a whole one — no request before the codec slept */
+        przespal = 1;
+        if (nie_przed < t + KODEK_PO_GNIEZDZIE_S)
+            nie_przed = t + KODEK_PO_GNIEZDZIE_S;
+    }
     k1_log(TAG, "karta zamknięta (%s): kodek może zasnąć", powod);
 }
 
@@ -154,6 +167,10 @@ void kodek_karta(double t)
     zamkniete = 0;
     prosba_od = -1.0;
     czeka_od = -1.0;
+    if (!przespal && klienci_strumienie() > 0) { /* 0.25.6: a stream already waits — the codec sleeps first */
+        zamknij("pierwszy sen kodeka");
+        return;
+    }
     if (klienci_strumienie() > 0 && karta_obudz() != 0 && kodek_awaria("parametry po obudzeniu", t) != 0)
         kodek_zawiodla("parametry po obudzeniu", t);
 }

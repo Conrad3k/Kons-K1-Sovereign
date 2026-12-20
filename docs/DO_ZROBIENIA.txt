@@ -7,21 +7,26 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.5 BETA — Zasoby → Karta graficzna mówią, czym naprawdę rysuje każda sesja z szybką grafiką („Czym rysują
-sesje”: ile zgłoszeń pracy poszło do karty w ostatnich 10 s albo dlaczego procesorem; `STREFA_KARTA`, zmiana w logu
-nadzorcy i w raporcie), Ustawienia → Aktualizacje bez mignięcia widoku z pendrive'a po starcie, znak Firefoksa jako ikona
-przeglądarki, nazwy przebiegów robotów w Actions, przepis „Nowa aplikacja ze Sklepu” w AGENTS.md. Główna: 0.25.4
-(przeniesienie 0.25.3 BETA). Co było wcześniej — CHANGELOG.md (od 0.25.5 ten wiersz nie powtarza historii).
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.5 BETA (Zasoby → Karta graficzna → „Czym rysują sesje”
-z przeglądarką i YouTube, raport na pendrive — Zephyrus i IdeaPad; ikona przeglądarki). Starsze testy zaległe zdjęte
-z listy 2026-12-20 na prośbę właściciela (od nowa — „tabula rasa”).
+Stan: 0.25.6 BETA — Zasoby liczą prawdziwe obciążenie karty (RC6p na Ivy Bridge, VCN na AMD), Ustawienia → Aktualizacje
+po aktualizacji przez sieć bez widoku z pendrive'a (stan dysku czytany od nowa po zatwierdzeniu próby), mniej wyścigów
+w dźwięku (pierwszy sen kodeka, kontrolki z otwartą kartą, ponawiany kanał klienta) i w szybkiej grafice (sesja czeka na
+odpowiedź karty i na koniec poprzedniego pośrednika). Główna: 0.25.4 (przeniesienie 0.25.3 BETA). Co było wcześniej —
+CHANGELOG.md.
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.6 BETA (Zasoby na X230 i Zephyrusie, Aktualizacje po
+aktualizacji przez sieć, dźwięk po kilku zimnych startach Zephyrusa, IdeaPad bez karty dźwiękowej — raport na pendrive)
+i 0.25.5 BETA.
 Data: 2026-12-20.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.5 BETA: czym naprawdę rysuje sesja (Zasoby), Aktualizacje bez mignięcia, znak Firefoksa, nazwy robotów
+1. TERAZ — 0.25.6 BETA: obciążenie karty, Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice
 ----------------------------------------------------------------------------------------------------------------
+    [w toku: Claude, gałąź claude/kind-edison-aal9og] 0.25.6 BETA (2026-12-20, bez planu): `k1_karta_sen` (RC6 + RC6p +
+        RC6pp), AMD `max(gpu_busy_percent, vcn_busy_percent)`; `akt_po_probie` (stan dysku od nowa po próbie, SPRAWDZA
+        do tego czasu, Ustawienia „Nowa wersja działa na próbę.”); dźwięk: pierwszy sen kodeka, kontrolki po otwarciu
+        węzła odtwarzania, ponawiany kanał klienta, węzły PCM w raporcie; szybka grafika: `czeka_na_karte` (odpowiedź
+        przy starcie, inna karta, stary pośrednik) — na sprzęcie do sprawdzenia (punkt 4)
     [x] 0.25.5 BETA (2026-12-20, bez planu, PR #110): `STREFA_KARTA` (typ 280) — Zasoby →
         Karta graficzna → „Czym rysują sesje” z liczbą zgłoszeń pracy karty (rysowanie, filmy) w 10 s; `POSR_WYNIK` e;
         `K1_AKT_FL_SPRAWDZA` także, gdy pierwsze sprawdzenie dysku czeka w kolejce; znak Firefoksa (`K1_IK_PRZEGLADARKA`,
@@ -236,6 +241,21 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
 przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty.
+
+0.25.6 BETA Obciążenie karty, Aktualizacje po próbie, wyścigi — X230, Zephyrus G14 i IdeaPad 110-15ISK:
+  [ ] Zasoby → Karta graficzna na X230: na pustym pulpicie obciążenie bliskie 0 %, nie 100 %; przy filmie w przeglądarce
+      rośnie.
+  [ ] Zasoby na Zephyrusie z filmem na YouTube (szybka grafika): obciążenie karty rośnie także wtedy, gdy rysowania jest
+      mało (część filmów — VCN).
+  [ ] Aktualizacja przez sieć do następnej wersji Bety: zaraz po starcie nowej wersji Ustawienia → Aktualizacje piszą
+      „Nowa wersja działa na próbę.” albo „Sprawdzam aktualizacje…”, kilkanaście sekund później — aktualizacje przez
+      internet; nigdy „z pendrive'a”.
+  [ ] Zephyrus: kilka zimnych startów pod rząd, za każdym razem dźwięk (próba w okienku „Dźwięk”, film) z głośników.
+  [ ] IdeaPad: czy jest karta dźwiękowa. Jeśli dalej „Brak karty dźwiękowej” — „Zapisz raport na pendrive” (Ustawienia →
+      Informacje) i plik raportu do czatu: dział „Dźwięk” (karty, węzły, kodeki), „Urządzenia PCI” (sterownik kontrolera
+      dźwięku) i wiersze „dźwięk:” nadzorcy powiedzą, na czym stoi.
+  [ ] Przeglądarka z szybką grafiką otwarta zaraz po pojawieniu się pulpitu: rysuje kartą (Zasoby → „Czym rysują sesje”),
+      nie procesorem.
 
 0.25.5 BETA Czym rysują sesje, Aktualizacje po starcie, ikona przeglądarki — Zephyrus G14 i IdeaPad 110-15ISK:
   [ ] Zasoby → Karta graficzna → „Czym rysują sesje”: sesja przeglądarki z szybką grafiką i YouTube 1080p — wiersz sesji

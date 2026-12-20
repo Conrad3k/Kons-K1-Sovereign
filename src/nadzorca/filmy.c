@@ -18,6 +18,7 @@ static struct {
     int stan, bity, kod;
 } karta = { K1_FILMY_KARTA_SPRAWDZA, 0, 0 };
 static int zapytano, wezel_sprawdzony, wyslano = -1;
+static double kiedy; /* when the question goes (0: not yet set — it waits for the desktop) */
 static struct {
     int dozwolone, test, zablokowane; /* 0.13.2 step 3: what the VMM of this start of the zone may ask for */
     int zabity; /* step 4: killed because its VMM ended — its end is no crash, whenever it is reaped (CI run 428) */
@@ -31,10 +32,9 @@ static void ustaw(int stan, int bity, int kod)
     filmy_wyslij_ustawieniom();
 }
 
-/* Every loop: the question once, 3 s after the desktop started. */
+/* Every loop: the question once, 3 s after the desktop started (sooner when a session waits for it — filmy_pytaj_teraz). */
 void filmy_po_starcie(double t)
 {
-    static double kiedy;
     struct usluga *gui = usluga_profilu(K1_PROFIL_GUI);
     int fd;
     if (zapytano)
@@ -67,6 +67,19 @@ void filmy_po_starcie(double t)
     close(fd);
     if (filmy_kanal < 0)
         ustaw(K1_FILMY_KARTA_BLAD, 0, 0);
+}
+
+/* 0.25.6: a session with fast graphics opens and waits for the answer (strefy.c): the question goes now. */
+void filmy_pytaj_teraz(void)
+{
+    if (!zapytano)
+        kiedy = 1e-9; /* set and past: the next loop asks */
+}
+
+/* 0.25.6: the answer is not there yet — a session opened now would get films on the processor until it closes. */
+int filmy_sprawdza(void)
+{
+    return karta.stan == K1_FILMY_KARTA_SPRAWDZA;
 }
 
 /* The answer to the question (FILMY_UMIE); the decoder ends by itself right after. */

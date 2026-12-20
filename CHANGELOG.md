@@ -5,6 +5,24 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.6] BETA — 2026-12-20
+
+**Wydanie gałęzi Beta: prawdziwe obciążenie karty w Zasobach, Aktualizacje bez „z pendrive'a” po aktualizacji przez sieć, mniej wyścigów w dźwięku i szybkiej grafice.**
+**Zasoby:** obciążenie karty Intela liczy cały jej sen — ThinkPad X230 (Ivy Bridge) w bezczynności śpi w głębszym stanie RC6p, którego K1 nie liczył, więc karta pokazywała 100 % nawet na pustym pulpicie. Karta AMD pokazuje bardziej zajętą część: 3D albo filmy (VCN, gdzie sterownik to podaje — Radeon 680M w Zephyrusie), więc film na YouTube rozpakowywany kartą wreszcie podnosi obciążenie. **Aktualizacje:** po aktualizacji przez sieć nowa wersja startuje na próbę; Ustawienia → Aktualizacje pisały wtedy „z pendrive'a” aż do następnego sprawdzenia. Teraz w trakcie próby piszą „Nowa wersja działa na próbę”, a po jej zatwierdzeniu K1 od razu czyta dysk jeszcze raz i pokazuje aktualizacje przez internet. **Dźwięk:** pierwsze uśpienie kodeka po starcie jest pełne (dźwięk zaraz po starcie budził kodek, zanim ten choć raz zasnął, i Zephyrus potrafił zostać bez głośników do następnego startu); kontrolki karty idą do usługi dźwięku dopiero z kartą, która naprawdę się otwiera; kanał do usługi dźwięku, którego nie udało się wysłać, idzie znowu (pulpit mógł zostać z „Brak karty dźwiękowej” do ponownego startu usługi). Gdy karty nie ma, log i raport na pendrive mówią, co jądro widzi (karty, węzły odtwarzania). **Szybka grafika:** sesja otwarta w pierwszych sekundach po starcie pulpitu — zanim nadzorca zapytał kartę — czeka na odpowiedź (do 10 s, pytanie idzie od razu), zamiast rysować i odtwarzać filmy procesorem do zamknięcia; tak samo czeka, gdy pośrednik jej poprzedniego otwarcia jeszcze się kończy. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Zasoby pokazują prawdziwe obciążenie karty (X230 nie stoi już na 100 %, filmy na AMD się liczą). Aktualizacje po aktualizacji przez sieć bez widoku z pendrive'a. Mniej wyścigów: dźwięk po starcie i szybka grafika w sesji otwartej zaraz po starcie.
+
+### Naprawione
+- **Obciążenie karty i915** (`k1_karta_pomiar.c`, `karta_pomiar.c`): `k1_karta_sen` sumuje `rc6_residency_ms`, `rc6p_residency_ms` i `rc6pp_residency_ms` (te dwa tylko na kartach z RC6p — Sandy i Ivy Bridge; `gt/gt0/` albo `power/`); test `test_karta_pomiar` (karta śpiąca w RC6p → 0,5 %, zepsuty plik RC6p, brak RC6).
+- **Obciążenie karty amdgpu**: większe z `device/gpu_busy_percent` i `device/vcn_busy_percent` (APU z VCN, np. Rembrandt).
+- **Aktualizacje po próbie** (`aktualizacja.c`, `rozruch.c`, Ustawienia `aktualizacje.c`, `aktualizacje_siec.c`): `rozruch.c` po rozstrzygnięciu próby woła `akt_po_probie` — nadzorca czyta stan dysku od nowa (`K1_INST_SIEC_STAN`) i do tego czasu wysyła `K1_AKT_FL_SPRAWDZA`; Ustawienia przy `K1_AKT_FL_PROBA` z dyskiem piszą „Nowa wersja działa na próbę.”; `test-m5f.sh` (po aktualizacji): po potwierdzeniu stan bez „próby w toku”.
+- **Dźwięk** (`src/dzwiek/kodek.c`): pierwsze zamknięcie węzłów po otrzymaniu karty to pełny sen kodeka (`KODEK_PO_GNIEZDZIE_S`), strumień czekający na pierwsze węzły najpierw je zamyka („pierwszy sen kodeka”).
+- **Dźwięk** (`src/nadzorca/dzwiek.c`): kontrolki karty dopiero po udanym otwarciu jej węzła odtwarzania; kanał klienta (gui, Ustawienia, Muzyka, strefa) niewysłany → ponowiony w następnym obiegu; błąd otwarcia węzła w logu raz na rodzaj błędu; „brak karty dźwiękowej (w jądrze: kart N, węzłów odtwarzania M)”.
+- **Szybka grafika** (`strefy.c`, `posrednik.c`, `filmy.c`): sesja z szybką grafiką czeka (`czeka_na_karte`, do 10 s, `strefy_na_karte` w pętli) na odpowiedź pytania przy starcie (`posrednik_gotowy`, `filmy_sprawdza`; pytania idą od razu — `posrednik_pytaj_teraz`, `filmy_pytaj_teraz`, pośrednika nigdy naraz z dekoderem filmów), na nowe pytanie, gdy karta szybkiej grafiki jest inna niż ta, o którą pytano, i na koniec pośrednika poprzedniego otwarcia (`posrednik_stary`).
+
+### Dodane
+- Raport na pendrive, dział „Dźwięk”: węzły PCM (`pcmC<k>D<u>p|c`) z sysfs.
+
 ## [0.25.5] BETA — 2026-12-20
 
 **Wydanie gałęzi Beta: Zasoby mówią, czym naprawdę rysuje każda sesja, Ustawienia → Aktualizacje bez mignięcia „z pendrive'a” po starcie, przeglądarka ze znakiem Firefoksa i nazwy robotów w Actions.**

@@ -134,8 +134,14 @@ if tryb == "po-aktualizacji":
             czekaj(r"K1-SKARBIEC: magazyn otwarty", czas=10) and "utworzono nowy magazyn" not in tekst()
             and czekaj(r"K1-NADZORCA: K1-DANE na dysku wewnętrznym \(sda2\) — partycja na pendrivie pominięta|"
                        r"K1-NADZORCA: partycja danych K1-DANE otwarta dla skarbca \(sda2\)", czas=5))
+    BEZ_PROBY = r"K1-INSTALATOR: aktualizacja przez sieć: działa [0-9.]+, czeka [0-9.]+, do pobrania [0-9]+\.[0-9]+\.[0-9]+(?![0-9]| \(próba)"
+    n_bp = q.ile(BEZ_PROBY)
     sprawdz("A/B: GRUB uruchomił nowe miejsce B na próbę, K1 je potwierdził po udanym starcie",
             czekaj(r"K1-NADZORCA: A/B: nowa wersja [0-9.]+ wystartowała — potwierdzona \(sda1, miejsce b\)", czas=60))
+    # 0.25.6: the first look at the disk came during the trial ("próba w toku") — after the confirmation nadzorca reads
+    # the disk again, or Ustawienia → Aktualizacje kept the text of updates from a stick
+    sprawdz("(0.25.6) po potwierdzeniu nadzorca czyta dysk jeszcze raz — bez „próby w toku”",
+            czekaj(BEZ_PROBY, od=n_bp, czas=120))
     sprawdz("(0.10.9 krok 4) obraz przeglądarki z nowego miejsca B dysku (nie z pendrive'a z tą samą wersją)",
             czekaj(r"K1-NADZORCA: obraz strefy przegladarka: miejsce b na sda1 \(\d+ MiB\), sprawdzony", czas=60))
     koniec()

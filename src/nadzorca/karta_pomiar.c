@@ -2,10 +2,11 @@
  * with how busy the card is, its clock, the power draw of the card and of the whole laptop). Once a second while Zasoby
  * runs (raport_zasobow), from sysfs, for the card of fast graphics (0.15.5: the one the zones draw with — mierzona();
  * before, the card of the screen — 0.14.8 step 3 — showed 0 % on a laptop whose other card drew):
- *   - an i915 card: the time the card slept (RC6) — busy = the rest of the time; its clock now and its highest — each
- *     from gt/gt0/ or the card's own file (k1_karta_pomiar.c, K1_KARTA_PLIKI: Meteor Lake has two parts of the card,
- *     0.10.11 step 3);
- *   - an amdgpu card (0.14.8 step 3, ADR 0077): device/gpu_busy_percent, the clocks from device/pp_dpm_sclk
+ *   - an i915 card: the time the card slept (RC6, and RC6p / RC6pp where it has them — k1_karta_sen) — busy = the rest
+ *     of the time; its clock now and its highest — each from gt/gt0/ or the card's own file (k1_karta_pomiar.c,
+ *     K1_KARTA_PLIKI: Meteor Lake has two parts of the card, 0.10.11 step 3);
+ *   - an amdgpu card (0.14.8 step 3, ADR 0077): device/gpu_busy_percent or vcn_busy_percent (the busier), the clocks
+ *     from device/pp_dpm_sclk
  *     (k1_karta_amd_takt); the files of a sleeping card give an error (amdgpu does not wake it) — then unknown;
  *   - RAPL (powercap, CONFIG_INTEL_RAPL): the domain "uncore" of the processor (the card of Intel's laptop processors) —
  *     energy_uj, which wraps at max_energy_range_uj; only root reads it (the kernel: 0400), nadzorca sends 1 s averages.
@@ -135,6 +136,10 @@ static void karta_amd(const struct karta_z *z, int32_t *obciazenie, uint64_t *ak
     ssize_t n;
     if (liczba(z->sciezka, "device/gpu_busy_percent", &proc) == 0 && proc <= 100)
         *obciazenie = (int32_t)proc * 10;
+    /* 0.25.6: gpu_busy_percent is the 3D part alone — a film decoded by the card (VCN) left it near 0 %. Where the
+     * driver gives the video part too (APUs like Rembrandt: vcn_busy_percent), the busier of the two, as Windows does. */
+    if (liczba(z->sciezka, "device/vcn_busy_percent", &proc) == 0 && proc <= 100 && (int32_t)proc * 10 > *obciazenie)
+        *obciazenie = (int32_t)proc * 10;
     n = z->fd >= 0 ? k1_czytaj_plik(z->fd, "device/pp_dpm_sclk", b, sizeof b - 1) : -1;
     if (n > 0) {
         b[n] = '\0';
@@ -152,7 +157,7 @@ static void zmierz(struct karta_z *z, double t, int32_t *obciazenie, int32_t *ak
     if (z->amd) {
         karta_amd(z, obciazenie, &akt, &rp0);
     } else if (z->fd >= 0) {
-        ma_rc6 = k1_karta_czytaj(z->fd, K1_KARTA_SEN, &rc6) == 0;
+        ma_rc6 = k1_karta_sen(z->fd, &rc6) == 0; /* 0.25.6: with RC6p and RC6pp — the X230 read 100 % */
         if (ma_rc6 && z->jest_rc6)
             *obciazenie = k1_karta_obciazenie(z->rc6_0, rc6, t - z->t0);
         if (k1_karta_czytaj(z->fd, K1_KARTA_TAKT, &akt) != 0)
