@@ -97,6 +97,7 @@ static int sprawdz_dysk(const char *efi)
         snprintf(ab_nieudana, sizeof ab_nieudana, "%s", efi);
     }
     if (d != K1_AB_NIC) {
+        akt_po_probie(); /* 0.25.6: the windows learn the disk without the trial */
         if (k1efi_zapisz_env(fd, &p, &e) != 0)
             k1_log(TAG, "A/B: zapis grubenv nieudany (%s): %s", efi, strerror(errno));
         else if (d == K1_AB_POTWIERDZ)

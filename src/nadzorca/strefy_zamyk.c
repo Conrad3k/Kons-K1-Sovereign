@@ -66,6 +66,7 @@ void strefy_przed_wylaczeniem(int restart)
     for (int nr = 1; nr <= K1_STREFY_MAKS; nr++) {
         struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_STREFA_ZAMKNIJ, (uint32_t)nr, 0, 0, 0, 0, 0);
         czeka[nr].tryb = 0; /* nothing opens again now */
+        strefy_na_karte_anuluj(); /* 0.25.6: nor a session that waited for the card */
         if (!dziala(nr) || strefa_kanal[nr] < 0)
             continue;
         n++;

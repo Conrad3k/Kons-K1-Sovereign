@@ -37,6 +37,7 @@ static int galaz = K1_GALAZ_BUDOWY; /* 0.22.0 step 4 (ADR 0090, D2): the branch 
 enum { GZ_NIC, GZ_WYBOR, GZ_ODCZYT }; /* another branch: user's choice (check), or read from skarbiec after first look */
 static int galaz_zmieniona;
 static int stan_jest, start_zrobiony;
+static int po_probie; /* rozruch.c settled a trial of a new version: read the disk again (akt_po_probie) */
 static double nastepne = -1, praca_od, siec_od = -1, potwierdz = -1; /* potwierdz: the check after the waiting */
 static int32_t procent, wynik_spr = K1_AKT_W_NIC, wynik_pracy;
 static int64_t sprawdzono;
@@ -86,7 +87,9 @@ static void wyslij(int zawsze)
                   * while it waits its turn (the download zone fetches the Sklep's catalog right after the start) —
                   * Ustawienia showed "z pendrive'a" for that while */
                  (!stan_jest && (!start_zrobiony || praca == K1_INST_SIEC_STAN || nastepna == K1_INST_SIEC_STAN)
-                      ? K1_AKT_FL_SPRAWDZA : 0);
+                      ? K1_AKT_FL_SPRAWDZA : 0) |
+                 /* 0.25.6: the trial is settled, the state read during it is about to be read again */
+                 (po_probie && stan_jest && (stan.d & K1_SIEC_FL_PROBA) ? K1_AKT_FL_SPRAWDZA : 0);
     /* 0.13.0 (D1: A): a version in its waiting is no "Zainstaluj" yet — the windows get it as c with K1_AKT_FL_ZWLOKA */
     s = k1_komunikat_nowy(K1_KOM_AKT_STAN, 0, stan_jest ? stan.a : 0, stan_jest && !zwloka ? stan.b : 0,
                           zwloka ? stan.b : stan_jest ? stan.c : 0, stan_jest ? stan.e : 0, fl);
@@ -329,6 +332,14 @@ void akt_ustawienie(int wlaczone, int g)
     wyslij(0);
 }
 
+/* 0.25.6: rozruch.c confirmed a new version (or saw GRUB go back). The first look at the disk after a network update
+ * comes during that trial and says "próba w toku" — without one more look Ustawienia → Aktualizacje kept the text of
+ * updates from a stick until the next check through the network. */
+void akt_po_probie(void)
+{
+    po_probie = 1;
+}
+
 void akt_nowy_gui(void)
 {
     gui_nowe = 1;
@@ -366,6 +377,10 @@ void akt_okresowe(double t)
      * the disk with another branch would take a waiting version of the chosen one out of the waiting room) */
     if (!start_zrobiony && praca < 0 && instalator()->pid <= 0 && akt_ustawienie_wczytane()) {
         start_zrobiony = 1;
+        zacznij(K1_INST_SIEC_STAN, NULL);
+    }
+    if (po_probie && start_zrobiony && praca < 0 && nastepna < 0 && !zajete()) {
+        po_probie = 0;
         zacznij(K1_INST_SIEC_STAN, NULL);
     }
     siec = siec_dla_stref(&a, &p, &r, &d);

@@ -311,7 +311,9 @@ okna zapisu `k1-okno` nad dyskiem testu (numer seryjny „k1test”: części LB
   Od 0.10.10 (krok 2, `karta_pomiar.c`) także `ZASOBY_KARTA`: karta i915 (`drm/cardN`, sterownik i915) —
   czas snu karty (→ obciążenie, czyste `k1_karta_pomiar.c`), taktowanie teraz i najwyższe — od 0.10.11 (krok 3) z tabeli
   `K1_KARTA_PLIKI`: najpierw `gt/gt0/` (część graficzna; Meteor / Arrow Lake mają też `gt1` — media — a pliki samej karty
-  łączą obie), potem `power/rc6_residency_ms`, `gt_act_freq_mhz`, `gt_RP0_freq_mhz`;
+  łączą obie), potem `power/rc6_residency_ms`, `gt_act_freq_mhz`, `gt_RP0_freq_mhz`; czas snu to suma RC6 oraz RC6p
+  i RC6pp, gdzie karta je ma (`k1_karta_sen`: Sandy i Ivy Bridge — bezczynny X230 śpi w RC6p, którego `rc6_residency_ms`
+  nie liczy);
   RAPL (`powercap/intel-rapl:0:K` o nazwie „uncore”) — `energy_uj` z zawinięciem przy `max_energy_range_uj` (plik tylko dla
   root — nadzorca daje Zasobom średnią z sekundy); sesje z działającym pośrednikiem grafiki; od 0.25.5 przed nim
   `STREFA_KARTA` dla każdej sesji z szybką grafiką — ostatni pomiar jej VMM-a (ile pracy poszło do karty), zmiana rodzaju
@@ -328,8 +330,8 @@ okna zapisu `k1-okno` nad dyskiem testu (numer seryjny „k1test”: części LB
   Od 0.24.2 (`karta_pomiar.c`) karty graficzne idą osobno: `ZASOBY_KARTY` co sekundę dla każdej karty z urządzeniem PCI
   (`class/drm/cardN/device/vendor`, `device`, `revision`; simpledrm go nie ma), najwyżej `K1_ZASOBY_KARTY_MAKS` — najpierw
   karta mierzona (szybkiej grafiki, inaczej ekranu), potem pozostałe w kolejności drm; `ZASOBY_KARTA` mierzy pierwszą jak
-  dotąd (z poborem mocy RAPL i sesjami), `ZASOBY_KARTA_INNA` — obciążenie i taktowanie każdej następnej (i915: RC6, amdgpu:
-  `gpu_busy_percent`, `pp_dpm_sclk`; uśpiona karta amdgpu — −1, nadzorca jej nie budzi). `ZASOBY_SPRZET` a, b = 0. Raz w logu:
+  dotąd (z poborem mocy RAPL i sesjami), `ZASOBY_KARTA_INNA` — obciążenie i taktowanie każdej następnej (i915: RC6 z RC6p i RC6pp, amdgpu:
+  większe z `gpu_busy_percent` i `vcn_busy_percent`, `pp_dpm_sclk`; uśpiona karta amdgpu — −1, nadzorca jej nie budzi). `ZASOBY_SPRZET` a, b = 0. Raz w logu:
   „zasoby: karta graficzna 0 — card1 1002:1681 rew. c8 (amdgpu)” dla każdej karty i „zasoby: kart graficznych 2; pobór mocy
   karty: …”.
 - Logi usług: wiersz oczyszczany przez `k1_log_oczysc` (znaki sterujące C0/DEL/C1, błędne UTF-8 → `?`),

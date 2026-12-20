@@ -8,6 +8,8 @@
 /* The files of each reading, the first that exists wins (k1_karta_pomiar.h). */
 static const char *const K1_KARTA_PLIKI[K1_KARTA_ODCZYTY][2] = {
     [K1_KARTA_SEN] = { "gt/gt0/rc6_residency_ms", "power/rc6_residency_ms" },
+    [K1_KARTA_SEN_P] = { "gt/gt0/rc6p_residency_ms", "power/rc6p_residency_ms" },
+    [K1_KARTA_SEN_PP] = { "gt/gt0/rc6pp_residency_ms", "power/rc6pp_residency_ms" },
     [K1_KARTA_TAKT] = { "gt/gt0/rps_act_freq_mhz", "gt_act_freq_mhz" },
     [K1_KARTA_TAKT_NAJW] = { "gt/gt0/rps_RP0_freq_mhz", "gt_RP0_freq_mhz" },
 };
@@ -31,6 +33,18 @@ int k1_karta_czytaj(int katalog, enum k1_karta_odczyt co, uint64_t *v)
         return k != b && (*k == '\n' || *k == '\0') ? 0 : -1;
     }
     return -1;
+}
+
+int k1_karta_sen(int katalog, uint64_t *v)
+{
+    uint64_t glebszy;
+    if (k1_karta_czytaj(katalog, K1_KARTA_SEN, v) != 0)
+        return -1;
+    if (k1_karta_czytaj(katalog, K1_KARTA_SEN_P, &glebszy) == 0)
+        *v += glebszy;
+    if (k1_karta_czytaj(katalog, K1_KARTA_SEN_PP, &glebszy) == 0)
+        *v += glebszy;
+    return 0;
 }
 
 int32_t k1_karta_obciazenie(uint64_t rc6_ms0, uint64_t rc6_ms1, double dt_s)

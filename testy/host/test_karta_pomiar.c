@@ -50,6 +50,23 @@ static void t_pliki(void)
     EXPECT(k1_karta_czytaj(fd, K1_KARTA_SEN, &v) == 0 && v == 123456);
     EXPECT(k1_karta_czytaj(fd, K1_KARTA_TAKT, &v) == 0 && v == 300);
     EXPECT(k1_karta_czytaj(fd, K1_KARTA_TAKT_NAJW, &v) == 0 && v == 1050);
+    EXPECT(k1_karta_sen(fd, &v) == 0 && v == 123456); /* no RC6p (Skylake and later): RC6 alone */
+    /* Ivy Bridge (X230, 0.25.6): idle, it sleeps in RC6p — RC6 barely moves; all the sleep counts */
+    plik("power/rc6p_residency_ms", "800000\n");
+    plik("power/rc6pp_residency_ms", "44\n");
+    EXPECT(k1_karta_sen(fd, &v) == 0 && v == 123456 + 800000 + 44);
+    {
+        uint64_t s0, s1;
+        EXPECT(k1_karta_sen(fd, &s0) == 0);
+        plik("power/rc6_residency_ms", "123466\n"); /* 1 s: 10 ms in RC6, 985 ms in RC6p */
+        plik("power/rc6p_residency_ms", "800985\n");
+        EXPECT(k1_karta_sen(fd, &s1) == 0);
+        EXPECT(k1_karta_obciazenie(s0, s1, 1.0) == 5); /* 0.5 %, not 99 % */
+        plik("power/rc6p_residency_ms", "x\n");          /* a broken deeper file: RC6 still counts */
+        plik("power/rc6pp_residency_ms", "");
+        EXPECT(k1_karta_sen(fd, &v) == 0 && v == 123466);
+        plik("power/rc6_residency_ms", "123456\n");
+    }
     /* Meteor Lake: gt0 (graphics) and gt1 (media); the card's own files are the min / max of both — gt0 wins */
     katalog("gt"), katalog("gt/gt0"), katalog("gt/gt1");
     plik("gt/gt0/rc6_residency_ms", "5000\n");
@@ -76,10 +93,13 @@ static void t_pliki(void)
         snprintf(s, sizeof s, "%s/power/rc6_residency_ms", kat), unlink(s);
     }
     EXPECT(k1_karta_czytaj(fd, K1_KARTA_SEN, &v) == -1);
+    EXPECT(k1_karta_sen(fd, &v) == -1); /* RC6p without RC6: still unknown */
+    EXPECT(k1_karta_sen(-1, &v) == -1);
     close(fd);
     {
         static const char *const kolejno[] = { "gt/gt0/rps_act_freq_mhz", "gt/gt0/rps_RP0_freq_mhz", "gt/gt1/rc6_residency_ms",
-                                               "gt/gt1/rps_act_freq_mhz", "gt_act_freq_mhz", "gt_RP0_freq_mhz" };
+                                               "gt/gt1/rps_act_freq_mhz", "gt_act_freq_mhz", "gt_RP0_freq_mhz",
+                                               "power/rc6p_residency_ms", "power/rc6pp_residency_ms" };
         static const char *const katalogi[] = { "gt/gt0", "gt/gt1", "gt", "power", "" };
         char s[160];
         for (size_t i = 0; i < sizeof kolejno / sizeof kolejno[0]; i++)

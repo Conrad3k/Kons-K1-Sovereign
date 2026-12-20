@@ -168,6 +168,57 @@ void strefa_uruchom_znowu(int nr)
         strefa_uruchom(nr, ostatni_tryb[nr], ostatni_test[nr]);
 }
 
+/* 0.25.6: a session with fast graphics opened before the card's answers at boot (posrednik.c, filmy.c: a few seconds
+ * after the desktop) waits for them, up to NA_KARTE_S — before, it got "no card" and drew (and played films) on the
+ * processor until it closed. The questions go at once then. */
+#define NA_KARTE_S 10.0
+static struct {
+    double od; /* since when it waits, 0: it does not */
+    int tryb, z_testu;
+} na_karte[K1_STREFY_MAKS + 1];
+
+/* The card is not ready for session nr: no answer yet (or about another card), or the broker of its last start still
+ * ends (killed: the kernel frees its buffers — a broker still running gave the new start no fast graphics). */
+static int karta_niegotowa(int nr)
+{
+    return !posrednik_gotowy() || filmy_sprawdza() || posrednik_stary(nr);
+}
+
+static int czeka_na_karte(const struct k1_strefa_opis *z, int nr, int tryb, int z_testu)
+{
+    double t = k1_teraz();
+    if (z_testu || !z->okno || !sesja_grafika(nr) || !karta_niegotowa(nr)) {
+        na_karte[nr].od = 0;
+        return 0;
+    }
+    if (na_karte[nr].od > 0 && t - na_karte[nr].od >= NA_KARTE_S) {
+        k1_log(TAG, "strefa %d: karta nie odpowiedziała w %.0f s — otwieram bez szybkiej grafiki", nr, NA_KARTE_S);
+        na_karte[nr].od = 0;
+        return 0;
+    }
+    if (na_karte[nr].od == 0) {
+        k1_log(TAG, "strefa %d: czeka na kartę graficzną (odpowiedź przy starcie albo koniec poprzedniego pośrednika)", nr);
+        na_karte[nr].od = t, na_karte[nr].tryb = tryb, na_karte[nr].z_testu = z_testu;
+    }
+    posrednik_pytaj_teraz();
+    filmy_pytaj_teraz();
+    return 1;
+}
+
+/* The power off: a waiting session does not open any more. */
+void strefy_na_karte_anuluj(void)
+{
+    memset(na_karte, 0, sizeof na_karte);
+}
+
+/* Every loop: a session that waited for the card's answer opens once it is there (or NA_KARTE_S passed). */
+void strefy_na_karte(void)
+{
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
+        if (na_karte[nr].od > 0 && (!karta_niegotowa(nr) || k1_teraz() - na_karte[nr].od >= NA_KARTE_S))
+            strefa_uruchom(nr, na_karte[nr].tryb, na_karte[nr].z_testu);
+}
+
 void strefa_uruchom(int nr, int tryb, int z_testu)
 {
     const struct k1_strefa_opis *z = k1_strefa(nr);
@@ -182,6 +233,8 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
             k1_log(TAG, "strefa %d już działa", nr);
         return;
     }
+    if (czeka_na_karte(z, nr, tryb, z_testu))
+        return;
     ostatni_tryb[nr] = tryb, ostatni_test[nr] = z_testu;
     powod = otworz(z, fd);
     if (powod == 0) {

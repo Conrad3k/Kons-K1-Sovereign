@@ -293,18 +293,18 @@ w okienku „Mało pamięci”).
 0.10.10 krok 2 (decyzja właściciela z 2026-11-20: zakładki z wykresami, pobór mocy karty i całego laptopa): u góry
 przełącznik dwóch **zakładek** — „Procesor i pamięć” (wszystko wyżej; usług najwyżej 12 wierszy, okno tej samej wysokości)
 i „Karta graficzna” (`karta.c`, z `ZASOBY_KARTA`): **obciążenie karty** — liczba i wykres z ostatniej minuty (część czasu,
-w której karta nie spała: i915 RC6), **taktowanie** („650 z 1050 MHz”), **pobór mocy** — wykres dwóch linii: karta
+w której karta nie spała: i915 RC6, RC6p i RC6pp), **taktowanie** („650 z 1050 MHz”), **pobór mocy** — wykres dwóch linii: karta
 (kolor akcentu, licznik RAPL „uncore”) i cały laptop (szara, z baterii — tylko gdy laptop działa na baterii), skala od
 5 W w górę (od 0.14.8 krok 3, ADR 0077: karta ekranu — przy dwóch kartach ta z ekranem laptopa; od 0.15.5, ADR 0080:
 karta szybkiej grafiki — ta, którą rysują strefy, bez niej karta ekranu; karta AMD — obciążenie
-z `gpu_busy_percent`, taktowanie z `pp_dpm_sclk`, pobór mocy karty nieznany — procesory AMD nie mają RAPL „uncore”); **sesje rysujące kartą** (kropka w kolorze sesji i jej nazwa — te, którym działa pośrednik grafiki) albo
+z bardziej zajętej części karty: 3D (`gpu_busy_percent`) albo filmów (VCN, `vcn_busy_percent` — gdzie sterownik go podaje), taktowanie z `pp_dpm_sclk`, pobór mocy karty nieznany — procesory AMD nie mają RAPL „uncore”); **sesje rysujące kartą** (kropka w kolorze sesji i jej nazwa — te, którym działa pośrednik grafiki) albo
 „Żadna sesja nie rysuje teraz kartą.”. Od 0.25.5 (właściciel: „wciąż nie wiadomo, czy ta akceleracja działa”) zamiast nich
 **„Czym rysują sesje”** (`STREFA_KARTA`): wiersz na każdą otwartą sesję z szybką grafiką — kropka, nazwa i to, co mówi jej
 ostatni pomiar: „kartą · w 10 s N zgłoszeń pracy karty[, filmy: M]”, „procesorem · w 10 s 0 zgłoszeń karty, N obrazów
 okna”, „procesorem: karta nie dała szybkiej grafiki przy starcie”, „procesorem: pośrednik grafiki się zakończył” albo „nic
-teraz: okno się nie zmienia”; bez takich sesji — „Żadna sesja z szybką grafiką nie jest otwarta.”. Obciążenie karty AMD
-(`gpu_busy_percent`) liczy tylko część 3D: film rozpakowywany kartą (VCN) albo okno, które stoi, daje tam 0 %, choć
-sesja rysuje kartą — liczby zgłoszeń mówią prawdę. Bez karty i915 ani amdgpu (QEMU, inna karta) albo bez RAPL: „Ta karta graficzna nie podaje
+teraz: okno się nie zmienia”; bez takich sesji — „Żadna sesja z szybką grafiką nie jest otwarta.”. Okno, które stoi, daje
+niskie obciążenie, choć sesja rysuje kartą — liczby zgłoszeń mówią prawdę; na kartach AMD bez `vcn_busy_percent` (np.
+Radeon RX 6700S) film rozpakowywany kartą też nie podnosi obciążenia. Bez karty i915 ani amdgpu (QEMU, inna karta) albo bez RAPL: „Ta karta graficzna nie podaje
 swojego obciążenia” / „Pobór mocy nieznany…”. Log: „zakładki: x,y i x,y” (raz), „zakładka: …” przy przełączeniu,
 „karta: obciążenie …‰, taktowanie … z … MHz, moc karty … mW…” (raz).
 0.24.0 (życzenie właściciela z 2026-12-18): zamiast dwóch zakładek — z lewej kolumna **plakietek Zasobów**: Procesor,

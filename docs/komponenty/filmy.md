@@ -69,7 +69,8 @@ w 512 MiB).
 **Pytanie przy starcie** (nadzorca `filmy.c`): bez węzła render i915 od razu „brak karty”. Z węzłem — 3 s po starcie
 pulpitu nadzorca uruchamia dekoder `FILMY` (argument 0), ten inicjuje VA-API, pyta kartę o profile i rozmiary,
 odpowiada `FILMY_UMIE` i kończy. Nadzorca podaje wynik Ustawieniom (`FILMY_KARTA`); dekoder zakończony bez odpowiedzi
-→ stan „błąd” z kodem wyjścia.
+→ stan „błąd” z kodem wyjścia. Sesja z szybką grafiką otwierana przed odpowiedzią czeka na nią (do 10 s, pytanie idzie
+od razu — `filmy_pytaj_teraz`): bez tego jej filmy szły procesorem do zamknięcia sesji (`posrednik.md`).
 
 **Dekoder strefy** (`filmy_dla_strefy`): nadzorca uruchamia go dla strefy *nr* (karta: tylko gdy pytanie dało „umie”),
 klient dostaje drugi koniec kanału. Od 0.13.2 krok 3 (ADR 0063 pkt 4) **na prośbę VMM-a** (`filmy_dla_vmm`):

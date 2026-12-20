@@ -23,6 +23,8 @@ int32_t k1_karta_moc_mw(uint64_t e0_uj, uint64_t e1_uj, uint64_t zakres_uj, doub
  * of both (i915: gt/intel_gt_sysfs_pm.c). Then the card's own files (every i915 has them). */
 enum k1_karta_odczyt {
     K1_KARTA_SEN,       /* the time the card slept since it started, ms */
+    K1_KARTA_SEN_P,     /* the same in the deeper RC6p (Sandy and Ivy Bridge only: no file elsewhere), ms */
+    K1_KARTA_SEN_PP,    /* the same in the deepest RC6pp, ms */
     K1_KARTA_TAKT,      /* its clock now, MHz */
     K1_KARTA_TAKT_NAJW, /* its highest clock, MHz */
     K1_KARTA_ODCZYTY
@@ -30,6 +32,11 @@ enum k1_karta_odczyt {
 
 /* The reading `co` of the card whose directory is open as `katalog`: 0 and *v, -1 (no such file, not a number). */
 int k1_karta_czytaj(int katalog, enum k1_karta_odczyt co, uint64_t *v);
+
+/* All the time the card slept, ms (0.25.6): RC6 plus RC6p and RC6pp where the card has them. An idle Ivy Bridge
+ * (X230) sleeps in RC6p, which its rc6_residency_ms does not count — with RC6 alone the card read 100 % busy even on an
+ * empty desktop. 0 and *v, -1 (no RC6 file). */
+int k1_karta_sen(int katalog, uint64_t *v);
 
 /* An amdgpu card (0.14.8 step 3, ADR 0077): its clocks from the text of device/pp_dpm_sclk — one level a line,
  * "<n>: <MHz>Mhz", the current one marked " *" (amdgpu_pm.c). *akt the marked level, *najw the highest. 0, or -1 (no
