@@ -49,9 +49,7 @@ const struct k1_motyw *motyw(void)
 void ikona_pozycji(struct k1_obraz *o, int apl, float x, float y, float rozmiar, uint32_t kolor)
 {
     const struct k1_strefa_opis *z = k1_strefa(strefa_pozycji(apl));
-    /* the circle a little bigger than a sign of K1 (7/6), on its centre: the Sklep's applications and (0.25.5, the
-     * owner: "logo Firefoxa, ale również białe… spójne z systemem") the browser — a maker's mark, white, as Discord's */
-    if (z != NULL && (z->zrodlo == K1_OBRAZ_SKLEP || aplikacje[apl].ikona == K1_IK_PRZEGLADARKA))
+    if (z != NULL && z->zrodlo == K1_OBRAZ_SKLEP) /* the circle a little bigger than a sign of K1 (7/6), on its centre */
         k1_ikona_w_kole(o, aplikacje[apl].ikona, x - rozmiar / 12, y - rozmiar / 12, rozmiar * 7 / 6,
                         k1_kolor(z->kolor, 255));
     else

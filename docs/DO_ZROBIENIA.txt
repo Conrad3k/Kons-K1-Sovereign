@@ -33,7 +33,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
     [w toku: Claude, gałąź claude/kind-edison-aal9og] 0.25.5 BETA (bez planu): `STREFA_KARTA` (typ 280) — Zasoby →
         Karta graficzna → „Czym rysują sesje” z liczbą zgłoszeń pracy karty (rysowanie, filmy) w 10 s; `POSR_WYNIK` e;
         `K1_AKT_FL_SPRAWDZA` także, gdy pierwsze sprawdzenie dysku czeka w kolejce; znak Firefoksa (`K1_IK_PRZEGLADARKA`,
-        koło w kolorze sesji); `run-name` robotów; przepis „Nowa aplikacja ze Sklepu”; usunięty zamknięty
+        w kolorze ikon K1, bez tła); `run-name` robotów; przepis „Nowa aplikacja ze Sklepu”; usunięty zamknięty
         `PLAN-0.24.2.txt` — na Zephyrusie i IdeaPadzie do sprawdzenia (punkt 4)
     [x] 0.25.4 (2026-12-20, przeniesienie 0.25.3 BETA do Głównej; ADR 0090, D4): wymuszenie EGL/GLES2 w Firefoksie
         (`gfx.egl.prefer-gles.enabled`, `MOZ_WEBRENDER=1`, `MOZ_ACCELERATED=1`, usunięcie kolidującego

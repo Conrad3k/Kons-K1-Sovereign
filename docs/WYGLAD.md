@@ -664,9 +664,10 @@ pasku** („da się ją odpiąć — jak każdą”), usuwanie z **pytaniem o da
 - **Kształt:** sylwetka znaku Firefoksa z Simple Icons („firefoxbrowser”, licencja CC0 — jak znak Discorda, ADR 0070 D4):
   jeden wielokąt 127 punktów na siatce 24 × 24 (znak 20 jednostek na środku), wypełniany regułą parzystości
   (`k1_ikony.c`, tabela `znaki`; Discord i Firefox to dwa wiersze tej tabeli). `K1_IK_PRZEGLADARKA`.
-- **Kolor — jak Discord:** biały znak na kole w kolorze sesji (`k1_ikona_w_kole`) w menu Start, na pasku, na pulpicie
-  i w przełączniku okien (`ikona_pozycji` w gui; pozycja „Przeglądarka” — kolor sesji Ogólna, okno sesji — kolor tej
-  sesji). Ramka okna, ekran „Uruchamiam…” i okienko „Którą sesję otworzyć?” — znak w kolorze tekstu, jak u Discorda.
+- **Kolor — bez tła (decyzja właściciela 2026-12-20: „niech ikona będzie bez tego tła zielonego”):** sam znak w kolorze
+  tekstu, jak każda ikona K1 — w ciemnym motywie biały, w jasnym ciemny; wszędzie: menu Start, pasek, pulpit, przełącznik
+  okien, ramka okna, ekran „Uruchamiam…”, okienko „Którą sesję otworzyć?”. Szkic z białym znakiem w kole w kolorze sesji
+  (jak Discord) — odrzucony.
 - **Ustawienia → Przeglądarka** zostaje przy liniowym globusie (`K1_IK_GLOBUS`): lista sekcji Ustawień to same ikony liniowe,
   wypełniony znak producenta wyglądałby tam jak obcy element.
 
