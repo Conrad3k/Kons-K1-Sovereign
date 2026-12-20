@@ -297,20 +297,21 @@ w której karta nie spała: i915 RC6, RC6p i RC6pp), **taktowanie** („650 z 10
 (kolor akcentu, licznik RAPL „uncore”) i cały laptop (szara, z baterii — tylko gdy laptop działa na baterii), skala od
 5 W w górę (od 0.14.8 krok 3, ADR 0077: karta ekranu — przy dwóch kartach ta z ekranem laptopa; od 0.15.5, ADR 0080:
 karta szybkiej grafiki — ta, którą rysują strefy, bez niej karta ekranu; karta AMD — obciążenie
-z bardziej zajętej części karty: 3D (`gpu_busy_percent`) albo filmów (VCN, `vcn_busy_percent` — gdzie sterownik go podaje), taktowanie z `pp_dpm_sclk`, pobór mocy karty nieznany — procesory AMD nie mają RAPL „uncore”); **sesje rysujące kartą** (kropka w kolorze sesji i jej nazwa — te, którym działa pośrednik grafiki) albo
+z czasu, przez który karta pracowała nad prośbami K1 (liczniki jądra na każdy otwarty plik karty pośredników grafiki:
+najbardziej zajęta część karty — 3D, filmy, kopiowanie — w czasie od poprzedniego pomiaru), taktowanie z `pp_dpm_sclk`, pobór mocy karty nieznany — procesory AMD nie mają RAPL „uncore”); **sesje rysujące kartą** (kropka w kolorze sesji i jej nazwa — te, którym działa pośrednik grafiki) albo
 „Żadna sesja nie rysuje teraz kartą.”. Od 0.25.5 (właściciel: „wciąż nie wiadomo, czy ta akceleracja działa”) zamiast nich
 **„Czym rysują sesje”** (`STREFA_KARTA`): wiersz na każdą otwartą sesję z szybką grafiką — kropka, nazwa i to, co mówi jej
 ostatni pomiar: „kartą · w 10 s N zgłoszeń pracy karty[, filmy: M]”, „procesorem · w 10 s 0 zgłoszeń karty, N obrazów
 okna”, „procesorem: karta nie dała szybkiej grafiki przy starcie”, „procesorem: pośrednik grafiki się zakończył” albo „nic
 teraz: okno się nie zmienia”; bez takich sesji — „Żadna sesja z szybką grafiką nie jest otwarta.”. Okno, które stoi, daje
-niskie obciążenie, choć sesja rysuje kartą — liczby zgłoszeń mówią prawdę; na kartach AMD bez `vcn_busy_percent` (np.
-Radeon RX 6700S) film rozpakowywany kartą też nie podnosi obciążenia. Bez karty i915 ani amdgpu (QEMU, inna karta) albo bez RAPL: „Ta karta graficzna nie podaje
+niskie obciążenie, choć sesja rysuje kartą — liczby zgłoszeń mówią prawdę. Bez karty i915 ani amdgpu (QEMU, inna karta) albo bez RAPL: „Ta karta graficzna nie podaje
 swojego obciążenia” / „Pobór mocy nieznany…”. Log: „zakładki: x,y i x,y” (raz), „zakładka: …” przy przełączeniu,
 „karta: obciążenie …‰, taktowanie … z … MHz, moc karty … mW…” (raz).
 0.24.0 (życzenie właściciela z 2026-12-18): zamiast dwóch zakładek — z lewej kolumna **plakietek Zasobów**: Procesor,
-Pamięć, Sieć, Karta graficzna i Bateria (tylko gdy jest bateria); na plakietce tylko procent (procesor, pamięć, wykorzystanie
-łącza, obciążenie karty, naładowanie; „–”, gdy nieznany). Wybrana plakietka mówi wiersz więcej (rdzenie, „3,2 GB z 7,6 GB”,
-łącze, taktowanie, stan baterii), a z prawej jej **panel**: Procesor — wykres i usługi; Pamięć — wykres, sesje i usługi; Sieć
+Pamięć, Sieć, Karta graficzna i Bateria (tylko gdy jest bateria); na plakietce procent (procesor, pamięć, wykorzystanie
+łącza, obciążenie karty, naładowanie; „–”, gdy nieznany) i pod nim wiersz więcej (rdzenie, „3,2 GB z 7,6 GB”, łącze,
+taktowanie, stan baterii) — na każdej plakietce (życzenie właściciela z 2026-12-20; na niewybranej bledszy). Wybrana ma
+z prawej swój **panel**: Procesor — wykres i usługi; Pamięć — wykres, sesje i usługi; Sieć
 (`siec.c`, z `ZASOBY_SIEC`) — wykres pobierania (kolor akcentu) i wysyłania (szara linia) z ostatniej minuty, skala 1, 2 albo
 5 × 10ⁿ od 64 KB/s, łącze („Kabel, 1000 Mb/s”, „Wi-Fi, 866 Mb/s”, „Brak połączenia”) i wykorzystanie łącza (kierunek bardziej
 obciążony wobec prędkości łącza; nieznane, gdy łącze nie podaje prędkości) — cały ruch K1, także sesji; Karta graficzna —

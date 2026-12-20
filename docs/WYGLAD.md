@@ -191,7 +191,7 @@ Wybór: **Ustawienia → Wygląd → Tapeta** (miniatury z tego samego kodu).
 - **Ustawienia → Bateria** (0.5.5): „73 %” (Plex Serif 24) + stan; wykres jak w Zasobach (pole 8 px,
   linia akcentu 2 px, wypełnienie akcentu 14 %, linia 50 %), pod nim pasek 3 px (tekst2) = zasilacz,
   oś: godzina startu … „teraz”.
-- **Dolny pasek** (unosi się 8 px nad krawędzią, zaokrąglenie 16, tło okien 94%, włoskowaty obrys,
+- **Dolny pasek** (unosi się 4 px nad krawędzią — decyzja właściciela 2026-12-20, #116, zaokrąglenie 16, tło okien 94%, włoskowaty obrys,
   miękki cień rzucany 4 px w dół, tylko poza panelem — od 0.5.0 bez „podstawy” pod paskiem): Start (znak K1 „Warstwy”), separator, ikony aplikacji 24 px w polach 44 px. Uruchomiona —
   kropka pod ikoną, aktywna — kreska 16×3 w kolorze akcentu.
 - **Menu Start** (400 px; od 0.11.8 krok 1, decyzje właściciela D1: A, D2: A z 2026-11-25): znak + „Kons K1” (Plex
@@ -299,8 +299,10 @@ z tych samych części co Pliki i Podgląd; zmiany — po uwagach właściciela.
   `K1_IK_MUZYKA` — nuta, liniowa jak inne.
 
 ## Zasoby
-Okno 560×520: „Procesor” i „Pamięć” — nazwa, liczba po prawej (Plex Sans Medium 15), pod spodem
-wykres z ostatniej minuty na karcie (`pole`, zaokrąglenie 8, włoskowaty obrys): jedna seria w kolorze
+Okno 788 × 500: z lewej kolumna plakietek 208 × 60 (Procesor, Pamięć, Sieć, Karta graficzna, Bateria) — nazwa i procent
+(Plex Sans Medium 15) w jednym wierszu, pod nimi wiersz więcej (Sans 13) na każdej plakietce; wybrana ma pole, obrys
+i kreskę akcentu z lewej, jej wiersz w `tekst2`, pozostałe w `tekst3`. Z prawej panel wybranej: nazwa, liczba po prawej,
+pod spodem wykres z ostatniej minuty na karcie (`pole`, zaokrąglenie 8, włoskowaty obrys): jedna seria w kolorze
 akcentu (linia 2 px, delikatne wypełnienie pod nią), linia pomocnicza na 50%, najnowsza próbka przy
 prawej krawędzi. Niżej tabela usług (procesor, pamięć) tekstem drugorzędnym. Bez drugiej osi
 i bez kolorów spoza motywu.
@@ -369,7 +371,7 @@ wybrany **A**. Znaczek i plakietka B2 zniknęły.
 - **„Zamknęła się”** (krok 3, S26): to samo okienko, gdy strefa skończyła się bez zamknięcia przez użytkownika —
   „<tytuł> zamknęła się” i powód (brak pamięci w strefie, brak pamięci w komputerze, awaria programu, błąd strefy).
 - **Dolny pasek:** okno strefy wśród działających (po kresce), ikona strefy; okna sesji się nie przypina — przypina się
-  **Przeglądarkę** (0.10.5 krok 6, decyzja właściciela D12 z 2026-11-18: szkic A „ikona + okna sesji”): jedna ikona globusa
+  **Przeglądarkę** (0.10.5 krok 6, decyzja właściciela D12 z 2026-11-18: szkic A „ikona + okna sesji”): jedna ikona przeglądarki (znak Firefoksa)
   na wszystkie sesje (kliknięcie — okienko „Którą sesję otworzyć?”, kropka „uruchomiona”, gdy któraś sesja ma okno, kreska
   akcentu, gdy aktywna); okna otwartych sesji zostają po kresce, każde z kropką w kolorze sesji na ikonie (koło 4 px na
   krążku 5,5 px w kolorze tła paska, prawy dolny róg ikony). **Aplikacja ze Sklepu** (bez sesji, jedno okno; prośba
@@ -384,7 +386,7 @@ wybrany **A**. Znaczek i plakietka B2 zniknęły.
   (koło 5 px na krążku 7 px w kolorze tła kafelka). Wybrany kafelek: tło `najechanie`, obwódka 2 px w kolorze akcentu,
   zaokrąglenie 12. Bez podglądu treści okien. Kolejność: ostatnio używane najpierw; pierwsze Tab wybiera poprzednie okno.
 - **Sesje — Ustawienia → Przeglądarka (0.10.1 krok 4, decyzja właściciela D5 z 2026-11-17: szkic A „karta na sesję”;
-  zastępuje wiersze co 78 px z 0.10.0 krok 5 — opis wchodził na następną sesję):** sekcja przed Informacjami (ikona globusa),
+  zastępuje wiersze co 78 px z 0.10.0 krok 5 — opis wchodził na następną sesję):** sekcja przed Informacjami (znak przeglądarki),
   (od 0.10.7 bez opisu pod tytułem); karta na sesję: `pole`, 440 × 88, zaokrąglenie 10, włoskowaty
   obrys, co 96 px; kropka 6 px w kolorze sesji (22, 23), nazwa Plex Sans Medium 15, pod nią jedno zdanie stanu Plex Sans 13
   `tekst2`; dolny rząd: ciche „Zmień nazwę” i „Wyczyść dane…” (Plex Sans 13), po prawej przełącznik segmentowy 184 × 28
@@ -396,7 +398,7 @@ wybrany **A**. Znaczek i plakietka B2 zniknęły.
   (Plex Sans Medium 13, `tekst2`). Okno Ustawień 680 × 480. Odrzucony szkic B „lista, wybrana sesja się rozwija”.
 - **Okienko sesji (0.10.1 krok 4, decyzja właściciela D4 z 2026-11-17: szkic B „okienko na środku ekranu”):** kliknięcie
   „Przeglądarki” (menu Start, „Otwórz” w jej menu; w przyszłości też pulpit) pokazuje panel (jak menu: tło motywu
-  z przezroczystością panelu, zaokrąglenie 16, cień) na środku ekranu, w 1/3 wysokości: ikona globusa 20 px `tekst2`
+  z przezroczystością panelu, zaokrąglenie 16, cień) na środku ekranu, w 1/3 wysokości: znak przeglądarki 20 px `tekst2`
   i „Którą sesję otworzyć?” (Plex Sans Medium 15); kafelki 120 × 104 co 132 px (`pole`, zaokrąglenie 10, włoskowaty
   obrys; pod kursorem tło `najechanie` i obrys 1,5 px w kolorze sesji): kropka 11 px w kolorze sesji, nazwa (Medium 15),
   „pamięta” / „zapomina” / „otwarta” (Plex Sans 13 `tekst2`); kreska i „Anuluj” (Plex Sans 15 `tekst2`) po prawej na dole.
@@ -666,10 +668,9 @@ pasku** („da się ją odpiąć — jak każdą”), usuwanie z **pytaniem o da
   (`k1_ikony.c`, tabela `znaki`; Discord i Firefox to dwa wiersze tej tabeli). `K1_IK_PRZEGLADARKA`.
 - **Kolor — bez tła (decyzja właściciela 2026-12-20: „niech ikona będzie bez tego tła zielonego”):** sam znak w kolorze
   tekstu, jak każda ikona K1 — w ciemnym motywie biały, w jasnym ciemny; wszędzie: menu Start, pasek, pulpit, przełącznik
-  okien, ramka okna, ekran „Uruchamiam…”, okienko „Którą sesję otworzyć?”. Szkic z białym znakiem w kole w kolorze sesji
+  okien, ramka okna, ekran „Uruchamiam…”, okienko „Którą sesję otworzyć?”, lista sekcji Ustawień (Ustawienia →
+  Przeglądarka; decyzja właściciela 2026-12-20, #115 — liniowy globus usunięty). Szkic z białym znakiem w kole w kolorze sesji
   (jak Discord) — odrzucony.
-- **Ustawienia → Przeglądarka** zostaje przy liniowym globusie (`K1_IK_GLOBUS`): lista sekcji Ustawień to same ikony liniowe,
-  wypełniony znak producenta wyglądałby tam jak obcy element.
 
 ## Motywy okien
 

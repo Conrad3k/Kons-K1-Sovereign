@@ -5,6 +5,25 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.7] BETA — 2026-12-20
+
+**Wydanie gałęzi Beta: płynne obciążenie karty AMD w Zasobach, wiersz opisu na każdej plakietce Zasobów, znak przeglądarki w Ustawieniach i dolny pasek bliżej krawędzi.**
+**Zasoby:** obciążenie karty AMD skakało co sekundę między 0 a 100 % — K1 brał jedno chwilowe spojrzenie firmware karty. Teraz liczy czas, przez który karta naprawdę pracowała nad prośbami K1 od poprzedniego pomiaru (jądro liczy go osobno dla każdego otwartego pliku karty pośredników grafiki stref): najbardziej zajęta część karty — 3D, filmy albo kopiowanie. Pusty pulpit to 0 %, film i gra — tyle, ile karta faktycznie pracuje. Wiersz pod procentem (rdzenie, pamięć, łącze, taktowanie, stan baterii) jest teraz na każdej plakietce, nie tylko na wybranej. **Ustawienia → Przeglądarka:** znak Firefoksa jak wszędzie indziej zamiast starego globusa (#115). **Dolny pasek** unosi się 4 px nad krawędzią ekranu zamiast 8 px — zmaksymalizowane okno i menu Start zyskują te 4 px (#116). Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Zasoby: płynne obciążenie karty AMD i wiersz opisu na każdej plakietce. Ustawienia ze znakiem przeglądarki. Dolny pasek bliżej krawędzi.
+
+### Naprawione
+- **Obciążenie karty amdgpu** (`k1_karta_pomiar.c`, `karta_pomiar.c`): `k1_karta_fdinfo` czyta liczniki jądra otwartego pliku karty (`drm-engine-<część>: N ns`, plik po `drm-client-id`, karta po `drm-pdev`), nadzorca zbiera je z `/proc/<pid>/fdinfo` pośredników grafiki stref, `k1_karta_obciazenie_pracy` daje najbardziej zajętą część karty w czasie między raportami (plik otwarty w międzyczasie liczony od 0, zamknięty — pominięty). `gpu_busy_percent` / `vcn_busy_percent` zostają tylko na pierwszy raport i po przerwie dłuższej niż 5 s. Test `test_karta_pomiar` (fdinfo amdgpu, dwa pliki, ta sama karta po adresie PCI, „dec” dwa razy, pełna lista).
+- **Ustawienia → Przeglądarka** (`src/aplikacje/ustawienia/main.c`): `K1_IK_PRZEGLADARKA` (#115).
+
+### Zmienione
+- **Zasoby** (`plakietki.c`): wiersz opisu na każdej plakietce (niewybrana — `tekst3`), nazwa i procent zawsze w górnym wierszu.
+- **Dolny pasek** (`src/gui/gui.h`, `main.c`, `menu_start.c`): `DOK_DOL` = 4 px nad krawędzią ekranu (było 8); `test-strefa.sh` — obszar roboczy 800 − 4 − 60 (#116).
+- Zrzuty wzorcowe Zasobów, Ustawień i paska po decyzji właściciela.
+
+### Usunięte
+- `K1_IK_GLOBUS` (liniowy globus — nikt go już nie rysuje).
+
 ## [0.25.6] BETA — 2026-12-20
 
 **Wydanie gałęzi Beta: prawdziwe obciążenie karty w Zasobach, Aktualizacje bez „z pendrive'a” po aktualizacji przez sieć, mniej wyścigów w dźwięku i szybkiej grafice.**

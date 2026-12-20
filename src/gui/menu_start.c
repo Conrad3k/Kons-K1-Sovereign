@@ -55,8 +55,8 @@ static int32_t przes_maks(void) { return wierszy() > menu_widac ? (wierszy() - m
 
 void menu_dopasuj(int32_t wys_ekranu)
 {
-    /* between the top bar (and 8 px) and the bottom bar: 8 + bar + 8 under it, K1_PASEK_GORNY + 8 above */
-    int32_t miejsce = wys_ekranu - (8 + DOK_WYS + 8) - (K1_PASEK_GORNY + 8) - (MENU_NAGL + 8 + MENU_STOPKA);
+    /* between the top bar (and 8 px) and the bottom bar: DOK_DOL + bar + 8 under it, K1_PASEK_GORNY + 8 above */
+    int32_t miejsce = wys_ekranu - (DOK_DOL + DOK_WYS + 8) - (K1_PASEK_GORNY + 8) - (MENU_NAGL + 8 + MENU_STOPKA);
     int n = (int)(miejsce / MENU_WIERSZ);
     menu_widac = n < MENU_WIDAC_MIN ? MENU_WIDAC_MIN : n > MENU_LISTA_MAKS ? MENU_LISTA_MAKS : n;
     przes = przes > przes_maks() ? przes_maks() : przes;

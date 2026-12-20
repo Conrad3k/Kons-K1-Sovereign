@@ -331,7 +331,11 @@ okna zapisu `k1-okno` nad dyskiem testu (numer seryjny „k1test”: części LB
   (`class/drm/cardN/device/vendor`, `device`, `revision`; simpledrm go nie ma), najwyżej `K1_ZASOBY_KARTY_MAKS` — najpierw
   karta mierzona (szybkiej grafiki, inaczej ekranu), potem pozostałe w kolejności drm; `ZASOBY_KARTA` mierzy pierwszą jak
   dotąd (z poborem mocy RAPL i sesjami), `ZASOBY_KARTA_INNA` — obciążenie i taktowanie każdej następnej (i915: RC6 z RC6p i RC6pp, amdgpu:
-  większe z `gpu_busy_percent` i `vcn_busy_percent`, `pp_dpm_sclk`; uśpiona karta amdgpu — −1, nadzorca jej nie budzi). `ZASOBY_SPRZET` a, b = 0. Raz w logu:
+  czas pracy karty nad prośbami K1 — liczniki jądra na każdy otwarty plik karty (`/proc/<pośrednik>/fdinfo/*`:
+  `drm-engine-<część>: N ns`, plik po `drm-client-id`, karta po `drm-pdev`; czyste `k1_karta_fdinfo`,
+  `k1_karta_obciazenie_pracy`: najbardziej zajęta część karty w czasie między raportami), a przed pierwszym liczeniem i po
+  przerwie ponad 5 s większe z `gpu_busy_percent` i `vcn_busy_percent` (chwilowe spojrzenie firmware — co sekundę skakało
+  między 0 a 100 %); `pp_dpm_sclk`; uśpiona karta amdgpu — −1, nadzorca jej nie budzi). `ZASOBY_SPRZET` a, b = 0. Raz w logu:
   „zasoby: karta graficzna 0 — card1 1002:1681 rew. c8 (amdgpu)” dla każdej karty i „zasoby: kart graficznych 2; pobór mocy
   karty: …”.
 - Logi usług: wiersz oczyszczany przez `k1_log_oczysc` (znaki sterujące C0/DEL/C1, błędne UTF-8 → `?`),

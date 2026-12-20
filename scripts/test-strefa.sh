@@ -250,8 +250,8 @@ rozmiar("„maksymalizuj” na pasku: okno na cały obszar roboczy co do piksela
         lambda: (obszar()[2], obszar()[3] - TYTUL), maks=True)
 ax_, ay_, aw_, ah_ = obszar()
 sprawdz("obszar roboczy z paneli powłoki: pod górnym paskiem (32 px), do widocznej krawędzi dolnego paska (0.11.0 krok 1: "
-        "800 − 8 − 60 = 732, bez marginesu cienia), cała szerokość ekranu",
-        ay_ == 32 and aw_ == 1280 and ay_ + ah_ == 800 - 8 - 60, str((ax_, ay_, aw_, ah_)))
+        "800 − 4 − 60 = 736, bez marginesu cienia; pasek 4 px nad krawędzią — #116), cała szerokość ekranu",
+        ay_ == 32 and aw_ == 1280 and ay_ + ah_ == 800 - 4 - 60, str((ax_, ay_, aw_, ah_)))
 
 
 def maks_widac(w, h, px):  # the top bar and the bottom bar seen, the zone's bar right under the top one, its pattern

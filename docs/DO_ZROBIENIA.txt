@@ -7,21 +7,23 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.6 BETA — Zasoby liczą prawdziwe obciążenie karty (RC6p na Ivy Bridge, VCN na AMD), Ustawienia → Aktualizacje
-po aktualizacji przez sieć bez widoku z pendrive'a (stan dysku czytany od nowa po zatwierdzeniu próby), mniej wyścigów
-w dźwięku (pierwszy sen kodeka, kontrolki z otwartą kartą, ponawiany kanał klienta) i w szybkiej grafice (sesja czeka na
-odpowiedź karty i na koniec poprzedniego pośrednika). Główna: 0.25.4 (przeniesienie 0.25.3 BETA). Co było wcześniej —
-CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.6 BETA (Zasoby na X230 i Zephyrusie, Aktualizacje po
-aktualizacji przez sieć, dźwięk po kilku zimnych startach Zephyrusa, IdeaPad bez karty dźwiękowej — raport na pendrive)
+Stan: 0.25.7 BETA — obciążenie karty AMD z czasu pracy karty nad prośbami K1 (liczniki fdinfo pośredników), wiersz
+opisu na każdej plakietce Zasobów, znak przeglądarki w Ustawieniach (#115), dolny pasek 4 px nad krawędzią (#116).
+Główna: 0.25.4 (przeniesienie 0.25.3 BETA). Co było wcześniej — CHANGELOG.md.
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.7 BETA (Zasoby na Zephyrusie), 0.25.6 BETA (Zasoby na X230
+i Zephyrusie, Aktualizacje po aktualizacji przez sieć, dźwięk po kilku zimnych startach Zephyrusa, IdeaPad bez karty dźwiękowej — raport na pendrive)
 i 0.25.5 BETA.
 Data: 2026-12-20.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.6 BETA: obciążenie karty, Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice
+1. TERAZ — 0.25.7 BETA: obciążenie karty AMD, plakietki Zasobów, znak przeglądarki w Ustawieniach, dolny pasek
 ----------------------------------------------------------------------------------------------------------------
+    [w toku: Claude, gałąź claude/kind-edison-aal9og] 0.25.7 BETA (2026-12-20, bez planu): `k1_karta_fdinfo`,
+        `k1_karta_obciazenie_pracy` (fdinfo pośredników, `drm-engine-*`); opis na każdej plakietce Zasobów; Ustawienia →
+        Przeglądarka `K1_IK_PRZEGLADARKA` (#115, `K1_IK_GLOBUS` usunięty); `DOK_DOL` = 4 (#116) — na sprzęcie do
+        sprawdzenia (punkt 4)
     [x] 0.25.6 BETA (2026-12-20, bez planu, PR #112): `k1_karta_sen` (RC6 + RC6p +
         RC6pp), AMD `max(gpu_busy_percent, vcn_busy_percent)`; `akt_po_probie` (stan dysku od nowa po próbie, SPRAWDZA
         do tego czasu, Ustawienia „Nowa wersja działa na próbę.”); dźwięk: pierwszy sen kodeka, kontrolki po otwarciu
@@ -241,6 +243,12 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
 przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty.
+
+0.25.7 BETA Obciążenie karty AMD, Zasoby, pasek — Zephyrus G14 i X230:
+  [ ] Zasoby → Karta graficzna na Zephyrusie: na pulpicie 0 %, z filmem na YouTube w przeglądarce z szybką grafiką
+      obciążenie stałe (np. kilka–kilkadziesiąt %), bez skoków 0 ↔ 100 % co sekundę.
+  [ ] Zasoby: wiersz pod procentem na każdej plakietce (rdzenie, pamięć, łącze, taktowanie, bateria).
+  [ ] Dolny pasek bliżej krawędzi ekranu (4 px); menu Start i zmaksymalizowane okno sesji dochodzą do niego.
 
 0.25.6 BETA Obciążenie karty, Aktualizacje po próbie, wyścigi — X230, Zephyrus G14 i IdeaPad 110-15ISK:
   [ ] Zasoby → Karta graficzna na X230: na pustym pulpicie obciążenie bliskie 0 %, nie 100 %; przy filmie w przeglądarce
