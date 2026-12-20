@@ -121,7 +121,7 @@ void aplikacja(int ster, int test)
     char program[300];
     /* 0.21.0: no --force-device-scale-factor at K1's scale — without wp_fractional_scale_v1 in our compositor Chromium
      * falls back to a buffer scale of 2 and draws into a quarter of its window (the stand, 2026-12-13) */
-    char *argv[] = { NULL, "--ozone-platform=wayland", NULL, NULL };
+    char *argv[] = { NULL, "--ozone-platform=wayland", NULL, NULL, NULL };
     int z_grafika;
     pid_t pid;
     int r;
@@ -147,6 +147,7 @@ void aplikacja(int ster, int test)
      * its own sandbox (the zone is the sandbox: a machine of its own) — and a try: no window, then again without it */
     for (z_grafika = s.grafika;; z_grafika = 0) {
         argv[2] = z_grafika ? "--disable-gpu-sandbox" : "--disable-gpu";
+        argv[3] = z_grafika ? "--ignore-gpu-blocklist" : NULL;
         s.proba = z_grafika;
         pid = sesja_uruchom(program, argv, env, SESJA_UZYTKOWNIK, -1);
         loguj("aplikacja %s uruchomiona (wersja %s%s)", a->obraz, p.wersja, z_grafika ? ", szybka grafika" : "");

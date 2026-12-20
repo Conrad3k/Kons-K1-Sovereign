@@ -66,6 +66,7 @@ static void prefy(int grafika, int filmy, int skala)
                               "user_pref(\"gfx.canvas.accelerated\", true);\n"
                               "user_pref(\"gfx.canvas.accelerated.force-enabled\", true);\n"
                               "user_pref(\"webgl.force-enabled\", true);\n"
+                              "user_pref(\"gfx.egl.prefer-gles.enabled\", true);\n"
                               "user_pref(\"widget.dmabuf.force-enabled\", true);\n"
                             : "// K1: rysuje procesor\n"
                               "user_pref(\"gfx.webrender.software\", true);\n"
@@ -73,6 +74,7 @@ static void prefy(int grafika, int filmy, int skala)
                               "user_pref(\"gfx.canvas.accelerated\", false);\n"
                               "user_pref(\"gfx.canvas.accelerated.force-enabled\", false);\n"
                               "user_pref(\"webgl.force-enabled\", false);\n"
+                              "user_pref(\"gfx.egl.prefer-gles.enabled\", false);\n"
                               "user_pref(\"widget.dmabuf.force-enabled\", false);\n";
     const char *f = filmy == 2 ? "// K1: filmy kartą AMD (0.24.0) — rozpakowuje karta (VCN) przez sterownik VA radeonsi\n"
                                  "user_pref(\"media.hardware-video-decoding.enabled\", true);\n"
@@ -112,17 +114,22 @@ void przegladarka(int ster)
                              "WAYLAND_DISPLAY=wayland-0", "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8",
                              "MOZ_CRASHREPORTER_DISABLE=1", "MOZ_DISABLE_WAYLAND_PROXY=1",
                              "GSETTINGS_BACKEND=memory", /* no D-Bus in the zone: GSettings not in dconf */
-                             NULL, NULL };               /* the slot: LIBVA_DRIVER_NAME with an AMD card */
+                             NULL, NULL, NULL, NULL };   /* optional: MOZ_WEBRENDER, MOZ_ACCELERATED, LIBVA_DRIVER_NAME */
     char *a_przegl[] = { "firefox-esr", "--no-remote", "--profile", SESJA_DOM "/profil", NULL };
     struct sesja s;
+    size_t env_n = 9;
     pid_t przegl;
     /* Firefox's own Wayland proxy (a socket of its own in XDG_RUNTIME_DIR) stays off — with it Firefox never reached the
      * compositor in the zone. */
     sesja_przygotuj(&s, ster, 0); /* its home noexec: what it downloads never runs */
     sesja_katalog(SESJA_DOM "/profil");
     int filmy = !s.grafika ? 0 : sesja_z_linii(" k1.filmy=1") ? 1 : sesja_z_linii(" k1.filmy=2") ? 2 : 0;
+    if (s.grafika) { /* reinforce user.js before profile load */
+        env_p[env_n++] = (char *)"MOZ_WEBRENDER=1";
+        env_p[env_n++] = (char *)"MOZ_ACCELERATED=1";
+    }
     if (filmy == 2) /* 0.24.0 (#68): Mesa's VA driver for the AMD card, in the slot after the list */
-        env_p[sizeof env_p / sizeof env_p[0] - 2] = (char *)"LIBVA_DRIVER_NAME=radeonsi";
+        env_p[env_n++] = (char *)"LIBVA_DRIVER_NAME=radeonsi";
     prefy(s.grafika, filmy, sesja_skala());
     sesja_kompozytor(&s);
     przegl = sesja_uruchom(PRZEGLADARKA, a_przegl, env_p, SESJA_UZYTKOWNIK, -1);

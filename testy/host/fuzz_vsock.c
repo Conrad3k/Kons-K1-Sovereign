@@ -60,7 +60,7 @@ void pomiar_gosc(const uint32_t *w) { (void)w; } /* 0.10.11 step 1: the guest's 
  * STREFA_PROCESOR, which k1_kanal_wyslij below checks like every other message */
 int gpu_lacze_karta(struct rysowanie_karta *k)
 {
-    *k = (struct rysowanie_karta){ .most = 1, .padl = 0, .zywe = 1, .utworzone = 2 };
+    *k = (struct rysowanie_karta){ .most = 1, .padl = 0, .zywe = 1, .utworzone = 2, .zgloszenia = 0 };
     return 1;
 }
 void balon_cel(uint32_t mib) { (void)mib; }

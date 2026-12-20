@@ -7,7 +7,12 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.2 — przeniesienie `0.25.1 BETA` (z `0.25.0 BETA`) do gałęzi Głównej (ADR 0090, D4); od niego nowe wersje
+Stan: 0.25.3 BETA — poprawki akceleracji GPU w strefach (AMD i Intel: `gfx.egl.prefer-gles.enabled`, `MOZ_WEBRENDER=1`,
+`MOZ_ACCELERATED=1`, bez wczesnego `gfx.webrender.software=true` w `k1.js`, `DRM_FORMAT_MOD_INVALID` i poprawne zdarzenia
+`format` v1–v3 w `kompozytor/dmabuf.c`, `K1_POSR_GOSCIE` = 16, `--ignore-gpu-blocklist` dla Discorda), naprawa okienka
+„<nazwa> rysuje procesorem” (wykrywanie Software WebRender przez `dmabuf` przy 0 zgłoszeń karty z `POSR_WYNIK.d`, powód 5
+także gdy `nadzorca` nie dał `fd 10`, trwałe `okienko_wlasne` 440×296 bez obcinania przycisku i bez zamykania kliknięciem
+obok) oraz optymalizacja/ujednolicenie dokumentacji i skilli (`CLAUDE.md`, `AGENTS.md`, `porzadki-k1`). Wcześniej 0.25.2 — przeniesienie `0.25.1 BETA` (z `0.25.0 BETA`) do gałęzi Głównej (ADR 0090, D4); od niego nowe wersje
 aplikacji ze Sklepu daje robot aplikacji. Wcześniej 0.25.1 BETA — sesja z włączoną szybką grafiką, która i tak rysuje procesorem, mówi o tym okienkiem „<nazwa> rysuje
 procesorem” z kodem powodu (pośrednik się zakończył, program nie otworzył karty, przestał z niej korzystać, ma kartę a obraz
 wypełnia sam, brak mostu przy starcie) i liczbami obrazów z karty i z pamięci (`src/strefa/rysowanie.c`, `STREFA_PROCESOR`).
@@ -62,7 +67,8 @@ tylko repozytorium Kons-K1-Sovereign (ADR 0087). Przed nią 0.19.1 — przeprowa
 opiekun projektu). Przed nią 0.19.0 — pomost: dwa źródła wydań, Discord nie znika już po restarcie z hasłem; 0.18.1 —
 dźwięk i szybka grafika na Zephyrusie; 0.18.0 — szybka grafika na kartach AMD, okienko sieci, „Nowy folder” na pulpicie;
 0.17.5 — aplikacja Muzyka (ADR 0084). Szczegóły — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.1 BETA (czy przy YouTube z szybką grafiką pojawia się okienko
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.3 BETA (akceleracja GPU w strefach AMD i Intel, okienko
+„rysuje procesorem” i Discord — Zephyrus i IdeaPad), 0.25.1 BETA (czy przy YouTube z szybką grafiką pojawia się okienko
 „rysuje procesorem” i z jakim kodem — Zephyrus), 0.25.0 BETA (karta graficzna w trybie Eco i hybrydowym, pobór mocy
 z filmem na YouTube w zmaksymalizowanym oknie, nowa wersja Discorda ze Sklepu — Zephyrus), 0.24.4 BETA (pobór mocy z otwartą przeglądarką i Discordem, filmy
 kartą AMD na YouTube — Zephyrus), 0.22.2 (powrót z 0.22.1 BETA na Główną i aktualizacja Głównej — punkt 4), 0.21.5 (hasło, ramka zaznaczenia, Notatki, karty przeglądarki), 0.21.0 (skala na każdym laptopie — lista w punkcie 4), 0.20.18 (Discord na Zephyrusie i IdeaPadzie: start, dźwięk,
@@ -76,11 +82,17 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.24.2: poprawki Bety na Zephyrusie — dźwięk, filmy, dwie karty w Zasobach (plan: docs/PLAN-0.24.2.txt)
+1. TERAZ — 0.25.3 BETA: poprawki akceleracji GPU w strefach (AMD i Intel), okienko „rysuje procesorem” i porządki
 ----------------------------------------------------------------------------------------------------------------
-    [x] krok 1 — strażnik karty dźwiękowej; pośrednik AMD bez fałszywego resetu karty; Zasoby: każda karta graficzna
+    0.25.3 BETA (2026-12-20, bez planu): wymuszenie EGL/GLES2 w Firefoksie (`gfx.egl.prefer-gles.enabled`,
+        `MOZ_WEBRENDER=1`, `MOZ_ACCELERATED=1`, usunięcie kolidującego `gfx.webrender.software=true` z `k1.js`),
+        `DRM_FORMAT_MOD_INVALID` i poprawne zdarzenia `format` v1–v3 w `kompozytor/dmabuf.c`, `K1_POSR_GOSCIE` = 16,
+        `--ignore-gpu-blocklist` dla Discorda, wykrywanie SW-WR przez `dmabuf` (0 zgłoszeń karty z `POSR_WYNIK.d`),
+        powód 5 bez `fd 10`, trwałe `okienko_wlasne` 440×296, porządki w dokumentacji i skillach — na Zephyrusie
+        i IdeaPadzie do sprawdzenia (punkt 4)
+    [x] krok 1 (0.24.2) — strażnik karty dźwiękowej; pośrednik AMD bez fałszywego resetu karty; Zasoby: każda karta graficzna
         (`ZASOBY_KARTY`, `ZASOBY_KARTA_INNA`), nazwy z libdrm i Mesy
-    [x] krok 2 — wydanie 0.24.2 BETA (2026-12-19, PR #93); na Zephyrusie do sprawdzenia: dźwięk przy starcie, filmy
+    [x] krok 2 (0.24.2) — wydanie 0.24.2 BETA (2026-12-19, PR #93); na Zephyrusie do sprawdzenia: dźwięk przy starcie, filmy
         na YouTube, Zasoby — „AMD Radeon 680M” i „AMD Radeon RX 6700S”
     0.25.1 BETA (2026-12-20, bez planu, PR #100): okienko „<nazwa> rysuje procesorem” z kodem powodu, gdy sesja z szybką
         grafiką i tak rysuje procesorem; sprzątanie Sklepu bez pustego pliku (#101) — na Zephyrusie do sprawdzenia (punkt 4)
@@ -168,7 +180,7 @@ PATCH z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 004
 
 3. NASTĘPNE WERSJE I PÓŹNIEJ (zakres wstępny — dokładny plan pisze pierwszy czat danej wersji: docs/PLAN-<wersja>.txt)
 -------------------------------------------------------------------------------------------------------------------
-Tematy kolejnych wersji MINOR ustala właściciel (po 0.24 — do ustalenia).
+Tematy kolejnych wersji MINOR ustala właściciel (po 0.25 — do ustalenia).
 
 Audyty (termin do ustalenia, przed 1.0; ADR 0075) — sprawy czekające na przegląd:
     [ ] Sklep, katalog i obrazy aplikacji, program startowy Discorda, UDP w moście, mikrofon (ADR 0064)
@@ -283,6 +295,16 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 4. TESTY NA PRAWDZIWYM SPRZĘCIE (ThinkPad X230, Lenovo IdeaPad 110-15ISK; od 0.13.5 też Lenovo Y700 i MacBook; od 0.14.8
    ASUS ROG Zephyrus G14 2022)
 -----------------------------------------------------------------------------------------------------------
+
+0.25.3 BETA Akceleracja GPU w strefach (AMD i Intel) i okienko „rysuje procesorem” — Zephyrus G14 i IdeaPad 110-15ISK:
+  [ ] Przeglądarka (YouTube 1080p, 1–2 min) z szybką grafiką: czy zniknęło okienko „rysuje procesorem” i czy spadło
+      użycie CPU oraz pobór mocy (porównanie z sesją bez szybkiej grafiki); w raporcie (Ustawienia → Informacje)
+      wiersze K1-POSREDNIK „praca karty” oraz K1-STREFA „pomiar strefy”.
+  [ ] Jeśli okienko „<nazwa> rysuje procesorem” się pojawi: sprawdzić czy cały tekst i przycisk „Rozumiem” są
+      widoczne, czy kliknięcie obok nie gubi okienka (wraca aż do „Rozumiem”), oraz zanotować kod powodu (w tym 5,
+      jeśli nadzorca nie podał mostu, albo 4 z liczbą zgłoszeń karty przy Software WebRender przez dmabuf).
+  [ ] Discord z szybką grafiką (`--ignore-gpu-blocklist`): start, okno bez awarii, dźwięk, rozmowa; w razie problemów
+      wynik na stanowisku (`scripts/stanowisko.sh`) przed przeniesieniem Bety do `main`.
 
 0.25.1 BETA Rysowanie procesorem mimo szybkiej grafiki — Zephyrus G14, sesja przeglądarki z szybką grafiką:
   [ ] YouTube 1080p przez kilka minut: pojawiło się okienko „<nazwa> rysuje procesorem”? Jeśli tak — kod powodu i liczby

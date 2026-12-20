@@ -718,7 +718,7 @@ enum k1_komunikat_typ {
                                     * (c..e: UMIE only; else 0). With K1_POSR_RODZINA_AMDGPU POSR_AMD follows at once. */
     K1_KOM_POSR_WYNIK = 214,       /* obiekt=as the request, a=the request's type (POSR_OKNO..POSR_ZWOLNIJ, GOSC_KONIEC), b=0
                                     * or K1_POSR_BLAD_*, c=PROSBY: the requests done 0..K1_POSR_PROSBY_BAJTY/16 (else 0),
-                                    * d=e=0 */
+                                    * d=PROSBY: draw submissions executed 0..K1_POSR_PROSBY_BAJTY/16 (else 0), e=0 */
     K1_KOM_POSR_DMABUF = 215,      /* obiekt=res_id, a=K1_POSR_MAPA_*, b,c=the size (k1_kom_u64), d=e=0; + 1 fd: the buffer
                                     * (dma-buf: the VMM maps it into the guest — never executable) */
     K1_KOM_POSR_PLOT_GOTOWY = 216, /* obiekt=the timeline, a,b=the fence's number, c=the guest context, d=e=0 */

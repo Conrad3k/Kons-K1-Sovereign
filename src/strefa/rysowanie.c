@@ -13,9 +13,12 @@
 #include "rysowanie.h"
 #include "k1_komunikat.h"
 
-static int rysuje_procesorem(uint32_t karty, uint32_t pamieci)
+static int rysuje_procesorem(uint32_t karty, uint32_t pamieci, int most, uint32_t delta_zgloszen)
 {
-    return pamieci >= RYSOWANIE_PAMIECI_MIN && (uint64_t)karty * 4u < pamieci;
+    if (pamieci >= RYSOWANIE_PAMIECI_MIN && (uint64_t)karty * 4u < pamieci)
+        return 1;
+    /* SW WebRender with widget.dmabuf.force-enabled still submits dmabufs, but sends zero GPU draw batches. */
+    return most && (uint64_t)karty + pamieci >= RYSOWANIE_PAMIECI_MIN && delta_zgloszen == 0;
 }
 
 static int powod(const struct rysowanie_karta *k)
@@ -33,10 +36,16 @@ static int powod(const struct rysowanie_karta *k)
 
 int rysowanie_ocen(struct rysowanie *r, uint32_t karty, uint32_t pamieci, const struct rysowanie_karta *k)
 {
+    uint32_t delta = k->zgloszenia - r->poprz_zgloszenia;
+    uint64_t razem = (uint64_t)karty + pamieci;
+    r->poprz_zgloszenia = k->zgloszenia;
     if (r->zgloszone)
         return 0;
-    if (!rysuje_procesorem(karty, pamieci)) {
-        r->pod_rzad = 0;
+    if (!rysuje_procesorem(karty, pamieci, k->most, delta)) {
+        if (razem >= RYSOWANIE_CICHO_MIN && delta > 0)
+            r->pod_rzad = 0; /* only actual GPU drawing clears the streak; quiet pages keep it */
+        else if (razem >= RYSOWANIE_PAMIECI_MIN)
+            r->pod_rzad = 0;
         return 0;
     }
     if (++r->pod_rzad < RYSOWANIE_RAZ_ZA_RAZEM)

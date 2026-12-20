@@ -110,6 +110,7 @@ void rysuj_okienko_paska(void);
 void odbierz_od_nadzorcy(void); /* fd 5: battery, session, network, zones, updates from nadzorca */
 void strefa_stan(const struct k1_komunikat *m); /* fd 5 (0.10.0): a zone did not start — the window that says why */
 void strefa_procesor(const struct k1_komunikat *m); /* fd 5 (0.25.1): a session draws with the processor — and why */
+void strefa_procesor_okresowe(void);                /* every loop: restores the CPU-drawing dialog until dismissed */
 /* sklep.c (0.14.0 step 2a): the applications from the Sklep — SKLEP_STAN from fd 5 */
 void sklep_stan(const struct k1_komunikat *m);
 int sklep_w_menu(int nr); /* 1: zone nr's Start-menu line shows (a zone of the release; an installed application) */

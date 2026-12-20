@@ -220,13 +220,20 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
         zdarzenia_start(nr);
         procesor_zgloszony[nr] = 0;
         if (fd[0] >= 0 && fd[4] >= 0 && uruchom(u, &p, fd, n) > 0 &&
-            (strefa_pamiec_start(nr, granica, z->pamiec_mib, !z_testu || tryb == K1_STREFA_TRYB_ROZDZIELACZ), 1))
+            (strefa_pamiec_start(nr, granica, z->pamiec_mib, !z_testu || tryb == K1_STREFA_TRYB_ROZDZIELACZ), 1)) {
             k1_log(TAG, "strefa %d (%s): pid %d, uid %d, pamięć %u MiB na start, granica %u MiB, procesory %u, %s%s%s%s", nr,
                    z->tytul, (int)u->pid, z->uid, z->pamiec_mib, granica, z->procesory,
                    d > 0 ? "pamięta (dysk w skarbcu)" : "zapomina po zamknięciu", grafika ? ", szybka grafika" : "",
                    strefa_mikrofon[nr] ? ", mikrofon" : "", tryb ? ", gość testowy" : "");
-        else
+            if (!z_testu && z->okno && sesja_grafika(nr) && !grafika) {
+                struct k1_komunikat bez = k1_komunikat_nowy(K1_KOM_STREFA_PROCESOR, 0, K1_STREFA_PROC_BEZ_MOSTU, 0, 0, 0, 0);
+                k1_log(TAG, "strefa %d: szybka grafika włączona, ale brak mostu przy starcie (%s)", nr,
+                       posrednik_karta_umie() ? "nie uruchomiono pośrednika" : "karta niegotowa albo nie obsługuje");
+                strefa_procesor(nr, &bez);
+            }
+        } else {
             k1_log(TAG, "strefa %d: uruchomienie nieudane", nr), strefa_kanal_koniec(nr), posrednik_strefa_koniec(nr);
+        }
     } else {
         zglos(nr, powod);
     }
