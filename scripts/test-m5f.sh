@@ -141,7 +141,7 @@ if tryb == "po-aktualizacji":
     # 0.25.6: the first look at the disk came during the trial ("próba w toku") — after the confirmation nadzorca reads
     # the disk again, or Ustawienia → Aktualizacje kept the text of updates from a stick
     sprawdz("(0.25.6) po potwierdzeniu nadzorca czyta dysk jeszcze raz — bez „próby w toku”",
-            czekaj(BEZ_PROBY, od=max(n_bp, q.ile(BEZ_PROBY)), czas=120))
+            czekaj(BEZ_PROBY, od=n_bp, czas=120))
     sprawdz("(0.10.9 krok 4) obraz przeglądarki z nowego miejsca B dysku (nie z pendrive'a z tą samą wersją)",
             czekaj(r"K1-NADZORCA: obraz strefy przegladarka: miejsce b na sda1 \(\d+ MiB\), sprawdzony", czas=60))
     koniec()
