@@ -22,27 +22,40 @@
 #include "strefa.h"
 
 #define POWIADOMIENIA_MAKS (URZ_LICZBA * MMIO_KOLEJKI_MAKS)
-#define CZEKAJ_MS 250 /* the thread looks at mz.koniec at least this often */
 
 static struct {
     int fd;
     int urz, kolejka;
 } pw[POWIADOMIENIA_MAKS];
 static int n_pw;
+static int koniec_fd = -1;
 static pthread_t watek;
 static unsigned long obsluzone;
 
+void powiadomienia_obudz(void)
+{
+    uint64_t jeden = 1;
+    if (koniec_fd >= 0 && write(koniec_fd, &jeden, sizeof jeden) < 0)
+        mz.nieznane++;
+}
+
 static void *petla(void *arg)
 {
-    struct pollfd p[POWIADOMIENIA_MAKS];
+    struct pollfd p[POWIADOMIENIA_MAKS + 1];
     (void)arg;
     for (int i = 0; i < n_pw; i++)
         p[i] = (struct pollfd){ pw[i].fd, POLLIN, 0 };
+    p[n_pw] = (struct pollfd){ koniec_fd, POLLIN, 0 };
     while (!mz.koniec) {
-        int r = poll(p, (nfds_t)n_pw, CZEKAJ_MS);
+        int r = poll(p, (nfds_t)(n_pw + 1), -1);
         if (r < 0 && errno != EINTR) {
             koniec("powiadomienia: poll nieudane");
             break;
+        }
+        if (r > 0 && (p[n_pw].revents & POLLIN)) {
+            uint64_t v;
+            if (read(koniec_fd, &v, sizeof v) < 0)
+                mz.nieznane++;
         }
         for (int i = 0; r > 0 && i < n_pw; i++) {
             const char *powod = NULL;
@@ -61,6 +74,11 @@ static void *petla(void *arg)
 
 int powiadomienia_start(void)
 {
+    koniec_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (koniec_fd < 0) {
+        k1_log(TAG, "powiadomienia: eventfd: %s", strerror(errno));
+        return -1;
+    }
     for (int i = 0; i < URZ_LICZBA; i++)
         for (int k = 0; k < mz.urz[i].ops->n_kolejek && k < MMIO_KOLEJKI_MAKS; k++) {
             struct kvm_ioeventfd e = { 0 };

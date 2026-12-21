@@ -110,7 +110,8 @@ i tak na niego czeka) — dawniej kończył się. amdgpu: płot wyjścia to sync
 oś, zrobiony przy pierwszej paczce i zniszczony z kontekstem gościa (ADR 0088; jądro podmienia jego płot przy każdej
 paczce, sync_file bierze płot z tej chwili). Gdy syncobja nie da się wydać jako sync_file (brak deskryptora),
 pośrednik czeka na paczkę na miejscu (`SYNCOBJ_WAIT`), żeby jej płot nie przyszedł za wcześnie. Gdy płot się skończy, pośrednik pyta kartę, czy kontekst tej paczki był winny resetu
-(`GET_RESET_STATS`: `batch_active`); i915 przy zawieszeniu resetuje sam silnik, oznacza winny kontekst i go blokuje
+(`GET_RESET_STATS`: `batch_active`, amdgpu: `QUERY_STATE2` `GUILTY`) — przy normalnym zakończeniu płotu najwyżej raz na sekundę
+na kontekst gościa, a przy błędach płotu natychmiast; i915 przy zawieszeniu resetuje sam silnik, oznacza winny kontekst i go blokuje
 (`gt/intel_reset.c`), więc następna paczka dostaje `EIO`. Jedno i drugie = **zawieszenie**: bit kontekstu w
 `banned_ctx_mask` pamięci wspólnej, pośrednik kończy się kodem `K1_POSR_KONIEC_ZAWIESZENIE` (3), nadzorca loguje powód
 „kontekst strefy zawiesił kartę — koniec szybkiej grafiki tej strefy”. Obrazu ekranu reset silnika nie dotyka (S39 —
@@ -144,7 +145,7 @@ pytaniu dekodera filmów — nigdy oba naraz). Po 10 s bez odpowiedzi sesja otwi
 (bufory wracają do karty z zamknięciem węzła render).
 
 **Konteksty gościa** (krok 6): każdy proces strefy, który otworzy kartę (Firefox: test GL przy starcie, proces GPU; Mesa:
-jeden kontekst virtio-gpu na otwarcie), to po stronie gościa osobny kontekst — VMM numeruje je 1…`K1_POSR_GOSCIE` (8).
+jeden kontekst virtio-gpu na otwarcie), to po stronie gościa osobny kontekst — VMM numeruje je 1…`K1_POSR_GOSCIE` (16).
 Każdy ma swoją pamięć wspólną mostu (`POSR_WSPOLNA` obiekt = kontekst gościa), swoje numery blobów (każdy proces liczy od 1),
 swoje osie płotów; strumień próśb mówi, którego jest (`POSR_PROSBY` obiekt). Konteksty i przestrzenie adresów karty
 pamiętają, który kontekst gościa je utworzył; `POSR_GOSC_KONIEC` (proces zamknął kartę) niszczy je, zamyka jego bufory
@@ -156,8 +157,7 @@ je jądro gościa dla całego urządzenia) — zostają do `POSR_ZWOLNIJ`.
 2. Klient → pośrednik: `POSR_OKNO` + memfd dokładnie `K1_POSR_OKNO` (1 MiB) i dla każdego kontekstu gościa
    `POSR_WSPOLNA` + memfd pamięci wspólnej mostu (jego blob 0, 4 KiB…1 MiB) — wszystkie z pieczęciami „bez zmniejszania
    i powiększania”.
-3. `POSR_PROSBY` (kontekst gościa, długość strumienia w oknie) → `POSR_WYNIK` (c = ile zrobiono); odpowiedzi w pamięci
-   wspólnej tego kontekstu.
+3. `POSR_PROSBY` (kontekst gościa, długość strumienia w oknie; opcjonalnie sklejony płot w `b, c, d`) → `POSR_WYNIK` (c = ile zrobiono) i przy sklejonym płocie `POSR_PLOT_GOTOWY` po jego zakończeniu; odpowiedzi w pamięci wspólnej tego kontekstu.
 4. `POSR_BLOB`, `POSR_BUFOR` (→ `POSR_DMABUF` + dma-buf), `POSR_ZWOLNIJ`, `POSR_PLOT` (→ `POSR_PLOT_GOTOWY`),
    `POSR_GOSC_KONIEC`.
 Komunikat, który nie przejdzie sprawdzenia, jest odrzucany bez odpowiedzi (liczony w logu, najwyżej linia na 100).
@@ -166,8 +166,8 @@ Komunikat, który nie przejdzie sprawdzenia, jest odrzucany bez odpowiedzi (licz
 | Typ | Kierunek | Pola |
 |---|---|---|
 | `POSR_OKNO` | klient → posrednik | wszystko 0; + memfd okna |
-| `POSR_WSPOLNA` | klient → posrednik | obiekt = kontekst gościa 1…8 (krok 6), a = rozmiar 4096…1 MiB (wielokrotność 4096); + memfd pamięci wspólnej |
-| `POSR_PROSBY` | klient → posrednik | obiekt = kontekst gościa, a = długość strumienia 16 B…1 MiB (wielokrotność 4) |
+| `POSR_WSPOLNA` | klient → posrednik | obiekt = kontekst gościa 1…16, a = rozmiar 4096…1 MiB (wielokrotność 4096); + memfd pamięci wspólnej |
+| `POSR_PROSBY` | klient → posrednik | obiekt = kontekst gościa, a = długość strumienia 16 B…1 MiB (wielokrotność 4), b = 0 (bez płotu, c…e = 0) albo 1 + oś płotu (1…65) z c, d = numer płotu i e = 0 (sklejony płot — rejestrowany zaraz po `POSR_WYNIK`) |
 | `POSR_BLOB` | klient → posrednik | obiekt = zasób 1…16383, a = blob ≥ 1 (numer kontekstu gościa d), b, c = rozmiar 1 B…512 MiB, d = kontekst gościa |
 | `POSR_BUFOR` | klient → posrednik | obiekt = zasób |
 | `POSR_ZWOLNIJ` | klient → posrednik | obiekt = zasób |
@@ -187,14 +187,15 @@ swoją rodzinę po nazwie sterownika (`DRM_IOCTL_VERSION`); `struct rodzina` (`p
 nagłówka pamięci wspólnej (i915 16 B, amdgpu 88 B), sprawdzenie i wykonanie próśb, koniec kontekstu gościa, zwolnienie
 zasobu, winny kontekst, zawieszenie. Okno, pamięć wspólna, tabela buforów, dma-bufy i płoty są wspólne.
 
-**Która karta.** Nadzorca (`karta.c`, czysta reguła `k1_karta_grafiki`) bierze kartę ze znanej rodziny: silniejszą
-(amdgpu przed i915), potem z większą własną pamięcią (`mem_info_vram_total` — Radeon osobny przed Radeonem procesora),
-potem niższy numer. Zephyrus: RX 6700S.
+**Która karta.** Nadzorca (`karta.c`, czysta reguła `k1_karta_grafiki`) bierze kartę ze znanej rodziny: najpierw kartę
+ekranu, potem silniejszą (amdgpu przed i915), potem z większą własną pamięcią, potem niższy numer.
 
 **Izolacja.** amdgpu daje każdemu otwarciu węzła render osobną przestrzeń adresów karty (VM), a radeonsi sam wybiera
-adresy buforów — więc pośrednik strefy dostaje węzeł 9 razy: fd 4 (bufory, z których robi dma-bufy) i fd 5–12 — po
-jednym na kontekst gościa. Bufor powstaje w pliku kontekstu gościa (`GEM_CREATE`), przechodzi do fd 4 (PRIME) i tam żyje;
-uchwyty w plikach kontekstów gości powstają na żądanie (mapowanie, paczka). Bez tych plików — `K1_POSR_NIE_PLIKI`.
+adresy buforów — więc pośrednik strefy dostaje węzeł 17 razy: fd 4 (plik domowy) i fd 5–20 — po jednym na każdy z 16
+kontekstów gościa. Bufor powstaje w pliku kontekstu gościa (`GEM_CREATE`) i zostaje bezpośrednio w tym pliku (`o->gdzie = g`),
+bez eksportu i importu PRIME przy tworzeniu; przechodzi do pliku domowego fd 4 dopiero wtedy, gdy użyje go inny kontekst
+gościa albo kontekst twórcy zamknie kartę (zasób żyje dalej do `POSR_ZWOLNIJ`). Eksport dma-bufa (`POSR_BUFOR`) i zamknięcie
+(`POSR_ZWOLNIJ`) korzystają bezpośrednio z pliku wskazywanego przez `o->gdzie`. Bez tych plików — `K1_POSR_NIE_PLIKI`.
 Warunki startu: amdgpu 3.40 lub nowszy, `ACCEL_WORKING`, `DEV_INFO`.
 
 **Prośby (`k1_posr_amd.h`, układ bajt w bajt z virglrenderera 1.3.0 `amdgpu_virtio_proto.h` = Mesa 26.2.6):**

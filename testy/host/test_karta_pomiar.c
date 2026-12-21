@@ -168,9 +168,43 @@ static void t_praca(void)
     EXPECT(p1.n == K1_KARTA_KLIENCI);
 }
 
+/* 0.25.10 (#45): runtime PM status of a GPU — Zasoby skips reading sysfs clocks/sensors of a sleeping dGPU so it
+ * does not wake it every second. */
+static void t_uspiona(void)
+{
+    int fd;
+    char s[160];
+    snprintf(kat, sizeof kat, "/tmp/k1-karta-pm-XXXXXX");
+    if (mkdtemp(kat) == NULL) {
+        EXPECT(0);
+        return;
+    }
+    fd = open(kat, O_RDONLY | O_DIRECTORY);
+    EXPECT(k1_karta_uspiona(-1) == 0);
+    EXPECT(k1_karta_uspiona(fd) == 0); /* missing device/power/runtime_status */
+    katalog("device"), katalog("device/power");
+    plik("device/power/runtime_status", "active\n");
+    EXPECT(k1_karta_uspiona(fd) == 0);
+    plik("device/power/runtime_status", "suspending\n");
+    EXPECT(k1_karta_uspiona(fd) == 0);
+    plik("device/power/runtime_status", "suspended\n");
+    EXPECT(k1_karta_uspiona(fd) == 1);
+    plik("device/power/runtime_status", "suspended");
+    EXPECT(k1_karta_uspiona(fd) == 1);
+    close(fd);
+    snprintf(s, sizeof s, "%s/device/power/runtime_status", kat);
+    unlink(s);
+    snprintf(s, sizeof s, "%s/device/power", kat);
+    EXPECT(rmdir(s) == 0);
+    snprintf(s, sizeof s, "%s/device", kat);
+    EXPECT(rmdir(s) == 0);
+    EXPECT(rmdir(kat) == 0);
+}
+
 int main(void)
 {
     t_pliki();
+    t_uspiona();
     t_amd();
     t_praca();
     /* busy: 1 s, asleep 250 ms → 75 %; asleep the whole time → 0; never asleep → 100 % */

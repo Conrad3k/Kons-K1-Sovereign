@@ -11,13 +11,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/signalfd.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "gosc.h"
 
-#define LICZNIKI_S 5
+#define PILNUJ_PIERWSZY_MS 2000u
+#define PILNUJ_MS 5000u
 #define ZAMYKANIE_RESZTA_MS 5000 /* after SIGTERM: the end */
 
 static void do_vmm(int ster, const char *l)
@@ -51,12 +53,13 @@ static void kto(int ster, int program, int st, int regula)
 struct petla {
     struct sesja *s;
     pid_t glowny;
-    int koniec, regula, krok; /* koniec 2: the program out of time */
+    int koniec, regula; /* koniec 2: the program out of time */
     unsigned long zabite, zabite_od;
     int zamyka, sygnal, ster_zamykania; /* ster_zamykania: where to say how closing went (-1: nowhere) */
     uint64_t zamyka_od;                 /* ms (CLOCK_MONOTONIC) */
     int okno;                           /* 0.20.17: the compositor said "okno" (the program's first window) */
     uint64_t od;                        /* ms: the loop's start */
+    uint64_t nast_pilnuj;               /* ms: next periodic OOM / memory counters check */
 };
 
 static void sprzataj(struct petla *p, int ster)
@@ -81,8 +84,8 @@ static void sprzataj(struct petla *p, int ster)
         }
 }
 
-/* Once a second: the program's other processes go first, and the VMM hears of every page killed for memory; every
- * LICZNIKI_S seconds the counters (0.10.1 step 1). */
+/* Every PILNUJ_MS: the program's other processes go first, the VMM hears of any page killed for memory, and memory
+ * counters go to the VMM (0.10.1 step 1). Driven by CLOCK_MONOTONIC (never by poll wake-ups from frame notifications). */
 static void pilnuj(struct petla *p, int ster)
 {
     unsigned long z = pamiec_zabite();
@@ -90,8 +93,7 @@ static void pilnuj(struct petla *p, int ster)
     if (z > p->zabite)
         do_vmm(ster, "pamiec strona\n");
     p->zabite = z;
-    if ((p->krok / 5) % LICZNIKI_S == 0)
-        pamiec_liczniki(ster);
+    pamiec_liczniki(ster);
 }
 
 /* A line of the compositor on its pipe: "okno" — its first window (0.10.0 step 3, S30): "etap okno" to the VMM;
@@ -204,20 +206,54 @@ static void zamykanie_koniec(const struct petla *p)
                                                                                  : "zamykanie gotowe\n");
 }
 
+static void skroc_termin(int *czas, uint64_t teraz, uint64_t cel)
+{
+    int ms = cel <= teraz ? 0 : (cel - teraz > 60000u ? 60000 : (int)(cel - teraz));
+    if (*czas < 0 || ms < *czas)
+        *czas = ms;
+}
+
+static int czekaj_ms(const struct petla *p, int zamknij_okna_ms, int sfd)
+{
+    uint64_t t = teraz_ms();
+    int czas = sfd < 0 ? 200 : -1;
+    if (!p->zamyka)
+        skroc_termin(&czas, t, p->nast_pilnuj);
+    else {
+        uint64_t k1 = p->zamyka_od + (uint64_t)zamknij_okna_ms + 1u;
+        uint64_t k2 = k1 + ZAMYKANIE_RESZTA_MS;
+        skroc_termin(&czas, t, p->sygnal ? k2 : k1);
+    }
+    if (p->s->proba && !p->okno && !p->zamyka && p->od != 0)
+        skroc_termin(&czas, t, p->od + SESJA_PROBA_MS);
+    return czas;
+}
+
 void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
 {
-    struct petla p = { s, glowny, 0, 0, 0, pamiec_zabite(), 0, 0, 0, -1, 0, 0, teraz_ms() };
+    uint64_t start = teraz_ms();
+    struct petla p = { s, glowny, 0, 0, pamiec_zabite(), 0, 0, 0, -1, 0, 0, start, start + PILNUJ_PIERWSZY_MS };
+    sigset_t maska, stara;
+    int sfd;
     p.zabite_od = p.zabite;
     s->bez_okna = 0;
     pamiec_chron(glowny);
+    sigemptyset(&maska);
+    sigaddset(&maska, SIGCHLD);
+    sigprocmask(SIG_BLOCK, &maska, &stara);
+    sfd = signalfd(-1, &maska, SFD_CLOEXEC | SFD_NONBLOCK);
+    sprzataj(&p, s->ster);
     while (!p.koniec) {
-        struct pollfd f[2] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 } }; /* negative fds: ignored */
-        int r = poll(f, 2, 200), ster = p.zamyka ? -1 : s->ster;
-        if (f[1].revents & (POLLIN | POLLHUP))
+        struct pollfd f[3] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 }, { sfd, POLLIN, 0 } };
+        int r = poll(f, 3, czekaj_ms(&p, zamknij_okna_ms, sfd)), ster = p.zamyka ? -1 : s->ster;
+        if (r > 0 && (f[1].revents & (POLLIN | POLLHUP)))
             od_kompozytora(&p, ster);
-        sprzataj(&p, ster);
-        if (++p.krok % 5 == 0 && !p.koniec)
-            pilnuj(&p, ster);
+        if (sfd < 0 || (r > 0 && (f[2].revents & POLLIN))) {
+            struct signalfd_siginfo si;
+            while (sfd >= 0 && read(sfd, &si, sizeof si) == (ssize_t)sizeof si)
+                ;
+            sprzataj(&p, ster);
+        }
         if (r > 0 && (f[0].revents & (POLLIN | POLLHUP)) && !p.zamyka) {
             char b[512]; /* 0.20.17: "pokazany" comes with each frame — more than one line per read */
             ssize_t n = read(s->ster, b, sizeof b - 1);
@@ -230,6 +266,10 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
             if (n <= 0 || strstr(b, "zamknij") != NULL)
                 zamykanie_start(&p, n > 0);
         }
+        if (!p.koniec && !p.zamyka && teraz_ms() >= p.nast_pilnuj) {
+            pilnuj(&p, ster);
+            p.nast_pilnuj = teraz_ms() + PILNUJ_MS;
+        }
         zamykanie_krok(&p, zamknij_okna_ms);
         if (s->proba && !p.okno && !p.zamyka && !p.koniec && teraz_ms() - p.od >= SESJA_PROBA_MS && p.od != 0) {
             loguj("program sesji bez okna po %d s — próba z szybką grafiką kończona", SESJA_PROBA_MS / 1000);
@@ -237,5 +277,8 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
             p.od = 0; /* once */
         }
     }
+    if (sfd >= 0)
+        close(sfd);
+    sigprocmask(SIG_SETMASK, &stara, NULL);
     zamykanie_koniec(&p);
 }

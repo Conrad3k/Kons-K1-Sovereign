@@ -141,12 +141,14 @@ static void koniec_goscia(struct most *m, uint32_t g)
         m->l->gosc_koniec(m->l->ja, g);
 }
 
-/* SUBMIT_3D: the stream into the window, the broker does it; with a fence the reply waits for it. */
+/* SUBMIT_3D: the stream into the window, the broker does it; with a fence the reply waits for it (coalesced into the
+ * same POSR_PROSBY message to avoid a second socket send per submit). */
 static int zglos(struct most *m, const uint8_t *p, uint64_t n, uint8_t *odp, uint32_t *dl, struct most_czeka *c,
                  const char **powod)
 {
     STRUKTURA(struct virtio_gpu_cmd_submit, s)
     uint32_t g = gosc(m, s.hdr.ctx_id), k = most_filmy_kontekst(m, s.hdr.ctx_id);
+    int ma_plot = (s.hdr.flags & VIRTIO_GPU_FLAG_FENCE) != 0;
     int r;
     if (n - sizeof s < s.size) {
         *powod = "virtio-gpu: strumień SUBMIT_3D dłuższy niż polecenie";
@@ -161,23 +163,22 @@ static int zglos(struct most *m, const uint8_t *p, uint64_t n, uint8_t *odp, uin
         *dl = blad(m, odp, g == 0 ? VIRTIO_GPU_RESP_ERR_INVALID_CONTEXT_ID : VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
         return 0;
     }
+    if (ma_plot) {
+        c->gosc = g;
+        c->pierscien = (s.hdr.flags & VIRTIO_GPU_FLAG_INFO_RING_IDX) ? s.hdr.ring_idx : 0;
+        c->plot = s.hdr.fence_id;
+        if (c->pierscien >= K1_POSR_PIERSCIENIE) {
+            *dl = blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
+            return 0;
+        }
+    }
     memcpy(m->l->okno, p + sizeof s, s.size);
-    r = m->l->prosby(m->l->ja, g, s.size);
+    r = m->l->prosby(m->l->ja, g, s.size, ma_plot ? c : NULL);
     if (r == MOST_PADL)
         most_padl(m);
     *dl = r == 0 ? (naglowek(odp, VIRTIO_GPU_RESP_OK_NODATA), (uint32_t)sizeof(struct virtio_gpu_ctrl_hdr))
                  : blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
-    if (!(s.hdr.flags & VIRTIO_GPU_FLAG_FENCE) || m->padl)
-        return 0;
-    c->gosc = g;
-    c->pierscien = (s.hdr.flags & VIRTIO_GPU_FLAG_INFO_RING_IDX) ? s.hdr.ring_idx : 0;
-    c->plot = s.hdr.fence_id;
-    if (c->pierscien >= K1_POSR_PIERSCIENIE) {
-        *dl = blad(m, odp, VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
-        return 0;
-    }
-    m->l->plot(m->l->ja, g, c->pierscien, c->plot);
-    return 1;
+    return ma_plot && !m->padl ? 1 : 0;
 }
 
 /* RESOURCE_CREATE_BLOB: only the card's memory of a guest context (HOST3D), no pages of the guest; blob 0 is the

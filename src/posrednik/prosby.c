@@ -415,10 +415,14 @@ const struct rodzina rodzina_i915 = { "i915", sizeof(struct k1_posr_wspolna), k1
 void posr_gosc_koniec(uint32_t g)
 {
     uint32_t u;
+    uint8_t gdzie = 0;
     rodzina->gosc_koniec(g);
-    while ((u = k1_posr_ob_usun_czekajacy(&obiekty, g)) != 0) {
+    while ((u = k1_posr_ob_usun_czekajacy_w(&obiekty, g, &gdzie)) != 0) {
         struct drm_gem_close z = { .handle = u };
-        silnik->ioctl(DRM_IOCTL_GEM_CLOSE, &z);
+        if (gdzie != 0)
+            karta_ioctl_fd(FD_KARTA_GOSCIA(gdzie), DRM_IOCTL_GEM_CLOSE, &z);
+        else
+            silnik->ioctl(DRM_IOCTL_GEM_CLOSE, &z);
     }
 }
 

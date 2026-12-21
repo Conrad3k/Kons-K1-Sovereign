@@ -42,7 +42,7 @@ static void udostepnij(uint16_t glowa, uint16_t idx, uint16_t rozmiar)
 
 static struct virtq kolejka(uint16_t rozmiar)
 {
-    struct virtq q = { rozmiar, 1, DESC, AVAIL, USED, 0, 0 };
+    struct virtq q = { .rozmiar = rozmiar, .gotowa = 1, .desc = DESC, .avail = AVAIL, .used = USED };
     memset(pam, 0, sizeof pam);
     return q;
 }
@@ -158,7 +158,7 @@ static void t_wrogie(void)
 
 static void t_sprawdz(void)
 {
-    struct virtq q = { 8, 0, DESC, AVAIL, USED, 0, 0 };
+    struct virtq q = { .rozmiar = 8, .desc = DESC, .avail = AVAIL, .used = USED };
     EXPECT(vq_sprawdz(&q, &m) == NULL);
     q.rozmiar = 0;
     EXPECT(vq_sprawdz(&q, &m) != NULL);
@@ -335,6 +335,30 @@ static void t_transport(void)
     pisz(&u, VIRTIO_MMIO_QUEUE_NUM, 1000); /* above the maximum: 0, refused at ready */
     pisz(&u, VIRTIO_MMIO_QUEUE_DESC_LOW, DESC);
     EXPECT(pisz(&u, VIRTIO_MMIO_QUEUE_READY, 1) == -1);
+    /* 0.25.10: device with deeper queue (VQ_GPU_MAKS = 512) accepts 512 slots, still rejects chains > VQ_MAKS */
+    {
+        struct mmio_ops duze = ops;
+        struct mmio_urz g;
+        struct vq_lancuch l;
+        duze.kolejka_maks = VQ_GPU_MAKS;
+        memset(pam, 0, sizeof pam);
+        mmio_start(&g, &duze, NULL, &m, przerwij);
+        pisz(&g, VIRTIO_MMIO_QUEUE_SEL, 0);
+        EXPECT(czytaj(&g, VIRTIO_MMIO_QUEUE_NUM_MAX) == VQ_GPU_MAKS);
+        pisz(&g, VIRTIO_MMIO_QUEUE_NUM, VQ_GPU_MAKS);
+        pisz(&g, VIRTIO_MMIO_QUEUE_DESC_LOW, 0x1000);
+        pisz(&g, VIRTIO_MMIO_QUEUE_AVAIL_LOW, 0x4000);
+        pisz(&g, VIRTIO_MMIO_QUEUE_USED_LOW, 0x5000);
+        EXPECT(pisz(&g, VIRTIO_MMIO_QUEUE_READY, 1) == 0 && g.q[0].rozmiar == VQ_GPU_MAKS);
+        for (int i = 0; i <= VQ_MAKS; i++)
+            opis(i, 0x8000, 16, i < VQ_MAKS ? VRING_DESC_F_NEXT : 0, (uint16_t)(i + 1));
+        {
+            uint16_t glowa = 0, idx = 1;
+            memcpy(pam + 0x4000 + 4, &glowa, 2);
+            memcpy(pam + 0x4000 + 2, &idx, 2);
+        }
+        EXPECT(vq_wez(&g.q[0], &m, &l, &p) == -1 && p != NULL);
+    }
 }
 
 /* 0.10.1 step 1: the guest's lines with numbers on the control channel (linia.c) — only the exact form passes */

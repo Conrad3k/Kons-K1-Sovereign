@@ -44,6 +44,10 @@ int k1_karta_sen(int katalog, uint64_t *v);
  * device/gpu_busy_percent (0..100). */
 int k1_karta_amd_takt(const char *tekst, uint64_t *akt, uint64_t *najw);
 
+/* 1 when the card's PCI device is currently runtime-suspended (device/power/runtime_status == "suspended"), else 0.
+ * Checked before reading amdgpu hwmon/DPM sysfs files so Zasoby never wakes a sleeping secondary dGPU (BOCO). */
+int k1_karta_uspiona(int katalog);
+
 /* 0.25.7 (the owner 2026-12-20: on AMD Zasoby jumped between 100 % and 0 %): how busy an amdgpu card is from the time
  * it worked on K1's requests — the kernel's count per open file of the card (fdinfo, drm-usage-stats: "drm-engine-<part>:
  * <n> ns", summed over all the time the file is open). gpu_busy_percent is one look of the card's firmware at an instant:

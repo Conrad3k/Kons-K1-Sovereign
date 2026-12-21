@@ -18,6 +18,7 @@
 #include "nadzorca.h"
 
 static double nastepny_raport; /* the next Zasoby report (each second while Zasoby runs) */
+static double nastepne_skanowanie, nastepna_bateria; /* periodic device scan and battery read deadlines */
 
 /* Signals through a signalfd, /dev/null for the services, cgroups; then the system services, the test
  * program (test image) and kernel events. Returns the signalfd. */
@@ -48,6 +49,8 @@ static int przygotuj(void)
     tpm_start(); /* 0.13.0 step 2: before skarbiec (an older K1 does not open the data) */
     k1_log_kopia = logi_zapamietaj; /* 0.13.0 step 3: the last lines for the rescue mode's report */
     ratunek_sprawdz(); /* 0.13.0 step 3: the rescue mode — only ekran, wejscie and the rescue screen */
+    if (!tryb_ratunkowy)
+        energia_start(); /* 0.25.10 (#45): runtime PM ("auto") for safe PCI controllers */
     for (i = 0; i < N_USLUG; i++) /* PRZY_STARCIE in k1_uslugi.h; applications start on request of gui */
         if (uslugi[i].kiedy == START_PRZY_STARCIE && !uslugi[i].wylaczona)
             start(&uslugi[i]);
@@ -104,7 +107,6 @@ static int sygnaly(int sfd)
 /* After every wake-up: due restarts, device changes, battery, Zasoby, the A/B boot check. */
 static void okresowe(void)
 {
-    static double nastepne_skanowanie, nastepna_bateria;
     double t = k1_teraz();
     size_t i;
     for (i = 0; i < N_USLUG; i++)
@@ -163,6 +165,35 @@ static void okresowe(void)
     }
 }
 
+static int strefy_dzialaja(void)
+{
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
+        if (strefa_kanal[nr] >= 0)
+            return 1;
+    return 0;
+}
+
+/* Poll timeout: 1 s during boot or active work; up to 10 s (next scan/battery deadline) on a quiet desktop. */
+static int czas_czekania(double t, double najblizszy)
+{
+    int spokoj = !tryb_ratunkowy && uevent_fd >= 0 && etap_startu() == E_PULPIT && od_startu_systemu() >= 25.0 &&
+                 zasoby_kanal < 0 && ustaw_kanal < 0 && test_kanal < 0 && inst_kanal < 0 && inst_ster < 0 &&
+                 !wifi_laczy() && !sklep_zajety() && !strefy_dzialaja() && !filmy_sprawdza() && posrednik_gotowy();
+    int maks = spokoj ? 10000 : 1000;
+    if (spokoj) {
+        if (nastepne_skanowanie > 0 && (najblizszy < 0 || nastepne_skanowanie < najblizszy))
+            najblizszy = nastepne_skanowanie;
+        if (nastepna_bateria > 0 && (najblizszy < 0 || nastepna_bateria < najblizszy))
+            najblizszy = nastepna_bateria;
+    }
+    if (najblizszy < 0)
+        return maks;
+    if (najblizszy <= t)
+        return 0;
+    double ms = (najblizszy - t) * 1000.0 + 1.0;
+    return ms >= maks ? maks : (int)ms;
+}
+
 int main(void)
 {
     int sfd = przygotuj(), kod;
@@ -199,7 +230,6 @@ int main(void)
         struct usluga *zrodla[1 + N_KANALOW + N_USLUG + 1];
         nfds_t n = 0;
         double t = k1_teraz(), najblizszy = -1;
-        int czas;
 
         pfd[n].fd = sfd;
         pfd[n].events = POLLIN;
@@ -224,8 +254,7 @@ int main(void)
             najblizszy = nastepny_raport;
         if (strefy_wylaczanie_kiedy() > 0 && (najblizszy < 0 || strefy_wylaczanie_kiedy() < najblizszy))
             najblizszy = strefy_wylaczanie_kiedy(); /* the power off right after the screen "Wyłączanie" was shown */
-        czas = najblizszy < 0 ? 1000 : (najblizszy <= t ? 0 : (int)((najblizszy - t) * 1000.0) + 1);
-        if (poll(pfd, n, czas) < 0 && errno != EINTR)
+        if (poll(pfd, n, czas_czekania(t, najblizszy)) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll: %s", strerror(errno));
 
         for (i = 1 + N_KANALOW; i < n; i++)

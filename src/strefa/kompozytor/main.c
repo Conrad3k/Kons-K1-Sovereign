@@ -24,9 +24,9 @@
 
 #include "kompozytor.h"
 
-/* 0.20.11 (ADR 0088): a frame of the display at its refresh (16 ms at 60 Hz, as before) */
-#define KLATKA_MS ((uint32_t)(1000 / (ekran.hz > 0 ? ekran.hz : 60)))
-#define FLIP_CZEKAJ_MS 50 /* 0.20.11: how often the loop looks at a flip still on its way */
+/* A frame of the display at its refresh in microseconds (e.g. 6944 us at 144 Hz, 16666 us at 60 Hz). */
+#define KLATKA_US ((uint64_t)1000000u / (uint64_t)(ekran.hz > 0 ? (unsigned)ekran.hz : 60u))
+#define FLIP_CZEKAJ_US (50ull * 1000u) /* how often the loop looks at a flip still on its way */
 #define FD_ZGLOSZEN 3 /* from gosc */
 #define PASEK_MAKS 96 /* K1_UKRYJ_PASEK: at most this many rows of the window are hidden */
 
@@ -65,11 +65,16 @@ void zglos_regule(int regula)
         zglos(l, (size_t)n);
 }
 
-uint32_t teraz_ms(void)
+static uint64_t teraz_us(void)
 {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
-    return (uint32_t)((uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u);
+    return (uint64_t)t.tv_sec * 1000000ull + (uint64_t)t.tv_nsec / 1000ull;
+}
+
+uint32_t teraz_ms(void)
+{
+    return (uint32_t)(teraz_us() / 1000u);
 }
 
 /* The socket: the browser runs as another user of the zone (gosc: 1000); only the zone's own processes see it. */
@@ -120,31 +125,38 @@ static void prosba_zamkniecia(int sfd)
     }
 }
 
-static int krocej(int czekaj, int ms) /* the sooner of two waits (-1: none) */
+static int64_t krocej_us(int64_t czekaj, int ms) /* the sooner of two waits (-1: none) */
 {
-    return ms >= 0 && (czekaj < 0 || ms < czekaj) ? ms : czekaj;
+    int64_t us = ms >= 0 ? (int64_t)ms * 1000 : -1;
+    return us >= 0 && (czekaj < 0 || us < czekaj) ? us : czekaj;
+}
+
+static int czekaj_ppoll(struct pollfd *p, unsigned n, int64_t us)
+{
+    struct timespec ts = { .tv_sec = us / 1000000, .tv_nsec = (us % 1000000) * 1000 };
+    return ppoll(p, n, us >= 0 ? &ts : NULL, NULL);
 }
 
 static void petla(int g, int sfd)
 {
-    uint32_t ostatnia = 0;
+    uint64_t ostatnia = 0;
     for (;;) {
         struct pollfd p[1 + KLIENCI_MAKS + 4 + 4 + 8];
         struct klient *kl[KLIENCI_MAKS];
         unsigned n = 1, nk = 0, i, nw, ns;
         short zd;
-        int czekaj = -1;
-        uint32_t t = teraz_ms();
+        int64_t czekaj = -1;
+        uint64_t t = teraz_us(), klatka = KLATKA_US;
         pomiar_zglos();
-        if (t - ostatnia >= KLATKA_MS) {
+        if (t - ostatnia >= klatka) {
             if (scena_rysuj())
                 ostatnia = t;
         } else {
-            czekaj = (int)(KLATKA_MS - (t - ostatnia));
+            czekaj = (int64_t)(klatka - (t - ostatnia));
         }
-        czekaj = krocej(czekaj, wejscie_czekaj()); /* the fingers' gesture ends on time, also with nothing else */
-        czekaj = krocej(czekaj, dane_czekaj());    /* 0.11.0 step 4: the drop of files from K1 on time */
-        czekaj = krocej(czekaj, zawartosc_czekaj()); /* 0.20.17: a display buffer K1 never confirmed goes back */
+        czekaj = krocej_us(czekaj, wejscie_czekaj()); /* the fingers' gesture ends on time, also with nothing else */
+        czekaj = krocej_us(czekaj, dane_czekaj());    /* 0.11.0 step 4: the drop of files from K1 on time */
+        czekaj = krocej_us(czekaj, zawartosc_czekaj()); /* 0.20.17: a display buffer K1 never confirmed goes back */
         p[0] = (struct pollfd){ g, POLLIN, 0 };
         for (i = 0; i < KLIENCI_MAKS; i++)
             if (klienci[i] != NULL) {
@@ -164,9 +176,9 @@ static void petla(int g, int sfd)
         p[n++] = (struct pollfd){ ekran_zmiany_fd(), POLLIN, 0 }; /* 0.10.5 step 4: K1 resized the window */
         p[n++] = (struct pollfd){ ekran_flip_fd(), POLLIN, 0 }; /* 0.20.11: the flip done (negative: ignored) */
         p[n++] = (struct pollfd){ sfd, POLLIN, 0 }; /* negative: ignored */
-        if (ekran_flip_fd() >= 0 && (czekaj < 0 || czekaj > FLIP_CZEKAJ_MS))
-            czekaj = FLIP_CZEKAJ_MS; /* a flip without its event ends on time too */
-        if (poll(p, n, czekaj) < 0 && errno != EINTR)
+        if (ekran_flip_fd() >= 0 && (czekaj < 0 || czekaj > (int64_t)FLIP_CZEKAJ_US))
+            czekaj = (int64_t)FLIP_CZEKAJ_US; /* a flip without its event ends on time too */
+        if (czekaj_ppoll(p, n, czekaj) < 0 && errno != EINTR)
             return;
         if (p[n - 2].revents & POLLIN)
             ekran_flip_zdarzenia();

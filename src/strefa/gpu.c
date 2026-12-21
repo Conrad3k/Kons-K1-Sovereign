@@ -392,6 +392,7 @@ static void reset(struct mmio_urz *u)
 const struct mmio_ops gpu_ops = {
     .id = VIRTIO_ID_GPU,
     .n_kolejek = 2, /* control, cursor */
+    .kolejka_maks = VQ_GPU_MAKS,
     .cechy = 1ull << VIRTIO_GPU_F_EDID, /* 0.11.0 step 1 */
     .rozmiar_konfig = sizeof(struct virtio_gpu_config),
     .konfig_czytaj = konfig,

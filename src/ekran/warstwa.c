@@ -22,6 +22,7 @@
 
 #include "ekran.h"
 #include "k1_log.h"
+#include "k1_okno.h"
 
 #define PLASZCZYZNY_MAKS 32
 #define KURSOR_BOK 64 /* the cursor plane's buffer (every i915 and amdgpu takes 64 × 64) */
@@ -207,6 +208,11 @@ int warstwa_kursor(void)
     return w.jest && w.kursor;
 }
 
+int warstwa_moze_bez_glownej(void)
+{
+    return w.jest && w.okno >= 0 && (wylaczanie_trwa() || w.kursor);
+}
+
 /* --- one atomic commit --- */
 static void obiekt(struct zlecenie *z, int pl)
 {
@@ -278,6 +284,7 @@ static int nachodzi(const struct prost *a, const struct prost *b)
 static int kandydat(struct pas_warstwy *pas)
 {
     int idx[MAKS_POW], n = kolejnosc(idx), m = 0;
+    int32_t margines = na_ekran(K1_PANEL_MARGINES);
     struct prost nad[PAS_NAD_MAKS];
     for (int i = n - 1; i >= 0; i--) {
         const struct pow *p = &s.p[idx[i]];
@@ -293,6 +300,8 @@ static int kandydat(struct pas_warstwy *pas)
             struct prost o = { q->x, q->y, q->w, q->h };
             if (q->rodzaj == K1_POW_OKNO) /* its frame (a zone's) and its shadow */
                 o = okno_strefy(q) ? strefa_obszar(q) : o, o.x -= CIEN, o.y -= CIEN, o.w += 2 * CIEN, o.h += 2 * CIEN;
+            else if (q->rodzaj == K1_POW_PANEL && q->y > s.H / 2 && q->y + q->h >= s.H - margines && q->h > margines)
+                o.y += margines, o.h -= margines; /* bottom dock shadow margin sits above a maximized window's edge */
             nad[m++] = o;
         }
         kursor_miejsce(&kx, &ky);
@@ -404,11 +413,14 @@ void warstwa_przed_klatka(void)
         s.zmiana = 1;
 }
 
-int warstwa_wymiana(int tylny)
+int warstwa_wymiana(int tylny, int bez_glownej)
 {
+    uint32_t fb_gl = bez_glownej ? 0 : s.buf[tylny].fb;
     if (!w.jest || (w.okno < 0 && w.bylo < 0 && !w.kursor && !w.bylo_kursor))
         return -1;
-    if (zatwierdz_atomowo(s.buf[tylny].fb, DRM_MODE_ATOMIC_NONBLOCK | DRM_MODE_PAGE_FLIP_EVENT, (uint64_t)tylny) != 0) {
+    if (zatwierdz_atomowo(fb_gl, DRM_MODE_ATOMIC_NONBLOCK | DRM_MODE_PAGE_FLIP_EVENT, (uint64_t)tylny) != 0) {
+        if (bez_glownej)
+            return 1; /* driver wants primary plane in the commit: caller falls back to full atomic flip */
         /* 0.20.0 (the GPU report, R4): a refusal ends the layer only for the buffer it showed (composed from now on);
          * the next buffer of the zone gets its own try. EBUSY (a commit still in flight) costs nothing. Only refusals
          * in a row without one commit that went (ODRZUCONE_MAKS) turn the layer off for good — before, the first one did. */

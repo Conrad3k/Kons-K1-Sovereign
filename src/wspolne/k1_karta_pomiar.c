@@ -107,6 +107,24 @@ int k1_karta_amd_takt(const char *tekst, uint64_t *akt, uint64_t *najw)
     return jest && wiersze > 0 ? 0 : -1;
 }
 
+int k1_karta_uspiona(int katalog)
+{
+    char b[32];
+    int fd;
+    ssize_t n;
+    if (katalog < 0)
+        return 0;
+    fd = openat(katalog, "device/power/runtime_status", O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0)
+        return 0;
+    n = read(fd, b, sizeof b - 1);
+    close(fd);
+    if (n <= 0)
+        return 0;
+    b[n] = '\0';
+    return strncmp(b, "suspended", 9) == 0 && (b[9] == '\n' || b[9] == '\0');
+}
+
 /* The parts of an amdgpu card as its fdinfo names them (amdgpu_ip_name); UVD and VCN both say "dec" — added together. */
 static const char *const K1_KARTA_SILNIKI_NAZWY[K1_KARTA_SILNIKI] = { "gfx", "compute", "dma", "dec",
                                                                        "enc", "enc_1", "jpeg", "vpe" };

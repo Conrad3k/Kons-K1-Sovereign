@@ -60,6 +60,7 @@ static int czeka_okna, okno_gosc; /* "etap start" / "etap okno" from the guest (
 static int pobieranie = -1, bez_sieci;
 static int obraz_przed_oknem;     /* its first picture came while the start screen stays (logged once) */
 static int schowane;              /* closed by the user: the surface is gone, the machine ends in the background */
+static int zminimalizowane;       /* minimized by ekran (K1_KOM_WIDOCZNOSC 0) */
 static double anim_t;             /* the start screen's last frame (k1_teraz) */
 static unsigned anim_n;
 static char sesja[K1_STREFA_NAZWA_MAKS + 1]; /* the session's name as the user set it (argv[4]), "" none */
@@ -114,6 +115,11 @@ uint32_t okno_odswiezanie(void)
 int okno_fd(void)
 {
     return kl.fd;
+}
+
+int okno_zminimalizowane(void)
+{
+    return zminimalizowane || schowane;
 }
 
 /* The start screen in the colours of the theme; `faza` 0..1: where the segment is on the bar. Each frame draws all of
@@ -468,6 +474,7 @@ int okno_odbierz(void)
             break;
         case K1_KOM_WIDOCZNOSC: /* 0.20.10: minimized / shown — the guest's compositor holds its frames or draws again */
             if (m.obiekt == OKNO_ID) {
+                zminimalizowane = !m.a;
                 vsock_linia(m.a ? "widoczne 1\n" : "widoczne 0\n");
                 k1_log(TAG, "okno: %s — gość powiadomiony", m.a ? "pokazane" : "zminimalizowane");
             }
