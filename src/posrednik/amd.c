@@ -3,11 +3,11 @@
  * every argument the kernel reads is built here from checked fields, no pointer of the guest is ever used, and K1 lets
  * through less (k1_posr_amd.h).
  * Files: each guest context g has its own file of the card (FD_KARTA_GOSCIA(g) from nadzorca): its own address space and
- * its own contexts of the card — radeonsi gives the card's addresses itself, per process. Every buffer is made in its
- * guest context's file, then lives in the home file (fd 4) — so it outlives that process and is shared from there as a
- * dma-buf (main.c bufor), like i915's. A guest context that uses a resource gets the buffer in its file on first use
- * (a dma-buf of the same card: the same buffer, no copy) — amd_uchwyt; those handles go with the resource (zwolnij) or
- * the guest context (gosc_koniec — its mappings in its address space go with them).
+ * its own contexts of the card — radeonsi gives the card's addresses itself, per process. Every buffer stays directly in
+ * its creator guest context's file (o->gdzie = g, avoiding cross-file PRIME export/import on creation) and is promoted
+ * lazily to the home file (fd 4) only when another guest context imports it or the creator closes the card; a second
+ * guest context gets the buffer in its file on first use (a dma-buf of the same card: the same buffer, no copy) —
+ * amd_uchwyt; those handles go with the resource (zwolnij) or the guest context (gosc_koniec — its mappings go too).
  * A request the kernel refuses: ret = −errno in the reply (as virglrenderer: the guest's libdrm convention), and for a
  * buffer, a mapping or a submission also amdvgpu_shmem.async_error + 1 (the guest treats its context as lost). */
 #include <errno.h>
@@ -82,10 +82,28 @@ static uint32_t przenies(uint32_t z, uint32_t uchwyt, uint32_t do_)
     return q.handle;
 }
 
+/* Promote a buffer stored in its creator guest's file into the home file (fd 4) so other guest contexts can import it
+ * while keeping the creator's handle (and its GPU VA mappings) alive in uchwyty[res][wl]. */
+static int do_domu(uint32_t res, struct k1_posr_obiekt *o)
+{
+    uint32_t wl = o->gdzie, dom;
+    dom = przenies(wl, o->uchwyt, 0);
+    if (dom == 0)
+        return -1;
+    uchwyty[res][wl] = o->uchwyt;
+    o->uchwyt = dom;
+    o->gdzie = 0;
+    return 0;
+}
+
 uint32_t amd_uchwyt(uint32_t g, uint32_t res)
 {
     struct k1_posr_obiekt *o = k1_posr_ob(&obiekty, res);
     if (o == NULL || g < 1 || g > K1_POSR_GOSCIE)
+        return 0;
+    if (o->gdzie == g)
+        return o->uchwyt;
+    if (o->gdzie != 0 && do_domu(res, o) != 0)
         return 0;
     if (uchwyty[res][g] == 0)
         uchwyty[res][g] = przenies(0, o->uchwyt, g);
@@ -157,13 +175,13 @@ static int32_t zapytanie(uint32_t g, const uint8_t *p, const struct k1_posr_pros
     return -amd_ioctl(g, DRM_IOCTL_AMDGPU_INFO, &i);
 }
 
-/* GEM_NEW: made in g's file, kept in the home file (T14: refused before the card is asked when the zone's buffers would
- * take more). No reply: a failure is an asynchronous error (and the guest's resource of that blob will fail). */
+/* GEM_NEW: kept in g's own card file (zero PRIME export/import on creation); promoted to the home file lazily if
+ * another guest context imports it or g closes the card (T14: refused before the card is asked when the zone's buffers
+ * would take more). No reply: a failure is an asynchronous error. */
 static int nowy_bufor(uint32_t g, const uint8_t *p)
 {
     struct k1_posr_amd_gem_new n;
     union drm_amdgpu_gem_create c = { 0 };
-    uint32_t dom;
     uint8_t mapa;
     int w;
     memcpy(&n, p, sizeof n);
@@ -174,16 +192,12 @@ static int nowy_bufor(uint32_t g, const uint8_t *p)
     c.in.domain_flags = n.flags;
     if ((w = amd_ioctl(g, DRM_IOCTL_AMDGPU_GEM_CREATE, &c)) != 0)
         return amd_blad_asynchroniczny(g, "nowy bufor", w), K1_POSR_BLAD_KARTA;
-    dom = przenies(g, c.out.handle, 0);
-    zamknij(g, c.out.handle); /* in g's file again on its first use (amd_uchwyt) */
-    if (dom == 0)
-        return amd_blad_asynchroniczny(g, "bufor do pliku domowego", 0), K1_POSR_BLAD_KARTA;
     /* the processor's view (virglrenderer: enable_cache_wc): write-combined, but a GTT buffer without USWC cached */
     mapa = n.preferred_heap == AMDGPU_GEM_DOMAIN_GTT && !(n.flags & AMDGPU_GEM_CREATE_CPU_GTT_USWC) ? K1_POSR_MAPA_CACHED
                                                                                                     : K1_POSR_MAPA_WC;
-    w = k1_posr_ob_dodaj(&obiekty, g, (uint32_t)n.blob_id, dom, n.alloc_size, mapa);
+    w = k1_posr_ob_dodaj_w(&obiekty, g, (uint32_t)n.blob_id, c.out.handle, n.alloc_size, mapa, (uint8_t)g);
     if (w != 0) {
-        zamknij(0, dom);
+        zamknij(g, c.out.handle);
         amd_blad_asynchroniczny(g, "bufor w tabeli", w);
     }
     return w;
@@ -350,15 +364,26 @@ static uint32_t odmowa(uint32_t cmd)
     return 8;
 }
 
-/* Guest context g ended: its contexts and its handles in its file go (their mappings in its address space with them). */
+/* Guest context g ended: its contexts and its handles in its file go (their mappings in its address space with them).
+ * Live resources still owned directly by g's file are promoted to the home file first so they outlive g. */
 static void gosc_koniec(uint32_t g)
 {
     for (uint32_t i = 0; i < K1_POSR_KONTEKSTY_MAKS; i++)
         if (konteksty[i].gosc == g)
             usun_kontekst(i);
-    for (uint32_t r = 1; r < K1_POSR_ZASOBY_MAKS; r++)
-        if (uchwyty[r][g] != 0)
+    for (uint32_t r = 1; r < K1_POSR_ZASOBY_MAKS; r++) {
+        struct k1_posr_obiekt *o = k1_posr_ob(&obiekty, r);
+        if (o != NULL && o->gdzie == g) {
+            uint32_t dom = przenies(g, o->uchwyt, 0);
+            zamknij(g, o->uchwyt);
+            if (dom != 0)
+                o->uchwyt = dom, o->gdzie = 0;
+            else
+                k1_posr_ob_usun(&obiekty, r);
+        } else if (uchwyty[r][g] != 0) {
             zamknij(g, uchwyty[r][g]), uchwyty[r][g] = 0;
+        }
+    }
     amd_cs_gosc_koniec(g); /* 0.20.11: its out-fences' syncobjs */
 }
 

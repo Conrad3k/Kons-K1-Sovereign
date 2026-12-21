@@ -49,6 +49,8 @@ void odczytaj_baterie(double t)
             ustaw_hist_wyslane = 0; /* compacted: Ustawienia gets it again from the start */
         nastepna_probka = t + bat_hist.interwal;
     }
+    if (!tryb_ratunkowy)
+        energia_zasilanie(bateria_teraz.obecna, bateria_teraz.zasilacz);
 }
 
 static struct k1_komunikat komunikat_baterii(const struct k1_bateria *b)

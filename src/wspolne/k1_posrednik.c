@@ -381,19 +381,25 @@ uint64_t k1_posr_pamiec(uint64_t ram)
     return g < K1_POSR_PAMIEC ? K1_POSR_PAMIEC : g > K1_POSR_PAMIEC_MAKS ? K1_POSR_PAMIEC_MAKS : g;
 }
 
-int k1_posr_ob_dodaj(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint32_t uchwyt, uint64_t rozmiar,
-                     uint8_t mapa)
+int k1_posr_ob_dodaj_w(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint32_t uchwyt, uint64_t rozmiar,
+                       uint8_t mapa, uint8_t gdzie)
 {
     int r = k1_posr_ob_moze(t, gosc, blob, rozmiar);
-    if (r != 0 || uchwyt == 0)
+    if (r != 0 || uchwyt == 0 || gdzie > K1_POSR_GOSCIE)
         return r != 0 ? r : K1_POSR_BLAD_KARTA;
     for (uint32_t i = 0; i < K1_POSR_CZEKAJACE_MAKS; i++)
         if (t->czekajace[i].uchwyt == 0) {
-            t->czekajace[i] = (struct k1_posr_obiekt){ rozmiar, uchwyt, blob, mapa, (uint8_t)gosc };
+            t->czekajace[i] = (struct k1_posr_obiekt){ rozmiar, uchwyt, blob, mapa, (uint8_t)gosc, gdzie };
             t->pamiec += rozmiar;
             return 0;
         }
     return K1_POSR_BLAD_LIMIT;
+}
+
+int k1_posr_ob_dodaj(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint32_t uchwyt, uint64_t rozmiar,
+                     uint8_t mapa)
+{
+    return k1_posr_ob_dodaj_w(t, gosc, blob, uchwyt, rozmiar, mapa, 0);
 }
 
 int k1_posr_ob_przypnij(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint32_t res, uint64_t rozmiar)
@@ -423,14 +429,21 @@ uint32_t k1_posr_ob_usun(struct k1_posr_obiekty *t, uint32_t res)
     return u;
 }
 
-uint32_t k1_posr_ob_usun_czekajacy(struct k1_posr_obiekty *t, uint32_t gosc)
+uint32_t k1_posr_ob_usun_czekajacy_w(struct k1_posr_obiekty *t, uint32_t gosc, uint8_t *gdzie)
 {
     for (uint32_t i = 0; i < K1_POSR_CZEKAJACE_MAKS; i++)
         if (t->czekajace[i].uchwyt != 0 && t->czekajace[i].gosc == gosc) {
             uint32_t u = t->czekajace[i].uchwyt;
+            if (gdzie != NULL)
+                *gdzie = t->czekajace[i].gdzie;
             t->pamiec -= t->czekajace[i].rozmiar;
             memset(&t->czekajace[i], 0, sizeof t->czekajace[i]);
             return u;
         }
     return 0;
+}
+
+uint32_t k1_posr_ob_usun_czekajacy(struct k1_posr_obiekty *t, uint32_t gosc)
+{
+    return k1_posr_ob_usun_czekajacy_w(t, gosc, NULL);
 }

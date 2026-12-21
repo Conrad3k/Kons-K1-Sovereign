@@ -15,9 +15,11 @@
 #include <unistd.h>
 
 #include "k1_log.h"
+#include "k1_teraz.h"
 #include "posrednik.h"
 
 #define NIC (-1)
+#define WINNY_CO_S 1.0 /* normal fence completion checks hang state at most once per second per guest (errors check at once) */
 
 static struct {
     int fd;
@@ -33,6 +35,7 @@ static struct {
     uint64_t nr;
 } czeka[K1_POSR_PLOTY_MAKS];
 static int16_t glowa[K1_POSR_GOSCIE + 1][K1_POSR_PIERSCIENIE], ogon[K1_POSR_GOSCIE + 1][K1_POSR_PIERSCIENIE];
+static double winny_t[K1_POSR_GOSCIE + 1];
 static int gotowe_kolejki;
 unsigned long plot_pelno; /* how many times the broker waited for room (main.c logs it at the end) */
 
@@ -135,6 +138,7 @@ void plot_czekaj(uint32_t gosc, uint32_t pierscien, uint64_t nr)
 void plot_gosc_koniec(uint32_t gosc)
 {
     kolejki();
+    winny_t[gosc] = 0;
     for (uint32_t p = 0; p < K1_POSR_PIERSCIENIE; p++) {
         if (ostatni[gosc][p].fd >= 0)
             close(ostatni[gosc][p].fd), ostatni[gosc][p].fd = -1;
@@ -158,6 +162,18 @@ int plot_deskryptory(struct pollfd *p, int maks)
     return n;
 }
 
+static int sprawdz_winny(uint32_t g, short revents)
+{
+    double t;
+    if ((revents & (POLLERR | POLLHUP | POLLNVAL)) || strcmp(rodzina->nazwa, "test") == 0)
+        return 1;
+    t = k1_teraz();
+    if (winny_t[g] != 0 && t - winny_t[g] < WINNY_CO_S)
+        return 0;
+    winny_t[g] = t;
+    return 1;
+}
+
 void plot_gotowe(const struct pollfd *p, int n)
 {
     for (int j = 0; j < n; j++) {
@@ -165,7 +181,7 @@ void plot_gotowe(const struct pollfd *p, int n)
             continue;
         for (int i = 0; i < (int)K1_POSR_PLOTY_MAKS; i++)
             if (czeka[i].zajety && czeka[i].fd == p[j].fd) {
-                if (rodzina->winny(czeka[i].gosc, czeka[i].ctx)) {
+                if (sprawdz_winny(czeka[i].gosc, p[j].revents) && rodzina->winny(czeka[i].gosc, czeka[i].ctx)) {
                     rodzina->zawieszony(czeka[i].gosc, czeka[i].ctx);
                     zawieszona = 1;
                 }

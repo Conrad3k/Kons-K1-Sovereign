@@ -11,6 +11,7 @@
 #include "k1_log.h"
 #include "k1_okno.h"
 #include "k1_ramka.h"
+#include "odczyt.h"
 
 #define PROBKA_S 0.25     /* at most this often a sample of one window */
 #define PRZEJSCIE_S 0.20  /* the way from one colour to the next */
@@ -43,8 +44,10 @@ static unsigned probka(int i, uint32_t *px)
     const uint8_t *obraz;
     int32_t w, h, krok;
     unsigned n = 0;
+    int strumien = 0;
     if (b != NULL && b->mapa != NULL) {
         obraz = b->mapa + b->przes, w = b->w < p->w ? b->w : p->w, h = b->h, krok = b->krok;
+        strumien = s.amdgpu;
     } else if (b == NULL && p->polowa >= 0 && p->mem != NULL) {
         obraz = (const uint8_t *)(p->mem + (size_t)p->polowa * (size_t)p->w * (size_t)p->h);
         w = p->w, h = p->h, krok = p->w * 4;
@@ -53,11 +56,15 @@ static unsigned probka(int i, uint32_t *px)
     }
     if (w < 1 || h < 1)
         return 0;
-    for (int32_t y = 0; y <= 2 && y < h; y += 2)
+    for (int32_t y = 0; y <= 2 && y < h; y += 2) {
+        const uint32_t *wiersz = (const uint32_t *)(const void *)(obraz + (size_t)y * (size_t)krok);
+        if (strumien)
+            wiersz = odczyt_strumieniem(wiersz, w);
         for (int32_t j = 0; j < K1_RAMKA_PROBKI / 2; j++) {
             int32_t x = (int32_t)(((int64_t)(2 * j + 1) * w) / K1_RAMKA_PROBKI);
-            memcpy(&px[n++], obraz + (size_t)y * (size_t)krok + (size_t)x * 4u, 4);
+            px[n++] = wiersz[x];
         }
+    }
     return n;
 }
 

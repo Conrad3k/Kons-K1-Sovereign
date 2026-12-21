@@ -35,12 +35,19 @@ static uint32_t pamiec_dzielona(const struct mmio_urz *u, uint64_t od)
     }
 }
 
+static uint16_t maks_kolejki(const struct mmio_urz *u)
+{
+    return u->ops->kolejka_maks != 0 ? u->ops->kolejka_maks : VQ_MAKS;
+}
+
 static void reset(struct mmio_urz *u)
 {
     u->status = u->przerwanie = 0;
     u->cechy_sel = u->cechy_ster_sel = u->kolejka_sel = 0;
     u->cechy_ster = 0;
     memset(u->q, 0, sizeof u->q);
+    for (int k = 0; k < u->ops->n_kolejek && k < MMIO_KOLEJKI_MAKS; k++)
+        u->q[k].maks = maks_kolejki(u);
     if (u->ops->reset != NULL)
         u->ops->reset(u);
 }
@@ -96,7 +103,7 @@ static uint32_t rejestr(struct mmio_urz *u, uint64_t od)
     case VIRTIO_MMIO_DEVICE_FEATURES:
         return u->cechy_sel < 2 ? (uint32_t)(cechy_urzadzenia(u) >> (32 * u->cechy_sel)) : 0;
     case VIRTIO_MMIO_QUEUE_NUM_MAX:
-        return q != NULL ? VQ_MAKS : 0;
+        return q != NULL ? (uint32_t)maks_kolejki(u) : 0;
     case VIRTIO_MMIO_QUEUE_READY:
         return q != NULL ? (uint32_t)q->gotowa : 0;
     case VIRTIO_MMIO_INTERRUPT_STATUS:
@@ -228,7 +235,7 @@ static int zapisz_rejestr(struct mmio_urz *u, uint64_t od, uint32_t v, const cha
         return 0;
     case VIRTIO_MMIO_QUEUE_NUM:
         if (q != NULL && !q->gotowa)
-            q->rozmiar = v <= VQ_MAKS ? (uint16_t)v : 0; /* checked when it becomes ready */
+            q->rozmiar = v <= maks_kolejki(u) ? (uint16_t)v : 0; /* checked when it becomes ready */
         return 0;
     case VIRTIO_MMIO_QUEUE_READY:
         return gotowosc(u, v, powod);

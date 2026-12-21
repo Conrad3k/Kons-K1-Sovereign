@@ -19,9 +19,9 @@ static uint16_t czytaj16(const uint8_t *p)
 
 const char *vq_sprawdz(const struct virtq *q, const struct gosc_pamiec *m)
 {
-    uint64_t n = q->rozmiar;
-    if (n == 0 || n > VQ_MAKS || (n & (n - 1)) != 0)
-        return "rozmiar kolejki nie jest potęgą 2 do 128";
+    uint64_t n = q->rozmiar, maks = q->maks != 0 ? q->maks : VQ_MAKS;
+    if (n == 0 || n > maks || (n & (n - 1)) != 0)
+        return "rozmiar kolejki nie jest potęgą 2 w limicie urządzenia";
     if ((q->desc & 15) != 0 || (q->avail & 1) != 0 || (q->used & 3) != 0)
         return "części kolejki niewyrównane";
     if (gp_wsk(m, q->desc, n * DESC_ROZMIAR) == NULL || gp_wsk(m, q->avail, 6 + 2 * n) == NULL ||
@@ -57,8 +57,8 @@ static const char *lancuch(const struct virtq *q, const struct gosc_pamiec *m, u
         struct vq_kawalek *k;
         if (i >= q->rozmiar)
             return "numer deskryptora poza kolejką";
-        if (l->n >= q->rozmiar)
-            return "pętla deskryptorów (łańcuch dłuższy niż kolejka)";
+        if (l->n >= q->rozmiar || l->n >= VQ_MAKS)
+            return "pętla deskryptorów (łańcuch dłuższy niż limit)";
         opis(q, m, i, &d);
         if (d.flagi & VRING_DESC_F_INDIRECT)
             return "deskryptor pośredni (nieoferowany)";

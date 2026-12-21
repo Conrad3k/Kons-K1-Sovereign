@@ -197,11 +197,18 @@ void balon_cel(uint32_t mib)
     mmio_konfig_zmiana(&mz.urz[URZ_BALON]);
 }
 
-void balon_krok(void)
+int balon_pracuje(void)
+{
+    return balony[0].cel != balony[0].jest;
+}
+
+void balon_krok(double staty_co_s)
 {
     struct balon *b = &balony[0];
     struct mmio_urz *u = &mz.urz[URZ_BALON];
-    if (b->glowa_staty >= 0 && k1_teraz() - b->staty_t >= STATY_CO_S && mmio_dziala(u, K_STATY)) {
+    if (staty_co_s < STATY_CO_S)
+        staty_co_s = STATY_CO_S;
+    if (b->glowa_staty >= 0 && k1_teraz() - b->staty_t >= staty_co_s && mmio_dziala(u, K_STATY)) {
         vq_oddaj(&u->q[K_STATY], u->pamiec, (uint16_t)b->glowa_staty, 0); /* "a new copy, please" */
         b->glowa_staty = -1;
         mmio_uzyte(u);

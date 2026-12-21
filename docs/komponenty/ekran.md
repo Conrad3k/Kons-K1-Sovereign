@@ -349,20 +349,19 @@ potem działa kolejka w ekranie.
   i wierzch; okno nie wchodzi pod górny pasek, pasek tytułu zostaje w zasięgu.
 - Prędkość myszy: 0,5× / 1× / 2× (ustawienie). Bez okna z fokusem strzałki przesuwają kursor o 20 px.
 - Zmiana tapety: ponowne liczenie (ok. 2 s w emulacji TCG) i przerysowanie.
-- **Obraz bez kopii** (0.10.11 krok 2, ADR 0051; `strefa_bufor.c`, `warstwa.c`): okno strefy z szybką grafiką pokazuje bufor
-  karty przeglądarki (`STREFA_BUFOR`, `STREFA_OBRAZ`). Gdy co najmniej połowę wierszy obrazu widać w jednym kawałku (od
-  0.25.0 **pas warstwy**, `pas_warstwy.c`: nad pasem nic — okno z cieniem, panel, menu, obrys zmiany rozmiaru,
-  „Wyłączanie”; obraz w poziomie cały na ekranie; wiersze poza pasem składa procesor) i karta ma nakładkę (i915, od 0.15.5 też amdgpu —
-  tabela `STEROWNIKI_WARSTWY`, ADR 0080) — **warstwa karty**: nakładka
-  pokazuje bufor bez kopii, kursor na płaszczyźnie kursora, jedno zatwierdzenie atomowe na klatkę (bufor pulpitu, nakładka,
-  kursor) ze zdarzeniem wymiany; nowy bufor najpierw próbą `TEST_ONLY`, odmowa = składanie. Inaczej (D4 „A”) ekran składa
-  okno z bufora sam, nieprzezroczyście, z `DMA_BUF_IOCTL_SYNC` przed odczytem i po nim. Karta amdgpu (od 0.18.1) — bez
-  `DMA_BUF_IOCTL_SYNC`: amdgpu przy nim przenosi bufor z pamięci karty do GTT, a następna klatka strefy z powrotem (co klatkę
-  w obie strony — przeglądarka na Zephyrusie G14 cięła); ekran czeka tylko na koniec rysowania (`poll` na dma-bufie, najwyżej
-  50 ms) i czyta wiersze ładowaniem strumieniowym (SSE4.1 `MOVNTDQA`, `odczyt.c`) — pamięci karty procesor nie trzyma
-  w pamięci podręcznej (VRAM przez BAR, GTT z USWC), zwykłe ładowanie czeka na każde 16 bajtów osobno. Log: „warstwa karty (<sterownik>): płaszczyzna …”
+- **Obraz bez kopii** (ADR 0051; `strefa_bufor.c`, `warstwa.c`, `strefy_kolor.c`): okno strefy z szybką grafiką pokazuje bufor
+  karty przeglądarki (`STREFA_BUFOR`, `STREFA_OBRAZ`). Gdy co najmniej połowę wierszy obrazu widać w jednym kawałku (**pas
+  warstwy**, `pas_warstwy.c`: nad pasem nic — okno z cieniem, panel poza marginesem cienia dolnego paska `K1_PANEL_MARGINES`,
+  menu, obrys zmiany rozmiaru, „Wyłączanie”; obraz w poziomie cały na ekranie; wiersze poza pasem składa procesor) i karta ma
+  nakładkę (i915, amdgpu — tabela `STEROWNIKI_WARSTWY`, ADR 0080) — **warstwa karty**: nakładka pokazuje bufor bez kopii,
+  kursor na płaszczyźnie kursora, jedno zatwierdzenie atomowe na klatkę ze zdarzeniem wymiany; zmaksymalizowane okno zajmuje
+  100 % pasa warstwy, a gdy płaszczyzna główna pulpitu się nie zmieniła, zatwierdzenie wymienia wyłącznie płaszczyznę nakładki
+  bez kopiowania bufora głównego (`warstwa_moze_bez_glownej`). Nowy bufor najpierw próbą `TEST_ONLY`, odmowa = składanie.
+  Inaczej ekran składa okno z bufora sam, nieprzezroczyście, z `DMA_BUF_IOCTL_SYNC` przed odczytem i po nim. Karta amdgpu — bez
+  `DMA_BUF_IOCTL_SYNC`: ekran czeka tylko na koniec rysowania (`poll` na dma-bufie, najwyżej 50 ms) i czyta wiersze oraz próbki
+  koloru paska okna ładowaniem strumieniowym (SSE4.1 `MOVNTDQA`, `odczyt.c`). Log: „warstwa karty (<sterownik>): płaszczyzna …”
   przy starcie (albo „niedostępna”), „okno N: obraz strefy z bufora karty …”, „okno N na warstwie karty …”.
-  Od 0.20.0 odmowa zatwierdzenia wyłącza warstwę tylko dla tego bufora (poza `EBUSY`), a całkiem — dopiero po 8 odmowach
+  Odmowa zatwierdzenia wyłącza warstwę tylko dla tego bufora (poza `EBUSY`), a całkiem — dopiero po 8 odmowach
   z rzędu (udane zatwierdzenie zeruje licznik); przesunięcie okna sprawdza położenie nakładki od nowa (`TEST_ONLY`).
 - Pomiar (0.10.11 krok 1, `pomiar.c`): czas składania sceny, zapisu do bufora karty i wymiany na karcie (od `PAGE_FLIP`
   do `FLIP_COMPLETE`); co 10 s, gdy jest otwarte okno strefy: `pomiar ekranu (10 s, średnio/95%): klatki N, składanie

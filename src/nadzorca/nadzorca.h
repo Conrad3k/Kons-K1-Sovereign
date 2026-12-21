@@ -607,6 +607,10 @@ void efi_wpis_przy_starcie(void);
 /* jasnosc.c (0.23.0, ADR 0092): the screen's backlight — its file for writing goes to ekran when ekran starts */
 void jasnosc_dla_ekranu(void);
 
+/* energia.c (0.25.10, #45): PCI runtime PM ("auto") at boot and dynamic CPU EPP on battery/AC changes */
+void energia_start(void);
+void energia_zasilanie(int obecna, int zasilacz);
+
 /* zasoby.c */
 extern int zasoby_kanal;
 /* A number in a cgroup file: the value of `klucz` ("oom", "usage_usec") in a key-value file, or the file's single number

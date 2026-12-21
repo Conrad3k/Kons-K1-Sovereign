@@ -151,6 +151,7 @@ void kvm_linia_urzadzen(char *buf, size_t n);        /* "virtio_mmio.device=4K@0
 /* powiadomienia.c (0.11.2): an eventfd per queue that KVM signals on the guest's QueueNotify, and the thread that hands
  * them to the devices (under mz.zamek) — the processor does not leave the guest for them */
 int powiadomienia_start(void);              /* after kvm_urzadzenia, before kvm_uruchom: 0, or -1 (logged) */
+void powiadomienia_obudz(void);             /* wakes the thread on machine shutdown */
 unsigned long powiadomienia_obsluzone(void); /* notifications handled (the log at the end) */
 
 /* the devices (each its file) */
@@ -200,8 +201,9 @@ struct balon_stan {
     uint32_t balon_mib, cel_mib, oddane_mib; /* in the balloon, what K1 asks, handed back to K1 since the start */
 };
 void balon_cel(uint32_t mib);                /* K1 wants mib MiB in the balloon (STREFA_BALON from nadzorca) */
-void balon_krok(void);                       /* once a second: a new copy of the guest's statistics */
-void balon_stan(struct balon_stan *s);                       /* vsock.c: the last counters' line (0.10.1 step 1) */
+int balon_pracuje(void);                     /* 1 while balloon target != actual */
+void balon_krok(double staty_co_s);          /* requests fresh guest stats every staty_co_s seconds */
+void balon_stan(struct balon_stan *s);       /* current memory and balloon state */
 int dane_start(void);   /* dane.c: the disk (fd 8, 9 — or none) and its thread; 0, or -1 */
 void dane_koniec(void); /* its thread ends, the dirty pieces are saved (at most 20 s), the numbers to the log */
 extern const struct mmio_ops blk_ops, konsola_ops, rng_ops, klawiatura_ops, mysz_ops, gpu_ops, vsock_ops, dane_ops,

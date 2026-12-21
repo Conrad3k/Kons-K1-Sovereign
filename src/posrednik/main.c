@@ -92,10 +92,13 @@ static int bufor(uint32_t res)
 {
     struct k1_posr_obiekt *o = k1_posr_ob(&obiekty, res);
     struct drm_prime_handle p = { .fd = -1 };
+    int err;
     if (o == NULL)
         return K1_POSR_BLAD_ZASOB;
     p.handle = o->uchwyt, p.flags = DRM_CLOEXEC | DRM_RDWR;
-    if (silnik->ioctl(DRM_IOCTL_PRIME_HANDLE_TO_FD, &p) != 0 || p.fd < 0)
+    err = o->gdzie != 0 ? karta_ioctl_fd(FD_KARTA_GOSCIA(o->gdzie), DRM_IOCTL_PRIME_HANDLE_TO_FD, &p)
+                        : silnik->ioctl(DRM_IOCTL_PRIME_HANDLE_TO_FD, &p);
+    if (err != 0 || p.fd < 0)
         return K1_POSR_BLAD_KARTA;
     wyslij(k1_komunikat_nowy(K1_KOM_POSR_DMABUF, res, o->mapa, k1_kom_niskie(o->rozmiar), k1_kom_wysokie(o->rozmiar), 0,
                              0),
@@ -106,12 +109,18 @@ static int bufor(uint32_t res)
 
 static int zwolnij(uint32_t res)
 {
+    struct k1_posr_obiekt *o = k1_posr_ob(&obiekty, res);
     struct drm_gem_close z = { 0 };
-    if (k1_posr_ob(&obiekty, res) == NULL)
+    uint8_t gdzie;
+    if (o == NULL)
         return K1_POSR_BLAD_ZASOB;
+    gdzie = o->gdzie;
     rodzina->zwolnij(res);
     z.handle = k1_posr_ob_usun(&obiekty, res);
-    silnik->ioctl(DRM_IOCTL_GEM_CLOSE, &z);
+    if (gdzie != 0)
+        karta_ioctl_fd(FD_KARTA_GOSCIA(gdzie), DRM_IOCTL_GEM_CLOSE, &z);
+    else
+        silnik->ioctl(DRM_IOCTL_GEM_CLOSE, &z);
     return 0;
 }
 
@@ -154,6 +163,10 @@ static void obsluz(const struct k1_komunikat *k, int fd)
                              k->typ == K1_KOM_POSR_PROSBY ? (int32_t)posr_zgloszenia : 0,
                              k->typ == K1_KOM_POSR_PROSBY ? (int32_t)posr_filmy : 0),
            -1);
+    /* Coalesced fence on POSR_PROSBY (b = 1 + timeline): registered after POSR_WYNIK so POSR_PLOT_GOTOWY always
+     * follows POSR_WYNIK on the socket even when the timeline is already idle. */
+    if (k->typ == K1_KOM_POSR_PROSBY && k->b > 0 && !zawieszona)
+        plot_czekaj(k->obiekt, (uint32_t)(k->b - 1), k1_kom_u64(k->c, k->d));
 }
 
 /* At most NA_RAZ messages of the client per turn of the loop (0.16.5, W2): a stream of fences does not wait a whole

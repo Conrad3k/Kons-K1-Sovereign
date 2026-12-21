@@ -263,6 +263,7 @@ struct k1_posr_obiekt {
     uint32_t blob;
     uint8_t mapa;    /* K1_POSR_MAPA_*: how the guest maps it */
     uint8_t gosc;    /* the guest context whose blob number it is (1..K1_POSR_GOSCIE) */
+    uint8_t gdzie;   /* which card file holds uchwyt: 0 home (FD_KARTA), 1..K1_POSR_GOSCIE guest context's file */
 };
 enum { K1_POSR_MAPA_CACHED = 1, K1_POSR_MAPA_UNCACHED = 2, K1_POSR_MAPA_WC = 3 }; /* VIRGL_RENDERER_MAP_CACHE_* */
 struct k1_posr_obiekty {
@@ -274,12 +275,15 @@ struct k1_posr_obiekty {
 /* May guest context `gosc` create a buffer of `rozmiar` with its blob number `blob`: 0 or K1_POSR_BLAD_* (before the
  * card is asked). Blob numbers are per guest context (each process of the zone counts its own from 1). */
 int k1_posr_ob_moze(const struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint64_t rozmiar);
+int k1_posr_ob_dodaj_w(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint32_t uchwyt, uint64_t rozmiar,
+                       uint8_t mapa, uint8_t gdzie);
 int k1_posr_ob_dodaj(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint32_t uchwyt, uint64_t rozmiar,
                      uint8_t mapa);
 /* The buffer of blob `blob` of `gosc` becomes resource `res` (the guest's size must agree): 0 or K1_POSR_BLAD_ZASOB. */
 int k1_posr_ob_przypnij(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint32_t res, uint64_t rozmiar);
 /* Guest context `gosc` ended: one of its buffers not yet given a resource number goes — its handle (to close), or 0
- * when none is left (call until 0). */
+ * when none is left (call until 0). `_w` also returns which card file holds it in `*gdzie` (if non-NULL). */
+uint32_t k1_posr_ob_usun_czekajacy_w(struct k1_posr_obiekty *t, uint32_t gosc, uint8_t *gdzie);
 uint32_t k1_posr_ob_usun_czekajacy(struct k1_posr_obiekty *t, uint32_t gosc);
 struct k1_posr_obiekt *k1_posr_ob(struct k1_posr_obiekty *t, uint32_t res); /* NULL: no such resource */
 /* Resource `res` goes: its handle (to close), or 0. */

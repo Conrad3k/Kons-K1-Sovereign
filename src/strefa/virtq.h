@@ -29,14 +29,16 @@ static inline uint8_t *gp_wsk(const struct gosc_pamiec *m, uint64_t adres, uint6
     return (uint8_t *)0;
 }
 
-#define VQ_MAKS 128 /* the queue size every device offers (QueueNumMax); also the longest chain */
+#define VQ_MAKS 128     /* the default QueueNumMax and always the longest descriptor chain */
+#define VQ_GPU_MAKS 512 /* deeper control queue for virtio-gpu (3D submit/fence bursts without guest stall) */
 
 struct virtq {
-    uint16_t rozmiar;      /* QueueNum the driver set (a power of 2, 1..VQ_MAKS) */
+    uint16_t rozmiar;      /* QueueNum the driver set (a power of 2, 1..maks) */
     int gotowa;            /* QueueReady */
     uint64_t desc, avail, used; /* guest addresses of the three parts */
     uint16_t ost_avail;    /* the next entry of the available ring we take */
     uint16_t used_idx;     /* the next entry of the used ring we fill */
+    uint16_t maks;         /* max QueueNum offered for this queue (0: VQ_MAKS) */
 };
 
 struct vq_kawalek {

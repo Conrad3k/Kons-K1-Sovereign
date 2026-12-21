@@ -42,12 +42,18 @@
 #include "strefa.h"
 
 #define CZEKAJ_S 10.0 /* one answer of the broker, at most (then: it is gone) */
-#define CZEKAJACE VQ_MAKS
+#define CZEKAJACE VQ_GPU_MAKS
+#define PARTIA 64 /* chains drained per lock round (compact stack/BSS even with a 512-slot GPU queue) */
 
-struct czeka { /* a chain whose answer waits for a fence */
+struct czeka { /* a chain whose 24-byte reply waits for a fence */
     int jest;
     unsigned gen;
-    struct vq_lancuch l;
+    uint16_t glowa;
+    uint8_t n_zapis;
+    struct {
+        uint8_t *p;
+        uint32_t dl;
+    } zapis[sizeof(struct virtio_gpu_ctrl_hdr)];
     struct most_czeka c;
     uint32_t dl;
     uint8_t odp[sizeof(struct virtio_gpu_ctrl_hdr)];
@@ -74,7 +80,7 @@ static struct {
 
 static uint8_t polecenie[MOST_POLECENIE_MAKS];
 static volatile int do_resetu; /* the device was reset: the thread (the broker's owner) lets everything go */
-static struct vq_lancuch lancuchy[VQ_MAKS];
+static struct vq_lancuch lancuchy[PARTIA];
 
 /* --- the broker --------------------------------------------------------------------------------------------------- */
 
@@ -159,13 +165,18 @@ static int wynik(struct k1_komunikat k, int fd)
     return r;
 }
 
-static int l_prosby(void *ja, uint32_t g, uint32_t dl)
+static int l_prosby(void *ja, uint32_t g, uint32_t dl, const struct most_czeka *plot)
 {
     uint64_t t0 = k1_pomiar_teraz_us();
     struct k1_komunikat o;
     int f = -1, r;
     (void)ja;
-    r = pytaj(k1_komunikat_nowy(K1_KOM_POSR_PROSBY, g, (int32_t)dl, 0, 0, 0, 0), -1, K1_KOM_POSR_WYNIK, &o, &f);
+    if (plot != NULL)
+        gl.plotki++;
+    r = pytaj(k1_komunikat_nowy(K1_KOM_POSR_PROSBY, g, (int32_t)dl, plot != NULL ? (int32_t)(1u + plot->pierscien) : 0,
+                                plot != NULL ? k1_kom_niskie(plot->plot) : 0,
+                                plot != NULL ? k1_kom_wysokie(plot->plot) : 0, 0),
+              -1, K1_KOM_POSR_WYNIK, &o, &f);
     if (f >= 0)
         close(f);
     if (r != MOST_PADL && o.d > 0)
@@ -229,16 +240,6 @@ static void l_zwolnij(void *ja, uint32_t res)
     (void)wynik(k1_komunikat_nowy(K1_KOM_POSR_ZWOLNIJ, res, 0, 0, 0, 0, 0), -1);
 }
 
-static void l_plot(void *ja, uint32_t g, uint32_t pierscien, uint64_t nr)
-{
-    struct k1_komunikat k =
-        k1_komunikat_nowy(K1_KOM_POSR_PLOT, pierscien, k1_kom_niskie(nr), k1_kom_wysokie(nr), (int32_t)g, 0, 0);
-    (void)ja;
-    gl.plotki++;
-    if (do_posrednika(&k, -1) != 0)
-        most_padl(&gl.m);
-}
-
 static void l_gosc_koniec(void *ja, uint32_t g)
 {
     (void)ja;
@@ -265,13 +266,38 @@ static void oddaj(const struct vq_lancuch *l, unsigned gen, const void *odp, uin
     zamek_oddaj();
 }
 
+static void zapamietaj_zapis(struct czeka *cz, const struct vq_lancuch *l, uint32_t dl)
+{
+    uint32_t zebrane = 0;
+    cz->glowa = l->glowa, cz->n_zapis = 0;
+    for (int i = 0; i < l->n && zebrane < dl; i++)
+        if (l->k[i].zapis && l->k[i].dl > 0) {
+            uint32_t ile = l->k[i].dl > dl - zebrane ? dl - zebrane : l->k[i].dl;
+            cz->zapis[cz->n_zapis].p = l->k[i].p, cz->zapis[cz->n_zapis].dl = ile;
+            cz->n_zapis++, zebrane += ile;
+        }
+}
+
+static void oddaj_czeka(const struct czeka *c)
+{
+    zamek_wez("szybka grafika: wynik");
+    if (c->gen == gl.gen && gl.u != NULL) {
+        uint32_t od = 0;
+        for (uint8_t i = 0; i < c->n_zapis; i++)
+            memcpy(c->zapis[i].p, c->odp + od, c->zapis[i].dl), od += c->zapis[i].dl;
+        vq_oddaj(&gl.u->q[0], gl.u->pamiec, c->glowa, c->dl);
+        mmio_uzyte(gl.u);
+    }
+    zamek_oddaj();
+}
+
 static void gotowy(uint32_t g, uint32_t pierscien, uint64_t nr)
 {
     for (int i = 0; i < CZEKAJACE; i++) {
         struct czeka *c = &gl.czeka[i];
         if (c->jest && c->c.gosc == g && c->c.pierscien == pierscien && c->c.plot == nr) {
             c->jest = 0;
-            oddaj(&c->l, c->gen, c->odp, c->dl);
+            oddaj_czeka(c);
         }
     }
 }
@@ -279,14 +305,14 @@ static void gotowy(uint32_t g, uint32_t pierscien, uint64_t nr)
 /* The broker is gone: every waiting fence is done (the guest must not wait for a card that will not answer). */
 static void padl(void)
 {
-    if (!gl.padl_w_logu) /* once — also when a request saw it first (most_padl in gpu_most.c, l_plot) */
+    if (!gl.padl_w_logu) /* once — also when a request saw it first (most_padl in gpu_most.c) */
         k1_log(TAG, "szybka grafika: pośrednik grafiki się zakończył — strefa rysuje dalej procesorem");
     gl.padl_w_logu = 1;
     most_padl(&gl.m);
     for (int i = 0; i < CZEKAJACE; i++)
         if (gl.czeka[i].jest) {
             gl.czeka[i].jest = 0;
-            oddaj(&gl.czeka[i].l, gl.czeka[i].gen, gl.czeka[i].odp, gl.czeka[i].dl);
+            oddaj_czeka(&gl.czeka[i]);
         }
 }
 
@@ -333,10 +359,15 @@ static int jeden(const struct vq_lancuch *l, unsigned gen, const char **powod)
         return -1;
     }
     if (w == 1) {
+        if (dl > sizeof gl.czeka[0].odp) {
+            *powod = "virtio-gpu: za długa odpowiedź na płot";
+            return -1;
+        }
         for (int i = 0; i < CZEKAJACE; i++)
             if (!gl.czeka[i].jest) {
-                gl.czeka[i] = (struct czeka){ 1, gen, *l, c, dl, { 0 } };
-                memcpy(gl.czeka[i].odp, odp, sizeof gl.czeka[i].odp);
+                gl.czeka[i].jest = 1, gl.czeka[i].gen = gen, gl.czeka[i].c = c, gl.czeka[i].dl = dl;
+                zapamietaj_zapis(&gl.czeka[i], l, dl);
+                memcpy(gl.czeka[i].odp, odp, dl);
                 return 0;
             }
         *powod = "virtio-gpu: za dużo poleceń czeka na kartę"; /* more than the queue holds: impossible honestly */
@@ -353,7 +384,7 @@ static int kolejka(void)
     int n = 0, w = 0;
     zamek_wez("szybka grafika: kolejka");
     gen = gl.gen;
-    while (gl.u != NULL && mmio_dziala(gl.u, 0) && n < VQ_MAKS && (w = vq_wez(&gl.u->q[0], gl.u->pamiec, &lancuchy[n], &powod)) > 0)
+    while (gl.u != NULL && mmio_dziala(gl.u, 0) && n < PARTIA && (w = vq_wez(&gl.u->q[0], gl.u->pamiec, &lancuchy[n], &powod)) > 0)
         n++;
     zamek_oddaj();
     if (w < 0) {
@@ -365,7 +396,7 @@ static int kolejka(void)
             koniec(powod);
             return -1;
         }
-    return n == VQ_MAKS ? 1 : 0;
+    return n == PARTIA ? 1 : 0;
 }
 
 static void *watek(void *arg)
@@ -374,7 +405,7 @@ static void *watek(void *arg)
     while (!gl.koniec) {
         struct pollfd p[2] = { { gl.budzik, POLLIN, 0 }, { FD_POSREDNIK, POLLIN, 0 } };
         uint64_t v;
-        if (poll(p, gl.m.padl ? 1 : 2, 1000) < 0)
+        if (poll(p, gl.m.padl ? 1 : 2, -1) < 0)
             continue;
         if ((p[0].revents & POLLIN) && read(gl.budzik, &v, sizeof v) < 0)
             mz.nieznane++;
@@ -405,10 +436,11 @@ static void *watek(void *arg)
 
 /* --- for gpu.c and main.c ----------------------------------------------------------------------------------------- */
 
-int gpu_lacze_jest(void)
-{
-    return gl.jest;
-}
+int gpu_lacze_jest(void) { return gl.jest; }
+uint32_t gpu_lacze_filmy(void) { return gl.jest ? __atomic_load_n(&gl.filmy, __ATOMIC_RELAXED) : 0; }
+int gpu_lacze_amd(void) { return gl.jest && gl.amd; }
+uint32_t gpu_lacze_capsety(void) { return gl.jest ? most_capsety(&gl.m) : 0; }
+int gpu_lacze_zasob(uint32_t id) { return gl.jest && most_zasob_jest(&gl.m, id); }
 
 /* 0.25.1 (rysowanie.c, sterowanie.c): what the VMM knows of the card — the guest's contexts are this file's thread's,
  * so read with __atomic (gpu_most.c writes them so). 0: the session's fast graphics is off (no fd 10). */
@@ -420,26 +452,6 @@ int gpu_lacze_karta(struct rysowanie_karta *k)
     k->utworzone = gl.jest ? __atomic_load_n(&gl.m.utworzone, __ATOMIC_RELAXED) : 0;
     k->zgloszenia = gl.jest ? __atomic_load_n(&gl.zgloszenia, __ATOMIC_RELAXED) : 0;
     return gl.wlaczona;
-}
-
-uint32_t gpu_lacze_filmy(void)
-{
-    return gl.jest ? __atomic_load_n(&gl.filmy, __ATOMIC_RELAXED) : 0;
-}
-
-int gpu_lacze_amd(void)
-{
-    return gl.jest && gl.amd;
-}
-
-uint32_t gpu_lacze_capsety(void)
-{
-    return gl.jest ? most_capsety(&gl.m) : 0;
-}
-
-int gpu_lacze_zasob(uint32_t id)
-{
-    return gl.jest && most_zasob_jest(&gl.m, id);
 }
 
 void gpu_lacze_obudz(struct mmio_urz *u)
@@ -505,7 +517,7 @@ int gpu_lacze_start(void)
     struct k1_komunikat k;
     int fd = -1, r = 0, okno;
     double do_kiedy = k1_teraz() + CZEKAJ_S;
-    static const struct most_lacze l = { NULL, NULL, l_prosby, l_wspolna, l_blob, l_bufor, l_zwolnij, l_plot,
+    static const struct most_lacze l = { NULL, NULL, l_prosby, l_wspolna, l_blob, l_bufor, l_zwolnij,
                                          l_gosc_koniec, l_zamknij, gpu_mapuj, gpu_odmapuj, gpu_wyswietlacz,
                                          gpu_wyswietlacz_koniec, gpu_filmy_wspolna, gpu_filmy, gpu_filmy_koniec };
     struct k1_filmy_zbior filmy;

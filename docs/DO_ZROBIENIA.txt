@@ -7,20 +7,24 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.8 — przeniesienie `0.25.7 BETA` (z 0.25.5 i 0.25.6 BETA) do gałęzi Głównej (ADR 0090, D4).
-W Becie 0.25.7 BETA — obciążenie karty AMD z czasu pracy karty nad prośbami K1 (liczniki fdinfo pośredników), wiersz
-opisu na każdej plakietce Zasobów, znak przeglądarki w Ustawieniach (#115), dolny pasek 4 px nad krawędzią (#116).
-Główna: 0.25.8. Co było wcześniej — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.7 BETA (Zasoby na Zephyrusie), 0.25.6 BETA (Zasoby na X230
-i Zephyrusie, Aktualizacje po aktualizacji przez sieć, dźwięk po kilku zimnych startach Zephyrusa, IdeaPad bez karty dźwiękowej — raport na pendrive)
-i 0.25.5 BETA.
-Data: 2026-12-20.
+Stan: 0.25.11 — przeniesienie `0.25.10 BETA` do gałęzi Głównej (ADR 0090, D4).
+W Becie 0.25.10 BETA — pobór mocy (#45: `schedutil`/`powersave`, SATA LPM, PCI runtime PM, dynamiczny EPP, brak budzenia uśpionej dGPU w Zasobach, usunięcie pustych wybudzeń) i szybsza akceleracja GPU (100 % warstwy dla zmaksymalizowanych okien bez flipu płaszczyzny głównej, bez podwójnego PRIME na AMD, płot w `POSR_PROSBY`, kolejka `virtio-gpu` 512, `ppoll` w mikrosekundach, szybka grafika domyślnie w Discordzie).
+Główna: 0.25.11. Co było wcześniej — CHANGELOG.md.
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.10 BETA (pobór mocy i płynność GPU na Zephyrusie i X230), 0.25.7 BETA (Zasoby na Zephyrusie), 0.25.6 BETA (Zasoby na X230 i Zephyrusie, Aktualizacje po aktualizacji przez sieć, dźwięk po kilku zimnych startach Zephyrusa, IdeaPad bez karty dźwiękowej — raport na pendrive) i 0.25.5 BETA.
+Data: 2026-12-21.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.8: przeniesienie 0.25.7 BETA do Głównej (obciążenie karty, Aktualizacje, dźwięk, szybka grafika, wygląd)
-----------------------------------------------------------------------------------------------------------------
+1. TERAZ — 0.25.11: przeniesienie 0.25.10 BETA do Głównej (pobór mocy #45, akceleracja GPU)
+-------------------------------------------------------------------------------------
+    [x] 0.25.11 (2026-12-21, przeniesienie 0.25.10 BETA do Głównej na słowo właściciela; ADR 0090, D4)
+    [x] 0.25.10 BETA (2026-12-21, bez planu, PR #124): `schedutil`/`powersave` i SATA LPM w jądrze; `k1_energia` + `nadzorca/energia.c`
+        (PCI runtime PM `auto` dla dozwolonych klas, dynamiczny EPP bateria/zasilacz); `k1_karta_uspiona` w Zasobach;
+        usunięte puste wybudzenia (`nadzorca`, `ekran`, `gui`, `strefa`, `gosc/sesja_petla.c`); 100 % warstwy karty dla
+        zmaksymalizowanych okien i atomowy flip samej nakładki; bez podwójnego PRIME na AMD (`o->gdzie`); ograniczony
+        `winny()` w `plot.c`; płot sklejony w `POSR_PROSBY`; kolejka `virtio-gpu` 512 (`VQ_GPU_MAKS`); mikrosekundowy
+        `ppoll` w kompozytorze strefy; Discord domyślnie z szybką grafiką (`grafika = 1`) — na sprzęcie do sprawdzenia (punkt 4)
     [x] 0.25.8 (2026-12-21, przeniesienie 0.25.5–0.25.7 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.25.7 BETA (2026-12-20, bez planu, PR #118): `k1_karta_fdinfo`,
         `k1_karta_obciazenie_pracy` (fdinfo pośredników, `drm-engine-*`); opis na każdej plakietce Zasobów; Ustawienia →
@@ -66,9 +70,11 @@ i katalogu Sklepu, powrót bez cofania wersji (D3) i bez ryzyka dla danych (Z1),
     [x] #21 ekran gaśnie po haśle, inne tło przez moment po włączeniu; #22 zaznaczanie wielu ikon pulpitu przeciąganiem;
         #23 zaznaczanie tekstu w Notatkach przeciąganiem; #42 przestawianie kart w przeglądarce
         (#22 i #23 mówią o „prawym przycisku” — zrobione lewym, jak przy przeciąganiu w każdym systemie; prawy otwiera menu)
-    [~] #45 („Do wdrożenia”) — pobór mocy przy otwartej strefie: 0.24.4 BETA (procesory sesji bez czekania czynnego, mniej
-        procesorów, obraz bez karty do 60 Hz), 0.25.0 BETA (pas warstwy, BOCO), 0.25.1 BETA (okienko „rysuje procesorem”
-        z powodem)
+    [~] #45 („Do wdrożenia”) — pobór mocy przy otwartej strefie i na pulpicie: 0.24.4 BETA (procesory sesji bez czekania
+        czynnego, mniej procesorów, obraz bez karty do 60 Hz), 0.25.0 BETA (pas warstwy, BOCO), 0.25.1 BETA (okienko „rysuje
+        procesorem” z powodem), 0.25.10 BETA (`schedutil`/`powersave`, SATA LPM, PCI runtime PM `auto`, dynamiczny EPP, brak
+        budzenia uśpionej dGPU w Zasobach, usunięcie pustych wybudzeń w usługach i gościu, 100 % warstwy dla zmaksymalizowanych
+        okien, domyślna szybka grafika w Discordzie)
 
 0.21.0 (2026-12-13, Skalowanie interfejsu, ADR 0089)
     [x] kroki 1–9 gotowe, 0.21.0 wydane
@@ -118,7 +124,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
              (prośba właściciela 2026-12-19) — 0.25.0 BETA; 0.25.1 BETA — okienko „rysuje procesorem” z kodem
              powodu — w Głównej 0.25.2; 0.25.3 BETA — poprawki akceleracji GPU w strefach (AMD i Intel) i okienko
              „rysuje procesorem” — w Głównej 0.25.4; 0.25.5–0.25.7 BETA — obciążenie karty, „Czym rysują sesje”,
-             Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice, znak Firefoksa, pasek — w Głównej 0.25.8
+             Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice, znak Firefoksa, pasek — w Głównej 0.25.8;
+             0.25.10 BETA — pobór mocy (#45) i wydajność akceleracji GPU — w Głównej 0.25.11
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -181,13 +188,14 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
     [ ] z raportu GPU 0.15.7 (0.16.5, „Później” — wymagają sprzętu do sprawdzenia albo większej przebudowy; W1 stałe
         miejsce pamięci KVM i rytm klatek od odświeżania ekranu — zrobione w 0.20.11; tempo klatek warstwy karty od
         przełączenia obrazu na ekranie K1 i niejawna synchronizacja w strefie na Radeonie z łatką Mesy — zrobione w
-        0.20.15): bufory kafelkowe i DCC; `K1_POSR_PAMIEC` zależne od karty; więcej kontekstów gościa (8 → 16) i kolejka
-        virtio 512; bez podwójnego PRIME przy nowym buforze amdgpu
+        0.20.15; 16 kontekstów gościa w 0.25.3; kolejka virtio 512 i brak podwójnego PRIME na AMD w 0.25.10): bufory
+        kafelkowe i DCC; `K1_POSR_PAMIEC` zależne od karty
     [ ] z raportu o akceleracji GPU (0.20.0, „Później” — przebudowa z ADR, po pomiarach na sprzęcie; O1, O4 i większość
-        O7 — zrobione w 0.20.11, ADR 0088): O3 bez podwójnego PRIME na AMD, O5 pierścień w pamięci wspólnej zamiast
+        O7 — zrobione w 0.20.11, ADR 0088; O3 bez podwójnego PRIME na AMD, 16 kontekstów gościa i kolejka virtio 512 —
+        zrobione w 0.25.3 i 0.25.10): O5 pierścień w pamięci wspólnej zamiast
         komunikatów (i powiadomienia kolejki mostu prosto do pośrednika), rezerwa GTT dla buforów bez miejsca w VRAM,
         pomijanie kopii tapety, G6 osobny wątek dekodera filmów, rozbicie
-        `gpu_lacze.c` na moduły, 16 kontekstów gościa i kolejka virtio 512; przełącznik „Ramka w kolorze aplikacji”
+        `gpu_lacze.c` na moduły; przełącznik „Ramka w kolorze aplikacji”
         w Ustawieniach → Wygląd — jeśli właściciel zechce wybór
     [ ] okno wyboru pliku K1 dla „Prześlij plik” na stronie (portal = D-Bus w strefie; ADR 0052 p. 14)
     [ ] obraz przeglądarki na ISO (ADR 0050): jądro K1 bez napędu CD, więc K1 z ISO nie ma przeglądarki
@@ -246,6 +254,23 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
 przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty.
+
+0.25.10 BETA Pobór mocy (#45) i wydajność akceleracji GPU — Zephyrus G14 i ThinkPad X230:
+  [ ] Zephyrus G14 na baterii (pusty pulpit i aplikacje natywne, np. Notatki): pobór mocy na pasku / w Zasobach wyraźnie
+      niższy niż dotąd (oczekiwane ok. 4–6 W zamiast 8–9 W); po otwarciu Zasobów druga karta (RX 6700S) zostaje uśpiona
+      i pobór mocy nie skacze w górę.
+  [ ] Zephyrus G14 na baterii z przeglądarką (zmaksymalizowane okno, cicha strona / YouTube 1080p) i z Discordem (szybka
+      grafika włączona): pobór mocy niższy niż dotąd, zminimalizowana przeglądarka nie grzeje laptopa; w raporcie na
+      pendrive `pomiar okien stref` pokazuje klatki na warstwie karty (100 % zmaksymalizowanego okna bez odczytu CPU).
+  [ ] Zephyrus G14 płynność GPU (144 Hz): przewijanie długich stron, YouTube 1080p60/4K, mapa WebGL / prosty test 3D —
+      równiejsze tempo klatek (bez drżenia i przycięć), brak błędów pośrednika AMD w raporcie.
+  [ ] Discord po świeżej instalacji (albo w Ustawieniach → Aplikacje → Ze Sklepu): przełącznik „Szybka grafika i filmy”
+      domyślnie włączony (przy istniejącej instalacji włączyć ręcznie raz), Discord rysuje kartą (Zasoby → „Czym rysują
+      sesje”).
+  [ ] ThinkPad X230 na baterii: brak regresji USB/Wi-Fi/dźwięku przy `power/control=auto`, pobór mocy w spoczynku niższy
+      (governor `schedutil` + SATA LPM), brak wybudzeń na pustym pulpicie.
+  [ ] Przełączenie zasilacz ↔ bateria na Zephyrusie: bez błędów w logu nadzorcy (dynamiczne EPP `balance_power` /
+      `balance_performance`).
 
 0.25.7 BETA Obciążenie karty AMD, Zasoby, pasek — Zephyrus G14 i X230:
   [ ] Zasoby → Karta graficzna na Zephyrusie: na pulpicie 0 %, z filmem na YouTube w przeglądarce z szybką grafiką

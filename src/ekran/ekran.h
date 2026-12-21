@@ -343,7 +343,8 @@ void warstwa_zmiana(void);          /* a new frame is needed (a buffer changed w
 void warstwa_zapomnij(struct bufor_strefy *b); /* its framebuffer goes (off the layer first) */
 void warstwa_przed_klatka(void);    /* pokaz: what goes on the layer this frame — damages what leaves it */
 int warstwa_kursor(void);           /* the cursor is on the cursor's plane this frame (not drawn in the buffer) */
-int warstwa_wymiana(int tylny);     /* the page flip with the layers (atomic): 0 done, -1 use the plain PAGE_FLIP */
+int warstwa_moze_bez_glownej(void); /* 1 when overlay plane is active and cursor is not drawn into primary buffer */
+int warstwa_wymiana(int tylny, int bez_glownej); /* atomic flip (bez_glownej: overlay+cursor only, 1=fallback); 0/-1 */
 void warstwa_wylacz(void);          /* before a mode set: every layer off (waits) */
 
 /* pomiar.c — the measurement (0.10.11 step 1, plan T1) */
@@ -351,6 +352,7 @@ void pomiar_skladanie(uint64_t us); /* one composition of the scene */
 void pomiar_zapis(uint64_t us);     /* the scene into the card's buffer */
 void pomiar_wymiana(int koniec);    /* the page flip asked (0) / done (1) */
 void pomiar_loguj(void);            /* the loop: the line every 10 s while a zone's window is open */
+int pomiar_czas_ms(void);           /* ms until the next 10 s log (-1 when no zone frames wait to be logged) */
 void pomiar_bufor(uint64_t czekanie_us, uint64_t odczyt_us); /* 0.18.1: a zone's buffer composed by the processor */
 void pomiar_warstwa(void);          /* 0.18.1: a frame with a zone's window on the layer of the card */
 

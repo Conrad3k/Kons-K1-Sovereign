@@ -90,17 +90,20 @@ Wymuszone przez architekturę mimo naszego wyboru: `PERF_EVENTS` (x86 `select PE
   nie widzą `/proc` poza własnymi procesami i nie mają do niego dostępu w klatce).
   Od 0.6.3 (ADR 0021): device-mapper z `DM_VERITY` (SHA-256) — obraz rdzenia sprawdzany przy starcie; od 0.7.0
   (ADR 0022): `EFIVAR_FS` (zmienne UEFI dla nadzorcy).
-  Od 0.8.6 (audyt przed 0.9): **zarządzanie energią procesora** — `NO_HZ_IDLE` (bezczynny procesor bez przerwań
+  Od 0.8.6 (audyt przed 0.9): **zarządzanie energią procesora i dysków** — `NO_HZ_IDLE` (bezczynny procesor bez przerwań
   zegara; wcześniej 250 na sekundę zawsze), `HIGH_RES_TIMERS` (`poll`/`nanosleep` dokładniejsze niż takt 4 ms:
   ekran bez page flip składa 60 klatek na sekundę zamiast ok. 50), `CPU_IDLE` + `INTEL_IDLE` (głębokie stany
-  uśpienia; governor `menu`), `CPU_FREQ` + `X86_INTEL_PSTATE` (częstotliwość i turbo; governor `schedutil`),
+  uśpienia; governor `menu`), `CPU_FREQ` + `X86_INTEL_PSTATE` i `X86_AMD_PSTATE` (częstotliwość i turbo; domyślny
+  governor `CPU_FREQ_DEFAULT_GOV_SCHEDUTIL` oraz `CPU_FREQ_GOV_POWERSAVE` dla trybu aktywnego z EPP),
+  `SATA_MOBILE_LPM_POLICY=3` (oszczędny tryb łącza dysków SATA AHCI — `min_power_with_partial`),
   `ACPI_PROCESSOR` (stany uśpienia z tablic ACPI dla innych procesorów), `ACPI_THERMAL` +
   `THERMAL_EMERGENCY_POWEROFF_DELAY_MS=1000` (temperatura krytyczna → jądro wyłącza komputer; bez tej drugiej
-  opcji próba kończyłaby się na nieistniejącym programie pomocniczym). Do 0.8.5 nie było żadnej z nich (skutek
-  `allnoconfig`): procesor spał tylko w `HLT` i nie zmieniał częstotliwości. Sterowniki nie mają interfejsu dla
-  usług (sysfs tylko do odczytu, klatki bez ścieżek); w QEMU (TCG) ich nie widać — efekt sprawdza się na sprzęcie
-  (X230: Zasoby → pobór mocy na baterii). Bez usypiania komputera — RYZYKA R63; usypianie urządzeń (`CONFIG_PM`) od
-  0.14.8 krok 3 — „Karty graficzne i procesory AMD”.
+  opcji próba kończyłaby się na nieistniejącym programie pomocniczym). Globalny sysfs jest tylko do odczytu
+  (usługi w klatkach nie widzą ścieżek); wyłącznie nadzorca (`src/nadzorca/energia.c`) korzysta z krótkotrwałego
+  prywatnego podmontowania sysfs (`open_tree` + `mount_setattr`) do włączenia runtime PM na bezpiecznych klasach PCI
+  oraz przełączania profilu EPP procesora (bateria / zasilacz). W QEMU (TCG) oszczędzania energii nie widać — efekt
+  sprawdza się na sprzęcie (Zasoby → pobór mocy na baterii). Bez usypiania komputera (`SUSPEND` wyłączony, dlatego
+  też bez `AMD_PMC` — RYZYKA R63); usypianie urządzeń w czasie pracy (`CONFIG_PM`) — „Karty graficzne i procesory AMD”.
   Od 0.9.0 (ADR 0039): **sieć** — `INET` (tylko IPv4; bez IPv6, zapory netfilter, multicastu, routingu
   zaawansowanego, IPsec, `IP_PNP`, `INET_DIAG`), `SYN_COOKIES`, `PACKET` (gniazdo pakietowe dla DHCP — otwiera je tylko
   nadzorca), sterowniki kart przewodowych szeroko (decyzje D0, T6): Intel (`E1000E`, `E1000`, `IGB`, `IGC`, `E100`),
@@ -201,8 +204,10 @@ w tej samej tabeli (0,3 MiB) — jądro wgrywa go przy starcie (`get_builtin_mic
 
 **Usypianie urządzeń (`PM`, decyzja właściciela D5 „A” z 2026-12-03 — zdjęte z `jadro/k1-odrzucone.txt`).** Tylko usypianie
 urządzeń w czasie pracy (runtime PM); `SUSPEND` wprost wyłączony, `HIBERNATION` wymaga `SWAP` — usypiania i hibernacji
-komputera nie ma. sysfs jest tylko do odczytu, więc działają same ustawienia domyślne sterowników: amdgpu usypia nieużywaną
-drugą kartę (BOCO / BACO), i915 — kartę zintegrowaną, USB — koncentratory bez urządzeń. `VGA_SWITCHEROO` (usypianie starszych
+komputera nie ma. Globalny sysfs jest tylko do odczytu, ale nadzorca (`src/nadzorca/energia.c`) włącza przy starcie
+`power/control=auto` przez prywatne podmontowanie sysfs dla bezpiecznych klas PCI (NVMe, SATA, USB, sieć, dźwięk, I2C,
+SMBus, mostki), dzięki czemu urządzenia przechodzą w D3 oprócz domyślnego usypiania sterowników (amdgpu — druga karta
+w BOCO, i915 — karta zintegrowana, USB — wolne koncentratory). `VGA_SWITCHEROO` (usypianie starszych
 laptopów z ATPX) wymaga `FB` — nie ma go; nowsze laptopy go nie potrzebują.
 
 **Porty i łącza PCIe (0.20.10, prośba właściciela: za duży pobór mocy, najbardziej na Zephyrusie).** Do 0.20.9 druga karta

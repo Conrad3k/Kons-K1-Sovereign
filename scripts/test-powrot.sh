@@ -290,6 +290,9 @@ q1.sprawdz("faza 1 (Sklep): aplikacja próbna uruchamia się na Becie (drzewo dm
 n_skl = q1.ile(KONIEC_SKL)
 q1.klik_w("Sklep", "Zamknij", "przycisk")
 q1.czekaj(KONIEC_SKL, od=n_skl, czas=30)
+# the bar lays out again without Sklep's icon: a click by the older description would hit the next icon (CI run of
+# 0.25.10: Notatki opened in place of Ustawienia)
+q1.czekaj_na(lambda: q1.element("Pasek", "Sklep") is None, 30)
 
 # Return update on Beta (Z2): Beta announcement pointing to Main's package of `wersja` (> 0.0.1)
 n_ogl = q1.ile(OK_OGL)
