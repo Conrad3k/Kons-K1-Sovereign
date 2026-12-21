@@ -80,6 +80,9 @@ ADR 0054 pkt 1); swoje kopie zamyka od razu. Bez `open`, `socket`, `memfd_create
    „Głośniki” (log: „wyjście: Słuchawki”). Głośniki wycisza samo jądro (automatyczne wyciszanie ogólnego parsera HDA),
    usługa tylko mówi, co gra, i bierze głośność tego wyjścia: każde wyjście ma własną głośność i wyciszenie
    (`DZWIEK_GLOSNOSC` z `c` = wyjście; zapamiętuje je gui — D5). Bez gniazda (QEMU) — zawsze głośniki.
+   Stan gniazda jest tyle wart, co rozmowa jądra z kodekiem: na laptopach Intela od Haswella kodek HDMI (na tym samym
+   łączu co analogowy) działa tylko ze sterownikiem `SND_HDA_CODEC_HDMI_INTEL`, który prosi i915 o zasilanie. Bez niego
+   rozmowa się rwie, kontroler czyta same jedynki, „słuchawki” są zawsze w gnieździe i głośniki milczą (#127).
 
 **Uśpienie kodeka (0.18.1, `kodek.c`):** gdy nic nie gra i nikt nie słucha mikrofonu, usługa **zamyka węzły PCM** karty
 (odtwarzanie i nagrywanie; kontrolki zostają otwarte — zdarzenia gniazd). Bez otwartego węzła PCM jądro usypia kodek HDA

@@ -10,6 +10,13 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   struktur (`-Werror`) — inicjuj po nazwach; jądro gościa z `HRTIMER_REARM_DEFERRED` pod emulowanym SVM gubi czas
   (klawisz po minutach) — VMM daje gościowi `highres=off` tylko w emulacji. Ścieżka gniazda monitora QEMU < 108 B: drzewo
   robocze w długim katalogu (scratchpad) psuje wszystkie testy QEMU — trzymaj je pod krótką ścieżką.
+- *Pytanie karty odkłada jej sen:* odczyt `pp_dpm_sclk`, `gpu_busy_percent` albo hwmon karty amdgpu nie budzi śpiącej, ale
+  obudzonej zaczyna liczyć 5 s bezczynności od nowa (`pm_runtime_put_autosuspend`) — pytana co sekundę nie zaśnie nigdy
+  (tak otwarte Zasoby trzymały drugą kartę Zephyrusa). O to, czy karta śpi, pytaj pliki, które jądro trzyma samo
+  (`power_state`, `power/runtime_status`), a o resztę tylko kartę ekranu i tę, która pracuje.
+- *Kodeki HD Audio na jednym łączu:* kodek, którego sterownika nie ma w konfiguracji, bierze część ogólna — i potrafi
+  zepsuć rozmowę z sąsiednim (IdeaPad 110: HDMI Skylake bez `SND_HDA_CODEC_HDMI_INTEL`, objaw „słuchawki” bez słuchawek
+  i cisza w głośnikach). W raporcie patrz na wszystkie kodeki, nie tylko na ten, który ma grać.
 - *Dysk strefy:* gość w trybie testowym 5 (`TRYB_DYSK`) jest uczciwy — VMM traktuje jako złośliwe tylko
   tryby 1–4 (`zlosliwy_gosc()`); strefa pamięta tylko z danymi na dysku (test-strefa dodaje K1-DANE),
   a nadzorca daje dysk dopiero po wczytaniu sesji ze skarbca; nazwy sesji to tekst użytkownika — nigdy w logu (menu gui

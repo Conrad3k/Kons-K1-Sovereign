@@ -5,6 +5,36 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.12] BETA — 2026-12-21
+
+**Wydanie gałęzi Beta: plany zasilania i karty graficzne w Ustawieniach, wybór odświeżania ekranu, dźwięk na IdeaPadzie, sieć po zmianie trybu kart w Windowsie i mniej pracy karty, której nikt nie widzi.**
+**Plany zasilania (#123):** Ustawienia → Bateria ma zakładki „Stan” i „Zasilanie”, a na komputerze bez baterii jest sekcja „Zasilanie”. Plan wybiera się z listy tak jak Skalę: Automatyczny (na baterii oszczędza, z zasilaczem zrównoważony), Oszczędzanie energii, Zrównoważony, Wysoka wydajność. Plan ustawia procesor, turbo, tryb wentylatorów laptopa i to, ile klatek na sekundę rysują okna sesji; wybór zostaje w skarbcu. **Odświeżanie ekranu:** Ustawienia → Ekran mają obok rozdzielczości listę „Odświeżanie”; domyślnie jest największe, jakie podaje ekran — także gdy sam ekran zaleca niższe. **Karty graficzne:** ta sama sekcja i Zasoby mówią o każdej karcie, czy pracuje, czy śpi i dlaczego — także o śpiącej, bez sterownika i odłączonej trybem „Eco” z Windowsa; druga karta może spać (domyślnie) albo być zawsze gotowa. **Sieć (#123):** karta, która po Windowsie nie odpowiada, dostaje od K1 ponowne uruchomienie; gdy to nie pomoże, Ustawienia → Sieć mówią o niej wprost i mają przycisk „Uruchom kartę ponownie”. **Dźwięk (#127):** jądro ma sterownik kodeka HDMI Intela, bez którego IdeaPad widział słuchawki w pustym gnieździe i wyciszał głośniki. **Pobór mocy:** okno sesji całe pod innym oknem przestaje rysować, otwarte Zasoby nie trzymają już drugiej karty obudzonej, kamera i Bluetooth bez sterownika śpią. **Raport** ma dział „Energia”: co ustawił plan, jak głęboko śpi procesor i ile mocy biorą laptop, procesor i karty. Formaty danych na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian; w skarbcu dochodzi osobny obiekt z planem i wartość odświeżania w wolnym miejscu ustawień — starsze wersje K1 oba pomijają.
+
+Opis w K1: Plany zasilania i wybór odświeżania ekranu w Ustawieniach, stan każdej karty graficznej, dźwięk na IdeaPadzie, ponowne uruchamianie karty sieciowej, która nie odpowiada, i niższy pobór mocy sesji.
+
+### Dodane
+- **Plany zasilania** (ADR 0096; `k1_energia.{h,c}`, `src/nadzorca/energia.c`, `energia_ust.c`, `src/aplikacje/ustawienia/bateria_zasilanie.c`): plan to jeden wiersz tabeli — EPP albo governor, turbo (`no_turbo` / `boost`), `platform_profile` i klatki stref. Komunikaty `ENERGIA_STAN`, `ENERGIA_USTAW`, `KLATKI_STREF`, `ZASOBY_KARTA_STAN`, `SIEC_KARTA` (typy 281–285). Jądro: `ASUS_WMI`, `ASUS_NB_WMI`, `ASUS_ARMOURY` (z ustawień firmware K1 tylko czyta, czy druga karta jest odłączona).
+- **Wybór odświeżania ekranu** (`src/ekran/tryby.{h,c}`, `drm.c`, `src/aplikacje/ustawienia/ekran.c`): lista „Odświeżanie” z wartościami, które karta podaje przy obecnej rozdzielczości, i „Największe (N Hz)” na górze. Tryb, którego karta nie przyjmie, K1 pomija i bierze wolniejszy. Ustawienie `K1_UST_ODSWIEZANIE`, komunikat `ODSWIEZANIE` (typ 286), test `test_tryby`.
+- **Stan kart graficznych** (`karta_stan.c`, `karta_pomiar.c`): lista kart z magistrali PCI (także bez sterownika), odświeżana, gdy karta pojawi się albo zniknie; stan z plików, których odczyt karty nie budzi.
+- **Karta sieciowa, która nie odpowiada** (`siec_ratunek.c`, `src/aplikacje/ustawienia/siec_brak.c`): pół minuty po starcie K1 uruchamia od nowa sterownik karty z jej resetem, a potem odłącza ją od magistrali PCI i szuka jeszcze raz; po nieudanych próbach — komunikat i przycisk.
+- **Raport** (`raport_energia.c`, `raport_sprzet.c`, `linia_jadra.c`): dział „Energia” z próbkami poboru mocy z ostatnich 5 minut, przełączniki radia i ostatnie wiersze jądra o kartach; adresy MAC i IP są z nich usuwane (`test_linia_jadra`).
+
+### Zmienione
+- **Tryb ekranu przy starcie:** największe odświeżanie zalecanej rozdzielczości zamiast trybu zalecanego przez monitor (`drm.c`).
+- **Klatki stref** (`src/ekran/klatki_stref.c`, `src/strefa/okno.c`, `gosc/kms.c`, kompozytor): okno strefy zakryte w całości przez sekundę wstrzymuje klatki jak zminimalizowane; plan ogranicza je niższym odświeżaniem ekranu gościa (EDID), więc strefa w ogóle nie rysuje nadmiarowych klatek.
+- **Składanie ekranu** (`scena.c`): pod nieprzezroczystym oknem ekran nie składa tapety ani niższych okien.
+- **Podświetlenie, filmy i szybka grafika** po późnym starcie sterownika karty: sprawdzane jeszcze raz, gdy karta się pojawi, zamiast tylko przy starcie.
+- **Pobór mocy w Zasobach i okienku baterii** — odczyt co 2 s (było co 5 s), liczba bez wygładzania.
+- **USB** (`energia_usb.c`): urządzenia bez sterownika (kamera, Bluetooth, czytnik linii papilarnych) śpią; klawiatury, myszy i koncentratory — nigdy.
+
+### Naprawione
+- **IdeaPad bez dźwięku (#127)** (`jadro/k1.config`): `SND_HDA_CODEC_HDMI_INTEL`.
+- **Zasoby budziły drugą kartę graficzną AMD** (`karta_pomiar.c`): każde pytanie o taktowanie odsuwa sen karty o 5 s, a Zasoby pytały co sekundę — obudzona raz nie zasypiała, póki okno było otwarte. Teraz pytana jest tylko karta ekranu i ta, która pracuje.
+- **Obciążenie i taktowanie kart Intela w Zasobach** nieznane od 0.25.7 — katalog karty otwierał się tylko dla AMD.
+
+### Porządki
+- Nazwy modeli kart w jednym miejscu (`src/aplikacje/zasoby/modele.c`) dla Zasobów i Ustawień; okresowe odpytywanie kart i sieci zastąpione zdarzeniami jądra (`uevent.c`).
+
 ## [0.25.11] — 2026-12-21
 
 **Przeniesienie z Bety (`0.25.10 BETA`): niższy pobór mocy na pulpicie i w strefach oraz szybsza, płynniejsza akceleracja GPU (także domyślnie w Discordzie).**

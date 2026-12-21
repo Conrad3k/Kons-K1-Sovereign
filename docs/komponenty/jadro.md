@@ -100,8 +100,8 @@ Wymuszone przez architekturę mimo naszego wyboru: `PERF_EVENTS` (x86 `select PE
   `THERMAL_EMERGENCY_POWEROFF_DELAY_MS=1000` (temperatura krytyczna → jądro wyłącza komputer; bez tej drugiej
   opcji próba kończyłaby się na nieistniejącym programie pomocniczym). Globalny sysfs jest tylko do odczytu
   (usługi w klatkach nie widzą ścieżek); wyłącznie nadzorca (`src/nadzorca/energia.c`) korzysta z krótkotrwałego
-  prywatnego podmontowania sysfs (`open_tree` + `mount_setattr`) do włączenia runtime PM na bezpiecznych klasach PCI
-  oraz przełączania profilu EPP procesora (bateria / zasilacz). W QEMU (TCG) oszczędzania energii nie widać — efekt
+  prywatnego podmontowania sysfs (`open_tree` + `mount_setattr`) do usypiania bezczynnych urządzeń PCI i USB oraz do
+  **planów zasilania** (EPP albo governor, turbo, profil laptopa — ADR 0096, `nadzorca.md`). W QEMU (TCG) oszczędzania energii nie widać — efekt
   sprawdza się na sprzęcie (Zasoby → pobór mocy na baterii). Bez usypiania komputera (`SUSPEND` wyłączony, dlatego
   też bez `AMD_PMC` — RYZYKA R63); usypianie urządzeń w czasie pracy (`CONFIG_PM`) — „Karty graficzne i procesory AMD”.
   Od 0.9.0 (ADR 0039): **sieć** — `INET` (tylko IPv4; bez IPv6, zapory netfilter, multicastu, routingu
@@ -205,8 +205,9 @@ w tej samej tabeli (0,3 MiB) — jądro wgrywa go przy starcie (`get_builtin_mic
 **Usypianie urządzeń (`PM`, decyzja właściciela D5 „A” z 2026-12-03 — zdjęte z `jadro/k1-odrzucone.txt`).** Tylko usypianie
 urządzeń w czasie pracy (runtime PM); `SUSPEND` wprost wyłączony, `HIBERNATION` wymaga `SWAP` — usypiania i hibernacji
 komputera nie ma. Globalny sysfs jest tylko do odczytu, ale nadzorca (`src/nadzorca/energia.c`) włącza przy starcie
-`power/control=auto` przez prywatne podmontowanie sysfs dla bezpiecznych klas PCI (NVMe, SATA, USB, sieć, dźwięk, I2C,
-SMBus, mostki), dzięki czemu urządzenia przechodzą w D3 oprócz domyślnego usypiania sterowników (amdgpu — druga karta
+`power/control=auto` przez prywatne podmontowanie sysfs dla wybranych klas PCI (NVMe, SATA, kontrolery USB, sieć, dźwięk,
+I2C, SMBus, czytnik kart), a pół minuty później dla urządzeń USB, do których K1 nie ma sterownika (kamera, Bluetooth —
+`energia_usb.c`), dzięki czemu urządzenia przechodzą w D3 oprócz domyślnego usypiania sterowników (amdgpu — druga karta
 w BOCO, i915 — karta zintegrowana, USB — wolne koncentratory). `VGA_SWITCHEROO` (usypianie starszych
 laptopów z ATPX) wymaga `FB` — nie ma go; nowsze laptopy go nie potrzebują.
 
@@ -307,7 +308,7 @@ wybierają `GPIOLIB`):
 | Intel Lunar Lake, Panther Lake | `PINCTRL_INTEL_PLATFORM` |
 
 Bez: Haswell, Broadwell i Atomów Bay / Cherry Trail (LPSS w ACPI — `X86_INTEL_LPSS`), `I2C_CHARDEV` i `HIDRAW` (żaden
-proces nie mówi do I2C ani HID wprost), sterownika platformy ASUS (`ASUS_NB_WMI` — „Później”), gładzików SPI.
+proces nie mówi do I2C ani HID wprost), gładzików SPI.
 
 ### Wi-Fi (0.9.1, ADR 0041)
 `WIRELESS`, `CFG80211` (bez `CFG80211_WEXT` i CRDA), `MAC80211` z minstrelem (bez mesh), `RFKILL` (bez `RFKILL_INPUT`),
@@ -341,8 +342,11 @@ zamyka usługa dźwięku po 5 s ciszy i przy zmianie w gnieździe, a jądro po o
 2022, ALC289: tor słuchawek włącza tylko wtedy — `docs/komponenty/dzwiek.md`, „Uśpienie kodeka”).
 Od 0.14.8 krok 3 (ADR 0077) **kodek HDMI kart AMD** (`SND_HDA_CODEC_HDMI` + `_HDMI_ATI`) — tylko po to, żeby Radeon mógł
 zasnąć: wyjście dźwięku HDMI karty to osobna funkcja PCI, od której karta zależy (`quirk_gpu_hda`), a dopiero sterownik
-kodeka HDMI AMD pozwala jej zasnąć (`auto_runtime_pm`). Dźwięku przez HDMI K1 nie wybiera. Kodeki HDMI Intela, NVIDII,
-Tegry, „simple” — wprost wyłączone (kodek HDMI Intela na X230 i IdeaPadzie obsługuje część ogólna HDMI). Laptopy AMD:
+kodeka HDMI AMD pozwala jej zasnąć (`auto_runtime_pm`). Dźwięku przez HDMI K1 nie wybiera. **Kodek HDMI Intela**
+(`SND_HDA_CODEC_HDMI_INTEL`, #127) — dla kodeka analogowego na tym samym łączu: od Haswella kodek HDMI siedzi w części
+procesora, którą zasila i915, i tylko ten sterownik prosi o prąd na czas rozmowy z nim. Pod częścią ogólną kodek przy
+usypianiu nie odpowiadał, kontroler przechodził w tryb awaryjny i czytał z kodeka analogowego same jedynki — K1 widział
+słuchawki w pustym gnieździe, więc głośniki milczały (IdeaPad 110). Kodeki HDMI NVIDII, Tegry i „simple” — wprost wyłączone. Laptopy AMD:
 kontroler HD Audio AMD zna `SND_HDA_INTEL`, kodeki Realtek ALC2xx z laptopów ASUS (Zephyrus G14 2022: ALC289) — rodzina
 `ALC269`; wzmacniacze Cirrus CS35L41 — „Później”. Od 0.20.17 (#15) **mikrofon cyfrowy przez ACP AMD** (Ryzen 6000,
 Zephyrus G14 2022: PCI 1022:15e2): `SND_SOC`, `SND_SOC_AMD_ACP6x` i `SND_SOC_AMD_YC_MACH` (wybierają `SND_SOC_DMIC`,
@@ -355,6 +359,13 @@ DMI (0.14.8 krok 1, ADR 0072): `DMI` i `DMIID` — model komputera z firmware w 
 BIOS; numery seryjne i UUID czyta tylko root, raport ich nie bierze) dla działu „Sprzęt” w raporcie i poprawki jądra dla
 konkretnych modeli (`dmi_check_system` w ACPI, i915, sterownikach touchpadów i dźwięku). Do 0.14.3 wyłączone (pierwsze
 wypełnienie listy „świadomie nie chcemy” z `allnoconfig`, ADR 0003) — zdjęte z `jadro/k1-odrzucone.txt`.
+
+**Sterownik platformy ASUS (ADR 0096, #123):** `ASUS_WMI`, `ASUS_NB_WMI` — profil pracy laptopa (`platform_profile`: cichy,
+zrównoważony, wydajny), z którym firmware zmienia limity mocy procesora i karty oraz wentylatory; ustawia go tylko
+nadzorca według planu zasilania. `ASUS_ARMOURY` — ustawienia firmware (`class/firmware-attributes`), z których K1 tylko
+czyta, czy druga karta graficzna jest odłączona (`dgpu_disable`). Stare atrybuty (`ASUS_WMI_DEPRECATED_ATTRS`) wyłączone.
+Skutki uboczne: przy starcie profil zrównoważony i limit ładowania baterii 100 %, Fn+F5 zmienia profil w jądrze, na
+liście urządzeń wejścia dochodzą „Asus WMI hotkeys”. Na innych laptopach sterowniki niczego nie rejestrują.
 
 ## Wywołania systemowe usunięte z jądra (test: `t_syscalls`)
 `init_module`, `finit_module`, `kexec_load`, `kexec_file_load`, `io_uring_setup`, `bpf`,

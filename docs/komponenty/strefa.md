@@ -444,12 +444,16 @@ zakończy pełny ekran (`ROZMIAR` z innym `c`, póki gość w nim jest), VMM mó
 SIGUSR2, a ten zdejmuje oknom stan pełnego ekranu. Strefa nie ma komunikatu, którym zmieniłaby swój rozmiar albo
 położenie. Strefa próbna: F11 prosi o pełny ekran / kończy go, a po „pelny 0” od K1 od razu prosi znowu sama (jak
 złośliwa strona — ekran musi odmówić, test-strefa).
-**Okno zminimalizowane (0.20.10):** ekran mówi VMM-owi `WIDOCZNOSC` (0 — zminimalizowane, 1 — znów pokazane), VMM gościowi
-„widoczne 0” / „widoczne 1” (port 1), `gosc` kompozytorowi sygnał (SIGRTMIN / SIGRTMIN + 1). Póki okno jest ukryte, kompozytor
+**Okno, którego nie widać (ADR 0096):** ekran mówi VMM-owi `WIDOCZNOSC` (0 — zminimalizowane, 2 — całe pod innym oknem, 1 —
+widać je), VMM gościowi „widoczne 0” / „widoczne 1” (port 1), `gosc` kompozytorowi sygnał (SIGRTMIN / SIGRTMIN + 1). Póki okna nie widać, kompozytor
 nie rysuje sceny i wstrzymuje wywołania ramek (`wl_callback.done`) — jak inne kompozytory dla ukrytych okien: przeglądarka
 i Discord nie rysują klatek, których nikt nie zobaczy (procesor i karta odpoczywają; dźwięk, sieć i strony pracują dalej).
-Po pokazaniu kompozytor rysuje cały obraz od razu i oddaje wstrzymane wywołania. Log kompozytora: „okno zminimalizowane —
+Po pokazaniu kompozytor rysuje cały obraz od razu i oddaje wstrzymane wywołania. Log kompozytora: „okno niewidoczne —
 klatki wstrzymane” / „pokazane — klatki wznowione”.
+**Odświeżanie ekranu strefy (ADR 0088, 0096):** tryb w EDID ma odświeżanie z `WITAJ` e — ekranu K1 albo niższe, gdy plan
+zasilania ogranicza klatki stref. Zmienia się ono w trakcie pracy: VMM ogłasza gościowi zmianę wyświetlacza jak przy nowym
+rozmiarze (log „okno: ekran gościa N Hz”), a program ekranu gościa (`kms_zmiana` → `KMS_ODSWIEZANIE`) bierze nowy tryb bez nowego
+bufora; kompozytor odmierza odtąd klatki w nowym tempie i mówi je aplikacjom (`wl_output`).
 Od 0.20.17 (#28, #32) tą samą drogą idzie „pokazany N” (port 1): VMM mówi gościowi po każdej klatce potwierdzonej przez
 ekran K1, który zasób karty jest na ekranie; `gosc` przekazuje go kompozytorowi sygnałem `SIGRTMIN + 2` z wartością,
 a kompozytor (`zawartosc.c`) oddaje klientowi zastąpiony bufor, który był wyświetlaczem strefy, dopiero gdy K1 pokazuje

@@ -190,7 +190,11 @@ Wybór: **Ustawienia → Wygląd → Tapeta** (miniatury z tego samego kodu).
   `testy/host/szkice_logowania.c` do 0.7.0 (historia git).
 - **Ustawienia → Bateria** (0.5.5): „73 %” (Plex Serif 24) + stan; wykres jak w Zasobach (pole 8 px,
   linia akcentu 2 px, wypełnienie akcentu 14 %, linia 50 %), pod nim pasek 3 px (tekst2) = zasilacz,
-  oś: godzina startu … „teraz”.
+  oś: godzina startu … „teraz”. To zakładka „Stan”; obok „Zasilanie” (`k1_segment` 260 × 32, jak w Sieci).
+- **Ustawienia → Bateria → Zasilanie** (0.25.12, #123: „taki sam sposób, jak Skalę w zakładce Ekran”; bez baterii cała
+  sekcja „Zasilanie” z ikoną wyłącznika): bloki jak w Ekranie — podpis (Sans 13, tekst drugi), lista rozwijana 340 px,
+  pod nią dwie linie podpowiedzi (tekst trzeci). Pod blokami karty graficzne, dwie linie na kartę co 40 px: nazwa (Sans 15)
+  i co robi (Sans 13, tekst drugi): „Działa: pokazuje ekran”, „Śpi i nie bierze prądu”.
 - **Dolny pasek** (unosi się 4 px nad krawędzią — decyzja właściciela 2026-12-20, #116, zaokrąglenie 16, tło okien 94%, włoskowaty obrys,
   miękki cień rzucany 4 px w dół, tylko poza panelem — od 0.5.0 bez „podstawy” pod paskiem): Start (znak K1 „Warstwy”), separator, ikony aplikacji 24 px w polach 44 px. Uruchomiona —
   kropka pod ikoną, aktywna — kreska 16×3 w kolorze akcentu.
@@ -470,6 +474,8 @@ C „Słupki”; sekcja A „Zakładki, wiersz się rozwija”, B „Lista i oki
   „stare zabezpieczenie”); kreska między wierszami od 42 px; najwyżej 6 wierszy, reszta „…i jeszcze n”. Bez listy: dwie
   linijki (Plex Sans 15 i 13): „Szukam sieci…”, „Nie znaleziono sieci w pobliżu.”, „Wi-Fi wyłączone.”, „Wi-Fi wyłączone
   przełącznikiem w komputerze.”, „Nie znaleziono karty Wi-Fi.”, „<karta> — K1 nie potrafi jej jeszcze uruchomić.”
+  Karta, która nie odpowiada (#123): tytuł (Sans 15), linie pomocy co 20 px (Sans 13, tekst drugi) i zwykły przycisk
+  „Uruchom kartę ponownie” (36 px).
   W kroku 2 kliknięcie sieci rozwija jej wiersz (tło `zaznaczenie`): „Hasło sieci”, pole 230 px, „Połącz” (przycisk
   główny), pod spodem „Hasło wpisujesz raz. K1 je zapamięta.” albo „Złe hasło. Spróbuj jeszcze raz.” (`akcent_tekst`);
   połączona sieć — plakietka „Połączono” z kropką w szałwii.
@@ -522,9 +528,9 @@ znak A**, okno 720 × 520 (D2) i Instalator tylko do instalacji (D3).
 
 ## Ustawienia → Ekran (0.21.0 krok 8)
 Projekt asystenta bez szkiców do wyboru — decyzja właściciela z 2026-12-13 („stwórz jeden ładny, spójny z systemem
-design”) zamiast D3. Do 0.20 rozdzielczości były przyciskami 152 × 36 w rzędach po 3 (0.10.7 krok 2); od 0.21.0 dwie
-**listy rozwijane** jedna pod drugą, co 112 px: podpis („Rozdzielczość”, „Skala” — Plex Sans 13, `tekst2`), pod nim pole
-300 × 36, pod polem podpowiedź (Plex Sans 13, `tekst3`).
+design”) zamiast D3. Trzy **listy rozwijane**: „Rozdzielczość” i „Odświeżanie” obok siebie (pola 232 × 36, odstęp 12 px),
+pod nimi „Skala” (232 × 36) i suwak jasności; bloki co 132 px. Podpis nad polem — Plex Sans 13, `tekst2`; pod polem dwa
+wiersze podpowiedzi — Plex Sans 13, `tekst3`.
 - **Lista rozwijana** (`k1_lista`, przybornik): pole zaokrąglone 8 px w kolorze `pole` (najechane — `najechanie`),
   włoskowaty obrys (`tekst` 24/255; otwarta — obrys 1,5 px w akcencie), wybrany wiersz (Plex Sans 15) z dopiskiem (Plex
   Sans 13, `tekst2`), szewron 10 × 5 po prawej (otwarta — w górę). Panel jak menu pod prawym przyciskiem: zaokrąglony
@@ -534,8 +540,12 @@ design”) zamiast D3. Do 0.20 rozdzielczości były przyciskami 152 × 36 w rz�
   a krawędź z dalszymi wierszami zanika (`k1_zanik`); otwarty pokazuje wybrany wiersz w środku. Kliknięcie obok zamyka
   (nie trafia dalej — jak menu), Esc też.
 - **Rozdzielczość:** tryby od największego, zalecany (preferowany przez monitor) z dopiskiem „zalecana”; podpowiedź
-  „Zalecana to ta, którą podaje sam ekran.”; przy jednym trybie (obraz z firmware) — wyjaśnienie i wskazówka dla
+  „Zalecana rozdzielczość to ta, którą podaje sam ekran.”; przy jednym trybie (obraz z firmware) — wyjaśnienie i wskazówka dla
   VirtualBoxa (jak od 0.10.7).
+- **Odświeżanie:** „Największe (N Hz)” (domyślne), potem każde odświeżanie obecnej rozdzielczości od największego („120 Hz”,
+  „60 Hz”). Wybrane wcześniej, którego przy tej rozdzielczości nie ma, stoi wyszarzone z dopiskiem „nie tutaj”, a podpowiedź
+  mówi, ile jest teraz: „Przy tej rozdzielczości nie ma N Hz, teraz jest M Hz.”. Gdy jest z czego wybierać — „Większe
+  odświeżanie to płynniejszy obraz, mniejsze oszczędza baterię.”, przy jednym — „Przy tej rozdzielczości ekran ma tylko jedno odświeżanie.”.
 - **Skala:** „Automatycznie (N %)” (skala automatyczna tego ekranu w obecnym trybie), potem 75, 100, 125 i 150 %; krok za
   duży dla ekranu w obecnym trybie (`k1_skala_miesci`: ekran w pikselach interfejsu mniejszy niż 1024 × 640) wyszarzony
   z dopiskiem „za duża dla ekranu”. Podpowiedź „Wielkość tekstu, okien i ikon K1.” — albo, gdy wybrana skala przestała

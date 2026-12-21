@@ -97,14 +97,15 @@ nie prosi teraz o plik.” Moduły: `main.c` (okno), `dane.c` (skarbiec).
 ### Ustawienia
 Wygląd (motyw jasny/ciemny, tapeta: 5 wariantów z miniaturami, po 4 w rzędzie; od 0.8.0 szósty kafelek „Zdjęcie”, gdy
 ekran ma zdjęcie ustawione w Plikach — bez niego podpowiedź, jak je ustawić; samego zdjęcia Ustawienia nie widzą), Ekran
-(od 0.21.0 krok 8 dwie listy rozwijane — `k1_lista`, `ekran.c`: „Rozdzielczość” z trybów od ekranu, do 18, „zalecana” =
-preferowana przez monitor/kartę, zmiana w locie, ADR 0012; „Skala” — „Automatycznie (N %)” i 75–150 %, kroki za duże dla
-ekranu wyszarzone, ADR 0089; od 0.23.0 trzeci blok „Jasność” — słońce, suwak 5–100 % i procent, `USTAW` `K1_UST_JASNOSC` przy
+(trzy listy rozwijane — `k1_lista`, `ekran.c`: „Rozdzielczość” z trybów od ekranu, do 18, „zalecana” =
+preferowana przez monitor/kartę, zmiana w locie, ADR 0012; „Odświeżanie” — „Największe (N Hz)” (domyślnie) i każde, które
+karta podaje przy tej rozdzielczości; „Skala” — „Automatycznie (N %)” i 75–150 %, kroki za duże dla
+ekranu wyszarzone, ADR 0089; od 0.23.0 blok „Jasność” — słońce, suwak 5–100 % i procent, `USTAW` `K1_UST_JASNOSC` przy
 przeciąganiu, log „jasność: N% (suwak)” po puszczeniu; ekran bez podświetlenia — „Ten ekran nie ma podświetlenia, którym
 K1 może sterować”, ADR 0092), Bateria (0.5.5, `bateria.c`: procent, stan, wykres naładowania od uruchomienia — linia
 w kolorze akcentu z delikatnym wypełnieniem, pasek pod wykresem = zasilacz podłączony, godzina startu,
 najniższy poziom; od 0.6.0 pod wykresem ostatnie wcześniejsze uruchomienie z małym wykresem — archiwum
-od nadzorcy jako zapieczętowany memfd `BATERIA_ARCH`; bez baterii — napis; od 0.11.8 krok 3 `USTAWIENIA_MIEJSCE` (Bateria; do 0.12.3 krok 3: `BATERIA_POKAZ`) od nadzorcy —
+od nadzorcy jako zapieczętowany memfd `BATERIA_ARCH`; to zakładka „Stan”, obok „Zasilanie” — niżej; od 0.11.8 krok 3 `USTAWIENIA_MIEJSCE` (Bateria; do 0.12.3 krok 3: `BATERIA_POKAZ`) od nadzorcy —
 przycisk „Ustawienia baterii” w okienku baterii na górnym pasku — pokazuje tę sekcję), Hasło (0.5.7: włącz / zmień / wyłącz, pola z kropkami, Tab/Enter/Esc;
 przez skarbiec — fd 5; od 0.13.0 krok 6, ADR 0061: tylko stan „Hasło przy włączaniu: włączone / wyłączone” i podpowiedź
 „naciśnij Ctrl+Alt+Del i wybierz „Hasło”” — formularz jest na ekranie zabezpieczeń, okno nigdy nie prosi o hasło K1), Mysz (prędkość),
@@ -129,7 +130,7 @@ K1-DANE: „Pendrive ma jeszcze X nieużywanego miejsca.” i przycisk **„Uży
 z Informacji) — kliknięcie = zgoda, `SKARB_POWIEKSZ`, w trakcie „Powiększam… Nie wyjmuj pendrive'a.”, potem „Gotowe.
 Cały pendrive jest teraz na dane.” (ADR 0033, `komponenty/skarbiec.md`). Sieć (0.9.0 krok 7, `siec.c`; decyzja D1:
 szkic B w `docs/WYGLAD.md`): kafelek na każdą kartę sieciową komputera (nazwa z tabeli `K1_KARTY_SIECIOWE` albo rodzaj
-i identyfikator, linijka opisu, plakietka stanu: Połączono / Łączę… / Brak kabla / Brak sterownika / Później — Wi-Fi /
+i identyfikator, linijka opisu, plakietka stanu: Połączono / Łączę… / Brak kabla / Uruchamiam… / Nie odpowiada / Brak sterownika /
 Nieobsługiwana), pod nimi „Szczegóły karty przewodowej” (sterownik z jądra, łącze: prędkość i dupleks, adres karty
 (MAC), adres w sieci z maską i routerem — gdy połączono); log „sieć: Intel 82574L: Połączono; szczegóły: e1000e, łącze
 (kafelki od x,y co 76)” (bez adresu). Od 0.9.1 (krok 1, D1: szkic A; `wifi.c`) pod tytułem zakładki „Wi-Fi | Karty
@@ -232,13 +233,18 @@ z `k1_raport_opis` (przybornik — te same zdania co ekran ratunkowy), log „in
 N)”. Wydanie nie pisze nic na port szeregowy: raport to sposób na zgłoszenie błędu. Wygląd (karty tapet) — od 0.13.0
 krok 4 w `wyglad.c` (podział przed rozbudową); Ekran — od 0.21.0 krok 8 w `ekran.c`: lista otwarta dostaje pierwsza
 wskaźnik, kółko i Esc (`main.c`: `lista_ekranu`, `przewin`), wybór idzie do ekranu jako `USTAW` (`K1_UST_ROZDZIELCZOSC`,
-`K1_UST_SKALA`; ekran zapisuje oba), log „skala: wybrana …, automatyczna … %, obowiązuje … %” i raz „tryby ekranu: …” —
-wiersze list w opisie ekranu (`k1_el` `K1_EL_POLE` „Rozdzielczość”, „Skala”, wiersze `K1_EL_WIERSZ` po tekście, np.
-„1024 × 768”, „125 %”; test: `q.wybierz_z_listy`).
+`K1_UST_ODSWIEZANIE`, `K1_UST_SKALA`; ekran zapisuje wszystkie), log „skala: wybrana …, automatyczna … %, obowiązuje … %”,
+„odświeżanie: wybrane … (0 = największe), do wyboru: …” i raz „tryby ekranu: …” — wiersze list w opisie ekranu (`k1_el`
+`K1_EL_POLE` „Rozdzielczość”, „Odświeżanie”, „Skala”, wiersze `K1_EL_WIERSZ` po tekście, np. „1024 × 768”, „60 Hz”, „125 %”; test: `q.wybierz_z_listy`).
 Od 0.10.7 krok 1 sekcje mają sam tytuł, bez opisu pod nim (zasada właściciela Z2, `docs/WYGLAD.md`); treść zaczyna się
 32 px pod tytułem (`seg_y()` w `ustawienia.h`), w Sieci w tym miejscu stoją zakładki, a jej treść pod nimi (`SIEC_Y`).
-Od 0.10.7 krok 2 (`docs/WYGLAD.md`, „Ustawienia: sekcje w środku”): bez baterii sekcji „Bateria” nie ma na liście
-(`na_liscie()` w `main.c`; numery `S_*` bez zmian, log „sekcje na liście: …” dla testów); Ekran — do 0.20 tryby w rzędach
+**Bateria → Zasilanie** (`bateria_zasilanie.c`, ADR 0096): lista „Plan zasilania” (Automatyczny, Oszczędzanie energii,
+Zrównoważony, Wysoka wydajność; pod nią, co plan w mocy robi na tym komputerze), przy dwóch kartach graficznych lista „Druga
+karta graficzna” (Śpi, gdy nie jest potrzebna / Zawsze gotowa) i karty graficzne: nazwa i co karta teraz robi (`karta_opis_stanu`
+w `zasoby/modele.c`, te same słowa co w Zasobach). Bez baterii sekcja nazywa się „Zasilanie” (`sekcja_nazwa()` w `main.c`)
+i ma samą tę treść. Log „zasilanie: plan P, w mocy M, usypianie drugiej karty U, kart N, możliwości F”; po wyborze
+„zasilanie: <lista> → N”.
+Wnętrza sekcji (`docs/WYGLAD.md`, „Ustawienia: sekcje w środku”; numery `S_*` stałe, log „sekcje na liście: …” dla testów): Ekran — do 0.20 tryby w rzędach
 po 3 (od 0.21.0 listy rozwijane, wyżej), karty tapet w opisie ekranu; Informacje — wizytówka, wersja jądra
 z `jadro/wersja.env` (`K1_JADRO`, Makefile); Hasło — karta ze stanem i wyjaśnieniem, pod nią podpowiedź „Ctrl+Alt+Del → Hasło” (0.13.0 krok 6); Aplikacje — wiersze.
 
@@ -282,7 +288,7 @@ nadzorcy co sekundę (fd 4), sprawdzane: nadawca UID 0, bez deskryptorów, każd
 0.6.3: wiersz **Bateria** (`BATERIA_POMIAR`, do 0.11.8 `ZASOBY_BATERIA`): procent, pobór mocy w W (`power_now` albo prąd ×
 napięcie, uśredniony przez nadzorcę: połowa każdego nowego odczytu — od 0.8.7, wcześniej 30 %; liczba dogania
 zmianę w ok. 15 s, resztę opóźnienia daje sama bateria, która też uśrednia; od nowa przy zmianie ładowanie ↔
-rozładowanie; odczyt co 5 s, gdy Zasoby działają) i czas do rozładowania / naładowania (energia ÷
+rozładowanie; odczyt co 2 s, gdy Zasoby działają) i czas do rozładowania / naładowania (energia ÷
 pobór; brak szacunku poniżej 0,1 W i powyżej 99 h).
 0.10.1 krok 3 (D3 właściciela: szkic B „paski sesji”): nad usługami część **„Sesje przeglądarki”** (gdy działa strefa bez
 sesji, np. strefa próbna w testach — „Strefy”): przy każdej działającej sesji kropka w jej kolorze, nazwa (od nadzorcy:
@@ -328,8 +334,8 @@ Numery kart daje nadzorca (`ZASOBY_SPRZET`), nazwy nigdy nie wychodzą z okna. N
 0.24.2 (życzenie właściciela z 2026-12-19: „pokazywane są oba GPU, jeśli są dwa, a nazwy zgodne z prawdą — jak te sprzęty
 przedstawiają się jądru; jeśli się nie da, ogólniej”): każda karta graficzna z urządzeniem PCI ma swoją plakietkę — przy
 jednej „Karta graficzna” jak dotąd, przy dwóch „Karta graficzna 1” (ta, którą rysują sesje: obciążenie, taktowanie, pobór
-mocy, sesje) i „Karta graficzna 2” (obciążenie i taktowanie; uśpiona karta AMD ich nie podaje — „Karta jest uśpiona albo
-nie podaje obciążenia”; „Sesje K1 nie rysują tą kartą.”); trzeciej karty Zasoby nie pokazują (`K1_ZASOBY_KARTY_MAKS`).
+mocy, sesje) i „Karta graficzna 2” (obciążenie i taktowanie; śpiąca: na plakietce „Śpi”, zamiast wykresu „Karta śpi: nic nie
+rysuje i prawie nie bierze prądu”; „Czy śpi” mówi, co karta robi i dlaczego; „Sesje K1 nie rysują tą kartą.”); trzeciej karty Zasoby nie pokazują (`K1_ZASOBY_KARTY_MAKS`).
 Karta mówi jądru tylko liczby — producenta, urządzenie i rewizję PCI; nazwa, pod którą jest sprzedawana, pochodzi z tabel
 każdego Linuksa (`src/zewnetrzne/karty/`, bez zmian): karty AMD z `amdgpu.ids` biblioteki libdrm — po urządzeniu **i
 rewizji** (1002:1681 rew. c8 to Radeon 680M, rew. c9 — 660M; dawna tabela pokazywała „660M / 680M”), karty Intela
@@ -562,11 +568,15 @@ a, b = producent i urządzenie PCI mierzonej karty graficznej (od 0.24.2 a = b =
 nieznana), e = bity `K1_SPRZET_SIEC_USB`, `K1_SPRZET_SIEC_WIFI`; od 0.24.2 `ZASOBY_KARTY` — jeden na kartę graficzną: a = jej
 numer 0…e−1 (0 — karta `ZASOBY_KARTA`), b = producent PCI 1…0xffff, c = urządzenie, d = rewizja 0…255, e = ile kart
 1…`K1_ZASOBY_KARTY_MAKS` (2) — i `ZASOBY_KARTA_INNA` dla pozostałych: a = numer 1…, b = obciążenie ‰, c = taktowanie MHz,
-d = najwyższe MHz — każde −1, gdy nieznane —, e = 0; od 0.25.5 `STREFA_KARTA` — jeden na sesję z szybką grafiką przed
+d = najwyższe MHz — każde −1, gdy nieznane —, e = 0; `ZASOBY_KARTA_STAN` dla każdej: a = numer, b = `K1_KARTA_STAN_*`
+(działa, śpi, śpi bez prądu, bez sterownika), c = `K1_KARTA_POW_*` (dlaczego), d = 1, gdy usypianie jest wyłączone
+(`power/control` = `on`), e = 0; od 0.25.5 `STREFA_KARTA` — jeden na sesję z szybką grafiką przed
 `ZASOBY_KARTA` tej samej sekundy, opis w `strefa.md`), aplikacja nie może do niego pisać.
 Ustawienia: lista trybów ekranu (`K1_KOM_TRYB`) dostaje tylko ona; od 0.5.5 fd 4 — kanał od nadzorcy
 (`BATERIA`, `BATERIA_HIST`: do 16 próbek po 1 bajcie w komunikacie), jednokierunkowy, nadawca UID 0; od 0.9.0 ten sam
-kanał: `SIEC_STAN`, `SIEC_KARTA`, `SIEC_SZCZEGOLY`, `SIEC_STEROWNIK`, `SIEC_ADRESY` (sekcja Sieć; `komponenty/siec.md`; od 0.18.0
+kanał: `SIEC_STAN`, `SIEC_KARTA`, `SIEC_SZCZEGOLY`, `SIEC_STEROWNIK`, `SIEC_ADRESY` (sekcja Sieć; `komponenty/siec.md`), `ENERGIA_STAN` (wybrany plan, plan w mocy, usypianie drugiej karty, ile kart, co ten
+komputer pozwala zmienić: `K1_ENERGIA_FL_*`), `ZASOBY_KARTY` i `ZASOBY_KARTA_STAN` (Bateria → Zasilanie), a w drugą stronę
+`ENERGIA_USTAW` (a = co: plan albo usypianie, b = wybór) i `SIEC_SZUKAJ` (od 0.18.0
 `USTAWIENIA_MIEJSCE` a = SIEC — przycisk „Ustawienia sieci” okienka sieci na górnym pasku — otwiera sekcję Sieć); od
 0.9.1 `WIFI_STAN`, `WIFI_SIEC`, `WIFI_NAZWA` — i ten kanał działa w obie strony: Ustawienia wysyłają `WIFI_WLACZ`
 (przełącznik radia) i `WIFI_SZUKAJ` (gdy pokazują listę sieci); nadzorca sprawdza UID nadawcy. Od 0.9.1 krok 2: `WIFI_POLACZENIE`
