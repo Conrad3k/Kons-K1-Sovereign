@@ -173,7 +173,7 @@ if bat:
             o and int(o.group(1)) == procent and o.group(2) == "ładowanie" and o.group(3) == waty
             and int(o.group(4)) == do_pelna, o.group(0) if o else "brak")
     sprawdz("nadzorca czyta baterię częściej, póki okienko jest otwarte",
-            czekaj(r"K1-NADZORCA: okienko baterii otwarte: odczyt baterii co 5 s", czas=10))
+            czekaj(r"K1-NADZORCA: okienko baterii otwarte: odczyt baterii co 2 s", czas=10))
     if okienko:
         ox, oy = int(okienko.group(1)), int(okienko.group(2))
         jasne = lambda c: min(c) > 225  # the popover's background in the light theme
@@ -239,12 +239,13 @@ if g:
         if b:
             wx, wy, ww, wh = (int(b.group(i)) for i in range(2, 6))
             akcent = lambda c: c[0] > 150 and c[1] < 140 and c[2] < 110 and c[0] > c[1] > c[2]
-            linia_w = lambda px: sum(1 for x in range(ux + wx + 8, ux + wx + ww - 8) for y in range(uy + wy, uy + wy + wh)
-                                     if akcent(px(x, y)))
+            # columns with the line in them (its height in pixels depends on where the level falls between two rows)
+            linia_w = lambda px: sum(1 for x in range(ux + wx + 8, ux + wx + ww - 8)
+                                     if any(akcent(px(x, y)) for y in range(uy + wy, uy + wy + wh)))
             # a sample every 30 s: the chart spans the width once there are two (the window redraws by itself)
-            w, h, px = q.zrzut("bateria", gdy=lambda w, h, px: linia_w(px) >= (ww - 16) * 2 * 0.8, czas=90)
+            w, h, px = q.zrzut("bateria", gdy=lambda w, h, px: linia_w(px) >= (ww - 16) * 0.8, czas=90)
             linia = linia_w(px)
-            sprawdz(f"zrzut: wykres naładowania na całą szerokość ({linia} pikseli linii)", linia >= (ww - 16) * 2 * 0.8,
+            sprawdz(f"zrzut: wykres naładowania na całą szerokość ({linia} kolumn z linią)", linia >= (ww - 16) * 0.8,
                     str(linia))
             n_b = ile(WZB)
             klik(ux + int(sek.group(1)), uy + int(sek.group(2)) + q.wiersz_sekcji(2) * int(sek.group(3)))

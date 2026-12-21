@@ -5,7 +5,8 @@
 # okienko „Jasność” z suwakiem (procent od ekranu), suwak zmienia jasność (log ekranu), najniżej 5 % (nigdy ciemny ekran),
 # Ustawienia → Ekran — blok „Jasność” z suwakiem; zapis do pliku podświetlenia bez błędu. NEGATYWNY (drugi przebieg, sam dysk
 # „k1-test-opis”): ekran bez podświetlenia — nadzorca „brak podświetlenia”, słońca na pasku nie ma, Ustawienia → Ekran
-# mówią, że jasności nie zmieni K1. Klawiszy jasności QEMU nie udaje (sprawdza je właściciel na laptopie; krok — test_jasnosc).
+# mówią, że jasności nie zmieni K1. Ten sam przebieg — ODŚWIEŻANIE EKRANU: ekran QEMU 1024×768 podaje dwa (75 i 60 Hz) —
+# domyślnie największe, wybór mniejszego z listy i z powrotem przełącza tryb karty bez zmiany rozmiaru. Klawiszy jasności QEMU nie udaje (sprawdza je właściciel na laptopie; krok — test_jasnosc).
 # Dowody: build/testy/jasnosc-*.log, zrzuty build/testy/jasnosc-*.png. Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
@@ -51,6 +52,34 @@ if przebieg == "brak":
     sprawdz("górny pasek bez słońca", q.element("Pasek górny", "Jasność") is None)
     sprawdz("Ustawienia → Ekran: bez suwaka jasności", ekran_ustawien() and q.element("Ustawienia", "Jasność") is None)
     q.zrzut_okna("ustawienia-brak", "Ustawienia")
+
+    # 0.25.12: the refresh rate — the largest one from the first picture, a slower one from the list, and back
+    m = czekaj(r"K1-USTAWIENIA: odświeżanie: wybrane 0 \(0 = największe\), do wyboru:((?: \d+)+)\n", czas=30)
+    hz = [int(v) for v in m.group(1).split()] if m else []
+    start = czekaj(r"K1-EKRAN: tryb (\d+x\d+) @ (\d+) Hz\n", czas=10)
+    sprawdz(f"ekran podaje kilka odświeżań {hz}, po starcie działa największe", len(hz) > 1 and start and
+            hz == sorted(set(hz), reverse=True) and int(start.group(2)) == hz[0], start and start.group(0))
+    roz = start.group(1) if start else ""
+
+    def wybierz(wiersz, ile):
+        zmiana = rf"K1-EKRAN: tryb {roz} @ {ile} Hz \(zmiana"
+        n = q.ile(zmiana)
+        e = q.wybierz_z_listy("Ustawienia", "Odświeżanie", wiersz)
+        return sprawdz(f"Ustawienia → Ekran → Odświeżanie „{wiersz}”: karta w {ile} Hz, ta sama rozdzielczość",
+                       e and czekaj(zmiana, od=n, czas=60))
+
+    if len(hz) > 1:
+        wybierz(f"{hz[-1]} Hz", hz[-1])
+        q.czekaj_na_element("Ustawienia", "Odświeżanie", "pole", czas=30)
+        q.zrzut_okna("odswiezanie", "Ustawienia")
+        q.klik_w("Ustawienia", "Odświeżanie", "pole")
+        sprawdz(f"lista „Odświeżanie”: „Największe” i każda wartość, zaznaczone {hz[-1]} Hz",
+                all(q.czekaj_na_element("Ustawienia", w, "wiersz", czas=20)
+                    for w in [f"Największe ({hz[0]} Hz)"] + [f"{v} Hz" for v in hz]) and
+                (q.element("Ustawienia", f"{hz[-1]} Hz", "wiersz") or {}).get("stan", 0) & 1)
+        q.zrzut_okna("odswiezanie-lista", "Ustawienia")
+        wybierz(f"Największe ({hz[0]} Hz)", hz[0])
+        sprawdz("karta nie odrzuciła żadnego trybu", q.ile(r"K1-EKRAN: SETCRTC ") == 0)
     q.koniec()
 
 sprawdz("nadzorca daje ekranowi podświetlenie (udawane: 1000 poziomów, teraz 400)",
@@ -79,14 +108,14 @@ sprawdz("każdy zapis do pliku podświetlenia udany", q.ile(r"K1-EKRAN: jasnoś�
 q.koniec()
 PY
 
-przebieg() { # NAZWA ZNAK — QEMU z dyskiem-znakiem ZNAK i scenariuszem NAZWA
+przebieg() { # NAZWA ZNAK [opcje QEMU] — QEMU z dyskiem-znakiem ZNAK i scenariuszem NAZWA
     ZNAK=$TESTY/jasnosc-$1-znak.img
     dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
     rm -f "$TESTY/jasnosc-$1.log" "$TESTY/jasnosc-$1.sock"
     echo "[k1] test jasności: $1"
     "$K1_REPO/scripts/uruchom-qemu.sh" --log "$TESTY/jasnosc-$1.log" --monitor "$TESTY/jasnosc-$1.sock" --czas "$CZAS" \
         --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "-drive if=none,id=znak,file=$ZNAK,format=raw,readonly=on \
-        -device virtio-blk-pci,drive=znak,serial=$2,addr=0x1e" &
+        -device virtio-blk-pci,drive=znak,serial=$2,addr=0x1e ${3:-}" &
     QPID=$!
     K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/jasnosc.py" "$TESTY/jasnosc-$1.log" "$TESTY/jasnosc-$1.sock" \
         "$TESTY" "$CZAS" "$1" || r=1
@@ -94,6 +123,7 @@ przebieg() { # NAZWA ZNAK — QEMU z dyskiem-znakiem ZNAK i scenariuszem NAZWA
     rm -f "$ZNAK"
 }
 przebieg laptop k1-test-opis-jasnosc
-przebieg brak k1-test-opis
+# the preferred mode of a 1024x768 screen has 75 Hz in QEMU's EDID, and the standard one 60: two refresh rates
+przebieg brak k1-test-opis "-global VGA.xres=1024 -global VGA.yres=768"
 if [ $r -eq 0 ]; then info "jasność: wszystko zaliczone"; else echo "[k1] jasność: BŁĄD (logi: $TESTY/jasnosc-*.log)"; fi
 exit $r
