@@ -36,6 +36,14 @@ Opis w K1: Niższy pobór mocy (taktowanie procesora, usypianie urządzeń PCI, 
   - `strefa/main.c`, `balon.c`, `okno.c`: zminimalizowana i spokojna strefa budzi się co 5 s (statystyki balonu co 15 s) zamiast co 1 s;
   - `strefa/gosc/sesja_petla.c`: `signalfd(SIGCHLD)` i zegar monotoniczny 5 s dla `pilnuj()` zamiast stałego 200 ms `poll` (koniec z wybudzeniami 5 Hz w spoczynku i skanami `/proc` w tempie 12–28 Hz przy 60–144 Hz).
 
+## [0.25.9] — 2026-12-21
+
+<!-- k1: poprawki -->
+**Poprawki** (robot, ADR 0047): nowe wersje tego, co K1 bierze z zewnątrz — bez zmian w kodzie K1.
+
+### Zmienione
+- **Jądro Linux 7.3.10** — poprawki bezpieczeństwa i błędów (było 7.3.9).
+
 ## [0.25.8] — 2026-12-21
 
 **Przeniesienie z Bety (`0.25.5 BETA`–`0.25.7 BETA`): prawdziwe obciążenie karty w Zasobach, „Czym rysują sesje”, Aktualizacje bez widoku z pendrive'a, mniej wyścigów w dźwięku i szybkiej grafice, znak Firefoksa i dolny pasek bliżej krawędzi.**
