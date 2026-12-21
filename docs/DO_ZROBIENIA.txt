@@ -20,7 +20,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.25.7 BETA: obciążenie karty AMD, plakietki Zasobów, znak przeglądarki w Ustawieniach, dolny pasek
 ----------------------------------------------------------------------------------------------------------------
-    [w toku: Claude, gałąź claude/kind-edison-aal9og] 0.25.7 BETA (2026-12-20, bez planu): `k1_karta_fdinfo`,
+    [x] 0.25.7 BETA (2026-12-20, bez planu, PR #118): `k1_karta_fdinfo`,
         `k1_karta_obciazenie_pracy` (fdinfo pośredników, `drm-engine-*`); opis na każdej plakietce Zasobów; Ustawienia →
         Przeglądarka `K1_IK_PRZEGLADARKA` (#115, `K1_IK_GLOBUS` usunięty); `DOK_DOL` = 4 (#116) — na sprzęcie do
         sprawdzenia (punkt 4)
