@@ -795,8 +795,9 @@ enum k1_komunikat_typ {
                                     * (k1_wifi_nazwa_dobra); all zero: no name (not Wi-Fi, or the network is not in the
                                     * list). Text from the air: never in a log */
     /* 0.20.10: ekran → the client of a zone's window (K1_KIER_OD_EKRANU) */
-    K1_KOM_WIDOCZNOSC = 272,       /* obiekt=the window's surface, a=0 minimized / 1 shown again, b..e=0 — the VMM tells the
-                                    * guest, whose compositor holds the frame callbacks while it is hidden (no frames
+    K1_KOM_WIDOCZNOSC = 272,       /* obiekt=the window's surface, a=K1_ZMINIMALIZOWANE / K1_WIDOCZNE (shown again) /
+                                    * K1_ZASLONIETE (all of it under another window), b..e=0 — the VMM tells the guest,
+                                    * whose compositor holds the frame callbacks while nobody can see it (no frames
                                     * drawn for nobody: processor and card rest) */
     /* 0.23.0 (ADR 0092): the screen's brightness */
     K1_KOM_PODSWIETLENIE = 273,    /* nadzorca → ekran (K1_KIER_STEROWANIE): obiekt=0, a=the backlight's highest level
@@ -844,8 +845,26 @@ enum k1_komunikat_typ {
                                      * ≤ K1_STREFA_PROC_LICZBA_MAKS each; e=K1_STREFA_KARTA_FL_MOST | _PADL;
                                      * nadzorca → Zasoby, once a second per zone with fast graphics: obiekt=the zone,
                                      * a..d the same (its last measurement), e=those flags | K1_STREFA_KARTA_FL_STARE */
+    /* 0.25.12 (#123): GPU power state/reason, power plans and manual network card recovery */
+    K1_KOM_ZASOBY_KARTA_STAN = 281, /* nadzorca → Zasoby and Ustawienia (K1_KIER_OD_NADZORCY): obiekt=0,
+                                     * a=card number 0..K1_ZASOBY_KARTY_MAKS-1, b=K1_KARTA_STAN_*, c=K1_KARTA_POW_*,
+                                     * d=1 when PCI power/control is "on" (0: "auto" or unknown), e=0 */
+    K1_KOM_ENERGIA_STAN = 282,      /* nadzorca → Ustawienia (K1_KIER_OD_NADZORCY): obiekt=0, a=chosen plan
+                                     * 0..K1_PLAN_MAKS, b=effective plan 1..K1_PLAN_MAKS, c=GPU sleep policy
+                                     * 0..K1_GPU_SEN_MAKS, d=GPU count 0..K1_ZASOBY_KARTY_MAKS, e=K1_ENERGIA_FL_* */
+    K1_KOM_ENERGIA_USTAW = 283,     /* Ustawienia → nadzorca (K1_KIER_DO_NADZORCY): obiekt=0, a=K1_ENERGIA_CO_*,
+                                     * b=new value (plan 0..K1_PLAN_MAKS or GPU policy 0..K1_GPU_SEN_MAKS), c..e=0 */
+    K1_KOM_SIEC_SZUKAJ = 284,       /* Ustawienia → nadzorca (K1_KIER_DO_NADZORCY): obiekt=0, a..e=0 — rescan/recover
+                                     * unbound PCI network cards */
+    K1_KOM_KLATKI_STREF = 285,      /* nadzorca → ekran (K1_KIER_STEROWANIE), when the plan of power changes it and after
+                                     * ekran's start: obiekt=0, a=the most frames a second the zones' windows may show
+                                     * (K1_KLATKI_MIN..K1_HZ_MAKS; 0: as the screen refreshes), b..e=0 */
+    K1_KOM_ODSWIEZANIE = 286,       /* ekran → Ustawienia (K1_KIER_OD_EKRANU): one refresh rate of the resolution in
+                                     * force, obiekt=1..b (the largest first; 1 starts the list again), a=Hz
+                                     * K1_ODSW_MIN..K1_HZ_MAKS, b=how many 1..K1_ODSW_MAKS, c..e=0; again after every
+                                     * change of the mode. The choice: K1_UST_ODSWIEZANIE */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_STREFA_KARTA /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_ODSWIEZANIE /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -866,6 +885,10 @@ enum k1_wifi_zdarzenie {
 #define K1_POZ_MIN (-4096)    /* panel position range */
 #define K1_POZ_MAKS 8192
 #define K1_HZ_MAKS 1000 /* WITAJ e: the screen's refresh, Hz */
+#define K1_ODSW_MIN 10  /* ODSWIEZANIE a, K1_UST_ODSWIEZANIE: the slowest refresh rate a screen may have */
+#define K1_ODSW_MAKS 12 /* refresh rates of one resolution to choose from */
+#define K1_KLATKI_MIN 30 /* KLATKI_STREF a: a zone's window never slower than this */
+enum { K1_ZMINIMALIZOWANE = 0, K1_WIDOCZNE = 1, K1_ZASLONIETE = 2 }; /* WIDOCZNOSC a */
 /* OKNO: an application window; PANEL: a panel of the shell or the password screen, above the windows;
  * PULPIT (0.7.5): the shell's desktop layer (icons) — one, at 0,0, right above the wallpaper and below the
  * windows, catching the pointer in every pixel. */
@@ -1038,8 +1061,11 @@ enum k1_ustawienie {
     K1_UST_JASNOSC,      /* 0.23.0 (ADR 0092): the screen's brightness, K1_JASNOSC_MIN..100 % — Ustawienia and the shell
                           * set it (the brightness keys: ekran itself); 0 = no backlight (sent by ekran, nobody sets
                           * it). Never saved: the screen starts at the level the firmware left */
+    K1_UST_ODSWIEZANIE,  /* 0.25.12: the screen's refresh rate the user chose: 0 the largest one of the resolution, else
+                          * Hz (K1_ODSW_MIN..K1_HZ_MAKS) — Ustawienia only, saved by ekran. A resolution without this
+                          * rate takes the nearest slower one (ekran/tryby.h); the rate in force: WITAJ e */
 };
-#define K1_UST_MAKS K1_UST_JASNOSC
+#define K1_UST_MAKS K1_UST_ODSWIEZANIE
 #define K1_JASNOSC_MIN 5     /* the lowest brightness: never a dark screen */
 #define K1_PODSW_MAKS 1000000 /* the highest backlight level K1 takes (i915: up to 0xffff and more, amdgpu 255) */
 

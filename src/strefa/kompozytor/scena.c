@@ -10,7 +10,7 @@
 
 static int32_t z0, zy0, z1, zy1; /* the part to draw again (z1 <= z0: nothing) */
 static int wywolania;             /* frame callbacks wait (a commit without damage still gets its "done") */
-static int ukryta;                /* 0.20.10: K1 minimized the window — nothing is drawn, the frame callbacks wait */
+static int ukryta;                /* 0.20.10: nobody sees the window — nothing is drawn, the frame callbacks wait */
 static int flip_klatki;           /* 0.20.15 (#28): frame callbacks and displaced releases wait for PAGE_FLIP */
 
 void scena_klatka(void)
@@ -30,7 +30,8 @@ void scena_po_flipie(void)
         powierzchnie_klatka_gotowa(teraz_ms());
 }
 
-/* 0.20.10: K1 minimized the zone's window (1) or shows it again (0). While hidden the scene is not drawn and no frame
+/* 0.20.10: nobody sees the zone's window — K1 minimized it or all of it is under another one (1) — or it shows again
+ * (0). While hidden the scene is not drawn and no frame
  * callback is done — the program in the zone stops drawing frames nobody sees (the processor and the card rest), as
  * other compositors do for a hidden window; its damage waits and is drawn at once when the window is back. */
 void scena_ukryta(int tak)
@@ -40,7 +41,7 @@ void scena_ukryta(int tak)
     ukryta = tak;
     if (!tak && ekran.px != NULL)
         scena_zmiana(0, 0, ekran.szer, ekran.wys); /* the whole picture again: K1 shows it from the first frame */
-    kloguj("okno %s", tak ? "zminimalizowane — klatki wstrzymane" : "pokazane — klatki wznowione");
+    kloguj("okno %s", tak ? "niewidoczne — klatki wstrzymane" : "pokazane — klatki wznowione");
 }
 
 void scena_zmiana(int32_t x, int32_t y, int32_t w, int32_t h)

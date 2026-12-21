@@ -68,6 +68,8 @@ struct pow {
     int rodzaj;
     int32_t x, y, w, h;
     int widoczna, zmin, pokaz;
+    int zaslonieta;       /* a zone's window (klatki_stref.c): its VMM heard that all of it is under another one */
+    double zaslona_t;     /* since when it is (k1_teraz, 0: it is not) */
     const uint32_t *mem;
     size_t rozmiar;
     int polowa;           /* committed half, -1 = nothing yet */
@@ -347,6 +349,12 @@ int warstwa_moze_bez_glownej(void); /* 1 when overlay plane is active and cursor
 int warstwa_wymiana(int tylny, int bez_glownej); /* atomic flip (bez_glownej: overlay+cursor only, 1=fallback); 0/-1 */
 void warstwa_wylacz(void);          /* before a mode set: every layer off (waits) */
 
+/* klatki_stref.c — the frames the zones need not draw (0.25.12, ADR 0096) */
+int klatki_stref_lita(int i, struct prost *o); /* what surface i covers completely (0: nothing certain) */
+int klatki_stref_czas_ms(void);     /* covered zone windows told to their VMMs; how soon again (-1: no need) */
+void klatki_stref_limit(int32_t na_s); /* KLATKI_STREF from nadzorca: the zones' refresh, 0 as the screen */
+int32_t klatki_stref_hz(int32_t hz);   /* the refresh a zone hears in WITAJ */
+
 /* pomiar.c — the measurement (0.10.11 step 1, plan T1) */
 void pomiar_skladanie(uint64_t us); /* one composition of the scene */
 void pomiar_zapis(uint64_t us);     /* the scene into the card's buffer */
@@ -391,5 +399,9 @@ void element_pasy(const struct prost *k, struct prost zew, struct prost wew, int
 int utworz_bufor(struct bufor *b, uint32_t w, uint32_t h);
 int ustaw_crtc(uint32_t fb, const struct drm_mode_modeinfo *tryb);
 int zmien_tryb(int nr);
+/* 0.25.12: the first picture `fb` in the resolution in force at the chosen refresh rate; 0, -1: the card shows nothing */
+int pokaz_tryb(uint32_t fb, int nr);
+int tryb_odswiezania(int32_t hz[K1_ODSW_MAKS]); /* the rates of the resolution in force, how many */
+void odswiezanie_przestaw(void); /* K1_UST_ODSWIEZANIE changed: the mode again, when it is another one */
 
 #endif

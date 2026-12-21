@@ -4,8 +4,8 @@
  * From the kernel only (sysfs and the processor's CPUID): the model from the firmware (DMI, without its serial numbers
  * and UUID), PCI (numbers, class, power state since 0.20.10, driver or "bez sterownika") and USB devices, ACPI
  * identifiers (touchpads on I2C, sound amplifiers…), I2C devices, input devices, sound cards and codecs, the connected
- * screens with the automatic scale (0.21.0 step 2, ADR 0089) and the map of the disks (kinds and sizes — never a name
- * from a disk; inst_mapa.c). No data, content or keys (niezmiennik 8). Text from the hardware and the
+ * screens with the automatic scale (0.21.0 step 2, ADR 0089), the map of the disks (kinds and sizes — never a name
+ * from a disk; inst_mapa.c), the radios' switches and the kernel's own lines about the cards (#123, #127). No data, content or keys (niezmiennik 8). Text from the hardware and the
  * firmware goes in as printable ASCII only, cut short. */
 #include "nadzorca.h"
 
@@ -15,9 +15,11 @@
 #include "k1_io.h"
 #include "k1_mapa.h"
 #include "k1_skala_auto.h"
+#include "linia_jadra.h"
 
 #define TEKST 64          /* the longest text from the hardware in the report */
 #define ACPI_ROZNYCH 160  /* different ACPI identifiers counted */
+#define LINIE_JADRA 70    /* of the kernel's log about the cards */
 
 /* An attribute `plik` of sysfs directory `kat` as one line of printable ASCII (or "" when missing). */
 static const char *atrybut(const char *kat, const char *plik, char *out, size_t n)
@@ -112,7 +114,7 @@ static size_t pci(char *b, size_t n, size_t p)
     int i, m = wpisy(SYS "/bus/pci/devices", nazwy, 512);
     p = raport_dopisz(b, n, p, "\r\nUrządzenia PCI (%d):\r\n", m);
     for (i = 0; i < m; i++) {
-        char kat[160], v[16], d[16], sv[16], sd[16], k[16], z[16], r[16];
+        char kat[160], v[16], d[16], sv[16], sd[16], k[16], z[16], r[16], ctrl[16];
         snprintf(kat, sizeof kat, SYS "/bus/pci/devices/%s", nazwy[i]);
         atrybut(kat, "vendor", v, sizeof v), atrybut(kat, "device", d, sizeof d);
         atrybut(kat, "subsystem_vendor", sv, sizeof sv), atrybut(kat, "subsystem_device", sd, sizeof sd);
@@ -121,10 +123,12 @@ static size_t pci(char *b, size_t n, size_t p)
                           d + 2 * !strncmp(d, "0x", 2), sv + 2 * !strncmp(sv, "0x", 2), sd + 2 * !strncmp(sd, "0x", 2),
                           k + 2 * !strncmp(k, "0x", 2));
         /* 0.20.10: the power state as the kernel keeps it (no access to the device: a sleeping card stays asleep) —
-         * D3cold of the second card means it has no power at all */
+         * D3cold of the second card means it has no power at all; 0.25.12: also power/control. */
         atrybut(kat, "power_state", z, sizeof z), atrybut(kat, "power/runtime_status", r, sizeof r);
+        atrybut(kat, "power/control", ctrl, sizeof ctrl);
         if (z[0])
-            p = raport_dopisz(b, n, p, ", zasilanie %s (%s)", z, r[0] ? r : "?");
+            p = raport_dopisz(b, n, p, ", zasilanie %s (%s%s%s)", z, r[0] ? r : "?", ctrl[0] ? ", " : "",
+                              ctrl[0] ? ctrl : "");
         p = z_sterownikiem(b, n, p, kat);
     }
     return p;
@@ -228,11 +232,14 @@ static size_t wejscie_dzwiek(char *b, size_t n, size_t p)
             p = raport_dopisz(b, n, p, "  węzeł %s\r\n", nazwy[i]);
     m = wpisy(SYS "/bus/hdaudio/devices", nazwy, 512);
     for (i = 0; i < m; i++) {
-        char kat[160], v[16], s[16], pr[TEKST + 1], c[TEKST + 1];
+        char kat[160], v[16], s[16], pr[TEKST + 1], c[TEKST + 1], r[16], ctrl[16];
         snprintf(kat, sizeof kat, SYS "/bus/hdaudio/devices/%s", nazwy[i]);
         atrybut(kat, "vendor_id", v, sizeof v), atrybut(kat, "subsystem_id", s, sizeof s);
         atrybut(kat, "vendor_name", pr, sizeof pr), atrybut(kat, "chip_name", c, sizeof c);
+        atrybut(kat, "power/runtime_status", r, sizeof r), atrybut(kat, "power/control", ctrl, sizeof ctrl);
         p = raport_dopisz(b, n, p, "  kodek %s: %s (%s) %s %s", nazwy[i], v, s, pr, c);
+        if (r[0])
+            p = raport_dopisz(b, n, p, ", zasilanie %s (%s)", r, ctrl[0] ? ctrl : "?");
         p = z_sterownikiem(b, n, p, kat);
     }
     return brak(b, n, p, p0);
@@ -296,6 +303,44 @@ static size_t mapa(char *b, size_t n, size_t p)
     return p;
 }
 
+/* The switches of the radios: a card "blocked" by a key or by the laptop's firmware looks like a broken one. */
+static size_t rfkill(char *b, size_t n, size_t p)
+{
+    int i, m = wpisy(SYS "/class/rfkill", nazwy, 512);
+    size_t p0 = p = raport_dopisz(b, n, p, "\r\nPrzełączniki radia (rfkill):\r\n");
+    for (i = 0; i < m; i++) {
+        char kat[160], nazwa[TEKST + 1], typ[24], twardy[8], miekki[8];
+        snprintf(kat, sizeof kat, SYS "/class/rfkill/%s", nazwy[i]);
+        atrybut(kat, "name", nazwa, sizeof nazwa);
+        atrybut(kat, "type", typ, sizeof typ);
+        atrybut(kat, "hard", twardy, sizeof twardy);
+        atrybut(kat, "soft", miekki, sizeof miekki);
+        p = raport_dopisz(b, n, p, "  %s (%s, %s): hard=%s, soft=%s\r\n", nazwy[i], nazwa, typ,
+                          twardy[0] ? twardy : "?", miekki[0] ? miekki : "?");
+    }
+    return brak(b, n, p, p0);
+}
+
+/* What the kernel said about the cards since the start (linia_jadra.c: which lines, and without addresses) — the last
+ * LINIE_JADRA of them: a driver that gave up says here why. */
+static size_t komunikaty_jadra(char *b, size_t n, size_t p)
+{
+    static char buf[1 << 17], linie[LINIE_JADRA][160];
+    long dl = syscall(SYS_syslog, 3 /* SYSLOG_ACTION_READ_ALL */, buf, (int)(sizeof buf - 1));
+    int ile = 0;
+    char *reszta = NULL;
+    p = raport_dopisz(b, n, p, "\r\nKomunikaty jądra o kartach (ostatnie %d):\r\n", LINIE_JADRA);
+    if (dl <= 0)
+        return raport_dopisz(b, n, p, "  niedostępne: %s\r\n", strerror(errno));
+    buf[dl] = '\0';
+    for (char *l = strtok_r(buf, "\n", &reszta); l != NULL; l = strtok_r(NULL, "\n", &reszta))
+        if (k1_linia_jadra_chciana(l))
+            k1_linia_jadra_oczysc(l + (l[0] == '<' ? strcspn(l, ">") + 1 : 0), linie[ile++ % LINIE_JADRA], sizeof linie[0]);
+    for (int i = ile > LINIE_JADRA ? ile - LINIE_JADRA : 0; i < ile; i++)
+        p = raport_dopisz(b, n, p, "  %s\r\n", linie[i % LINIE_JADRA]);
+    return ile ? p : raport_dopisz(b, n, p, "  brak\r\n");
+}
+
 size_t raport_sprzet(char *b, size_t n, size_t p)
 {
     p = raport_dopisz(b, n, p, "\r\nSprzęt\r\n------\r\n");
@@ -305,6 +350,8 @@ size_t raport_sprzet(char *b, size_t n, size_t p)
     p = acpi(b, n, p);
     p = i2c(b, n, p);
     p = wejscie_dzwiek(b, n, p);
+    p = rfkill(b, n, p);
     p = ekrany(b, n, p);
-    return mapa(b, n, p);
+    p = mapa(b, n, p);
+    return komunikaty_jadra(b, n, p);
 }

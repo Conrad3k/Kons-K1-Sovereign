@@ -437,7 +437,8 @@ int ekran_flip_czeka(void);
 int ekran_flip_fd(void);
 void ekran_flip_zdarzenia(void);
 int bezposredni_rysuj(void); /* bezposredni.c: 1 — this frame the browser's buffer is the display (no scene) */
-int ekran_zmiana(void);                       /* 1: `ekran` has the new size and buffer (the scene drawn again) */
+int ekran_zmiana(void); /* KMS_ROZMIAR: `ekran` has the new size and buffer (the scene drawn again); KMS_ODSWIEZANIE: only
+                         * its refresh is new; 0 nothing */
 
 /* pomiar.c (0.10.11 step 1, plan T1): the links of the picture's way in the zone — to gosc every 10 s */
 #include "k1_pomiar.h"

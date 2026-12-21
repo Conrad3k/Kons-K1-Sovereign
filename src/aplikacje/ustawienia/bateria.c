@@ -12,8 +12,8 @@
 #include "k1_odbior.h"
 #include "ustawienia.h"
 
-#define WYKRES_Y_OD 40 /* below seg_y() */
-#define WYKRES_H 150
+#define WYKRES_Y_OD 36 /* below SIEC_Y */
+#define WYKRES_H 136
 
 static struct {
     int znana, obecna, procent, stan, zasilacz;
@@ -22,6 +22,7 @@ static uint8_t hist[K1_BAT_HIST_MAKS];
 static int hist_n, hist_interwal = 30, kanal_nadzorcy = 1, odrzucone;
 static struct k1_bat_arch arch; /* earlier boots (0.6.0), from the supervisor as a sealed memfd */
 static int arch_znane;
+static int zakladka; /* 0 Stan, 1 Zasilanie (bateria_zasilanie.c; the only content without a battery) */
 
 static void odbierz_archiwum(const struct k1_komunikat *k, int fd)
 {
@@ -35,10 +36,40 @@ static void odbierz_archiwum(const struct k1_komunikat *k, int fd)
     }
 }
 
+/* BATERIA, BATERIA_HIST, BATERIA_ARCH: the battery itself. */
+static void odbierz_baterie(const struct k1_komunikat *k, int fd)
+{
+    int j;
+    if (k->typ == K1_KOM_BATERIA_ARCH) {
+        odbierz_archiwum(k, fd);
+        close(fd);
+        return;
+    }
+    if (k->typ == K1_KOM_BATERIA) {
+        bat.znana = 1;
+        bat.obecna = k->a;
+        bat.procent = k->b;
+        bat.stan = k->c;
+        bat.zasilacz = k->d;
+        return;
+    }
+    if (k->obiekt == 0)
+        hist_n = 0; /* the history starts again (compacted by the supervisor) */
+    hist_interwal = k->a;
+    for (j = 0; j < K1_BAT_HIST_W_KOM; j++) {
+        unsigned v = k1_bat_probka(k, j), idx = k->obiekt + (unsigned)j;
+        if (v == K1_BAT_BRAK_PROBKI || idx >= K1_BAT_HIST_MAKS)
+            break;
+        hist[idx] = (uint8_t)v;
+        if ((int)idx + 1 > hist_n)
+            hist_n = (int)idx + 1;
+    }
+}
+
 /* Reads what the supervisor sent; returns 1 if the battery section must be redrawn. */
 int bateria_odbierz(void)
 {
-    int zmiana = 0, i, j;
+    int zmiana = 0, i;
     for (i = 0; i < 128 && kanal_nadzorcy; i++) {
         struct k1_komunikat k;
         int fd = -1;
@@ -59,6 +90,12 @@ int bateria_odbierz(void)
         if (w == K1_ODB_JEST && (k.typ == K1_KOM_WIFI_STAN || k.typ == K1_KOM_WIFI_SIEC || k.typ == K1_KOM_WIFI_NAZWA ||
                                  k.typ == K1_KOM_WIFI_POLACZENIE)) {
             wifi_odbierz(&k); /* 0.9.1: Wi-Fi (wifi.c) */
+            zmiana = 1;
+            continue;
+        }
+        if (w == K1_ODB_JEST && (k.typ == K1_KOM_ENERGIA_STAN || k.typ == K1_KOM_ZASOBY_KARTY ||
+                                 k.typ == K1_KOM_ZASOBY_KARTA_STAN)) {
+            bateria_zasilanie_odbierz(&k);
             zmiana = 1;
             continue;
         }
@@ -89,28 +126,7 @@ int bateria_odbierz(void)
                 k1_log(TAG, "odrzucono komunikat od nadzorcy");
             continue;
         }
-        if (k.typ == K1_KOM_BATERIA_ARCH) {
-            odbierz_archiwum(&k, fd);
-            close(fd);
-        } else if (k.typ == K1_KOM_BATERIA) {
-            bat.znana = 1;
-            bat.obecna = k.a;
-            bat.procent = k.b;
-            bat.stan = k.c;
-            bat.zasilacz = k.d;
-        } else {
-            if (k.obiekt == 0)
-                hist_n = 0; /* the history starts again (compacted by the supervisor) */
-            hist_interwal = k.a;
-            for (j = 0; j < K1_BAT_HIST_W_KOM; j++) {
-                unsigned v = k1_bat_probka(&k, j), idx = k.obiekt + (unsigned)j;
-                if (v == K1_BAT_BRAK_PROBKI || idx >= K1_BAT_HIST_MAKS)
-                    break;
-                hist[idx] = (uint8_t)v;
-                if ((int)idx + 1 > hist_n)
-                    hist_n = (int)idx + 1;
-            }
-        }
+        odbierz_baterie(&k, fd);
         zmiana = 1;
     }
     return zmiana;
@@ -119,7 +135,7 @@ int bateria_odbierz(void)
 static void wykres_prost(int32_t *x, int32_t *y, int32_t *w, int32_t *h)
 {
     *x = TRESC_X;
-    *y = seg_y() + WYKRES_Y_OD;
+    *y = SIEC_Y + WYKRES_Y_OD;
     *w = apl.szer - TRESC_X - 24;
     *h = WYKRES_H;
 }
@@ -196,27 +212,43 @@ int bateria_brak(void)
     return bat.znana && !bat.obecna;
 }
 
+static int tryb_zasilanie(void)
+{
+    return bateria_brak() || zakladka == 1;
+}
+
 void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
+    static const char *const zakladki[] = { "Stan", "Zasilanie" };
     char buf[96], a[32];
     int32_t x, y, w, h, i, najnizej = 100;
+    if (bateria_brak()) {
+        naglowek(o, m, "Zasilanie");
+        bateria_zasilanie_rysuj(o, m, seg_y());
+        return;
+    }
     naglowek(o, m, "Bateria");
+    k1_segment(o, m, TRESC_X, ZAKLADKI_Y, ZAKLADKI_W, ZAKLADKI_H, zakladki, 2, zakladka, -1);
+    if (zakladka == 1) {
+        bateria_zasilanie_rysuj(o, m, SIEC_Y);
+        return;
+    }
     if (!bat.znana || !bat.obecna) {
-        k1_tekst(o, K1_CZ_TEKST, TRESC_X, seg_y() + 16,
+        k1_tekst(o, K1_CZ_TEKST, TRESC_X, SIEC_Y + 16,
                  bat.znana ? "Ten komputer nie ma baterii (albo system jej nie widzi)." : "Czekam na dane…",
                  k1_kolor(m->tekst2, 255), 0);
         return;
     }
-    zmienne("Bateria", seg_y() - 8, apl.wys - seg_y()); /* the level, the chart, the times */
+    zmienne("Bateria", SIEC_Y - 8, apl.wys - SIEC_Y); /* the level, the chart, the times */
     if (bat.procent >= 0)
         snprintf(buf, sizeof buf, "%d %%", bat.procent);
     else
         snprintf(buf, sizeof buf, "? %%");
-    k1_tekst(o, K1_CZ_TYTUL, TRESC_X, seg_y() + 18, buf, k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TYTUL, TRESC_X, SIEC_Y + 18, buf, k1_kolor(m->tekst, 255), 0);
     snprintf(a, sizeof a, "%s", k1_bateria_stan(bat.stan));
     snprintf(buf, sizeof buf, "%s%s", a,
              (bat.stan == K1_BAT_LADOWANIE || bat.stan == K1_BAT_PELNA) && bat.zasilacz ? " · zasilacz podłączony" : "");
-    k1_tekst(o, K1_CZ_TEKST, TRESC_X + 88, seg_y() + 16, buf, k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST, TRESC_X + 88, SIEC_Y + 16, buf, k1_kolor(m->tekst2, 255), 0);
     wykres_baterii(o, m);
     wykres_prost(&x, &y, &w, &h);
     /* time axis: boot … now; summary */
@@ -227,18 +259,53 @@ void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         clock_gettime(CLOCK_REALTIME, &t);
         k1_czas_warszawa((int64_t)t.tv_sec - trwa, &d);
         snprintf(buf, sizeof buf, "%d:%02d", d.godzina, d.minuta);
-        k1_tekst(o, K1_CZ_MALA, x, y + h + 26, buf, k1_kolor(m->tekst3, 255), 0);
-        k1_tekst(o, K1_CZ_MALA, x + w - k1_tekst_szer(K1_CZ_MALA, "teraz"), y + h + 26, "teraz", k1_kolor(m->tekst3, 255), 0);
-        k1_prostokat(o, x + w / 2 - 60, y + h + 20, 12, 3, k1_kolor(m->tekst2, 160));
-        k1_tekst(o, K1_CZ_MALA, x + w / 2 - 42, y + h + 26, "zasilacz podłączony", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x, y + h + 24, buf, k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x + w - k1_tekst_szer(K1_CZ_MALA, "teraz"), y + h + 24, "teraz", k1_kolor(m->tekst3, 255), 0);
+        k1_prostokat(o, x + w / 2 - 60, y + h + 18, 12, 3, k1_kolor(m->tekst2, 160));
+        k1_tekst(o, K1_CZ_MALA, x + w / 2 - 42, y + h + 24, "zasilacz podłączony", k1_kolor(m->tekst3, 255), 0);
         for (i = 0; i < hist_n; i++)
             if ((int32_t)(hist[i] & 0x7f) < najnizej)
                 najnizej = hist[i] & 0x7f;
         k1_minuty(a, sizeof a, (long)trwa / 60);
         snprintf(buf, sizeof buf, "Od uruchomienia: %s · najniżej %d %%", a, (int)najnizej);
-        k1_tekst(o, K1_CZ_MALA, x, y + h + 50, buf, k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x, y + h + 48, buf, k1_kolor(m->tekst2, 255), 0);
     }
     poprzednie(o, m, x, apl.wys - 18, w);
+}
+
+int bateria_otwarta(void)
+{
+    return sekcja == S_BATERIA && tryb_zasilanie() && bateria_zasilanie_otwarta();
+}
+
+int bateria_najechanie(int32_t x, int32_t y)
+{
+    return sekcja == S_BATERIA && tryb_zasilanie() && bateria_zasilanie_najechanie(x, y);
+}
+
+int bateria_klik(int32_t x, int32_t y)
+{
+    if (!bateria_brak()) {
+        int z = k1_segment_trafienie(TRESC_X, ZAKLADKI_Y, ZAKLADKI_W, ZAKLADKI_H, 2, x, y);
+        if (z >= 0) {
+            bateria_zasilanie_zamknij();
+            zakladka = z;
+            k1_log(TAG, "bateria: zakładka %s", z == 0 ? "Stan" : "Zasilanie");
+            k1_apl_odswiez(&apl);
+            return 1;
+        }
+    }
+    return tryb_zasilanie() && bateria_zasilanie_klik(x, y);
+}
+
+int bateria_przewin(int32_t x, int32_t y, int wiersze)
+{
+    return sekcja == S_BATERIA && tryb_zasilanie() && bateria_zasilanie_przewin(x, y, wiersze);
+}
+
+int bateria_zamknij(void)
+{
+    return bateria_zasilanie_zamknij();
 }
 
 void bateria_loguj(void)

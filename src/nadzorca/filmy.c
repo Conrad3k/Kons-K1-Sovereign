@@ -76,6 +76,19 @@ void filmy_pytaj_teraz(void)
         kiedy = 1e-9; /* set and past: the next loop asks */
 }
 
+/* 0.25.12 (#123): a DRM device appeared after boot; retry if the earlier answer was BRAK. */
+void filmy_karta_zmiana(void)
+{
+    int fd;
+    if (karta.stan == K1_FILMY_KARTA_BRAK && filmy_kanal < 0 && (fd = karta_render()) >= 0) {
+        close(fd);
+        zapytano = 0;
+        wezel_sprawdzony = 0;
+        kiedy = 0;
+        k1_log(TAG, "karta graficzna a filmy: pojawił się węzeł karty, sprawdzam ponownie");
+    }
+}
+
 /* 0.25.6: the answer is not there yet — a session opened now would get films on the processor until it closes. */
 int filmy_sprawdza(void)
 {

@@ -3,7 +3,8 @@
  * The text: the version, the mode, the media K1 started from (A/B, grubenv), the TPM, the disks and the last lines of the
  * log (logi.c) — the same text the console gets, nothing more (niezmiennik 8: no secrets, content or keys in it). The
  * writing program (instalacja.c: inst_raport) writes it as one file on the first USB stick that is not K1's. 0.14.8 step 1d
- * (ADR 0072): the hardware and the map of the disks too (raport_sprzet.c) — the writing program reads the map first. */
+ * (ADR 0072): the hardware and the map of the disks too (raport_sprzet.c) — the writing program reads the map first; what
+ * draws the power: raport_energia.c. */
 #include "nadzorca.h"
 
 #include <stdarg.h>
@@ -74,6 +75,7 @@ static size_t tresc(char *b, size_t n)
                        l.d[i].dane[0] ? ", K1-DANE" : "");
         p = raport_dopisz(b, n, p, "Pendrive'y z K1: %d\r\n", l.zrodel);
     }
+    p = raport_energia(b, n, p);
     p = raport_sprzet(b, n, p);
     p = raport_dopisz(b, n, p, "\r\nOstatnie wpisy logu tego startu:\r\n");
     if (p + 1 < n)

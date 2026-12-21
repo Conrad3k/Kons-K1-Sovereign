@@ -359,7 +359,7 @@ int kopia_testowa(void)
 /* ---- kernel device events (0.6.0, ADR 0019) ---- */
 
 int uevent_fd = -1;
-int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_zalegle;
+int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_drm, uevent_siec, uevent_podswietlenie, uevent_zalegle;
 
 /* The kernel's uevent multicast group: new and removed input devices, partitions, batteries and
  * chargers arrive at once instead of being looked for every few seconds. The periodic checks stay
@@ -420,6 +420,16 @@ void obsluz_uevent(void)
             uevent_zasilanie = 1;
         else if (u.rodzaj == K1_UE_DZWIEK && u.akcja == K1_UE_DODANE)
             uevent_dzwiek = 1; /* 0.12.0 step 1: a sound card's node (dzwiek.c) */
+        else if (u.rodzaj == K1_UE_PCI && (u.akcja == K1_UE_DODANE || u.akcja == K1_UE_USUNIETE))
+            uevent_drm = uevent_siec = 1; /* #123: a card of either kind came or went */
+        else if (u.rodzaj == K1_UE_DRM && u.akcja != K1_UE_ZMIANA) /* a change: a monitor (ekran sees it itself) */
+            uevent_drm = 1;
+        else if (u.rodzaj == K1_UE_SIEC || u.rodzaj == K1_UE_RFKILL)
+            uevent_siec = 1;
+        else if (u.rodzaj == K1_UE_USB && u.akcja == K1_UE_DODANE)
+            energia_usb_nowe();
+        else if (u.rodzaj == K1_UE_PODSWIETLENIE && u.akcja == K1_UE_DODANE)
+            uevent_podswietlenie = 1;
     }
 }
 

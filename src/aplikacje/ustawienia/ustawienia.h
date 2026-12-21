@@ -73,12 +73,24 @@ int ekran_wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk); /* 0.23.0: t
 /* The title of a section (0.10.7 step 1: without a description, the owner's Z2). */
 void naglowek(struct k1_obraz *o, const struct k1_motyw *m, const char *tytul);
 
-/* bateria.c */
+/* bateria.c & bateria_zasilanie.c (0.25.12, #123: tabs Stan | Zasilanie, power plans, GPU sleep) */
 int bateria_odbierz(void); /* what nadzorca sent (Sieć's messages too: siec_odbierz); 1 = redraw */
 void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
 void bateria_loguj(void); /* the tests check the chart by this line */
-int bateria_brak(void);    /* nadzorca said: no battery (0.10.7 step 2: the section is not on the list) */
+int bateria_brak(void);    /* nadzorca said: no battery (section stays on the list as "Zasilanie") */
 int bateria_znana(void);   /* nadzorca said whether there is one */
+int bateria_otwarta(void);
+int bateria_najechanie(int32_t x, int32_t y);
+int bateria_klik(int32_t x, int32_t y);
+int bateria_przewin(int32_t x, int32_t y, int wiersze);
+int bateria_zamknij(void);
+void bateria_zasilanie_odbierz(const struct k1_komunikat *k);
+void bateria_zasilanie_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t y_od);
+int bateria_zasilanie_otwarta(void);
+int bateria_zasilanie_najechanie(int32_t x, int32_t y);
+int bateria_zasilanie_klik(int32_t x, int32_t y);
+int bateria_zasilanie_przewin(int32_t x, int32_t y, int wiersze);
+int bateria_zasilanie_zamknij(void);
 
 /* haslo.c */
 int haslo_start(void);      /* fd 5 when there is a channel to skarbiec, else -1 */
@@ -104,6 +116,11 @@ void siec_zegar_tekst(char *buf, size_t n); /* Data i czas: whether the clock ca
 #define ZAKLADKI_H 32
 int siec_klik(int32_t x, int32_t y); /* 1 = handled */
 void siec_pokazana(void);            /* the section was opened */
+
+/* siec_brak.c (#123): no network card (`karta` NULL), or one without an interface — its name, K1_SIEC_KF_* flags and
+ * whether K1 knows it: 1 when it drew the content (what happens, what helps, the button) */
+int siec_brak_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta, int flagi, int znana);
+int siec_brak_klik(int32_t x, int32_t y); /* the button: 1 = handled */
 
 /* wifi.c (0.9.1): Sieć → Wi-Fi */
 void wifi_odbierz(const struct k1_komunikat *k); /* WIFI_STAN, WIFI_SIEC, WIFI_NAZWA (bateria_odbierz) */

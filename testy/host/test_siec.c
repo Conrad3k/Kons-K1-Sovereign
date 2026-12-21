@@ -246,7 +246,7 @@ static void t_stan(void)
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, (int32_t)0x80860085, K1_SIEC_WIFI, AK, 0, 0), OD)); /* no driver */
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, (int32_t)0x80860085, K1_SIEC_INNA, ST | AK, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, 0x10ec8136, 4, 0, 0, 0), OD));
-    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, 0x10ec8136, P, 16, 0, 0), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, 0x10ec8136, P, K1_SIEC_KF_WSZYSTKIE + 1, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, 0x10ec8136, P, ST, 1, 0), OD));
     k1_siec_mac_do_pol(MAC, &a, &b);
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_SZCZEGOLY, 0, 1000, K1_SIEC_DUPLEKS_PELNY, a, b, 0), OD));

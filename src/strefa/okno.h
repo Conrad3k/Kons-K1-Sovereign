@@ -23,7 +23,7 @@ void okno_pobieranie(int procent); /* 0.14.0 step 3: "etap pobieranie N" — the
 void okno_pelny(int tak);       /* 0.11.0 step 1: the guest's "pelny 1/0" (under mz.zamek): to ekran, the changes only */
 void okno_kopia(const uint8_t *t, uint32_t n); /* 0.11.0 step 5: text copied in the zone, to ekran (SCHOWEK_USTAW) */
 int okno_czas_ms(void);         /* how soon the main loop must come back for the start screen's next frame, -1: no need */
-int okno_zminimalizowane(void); /* 1 when the window is minimized or hidden */
+int okno_niewidoczne(void); /* 1 when nobody sees the window: minimized, all under another one, or closed */
 void okno_sesja(const char *nazwa); /* the session's name for the start screen (argv[4]; checked here), before okno_start */
 /* The guest showed rectangle (x, y, w, h) of its display (under mz.zamek). */
 void okno_zmiana(uint32_t x, uint32_t y, uint32_t w, uint32_t h);

@@ -40,7 +40,7 @@ int obraz_zmiany_fd(void)
 /* 0.10.5 step 4: K1 resized the window — the pattern on the whole new display (test-strefa checks it). */
 int obraz_zmiana(void)
 {
-    return kms_zmiana(&k);
+    return kms_zmiana(&k) == KMS_ROZMIAR;
 }
 
 int obraz_rozmiar(uint32_t *w, uint32_t *h)

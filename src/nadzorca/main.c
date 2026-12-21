@@ -97,11 +97,30 @@ static int sygnaly(int sfd)
                 odpowiedz_testowi(WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status), -1);
             continue;
         }
+        if (siec_ratunek_koniec(pid)) /* #123: a step on a silent network card is written */
+            continue;
         for (i = 0; i < N_USLUG; i++)
             if (uslugi[i].pid == pid)
                 zakonczona(&uslugi[i], status);
     }
     return -1;
+}
+
+/* #123: graphics cards, network cards or the backlight came, went or changed: those who looked at them look again. */
+static void nowe_karty(int grafika, int siec, int podswietlenie)
+{
+    if (tryb_ratunkowy)
+        return;
+    if (grafika) {
+        karta_pomiar_odswiez();
+        posrednik_karta_zmiana();
+        filmy_karta_zmiana();
+        energia_nowe_karty();
+    }
+    if (grafika || podswietlenie)
+        jasnosc_sprawdz_pozno();
+    if (siec)
+        siec_zmiana();
 }
 
 /* After every wake-up: due restarts, device changes, battery, Zasoby, the A/B boot check. */
@@ -129,15 +148,20 @@ static void okresowe(void)
     }
     if (t >= nastepne_skanowanie)
         nastepne_skanowanie = t + (uevent_fd >= 0 ? 10.0 : 2.0);
-    uevent_wejscie = uevent_dysk = uevent_zasilanie = uevent_zalegle = 0;
+    nowe_karty(uevent_drm || uevent_zalegle, uevent_siec || uevent_zalegle, uevent_podswietlenie || uevent_zalegle);
+    uevent_wejscie = uevent_dysk = uevent_zasilanie = uevent_drm = uevent_siec = uevent_podswietlenie = uevent_zalegle = 0;
     if (tryb_ratunkowy) { /* 0.13.0 step 3: nothing else runs */
         ratunek_okresowe();
         return;
     }
+    siec_ratunek_okresowe(t); /* #123: a network card that does not answer */
+    energia_usb_okresowe(t);  /* #45: USB devices without a driver may sleep */
     siec_sprawdz(t);
     siec_stan_wyslij();
     wyslij_baterie();
     wyslij_ustawieniom();
+    energia_ust_okresowe();
+    energia_wyslij_ustawieniom(t);
     dzwiek_okresowe(t);  /* 0.12.0 step 1: the sound card and the clients' channels */
     filmy_po_starcie(t); /* 0.10.9 step 2: the question, what the card decodes */
     filmy_wyslij_ustawieniom();

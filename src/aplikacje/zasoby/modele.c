@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_energia.h"
 #include "modele.h"
 
 /* vendor, device, the name shown */
@@ -163,4 +164,22 @@ void model_oczysc(char *s)
     if (d > s && d[-1] == ' ')
         d--;
     *d = '\0';
+}
+
+const char *karta_opis_stanu(int stan, int powod)
+{
+    static const char *const dziala[K1_KARTA_POW_MAKS + 1] = {
+        [K1_KARTA_POW_EKRAN] = "Działa: pokazuje ekran",
+        [K1_KARTA_POW_SESJE] = "Działa: rysuje sesje",
+        [K1_KARTA_POW_USTAWIENIE] = "Nie śpi: ma być zawsze gotowa",
+    };
+    if (stan == K1_KARTA_STAN_D3COLD)
+        return "Śpi i nie bierze prądu";
+    if (stan == K1_KARTA_STAN_D3HOT)
+        return "Śpi";
+    if (stan == K1_KARTA_STAN_BEZ_STEROWNIKA)
+        return "Bez sterownika: K1 jej nie używa";
+    if (stan == K1_KARTA_STAN_AKTYWNA)
+        return powod >= 0 && powod <= K1_KARTA_POW_MAKS && dziala[powod] ? dziala[powod] : "Nie śpi, choć K1 jej teraz nie używa";
+    return "Stan nieznany";
 }
