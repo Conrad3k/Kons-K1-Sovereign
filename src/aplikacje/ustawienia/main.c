@@ -26,15 +26,24 @@ static const struct {
     { "Dźwięk", K1_IK_GLOSNIK }, { "Informacje", K1_IK_INFO },
 };
 
-/* The sections on the list (0.10.7 step 2, the owner's wish): all but Bateria when nadzorca said there is no battery.
- * The numbers S_* stay (T2); a row is a place on this list. How many; their numbers in `l`. */
+/* The sections on the list: all S_* stay visible (without a battery S_BATERIA is shown as "Zasilanie" with power plans).
+ * How many; their numbers in `l`. */
 static int na_liscie(int *l)
 {
     int n = 0;
     for (int s = 0; s < S_LICZBA; s++)
-        if (s != S_BATERIA || !bateria_brak())
-            l[n++] = s;
+        l[n++] = s;
     return n;
+}
+
+static const char *sekcja_nazwa(int s)
+{
+    return s == S_BATERIA && bateria_brak() ? "Zasilanie" : sekcje[s].nazwa;
+}
+
+static enum k1_ikona sekcja_ikona(int s)
+{
+    return s == S_BATERIA && bateria_brak() ? K1_IK_ZASILANIE : sekcje[s].ikona;
 }
 
 /* The tests click a section by its row: the list when it changes ("sekcje na liście: 0 1 3 …"), the layout after the
@@ -70,6 +79,8 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
     if (sekcja == S_EKRAN && kod == KEY_ESC && wartosc == 1 && ekran_zamknij()) /* 0.21.0 step 8: an open list */
         k1_apl_odswiez(&apl);
+    else if (sekcja == S_BATERIA && kod == KEY_ESC && wartosc == 1 && bateria_zamknij())
+        k1_apl_odswiez(&apl);
     else if (sekcja == S_AKTUALIZACJE && kod == KEY_ESC && wartosc == 1 && aktualizacje_zamknij())
         k1_apl_odswiez(&apl);
     else if (sekcja == S_SIEC)
@@ -91,14 +102,14 @@ static void wklej(const char *t, size_t n)
 
 static void nadzorca_dane(void)
 {
-    int l[S_LICZBA], n = na_liscie(l);
+    int l[S_LICZBA], n = na_liscie(l), brak_bylo = bateria_brak();
     if (bateria_odbierz() && (sekcja == S_BATERIA || sekcja == S_SIEC || sekcja == S_CZAS || sekcja == S_PRZEGLADARKA ||
                               sekcja == S_APLIKACJE)) /* 0.14.0 step 2b: the applications from the Sklep */
         k1_apl_odswiez(&apl);
     if (bateria_znana()) {
         loguj_liste();
-        if (na_liscie(l) != n)
-            k1_apl_odswiez(&apl); /* the battery came or went: the list changed */
+        if (na_liscie(l) != n || bateria_brak() != brak_bylo)
+            k1_apl_odswiez(&apl); /* the battery came or went: label/icon/view changed */
     }
 }
 
@@ -120,15 +131,17 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     int l[S_LICZBA], n = na_liscie(l), r;
     for (r = 0; r < n; r++) {
         int32_t y = NAV_Y + r * NAV_WIERSZ;
+        const char *nazwa;
         i = l[r];
+        nazwa = sekcja_nazwa(i);
         if (i == sekcja)
             k1_zaokraglony(o, 8, (float)y, BOK - 16, NAV_WIERSZ - 4, 8, k1_kolor(m->zaznaczenie, 255));
         else if (i == hover_nav)
             k1_zaokraglony(o, 8, (float)y, BOK - 16, NAV_WIERSZ - 4, 8, k1_kolor(m->najechanie, 255));
-        k1_ikona(o, sekcje[i].ikona, 18, (float)y + 7, 18, k1_kolor(i == sekcja ? m->tekst : m->tekst2, 255));
-        k1_tekst(o, i == sekcja ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 21, sekcje[i].nazwa,
+        k1_ikona(o, sekcja_ikona(i), 18, (float)y + 7, 18, k1_kolor(i == sekcja ? m->tekst : m->tekst2, 255));
+        k1_tekst(o, i == sekcja ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 21, nazwa,
                  k1_kolor(i == sekcja ? m->tekst : m->tekst2, 255), 0);
-        k1_el(K1_EL_ZAKLADKA, sekcje[i].nazwa, 8, y, BOK - 16, NAV_WIERSZ - 4, i == sekcja ? K1_EL_WYBRANY : 0);
+        k1_el(K1_EL_ZAKLADKA, nazwa, 8, y, BOK - 16, NAV_WIERSZ - 4, i == sekcja ? K1_EL_WYBRANY : 0);
     }
     switch (sekcja) {
     case S_WYGLAD:
@@ -190,6 +203,7 @@ void ustawienia_pokaz(int s)
         przegladarka_zamknij();
         sklep_ust_zamknij();
         aktualizacje_zamknij();
+        bateria_zamknij();
     }
     if (s != S_DZWIEK)
         dzwiek_ukryty(); /* 0.13.5: the microphone's test stops */
@@ -235,17 +249,17 @@ static int segmenty(int32_t *w)
     return sekcja == S_MYSZ ? 3 : (sekcja == S_WYGLAD || sekcja == S_CZAS ? 2 : 0);
 }
 
-/* 0.21.0 step 8: the wheel scrolls an open list of Ekran */
+/* 0.21.0 step 8: the wheel scrolls an open list of Ekran or Bateria */
 static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
 {
     static int32_t reszta;
     int wiersze = k1_przewin_wiersze(&reszta, dy);
     (void)dx;
-    if (wiersze != 0 && ekran_przewin(x, y, wiersze))
+    if (wiersze != 0 && (ekran_przewin(x, y, wiersze) || bateria_przewin(x, y, wiersze)))
         k1_apl_odswiez(&apl);
 }
 
-/* An open list of Ekran or Aktualizacje (or its Beta modal) takes the pointer: a click chooses or closes (1 = taken). */
+/* An open list of Ekran, Bateria or Aktualizacje takes the pointer: a click chooses or closes (1 = taken). */
 static int nakladka(int rodzaj, int32_t x, int32_t y, int przycisk)
 {
     if (ekran_otwarta()) {
@@ -253,6 +267,13 @@ static int nakladka(int rodzaj, int32_t x, int32_t y, int przycisk)
             k1_apl_odswiez(&apl);
         if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY)
             ekran_klik(x, y);
+        return 1;
+    }
+    if (bateria_otwarta()) {
+        if (bateria_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
+            k1_apl_odswiez(&apl);
+        if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY)
+            bateria_klik(x, y);
         return 1;
     }
     if (aktualizacje_otwarta()) {
@@ -293,6 +314,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         k1_apl_odswiez(&apl);
     if (ekran_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
         k1_apl_odswiez(&apl);
+    if (bateria_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
+        k1_apl_odswiez(&apl);
     if (nav != hover_nav || seg != hover_seg) {
         hover_nav = nav;
         hover_seg = seg;
@@ -313,6 +336,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     if (sekcja == S_INFO && nav < 0 && informacje_klik(x, y))
         return;
     if (sekcja == S_EKRAN && nav < 0 && ekran_klik(x, y))
+        return;
+    if (sekcja == S_BATERIA && nav < 0 && bateria_klik(x, y))
         return;
     if (nav >= 0) {
         ustawienia_pokaz(nav);

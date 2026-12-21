@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_energia.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "modele.h"
@@ -23,10 +24,26 @@ static struct karta_stan {
     int32_t mhz, mhz_maks, rysuja;
     int probek, znana, zalogowane;
     int32_t producent, urzadzenie, rewizja; /* ZASOBY_KARTY; producent 0: not yet */
+    int stan, powod, control_on;            /* ZASOBY_KARTA_STAN */
 } karty[K1_ZASOBY_KARTY_MAKS] = { { .mhz = -1, .mhz_maks = -1 }, { .mhz = -1, .mhz_maks = -1 } };
 static int ile = 1; /* how many cards (ZASOBY_KARTY e) */
 /* 0.25.5: STREFA_KARTA of this second (nowe) and of the one shown (sesje) — ZASOBY_KARTA closes a second */
 static struct k1_komunikat nowe[K1_STREFY_MAKS + 1], sesje[K1_STREFY_MAKS + 1];
+
+static const char *powod_krotko(int powod)
+{
+    if (powod == K1_KARTA_POW_EKRAN)
+        return "obsługuje ekran";
+    if (powod == K1_KARTA_POW_SESJE)
+        return "rysuje sesje";
+    if (powod == K1_KARTA_POW_OSZCZEDZANIE)
+        return "nieużywana, oszczędzanie energii";
+    if (powod == K1_KARTA_POW_PLAN)
+        return "utrzymana w gotowości przez plan zasilania";
+    if (powod == K1_KARTA_POW_BRAK_STER)
+        return "widoczna na magistrali PCI, bez sterownika";
+    return "brak dodatkowych danych";
+}
 
 static void probka(int32_t *tab, int32_t v)
 {
@@ -70,6 +87,15 @@ void karta_inna_dane(const struct k1_komunikat *k)
         dane(k->a, k->b, k->c, k->d, -1, -1);
 }
 
+void karta_stan_dane(const struct k1_komunikat *k)
+{
+    if (k->a >= 0 && k->a < K1_ZASOBY_KARTY_MAKS) {
+        karty[k->a].stan = k->b;
+        karty[k->a].powod = k->c;
+        karty[k->a].control_on = k->d;
+    }
+}
+
 void karty_dane(const struct k1_komunikat *k)
 {
     struct karta_stan *s = &karty[k->a];
@@ -94,7 +120,13 @@ static int32_t promile(int nr)
 
 static void takt(char *buf, size_t n, const struct karta_stan *s, const char *nieznane)
 {
-    if (s->mhz < 0)
+    if (s->stan == K1_KARTA_STAN_D3COLD)
+        snprintf(buf, n, "uśpiona (D3cold)");
+    else if (s->stan == K1_KARTA_STAN_D3HOT)
+        snprintf(buf, n, "uśpiona (D3hot)");
+    else if (s->stan == K1_KARTA_STAN_BEZ_STEROWNIKA)
+        snprintf(buf, n, "bez sterownika");
+    else if (s->mhz < 0)
         snprintf(buf, n, "%s", nieznane);
     else if (s->mhz_maks > 0)
         snprintf(buf, n, "%d z %d MHz", (int)s->mhz, (int)s->mhz_maks);
@@ -102,13 +134,20 @@ static void takt(char *buf, size_t n, const struct karta_stan *s, const char *ni
         snprintf(buf, n, "%d MHz", (int)s->mhz);
 }
 
-/* The badge's line: the clock now. */
+/* The badge's line: sleep/unbound status when sleeping, otherwise clock now. */
 static void opis(int nr, char *buf, size_t n)
 {
-    if (!karty[nr].znana)
+    const struct karta_stan *s = &karty[nr];
+    if (s->stan == K1_KARTA_STAN_D3COLD)
+        snprintf(buf, n, "Uśpiona (D3cold)");
+    else if (s->stan == K1_KARTA_STAN_D3HOT)
+        snprintf(buf, n, "Uśpiona (D3hot)");
+    else if (s->stan == K1_KARTA_STAN_BEZ_STEROWNIKA)
+        snprintf(buf, n, "Bez sterownika");
+    else if (!s->znana)
         snprintf(buf, n, "Zbieram dane…");
     else
-        takt(buf, n, &karty[nr], "Taktowanie nieznane");
+        takt(buf, n, s, "Taktowanie nieznane");
 }
 
 static void model(int nr, char *buf, size_t n)
@@ -144,7 +183,7 @@ static int32_t rysuj_moc(struct k1_obraz *o, const struct k1_motyw *m, int32_t y
     const struct karta_stan *s = &karty[0];
     char a[24], b[24], buf[64];
     int32_t maks = 5000, k = s->moc_karty[PROBKI - 1], l = s->moc_laptopa[PROBKI - 1];
-    for (int i = PROBKI - s->probek; i < PROBKI; i++) /* the scale: the highest of the minute, whole watts up, ≥ 5 W */
+    for (int i = PROBKI - s->probek; i < PROBKI; i++)
         maks = s->moc_karty[i] > maks ? s->moc_karty[i] : s->moc_laptopa[i] > maks ? s->moc_laptopa[i] : maks;
     maks = (maks + 999) / 1000 * 1000;
     waty(a, sizeof a, k);
@@ -172,7 +211,6 @@ static int32_t rysuj_moc(struct k1_obraz *o, const struct k1_motyw *m, int32_t y
     return y + WYKRES_H + 20;
 }
 
-/* What session's measurement `k` says (0.25.5) — the words of Zasoby, the numbers of its last 10 s. */
 static void sesja_opis(const struct k1_komunikat *k, char *buf, size_t n)
 {
     char zgl[48], fil[48];
@@ -223,11 +261,10 @@ static void rysuj_sesje_karta(struct k1_obraz *o, const struct k1_motyw *m, int3
         k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 13, "Żadna sesja z szybką grafiką nie jest otwarta.", k1_kolor(m->tekst3, 255), 0);
 }
 
-/* The chart of how busy card `nr` was and its clock; returns the y below them. */
 static int32_t rysuj_obciazenie(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, int nr)
 {
     const struct karta_stan *s = &karty[nr];
-    char a[24], buf[64];
+    char a[24], buf[128];
     int32_t z = s->obciazenie[PROBKI - 1];
     k1_dziesietne(a, sizeof a, z);
     snprintf(buf, sizeof buf, "%s %%", a);
@@ -236,11 +273,22 @@ static int32_t rysuj_obciazenie(struct k1_obraz *o, const struct k1_motyw *m, in
     zmienna(PANEL_X + 260, y, PANEL_W - 260, 22, "Obciążenie karty teraz");
     ramka_wykresu(o, m, PANEL_X, y + 26, PANEL_W, WYKRES_H);
     zmienna(PANEL_X, y + 24, PANEL_W, WYKRES_H + 4, "Wykres obciążenia karty");
-    if (!jest(s, s->obciazenie))
-        brak(o, m, PANEL_X, y + 26, WYKRES_H, !s->znana ? "Zbieram dane…" : nr == 0 ? "Ta karta graficzna nie podaje swojego obciążenia"
-                                                                              : "Karta jest uśpiona albo nie podaje obciążenia");
-    else
+    if (!jest(s, s->obciazenie)) {
+        if (s->stan == K1_KARTA_STAN_D3COLD || s->stan == K1_KARTA_STAN_D3HOT)
+            snprintf(buf, sizeof buf, "Karta jest uśpiona (%s) · %s",
+                     s->stan == K1_KARTA_STAN_D3COLD ? "D3cold" : "D3hot", powod_krotko(s->powod));
+        else if (s->stan == K1_KARTA_STAN_BEZ_STEROWNIKA)
+            snprintf(buf, sizeof buf, "Karta widoczna na magistrali PCI, bez sterownika");
+        else if (!s->znana)
+            snprintf(buf, sizeof buf, "Zbieram dane…");
+        else
+            snprintf(buf, sizeof buf, "%s",
+                     nr == 0 ? "Ta karta graficzna nie podaje swojego obciążenia"
+                             : "Karta jest uśpiona albo nie podaje obciążenia");
+        brak(o, m, PANEL_X, y + 26, WYKRES_H, buf);
+    } else {
         linia(o, PANEL_X, y + 26, PANEL_W, WYKRES_H, s->obciazenie, s->probek, 1000, m->akcent, 1);
+    }
     y += 26 + WYKRES_H + 16;
     takt(buf, sizeof buf, s, "nieznane");
     naglowek(o, m, y, "Taktowanie", s->znana ? buf : "");
@@ -257,7 +305,16 @@ void rysuj_karte(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 
 void rysuj_druga(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
+    const struct karta_stan *s = &karty[1];
+    char buf[160];
+    const char *st = s->stan == K1_KARTA_STAN_D3COLD        ? "Uśpiona (D3cold)"
+                     : s->stan == K1_KARTA_STAN_D3HOT       ? "Uśpiona (D3hot)"
+                     : s->stan == K1_KARTA_STAN_AKTYWNA     ? "Aktywna (D0)"
+                     : s->stan == K1_KARTA_STAN_BEZ_STEROWNIKA ? "Bez sterownika"
+                                                               : "Nieznany";
     y = rysuj_obciazenie(o, m, y, 1);
-    k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 13, "Sesje K1 nie rysują tą kartą.",
+    snprintf(buf, sizeof buf, "%s · %s", st, powod_krotko(s->powod));
+    wiersz_opisu(o, m, y + 8, "Stan zasilania", buf);
+    k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 38, "Sesje K1 nie rysują tą kartą. Zmiana w Ustawieniach → Bateria → Zasilanie.",
              k1_kolor(m->tekst3, 255), PANEL_W);
 }

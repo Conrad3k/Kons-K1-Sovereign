@@ -76,6 +76,7 @@ void rysuj_siec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 void karta_dane(const struct k1_komunikat *k, int32_t laptop_mw);
 void karta_sesja_dane(const struct k1_komunikat *k); /* 0.25.5: STREFA_KARTA — what a session draws with */
 void karta_inna_dane(const struct k1_komunikat *k);
+void karta_stan_dane(const struct k1_komunikat *k);
 void karty_dane(const struct k1_komunikat *k);
 int karty_ile(void);
 int32_t karta_promile(void);

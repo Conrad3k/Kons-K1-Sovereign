@@ -101,11 +101,7 @@ ekran ma zdjęcie ustawione w Plikach — bez niego podpowiedź, jak je ustawić
 preferowana przez monitor/kartę, zmiana w locie, ADR 0012; „Skala” — „Automatycznie (N %)” i 75–150 %, kroki za duże dla
 ekranu wyszarzone, ADR 0089; od 0.23.0 trzeci blok „Jasność” — słońce, suwak 5–100 % i procent, `USTAW` `K1_UST_JASNOSC` przy
 przeciąganiu, log „jasność: N% (suwak)” po puszczeniu; ekran bez podświetlenia — „Ten ekran nie ma podświetlenia, którym
-K1 może sterować”, ADR 0092), Bateria (0.5.5, `bateria.c`: procent, stan, wykres naładowania od uruchomienia — linia
-w kolorze akcentu z delikatnym wypełnieniem, pasek pod wykresem = zasilacz podłączony, godzina startu,
-najniższy poziom; od 0.6.0 pod wykresem ostatnie wcześniejsze uruchomienie z małym wykresem — archiwum
-od nadzorcy jako zapieczętowany memfd `BATERIA_ARCH`; bez baterii — napis; od 0.11.8 krok 3 `USTAWIENIA_MIEJSCE` (Bateria; do 0.12.3 krok 3: `BATERIA_POKAZ`) od nadzorcy —
-przycisk „Ustawienia baterii” w okienku baterii na górnym pasku — pokazuje tę sekcję), Hasło (0.5.7: włącz / zmień / wyłącz, pola z kropkami, Tab/Enter/Esc;
+K1 może sterować”, ADR 0092), Bateria / Zasilanie (`bateria.c`, `bateria_zasilanie.c`): z baterią — zakładki **„Stan”** | **„Zasilanie”** (`k1_segment`). W „Stan” procent, stan, wykres naładowania od uruchomienia — linia w kolorze akcentu z delikatnym wypełnieniem, pasek pod wykresem = zasilacz podłączony, godzina startu, najniższy poziom i ostatnie wcześniejsze uruchomienie (`BATERIA_ARCH`). W „Zasilanie” dwie listy rozwijane `k1_lista`: **„Plan zasilania”** (Automatyczny z bieżącym trybem, Oszczędzanie energii, Zrównoważony, Wysoka wydajność) i **„Usypianie kart graficznych”** (automatyczne albo wyłączone; druga opcja wyszarzona poniżej dwóch kart) oraz podsumowanie stanu kart graficznych (`ENERGIA_STAN`, `ENERGIA_USTAW`, `ZASOBY_KARTA_STAN`); na komputerze bez baterii sekcja zostaje na liście jako **„Zasilanie”** (`K1_IK_ZASILANIE`) i pokazuje same plany oraz stan kart bez paska zakładek; `USTAWIENIA_MIEJSCE` (Bateria) od nadzorcy otwiera sekcję z okienka baterii na górnym pasku), Hasło (0.5.7: włącz / zmień / wyłącz, pola z kropkami, Tab/Enter/Esc;
 przez skarbiec — fd 5; od 0.13.0 krok 6, ADR 0061: tylko stan „Hasło przy włączaniu: włączone / wyłączone” i podpowiedź
 „naciśnij Ctrl+Alt+Del i wybierz „Hasło”” — formularz jest na ekranie zabezpieczeń, okno nigdy nie prosi o hasło K1), Mysz (prędkość),
 Data i czas (sekundy na pasku), Aplikacje (0.8.0, `aplikacje.c`; od 0.8.2 krok 5 — **każdy** typ pliku i jego
@@ -142,7 +138,7 @@ hasło), „Połącz” (sieć otwarta: napis „Sieć niezabezpieczona…”; z
 Spróbuj jeszcze raz.” pod nim; Esc zamyka wiersz, wyjście z sekcji czyści wpisane hasło. Hasło idzie raz prosto do usługi
 siec (fd 6, `KANAL_DO_SIECI`: `WIFI_HASLO`, `WIFI_WYBRANA`, `WIFI_POLACZ`, `WIFI_ZAPOMNIJ`) — nie przez nadzorcę; stan wraca
 w `WIFI_POLACZENIE`. Log „wifi: rząd i otwarty (rodzaj r); pole x,y; Połącz x,y; Zapomnij x,y”. Karty sieciowe — kafelki
-jak wyżej, karta Wi-Fi z plakietką Włączone/Wyłączone. Przeglądarka (0.10.0 krok 5, `przegladarka.c`; ADR 0020 p. 2, D2; od 0.10.9 krok 2 do kroku 5 pod listą sesji cicha linia
+jak wyżej (w `K1_KARTY_SIECIOWE` też MediaTek MT7921, MT7922, MT7902, MT7925), karta Wi-Fi z plakietką Włączone/Wyłączone i przycisk **„Szukaj kart ponownie”** (`SIEC_SZUKAJ`). Przeglądarka (0.10.0 krok 5, `przegladarka.c`; ADR 0020 p. 2, D2; od 0.10.9 krok 2 do kroku 5 pod listą sesji cicha linia
 o filmach kartą (`FILMY_KARTA` — od kroku 6 tylko w logu: filmy kartą nie w 0.10.9, `filmy.md`; od 0.13.2 krok 4 znowu, pod linią
 o szybkiej grafice: „Karta graficzna rozpakowuje filmy: H.264.” / na komputerze bez szybkiej grafiki „Bez szybkiej grafiki
 filmy rozpakowuje procesor.” / „Ten komputer nie rozpakowuje filmów kartą graficzną.” / „Sprawdzam…”); od kroku 5
@@ -237,9 +233,8 @@ wiersze list w opisie ekranu (`k1_el` `K1_EL_POLE` „Rozdzielczość”, „Ska
 „1024 × 768”, „125 %”; test: `q.wybierz_z_listy`).
 Od 0.10.7 krok 1 sekcje mają sam tytuł, bez opisu pod nim (zasada właściciela Z2, `docs/WYGLAD.md`); treść zaczyna się
 32 px pod tytułem (`seg_y()` w `ustawienia.h`), w Sieci w tym miejscu stoją zakładki, a jej treść pod nimi (`SIEC_Y`).
-Od 0.10.7 krok 2 (`docs/WYGLAD.md`, „Ustawienia: sekcje w środku”): bez baterii sekcji „Bateria” nie ma na liście
-(`na_liscie()` w `main.c`; numery `S_*` bez zmian, log „sekcje na liście: …” dla testów); Ekran — do 0.20 tryby w rzędach
-po 3 (od 0.21.0 listy rozwijane, wyżej), karty tapet w opisie ekranu; Informacje — wizytówka, wersja jądra
+Na komputerze bez baterii sekcja `S_BATERIA` zostaje na liście jako „Zasilanie”
+(`na_liscie()` w `main.c`; numery `S_*` bez zmian, log „sekcje na liście: …” dla testów); Ekran — listy rozwijane, wyżej;
 z `jadro/wersja.env` (`K1_JADRO`, Makefile); Hasło — karta ze stanem i wyjaśnieniem, pod nią podpowiedź „Ctrl+Alt+Del → Hasło” (0.13.0 krok 6); Aplikacje — wiersze.
 
 ### Instalator
@@ -560,18 +555,20 @@ kartą; od 0.24.0 `ZASOBY_SIEC`: a = pobieranie KiB/s, b = wysyłanie KiB/s, c =
 −1 nieznana —, d = rodzaj łącza `K1_SIEC_LACZE_*`: brak dokładnie przy c = 0, kabel, Wi-Fi; od 0.24.1 `ZASOBY_SPRZET`:
 a, b = producent i urządzenie PCI mierzonej karty graficznej (od 0.24.2 a = b = 0), c, d = karty sieciowej (0 —
 nieznana), e = bity `K1_SPRZET_SIEC_USB`, `K1_SPRZET_SIEC_WIFI`; od 0.24.2 `ZASOBY_KARTY` — jeden na kartę graficzną: a = jej
-numer 0…e−1 (0 — karta `ZASOBY_KARTA`), b = producent PCI 1…0xffff, c = urządzenie, d = rewizja 0…255, e = ile kart
-1…`K1_ZASOBY_KARTY_MAKS` (2) — i `ZASOBY_KARTA_INNA` dla pozostałych: a = numer 1…, b = obciążenie ‰, c = taktowanie MHz,
-d = najwyższe MHz — każde −1, gdy nieznane —, e = 0; od 0.25.5 `STREFA_KARTA` — jeden na sesję z szybką grafiką przed
+numer 0…e−1 (0 — karta `ZASOBY_KARTA`), b = producent PCI 1…0xffff, c = urządzenie, d = rewizja 0…255, e = ile kart 1…`K1_ZASOBY_KARTY_MAKS` (2) —, `ZASOBY_KARTA_INNA` dla pozostałych: a = numer 1…, b = obciążenie ‰, c = taktowanie MHz,
+d = najwyższe MHz — każde −1, gdy nieznane —, e = 0, `ZASOBY_KARTA_STAN` (stan zasilania `K1_KARTA_STAN_*`, powód
+`K1_KARTA_POW_*` i `power/control` dla każdej karty bez budzenia D3cold) i `STREFA_KARTA` — jeden na sesję z szybką grafiką przed
 `ZASOBY_KARTA` tej samej sekundy, opis w `strefa.md`), aplikacja nie może do niego pisać.
 Ustawienia: lista trybów ekranu (`K1_KOM_TRYB`) dostaje tylko ona; od 0.5.5 fd 4 — kanał od nadzorcy
 (`BATERIA`, `BATERIA_HIST`: do 16 próbek po 1 bajcie w komunikacie), jednokierunkowy, nadawca UID 0; od 0.9.0 ten sam
 kanał: `SIEC_STAN`, `SIEC_KARTA`, `SIEC_SZCZEGOLY`, `SIEC_STEROWNIK`, `SIEC_ADRESY` (sekcja Sieć; `komponenty/siec.md`; od 0.18.0
 `USTAWIENIA_MIEJSCE` a = SIEC — przycisk „Ustawienia sieci” okienka sieci na górnym pasku — otwiera sekcję Sieć); od
 0.9.1 `WIFI_STAN`, `WIFI_SIEC`, `WIFI_NAZWA` — i ten kanał działa w obie strony: Ustawienia wysyłają `WIFI_WLACZ`
-(przełącznik radia) i `WIFI_SZUKAJ` (gdy pokazują listę sieci); nadzorca sprawdza UID nadawcy. Od 0.9.1 krok 2: `WIFI_POLACZENIE`
-(stan połączenia, zapamiętane sieci) i fd 6 — kanał prosto do usługi siec (`KANAL_DO_SIECI`, jednokierunkowy; siec sprawdza
-UID Ustawień): hasło Wi-Fi i wybór sieci.
+(przełącznik radia), `WIFI_SZUKAJ` (gdy pokazują listę sieci) i `SIEC_SZUKAJ` (przycisk „Szukaj kart ponownie” w zakładce
+Karty sieciowe); dla zakładki Zasilanie w sekcji Bateria dostają `ENERGIA_STAN`, `ZASOBY_KARTY` i `ZASOBY_KARTA_STAN`,
+a wysyłają `ENERGIA_USTAW` (wybór planu zasilania lub polityki usypiania drugiej karty); nadzorca sprawdza UID nadawcy.
+Od 0.9.1 krok 2: `WIFI_POLACZENIE` (stan połączenia, zapamiętane sieci) i fd 6 — kanał prosto do usługi siec
+(`KANAL_DO_SIECI`, jednokierunkowy; siec sprawdza UID Ustawień): hasło Wi-Fi i wybór sieci.
 Bez kanału (zamknięty) reszta Ustawień działa.
 Pliki (0.8.0): fd 4 — kanał do skarbca z prawami do wszystkich plików użytkownika (i do niczego więcej: obiekty
 innych aplikacji są dla Plików niewidoczne), komunikaty `DOK_*` (`komponenty/skarbiec.md`); fd 5 — od nadzorcy,

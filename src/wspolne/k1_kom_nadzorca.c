@@ -4,6 +4,7 @@
 #include "k1_mapa.h"
 
 #include "k1_bat_arch.h"
+#include "k1_energia.h"
 #include "k1_siec.h"
 #include "k1_siec_pomiar.h"
 #include "k1_tpm.h"
@@ -251,9 +252,42 @@ static int zasoby(const struct k1_komunikat *k)
     case K1_KOM_ZASOBY_KARTA_INNA: /* 0.24.2: another card's busy ‰ and clocks */
         return k->obiekt == 0 && w(k->a, 1, K1_ZASOBY_KARTY_MAKS - 1) && w(k->b, -1, 1000) &&
                w(k->c, -1, K1_KARTA_MHZ_MAKS) && w(k->d, -1, K1_KARTA_MHZ_MAKS) && k->e == 0;
+    case K1_KOM_ZASOBY_KARTA_STAN: /* 0.25.12 (#123): card power state, reason and power/control */
+        return k->obiekt == 0 && w(k->a, 0, K1_ZASOBY_KARTY_MAKS - 1) && w(k->b, 0, K1_KARTA_STAN_MAKS) &&
+               w(k->c, 0, K1_KARTA_POW_MAKS) && w(k->d, 0, 1) && k->e == 0;
     default: /* K1_KOM_ZASOBY_USLUGA */
         return k->obiekt >= 1 && k->obiekt <= K1_PROFIL_MAKS && w(k->a, 0, 1000) && k->b >= 0 && w(k->c, 0, 1) &&
                zera(k, 3);
+    }
+}
+
+static int energia_i_bateria(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
+{
+    switch (k->typ) {
+    case K1_KOM_ENERGIA_STAN:
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_PLAN_MAKS) &&
+               w(k->b, 1, K1_PLAN_MAKS) && w(k->c, 0, K1_GPU_SEN_MAKS) && w(k->d, 0, K1_ZASOBY_KARTY_MAKS) &&
+               w(k->e, 0, K1_ENERGIA_FL_MAKS);
+    case K1_KOM_ENERGIA_USTAW:
+        return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, K1_ENERGIA_CO_PLAN, K1_ENERGIA_CO_GPU) &&
+               w(k->b, 0, k->a == K1_ENERGIA_CO_PLAN ? K1_PLAN_MAKS : K1_GPU_SEN_MAKS) && zera(k, 2);
+    case K1_KOM_SIEC_SZUKAJ:
+        return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && zera(k, 0);
+    case K1_KOM_BATERIA_POMIAR:
+        if (kier != K1_KIER_OD_NADZORCY || k->obiekt != 0 || !w(k->a, 0, 1))
+            return 0;
+        if (k->a == 0)
+            return k->b == -1 && k->c == K1_BAT_NIEZNANY && k->d == -1 && k->e == -1;
+        return w(k->b, -1, 100) && w(k->c, 0, K1_BAT_STAN_MAKS) && w(k->d, -1, K1_MOC_MAKS_MW) &&
+               w(k->e, -1, K1_BAT_MINUT_MAKS);
+    case K1_KOM_BATERIA:
+        if (kier != K1_KIER_OD_NADZORCY || k->obiekt != 0 || !w(k->a, 0, 1) || !w(k->d, 0, 1) || k->e != 0)
+            return 0;
+        if (k->a == 0)
+            return k->b == -1 && k->c == K1_BAT_NIEZNANY;
+        return w(k->b, -1, 100) && w(k->c, K1_BAT_NIEZNANY, K1_BAT_STAN_MAKS);
+    default: /* K1_KOM_BATERIA_OKIENKO */
+        return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, K1_BOK_ZAMKNIETE, K1_BOK_USTAWIENIA) && zera(k, 1);
     }
 }
 
@@ -293,23 +327,16 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
     case K1_KOM_ZASOBY_SPRZET:
     case K1_KOM_ZASOBY_KARTY:
     case K1_KOM_ZASOBY_KARTA_INNA:
+    case K1_KOM_ZASOBY_KARTA_STAN:
     case K1_KOM_ZASOBY_USLUGA:
         return kier == K1_KIER_OD_NADZORCY && zasoby(k);
+    case K1_KOM_ENERGIA_STAN:
+    case K1_KOM_ENERGIA_USTAW:
+    case K1_KOM_SIEC_SZUKAJ:
     case K1_KOM_BATERIA_POMIAR:
-        if (kier != K1_KIER_OD_NADZORCY || k->obiekt != 0 || !w(k->a, 0, 1))
-            return 0;
-        if (k->a == 0)
-            return k->b == -1 && k->c == K1_BAT_NIEZNANY && k->d == -1 && k->e == -1;
-        return w(k->b, -1, 100) && w(k->c, 0, K1_BAT_STAN_MAKS) && w(k->d, -1, K1_MOC_MAKS_MW) &&
-               w(k->e, -1, K1_BAT_MINUT_MAKS);
     case K1_KOM_BATERIA:
-        if (kier != K1_KIER_OD_NADZORCY || k->obiekt != 0 || !w(k->a, 0, 1) || !w(k->d, 0, 1) || k->e != 0)
-            return 0;
-        if (k->a == 0)
-            return k->b == -1 && k->c == K1_BAT_NIEZNANY;
-        return w(k->b, -1, 100) && w(k->c, K1_BAT_NIEZNANY, K1_BAT_STAN_MAKS);
     case K1_KOM_BATERIA_OKIENKO:
-        return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, K1_BOK_ZAMKNIETE, K1_BOK_USTAWIENIA) && zera(k, 1);
+        return energia_i_bateria(k, kier);
     case K1_KOM_POKAZ_USTAWIENIA:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 1, K1_UST_MIEJSCA_MAKS) && zera(k, 1);
     case K1_KOM_USTAWIENIA_MIEJSCE:

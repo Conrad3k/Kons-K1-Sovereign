@@ -49,8 +49,10 @@ static int przygotuj(void)
     tpm_start(); /* 0.13.0 step 2: before skarbiec (an older K1 does not open the data) */
     k1_log_kopia = logi_zapamietaj; /* 0.13.0 step 3: the last lines for the rescue mode's report */
     ratunek_sprawdz(); /* 0.13.0 step 3: the rescue mode — only ekran, wejscie and the rescue screen */
-    if (!tryb_ratunkowy)
+    if (!tryb_ratunkowy) {
         energia_start(); /* 0.25.10 (#45): runtime PM ("auto") for safe PCI controllers */
+        siec_ratunek_start(); /* 0.25.12 (#123): recover unbound PCI network cards */
+    }
     for (i = 0; i < N_USLUG; i++) /* PRZY_STARCIE in k1_uslugi.h; applications start on request of gui */
         if (uslugi[i].kiedy == START_PRZY_STARCIE && !uslugi[i].wylaczona)
             start(&uslugi[i]);
@@ -108,11 +110,14 @@ static int sygnaly(int sfd)
 static void okresowe(void)
 {
     double t = k1_teraz();
+    int zm_drm, zm_siec, zm_podsw;
     size_t i;
     for (i = 0; i < N_USLUG; i++)
         if (uslugi[i].pid == 0 && !uslugi[i].wylaczona && uslugi[i].nastepny > 0 && uslugi[i].nastepny <= t)
             start(&uslugi[i]);
     /* Device changes: at once on a kernel event, otherwise every 10 s (every 2 s without uevent). */
+    if (uevent_zalegle)
+        uevent_drm = uevent_siec = uevent_podswietlenie = 1;
     if (uevent_zalegle || t >= nastepne_skanowanie)
         uevent_wejscie = uevent_dysk = uevent_zasilanie = 1;
     if (uevent_wejscie)
@@ -129,15 +134,33 @@ static void okresowe(void)
     }
     if (t >= nastepne_skanowanie)
         nastepne_skanowanie = t + (uevent_fd >= 0 ? 10.0 : 2.0);
-    uevent_wejscie = uevent_dysk = uevent_zasilanie = uevent_zalegle = 0;
+    zm_drm = uevent_drm;
+    zm_siec = uevent_siec;
+    zm_podsw = uevent_podswietlenie;
+    uevent_wejscie = uevent_dysk = uevent_zasilanie = uevent_drm = uevent_siec = uevent_podswietlenie = uevent_zalegle = 0;
     if (tryb_ratunkowy) { /* 0.13.0 step 3: nothing else runs */
         ratunek_okresowe();
         return;
+    }
+    if (zm_drm) {
+        karta_pomiar_odswiez();
+        posrednik_karta_zmiana();
+        filmy_karta_zmiana();
+        energia_odswiez_karty();
+        jasnosc_sprawdz_pozno();
+    } else if (zm_podsw) {
+        jasnosc_sprawdz_pozno();
+    }
+    if (zm_siec) {
+        siec_zmiana();
+        wifi_przejrzyj();
     }
     siec_sprawdz(t);
     siec_stan_wyslij();
     wyslij_baterie();
     wyslij_ustawieniom();
+    energia_ust_okresowe();
+    energia_wyslij_ustawieniom(t);
     dzwiek_okresowe(t);  /* 0.12.0 step 1: the sound card and the clients' channels */
     filmy_po_starcie(t); /* 0.10.9 step 2: the question, what the card decodes */
     filmy_wyslij_ustawieniom();

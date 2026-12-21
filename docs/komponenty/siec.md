@@ -115,9 +115,12 @@ Podział jak przy kablu: **nadzorca** robi to, co wymaga uprawnień (nl80211 —
 przyszło z powietrza.
 1. Karta: nadzorca (`wifi.c`, przy każdym przeglądzie kart) bierze pierwszą kartę Wi-Fi (`class/net/*/phy80211`), która
    łączy się z sieciami (nl80211 `GET_INTERFACE`: typ „stacja”) — jedna naraz. Log „wifi: karta Wi-Fi wlan0 (PCI
-   8086:0085)”. Radio: przełącznik rfkill jej `phy` — twardy (przełącznik w obudowie, tylko odczyt) i miękki (Ustawienia,
-   `WIFI_WLACZ`; zapis przez `/dev/rfkill`, bo sysfs jest w K1 tylko do odczytu). Radio włączone → karta włączona
-   (`RTM_NEWLINK`) i od razu szukanie.
+   8086:0085)”. Radio: wszystkie przełączniki `rfkill` typu `wlan` w `/sys/class/rfkill` oraz `phy80211/rfkillN` — twardy
+   (przełącznik w obudowie, tylko odczyt) i miękki (Ustawienia, `WIFI_WLACZ`; zapis `RFKILL_OP_CHANGE_ALL` dla
+   `RFKILL_TYPE_WLAN` przez `/dev/rfkill`, bo sysfs jest w K1 tylko do odczytu). Karty Wi-Fi (`0x0280`) nie dostają PCI
+   `power/control=auto`, a jądro startuje z `mt7921e.disable_aspm=1`; `siec_ratunek.c` wymusza `power/control=on`,
+   ponawia reset i `drivers_probe` dla kart sieciowych PCI bez sterownika oraz (przy braku kart sieciowych lub na
+   `SIEC_SZUKAJ`) jednorazowy `bus/pci/rescan`. Radio włączone → karta włączona (`RTM_NEWLINK`) i od razu szukanie.
 2. Szukanie: co minutę, póki karta nie jest połączona, i na prośbę Ustawień (`WIFI_SZUKAJ`, najwyżej co 10 s; od 0.15.0
    połączona karta szuka **tylko** na prośbę Ustawień — szukanie zjeżdża na chwilę z kanału sieci, a rozmowa Discorda
    gubiła wtedy dźwięk co minutę; kreski sygnału są z ostatniego szukania) nl80211 `TRIGGER_SCAN` (aktywne: jedna pusta
@@ -149,8 +152,9 @@ przyszło z powietrza.
 | `WIFI_STAN` | nadzorca → Ustawienia | a = `K1_WIFI_*` (0 brak karty, 1 wyłączone przełącznikiem w komputerze, 2 wyłączone w Ustawieniach, 3 włączone), b = sieci 0–16 (tylko gdy włączone), c = 1 szukam teraz |
 | `WIFI_SIEC` | nadzorca → Ustawienia | jak `SIEC_WIFI_SIEC` |
 | `WIFI_NAZWA` | nadzorca → Ustawienia | jak `SIEC_WIFI_NAZWA` |
-| `WIFI_WLACZ` | Ustawienia → nadzorca | a = 1 włącz / 0 wyłącz radio (miękki rfkill); nadzorca sprawdza UID Ustawień |
+| `WIFI_WLACZ` | Ustawienia → nadzorca | a = 1 włącz / 0 wyłącz radio (miękki rfkill, `RFKILL_OP_CHANGE_ALL` dla WLAN); nadzorca sprawdza UID Ustawień |
 | `WIFI_SZUKAJ` | Ustawienia → nadzorca | wszystkie pola 0 — szukaj sieci teraz (Ustawienia pokazują listę) |
+| `SIEC_SZUKAJ` | Ustawienia → nadzorca | wszystkie pola 0 — ponowne wyszukiwanie i próba podpięcia kart sieciowych PCI bez sterownika (`siec_ratunek.c`, odstęp 10 s); po `siec_ratunek_prosba` wywołuje też `siec_zmiana()` i `wifi_przejrzyj()` |
 
 ## Łączenie z siecią Wi-Fi (0.9.1 krok 2, ADR 0041 T3/T4/T6; decyzje D2, D4)
 Sieci: **z hasłem** — WPA2-Personal i tryb mieszany WPA2/WPA3 (K1 loguje się jak WPA2), szyfr par CCMP, szyfr grupy CCMP

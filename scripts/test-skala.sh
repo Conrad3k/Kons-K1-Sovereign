@@ -42,9 +42,9 @@ log, mon, out, limit, S = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[
 q = Maszyna(log, mon, out, limit, f"skala-{S}")
 czekaj, sprawdz, pisz = q.czekaj, q.sprawdz, q.pisz
 na_ekran = lambda v: (2 * v * S + 100) // 200  # k1_na_ekran: round(v · S / 100), halves up
-# QEMU has no battery: Bateria is not on the list (test-wzorce)
-SEKCJE = {"Wygląd": "wyglad", "Ekran": "ekran", "Mysz": "mysz", "Data i czas": "czas", "Hasło": "haslo",
-          "Aplikacje": "aplikacje", "Miejsce": "miejsce", "Sieć": "siec", "Przeglądarka": "przegladarka",
+# QEMU has no battery: S_BATERIA is shown as "Zasilanie" with power plans (test-wzorce)
+SEKCJE = {"Wygląd": "wyglad", "Ekran": "ekran", "Zasilanie": "zasilanie", "Mysz": "mysz", "Data i czas": "czas",
+          "Hasło": "haslo", "Aplikacje": "aplikacje", "Miejsce": "miejsce", "Sieć": "siec", "Przeglądarka": "przegladarka",
           "Aktualizacje": "aktualizacje", "Dźwięk": "dzwiek", "Informacje": "informacje"}
 # K1_APLIKACJE: title, program, on the bottom bar (else from the Start menu)
 APLIKACJE = [("Zegar", "zegar", True), ("Zasoby", "zasoby", True), ("Instalator", "instalacja", False),

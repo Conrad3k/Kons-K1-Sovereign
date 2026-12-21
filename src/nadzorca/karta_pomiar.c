@@ -1,42 +1,31 @@
-/* K1 nadzorca — the graphics card in Zasoby (0.10.10 step 2; the owner's choice of 2026-11-20: a tab "Karta graficzna"
- * with how busy the card is, its clock, the power draw of the card and of the whole laptop). Once a second while Zasoby
- * runs (raport_zasobow), from sysfs, for the card of fast graphics (0.15.5: the one the zones draw with — mierzona();
- * before, the card of the screen — 0.14.8 step 3 — showed 0 % on a laptop whose other card drew):
- *   - an i915 card: the time the card slept (RC6, and RC6p / RC6pp where it has them — k1_karta_sen) — busy = the rest
- *     of the time; its clock now and its highest — each from gt/gt0/ or the card's own file (k1_karta_pomiar.c,
- *     K1_KARTA_PLIKI: Meteor Lake has two parts of the card, 0.10.11 step 3);
- *   - an amdgpu card (0.14.8 step 3, ADR 0077): how busy — 0.25.7: from the time the card worked on K1's requests, the
- *     kernel's count per open file of the card (fdinfo of the brokers' files — praca(), k1_karta_fdinfo); before the
- *     first counting device/gpu_busy_percent or vcn_busy_percent (the busier: one look of the firmware at an instant,
- *     once a second it jumped between 0 and 100 %); the clocks from device/pp_dpm_sclk
- *     (k1_karta_amd_takt); the files of a sleeping card give an error (amdgpu does not wake it) — then unknown;
- *   - RAPL (powercap, CONFIG_INTEL_RAPL): the domain "uncore" of the processor (the card of Intel's laptop processors) —
- *     energy_uj, which wraps at max_energy_range_uj; only root reads it (the kernel: 0400), nadzorca sends 1 s averages.
- *     AMD processors have no "uncore" domain: the card's power is unknown there.
- * Another card (QEMU's, simpledrm) or no RAPL: -1, Zasoby say "unknown".
- * 0.24.2 (the owner's wish of 2026-12-19: "pokazywane są oba GPU, jeśli są dwa"): every graphics card with a PCI device
- * (simpledrm has none), at most K1_ZASOBY_KARTY_MAKS — the measured card first — goes to Zasoby as numbers
- * (ZASOBY_KARTY: vendor, device, revision — Zasoby name it); the others' busy and clocks in ZASOBY_KARTA_INNA (the power
- * draw and the zones belong to the measured card). Part of nadzorca. */
+/* K1 nadzorca — the graphics card in Zasoby (0.10.10 step 2; 0.24.2: all GPUs; 0.25.12: also sleeping or unbound PCI
+ * GPUs with power state and reason, and i915 driver check fixed). Part of nadzorca. */
 #include "nadzorca.h"
 
 #include <dirent.h>
 #include <inttypes.h>
 #include <libgen.h>
 
+#include "k1_energia.h"
 #include "k1_karta_pomiar.h"
 
-/* One graphics card Zasoby show (0.24.2: each measured on its own). */
+#define PCI_URZADZENIA SYS "/bus/pci/devices"
+
+/* One graphics card Zasoby and Ustawienia show (each measured/classified on its own). */
 static struct karta_z {
-    int nr;           /* N of drm/cardN */
+    int nr;           /* N of drm/cardN, or -1 if PCI card has no DRM node (unbound/disabled) */
     char sciezka[64]; /* SYS "/class/drm/cardN" of an i915 or amdgpu card (what can be measured), "" another */
     int fd;           /* that directory, open; -1 none */
     int amd;          /* it is an amdgpu card */
+    int ma_sterownik; /* PCI device/driver link exists */
+    int stan;         /* K1_KARTA_STAN_* */
+    int powod;        /* K1_KARTA_POW_* */
+    int control_on;   /* 1 when power/control is "on" */
     uint16_t producent, urzadzenie;
     uint8_t rewizja;
     uint64_t rc6_0; /* i915: the card's sleep at the last report, ms */
     int jest_rc6;
-    char pdev[16];                 /* amdgpu: its PCI address ("0000:03:00.0"), as fdinfo names the card */
+    char pdev[24];                 /* PCI slot ("0000:03:00.0") */
     struct k1_karta_praca praca;   /* amdgpu: the work on K1's requests at the last report */
     int jest_praca;
     double t0;
@@ -61,39 +50,64 @@ static int liczba(const char *dir, const char *plik, uint64_t *v)
     return k != b ? 0 : -1;
 }
 
-/* A hex number 0..0xffff of the card's device directory ("vendor", "device", "revision"); -1 when unreadable. */
-static long liczba16(int nr, const char *plik)
+static long liczba16_kat(const char *kat, const char *plik)
 {
-    char s[96], b[16], *k;
+    char s[160], b[24], *k;
     ssize_t n;
     long x;
-    snprintf(s, sizeof s, SYS "/class/drm/card%d/device/%s", nr, plik);
+    snprintf(s, sizeof s, "%s/%s", kat, plik);
     n = k1_czytaj_plik(AT_FDCWD, s, b, sizeof b - 1);
     if (n <= 0)
         return -1;
     b[n] = '\0';
     x = strtol(b, &k, 16);
-    return k != b && x >= 0 && x <= 0xffff ? x : -1;
+    return k != b && x >= 0 && x <= 0xffffff ? x : -1;
 }
 
-/* The card measured (0.15.5, audit of fast graphics #2): the card of fast graphics, where the zones' work goes
- * (karta_grafiki — the screen's card when the broker knows its family, ADR 0080); else the card of the screen. With
- * two cards Zasoby looked only at the screen's and showed 0 % while the other one drew. */
+static long liczba16(int nr, const char *plik)
+{
+    char kat[96];
+    snprintf(kat, sizeof kat, SYS "/class/drm/card%d/device", nr);
+    return liczba16_kat(kat, plik);
+}
+
+/* The card measured (0.15.5): the card of fast graphics (karta_grafiki); else the card of the screen. */
 static int mierzona(void)
 {
     int rodzina = 0, r = karta_grafiki(&rodzina), nr = r >= 0 ? karta_nr_dla_render(r) : -1;
     return nr >= 0 ? nr : karta_ekranu_nr;
 }
 
-/* Card N into the list when it is a PCI device (its vendor readable) and the list has room. */
-static void dodaj(int nr)
+static int ma_slot(const char *slot)
 {
-    char s[128], cel[128];
+    for (int i = 0; i < n_kart; i++)
+        if (slot[0] && strcmp(karty[i].pdev, slot) == 0)
+            return 1;
+    return 0;
+}
+
+static void loguj_karte(int i)
+{
+    const struct karta_z *z = &karty[i];
+    if (z->nr >= 0)
+        k1_log(TAG, "zasoby: karta graficzna %d — card%d %04x:%04x rew. %02x%s", i, z->nr,
+               (unsigned)z->producent, (unsigned)z->urzadzenie, (unsigned)z->rewizja,
+               z->sciezka[0] ? (z->amd ? " (amdgpu)" : " (i915)") : "");
+    else
+        k1_log(TAG, "zasoby: karta graficzna %d — PCI %s %04x:%04x rew. %02x%s", i, z->pdev,
+               (unsigned)z->producent, (unsigned)z->urzadzenie, (unsigned)z->rewizja,
+               z->ma_sterownik ? " (bez DRM)" : " (bez sterownika)");
+}
+
+/* Card N into the list when it is a PCI device (its vendor readable) and the list has room. */
+static void dodaj_drm(int nr, int cicho)
+{
+    char s[128], cel[128], ster[32] = "";
     long v = nr >= 0 ? liczba16(nr, "vendor") : -1, d = nr >= 0 ? liczba16(nr, "device") : -1,
          r = nr >= 0 ? liczba16(nr, "revision") : -1;
     struct karta_z *z = &karty[n_kart];
     ssize_t n;
-    if (n_kart >= K1_ZASOBY_KARTY_MAKS || v <= 0 || d < 0)
+    if (n_kart >= K1_ZASOBY_KARTY_MAKS || v <= 0 || v > 0xffff || d < 0 || d > 0xffff)
         return;
     *z = (struct karta_z){ .nr = nr, .fd = -1, .producent = (uint16_t)v, .urzadzenie = (uint16_t)d,
                            .rewizja = r >= 0 && r <= 0xff ? (uint8_t)r : 0 };
@@ -101,30 +115,64 @@ static void dodaj(int nr)
     n = readlink(s, cel, sizeof cel - 1);
     if (n > 0) {
         cel[n] = '\0';
-        z->amd = strcmp(basename(cel), "amdgpu") == 0;
-        snprintf(s, sizeof s, SYS "/class/drm/card%d/device", nr);
-        n = readlink(s, cel, sizeof cel - 1);
-        if (n > 0 && (cel[n] = '\0', strlen(basename(cel)) < sizeof z->pdev))
-            snprintf(z->pdev, sizeof z->pdev, "%s", basename(cel));
-        if (z->amd || strcmp(basename(cel), "i915") == 0)
+        z->ma_sterownik = 1;
+        snprintf(ster, sizeof ster, "%s", basename(cel));
+        z->amd = strcmp(ster, "amdgpu") == 0;
+        if (z->amd || strcmp(ster, "i915") == 0)
             snprintf(z->sciezka, sizeof z->sciezka, SYS "/class/drm/card%d", nr);
+    }
+    snprintf(s, sizeof s, SYS "/class/drm/card%d/device", nr);
+    n = readlink(s, cel, sizeof cel - 1);
+    if (n > 0) {
+        cel[n] = '\0';
+        snprintf(z->pdev, sizeof z->pdev, "%s", basename(cel));
     }
     if (z->sciezka[0])
         z->fd = open(z->sciezka, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     n_kart++;
-    k1_log(TAG, "zasoby: karta graficzna %d — card%d %04x:%04x rew. %02x%s", n_kart - 1, nr, (unsigned)z->producent,
-           (unsigned)z->urzadzenie, (unsigned)z->rewizja, z->sciezka[0] ? (z->amd ? " (amdgpu)" : " (i915)") : "");
+    if (!cicho)
+        loguj_karte(n_kart - 1);
 }
 
-static void znajdz(void)
+/* Any PCI GPU (class 0x03xxxx) not yet listed from DRM — e.g. unbound or disabled cards. */
+static void dodaj_pci_bez_drm(int cicho)
+{
+    DIR *d = opendir(PCI_URZADZENIA);
+    struct dirent *de;
+    if (d == NULL)
+        return;
+    while (n_kart < K1_ZASOBY_KARTY_MAKS && (de = readdir(d)) != NULL) {
+        char kat[160], drv[192];
+        struct stat st;
+        long klasa, v, dev, r;
+        struct karta_z *z;
+        if (de->d_name[0] == '.' || strlen(de->d_name) >= sizeof z->pdev || ma_slot(de->d_name))
+            continue;
+        snprintf(kat, sizeof kat, PCI_URZADZENIA "/%s", de->d_name);
+        klasa = liczba16_kat(kat, "class");
+        if (klasa < 0 || (klasa >> 16) != 0x03)
+            continue;
+        v = liczba16_kat(kat, "vendor");
+        dev = liczba16_kat(kat, "device");
+        r = liczba16_kat(kat, "revision");
+        if (v <= 0 || v > 0xffff || dev < 0 || dev > 0xffff)
+            continue;
+        z = &karty[n_kart];
+        *z = (struct karta_z){ .nr = -1, .fd = -1, .producent = (uint16_t)v, .urzadzenie = (uint16_t)dev,
+                               .rewizja = r >= 0 && r <= 0xff ? (uint8_t)r : 0 };
+        snprintf(z->pdev, sizeof z->pdev, "%s", de->d_name);
+        snprintf(drv, sizeof drv, "%s/driver", kat);
+        z->ma_sterownik = lstat(drv, &st) == 0;
+        n_kart++;
+        if (!cicho)
+            loguj_karte(n_kart - 1);
+    }
+    closedir(d);
+}
+
+static void znajdz_rapl(void)
 {
     char s[128];
-    int m = mierzona();
-    szukano = 1;
-    dodaj(m);
-    for (int nr = 0; nr < 16; nr++) /* the other cards in drm's order (card0, card1 …) */
-        if (nr != m)
-            dodaj(nr);
     for (int i = 0; i < 8 && !rapl[0]; i++) {
         char nazwa[16] = "";
         ssize_t n;
@@ -135,24 +183,149 @@ static void znajdz(void)
     }
     if (rapl[0] && liczba(rapl, "max_energy_range_uj", &rapl_zakres) != 0)
         rapl_zakres = 0;
-    k1_log(TAG, "zasoby: kart graficznych %d; pobór mocy karty: %s", n_kart, rapl[0] ? "RAPL uncore" : "nieznany (brak RAPL)");
 }
 
-/* An amdgpu card: how busy (‰) and its clocks; -1 / UINT64_MAX each that is unknown (a sleeping card: the read fails). */
+static void znajdz(int cicho)
+{
+    int m = mierzona();
+    szukano = 1;
+    dodaj_drm(m, cicho);
+    for (int nr = 0; nr < 16; nr++) /* the other cards in drm's order (card0, card1 …) */
+        if (nr != m)
+            dodaj_drm(nr, cicho);
+    dodaj_pci_bez_drm(cicho);
+    if (!rapl[0])
+        znajdz_rapl();
+    if (!cicho)
+        k1_log(TAG, "zasoby: kart graficznych %d; pobór mocy karty: %s", n_kart,
+               rapl[0] ? "RAPL uncore" : "nieznany (brak RAPL)");
+}
+
+void karta_pomiar_odswiez(void)
+{
+    struct karta_z stare[K1_ZASOBY_KARTY_MAKS];
+    int n_stare = n_kart, zmieniono = 0;
+    if (!szukano) {
+        znajdz(0);
+        return;
+    }
+    memcpy(stare, karty, sizeof stare);
+    for (int i = 0; i < n_kart; i++)
+        if (karty[i].fd >= 0)
+            close(karty[i].fd);
+    memset(karty, 0, sizeof karty);
+    n_kart = 0;
+    znajdz(1);
+    if (n_kart != n_stare)
+        zmieniono = 1;
+    for (int i = 0; !zmieniono && i < n_kart; i++) {
+        if (stare[i].nr != karty[i].nr || stare[i].producent != karty[i].producent ||
+            stare[i].urzadzenie != karty[i].urzadzenie || stare[i].ma_sterownik != karty[i].ma_sterownik ||
+            strcmp(stare[i].pdev, karty[i].pdev) != 0)
+            zmieniono = 1;
+    }
+    if (zmieniono) {
+        for (int i = 0; i < n_kart; i++)
+            loguj_karte(i);
+        k1_log(TAG, "zasoby: kart graficznych %d; pobór mocy karty: %s", n_kart,
+               rapl[0] ? "RAPL uncore" : "nieznany (brak RAPL)");
+    } else {
+        for (int i = 0; i < n_kart; i++) {
+            karty[i].rc6_0 = stare[i].rc6_0;
+            karty[i].jest_rc6 = stare[i].jest_rc6;
+            karty[i].praca = stare[i].praca;
+            karty[i].jest_praca = stare[i].jest_praca;
+            karty[i].t0 = stare[i].t0;
+        }
+    }
+}
+
+/* Reads cached PCI power attributes without waking a D3cold-suspended card. */
+static void odczytaj_stan_karty(struct karta_z *z, int idx, int strefy_aktywne)
+{
+    char p[160], pstate[24] = "", rstat[24] = "", ctrl[16] = "";
+    ssize_t n;
+    if (z->pdev[0]) {
+        snprintf(p, sizeof p, PCI_URZADZENIA "/%s/power_state", z->pdev);
+        if ((n = k1_czytaj_plik(AT_FDCWD, p, pstate, sizeof pstate - 1)) > 0)
+            pstate[n] = '\0';
+        snprintf(p, sizeof p, PCI_URZADZENIA "/%s/power/runtime_status", z->pdev);
+        if ((n = k1_czytaj_plik(AT_FDCWD, p, rstat, sizeof rstat - 1)) > 0)
+            rstat[n] = '\0';
+        snprintf(p, sizeof p, PCI_URZADZENIA "/%s/power/control", z->pdev);
+        if ((n = k1_czytaj_plik(AT_FDCWD, p, ctrl, sizeof ctrl - 1)) > 0)
+            ctrl[n] = '\0';
+    }
+    z->control_on = strncmp(ctrl, "on", 2) == 0;
+    z->stan = k1_energia_karta_stan_z_sysfs(pstate, rstat, z->ma_sterownik);
+    if (!z->ma_sterownik)
+        z->powod = K1_KARTA_POW_BRAK_STER;
+    else if (z->stan == K1_KARTA_STAN_D3HOT || z->stan == K1_KARTA_STAN_D3COLD)
+        z->powod = K1_KARTA_POW_OSZCZEDZANIE;
+    else if (z->nr >= 0 && z->nr == karta_ekranu_nr)
+        z->powod = K1_KARTA_POW_EKRAN;
+    else if (idx == 0 && strefy_aktywne != 0)
+        z->powod = K1_KARTA_POW_SESJE;
+    else if (z->control_on && energia_gpu_sen() == K1_GPU_SEN_AKTYWNA)
+        z->powod = K1_KARTA_POW_PLAN;
+    else if (z->stan == K1_KARTA_STAN_AKTYWNA && idx == 0)
+        z->powod = K1_KARTA_POW_SESJE;
+    else
+        z->powod = K1_KARTA_POW_NIEZNANY;
+}
+
+int karta_pomiar_ile(void)
+{
+    if (!szukano)
+        znajdz(0);
+    return n_kart;
+}
+
+int karta_pomiar_jest_ekranem_slot(const char *slot)
+{
+    char s[96], cel[128];
+    ssize_t n;
+    if (slot == NULL || !slot[0] || karta_ekranu_nr < 0)
+        return 0;
+    snprintf(s, sizeof s, SYS "/class/drm/card%d/device", karta_ekranu_nr);
+    n = readlink(s, cel, sizeof cel - 1);
+    if (n <= 0)
+        return 0;
+    cel[n] = '\0';
+    return strcmp(basename(cel), slot) == 0;
+}
+
+void karta_pomiar_dla_ustawien(int kanal)
+{
+    int strefy = 0;
+    if (!szukano)
+        znajdz(0);
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
+        if (posrednik_dziala(nr))
+            strefy |= 1 << (nr - 1);
+    for (int i = 0; i < n_kart; i++) {
+        struct k1_komunikat k;
+        odczytaj_stan_karty(&karty[i], i, strefy);
+        k = k1_komunikat_nowy(K1_KOM_ZASOBY_KARTY, 0, i, karty[i].producent, karty[i].urzadzenie, karty[i].rewizja, n_kart);
+        k1_kanal_wyslij(kanal, &k, sizeof k, -1);
+        k = k1_komunikat_nowy(K1_KOM_ZASOBY_KARTA_STAN, 0, i, karty[i].stan, karty[i].powod, karty[i].control_on, 0);
+        k1_kanal_wyslij(kanal, &k, sizeof k, -1);
+    }
+}
+
+/* An amdgpu card: how busy (‰) and its clocks; -1 / UINT64_MAX each that is unknown (a sleeping card: skipped). */
 static void karta_amd(const struct karta_z *z, int32_t *obciazenie, uint64_t *akt, uint64_t *rp0)
 {
     char b[512];
     uint64_t proc;
     ssize_t n;
-    if (k1_karta_uspiona(z->fd))
+    if (z->fd < 0 || k1_karta_uspiona(z->fd))
         return;
     if (liczba(z->sciezka, "device/gpu_busy_percent", &proc) == 0 && proc <= 100)
         *obciazenie = (int32_t)proc * 10;
-    /* 0.25.6: gpu_busy_percent is the 3D part alone — a film decoded by the card (VCN) left it near 0 %. Where the
-     * driver gives the video part too (APUs like Rembrandt: vcn_busy_percent), the busier of the two, as Windows does. */
     if (liczba(z->sciezka, "device/vcn_busy_percent", &proc) == 0 && proc <= 100 && (int32_t)proc * 10 > *obciazenie)
         *obciazenie = (int32_t)proc * 10;
-    n = z->fd >= 0 ? k1_czytaj_plik(z->fd, "device/pp_dpm_sclk", b, sizeof b - 1) : -1;
+    n = k1_czytaj_plik(z->fd, "device/pp_dpm_sclk", b, sizeof b - 1);
     if (n > 0) {
         b[n] = '\0';
         if (k1_karta_amd_takt(b, akt, rp0) != 0)
@@ -160,10 +333,7 @@ static void karta_amd(const struct karta_z *z, int32_t *obciazenie, uint64_t *ak
     }
 }
 
-/* 0.25.7: the work of card `pdev` on K1's requests now — every open file of the card in the zones' brokers (the only
- * processes that give the card work: the screen shows its buffers, the zones draw through their brokers). 0, or -1 (a
- * broker's files not readable). */
-#define PRACA_MAKS_S 5.0 /* a longer gap between two reports (Zasoby were closed): the firmware's look once */
+#define PRACA_MAKS_S 5.0
 static int praca(const char *pdev, struct k1_karta_praca *p)
 {
     char s[96], b[2048];
@@ -195,23 +365,22 @@ static int praca(const char *pdev, struct k1_karta_praca *p)
     return 0;
 }
 
-/* Card `z` now: how busy ‰ and its clocks MHz, -1 each unknown (an i915 card: from its sleep since the last report). */
 static void zmierz(struct karta_z *z, double t, int32_t *obciazenie, int32_t *akt_mhz, int32_t *rp0_mhz)
 {
     uint64_t rc6 = 0, akt = UINT64_MAX, rp0 = UINT64_MAX;
     int ma_rc6 = 0;
     *obciazenie = -1;
-    if (z->amd) {
+    if (z->amd && z->fd >= 0) {
         static struct k1_karta_praca p;
         int ma = z->pdev[0] && praca(z->pdev, &p) == 0;
         karta_amd(z, obciazenie, &akt, &rp0);
-        if (ma && z->jest_praca && t - z->t0 <= PRACA_MAKS_S) /* else the firmware's look, once */
+        if (ma && z->jest_praca && t - z->t0 <= PRACA_MAKS_S)
             *obciazenie = k1_karta_obciazenie_pracy(&z->praca, &p, t - z->t0);
         if (ma)
             z->praca = p;
         z->jest_praca = ma;
     } else if (z->fd >= 0) {
-        ma_rc6 = k1_karta_sen(z->fd, &rc6) == 0; /* 0.25.6: with RC6p and RC6pp — the X230 read 100 % */
+        ma_rc6 = k1_karta_sen(z->fd, &rc6) == 0;
         if (ma_rc6 && z->jest_rc6)
             *obciazenie = k1_karta_obciazenie(z->rc6_0, rc6, t - z->t0);
         if (k1_karta_czytaj(z->fd, K1_KARTA_TAKT, &akt) != 0)
@@ -224,15 +393,12 @@ static void zmierz(struct karta_z *z, double t, int32_t *obciazenie, int32_t *ak
     *rp0_mhz = rp0 > K1_KARTA_MHZ_MAKS ? -1 : (int32_t)rp0;
 }
 
-/* 0.25.5 (the owner 2026-12-20: "wciąż nie wiadomo, czy ta akceleracja działa"): what each session with fast graphics
- * really draws with — STREFA_KARTA from its VMM after every measurement of its compositor (10 s). Zasoby show the last
- * one; a change of kind goes to the log, so the report on a pendrive has it. */
-#define KARTA_STARE_S 25.0 /* no measurement for longer: the window draws nothing (the compositor says only changes) */
+#define KARTA_STARE_S 25.0
 enum { RYSUJE_NIC_NIE_WIEMY, RYSUJE_KARTA, RYSUJE_PROCESOR, RYSUJE_NIC };
 static struct {
-    struct k1_komunikat k; /* the last measurement */
-    double t;              /* when; 0: none in this life of the zone */
-    int rodzaj;            /* RYSUJE_*, the last one in the log */
+    struct k1_komunikat k;
+    double t;
+    int rodzaj;
 } w_strefie[K1_STREFY_MAKS + 1];
 
 static int rodzaj_pomiaru(const struct k1_komunikat *k)
@@ -253,15 +419,13 @@ void strefa_karta(int nr, const struct k1_komunikat *k)
 {
     static const char *const opis[] = { "", "kartą", "procesorem", "nic (okno stoi)" };
     int r = rodzaj_pomiaru(k);
-    if (r != w_strefie[nr].rodzaj) /* numbers only; at most one line per 10 s of a zone */
+    if (r != w_strefie[nr].rodzaj)
         k1_log(TAG, "strefa %d: szybka grafika — rysuje %s; w 10 s: zgłoszenia karty %d, filmy kartą %d, bufory karty %d, "
                     "pamięci %d%s%s", nr, opis[r], k->a, k->b, k->c, k->d,
                (k->e & K1_STREFA_KARTA_FL_MOST) ? "" : "; bez mostu", (k->e & K1_STREFA_KARTA_FL_PADL) ? "; pośrednik zakończony" : "");
     w_strefie[nr].k = *k, w_strefie[nr].t = k1_teraz(), w_strefie[nr].rodzaj = r;
 }
 
-/* STREFA_KARTA to Zasoby for every zone with a window, its VMM running and fast graphics on in its session: the last
- * measurement, or none yet (FL_STARE; FL_MOST while its broker runs) — before ZASOBY_KARTA, which closes the second. */
 static void raport_stref(int kanal, double t)
 {
     for (int nr = 1; nr <= K1_STREFY_MAKS; nr++) {
@@ -283,8 +447,6 @@ static void raport_stref(int kanal, double t)
     }
 }
 
-/* ZASOBY_KARTY for every card, ZASOBY_KARTA (the measured card, with the power draw and the zones) and
- * ZASOBY_KARTA_INNA (the others) to Zasoby (its channel `kanal`). */
 void raport_karty(int kanal)
 {
     static uint64_t e_0;
@@ -293,12 +455,20 @@ void raport_karty(int kanal)
     uint64_t e = 0;
     double t = k1_teraz();
     int32_t obciazenie = -1, akt = -1, rp0 = -1, moc = -1, strefy = 0;
-    int ma_e;
+    int ma_e, m;
     struct k1_komunikat k;
     if (!szukano)
-        znajdz();
+        znajdz(0);
+    else if (n_kart == 0 || ((m = mierzona()) >= 0 && m != karty[0].nr))
+        karta_pomiar_odswiez();
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
+        if (posrednik_dziala(nr))
+            strefy |= 1 << (nr - 1);
     for (int i = 0; i < n_kart; i++) {
+        odczytaj_stan_karty(&karty[i], i, strefy);
         k = k1_komunikat_nowy(K1_KOM_ZASOBY_KARTY, 0, i, karty[i].producent, karty[i].urzadzenie, karty[i].rewizja, n_kart);
+        k1_kanal_wyslij(kanal, &k, sizeof k, -1);
+        k = k1_komunikat_nowy(K1_KOM_ZASOBY_KARTA_STAN, 0, i, karty[i].stan, karty[i].powod, karty[i].control_on, 0);
         k1_kanal_wyslij(kanal, &k, sizeof k, -1);
     }
     for (int i = 1; i < n_kart; i++) {
@@ -313,9 +483,6 @@ void raport_karty(int kanal)
     if (ma_e && jest_e)
         moc = k1_karta_moc_mw(e_0, e, rapl_zakres, t - te0);
     e_0 = e, jest_e = ma_e, te0 = t;
-    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
-        if (posrednik_dziala(nr))
-            strefy |= 1 << (nr - 1);
     raport_stref(kanal, t);
     k = k1_komunikat_nowy(K1_KOM_ZASOBY_KARTA, 0, obciazenie, akt, rp0, moc, strefy);
     k1_kanal_wyslij(kanal, &k, sizeof k, -1);

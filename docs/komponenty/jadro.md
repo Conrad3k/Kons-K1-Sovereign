@@ -205,10 +205,12 @@ w tej samej tabeli (0,3 MiB) — jądro wgrywa go przy starcie (`get_builtin_mic
 **Usypianie urządzeń (`PM`, decyzja właściciela D5 „A” z 2026-12-03 — zdjęte z `jadro/k1-odrzucone.txt`).** Tylko usypianie
 urządzeń w czasie pracy (runtime PM); `SUSPEND` wprost wyłączony, `HIBERNATION` wymaga `SWAP` — usypiania i hibernacji
 komputera nie ma. Globalny sysfs jest tylko do odczytu, ale nadzorca (`src/nadzorca/energia.c`) włącza przy starcie
-`power/control=auto` przez prywatne podmontowanie sysfs dla bezpiecznych klas PCI (NVMe, SATA, USB, sieć, dźwięk, I2C,
-SMBus, mostki), dzięki czemu urządzenia przechodzą w D3 oprócz domyślnego usypiania sterowników (amdgpu — druga karta
-w BOCO, i915 — karta zintegrowana, USB — wolne koncentratory). `VGA_SWITCHEROO` (usypianie starszych
-laptopów z ATPX) wymaga `FB` — nie ma go; nowsze laptopy go nie potrzebują.
+`power/control=auto` przez prywatne podmontowanie sysfs dla bezpiecznych klas PCI (NVMe, SATA, USB, sieć przewodowa, dźwięk, I2C,
+SMBus, SDHC) — bez kart graficznych, mostków i kart Wi-Fi (`0x0280`, gdzie przejście D3cold → D0 potrafi zablokować MT7922;
+linie poleceń `jadro/cmdline` i `jadro/cmdline-wydanie` ustawiają dodatkowo `mt7921e.disable_aspm=1`). Plan zasilania z
+Ustawień steruje EPP albo zarządcą pasywnym CPU, `platform_profile` ACPI, poziomem DPM aktywnej karty AMD oraz
+`power/control` (`auto`/`on`) drugiej karty graficznej. `VGA_SWITCHEROO` (usypianie starszych laptopów z ATPX) wymaga
+`FB` — nie ma go; nowsze laptopy go nie potrzebują.
 
 **Porty i łącza PCIe (0.20.10, prośba właściciela: za duży pobór mocy, najbardziej na Zephyrusie).** Do 0.20.9 druga karta
 nigdy nie traciła prądu: amdgpu usypia ją trybem BOCO (prąd odcina ACPI — `_PR3` portu nad kartą), a port bez sterownika

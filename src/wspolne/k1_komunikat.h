@@ -844,8 +844,19 @@ enum k1_komunikat_typ {
                                      * ≤ K1_STREFA_PROC_LICZBA_MAKS each; e=K1_STREFA_KARTA_FL_MOST | _PADL;
                                      * nadzorca → Zasoby, once a second per zone with fast graphics: obiekt=the zone,
                                      * a..d the same (its last measurement), e=those flags | K1_STREFA_KARTA_FL_STARE */
+    /* 0.25.12 (#123): GPU power state/reason, power plans and manual network card recovery */
+    K1_KOM_ZASOBY_KARTA_STAN = 281, /* nadzorca → Zasoby and Ustawienia (K1_KIER_OD_NADZORCY): obiekt=0,
+                                     * a=card number 0..K1_ZASOBY_KARTY_MAKS-1, b=K1_KARTA_STAN_*, c=K1_KARTA_POW_*,
+                                     * d=1 when PCI power/control is "on" (0: "auto" or unknown), e=0 */
+    K1_KOM_ENERGIA_STAN = 282,      /* nadzorca → Ustawienia (K1_KIER_OD_NADZORCY): obiekt=0, a=chosen plan
+                                     * 0..K1_PLAN_MAKS, b=effective plan 1..K1_PLAN_MAKS, c=GPU sleep policy
+                                     * 0..K1_GPU_SEN_MAKS, d=GPU count 0..K1_ZASOBY_KARTY_MAKS, e=K1_ENERGIA_FL_* */
+    K1_KOM_ENERGIA_USTAW = 283,     /* Ustawienia → nadzorca (K1_KIER_DO_NADZORCY): obiekt=0, a=K1_ENERGIA_CO_*,
+                                     * b=new value (plan 0..K1_PLAN_MAKS or GPU policy 0..K1_GPU_SEN_MAKS), c..e=0 */
+    K1_KOM_SIEC_SZUKAJ = 284,       /* Ustawienia → nadzorca (K1_KIER_DO_NADZORCY): obiekt=0, a..e=0 — rescan/recover
+                                     * unbound PCI network cards */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_STREFA_KARTA /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_SIEC_SZUKAJ /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {

@@ -188,6 +188,7 @@ static int wyslij_karte(void)
         return -1;
     }
     close(otwarty);
+    energia_dzwiek_kodeki(); /* #127: pin Conexant codecs awake before dzwiek can close PCM for the first time */
     snprintf(sciezka, sizeof sciezka, DEV "/snd/controlC%d", karta);
     wyslij_wezel(K1_DZW_WEZEL_KONTROLKI, karta, 0, sciezka, O_RDWR); /* without it the card plays at its own volume */
     if (wyslij_pcm(karta, urz, 1) != 0)

@@ -173,7 +173,7 @@ if bat:
             o and int(o.group(1)) == procent and o.group(2) == "ładowanie" and o.group(3) == waty
             and int(o.group(4)) == do_pelna, o.group(0) if o else "brak")
     sprawdz("nadzorca czyta baterię częściej, póki okienko jest otwarte",
-            czekaj(r"K1-NADZORCA: okienko baterii otwarte: odczyt baterii co 5 s", czas=10))
+            czekaj(r"K1-NADZORCA: okienko baterii otwarte: odczyt baterii co 2 s", czas=10))
     if okienko:
         ox, oy = int(okienko.group(1)), int(okienko.group(2))
         jasne = lambda c: min(c) > 225  # the popover's background in the light theme

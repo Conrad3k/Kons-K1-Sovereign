@@ -7,17 +7,26 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.11 — przeniesienie `0.25.10 BETA` do gałęzi Głównej (ADR 0090, D4).
-W Becie 0.25.10 BETA — pobór mocy (#45: `schedutil`/`powersave`, SATA LPM, PCI runtime PM, dynamiczny EPP, brak budzenia uśpionej dGPU w Zasobach, usunięcie pustych wybudzeń) i szybsza akceleracja GPU (100 % warstwy dla zmaksymalizowanych okien bez flipu płaszczyzny głównej, bez podwójnego PRIME na AMD, płot w `POSR_PROSBY`, kolejka `virtio-gpu` 512, `ppoll` w mikrosekundach, szybka grafika domyślnie w Discordzie).
+Stan: 0.25.12 BETA — naprawa Wi-Fi po przełączeniu kart graficznych (#123), naprawa dźwięku na IdeaPadzie (#127), plany zasilania (widoczne też bez baterii), podgląd stanu drugiej karty graficznej i szybszy licznik poboru mocy.
+W Becie 0.25.12 BETA — wykluczenie Wi-Fi (`0x0280`) i HD Audio (`0x0403`) z runtime PM, `mt7921e.disable_aspm=1`, ochrona kodeków Conexant (`0x14f1xxxx`, #127) przed snem w spoczynku, ratunek kart sieciowych (`siec_ratunek.c`, przycisk „Szukaj kart ponownie”), wszystkie przełączniki `rfkill` dla WLAN, sekcja `rfkill`, stan zasilania kodeków HDA i oczyszczone `dmesg` w raporcie, poprawka pomiaru `i915`, karty PCI bez sterownika w `karta_pomiar.c`, zdarzenia `drm`/`pci`/`net`/`rfkill`/`backlight`, zakładki „Stan” | „Zasilanie” (bez baterii sekcja widoczna jako „Zasilanie”) z planami zasilania i polityką usypiania drugiej karty (`K1_OB_ENERGIA = 6`, bez drzwi w jedną stronę), stan zasilania GPU w Zasobach bez budzenia D3cold oraz licznik poboru mocy co 2 s (bieżący odczyt).
 Główna: 0.25.11. Co było wcześniej — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.10 BETA (pobór mocy i płynność GPU na Zephyrusie i X230), 0.25.7 BETA (Zasoby na Zephyrusie), 0.25.6 BETA (Zasoby na X230 i Zephyrusie, Aktualizacje po aktualizacji przez sieć, dźwięk po kilku zimnych startach Zephyrusa, IdeaPad bez karty dźwiękowej — raport na pendrive) i 0.25.5 BETA.
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.12 BETA (#123 i plany zasilania na Zephyrusie G14 — włączenie/wyłączenie drugiej karty, Wi-Fi, szybkość licznika mocy — #127 dźwięk na IdeaPadzie 110-15ISK oraz na X230), 0.25.10 BETA, 0.25.7 BETA, 0.25.6 BETA i 0.25.5 BETA.
 Data: 2026-12-21.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.11: przeniesienie 0.25.10 BETA do Głównej (pobór mocy #45, akceleracja GPU)
--------------------------------------------------------------------------------------
+1. TERAZ — 0.25.12 BETA: sieć po przełączeniu GPU (#123), dźwięk IdeaPada (#127), plany zasilania, szybszy licznik mocy
+------------------------------------------------------------------------------------------------------------------------
+    [x] 0.25.12 BETA (2026-12-21, bez planu, #123, #127): wykluczenie `0x0280` i `0x0403` z `k1_energia_pci_auto()`,
+        `mt7921e.disable_aspm=1`, ochrona kodeków Conexant (`k1_energia_hda_bez_snu`, `energia_dzwiek_kodeki()`),
+        `siec_ratunek.c` (`power/control=on`, reset + `drivers_probe`, jednorazowy `rescan`, `K1_KOM_SIEC_SZUKAJ`),
+        wszystkie `rfkill` typu `wlan` + `RFKILL_OP_CHANGE_ALL`, `power/control` (PCI i HDA) + `rfkill` + oczyszczone
+        `dmesg` w `raport_sprzet.c`; poprawka `cel` w `karta_pomiar.c` dla `i915`, karty PCI `0x03xxxx` bez sterownika,
+        `K1_KOM_ZASOBY_KARTA_STAN`, zdarzenia `drm`/`pci`/`net`/`rfkill`/`backlight`; plany zasilania i polityka GPU
+        (`energia.c`, `energia_ust.c`, `K1_OB_ENERGIA = 6`, `bateria_zasilanie.c`, `K1_KOM_ENERGIA_STAN`/`USTAW`,
+        widoczne też bez baterii jako „Zasilanie”), nazwy MediaTek w `siec.c`, `BATERIA_CO_ZASOBY = 2.0` i bieżący
+        `moc_mw` — do sprawdzenia na Zephyrusie G14, IdeaPadzie 110-15ISK i X230 (punkt 4)
     [x] 0.25.11 (2026-12-21, przeniesienie 0.25.10 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.25.10 BETA (2026-12-21, bez planu, PR #124): `schedutil`/`powersave` i SATA LPM w jądrze; `k1_energia` + `nadzorca/energia.c`
         (PCI runtime PM `auto` dla dozwolonych klas, dynamiczny EPP bateria/zasilacz); `k1_karta_uspiona` w Zasobach;

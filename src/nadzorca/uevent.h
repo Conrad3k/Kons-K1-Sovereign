@@ -9,7 +9,18 @@
 #include <stddef.h>
 
 enum k1_ue_akcja { K1_UE_INNA = 0, K1_UE_DODANE, K1_UE_USUNIETE, K1_UE_ZMIANA };
-enum k1_ue_rodzaj { K1_UE_NIEISTOTNE = 0, K1_UE_WEJSCIE, K1_UE_DYSK, K1_UE_ZASILANIE, K1_UE_DZWIEK };
+enum k1_ue_rodzaj {
+    K1_UE_NIEISTOTNE = 0,
+    K1_UE_WEJSCIE,
+    K1_UE_DYSK,
+    K1_UE_ZASILANIE,
+    K1_UE_DZWIEK,
+    K1_UE_DRM,
+    K1_UE_PCI,
+    K1_UE_SIEC,
+    K1_UE_RFKILL,
+    K1_UE_PODSWIETLENIE,
+};
 
 struct k1_uevent {
     enum k1_ue_akcja akcja;

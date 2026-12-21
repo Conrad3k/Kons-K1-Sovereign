@@ -100,6 +100,11 @@ wtedy w gniazdach, jak każdy Linux z serwerem dźwięku. Log: „karta zamknię
   o węzły wcześniej niż po 1,5 s, a strumień, który już czeka, gdy węzły przychodzą pierwszy raz, najpierw je zamyka
   („karta zamknięta (pierwszy sen kodeka)”). Dźwięk otwarty tuż po starcie (np. dźwięk pulpitu) budził inaczej kodek,
   zanim ten choć raz zasnął, i ALC289 Zephyrusa zostawał z wyłączonymi głośnikami do następnego startu.
+- **Wyjątek dla kodeków Conexant (`0x14f1xxxx`, #127):** nadzorca (`energia_dzwiek_kodeki()` przy starcie i przed
+  przekazaniem karty usłudze) ustawia `power/control = on` na kodekach Conexant i ich kontrolerze PCI HDA — np. CX20751/2
+  w IdeaPadzie 110-15ISK po uśpieniu w spoczynku i resecie łącza zgłasza fałszywe podłączenie słuchawek i mikrofonu,
+  wyciszając wbudowane głośniki. Realtek (ALC289, ALC269) i kodeki HDMI AMD zostają pod kontrolą sterownika; klasa PCI
+  `0x0403` nie dostaje wymuszonego `power/control = auto` z `k1_energia_pci_auto()`.
 - Energia: kodek śpi w ciszy (wcześniej — „Później”, po pomiarze; pomiar na baterii dalej w „Później”).
 - **Strażnik karty (0.24.2, `kodek.c`; Zephyrus G14: „czasem nie wystartuje z systemem dźwięk”, film z YouTube raz stanął):**
   gdy karta odrzuci zapis albo parametry, albo przez 2 s nie weźmie żadnego okresu, choć gra strumień (zawieszone DMA —

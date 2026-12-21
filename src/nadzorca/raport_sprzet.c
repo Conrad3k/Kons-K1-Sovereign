@@ -112,7 +112,7 @@ static size_t pci(char *b, size_t n, size_t p)
     int i, m = wpisy(SYS "/bus/pci/devices", nazwy, 512);
     p = raport_dopisz(b, n, p, "\r\nUrządzenia PCI (%d):\r\n", m);
     for (i = 0; i < m; i++) {
-        char kat[160], v[16], d[16], sv[16], sd[16], k[16], z[16], r[16];
+        char kat[160], v[16], d[16], sv[16], sd[16], k[16], z[16], r[16], ctrl[16];
         snprintf(kat, sizeof kat, SYS "/bus/pci/devices/%s", nazwy[i]);
         atrybut(kat, "vendor", v, sizeof v), atrybut(kat, "device", d, sizeof d);
         atrybut(kat, "subsystem_vendor", sv, sizeof sv), atrybut(kat, "subsystem_device", sd, sizeof sd);
@@ -121,10 +121,12 @@ static size_t pci(char *b, size_t n, size_t p)
                           d + 2 * !strncmp(d, "0x", 2), sv + 2 * !strncmp(sv, "0x", 2), sd + 2 * !strncmp(sd, "0x", 2),
                           k + 2 * !strncmp(k, "0x", 2));
         /* 0.20.10: the power state as the kernel keeps it (no access to the device: a sleeping card stays asleep) —
-         * D3cold of the second card means it has no power at all */
+         * D3cold of the second card means it has no power at all; 0.25.12: also power/control. */
         atrybut(kat, "power_state", z, sizeof z), atrybut(kat, "power/runtime_status", r, sizeof r);
+        atrybut(kat, "power/control", ctrl, sizeof ctrl);
         if (z[0])
-            p = raport_dopisz(b, n, p, ", zasilanie %s (%s)", z, r[0] ? r : "?");
+            p = raport_dopisz(b, n, p, ", zasilanie %s (%s%s%s)", z, r[0] ? r : "?", ctrl[0] ? ", " : "",
+                              ctrl[0] ? ctrl : "");
         p = z_sterownikiem(b, n, p, kat);
     }
     return p;
@@ -228,11 +230,14 @@ static size_t wejscie_dzwiek(char *b, size_t n, size_t p)
             p = raport_dopisz(b, n, p, "  węzeł %s\r\n", nazwy[i]);
     m = wpisy(SYS "/bus/hdaudio/devices", nazwy, 512);
     for (i = 0; i < m; i++) {
-        char kat[160], v[16], s[16], pr[TEKST + 1], c[TEKST + 1];
+        char kat[160], v[16], s[16], pr[TEKST + 1], c[TEKST + 1], r[16], ctrl[16];
         snprintf(kat, sizeof kat, SYS "/bus/hdaudio/devices/%s", nazwy[i]);
         atrybut(kat, "vendor_id", v, sizeof v), atrybut(kat, "subsystem_id", s, sizeof s);
         atrybut(kat, "vendor_name", pr, sizeof pr), atrybut(kat, "chip_name", c, sizeof c);
+        atrybut(kat, "power/runtime_status", r, sizeof r), atrybut(kat, "power/control", ctrl, sizeof ctrl);
         p = raport_dopisz(b, n, p, "  kodek %s: %s (%s) %s %s", nazwy[i], v, s, pr, c);
+        if (r[0])
+            p = raport_dopisz(b, n, p, ", zasilanie %s (%s)", r, ctrl[0] ? ctrl : "?");
         p = z_sterownikiem(b, n, p, kat);
     }
     return brak(b, n, p, p0);
@@ -296,6 +301,120 @@ static size_t mapa(char *b, size_t n, size_t p)
     return p;
 }
 
+#ifndef SYS_syslog
+#define SYS_syslog 103
+#endif
+
+static size_t rfkill_sekcja(char *b, size_t n, size_t p)
+{
+    int i, m = wpisy(SYS "/class/rfkill", nazwy, 512);
+    size_t p0 = p = raport_dopisz(b, n, p, "\r\nPrzełączniki radia (rfkill):\r\n");
+    for (i = 0; i < m; i++) {
+        char kat[160], nazwa[TEKST + 1], typ[24], twardy[8], miekki[8];
+        snprintf(kat, sizeof kat, SYS "/class/rfkill/%s", nazwy[i]);
+        atrybut(kat, "name", nazwa, sizeof nazwa);
+        atrybut(kat, "type", typ, sizeof typ);
+        atrybut(kat, "hard", twardy, sizeof twardy);
+        atrybut(kat, "soft", miekki, sizeof miekki);
+        p = raport_dopisz(b, n, p, "  %s (%s, %s): hard=%s, soft=%s\r\n", nazwy[i], nazwa, typ,
+                          twardy[0] ? twardy : "?", miekki[0] ? miekki : "?");
+    }
+    return brak(b, n, p, p0);
+}
+
+static int pasuje_slowo(const char *linia)
+{
+    static const char *const slowa[] = {
+        "mt79", "mt76", "iwlwifi", "rtw8", "ath10k", "ath9k", "e1000", "r8169",
+        "amdgpu", "i915", "drm", "rfkill", "D3cold", "ACPI Error", "firmware", "pci ",
+        "snd_hda", "hdaudio", "CORB", "RIRB", "conexant", "realtek",
+    };
+    for (size_t i = 0; i < N(slowa); i++)
+        if (strstr(linia, slowa[i]) != NULL)
+            return 1;
+    return 0;
+}
+
+static int jest_hex(char c)
+{
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+/* Replaces MAC addresses (xx:xx:xx:xx:xx:xx) and IPv4 quads so invariant 8 holds. */
+static void oczysc_linie_jadra(const char *in, size_t len, char *out, size_t maks)
+{
+    size_t i = 0, o = 0;
+    while (i < len && o + 1 < maks && o < 160) {
+        if (i + 17 <= len && jest_hex(in[i]) && jest_hex(in[i + 1]) && in[i + 2] == ':' &&
+            jest_hex(in[i + 3]) && jest_hex(in[i + 4]) && in[i + 5] == ':' &&
+            jest_hex(in[i + 6]) && jest_hex(in[i + 7]) && in[i + 8] == ':' &&
+            jest_hex(in[i + 9]) && jest_hex(in[i + 10]) && in[i + 11] == ':' &&
+            jest_hex(in[i + 12]) && jest_hex(in[i + 13]) && in[i + 14] == ':' &&
+            jest_hex(in[i + 15]) && jest_hex(in[i + 16])) {
+            int r = snprintf(out + o, maks - o, "[mac]");
+            if (r > 0)
+                o += (size_t)r < maks - o ? (size_t)r : maks - o - 1;
+            i += 17;
+            continue;
+        }
+        if (in[i] >= '0' && in[i] <= '9') {
+            int k = 0, kropki = 0, ok = 1;
+            size_t j = i;
+            while (j < len && ((in[j] >= '0' && in[j] <= '9') || in[j] == '.')) {
+                if (in[j] == '.') {
+                    if (k == 0 || k > 3)
+                        ok = 0;
+                    kropki++, k = 0;
+                } else {
+                    k++;
+                }
+                j++;
+            }
+            if (ok && kropki == 3 && k >= 1 && k <= 3 && (i == 0 || (in[i - 1] != '.' && !(in[i - 1] >= '0' && in[i - 1] <= '9')))) {
+                int r = snprintf(out + o, maks - o, "[ip]");
+                if (r > 0)
+                    o += (size_t)r < maks - o ? (size_t)r : maks - o - 1;
+                i = j;
+                continue;
+            }
+        }
+        out[o++] = (unsigned char)in[i] >= 0x20 && (unsigned char)in[i] < 0x7f ? in[i] : '?';
+        i++;
+    }
+    out[o] = '\0';
+}
+
+static size_t dmesg_sprzet(char *b, size_t n, size_t p)
+{
+    static char buf[65536];
+    static char linie[40][168];
+    long dl = syscall(SYS_syslog, 3, buf, (int)(sizeof buf - 1));
+    int start = 0, ile = 0, i;
+    size_t p0 = p = raport_dopisz(b, n, p, "\r\nKomunikaty jądra (sprzęt i sterowniki):\r\n");
+    if (dl <= 0)
+        return raport_dopisz(b, n, p, "  niedostępne\r\n");
+    buf[dl] = '\0';
+    for (char *lin = buf; lin && *lin; ) {
+        char *kon = strchr(lin, '\n'), temp[256];
+        size_t l = kon ? (size_t)(kon - lin) : strlen(lin);
+        size_t cp = l < sizeof temp - 1 ? l : sizeof temp - 1;
+        memcpy(temp, lin, cp);
+        temp[cp] = '\0';
+        if (pasuje_slowo(temp)) {
+            int slot = (start + ile) % 40;
+            oczysc_linie_jadra(temp, cp, linie[slot], sizeof linie[slot]);
+            if (ile < 40)
+                ile++;
+            else
+                start = (start + 1) % 40;
+        }
+        lin = kon ? kon + 1 : NULL;
+    }
+    for (i = 0; i < ile; i++)
+        p = raport_dopisz(b, n, p, "  %s\r\n", linie[(start + i) % 40]);
+    return brak(b, n, p, p0);
+}
+
 size_t raport_sprzet(char *b, size_t n, size_t p)
 {
     p = raport_dopisz(b, n, p, "\r\nSprzęt\r\n------\r\n");
@@ -305,6 +424,8 @@ size_t raport_sprzet(char *b, size_t n, size_t p)
     p = acpi(b, n, p);
     p = i2c(b, n, p);
     p = wejscie_dzwiek(b, n, p);
+    p = rfkill_sekcja(b, n, p);
     p = ekrany(b, n, p);
-    return mapa(b, n, p);
+    p = mapa(b, n, p);
+    return dmesg_sprzet(b, n, p);
 }

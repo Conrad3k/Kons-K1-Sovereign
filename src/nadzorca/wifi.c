@@ -74,17 +74,33 @@ void wifi_szukaj_wkrotce(void)
     nastepne = 0;
 }
 
-/* The radio of the card: K1_WIFI_PRZELACZNIK / WYLACZONE / WLACZONE from its rfkill (no rfkill: on). */
+/* The radio of the card: K1_WIFI_PRZELACZNIK / WYLACZONE / WLACZONE from its phy rfkill and any platform wlan rfkill. */
 static int radio(int kat)
 {
-    char p[96], v[8];
+    char p[128], v[24];
     int twardy = 0, miekki = 0;
-    if (karta.rfkill[0] == '\0')
-        return K1_WIFI_WLACZONE;
-    snprintf(p, sizeof p, "%s/phy80211/%s/hard", karta.nazwa, karta.rfkill);
-    twardy = k1_czytaj_plik(kat, p, v, sizeof v) > 0 && v[0] == '1';
-    snprintf(p, sizeof p, "%s/phy80211/%s/soft", karta.nazwa, karta.rfkill);
-    miekki = k1_czytaj_plik(kat, p, v, sizeof v) > 0 && v[0] == '1';
+    DIR *d;
+    struct dirent *e;
+    if (karta.rfkill[0] != '\0') {
+        snprintf(p, sizeof p, "%s/phy80211/%s/hard", karta.nazwa, karta.rfkill);
+        twardy |= k1_czytaj_plik(kat, p, v, sizeof v) > 0 && v[0] == '1';
+        snprintf(p, sizeof p, "%s/phy80211/%s/soft", karta.nazwa, karta.rfkill);
+        miekki |= k1_czytaj_plik(kat, p, v, sizeof v) > 0 && v[0] == '1';
+    }
+    d = opendir(SYS "/class/rfkill");
+    while (d != NULL && (e = readdir(d)) != NULL) {
+        if (strncmp(e->d_name, "rfkill", 6) != 0 || strlen(e->d_name) > 24)
+            continue;
+        snprintf(p, sizeof p, SYS "/class/rfkill/%s/type", e->d_name);
+        if (k1_czytaj_plik(AT_FDCWD, p, v, sizeof v) <= 0 || strncmp(v, "wlan", 4) != 0)
+            continue;
+        snprintf(p, sizeof p, SYS "/class/rfkill/%s/hard", e->d_name);
+        twardy |= k1_czytaj_plik(AT_FDCWD, p, v, sizeof v) > 0 && v[0] == '1';
+        snprintf(p, sizeof p, SYS "/class/rfkill/%s/soft", e->d_name);
+        miekki |= k1_czytaj_plik(AT_FDCWD, p, v, sizeof v) > 0 && v[0] == '1';
+    }
+    if (d != NULL)
+        closedir(d);
     return twardy ? K1_WIFI_PRZELACZNIK : miekki ? K1_WIFI_WYLACZONE : K1_WIFI_WLACZONE;
 }
 
@@ -364,15 +380,30 @@ int wifi_wyslij(void)
     return 0;
 }
 
-/* The radio on or off: soft rfkill of the card's phy, through /dev/rfkill (sysfs is read only in K1): its number from
- * sysfs (rfkillN/index), RFKILL_OP_CHANGE (net/rfkill/core.c: rfkill_fop_write). */
+/* The radio on or off: soft rfkill through /dev/rfkill (sysfs is read only in K1). When enabling, clears soft block on
+ * all wlan switches (including platform rfkill switches such as ASUS/ThinkPad). */
 void wifi_przelacz(int wlacz)
 {
     struct rfkill_event e;
     char p[96], v[16];
     int kat, fd = -1;
     long nr = -1;
-    if (karta.nr == 0 || karta.rfkill[0] == '\0' || karta.stan == K1_WIFI_PRZELACZNIK)
+    if (karta.nr == 0 || karta.stan == K1_WIFI_PRZELACZNIK)
+        return;
+    memset(&e, 0, sizeof e);
+    if (wlacz) {
+        e.op = RFKILL_OP_CHANGE_ALL;
+        e.type = RFKILL_TYPE_WLAN;
+        e.soft = 0;
+        fd = open(DEV "/rfkill", O_WRONLY | O_CLOEXEC);
+        if (fd < 0 || write(fd, &e, sizeof e) != (ssize_t)sizeof e)
+            k1_log(TAG, "wifi: włączenie radia: %s", strerror(errno));
+        if (fd >= 0)
+            close(fd);
+        wifi_przejrzyj();
+        return;
+    }
+    if (karta.rfkill[0] == '\0')
         return;
     kat = open(KLASA, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     snprintf(p, sizeof p, "%s/phy80211/%s/index", karta.nazwa, karta.rfkill);
@@ -380,21 +411,19 @@ void wifi_przelacz(int wlacz)
         nr = strtol(v, NULL, 10);
     if (kat >= 0)
         close(kat);
-    memset(&e, 0, sizeof e);
     e.idx = (uint32_t)nr;
     e.op = RFKILL_OP_CHANGE;
-    e.soft = wlacz ? 0 : 1;
+    e.soft = 1;
     if (nr >= 0)
         fd = open(DEV "/rfkill", O_WRONLY | O_CLOEXEC);
     if (fd < 0 || write(fd, &e, sizeof e) != (ssize_t)sizeof e)
-        k1_log(TAG, "wifi: przełączenie radia: %s", nr < 0 ? "brak numeru przełącznika" : strerror(errno));
+        k1_log(TAG, "wifi: wyłączenie radia: %s", nr < 0 ? "brak numeru przełącznika" : strerror(errno));
     if (fd >= 0)
         close(fd);
     wifi_przejrzyj();
 }
 
-/* Ustawienia's requests (fd 4, both ways since 0.9.1): WIFI_WLACZ, WIFI_SZUKAJ; since 0.10.0 step 5 also the sessions
- * of the zones (strefy_ust.c). */
+/* Ustawienia's requests (fd 4, both ways since 0.9.1): WIFI_WLACZ, WIFI_SZUKAJ; sessions; power plan; network rescan. */
 void obsluz_ustawienia(void)
 {
     int i;
@@ -411,12 +440,19 @@ void obsluz_ustawienia(void)
         }
         if (w == K1_ODB_JEST && (k.typ == K1_KOM_STREFA_TRWALOSC || k.typ == K1_KOM_STREFA_NAZWA ||
                                  k.typ == K1_KOM_STREFA_WYCZYSC || k.typ == K1_KOM_STREFA_GRAFIKA)) {
-            /* 0.10.0 step 5: Przeglądarka (strefy_ust.c); 0.10.9 step 6: fast graphics */
             sesje_prosba(&k, 0);
             continue;
         }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_URUCHOM_STREFE && k.c == K1_STREFA_USUN) {
-            sklep_prosba(k.a, k.c, 0, k.d); /* 0.14.0 step 2b: Aplikacje → "Ze Sklepu" → "Usuń" (sklep_obrazy.c) */
+            sklep_prosba(k.a, k.c, 0, k.d);
+            continue;
+        }
+        if (w == K1_ODB_JEST && k.typ == K1_KOM_ENERGIA_USTAW) {
+            energia_ustaw_prosba(k.a, k.b);
+            continue;
+        }
+        if (w == K1_ODB_JEST && k.typ == K1_KOM_SIEC_SZUKAJ) {
+            siec_ratunek_prosba();
             continue;
         }
         if (w != K1_ODB_JEST || (k.typ != K1_KOM_WIFI_WLACZ && k.typ != K1_KOM_WIFI_SZUKAJ)) {

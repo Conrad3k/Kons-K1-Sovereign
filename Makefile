@@ -296,6 +296,15 @@ GUI := $(sort $(wildcard src/gui/*.c))
 $(BIN)/gui: $(GUI) src/gui/gui.h src/gui/pulpit_wew.h $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(GUI) $(PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
+# Ustawienia links modele.c (GPU names in Bateria -> Zasilanie) and k1_energia.c (power plan rules)
+$(BIN)/ustawienia: src/aplikacje/ustawienia/main.c $(wildcard src/aplikacje/ustawienia/*.c src/aplikacje/ustawienia/*.h) \
+                   src/aplikacje/zasoby/modele.c src/aplikacje/zasoby/modele.h $(wildcard src/zewnetrzne/karty/*) \
+                   src/wspolne/k1_energia.c src/wspolne/k1_energia.h $(PRZYB) $(WSPOLNE) $(USLUGI) \
+                   $(NAGL) $(NAGL_P) jadro/wersja.env | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/aplikacje/zasoby '-DK1_JADRO="$(JADRO)"' -o $@ \
+		$(wildcard src/aplikacje/ustawienia/*.c) src/aplikacje/zasoby/modele.c src/wspolne/k1_energia.c \
+		$(PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+
 # an application is every .c file of its directory (the Kalkulator: main.c + its engine liczydlo.c)
 .SECONDEXPANSION:
 $(BIN)/%: src/aplikacje/%/main.c $$(wildcard src/aplikacje/$$*/*.c src/aplikacje/$$*/*.h) $(PRZYB) $(WSPOLNE) $(USLUGI) \

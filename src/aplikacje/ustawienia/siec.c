@@ -6,6 +6,7 @@
 #include <time.h>
 
 #include "k1_czas.h"
+#include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
 #include "k1_wifi.h"
@@ -26,6 +27,11 @@
     X(0, 0x10ec, 0x8136, "Realtek RTL8101/8106 (10/100)")             \
     X(0, 0x10ec, 0x8168, "Realtek RTL8111/8168")                      \
     X(0, 0x168c, 0x0042, "Qualcomm Atheros QCA9377")                  \
+    X(0, 0x14c3, 0x0616, "MediaTek MT7922 (Wi-Fi 6E)")                \
+    X(0, 0x14c3, 0x7922, "MediaTek MT7922 (Wi-Fi 6E)")                \
+    X(0, 0x14c3, 0x7961, "MediaTek MT7921 (Wi-Fi 6)")                 \
+    X(0, 0x14c3, 0x7902, "MediaTek MT7902 (Wi-Fi 6)")                 \
+    X(0, 0x14c3, 0x7925, "MediaTek MT7925 (Wi-Fi 7)")                 \
     X(0, 0x1af4, 0x1000, "Karta wirtualna (virtio)")                  \
     X(0, 0x1af4, 0x1041, "Karta wirtualna (virtio)")                  \
     X(0, 0x15ad, 0x07b0, "Karta wirtualna VMware (VMXNET3)")          \
@@ -152,9 +158,16 @@ static void opis(int i, const struct k1_motyw *m, char *buf, size_t n, const cha
         *pig = r == K1_WIFI_WLACZONE ? "Włączone" : "Wyłączone";
         *kropka = r == K1_WIFI_WLACZONE ? m->akcent : m->tekst3;
     } else if (karty[i].rodzaj == K1_SIEC_WIFI) {
-        snprintf(buf, n, "Wi-Fi: K1 nie potrafi jej jeszcze uruchomić%s%s", znana ? "" : " · identyfikator ",
-                 znana ? "" : id);
-        *pig = f & K1_SIEC_KF_STEROWNIK ? "Nieobsługiwana" : "Brak sterownika";
+        if (f & K1_SIEC_KF_STEROWNIK) {
+            snprintf(buf, n, "Wi-Fi: K1 nie potrafi jej jeszcze uruchomić%s%s", znana ? "" : " · identyfikator ",
+                     znana ? "" : id);
+            *pig = "Nieobsługiwana";
+        } else {
+            snprintf(buf, n, "Sterownik nie podpiął karty%s%s · kliknij Szukaj kart ponownie",
+                     znana ? "" : " · ", znana ? "" : id);
+            *pig = "Brak sterownika";
+            *kropka = m->akcent;
+        }
     } else {
         snprintf(buf, n, "Karta sieciowa innego rodzaju (identyfikator %s)", id);
         *pig = "Nieobsługiwana";
@@ -261,6 +274,10 @@ static int ktora_zakladka(void)
     return zakladka >= 0 ? zakladka : wifi_jest() || wifi_bez_obslugi() >= 0 ? 0 : 1;
 }
 
+static double szukaj_od;
+#define SZUKAJ_BTN_W 188
+#define SZUKAJ_BTN_H 34
+
 void siec_pokazana(void)
 {
     if (ktora_zakladka() == 0)
@@ -278,14 +295,28 @@ int siec_klik(int32_t x, int32_t y)
         k1_apl_odswiez(&apl);
         return 1;
     }
+    if (ktora_zakladka() == 1 && s.znany) {
+        int32_t bx = TRESC_X, by = apl.wys - 52;
+        if (x >= bx && x < bx + SZUKAJ_BTN_W && y >= by && y < by + SZUKAJ_BTN_H) {
+            struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SIEC_SZUKAJ, 0, 0, 0, 0, 0, 0);
+            if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) == 0) {
+                szukaj_od = k1_teraz();
+                k1_log(TAG, "sieć: prośba o ponowne szukanie kart sieciowych");
+            }
+            k1_apl_odswiez(&apl);
+            return 1;
+        }
+        return 0;
+    }
     return ktora_zakladka() == 0 && wifi_klik(x, y);
 }
 
-/* The Karty sieciowe tab: the tiles and the details of the main card. */
+/* The Karty sieciowe tab: the tiles, the details of the main card and the recovery button. */
 static void karty_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     char log[sizeof zalogowane] = "", buf[64];
     int i, g = glowna(), kafle = g >= 0 ? KAFLE_MAKS - 1 : KAFLE_MAKS;
+    int32_t bx = TRESC_X, by = apl.wys - 52;
     if (!s.znany) {
         k1_tekst(o, K1_CZ_TEKST, TRESC_X, SIEC_Y + 16, "Czekam na dane…", k1_kolor(m->tekst2, 255), 0);
         return;
@@ -296,7 +327,7 @@ static void karty_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
                  k1_kolor(m->tekst2, 255), 0);
         snprintf(log, sizeof log, "brak kart");
     }
-    zmienne("Karty sieciowe", KAFEL_Y - 4, apl.wys - KAFEL_Y - 8); /* state, address and times come from the network */
+    zmienne("Karty sieciowe", KAFEL_Y - 4, apl.wys - KAFEL_Y - 8); /* state, address, times and recovery button */
     for (i = 0; i < s.n && i < kafle; i++)
         kafel(o, m, i, KAFEL_Y + i * (KAFEL_H + KAFEL_ODST), log, sizeof log);
     if (s.n > kafle) {
@@ -309,9 +340,18 @@ static void karty_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         snprintf(log + strlen(log), sizeof log - strlen(log), "; szczegóły: %s%s", karty[g].sterownik,
                  karty[g].predkosc > 0 ? ", łącze" : "");
     }
+    k1_zaokraglony(o, (float)bx, (float)by, SZUKAJ_BTN_W, SZUKAJ_BTN_H, 8, k1_kolor(m->pole, 255));
+    k1_obrys(o, (float)bx, (float)by, SZUKAJ_BTN_W, SZUKAJ_BTN_H, 8, 1.0f, k1_kolor(m->tekst, 28));
+    k1_tekst(o, K1_CZ_MALA_MOCNA,
+             bx + (SZUKAJ_BTN_W - k1_tekst_szer(K1_CZ_MALA_MOCNA, "Szukaj kart ponownie")) / 2,
+             by + 22, "Szukaj kart ponownie", k1_kolor(m->tekst, 255), 0);
+    k1_el(K1_EL_PRZYCISK, "Szukaj kart ponownie", bx, by, SZUKAJ_BTN_W, SZUKAJ_BTN_H, 0);
+    if (szukaj_od > 0 && k1_teraz() - szukaj_od < 2.5)
+        k1_tekst(o, K1_CZ_MALA, bx + SZUKAJ_BTN_W + 14, by + 22, "Szukam kart sieciowych…",
+                 k1_kolor(m->tekst2, 255), 0);
     if (s.zegar > 0)
         snprintf(log + strlen(log), sizeof log - strlen(log), "; zegar z internetu");
-    if (strcmp(log, zalogowane) != 0) { /* the tests read the tiles from this line */
+    if (strcmp(log, zalogowane) != 0) {
         k1_log(TAG, "sieć: %s (kafelki od %d,%d co %d)", log, TRESC_X, KAFEL_Y, KAFEL_H + KAFEL_ODST);
         snprintf(zalogowane, sizeof zalogowane, "%s", log);
     }
