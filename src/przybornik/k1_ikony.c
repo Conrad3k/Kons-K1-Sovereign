@@ -101,11 +101,6 @@ static const struct prym ik_siec_bez[] = { WTYCZKA };
 static const struct prym ik_wifi[] = { { P_LUK, 12, 19, 4.5f, -45, 45 }, { P_LUK, 12, 19, 9, -45, 45 },
                                        { P_LUK, 12, 19, 13.5f, -45, 45 }, { P_KOLO, 12, 19, 1.3f, 0, 0 } };
 
-/* 0.10.0 step 2 (D1: A): a globe — its outline, the equator and a meridian (two arcs); the browser's icon until 0.25.5,
- * now the section of Ustawienia (line icons there) */
-static const struct prym ik_globus[] = { { P_OKRAG, 12, 12, 8.5f, 0, 0 }, { P_KRESKA, 3.5f, 12, 20.5f, 12, 0 },
-                                         { P_LUK, 19, 12, 9, -140, -40 }, { P_LUK, 5, 12, 9, 40, 140 } };
-
 /* 0.10.5 step 1 (D1: icon B, the arrow turned down — the owner 2026-11-17): an arrow down in a circle — a version to get */
 static const struct prym ik_aktualizacje[] = { { P_OKRAG, 12, 12, 8.5f, 0, 0 }, { P_KRESKA, 12, 7.5f, 12, 16.5f, 0 },
                                                { P_KRESKA, 8.5f, 13, 12, 16.5f, 0 }, { P_KRESKA, 12, 16.5f, 15.5f, 13, 0 } };
@@ -302,7 +297,7 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_GLOSNIK_CICHO] = IK(ik_glosnik_cicho), [K1_IK_GLOSNIK_WYCISZONY] = IK(ik_glosnik_wyciszony),
         [K1_IK_MIKROFON] = IK(ik_mikrofon),   [K1_IK_MIKROFON_WYCISZONY] = IK(ik_mikrofon_wyciszony),
         [K1_IK_SKLEP] = IK(ik_sklep),       [K1_IK_DISCORD] = IK(ik_discord),
-        [K1_IK_JASNOSC] = IK(ik_jasnosc),   [K1_IK_GLOBUS] = IK(ik_globus),
+        [K1_IK_JASNOSC] = IK(ik_jasnosc),
     };
     float s, g = 1.6f;
     int32_t x0, y0, x1, y1, i, j;

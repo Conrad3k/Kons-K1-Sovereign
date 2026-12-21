@@ -5,8 +5,10 @@
  *   - an i915 card: the time the card slept (RC6, and RC6p / RC6pp where it has them — k1_karta_sen) — busy = the rest
  *     of the time; its clock now and its highest — each from gt/gt0/ or the card's own file (k1_karta_pomiar.c,
  *     K1_KARTA_PLIKI: Meteor Lake has two parts of the card, 0.10.11 step 3);
- *   - an amdgpu card (0.14.8 step 3, ADR 0077): device/gpu_busy_percent or vcn_busy_percent (the busier), the clocks
- *     from device/pp_dpm_sclk
+ *   - an amdgpu card (0.14.8 step 3, ADR 0077): how busy — 0.25.7: from the time the card worked on K1's requests, the
+ *     kernel's count per open file of the card (fdinfo of the brokers' files — praca(), k1_karta_fdinfo); before the
+ *     first counting device/gpu_busy_percent or vcn_busy_percent (the busier: one look of the firmware at an instant,
+ *     once a second it jumped between 0 and 100 %); the clocks from device/pp_dpm_sclk
  *     (k1_karta_amd_takt); the files of a sleeping card give an error (amdgpu does not wake it) — then unknown;
  *   - RAPL (powercap, CONFIG_INTEL_RAPL): the domain "uncore" of the processor (the card of Intel's laptop processors) —
  *     energy_uj, which wraps at max_energy_range_uj; only root reads it (the kernel: 0400), nadzorca sends 1 s averages.
@@ -18,6 +20,7 @@
  * draw and the zones belong to the measured card). Part of nadzorca. */
 #include "nadzorca.h"
 
+#include <dirent.h>
 #include <inttypes.h>
 #include <libgen.h>
 
@@ -33,6 +36,9 @@ static struct karta_z {
     uint8_t rewizja;
     uint64_t rc6_0; /* i915: the card's sleep at the last report, ms */
     int jest_rc6;
+    char pdev[16];                 /* amdgpu: its PCI address ("0000:03:00.0"), as fdinfo names the card */
+    struct k1_karta_praca praca;   /* amdgpu: the work on K1's requests at the last report */
+    int jest_praca;
     double t0;
 } karty[K1_ZASOBY_KARTY_MAKS];
 static int n_kart;
@@ -96,6 +102,10 @@ static void dodaj(int nr)
     if (n > 0) {
         cel[n] = '\0';
         z->amd = strcmp(basename(cel), "amdgpu") == 0;
+        snprintf(s, sizeof s, SYS "/class/drm/card%d/device", nr);
+        n = readlink(s, cel, sizeof cel - 1);
+        if (n > 0 && (cel[n] = '\0', strlen(basename(cel)) < sizeof z->pdev))
+            snprintf(z->pdev, sizeof z->pdev, "%s", basename(cel));
         if (z->amd || strcmp(basename(cel), "i915") == 0)
             snprintf(z->sciezka, sizeof z->sciezka, SYS "/class/drm/card%d", nr);
     }
@@ -148,6 +158,41 @@ static void karta_amd(const struct karta_z *z, int32_t *obciazenie, uint64_t *ak
     }
 }
 
+/* 0.25.7: the work of card `pdev` on K1's requests now — every open file of the card in the zones' brokers (the only
+ * processes that give the card work: the screen shows its buffers, the zones draw through their brokers). 0, or -1 (a
+ * broker's files not readable). */
+#define PRACA_MAKS_S 5.0 /* a longer gap between two reports (Zasoby were closed): the firmware's look once */
+static int praca(const char *pdev, struct k1_karta_praca *p)
+{
+    char s[96], b[2048];
+    p->n = 0;
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++) {
+        struct usluga *u = karta_usluga_strefy(K1_PROFIL_POSREDNIK, nr);
+        struct dirent *e;
+        DIR *d;
+        int dfd;
+        if (u == NULL || u->pid <= 0)
+            continue;
+        snprintf(s, sizeof s, "/rdzen/jadro/proc/%d/fdinfo", (int)u->pid);
+        if ((d = opendir(s)) == NULL) {
+            static int zgloszono;
+            if (!zgloszono++)
+                k1_log(TAG, "zasoby: praca karty z plików pośrednika: %s", strerror(errno));
+            return -1;
+        }
+        dfd = dirfd(d);
+        while ((e = readdir(d)) != NULL) {
+            ssize_t n = e->d_name[0] != '.' ? k1_czytaj_plik(dfd, e->d_name, b, sizeof b - 1) : -1;
+            if (n > 0) {
+                b[n] = '\0';
+                k1_karta_fdinfo(b, pdev, p);
+            }
+        }
+        closedir(d);
+    }
+    return 0;
+}
+
 /* Card `z` now: how busy ‰ and its clocks MHz, -1 each unknown (an i915 card: from its sleep since the last report). */
 static void zmierz(struct karta_z *z, double t, int32_t *obciazenie, int32_t *akt_mhz, int32_t *rp0_mhz)
 {
@@ -155,7 +200,14 @@ static void zmierz(struct karta_z *z, double t, int32_t *obciazenie, int32_t *ak
     int ma_rc6 = 0;
     *obciazenie = -1;
     if (z->amd) {
+        static struct k1_karta_praca p;
+        int ma = z->pdev[0] && praca(z->pdev, &p) == 0;
         karta_amd(z, obciazenie, &akt, &rp0);
+        if (ma && z->jest_praca && t - z->t0 <= PRACA_MAKS_S) /* else the firmware's look, once */
+            *obciazenie = k1_karta_obciazenie_pracy(&z->praca, &p, t - z->t0);
+        if (ma)
+            z->praca = p;
+        z->jest_praca = ma;
     } else if (z->fd >= 0) {
         ma_rc6 = k1_karta_sen(z->fd, &rc6) == 0; /* 0.25.6: with RC6p and RC6pp — the X230 read 100 % */
         if (ma_rc6 && z->jest_rc6)

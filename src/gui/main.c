@@ -123,7 +123,7 @@ static void uloz(int pierwszy)
     int skala = !pierwszy && k.nowa_skala;
     k.nowa_skala = 0;
     dok_x = (W - DOK_SZER) / 2 - MARG;
-    dok_y = H - 8 - DOK_WYS - MARG;
+    dok_y = H - DOK_DOL - DOK_WYS - MARG;
     menu_dopasuj(H);
     menu_x = (W - MENU_SZER) / 2 - MARG;
     menu_y = dok_y + MARG - 8 - MENU_WYS - MARG;

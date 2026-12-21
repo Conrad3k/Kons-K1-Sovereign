@@ -44,4 +44,27 @@ int k1_karta_sen(int katalog, uint64_t *v);
  * device/gpu_busy_percent (0..100). */
 int k1_karta_amd_takt(const char *tekst, uint64_t *akt, uint64_t *najw);
 
+/* 0.25.7 (the owner 2026-12-20: on AMD Zasoby jumped between 100 % and 0 %): how busy an amdgpu card is from the time
+ * it worked on K1's requests — the kernel's count per open file of the card (fdinfo, drm-usage-stats: "drm-engine-<part>:
+ * <n> ns", summed over all the time the file is open). gpu_busy_percent is one look of the card's firmware at an instant:
+ * read once a second it is a coin toss. The open files are the brokers' (posrednik: each context of a zone its own file);
+ * a file is known by "drm-client-id", the card by "drm-pdev" (its PCI address). */
+#define K1_KARTA_KLIENCI 64 /* open files of the card counted, at most */
+enum { K1_KARTA_SILNIKI = 8 }; /* the parts of the card amdgpu names (amdgpu_fdinfo.c): gfx, compute, dma, dec … */
+struct k1_karta_praca {
+    int n;
+    struct {
+        uint64_t id;                     /* drm-client-id */
+        uint64_t ns[K1_KARTA_SILNIKI];   /* the time each part worked for this file, ns */
+    } k[K1_KARTA_KLIENCI];
+};
+
+/* The fdinfo text of one open file (NUL-terminated) into *p when it is a file of the card `pdev` ("0000:03:00.0"):
+ * 1 added, 0 not that card's (another file, another card, a file already counted, the list full). */
+int k1_karta_fdinfo(const char *tekst, const char *pdev, struct k1_karta_praca *p);
+
+/* How busy the card was between two countings, ‰ (0..1000): the busiest part's work over the time between them. A file
+ * opened in between counts from 0, one closed in between is gone (its last moments lost). -1: no time between them. */
+int32_t k1_karta_obciazenie_pracy(const struct k1_karta_praca *p0, const struct k1_karta_praca *p1, double dt_s);
+
 #endif

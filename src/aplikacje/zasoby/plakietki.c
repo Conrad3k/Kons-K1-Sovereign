@@ -1,6 +1,6 @@
-/* K1 Zasoby — the column of badges (0.24.0, the owner's wish of 2026-12-18): one badge per resource with only its percent;
- * the chosen badge says a line more (the cores, the memory, the link, the clock, the battery's state) and its panel is
- * drawn beside the column, under its title row with the device's name (0.24.1). A new resource is a row of K1_PLAKIETKI.
+/* K1 Zasoby — the column of badges (0.24.0, the owner's wish of 2026-12-18): one badge per resource with its percent and,
+ * under it, a line more (the cores, the memory, the link, the clock, the battery's state — on every badge, the owner's
+ * wish of 2026-12-20; before only on the chosen one); the chosen badge's panel is drawn beside the column, under its title row with the device's name (0.24.1). A new resource is a row of K1_PLAKIETKI.
  * 0.24.2: a second graphics card is a badge too; with two cards their names are numbered (nazwa2).
  * Part of Zasoby (zasoby.h). */
 #include <stdio.h>
@@ -63,7 +63,7 @@ static void rysuj_jedna(struct k1_obraz *o, const struct k1_motyw *m, int nr, in
 {
     const struct plakietka *p = &K1_PLAKIETKI[nr];
     const char *nazwa_p = plakietka_nazwa(nr);
-    int32_t y = gora(nr), bazowa = wybrana ? y + 26 : y + PLAK_H / 2 + 5;
+    int32_t y = gora(nr), bazowa = y + 26;
     char liczba[16], opis[64], nazwa[48];
     if (wybrana) {
         k1_zaokraglony(o, MARG, (float)y, PLAK_W, PLAK_H, 10, k1_kolor(m->pole, 255));
@@ -77,17 +77,13 @@ static void rysuj_jedna(struct k1_obraz *o, const struct k1_motyw *m, int nr, in
              k1_kolor(wybrana ? m->tekst : m->tekst2, 255), PLAK_W - 42 - k1_tekst_szer(K1_CZ_TEKST_MOCNA, liczba));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + PLAK_W - 16 - k1_tekst_szer(K1_CZ_TEKST_MOCNA, liczba), bazowa, liczba,
              k1_kolor(m->tekst, 255), 0);
-    if (wybrana) { /* only the chosen badge says more than its percent */
-        p->opis(opis, sizeof opis);
-        k1_tekst(o, K1_CZ_MALA, MARG + 18, y + 46, opis, k1_kolor(m->tekst2, 255), PLAK_W - 34);
-    }
+    p->opis(opis, sizeof opis);
+    k1_tekst(o, K1_CZ_MALA, MARG + 18, y + 46, opis, k1_kolor(wybrana ? m->tekst2 : m->tekst3, 255), PLAK_W - 34);
     k1_el(K1_EL_ZAKLADKA, nazwa_p, MARG, y, PLAK_W, PLAK_H, wybrana ? K1_EL_WYBRANY : 0);
     snprintf(nazwa, sizeof nazwa, "%s, liczby", nazwa_p); /* the percent and the line change by themselves */
     zmienna(MARG + PLAK_W - 80, y + 4, 76, PLAK_H - 8, nazwa);
-    if (wybrana) {
-        snprintf(nazwa, sizeof nazwa, "%s, opis", nazwa_p);
-        zmienna(MARG + 16, y + 32, PLAK_W - 20, PLAK_H - 34, nazwa);
-    }
+    snprintf(nazwa, sizeof nazwa, "%s, opis", nazwa_p);
+    zmienna(MARG + 16, y + 32, PLAK_W - 20, PLAK_H - 34, nazwa);
 }
 
 void rysuj_plakietki(struct k1_obraz *o, const struct k1_motyw *m, int wybrana, int najechana)

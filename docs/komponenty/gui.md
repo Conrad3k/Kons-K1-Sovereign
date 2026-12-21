@@ -226,7 +226,7 @@ ekran do 4096×2160 w dwóch połowach, 0.7.5).
   „Rozumiem”; log „strefa N rysuje procesorem (powód P): okienko”; `komponenty/szybka-grafika.md`);
   nadawca musi mieć UID 0, każde pole sprawdzane; po zamknięciu kanału gui przestaje go czytać.
 - Strefy (0.10.0, ADR 0042): prośba `URUCHOM_STREFE` (fd 4). Od kroku 2 (ADR 0043) wiersz `K1_STREFY` z linią menu
-  (sesja „Ogólna”) jest w menu Start jako „Przeglądarka” (ikona `K1_IK_PRZEGLADARKA` — globus, D1: A) po aplikacjach; przyciski
+  (sesja „Ogólna”) jest w menu Start jako „Przeglądarka” (ikona `K1_IK_PRZEGLADARKA` — znak Firefoksa) po aplikacjach; przyciski
   stopki menu mają numery od 100 (ponad wszystkimi pozycjami). Okno strefy na pasku — jak w kroku 1.
   tylko w testach), w kroku 2 — Przeglądarka. Okno strefy (`OKNO` z `a` = 0, `c` = strefa) jest pozycją paska
   `K1_APL_MAKS + strefa` (`POZYCJA_STREFY`, tytuł i ikona z `K1_STREFY`): na dolnym pasku wśród działających, kliknięcie
