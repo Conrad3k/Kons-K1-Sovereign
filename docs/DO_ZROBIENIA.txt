@@ -7,9 +7,10 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.7 BETA — obciążenie karty AMD z czasu pracy karty nad prośbami K1 (liczniki fdinfo pośredników), wiersz
+Stan: 0.25.8 — przeniesienie `0.25.7 BETA` (z 0.25.5 i 0.25.6 BETA) do gałęzi Głównej (ADR 0090, D4).
+W Becie 0.25.7 BETA — obciążenie karty AMD z czasu pracy karty nad prośbami K1 (liczniki fdinfo pośredników), wiersz
 opisu na każdej plakietce Zasobów, znak przeglądarki w Ustawieniach (#115), dolny pasek 4 px nad krawędzią (#116).
-Główna: 0.25.4 (przeniesienie 0.25.3 BETA). Co było wcześniej — CHANGELOG.md.
+Główna: 0.25.8. Co było wcześniej — CHANGELOG.md.
 Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.7 BETA (Zasoby na Zephyrusie), 0.25.6 BETA (Zasoby na X230
 i Zephyrusie, Aktualizacje po aktualizacji przez sieć, dźwięk po kilku zimnych startach Zephyrusa, IdeaPad bez karty dźwiękowej — raport na pendrive)
 i 0.25.5 BETA.
@@ -18,8 +19,9 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.7 BETA: obciążenie karty AMD, plakietki Zasobów, znak przeglądarki w Ustawieniach, dolny pasek
+1. TERAZ — 0.25.8: przeniesienie 0.25.7 BETA do Głównej (obciążenie karty, Aktualizacje, dźwięk, szybka grafika, wygląd)
 ----------------------------------------------------------------------------------------------------------------
+    [x] 0.25.8 (2026-12-21, przeniesienie 0.25.5–0.25.7 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.25.7 BETA (2026-12-20, bez planu, PR #118): `k1_karta_fdinfo`,
         `k1_karta_obciazenie_pracy` (fdinfo pośredników, `drm-engine-*`); opis na każdej plakietce Zasobów; Ustawienia →
         Przeglądarka `K1_IK_PRZEGLADARKA` (#115, `K1_IK_GLOBUS` usunięty); `DOK_DOL` = 4 (#116) — na sprzęcie do
@@ -115,7 +117,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
     0.25     wersje aplikacji ze Sklepu i robot aplikacji (ADR 0094), karta startu i warstwa karty na Zephyrusie
              (prośba właściciela 2026-12-19) — 0.25.0 BETA; 0.25.1 BETA — okienko „rysuje procesorem” z kodem
              powodu — w Głównej 0.25.2; 0.25.3 BETA — poprawki akceleracji GPU w strefach (AMD i Intel) i okienko
-             „rysuje procesorem” — w Głównej 0.25.4
+             „rysuje procesorem” — w Głównej 0.25.4; 0.25.5–0.25.7 BETA — obciążenie karty, „Czym rysują sesje”,
+             Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice, znak Firefoksa, pasek — w Głównej 0.25.8
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje

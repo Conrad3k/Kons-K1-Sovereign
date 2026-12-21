@@ -5,6 +5,13 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.8] — 2026-12-21
+
+**Przeniesienie z Bety (`0.25.5 BETA`–`0.25.7 BETA`): prawdziwe obciążenie karty w Zasobach, „Czym rysują sesje”, Aktualizacje bez widoku z pendrive'a, mniej wyścigów w dźwięku i szybkiej grafice, znak Firefoksa i dolny pasek bliżej krawędzi.**
+Wydanie gałęzi Głównej z wersją `0.25.7 BETA` (zawiera `0.25.5 BETA` i `0.25.6 BETA`). **Zasoby:** obciążenie karty Intela liczy cały jej sen (X230 nie stoi już na 100 % na pustym pulpicie), a karty AMD — czas, przez który karta naprawdę pracowała nad prośbami K1 (bez skoków 0 ↔ 100 %); część „Czym rysują sesje” mówi dla każdej sesji z szybką grafiką, czy rysuje kartą (ile pracy poszło do karty w 10 s) czy procesorem i dlaczego; wiersz pod procentem na każdej plakietce. **Aktualizacje:** zaraz po starcie i po aktualizacji przez sieć Ustawienia → Aktualizacje nie pokazują widoku z pendrive'a — w czasie próby piszą „Nowa wersja działa na próbę.”, po jej zatwierdzeniu K1 od razu czyta dysk jeszcze raz. **Dźwięk:** pierwszy pełny sen kodeka po starcie, kontrolki tylko z kartą, która się otwiera, ponawiany kanał klienta; przy braku karty log i raport na pendrive mówią, co widzi jądro. **Szybka grafika:** sesja otwarta zaraz po starcie pulpitu czeka (do 10 s) na odpowiedź karty i na koniec poprzedniego pośrednika, zamiast rysować procesorem do zamknięcia. **Wygląd:** znak Firefoksa (bez tła, w kolorze ikon K1) wszędzie, także w Ustawieniach; dolny pasek 4 px nad krawędzią ekranu. **Roboci:** czytelne nazwy przebiegów w Actions. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Zasoby pokazują prawdziwe obciążenie karty i czym rysuje każda sesja. Aktualizacje bez widoku z pendrive'a po starcie i po aktualizacji. Mniej wyścigów w dźwięku i szybkiej grafice. Znak Firefoksa, dolny pasek bliżej krawędzi.
+
 ## [0.25.7] BETA — 2026-12-20
 
 **Wydanie gałęzi Beta: płynne obciążenie karty AMD w Zasobach, wiersz opisu na każdej plakietce Zasobów, znak przeglądarki w Ustawieniach i dolny pasek bliżej krawędzi.**
