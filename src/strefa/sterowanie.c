@@ -8,6 +8,7 @@
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
+#include "filmy_lacze.h"
 #include "linia.h"
 #include "okno.h"
 #include "polaczenia.h"
@@ -121,12 +122,38 @@ static void rysowanie(const uint32_t *w)
         mz.nieznane++;
 }
 
+/* 0.25.5 (the owner: "wciąż nie wiadomo, czy ta akceleracja działa"): what the session really draws with — every
+ * measurement of its compositor, the work sent to the card since the one before (draw and film submissions) and the
+ * buffers shown, to nadzorca for Zasoby. Numbers only, every 10 s at most (the compositor's pace). */
+static uint32_t do_liczby(uint32_t n)
+{
+    return n > K1_STREFA_PROC_LICZBA_MAKS ? K1_STREFA_PROC_LICZBA_MAKS : n;
+}
+
+static void karta_pomiar(const uint32_t *w)
+{
+    static uint32_t poprz_zgl, poprz_filmy;
+    struct rysowanie_karta karta;
+    struct k1_komunikat k;
+    uint32_t filmy;
+    if (!gpu_lacze_karta(&karta)) /* fast graphics off: Zasoby do not list the session */
+        return;
+    filmy = gpu_lacze_filmy() + filmy_lacze_klatki();
+    k = k1_komunikat_nowy(K1_KOM_STREFA_KARTA, 0, (int32_t)do_liczby(karta.zgloszenia - poprz_zgl),
+                          (int32_t)do_liczby(filmy - poprz_filmy), (int32_t)w[1], (int32_t)w[2],
+                          (karta.most ? K1_STREFA_KARTA_FL_MOST : 0) | (karta.padl ? K1_STREFA_KARTA_FL_PADL : 0));
+    poprz_zgl = karta.zgloszenia, poprz_filmy = filmy;
+    if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) != 0)
+        mz.nieznane++;
+}
+
 int sterowanie_linia(const char *l)
 {
     uint32_t w[POMIAR_GOSC_LICZB];
     if (linia_liczby(l, "pomiar", w, POMIAR_GOSC_LICZB, 1u << 24)) { /* 0.10.11 step 1: the compositor's links */
         pomiar_gosc(w);
         rysowanie(w);
+        karta_pomiar(w);
     } else if (linia_liczby(l, "liczniki", w, 3, 1u << 24)) {
         memcpy(lz.g, w, sizeof lz.g);
         lz.sa = 1;

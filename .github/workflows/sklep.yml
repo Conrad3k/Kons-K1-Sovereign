@@ -1,4 +1,10 @@
 name: Sklep — aplikacje
+# 0.25.5: a run the robots asked for, and the daily one, say so; a push keeps GitHub's name (the commit's title).
+run-name: >-
+  ${{ github.event_name == 'schedule' && 'Sklep — codzienne odświeżenie katalogów'
+  || github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && (github.ref_name == 'main'
+  && 'Sklep — katalog po scaleniu robota' || format('Robot Sklepu — sprawdzenie warstw na gałęzi {0}', github.ref_name))
+  || '' }}
 
 # 0.25.0 (ADR 0094). Aplikacje ze Sklepu mają własne wersje (strefy/sklep.txt), niezależne od wydań K1, i własne stałe
 # wydanie wstępne „k1-sklep”: katalogi gałęzi (k1-sklep2.bin — Główna, k1-sklep2-beta.bin — Beta) i obrazy aplikacji

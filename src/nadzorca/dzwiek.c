@@ -134,12 +134,16 @@ static int znajdz_nagrywanie(int karta, int *nr, int *urz)
 
 static int wyslij_wezel(int rodzaj, int karta, int urz, const char *sciezka, int flagi)
 {
+    static int blad; /* 0.25.6: the last open's error, said once (a node that fails was said every 2 s) */
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_DZWIEK_KARTA, 0, rodzaj, karta, urz, 0, 0);
     int fd = open(sciezka, flagi | O_CLOEXEC | O_NOFOLLOW), r;
     if (fd < 0) {
-        k1_log(TAG, "dźwięk: %s: %s", sciezka, strerror(errno));
+        if (errno != blad)
+            k1_log(TAG, "dźwięk: %s: %s", sciezka, strerror(errno));
+        blad = errno;
         return -1;
     }
+    blad = 0;
     r = k1_kanal_wyslij(dzwiek_kanal, &k, sizeof k, fd);
     close(fd); /* only the service holds it */
     return r;
@@ -171,6 +175,19 @@ static int wyslij_karte(void)
     int karta = 0, urz = 0;
     if (znajdz_odtwarzanie(&karta, &urz) != 0)
         return -1;
+    /* 0.25.6: the playback node must open first — the controls go only with it. Before, each try whose node did not
+     * open yet sent the controls again, and the service keeps the first ones it got: a card chosen later (the speakers
+     * after HDMI) then played with the controls of another card — at its own volume, its outputs never switched on. */
+    snprintf(sciezka, sizeof sciezka, DEV "/snd/pcmC%dD%dp", karta, urz);
+    int otwarty = open(sciezka, O_RDWR | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+    if (otwarty < 0) {
+        static int blad; /* said once per error */
+        if (errno != blad)
+            k1_log(TAG, "dźwięk: %s: %s", sciezka, strerror(errno));
+        blad = errno;
+        return -1;
+    }
+    close(otwarty);
     snprintf(sciezka, sizeof sciezka, DEV "/snd/controlC%d", karta);
     wyslij_wezel(K1_DZW_WEZEL_KONTROLKI, karta, 0, sciezka, O_RDWR); /* without it the card plays at its own volume */
     if (wyslij_pcm(karta, urz, 1) != 0)
@@ -283,10 +300,32 @@ static int dla_klienta(int kanal, int rodzaj, int uid, int strefa)
     fd = kanal_klienta(rodzaj, uid, strefa, strefa >= 1 && strefa <= K1_STREFY_MAKS ? strefa_mikrofon[strefa] : 0);
     if (fd < 0)
         return 0;
-    if (k1_kanal_wyslij(kanal, &k, sizeof k, fd) != 0)
-        k1_log(TAG, "dźwięk: kanał dla %s: %s", k1_dzw_klient_nazwa(rodzaj), strerror(errno));
+    if (k1_kanal_wyslij(kanal, &k, sizeof k, fd) != 0) {
+        /* 0.25.6: not sent (the client's channel full for a moment) — tried again on the next loop; before, the client
+         * stayed without the service until it started again ("Brak karty dźwiękowej" on the pill). Our end closes: the
+         * service drops its half. */
+        k1_log(TAG, "dźwięk: kanał dla %s: %s — ponowię", k1_dzw_klient_nazwa(rodzaj), strerror(errno));
+        close(fd);
+        return 0;
+    }
     close(fd);
     return 1;
+}
+
+/* 0.25.6: how many entries of sysfs class sound begin with `przedrostek` ("card", "pcmC") and, unless `koniec` is 0, end
+ * with it ('p': a playback node) — for the log when there is no card. */
+static int ile_wezlow(const char *przedrostek, char koniec)
+{
+    DIR *d = opendir(SYS "/class/sound");
+    struct dirent *e;
+    int n = 0;
+    if (d == NULL)
+        return -1;
+    while ((e = readdir(d)) != NULL)
+        n += strncmp(e->d_name, przedrostek, strlen(przedrostek)) == 0 &&
+             (koniec == 0 || e->d_name[strlen(e->d_name) - 1] == koniec);
+    closedir(d);
+    return n;
 }
 
 /* Every loop: the card (at once on a kernel event, else every 2 s until it is found), no card after 5 s, gui's channel. */
@@ -307,7 +346,8 @@ void dzwiek_okresowe(double t)
         } else if (!bez_karty_wyslano && od_startu_systemu() >= 5.0) {
             struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_DZWIEK_BEZ_KARTY, 0, 0, 0, 0, 0, 0);
             k1_kanal_wyslij(dzwiek_kanal, &k, sizeof k, -1);
-            k1_log(TAG, "dźwięk: brak karty dźwiękowej");
+            k1_log(TAG, "dźwięk: brak karty dźwiękowej (w jądrze: kart %d, węzłów odtwarzania %d)", ile_wezlow("card", 0),
+                   ile_wezlow("pcmC", 'p')); /* 0.25.6: none yet, or nodes we cannot use — the report says which */
             bez_karty_wyslano = 1;
         }
     }

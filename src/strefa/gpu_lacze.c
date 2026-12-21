@@ -69,6 +69,7 @@ static struct {
     struct czeka czeka[CZEKAJACE];
     unsigned long plotki, odrzucone, pelny; /* pelny: the broker's socket was full (do_posrednika waited) */
     uint32_t zgloszenia;                    /* draw submissions (not video) reported by POSR_WYNIK.d */
+    uint32_t filmy;                         /* 0.25.5: video submissions (VCN) reported by POSR_WYNIK.e */
 } gl = { .budzik = -1 };
 
 static uint8_t polecenie[MOST_POLECENIE_MAKS];
@@ -169,6 +170,8 @@ static int l_prosby(void *ja, uint32_t g, uint32_t dl)
         close(f);
     if (r != MOST_PADL && o.d > 0)
         __atomic_fetch_add(&gl.zgloszenia, (uint32_t)o.d, __ATOMIC_RELAXED);
+    if (r != MOST_PADL && o.e > 0)
+        __atomic_fetch_add(&gl.filmy, (uint32_t)o.e, __ATOMIC_RELAXED);
     pomiar_most(k1_pomiar_teraz_us() - t0); /* 0.10.11 step 1: there and back (plan P6) */
     return r;
 }
@@ -417,6 +420,11 @@ int gpu_lacze_karta(struct rysowanie_karta *k)
     k->utworzone = gl.jest ? __atomic_load_n(&gl.m.utworzone, __ATOMIC_RELAXED) : 0;
     k->zgloszenia = gl.jest ? __atomic_load_n(&gl.zgloszenia, __ATOMIC_RELAXED) : 0;
     return gl.wlaczona;
+}
+
+uint32_t gpu_lacze_filmy(void)
+{
+    return gl.jest ? __atomic_load_n(&gl.filmy, __ATOMIC_RELAXED) : 0;
 }
 
 int gpu_lacze_amd(void)

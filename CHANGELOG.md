@@ -5,6 +5,74 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.8] — 2026-12-21
+
+**Przeniesienie z Bety (`0.25.5 BETA`–`0.25.7 BETA`): prawdziwe obciążenie karty w Zasobach, „Czym rysują sesje”, Aktualizacje bez widoku z pendrive'a, mniej wyścigów w dźwięku i szybkiej grafice, znak Firefoksa i dolny pasek bliżej krawędzi.**
+Wydanie gałęzi Głównej z wersją `0.25.7 BETA` (zawiera `0.25.5 BETA` i `0.25.6 BETA`). **Zasoby:** obciążenie karty Intela liczy cały jej sen (X230 nie stoi już na 100 % na pustym pulpicie), a karty AMD — czas, przez który karta naprawdę pracowała nad prośbami K1 (bez skoków 0 ↔ 100 %); część „Czym rysują sesje” mówi dla każdej sesji z szybką grafiką, czy rysuje kartą (ile pracy poszło do karty w 10 s) czy procesorem i dlaczego; wiersz pod procentem na każdej plakietce. **Aktualizacje:** zaraz po starcie i po aktualizacji przez sieć Ustawienia → Aktualizacje nie pokazują widoku z pendrive'a — w czasie próby piszą „Nowa wersja działa na próbę.”, po jej zatwierdzeniu K1 od razu czyta dysk jeszcze raz. **Dźwięk:** pierwszy pełny sen kodeka po starcie, kontrolki tylko z kartą, która się otwiera, ponawiany kanał klienta; przy braku karty log i raport na pendrive mówią, co widzi jądro. **Szybka grafika:** sesja otwarta zaraz po starcie pulpitu czeka (do 10 s) na odpowiedź karty i na koniec poprzedniego pośrednika, zamiast rysować procesorem do zamknięcia. **Wygląd:** znak Firefoksa (bez tła, w kolorze ikon K1) wszędzie, także w Ustawieniach; dolny pasek 4 px nad krawędzią ekranu. **Roboci:** czytelne nazwy przebiegów w Actions. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Zasoby pokazują prawdziwe obciążenie karty i czym rysuje każda sesja. Aktualizacje bez widoku z pendrive'a po starcie i po aktualizacji. Mniej wyścigów w dźwięku i szybkiej grafice. Znak Firefoksa, dolny pasek bliżej krawędzi.
+
+## [0.25.7] BETA — 2026-12-20
+
+**Wydanie gałęzi Beta: płynne obciążenie karty AMD w Zasobach, wiersz opisu na każdej plakietce Zasobów, znak przeglądarki w Ustawieniach i dolny pasek bliżej krawędzi.**
+**Zasoby:** obciążenie karty AMD skakało co sekundę między 0 a 100 % — K1 brał jedno chwilowe spojrzenie firmware karty. Teraz liczy czas, przez który karta naprawdę pracowała nad prośbami K1 od poprzedniego pomiaru (jądro liczy go osobno dla każdego otwartego pliku karty pośredników grafiki stref): najbardziej zajęta część karty — 3D, filmy albo kopiowanie. Pusty pulpit to 0 %, film i gra — tyle, ile karta faktycznie pracuje. Wiersz pod procentem (rdzenie, pamięć, łącze, taktowanie, stan baterii) jest teraz na każdej plakietce, nie tylko na wybranej. **Ustawienia → Przeglądarka:** znak Firefoksa jak wszędzie indziej zamiast starego globusa (#115). **Dolny pasek** unosi się 4 px nad krawędzią ekranu zamiast 8 px — zmaksymalizowane okno i menu Start zyskują te 4 px (#116). Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Zasoby: płynne obciążenie karty AMD i wiersz opisu na każdej plakietce. Ustawienia ze znakiem przeglądarki. Dolny pasek bliżej krawędzi.
+
+### Naprawione
+- **Obciążenie karty amdgpu** (`k1_karta_pomiar.c`, `karta_pomiar.c`): `k1_karta_fdinfo` czyta liczniki jądra otwartego pliku karty (`drm-engine-<część>: N ns`, plik po `drm-client-id`, karta po `drm-pdev`), nadzorca zbiera je z `/proc/<pid>/fdinfo` pośredników grafiki stref, `k1_karta_obciazenie_pracy` daje najbardziej zajętą część karty w czasie między raportami (plik otwarty w międzyczasie liczony od 0, zamknięty — pominięty). `gpu_busy_percent` / `vcn_busy_percent` zostają tylko na pierwszy raport i po przerwie dłuższej niż 5 s. Test `test_karta_pomiar` (fdinfo amdgpu, dwa pliki, ta sama karta po adresie PCI, „dec” dwa razy, pełna lista).
+- **Ustawienia → Przeglądarka** (`src/aplikacje/ustawienia/main.c`): `K1_IK_PRZEGLADARKA` (#115).
+
+### Zmienione
+- **Zasoby** (`plakietki.c`): wiersz opisu na każdej plakietce (niewybrana — `tekst3`), nazwa i procent zawsze w górnym wierszu.
+- **Dolny pasek** (`src/gui/gui.h`, `main.c`, `menu_start.c`): `DOK_DOL` = 4 px nad krawędzią ekranu (było 8); `test-strefa.sh` — obszar roboczy 800 − 4 − 60 (#116).
+- Zrzuty wzorcowe Zasobów, Ustawień i paska po decyzji właściciela.
+
+### Usunięte
+- `K1_IK_GLOBUS` (liniowy globus — nikt go już nie rysuje).
+
+## [0.25.6] BETA — 2026-12-20
+
+**Wydanie gałęzi Beta: prawdziwe obciążenie karty w Zasobach, Aktualizacje bez „z pendrive'a” po aktualizacji przez sieć, mniej wyścigów w dźwięku i szybkiej grafice.**
+**Zasoby:** obciążenie karty Intela liczy cały jej sen — ThinkPad X230 (Ivy Bridge) w bezczynności śpi w głębszym stanie RC6p, którego K1 nie liczył, więc karta pokazywała 100 % nawet na pustym pulpicie. Karta AMD pokazuje bardziej zajętą część: 3D albo filmy (VCN, gdzie sterownik to podaje — Radeon 680M w Zephyrusie), więc film na YouTube rozpakowywany kartą wreszcie podnosi obciążenie. **Aktualizacje:** po aktualizacji przez sieć nowa wersja startuje na próbę; Ustawienia → Aktualizacje pisały wtedy „z pendrive'a” aż do następnego sprawdzenia. Teraz w trakcie próby piszą „Nowa wersja działa na próbę”, a po jej zatwierdzeniu K1 od razu czyta dysk jeszcze raz i pokazuje aktualizacje przez internet. **Dźwięk:** pierwsze uśpienie kodeka po starcie jest pełne (dźwięk zaraz po starcie budził kodek, zanim ten choć raz zasnął, i Zephyrus potrafił zostać bez głośników do następnego startu); kontrolki karty idą do usługi dźwięku dopiero z kartą, która naprawdę się otwiera; kanał do usługi dźwięku, którego nie udało się wysłać, idzie znowu (pulpit mógł zostać z „Brak karty dźwiękowej” do ponownego startu usługi). Gdy karty nie ma, log i raport na pendrive mówią, co jądro widzi (karty, węzły odtwarzania). **Szybka grafika:** sesja otwarta w pierwszych sekundach po starcie pulpitu — zanim nadzorca zapytał kartę — czeka na odpowiedź (do 10 s, pytanie idzie od razu), zamiast rysować i odtwarzać filmy procesorem do zamknięcia; tak samo czeka, gdy pośrednik jej poprzedniego otwarcia jeszcze się kończy. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Zasoby pokazują prawdziwe obciążenie karty (X230 nie stoi już na 100 %, filmy na AMD się liczą). Aktualizacje po aktualizacji przez sieć bez widoku z pendrive'a. Mniej wyścigów: dźwięk po starcie i szybka grafika w sesji otwartej zaraz po starcie.
+
+### Naprawione
+- **Obciążenie karty i915** (`k1_karta_pomiar.c`, `karta_pomiar.c`): `k1_karta_sen` sumuje `rc6_residency_ms`, `rc6p_residency_ms` i `rc6pp_residency_ms` (te dwa tylko na kartach z RC6p — Sandy i Ivy Bridge; `gt/gt0/` albo `power/`); test `test_karta_pomiar` (karta śpiąca w RC6p → 0,5 %, zepsuty plik RC6p, brak RC6).
+- **Obciążenie karty amdgpu**: większe z `device/gpu_busy_percent` i `device/vcn_busy_percent` (APU z VCN, np. Rembrandt).
+- **Aktualizacje po próbie** (`aktualizacja.c`, `rozruch.c`, Ustawienia `aktualizacje.c`, `aktualizacje_siec.c`): `rozruch.c` po rozstrzygnięciu próby woła `akt_po_probie` — nadzorca czyta stan dysku od nowa (`K1_INST_SIEC_STAN`) i do tego czasu wysyła `K1_AKT_FL_SPRAWDZA`; Ustawienia przy `K1_AKT_FL_PROBA` z dyskiem piszą „Nowa wersja działa na próbę.”; `test-m5f.sh` (po aktualizacji): po potwierdzeniu stan bez „próby w toku”.
+- **Dźwięk** (`src/dzwiek/kodek.c`): pierwsze zamknięcie węzłów po otrzymaniu karty to pełny sen kodeka (`KODEK_PO_GNIEZDZIE_S`), strumień czekający na pierwsze węzły najpierw je zamyka („pierwszy sen kodeka”).
+- **Dźwięk** (`src/nadzorca/dzwiek.c`): kontrolki karty dopiero po udanym otwarciu jej węzła odtwarzania; kanał klienta (gui, Ustawienia, Muzyka, strefa) niewysłany → ponowiony w następnym obiegu; błąd otwarcia węzła w logu raz na rodzaj błędu; „brak karty dźwiękowej (w jądrze: kart N, węzłów odtwarzania M)”.
+- **Szybka grafika** (`strefy.c`, `posrednik.c`, `filmy.c`): sesja z szybką grafiką czeka (`czeka_na_karte`, do 10 s, `strefy_na_karte` w pętli) na odpowiedź pytania przy starcie (`posrednik_gotowy`, `filmy_sprawdza`; pytania idą od razu — `posrednik_pytaj_teraz`, `filmy_pytaj_teraz`, pośrednika nigdy naraz z dekoderem filmów), na nowe pytanie, gdy karta szybkiej grafiki jest inna niż ta, o którą pytano, i na koniec pośrednika poprzedniego otwarcia (`posrednik_stary`).
+
+### Dodane
+- Raport na pendrive, dział „Dźwięk”: węzły PCM (`pcmC<k>D<u>p|c`) z sysfs.
+
+## [0.25.5] BETA — 2026-12-20
+
+**Wydanie gałęzi Beta: Zasoby mówią, czym naprawdę rysuje każda sesja, Ustawienia → Aktualizacje bez mignięcia „z pendrive'a” po starcie, przeglądarka ze znakiem Firefoksa i nazwy robotów w Actions.**
+**Czy sesja rysuje kartą:** Zasoby → Karta graficzna mają teraz część „Czym rysują sesje” — wiersz na każdą otwartą sesję z szybką grafiką i to, co mówi jej ostatni pomiar: „kartą · w 10 s N zgłoszeń pracy karty” (i filmy kartą), „procesorem …” z liczbą obrazów okna, „procesorem: karta nie dała szybkiej grafiki przy starcie”, „procesorem: pośrednik grafiki się zakończył” albo „nic teraz: okno się nie zmienia”. To liczby pracy, którą pośrednik grafiki naprawdę wysłał do karty — wcześniej lista pokazywała sesję już wtedy, gdy jej pośrednik tylko działał. Obciążenie karty AMD w Zasobach to tylko część 3D: 0 % przy stojącym oknie albo filmie rozpakowywanym kartą nie znaczy, że sesja rysuje procesorem. Każda zmiana trafia też do logu nadzorcy, więc „Zapisz raport na pendrive” ją pokazuje. **Aktualizacje:** zaraz po starcie, gdy strefa pobierania pobiera jeszcze katalog Sklepu, Ustawienia → Aktualizacje pokazują „Sprawdzam…”, a nie widok aktualizacji z pendrive'a (#70 tego nie łapał). **Przeglądarka:** zamiast globusa — znak Firefoksa w kolorze ikon K1 (w ciemnym motywie biały), bez tła, w menu Start, na pasku, pulpicie, w przełączniku okien i na ramce okna. **Roboci:** przebiegi w Actions nazywają się „Robot K1 — aktualizacja systemu (jądro i przeglądarka)” i „Robot Sklepu — aktualizacja aplikacji”, a przebiegi, które roboci uruchamiają sami, mówią, czyje są. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Zasoby pokazują, czym naprawdę rysuje każda sesja: kartą (ile pracy poszło do karty) albo procesorem i dlaczego. Aktualizacje po starcie bez mignięcia widoku z pendrive'a. Przeglądarka ze znakiem Firefoksa.
+
+### Dodane
+- **Komunikat `STREFA_KARTA` (typ 280):** VMM → nadzorca po każdym pomiarze kompozytora strefy (zgłoszenia rysowania i filmów wysłane do karty od poprzedniego pomiaru, obrazy okna z karty i z pamięci, bity: most, pośrednik zakończony) i nadzorca → Zasoby co sekundę przed `ZASOBY_KARTA` (ostatni pomiar każdej strefy z oknem i szybką grafiką, bit „stare” po 25 s bez pomiaru). Sprawdzanie pole po polu w `k1_kom_strefa.c`, testy w `test_komunikat_strefy.c`, fuzzing `fuzz_vsock`; nadzorca `karta_pomiar.c` loguje zmianę rodzaju („rysuje kartą / procesorem / nic”).
+- `POSR_WYNIK` pole `e`: zgłoszenia filmów (VCN) wykonane przez pośrednika w strumieniu `POSR_PROSBY` (`posr_filmy`, `praca.c`); VMM sumuje je razem z klatkami dekodera filmów Intela (`filmy_lacze_klatki`).
+- `AGENTS.md` i skill `kons-dev`: przepis „Nowa aplikacja ze Sklepu” (wiersz `K1_STREFY`, znak, warstwa, wersja, program od producenta, test) i co zawsze wymaga wydania K1.
+- `run-name` w workflow robotów (`robot.yml`, `robot-aplikacje.yml`) i w przebiegach, które roboci uruchamiają (`k1.yml`, `sklep.yml`); opis w `docs/komponenty/robot.md`.
+
+### Zmienione
+- Zasoby → Karta graficzna: „Sesje rysujące kartą” → „Czym rysują sesje” (`src/aplikacje/zasoby/karta.c`).
+- Ikona przeglądarki (`K1_IK_PRZEGLADARKA`): znak Firefoksa (Simple Icons, CC0) w tabeli znaków `k1_ikony.c` obok znaku Discorda, rysowany jak każda ikona K1 — w kolorze tekstu, bez koła. Ustawienia → Przeglądarka zostają przy liniowym globusie (`K1_IK_GLOBUS`). Zrzuty wzorcowe z tą ikoną — nowe, po zgodzie właściciela.
+- Nazwy workflow: „Robot K1 — aktualizacja systemu”, „Robot Sklepu — aktualizacja aplikacji” (dokumenty i przewodnik zaktualizowane).
+
+### Naprawione
+- Ustawienia → Aktualizacje po starcie: nadzorca wysyła `K1_AKT_FL_SPRAWDZA` także wtedy, gdy pierwsze sprawdzenie dysku czeka na swoją kolej za pobieraniem katalogu Sklepu (`src/nadzorca/aktualizacja.c`).
+
+### Usunięte
+- `docs/PLAN-0.24.2.txt` — zamknięty plan (oba kroki wydane; zostaje w historii git, ADR 0035).
+
 ## [0.25.4] — 2026-12-20
 
 **Przeniesienie z Bety (`0.25.3 BETA`): poprawki akceleracji GPU w strefach (AMD i Intel), działające okienko „rysuje procesorem” oraz porządki w dokumentacji i skillach.**

@@ -151,7 +151,8 @@ static void obsluz(const struct k1_komunikat *k, int fd)
         k1_log(TAG, "prośba %d (zasób %u, polecenie %u) odrzucona: %d, zrobione %d (odrzuconych: %lu)", k->typ, k->obiekt,
                k->typ == K1_KOM_POSR_PROSBY ? posr_odrzucona : 0u, r, (int)zrobione, odrzucone);
     wyslij(k1_komunikat_nowy(K1_KOM_POSR_WYNIK, k->obiekt, k->typ, r, zrobione,
-                             k->typ == K1_KOM_POSR_PROSBY ? (int32_t)posr_zgloszenia : 0, 0),
+                             k->typ == K1_KOM_POSR_PROSBY ? (int32_t)posr_zgloszenia : 0,
+                             k->typ == K1_KOM_POSR_PROSBY ? (int32_t)posr_filmy : 0),
            -1);
 }
 

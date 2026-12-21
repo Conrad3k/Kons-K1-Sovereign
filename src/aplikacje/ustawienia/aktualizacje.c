@@ -346,6 +346,9 @@ static void na_dysku(struct k1_obraz *o, const struct k1_motyw *m)
     } else if (dyski[d].ab_fl & K1_AB_FL_NOWY) {
         snprintf(b, sizeof b, "Nowa wersja %s czeka na dysku.", a);
         zdanie(o, m, b, "Wystartuje na próbę przy następnym uruchomieniu komputera.", NULL, 0);
+    } else if (akt_siec_proba()) { /* 0.25.6: not "z pendrive'a" while the new version is on trial */
+        zdanie(o, m, "Nowa wersja działa na próbę.",
+               "K1 potwierdzi ją kilkanaście sekund po starcie. Potem pokaże tu aktualizacje przez internet.", NULL, 0);
     } else {
         zdanie(o, m, "Aktualizacja: z pendrive'a z nowszą wersją K1.",
                "Podłącz go albo uruchom z niego komputer i otwórz tę sekcję.", dyski[d].ab_slot ? c : NULL, 0);

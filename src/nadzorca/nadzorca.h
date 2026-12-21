@@ -225,6 +225,7 @@ void akt_od_zapisu(const struct k1_komunikat *k); /* INST_ETAP, INST_SIEC, INST_
 void akt_prosba(int a);           /* AKT_PROSBA a (Ustawienia; gui: ZAINSTALUJ only) */
 void akt_nowe_okno(void);         /* Ustawienia connected: the state again */
 void akt_nowy_gui(void);          /* gui (re)started: send the last state and announcement again */
+void akt_po_probie(void);         /* 0.25.6: rozruch.c settled a trial — the disk's state is read again */
 int akt_gniazdo(void);            /* the download zone asks for its end (once): the fd, or -1 */
 void akt_strefa_koniec(void);     /* the download zone ended */
 void akt_ustawienie(int wlaczone, int galaz); /* "Sprawdzaj sam" and the branch (K1_GALAZ_*) as read from skarbiec */
@@ -327,6 +328,8 @@ int32_t strefy_zamykane(void);    /* bit nr-1: zone nr is closing (STREFY_STAN e
 void strefy_przed_wylaczeniem(int restart); /* asks the zones to close; wylacz_teraz follows from strefy_zamykanie
                                              * (zones closed — or 30 s — and the screen "Wyłączanie" shown long enough) */
 double strefy_wylaczanie_kiedy(void); /* when the screen "Wyłączanie" has been shown long enough (-1: no power off) */
+void strefy_na_karte_anuluj(void); /* 0.25.6: the power off — a waiting session does not open */
+void strefy_na_karte(void);       /* 0.25.6: every loop: a session that waited for the card's answer opens */
 void strefy_zamykanie(void);      /* every loop: a zone that waited opens; the power off once the zones ended */
 /* strefy_siec.c (0.10.0 step 2, ADR 0043 T9): the browser's connections — each running zone's channel (VMM's fd 7) */
 /* strefy_ust.c (0.10.0 step 5): the sessions as the user set them — kept in skarbiec, sent to gui, ekran, Ustawienia */
@@ -509,6 +512,8 @@ void filmy_strefa_koniec(int nr);       /* the zone's VMM ended: its decoder too
 void filmy_strefa_start(int nr, int posrednik, int test); /* 0.13.2 step 3: may this start's VMM ask for a decoder */
 int filmy_dla_vmm(int nr);              /* 0.13.2 step 3: the VMM asks (STREFA_POLACZ c=FILMY): its channel, or -1 */
 int32_t filmy_pamiec_mib(int nr);       /* T8: its decoder's memory, MiB */
+int filmy_sprawdza(void);               /* 0.25.6: the answer at boot is not there yet */
+void filmy_pytaj_teraz(void);           /* 0.25.6: a session waits — the question goes now */
 
 /* posrednik.c — the graphics broker (0.10.9 step 5, ADR 0049 pkt 7): the render node of the i915 card for it */
 extern int posrednik_kanal;          /* our end of the question's channel (can the card serve fast graphics) */
@@ -524,8 +529,13 @@ uint32_t posrednik_limit_mib(void);         /* 0.20.0 (G2): a zone's card buffer
 int32_t posrednik_pamiec_mib(int nr);       /* T14: its broker's memory, MiB */
 int posrednik_dziala(int nr);               /* 0.10.9 step 6: zone nr's broker runs (the mark on its frame) */
 int posrednik_karta_umie(void);
+int posrednik_stary(int nr);       /* 0.25.6: zone nr's broker of its last start still ends (killed now) */
+int posrednik_gotowy(void);        /* 0.25.6: a session may open now (the answer is there, about this card) */
+void posrednik_pytaj_teraz(void);  /* 0.25.6: a session waits — the question goes now */
 void raport_sieci(int kanal); /* zasoby_siec.c (0.24.0): ZASOBY_SIEC to Zasoby */
 void raport_sprzetu(int kanal); /* zasoby_siec.c (0.24.1): ZASOBY_SPRZET to Zasoby */
+void strefa_karta_start(int nr);                            /* karta_pomiar.c (0.25.5): a new life of the zone */
+void strefa_karta(int nr, const struct k1_komunikat *k);    /* STREFA_KARTA from its VMM: kept for Zasoby, to the log */
 void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby; 0.24.2: also ZASOBY_KARTY, _INNA */             /* the question said: the card serves fast graphics */
 
 /* rozruch.c — A/B after a start (0.7.0, ADR 0022) */

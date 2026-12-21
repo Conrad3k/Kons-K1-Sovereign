@@ -38,10 +38,14 @@ ADR 0054 pkt 1); swoje kopie zamyka od razu. Bez `open`, `socket`, `memfd_create
    analogowe (HD Audio numeruje je 0; HDMI 3, 7, 8, 9) z najniższej karty, bo na laptopach AMD wyjścia HDMI kart
    graficznych to osobne karty dźwiękowe z niższymi numerami; gdy 5 s od startu systemu żadnej karty z urządzeniem 0 nie
    ma — jakiekolwiek (najniższa karta, potem urządzenie; czysta reguła `k1_karta_dzwieku`, test `test_karty`). Szukana co 2 s i od razu po zdarzeniu jądra „sound”. Od 0.20.17 (#17) szukanie trwa też po wysłaniu karty: gdy później (np. po kilkunastu sekundach, jak kodek ALC289 w Zephyrusie G14) zgłosi się karta z wyjściem analogowym, a usługa dostała tylko kartę HDMI — albo karta, która tylko nagrywa — nadzorca uruchamia usługę dźwięku od nowa (log „karta N … pojawiła się później”, bez liczenia jako awaria) i daje jej lepszą kartę. Węzeł odtwarzania (`O_NONBLOCK`) → `DZWIEK_KARTA`
-   ODTWARZANIE, kontrolki → `DZWIEK_KARTA` KONTROLKI. Usługa pyta węzeł o nazwę (log: „karta 0, urządzenie 0: odtwarzanie
+   ODTWARZANIE, kontrolki → `DZWIEK_KARTA` KONTROLKI — kontrolki dopiero wtedy, gdy węzeł odtwarzania tej karty się
+   otwiera (usługa bierze tylko pierwsze kontrolki, więc karta wybrana później nie gra z kontrolkami innej). Kanał klienta,
+   którego nadzorca nie zdołał wysłać, idzie znowu w następnym obiegu pętli. Usługa pyta węzeł o nazwę (log: „karta 0, urządzenie 0: odtwarzanie
    „ALC269VC Analog””) i włącza wyjścia kodeka (`kontrolki.c`: przełączniki „… Playback Switch” i głośność „… Playback
    Volume” wyjść o nazwach z parsera HDA — na 0 dB ze skali dB karty, bez niej na największą; nazwy w logu). 5 s po starcie
-   bez karty: `DZWIEK_BEZ_KARTY` → stan „brak karty”. Karta znaleziona później dalej trafia do usługi.
+   bez karty: `DZWIEK_BEZ_KARTY` → stan „brak karty” (log nadzorcy: „brak karty dźwiękowej (w jądrze: kart N, węzłów
+   odtwarzania M)”; raport na pendrive wypisuje w dziale „Dźwięk” karty, węzły PCM i kodeki). Karta znaleziona później
+   dalej trafia do usługi.
 3. **Klienci** — tabela `K1_DZW_KLIENCI` (`k1_dzwiek.h`): gui (sterujący), program testowy (sterujący; tylko obraz
    testowy, `TEST_DZWIEK`), od kroku 2 Ustawienia (sterujący; kanał w `DZWIEK_KANAL` na ich fd 4 — sekcja „Dźwięk”)
    i od kroku 3 **strefa** (VMM strefy z oknem — nie steruje; kanał w `DZWIEK_KANAL` na fd 7 VMM-a, `DZWIEK_KLIENT` c = numer
@@ -92,6 +96,10 @@ wtedy w gniazdach, jak każdy Linux z serwerem dźwięku. Log: „karta zamknię
   0.18.0 węzły były otwarte zawsze, a kodek nie zasypiał wcale (`SND_HDA_POWER_SAVE_DEFAULT=0`) — ustawiał się raz, przy
   starcie: głośniki milczały, słuchawki wpięte później nie grały, a wszystko działało tylko po starcie ze słuchawkami.
   Potwierdzenie na sprzęcie — właściciel (`DO_ZROBIENIA.txt`).
+- **Pierwszy sen kodeka:** pierwsze zamknięcie węzłów po tym, jak usługa dostała kartę, jest pełnym snem — usługa nie prosi
+  o węzły wcześniej niż po 1,5 s, a strumień, który już czeka, gdy węzły przychodzą pierwszy raz, najpierw je zamyka
+  („karta zamknięta (pierwszy sen kodeka)”). Dźwięk otwarty tuż po starcie (np. dźwięk pulpitu) budził inaczej kodek,
+  zanim ten choć raz zasnął, i ALC289 Zephyrusa zostawał z wyłączonymi głośnikami do następnego startu.
 - Energia: kodek śpi w ciszy (wcześniej — „Później”, po pomiarze; pomiar na baterii dalej w „Później”).
 - **Strażnik karty (0.24.2, `kodek.c`; Zephyrus G14: „czasem nie wystartuje z systemem dźwięk”, film z YouTube raz stanął):**
   gdy karta odrzuci zapis albo parametry, albo przez 2 s nie weźmie żadnego okresu, choć gra strumień (zawieszone DMA —

@@ -201,6 +201,7 @@ void siec_okienko_wskaznik(const struct k1_komunikat *m); /* coordinates of the 
 #define ODST 4
 #define DOK_PAD 8
 #define DOK_WYS (EL + 2 * DOK_PAD)
+#define DOK_DOL 4 /* the bar floats this far above the screen's bottom edge (the owner's wish, #116: "minimalnie lewitując") */
 /* the widest bar: every application, pinned or running (the surface; the bar itself is centred in it) — zones with a
  * window only (the download zone of 0.10.5 never has one on the bar); an application from the Sklep is one item since
  * 2026-12-03 (its line, pinned or running, with its window under it) but keeps the room of two (0.14.0 step 2a) — the

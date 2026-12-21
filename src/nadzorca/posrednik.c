@@ -21,6 +21,7 @@ static struct {
 } karta = { K1_POSR_KARTA_SPRAWDZA, 0 };
 static int zapytano, wezel_sprawdzony, wyslano = -1;
 static int wezel_pytania = -1; /* 0.25.0: the render node the question at boot was about */
+static double kiedy;           /* when the question goes (0: not yet set — it waits for the desktop) */
 
 static void zamknij(const int *k, int n)
 {
@@ -79,10 +80,10 @@ static void ustaw(int stan, int kod)
     posrednik_wyslij_ustawieniom();
 }
 
-/* Every loop: the question once, 4 s after the desktop started (a second after the film decoder's: one at a time). */
+/* Every loop: the question once, 4 s after the desktop started (a second after the film decoder's: one at a time; sooner
+ * when a session waits for it — posrednik_pytaj_teraz — but never while the film decoder's runs). */
 void posrednik_po_starcie(double t)
 {
-    static double kiedy;
     struct usluga *gui = usluga_profilu(K1_PROFIL_GUI);
     int fd, rodzina;
     if (zapytano)
@@ -101,7 +102,7 @@ void posrednik_po_starcie(double t)
         kiedy = t + 4.0;
         return;
     }
-    if (t < kiedy)
+    if (t < kiedy || filmy_kanal >= 0)
         return;
     zapytano = 1;
     if (pliki_karty(&fd, 0) != 1) {
@@ -112,6 +113,41 @@ void posrednik_po_starcie(double t)
     close(fd);
     if (posrednik_kanal < 0)
         ustaw(K1_POSR_KARTA_BLAD, 0);
+}
+
+/* 0.25.6: a session with fast graphics opens and waits for the answer (strefy.c): the question goes now. */
+void posrednik_pytaj_teraz(void)
+{
+    if (!zapytano)
+        kiedy = 1e-9; /* set and past: the next loop asks (after the film decoder's question) */
+}
+
+/* 0.25.6: whether a session may open with what we know of the card: 0 — the answer is not there yet, or it was about
+ * another card than the one of fast graphics now (then the question runs again, ta_sama_karta); 1 — it may. Before,
+ * a session opened in the first seconds after the desktop drew on the processor until it closed. */
+int posrednik_gotowy(void)
+{
+    int rodzina = 0, wezel;
+    if (karta.stan == K1_POSR_KARTA_SPRAWDZA)
+        return 0;
+    if (karta.stan != K1_POSR_KARTA_UMIE || (wezel = karta_grafiki(&rodzina)) < 0 || wezel == wezel_pytania)
+        return 1;
+    k1_log(TAG, "szybka grafika: karta to teraz renderD%d, a pytanie było o renderD%d — pytam od nowa", wezel,
+           wezel_pytania);
+    zapytano = wezel_sprawdzony = 0;
+    ustaw(K1_POSR_KARTA_SPRAWDZA, 0);
+    return 0;
+}
+
+/* 0.25.6: zone nr's broker from its last start still runs while its VMM does not (it ends after the VMM; the kernel
+ * frees the card's buffers): killed, and the new start waits for it (strefy.c) — 1. 0: none. */
+int posrednik_stary(int nr)
+{
+    struct usluga *u = karta_usluga_strefy(K1_PROFIL_POSREDNIK, nr), *vmm = usluga_profilu(k1_strefa(nr)->profil);
+    if (u == NULL || u->pid <= 0 || (vmm != NULL && vmm->pid > 0))
+        return 0;
+    kill(u->pid, SIGKILL);
+    return 1;
 }
 
 /* The answer to the question (POSR_UMIE); the broker ends by itself right after. */

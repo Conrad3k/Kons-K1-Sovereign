@@ -50,6 +50,23 @@ static void t_pliki(void)
     EXPECT(k1_karta_czytaj(fd, K1_KARTA_SEN, &v) == 0 && v == 123456);
     EXPECT(k1_karta_czytaj(fd, K1_KARTA_TAKT, &v) == 0 && v == 300);
     EXPECT(k1_karta_czytaj(fd, K1_KARTA_TAKT_NAJW, &v) == 0 && v == 1050);
+    EXPECT(k1_karta_sen(fd, &v) == 0 && v == 123456); /* no RC6p (Skylake and later): RC6 alone */
+    /* Ivy Bridge (X230, 0.25.6): idle, it sleeps in RC6p — RC6 barely moves; all the sleep counts */
+    plik("power/rc6p_residency_ms", "800000\n");
+    plik("power/rc6pp_residency_ms", "44\n");
+    EXPECT(k1_karta_sen(fd, &v) == 0 && v == 123456 + 800000 + 44);
+    {
+        uint64_t s0, s1;
+        EXPECT(k1_karta_sen(fd, &s0) == 0);
+        plik("power/rc6_residency_ms", "123466\n"); /* 1 s: 10 ms in RC6, 985 ms in RC6p */
+        plik("power/rc6p_residency_ms", "800985\n");
+        EXPECT(k1_karta_sen(fd, &s1) == 0);
+        EXPECT(k1_karta_obciazenie(s0, s1, 1.0) == 5); /* 0.5 %, not 99 % */
+        plik("power/rc6p_residency_ms", "x\n");          /* a broken deeper file: RC6 still counts */
+        plik("power/rc6pp_residency_ms", "");
+        EXPECT(k1_karta_sen(fd, &v) == 0 && v == 123466);
+        plik("power/rc6_residency_ms", "123456\n");
+    }
     /* Meteor Lake: gt0 (graphics) and gt1 (media); the card's own files are the min / max of both — gt0 wins */
     katalog("gt"), katalog("gt/gt0"), katalog("gt/gt1");
     plik("gt/gt0/rc6_residency_ms", "5000\n");
@@ -76,10 +93,13 @@ static void t_pliki(void)
         snprintf(s, sizeof s, "%s/power/rc6_residency_ms", kat), unlink(s);
     }
     EXPECT(k1_karta_czytaj(fd, K1_KARTA_SEN, &v) == -1);
+    EXPECT(k1_karta_sen(fd, &v) == -1); /* RC6p without RC6: still unknown */
+    EXPECT(k1_karta_sen(-1, &v) == -1);
     close(fd);
     {
         static const char *const kolejno[] = { "gt/gt0/rps_act_freq_mhz", "gt/gt0/rps_RP0_freq_mhz", "gt/gt1/rc6_residency_ms",
-                                               "gt/gt1/rps_act_freq_mhz", "gt_act_freq_mhz", "gt_RP0_freq_mhz" };
+                                               "gt/gt1/rps_act_freq_mhz", "gt_act_freq_mhz", "gt_RP0_freq_mhz",
+                                               "power/rc6p_residency_ms", "power/rc6pp_residency_ms" };
         static const char *const katalogi[] = { "gt/gt0", "gt/gt1", "gt", "power", "" };
         char s[160];
         for (size_t i = 0; i < sizeof kolejno / sizeof kolejno[0]; i++)
@@ -108,10 +128,51 @@ static void t_amd(void)
     EXPECT(k1_karta_amd_takt("0: 99999999Mhz *\n", &akt, &najw) == -1);
 }
 
+/* 0.25.7: how busy an amdgpu card is from the kernel's count of work per open file (fdinfo, as amdgpu_show_fdinfo and
+ * drm_show_fdinfo write it) */
+static const char *FDINFO_A = "pos:\t0\nflags:\t02100002\nmnt_id:\t17\nino:\t5\ndrm-driver:\tamdgpu\n"
+                              "drm-client-id:\t7\ndrm-pdev:\t0000:03:00.0\npasid:\t32770\n"
+                              "drm-memory-vram:\t1024 KiB\ndrm-engine-gfx:\t400000000 ns\n"
+                              "drm-engine-dec:\t100000000 ns\ndrm-engine-dec:\t50000000 ns\n";
+
+static void t_praca(void)
+{
+    static struct k1_karta_praca p0, p1;
+    static char b[512];
+    EXPECT(k1_karta_fdinfo(FDINFO_A, "0000:03:00.0", &p0) == 1 && p0.n == 1 && p0.k[0].id == 7);
+    EXPECT(k1_karta_fdinfo(FDINFO_A, "0000:03:00.0", &p0) == 0 && p0.n == 1); /* the same file twice (a dup): once */
+    EXPECT(k1_karta_fdinfo(FDINFO_A, "0000:04:00.0", &p1) == 0 && p1.n == 0); /* the other card */
+    EXPECT(k1_karta_fdinfo(FDINFO_A, "0000:03:00", &p1) == 0);                /* only the whole address */
+    EXPECT(k1_karta_fdinfo("pos:\t0\nflags:\t02\n", "0000:03:00.0", &p1) == 0); /* not a card's file */
+    EXPECT(k1_karta_fdinfo("drm-pdev:\t0000:03:00.0\n", "0000:03:00.0", &p1) == 0); /* no client id */
+    /* a second later: the file worked 500 ms more on gfx and 100 ms on dec; a new file 300 ms on gfx */
+    snprintf(b, sizeof b, "drm-client-id:\t7\ndrm-pdev:\t0000:03:00.0\ndrm-engine-gfx:\t900000000 ns\n"
+                          "drm-engine-dec:\t250000000 ns\n");
+    EXPECT(k1_karta_fdinfo(b, "0000:03:00.0", &p1) == 1);
+    EXPECT(k1_karta_fdinfo("drm-client-id:\t9\ndrm-pdev:\t0000:03:00.0\ndrm-engine-gfx:\t300000000 ns\n",
+                           "0000:03:00.0", &p1) == 1);
+    EXPECT(k1_karta_obciazenie_pracy(&p0, &p1, 1.0) == 800); /* gfx: 500 + 300 ms of 1 s */
+    EXPECT(k1_karta_obciazenie_pracy(&p0, &p1, 2.0) == 400);
+    EXPECT(k1_karta_obciazenie_pracy(&p0, &p1, 0.5) == 1000); /* more than the time (two queues at once): 100 % */
+    EXPECT(k1_karta_obciazenie_pracy(&p0, &p1, 0.0) == -1);
+    EXPECT(k1_karta_obciazenie_pracy(&p1, &p1, 1.0) == 0);    /* nothing new */
+    EXPECT(k1_karta_obciazenie_pracy(&p1, &p0, 1.0) == 0);    /* file 9 closed, file 7 counted less: never below 0 */
+    memset(&p1, 0, sizeof p1);
+    EXPECT(k1_karta_obciazenie_pracy(&p0, &p1, 1.0) == 0);    /* no file open: the card does nothing for K1 */
+    /* the list full: no more */
+    memset(&p1, 0, sizeof p1);
+    for (int i = 0; i < K1_KARTA_KLIENCI + 2; i++) {
+        snprintf(b, sizeof b, "drm-client-id:\t%d\ndrm-pdev:\t0000:03:00.0\n", i);
+        EXPECT(k1_karta_fdinfo(b, "0000:03:00.0", &p1) == (i < K1_KARTA_KLIENCI));
+    }
+    EXPECT(p1.n == K1_KARTA_KLIENCI);
+}
+
 int main(void)
 {
     t_pliki();
     t_amd();
+    t_praca();
     /* busy: 1 s, asleep 250 ms → 75 %; asleep the whole time → 0; never asleep → 100 % */
     EXPECT(k1_karta_obciazenie(1000, 1250, 1.0) == 750);
     EXPECT(k1_karta_obciazenie(1000, 2000, 1.0) == 0);

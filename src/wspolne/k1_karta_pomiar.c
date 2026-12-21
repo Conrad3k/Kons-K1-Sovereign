@@ -2,12 +2,16 @@
 #include "k1_karta_pomiar.h"
 
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 /* The files of each reading, the first that exists wins (k1_karta_pomiar.h). */
 static const char *const K1_KARTA_PLIKI[K1_KARTA_ODCZYTY][2] = {
     [K1_KARTA_SEN] = { "gt/gt0/rc6_residency_ms", "power/rc6_residency_ms" },
+    [K1_KARTA_SEN_P] = { "gt/gt0/rc6p_residency_ms", "power/rc6p_residency_ms" },
+    [K1_KARTA_SEN_PP] = { "gt/gt0/rc6pp_residency_ms", "power/rc6pp_residency_ms" },
     [K1_KARTA_TAKT] = { "gt/gt0/rps_act_freq_mhz", "gt_act_freq_mhz" },
     [K1_KARTA_TAKT_NAJW] = { "gt/gt0/rps_RP0_freq_mhz", "gt_RP0_freq_mhz" },
 };
@@ -31,6 +35,18 @@ int k1_karta_czytaj(int katalog, enum k1_karta_odczyt co, uint64_t *v)
         return k != b && (*k == '\n' || *k == '\0') ? 0 : -1;
     }
     return -1;
+}
+
+int k1_karta_sen(int katalog, uint64_t *v)
+{
+    uint64_t glebszy;
+    if (k1_karta_czytaj(katalog, K1_KARTA_SEN, v) != 0)
+        return -1;
+    if (k1_karta_czytaj(katalog, K1_KARTA_SEN_P, &glebszy) == 0)
+        *v += glebszy;
+    if (k1_karta_czytaj(katalog, K1_KARTA_SEN_PP, &glebszy) == 0)
+        *v += glebszy;
+    return 0;
 }
 
 int32_t k1_karta_obciazenie(uint64_t rc6_ms0, uint64_t rc6_ms1, double dt_s)
@@ -89,4 +105,79 @@ int k1_karta_amd_takt(const char *tekst, uint64_t *akt, uint64_t *najw)
         tekst = *k == '\n' ? k + 1 : k;
     }
     return jest && wiersze > 0 ? 0 : -1;
+}
+
+/* The parts of an amdgpu card as its fdinfo names them (amdgpu_ip_name); UVD and VCN both say "dec" — added together. */
+static const char *const K1_KARTA_SILNIKI_NAZWY[K1_KARTA_SILNIKI] = { "gfx", "compute", "dma", "dec",
+                                                                       "enc", "enc_1", "jpeg", "vpe" };
+
+/* The value of key `klucz` in the text ("<klucz>:<tabs or spaces><value>"), or NULL. */
+static const char *wartosc(const char *tekst, const char *klucz)
+{
+    size_t d = strlen(klucz);
+    for (const char *w = tekst; w != NULL && *w; w = strchr(w, '\n'), w = w ? w + 1 : NULL)
+        if (strncmp(w, klucz, d) == 0 && w[d] == ':') {
+            w += d + 1;
+            while (*w == ' ' || *w == '\t')
+                w++;
+            return w;
+        }
+    return NULL;
+}
+
+int k1_karta_fdinfo(const char *tekst, const char *pdev, struct k1_karta_praca *p)
+{
+    const char *v = wartosc(tekst, "drm-pdev"), *id_t = wartosc(tekst, "drm-client-id");
+    size_t d = strlen(pdev);
+    char *k;
+    uint64_t id;
+    if (v == NULL || id_t == NULL || d == 0 || strncmp(v, pdev, d) != 0 || (v[d] != '\n' && v[d] != '\0'))
+        return 0;
+    id = strtoull(id_t, &k, 10);
+    if (k == id_t || p->n >= K1_KARTA_KLIENCI)
+        return 0;
+    for (int i = 0; i < p->n; i++)
+        if (p->k[i].id == id) /* the same open file in two places (a dup): once */
+            return 0;
+    memset(&p->k[p->n], 0, sizeof p->k[p->n]);
+    p->k[p->n].id = id;
+    for (int s = 0; s < K1_KARTA_SILNIKI; s++) {
+        char klucz[32];
+        uint64_t ns;
+        snprintf(klucz, sizeof klucz, "drm-engine-%s", K1_KARTA_SILNIKI_NAZWY[s]);
+        for (const char *w = tekst; (w = strstr(w, klucz)) != NULL; w += strlen(klucz)) {
+            const char *x = w + strlen(klucz);
+            if ((w != tekst && w[-1] != '\n') || *x != ':')
+                continue;
+            while (*++x == ' ' || *x == '\t')
+                ;
+            ns = strtoull(x, &k, 10);
+            if (k != x && strncmp(k, " ns", 3) == 0)
+                p->k[p->n].ns[s] += ns;
+        }
+    }
+    p->n++;
+    return 1;
+}
+
+int32_t k1_karta_obciazenie_pracy(const struct k1_karta_praca *p0, const struct k1_karta_praca *p1, double dt_s)
+{
+    double najw = 0;
+    if (!(dt_s > 0))
+        return -1;
+    for (int s = 0; s < K1_KARTA_SILNIKI; s++) {
+        uint64_t suma = 0;
+        for (int i = 0; i < p1->n; i++) {
+            uint64_t przed = 0;
+            for (int j = 0; j < p0->n; j++)
+                if (p0->k[j].id == p1->k[i].id)
+                    przed = p0->k[j].ns[s];
+            if (p1->k[i].ns[s] > przed)
+                suma += p1->k[i].ns[s] - przed;
+        }
+        if ((double)suma > najw)
+            najw = (double)suma;
+    }
+    najw = najw / (dt_s * 1e9) * 1000.0 + 0.5;
+    return najw >= 1000.0 ? 1000 : (int32_t)najw;
 }

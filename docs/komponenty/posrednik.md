@@ -53,7 +53,7 @@ z karty (`PRIME_HANDLE_TO_FD`, ioctl DRM), kopia dma-bufu w kolejce do klienta �
 nadzorca (`karta.c`, wspólne z dekoderem filmów): dekoder filmów — tylko karty **i915**, pośrednik — karty ze znanych
 rodzin (**i915** albo **amdgpu**, 0.14.8): od 0.15.5 najpierw karty ekranu (jej bufor idzie na warstwę karty bez kopii
 przez PCIe — ADR 0080), potem mocniejszej; dostają go wyłącznie dekoder filmów
-i pośrednik grafiki — nigdy ekran, aplikacje ani VMM (skill kons-dev §4 p. 7, ADR 0049 pkt 2). Węższa lista numerów
+i pośrednik grafiki — nigdy ekran, aplikacje ani VMM (`AGENTS.md` §4 p. 7, ADR 0049 pkt 2). Węższa lista numerów
 ioctl w seccomp (dziś: cały typ `'d'`, jak ekran i dekoder filmów) — „opakowanie” z T15 (RYZYKA R100).
 
 ## Prośby mostu — jedna tabela (`K1_POSR_PROSBY`, `k1_posrednik.h`)
@@ -132,6 +132,10 @@ w kolejce, płoty bez miejsca.
 pulpitu (sekundę po dekoderze filmów) nadzorca uruchamia pośrednika `POSREDNIK` (argument 0), ten sprawdza kartę
 (`karta.c`: sterownik i915, pełne PPGTT, izolacja kontekstów, przypięte adresy, płoty wyjścia), odpowiada `POSR_UMIE`
 i kończy. Nadzorca podaje wynik Ustawieniom (`POSR_KARTA`); pośrednik zakończony bez odpowiedzi → stan „błąd” z kodem.
+Sesja z włączoną szybką grafiką otwierana, zanim jest odpowiedź (albo odpowiedź dotyczy innej karty niż obecna karta
+szybkiej grafiki, albo pośrednik jej poprzedniego otwarcia jeszcze się kończy), **czeka na nią** do 10 s (`strefy.c`,
+`czeka_na_karte`; log „strefa N: czeka na kartę graficzną …”), a pytanie idzie od razu (`posrednik_pytaj_teraz`, po
+pytaniu dekodera filmów — nigdy oba naraz). Po 10 s bez odpowiedzi sesja otwiera się bez szybkiej grafiki.
 
 **Pośrednik strefy** (`posrednik_dla_strefy`): nadzorca uruchamia go dla strefy *nr* (karta: tylko gdy pytanie dało
 „umie”), klient dostaje drugi koniec kanału. Od kroku 6 razem z VMM-em strefy, gdy jej sesja ma włączony przełącznik
@@ -171,7 +175,7 @@ Komunikat, który nie przejdzie sprawdzenia, jest odrzucany bez odpowiedzi (licz
 | `POSR_GOSC_KONIEC` | klient → posrednik | obiekt = kontekst gościa, reszta 0 — proces strefy zamknął kartę (odpowiedź `POSR_WYNIK`) |
 | `POSR_UMIE` | posrednik → klient | a = `K1_POSR_KARTA_BRAK`/`NIE`/`UMIE`, b = powód (`K1_POSR_NIE_*`, tylko NIE) albo rodzina karty (`K1_POSR_RODZINA_I915` 1 / `_AMDGPU` 2, tylko UMIE; 0.14.8), c = numer karty PCI, d = rewizja, e = wersja sterownika (c–e tylko UMIE) |
 | `POSR_AMD` | posrednik → klient | tylko amdgpu, zaraz po `POSR_UMIE`: a = górne 32 bity adresów 32-bitowych karty (`address32_hi` do capsetu), reszta 0 (0.14.8, ADR 0079) |
-| `POSR_WYNIK` | posrednik → klient | obiekt = zasób albo 0, a = typ prośby, b = 0 albo `K1_POSR_BLAD_*`, c = ile próśb zrobiono (`POSR_PROSBY`) |
+| `POSR_WYNIK` | posrednik → klient | obiekt = zasób albo 0, a = typ prośby, b = 0 albo `K1_POSR_BLAD_*`, c = ile próśb zrobiono (`POSR_PROSBY`), d = ile zgłoszeń rysowania (bez filmów) trafiło do karty, e = ile zgłoszeń filmów (VCN, od 0.25.5) — d i e tylko dla `POSR_PROSBY`, inaczej 0; VMM sumuje je dla Zasobów (`STREFA_KARTA`) |
 | `POSR_DMABUF` | posrednik → klient | obiekt = zasób, a = `K1_POSR_MAPA_*`, b, c = rozmiar; + dma-buf |
 | `POSR_PLOT_GOTOWY` | posrednik → klient | obiekt = oś, a, b = numer płotu, c = kontekst gościa |
 | `POSR_KARTA` | nadzorca → Ustawienia (fd 4) | a = `K1_POSR_KARTA_*` (też `SPRAWDZA`, `BLAD`), b = kod (NIE: powód; BLAD: kod wyjścia albo 128 + sygnał) |

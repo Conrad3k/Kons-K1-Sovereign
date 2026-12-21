@@ -46,7 +46,7 @@ static int nasz_typ(uint16_t typ)
     return typ == K1_KOM_ZASOBY_SYSTEM || typ == K1_KOM_ZASOBY_USLUGA || typ == K1_KOM_BATERIA_POMIAR ||
            typ == K1_KOM_STREFA_PRZYDZIAL || typ == K1_KOM_STREFA_NAZWA || typ == K1_KOM_ZASOBY_KARTA ||
            typ == K1_KOM_ZASOBY_SIEC || typ == K1_KOM_ZASOBY_SPRZET || typ == K1_KOM_ZASOBY_KARTY ||
-           typ == K1_KOM_ZASOBY_KARTA_INNA;
+           typ == K1_KOM_ZASOBY_KARTA_INNA || typ == K1_KOM_STREFA_KARTA;
 }
 
 /* Everything the supervisor sent (its channel has data). */
@@ -77,6 +77,8 @@ static void odbierz(void)
             karty_dane(&k);
         else if (k.typ == K1_KOM_ZASOBY_KARTA_INNA)
             karta_inna_dane(&k);
+        else if (k.typ == K1_KOM_STREFA_KARTA) /* 0.25.5: before ZASOBY_KARTA of the same second */
+            karta_sesja_dane(&k);
         else
             system_dane(&k);
         zmiana = 1;
