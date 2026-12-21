@@ -5,6 +5,13 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.11] — 2026-12-21
+
+**Przeniesienie z Bety (`0.25.10 BETA`): niższy pobór mocy na pulpicie i w strefach oraz szybsza, płynniejsza akceleracja GPU (także domyślnie w Discordzie).**
+Wydanie gałęzi Głównej z wersją `0.25.10 BETA` (z jądrem Linux 7.3.10 z wydania 0.25.9). **Energia (#45):** procesor z dynamicznym taktowaniem (`schedutil` / `powersave` zamiast stałego `performance`), oszczędzanie łączy SATA, usypianie bezczynnych urządzeń PCI według bezpiecznej listy klas (bez kart graficznych i mostków), na baterii oszczędny, na zasilaczu wydajny procesor; Zasoby nie budzą uśpionej drugiej karty; nadzorca, ekran, pulpit, VMM strefy i program w strefie bez pustych wybudzeń. **Grafika:** zmaksymalizowane okno strefy w 100 % na warstwie karty bez przerysowywania reszty ekranu, na AMD bez podwójnego PRIME, płot karty w tej samej prośbie, kolejka `virtio-gpu` 512, równe tempo klatek przy 144 Hz; Discord domyślnie z szybką grafiką. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Niższy pobór mocy: dynamiczne taktowanie procesora, usypianie urządzeń, mniej pustych wybudzeń. Szybsza i płynniejsza akceleracja grafiki, także w Discordzie.
+
 ## [0.25.10] BETA — 2026-12-21
 
 **Wydanie gałęzi Beta: niższy pobór mocy na pulpicie i w strefach oraz szybszy, płynniejszy tor akceleracji GPU (także domyślnie w Discordzie).**

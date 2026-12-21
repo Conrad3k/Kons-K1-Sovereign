@@ -7,16 +7,18 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.10 BETA — pobór mocy (#45: `schedutil`/`powersave`, SATA LPM, PCI runtime PM, dynamiczny EPP, brak budzenia uśpionej dGPU w Zasobach, usunięcie pustych wybudzeń) i szybsza akceleracja GPU (100 % warstwy dla zmaksymalizowanych okien bez flipu płaszczyzny głównej, bez podwójnego PRIME na AMD, płot w `POSR_PROSBY`, kolejka `virtio-gpu` 512, `ppoll` w mikrosekundach, szybka grafika domyślnie w Discordzie).
-Główna: 0.25.8. Co było wcześniej — CHANGELOG.md.
+Stan: 0.25.11 — przeniesienie `0.25.10 BETA` do gałęzi Głównej (ADR 0090, D4).
+W Becie 0.25.10 BETA — pobór mocy (#45: `schedutil`/`powersave`, SATA LPM, PCI runtime PM, dynamiczny EPP, brak budzenia uśpionej dGPU w Zasobach, usunięcie pustych wybudzeń) i szybsza akceleracja GPU (100 % warstwy dla zmaksymalizowanych okien bez flipu płaszczyzny głównej, bez podwójnego PRIME na AMD, płot w `POSR_PROSBY`, kolejka `virtio-gpu` 512, `ppoll` w mikrosekundach, szybka grafika domyślnie w Discordzie).
+Główna: 0.25.11. Co było wcześniej — CHANGELOG.md.
 Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.10 BETA (pobór mocy i płynność GPU na Zephyrusie i X230), 0.25.7 BETA (Zasoby na Zephyrusie), 0.25.6 BETA (Zasoby na X230 i Zephyrusie, Aktualizacje po aktualizacji przez sieć, dźwięk po kilku zimnych startach Zephyrusa, IdeaPad bez karty dźwiękowej — raport na pendrive) i 0.25.5 BETA.
 Data: 2026-12-21.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.10 BETA: pobór mocy (#45) i wydajność akceleracji GPU
---------------------------------------------------------------------
+1. TERAZ — 0.25.11: przeniesienie 0.25.10 BETA do Głównej (pobór mocy #45, akceleracja GPU)
+-------------------------------------------------------------------------------------
+    [x] 0.25.11 (2026-12-21, przeniesienie 0.25.10 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.25.10 BETA (2026-12-21, bez planu, PR #124): `schedutil`/`powersave` i SATA LPM w jądrze; `k1_energia` + `nadzorca/energia.c`
         (PCI runtime PM `auto` dla dozwolonych klas, dynamiczny EPP bateria/zasilacz); `k1_karta_uspiona` w Zasobach;
         usunięte puste wybudzenia (`nadzorca`, `ekran`, `gui`, `strefa`, `gosc/sesja_petla.c`); 100 % warstwy karty dla
@@ -123,7 +125,7 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
              powodu — w Głównej 0.25.2; 0.25.3 BETA — poprawki akceleracji GPU w strefach (AMD i Intel) i okienko
              „rysuje procesorem” — w Głównej 0.25.4; 0.25.5–0.25.7 BETA — obciążenie karty, „Czym rysują sesje”,
              Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice, znak Firefoksa, pasek — w Głównej 0.25.8;
-             0.25.10 BETA — pobór mocy (#45) i wydajność akceleracji GPU
+             0.25.10 BETA — pobór mocy (#45) i wydajność akceleracji GPU — w Głównej 0.25.11
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
