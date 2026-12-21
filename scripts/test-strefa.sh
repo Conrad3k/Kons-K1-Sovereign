@@ -498,7 +498,7 @@ sprawdz("POMIAR (0.10.11 krok 1): co 10 s linia pomiaru drogi obrazu w VMM — o
 for l_ in re.findall(r"K1-STREFA: pomiar VMM[^\n]*", q.tekst())[-1:]:
     print("            | " + l_[:300], flush=True)
 
-POWODY = {1: "deskryptor poza pamięcią gościa", 2: r"pętla deskryptorów \(łańcuch dłuższy niż kolejka\)",
+POWODY = {1: "deskryptor poza pamięcią gościa", 2: r"pętla deskryptorów \(łańcuch dłuższy niż limit\)",
           3: "virtio-blk: odczyt dłuższy niż limit", 4: "virtio-blk: zapis do obrazu tylko do odczytu"}
 OPISY = {1: "deskryptor poza pamięcią", 2: "pętla deskryptorów", 3: "odczyt ponad limit", 4: "zapis do obrazu tylko do odczytu"}
 for t in range(1, 5):
