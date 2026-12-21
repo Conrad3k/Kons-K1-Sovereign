@@ -17,7 +17,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.25.10 BETA: pobór mocy (#45) i wydajność akceleracji GPU
 --------------------------------------------------------------------
-    [x] 0.25.10 BETA (2026-12-21, bez planu): `schedutil`/`powersave` i SATA LPM w jądrze; `k1_energia` + `nadzorca/energia.c`
+    [x] 0.25.10 BETA (2026-12-21, bez planu, PR #124): `schedutil`/`powersave` i SATA LPM w jądrze; `k1_energia` + `nadzorca/energia.c`
         (PCI runtime PM `auto` dla dozwolonych klas, dynamiczny EPP bateria/zasilacz); `k1_karta_uspiona` w Zasobach;
         usunięte puste wybudzenia (`nadzorca`, `ekran`, `gui`, `strefa`, `gosc/sesja_petla.c`); 100 % warstwy karty dla
         zmaksymalizowanych okien i atomowy flip samej nakładki; bez podwójnego PRIME na AMD (`o->gdzie`); ograniczony
