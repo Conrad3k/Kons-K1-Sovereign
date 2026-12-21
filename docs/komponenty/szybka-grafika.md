@@ -81,20 +81,22 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   framebuffer z dma-bufa, od 0.20.11 `PAGE_FLIP` ze zdarzeniem — kompozytor nie czeka na zatwierdzenie, następny bufor
   czeka na zdarzenie; jądro strefy wysyła `SET_SCANOUT_BLOB`). Scena czyta bufor karty ładowaniem strumieniowym
   (`MOVNTDQA`, `src/ekran/odczyt.c`). Rytm klatek: odświeżanie ekranu K1 (`WITAJ` e → EDID strefy, 30…240 Hz, nieznane —
-  60 Hz; `KLATKA_MS`), to samo w `wl_output`.
+  60 Hz; `KLATKA_US`, odmierzanie w mikrosekundach przez `ppoll` — bez zaokrąglania w dół do pełnych milisekund na
+  ekranach 144 Hz), to samo w `wl_output`.
 
 ### 2. VMM strefy: urządzenie virtio-gpu z mostem
 - **Start** (`src/strefa/gpu_lacze.c`): VMM dostaje od nadzorcy kanał do pośrednika na **fd 10**. Pierwsze słowo
   pośrednika `POSR_UMIE` (rodzina karty, numer karty PCI, rewizja, wersja sterownika; amdgpu — zaraz potem `POSR_AMD`
   z `address32_hi`). Dopiero wtedy urządzenie ogłasza cechy `VIRGL`, `RESOURCE_BLOB`, `CONTEXT_INIT`, zbiór możliwości
   DRM (capset 6, 592 bajty jak `virgl_renderer_capset_drm`) i obszar pamięci widocznej dla gościa: **1 GiB od 32 GiB**
-  adresów gościa (`MOST_OKNO_BAZA`; przy pamięci gościa od 28 GiB — tuż nad nią, `most_okno_baza`; od 0.20.11 5 GiB —
+  adresów gościa (`MOST_OKNO_BAZA`; przy pamięci gościa od 28 GiB — tuż nad nią, `most_okno_baza`; 5 GiB —
   `K1_POSR_PAMIEC_MAKS` buforów i pamięci wspólne). Pośrednik mówi „nie”
   albo milczy 10 s — urządzenie zostaje 2D, a strefa rysuje procesorem.
 - **Polecenia 3D** (`src/strefa/gpu_most.c`, czyste — `test_gpu_most`, `fuzz_gpu_most`): konteksty z capsetem DRM
-  (najwyżej `K1_POSR_GOSCIE` = 8 — każdy proces strefy z otwartą kartą to jeden), zasoby blob tylko z pamięci karty
+  (najwyżej `K1_POSR_GOSCIE` = 16 — każdy proces strefy z otwartą kartą to jeden), zasoby blob tylko z pamięci karty
   (≤ 512 MiB, całe strony; blob 0 = pamięć wspólna mostu kontekstu, 4 KiB…1 MiB), `MAP_BLOB` (tylko w obszarze, nigdy na
   innym mapowaniu), `SUBMIT_3D` (strumień ≤ 1 MiB do okna pośrednika), `UNMAP`, `UNREF`. Polecenia 3D virgl — błąd.
+  Kolejka sterująca virtio-gpu ma głębokość 512 (`VQ_GPU_MAKS`).
 - **Mapowania** (`src/strefa/gpu_mapy.c`, ADR 0088): obszar to jedna rezerwa niedostępnej pamięci (`PROT_NONE`) i jedno
   miejsce pamięci KVM na całe życie maszyny (`MOST_SLOT_OKNA`). Bufor karty przychodzi od pośrednika jako dma-buf
   (`POSR_BUFOR`) i jest mapowany `MAP_FIXED` w swoim miejscu rezerwy — do odczytu i zapisu, **nigdy wykonywalnie**
@@ -102,9 +104,10 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   był osobnym miejscem pamięci, a jego usunięcie zrzucało tablice stron całego gościa). Gość, który sięgnie do miejsca
   bez bufora — koniec strefy (`KVM_RUN` → `EFAULT`). Najwyżej 2048 mapowań naraz (`MOST_MAPY_MAKS`).
 - **Wątek mostu**: kolejkę sterującą virtio-gpu obsługuje osobny wątek — płot może czekać na kartę, a procesor gościa
-  nie może stać. Odpowiedzi idą nie po kolei (virtio na to pozwala): `SUBMIT_3D` z płotem dostaje odpowiedź dopiero po
-  `POSR_PLOT_GOTOWY`. Pełne gniazdo do pośrednika to nie koniec mostu: wątek czeka do 10 s i w tym czasie czyta
-  odpowiedzi (`do_posrednika`, 0.16.5).
+  nie może stać. Odpowiedzi idą nie po kolei (virtio na to pozwala): `SUBMIT_3D` z płotem przekazuje numer płotu
+  i osi od razu w komunikacie `K1_KOM_POSR_PROSBY` (bez osobnego `K1_KOM_POSR_PLOT`) i dostaje odpowiedź dopiero po
+  `POSR_PLOT_GOTOWY`. Gdy nie ma nic do wysłania, wątek śpi w `poll(..., -1)` bez okresowych wybudzeń. Pełne gniazdo
+  do pośrednika to nie koniec mostu: wątek czeka do 10 s i w tym czasie czyta odpowiedzi (`do_posrednika`).
 - **Obraz okna** (`src/strefa/okno_bufor.c`, ADR 0051): `SET_SCANOUT_BLOB` sprawdzony pole po polu (bufor tej strefy,
   XRGB8888/ARGB8888, jedna płaszczyzna, cały obraz w buforze, nie większy niż okno). VMM nic nie kopiuje: daje dma-buf
   ekranowi K1 raz (`STREFA_BUFOR`, numery 1…`K1_STREFA_BUFORY` = 6) i co klatkę mówi, który pokazać (`STREFA_OBRAZ`).
@@ -118,14 +121,17 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   potem wykonuje. Żadnego wskaźnika gościa nie używa: każdy wskaźnik dla jądra buduje sam z pól, które przeszły sprawdzenie.
 - Przepuszcza mniej niż virglrenderer: bez relokacji, płotów i wskaźników gościa, `SECURE`, liczników wydajności,
   parametrów spoza listy; kontekst zawsze do zablokowania (`BANNABLE`). Odmowa K1 wraca do gościa jak odmowa jądra
-  (`EINVAL`) — Mesa czeka na każdą prośbę z odpowiedzią, więc cisza zawiesiłaby program (0.15.7).
+  (`EINVAL`) — Mesa czeka na każdą prośbę z odpowiedzią, więc cisza zawiesiłaby program.
 - Rodziny kart — tabela `struct rodzina` (`posrednik.h`): i915 w `prosby.c`, amdgpu w `amd.c` + `amd_cs.c` (każdy
-  kontekst gościa z własnym plikiem węzła render — fd 5–12 — czyli własną przestrzenią adresów karty).
+  kontekst gościa z własnym plikiem węzła render — fd 5–12 — czyli własną przestrzenią adresów karty). W `amd.c`
+  nowy bufor (`GEM_NEW`) powstaje od razu na pliku kontekstu gościa — bez podwójnego eksportu/importu PRIME;
+  eksport dma-buf odbywa się leniwie dopiero na żądanie `POSR_BUFOR` (bufor do mapowania albo skanowania).
 - **Płoty** (`plot.c`): każda paczka pracy daje sync_file; pośrednik trzyma ostatni na każdej osi, odpowiada
   `POSR_PLOT_GOTOWY` w kolejności pytań danej osi (jądro gościa bierze odpowiedź za wszystkie wcześniejsze), najwyżej
-  `K1_POSR_PLOTY_MAKS` = 256 pytań naraz (ponad to czeka na najstarszy).
+  `K1_POSR_PLOTY_MAKS` = 256 pytań naraz (ponad to czeka na najstarszy). Sprawdzenie zawieszenia karty (`winny`)
+  odbywa się najwyżej raz na sekundę (albo natychmiast przy błędzie płotu), bez dodatkowego ioctl dla każdej klatki.
 - **Kolejka do klienta** (`wysylka.c`, 1024 miejsca): komunikat, którego gniazdo nie przyjęło, czeka — nic nie ginie
-  (zgubiony `POSR_PLOT_GOTOWY` zostawiał Mesę czekającą bez końca — do 0.16.5).
+  (zgubiony `POSR_PLOT_GOTOWY` zostawiał Mesę czekającą bez końca).
 - **Pamięć**: wszystkie bufory strefy razem najwyżej `K1_POSR_PAMIEC` = 768 MiB, liczone przed utworzeniem bufora.
 
 ### 4. Nadzorca: która karta, kto dostaje węzeł
@@ -137,19 +143,20 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   `K1_RODZINY_KART`; ADR 0080): najpierw karta, do której podłączony jest ekran — jej bufor trafia na warstwę karty bez
   kopii przez PCIe; potem silniejsza rodzina, więcej własnej pamięci, niższy numer. Na Zephyrusie strefy rysują więc
   Radeonem 680M (z ekranem), nie RX 6700S; przełącznik BIOS-u „tylko karta osobna” daje ekran i strefy RX 6700S.
-  Od 0.25.0 kartą ekranu przy dwóch kartach bez widocznego ekranu laptopa (stan złączy jeszcze nieznany) jest **karta
+  Przy dwóch kartach bez widocznego ekranu laptopa (stan złączy jeszcze nieznany) kartą ekranu jest **karta
   startu** — ta, na której firmware pokazał obraz (adres obrazu z `/sys/kernel/boot_params/data` w oknie pamięci karty;
   `k1_obraz_startu`, `k1_okno_obejmuje`). Nadzorca zapisuje w logu dla każdej sesji „strefa N: szybka grafika na
   renderD… (rodzina, karta ekranu …)”; gdy karta szybkiej grafiki zmieni się po pytaniu przy starcie (druga karta
   doszła później), pyta od nowa zamiast dawać sesji niesprawdzoną kartę.
-- **Druga karta wyłączona** (od 0.25.0, `CONFIG_HOTPLUG_PCI_PCIE`, `docs/komponenty/jadro.md`): nieużywany Radeon
+- **Druga karta wyłączona** (`CONFIG_HOTPLUG_PCI_PCIE`, `docs/komponenty/jadro.md`): nieużywany Radeon
   RX 6700S zasypia w BOCO (wyłączone zasilanie, log jądra „Using BOCO for runtime pm”), a nie tylko w BACO.
 - **Kto ma węzeł render** (niezmiennik 7): tylko dekoder filmów (tylko i915) i pośrednik grafiki — nigdy ekran,
   aplikacja ani VMM. Węzeł `card` (obraz, DRM master) ma tylko `ekran`.
 - **Pamięć** (`src/nadzorca/strefy_balon.c`): VMM z pośrednikiem dostaje limit większy o `K1_POSR_PAMIEC` (zmapowane
   bufory liczą się do jego cgroup), rozdzielacz dolicza pamięć pośrednika do strefy; przy braku pamięci jądro zabija
   pośrednika strefy przed usługą K1.
-- **Zasoby** (`src/nadzorca/karta_pomiar.c`): „Karta graficzna” mierzy kartę szybkiej grafiki (bez niej — kartę ekranu).
+- **Zasoby** (`src/nadzorca/karta_pomiar.c`): „Karta graficzna” mierzy kartę szybkiej grafiki (bez niej — kartę ekranu)
+  i pomija odczyty urządzeń, których `runtime_status` to `suspended`, żeby nie budzić uśpionej drugiej karty.
 
 ### 5. Ekran K1: obraz okna z bufora karty
 - `src/ekran/strefa_bufor.c`: bufor tylko od VMM-a tej strefy (rola `STREFA`), rozmiar i położenie obrazu sprawdzone
@@ -157,16 +164,19 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 - `src/ekran/warstwa.c` (**warstwa karty**): obraz okna strefy idzie na osobną płaszczyznę karty — bez żadnej kopii.
   Sterowniki z warstwą — tabela `STEROWNIKI_WARSTWY` (i915, amdgpu). Nowy bufor na warstwie najpierw próbą (`TEST_ONLY`);
   bufor, którego karta nie przyjmie, składa procesor; zatwierdzenie odrzucone w biegu wyłącza warstwę na dobre (log raz).
-  Od 0.20.15 okno na warstwie karty dostaje `K1_KOM_RAMKA` dopiero po zakończeniu atomowego przełączenia płaszczyzn
+  Okno na warstwie karty dostaje `K1_KOM_RAMKA` dopiero po zakończeniu atomowego przełączenia płaszczyzn
   (`DRM_EVENT_FLIP_COMPLETE`, `ramki_po_flipie`).
-  Od 0.25.0 warstwa pokazuje **pas warstwy** (czyste `src/ekran/pas_warstwy.c`, `test_pas_warstwy`): najdłuższy ciąg
-  wierszy obrazu, nad którym nic nie leży, jeśli to co najmniej połowa obrazu (`SRC_Y`/`CRTC_Y` płaszczyzny); wiersze
-  poza pasem składa procesor (`warstwa_poza`). Wcześniej okno zmaksymalizowane, którego dół leży pod dolnym paskiem
-  (`K1_PANEL_MARGINES`), nigdy nie trafiało na warstwę — ekran czytał cały obraz z pamięci karty co klatkę (pobór mocy
-  na YouTube ten sam z szybką grafiką i bez). Log: „okno N na warstwie karty (…; pas: X z Y wierszy)”.
-- Składanie procesorem na amdgpu (od 0.18.1, `strefa_bufor.c`, `odczyt.c`): bez `DMA_BUF_IOCTL_SYNC` — amdgpu przenosiłby
+  Warstwa pokazuje **pas warstwy** (czyste `src/ekran/pas_warstwy.c`, `test_pas_warstwy`): najdłuższy ciąg
+  wierszy obrazu, nad którym nic nie leży, jeśli to co najmniej połowa obrazu (`SRC_Y`/`CRTC_Y` płaszczyzny);
+  okno zmaksymalizowane kończy się na widocznej krawędzi dolnego paska (z pominięciem przezroczystego marginesu
+  `K1_PANEL_MARGINES`), więc w całości (100% wierszy) trafia na warstwę karty bez żadnego czytania przez procesor.
+  Gdy w danej klatce zmienił się wyłącznie obraz okna na warstwie karty (a nie pulpit ani inne okna), `scena.c`
+  pomija przełączanie płaszczyzny głównej i aktualizuje samą płaszczyznę warstwy. Log:
+  „okno N na warstwie karty (…; pas: X z Y wierszy)”.
+- Składanie procesorem na amdgpu (`strefa_bufor.c`, `odczyt.c`): bez `DMA_BUF_IOCTL_SYNC` — amdgpu przenosiłby
   przy nim bufor z VRAM do GTT co klatkę (przeglądarka cięła); ekran czeka `poll` na koniec rysowania i czyta ładowaniem
-  strumieniowym. Ile klatek idzie warstwą, a ile procesorem — linia „pomiar okien stref” w logu ekranu (co 10 s).
+  strumieniowym (`odczyt_strumieniem`, także przy próbkowaniu koloru paska tytułu w `strefy_kolor.c`). Ile klatek idzie
+  warstwą, a ile procesorem — linia „pomiar okien stref” w logu ekranu (co 10 s, tylko przy aktywnych zmianach).
 - Ramka okna (`src/ekran/strefy.c`) jest zawsze rysowana przez K1 poza prostokątem strefy; mały znak układu scalonego
   za nazwą sesji mówi, że strefa działa z pośrednikiem (`STREFY_GRAFIKA`).
 - Kursor zostaje na swojej płaszczyźnie; ekran nigdy nie zleca karcie pracy.
@@ -178,7 +188,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 - VMM (`gpu_filmy.c`, `filmy_lacze.c`) sprawdza polecenia pole po polu i przy pierwszym filmie prosi nadzorcę o **dekoder
   filmów strefy** (UID 400 + nr, `src/filmy/`, libva + i965 statycznie, tylko karty i915). Klatki NV12 trafiają prosto do
   bufora karty strefy (z pośrednika), więc film nie przechodzi przez procesor.
-- **Na Radeonie (od 0.24.0, ADR 0093)** filmy nie idą przez dekoder filmów K1: sterownik VA radeonsi z naszej Mesy
+- **Na Radeonie (ADR 0093)** filmy nie idą przez dekoder filmów K1: sterownik VA radeonsi z naszej Mesy
   (`radeonsi_drv_video.so`, `-Dgallium-va=enabled`; H.264, H.265, VP9, AV1) wysyła paczki pracy na silniki wideo karty
   (VCN) **tym samym mostem native context** co rysowanie — pośrednik przepuszcza w kawałku IB silniki z tabeli
   `K1_POSR_AMD_IP_DOZWOLONE` (GFX, obliczenia, SDMA, `VCN_DEC`, `VCN_ENC`; nigdy UVD/VCE z adresami fizycznymi). VMM daje
@@ -188,8 +198,8 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 ## Przełącznik i ustawienia
 - **„Szybka grafika i filmy”** — przy każdej sesji przeglądarki (Ustawienia → Przeglądarka, `przegladarka.c`) i każdej
   aplikacji ze Sklepu (Ustawienia → Aplikacje → „Ze Sklepu”, `aplikacje_sklep.c`), tylko gdy pytanie przy starcie dało
-  „umie”. Domyślnie według kolumny `grafika` wiersza `K1_STREFY`: dziś włączony tylko w sesji Ogólna (D5 właściciela);
-  Bank, Prywatna i Discord — wyłączone. Zapis w skarbcu (`sesje.c`, format `K1Z2`), działa od następnego otwarcia sesji.
+  „umie”. Domyślnie według kolumny `grafika` wiersza `K1_STREFY`: włączony dla sesji Ogólna i Discorda;
+  Bank i Prywatna — wyłączone. Zapis w skarbcu (`sesje.c`, format `K1Z2`), działa od następnego otwarcia sesji.
 - Pod listą sesji cicha linia o karcie: „obsługuje szybką grafikę”, „nie obsługuje: karta nie oddziela pracy stref”
   (X230), „Pośrednik grafiki nie uruchomił się (kod N)…”.
 
@@ -202,11 +212,11 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 | Kontekst strefy zawiesza kartę | i915 resetuje silnik i blokuje kontekst, pośrednik kończy się kodem 3 (`K1_POSR_KONIEC_ZAWIESZENIE`) | nadzorca: „kontekst strefy zawiesił kartę — koniec szybkiej grafiki tej strefy”; znak znika; strefa i K1 żyją, do następnego otwarcia sesji bez szybkiej grafiki |
 | Awaria pośrednika | polecenia 3D dostają błąd, czekające płoty — od razu „gotowe”, mapowania zostają | Firefox rysuje dalej procesorem |
 | Bufory ponad 768 MiB | `K1_POSR_BLAD_PAMIEC`, prośba odrzucona | Firefox wraca do procesora |
-| Mesa nie przydzieli bufora okna (np. przy zmianie rozmiaru) | od 0.18.0 `EGL_BAD_ALLOC` (łatka 03), następna klatka próbuje znowu | wcześniej Firefox kończył się sygnałem 11 („Program w strefie uległ awarii”) |
+| Mesa nie przydzieli bufora okna (np. przy zmianie rozmiaru) | `EGL_BAD_ALLOC` (łatka 03), następna klatka próbuje znowu | wcześniej Firefox kończył się sygnałem 11 („Program w strefie uległ awarii”) |
 | Karta odrzuca bufor na płaszczyźnie | obraz okna składa procesor ekranu | wolniej, bez błędów; log „warstwa karty: zatwierdzenie odrzucone” |
-| Sesja z włączoną szybką grafiką i tak rysuje procesorem (od 0.25.1; poprawione 0.25.3) | VMM porównuje co 10 s obrazy okien z karty i z pamięci (`pomiar` kompozytora strefy, bez kursora) oraz rzeczywiste zgłoszenia rysowania do karty (`POSR_WYNIK` pole `d`, bez filmów); dwa pomiary z co najmniej 20 obrazami z pamięci i mniej niż ćwiercią z karty **albo** ≥ 20 obrazami (także `dmabuf`) przy 0 zgłoszeń rysowania karty → **powód** (czysta reguła `src/strefa/rysowanie.c`, `test_rysowanie`; ciche okna < 5 obrazów nie zerują licznika), raz w życiu strefy: 1 pośrednik się zakończył, 2 program nie otworzył kontekstu karty, 3 zamknął wszystkie (`gfxPlatform::FallbackFromAcceleration`), 4 ma kontekst, a obraz wypełnia sam (np. Software WebRender do `dmabuf`), 5 brak mostu przy starcie (także gdy `nadzorca` nie dał kanału `fd 10`) | trwałe okienko „<nazwa> rysuje procesorem” (`okienko_wlasne` 440×296 w `src/gui/okna.c` — przycisk „Rozumiem” nie jest obcinany, nie znika od kliknięć poza nim) z kodem powodu i liczbami (`STREFA_PROCESOR`); log VMM „szybka grafika: sesja rysuje procesorem — powód N: …; bufory w 10 s: …; konteksty karty gościa: …; zgłoszenia karty razem …” i nadzorcy „strefa N: rysuje procesorem mimo szybkiej grafiki — powód N” (raport) |
-| Czy sesja **teraz** rysuje kartą (od 0.25.5) | VMM po każdym pomiarze kompozytora wysyła `STREFA_KARTA`: zgłoszenia rysowania i filmów, które pośrednik naprawdę wysłał do karty od poprzedniego pomiaru, i obrazy okna z karty i z pamięci | Zasoby → Karta graficzna → „Czym rysują sesje”: wiersz na sesję („kartą · w 10 s N zgłoszeń pracy karty”, „procesorem …”, „nic teraz: okno się nie zmienia”); nadzorca loguje każdą zmianę („strefa N: szybka grafika — rysuje kartą; w 10 s: zgłoszenia karty …”) — raport na pendrive. Obciążenie karty AMD w Zasobach to czas pracy karty nad prośbami pośredników (liczniki jądra `fdinfo`, najbardziej zajęta część karty — 3D albo filmy): niskie przy stojącym oknie nie znaczy „bez karty” |
-| Brak `libGL.so.1`, ścisły modyfikator `dmabuf` albo za mało kontekstów gościa (naprawione 0.25.3) | `gosc/przegladarka.c` wymusza `gfx.egl.prefer-gles.enabled=true` (Mesa strefy ma `libEGL.so.1` + `libGLESv2.so.2`, bez `libGL.so.1`), `MOZ_WEBRENDER=1` i `MOZ_ACCELERATED=1`; `k1.js` nie ustawia już wcześniejszego `gfx.webrender.software=true`; `kompozytor/dmabuf.c` akceptuje `DRM_FORMAT_MOD_INVALID` i poprawnie wysyła zdarzenia `format` dla v1–v3; `K1_POSR_GOSCIE` = 16; `gosc/aplikacja.c` przekazuje `--ignore-gpu-blocklist` | na sprzęcie do potwierdzenia na Zephyrusie (AMD) i IdeaPadzie (Intel) |
+| Sesja z włączoną szybką grafiką i tak rysuje procesorem | VMM porównuje co 10 s obrazy okien z karty i z pamięci (`pomiar` kompozytora strefy, bez kursora) oraz rzeczywiste zgłoszenia rysowania do karty (`POSR_WYNIK` pole `d`, bez filmów); dwa pomiary z co najmniej 20 obrazami z pamięci i mniej niż ćwiercią z karty **albo** ≥ 20 obrazami (także `dmabuf`) przy 0 zgłoszeń rysowania karty → **powód** (czysta reguła `src/strefa/rysowanie.c`, `test_rysowanie`; ciche okna < 5 obrazów nie zerują licznika), raz w życiu strefy: 1 pośrednik się zakończył, 2 program nie otworzył kontekstu karty, 3 zamknął wszystkie (`gfxPlatform::FallbackFromAcceleration`), 4 ma kontekst, a obraz wypełnia sam (np. Software WebRender do `dmabuf`), 5 brak mostu przy starcie (także gdy `nadzorca` nie dał kanału `fd 10`) | trwałe okienko „<nazwa> rysuje procesorem” (`okienko_wlasne` 440×296 w `src/gui/okna.c` — przycisk „Rozumiem” nie jest obcinany, nie znika od kliknięć poza nim) z kodem powodu i liczbami (`STREFA_PROCESOR`); log VMM „szybka grafika: sesja rysuje procesorem — powód N: …; bufory w 10 s: …; konteksty karty gościa: …; zgłoszenia karty razem …” i nadzorcy „strefa N: rysuje procesorem mimo szybkiej grafiki — powód N” (raport) |
+| Czy sesja **teraz** rysuje kartą | VMM po każdym pomiarze kompozytora wysyła `STREFA_KARTA`: zgłoszenia rysowania i filmów, które pośrednik naprawdę wysłał do karty od poprzedniego pomiaru, i obrazy okna z karty i z pamięci | Zasoby → Karta graficzna → „Czym rysują sesje”: wiersz na sesję („kartą · w 10 s N zgłoszeń pracy karty”, „procesorem …”, „nic teraz: okno się nie zmienia”); nadzorca loguje każdą zmianę („strefa N: szybka grafika — rysuje kartą; w 10 s: zgłoszenia karty …”) — raport na pendrive. Obciążenie karty AMD w Zasobach to czas pracy karty nad prośbami pośredników (liczniki jądra `fdinfo`, najbardziej zajęta część karty — 3D albo filmy): niskie przy stojącym oknie nie znaczy „bez karty” |
+| Brak `libGL.so.1`, ścisły modyfikator `dmabuf` albo za mało kontekstów gościa | `gosc/przegladarka.c` wymusza `gfx.egl.prefer-gles.enabled=true` (Mesa strefy ma `libEGL.so.1` + `libGLESv2.so.2`, bez `libGL.so.1`), `MOZ_WEBRENDER=1` i `MOZ_ACCELERATED=1`; `k1.js` nie ustawia już wcześniejszego `gfx.webrender.software=true`; `kompozytor/dmabuf.c` akceptuje `DRM_FORMAT_MOD_INVALID` i poprawnie wysyła zdarzenia `format` dla v1–v3; `K1_POSR_GOSCIE` = 16; `gosc/aplikacja.c` przekazuje `--ignore-gpu-blocklist` | na sprzęcie do potwierdzenia na Zephyrusie (AMD) i IdeaPadzie (Intel) |
 | amdgpu przy zawieszeniu resetuje całą kartę | pulpit może mignąć, inne strefy z szybką grafiką tracą konteksty | R128; sprawdza właściciel na Zephyrusie |
 
 ## Diagnostyka (same liczby — niezmiennik 8)
@@ -217,7 +227,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   „Pomiar drogi obrazu”; jak mierzyć na laptopie — `docs/TESTY.md`.
 - Na końcu strefy: `szybka grafika: polecenia 3D …, płoty …, mapowania …, czekania na miejsce w kanale …` i u pośrednika
   liczby kolejki (`płoty bez miejsca`); filmy — `filmy kartą: polecenia N (błędy M)`.
-- **Praca karty** (0.24.4, #45, #68): pośrednik strefy co 10 s, póki strefa coś zleca karcie, zapisuje
+- **Praca karty** (#45, #68): pośrednik strefy co 10 s, póki strefa coś zleca karcie, zapisuje
   `praca karty w ostatnich N s (zgłoszeń): grafika …, filmy …`, a na końcu `praca karty razem (zgłoszeń): …` (rodzaje —
   tabela w `src/posrednik/praca.c`: grafika, obliczenia, kopiowanie, filmy). **Tak sprawdza się na sprzęcie, czy karta
   naprawdę rysuje i rozpakowuje filmy:** przeglądarka z YouTube — rosnące „grafika” to strony rysowane kartą; „filmy”
@@ -225,7 +235,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   filmy dekoderem filmów K1 (`filmy kartą: polecenia N` na końcu strefy), nie przez pośrednika.
 - W strefie: `about:support` w Firefoksie (sekcja „Grafika”: WebRender, „Compositing”; „Media”: dekodowanie sprzętowe).
   Firefox po nieudanym rozpakowaniu kartą zapisuje w profilu `media.hardware-video-decoding.failed` i już nie próbuje —
-  od 0.24.4 `user.js` kasuje to przy każdym starcie sesji (`src/strefa/gosc/przegladarka.c`).
+  `user.js` kasuje to przy każdym starcie sesji (`src/strefa/gosc/przegladarka.c`).
 
 ## Sprawdzone i niezachodzące w K1 (nie szukać ponownie)
 Z audytów 0.15.5 i 0.16.5 — każde sprawdzone w źródłach jądra 7.x, Mesy 26.2.6 i virglrenderera 1.3.0:
@@ -239,11 +249,10 @@ Z audytów 0.15.5 i 0.16.5 — każde sprawdzone w źródłach jądra 7.x, Mesy 
 
 ## Później (`docs/DO_ZROBIENIA.txt`, punkt 3 „Strefy i przeglądarka”)
 - karta osobna dla stref przez PRIME (bufor kopiowany przez kartę do pamięci wspólnej, nie przez procesor);
-- bufory kafelkowe (modyfikatory) i DCC, potokowanie w kompozytorze strefy (od 0.20.11 jest odświeżanie ekranu K1
-  i `PAGE_FLIP` bez czekania — ADR 0088);
+- bufory kafelkowe (modyfikatory) i DCC, potokowanie w kompozytorze strefy (odświeżanie ekranu K1 i `PAGE_FLIP` bez
+  czekania — ADR 0088);
 - z propozycji uproszczenia mostu (ADR 0088, odłożone): pierścień poleceń w pamięci wspólnej zamiast `SUBMIT_3D`,
-  powiadomienia kolejki mostu prosto do pośrednika, większa kolejka i 16 kontekstów gościa, leniwe wydawanie dma-bufów,
-  rezerwa GTT dla buforów bez miejsca w VRAM;
+  powiadomienia kolejki mostu prosto do pośrednika, rezerwa GTT dla buforów bez miejsca w VRAM;
 - filmy kartą na nowszych kartach Intela (i965 ich nie zna — iHD albo Vulkan Video w dekoderze filmów; ADR 0093 U2);
 - „opakowanie” (R100): lista numerów ioctl w seccomp zamiast całego typu DRM, limit czasu pracy karty na strefę,
   czyszczenie przestrzeni adresów po kontekście gościa (amdgpu), długi fuzzing.

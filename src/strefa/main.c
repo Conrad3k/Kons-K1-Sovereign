@@ -62,6 +62,7 @@ void koniec(const char *powod)
     if (__atomic_compare_exchange_n(&mz.powod, &nic, powod, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
         mz.koniec = 1;
     obudz();
+    powiadomienia_obudz();
 }
 
 /* The zone kernel from FD_JADRO into memory (the caller frees it). */
@@ -165,18 +166,30 @@ static int przygotuj(void)
     return kvm_procesory(&w);
 }
 
-/* Once a second (0.10.1 step 2, ADR 0044 T3): a new copy of the guest's statistics, and to nadzorca what K1 holds of
- * the guest's memory now (STREFA_PAMIEC) — the numbers nadzorca will share the computer's memory by (step 3). */
+/* After "zamknij": the guest gives its program 20 s (gosc/przegladarka.c), then syncs its disk (each piece through
+ * skarbiec) and ends; the VMM waits that long and more before it ends the machine itself. */
+#define ZAMKNIJ_S 40.0
+static double zamknij_do;
+
+static int strefa_cicha(void)
+{
+    return mz.tryb == 0 && zamknij_do == 0 && okno_zminimalizowane() && !balon_pracuje();
+}
+
+/* Once a second (or every 5 s while minimized and idle): a new copy of the guest's statistics, and to nadzorca what K1
+ * holds of the guest's memory now (STREFA_PAMIEC) — the numbers nadzorca will share the computer's memory by (step 3). */
 static void pamiec_krok(void)
 {
     static double t;
     struct balon_stan b;
     struct k1_komunikat k;
-    if (k1_teraz() - t < 1.0)
+    int cicho = strefa_cicha();
+    double co = cicho ? 5.0 : 1.0;
+    if (k1_teraz() - t < co)
         return;
     t = k1_teraz();
     zamek_wez("balon: krok");
-    balon_krok();
+    balon_krok(cicho ? 15.0 : 5.0);
     balon_stan(&b);
     vsock_liczniki();
     zamek_oddaj();
@@ -186,11 +199,6 @@ static void pamiec_krok(void)
     if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) != 0)
         mz.nieznane++;
 }
-
-/* After "zamknij": the guest gives its program 20 s (gosc/przegladarka.c), then syncs its disk (each piece through
- * skarbiec) and ends; the VMM waits that long and more before it ends the machine itself. */
-#define ZAMKNIJ_S 40.0
-static double zamknij_do;
 
 /* "close" from ekran (the user) or nadzorca (K1 powers off): the window goes now, nadzorca hears that the zone is
  * closing (gui: "zamyka się…"), the guest is asked to end. Once. */
@@ -214,8 +222,8 @@ static void petla(void)
     while (!mz.koniec) {
         struct pollfd p[3 + 2 + K1_STREFA_POLACZENIA_MAKS + K1_STREFA_UDP_MAKS] = { { mz.budzik, POLLIN, 0 }, { okno_fd(), POLLIN, 0 },
                                                                 { dzwiek_fd(), POLLIN, 0 } };
-        int czas = zamknij_do > 0 ? 500 : 1000, n;
-        if (okno_czas_ms() >= 0)
+        int czas = zamknij_do > 0 ? 500 : (strefa_cicha() ? 5000 : 1000), n;
+        if (okno_czas_ms() >= 0 && okno_czas_ms() < czas)
             czas = okno_czas_ms(); /* the start screen's bar moves */
         if (schowek_czeka_ms() >= 0 && schowek_czeka_ms() < czas)
             czas = schowek_czeka_ms(); /* 0.11.0 step 5: keys held for the clipboard go on time */

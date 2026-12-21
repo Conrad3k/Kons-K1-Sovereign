@@ -144,6 +144,8 @@ static void karta_amd(const struct karta_z *z, int32_t *obciazenie, uint64_t *ak
     char b[512];
     uint64_t proc;
     ssize_t n;
+    if (k1_karta_uspiona(z->fd))
+        return;
     if (liczba(z->sciezka, "device/gpu_busy_percent", &proc) == 0 && proc <= 100)
         *obciazenie = (int32_t)proc * 10;
     /* 0.25.6: gpu_busy_percent is the 3D part alone — a film decoded by the card (VCN) left it near 0 %. Where the

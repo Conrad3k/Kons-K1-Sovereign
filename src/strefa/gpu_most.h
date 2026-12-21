@@ -68,17 +68,23 @@ struct most_obraz {
     uint32_t res, szer, wys, krok, przes;
 };
 
+/* A command the reply of which waits for a fence of the card (SUBMIT_3D with VIRTIO_GPU_FLAG_FENCE). */
+struct most_czeka {
+    uint32_t gosc, pierscien;
+    uint64_t plot;
+};
+
 /* What the bridge needs from outside (each returns 0 or a K1_POSR_BLAD_*; MOST_PADL — the broker is gone). */
 #define MOST_PADL (-100)
 struct most_lacze {
     void *ja;
     uint8_t *okno;                                                           /* K1_POSR_OKNO bytes: the stream */
-    int (*prosby)(void *ja, uint32_t gosc, uint32_t dl);                     /* the stream in okno → POSR_PROSBY */
+    /* the stream in okno → POSR_PROSBY; when plot != NULL, its fence is coalesced into the same message */
+    int (*prosby)(void *ja, uint32_t gosc, uint32_t dl, const struct most_czeka *plot);
     int (*wspolna)(void *ja, uint32_t gosc, uint64_t rozmiar, int *fd);      /* a new shared memory → POSR_WSPOLNA */
     int (*blob)(void *ja, uint32_t gosc, uint32_t res, uint64_t blob, uint64_t rozmiar); /* POSR_BLOB */
     int (*bufor)(void *ja, uint32_t res, int *fd, uint32_t *mapa);           /* POSR_BUFOR → the dma-buf */
     void (*zwolnij)(void *ja, uint32_t res);                                 /* POSR_ZWOLNIJ */
-    void (*plot)(void *ja, uint32_t gosc, uint32_t pierscien, uint64_t nr);  /* POSR_PLOT */
     void (*gosc_koniec)(void *ja, uint32_t gosc);                            /* POSR_GOSC_KONIEC */
     void (*zamknij)(void *ja, int fd);                                       /* a descriptor of ours goes */
     int (*mapuj)(void *ja, uint32_t nr, uint64_t gpa, int fd, uint64_t rozmiar); /* 0, or -1: not mapped */
@@ -104,12 +110,6 @@ struct most_zasob {
     int fd;           /* MOST_WSPOLNA: the memfd (ours); MOST_BUFOR: its dma-buf once the guest showed it (0.10.11) */
     uint32_t nr;      /* mapped: the number of its mapping (0: not mapped) */
     uint64_t rozmiar, gpa;
-};
-
-/* A command the reply of which waits for a fence of the card (SUBMIT_3D with VIRTIO_GPU_FLAG_FENCE). */
-struct most_czeka {
-    uint32_t gosc, pierscien;
-    uint64_t plot;
 };
 
 struct most {

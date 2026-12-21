@@ -142,7 +142,16 @@ void dzwiek_wczytaj(void)
            k1_prz_nazwa(&zap.scena[K1_DZW_WYJSCIE_GLOSNIKI]), k1_prz_nazwa(&zap.scena[K1_DZW_WYJSCIE_SLUCHAWKI]));
 }
 
-/* Written ZAPISZ_PO_S after the last change (every loop of gui, at least once a second). */
+/* Written ZAPISZ_PO_S after the last change. */
+int dzwiek_czas_ms(double t)
+{
+    double zostalo;
+    if (zmiana_t <= 0 || skarb_fd < 0)
+        return -1;
+    zostalo = zmiana_t + ZAPISZ_PO_S - t;
+    return zostalo > 0 ? (int)(zostalo * 1000.0) + 1 : 0;
+}
+
 void dzwiek_okresowe(double t)
 {
     uint8_t buf[K1_DZW_ZAPIS_BAJTY];

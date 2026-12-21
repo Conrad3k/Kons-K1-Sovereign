@@ -347,9 +347,16 @@ void pokaz(void)
     {
         int tylny = 1 - s.przedni;
         struct drm_mode_crtc_page_flip pf;
+        if (warstwa_moze_bez_glownej() && s.buf[s.przedni].brud.n == 0 && !s.buf[s.przedni].ma_kursor &&
+            warstwa_wymiana(s.przedni, 1) == 0) {
+            pomiar_zapis(0);
+            s.flip_w_toku = 1;
+            pomiar_wymiana(0);
+            return;
+        }
         zapisz_klatke(&s.buf[tylny], NULL, NULL);
         pomiar_zapis(k1_pomiar_teraz_us() - t1);
-        if (warstwa_wymiana(tylny) == 0) { /* with the layers: one atomic commit, the same flip event */
+        if (warstwa_wymiana(tylny, 0) == 0) { /* with the layers: one atomic commit, the same flip event */
             s.flip_w_toku = 1;
             pomiar_wymiana(0);
             return;

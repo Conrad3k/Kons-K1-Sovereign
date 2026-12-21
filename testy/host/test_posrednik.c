@@ -407,6 +407,18 @@ static void t_obiekty(void)
     EXPECT(k1_posr_ob_moze(&t, 1, 7, 2ull << 30) == K1_POSR_BLAD_PAMIEC);
     t.limit = 0;
     EXPECT(k1_posr_ob_dodaj(&t, 1, 7, 0, 4096, 1) == K1_POSR_BLAD_KARTA); /* no handle */
+    /* 0.25.10: creator-file handle ownership (gdzie) survives przypnij and is returned on usun_czekajacy_w */
+    {
+        uint8_t gdzie = 99;
+        memset(&t, 0, sizeof t);
+        EXPECT(k1_posr_ob_dodaj_w(&t, 2, 1, 21, 4096, K1_POSR_MAPA_WC, K1_POSR_GOSCIE + 1) == K1_POSR_BLAD_KARTA);
+        EXPECT(k1_posr_ob_dodaj_w(&t, 2, 1, 21, 4096, K1_POSR_MAPA_WC, 2) == 0);
+        EXPECT(k1_posr_ob_dodaj_w(&t, 2, 2, 22, 4096, K1_POSR_MAPA_WC, 2) == 0);
+        EXPECT(k1_posr_ob_przypnij(&t, 2, 1, 5, 4096) == 0 && k1_posr_ob(&t, 5) != NULL &&
+               k1_posr_ob(&t, 5)->uchwyt == 21 && k1_posr_ob(&t, 5)->gdzie == 2);
+        EXPECT(k1_posr_ob_usun_czekajacy_w(&t, 2, &gdzie) == 22 && gdzie == 2);
+        EXPECT(k1_posr_ob_usun(&t, 5) == 21 && t.pamiec == 0);
+    }
     /* the waiting ones are limited (all guest contexts together) */
     memset(&t, 0, sizeof t);
     for (uint32_t i = 0; i < K1_POSR_CZEKAJACE_MAKS; i++)
@@ -432,6 +444,12 @@ static void t_komunikaty(void)
     EXPECT(!ok_k(K(K1_KOM_POSR_WSPOLNA, 1, 16000, 0, 0, 0, 0), DO));
     EXPECT(!ok_k(K(K1_KOM_POSR_WSPOLNA, 1, 2 << 20, 0, 0, 0, 0), DO));
     EXPECT(ok_k(K(K1_KOM_POSR_PROSBY, K1_POSR_GOSCIE, 24, 0, 0, 0, 0), DO));
+    EXPECT(ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 1, 77, 0, 0), DO)); /* coalesced fence: timeline 0 */
+    EXPECT(ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, K1_POSR_PIERSCIENIE, -1, -1, 0), DO)); /* timeline 64, 64-bit fence */
+    EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 0, 77, 0, 0), DO)); /* no fence: c..e must be 0 */
+    EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, -1, 77, 0, 0), DO));
+    EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, K1_POSR_PIERSCIENIE + 1, 77, 0, 0), DO));
+    EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 1, 77, 0, 1), DO)); /* e must be 0 */
     EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 0, 24, 0, 0, 0, 0), DO));
     EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 12, 0, 0, 0, 0), DO));
     EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 26, 0, 0, 0, 0), DO));

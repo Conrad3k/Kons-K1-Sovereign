@@ -283,34 +283,73 @@ static void start(void)
 }
 
 /* Rate-limited status line (never key codes): used by the tests as evidence. */
+static double kursor_t_log;
+static int32_t kursor_ost_x = -1, kursor_ost_y = -1;
+static int kursor_ost_w = -1;
+static unsigned long kursor_ost_odrzucone, kursor_ost_przewiniecia;
+
+static int kursor_zmieniony(void)
+{
+    return s.x != kursor_ost_x || s.y != kursor_ost_y || s.wcisniety != kursor_ost_w ||
+           s.odrzucone != kursor_ost_odrzucone || s.przewiniecia != kursor_ost_przewiniecia;
+}
+
+static int kursor_log_czas_ms(void)
+{
+    double zostalo;
+    if (s.flip_w_toku || s.zmiana || !kursor_zmieniony())
+        return -1;
+    zostalo = kursor_t_log + 0.5 - k1_teraz();
+    return zostalo > 0 ? (int)(zostalo * 1000.0) + 1 : 0;
+}
+
 static void loguj_kursor(void)
 {
-    static double t_log;
-    static int32_t ost_x = -1, ost_y = -1;
-    static int ost_w = -1;
-    static unsigned long ost_odrzucone, ost_przewiniecia;
     double t = k1_teraz();
     /* also when only the count of rejected input changed: the tests read it here (test-m1, "odrzucone 5)") — a valid
      * event among rejected ones may not move the cursor in time (0.8.1: CI run 44 missed the line) */
-    if (t - t_log >= 0.5 && (s.x != ost_x || s.y != ost_y || s.wcisniety != ost_w || s.odrzucone != ost_odrzucone ||
-                          s.przewiniecia != ost_przewiniecia) &&
-        !s.flip_w_toku && !s.zmiana) {
+    if (t - kursor_t_log >= 0.5 && kursor_zmieniony() && !s.flip_w_toku && !s.zmiana) {
         k1_log(TAG, "kursor %d,%d przycisk %s (zdarzenia: klawiatura %lu, mysz %lu, przewijanie %lu, odrzucone %lu)",
                (int)s.x, (int)s.y, s.wcisniety ? "wciśnięty" : "puszczony", s.klawisze, s.ruchy, s.przewiniecia,
                s.odrzucone);
-        ost_x = s.x;
-        ost_y = s.y;
-        ost_w = s.wcisniety;
-        ost_odrzucone = s.odrzucone;
-        ost_przewiniecia = s.przewiniecia;
-        t_log = t;
+        kursor_ost_x = s.x;
+        kursor_ost_y = s.y;
+        kursor_ost_w = s.wcisniety;
+        kursor_ost_odrzucone = s.odrzucone;
+        kursor_ost_przewiniecia = s.przewiniecia;
+        kursor_t_log = t;
     }
+}
+
+static void skroc(int *czekaj, int ms)
+{
+    if (ms >= 0 && (*czekaj < 0 || ms < *czekaj))
+        *czekaj = ms;
+}
+
+static int czas_czekania(void)
+{
+    int czekaj = -1;
+    /* Without page flip (simpledrm, ThinkPad X230) nothing paces us: at most 60 frames a second,
+     * otherwise every mouse event (125–1000 a second) would compose a frame. */
+    if (s.zmiana && s.brak_flip) {
+        double zostalo = s.ost_klatka + 1.0 / 60.0 - k1_teraz();
+        skroc(&czekaj, zostalo > 0 ? (int)(zostalo * 1000.0) + 1 : 0);
+    }
+    skroc(&czekaj, wylaczanie_czas_ms());  /* 0.10.7 step 6: the dots of the screen "Wyłączanie" move */
+    skroc(&czekaj, pelny_czas_ms());       /* 0.11.0 step 1: the pill over the full screen goes */
+    skroc(&czekaj, schowek_czas_ms());     /* step 5: "Wklejono z: …" on a zone's frame goes */
+    skroc(&czekaj, glosnosc_czas_ms());    /* 0.12.0 step 2: the pill of the volume goes */
+    skroc(&czekaj, strefy_kolor_czas_ms()); /* 0.20.0 (ADR 0086): a zone's bar samples or changes its colour */
+    skroc(&czekaj, kursor_log_czas_ms());
+    skroc(&czekaj, pomiar_czas_ms());
+    return czekaj;
 }
 
 int main(void)
 {
     struct pollfd pfd[3 + MAKS_KLIENTOW];
-    int czekaj, wyl_ms, i;
+    int i;
 
     k1_klatka_w_usludze(TAG);
     start();
@@ -325,29 +364,7 @@ int main(void)
         }
         pfd[2 + MAKS_KLIENTOW].fd = ustawienia_fd();
         pfd[2 + MAKS_KLIENTOW].events = POLLIN;
-        /* Without page flip (simpledrm, ThinkPad X230) nothing paces us: at most 60 frames a second,
-         * otherwise every mouse event (125–1000 a second) would compose a frame. */
-        czekaj = 250;
-        if (s.zmiana && s.brak_flip) {
-            double zostalo = s.ost_klatka + 1.0 / 60.0 - k1_teraz();
-            czekaj = zostalo > 0 ? (int)(zostalo * 1000.0) + 1 : 0;
-        }
-        wyl_ms = wylaczanie_czas_ms(); /* 0.10.7 step 6: the dots of the screen "Wyłączanie" move */
-        if (wyl_ms >= 0 && wyl_ms < czekaj)
-            czekaj = wyl_ms;
-        wyl_ms = pelny_czas_ms(); /* 0.11.0 step 1: the pill over the full screen goes */
-        if (wyl_ms >= 0 && wyl_ms < czekaj)
-            czekaj = wyl_ms;
-        wyl_ms = schowek_czas_ms(); /* step 5: "Wklejono z: …" on a zone's frame goes */
-        if (wyl_ms >= 0 && wyl_ms < czekaj)
-            czekaj = wyl_ms;
-        wyl_ms = glosnosc_czas_ms(); /* 0.12.0 step 2: the pill of the volume goes */
-        if (wyl_ms >= 0 && wyl_ms < czekaj)
-            czekaj = wyl_ms;
-        wyl_ms = strefy_kolor_czas_ms(); /* 0.20.0 (ADR 0086): a zone's bar samples or changes its colour */
-        if (wyl_ms >= 0 && wyl_ms < czekaj)
-            czekaj = wyl_ms;
-        if (poll(pfd, 3 + MAKS_KLIENTOW, czekaj) < 0 && errno != EINTR)
+        if (poll(pfd, 3 + MAKS_KLIENTOW, czas_czekania()) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll: %s", strerror(errno));
         if (pfd[2 + MAKS_KLIENTOW].fd >= 0 && pfd[2 + MAKS_KLIENTOW].revents)
             ustawienia_odbierz();

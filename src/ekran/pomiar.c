@@ -12,9 +12,20 @@
 static struct k1_pomiar skladanie, zapis, wymiana, czekanie, odczyt;
 static uint64_t wymiana_od;
 static unsigned long klatki, na_warstwie;
+static double pomiar_t;
+
+static int jest_okno_strefy(void)
+{
+    for (int i = 0; i < MAKS_POW; i++)
+        if (s.p[i].uzyta && okno_strefy(&s.p[i]))
+            return 1;
+    return 0;
+}
 
 void pomiar_skladanie(uint64_t us)
 {
+    if (klatki == 0)
+        pomiar_t = k1_teraz();
     k1_pomiar_dodaj(&skladanie, us);
     klatki++;
 }
@@ -43,17 +54,24 @@ void pomiar_wymiana(int koniec)
         k1_pomiar_dodaj(&wymiana, k1_pomiar_teraz_us() - wymiana_od), wymiana_od = 0;
 }
 
+int pomiar_czas_ms(void)
+{
+    double zostalo;
+    if (klatki == 0 || !jest_okno_strefy())
+        return -1;
+    zostalo = pomiar_t + POMIAR_ODSTEP - k1_teraz();
+    return zostalo > 0 ? (int)(zostalo * 1000.0) + 1 : 0;
+}
+
 void pomiar_loguj(void)
 {
-    static double t;
     char a[24], b[24], c[24], d[24], e[24];
-    int i, strefa = 0;
-    if (k1_teraz() - t < POMIAR_ODSTEP)
+    int strefa;
+    if (klatki == 0 || k1_teraz() - pomiar_t < POMIAR_ODSTEP)
         return;
-    t = k1_teraz();
-    for (i = 0; i < MAKS_POW; i++)
-        strefa |= s.p[i].uzyta && okno_strefy(&s.p[i]);
-    if (strefa && klatki > 0) {
+    pomiar_t = k1_teraz();
+    strefa = jest_okno_strefy();
+    if (strefa) {
         k1_pomiar_opis(&skladanie, a, sizeof a);
         k1_pomiar_opis(&zapis, b, sizeof b);
         k1_pomiar_opis(&wymiana, c, sizeof c);

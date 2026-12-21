@@ -270,7 +270,7 @@ static void komunikat(struct k1_komunikat *m)
 int main(void)
 {
     struct k1_komunikat m;
-    int32_t sek = -1;
+    int64_t ost_krok = -1;
 
     k1_klatka_w_usludze(TAG);
     k1_klient_start(&k, TAG);
@@ -283,9 +283,16 @@ int main(void)
         struct pollfd p[4] = { { k.fd, POLLIN, 0 }, { bat_kanal ? FD_BATERIA : -1, POLLIN, 0 }, { skarb_fd, POLLIN, 0 },
                                { dzwiek_fd(), POLLIN, 0 } }; /* 0.12.0 step 1: the sound service */
         struct timespec t;
-        int czekaj;
+        int64_t krok;
+        int czekaj, dz_ms;
         clock_gettime(CLOCK_REALTIME, &t);
-        czekaj = (int)(1000 - t.tv_nsec / 1000000) + 5;
+        if (k.ustawienia[K1_UST_SEKUNDY])
+            czekaj = (int)(1000 - t.tv_nsec / 1000000) + 5;
+        else
+            czekaj = (int)((60 - t.tv_sec % 60) * 1000 - t.tv_nsec / 1000000) + 5;
+        dz_ms = dzwiek_czas_ms(k1_teraz());
+        if (dz_ms >= 0 && dz_ms < czekaj)
+            czekaj = dz_ms;
         if (poll(p, 4, czekaj) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll: %s", strerror(errno));
         if (p[1].revents != 0)
@@ -297,9 +304,11 @@ int main(void)
         while (k1_odbierz(&k, wszystkie, 7, &m))
             komunikat(&m);
         clock_gettime(CLOCK_REALTIME, &t);
-        if ((int32_t)(t.tv_sec % (k.ustawienia[K1_UST_SEKUNDY] ? 1 : 60)) == 0 && sek != (int32_t)t.tv_sec) {
-            sek = (int32_t)t.tv_sec;
-            gora.brudna = 1;
+        krok = k.ustawienia[K1_UST_SEKUNDY] ? (int64_t)t.tv_sec : (int64_t)(t.tv_sec / 60);
+        if (krok != ost_krok) {
+            if (ost_krok >= 0)
+                gora.brudna = 1;
+            ost_krok = krok;
         }
         pobranie_okresowe();
         strefa_procesor_okresowe();

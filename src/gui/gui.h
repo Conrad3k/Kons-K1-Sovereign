@@ -130,6 +130,7 @@ void dzwiek_kanal_nowy(int fd); /* DZWIEK_KANAL from nadzorca (fd 5): the caller
 void dzwiek_odbierz(void);
 void dzwiek_wczytaj(void);      /* step 2 (D5): the remembered volume from skarbiec, at the start */
 void dzwiek_okresowe(double t); /* the remembered volume written a moment after its last change */
+int dzwiek_czas_ms(double t);   /* ms until pending volume save, -1 when nothing waits */
 int dzwiek_klawisz(const struct k1_komunikat *m); /* a volume key from ekran: 1 taken (D4: ekran's pill) */
 void dzwiek_na_pasku(struct k1_obraz *o, int32_t x, uint32_t krem);
 #define DZWIEK_OKIENKO_SZER 300

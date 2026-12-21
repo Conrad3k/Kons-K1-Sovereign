@@ -20,6 +20,7 @@ struct mmio_ops {
     uint32_t id;                   /* virtio device id (VIRTIO_ID_*) */
     uint64_t cechy;                /* the device's feature bits (VIRTIO_F_VERSION_1 is added by the transport) */
     int n_kolejek;
+    uint16_t kolejka_maks;         /* max QueueNum offered for queues (0: VQ_MAKS) */
     uint32_t rozmiar_konfig;       /* bytes of its configuration space */
     void (*konfig_czytaj)(struct mmio_urz *u, uint32_t od, uint8_t *dst, uint32_t n);
     int (*konfig_pisz)(struct mmio_urz *u, uint32_t od, const uint8_t *src, uint32_t n, const char **powod);

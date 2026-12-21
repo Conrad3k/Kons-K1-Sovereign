@@ -5,6 +5,37 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.25.10] BETA — 2026-12-21
+
+**Wydanie gałęzi Beta: niższy pobór mocy na pulpicie i w strefach oraz szybszy, płynniejszy tor akceleracji GPU (także domyślnie w Discordzie).**
+**Energia (#45):** jądro K1 przełącza procesor w tryb dynamicznego taktowania (`schedutil` / `powersave` — wcześniej przez błąd konfiguracji trzymało procesory stale w trybie `performance`) i włącza oszczędzanie energii łączy SATA (`LPM`). Nadzorca włącza usypianie nieaktywnych urządzeń PCI (dyski, sieć, dźwięk, kontrolery USB — bez kart graficznych i mostków) oraz przełącza preferencję energii procesora (EPP) na `balance_power` na baterii i `balance_performance` na zasilaczu. Zasoby nie budzą uśpionej drugiej karty graficznej co sekundę. Usunięto puste okresowe wybudzenia w nadzorcy, ekranie, pulpicie, VMM-ie stref i programie startowym stref (`gosc`), a zminimalizowane strefy odpytują balon rzadziej. **Akceleracja GPU:** zmaksymalizowane okno przeglądarki lub Discorda idzie w 100 % warstwą karty bez kopiowania dolnych wierszy przez procesor i bez zbędnego odświeżania płaszczyzny głównej, gdy pulpit się nie zmienia; próbkowanie koloru paska okna na karcie AMD używa ładowania strumieniowego. Pośrednik grafiki AMD nie eksportuje i nie importuje każdego nowego bufora dwa razy przez PRIME, sprawdzenie zawieszenia karty przy płotach nie wywołuje ioctl przy każdym pojedynczym płocie, płoty `SUBMIT_3D` jadą w jednym komunikacie `POSR_PROSBY`, kolejka sterująca `virtio-gpu` ma 512 miejsc (było 128), a kompozytor strefy odmierza klatki z dokładnością do mikrosekund (`ppoll`, bez drżenia 144 Hz). **Discord:** domyślnie włączona szybka grafika w wierszu `K1_STREFY`, żeby nie rysował procesorem (Chromium). Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian.
+
+Opis w K1: Niższy pobór mocy (taktowanie procesora, usypianie urządzeń PCI, mniej pustych wybudzeń, uśpiona druga karta nietknięta przez Zasoby) i szybsza, płynniejsza akceleracja GPU (bez kopiowania zmaksymalizowanych okien, szybszy most AMD, kolejka 512, równe tempo 144 Hz, szybka grafika w Discordzie).
+
+### Dodane
+- **Zarządzanie energią w nadzorcy** (`src/wspolne/k1_energia.{h,c}`, `src/nadzorca/energia.c`): przy starcie nadzorca ustawia `power/control = auto` dla bezpiecznej listy klas PCI (SATA, NVMe, sieci, dźwięku, kontrolerów USB, SMBus, I2C, SDHC — nigdy kart graficznych, mostków ani urządzeń HID) przez tymczasową odłączoną kopię montowania sysfs (`open_tree` + `mount_setattr`) oraz ustawia `scaling_governor = powersave` i dynamiczny `energy_performance_preference` (`balance_power` na baterii, `balance_performance` na zasilaczu) dla procesorów z aktywnym HWP / `amd-pstate-epp`. Test na hoście `test_energia`.
+- **Ochrona snu dGPU w Zasobach** (`k1_karta_uspiona` w `k1_karta_pomiar.{h,c}`, `src/nadzorca/karta_pomiar.c`): przed odczytem taktowania i obciążenia karty AMD nadzorca sprawdza `device/power/runtime_status` — uśpionej karty (`suspended`) nie budzi. Rozszerzony `test_karta_pomiar`.
+
+### Zmienione
+- **Konfiguracja jądra** (`jadro/k1.config`): `CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y`, `CONFIG_CPU_FREQ_GOV_POWERSAVE=y` (wcześniej `allnoconfig` wybierał `PERFORMANCE` jako domyślny) oraz `CONFIG_SATA_MOBILE_LPM_POLICY=3` (`med_power_with_dipm`). Bez `CONFIG_AMD_PMC` (wymaga `CONFIG_SUSPEND`, wyłączonego w K1) i bez osłabiania KSPP.
+- **Zerokopiowanie warstwy karty** (`src/ekran/warstwa.c`, `scena.c`, `strefy_kolor.c`): margines cienia dolnego paska (`K1_PANEL_MARGINES`) nie przycina już pasa warstwy zmaksymalizowanego okna strefy; przy czystej płaszczyźnie głównej ekran wykonuje atomową wymianę samej nakładki bez zapisu płaszczyzny głównej (`warstwa_moze_bez_glownej`, `warstwa_wymiana(..., 1)`); próbkowanie koloru paska ramki na buforach `amdgpu` używa ładowania strumieniowego (`odczyt_strumieniem`).
+- **Szybszy most GPU i kolejka 512** (`k1_posrednik.{h,c}`, `src/posrednik/{amd.c,main.c,prosby.c,plot.c}`, `k1_kom_posrednik.c`, `src/strefa/{virtq.{h,c},mmio.{h,c},gpu.c,gpu_most.{h,c},gpu_lacze.c}`):
+  - bufory AMD (`GEM_NEW`) zostają bezpośrednio w pliku karty kontekstu gościa (`o->gdzie = g`) bez podwójnego eksportu/importu PRIME — promocja do pliku domowego dopiero przy użyciu przez inny kontekst albo zamknięciu kontekstu twórcy;
+  - `rodzina->winny()` przy zwykłym zakończeniu płotu wywoływane najwyżej raz na sekundę na kontekst gościa (przy błędach płotu i w testach — natychmiast);
+  - płot `SUBMIT_3D` sklejony w polach `b, c, d` komunikatu `K1_KOM_POSR_PROSBY` (jedna wiadomość zamiast dwóch na każde zgłoszenie z płotem; samodzielny `K1_KOM_POSR_PLOT` zostaje zgodny);
+  - `virtio-gpu` oferuje kolejkę 512 miejsc (`VQ_GPU_MAKS`, przy zachowaniu limitu 128 deskryptorów w jednym łańcuchu i zwartym `struct czeka` w `gpu_lacze.c`).
+- **Tempo klatek kompozytora strefy** (`src/strefa/kompozytor/main.c`): odliczanie klatek w mikrosekundach (`KLATKA_US`, `ppoll`) zamiast zaokrąglenia do pełnych milisekund (eliminuje drżenie rytmu na 144 Hz).
+- **Discord** (`src/wspolne/k1_uslugi.h`): domyślna wartość `grafika = 1` w wierszu `DISCORD` (nowa instalacja uruchamia szybką grafikę od razu; wcześniej ręczne włączenie w Ustawieniach → Aplikacje).
+
+### Naprawione
+- **Puste wybudzenia w spoczynku (#45):**
+  - `nadzorca/main.c`: `czas_czekania()` wydłuża `poll` z 1 s do 10 s na cichym pulpicie (bez otwartych Ustawień, Zasobów i Instalatora);
+  - `ekran/main.c`, `pomiar.c`: `poll(..., -1)` zamiast budzenia co 250 ms, z dokładnym terminem logu kursora i pomiaru;
+  - `gui/main.c`, `dzwiek.c`: przy wyłączonych sekundach zegara sen do pełnej minuty zamiast co sekundę;
+  - `strefa/powiadomienia.c`, `gpu_lacze.c`: nieskończony `poll(..., -1)` zamiast wybudzeń co 1 s (w `powiadomienia.c` z osobnym `eventfd` końca);
+  - `strefa/main.c`, `balon.c`, `okno.c`: zminimalizowana i spokojna strefa budzi się co 5 s (statystyki balonu co 15 s) zamiast co 1 s;
+  - `strefa/gosc/sesja_petla.c`: `signalfd(SIGCHLD)` i zegar monotoniczny 5 s dla `pilnuj()` zamiast stałego 200 ms `poll` (koniec z wybudzeniami 5 Hz w spoczynku i skanami `/proc` w tempie 12–28 Hz przy 60–144 Hz).
+
 ## [0.25.8] — 2026-12-21
 
 **Przeniesienie z Bety (`0.25.5 BETA`–`0.25.7 BETA`): prawdziwe obciążenie karty w Zasobach, „Czym rysują sesje”, Aktualizacje bez widoku z pendrive'a, mniej wyścigów w dźwięku i szybkiej grafice, znak Firefoksa i dolny pasek bliżej krawędzi.**

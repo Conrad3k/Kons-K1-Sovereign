@@ -147,38 +147,39 @@ odczytu po do zapisu, skok indeksu, kolejka poza pamięcią albo niewyrównana, 
 ## Szybka grafika (0.10.9 krok 6, ADR 0049 pkt 4, 7; plan T12, S40–S47)
 Cała droga od Firefoksa do płaszczyzny ekranu, wybór karty, awarie i diagnostyka: `docs/komponenty/szybka-grafika.md`.
 Tu — strona VMM-a i gościa.
-Sesja z włączonym przełącznikiem „Szybka grafika” (Ustawienia → Przeglądarka; domyślnie tylko Ogólna — D5),
-na komputerze, którego karta oddziela pracę stref (pośrednik grafiki: „umie” — IdeaPad; X230 nie), dostaje od nadzorcy
-na **fd 10** kanał do swojego **pośrednika grafiki** (`docs/komponenty/posrednik.md`), a VMM pamięć większą
+Sesja z włączonym przełącznikiem „Szybka grafika” (Ustawienia → Przeglądarka / Ustawienia → Aplikacje; domyślnie
+Ogólna i Discord), na komputerze, którego karta oddziela pracę stref (pośrednik grafiki: „umie” — IdeaPad, Zephyrus; X230 nie),
+dostaje od nadzorcy na **fd 10** kanał do swojego **pośrednika grafiki** (`docs/komponenty/posrednik.md`), a VMM pamięć większą
 o `K1_POSR_PAMIEC` (bufory karty zmapowane w VMM-ie liczą się do jego klatki). Bez tego virtio-gpu zostaje 2D, a
-przeglądarka rysuje procesorem.
+program strefy rysuje procesorem.
 - **Start** (`gpu_lacze.c`): pierwsze słowo pośrednika (`POSR_UMIE`: rodzina karty, numer karty PCI, rewizja, wersja
-  sterownika; amdgpu — zaraz po nim `POSR_AMD` z `address32_hi`, 0.14.8, ADR 0079),
-  okno strumienia (memfd 1 MiB z pieczęciami) → `POSR_OKNO`; dopiero wtedy virtio-gpu ma cechy `VIRGL`, `RESOURCE_BLOB`,
-  `CONTEXT_INIT`, jeden zbiór możliwości (capset `DRM`, 592 bajty jak `virgl_renderer_capset_drm` Mesy zbudowanej z amdgpu: kontekst i915 z numerem
-  karty albo — od 0.14.8 — kontekst amdgpu z `address32_hi` i nazwą „AMD Radeon Graphics”, `most_amd`), obszar pamięci widocznej dla gościa (rejestry pamięci dzielonej virtio-mmio: 1 GiB od 32 GiB adresów
-  gościa) i linia poleceń gościa `k1.grafika=1`. Pośrednik mówi „nie” albo milczy 10 s → strefa rysuje procesorem.
+  sterownika; amdgpu — zaraz po nim `POSR_AMD` z `address32_hi`, ADR 0079), okno strumienia (memfd 1 MiB z pieczęciami) →
+  `POSR_OKNO`; dopiero wtedy virtio-gpu (kolejka 512 miejsc, `VQ_GPU_MAKS`, łańcuch nadal do 128 deskryptorów) ma cechy
+  `VIRGL`, `RESOURCE_BLOB`, `CONTEXT_INIT`, zbiór możliwości (capset `DRM`, 592 bajty jak `virgl_renderer_capset_drm` Mesy),
+  obszar pamięci widocznej dla gościa (5 GiB od 32 GiB adresów gościa lub nad pamięcią gościa) i linia poleceń gościa
+  `k1.grafika=1`. Pośrednik mówi „nie” albo milczy 10 s → strefa rysuje procesorem.
 - **Polecenia 3D** (`gpu_most.c`, czyste — `test_gpu_most`, `fuzz_gpu_most`): kontekst z capsetem `DRM` (każdy proces
-  strefy z otwartą kartą: najwyżej `K1_POSR_GOSCIE` = 8; kontekst bez capsetu — jądro gościa robi go każdemu, kto otworzy
+  strefy z otwartą kartą: najwyżej `K1_POSR_GOSCIE` = 16; kontekst bez capsetu — jądro gościa robi go każdemu, kto otworzy
   kartę — nic nie znaczy), zasoby blob tylko z pamięci karty (`HOST3D`, bez stron gościa, całe strony, ≤ 512 MiB; blob 0 =
   pamięć wspólna mostu tego kontekstu, 4 KiB…1 MiB — memfd VMM-a → `POSR_WSPOLNA`; inne → `POSR_BLOB`), mapowanie
   (`MAP_BLOB`: tylko zasób oznaczony do mapowania, całe strony, w obszarze, nigdy na innym mapowaniu; bufor karty jako
   dma-buf od pośrednika — `POSR_BUFOR` — zmapowany do odczytu i zapisu, **nigdy wykonywalnie**, w swoim miejscu obszaru,
-  który od 0.20.11 jest jedną rezerwą i jednym miejscem pamięci KVM — ADR 0088, `gpu_mapy.c`;
+  który jest jedną rezerwą i jednym miejscem pamięci KVM — ADR 0088, `gpu_mapy.c`;
   odpowiedź mówi, jak gość ma go mapować: z pamięcią podręczną albo write-combining), `SUBMIT_3D` (strumień ≤ 1 MiB,
-  wielokrotność 4 → okno → `POSR_PROSBY` z numerem kontekstu gościa; z płotem odpowiedź czeka na `POSR_PLOT_GOTOWY` —
-  virtio pozwala odpowiadać nie po kolei), `UNMAP`, `UNREF` (`POSR_ZWOLNIJ`), koniec kontekstu (`POSR_GOSC_KONIEC`).
-  Polecenia 3D virgl, EDID — błąd. **`SET_SCANOUT_BLOB`** (0.10.11 krok 2, ADR 0051): bufor karty jako wyświetlacz gościa —
+  wielokrotność 4 → okno → `POSR_PROSBY` z numerem kontekstu gościa i sklejonym płotem w polach `b, c, d`; z płotem
+  odpowiedź czeka na `POSR_PLOT_GOTOWY` — virtio pozwala odpowiadać nie po kolei), `UNMAP`, `UNREF` (`POSR_ZWOLNIJ`),
+  koniec kontekstu (`POSR_GOSC_KONIEC`).
+  Polecenia 3D virgl, EDID — błąd. **`SET_SCANOUT_BLOB`** (ADR 0051): bufor karty jako wyświetlacz gościa —
   sprawdzony pole po polu (bufor karty tej strefy, XRGB8888/ARGB8888, jedna płaszczyzna, cały obraz, wiersz i początek
   w buforze, nie większy niż okno), jego dma-buf wzięty raz od pośrednika; okno (`okno_bufor.c`) nic nie kopiuje — daje go
-  ekranowi (`STREFA_BUFOR` raz, `STREFA_OBRAZ` co klatkę, numery 1…`K1_STREFA_BUFORY` (6 od 0.16.5; było 4) dla ostatnio pokazanych buforów; `RESOURCE_FLUSH`
-  pokazanego bufora = nowa klatka). `SET_SCANOUT` zasobu 2D wraca do kopii (droga 2D).
+  ekranowi (`STREFA_BUFOR` raz, `STREFA_OBRAZ` co klatkę, numery 1…`K1_STREFA_BUFORY` = 6 dla ostatnio pokazanych buforów;
+  `RESOURCE_FLUSH` pokazanego bufora = nowa klatka). `SET_SCANOUT` zasobu 2D wraca do kopii (droga 2D).
 - **Wątek mostu**: kolejkę sterującą virtio-gpu obsługuje wtedy osobny wątek (pośrednik odpowiada w milisekundach,
-  płot czeka na kartę) — wątek procesora tylko go budzi; polecenia 2D wykonuje pod zamkiem VMM-a, 3D bez niego.
-  Pełne gniazdo do pośrednika (0.16.5, `do_posrednika`) to nie koniec pośrednika: wątek czeka na miejsce do 10 s
-  i w tym czasie czyta pośrednika (odpowiedzi płotów od razu do gościa). Miejsca pamięci KVM i okno — `gpu_mapy.c`.
+  płot czeka na kartę; `poll(..., -1)` bez pustych wybudzeń) — wątek procesora tylko go budzi; polecenia 2D wykonuje pod
+  zamkiem VMM-a, 3D bez niego. Pełne gniazdo do pośrednika (`do_posrednika`) to nie koniec pośrednika: wątek czeka na miejsce
+  do 10 s i w tym czasie czyta pośrednika (odpowiedzi płotów od razu do gościa). Miejsca pamięci KVM i okno — `gpu_mapy.c`.
 - **Koniec pośrednika** (awaria, zawieszenie karty — T15): każde polecenie 3D dostaje błąd, czekające płoty od razu
-  „gotowe”, mapowania zostają (trzymają swoje bufory) — Mesa w strefie dostaje błędy, Firefox rysuje dalej procesorem,
+  „gotowe”, mapowania zostają (trzymają swoje bufory) — Mesa w strefie dostaje błędy, program strefy rysuje dalej procesorem,
   strefa i K1 żyją. Licznik w logu na końcu: „szybka grafika: polecenia 3D …, płoty …, mapowania …, czekania na miejsce w kanale …”.
 - **W strefie**: nasza Mesa (`scripts/zbuduj-mese.sh`, ADR 0049 pkt 7 — iris z `intel-virtio-experimental`, od 0.14.8
   radeonsi z `amdgpu-virtio` — ADR 0079; bez LLVM),
