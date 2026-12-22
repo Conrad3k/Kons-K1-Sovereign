@@ -435,7 +435,7 @@ QEMU podaje w EDID ok. 100 ppi, więc w testach automat daje 100 %; inną skalę
   artefakt z logami). **Wzorce zmieniasz tylko po „OK” właściciela** na obrazy „przed / po” (pokaż właścicielowi: `SendUserFile` / artefakt), skryptem
   `scripts/przyjmij-wzorce.sh`, osobnym commitem. Zmienne miejsca (czas, liczby, wersja) — `K1_EL_ZMIENNE` w programie.
 - **Bez stałych pauz:** `Maszyna.czekaj`/`czekaj_na` na log, `klik` czeka na potwierdzenie ekranu, `przeciagnij`
-  (wciśnięcie, kilka ruchów, puszczenie), `klik_z("ctrl", x, y)` (QEMU `sendkey ctrl 1500` + klik), `klawisze(("alt", 1), ("tab", 1), …)` (klawisze po kolei przez QMP — `sendkey` nie przytrzyma Alt przy kilku Tab),
+  (wciśnięcie, kilka ruchów, puszczenie), `klik_z("ctrl", x, y)` (klawisz najpierw, potem ruch i klik), `klawisze(("alt", 1), ("tab", 1), …)` (klawisze po kolei przez QMP — `sendkey` nie przytrzyma Alt przy kilku Tab),
   `zrzut(nazwa, gdy=…)` na stan ekranu, `cisza(wzór, s)` na „nic się nie dzieje”. Żadnego `time.sleep`.
 - Ekran loguje kursor i lewy przycisk najwyżej 2×/s: podwójne kliknięcie — `Maszyna.dwuklik` (oba kliknięcia
   jednym poleceniem monitora), prawy przycisk — `prawy_klik` (potem czekaj na „menu kontekstowe”).

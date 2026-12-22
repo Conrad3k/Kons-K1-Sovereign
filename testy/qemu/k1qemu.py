@@ -342,12 +342,15 @@ class Maszyna:
         return trafil
 
     def klik_z(self, klawisz, x, y):
-        """A click with a key held (\"ctrl\", \"shift\"): QEMU's sendkey with a hold time presses the key now and
-        lets it go 1.5 s later — the click in between, in one batch of monitor commands."""
+        """A click with a key held ("ctrl", "shift"): the key goes down on its own, and the pointer moves to its place only
+        then, so K1 has the key before the click. (Both in one batch: QEMU's PS/2 gave the click first — 0.28.0, test-m4.)"""
+        self.idz(x + 4, y)
+        self.klawisze((klawisz, 1))
         trafil = self.idz(x, y)
         n = self.ile(PRZYCISK + "puszczony")
-        self.monitor(f"sendkey {klawisz} 1500", "mouse_button 1", "mouse_button 0")
+        self.monitor("mouse_button 1", "mouse_button 0")
         self.czekaj(PRZYCISK + "puszczony", od=n, czas=10)
+        self.klawisze((klawisz, 0))
         return trafil
 
     def pisz(self, *klawisze):
