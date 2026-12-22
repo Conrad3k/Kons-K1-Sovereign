@@ -233,6 +233,7 @@ static void tryb_jednorazowy(int t)
     if (t == TRYB_DYSK) { /* the test zone: the counter on its disk, then the end */
         if (dysk_montuj("/dane", 0) == 0) {
             dysk_licznik("/dane");
+            dysk_proba_zwalniania("/dane");
             dysk_odmontuj("/dane");
         }
         wylacz();

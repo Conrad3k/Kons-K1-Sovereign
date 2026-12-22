@@ -42,8 +42,17 @@ static int oproznij(void *ctx)
     return wynik;
 }
 
-static const struct blk_dysk rw = { "k1-test-dysk", SEKTORY, czytaj, pisz, oproznij, dysk };
-static const struct blk_dysk ro = { "k1-test-dysk-o-dlugiej-nazwie", SEKTORY, czytaj, NULL, NULL, dysk };
+static uint64_t zwolnione; /* sectors freed so far */
+
+static int zwolnij(void *ctx, uint64_t sektor, uint64_t n)
+{
+    EXPECT(ctx == dysk && sektor <= SEKTORY && n <= SEKTORY - sektor);
+    zwolnione += n;
+    return wynik;
+}
+
+static const struct blk_dysk rw = { "k1-test-dysk", SEKTORY, czytaj, pisz, oproznij, zwolnij, dysk };
+static const struct blk_dysk ro = { "k1-test-dysk-o-dlugiej-nazwie", SEKTORY, czytaj, NULL, NULL, NULL, dysk };
 
 static void dodaj(struct vq_lancuch *l, uint8_t *p, uint32_t dl, int zapis)
 {
@@ -163,9 +172,45 @@ static void t_wrogie(void)
     EXPECT(zrob(&rw, &l, &n, &p) == -1 && strstr(p, "dłuższy niż limit") != NULL);
 }
 
+/* DISCARD (0.27.0, ADR 0099): `n` ranges as the driver writes them. */
+static int zwolnij_zakresy(const struct blk_dysk *d, const struct virtio_blk_discard_write_zeroes *z, uint32_t bajty)
+{
+    struct vq_lancuch l = prosba(VIRTIO_BLK_T_DISCARD, 0, bajty, 0);
+    const char *p;
+    uint32_t n = 0;
+    int s;
+    memcpy(dane, z, bajty);
+    s = zrob(d, &l, &n, &p);
+    EXPECT(n == 1);
+    return s;
+}
+
+static void t_zwalnianie(void)
+{
+    struct virtio_blk_discard_write_zeroes z[BLK_ZWOLNIENIA + 1] = { { 8, 16, 0 }, { SEKTORY, 0, 0 }, { 0, SEKTORY, 0 } };
+    EXPECT(zwolnij_zakresy(&rw, z, sizeof z[0]) == VIRTIO_BLK_S_OK && zwolnione == 16);
+    EXPECT(zwolnij_zakresy(&rw, z, 3 * sizeof z[0]) == VIRTIO_BLK_S_OK && zwolnione == 32 + SEKTORY);
+    zwolnione = 0;
+    EXPECT(zwolnij_zakresy(&ro, z, sizeof z[0]) == VIRTIO_BLK_S_UNSUPP); /* a disk that does not offer it */
+    /* no range, a part of one, too many: an error, nothing done */
+    EXPECT(zwolnij_zakresy(&rw, z, 0) == VIRTIO_BLK_S_IOERR && zwolnij_zakresy(&rw, z, 24) == VIRTIO_BLK_S_IOERR);
+    EXPECT(zwolnij_zakresy(&rw, z, sizeof z) == VIRTIO_BLK_S_IOERR && zwolnione == 0);
+    /* the second range outside the disk: the first is not done either */
+    z[1] = (struct virtio_blk_discard_write_zeroes){ SEKTORY - 1, 2, 0 };
+    EXPECT(zwolnij_zakresy(&rw, z, 2 * sizeof z[0]) == VIRTIO_BLK_S_IOERR);
+    z[1] = (struct virtio_blk_discard_write_zeroes){ UINT64_MAX, UINT32_MAX, 0 };
+    EXPECT(zwolnij_zakresy(&rw, z, 2 * sizeof z[0]) == VIRTIO_BLK_S_IOERR);
+    z[1] = (struct virtio_blk_discard_write_zeroes){ 0, 8, 1 }; /* a flag: unsupported, also only in the second */
+    EXPECT(zwolnij_zakresy(&rw, z, 2 * sizeof z[0]) == VIRTIO_BLK_S_UNSUPP && zwolnione == 0);
+    wynik = BLK_BLAD; /* the disk failed */
+    EXPECT(zwolnij_zakresy(&rw, z, sizeof z[0]) == VIRTIO_BLK_S_IOERR);
+    wynik = 0;
+}
+
 int main(void)
 {
     t_dobre();
+    t_zwalnianie();
     t_zle();
     t_wrogie();
     return K1_TEST_KONIEC("test_blk");

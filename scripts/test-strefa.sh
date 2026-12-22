@@ -609,8 +609,12 @@ sprawdz("„Wyczyść dane sesji”: skarbiec usuwa kawałki dysku strefy, nast�
         czekaj(r"K1-NADZORCA: strefa 1: dane sesji usunięte \(\d+ kawałków\)", czas=60) and
         czekaj(r"K1-TEST: strefy: strefa skończyła się \(tryb 5\)", od=1, czas=300) and liczniki()[2:3] == [1],
         str(liczniki()))
-z = re.findall(r"K1-STREFA: dysk strefy: kawałki wczytane (\d+), zapisane (\d+), błędy (\d+)", q.tekst())
+z = re.findall(r"K1-STREFA: dysk strefy: kawałki wczytane (\d+), zapisane (\d+), zwolnione \d+, błędy (\d+)", q.tekst())
 print(f"  [info]  dysk strefy na końcu każdego uruchomienia (wczytane, zapisane, błędy): {z}", flush=True)
+zwolnione = [int(m) for m in re.findall(r"dysk strefy: kawałki wczytane \d+, zapisane \d+, zwolnione (\d+)", q.tekst())]
+sprawdz("ZWALNIANIE MIEJSCA (ADR 0099): plik 8 MiB zapisany i usunięty w strefie — jego kawałki wracają do skarbca",
+        "K1-GOSC: dysk: zapisane i usunięte 8 MiB, wolne miejsce oddane: tak" in q.tekst() and max(zwolnione, default=0) >= 100,
+        str(zwolnione))
 sprawdz("dysk strefy bez błędów zapisu i odczytu", z and all(b == "0" for _, _, b in z), str(z))
 # 0.10.9 step 6: fast graphics — the test zone's VMM gets a graphics broker with the test engine (QEMU has no Intel
 # card); the guest speaks to it as Mesa's iris with intel-virtio does (gosc/grafika.c)
@@ -809,7 +813,7 @@ ost = czekaj(r"K1-TEST: strefy: strefa próbna uruchomiona \(tryb 0\)", od=1, cz
 t_ = q.tekst()
 n_g = len(re.findall(GOTOWA, t_[:t_.rfind("strefa próbna uruchomiona (tryb 0)")]))
 sprawdz("WYŁĄCZANIE: strefa (tryb 0, pamięta) działa, gdy K1 się wyłącza", ost and czekaj(GOTOWA, od=n_g, czas=240))
-KAWALKI = r"K1-STREFA: dysk strefy: kawałki wczytane \d+, zapisane [1-9]\d*, błędy 0"
+KAWALKI = r"K1-STREFA: dysk strefy: kawałki wczytane \d+, zapisane [1-9]\d*, zwolnione \d+, błędy 0"
 n_kaw = q.ile(KAWALKI)
 m = czekaj(r"K1-GUI: (?:pasek zmieniony|pulpit gotowy): Start (\d+),(\d+)", czas=10)
 nm = q.ile(r"menu Start otwarte")

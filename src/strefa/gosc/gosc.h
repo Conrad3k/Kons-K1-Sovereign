@@ -97,6 +97,9 @@ int dysk_montuj(const char *gdzie, int wykonywalny); /* 0: mounted (wykonywalny:
                                         * forgets) or it failed (logged) */
 void dysk_odmontuj(const char *gdzie);  /* synced and unmounted */
 int dysk_licznik(const char *gdzie);    /* the test zone: the counter of starts on the disk, +1; logged */
+#define DYSK_ZWALNIAJ_S 90             /* the first time the free space goes back to K1 after the start */
+void dysk_zwalniaj(const char *gdzie); /* a session: the space of deleted files back to K1-DANE (FITRIM), in a process */
+void dysk_proba_zwalniania(const char *gdzie); /* the test zone: a big file written, deleted, its space given back */
 void dysk_zamkniecie(const char *gdzie); /* the test zone, when it closes: "zamkniecie" on the disk, synced; logged */
 
 /* zlosliwy.c — hostile modes (k1.tryb=1..4, 6..8, the test image only); TRYB_DYSK (5): an honest guest that counts its

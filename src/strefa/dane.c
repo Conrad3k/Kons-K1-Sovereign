@@ -17,6 +17,7 @@
 
 #include <linux/virtio_blk.h>
 #include <linux/virtio_ids.h>
+#include <linux/virtio_ring.h>
 
 #include "blk_prosba.h"
 #include "dysk.h"
@@ -100,7 +101,7 @@ static int wczytaj(void *ctx, uint32_t nr, uint8_t *buf)
     }
     if (wynik != K1_SKARB_BRAK) /* a locked or failing vault: never the empty disk instead of the data */
         return -1;
-    return pread(FD_WZOR, buf, DYSK_KAWALEK, (off_t)nr * DYSK_KAWALEK) == (ssize_t)DYSK_KAWALEK ? 0 : -1;
+    return pread(FD_WZOR, buf, DYSK_KAWALEK, (off_t)nr * DYSK_KAWALEK) == (ssize_t)DYSK_KAWALEK ? 1 : -1;
 }
 
 /* All the pieces go at once (skarbiec commits what waits in our channel together), then their answers in any order. */
@@ -130,6 +131,34 @@ static void zapisz(void *ctx, struct dysk_zapis *z, int n)
     }
 }
 
+/* ADR 0099: the pieces the guest freed — deleted in skarbiec, together as the writes; one it does not have is as good. */
+static int usun(void *ctx, const uint32_t *nr, int n)
+{
+    int ile = 0, wynik = 0;
+    (void)ctx;
+    for (int i = 0; i < n; i++) {
+        struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SKARB_USUN, K1_OB_DYSK + nr[i], 0, 0, 0, 0, 0);
+        if (k1_kanal_wyslij(FD_SKARB, &k, sizeof k, -1) == 0)
+            ile++;
+        else
+            wynik = -1;
+    }
+    while (ile > 0) {
+        uint32_t id = 0;
+        int fd = -1, w = -1;
+        if (odpowiedz(K1_KOM_SKARB_USUN, &id, &fd, &w) != 0)
+            return -1;
+        for (int i = 0; i < n; i++)
+            if (id == K1_OB_DYSK + nr[i]) {
+                ile--;
+                if (w != 0 && w != K1_SKARB_BRAK)
+                    wynik = -1;
+                break;
+            }
+    }
+    return wynik;
+}
+
 /* ---- the requests ---- */
 
 static int d_czytaj(void *ctx, const struct vq_lancuch *l, uint64_t sektor, uint64_t dl, const char **powod)
@@ -156,11 +185,17 @@ static int d_oproznij(void *ctx) /* what the guest wrote so far is in skarbiec b
     return !dn.jest || dysk_oproznij(&dn.d) == 0 ? 0 : BLK_BLAD;
 }
 
+static int d_zwolnij(void *ctx, uint64_t sektor, uint64_t n)
+{
+    (void)ctx;
+    return !dn.jest || dysk_zwolnij(&dn.d, sektor, n) == 0 ? 0 : BLK_BLAD;
+}
+
 /* The chains the guest made available, done; 0, or -1 when the machine must end. */
 static int obsluz(void)
 {
     const struct blk_dysk b = { .id = "k1-strefa-dane", .sektory = dn.jest ? dn.d.sektory : 0, .czytaj = d_czytaj,
-                                .pisz = d_pisz, .oproznij = d_oproznij };
+                                .pisz = d_pisz, .oproznij = d_oproznij, .zwolnij = d_zwolnij };
     uint32_t zapisane[VQ_MAKS];
     const char *powod = NULL;
     unsigned gen;
@@ -220,6 +255,13 @@ static int powiadom(struct mmio_urz *u, int k, const char **powod)
     return 0;
 }
 
+static int budzik(const struct mmio_urz *u, int k)
+{
+    (void)u;
+    (void)k;
+    return dn.budzik;
+}
+
 static void reset(struct mmio_urz *u)
 {
     dn.u = u;
@@ -233,22 +275,28 @@ static void konfig(struct mmio_urz *u, uint32_t od, uint8_t *dst, uint32_t n)
     memset(&c, 0, sizeof c);
     c.capacity = dn.jest ? dn.d.sektory : 0;
     c.seg_max = VQ_MAKS - 2;
+    /* DISCARD: whole pieces; 128 of them at most in a range, so a read never waits long for the deleting */
+    c.max_discard_sectors = 128u * (DYSK_KAWALEK / DYSK_SEKTOR);
+    c.max_discard_seg = BLK_ZWOLNIENIA;
+    c.discard_sector_alignment = DYSK_KAWALEK / DYSK_SEKTOR;
     memcpy(dst, (const uint8_t *)&c + od, n);
 }
 
 const struct mmio_ops dane_ops = {
     .id = VIRTIO_ID_BLOCK,
-    .cechy = (1ull << VIRTIO_BLK_F_SEG_MAX) | (1ull << VIRTIO_BLK_F_FLUSH),
+    .cechy = (1ull << VIRTIO_BLK_F_SEG_MAX) | (1ull << VIRTIO_BLK_F_FLUSH) | (1ull << VIRTIO_BLK_F_DISCARD) |
+             (1ull << VIRTIO_RING_F_INDIRECT_DESC),
     .n_kolejek = 1,
     .rozmiar_konfig = sizeof(struct virtio_blk_config),
     .konfig_czytaj = konfig,
     .powiadom = powiadom,
+    .budzik = budzik,
     .reset = reset,
 };
 
 int dane_start(void)
 {
-    struct dysk_zrodlo z = { NULL, wczytaj, zapisz };
+    struct dysk_zrodlo z = { NULL, wczytaj, zapisz, usun };
     off_t rozmiar = lseek(FD_WZOR, 0, SEEK_END);
     int jest = fcntl(FD_SKARB, F_GETFD) >= 0 && rozmiar >= (off_t)DYSK_KAWALEK;
     dn.budzik = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
@@ -277,6 +325,6 @@ void dane_koniec(void)
     dn.do_kiedy = k1_teraz() + KONIEC_S;
     if (brudne > 0)
         r = dysk_oproznij(&dn.d);
-    k1_log(TAG, "dysk strefy: kawałki wczytane %lu, zapisane %lu, błędy %lu; na końcu do zapisu %d%s", dn.d.wczytane,
-           dn.d.zapisane, dn.d.bledy, brudne, r == 0 ? "" : " — nie wszystkie zapisane");
+    k1_log(TAG, "dysk strefy: kawałki wczytane %lu, zapisane %lu, zwolnione %lu, błędy %lu; na końcu do zapisu %d%s",
+           dn.d.wczytane, dn.d.zapisane, dn.d.zwolnione, dn.d.bledy, brudne, r == 0 ? "" : " — nie wszystkie zapisane");
 }

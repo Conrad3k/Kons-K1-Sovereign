@@ -7,23 +7,26 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.26.0 BETA — dźwięk po każdym starcie, Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki.
-Główna: 0.25.11. Co było wcześniej — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.26.0 BETA i zaległe punkty 0.25.5–0.25.12 BETA.
+Stan: 0.27.0 BETA — wydajność: szybsze strefy i szybka grafika, szybszy skarbiec, pierwszeństwo obrazu i dźwięku, nowe opcje jądra.
+Główna: 0.26.1. Co było wcześniej — CHANGELOG.md.
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.27.0 BETA; co wyjdzie źle — zgłoszenie.
 Data: 2026-12-22.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.26.0 BETA: fundamenty — Sklep na nowe aplikacje, szybszy dysk stref, mniej ryzyk; dźwięk po starcie
--------------------------------------------------------------------------------------------------------------------
+1. TERAZ — 0.27.0 BETA: wydajność stref, szybkiej grafiki, skarbca i jądra (docs/PLAN-0.27.0.txt)
+-------------------------------------------------------------------------------------------------
+    [ ] 0.27.0 BETA (prośba właściciela 2026-12-22, ADR 0099) [w toku: Claude, gałąź claude/practical-brown-i1grnv]
+        Kroki — w planie.
+    [x] 0.26.1 (2026-12-22, przeniesienie 0.26.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.26.0 BETA (2026-12-22, prośby właściciela, ADR 0097 i 0098, PR #131). Plan zamknięty — w historii git; co
         weszło — CHANGELOG.md.
-    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej i wybór następnego tematu
+    [!] wybór następnego tematu (propozycja: pierwsza aplikacja z pakietów Debiana, punkt 5)
 
 Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
     [~] #127 dźwięk na IdeaPadzie, #123 sieć i druga karta po Windowsie, #45 pobór mocy z otwartą strefą — poprawki są
-        w 0.25.10 i 0.25.12 BETA; zamyka je wynik testu na sprzęcie (punkt 4)
+        w Głównej (0.25.11 i 0.26.1); zamyka je słowo właściciela po sprawdzeniu na laptopach (punkt 4)
     [ ] #113 płynne przejście z ekranu hasła do pulpitu, #114 okno na start z pendrive'a — wygląd, więc najpierw szkice
         dla właściciela
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
@@ -52,9 +55,13 @@ Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
              „rysuje procesorem” — w Głównej 0.25.4; 0.25.5–0.25.7 BETA — obciążenie karty, „Czym rysują sesje”,
              Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice, znak Firefoksa, pasek — w Głównej 0.25.8;
              0.25.10 BETA — pobór mocy (#45) i wydajność akceleracji GPU — w Głównej 0.25.11; 0.25.12 BETA — plany
-             zasilania i stan kart graficznych (ADR 0096)
+             zasilania i stan kart graficznych (ADR 0096) — w Głównej 0.26.1
     0.26     Fundamenty: Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki programów z kartą, porządek
-             w dokumentach, start bez wyścigów (prośby właściciela 2026-12-22; ADR 0097, 0098) — 0.26.0 BETA
+             w dokumentach, start bez wyścigów (prośby właściciela 2026-12-22; ADR 0097, 0098) — 0.26.0 BETA, w Głównej
+             0.26.1
+    0.27     Wydajność: strefy bez zbędnych wyjść z maszyny, potok próśb do karty, szybszy szyfr skarbca, pierwszeństwo
+             procesora, opcje jądra, zwalnianie miejsca po usuniętych plikach sesji (prośba właściciela 2026-12-22; ADR 0099)
+             — 0.27.0 BETA
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -101,9 +108,7 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)
-    [ ] pierścień w pamięci wspólnej zamiast komunikatów między VMM-em a pośrednikiem grafiki (mniej przełączeń procesora)
-    [ ] zwalnianie miejsca w dysku sesji, gdy strefa usuwa pliki (TRIM; RYZYKA R87); katalog Sklepu ponad 32 wpisy (nowy
-        format — ADR 0090 Z1)
+    [ ] katalog Sklepu ponad 32 wpisy (nowy format — ADR 0090 Z1)
     [ ] wspólna strefa na drobne, zaufane aplikacje (przełącznik osobna / wspólna; przeglądarka zawsze osobna; ADR 0024);
         przypomnienie przy wysyłaniu pliku z internetu do wspólnej strefy
     [ ] Przeglądarka K1: okno, karty i pasek adresu jako aplikacja K1, silnik (kierunek: WPE WebKit) w strefie (ADR 0025)
@@ -112,7 +117,8 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
         strefy (RYZYKA R114); procesor dekodera filmów doliczony do sesji w Zasobach
     [ ] szybka grafika dalej (ADR 0080, 0088 — po pomiarach na sprzęcie, przebudowa z ADR): karta osobna dla stref przez
         PRIME (pełna moc RX 6700S, wybór karty w Ustawieniach); bufory kafelkowe i DCC; test mostu amdgpu z prawdziwą
-        Mesą; pierścień w pamięci wspólnej zamiast komunikatów między VMM-em a pośrednikiem (O5); rezerwa GTT dla
+        Mesą; pierścień w pamięci wspólnej zamiast komunikatów między VMM-em a pośrednikiem (O5; po pomiarze potoku próśb na
+        sprzęcie, ADR 0099); rezerwa GTT dla
         buforów bez miejsca w VRAM; pomijanie kopii tapety; osobny wątek dekodera filmów (G6); przełącznik „Ramka
         w kolorze aplikacji” w Ustawieniach → Wygląd — jeśli właściciel zechce wybór
     [ ] okno wyboru pliku K1 dla „Prześlij plik” na stronie (portal = D-Bus w strefie; ADR 0052 p. 14)
@@ -174,7 +180,23 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 -----------------------------------------------------------------------------------------------------------
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
-przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty.
+przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0 BETA
+do Głównej właściciel potwierdził: „wszystko sprawdzone” (2026-12-22); punkty niżej zostają jako lista do porównań.
+
+0.27.0 BETA Wydajność stref, grafiki, skarbca i jądra — Zephyrus G14, IdeaPad 110-15ISK i X230 (porównanie z 0.26.1):
+  [ ] Każdy laptop: start, ekran, klawiatura, gładzik, trackpoint X230, dźwięk, Wi-Fi i kabel, pendrive — jak dotąd; wyłączenie
+      i ponowne uruchomienie bez zawieszenia. Jądro ma nowe opcje, więc to pierwszy punkt.
+  [ ] Zephyrus i IdeaPad z szybką grafiką: przewijanie długiej strony, YouTube 1080p60, mapa albo test WebGL — płynniej albo tak
+      samo, nigdy gorzej; Zasoby → „Czym rysują sesje” mówią, że kartą. Kilka kart z filmem i WebGL naraz przez 10 minut.
+  [ ] Płynność pod obciążeniem: strona licząca na wszystkich procesorach (np. test przeglądarki) w tle, a w tym czasie mysz,
+      pisanie w Notatkach i muzyka — bez zacięć i trzasków.
+  [ ] Ile sekund do okna Firefoksa przy pierwszym i drugim otwarciu sesji Ogólna; ile trwa instalacja Discorda ze Sklepu.
+  [ ] Zalogować się na stronie, zamknąć sesję, wyłączyć i włączyć komputer, otworzyć sesję — logowanie i zakładki są.
+  [ ] Pobrać w sesji duży plik (np. 500 MB), usunąć go, zostawić sesję otwartą ponad godzinę albo zamknąć ją i otworzyć na dwie
+      minuty: Ustawienia → Miejsce pokazują, że część „Strefy” zmalała.
+  [ ] Na baterii 10 minut na pulpicie i 10 minut z filmem: pobór mocy nie większy niż w 0.26.1.
+  [ ] Raport na pendrive po kilku minutach pracy: wiersze „koniec — … wyjścia”, „przerwania urządzeń” i „strumienie próśb
+      … (naraz do …)” (K1-STREFA) oraz „gotowy (…; szyfr: …)” (K1-SKARBIEC).
 
 0.26.0 BETA Dźwięk po starcie, Sklep, dysk sesji, klatki kart — X230, IdeaPad 110-15ISK i Zephyrus G14:
   [ ] Zephyrus: co najmniej pięć zimnych startów (wyłączyć, odczekać, włączyć), także po Windowsie — za każdym razem dźwięk od

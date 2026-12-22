@@ -146,6 +146,7 @@ Jedyny właściciel K1-DANE. Opis: `docs/komponenty/skarbiec.md`.
 |---|---|
 | `main.c` | pętla, klienci, obiekty aplikacji, zapisy paczkami |
 | `magazyn.c`, `naglowek.c`, `odcinki.c`, `spis.c` | format na dysku: funkcje publiczne i indeks; nagłówek i klucz; odcinki; spis obiektów (ADR 0036) |
+| `szyfr.c` | szyfr rekordów wektorowo (AVX2, SSE2), zgodny z Monocypherem (ADR 0099) |
 | `obiekty.c` | obiekty według właściciela i nazwy — na dysku albo w pamięci |
 | `haslo.c` | odblokowanie, zmiana hasła, limit prób |
 | `przerwy.c`, `miejsce.c` | porządkowanie w przerwach; ile jest miejsca i co je zajmuje |
@@ -185,7 +186,7 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 |---|---|
 | `main.c`, `stroz.c` | pętla i start; wątek, który zauważa, że główny stoi |
 | `kvm.c`, `start.c` | pamięć i procesory maszyny; start jądra strefy bez firmware |
-| `mmio.c`, `virtq.c`, `powiadomienia.c` | transport virtio-mmio i przerwania; kolejki; powiadomienia gościa bez wyjścia z KVM |
+| `mmio.c`, `virtq.c`, `powiadomienia.c` | transport virtio-mmio: cień rejestrów i przerwania; kolejki; powiadomienia gościa bez wyjścia z KVM |
 | `konsola.c`, `rng.c` | konsola gościa; losowość |
 | **Dyski** | |
 | `blk.c`, `blk_prosba.c` | obrazy tylko do odczytu, cztery wątki; sprawdzanie jednej prośby (czyste) |
@@ -195,7 +196,8 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 | `okno.c`, `okno_bufor.c`, `edid.c` | okno u ekranu; obraz z bufora karty; EDID gościa |
 | `wejscie.c`, `schowek.c` | klawiatura i wskaźnik; schowek |
 | `gpu.c`, `tlo.c` | virtio-gpu 2D; pamięć gościa pod obrazem |
-| `gpu_most.c`, `gpu_lacze.c`, `gpu_mapy.c` | szybka grafika: polecenia 3D (czyste), łącze z pośrednikiem, mapowania buforów |
+| `gpu_most.c`, `gpu_lacze.c`, `gpu_mapy.c` | szybka grafika: polecenia 3D (czyste), wątek mostu i odpowiedzi gościowi, mapowania buforów |
+| `gpu_kanal.c`, `gpu_potok.c` | kanał do pośrednika: prośby bez czekania na wynik, wyniki po kolei; miejsca strumieni w oknie (czyste) |
 | `gpu_filmy.c`, `filmy_lacze.c` | filmy kartą: kontekst filmów, łącze z dekoderem |
 | `rysowanie.c`, `pomiar.c` | czy sesja nie rysuje mimo wszystko procesorem (czyste); pomiary |
 | **Dźwięk, sieć, pliki** | |

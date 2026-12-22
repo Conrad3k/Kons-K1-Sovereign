@@ -42,6 +42,30 @@ static int zapis(const struct blk_dysk *d, const struct vq_lancuch *l, uint64_t 
     return w_dysku(d, sektor, dl) ? d->pisz(d->ctx, l, sektor, dl) : BLK_BLAD;
 }
 
+/* VIRTIO_BLK_T_DISCARD (section 5.2.6.2): its ranges, each whole inside the disk, checked before the first is done; a flag —
+ * none is defined for a discard — "unsupported", as the specification says. */
+static int zwolnij(const struct blk_dysk *d, const struct vq_lancuch *l, uint8_t *status)
+{
+    struct virtio_blk_discard_write_zeroes z[BLK_ZWOLNIENIA];
+    uint64_t dl = l->dl_odczyt - sizeof(struct naglowek), n = dl / sizeof z[0];
+    if (d->zwolnij == NULL) {
+        *status = VIRTIO_BLK_S_UNSUPP;
+        return 0;
+    }
+    if (n == 0 || n > BLK_ZWOLNIENIA || dl % sizeof z[0] != 0 || vq_czytaj(l, BLK_NAGLOWEK, z, dl) != dl)
+        return BLK_BLAD;
+    for (uint64_t i = 0; i < n; i++) {
+        if (z[i].flags != 0)
+            *status = VIRTIO_BLK_S_UNSUPP;
+        if (!w_dysku(d, z[i].sector, (uint64_t)z[i].num_sectors * BLK_SEKTOR))
+            return BLK_BLAD;
+    }
+    for (uint64_t i = 0; i < n && *status == VIRTIO_BLK_S_OK; i++)
+        if (d->zwolnij(d->ctx, z[i].sector, z[i].num_sectors) != 0)
+            return BLK_BLAD;
+    return 0;
+}
+
 int blk_prosba(const struct blk_dysk *d, const struct vq_lancuch *l, uint32_t *zapisane, const char **powod)
 {
     struct naglowek h;
@@ -62,6 +86,9 @@ int blk_prosba(const struct blk_dysk *d, const struct vq_lancuch *l, uint32_t *z
         break;
     case VIRTIO_BLK_T_FLUSH:
         w = d->oproznij != NULL ? d->oproznij(d->ctx) : 0;
+        break;
+    case VIRTIO_BLK_T_DISCARD:
+        w = zwolnij(d, l, &status);
         break;
     case VIRTIO_BLK_T_GET_ID: {
         char id[VIRTIO_BLK_ID_BYTES] = { 0 };

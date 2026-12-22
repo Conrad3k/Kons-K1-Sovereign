@@ -3,13 +3,14 @@
 | | |
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE; PRZETESTOWANE na hoście (magazyn z przerwami prądu, pliki, prawa, fuzzing), w systemie i w QEMU (dysk, pendrive, stary i pełny magazyn) |
-| **Decyzje** | ADR 0015 (szyfrowanie), 0017 i 0061 (hasło), 0029 i 0030 (pliki, dostęp po geście), 0034 (limity, rezerwa), 0036 (format na dysku), 0042 i 0066 (dyski stref, obrazy aplikacji), 0057 (TPM), 0097 (zapisy paczkami) |
+| **Decyzje** | ADR 0015 (szyfrowanie), 0017 i 0061 (hasło), 0029 i 0030 (pliki, dostęp po geście), 0034 (limity, rezerwa), 0036 (format na dysku), 0042 i 0066 (dyski stref, obrazy aplikacji), 0057 (TPM), 0097 (zapisy paczkami), 0099 (szyfr wektorowy, zwalnianie miejsca) |
 
 | Kod (`src/skarbiec/`) | Co robi |
 |---|---|
 | `main.c`, `zalegle.c` | pętla, klienci, zapisy paczkami; odpowiedzi, których klient jeszcze nie odebrał |
 | `obiekty.c` | obiekty według właściciela i nazwy: na dysku albo w pamięci |
 | `magazyn.c`, `naglowek.c`, `odcinki.c`, `spis.c` | format na dysku |
+| `szyfr.c` | XChaCha20-Poly1305 w AVX2 albo SSE2, bajt w bajt jak Monocypher |
 | `przerwy.c`, `miejsce.c` | porządkowanie w przerwach; miejsce na pliki |
 | `haslo.c`, `epoka.c` | hasło; stan magazynu dla TPM |
 | `dokumenty.c`, `dok_*.c`, `dostep.c` | pliki, foldery, Kosz, prawa klientów |
@@ -66,6 +67,13 @@ bierze jego kolejnych próśb — inni są obsługiwani jak zwykle. Klient, któ
 Zapis pojedynczego obiektu to rekord, `fdatasync`, nagłówek, `fdatasync`. **Kawałki dysku sesji**, które już czekają w kanale
 strefy, skarbiec zapisuje razem — do 16 w paczce, z jednym zatwierdzeniem dla całej (`k1_mag_paczka`). Odpowiedź
 „zapisane” idzie dopiero po nim. Przerwa prądu w środku paczki zostawia stan sprzed niej; format się nie zmienia.
+Tą samą drogą idzie usuwanie kawałków, których strefa już nie potrzebuje (jej usunięte pliki): miejsce wraca po
+kompaktowaniu.
+
+## Szyfr (`szyfr.c`)
+Rekordy szyfruje XChaCha20-Poly1305: osiem bloków ChaCha20 naraz w AVX2, cztery w SSE2, Poly1305 w arytmetyce 64-bitowej.
+Wynik jest co do bajtu ten sam co z Monocyphera, który zostaje wzorcem (`test_szyfr` porównuje każdą długość i oba warianty),
+wyprowadza klucze i pieczętuje nagłówek. Wariant wybiera procesor przy starcie; log: `gotowy (…; szyfr: AVX2)`.
 
 ## Miejsce na pliki
 - `SKARB_MIEJSCE`: ile zajęte, ile jest, ile plików i folderów (do 16 384 razem z Koszem), ile miejsca zostało za K1-DANE na

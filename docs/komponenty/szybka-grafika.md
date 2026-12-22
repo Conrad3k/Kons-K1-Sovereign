@@ -33,7 +33,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
             │ CONTEXT_INIT (capset DRM), RESOURCE_CREATE_BLOB, MAP_BLOB, SUBMIT_3D (+płot)
             ▼
          kolejka virtio-gpu  ───────────►  gpu.c / gpu_most.c (sprawdza polecenia 3D)
-                                           gpu_lacze.c (wątek mostu, kanał fd 10) ── POSR_* ──► main.c, prosby.c ──► ioctl DRM
+                                           gpu_lacze.c, gpu_kanal.c (potok, fd 10)  ── POSR_* ──► main.c, prosby.c ──► ioctl DRM
                                            gpu_mapy.c (bufory karty jako pamięć KVM,  ◄── dma-buf ──  (amd.c, amd_cs.c)
                                                       nigdy wykonywalnie)          ◄── POSR_PLOT_GOTOWY ── plot.c (sync_file)
  kompozytor strefy (Wayland)
@@ -83,7 +83,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 - **Polecenia 3D** (`src/strefa/gpu_most.c`, czyste — `test_gpu_most`, `fuzz_gpu_most`): konteksty z capsetem DRM
   (najwyżej `K1_POSR_GOSCIE` = 16 — każdy proces strefy z otwartą kartą to jeden), zasoby blob tylko z pamięci karty
   (≤ 512 MiB, całe strony; blob 0 = pamięć wspólna mostu kontekstu, 4 KiB…1 MiB), `MAP_BLOB` (tylko w obszarze, nigdy na
-  innym mapowaniu), `SUBMIT_3D` (strumień ≤ 1 MiB do okna pośrednika), `UNMAP`, `UNREF`. Polecenia 3D virgl — błąd.
+  innym mapowaniu), `SUBMIT_3D` (strumień ≤ 1 MiB do swojego miejsca w oknie pośrednika), `UNMAP`, `UNREF`. Polecenia 3D virgl — błąd.
   Kolejka sterująca virtio-gpu ma głębokość 512 (`VQ_GPU_MAKS`).
 - **Mapowania** (`src/strefa/gpu_mapy.c`, ADR 0088): obszar to jedna rezerwa niedostępnej pamięci (`PROT_NONE`) i jedno
   miejsce pamięci KVM na całe życie maszyny (`MOST_SLOT_OKNA`). Bufor karty przychodzi od pośrednika jako dma-buf
@@ -94,7 +94,13 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 - **Wątek mostu**: kolejkę sterującą virtio-gpu obsługuje osobny wątek — płot może czekać na kartę, a procesor gościa
   nie może stać. Odpowiedzi idą nie po kolei (virtio na to pozwala): `SUBMIT_3D` z płotem przekazuje numer płotu
   i osi od razu w komunikacie `K1_KOM_POSR_PROSBY` (bez osobnego `K1_KOM_POSR_PLOT`) i dostaje odpowiedź dopiero po
-  `POSR_PLOT_GOTOWY`. Gdy nie ma nic do wysłania, wątek śpi w `poll(..., -1)` bez okresowych wybudzeń. Pełne gniazdo
+  `POSR_PLOT_GOTOWY`.
+- **Potok próśb** (ADR 0099; `gpu_potok.c`, `gpu_kanal.c`): VMM nie czeka na wynik strumienia, zanim wyśle następny — do 64
+  strumieni i 4 MiB w drodze. Każdy leży w oknie w swoim miejscu (pole `e` w `POSR_PROSBY`), aż przyjdzie jego `POSR_WYNIK`;
+  wyniki przychodzą po kolei. Zwolnienie zasobu i nowy bufor idą tym samym potokiem, za strumieniami. Dzięki temu pośrednik
+  przygotowuje następną klatkę, gdy karta rysuje poprzednią. Pośrednik, który milczy 10 s przy najstarszej prośbie, kończy
+  szybką grafikę tej strefy.
+- Gdy nie ma nic do wysłania, wątek śpi w `poll(..., -1)` bez okresowych wybudzeń. Pełne gniazdo
   do pośrednika to nie koniec mostu: wątek czeka do 10 s i w tym czasie czyta odpowiedzi (`do_posrednika`).
 - **Obraz okna** (`src/strefa/okno_bufor.c`, ADR 0051): `SET_SCANOUT_BLOB` sprawdzony pole po polu (bufor tej strefy,
   XRGB8888/ARGB8888, jedna płaszczyzna, cały obraz w buforze, nie większy niż okno). VMM nic nie kopiuje: daje dma-buf
@@ -105,7 +111,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 - Jeden na strefę, UID 500 + numer strefy, własna cgroup; uruchamiany razem z VMM-em sesji z włączonym przełącznikiem,
   kończy się z nim. Bez `open`, `memfd_create`, `socket`; seccomp: tylko 33 numery `ioctl`, których używa jego kod. Węzeł
   render otwiera mu nadzorca.
-- Strumień próśb z okna (memfd 1 MiB z pieczęciami, `K1_POSR_OKNO`) **najpierw kopiuje**, potem sprawdza
+- Strumień próśb z okna (memfd 4 MiB z pieczęciami, `K1_POSR_OKNO`) **najpierw kopiuje**, potem sprawdza
   (`k1_posr_sprawdz`, tabela `K1_POSR_PROSBY`, `src/wspolne/k1_posrednik.c`; amdgpu — `src/wspolne/k1_posr_amd.c`),
   potem wykonuje. Żadnego wskaźnika gościa nie używa: każdy wskaźnik dla jądra buduje sam z pól, które przeszły sprawdzenie.
 - Przepuszcza mniej niż virglrenderer: bez relokacji, płotów i wskaźników gościa, `SECURE`, liczników wydajności,

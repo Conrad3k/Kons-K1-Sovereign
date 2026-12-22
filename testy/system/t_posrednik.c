@@ -154,6 +154,36 @@ static void droga(void)
           "posrednik: płot osi 1 zgłoszony jako gotowy", "typ %d", r ? w.typ : -1);
 }
 
+/* ADR 0099: streams sent one after another without waiting, each at its own place in the window — every one done, the
+ * answers in the order of sending, a refused one in the middle does not stop the others; a fence sent with a stream comes
+ * after its answer. */
+#define NARAZ 12u
+static void potok(void)
+{
+    const uint32_t co = 64 << 10; /* the places: up to 11 × 64 KiB, beyond what one stream could reach before */
+    struct k1_komunikat w = { 0 };
+    int zle = 0, r;
+    if (okno == NULL)
+        return;
+    for (uint32_t i = 0; i < NARAZ; i++) {
+        memset(wsp + 16 + 16 * i, 0, 16), memcpy(wsp + 16 + 16 * i, &(uint32_t){ 16 }, 4);
+        dl = i * co;
+        prosba(i == 5 ? 4096u : K1_POSR_GETPARAM, 24, 16 * i), pole32(16, 4); /* the sixth: no such request */
+    }
+    for (uint32_t i = 0; i < NARAZ; i++)
+        wyslij(k1_komunikat_nowy(K1_KOM_POSR_PROSBY, 1, 24, i == NARAZ - 1 ? 1 : 0, i == NARAZ - 1 ? 99 : 0, 0,
+                                 (int32_t)(i * co)),
+               -1);
+    for (uint32_t i = 0; i < NARAZ; i++) {
+        r = odbierz(&w, 5000) && w.typ == K1_KOM_POSR_WYNIK && w.a == K1_KOM_POSR_PROSBY && (w.b != 0) == (i == 5);
+        zle += !r || (i != 5 && odp32(16 * i + 12) != 0x1916);
+    }
+    r = odbierz(&w, 5000) && w.typ == K1_KOM_POSR_PLOT_GOTOWY && w.a == 99;
+    dl = 0;
+    check(zle == 0 && r, "posrednik: 12 strumieni wysłanych naraz — odpowiedzi po kolei, odrzucony nie zatrzymuje reszty",
+          "złe %d, płot po odpowiedzi %d", zle, r);
+}
+
 /* Hostile requests: refused, the broker lives. */
 static void wrogie(void)
 {
@@ -200,6 +230,7 @@ static void wrogie(void)
     /* messages out of range: dropped by the checks (no answer), the next one is answered */
     wyslij(k1_komunikat_nowy(K1_KOM_POSR_PROSBY, 1, 13, 0, 0, 0, 0), -1);
     wyslij(k1_komunikat_nowy(K1_KOM_POSR_PROSBY, 0, 24, 0, 0, 0, 0), -1); /* no guest context */
+    wyslij(k1_komunikat_nowy(K1_KOM_POSR_PROSBY, 1, 24, 0, 0, 0, (int32_t)K1_POSR_OKNO - 16), -1); /* past the window */
     wyslij(k1_komunikat_nowy(K1_KOM_POSR_BLOB, 0, 1, 4096, 0, 1, 0), -1);
     wyslij(k1_komunikat_nowy(K1_KOM_POSR_PLOT, K1_POSR_PIERSCIENIE, 0, 0, 1, 0, 0), -1);
     r = wynik(k1_komunikat_nowy(K1_KOM_POSR_ZWOLNIJ, 5, 0, 0, 0, 0, 0), -1);
@@ -289,6 +320,7 @@ void t_posrednik(void)
         return;
     t_klatka_grupy("posrednik", "posrednik-1", 0, K1_UID_POSREDNIK_PROBNA, fd_posr);
     droga();
+    potok();
     wrogie();
     drugi_gosc();
     pamiec();

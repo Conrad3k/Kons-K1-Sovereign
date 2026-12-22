@@ -15,6 +15,7 @@
 
 #include <linux/capability.h>
 #include <linux/landlock.h>
+#include <linux/sched/types.h>
 #include <linux/seccomp.h>
 #include <linux/securebits.h>
 
@@ -177,6 +178,20 @@ static void limit(int zasob, rlim_t v, const char *nazwa)
     }
 }
 
+/* Still the ordinary scheduling class (no real-time one: a service that loops must not take a processor whole), only its
+ * weight and its slice. Fail closed as every other step. */
+static void pierwszenstwo(const struct k1_profil *p)
+{
+    struct sched_attr a = { .size = sizeof a, .sched_nice = p->pierwszenstwo,
+                            .sched_runtime = (uint64_t)p->odcinek_us * 1000u };
+    if (p->pierwszenstwo == 0 && p->odcinek_us == 0)
+        return;
+    if (syscall(SYS_sched_setattr, 0, &a, 0) != 0) {
+        k1_log(TAG, "%s: sched_setattr: %s", p->nazwa, strerror(errno));
+        _exit(126);
+    }
+}
+
 void k1_klatka_uruchom(const struct k1_profil *p, const char *program, char *const argv[], int ostatni_fd)
 {
     char *const envp[] = { NULL };
@@ -206,6 +221,7 @@ void k1_klatka_uruchom(const struct k1_profil *p, const char *program, char *con
     if (p->przestrzen > 0)
         limit(RLIMIT_AS, (rlim_t)p->przestrzen, p->nazwa);
 
+    pierwszenstwo(p);
     porzuc_uprawnienia(p);
     if (prctl(PR_SET_PDEATHSIG, SIGKILL, 0, 0, 0) != 0 || prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) {
         k1_log(TAG, "%s: prctl: %s", p->nazwa, strerror(errno));

@@ -1,12 +1,14 @@
-/* K1 strefa — the guest's queue notifications without an exit to the VMM (0.11.2). Before, every QueueNotify write of
- * the guest stopped its processor: out of KVM into the VMM (with the processor's protections on the way back: VMSCAPE,
- * L1D, MDS), a wait for mz.zamek and the device's work (a 2D copy, a vsock packet, a disk read) on that processor's
- * thread — the guest got that processor back only after all of it. Now KVM itself signals an eventfd for each queue
- * (KVM_IOEVENTFD with datamatch: the guest writes the queue's number, 4 bytes — virtio 1.2, 4.2.2.2; Linux's virtio_mmio
- * vm_notify) and the processor goes straight back to the guest; this thread waits on all of them and hands each
- * notification to its device under mz.zamek, exactly as the processor thread did (mmio_powiadomienie). A write of any
- * other value still exits to the VMM (mmio.c: a queue that does not exist is ignored). The guest is hostile as before:
- * the device checks every chain (virtq.c), a wrong one ends the machine (koniec). */
+/* K1 strefa — the writes a guest's processor makes all the time, taken by KVM without an exit to the VMM (an exit costs
+ * the processor's protections on the way back: VMSCAPE, L1D, MDS):
+ *  - QueueNotify (0.11.2): KVM signals an eventfd for each queue (KVM_IOEVENTFD with datamatch: the guest writes the
+ *    queue's number, 4 bytes — virtio 1.2, 4.2.2.2; Linux's virtio_mmio vm_notify) and the processor goes straight back
+ *    to the guest. A queue a device's own thread takes (the images, the disk, the card's bridge) signals that thread's
+ *    eventfd (ADR 0099: mmio_ops.budzik); for the others this thread waits on all of them and hands each notification
+ *    to its device under mz.zamek (mmio_powiadomienie);
+ *  - InterruptACK of a used buffer (ADR 0099), the value 1: nothing to do (mmio.c: stan_przerwan), so KVM signals an
+ *    eventfd nobody reads. With InterruptStatus read from the shadow an interrupt costs the guest no exit to the VMM.
+ * A write of any other value still exits to the VMM (mmio.c: a queue that does not exist is ignored). The guest is
+ * hostile as before: the device checks every chain (virtq.c), a wrong one ends the machine (koniec). */
 #include <errno.h>
 #include <poll.h>
 #include <pthread.h>
@@ -72,29 +74,40 @@ static void *petla(void *arg)
     return NULL;
 }
 
+/* A write of `v` (4 bytes) to register `rejestr` of device `i` signals `fd` in KVM: 0, or -1 (logged). */
+static int w_kvm(int i, uint32_t rejestr, uint32_t v, int fd)
+{
+    struct kvm_ioeventfd e = { .addr = MMIO_BAZA + (uint64_t)i * MMIO_ROZMIAR + rejestr, .len = 4, .datamatch = v,
+                               .fd = fd, .flags = KVM_IOEVENTFD_FLAG_DATAMATCH };
+    if (fd >= 0 && ioctl(mz.vm, (int)KVM_IOEVENTFD, &e) == 0)
+        return 0;
+    k1_log(TAG, "powiadomienia urządzenia %d: %s", i, strerror(errno));
+    return -1;
+}
+
 int powiadomienia_start(void)
 {
+    int nikt = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK); /* the acknowledgements: nobody reads it */
     koniec_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
-    if (koniec_fd < 0) {
+    if (koniec_fd < 0 || nikt < 0) {
         k1_log(TAG, "powiadomienia: eventfd: %s", strerror(errno));
         return -1;
     }
-    for (int i = 0; i < URZ_LICZBA; i++)
-        for (int k = 0; k < mz.urz[i].ops->n_kolejek && k < MMIO_KOLEJKI_MAKS; k++) {
-            struct kvm_ioeventfd e = { 0 };
-            int fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
-            e.addr = MMIO_BAZA + (uint64_t)i * MMIO_ROZMIAR + (uint64_t)VIRTIO_MMIO_QUEUE_NOTIFY;
-            e.len = 4;
-            e.datamatch = (__u64)(unsigned)k;
-            e.fd = fd;
-            e.flags = KVM_IOEVENTFD_FLAG_DATAMATCH;
-            if (fd < 0 || ioctl(mz.vm, (int)KVM_IOEVENTFD, &e) != 0) {
-                k1_log(TAG, "powiadomienia urządzenia %d: %s", i, strerror(errno));
+    for (int i = 0; i < URZ_LICZBA; i++) {
+        const struct mmio_urz *u = &mz.urz[i];
+        if (w_kvm(i, VIRTIO_MMIO_INTERRUPT_ACK, VIRTIO_MMIO_INT_VRING, nikt) != 0)
+            return -1;
+        for (int k = 0; k < u->ops->n_kolejek && k < MMIO_KOLEJKI_MAKS; k++) {
+            int wprost = u->ops->budzik != NULL ? u->ops->budzik(u, k) : -1;
+            int fd = wprost >= 0 ? wprost : eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+            if (w_kvm(i, VIRTIO_MMIO_QUEUE_NOTIFY, (uint32_t)k, fd) != 0)
                 return -1;
-            }
+            if (wprost >= 0)
+                continue;
             pw[n_pw].fd = fd, pw[n_pw].urz = i, pw[n_pw].kolejka = k;
             n_pw++;
         }
+    }
     if (pthread_create(&watek, NULL, petla, NULL) != 0) {
         k1_log(TAG, "wątek powiadomień nieudany");
         return -1;

@@ -1,0 +1,50 @@
+K1 0.27.0 — WYDAJNOŚĆ: SZYBSZE STREFY, SZYBKA GRAFIKA, SKARBIEC I JĄDRO
+======================================================================
+
+Zgłoszenie właściciela (2026-12-22): dogłębnie przejrzeć kod systemu, szczególnie akcelerację kartą, ogólną wydajność
+i sterowniki jądra; odważnie przepisać to, co źle zoptymalizowane, dodać funkcje, których brak hamuje wydajność, połatać
+ryzyka, które nie zmieniają architektury. Dopisek z tego samego dnia: opcje jądra, które bez powodu leżą na listach
+odrzuconych, wolno włączyć. Decyzje techniczne — ADR 0099.
+
+
+0. ROBOT I WYDANIA
+------------------
+Praca i wydanie tylko w Becie (ADR 0090); do Głównej — na słowo właściciela. Robot nie jest wyłączany: plan nie zmienia wersji
+jądra ani tabel pakietów. Całość idzie jednym PR-em (prośba o jedną wersję). Przed scaleniem synchronizacja z `origin/beta`
+i `origin/main`; gdy numer zajęty — następny wolny.
+
+
+1. ZAKRES (zamrożony)
+---------------------
+Co dziś hamuje (przegląd kodu 0.26.1):
+  L1  Każdy odczyt rejestru virtio i każde potwierdzenie przerwania wychodzi ze strefy do VMM-a.
+  L2  Kolejki virtio bez EVENT_IDX i tablic pośrednich: powiadomienia i przerwania na zapas, długie prośby zajmują wiele miejsc.
+  L3  VMM wysyła pośrednikowi grafiki jeden strumień próśb i czeka na odpowiedź, zanim wyśle następny.
+  L4  Skarbiec szyfruje kodem przenośnym: szyfr to większość czasu zapisu i odczytu dysku sesji.
+  L5  Składanie pulpitu miesza piksele po jednym.
+  L6  Ekran, wejście i dźwięk mają takie samo pierwszeństwo do procesora jak strona licząca w tle.
+  L7  Jądra K1 i stref bez opcji, które przyspieszają zwykłą pracę; część na listach odrzuconych bez aktualnego powodu.
+  L8  Miejsce po plikach usuniętych w sesji nie wraca do K1-DANE (RYZYKA R87).
+  L9  Bloki aplikacji ze Sklepu sprawdza wolny, przenośny SHA-256.
+
+Poza zakresem: zmiana formatu skarbca i szyfru, nowe sterowniki kart, druga karta dla stref (PRIME), zmiana wyglądu, zmiana
+niezmienników z AGENTS.md §4.
+
+
+2. KROKI
+--------
+    [x] krok 1 — virtio: cień rejestrów, EVENT_IDX, tablice pośrednie, budzenie dysku i karty wprost przez KVM (L1, L2)
+    [x] krok 2 — potok próśb do karty (L3)
+    [x] krok 3 — szyfr skarbca i SHA-256 instrukcjami procesora (L4, L9)
+    [x] krok 4 — składanie obrazu w SSE2 (L5)
+    [x] krok 5 — pierwszeństwo procesora dla obrazu, wejścia i dźwięku (L6)
+    [x] krok 6 — opcje jądra K1 i stref, przegląd list odrzuconych (L7)
+    [x] krok 7 — zwalnianie miejsca w dysku sesji (L8)
+    [ ] krok 8 — testy, prawdziwy Discord na stanowisku, dokumenty, porządki 0.27, wydanie 0.27.0 BETA
+
+
+3. PÓŹNIEJ
+----------
+  - pierścień próśb w pamięci wspólnej między VMM-em a pośrednikiem — dopiero gdy pomiar na sprzęcie pokaże, że komunikaty
+    jeszcze coś kosztują (ADR 0099, „Rozważone”);
+  - pomiar na laptopach: czas klatki, pobór mocy, czas otwarcia sesji (lista: DO_ZROBIENIA, punkt 4).

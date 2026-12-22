@@ -449,7 +449,13 @@ static void t_komunikaty(void)
     EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 0, 77, 0, 0), DO)); /* no fence: c..e must be 0 */
     EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, -1, 77, 0, 0), DO));
     EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, K1_POSR_PIERSCIENIE + 1, 77, 0, 0), DO));
-    EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 1, 77, 0, 1), DO)); /* e must be 0 */
+    /* e: the stream's place in the window — a multiple of 8, the whole stream inside (ADR 0099) */
+    EXPECT(ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 1, 77, 0, 64), DO) && ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 0, 0, 0, 8), DO));
+    EXPECT(ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 0, 0, 0, (int32_t)K1_POSR_OKNO - 24), DO));
+    EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 32, 0, 0, 0, (int32_t)K1_POSR_OKNO - 24), DO));
+    EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 0, 0, 0, (int32_t)K1_POSR_OKNO), DO));
+    EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 0, 0, 0, INT32_MAX), DO) && !ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 0, 0, 0, -8), DO));
+    EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 1, 77, 0, 1), DO) && !ok_k(K(K1_KOM_POSR_PROSBY, 1, 24, 0, 0, 0, 4), DO));
     EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 0, 24, 0, 0, 0, 0), DO));
     EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 12, 0, 0, 0, 0), DO));
     EXPECT(!ok_k(K(K1_KOM_POSR_PROSBY, 1, 26, 0, 0, 0, 0), DO));

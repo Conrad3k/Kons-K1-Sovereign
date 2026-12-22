@@ -487,7 +487,8 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   wersji ze wspólnego licznika obu gałęzi (`scripts/nastepna-wersja.sh`, następny wolny w MINOR); opis każdego PR-a do `beta` ma wiersz „Drzwi w jedną
   stronę: brak / jakie” (nic, czego Główna nie przeczyta — format w skarbcu, K1-EFI, grubenv, generacja, klucze,
   ogłoszenie, katalog). Do `main` tylko: robot, przeniesienie do Głównej na słowo właściciela i pilna poprawka na jego
-  wyraźne słowo; wyrzucenie Bety — procedura w ADR 0090 (Z2). **Przeniesienie do Głównej** (PR `beta` → `main`) idzie
+  wyraźne słowo; wyrzucenie Bety — procedura w ADR 0090 (Z2). **Przeniesienie do Głównej** (PR `beta` → `main`) to
+  zawsze jedno wydanie: najnowsza Beta, bez osobnych wydań wcześniejszych (decyzja właściciela 2026-12-22); idzie
   **bez etykiety `testy`** (decyzja właściciela 2026-12-18): wersje Bety przeszły pełne testy na swoich PR-ach i sprawdził
   je właściciel na sprzęcie — scalasz od razu, a `main` po scaleniu sam buduje i wydaje (bez testów, jak zawsze). Gałąź ze
   scaleniem `origin/main` (synchronizacja) i przeniesienie scalasz **zwykłym commitem scalenia, nie squashem** — squash

@@ -1,8 +1,9 @@
 /* K1 strefa — the machine in KVM (Documentation/virt/kvm/api.rst): memory from a memfd without the right to execute
  * (vm.memfd_noexec=2; the guest's code runs only in guest mode, through EPT/NPT — ADR 0042 T4), the interrupt
  * controllers and the timer in the kernel (KVM_CREATE_IRQCHIP, KVM_CREATE_PIT2), one irqfd per device, one thread per
- * processor. Exits: MMIO of the devices (under the lock), the keyboard controller's reset (reboot=k: the guest ended),
- * anything else unknown is counted and answered with nothing (reads give 0xff). */
+ * processor. The devices' registers are memory the guest only reads (ADR 0099: mmio.h, the shadow), so an exit is a write
+ * of a register (a device starting, its configuration; under the lock), the keyboard controller's reset (reboot=k: the
+ * guest ended), or something unknown — counted and answered with nothing (reads give 0xff). */
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -10,6 +11,7 @@
 #include <sys/eventfd.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 #include <linux/kvm.h>
@@ -183,12 +185,30 @@ static void przerwij(struct mmio_urz *u)
         mz.nieznane++;
 }
 
+/* The devices' windows as the guest reads them (mmio.h: the shadow): KVM lets the guest read this memory and gives us its
+ * writes as before (api.rst: KVM_MEM_READONLY). */
+#define SLOT_REJESTRY 3u /* 0, 1: the guest's memory; 2: MOST_SLOT_OKNA */
+static uint8_t cienie[URZ_LICZBA][MMIO_ROZMIAR] __attribute__((aligned(4096)));
+
+static int rejestry_urzadzen(void)
+{
+    struct kvm_userspace_memory_region r = { .slot = SLOT_REJESTRY, .flags = KVM_MEM_READONLY,
+                                             .guest_phys_addr = MMIO_BAZA, .memory_size = sizeof cienie,
+                                             .userspace_addr = (uint64_t)(uintptr_t)cienie };
+    if (ioctl(mz.vm, (int)KVM_SET_USER_MEMORY_REGION, &r) == 0)
+        return 0;
+    k1_log(TAG, "rejestry urządzeń w KVM: %s", strerror(errno));
+    return -1;
+}
+
 int kvm_urzadzenia(void)
 {
     int i;
 #define X_OPS(n, ops) &ops,
     static const struct mmio_ops *const ops[URZ_LICZBA] = { K1_URZADZENIA(X_OPS) };
 #undef X_OPS
+    if (rejestry_urzadzen() != 0)
+        return -1;
     for (i = 0; i < URZ_LICZBA; i++) {
         struct kvm_irqfd f = { 0 };
         mz.irqfd[i] = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
@@ -203,7 +223,7 @@ int kvm_urzadzenia(void)
         mmio_start(&mz.urz[i], i != URZ_LOSOWOSC ? ops[i] : mz.tryb >= 3 && mz.tryb <= ST_TRYB_ZLOSLIWY ? &blk_ops
                                : zlosliwy_gosc() && mz.tryb >= K1_STREFA_TRYB_BALON_OD &&
                                  mz.tryb <= K1_STREFA_TRYB_BALON_DO ? &balon_ops : ops[i],
-                   NULL, &mz.pamiec, przerwij);
+                   NULL, &mz.pamiec, przerwij, cienie[i]);
     }
     return 0;
 }
@@ -340,9 +360,10 @@ static void mmio(struct procesor *c, struct kvm_run *r)
 {
     uint64_t a = r->mmio.phys_addr, i = (a - MMIO_BAZA) / MMIO_ROZMIAR;
     const char *powod = NULL;
-    int w = 0;
+    int w;
     mz.wyjscia_mmio++;
-    if (a < MMIO_BAZA || i >= URZ_LICZBA || r->mmio.len > 8) {
+    /* a read of a device's window never comes here: KVM serves it from the shadow */
+    if (a < MMIO_BAZA || i >= URZ_LICZBA || r->mmio.len > 8 || !r->mmio.is_write) {
         if (!r->mmio.is_write)
             memset(r->mmio.data, 0xff, sizeof r->mmio.data);
         mz.nieznane++;
@@ -352,10 +373,7 @@ static void mmio(struct procesor *c, struct kvm_run *r)
     c->gdzie = ST_CZEKA;
     zamek_wez("procesor: urządzenie");
     c->gdzie = ST_ZAMEK;
-    if (r->mmio.is_write)
-        w = mmio_pisz(&mz.urz[i], a - MMIO_BAZA - i * MMIO_ROZMIAR, r->mmio.data, r->mmio.len, &powod);
-    else
-        w = mmio_czytaj(&mz.urz[i], a - MMIO_BAZA - i * MMIO_ROZMIAR, r->mmio.data, r->mmio.len, &powod);
+    w = mmio_pisz(&mz.urz[i], a - MMIO_BAZA - i * MMIO_ROZMIAR, r->mmio.data, r->mmio.len, &powod);
     zamek_oddaj();
     c->gdzie = ST_WYJSCIE;
     if (w != 0)
@@ -386,6 +404,9 @@ static void *petla(void *arg)
     struct procesor *c = arg;
     unsigned razy = 0;
     c->urz = -1;
+    /* the guest's own work as every program's: only the VMM's threads keep the priority of its profile (profile.c) */
+    if (setpriority(PRIO_PROCESS, 0, 0) != 0)
+        k1_log(TAG, "procesor gościa: setpriority: %s", strerror(errno));
     while (!mz.koniec) {
         c->gdzie = ST_W_GOSCIU;
         if (ioctl(c->fd, (int)KVM_RUN, 0) != 0) {
@@ -430,6 +451,8 @@ static void *petla(void *arg)
 int kvm_uruchom(void)
 {
     int i;
+    for (i = 0; i < URZ_LICZBA; i++) /* what the devices learned since kvm_urzadzenia (dane.c: the size of its disk) */
+        mmio_odswiez(&mz.urz[i]);
     for (i = 0; i < mz.n_cpu; i++)
         if (pthread_create(&mz.cpu[i].watek, NULL, petla, &mz.cpu[i]) != 0) {
             k1_log(TAG, "wątek procesora %d nieudany", i);

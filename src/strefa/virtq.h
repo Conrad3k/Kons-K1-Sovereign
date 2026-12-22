@@ -1,8 +1,12 @@
 /* K1 strefa — guest memory and the split virtqueue (virtio 1.2, section 2.7), checked field by field (ADR 0042,
  * invariant 6). Everything here comes from the guest: an address or a length outside its memory, a loop of
- * descriptors, a chain longer than the queue, an indirect descriptor (not offered), a readable descriptor after a
- * writable one — the request is refused and the machine ends (vq_wez < 0). Pure functions without system calls, tested
- * on the host (testy/host/test_virtio.c) and fuzzed (fuzz_virtq). */
+ * descriptors, a chain longer than the queue, an indirect table that was not agreed on (or a table in a table), a
+ * readable descriptor after a writable one — the request is refused and the machine ends (vq_wez < 0). Pure functions
+ * without system calls, tested on the host (testy/host/test_virtio.c) and fuzzed (fuzz_virtq).
+ *
+ * Fewer exits (ADR 0099): both sides say with an index when they want to hear from the other (VIRTIO_RING_F_EVENT_IDX) —
+ * the driver notifies only about the first chain after an empty queue (vq_wez, vq_czekaja ask for it), the device
+ * interrupts only when the driver waits for the buffer it gave back (vq_przerwac). */
 #ifndef K1_STREFA_VIRTQ_H
 #define K1_STREFA_VIRTQ_H
 
@@ -39,6 +43,9 @@ struct virtq {
     uint16_t ost_avail;    /* the next entry of the available ring we take */
     uint16_t used_idx;     /* the next entry of the used ring we fill */
     uint16_t maks;         /* max QueueNum offered for this queue (0: VQ_MAKS) */
+    uint8_t zdarzenia;     /* agreed: VIRTIO_RING_F_EVENT_IDX */
+    uint8_t posrednie;     /* agreed: VIRTIO_RING_F_INDIRECT_DESC */
+    uint16_t sygnal_idx;   /* used_idx when the driver was last told (EVENT_IDX) */
 };
 
 struct vq_kawalek {
@@ -58,15 +65,17 @@ struct vq_lancuch {
  * (16, 2, 4) and inside guest memory. NULL: good; else why not. */
 const char *vq_sprawdz(const struct virtq *q, const struct gosc_pamiec *m);
 
-/* The next chain the driver made available: 1 (*l filled), 0 nothing new, -1 refused (*powod says why). */
+/* The next chain the driver made available: 1 (*l filled), 0 nothing new (the driver will notify about the next one),
+ * -1 refused (*powod says why). */
 int vq_wez(struct virtq *q, const struct gosc_pamiec *m, struct vq_lancuch *l, const char **powod);
 
-/* Whether the driver made more chains available than were taken. */
+/* Whether the driver made more chains available than were taken; when not, it will notify about the next one. */
 int vq_czekaja(const struct virtq *q, const struct gosc_pamiec *m);
 
-/* Whether the driver wants an interrupt for the chains given back so far (virtio 1.2, 2.7.7: VIRTQ_AVAIL_F_NO_INTERRUPT;
- * Linux sets it while it takes used buffers and looks once more after clearing it). Call it after the last vq_oddaj. */
-int vq_przerwac(const struct virtq *q, const struct gosc_pamiec *m);
+/* Whether the driver wants an interrupt for the chains given back since the last call (virtio 1.2, 2.7.7): with
+ * EVENT_IDX, when the entry it waits for (used_event) is among them; without, unless VIRTQ_AVAIL_F_NO_INTERRUPT (Linux
+ * sets it while it takes used buffers and looks once more after clearing it). Call it after the last vq_oddaj. */
+int vq_przerwac(struct virtq *q, const struct gosc_pamiec *m);
 
 /* Gives chain `glowa` back with `zapisane` bytes written by the device. */
 void vq_oddaj(struct virtq *q, const struct gosc_pamiec *m, uint16_t glowa, uint32_t zapisane);
