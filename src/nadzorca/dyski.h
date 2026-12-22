@@ -27,6 +27,10 @@ struct k1_dyski {
 /* Scans `sys`/class/block. 0, or -1 when it cannot be read. */
 int k1_dyski_skanuj(const char *sys, struct k1_dyski *w);
 
+/* A mark of the disks, sticks and their partitions as they are now (name, number in the kernel, partition name, size): it
+ * differs when one of them came, went or was divided anew (0.28.0, ADR 0102). */
+uint64_t k1_dyski_znak(const char *sys);
+
 /* A USB stick for czytnik (0.8.0 step 3, ADR 0031): the first whole USB disk (by name) with media in it and no K1
  * partition (K1-EFI, K1-DANE: the stick K1 runs from or keeps its data on is never offered). Its name into `out`
  * (32 bytes); 1 found, 0 none. */

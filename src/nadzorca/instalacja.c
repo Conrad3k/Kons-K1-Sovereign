@@ -116,6 +116,8 @@ static void wyslij_liste(int okno, const struct k1_mapa *mapa)
  * the writing program (inst_mapa.c); when it cannot run now, the list goes without the map. */
 static void lista_dyskow(int okno)
 {
+    if (okno == OKNO_INSTALATOR)
+        inst_dyski_znane(); /* before the look: a disk that comes in between is a change */
     if (inst_skanuj(&listy[okno]) != 0)
         listy[okno].n = 0;
     if (okno == OKNO_INSTALATOR && inst_mapa_start(&listy[okno]) == 0)

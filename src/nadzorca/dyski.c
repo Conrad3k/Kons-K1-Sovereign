@@ -70,6 +70,16 @@ static int porownaj(const void *a, const void *b)
     return strcmp(((const struct k1_dysk *)a)->nazwa, ((const struct k1_dysk *)b)->nazwa);
 }
 
+/* Not a disk of the computer: K1's own images (loop, dm), memory, an optical drive. */
+static int nie_dysk(const char *n)
+{
+    static const char *const poza[] = { "loop", "ram", "zram", "sr", "md", "dm" };
+    for (size_t i = 0; i < sizeof poza / sizeof poza[0]; i++)
+        if (strncmp(n, poza[i], strlen(poza[i])) == 0)
+            return 1;
+    return !dobra_nazwa(n);
+}
+
 int k1_dyski_skanuj(const char *sys, struct k1_dyski *w)
 {
     char katalog[256];
@@ -88,8 +98,7 @@ int k1_dyski_skanuj(const char *sys, struct k1_dyski *w)
         unsigned long long sektory, sektor;
         struct k1_dysk *k = &w->d[w->n];
         const char *n = de->d_name;
-        if (!dobra_nazwa(n) || strncmp(n, "loop", 4) == 0 || strncmp(n, "ram", 3) == 0 || strncmp(n, "zram", 4) == 0 ||
-            strncmp(n, "sr", 2) == 0 || strncmp(n, "md", 2) == 0 || strncmp(n, "dm", 2) == 0)
+        if (nie_dysk(n))
             continue;
         snprintf(sciezka, sizeof sciezka, "%s/%s/partition", katalog, n);
         if (access(sciezka, F_OK) == 0 || k1_dysk_na_usb(sys, n))
@@ -141,6 +150,34 @@ int k1_dyski_skanuj(const char *sys, struct k1_dyski *w)
         memcpy(w->zrodlo, w->zrodla[0], sizeof w->zrodlo);
     qsort(w->d, (size_t)w->n, sizeof w->d[0], porownaj);
     return 0;
+}
+
+uint64_t k1_dyski_znak(const char *sys)
+{
+    char katalog[256];
+    DIR *d;
+    struct dirent *de;
+    uint64_t znak = 0;
+    snprintf(katalog, sizeof katalog, "%s/class/block", sys);
+    d = opendir(katalog);
+    while (d != NULL && (de = readdir(d)) != NULL) {
+        static const char *const pliki[] = { "uevent", "size" };
+        uint64_t h = 0xcbf29ce484222325ull; /* FNV-1a; the sum does not depend on readdir's order */
+        if (nie_dysk(de->d_name))
+            continue;
+        for (size_t i = 0; i < 2; i++) {
+            char p[600], b[512] = "";
+            snprintf(p, sizeof p, "%s/%s/%s", katalog, de->d_name, pliki[i]);
+            if (k1_czytaj_plik(AT_FDCWD, p, b, sizeof b) < 0)
+                b[0] = '\0';
+            for (const char *c = b; *c != '\0'; c++)
+                h = (h ^ (unsigned char)*c) * 0x100000001b3ull;
+        }
+        znak += h;
+    }
+    if (d != NULL)
+        closedir(d);
+    return znak;
 }
 
 /* Whether a partition of disk `dysk` is named K1-EFI or K1-DANE. */

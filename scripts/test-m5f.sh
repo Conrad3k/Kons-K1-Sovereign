@@ -247,6 +247,14 @@ if tryb == "z-iso":
     klik(px, py)  # where the button would be: nothing may start
     sprawdz("bez kopii systemu nie ma przycisku „Zainstaluj” (nic się nie zaczyna)",
             cisza(r"potwierdzono|instalator: odmowa", 3))
+    # 0.28.0 (ADR 0102): the list refreshes itself, but only when a disk or a stick came or went: nadzorca looks every 10 s
+    # too, and a refresh for nothing took the click that came at that moment
+    ZMIANA = r"K1-INSTALACJA: dyski się zmieniły — szukam od nowa"
+    sprawdz("(0.28.0) NEGATYWNY: dyski te same — lista stoi (także przy okresowym sprawdzaniu nadzorcy, co 10 s)", cisza(ZMIANA, 14))
+    n_z, n_d = q.ile(ZMIANA), q.ile(r"K1-INSTALACJA: dyski: \d+")
+    monitor(f"drive_add 0 if=none,id=nowy,file={q.out}/m5f-nowy.img,format=raw", "device_add usb-storage,id=nowy,drive=nowy,bus=xhci-n.0")
+    sprawdz("(0.28.0) podłączony pendrive: Instalator sam szuka jeszcze raz i pokazuje listę",
+            czekaj(ZMIANA, od=n_z, czas=30) and czekaj(r"K1-INSTALACJA: dyski: \d+", od=n_d, czas=30))
     koniec()
 
 if tryb == "uszkodzony":  # One byte of the system on the stick changed
@@ -327,7 +335,8 @@ PY
 }
 
 SATA="-drive if=none,id=dysk,file=$DYSK,format=raw -device ide-hd,bus=ide.0,drive=dysk"
-uruchom z-iso 0-z-iso --iso "$K1_WYNIK/k1-$K1_WERSJA-test.iso" --uefi --vga virtio --qemu "$SATA"
+rm -f "$TESTY/m5f-nowy.img"; truncate -s 64M "$TESTY/m5f-nowy.img" # plugged in while the Instalator shows its list
+uruchom z-iso 0-z-iso --iso "$K1_WYNIK/k1-$K1_WERSJA-test.iso" --uefi --vga virtio --qemu "$SATA -device qemu-xhci,id=xhci-n"
 # A stick whose system was changed (one byte of slot A that the checksum covers, near the end of the slot's image:
 # since 0.10.9 step 4 the zone image's hash tree, which no start reads — the stick itself still starts) — refused before
 # any write.

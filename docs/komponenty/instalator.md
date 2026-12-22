@@ -118,7 +118,9 @@ Karta dysku na liście mówi to jednym zdaniem, zanim użytkownik go wybierze (`
   pusty albo z wolnym miejscem obok innego systemu. Gdy takiego nie ma, wybiera użytkownik. To tylko zaznaczenie: kasowanie wymaga
   jak zawsze wpisania słowa.
 - **Lista** przewija się, gdy dysków jest więcej, i odświeża sama: nadzorca wysyła `INST_ZMIANA` (obiekt i pola 0), gdy dysk albo
-  pendrive przyszedł albo zniknął — nie w trakcie zapisu — a okno prosi wtedy o listę od nowa (`INST_DYSKI`).
+  pendrive przyszedł albo zniknął — nie w trakcie zapisu — a okno prosi wtedy o listę od nowa (`INST_DYSKI`). Czy coś się zmieniło,
+  mówi znak dysków z sysfs (`k1_dyski_znak`: nazwy, numery w jądrze, nazwy i wielkości partycji): okresowe sprawdzanie co 10 s
+  i obrazy, które otwiera samo K1, listy nie ruszają — kliknięcie w niej nie ginie.
 - **Skąd kopiować** (`inst_dyski.c`): z pendrive'a, który ma dokładnie to wydanie, które działa. Prośba o odłączenie jednego
   z dwóch pendrive'ów zostaje tylko wtedy, gdy nie ma go żaden.
 - **Brak dysku przez RAID:** `INST_LISTA` e = 1 — jądro nie widzi dysków, ale jest kontroler w trybie RAID (Intel RST, VMD). Okno mówi

@@ -10,6 +10,7 @@
 #define KLASA_RAID 0x0104ul
 
 static double zmiana_o;
+static uint64_t znak; /* the disks the window knows (k1_dyski_znak) */
 
 /* Whether K1-EFI `nazwa` starts this very release. */
 static int ma_te_wersje(const char *nazwa)
@@ -51,6 +52,13 @@ int inst_kontroler_raid(void)
     return jest;
 }
 
+void inst_dyski_znane(void)
+{
+    znak = k1_dyski_znak(SYS);
+}
+
+/* Something may have changed: nadzorca also looks every 10 s by itself, and an app from Sklep brings its own dm device —
+ * the window hears only of disks that did change (its list, and a click on it, must not go away for nothing). */
 void inst_dyski_zmiana(double t)
 {
     zmiana_o = t + ZMIANA_PO_S;
@@ -59,9 +67,13 @@ void inst_dyski_zmiana(double t)
 void inst_dyski_okresowe(double t)
 {
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_INST_ZMIANA, 0, 0, 0, 0, 0, 0);
+    uint64_t teraz;
     if (zmiana_o <= 0 || t < zmiana_o)
         return;
     zmiana_o = 0;
-    if (inst_kanal >= 0)
-        k1_kanal_wyslij(inst_kanal, &k, sizeof k, -1);
+    if (inst_kanal < 0 || (teraz = k1_dyski_znak(SYS)) == znak)
+        return;
+    znak = teraz;
+    k1_log(TAG, "instalator: dyski się zmieniły — okno pyta o listę od nowa");
+    k1_kanal_wyslij(inst_kanal, &k, sizeof k, -1);
 }
