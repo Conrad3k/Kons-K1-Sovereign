@@ -2,13 +2,15 @@
 
 Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktualizować, włączyć Secure Boot z kluczem K1,
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
-[`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
+[`SECURITY`](../SECURITY); po angielsku: [`README.en.md`](../README.en.md). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.27.0)
+## Co już jest (0.28.0)
 K1 działa w maszynie wirtualnej i z pendrive'a na laptopach (ThinkPad X230, Lenovo IdeaPad
 110; ASUS ROG Zephyrus G14 z procesorem i kartą AMD — w trakcie sprawdzania), a Instalator zapisuje go na dysk: cały dysk
 albo **obok Windowsa** w wolnym miejscu lub w partycji przygotowanej dla K1 (pokazuje mapę dysków; Windows zostaje,
-w menu startowym komputera pojawia się „Kons K1”). Pulpit jak w Windows 11, w stylu K1: ikony na pulpicie (aplikacje, Kosz,
+w menu startowym komputera pojawia się „Kons K1”). Mówi **po polsku albo po angielsku** — wybór przy pierwszym starcie
+z pendrive'a i w Ustawieniach → Wygląd; przeglądarka, Discord i nazwy folderów sesji idą za nim, a Firefox bierze też jasny albo
+ciemny motyw K1. Pulpit jak w Windows 11, w stylu K1: ikony na pulpicie (aplikacje, Kosz,
 pliki i foldery z folderu Pulpit), pasek na dole z menu Start i przypiętymi aplikacjami (Zegar, Notatki, Ustawienia, Zasoby,
 Kalkulator, Pliki, Przeglądarka; w menu Start też Instalator, Podgląd, Muzyka i Sklep), pasek na górze (sieć — kliknięcie pokazuje stan połączenia i nazwę sieci Wi-Fi, bateria — czas i pobór
 mocy, dźwięk — głośniki albo słuchawki, przełączane po wpięciu, data i godzina), okna, Alt+Tab, menu pod prawym przyciskiem („Nowy folder” w miejscu kursora), ramka zaznaczenia (kilka ikon przesuwanych razem) i polska klawiatura. **Skala**: tekst, okna i ikony w wielkości dobranej do ekranu — K1 dobiera ją sam (75–150 %, wybór w Ustawieniach → Ekran). **Pliki**: foldery jak w Windows (Pulpit,
@@ -28,7 +30,7 @@ mikro-maszynie (strefie) w zaufanej ramce K1 (pasek w kolorze strony), sesje Og�
 grafika** (strony rysuje karta, obraz idzie z karty na ekran bez kopiowania, w tempie ekranu — także 120/144 Hz,
 każdą prośbę strefy sprawdza K1; IdeaPad
 i nowsze karty zintegrowane Intela do Meteor / Arrow Lake i Radeony, które zna K1; laptop z dwiema kartami daje
-przeglądarce kartę z ekranem - na X230 karta nie oddziela pracy stref; gdy sesja z szybką grafiką i tak rysuje
+przeglądarce kartę z ekranem - na X230 karta nie oddziela pracy stref, więc szybkiej grafiki nie ma; gdy sesja z szybką grafiką i tak rysuje
 procesorem, K1 mówi o tym okienkiem z kodem powodu), **filmy
 kartą** (w tej samej sesji film H.264 rozpakowuje karta Intela, nie procesor - przełącznik „Szybka grafika i filmy”; na
 Radeonie od 0.24.0 też kartą, także H.265, VP9 i AV1), okno do krawędzi
@@ -108,7 +110,10 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    zmiana Secure Boot może sprawić, że przy następnym starcie zapyta o *klucz odzyskiwania* — przed
    zmianą miej go pod ręką (konto Microsoft → urządzenia) albo w Windowsie wstrzymaj ochronę
    BitLocker („Wstrzymaj ochronę”).
-3. Po kilku sekundach powinien pojawić się pulpit. Klawiatura, TrackPoint, touchpad (ruch, kliknięcia i przewijanie
+3. Po kilku sekundach pojawia się **ekran powitalny**: wybierz język (polski albo angielski), motyw (jasny albo ciemny) i to, co dalej —
+   *Zainstaluj K1* (Instalator otwiera się od razu w tym samym miejscu; punkt 7) albo *Używaj z pendrive'a*. Potem jest pulpit. Przy
+   następnym starcie tego samego pendrive'a K1 już nie pyta; zainstalować go można w każdej chwili Instalatorem z menu Start.
+   Klawiatura, TrackPoint, touchpad (ruch, kliknięcia i przewijanie
    dwoma palcami) i mysz USB z kółkiem powinny działać. Na górnym pasku przy głośniku — bateria
    (procent; błyskawica, gdy podłączysz zasilacz — zmiana widoczna do 15 s; kliknięcie baterii — okienko z czasem
    i poborem mocy). Obok baterii — **słońce**: kliknięcie otwiera okienko „Jasność” z suwakiem; jasność zmienisz też
@@ -132,11 +137,12 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    dwóch nieudanych startach) → *Tryb ratunkowy*: *Uruchom poprzednią wersję* albo *Zapisz raport na pendrive* (pendrive
    z FAT32 — raport dołącz do zgłoszenia na GitHubie). Gdy po starcie przez 90 s nic się nie pokaże (zostaje logo albo
    czarny ekran), K1 sam zapisze raport na podłączony zwykły pendrive z FAT32.
-7. **Instalacja na dysk laptopa** (cały dysk): znak K1 → **Instalator** → wybierz dysk → *Zainstaluj* (na dysku
-   z Windowsem: *Cały dysk* → *Dalej*) → wpisz **USUŃ** → *Usuń wszystko i zainstaluj*. **Wszystko na tym dysku zostanie usunięte** (Windows,
+7. **Instalacja na dysk laptopa** (cały dysk): znak K1 → **Instalator** (albo od razu *Zainstaluj K1* na ekranie
+   powitalnym) → wybierz dysk; pod każdym jest napisane, co K1 może na nim zrobić → *Zainstaluj* (na dysku
+   z Windowsem: *Cały dysk* → *Dalej*) → wpisz **USUŃ** (po angielsku: **DELETE**) → *Usuń wszystko i zainstaluj*. **Wszystko na tym dysku zostanie usunięte** (Windows,
    pliki). Po „Gotowe”: *Wyłącz komputer*, wyjmij pendrive, włącz laptop — K1 startuje z dysku (jeśli nie:
-   F12 → dysk), a zaszyfrowane dane użytkownika mają cały dysk. Dane z pendrive'a nie są przenoszone (nowe
-   konto). **Ustaw hasło** (punkt 6) — bez niego złodziej laptopa może odczytać dane. Dysk: co najmniej 4 GB (K1 zajmuje
+   F12 → dysk), a zaszyfrowane dane użytkownika mają cały dysk. Język i motyw zostają takie jak
+   na pendrivie; innych danych z pendrive'a K1 nie przenosi (nowe konto). **Ustaw hasło** (punkt 6) — bez niego złodziej laptopa może odczytać dane. Dysk: co najmniej 4 GB (K1 zajmuje
    3 GB na system i jego aktualizacje, reszta to dane).
    **Instalacja obok Windowsa** (Windows zostaje; K1 bierze tylko wolne miejsce, najmniej 16 GB):
    1. W Windowsie **zapisz klucz odzyskiwania BitLockera**, jeśli dysk jest zaszyfrowany: wyszukaj „Zarządzaj funkcją

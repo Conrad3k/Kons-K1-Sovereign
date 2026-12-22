@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 
 enum { C_SUWAK = 0 };
@@ -35,8 +36,8 @@ void jasnosc_na_pasku(struct k1_obraz *o, int32_t x, uint32_t krem)
 void jasnosc_okienko(struct k1_obraz *o, const struct k1_motyw *m)
 {
     char proc[16];
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + P, MARG + 30, "Jasność", k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, MARG + JASNOSC_OKIENKO_SZER - P - k1_tekst_szer(K1_CZ_MALA, "Ekran"), MARG + 30, "Ekran",
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + P, MARG + 30, T("Jasność"), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, MARG + JASNOSC_OKIENKO_SZER - P - k1_tekst_szer(K1_CZ_MALA, T("Ekran")), MARG + 30, T("Ekran"),
              k1_kolor(m->tekst2, 255), 0);
     k1_ikona(o, K1_IK_JASNOSC, IK_X, SUW_Y - 11, 22, k1_kolor(m->tekst, 255));
     k1_suwak(o, m, SUW_X, SUW_Y, SUW_W, teraz(), 100, 0, hover == C_SUWAK || wcisniete == C_SUWAK);

@@ -23,6 +23,7 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | rozruch A/B, Secure Boot, TPM | `rozruch.c`, `efi.c`, `efi_wpis.c`, `tpm.c` | niżej, `instalator.md` |
 | instalacja i aktualizacje | `instalacja.c`, `inst_*.c`, `aktualizacja*.c` | niżej, `instalator.md`, `aktualizacja.md` |
 | tryb ratunkowy i raport | `ratunek.c`, `raport*.c`, `linia_jadra.c` | niżej, `ratunek.md` |
+| język i motyw przed skarbcem, ekran powitalny | `jezyk.c`, `powitanie.c` | niżej, `jezyki.md`, `gui.md` |
 | pliki, pendrive, dekodery | `pendrive.c`, `dekoder.c`, `muzyka.c` | niżej, `czytnik.md`, `dekoder.md`, `dekoder_muzyki.md` |
 | sieć i Wi-Fi | `siec*.c`, `wifi*.c` | `siec.md` |
 | strefy | `strefy*.c`, `obraz_strefy.c`, `pamiec_stref.c`, `sesje.c` | niżej, `strefa.md`, `raptor-bridge.md` |
@@ -213,7 +214,8 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - **Dwa okna, jeden program zapisujący.** Co wolno któremu oknu, rozstrzyga czysta `inst_dozwolone` (`inst_prawa.c`): Instalator —
   instalacja, usunięcie K1, klucz Secure Boot; Ustawienia — aktualizacja i raport na pendrive. Prośba w trakcie zapisu →
   `INST_WYNIK` z `K1_INST_BLAD_TRWA`. `OTWORZ_AKTUALIZACJE` otwiera Ustawienia we właściwym miejscu (`USTAWIENIA_MIEJSCE`).
-- Lista dysków z sysfs (`dyski.c`). Nadzorca otwiera źródło (K1-EFI pendrive'a, odczyt) i cel (`O_EXCL`) i daje je programowi
+- Lista dysków z sysfs (`dyski.c`); z którego pendrive'a kopiować, kontroler RAID bez dysków i `INST_ZMIANA` do okna, gdy dysk albo
+  pendrive przyszedł albo zniknął — `inst_dyski.c` (ADR 0102). Nadzorca otwiera źródło (K1-EFI pendrive'a, odczyt) i cel (`O_EXCL`) i daje je programowi
   `instalator` na fd 4 i 5; postęp i wynik przekazuje oknu.
 - **Mapa dysków** (`inst_mapa.c`, ADR 0072): cudzych tablic partycji nadzorca nie czyta — robi to program zapisujący w trybie
   `K1_INST_MAPA`. Do okna idą `INST_MAPA` i `INST_CZESC`: rodzaje, rozmiary, flagi, nigdy nazwy z dysku.
@@ -255,6 +257,14 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
   i 70 ostatnich wierszy jądra o kartach (adresy MAC i IP zamienione na „[mac]”, „[ip]”). Bez numerów seryjnych i UUID; tekst ze
   sprzętu tylko w drukowalnym ASCII, najwyżej 64 znaki. Dział „Energia” (`raport_energia.c`): plan, ustawienia i sen procesora,
   próbki poboru mocy z ostatnich 5 minut.
+
+## Język, motyw i ekran powitalny (ADR 0100, 0101)
+- `jezyk.c`: kopia języka i motywu jest w grubenv nośnika startu (`k1_jezyk=p|a`, `k1_motyw=j|c`), bo ekran hasła, ekran ratunkowy
+  i pierwszy start po instalacji są przed skarbcem. Nadzorca czyta ją przy starcie, daje ekranowi (`JEZYK`) po każdym jego starcie
+  i zapisuje, gdy ekran powie, że obowiązuje coś innego (najwyżej jeden zapis naraz, tylko 1024 B grubenv).
+- Strefa dostaje język i motyw przy starcie (`strefy.c`); zmiana języka każe Sklepowi sprawdzić katalog tego języka (`sklep.md`).
+- `powitanie.c`: `POWITANIE` do gui jako pierwszy komunikat — nośnik startu (`K1_POWIT_*`) i czy dane na nim zostają. W obrazie
+  testowym zawsze „dysk”, chyba że jest dysk-znak `k1-test-powitanie`. `URUCHOM` Instalatora z b = 1 — okno w miejscu karty.
 
 ## Bateria
 - Co 15 s (i po zdarzeniu jądra) `bateria.c` czyta `class/power_supply` i przy zmianie wysyła `BATERIA` do gui; `BATERIA_POMIAR` —

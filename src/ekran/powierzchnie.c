@@ -41,6 +41,7 @@ static int ma_rodzaj(int kl, int rodzaj)
 }
 
 /* Why the client may not have one more surface of `rozmiar` bytes (NULL: it may); *wolny = a free slot. */
+/* k1: napis do logu */
 static const char *miejsce_na_pow(int kl, const struct k1_komunikat *m, size_t rozmiar, int *wolny)
 {
     const struct klient *k = &s.kl[kl];
@@ -52,6 +53,8 @@ static const char *miejsce_na_pow(int kl, const struct k1_komunikat *m, size_t r
         return k->rola != K1_ROLA_POWLOKA ? "pulpit tylko dla powłoki" : "drugi pulpit";
     if (m->c == K1_POW_ZABEZPIECZENIA && (k->rola != K1_ROLA_POWLOKA || ma_rodzaj(kl, K1_POW_ZABEZPIECZENIA)))
         return k->rola != K1_ROLA_POWLOKA ? "ekran zabezpieczeń tylko dla powłoki" : "drugi ekran zabezpieczeń";
+    if (m->c == K1_POW_OKNO && m->d == K1_POW_SRODEK && k->uid != K1_UID_INSTALACJA) /* 0.28.0 (ADR 0101) */
+        return "okno pośrodku ekranu tylko dla Instalatora";
     if (m->c != K1_POW_PULPIT && m->c != K1_POW_ZABEZPIECZENIA && (m->c == K1_POW_PANEL) != panele(k))
         return m->c == K1_POW_PANEL ? "panele tylko dla powłoki" : "okna tylko dla aplikacji";
     i = znajdz_pow(kl, m->obiekt);
@@ -79,6 +82,7 @@ static const char *miejsce_na_pow(int kl, const struct k1_komunikat *m, size_t r
 }
 
 /* Only a sealed memfd of exactly the right size: it can never shrink under our mapping. NULL = good. */
+/* k1: napis do logu */
 static const char *sprawdz_memfd(int fd, size_t rozmiar)
 {
     const int wszystkie = F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_SEAL;
@@ -103,6 +107,10 @@ static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
         p->y = m->e;
     } else if (p->rodzaj == K1_POW_PULPIT) {
         p->x = p->y = 0;
+    } else if (p->srodek) { /* 0.28.0 (ADR 0101): exactly over the card of the welcome screen */
+        p->okno = ++s.nastepne_okno;
+        p->x = (s.W - p->w) / 2;
+        p->y = (s.H - p->h) / 2;
     } else {
         int32_t nr = (int32_t)(s.nastepne_okno % 6),
                 gora = na_ekran(K1_PASEK_GORNY) + (okno_strefy(p) ? strefa_nad() : 0);
@@ -119,6 +127,7 @@ static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
 /* 0.10.5 step 4 (T12): a window's surface in the size ekran asked for (ROZMIAR) in place of the old one — shown from
  * its first commit; any other size, or no request, is refused (the old picture stays). 0.21.0 step 3: after a new
  * scale an application's window once in any size (skala.c). NULL: taken. */
+/* k1: napis do logu */
 static const char *zamiana(int kl, const struct k1_komunikat *m, int fd)
 {
     int i = znajdz_pow(kl, m->obiekt);
@@ -196,8 +205,9 @@ void nowa_pow(int kl, const struct k1_komunikat *m, int fd)
     p->polowa = -1;
     p->pokaz = 1;
     p->z = ++s.z_licznik;
+    p->srodek = p->rodzaj == K1_POW_OKNO && m->d == K1_POW_SRODEK;
     polozenie_nowej(p, m);
-    if (p->rodzaj == K1_POW_OKNO && s.ust[K1_UST_SKALA_EKRANU] != 100)
+    if (p->rodzaj == K1_POW_OKNO && !p->srodek && s.ust[K1_UST_SKALA_EKRANU] != 100)
         rozmiar_dopasuj(wolny);
 }
 

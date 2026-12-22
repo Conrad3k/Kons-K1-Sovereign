@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_manifest.h"
 #include "k1_memfd.h"
@@ -32,11 +33,11 @@ int akt_czeka(void)
 /* [0] Zainstaluj (the main one, at the right), [1] Później. */
 static void przyciski(struct k1_przycisk p[2])
 {
-    static const char *const e[2] = { "Zainstaluj", "Później" };
+    static const char *const e[2] = { TS("Zainstaluj"), TS("Później") };
     int i;
     for (i = 0; i < 2; i++) {
-        p[i].etykieta = e[i];
-        p[i].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, e[i]) + 40;
+        p[i].etykieta = k1_t(e[i]);
+        p[i].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p[i].etykieta) + 40;
         p[i].h = 36;
         p[i].y = PRZ_Y;
         p[i].styl = i == 0 ? K1_PRZ_GLOWNY : K1_PRZ_CICHY;
@@ -84,11 +85,11 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
     k1_zaokraglony(o, (float)x, (float)y, SZER, WYS, 16, k1_kolor(m->tlo, m->panel_alfa));
     k1_obrys(o, (float)x, (float)y, SZER, WYS, 16, 1.0f, k1_kolor(m->tekst, 22));
     k1_ikona(o, K1_IK_AKTUALIZACJE, (float)x + PAD, (float)y + 20, 18, k1_kolor(m->akcent_tekst, 255));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 30, y + 34, "Jest nowa wersja K1", k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 30, y + 34, T("Jest nowa wersja K1"), k1_kolor(m->tekst, 255), 0);
     k1_wersja_tekst((uint32_t)czeka, w, sizeof w);
-    snprintf(t, sizeof t, "K1 %s%s jest gotowa do instalacji.", w, flagi & K1_AKT_FL_BETA ? " BETA" : "");
+    snprintf(t, sizeof t, T("K1 %s%s jest gotowa do instalacji."), w, flagi & K1_AKT_FL_BETA ? T(" BETA") : "");
     k1_tekst(o, K1_CZ_TEKST, x + PAD, y + 72, t, k1_kolor(m->tekst, 255), SZER - 2 * PAD);
-    k1_tekst(o, K1_CZ_MALA, x + PAD, y + 92, "Komputer uruchomi się ponownie (ok. 30 s).", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, x + PAD, y + 92, T("Komputer uruchomi się ponownie (ok. 30 s)."), k1_kolor(m->tekst2, 255), 0);
     opis(a, b, sizeof a);
     if (a[0]) {
         k1_tekst(o, K1_CZ_MALA, x + PAD, yy + 20, a, k1_kolor(m->tekst2, 255), SZER - 2 * PAD);
@@ -96,8 +97,8 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
         yy += 38;
     }
     k1_tekst(o, K1_CZ_MALA, x + PAD, yy + 20,
-             flagi & K1_AKT_FL_NOWA_LINIA ? "Nowe jądro Linux. Cały opis: Ustawienia → Aktualizacje."
-                                          : "Cały opis: Ustawienia → Aktualizacje.",
+             flagi & K1_AKT_FL_NOWA_LINIA ? T("Nowe jądro Linux. Cały opis: Ustawienia → Aktualizacje.")
+                                          : T("Cały opis: Ustawienia → Aktualizacje."),
              k1_kolor(m->tekst3, 255), SZER - 2 * PAD);
     k1_prostokat(o, x + 16, y + PRZ_Y - 12, SZER - 32, 1, k1_kolor(m->tekst, 22));
     przyciski(p);
@@ -138,7 +139,7 @@ static void wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
         do_nadzorcy(k1_komunikat_nowy(K1_KOM_AKT_PROSBA, 0, K1_AKT_P_ZAINSTALUJ, 0, 0, 0, 0));
 }
 
-static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL };
+static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL, 0 };
 
 /* AKT_STAN and AKT_OPIS from nadzorca (pasek_gorny.c reads fd 5). */
 void akt_komunikat(const struct k1_komunikat *m, int fd)

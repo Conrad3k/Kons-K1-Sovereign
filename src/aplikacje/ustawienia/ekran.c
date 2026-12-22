@@ -9,6 +9,7 @@
  * Ustawienia (ustawienia.h). */
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_lista.h"
 #include "k1_log.h"
 #include "ustawienia.h"
@@ -65,7 +66,7 @@ static void wiersze_trybow(void)
         snprintf(t, sizeof t, "%d × %d", (int)apl.k.tryby[naj].szer, (int)apl.k.tryby[naj].wys);
         p = k1_lista_dodaj(&l[L_ROZDZIELCZOSC], t, naj);
         if (naj == apl.k.zalecany)
-            snprintf(p->dopisek, sizeof p->dopisek, "zalecana");
+            snprintf(p->dopisek, sizeof p->dopisek, T("zalecana"));
     }
     k1_lista_wybierz(&l[L_ROZDZIELCZOSC], apl.k.ustawienia[K1_UST_ROZDZIELCZOSC]);
 }
@@ -79,9 +80,9 @@ static void wiersze_odswiezania(void)
     char t[40];
     k1_lista_wiersze(&l[L_ODSWIEZANIE]);
     if (apl.k.n_odswiezan > 0)
-        snprintf(t, sizeof t, "Największe (%d Hz)", (int)apl.k.odswiezania[0]);
+        snprintf(t, sizeof t, T("Największe (%d Hz)"), (int)apl.k.odswiezania[0]);
     else
-        snprintf(t, sizeof t, "Największe");
+        snprintf(t, sizeof t, T("Największe"));
     k1_lista_dodaj(&l[L_ODSWIEZANIE], t, 0);
     for (int i = 0; i < apl.k.n_odswiezan; i++) {
         snprintf(t, sizeof t, "%d Hz", (int)apl.k.odswiezania[i]);
@@ -93,7 +94,7 @@ static void wiersze_odswiezania(void)
         snprintf(t, sizeof t, "%d Hz", (int)wybrane);
         p = k1_lista_dodaj(&l[L_ODSWIEZANIE], t, (int)wybrane);
         p->wyszarzona = 1;
-        snprintf(p->dopisek, sizeof p->dopisek, "nie tutaj");
+        snprintf(p->dopisek, sizeof p->dopisek, T("nie tutaj"));
     }
     k1_lista_wybierz(&l[L_ODSWIEZANIE], (int)wybrane);
 }
@@ -109,9 +110,9 @@ static void wiersze_skali(void)
     tryb_teraz(&w, &h);
     k1_lista_wiersze(&l[L_SKALA]);
     if (apl.k.ustawienia[K1_UST_SKALA_AUTO])
-        snprintf(t, sizeof t, "Automatycznie (%d %%)", apl.k.ustawienia[K1_UST_SKALA_AUTO]);
+        snprintf(t, sizeof t, T("Automatycznie (%d %%)"), apl.k.ustawienia[K1_UST_SKALA_AUTO]);
     else
-        snprintf(t, sizeof t, "Automatycznie");
+        snprintf(t, sizeof t, T("Automatycznie"));
     k1_lista_dodaj(&l[L_SKALA], t, 0);
     for (size_t i = 0; i < sizeof skale / sizeof skale[0]; i++) {
         struct k1_lista_poz *p;
@@ -119,7 +120,7 @@ static void wiersze_skali(void)
         p = k1_lista_dodaj(&l[L_SKALA], t, skale[i]);
         if (w > 0 && !k1_skala_miesci(w, h, skale[i])) {
             p->wyszarzona = 1;
-            snprintf(p->dopisek, sizeof p->dopisek, "za duża dla ekranu");
+            snprintf(p->dopisek, sizeof p->dopisek, T("za duża dla ekranu"));
         }
     }
     k1_lista_wybierz(&l[L_SKALA], apl.k.ustawienia[K1_UST_SKALA]);
@@ -128,9 +129,9 @@ static void wiersze_skali(void)
 static void listy(void)
 {
     if (l[0].nazwa == NULL) {
-        k1_lista_zacznij(&l[L_ROZDZIELCZOSC], "Rozdzielczość", TRESC_X, blok_y(0) + POLE_Y, TRYB_W);
-        k1_lista_zacznij(&l[L_ODSWIEZANIE], "Odświeżanie", ODSW_X, blok_y(0) + POLE_Y, TRYB_W);
-        k1_lista_zacznij(&l[L_SKALA], "Skala", TRESC_X, blok_y(1) + POLE_Y, TRYB_W);
+        k1_lista_zacznij(&l[L_ROZDZIELCZOSC], T("Rozdzielczość"), TRESC_X, blok_y(0) + POLE_Y, TRYB_W);
+        k1_lista_zacznij(&l[L_ODSWIEZANIE], T("Odświeżanie"), ODSW_X, blok_y(0) + POLE_Y, TRYB_W);
+        k1_lista_zacznij(&l[L_SKALA], T("Skala"), TRESC_X, blok_y(1) + POLE_Y, TRYB_W);
     }
     wiersze_trybow();
     wiersze_odswiezania();
@@ -143,22 +144,22 @@ static void wskazowki_trybu(struct k1_obraz *o, const struct k1_motyw *m)
     int32_t y = blok_y(0) + WSKAZOWKA_Y, wybrane = apl.k.ustawienia[K1_UST_ODSWIEZANIE], teraz = apl.k.hz_ekranu;
     char t[120];
     if (apl.k.n_trybow <= 1 && apl.k.n_odswiezan <= 1) {
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y, "Karta graficzna podaje tylko ten jeden tryb.", k1_kolor(m->tekst2, 255), 0);
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 20, "W VirtualBoxie wybierz kartę VMSVGA, aby mieć więcej rozdzielczości.",
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y, T("Karta graficzna podaje tylko ten jeden tryb."), k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 20, T("W VirtualBoxie wybierz kartę VMSVGA, aby mieć więcej rozdzielczości."),
                  k1_kolor(m->tekst3, 255), 0);
         return;
     }
     k1_tekst(o, K1_CZ_MALA, TRESC_X, y,
-             apl.k.n_trybow > 1 ? "Zalecana rozdzielczość to ta, którą podaje sam ekran."
-                                : "Ten ekran ma tylko jedną rozdzielczość.",
+             apl.k.n_trybow > 1 ? T("Zalecana rozdzielczość to ta, którą podaje sam ekran.")
+                                : T("Ten ekran ma tylko jedną rozdzielczość."),
              k1_kolor(m->tekst3, 255), 0);
     if (wybrane != 0 && teraz != 0 && teraz != wybrane) {
-        snprintf(t, sizeof t, "Przy tej rozdzielczości nie ma %d Hz, teraz jest %d Hz.", (int)wybrane, (int)teraz);
+        snprintf(t, sizeof t, T("Przy tej rozdzielczości nie ma %d Hz, teraz jest %d Hz."), (int)wybrane, (int)teraz);
         k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 20, t, k1_kolor(m->tekst2, 255), 0);
     } else {
         k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 20,
-                 apl.k.n_odswiezan > 1 ? "Większe odświeżanie to płynniejszy obraz, mniejsze oszczędza baterię."
-                                       : "Przy tej rozdzielczości ekran ma tylko jedno odświeżanie.",
+                 apl.k.n_odswiezan > 1 ? T("Większe odświeżanie to płynniejszy obraz, mniejsze oszczędza baterię.")
+                                       : T("Przy tej rozdzielczości ekran ma tylko jedno odświeżanie."),
                  k1_kolor(m->tekst3, 255), 0);
     }
 }
@@ -169,13 +170,13 @@ static void wskazowka_skali(struct k1_obraz *o, const struct k1_motyw *m)
     char t[120];
     int32_t y = blok_y(1) + WSKAZOWKA_Y, wybrana = apl.k.ustawienia[K1_UST_SKALA];
     if (wybrana != 0 && wybrana != apl.k.ustawienia[K1_UST_SKALA_EKRANU]) {
-        snprintf(t, sizeof t, "Przy tej rozdzielczości %d %% się nie mieści, teraz jest %d %%.", (int)wybrana,
+        snprintf(t, sizeof t, T("Przy tej rozdzielczości %d %% się nie mieści, teraz jest %d %%."), (int)wybrana,
                  apl.k.ustawienia[K1_UST_SKALA_EKRANU]);
         k1_tekst(o, K1_CZ_MALA, TRESC_X, y, t, k1_kolor(m->tekst2, 255), 0);
     } else {
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y, "Wielkość tekstu, okien i ikon K1.", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y, T("Wielkość tekstu, okien i ikon K1."), k1_kolor(m->tekst3, 255), 0);
     }
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 20, "Sesje przeglądarki przyjmą nową skalę po ponownym otwarciu.",
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 20, T("Sesje przeglądarki przyjmą nową skalę po ponownym otwarciu."),
              k1_kolor(m->tekst3, 255), 0);
 }
 
@@ -184,11 +185,11 @@ static void jasnosc_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int32_t y = blok_y(2), v = jas_przesuwana > 0 ? jas_przesuwana : apl.k.ustawienia[K1_UST_JASNOSC];
     char proc[16];
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + PODPIS_Y, "Jasność", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + PODPIS_Y, T("Jasność"), k1_kolor(m->tekst2, 255), 0);
     if (v <= 0) {
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + POLE_Y + 22, "Ten ekran nie ma podświetlenia, którym K1 może sterować.",
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + POLE_Y + 22, T("Ten ekran nie ma podświetlenia, którym K1 może sterować."),
                  k1_kolor(m->tekst2, 255), 0);
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + POLE_Y + 42, "Jasność monitora zmienisz jego przyciskami.",
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + POLE_Y + 42, T("Jasność monitora zmienisz jego przyciskami."),
                  k1_kolor(m->tekst3, 255), 0);
         return;
     }
@@ -198,7 +199,7 @@ static void jasnosc_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     snprintf(proc, sizeof proc, "%d %%", (int)v);
     k1_tekst(o, K1_CZ_TEKST_MOCNA, JAS_SUWAK_X + JAS_SUWAK_W + 20, y + JAS_Y + 6, proc, k1_kolor(m->tekst, 255), 0);
     k1_el(K1_EL_ZMIENNE, "Procent jasności", JAS_SUWAK_X + JAS_SUWAK_W + 16, y + JAS_Y - 12, 56, 24, 0);
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + WSKAZOWKA_Y, "Także klawiszami jasności i z ikony słońca na górnym pasku.",
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + WSKAZOWKA_Y, T("Także klawiszami jasności i z ikony słońca na górnym pasku."),
              k1_kolor(m->tekst3, 255), 0);
 }
 

@@ -1,0 +1,2 @@
+"Nie można dzielić przez zero" = "Cannot divide by zero"
+"Wynik poza zakresem" = "Result out of range"

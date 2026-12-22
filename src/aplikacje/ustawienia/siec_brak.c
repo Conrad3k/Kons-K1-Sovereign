@@ -3,6 +3,7 @@
  * with the card's flags). Drawn by siec.c in place of the list of networks. Part of Ustawienia (ustawienia.h). */
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_okno.h"
@@ -26,7 +27,7 @@ static void wiersze(struct k1_obraz *o, const struct k1_motyw *m, const char *ty
     int32_t szer = apl.szer - TRESC_X - 24;
     k1_tekst(o, K1_CZ_TEKST, TRESC_X, SIEC_Y + 16, tytul, k1_kolor(m->tekst, 255), szer);
     for (int i = 0; i < n; i++)
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, SIEC_Y + 44 + i * WIERSZ, t[i], k1_kolor(m->tekst2, 255), szer);
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, SIEC_Y + 44 + i * WIERSZ, k1_t(t[i]), k1_kolor(m->tekst2, 255), szer);
 }
 
 static void przycisk(struct k1_obraz *o, const struct k1_motyw *m, const char *etykieta, int32_t y)
@@ -39,36 +40,36 @@ static void przycisk(struct k1_obraz *o, const struct k1_motyw *m, const char *e
 
 int siec_brak_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta, int flagi, int znana)
 {
-    static const char *const trwa[] = { "To może potrwać minutę. Wi-Fi włączy się samo." };
+    static const char *const trwa[] = { TS("To może potrwać minutę. Wi-Fi włączy się samo.") };
     static const char *const pomoc[] = {
-        "Zwykle tak zostawia ją Windows z włączonym „Szybkim uruchamianiem”. Co pomaga:",
-        "1. Wyłącz komputer (nie: uruchom ponownie) i odłącz zasilacz.",
-        "2. Przytrzymaj przycisk zasilania 30 sekund, potem włącz K1.",
-        "3. W Windowsie wyłącz „Szybkie uruchamianie”, żeby to nie wracało.",
+        TS("Zwykle tak zostawia ją Windows z włączonym „Szybkim uruchamianiem”. Co pomaga:"),
+        TS("1. Wyłącz komputer (nie: uruchom ponownie) i odłącz zasilacz."),
+        TS("2. Przytrzymaj przycisk zasilania 30 sekund, potem włącz K1."),
+        TS("3. W Windowsie wyłącz „Szybkie uruchamianie”, żeby to nie wracało."),
     };
     static const char *const brak[] = {
-        "Ten komputer nie ma karty sieciowej albo K1 jej nie widzi.",
-        "Jeśli w Windowsie zmieniłeś kartę graficzną albo tryb zasilania: wyłącz komputer",
-        "(nie: uruchom ponownie), odłącz zasilacz i włącz K1 jeszcze raz.",
+        TS("Ten komputer nie ma karty sieciowej albo K1 jej nie widzi."),
+        TS("Jeśli w Windowsie zmieniłeś kartę graficzną albo tryb zasilania: wyłącz komputer"),
+        TS("(nie: uruchom ponownie), odłącz zasilacz i włącz K1 jeszcze raz."),
     };
     char t[96];
     p.w = 0;
     if (karta == NULL) {
-        wiersze(o, m, szukam() ? "Szukam karty sieciowej…" : "Nie znaleziono karty sieciowej.", brak, 3);
+        wiersze(o, m, szukam() ? T("Szukam karty sieciowej…") : T("Nie znaleziono karty sieciowej."), brak, 3);
         if (!szukam())
-            przycisk(o, m, "Szukaj ponownie", SIEC_Y + 44 + 3 * WIERSZ + 4);
+            przycisk(o, m, T("Szukaj ponownie"), SIEC_Y + 44 + 3 * WIERSZ + 4);
         return 1;
     }
     if (flagi & K1_SIEC_KF_RATUNEK) {
-        snprintf(t, sizeof t, "Uruchamiam kartę %s…", karta);
+        snprintf(t, sizeof t, T("Uruchamiam kartę %s…"), karta);
         wiersze(o, m, t, trwa, 1);
         return 1;
     }
     if (!(flagi & K1_SIEC_KF_MILCZY) || (!znana && !(flagi & K1_SIEC_KF_STEROWNIK)))
         return 0; /* K1 has no driver for it: there is nothing to start again */
-    snprintf(t, sizeof t, "%s nie odpowiada.", karta);
+    snprintf(t, sizeof t, T("%s nie odpowiada."), karta);
     wiersze(o, m, t, pomoc, 4);
-    przycisk(o, m, "Uruchom kartę ponownie", SIEC_Y + 44 + 4 * WIERSZ + 4);
+    przycisk(o, m, T("Uruchom kartę ponownie"), SIEC_Y + 44 + 4 * WIERSZ + 4);
     return 1;
 }
 

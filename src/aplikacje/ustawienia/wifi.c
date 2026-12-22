@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_wachlarz.h"
@@ -108,18 +109,18 @@ int wifi_siec_dobra(int i)
 
 static void wiersz(struct k1_obraz *o, const struct k1_motyw *m, int i, int32_t y, int32_t szer)
 {
-    static const char *const uwagi[] = { "", "niezabezpieczona", "", "", "", "logowanie loginem", "stare zabezpieczenie",
-                                         "nieobsługiwana" };
+    static const char *const uwagi[] = { "", TS("niezabezpieczona"), "", "", "", TS("logowanie loginem"), TS("stare zabezpieczenie"),
+                                         TS("nieobsługiwana") };
     const struct k1_wifi_siec *s = &sieci[i];
     int dobra = wifi_siec_dobra(i);
     char nazwa[K1_WIFI_NAZWA_MAKS + 1];
-    const char *u = uwagi[s->zabezpieczenie >= 1 && s->zabezpieczenie <= K1_WIFI_ZABEZP_MAKS ? s->zabezpieczenie : 0];
+    const char *u = k1_t(uwagi[s->zabezpieczenie >= 1 && s->zabezpieczenie <= K1_WIFI_ZABEZP_MAKS ? s->zabezpieczenie : 0]);
     if (i == wf.indeks && wf.polaczenie == K1_WIFI_P_POLACZONO)
-        u = "Połączono";
+        u = T("Połączono");
     else if (i == wf.indeks && wf.polaczenie == K1_WIFI_P_LACZE)
-        u = "Łączę…";
+        u = T("Łączę…");
     else if (wf.zapamietane & (1 << i))
-        u = "zapamiętana";
+        u = T("zapamiętana");
     int32_t tx = TRESC_X + 42, uw = u[0] ? k1_tekst_szer(K1_CZ_MALA, u) + 12 : 0, nw;
     memcpy(nazwa, s->nazwa, K1_WIFI_NAZWA_MAKS);
     nazwa[dobra ? s->dl : 0] = '\0';
@@ -149,6 +150,7 @@ static void napis(struct k1_obraz *o, const struct k1_motyw *m, const char *a, c
 /* The test reads the list from this line: the state, how many networks of which kind, where the rows are. */
 static void loguj(void)
 {
+    /* k1: napis do logu */
     static const char *const stany[] = { "brak karty", "wyłączone przełącznikiem w komputerze", "wyłączone", "włączone" };
     char log[sizeof zalogowane], rodzaje[3 * K1_WIFI_LISTA_MAKS + 1] = "";
     int32_t px, py;
@@ -162,6 +164,7 @@ static void loguj(void)
         inne += sieci[i].zabezpieczenie > K1_WIFI_WPA3;
     }
     przelacznik_xy(&px, &py);
+    /* k1: napis do logu */
     snprintf(log, sizeof log, "wifi: %s; sieci %d (z hasłem %d, otwarte %d, inne %d)%s; wiersze od %d,%d co %d; "
              "przełącznik %d,%d; rodzaje %s; połączenie %d (rząd %d)", stany[wf.stan], wf.n, haslo, otwarte, inne,
              wf.szukam ? "; szukam" : "", TRESC_X, WIFI_LISTA_Y + WIFI_WIERSZ_H / 2, WIFI_WIERSZ_H, px + 18, py + 10, rodzaje,
@@ -179,7 +182,7 @@ void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_
     int i;
     char buf[96];
     if (!wf.znany) {
-        napis(o, m, "Czekam na dane…", "");
+        napis(o, m, T("Czekam na dane…"), "");
         return;
     }
     if (wf.stan != K1_WIFI_BRAK) {
@@ -189,17 +192,17 @@ void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_
     }
     loguj();
     if (wf.stan == K1_WIFI_BRAK && karta_bez_obslugi != NULL) {
-        snprintf(buf, sizeof buf, "%s: K1 nie potrafi jej jeszcze uruchomić.", karta_bez_obslugi);
-        napis(o, m, buf, "Podaj jej identyfikator (zakładka „Karty sieciowe”), dopiszemy ją w kolejnej wersji K1.");
+        snprintf(buf, sizeof buf, T("%s: K1 nie potrafi jej jeszcze uruchomić."), karta_bez_obslugi);
+        napis(o, m, buf, T("Podaj jej identyfikator (zakładka „Karty sieciowe”), dopiszemy ją w kolejnej wersji K1."));
     } else if (wf.stan == K1_WIFI_BRAK) {
-        napis(o, m, "Nie znaleziono karty Wi-Fi.", "Ten komputer nie ma karty Wi-Fi albo K1 jej nie widzi.");
+        napis(o, m, T("Nie znaleziono karty Wi-Fi."), T("Ten komputer nie ma karty Wi-Fi albo K1 jej nie widzi."));
     } else if (wf.stan == K1_WIFI_PRZELACZNIK) {
-        napis(o, m, "Wi-Fi wyłączone przełącznikiem w komputerze.",
-              "Przesuń przełącznik radia w obudowie (albo użyj klawisza Fn), a Wi-Fi wróci.");
+        napis(o, m, T("Wi-Fi wyłączone przełącznikiem w komputerze."),
+              T("Przesuń przełącznik radia w obudowie (albo użyj klawisza Fn), a Wi-Fi wróci."));
     } else if (wf.stan == K1_WIFI_WYLACZONE) {
-        napis(o, m, "Wi-Fi wyłączone.", "Włącz je przełącznikiem obok zakładek.");
+        napis(o, m, T("Wi-Fi wyłączone."), T("Włącz je przełącznikiem obok zakładek."));
     } else if (wf.n == 0) {
-        napis(o, m, wf.szukam ? "Szukam sieci…" : "Nie znaleziono sieci w pobliżu.", "");
+        napis(o, m, wf.szukam ? T("Szukam sieci…") : T("Nie znaleziono sieci w pobliżu."), "");
     } else {
         int pierwszy = wifi_pierwszy_wiersz(), wiersze = wf.n - pierwszy, h, r = wifi_rozwiniety();
         if (wiersze > (r >= 0 ? WIERSZE_MAKS - 2 : WIERSZE_MAKS))
@@ -216,7 +219,7 @@ void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_
             }
         }
         if (wf.n > pierwszy + wiersze || pierwszy > 0) {
-            snprintf(buf, sizeof buf, pierwszy > 0 ? "sieci %d–%d z %d" : "…i jeszcze %d", pierwszy > 0 ? pierwszy + 1 :
+            snprintf(buf, sizeof buf, pierwszy > 0 ? T("sieci %d–%d z %d") : T("…i jeszcze %d"), pierwszy > 0 ? pierwszy + 1 :
                      wf.n - wiersze, pierwszy + wiersze, wf.n);
             k1_tekst(o, K1_CZ_MALA, apl.szer - 24 - k1_tekst_szer(K1_CZ_MALA, buf), y + 16, buf, k1_kolor(m->tekst3, 255),
                      0);

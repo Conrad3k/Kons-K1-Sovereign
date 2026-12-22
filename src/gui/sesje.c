@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 
 #define KAF_W 120
@@ -50,7 +51,7 @@ static int32_t sesje_wys(void)
 /* "Anuluj": its rectangle in the window */
 static void anuluj(int32_t *x, int32_t *y, int32_t *w, int32_t *h)
 {
-    *w = k1_tekst_szer(K1_CZ_TEKST, "Anuluj") + 24;
+    *w = k1_tekst_szer(K1_CZ_TEKST, T("Anuluj")) + 24;
     *h = 32;
     *x = sesje_szer() - 8 - *w;
     *y = sesje_wys() - 38;
@@ -73,10 +74,10 @@ static int pod(int32_t x, int32_t y)
 static void kafelek(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y, int i)
 {
     const struct k1_strefa_opis *z = k1_strefa(nr[i]);
-    const char *stan = okno_aplikacji(POZYCJA_STREFY(nr[i])) != NULL ? "otwarta"
-                       : sesja_zamyka_sie(nr[i])                      ? "zamyka się…"
-                       : sesja_pamieta(nr[i])                         ? "pamięta"
-                                                                      : "zapomina";
+    const char *stan = okno_aplikacji(POZYCJA_STREFY(nr[i])) != NULL ? T("otwarta")
+                       : sesja_zamyka_sie(nr[i])                      ? T("zamyka się…")
+                       : sesja_pamieta(nr[i])                         ? T("pamięta")
+                                                                      : T("zapomina");
     const char *nazwa = nazwa_sesji(nr[i]);
     int32_t nw = k1_tekst_szer(K1_CZ_TEKST_MOCNA, nazwa);
     k1_zaokraglony(o, (float)x, (float)y, KAF_W, KAF_H, 10, k1_kolor(i == hover ? m->najechanie : m->pole, 255));
@@ -95,10 +96,11 @@ static void sesje_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x,
     k1_zaokraglony(o, (float)x, (float)y, (float)w, (float)h, 16, k1_kolor(m->tlo, m->panel_alfa));
     k1_obrys(o, (float)x, (float)y, (float)w, (float)h, 16, 1.0f, k1_kolor(m->tekst, 22));
     k1_ikona(o, K1_IK_PRZEGLADARKA, (float)x + PAD, (float)y + 20, 20, k1_kolor(m->tekst2, 255));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 30, y + 36, "Którą sesję otworzyć?", k1_kolor(m->tekst, 255), w - PAD * 2 - 30);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 30, y + 36, T("Którą sesję otworzyć?"), k1_kolor(m->tekst, 255), w - PAD * 2 - 30);
     for (int i = 0; i < n; i++) {
         char nazwa[16]; /* "sesja 2": the user's name of a session never goes to the screen's description */
         kafelek(o, m, x + PAD + i * (KAF_W + KAF_ODST), y + KAF_Y, i);
+        /* k1: opis ekranu */
         snprintf(nazwa, sizeof nazwa, "sesja %d", nr[i]);
         k1_el(K1_EL_KAFELEK, nazwa, x + PAD + i * (KAF_W + KAF_ODST), y + KAF_Y, KAF_W, KAF_H, 0);
     }
@@ -106,7 +108,7 @@ static void sesje_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x,
     anuluj(&ax, &ay, &aw, &ah);
     if (hover == SESJE_ANULUJ)
         k1_zaokraglony(o, (float)(x + ax), (float)(y + ay), (float)aw, (float)ah, 8, k1_kolor(m->najechanie, 255));
-    k1_tekst(o, K1_CZ_TEKST, x + ax + 12, y + ay + 22, "Anuluj", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST, x + ax + 12, y + ay + 22, T("Anuluj"), k1_kolor(m->tekst2, 255), 0);
     k1_el(K1_EL_PRZYCISK, "Anuluj", x + ax, y + ay, aw, ah, 0);
 }
 
@@ -116,6 +118,7 @@ static void sesje_loguj(int32_t x, int32_t y)
     char buf[200];
     size_t d = 0;
     int32_t ax, ay, aw, ah;
+    /* k1: napis do logu */
     for (int i = 0; i < n && d < sizeof buf - 40; i++)
         d += (size_t)snprintf(buf + d, sizeof buf - d, "sesja %d %d,%d; ", nr[i],
                               x + PAD + i * (KAF_W + KAF_ODST) + KAF_W / 2, y + KAF_Y + KAF_H / 2);
@@ -147,7 +150,7 @@ static void sesje_wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
     }
 }
 
-static const struct okienko_wlasne okienko = { sesje_rysuj, sesje_loguj, sesje_wskaznik, NULL };
+static const struct okienko_wlasne okienko = { sesje_rysuj, sesje_loguj, sesje_wskaznik, NULL, 0 };
 
 void sesje_wybierz(int apl)
 {

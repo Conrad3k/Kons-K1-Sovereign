@@ -77,6 +77,7 @@ if [ "\$k1_slot" = a ]; then set k1_inne=b; else set k1_inne=a; fi
 export root k1_slot k1_nowy k1_proba k1_licznik k1_inne
 
 # Here only when the system could not be loaded (damaged, or not signed with a key this computer trusts).
+# 0.28.0 (ADR 0100): GRUB knows no settings — both languages, in ASCII.
 function k1_nie_moze {
     terminal_output console
     set color_normal=white/black
@@ -84,6 +85,11 @@ function k1_nie_moze {
     echo "System na tym nosniku jest uszkodzony albo Secure Boot nie zna klucza K1."
     echo "Wlacz komputer z pendrive'a K1: Instalator naprawi system (dane zostana)."
     echo "Albo wylacz Secure Boot w BIOS-ie (F1 na ThinkPadzie) i wpisz klucz K1 jeszcze raz."
+    echo ""
+    echo "Kons K1 $K1_WERSJA cannot start."
+    echo "The system on this disk or stick is damaged, or Secure Boot does not know K1's key."
+    echo "Start the computer from a K1 stick: the Installer repairs the system (your data stay)."
+    echo "Or turn off Secure Boot in the BIOS (F1 on a ThinkPad) and enrol K1's key once more."
     sleep 600
 }
 
@@ -134,10 +140,10 @@ else
 fi
 set timeout_style=menu
 menuentry "Kons K1 $K1_WERSJA" { k1_uruchom }
-menuentry "Kons K1 - tryb ratunkowy (raport na pendrive, poprzednia wersja)" { k1_uruchom r }
+menuentry "Kons K1 - tryb ratunkowy / rescue mode (raport, poprzednia wersja / report, previous version)" { k1_uruchom r }
 loopback k1inne /k1/\${k1_inne}.img
 if [ -e (k1inne)/k1.efi ]; then
-    menuentry "Kons K1 - poprzednia wersja (miejsce \$k1_inne)" { set k1_nowy=\$k1_inne; k1_uruchom }
+    menuentry "Kons K1 - poprzednia wersja / previous version (\$k1_inne)" { set k1_nowy=\$k1_inne; k1_uruchom }
 fi
 loopback -d k1inne
 CFG

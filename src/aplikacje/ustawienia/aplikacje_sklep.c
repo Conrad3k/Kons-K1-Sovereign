@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_manifest.h"
@@ -29,8 +30,8 @@
 #define PRZ_H 26
 #define PRZEL_W 36
 #define PRZEL_H 20
-#define GRAFIKA_NAPIS "Szybka grafika i filmy"
-#define MIKROFON_NAPIS "Mikrofon" /* as on the browser's sessions (przegladarka.c) */
+#define GRAFIKA_NAPIS T("Szybka grafika i filmy")
+#define MIKROFON_NAPIS T("Mikrofon") /* as on the browser's sessions (przegladarka.c) */
 
 static struct {
     int zainstalowana[K1_STREFY_MAKS + 1];
@@ -110,12 +111,12 @@ static void uklad(int32_t y, struct k1_przycisk p[P_LICZBA])
     int32_t w = apl.szer - TRESC_X - 24, d = y + 94;
     p[P_KARTA] = (struct k1_przycisk){ TRESC_X, y, w, KARTA_H, NULL, K1_PRZ_ZWYKLY };
     p[P_SEGMENT] = (struct k1_przycisk){ TRESC_X + w - 16 - SEG_PW, d - 2, SEG_PW, SEG_PH, NULL, K1_PRZ_ZWYKLY };
-    p[P_USUN] = (struct k1_przycisk){ TRESC_X + 28, d, 80, PRZ_H, "Usuń…", K1_PRZ_NA_KARCIE };
+    p[P_USUN] = (struct k1_przycisk){ TRESC_X + 28, d, 80, PRZ_H, T("Usuń…"), K1_PRZ_NA_KARCIE };
     p[P_GRAFIKA] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 12, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
     p[P_MIKROFON] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 40, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
     p[P_DANE] = (struct k1_przycisk){ TRESC_X + 28, d, 200, PRZ_H, NULL, K1_PRZ_ZWYKLY };
-    p[P_TAK] = (struct k1_przycisk){ TRESC_X + w - 16 - 176, d, 84, PRZ_H, "Usuń", K1_PRZ_GLOWNY };
-    p[P_NIE] = (struct k1_przycisk){ TRESC_X + w - 16 - 84, d, 84, PRZ_H, "Anuluj", K1_PRZ_ZWYKLY };
+    p[P_TAK] = (struct k1_przycisk){ TRESC_X + w - 16 - 176, d, 84, PRZ_H, T("Usuń"), K1_PRZ_GLOWNY };
+    p[P_NIE] = (struct k1_przycisk){ TRESC_X + w - 16 - 84, d, 84, PRZ_H, T("Anuluj"), K1_PRZ_ZWYKLY };
 }
 
 /* "Ma dostęp do: internetu, głośników." (the line under "Zajmuje ok. 3 MB.") */
@@ -125,9 +126,9 @@ static void opis(int nr, char *t, size_t n)
     size_t d = 0;
     int ile = k1_zgody_slowa(nr, slowa, 8);
     for (int i = 0; i < ile && d < n; i++)
-        d += (size_t)snprintf(t + d, n - d, "%s%s", i ? ", " : "Ma dostęp do: ", slowa[i]);
+        d += (size_t)snprintf(t + d, n - d, "%s%s", i ? ", " : T("Ma dostęp do: "), slowa[i]);
     if (d < n)
-        snprintf(t + d, n - d, "%s", ile ? "." : "Ma dostęp tylko do swojego okna.");
+        snprintf(t + d, n - d, "%s", ile ? "." : T("Ma dostęp tylko do swojego okna."));
 }
 
 static int z_mikrofonem(int nr)
@@ -154,13 +155,13 @@ static void pole_wyboru(struct k1_obraz *o, const struct k1_motyw *m, const stru
             k1_kreska(o, x + 4, y + 8, x + 7, y + 11, 1.6f, k1_kolor(m->na_akcencie, 255)),
             k1_kreska(o, x + 7, y + 11, x + 12, y + 4, 1.6f, k1_kolor(m->na_akcencie, 255));
     k1_obrys(o, x, y, 16, 16, 4, 1, k1_kolor(z_danymi ? m->akcent : m->tekst3, 255));
-    k1_tekst(o, K1_CZ_MALA, p->x + 26, p->y + 18, "Usuń też dane aplikacji", k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, p->x + 26, p->y + 18, T("Usuń też dane aplikacji"), k1_kolor(m->tekst, 255), 0);
     k1_el(K1_EL_PRZYCISK, "Usuń też dane aplikacji", p->x, p->y, p->w, p->h, z_danymi ? K1_EL_WYBRANY : 0);
 }
 
 static void karta(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, int i, int nr)
 {
-    static const char *const etykiety[] = { "Pamięta", "Zapomina" };
+    static const char *const etykiety[] = { TS("Pamięta"), TS("Zapomina") };
     struct k1_przycisk p[P_LICZBA];
     const struct k1_przycisk *k = &p[P_KARTA], *s = &p[P_SEGMENT];
     char t[160], el[40];
@@ -169,9 +170,9 @@ static void karta(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, int i
     k1_obrys(o, (float)k->x, (float)k->y, (float)k->w, (float)k->h, 10, 1.0f, k1_kolor(m->tekst, 20));
     k1_ikona_w_kole(o, (enum k1_ikona)k1_strefa(nr)->ikona, (float)k->x + 12, (float)k->y + 12, 22,
                     k1_kolor(k1_strefa(nr)->kolor, 255)); /* its icon, as in the Start menu (2026-12-03) */
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, k->x + 38, k->y + 28, k1_strefa(nr)->tytul, k1_kolor(m->tekst, 255), k->w - 260);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, k->x + 38, k->y + 28, k1_t(k1_strefa(nr)->tytul), k1_kolor(m->tekst, 255), k->w - 260);
     if (pytana == nr) {
-        k1_tekst(o, K1_CZ_MALA, k->x + 38, k->y + 50, "Usunąć tę aplikację z komputera?", k1_kolor(m->tekst, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, k->x + 38, k->y + 50, T("Usunąć tę aplikację z komputera?"), k1_kolor(m->tekst, 255), 0);
         pole_wyboru(o, m, &p[P_DANE]);
         k1_przycisk(o, m, &p[P_TAK], K1_CZ_MALA_MOCNA, najechany == i * P_LICZBA + P_TAK, 1);
         k1_przycisk(o, m, &p[P_NIE], K1_CZ_MALA, najechany == i * P_LICZBA + P_NIE, 1);
@@ -180,18 +181,20 @@ static void karta(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, int i
     if (sa.wersja[nr] != 0) {
         char w[16];
         k1_wersja_tekst(sa.wersja[nr], w, sizeof w);
-        snprintf(t, sizeof t, "Wersja %s, zajmuje ok. %d MB.", w, (int)sa.mib[nr]);
+        snprintf(t, sizeof t, T("Wersja %s, zajmuje ok. %d MB."), w, (int)sa.mib[nr]);
     } else {
-        snprintf(t, sizeof t, "Zajmuje ok. %d MB.", (int)sa.mib[nr]);
+        snprintf(t, sizeof t, T("Zajmuje ok. %d MB."), (int)sa.mib[nr]);
     }
     k1_tekst(o, K1_CZ_MALA, k->x + 38, k->y + 50, t, k1_kolor(m->tekst2, 255), k->w - 54);
     zmienne("Miejsce aplikacji", k->y + 36, 20); /* the version and the MB change with an update */
     opis(nr, t, sizeof t);
     k1_tekst(o, K1_CZ_MALA, k->x + 38, k->y + 72, t, k1_kolor(m->tekst2, 255), k->w - 54);
     k1_przycisk(o, m, &p[P_USUN], K1_CZ_MALA, najechany == i * P_LICZBA + P_USUN, !bit(sa.dzialaja, nr));
+    /* k1: opis ekranu */
     snprintf(el, sizeof el, "Szybka grafika %d", nr);
     przelacznik(o, m, &p[P_GRAFIKA], GRAFIKA_NAPIS, el, bit(sa.grafika, nr), sa.karta);
     if (z_mikrofonem(nr)) {
+        /* k1: opis ekranu */
         snprintf(el, sizeof el, "Mikrofon %d", nr);
         przelacznik(o, m, &p[P_MIKROFON], MIKROFON_NAPIS, el, bit(sa.mikrofon, nr), 1);
     }
@@ -202,7 +205,7 @@ static void karta(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, int i
 
 void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    static const char *const zakladki[] = { "Ze Sklepu", "Otwieranie plików" };
+    static const char *const zakladki[] = { TS("Ze Sklepu"), TS("Otwieranie plików") };
     int nr[K1_STREFY_MAKS], n = zainstalowane(nr);
     struct k1_przewijane *p = karty(n);
     struct k1_obraz l;
@@ -216,7 +219,7 @@ void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
             karta(&l, m, y, i, nr[i]);
     }
     k1_przewijane_koniec(o, m, p);
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, "Nowe wersje aplikacji K1 pobiera sam, w tle, niezależnie od wersji K1.",
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, T("Nowe wersje aplikacji K1 pobiera sam, w tle, niezależnie od wersji K1."),
              k1_kolor(m->tekst3, 255), apl.szer - TRESC_X - 24);
 }
 

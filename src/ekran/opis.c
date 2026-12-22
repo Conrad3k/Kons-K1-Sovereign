@@ -59,6 +59,7 @@ void opis_pow_koniec(int i)
 }
 
 /* OPIS from a client: the elements of one of its surfaces. NULL, or why refused. Closes fd. */
+/* k1: napis do logu */
 static const char *przyjmij(int kl, const struct k1_komunikat *m, int fd)
 {
     static uint8_t buf[sizeof(struct k1_opis_naglowek) + K1_OPIS_MAKS * sizeof(struct k1_opis_el)];
@@ -116,9 +117,10 @@ static const char *nazwa_pow(int i)
     if (tab[i] != NULL && ile[i] > 0 && tab[i][0].rodzaj == K1_EL_POWIERZCHNIA)
         return tab[i][0].nazwa;
     if (k->rola == K1_ROLA_STREFA && k1_strefa(k->apl) != NULL)
-        return k1_strefa(k->apl)->tytul;
+        return k1_strefa(k->apl)->tytul; /* k1: opis ekranu */
     if (k->rola == K1_ROLA_APLIKACJA && k1_profil_nazwa(k1_apl_profil(k->apl)) != NULL)
         return k1_profil_nazwa(k1_apl_profil(k->apl));
+    /* k1: opis ekranu */
     return s.p[i].rodzaj == K1_POW_PULPIT ? "Pulpit" : "Panel";
 }
 
@@ -149,6 +151,7 @@ static int zbierz(struct k1_opis_el *el)
     return w;
 }
 
+/* k1: napis do logu */
 static const char *odpowiedz(int kl)
 {
     static struct k1_opis_el el[K1_OPIS_EKRAN_MAKS];
@@ -171,6 +174,7 @@ static const char *odpowiedz(int kl)
     return NULL;
 }
 
+/* k1: napis do logu */
 const char *opis_komunikat(int kl, const struct k1_komunikat *m, int fd)
 {
     if (m->typ == K1_KOM_OPIS)

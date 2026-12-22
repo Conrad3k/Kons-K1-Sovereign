@@ -82,7 +82,7 @@ int main(int argc, char **argv)
     g.slot = 'a'; g.start = 'a'; g.nowy = 0; g.proba = 0;
     k1_grubenv_zbuduj(&g, e);
     EXPECT(memcmp(e, "# GRUB Environment Block\n# WARNING", 34) == 0 && e[K1_GRUBENV_BAJTY - 1] == '#' &&
-           memcmp(e + 94, "k1_slot=a\nk1_start=a\nk1_nowy=\nk1_proba=\nk1_licznik=\nk1_tryb=\n###", 62) == 0);
+           memcmp(e + 94, "k1_slot=a\nk1_start=a\nk1_nowy=\nk1_proba=\nk1_licznik=\nk1_tryb=\nk1_jezyk=\nk1_motyw=\n###", 82) == 0);
     EXPECT(k1_grubenv_czytaj(e, &h) == 0 && memcmp(&g, &h, sizeof g) == 0);
     g.slot = 'b'; g.nowy = 'a'; g.proba = 'b';
     k1_grubenv_zbuduj(&g, e);
@@ -91,7 +91,15 @@ int main(int argc, char **argv)
     g.licznik = '2'; g.tryb = 'r';
     k1_grubenv_zbuduj(&g, e);
     EXPECT(k1_grubenv_czytaj(e, &h) == 0 && memcmp(&g, &h, sizeof g) == 0);
-    g.licznik = 0; g.tryb = 0;
+    /* 0.28.0 (ADR 0100): the language and the theme, written by nadzorca */
+    g.licznik = 0; g.tryb = 0; g.jezyk = 'a'; g.motyw = 'c';
+    k1_grubenv_zbuduj(&g, e);
+    EXPECT(k1_grubenv_czytaj(e, &h) == 0 && memcmp(&g, &h, sizeof g) == 0 && h.jezyk == 'a' && h.motyw == 'c');
+    g.jezyk = 0; g.motyw = 0;
+    env("# GRUB Environment Block\nk1_jezyk=c\n", e);
+    EXPECT(k1_grubenv_czytaj(e, &h) == -1);
+    env("# GRUB Environment Block\nk1_motyw=a\n", e);
+    EXPECT(k1_grubenv_czytaj(e, &h) == -1);
     env("# GRUB Environment Block\nk1_licznik=1\nk1_tryb=\n", e);
     EXPECT(k1_grubenv_czytaj(e, &h) == 0 && h.licznik == '1' && h.tryb == 0);
     env("# GRUB Environment Block\nk1_licznik=3\n", e);

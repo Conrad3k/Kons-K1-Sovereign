@@ -19,6 +19,7 @@
 #include "gpu_mapy.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
+#include "k1_teraz.h"
 #include "strefa.h"
 
 #define TSS 0xfffbd000u            /* Intel VT-x needs these 3 pages + 1 below 4 GiB (api.rst: KVM_SET_TSS_ADDR) */
@@ -384,14 +385,22 @@ static void mmio(struct procesor *c, struct kvm_run *r)
  * event "being delivered" (exit_int_info: svm_check_emulate_instruction looks at its type bits, not its VALID bit) and
  * gave up. QEMU 8.2's emulated SVM (the tests, ADR 0042 T10) leaves the type of the event it has just delivered there;
  * real processors leave 0. Nothing is pending then: running the processor again repeats the access, which goes through.
- * A few times in a row at most — a guest that really faults while delivering an event ends. */
-#define PONOWIENIA_MAKS 8
-static int ponow(struct procesor *c, unsigned *razy)
+ * So many times in a second at most — a guest that really faults while delivering an event does it far more often, and
+ * ends. Not "in a row": since ADR 0099 a guest at work comes back here for nothing else for seconds (0.28.0). */
+#define PONOWIENIA_MAKS 1000
+struct ponowienia {
+    double od; /* the second they are counted in */
+    unsigned razy;
+};
+
+static int ponow(struct procesor *c, struct ponowienia *p)
 {
     const struct kvm_run *r = c->run;
     uint64_t gpa = r->internal.ndata >= 4 ? r->internal.data[3] : 0;
     static unsigned long wszystkie;
-    if (r->internal.suberror != KVM_INTERNAL_ERROR_DELIVERY_EV || ++*razy > PONOWIENIA_MAKS ||
+    if (k1_teraz() - p->od > 1.0)
+        p->od = k1_teraz(), p->razy = 0;
+    if (r->internal.suberror != KVM_INTERNAL_ERROR_DELIVERY_EV || ++p->razy > PONOWIENIA_MAKS ||
         !((gpa >= MMIO_BAZA && gpa < MMIO_BAZA + (uint64_t)URZ_LICZBA * MMIO_ROZMIAR) || (gpa >> 12) == (ST_LAPIC >> 12)))
         return 0;
     if (__atomic_fetch_add(&wszystkie, 1, __ATOMIC_RELAXED) == 0)
@@ -402,7 +411,7 @@ static int ponow(struct procesor *c, unsigned *razy)
 static void *petla(void *arg)
 {
     struct procesor *c = arg;
-    unsigned razy = 0;
+    struct ponowienia pon = { 0 };
     c->urz = -1;
     /* the guest's own work as every program's: only the VMM's threads keep the priority of its profile (profile.c) */
     if (setpriority(PRIO_PROCESS, 0, 0) != 0)
@@ -416,9 +425,8 @@ static void *petla(void *arg)
             koniec(errno == EFAULT ? "KVM_RUN: gość sięgnął do pamięci bez bufora" : "KVM_RUN nieudane");
             break;
         }
-        if (c->run->exit_reason == KVM_EXIT_INTERNAL_ERROR && ponow(c, &razy))
+        if (c->run->exit_reason == KVM_EXIT_INTERNAL_ERROR && ponow(c, &pon))
             continue;
-        razy = 0;
         c->gdzie = ST_WYJSCIE;
         c->wyjscie = c->run->exit_reason;
         switch (c->run->exit_reason) {

@@ -21,6 +21,7 @@
 #define K1_KOREKTOR_H
 
 #include <stdint.h>
+#include "k1_jezyk.h"
 
 #define K1_KOR_PASMA_N 10
 #define K1_KOR_MAKS 24 /* half-decibels: ±12 dB */
@@ -34,13 +35,13 @@ const char *k1_kor_etykieta(int pasmo);    /* "31" … "16k"; "" outside */
 
 /* The ready settings (D2; rule 5: a new one is a row): X(NAME, the name in K1, ten bands in half-decibels). */
 #define K1_KOR_GOTOWE(X)                                                                                  \
-    X(PLASKI, "Płaski", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)                                                     \
-    X(WIECEJ_BASU, "Więcej basu", 12, 10, 8, 4, 2, 0, 0, 0, 0, 0)          /* +6 dB at 31 Hz, down to 0 at 1k */ \
-    X(WYRAZNY_GLOS, "Wyraźny głos", -4, -4, -2, 0, 2, 4, 6, 6, 2, 0)       /* the voice's 1–4 kHz up */         \
-    X(LAPTOP, "Laptop", -12, -8, 0, 2, -4, -2, 2, 4, 4, 2)  /* no bass small speakers cannot play, less "box" */ \
-    X(SLUCHAWKI, "Słuchawki", 4, 4, 2, 0, 0, 0, -2, -2, 2, 4)              /* softer 2–4 kHz, air on top */     \
-    X(MUZYKA, "Muzyka", 8, 6, 4, 0, -2, -2, 0, 4, 6, 6)                    /* a gentle "V" */                   \
-    X(FILM, "Film", 6, 6, 4, 0, 0, 2, 4, 4, 2, 0)                          /* the rumble and the dialogue */
+    X(PLASKI, TS("Płaski"), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)                                                     \
+    X(WIECEJ_BASU, TS("Więcej basu"), 12, 10, 8, 4, 2, 0, 0, 0, 0, 0)          /* +6 dB at 31 Hz, down to 0 at 1k */ \
+    X(WYRAZNY_GLOS, TS("Wyraźny głos"), -4, -4, -2, 0, 2, 4, 6, 6, 2, 0)       /* the voice's 1–4 kHz up */         \
+    X(LAPTOP, TS("Laptop"), -12, -8, 0, 2, -4, -2, 2, 4, 4, 2)  /* no bass small speakers cannot play, less "box" */ \
+    X(SLUCHAWKI, TS("Słuchawki"), 4, 4, 2, 0, 0, 0, -2, -2, 2, 4)              /* softer 2–4 kHz, air on top */     \
+    X(MUZYKA, TS("Muzyka"), 8, 6, 4, 0, -2, -2, 0, 4, 6, 6)                    /* a gentle "V" */                   \
+    X(FILM, TS("Film"), 6, 6, 4, 0, 0, 2, 4, 4, 2, 0)                          /* the rumble and the dialogue */
 #define K1_X_KOR_GOTOWE(n, ...) K1_KOR_##n,
 enum { K1_KOR_GOTOWE(K1_X_KOR_GOTOWE) K1_KOR_GOTOWYCH };
 const char *k1_kor_gotowe_nazwa(int nr);                    /* "" outside 0..K1_KOR_GOTOWYCH-1 */

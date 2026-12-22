@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #define K1_DYSKI_MAKS 8
+#define K1_ZRODLA_MAKS 4
 
 struct k1_dysk {
     char nazwa[32];       /* sda, nvme0n1, vda */
@@ -20,10 +21,15 @@ struct k1_dyski {
     int n;
     char zrodlo[32];      /* "K1-EFI" on a USB stick: the system the installer copies ("" none or two) */
     int zrodel;           /* how many K1 sticks (K1-EFI on USB) there are: 0, 1, 2+ */
+    char zrodla[K1_ZRODLA_MAKS][32]; /* the first of them (0.28.0: with two, nadzorca picks the one with its release) */
 };
 
 /* Scans `sys`/class/block. 0, or -1 when it cannot be read. */
 int k1_dyski_skanuj(const char *sys, struct k1_dyski *w);
+
+/* A mark of the disks, sticks and their partitions as they are now (name, number in the kernel, partition name, size): it
+ * differs when one of them came, went or was divided anew (0.28.0, ADR 0102). */
+uint64_t k1_dyski_znak(const char *sys);
 
 /* A USB stick for czytnik (0.8.0 step 3, ADR 0031): the first whole USB disk (by name) with media in it and no K1
  * partition (K1-EFI, K1-DANE: the stick K1 runs from or keeps its data on is never offered). Its name into `out`

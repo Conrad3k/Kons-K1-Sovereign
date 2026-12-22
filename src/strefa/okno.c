@@ -185,12 +185,30 @@ static int start_trwa(int jest_obraz)
            (czeka_okna && !okno_gosc && (pobieranie >= 0 || bez_sieci || k1_teraz() - mz.start_t < START_MAKS_S));
 }
 
+/* 0.28.0 (ADR 0103): K1's theme for the guest's program — at the start on the kernel's command line, then a line for
+ * every change; one that came while the guest was still starting goes with its first window. Under mz.zamek (but
+ * okno_motyw: before the machine). */
+static int motyw_k1, motyw_goscia;
+
+int okno_motyw(void)
+{
+    return motyw_goscia = motyw_k1 = kl.fd >= 0 && kl.ustawienia[K1_UST_MOTYW] == 1;
+}
+
+static void motyw_do_goscia(void)
+{
+    if (motyw_k1 == motyw_goscia || vsock_linia_cicha(motyw_k1 ? "motyw ciemny\n" : "motyw jasny\n") != 0)
+        return;
+    motyw_goscia = motyw_k1;
+    k1_log(TAG, "motyw K1: %s — gość powiadomiony", motyw_k1 ? "ciemny" : "jasny");
+}
+
 void okno_etap(int etap)
 {
     if (etap == OKNO_ETAP_START)
         czeka_okna = 1;
     else if (etap == OKNO_ETAP_OKNO)
-        okno_gosc = 1;
+        okno_gosc = 1, motyw_do_goscia();
     else if (etap == OKNO_ETAP_BEZ_SIECI)
         bez_sieci = 1;
     anim_n = 0; /* new text: whole frames again */
@@ -485,6 +503,10 @@ int okno_odbierz(void)
         case K1_KOM_WIDOCZNOSC: /* 0.20.10: nobody sees it / shown — the guest's compositor holds its frames or draws again */
             if (m.obiekt == OKNO_ID)
                 widocznosc(m.a);
+            break;
+        case K1_KOM_USTAWIENIE:
+            motyw_k1 = kl.ustawienia[K1_UST_MOTYW] == 1;
+            motyw_do_goscia();
             break;
         case K1_KOM_WITAJ: /* 0.25.12 (ADR 0096): the plan of power — another refresh of the zone's display */
             if (kl.hz_ekranu != hz_goscia) {

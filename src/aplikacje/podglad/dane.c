@@ -9,6 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -91,7 +92,7 @@ static void otworz(void)
     const struct k1_dok_wpis *w = wpis(do_otwarcia);
     do_otwarcia = 0;
     if (w == NULL || !kol_zdjecie(w)) {
-        komunikat = "Tego pliku nie ma albo nie jest zdjęciem.";
+        komunikat = T("Tego pliku nie ma albo nie jest zdjęciem.");
         return;
     }
     folder = w->rodzic;
@@ -123,12 +124,12 @@ static void wynik(const struct k1_komunikat *k)
         return;
     k1_log(TAG, "skarbiec odmówił (komunikat %d, wynik %d)", k->a, k->b);
     if (k->a == K1_KOM_DOK_KOSZ)
-        komunikat = "Nie udało się przenieść zdjęcia do Kosza.";
+        komunikat = T("Nie udało się przenieść zdjęcia do Kosza.");
     else if (k->a == K1_KOM_DOK_WYBIERZ)
-        komunikat = k->b == K1_DOK_BLAD_CZEKA ? "Okno wyboru pliku jest już otwarte dla innej aplikacji."
-                                              : "Nie można teraz otworzyć okna wyboru pliku.";
+        komunikat = k->b == K1_DOK_BLAD_CZEKA ? T("Okno wyboru pliku jest już otwarte dla innej aplikacji.")
+                                              : T("Nie można teraz otworzyć okna wyboru pliku.");
     else if (k->a == K1_KOM_DOK_SPIS)
-        komunikat = k->b == K1_SKARB_ZLE_HASLO ? "Dane są zablokowane hasłem." : "Nie można odczytać listy zdjęć.";
+        komunikat = k->b == K1_SKARB_ZLE_HASLO ? T("Dane są zablokowane hasłem.") : T("Nie można odczytać listy zdjęć.");
 }
 
 static void jeden(const struct k1_komunikat *k, int fd)

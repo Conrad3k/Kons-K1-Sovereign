@@ -36,8 +36,6 @@ int dysk_o_id(const char *id, char *urz, size_t n); /* the virtio disk with that
  * (the browser, an application from the Sklep) runs as SESJA_UZYTKOWNIK with its home SESJA_DOM */
 #define SESJA_UZYTKOWNIK 1000
 #define SESJA_DOM "/home/k1"
-#define SESJA_POBRANE SESJA_DOM "/Pobrane" /* the folder of downloads the agent watches (strefy/przegladarka/k1.js) */
-#define SESJA_Z_K1 SESJA_DOM "/Z K1"       /* 0.11.0 step 3: files from Pliki ("Wyślij do…", "Otwórz w…") */
 struct sesja {
     int ster, dysk, grafika; /* ster: the control channel (-1: none); dysk: the home on the session's disk */
     int okno[2];             /* the compositor's lines */
@@ -61,6 +59,17 @@ int sesja_z_linii(const char *opcja);   /* 1: `opcja` (" k1.grafika=1") is on th
 /* 0.21.0 step 7 (ADR 0089 pkt 9): K1's scale for the session's program, from " k1.skala=N" (the VMM: ekran's scale at the
  * zone's start) — one of K1_SKALE (75, 100, 125, 150); none or anything else: 100 */
 int sesja_skala(void);
+/* jezyk.c (0.28.0, ADR 0103): K1's language in the session, " k1.jezyk=pl|en" from the VMM at the zone's start */
+enum sesja_folder { SESJA_POBRANE, /* the downloads the agent watches (the browser's: przegladarka.c) — "Pobrane", "Downloads" */
+                    SESJA_Z_K1,    /* 0.11.0 step 3: files from Pliki ("Wyślij do…", "Otwórz w…") — "Z K1", "From K1" */
+                    SESJA_FOLDEROW };
+int sesja_angielski(void);              /* 1: English */
+char *sesja_folder(enum sesja_folder f); /* its whole path, in the session's language */
+void sesja_foldery(void);               /* both folders there; those of the other language renamed */
+int jezyk_przenies(const char *dom, enum sesja_folder f, int angielski); /* the renaming (1) — also for the host test */
+/* motyw.c (0.28.0, ADR 0103): K1's theme for GTK and Firefox, " k1.motyw=jasny|ciemny", then "motyw …" from the VMM */
+void motyw_start(void);
+int motyw_od_k1(const char *b);         /* the last "motyw jasny|ciemny" in b written: 0/1; -1: none */
 int sesja_karta_dla_uzytkownika(void);  /* 0.15.5: /dev/dri/renderD* for SESJA_UZYTKOWNIK; how many nodes */
 void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms); /* until the program ends or the VMM closes */
 void sesja_koniec(struct sesja *s);     /* every process killed, the session's disk unmounted */

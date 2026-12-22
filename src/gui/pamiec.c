@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 
@@ -52,18 +53,18 @@ static int32_t wys(void)
 
 static struct k1_przycisk zamknij(int i)
 {
-    return (struct k1_przycisk){ SZER - PAD - PRZ_W, LISTA_Y + i * WIERSZ + 2, PRZ_W, PRZ_H, "Zamknij", K1_PRZ_ZWYKLY };
+    return (struct k1_przycisk){ SZER - PAD - PRZ_W, LISTA_Y + i * WIERSZ + 2, PRZ_W, PRZ_H, T("Zamknij"), K1_PRZ_ZWYKLY };
 }
 
 static void pozniej(int32_t *x, int32_t *y, int32_t *w, int32_t *h)
 {
-    *w = k1_tekst_szer(K1_CZ_TEKST, "Później") + 24, *h = 32;
+    *w = k1_tekst_szer(K1_CZ_TEKST, T("Później")) + 24, *h = 32;
     *x = SZER - 8 - *w, *y = wys() - 38;
 }
 
 static const char *nazwa(int z) /* a browser's session: its name; another zone: its title */
 {
-    return nazwa_sesji(z)[0] ? nazwa_sesji(z) : aplikacje[POZYCJA_STREFY(z)].nazwa;
+    return nazwa_sesji(z)[0] ? nazwa_sesji(z) : k1_t(aplikacje[POZYCJA_STREFY(z)].nazwa);
 }
 
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y)
@@ -73,9 +74,9 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
     k1_cien(o, (float)x, (float)y, SZER, (float)h, 16, 4, 16, 60);
     k1_zaokraglony(o, (float)x, (float)y, SZER, (float)h, 16, k1_kolor(m->tlo, m->panel_alfa));
     k1_obrys(o, (float)x, (float)y, SZER, (float)h, 16, 1.0f, k1_kolor(m->tekst, 22));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD, y + 34, "Mało pamięci", k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, x + PAD, y + 56, "Komputerowi kończy się pamięć. Zamknij kartę albo", k1_kolor(m->tekst2, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, x + PAD, y + 74, "całą sesję, której nie potrzebujesz.", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD, y + 34, T("Mało pamięci"), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, x + PAD, y + 56, T("Komputerowi kończy się pamięć. Zamknij kartę albo"), k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, x + PAD, y + 74, T("całą sesję, której nie potrzebujesz."), k1_kolor(m->tekst2, 255), 0);
     for (int i = 0; i < n; i++) {
         struct k1_przycisk p = zamknij(i);
         int32_t ry = y + LISTA_Y + i * WIERSZ;
@@ -84,7 +85,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
         k1_pamiec_tekst(b, sizeof b, przydzial[nr[i]].uzywa);
         k1_tekst(o, K1_CZ_MALA, x + 150, ry + 21, b, k1_kolor(m->tekst2, 255), 0);
         if (przydzial[nr[i]].fokus)
-            k1_tekst(o, K1_CZ_MALA, x + 214, ry + 21, "w oknie", k1_kolor(m->tekst3, 255), 0);
+            k1_tekst(o, K1_CZ_MALA, x + 214, ry + 21, T("w oknie"), k1_kolor(m->tekst3, 255), 0);
         p.x += x, p.y += y;
         k1_przycisk(o, m, &p, K1_CZ_MALA, hover == i, 1);
     }
@@ -92,7 +93,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
     pozniej(&px, &py, &pw, &ph);
     if (hover == POZNIEJ)
         k1_zaokraglony(o, (float)(x + px), (float)(y + py), (float)pw, (float)ph, 8, k1_kolor(m->najechanie, 255));
-    k1_tekst(o, K1_CZ_TEKST, x + px + 12, y + py + 22, "Później", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST, x + px + 12, y + py + 22, T("Później"), k1_kolor(m->tekst2, 255), 0);
 }
 
 /* The tests click by this line. */
@@ -103,6 +104,7 @@ static void loguj(int32_t x, int32_t y)
     int32_t px, py, pw, ph;
     for (int i = 0; i < n && d < sizeof buf - 48; i++) {
         struct k1_przycisk p = zamknij(i);
+        /* k1: napis do logu */
         d += (size_t)snprintf(buf + d, sizeof buf - d, "sesja %d (%d MiB) Zamknij %d,%d; ", nr[i],
                               (int)przydzial[nr[i]].uzywa, x + p.x + p.w / 2, y + p.y + p.h / 2);
     }
@@ -144,7 +146,7 @@ static void wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
     }
 }
 
-static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL };
+static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL, 0 };
 
 void pamiec_malo(const struct k1_komunikat *m)
 {

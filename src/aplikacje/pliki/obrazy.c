@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "k1_dekodowanie.h"
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -79,7 +80,7 @@ void obraz_tapeta(uint32_t id)
     const struct k1_dok_wpis *w = wpis(id);
     if (!obraz_pliku(w))
         return;
-    tapeta_stan = "Przygotowuję tapetę…";
+    tapeta_stan = T("Przygotowuję tapetę…");
     k1_log(TAG, "tapeta ze zdjęcia: przygotowanie");
     zadaj(w, CEL_TAPETA);
 }
@@ -104,10 +105,10 @@ static void tapeta(const struct k1_dek_wynik *w, int fd)
     struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_TAPETA_ZDJECIE, 0, w->w, w->h, 0, 0, 0);
     if (k1_memfd_sprawdz(fd, (size_t)w->w * (size_t)w->h * 4) != 0 || /* ekran checks it again; a bad one should not even get there */
         k1_kanal_wyslij(apl.k.fd, &m, sizeof m, fd) != 0) {
-        tapeta_stan = "Nie udało się ustawić tapety.";
+        tapeta_stan = T("Nie udało się ustawić tapety.");
         return;
     }
-    tapeta_stan = "Tapeta ustawiona.";
+    tapeta_stan = T("Tapeta ustawiona.");
     k1_log(TAG, "tapeta ze zdjęcia: %dx%d wysłana do ekranu", w->w, w->h);
 }
 
@@ -122,10 +123,10 @@ static void blad_dekodera(const struct k1_dek_praca *p, int kod, int mpx)
         return;
     }
     if (kod == K1_DEK_BLAD_DUZY)
-        snprintf(tapeta_tekst, sizeof tapeta_tekst, "Zdjęcie ma %d Mpx. K1 pokazuje do %d Mpx.", mpx, K1_DEK_MAKS_MPX);
+        snprintf(tapeta_tekst, sizeof tapeta_tekst, T("Zdjęcie ma %d Mpx. K1 pokazuje do %d Mpx."), mpx, K1_DEK_MAKS_MPX);
     else
         snprintf(tapeta_tekst, sizeof tapeta_tekst, "%s",
-                 kod == K1_DEK_BLAD_PAMIEC ? "Za mało pamięci, żeby pokazać to zdjęcie." : "Tego zdjęcia nie da się odczytać.");
+                 kod == K1_DEK_BLAD_PAMIEC ? T("Za mało pamięci, żeby pokazać to zdjęcie.") : T("Tego zdjęcia nie da się odczytać."));
     tapeta_stan = tapeta_tekst;
 }
 
@@ -178,14 +179,14 @@ int32_t obraz_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k
         k1_naloz_sprite(o, miniatura, min.w, min.h, k1_na_ekran(x) + (min_w() - (int32_t)min.w) / 2,
                         k1_na_ekran(y) + (min_h() - (int32_t)min.h) / 2);
     else if (ten && min.blad == K1_DEK_BLAD_DUZY) {
-        snprintf(ile, sizeof ile, "Zdjęcie ma %d Mpx.", min.mpx);
+        snprintf(ile, sizeof ile, T("Zdjęcie ma %d Mpx."), min.mpx);
         t = ile;
-        snprintf(gran, sizeof gran, "K1 pokazuje do %d Mpx", K1_DEK_MAKS_MPX);
+        snprintf(gran, sizeof gran, T("K1 pokazuje do %d Mpx"), K1_DEK_MAKS_MPX);
         t2 = gran;
     } else if (ten)
-        t = min.blad == K1_DEK_BLAD_PAMIEC ? "Za mało pamięci na miniaturę" : "Miniatura niedostępna";
+        t = min.blad == K1_DEK_BLAD_PAMIEC ? T("Za mało pamięci na miniaturę") : T("Miniatura niedostępna");
     else
-        t = "Wczytywanie miniatury…";
+        t = T("Wczytywanie miniatury…");
     if (t != NULL) {
         int32_t ty = y + MIN_H - (t2 != NULL ? 42 : 24);
         k1_ikona(o, K1_IK_OBRAZ, (float)x + MIN_W / 2 - 20, (float)y + 40, 40, k1_kolor(m->tekst3, 255));
@@ -202,7 +203,7 @@ int obraz_przycisk(struct k1_przycisk *p)
     static int zalogowany;
     if (tu.kosz || zaznaczony == 0 || !obraz_pliku(wpis(zaznaczony)))
         return 0;
-    *p = (struct k1_przycisk){ SZCZEGOLY_X + 16, SZCZEGOLY_TAPETA_Y, MIN_W, PRZYCISK_H, "Ustaw jako tapetę", K1_PRZ_ZWYKLY };
+    *p = (struct k1_przycisk){ SZCZEGOLY_X + 16, SZCZEGOLY_TAPETA_Y, MIN_W, PRZYCISK_H, T("Ustaw jako tapetę"), K1_PRZ_ZWYKLY };
     if (!zalogowany++) /* the tests click by this line */
         k1_log(TAG, "przycisk tapety: %d,%d", p->x + p->w / 2, p->y + p->h / 2);
     return 1;

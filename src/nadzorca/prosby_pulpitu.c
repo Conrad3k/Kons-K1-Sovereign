@@ -68,6 +68,8 @@ void obsluz_gui(void)
         } else if (k.typ == K1_KOM_URUCHOM_STREFE) {
             strefa_uruchom(k.a, 0, 0);
         } else if (k.typ == K1_KOM_URUCHOM) {
+            if (k.a == K1_APL_INSTALACJA)
+                powitanie_instalator(k.b);
             uruchom_aplikacje(k.a);
             if (k.a == K1_APL_PLIKI && (k.b != 0 || k.c != 0) && plik_kanal[K1_APL_PLIKI] >= 0) { /* a file, a folder or Kosz */
                 struct k1_komunikat p = k1_komunikat_nowy(K1_KOM_PLIKI_POKAZ, 0, k.b, k.c, 0, 0, 0);

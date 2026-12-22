@@ -37,6 +37,10 @@
 # leżą w jednym wydaniu „k1-sklep”, obraz pod adresem ze skrótem głównym (serwer podaje każdy tylko pod jego adresem).
 # Katalog ma też wpis aplikacji próbnej dla innego obrazu bazowego (wersja 9.9.9, obraz 2) — NEGATYWNE: K1 go pomija i
 # bierze wpis dla swojej bazy (1.0.0); okno Sklepu pokazuje wersję przy nazwie; drugi katalog — wersja 1.0.1.
+# 0.28.0 (ADR 0103): aplikacja w języku systemu — K1 przełączony na angielski w Ustawieniach pyta o katalog angielski
+# (k1-sklep2-en.bin, Beta: k1-sklep2-beta-en.bin). Serwer najpierw go nie ma (NEGATYWNE: K1 bierze domyślny, aplikacja
+# zostaje), potem daje katalog z innym obrazem — K1 pobiera go w tle jak aktualizację; powrót do polskiego usuwa czekający
+# obraz (katalog domyślny ma już ten zainstalowany).
 # Bez KVM (emulacja QEMU, kontener) — ten sam scenariusz, wolniej. Dowody: build/testy/sklep.log.
 . "$(dirname "$0")/wspolne.sh"
 serwer_8443 # the test server's port, one test at a time — before anything of the run is touched (wspolne.sh)
@@ -80,6 +84,7 @@ KATALOG2 = open(katalog2, "rb").read()  # 0.14.0 step 2b: image 2 of the test ap
 ZLY_KATALOG = KATALOG[:100] + b"\x01" + KATALOG[101:]  # a reserved byte of the header: not a catalog
 # 0.25.0 (ADR 0094): the catalog of the branch and the images in the one prerelease "k1-sklep" — an image by its root hash
 SCIEZKA_KAT = "/download/k1-sklep/k1-sklep2-beta.bin" if galaz == "beta" else "/download/k1-sklep/k1-sklep2.bin"
+SCIEZKA_KAT_EN = SCIEZKA_KAT.replace(".bin", "-en.bin")  # 0.28.0 (ADR 0103): the English catalog
 skrot, bloki, bajty, _ = open(linia).read().split()
 SCIEZKA_OBR = f"/download/k1-sklep/k1-sklep-aplikacja-probna-{skrot[:16]}.img"
 bloki, bajty = int(bloki), int(bajty)
@@ -107,9 +112,9 @@ for c in PLIK:
     suma2 = ((suma2 ^ ((c + 1) % 251)) * 1099511628211) & 0xFFFFFFFFFFFFFFFF
 DRUGI_ZLE_DRZEWO = DRUGI[:bloki2 * 4096 + 40] + bytes([DRUGI[bloki2 * 4096 + 40] ^ 0x5A]) + DRUGI[bloki2 * 4096 + 41:]
 ODPOWIEDZI = [DOBRY, DOBRY[: bajty // 2], zmieniony(srodek + 100), zmieniony(bloki * 4096 + 40), DOBRY, DOBRY,
-              DRUGI_ZLE_DRZEWO, DRUGI]
-SCIEZKI = [SCIEZKA_OBR] * 6 + [SCIEZKA_OBR2] * 2  # each answer only at its image's address
-dane = {"zapytania": [], "katalogi": 0, "katalog2": 0, "poza": 0}
+              DRUGI_ZLE_DRZEWO, DRUGI, DOBRY]
+SCIEZKI = [SCIEZKA_OBR] * 6 + [SCIEZKA_OBR2] * 2 + [SCIEZKA_OBR]  # the last: "the English version" (0.28.0); each answer only at its image's address
+dane = {"zapytania": [], "katalogi": 0, "katalog2": 0, "katalogi_en": 0, "angielski": 0, "poza": 0}
 
 class Serwer(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -123,6 +128,11 @@ class Serwer(http.server.BaseHTTPRequestHandler):
         if self.path == SCIEZKA_KAT:  # 0.14.0 step 2a: the catalog — broken first, then good
             dane["katalogi"] += 1
             b = KATALOG2 if dane["katalog2"] else ZLY_KATALOG if dane["katalogi"] == 1 else KATALOG  # step 2b: the second
+        elif self.path == SCIEZKA_KAT_EN:  # 0.28.0: none at first, then the one with image 1 as the English version
+            dane["katalogi_en"] += 1
+            if not dane["angielski"]:
+                self.send_response(404); self.end_headers(); return
+            b = KATALOG
         else:
             n = len(dane["zapytania"])
             dane["zapytania"].append(self.path)
@@ -336,6 +346,26 @@ q.klik_w("Ustawienia", "Pamięta")
 sprawdz("„Pamięta” — nadzorca zapamiętuje ustawienie aplikacji ze Sklepu (od następnego otwarcia)",
         czekaj(r"K1-NADZORCA: strefa 6: pamięta \(od następnego otwarcia\)", czas=60))
 q.zrzut("sklep-ustawienia")
+# 0.28.0 (ADR 0103): the application in K1's language
+n_dom, n_wt = q.ile(r"K1-NADZORCA: sklep: katalog przyjęty"), q.ile(r"K1-NADZORCA: sklep: Aplikacja próbna — nowy obraz pobrany w tle")
+q.klik_w("Ustawienia", "Wygląd")
+q.klik_w("Ustawienia", "English")
+sprawdz("K1 po angielsku pyta o katalog angielski; NEGATYWNE: nie ma go — bierze domyślny, aplikacja zostaje",
+        czekaj(r"K1-NADZORCA: język: angielski", czas=60) and
+        czekaj(r"K1-NADZORCA: sklep: sprawdzam katalog Sklepu — angielski", czas=300) and
+        czekaj(r"K1-NADZORCA: sklep: katalogu w języku systemu nie ma albo jest zły", czas=300) and
+        czekaj(r"K1-NADZORCA: sklep: sprawdzam katalog Sklepu — domyślny", czas=300) and
+        czekaj(r"K1-NADZORCA: sklep: katalog przyjęty", od=n_dom, czas=300) and
+        q.ile(r"K1-NADZORCA: sklep: Aplikacja próbna — nowy obraz pobrany w tle") == n_wt)
+dane["angielski"] = 1
+sprawdz("katalog angielski z osobnym obrazem aplikacji — K1 pobiera go w tle do wolnego miejsca",
+        czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — nowy obraz pobrany w tle", od=n_wt, czas=limit * 0.2))
+q.klik_w("Ustawienia", "Polski")
+sprawdz("K1 znowu po polsku: katalog domyślny ma obraz już zainstalowany — czekający angielski usunięty",
+        czekaj(r"K1-NADZORCA: język: polski", czas=60) and
+        czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — katalog ma inny obraz niż czekający: czekający usunięty", czas=400))
+q.klik_w("Ustawienia", "Aplikacje", "zakladka", czas=60)
+q.czekaj_na_element("Ustawienia", "Usuń…", czas=60)
 q.klik_w("Ustawienia", "Usuń…")
 q.klik_w("Ustawienia", "Usuń też dane aplikacji")
 q.czekaj_na_element("Ustawienia", "Anuluj", czas=60)
@@ -348,7 +378,7 @@ sprawdz("Ustawienia: „Usuń…” z „Usuń też dane aplikacji” — oba mi
 # the catalog at least 3 times: the broken one, the good one, the second one (the update). The retry of the update takes
 # the accepted catalog (sklep_obrazy.c, aktualizuj — a tree refused at the first start is not "odrzucona"); more only when
 # K1's check every minute came between them (CI 2026-12-05: 4, 2026-12-13: 3 — the whole scenario passed both times)
-sprawdz("serwer: obraz aplikacji 8 razy, katalog co najmniej 3 razy",
+sprawdz("serwer: obraz aplikacji 9 razy, katalog co najmniej 3 razy",
         dane["zapytania"] == SCIEZKI and dane["katalogi"] >= 3, f"{dane['zapytania']} {dane['katalogi']}")
 sprawdz("NEGATYWNY: jedno źródło wydań (0.20.0) — żadnego pytania poza nim", dane["poza"] == 0, dane["poza"])
 t = q.tekst()

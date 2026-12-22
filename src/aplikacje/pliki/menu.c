@@ -82,6 +82,7 @@ void okienko_otworz(const struct k1_menu *m, const char *rodzaj, int32_t x, int3
     glowne = *m;
     pokaz(x, y);
     odpowiedz = wybrano;
+    /* k1: napis do logu */
     snprintf(co, sizeof co, "okienko (%s)", rodzaj);
     loguj(co, &glowne, gx, gy);
     k1_apl_odswiez(&apl);

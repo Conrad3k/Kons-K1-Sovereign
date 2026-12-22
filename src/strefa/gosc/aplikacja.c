@@ -141,8 +141,9 @@ static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS
         "http_proxy=http://127.0.0.1:1081", "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost" };
     static char *const z_pulse[] = { "PULSE_SERVER=unix:" PULSE_GNIAZDO, "PULSE_AUTOSPAWN=no" };
     size_t n = sizeof wspolne / sizeof wspolne[0];
-    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 4 <= ENV_MAKS, "miejsce na środowisko programu");
+    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 5 <= ENV_MAKS, "miejsce na środowisko programu");
     memcpy(env, wspolne, sizeof wspolne);
+    env[n++] = sesja_angielski() ? "LANGUAGE=en" : "LANGUAGE=pl"; /* 0.28.0 (ADR 0103): K1's language */
     if (a->silnik == APL_CHROMIUM)
         env[n++] = "ELECTRON_OZONE_PLATFORM_HINT=wayland";
     if (pulse) {
@@ -159,13 +160,14 @@ static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS
  * 2026-12-13). An ordinary program: no options; Mesa finds the card by itself, or none. */
 static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *program, const char *wersja, char *env[])
 {
-    char *argv[] = { (char *)strrchr(program, '/') + 1, NULL, NULL, NULL, NULL };
+    char *argv[] = { (char *)strrchr(program, '/') + 1, NULL, NULL, NULL, NULL, NULL };
     int chromium = a->silnik == APL_CHROMIUM, z_grafika = s->grafika;
     for (;; z_grafika = 0) {
         if (chromium) {
             argv[1] = "--ozone-platform=wayland";
-            argv[2] = z_grafika ? "--disable-gpu-sandbox" : "--disable-gpu";
-            argv[3] = z_grafika ? "--ignore-gpu-blocklist" : NULL;
+            argv[2] = sesja_angielski() ? "--lang=en-US" : "--lang=pl"; /* 0.28.0 (ADR 0103) */
+            argv[3] = z_grafika ? "--disable-gpu-sandbox" : "--disable-gpu";
+            argv[4] = z_grafika ? "--ignore-gpu-blocklist" : NULL;
         }
         s->proba = chromium && z_grafika;
         pid_t pid = sesja_uruchom(program, argv, env, SESJA_UZYTKOWNIK, -1);

@@ -12,7 +12,8 @@
 
 #include <linux/input-event-codes.h>
 
-#include "k1_czas.h"
+#include "k1_data.h"
+#include "k1_jezyk.h"
 #include "k1_klawiatura.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
@@ -38,17 +39,20 @@ static struct {
 #define ODSTEP 16     /* the gap with a line between the groups */
 static int32_t pasek_x, pasek_w;
 
+static int w_jezyku; /* 0.28.0: the widths are of the texts in this language */
+
 static void uklad(void)
 {
-    static const char *const etykiety[] = { "Otwórz…", "Obróć", "Ustaw jako tapetę", "Do Kosza" };
+    static const char *const etykiety[] = { TS("Otwórz…"), TS("Obróć"), TS("Ustaw jako tapetę"), TS("Do Kosza") };
     int32_t w[4], suma = 8 + STRZALKA_W + LICZNIK_W + STRZALKA_W + ODSTEP + 2 * STRZALKA_W + ODSTEP + 8, x;
     for (int i = 0; i < 4; i++) {
-        w[i] = k1_tekst_szer(K1_CZ_MALA_MOCNA, etykiety[i]) + 28;
+        w[i] = k1_tekst_szer(K1_CZ_MALA_MOCNA, k1_t(etykiety[i])) + 28;
         suma += w[i];
     }
     pasek_w = suma;
     pasek_x = (SZER - suma) / 2;
     x = pasek_x + 8;
+    w_jezyku = k1_jezyk();
     przyciski[B_POPRZEDNIE] = (struct k1_przycisk){ x, PASEK_Y, STRZALKA_W, PASEK_H, "", K1_PRZ_CICHY };
     x += STRZALKA_W + LICZNIK_W;
     przyciski[B_NASTEPNE] = (struct k1_przycisk){ x, PASEK_Y, STRZALKA_W, PASEK_H, "", K1_PRZ_CICHY };
@@ -57,7 +61,7 @@ static void uklad(void)
     przyciski[B_WIECEJ] = (struct k1_przycisk){ x + STRZALKA_W, PASEK_Y, STRZALKA_W, PASEK_H, "", K1_PRZ_CICHY };
     x += 2 * STRZALKA_W + ODSTEP;
     for (int i = 0; i < 4; i++) {
-        przyciski[B_OTWORZ + i] = (struct k1_przycisk){ x, PASEK_Y, w[i], PASEK_H, etykiety[i], K1_PRZ_CICHY };
+        przyciski[B_OTWORZ + i] = (struct k1_przycisk){ x, PASEK_Y, w[i], PASEK_H, k1_t(etykiety[i]), K1_PRZ_CICHY };
         x += w[i];
     }
 }
@@ -136,7 +140,7 @@ static void szczegoly(const struct k1_dok_wpis *w, int32_t zw, int32_t zh, char 
     k1_data_tekst(w->zmieniono, data, sizeof data);
     if (zw > 0)
         snprintf(wymiary, sizeof wymiary, "%d × %d  ·  ", (int)zw, (int)zh);
-    snprintf(t, n, "%s  ·  %s%s  ·  %s  ·  %s", w->nazwa, wymiary, rozmiar, data, k1_poch_nazwa(w->pochodzenie));
+    snprintf(t, n, "%s  ·  %s%s  ·  %s  ·  %s", w->nazwa, wymiary, rozmiar, data, k1_t(k1_poch_nazwa(w->pochodzenie)));
 }
 
 /* A label over the picture: white text on a dark rounded strip, left at x (centred when x < 0), baseline y + 18. */
@@ -154,6 +158,7 @@ static void etykieta(struct k1_obraz *o, int32_t x, int32_t y, const char *t, ui
 static void pasek(struct k1_obraz *o, const struct k1_motyw *m)
 {
     /* the round ones have no label: their names in the screen's description (ADR 0045) */
+    /* k1: opis ekranu */
     static const char *const okragle[] = { "Poprzednie zdjęcie", "Następne zdjęcie", "Pomniejsz", "Powiększ" };
     char t[24];
     const struct k1_przycisk *l = &przyciski[B_POPRZEDNIE], *p = &przyciski[B_NASTEPNE];
@@ -213,10 +218,12 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     const struct k1_dok_wpis *w = biezace();
     char t[K1_DOK_NAZWA + 160];
     int32_t zw, zh, sx = OBSZAR_X + OBSZAR_W / 2, sy = OBSZAR_Y + OBSZAR_H / 2;
+    if (w_jezyku != k1_jezyk())
+        uklad();
     tlo(o, w);
     obraz_rysuj(o, m, w, &zw, &zh);
     if (w == NULL) { /* started from the Start menu, or everything went to Kosz */
-        static const char e[] = "Otwórz zdjęcie z Plików albo przyciskiem „Otwórz…” (Ctrl+O).";
+        const char *e = T("Otwórz zdjęcie z Plików albo przyciskiem „Otwórz…” (Ctrl+O).");
         k1_ikona(o, K1_IK_OBRAZ, (float)sx - 24, (float)sy - 56, 48, k1_kolor(0xaba79f, 255));
         k1_tekst(o, K1_CZ_TEKST, sx - k1_tekst_szer(K1_CZ_TEKST, e) / 2, sy + 24, e, k1_kolor(0xeeebe5, 255), OBSZAR_W - 32);
     } else {

@@ -24,11 +24,11 @@ static char nosniki[NOSNIKI][32]; /* the K1-EFI partitions K1 started from (norm
 static int n_nosnikow, ta_wersja, inna_wersja, raport = K1_RAP_NIC, raport_e, ekran_wyslano;
 static char inne_miejsce; /* the other slot of the medium K1 started from ('a'/'b'), 0: none with a system */
 
-/* The K1-EFI partitions with K1 (internal disks; one USB stick) whose started slot is this build. */
+/* The K1-EFI partitions with K1 (internal disks, USB sticks) whose started slot is this build. */
 static void szukaj(void)
 {
     struct k1_dyski l;
-    char lista[K1_DYSKI_MAKS + 1][32];
+    char lista[K1_DYSKI_MAKS + K1_ZRODLA_MAKS][32];
     int i, n = 0;
     n_nosnikow = 0;
     if (k1_dyski_skanuj(SYS, &l) != 0)
@@ -36,8 +36,8 @@ static void szukaj(void)
     for (i = 0; i < l.n; i++)
         if (l.d[i].efi[0])
             snprintf(lista[n++], 32, "%s", l.d[i].efi);
-    if (l.zrodlo[0] && l.zrodel == 1)
-        snprintf(lista[n++], 32, "%s", l.zrodlo);
+    for (i = 0; i < l.zrodel && i < K1_ZRODLA_MAKS; i++)
+        snprintf(lista[n++], 32, "%s", l.zrodla[i]);
     for (i = 0; i < n && n_nosnikow < NOSNIKI; i++) {
         struct k1_efi e;
         int fd, nr;
@@ -51,6 +51,7 @@ static void szukaj(void)
         if (e.env.tryb == 'r')
             tryb_ratunkowy = 1;
         if (n_nosnikow == 1) {
+            jezyk_z_env(&e.env); /* 0.28.0 (ADR 0100) */
             ta_wersja = (int)e.slot[nr].wersja;
             inna_wersja = (int)e.slot[1 - nr].wersja;
             inne_miejsce = inna_wersja != 0 ? "ab"[1 - nr] : 0;
@@ -84,7 +85,7 @@ void ratunek_sprawdz(void)
 }
 
 /* grubenv of every medium K1 started from: `zmien` on it (1: written). */
-static int zapisz_env(void (*zmien)(struct k1_grubenv *e))
+int nosniki_zapisz_env(void (*zmien)(struct k1_grubenv *e))
 {
     int i, ok = 0;
     for (i = 0; i < n_nosnikow; i++) {
@@ -99,7 +100,7 @@ static int zapisz_env(void (*zmien)(struct k1_grubenv *e))
             if (k1efi_zapisz_env(fd, &p, &e) == 0)
                 ok = 1;
             else
-                k1_log(TAG, "tryb ratunkowy: zapis grubenv nieudany (%s): %s", nosniki[i], strerror(errno));
+                k1_log(TAG, "zapis grubenv nieudany (%s): %s", nosniki[i], strerror(errno));
         }
         close(fd);
     }
@@ -123,7 +124,7 @@ void ratunek_obraz(void)
 {
     if (tryb_ratunkowy) /* the rescue screen is no start of K1: the report shows the count; its buttons clear it */
         return;
-    if (zapisz_env(bez_licznika))
+    if (nosniki_zapisz_env(bez_licznika))
         k1_log(TAG, "start udany: licznik nieudanych startów wyzerowany");
 }
 
@@ -167,11 +168,11 @@ void ratunek_prosba(int a)
         return;
     }
     if (a == K1_OCHR_POPRZEDNIA && inne_miejsce != 0) {
-        zapisz_env(poprzednia);
+        nosniki_zapisz_env(poprzednia);
         k1_log(TAG, "tryb ratunkowy: poprzednia wersja (miejsce %c) przy następnym starcie", inne_miejsce);
         wylacz_teraz(1);
     } else if (a == K1_OCHR_NORMALNIE) {
-        zapisz_env(bez_licznika);
+        nosniki_zapisz_env(bez_licznika);
         k1_log(TAG, "tryb ratunkowy: uruchom K1 normalnie");
         wylacz_teraz(1);
     }

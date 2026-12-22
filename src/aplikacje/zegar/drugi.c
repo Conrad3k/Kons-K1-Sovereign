@@ -10,6 +10,7 @@
 #include <linux/input-event-codes.h>
 
 #include "k1_czas.h"
+#include "k1_jezyk.h"
 #include "k1_komunikat.h"
 #include "k1_log.h"
 #include "k1_opis_klient.h"
@@ -18,7 +19,7 @@
 #include "zegar.h"
 
 #define ZAPIS_S 0.8 /* a burst of clicks is one save */
-#define DOMYSLNE "londyn"
+#define DOMYSLNE "londyn" /* k1: bez tłumaczenia — klucz miasta (k1_czas.h) */
 #define KARTA_X 24
 #define KARTA_Y 304
 #define KARTA_W 492
@@ -28,6 +29,8 @@
 #define TEKST_X 80     /* the city and its line */
 #define CZAS_P 456     /* the right edge of its time */
 
+/* The arrows have no label: their names in the screen's description (ADR 0045). */
+/* k1: opis ekranu */
 static const struct k1_przycisk strzalki[2] = {
     { KARTA_X + 12, KARTA_Y + (KARTA_H - STRZALKA) / 2, STRZALKA, STRZALKA, "Poprzednie miasto", K1_PRZ_NA_KARCIE },
     { KARTA_X + KARTA_W - 12 - STRZALKA, KARTA_Y + (KARTA_H - STRZALKA) / 2, STRZALKA, STRZALKA, "Następne miasto",
@@ -63,15 +66,15 @@ static void utc_tekst(char *b, size_t n, int odstep)
 static void roznica_tekst(char *b, size_t n, int min)
 {
     int a = min < 0 ? -min : min;
-    const char *kiedy = min < 0 ? "wcześniej" : "później";
+    const char *kiedy = min < 0 ? T("wcześniej") : T("później");
     if (min == 0)
-        snprintf(b, n, "ten sam czas co w Polsce");
+        snprintf(b, n, T("ten sam czas co w Polsce"));
     else if (a < 60)
         snprintf(b, n, "%d min %s", a, kiedy);
     else if (a % 60 != 0)
-        snprintf(b, n, "%d godz. %d min %s", a / 60, a % 60, kiedy);
+        snprintf(b, n, T("%d godz. %d min %s"), a / 60, a % 60, kiedy);
     else
-        snprintf(b, n, "%d godz. %s", a / 60, kiedy);
+        snprintf(b, n, T("%d godz. %s"), a / 60, kiedy);
 }
 
 /* The day (days since the epoch) at utc for a place `odstep` minutes east of UTC. */
@@ -101,7 +104,7 @@ void drugi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int64_t utc)
     k1_czas_warszawa(utc, &pl);
     odstep_pl += pl.letni ? 60 : 0;
     dni = dzien(utc, odstep) - dzien(utc, odstep_pl);
-    k1_tekst(o, K1_CZ_MALA, KARTA_X, ETYKIETA_Y, "Drugi zegar", k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, KARTA_X, ETYKIETA_Y, T("Drugi zegar"), k1_kolor(m->tekst3, 255), 0);
     k1_zaokraglony(o, KARTA_X, KARTA_Y, KARTA_W, KARTA_H, 12, k1_kolor(m->pole, 255));
     for (int i = 0; i < 2; i++)
         strzalka(o, m, i);
@@ -109,9 +112,9 @@ void drugi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int64_t utc)
     w = k1_tekst_szer(K1_CZ_TYTUL, czas);
     k1_tekst(o, K1_CZ_TYTUL, CZAS_P - w, KARTA_Y + 40, czas, k1_kolor(m->tekst, 255), 0);
     w = w > 64 ? w : 64;
-    k1_tekst(o, K1_CZ_MALA, CZAS_P - k1_tekst_szer(K1_CZ_MALA, dni > 0 ? "jutro" : dni < 0 ? "wczoraj" : "dziś"),
-             KARTA_Y + 58, dni > 0 ? "jutro" : dni < 0 ? "wczoraj" : "dziś", k1_kolor(m->tekst3, 255), 0);
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, TEKST_X, KARTA_Y + 30, k1_miasta[miasto].nazwa, k1_kolor(m->tekst, 255),
+    k1_tekst(o, K1_CZ_MALA, CZAS_P - k1_tekst_szer(K1_CZ_MALA, dni > 0 ? T("jutro") : dni < 0 ? T("wczoraj") : T("dziś")),
+             KARTA_Y + 58, dni > 0 ? T("jutro") : dni < 0 ? T("wczoraj") : T("dziś"), k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, TEKST_X, KARTA_Y + 30, k1_t(k1_miasta[miasto].nazwa), k1_kolor(m->tekst, 255),
              CZAS_P - w - 16 - TEKST_X);
     utc_tekst(utc_t, sizeof utc_t, odstep);
     roznica_tekst(roz, sizeof roz, odstep - odstep_pl);

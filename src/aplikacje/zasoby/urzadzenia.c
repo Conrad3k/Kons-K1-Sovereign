@@ -53,6 +53,7 @@ void tytul_panelu(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, const
     int32_t sz = k1_tekst(o, K1_CZ_TYTUL, PANEL_X, y + 26, nazwa, k1_kolor(m->tekst, 255), 0) + 24;
     int32_t w = k1_tekst_szer(K1_CZ_TEKST, model), maks = PANEL_W - sz;
     char el[64];
+    /* k1: opis ekranu */
     snprintf(el, sizeof el, "%s, urządzenie", nazwa); /* the processor differs between the computers of the tests */
     zmienna(PANEL_X + sz, y, maks, TYTUL_H - 12, el);
     k1_prostokat(o, PANEL_X, y + TYTUL_H - 8, PANEL_W, 1, k1_kolor(m->tekst, 20));

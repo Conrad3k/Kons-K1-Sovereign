@@ -179,7 +179,7 @@ int obok_usun(int sektor)
         return r;
     if (k1_okno_wybierz(&mapa, 1, 0, &a, &b, &i) != 0 || k1_okno_zbuduj(&mapa, a, b, &okno) != 0 ||
         k1_gpt_wpisy_k1(&tablica, usun) != 0) {
-        k1_log(TAG, "usuwanie: na dysku nie ma jednego K1 (K1-EFI i K1-DANE obok siebie)");
+        k1_log(TAG, "usuwanie: na dysku nie ma jednego K1 (jego partycje obok siebie)");
         return K1_INST_BLAD_TABLICA;
     }
     okno_zapisu = &okno;

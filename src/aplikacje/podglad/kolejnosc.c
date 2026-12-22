@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "k1_jezyk.h"
+
 int kol_zdjecie(const struct k1_dok_wpis *w)
 {
     return w->rodzaj == K1_DOK_PLIK && w->kosz == 0 && k1_typ_rodzina(w->typ) == K1_RODZINA_OBRAZY;
@@ -66,5 +68,5 @@ void kol_tekst(int poz, int ile, char *buf, size_t n)
     if (ile <= 0 || poz < 0 || poz >= ile)
         buf[0] = '\0';
     else
-        snprintf(buf, n, "%d z %d", poz + 1, ile);
+        snprintf(buf, n, T("%d z %d"), poz + 1, ile);
 }

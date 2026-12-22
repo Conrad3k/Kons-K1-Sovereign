@@ -6,6 +6,7 @@
 
 #include "k1_bat_arch.h"
 #include "k1_czas.h"
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -152,7 +153,7 @@ static void wykres_baterii(struct k1_obraz *o, const struct k1_motyw *m)
     k1_prostokat(o, x + 8, y + h / 2, w - 16, 1, k1_kolor(m->tekst, 14));
     k1_tekst(o, K1_CZ_MALA, x + w - 8 - k1_tekst_szer(K1_CZ_MALA, "50 %"), y + h / 2 - 5, "50 %", k1_kolor(m->tekst3, 255), 0);
     if (hist_n < 2) {
-        k1_tekst(o, K1_CZ_MALA, x + 16, y + h / 2 + 20, "Zbieram dane, pomiar co pół minuty…", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x + 16, y + h / 2 + 20, T("Zbieram dane, pomiar co pół minuty…"), k1_kolor(m->tekst3, 255), 0);
         return;
     }
     x0 = (float)x + 8;
@@ -183,16 +184,16 @@ static void poprzednie(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, 
     int32_t sx = x + w - 96, i;
     if (!arch_znane || arch.n == 0) {
         k1_tekst(o, K1_CZ_MALA, x, y,
-                 arch_znane ? "Poprzednie uruchomienia pojawią się tutaj (zapis na dysku K1)."
-                            : "Historia z poprzednich uruchomień: gdy dane są zapisywane na dysku K1.",
+                 arch_znane ? T("Poprzednie uruchomienia pojawią się tutaj (zapis na dysku K1).")
+                            : T("Historia z poprzednich uruchomień: gdy dane są zapisywane na dysku K1."),
                  k1_kolor(m->tekst3, 255), 0);
         return;
     }
     s = &arch.s[arch.n - 1];
     k1_czas_warszawa((int64_t)s->start_min * 60, &d);
     k1_minuty(a, sizeof a, (long)(s->n - 1) * s->interwal / 60);
-    snprintf(buf, sizeof buf, "Poprzednio: %s %d:%02d · %s · %d %% → %d %%%s", k1_dzien_skrot(d.dzien_tygodnia), d.godzina,
-             d.minuta, a, arch.p[s->od] & 0x7f, arch.p[s->od + s->n - 1] & 0x7f, arch.n > 1 ? " · i starsze" : "");
+    snprintf(buf, sizeof buf, T("Poprzednio: %s %d:%02d · %s · %d %% → %d %%%s"), k1_t(k1_dzien_skrot(d.dzien_tygodnia)), d.godzina,
+             d.minuta, a, arch.p[s->od] & 0x7f, arch.p[s->od + s->n - 1] & 0x7f, arch.n > 1 ? T(" · i starsze") : "");
     k1_tekst(o, K1_CZ_MALA, x, y, buf, k1_kolor(m->tekst2, 255), sx - x - 12);
     for (i = 1; i < s->n && s->n >= 2; i++) { /* sparkline 96 × 16 */
         float x0 = (float)sx + 96.0f * (float)(i - 1) / (float)(s->n - 1), x1 = (float)sx + 96.0f * (float)i / (float)(s->n - 1);
@@ -219,15 +220,15 @@ static int tryb_zasilanie(void)
 
 void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    static const char *const zakladki[] = { "Stan", "Zasilanie" };
+    static const char *const zakladki[] = { TS("Stan"), TS("Zasilanie") };
     char buf[96], a[32];
     int32_t x, y, w, h, i, najnizej = 100;
     if (bateria_brak()) {
-        naglowek(o, m, "Zasilanie");
+        naglowek(o, m, T("Zasilanie"));
         bateria_zasilanie_rysuj(o, m, seg_y());
         return;
     }
-    naglowek(o, m, "Bateria");
+    naglowek(o, m, T("Bateria"));
     k1_segment(o, m, TRESC_X, ZAKLADKI_Y, ZAKLADKI_W, ZAKLADKI_H, zakladki, 2, zakladka, -1);
     if (zakladka == 1) {
         bateria_zasilanie_rysuj(o, m, SIEC_Y);
@@ -235,7 +236,7 @@ void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     }
     if (!bat.znana || !bat.obecna) {
         k1_tekst(o, K1_CZ_TEKST, TRESC_X, SIEC_Y + 16,
-                 bat.znana ? "Ten komputer nie ma baterii (albo system jej nie widzi)." : "Czekam na dane…",
+                 bat.znana ? T("Ten komputer nie ma baterii (albo system jej nie widzi).") : T("Czekam na dane…"),
                  k1_kolor(m->tekst2, 255), 0);
         return;
     }
@@ -247,7 +248,7 @@ void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     k1_tekst(o, K1_CZ_TYTUL, TRESC_X, SIEC_Y + 18, buf, k1_kolor(m->tekst, 255), 0);
     snprintf(a, sizeof a, "%s", k1_bateria_stan(bat.stan));
     snprintf(buf, sizeof buf, "%s%s", a,
-             (bat.stan == K1_BAT_LADOWANIE || bat.stan == K1_BAT_PELNA) && bat.zasilacz ? " · zasilacz podłączony" : "");
+             (bat.stan == K1_BAT_LADOWANIE || bat.stan == K1_BAT_PELNA) && bat.zasilacz ? T(" · zasilacz podłączony") : "");
     k1_tekst(o, K1_CZ_TEKST, TRESC_X + 88, SIEC_Y + 16, buf, k1_kolor(m->tekst2, 255), 0);
     wykres_baterii(o, m);
     wykres_prost(&x, &y, &w, &h);
@@ -260,14 +261,14 @@ void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         k1_czas_warszawa((int64_t)t.tv_sec - trwa, &d);
         snprintf(buf, sizeof buf, "%d:%02d", d.godzina, d.minuta);
         k1_tekst(o, K1_CZ_MALA, x, y + h + 24, buf, k1_kolor(m->tekst3, 255), 0);
-        k1_tekst(o, K1_CZ_MALA, x + w - k1_tekst_szer(K1_CZ_MALA, "teraz"), y + h + 24, "teraz", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x + w - k1_tekst_szer(K1_CZ_MALA, T("teraz")), y + h + 24, T("teraz"), k1_kolor(m->tekst3, 255), 0);
         k1_prostokat(o, x + w / 2 - 60, y + h + 18, 12, 3, k1_kolor(m->tekst2, 160));
-        k1_tekst(o, K1_CZ_MALA, x + w / 2 - 42, y + h + 24, "zasilacz podłączony", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x + w / 2 - 42, y + h + 24, T("zasilacz podłączony"), k1_kolor(m->tekst3, 255), 0);
         for (i = 0; i < hist_n; i++)
             if ((int32_t)(hist[i] & 0x7f) < najnizej)
                 najnizej = hist[i] & 0x7f;
         k1_minuty(a, sizeof a, (long)trwa / 60);
-        snprintf(buf, sizeof buf, "Od uruchomienia: %s · najniżej %d %%", a, (int)najnizej);
+        snprintf(buf, sizeof buf, T("Od uruchomienia: %s · najniżej %d %%"), a, (int)najnizej);
         k1_tekst(o, K1_CZ_MALA, x, y + h + 48, buf, k1_kolor(m->tekst2, 255), 0);
     }
     poprzednie(o, m, x, apl.wys - 18, w);

@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -73,12 +74,12 @@ const char *ikona_nazwa(uint32_t klucz)
     static char wiecej[24];
     const struct plik_pulpitu *p = plik(klucz);
     if (klucz == KLUCZ_WIECEJ) {
-        snprintf(wiecej, sizeof wiecej, "Jeszcze %d", ukryte);
+        snprintf(wiecej, sizeof wiecej, T("Jeszcze %d"), ukryte);
         return wiecej;
     }
     if (pozycja_klucza(klucz)) /* an application, Przeglądarka */
-        return aplikacje[pozycja_klucza(klucz)].nazwa;
-    return klucz == ROZM_KOSZ ? "Kosz" : p != NULL ? p->nazwa : "";
+        return k1_t(aplikacje[pozycja_klucza(klucz)].nazwa);
+    return klucz == ROZM_KOSZ ? T("Kosz") : p != NULL ? p->nazwa : "";
 }
 
 enum k1_ikona ikona_rysunek(uint32_t klucz)
@@ -242,10 +243,11 @@ static struct {
 
 void pliki_nowy_folder(int kol, int wiersz)
 {
-    static const char n[] = "Nowy folder";
-    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_NOWY, K1_FOLDER_PULPIT, K1_DOK_FOLDER, (int32_t)(sizeof n - 1), 0, 0, 0);
+    const char *n = T("Nowy folder");
+    size_t dl = strlen(n);
+    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_NOWY, K1_FOLDER_PULPIT, K1_DOK_FOLDER, (int32_t)dl, 0, 0, 0);
     int fd;
-    if (skarb_fd < 0 || (fd = k1_memfd_z_danymi("k1-gui", n, sizeof n - 1)) < 0)
+    if (skarb_fd < 0 || (fd = k1_memfd_z_danymi("k1-gui", n, dl)) < 0)
         return;
     k1_kanal_wyslij(skarb_fd, &m, sizeof m, fd);
     close(fd);
@@ -304,7 +306,7 @@ void pliki_dopasuj(void)
         k1_log(TAG, "pliki na pulpicie bez miejsca: %d", bez + n_wszystkich - n_plikow);
     ukryte = bez + n_wszystkich - n_plikow;
     if (dodane || usuniete) {
-        snprintf(co, sizeof co, "pliki na pulpicie: dodane %d, usunięte %d", dodane, usuniete);
+        snprintf(co, sizeof co, "pliki na pulpicie: dodane %d, usunięte %d", dodane, usuniete); /* k1: napis do logu */
         rozm_zmienione(co);
     }
 }

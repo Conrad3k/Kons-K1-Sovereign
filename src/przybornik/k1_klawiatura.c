@@ -10,7 +10,9 @@
 uint32_t k1_znak_klawisza(unsigned kod, unsigned mody)
 {
     /* Rows of the US layout from KEY_1 (2) to KEY_SLASH (53): normal / shift. */
+    /* k1: bez tłumaczenia */
     static const char zwykle[] = "1234567890-=\0\0qwertyuiop[]\0\0asdfghjkl;'`\0\\zxcvbnm,./";
+    /* k1: bez tłumaczenia */
     static const char shift[] = "!@#$%^&*()_+\0\0QWERTYUIOP{}\0\0ASDFGHJKL:\"~\0|ZXCVBNM<>?";
     static const struct {
         unsigned kod;

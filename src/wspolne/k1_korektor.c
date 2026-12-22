@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "k1_dzwiek.h"
+#include "k1_jezyk.h"
 
 #define PI 3.14159265358979323846
 #define LN10 2.30258509299404568402
@@ -59,7 +60,7 @@ int k1_kor_rozpoznaj(const int8_t pasma[K1_KOR_PASMA_N])
 const char *k1_kor_nazwa(const int8_t pasma[K1_KOR_PASMA_N])
 {
     int nr = k1_kor_rozpoznaj(pasma);
-    return nr >= 0 ? gotowe_nazwy[nr] : "Własne";
+    return nr >= 0 ? gotowe_nazwy[nr] : TS("Własne");
 }
 
 int k1_kor_plaski(const int8_t pasma[K1_KOR_PASMA_N])

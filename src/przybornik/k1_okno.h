@@ -31,6 +31,12 @@ enum k1_trafienie { K1_TR_BRAK = 0, K1_TR_TRESC, K1_TR_TYTUL, K1_TR_MINIMALIZUJ,
  * (`najechany`: K1_TR_MINIMALIZUJ / K1_TR_ZAMKNIJ highlighted). */
 void k1_ramka_okna(struct k1_obraz *o, const struct k1_motyw *m, const char *tytul, int aktywne, int najechany);
 enum k1_trafienie k1_trafienie_ramki(uint32_t szer, uint32_t wys, int32_t x, int32_t y);
+/* 0.28.0 (ADR 0101): the buttons of the frame, K1_RAMKA_* together. A window in the welcome screen's place cannot be
+ * minimised (there is no bar to bring it back), nor closed while it writes a disk. */
+#define K1_RAMKA_ZAMKNIJ 1u
+#define K1_RAMKA_MINIMALIZUJ 2u
+#define K1_RAMKA_WSZYSTKO 3u
+void k1_ramka_przyciski(unsigned przyciski);
 
 /* Scrolling of a list (0.10.0 step 4): how many rows `d` (K1_KOM_PRZEWIN c or d: 1/K1_PRZEWIN_ZABEK of a notch) is —
  * K1_WIERSZE_NA_ZABEK a notch, as in other systems; parts of a row wait in *reszta (one per list), a turn of the

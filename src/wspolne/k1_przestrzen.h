@@ -27,13 +27,14 @@
 #define K1_PRZESTRZEN_H
 
 #include <stdint.h>
+#include "k1_jezyk.h"
 
 #define K1_PRZ_PASMA_N 4
 /* The bands (rule 5: one table): X(index, the name in K1, the lower edge in Hz, the upper edge in Hz, its colour on the
  * scene of Ustawienia — 0xRRGGBB, step 4, docs/WYGLAD.md). The edges are the crossovers (120, 500, 4000 Hz). */
 #define K1_PRZ_PASMA(X)                                                                                  \
-    X(0, "Bas", 20, 120, 0x9a5b3f) X(1, "Niski środek", 120, 500, 0xc7923a) X(2, "Środek", 500, 4000, 0x4f8c78) \
-    X(3, "Góra", 4000, 20000, 0x5a78b0)
+    X(0, TS("Bas"), 20, 120, 0x9a5b3f) X(1, TS("Niski środek"), 120, 500, 0xc7923a) X(2, TS("Środek"), 500, 4000, 0x4f8c78) \
+    X(3, TS("Góra"), 4000, 20000, 0x5a78b0)
 const char *k1_prz_pasmo_nazwa(int pasmo); /* "" outside */
 int k1_prz_pasmo_od(int pasmo);            /* Hz; 0 outside */
 int k1_prz_pasmo_do(int pasmo);
@@ -60,14 +61,14 @@ struct k1_prz_scena {
 /* Koncert, the start (0.13.0, the owner's choice: "the best one", the bass near — 4 %) */
 #define K1_PRZ_KONCERT_MIEJSCA 0, 60, 4, 0, 100, 70, 0, 90, 70, 0, 100, 70
 #define K1_PRZ_SCENY(X)                                                                                        \
-    X(NATURALNY, "Naturalny", "szeroko z przodu, jak dobre głośniki",                                          \
+    X(NATURALNY, TS("Naturalny"), TS("szeroko z przodu, jak dobre głośniki"),                                          \
       K1_PRZ_NATURALNE, K1_PRZ_NATURALNE, K1_PRZ_NATURALNE, K1_PRZ_NATURALNE)                                  \
-    X(KINO, "Kino", "głos i góra z przodu, otoczenie po bokach i z tyłu",                                      \
+    X(KINO, TS("Kino"), TS("głos i góra z przodu, otoczenie po bokach i z tyłu"),                                      \
       0, 60, 20, 180, 150, 40, 0, 50, 15, 0, 90, 20)                                                           \
-    X(KONCERT, "Koncert", "dalej i szeroko, z łagodnym odbiciem sali", K1_PRZ_KONCERT_MIEJSCA)               \
-    X(POKOJ, "Pokój", "blisko i wąsko, jak głośniki na biurku",                                                \
+    X(KONCERT, TS("Koncert"), TS("dalej i szeroko, z łagodnym odbiciem sali"), K1_PRZ_KONCERT_MIEJSCA)               \
+    X(POKOJ, TS("Pokój"), TS("blisko i wąsko, jak głośniki na biurku"),                                                \
       0, 60, 5, 0, 40, 5, 0, 40, 5, 0, 40, 5)                                                                  \
-    X(GLOS, "Głos", "środek blisko i wyraźnie, reszta dalej",                                                  \
+    X(GLOS, TS("Głos"), TS("środek blisko i wyraźnie, reszta dalej"),                                                  \
       0, 60, 50, 0, 70, 50, 0, 30, 0, 0, 70, 50)
 #define K1_X_PRZ_SCENA(n, ...) K1_PRZ_##n,
 enum { K1_PRZ_SCENY(K1_X_PRZ_SCENA) K1_PRZ_SCEN };

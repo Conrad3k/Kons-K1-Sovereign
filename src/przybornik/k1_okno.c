@@ -1,6 +1,7 @@
 #include "k1_okno.h"
 #include "k1_opis_klient.h"
 
+#include "k1_jezyk.h"
 #include "k1_komunikat.h"
 
 static const struct k1_motyw jasny = {
@@ -22,6 +23,13 @@ const struct k1_motyw *k1_motyw(int c)
 #define PRZYCISK 28
 #define MARGINES_PRZ 8
 
+static unsigned ramka_przyciski = K1_RAMKA_WSZYSTKO; /* one window in a process */
+
+void k1_ramka_przyciski(unsigned przyciski)
+{
+    ramka_przyciski = przyciski & K1_RAMKA_WSZYSTKO;
+}
+
 void k1_ramka_okna(struct k1_obraz *o, const struct k1_motyw *m, const char *tytul, int aktywne, int najechany)
 {
     /* the whole image, exactly (ADR 0089: its interface size times the scale is its size in screen px) */
@@ -31,10 +39,14 @@ void k1_ramka_okna(struct k1_obraz *o, const struct k1_motyw *m, const char *tyt
     k1_zaokraglony(o, 0, 0, w, h, K1_OKNO_PROMIEN, k1_kolor(m->tlo, 255));
     k1_obrys(o, 0, 0, w, h, K1_OKNO_PROMIEN, 1.0f, k1_kolor(m->tekst, 26));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, 16, 27, tytul, k1_kolor(aktywne ? m->tekst : m->tekst3, 255), (int32_t)(w - 120));
-    if (najechany == K1_TR_ZAMKNIJ)
-        k1_zaokraglony(o, bx, by, PRZYCISK, PRZYCISK, 8, k1_kolor(m->najechanie, 255));
-    k1_ikona(o, K1_IK_ZAMKNIJ, bx + 6, by + 6, 16, k1_kolor(m->tekst2, 255));
-    k1_el(K1_EL_PRZYCISK, "Zamknij", (int32_t)bx, (int32_t)by, PRZYCISK, PRZYCISK, 0);
+    if (ramka_przyciski & K1_RAMKA_ZAMKNIJ) {
+        if (najechany == K1_TR_ZAMKNIJ)
+            k1_zaokraglony(o, bx, by, PRZYCISK, PRZYCISK, 8, k1_kolor(m->najechanie, 255));
+        k1_ikona(o, K1_IK_ZAMKNIJ, bx + 6, by + 6, 16, k1_kolor(m->tekst2, 255));
+        k1_el(K1_EL_PRZYCISK, "Zamknij", (int32_t)bx, (int32_t)by, PRZYCISK, PRZYCISK, 0);
+    }
+    if (!(ramka_przyciski & K1_RAMKA_MINIMALIZUJ))
+        return;
     bx -= PRZYCISK + 4;
     if (najechany == K1_TR_MINIMALIZUJ)
         k1_zaokraglony(o, bx, by, PRZYCISK, PRZYCISK, 8, k1_kolor(m->najechanie, 255));
@@ -50,9 +62,9 @@ enum k1_trafienie k1_trafienie_ramki(uint32_t szer, uint32_t wys, int32_t x, int
     if (y >= K1_OKNO_TYTUL)
         return K1_TR_TRESC;
     if (y >= by && y < by + PRZYCISK) {
-        if (x >= bx && x < bx + PRZYCISK)
+        if (x >= bx && x < bx + PRZYCISK && (ramka_przyciski & K1_RAMKA_ZAMKNIJ))
             return K1_TR_ZAMKNIJ;
-        if (x >= bx - PRZYCISK - 4 && x < bx - 4)
+        if (x >= bx - PRZYCISK - 4 && x < bx - 4 && (ramka_przyciski & K1_RAMKA_MINIMALIZUJ))
             return K1_TR_MINIMALIZUJ;
     }
     return K1_TR_TYTUL;
@@ -69,7 +81,8 @@ void k1_segment(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t
     k1_zaokraglony(o, (float)x, (float)y, (float)w, (float)h, 10, k1_kolor(m->zaznaczenie, 255));
     for (i = 0; i < n; i++) {
         float sx = (float)x + 4 + sw * (float)i;
-        int32_t tw = k1_tekst_szer(K1_CZ_TEKST, etykiety[i]);
+        const char *t = k1_t(etykiety[i]);
+        int32_t tw = k1_tekst_szer(K1_CZ_TEKST, t);
         if (i == wybrany) {
             k1_zaokraglony(o, sx, (float)y + 4, sw, (float)h - 8, 6, k1_kolor(m->pole, 255));
             k1_obrys(o, sx, (float)y + 4, sw, (float)h - 8, 6, 1.0f, k1_kolor(m->tekst, 20));
@@ -77,8 +90,8 @@ void k1_segment(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t
             k1_zaokraglony(o, sx, (float)y + 4, sw, (float)h - 8, 6, k1_kolor(m->najechanie, 255));
         }
         k1_tekst(o, i == wybrany ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, (int32_t)(sx + (sw - (float)tw) / 2),
-                 y + h / 2 + 5, etykiety[i], k1_kolor(i == wybrany ? m->tekst : m->tekst2, 255), 0);
-        k1_el(K1_EL_ZAKLADKA, etykiety[i], (int32_t)sx, y + 4, (int32_t)sw, h - 8, i == wybrany ? K1_EL_WYBRANY : 0);
+                 y + h / 2 + 5, t, k1_kolor(i == wybrany ? m->tekst : m->tekst2, 255), 0);
+        k1_el(K1_EL_ZAKLADKA, t, (int32_t)sx, y + 4, (int32_t)sw, h - 8, i == wybrany ? K1_EL_WYBRANY : 0);
     }
 }
 

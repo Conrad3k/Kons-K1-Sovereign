@@ -1,8 +1,9 @@
-/* K1 Ustawienia — Wygląd (the wallpapers: their thumbnails, the photo card); the theme's segmented buttons stay in
- * main.c. Moved out of main.c in 0.13.0 step 4 (before Informacje grew); Ekran went to ekran.c in 0.21.0 step 8.
+/* K1 Ustawienia — Wygląd (the wallpapers: their thumbnails, the photo card; 0.28.0: the language of K1, on the first page
+ * one sees, its title in both languages); the theme's segmented buttons stay in main.c. Moved out of main.c in 0.13.0 step 4 (before Informacje grew); Ekran went to ekran.c in 0.21.0 step 8.
  * Part of Ustawienia (ustawienia.h). */
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_wycinek.h"
 #include "ustawienia.h"
@@ -18,9 +19,11 @@
 #define MIN_MAKS_H (KARTA_H * 3 / 2)
 _Static_assert(KARTA_W % 4 == 0 && KARTA_H % 4 == 0, "a card has the same size in screen px wherever it is drawn");
 
-static int hover_karta = -1;
+static int hover_karta = -1, hover_jezyk = -1;
+static const char *const jezyki[] = { "Polski", "English" }; /* k1: bez tłumaczenia — każdy język we własnym języku */
+_Static_assert(sizeof jezyki / sizeof jezyki[0] == K1_JEZYK_MAKS + 1, "one name per language");
 static uint32_t miniatury[K1_TAPETY][MIN_MAKS_W * MIN_MAKS_H], min_w, min_h; /* rendered at min_w × min_h */
-static const char *const nazwy_tapet[] = { "Glina", "Zmierzch", "Noc", "Świt", "Las" };
+static const char *const nazwy_tapet[] = { TS("Glina"), TS("Zmierzch"), TS("Noc"), TS("Świt"), TS("Las") };
 _Static_assert(sizeof nazwy_tapet / sizeof nazwy_tapet[0] == K1_TAPETY, "one name per wallpaper");
 
 static int32_t karty_y(void)
@@ -37,6 +40,12 @@ static int32_t karta_x(int i)
 static int32_t karta_y(int i)
 {
     return karty_y() + (i / KARTY_W_RZEDZIE) * RZAD_H;
+}
+
+/* The language under the cards: its segmented buttons (enum k1_jezyk from the left). */
+static int32_t jezyk_y(void)
+{
+    return karty_y() + 2 * RZAD_H + 28;
 }
 
 /* Wallpaper thumbnails w × h screen px (a card at the scale in force): rendered by the same code ekran uses, again only
@@ -105,9 +114,9 @@ static void karta_zdjecia(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int32_t x = karta_x(K1_TAPETY), y = karta_y(K1_TAPETY);
     if (!apl.k.ustawienia[K1_UST_ZDJECIE]) {
-        k1_tekst(o, K1_CZ_MALA, x, y + 22, "Własne zdjęcie: w Plikach", k1_kolor(m->tekst3, 255), 0);
-        k1_tekst(o, K1_CZ_MALA, x, y + 40, "wybierz je i kliknij", k1_kolor(m->tekst3, 255), 0);
-        k1_tekst(o, K1_CZ_MALA, x, y + 58, "„Ustaw jako tapetę”.", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x, y + 22, T("Własne zdjęcie: w Plikach"), k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x, y + 40, T("wybierz je i kliknij"), k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x, y + 58, T("„Ustaw jako tapetę”."), k1_kolor(m->tekst3, 255), 0);
         return;
     }
     k1_zaokraglony(o, (float)x, (float)y, KARTA_W, KARTA_H, 8, k1_kolor(m->pole, 255));
@@ -117,7 +126,7 @@ static void karta_zdjecia(struct k1_obraz *o, const struct k1_motyw *m)
 void wyglad_karty(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int i;
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, karty_y() - 14, "Tapeta", k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, karty_y() - 14, T("Tapeta"), k1_kolor(m->tekst, 255), 0);
     karta_zdjecia(o, m);
     for (i = 0; i < kart(); i++) {
         int32_t x = karta_x(i), y = karta_y(i);
@@ -129,10 +138,20 @@ void wyglad_karty(struct k1_obraz *o, const struct k1_motyw *m)
         else
             k1_obrys(o, (float)x, (float)y, KARTA_W, KARTA_H, 8, 1.0f,
                      k1_kolor(m->tekst, hover_karta == i ? 70 : 24));
-        k1_tekst(o, wybrana ? K1_CZ_MALA_MOCNA : K1_CZ_MALA, x, y + KARTA_H + 20, i < K1_TAPETY ? nazwy_tapet[i] : "Zdjęcie",
+        k1_tekst(o, wybrana ? K1_CZ_MALA_MOCNA : K1_CZ_MALA, x, y + KARTA_H + 20, i < K1_TAPETY ? k1_t(nazwy_tapet[i]) : T("Zdjęcie"),
                  k1_kolor(wybrana ? m->tekst : m->tekst2, 255), 0);
         k1_el(K1_EL_KAFELEK, i < K1_TAPETY ? nazwy_tapet[i] : "Zdjęcie", x, y, KARTA_W, KARTA_H, wybrana ? K1_EL_WYBRANY : 0);
     }
+    /* k1: bez tłumaczenia — w obu językach naraz: kto nie zna obecnego, też go znajdzie */
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, jezyk_y() - 14, "Język / Language", k1_kolor(m->tekst, 255), 0);
+    k1_segment(o, m, TRESC_X, jezyk_y(), SEG_W, SEG_H, jezyki, K1_JEZYK_MAKS + 1, apl.k.ustawienia[K1_UST_JEZYK], hover_jezyk);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, jezyk_y() + SEG_H + 22,
+             T("Przeglądarka i aplikacje ze Sklepu zmienią język przy następnym otwarciu."), k1_kolor(m->tekst2, 255), 0);
+}
+
+static int jezyk_pod(int32_t x, int32_t y)
+{
+    return sekcja == S_WYGLAD && x >= 0 ? k1_segment_trafienie(TRESC_X, jezyk_y(), SEG_W, SEG_H, K1_JEZYK_MAKS + 1, x, y) : -1;
 }
 
 static int karta_pod(int32_t x, int32_t y)
@@ -153,20 +172,27 @@ void wyglad_uklad(int32_t *x, int32_t *y, int32_t *krok)
     *krok = KARTA_W + KARTA_ODST;
 }
 
-/* The pointer at (x, y) — x < 0: nowhere: the card under it; 1 = it changed (redraw). */
+/* The pointer at (x, y) — x < 0: nowhere: the card or the language under it; 1 = it changed (redraw). */
 int wyglad_najechanie(int32_t x, int32_t y)
 {
     int karta = sekcja == S_WYGLAD && x >= 0 ? karta_pod(x, y) : -1;
-    if (karta == hover_karta)
+    int jezyk = jezyk_pod(x, y);
+    if (karta == hover_karta && jezyk == hover_jezyk)
         return 0;
     hover_karta = karta;
+    hover_jezyk = jezyk;
     return 1;
 }
 
-/* A click at (x, y): a wallpaper to ekran; 1 = handled. */
+/* A click at (x, y): a wallpaper or the language to ekran; 1 = handled. */
 int wyglad_klik(int32_t x, int32_t y)
 {
-    int karta = sekcja == S_WYGLAD ? karta_pod(x, y) : -1;
+    int karta = sekcja == S_WYGLAD ? karta_pod(x, y) : -1, jezyk = jezyk_pod(x, y);
+    if (jezyk >= 0) {
+        k1_log(TAG, "zmiana ustawienia %d → %d", K1_UST_JEZYK, jezyk);
+        k1_wyslij(&apl.k, k1_komunikat_nowy(K1_KOM_USTAW, 0, K1_UST_JEZYK, jezyk, 0, 0, 0));
+        return 1;
+    }
     if (karta >= 0) {
         k1_log(TAG, "zmiana ustawienia %d → %d", K1_UST_TAPETA, tapeta_karty(karta));
         k1_wyslij(&apl.k, k1_komunikat_nowy(K1_KOM_USTAW, 0, K1_UST_TAPETA, tapeta_karty(karta), 0, 0, 0));

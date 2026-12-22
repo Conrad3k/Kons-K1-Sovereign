@@ -342,12 +342,15 @@ class Maszyna:
         return trafil
 
     def klik_z(self, klawisz, x, y):
-        """A click with a key held (\"ctrl\", \"shift\"): QEMU's sendkey with a hold time presses the key now and
-        lets it go 1.5 s later — the click in between, in one batch of monitor commands."""
+        """A click with a key held ("ctrl", "shift"): the key goes down on its own, and the pointer moves to its place only
+        then, so K1 has the key before the click. (Both in one batch: QEMU's PS/2 gave the click first — 0.28.0, test-m4.)"""
+        self.idz(x + 4, y)
+        self.klawisze((klawisz, 1))
         trafil = self.idz(x, y)
         n = self.ile(PRZYCISK + "puszczony")
-        self.monitor(f"sendkey {klawisz} 1500", "mouse_button 1", "mouse_button 0")
+        self.monitor("mouse_button 1", "mouse_button 0")
         self.czekaj(PRZYCISK + "puszczony", od=n, czas=10)
+        self.klawisze((klawisz, 0))
         return trafil
 
     def pisz(self, *klawisze):
@@ -420,19 +423,23 @@ class Maszyna:
                 okna[-1]["elementy"].append(e)
         return okna
 
+    angielski = None  # 0.28.0 (ADR 0100): k1jezyk.tabela() after a test switched K1 to English — it still names in Polish
     NIEDOSTEPNY = 2  # K1_EL_NIEDOSTEPNY (k1_opis.h): muted — a click does nothing
 
     def element(self, okno, nazwa=None, rodzaj=None, dostepny=False):
         """The topmost element `nazwa` (kind `rodzaj`, any when None; with `dostepny` only one that is not muted) of the
         window or panel named `okno` — or that window itself when `nazwa` is None; None when the newest description has
         none."""
+        nazwy = {nazwa}
+        if self.angielski and nazwa is not None:  # 0.28.0: K1 in English — a button's name is its label (k1jezyk.py)
+            nazwy |= self.angielski.get(nazwa, set())
         for o in reversed(self.ekran()):
             if o["nazwa"] != okno:
                 continue
             if nazwa is None:
                 return o
             for e in o["elementy"]:
-                if e["nazwa"] == nazwa and (rodzaj is None or e["rodzaj"] == rodzaj) and \
+                if e["nazwa"] in nazwy and (rodzaj is None or e["rodzaj"] == rodzaj) and \
                         not (dostepny and e["stan"] & self.NIEDOSTEPNY):
                     return e
         return None

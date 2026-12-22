@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "k1_inst_teksty.h"
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_manifest.h"
@@ -25,6 +26,7 @@
 
 enum stan { A_SZUKAM, A_BEZ_INSTALACJI, A_NA_DYSKU, A_NIEUDANA, A_STARSZA, A_TA_SAMA, A_NOWSZA, A_BRAK_K1, A_DWA, A_TRWA,
             A_GOTOWE, A_BLAD };
+/* k1: napis do logu */
 static const char *const nazwy_stanow[] = { "sprawdzam", "bez instalacji", "na dysku", "nieudana próba", "dysk starszy",
                                             "ta sama wersja", "dysk nowszy", "dysk bez K1", "dwa pendrive'y", "trwa", "gotowe",
                                             "błąd" };
@@ -116,16 +118,16 @@ static const char *etykieta(char *buf, size_t n)
     switch (stan()) {
     case A_STARSZA:
         wersja(wersja_zrodla, w, sizeof w);
-        snprintf(buf, n, "Zaktualizuj K1 na dysku do %s", w);
+        snprintf(buf, n, T("Zaktualizuj K1 na dysku do %s"), w);
         return buf;
     case A_TA_SAMA: /* as Instalator did: a developer build has the same number every time */
-        return "Zapisz K1 na dysku jeszcze raz";
+        return T("Zapisz K1 na dysku jeszcze raz");
     case A_GOTOWE:
-        return "Uruchom ponownie";
+        return T("Uruchom ponownie");
     case A_BLAD:
-        return "Sprawdź jeszcze raz";
+        return T("Sprawdź jeszcze raz");
     case A_NIEUDANA:
-        return "Rozumiem";
+        return T("Rozumiem");
     default:
         return NULL;
     }
@@ -279,14 +281,14 @@ static void kafel(struct k1_obraz *o, const struct k1_motyw *m)
     char w[24], pod[96];
     int d = dysk_dziala();
     int32_t szer = apl.szer - TRESC_X - 28;
-    const char *podpis = d >= 0 ? (dyski[d].ab_slot ? (dyski[d].ab_podpis ? "Zweryfikowano" : "wersja deweloperska")
+    const char *podpis = d >= 0 ? (dyski[d].ab_slot ? (dyski[d].ab_podpis ? T("Zweryfikowano") : T("wersja deweloperska"))
                                                     : "")
-                                : zrodlo == 1 && wersja_zrodla > 0 ? (zrodlo_podpisane ? "Zweryfikowano"
-                                                                                         : "wersja deweloperska")
+                                : zrodlo == 1 && wersja_zrodla > 0 ? (zrodlo_podpisane ? T("Zweryfikowano")
+                                                                                         : T("wersja deweloperska"))
                                                                    : "";
-    const char *skad = d >= 0 ? (dyski[d].ab_slot == 2 ? "działa z miejsca B na dysku" : "działa z miejsca A na dysku")
-                       : zrodlo == 1 ? "działa z pendrive'a"
-                                     : "działa bez instalacji";
+    const char *skad = d >= 0 ? (dyski[d].ab_slot == 2 ? T("działa z miejsca B na dysku") : T("działa z miejsca A na dysku"))
+                       : zrodlo == 1 ? T("działa z pendrive'a")
+                                     : T("działa bez instalacji");
     k1_zaokraglony(o, (float)TRESC_X, (float)KAFEL_Y, (float)szer, KAFEL_H, 10, k1_kolor(m->pole, 255));
     k1_obrys(o, (float)TRESC_X, (float)KAFEL_Y, (float)szer, KAFEL_H, 10, 1.0f, k1_kolor(m->tekst, 24));
     /* 0.10.7 step 2: no accent square — the icon in the text colour on a quiet field */
@@ -294,11 +296,11 @@ static void kafel(struct k1_obraz *o, const struct k1_motyw *m)
     k1_ikona(o, K1_IK_AKTUALIZACJE, (float)TRESC_X + 24, (float)KAFEL_Y + 24, 24, k1_kolor(m->tekst, 255));
     snprintf(w, sizeof w, "%s", K1_WERSJA_PELNA); /* the owner (2026-11-17): the number alone; 0.22.0: " BETA" on Beta */
     k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X + 72, KAFEL_Y + 32, w, k1_kolor(m->tekst, 255), 0);
-    static const char *const tpm[] = { [K1_TPM_BRAK] = " · bez TPM", [K1_TPM_12] = " · TPM 1.2 nieużywany",
-                                       [K1_TPM_20] = " · chroni TPM", [K1_TPM_ZAJETY] = " · TPM niedostępny" };
+    static const char *const tpm[] = { [K1_TPM_BRAK] = TS(" · bez TPM"), [K1_TPM_12] = TS(" · TPM 1.2 nieużywany"),
+                                       [K1_TPM_20] = TS(" · chroni TPM"), [K1_TPM_ZAJETY] = TS(" · TPM niedostępny") };
     if (lista)
         snprintf(pod, sizeof pod, "%s%s%s%s", podpis, podpis[0] ? " · " : "", skad,
-                 ochrona.typ == K1_KOM_OCHRONA ? tpm[ochrona.b] : "");
+                 ochrona.typ == K1_KOM_OCHRONA ? k1_t(tpm[ochrona.b]) : "");
     else
         pod[0] = '\0';
     k1_tekst(o, K1_CZ_MALA, TRESC_X + 72, KAFEL_Y + 54, pod, k1_kolor(m->tekst2, 255), szer - 88);
@@ -319,7 +321,7 @@ static void postep(struct k1_obraz *o, const struct k1_motyw *m)
 {
     char buf[96];
     int32_t szer = apl.szer - TRESC_X - 28;
-    snprintf(buf, sizeof buf, "Aktualizuję K1 na dysku… %s", k1_inst_etap_tekst(etap));
+    snprintf(buf, sizeof buf, T("Aktualizuję K1 na dysku… %s"), k1_inst_etap_tekst(etap));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, ZDANIE_Y, buf, k1_kolor(m->tekst, 255), szer - 60);
     snprintf(buf, sizeof buf, "%d%%", procent);
     k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X + szer - k1_tekst_szer(K1_CZ_TEKST_MOCNA, buf), ZDANIE_Y, buf,
@@ -328,7 +330,7 @@ static void postep(struct k1_obraz *o, const struct k1_motyw *m)
     if (procent > 0)
         k1_zaokraglony(o, (float)TRESC_X, (float)ZDANIE_Y + 14, (float)(szer * procent / 100 < 8 ? 8 : szer * procent / 100), 8,
                        4, k1_kolor(m->akcent, 255));
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, ZDANIE_Y + 44, "Nie wyłączaj komputera ani nie wyjmuj pendrive'a.",
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, ZDANIE_Y + 44, T("Nie wyłączaj komputera ani nie wyjmuj pendrive'a."),
              k1_kolor(m->tekst2, 255), 0);
     k1_el(K1_EL_ZMIENNE, "Postęp", TRESC_X - 4, ZDANIE_Y - 18, szer + 8, 40, 0);
 }
@@ -339,19 +341,19 @@ static void na_dysku(struct k1_obraz *o, const struct k1_motyw *m)
     char a[16], b[160], c[160];
     int d = dysk_dziala();
     wersja(dyski[d].ab_zapas, a, sizeof a);
-    snprintf(c, sizeof c, "W drugim miejscu na dysku: %s.", dyski[d].ab_zapas > 0 ? a : "nic");
+    snprintf(c, sizeof c, T("W drugim miejscu na dysku: %s."), dyski[d].ab_zapas > 0 ? a : T("nic"));
     if (stan() == A_NIEUDANA) {
-        snprintf(b, sizeof b, "Nowa wersja %s nie uruchomiła się. Działa poprzednia.", a);
-        zdanie(o, m, b, "Nic nie zginęło. Komputer sam wrócił do wersji, która działała.", NULL, 1);
+        snprintf(b, sizeof b, T("Nowa wersja %s nie uruchomiła się. Działa poprzednia."), a);
+        zdanie(o, m, b, T("Nic nie zginęło. Komputer sam wrócił do wersji, która działała."), NULL, 1);
     } else if (dyski[d].ab_fl & K1_AB_FL_NOWY) {
-        snprintf(b, sizeof b, "Nowa wersja %s czeka na dysku.", a);
-        zdanie(o, m, b, "Wystartuje na próbę przy następnym uruchomieniu komputera.", NULL, 0);
+        snprintf(b, sizeof b, T("Nowa wersja %s czeka na dysku."), a);
+        zdanie(o, m, b, T("Wystartuje na próbę przy następnym uruchomieniu komputera."), NULL, 0);
     } else if (akt_siec_proba()) { /* 0.25.6: not "z pendrive'a" while the new version is on trial */
-        zdanie(o, m, "Nowa wersja działa na próbę.",
-               "K1 potwierdzi ją kilkanaście sekund po starcie. Potem pokaże tu aktualizacje przez internet.", NULL, 0);
+        zdanie(o, m, T("Nowa wersja działa na próbę."),
+               T("K1 potwierdzi ją kilkanaście sekund po starcie. Potem pokaże tu aktualizacje przez internet."), NULL, 0);
     } else {
-        zdanie(o, m, "Aktualizacja: z pendrive'a z nowszą wersją K1.",
-               "Podłącz go albo uruchom z niego komputer i otwórz tę sekcję.", dyski[d].ab_slot ? c : NULL, 0);
+        zdanie(o, m, T("Aktualizacja: z pendrive'a z nowszą wersją K1."),
+               T("Podłącz go albo uruchom z niego komputer i otwórz tę sekcję."), dyski[d].ab_slot ? c : NULL, 0);
     }
 }
 
@@ -360,25 +362,25 @@ void aktualizacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     char a[16], b[16], t[160], t2[160];
     struct k1_przycisk p;
     enum stan s = stan();
-    naglowek(o, m, "Aktualizacje");
+    naglowek(o, m, T("Aktualizacje"));
     kafel(o, m);
     if (ochrona.typ == K1_KOM_OCHRONA && (ochrona.c & K1_OCHR_FL_STARSZA))
         k1_tekst(o, K1_CZ_MALA, TRESC_X, KAFEL_Y + KAFEL_H + 18,
-                 "Ta wersja K1 jest za stara dla tego komputera: dane są zamknięte do aktualizacji.",
+                 T("Ta wersja K1 jest za stara dla tego komputera: dane są zamknięte do aktualizacji."),
                  k1_kolor(m->akcent_tekst, 255), apl.szer - TRESC_X - 28);
     wersja(cel >= 0 ? wersja_dysku(cel) : -1, a, sizeof a);
     wersja(wersja_zrodla, b, sizeof b);
     switch (s) {
     case A_SZUKAM:
-        zdanie(o, m, "Sprawdzam dyski…", NULL, NULL, 0);
+        zdanie(o, m, T("Sprawdzam dyski…"), NULL, NULL, 0);
         break;
     case A_BEZ_INSTALACJI:
-        zdanie(o, m, "K1 działa bez instalacji.", "Aktualizacje są dla K1 zainstalowanego na dysku (Instalator).", NULL, 0);
+        zdanie(o, m, T("K1 działa bez instalacji."), T("Aktualizacje są dla K1 zainstalowanego na dysku (Instalator)."), NULL, 0);
         break;
     case A_NA_DYSKU:
     case A_NIEUDANA:
         if (s == A_NA_DYSKU && akt_siec_sprawdza()) { /* 0.24.0 (#70): not "z pendrive'a" for a moment */
-            zdanie(o, m, "Sprawdzam aktualizacje…", NULL, NULL, 0);
+            zdanie(o, m, T("Sprawdzam aktualizacje…"), NULL, NULL, 0);
             break;
         }
         if (sieciowy()) {
@@ -388,37 +390,37 @@ void aktualizacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         na_dysku(o, m);
         break;
     case A_STARSZA:
-        snprintf(t, sizeof t, "Na dysku tego komputera jest starsza wersja: %s.", a);
-        zdanie(o, m, t, "Nowa wersja zapisze się obok obecnej. Twoje dane zostają.", NULL, 0);
+        snprintf(t, sizeof t, T("Na dysku tego komputera jest starsza wersja: %s."), a);
+        zdanie(o, m, t, T("Nowa wersja zapisze się obok obecnej. Twoje dane zostają."), NULL, 0);
         break;
     case A_TA_SAMA:
-        snprintf(t, sizeof t, "Na dysku jest ta sama wersja: %s.", a);
-        zdanie(o, m, t, "Możesz zapisać ją jeszcze raz, obok obecnej. Twoje dane zostają.", NULL, 0);
+        snprintf(t, sizeof t, T("Na dysku jest ta sama wersja: %s."), a);
+        zdanie(o, m, t, T("Możesz zapisać ją jeszcze raz, obok obecnej. Twoje dane zostają."), NULL, 0);
         break;
     case A_NOWSZA:
-        snprintf(t, sizeof t, "Na dysku jest nowsza wersja (%s) niż na pendrivie (%s).", a, b);
-        zdanie(o, m, t, "Powrót do starszej wersji jest zablokowany.", NULL, 0);
+        snprintf(t, sizeof t, T("Na dysku jest nowsza wersja (%s) niż na pendrivie (%s)."), a, b);
+        zdanie(o, m, t, T("Powrót do starszej wersji jest zablokowany."), NULL, 0);
         break;
     case A_BRAK_K1:
-        zdanie(o, m, "Na dysku tego komputera nie ma K1.", "Zainstalujesz go w Instalatorze.", NULL, 0);
+        zdanie(o, m, T("Na dysku tego komputera nie ma K1."), T("Zainstalujesz go w Instalatorze."), NULL, 0);
         break;
     case A_DWA:
-        zdanie(o, m, "Podłączone są dwa pendrive'y z K1.",
-               "Odłącz ten, z którego komputer nie startował, i otwórz tę sekcję jeszcze raz.", NULL, 0);
+        zdanie(o, m, T("Podłączone są dwa pendrive'y z K1."),
+               T("Odłącz ten, z którego komputer nie startował, i otwórz tę sekcję jeszcze raz."), NULL, 0);
         break;
     case A_TRWA:
         postep(o, m);
         break;
     case A_GOTOWE:
         if (nowe_miejsce)
-            snprintf(t, sizeof t, "Gotowe. %s czeka na dysku obok %s.", b, a);
+            snprintf(t, sizeof t, T("Gotowe. %s czeka na dysku obok %s."), b, a);
         else
-            snprintf(t, sizeof t, "Gotowe. K1 na dysku ma wersję %s.", b);
-        snprintf(t2, sizeof t2, "Uruchom komputer ponownie%s.", zrodlo == 1 && dysk_dziala() < 0 ? ", bez pendrive'a" : "");
-        zdanie(o, m, t, t2, nowe_miejsce ? "Gdyby nowa wersja nie wystartowała, K1 sam wróci do obecnej." : NULL, 0);
+            snprintf(t, sizeof t, T("Gotowe. K1 na dysku ma wersję %s."), b);
+        snprintf(t2, sizeof t2, T("Uruchom komputer ponownie%s."), zrodlo == 1 && dysk_dziala() < 0 ? T(", bez pendrive'a") : "");
+        zdanie(o, m, t, t2, nowe_miejsce ? T("Gdyby nowa wersja nie wystartowała, K1 sam wróci do obecnej.") : NULL, 0);
         break;
     default:
-        zdanie(o, m, "Nie udało się zaktualizować K1 na dysku.", k1_inst_blad_tekst(wynik), "Dane na dysku są nietknięte.", 1);
+        zdanie(o, m, T("Nie udało się zaktualizować K1 na dysku."), k1_inst_blad_tekst(wynik), T("Dane na dysku są nietknięte."), 1);
         break;
     }
     if (przycisk(&p))

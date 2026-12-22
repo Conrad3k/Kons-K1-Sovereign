@@ -108,7 +108,7 @@ static int okno_zadania(const struct k1_dysk *t, const struct k1_mapa_dysk *md, 
         return K1_INST_BLAD_TABLICA;
     if (!jadro_zgodne(t->nazwa, md, a, b, o))
         return K1_INST_BLAD_TABLICA;
-    if (tryb == K1_INST_OBOK && !zastap && k1_mapa_mib(md->c[a].dl, md->sektor) < K1_OKNO_MIN_MIB)
+    if (tryb == K1_INST_OBOK && k1_mapa_mib(md->c[b].od + md->c[b].dl - md->c[a].od, md->sektor) < K1_OKNO_MIN_MIB)
         return K1_INST_BLAD_MALY;
     return 0;
 }

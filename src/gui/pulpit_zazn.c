@@ -207,6 +207,7 @@ void zazn_usun_z_pulpitu(char *co, size_t n)
             ile++;
         }
     zazn_przytnij();
+    /* k1: napis do logu */
     snprintf(co, n, "usunięto z pulpitu zaznaczone ikony: %d", ile);
 }
 

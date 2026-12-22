@@ -32,6 +32,8 @@ Od 0.21.5 (#21) tło rysuje wspólna funkcja przybornika `k1_tlo_hasla` (Zmierzc
 ekran rysuje swoje tło, dopóki magazyn jest zablokowany; po poprawnym haśle ekran zostaje (nie gaśnie) i sam przechodzi na
 zapisaną tapetę.
 
+**Język** (ADR 0100): polski albo angielski z grubenv nośnika startu — ekran mówi go w `USTAWIENIE`, zanim skarbiec się otworzy.
+
 ## Ekran ratunkowy (0.13.0 krok 3, ADR 0058)
 Ten sam program z argumentem `--ratunek` (nadzorca w trybie ratunkowym): bez skarbca; ciemny ekran „Tryb ratunkowy”
 z wersją i czterema przyciskami w kolumnie — „Uruchom K1 normalnie”, „Uruchom poprzednią wersję (X)” (gdy drugie miejsce

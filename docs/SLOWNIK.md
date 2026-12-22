@@ -38,6 +38,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **mapa dysku** | To, co jest na dysku komputera, po ludzku: rodzaje partycji („Windows”, „Odzyskiwanie Windows”, „Linux”, „partycja startowa EFI”…), ich rozmiary i **wolne miejsce** między nimi, znak „zaszyfrowany BitLockerem”; nigdy nazwy partycji z dysku. Czyta ją program zapisujący w klatce, z dyskami tylko do odczytu; nadzorca ją sprawdza (ADR 0072). Pokazuje ją okno Instalatora (pasek i legenda) i raport. |
 | **wolne miejsce** (na dysku) | Część dysku, której nie zajmuje żadna partycja: od 1 MiB, wyrównana do MiB, najmniej 1 MiB. K1 może się w nim zainstalować obok innego systemu (**instalacja obok**). |
 | **uszkodzona tablica** | Tablica partycji, której K1 nie umie bezpiecznie przeczytać (obie kopie złe, partycje nachodzą na siebie albo wychodzą poza dysk): w mapie bez części, taki dysk można wziąć tylko w całości. |
+| **ocena dysku** (ADR 0102) | Jedno zdanie na karcie dysku w Instalatorze: co K1 może na nim zrobić (obok innego systemu, w przygotowanej partycji, za mało miejsca, tylko cały dysk…) — liczone tym samym kodem co zapis. |
+| **resztki K1** | Część K1 po przerwanej instalacji: sama K1-EFI albo sama K1-DANE. Instalator zajmuje jej miejsce od nowa albo ją usuwa. |
 | **wpis startowy** („Kons K1”) | Zmienna UEFI `Boot####`, którą firmware pokazuje w menu startowym komputera (F12, Esc albo F8 przy starcie): „Kons K1” → partycja K1-EFI (po jej GUID-zie) i shim w `EFI/BOOT`. Zapisuje go nadzorca po instalacji, pierwszy w kolejności startu; zgubiony (aktualizacja firmware) — odtwarza przy starcie z dysku na końcu kolejności (ADR 0072). |
 | **instalacja obok** (innego systemu) | K1 zainstalowany w **wolnym miejscu** dysku, na którym jest inny system (Windows, Linux): K1-EFI i K1-DANE dopisane do jego tablicy partycji, cudze partycje nietknięte; K1 bierze całe największe wolne miejsce, najmniej 16 GB. Wpis startowy pierwszy tylko z przełącznikiem „Uruchamiaj K1 domyślnie”, inaczej K1 z menu startowego. Jeden K1 na dysk (ADR 0076). Przeciwieństwo: instalacja na **cały dysk**. |
 | **miejsce K1** (na dysku dzielonym) | K1-EFI i K1-DANE K1 zainstalowanego obok innego systemu, z wolnym miejscem tuż obok nich: tu idzie „Od nowa w miejscu K1”; „Usuń K1 z tego dysku” zwalnia je jako wolne miejsce. |
@@ -66,6 +68,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **Zweryfikowano** | Napis przy wersji w Ustawieniach → Aktualizacje: system, który działa, ma ważny podpis K1 (manifest miejsca). Bez podpisu — „wersja deweloperska” (słowa właściciela, 2026-11-17). |
 | **pliki startowe** | Wszystko w K1-EFI poza miejscami A/B i grubenv: shim, GRUB, MokManager, `grub.cfg`, ekran startowy, certyfikat K1, `.disk/info`. Aktualizacja wymienia je, gdy się zmieniły (ADR 0038). |
 | **ekran startowy** | Znak K1 i „Kons K1” na czarnym tle od GRUB-a do pierwszej klatki pulpitu. Od 0.20.7 obraz rysowany przy budowie dla każdego trybu ekranu z tabeli (`narzedzia/ekran_startowy.c`); GRUB ustawia tryb z tabeli i pokazuje obraz tego trybu bez skalowania. |
+| **ekran powitalny** (ADR 0101) | Karta na środku ekranu przy pierwszym starcie z pendrive'a albo płyty: język, motyw, „Zainstaluj K1” albo „Używaj z pendrive'a”. Rysuje ją pulpit; Instalator otwiera się w jej miejscu. |
 | **manifest** | Podpisany opis części wydania (512 B): wersja, identyfikator wydania, skrót. **Manifest miejsca** — system w miejscu A/B; **manifest plików startowych** — skrót drzewa plików startowych, niezależny od tego, gdzie leżą. |
 | **wymiana plików startowych** | Nowe pliki startowe zapisane obok starych, sprawdzone z manifestem, przełączone jednym zapisem sektora startowego FAT; przerwanie zostawia stare albo nowe (`src/instalator/start.c`, ADR 0038). |
 | **tryb ratunkowy** | Start K1 bez danych, pulpitu i sieci — tylko **ekran ratunkowy** z „Uruchom K1 normalnie”, „Uruchom poprzednią wersję”, „Zapisz raport na pendrive”, „Wyłącz komputer”. Wejście: Esc przy starcie albo samo po dwóch nieudanych startach (ADR 0058). |
@@ -99,6 +102,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **lista rozwijana** (`k1_lista`) | Pole z wybraną wartością i strzałką; kliknięcie rozwija pod nim (albo nad nim) panel z wierszami do wyboru, jak menu pod prawym przyciskiem. Wiersz wyszarzony ma przy sobie powód i nie da się go wybrać. Dziś: Ustawienia → Ekran („Rozdzielczość”, „Odświeżanie”, „Skala”) i Zasilanie („Plan zasilania”, „Druga karta graficzna”). |
 | **piksel ekranu** | Piksel karty graficznej. W nim są komunikaty protokołu okien, powierzchnie, obraz strefy, zdjęcia i miniatury. |
 | **piksel interfejsu** | Jednostka układu okien K1, pulpitu i ramek (rozmiary przycisków, pasków, siatka 4 px). Przy skali 100 % równa pikselowi ekranu; przelicza przybornik (ADR 0089). |
+| **język systemu** (ADR 0100) | Język tekstów, które widzi użytkownik: polski (domyślny) albo angielski. Wybór w Ustawieniach → Wygląd i na ekranie powitalnym; kod, dziennik i raport są zawsze po polsku. |
+| **tabela angielska** | `jezyki/angielski/*.txt`: para „polski tekst” = „angielski tekst” dla każdego tekstu z kodu; budowa odmawia, gdy pary brakuje. |
 | **pulpit** (`gui`) | Usługa rysująca paski, menu Start i ikony na pulpicie. Nie widzi treści okien. |
 | **przybornik** | Wspólna biblioteka do rysowania: tekst, przyciski, okna, ikony, kolory K1. |
 | **ikona na pulpicie** | Kafelek aplikacji (też pliku) w siatce na pulpicie: zaznacz, przeciągnij, otwórz podwójnym kliknięciem. Gdy plików Pulpitu jest więcej niż miejsc, ostatnia wolna komórka to „Jeszcze n” — otwiera Pliki w folderze Pulpit. |
@@ -333,3 +338,24 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **przeniesienie do Głównej** | PR `beta` → `main` na słowo właściciela, po jego testach na sprzęcie: następny numer i jeden wpis CHANGELOG zbierający wersje Beta. |
 | **wyrzucenie Bety** | Na słowo właściciela: gałąź `beta` dostaje z powrotem treść `main` (bez nadpisywania historii), a CI wydaje **wydanie powrotu** — kod Głównej z następnym numerem jako Beta; laptopy na Becie wracają nim do kodu Głównej z danymi. |
 | **drzwi w jedną stronę** | Zmiana, której Główna nie umie cofnąć: nowy format w skarbcu, K1-EFI, grubenv, generacja K1, klucze, format ogłoszenia albo katalogu. W Becie zakazana, dopóki Główna nie umie czytać nowego formatu (ADR 0090, Z1); opis PR-a do `beta` mówi „Drzwi w jedną stronę: brak / jakie”. |
+
+## Angielskie nazwy
+Tak nazywają się rzeczy K1, gdy system jest po angielsku. Jedno pojęcie — jedno słowo, tak samo jak po polsku; nowa nazwa = wiersz tutaj
+i para w `jezyki/angielski/`. Nazwy części systemu (Nadzorca, Skarbiec, Ekran…) zostają polskie także w angielskim K1 — w Zasobach
+mają obok objaśnienie, np. „Skarbiec (data vault)”.
+
+| Po polsku | Po angielsku |
+|---|---|
+| Pliki, Kosz, Dokumenty, Pobrane, Pulpit | Files, Trash, Documents, Downloads, Desktop |
+| Zegar, Notatki, Kalkulator, Muzyka, Podgląd, Wybór pliku | Clock, Notes, Calculator, Music, Viewer, File picker |
+| Ustawienia, Zasoby, Instalator, Sklep, Przeglądarka | Settings, Resources, Installer, Store, Browser |
+| sesja (Ogólna, Bank, Prywatna) | session (General, Bank, Private) |
+| pamięta / zapomina | remembers / forgets |
+| skarbiec (w zdaniach) | vault |
+| szybka grafika | fast graphics |
+| pośrednik grafiki | graphics broker |
+| ekran zabezpieczeń | security screen |
+| tryb ratunkowy | rescue mode |
+| gałąź (aktualizacji), gałąź Beta | channel, Beta channel |
+| „Z K1” (folder sesji) | “From K1” |
+| słowo „USUŃ” | “DELETE” |

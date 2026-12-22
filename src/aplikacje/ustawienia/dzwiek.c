@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include "k1_dzwiek_klient.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "ustawienia.h"
 
@@ -25,11 +26,11 @@ static struct k1_dzw_polaczenie dz = K1_DZW_POLACZENIE_START(TAG);
 static int hover = -1, wcisniete = -1, zakladka, hover_zakladki = -1;
 enum { C_WYCISZ = 0, C_SUWAK, C_PROBA };
 enum { Z_GLOSNOSC = 0, Z_KOREKTOR = 1, Z_PRZESTRZEN = 2, Z_ILE }; /* the tabs (0.12.3 steps 2–3) */
-static const char *const zakladki[Z_ILE] = { "Głośność", "Korektor", "Kons Spatial Audio" };
+static const char *const zakladki[Z_ILE] = { TS("Głośność"), TS("Korektor"), "Kons Spatial Audio" };
 
 static struct k1_przycisk przycisk_proby(void)
 {
-    struct k1_przycisk p = { TRESC_X, PROBA_Y, 180, 36, "Odtwórz próbę", K1_PRZ_ZWYKLY };
+    struct k1_przycisk p = { TRESC_X, PROBA_Y, 180, 36, T("Odtwórz próbę"), K1_PRZ_ZWYKLY };
     return p;
 }
 
@@ -55,9 +56,9 @@ void dzwiek_dane(void)
 
 static void bez_karty(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    const char *t = dz.karta == K1_DZW_KARTA_SZUKA ? "Szukam karty dźwiękowej…"
-                    : dz.karta == K1_DZW_KARTA_BRAK ? "Ten komputer nie ma karty dźwiękowej."
-                                                    : "Karta dźwiękowa przestała grać.";
+    const char *t = dz.karta == K1_DZW_KARTA_SZUKA ? T("Szukam karty dźwiękowej…")
+                    : dz.karta == K1_DZW_KARTA_BRAK ? T("Ten komputer nie ma karty dźwiękowej.")
+                                                    : T("Karta dźwiękowa przestała grać.");
     k1_tekst(o, K1_CZ_TEKST, TRESC_X, seg_y() + 20, t, k1_kolor(m->tekst2, 255), 0);
 }
 
@@ -65,7 +66,7 @@ void dzwiek_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     struct k1_przycisk p = przycisk_proby();
     char proc[16];
-    naglowek(o, m, "Dźwięk");
+    naglowek(o, m, T("Dźwięk"));
     if (dz.karta != K1_DZW_KARTA_JEST) {
         bez_karty(o, m);
         return;
@@ -79,9 +80,9 @@ void dzwiek_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         przestrzen_rysuj(o, m, &dz);
         return;
     }
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, DZW_Y + 14, "Wyjście", k1_kolor(m->tekst2, 255), 0);
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, DZW_Y + 38, k1_dzw_wyjscie_nazwa(dz.wyjscie), k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, TRESC_X + 120, DZW_Y + 38, "Słuchawki przejmują dźwięk same po podłączeniu.",
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, DZW_Y + 14, T("Wyjście"), k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, DZW_Y + 38, k1_t(k1_dzw_wyjscie_nazwa(dz.wyjscie)), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X + 120, DZW_Y + 38, T("Słuchawki przejmują dźwięk same po podłączeniu."),
              k1_kolor(m->tekst3, 255), 0);
     k1_zaokraglony(o, (float)TRESC_X, (float)WIERSZ_Y, 36, 36, 18,
                    k1_kolor(dz.wyciszone ? m->akcent : hover == C_WYCISZ ? m->najechanie : m->pole, 255));

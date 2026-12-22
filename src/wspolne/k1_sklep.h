@@ -50,8 +50,15 @@
 #define K1_SKLEP_PLIK "k1-sklep2.bin"         /* the Main branch's catalog */
 #define K1_SKLEP_PLIK_BETA "k1-sklep2-beta.bin" /* the Beta branch's */
 #define K1_SKLEP_PLIK1 "k1-sklep.bin"         /* format 1 in K1's releases (K1 up to 0.24.x) */
-#define K1_SKLEP_CEL(beta) ((beta) ? "download/" K1_SKLEP_WYDANIE "/" K1_SKLEP_PLIK_BETA : \
-                                     "download/" K1_SKLEP_WYDANIE "/" K1_SKLEP_PLIK)
+/* 0.28.0 (ADR 0103): the same catalogs for K1 in English — the images of an application that has its own English one, of
+ * all the others the same entries. The catalogs above are the default ones (Polish): K1 takes them when the language's
+ * own does not come. */
+#define K1_SKLEP_PLIK_EN "k1-sklep2-en.bin"
+#define K1_SKLEP_PLIK_BETA_EN "k1-sklep2-beta-en.bin"
+#define K1_SKLEP_ADRES(plik) "download/" K1_SKLEP_WYDANIE "/" plik
+#define K1_SKLEP_CEL(beta, angielski)                                                                                 \
+    ((angielski) ? ((beta) ? K1_SKLEP_ADRES(K1_SKLEP_PLIK_BETA_EN) : K1_SKLEP_ADRES(K1_SKLEP_PLIK_EN))                 \
+                 : ((beta) ? K1_SKLEP_ADRES(K1_SKLEP_PLIK_BETA) : K1_SKLEP_ADRES(K1_SKLEP_PLIK)))
 /* 0.22.0 step 3 (ADR 0090 pkt 8): the catalog of the Beta update branch — its images fit the Beta's base image. The
  * parser takes it; whether it fits the branch K1 listens to, the writing program decides. */
 #define K1_SKLEP_BETA 1u

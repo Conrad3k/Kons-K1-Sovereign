@@ -5,13 +5,16 @@
 #   obraz  nazwa obrazu z wiersza K1_STREFY (zrodlo = SKLEP) i tabeli pakietów strefy/<obraz>.txt;
 #   wersja X.Y.Z (każda liczba 0–255, nie 0.0.0);
 #   od_k1  najstarsza wersja K1, na której ta wersja działa (X.Y.Z), albo 0 — każda, która czyta katalog;
-#   suma   SHA-256 wierszy pakietów tabeli strefy/<obraz>.txt (bez komentarzy — migawka się zmienia), dla której jest ta
-#          wersja: tabela nie zmieni się bez nowej wersji (pilnuje scripts/sprawdz-czytelnosc.py, punkt 15).
+#   suma   SHA-256 wierszy pakietów tabeli strefy/<obraz>.txt (bez komentarzy — migawka się zmienia), a gdy aplikacja ma
+#          osobną wersję angielską (0.28.0, ADR 0103) — też strefy/<obraz>-en.txt; wersja jest jedna dla obu języków.
+#          Tabela nie zmieni się bez nowej wersji (pilnuje scripts/sprawdz-czytelnosc.py, punkt 15).
 #
 #   python3 -I scripts/wersje-aplikacji.py                 — „nr obraz wersja od_k1” każdej aplikacji, rosnąco po nr
 #   … --sprawdz                                            — tabela zgodna z aplikacjami i ich tabelami pakietów
 #   … --nowa OBRAZ [WERSJA]                                — nowa wersja (domyślnie PATCH + 1) i suma obecnej tabeli;
-#                                                            aplikacja bez wiersza dostaje go tu (pierwsza wersja: 1.0.0)
+#                                                            aplikacja bez wiersza dostaje go tu (pierwsza wersja: 1.0.0);
+#                                                            OBRAZ-en — ta sama aplikacja, nowa wersja tylko, gdy jej
+#                                                            jeszcze nie ma (roboty podają nazwy tabel po kolei)
 import hashlib, os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -32,8 +35,15 @@ def aplikacje(repo):
 
 
 def suma_tabeli(repo, obraz):
-    with open(os.path.join(repo, "strefy", f"{obraz}.txt"), encoding="utf-8") as t:
-        wiersze = "".join(l for l in t if l.strip() and not l.startswith("#"))
+    wiersze = ""
+    for plik in (f"{obraz}.txt", f"{obraz}-en.txt"):  # 0.28.0: both languages, one version
+        sciezka = os.path.join(repo, "strefy", plik)
+        if plik.endswith("-en.txt"):
+            if not os.path.exists(sciezka):
+                continue
+            wiersze += "en\n"
+        with open(sciezka, encoding="utf-8") as t:
+            wiersze += "".join(l for l in t if l.strip() and not l.startswith("#"))
     return hashlib.sha256(wiersze.encode()).hexdigest()
 
 
@@ -72,6 +82,11 @@ def sprawdz(repo):
 
 def nowa(repo, obraz, wersja=None):
     t = tabela(repo)
+    if obraz.endswith("-en"):
+        obraz = obraz[:-3]
+        if wersja is None and obraz in t and t[obraz][2] == suma_tabeli(repo, obraz):
+            print(f"{obraz} {t[obraz][0]}")
+            return
     if obraz not in t and obraz not in {o for _, o in aplikacje(repo)}:
         sys.exit(f"wersje-aplikacji: „{obraz}” nie jest aplikacją ze Sklepu z tabelą strefy/{obraz}.txt")
     if obraz not in t:

@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "k1_siec_pomiar.h"
@@ -54,11 +55,11 @@ static void predkosc(char *buf, size_t n, int32_t kibs)
 /* The link: "Kabel, 1000 Mb/s", "Wi-Fi", "Brak połączenia". */
 void siec_opis(char *buf, size_t n)
 {
-    const char *r = lacze == K1_SIEC_LACZE_WIFI ? "Wi-Fi" : "Kabel";
+    const char *r = lacze == K1_SIEC_LACZE_WIFI ? "Wi-Fi" : T("Kabel");
     if (!probek)
-        snprintf(buf, n, "Zbieram dane…");
+        snprintf(buf, n, T("Zbieram dane…"));
     else if (lacze == K1_SIEC_LACZE_BRAK)
-        snprintf(buf, n, "Brak połączenia");
+        snprintf(buf, n, T("Brak połączenia"));
     else if (mbps > 0)
         snprintf(buf, n, "%s, %d Mb/s", r, (int)mbps);
     else
@@ -95,19 +96,19 @@ void rysuj_siec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     int32_t s = skala();
     predkosc(a, sizeof a, probek ? pobieranie[PROBKI - 1] : 0);
     predkosc(b, sizeof b, probek ? wysylanie[PROBKI - 1] : 0);
-    naglowek(o, m, y, "Ruch", "");
-    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, "Ruch") + 10, y + 16, "ostatnia minuta",
+    naglowek(o, m, y, T("Ruch"), "");
+    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, T("Ruch")) + 10, y + 16, T("ostatnia minuta"),
              k1_kolor(m->tekst3, 255), 0);
-    snprintf(buf, sizeof buf, "pobieranie %s", a);
+    snprintf(buf, sizeof buf, T("pobieranie %s"), a);
     legenda(o, m, PANEL_X, y + 39, m->akcent, buf);
-    snprintf(buf, sizeof buf, "wysyłanie %s", b);
+    snprintf(buf, sizeof buf, T("wysyłanie %s"), b);
     legenda(o, m, PANEL_X + 220, y + 39, m->tekst2, buf);
     zmienna(PANEL_X, y + 26, PANEL_W, 20, "Sieć teraz");
     y += 48;
     ramka_wykresu(o, m, PANEL_X, y, PANEL_W, WYKRES_H);
     zmienna(PANEL_X, y - 2, PANEL_W, WYKRES_H + 4, "Wykres sieci");
     if (probek < 2) {
-        brak(o, m, PANEL_X, y, WYKRES_H, "Zbieram dane…");
+        brak(o, m, PANEL_X, y, WYKRES_H, T("Zbieram dane…"));
     } else {
         linia(o, PANEL_X, y, PANEL_W, WYKRES_H, wysylanie, probek, s, m->tekst2, 0);
         linia(o, PANEL_X, y, PANEL_W, WYKRES_H, pobieranie, probek, s, m->akcent, 1);
@@ -117,11 +118,11 @@ void rysuj_siec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     y += WYKRES_H + 16;
     zmienna(PANEL_X, y, PANEL_W, 48, "Łącze teraz");
     siec_opis(buf, sizeof buf);
-    wiersz_opisu(o, m, y, "Łącze", buf);
+    wiersz_opisu(o, m, y, T("Łącze"), buf);
     y += 24;
     procent_tekst(a, sizeof a, siec_promile());
-    wiersz_opisu(o, m, y, "Wykorzystanie łącza", siec_promile() >= 0 ? a : "nieznane");
+    wiersz_opisu(o, m, y, T("Wykorzystanie łącza"), siec_promile() >= 0 ? a : T("nieznane"));
     y += 32;
-    k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 16, "Cały ruch K1, także sesji przeglądarki i aplikacji ze Sklepu.",
+    k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 16, T("Cały ruch K1, także sesji przeglądarki i aplikacji ze Sklepu."),
              k1_kolor(m->tekst3, 255), PANEL_W);
 }

@@ -18,6 +18,8 @@ run-name: >-
 #   inna gałąź (robot aplikacji przed scaleniem, ręcznie) → sama budowa warstw, bez klucza i bez wydania;
 #   raz dziennie — Główna i Beta po kolei: brakujące obrazy, katalogi podpisane od nowa (K1 bierze katalog podpisany
 #           najwyżej 7 dni temu) i sprzątanie obrazów, których żaden katalog nie wymienia od ponad 8 dni.
+# 0.28.0 (ADR 0103): każda gałąź ma też katalog angielski (k1-sklep2-en.bin, k1-sklep2-beta-en.bin) — te same wpisy, a przy
+# aplikacji z osobną wersją angielską (strefy/<obraz>-en.txt) jej obraz. K1 po angielsku czyta go, a gdy go nie ma — zwykły.
 # Wszystko, co pisze do wydania k1-sklep, idzie po kolei (concurrency „sklep-wydanie”). Opis: docs/komponenty/sklep.md.
 
 on:
@@ -103,10 +105,22 @@ jobs:
               "$K1_SKLEP/wy/odbite.bin"
             [ ! -f "$K1_SKLEP/wy/odbite.bin" ] || STARY=$K1_SKLEP/wy/odbite.bin
           fi
-          DO=$(python3 -I scripts/katalog-sklepu.py plan "$STARY")
+          # the English catalog (ADR 0103), the same way
+          EN=${PLIK%.bin}-en.bin
+          STARY_EN=$K1_SKLEP/we/k1-sklep2-en.bin
+          if [ "$G" = beta ]; then
+            STARY_EN=$K1_SKLEP/we/$EN
+            if [ -f "$STARY_EN" ] && [ -f "$K1_SKLEP/we/k1-sklep2-en.bin" ]; then
+              python3 -I scripts/katalog-sklepu.py odbij "$STARY_EN" "$K1_SKLEP/we/k1-sklep2-en.bin" "$Z" "$(date -u +%s)" \
+                "$K1_SKLEP/wy/odbite-en.bin"
+              [ ! -f "$K1_SKLEP/wy/odbite-en.bin" ] || STARY_EN=$K1_SKLEP/wy/odbite-en.bin
+            fi
+          fi
+          DO=$(python3 -I scripts/katalog-sklepu.py plan "$STARY"; python3 -I scripts/katalog-sklepu.py plan "$STARY_EN" en)
+          DO=$(echo $DO)
           echo "### Sklep — $GALAZ: zgodność obrazu bazowego ${Z%"${Z#????????????????}"}…" >> "$GITHUB_STEP_SUMMARY"
           echo "Do zbudowania: ${DO:-nic}" | tee -a "$GITHUB_STEP_SUMMARY"
-          { echo "g=$G"; echo "plik=$PLIK"; echo "stary=$STARY"; echo "zgodnosc=$Z"
+          { echo "g=$G"; echo "plik=$PLIK"; echo "stary=$STARY"; echo "plik_en=$EN"; echo "stary_en=$STARY_EN"; echo "zgodnosc=$Z"
             [ -z "$DO" ] || echo "budowa=1"; } >> "$GITHUB_OUTPUT"
         env:
           K1_KLUCZ_PODPISU: ${{ (matrix.galaz == 'main' || matrix.galaz == 'beta') && secrets.K1_KLUCZ_PODPISU || '' }}
@@ -169,6 +183,8 @@ jobs:
           G: ${{ steps.plan.outputs.g }}
           PLIK: ${{ steps.plan.outputs.plik }}
           STARY: ${{ steps.plan.outputs.stary }}
+          PLIK_EN: ${{ steps.plan.outputs.plik_en }}
+          STARY_EN: ${{ steps.plan.outputs.stary_en }}
           Z: ${{ steps.plan.outputs.zgodnosc }}
         run: |
           set -eu
@@ -182,13 +198,17 @@ jobs:
           [ -f build/wynik/strefa-baza.zgodnosc ] || echo "$Z" > build/wynik/strefa-baza.zgodnosc
           python3 -I scripts/katalog-sklepu.py zloz "$G" "$STARY" build/wynik "$(date -u +%s)" "$K1_SKLEP/wy/$PLIK" \
             > "$K1_SKLEP/wyslij.txt"
+          python3 -I scripts/katalog-sklepu.py zloz "$G" "$STARY_EN" build/wynik "$(date -u +%s)" "$K1_SKLEP/wy/$PLIK_EN" \
+            en "$K1_SKLEP/wy/$PLIK" >> "$K1_SKLEP/wyslij.txt"
           while read -r plik nazwa; do
             ln -f "$plik" "$K1_SKLEP/wy/$nazwa"
             gh release upload k1-sklep "$K1_SKLEP/wy/$nazwa" --clobber
             echo "- obraz $nazwa" >> "$GITHUB_STEP_SUMMARY"
           done < "$K1_SKLEP/wyslij.txt"
-          gh release upload k1-sklep "$K1_SKLEP/wy/$PLIK" --clobber
-          build/obj/wydanie pokaz-sklep "$K1_SKLEP/wy/$PLIK" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          for k in "$PLIK" "$PLIK_EN"; do
+            gh release upload k1-sklep "$K1_SKLEP/wy/$k" --clobber
+            build/obj/wydanie pokaz-sklep "$K1_SKLEP/wy/$k" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          done
 
       # Główna has priority: Beta gets Main's newer entries of the same compatibility of the base image — only when Beta
       # builds its layers the same way (the same scripts/zbuduj-strefe.sh)
@@ -213,6 +233,13 @@ jobs:
           if [ -f "$K1_SKLEP/wy/k1-sklep2-beta.bin" ]; then
             gh release upload k1-sklep "$K1_SKLEP/wy/k1-sklep2-beta.bin" --clobber
             echo "- katalog Bety: nowsze wpisy Głównej" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          [ -f "$K1_SKLEP/we/k1-sklep2-beta-en.bin" ] || exit 0 # Beta has no English catalog yet: its own build makes it
+          python3 -I scripts/katalog-sklepu.py odbij "$K1_SKLEP/we/k1-sklep2-beta-en.bin" "$K1_SKLEP/wy/k1-sklep2-en.bin" "$Z" \
+            "$(date -u +%s)" "$K1_SKLEP/wy/k1-sklep2-beta-en.bin"
+          if [ -f "$K1_SKLEP/wy/k1-sklep2-beta-en.bin" ]; then
+            gh release upload k1-sklep "$K1_SKLEP/wy/k1-sklep2-beta-en.bin" --clobber
+            echo "- angielski katalog Bety: nowsze wpisy Głównej" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       # An image no catalog names for more than 8 days goes (a catalog is valid 7 days after its signature); the

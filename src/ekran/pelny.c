@@ -12,6 +12,7 @@
 #include <stdio.h>
 
 #include "ekran.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_okno.h"
 #include "k1_rysuj.h"
@@ -22,7 +23,7 @@
 #define PIGULKA_WYS 36
 #define CHOWAJ_Y (K1_STREFA_TYTUL + 24) /* the pointer this low: K1's bar slides out */
 #define PRZYCISK_WYS 28
-#define PRZYCISK_TEKST "Zakończ pełny ekran"
+#define PRZYCISK_TEKST T("Zakończ pełny ekran")
 
 struct pelny {
     int okno;       /* the window in full screen (-1: none) */
@@ -65,8 +66,8 @@ static struct prost przycisk_na_ekranie(void)
 static void tekst_okna(const struct pow *p, char *b, size_t n, int z_pomoca)
 {
     const char *sesja = strefa_sesja(p);
-    snprintf(b, n, "%s%s%s%s", k1_strefa(s.kl[p->kl].apl)->tytul, sesja[0] ? " · " : "", sesja,
-             z_pomoca ? " · pełny ekran: Esc, aby wyjść" : "");
+    snprintf(b, n, "%s%s%s%s", k1_t(k1_strefa(s.kl[p->kl].apl)->tytul), sesja[0] ? " · " : "", sesja,
+             z_pomoca ? T(" · pełny ekran: Esc, aby wyjść") : "");
 }
 
 static void uszkodz_gore(void)

@@ -65,7 +65,7 @@ if tryb == "haslo":
             czekaj(r"K1-GUI: hasło ustawione: Zablokuj dostępne", czas=30))
     # 0.6.3: Start → Zablokuj (0.11.5; before: Wyloguj): the apps close, the vault locks again, the password screen
     # comes back.
-    u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(.*rozdzielczość (\d+)x(\d+), skala \d+, odświeżanie \d+\)", czas=10)
+    u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(.*rozdzielczość (\d+)x(\d+), skala \d+, odświeżanie \d+, język 0\)", czas=10)
     t_ = tekst()
     sprawdz("(ADR 0098) po haśle pulpit rysuje się raz, od razu w zapisanej rozdzielczości — ekran wita go, gdy ją ustawi",
             u and 0 < t_.rfind(f"K1-EKRAN: tryb {u.group(1)}x{u.group(2)} ") < t_.find("K1-GUI: pulpit gotowy") and
@@ -123,7 +123,7 @@ if tryb == "ponownie":
     sprawdz("skarbiec: magazyn z dysku otwarty (obiekty z poprzedniego uruchomienia)",
             czekaj(r"K1-SKARBIEC: magazyn otwarty: [1-9]\d* obiektów", czas=30))
     u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(tapeta 1, motyw 1, mysz \d, rozdzielczość (\d+)x(\d+), "
-               r"skala 0, odświeżanie (\d+)\)", czas=30)
+               r"skala 0, odświeżanie (\d+), język 0\)", czas=30)
     sprawdz("ustawienia wróciły: tapeta „Zmierzch”, ciemny motyw, skala automatyczna (0.21.0: zapis K1U5)", u,
             u.group(0) if u else "brak")
     # 0.25.12: the refresh rate chosen in „pulpit” (the slowest one, when the card gives more than one) holds again

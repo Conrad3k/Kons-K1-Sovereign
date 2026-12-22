@@ -7,19 +7,22 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.27.0 BETA — wydajność: szybsze strefy i szybka grafika, szybszy skarbiec, pierwszeństwo obrazu i dźwięku, nowe opcje jądra.
-Główna: 0.26.1. Co było wcześniej — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.27.0 BETA; co wyjdzie źle — zgłoszenie.
+Stan: 0.28.0 BETA — dwa języki, ekran powitalny przy starcie z pendrive'a, Instalator z oceną dysków, przeglądarka i Sklep w języku i motywie K1.
+Główna: 0.27.1. Beta: 0.28.0. Co było wcześniej — CHANGELOG.md.
+Najpierw — wybór następnego tematu przez właściciela (punkt 5); co wyjdzie źle na sprzęcie (punkt 4) — zgłoszenie.
 Data: 2026-12-22.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.27.0 BETA: wydajność stref, szybkiej grafiki, skarbca i jądra
---------------------------------------------------------------------------
+1. TERAZ — 0.28.0 BETA: dwa języki, ekran powitalny, Instalator (docs/PLAN-0.28.0.txt)
+-------------------------------------------------------------------------------------
+    [~] 0.28.0 BETA [w toku: Claude, gałąź claude/great-mendel-ghq61l] (2026-12-22, prośba właściciela, ADR 0100–0103):
+        angielski obok polskiego, ekran powitalny przy starcie z pendrive'a (#114), ocena dysków w Instalatorze, Firefox
+        i Sklep w języku systemu, Firefox w motywie K1, README po angielsku
+    [x] 0.27.1 (2026-12-22, przeniesienie 0.27.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.27.0 BETA (2026-12-22, prośba właściciela, ADR 0099, PR #134). Plan zamknięty — w historii git; co weszło —
         CHANGELOG.md.
-    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej
     [x] 0.26.1 (2026-12-22, przeniesienie 0.26.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.26.0 BETA (2026-12-22, prośby właściciela, ADR 0097 i 0098, PR #131). Plan zamknięty — w historii git; co
         weszło — CHANGELOG.md.
@@ -28,8 +31,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
     [~] #127 dźwięk na IdeaPadzie, #123 sieć i druga karta po Windowsie, #45 pobór mocy z otwartą strefą — poprawki są
         w Głównej (0.25.11 i 0.26.1); zamyka je słowo właściciela po sprawdzeniu na laptopach (punkt 4)
-    [ ] #113 płynne przejście z ekranu hasła do pulpitu, #114 okno na start z pendrive'a — wygląd, więc najpierw szkice
-        dla właściciela
+    [ ] #113 płynne przejście z ekranu hasła do pulpitu — wygląd, więc najpierw szkice dla właściciela
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
     [ ] rozmowy na stronach (Meet, Teams): UDP w Raptor Bridge ma dziś tylko Discord (zgoda „rozmowy”, ADR 0071); UDP dla
         przeglądarki — decyzja właściciela, gdy będzie potrzebne
@@ -62,7 +64,9 @@ Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
              0.26.1
     0.27     Wydajność: strefy bez zbędnych wyjść z maszyny, potok próśb do karty, szybszy szyfr skarbca, pierwszeństwo
              procesora, opcje jądra, zwalnianie miejsca po usuniętych plikach sesji (prośba właściciela 2026-12-22; ADR 0099)
-             — 0.27.0 BETA
+             — 0.27.0 BETA, w Głównej 0.27.1
+    0.28     Dwa języki, ekran powitalny przy starcie z pendrive'a, Instalator z oceną dysków, aplikacje w języku systemu
+             (prośba właściciela 2026-12-22; ADR 0100–0103) — 0.28.0 BETA
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -72,7 +76,7 @@ PATCH z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 004
 
 3. NASTĘPNE WERSJE I PÓŹNIEJ (zakres wstępny — dokładny plan pisze pierwszy czat danej wersji: docs/PLAN-<wersja>.txt)
 -------------------------------------------------------------------------------------------------------------------
-Tematy kolejnych wersji MINOR ustala właściciel (po 0.26 — do ustalenia; propozycja asystenta: pierwsza aplikacja z pakietów Debiana, punkt 5).
+Tematy kolejnych wersji MINOR ustala właściciel (po 0.28 — do ustalenia; propozycja asystenta: pierwsza aplikacja z pakietów Debiana, punkt 5).
 
 Audyty (termin do ustalenia, przed 1.0; ADR 0075) — sprawy czekające na przegląd:
     [ ] Sklep, katalog i obrazy aplikacji, program startowy Discorda, UDP w moście, mikrofon (ADR 0064)
@@ -181,8 +185,23 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 -----------------------------------------------------------------------------------------------------------
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
-przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0 BETA
-do Głównej właściciel potwierdził: „wszystko sprawdzone” (2026-12-22); punkty niżej zostają jako lista do porównań.
+przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0
+BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzone” (2026-12-22); punkty niżej zostają jako lista
+do porównań.
+
+0.28.0 BETA Dwa języki, ekran powitalny, Instalator, motyw przeglądarki — X230, IdeaPad 110-15ISK, Zephyrus G14:
+  [ ] Świeżo nagrany pendrive: ekran powitalny zamiast pulpitu, animacje płynne, touchpad i klawiatura (strzałki, Enter, Esc);
+      „English” i „Ciemny” działają od razu. „Używaj z pendrive'a” → pulpit; drugi start tego samego pendrive'a już nie pyta.
+  [ ] „Zainstaluj K1” z karty: Instalator w tym samym miejscu, przy każdym dysku zdanie, co K1 może na nim zrobić (Zephyrus: dysk
+      z Windowsem), pendrive wyjęty i włożony odświeża listę. „Wróć” oddaje kartę. Instalacja tylko tam, gdzie wolno kasować.
+  [ ] Po instalacji: pierwszy start z dysku (i ekran hasła) w wybranym języku i motywie.
+  [ ] Ustawienia → Wygląd → English i z powrotem przy kilku otwartych oknach: nigdzie nie zostaje tekst w drugim języku, nic
+      nie wychodzi poza przycisk albo okno.
+  [ ] Przeglądarka po otwarciu mówi językiem K1, a folder pobranych nazywa się „Downloads” albo „Pobrane” — z tymi samymi plikami.
+      Zmiana motywu K1 przy otwartym oknie: Firefox i strona, która to umie (np. GitHub z motywem systemowym), zmieniają się
+      od razu. Zakładki i logowania są.
+  [ ] X230: sesja Ogólna otwiera się bez okienka „rysuje procesorem”.
+  [ ] Discord: ekran logowania w języku K1; okno, wiadomości i rozmowa jak dotąd.
 
 0.27.0 BETA Wydajność stref, grafiki, skarbca i jądra — Zephyrus G14, IdeaPad 110-15ISK i X230 (porównanie z 0.26.1):
   [ ] Każdy laptop: start, ekran, klawiatura, gładzik, trackpoint X230, dźwięk, Wi-Fi i kabel, pendrive — jak dotąd; wyłączenie

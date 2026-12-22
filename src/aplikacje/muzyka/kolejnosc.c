@@ -6,17 +6,18 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "muzyka.h"
 
 const char *muz_wykonawca(const struct utwor *u)
 {
-    return u->o.wykonawca[0] != '\0' ? u->o.wykonawca : "Nieznany wykonawca";
+    return u->o.wykonawca[0] != '\0' ? u->o.wykonawca : T("Nieznany wykonawca");
 }
 
 const char *muz_album(const struct utwor *u)
 {
-    return u->o.album[0] != '\0' ? u->o.album : "Bez albumu";
+    return u->o.album[0] != '\0' ? u->o.album : T("Bez albumu");
 }
 
 const char *muz_tytul(const struct utwor *u, char *buf, size_t n)
@@ -102,7 +103,7 @@ void muz_szczegoly(const struct k1_muz_opis *o, char *t, size_t n)
 {
     char bity[32] = "", czest[32] = "";
     if (o->bity > 0)
-        snprintf(bity, sizeof bity, "  ·  %d %s", o->bity, k1_odmiana(o->bity, "bit", "bity", "bitów"));
+        snprintf(bity, sizeof bity, "  ·  %d %s", o->bity, k1_odmiana(o->bity, TS("bit"), TS("bity"), TS("bitów")));
     if (o->czestotliwosc > 0 && o->czestotliwosc % 1000 == 0)
         snprintf(czest, sizeof czest, "  ·  %u kHz", o->czestotliwosc / 1000);
     else if (o->czestotliwosc > 0)

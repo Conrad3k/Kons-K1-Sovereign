@@ -69,6 +69,8 @@ struct pow {
     int rodzaj;
     int32_t x, y, w, h;
     int widoczna, zmin, pokaz;
+    int srodek;           /* 0.28.0 (ADR 0101): a window in the middle of the screen, never moved (K1_POW_SRODEK) */
+    int klawisze;         /* 0.28.0: the shell's desktop layer takes the keys while no window has the keyboard */
     int zaslonieta;       /* a zone's window (klatki_stref.c): its VMM heard that all of it is under another one */
     double zaslona_t;     /* since when it is (k1_teraz, 0: it is not) */
     const uint32_t *mem;
@@ -168,6 +170,10 @@ int ustawienia_fd(void);
 void ustawienia_odbierz(void);
 int ustawienia_czeka(void); /* the settings of the start have not come yet (0.8.1) */
 int ustawienia_zablokowane(void); /* 0.21.5: the vault is locked — the settings come after the password */
+void jezyk_zmiana(void);                               /* 0.28.0 (ADR 0100): a new language or theme is in force */
+void jezyk_od_nadzorcy(int32_t jezyk, int32_t motyw);  /* JEZYK from nadzorca: what grubenv says */
+void zglos_jezyk(void);                                /* main.c: JEZYK to nadzorca */
+void rozeslij_ustawienie(int k);                       /* okna.c: setting k to every client */
 void ustawienia_odblokowane(void); /* 0.21.5: nadzorca — the vault is open: read the settings again */
 void pokaz(void);
 void odbierz_drm(void);

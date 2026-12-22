@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "k1_dzwiek.h"
+#include "k1_jezyk.h"
 #include "k1_korektor.h"
 
 #define PI 3.14159265358979323846
@@ -118,7 +119,7 @@ int k1_prz_rozpoznaj(const struct k1_prz_scena *s)
 const char *k1_prz_nazwa(const struct k1_prz_scena *s)
 {
     int nr = k1_prz_rozpoznaj(s);
-    return !s->wlaczona ? "Wyłączony" : nr >= 0 ? sceny_nazwy[nr] : "Własna";
+    return !s->wlaczona ? TS("Wyłączony") : nr >= 0 ? sceny_nazwy[nr] : TS("Własna");
 }
 
 int k1_prz_rowne(const struct k1_prz_scena *a, const struct k1_prz_scena *b)

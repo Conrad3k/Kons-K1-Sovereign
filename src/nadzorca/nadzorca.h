@@ -152,6 +152,7 @@ void powieksz_na_prosbe(void); /* powieksz.c: skarbiec's POWIEKSZ_DANE (a gestur
 int czekaj_na_dane(double od_startu);
 double od_startu_systemu(void);
 int dysk_ze_znakiem(const char *znak); /* a disk-mark of the QEMU tests (serial "k1-test-…") */
+int start_z_pendrive(void);            /* 1: K1 started from a K1 stick (urzadzenia.c) */
 int kopia_testowa(void);               /* 1: the kernel's console on the serial port (the test copy, ADR 0059) */
 extern int uevent_fd;
 extern int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_drm, uevent_siec, uevent_podswietlenie, uevent_zalegle; /* seen since the last loop pass */
@@ -195,6 +196,11 @@ void inst_koniec(void); /* the writing program ended */
 void otworz_aktualizacje(void); /* Ustawienia on Aktualizacje (Instalator's link, gui's window) */
 int inst_efi_k1(char *efi, size_t n, int *pendrive); /* the K1-EFI K1 runs from (0.10.5 step 2b) */
 int inst_zapis(int okno, int nr, int tryb);         /* the writing program for disk nr of the window's list */
+int inst_skanuj(struct k1_dyski *l); /* k1_dyski_skanuj, and with two K1 sticks the one with this release (inst_dyski.c) */
+int inst_kontroler_raid(void);       /* 1: a storage controller in RAID mode (Intel RST, VMD) — it may hide the disk */
+void inst_dyski_znane(void);         /* the Instalator window asks for the list now: INST_ZMIANA only after another change */
+void inst_dyski_zmiana(double t);    /* a disk may have come or gone: INST_ZMIANA to the window in a moment, if one did */
+void inst_dyski_okresowe(double t);
 int inst_dysk_teraz(int okno, int nr, struct k1_dyski *teraz); /* disk nr of its list still there: its index, or < 0 */
 /* inst_okno.c (0.14.8 step 2, ADR 0076): K1 beside another system / away from its disk through the write window */
 int inst_okno(int okno, int nr, int tryb, int mib, int domyslnie); /* 0, or K1_INST_BLAD_* */
@@ -289,6 +295,8 @@ void sklep_katalog_wynik(int32_t r);   /* the writing program's result of mode S
 void sklep_katalog_teraz(void);        /* the Sklep window opened: a check unless a recent one */
 void sklep_katalog_okresowe(double t);
 void sklep_katalog_galaz(void);        /* 0.22.0 step 4: K1 listens to another branch — its catalog, checked anew */
+void sklep_katalog_jezyk(void);        /* 0.28.0: K1 speaks another language — the same (jezyk.c) */
+void sklep_obrazy_jezyk(void);         /* sklep_obrazy.c: the installed applications may change their image for it */
 /* sklep_okno.c — the Sklep window's channel (0.14.0 step 2a) */
 extern int sklep_kanal;
 void sklep_nowy_kanal(void);
@@ -541,7 +549,7 @@ void posrednik_strefa_koniec(int nr);       /* the zone's VMM ended: its broker 
 uint32_t posrednik_limit_mib(void);         /* 0.20.0 (G2): a zone's card buffers, MiB (k1_posr_pamiec) */
 int32_t posrednik_pamiec_mib(int nr);       /* T14: its broker's memory, MiB */
 int posrednik_dziala(int nr);               /* 0.10.9 step 6: zone nr's broker runs (the mark on its frame) */
-int posrednik_karta_umie(void);
+int posrednik_karta_stan(void); /* K1_POSR_KARTA_*: what the question at boot said of the card */
 int posrednik_stary(int nr);       /* 0.25.6: zone nr's broker of its last start still ends (killed now) */
 int posrednik_gotowy(void);        /* 0.25.6: a session may open now (the answer is there, about this card) */
 void posrednik_pytaj_teraz(void);  /* 0.25.6: a session waits — the question goes now */
@@ -643,6 +651,13 @@ void energia_wczytano(int nowy_plan, int nowy_gpu);
 void energia_ustaw_prosba(int co, int wartosc);
 void energia_nowe_karty(void);
 void energia_dla_ekranu(int od_nowa); /* KLATKI_STREF to ekran */
+
+/* jezyk.c — the language and the theme outside the vault (0.28.0, ADR 0100) */
+int jezyk_systemu(void);                             /* K1_JEZYK_* in force: the zones start in it */
+void jezyk_z_env(const struct k1_grubenv *e);        /* ratunek.c: the medium K1 started from */
+void jezyk_dla_ekranu(void);                         /* uslugi.c: ekran started */
+void jezyk_od_ekranu(const struct k1_komunikat *k);  /* rozruch.c: JEZYK from ekran */
+int nosniki_zapisz_env(void (*zmien)(struct k1_grubenv *e)); /* ratunek.c: grubenv of the media K1 started from; 1: written */
 void energia_nowy_kanal_ustawien(void);
 void energia_wyslij_ustawieniom(double t);
 int energia_gpu_sen(void);
@@ -686,6 +701,9 @@ void ustawienia_miejsce_prosba(int a); /* 0.12.3 step 2: K1_KOM_POKAZ_USTAWIENIA
 int blokada_mozliwa(void);
 int zacheta_hasla(void); /* 0.13.0 step 5 (D7): a lasting vault without a password — gui encourages one */
 void bateria_nowy_kanal(void);
+/* powitanie.c (0.28.0, ADR 0101): the welcome screen of a start from a stick or a disc */
+void powitanie_nowy_gui(void);          /* the first message on gui's fd 5 */
+void powitanie_instalator(int w_powitaniu); /* before the Instalator starts: in the welcome screen's place or not */
 void ustawienia_nowy_kanal(void);
 void wyslij_ustawieniom(void);
 void bateria_archiwum(double t);

@@ -88,7 +88,7 @@ int k1_gpt_wpisy_k1(const struct k1_gpt_tablica *t, uint32_t usun[2])
             return -1;
         usun[r - 1] = i + 1;
     }
-    return usun[0] != 0 && usun[1] != 0 ? 0 : -1;
+    return usun[0] != 0 || usun[1] != 0 ? 0 : -1; /* a lone one (0.28.0): the other stays 0 */
 }
 
 int k1_gpt_usun_obcy(struct k1_gpt_tablica *t, uint32_t nr, uint64_t od, uint64_t do_)

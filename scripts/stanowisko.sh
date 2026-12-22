@@ -8,7 +8,8 @@
 # na laptopie); K1_EKRAN_POTEM=SZERxWYS@S — po S sekundach ekran sesji zmienia rozmiar (jak K1 maksymalizujący okno sesji
 # zaraz po starcie jej programu; 2026-12-03, testy/stanowisko/ekran.c; od 0.18.0 lista „SZERxWYS@S,…”, S także w ms
 # „@2500ms”; scenariusz rozmiar.py — wiele zmian rozmiaru pod rząd, lista domyślna niżej); K1_SKALA=150 — Firefox w skali
-# interfejsu K1 (0.21.0 krok 7: layout.css.devPixelsPerPx jak w gosc; scenariusz skala.py). Wynik: build/stanowisko/{firefox,kompozytor}.log, zrzuty *.ppm. Wymaga: root (unshare -m,
+# interfejsu K1 (0.21.0 krok 7: layout.css.devPixelsPerPx jak w gosc; scenariusz skala.py);
+# K1_JEZYK=en i K1_MOTYW=ciemny — język i motyw K1 jak w gosc (0.28.0, ADR 0103; scenariusz motyw.py). Wynik: build/stanowisko/{firefox,kompozytor}.log, zrzuty *.ppm. Wymaga: root (unshare -m,
 # chroot), scripts/zbuduj.sh (obraz strefy). Narzędzie do szukania błędów — nie wchodzi do scripts/testy.sh (Firefox
 # na hoście zależy od komputera budowy; od 0.10.1 przeglądarkę sprawdza tylko właściciel na sprzęcie — AGENTS.md).
 . "$(dirname "$0")/wspolne.sh"

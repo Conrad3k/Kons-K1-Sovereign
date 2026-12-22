@@ -10,6 +10,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 
@@ -79,12 +80,38 @@ void k1_wyslij(struct k1_klient *k, struct k1_komunikat m)
     k1_koniec(k->tag, "kanał do ekranu: %s", strerror(errno));
 }
 
+/* 0.28.0 (ADR 0100): in the tests (the description of the screen is on), a text drawn in Polish while the language is
+ * English goes to the log, each once — scripts/test-jezyk.sh finds what has no English there. */
+static void proba_jezyka(const char *t, int uciety)
+{
+    static uint32_t byly[64];
+    static unsigned n;
+    uint32_t h = 2166136261u;
+    int polski = k1_jezyk_polski_tekst(t);
+    if (!polski && !(uciety && k1_jezyk_angielski_tekst(t)))
+        return;
+    for (const char *z = t; *z != '\0'; z++)
+        h = (h ^ (uint8_t)*z) * 16777619u;
+    for (unsigned i = 0; i < n && i < 64; i++)
+        if (byly[i] == h)
+            return;
+    byly[n++ % 64] = h;
+    k1_log("K1-JEZYK", "%s: %s", polski ? "polski tekst na ekranie po angielsku" : "angielski tekst się nie mieści", t);
+}
+
 static void ustaw(struct k1_klient *k, const struct k1_komunikat *m, struct k1_powierzchnia **pow, int n)
 {
     if (m->a >= 1 && m->a <= K1_UST_MAKS)
         k->ustawienia[m->a] = m->b;
+    if (m->a == K1_UST_JEZYK && m->b != k1_jezyk()) { /* 0.28.0 (ADR 0100): every text in the new language */
+        k1_jezyk_ustaw(m->b);
+        for (int i = 0; i < n; i++)
+            if (pow[i] != NULL)
+                pow[i]->brudna = 1;
+    }
     if (m->a == K1_UST_OPIS) { /* 0.10.2 step 2: draw again — the elements go with the commit */
         k1_opis_ustaw(m->b);
+        k1_tekst_proba = m->b ? proba_jezyka : NULL;
         for (int i = 0; i < n; i++)
             if (pow[i] != NULL)
                 pow[i]->brudna = 1;
@@ -210,7 +237,8 @@ void k1_pow_utworz(struct k1_klient *k, struct k1_powierzchnia *p, uint32_t id, 
     int fd;
     memset(p, 0, sizeof *p);
     rozmiar_pow(k, p, szer, wys);
-    m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, id, p->szer_px, p->wys_px, rodzaj, panel ? k1_na_ekran(x) : 0,
+    m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, id, p->szer_px, p->wys_px, rodzaj, /* a window: x is K1_POW_SRODEK or 0 */
+                          panel ? k1_na_ekran(x) : rodzaj == K1_POW_OKNO ? x : 0,
                           panel ? k1_na_ekran(y) : 0);
     fd = pamiec_powierzchni(k, bajty_pow(p), &mem);
     p->id = id;

@@ -7,6 +7,7 @@
 #include <time.h>
 
 #include "k1_czas.h"
+#include "k1_jezyk.h"
 #include "k1_uslugi.h"
 #include "zegar.h"
 
@@ -48,10 +49,10 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     x += k1_tekst(o, K1_CZ_ZEGAR, x, 44 + 118, buf, k1_kolor(m->tekst, 255), 0);
     snprintf(buf, sizeof buf, ":%02d", d.sekunda);
     k1_tekst(o, K1_CZ_TYTUL, x + 4, 44 + 118, buf, k1_kolor(m->tekst3, 255), 0);
-    snprintf(buf, sizeof buf, "%s, %d %s %d", k1_dzien_tygodnia(d.dzien_tygodnia), d.dzien, k1_miesiac_dopelniacz(d.miesiac),
+    snprintf(buf, sizeof buf, "%s, %d %s %d", k1_t(k1_dzien_tygodnia(d.dzien_tygodnia)), d.dzien, k1_t(k1_miesiac_dopelniacz(d.miesiac)),
              d.rok);
     k1_tekst(o, K1_CZ_TEKST, 274, 44 + 156, buf, k1_kolor(m->tekst2, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, 274, 44 + 180, d.letni ? "Polska, czas letni (UTC+2)" : "Polska, czas zimowy (UTC+1)",
+    k1_tekst(o, K1_CZ_MALA, 274, 44 + 180, d.letni ? T("Polska, czas letni (UTC+2)") : T("Polska, czas zimowy (UTC+1)"),
              k1_kolor(m->tekst3, 255), 0);
     drugi_rysuj(o, m, (int64_t)t.tv_sec);
 }

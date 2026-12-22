@@ -6,6 +6,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -79,8 +80,8 @@ static void wynik(const struct k1_komunikat *k)
     czeka = 0;
     if (k->b == 0)
         exit(0); /* skarbiec gave the file to the application (or took "Anuluj"): the window's work is done */
-    blad = k->b == K1_DOK_BLAD_OTWARTE ? "Ta aplikacja ma już otwartych 64 plików. Zamknij ją i otwórz ponownie."
-                                       : "Tego pliku nie można wybrać.";
+    blad = k->b == K1_DOK_BLAD_OTWARTE ? T("Ta aplikacja ma już otwartych 64 plików. Zamknij ją i otwórz ponownie.")
+                                       : T("Tego pliku nie można wybrać.");
     k1_log(TAG, "skarbiec odmówił (wynik %d)", k->b);
 }
 

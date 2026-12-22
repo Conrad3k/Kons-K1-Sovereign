@@ -1,4 +1,5 @@
 #include "k1_czas.h"
+#include "k1_jezyk.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -117,32 +118,25 @@ int k1_miasto_klucz(const char *k, size_t n)
 
 const char *k1_dzien_tygodnia(int dt)
 {
-    static const char *const n[] = { "niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota" };
+    static const char *const n[] = { TS("niedziela"), TS("poniedziałek"), TS("wtorek"), TS("środa"), TS("czwartek"), TS("piątek"), TS("sobota") };
     return dt >= 0 && dt < 7 ? n[dt] : "?";
 }
 
 const char *k1_dzien_skrot(int dt)
 {
-    static const char *const n[] = { "niedz.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob." };
+    static const char *const n[] = { TS("niedz."), TS("pon."), TS("wt."), TS("śr."), TS("czw."), TS("pt."), TS("sob.") };
     return dt >= 0 && dt < 7 ? n[dt] : "?";
 }
 
 const char *k1_miesiac_dopelniacz(int m)
 {
-    static const char *const n[] = { "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
-                                     "sierpnia", "września", "października", "listopada", "grudnia" };
+    static const char *const n[] = { TS("stycznia"), TS("lutego"), TS("marca"), TS("kwietnia"), TS("maja"), TS("czerwca"), TS("lipca"),
+                                     TS("sierpnia"), TS("września"), TS("października"), TS("listopada"), TS("grudnia") };
     return m >= 1 && m <= 12 ? n[m - 1] : "?";
 }
 
 const char *k1_miesiac_skrot(int m)
 {
-    static const char *const n[] = { "sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru" };
+    static const char *const n[] = { TS("sty"), TS("lut"), TS("mar"), TS("kwi"), TS("maj"), TS("cze"), TS("lip"), TS("sie"), TS("wrz"), TS("paź"), TS("lis"), TS("gru") };
     return m >= 1 && m <= 12 ? n[m - 1] : "?";
-}
-
-void k1_data_tekst(int64_t utc, char *buf, size_t n)
-{
-    struct k1_data d;
-    k1_czas_warszawa(utc, &d);
-    snprintf(buf, n, "%02d.%02d.%04d %02d:%02d", d.dzien, d.miesiac, d.rok, d.godzina, d.minuta);
 }

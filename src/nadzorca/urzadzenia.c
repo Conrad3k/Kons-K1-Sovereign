@@ -145,7 +145,7 @@ static int dane_pendrive;
 
 /* Whether this start came from a K1 stick: the disk of BootCurrent's entry; unknown — every medium that started this
  * very build is a stick (with the same build on the disk too there is no telling: no). */
-static int start_z_pendrive(void)
+int start_z_pendrive(void)
 {
     char dysk[32];
     const char *nazwa;

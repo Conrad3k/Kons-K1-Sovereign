@@ -3,6 +3,7 @@
  * Part of Zasoby (zasoby.h). */
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "zasoby.h"
 
@@ -47,7 +48,7 @@ void wykres(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y, 
 {
     ramka_wykresu(o, m, x, y, w, h);
     if (n < 2)
-        brak(o, m, x, y, h, "Zbieram dane…");
+        brak(o, m, x, y, h, T("Zbieram dane…"));
     else
         linia(o, x, y, w, h, v, n, 1000, m->akcent, 1);
 }

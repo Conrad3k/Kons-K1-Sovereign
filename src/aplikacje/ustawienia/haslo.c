@@ -7,6 +7,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_odbior.h"
@@ -82,11 +83,11 @@ void haslo_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     char buf[160];
     int32_t w = apl.szer - TRESC_X - 24, y = seg_y();
     uint32_t t2 = k1_kolor(m->tekst2, 255), t3 = k1_kolor(m->tekst3, 255);
-    naglowek(o, m, "Hasło");
+    naglowek(o, m, T("Hasło"));
     if (skarb < 0 || (hs.znane && hs.tryb == K1_SKARB_RAM)) {
-        k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + 16, "Nie znaleziono miejsca na dane (partycji K1-DANE)", t2, 0);
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 40, "Hasło i zapis po wyłączeniu wymagają K1 zainstalowanego na dysku", t3, 0);
-        snprintf(buf, sizeof buf, "(Instalator) albo pendrive'a z pliku k1-%s-usb.img.xz. Teraz dane są tylko w pamięci.",
+        k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + 16, T("Nie znaleziono miejsca na dane (partycji K1-DANE)"), t2, 0);
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 40, T("Hasło i zapis po wyłączeniu wymagają K1 zainstalowanego na dysku"), t3, 0);
+        snprintf(buf, sizeof buf, T("(Instalator) albo pendrive'a z pliku k1-%s-usb.img.xz. Teraz dane są tylko w pamięci."),
                  K1_WERSJA);
         k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 60, buf, t3, 0);
         return;
@@ -95,17 +96,17 @@ void haslo_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     k1_obrys(o, KARTA_X, (float)y, (float)w, 132, 10, 1.0f, k1_kolor(m->tekst, 24));
     k1_ikona(o, K1_IK_KLODKA, WNETRZE, (float)y + 16, 18, k1_kolor(hs.wlaczone ? m->akcent_tekst : m->tekst2, 255));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, WNETRZE + 30, y + 31,
-             !hs.znane ? "Sprawdzam…" : hs.wlaczone ? "Hasło przy włączaniu: włączone" : "Hasło przy włączaniu: wyłączone",
+             !hs.znane ? T("Sprawdzam…") : hs.wlaczone ? T("Hasło przy włączaniu: włączone") : T("Hasło przy włączaniu: wyłączone"),
              k1_kolor(m->tekst, 255), 0);
     k1_tekst(o, K1_CZ_MALA, WNETRZE, y + 64,
-             hs.wlaczone ? "Dane są zaszyfrowane hasłem." : "Bez hasła dane są zaszyfrowane, ale bez ochrony przed", t2, 0);
+             hs.wlaczone ? T("Dane są zaszyfrowane hasłem.") : T("Bez hasła dane są zaszyfrowane, ale bez ochrony przed"), t2, 0);
     if (!hs.wlaczone)
-        k1_tekst(o, K1_CZ_MALA, WNETRZE, y + 82, hs.usb ? "kradzieżą pendrive'a." : "kradzieżą komputera.", t2, 0);
-    k1_tekst(o, K1_CZ_MALA, WNETRZE, y + 112, "Zapomniane hasło oznacza założenie nowego konta.", t3, 0);
-    k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + 168, "Hasło ustawisz, zmienisz albo wyłączysz na ekranie zabezpieczeń:",
+        k1_tekst(o, K1_CZ_MALA, WNETRZE, y + 82, hs.usb ? T("kradzieżą pendrive'a.") : T("kradzieżą komputera."), t2, 0);
+    k1_tekst(o, K1_CZ_MALA, WNETRZE, y + 112, T("Zapomniane hasło oznacza założenie nowego konta."), t3, 0);
+    k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + 168, T("Hasło ustawisz, zmienisz albo wyłączysz na ekranie zabezpieczeń:"),
              k1_kolor(m->tekst, 255), w);
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, y + 192, "naciśnij Ctrl+Alt+Del i wybierz „Hasło”.", k1_kolor(m->akcent_tekst, 255), w);
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 224, "Okno, także to, nigdy nie prosi o hasło K1: tak strona nie podrobi tej prośby.",
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, y + 192, T("naciśnij Ctrl+Alt+Del i wybierz „Hasło”."), k1_kolor(m->akcent_tekst, 255), w);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 224, T("Okno, także to, nigdy nie prosi o hasło K1: tak strona nie podrobi tej prośby."),
              t3, w);
 }
 
@@ -126,8 +127,8 @@ int haslo_na_pendrive(void)
 
 const char *haslo_gdzie_dane(void)
 {
-    return skarb < 0 || (hs.znane && hs.tryb == K1_SKARB_RAM) ? "tylko w pamięci (brak partycji K1-DANE)"
-           : hs.znane && hs.usb                               ? "zaszyfrowane na pendrivie K1 (partycja K1-DANE)"
-           : hs.znane                                         ? "zaszyfrowane na dysku komputera (K1-DANE)"
+    return skarb < 0 || (hs.znane && hs.tryb == K1_SKARB_RAM) ? T("tylko w pamięci (brak partycji K1-DANE)")
+           : hs.znane && hs.usb                               ? T("zaszyfrowane na pendrivie K1 (partycja K1-DANE)")
+           : hs.znane                                         ? T("zaszyfrowane na dysku komputera (K1-DANE)")
                                                               : "…";
 }

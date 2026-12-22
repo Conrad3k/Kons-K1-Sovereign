@@ -74,6 +74,7 @@ static struct k1_komunikat komunikat_pomiaru(void)
 /* A new channel to gui / the password screen, or to Ustawienia: they get everything again. */
 void bateria_nowy_kanal(void)
 {
+    powitanie_nowy_gui(); /* 0.28.0: first — gui waits for it */
     bateria_znana = 0;
     pomiar_znany = 0;
     bateria_okienko = 0; /* a new gui has no popover open */

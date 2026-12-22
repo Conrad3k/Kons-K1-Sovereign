@@ -7,6 +7,7 @@
 #include <linux/input-event-codes.h>
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_opis_klient.h"
 #include "k1_log.h"
 #include "k1_uslugi.h"
@@ -20,10 +21,10 @@ static const struct {
     const char *nazwa;
     enum k1_ikona ikona;
 } sekcje[S_LICZBA] = {
-    { "Wygląd", K1_IK_WYGLAD },  { "Ekran", K1_IK_EKRAN }, { "Bateria", K1_IK_BATERIA }, { "Mysz", K1_IK_MYSZ },
-    { "Data i czas", K1_IK_ZEGAR }, { "Hasło", K1_IK_KLODKA }, { "Aplikacje", K1_IK_FOLDER }, { "Miejsce", K1_IK_DYSK },
-    { "Sieć", K1_IK_WIFI },      { "Przeglądarka", K1_IK_PRZEGLADARKA }, { "Aktualizacje", K1_IK_AKTUALIZACJE },
-    { "Dźwięk", K1_IK_GLOSNIK }, { "Informacje", K1_IK_INFO },
+    { TS("Wygląd"), K1_IK_WYGLAD },  { TS("Ekran"), K1_IK_EKRAN }, { TS("Bateria"), K1_IK_BATERIA }, { TS("Mysz"), K1_IK_MYSZ },
+    { TS("Data i czas"), K1_IK_ZEGAR }, { TS("Hasło"), K1_IK_KLODKA }, { TS("Aplikacje"), K1_IK_FOLDER }, { TS("Miejsce"), K1_IK_DYSK },
+    { TS("Sieć"), K1_IK_WIFI },      { TS("Przeglądarka"), K1_IK_PRZEGLADARKA }, { TS("Aktualizacje"), K1_IK_AKTUALIZACJE },
+    { TS("Dźwięk"), K1_IK_GLOSNIK }, { TS("Informacje"), K1_IK_INFO },
 };
 
 /* The sections on the list, in the order of S_* (T2: the numbers stay); a row is a place on this list. Without a battery
@@ -38,7 +39,7 @@ static int na_liscie(int *l)
 
 static const char *sekcja_nazwa(int s)
 {
-    return s == S_BATERIA && bateria_brak() ? "Zasilanie" : sekcje[s].nazwa;
+    return s == S_BATERIA && bateria_brak() ? T("Zasilanie") : k1_t(sekcje[s].nazwa);
 }
 
 static enum k1_ikona sekcja_ikona(int s)
@@ -121,9 +122,9 @@ static void skarbiec_dane(void)
 
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    static const char *const motywy[] = { "Jasny", "Ciemny" };
-    static const char *const predkosci[] = { "Wolno", "Średnio", "Szybko" };
-    static const char *const tak_nie[] = { "Bez sekund", "Z sekundami" };
+    static const char *const motywy[] = { TS("Jasny"), TS("Ciemny") };
+    static const char *const predkosci[] = { TS("Wolno"), TS("Średnio"), TS("Szybko") };
+    static const char *const tak_nie[] = { TS("Bez sekund"), TS("Z sekundami") };
     char zegar[96];
     int i;
 
@@ -145,25 +146,25 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     }
     switch (sekcja) {
     case S_WYGLAD:
-        naglowek(o, m, "Wygląd");
+        naglowek(o, m, T("Wygląd"));
         k1_segment(o, m, TRESC_X, seg_y(), SEG_W, SEG_H, motywy, 2, apl.k.ustawienia[K1_UST_MOTYW], hover_seg);
         wyglad_karty(o, m);
         break;
     case S_EKRAN:
-        naglowek(o, m, "Ekran");
+        naglowek(o, m, T("Ekran"));
         ekran_rysuj(o, m);
         break;
     case S_BATERIA:
         bateria_rysuj(o, m);
         break;
     case S_MYSZ:
-        naglowek(o, m, "Mysz");
+        naglowek(o, m, T("Mysz"));
         k1_segment(o, m, TRESC_X, seg_y(), SEG_W + 60, SEG_H, predkosci, 3, apl.k.ustawienia[K1_UST_MYSZ] - 1, hover_seg);
         break;
     case S_CZAS:
-        naglowek(o, m, "Data i czas");
+        naglowek(o, m, T("Data i czas"));
         k1_segment(o, m, TRESC_X, seg_y(), SEG_W + 40, SEG_H, tak_nie, 2, apl.k.ustawienia[K1_UST_SEKUNDY], hover_seg);
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, seg_y() + 64, "Strefa czasowa: Polska (czas letni ustawia się sam)",
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, seg_y() + 64, T("Strefa czasowa: Polska (czas letni ustawia się sam)"),
                  k1_kolor(m->tekst3, 255), 0);
         siec_zegar_tekst(zegar, sizeof zegar);
         k1_tekst(o, K1_CZ_MALA, TRESC_X, seg_y() + 86, zegar, k1_kolor(m->tekst3, 255), 0);

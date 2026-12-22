@@ -6,6 +6,7 @@
 #include <time.h>
 
 #include "k1_czas.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_siec.h"
 #include "k1_teraz.h"
@@ -32,9 +33,9 @@
     X(0, 0x14c3, 0x7961, "MediaTek MT7921 (Wi-Fi 6)")                 \
     X(0, 0x14c3, 0x7902, "MediaTek MT7902 (Wi-Fi 6)")                 \
     X(0, 0x14c3, 0x7925, "MediaTek MT7925 (Wi-Fi 7)")                 \
-    X(0, 0x1af4, 0x1000, "Karta wirtualna (virtio)")                  \
-    X(0, 0x1af4, 0x1041, "Karta wirtualna (virtio)")                  \
-    X(0, 0x15ad, 0x07b0, "Karta wirtualna VMware (VMXNET3)")          \
+    X(0, 0x1af4, 0x1000, T("Karta wirtualna (virtio)"))                  \
+    X(0, 0x1af4, 0x1041, T("Karta wirtualna (virtio)"))                  \
+    X(0, 0x15ad, 0x07b0, T("Karta wirtualna VMware (VMXNET3)"))          \
     X(1, 0x0bda, 0x8153, "Realtek RTL8153 (USB)")
 
 #define KAFEL_Y (SIEC_Y - 8)
@@ -101,14 +102,14 @@ static const char *nazwa_z_tabeli(uint32_t id, int usb)
 static void nazwa(int i, char *buf, size_t n)
 {
     const char *t = nazwa_z_tabeli(karty[i].id, karty[i].flagi & K1_SIEC_KF_USB);
-    const char *rodzaj = karty[i].flagi & K1_SIEC_KF_USB ? "Przejściówka USB–Ethernet"
-                         : karty[i].rodzaj == K1_SIEC_PRZEWODOWA ? "Karta przewodowa"
-                         : karty[i].rodzaj == K1_SIEC_WIFI       ? "Karta Wi-Fi"
-                                                                 : "Karta sieciowa";
+    const char *rodzaj = karty[i].flagi & K1_SIEC_KF_USB ? T("Przejściówka USB–Ethernet")
+                         : karty[i].rodzaj == K1_SIEC_PRZEWODOWA ? T("Karta przewodowa")
+                         : karty[i].rodzaj == K1_SIEC_WIFI       ? T("Karta Wi-Fi")
+                                                                 : T("Karta sieciowa");
     if (t != NULL)
         snprintf(buf, n, "%s", t);
     else if (karty[i].id == 0 && karty[i].rodzaj == K1_SIEC_WIFI)
-        snprintf(buf, n, "Karta Wi-Fi (wirtualna)");
+        snprintf(buf, n, T("Karta Wi-Fi (wirtualna)"));
     else
         snprintf(buf, n, "%s %04x:%04x", rodzaj, karty[i].id >> 16, karty[i].id & 0xffff);
 }
@@ -131,49 +132,49 @@ static void opis(int i, const struct k1_motyw *m, char *buf, size_t n, const cha
     snprintf(id, sizeof id, "%04x:%04x", karty[i].id >> 16, karty[i].id & 0xffff);
     *kropka = m->tekst3;
     if (f & K1_SIEC_KF_RATUNEK) {
-        snprintf(buf, n, "K1 uruchamia tę kartę, to może potrwać minutę");
-        *pig = "Uruchamiam…";
+        snprintf(buf, n, T("K1 uruchamia tę kartę, to może potrwać minutę"));
+        *pig = T("Uruchamiam…");
         *kropka = m->akcent;
     } else if ((f & K1_SIEC_KF_MILCZY) && (znana || (f & K1_SIEC_KF_STEROWNIK))) { /* #123 */
-        snprintf(buf, n, "%s", karty[i].rodzaj == K1_SIEC_WIFI ? "Co pomaga: zakładka Wi-Fi"
-                                                               : "Wyłącz komputer, odłącz zasilacz i włącz K1 jeszcze raz");
-        *pig = "Nie odpowiada";
+        snprintf(buf, n, "%s", karty[i].rodzaj == K1_SIEC_WIFI ? T("Co pomaga: zakładka Wi-Fi")
+                                                               : T("Wyłącz komputer, odłącz zasilacz i włącz K1 jeszcze raz"));
+        *pig = T("Nie odpowiada");
         *kropka = m->akcent;
     } else if (karty[i].rodzaj == K1_SIEC_PRZEWODOWA && (f & K1_SIEC_KF_STEROWNIK)) {
         if ((f & K1_SIEC_KF_AKTYWNA) && s.stan == K1_SIEC_POLACZONO) {
             godzina(s.od, g, sizeof g);
-            snprintf(buf, n, "Kabel · połączono od %s%s", g, s.zegar ? " · zegar z internetu" : "");
-            *pig = "Połączono";
+            snprintf(buf, n, T("Kabel · połączono od %s%s"), g, s.zegar ? T(" · zegar z internetu") : "");
+            *pig = T("Połączono");
             *kropka = SZALWIA;
         } else if (f & K1_SIEC_KF_AKTYWNA) {
-            snprintf(buf, n, "Kabel · czekam na adres od routera");
-            *pig = "Łączę…";
+            snprintf(buf, n, T("Kabel · czekam na adres od routera"));
+            *pig = T("Łączę…");
             *kropka = m->akcent;
         } else if (f & K1_SIEC_KF_KABEL) {
-            snprintf(buf, n, "Kabel podłączony · K1 używa jednej karty naraz");
-            *pig = "Nieużywana";
+            snprintf(buf, n, T("Kabel podłączony · K1 używa jednej karty naraz"));
+            *pig = T("Nieużywana");
         } else {
-            snprintf(buf, n, "Podłącz kabel sieciowy, a K1 połączy się sam");
-            *pig = "Brak kabla";
+            snprintf(buf, n, T("Podłącz kabel sieciowy, a K1 połączy się sam"));
+            *pig = T("Brak kabla");
         }
     } else if (karty[i].rodzaj == K1_SIEC_PRZEWODOWA) {
-        snprintf(buf, n, "K1 nie ma jeszcze jej sterownika (identyfikator %s)", id);
-        *pig = "Brak sterownika";
+        snprintf(buf, n, T("K1 nie ma jeszcze jej sterownika (identyfikator %s)"), id);
+        *pig = T("Brak sterownika");
         *kropka = m->akcent;
     } else if (karty[i].rodzaj == K1_SIEC_WIFI && (f & K1_SIEC_KF_AKTYWNA)) { /* 0.9.1: the card K1 uses */
         int r = wifi_stan_radia();
-        snprintf(buf, n, "Wi-Fi · %s", r == K1_WIFI_WLACZONE    ? "radio włączone"
-                                       : r == K1_WIFI_WYLACZONE ? "radio wyłączone w zakładce Wi-Fi"
-                                                                : "radio wyłączone przełącznikiem w komputerze");
-        *pig = r == K1_WIFI_WLACZONE ? "Włączone" : "Wyłączone";
+        snprintf(buf, n, "Wi-Fi · %s", r == K1_WIFI_WLACZONE    ? T("radio włączone")
+                                       : r == K1_WIFI_WYLACZONE ? T("radio wyłączone w zakładce Wi-Fi")
+                                                                : T("radio wyłączone przełącznikiem w komputerze"));
+        *pig = r == K1_WIFI_WLACZONE ? T("Włączone") : T("Wyłączone");
         *kropka = r == K1_WIFI_WLACZONE ? m->akcent : m->tekst3;
     } else if (karty[i].rodzaj == K1_SIEC_WIFI) {
-        snprintf(buf, n, "Wi-Fi: K1 nie potrafi jej jeszcze uruchomić%s%s", znana ? "" : " · identyfikator ",
+        snprintf(buf, n, T("Wi-Fi: K1 nie potrafi jej jeszcze uruchomić%s%s"), znana ? "" : T(" · identyfikator "),
                  znana ? "" : id);
-        *pig = f & K1_SIEC_KF_STEROWNIK ? "Nieobsługiwana" : "Brak sterownika";
+        *pig = f & K1_SIEC_KF_STEROWNIK ? T("Nieobsługiwana") : T("Brak sterownika");
     } else {
-        snprintf(buf, n, "Karta sieciowa innego rodzaju (identyfikator %s)", id);
-        *pig = "Nieobsługiwana";
+        snprintf(buf, n, T("Karta sieciowa innego rodzaju (identyfikator %s)"), id);
+        *pig = T("Nieobsługiwana");
     }
 }
 
@@ -223,24 +224,24 @@ static void adres_tekst(uint32_t a, char *buf, size_t n)
 static void szczegoly(struct k1_obraz *o, const struct k1_motyw *m, int i, int32_t y)
 {
     char w[4][96], a[20], r[20];
-    const char *et[4] = { "Sterownik", "Łącze", "Adres karty (MAC)", "Adres w sieci" };
+    const char *et[4] = { T("Sterownik"), T("Łącze"), T("Adres karty (MAC)"), T("Adres w sieci") };
     const uint8_t *mac = karty[i].mac;
     int j, n = 3;
-    k1_tekst(o, K1_CZ_MALA_MOCNA, TRESC_X, y, "Szczegóły karty przewodowej", k1_kolor(m->tekst, 255), 0);
-    snprintf(w[0], sizeof w[0], "%s%s", karty[i].sterownik[0] ? karty[i].sterownik : "nieznany",
-             karty[i].sterownik[0] ? " (z jądra Linux)" : "");
+    k1_tekst(o, K1_CZ_MALA_MOCNA, TRESC_X, y, T("Szczegóły karty przewodowej"), k1_kolor(m->tekst, 255), 0);
+    snprintf(w[0], sizeof w[0], "%s%s", karty[i].sterownik[0] ? karty[i].sterownik : T("nieznany"),
+             karty[i].sterownik[0] ? T(" (z jądra Linux)") : "");
     if (karty[i].predkosc > 0)
         snprintf(w[1], sizeof w[1], "%d Mb/s%s", karty[i].predkosc,
-                 karty[i].dupleks == K1_SIEC_DUPLEKS_PELNY ? ", pełny dupleks"
-                 : karty[i].dupleks == K1_SIEC_DUPLEKS_POL ? ", półdupleks"
+                 karty[i].dupleks == K1_SIEC_DUPLEKS_PELNY ? T(", pełny dupleks")
+                 : karty[i].dupleks == K1_SIEC_DUPLEKS_POL ? T(", półdupleks")
                                                            : "");
     else
-        snprintf(w[1], sizeof w[1], "%s", (karty[i].flagi & K1_SIEC_KF_KABEL) ? "kabel podłączony" : "bez kabla");
+        snprintf(w[1], sizeof w[1], "%s", (karty[i].flagi & K1_SIEC_KF_KABEL) ? T("kabel podłączony") : T("bez kabla"));
     snprintf(w[2], sizeof w[2], "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     if (karty[i].adres != 0) {
         adres_tekst(karty[i].adres, a, sizeof a);
         adres_tekst(karty[i].router, r, sizeof r);
-        snprintf(w[3], sizeof w[3], "%s / %d%s%s", a, karty[i].prefiks, karty[i].router ? " · router " : "",
+        snprintf(w[3], sizeof w[3], "%s / %d%s%s", a, karty[i].prefiks, karty[i].router ? T(" · router ") : "",
                  karty[i].router ? r : "");
         n = 4;
     }
@@ -256,9 +257,9 @@ void siec_zegar_tekst(char *buf, size_t n)
     char g[16];
     if (s.zegar > 0) {
         godzina(s.zegar, g, sizeof g);
-        snprintf(buf, n, "Zegar ustawiony z internetu o %s.", g);
+        snprintf(buf, n, T("Zegar ustawiony z internetu o %s."), g);
     } else {
-        snprintf(buf, n, "Zegar ustawia się sam z internetu, gdy komputer ma połączenie kablem.");
+        snprintf(buf, n, T("Zegar ustawia się sam z internetu, gdy komputer ma połączenie kablem."));
     }
 }
 
@@ -305,26 +306,29 @@ static void karty_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     char log[sizeof zalogowane] = "", buf[64];
     int i, g = glowna(), kafle = g >= 0 ? KAFLE_MAKS - 1 : KAFLE_MAKS;
     if (!s.znany) {
-        k1_tekst(o, K1_CZ_TEKST, TRESC_X, SIEC_Y + 16, "Czekam na dane…", k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_TEKST, TRESC_X, SIEC_Y + 16, T("Czekam na dane…"), k1_kolor(m->tekst2, 255), 0);
         return;
     }
     if (s.n == 0) {
         brak_pokazany = siec_brak_rysuj(o, m, NULL, 0, 0);
+        /* k1: napis do logu */
         snprintf(log, sizeof log, "brak kart");
     }
     zmienne("Karty sieciowe", KAFEL_Y - 4, apl.wys - KAFEL_Y - 8); /* state, address and times come from the network */
     for (i = 0; i < s.n && i < kafle; i++)
         kafel(o, m, i, KAFEL_Y + i * (KAFEL_H + KAFEL_ODST), log, sizeof log);
     if (s.n > kafle) {
-        snprintf(buf, sizeof buf, "…i jeszcze %d", s.n - kafle);
+        snprintf(buf, sizeof buf, T("…i jeszcze %d"), s.n - kafle);
         k1_tekst(o, K1_CZ_MALA, apl.szer - 24 - k1_tekst_szer(K1_CZ_MALA, buf), KAFEL_Y + kafle * (KAFEL_H + KAFEL_ODST) + 12,
                  buf, k1_kolor(m->tekst3, 255), 0);
     }
     if (g >= 0) {
         szczegoly(o, m, g, KAFEL_Y + (s.n < kafle ? s.n : kafle) * (KAFEL_H + KAFEL_ODST) + 12);
+        /* k1: napis do logu */
         snprintf(log + strlen(log), sizeof log - strlen(log), "; szczegóły: %s%s", karty[g].sterownik,
                  karty[g].predkosc > 0 ? ", łącze" : "");
     }
+    /* k1: napis do logu */
     if (s.zegar > 0)
         snprintf(log + strlen(log), sizeof log - strlen(log), "; zegar z internetu");
     if (strcmp(log, zalogowane) != 0) { /* the tests read the tiles from this line */
@@ -335,10 +339,10 @@ static void karty_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 
 void siec_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    static const char *const zakladki[] = { "Wi-Fi", "Karty sieciowe" };
+    static const char *const zakladki[] = { "Wi-Fi", TS("Karty sieciowe") };
     int z = ktora_zakladka(), b = wifi_bez_obslugi();
     char n[64];
-    naglowek(o, m, "Sieć");
+    naglowek(o, m, T("Sieć"));
     k1_segment(o, m, TRESC_X, ZAKLADKI_Y, ZAKLADKI_W, ZAKLADKI_H, zakladki, 2, z, -1);
     if (!zakladki_zalogowane++) /* the tests click the tabs by this line */
         k1_log(TAG, "sieć: zakładki od %d,%d (szer. %d, wys. %d)", TRESC_X, ZAKLADKI_Y, ZAKLADKI_W, ZAKLADKI_H);

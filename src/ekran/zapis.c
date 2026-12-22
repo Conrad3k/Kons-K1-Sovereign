@@ -17,6 +17,7 @@
 
 #include "ekran.h"
 #include "k1_dokument.h"
+#include "k1_jezyk.h"
 #include "k1_komunikat.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -27,14 +28,16 @@
 #define FD_SKARBIEC 5
 #define MAGIA "K1U5"   /* 0.21.0 step 8: K1U4 and the interface scale chosen */
 #define MAGIA_K1U4 "K1U4" /* 0.8.2: room for 32 file types (with Podgląd for pictures) — still read */
-#define TYPY_ZAPIS 31  /* room for file types in the saved settings */
+#define TYPY_ZAPIS 30  /* room for file types in the saved settings */
 #define ZAPIS_STARY 28 /* the settings without file types */
-#define ZAPIS_K1U4 (ZAPIS_STARY + 4 * TYPY_ZAPIS + 4)
+#define ZAPIS_K1U4 (ZAPIS_STARY + 4 * TYPY_ZAPIS + 8)
 
 struct zapis {
     char magia[4];
     int32_t motyw, sekundy, mysz, tapeta, szer, wys;
     int32_t otwieranie[TYPY_ZAPIS]; /* K1_UST_OTWIERANIE + i */
+    /* 0.28.0 (ADR 0100): K1_UST_JEZYK (0 Polish), as the refresh rate below: an older K1 reads the settings without it */
+    int32_t jezyk;
     /* 0.25.12: K1_UST_ODSWIEZANIE (0 the largest) in the last place for file types, always 0 before — so K1U4 and K1U5
      * keep their size and an older K1 (the main branch, ADR 0090) reads these settings and only skips the rate */
     int32_t odswiezanie;
@@ -51,6 +54,7 @@ static int skarb = -1;
 static int32_t zapisana_szer, zapisana_wys;
 static int czeka; /* 0.8.1: skarbiec was still opening a large vault at start — its answer comes later */
 static int zablokowane; /* 0.21.5: the vault is locked with a password — the settings come after it opens */
+static int ze_skarbca;  /* 0.28.0: the settings of the vault are in force — nadzorca's language and theme change nothing */
 
 static void spoznione(const struct zapis *z, int n);
 
@@ -64,6 +68,8 @@ static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
     }
     if (k1u5 && k1_ustawienie_poprawne(K1_UST_SKALA, z->skala))
         ust[K1_UST_SKALA] = z->skala;
+    if (k1_ustawienie_poprawne(K1_UST_JEZYK, z->jezyk))
+        ust[K1_UST_JEZYK] = z->jezyk;
     if (k1_ustawienie_poprawne(K1_UST_ODSWIEZANIE, z->odswiezanie))
         ust[K1_UST_ODSWIEZANIE] = z->odswiezanie;
     for (int i = 0; i < K1_TYPY_MAKS; i++)
@@ -82,9 +88,10 @@ static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
         zapisana_wys = z->wys;
     }
     k1_log(TAG, "ustawienia wczytane ze skarbca (tapeta %d, motyw %d, mysz %d, rozdzielczość %dx%d, skala %d, "
-           "odświeżanie %d)",
+           "odświeżanie %d, język %d)",
            ust[K1_UST_TAPETA], ust[K1_UST_MOTYW], ust[K1_UST_MYSZ], (int)zapisana_szer, (int)zapisana_wys,
-           ust[K1_UST_SKALA], ust[K1_UST_ODSWIEZANIE]);
+           ust[K1_UST_SKALA], ust[K1_UST_ODSWIEZANIE], ust[K1_UST_JEZYK]);
+    ze_skarbca = 1;
     return 0;
 }
 
@@ -104,6 +111,7 @@ static void zapisz(int32_t szer, int32_t wys, const char *dlaczego)
     memset(z.otwieranie, 0, sizeof z.otwieranie);
     for (int i = 0; i < K1_TYPY_MAKS; i++)
         z.otwieranie[i] = s.ust[K1_UST_OTWIERANIE + i];
+    z.jezyk = s.ust[K1_UST_JEZYK];
     z.odswiezanie = s.ust[K1_UST_ODSWIEZANIE];
     z.skala = s.ust[K1_UST_SKALA];
     if (k1_skarb_zapisz(skarb, K1_OB_USTAWIENIA, &z, sizeof z) != 0)
@@ -136,7 +144,32 @@ void ustawienia_wczytaj(void)
         k1_log(TAG, "brak zapisanych ustawień — domyślne (%s)", tryb == K1_SKARB_RAM ? "zapis tylko w pamięci" : "na dysku");
         return;
     }
-    odczytaj(&z, n, s.ust);
+    if (odczytaj(&z, n, s.ust) == 0)
+        jezyk_zmiana();
+}
+
+/* 0.28.0 (ADR 0100): the language of ekran's own words, and both — language and theme — to nadzorca, which keeps them in
+ * grubenv for the next start and starts the zones in that language. */
+void jezyk_zmiana(void)
+{
+    k1_jezyk_ustaw(s.ust[K1_UST_JEZYK]);
+    zglos_jezyk();
+}
+
+/* nadzorca, after ekran's start: the language and the theme of grubenv. In force until the vault's settings come (the
+ * password screen), or the user changes them (a vault without settings: the first start after an installation). Never
+ * saved here: the vault may still be opening. */
+void jezyk_od_nadzorcy(int32_t jezyk, int32_t motyw)
+{
+    if (ze_skarbca)
+        return;
+    s.ust[K1_UST_JEZYK] = jezyk;
+    s.ust[K1_UST_MOTYW] = motyw;
+    k1_jezyk_ustaw(jezyk);
+    rozeslij_ustawienie(K1_UST_JEZYK);
+    rozeslij_ustawienie(K1_UST_MOTYW);
+    uszkodz(0, 0, s.W, s.H);
+    k1_log(TAG, "język i motyw startu: %d, %d", (int)jezyk, (int)motyw);
 }
 
 int ustawienia_czeka(void)

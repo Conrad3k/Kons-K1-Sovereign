@@ -12,6 +12,7 @@
 
 #include "gui.h"
 #include "k1_czas.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_odbior.h"
 
@@ -24,8 +25,8 @@ static void tekst_zegara(void)
     struct k1_data d;
     clock_gettime(CLOCK_REALTIME, &t);
     k1_czas_warszawa((int64_t)t.tv_sec, &d);
-    snprintf(zegar_data, sizeof zegar_data, "%s %d %s", k1_dzien_skrot(d.dzien_tygodnia), d.dzien,
-             k1_miesiac_skrot(d.miesiac));
+    snprintf(zegar_data, sizeof zegar_data, "%s %d %s", k1_t(k1_dzien_skrot(d.dzien_tygodnia)), d.dzien,
+             k1_t(k1_miesiac_skrot(d.miesiac)));
     if (k.ustawienia[K1_UST_SEKUNDY])
         snprintf(zegar_czas, sizeof zegar_czas, "%d:%02d:%02d", d.godzina, d.minuta, d.sekunda);
     else
@@ -162,6 +163,7 @@ _Static_assert(JASNOSC_OKIENKO_SZER <= OKIENKO_PASKA_SZER && JASNOSC_OKIENKO_WYS
 
 /* The popovers of the bar: one surface (P_OKIENKO_PASKA) the size of the largest, under the icon that opens it. */
 enum { OK_DZWIEK = 0, OK_BATERIA, OK_MIKROFON, OK_SIEC, OK_JASNOSC, OK_N };
+/* k1: opis ekranu */
 static const struct {
     const char *nazwa;
     int32_t szer, wys;
@@ -206,6 +208,7 @@ static void dopasuj_powierzchnie(int32_t wys)
 /* The elements at the right of the bar, left to right, in one pill — 0.13.5 (D2: A): the microphone's sign first, in a
  * pill of its own left of it, only while anything hears the microphone. */
 enum { EL_MIKROFON = 0, EL_SIEC, EL_BATERIA, EL_JASNOSC, EL_DZWIEK, EL_N };
+/* k1: opis ekranu */
 static const struct {
     const char *nazwa;     /* in the screen's description */
     int okienko;           /* the popover it opens (OK_*); -1: none — then no hover either (nothing to promise) */
@@ -257,7 +260,7 @@ void rysuj_gora(void)
     k1_el_od_nowa(&gora, "Pasek górny"); /* 0.10.2 step 3: the screen's description for the tests */
     k1_wyczysc(o, k1_kolor(K1_NOC, 150));
     k1_rysuj_znak(o, 24, 16, 16);
-    k1_tekst(o, K1_CZ_MALA_MOCNA, 40, 21, apl ? aplikacje[apl].nazwa : "Kons K1", krem, 300);
+    k1_tekst(o, K1_CZ_MALA_MOCNA, 40, 21, apl ? k1_t(aplikacje[apl].nazwa) : "Kons K1", krem, 300);
     x = k.szer_ekranu - 16 - k1_tekst_szer(K1_CZ_MALA_MOCNA, zegar_czas);
     k1_tekst(o, K1_CZ_MALA_MOCNA, x, 21, zegar_czas, krem, 0);
     x -= 8 + k1_tekst_szer(K1_CZ_MALA, zegar_data);

@@ -10,6 +10,7 @@
 
 #include "gui.h"
 #include "k1_dzwiek_klient.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 
 #define P 16
@@ -101,19 +102,19 @@ void mikrofon_okienko(struct k1_obraz *o, const struct k1_motyw *m)
     int strefy[K1_STREFY_MAKS], n = kto(strefy), i = 0, wyc = dz->mik.wyciszony;
     int32_t y = mikrofon_okienko_wys() + MARG - WYC_H + 8;
     k1_ikona(o, wyc ? K1_IK_MIKROFON_WYCISZONY : K1_IK_MIKROFON, MARG + P, MARG + 16, 20, k1_kolor(m->tekst2, 255));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + 48, MARG + 31, "Mikrofon", k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, MARG + 48, MARG + 52, dz->mik.zrodlo ? k1_dzw_zrodlo_nazwa(dz->mik.zrodlo) : "",
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + 48, MARG + 31, T("Mikrofon"), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, MARG + 48, MARG + 52, dz->mik.zrodlo ? k1_t(k1_dzw_zrodlo_nazwa(dz->mik.zrodlo)) : "",
              k1_kolor(m->tekst2, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, MARG + P, LISTA_Y + 16, "Słucha teraz", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, MARG + P, LISTA_Y + 16, T("Słucha teraz"), k1_kolor(m->tekst2, 255), 0);
     if (dz->mik.slucha_k1)
-        wiersz(o, m, i++, k1_kolor(m->akcent, 255), "Ustawienia → Dźwięk");
+        wiersz(o, m, i++, k1_kolor(m->akcent, 255), T("Ustawienia → Dźwięk"));
     for (int j = 0; j < n; j++) {
         int nr = strefy[j];
         wiersz(o, m, i++, k1_kolor(k1_strefa(nr)->kolor, 255),
-               nazwa_sesji(nr)[0] ? nazwa_sesji(nr) : k1_strefa(nr)->sesja[0] ? k1_strefa(nr)->sesja : k1_strefa(nr)->tytul);
+               nazwa_sesji(nr)[0] ? nazwa_sesji(nr) : k1_t(k1_strefa(nr)->tytul));
     }
     if (i == 0)
-        k1_tekst(o, K1_CZ_MALA, MARG + P, LISTA_Y + 24 + WIERSZ / 2 + 5, "Nikt nie słucha.", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, MARG + P, LISTA_Y + 24 + WIERSZ / 2 + 5, T("Nikt nie słucha."), k1_kolor(m->tekst3, 255), 0);
     k1_prostokat(o, MARG + 8, y - 8, MIKROFON_OKIENKO_SZER - 16, 1, k1_kolor(m->tekst, 22));
     k1_zaokraglony(o, MARG + P, (float)y, 36, 36, 18,
                    k1_kolor(wyc ? m->akcent : hover == C_WYCISZ ? m->najechanie : m->pole, 255));
@@ -122,7 +123,7 @@ void mikrofon_okienko(struct k1_obraz *o, const struct k1_motyw *m)
     k1_ikona(o, wyc ? K1_IK_MIKROFON_WYCISZONY : K1_IK_MIKROFON, MARG + P + 8, (float)y + 8, 20,
              k1_kolor(wyc ? m->na_akcencie : m->tekst, 255));
     k1_el(K1_EL_PRZYCISK, "Wycisz mikrofon", MARG + P, y, 36, 36, wyc ? K1_EL_WYBRANY : 0);
-    k1_tekst(o, K1_CZ_TEKST, MARG + P + 48, y + 23, wyc ? "Mikrofon wyciszony" : "Wycisz mikrofon",
+    k1_tekst(o, K1_CZ_TEKST, MARG + P + 48, y + 23, wyc ? T("Mikrofon wyciszony") : T("Wycisz mikrofon"),
              k1_kolor(m->tekst, 255), 0);
 }
 

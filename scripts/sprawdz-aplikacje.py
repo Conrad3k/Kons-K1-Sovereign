@@ -5,7 +5,8 @@ Aplikacja ze Sklepu to wiersze w kilku tabelach i kilka plików. Czego brakuje, 
 pakietów aplikacja po cichu nie ma warstwy, bez wiersza programu jej strefa pokazuje wzór testowy. Ten skrypt bierze wiersze
 K1_STREFY z `SKLEP` (src/wspolne/k1_uslugi.h) i dla każdej aplikacji mówi, czego nie ma i gdzie to dopisać:
 
-  1. pakiety jej warstwy: APLIKACJE w scripts/odswiez-strefe.py i tabela strefy/<obraz>.txt;
+  1. pakiety jej warstwy: APLIKACJE w scripts/odswiez-strefe.py i tabela strefy/<obraz>.txt (z osobną wersją angielską
+     też APLIKACJE_EN i strefy/<obraz>-en.txt — ADR 0103; nazwa obrazu nie kończy się na „-en”);
   2. jej wersja: wiersz w strefy/sklep.txt;
   3. jej program: wiersz K1_APL_STREFY (src/strefa/gosc/aplikacja.h); PACZKA — też wiersz K1_APL_PACZKI i „MB od
      producenta” w K1_STREFY, WARSTWA — bez nich, a ścieżka programu cała (od „/”);
@@ -118,6 +119,10 @@ def sprawdz(repo):
             brak("korzeni pakietów (APLIKACJE w scripts/odswiez-strefe.py)")
         if not os.path.exists(os.path.join(repo, "strefy", f"{o}.txt")):
             brak(f"tabeli strefy/{o}.txt (python3 -I scripts/odswiez-strefe.py --tylko-aplikacje)")
+        if o.endswith("-en"):
+            brak("dobrej nazwy obrazu: „-en” na końcu oznacza angielską wersję innej aplikacji (ADR 0103)")
+        if (f"{o}-en" in pakiety) != os.path.exists(os.path.join(repo, "strefy", f"{o}-en.txt")):
+            brak(f"zgodności wersji angielskiej: APLIKACJE_EN w scripts/odswiez-strefe.py i tabela strefy/{o}-en.txt idą razem")
         if o not in wersje:
             brak(f"wersji w strefy/sklep.txt (python3 -I scripts/wersje-aplikacji.py --nowa {o} 1.0.0)")
         if not os.path.exists(os.path.join(repo, "scripts", f"test-{o}.sh")):
@@ -126,7 +131,8 @@ def sprawdz(repo):
             brak("opisu w docs/komponenty/sklep.md")
         if w["tytul"] not in wyglad:
             brak("wyglądu (ikona, kolor) w docs/WYGLAD.md")
-    for tabela, obrazy in (("K1_APL_STREFY", programy), ("K1_APL_PACZKI", paczki), ("APLIKACJE w odswiez-strefe.py", pakiety)):
+    for tabela, obrazy in (("K1_APL_STREFY", programy), ("K1_APL_PACZKI", paczki),
+                           ("APLIKACJE w odswiez-strefe.py", {p[:-3] if p.endswith("-en") else p for p in pakiety})):
         for o in sorted(set(obrazy) - strefy.keys()):
             bledy.append(f"{tabela}: „{o}” nie jest aplikacją ze Sklepu (K1_STREFY, SKLEP)")
     na_jedna = 1 + stala(czytaj(repo, "scripts", "katalog-sklepu.py"), "STARE_ZGODNOSCI")

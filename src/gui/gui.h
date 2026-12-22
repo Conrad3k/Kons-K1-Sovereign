@@ -12,6 +12,7 @@
  *   sesje.c           "Którą sesję otworzyć?" when the browser opens (0.10.1 step 4), on the panel of kontekst.c
  *   przelacznik.c     the window switcher, Alt+Tab (0.10.5 step 6), on the panel of kontekst.c
  *   zapis.c           the desktop arrangement in skarbiec (fd 6)
+ *   powitanie.c       the welcome screen of a start from a stick (0.28.0; drawing: powitanie_rys.c) — powitanie.h
  *   ochrona.c         K1's windows of protection: the TPM's, a new USB device, "Ustaw hasło" (0.13.0)
  *   zabezpieczenia.c  the security screen of Ctrl+Alt+Del (0.13.0 step 6), haslo.c its password form
  *   rozmieszczenie.c  the rules of the arrangement (pure, host tests)
@@ -325,8 +326,10 @@ struct okienko_wlasne {
     void (*loguj)(int32_t x, int32_t y);
     void (*wskaznik)(int rodzaj, int przycisk, int32_t x, int32_t y);
     const char *nazwa;
+    int pilne; /* 0.28.0: shows also during the welcome screen (the question about a new keyboard); others wait for its end */
 };
 void kontekst_wlasne(const struct okienko_wlasne *w, uint32_t klucz, int32_t x, int32_t y);
+void kontekst_po_powitaniu(void); /* the welcome screen ended: the window that waited (the last one asked for) */
 int kontekst_pokazuje(const struct okienko_wlasne *w); /* 1: that window is on the panel now */
 
 /* sesje.c (0.10.1 step 4, D4: sketch B) */
@@ -344,6 +347,7 @@ void pamiec_fokus(void);                             /* the windows changed: the
 void wersja_nieudana(const struct k1_komunikat *m); /* AB_NIEUDANA: the window "Nowa wersja K1 nie uruchomiła się" */
 void ochrona_stan(const struct k1_komunikat *m); /* OCHRONA: the TPM's windows, the USB question (ochrona.c, 0.13.0) */
 void ochrona_bez_hasla(int bez_hasla);           /* SESJA b (0.13.0 step 5): "Ustaw hasło" on the first start */
+void ochrona_po_powitaniu(void);                 /* the welcome screen ended (0.28.0): what waited for it */
 /* zabezpieczenia.c (0.13.0 step 6, ADR 0061, D8: A) — Ctrl+Alt+Del: the menu and the password's form */
 extern struct k1_powierzchnia zab;
 enum { ZAB_UTWORZ, ZAB_PRZESUN, ZAB_OD_NOWA };

@@ -6,11 +6,20 @@
 # STARE_ZGODNOSCI wpisów wcześniejszych (laptopy, które jeszcze nie mają nowego K1); obrazy leżą w tym samym wydaniu pod
 # nazwą k1-sklep-<obraz>-<16 cyfr skrótu>.img (adres składa K1: k1_sklep_cel_obrazu).
 #
-#   katalog-sklepu.py plan STARY                       — obrazy do zbudowania (po jednym w wierszu): te, których
+# 0.28.0 (ADR 0103): katalog na język. Zwykły katalog gałęzi jest polski i domyślny; angielski (k1-sklep2-en.bin,
+# k1-sklep2-beta-en.bin) ma te same wpisy, a przy aplikacji z osobną wersją angielską (strefy/<obraz>-en.txt) — jej obraz.
+# K1 po angielsku czyta angielski, a gdy go nie ma — domyślny. Polecenia „plan” i „zloz” z dopiskiem „en” robią angielski;
+# „odbij” i „sprzataj” są te same dla każdego katalogu.
+#
+#   katalog-sklepu.py plan STARY [en]                  — obrazy do zbudowania (po jednym w wierszu): te, których
 #                                                        wersji z strefy/sklep.txt nie ma w katalogu STARY dla zgodności
-#                                                        obrazu bazowego tego drzewa (ani wersji nowszej)
-#   katalog-sklepu.py zloz GALAZ STARY WYNIK CZAS WYJ   — nowy katalog gałęzi z warstw zbudowanych w WYNIK (build/wynik);
-#                                                        wypisuje „PLIK NAZWA” obrazów do wysłania do wydania
+#                                                        obrazu bazowego tego drzewa (ani wersji nowszej); „en”: tylko
+#                                                        osobne wersje angielskie (<obraz>-en)
+#   katalog-sklepu.py zloz GALAZ STARY WYNIK CZAS WYJ [en DOMYSLNY]
+#                                                      — nowy katalog gałęzi z warstw zbudowanych w WYNIK (build/wynik);
+#                                                        wypisuje „PLIK NAZWA” obrazów do wysłania do wydania;
+#                                                        „en”: angielski, z wpisami aplikacji o jednej wersji z katalogu
+#                                                        DOMYSLNY (nowego, tej samej gałęzi)
 #   katalog-sklepu.py odbij STARY ZRODLO ZGODNOSC CZAS WYJ — katalog Bety z wpisami Głównej (ZRODLO) dla zgodności
 #                                                        ZGODNOSC, gdy są nowsze od wpisów Bety (robot aplikacji pracuje
 #                                                        na main; Główna ma pierwszeństwo, Beta z własną nowszą wersją
@@ -100,31 +109,39 @@ def nazwa(obraz, linia):
     return f"k1-sklep-{obraz}-{linia[:16]}.img"
 
 
-def plan(stary):
+def osobna_angielska(obraz):
+    return os.path.exists(os.path.join(REPO, "strefy", f"{obraz}-en.txt"))
+
+
+def plan(stary, angielski):
     stare, baza = wpisy(stary), zgodnosc()
     for nr, obraz, wersja, _ in aplikacje():
-        if not jest_nowsza_albo_ta(stare, nr, baza, wersja):
-            print(obraz)
+        if (not angielski or osobna_angielska(obraz)) and not jest_nowsza_albo_ta(stare, nr, baza, wersja):
+            print(obraz + ("-en" if angielski else ""))
 
 
-def zloz(galaz, stary, wynik, czas, wyj):
+def zloz(galaz, stary, wynik, czas, wyj, domyslny=None):
     stare = wpisy(stary)
     with open(os.path.join(wynik, "strefa-baza.zgodnosc")) as f:
         baza = f.read().strip()
     if baza != zgodnosc():
         sys.exit("katalog-sklepu: warstwy w WYNIK są dla innego obrazu bazowego niż strefy/baza.txt tego drzewa")
-    nowe, wyslij = [], []
+    nowe, wyslij, wspolne = [], [], []  # wspolne: whole entries of the default catalog, the earlier bases' too
     for nr, obraz, wersja, od_k1 in aplikacje():
+        if domyslny is not None and not osobna_angielska(obraz):
+            wspolne += [e for e in wpisy(domyslny) if e["nr"] == nr]
+            continue
         if jest_nowsza_albo_ta(stare, nr, baza, wersja):
             nowe += [e for e in stare if e["nr"] == nr and e["baza"] == baza]
             continue
-        plik = os.path.join(wynik, f"k1-sklep-{obraz}.img")
+        plik = os.path.join(wynik, f"k1-sklep-{obraz}{'' if domyslny is None else '-en'}.img")
         with open(plik + ".linia") as f:
             linia = f.read().strip()
         nowe.append({"nr": nr, "wersja": wersja, "min": od_k1, "baza": baza, "linia": linia})
         wyslij.append(f"{plik} {nazwa(obraz, linia)}")
-    numery = {nr for nr, _, _, _ in aplikacje()}
-    zapisz(galaz, scal([e for e in stare if e["nr"] in numery], nowe), czas, wyj)
+    numery = {nr for nr, _, _, _ in aplikacje()} - {e["nr"] for e in wspolne}
+    lista = scal([e for e in stare if e["nr"] in numery], nowe) + wspolne
+    zapisz(galaz, sorted(lista, key=lambda e: e["nr"]), czas, wyj)
     for l in wyslij:
         print(l)
 
@@ -168,16 +185,16 @@ def sprzataj(czas, stan, zasoby, usun, nowy_stan, katalogi):
 
 def main():
     a = sys.argv[1:]
-    if a[:1] == ["plan"] and len(a) == 2:
-        plan(a[1])
-    elif a[:1] == ["zloz"] and len(a) == 6 and a[1] in ("glowna", "beta"):
-        zloz(a[1], a[2], a[3], int(a[4]), a[5])
+    if a[:1] == ["plan"] and a[2:] in ([], ["en"]) and len(a) > 1:
+        plan(a[1], len(a) == 3)
+    elif a[:1] == ["zloz"] and (len(a) == 6 or (len(a) == 8 and a[6] == "en")) and a[1] in ("glowna", "beta"):
+        zloz(a[1], a[2], a[3], int(a[4]), a[5], a[7] if len(a) == 8 else None)
     elif a[:1] == ["odbij"] and len(a) == 6:
         odbij(a[1], a[2], a[3], int(a[4]), a[5])
     elif a[:1] == ["sprzataj"] and len(a) >= 7:
         sprzataj(int(a[1]), a[2], a[3], a[4], a[5], a[6:])
     else:
-        sys.exit("użycie: katalog-sklepu.py plan STARY | zloz glowna|beta STARY WYNIK CZAS WYJ | "
+        sys.exit("użycie: katalog-sklepu.py plan STARY [en] | zloz glowna|beta STARY WYNIK CZAS WYJ [en DOMYSLNY] | "
                  "odbij STARY ZRODLO ZGODNOSC CZAS WYJ | sprzataj CZAS STAN ZASOBY USUN NOWY_STAN KATALOG…")
 
 

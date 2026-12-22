@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_wycinek.h"
 #include "k1_wydania.h"
@@ -74,7 +75,7 @@ static void kciuk(int32_t *y, int32_t *h)
 /* Footer, right-aligned: STOPKA + index (+0 lock, +1 restart, +2 power off). */
 #define STOPKA_N 3
 #define STOPKA_OD (zablokuj_mozna > 0 ? 0 : 1)
-static const char *const stopka_etykiety[STOPKA_N] = { "Zablokuj", "Uruchom ponownie", "Wyłącz" };
+static const char *const stopka_etykiety[STOPKA_N] = { TS("Zablokuj"), TS("Uruchom ponownie"), TS("Wyłącz") };
 static const enum k1_ikona stopka_ikony[STOPKA_N] = { K1_IK_KLODKA, K1_IK_RESTART, K1_IK_ZASILANIE };
 
 static void rysuj_stopke(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
@@ -82,13 +83,13 @@ static void rysuj_stopke(struct k1_obraz *o, const struct k1_motyw *m, int32_t y
     int32_t x = MARG + MENU_SZER - 12;
     int b;
     for (b = STOPKA_N - 1; b >= STOPKA_OD; b--) {
-        int32_t tw = k1_tekst_szer(K1_CZ_TEKST, stopka_etykiety[b]), bw = tw + 44;
+        int32_t tw = k1_tekst_szer(K1_CZ_TEKST, k1_t(stopka_etykiety[b])), bw = tw + 44;
         x -= bw;
         if (hover_menu == STOPKA + b)
             k1_zaokraglony(o, (float)x, (float)y, (float)bw, 36, 10, k1_kolor(m->najechanie, 255));
         k1_ikona(o, stopka_ikony[b], (float)x + 12, (float)y + 10, 16, k1_kolor(m->tekst2, 255));
-        k1_el(K1_EL_PRZYCISK, stopka_etykiety[b], x, y, bw, 36, 0);
-        k1_tekst(o, K1_CZ_TEKST, x + 34, y + 23, stopka_etykiety[b], k1_kolor(m->tekst, 255), 0);
+        k1_el(K1_EL_PRZYCISK, k1_t(stopka_etykiety[b]), x, y, bw, 36, 0);
+        k1_tekst(o, K1_CZ_TEKST, x + 34, y + 23, k1_t(stopka_etykiety[b]), k1_kolor(m->tekst, 255), 0);
         x -= 4;
     }
 }
@@ -110,9 +111,9 @@ static void rysuj_liste(struct k1_obraz *o, const struct k1_motyw *m)
             k1_zaokraglony(&l, 8, (float)y, MENU_SZER - 16, (float)h, 10, k1_kolor(m->najechanie, 255));
         ikona_pozycji(&l, a, 20, (float)y + 14, 24, k1_kolor(m->tekst, 255));
         if (widac * 2 >= h)
-            k1_el(K1_EL_WIERSZ, aplikacje[a].nazwa, MARG + 8, lista_y() + od, MENU_SZER - 16, widac, 0);
-        k1_tekst(&l, K1_CZ_TEKST_MOCNA, 60, y + 22, aplikacje[a].nazwa, k1_kolor(m->tekst, 255), 0);
-        k1_tekst(&l, K1_CZ_MALA, 60, y + 41, aplikacje[a].opis, k1_kolor(m->tekst2, 255), MENU_SZER - 80);
+            k1_el(K1_EL_WIERSZ, k1_t(aplikacje[a].nazwa), MARG + 8, lista_y() + od, MENU_SZER - 16, widac, 0);
+        k1_tekst(&l, K1_CZ_TEKST_MOCNA, 60, y + 22, k1_t(aplikacje[a].nazwa), k1_kolor(m->tekst, 255), 0);
+        k1_tekst(&l, K1_CZ_MALA, 60, y + 41, k1_t(aplikacje[a].opis), k1_kolor(m->tekst2, 255), MENU_SZER - 80);
     }
     if (przes_maks() == 0)
         return;
@@ -138,7 +139,7 @@ void rysuj_menu(void)
     }
     k1_rysuj_znak(o, MARG + 34, (float)y + 36, 30);
     k1_tekst(o, K1_CZ_TYTUL, MARG + 60, y + 44, "Kons K1", k1_kolor(m->tekst, 255), 0);
-    snprintf(wersja, sizeof wersja, "wersja %s", K1_WERSJA_PELNA);
+    snprintf(wersja, sizeof wersja, T("wersja %s"), K1_WERSJA_PELNA);
     k1_tekst(o, K1_CZ_MALA, MARG + MENU_SZER - 20 - k1_tekst_szer(K1_CZ_MALA, wersja), y + 42, wersja,
              k1_kolor(m->tekst3, 255), 0);
     k1_el(K1_EL_ZMIENNE, "Wersja", MARG + MENU_SZER - 180, y + 26, 168, 24, 0); /* 0.10.2 step 3; 0.22.0: fits BETA */
@@ -161,7 +162,7 @@ static int przycisk_stopki(int32_t x, int32_t y, int32_t *srodek)
     if (srodek == NULL && (y < yb || y >= yb + 36))
         return -1;
     for (b = STOPKA_N - 1; b >= STOPKA_OD; b--) {
-        int32_t bw = k1_tekst_szer(K1_CZ_TEKST, stopka_etykiety[b]) + 44;
+        int32_t bw = k1_tekst_szer(K1_CZ_TEKST, k1_t(stopka_etykiety[b])) + 44;
         px -= bw;
         if (srodek != NULL && *srodek == STOPKA + b) {
             *srodek = px + bw / 2;
@@ -248,6 +249,7 @@ static void chwyc_pasek(int32_t y)
 
 void wskaznik_menu(const struct k1_komunikat *m)
 {
+    /* k1: napis do logu */
     static const char *const co[] = { "zablokowanie", "ponowne uruchamianie komputera", "wyłączanie komputera" };
     int nowy = m->c == K1_WSK_WYJSCIE ? -1 : wiersz_menu(m->a, m->b);
     int puszcz = m->c == K1_WSK_PUSZCZENIE && m->d == K1_PRZYCISK_LEWY;

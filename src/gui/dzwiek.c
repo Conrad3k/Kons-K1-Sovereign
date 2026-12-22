@@ -23,6 +23,7 @@
 
 #include "gui.h"
 #include "k1_dzwiek_klient.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_skarb_klient.h"
 #include "k1_teraz.h"
@@ -80,7 +81,7 @@ int32_t dzwiek_okienko_wys(void)
 
 static struct k1_przycisk przycisk_proby(void)
 {
-    struct k1_przycisk p = { MARG + 8, LISTA_Y + 4 + lista_wys(), DZWIEK_OKIENKO_SZER - 16, 36, "Odtwórz próbę",
+    struct k1_przycisk p = { MARG + 8, LISTA_Y + 4 + lista_wys(), DZWIEK_OKIENKO_SZER - 16, 36, T("Odtwórz próbę"),
                              K1_PRZ_CICHY };
     return p;
 }
@@ -310,14 +311,14 @@ void dzwiek_na_pasku(struct k1_obraz *o, int32_t x, uint32_t krem)
 
 static void bez_karty(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    static const char *const opis[][2] = { [K1_DZW_KARTA_SZUKA] = { "Szukam karty dźwiękowej…", "" },
-                                           [K1_DZW_KARTA_BRAK] = { "Ten komputer nie ma", "karty dźwiękowej." },
-                                           [K1_DZW_KARTA_BLAD] = { "Karta dźwiękowa przestała grać.", "" } };
+    static const char *const opis[][2] = { [K1_DZW_KARTA_SZUKA] = { TS("Szukam karty dźwiękowej…"), "" },
+                                           [K1_DZW_KARTA_BRAK] = { TS("Ten komputer nie ma"), TS("karty dźwiękowej.") },
+                                           [K1_DZW_KARTA_BLAD] = { TS("Karta dźwiękowa przestała grać."), "" } };
     const char *const *t = opis[dz.karta == K1_DZW_KARTA_JEST ? K1_DZW_KARTA_BLAD : dz.karta];
     k1_ikona(o, K1_IK_GLOSNIK, MARG + P, MARG + 16, 20, k1_kolor(m->tekst2, 255));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + 48, MARG + 31, "Dźwięk", k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, MARG + 48, MARG + 58, t[0], k1_kolor(m->tekst2, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, MARG + 48, MARG + 76, t[1], k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + 48, MARG + 31, T("Dźwięk"), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, MARG + 48, MARG + 58, k1_t(t[0]), k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, MARG + 48, MARG + 76, k1_t(t[1]), k1_kolor(m->tekst2, 255), 0);
 }
 
 /* Step 3 (D2: B): "Grają teraz" — a row for each session that plays. In the screen's description by the zone's number
@@ -327,11 +328,10 @@ static void lista_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     char t[32];
     if (n_listy == 0)
         return;
-    k1_tekst(o, K1_CZ_MALA, MARG + P, LISTA_Y + 16, "Grają teraz", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, MARG + P, LISTA_Y + 16, T("Grają teraz"), k1_kolor(m->tekst2, 255), 0);
     for (int i = 0; i < n_listy; i++) {
         int nr = lista[i], y = LISTA_Y + 26 + WIERSZ * i + WIERSZ / 2, wyc = dz.sesje[nr].wyciszona;
-        const char *nazwa = nazwa_sesji(nr)[0] ? nazwa_sesji(nr) : k1_strefa(nr)->sesja[0] ? k1_strefa(nr)->sesja
-                                                                                          : k1_strefa(nr)->tytul;
+        const char *nazwa = nazwa_sesji(nr)[0] ? nazwa_sesji(nr) : k1_t(k1_strefa(nr)->tytul);
         k1_kolo(o, MARG + P + 5, (float)y, 5, k1_kolor(k1_strefa(nr)->kolor, 255));
         k1_tekst(o, K1_CZ_MALA_MOCNA, MARG + P + 16, y + 5, nazwa, k1_kolor(m->tekst, 255), SES_WYC_X - MARG - P - 20);
         k1_zaokraglony(o, SES_WYC_X, (float)y - 12, 24, 24, 12,
@@ -340,10 +340,12 @@ static void lista_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
             k1_obrys(o, SES_WYC_X, (float)y - 12, 24, 24, 12, 1.0f, k1_kolor(m->tekst, 22));
         k1_ikona(o, wyc ? K1_IK_GLOSNIK_WYCISZONY : K1_IK_GLOSNIK, SES_WYC_X + 5, (float)y - 7, 14,
                  k1_kolor(wyc ? m->na_akcencie : m->tekst, 255));
+        /* k1: opis ekranu */
         snprintf(t, sizeof t, "Wycisz sesję %d", nr);
         k1_el(K1_EL_PRZYCISK, t, SES_WYC_X, y - 12, 24, 24, wyc ? K1_EL_WYBRANY : 0);
         k1_suwak(o, m, SES_SUW_X, (float)y, SES_SUW_W, dz.sesje[nr].glosnosc, K1_DZW_GLOSNOSC_MAKS, wyc,
                  hover == C_SESJA + 2 * i + 1 || wcisniete == C_SESJA + 2 * i + 1);
+        /* k1: opis ekranu */
         snprintf(t, sizeof t, "Głośność sesji %d", nr);
         k1_el(K1_EL_PRZYCISK, t, SES_SUW_X, y - 12, SES_SUW_W, 24, 0);
         snprintf(t, sizeof t, "%d %%", dz.sesje[nr].glosnosc);
@@ -367,8 +369,8 @@ static void wiersz_do_ustawien(struct k1_obraz *o, const struct k1_motyw *m, int
 /* 0.12.3 step 2 (D1: A): "Korektor" and the name of the setting of the output playing now, an arrow — to Ustawienia */
 static void korektor_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    wiersz_do_ustawien(o, m, KOR_Y, hover == C_KOREKTOR, k1_kor_nazwa(dz.korektor[dz.wyjscie]));
-    k1_tekst(o, K1_CZ_MALA, MARG + P, KOR_Y + 23, "Korektor", k1_kolor(m->tekst2, 255), 0);
+    wiersz_do_ustawien(o, m, KOR_Y, hover == C_KOREKTOR, k1_t(k1_kor_nazwa(dz.korektor[dz.wyjscie])));
+    k1_tekst(o, K1_CZ_MALA, MARG + P, KOR_Y + 23, T("Korektor"), k1_kolor(m->tekst2, 255), 0);
     k1_el(K1_EL_PRZYCISK, "Korektor", MARG + 8, KOR_Y, DZWIEK_OKIENKO_SZER - 16, KOR_H, 0);
 }
 
@@ -376,7 +378,7 @@ static void korektor_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 static void przestrzen_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     const struct k1_prz_scena *s = &dz.scena[dz.wyjscie];
-    wiersz_do_ustawien(o, m, PRZ_Y, hover == C_PRZESTRZEN, s->wlaczona ? k1_prz_nazwa(s) : "Wyłączony");
+    wiersz_do_ustawien(o, m, PRZ_Y, hover == C_PRZESTRZEN, s->wlaczona ? k1_t(k1_prz_nazwa(s)) : T("Wyłączony"));
     k1_przelacznik(o, m, MARG + P, PRZ_Y + 8, s->wlaczona, 0);
     k1_el(K1_EL_PRZYCISK, "Kons Spatial Audio", MARG + P - 4, PRZ_Y + 4, 44, 28, s->wlaczona ? K1_EL_WYBRANY : 0);
     k1_tekst(o, K1_CZ_MALA, MARG + P + 46, PRZ_Y + 23, "Kons Spatial Audio", k1_kolor(m->tekst2, 255), 0);
@@ -386,13 +388,13 @@ static void przestrzen_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 void dzwiek_okienko(struct k1_obraz *o, const struct k1_motyw *m)
 {
     struct k1_przycisk p = przycisk_proby();
-    const char *wyj = k1_dzw_wyjscie_nazwa(dz.wyjscie);
+    const char *wyj = k1_t(k1_dzw_wyjscie_nazwa(dz.wyjscie));
     char proc[16];
     if (dz.karta != K1_DZW_KARTA_JEST) {
         bez_karty(o, m);
         return;
     }
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + P, MARG + 30, "Dźwięk", k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, MARG + P, MARG + 30, T("Dźwięk"), k1_kolor(m->tekst, 255), 0);
     k1_tekst(o, K1_CZ_MALA, MARG + DZWIEK_OKIENKO_SZER - P - k1_tekst_szer(K1_CZ_MALA, wyj), MARG + 30, wyj,
              k1_kolor(m->tekst2, 255), 0);
     k1_zaokraglony(o, WYC_X, WYC_Y, 36, 36, 18,

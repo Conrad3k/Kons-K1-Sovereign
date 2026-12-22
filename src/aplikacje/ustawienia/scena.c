@@ -5,6 +5,7 @@
 #include <math.h>
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_opis_klient.h"
 #include "k1_rysuj.h"
 
@@ -64,14 +65,14 @@ static void tlo(struct k1_obraz *o, const struct k1_motyw *m, const struct scena
             int32_t p = (int32_t)sqrtf((float)((SCENA_R + 6) * (SCENA_R + 6) - dy * dy));
             k1_prostokat(o, w->cx - p, w->cy + dy, 2 * p, 1, k1_kolor(m->tlo, 150));
         }
-    k1_tekst(o, K1_CZ_MALA, w->cx - k1_tekst_szer(K1_CZ_MALA, "przód") / 2, w->cy - SCENA_R + 14, "przód",
+    k1_tekst(o, K1_CZ_MALA, w->cx - k1_tekst_szer(K1_CZ_MALA, T("przód")) / 2, w->cy - SCENA_R + 14, T("przód"),
              k1_kolor(m->tekst3, 255), 0);
     if (w->glosniki) {
-        const char *t = "na głośnikach tył gra z przodu";
+        const char *t = T("na głośnikach tył gra z przodu");
         k1_tekst(o, K1_CZ_MALA, w->cx - k1_tekst_szer(K1_CZ_MALA, t) / 2, w->cy + SCENA_R - 6, t,
                  k1_kolor(m->tekst3, 255), 0);
     } else {
-        k1_tekst(o, K1_CZ_MALA, w->cx - k1_tekst_szer(K1_CZ_MALA, "tył") / 2, w->cy + SCENA_R - 6, "tył",
+        k1_tekst(o, K1_CZ_MALA, w->cx - k1_tekst_szer(K1_CZ_MALA, T("tył")) / 2, w->cy + SCENA_R - 6, T("tył"),
                  k1_kolor(m->tekst3, 255), 0);
     }
 }
@@ -241,9 +242,9 @@ int scena_klawisz(struct k1_prz_scena *s, int pasmo, int kierunek, int odleglosc
 void scena_kierunek_slowami(int kierunek, char *buf, unsigned n)
 {
     if (kierunek == 0)
-        snprintf(buf, n, "przód");
+        snprintf(buf, n, T("przód"));
     else if (kierunek >= K1_PRZ_KIERUNEK_MAKS || kierunek <= -K1_PRZ_KIERUNEK_MAKS)
-        snprintf(buf, n, "tył");
+        snprintf(buf, n, T("tył"));
     else
-        snprintf(buf, n, "%d° w %s", kierunek < 0 ? -kierunek : kierunek, kierunek < 0 ? "lewo" : "prawo");
+        snprintf(buf, n, kierunek < 0 ? T("%d° w lewo") : T("%d° w prawo"), kierunek < 0 ? -kierunek : kierunek);
 }

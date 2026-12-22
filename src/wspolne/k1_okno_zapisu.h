@@ -39,7 +39,8 @@ int k1_okno_zbuduj(const struct k1_mapa_dysk *d, int a, int b, struct k1_okno *o
 int k1_okno_pozwala(const struct k1_okno *o, uint64_t bajt, uint64_t n);
 
 /* K1's place on disk d: its one K1-EFI and one K1-DANE with only free space between them → *a, *b (the segments;
- * `z_wolnym`: also the free space just before and after). 0, or -1: not exactly one of each, or something else between. */
+ * `z_wolnym`: also the free space just before and after). A lone one of the two is what is left of a K1 (K1-DANE deleted
+ * in Windows, 0.28.0): its place too. 0, or -1: none, two of a kind, or something else between. */
 int k1_okno_miejsce_k1(const struct k1_mapa_dysk *d, int z_wolnym, int *a, int *b);
 
 /* The largest free space of disk d (a GPT read whole, no K1 on it): its segment, or -1 none. */
