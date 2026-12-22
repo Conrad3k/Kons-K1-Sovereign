@@ -44,6 +44,12 @@ uint32_t odbior_dotyczy(const char *nazwa, int z_k1)
     return z_k1 && strcmp(nazwa, "zmieniony.txt") == 0 ? 7 : 0;
 }
 
+uint32_t okno_dotyczy(uint32_t nr, const char *nazwa) /* 0.28.5: the places have their own test (test_agent_okno) */
+{
+    (void)nazwa;
+    return nr;
+}
+
 uint64_t teraz_ms(void)
 {
     struct timespec t;

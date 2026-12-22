@@ -101,6 +101,13 @@ env_p = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_RUNTIME_DIR": "/run/k1", "
 if os.environ.get("K1_MOZ_LOG"):  # 0.28.0: Firefox's own log, e.g. K1_MOZ_LOG=LookAndFeel:5
     env_p["MOZ_LOG"] = os.environ["K1_MOZ_LOG"]
 log_f = open(f"{praca}/firefox.log", "w")
+if os.path.basename(scenariusz) == "okno_plikow.py":  # 0.28.5: the socket gosc makes (gosc/sesja.c); the scenario listens
+    import socket
+    sl = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    sl.bind(f"{ROOT}/run/k1/okno-plikow")
+    sl.listen(4)
+    sh("chown", "1000:1000", f"{ROOT}/run/k1/okno-plikow")
+    env_p["GTK_MODULES"] = "/usr/lib/k1/libk1-pliki.so"
 ELECTRON = os.environ.get("K1_ELECTRON")  # 0.14.0 step 3 (T8): Electron (Discord's engine) instead of Firefox
 if ELECTRON:
     # Electron from its release on GitHub and a tiny application (testy/stanowisko/electron/) — what Discord draws with;
@@ -189,6 +196,7 @@ elif os.environ.get("K1_LIBREOFFICE"):  # 0.28.5: LibreOffice as gosc/aplikacja.
              "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client", "SAL_USE_VCLPLUGIN": "gtk3",
              "GTK_THEME": "K1:dark" if os.environ.get("K1_MOTYW") == "ciemny" else "K1",
              "K1_MOTYW": os.environ.get("K1_MOTYW") or "jasny"}
+    env_l.update({k: v for k, v in env_p.items() if k == "GTK_MODULES"})
     env_l.update(v.split("=", 1) for v in os.environ.get("K1_LO_ENV", "").split())
     os.makedirs(f"{ROOT}/home/k1/.config", exist_ok=True)
     sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.config")

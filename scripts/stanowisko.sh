@@ -14,7 +14,7 @@
 # na hoście zależy od komputera budowy; od 0.10.1 przeglądarkę sprawdza tylko właściciel na sprzęcie — AGENTS.md).
 . "$(dirname "$0")/wspolne.sh"
 SCEN=${1:-$K1_REPO/testy/stanowisko/palce.py}
-WYNIK=$K1_BUDOWA/stanowisko
+WYNIK=${K1_STANOWISKO_WYNIK:-$K1_BUDOWA/stanowisko} # 0.28.5: osobny folder — dwa programy naraz
 # 0.14.0 step 3 (T8): K1_ELECTRON=<rozpakowany Electron z wydania na GitHubie> — Electron (silnik Discorda) zamiast
 # Firefoksa, na obrazie bazowym z warstwą Discorda (build/strefa-discord); scenariusz testy/stanowisko/electron.py
 OBRAZ=$K1_BUDOWA/strefa-przegladarka

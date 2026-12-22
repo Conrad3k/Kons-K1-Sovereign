@@ -622,7 +622,14 @@ $(OBJ)/test_pliki_do: testy/host/test_pliki_do.c src/strefa/pliki_do.c src/stref
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/test_pliki_do.c src/strefa/pliki_do.c src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C)
 # 0.11.4: the folders the zone's agent watches (inotify on a real folder tree)
 $(OBJ)/test_agent_foldery: testy/host/test_agent_foldery.c src/strefa/agent/foldery.c src/strefa/agent/agent.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/agent -o $@ testy/host/test_agent_foldery.c src/strefa/agent/foldery.c
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/agent -Isrc/strefa -o $@ testy/host/test_agent_foldery.c src/strefa/agent/foldery.c
+# 0.28.5 (ADR 0105): the agent's part of K1's window of files, with its real folders and files from K1
+AGENT_OKNO := src/strefa/agent/okno.c src/strefa/agent/foldery.c src/strefa/agent/odbior.c
+$(OBJ)/test_agent_okno: testy/host/test_agent_okno.c $(AGENT_OKNO) src/strefa/agent/agent.h src/strefa/okno_gniazdo.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/agent -Isrc/strefa -o $@ testy/host/test_agent_okno.c $(AGENT_OKNO)
+# 0.28.5 (ADR 0105): the module of GTK with a GTK the test plays
+$(OBJ)/test_modul_gtk: testy/host/test_modul_gtk.c src/strefa/modul/main.c src/strefa/modul/gtk.h src/strefa/okno_gniazdo.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -Isrc/strefa/modul -D'OKNO_GNIAZDO="$(OBJ)/test-okno.sock"' -o $@ testy/host/test_modul_gtk.c src/strefa/modul/main.c
 $(OBJ)/test_schowek: testy/host/test_schowek.c src/wspolne/k1_schowek.c src/wspolne/k1_schowek.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_schowek.c src/wspolne/k1_schowek.c
 $(OBJ)/test_sygnal: testy/host/test_sygnal.c src/strefa/sygnal.c src/strefa/sygnal.h testy/host/k1_test_host.h | $(OBJ)
@@ -798,7 +805,7 @@ TESTY_HOST := test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pak
 	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \
-	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
+	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania podglad_powitania test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
@@ -983,7 +990,7 @@ FUZZ_ZR_lacznik   := src/strefa/lacznik.c src/wspolne/k1_siec.c
 FUZZ_DL_lacznik   := 700
 FUZZ_ZR_balon     := src/strefa/strony.c
 # 0.10.5 step 5 (Raptor Bridge, S35): a packet's whole path with the connections' state
-FUZZ_ZR_vsock     := src/strefa/vsock.c src/strefa/sterowanie.c src/strefa/rysowanie.c src/strefa/pliki.c src/strefa/pliki_do.c src/strefa/schowek.c src/strefa/polaczenia.c src/strefa/lacznik.c src/strefa/linia.c src/strefa/virtq.c \
+FUZZ_ZR_vsock     := src/strefa/vsock.c src/strefa/sterowanie.c src/strefa/rysowanie.c src/strefa/pliki.c src/strefa/pliki_do.c src/strefa/pliki_okno.c src/strefa/schowek.c src/strefa/polaczenia.c src/strefa/lacznik.c src/strefa/linia.c src/strefa/virtq.c \
                      src/strefa/udp.c src/wspolne/k1_udp_strefy.c \
                      src/strefa/mmio.c src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C)
 FUZZ_DL_vsock     := 20000

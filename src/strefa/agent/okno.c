@@ -200,7 +200,9 @@ void okno_zdarzenia(const struct pollfd p[2])
     if (nasluch >= 0 && (p[0].revents & POLLIN)) {
         int fd = accept4(nasluch, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
         if (fd >= 0 && klient >= 0) { /* one at a time: this one opens its own window */
-            char g = OKNO_WLASNE;
+            char g = OKNO_WLASNE, b[8];
+            while (recv(fd, b, sizeof b, MSG_DONTWAIT) > 0) /* a socket closed with words unread loses the answer */
+                ;
             send(fd, &g, 1, MSG_NOSIGNAL | MSG_DONTWAIT);
             close(fd);
         } else if (fd >= 0) {

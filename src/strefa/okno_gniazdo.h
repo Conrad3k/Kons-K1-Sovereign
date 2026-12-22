@@ -6,7 +6,9 @@
 #ifndef K1_OKNO_GNIAZDO_H
 #define K1_OKNO_GNIAZDO_H
 
+#ifndef OKNO_GNIAZDO /* a host test has its own */
 #define OKNO_GNIAZDO "/run/k1/okno-plikow"
+#endif
 #define OKNO_OTWORZ 'o'
 #define OKNO_ZAPISZ 'z'
 #define OKNO_SCIEZKA 'p'

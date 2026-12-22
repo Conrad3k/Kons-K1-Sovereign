@@ -180,7 +180,7 @@ static void koniec(void)
         plik_znany(katalog, nazwa);
         odebrane[n_odebranych % ODEBRANYCH].nr = od.nr;
         odebrane[n_odebranych % ODEBRANYCH].nie_ma = 0;
-        snprintf(odebrane[n_odebranych % ODEBRANYCH].nazwa, sizeof odebrane[0].nazwa, "%s", nazwa);
+        memcpy(odebrane[n_odebranych % ODEBRANYCH].nazwa, nazwa, strlen(nazwa) + 1);
         n_odebranych++;
         loguj("plik %u z K1 w „Z K1”%s", od.nr, od.otworz == K1_PS_TRYB_OTWORZ ? " — otwieram"
                                               : od.otworz == K1_PS_TRYB_UPUSC ? " — upuszczony na okno"
