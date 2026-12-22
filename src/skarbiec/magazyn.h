@@ -89,6 +89,8 @@ struct k1_magazyn {
     struct k1_mag_ogniwo ogon[K1_MAG_OGON]; /* ogon[0]: the segment of the spis; ogon[n_ogona - 1]: the head */
     uint64_t od_spisu;          /* blocks written after the spis */
     int32_t ofiara;             /* the segment being compacted, or -1 */
+    int paczka;                 /* between k1_mag_paczka and k1_mag_paczka_koniec: writes do not commit by themselves */
+    int do_zatwierdzenia;       /* records are on the disk that the header does not say yet */
     /* the tables below are cleared on open only for the segments the partition can have */
     uint32_t zywe_odc[K1_MAG_MAKS_ODCINKOW]; /* blocks of live objects in each segment */
     uint64_t gen_odc[K1_MAG_MAKS_ODCINKOW];  /* generation of each segment's records (0: none in use) */
@@ -121,6 +123,13 @@ int k1_mag_zapisz(struct k1_magazyn *m, uint16_t wlasciciel, const char *nazwa, 
 int k1_mag_czytaj(struct k1_magazyn *m, uint16_t wlasciciel, const char *nazwa, void *buf, uint32_t maks,
                   uint32_t *dlugosc);
 int k1_mag_usun(struct k1_magazyn *m, uint16_t wlasciciel, const char *nazwa);
+
+/* 0.26.0 (ADR 0097 pkt 8): the writes and deletions between these two are committed together — one sync and one header
+ * for all of them instead of one each. They are read back at once, but they are kept only once k1_mag_paczka_koniec
+ * says K1_MAG_OK: a power cut before it leaves the vault as some commit in between left it (a new head and compaction
+ * commit what came before them), always a beginning of the batch in its order, never a part of a record. */
+void k1_mag_paczka(struct k1_magazyn *m);
+int k1_mag_paczka_koniec(struct k1_magazyn *m);
 
 /* Sets, changes (`nowe` != NULL) or removes (`nowe` == NULL) the password: only the wrapped key
  * in the header changes. */

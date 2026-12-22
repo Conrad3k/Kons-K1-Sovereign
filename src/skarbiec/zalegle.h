@@ -5,8 +5,9 @@
  *     the first, and gets what is there then);
  *   - everything else waits in the order it was sent;
  *   - while anything waits for a client, skarbiec does not take its requests (main.c): the client is busy, its
- *     requests wait in its channel. So one client's queue holds the replies to one request and what other clients
- *     cause (a change, a file for the picker) — ZAL_MAKS is far more than that. A full queue would be an error (logged).
+ *     requests wait in its channel. So one client's queue holds the replies to one request — or the 16 of one turn,
+ *     when pieces of a session's disk are committed together (0.26.0) — and what other clients cause (a change, a file
+ *     for the picker): fewer than ZAL_MAKS. A full queue would be an error (logged).
  * Tested on the host with a real channel (testy/host/test_skarb_zalegle.c). */
 #ifndef K1_SKARB_ZALEGLE_H
 #define K1_SKARB_ZALEGLE_H

@@ -7,8 +7,7 @@
  * Skarbiec answers in milliseconds to seconds (a USB stick, its compaction), so the requests are done by a thread of
  * their own: the processor thread only wakes it (under mz.zamek, as every device), the disk thread takes the chains
  * under the lock, does them without it and gives them back under it — a slow disk never stops the window or the input.
- * Every chain is checked like blk.c's; a request no honest driver sends (no header, longer than ZADANIE_MAKS) ends the
- * machine. At the end the dirty pieces are saved (main.c: dane_koniec) — the guest synced before, normally. */
+ * Every request is checked by blk_prosba.c; one no honest driver sends ends the machine. At the end the dirty pieces are saved (main.c: dane_koniec) — the guest synced before, normally. */
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -19,6 +18,7 @@
 #include <linux/virtio_blk.h>
 #include <linux/virtio_ids.h>
 
+#include "blk_prosba.h"
 #include "dysk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
@@ -27,15 +27,8 @@
 #include "k1_teraz.h"
 #include "strefa.h"
 
-#define ZADANIE_MAKS (4u << 20) /* bytes of one request */
 #define CZEKAJ_S 30.0           /* one answer of skarbiec, at most (it may be compacting a segment) */
 #define KONIEC_S 20.0           /* saving the dirty pieces at the end, at most */
-
-struct naglowek {
-    uint32_t typ, zarezerwowane;
-    uint64_t sektor;
-};
-_Static_assert(sizeof(struct naglowek) == 16, "virtio-blk: nagłówek prośby");
 
 static struct {
     int jest;                /* the zone remembers: fd 8 and 9 are there */
@@ -49,13 +42,14 @@ static struct {
     int skarb_padl;          /* the channel to skarbiec closed: logged once */
 } dn = { .budzik = -1 };
 
-static uint8_t bufor[ZADANIE_MAKS];
+static uint8_t bufor[BLK_ZADANIE_MAKS];
 static struct vq_lancuch lancuchy[VQ_MAKS];
 
 /* ---- the source of the pieces: skarbiec, and the empty disk ---- */
 
-/* skarbiec's answer to our request of type `typ` for object `id`: 1 = DANE (its memfd in *fd), 0 = WYNIK (*wynik), -1. */
-static int odpowiedz(uint32_t id, int typ, int *fd, int *wynik)
+/* skarbiec's next answer to a request of type `typ`, its object in *id: 1 = DANE (a piece in the memfd *fd),
+ * 0 = WYNIK (*wynik), -1: none in time, or the channel closed. */
+static int odpowiedz(int typ, uint32_t *id, int *fd, int *wynik)
 {
     double koniec = k1_teraz() + CZEKAJ_S;
     if (dn.do_kiedy > 0 && dn.do_kiedy < koniec)
@@ -64,36 +58,40 @@ static int odpowiedz(uint32_t id, int typ, int *fd, int *wynik)
         struct k1_komunikat k;
         struct pollfd p = { FD_SKARB, POLLIN, 0 };
         double zostalo = koniec - k1_teraz();
-        enum k1_odbior_wynik w;
-        if (zostalo <= 0 || (poll(&p, 1, (int)(zostalo * 1000.0) + 1) < 0 && errno != EINTR))
+        enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_SKARB, K1_UID_SKARBIEC, K1_KIER_OD_SKARBCA, &k, fd);
+        if (w == K1_ODB_KONIEC) {
+            if (!dn.skarb_padl++)
+                k1_log(TAG, "dysk strefy: kanał do skarbca zamknięty — zapis i odczyt niemożliwe");
             return -1;
-        while ((w = k1_odbierz_komunikat(FD_SKARB, K1_UID_SKARBIEC, K1_KIER_OD_SKARBCA, &k, fd)) != K1_ODB_PUSTO) {
-            if (w == K1_ODB_KONIEC) {
-                if (!dn.skarb_padl++)
-                    k1_log(TAG, "dysk strefy: kanał do skarbca zamknięty — zapis i odczyt niemożliwe");
-                return -1;
-            }
-            if (w != K1_ODB_JEST || k.obiekt != id) {
-                if (w == K1_ODB_JEST && *fd >= 0)
-                    close(*fd);
-                continue;
-            }
-            if (k.typ == K1_KOM_SKARB_DANE && typ == K1_KOM_SKARB_CZYTAJ)
-                return k.a == (int32_t)DYSK_KAWALEK ? 1 : (close(*fd), -1);
-            if (k.typ == K1_KOM_SKARB_WYNIK && k.a == typ) {
-                *wynik = k.b;
-                return 0;
-            }
         }
+        if (w == K1_ODB_PUSTO &&
+            (zostalo <= 0 || (poll(&p, 1, (int)(zostalo * 1000.0) + 1) < 0 && errno != EINTR)))
+            return -1;
+        if (w != K1_ODB_JEST)
+            continue;
+        *id = k.obiekt;
+        if (k.typ == K1_KOM_SKARB_DANE && typ == K1_KOM_SKARB_CZYTAJ && k.a == (int32_t)DYSK_KAWALEK)
+            return 1;
+        if (*fd >= 0)
+            close(*fd);
+        *wynik = k.typ == K1_KOM_SKARB_WYNIK ? k.b : -1; /* a piece of another size: never its content guessed */
+        if ((k.typ == K1_KOM_SKARB_WYNIK && k.a == typ) || (k.typ == K1_KOM_SKARB_DANE && typ == K1_KOM_SKARB_CZYTAJ))
+            return 0;
     }
 }
 
 static int wczytaj(void *ctx, uint32_t nr, uint8_t *buf)
 {
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SKARB_CZYTAJ, K1_OB_DYSK + nr, 0, 0, 0, 0, 0);
+    uint32_t id = 0;
     int fd = -1, wynik = 0, r;
     (void)ctx;
-    if (k1_kanal_wyslij(FD_SKARB, &k, sizeof k, -1) != 0 || (r = odpowiedz(K1_OB_DYSK + nr, K1_KOM_SKARB_CZYTAJ, &fd, &wynik)) < 0)
+    if (k1_kanal_wyslij(FD_SKARB, &k, sizeof k, -1) != 0)
+        return -1;
+    while ((r = odpowiedz(K1_KOM_SKARB_CZYTAJ, &id, &fd, &wynik)) >= 0 && id != K1_OB_DYSK + nr)
+        if (r == 1) /* an answer we stopped waiting for */
+            close(fd);
+    if (r < 0)
         return -1;
     if (r == 1) {
         r = k1_memfd_czytaj(fd, buf, DYSK_KAWALEK);
@@ -105,75 +103,64 @@ static int wczytaj(void *ctx, uint32_t nr, uint8_t *buf)
     return pread(FD_WZOR, buf, DYSK_KAWALEK, (off_t)nr * DYSK_KAWALEK) == (ssize_t)DYSK_KAWALEK ? 0 : -1;
 }
 
-static int zapisz(void *ctx, uint32_t nr, const uint8_t *buf)
+/* All the pieces go at once (skarbiec commits what waits in our channel together), then their answers in any order. */
+static void zapisz(void *ctx, struct dysk_zapis *z, int n)
 {
-    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SKARB_ZAPISZ, K1_OB_DYSK + nr, (int32_t)DYSK_KAWALEK, 0, 0, 0, 0);
-    int m = k1_memfd_z_danymi("k1-dysk", buf, DYSK_KAWALEK), fd = -1, wynik = -1, r;
+    uint8_t czeka[DYSK_PACZKA] = { 0 };
+    int ile = 0;
     (void)ctx;
-    if (m < 0)
-        return -1;
-    r = k1_kanal_wyslij(FD_SKARB, &k, sizeof k, m);
-    close(m);
-    if (r != 0 || odpowiedz(K1_OB_DYSK + nr, K1_KOM_SKARB_ZAPISZ, &fd, &wynik) != 0)
-        return -1;
-    return wynik == 0 ? 0 : -1;
+    for (int i = 0; i < n; i++) {
+        struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SKARB_ZAPISZ, K1_OB_DYSK + z[i].nr, (int32_t)DYSK_KAWALEK, 0, 0, 0, 0);
+        int m = k1_memfd_z_danymi("k1-dysk", z[i].dane, DYSK_KAWALEK);
+        z[i].wynik = -1;
+        if (m < 0)
+            continue;
+        czeka[i] = k1_kanal_wyslij(FD_SKARB, &k, sizeof k, m) == 0;
+        ile += czeka[i];
+        close(m);
+    }
+    while (ile > 0) {
+        uint32_t id = 0;
+        int fd = -1, wynik = -1;
+        if (odpowiedz(K1_KOM_SKARB_ZAPISZ, &id, &fd, &wynik) != 0)
+            return; /* those without an answer stay dirty */
+        for (int i = 0; i < n; i++)
+            if (czeka[i] && id == K1_OB_DYSK + z[i].nr)
+                czeka[i] = 0, ile--, z[i].wynik = wynik == 0 ? 0 : -1;
+    }
 }
 
 /* ---- the requests ---- */
 
-/* One request: its status; -1 when the machine must end (*powod). */
-static int zadanie(const struct vq_lancuch *l, uint32_t *zapisane, const char **powod)
+static int d_czytaj(void *ctx, const struct vq_lancuch *l, uint64_t sektor, uint64_t dl, const char **powod)
 {
-    struct naglowek h;
-    uint8_t status = VIRTIO_BLK_S_OK;
-    uint64_t dane;
-    if (l->dl_odczyt < sizeof h || l->dl_zapis < 1 || vq_czytaj(l, 0, &h, sizeof h) != sizeof h) {
-        *powod = "dysk strefy: prośba bez nagłówka albo bez miejsca na wynik";
-        return -1;
-    }
-    *zapisane = 1;
-    switch (h.typ) {
-    case VIRTIO_BLK_T_IN:
-        dane = l->dl_zapis - 1;
-        if (dane > ZADANIE_MAKS) {
-            *powod = "dysk strefy: odczyt dłuższy niż limit";
-            return -1;
-        }
-        if (!dn.jest || dysk_czytaj(&dn.d, h.sektor, bufor, dane) != 0)
-            status = VIRTIO_BLK_S_IOERR;
-        else
-            *zapisane = (uint32_t)vq_zapisz(l, 0, bufor, dane) + 1;
-        break;
-    case VIRTIO_BLK_T_OUT:
-        dane = l->dl_odczyt - sizeof h;
-        if (dane > ZADANIE_MAKS) {
-            *powod = "dysk strefy: zapis dłuższy niż limit";
-            return -1;
-        }
-        if (!dn.jest || vq_czytaj(l, sizeof h, bufor, dane) != dane || dysk_pisz(&dn.d, h.sektor, bufor, dane) != 0)
-            status = VIRTIO_BLK_S_IOERR;
-        break;
-    case VIRTIO_BLK_T_FLUSH: /* what the guest wrote so far is in skarbiec before it hears "done" */
-        if (dn.jest && dysk_oproznij(&dn.d) != 0)
-            status = VIRTIO_BLK_S_IOERR;
-        break;
-    case VIRTIO_BLK_T_GET_ID: {
-        static const char id[VIRTIO_BLK_ID_BYTES] = "k1-strefa-dane";
-        uint64_t n = l->dl_zapis - 1 < sizeof id ? l->dl_zapis - 1 : sizeof id;
-        *zapisane = (uint32_t)vq_zapisz(l, 0, id, n) + 1;
-        break;
-    }
-    default:
-        status = VIRTIO_BLK_S_UNSUPP;
-        break;
-    }
-    vq_zapisz(l, l->dl_zapis - 1, &status, 1); /* the status: always the last writable byte (audit V2) */
+    (void)ctx;
+    (void)powod;
+    if (!dn.jest || dysk_czytaj(&dn.d, sektor, bufor, dl) != 0)
+        return BLK_BLAD;
+    vq_zapisz(l, 0, bufor, dl);
     return 0;
+}
+
+static int d_pisz(void *ctx, const struct vq_lancuch *l, uint64_t sektor, uint64_t dl)
+{
+    (void)ctx;
+    if (!dn.jest || vq_czytaj(l, BLK_NAGLOWEK, bufor, dl) != dl)
+        return BLK_BLAD;
+    return dysk_pisz(&dn.d, sektor, bufor, dl) == 0 ? 0 : BLK_BLAD;
+}
+
+static int d_oproznij(void *ctx) /* what the guest wrote so far is in skarbiec before it hears "done" */
+{
+    (void)ctx;
+    return !dn.jest || dysk_oproznij(&dn.d) == 0 ? 0 : BLK_BLAD;
 }
 
 /* The chains the guest made available, done; 0, or -1 when the machine must end. */
 static int obsluz(void)
 {
+    const struct blk_dysk b = { .id = "k1-strefa-dane", .sektory = dn.jest ? dn.d.sektory : 0, .czytaj = d_czytaj,
+                                .pisz = d_pisz, .oproznij = d_oproznij };
     uint32_t zapisane[VQ_MAKS];
     const char *powod = NULL;
     unsigned gen;
@@ -189,7 +176,7 @@ static int obsluz(void)
         return -1;
     }
     for (int i = 0; i < n; i++)
-        if (zadanie(&lancuchy[i], &zapisane[i], &powod) != 0) {
+        if (blk_prosba(&b, &lancuchy[i], &zapisane[i], &powod) != 0) {
             koniec(powod);
             return -1;
         }
@@ -197,7 +184,7 @@ static int obsluz(void)
     if (gen == dn.gen && n > 0) {
         for (int i = 0; i < n; i++)
             vq_oddaj(&dn.u->q[0], dn.u->pamiec, lancuchy[i].glowa, zapisane[i]);
-        mmio_uzyte(dn.u);
+        mmio_uzyte(dn.u, 0);
     }
     zamek_oddaj();
     return n == VQ_MAKS ? 1 : 0; /* a full batch: maybe more waiting */

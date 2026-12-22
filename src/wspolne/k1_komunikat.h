@@ -1010,6 +1010,7 @@ enum { K1_STREFA_TRYB_APLIKACJA = 28 };
 #define K1_STREFA_PAMIEC_MAKS 262144 /* MiB: the largest memory of a zone (0.10.1 step 2, ADR 0044 T5; 0.11.3: 256 GiB,
                                      * was 64 GiB) */
 /* 0.10.0 step 2 (ADR 0043 T9): the zones' connections (STREFA_POLACZ c, STREFA_GNIAZDO a, STREFA_ODMOWA a) */
+#define K1_STREFA_WATKI_OBRAZU 4 /* threads of the VMM that read a zone's images (src/strefa/blk.c; its cage counts them) */
 #define K1_STREFA_POLACZENIA_MAKS 128 /* at once in one zone (the relay in the zone has as many) */
 enum { K1_STREFA_TCP = 0, K1_STREFA_DNS = 1, K1_STREFA_POBRANE = 2 /* 0.10.5: the download zone's bytes to K1 */,
        K1_STREFA_FILMY = 3 /* 0.13.2 step 3: the channel to the zone's film decoder (every type number of k1_komunikat

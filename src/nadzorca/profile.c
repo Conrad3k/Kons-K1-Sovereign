@@ -181,7 +181,8 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
                         .pamiec = (uint64_t)(pamiec_) << 20, .pliki = 32, .rozmiar_pliku = 16u << 20 },
     K1_APLIKACJE(X_APL)
 #undef X_APL
-    /* zones (k1_uslugi.h K1_STREFY): a thread per processor, the watchman's (strefa/stroz.c), the disk's (strefa/dane.c,
+    /* zones (k1_uslugi.h K1_STREFY): a thread per processor, the watchman's (strefa/stroz.c), K1_STREFA_WATKI_OBRAZU that
+     * read the images (strefa/blk.c, 0.26.0), the disk's (strefa/dane.c,
      * 0.10.0 step 5), the notifications' (strefa/powiadomienia.c, 0.11.2: with an eventfd per queue of each device — at
      * most 9 devices × 4 queues, hence 36 more descriptors; 0.20.0, the GPU report G3: + 512 for the dma-bufs and
      * shared memories of fast graphics), the bridge's of fast graphics (strefa/gpu_lacze.c, 0.10.9
@@ -196,7 +197,8 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
 #define X_Z(n, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, ...)                                 \
     [profil_] = { .nazwa = "strefa-" #nr_, .uid = uid_, .wywolania = sc_strefa, .n_wywolan = N(sc_strefa),          \
                   .warunki = wa_strefa, .n_warunkow = N(wa_strefa), .pamiec = ((uint64_t)(pamiec_) + 184u) << 20,     \
-                  .watki = (procesory_) + 6, .pliki = 64 + K1_STREFA_POLACZENIA_MAKS + 8 + 36 + 512,                  \
+                  .watki = (procesory_) + 6 + K1_STREFA_WATKI_OBRAZU,                                                  \
+                  .pliki = 64 + K1_STREFA_POLACZENIA_MAKS + 8 + 36 + 512,                                             \
                   .rozmiar_pliku = (uint64_t)(pamiec_) << 20 },
     K1_STREFY(X_Z)
 #undef X_Z

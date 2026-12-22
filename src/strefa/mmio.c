@@ -68,8 +68,13 @@ int mmio_dziala(const struct mmio_urz *u, int k)
     return (u->status & VIRTIO_CONFIG_S_DRIVER_OK) && k >= 0 && k < u->ops->n_kolejek && u->q[k].gotowa;
 }
 
-void mmio_uzyte(struct mmio_urz *u)
+void mmio_uzyte(struct mmio_urz *u, int k)
 {
+    if (k < 0 || k >= u->ops->n_kolejek || !vq_przerwac(&u->q[k], u->pamiec)) {
+        u->zbedne++;
+        return;
+    }
+    u->przerwania++;
     u->przerwanie |= VIRTIO_MMIO_INT_VRING;
     if (u->przerwij != NULL)
         u->przerwij(u);

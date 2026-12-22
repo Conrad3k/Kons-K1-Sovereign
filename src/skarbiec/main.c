@@ -38,6 +38,7 @@ _Static_assert(K1_MAG_IO == K1_SKARB_IO && K1_MAG_ARG == K1_SKARB_ARG, "K1_SKARB
 #define FD_DYSK 4
 #define MAKS_KLIENTOW K1_SKARB_NARAZ /* the desktop, its applications, the zones (disk + image channel each) */
 #define GODZINA 3600.0
+#define PROSBY_NARAZ 16 /* requests of one client before the others get their turn */
 
 struct klient {
     int fd, wlasciciel, uid;
@@ -47,6 +48,10 @@ struct klient {
 
 static struct klient kl[MAKS_KLIENTOW];
 static uint8_t bufor[K1_SKARB_MAKS];
+static struct {        /* pieces of a session's disk written and not committed yet: their replies wait for the commit */
+    uint32_t obiekt[PROSBY_NARAZ];
+    int n;
+} paczka;
 static int na_usb; /* K1-DANE is on a USB stick (from nadzorca's SKARB_KLIENT) */
 static struct klient *powieksza; /* the client (Ustawienia) waiting for K1-DANE to grow (0.8.1) */
 
@@ -210,6 +215,24 @@ static void czytaj_obiekt(struct klient *k, uint32_t id)
     close(fd);
 }
 
+/* 0.26.0 (ADR 0097 pkt 8): a piece of a session's disk — the VMM sends up to PROSBY_NARAZ of them at once
+ * (src/strefa/dysk.c), one commit keeps them all. */
+static int do_paczki(const struct klient *k, const struct k1_komunikat *m)
+{
+    return m->typ == K1_KOM_SKARB_ZAPISZ && !k->obraz && k1_profil_strefy(k->wlasciciel) && m->obiekt >= K1_OB_DYSK;
+}
+
+/* The pieces written so far are kept, and the client hears it (or that they are not). */
+static void zatwierdz_paczke(struct klient *k)
+{
+    int r = ob_paczka_koniec(), n = paczka.n;
+    paczka.n = 0;
+    if (r != K1_MAG_OK)
+        k1_log(TAG, "zapis %d kawałków dysku sesji (właściciel %d): %s", n, k->wlasciciel, k1_mag_opis(r));
+    for (int i = 0; i < n; i++)
+        odpowiedz(k, (int)paczka.obiekt[i], K1_KOM_SKARB_ZAPISZ, r);
+}
+
 static void zapisz_obiekt(struct klient *k, const struct k1_komunikat *m, int fd)
 {
     char n[K1_MAG_NAZWA];
@@ -226,7 +249,10 @@ static void zapisz_obiekt(struct klient *k, const struct k1_komunikat *m, int fd
     else if (m->obiekt < K1_OB_DYSK) /* the pieces of a zone's disk and image: too many to log each */
         k1_log(TAG, "zapisano obiekt %u właściciela %d (%d B, %s)", m->obiekt, k->wlasciciel, (int)m->a,
                trwaly ? "na dysku" : "w pamięci");
-    odpowiedz(k, (int)m->obiekt, m->typ, r);
+    if (r == K1_MAG_OK && do_paczki(k, m))
+        paczka.obiekt[paczka.n++] = m->obiekt; /* "saved" only once it is committed (zatwierdz_paczke) */
+    else
+        odpowiedz(k, (int)m->obiekt, m->typ, r);
 }
 
 /* One checked message of a client (its attached descriptor, if any, is closed here). */
@@ -293,32 +319,48 @@ static void wykonaj(struct klient *k, const struct k1_komunikat *m, int fd)
         close(fd);
 }
 
-/* Up to 16 requests of a client — none while replies wait for it (it is busy: its requests wait in its channel). */
+/* The next request of a client; 0 when there is none (or its channel closed). */
+static int jedna_prosba(struct klient *k)
+{
+    struct k1_odebrane o;
+    struct k1_komunikat m;
+    enum k1_kanal_wynik w = k1_kanal_odbierz(k->fd, &o);
+    double t0 = k1_teraz();
+    if (w == K1_KANAL_PUSTO)
+        return 0;
+    if (w != K1_KANAL_KOMUNIKAT) {
+        zatwierdz_paczke(k);
+        zamknij_klienta(k);
+        return 0;
+    }
+    if (o.obciete || !o.ma_nadawce || (int)o.uid != k->uid ||
+        k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_DO_SKARBCA, &m) != 0 ||
+        (o.fd >= 0) != k1_komunikat_z_deskryptorem(m.typ, K1_KIER_DO_SKARBCA)) {
+        if (o.fd >= 0)
+            close(o.fd);
+        k1_log(TAG, "odrzucono komunikat od klienta (właściciel %d, nadawca uid %d)", k->wlasciciel,
+               o.ma_nadawce ? (int)o.uid : -1);
+        return 1;
+    }
+    if (do_paczki(k, &m))
+        ob_paczka();
+    else
+        zatwierdz_paczke(k);
+    wykonaj(k, &m, o.fd);
+    przerwa_trwala(k1_teraz() - t0);
+    return 1;
+}
+
+/* Up to PROSBY_NARAZ requests of a client — none while replies wait for it (it is busy: its requests wait in its
+ * channel); the pieces of a session's disk among them are committed at the end. */
 static void obsluz_klienta(struct klient *k)
 {
-    for (int n = 0; n < 16 && k->fd >= 0 && k->zal.n == 0; n++) {
-        struct k1_odebrane o;
-        struct k1_komunikat m;
-        enum k1_kanal_wynik w = k1_kanal_odbierz(k->fd, &o);
-        if (w == K1_KANAL_PUSTO)
-            return;
-        if (w != K1_KANAL_KOMUNIKAT) {
-            zamknij_klienta(k);
-            return;
-        }
-        if (o.obciete || !o.ma_nadawce || (int)o.uid != k->uid ||
-            k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_DO_SKARBCA, &m) != 0 ||
-            (o.fd >= 0) != k1_komunikat_z_deskryptorem(m.typ, K1_KIER_DO_SKARBCA)) {
-            if (o.fd >= 0)
-                close(o.fd);
-            k1_log(TAG, "odrzucono komunikat od klienta (właściciel %d, nadawca uid %d)", k->wlasciciel,
-                   o.ma_nadawce ? (int)o.uid : -1);
-            continue;
-        }
-        double t0 = k1_teraz();
-        wykonaj(k, &m, o.fd);
-        przerwa_trwala(k1_teraz() - t0);
-    }
+    double t0;
+    for (int n = 0; n < PROSBY_NARAZ && k->fd >= 0 && k->zal.n == 0 && jedna_prosba(k); n++)
+        ;
+    t0 = k1_teraz();
+    zatwierdz_paczke(k);
+    przerwa_trwala(k1_teraz() - t0);
 }
 
 int main(void)

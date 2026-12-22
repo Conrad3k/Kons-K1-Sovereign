@@ -1,6 +1,7 @@
 /* Host unit tests for format 2 of the Blob Vault (0.8.2, ADR 0036; src/skarbiec/odcinki.c, spis.c): segments, the
  * spis and the tail, compaction one segment at a time, a power cut after every write (also a torn header), changed
- * bytes, an old segment put back after it was used again. A full vault, compaction in steps, growing and 70 000 objects:
+ * bytes, an old segment put back after it was used again, writes committed together (0.26.0) with a power cut anywhere in
+ * them and any part of what was not synced lost. A full vault, compaction in steps, growing and 70 000 objects:
  * test_odcinki_pelny.c (split in 0.10.2 — the size limit). */
 #include <stdio.h>
 #include <stdlib.h>
@@ -366,6 +367,127 @@ static void test_przerwy_pradu(struct k1_mag_dysk *d)
     EXPECT(zle == 0 && przerwy > 250);
 }
 
+/* ---- writes committed together (0.26.0, ADR 0097 pkt 8) ---- */
+
+#define PACZKI_OPERACJE 160
+#define PACZKI_BLOKI 260 /* 4 segments of 64 blocks: many new heads and compactions in the middle of a batch */
+
+static uint8_t trwale[PACZKI_BLOKI * K1_MAG_BLOK]; /* what a power cut leaves for sure: the disk at the last sync */
+static uint8_t niepewny[PACZKI_BLOKI];             /* blocks written after it: there or not */
+static unsigned long synchronizacje;
+static int historia[PACZKI_OPERACJE + 1][OBIEKTY]; /* the versions after every operation */
+
+static int paczki_zapisz(struct k1_mag_dysk *d, uint64_t blok, const void *buf, uint32_t bloki)
+{
+    if (ram_zapisz(d, blok, buf, bloki) != 0)
+        return -1;
+    memset(niepewny + blok, 1, bloki);
+    return 0;
+}
+
+static int paczki_sync(struct k1_mag_dysk *d)
+{
+    (void)d;
+    synchronizacje++;
+    for (size_t b = 0; b < PACZKI_BLOKI; b++)
+        if (niepewny[b])
+            memcpy(trwale + b * K1_MAG_BLOK, ram + b * K1_MAG_BLOK, K1_MAG_BLOK), niepewny[b] = 0;
+    return 0;
+}
+
+/* The state that opens is the one after operation `p`. */
+static int stan_po(int p)
+{
+    memcpy(wersja, historia[p], sizeof wersja);
+    return wszystko_zgodne(&m, 6000, -1, 0);
+}
+
+/* Batches of 1..7 operations until write `k` fails, then the cut; 1: cut, 0: the run ended without one, -1: wrong. */
+static int przebieg_paczek(struct k1_mag_dysk *d, const uint8_t *pusty, int k, unsigned ziarno)
+{
+    int j = 0, pewne = 0, io = 0, znaleziony = 0;
+    memcpy(ram, pusty, sizeof trwale);
+    memcpy(trwale, pusty, sizeof trwale);
+    memset(niepewny, 0, sizeof niepewny);
+    memset(wersja, 0xff, sizeof wersja);
+    memcpy(historia[0], wersja, sizeof wersja);
+    if (k1_mag_otworz(&m, d, NULL) != K1_MAG_OK)
+        return -1;
+    awaria_po = k;
+    while (j < PACZKI_OPERACJE && !io) {
+        int n = 1 + rand_r(&ziarno) % 7, r;
+        k1_mag_paczka(&m);
+        while (n-- > 0 && j < PACZKI_OPERACJE && !io) {
+            int id;
+            j++;
+            r = operacja(&m, j, 6000, &id);
+            if (r != K1_MAG_OK && r != K1_MAG_PELNY && r != K1_MAG_IO)
+                return -1;
+            io = r == K1_MAG_IO;
+            model_po(j, id, io ? K1_MAG_OK : r);
+            memcpy(historia[j], wersja, sizeof wersja);
+            if (!io && !zgodny(&m, id, wersja[id], 6000)) /* read back before the commit */
+                return -1;
+        }
+        if (k1_mag_paczka_koniec(&m) != K1_MAG_OK)
+            io = 1;
+        else if (!io)
+            pewne = j; /* skarbiec said "saved" */
+    }
+    awaria_po = -1;
+    k1_mag_zamknij(&m);
+    for (size_t b = 0; b < PACZKI_BLOKI; b++) /* any part of what was written after the last sync is gone */
+        if (niepewny[b] && rand_r(&ziarno) % 2)
+            memcpy(ram + b * K1_MAG_BLOK, trwale + b * K1_MAG_BLOK, K1_MAG_BLOK);
+    if (k1_mag_otworz(&m, d, NULL) != K1_MAG_OK)
+        return -1;
+    for (int p = pewne; p <= j && !znaleziony; p++) /* a beginning of the operations, nothing "saved" missing */
+        znaleziony = stan_po(p);
+    k1_mag_zamknij(&m);
+    return znaleziony ? io : -1;
+}
+
+static void test_paczki(struct k1_mag_dysk *d)
+{
+    static uint8_t pusty[PACZKI_BLOKI * K1_MAG_BLOK];
+    unsigned long pojedynczo;
+    int zle = 0, przerwy = 0, w = 1;
+    dysk(d, PACZKI_BLOKI);
+    d->zapisz = paczki_zapisz;
+    d->synchronizuj = paczki_sync;
+    EXPECT(k1_mag_utworz(&m, d, NULL, 64) == K1_MAG_OK);
+    k1_mag_zamknij(&m);
+    memcpy(pusty, ram, sizeof pusty);
+    EXPECT(przebieg_paczek(d, pusty, -1, 1) == 0);
+    for (int k = 0; w == 1; k++)
+        for (unsigned z = 0; z < 3; z++) { /* the same cut with other blocks lost */
+            w = przebieg_paczek(d, pusty, k, 1000u * z + (unsigned)k);
+            if (w < 0)
+                fprintf(stderr, "test_odcinki: paczki, przerwa po %d zapisach (%u): błąd\n", k, z);
+            zle += w < 0;
+            przerwy += w == 1;
+            w = w < 0 ? 1 : w;
+        }
+    printf("test_odcinki: paczki zapisów — %d przerw prądu, każda: stan po którejś operacji, nic potwierdzonego nie zginęło\n",
+           przerwy);
+    EXPECT(zle == 0 && przerwy > 500);
+    /* one commit for a batch: 16 writes, two syncs (the records, the header) instead of 32 */
+    dysk(d, 4096);
+    d->synchronizuj = paczki_sync;
+    EXPECT(k1_mag_utworz(&m, d, NULL, 64) == K1_MAG_OK);
+    synchronizacje = 0;
+    for (int i = 0; i < 16; i++)
+        EXPECT(k1_mag_zapisz(&m, 7, "o1", dane, 4000) == K1_MAG_OK);
+    pojedynczo = synchronizacje;
+    synchronizacje = 0;
+    k1_mag_paczka(&m);
+    for (int i = 0; i < 16; i++)
+        EXPECT(k1_mag_zapisz(&m, 7, "o1", dane, 4000) == K1_MAG_OK);
+    EXPECT(synchronizacje == 0 && k1_mag_paczka_koniec(&m) == K1_MAG_OK && synchronizacje * 16 == pojedynczo);
+    EXPECT(k1_mag_paczka_koniec(&m) == K1_MAG_OK && synchronizacje * 16 == pojedynczo); /* nothing new: no commit */
+    k1_mag_zamknij(&m);
+}
+
 int main(void)
 {
     struct k1_mag_dysk d;
@@ -374,6 +496,7 @@ int main(void)
     test_zmiany(&d);
     test_stary_odcinek(&d);
     test_przerwy_pradu(&d);
+    test_paczki(&d);
     free(ram);
     return K1_TEST_KONIEC("test_odcinki");
 }

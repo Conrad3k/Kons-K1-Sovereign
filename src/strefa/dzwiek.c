@@ -214,7 +214,7 @@ static int wyjscie(struct mmio_urz *u, const char **powod)
         d.trzymany = 0;
     }
     if (bylo)
-        mmio_uzyte(u);
+        mmio_uzyte(u, Q_WYJSCIE);
     return 0;
 }
 
@@ -234,7 +234,7 @@ static int zwolnij(struct mmio_urz *u, const char **powod)
             oddaj(u, &d.l, VIRTIO_SND_S_OK);
         d.trzymany = 0;
     }
-    mmio_uzyte(u);
+    mmio_uzyte(u, Q_WYJSCIE);
     return 0;
 }
 
@@ -279,7 +279,7 @@ static int sterowanie(struct mmio_urz *u, const char **powod)
             return -1;
     }
     if (bylo)
-        mmio_uzyte(u);
+        mmio_uzyte(u, Q_STEROWANIE);
     return w < 0 ? -1 : 0;
 }
 

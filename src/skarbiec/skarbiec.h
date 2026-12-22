@@ -36,6 +36,9 @@ int ob_tryb(void);      /* K1_SKARB_TRWALY / _RAM / _ZABLOKOWANY */
 int ob_czytaj(int wl, const char *nazwa, void *buf, uint32_t maks, uint32_t *dl);
 int ob_zapisz(int wl, const char *nazwa, const void *dane, uint32_t dl);
 int ob_usun(int wl, const char *nazwa);
+/* Writes kept together (k1_mag_paczka; without a vault: nothing to do). ob_paczka_koniec: whether they are kept. */
+void ob_paczka(void);
+int ob_paczka_koniec(void);
 /* Calls `f` for the name of every object of owner `wl` (the names are copied first: `f` may delete). */
 void ob_kazdy(int wl, void (*f)(const char *nazwa, void *ctx), void *ctx);
 /* Bytes of the objects of owner `wl` (their data); *ile grows by their number. */

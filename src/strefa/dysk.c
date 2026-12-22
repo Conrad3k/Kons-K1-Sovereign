@@ -29,34 +29,57 @@ void dysk_koniec(struct dysk *d)
     }
 }
 
-static int zapisz(struct dysk *d, struct dysk_miejsce *m)
+/* `n` dirty pieces saved together: 0, or -1 (those that failed stay dirty). */
+static int zapisz(struct dysk *d, struct dysk_miejsce *const *m, int n)
 {
-    if (d->z.zapisz(d->z.ctx, m->nr, m->dane) != 0) {
-        d->bledy++;
-        return -1;
+    struct dysk_zapis z[DYSK_PACZKA];
+    int wynik = 0;
+    for (int i = 0; i < n; i++)
+        z[i] = (struct dysk_zapis){ m[i]->nr, m[i]->dane, -1 };
+    d->z.zapisz(d->z.ctx, z, n);
+    for (int i = 0; i < n; i++) {
+        if (z[i].wynik != 0) {
+            d->bledy++;
+            wynik = -1;
+            continue;
+        }
+        m[i]->brudne = 0;
+        d->zapisane++;
     }
-    m->brudne = 0;
-    d->zapisane++;
-    return 0;
+    return wynik;
 }
 
-/* The place to take for a piece: an empty one, else the oldest clean one, else the oldest dirty one saved first;
- * NULL when none can be freed (the saves failed). */
+/* The oldest clean place, or NULL. */
+static struct dysk_miejsce *najstarsze_czyste(struct dysk *d)
+{
+    struct dysk_miejsce *czyste = NULL;
+    for (int i = 0; i < DYSK_PAMIEC; i++)
+        if (!d->m[i].brudne && (czyste == NULL || d->m[i].uzyte < czyste->uzyte))
+            czyste = &d->m[i];
+    return czyste;
+}
+
+/* The place to take for a piece: an empty one, else the oldest clean one; when all are dirty, the DYSK_PACZKA oldest
+ * are saved first (the next pieces find a clean place). NULL when none can be freed (the saves failed). */
 static struct dysk_miejsce *wolne(struct dysk *d)
 {
-    struct dysk_miejsce *czyste = NULL, *brudne = NULL;
-    for (int i = 0; i < DYSK_PAMIEC; i++) {
-        struct dysk_miejsce *m = &d->m[i];
-        if (!m->zajete)
-            return m;
-        if (!m->brudne && (czyste == NULL || m->uzyte < czyste->uzyte))
-            czyste = m;
-        if (m->brudne && (brudne == NULL || m->uzyte < brudne->uzyte))
-            brudne = m;
-    }
-    if (czyste != NULL)
+    struct dysk_miejsce *czyste, *brudne[DYSK_PACZKA];
+    uint64_t ostatnie = 0;
+    int n;
+    for (int i = 0; i < DYSK_PAMIEC; i++)
+        if (!d->m[i].zajete)
+            return &d->m[i];
+    if ((czyste = najstarsze_czyste(d)) != NULL)
         return czyste;
-    return zapisz(d, brudne) == 0 ? brudne : NULL;
+    for (n = 0; n < DYSK_PACZKA; n++) { /* every place is dirty here, each used at another time */
+        brudne[n] = NULL;
+        for (int i = 0; i < DYSK_PAMIEC; i++)
+            if (d->m[i].uzyte > ostatnie && (brudne[n] == NULL || d->m[i].uzyte < brudne[n]->uzyte))
+                brudne[n] = &d->m[i];
+        ostatnie = brudne[n]->uzyte;
+    }
+    zapisz(d, brudne, n);
+    return najstarsze_czyste(d);
 }
 
 /* Piece `nr` in the cache; `caly`: it will be written whole, its old content is not needed. NULL: an error. */
@@ -131,19 +154,23 @@ int dysk_pisz(struct dysk *d, uint64_t sektor, const void *src, uint64_t dl)
 
 int dysk_oproznij(struct dysk *d)
 {
-    int wynik = 0;
+    struct dysk_miejsce *paczka[DYSK_PACZKA], *nast;
+    int wynik = 0, n = 0;
     int64_t ostatni = -1;
-    for (;;) { /* in the order of the pieces' numbers (the log, the journal: near ones together); each once */
-        struct dysk_miejsce *nast = NULL;
+    do { /* in the order of the pieces' numbers (the log, the journal: near ones together); each once */
+        nast = NULL;
         for (int i = 0; i < DYSK_PAMIEC; i++)
             if (d->m[i].zajete && d->m[i].brudne && (int64_t)d->m[i].nr > ostatni && (nast == NULL || d->m[i].nr < nast->nr))
                 nast = &d->m[i];
-        if (nast == NULL)
-            return wynik;
-        ostatni = nast->nr;
-        if (zapisz(d, nast) != 0)
-            wynik = -1; /* it stays dirty */
-    }
+        if (nast != NULL)
+            ostatni = nast->nr, paczka[n++] = nast;
+        if (n == DYSK_PACZKA || (nast == NULL && n > 0)) {
+            if (zapisz(d, paczka, n) != 0)
+                wynik = -1; /* those stay dirty */
+            n = 0;
+        }
+    } while (nast != NULL);
+    return wynik;
 }
 
 int dysk_brudne(const struct dysk *d)

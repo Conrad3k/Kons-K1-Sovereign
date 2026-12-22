@@ -16,7 +16,8 @@
  * it comes from skarbiec, before the guest gets any of it; a wrong block (or a piece skarbiec no longer has) ends the
  * machine with K1_STREFA_KONIEC_OBRAZ — nadzorca then deletes the image (sklep.c). A locked or failing vault is not a
  * wrong image: the guest gets an I/O error, the image stays.
- * Skarbiec answers in milliseconds to seconds, so the requests are done by a thread of their own, as dane.c's. */
+ * Skarbiec answers in milliseconds to seconds, so the requests (blk_prosba.c) are done by a thread of their own, as
+ * dane.c's. */
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -27,6 +28,7 @@
 
 #include <linux/virtio_blk.h>
 
+#include "blk_prosba.h"
 #include "drzewo.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
@@ -36,15 +38,9 @@
 #include "k1_teraz.h"
 #include "strefa.h"
 
-#define SEKTOR 512u
-#define ZADANIE_MAKS (4u << 20)
+#define SEKTOR BLK_SEKTOR
 #define CZEKAJ_S 30.0
 #define PAMIEC 4 /* pieces in memory (4 MiB; the guest keeps what it read in its own cache) */
-
-struct naglowek {
-    uint32_t typ, zarezerwowane;
-    uint64_t sektor;
-};
 
 static struct {
     struct k1_obraz_strefy linia;
@@ -66,7 +62,7 @@ static struct {
     unsigned long wczytane, bledy;
 } ws = { .budzik = -1 };
 
-static uint8_t bufor[ZADANIE_MAKS];
+static uint8_t bufor[K1_OBRAZ_KAWALEK]; /* a piece of the tree (the start) */
 static struct vq_lancuch lancuchy[VQ_MAKS];
 
 int warstwa_skarb(void)
@@ -114,13 +110,6 @@ static int czytaj_obiekt(uint32_t id, uint8_t *buf, uint32_t dl)
             return r;
         }
     }
-}
-
-/* The image cannot be used: the machine ends, nadzorca deletes it. */
-static void obraz_zly(const char *powod)
-{
-    mz.obraz_zly = 1;
-    koniec(powod);
 }
 
 int warstwa_skarb_start(void)
@@ -212,78 +201,36 @@ static const uint8_t *kawalek(uint32_t nr, int *zly)
     return ws.m[wolne].dane;
 }
 
-/* `dl` bytes from byte `od` of the layer's data: 0, -1 (an I/O error), -2 (the image is wrong). */
-static int czytaj(uint8_t *p, uint64_t od, uint64_t dl)
+/* `dl` bytes from sector `sektor` of the layer's data into the chain. */
+static int czytaj(void *ctx, const struct vq_lancuch *l, uint64_t sektor, uint64_t dl, const char **powod)
 {
-    while (dl > 0) {
-        uint32_t nr = (uint32_t)(od / K1_OBRAZ_KAWALEK), w = (uint32_t)(od % K1_OBRAZ_KAWALEK);
-        uint64_t ile = K1_OBRAZ_KAWALEK - w < dl ? K1_OBRAZ_KAWALEK - w : dl;
+    uint64_t od = sektor * SEKTOR, zrobione = 0;
+    (void)ctx;
+    while (zrobione < dl) {
+        uint32_t nr = (uint32_t)((od + zrobione) / K1_OBRAZ_KAWALEK), w = (uint32_t)((od + zrobione) % K1_OBRAZ_KAWALEK);
+        uint64_t ile = K1_OBRAZ_KAWALEK - w < dl - zrobione ? K1_OBRAZ_KAWALEK - w : dl - zrobione;
         int zly = 0;
         const uint8_t *k = kawalek(nr, &zly);
-        if (k == NULL)
-            return zly ? -2 : -1;
-        memcpy(p, k + w, (size_t)ile);
-        p += ile, od += ile, dl -= ile;
-    }
-    return 0;
-}
-
-/* One request: its status; -1 when the machine must end (*powod). */
-static int zadanie(const struct vq_lancuch *l, uint32_t *zapisane, const char **powod)
-{
-    struct naglowek h;
-    uint8_t status = VIRTIO_BLK_S_OK;
-    uint64_t dane, sektory = mz.warstwa_sektory;
-    if (l->dl_odczyt < sizeof h || l->dl_zapis < 1 || vq_czytaj(l, 0, &h, sizeof h) != sizeof h) {
-        *powod = "warstwa: prośba bez nagłówka albo bez miejsca na wynik";
-        return -1;
-    }
-    dane = l->dl_zapis - 1;
-    *zapisane = 1;
-    switch (h.typ) {
-    case VIRTIO_BLK_T_IN: {
-        int r;
-        if (dane > ZADANIE_MAKS) {
-            *powod = "warstwa: odczyt dłuższy niż limit";
-            return -1;
-        }
-        if (dane % SEKTOR != 0 || h.sektor > sektory || dane / SEKTOR > sektory - h.sektor) {
-            status = VIRTIO_BLK_S_IOERR;
-            break;
-        }
-        r = czytaj(bufor, h.sektor * SEKTOR, dane);
-        if (r == -2) {
+        if (k == NULL && zly) {
+            k1_log(TAG, "warstwa ze skarbca: blok obrazu niezgodny z drzewem — obraz do usunięcia");
+            mz.obraz_zly = 1; /* nadzorca deletes the image */
             *powod = "obraz aplikacji w skarbcu niezgodny z drzewem skrótów";
-            return -2;
+            return BLK_KONIEC;
         }
-        if (r != 0)
-            status = VIRTIO_BLK_S_IOERR, ws.bledy++;
-        else
-            *zapisane = (uint32_t)vq_zapisz(l, 0, bufor, dane) + 1;
-        break;
+        if (k == NULL) {
+            ws.bledy++;
+            return BLK_BLAD;
+        }
+        vq_zapisz(l, zrobione, k + w, ile);
+        zrobione += ile;
     }
-    case VIRTIO_BLK_T_OUT:
-        *powod = "warstwa: zapis do obrazu tylko do odczytu";
-        return -1;
-    case VIRTIO_BLK_T_FLUSH:
-        break;
-    case VIRTIO_BLK_T_GET_ID: {
-        static const char id[VIRTIO_BLK_ID_BYTES] = "k1-strefa-warstwa";
-        uint64_t n = dane < sizeof id ? dane : sizeof id;
-        *zapisane = (uint32_t)vq_zapisz(l, 0, id, n) + 1;
-        break;
-    }
-    default:
-        status = VIRTIO_BLK_S_UNSUPP;
-        break;
-    }
-    vq_zapisz(l, l->dl_zapis - 1, &status, 1); /* the status: always the last writable byte (audit V2) */
     return 0;
 }
 
 /* The chains the guest made available, done; 1: a full batch (maybe more), 0, or -1 when the machine ends. */
 static int obsluz(void)
 {
+    const struct blk_dysk b = { .id = "k1-strefa-warstwa", .sektory = mz.warstwa_sektory, .czytaj = czytaj };
     uint32_t zapisane[VQ_MAKS];
     const char *powod = NULL;
     unsigned gen;
@@ -297,23 +244,16 @@ static int obsluz(void)
         koniec(powod);
         return -1;
     }
-    for (int i = 0; i < n; i++) {
-        int r = zadanie(&lancuchy[i], &zapisane[i], &powod);
-        if (r == -2) {
-            k1_log(TAG, "warstwa ze skarbca: blok obrazu niezgodny z drzewem — obraz do usunięcia");
-            obraz_zly(powod);
-            return -1;
-        }
-        if (r != 0) {
+    for (int i = 0; i < n; i++)
+        if (blk_prosba(&b, &lancuchy[i], &zapisane[i], &powod) != 0) {
             koniec(powod);
             return -1;
         }
-    }
     zamek_wez("warstwa ze skarbca: wynik");
     if (gen == ws.gen && n > 0) {
         for (int i = 0; i < n; i++)
             vq_oddaj(&ws.u->q[0], ws.u->pamiec, lancuchy[i].glowa, zapisane[i]);
-        mmio_uzyte(ws.u);
+        mmio_uzyte(ws.u, 0);
     }
     zamek_oddaj();
     return n == VQ_MAKS ? 1 : 0;

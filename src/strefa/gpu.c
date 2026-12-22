@@ -335,7 +335,7 @@ static int powiadom(struct mmio_urz *u, int k, const char **powod)
         vq_oddaj(&u->q[k], u->pamiec, l.glowa, (uint32_t)dl);
     }
     if (bylo)
-        mmio_uzyte(u);
+        mmio_uzyte(u, k);
     return w;
 }
 

@@ -152,7 +152,7 @@ static int zdarzenie(struct wejscie *w, uint16_t typ, uint16_t kod, int32_t wart
 static void synchronizuj(struct wejscie *w)
 {
     zdarzenie(w, EV_SYN, SYN_REPORT, 0);
-    mmio_uzyte(&mz.urz[w->klawiatura ? URZ_KLAWIATURA : URZ_MYSZ]);
+    mmio_uzyte(&mz.urz[w->klawiatura ? URZ_KLAWIATURA : URZ_MYSZ], 0);
 }
 
 /* Key `nr` (the keyboard: its Linux code; the pointer: 1..3 = BTN_LEFT, BTN_RIGHT, BTN_MIDDLE) up or down. */
@@ -261,7 +261,7 @@ static int powiadom(struct mmio_urz *u, int k, const char **powod)
         bylo = 1;
     }
     if (bylo)
-        mmio_uzyte(u);
+        mmio_uzyte(u, k);
     return w;
 }
 
