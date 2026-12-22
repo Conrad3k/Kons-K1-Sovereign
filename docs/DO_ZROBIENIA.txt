@@ -15,11 +15,11 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.28.0 BETA: dwa języki, ekran powitalny, Instalator (docs/PLAN-0.28.0.txt)
--------------------------------------------------------------------------------------
-    [~] 0.28.0 BETA [w toku: Claude, gałąź claude/great-mendel-ghq61l] (2026-12-22, prośba właściciela, ADR 0100–0103):
-        angielski obok polskiego, ekran powitalny przy starcie z pendrive'a (#114), ocena dysków w Instalatorze, Firefox
-        i Sklep w języku systemu, Firefox w motywie K1, README po angielsku
+1. TERAZ — 0.28.0 BETA: dwa języki, ekran powitalny, Instalator
+--------------------------------------------------------------
+    [x] 0.28.0 BETA (2026-12-22, prośba właściciela, ADR 0100–0103, PR #137). Plan zamknięty — w historii git; co weszło —
+        CHANGELOG.md.
+    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej
     [x] 0.27.1 (2026-12-22, przeniesienie 0.27.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.27.0 BETA (2026-12-22, prośba właściciela, ADR 0099, PR #134). Plan zamknięty — w historii git; co weszło —
         CHANGELOG.md.
@@ -110,6 +110,10 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
         sesji; Discord (Chromium) i okna GTK Firefoksa w skali K1 — wp_fractional_scale_v1 i wp_viewporter
         w kompozytorze strefy — po 0.21.0 (plan 0.21.0, „Później”); czcionki w jednym pliku rdzenia dawanym przez
         nadzorcę (deskryptor), gdy rozmiar obrazu zacznie przeszkadzać; większy kursor osobno od skali (dostępność)
+  Języki i Instalator (z planu 0.28.0):
+    [ ] angielskie opisy nowych wersji z sieci (dziś ogłoszenie ma tylko polski; nowy format — ADR 0090 Z1); trzeci język; układ
+        klawiatury do wyboru
+    [ ] dysk, który urósł po sklonowaniu (naprawa kopii tablicy partycji); postęp instalacji w procentach dla każdego kroku
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)
