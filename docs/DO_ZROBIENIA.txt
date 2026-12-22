@@ -15,10 +15,11 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.27.0 BETA: wydajność stref, szybkiej grafiki, skarbca i jądra (docs/PLAN-0.27.0.txt)
--------------------------------------------------------------------------------------------------
-    [ ] 0.27.0 BETA (prośba właściciela 2026-12-22, ADR 0099) [w toku: Claude, gałąź claude/practical-brown-i1grnv]
-        Kroki — w planie.
+1. TERAZ — 0.27.0 BETA: wydajność stref, szybkiej grafiki, skarbca i jądra
+--------------------------------------------------------------------------
+    [x] 0.27.0 BETA (2026-12-22, prośba właściciela, ADR 0099, PR #134). Plan zamknięty — w historii git; co weszło —
+        CHANGELOG.md.
+    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej
     [x] 0.26.1 (2026-12-22, przeniesienie 0.26.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.26.0 BETA (2026-12-22, prośby właściciela, ADR 0097 i 0098, PR #131). Plan zamknięty — w historii git; co
         weszło — CHANGELOG.md.
