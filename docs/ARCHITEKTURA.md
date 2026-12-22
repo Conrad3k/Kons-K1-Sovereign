@@ -222,37 +222,26 @@ Głównej go nie opisuje (to, co przeszło do Głównej, opisuje wpis zbiorczy p
 ## Najważniejsze mechanizmy
 Szczegóły dróg, które przecinają wiele części systemu (skrót: `AGENTS.md` §2; pełne opisy: `docs/komponenty/` i ADR).
 
-### Testy QEMU, obraz przeglądarki i aplikacje ze Sklepu
-Testy QEMU startują też `bzImage` + `initramfs.cpio` (tylko `test-m1`). Obraz przeglądarki (ADR 0050) nie
-jest w rdzeniu: leży w miejscu A/B zaraz za k1.efi (na końcu obrazu miejsca, manifest go obejmuje), w rdzeniu tylko jego
-skrót; nadzorca zakłada dm-verity i daje go VMM-owi (fd 6). To dwa obrazy: **obraz bazowy**
-(`strefy/baza.txt` + nasze programy; fd 6, `/dev/vda`) i **warstwa aplikacji** (`strefy/przegladarka.txt`; fd 11,
-`k1-strefa-warstwa`), które `gosc` (`gosc/warstwa.c`) składa overlayfs-em; kolumny `baza` i `zgody` (`K1_ZGODY`: internet,
-hosty, głośniki, mikrofon) w wierszu `K1_STREFY`; obrazy czytane z pominięciem pamięci podręcznej K1 (loop
-`LO_FLAGS_DIRECT_IO`, VMM `O_DIRECT`).
-**Aplikacja ze Sklepu** (ADR 0064, 0066, `docs/komponenty/sklep.md`): wiersz `K1_STREFY` z kolumną `zrodlo` = `SKLEP`
-(Discord; w obrazie testowym też aplikacja próbna, strefa 6); jej warstwa w skarbcu (kawałki `k1_ob_obrazu(m, i)` w dwóch
-**miejscach obrazu** i linia obrazu; pisze tylko kanał obrazu nadzorcy — `sklep.c`, `sklep_obrazy.c`, `sklep_spis.c`, strefą
-pobierania); VMM dostaje fd 11 = kanał do skarbca, fd 12 = linię obrazu od K1 i sprawdza drzewo dm-verity sam (`drzewo.c`,
-`warstwa_skarb.c`); zły blok → kod 9, nadzorca usuwa obraz. **Wersja aplikacji** (ADR 0094, od 0.25.0): każda aplikacja ze
-Sklepu ma własną wersję w `strefy/sklep.txt` (`scripts/wersje-aplikacji.py`; tabela pakietów nie zmieni się bez nowej
-wersji), niezależną od wersji K1. **Katalog Sklepu** (`k1_sklep.h`, format 2: na wpis wersja aplikacji, najstarsza wersja
-K1, zgodność bazy i linia obrazu; obecna zgodność + dwie wcześniejsze; podpis jak ogłoszenie, 7 dni) leży z obrazami
-(`k1-sklep-<obraz>-<16 cyfr skrótu>.img`) w stałym wydaniu wstępnym **`k1-sklep`** (`k1-sklep2.bin` — Główna,
-`k1-sklep2-beta.bin` — Beta), poza wydaniami K1; robi go workflow „Sklep — aplikacje” (`sklep.yml`: `katalog-sklepu.py`
-plan → `zbuduj-aplikacje.sh` → złożenie, podpis, sprzątanie); wydanie K1 przenosi tylko zamrożony `k1-sklep.bin`
-(format 1) dla K1 do 0.24. Katalog sprawdza program zapisujący (tryb `K1_INST_SIEC_SKLEP`); nadzorca `sklep_katalog.c` instaluje obraz z przyjętego katalogu od razu (od 0.14.6 bez zwłoki —
-ADR 0074). Nowy obraz pobiera się w tle do drugiego miejsca; pierwszy obraz w oknie (`STREFA_OBRAZ_W_OKNIE`) go zostawia, zły
-obraz albo awaria — powrót do starego (czysta reguła `k1_sklep_miejsca`). Okno Sklepu: aplikacja 10, `KANAL_SKLEPU`; gui
-`sklep.c` (menu Start, pasek; `SKLEP_STAN`, `SKLEP_KATALOG`); Ustawienia → Aplikacje → „Ze Sklepu” (`aplikacje_sklep.c`).
-Tabele aplikacji odświeża **robot aplikacji** (`robot-aplikacje.yml`, `scripts/robot-aplikacje.sh`: nowa wersja aplikacji
-bez wydania K1; `APLIKACJE` w `odswiez-strefe.py`, błąd → Issue), a robot K1 — tylko z nowym obrazem bazowym. Discord: program startowy pobiera paczkę
-producenta (`gosc/aplikacja.c`, ADR 0070). **Rozmowy** (ADR 0071): zgoda `ROZMOWY` w wierszu (Discord, strefa próbna;
-przeglądarka nie) — `gosc` zakłada kartę `k1udp` (TUN, `gosc/rozmowy.c`), przekaźnik przepuszcza tylko UDP ramkami na port
-vsock 4 (`przekaznik/udp.c`, `pakiety.c`; format `k1_udp_strefy.h`), resztę kończy ICMP; VMM `udp.c` (przepływy, 32 naraz)
-prosi nadzorcę o gniazdo UDP (`STREFA_POLACZ` c = `K1_STREFA_UDP`, D3). Typ komunikatu ma **16 bitów** — nowe typy od 256
-(`K1_KOM_TYP_MAKS`). Testy: `scripts/test-sklep.sh`, `test-most.sh` (faza UDP). W testach z rdzeniem na `/dev/vda` — dyski virtio od 0x1b
-(`uruchom-qemu.sh --obraz-strefy PLIK[,PLIK…]`). ISO nie ma obrazu przeglądarki (jądro bez napędu CD). ISO/USB mają GRUB-a (ADR 0058).
+### Obrazy stref i aplikacje ze Sklepu
+**Strefa startuje z dwóch obrazów tylko do odczytu**, które `gosc` składa overlayfs-em (`docs/komponenty/strefa.md`,
+„Obrazy strefy”):
+
+| Obraz | Skąd | Kto sprawdza |
+|---|---|---|
+| **obraz bazowy** — Debian bez aplikacji, Mesa, nasze programy (`strefy/baza.txt`) | miejsce A/B, zaraz za `k1.efi` | dm-verity nadzorcy, skrót w rdzeniu |
+| **warstwa przeglądarki** (`strefy/przegladarka.txt`) | miejsce A/B | jak wyżej |
+| **warstwa aplikacji ze Sklepu** (`strefy/<obraz>.txt`) | wydanie `k1-sklep` → skarbiec | VMM strefy: drzewo skrótów blok po bloku; skrót z podpisanego katalogu |
+
+**Aplikacja ze Sklepu** to wiersz `K1_STREFY` z `zrodlo` = `SKLEP`: zgody, pamięć i wygląd są w kodzie K1, z sieci przychodzi
+tylko obraz. Ma własną wersję, niezależną od wersji K1 (`strefy/sklep.txt`), a nowe daje robot aplikacji. Katalog, instalacja,
+aktualizacje w tle i powrót do starego obrazu: `docs/komponenty/sklep.md`; przepis na nową aplikację: `AGENTS.md` §6.
+
+**Sieć strefy** idzie tylko przez VMM (Raptor Bridge, `docs/komponenty/raptor-bridge.md`); rozmowy przez UDP — tylko ze zgodą
+`ROZMOWY` w wierszu. **Karta graficzna** — przez pośrednika strefy (`docs/komponenty/szybka-grafika.md`).
+
+**W testach** QEMU startuje `bzImage` + `initramfs.cpio` z rdzeniem na `/dev/vda` (`test-m1` i część scenariuszy), a obrazy
+stref dostaje jako dyski virtio od 0x1b (`uruchom-qemu.sh --obraz-strefy PLIK[,PLIK…]`). ISO nie ma obrazu przeglądarki:
+jądro K1 nie obsługuje napędu CD.
 
 ### Aktualizacje, tryb ratunkowy, TPM, łańcuch wydań, obraz wydania, mapa dysku
 **Aktualizacje (ADR 0021, 0022, 0046):** wydanie ma manifest z podpisem EdDSA (`narzedzia/podpisz.c`, sekret CI

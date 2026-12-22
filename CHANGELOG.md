@@ -15,7 +15,7 @@ Opis w K1: Sklep przygotowany na nowe aplikacje (także z pakietów Debiana, z p
 ### Dodane
 - **Program aplikacji ze Sklepu z warstwy albo z paczki** (ADR 0097; `src/strefa/gosc/aplikacja.h`): wiersz `K1_APL_STREFY` mówi, skąd jest program (`WARSTWA` — pakiety Debiana, `PACZKA` — producent, dane w `K1_APL_PACZKI`), i jaki ma silnik (`CHROMIUM` z argumentami i osłonami Chromium albo `ZWYKLY`). Aplikacja próbna ma prawdziwe okno na Waylandzie (`testy/strefa/okno_probne.c`), a `test-sklep.sh` przechodzi z nią całą drogę: instalacja, okno, kliknięcie, aktualizacja, usunięcie.
 - **Komplet aplikacji** (`scripts/sprawdz-aplikacje.py`): mówi, czego nowej aplikacji brakuje (ikona, tabela pakietów, wersja, program, test, opis) i gdzie to dopisać; przepis w `AGENTS.md` sprawdza `testy/host/test_aplikacje_sklepu.sh`. `wersje-aplikacji.py --nowa` zakłada wiersz, a katalog testowy powstaje dla każdej aplikacji.
-- **Przewijane listy** (`src/przybornik/k1_przewijane.{h,c}`): Sklep i Ustawienia → Aplikacje — kółko, suwak, klawisze; elementy poza widokiem nie trafiają do opisu ekranu (`k1_el_widok`).
+- **Przewijane listy** (`src/przybornik/k1_przewijane.{h,c}`): Sklep i Ustawienia → Aplikacje — kółko myszy i dwa palce na touchpadzie, cienki pasek pokazuje miejsce na liście; elementy poza widokiem nie trafiają do opisu ekranu (`k1_el_widok`).
 - **Listy wywołań karty graficznej** (`src/nadzorca/ioctle_karty.h`): `ekran` 23, `filmy` 21, `posrednik` 33 numery `ioctl` zamiast całego typu; `scripts/sprawdz-ioctle.py` porównuje je z gotowymi programami przy każdej budowie. Filtr wywołań to osobny moduł `k1_filtr` z testem na hoście.
 
 ### Zmienione

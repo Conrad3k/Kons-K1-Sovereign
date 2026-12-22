@@ -312,16 +312,17 @@ dokumenty opisują stan) — „Czytelność” na początku pliku; przed commit
    kanał = linia tam + moduł nadzorcy, który go obsługuje; wzór: Zasoby, fd 4). Nigdy ścieżki.
 Gotowe części przybornika: `k1_przycisk`, `k1_pole_klawisz`, `k1_menu` (menu pod prawym przyciskiem), `k1_przeciaganie`
 (tabela reguł przeciągania, okienko pytania, karteczka i znak przy kursorze), `k1_zaznaczenie` (wiele zaznaczonych),
-`k1_liczba.h` (też `k1_odmiana`: „1 plik / 3 pliki / 5 plików”), `k1_lista` (lista rozwijana: pole, panel z przewijaniem,
+`k1_liczba.h` (też `k1_odmiana`: „1 plik / 3 pliki / 5 plików”), `k1_przewijane` (część okna, która się przewija), `k1_lista` (lista rozwijana: pole, panel z przewijaniem,
 wiersze wyszarzone z dopiskiem — Ustawienia → Ekran), kolory `k1_motyw` / `K1_*` (`k1_grafika.h`).
 Ctrl/Shift przy kliknięciu: `apl.mody` (ekran podaje je w `WSKAZNIK` e).
 
 **Nowa aplikacja ze Sklepu** (ADR 0064, 0070, 0094, 0097) — przychodzi z wydaniem K1, jej kolejne wersje już nie.
 O aplikacji decyduje właściciel. `python3 -I scripts/sprawdz-aplikacje.py` po pierwszym kroku mówi, czego jeszcze brakuje
 i gdzie to dopisać (woła go też `sprawdz-czytelnosc.py`); cały przepis przechodzi `testy/host/test_aplikacje_sklepu.sh`:
-1. Wiersz w `K1_STREFY` (`src/wspolne/k1_uslugi.h`) z kolumną `zrodlo` = `SKLEP`: numer strefy, profil
-   (liczba: ile daje `K1_PROFIL_NASTEPNY` — inną odrzuci budowa), UID (następny 3xx), obraz, tytuł, pamięć, procesory, kolor, zgody (`K1_ZGODY` — tylko te, których
-   aplikacja potrzebuje), opis w Sklepie. Numery się nie zmieniają; profile i UID-y jej dekodera i pośrednika liczą się same.
+1. Wiersz w `K1_STREFY` (`src/wspolne/k1_uslugi.h`) z kolumną `zrodlo` = `SKLEP`: numer strefy, profil (liczba: ile daje
+   `K1_PROFIL_NASTEPNY` — inną odrzuci budowa), UID (następny 3xx), obraz, tytuł, pamięć, procesory, kolor, zgody
+   (`K1_ZGODY` — tylko te, których aplikacja potrzebuje), opis w Sklepie. Numery się nie zmieniają; profile i UID-y jej
+   dekodera i pośrednika liczą się same.
 2. Ikona — znak producenta: wiersz w tabeli `znaki` (`src/przybornik/k1_ikony.c`) i `K1_IK_*` (`src/wspolne/k1_ikony.h`);
    biały znak w kole w kolorze strefy rysuje się sam (`k1_ikona_w_kole`, `ikona_pozycji` w gui).
 3. Warstwa: korzenie pakietów w `APLIKACJE` (`scripts/odswiez-strefe.py`; czego nie chcemy — `POMIN_APL`), tabela

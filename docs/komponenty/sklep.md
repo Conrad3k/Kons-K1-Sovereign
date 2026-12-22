@@ -108,7 +108,7 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
 
 ## Okno Sklepu i Ustawienia → Aplikacje
 - **Okno Sklepu:** karta każdej aplikacji (znak, nazwa, „wersja X.Y.Z”, opis, zgody, stan i przycisk). Lista przewija się
-  kółkiem, suwakiem i klawiszami, gdy się nie mieści (`src/przybornik/k1_przewijane.h`).
+  kółkiem i dwoma palcami, gdy się nie mieści (`src/przybornik/k1_przewijane.h`).
 - **Ustawienia → Aplikacje → „Ze Sklepu”** (gdy jest choć jedna): „Zajmuje ok. N MB”, „Ma dostęp do: …” (zgody z wiersza,
   tylko do odczytu), „Pamięta | Zapomina” (dysk aplikacji), „Szybka grafika i filmy” (tylko gdy karta to umie), „Mikrofon”
   (tylko wiersz ze zgodą; włączony po instalacji), „Usuń…”. Zmiana działa od następnego otwarcia. Ta lista też się przewija.
