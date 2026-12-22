@@ -14,6 +14,24 @@ mkdir -p "$POBRANE"
 rm -rf "$KATALOG"
 mkdir -p "$KATALOG"
 
+# The last source (0.26.0): the whole release of linux-firmware (a few hundred MB) from kernel.org's file server, which
+# answers when git.kernel.org and gitlab.com refuse a downloader; only the files of the table are taken out of it.
+z_wydania() {
+    info "pliki kart z całego wydania linux-firmware (cdn.kernel.org) — kilkaset MB, raz"
+    TMP=$(mktemp -d)
+    awk -v w="linux-firmware-$K1_PLIKI_KART_WERSJA" '$1 !~ /^#/ && NF == 3 { print w "/" $2 }' "$TABELA" >"$TMP/lista"
+    curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 1800 \
+        "$K1_PLIKI_KART_WYDANIE/linux-firmware-$K1_PLIKI_KART_WERSJA.tar.xz" |
+        tar -xJ -C "$TMP" --strip-components=1 -T "$TMP/lista" || { rm -rf "$TMP"; blad "nie pobrano plików kart"; }
+    while read -r z_nazwa z_sciezka _; do
+        case $z_nazwa in '' | '#'*) continue ;; esac
+        [ -f "$POBRANE/$z_nazwa" ] && continue
+        mkdir -p "$(dirname "$POBRANE/$z_nazwa")"
+        cp "$TMP/$z_sciezka" "$POBRANE/$z_nazwa"
+    done <"$TABELA"
+    rm -rf "$TMP"
+}
+
 # One file: downloaded once, checked every time. When kernel.org fails once, the rest come from the mirror straight
 # away: run 108 (PR Kons-OS#123) spent over 40 minutes trying an unreachable git.kernel.org four times for each of 33 files.
 GLOWNE_PADLO=
@@ -25,9 +43,10 @@ pobierz() { # <name> <path in linux-firmware> <sha256>
             ! curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 300 -o "$cel.tmp" "$K1_PLIKI_KART_URL/$2?h=$K1_PLIKI_KART_WERSJA"; then
             [ -n "$GLOWNE_PADLO" ] || info "git.kernel.org nie odpowiada — pliki kart z zapasu (gitlab.com)"
             GLOWNE_PADLO=1
-            curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 300 -o "$cel.tmp" "$K1_PLIKI_KART_ZAPAS/$K1_PLIKI_KART_WERSJA/$2" || blad "nie pobrano $2"
+            curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 300 -o "$cel.tmp" "$K1_PLIKI_KART_ZAPAS/$K1_PLIKI_KART_WERSJA/$2" || z_wydania
         fi
-        mv "$cel.tmp" "$cel"
+        [ -f "$cel" ] || mv "$cel.tmp" "$cel"
+        rm -f "$cel.tmp"
     fi
     echo "$3  $cel" | sha256sum -c --quiet - || { rm -f "$cel"; blad "zła suma kontrolna $1"; }
     mkdir -p "$(dirname "$KATALOG/$1")"
