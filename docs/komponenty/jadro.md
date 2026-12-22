@@ -57,8 +57,8 @@ Lista KSPP: `scripts/sprawdz-kspp.sh` (dane z kernel-hardening-checker v0.6.17.1
 | `ARM64_*`, `ARM_*`, `SHADOW_CALL_STACK`, `KASAN_HW_TAGS`, `HIGHMEM*`, `X86_PAE` | inne architektury / 32-bit |
 | `RANDOM_KMALLOC_CACHES` | nazwa z 6.18; w 7.x ta sama ochrona to `KMALLOC_PARTITION_CACHES` z trybem `KMALLOC_PARTITION_RANDOM` — włączone (lista KSPP zna jeszcze starą nazwę) |
 
-**Linia 7.3 (0.10.5 krok 7):** w 7.x na x86 nie ma już trybu bez wywłaszczania (`PREEMPT_NONE`) — jądro bierze tryb
-„leniwy” (`PREEMPT_LAZY`), nowy domyślny; `PROC_SYSCTL` nazywa się `SYSCTL`; wybór TSX w allnoconfig to teraz „auto”,
+**Linia 7.3 (0.10.5 krok 7):** w 7.x na x86 nie ma już trybu bez wywłaszczania (`PREEMPT_NONE`) — domyślny jest tryb
+„leniwy” (`PREEMPT_LAZY`), K1 bierze pełny (`PREEMPT`, „Wydajność” niżej); `PROC_SYSCTL` nazywa się `SYSCTL`; wybór TSX w allnoconfig to teraz „auto”,
 więc fragment mówi wprost „off” (`X86_INTEL_TSX_MODE_OFF`). Nowe opcje „domyślnie tak”, których K1 nie chce, z powodem —
 `jadro/k1-odrzucone.txt` i `jadro/strefa-odrzucone.txt` (koniec plików). Rozmiar: jądro K1 12 972 KiB (6.18: 12 625),
 jądro stref 2 976 KiB (2 852), `k1.efi` 125 600 KiB (125 110) — w miejscu A/B 128 MiB zostaje ok. 5 MiB. (Od 0.10.9 krok 4 obraz przeglądarki jest poza
@@ -366,6 +366,22 @@ nadzorca według planu zasilania. `ASUS_ARMOURY` — ustawienia firmware (`class
 czyta, czy druga karta graficzna jest odłączona (`dgpu_disable`). Stare atrybuty (`ASUS_WMI_DEPRECATED_ATTRS`) wyłączone.
 Skutki uboczne: przy starcie profil zrównoważony i limit ładowania baterii 100 %, Fn+F5 zmienia profil w jądrze, na
 liście urządzeń wejścia dochodzą „Asus WMI hotkeys”. Na innych laptopach sterowniki niczego nie rejestrują.
+
+## Wydajność (ADR 0099)
+Oba jądra — K1 i strefy:
+- **`PREEMPT`** — jądro przerywa swoją pracę od razu, gdy budzi się ktoś ważniejszy (ekran, dźwięk, wejście), a nie dopiero
+  przy powrocie do programu. Razem z pierwszeństwem procesora (`nadzorca.md`).
+- **`JUMP_LABEL`** — wyłączone ścieżki jądra to instrukcja „nic”, a nie sprawdzany warunek. Kod jądra zmienia tylko samo jądro
+  (`text_poke`); strony kodu zostają tylko do odczytu.
+- **`LRU_GEN`** — jądro pamięta wiek stron w pokoleniach, więc przy małej pamięci usuwa to, czego nikt nie używa.
+- **`BQL`, `CRC_OPTIMIZATIONS`, `SCHED_OMIT_FRAME_POINTER`, `PCPU_DEV_REFCNT`** — krótsze kolejki karty sieciowej, sumy
+  kontrolne instrukcjami procesora, tańsze przełączanie i liczniki.
+
+Tylko jądro K1: **`SQUASHFS_FILE_DIRECT`** i **`SQUASHFS_DECOMP_MULTI_PERCPU`** (programy z rdzenia rozpakowują się prosto do pamięci
+podręcznej, na każdym procesorze osobno), **`X86_X2APIC`** z **`IRQ_REMAP`** (tańsze przerwania; zewnętrzne urządzenie nie wyśle dowolnego
+przerwania), **`MQ_IOSCHED_DEADLINE`** (dyski SATA i pendrive'y: odczyt przed zapisem w tle), **`X86_UMIP`**, **`X86_MCE`** (błędy
+sprzętowe procesora w logu) oraz sterowniki sprzętu: `X86_PM_TIMER`, `USB_EHCI_TT_NEWSCHED`, `USB_PCI_AMD`, `MOUSE_PS2_TRACKPOINT`,
+`ACPI_FAN`. Powód każdej opcji — komentarz przy niej w `jadro/k1.config`.
 
 ## Wywołania systemowe usunięte z jądra (test: `t_syscalls`)
 `init_module`, `finit_module`, `kexec_load`, `kexec_file_load`, `io_uring_setup`, `bpf`,
