@@ -9,7 +9,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "monocypher.h"
+#include "szyfr.h"
 
 #define bufor mag_bufor
 #define SPIS_CO_BLOKOW 16384u /* a new spis after 64 MiB written (at least 16 × its size: it costs little) */
@@ -67,9 +67,9 @@ void f2_zamknij(struct k1_magazyn *m, uint32_t odc, uint32_t poz, uint32_t dl)
     k1_z32(bufor + 4, 0);
     m->d->losowe(bufor + 8, 24);
     ad_meta(m, odc, poz, bloki, ad);
-    crypto_aead_lock(bufor + R2_META, bufor + 32, m->klucz, bufor + 8, ad, sizeof ad, bufor + R2_META, R2_META_DL);
+    szyfr_zamknij(bufor + R2_META, bufor + 32, m->klucz, bufor + 8, ad, sizeof ad, bufor + R2_META, R2_META_DL);
     m->d->losowe(bufor + 96, 24);
-    crypto_aead_lock(bufor + R2_NAGL, bufor + 120, m->klucz, bufor + 96, bufor + 32, 16, bufor + R2_NAGL, dl);
+    szyfr_zamknij(bufor + R2_NAGL, bufor + 120, m->klucz, bufor + 96, bufor + 32, 16, bufor + R2_NAGL, dl);
     memset(bufor + R2_NAGL + dl, 0, (size_t)bloki * K1_MAG_BLOK - R2_NAGL - dl);
 }
 
@@ -104,8 +104,7 @@ int f2_czytaj_meta(struct k1_magazyn *m, uint32_t odc, uint32_t poz, uint32_t ko
     if (bloki == 0 || bloki > MAG_BUFOR_BLOKOW || k1_c32(bufor + 4) != 0 || (uint64_t)poz + bloki > koniec)
         return K1_MAG_USZKODZONY;
     ad_meta(m, odc, poz, bloki, ad);
-    if (crypto_aead_unlock(bufor + R2_META, bufor + 32, m->klucz, bufor + 8, ad, sizeof ad, bufor + R2_META,
-                           R2_META_DL) != 0 ||
+    if (szyfr_otworz(bufor + R2_META, bufor + 32, m->klucz, bufor + 8, ad, sizeof ad, bufor + R2_META, R2_META_DL) != 0 ||
         !meta_dobra(bufor + R2_META, bloki, t))
         return K1_MAG_USZKODZONY;
     return K1_MAG_OK;
@@ -118,8 +117,7 @@ int f2_czytaj(struct k1_magazyn *m, uint32_t odc, uint32_t poz, uint32_t koniec,
         return r;
     if (t->bloki > 1 && m->d->czytaj(m->d, f2_blok(m, odc, poz) + 1, bufor + K1_MAG_BLOK, t->bloki - 1) != 0)
         return K1_MAG_IO;
-    if (crypto_aead_unlock(bufor + R2_NAGL, bufor + 120, m->klucz, bufor + 96, bufor + 32, 16, bufor + R2_NAGL,
-                           t->dl) != 0)
+    if (szyfr_otworz(bufor + R2_NAGL, bufor + 120, m->klucz, bufor + 96, bufor + 32, 16, bufor + R2_NAGL, t->dl) != 0)
         return K1_MAG_USZKODZONY;
     return K1_MAG_OK;
 }

@@ -27,6 +27,7 @@
 #include "k1_teraz.h"
 #include "k1_uslugi.h"
 #include "skarbiec.h"
+#include "szyfr.h"
 #include "zalegle.h"
 
 _Static_assert(K1_MAG_HASLO == K1_SKARB_ZLE_HASLO, "K1_SKARB_ZLE_HASLO must match K1_MAG_HASLO");
@@ -48,8 +49,9 @@ struct klient {
 
 static struct klient kl[MAKS_KLIENTOW];
 static uint8_t bufor[K1_SKARB_MAKS];
-static struct {        /* pieces of a session's disk written and not committed yet: their replies wait for the commit */
+static struct {        /* pieces of a session's disk written or deleted and not committed yet: their replies wait for it */
     uint32_t obiekt[PROSBY_NARAZ];
+    int32_t typ[PROSBY_NARAZ];
     int n;
 } paczka;
 static int na_usb; /* K1-DANE is on a USB stick (from nadzorca's SKARB_KLIENT) */
@@ -216,10 +218,10 @@ static void czytaj_obiekt(struct klient *k, uint32_t id)
 }
 
 /* 0.26.0 (ADR 0097 pkt 8): a piece of a session's disk — the VMM sends up to PROSBY_NARAZ of them at once
- * (src/strefa/dysk.c), one commit keeps them all. */
+ * (src/strefa/dysk.c), one commit keeps them all; 0.27.0 (ADR 0099): so do the ones it deletes. */
 static int do_paczki(const struct klient *k, const struct k1_komunikat *m)
 {
-    return m->typ == K1_KOM_SKARB_ZAPISZ && !k->obraz && k1_profil_strefy(k->wlasciciel) && m->obiekt >= K1_OB_DYSK;
+    return (m->typ == K1_KOM_SKARB_ZAPISZ || m->typ == K1_KOM_SKARB_USUN) && !k->obraz && k1_profil_strefy(k->wlasciciel) && m->obiekt >= K1_OB_DYSK;
 }
 
 /* The pieces written so far are kept, and the client hears it (or that they are not). */
@@ -230,7 +232,16 @@ static void zatwierdz_paczke(struct klient *k)
     if (r != K1_MAG_OK)
         k1_log(TAG, "zapis %d kawałków dysku sesji (właściciel %d): %s", n, k->wlasciciel, k1_mag_opis(r));
     for (int i = 0; i < n; i++)
-        odpowiedz(k, (int)paczka.obiekt[i], K1_KOM_SKARB_ZAPISZ, r);
+        odpowiedz(k, (int)paczka.obiekt[i], paczka.typ[i], r);
+}
+
+/* The result of a write or a delete: "done" only once it is committed (zatwierdz_paczke), everything else at once. */
+static void wynik_zmiany(struct klient *k, const struct k1_komunikat *m, int r)
+{
+    if (r == K1_MAG_OK && do_paczki(k, m))
+        paczka.typ[paczka.n] = m->typ, paczka.obiekt[paczka.n++] = m->obiekt;
+    else
+        odpowiedz(k, (int)m->obiekt, m->typ, r);
 }
 
 static void zapisz_obiekt(struct klient *k, const struct k1_komunikat *m, int fd)
@@ -249,10 +260,7 @@ static void zapisz_obiekt(struct klient *k, const struct k1_komunikat *m, int fd
     else if (m->obiekt < K1_OB_DYSK) /* the pieces of a zone's disk and image: too many to log each */
         k1_log(TAG, "zapisano obiekt %u właściciela %d (%d B, %s)", m->obiekt, k->wlasciciel, (int)m->a,
                trwaly ? "na dysku" : "w pamięci");
-    if (r == K1_MAG_OK && do_paczki(k, m))
-        paczka.obiekt[paczka.n++] = m->obiekt; /* "saved" only once it is committed (zatwierdz_paczke) */
-    else
-        odpowiedz(k, (int)m->obiekt, m->typ, r);
+    wynik_zmiany(k, m, r);
 }
 
 /* One checked message of a client (its attached descriptor, if any, is closed here). */
@@ -289,7 +297,7 @@ static void wykonaj(struct klient *k, const struct k1_komunikat *m, int fd)
         break;
     case K1_KOM_SKARB_USUN:
         nazwa((int)m->obiekt, n);
-        odpowiedz(k, (int)m->obiekt, m->typ, ob_usun(k->wlasciciel, n));
+        wynik_zmiany(k, m, ob_usun(k->wlasciciel, n));
         break;
     case K1_KOM_SKARB_ODBLOKUJ: /* only the login screen */
         odpowiedz(k, 1, m->typ, k->wlasciciel == K1_PROFIL_LOGOWANIE ? haslo_odblokuj(fd, (size_t)m->a) : K1_MAG_ARG);
@@ -377,7 +385,8 @@ int main(void)
     ob_otworz_magazyn(FD_DYSK);
     if (!zablokowany)
         dok_po_otwarciu();
-    k1_log(TAG, "gotowy (%s)", trwaly ? "dane na dysku" : zablokowany ? "zablokowany hasłem" : "dane tylko w pamięci");
+    k1_log(TAG, "gotowy (%s; szyfr: %s)",
+           trwaly ? "dane na dysku" : zablokowany ? "zablokowany hasłem" : "dane tylko w pamięci", szyfr_nazwa());
     zglos_stan();
     kosz_kontrola = k1_teraz() + GODZINA;
     for (;;) {
