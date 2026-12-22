@@ -5,6 +5,31 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.26.0] BETA — 2026-12-22
+
+**Wydanie gałęzi Beta: Sklep gotowy na nowe aplikacje, sprawniejszy dysk przeglądarki i Discorda, ciaśniejsze klatki programów z kartą graficzną i uporządkowana dokumentacja.**
+**Sklep:** każda nowa aplikacja to teraz wiersze w tabelach — także zwykły program z pakietów Debiana, nie tylko paczka producenta jak Discord. Okno Sklepu i Ustawienia → Aplikacje przewijają listę, gdy się nie mieści. **Sesje:** VMM czyta obraz przeglądarki i aplikacji większymi porcjami i w osobnych wątkach, więc wolny dysk albo pendrive nie zatrzymuje okna, myszy ani dźwięku; dane sesji, która pamięta, zapisują się paczkami po 16 kawałków zamiast po jednym. Strona, której serwer milczy, dostaje błąd po 20 sekundach zamiast po ponad dwóch minutach. **Bezpieczeństwo:** programy, które mówią z kartą graficzną, mogą użyć tylko tych wywołań jądra, których naprawdę potrzebują (21–33 zamiast całego zbioru około 150); pięć pozycji z listy ryzyk zamkniętych. Wygląd K1 bez zmian; ile zyskują sesje na prawdziwym dysku, powie pomiar na laptopach.
+
+Opis w K1: Sklep przygotowany na nowe aplikacje (także z pakietów Debiana, z przewijaną listą), sprawniejszy odczyt i zapis dysku przeglądarki i Discorda oraz węższe uprawnienia programów, które używają karty graficznej.
+
+### Dodane
+- **Program aplikacji ze Sklepu z warstwy albo z paczki** (ADR 0097; `src/strefa/gosc/aplikacja.h`): wiersz `K1_APL_STREFY` mówi, skąd jest program (`WARSTWA` — pakiety Debiana, `PACZKA` — producent, dane w `K1_APL_PACZKI`), i jaki ma silnik (`CHROMIUM` z argumentami i osłonami Chromium albo `ZWYKLY`). Aplikacja próbna ma prawdziwe okno na Waylandzie (`testy/strefa/okno_probne.c`), a `test-sklep.sh` przechodzi z nią całą drogę: instalacja, okno, kliknięcie, aktualizacja, usunięcie.
+- **Komplet aplikacji** (`scripts/sprawdz-aplikacje.py`): mówi, czego nowej aplikacji brakuje (ikona, tabela pakietów, wersja, program, test, opis) i gdzie to dopisać; przepis w `AGENTS.md` sprawdza `testy/host/test_aplikacje_sklepu.sh`. `wersje-aplikacji.py --nowa` zakłada wiersz, a katalog testowy powstaje dla każdej aplikacji.
+- **Przewijane listy** (`src/przybornik/k1_przewijane.{h,c}`): Sklep i Ustawienia → Aplikacje — kółko, suwak, klawisze; elementy poza widokiem nie trafiają do opisu ekranu (`k1_el_widok`).
+- **Listy wywołań karty graficznej** (`src/nadzorca/ioctle_karty.h`): `ekran` 23, `filmy` 21, `posrednik` 33 numery `ioctl` zamiast całego typu; `scripts/sprawdz-ioctle.py` porównuje je z gotowymi programami przy każdej budowie. Filtr wywołań to osobny moduł `k1_filtr` z testem na hoście.
+
+### Zmienione
+- **Obrazy stref** (`src/strefa/blk.c`, `blk_prosba.{h,c}`): cztery wątki odczytu, jeden odczyt na prośbę gościa (do 1 MiB w części) zamiast po 4 KiB, bez trzymania zamka maszyny. Jedna sprawdzana prośba dla obrazu, warstwy ze Sklepu i dysku sesji.
+- **Przerwania urządzeń strefy** (`virtq.c`, `mmio.c`): tylko gdy gość ich chce (`VRING_AVAIL_F_NO_INTERRUPT`); licznik wysłanych i zbędnych w logu na końcu maszyny.
+- **Zapis dysku sesji** (`src/strefa/dysk.c`, `src/skarbiec/magazyn.c`): 16 kawałków w paczce i jedno zatwierdzenie na dysku dla całej paczki; odpowiedź „zapisane” idzie dopiero po nim. Format skarbca bez zmian; przerwanie zasilania w środku paczki zostawia stan sprzed niej (`test_odcinki`: 605 przerwań).
+- **Połączenia stref** (`src/strefa/polaczenia.c`): limit łączenia 20 sekund (`test-most.sh`: serwer, który nigdy nie odpowiada).
+- **Numery dekoderów filmów i pośredników** liczone z tabel usług, aplikacji i stref; numer powtórzony albo pominięty zatrzymuje budowę (granica: 30 stref).
+- **Pliki od producentów kart** (`scripts/oprogramowanie-kart.sh`): gdy serwery nie odpowiadają, budowa bierze je z sumami z archiwum źródeł wydania K1.
+
+### Porządki
+- Lista ryzyk: R56, R81, R88, R95 i R133 zamknięte, R18, R82, R98, R100, R128 i R135 zawężone, kolumna „Plan” bez wersji, które minęły.
+- Dokumenty strefy, szybkiej grafiki, pośrednika, Sklepu i skarbca opisują stan zamiast historii wersji (ADR 0095); mapa kodu i spis workflow uzupełnione.
+
 ## [0.25.12] BETA — 2026-12-21
 
 **Wydanie gałęzi Beta: plany zasilania i karty graficzne w Ustawieniach, wybór odświeżania ekranu, dźwięk na IdeaPadzie, sieć po zmianie trybu kart w Windowsie i mniej pracy karty, której nikt nie widzi.**
