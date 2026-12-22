@@ -306,11 +306,22 @@ sprawdz("pierwszy start nowego obrazu: VMM czyta drugie miejsce, pierwszy obraz 
         czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — nowy obraz uruchomił się \(pierwszy obraz w oknie\) — zostaje",
                czas=600) and
         czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — nowy obraz został, poprzedni usunięty", czas=300) and zamknij(o))
+n_program, n_okno = q.ile(r"K1-GOSC: aplikacja aplikacja-probna uruchomiona"), q.ile(r"K1-OKNO: okno")
 o = otworz()
 sprawdz("pasek: okno aplikacji pod jej ikoną, jak aplikacje K1 — jeden element, wybrany, bez osobnej ikony okna",
         q.czekaj_na(lambda: na_pasku() == [1], 60), str(na_pasku()))
+# 0.26.0 (ADR 0097): the program of the layer (testy/strefa/okno_probne.c) in a whole session: gosc starts it from the
+# image, the compositor gives it the window's size, a click reaches it, closing the window ends it by itself
+q.zrzut("sklep-okno-aplikacji")
+sprawdz("program z warstwy aplikacji (jak z pakietów Debiana): uruchomiony bez pobierania, jego okno ma rozmiar okna strefy",
+        czekaj(r"K1-GOSC: aplikacja aplikacja-probna uruchomiona \(program z warstwy\)", od=n_program, czas=600) and
+        czekaj(r"K1-OKNO: okno %d.%d" % (int(o.group(2)), int(o.group(3))), od=n_okno, czas=300))
+q.klik(int(o.group(4)) + int(o.group(2)) // 2, int(o.group(5)) + int(o.group(3)) // 2)
+sprawdz("…kliknięcie w oknie dochodzi do programu", czekaj(r"K1-OKNO: kliknięcie 1", czas=120))
+n_zamkniete = q.ile(r"K1-OKNO: zamknięte")
 sprawdz("następny start już bez próby — nowy obraz z miejsca 1",
         czekaj(MIEJSCE.format(bloki2, 1), od=m1 + 1, czas=600) and q.ile(PROBA) == 3 and zamknij(o))
+sprawdz("…zamknięte okno: program kończy się sam", czekaj(r"K1-OKNO: zamknięte", od=n_zamkniete, czas=60))
 # 0.14.0 step 2b: Ustawienia → Aplikacje → "Ze Sklepu" (by names)
 q.klik(*q.srodek(q.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
 q.klik_w("Menu Start", "Ustawienia")

@@ -16,11 +16,14 @@
 #include "k1_log.h"
 #include "k1_manifest.h"
 #include "k1_posrednik.h"
+#include "k1_przewijane.h"
 #include "k1_uslugi.h"
 #include "ustawienia.h"
 
 #define KARTA_H 128   /* 0.14.0 step 4: two lines of description (the size; what it may use) */
 #define KARTA_KROK 134
+#define KARTY_Y (SIEC_Y - 4)
+#define KARTY_WYS (apl.wys - KARTY_Y - 48) /* above the line at the bottom; more applications: the cards scroll */
 #define SEG_PW 184 /* "Pamięta | Zapomina" */
 #define SEG_PH 28
 #define PRZ_H 26
@@ -92,11 +95,19 @@ static void do_nadzorcy(struct k1_komunikat k)
         k1_log(TAG, "aplikacje: prośba do nadzorcy nie wysłana");
 }
 
-/* Where everything of card i is: the only layout of the tab. */
-enum { P_KARTA, P_SEGMENT, P_USUN, P_GRAFIKA, P_MIKROFON, P_DANE, P_TAK, P_NIE, P_LICZBA };
-static void uklad(int i, struct k1_przycisk p[P_LICZBA])
+/* The cards in their part of the window (k1_przewijane.h), as many as are installed now. */
+static struct k1_przewijane *karty(int n)
 {
-    int32_t w = apl.szer - TRESC_X - 24, y = SIEC_Y - 4 + i * KARTA_KROK, d = y + 94;
+    static struct k1_przewijane p;
+    k1_przewijane_ustaw(&p, TRESC_X, KARTY_Y, apl.szer - TRESC_X - 24, KARTY_WYS, n * KARTA_KROK - (KARTA_KROK - KARTA_H));
+    return &p;
+}
+
+/* Where everything of the card whose top is at y is: the only layout of the tab. */
+enum { P_KARTA, P_SEGMENT, P_USUN, P_GRAFIKA, P_MIKROFON, P_DANE, P_TAK, P_NIE, P_LICZBA };
+static void uklad(int32_t y, struct k1_przycisk p[P_LICZBA])
+{
+    int32_t w = apl.szer - TRESC_X - 24, d = y + 94;
     p[P_KARTA] = (struct k1_przycisk){ TRESC_X, y, w, KARTA_H, NULL, K1_PRZ_ZWYKLY };
     p[P_SEGMENT] = (struct k1_przycisk){ TRESC_X + w - 16 - SEG_PW, d - 2, SEG_PW, SEG_PH, NULL, K1_PRZ_ZWYKLY };
     p[P_USUN] = (struct k1_przycisk){ TRESC_X + 28, d, 80, PRZ_H, "Usuń…", K1_PRZ_NA_KARCIE };
@@ -147,13 +158,13 @@ static void pole_wyboru(struct k1_obraz *o, const struct k1_motyw *m, const stru
     k1_el(K1_EL_PRZYCISK, "Usuń też dane aplikacji", p->x, p->y, p->w, p->h, z_danymi ? K1_EL_WYBRANY : 0);
 }
 
-static void karta(struct k1_obraz *o, const struct k1_motyw *m, int i, int nr)
+static void karta(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, int i, int nr)
 {
     static const char *const etykiety[] = { "Pamięta", "Zapomina" };
     struct k1_przycisk p[P_LICZBA];
     const struct k1_przycisk *k = &p[P_KARTA], *s = &p[P_SEGMENT];
     char t[160], el[40];
-    uklad(i, p);
+    uklad(y, p);
     k1_zaokraglony(o, (float)k->x, (float)k->y, (float)k->w, (float)k->h, 10, k1_kolor(m->pole, 255));
     k1_obrys(o, (float)k->x, (float)k->y, (float)k->w, (float)k->h, 10, 1.0f, k1_kolor(m->tekst, 20));
     k1_ikona_w_kole(o, (enum k1_ikona)k1_strefa(nr)->ikona, (float)k->x + 12, (float)k->y + 12, 22,
@@ -193,11 +204,18 @@ void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     static const char *const zakladki[] = { "Ze Sklepu", "Otwieranie plików" };
     int nr[K1_STREFY_MAKS], n = zainstalowane(nr);
+    struct k1_przewijane *p = karty(n);
+    struct k1_obraz l;
     k1_segment(o, m, TRESC_X, ZAKLADKI_Y, ZAKLADKI_W + 60, ZAKLADKI_H, zakladki, 2, zakladka, -1);
     if (zakladka != 0)
         return;
-    for (int i = 0; i < n; i++)
-        karta(o, m, i, nr[i]);
+    l = k1_przewijane_poczatek(o, p);
+    for (int i = 0; i < n; i++) {
+        int32_t y = i * KARTA_KROK - p->przes;
+        if (y + KARTA_H > 0 && y < p->wys)
+            karta(&l, m, y, i, nr[i]);
+    }
+    k1_przewijane_koniec(o, m, p);
     k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, "Nowe wersje aplikacji K1 pobiera sam, w tle, niezależnie od wersji K1.",
              k1_kolor(m->tekst3, 255), apl.szer - TRESC_X - 24);
 }
@@ -206,9 +224,10 @@ void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 static int pod(int32_t x, int32_t y)
 {
     int nr[K1_STREFY_MAKS], n = zainstalowane(nr);
-    for (int i = 0; i < n && zakladka == 0; i++) {
+    y = k1_przewijane_y(karty(n), y);
+    for (int i = 0; i < n && zakladka == 0 && y >= 0; i++) {
         struct k1_przycisk p[P_LICZBA];
-        uklad(i, p);
+        uklad(i * KARTA_KROK, p);
         for (int j = P_SEGMENT; j < P_LICZBA; j++) {
             int pytanie = j == P_DANE || j == P_TAK || j == P_NIE;
             int32_t lewy = j == P_GRAFIKA    ? p[j].x - 10 - k1_tekst_szer(K1_CZ_MALA, GRAFIKA_NAPIS)
@@ -230,6 +249,16 @@ int sklep_ust_najechanie(int32_t x, int32_t y)
     if (b == najechany)
         return 0;
     najechany = b;
+    return 1;
+}
+
+int sklep_ust_przewin(int32_t x, int32_t y, int32_t d)
+{
+    int nr[K1_STREFY_MAKS], n = zainstalowane(nr);
+    if (n == 0 || zakladka != 0 || x < TRESC_X || k1_przewijane_y(karty(n), y) < 0 ||
+        !k1_przewijane_ruch(karty(n), d, KARTA_KROK / 2))
+        return 0;
+    najechany = pod(x, y);
     return 1;
 }
 

@@ -127,7 +127,7 @@ static int powiadom(struct mmio_urz *u, int k, const char **powod)
         bylo = 1;
     }
     if (bylo)
-        mmio_uzyte(u);
+        mmio_uzyte(u, k);
     return w;
 }
 
@@ -211,7 +211,7 @@ void balon_krok(double staty_co_s)
     if (b->glowa_staty >= 0 && k1_teraz() - b->staty_t >= staty_co_s && mmio_dziala(u, K_STATY)) {
         vq_oddaj(&u->q[K_STATY], u->pamiec, (uint16_t)b->glowa_staty, 0); /* "a new copy, please" */
         b->glowa_staty = -1;
-        mmio_uzyte(u);
+        mmio_uzyte(u, K_STATY);
     }
 }
 

@@ -61,6 +61,13 @@ const char *vq_sprawdz(const struct virtq *q, const struct gosc_pamiec *m);
 /* The next chain the driver made available: 1 (*l filled), 0 nothing new, -1 refused (*powod says why). */
 int vq_wez(struct virtq *q, const struct gosc_pamiec *m, struct vq_lancuch *l, const char **powod);
 
+/* Whether the driver made more chains available than were taken. */
+int vq_czekaja(const struct virtq *q, const struct gosc_pamiec *m);
+
+/* Whether the driver wants an interrupt for the chains given back so far (virtio 1.2, 2.7.7: VIRTQ_AVAIL_F_NO_INTERRUPT;
+ * Linux sets it while it takes used buffers and looks once more after clearing it). Call it after the last vq_oddaj. */
+int vq_przerwac(const struct virtq *q, const struct gosc_pamiec *m);
+
 /* Gives chain `glowa` back with `zapisane` bytes written by the device. */
 void vq_oddaj(struct virtq *q, const struct gosc_pamiec *m, uint16_t glowa, uint32_t zapisane);
 

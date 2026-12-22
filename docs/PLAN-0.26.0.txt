@@ -1,0 +1,77 @@
+K1 0.26.0 — FUNDAMENTY: SKLEP GOTOWY NA NOWE APLIKACJE, SZYBSZY DYSK STREF, MNIEJ RYZYK
+=====================================================================================
+
+Zgłoszenie właściciela (2026-12-22): przeanalizować dokumentację, działanie mikro-stref i akcelerację kartą, a potem
+zaplanować i wydać do Bety zmiany, które poprawią wydajność, lepiej udokumentują to, co jest w systemie, przygotują Sklep
+na następne aplikacje i zamkną kilka prostych pozycji z listy ryzyk. Decyzje techniczne — ADR 0097.
+
+
+0. ROBOT I WYDANIA
+------------------
+Praca i wydanie tylko w Becie (ADR 0090); do Głównej — na słowo właściciela. Robot nie jest wyłączany: plan nie zmienia
+jądra ani tabel pakietów. Przed scaleniem synchronizacja z `origin/beta` i `origin/main`; gdy numer zajęty — następny wolny.
+
+
+1. ZAKRES (zamrożony)
+---------------------
+Co dziś staje na drodze (przegląd kodu 0.25.12):
+  L1  Program aplikacji ze Sklepu może przyjść tylko jako paczka producenta i zawsze dostaje argumenty Chromium. Zwykły
+      program z pakietów Debiana (LibreOffice, Signal, GIMP…) nie da się opisać wierszem — trzeba by zmieniać kod startu.
+  L2  Numery profili i UID-ów dekoderów filmów i pośredników (30, 38, 400 +, 410 +) są wpisane ręcznie; dziesiąta strefa
+      wpada na cudzy UID, a każda nowa przesuwa liczby w kilku plikach.
+  L3  Okno Sklepu i Ustawienia → Aplikacje nie przewijają listy: mieszczą się cztery–pięć aplikacji.
+  L4  Nic nie sprawdza, czy nowa aplikacja ma wszystko (ikona, tabela pakietów, wersja, program, test, opis). Katalog
+      testowy zna tylko Discorda, a `wersje-aplikacji.py --nowa` nie zakłada nowego wiersza.
+  L5  Strefa czyta swój obraz kawałkami po 4 KiB, każdy osobnym odczytem z dysku, i na czas odczytu wstrzymuje okno,
+      klawiaturę i grafikę tej strefy.
+  L6  Skarbiec potwierdza na dysku osobno każde 64 KiB dysku sesji (dwa zatwierdzenia na kawałek) — stąd wolny pierwszy
+      start sesji, która pamięta.
+  L7  VMM budzi gościa przerwaniem także wtedy, gdy gość właśnie czyta kolejkę i mówi, że nie trzeba.
+  L8  Klatki `posrednik`, `ekran` i `filmy` wpuszczają cały typ ioctl karty (`d`): około 150 wywołań, używanych kilkanaście
+      (RYZYKA R18, R98, R100, R128, R135).
+  L9  Połączenie strefy z serwerem, który milczy, czeka ponad dwie minuty (R95).
+  L10 Lista ryzyk ma wiersze dawno załatwione albo z wersją, która minęła; dokumenty grafiki mają stare liczby (węzły karty
+      pośrednika, pamięć, okno karty); opisy części są miejscami historią zmian zamiast opisem stanu (ADR 0095).
+  L11 (dodane 2026-12-22) Na Zephyrusie dźwięku czasem nie ma po starcie: nadzorca bierze kartę dźwiękową, zanim jądro doda jej
+      kontrolki, a kodek startuje wyciszony. Podobne miejsca w reszcie startu: stałe sekundy zamiast stanu urządzenia,
+      zdarzenia jądra słuchane dopiero po starcie usług, nadzorca stojący w pętli za kartą graficzną i klawiaturą.
+
+Poza zakresem: nowa aplikacja w Sklepie (wybór właściciela), zmiana wyglądu, zmiana niezmienników z AGENTS.md §4, łatka
+jądra dla R126 (decyzja właściciela 2026-12-04).
+
+
+2. KROKI
+--------
+    [x] krok 1 — plan, ADR 0097, oznaczenie w DO_ZROBIENIA
+    [x] krok 2 — numery z tabeli: profile i UID-y dekoderów filmów i pośredników liczone z `K1_SYSTEM`, `K1_APLIKACJE`
+        i `K1_STREFY`; sprawdzenia przy budowie, że się nie zderzą (L2)
+    [x] krok 3 — program z warstwy: wiersz mówi, skąd program (warstwa z pakietów albo paczka producenta) i czy to
+        Chromium; aplikacja próbna z prawdziwym oknem w `test-sklep.sh` (L1)
+    [x] krok 4 — przewijanie w Sklepie i w Ustawieniach → Aplikacje; przy dzisiejszej liczbie aplikacji wygląd bez zmian
+        (L3)
+    [x] krok 5 — `sprawdz-czytelnosc.py` pilnuje kompletu dla każdej aplikacji ze Sklepu; katalog testowy z tabeli;
+        `wersje-aplikacji.py --nowa` zakłada wiersz; przepis w AGENTS.md (L4)
+    [x] krok 6 — ryzyka: listy numerów ioctl zamiast całego typu, limit łączenia, przegląd listy (L8, L9, L10)
+    [x] krok 7 — wydajność: odczyt obrazu strefy jednym odczytem i we własnych wątkach, przerwania tylko gdy gość ich
+        chce, zapis dysku sesji jednym zatwierdzeniem na paczkę kawałków, szybszy filtr wywołań (L5, L6, L7)
+    [x] krok 8 — dokumenty: grafika, strefy, Sklep, mapa kodu, spis workflow, porządek w DO_ZROBIENIA (L10)
+    [x] krok 9 — start bez wyścigów (prośba właściciela 2026-12-22, dodana w trakcie; ADR 0098): brak dźwięku po niektórych
+        startach — przyczyna i poprawka; przegląd całej sekwencji startu: wyścigi, stałe pauzy, obejścia (L11)
+    [ ] krok 10 — porządki 0.26, testy, prawdziwy Discord na stanowisku, wydanie 0.26.0 BETA
+
+
+3. DECYZJE
+----------
+    D1  (asystent) Format katalogu Sklepu, obrazów i skarbca bez zmian: nic, czego Główna nie przeczyta (ADR 0090 Z1).
+    D2  (asystent) Paczka zapisów dysku sesji to nadal osobne rekordy w tym samym formacie; zmienia się tylko to, ile z nich
+        zatwierdza jeden nagłówek. Odpowiedź „zapisane” idzie po zatwierdzeniu, jak dotąd.
+    D3  (asystent) Listy ioctl tylko zwężają klatki, więc nie zmieniają niezmiennika 7; braki na liście widać jako kod 159 —
+        dlatego każda lista powstaje z kodu, który wywołuje, a nie z obserwacji.
+    D4  (asystent) Aplikacja próbna zostaje jedyną aplikacją z warstwy w tej wersji. Pierwszą prawdziwą wybiera właściciel.
+
+
+4. PÓŹNIEJ
+----------
+    pierwsza aplikacja z pakietów Debiana (propozycje: LibreOffice, Signal, GIMP, VLC — wybór właściciela);
+    zwalnianie miejsca w dysku sesji (TRIM; R87); katalog Sklepu ponad 32 wpisy (nowy format — ADR 0090);
+    pierścień w pamięci wspólnej zamiast komunikatów między VMM-em a pośrednikiem (O5); łatka ITS jądra (R126).

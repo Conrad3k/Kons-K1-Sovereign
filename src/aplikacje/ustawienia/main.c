@@ -255,6 +255,8 @@ static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
     static int32_t reszta;
     int wiersze = k1_przewin_wiersze(&reszta, dy);
     (void)dx;
+    if (sekcja == S_APLIKACJE && sklep_ust_przewin(x, y, dy)) /* 0.26.0: the cards of "Ze Sklepu" */
+        k1_apl_odswiez(&apl);
     if (wiersze != 0 && (ekran_przewin(x, y, wiersze) || bateria_przewin(x, y, wiersze)))
         k1_apl_odswiez(&apl);
 }

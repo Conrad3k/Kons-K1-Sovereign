@@ -355,6 +355,17 @@ int k1_mag_usun(struct k1_magazyn *m, uint16_t wlasciciel, const char *nazwa)
     return dopisz(m, TYP_USUNIECIE, wlasciciel, nazwa, NULL, 0);
 }
 
+void k1_mag_paczka(struct k1_magazyn *m)
+{
+    m->paczka = 1;
+}
+
+int k1_mag_paczka_koniec(struct k1_magazyn *m)
+{
+    m->paczka = 0;
+    return m->do_zatwierdzenia ? f2_zatwierdz(m) : K1_MAG_OK;
+}
+
 int k1_mag_czytaj(struct k1_magazyn *m, uint16_t wlasciciel, const char *nazwa, void *buf, uint32_t maks,
                   uint32_t *dlugosc)
 {

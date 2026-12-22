@@ -64,12 +64,12 @@ if tryb == "haslo":
     sprawdz("z hasłem: w menu Start jest „Zablokuj” (0.11.5)",
             czekaj(r"K1-GUI: hasło ustawione: Zablokuj dostępne", czas=30))
     # 0.6.3: Start → Zablokuj (0.11.5; before: Wyloguj): the apps close, the vault locks again, the password screen
-    # comes back. The saved resolution comes back a moment after the first desktop (TCG: seconds later): the Start
-    # button moves — wait for the mode, then for a desktop laid out after it.
+    # comes back.
     u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(.*rozdzielczość (\d+)x(\d+), skala \d+, odświeżanie \d+\)", czas=10)
-    if u:
-        czekaj(rf"K1-EKRAN: tryb {u.group(1)}x{u.group(2)} ", czas=30)
-    q.czekaj_na(lambda: tekst().rfind("K1-GUI: pulpit gotowy") > tekst().rfind("K1-EKRAN: tryb "), czas=60)
+    t_ = tekst()
+    sprawdz("(ADR 0098) po haśle pulpit rysuje się raz, od razu w zapisanej rozdzielczości — ekran wita go, gdy ją ustawi",
+            u and 0 < t_.rfind(f"K1-EKRAN: tryb {u.group(1)}x{u.group(2)} ") < t_.find("K1-GUI: pulpit gotowy") and
+            q.ile(r"K1-GUI: pulpit gotowy") == 1 and "odrzucono komunikat (powłoka)" not in t_)
     g = czekaj(r"K1-GUI: pulpit gotowy: Start (\d+),(\d+)", czas=10)
     kt = kursor_teraz()
     if kt:
@@ -85,8 +85,7 @@ if tryb == "haslo":
             czekaj(r"K1-NADZORCA: zablokowanie na prośbę", czas=30) and
             czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", od=1, czas=90))
     zrzut("haslo-4-zablokowano")
-    # The desktop was ready twice before the lock (before and after the saved resolution): wait for a new one, or
-    # Ctrl+Alt+Del below reaches the screen before gui is back and nobody opens the security screen.
+    # A new desktop, or Ctrl+Alt+Del below reaches the screen before gui is back and nobody opens the security screen.
     n_p = q.ile(r"K1-GUI: pulpit gotowy")
     pisz("t", "a", "j", "n", "e", "1", "ret")
     sprawdz("po zablokowaniu hasło znów otwiera pulpit",
@@ -136,7 +135,10 @@ if tryb == "ponownie":
     if u and t_start and (u.group(1), u.group(2)) != (t_start.group(1), t_start.group(2)):
         sprawdz(f"rozdzielczość {u.group(1)}x{u.group(2)} wróciła",
                 czekaj(rf"K1-EKRAN: tryb {u.group(1)}x{u.group(2)} @ \d+ Hz \(zmiana", czas=30))
-        g = czekaj(r"K1-GUI: pulpit gotowy: Start (\d+),(\d+), aplikacje od (\d+),(\d+) co (\d+)", od=1, czas=30) or g
+        t_ = tekst()
+        sprawdz("(ADR 0098) pulpit narysowany raz, od razu w niej", q.ile(r"K1-GUI: pulpit gotowy") == 1 and
+                t_.rfind(f"K1-EKRAN: tryb {u.group(1)}x{u.group(2)} ") < t_.find("K1-GUI: pulpit gotowy") and
+                "odrzucono komunikat (powłoka)" not in t_)
     kursor[:] = list(kursor_teraz())
     ax, ay, krok = int(g.group(3)), int(g.group(4)), int(g.group(5))
     sprawdz("plan zasilania wrócił ze skarbca (ADR 0096): „Oszczędzanie energii” od startu",

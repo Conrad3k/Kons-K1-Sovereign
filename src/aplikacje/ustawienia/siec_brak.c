@@ -1,5 +1,5 @@
 /* K1 Ustawienia — Sieć: a network card that does not answer, or no card at all (#123): what helps and the button
- * "Uruchom kartę ponownie" (SIEC_SZUKAJ to nadzorca on fd 4 — siec_ratunek.c there does the work and says how it goes
+ * "Uruchom kartę ponownie" (SIEC_SZUKAJ to nadzorca on fd 4 — karta_ratunek.c there does the work and says how it goes
  * with the card's flags). Drawn by siec.c in place of the list of networks. Part of Ustawienia (ustawienia.h). */
 #include <stdio.h>
 

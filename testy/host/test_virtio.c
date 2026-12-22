@@ -204,7 +204,7 @@ static int powiadom(struct mmio_urz *u, int k, const char **powod)
 {
     (void)powod;
     powiadomienia++;
-    mmio_uzyte(u);
+    mmio_uzyte(u, k);
     return k == 1 ? -1 : 0;
 }
 static void reset(struct mmio_urz *u)
@@ -293,6 +293,26 @@ static void t_transport(void)
     EXPECT(czytaj(&u, VIRTIO_MMIO_INTERRUPT_STATUS) == VIRTIO_MMIO_INT_VRING);
     pisz(&u, VIRTIO_MMIO_INTERRUPT_ACK, VIRTIO_MMIO_INT_VRING);
     EXPECT(czytaj(&u, VIRTIO_MMIO_INTERRUPT_STATUS) == 0);
+    /* 0.26.0: the driver wants no interrupt now (it is taking used buffers) — the device works, no interrupt, no status
+     * bit; it wants them again: the next one comes */
+    {
+        uint16_t flagi = VRING_AVAIL_F_NO_INTERRUPT, idx = 1;
+        memcpy(pam + AVAIL, &flagi, 2);
+        EXPECT(mmio_powiadomienie(&u, 0, &p) == 0 && powiadomienia == 3 && przerwania == 2 && u.zbedne == 1);
+        EXPECT(czytaj(&u, VIRTIO_MMIO_INTERRUPT_STATUS) == 0);
+        flagi = 0;
+        memcpy(pam + AVAIL, &flagi, 2);
+        EXPECT(mmio_powiadomienie(&u, 0, &p) == 0 && powiadomienia == 4 && przerwania == 3 && u.przerwania == 3);
+        pisz(&u, VIRTIO_MMIO_INTERRUPT_ACK, VIRTIO_MMIO_INT_VRING);
+        mmio_uzyte(&u, 1); /* a queue not ready, a queue that does not exist: nobody waits for it */
+        mmio_uzyte(&u, 5);
+        EXPECT(przerwania == 3);
+        EXPECT(!vq_czekaja(&u.q[0], &m) && !vq_czekaja(&u.q[1], &m));
+        memcpy(pam + AVAIL + 2, &idx, 2);
+        EXPECT(vq_czekaja(&u.q[0], &m));
+        memset(pam + AVAIL + 2, 0, 2);
+        powiadomienia = 2, przerwania = 2;
+    }
     /* a queue that is not ready, a queue that does not exist: nothing */
     EXPECT(pisz(&u, VIRTIO_MMIO_QUEUE_NOTIFY, 1) == 0 && pisz(&u, VIRTIO_MMIO_QUEUE_NOTIFY, 7) == 0 && powiadomienia == 2);
     /* 0.11.2: the eventfd KVM signals for a queue (powiadomienia.c) — the same as the register: the ready queue goes to

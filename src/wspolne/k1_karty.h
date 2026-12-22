@@ -51,9 +51,19 @@ struct k1_wezel_dzwieku {
     int karta, urz;
 };
 
-/* The playback device for the sound service: the analog one (device 0) of the lowest card; with none, once `czekano`
- * (the codecs had their time, 5 s after the start), any — the lowest card, then device. Index into `w`, -1: none (yet). */
-int k1_karta_dzwieku(const struct k1_wezel_dzwieku *w, int n, int czekano);
+/* The devices of the cards that are ready, moved to the front of `w`: how many. A card is ready when its controls are
+ * there (controlC<k>, a bit of `gotowe`): ALSA registers them as the last node of a card (include/sound/core.h,
+ * SNDRV_DEV_CONTROL) — before that the PCM nodes are there already, but nobody can switch the outputs on, and the kernel
+ * starts every codec muted (sound/hda/common/codec.c, __snd_hda_add_vmaster). */
+int k1_dzwiek_gotowe(struct k1_wezel_dzwieku *w, int n, unsigned gotowe);
+
+/* The playback device for the sound service: the analog one (device 0) of the lowest card; with none, once `koniec`
+ * (no other sound card is on its way), any — the lowest card, then device. Index into `w`, -1: none (yet). */
+int k1_karta_dzwieku(const struct k1_wezel_dzwieku *w, int n, int koniec);
+
+/* A PCI sound controller that belongs to a graphics card (its sound goes to the monitor, HDMI) by its vendor: AMD's
+ * graphics (0x1002 — the laptop's own controller is 0x1022) and NVIDIA. K1 waits for the others only. 1 / 0. */
+int k1_dzwiek_karty_graficznej(unsigned producent);
 
 /* 0.20.17 (#15): the recording device (pcmC<karta>D<urz>c, `nagr`) for the microphone, next to the playback card
  * `karta` and every playback device `odtw`: the lowest one of a card that only records — a laptop's own digital

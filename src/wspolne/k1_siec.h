@@ -59,7 +59,7 @@ enum { K1_SIEC_PRZEWODOWA = 1, K1_SIEC_WIFI = 2, K1_SIEC_INNA = 3 }; /* PCI clas
 #define K1_SIEC_KF_STEROWNIK 2  /* the kernel has a driver for it */
 #define K1_SIEC_KF_KABEL 4      /* a cable is in (wired with a driver only) */
 #define K1_SIEC_KF_AKTYWNA 8    /* the card K1 uses: wired with a driver and a cable, or the Wi-Fi card (0.9.1) */
-/* a PCI card without a network interface (#123, siec_ratunek.c): */
+/* a PCI card without a network interface (#123, karta_ratunek.c): */
 #define K1_SIEC_KF_RATUNEK 16   /* K1 is starting it again */
 #define K1_SIEC_KF_MILCZY 32    /* it did not answer after that either */
 #define K1_SIEC_KF_WSZYSTKIE 63

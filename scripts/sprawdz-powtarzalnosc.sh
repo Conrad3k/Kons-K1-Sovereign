@@ -8,7 +8,7 @@ DRUGI=${1:-$K1_BUDOWA/powtorka}
 [ -f "$K1_WYNIK/SHA256SUMS" ] || blad "najpierw scripts/zbuduj.sh"
 mkdir -p "$DRUGI/pobrane"
 cp "$K1_BUDOWA"/pobrane/linux-"$K1_JADRO_WERSJA".tar.* "$DRUGI/pobrane/" 2>/dev/null || true
-cp -r "$K1_BUDOWA/pobrane/efi" "$DRUGI/pobrane/" 2>/dev/null || true
+cp -r "$K1_BUDOWA/pobrane/efi" "$K1_BUDOWA/pobrane/pliki-kart" "$DRUGI/pobrane/" 2>/dev/null || true
 K1_BUDOWA=$DRUGI "$K1_REPO/scripts/zbuduj.sh" > "$DRUGI.log" 2>&1 || blad "drugi build nie powiódł się ($DRUGI.log)"
 obrazy() { (cd "$1" && sha256sum "k1-$K1_WERSJA.iso" "k1-$K1_WERSJA-usb.img"); }
 obrazy "$K1_WYNIK" > "$DRUGI.obrazy1"; obrazy "$DRUGI/wynik" > "$DRUGI.obrazy2"

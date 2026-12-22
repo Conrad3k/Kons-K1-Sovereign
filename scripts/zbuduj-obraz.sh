@@ -18,6 +18,7 @@ GEN_CPIO=$K1_JADRO_OBJ/usr/gen_init_cpio
 info "programy K1 (musl, statycznie)"
 make -s -C "$K1_REPO" BUDOWA="$K1_BUDOWA" NAGLOWKI="$K1_NAGLOWKI/include"
 "$K1_REPO/scripts/sprawdz-binaria.sh" --fortify "$K1_BUDOWA/obj/proba_fortify" "$K1_BUDOWA"/bin/*
+"$K1_REPO/scripts/sprawdz-ioctle.py" "$K1_BUDOWA/obj/wypisz_ioctle" "$K1_BUDOWA/bin"
 # 0.10.0 step 2 (ADR 0043): the browser zone's image (Debian's packages + our gosc, kompozytor, przekaznik); 0.10.9 step 6:
 # with our Mesa (fast graphics — scripts/zbuduj-mese.sh); 0.13.2 step 2: with our FFmpeg (H.264 — scripts/zbuduj-ffmpeg.sh)
 "$K1_REPO/scripts/zbuduj-mese.sh"
@@ -54,7 +55,8 @@ python3 -I "$K1_REPO/scripts/zgodnosc-bazy.py" > "$K1_WYNIK/strefa-baza.zgodnosc
 przygotuj_rdzen() { # $1 = katalog docelowy
     rm -rf "$1"; mkdir -p "$1/jadro/dev" "$1/jadro/proc" "$1/jadro/sys" "$1/system" "$1/aplikacje" "$1/strefy"
     install -m 0555 "$K1_BUDOWA/bin/init" "$1/init"
-    for p in nadzorca strefa $(sh "$K1_REPO/scripts/uslugi-systemu.sh"); do install -m 0555 "$K1_BUDOWA/bin/$p" "$1/system/$p"; done
+    uslugi=$(sh "$K1_REPO/scripts/uslugi-systemu.sh") || blad "spis usług systemu (K1_SYSTEM)"
+    for p in nadzorca strefa $uslugi; do install -m 0555 "$K1_BUDOWA/bin/$p" "$1/system/$p"; done
     # 0.10.0 (ADR 0042 T5): the zone kernel — data for the VMM (read, never executed by K1); since 0.10.9 step 4 (ADR 0050)
     # only the browser image's line (root hash, sizes): the image itself lies in the system slot, nadzorca finds it;
     # since 0.14.0 step 1 (ADR 0066) the lines of the base image and of the browser's layer
@@ -91,8 +93,10 @@ warstwa_aplikacji_probnej() { # $1 = plik wynikowy, $2 = wersja obrazu
 n, w = int(sys.argv[2]) * 1024, int(sys.argv[3]) - 1
 open(sys.argv[1], "wb").write(bytes((i * 7 + i // 4096 + w) % 251 for i in range(n)))' "$d/k1-proba/dane" 3072 "$2"
     printf 'Aplikacja próbna K1 — warstwa ze Sklepu (test).\n' > "$d/k1-proba/opis"
+    # 0.26.0 (ADR 0097): its program, as one of Debian's packages would lie in a layer (K1_APL_STREFY: WARSTWA)
+    install -m 0555 "$K1_BUDOWA/obj/okno-probne" "$d/k1-proba/okno"
     chmod 0755 "$d" "$d/k1-proba"; chmod 0444 "$d/k1-proba/dane" "$d/k1-proba/opis"
-    touch -h -d "@$SOURCE_DATE_EPOCH" "$d" "$d/k1-proba" "$d/k1-proba/dane" "$d/k1-proba/opis"
+    touch -h -d "@$SOURCE_DATE_EPOCH" "$d" "$d"/k1-proba "$d"/k1-proba/*
     rm -f "$1"
     # -noD: the file's data uncompressed — the image has several pieces of skarbiec and a tree of two levels
     mksquashfs "$d" "$1" -quiet -no-progress -noappend -comp zstd -noD -all-root -no-xattrs >/dev/null
@@ -151,11 +155,12 @@ for g in glowna beta; do
     "$SKLEP_WYDANIE" --galaz "$g" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/k1-sklep-$g-test.bin" \
         6 1.0.0 0 "$ZGODNOSC" "$LINIA_PROBNA" >/dev/null || blad "katalog Sklepu gałęzi $g dla testu"
 done
-# 0.14.0 step 3 (ADR 0070): the catalog of scripts/test-discord.sh — Discord's layer as zbuduj-strefe.sh builds it, at its
-# version from strefy/sklep.txt (0.25.0)
-"$SKLEP_WYDANIE" --galaz "$K1_GALAZ" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/sklep-test-discord.bin" \
-    7 "$(awk '$1 == "discord" { print $2 }' "$K1_REPO/strefy/sklep.txt")" 0 "$ZGODNOSC" "$K1_WYNIK/k1-sklep-discord.img.linia" \
-    >/dev/null || blad "katalog Sklepu dla testu Discorda"
+# 0.14.0 step 3 (ADR 0070): the catalog of scripts/test-<obraz>.sh — the application's layer as zbuduj-strefe.sh builds it,
+# at its version from strefy/sklep.txt (0.25.0); since 0.26.0 (ADR 0097) one for every application
+python3 -I "$K1_REPO/scripts/wersje-aplikacji.py" | while read -r nr obraz wersja _; do
+    "$SKLEP_WYDANIE" --galaz "$K1_GALAZ" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/sklep-test-$obraz.bin" \
+        "$nr" "$wersja" 0 "$ZGODNOSC" "$K1_WYNIK/k1-sklep-$obraz.img.linia" >/dev/null || blad "katalog Sklepu dla testu: $obraz"
+done || exit 1
 squashfs "$K1_BUDOWA/rdzen-test" "$K1_WYNIK/rdzen-test.squashfs"
 
 cp "$K1_REPO/jadro/cmdline" "$K1_WYNIK/cmdline"

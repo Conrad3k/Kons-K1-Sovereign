@@ -786,9 +786,10 @@ enum k1_komunikat_typ {
                                     * a × K1_MUZ_RAMKA bytes: 48 kHz, float left, right */
     K1_KOM_DEKM_BLAD = 269,        /* a=K1_MUZ_BLAD_* (< 0): no answer from this file, b..e=0 */
     /* 0.18.1: dzwiek → nadzorca (its fd 3, KANAL_DZWIEKU, K1_KIER_DO_NADZORCY) */
-    K1_KOM_DZWIEK_OBUDZ = 270,     /* obiekt=0, all 0: the service closed the card's PCM nodes (the codec could sleep) and
-                                    * needs them again — nadzorca sends DZWIEK_KARTA ODTWARZANIE and NAGRYWANIE of the same
-                                    * card again (never the controls) */
+    K1_KOM_DZWIEK_OBUDZ = 270,     /* obiekt=0, a=0 / 1, b..e=0: the service closed the card's PCM nodes (the codec could
+                                    * sleep) and needs them again — nadzorca sends DZWIEK_KARTA ODTWARZANIE and NAGRYWANIE of
+                                    * the same card again (never the controls): a=0 at once, a=1 only once the codec slept
+                                    * (sysfs runtime_status, at most 3 s; ADR 0098) */
     /* 0.20.7: nadzorca → gui (fd 5), right after SIEC_STAN: the Wi-Fi network of the popover "Sieć" */
     K1_KOM_SIEC_NAZWA = 271,       /* obiekt=part 0/1 (k1_wifi_nazwa_do_pol: part 0 a..e, part 1 a..c, d, e = 0): the name
                                     * of the network K1 is joining or connected to, as shown — checked whole by gui
@@ -1010,6 +1011,7 @@ enum { K1_STREFA_TRYB_APLIKACJA = 28 };
 #define K1_STREFA_PAMIEC_MAKS 262144 /* MiB: the largest memory of a zone (0.10.1 step 2, ADR 0044 T5; 0.11.3: 256 GiB,
                                      * was 64 GiB) */
 /* 0.10.0 step 2 (ADR 0043 T9): the zones' connections (STREFA_POLACZ c, STREFA_GNIAZDO a, STREFA_ODMOWA a) */
+#define K1_STREFA_WATKI_OBRAZU 4 /* threads of the VMM that read a zone's images (src/strefa/blk.c; its cage counts them) */
 #define K1_STREFA_POLACZENIA_MAKS 128 /* at once in one zone (the relay in the zone has as many) */
 enum { K1_STREFA_TCP = 0, K1_STREFA_DNS = 1, K1_STREFA_POBRANE = 2 /* 0.10.5: the download zone's bytes to K1 */,
        K1_STREFA_FILMY = 3 /* 0.13.2 step 3: the channel to the zone's film decoder (every type number of k1_komunikat

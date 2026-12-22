@@ -5,6 +5,7 @@
 
 #include "k1_aplikacja.h"
 #include "k1_komunikat.h"
+#include "k1_przewijane.h"
 #include "k1_rysuj.h"
 #include "k1_uslugi.h"
 
@@ -34,6 +35,7 @@ extern int najechany;         /* the button or the tile under the pointer (widok
 #define LEWA_X 24
 #define LISTA_Y (KARTA_Y + 68)
 #define LISTA_W 220
+#define LISTA_WYS (apl.wys - LISTA_Y - 48) /* above the line about the catalog; more applications: it scrolls */
 #define WIERSZ_H 60
 #define WIERSZ_ODST 6
 #define KARTA_X (LEWA_X + LISTA_W + 20)
@@ -51,6 +53,7 @@ extern int najechany;         /* the button or the tile under the pointer (widok
 enum { W_KAFELEK = 0, W_ZAINSTALUJ = 100, W_OTWORZ, W_USUN, W_P_DANE, W_P_ANULUJ, W_P_USUN };
 int widok_kafelki(int *nr);  /* the applications of the list in order (zones); how many */
 void widok_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
+int widok_przewin(int32_t x, int32_t y, int32_t d); /* the wheel over the list: 1 — it moved */
 int widok_pod(int32_t x, int32_t y); /* W_KAFELEK + i (the row i), W_* — or -1 */
 void ikona(struct k1_obraz *o, int nr, int32_t x, int32_t y, int32_t r);
 int32_t zawiniety(struct k1_obraz *o, enum k1_cz cz, int32_t x, int32_t y, int32_t w, const char *t, uint32_t kolor);

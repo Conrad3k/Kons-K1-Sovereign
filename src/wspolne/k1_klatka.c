@@ -4,7 +4,6 @@
 #include <fcntl.h>
 #include <grp.h>
 #include <signal.h>
-#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -14,39 +13,17 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
-#include <linux/audit.h>
 #include <linux/capability.h>
-#include <linux/filter.h>
 #include <linux/landlock.h>
 #include <linux/seccomp.h>
 #include <linux/securebits.h>
 
+#include "k1_filtr.h"
 #include "k1_log.h"
 #include "k1_uslugi.h"
 
 #define TAG "K1-KLATKA"
 #define CGROUP "/rdzen/jadro/sys/fs/cgroup"
-#define MAKS_FILTR 256
-#define ARCH_SET_FS_K1 0x1002 /* asm/prctl.h: ARCH_SET_FS */
-
-/* System calls every K1 program needs (musl startup, memory, signals, time, its channels, log).
- * Not here, on purpose: open/openat (no file system), socket/connect/bind (channels are inherited),
- * clone/fork (pids.max = 1 anyway; a profile with threads gets clone with CLONE_THREAD only), kill, ptrace, mount, setuid & co., perf_event_open, bpf. */
-static const long baza[] = {
-    SYS_read,       SYS_write,          SYS_close,        SYS_exit,        SYS_exit_group,  SYS_rt_sigreturn,
-    SYS_rt_sigprocmask, SYS_rt_sigaction, SYS_brk,       SYS_munmap,      SYS_mremap,      SYS_madvise,
-    SYS_clock_gettime, SYS_clock_nanosleep, SYS_nanosleep, SYS_poll,      SYS_ppoll,       SYS_fcntl,
-    SYS_fstat,      SYS_newfstatat,     SYS_lseek,        SYS_getpid,      SYS_gettid,      SYS_sendmsg,
-    SYS_recvmsg,    SYS_sendto,         SYS_recvfrom,     SYS_seccomp,     SYS_set_tid_address,
-    SYS_restart_syscall, SYS_execve, /* execve: only to start the service; k1_klatka_w_usludze forbids it */
-};
-
-static const struct k1_warunek baza_warunki[] = {
-    { SYS_mmap, 2, PROT_EXEC, 0 },     /* never executable memory */
-    { SYS_mprotect, 2, PROT_EXEC, 0 },
-    { SYS_arch_prctl, 0, 0xffffffffu, ARCH_SET_FS_K1 }, /* musl: thread pointer */
-    { SYS_prctl, 0, 0xffffffffu, PR_SET_DUMPABLE },
-};
 
 static int zapisz_plik(const char *sciezka, const char *tresc)
 {
@@ -86,60 +63,9 @@ int k1_klatka_grupa(const struct k1_profil *p)
     return zapisz_plik(sciezka, wartosc);
 }
 
-/* ---- seccomp: a linear allow list (classic BPF) ---- */
+/* ---- seccomp (the filters themselves: k1_filtr.c) ---- */
 
-struct filtr {
-    struct sock_filter k[MAKS_FILTR];
-    unsigned n;
-};
-
-static void emituj(struct filtr *f, uint16_t kod, uint8_t jt, uint8_t jf, uint32_t k)
-{
-    if (f->n >= MAKS_FILTR)
-        k1_koniec(TAG, "filtr seccomp za długi");
-    f->k[f->n].code = kod;
-    f->k[f->n].jt = jt;
-    f->k[f->n].jf = jf;
-    f->k[f->n].k = k;
-    f->n++;
-}
-
-/* Header: wrong architecture → kill; x32 numbers → trap; A = syscall number. */
-static void naglowek(struct filtr *f)
-{
-    emituj(f, BPF_LD | BPF_W | BPF_ABS, 0, 0, offsetof(struct seccomp_data, arch));
-    emituj(f, BPF_JMP | BPF_JEQ | BPF_K, 1, 0, AUDIT_ARCH_X86_64);
-    emituj(f, BPF_RET | BPF_K, 0, 0, SECCOMP_RET_KILL_PROCESS);
-    emituj(f, BPF_LD | BPF_W | BPF_ABS, 0, 0, offsetof(struct seccomp_data, nr));
-    emituj(f, BPF_JMP | BPF_JGE | BPF_K, 0, 1, 0x40000000u);
-    emituj(f, BPF_RET | BPF_K, 0, 0, SECCOMP_RET_TRAP);
-}
-
-static void pozwol(struct filtr *f, long nr)
-{
-    emituj(f, BPF_JMP | BPF_JEQ | BPF_K, 0, 1, (uint32_t)nr);
-    emituj(f, BPF_RET | BPF_K, 0, 0, SECCOMP_RET_ALLOW);
-}
-
-/* nr matches → check (args[arg] & maska) == wartosc → allow, else trap — or, for a profile's condition (alternatywa:
- * 0.10.11 step 2, ekran's DRM ioctls or DMA_BUF_IOCTL_SYNC), on to the next block with A = the number again; the filter
- * ends in a trap, so a call no block allows is still refused. The base's conditions (no executable memory) come first
- * and stay absolute: no profile can allow what they refuse. A keeps the number on the "no match" path, so blocks can
- * follow each other. */
-static void pozwol_warunkowo(struct filtr *f, const struct k1_warunek *w, int alternatywa)
-{
-    emituj(f, BPF_JMP | BPF_JEQ | BPF_K, 0, 5, (uint32_t)w->nr);
-    emituj(f, BPF_LD | BPF_W | BPF_ABS, 0, 0, (uint32_t)(offsetof(struct seccomp_data, args) + 8u * w->arg));
-    emituj(f, BPF_ALU | BPF_AND | BPF_K, 0, 0, w->maska);
-    emituj(f, BPF_JMP | BPF_JEQ | BPF_K, 0, 1, w->wartosc);
-    emituj(f, BPF_RET | BPF_K, 0, 0, SECCOMP_RET_ALLOW);
-    if (alternatywa)
-        emituj(f, BPF_LD | BPF_W | BPF_ABS, 0, 0, offsetof(struct seccomp_data, nr));
-    else
-        emituj(f, BPF_RET | BPF_K, 0, 0, SECCOMP_RET_TRAP);
-}
-
-static int zaladuj(struct filtr *f)
+static int zaladuj(struct k1_filtr *f)
 {
     struct sock_fprog prog = { .len = (unsigned short)f->n, .filter = f->k };
     return (int)syscall(SYS_seccomp, SECCOMP_SET_MODE_FILTER, 0, &prog);
@@ -147,19 +73,9 @@ static int zaladuj(struct filtr *f)
 
 static void seccomp_profil(const struct k1_profil *p)
 {
-    static struct filtr f;
-    unsigned i;
-    f.n = 0;
-    naglowek(&f);
-    for (i = 0; i < sizeof baza / sizeof baza[0]; i++)
-        pozwol(&f, baza[i]);
-    for (i = 0; i < p->n_wywolan; i++)
-        pozwol(&f, p->wywolania[i]);
-    for (i = 0; i < sizeof baza_warunki / sizeof baza_warunki[0]; i++)
-        pozwol_warunkowo(&f, &baza_warunki[i], 0);
-    for (i = 0; i < p->n_warunkow; i++)
-        pozwol_warunkowo(&f, &p->warunki[i], 1);
-    emituj(&f, BPF_RET | BPF_K, 0, 0, SECCOMP_RET_TRAP);
+    static struct k1_filtr f;
+    if (k1_filtr_profilu(&f, p) != 0)
+        k1_koniec(TAG, "%s: filtr seccomp za długi", p->nazwa);
     if (zaladuj(&f) != 0) {
         k1_log(TAG, "%s: seccomp: %s", p->nazwa, strerror(errno));
         _exit(126);
@@ -316,7 +232,7 @@ static void sigsys(int sig, siginfo_t *si, void *ctx)
 
 void k1_klatka_w_usludze(const char *tag)
 {
-    static struct filtr f;
+    static struct k1_filtr f;
     struct sigaction sa;
 
     tag_uslugi = tag;
@@ -329,12 +245,7 @@ void k1_klatka_w_usludze(const char *tag)
     /* Not dumpable: /proc/<pid> of the service belongs to root, no core dumps, no ptrace by its UID. */
     if (prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0)
         k1_koniec(tag, "PR_SET_DUMPABLE: %s", strerror(errno));
-    f.n = 0;
-    naglowek(&f);
-    emituj(&f, BPF_JMP | BPF_JEQ | BPF_K, 2, 0, SYS_execve);
-    emituj(&f, BPF_JMP | BPF_JEQ | BPF_K, 1, 0, SYS_execveat);
-    emituj(&f, BPF_RET | BPF_K, 0, 0, SECCOMP_RET_ALLOW);
-    emituj(&f, BPF_RET | BPF_K, 0, 0, SECCOMP_RET_TRAP);
+    k1_filtr_bez_execve(&f);
     if (zaladuj(&f) != 0)
         k1_koniec(tag, "seccomp (bez execve): %s", strerror(errno));
 }

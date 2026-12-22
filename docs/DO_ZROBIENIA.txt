@@ -7,108 +7,27 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.25.12 BETA — plany zasilania, wybór odświeżania ekranu, stan kart graficznych, dźwięk IdeaPada (#127), sieć po Windowsie (#123), pobór mocy.
+Stan: 0.26.0 BETA — dźwięk po każdym starcie, Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki.
 Główna: 0.25.11. Co było wcześniej — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.25.12 BETA (dźwięk na IdeaPadzie, Wi-Fi i karty na Zephyrusie, plany
-zasilania na baterii), potem zaległe punkty 0.25.5–0.25.10 BETA.
-Data: 2026-12-21.
+Najpierw — testy właściciela na sprzęcie (punkt 4): 0.26.0 BETA i zaległe punkty 0.25.5–0.25.12 BETA.
+Data: 2026-12-22.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.12 BETA: plany zasilania i audyt drogi grafiki (#123, #127, #45)
--------------------------------------------------------------------------------------
-    [x] 0.25.12 BETA (2026-12-22, bez planu, ADR 0096, PR #129): plany zasilania
-        w Ustawieniach (`k1_energia`, `energia.c`, `bateria_zasilanie.c`), `karta_stan.c` (która karta śpi i dlaczego),
-        `siec_ratunek.c` (karta sieciowa, która nie odpowiada), `SND_HDA_CODEC_HDMI_INTEL` (#127), `klatki_stref.c` (zakryte
-        okna stref, limit klatek z planu), Zasoby nie trzymają drugiej karty obudzonej, raport z działem „Energia” —
-        na sprzęcie do sprawdzenia (punkt 4)
-    [x] 0.25.11 (2026-12-21, przeniesienie 0.25.10 BETA do Głównej na słowo właściciela; ADR 0090, D4)
-    [x] 0.25.10 BETA (2026-12-21, bez planu, PR #124): `schedutil`/`powersave` i SATA LPM w jądrze; `k1_energia` + `nadzorca/energia.c`
-        (PCI runtime PM `auto` dla dozwolonych klas, dynamiczny EPP bateria/zasilacz); `k1_karta_uspiona` w Zasobach;
-        usunięte puste wybudzenia (`nadzorca`, `ekran`, `gui`, `strefa`, `gosc/sesja_petla.c`); 100 % warstwy karty dla
-        zmaksymalizowanych okien i atomowy flip samej nakładki; bez podwójnego PRIME na AMD (`o->gdzie`); ograniczony
-        `winny()` w `plot.c`; płot sklejony w `POSR_PROSBY`; kolejka `virtio-gpu` 512 (`VQ_GPU_MAKS`); mikrosekundowy
-        `ppoll` w kompozytorze strefy; Discord domyślnie z szybką grafiką (`grafika = 1`) — na sprzęcie do sprawdzenia (punkt 4)
-    [x] 0.25.8 (2026-12-21, przeniesienie 0.25.5–0.25.7 BETA do Głównej na słowo właściciela; ADR 0090, D4)
-    [x] 0.25.7 BETA (2026-12-20, bez planu, PR #118): `k1_karta_fdinfo`,
-        `k1_karta_obciazenie_pracy` (fdinfo pośredników, `drm-engine-*`); opis na każdej plakietce Zasobów; Ustawienia →
-        Przeglądarka `K1_IK_PRZEGLADARKA` (#115, `K1_IK_GLOBUS` usunięty); `DOK_DOL` = 4 (#116) — na sprzęcie do
-        sprawdzenia (punkt 4)
-    [x] 0.25.6 BETA (2026-12-20, bez planu, PR #112): `k1_karta_sen` (RC6 + RC6p +
-        RC6pp), AMD `max(gpu_busy_percent, vcn_busy_percent)`; `akt_po_probie` (stan dysku od nowa po próbie, SPRAWDZA
-        do tego czasu, Ustawienia „Nowa wersja działa na próbę.”); dźwięk: pierwszy sen kodeka, kontrolki po otwarciu
-        węzła odtwarzania, ponawiany kanał klienta, węzły PCM w raporcie; szybka grafika: `czeka_na_karte` (odpowiedź
-        przy starcie, inna karta, stary pośrednik) — na sprzęcie do sprawdzenia (punkt 4)
-    [x] 0.25.5 BETA (2026-12-20, bez planu, PR #110): `STREFA_KARTA` (typ 280) — Zasoby →
-        Karta graficzna → „Czym rysują sesje” z liczbą zgłoszeń pracy karty (rysowanie, filmy) w 10 s; `POSR_WYNIK` e;
-        `K1_AKT_FL_SPRAWDZA` także, gdy pierwsze sprawdzenie dysku czeka w kolejce; znak Firefoksa (`K1_IK_PRZEGLADARKA`,
-        w kolorze ikon K1, bez tła); `run-name` robotów; przepis „Nowa aplikacja ze Sklepu”; usunięty zamknięty
-        `PLAN-0.24.2.txt` — na Zephyrusie i IdeaPadzie do sprawdzenia (punkt 4)
-    [x] 0.25.4 (2026-12-20, przeniesienie 0.25.3 BETA do Głównej; ADR 0090, D4): wymuszenie EGL/GLES2 w Firefoksie
-        (`gfx.egl.prefer-gles.enabled`, `MOZ_WEBRENDER=1`, `MOZ_ACCELERATED=1`, usunięcie kolidującego
-        `gfx.webrender.software=true` z `k1.js`), `DRM_FORMAT_MOD_INVALID` i poprawne zdarzenia `format` v1–v3
-        w `kompozytor/dmabuf.c`, `K1_POSR_GOSCIE` = 16, `--ignore-gpu-blocklist` dla Discorda, wykrywanie SW-WR
-        przez `dmabuf` (0 zgłoszeń karty z `POSR_WYNIK.d`), powód 5 bez `fd 10`, trwałe `okienko_wlasne` 440×296,
-        porządki w dokumentacji i skillach
-    [x] krok 1 (0.24.2) — strażnik karty dźwiękowej; pośrednik AMD bez fałszywego resetu karty; Zasoby: każda karta graficzna
-        (`ZASOBY_KARTY`, `ZASOBY_KARTA_INNA`), nazwy z libdrm i Mesy
-    [x] krok 2 (0.24.2) — wydanie 0.24.2 BETA (2026-12-19, PR #93)
-    0.25.1 BETA (2026-12-20, bez planu, PR #100): okienko „<nazwa> rysuje procesorem” z kodem powodu, gdy sesja z szybką
-        grafiką i tak rysuje procesorem; sprzątanie Sklepu bez pustego pliku (#101)
-    0.25.0 BETA (2026-12-19, bez planu, PR #99): wersje aplikacji ze Sklepu (ADR 0094), karta startu, BOCO, pas warstwy
-    0.24.4 BETA (2026-12-19, bez planu — #45, #68): pobór mocy z otwartą przeglądarką i Discordem, filmy kartą AMD
-    0.24.1 BETA (2026-12-19, PR #91): nazwy procesora i kart w Zasobach, Sklep z Discordem
-    0.24.0 BETA (2026-12-19, PR #89): filmy kartą AMD (#68), zmiana rozmiaru okna przeglądarki z filmem (#67), Zasoby →
-        Sieć na Wi-Fi
+1. TERAZ — 0.26.0 BETA: fundamenty — Sklep na nowe aplikacje, szybszy dysk stref, mniej ryzyk (docs/PLAN-0.26.0.txt)
+-------------------------------------------------------------------------------------------------------------------
+    [ ] 0.26.0 BETA (prośby właściciela 2026-12-22, ADR 0097 i 0098) [w toku: Claude, gałąź claude/awesome-hawking-ivtg8b]
+        Kroki — w planie. Co wydano wcześniej — CHANGELOG.md.
 
-0.22.2 wydane na main (przeniesienie 0.22.1 BETA; ADR 0090)
-Druga gałąź aktualizacji (Beta) obok Głównej: wybór w Ustawieniach → Aktualizacje, podpisana flaga gałęzi w ogłoszeniu
-i katalogu Sklepu, powrót bez cofania wersji (D3) i bez ryzyka dla danych (Z1), wspólny licznik numerów w MINOR.
-    [x] kroki 1–8 — plan, ADR 0090, formaty, obsługa gałęzi w systemie, Ustawienia i powłoka (wzorce D7), CI wydań Bety,
-        robot i synchronizacja gałęzi, test powrotu (`test-powrot.sh`), procedury D4/Z2/Z3/D5 i szablon PR-a
-    [x] krok 9a — porządki 0.22 i wydanie 0.22.0 na `main`
-    [x] krok 9b — otwarcie gałęzi `beta` z `main` i stałego wydania `k1-galaz-beta`
-    [x] próba pierwszej Bety na prawdziwym GitHubie: 0.22.1 BETA wydane i przeniesione jako 0.22.2 na `main` (D4)
-
-0.21.5 (2026-12-13, zgłoszenia „Warte poprawy” i „Błąd”) — bez planu
-    [x] #21 ekran gaśnie po haśle, inne tło przez moment po włączeniu; #22 zaznaczanie wielu ikon pulpitu przeciąganiem;
-        #23 zaznaczanie tekstu w Notatkach przeciąganiem; #42 przestawianie kart w przeglądarce
-        (#22 i #23 mówią o „prawym przycisku” — zrobione lewym, jak przy przeciąganiu w każdym systemie; prawy otwiera menu)
-    [~] #45 („Do wdrożenia”) — pobór mocy przy otwartej strefie i na pulpicie: 0.24.4 BETA (procesory sesji bez czekania
-        czynnego, mniej procesorów, obraz bez karty do 60 Hz), 0.25.0 BETA (pas warstwy, BOCO), 0.25.1 BETA (okienko „rysuje
-        procesorem” z powodem), 0.25.10 BETA (`schedutil`/`powersave`, SATA LPM, PCI runtime PM `auto`, dynamiczny EPP, brak
-        budzenia uśpionej dGPU w Zasobach, usunięcie pustych wybudzeń w usługach i gościu, 100 % warstwy dla zmaksymalizowanych
-        okien, domyślna szybka grafika w Discordzie), 0.25.12 BETA (plany zasilania, zakryte okna stref nie rysują, Zasoby
-        nie trzymają drugiej karty obudzonej, USB bez sterownika śpi, próbki poboru mocy w raporcie)
-
-0.21.0 (2026-12-13, Skalowanie interfejsu, ADR 0089)
-    [x] kroki 1–9 gotowe, 0.21.0 wydane
-
-0.20.15 (2026-12-09, zgłoszenia #15 i #28) — bez planu
-- Nie działają poprawki.
-
-Błędy zapisane w "Issues" — po połowie, każda seria jako PATCH (decyzja właściciela 2026-12-11):
-    [x] pierwsza połowa — 0.20.16: #18, #14, #16 naprawione; #34 (czerwone testy robota) naprawione w dokumentacji;
-        #20 (szybka grafika w sesji Prywatnej) nieodtworzony w QEMU — potrzebne kroki albo raport właściciela
-    [x] druga połowa — 0.20.17: #28, #32 (bufory okna), #15 (mikrofon ACP, PulseAudio bez mikrofonu nie gaśnie),
-        #17 (późna karta analogowa), #19 (Discord: bez piaskownicy GPU, bez okna — od nowa bez szybkiej grafiki);
-        gdy dalej źle: raport z Ustawień → Informacje (wiersze K1-DZWIEK,
-        K1-NADZORCA „dźwięk:”, K1-STREFA „gość: aplikacja nie pokazała okna…”, „okno: gość nie słyszy…”)
-    [x] 0.20.18 — Discord zamykał się po „Uruchamianie” (Zephyrus) i pokazywał „instalacja uszkodzona” (IdeaPad): wyjście
-        karty w strefie nie startowało od 0.20.15 (99-pulse.conf, brak zegara PCM w jądrze strefy), a serwer dźwięku
-        bez wyjścia kończył okno Discorda; gdy dalej źle — raport z Ustawień → Informacje (wiersz K1-STREFA
-        „gość: dźwięk aplikacji — wyjście: …”)
-
-Zostało z poprzednich wersji (do zrobienia przy okazji):
+Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
+    [~] #127 dźwięk na IdeaPadzie, #123 sieć i druga karta po Windowsie, #45 pobór mocy z otwartą strefą — poprawki są
+        w 0.25.10 i 0.25.12 BETA; zamyka je wynik testu na sprzęcie (punkt 4)
+    [ ] #113 płynne przejście z ekranu hasła do pulpitu, #114 okno na start z pendrive'a — wygląd, więc najpierw szkice
+        dla właściciela
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
     [ ] rozmowy na stronach (Meet, Teams): UDP w Raptor Bridge ma dziś tylko Discord (zgoda „rozmowy”, ADR 0071); UDP dla
         przeglądarki — decyzja właściciela, gdy będzie potrzebne
-    [~] filmy kartą AMD — 0.24.0 (ADR 0093, #68): sterownik VA radeonsi w strefie; 0.24.4 — flaga awarii Firefoksa
-        zerowana przy każdym starcie, VP9 i AV1 przez ffvpx kartą, log „praca karty”
-    [ ] 0.18.1 — gdy na Zephyrusie dalej cisza albo przeglądarka tnie: raport z Ustawień → Informacje (wiersze K1-DZWIEK,
-        K1-EKRAN „pomiar okien stref”, „warstwa karty …”); następny krok wtedy: warstwa karty na amdgpu albo bufory okna
-        w GTT z pamięcią podręczną (pośrednik)
 
 2. MAPA DROGI (ADR 0035, 0053, 0064, 0068)
 ------------------------------------
@@ -133,6 +52,8 @@ Zostało z poprzednich wersji (do zrobienia przy okazji):
              Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice, znak Firefoksa, pasek — w Głównej 0.25.8;
              0.25.10 BETA — pobór mocy (#45) i wydajność akceleracji GPU — w Głównej 0.25.11; 0.25.12 BETA — plany
              zasilania i stan kart graficznych (ADR 0096)
+    0.26     Fundamenty: Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki programów z kartą, porządek
+             w dokumentach, start bez wyścigów (prośby właściciela 2026-12-22; ADR 0097, 0098) — 0.26.0 BETA
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -142,7 +63,7 @@ PATCH z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 004
 
 3. NASTĘPNE WERSJE I PÓŹNIEJ (zakres wstępny — dokładny plan pisze pierwszy czat danej wersji: docs/PLAN-<wersja>.txt)
 -------------------------------------------------------------------------------------------------------------------
-Tematy kolejnych wersji MINOR ustala właściciel (po 0.25 — do ustalenia).
+Tematy kolejnych wersji MINOR ustala właściciel (po 0.26 — do ustalenia; propozycja asystenta: pierwsza aplikacja z pakietów Debiana, punkt 5).
 
 Audyty (termin do ustalenia, przed 1.0; ADR 0075) — sprawy czekające na przegląd:
     [ ] Sklep, katalog i obrazy aplikacji, program startowy Discorda, UDP w moście, mikrofon (ADR 0064)
@@ -179,31 +100,19 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)
-    [ ] szybszy dysk sesji, która pamięta (CI 0.10.0: pierwsze okno po 156 s zamiast 62 s — skarbiec potwierdza na dysku
-        osobno każdy kawałek); kierunek: wiele kawałków jednym zatwierdzeniem przy FLUSH gościa
+    [ ] zwalnianie miejsca w dysku sesji, gdy strefa usuwa pliki (TRIM; RYZYKA R87); katalog Sklepu ponad 32 wpisy (nowy
+        format — ADR 0090 Z1)
     [ ] wspólna strefa na drobne, zaufane aplikacje (przełącznik osobna / wspólna; przeglądarka zawsze osobna; ADR 0024);
         przypomnienie przy wysyłaniu pliku z internetu do wspólnej strefy
     [ ] Przeglądarka K1: okno, karty i pasek adresu jako aplikacja K1, silnik (kierunek: WPE WebKit) w strefie (ADR 0025)
     [ ] z planu 0.13.2 (punkt 6 i ustalenia kroków): filmy bez kopii (karta rozpakowuje prosto do bufora strefy — bufor
         w kafelkach Y, L5); HEVC i VP8 kartą na IdeaPadzie; VP9 i AV1 kartą (nowsze karty, sterownik xe); robot dla FFmpeg
         strefy (RYZYKA R114); procesor dekodera filmów doliczony do sesji w Zasobach
-    [ ] filmy kartą AMD (plan 0.14.8, T13; ADR 0079 pkt 8): sterownik VA z Mesy (radeonsi) w dekoderze filmów — największa
-        obca biblioteka w świecie natywnym; do tego czasu film na Radeonie gra procesorem
-    [ ] z audytu szybkiej grafiki (ADR 0080, „Później”) — po pomiarze właściciela 0.15.5: karta osobna dla stref przez PRIME
-        (pełna moc RX 6700S, wybór karty w Ustawieniach); bufory kafelkowe (DCC) w linux-dmabuf; test mostu amdgpu
-        z prawdziwą Mesą i jego narzut (odświeżanie ekranu do strefy i kompozytor bez czekania — zrobione w 0.20.11)
-    [ ] z raportu GPU 0.15.7 (0.16.5, „Później” — wymagają sprzętu do sprawdzenia albo większej przebudowy; W1 stałe
-        miejsce pamięci KVM i rytm klatek od odświeżania ekranu — zrobione w 0.20.11; tempo klatek warstwy karty od
-        przełączenia obrazu na ekranie K1 i niejawna synchronizacja w strefie na Radeonie z łatką Mesy — zrobione w
-        0.20.15; 16 kontekstów gościa w 0.25.3; kolejka virtio 512 i brak podwójnego PRIME na AMD w 0.25.10): bufory
-        kafelkowe i DCC; `K1_POSR_PAMIEC` zależne od karty
-    [ ] z raportu o akceleracji GPU (0.20.0, „Później” — przebudowa z ADR, po pomiarach na sprzęcie; O1, O4 i większość
-        O7 — zrobione w 0.20.11, ADR 0088; O3 bez podwójnego PRIME na AMD, 16 kontekstów gościa i kolejka virtio 512 —
-        zrobione w 0.25.3 i 0.25.10): O5 pierścień w pamięci wspólnej zamiast
-        komunikatów (i powiadomienia kolejki mostu prosto do pośrednika), rezerwa GTT dla buforów bez miejsca w VRAM,
-        pomijanie kopii tapety, G6 osobny wątek dekodera filmów, rozbicie
-        `gpu_lacze.c` na moduły; przełącznik „Ramka w kolorze aplikacji”
-        w Ustawieniach → Wygląd — jeśli właściciel zechce wybór
+    [ ] szybka grafika dalej (ADR 0080, 0088 — po pomiarach na sprzęcie, przebudowa z ADR): karta osobna dla stref przez
+        PRIME (pełna moc RX 6700S, wybór karty w Ustawieniach); bufory kafelkowe i DCC; test mostu amdgpu z prawdziwą
+        Mesą; pierścień w pamięci wspólnej zamiast komunikatów między VMM-em a pośrednikiem (O5); rezerwa GTT dla
+        buforów bez miejsca w VRAM; pomijanie kopii tapety; osobny wątek dekodera filmów (G6); przełącznik „Ramka
+        w kolorze aplikacji” w Ustawieniach → Wygląd — jeśli właściciel zechce wybór
     [ ] okno wyboru pliku K1 dla „Prześlij plik” na stronie (portal = D-Bus w strefie; ADR 0052 p. 14)
     [ ] obraz przeglądarki na ISO (ADR 0050): jądro K1 bez napędu CD, więc K1 z ISO nie ma przeglądarki
     [ ] z planu 0.10.11: karty Intela ze sterownikiem xe (Lunar Lake i nowsze), Arc, NVIDIA (AMD — od 0.14.8); ekran składający pulpit kartą; klatki na sekundę w Zasobach (plan 0.10.11 (Kons-OS), punkt 6)
@@ -231,12 +140,12 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
   Aktualizacje (z planu 0.10.5): aktualizacja pendrive'a przez sieć; wznawianie przerwanego pobierania; kompresja paczki
     i aktualizacja tylko zmienionych części; pełna historia zmian w K1; robot dla musl i plików od producentów kart.
   Okna: zmiana rozmiaru okien aplikacji K1 (Pliki, Notatki, Podgląd), przyciąganie okien do połowy ekranu; przewijanie
-    w Ustawieniach.
+    w pozostałych sekcjach Ustawień (Aplikacje przewijają się — `k1_przewijane`).
   Maszyny wirtualne: dopasowanie rozdzielczości do okna VirtualBoxa (dodatki gościa), VMware nie sprawdzony; drugi,
     pusty dysk jako miejsce na dane.
   Wi-Fi (z planu 0.9.1): sieci tylko WPA3 (SAE), firmowe i uczelniane z loginem (WPA2-Enterprise, eduroam), sieci ukryte;
     karty Wi-Fi na USB; losowy adres karty; logowanie na stronie w sieciach otwartych; Bluetooth; IPv6.
-  Sprzęt (z planu 0.14.8 — po raporcie z Zephyrusa): obie karty w Zasobach, pobór mocy karty AMD, dźwięk przez HDMI,
+  Sprzęt (z planu 0.14.8 — po raporcie z Zephyrusa): dźwięk przez HDMI,
     głośniki ze wzmacniaczami Cirrus (CS35L41, ASUS 2023+), mikrofon cyfrowy AMD (ACP), mikrokod Intela (z robotem),
     laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie), karty AMD stacjonarne; Wi-Fi
     Qualcomm ath11k / ath12k i Broadcom (brcmfmac), WPA3 (6 GHz); podświetlenie klawiatury ASUS; gładziki na
@@ -249,7 +158,7 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
     [ ] „W+X mappings: FAILED” na nowszych procesorach Intela z Enhanced IBRS (RYZYKA R126; plan 0.14.8, krok 3): łatka
         ITS jądra zostawia strony z kodem zapisywalne, bo bez modułów `execmem_restore_rox` jest pusta — błąd Linuksa.
         decyzja właściciela 2026-12-04: na razie bez łatki w jądrze. Przy każdej nowej wersji jądra (robot) sprawdzić, czy
-        Linux to naprawił; jeśli nie do 0.20 — własna mała łatka albo `mitigations` ITS inaczej (ADR).
+        Linux to naprawił. Propozycja własnej małej łatki czeka na decyzję — punkt 5.
 
 Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej części:
     [ ] Kons-OS#272 CI: niewyjaśnione błędy stref przy PR Kons-OS#271 („zła ramka” na porcie plików, gość z mikrofonem zrestartował się
@@ -264,6 +173,25 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
 przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty.
+
+0.26.0 BETA Dźwięk po starcie, Sklep, dysk sesji, klatki kart — X230, IdeaPad 110-15ISK i Zephyrus G14:
+  [ ] Zephyrus: co najmniej pięć zimnych startów (wyłączyć, odczekać, włączyć), także po Windowsie — za każdym razem dźwięk od
+      razu po pulpicie (próba w okienku „Dźwięk”). Gdyby raz go nie było: nie wyłączać, „Zapisz raport na pendrive” (Ustawienia
+      → Informacje) — wiersze „dźwięk:” powiedzą, na czym stanęło.
+  [ ] Zephyrus i IdeaPad: słuchawki wpięte i wyjęte w czasie filmu — dźwięk przechodzi do nich i z powrotem po ok. 1,5 s;
+      wbudowany mikrofon Zephyrusa działa po starcie („Powiedz coś” w Ustawieniach → Dźwięk).
+  [ ] Każdy laptop: ekran, klawiatura i gładzik od razu po starcie; na Zephyrusie obraz na ekranie laptopa.
+  [ ] Pierwsze otwarcie sesji Ogólna po starcie K1 i drugie zaraz po zamknięciu: ile sekund do okna Firefoksa, w porównaniu
+      z 0.25.12 (najlepiej na X230 z pendrive'a i na IdeaPadzie z dysku). Okno, mysz i dźwięk nie stają w czasie wczytywania.
+  [ ] Zalogować się na stronie, zamknąć sesję, wyłączyć komputer, włączyć i otworzyć sesję — logowanie i zakładki są.
+  [ ] Zephyrus i IdeaPad: strona, YouTube i Discord z szybką grafiką jak dotąd (Zasoby → „Czym rysują sesje” — kartą). Klatki
+      pośrednika, ekranu i dekodera filmów są węższe: gdyby któryś program potrzebował czegoś spoza listy, raport ma
+      wiersz z kodem 159 — wtedy raport na pendrive i zgłoszenie.
+  [ ] Zephyrus: przełączenie rozdzielczości i odświeżania, uśpienie drugiej karty, jasność, pełny ekran filmu — obraz bez
+      zmian w zachowaniu.
+  [ ] Adres, który nie odpowiada (np. http://10.255.255.1): przeglądarka pokazuje błąd po ok. 20 sekundach.
+  [ ] Sklep i Ustawienia → Aplikacje wyglądają jak dotąd; Discord działa po aktualizacji i po ponownej instalacji.
+  [ ] Raport na pendrive po kilku minutach pracy: wiersze „obrazy strefy: odczyty…” i „przerwania urządzeń…” (K1-STREFA).
 
 0.25.12 BETA Plany zasilania, karty, dźwięk, sieć — IdeaPad 110-15ISK, Zephyrus G14 i X230:
   [ ] IdeaPad: dźwięk z głośników bez słuchawek (próba w okienku „Dźwięk”, film); w okienku wyjście „Głośniki”. Potem
@@ -315,7 +243,6 @@ przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu s
   [ ] Aktualizacja przez sieć do następnej wersji Bety: zaraz po starcie nowej wersji Ustawienia → Aktualizacje piszą
       „Nowa wersja działa na próbę.” albo „Sprawdzam aktualizacje…”, kilkanaście sekund później — aktualizacje przez
       internet; nigdy „z pendrive'a”.
-  [ ] Zephyrus: kilka zimnych startów pod rząd, za każdym razem dźwięk (próba w okienku „Dźwięk”, film) z głośników.
   [ ] IdeaPad: czy jest karta dźwiękowa. Jeśli dalej „Brak karty dźwiękowej” — „Zapisz raport na pendrive” (Ustawienia →
       Informacje) i plik raportu do czatu: dział „Dźwięk” (karty, węzły, kodeki), „Urządzenia PCI” (sterownik kontrolera
       dźwięku) i wiersze „dźwięk:” nadzorcy powiedzą, na czym stoi.
@@ -337,6 +264,13 @@ Uwagi i błędy: GitHub → Issues (etykiety „feedback”, „błąd”, „po
 
 5. OTWARTE DECYZJE I DZIAŁANIA WŁAŚCICIELA
 ------------------------------------
+
+Do decyzji:
+    [!] pierwsza aplikacja z pakietów Debiana w Sklepie (Sklep jest na nią gotowy, ADR 0097): LibreOffice, GIMP, VLC albo
+        Signal (Signal — paczka producenta jak Discord). Propozycja asystenta: VLC jako mała próba albo LibreOffice jako
+        najbardziej przydatna.
+    [!] własna mała łatka jądra na strony ITS zapisywalne i wykonywalne (RYZYKA R126): zamyka ostatnie „W+X” na nowszych
+        procesorach Intela, ale przy każdym nowym jądrze trzeba sprawdzić, czy dalej pasuje (robot zatrzyma się, gdy nie).
 
 ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLAD.md):
   - styl: minimalistyczno-ciepły (Claude/Anthropic); pulpit jak w Windows 11, pasek na dole, wyśrodkowany; na górze

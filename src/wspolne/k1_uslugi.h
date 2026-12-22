@@ -15,7 +15,9 @@
  *   its role at ekran (K1_ROLA_<role>; BRAK: not a client of ekran),
  *   its channels from nadzorca, in this order from fd 3 — after the channel to ekran for a client of ekran
  *   (KANAL_* in src/nadzorca/kanaly.h; skarbiec, ekran and the NA_PROSBE services get theirs from their module)).
- * The profile numbers never change: skarbiec stores data by owner = profile number (k1_komunikat.h, K1_WL_*).
+ * The profile numbers never change: skarbiec stores data by owner = profile number (k1_komunikat.h, K1_WL_*). A new
+ * row here, in K1_APLIKACJE or in K1_STREFY takes K1_PROFIL_NASTEPNY — the numbers of FILMY, POSREDNIK and of each zone's
+ * film decoder and broker follow the last of them by themselves: those own no data, so their numbers may move.
  * The order is the order of starting: skarbiec first (ekran gets its channel to it at start). */
 #define K1_SYSTEM(X)                                                                                                    \
     X(SKARBIEC, 8, 103, "skarbiec", "Skarbiec (dane)", PRZY_STARCIE, BRAK, ())                 /* Blob Vault */  \
@@ -32,21 +34,17 @@
     /* 0.9.1 (ADR 0041): + Wi-Fi — the networks around, logging in with a password; the remembered networks in skarbiec */ \
     X(SIEC, 18, 108, "siec", "Sieć (adres od routera, Wi-Fi)", PRZY_STARCIE, BRAK, (KANAL_SIECI, KANAL_SKARBCA))      \
     /* 0.12.0 step 1 (ADR 0054): sound — the only process with the sound card; its clients get a channel from nadzorca  \
-     * (nadzorca/dzwiek.c). Profile 24: the next free one before the zones' film decoders and brokers (they own no data   \
-     * in skarbiec, so theirs moved by one: FILMY 25, POSREDNIK 31; 0.14.0 step 1b: the test application's zone took 25 —
-     * FILMY 26, POSREDNIK 33; step 2a: the Sklep window took 26 — FILMY 27, POSREDNIK 34; 0.14.0: Discord took 27 —
-     * FILMY 28, POSREDNIK 36; 0.17.5: Muzyka took 28, the music decoder 29 — FILMY 30, POSREDNIK 38). */            \
+     * (nadzorca/dzwiek.c) */                                                                                        \
     X(DZWIEK, 24, 111, "dzwiek", "Dźwięk (karta dźwiękowa)", PRZY_STARCIE, BRAK, (KANAL_DZWIEKU))                    \
     /* 0.17.5 (ADR 0084): one music file (MP3, FLAC, WAV, Ogg Vorbis) → its description or its samples, then it ends;  \
      * Muzyka asks nadzorca for it (muzyka.c), as Podgląd for the picture decoder */                                  \
     X(DEKODER_MUZYKI, 29, 112, "dekoder_muzyki", "Dekoder muzyki", NA_PROSBE, BRAK, ())                            \
     /* 0.10.9 step 2 (ADR 0049 pkt 2, 3): the film decoder — this row: nadzorca's question at boot, what the card      \
      * decodes (then it ends); the decoder of each zone follows from the zone's row (K1_PROFIL_FILMY_<ZONE>, below) */ \
-    X(FILMY, 30, 109, "filmy", "Dekoder filmów (karta graficzna)", NA_PROSBE, BRAK, ())                            \
+    X(FILMY, K1_PROFIL_FILMY_NR, 109, "filmy", "Dekoder filmów (karta graficzna)", NA_PROSBE, BRAK, ())             \
     /* 0.10.9 step 5 (ADR 0049 pkt 7): the graphics broker — this row: nadzorca's question at boot, whether the card    \
-     * can serve fast graphics (then it ends); the broker of each zone follows from the zone's row, as for FILMY. Its    \
-     * profile comes right after those of the zones' film decoders (k1_uslugi.c checks it). */                        \
-    X(POSREDNIK, 38, 110, "posrednik", "Pośrednik grafiki (karta graficzna)", NA_PROSBE, BRAK, ())
+     * can serve fast graphics (then it ends); the broker of each zone follows from the zone's row, as for FILMY */  \
+    X(POSREDNIK, K1_PROFIL_POSREDNIK_NR, 110, "posrednik", "Pośrednik grafiki (karta graficzna)", NA_PROSBE, BRAK, ())
 
 /* The native applications: one line each — everything else (UIDs, profiles, the Start menu, window names,
  * Zasoby, the sandbox profile, the image contents, the tests) follows from it.
@@ -127,7 +125,7 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
  * browser: D3, no local network) and the speakers; it remembers (its login), 768 MiB to start with (the owner's
  * decision 2026-12-02 after the measurement — ADR 0064 pkt 7 said 500), its colour; 0.14.0 step 4 (ADR 0071): also the
  * microphone (its switch on from the start — the owner's D5) and voice calls (UDP); its layer has only libraries —
- * Discord itself comes from its maker's site (gosc/aplikacja.c, ADR 0064 pkt 5). Its profile took 27 — FILMY 28, POSREDNIK 36 (they own no data). */
+ * Discord itself comes from its maker's site (gosc/aplikacja.c, ADR 0064 pkt 5). */
 /* 0.11.3: the most processors of one zone — its MP table gives each an 8-bit APIC id (0..253; the I/O APIC 254, 255
  * means "all"); the zone kernel's NR_CPUS (jadro/strefa.config) is at least this */
 #define K1_STREFA_PROCESORY_MAKS 254
@@ -154,12 +152,13 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
 
 /* 0.10.9 step 2 (ADR 0049 pkt 2): the film decoder of each zone — derived from the zone's row: its own UID
  * (K1_UID_FILMY_STREF + the zone's number) and profile (K1_PROFIL_FILMY + the number: its sandbox KLATKA_FILMY, its own
- * cgroup filmy-<nr>, the zone's memory counts it), program filmy; nadzorca starts it with its zone (filmy.c). It owns no
- * data in skarbiec, so its profile number may move when a zone is added. */
+ * cgroup filmy-<nr>, the zone's memory counts it), program filmy; nadzorca starts it with its zone (filmy.c).
+ * 0.10.9 step 5 (ADR 0049 pkt 7): the graphics broker of each zone — the same way: UID K1_UID_POSREDNIK_STREF + the
+ * number, profile K1_PROFIL_POSREDNIK + the number (KLATKA_POSREDNIK, cgroup posrednik-<nr>), program posrednik.
+ * The UIDs in hundreds: 1xx the services, 2xx the applications, 3xx the zones' VMMs, 4xx their film decoders, 5xx their
+ * brokers (0.26.0, ADR 0097: a hundred each, so that no zone's number reaches the next group; k1_uslugi.c checks it). */
 #define K1_UID_FILMY_STREF 400
-/* 0.10.9 step 5 (ADR 0049 pkt 7): the graphics broker of each zone — the same way: UID K1_UID_POSREDNIK_STREF + the
- * number, profile K1_PROFIL_POSREDNIK + the number (KLATKA_POSREDNIK, cgroup posrednik-<nr>), program posrednik. */
-#define K1_UID_POSREDNIK_STREF 410
+#define K1_UID_POSREDNIK_STREF 500
 #define K1_X_UID_S(n, profil, uid, ...) K1_UID_##n = uid,
 #define K1_X_UID_A(n, apl, profil, uid, ...) K1_UID_##n = uid,
 #define K1_X_UID_Z(n, nr, profil, uid, ...) K1_UID_STREFA_##n = uid,
@@ -191,6 +190,14 @@ enum { K1_APL_MAKS = 0 K1_APLIKACJE(K1_X_LICZ) }; /* numbered 1..K1_APL_MAKS (ch
 #define K1_X_STREFA(n, nr, ...) K1_STREFA_##n = nr,
 enum k1_strefa_nr { K1_STREFY(K1_X_STREFA) };
 enum { K1_STREFY_MAKS = 0 K1_STREFY(K1_X_LICZ) }; /* numbered 1..K1_STREFY_MAKS (checked in k1_uslugi.c) */
+/* 0.26.0 (ADR 0097): the most zones the messages can name — a set of zones travels as the bits of one int32 */
+#define K1_STREFY_GRANICA 30
+/* 0.26.0: the channels skarbiec and the sound service serve at once — they grow with the tables, as do the descriptors of
+ * their sandboxes (src/nadzorca/profile.c). skarbiec: an application and a zone each has one, a zone from the Sklep also
+ * its image's; + ekran, gui, siec, nadzorca, the login screen, two spare. Sound: a zone each; + gui, Ustawienia, Muzyka,
+ * the test program, one spare. */
+#define K1_SKARB_NARAZ (7 + K1_APL_MAKS + 2 * K1_STREFY_MAKS)
+#define K1_DZW_NARAZ (5 + K1_STREFY_MAKS)
 enum k1_trwalosc { K1_JEDNORAZOWA = 0, K1_STALA = 1 };
 #define K1_STREFA_CEL_MAKS 95 /* 0.10.5: what the download zone downloads, its VMM's argv[4] (src/strefa/lacznik.h) */
 
@@ -242,7 +249,12 @@ int k1_zgody_slowa(int nr, const char **slowa, int maks);
 /* The zone whose VMM has profile `profil`, or NULL. */
 const struct k1_strefa_opis *k1_strefa_profilu(int profil);
 
-/* Sandbox profiles the supervisor knows (also used for test probes in the test image). */
+/* Sandbox profiles the supervisor knows (also used for test probes in the test image): the rows' own numbers without a
+ * gap, then FILMY and the zones' film decoders, then POSREDNIK and the zones' brokers (0.26.0: counted, not written). */
+enum { K1_PROFIL_NASTEPNY = 1 - 2 K1_SYSTEM(K1_X_LICZ) K1_APLIKACJE(K1_X_LICZ) K1_STREFY(K1_X_LICZ) }; /* the number of a
+                                                                * new row; − 2: FILMY and POSREDNIK, which come after it */
+#define K1_PROFIL_FILMY_NR (0 + K1_PROFIL_NASTEPNY)
+#define K1_PROFIL_POSREDNIK_NR (K1_PROFIL_FILMY_NR + K1_STREFY_MAKS + 1)
 #define K1_X_PROFIL_S(n, profil, ...) K1_PROFIL_##n = profil,
 #define K1_X_PROFIL_A(n, apl, profil, ...) K1_PROFIL_##n = profil,
 #define K1_X_PROFIL_Z(n, nr, profil, ...) K1_PROFIL_STREFA_##n = profil,

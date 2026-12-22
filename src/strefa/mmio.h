@@ -43,6 +43,7 @@ struct mmio_urz {
     uint64_t cechy_ster;           /* what the driver accepted */
     struct virtq q[MMIO_KOLEJKI_MAKS];
     unsigned long powiadomienia;   /* notifications handled (Zasoby/log) */
+    unsigned long przerwania, zbedne; /* 0.26.0: interrupts raised; the ones the driver did not want (the log) */
 };
 
 void mmio_start(struct mmio_urz *u, const struct mmio_ops *ops, void *stan, const struct gosc_pamiec *m,
@@ -56,8 +57,9 @@ int mmio_pisz(struct mmio_urz *u, uint64_t od, const uint8_t *src, uint32_t dl, 
  * signals for it (powiadomienia.c). A queue that does not exist or is not ready yet: ignored (0). */
 int mmio_powiadomienie(struct mmio_urz *u, uint32_t kolejka, const char **powod);
 
-/* The device used buffers of a queue: InterruptStatus bit 0 and the interrupt. */
-void mmio_uzyte(struct mmio_urz *u);
+/* The device used buffers of queue `k`: InterruptStatus bit 0 and the interrupt — unless the driver asked for none now
+ * (0.26.0, ADR 0097 pkt 7: every interrupt costs the guest two exits to the VMM, the status and its acknowledgement). */
+void mmio_uzyte(struct mmio_urz *u, int k);
 /* Its configuration changed: InterruptStatus bit 1, the generation counter, the interrupt. */
 void mmio_konfig_zmiana(struct mmio_urz *u);
 /* The driver is ready (DRIVER_OK) and queue `k` too. */

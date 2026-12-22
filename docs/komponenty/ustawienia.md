@@ -1,0 +1,126 @@
+# Aplikacja: Ustawienia (`/rdzen/aplikacje/ustawienia`, UID 202)
+
+Okno 720 × 520 z listą sekcji po lewej. Sekcja ma sam tytuł, bez opisu pod nim; treść zaczyna się 32 px niżej (`seg_y()`), a tam,
+gdzie są zakładki, stoją one w tym miejscu. Wygląd wnętrz: `docs/WYGLAD.md`, „Ustawienia: sekcje w środku”. Wspólne zasady aplikacji
+i tabela kanałów: `aplikacje.md`.
+
+**Ustawienia tylko pokazują i proszą.** Stan przychodzi komunikatami, a zmianę robi właściciel sprawy: ekran, nadzorca, skarbiec,
+usługa siec albo usługa dźwięku. Bez któregoś kanału reszta okna działa. `USTAWIENIA_MIEJSCE` od nadzorcy otwiera wskazane miejsce:
+tak trafiają tu przyciski z pulpitu („Ustawienia baterii”, „Korektor”, „Ustawienia sieci”) i link z Instalatora.
+
+| Sekcja | Plik | Rozmawia z |
+|---|---|---|
+| Wygląd | `wyglad.c` | ekran |
+| Ekran | `ekran.c` | ekran |
+| Bateria (bez baterii: Zasilanie) | `bateria.c`, `bateria_zasilanie.c` | nadzorca |
+| Mysz, Data i czas | `main.c` | ekran |
+| Hasło | `haslo.c` | skarbiec |
+| Aplikacje | `aplikacje.c`, `aplikacje_sklep.c` | ekran, nadzorca |
+| Miejsce | `miejsce.c` | skarbiec |
+| Sieć | `siec.c`, `siec_brak.c`, `wifi.c`, `wifi_haslo.c` | nadzorca, siec |
+| Przeglądarka | `przegladarka.c` | nadzorca |
+| Dźwięk | `dzwiek.c`, `mikrofon.c`, `korektor.c`, `przestrzen.c`, `scena.c` | usługa dźwięku |
+| Aktualizacje | `aktualizacje.c`, `aktualizacje_siec.c`, `aktualizacje_galaz.c` | nadzorca |
+| Informacje | `informacje.c` | nadzorca |
+
+Numery sekcji `S_*` są stałe; log „sekcje na liście: …” mówi testom, które są widoczne.
+
+## Kanały
+
+| fd | Z kim | Co |
+|---|---|---|
+| 3 | ekran | okno, `USTAW` i stan ustawień, lista trybów (`TRYB` — dostaje ją tylko to okno) |
+| 4 | nadzorca, w obie strony (`KANAL_USTAWIEN`) | bateria (`BATERIA`, `BATERIA_HIST`, `BATERIA_ARCH`), energia (`ENERGIA_STAN`, `ENERGIA_USTAW`, `ZASOBY_KARTY`, `ZASOBY_KARTA_STAN`), sieć (`SIEC_STAN`, `SIEC_KARTA`, `SIEC_SZCZEGOLY`, `SIEC_STEROWNIK`, `SIEC_ADRESY`, `SIEC_SZUKAJ`, `WIFI_*`), sesje, aplikacje ze Sklepu, `DZWIEK_KANAL`, `USTAWIENIA_MIEJSCE` |
+| 5 | skarbiec | hasło, miejsce |
+| 6 | siec, jednokierunkowo | hasło i wybór sieci Wi-Fi |
+| 7 | nadzorca (`KANAL_AKTUALIZACJI`) | `INST_*`, aktualizacje przez sieć, `OCHRONA` |
+
+## Wygląd
+Motyw jasny i ciemny, tapeta: 5 wariantów z miniaturami, po 4 w rzędzie. Szósty kafelek „Zdjęcie” pojawia się, gdy ekran ma zdjęcie
+ustawione w Plikach; samego zdjęcia Ustawienia nie widzą.
+
+## Ekran
+- Trzy listy rozwijane (`k1_lista`): **„Rozdzielczość”** z trybów ekranu (do 18; „zalecana” to tryb preferowany), **„Odświeżanie”** —
+  „Największe (N Hz)” albo jedno z podanych przez kartę, **„Skala”** — „Automatycznie (N %)” i 75–150 %; kroki za duże dla ekranu są
+  wyszarzone (ADR 0089). Zmiana działa od razu: `USTAW` z `K1_UST_ROZDZIELCZOSC`, `K1_UST_ODSWIEZANIE`, `K1_UST_SKALA`.
+- **„Jasność”** (ADR 0092): suwak 5–100 %, `USTAW` `K1_UST_JASNOSC` przy przeciąganiu; ekran bez podświetlenia — zdanie zamiast suwaka.
+- Listę otwartą pierwszą dostaje wskaźnik, kółko i Esc. W teście: `q.wybierz_z_listy("Ustawienia", "Skala", "125 %")`. Log
+  „skala: wybrana …, automatyczna … %, obowiązuje … %”, „odświeżanie: wybrane …”, „jasność: N% (suwak)”.
+
+## Bateria i zasilanie
+- Zakładka **„Stan”**: procent, stan, wykres naładowania od uruchomienia z paskiem „zasilacz podłączony”, najniższy poziom, a pod nim
+  mały wykres ostatniego wcześniejszego uruchomienia (`BATERIA_ARCH`).
+- Zakładka **„Zasilanie”** (ADR 0096): lista „Plan zasilania” (Automatyczny, Oszczędzanie energii, Zrównoważony, Wysoka wydajność) i co
+  plan w mocy robi na tym komputerze. Przy dwóch kartach graficznych także „Druga karta graficzna” (Śpi, gdy nie jest potrzebna /
+  Zawsze gotowa) i co każda karta teraz robi — tymi samymi słowami, co w Zasobach (`karta_opis_stanu`).
+- Log „zasilanie: plan P, w mocy M, usypianie drugiej karty U, kart N, możliwości F”; po wyborze „zasilanie: <lista> → N”.
+
+## Hasło
+Tylko stan („Hasło przy włączaniu: włączone / wyłączone”) i podpowiedź „naciśnij Ctrl+Alt+Del i wybierz „Hasło””. Formularz jest na
+ekranie zabezpieczeń (ADR 0061): okno aplikacji nigdy nie prosi o hasło K1.
+
+## Aplikacje
+- **Otwieranie plików:** każdy typ pliku i jego domyślna aplikacja; typy jednej rodziny w jednym wierszu. Typ, który otwierają co
+  najmniej dwie aplikacje, ma przyciski wyboru; typ bez aplikacji mówi „K1 nie ma jeszcze aplikacji do tego typu pliku”. Wybór
+  to ustawienie ekranu `K1_UST_OTWIERANIE` + typ.
+- **Ze Sklepu:** zakładka pojawia się z pierwszą zainstalowaną aplikacją. Karta każdej: miejsce, zgody, „Pamięta | Zapomina”, „Szybka
+  grafika i filmy”, „Mikrofon” (tylko ze zgodą), „Usuń…” z „Usuń też dane aplikacji”. Karty przewijają się, gdy się nie mieszczą.
+  Więcej: `sklep.md`.
+
+## Miejsce
+Miejsce na pliki w K1-DANE (nie pamięć RAM — ta jest w Zasobach): „Wolne: X z Y”, pasek podzielony na części i legenda — foldery stałe,
+Kosz, „Strefy” (dyski sesji, które pamiętają), „System”. Suma części to zajęte miejsce; pustych nie ma. Pod nią zapas systemu i liczba
+plików z 16 384. Same liczby od skarbca (`SKARB_INFO` → `SKARB_MIEJSCE`, `SKARB_PODZIAL` → `SKARB_CZESC`), odświeżane co 3 s.
+Na pendrivie K1 z wolnym miejscem — **„Użyj całego pendrive'a na dane”**: kliknięcie to zgoda, `SKARB_POWIEKSZ` (ADR 0033). Bez
+K1-DANE: „Pliki są tylko w pamięci do wyłączenia komputera”.
+
+## Sieć
+- **„Wi-Fi”:** przełącznik radia (`WIFI_WLACZ`) i lista sieci w pobliżu (siła sygnału, nazwa, kłódka; najwyżej 6), szukanie przy
+  pokazaniu (`WIFI_SZUKAJ`). Kliknięcie rozwija wiersz: pole hasła i „Połącz”, przy zapamiętanej „Zapomnij tę sieć”; złe hasło —
+  czerwona ramka i „Złe hasło. Spróbuj jeszcze raz.”. Esc zamyka wiersz, wyjście z sekcji czyści wpisane hasło.
+- **Hasło idzie prosto do usługi siec** (fd 6, `KANAL_DO_SIECI`: `WIFI_HASLO`, `WIFI_WYBRANA`, `WIFI_POLACZ`, `WIFI_ZAPOMNIJ`), nie
+  przez nadzorcę. Stan wraca w `WIFI_POLACZENIE`.
+- **„Karty sieciowe”:** kafelek na każdą kartę (nazwa z tabeli `K1_KARTY_SIECIOWE` albo rodzaj i identyfikator, plakietka stanu),
+  pod nimi szczegóły karty przewodowej: sterownik, łącze, MAC, adres z maską i routerem.
+- **Karta, która nie odpowiada, albo jej brak** (`siec_brak.c`): zamiast listy sieci zdanie, co pomaga, i „Uruchom kartę ponownie”
+  (`SIEC_SZUKAJ`; robi to nadzorca — `siec.md`).
+- W logu liczby, rodzaje i położenia — nigdy nazwy sieci ani adresy.
+
+## Przeglądarka
+- Karta na każdą sesję (`STREFA_NAZWA`, `STREFY_STAN`): kropka w jej kolorze, nazwa, jedno zdanie stanu. „Zmień nazwę” (do 20 bajtów),
+  „Wyczyść dane…” z pytaniem (`STREFA_WYCZYSC`; nieczynne, gdy sesja jest otwarta).
+- Przełączniki: **„Pamięta | Zapomina”** (`STREFA_TRWALOSC`), **„Szybka grafika i filmy”** (`STREFA_GRAFIKA`; domyślnie tylko w Ogólnej)
+  i **„Mikrofon”** (domyślnie wyłączony; Firefox i tak pyta, ADR 0065). Działają od następnego otwarcia sesji.
+- Pod listą: czy karta komputera nadaje się do szybkiej grafiki (`POSR_KARTA`) i co rozpakowuje z filmów (`FILMY_KARTA`). Nad listą
+  tylko uwagi, które dotyczą: brak K1-DANE albo wyłączona wirtualizacja.
+- Jeden układ (`uklad()`) dla rysowania, kliknięć i logu. W opisie ekranu „Szybka grafika N”, „Mikrofon N”, N = numer strefy; nazwa
+  sesji to tekst użytkownika i do logu nie trafia.
+
+## Dźwięk
+Ustawienia są klientem sterującym usługi dźwięku, jak gui (`k1_dzwiek_klient`; kanał `DZWIEK_KANAL`). Każda zmiana idzie od razu do
+usługi; głośność zapamiętuje gui.
+- **„Głośność”:** wyjście, które gra (Głośniki albo Słuchawki — wybiera się samo), „Wycisz”, suwak, „Odtwórz próbę”. Pod kreską
+  **mikrofon** (`mikrofon.c`, ADR 0065): źródło, „Wycisz mikrofon”, „Poziom mikrofonu” i „Powiedz coś” z paskiem poziomu — sam
+  poziom, nigdy dźwięk; próba kończy się drugim kliknięciem, zmianą sekcji albo zamknięciem okna.
+- **„Korektor”** (`korektor.c`): osobno głośniki i słuchawki, gotowe ustawienia jako kafelki, dziesięć pasm 31 Hz–16 kHz po 0,5 dB
+  (`DZWIEK_KOREKTOR`).
+- **„Kons Spatial Audio”** (`przestrzen.c`, `scena.c`): scena z góry — głowa w środku, pasma jako łuki do przeciągania (kierunek,
+  odległość, szerokość), bas jako pierścień. Kafelki scen; przesunięcie pasma robi z niej „Własną”. „Posłuchaj” gra szum po kolei
+  w każdym paśmie. Klawiatura: Tab — następne pasmo, strzałki — kierunek i odległość, + / − — szerokość (`DZWIEK_SCENA`).
+
+## Aktualizacje
+- **Kafel wersji:** numer, „Zweryfikowano” (manifest działającego miejsca podpisany kluczem K1) i skąd K1 działa; do tego stan TPM
+  z `OCHRONA`. Wersja starsza niż generacja w TPM: „Ta wersja K1 jest za stara dla tego komputera: dane są zamknięte do aktualizacji.”
+- **Przez sieć** (ADR 0046, `aktualizacja.md`): kiedy sprawdzono, pobieranie w procentach, opis każdej nowszej wersji, „Zainstaluj
+  i uruchom ponownie”, „Wróć do poprzedniej wersji (X)” z pytaniem, przełącznik „Sprawdzaj sam”. Pobrana wersja czeka zwłokę
+  20 minut (ADR 0056), z „Zainstaluj teraz”.
+- **„Gałąź aktualizacji”** (ADR 0090): Główna albo Beta; wybór Bety pyta okienkiem, powrót na Główną — nie.
+- **Z pendrive'a K1:** „Zaktualizuj K1 na dysku do Y” z paskiem postępu, dane zostają. Nieudana próba nowej wersji — zdanie
+  i „Rozumiem”. Kanał jest ten sam co w Instalatorze (`INST_*`, fd 7), ale nadzorca przyjmuje od Ustawień tylko aktualizację
+  i raport (`inst_prawa.c`).
+- Log „aktualizacje: <stan> (dysk: X, pendrive: Y); przycisk x,y”.
+
+## Informacje
+Wizytówka: wersja, ekran, jądro (`K1_JADRO`), gdzie są dane, „Strefy”. Przycisk **„Zapisz raport na pendrive”** (ADR 0059) daje ten sam
+raport co tryb ratunkowy: `INST_START` a = `K1_INST_RAPORT`, wynik słowami z `k1_raport_opis`. Wydanie nic nie pisze na port
+szeregowy, więc raport to sposób na zgłoszenie błędu.

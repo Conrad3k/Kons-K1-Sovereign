@@ -5,6 +5,8 @@
 
 #include <stdint.h>
 
+#include "k1_uslugi.h"
+
 /* What K1 keeps for itself, by the computer's memory (D3's recommendation; one table: pamiec_stref.c). */
 uint32_t pamiec_rezerwa_k1(uint64_t ram_mib);
 
@@ -24,7 +26,7 @@ struct pamiec_strefy {
     int32_t filmy;          /* 0.10.9 step 2 (T8): the buffers of its film decoder — no balloon gives them back, but they
                              * count when K1 chooses the zone to close */
 };
-#define PAMIEC_STREF_MAKS 8 /* zones at once (≥ K1_STREFY_MAKS) */
+#define PAMIEC_STREF_MAKS K1_STREFY_GRANICA /* zones at once */
 
 /* How much more K1 gets back when the zone's balloon grows as far as it may: the memory K1 holds of the guest that the
  * guest does not need (its page cache), above its zapas of free memory; the focused one never below its memory at the

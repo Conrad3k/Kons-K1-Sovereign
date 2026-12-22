@@ -17,7 +17,7 @@
 
 static void wyslij(struct k1_dzw_polaczenie *k, struct k1_komunikat m)
 {
-    if (k->fd >= 0 && k1_kanal_wyslij(k->fd, &m, sizeof m, -1) != 0)
+    if (k->fd >= 0 && k1_kanal_wyslij(k->fd, &m, sizeof m, -1) != 0 && errno != EPIPE) /* it ended: a new one comes */
         k1_log(k->tag, "dźwięk: wysłanie nieudane: %s", strerror(errno));
 }
 

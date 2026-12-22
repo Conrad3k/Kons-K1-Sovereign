@@ -94,6 +94,7 @@ struct usluga {
     double okno;
     int wylaczona;
     int bez_liczenia;     /* stopped because ekran ended: not counted as a failure */
+    int czeka;            /* it waits for another part of the start (poczekaj): `nastepny` is only the latest time */
     char argument[12];    /* its one argument, if any (dekoder: the application it decodes for; 0.8.2) */
     char argument2[4];    /* a second one (0.10.0: the VMM of a zone — the guest's test mode) */
     char argument3[8];    /* a third one (0.10.1 step 2: the VMM — the guest's memory, its upper limit in MiB) */
@@ -125,9 +126,12 @@ struct usluga *ekran(void);
 pid_t uruchom(struct usluga *u, const struct k1_profil *p, const int *fds, int n);
 int kanal_do_ekranu(int rola, int apl, int uid);
 void start(struct usluga *u);
+void uslugi_obudz(void); /* what the waiting ones wait for may be there: they look now */
 void opisz(const char *nazwa, int status);
 void zakonczona(struct usluga *u, int status);
 void uruchom_aplikacje(int apl);
+
+/* prosby_pulpitu.c */
 void wylacz(int restart);       /* gui asks: the zones close first (strefy_zamyk.c), then wylacz_teraz */
 void wylacz_teraz(int restart); /* init powers off (SIGTERM) or restarts (SIGINT) */
 void obsluz_gui(void);
@@ -137,7 +141,7 @@ void czytaj_log(struct usluga *u);
 void zamknij_log(struct usluga *u);
 
 /* urzadzenia.c */
-int otworz_karte(void); /* the card node for ekran: the card with the laptop's own screen (0.14.8 step 3) */
+int otworz_karte(int z_ekranem); /* the card node for ekran: the card with the laptop's own screen; -1 none (yet) */
 extern int karta_ekranu_nr; /* its N of drm/cardN, -1 none */
 void karta_bez_monitora(int profil, int status); /* a service ended: ekran with no monitor → another card next time */
 int otworz_partycje_danych(int *ile);
@@ -156,6 +160,7 @@ void obsluz_uevent(void);
 
 /* wejscia.c (0.13.0 step 5, ADR 0060): the input devices for wejscie, the consent to a new one from USB */
 int otworz_wejscia(int *fd);
+int wejscia_czekamy(void); /* 1: no input device yet, at most WEJSCIA_CZEKAJ_S */
 void sprawdz_nowe_wejscia(void);
 void wejscia_zgoda(int pozwol, int32_t nr_pytania); /* gui's OCHRONA USB_ZGODA */
 void wejscia_nowy_gui(void);
@@ -488,7 +493,7 @@ void karta_oom_tlo(pid_t pid);                        /* the kernel takes it bef
 int32_t karta_pamiec_mib(const struct usluga *u);     /* its cgroup's memory, MiB; 0 when it does not run */
 struct usluga *karta_usluga_strefy(int baza, int nr); /* the service of zone nr: profile baza + nr, or NULL */
 
-/* dzwiek.c — sound (0.12.0 step 1, ADR 0054): the card's nodes for the sound service alone, its clients' channels */
+/* dzwiek.c — sound (ADR 0054): the sound service's channel, its clients' channels */
 extern int dzwiek_kanal;
 extern int uevent_dzwiek;
 void dzwiek_nowy_kanal(void); /* KANAL_DZWIEKU: a new service — the card and the clients again */
@@ -498,7 +503,14 @@ void dzwiek_nowa_muzyka(void); /* 0.17.5: a new Muzyka (KANAL_MUZYKI): its chann
 void dzwiek_strefa_koniec(int nr); /* step 3: zone nr's channel ended — its next VMM gets a channel again */ /* 0.12.0 step 2: new Ustawienia (KANAL_USTAWIEN): its channel again */
 int dzwiek_dla_testu(int rodzaj, int mikrofon); /* TEST_DZWIEK: the test program's channel (0.13.5: as a row), or -1 */
 void dzwiek_okresowe(double t);
-void obsluz_dzwiek(void); /* 0.18.1: the service's DZWIEK_OBUDZ — the card's PCM nodes again */
+void obsluz_dzwiek(void); /* the service's DZWIEK_OBUDZ — the card's PCM nodes again */
+/* dzwiek_karta.c (ADR 0098): the card for the service — when it is ready, its nodes, the codec's sleep */
+void dzwiek_karta_nowa_usluga(void);
+void dzwiek_karta_prosba(int po_snie);
+int dzwiek_karta_koniec(pid_t pid, int status);
+void dzwiek_karta_okresowe(double t, int zdarzenie);
+double dzwiek_karta_kiedy(double t); /* when the loop has to look again; 0: on an event */
+int dzwiek_karta_analogowa(void);    /* 1: an analog output is ready */
 
 /* filmy.c — the film decoder (0.10.9 step 2, ADR 0049): the render node of the i915 card for it alone */
 extern int filmy_kanal;            /* our end of the question's channel (what the card decodes) */
@@ -645,11 +657,17 @@ void energia_ust_zapisz(int plan, int gpu_sen);
 void energia_usb_okresowe(double t);
 void energia_usb_nowe(void);
 
-/* siec_ratunek.c (#123): a network card that does not answer */
-void siec_ratunek_okresowe(double t);
-void siec_ratunek_prosba(void);
-int siec_ratunek_koniec(pid_t pid);
-int siec_ratunek_flagi(const char *slot);
+/* karta_ratunek.c (#123, ADR 0098): a network or a sound card that does not answer */
+void karta_ratunek_okresowe(double t);
+void karta_ratunek_prosba(void);
+int karta_ratunek_koniec(pid_t pid);
+int karta_ratunek_flagi(const char *slot);
+int karta_ratunek_dzwieku(void);          /* 1: a sound card may still come */
+void karta_ratunek_dzwiek_zniknal(void);  /* the service's card is gone: look at it again */
+
+/* dziecko.c: work that may stand in the kernel — `praca` in a child process, with one descriptor (its fd 3; -1 none) */
+#define DZIECKO_BLAD 1 /* its exit code when it could not even begin */
+pid_t dziecko(void (*praca)(const void *co, int fd), const void *co, int fd);
 
 /* zasoby.c */
 extern int zasoby_kanal;

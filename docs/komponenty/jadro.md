@@ -160,7 +160,7 @@ i Mesy 26.2.6 oraz testy na hoście i w CI.
 - **Droga obrazu bez kopii** (ADR 0051): warstwa karty wybiera płaszczyznę po typie i formacie (XRGB8888, liniowy), nowy
   bufor najpierw `TEST_ONLY` — nic nie zakłada Skylake; na nowszych kartach kompresji i kafelków (CCS) nie używa.
 0.10.10 krok 2: `POWERCAP` i `INTEL_RAPL` — licznik energii procesora (domena „uncore”: karta graficzna) dla Zasobów
-(`aplikacje.md`); czyta tylko nadzorca, K1 nie ustawia ograniczeń mocy. `IOSF_MBI` był już włączony.
+(`zasoby.md`); czyta tylko nadzorca, K1 nie ustawia ograniczeń mocy. `IOSF_MBI` był już włączony.
 
 ### Karty graficzne i procesory AMD (0.14.8 krok 3, ADR 0077)
 `DRM_AMDGPU` z Display Core (`DRM_AMD_DC`, `DRM_AMD_DC_DCE` — wprost, „domyślnie tak”): przejmuje obraz od simpledrm jak

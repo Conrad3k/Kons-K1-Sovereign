@@ -301,7 +301,7 @@ void vsock_wyslij(void)
         while (pol_port(n) != 0 && (w = dane_polaczenia(u, n)) > 0)
             bylo = 1;
     if (bylo)
-        mmio_uzyte(u);
+        mmio_uzyte(u, KOLEJKA_RX);
 }
 
 static void sterowanie_dane(uint32_t dl)
@@ -458,7 +458,7 @@ static int powiadom(struct mmio_urz *u, int k, const char **powod)
             bylo = 1;
         }
         if (bylo)
-            mmio_uzyte(u);
+            mmio_uzyte(u, KOLEJKA_TX);
     }
     vsock_wyslij(); /* new receive buffers, or answers to what came */
     obudz();        /* the main loop: the sockets of the connections may wait on something new */

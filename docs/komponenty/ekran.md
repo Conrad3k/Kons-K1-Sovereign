@@ -23,7 +23,7 @@ zatwierdzenia przycinany do własnej powierzchni; po 50 błędach klient jest ro
 tylko kopiowana i mieszana (bez interpretacji).
 
 ## Uprawnienia
-UID/GID 101, bez capabilities, `NO_NEW_PRIVS`, seccomp (baza + `ioctl` typu `'d'` = DRM + `memfd_create` —
+UID/GID 101, bez capabilities, `NO_NEW_PRIVS`, seccomp (baza + 23 numery `ioctl` karty z `src/nadzorca/ioctle_karty.h` + `memfd_create` —
 ustawienia i zdjęcie tapety dla skarbca),
 Landlock bez żadnej ścieżki, cgroup `ekran` (176 MiB — z miejscem na zdjęcie na tapetę, 0.8.0; 1 proces). Kartę otwiera nadzorca (to
 otwarcie jest DRM masterem) i przekazuje jako fd 4. Od 0.14.8 krok 3 (ADR 0077) to **karta ekranu** — przy dwóch kartach
@@ -36,6 +36,9 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   i stosuje je jak spóźnione (tapeta, motyw, skala, rozdzielczość), bez nowego startu. Dopóki magazyn jest zablokowany
   (odpowiedź skarbca „zablokowany”), tłem ekranu jest tło ekranu hasła (`k1_tlo_hasla` — ten sam obraz, co rysuje
   `logowanie`), więc przed ekranem hasła i po nim nie widać na chwilę innej tapety.
+- **Powitanie** (`powitaj_nowych`, ADR 0098): nowy klient dostaje `WITAJ`, ustawienia i (powłoka) spis otwartych okien dopiero,
+  gdy ekran zna rozmiar obrazu — zapisane ustawienia przyszły, a ich rozdzielczość jest ustawiona; najdalej po 2 s. Do tego
+  czasu ekran nic mu nie wysyła. Dlatego pulpit po haśle rysuje się raz, w zapisanej rozdzielczości.
 - Rola `LOGOWANIE` (0.5.7, ADR 0017): panele jak powłoka; dopóki taki klient jest połączony, dostaje
   każdy klawisz (także Super i Alt+Tab).
 - **Alt+Tab** (0.10.5 krok 6, T16; `wskaznik.c`): od pierwszego Tab przy wciśniętym lewym Alt aż do puszczenia Alt
@@ -391,7 +394,8 @@ simpledrm po ustawieniu trybu. Nadzorca dopiero od tej chwili liczy 15 s do potw
 ## Wywołania systemowe
 `ioctl` (DRM: GET_CAP, MODE_GETRESOURCES/GETCONNECTOR/GETENCODER, CREATE_DUMB, ADDFB, MAP_DUMB,
 SETCRTC, PAGE_FLIP, DIRTYFB, RMFB, DESTROY_DUMB, VERSION; od 0.10.11 krok 2: SET_CLIENT_CAP, GETPLANERESOURCES, GETPLANE,
-OBJ_GETPROPERTIES, GETPROPERTY, PRIME_FD_TO_HANDLE, ADDFB2, ATOMIC, GEM_CLOSE — i jako jedyne spoza DRM `DMA_BUF_IOCTL_SYNC`;
+OBJ_GETPROPERTIES, GETPROPERTY, PRIME_FD_TO_HANDLE, ADDFB2, ATOMIC, GEM_CLOSE — i jako jedyne spoza DRM `DMA_BUF_IOCTL_SYNC`; pełna lista, porównywana
+z programem przy każdej budowie: `src/nadzorca/ioctle_karty.h`;
 `lseek` — rozmiar bufora strefy), `memfd_create` (zapis ustawień, 0.5.6), `mmap` (bufory, powierzchnie — bez `PROT_EXEC`), `munmap`, `fcntl`
 (`F_GET_SEALS`), `fstat`, `recvmsg`/`sendmsg`, `read`, `poll`, `close`, `clock_gettime`, `write` (log).
 

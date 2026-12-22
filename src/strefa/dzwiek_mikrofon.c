@@ -166,7 +166,7 @@ int mikrofon_kolejka(struct mmio_urz *u, const struct dzw_strumien *s, const cha
         bylo = 1;
     }
     if (bylo)
-        mmio_uzyte(u);
+        mmio_uzyte(u, Q_WEJSCIE);
     return 0;
 }
 
@@ -178,7 +178,7 @@ void mikrofon_zwolnij(struct mmio_urz *u, const struct dzw_strumien *s, int przy
             oddaj(u, &w.l[w.od], s, 0);
     w.od = 0;
     if (!przy_resecie)
-        mmio_uzyte(u);
+        mmio_uzyte(u, Q_WEJSCIE);
 }
 
 /* Our own clock (no microphone from the service): silence at 48 kHz while the guest's input runs. */

@@ -437,7 +437,7 @@ void obsluz_ustawienia(void)
             continue;
         }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_SIEC_SZUKAJ) {
-            siec_ratunek_prosba(); /* #123: a network card that does not answer */
+            karta_ratunek_prosba(); /* #123: a network card that does not answer */
             continue;
         }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_URUCHOM_STREFE && k.c == K1_STREFA_USUN) {

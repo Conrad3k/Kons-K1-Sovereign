@@ -8,7 +8,7 @@
  * program, or "s" for the test zone's VMM, 0.10.9 step 6), "k": the card (on request of the test
  * program). fd 3 = the channel to the client (its UID checked: the zone's VMM, or UID 0 for nadzorca and the test
  * program), fd 4 = the render node of the card (i915 or amdgpu; nadzorca gives it only to the card's services) or
- * /dev/null; amdgpu (0.14.8 step 5, ADR 0079): fds 5..12 = the same render node once more for each guest context.
+ * /dev/null; amdgpu (0.14.8 step 5, ADR 0079): fds 5..20 = the same render node once more for each guest context.
  * First message: POSR_UMIE — whether the card can keep the zones apart (i915: full PPGTT, context isolation, pinned
  * addresses, out-fences; amdgpu: every file its own address space — always), and its family (the requests' format:
  * struct rodzina); without it the broker ends (no fast graphics on that computer — X230). Then: the window
@@ -18,7 +18,7 @@
  * Trust boundary: the client is hostile (the zone); the card's driver in the kernel is within its reach only through
  * the checked requests, and the card keeps each client's work in its own address space. A context of ours that hangs
  * the card ends the broker (exit K1_POSR_KONIEC_ZAWIESZENIE): fast graphics of this zone ends, not K1 (T15, S39).
- * Sandbox: UID 110 (the question) or 410 + zone, no paths, seccomp: the base + DRM ioctls only (no open, no memfd, no
+ * Sandbox: UID 110 (the question) or 500 + zone, no paths, seccomp: the base + the DRM ioctls of nadzorca/ioctle_karty.h only (no open, no memfd, no
  * socket); memory: K1_POSR_PAMIEC for the card's buffers (0.20.0: a zone's broker — its third argument, a quarter of
  * the computer's memory up to 4 GiB) + the code (profile.c).
  * The log: numbers only — never a byte of a request. Documentation: docs/komponenty/posrednik.md. */

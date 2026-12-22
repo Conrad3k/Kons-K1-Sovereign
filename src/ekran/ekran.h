@@ -54,6 +54,7 @@ struct klient {
     unsigned long odrzucone;
     int zalogowane;       /* rejection log lines written (rate limit) */
     double od;            /* when it connected */
+    int niepowitany;      /* it has no WITAJ yet: the screen's size is not settled (main.c); nothing else goes to it */
     int mial_okno;        /* it has shown a window before (focus stealing protection) */
     int pamieta;          /* a zone (role STREFA): it got its disk when it started (0.10.0 step 5; its frame says so) */
     struct zalegle zal;   /* what its full channel did not take yet (0.8.5 step 1, zalegle.h) */

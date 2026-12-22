@@ -24,9 +24,20 @@ int widok_kafelki(int *nr)
     return n;
 }
 
-static int32_t wiersz_y(int i)
+/* The list of the applications in its part of the window, with the rows of now. */
+static struct k1_przewijane *przewijana(int n)
 {
-    return LISTA_Y + i * (WIERSZ_H + WIERSZ_ODST);
+    static struct k1_przewijane p;
+    k1_przewijane_ustaw(&p, LEWA_X, LISTA_Y, LISTA_W, LISTA_WYS, n * (WIERSZ_H + WIERSZ_ODST) - WIERSZ_ODST);
+    return &p;
+}
+
+int widok_przewin(int32_t x, int32_t y, int32_t d)
+{
+    int nr[K1_STREFY_MAKS + 1];
+    struct k1_przewijane *p = przewijana(widok_kafelki(nr));
+    return !pytanie && x < KARTA_X && k1_przewijane_y(p, y) >= 0 &&
+           k1_przewijane_ruch(p, d, WIERSZ_H + WIERSZ_ODST);
 }
 
 /* The buttons now: of the question, or of the chosen application's card (always at AKCJA_Y); how many into p. */
@@ -68,10 +79,11 @@ int widok_pod(int32_t x, int32_t y)
         return x >= px && x < px + PYT_W - 40 && y >= py && y < py + 40 ? W_P_DANE : -1;
     }
     k = widok_kafelki(nr);
-    for (i = 0; i < k; i++)
-        if (x >= LEWA_X && x < LEWA_X + LISTA_W && y >= wiersz_y(i) && y < wiersz_y(i) + WIERSZ_H)
-            return W_KAFELEK + i;
-    return -1;
+    y = k1_przewijane_y(przewijana(k), y);
+    if (y < 0 || x < LEWA_X || x >= LEWA_X + LISTA_W || y % (WIERSZ_H + WIERSZ_ODST) >= WIERSZ_H)
+        return -1;
+    i = y / (WIERSZ_H + WIERSZ_ODST);
+    return i < k ? W_KAFELEK + i : -1;
 }
 
 /* An application's icon: its sign on a circle in its colour (r: the diameter), as in the Start menu and on the bar. */
@@ -94,12 +106,16 @@ static const char *slowo_stanu(const struct sklep_stan *s, char *t, size_t n)
     }
 }
 
-static void lista(struct k1_obraz *o, const struct k1_motyw *m)
+static void lista(struct k1_obraz *okno, const struct k1_motyw *m)
 {
     int nr[K1_STREFY_MAKS + 1], n = widok_kafelki(nr);
+    struct k1_przewijane *p = przewijana(n);
+    struct k1_obraz l = k1_przewijane_poczatek(okno, p), *o = &l;
     char t[32];
     for (int i = 0; i < n; i++) {
-        int32_t x = LEWA_X, y = wiersz_y(i);
+        int32_t x = LEWA_X, y = i * (WIERSZ_H + WIERSZ_ODST) - p->przes;
+        if (y + WIERSZ_H <= 0 || y >= p->wys)
+            continue;
         const struct sklep_stan *s = &stany[nr[i]];
         const char *nazwa = k1_strefa(nr[i])->tytul;
         if (nr[i] == wybrana) {
@@ -117,6 +133,7 @@ static void lista(struct k1_obraz *o, const struct k1_motyw *m)
             k1_el(K1_EL_ZMIENNE, "Postęp na liście", x + 66, y + 32, LISTA_W - 78, 20, 0);
         k1_el(K1_EL_KAFELEK, nazwa, x, y, LISTA_W, WIERSZ_H, nr[i] == wybrana ? K1_EL_WYBRANY : 0);
     }
+    k1_przewijane_koniec(okno, m, p);
 }
 
 /* What the catalog's state says, at the bottom of the list (or nothing). */

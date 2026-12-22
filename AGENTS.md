@@ -135,7 +135,7 @@ poprawia się w tym samym PR-ze.
 | Dokument | Co w nim jest |
 |---|---|
 | `AGENTS.md` (wyżej) | wspólne zasady asystentów: właściciel, bezpieczeństwo, robot aktualizacji, praca wielu asystentów, **czytelność** |
-| `docs/MAPA-KODU.md` | każdy katalog kodu z modułami i ADR-ami (skrót — §3 niżej) |
+| `docs/MAPA-KODU.md` | każdy moduł `.c` w jednym wierszu (skrót — §3 niżej); pilnuje `sprawdz-czytelnosc.py` |
 | `docs/PULAPKI.md` | pułapki, które już wystąpiły (jądro, QEMU, strefy, Firefox, GRUB, kanały, CI) — przed szukaniem błędu |
 | `docs/SPEC.md` | specyfikacja nadrzędna; zmiany tylko przez ADR (`docs/adr/`, dopisek `[korekta: ADR NNNN]`) |
 | `docs/DO_ZROBIENIA.txt` | **co teraz i co dalej**, decyzje właściciela, rzeczy tymczasowe |
@@ -187,7 +187,7 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
        dźwięk klientów (gui, Ustawienia, VMM stref z oknem) z ich pierścieni, głośność K1 i każdej sesji, słuchawki, mikrofon
      filmy (109: pytanie przy starcie, co karta rozpakowuje → Ustawienia; 400 + nr: dekoder filmów strefy nr — węzeł render
        i915, prośby ze strefy pole po polu, klatki NV12 w oknie; ADR 0049, 0063)
-     posrednik (110: pytanie przy starcie, czy karta obsługuje szybką grafikę → Ustawienia; 410 + nr: pośrednik grafiki
+     posrednik (110: pytanie przy starcie, czy karta obsługuje szybką grafikę → Ustawienia; 500 + nr: pośrednik grafiki
        strefy nr — most native context, prośby ze strefy pole po polu, bufory jako dma-buf dla VMM-a; ADR 0049 pkt 7)
      strefa (300+, na prośbę gui; ADR 0042): VMM jednej mikro-maszyny KVM — /dev/kvm, jądro i obraz strefy od
        nadzorcy, jądro strefy (jadro/strefa.config) startuje bez firmware, urządzenia virtio-mmio, okno w ramce ekranu
@@ -218,7 +218,7 @@ gładzik I2C, Wi-Fi MediaTek MT7922, ALC289; obok Windowsa). X230 to maszyna tes
 
 ## 3. Mapa kodu
 
-Jeden wiersz na katalog; moduły po kolei, z ADR-ami — `docs/MAPA-KODU.md`; opis usługi albo aplikacji (cel, granica
+Jeden wiersz na katalog; każdy moduł — `docs/MAPA-KODU.md` (nowy plik `.c` = wpis tam); opis usługi albo aplikacji (cel, granica
 zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.md`.
 
 | Kod | W obrazie | Rola | Opis |
@@ -232,14 +232,14 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/logowanie/` | `system/logowanie` | ekran hasła przy starcie, ekran ratunkowy | `logowanie.md`, `ratunek.md` |
 | `src/skarbiec/` | `system/skarbiec` | jedyny właściciel K1-DANE: szyfrowany magazyn, pliki, foldery, Kosz, dyski stref, obrazy aplikacji | `skarbiec.md` |
 | `src/instalator/` | `system/instalator` | zapis K1 na dysk (GPT), pliki startowe, aktualizacje z pendrive'a i przez sieć, mapa dysków, raport na pendrive | `instalator.md`, `aktualizacja.md` |
-| `src/strefa/` | `system/strefa` + obraz strefy | VMM KVM (virtio: dysk, wejście, GPU 2D/3D, dźwięk, vsock, balon; łącznik sieci) i programy w strefie: `gosc/`, `kompozytor/`, `przekaznik/`, `agent/`, `gosc/va/` | `strefa.md`, `szybka-grafika.md`, `raptor-bridge.md` |
+| `src/strefa/` | `system/strefa` + obraz strefy | VMM KVM (virtio: dysk, wejście, GPU 2D/3D, dźwięk, vsock, balon; łącznik sieci) i programy w strefie: `gosc/`, `kompozytor/`, `przekaznik/`, `agent/`, `gosc/va/` | `strefa.md` (VMM), `strefa-srodek.md` (programy w strefie), `strefa-komunikaty.md`, `szybka-grafika.md`, `raptor-bridge.md` |
 | `src/siec/` | `system/siec` | DHCP, zegar z internetu, Wi-Fi WPA2 (gniazda i karty otwiera nadzorca) | `siec.md` |
 | `src/filmy/` | `system/filmy` | dekoder filmów kartą Intela (VA-API) dla stref | `filmy.md` |
 | `src/posrednik/` | `system/posrednik` | pośrednik grafiki: native context i915 i amdgpu dla stref | `posrednik.md` |
 | `src/dzwiek/` | `system/dzwiek` | jedyny proces z kartą dźwiękową: mieszanie, głośność, mikrofon, korektor, dźwięk przestrzenny | `dzwiek.md` |
 | `src/czytnik/` | `system/czytnik` | pendrive dla Plików: FAT tylko do odczytu | `czytnik.md` |
 | `src/dekoder/`, `src/dekoder_muzyki/` | `system/dekoder…` | jednorazowe procesy: obraz → piksele, plik muzyki → opis albo próbki | `dekoder.md`, `dekoder_muzyki.md` |
-| `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Muzyka, Sklep | `aplikacje.md`, `sklep.md` |
+| `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Muzyka, Sklep | `aplikacje.md` (wspólne i małe okna), `ustawienia.md`, `zasoby.md`, `pliki.md`, `sklep.md` |
 | `src/przybornik/` | (linkowane) | okno aplikacji, rysowanie, ikony `K1_IK_*`, tekst, menu, przeciąganie, zaznaczanie, listy | `aplikacje.md` |
 | `src/wspolne/` | (linkowane) | tabele (`k1_uslugi.h`: usługi, aplikacje, strefy), komunikat 32 B i kanały, formaty ze stałym układem, sprawdzanie komunikatów `k1_kom_*.c` | `docs/MAPA-KODU.md` |
 | `src/zewnetrzne/` | (linkowane) | jedyne obce biblioteki (Monocypher, Wuffs, fortify-headers, libva + i965 + libdrm, dekodery muzyki) | `docs/ZALEZNOSCI.md` |
@@ -312,22 +312,28 @@ dokumenty opisują stan) — „Czytelność” na początku pliku; przed commit
    kanał = linia tam + moduł nadzorcy, który go obsługuje; wzór: Zasoby, fd 4). Nigdy ścieżki.
 Gotowe części przybornika: `k1_przycisk`, `k1_pole_klawisz`, `k1_menu` (menu pod prawym przyciskiem), `k1_przeciaganie`
 (tabela reguł przeciągania, okienko pytania, karteczka i znak przy kursorze), `k1_zaznaczenie` (wiele zaznaczonych),
-`k1_liczba.h` (też `k1_odmiana`: „1 plik / 3 pliki / 5 plików”), `k1_lista` (lista rozwijana: pole, panel z przewijaniem,
+`k1_liczba.h` (też `k1_odmiana`: „1 plik / 3 pliki / 5 plików”), `k1_przewijane` (część okna, która się przewija), `k1_lista` (lista rozwijana: pole, panel z przewijaniem,
 wiersze wyszarzone z dopiskiem — Ustawienia → Ekran), kolory `k1_motyw` / `K1_*` (`k1_grafika.h`).
 Ctrl/Shift przy kliknięciu: `apl.mody` (ekran podaje je w `WSKAZNIK` e).
 
-**Nowa aplikacja ze Sklepu** (wzór: Discord; ADR 0064, 0070, 0094) — przychodzi z wydaniem K1, jej kolejne wersje już nie:
-1. Wiersz w `K1_STREFY` (`src/wspolne/k1_uslugi.h`) z kolumną `zrodlo` = `SKLEP`: numer strefy, profil, UID, obraz, tytuł,
-   pamięć, procesory, kolor, zgody (`K1_ZGODY`), opis w Sklepie. Numery się nie zmieniają; profile dekoderów filmów
-   i pośredników stref idą po profilach stref (komentarz nad tabelą mówi, który numer zajęła ostatnia).
-2. Ikona — znak producenta: wiersz w tabeli `znaki` (`src/przybornik/k1_ikony.c`) i `K1_IK_*` (`k1_ikony.h`); biały znak
-   w kole w kolorze strefy rysuje się sam (`k1_ikona_w_kole`, `ikona_pozycji` w gui).
+**Nowa aplikacja ze Sklepu** (ADR 0064, 0070, 0094, 0097) — przychodzi z wydaniem K1, jej kolejne wersje już nie.
+O aplikacji decyduje właściciel. `python3 -I scripts/sprawdz-aplikacje.py` po pierwszym kroku mówi, czego jeszcze brakuje
+i gdzie to dopisać (woła go też `sprawdz-czytelnosc.py`); cały przepis przechodzi `testy/host/test_aplikacje_sklepu.sh`:
+1. Wiersz w `K1_STREFY` (`src/wspolne/k1_uslugi.h`) z kolumną `zrodlo` = `SKLEP`: numer strefy, profil (liczba: ile daje
+   `K1_PROFIL_NASTEPNY` — inną odrzuci budowa), UID (następny 3xx), obraz, tytuł, pamięć, procesory, kolor, zgody
+   (`K1_ZGODY` — tylko te, których aplikacja potrzebuje), opis w Sklepie. Numery się nie zmieniają; profile i UID-y jej
+   dekodera i pośrednika liczą się same.
+2. Ikona — znak producenta: wiersz w tabeli `znaki` (`src/przybornik/k1_ikony.c`) i `K1_IK_*` (`src/wspolne/k1_ikony.h`);
+   biały znak w kole w kolorze strefy rysuje się sam (`k1_ikona_w_kole`, `ikona_pozycji` w gui).
 3. Warstwa: korzenie pakietów w `APLIKACJE` (`scripts/odswiez-strefe.py`; czego nie chcemy — `POMIN_APL`), tabela
    `strefy/<obraz>.txt` (`odswiez-strefe.py --tylko-aplikacje`) i wiersz w `strefy/sklep.txt`
    (`scripts/wersje-aplikacji.py --nowa <obraz> 1.0.0`).
-4. Program od producenta (gdy nie ma go w pakietach Debiana): wiersz `K1_APL_STREFY` (`src/strefa/gosc/aplikacja.h`:
-   adres paczki, hosty, plik, nazwa, program, plik ustawień).
-5. Test `scripts/test-<obraz>.sh` (poza kompletem), opis w `docs/komponenty/sklep.md`, wygląd w `docs/WYGLAD.md`, słownik.
+4. Program — wiersz `K1_APL_STREFY` (`src/strefa/gosc/aplikacja.h`): skąd jest (`WARSTWA` — z pakietów Debiana, cała ścieżka
+   w obrazie, wzór: aplikacja próbna; `PACZKA` — od producenta, gdy Debian go nie ma, wzór: Discord, z drugim wierszem
+   w `K1_APL_PACZKI`: adres paczki, hosty, plik, katalog), silnik (`CHROMIUM` z jego argumentami albo `ZWYKLY`), plik
+   ustawień K1, czas na zamknięcie, ukryty pasek.
+5. Test `scripts/test-<obraz>.sh` (poza kompletem; wzór: `test-discord.sh`, katalog testowy `sklep-test-<obraz>.bin` robi
+   budowa), opis w `docs/komponenty/sklep.md`, wygląd w `docs/WYGLAD.md`, słownik.
 Potem: nowe wersje pakietów daje robot aplikacji (bez wydania K1); większą wersję podnosi człowiek —
 `wersje-aplikacji.py --nowa <obraz> X.Y.Z` w PR-ze do `beta`, katalog Bety robi „Sklep — aplikacje”. Zmiana po stronie K1
 (VMM, `gosc`, kompozytor, przekaźnik — są w obrazie bazowym i w `system/`) zawsze idzie z wydaniem K1.

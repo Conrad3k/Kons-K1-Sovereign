@@ -30,9 +30,20 @@
 
 static char sciezka[160];
 
-const char *apl_katalog(const struct apl_strefy *a)
+#define X_PACZKA(o, ad, h, pl, kat) { o, ad, h, pl, kat },
+static const struct apl_paczka paczki[] = { K1_APL_PACZKI(X_PACZKA) };
+
+const struct apl_paczka *apl_paczka(const char *obraz)
 {
-    snprintf(sciezka, sizeof sciezka, SESJA_DOM "/.k1/%s/obecna", a->obraz);
+    for (size_t i = 0; i < sizeof paczki / sizeof paczki[0]; i++)
+        if (strcmp(paczki[i].obraz, obraz) == 0)
+            return &paczki[i];
+    return NULL;
+}
+
+const char *apl_katalog(const struct apl_paczka *z)
+{
+    snprintf(sciezka, sizeof sciezka, SESJA_DOM "/.k1/%s/obecna", z->obraz);
     return sciezka;
 }
 
@@ -52,7 +63,7 @@ static int host_dobry(const char *hosty, const char *h, size_t dl)
     return 0;
 }
 
-int apl_adres_dobry(const struct apl_strefy *a, const char *adres, int test)
+int apl_adres_dobry(const struct apl_paczka *z, const char *adres, int test)
 {
     const char *h = adres + 8;
     size_t dl, i;
@@ -69,14 +80,14 @@ int apl_adres_dobry(const struct apl_strefy *a, const char *adres, int test)
     for (i = 0; i < dl; i++)
         if (!((h[i] >= 'a' && h[i] <= 'z') || (h[i] >= '0' && h[i] <= '9') || h[i] == '.' || h[i] == '-'))
             return 0;
-    return host_dobry(a->hosty, h, dl);
+    return host_dobry(z->hosty, h, dl);
 }
 
-int apl_wersja_z_adresu(const struct apl_strefy *a, const char *adres, char *w)
+int apl_wersja_z_adresu(const struct apl_paczka *z, const char *adres, char *w)
 {
-    size_t dl = strlen(adres), dp = strlen(a->plik), i, od;
+    size_t dl = strlen(adres), dp = strlen(z->plik), i, od;
     int cyfra = 0;
-    if (dl < dp + 3 || strcmp(adres + dl - dp, a->plik) != 0 || adres[dl - dp - 1] != '/' || strchr(adres, '?'))
+    if (dl < dp + 3 || strcmp(adres + dl - dp, z->plik) != 0 || adres[dl - dp - 1] != '/' || strchr(adres, '?'))
         return 0;
     i = dl - dp - 1; /* the '/' before the file: the version is the part before it */
     od = i;
@@ -142,9 +153,9 @@ static int najnowsza(const struct apl_pobieranie *p, char *adres, char *wersja)
 {
     char b[APL_ADRES_MAKS + 16];
     if (p->test)
-        snprintf(adres, APL_ADRES_MAKS, ADRES_TESTU "%s/najnowsza", p->a->obraz);
+        snprintf(adres, APL_ADRES_MAKS, ADRES_TESTU "%s/najnowsza", p->z->obraz);
     else
-        snprintf(adres, APL_ADRES_MAKS, "%s", p->a->adres);
+        snprintf(adres, APL_ADRES_MAKS, "%s", p->z->adres);
     for (int i = 0; i < SKOKI_MAKS; i++) {
         char *argv[] = { "curl", "-sS", "--proto", "=https", "--max-time", "30", "--socks5-hostname", PRZEKAZNIK_ADRES,
                          "-o", "/dev/null", "--max-filesize", "1048576", "-w", "%{redirect_url}",
@@ -158,12 +169,12 @@ static int najnowsza(const struct apl_pobieranie *p, char *adres, char *wersja)
             loguj("aplikacja: producent nie wskazał paczki");
             return 0;
         }
-        if (!apl_adres_dobry(p->a, b, p->test)) {
+        if (!apl_adres_dobry(p->z, b, p->test)) {
             loguj("aplikacja: odpowiedź z nieznanego adresu — odrzucona");
             return 0;
         }
         snprintf(adres, APL_ADRES_MAKS, "%s", b);
-        if (apl_wersja_z_adresu(p->a, adres, wersja))
+        if (apl_wersja_z_adresu(p->z, adres, wersja))
             return 1;
     }
     loguj("aplikacja: za dużo przekierowań");
@@ -286,7 +297,7 @@ static int zapisz_wpis(void *u, const struct rozp_wpis *w)
 }
 
 /* PACZKA read and unpacked into <home>/.k1/<obraz>/nowa (made afresh): 0, or the reader's error (logged). */
-static int rozpakuj_paczke(const struct apl_strefy *a, const char *nowa)
+static int rozpakuj_paczke(const struct apl_paczka *z, const char *program, const char *nowa)
 {
     int fd = open(PACZKA, O_RDONLY | O_CLOEXEC), kat, r;
     struct stat s;
@@ -315,9 +326,9 @@ static int rozpakuj_paczke(const struct apl_strefy *a, const char *nowa)
         free(tar);
         return ROZP_ODMOWA;
     }
-    r = rozpakuj_tar(tar, dl, a->katalog, zapisz_wpis, &kat);
+    r = rozpakuj_tar(tar, dl, z->katalog, zapisz_wpis, &kat);
     free(tar);
-    if (r == ROZP_OK && (fstatat(kat, a->program, &s, AT_SYMLINK_NOFOLLOW) != 0 || !S_ISREG(s.st_mode) ||
+    if (r == ROZP_OK && (fstatat(kat, program, &s, AT_SYMLINK_NOFOLLOW) != 0 || !S_ISREG(s.st_mode) ||
                          (s.st_mode & 0111) == 0))
         r = ROZP_NAZWA; /* no program in it */
     close(kat);
@@ -325,19 +336,19 @@ static int rozpakuj_paczke(const struct apl_strefy *a, const char *nowa)
 }
 
 /* The version on the disk (the file "wersja" next to "obecna"), checked as one from an address. */
-static void wersja_z_dysku(const struct apl_strefy *a, char *w)
+static void wersja_z_dysku(const struct apl_paczka *z, char *w)
 {
     char p[200], b[APL_WERSJA_MAKS + 2];
     int fd;
     ssize_t n;
     struct stat s;
     w[0] = '\0';
-    snprintf(p, sizeof p, SESJA_DOM "/.k1/%s/wersja", a->obraz);
+    snprintf(p, sizeof p, SESJA_DOM "/.k1/%s/wersja", z->obraz);
     fd = open(p, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
     n = fd >= 0 ? read(fd, b, sizeof b - 1) : -1;
     if (fd >= 0)
         close(fd);
-    if (n <= 0 || stat(apl_katalog(a), &s) != 0)
+    if (n <= 0 || stat(apl_katalog(z), &s) != 0)
         return;
     b[n] = '\0';
     b[strcspn(b, "\n")] = '\0';
@@ -346,18 +357,18 @@ static void wersja_z_dysku(const struct apl_strefy *a, char *w)
 }
 
 /* nowa → obecna (the old one removed), then the version file (written aside, renamed): 0, -1 */
-static int zamien(const struct apl_strefy *a, const char *nowa, const char *wersja)
+static int zamien(const struct apl_paczka *z, const char *nowa, const char *wersja)
 {
     char stara[200], plik[200], tmp[200];
     int fd, ok;
-    snprintf(stara, sizeof stara, SESJA_DOM "/.k1/%s/stara", a->obraz);
-    snprintf(plik, sizeof plik, SESJA_DOM "/.k1/%s/wersja", a->obraz);
+    snprintf(stara, sizeof stara, SESJA_DOM "/.k1/%s/stara", z->obraz);
+    snprintf(plik, sizeof plik, SESJA_DOM "/.k1/%s/wersja", z->obraz);
     snprintf(tmp, sizeof tmp, "%s.nowa", plik);
     usun(stara);
     unlink(plik); /* first: a folder without its version is never taken for the newest */
-    if (rename(apl_katalog(a), stara) != 0 && errno != ENOENT)
+    if (rename(apl_katalog(z), stara) != 0 && errno != ENOENT)
         return -1;
-    if (rename(nowa, apl_katalog(a)) != 0)
+    if (rename(nowa, apl_katalog(z)) != 0)
         return -1;
     usun(stara);
     fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
@@ -373,9 +384,9 @@ int apl_odswiez(struct apl_pobieranie *p)
     int r;
     snprintf(kat, sizeof kat, SESJA_DOM "/.k1");
     mkdir(kat, 0755);
-    snprintf(kat, sizeof kat, SESJA_DOM "/.k1/%s", p->a->obraz);
+    snprintf(kat, sizeof kat, SESJA_DOM "/.k1/%s", p->z->obraz);
     mkdir(kat, 0755);
-    wersja_z_dysku(p->a, p->wersja);
+    wersja_z_dysku(p->z, p->wersja);
     if (!najnowsza(p, adres, nowa_w)) {
         if (p->wersja[0])
             loguj("aplikacja: bez odpowiedzi producenta — wersja z dysku %s", p->wersja);
@@ -389,17 +400,17 @@ int apl_odswiez(struct apl_pobieranie *p)
     r = pobierz(p, adres);
     if (r == APL_ZAMKNIJ)
         return APL_ZAMKNIJ;
-    snprintf(nowa, sizeof nowa, SESJA_DOM "/.k1/%s/nowa", p->a->obraz);
-    if (r == 0 && (r = rozpakuj_paczke(p->a, nowa)) != ROZP_OK)
+    snprintf(nowa, sizeof nowa, SESJA_DOM "/.k1/%s/nowa", p->z->obraz);
+    if (r == 0 && (r = rozpakuj_paczke(p->z, p->program, nowa)) != ROZP_OK)
         loguj("aplikacja: paczka wersji %s odrzucona (błąd %d)", nowa_w, r);
-    if (r == 0 && zamien(p->a, nowa, nowa_w) == 0) {
+    if (r == 0 && zamien(p->z, nowa, nowa_w) == 0) {
         memcpy(p->wersja, nowa_w, sizeof nowa_w);
         loguj("aplikacja: wersja %s gotowa", p->wersja);
         return APL_JEST;
     }
     usun(nowa);
     unlink(PACZKA);
-    wersja_z_dysku(p->a, p->wersja);
+    wersja_z_dysku(p->z, p->wersja);
     if (p->wersja[0])
         loguj("aplikacja: zostaje wersja z dysku %s", p->wersja);
     return p->wersja[0] ? APL_JEST : APL_BRAK;

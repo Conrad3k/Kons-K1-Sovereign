@@ -8,6 +8,7 @@
 
 #define MOST_MAKS 192        /* tasks in one phase */
 #define MOST_PORT 8790       /* the test server on QEMU's router (scripts/test-most.sh) */
+#define MOST_PORT_GLUCHY 8792 /* a port of it that never answers (0.26.0, R95) */
 #define MOST_PORT_VMM 2      /* the VMM's port of connections (src/strefa/polaczenia.h: POL_PORT) */
 #define MOST_ROUTER 0x0A000202u /* 10.0.2.2: QEMU's user network, the computer that runs the test */
 
