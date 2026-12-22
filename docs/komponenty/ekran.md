@@ -23,7 +23,7 @@ zatwierdzenia przycinany do własnej powierzchni; po 50 błędach klient jest ro
 tylko kopiowana i mieszana (bez interpretacji).
 
 ## Uprawnienia
-UID/GID 101, bez capabilities, `NO_NEW_PRIVS`, seccomp (baza + `ioctl` typu `'d'` = DRM + `memfd_create` —
+UID/GID 101, bez capabilities, `NO_NEW_PRIVS`, seccomp (baza + 23 numery `ioctl` karty z `src/nadzorca/ioctle_karty.h` + `memfd_create` —
 ustawienia i zdjęcie tapety dla skarbca),
 Landlock bez żadnej ścieżki, cgroup `ekran` (176 MiB — z miejscem na zdjęcie na tapetę, 0.8.0; 1 proces). Kartę otwiera nadzorca (to
 otwarcie jest DRM masterem) i przekazuje jako fd 4. Od 0.14.8 krok 3 (ADR 0077) to **karta ekranu** — przy dwóch kartach
@@ -391,7 +391,8 @@ simpledrm po ustawieniu trybu. Nadzorca dopiero od tej chwili liczy 15 s do potw
 ## Wywołania systemowe
 `ioctl` (DRM: GET_CAP, MODE_GETRESOURCES/GETCONNECTOR/GETENCODER, CREATE_DUMB, ADDFB, MAP_DUMB,
 SETCRTC, PAGE_FLIP, DIRTYFB, RMFB, DESTROY_DUMB, VERSION; od 0.10.11 krok 2: SET_CLIENT_CAP, GETPLANERESOURCES, GETPLANE,
-OBJ_GETPROPERTIES, GETPROPERTY, PRIME_FD_TO_HANDLE, ADDFB2, ATOMIC, GEM_CLOSE — i jako jedyne spoza DRM `DMA_BUF_IOCTL_SYNC`;
+OBJ_GETPROPERTIES, GETPROPERTY, PRIME_FD_TO_HANDLE, ADDFB2, ATOMIC, GEM_CLOSE — i jako jedyne spoza DRM `DMA_BUF_IOCTL_SYNC`; pełna lista, porównywana
+z programem przy każdej budowie: `src/nadzorca/ioctle_karty.h`;
 `lseek` — rozmiar bufora strefy), `memfd_create` (zapis ustawień, 0.5.6), `mmap` (bufory, powierzchnie — bez `PROT_EXEC`), `munmap`, `fcntl`
 (`F_GET_SEALS`), `fstat`, `recvmsg`/`sendmsg`, `read`, `poll`, `close`, `clock_gettime`, `write` (log).
 

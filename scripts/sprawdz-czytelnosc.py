@@ -38,7 +38,8 @@
  15. (0.25.0, ADR 0094) każda aplikacja ze Sklepu ma wiersz w strefy/sklep.txt z dobrą wersją, a jej tabela pakietów
      (strefy/<obraz>.txt) nie zmieniła się bez nowej wersji aplikacji (scripts/wersje-aplikacji.py --sprawdz);
  16. (0.26.0, ADR 0097) każda aplikacja ze Sklepu jest kompletna: pakiety, wersja, program, ikona, teksty, test, opis
-     (scripts/sprawdz-aplikacje.py mówi, czego brakuje i gdzie to dopisać).
+     (scripts/sprawdz-aplikacje.py mówi, czego brakuje i gdzie to dopisać);
+ 17. (0.26.0) każdy moduł src/**/*.c (bez src/zewnetrzne/) jest w docs/MAPA-KODU.md, w rozdziale swojego katalogu.
 
 Użycie: python3 -I scripts/sprawdz-czytelnosc.py [KATALOG_REPO]. Kod wyjścia 0 = wszystko w porządku.
 """
@@ -431,6 +432,26 @@ def sprawdz_aplikacje_sklepu(repo, bledy):
         bledy.extend([l.strip() for l in w.stdout.splitlines() if l] or ["sprawdz-aplikacje.py — " + w.stderr.strip()])
 
 
+def moduly_mapy(tekst):
+    """The .c files the map of the code names: `x.c` in a section whose heading names its folder (`src/…/`), or
+    `folder/x.c` in the section of the folder above."""
+    for rozdzial in re.split(r"^#+ ", tekst, flags=re.M):
+        naglowek, _, tresc = rozdzial.partition("\n")
+        for katalog in re.findall(r"`(src/[a-z0-9_/]+)/`", naglowek):
+            for m in re.findall(r"`([a-z0-9_/]+\.c)`", tresc):
+                yield f"{katalog}/{m}"
+                yield f"{os.path.dirname(katalog)}/{m}"
+
+
+def sprawdz_mape_kodu(repo, bledy):
+    with open(os.path.join(repo, "docs", "MAPA-KODU.md"), encoding="utf-8") as p:
+        mapa = set(moduly_mapy(p.read()))
+    for sciezka in pliki_c(repo):
+        wzgl = os.path.relpath(sciezka, repo)
+        if wzgl not in mapa:
+            bledy.append(f"{wzgl}: brak w docs/MAPA-KODU.md (rozdział „{os.path.dirname(wzgl)}/”)")
+
+
 def sprawdz_uruchamialne(repo, bledy):
     """0.25.2: every scripts/*.sh can be run as it is — workflows and people call them by path, not through sh
     (the app robot's first run stopped at "Permission denied": its script came in as 100644)."""
@@ -504,6 +525,8 @@ def samotest():
          'x = strftime (b, n, "%H", &tm);\n')
     assert list(czas_musl(c)) == [3, 4], list(czas_musl(c))
     assert lista_make("A := x y \\\n\tz\nB := q\n", "A") == ["x", "y", "z"]
+    m = "# A\n`y.c`\n## `src/ab/` → `system/ab`\n| `x.c`, `z.h` | a |\n## `src/c/`, `src/d/`\n`c/q.c`\n"
+    assert {"src/ab/x.c", "src/c/q.c"} <= set(moduly_mapy(m)) and "src/ab/y.c" not in set(moduly_mapy(m))
     z = ("Decyzja właściciela.\nTwoja decyzja\n„Twoje pliki nie mają\nhasła.” i `Ty`\nOpis w K1: Twoje okna.\n  Twoje.\n"
          "\nSprawdzasz Ty.\nTwórca i tworzy\n")
     assert list(zaimki(z)) == [2, 8], list(zaimki(z))
@@ -523,6 +546,7 @@ def main():
     sprawdz_opisy_wersji(repo, bledy)
     sprawdz_wersje_aplikacji(repo, bledy)
     sprawdz_aplikacje_sklepu(repo, bledy)
+    sprawdz_mape_kodu(repo, bledy)
     sprawdz_uruchamialne(repo, bledy)
     sprawdz_sciezki_repo(repo, bledy)
     sprawdz_spisy(repo, bledy)
@@ -539,7 +563,7 @@ def main():
     print("[k1] czytelność: pliki ≤ 600 wierszy, funkcje ≤ 80, opisy usług, aplikacji i komunikatów, "
           "spis ADR, ścieżki, spisy skryptów i testów, stan wersji, napisy bez półpauz, czas lokalny bez musl, "
           "przewodnik w AGENTS.md (skill tylko wskazuje), dokumenty bez drugiej osoby, wersje i komplet aplikacji ze Sklepu, "
-          "skrypty z prawem uruchamiania — OK")
+          "mapa kodu, skrypty z prawem uruchamiania — OK")
     return 0
 
 

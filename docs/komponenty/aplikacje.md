@@ -460,37 +460,23 @@ do bitu, `test_przybornik`; zyskuje każde okno). Log po każdym ruchu (najwyże
 najdłuższa x ms, ostra y ms”.
 
 ### Sklep
-(0.14.0 krok 2a, ADR 0066 pkt 5, `src/aplikacje/sklep/`, UID 209, profil 26) — **aplikacje ze Sklepu**: obce aplikacje,
-każda w swojej strefie (Discord od kroku 3). Okno 720 × 520, wygląd: szkic B „Kafelki” (decyzja właściciela D2,
-`docs/WYGLAD.md`), prawa strona od 0.14.4 według szkicu A „dwa panele” (wybór właściciela 2026-12-03, ADR 0073): z lewej
-tytuł „Sklep” i kafelki aplikacji (ikona w kolorze aplikacji, nazwa, stan jednym słowem), z prawej szczegóły wybranej —
-ikona, nazwa, wiersz z menu Start, **przycisk zawsze w tym samym miejscu** (**„Zainstaluj”** — wyszarzony, gdy obraz czeka
-albo potrzebny nowszy K1; pasek „Pobieram… N %”; **„Otwórz”** i **„Usuń”**; „Usuwam…”) i pod nim jeden wiersz: ile się
-pobierze („Teraz N MB, przy pierwszym otwarciu ok. M MB”), dlaczego czekać („Gotowa za N min…”, „Potrzebna nowsza wersja
-K1…”), gdzie jest zainstalowana aplikacja albo co poszło źle (brak miejsca, pobieranie, uszkodzony obraz); dalej cały opis
-(zawijany) i w dwóch kolumnach „Ma dostęp do” (słowa z tabeli `K1_ZGODY` — tylko zgody z wiersza
-aplikacji w K1), „Nie ma dostępu do”, „Po zamknięciu”, „Pamięć na start”. Pod kafelkami — stan katalogu
-(„Sprawdzam Sklep…”, „Brak internetu” (decyzja właściciela 2026-12-02), „Nie udało się sprawdzić Sklepu.”). **„Usuń”** pyta
-„Usunąć aplikację …?” z polem **„Usuń też dane aplikacji”** (logowanie i ustawienia — dysk strefy w skarbcu), domyślnie
-odznaczonym (D3: A — po ponownej instalacji jesteś dalej zalogowany); Esc albo kliknięcie obok = Anuluj. Pierwsza aplikacja
-to **Discord** (0.14.0 krok 3, ADR 0070: ikona — logo Discorda, D4). Gdy Sklep nie zna jeszcze żadnej aplikacji (brak
-katalogu: bez internetu albo przed pierwszym sprawdzeniem), z prawej jest tylko krótka informacja „Aplikacje pojawią się
-tutaj, gdy K1 sprawdzi Sklep” (kafelek „Wkrótce” z kroku 2a usunięty).
-Okno nie widzi katalogu, obrazu, adresu ani ścieżki: wszystko wie od nadzorcy (fd 4, `KANAL_SKLEPU`: `SKLEP_STAN` — stan aplikacji, `SKLEP_KATALOG` — stan katalogu) i prosi tylko o trzy
-rzeczy po kliknięciu (`URUCHOM_STREFE` c = `INSTALUJ` / `USUN`, d = 1 — z danymi; c = 0 — „Otwórz”, tylko zainstalowaną
-aplikację ze Sklepu). Zainstalowana aplikacja jest w menu Start i — po instalacji — na dolnym pasku (D2; odpina się jak
-każda), usunięta znika z paska i pulpitu (gui `sklep.c`). Jak to działa pod spodem: `docs/komponenty/sklep.md`. Moduły:
-`main.c` (stan od nadzorcy, mysz, klawisze), `widok.c` (lista, przyciski, okienko pytania; układ w stałych `sklep.h`),
-`karta.c` (karta wybranej aplikacji i pusty Sklep). W menu Start
-(nie na pasku przy pierwszym starcie). Opis ekranu: wiersze listy (`K1_EL_KAFELEK`, nazwa aplikacji z wiersza), przyciski,
-pole „Usuń też dane aplikacji”; postęp pobierania („Postęp pobierania”, „Postęp na liście”) i rozmiar aplikacji — miejsca zmienne.
-0.24.1 (życzenie właściciela z 2026-12-19: „obecny jest bardzo toporny”) — nowy wygląd, okno 760 × 520: z lewej tytuł
-„Sklep” z podpisem „Każda aplikacja w swojej strefie”, **lista aplikacji** (wiersz: ikona 36 px, nazwa, stan; wybrany
-wiersz jak wybrana plakietka Zasobów — tło, obwódka, kreska w akcencie) i u dołu stan katalogu; z prawej **karta
-aplikacji** (zaokrąglone tło): duża ikona, nazwa, wiersz z menu Start, przycisk w stałym miejscu i jedno zdanie pod nim,
-trzy pola **„Rozmiar”**, **„Pamięć na start”**, **„Po zamknięciu”**, opis, a na dole dwie kolumny **„Może używać”**
-(zgody z ✓ w akcencie) i **„Nigdy nie dostanie”** (pliki, których jej nie dasz, kamera, ekran i inne okna — z ✕).
-Bez katalogu — wyśrodkowany znak Sklepu w kole i „Aplikacje do zainstalowania” z dwoma zdaniami.
+(`src/aplikacje/sklep/`, UID 209, profil 26) — **aplikacje ze Sklepu**: obce aplikacje, każda w swojej strefie. Okno
+760 × 520 (`docs/WYGLAD.md`):
+- z lewej tytuł „Sklep” i **lista aplikacji** (ikona, nazwa, stan jednym słowem) — przewija się kółkiem, suwakiem
+  i klawiszami, gdy się nie mieści (`k1_przewijane`) — a pod nią stan katalogu („Sprawdzam Sklep…”, „Brak internetu”,
+  „Nie udało się sprawdzić Sklepu.”);
+- z prawej **karta aplikacji**: ikona, nazwa z wersją, wiersz z menu Start, **przycisk zawsze w tym samym miejscu**
+  („Zainstaluj”, pasek „Pobieram… N %”, „Otwórz” i „Usuń”, „Usuwam…”) i jedno zdanie pod nim: ile się pobierze, na co czekać
+  albo co poszło źle; pola „Rozmiar”, „Pamięć na start”, „Po zamknięciu”; opis; „Może używać” (zgody z wiersza aplikacji
+  w K1) i „Nigdy nie dostanie”.
+
+„Usuń” pyta „Usunąć aplikację …?” z polem „Usuń też dane aplikacji”, domyślnie odznaczonym. Bez katalogu — znak Sklepu
+i „Aplikacje do zainstalowania”. Zainstalowana aplikacja jest w menu Start i na dolnym pasku; usunięta znika z paska
+i pulpitu.
+
+Okno nie widzi katalogu, obrazu ani adresu: stan ma od nadzorcy (fd 4, `KANAL_SKLEPU`: `SKLEP_STAN`, `SKLEP_KATALOG`,
+`SKLEP_WERSJA`) i prosi tylko o instalację, usunięcie i otwarcie (`URUCHOM_STREFE`). Jak to działa pod spodem: `sklep.md`.
+Opis ekranu: wiersze listy (`K1_EL_KAFELEK`), przyciski, pole w pytaniu; element poza widokiem listy nie trafia do opisu.
 
 ### Muzyka
 (0.17.5, ADR 0084, `src/aplikacje/muzyka/`, UID 210, profil 28) — **muzyka użytkownika**: prosta biblioteka i odtwarzacz.
@@ -571,7 +557,7 @@ numer 0…e−1 (0 — karta `ZASOBY_KARTA`), b = producent PCI 1…0xffff, c = 
 d = najwyższe MHz — każde −1, gdy nieznane —, e = 0; `ZASOBY_KARTA_STAN` dla każdej: a = numer, b = `K1_KARTA_STAN_*`
 (działa, śpi, śpi bez prądu, bez sterownika), c = `K1_KARTA_POW_*` (dlaczego), d = 1, gdy usypianie jest wyłączone
 (`power/control` = `on`), e = 0; od 0.25.5 `STREFA_KARTA` — jeden na sesję z szybką grafiką przed
-`ZASOBY_KARTA` tej samej sekundy, opis w `strefa.md`), aplikacja nie może do niego pisać.
+`ZASOBY_KARTA` tej samej sekundy, opis w `strefa-komunikaty.md`), aplikacja nie może do niego pisać.
 Ustawienia: lista trybów ekranu (`K1_KOM_TRYB`) dostaje tylko ona; od 0.5.5 fd 4 — kanał od nadzorcy
 (`BATERIA`, `BATERIA_HIST`: do 16 próbek po 1 bajcie w komunikacie), jednokierunkowy, nadawca UID 0; od 0.9.0 ten sam
 kanał: `SIEC_STAN`, `SIEC_KARTA`, `SIEC_SZCZEGOLY`, `SIEC_STEROWNIK`, `SIEC_ADRESY` (sekcja Sieć; `komponenty/siec.md`), `ENERGIA_STAN` (wybrany plan, plan w mocy, usypianie drugiej karty, ile kart, co ten

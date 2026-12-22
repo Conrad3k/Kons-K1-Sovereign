@@ -135,7 +135,7 @@ poprawia się w tym samym PR-ze.
 | Dokument | Co w nim jest |
 |---|---|
 | `AGENTS.md` (wyżej) | wspólne zasady asystentów: właściciel, bezpieczeństwo, robot aktualizacji, praca wielu asystentów, **czytelność** |
-| `docs/MAPA-KODU.md` | każdy katalog kodu z modułami i ADR-ami (skrót — §3 niżej) |
+| `docs/MAPA-KODU.md` | każdy moduł `.c` w jednym wierszu (skrót — §3 niżej); pilnuje `sprawdz-czytelnosc.py` |
 | `docs/PULAPKI.md` | pułapki, które już wystąpiły (jądro, QEMU, strefy, Firefox, GRUB, kanały, CI) — przed szukaniem błędu |
 | `docs/SPEC.md` | specyfikacja nadrzędna; zmiany tylko przez ADR (`docs/adr/`, dopisek `[korekta: ADR NNNN]`) |
 | `docs/DO_ZROBIENIA.txt` | **co teraz i co dalej**, decyzje właściciela, rzeczy tymczasowe |
@@ -218,7 +218,7 @@ gładzik I2C, Wi-Fi MediaTek MT7922, ALC289; obok Windowsa). X230 to maszyna tes
 
 ## 3. Mapa kodu
 
-Jeden wiersz na katalog; moduły po kolei, z ADR-ami — `docs/MAPA-KODU.md`; opis usługi albo aplikacji (cel, granica
+Jeden wiersz na katalog; każdy moduł — `docs/MAPA-KODU.md` (nowy plik `.c` = wpis tam); opis usługi albo aplikacji (cel, granica
 zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.md`.
 
 | Kod | W obrazie | Rola | Opis |
@@ -232,7 +232,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/logowanie/` | `system/logowanie` | ekran hasła przy starcie, ekran ratunkowy | `logowanie.md`, `ratunek.md` |
 | `src/skarbiec/` | `system/skarbiec` | jedyny właściciel K1-DANE: szyfrowany magazyn, pliki, foldery, Kosz, dyski stref, obrazy aplikacji | `skarbiec.md` |
 | `src/instalator/` | `system/instalator` | zapis K1 na dysk (GPT), pliki startowe, aktualizacje z pendrive'a i przez sieć, mapa dysków, raport na pendrive | `instalator.md`, `aktualizacja.md` |
-| `src/strefa/` | `system/strefa` + obraz strefy | VMM KVM (virtio: dysk, wejście, GPU 2D/3D, dźwięk, vsock, balon; łącznik sieci) i programy w strefie: `gosc/`, `kompozytor/`, `przekaznik/`, `agent/`, `gosc/va/` | `strefa.md`, `szybka-grafika.md`, `raptor-bridge.md` |
+| `src/strefa/` | `system/strefa` + obraz strefy | VMM KVM (virtio: dysk, wejście, GPU 2D/3D, dźwięk, vsock, balon; łącznik sieci) i programy w strefie: `gosc/`, `kompozytor/`, `przekaznik/`, `agent/`, `gosc/va/` | `strefa.md` (VMM), `strefa-srodek.md` (programy w strefie), `strefa-komunikaty.md`, `szybka-grafika.md`, `raptor-bridge.md` |
 | `src/siec/` | `system/siec` | DHCP, zegar z internetu, Wi-Fi WPA2 (gniazda i karty otwiera nadzorca) | `siec.md` |
 | `src/filmy/` | `system/filmy` | dekoder filmów kartą Intela (VA-API) dla stref | `filmy.md` |
 | `src/posrednik/` | `system/posrednik` | pośrednik grafiki: native context i915 i amdgpu dla stref | `posrednik.md` |

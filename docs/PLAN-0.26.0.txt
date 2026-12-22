@@ -40,18 +40,18 @@ jądra dla R126 (decyzja właściciela 2026-12-04).
 2. KROKI
 --------
     [x] krok 1 — plan, ADR 0097, oznaczenie w DO_ZROBIENIA
-    [ ] krok 2 — numery z tabeli: profile i UID-y dekoderów filmów i pośredników liczone z `K1_SYSTEM`, `K1_APLIKACJE`
+    [x] krok 2 — numery z tabeli: profile i UID-y dekoderów filmów i pośredników liczone z `K1_SYSTEM`, `K1_APLIKACJE`
         i `K1_STREFY`; sprawdzenia przy budowie, że się nie zderzą (L2)
-    [ ] krok 3 — program z warstwy: wiersz mówi, skąd program (warstwa z pakietów albo paczka producenta) i czy to
+    [x] krok 3 — program z warstwy: wiersz mówi, skąd program (warstwa z pakietów albo paczka producenta) i czy to
         Chromium; aplikacja próbna z prawdziwym oknem w `test-sklep.sh` (L1)
-    [ ] krok 4 — przewijanie w Sklepie i w Ustawieniach → Aplikacje; przy dzisiejszej liczbie aplikacji wygląd bez zmian
+    [x] krok 4 — przewijanie w Sklepie i w Ustawieniach → Aplikacje; przy dzisiejszej liczbie aplikacji wygląd bez zmian
         (L3)
-    [ ] krok 5 — `sprawdz-czytelnosc.py` pilnuje kompletu dla każdej aplikacji ze Sklepu; katalog testowy z tabeli;
+    [x] krok 5 — `sprawdz-czytelnosc.py` pilnuje kompletu dla każdej aplikacji ze Sklepu; katalog testowy z tabeli;
         `wersje-aplikacji.py --nowa` zakłada wiersz; przepis w AGENTS.md (L4)
-    [ ] krok 6 — ryzyka: listy numerów ioctl zamiast całego typu, limit łączenia, przegląd listy (L8, L9, L10)
-    [ ] krok 7 — wydajność: odczyt obrazu strefy jednym odczytem i we własnych wątkach, przerwania tylko gdy gość ich
+    [x] krok 6 — ryzyka: listy numerów ioctl zamiast całego typu, limit łączenia, przegląd listy (L8, L9, L10)
+    [x] krok 7 — wydajność: odczyt obrazu strefy jednym odczytem i we własnych wątkach, przerwania tylko gdy gość ich
         chce, zapis dysku sesji jednym zatwierdzeniem na paczkę kawałków, szybszy filtr wywołań (L5, L6, L7)
-    [ ] krok 8 — dokumenty: grafika, strefy, Sklep, mapa kodu, spis workflow, porządek w DO_ZROBIENIA (L10)
+    [x] krok 8 — dokumenty: grafika, strefy, Sklep, mapa kodu, spis workflow, porządek w DO_ZROBIENIA (L10)
     [ ] krok 9 — porządki 0.26, testy, prawdziwy Discord na stanowisku, wydanie 0.26.0 BETA
 
 

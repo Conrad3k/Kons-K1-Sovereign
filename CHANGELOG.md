@@ -24,11 +24,11 @@ Opis w K1: Sklep przygotowany na nowe aplikacje (także z pakietów Debiana, z p
 - **Zapis dysku sesji** (`src/strefa/dysk.c`, `src/skarbiec/magazyn.c`): 16 kawałków w paczce i jedno zatwierdzenie na dysku dla całej paczki; odpowiedź „zapisane” idzie dopiero po nim. Format skarbca bez zmian; przerwanie zasilania w środku paczki zostawia stan sprzed niej (`test_odcinki`: 605 przerwań).
 - **Połączenia stref** (`src/strefa/polaczenia.c`): limit łączenia 20 sekund (`test-most.sh`: serwer, który nigdy nie odpowiada).
 - **Numery dekoderów filmów i pośredników** liczone z tabel usług, aplikacji i stref; numer powtórzony albo pominięty zatrzymuje budowę (granica: 30 stref).
-- **Pliki od producentów kart** (`scripts/oprogramowanie-kart.sh`): gdy serwery nie odpowiadają, budowa bierze je z sumami z archiwum źródeł wydania K1.
+- **Pliki od producentów kart** (`scripts/oprogramowanie-kart.sh`): gdy serwery z pojedynczymi plikami nie odpowiadają, budowa bierze je z całego wydania linux-firmware na kernel.org; sumy sprawdza tak samo.
 
 ### Porządki
 - Lista ryzyk: R56, R81, R88, R95 i R133 zamknięte, R18, R82, R98, R100, R128 i R135 zawężone, kolumna „Plan” bez wersji, które minęły.
-- Dokumenty strefy, szybkiej grafiki, pośrednika, Sklepu i skarbca opisują stan zamiast historii wersji (ADR 0095); mapa kodu i spis workflow uzupełnione.
+- Dokumenty strefy, szybkiej grafiki, pośrednika, Sklepu i skarbca opisują stan zamiast historii wersji (ADR 0095); `docs/MAPA-KODU.md` ma każdy moduł w jednym wierszu, czego pilnuje `sprawdz-czytelnosc.py`.
 
 ## [0.25.12] BETA — 2026-12-21
 
