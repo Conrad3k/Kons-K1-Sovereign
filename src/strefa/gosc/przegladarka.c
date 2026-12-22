@@ -46,7 +46,6 @@ static int prefy_jezyka(int fd)
     int r = dprintf(fd, "// K1: język systemu (0.28.0)\nuser_pref(\"intl.locale.requested\", \"%s\");\n"
                         "user_pref(\"browser.download.dir\", \"%s\");\n",
                     sesja_angielski() ? "en-US" : "pl", sesja_folder(SESJA_POBRANE));
-    loguj("przeglądarka: język %s", sesja_angielski() ? "angielski" : "polski");
     return r > 0 ? 0 : -1;
 }
 

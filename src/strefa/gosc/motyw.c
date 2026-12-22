@@ -28,9 +28,7 @@ static void zapisz(int ciemny)
              fchown(fd, SESJA_UZYTKOWNIK, SESJA_UZYTKOWNIK) == 0;
     if (fd >= 0)
         close(fd);
-    if (dobrze && rename(nowy, plik) == 0)
-        loguj("motyw: %s", ciemny ? "ciemny" : "jasny");
-    else
+    if (!dobrze || rename(nowy, plik) != 0)
         loguj("motyw: %s", strerror(errno));
 }
 
@@ -51,5 +49,6 @@ int motyw_od_k1(const char *b)
     if (!ciemny && strncmp(l + 6, "jasny\n", 6) != 0)
         return -1;
     zapisz(ciemny);
+    loguj("motyw: %s", ciemny ? "ciemny" : "jasny");
     return ciemny;
 }

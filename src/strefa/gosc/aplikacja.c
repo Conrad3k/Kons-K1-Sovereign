@@ -162,7 +162,6 @@ static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *
 {
     char *argv[] = { (char *)strrchr(program, '/') + 1, NULL, NULL, NULL, NULL, NULL };
     int chromium = a->silnik == APL_CHROMIUM, z_grafika = s->grafika;
-    loguj("aplikacja: język %s", sesja_angielski() ? "angielski" : "polski");
     for (;; z_grafika = 0) {
         if (chromium) {
             argv[1] = "--ozone-platform=wayland";
