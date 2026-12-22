@@ -215,7 +215,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c` | start maszyny, wybór trybu, koniec |
-| `sesja.c`, `sesja_petla.c`, `przegladarka.c` | sesja z oknem: przygotowanie i pętla; Firefox |
+| `sesja.c`, `sesja_petla.c`, `przegladarka.c`, `przegladarka_env.c` | sesja z oknem: przygotowanie i pętla; Firefox; jego zmienne środowiska |
 | `jezyk.c`, `motyw.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103) |
 | `aplikacja.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); paczka producenta, jej rozpakowanie |
 | `warstwa.c`, `dysk.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; pamięć i zram |

@@ -82,6 +82,8 @@ int rozmowy_karta(void);
 /* przegladarka.c — the browser zone (0.10.0 step 2): the image has the compositor and the browser */
 int przegladarka_jest(void);
 void przegladarka(int ster);            /* returns when the machine should end */
+#define PRZEGLADARKA_ENV 16
+void przegladarka_srodowisko(int grafika, int filmy, char *env[PRZEGLADARKA_ENV]); /* przegladarka_env.c: Firefox's environment */
 
 /* aplikacja.c — the program that starts an application from the Sklep (0.14.0 step 3, ADR 0070): k1.aplikacja=<obraz>
  * from the VMM names its row of K1_APL_STREFY; the application's package from its maker's site (rozpakuj.h), then the

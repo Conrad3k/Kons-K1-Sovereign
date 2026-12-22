@@ -749,8 +749,8 @@ $(OBJ)/test_notatki: testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK) $(wildca
 		-Isrc/zewnetrzne/monocypher -o $@ testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK)
 
 # 0.28.0 (ADR 0100): the two languages, over the table of this build
-$(OBJ)/test_jezyk_strefy: testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c src/strefa/gosc/gosc.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c
+$(OBJ)/test_jezyk_strefy: testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c src/strefa/gosc/przegladarka_env.c src/strefa/gosc/gosc.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c src/strefa/gosc/przegladarka_env.c
 
 $(OBJ)/test_jezyk: testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c
