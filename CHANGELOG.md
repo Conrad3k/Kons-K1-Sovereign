@@ -5,6 +5,33 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.27.0] BETA — 2026-12-22
+
+**Wydanie gałęzi Beta: szybsze sesje przeglądarki i Discorda, płynniejsza grafika kartą, szybszy zapis danych i pierwszeństwo dla obrazu, myszy i dźwięku.**
+
+**Sesje:** przeglądarka i Discord działają w osobnej maszynie, a każde wyjście z niej do K1 kosztuje czas; teraz zwykła praca — dysk, sieć, dźwięk, grafika — prawie wcale z niej nie wychodzi. **Grafika kartą:** strefa wysyła karcie następną klatkę, nie czekając na odpowiedź o poprzedniej. **Dane:** szyfrowanie i sprawdzanie danych używa szybkich instrukcji procesora; zapisane bajty są dokładnie takie same. **Miejsce:** pliki usunięte w sesji oddają miejsce na dysku K1. **Płynność:** gdy strona w tle liczy na wszystkich procesorach, mysz, okna i dźwięk mają pierwszeństwo. **Jądro:** włączone opcje, które przyspieszają codzienną pracę i lepiej radzą sobie z małą ilością wolnej pamięci.
+
+Opis w K1: Szybsze sesje przeglądarki i Discorda, płynniejsza grafika kartą i szybszy zapis danych. Obraz, mysz i dźwięk mają pierwszeństwo przed pracą w tle, a pliki usunięte w sesji oddają miejsce na dysku.
+
+### Dodane
+- **Cień rejestrów virtio** (ADR 0099; `src/strefa/mmio.c`, `kvm.c`): strefa czyta rejestry urządzeń z pamięci tylko do odczytu, bez wychodzenia do VMM-a; zapis nadal sprawdza VMM.
+- **`VIRTIO_RING_F_EVENT_IDX` i `VIRTIO_RING_F_INDIRECT_DESC`** (`virtq.c`): obie strony mówią dokładnie, kiedy je obudzić, a długa prośba dysku zajmuje jedno miejsce kolejki.
+- **Potok próśb do karty** (`gpu_potok.c`, `gpu_kanal.c`): do 64 strumieni i 4 MiB w drodze między VMM-em a pośrednikiem grafiki; wyniki po kolei.
+- **Szyfr skarbca w AVX2 i SSE2** (`src/skarbiec/szyfr.c`): XChaCha20-Poly1305 bajt w bajt zgodny z Monocypherem, który zostaje wzorcem w teście. Format skarbca bez zmian.
+- **Zwalnianie miejsca** (`VIRTIO_BLK_F_DISCARD`; `dysk.c`, `dane.c`, `gosc/dysk.c`): strefa zgłasza wolne miejsce 90 s po starcie i co godzinę, a skarbiec usuwa całe kawałki paczkami (zamyka lukę z R87).
+- **Pierwszeństwo procesora** (`k1_klatka`, `profile.c`): wejście, ekran, pulpit, dźwięk, dekoder filmów i pośrednik grafiki — nice −10 i odcinek 1 ms; wątki urządzeń VMM-a −4; procesory strefy i programy 0.
+
+### Zmienione
+- **Opcje jądra K1 i stref** (na zgodę właściciela także z list odrzuconych): `PREEMPT`, `JUMP_LABEL`, `LRU_GEN`, `BQL`, `CRC_OPTIMIZATIONS`, a w K1 także `SQUASHFS_FILE_DIRECT` z dekompresją na każdym procesorze, `X86_X2APIC` z `IRQ_REMAP`, `MQ_IOSCHED_DEADLINE`, `X86_UMIP`, `X86_MCE` oraz sterowniki trackpointa, wentylatora ACPI i kontrolerów USB AMD.
+- **Budzenie dysku i karty strefy** (`powiadomienia.c`): KVM budzi ich wątki wprost, bez pośredniego wątku.
+- **Składanie obrazu** (`src/grafika/k1_nakladanie.h`): mieszanie pikseli w SSE2, wynik co do bitu ten sam.
+- **SHA-256** (`k1_sha256.c`): instrukcje procesora, gdy je ma, i szybszy zwykły kod — tym skrótem VMM sprawdza aplikacje ze Sklepu.
+
+### Porządki
+- Łącze VMM-a z pośrednikiem grafiki podzielone na trzy małe pliki: łącze (`gpu_lacze.c`), kanał (`gpu_kanal.c`) i potok (`gpu_potok.c`).
+- Z list odrzuconych opcji jądra usunięte wpisy, których powód już nie istnieje; powód każdej włączonej opcji stoi przy niej w `jadro/*.config`.
+- Programy K1 budują się na wszystkich procesorach (`scripts/zbuduj-obraz.sh`), a nie na jednym.
+
 ## [0.26.1] — 2026-12-22
 
 **Przeniesienie z Bety (`0.26.0 BETA`): dźwięk po każdym starcie, plany zasilania i wybór odświeżania ekranu, sprawniejsze sesje i Sklep gotowy na nowe aplikacje.**

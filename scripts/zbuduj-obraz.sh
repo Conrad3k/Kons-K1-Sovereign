@@ -16,7 +16,7 @@ GEN_CPIO=$K1_JADRO_OBJ/usr/gen_init_cpio
 [ -x "$GEN_CPIO" ] && [ -d "$K1_NAGLOWKI/include" ] || blad "najpierw zbuduj jądro: scripts/zbuduj-jadro.sh"
 
 info "programy K1 (musl, statycznie)"
-make -s -C "$K1_REPO" BUDOWA="$K1_BUDOWA" NAGLOWKI="$K1_NAGLOWKI/include"
+make -s -j"$K1_CPU" -C "$K1_REPO" BUDOWA="$K1_BUDOWA" NAGLOWKI="$K1_NAGLOWKI/include"
 "$K1_REPO/scripts/sprawdz-binaria.sh" --fortify "$K1_BUDOWA/obj/proba_fortify" "$K1_BUDOWA"/bin/*
 "$K1_REPO/scripts/sprawdz-ioctle.py" "$K1_BUDOWA/obj/wypisz_ioctle" "$K1_BUDOWA/bin"
 # 0.10.0 step 2 (ADR 0043): the browser zone's image (Debian's packages + our gosc, kompozytor, przekaznik); 0.10.9 step 6:
