@@ -15,10 +15,11 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.26.0 BETA: fundamenty — Sklep na nowe aplikacje, szybszy dysk stref, mniej ryzyk (docs/PLAN-0.26.0.txt)
+1. TERAZ — 0.26.0 BETA: fundamenty — Sklep na nowe aplikacje, szybszy dysk stref, mniej ryzyk; dźwięk po starcie
 -------------------------------------------------------------------------------------------------------------------
-    [ ] 0.26.0 BETA (prośby właściciela 2026-12-22, ADR 0097 i 0098) [w toku: Claude, gałąź claude/awesome-hawking-ivtg8b]
-        Kroki — w planie. Co wydano wcześniej — CHANGELOG.md.
+    [x] 0.26.0 BETA (2026-12-22, prośby właściciela, ADR 0097 i 0098, PR #131). Plan zamknięty — w historii git; co
+        weszło — CHANGELOG.md.
+    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej i wybór następnego tematu
 
 Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
     [~] #127 dźwięk na IdeaPadzie, #123 sieć i druga karta po Windowsie, #45 pobór mocy z otwartą strefą — poprawki są
@@ -100,6 +101,7 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)
+    [ ] pierścień w pamięci wspólnej zamiast komunikatów między VMM-em a pośrednikiem grafiki (mniej przełączeń procesora)
     [ ] zwalnianie miejsca w dysku sesji, gdy strefa usuwa pliki (TRIM; RYZYKA R87); katalog Sklepu ponad 32 wpisy (nowy
         format — ADR 0090 Z1)
     [ ] wspólna strefa na drobne, zaufane aplikacje (przełącznik osobna / wspólna; przeglądarka zawsze osobna; ADR 0024);
