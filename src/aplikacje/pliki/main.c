@@ -271,7 +271,7 @@ static void miejsca(struct k1_obraz *o, const struct k1_motyw *m)
             rysuj_cel(o, m, 8, y, BOK - 16, NAV_WIERSZ - 4);
         else if (wybrane || i == nad_miejscem)
             k1_zaokraglony(o, 8, (float)y, BOK - 16, NAV_WIERSZ - 4, 8, k1_kolor(wybrane ? m->zaznaczenie : m->najechanie, 255));
-        const char *nazwa = pendrive ? T("Pendrive") : kosz ? T("Kosz") : t[i].nazwa;
+        const char *nazwa = pendrive ? T("Pendrive") : kosz ? T("Kosz") : k1_t(t[i].nazwa);
         k1_ikona(o, ik, 18, (float)y + 6, 18, k1_kolor(wybrane ? m->tekst : m->tekst2, 255));
         k1_tekst(o, wybrane ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 20, nazwa, k1_kolor(wybrane ? m->tekst : m->tekst2, 255), 0);
         k1_el(K1_EL_ZAKLADKA, nazwa, 8, y, BOK - 16, NAV_WIERSZ - 4, wybrane ? K1_EL_WYBRANY : 0);

@@ -153,7 +153,9 @@ for apl in ("Zegar", "Notatki", "Zasoby", "Kalkulator", "Pliki", "Muzyka", "Skle
     zamknij(apl)
 
 t = q.tekst()
-zle = sorted({m.group(1).strip() for m in re.finditer(r"K1-JEZYK: polski tekst na ekranie po angielsku: (.*)", t)} - {W_OBU})
+# An English text of the table may hold Polish on purpose: the names of the system's parts ("Sieć (router address, Wi-Fi)")
+angielskie = {a for w in k1jezyk.tabela().values() for a in w}
+zle = sorted({m.group(1).strip() for m in re.finditer(r"K1-JEZYK: polski tekst na ekranie po angielsku: (.*)", t)} - {W_OBU} - angielskie)
 sprawdz("NEGATYWNY: żadnego polskiego tekstu na angielskim ekranie", not zle, " | ".join(zle)[:1500])
 if otworz_z_menu("Ustawienia"):
     q.klik_w("Ustawienia", "Wygląd", "zakladka")
@@ -161,7 +163,7 @@ if otworz_z_menu("Ustawienia"):
     czekaj(r"K1-NADZORCA: język: polski", czas=30)
     q.angielski = None
     q.klik_w("Pasek", "Start", "ikona")
-    sprawdz("powrót do polskiego: menu Start po polsku", q.czekaj_na_element("Menu Start", "Notatki", czas=30))
+    sprawdz("powrót do polskiego: menu Start po polsku", q.czekaj_na_element("Menu Start", "Pliki", czas=30))
 q.czysty_log()
 q.koniec()
 PY
