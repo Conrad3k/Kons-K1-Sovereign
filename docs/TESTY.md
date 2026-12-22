@@ -281,6 +281,7 @@ kolorem `#FF00FF` i porównanie je pomija. Nowa liczba albo czas w oknie, które
 z logami (`k1-<wersja>-logi`). Brak wzorca — też błąd, z obrazem „po”. **Zmianę wyglądu zatwierdza właściciel (D3):**
 PR, który zmienia wygląd, pokazuje mu obrazy „przed / po” (w opisie PR-a albo przez `SendUserFile`); dopiero po jego
 „OK” `scripts/przyjmij-wzorce.sh [katalog z artefaktu] [nazwy…]` przenosi obrazy „po” do `testy/wzorce/` (osobny commit).
+Zmiana listy sekcji Ustawień dotyczy też wzorców `ustawienia-aktualizacje-*-*` z `test-aktualizacja-siec.sh` — uruchom oba skrypty.
 Wzorców nie zmienia się „przy okazji”. Nowy wzorzec (nowe okno) — tak samo: pierwszy przebieg daje „po”, właściciel
 ogląda, skrypt przyjmuje. Okna z Firefoksem i Podgląd ze zdjęciem — bez wzorców (D4). Rozmiar: 44 obrazy, ok. 2 MB.
 

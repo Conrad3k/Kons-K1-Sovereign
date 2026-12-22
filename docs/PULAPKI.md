@@ -45,7 +45,8 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   wraca przez `fallocate(PUNCH_HOLE)` (nie `MADV_DONTNEED` — memfd współdzielony); gość ponad 3 GiB ma drugą część od
   4 GiB (`gosc_pamiec.dol`) — adres gościa zawsze przez `gp_wsk`. W emulacji (kontener) bezczynny gość bywa budzony
   z dużym opóźnieniem („rcu_sched self-detected stall”) — scenariusze gościa czekają aktywnie, nie śpią; bez czekania
-  czynnego KVM (`KVM_CAP_HALT_POLL` = 0, 0.24.4) `sleep(40)` gościa trwał ok. 8 minut — VMM wyłącza je tylko poza emulacją.
+  czynnego KVM (`KVM_CAP_HALT_POLL` = 0, 0.24.4) `sleep(40)` gościa trwał ok. 8 minut — VMM wyłącza je tylko poza emulacją. Gość,
+  który po „pierwszy obraz gościa” milczy („liczniki: gość — brak”), a w CI (KVM) działa, to najpewniej ta sama pułapka (`test-skala`).
 - *Rozdzielacz:* rządzi balonem każdej strefy z gui, a ze stref programu testowego tylko trybu 10 —
   tryby 0–9 w test-strefa mają balon „testowy” (K1 w teście ma 1 GiB, czyli mniej niż rezerwa 768 MiB: rozdzielacz
   pompowałby balon i pokazywał „Mało pamięci” w środku klikania); okienka gui spoza menu (sesje, „Mało pamięci”) rysuje się
