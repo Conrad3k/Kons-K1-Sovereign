@@ -1,0 +1,54 @@
+K1 0.28.5 — PLIKI BEZ PYTAŃ: JEDEN PLIK W PLIKACH I W KAŻDYM PROGRAMIE, LIBREOFFICE W SKLEPIE
+=============================================================================================
+
+Prośba właściciela (2026-12-22): przygotować pliki K1 pod programy takie jak LibreOffice — lepsze przerzucanie plików między
+strefami, lepsze rozpoznawanie plików, przycisk plików na środku paska okna strefy; pliki mają być „totalnie seamless”. Decyzje
+właściciela: Ctrl+S zapisuje w oryginale; przycisk na środku paska (szkic A); pobrane trafiają do Pobranych od razu; LibreOffice
+w Sklepie w tej samej wersji. Dopiski z tego samego dnia: tryb ciemny K1 nie zmienia Firefoksa — naprawić; ekran powitalny przy
+pierwszym starcie z pendrive'a zawsze, także gdy na komputerze jest już K1, z pytaniem, czy mimo to instalować od nowa.
+Decyzje — ADR 0104–0106.
+
+
+0. ROBOT I WYDANIA
+------------------
+Praca i wydanie tylko w Becie (ADR 0090); do Głównej — na słowo właściciela. Robot nie jest wyłączany: plan nie zmienia wersji
+jądra ani tabel bazy i przeglądarki. Całość idzie jednym PR-em (prośba o jedną wersję). Przed scaleniem synchronizacja
+z `origin/beta` i `origin/main`; gdy numer zajęty — następny wolny.
+
+
+1. ZAKRES (zamrożony)
+---------------------
+  L1  K1 zna 13 typów: `.docx` i `.odt` to „Archiwum ZIP”, filmu ani archiwum 7z nie zna wcale.
+  L2  Dwuklik otwiera plik tylko w aplikacji K1. „Wyślij do” i „Otwórz za pomocą” pomijają programy ze Sklepu (Discord).
+  L3  Każdy Ctrl+S w pliku otwartym z Plików to osobne okienko i kolejna stara wersja w Koszu.
+  L4  Każde pobranie to pytanie; z przeglądarki do innego programu plik idzie w czterech krokach. Okienko pobrania z Discorda
+      mówi „Zostaw w przeglądarce”.
+  L5  Z okna strefy nie widać, co jest zapisane w Plikach, a co zostało tylko w programie.
+  L6  „Otwórz” i „Zapisz jako” programu w strefie pokazują foldery strefy, których użytkownik nie zna.
+  L7  W Sklepie nie ma programu do dokumentów.
+  L8  Tryb ciemny K1 nie dochodzi do Firefoksa w sesji z szybką grafiką.
+  L9  Pendrive z K1 na komputerze, który ma już K1, startuje bez ekranu powitalnego, a przy zapomnianym haśle — nie daje dojść
+      do Instalatora.
+
+Poza zakresem: podgląd dokumentów w K1, własny format wspólnego edytowania, pliki większe niż 4 GiB, zmiana niezmienników
+z AGENTS.md §4 (strefa dalej nie widzi Plików — dostaje kopię jednego pliku po geście użytkownika).
+
+
+2. KROKI
+--------
+    [ ] krok 1 — typy: dokumenty, arkusze, prezentacje, filmy, archiwa; ikony; stare pliki rozpoznane jeszcze raz (L1)
+    [ ] krok 2 — program strefy jako domyślny; „Wyślij do” i „Otwórz za pomocą” z każdą zainstalowaną aplikacją (L2)
+    [ ] krok 3 — zapis w oryginale bez pytania, w Koszu jedna wersja sprzed otwarcia (L3)
+    [ ] krok 4 — pobrane od razu po geście, „Zapisz i otwórz w…”, przełącznik na sesję (L4)
+    [ ] krok 5 — przycisk „Pliki” na pasku okna strefy i jego panel (L5)
+    [ ] krok 6 — okno K1 dla „Otwórz” i „Zapisz jako” programów w strefie (L6)
+    [ ] krok 7 — LibreOffice w Sklepie (L7)
+    [x] krok 8 — tryb ciemny w Firefoksie (L8)
+    [ ] krok 9 — ekran powitalny na komputerze, który ma już K1 (L9)
+    [ ] krok 10 — testy, porządki, wydanie 0.28.5 BETA
+
+
+3. PÓŹNIEJ
+----------
+  Miniatury dokumentów w Plikach; „ostatnio otwierane”; motyw K1 w LibreOffice przy otwartym oknie; dwa pliki naraz w oknie
+  „Otwórz”, gdy razem mają ponad 1 GiB.
