@@ -17,7 +17,7 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 
 | Sprawa | Moduły | Więcej |
 |---|---|---|
-| pętla, usługi, klatki, logi | `main.c`, `uslugi.c`, `profile.c`, `logi.c` | niżej |
+| pętla, usługi, klatki, logi, prośby pulpitu | `main.c`, `uslugi.c`, `profile.c`, `logi.c`, `prosby_pulpitu.c`, `dziecko.c` | niżej |
 | urządzenia i zdarzenia jądra | `urzadzenia.c`, `wejscia.c`, `uevent.c`, `dyski.c` | niżej |
 | skarbiec i etapy startu | `skarb.c`, `powieksz.c`, `od_nowa.c` | niżej, `skarbiec.md` |
 | rozruch A/B, Secure Boot, TPM | `rozruch.c`, `efi.c`, `efi_wpis.c`, `tpm.c` | niżej, `instalator.md` |
@@ -28,7 +28,7 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | strefy | `strefy*.c`, `obraz_strefy.c`, `pamiec_stref.c`, `sesje.c` | niżej, `strefa.md`, `raptor-bridge.md` |
 | Sklep | `sklep*.c` | `sklep.md` |
 | karta graficzna stref, filmy | `karta.c`, `posrednik.c`, `filmy.c` | `posrednik.md`, `filmy.md` |
-| dźwięk, jasność | `dzwiek.c`, `jasnosc.c` | `dzwiek.md`, `ekran.md` |
+| dźwięk, jasność | `dzwiek.c`, `dzwiek_karta.c`, `jasnosc.c` | `dzwiek.md`, `ekran.md` |
 | bateria, energia, Zasoby | `bateria.c`, `energia*.c`, `karta_stan.c`, `karta_pomiar.c`, `zasoby*.c` | niżej |
 | kanał testowy | `test.c` | niżej |
 
@@ -123,6 +123,10 @@ na jego stan) → `hasło` (magazyn zablokowany: ekran hasła zamiast pulpitu) �
 `SKARB_STAN`: wczytuje ustawienia bez gaśnięcia obrazu. Etap `przełączanie` (nowy ekran) jest tylko wtedy, gdy tego komunikatu
 nie dało się wysłać. Ponowny start skarbca wraca do `stan magazynu`. Każde przejście to wiersz `start: A → B (powód)`.
 
+Usługa, która czeka na część startu (`poczekaj`), rusza od razu, gdy zmieni się etap, ruszy ekran albo przyjdzie zdarzenie
+karty graficznej lub wejścia (`uslugi_obudz`); jej zegar to tylko górna granica. Wszystkie czekania i ich granice: tabela „Kto
+na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
+
 - **Skarbiec rusza przed ekranem.** Partycja danych to dokładnie jedna partycja GPT o nazwie „K1-DANE” (sysfs `PARTNAME`),
   otwarta `O_RDWR|O_EXCL`. Znaleziona dopiero po starcie (wolny pendrive; szukanie co 2 s przez 2 min) → restart skarbca, a z nim
   ekranu i pulpitu.
@@ -135,7 +139,10 @@ nie dało się wysłać. Ponowny start skarbca wraca do `stan magazynu`. Każde 
 
 ## Usługi i aplikacje (`uslugi.c`)
 - **Kolejność:** skarbiec, ekran, potem klienci ekranu. Kartę ekranu wybiera czysta reguła `k1_karta_ekranu` (ADR 0077): ta
-  z podłączonym ekranem laptopa, potem z jakimkolwiek ekranem, potem ze złączem; na karty czeka do 5 s.
+  z podłączonym ekranem laptopa, potem z jakimkolwiek ekranem, potem ze złączem. Karta bez ekranu wchodzi w grę dopiero po
+  1,5 s szukania: ta z ekranem może jeszcze startować.
+- **Praca, która może stać w jądrze** (otwarcie karty dźwiękowej, odłączenie sterownika), idzie w procesie potomnym
+  (`dziecko.c`): bez kanałów nadzorcy i bez wpisów w logu, wynik oddaje kodem zakończenia. Nadzorca nie czeka na sprzęt.
 - **Awaria:** wpis w logu (kod 159 = zabronione wywołanie) → restart po 0,2 / 1 / 2 / 4 / 4 s; szóste zakończenie w ciągu 60 s
   → usługa wyłączona. Aplikacji się nie restartuje. Koniec ekranu zatrzymuje i uruchamia jego klientów, bez liczenia im awarii.
   Nieudane uruchomienie skarbca albo ekranu — ponowna próba po 1 s.
@@ -153,7 +160,8 @@ nie dało się wysłać. Ponowny start skarbca wraca do `stan magazynu`. Każde 
 ## Zdarzenia jądra i urządzenia
 - **uevent** (`NETLINK_KOBJECT_UEVENT`, tylko od portu 0; parser `uevent.c`): nowe i usunięte `input/eventN` → `wejscie` z nowym
   zestawem; dysk albo partycja → K1-DANE i pendrive dla Plików; `power_supply` → odczyt baterii; „sound” → karta dźwiękowa.
-  Bez gniazda albo po przepełnieniu kolejki — pełne sprawdzenie; co 10 s robi się i tak, jako zapas.
+  Nasłuch zaczyna się przed pierwszym spojrzeniem na urządzenia i przed startem usług, więc nic nie ginie po drodze. Bez
+  gniazda albo po przepełnieniu kolejki — pełne sprawdzenie; co 10 s robi się i tak, jako zapas.
 - **rtnetlink** (`RTMGRP_LINK`): karta sieciowa dodana albo usunięta, kabel włożony albo wyjęty. Wiadomość tylko budzi nadzorcę,
   a co się zmieniło, czyta z sysfs (`siec.c`).
 

@@ -44,6 +44,7 @@ static int przygotuj(void)
     if (k1_klatka_cgroupy() != 0)
         k1_koniec(TAG, "cgroup: nie można włączyć kontrolerów memory i pids: %s", strerror(errno));
 
+    uevent_otworz(); /* before the first look at any device: nothing that comes in between is missed */
     k1_bat_hist_init(&bat_hist, BATERIA_PROBKA);
     rozruch_wydanie();
     tpm_start(); /* 0.13.0 step 2: before skarbiec (an older K1 does not open the data) */
@@ -58,7 +59,6 @@ static int przygotuj(void)
         test_pid = uruchom_test();
         k1_log(TAG, "uruchomiono program testowy (pid %d)", (int)test_pid);
     }
-    uevent_otworz();
     if (!tryb_ratunkowy) /* the rescue mode: no network */
         siec_otworz();
     return sfd;
@@ -97,7 +97,7 @@ static int sygnaly(int sfd)
                 odpowiedz_testowi(WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status), -1);
             continue;
         }
-        if (siec_ratunek_koniec(pid)) /* #123: a step on a silent network card is written */
+        if (karta_ratunek_koniec(pid) || dzwiek_karta_koniec(pid, status)) /* our own children (dziecko.c) */
             continue;
         for (i = 0; i < N_USLUG; i++)
             if (uslugi[i].pid == pid)
@@ -134,6 +134,10 @@ static void okresowe(void)
     /* Device changes: at once on a kernel event, otherwise every 10 s (every 2 s without uevent). */
     if (uevent_zalegle || t >= nastepne_skanowanie)
         uevent_wejscie = uevent_dysk = uevent_zasilanie = 1;
+    if (uevent_zalegle)
+        uevent_dzwiek = 1;
+    if (uevent_drm || uevent_wejscie)
+        uslugi_obudz(); /* ekran waits for a graphics card, wejscie for an input device */
     if (uevent_wejscie)
         sprawdz_nowe_wejscia();
     if (uevent_dysk) {
@@ -154,7 +158,7 @@ static void okresowe(void)
         ratunek_okresowe();
         return;
     }
-    siec_ratunek_okresowe(t); /* #123: a network card that does not answer */
+    karta_ratunek_okresowe(t); /* a network or a sound card that does not answer */
     energia_usb_okresowe(t);  /* #45: USB devices without a driver may sleep */
     siec_sprawdz(t);
     siec_stan_wyslij();
@@ -278,6 +282,8 @@ int main(void)
             najblizszy = nastepny_raport;
         if (strefy_wylaczanie_kiedy() > 0 && (najblizszy < 0 || strefy_wylaczanie_kiedy() < najblizszy))
             najblizszy = strefy_wylaczanie_kiedy(); /* the power off right after the screen "Wyłączanie" was shown */
+        if (dzwiek_karta_kiedy(t) > 0 && (najblizszy < 0 || dzwiek_karta_kiedy(t) < najblizszy))
+            najblizszy = dzwiek_karta_kiedy(t);
         if (poll(pfd, n, czas_czekania(t, najblizszy)) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll: %s", strerror(errno));
 

@@ -76,19 +76,22 @@ void karta_zamknij(void);                           /* 0.18.1: close the node, s
 
 /* kodek.c — the codec's sleep (0.18.1): the PCM nodes closed while nobody needs them, asked for again (DZWIEK_OBUDZ);
  * closed and asked for again after a jack changes — the kernel sets the codec up for the new output when it wakes. */
+void kodek_zniknela(double t);       /* the card is gone (its controls say so): every node closed */
 void kodek_okresowe(double t);
 void kodek_karta(double t);          /* the playback node came */
 int kodek_awaria(const char *powod, double t);   /* 0.24.2: the card failed — opened anew (0), or too often (-1) */
-void kodek_zawiodla(const char *powod, double t); /* 0.24.2: the card cannot play: streams end, it comes back later */
+void kodek_zawiodla(const char *powod); /* 0.24.2: the card cannot play: streams end, it comes back later */
 void kodek_zagrala(double t);                    /* 0.24.2: the card took a period */
 void kodek_gniazdo(double t);        /* the jacks changed */
 int kodek_czas(int czas, double t);  /* the poll's timeout */
 unsigned long karta_przerwy(void);                  /* underruns since the start (the log: a number only) */
 
 /* kontrolki.c — the card's controls (controlC<k>): the outputs on, their hardware volume at 0 dB (T3: the volume is the
- * service's own); the card's name for the log; step 2: the headphone jacks and their events. */
+ * service's own); the card's name for the log; the headphone jacks and their events. */
 void kontrolki_przyjmij(int fd);
-int kontrolki_fd(void);         /* for poll (POLLIN: an event of a control) while the card has a headphone jack, else -1 */
+void kontrolki_sprawdz(void);   /* the card wakes: every value of ours again */
+void kontrolki_zapomnij(void);  /* the card is gone: its node closed (the kernel waits for that) */
+int kontrolki_fd(void);         /* for poll (POLLIN: an event of a control; an error: the card is gone), -1 without a card */
 int kontrolki_zdarzenia(void);  /* the events read, the jacks read again: 1 when the output or the microphone changed */
 int kontrolki_zrodlo(void);      /* 0.13.5: K1_DZW_ZRODLO_WBUDOWANY or _SLUCHAWKI (an outside microphone in its jack) */
 int kontrolki_wyjscie(void);    /* K1_DZW_WYJSCIE_GLOSNIKI or _SLUCHAWKI */

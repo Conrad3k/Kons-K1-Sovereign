@@ -82,7 +82,21 @@ static int przed(const struct k1_wezel_dzwieku *a, const struct k1_wezel_dzwieku
     return a->karta < b->karta || (a->karta == b->karta && a->urz < b->urz);
 }
 
-int k1_karta_dzwieku(const struct k1_wezel_dzwieku *w, int n, int czekano)
+int k1_dzwiek_gotowe(struct k1_wezel_dzwieku *w, int n, unsigned gotowe)
+{
+    int ile = 0;
+    for (int i = 0; w != NULL && i < n; i++)
+        if (w[i].karta >= 0 && w[i].karta < 32 && (gotowe >> w[i].karta & 1u))
+            w[ile++] = w[i];
+    return ile;
+}
+
+int k1_dzwiek_karty_graficznej(unsigned producent)
+{
+    return producent == 0x1002u || producent == 0x10deu;
+}
+
+int k1_karta_dzwieku(const struct k1_wezel_dzwieku *w, int n, int koniec)
 {
     int analog = -1, jaki = -1;
     for (int i = 0; w != NULL && i < n; i++) {
@@ -91,7 +105,7 @@ int k1_karta_dzwieku(const struct k1_wezel_dzwieku *w, int n, int czekano)
         if (jaki < 0 || przed(&w[i], &w[jaki]))
             jaki = i;
     }
-    return analog >= 0 ? analog : czekano ? jaki : -1;
+    return analog >= 0 ? analog : koniec ? jaki : -1;
 }
 
 static int odtwarza(const struct k1_wezel_dzwieku *odtw, int m, int karta)

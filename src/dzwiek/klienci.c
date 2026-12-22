@@ -173,7 +173,7 @@ static void otworz(struct klient *k, int fd, int format)
     } else {
         k1_log(TAG, "klient %s: strumień otwarty (%s)", k1_dzw_klient_nazwa(k->rodzaj), k1_dzw_format_nazwa(format));
         if (karta_obudz() != 0 && kodek_awaria("parametry", k1_teraz()) != 0) /* 0.24.2: the stream waits for it */
-            kodek_zawiodla("parametry", k1_teraz());
+            kodek_zawiodla("parametry");
     }
 }
 

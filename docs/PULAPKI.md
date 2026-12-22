@@ -17,6 +17,12 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Kodeki HD Audio na jednym łączu:* kodek, którego sterownika nie ma w konfiguracji, bierze część ogólna — i potrafi
   zepsuć rozmowę z sąsiednim (IdeaPad 110: HDMI Skylake bez `SND_HDA_CODEC_HDMI_INTEL`, objaw „słuchawki” bez słuchawek
   i cisza w głośnikach). W raporcie patrz na wszystkie kodeki, nie tylko na ten, który ma grać.
+- *Karta dźwiękowa „jest”, a milczy:* jądro włącza każdy kodek HD Audio wyciszony, a kontrolki (`controlC<k>`) dodaje jako
+  ostatni węzeł karty. Węzeł odtwarzania jest wcześniej, otwiera się i gra — w wyciszoną kartę. Zdarzenie jądra o pierwszym
+  węźle budzi nadzorcę właśnie w tej chwili (w QEMU 3–5 ms). Bierz urządzenie dopiero po jego ostatnim węźle
+  (`k1_dzwiek_gotowe`), a „nie otworzyło się” ponawiaj zamiast obchodzić.
+- *Odłączenie sterownika stoi:* `snd_card_free` czeka, aż ktoś zamknie ostatni węzeł karty. Program, który trzyma węzeł
+  urządzenia, musi patrzeć na błąd w `poll` (`POLLERR`, `POLLNVAL`) i zamknąć go, inaczej `unbind` nie skończy się nigdy.
 - *Dysk strefy:* gość w trybie testowym 5 (`TRYB_DYSK`) jest uczciwy — VMM traktuje jako złośliwe tylko
   tryby 1–4 (`zlosliwy_gosc()`); strefa pamięta tylko z danymi na dysku (test-strefa dodaje K1-DANE),
   a nadzorca daje dysk dopiero po wczytaniu sesji ze skarbca; nazwy sesji to tekst użytkownika — nigdy w logu (menu gui

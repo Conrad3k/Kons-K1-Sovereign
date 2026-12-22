@@ -175,6 +175,28 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, dysk virtio = rdzen.squashfs) — 
 ```
 Szczegóły i tabela montowań: ADR 0004. Błędy: ADR 0005.
 
+### Kto na co czeka przy starcie
+Części startują równolegle, a jądro dodaje urządzenia, kiedy chce. Zasada (ADR 0098): **czeka się na stan albo na zdarzenie,
+a czas jest tylko górną granicą** — i każde czekanie ma tu wiersz. Zdarzenia jądra (uevent) nadzorca słucha, zanim
+pierwszy raz spojrzy na urządzenia i zanim uruchomi usługi; usługę, która czeka, budzi od razu (`uslugi_obudz`).
+
+| Kto | Na co czeka | Co go budzi | Najdłużej | Gdy się nie doczeka |
+|---|---|---|---|---|
+| nadzorca, przed usługami (`ratunek.c`) | nośnik, z którego K1 wystartował (wybór trybu ratunkowego) | co 0,2 s | 3 s, tylko UEFI | zwykły start |
+| nadzorca, przed usługami (`tpm.c`) | odpowiedź TPM | odpowiedź | 5 s | start bez TPM |
+| skarbiec (`czekaj_na_dane`) | partycja K1-DANE | zdarzenie dysku, co 0,25 s | 3 s od startu jądra; 15 s, gdy pendrive jest, a jego dysku jeszcze nie ma | dane w pamięci; partycja znaleziona do 120 s uruchamia skarbiec od nowa |
+| ekran (`start_ekran`) | etap po skarbcu | zmiana etapu | — (skarbiec ma swoją granicę) | — |
+| ekran (`otworz_karte`) | karta graficzna z ekranem albo z obrazem startu | zdarzenie karty | 1,5 s, potem każda karta | po 5 s wpis w logu i próba co 4 s |
+| wejscie, gui, logowanie | działający ekran | jego start | — | — |
+| wejscie (`wejscia_czekamy`) | pierwsza klawiatura, mysz albo inne urządzenie | zdarzenie wejścia | 2 s | startuje bez urządzeń; pierwsze uruchamia ją od nowa |
+| gui | etap „pulpit”: skarbiec powiedział, że magazyn jest otwarty | zmiana etapu | 20 s bez słowa od skarbca | pulpit mimo to |
+| dzwiek (`dzwiek_karta.c`) | karta z wyjściem analogowym i jej kontrolki | zdarzenie dźwięku, co 0,5 s | 5 s od startu jądra, a gdy kontroler komputera milczy — do końca ratunku (ok. 35 s) | wyjście monitora albo „brak karty”; karta, która przyjdzie później, uruchamia usługę od nowa |
+| dzwiek, pierwszy dźwięk | pierwszy sen kodeka | stan kodeka w sysfs, co 50 ms | 3 s | węzły mimo to (wpis w logu) |
+| karta sieciowa albo dźwiękowa, która milczy (`karta_ratunek.c`) | jej interfejs albo węzły | zegar | sieć: 30 s od startu, potem 2 kroki po 20 s; dźwięk: 10 s i 2 kroki po 6 s | „nie odpowiada” (Ustawienia → Sieć), „brak karty dźwiękowej” |
+| pytania o karty: filmy (`filmy.c`), szybka grafika (`posrednik.c`) | pulpit, żeby go nie spowalniać | zegar: 3 i 4 s po starcie pulpitu | odpowiedź karty | Ustawienia mówią, że karta tego nie robi |
+| sesja uruchomiona zaraz po starcie (`strefy_na_karte`) | odpowiedź na pytanie o szybką grafikę (nadzorca zadaje je wtedy od razu) | odpowiedź | 10 s | rysuje procesorem |
+| potwierdzenie wersji (`rozruch.c`) | 15 s pulpitu albo ekranu hasła od pierwszego obrazu | zegar | — | po dwóch startach bez obrazu menu GRUB-a |
+
 ## Konwencje
 - **Język:** komunikaty w systemie, dokumentacja, PR-y — po polsku; identyfikatory i komentarze
   w kodzie oraz commity — po angielsku.

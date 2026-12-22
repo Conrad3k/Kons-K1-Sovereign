@@ -7,7 +7,7 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.26.0 BETA — Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki programów z kartą graficzną.
+Stan: 0.26.0 BETA — dźwięk po każdym starcie, Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki.
 Główna: 0.25.11. Co było wcześniej — CHANGELOG.md.
 Najpierw — testy właściciela na sprzęcie (punkt 4): 0.26.0 BETA i zaległe punkty 0.25.5–0.25.12 BETA.
 Data: 2026-12-22.
@@ -17,13 +17,12 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.26.0 BETA: fundamenty — Sklep na nowe aplikacje, szybszy dysk stref, mniej ryzyk (docs/PLAN-0.26.0.txt)
 -------------------------------------------------------------------------------------------------------------------
-    [ ] 0.26.0 BETA (prośba właściciela 2026-12-22, ADR 0097) [w toku: Claude, gałąź claude/awesome-hawking-ivtg8b]
+    [ ] 0.26.0 BETA (prośby właściciela 2026-12-22, ADR 0097 i 0098) [w toku: Claude, gałąź claude/awesome-hawking-ivtg8b]
         Kroki — w planie. Co wydano wcześniej — CHANGELOG.md.
 
 Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
     [~] #127 dźwięk na IdeaPadzie, #123 sieć i druga karta po Windowsie, #45 pobór mocy z otwartą strefą — poprawki są
         w 0.25.10 i 0.25.12 BETA; zamyka je wynik testu na sprzęcie (punkt 4)
-    [ ] #57 powtarzalność obrazów stref: czasy plików w Mesie i FFmpegu
     [ ] #113 płynne przejście z ekranu hasła do pulpitu, #114 okno na start z pendrive'a — wygląd, więc najpierw szkice
         dla właściciela
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
@@ -54,7 +53,7 @@ Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
              0.25.10 BETA — pobór mocy (#45) i wydajność akceleracji GPU — w Głównej 0.25.11; 0.25.12 BETA — plany
              zasilania i stan kart graficznych (ADR 0096)
     0.26     Fundamenty: Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki programów z kartą, porządek
-             w dokumentach (prośba właściciela 2026-12-22; ADR 0097) — 0.26.0 BETA
+             w dokumentach, start bez wyścigów (prośby właściciela 2026-12-22; ADR 0097, 0098) — 0.26.0 BETA
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -175,7 +174,13 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
 przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty.
 
-0.26.0 BETA Sklep, dysk sesji, klatki kart — X230, IdeaPad 110-15ISK i Zephyrus G14:
+0.26.0 BETA Dźwięk po starcie, Sklep, dysk sesji, klatki kart — X230, IdeaPad 110-15ISK i Zephyrus G14:
+  [ ] Zephyrus: co najmniej pięć zimnych startów (wyłączyć, odczekać, włączyć), także po Windowsie — za każdym razem dźwięk od
+      razu po pulpicie (próba w okienku „Dźwięk”). Gdyby raz go nie było: nie wyłączać, „Zapisz raport na pendrive” (Ustawienia
+      → Informacje) — wiersze „dźwięk:” powiedzą, na czym stanęło.
+  [ ] Zephyrus i IdeaPad: słuchawki wpięte i wyjęte w czasie filmu — dźwięk przechodzi do nich i z powrotem po ok. 1,5 s;
+      wbudowany mikrofon Zephyrusa działa po starcie („Powiedz coś” w Ustawieniach → Dźwięk).
+  [ ] Każdy laptop: ekran, klawiatura i gładzik od razu po starcie; na Zephyrusie obraz na ekranie laptopa.
   [ ] Pierwsze otwarcie sesji Ogólna po starcie K1 i drugie zaraz po zamknięciu: ile sekund do okna Firefoksa, w porównaniu
       z 0.25.12 (najlepiej na X230 z pendrive'a i na IdeaPadzie z dysku). Okno, mysz i dźwięk nie stają w czasie wczytywania.
   [ ] Zalogować się na stronie, zamknąć sesję, wyłączyć komputer, włączyć i otworzyć sesję — logowanie i zakładki są.
@@ -238,7 +243,6 @@ przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu s
   [ ] Aktualizacja przez sieć do następnej wersji Bety: zaraz po starcie nowej wersji Ustawienia → Aktualizacje piszą
       „Nowa wersja działa na próbę.” albo „Sprawdzam aktualizacje…”, kilkanaście sekund później — aktualizacje przez
       internet; nigdy „z pendrive'a”.
-  [ ] Zephyrus: kilka zimnych startów pod rząd, za każdym razem dźwięk (próba w okienku „Dźwięk”, film) z głośników.
   [ ] IdeaPad: czy jest karta dźwiękowa. Jeśli dalej „Brak karty dźwiękowej” — „Zapisz raport na pendrive” (Ustawienia →
       Informacje) i plik raportu do czatu: dział „Dźwięk” (karty, węzły, kodeki), „Urządzenia PCI” (sterownik kontrolera
       dźwięku) i wiersze „dźwięk:” nadzorcy powiedzą, na czym stoi.

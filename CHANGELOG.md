@@ -7,10 +7,11 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 
 ## [0.26.0] BETA — 2026-12-22
 
-**Wydanie gałęzi Beta: Sklep gotowy na nowe aplikacje, sprawniejszy dysk przeglądarki i Discorda, ciaśniejsze klatki programów z kartą graficzną i uporządkowana dokumentacja.**
-**Sklep:** każda nowa aplikacja to teraz wiersze w tabelach — także zwykły program z pakietów Debiana, nie tylko paczka producenta jak Discord. Okno Sklepu i Ustawienia → Aplikacje przewijają listę, gdy się nie mieści. **Sesje:** VMM czyta obraz przeglądarki i aplikacji większymi porcjami i w osobnych wątkach, więc wolny dysk albo pendrive nie zatrzymuje okna, myszy ani dźwięku; dane sesji, która pamięta, zapisują się paczkami po 16 kawałków zamiast po jednym. Strona, której serwer milczy, dostaje błąd po 20 sekundach zamiast po ponad dwóch minutach. **Bezpieczeństwo:** programy, które mówią z kartą graficzną, mogą użyć tylko tych wywołań jądra, których naprawdę potrzebują (21–33 zamiast całego zbioru około 150); pięć pozycji z listy ryzyk zamkniętych. Wygląd K1 bez zmian; ile zyskują sesje na prawdziwym dysku, powie pomiar na laptopach.
+**Wydanie gałęzi Beta: dźwięk po każdym starcie, Sklep gotowy na nowe aplikacje, sprawniejszy dysk przeglądarki i Discorda, ciaśniejsze klatki programów z kartą graficzną i uporządkowana dokumentacja.**
 
-Opis w K1: Sklep przygotowany na nowe aplikacje (także z pakietów Debiana, z przewijaną listą), sprawniejszy odczyt i zapis dysku przeglądarki i Discorda oraz węższe uprawnienia programów, które używają karty graficznej.
+**Dźwięk po starcie:** jądro włącza kartę dźwiękową wyciszoną i dopiero na końcu pozwala ją włączyć; K1 brał ją czasem o chwilę za wcześnie i grał w wyciszoną kartę do następnego startu. Teraz bierze ją dopiero gotową, a gdy karta zniknie i wróci albo nie odpowie za pierwszym razem, uruchamia ją od nowa sam. **Start:** części systemu budzą się na zdarzenia zamiast czekać po stałe ułamki sekundy, a nadzorca nie stoi już za kartą graficzną, klawiaturą ani kartą dźwiękową. **Sklep:** każda nowa aplikacja to teraz wiersze w tabelach — także zwykły program z pakietów Debiana, nie tylko paczka producenta jak Discord. Okno Sklepu i Ustawienia → Aplikacje przewijają listę, gdy się nie mieści. **Sesje:** VMM czyta obraz przeglądarki i aplikacji większymi porcjami i w osobnych wątkach, więc wolny dysk albo pendrive nie zatrzymuje okna, myszy ani dźwięku; dane sesji, która pamięta, zapisują się paczkami po 16 kawałków zamiast po jednym. Strona, której serwer milczy, dostaje błąd po 20 sekundach zamiast po ponad dwóch minutach. **Bezpieczeństwo:** programy, które mówią z kartą graficzną, mogą użyć tylko tych wywołań jądra, których naprawdę potrzebują (21–33 zamiast całego zbioru około 150); pięć pozycji z listy ryzyk zamkniętych. Wygląd K1 bez zmian; ile zyskują sesje na prawdziwym dysku, powie pomiar na laptopach.
+
+Opis w K1: Dźwięk po każdym starcie (karta dźwiękowa brana dopiero gotowa), Sklep przygotowany na nowe aplikacje, sprawniejszy dysk przeglądarki i Discorda oraz węższe uprawnienia programów, które używają karty graficznej.
 
 ### Dodane
 - **Program aplikacji ze Sklepu z warstwy albo z paczki** (ADR 0097; `src/strefa/gosc/aplikacja.h`): wiersz `K1_APL_STREFY` mówi, skąd jest program (`WARSTWA` — pakiety Debiana, `PACZKA` — producent, dane w `K1_APL_PACZKI`), i jaki ma silnik (`CHROMIUM` z argumentami i osłonami Chromium albo `ZWYKLY`). Aplikacja próbna ma prawdziwe okno na Waylandzie (`testy/strefa/okno_probne.c`), a `test-sklep.sh` przechodzi z nią całą drogę: instalacja, okno, kliknięcie, aktualizacja, usunięcie.
@@ -26,9 +27,20 @@ Opis w K1: Sklep przygotowany na nowe aplikacje (także z pakietów Debiana, z p
 - **Numery dekoderów filmów i pośredników** liczone z tabel usług, aplikacji i stref; numer powtórzony albo pominięty zatrzymuje budowę (granica: 30 stref).
 - **Pliki od producentów kart** (`scripts/oprogramowanie-kart.sh`): gdy serwery z pojedynczymi plikami nie odpowiadają, budowa bierze je z całego wydania linux-firmware na kernel.org; sumy sprawdza tak samo.
 
+### Naprawione
+- **Brak dźwięku po niektórych startach** (ADR 0098; `src/nadzorca/dzwiek_karta.c`): karta jest gotowa dopiero ze swoim ostatnim węzłem — kontrolkami; usługa dźwięku dostaje je razem z węzłem odtwarzania albo nic. Test `test-karta-dzwieku.sh` odłącza i podłącza sterownik dziesięć razy i czyta z karty, czy gra.
+- **Karta dźwiękowa, która zniknęła i wróciła,** zostawała wyciszona, a usługa kręciła się w kółko na jej starym węźle: teraz zamyka go i startuje z nową kartą.
+- **Kontroler dźwięku, którego kodek nie odpowiedział przy starcie,** dostaje dwie kolejne próby (`karta_ratunek.c` — ta sama droga co dla karty sieciowej).
+
+### Zmienione przy starcie (ADR 0098)
+- Sen kodeka (pierwszy dźwięk, zmiana w gnieździe) sprawdzany w stanie urządzenia zamiast stałych 1,5 s: `DZWIEK_OBUDZ` z a = 1. Kontrolki karty zapisywane przy każdym jej obudzeniu. Gniazdo, które miga, nie przerywa dźwięku za każdym razem.
+- Zdarzenia jądra słuchane przed startem usług; ekran, pulpit i wejście budzi to, na co czekają (`uslugi_obudz`); karta graficzna bez ekranu wchodzi w grę dopiero po 1,5 s. Węzły karty dźwiękowej otwiera proces potomny (`dziecko.c`).
+- „Kto na co czeka przy starcie” — jedna tabela w `docs/ARCHITEKTURA.md`.
+
 ### Porządki
 - Lista ryzyk: R56, R81, R88, R95 i R133 zamknięte, R18, R82, R98, R100, R128 i R135 zawężone, kolumna „Plan” bez wersji, które minęły.
 - Dokumenty nadzorcy, pulpitu, aplikacji, strefy, szybkiej grafiki, pośrednika, Sklepu i skarbca opisują stan zamiast historii wersji (ADR 0095). Ustawienia, Zasoby oraz Pliki z Podglądem mają własne dokumenty; tabela uprawnień każdej klatki jest spisana od nowa z kodu.
+- Prośby pulpitu do nadzorcy w osobnym module (`prosby_pulpitu.c`), karta dźwiękowa osobno od kanałów klientów.
 - `docs/MAPA-KODU.md` ma każdy moduł w jednym wierszu, czego pilnuje `sprawdz-czytelnosc.py`.
 - Powtarzalna budowa (#57): biblioteki Mesy i FFmpega dostają w obrazach stref czas commita, a nie chwili swojej budowy, więc ten sam commit daje te same obrazy bajt w bajt.
 - `scripts/sprawdz-powtarzalnosc.sh` nie pobiera drugi raz plików kart: druga budowa bierze je z pierwszej i sprawdza te same sumy.

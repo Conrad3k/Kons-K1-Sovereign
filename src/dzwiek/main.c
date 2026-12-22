@@ -111,7 +111,7 @@ static void okres(void)
     if (r >= 0)
         kodek_zagrala(k1_teraz());
     else if (kodek_awaria("zapis", k1_teraz()) != 0) /* 0.24.2: opened anew, the streams wait; too often — failed */
-        kodek_zawiodla("zapis", k1_teraz());
+        kodek_zawiodla("zapis");
 }
 
 /* Once a minute while it plays: how often the limiter worked and how many samples of F32 rings were not valid — only
@@ -189,7 +189,10 @@ int main(void)
             k1_koniec(TAG, "poll: %s", strerror(errno));
         if (pfd[0].revents & (POLLIN | POLLHUP | POLLERR))
             od_nadzorcy();
-        if ((pfd[2].revents & (POLLIN | POLLERR)) && kontrolki_zdarzenia()) {
+        if (pfd[2].revents & (POLLERR | POLLHUP | POLLNVAL)) { /* the card is gone: every node of it closes */
+            kodek_zniknela(k1_teraz());
+            kontrolki_zapomnij();
+        } else if ((pfd[2].revents & POLLIN) && kontrolki_zdarzenia()) {
             k1_log(TAG, "wyjście: %s, mikrofon: %s", k1_dzw_wyjscie_nazwa(kontrolki_wyjscie()),
                    k1_dzw_zrodlo_nazwa(kontrolki_zrodlo()));
             kodek_gniazdo(k1_teraz()); /* 0.18.1: the kernel sets the codec up for it when it wakes */

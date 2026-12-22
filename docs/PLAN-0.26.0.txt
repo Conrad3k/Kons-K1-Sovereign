@@ -32,6 +32,9 @@ Co dziś staje na drodze (przegląd kodu 0.25.12):
   L9  Połączenie strefy z serwerem, który milczy, czeka ponad dwie minuty (R95).
   L10 Lista ryzyk ma wiersze dawno załatwione albo z wersją, która minęła; dokumenty grafiki mają stare liczby (węzły karty
       pośrednika, pamięć, okno karty); opisy części są miejscami historią zmian zamiast opisem stanu (ADR 0095).
+  L11 (dodane 2026-12-22) Na Zephyrusie dźwięku czasem nie ma po starcie: nadzorca bierze kartę dźwiękową, zanim jądro doda jej
+      kontrolki, a kodek startuje wyciszony. Podobne miejsca w reszcie startu: stałe sekundy zamiast stanu urządzenia,
+      zdarzenia jądra słuchane dopiero po starcie usług, nadzorca stojący w pętli za kartą graficzną i klawiaturą.
 
 Poza zakresem: nowa aplikacja w Sklepie (wybór właściciela), zmiana wyglądu, zmiana niezmienników z AGENTS.md §4, łatka
 jądra dla R126 (decyzja właściciela 2026-12-04).
@@ -52,7 +55,9 @@ jądra dla R126 (decyzja właściciela 2026-12-04).
     [x] krok 7 — wydajność: odczyt obrazu strefy jednym odczytem i we własnych wątkach, przerwania tylko gdy gość ich
         chce, zapis dysku sesji jednym zatwierdzeniem na paczkę kawałków, szybszy filtr wywołań (L5, L6, L7)
     [x] krok 8 — dokumenty: grafika, strefy, Sklep, mapa kodu, spis workflow, porządek w DO_ZROBIENIA (L10)
-    [ ] krok 9 — porządki 0.26, testy, prawdziwy Discord na stanowisku, wydanie 0.26.0 BETA
+    [x] krok 9 — start bez wyścigów (prośba właściciela 2026-12-22, dodana w trakcie; ADR 0098): brak dźwięku po niektórych
+        startach — przyczyna i poprawka; przegląd całej sekwencji startu: wyścigi, stałe pauzy, obejścia (L11)
+    [ ] krok 10 — porządki 0.26, testy, prawdziwy Discord na stanowisku, wydanie 0.26.0 BETA
 
 
 3. DECYZJE

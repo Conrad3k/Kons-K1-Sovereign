@@ -35,6 +35,8 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `main.c` | pętla: kanały, sygnały, zegary |
 | `uslugi.c` | usługi i aplikacje z tabel (`k1_uslugi.h`): start, kanały, restarty, koniec |
 | `profile.c` | klatki (`KLATKA_<NAZWA>`): dozwolone wywołania i limity; numery `ioctl` karty w `ioctle_karty.h` |
+| `prosby_pulpitu.c` | prośby pulpitu i ekranu hasła: aplikacja, wyłączenie, „Zablokuj” |
+| `dziecko.c` | praca, która może stać w jądrze, w procesie potomnym |
 | `logi.c` | wiersze z usług: sprawdzone, oznaczone, z limitem |
 | `skarb.c` | skarbiec: jego kanały i stan przy starcie |
 | `test.c` | kanał programu testowego (tylko obraz testowy) |
@@ -45,11 +47,11 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `karta.c`, `karta_stan.c`, `karta_pomiar.c` | węzeł karty dla dekodera filmów i pośrednika; która karta śpi; obciążenie w Zasobach |
 | `jasnosc.c` | podświetlenie ekranu (ADR 0092) |
 | `bateria.c`, `energia.c`, `energia_usb.c`, `energia_ust.c` | bateria; plany zasilania (ADR 0096), sen urządzeń USB, zapis planu |
-| `dzwiek.c` | węzły karty dźwiękowej dla usługi dźwięku i kanały jej klientów |
+| `dzwiek.c`, `dzwiek_karta.c` | kanały klientów usługi dźwięku; karta dla niej: kiedy gotowa, jej węzły, sen kodeka (ADR 0098) |
+| `karta_ratunek.c` | karta sieciowa albo dźwiękowa, która nie odpowiada: sterownik od nowa, zejście z magistrali |
 | `zasoby.c`, `zasoby_siec.c` | liczby dla Zasobów: procesor, pamięć, bateria; sieć |
 | **Sieć** | |
 | `siec.c`, `siec_jadro.c`, `siec_stan.c` | karty i adresy (ADR 0039); ustawienia przez rtnetlink; stan dla pulpitu |
-| `siec_ratunek.c` | karta, która nie odpowiada: reset sterownika i magistrali |
 | `siec_zegar.c` | gniazda do serwerów czasu, ustawienie zegara |
 | `wifi.c`, `wifi_nl.c`, `wifi_polacz.c` | radio i sieci wokół (ADR 0041); nl80211; łączenie |
 | **Start, aktualizacje, ratunek** | |
