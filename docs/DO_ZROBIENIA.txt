@@ -18,7 +18,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.25.12 BETA: plany zasilania i audyt drogi grafiki (#123, #127, #45)
 -------------------------------------------------------------------------------------
-    [w toku: Claude, gałąź claude/affectionate-ramanujan-3ljbn7] 0.25.12 BETA (2026-12-21, bez planu, ADR 0096): plany zasilania
+    [x] 0.25.12 BETA (2026-12-22, bez planu, ADR 0096, PR #129): plany zasilania
         w Ustawieniach (`k1_energia`, `energia.c`, `bateria_zasilanie.c`), `karta_stan.c` (która karta śpi i dlaczego),
         `siec_ratunek.c` (karta sieciowa, która nie odpowiada), `SND_HDA_CODEC_HDMI_INTEL` (#127), `klatki_stref.c` (zakryte
         okna stref, limit klatek z planu), Zasoby nie trzymają drugiej karty obudzonej, raport z działem „Energia” —
@@ -281,7 +281,7 @@ przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu s
   [ ] Przeglądarka z filmem całkiem zakryta innym oknem: pobór mocy spada po kilku sekundach, dźwięk gra dalej, a odkryta
       rysuje od razu.
   [ ] X230: plan „Oszczędzanie energii” i z powrotem — bez błędów, laptop chłodniejszy przy filmie.
-  [ ] Zephyrus: Ustawienia → Ekran → Odświeżanie — „Największe (120 Hz)” od pierwszego startu; 60 Hz i z powrotem bez
+  [ ] Zephyrus: Ustawienia → Ekran → Odświeżanie — „Największe” (120 albo 144 Hz, zależnie od modelu) od pierwszego startu; 60 Hz i z powrotem bez
       migającego ani czarnego obrazu, wybór zostaje po ponownym uruchomieniu; przeglądarka płynna w obu.
 
 0.25.10 BETA Pobór mocy (#45) i wydajność akceleracji GPU — Zephyrus G14 i ThinkPad X230:
