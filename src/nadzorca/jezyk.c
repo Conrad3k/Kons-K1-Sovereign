@@ -43,10 +43,13 @@ void jezyk_dla_ekranu(void)
 /* ekran: the vault or the user set another language or theme (obsluz_ekran). */
 void jezyk_od_ekranu(const struct k1_komunikat *k)
 {
-    if (k->a == jezyk && k->b == motyw)
+    int inny = k->a != jezyk;
+    if (!inny && k->b == motyw)
         return;
     jezyk = k->a;
     motyw = k->b;
     k1_log(TAG, "język: %s, motyw: %s%s", jezyk == K1_JEZYK_ANGIELSKI ? "angielski" : "polski", motyw ? "ciemny" : "jasny",
            nosniki_zapisz_env(do_env) ? " (zapisane na partycji startowej)" : "");
+    if (inny)
+        sklep_katalog_jezyk(); /* ADR 0103 */
 }

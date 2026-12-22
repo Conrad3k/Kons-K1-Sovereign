@@ -21,6 +21,7 @@
 
 static int do_usuniecia[K1_STREFY_MAKS + 1], do_wycofania[K1_STREFY_MAKS + 1], do_zatwierdzenia[K1_STREFY_MAKS + 1];
 static int otworz_po[K1_STREFY_MAKS + 1];        /* after WYCOFAJ: open it again (with the old image) */
+static int po_zmianie_jezyka[K1_STREFY_MAKS + 1]; /* 0.28.0: its image in K1's new language, also without "Sprawdzaj sam" */
 static double ponow[K1_STREFY_MAKS + 1];          /* no update before this */
 static struct { int praca, z_danymi; } prosby[K1_STREFY_MAKS + 1]; /* the window's, waiting for a free moment */
 
@@ -152,6 +153,12 @@ static int wycofaj(int nr)
     return 1;
 }
 
+void sklep_obrazy_jezyk(void)
+{
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
+        po_zmianie_jezyka[nr] = sklep_apl[nr].linia[0] != '\0';
+}
+
 /* An update in the background, when the catalog has another image for it (or the waiting new one is no longer the
  * catalog's): 1 when a job started. */
 static int aktualizuj(int nr, double t)
@@ -162,9 +169,11 @@ static int aktualizuj(int nr, double t)
     struct k1_obraz_strefy o;
     struct krok k[3];
     unsigned m;
-    if (a->linia[0] == '\0' || a->miejsce < 0 || t < ponow[nr] || !akt_sam() ||
+    if (a->linia[0] == '\0' || a->miejsce < 0 || t < ponow[nr] || (!akt_sam() && !po_zmianie_jezyka[nr]) ||
         sklep_katalog_linia(nr, l, sizeof l, &o, cel, sizeof cel) == 0)
         return 0;
+    if (strcmp(l, a->nowe >= 0 ? a->nowa : a->linia) == 0)
+        po_zmianie_jezyka[nr] = 0; /* the language's image is here (or waits for its first start) */
     if (a->nowe >= 0) {
         if (strcmp(l, a->nowa) == 0 || (u != NULL && u->pid > 0))
             return 0;

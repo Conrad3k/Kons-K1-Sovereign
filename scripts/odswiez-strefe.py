@@ -52,6 +52,9 @@ OBRAZY = [("baza", ["libc-bin", "curl", "ca-certificates", "libdrm2", "libelf1t6
 # mikrofonie), gniazdem lokalnym w /run/k1/pulse/native i usypianiem bezczynnego urządzenia (timeout=1).
 APLIKACJE = [("discord", ["libnss3", "libxss1", "libxtst6", "libnotify4", "libpulse0", "pulseaudio"],
               "warstwy Discorda na obrazie bazowym — biblioteki bez samego Discorda (0.14.0 krok 3, ADR 0070)")]
+# 0.28.0 (ADR 0103): korzenie osobnej wersji angielskiej — {obraz: [pakiety]}, tylko gdy aplikacja nie ma obu języków
+# w sobie (np. pakiet językowy w Debianie); jej tabela to strefy/<obraz>-en.txt. Discord ma wszystkie języki w sobie.
+APLIKACJE_EN = {}
 # Pakiety pomijane tylko dla wybranych aplikacji ze Sklepu (opcjonalne moduły pulseaudio, których K1 nie ładuje:
 # GStreamer/RTP, WebRTC AEC, korektor FFTW, SM/ICE dla X11 — sprawdzone `readelf -d` na binariach i użytych modułach).
 POMIN_APL = {"discord": {"libgstreamer1.0-0", "libgstreamer-plugins-base1.0-0", "libwebrtc-audio-processing-1-3",
@@ -175,10 +178,18 @@ def zapisz(nazwa, opis, wybrane, chwila):
     print(f"{nazwa}: {len(wybrane)} pakietów, {sum(int(p['Size']) for p in wybrane.values()) >> 20} MiB → {tabela}")
 
 
+def tabele_aplikacji():
+    """Every table of the applications: (table, its image, roots, description) — with the English ones (ADR 0103)."""
+    for nazwa, korzenie, opis in APLIKACJE:
+        yield nazwa, nazwa, korzenie, opis
+        if nazwa in APLIKACJE_EN:
+            yield f"{nazwa}-en", nazwa, APLIKACJE_EN[nazwa], f"{opis} (po angielsku)"
+
+
 def main():
     if sys.argv[1:] == ["--aplikacje"]:
-        for nazwa, _, _ in APLIKACJE:
-            print(nazwa)
+        for tabela, _, _, _ in tabele_aplikacji():
+            print(tabela)
         return
     argumenty = sys.argv[1:]
     tylko_aplikacje = "--tylko-aplikacje" in argumenty
@@ -202,9 +213,9 @@ def main():
         juz.update(wybrane)
         if nazwa == "baza":
             baza = dict(wybrane)
-    for nazwa, korzenie, opis in APLIKACJE:  # 0.14.0 step 2b: each on the base alone; an error keeps its table
+    for nazwa, obraz, korzenie, opis in tabele_aplikacji():  # 0.14.0 step 2b: each on the base alone; an error keeps it
         try:
-            zapisz(nazwa, opis, rozwiaz(pakiety, korzenie, dict(baza), POMIN_APL.get(nazwa, ())), chwila)
+            zapisz(nazwa, opis, rozwiaz(pakiety, korzenie, dict(baza), POMIN_APL.get(obraz, ())), chwila)
         except SystemExit as e:
             if bledy is None:
                 raise

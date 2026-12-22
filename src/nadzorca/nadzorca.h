@@ -294,6 +294,8 @@ void sklep_katalog_wynik(int32_t r);   /* the writing program's result of mode S
 void sklep_katalog_teraz(void);        /* the Sklep window opened: a check unless a recent one */
 void sklep_katalog_okresowe(double t);
 void sklep_katalog_galaz(void);        /* 0.22.0 step 4: K1 listens to another branch — its catalog, checked anew */
+void sklep_katalog_jezyk(void);        /* 0.28.0: K1 speaks another language — the same (jezyk.c) */
+void sklep_obrazy_jezyk(void);         /* sklep_obrazy.c: the installed applications may change their image for it */
 /* sklep_okno.c — the Sklep window's channel (0.14.0 step 2a) */
 extern int sklep_kanal;
 void sklep_nowy_kanal(void);
