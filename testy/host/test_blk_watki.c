@@ -1,7 +1,9 @@
 /* K1 — host test of the threads that read a zone's images (0.26.0, ADR 0097 pkt 6, src/strefa/blk.c) with the VMM's own
  * virtqueues and transport: a driver keeps both queues full of reads of random places and sizes — every byte that comes
  * back is the file's, every chain comes back once, no interrupt is lost (a driver that sleeps until one comes gets all of
- * its answers), a chain taken before a reset of the device never comes back after it. ASan/UBSan. */
+ * its answers), a chain taken before a reset of the device never comes back after it. The image's driver works as Linux
+ * does with VIRTIO_RING_F_EVENT_IDX (ADR 0099) and signals the threads' eventfd itself, as KVM does; the layer's one
+ * uses the older flags and the device's handler. ASan/UBSan. */
 #define _FILE_OFFSET_BITS 64
 #include <fcntl.h>
 #include <poll.h>
@@ -48,6 +50,7 @@ void koniec(const char *powod) { fprintf(stderr, "koniec: %s\n", powod); abort()
 int warstwa_skarb(void) { return 0; }
 void warstwa_skarb_powiadom(struct mmio_urz *u) { (void)u; abort(); }
 void warstwa_skarb_reset(struct mmio_urz *u) { (void)u; abort(); }
+int warstwa_skarb_budzik(void) { abort(); }
 
 static void przerwij(struct mmio_urz *u)
 {
@@ -66,7 +69,7 @@ struct sterownik {
     struct mmio_urz *u;
     struct prosba p[NARAZ];
     uint16_t avail, used;
-    unsigned long zrobione, spanie;
+    unsigned long zrobione, spanie, sygnaly;
     unsigned ziarno;
 };
 
@@ -103,9 +106,24 @@ static void popros(struct sterownik *s, unsigned i)
     s->avail = idx;
 }
 
-static void powiadom(struct sterownik *s)
+#define UZYTE_ZD(s) (KOLEJKA((s)->q) + 0x1000 + 4 + 2 * VQ_MAKS)    /* used_event */
+#define DOSTEPNE_ZD(s) (KOLEJKA((s)->q) + 0x2000 + 4 + 8 * VQ_MAKS) /* avail_event */
+
+/* `n` new requests are in the ring: the device told — with EVENT_IDX only when it asked for it (virtqueue_kick). */
+static void powiadom(struct sterownik *s, unsigned n)
 {
     const char *powod = NULL;
+    if (s->u->q[0].zdarzenia) {
+        uint64_t jeden = 1;
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);
+        if (vring_need_event(__atomic_load_n((const uint16_t *)(const void *)w_pam(DOSTEPNE_ZD(s)), __ATOMIC_SEQ_CST), s->avail,
+                             (uint16_t)(s->avail - n))) {
+            s->sygnaly++;
+            MUSI(write(s->u->ops->budzik(s->u, 0), &jeden, 8) == 8);
+        }
+        return;
+    }
+    s->sygnaly++;
     zamek_wez("test");
     MUSI(mmio_powiadomienie(s->u, 0, &powod) == 0);
     zamek_oddaj();
@@ -118,6 +136,12 @@ static uint16_t uzyte(const struct sterownik *s)
 
 static void bez_przerwan(const struct sterownik *s, uint16_t flagi) /* as virtqueue_disable_cb, _enable_cb */
 {
+    if (s->u->q[0].zdarzenia) { /* nothing to turn off: used_event stays behind */
+        if (flagi == 0)
+            __atomic_store_n((uint16_t *)(void *)w_pam(UZYTE_ZD(s)), s->used, __ATOMIC_SEQ_CST);
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);
+        return;
+    }
     __atomic_store_n((uint16_t *)(void *)w_pam(KOLEJKA(s->q) + 0x1000), flagi, __ATOMIC_SEQ_CST);
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
 }
@@ -139,7 +163,7 @@ static void odbierz(struct sterownik *s, long *nowe)
         p->czeka = 0;
         s->zrobione++;
         if ((*nowe)-- > 0)
-            popros(s, e.id / 4 % NARAZ), powiadom(s);
+            popros(s, e.id / 4 % NARAZ), powiadom(s, 1);
     }
 }
 
@@ -150,7 +174,7 @@ static void *kierowca(void *arg)
     long nowe = 3000;
     for (unsigned i = 0; i < NARAZ; i++)
         popros(s, i);
-    powiadom(s);
+    powiadom(s, NARAZ);
     while (s->zrobione < 3000 + NARAZ) {
         struct pollfd p = { przerwanie[s->q], POLLIN, 0 };
         uint64_t v;
@@ -171,7 +195,7 @@ static void uruchom(struct sterownik *s)
 {
     s->u->status = VIRTIO_CONFIG_S_DRIVER_OK;
     s->u->q[0] = (struct virtq){ .rozmiar = VQ_MAKS, .gotowa = 1, .desc = KOLEJKA(s->q), .avail = KOLEJKA(s->q) + 0x1000,
-                                 .used = KOLEJKA(s->q) + 0x2000, .maks = VQ_MAKS };
+                                 .used = KOLEJKA(s->q) + 0x2000, .maks = VQ_MAKS, .zdarzenia = s->q == 0 };
     memset(w_pam(KOLEJKA(s->q)), 0, 0x4000);
     s->avail = s->used = 0;
 }
@@ -184,7 +208,7 @@ static void t_reset(struct sterownik *s)
         uint32_t zero = 0;
         for (unsigned i = 0; i < NARAZ; i++)
             popros(s, i);
-        powiadom(s);
+        powiadom(s, NARAZ);
         zamek_wez("test");
         MUSI(mmio_pisz(s->u, 0x70 /* STATUS */, (const uint8_t *)&zero, 4, &powod) == 0);
         uruchom(s);
@@ -197,6 +221,7 @@ static void t_reset(struct sterownik *s)
 int main(void)
 {
     static struct sterownik s[2];
+    static uint8_t cien[2][MMIO_ROZMIAR] __attribute__((aligned(4096)));
     static const int fd_obrazu[2] = { FD_OBRAZ, FD_WARSTWA };
     pthread_t t[2];
     pam = aligned_alloc(4096, PAMIEC);
@@ -215,8 +240,8 @@ int main(void)
     mz.obraz_sektory = mz.warstwa_sektory = PLIK / 512;
     for (int i = 0; i < URZ_LICZBA; i++)
         mz.urz[i].ops = &rng_ops;
-    mmio_start(&mz.urz[URZ_OBRAZ], &blk_ops, NULL, &pamiec, przerwij);
-    mmio_start(&mz.urz[URZ_WARSTWA], &warstwa_ops, NULL, &pamiec, przerwij);
+    mmio_start(&mz.urz[URZ_OBRAZ], &blk_ops, NULL, &pamiec, przerwij, cien[0]);
+    mmio_start(&mz.urz[URZ_WARSTWA], &warstwa_ops, NULL, &pamiec, przerwij, cien[1]);
     EXPECT(blk_start() == 0);
     for (int q = 0; q < 2; q++) {
         s[q] = (struct sterownik){ .q = q, .u = &mz.urz[q ? URZ_WARSTWA : URZ_OBRAZ], .ziarno = 7u + (unsigned)q };
@@ -226,10 +251,12 @@ int main(void)
         EXPECT(pthread_create(&t[q], NULL, kierowca, &s[q]) == 0);
     for (int q = 0; q < 2; q++)
         pthread_join(t[q], NULL);
-    printf("test_blk_watki: odczyty %lu i %lu, przerwania %lu (zbędne %lu), sterownik zasypiał %lu razy\n", s[0].zrobione,
-           s[1].zrobione, s[0].u->przerwania + s[1].u->przerwania, s[0].u->zbedne + s[1].u->zbedne,
-           s[0].spanie + s[1].spanie);
-    EXPECT(s[0].u->zbedne + s[1].u->zbedne > 0);
+    for (int q = 0; q < 2; q++) {
+        printf("test_blk_watki: %s: odczyty %lu, powiadomienia %lu, przerwania %lu (zbędne %lu), sterownik zasypiał %lu razy\n",
+               q == 0 ? "EVENT_IDX" : "flagi", s[q].zrobione, s[q].sygnaly, s[q].u->przerwania, s[q].u->zbedne, s[q].spanie);
+        EXPECT(s[q].u->zbedne > 0);
+    }
+    EXPECT(s[0].sygnaly < s[1].sygnaly);
     t_reset(&s[0]);
     return K1_TEST_KONIEC("test_blk_watki");
 }

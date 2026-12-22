@@ -273,9 +273,10 @@ static void t_obraz(void)
 static void t_submit(void)
 {
     uint32_t p = f.prosby, pl = f.ploty;
-    EXPECT(submit(3, 24, 0, 0) == 0 && typ() == VIRTIO_GPU_RESP_OK_NODATA && f.prosby == p + 1 && f.ost_gosc == 1 &&
+    /* to the broker without waiting (ADR 0099): the reply waits for its answer, without a fence too */
+    EXPECT(submit(3, 24, 0, 0) == 1 && !cz.z_plotem && typ() == VIRTIO_GPU_RESP_OK_NODATA && f.prosby == p + 1 && f.ost_gosc == 1 &&
            f.ost_dl == 24 && f.okno[0] == 0xab && f.okno[23] == 0xab);
-    EXPECT(submit(3, 24, VIRTIO_GPU_FLAG_FENCE | VIRTIO_GPU_FLAG_INFO_RING_IDX, 2) == 1 && cz.gosc == 1 &&
+    EXPECT(submit(3, 24, VIRTIO_GPU_FLAG_FENCE | VIRTIO_GPU_FLAG_INFO_RING_IDX, 2) == 1 && cz.z_plotem && cz.gosc == 1 &&
            cz.pierscien == 2 && cz.plot == 77 && f.ploty == pl + 1);
     EXPECT(submit(3, 24, VIRTIO_GPU_FLAG_FENCE, 9) == 1 && cz.pierscien == 0); /* no ring index: ring 0 */
     EXPECT(submit(3, 24, VIRTIO_GPU_FLAG_FENCE | VIRTIO_GPU_FLAG_INFO_RING_IDX, 65) == 0 &&
@@ -290,9 +291,6 @@ static void t_submit(void)
         powod = NULL; /* the stream longer than the command */
         EXPECT(most_polecenie(&m, b, sizeof s + 32, odp, &dl, &cz, &powod) == -1 && powod != NULL);
     }
-    f.odp = K1_POSR_BLAD_POLE; /* the broker refused a request: an error reply, the fence still waits */
-    EXPECT(submit(3, 24, VIRTIO_GPU_FLAG_FENCE, 0) == 1 && typ() == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
-    f.odp = 0;
 }
 
 static void t_koniec(void)

@@ -73,22 +73,33 @@ static const struct k1_warunek wa_dzwiek[] = {
  * from nadzorca connected (the VMM never opens a socket itself: no socket, connect, bind) */
 static const long sc_strefa[] = { SYS_memfd_create, SYS_ftruncate, SYS_eventfd2, SYS_futex, SYS_getrandom, SYS_pread64,
                                   SYS_shutdown };
-/* 0.10.1 step 2 (ADR 0044 T2): fallocate only to punch a hole keeping the size — the balloon gives the guest's free
+/* ADR 0099: setpriority only to 0 — the threads of the zone's processors give up the priority of the VMM (kvm.c)
+ * 0.10.1 step 2 (ADR 0044 T2): fallocate only to punch a hole keeping the size — the balloon gives the guest's free
  * pages back to K1 out of the memfd of its memory (strefa/balon.c); never to grow or to allocate */
 static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u },
                                                 { SYS_clone, 0, CLONE_THREAD, CLONE_THREAD },
                                                 { SYS_getsockopt, 2, 0xffffffffu, SO_ERROR },
+                                                { SYS_setpriority, 2, 0xffffffffu, 0 },
                                                 { SYS_fallocate, 1, 0xffffffffu,
                                                   FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE } };
+
+/* The processor's order (ADR 0099): what the user sees, hears and does goes before what computes. PIERWSI — the picture, the
+ * input, the sound, the desktop and the two that serve a zone's picture (a frame waits for them): short work on every
+ * event, so a large share (nice -10) and a slice of 1 ms, which lets them in at once when a processor is busy. The VMM's own
+ * threads (disk, sound, network, window of a zone) — a little before the programs; the zone's processors themselves go
+ * back to the ordinary 0 (strefa/kvm.c), as every application. Everything else: 0. */
+#define PIERWSI .pierwszenstwo = -10, .odcinek_us = 1000
+#define PIERWSZENSTWO_STREFY (-4)
 
 /* The sandbox of each system service: KLATKA_<NAME> for every row of K1_SYSTEM (k1_uslugi.h) — its system calls and
  * limits, with the reason; the name and the UID come from the row. A row without its KLATKA_ does not build. */
 #define KLATKA_WEJSCIE .wywolania = sc_wejscie, .warunki = wa_wejscie, .n_warunkow = N(wa_wejscie), .pamiec = 8u << 20, \
-                       .pliki = 48
+                       .pliki = 48, PIERWSI
 /* ekran: + the wallpaper photo (0.8.0: up to 16 MiB, saved in skarbiec in memfd of 1 MiB); files: its own, a channel of
  * each client and up to K1_STREFA_BUFORY dma-bufs of the card for each zone's window (0.16.5; 0.26.0: with the zones) */
 #define KLATKA_EKRAN .wywolania = sc_ekran, .n_wywolan = N(sc_ekran), .warunki = wa_ekran, .n_warunkow = N(wa_ekran), \
-                     .pamiec = 176u << 20, .pliki = 80 + K1_STREFY_MAKS * (K1_STREFA_BUFORY + 1), .rozmiar_pliku = 2u << 20
+                     .pamiec = 176u << 20, .pliki = 80 + K1_STREFY_MAKS * (K1_STREFA_BUFORY + 1), .rozmiar_pliku = 2u << 20, \
+                     PIERWSI
 /* the boot password screen: like the shell, no files; password → skarbiec on fd 6. One full-screen
  * panel: RLIMIT_FSIZE (it limits memfd_create+ftruncate too) fits two halves of 4096×2160 (0.7.5). */
 #define KLATKA_LOGOWANIE .wywolania = sc_okna, .n_wywolan = N(sc_okna), .pamiec = 96u << 20, .pliki = 32, \
@@ -103,7 +114,7 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
 /* gui: the desktop layer (0.7.5) is one full-screen surface — RLIMIT_FSIZE for two halves of 4096×2160,
  * memory for it and the panels. Its arrangement in skarbiec on fd 6. */
 #define KLATKA_GUI .wywolania = sc_okna, .n_wywolan = N(sc_okna), .pamiec = 128u << 20, .pliki = 32, \
-                   .rozmiar_pliku = 72u << 20
+                   .rozmiar_pliku = 72u << 20, PIERWSI
 /* (ADR 0018): the program that writes the disk — no window, no paths, only the source and the
  * target device we open for it; RLIMIT_FSIZE does not apply to block devices (see skarbiec). 0.10.5 step 2 (ADR 0046):
  * memory for the front and the back of a package (at most 8 + 24 MiB, k1_paczka.h) at "Zainstaluj"; RLIMIT_FSIZE —
@@ -146,13 +157,13 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
  * microphone: 256 KiB a client at most), its period buffers (0.12.3: floats, 8 KiB each); 16 MiB. Descriptors: its
  * channel, the card's three nodes, the clients (K1_DZW_NARAZ) and a ring while it opens. RLIMIT_FSIZE 0. */
 #define KLATKA_DZWIEK .wywolania = sc_dzwiek, .warunki = wa_dzwiek, .n_warunkow = N(wa_dzwiek), .pamiec = 16u << 20, \
-                      .pliki = 12 + K1_DZW_NARAZ, .rozmiar_pliku = 0
+                      .pliki = 12 + K1_DZW_NARAZ, .rozmiar_pliku = 0, PIERWSI
 
 /* the film decoder (k1_filmy.h, T8): the card's buffers up to K1_FILMY_PAMIEC (counted in its cgroup: i915 charges them
  * to the process that fills them, mm/shmem.c — S26) + 96 MiB: the code with i965 and libva, the window (25 MiB), its copy
  * of a request (9 MiB), the driver's own buffers. RLIMIT_FSIZE 0: it grows no file. */
 #define KLATKA_FILMY .wywolania = sc_filmy, .n_wywolan = N(sc_filmy), .warunki = wa_filmy, .n_warunkow = N(wa_filmy), \
-                     .pamiec = K1_FILMY_PAMIEC + (96u << 20), .pliki = 16, .rozmiar_pliku = 0
+                     .pamiec = K1_FILMY_PAMIEC + (96u << 20), .pliki = 16, .rozmiar_pliku = 0, PIERWSI
 
 /* the graphics broker (k1_posrednik.h, T14): the card's buffers up to K1_POSR_PAMIEC (charged to the cgroup of the
  * process that fills them — the broker when the card binds them, the VMM when the guest touches them through its mapping:
@@ -165,7 +176,7 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
  * amdgpu batch is waited for in place (amd_cs.c), i915 refuses the batch. */
 #define KLATKA_POSREDNIK .wywolania = sc_posrednik, .warunki = wa_posrednik, .n_warunkow = N(wa_posrednik), \
                          .pamiec = K1_POSR_PAMIEC + K1_POSR_ZAPAS, .pliki = 4096,                                      \
-                         .rozmiar_pliku = 0
+                         .rozmiar_pliku = 0, PIERWSI
 
 const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
 #define X_S(n, profil_, uid_, program_, ...) [K1_PROFIL_##n] = { .nazwa = program_, .uid = uid_, KLATKA_##n },
@@ -199,7 +210,7 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
                   .warunki = wa_strefa, .n_warunkow = N(wa_strefa), .pamiec = ((uint64_t)(pamiec_) + 184u) << 20,     \
                   .watki = (procesory_) + 6 + K1_STREFA_WATKI_OBRAZU,                                                  \
                   .pliki = 64 + K1_STREFA_POLACZENIA_MAKS + 8 + 36 + 512,                                             \
-                  .rozmiar_pliku = (uint64_t)(pamiec_) << 20 },
+                  .rozmiar_pliku = (uint64_t)(pamiec_) << 20, .pierwszenstwo = PIERWSZENSTWO_STREFY },
     K1_STREFY(X_Z)
 #undef X_Z
     /* 0.10.9 step 2: the film decoder of each zone — the sandbox of FILMY, its own UID and cgroup */

@@ -136,7 +136,7 @@ static void obsluz(const struct k1_komunikat *k, int fd)
         r = przyjmij_wspolna(k->obiekt, fd, (uint32_t)k->a);
         break;
     case K1_KOM_POSR_PROSBY:
-        r = okno == NULL ? K1_POSR_BLAD_OKNO : posr_prosby(okno, (uint32_t)k->a, k->obiekt, &zrobione);
+        r = okno == NULL ? K1_POSR_BLAD_OKNO : posr_prosby(okno + k->e, (uint32_t)k->a, k->obiekt, &zrobione);
         break;
     case K1_KOM_POSR_BLOB:
         r = k1_posr_ob_przypnij(&obiekty, (uint32_t)k->d, (uint32_t)k->a, k->obiekt, k1_kom_u64(k->b, k->c));

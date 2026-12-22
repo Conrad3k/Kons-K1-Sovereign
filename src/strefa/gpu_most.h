@@ -68,19 +68,21 @@ struct most_obraz {
     uint32_t res, szer, wys, krok, przes;
 };
 
-/* A command the reply of which waits for a fence of the card (SUBMIT_3D with VIRTIO_GPU_FLAG_FENCE). */
+/* A SUBMIT_3D given to the broker: its reply waits for the broker's answer and, with VIRTIO_GPU_FLAG_FENCE (z_plotem), then
+ * for the fence of the card. */
 struct most_czeka {
     uint32_t gosc, pierscien;
     uint64_t plot;
+    int z_plotem;
 };
 
 /* What the bridge needs from outside (each returns 0 or a K1_POSR_BLAD_*; MOST_PADL — the broker is gone). */
 #define MOST_PADL (-100)
 struct most_lacze {
     void *ja;
-    uint8_t *okno;                                                           /* K1_POSR_OKNO bytes: the stream */
-    /* the stream in okno → POSR_PROSBY; when plot != NULL, its fence is coalesced into the same message */
-    int (*prosby)(void *ja, uint32_t gosc, uint32_t dl, const struct most_czeka *plot);
+    /* the stream (dl bytes, copied) → POSR_PROSBY; when plot != NULL, its fence is coalesced into the same message. 0:
+     * sent — what the broker did with it comes later (gpu_kanal.c), or MOST_PADL */
+    int (*prosby)(void *ja, uint32_t gosc, const uint8_t *strumien, uint32_t dl, const struct most_czeka *plot);
     int (*wspolna)(void *ja, uint32_t gosc, uint64_t rozmiar, int *fd);      /* a new shared memory → POSR_WSPOLNA */
     int (*blob)(void *ja, uint32_t gosc, uint32_t res, uint64_t blob, uint64_t rozmiar); /* POSR_BLOB */
     int (*bufor)(void *ja, uint32_t res, int *fd, uint32_t *mapa);           /* POSR_BUFOR → the dma-buf */
@@ -137,8 +139,9 @@ void most_start(struct most *m, const struct most_lacze *l, uint32_t pci, uint32
 void most_amd(struct most *m, uint32_t adres32);
 
 /* One command of the control queue (the readable part of the chain: p, n bytes; its type is not 2D — gpu.c does those).
- * The reply (its header too; gpu.c copies the fence's fields) into odp, *odp_dl bytes. Returns 0: answer now; 1: answer
- * when the broker says fence *c is done (gpu_lacze.c); -1: a broken guest (*powod) — the machine ends. */
+ * The reply (its header too; gpu.c copies the fence's fields) into odp, *odp_dl bytes. Returns 0: answer now; 1: the
+ * stream went to the broker — answer when it did it, with c->z_plotem when it says fence *c is done (gpu_lacze.c; the
+ * reply is then an error if it refused the stream); -1: a broken guest (*powod) — the machine ends. */
 int most_polecenie(struct most *m, const uint8_t *p, uint64_t n, uint8_t *odp, uint32_t *odp_dl, struct most_czeka *c,
                    const char **powod);
 

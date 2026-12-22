@@ -30,38 +30,60 @@ const char *vq_sprawdz(const struct virtq *q, const struct gosc_pamiec *m)
     return NULL;
 }
 
-/* One descriptor, read once: address, length, flags, next. */
+/* One descriptor of the table at `tab`, read once: address, length, flags, next. */
 struct desc {
     uint64_t adres;
     uint32_t dl;
     uint16_t flagi, nast;
 };
 
-static void opis(const struct virtq *q, const struct gosc_pamiec *m, uint16_t i, struct desc *d)
+static void opis(const uint8_t *tab, uint16_t i, struct desc *d)
 {
-    const uint8_t *p = gp_wsk(m, q->desc, (uint64_t)q->rozmiar * DESC_ROZMIAR) + (uint64_t)i * DESC_ROZMIAR;
+    const uint8_t *p = tab + (uint64_t)i * DESC_ROZMIAR;
     memcpy(&d->adres, p, 8);
     memcpy(&d->dl, p + 8, 4);
     memcpy(&d->flagi, p + 12, 2);
     memcpy(&d->nast, p + 14, 2);
 }
 
+/* The head is an indirect descriptor (virtio 1.2, 2.7.5.3): the chain is in the table it points at — *tab, of *n
+ * descriptors, from its first one. Linux makes the head alone (no NEXT, no WRITE). NULL, or why it is refused. */
+static const char *tablica(const struct virtq *q, const struct gosc_pamiec *m, const struct desc *d, const uint8_t **tab,
+                           uint32_t *n)
+{
+    if (!q->posrednie)
+        return "deskryptor pośredni (nieuzgodniony)";
+    if (d->flagi != VRING_DESC_F_INDIRECT || d->dl == 0 || d->dl % DESC_ROZMIAR != 0 || d->dl / DESC_ROZMIAR > VQ_MAKS)
+        return "zła tablica pośrednia deskryptorów";
+    *tab = gp_wsk(m, d->adres, d->dl);
+    *n = d->dl / DESC_ROZMIAR;
+    return *tab != NULL ? NULL : "tablica pośrednia poza pamięcią gościa";
+}
+
 /* The chain from head `i` into *l: NULL, or why it is refused. */
 static const char *lancuch(const struct virtq *q, const struct gosc_pamiec *m, uint16_t i, struct vq_lancuch *l)
 {
+    const uint8_t *tab = gp_wsk(m, q->desc, (uint64_t)q->rozmiar * DESC_ROZMIAR);
+    uint32_t n = q->rozmiar;
+    int posrednia = 0;
     l->glowa = i;
     l->n = l->n_odczyt = 0;
     l->dl_odczyt = l->dl_zapis = 0;
     for (;;) {
         struct desc d;
         struct vq_kawalek *k;
-        if (i >= q->rozmiar)
+        if (i >= n)
             return "numer deskryptora poza kolejką";
-        if (l->n >= q->rozmiar || l->n >= VQ_MAKS)
+        if ((uint32_t)l->n >= n || l->n >= VQ_MAKS)
             return "pętla deskryptorów (łańcuch dłuższy niż limit)";
-        opis(q, m, i, &d);
-        if (d.flagi & VRING_DESC_F_INDIRECT)
-            return "deskryptor pośredni (nieoferowany)";
+        opis(tab, i, &d);
+        if ((d.flagi & VRING_DESC_F_INDIRECT) && l->n == 0 && !posrednia) {
+            const char *zle = tablica(q, m, &d, &tab, &n);
+            if (zle != NULL)
+                return zle;
+            posrednia = 1, i = 0;
+            continue;
+        }
         if (d.flagi & ~(uint16_t)(VRING_DESC_F_NEXT | VRING_DESC_F_WRITE))
             return "nieznane flagi deskryptora";
         k = &l->k[l->n];
@@ -85,6 +107,20 @@ static const char *lancuch(const struct virtq *q, const struct gosc_pamiec *m, u
     }
 }
 
+/* The available index: ost_avail when nothing new waits — and then (EVENT_IDX) the driver is asked to notify about the
+ * next chain: avail_event, a full barrier, one more look (the driver: its index, a full barrier, avail_event — one of the
+ * two sees the other's write). While we have chains to take, avail_event stays behind and the driver does not notify. */
+static uint16_t dostepne(const struct virtq *q, const struct gosc_pamiec *m, const uint8_t *avail)
+{
+    uint16_t idx = __atomic_load_n((const uint16_t *)(const void *)(avail + 2), __ATOMIC_ACQUIRE);
+    uint8_t *used;
+    if (idx != q->ost_avail || !q->zdarzenia || (used = gp_wsk(m, q->used, 6 + 8u * (uint64_t)q->rozmiar)) == NULL)
+        return idx;
+    __atomic_store_n((uint16_t *)(void *)(used + 4 + 8u * (uint64_t)q->rozmiar), q->ost_avail, __ATOMIC_RELAXED);
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    return __atomic_load_n((const uint16_t *)(const void *)(avail + 2), __ATOMIC_ACQUIRE);
+}
+
 int vq_wez(struct virtq *q, const struct gosc_pamiec *m, struct vq_lancuch *l, const char **powod)
 {
     const uint8_t *avail;
@@ -94,7 +130,7 @@ int vq_wez(struct virtq *q, const struct gosc_pamiec *m, struct vq_lancuch *l, c
     avail = gp_wsk(m, q->avail, 6 + 2u * (uint64_t)q->rozmiar); /* checked when it became ready (vq_sprawdz) */
     if (avail == NULL)
         return 0;
-    idx = __atomic_load_n((const uint16_t *)(const void *)(avail + 2), __ATOMIC_ACQUIRE);
+    idx = dostepne(q, m, avail);
     if (idx == q->ost_avail)
         return 0;
     if ((uint16_t)(idx - q->ost_avail) > q->rozmiar) {
@@ -112,18 +148,23 @@ int vq_wez(struct virtq *q, const struct gosc_pamiec *m, struct vq_lancuch *l, c
 int vq_czekaja(const struct virtq *q, const struct gosc_pamiec *m)
 {
     const uint8_t *avail = q->gotowa && q->rozmiar != 0 ? gp_wsk(m, q->avail, 6 + 2u * (uint64_t)q->rozmiar) : NULL;
-    return avail != NULL && __atomic_load_n((const uint16_t *)(const void *)(avail + 2), __ATOMIC_ACQUIRE) != q->ost_avail;
+    return avail != NULL && dostepne(q, m, avail) != q->ost_avail;
 }
 
-int vq_przerwac(const struct virtq *q, const struct gosc_pamiec *m)
+int vq_przerwac(struct virtq *q, const struct gosc_pamiec *m)
 {
     const uint8_t *avail = q->gotowa && q->rozmiar != 0 ? gp_wsk(m, q->avail, 6 + 2u * (uint64_t)q->rozmiar) : NULL;
+    uint16_t stary = q->sygnal_idx, czeka;
     if (avail == NULL)
         return 0;
-    /* the used index is seen by the driver before we read its flags; it does the opposite: clears the flag, a full
+    /* the used index is seen by the driver before we read its wish; it does the opposite: says what it wants, a full
      * barrier, looks at the used index (Linux: virtqueue_enable_cb) — one of the two always sees the other's write */
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
-    return !(__atomic_load_n((const uint16_t *)(const void *)avail, __ATOMIC_RELAXED) & VRING_AVAIL_F_NO_INTERRUPT);
+    if (!q->zdarzenia)
+        return !(__atomic_load_n((const uint16_t *)(const void *)avail, __ATOMIC_RELAXED) & VRING_AVAIL_F_NO_INTERRUPT);
+    q->sygnal_idx = q->used_idx;
+    czeka = __atomic_load_n((const uint16_t *)(const void *)(avail + 4 + 2u * (uint64_t)q->rozmiar), __ATOMIC_RELAXED);
+    return vring_need_event(czeka, q->used_idx, stary);
 }
 
 void vq_oddaj(struct virtq *q, const struct gosc_pamiec *m, uint16_t glowa, uint32_t zapisane)

@@ -2,6 +2,10 @@
  * crashes and restarts. */
 #include "k1_test.h"
 
+#include <sched.h>
+
+#include <linux/sched/types.h>
+
 void t_screen_input(void)
 {
     struct stat st;
@@ -127,6 +131,38 @@ static int deskryptory_ok(long pid, const char *const *dozwolone, char *zle, siz
     return ok;
 }
 
+/* ADR 0099: the ordinary scheduling class for all; the picture, input, sound, the desktop and a zone's two helpers first
+ * (nice -10, a slice of 1 ms), a zone's VMM -4 with the threads of its processors at 0, everything else 0. One more
+ * thread of the VMM is at 0: KVM's own worker, which the kernel makes from the processor's thread at its first KVM_RUN
+ * (kvm_mmu_start_lpage_recovery: "kvm-nx-lpage-recovery"). */
+static void t_pierwszenstwo(const char *nazwa, long pid)
+{
+    static const char *const pierwsi[] = { "ekran", "wejscie", "gui", "dzwiek", "filmy", "posrednik" };
+    struct sched_attr a = { 0 };
+    int nice = strcmp(nazwa, "strefa") == 0 ? -4 : 0, zwykle = 0, r;
+    char p[64];
+    DIR *d;
+    struct dirent *de;
+    for (size_t i = 0; i < sizeof pierwsi / sizeof pierwsi[0]; i++)
+        nice = strcmp(nazwa, pierwsi[i]) == 0 ? -10 : nice;
+    r = (int)syscall(SYS_sched_getattr, (pid_t)pid, &a, (unsigned)sizeof a, 0);
+    snprintf(p, sizeof p, "/rdzen/jadro/proc/%ld/task", pid);
+    d = opendir(p);
+    while (d != NULL && (de = readdir(d)) != NULL) {
+        struct sched_attr w = { 0 };
+        if (atoi(de->d_name) > 0 && syscall(SYS_sched_getattr, atoi(de->d_name), &w, (unsigned)sizeof w, 0) == 0)
+            zwykle += w.sched_nice == 0;
+    }
+    if (d != NULL)
+        closedir(d);
+    check(r == 0 && a.sched_policy == SCHED_OTHER && a.sched_nice == nice &&
+              (nice != -10 || a.sched_runtime == 1000000u) &&
+              (nice != -4 || zwykle == (int)k1_strefa(K1_STREFA_PROBNA)->procesory + 1),
+          "pierwszeństwo procesora: obraz, wejście i dźwięk przed programami, procesory strefy jak programy",
+          "%s: nice %d (ma być %d), odcinek %llu µs, wątki z nice 0: %d", nazwa, (int)a.sched_nice, nice,
+          (unsigned long long)a.sched_runtime / 1000u, zwykle);
+}
+
 /* The sandbox of process `nazwa` in cgroup `grupa` with `watki` threads besides its main one (0.10.0: a zone's VMM). */
 void t_klatka_grupy(const char *nazwa, const char *grupa_nazwa, unsigned watki, int uid, const char *const *fds)
 {
@@ -179,6 +215,7 @@ void t_klatka_grupy(const char *nazwa, const char *grupa_nazwa, unsigned watki, 
     ok_fd = deskryptory_ok(pid, fds, zle, sizeof zle); /* before check(): its arguments have no order (Kons-OS#182) */
     check(ok_fd, "usługa ma tylko przekazane deskryptory (bez konsoli i innych plików)", "%s: %s", nazwa,
           zle[0] ? zle : "OK");
+    t_pierwszenstwo(nazwa, pid);
 }
 
 static void t_klatka(const char *nazwa, int uid, const char *const *fds)

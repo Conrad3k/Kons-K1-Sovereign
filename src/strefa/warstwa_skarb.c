@@ -286,6 +286,11 @@ int warstwa_skarb_watek(void)
     return ws.budzik >= 0 && pthread_create(&ws.watek, NULL, watek, NULL) == 0 ? 0 : -1;
 }
 
+int warstwa_skarb_budzik(void)
+{
+    return ws.budzik;
+}
+
 void warstwa_skarb_powiadom(struct mmio_urz *u)
 {
     ws.u = u;

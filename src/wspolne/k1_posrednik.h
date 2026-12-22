@@ -171,7 +171,7 @@ enum k1_posr_ioctl_nr { K1_POSR_IOCTLE(K1_X_POSR_IOCTL) };
 
 /* --- Limits (K1's; the card may allow more) ---------------------------------------------------------------------- */
 #define K1_POSR_PROSBY_BAJTY (1u << 20)   /* one stream of requests (the window) */
-#define K1_POSR_OKNO K1_POSR_PROSBY_BAJTY
+#define K1_POSR_OKNO (4u * K1_POSR_PROSBY_BAJTY) /* the window: streams one behind another (POSR_PROSBY e; ADR 0099) */
 #define K1_POSR_WSPOLNA_MIN 4096u         /* the shared memory of the bridge: 4 KiB .. 1 MiB */
 #define K1_POSR_WSPOLNA_MAKS (1u << 20)
 #define K1_POSR_ZASOBY_MAKS 16384u        /* the guest's resource numbers 1..16383 (the guest kernel gives the lowest free) */

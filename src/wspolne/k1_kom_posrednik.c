@@ -32,7 +32,8 @@ static int do_posrednika(const struct k1_komunikat *k)
                k->a % 4096 == 0 && zera(k, 1);
     case K1_KOM_POSR_PROSBY:
         return gosc(k->obiekt) && w(k->a, (int32_t)sizeof(struct k1_posr_naglowek), (int32_t)K1_POSR_PROSBY_BAJTY) &&
-               k->a % 4 == 0 && (k->b == 0 ? zera(k, 1) : w(k->b, 1, K1_POSR_PIERSCIENIE) && zera(k, 4));
+               k->a % 4 == 0 && w(k->e, 0, (int32_t)K1_POSR_OKNO - k->a) && k->e % 8 == 0 &&
+               (k->b == 0 ? k->c == 0 && k->d == 0 : w(k->b, 1, K1_POSR_PIERSCIENIE));
     case K1_KOM_POSR_BLOB:
         return zasob(k->obiekt) && k->a >= 1 && rozmiar(k->b, k->c) && gosc((uint32_t)k->d) && zera(k, 4);
     case K1_KOM_POSR_BUFOR:

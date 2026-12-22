@@ -10,7 +10,9 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mount.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -65,6 +67,63 @@ int dysk_licznik(const char *gdzie)
     close(fd);
     loguj("dysk: uruchomienie %d", n);
     return n;
+}
+
+/* The free space of the file system told to the VMM (DISCARD): bytes, or -1. Only blocks of a committed transaction count
+ * as free (ext4: the journal's callback gives them back), so what the VMM deletes no crash can need again. */
+static long long zwolnij_wolne(const char *gdzie)
+{
+    struct fstrim_range z = { .start = 0, .len = UINT64_MAX, .minlen = 0 };
+    int fd = open(gdzie, O_RDONLY | O_DIRECTORY | O_CLOEXEC), r;
+    if (fd < 0)
+        return -1;
+    r = ioctl(fd, (int)FITRIM, &z);
+    close(fd);
+    return r == 0 ? (long long)z.len : -1;
+}
+
+/* The test zone: 8 MiB written and deleted — the pieces go back to skarbiec (test-strefa reads it in the VMM's log). */
+void dysk_proba_zwalniania(const char *gdzie)
+{
+    static char b[1 << 20];
+    char sciezka[64];
+    long long bajty;
+    int fd, i;
+    snprintf(sciezka, sizeof sciezka, "%s/duzy", gdzie);
+    fd = open(sciezka, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    memset(b, 0x5a, sizeof b);
+    for (i = 0; fd >= 0 && i < 8 && write(fd, b, sizeof b) == (ssize_t)sizeof b; i++)
+        ;
+    if (fd >= 0) {
+        i = fsync(fd) == 0 ? i : 0;
+        close(fd);
+    }
+    unlink(sciezka);
+    sync();
+    bajty = zwolnij_wolne(gdzie);
+    loguj("dysk: zapisane i usunięte %d MiB, wolne miejsce oddane: %s", i, bajty > 0 ? "tak" : "nie");
+}
+
+/* A session: a process of its own gives the free space back (R87) — DYSK_ZWALNIAJ_S after the start, when the program is
+ * up and the disk quiet, then every hour. It ends with the session (sesja_koniec kills everything first). */
+void dysk_zwalniaj(const char *gdzie)
+{
+    pid_t p = fork();
+    if (p != 0) {
+        if (p < 0)
+            loguj("dysk: zwalnianie miejsca: fork: %s", strerror(errno));
+        return;
+    }
+    (void)syscall(SYS_close_range, 3u, ~0u, 0u); /* nothing of the session but the log */
+    setpriority(PRIO_PROCESS, 0, 19);
+    for (unsigned s = DYSK_ZWALNIAJ_S;; s = 3600) {
+        long long bajty;
+        sleep(s);
+        bajty = zwolnij_wolne(gdzie);
+        loguj("dysk: wolne miejsce oddane: %lld MiB", bajty >= 0 ? bajty >> 20 : -1);
+        if (bajty < 0)
+            _exit(0);
+    }
 }
 
 void dysk_zamkniecie(const char *gdzie)

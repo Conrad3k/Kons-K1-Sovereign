@@ -1,4 +1,5 @@
 #include "k1_grafika.h"
+#include "k1_nakladanie.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -370,22 +371,13 @@ static int przytnij(const struct k1_obraz *o, int32_t *x, int32_t *y, int32_t *w
 
 void k1_naloz_sprite(struct k1_obraz *o, const uint32_t *sprite, uint32_t sw, uint32_t sh, int32_t x, int32_t y)
 {
-    int32_t w = (int32_t)sw, h = (int32_t)sh, ox, oy, i, j;
+    int32_t w = (int32_t)sw, h = (int32_t)sh, ox, oy, j;
     if (!przytnij(o, &x, &y, &w, &h, &ox, &oy))
         return;
     for (j = 0; j < h; j++) {
         uint32_t *d = o->px + (size_t)(y + j) * o->krok + (size_t)x;
         const uint32_t *s = sprite + (size_t)(oy + j) * sw + (size_t)ox;
-        for (i = 0; i < w; i++) {
-            uint32_t sp = s[i], dp = d[i];
-            uint32_t a = sp >> 24, ia = 255u - a;
-            uint32_t r = ((sp >> 16) & 0xffu) + (((dp >> 16) & 0xffu) * ia + 127u) / 255u;
-            uint32_t g = ((sp >> 8) & 0xffu) + (((dp >> 8) & 0xffu) * ia + 127u) / 255u;
-            uint32_t b = (sp & 0xffu) + ((dp & 0xffu) * ia + 127u) / 255u;
-            uint32_t al = a + ((dp >> 24) * ia + 127u) / 255u; /* "over": a window behind it stays opaque */
-            d[i] = (al > 255u ? 255u : al) << 24 | ((r > 255u ? 255u : r) << 16) | ((g > 255u ? 255u : g) << 8) |
-                   (b > 255u ? 255u : b);
-        }
+        k1_naloz_wiersz(d, s, w, 0xff000000u);
     }
 }
 
@@ -458,7 +450,7 @@ void k1_skladaj(struct k1_obraz *dst, const struct k1_obraz *src, int32_t x, int
                 int32_t kw, int32_t kh)
 {
     int32_t x0 = x > kx ? x : kx, y0 = y > ky ? y : ky;
-    int64_t x1 = (int64_t)x + src->szer, y1 = (int64_t)y + src->wys, i, j;
+    int64_t x1 = (int64_t)x + src->szer, y1 = (int64_t)y + src->wys, j;
     if (x1 > (int64_t)kx + kw)
         x1 = (int64_t)kx + kw;
     if (y1 > (int64_t)ky + kh)
@@ -474,19 +466,6 @@ void k1_skladaj(struct k1_obraz *dst, const struct k1_obraz *src, int32_t x, int
     for (j = y0; j < y1; j++) {
         uint32_t *d = dst->px + (size_t)j * dst->krok;
         const uint32_t *s = src->px + (size_t)(j - y) * src->krok;
-        for (i = x0; i < x1; i++) {
-            uint32_t sp = s[i - x], a = sp >> 24;
-            if (a == 255) {
-                d[i] = sp & 0xffffffu;
-            } else if (a != 0 || (sp & 0xffffffu) != 0) {
-                uint32_t dp = d[i], ia = 255u - a;
-                uint32_t r = ((sp >> 16) & 0xffu) + (((dp >> 16) & 0xffu) * ia + 127u) / 255u;
-                uint32_t g = ((sp >> 8) & 0xffu) + (((dp >> 8) & 0xffu) * ia + 127u) / 255u;
-                uint32_t b = (sp & 0xffu) + ((dp & 0xffu) * ia + 127u) / 255u;
-                uint32_t al = a + ((dp >> 24) * ia + 127u) / 255u; /* "over": a window behind it stays opaque */
-                d[i] = (al > 255u ? 255u : al) << 24 | ((r > 255u ? 255u : r) << 16) | ((g > 255u ? 255u : g) << 8) |
-                       (b > 255u ? 255u : b);
-            }
-        }
+        k1_naloz_wiersz(d + x0, s + (x0 - x), x1 - x0, 0);
     }
 }

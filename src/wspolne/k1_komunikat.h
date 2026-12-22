@@ -702,9 +702,11 @@ enum k1_komunikat_typ {
                                     * MAKS (a multiple of 4096), b..e=0; + 1 fd: the shared memory of that context's bridge
                                     * (its blob 0), sealed the same way (once per guest context, until POSR_GOSC_KONIEC) */
     K1_KOM_POSR_PROSBY = 208,      /* obiekt=the guest context, a=the stream's length in the window 16..K1_POSR_PROSBY_BAJTY
-                                    * (a multiple of 4); b=0 (no fence, c..e=0) or 1+timeline 1..K1_POSR_PIERSCIENIE with
-                                    * c,d=fence number (k1_kom_u64), e=0: do the requests one by one and optionally wait for
-                                    * the fence (the answer: c = how many) */
+                                    * (a multiple of 4); b=0 (no fence, c=d=0) or 1+timeline 1..K1_POSR_PIERSCIENIE with
+                                    * c,d=fence number (k1_kom_u64); e=where the stream starts in the window, a multiple of
+                                    * 8, a+e up to K1_POSR_OKNO: do the requests one by one and optionally wait for the
+                                    * fence (the answer: c = how many). The next ones may be sent before the answer (ADR
+                                    * 0099): the answers come in order, and until its answer a stream keeps its place */
     K1_KOM_POSR_BLOB = 209,        /* obiekt=res_id, a=blob 1.., b,c=the size (k1_kom_u64) 1..K1_POSR_BUFOR_MAKS, d=the guest
                                     * context 1..K1_POSR_GOSCIE, e=0: the buffer that context created as blob a becomes
                                     * resource obiekt */

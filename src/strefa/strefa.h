@@ -149,8 +149,9 @@ int kvm_uruchom(void);
 void kvm_linia_urzadzen(char *buf, size_t n);        /* "virtio_mmio.device=4K@0x…:5 …" */
 
 /* powiadomienia.c (0.11.2): an eventfd per queue that KVM signals on the guest's QueueNotify, and the thread that hands
- * them to the devices (under mz.zamek) — the processor does not leave the guest for them */
-int powiadomienia_start(void);              /* after kvm_urzadzenia, before kvm_uruchom: 0, or -1 (logged) */
+ * them to the devices (under mz.zamek; a queue of a device's own thread: straight to it) — the processor does not leave
+ * the guest for them */
+int powiadomienia_start(void);              /* after the devices' threads, before kvm_uruchom: 0, or -1 (logged) */
 void powiadomienia_obudz(void);             /* wakes the thread on machine shutdown */
 unsigned long powiadomienia_obsluzone(void); /* notifications handled (the log at the end) */
 void powiadomienia_podsumowanie(void);       /* at the end: the devices' interrupts, raised and not needed */
@@ -180,6 +181,7 @@ int gpu_lacze_karta(struct rysowanie_karta *k); /* 0.25.1: the bridge, the broke
 uint32_t gpu_lacze_filmy(void);                 /* 0.25.5: cumulative video submissions (VCN) done by the broker */
 int gpu_lacze_zasob(uint32_t id); /* a blob resource id exists */
 void gpu_lacze_obudz(struct mmio_urz *u);
+int gpu_lacze_budzik(void);       /* its thread's eventfd, -1 without the bridge (mmio_ops.budzik) */
 void gpu_lacze_reset(struct mmio_urz *u);
 uint64_t gpu_lacze_cechy(const struct mmio_urz *u);
 int gpu_lacze_okno(const struct mmio_urz *u, uint32_t id, uint64_t *baza, uint64_t *dl);
@@ -217,6 +219,7 @@ void blk_podsumowanie(void);
 int warstwa_skarb(void);         /* 1: this zone's layer comes from skarbiec (its row: SKLEP) */
 int warstwa_skarb_start(void);   /* before the guest: 0, or the exit code (K1_STREFA_BRAK_OBRAZU, _KONIEC_OBRAZ, _BLAD) */
 int warstwa_skarb_watek(void);   /* its thread: 0, or -1 */
+int warstwa_skarb_budzik(void);  /* its thread's eventfd (mmio_ops.budzik) */
 void warstwa_skarb_powiadom(struct mmio_urz *u);
 void warstwa_skarb_reset(struct mmio_urz *u);
 void warstwa_skarb_koniec(void); /* its thread ends, the numbers to the log */
