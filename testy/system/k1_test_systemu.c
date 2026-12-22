@@ -24,6 +24,8 @@ int main(int argc, char **argv)
         return t_strefy_scenariusz();
     if (znak_dysku("k1-test-mostu")) /* 0.10.5 step 5: Raptor Bridge, the scenario of scripts/test-most.sh */
         return t_most_scenariusz();
+    if (znak_dysku("k1-test-karta")) /* the sound card comes late, goes and comes back: scripts/test-karta-dzwieku.sh */
+        return t_karta_dzwieku_scenariusz();
     if (znak_dysku("k1-test-powrot")) /* 0.22.0 step 8 (ADR 0090 Z1): return from Beta, scripts/test-powrot.sh */
         return t_powrot_scenariusz();
     if (znak_dysku("k1-test-discord")) /* 0.14.0 step 3: Discord's starting program, scripts/test-discord.sh */

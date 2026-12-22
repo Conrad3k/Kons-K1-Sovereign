@@ -6,7 +6,7 @@
  *
  * The cache: DYSK_PAMIEC pieces in memory; a written piece is dirty until it is saved — at the guest's FLUSH (all of
  * them, before FLUSH is answered: what the guest synced is in skarbiec), or earlier when the cache needs its place
- * (allowed: a disk may keep any write before a flush). A piece that cannot be saved stays dirty and the request
+ * (allowed: a disk may keep any write before a flush). Both save DYSK_PACZKA pieces at a time. A piece that cannot be saved stays dirty and the request
  * fails (VIRTIO_BLK_S_IOERR: the guest's file system sees an error, never wrong data). */
 #ifndef K1_STREFA_DYSK_H
 #define K1_STREFA_DYSK_H
@@ -18,13 +18,21 @@
 #define DYSK_SEKTOR 512u
 #define DYSK_KAWALEK K1_STREFA_DYSK_KAWALEK
 #define DYSK_PAMIEC 256 /* pieces in memory: 16 MiB */
+#define DYSK_PACZKA 16  /* pieces saved at once: skarbiec commits what comes together once (ADR 0097 pkt 8) */
+
+/* A piece to save. */
+struct dysk_zapis {
+    uint32_t nr;
+    const uint8_t *dane;
+    int wynik;            /* 0: saved; -1: not (it stays dirty) */
+};
 
 struct dysk_zrodlo {
     void *ctx;
     /* piece `nr` into `buf` (DYSK_KAWALEK bytes): 0, or -1 (an error: never guess its content) */
     int (*wczytaj)(void *ctx, uint32_t nr, uint8_t *buf);
-    /* piece `nr` saved: 0, or -1 */
-    int (*zapisz)(void *ctx, uint32_t nr, const uint8_t *buf);
+    /* `n` pieces (1..DYSK_PACZKA) saved together: the result of each in z[i].wynik */
+    void (*zapisz)(void *ctx, struct dysk_zapis *z, int n);
 };
 
 struct dysk_miejsce {

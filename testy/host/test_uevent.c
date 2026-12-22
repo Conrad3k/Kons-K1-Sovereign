@@ -48,7 +48,18 @@ int main(void)
            strcmp(u.devname, "snd/pcmC0D0p") == 0);
 
     n = pakiet(b, sizeof b, "bind@/devices/pci0000:00/x|ACTION=bind|SUBSYSTEM=pci");
-    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.akcja == K1_UE_INNA && u.rodzaj == K1_UE_NIEISTOTNE);
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.akcja == K1_UE_INNA && u.rodzaj == K1_UE_PCI);
+
+    n = pakiet(b, sizeof b, "add@/devices/pci0000:00/drm/card1|ACTION=add|SUBSYSTEM=drm|DEVNAME=dri/card1");
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.akcja == K1_UE_DODANE && u.rodzaj == K1_UE_DRM);
+    n = pakiet(b, sizeof b, "add@/devices/pci0000:00/net/wlan0|ACTION=add|SUBSYSTEM=net");
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.akcja == K1_UE_DODANE && u.rodzaj == K1_UE_SIEC);
+    n = pakiet(b, sizeof b, "change@/devices/virtual/rfkill/rfkill0|ACTION=change|SUBSYSTEM=rfkill");
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.akcja == K1_UE_ZMIANA && u.rodzaj == K1_UE_RFKILL);
+    n = pakiet(b, sizeof b, "add@/devices/pci0000:00/backlight/amdgpu_bl1|ACTION=add|SUBSYSTEM=backlight");
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.akcja == K1_UE_DODANE && u.rodzaj == K1_UE_PODSWIETLENIE);
+    n = pakiet(b, sizeof b, "add@/devices/virtual/misc/null|ACTION=add|SUBSYSTEM=misc");
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.akcja == K1_UE_DODANE && u.rodzaj == K1_UE_NIEISTOTNE);
 
     /* rejected */
     n = pakiet(b, sizeof b, "libudev|ACTION=add|SUBSYSTEM=input");

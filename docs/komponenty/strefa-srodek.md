@@ -1,0 +1,145 @@
+# W środku strefy: `gosc`, kompozytor, przekaźnik, agent, sterownik filmów
+
+Programy K1, które działają **wewnątrz** mikro-maszyny, obok obcej aplikacji. K1 im nie ufa bardziej niż jej samej: granicą
+jest VMM ([`strefa.md`](strefa.md)). Leżą w obrazie strefy, nie w rdzeniu K1; budowane statycznie jak reszta (`src/strefa/`), poza
+sterownikiem filmów, który jest biblioteką na glibc strefy.
+
+| Program | Kod | Jako kto | Zadanie |
+|---|---|---|---|
+| `gosc` (`/init`) | `src/strefa/gosc/` | root, PID 1 maszyny | składa korzeń z warstw, przygotowuje sesję, uruchamia resztę, pilnuje jej i zamyka maszynę |
+| `kompozytor` | `src/strefa/kompozytor/` | root | serwer Waylanda aplikacji: okna na wyświetlacz gościa, wejście, schowek, przeciąganie |
+| `przekaznik` | `src/strefa/przekaznik/` | użytkownik 1000 | jedyna droga do sieci: SOCKS5 i HTTP CONNECT → vsock, datagramy rozmów ([`raptor-bridge.md`](raptor-bridge.md)) |
+| `agent` | `src/strefa/agent/` | użytkownik 1000 | pliki i schowek między sesją a K1 |
+| sterownik VA | `src/strefa/gosc/va/` | w procesie Firefoksa | filmy kartą na kartach Intela |
+
+## Start sesji z oknem (`sesja.c`, `sesja_petla.c`)
+1. `warstwa.c`: warstwa aplikacji na obrazie bazowym, overlayfs tylko do odczytu.
+2. tmpfs na `/tmp`, `/run`, `/dev/shm`; dom użytkownika 1000 na dysku sesji (`dysk.c`: `/dev/vdb`, ext4 z dziennikiem) albo,
+   gdy sesja zapomina, w pamięci; nowy `machine-id`; pętla zwrotna; węzły karty graficznej i dźwiękowej dla użytkownika.
+3. Pamięć (`pamiec.c`): zram wielkości pamięci gościa jako wymiana; główny proces programu chroniony, każdy inny proces
+   użytkownika idzie pierwszy — przy braku pamięci kończy się karta przeglądarki, nie przeglądarka.
+4. Przekaźnik, agent, kompozytor, potem program sesji jako użytkownik 1000.
+5. Pętla: zbiera zakończone procesy, przekazuje wiersze kompozytora do VMM-a i VMM-a do kompozytora (sygnały), co 5 s wysyła
+   liczniki. Koniec programu = koniec maszyny, z powodem („koniec …”, „kto …”).
+
+**Zamykanie** („zamknij” od VMM-a): kompozytor wysyła każdemu oknu `xdg_toplevel.close`, a program kończy się sam i zapisuje
+swoje dane. SIGTERM dopiero po czasie z tabeli (przeglądarka 15 s, aplikacje — kolumna `zamknij_ms`), koniec 5 s później,
+potem `sync` dysku. Jak się skończył, mówi „zamykanie gotowe|sygnal|po czasie”.
+
+## Przeglądarka (`przegladarka.c`)
+Sesje Ogólna, Bank i Prywatna to osobne maszyny z tym samym obrazem.
+- **Obraz**: pakiety Debiana z tabel `strefy/baza.txt` i `strefy/przegladarka.txt` (wersje i sumy; odświeża robot),
+  rozpakowane bez skryptów pakietów i bez powłoki; do tego nasze programy, Mesa (`scripts/zbuduj-mese.sh`) i FFmpeg
+  z samym H.264 (`scripts/zbuduj-ffmpeg.sh`).
+- **Ustawienia Firefoksa**: stałe w `strefy/przegladarka/k1.js` i `policies.json` (przekaźnik jako jedyna droga, folder
+  pobranych, bez pytania o zamykanie kart, bez podglądu kart pod kursorem); zależne od sesji `gosc` pisze przy każdym
+  starcie do `user.js`: rysowanie kartą, filmy kartą, skala K1 (`layout.css.devPixelsPerPx`).
+- **Skala** (ADR 0089): VMM podaje `k1.skala=N`; zmiana działa po ponownym otwarciu sesji. Discord rysuje się w 100 % —
+  kompozytor nie ma `wp_fractional_scale_v1`.
+
+## Aplikacja ze Sklepu (`aplikacja.c`, tabela w `aplikacja.h`)
+VMM podaje `k1.aplikacja=<obraz>`, a wiersz `K1_APL_STREFY` mówi resztę (ADR 0097):
+
+| Kolumna | Znaczenie |
+|---|---|
+| obraz | ten sam co w `K1_STREFY` |
+| skąd | `WARSTWA` — program z pakietów Debiana, od razu w warstwie, dom z `noexec`; `PACZKA` — od producenta, pobierana w strefie |
+| program | cała ścieżka w obrazie (`WARSTWA`) albo plik w folderze paczki (`PACZKA`) |
+| silnik | `CHROMIUM` — argumenty Waylanda i karty, start z szybką grafiką jest próbą; `ZWYKLY` — bez argumentów |
+| ustawienia | plik zapisywany raz w domu i jego treść |
+| czas na zamknięcie | ile program ma po zamknięciu okien, zanim dostanie SIGTERM |
+| pasek | wysokość własnego paska aplikacji, który K1 ukrywa |
+
+- **Program z warstwy**: nic się nie pobiera; nowe wersje przychodzą z obrazem od robota aplikacji.
+- **Paczka producenta** (`aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c`; tabela `K1_APL_PACZKI`: adres, hosty, plik, katalog):
+  curl przez przekaźnik pyta o najnowszą wersję; każde przekierowanie musi prowadzić po https do hosta z wiersza. Nowa
+  wersja jest pobierana (ekran startu pokazuje procent), sprawdzana w całości i dopiero potem zapisywana i podmieniana.
+  Bez odpowiedzi albo ze złą paczką — wersja z dysku; bez wersji na dysku — „potrzebuje internetu” i pytanie co 10 s.
+- **Dźwięk** (`pulse.c`): aplikacja, której warstwa ma serwer PulseAudio, dostaje go na karcie strefy; gdy wyjście karty nie
+  wystartuje — ciche zastępcze, bo program bez żadnego wyjścia się wywraca.
+- **Szybka grafika** (silnik `CHROMIUM`): gdy okno się nie pokaże, program startuje drugi raz bez niej („grafika bez”).
+- **Rozmowy** (`rozmowy.c`, zgoda `ROZMOWY`): karta `k1udp` (TUN), której datagramy przekaźnik oddaje VMM-owi; TCP obok
+  przekaźnika kończy się odmową.
+- **Discord**: warstwa ma tylko biblioteki (`strefy/discord.txt`). Paczka to program uruchamiający i instalator, który sam
+  pobiera aplikację (ok. 100 MB) z `updates.discord.com` do domu sesji. Pasek 32 px jest ukryty.
+- **Aplikacja próbna** (tylko testy): `testy/strefa/okno_probne.c` w warstwie — małe okno na Waylandzie, które reaguje na
+  kliknięcie i zamyka się na prośbę kompozytora.
+
+Dodanie aplikacji krok po kroku: `AGENTS.md`, rozdział 6. Co się dzieje po stronie K1: [`sklep.md`](sklep.md).
+
+## Kompozytor
+Wayland bez libwayland: tabela interfejsów `K1_INTERFEJSY` (`kompozytor.h`), a każda wiadomość jest sprawdzana według sygnatury.
+Klient, który złamie protokół, jest rozłączany z numerem reguły (`K1_REGULY`, numery się nie zmieniają) — VMM zapisuje go
+w logu, więc wiadomo, czego dotyczył błąd.
+
+| Moduł | Co robi |
+|---|---|
+| `protokol.c`, `interfejsy.c` | przewód Waylanda, tabela interfejsów, małe interfejsy (`wl_display`, `wl_registry`, `wl_output`) |
+| `powierzchnia.c`, `zawartosc.c`, `bufory.c` | powierzchnie i podpowierzchnie; co staje się z zatwierdzonym buforem; `wl_shm` |
+| `dmabuf.c`, `bezposredni.c` | bufory karty (linux-dmabuf v4); bufor na cały wyświetlacz pokazany wprost, bez rysowania sceny |
+| `xdg.c`, `dekoracje.c` | okna: pierwsze na cały wyświetlacz, dialogi na środku i nigdy poza górną krawędzią, menu z pozycjonerem, ukryty pasek aplikacji (`K1_UKRYJ_PASEK`); ramkę rysuje K1 (`zxdg_decoration_manager_v1` — zawsze po stronie serwera) |
+| `scena.c`, `drm.c`, `pomiar.c` | rysowanie tylko zmienionej części, wyświetlacz gościa (`gosc/kms.c`), pomiar drogi obrazu |
+| `wejscie.c`, `palce.c` | klawiatura, mysz, kółko; gest palców na touchpadzie kończy się `axis_stop` |
+| `dane.c`, `przeciaganie.c`, `schowek.c` | pliki upuszczone z K1, przeciąganie w strefie (karty, odnośniki), schowek |
+| `otworz.c`, `wpis.c` | „Otwórz w…”: adres pliku z „Z K1” wpisany w nową kartę |
+
+Zasady, których pilnuje:
+- **„Klatka gotowa” także po zatwierdzeniu bez zmian** — inaczej GTK przestaje rysować. Gdy okna nie widać, wywołania ramek
+  czekają, a po pokazaniu kompozytor rysuje cały obraz od razu.
+- **Jeden ząbek kółka = jedna ramka `wl_pointer`** (do 16), każda z późniejszym czasem: GTK robi z jednej ramki jeden krok,
+  a Firefox pomija kółko z czasem poprzedniego.
+- **Rola powierzchni jest na stałe, ale wolno ją nadać drugi raz**, gdy poprzedni obiekt zniknął (podgląd karty w Firefoksie).
+- **Bufor, który był wyświetlaczem strefy, wraca do aplikacji dopiero, gdy ekran K1 pokazuje nowszy** („pokazany N”; bez
+  odpowiedzi — po 1 s). Samo przełączenie w strefie tego nie mówi.
+- **Bufor karty czytany procesorem czeka na kartę** (`VIRTGPU_WAIT`); pokazany wprost — nie, bo tempo daje ekran K1.
+- **Rozmiar i tempo wyświetlacza** przychodzą z EDID: kompozytor bierze nowy tryb po zdarzeniu jądra strefy i mówi go
+  aplikacjom (`wl_output`, `xdg_toplevel.configure`).
+
+## Agent: pliki i schowek (ADR 0052)
+Ramki `src/wspolne/k1_pliki_strefy.h` na porcie vsock 3, jedno połączenie, kredyt 64 KiB. Złamanie zasad zamyka tylko to
+połączenie; maszyna żyje. Każdy plik przechodzi za zgodą użytkownika w oknie, które rysuje K1.
+- **Ze strefy do Plików**: agent patrzy na folder pobranych i widoczne foldery domu do 3 poziomów (`foldery.c`); zgłasza plik po
+  zmianie nazwy `.part` albo po 0,7 s bez kolejnego zapisu. Pulpit pyta („Zapisz w Pobranych”), dopiero wtedy idą bajty.
+  Pochodzenie pliku zostaje zapisane („z przeglądarki · Ogólna”). Odmówiony, bo cztery inne czekają — zgłoszony znowu.
+- **Z Plików do strefy**: „Wyślij do”, „Otwórz za pomocą” albo upuszczenie na okno → kopia w folderze sesji **„Z K1”**
+  (`odbior.c`). Zmieniona wersja takiego pliku wraca z pytaniem, czy zapisać ją w oryginale.
+- **Upuszczenie na okno**: gdy wszystkie pliki są w „Z K1”, kompozytor odgrywa upuszczenie w tym samym punkcie; strona widzi je
+  jak zwykłe pliki.
+- **Schowek** (`schowek.c`): Ctrl+V — ekran daje tekst przed klawiszem, a VMM wstrzymuje klawisze (do 0,5 s), aż strefa go ma;
+  kopia w strefie — tekst do 1 MiB, najwyżej raz na 0,2 s, i ekran bierze go tylko po geście w oknie. Strefa nie ma schowka,
+  który strona mogłaby odczytać później.
+
+## Filmy kartą: sterownik VA (`gosc/va/`, ADR 0063)
+Tylko karty Intela; na Radeonie filmy rozpakowuje sterownik radeonsi z naszej Mesy (`szybka-grafika.md`, część 6). Firefox wybiera
+sterownik po nazwie `virtio_gpu`; nasz `virtio_gpu_drv_video.so` nie mówi z żadną kartą — każdy obraz H.264 zamienia na jedną
+prośbę `k1_filmy` w pamięci wspólnej kontekstu filmów. Powierzchnia to bufor karty strefy (liniowy NV12), więc klatka nie jest
+kopiowana do przeglądarki. Bez zbioru filmów `vaInitialize` się nie udaje i film idzie procesorem. Czyste części (`h264.c`,
+`klatki.c`, `sprawdz.c`) sprawdzają `test_va_strefy` i `fuzz_va_strefy`.
+
+## Gość próbny (obraz testowy)
+Strefa próbna rysuje wzór na wyświetlaczu, reaguje na klawisze i kliknięcia, liczy uruchomienia na dysku. Tryb podaje program
+testowy (`URUCHOM_STREFE` b → `k1.tryb=N`; `enum` w `gosc.h`):
+
+| Tryby | Co robi gość | Skrypt |
+|---|---|---|
+| 0, 5, 10, 11 | zwykły gość; dysk; balon prowadzony przez nadzorcę; okno jak u przeglądarki | `test-strefa.sh` |
+| 1–4, 6–8 | złośliwy: deskryptor poza pamięcią, pętla, odczyt 8 MiB, zapis do obrazu; balon — strona poza pamięcią, blok pół strony, za długa lista | `test-strefa.sh` |
+| 9 | pamięć: oddaje, bierze balon, nagły skok | `test-strefa.sh` |
+| 12 | strefa pobierania z serwerem testowym | testy aktualizacji i Sklepu |
+| 13–15 | most: połączenia, DNS, UDP, serwer bez odpowiedzi; złośliwy dla vsock | `test-most.sh` |
+| 16, 17 | szybka grafika z silnikiem testowym — uczciwa i złośliwa | `test-strefa.sh` |
+| 18–20 | pliki: pobranie, złośliwe pobranie, odbiór i zmiany | `test-pobrane.sh` |
+| 21, 22, 25, 26 | dźwięk: ton, złośliwy; mikrofon i jego brak | `test-dzwiek.sh` |
+| 23, 24 | filmy kartą — uczciwie i złośliwie | `test-strefa.sh` |
+| 27, 28 | aplikacja próbna ze Sklepu; program aplikacji z serwerem testowym | `test-sklep.sh`, `test-discord.sh` |
+
+W trybach złośliwych gość steruje urządzeniem sam, przez `/dev/mem`, z pominięciem swojego jądra.
+
+## Testy
+| Test | Co sprawdza |
+|---|---|
+| `test_rozpakuj`, `fuzz_rozpakuj` | paczka producenta: `..`, dowiązania, urządzenia, zła suma, ucięta, powtórzenia — nic nie zostaje zapisane |
+| `test_agent_foldery`, `test_palce` | co agent zgłasza i kiedy; gest palców |
+| `test_va_strefy`, `fuzz_va_strefy` | sterownik filmów przeciw udawanemu K1 |
+| `test_aplikacje_sklepu.sh` | nowy wiersz aplikacji: budowa i komplet |
+| stanowisko (`scripts/stanowisko.sh`, `testy/stanowisko/`) | prawdziwy Firefox, Electron i Discord w kompozytorze strefy na hoście — ręcznie (`docs/TESTY.md`) |

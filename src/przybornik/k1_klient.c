@@ -136,6 +136,10 @@ int k1_odbierz_fd(struct k1_klient *k, struct k1_powierzchnia **pow, int n, stru
             if ((int)m->obiekt > k->n_trybow)
                 k->n_trybow = (int)m->obiekt;
         }
+        if (m->typ == K1_KOM_ODSWIEZANIE) { /* one by one, the first starts the list again */
+            k->odswiezania[m->obiekt - 1] = m->a;
+            k->n_odswiezan = (int)m->obiekt;
+        }
         return 1;
     }
 }

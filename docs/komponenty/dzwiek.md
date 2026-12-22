@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE (0.12.0 krok 1: usługa, kanał klientów, okienko „Dźwięk” w gui); PRZETESTOWANE na hoście (`test_dzwiek`, `fuzz_dzwiek`, `test_uevent`, `test_komunikat`), w systemie w QEMU bez karty (`t_dzwiek`: klatka, „brak karty”, wrogi klient, restart) i w QEMU z kartą Intel HD Audio (`scripts/test-dzwiek.sh`: dźwięk zapisany do pliku WAV). Prawdziwy głośnik X230 i IdeaPada — sprawdza właściciel. Krok 3 (dźwięk stref): ZAIMPLEMENTOWANE, PRZETESTOWANE na hoście (`test_virtio_dzwiek`, `fuzz_virtio_dzwiek`, `test_dzwiek`) i w `test-dzwiek.sh` (strefa próbna gra ton, głośnik na pasku, wyciszenie sesji, złośliwy gość); Firefox w strefie (ALSA) — stanowisko i właściciel na sprzęcie. Krok 2: słuchawki (gniazdo z kontrolek karty — ZAIMPLEMENTOWANE, test na hoście nazw gniazd; QEMU gniazda nie udaje: sprawdza właściciel), osobna głośność głośników i słuchawek, klient Ustawienia — PRZETESTOWANE w `test-dzwiek.sh` (klawisze, Ustawienia → Dźwięk, pamięć głośności po nowym pulpicie); dźwięk ze stref — krok 3; **0.12.3 krok 1** (ADR 0055, tor wysokiej jakości): ZAIMPLEMENTOWANE, PRZETESTOWANE na hoście (`test_dzw_tor` — pomiary, ogranicznik, dither, formaty karty; `test_virtio_dzwiek`, `fuzz_dzwiek`, `fuzz_virtio_dzwiek`), w systemie (`t_dzwiek`: pierścień F32) i w `test-dzwiek.sh` (karta QEMU — 16 bitów, przezroczystość próby, ton strefy w S32); 24 bity i odsłuch — właściciel na X230 i IdeaPadzie; **0.12.3 krok 2** (korektor): ZAIMPLEMENTOWANE, PRZETESTOWANE (`test_korektor`, `fuzz_korektor`, `t_dzwiek`, `test-dzwiek.sh`); **krok 3** (Kons Spatial Audio — silnik i gotowe sceny): ZAIMPLEMENTOWANE, PRZETESTOWANE na hoście (`test_przestrzen` — zwrotnice, model głowy, głośniki, poziom, przejścia; `fuzz_przestrzen`, `test_dzwiek`), w systemie (`t_dzwiek`) i w `test-dzwiek.sh` (głośniki: pasma z lewej w pliku WAV); słuchawki i odsłuch („z tyłu”, „szerzej”) — właściciel na sprzęcie; **krok 4** (scena do przeciągania, „Własna”, „Posłuchaj”): ZAIMPLEMENTOWANE, PRZETESTOWANE (`test_przestrzen`, `test_dzwiek`, `t_dzwiek`, `test-dzwiek.sh`, `test-wzorce.sh`); **0.13.5 krok 1** (mikrofon, ADR 0065): ZAIMPLEMENTOWANE, PRZETESTOWANE na hoście (`test_mikrofon`, `fuzz_mikrofon`, `test_dzwiek`), w systemie bez karty (`t_mikrofon`: kto może słuchać — testy negatywne) i w QEMU z drugim kodekiem z wejściem (`test-dzwiek.sh`: ton testowy, pasek poziomu Ustawień, znak na pasku, wyciszenie, cisza przy ekranie zabezpieczeń); prawdziwy mikrofon (wbudowany, w słuchawkach) — właściciel na X230 i IdeaPadzie; **krok 2** (mikrofon w przeglądarce): ZAIMPLEMENTOWANE, PRZETESTOWANE na hoście (`test_virtio_dzwiek`, `fuzz_virtio_dzwiek`, `test_mikrofon`, `test_sesje`) i w `test-dzwiek.sh` (strefa próbna z mikrofonem słyszy ton, znak na pasku okna, wyciszenie sesji; NEGATYWNY: bez przełącznika karta gościa bez wejścia); Firefox w strefie (getUserMedia przez ALSA) — właściciel na sprzęcie, rozmowy WebRTC — 0.14.0 |
-| **Pliki** | `src/dzwiek/main.c` (pętla, nadzorca, karta, okres), `klienci.c` (0.13.5: kanały klientów, ich komunikaty i strumienie, głośność, mieszanie — wydzielone z `main.c`), `karta.c` (węzeł odtwarzania: ALSA bez alsa-lib), `kontrolki.c` (wyjścia i — od 0.13.5 — nagrywanie kodeka na 0 dB, gniazda słuchawek i mikrofonu, nazwa karty do logu), `nagrywanie.c` + `mikrofon.c` (0.13.5: węzeł nagrywania, słuchacze mikrofonu), `dzwiek.h`; `src/wspolne/k1_mikrofon.{h,c}` (0.13.5: tor mikrofonu — czysty); `src/wspolne/k1_dzwiek.{h,c}` (formaty pierścienia `K1_DZW_FORMATY`, tabela klientów `K1_DZW_KLIENCI`, liczenie pierścienia, próba), `k1_dzw_tor.{h,c}` (0.12.3: tor dźwięku — mieszanie, głośność, ogranicznik, dither, format karty), `k1_korektor.{h,c}` (krok 2: korektor), `k1_przestrzen.{h,c}` + `k1_prz_licz.c` (krok 3: Kons Spatial Audio) + `k1_prz_proba.c` (krok 4: „Posłuchaj”), `k1_kom_dzwiek.c` (komunikaty); `src/dzwiek/korektor.c`, `przestrzen.c` (korektor i scena w usłudze); `src/nadzorca/dzwiek.c` (karta z sysfs i zdarzeń jądra, kanały klientów), `profile.c` (`KLATKA_DZWIEK`); `src/gui/dzwiek.c` (ikona na pasku, okienko „Dźwięk”, próba); `jadro/k1.config` (sekcja „0.12.0 Dźwięk”) |
-| **Decyzje** | ADR 0065 (0.13.5: mikrofon — D1 = A, D2 = A, D3 = A, T1–T6); ADR 0054 (plan 0.12.0: T1–T4, T7, T8; właściciel: D1 = A, D2 = B, D3 = A; krok 2: D4 = A, D5 = A; krok 3: D6 = A, T5, T6 = A); ADR 0055 (plan 0.12.3 krok 1: T1–T5, T8 — tor wysokiej jakości; krok 2: D1 = A, D2 = A, T6 — korektor; krok 3: D3 = A, D5 = cała lista, D7 = A, T7 — Kons Spatial Audio; krok 4: D4 = A, D6 = A — scena do przeciągania) |
+| **Pliki** | `src/dzwiek/main.c` (pętla, nadzorca, karta, okres), `klienci.c` (0.13.5: kanały klientów, ich komunikaty i strumienie, głośność, mieszanie — wydzielone z `main.c`), `karta.c` (węzeł odtwarzania: ALSA bez alsa-lib), `kontrolki.c` (wyjścia i — od 0.13.5 — nagrywanie kodeka na 0 dB, gniazda słuchawek i mikrofonu, nazwa karty do logu), `nagrywanie.c` + `mikrofon.c` (0.13.5: węzeł nagrywania, słuchacze mikrofonu), `dzwiek.h`; `src/wspolne/k1_mikrofon.{h,c}` (0.13.5: tor mikrofonu — czysty); `src/wspolne/k1_dzwiek.{h,c}` (formaty pierścienia `K1_DZW_FORMATY`, tabela klientów `K1_DZW_KLIENCI`, liczenie pierścienia, próba), `k1_dzw_tor.{h,c}` (0.12.3: tor dźwięku — mieszanie, głośność, ogranicznik, dither, format karty), `k1_korektor.{h,c}` (krok 2: korektor), `k1_przestrzen.{h,c}` + `k1_prz_licz.c` (krok 3: Kons Spatial Audio) + `k1_prz_proba.c` (krok 4: „Posłuchaj”), `k1_kom_dzwiek.c` (komunikaty); `src/dzwiek/korektor.c`, `przestrzen.c` (korektor i scena w usłudze); `src/nadzorca/dzwiek_karta.c` (karta: kiedy gotowa, jej węzły, sen kodeka), `dzwiek.c` (kanały klientów), `karta_ratunek.c` (karta, która milczy), `profile.c` (`KLATKA_DZWIEK`); `src/gui/dzwiek.c` (ikona na pasku, okienko „Dźwięk”, próba); `jadro/k1.config` (sekcja „0.12.0 Dźwięk”) |
+| **Decyzje** | ADR 0098 (0.26.0: karta brana gotowa, sen kodeka sprawdzany, ratunek karty); ADR 0065 (0.13.5: mikrofon — D1 = A, D2 = A, D3 = A, T1–T6); ADR 0054 (plan 0.12.0: T1–T4, T7, T8; właściciel: D1 = A, D2 = B, D3 = A; krok 2: D4 = A, D5 = A; krok 3: D6 = A, T5, T6 = A); ADR 0055 (plan 0.12.3 krok 1: T1–T5, T8 — tor wysokiej jakości; krok 2: D1 = A, D2 = A, T6 — korektor; krok 3: D3 = A, D5 = cała lista, D7 = A, T7 — Kons Spatial Audio; krok 4: D4 = A, D6 = A — scena do przeciągania) |
 
 ## Cel
 Laptop gra dźwięk K1 i (od kroku 3) przeglądarki, a kartę dźwiękową — jak obraz — ma tylko jeden mały proces w klatce.
@@ -34,18 +34,33 @@ ADR 0054 pkt 1); swoje kopie zamyka od razu. Bez `open`, `socket`, `memfd_create
 
 ## Przebieg
 1. **Start** (przy starcie systemu, ponownie po awarii): usługa czeka na kartę; stan „szukam” (`K1_DZW_KARTA_SZUKA`).
-2. **Karta** (nadzorca `dzwiek.c`): urządzenie odtwarzania z sysfs `class/sound` — od 0.14.8 krok 3 (ADR 0077)
-   analogowe (HD Audio numeruje je 0; HDMI 3, 7, 8, 9) z najniższej karty, bo na laptopach AMD wyjścia HDMI kart
-   graficznych to osobne karty dźwiękowe z niższymi numerami; gdy 5 s od startu systemu żadnej karty z urządzeniem 0 nie
-   ma — jakiekolwiek (najniższa karta, potem urządzenie; czysta reguła `k1_karta_dzwieku`, test `test_karty`). Szukana co 2 s i od razu po zdarzeniu jądra „sound”. Od 0.20.17 (#17) szukanie trwa też po wysłaniu karty: gdy później (np. po kilkunastu sekundach, jak kodek ALC289 w Zephyrusie G14) zgłosi się karta z wyjściem analogowym, a usługa dostała tylko kartę HDMI — albo karta, która tylko nagrywa — nadzorca uruchamia usługę dźwięku od nowa (log „karta N … pojawiła się później”, bez liczenia jako awaria) i daje jej lepszą kartę. Węzeł odtwarzania (`O_NONBLOCK`) → `DZWIEK_KARTA`
-   ODTWARZANIE, kontrolki → `DZWIEK_KARTA` KONTROLKI — kontrolki dopiero wtedy, gdy węzeł odtwarzania tej karty się
-   otwiera (usługa bierze tylko pierwsze kontrolki, więc karta wybrana później nie gra z kontrolkami innej). Kanał klienta,
-   którego nadzorca nie zdołał wysłać, idzie znowu w następnym obiegu pętli. Usługa pyta węzeł o nazwę (log: „karta 0, urządzenie 0: odtwarzanie
-   „ALC269VC Analog””) i włącza wyjścia kodeka (`kontrolki.c`: przełączniki „… Playback Switch” i głośność „… Playback
-   Volume” wyjść o nazwach z parsera HDA — na 0 dB ze skali dB karty, bez niej na największą; nazwy w logu). 5 s po starcie
-   bez karty: `DZWIEK_BEZ_KARTY` → stan „brak karty” (log nadzorcy: „brak karty dźwiękowej (w jądrze: kart N, węzłów
-   odtwarzania M)”; raport na pendrive wypisuje w dziale „Dźwięk” karty, węzły PCM i kodeki). Karta znaleziona później
-   dalej trafia do usługi.
+2. **Karta** (nadzorca `dzwiek_karta.c`, ADR 0098):
+   - **Gotowa** jest karta, która ma kontrolki (`controlC<k>`; `k1_dzwiek_gotowe`). Jądro włącza każdy kodek wyciszony,
+     a kontrolki dodaje jako ostatni węzeł karty — jej węzeł odtwarzania chwilę wcześniej już się otwiera, ale nikt nie
+     mógłby włączyć wyjść. Usługa dostaje kontrolki i węzeł odtwarzania (`O_NONBLOCK`) razem albo nic; nieudane otwarcie
+     idzie do ponowienia.
+   - **Która:** wyjście analogowe (HD Audio numeruje je 0; HDMI 3, 7, 8, 9) z najniższej gotowej karty, bo na laptopach
+     AMD wyjścia HDMI kart graficznych to osobne karty z niższymi numerami (`k1_karta_dzwieku`, test `test_karty`).
+     Samo wyjście monitora — dopiero gdy minęło 5 s od startu systemu i żadna karta komputera nie jest już w drodze.
+     W tej samej chwili bez żadnej karty: `DZWIEK_BEZ_KARTY` → stan „brak karty” (log nadzorcy: „brak karty dźwiękowej
+     (w jądrze: kart N, gotowych M, węzłów odtwarzania W)”; raport na pendrive wypisuje karty, węzły i kodeki).
+   - **Węzły otwiera proces potomny** nadzorcy (`dziecko.c`), jeden naraz: otwarcie budzi kodek (ok. 0,1–0,2 s, zepsuty
+     potrafi trzymać je minutami), a nadzorca ma w tym czasie obsługiwać resztę systemu.
+   - **Karta, która milczy** (kontroler jest, kodek nie odpowiedział): ratunek jak dla karty sieciowej
+     (`karta_ratunek.c`, `siec.md`) — 10 s po starcie sterownik uruchamia kartę od nowa, potem karta schodzi z magistrali
+     i wraca; po każdym kroku 6 s czekania. Liczy się kontroler komputera, nie karty graficznej; na laptopie — każdy bez
+     wyjścia analogowego, na komputerze bez baterii — tylko taki, który nie gra wcale.
+   - **Inna karta później:** karta, która zniknęła i wróciła (węzeł kontrolek jest nowy), głośniki po starcie z samym
+     wyjściem monitora, karta, która tylko nagrywa, po karcie kodeka → usługa startuje od nowa i dostaje wszystko jeszcze
+     raz (log „karta N … — usługa dźwięku od nowa”; nie liczy się jako awaria). Szukanie: od razu po zdarzeniu jądra
+     „sound”, a bez niego co 0,5 s przed pierwszą kartą i co 2 s później.
+
+   Usługa pyta węzeł o nazwę (log: „karta 0, urządzenie 0: odtwarzanie „ALC269VC Analog””) i włącza wyjścia kodeka
+   (`kontrolki.c`: przełączniki „… Playback Switch” i głośność „… Playback Volume” wyjść o nazwach z parsera HDA — na 0 dB
+   ze skali dB karty, bez niej na największą; nazwy w logu) — i jeszcze raz przy każdym obudzeniu karty, więc jeden
+   odrzucony zapis nie zostawia jej wyciszonej. Kontrolki zostają otwarte, póki karta jest; błąd na nich znaczy, że karta
+   zniknęła — usługa zamyka wtedy wszystkie jej węzły (jądro czeka na to z odłączeniem sterownika), a strumienie grają bez
+   niej (log „karta zniknęła z systemu”).
 3. **Klienci** — tabela `K1_DZW_KLIENCI` (`k1_dzwiek.h`): gui (sterujący), program testowy (sterujący; tylko obraz
    testowy, `TEST_DZWIEK`), od kroku 2 Ustawienia (sterujący; kanał w `DZWIEK_KANAL` na ich fd 4 — sekcja „Dźwięk”)
    i od kroku 3 **strefa** (VMM strefy z oknem — nie steruje; kanał w `DZWIEK_KANAL` na fd 7 VMM-a, `DZWIEK_KLIENT` c = numer
@@ -75,49 +90,53 @@ ADR 0054 pkt 1); swoje kopie zamyka od razu. Bez `open`, `socket`, `memfd_create
 6. **Cisza (T8):** bez strumieni karta gra ciszę jeszcze 5 s, potem DROP + HW_FREE (log: „cisza: karta uśpiona”, liczba
    przerw, okresów z ogranicznikiem i złych próbek). Od 0.18.1 potem **uśpienie kodeka** (niżej, `kodek.c`).
 7. **Słuchawki (krok 2):** wśród kontrolek karty usługa szuka gniazd słuchawek (`k1_dzw_gniazdo_sluchawek`: kontrolka karty
-   typu tak/nie, „Headphone Jack”, „Front Headphone Jack”…, nigdy mikrofonu); są — trzyma kontrolki otwarte, prosi jądro
-   o ich zdarzenia (SUBSCRIBE_EVENTS) i po każdym czyta gniazda od nowa. Coś w gnieździe — **wyjście „Słuchawki”**, puste —
+   typu tak/nie, „Headphone Jack”, „Front Headphone Jack”…, nigdy mikrofonu) i prosi jądro o ich zdarzenia (SUBSCRIBE_EVENTS) i po każdym czyta gniazda od nowa. Coś w gnieździe — **wyjście „Słuchawki”**, puste —
    „Głośniki” (log: „wyjście: Słuchawki”). Głośniki wycisza samo jądro (automatyczne wyciszanie ogólnego parsera HDA),
    usługa tylko mówi, co gra, i bierze głośność tego wyjścia: każde wyjście ma własną głośność i wyciszenie
    (`DZWIEK_GLOSNOSC` z `c` = wyjście; zapamiętuje je gui — D5). Bez gniazda (QEMU) — zawsze głośniki.
+   Stan gniazda jest tyle wart, co rozmowa jądra z kodekiem: na laptopach Intela od Haswella kodek HDMI (na tym samym
+   łączu co analogowy) działa tylko ze sterownikiem `SND_HDA_CODEC_HDMI_INTEL`, który prosi i915 o zasilanie. Bez niego
+   rozmowa się rwie, kontroler czyta same jedynki, „słuchawki” są zawsze w gnieździe i głośniki milczą (#127).
 
 **Uśpienie kodeka (0.18.1, `kodek.c`):** gdy nic nie gra i nikt nie słucha mikrofonu, usługa **zamyka węzły PCM** karty
 (odtwarzanie i nagrywanie; kontrolki zostają otwarte — zdarzenia gniazd). Bez otwartego węzła PCM jądro usypia kodek HDA
 po 1 s (`SND_HDA_POWER_SAVE_DEFAULT=1`, `PM` jest od 0.14.8), a przy obudzeniu **ustawia go od nowa** — z tym, co jest
 wtedy w gniazdach, jak każdy Linux z serwerem dźwięku. Log: „karta zamknięta (cisza): kodek może zasnąć”.
 - Nowy strumień albo słuchacz mikrofonu przy zamkniętych węzłach: strumień jest przyjęty i czeka, usługa prosi nadzorcę
-  o węzły (`DZWIEK_OBUDZ` na fd 3 — kanał dźwięku jest od 0.18.1 dwukierunkowy; ponownie po 2 s bez odpowiedzi; log
-  „budzę kartę”, „karta obudzona”), a gdy przyjdą — karta gra, mikrofon nagrywa.
-- **Zmiana w gnieździe** (słuchawki, mikrofon) przy otwartych węzłach: usługa je zamyka („karta zamknięta (gniazdo)”) i prosi
-  o nie znowu po 1,5 s, jeśli ktoś dalej gra albo słucha — kodek zdąży zasnąć, a jądro ustawi go dla nowego wyjścia
-  (dźwięk ma wtedy ok. 1,5 s przerwy). Przy zamkniętych węzłach kodek budzi samo zdarzenie gniazda.
+  o węzły (`DZWIEK_OBUDZ` na fd 3; ponownie po 2 s bez odpowiedzi; log „budzę kartę”, „karta obudzona”), a gdy przyjdą —
+  karta gra, mikrofon nagrywa.
+- **„Dopiero gdy kodek zasnął” (ADR 0098):** tam, gdzie kodek naprawdę musi się ustawić od nowa — pierwszy dźwięk po starcie,
+  zmiana w gnieździe, awaria karty — prośba ma a = 1. Nadzorca czyta stan kodeków karty z sysfs
+  (`bus/hdaudio/devices/hdaudioC<k>D<n>/power/runtime_status`) co 50 ms i daje węzły, gdy każdy śpi (kodek, którego jądro nie
+  usypia, nie liczy się), najpóźniej po 3 s (log „kodek karty N nie zasnął”). Jądro usypia kodek 1–1,3 s po zamknięciu węzłów.
+- **Zmiana w gnieździe** (słuchawki, mikrofon) przy otwartych węzłach: usługa je zamyka („karta zamknięta (gniazdo)”) i jeśli
+  ktoś dalej gra albo słucha, prosi o nie znowu z a = 1 (dźwięk ma wtedy ok. 1,5 s przerwy). Gniazdo, które miga (zmiana
+  szybciej niż co 2 s), nie zamyka ich za każdym razem — dopiero gdy przez 2 s jest spokój. Przy zamkniętych węzłach kodek
+  budzi samo zdarzenie gniazda.
 - **Dlaczego (Zephyrus G14 2022, ALC289):** sterownik Realteka (`sound/hda/codecs/realtek/alc269.c`, `alc225_init`) włącza
   tor słuchawek (zasilanie, „3k pull low”) tylko przy ustawianiu kodeka i tylko, gdy słuchawki są wtedy w gnieździe. Do
   0.18.0 węzły były otwarte zawsze, a kodek nie zasypiał wcale (`SND_HDA_POWER_SAVE_DEFAULT=0`) — ustawiał się raz, przy
   starcie: głośniki milczały, słuchawki wpięte później nie grały, a wszystko działało tylko po starcie ze słuchawkami.
   Potwierdzenie na sprzęcie — właściciel (`DO_ZROBIENIA.txt`).
-- **Pierwszy sen kodeka:** pierwsze zamknięcie węzłów po tym, jak usługa dostała kartę, jest pełnym snem — usługa nie prosi
-  o węzły wcześniej niż po 1,5 s, a strumień, który już czeka, gdy węzły przychodzą pierwszy raz, najpierw je zamyka
+- **Pierwszy sen kodeka:** pierwsze obudzenie po tym, jak usługa dostała kartę, idzie po prawdziwym śnie (a = 1), a strumień, który już czeka, gdy węzły przychodzą pierwszy raz, najpierw je zamyka
   („karta zamknięta (pierwszy sen kodeka)”). Dźwięk otwarty tuż po starcie (np. dźwięk pulpitu) budził inaczej kodek,
   zanim ten choć raz zasnął, i ALC289 Zephyrusa zostawał z wyłączonymi głośnikami do następnego startu.
 - Energia: kodek śpi w ciszy (wcześniej — „Później”, po pomiarze; pomiar na baterii dalej w „Później”).
 - **Strażnik karty (0.24.2, `kodek.c`; Zephyrus G14: „czasem nie wystartuje z systemem dźwięk”, film z YouTube raz stanął):**
   gdy karta odrzuci zapis albo parametry, albo przez 2 s nie weźmie żadnego okresu, choć gra strumień (zawieszone DMA —
-  bez błędu i bez `POLLOUT`), usługa zamyka węzły i po 1,5 s prosi o nie od nowa (log „karta zamknięta (zapis | parametry |
+  bez błędu i bez `POLLOUT`), usługa zamyka węzły i prosi o nie od nowa, gdy kodek zaśnie (log „karta zamknięta (zapis | parametry |
   karta stoi)”); strumienie czekają. Do 0.24.1 jeden taki błąd znaczył brak dźwięku aż do ponownego startu, a strumień
   klienta stał: gość strefy nie dostawał z powrotem transferów i jego film czekał na dźwięk. Trzy razy w minucie albo
   strumień, który 6 s czeka na węzły — karta „przestała grać” (`K1_DZW_KARTA_BLAD`, log „karta przestała grać (…)”):
   strumienie się kończą (klienci grają według własnego zegara — strefa dalej odtwarza film), a usługa prosi o węzły co 15 s;
-  gdy przyjdą, karta znowu „jest” i każdy klient dostaje `DZWIEK_STAN` (strefa otwiera strumień od nowa). Nadzorca, któremu
-  karta nie wróciła na prośbę usługi, szuka urządzenia odtwarzania jeszcze raz; jest inne (jądro ustawiło kartę od nowa pod
-  innym numerem) — usługa startuje od nowa z nim (log „odtwarzanie jest teraz na karcie N”).
+  gdy przyjdą, karta znowu „jest” i każdy klient dostaje `DZWIEK_STAN` (strefa otwiera strumień od nowa).
 
 ## Mikrofon (0.13.5 krok 1, ADR 0065; D2: A, D3: A)
 Nagrywa ta sama usługa (jeden właściciel karty). Nadzorca daje jej z kartą jej pierwszy węzeł nagrywania (`DZWIEK_KARTA`
 NAGRYWANIE, `O_RDONLY`); od 0.20.17 (#15) najpierw węzeł karty, która tylko nagrywa — wbudowany mikrofon cyfrowy na
 koprocesorze dźwięku AMD (karta „acp6x”, laptopy z Ryzenem 6000, np. Zephyrus G14 2022; reguła `k1_mikrofon_dzwieku`),
 bo kodek HDA takich laptopów ma tylko gniazdo słuchawek; gdy ta karta zgłosi się później niż kodek, usługa startuje od
-nowa (`pozniejsza_karta` w nadzorcy, nie liczy się jako awaria). Karta bez węzła nagrywania — „brak mikrofonu” (źródło
+nowa (nie liczy się jako awaria). Karta bez węzła nagrywania — „brak mikrofonu” (źródło
 BRAK w stanie). **Karta nagrywa tylko, gdy ktoś słucha**
 (`nagrywanie.c`): HW_PARAMS (48 kHz; S32_LE, inaczej S16_LE; stereo, inaczej mono), SW_PARAMS (start przy pierwszym
 odczycie), PREPARE i jeden odczyt, który ją uruchamia; potem okres po każdym `POLLIN` (`READI_FRAMES`); przepełnienie
@@ -168,7 +187,7 @@ próbka w próbkę. Usługa (`src/dzwiek/korektor.c`): pasma od klienta sterują
 polu, wszystkim klientom sterującym `DZWIEK_KOREKTOR_STAN` (nowemu — obu wyjść); w logu nazwa ustawienia („korektor
 (Głośniki): Więcej basu”), najwyżej dwa razy na sekundę (przeciągany suwak wysyła wiele zmian), raz na minutę gry koszt
 („korektor: średnio N µs na okres (P % jednego rdzenia)” — T6: cel < 5 % rdzenia X230). Pamięta je gui (rekord „K1G2”,
-`gui.md`) i daje każdej nowej usłudze; zmienia je Ustawienia → Dźwięk → Korektor (`aplikacje.md`), a okienko „Dźwięk”
+`gui.md`) i daje każdej nowej usłudze; zmienia je Ustawienia → Dźwięk → Korektor (`ustawienia.md`), a okienko „Dźwięk”
 pokazuje nazwę ustawienia wyjścia, które gra (wiersz „Korektor”, D1: A).
 
 ## Kons Spatial Audio (0.12.3 krok 3, ADR 0055 pkt 14–19; D3: A, D5: cała lista, D7: A)
@@ -196,7 +215,7 @@ włączenie) przechodzi przez jeden okres płynnie. Liczenie czyste (`k1_przestr
 usługa (`src/dzwiek/przestrzen.c`): scena od klienta sterującego (`DZWIEK_SCENA`) sprawdzona pole po polu, wszystkim klientom
 sterującym `DZWIEK_SCENA_STAN` (nowemu — obu wyjść); w logu nazwa sceny („scena (Słuchawki): Kino”, „Własna”, „Wyłączony”)
 najwyżej dwa razy na sekundę, raz na minutę gry koszt („scena: średnio N µs na okres (P % jednego rdzenia)”). Pamięta je gui
-(rekord „K1G3”, `gui.md`) i daje każdej nowej usłudze; zmienia je Ustawienia → Dźwięk → Kons Spatial Audio (`aplikacje.md`);
+(rekord „K1G3”, `gui.md`) i daje każdej nowej usłudze; zmienia je Ustawienia → Dźwięk → Kons Spatial Audio (`ustawienia.md`);
 od kroku 4 (pkt 20 ADR 0055; D4: A, D6: A) scenę przeciąga się w Ustawieniach (widok z góry), przełącznik jest też
 w okienku „Dźwięk”. Krok 4: każde wyjście ma też **„Własną”** — miejsca ostatniej sceny ustawionej ręką: klient sterujący
 daje ją `DZWIEK_SCENA` z a = wyjście + `K1_DZW_SCENA_WLASNA`, usługa ją trzyma (nie gra, nie loguje — zmienia się przy
@@ -210,7 +229,7 @@ Typy i pola: `k1_komunikat.h` (sekcja „0.12.0 step 1”), sprawdzanie: `k1_kom
 | `DZWIEK_KARTA` | nadzorca → usługa (+ fd) | a = węzeł (ODTWARZANIE / KONTROLKI / — 0.13.5 — NAGRYWANIE), b = karta 0…31, c = urządzenie 0…31 (kontrolki: 0) |
 | `DZWIEK_KLIENT` | nadzorca → usługa (+ fd) | a = wiersz `K1_DZW_KLIENCI`, b = UID klienta, c = strefa (tylko klient `STREFA`, krok 3), d = 1 może słuchać mikrofonu (0.13.5 krok 2: tylko `STREFA` z przełącznikiem „Mikrofon”) |
 | `DZWIEK_BEZ_KARTY` | nadzorca → usługa | wszystko 0 |
-| `DZWIEK_OBUDZ` (0.18.1) | usługa → nadzorca | wszystko 0: usługa zamknęła węzły PCM (uśpienie kodeka) i potrzebuje ich znowu — nadzorca wysyła jeszcze raz `DZWIEK_KARTA` ODTWARZANIE i NAGRYWANIE tej samej karty (nigdy kontrolek); inny komunikat — odrzucony, log „odrzucono prośbę usługi” |
+| `DZWIEK_OBUDZ` | usługa → nadzorca | a = 0 od razu / 1 dopiero gdy kodek zasnął, reszta 0: usługa zamknęła węzły PCM (uśpienie kodeka) i potrzebuje ich znowu — nadzorca wysyła jeszcze raz `DZWIEK_KARTA` ODTWARZANIE i NAGRYWANIE tej samej karty (nigdy kontrolek); inny komunikat — odrzucony, log „odrzucono prośbę usługi” |
 | `DZWIEK_OTWORZ` | klient → usługa (+ fd pierścienia) | a = format pierścienia `K1_DZW_FORMAT_*` (0.12.3: 0 S16, 1 F32), b = `K1_DZW_KIER_GRA` / `SLUCHA` (0.13.5: mikrofon do pierścienia), reszta 0 |
 | `DZWIEK_ZAPISANO` | klient → usługa | a = nowe ramki 1…16384 |
 | `DZWIEK_ZAMKNIJ` | klient → usługa | a = 0 po odegraniu / 1 od razu, b = kierunek (0.13.5: SŁUCHA — tylko a = 1) |
@@ -250,7 +269,7 @@ Strefa pobierania (bez okna) kanału nie dostaje.
 
 ## Klawisze, pigułka, Ustawienia (krok 2)
 Klawisze głośności ekran daje tylko powłoce; gui zmienia głośność wyjścia, które gra (±5 %, wycisz), a ekran pokazuje
-pigułkę głośności (D4: A — `ekran.md`). Ustawienia → Dźwięk (`aplikacje.md`) i okienko gui to dwaj klienci sterujący
+pigułkę głośności (D4: A — `ekran.md`). Ustawienia → Dźwięk (`ustawienia.md`) i okienko gui to dwaj klienci sterujący
 z tym samym kodem (`src/przybornik/k1_dzwiek_klient.c`). Głośność po włączeniu (D5: A) — taka jak przy wyłączaniu: gui
 zapisuje ją w skarbcu (`gui.md`) i daje każdej nowej usłudze.
 

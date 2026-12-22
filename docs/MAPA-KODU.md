@@ -1,49 +1,389 @@
-# Mapa kodu — szczegóły
+# Mapa kodu — każdy moduł w jednym wierszu
 
-Każdy katalog kodu z jego plikami i rolą w systemie. Skrót (jeden wiersz na katalog) jest w `AGENTS.md` §3; tu — pełna
-lista modułów z odnośnikami do ADR. Opis każdej usługi i aplikacji: `docs/komponenty/`. Tabela opisuje stan obecny —
-przy zmianie modułu poprawia się jego wiersz (historia: CHANGELOG.md).
+Skrót (jeden wiersz na katalog) jest w `AGENTS.md` §3; tu — każdy plik `.c` z tym, co robi. Szczegóły części — cel, granica
+zaufania, uprawnienia, kanały, testy — są w jej opisie w `docs/komponenty/`. Mapa opisuje stan obecny; że żaden moduł jej nie
+umknął, sprawdza `scripts/sprawdz-czytelnosc.py`.
 
-| Kod | W obrazie | Rola |
-|---|---|---|
-| `src/initramfs/` | `/init` | montuje rdzeń (dm-verity), przełącza korzeń |
-| `src/init/` | `/rdzen/init` | PID 1 |
-| `src/nadzorca/` | `system/nadzorca` | `main.c` pętla; `uslugi.c` usługi z tabel `K1_SYSTEM`/`K1_APLIKACJE` (start, kanały, restarty); `kanaly.h` nazwy kanałów `KANAL_*`; `logi.c` logi usług; `profile.c` klatki (`KLATKA_<NAZWA>`); `skarb.c` etapy startu (też zachęta do hasła — `SESJA` b); `urzadzenia.c`, `wejscia.c` (ADR 0060: urządzenia wejścia dla `wejscie`; USB po pierwszym pulpicie czeka na „Pozwól” — `OCHRONA USB` do gui, okienko w tabeli `src/gui/ochrona.c`; co to za urządzenie — czyste `k1_urz_wejscia.c`; test `test-m5.sh`), `uevent.c`, `dyski.c`, `bateria.c`, `energia.c` (runtime PM na dozwolonych klasach PCI i dynamiczny profil EPP bateria/zasilacz przez prywatne podmontowanie sysfs; czyste `k1_energia.c`), `zasoby.c`, `instalacja.c` (dwa okna: Instalator i Ustawienia → Aktualizacje; prawa — czyste `inst_prawa.c`), `aktualizacja.c` + `aktualizacja_ust.c` (aktualizacja przez sieć, ADR 0046: kiedy sprawdzać, strefa pobierania, program zapisujący, stan dla Ustawień i gui — `docs/komponenty/aktualizacja.md`), `rozruch.c` (nieudana próba → `AB_NIEUDANA` do gui), `raport.c` (raport na pendrive — tryb ratunkowy i Ustawienia → Informacje), `ratunek.c` (ADR 0058: tryb ratunkowy — `k1_tryb=r` w grubenv nośnika startu, tylko ekran, wejscie i ekran ratunkowy `src/logowanie/ratunek.c`; licznik nieudanych startów `k1_licznik` zerowany przy pierwszym obrazie; raport → `inst_raport` → instalator `raport.c` na pendrive FAT16/FAT32; log w pamięci `logi.c`; test `scripts/test-ratunek.sh`), `tpm.c` (ADR 0057: TPM 2.0 tylko przez nadzorcę — `/dev/tpm0` na jedno polecenie; generacja K1 `K1_GENERACJA` — starsza wersja nie dostaje K1-DANE; stan magazynu z `SKARB_EPOKA` skarbca `epoka.c` — dane cofnięte → okienko gui `ochrona.c`, „To moje dane”; ramki i parser czyste `k1_tpm.c`, `test_tpm`, `fuzz_tpm`; test QEMU `scripts/test-tpm.sh` ze swtpm), `obraz_strefy.c` (ADR 0050: obraz przeglądarki z miejsca A/B tego wydania pod dm-verity, skrót z rdzenia `/rdzen/strefy/<obraz>.skrot`; loop + dm-verity wspólne z initramfs — `src/wspolne/k1_verity.c`), `efi.c`, `pendrive.c`, `dekoder.c`, `powieksz.c` (K1-DANE do końca pendrive'a), `siec*.c` (karty sieciowe, adres, stan dla ikony i Ustawień, zegar z internetu), `wifi.c`, `wifi_nl.c` (karta Wi-Fi, przełącznik radia przez `/dev/rfkill`, szukanie sieci nl80211, lista dla Ustawień), `wifi_polacz.c` (łączenie na prośbę siec: CONNECT, gniazdo EAPOL, klucze NEW_KEY, SET_STATION; kanał Ustawienia → siec `KN_SIEC`), `test.c` |
-| `src/wejscie/` | `system/wejscie` | klawiatura, mysz, kółko (evdev, EVIOCGRAB); `touchpad.c` — touchpad we własnym trybie (palce → ruch, przewijanie dwoma palcami w kierunku naturalnym D8, stuknięcia, przycisk touchpada; od 0.14.8 gładziki I2C — `tp_dlonie`: kontakty slot po slocie, dłoń `MT_TOOL_PALM` pomijana; czysty, `test_touchpad`) |
-| `src/ekran/`, `src/grafika/` | `system/ekran` | DRM/KMS, składanie okien, kursor, tapety, znak K1; `skala.c` — skala obowiązująca (ADR 0089: jedna dla ekranu, 75–150 %; `USTAWIENIE` `K1_UST_SKALA_EKRANU` tuż przed każdym `WITAJ`) i własne elementy ekranu w skali (`element_rysuj`, `element_pasy`: ramka sesji, pigułki, zarys, kursor — składanie zostaje w pikselach ekranu); `src/grafika/k1_skala.c` — skala procesu i przeliczanie pikseli interfejsu na piksele ekranu (`k1_na_ekran`, `k1_na_interfejs`), czcionki w każdej skali (`narzedzia/czcionki.c`), automat — czyste `src/wspolne/k1_skala_auto.c`; `zabezpieczenia.c` — Ctrl+Alt+Del (ADR 0061: nie dostaje go żadne okno, tylko powłoka; jej ekran zabezpieczeń `K1_POW_ZABEZPIECZENIA` nad wszystkim, reszta przyciemniona, wszystkie klawisze i kliknięcia do niego); `zalegle.c` — to, czego pełny kanał klienta nie przyjął, czeka w ekranie (RAMKA nigdy nie przepada, ruchy się scalają); `opis.c` — opis ekranu dla testów (ADR 0045: tylko rola `TEST`); `rozmiar.c` — zmiana rozmiaru i maksymalizacja okna strefy, obszar roboczy z paneli, rozmiar sesji w skarbcu (`ROZMIAR` do VMM, zamiana powierzchni `POWIERZCHNIA` e = 1 tylko w rozmiarze, o który prosił ekran; co do piksela, dół do widocznej krawędzi dolnego paska — `K1_PANEL_MARGINES`); `pelny.c` — pełny ekran okna strefy (D1: `PELNY_EKRAN` od VMM, tylko po geście użytkownika w oknie i z fokusem; okno nad panelami, pigułka i pasek K1 „Zakończ pełny ekran”; koniec: Alt+Tab, Start, inny fokus, panel powłoki); `przeciaganie.c` — przeciąganie plików między oknami (ADR 0052 T6:
-`PRZECIAGANIE` od źródła, `UPUSZCZANIE*` do celu, `PRZECIAGANIE_CEL` od pulpitu, `PRZECIAGANIE_KONIEC` do źródła, `UPUSC_STREFA`
-do VMM-a; znak nad oknem sesji rysuje ekran z tabeli `k1_przeciaganie`); `schowek.c` — schowek (D5: A: tekst do
-1 MiB tylko w pamięci, kopia tylko po geście w oknie z fokusem, strefa dostaje tekst przed Ctrl+V — VMM `schowek.c` wstrzymuje klawisze
-do `WKLEJONE`; kompozytor strefy `kompozytor/schowek.c`, agent `agent/schowek.c`; aplikacje: `apl.wklej`, `k1_apl_kopiuj`, Notatki
-`schowek.c`, pola `k1_pole_wklej`) |
-| `src/gui/` | `system/gui` | pulpit w modułach (`gui.h`): warstwa ikon, paski, menu Start, menu kontekstowe, rozmieszczenie w skarbcu (fd 6); `zabezpieczenia.c` + `haslo.c` ekran zabezpieczeń i formularz hasła (hasło K1 ustawia się i zmienia tylko tam — `SKARB_HASLO` tylko od gui; Ustawienia → Hasło to sam stan); `sesje.c` okienko „Którą sesję otworzyć?”, `pamiec.c` fokus do nadzorcy i okienko „Mało pamięci”; `wersja.c` okienko „Nowa wersja K1 nie uruchomiła się”; `przelacznik.c` przełącznik okien Alt+Tab (skrót rozpoznaje ekran — `wskaznik.c`, strefa go nie dostaje); `pasek_gorny.c` górny pasek i okienka paska (tabele `elementy`, `okienka`), `bateria.c` bateria na pasku i okienko baterii (pomiar od nadzorcy — `BATERIA_POMIAR`); Przeglądarka na pasku i pulpicie — pozycja `POZYCJA_MENU_STREFY`, klucz `ROZM_STREFA`, zapis `K1R3` |
-| `src/logowanie/` | `system/logowanie` | ekran hasła przy starcie |
-| `src/skarbiec/` | `system/skarbiec` | `magazyn.c` format i szyfrowanie, `main.c` usługa, `obiekty.c`, `haslo.c`, `dokumenty.c` + `dok_*.c` pliki, foldery, Kosz, naprawa przy starcie, granica czasu, prawa, zapis w toku kawałkami (`dok_wew.h`); limity, indeks, kompaktowanie, rezerwa, kawałki — ADR 0034; `miejsce.c` miejsce na pliki i powiększenie K1-DANE (ADR 0033); format 2 (ADR 0036): `odcinki.c`, `spis.c`, `przerwy.c` (kompaktowanie krokami między prośbami); magazyn dawnego formatu 1 tylko rozpoznany (`K1_MAG_STARY`, nietknięty); `strefy.c` dyski stref (obiekty `K1_OB_DYSK` + kawałek tylko dla właściciela-strefy, bez rezerwy plików, `SKARB_WYCZYSC`, część „Strefy”) |
-| `src/instalator/` | `system/instalator` | zapis K1 na dysk (GPT), tylko urządzenia od nadzorcy; `start.c` — wymiana plików startowych; prosi o niego okno Instalatora (instalacja) albo Ustawienia → Aktualizacje (aktualizacja); `siec.c` + `siec_instaluj.c` — aktualizacja przez sieć (ADR 0046): ogłoszenie i paczka ze strefy pobierania, poczekalnia za FAT-em K1-EFI dysku, „Zainstaluj”, „Wróć” (test `test_siec_instalatora`); formaty `src/wspolne/k1_ogloszenie.h`, `k1_paczka.h`, narzędzie `narzedzia/wydanie.c` |
-| `src/strefa/` | `system/strefa` | VMM strefy (ADR 0042): `kvm.c` maszyna i procesory (wątki; w emulacji QEMU 1 procesor i gość z `highres=off`; najwyżej tyle, ile ma komputer — `KVM_CAP_NR_VCPUS`, pamięć gościa w dużych stronach — `MADV_HUGEPAGE`; strefa do `K1_STREFA_PROCESORY_MAKS` = 254 — tablica MP pod `ST_MP_TABELA` (przeglądarka 8, Discord 4 — #45), i do 256 GiB pamięci — okno szybkiej grafiki nad pamięcią gościa, `most_okno_baza`), `powiadomienia.c` (powiadomienia kolejek przez `KVM_IOEVENTFD` — procesor gościa nie wychodzi z KVM, urządzenia obsługuje osobny wątek pod `mz.zamek`), `start.c` start jądra strefy bez firmware (strona zerowa, e820, tablica MP), `virtq.c` + `mmio.c` kolejki i rejestry virtio (czyste: `test_virtio`, `fuzz_virtq`), urządzenia `blk.c` (obraz, tylko odczyt), `dane.c` + `dysk.c` (dysk strefy, która pamięta: kawałki 64 KiB w skarbcu przez fd 8, pusty dysk ext4 `/rdzen/strefy/dysk.img` na fd 9, osobny wątek, pamięć podręczna `dysk.c` czysta — `test_dysk_strefy`), `konsola.c`, `rng.c`, `wejscie.c`, `gpu.c` (2D; obraz z pamięci gościa przez czyste `tlo.c` — `test_tlo`; EDID z dokładnym rozmiarem okna — czyste `edid.c`, `test_edid`, bez niego jądro strefy zaokrągla szerokość do 8; z pośrednikiem grafiki na fd 10 także 3D: `gpu_most.c` czyste polecenia — capset DRM, konteksty gościa, zasoby blob, mapowanie w obszarze 32 GiB + 1 GiB, `SUBMIT_3D` z płotem — `test_gpu_most`, `fuzz_gpu_most`; `gpu_lacze.c` wątek kolejki, kanał pośrednika (pełne gniazdo — czeka, czytając), `gpu_mapy.c` miejsca pamięci KVM i okno; rejestry pamięci dzielonej w `mmio.c`), `dzwiek.c` + czyste `dzwiek_prosby.c` (karta virtio-snd gościa — jeden strumień 48 kHz/S16/stereo, prośby
-w stanach virtio, transfer wraca do gościa dopiero, gdy jego ramki zostały zagrane; kanał do usługi dźwięku na fd 7 —
-`test_virtio_dzwiek`, `fuzz_virtio_dzwiek`), `vsock.c` (port 1: kanał sterujący — też „liczniki”, „kto”, linie z liczbami przez `linia.c`; port 2: połączenia przeglądarki z kredytem), `balon.c` (ADR 0044: balon — zgłaszanie wolnych stron, cel od nadzorcy; czyste `strony.c`: `test_balon`, `fuzz_balon`), tabela `K1_URZADZENIA` w `strefa.h`; pamięć gościa: górna granica od nadzorcy (`pamiec_stref.c`), ponad 3 GiB druga część od 4 GiB; `okno.c` okno u ekranu; łącznik (ADR 0043): `lacznik.c` SOCKS5 i DNS (czyste: `test_lacznik`, `fuzz_lacznik`), `polaczenia.c` stany połączeń i gniazda od nadzorcy (fd 7) — cały most (przekaźnik → vsock → łącznik → nadzorca) to
-**Raptor Bridge**: `docs/komponenty/raptor-bridge.md`, test w strefie `scripts/test-most.sh` (`gosc/most.c`, `fuzz_vsock`). Programy w strefie (nasze, statycznie): `agent/` — agent plików (ADR 0052: folder pobranych → port plików vsock 3; `foldery.c` — też katalog domowy przeglądarki i jego widoczne foldery, zapis w miejscu po 0,7 s ciszy, odmowa K1 → zgłoszenie znowu, `test_agent_foldery`; VMM `pliki.c`, nadzorca `strefy_pliki.c`, okienko gui `pobranie.c`, zapis w Pobranych właścicielem `K1_WL_POBRANIA`, test `scripts/test-pobrane.sh`; „Wyślij do” / sesje w „Otwórz za pomocą” — skarbiec `DOK_DO_STREFY` daje plik kanałowi `K1_WL_DO_STREF`, nadzorca `strefy_do.c`, VMM `pliki_do.c`, agent `odbior.c` → folder sesji „Z K1”, „Otwórz w…” wpisuje kompozytor strefy `kompozytor/otworz.c` (Firefox bez D-Bus), zmieniona wersja wraca z polem dotyczy — „Zapisać zmiany w oryginale?”; pliki upuszczone na
-okno — ramka `UPUSC`, agent „upusc X Y …” do kompozytora, który odgrywa upuszczenie `wl_data_offer` — `kompozytor/dane.c`, obiekty
-kompozytora od `0xff000000`; stanowisko `upusc.py`), `gosc/` — `/init` (strefa próbna z trybami złośliwymi; tryb przeglądarki `przegladarka.c`; pamięć strefy `pamiec.c` — zram, kolejność przy braku pamięci), `kms.c` wyświetlacz gościa, `kompozytor/` — Wayland bez libwayland (tabela `K1_INTERFEJSY`), `przekaznik/` — SOCKS5 127.0.0.1:1080 → vsock; `gosc/va/` — sterownik VA strefy (ADR 0063: `virtio_gpu_drv_video.so` na glibc strefy, reguła w `Makefile`; VA → prośby `k1_filmy` kontekstem filmów, powierzchnia = bufor karty strefy; czyste `h264.c`, `klatki.c`, `sprawdz.c` — `test_va_strefy` przeciw udawanemu K1, `fuzz_va_strefy`). Tabela stref `K1_STREFY` (`k1_uslugi.h`; sesje przeglądarki Ogólna/Bank/Prywatna, kolumna linii menu Start; kolumna „okno” — strefa pobierania bez okna: `gosc/pobieranie.c`, curl, łącznik tylko do `K1_HOSTY_POBIERANIA`), nadzorca `strefy.c` (powód końca: `strefy_powod.c`) + `strefy_balon.c` (pamięć stref, cel balonu, rozdzielacz — zasada w czystym `pamiec_stref.c`) + `strefy_siec.c` (gniazda dla stref, reguła D3 `k1_siec_dla_strefy`) + `strefy_ust.c` (sesje: pamięta / zapomina, nazwy — w skarbcu, format `sesje.c`; `STREFY_STAN`, `STREFA_NAZWA` do gui, ekranu, Ustawień), ramka `src/ekran/strefy.c` (pasek tytułu 40 px `K1_STREFA_TYTUL` nad obrazem + obwódka; w kolorach okna K1, kolor sesji tylko w kropce przed nazwą — ADR 0048, 0082; powód końca strefy — kod wyjścia VMM → nadzorca `strefa_koniec` → okienko gui „<tytuł> zamknęła się”); obraz przeglądarki `strefy/` + `scripts/zbuduj-strefe.sh`, `scripts/odswiez-strefe.py` |
-| `src/siec/` | `system/siec` | adres od routera: klient DHCP w klatce (`dhcp.c` pakiety, `klient.c` stany i czasy); zegar z internetu (`sntp.c` pakiety, `czas.c` runda i zgodność źródeł, `zegar.c` gniazda); gniazdo pakietowe, karty, kabel i ustawienie adresu — nadzorca `siec.c`, `siec_jadro.c`; stan dla ikony i Ustawień — `siec_stan.c`; gniazda UDP do serwerów czasu i zegar — `siec_zegar.c` (ADR 0039); Wi-Fi (ADR 0041): `wifi.c` opisy sieci z powietrza (nazwa do pokazania, zabezpieczenie) → lista, `lista.c` wyniki od nadzorcy w memfd i lista do niego (ze stanem połączenia); `eapol.c` ramki EAPOL-Key, `wpa.c` logowanie WPA2 (czyste, `test_wpa`, `fuzz_eapol`), `polacz.c` połączenie, `wybor.c` wybór sieci i kanał Ustawień (fd od `SIEC_USTAWIENIA`), `pamiec.c` + `skarb.c` zapamiętane sieci w skarbcu (fd 4); kryptografia `src/wspolne/k1_sha1.c`, `k1_aes.c`, `k1_wymaz.h` |
-| `src/filmy/` | `system/filmy` | dekoder filmów (ADR 0049): `main.c` kanał, okno (memfd z pieczęciami; prośba kopiowana przed sprawdzeniem), prośby; `karta.c` + `karta_h264.c` VA-API (libva + i965 + libdrm statycznie — `scripts/zbuduj-va.sh`, `src/zewnetrzne/va/zrodla.txt`); `testowy.c` szare klatki (tylko na prośbę programu testowego, `TEST_FILMY`); `obce.c` + `obce.txt` (`dlopen` daje i965, funkcje plikowe obcych bibliotek kończą się błędem bez wywołania jądra — `--wrap`); format `src/wspolne/k1_filmy.{h,c}` (tabela `K1_KODEKI`, `k1_filmy_sprawdz`; `test_filmy`, `fuzz_filmy`), komunikaty `k1_kom_filmy.c`; nadzorca `filmy.c` (węzeł render tylko i915, pytanie przy starcie, `filmy_dla_strefy`, pamięć w rozdzielaczu); dekoder strefy = wiersz strefy (`K1_PROFIL_FILMY_<STREFA>`, UID 400 + nr) |
-| `src/posrednik/` | `system/posrednik` | pośrednik grafiki (ADR 0049 pkt 7): strona K1 mostu native context — `main.c` kanał, okno i pamięć wspólna (memfd z pieczęciami; strumień kopiowany przed sprawdzeniem), dma-buf bufora dla VMM-a; `prosby.c` prośby (układ virglrenderera, wzór — nie biblioteka; mniej niż on: bez relokacji, płotów i wskaźników gościa); `plot.c` płoty i zawieszenie (koniec kodem 3; od 0.16.5 po kolei w każdej osi, przenoszone), `wysylka.c` kolejka do klienta (nic nie ginie przy pełnym gnieździe); `karta.c` (pełne PPGTT, izolacja, softpin, płoty — inaczej „nie obsługuje”: X230); rodziny kart — tabela `struct rodzina` (`posrednik.h`; i915 w `prosby.c`, amdgpu w `amd.c` + `amd_cs.c` — ADR 0079: native context amdgpu, każdy kontekst gościa z własnym plikiem karty fd 5–12, płot `SYNCOBJ_OUT`; format `src/wspolne/k1_posr_amd.{h,c}`, `test_posrednik_amd`, `fuzz_posrednik_amd`; po `POSR_UMIE` z b = rodzina — `POSR_AMD` z `address32_hi` dla capsetu VMM-a); `testowy.c` silnik testowy (`TEST_POSREDNIK`; „pamięć karty” — memfd od nadzorcy); konteksty gościa (`POSR_GOSC_KONIEC`) i pośrednik strefy z jej VMM-em przy włączonym przełączniku sesji (`sesje.c` format `K1Z2`, `STREFA_GRAFIKA`/`STREFY_GRAFIKA`, znak na ramce `K1_IK_KARTA`); w strefie nasza Mesa z iris i radeonsi (`scripts/zbuduj-mese.sh` — libdrm_amdgpu 2.4.134 statycznie, `src/zewnetrzne/mesa/zrodla.txt`) i `kompozytor/dmabuf.c` (linux-dmabuf v4); format `src/wspolne/k1_posrednik.{h,c}` (tabele `K1_POSR_PROSBY`, `K1_POSR_IOCTLE`, tabela buforów, pamięć strefy `K1_POSR_PAMIEC`; `test_posrednik`, `fuzz_posrednik`), komunikaty `k1_kom_posrednik.c`; nadzorca `posrednik.c` + wspólne z dekoderem filmów `karta.c` (karta szybkiej grafiki — najpierw karta ekranu, potem mocniejsza z rodzin `K1_RODZINY_KART`, czysta reguła `k1_karta_grafiki`, ADR 0080; dekoder filmów — tylko i915); pośrednik strefy = wiersz strefy (`K1_PROFIL_POSREDNIK_<STREFA>`, UID 410 + nr) |
-| `src/dzwiek/` | `system/dzwiek` | usługa dźwięku (ADR 0054): jedyny proces z kartą dźwiękową — węzły `pcmC<k>D<u>p` i `controlC<k>` daje jej tylko nadzorca (`dzwiek.c`: sysfs `class/sound`, zdarzenie „sound”, `DZWIEK_BEZ_KARTY` po 5 s); `main.c` kanały i strumienie klientów, mieszanie, stan; `karta.c` ALSA bez alsa-lib (13 numerów ioctl w `KLATKA_DZWIEK`); `kontrolki.c` wyjścia kodeka na 0 dB; `klienci.c` kanały klientów i mieszanie; mikrofon (ADR 0065) — `nagrywanie.c` węzeł nagrywania tylko przy słuchaczu, `mikrofon.c` słuchacze (kolumna „słucha” w `K1_DZW_KLIENCI`: Ustawienia sam poziom, strefa tylko z przełącznikiem), czyste `k1_mikrofon.c` (`test_mikrofon`, `fuzz_mikrofon`), znak na pasku pulpitu `src/gui/mikrofon.c`, Ustawienia `mikrofon.c`; typy `DZWIEK_MIKROFON` i `DZWIEK_NAGRANO` na numerach `KOREKTOR_STAN`/`SCENA_STAN` (te chodzą teraz w obie strony); format i klienci `src/wspolne/k1_dzwiek.{h,c}` (tabela `K1_DZW_KLIENCI`: gui, Ustawienia, program testowy, strefy; pierścień w memfd — klient podaje tylko liczbę ramek; `test_dzwiek`, `fuzz_dzwiek`), komunikaty `k1_kom_dzwiek.c`; gui `dzwiek.c` (ikona, okienko „Dźwięk” z „Grają teraz”, próba, klawisze głośności, pamięć głośności
-w skarbcu); wspólny klient `src/przybornik/k1_dzwiek_klient.c` (gui, Ustawienia → Dźwięk); ekran `glosnosc.c` (pigułka
-głośności) i `strefy_dzwiek.c` (głośnik na pasku sesji); tor dźwięku (ADR 0055): tor `k1_dzw_tor.c`, korektor `k1_korektor.c` +
-`dzwiek/korektor.c`, Kons Spatial Audio `k1_przestrzen.c`, `k1_prz_licz.c` + `dzwiek/przestrzen.c` (Ustawienia `przestrzen.c`;
-scena do przeciągania `scena.c`, „Własna” — a = wyjście + `K1_DZW_SCENA_WLASNA`, „Posłuchaj” `k1_prz_proba.c`); test QEMU `scripts/test-dzwiek.sh` (karta HDA zapisuje do WAV,
-`testy/qemu/k1dzwiek.py`; też strefa próbna z tonem) |
-| `src/czytnik/` | `system/czytnik` | pendrive dla Plików: FAT w klatce, tylko odczyt (ADR 0031); nadzorca `pendrive.c` |
-| `src/dekoder/` | `system/dekoder` | jeden obraz (PNG, JPEG, GIF, BMP, WebP) → piksele, jednorazowy proces w klatce (Wuffs, ADR 0032); plik kawałkami, limity w jednej tabeli `k1_dekoder.h`, dekodery w `K1_DEKODERY`; nadzorca `dekoder.c` (tabela klientów: Pliki, Podgląd), Pliki `obrazy.c`, Podgląd `obraz.c`, ekran `zdjecie.c` (tabela nadawców tapety) |
-| `src/dekoder_muzyki/` | `system/dekoder_muzyki` | jeden plik muzyki (MP3, FLAC, WAV, Ogg Vorbis) dla Muzyki, jednorazowy proces w klatce (ADR 0084, wzór: dekoder): OPIS — tagi i nagłówki z pierwszego kawałka (`tagi.c`, `opis.c` — czyste), GRAJ — próbki F32 48 kHz w częściach (`graj.c`; biblioteki dr_mp3, dr_flac, dr_wav, stb_vorbis — `biblioteki.c`, `src/zewnetrzne/muzyka/`; przeliczanie częstotliwości filtrem wielofazowym — `przelicz.c`, 48 kHz bit w bit); limity i rekord opisu `k1_muzyka.h`, plakietki `K1_MUZ_JAKOSCI`, komunikaty `k1_kom_muzyka.c`; nadzorca `muzyka.c` (`KANAL_MUZYKI`, jeden dekoder naraz); `test_muzyka`, `fuzz_muzyka`, `scripts/test-muzyka.sh` |
-| `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator (`instalacja`), Kalkulator, Pliki (`kopia.c` — Ctrl przy puszczeniu kopiuje pliki), Wybór pliku (`wybor`), Podgląd (`podglad`: zdjęcie w oknie, zdjęcia jednego folderu — ADR 0037: w ruchu szybko z kopii — `skala.c`, po zatrzymaniu `k1_skaluj`); Ustawienia → Miejsce (`miejsce.c`: części z tabeli `K1_CZESCI` przez `SKARB_PODZIAL`/`SKARB_CZESC`, tylko liczby); Ustawienia → Aktualizacje (`aktualizacje.c`: wersja, A/B, aktualizacja z pendrive'a — kanał fd 7 `KANAL_AKTUALIZACJI`; okno 720 × 520); Ustawienia → Informacje (`informacje.c`: „Zapisz raport na pendrive” tym samym kanałem; Wygląd — `wyglad.c`; Ekran — `ekran.c`: rozdzielczość i skala z list rozwijanych); Instalator tylko instaluje; Muzyka (`muzyka`, ADR 0084: biblioteka z folderu Muzyka, odtwarzacz, plakietki „Lossless” / „Hi-Res Lossless”; plików nie czyta — kawałki od skarbca idą do dekodera muzyki, próbki do pierścienia F32 usługi dźwięku) |
-| `src/przybornik/` | (linkowane) | okno aplikacji (`k1_aplikacja`), rysowanie, ikony `K1_IK_*`, tekst, liczby, czas i klawiatura PL, zdjęcie przez dekoder (`k1_dekodowanie`: prośba, kawałki od skarbca, odpowiedź — Pliki i Podgląd), menu pod prawym przyciskiem (`k1_menu`: wygląd i wiersze menu pliku — jedno dla pulpitu i Plików), przeciąganie (`k1_przeciaganie`: jedna tabela reguł źródło/cel dla Plików, pulpitu i — — okna sesji, Ctrl = kopia; okienka pytania w `k1_prz_okienko.c`) i zaznaczanie wielu (`k1_zaznaczenie`), wycinek obrazu i zanikanie krawędzi listy (`k1_wycinek`: przewijana lista menu Start) |
-| `src/wspolne/` | (linkowane) | `k1_uslugi.h` **listy usług i aplikacji**, `k1_komunikat` (32 B), `k1_kanal`, `k1_odbior`, `k1_klatka`, `k1_log`, `k1_skarb_klient`, `k1_memfd`, `k1_indeks` (indeks po kluczu), `k1_dokument` (foldery, **typy plików `K1_TYPY`** i ich rodziny, wpis pliku) + `k1_nazwy.c` (zasady nazw), `k1_pendrive` (lista folderu z pendrive'a), `k1_dekoder.h` (limity dekodera), `k1_skaluj`, `k1_efi`, `k1_uklad`, `k1_manifest`, `k1_fat32` (drzewo plików K1-EFI), `k1_wifi` (nazwy sieci, kreski, format wyników szukania), `k1_nl` (generic netlink — tylko nadzorca i program testowy), `k1_energia` (klasy PCI i profile EPP dla nadzorcy), `k1_sha256`, `k1_bajty.h`, `k1_io.h`, `k1_teraz.h` |
-| `src/zewnetrzne/` | (linkowane) | Monocypher (skarbiec), Wuffs (dekoder), fortify-headers (każdy program) i libva + i965 + libdrm (dekoder filmów; tylko sumy źródeł `va/zrodla.txt`, budowa `scripts/zbuduj-va.sh`) — jedyne obce biblioteki w systemie (`docs/ZALEZNOSCI.md`) |
-| `narzedzia/` | (host) | czcionki IBM Plex → bitmapy, ekran startowy GRUB-a, podpis, klucz Secure Boot |
-| `jadro/` | `k1.efi`, `bzImage` | `k1.config`, `k1-zamkniete.config`, `k1-odrzucone.txt` + `strefa-odrzucone.txt` (opcje „domyślnie tak”, których świadomie nie chcemy — robot pyta o resztę, `scripts/porownaj-jadro.sh`, ADR 0047), `README.md` (zmiana wersji jądra; robot: `scripts/robot.sh`, `.github/workflows/robot.yml`), `oprogramowanie-kart.txt` (pliki od producentów kart Wi-Fi wbudowane w jądro — jedna tabela z sumami, ADR 0041) |
-| `musl/` | (w każdym programie) | biblioteka C: `wersja.env`, `klucze/`, `latki/`, `README.md` (zmiana wersji, łatki) |
-| `testy/host/`, `testy/system/`, `testy/qemu/` | — | testy na hoście i fuzzing; program testowy w systemie; biblioteka `k1qemu.py` |
-| `scripts/` | — | budowa (`zbuduj*.sh`), testy (`testy.sh`, `test-m*.sh`, `test-pliki.sh`, `test-pendrive.sh`), sprawdzenia (`sprawdz-*.sh`), `wspolne.sh` |
+**Jak szukać:** aplikacja albo usługa ma katalog o swojej nazwie. „Czyste” znaczy: bez wywołań systemowych i bez stanu — taki
+moduł ma test na hoście (`testy/host/test_<nazwa>.c`).
+
+- Start systemu: `src/initramfs/`, `src/init/`, `src/nadzorca/`
+- Ekran i pulpit: `src/ekran/`, `src/grafika/`, `src/gui/`, `src/logowanie/`, `src/wejscie/`
+- Dane: `src/skarbiec/`, `src/czytnik/`, `src/dekoder/`, `src/dekoder_muzyki/`, `src/instalator/`
+- Strefy: `src/strefa/` z programami w strefie, `src/filmy/`, `src/posrednik/`
+- Sieć i dźwięk: `src/siec/`, `src/dzwiek/`
+- Aplikacje: `src/aplikacje/`, `src/przybornik/`
+- Wspólne: `src/wspolne/`, `src/zewnetrzne/`
+
+# Start systemu
+
+## `src/initramfs/` → `/init`
+| Moduł | Co robi |
+|---|---|
+| `main.c` | znajduje dysk z rdzeniem, sprawdza go (SquashFS + dm-verity), montuje i przełącza korzeń |
+
+## `src/init/` → `/rdzen/init`
+| Moduł | Co robi |
+|---|---|
+| `main.c` | PID 1: montowania, sysctl, start nadzorcy, sieroty, sygnały, wyłączanie |
+
+## `src/nadzorca/` → `system/nadzorca`
+Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | pętla: kanały, sygnały, zegary |
+| `uslugi.c` | usługi i aplikacje z tabel (`k1_uslugi.h`): start, kanały, restarty, koniec |
+| `profile.c` | klatki (`KLATKA_<NAZWA>`): dozwolone wywołania i limity; numery `ioctl` karty w `ioctle_karty.h` |
+| `prosby_pulpitu.c` | prośby pulpitu i ekranu hasła: aplikacja, wyłączenie, „Zablokuj” |
+| `dziecko.c` | praca, która może stać w jądrze, w procesie potomnym |
+| `logi.c` | wiersze z usług: sprawdzone, oznaczone, z limitem |
+| `skarb.c` | skarbiec: jego kanały i stan przy starcie |
+| `test.c` | kanał programu testowego (tylko obraz testowy) |
+| **Urządzenia** | |
+| `uevent.c`, `urzadzenia.c` | zdarzenia jądra; karta graficzna, partycja K1-DANE |
+| `wejscia.c` | klawiatury i myszy; zgoda na nową z USB (ADR 0060) |
+| `dyski.c`, `inst_mapa.c` | dyski dla Instalatora i ich mapa |
+| `karta.c`, `karta_stan.c`, `karta_pomiar.c` | węzeł karty dla dekodera filmów i pośrednika; która karta śpi; obciążenie w Zasobach |
+| `jasnosc.c` | podświetlenie ekranu (ADR 0092) |
+| `bateria.c`, `energia.c`, `energia_usb.c`, `energia_ust.c` | bateria; plany zasilania (ADR 0096), sen urządzeń USB, zapis planu |
+| `dzwiek.c`, `dzwiek_karta.c` | kanały klientów usługi dźwięku; karta dla niej: kiedy gotowa, jej węzły, sen kodeka (ADR 0098) |
+| `karta_ratunek.c` | karta sieciowa albo dźwiękowa, która nie odpowiada: sterownik od nowa, zejście z magistrali |
+| `zasoby.c`, `zasoby_siec.c` | liczby dla Zasobów: procesor, pamięć, bateria; sieć |
+| **Sieć** | |
+| `siec.c`, `siec_jadro.c`, `siec_stan.c` | karty i adresy (ADR 0039); ustawienia przez rtnetlink; stan dla pulpitu |
+| `siec_zegar.c` | gniazda do serwerów czasu, ustawienie zegara |
+| `wifi.c`, `wifi_nl.c`, `wifi_polacz.c` | radio i sieci wokół (ADR 0041); nl80211; łączenie |
+| **Start, aktualizacje, ratunek** | |
+| `rozruch.c`, `efi.c`, `efi_wpis.c` | miejsca A/B po starcie (ADR 0022); zmienne UEFI; wpis startowy „Kons K1” |
+| `aktualizacja.c`, `aktualizacja_ust.c` | aktualizacje przez sieć (ADR 0046); „Sprawdzaj sam” i gałąź |
+| `instalacja.c`, `inst_okno.c`, `inst_prawa.c`, `inst_zadania.c`, `od_nowa.c` | Instalator: lista dysków i postęp; okno zapisu na dysku z innym systemem; co wolno któremu oknu; prace bez okna; instalacja od nowa |
+| `powieksz.c` | K1-DANE do końca pendrive'a |
+| `tpm.c` | TPM: cofnięcie K1 i danych (ADR 0057) |
+| `ratunek.c` | tryb ratunkowy (ADR 0058) |
+| `raport.c`, `raport_energia.c`, `raport_sprzet.c`, `linia_jadra.c` | raport na pendrive: całość, dział „Energia”, sprzęt, wiersz jądra bez adresów |
+| **Pomocnicy aplikacji** | |
+| `dekoder.c`, `muzyka.c`, `pendrive.c` | dekoder obrazów, dekoder muzyki i czytnik na prośbę aplikacji |
+| `filmy.c`, `posrednik.c` | dekoder filmów i pośrednik grafiki: pytanie przy starcie, proces na strefę |
+| **Strefy** | |
+| `strefy.c`, `strefy_zamyk.c`, `strefy_powod.c` | uruchamianie, zamykanie w tle, powód końca |
+| `strefy_ust.c`, `sesje.c` | ustawienia sesji; ich zapis w skarbcu (czyste) |
+| `strefy_siec.c` | połączenia stref na zewnątrz, także UDP (ADR 0043) |
+| `strefy_balon.c`, `pamiec_stref.c` | pamięć stref i całego komputera (ADR 0044) |
+| `strefy_pliki.c`, `strefy_do.c` | plik ze strefy do Plików; plik z Plików do strefy (ADR 0052) |
+| `obraz_strefy.c` | obrazy stref z miejsca A/B |
+| **Sklep** | |
+| `sklep_katalog.c` | katalog: kiedy, skąd, stan aplikacji |
+| `sklep.c`, `sklep_spis.c`, `sklep_obrazy.c` | prace na obrazach w skarbcu; spis po starcie; który obraz uruchomić |
+| `sklep_okno.c` | kanał okna Sklepu, pulpitu i Ustawień |
+
+# Ekran i pulpit
+
+## `src/ekran/` → `system/ekran`
+Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | pętla, start karty, klienci |
+| `drm.c`, `tryby.c` | tryb ekranu i bufory przez ioctl jądra; wybór rozdzielczości i odświeżania |
+| `okna.c`, `powierzchnie.c` | klienci i okna, sprawdzone komunikaty; powierzchnie (memfd) klientów |
+| `scena.c`, `pomiar.c` | składanie obrazu z uszkodzonych obszarów; ile to trwa |
+| `skala.c` | skala interfejsu na tym ekranie (ADR 0089) |
+| `wskaznik.c` | mysz: kursor, trafienie w okno, chwyt, przeciąganie okien |
+| `przeciaganie.c`, `schowek.c` | przeciąganie plików między oknami; schowek w pamięci |
+| `zabezpieczenia.c`, `wylaczanie.c` | Ctrl+Alt+Del; ekran „Wyłączanie” |
+| `glosnosc.c`, `jasnosc.c` | pigułka głośności i jasności; podświetlenie |
+| `zapis.c`, `zdjecie.c` | ustawienia w skarbcu; tapeta ze zdjęcia |
+| `zalegle.c` | komunikaty, których klient jeszcze nie odebrał |
+| `opis.c` | opis ekranu dla testów (ADR 0045) |
+| **Okna stref** | |
+| `strefy.c`, `strefy_kolor.c`, `strefy_dzwiek.c` | zaufana ramka; kolor paska z aplikacji; głośnik na pasku |
+| `rozmiar.c`, `pelny.c` | zmiana rozmiaru i pełny ekran |
+| `strefa_bufor.c`, `odczyt.c` | obraz okna z bufora karty; szybki odczyt go procesorem |
+| `warstwa.c`, `pas_warstwy.c` | obraz okna na płaszczyźnie karty bez kopii (ADR 0051); która część się nadaje (czyste) |
+| `klatki_stref.c` | wstrzymanie klatek okna, którego nie widać, i limit z planu zasilania |
+
+## `src/grafika/` (linkowane)
+| Moduł | Co robi |
+|---|---|
+| `k1_grafika.c` | piksele, prostokąty, kolory motywu, tapety, znak K1 |
+| `k1_skala.c` | skala interfejsu procesu: piksele interfejsu ↔ piksele ekranu |
+
+## `src/gui/` → `system/gui`
+Pulpit. Opis: `docs/komponenty/gui.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | pętla, kanały, powierzchnie |
+| `pulpit.c`, `pulpit_siatka.c`, `pulpit_zazn.c` | ikony na pulpicie: warstwa, siatka, zaznaczanie wielu |
+| `rozmieszczenie.c`, `zapis.c` | przypięte aplikacje i miejsca ikon; zapis w skarbcu |
+| `pliki.c` | folder Pulpit i Kosz |
+| `pasek_dolny.c`, `pasek_gorny.c`, `menu_start.c`, `kontekst.c` | paski, menu Start, menu pod prawym przyciskiem |
+| `okna.c`, `przelacznik.c` | okna aplikacji i okienka pulpitu; Alt+Tab |
+| `sesje.c`, `sklep.c`, `pobranie.c` | „Którą sesję otworzyć?”; aplikacje ze Sklepu; plik ze strefy |
+| `siec.c`, `bateria.c`, `dzwiek.c`, `mikrofon.c`, `jasnosc.c` | ikony i okienka górnego paska |
+| `pamiec.c`, `ochrona.c`, `wersja.c`, `aktualizacja.c` | „Mało pamięci”; okienka ochrony; „Nowa wersja się nie uruchomiła”; „Jest nowa wersja” |
+| `zabezpieczenia.c`, `haslo.c` | ekran zabezpieczeń i hasło K1 (ADR 0061) |
+
+## `src/logowanie/` → `system/logowanie`
+| Moduł | Co robi |
+|---|---|
+| `main.c` | ekran hasła przy starcie (ADR 0017) |
+| `ratunek.c` | ekran trybu ratunkowego |
+
+## `src/wejscie/` → `system/wejscie`
+| Moduł | Co robi |
+|---|---|
+| `main.c` | klawiatury i myszy (evdev) → zdarzenia dla ekranu |
+| `touchpad.c` | gładzik: ruch, przewijanie dwoma palcami, stuknięcia |
+
+# Dane
+
+## `src/skarbiec/` → `system/skarbiec`
+Jedyny właściciel K1-DANE. Opis: `docs/komponenty/skarbiec.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | pętla, klienci, obiekty aplikacji, zapisy paczkami |
+| `magazyn.c`, `naglowek.c`, `odcinki.c`, `spis.c` | format na dysku: funkcje publiczne i indeks; nagłówek i klucz; odcinki; spis obiektów (ADR 0036) |
+| `obiekty.c` | obiekty według właściciela i nazwy — na dysku albo w pamięci |
+| `haslo.c` | odblokowanie, zmiana hasła, limit prób |
+| `przerwy.c`, `miejsce.c` | porządkowanie w przerwach; ile jest miejsca i co je zajmuje |
+| `dokumenty.c`, `dok_drzewo.c`, `dok_kosz.c`, `dok_wczytaj.c`, `dok_zapis.c`, `dok_czas.c` | pliki i foldery: wpisy, drzewo, Kosz, naprawa przy starcie, zapis kawałkami, czas |
+| `dok_kanal.c`, `dostep.c` | prośby o pliki i prawa klientów; dostęp do pliku po geście |
+| `strefy.c` | dyski sesji i obrazy aplikacji ze Sklepu |
+| `epoka.c` | generacja magazynu dla TPM |
+| `zalegle.c` | odpowiedzi, których klient jeszcze nie odebrał |
+
+## `src/czytnik/`, `src/dekoder/`, `src/dekoder_muzyki/`
+Jednorazowe procesy, które czytają obce formaty w klatce. Opisy: `czytnik.md`, `dekoder.md`, `dekoder_muzyki.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `czytnik/main.c` | pendrive dla Plików: FAT tylko do odczytu |
+| `dekoder/main.c`, `dekoder/obraz.c`, `dekoder/wuffs.c` | plik obrazu → piksele: kanał; rodzaj, obrót, skala; dekodery Wuffs |
+| `dekoder_muzyki/main.c`, `dekoder_muzyki/opis.c`, `dekoder_muzyki/tagi.c` | plik muzyki → opis: kanał, nagłówki, tagi |
+| `dekoder_muzyki/graj.c`, `dekoder_muzyki/przelicz.c`, `dekoder_muzyki/biblioteki.c` | plik muzyki → próbki 48 kHz: dekodowanie, zmiana częstotliwości, biblioteki formatów |
+
+## `src/instalator/` → `system/instalator`
+Zapis K1 na dysk. Opis: `docs/komponenty/instalator.md`, `aktualizacja.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c`, `zrodlo.c`, `start.c` | instalacja na cały dysk; sprawdzenie nośnika; pliki startowe |
+| `mapa.c`, `gpt_czytaj.c` | mapa dysków dla okna Instalatora (ADR 0072) |
+| `obok.c`, `gpt_obok.c` | K1 obok innego systemu, usunięcie K1 (ADR 0076) |
+| `siec.c`, `siec_instaluj.c` | aktualizacje i katalog Sklepu przez sieć: podpis, zapis, zmiana miejsca A/B |
+| `raport.c` | jeden plik raportu na pendrive |
+
+# Strefy
+
+## `src/strefa/` → `system/strefa`
+VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c`, `stroz.c` | pętla i start; wątek, który zauważa, że główny stoi |
+| `kvm.c`, `start.c` | pamięć i procesory maszyny; start jądra strefy bez firmware |
+| `mmio.c`, `virtq.c`, `powiadomienia.c` | transport virtio-mmio i przerwania; kolejki; powiadomienia gościa bez wyjścia z KVM |
+| `konsola.c`, `rng.c` | konsola gościa; losowość |
+| **Dyski** | |
+| `blk.c`, `blk_prosba.c` | obrazy tylko do odczytu, cztery wątki; sprawdzanie jednej prośby (czyste) |
+| `drzewo.c`, `warstwa_skarb.c` | drzewo skrótów obrazu aplikacji (czyste); warstwa ze skarbca |
+| `dane.c`, `dysk.c` | dysk sesji, która pamięta; jego pamięć kawałków i paczki (czyste) |
+| **Okno** | |
+| `okno.c`, `okno_bufor.c`, `edid.c` | okno u ekranu; obraz z bufora karty; EDID gościa |
+| `wejscie.c`, `schowek.c` | klawiatura i wskaźnik; schowek |
+| `gpu.c`, `tlo.c` | virtio-gpu 2D; pamięć gościa pod obrazem |
+| `gpu_most.c`, `gpu_lacze.c`, `gpu_mapy.c` | szybka grafika: polecenia 3D (czyste), łącze z pośrednikiem, mapowania buforów |
+| `gpu_filmy.c`, `filmy_lacze.c` | filmy kartą: kontekst filmów, łącze z dekoderem |
+| `rysowanie.c`, `pomiar.c` | czy sesja nie rysuje mimo wszystko procesorem (czyste); pomiary |
+| **Dźwięk, sieć, pliki** | |
+| `dzwiek.c`, `dzwiek_mikrofon.c`, `dzwiek_prosby.c` | karta dźwiękowa gościa: wyjście, mikrofon, polecenia (czyste) |
+| `vsock.c`, `sterowanie.c`, `linia.c`, `sygnal.c` | gniazda gościa; kanał sterujący i jego wiersze; który program padł |
+| `polaczenia.c`, `lacznik.c`, `udp.c` | Raptor Bridge: połączenia, SOCKS5 i DNS (czyste), rozmowy przez UDP |
+| `pliki.c`, `pliki_do.c` | pliki ze strefy i do strefy |
+| `balon.c`, `strony.c` | pamięć oddawana komputerowi |
+
+## `src/strefa/gosc/` → `/init` strefy
+Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | start maszyny, wybór trybu, koniec |
+| `sesja.c`, `sesja_petla.c`, `przegladarka.c` | sesja z oknem: przygotowanie i pętla; Firefox |
+| `aplikacja.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); paczka producenta, jej rozpakowanie |
+| `warstwa.c`, `dysk.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; pamięć i zram |
+| `kms.c`, `pulse.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku aplikacji; karta rozmów |
+| `pobieranie.c` | strefa pobierania: aktualizacje i Sklep |
+| **Strefa próbna** | |
+| `obraz.c`, `grafika.c`, `filmy.c`, `dzwiek.c`, `mikrofon.c` | wzór na ekranie, szybka grafika, filmy, ton, mikrofon |
+| `most.c`, `most_fazy.c`, `most_udp.c` | próby Raptor Bridge |
+| `sklep.c`, `pobrane.c`, `odbior.c` | aplikacja próbna; pliki ze strefy i do strefy |
+| `zlosliwy.c` | złośliwy gość dla testów negatywnych |
+
+## `src/strefa/gosc/va/` — sterownik filmów w strefie (Intel)
+| Moduł | Co robi |
+|---|---|
+| `sterownik.c`, `zapytania.c` | wejście libva, konfiguracje i konteksty; co sterownik umie |
+| `obraz.c`, `h264.c`, `klatki.c` | jeden obraz H.264 → prośba do dekodera filmów; numery klatek |
+| `powierzchnie.c`, `lacze.c`, `sprawdz.c` | bufory karty; virtio-gpu; sprawdzanie odpowiedzi K1 |
+
+## `src/strefa/kompozytor/` — Wayland w strefie
+| Moduł | Co robi |
+|---|---|
+| `main.c`, `protokol.c`, `interfejsy.c` | start i pętla; sprawdzanie komunikatów Waylanda; tabela interfejsów |
+| `powierzchnia.c`, `xdg.c`, `dekoracje.c` | powierzchnie; okna i menu; ramkę rysuje K1 |
+| `bufory.c`, `dmabuf.c`, `zawartosc.c` | obraz z pamięci, z karty, jego życie |
+| `scena.c`, `bezposredni.c`, `drm.c`, `pomiar.c` | składanie; bufor programu prosto na wyświetlacz; wyświetlacz; pomiary |
+| `wejscie.c`, `palce.c`, `wpis.c` | klawiatura i mysz; przewijanie palcami (czyste); adres wpisany do przeglądarki |
+| `dane.c`, `przeciaganie.c`, `schowek.c`, `otworz.c` | wymiana danych, przeciąganie w strefie, schowek, „Otwórz za pomocą” |
+
+## `src/strefa/przekaznik/`, `src/strefa/agent/`
+| Moduł | Co robi |
+|---|---|
+| `przekaznik/main.c`, `przekaznik/http.c` | sieć programów strefy → vsock; HTTP CONNECT → SOCKS5 (czyste) |
+| `przekaznik/udp.c`, `przekaznik/pakiety.c` | rozmowy przez UDP; pakiety karty `k1udp` (czyste) |
+| `agent/main.c`, `agent/foldery.c`, `agent/odbior.c`, `agent/schowek.c` | pobrane pliki → K1; które foldery; pliki od K1; schowek |
+
+## `src/posrednik/` → `system/posrednik`
+Opis: `docs/komponenty/posrednik.md`, `szybka-grafika.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c`, `wysylka.c` | kanał, okno, bufory dla VMM-a; kolejka do klienta |
+| `karta.c` | czy karta oddziela strefy; jej rodzina |
+| `prosby.c` | prośby i915 |
+| `amd.c`, `amd_cs.c` | prośby amdgpu; paczki pracy |
+| `plot.c`, `praca.c` | koniec pracy karty i zawieszenie; ile pracy zlecono |
+| `testowy.c` | silnik testowy bez karty |
+
+## `src/filmy/` → `system/filmy`
+Opis: `docs/komponenty/filmy.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | kanał, okno, prośby strefy |
+| `karta.c`, `karta_h264.c`, `obce.c` | dekodowanie kartą Intela przez libva; obraz H.264; czego potrzebują obce biblioteki |
+| `testowy.c` | dekoder testowy bez karty |
+
+# Sieć i dźwięk
+
+## `src/siec/` → `system/siec`
+Opis: `docs/komponenty/siec.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | pętla, kanał nadzorcy |
+| `dhcp.c`, `klient.c` | adres od routera: pakiety; stany i czasy |
+| `sntp.c`, `czas.c`, `zegar.c` | czas z internetu: pakiety, zgodność źródeł, rundy |
+| `wifi.c`, `lista.c`, `wybor.c` | opisy sieci z powietrza; lista; którą wybrać |
+| `polacz.c`, `wpa.c`, `eapol.c` | łączenie z Wi-Fi: przebieg, WPA2, ramki klucza |
+| `pamiec.c`, `skarb.c` | zapamiętane sieci i ich zapis w skarbcu |
+
+## `src/dzwiek/` → `system/dzwiek`
+Opis: `docs/komponenty/dzwiek.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c`, `klienci.c` | pętla i mieszanie; kanały klientów |
+| `karta.c`, `kontrolki.c`, `kodek.c` | odtwarzanie; głośność i wyjścia karty; sen karty |
+| `mikrofon.c`, `nagrywanie.c` | kto słyszy mikrofon; nagrywanie z karty |
+| `korektor.c`, `przestrzen.c` | korektor i Kons Spatial Audio w torze dźwięku (ADR 0055) |
+
+# Aplikacje
+
+## `src/aplikacje/` → `aplikacje/<program>`
+Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, `sklep.md`.
+
+| Moduł | Co robi |
+|---|---|
+| **Zegar** `zegar/main.c`, `zegar/drugi.c` | tarcza i data; drugi zegar |
+| **Kalkulator** `kalkulator/main.c`, `kalkulator/liczydlo.c` | okno; liczenie (czyste) |
+| **Notatki** `notatki/main.c`, `notatki/spis.c`, `notatki/pliki.c`, `notatki/tekst.c`, `notatki/schowek.c` | okno, lista, pliki w skarbcu, edycja tekstu, zaznaczanie |
+| **Pliki** `pliki/main.c`, `pliki/rysuj.c`, `pliki/wskaznik.c`, `pliki/przyciski.c`, `pliki/menu.c` | okno, rysowanie, mysz, przyciski, menu |
+| `pliki/dane.c`, `pliki/zbiorczo.c`, `pliki/kopia.c`, `pliki/przeciaganie.c`, `pliki/obrazy.c`, `pliki/pendrive.c` | lista ze skarbca, działania na wielu, kopiowanie, przeciąganie, miniatury, pendrive |
+| **Wybór pliku** `wybor/main.c`, `wybor/dane.c` | okno wyboru; prośba i lista |
+| **Podgląd** `podglad/main.c`, `podglad/widok.c`, `podglad/obraz.c`, `podglad/skala.c`, `podglad/dane.c`, `podglad/kolejnosc.c` | okno, widok, obraz z dekodera, szybkie skalowanie, pliki, kolejność zdjęć |
+| **Muzyka** `muzyka/main.c`, `muzyka/lista.c`, `muzyka/odtwarzacz.c` | okno, biblioteka na ekranie, odtwarzacz |
+| `muzyka/biblioteka.c`, `muzyka/dekoder.c`, `muzyka/granie.c`, `muzyka/kolejnosc.c` | pliki ze skarbca, dekoder muzyki, granie, kolejność i nazwy (czyste) |
+| **Zasoby** `zasoby/main.c`, `zasoby/plakietki.c`, `zasoby/wykres.c`, `zasoby/urzadzenia.c`, `zasoby/modele.c` | okno, plakietki, wykresy, które urządzenia, ich nazwy |
+| `zasoby/system.c`, `zasoby/siec.c`, `zasoby/karta.c` | procesor, pamięć i bateria; sieć; karty graficzne |
+| **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c` | okno, ekrany, układ, mapa dysku, obok innego systemu |
+| **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c` | okno, lista, karta aplikacji |
+| **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |
+| `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Informacje, Miejsce, Hasło |
+| `ustawienia/bateria.c`, `ustawienia/bateria_zasilanie.c` | Bateria: Stan, Zasilanie |
+| `ustawienia/siec.c`, `ustawienia/siec_brak.c`, `ustawienia/wifi.c`, `ustawienia/wifi_haslo.c` | Sieć: karty, karta bez odpowiedzi, Wi-Fi, hasło sieci |
+| `ustawienia/dzwiek.c`, `ustawienia/mikrofon.c`, `ustawienia/korektor.c`, `ustawienia/przestrzen.c`, `ustawienia/scena.c` | Dźwięk: głośność, mikrofon, korektor, Kons Spatial Audio i jego scena |
+| `ustawienia/przegladarka.c`, `ustawienia/aplikacje.c`, `ustawienia/aplikacje_sklep.c` | Przeglądarka; Aplikacje: otwieranie plików, „Ze Sklepu” |
+| `ustawienia/aktualizacje.c`, `ustawienia/aktualizacje_siec.c`, `ustawienia/aktualizacje_galaz.c` | Aktualizacje: wersje, przez sieć, gałąź |
+
+## `src/przybornik/` (linkowane)
+Z czego składa się okno K1. Opis: `docs/komponenty/aplikacje.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `k1_aplikacja.c`, `k1_klient.c`, `k1_okno.c` | pętla aplikacji i jej funkcje zwrotne; kanał do ekranu; okno i powierzchnia |
+| `k1_rysuj.c`, `k1_ikony.c`, `k1_wachlarz.c`, `k1_wycinek.c` | rysowanie i tekst; ikony `K1_IK_*`; ikona Wi-Fi; wycinek z zanikiem brzegów |
+| `k1_lista.c`, `k1_menu.c`, `k1_przewijane.c`, `k1_zaznaczenie.c` | lista rozwijana, menu, przewijana część okna, zaznaczanie wielu |
+| `k1_przeciaganie.c`, `k1_prz_okienko.c` | przeciąganie plików i pytania po upuszczeniu |
+| `k1_klawiatura.c`, `k1_liczba.c` | klawiatura polska; liczby i odmiana słów |
+| `k1_dekodowanie.c`, `k1_dzwiek_klient.c` | obraz przez dekoder; klient usługi dźwięku |
+| `k1_opis_klient.c`, `k1_raport_opis.c`, `k1_wylaczanie.c` | elementy dla opisu ekranu; wynik raportu słowami; ekran „Wyłączanie” |
+
+# Wspólne
+
+## `src/wspolne/` (linkowane)
+Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na hoście.
+
+| Moduł | Co robi |
+|---|---|
+| **Podstawa usługi** | |
+| `k1_uslugi.c` | **tabele systemu**: usługi, aplikacje, strefy (`k1_uslugi.h`); numery sprawdzone przy budowie |
+| `k1_klatka.c`, `k1_filtr.c` | klatka procesu; filtry wywołań jądra (seccomp) |
+| `k1_kanal.c`, `k1_odbior.c`, `k1_memfd.c`, `k1_log.c` | kanał, odbiór sprawdzonego komunikatu, dane w memfd z pieczęciami, log |
+| `k1_zdarzenie.c`, `k1_cmdline.c`, `k1_czas.c`, `k1_indeks.c` | zdarzenia jądra; linia jądra; czas w Polsce; indeks po kluczu |
+| **Komunikaty** | |
+| `k1_komunikat.c` | komunikat 32 B: budowa i sprawdzanie; dalej — plik na grupę: |
+| `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; skarbiec; pendrive i dekoder; pliki stref |
+| `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi |
+| **Pliki i dyski** | |
+| `k1_dokument.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i typy; zasady nazw; klient skarbca |
+| `k1_fat.c`, `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | FAT pendrive'a, nazwy z niego, lista folderu; FAT32 partycji K1-EFI |
+| `k1_gpt.c`, `k1_mapa.c`, `k1_okno_zapisu.c`, `k1_verity.c` | tablica GPT; mapa dysków; okno zapisu; dm-verity |
+| **Aktualizacje, start, Sklep** | |
+| `k1_uklad.c`, `k1_efi.c`, `k1_efi_wpis.c`, `k1_manifest.c`, `k1_paczka.c` | miejsca w K1-EFI, co w nich jest, wpis startowy, manifest obrazu, paczka aktualizacji |
+| `k1_ogloszenie.c`, `k1_ogloszenie_podpis.c`, `k1_stopka.c` | ogłoszenie wydania i podpis; stopka strefy pobierania |
+| `k1_sklep.c`, `k1_sklep_podpis.c`, `k1_obraz_strefy.c` | katalog Sklepu i podpis; obraz strefy poza rdzeniem |
+| `k1_tpm.c`, `k1_sha1.c`, `k1_sha256.c`, `k1_aes.c` | ramki TPM; skróty i AES dla WPA2 |
+| **Karta graficzna i ekran** | |
+| `k1_karty.c`, `k1_karta_pomiar.c` | rodziny kart i wybór; liczby dla Zasobów |
+| `k1_posrednik.c`, `k1_posr_amd.c`, `k1_filmy.c` | sprawdzanie próśb: i915, amdgpu, filmy |
+| `k1_skala_auto.c`, `k1_skaluj.c`, `k1_ramka.c`, `k1_jasnosc.c`, `k1_opis.c`, `k1_schowek.c` | skala automatyczna; zmiana wielkości obrazu; kolor ramki; jasność; opis ekranu; tekst schowka |
+| **Sieć, wejście, energia** | |
+| `k1_siec.c`, `k1_wifi.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; Wi-Fi; netlink; ramki UDP i plików strefy |
+| `k1_urz_wejscia.c`, `k1_energia.c`, `k1_bat_arch.c`, `k1_pomiar.c` | urządzenie wejścia; plany zasilania; historia baterii; pomiar drogi obrazu |
+| **Dźwięk** | |
+| `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci i pierścienie; tor dźwięku; korektor; mikrofon; opis utworu |
+| `k1_przestrzen.c`, `k1_prz_licz.c`, `k1_prz_proba.c` | Kons Spatial Audio: sceny, liczenie, „Posłuchaj” |
+
+Same nagłówki: `k1_bajty.h` (liczby w bajtach), `k1_dekoder.h`, `k1_ikony.h`, `k1_inst_teksty.h`, `k1_io.h`, `k1_siec_pomiar.h`,
+`k1_teraz.h`, `k1_wydania.h` (skąd wydania), `k1_wymaz.h` (wymazanie sekretu).
+
+## `src/zewnetrzne/`
+Jedyne obce biblioteki: Monocypher (skarbiec, podpisy), Wuffs (obrazy, gzip), fortify-headers (każdy program), libva z i965
+i libdrm (filmy), Mesa i FFmpeg stref, dekodery muzyki. Każda z uzasadnieniem i wersją w `docs/ZALEZNOSCI.md`.
+
+# Poza `src/`
+
+| Katalog | Co w nim jest |
+|---|---|
+| `jadro/` | konfiguracje jądra K1 i strefy, odrzucone opcje, linie poleceń, pliki kart; `jadro/README.md` |
+| `musl/` | biblioteka C: wersja, klucze, łatki; `musl/README.md` |
+| `strefy/` | tabele pakietów obrazu bazowego, przeglądarki i aplikacji; `sklep.txt` — ich wersje; `strefy/README.md` |
+| `narzedzia/` | programy na komputerze budowy: czcionki, ekran GRUB-a, podpisy, klucz Secure Boot, `wydanie.c` |
+| `scripts/` | budowa (`zbuduj*.sh`), testy (`test-*.sh`), sprawdzenia (`sprawdz-*`), roboci, wydania; spis: `docs/ARCHITEKTURA.md` |
+| `testy/host/`, `testy/system/`, `testy/qemu/` | testy na hoście i fuzzing; program testowy w systemie; sterowanie QEMU |
+| `testy/strefa/`, `testy/stanowisko/`, `testy/wzorce/` | programy próbne w strefie; prawdziwe programy na stanowisku; zrzuty wzorcowe |
+| `.github/workflows/` | budowa i wydanie, Sklep, roboci, porządki; spis: `docs/ARCHITEKTURA.md` |

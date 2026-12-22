@@ -235,6 +235,59 @@ sprawdz("po zmianie rozmiaru: ramka K1 i wzór gościa w nowym rozmiarze (zrzut 
 rozmiar("NEGATYWNY: ciągnięcie poniżej najmniejszego rozmiaru — 640×480",
         lambda: q.przeciagnij(x + w_ + 1, y + h_ + 1, x + 400, y + 300), (640, 480))
 w_, h_ = 640, 480
+
+# 0.25.12 (ADR 0096): the frames nobody needs. Ustawienia → Zasilanie: "Oszczędzanie energii" — the zones draw at most 60
+# frames a second (its VMM gets the screen again with 60 Hz; without fast graphics the guest's display is at 60 Hz anyway);
+# then the window of Ustawienia put over the whole picture of the zone — the guest hears that nobody sees it, and that it
+# is seen again when the window closes. The plan goes back to "Automatyczny" at the end.
+UST = r"K1-EKRAN: okno (\d+) \(ustawienia\) (\d+)x(\d+) w (\d+),(\d+)"
+PLAN = r"K1-USTAWIENIA: zasilanie: plan (-?\d+), w mocy (\d+)"
+LIMIT = r"K1-EKRAN: okna stref: "
+pk = czekaj(r"K1-GUI: (?:pasek zmieniony|pulpit gotowy): Start \d+,\d+, aplikacje od (\d+),(\d+) co (\d+)", czas=10)
+if pk:
+    q.klik(int(pk.group(1)) + 2 * int(pk.group(3)), int(pk.group(2)))
+u = czekaj(UST, czas=60)
+sk = czekaj(r"K1-USTAWIENIA: układ: sekcje od (\d+),(\d+) co (\d+); przyciski od (\d+),(\d+)", czas=30)
+
+
+def plan_wybierz(wiersz):
+    """Ustawienia → Zasilanie: the list of plans opened and its row clicked (k1_lista: rows of 36 px, 10 px under the field)."""
+    px_, py_ = ux + int(sk.group(4)) + 60, uy + int(sk.group(5)) + 24 + 18
+    q.klik(px_, py_)
+    q.klik(px_, py_ + 18 + 10 + 36 * wiersz + 18)
+
+
+hz = czekaj(r"K1-EKRAN: tryb \d+x\d+ @ (\d+) Hz", czas=5)
+hz = int(hz.group(1)) if hz else 0
+if u and sk:
+    ux, uy, uw, uh = int(u.group(4)), int(u.group(5)), int(u.group(2)), int(u.group(3))
+    q.klik(ux + int(sk.group(1)), uy + int(sk.group(2)) + 2 * int(sk.group(3)))
+    czekaj(PLAN, czas=30)
+    plan_wybierz(1)
+sprawdz("PLAN ZASILANIA (0.25.12): „Oszczędzanie energii” — ekran ogranicza okna stref do 60 klatek na sekundę, VMM bierze "
+        "nowe odświeżanie i mówi o nim gościowi",
+        czekaj(LIMIT + r"najwyżej 60 klatek na sekundę \(plan zasilania\)", czas=30) and
+        (hz <= 60 or czekaj(r"K1-STREFA: okno: ekran gościa 60 Hz", czas=30) and
+         czekaj(r"K1-GOSC: ekran gościa: (?:odświeżanie 60 Hz|zdarzenie zmiany, rozmiar bez zmian)", czas=60)), f"ekran {hz} Hz")
+ZAKRYTE = r"K1-STREFA: okno: całe pod innym oknem — gość powiadomiony"
+UKRYTE, WIDAC = r"K1-GOSC: okno niewidoczne \(K1\)", r"K1-GOSC: okno pokazane \(K1\)"
+sprawdz("NEGATYWNY: okno strefy zakryte tylko w części — gość rysuje dalej", u and q.cisza(ZAKRYTE, 4) and q.ile(ZAKRYTE) == 0)
+if u:
+    q.przeciagnij(ux + 300, uy + 20, x - 40 + 300, y - 20 + 20)
+    m = czekaj(r"K1-EKRAN: okno {} przesunięte do (\d+),(\d+)".format(u.group(1)), czas=30)
+    if m:
+        ux, uy = int(m.group(1)), int(m.group(2))
+sprawdz("ZAKRYTE OKNO (0.25.12): całe okno strefy pod oknem Ustawień — ekran mówi VMM-owi, gość słyszy „niewidoczne”",
+        u and czekaj(ZAKRYTE, czas=30) and czekaj(UKRYTE, czas=60), f"strefa {x},{y}, Ustawienia {(ux, uy) if u else None}")
+if u and sk:
+    plan_wybierz(0)
+sprawdz("plan z powrotem „Automatyczny” (bez baterii: zrównoważony) — strefy znowu tyle klatek, ile ekran",
+        czekaj(LIMIT + "tyle klatek, ile ekran", czas=30))
+if u:
+    q.klik(ux + uw - 24, uy + 22)
+sprawdz("okno Ustawień zamknięte: strefę znowu widać — gość rysuje dalej",
+        u and czekaj(r"K1-EKRAN: okno {} zamknięte".format(u.group(1)), czas=30) and czekaj(WIDAC, czas=60))
+n_wid, n_ukr = q.ile(WIDAC), q.ile(UKRYTE)
 p = na_pasek()
 OBSZAR = r"K1-EKRAN: obszar roboczy (\d+),(\d+) (\d+)x(\d+)"
 n_ob = q.ile(OBSZAR)
@@ -286,7 +339,7 @@ sprawdz("„minimalizuj” na pasku chowa okno strefy", p and czekaj(r"K1-EKRAN:
 # 0.20.10: the guest hears it — its compositor would hold the frames (the test zone has none: it only logs the line)
 sprawdz("zminimalizowane okno: ekran mówi VMM-owi (WIDOCZNOSC 0), VMM gościowi „widoczne 0”",
         czekaj(r"K1-STREFA: okno: zminimalizowane — gość powiadomiony", czas=30) and
-        czekaj(r"K1-GOSC: okno zminimalizowane \(K1\)", czas=60))
+        czekaj(UKRYTE, od=n_ukr, czas=60))
 if pk:
     elementy = pk.group(4).split(", ")
     przypiete = next((i for i, e in enumerate(elementy) if e.startswith("| ")), len(elementy))
@@ -294,8 +347,7 @@ if pk:
            int(pk.group(2)))
 sprawdz("kliknięcie strefy na pasku przywraca jej okno", czekaj(r"K1-EKRAN: okno {} przywrócone".format(nr), czas=30))
 sprawdz("przywrócone okno: gość słyszy „widoczne 1” (kompozytor rysuje znowu)",
-        czekaj(r"K1-STREFA: okno: pokazane — gość powiadomiony", czas=30) and
-        czekaj(r"K1-GOSC: okno pokazane \(K1\)", czas=60))
+        czekaj(WIDAC, od=n_wid, czas=60))
 
 # a K1 window on top: Zegar (the first application of the bottom bar — where it is now: the zone's item moved the
 # centred bar)
@@ -382,9 +434,12 @@ sprawdz("po ekranie zabezpieczeń gość nie trzyma Ctrl ani Alt: przy literze w
         (re.findall(r"K1-GOSC: wejście: klawisze[^\n]*", q.tekst()) or ["brak"])[-1])
 
 # the dark theme: Ustawienia → Wygląd → Ciemny (as in the other tests)
+n = q.ile(UST)
+UKLAD = r"K1-USTAWIENIA: układ: sekcje od (\d+),(\d+) co (\d+); przyciski od (\d+),(\d+) \(szer\. (\d+)"
+nu = q.ile(UKLAD)
 q.klik(ax + 2 * krok, ay)
-u = czekaj(r"K1-EKRAN: okno (\d+) \(ustawienia\) (\d+)x(\d+) w (\d+),(\d+)", czas=60)
-sk = czekaj(r"K1-USTAWIENIA: układ: sekcje od (\d+),(\d+) co (\d+); przyciski od (\d+),(\d+) \(szer\. (\d+)", czas=30)
+u = czekaj(UST, od=n, czas=60)
+sk = czekaj(UKLAD, od=nu, czas=30)
 if u and sk:
     ux, uy = int(u.group(4)), int(u.group(5))
     q.klik(ux + int(sk.group(1)), uy + int(sk.group(2)))

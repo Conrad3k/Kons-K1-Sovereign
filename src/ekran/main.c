@@ -30,6 +30,7 @@
 
 #define FD_STEROWANIE 3
 #define FD_KARTA 4
+#define POWITANIE_S 2.0 /* a new client waits for the saved settings at most this long (powitaj_nowych) */
 
 struct stan s;
 
@@ -57,7 +58,19 @@ static int32_t odswiezanie(void)
 void witaj(int kl)
 {
     wyslij(kl, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, K1_UST_SKALA_EKRANU, s.ust[K1_UST_SKALA_EKRANU], 0, 0, 0));
-    wyslij(kl, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, s.kl[kl].rola, s.kl[kl].apl, odswiezanie()));
+    wyslij(kl, k1_komunikat_nowy(K1_KOM_WITAJ, 0, s.W, s.H, s.kl[kl].rola, s.kl[kl].apl,
+                                 s.kl[kl].rola == K1_ROLA_STREFA ? klatki_stref_hz(odswiezanie()) : odswiezanie()));
+}
+
+/* 0.25.12: the refresh rates of the resolution in force — Ustawienia → Ekran shows them to choose from */
+static void odswiezania_daj(int kl)
+{
+    int32_t hz[K1_ODSW_MAKS];
+    int n = tryb_odswiezania(hz);
+    if (s.kl[kl].rola != K1_ROLA_APLIKACJA || s.kl[kl].apl != K1_APL_USTAWIENIA)
+        return;
+    for (int i = 0; i < n; i++)
+        wyslij(kl, k1_komunikat_nowy(K1_KOM_ODSWIEZANIE, (uint32_t)i + 1, hz[i], n, 0, 0, 0));
 }
 
 static int zdarzenie_sterowania(const struct k1_komunikat *k)
@@ -76,7 +89,52 @@ static int zdarzenie_sterowania(const struct k1_komunikat *k)
         strefy_sesje(k); /* the sessions (0.10.0 step 5) */
         return 1;
     }
+    if (k->typ == K1_KOM_KLATKI_STREF) { /* 0.25.12 (ADR 0096): the plan of power */
+        klatki_stref_limit(k->a);
+        return 1;
+    }
     return 0;
+}
+
+/* A new client: the screen's size and scale, the settings, for the shell the windows that are already open. */
+static void powitaj(int kl)
+{
+    int i;
+    s.kl[kl].niepowitany = 0;
+    witaj(kl);
+    if (s.kl[kl].rola == K1_ROLA_APLIKACJA && s.kl[kl].apl == K1_APL_USTAWIENIA) /* the modes to choose from */
+        for (i = 0; i < s.n_trybow; i++)
+            wyslij(kl, k1_komunikat_nowy(K1_KOM_TRYB, (uint32_t)i + 1, s.tryby[i].hdisplay, s.tryby[i].vdisplay,
+                                         (int32_t)s.tryby[i].vrefresh, i + 1 == s.tryb_zalecany, 0));
+    odswiezania_daj(kl);
+    for (i = 1; i <= K1_UST_MAKS; i++)
+        wyslij(kl, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, i, s.ust[i], 0, 0, 0));
+    opis_klienci(); /* 0.10.2 step 2: a test client switches the description on (after its settings: no doubles) */
+    for (i = 0; i < MAKS_POW && s.kl[kl].rola == K1_ROLA_POWLOKA; i++) /* a restarted shell */
+        if (s.p[i].uzyta && s.p[i].okno != 0 && s.p[i].polowa >= 0) {
+            zglos_okno(&s.p[i], K1_OKNO_NOWE);
+            zglos_okno(&s.p[i], s.p[i].zmin ? K1_OKNO_ZMINIMALIZOWANE
+                                            : (i == s.fokus ? K1_OKNO_AKTYWNE : K1_OKNO_NIEAKTYWNE));
+        }
+}
+
+/* ADR 0098: a new client is greeted once the screen's size is settled — the saved settings are here and their mode is
+ * set. Greeted before, the desktop after the password drew itself in the old resolution first, and what it had on the
+ * way was refused ("larger than the screen"). A vault that does not answer holds nobody longer than POWITANIE_S. The
+ * time (ms) to the next look, -1: nobody waits. */
+static int powitaj_nowych(void)
+{
+    int ustalony = !s.nowy_tryb && !ustawienia_czeka(), ms = -1;
+    double t = k1_teraz();
+    for (int i = 0; i < MAKS_KLIENTOW; i++) {
+        if (s.kl[i].fd < 0 || !s.kl[i].niepowitany)
+            continue;
+        if (ustalony || t - s.kl[i].od >= POWITANIE_S)
+            powitaj(i);
+        else
+            ms = (int)(POWITANIE_S * 1000.0) + 1;
+    }
+    return ms;
 }
 
 /* Control channel from the supervisor: new clients. Returns 0 when it is closed. */
@@ -136,21 +194,7 @@ static int odbierz_sterowanie(void)
         return 1;
     }
     k1_log(TAG, "klient %s połączony (uid %d)", nazwa_roli(&s.kl[wolny]), (int)k.c);
-    witaj(wolny);
-    if (k.a == K1_ROLA_APLIKACJA && k.b == K1_APL_USTAWIENIA) /* the modes to choose from */
-        for (i = 0; i < s.n_trybow; i++)
-            wyslij(wolny, k1_komunikat_nowy(K1_KOM_TRYB, (uint32_t)i + 1, s.tryby[i].hdisplay, s.tryby[i].vdisplay,
-                                            (int32_t)s.tryby[i].vrefresh, i + 1 == s.tryb_zalecany, 0));
-    for (i = 1; i <= K1_UST_MAKS; i++)
-        wyslij(wolny, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, i, s.ust[i], 0, 0, 0));
-    opis_klienci(); /* 0.10.2 step 2: a test client switches the description on (after its settings: no doubles) */
-    if (k.a == K1_ROLA_POWLOKA) /* a restarted shell learns about the windows that are already open */
-        for (i = 0; i < MAKS_POW; i++)
-            if (s.p[i].uzyta && s.p[i].okno != 0 && s.p[i].polowa >= 0) {
-                zglos_okno(&s.p[i], K1_OKNO_NOWE);
-                zglos_okno(&s.p[i], s.p[i].zmin ? K1_OKNO_ZMINIMALIZOWANE
-                                                : (i == s.fokus ? K1_OKNO_AKTYWNE : K1_OKNO_NIEAKTYWNE));
-            }
+    s.kl[wolny].niepowitany = 1; /* powitaj_nowych, in the same pass unless the size is still to change */
     return 1;
 }
 
@@ -214,8 +258,10 @@ static void przestaw_tryb(void)
             wyslij(i, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, K1_UST_SKALA_AUTO, s.ust[K1_UST_SKALA_AUTO], 0, 0, 0));
     skala_przestaw(0);
     for (i = 0; i < MAKS_KLIENTOW; i++)
-        if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
+        if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE) {
             witaj(i);
+            odswiezania_daj(i);
+        }
     ustawienie(K1_UST_ROZDZIELCZOSC, s.tryb_nr);
 }
 
@@ -247,7 +293,6 @@ static void start(void)
     wybierz_wyjscie();
     s.W = (int32_t)s.tryb.hdisplay;
     s.H = (int32_t)s.tryb.vdisplay;
-    k1_log(TAG, "tryb %ux%u @ %u Hz", s.tryb.hdisplay, s.tryb.vdisplay, s.tryb.vrefresh);
     skala_automat();
 
     s.ust[K1_UST_ROZDZIELCZOSC] = s.tryb_nr;
@@ -271,9 +316,10 @@ static void start(void)
     s.y = s.H / 2;
     zapisz_klatke(&s.buf[0], NULL, NULL);
 
-    if (ustaw_crtc(s.buf[0].fb, &s.tryb) < 0)
-        k1_koniec(TAG, "SETCRTC: %s", strerror(errno));
+    if (pokaz_tryb(s.buf[0].fb, s.tryb_nr) != 0)
+        k1_koniec(TAG, "karta nie pokazuje żadnego trybu %ux%u", s.tryb.hdisplay, s.tryb.vdisplay);
     s.przedni = 0;
+    k1_log(TAG, "tryb %ux%u @ %u Hz", s.tryb.hdisplay, s.tryb.vdisplay, s.tryb.vrefresh);
     k1_log(TAG, "pierwsza klatka: tapeta (%.1f s)", k1_teraz() - t0);
     strefa_bufory_start(); /* 0.10.11 step 2 (ADR 0051): zones' windows from buffers of the card, the layer */
     warstwa_start();
@@ -327,9 +373,13 @@ static void skroc(int *czekaj, int ms)
         *czekaj = ms;
 }
 
+static int powitanie_ms = -1; /* a new client waits for its greeting: the next look at the latest */
+
 static int czas_czekania(void)
 {
-    int czekaj = -1;
+    int czekaj = powitanie_ms;
+    if (s.nowy_tryb && !s.flip_w_toku)
+        return 0; /* the saved resolution after the first frame: at once, not on the first client's message */
     /* Without page flip (simpledrm, ThinkPad X230) nothing paces us: at most 60 frames a second,
      * otherwise every mouse event (125–1000 a second) would compose a frame. */
     if (s.zmiana && s.brak_flip) {
@@ -340,6 +390,7 @@ static int czas_czekania(void)
     skroc(&czekaj, pelny_czas_ms());       /* 0.11.0 step 1: the pill over the full screen goes */
     skroc(&czekaj, schowek_czas_ms());     /* step 5: "Wklejono z: …" on a zone's frame goes */
     skroc(&czekaj, glosnosc_czas_ms());    /* 0.12.0 step 2: the pill of the volume goes */
+    skroc(&czekaj, klatki_stref_czas_ms()); /* 0.25.12: a zone's window covered for a while — or seen again */
     skroc(&czekaj, strefy_kolor_czas_ms()); /* 0.20.0 (ADR 0086): a zone's bar samples or changes its colour */
     skroc(&czekaj, kursor_log_czas_ms());
     skroc(&czekaj, pomiar_czas_ms());
@@ -384,6 +435,7 @@ int main(void)
             }
         if (s.nowy_tryb && !s.flip_w_toku)
             przestaw_tryb();
+        powitanie_ms = powitaj_nowych();
         rozmiar_sprawdz(); /* 0.10.5 step 4: a new work area — maximized zone windows follow it */
         if (s.zmiana && !s.flip_w_toku && (!s.brak_flip || k1_teraz() - s.ost_klatka >= 1.0 / 60.0)) {
             s.zmiana = 0;

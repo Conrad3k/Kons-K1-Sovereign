@@ -261,7 +261,7 @@ static void oddaj(const struct vq_lancuch *l, unsigned gen, const void *odp, uin
     if (gen == gl.gen && gl.u != NULL && l->dl_zapis >= dl) {
         vq_zapisz(l, 0, odp, dl);
         vq_oddaj(&gl.u->q[0], gl.u->pamiec, l->glowa, dl);
-        mmio_uzyte(gl.u);
+        mmio_uzyte(gl.u, 0);
     }
     zamek_oddaj();
 }
@@ -286,7 +286,7 @@ static void oddaj_czeka(const struct czeka *c)
         for (uint8_t i = 0; i < c->n_zapis; i++)
             memcpy(c->zapis[i].p, c->odp + od, c->zapis[i].dl), od += c->zapis[i].dl;
         vq_oddaj(&gl.u->q[0], gl.u->pamiec, c->glowa, c->dl);
-        mmio_uzyte(gl.u);
+        mmio_uzyte(gl.u, 0);
     }
     zamek_oddaj();
 }

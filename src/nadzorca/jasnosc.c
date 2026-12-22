@@ -107,6 +107,8 @@ static int testowe(struct podswietlenie *w)
     return k1_memfd_nowy("k1-podswietlenie");
 }
 
+static int wyslano_podsw;
+
 /* ekran started: its backlight, when the screen has one. A screen without (a desktop monitor, QEMU) — nothing: ekran
  * says "no backlight" (K1_UST_JASNOSC 0) and nobody shows a brightness. */
 void jasnosc_dla_ekranu(void)
@@ -114,6 +116,7 @@ void jasnosc_dla_ekranu(void)
     struct podswietlenie w;
     struct k1_komunikat k;
     int fd = testowe(&w);
+    wyslano_podsw = 0;
     if (fd < 0) {
         if (wybierz(&w) != 0) {
             k1_log(TAG, "jasność: brak podświetlenia ekranu");
@@ -126,7 +129,16 @@ void jasnosc_dla_ekranu(void)
     k = k1_komunikat_nowy(K1_KOM_PODSWIETLENIE, 0, w.maks, w.poziom, 0, 0, 0);
     if (do_ekranu_fd() < 0 || k1_kanal_wyslij(do_ekranu_fd(), &k, sizeof k, fd) != 0)
         k1_log(TAG, "jasność: przekazanie do ekranu: %s", strerror(errno));
-    else /* the name is the kernel's (acpi_video0, intel_backlight, amdgpu_bl1…): nothing of the user's */
+    else { /* the name is the kernel's (acpi_video0, intel_backlight, amdgpu_bl1…): nothing of the user's */
+        wyslano_podsw = 1;
         k1_log(TAG, "jasność: podświetlenie %s (%d poziomów, teraz %d)", w.nazwa, (int)w.maks, (int)w.poziom);
+    }
     close(fd);
+}
+
+/* 0.25.12 (#123): if amdgpu_bl* registered after simpledrm handoff, send it to ekran once it appears. */
+void jasnosc_sprawdz_pozno(void)
+{
+    if (!wyslano_podsw && do_ekranu_fd() >= 0)
+        jasnosc_dla_ekranu();
 }

@@ -26,8 +26,8 @@ log, mon, out, limit = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
 BATERIA = sys.argv[5:] == ["bateria"]  # 0.11.8 step 3: the pass with a battery — its popover only
 SKALA = sys.argv[5:] == ["skala"]  # 0.21.0 step 8: the pass at 150 % and 125 % (1920 x 1200)
 q = Maszyna(log, mon, out, limit, "wzorce")
-# QEMU has no battery: Bateria is not on the list (0.10.7 step 2; with a battery: test-m5)
-SEKCJE = {"Wygląd": "wyglad", "Ekran": "ekran", "Mysz": "mysz", "Data i czas": "czas",
+# QEMU has no battery: S_BATERIA is shown as "Zasilanie" with power plans (with a battery: test-m5)
+SEKCJE = {"Wygląd": "wyglad", "Ekran": "ekran", "Zasilanie": "zasilanie", "Mysz": "mysz", "Data i czas": "czas",
           "Hasło": "haslo", "Aplikacje": "aplikacje", "Miejsce": "miejsce", "Sieć": "siec",
           "Przeglądarka": "przegladarka", "Aktualizacje": "aktualizacje", "Dźwięk": "dzwiek", "Informacje": "informacje"}
 
@@ -58,9 +58,9 @@ def ustawienia(motyw):
     """Every section of Ustawienia (opened when it is not: a click on a running application's icon minimises it)."""
     if not q.element("Ustawienia") and not otworz("Ustawienia"):
         return q.sprawdz("Ustawienia otwarte", False)
-    q.sprawdz("NEGATYWNY: komputer bez baterii, sekcji „Bateria” nie ma na liście Ustawień",
-              q.czekaj(r"K1-USTAWIENIA: sekcje na liście: 0 1 3 4 ", czas=30) and  # the first frame may come before it
-              q.czekaj_na(lambda: q.element("Ustawienia", "Wygląd", "zakladka") is not None
+    q.sprawdz("komputer bez baterii: sekcja „Zasilanie” jest na liście Ustawień (zamiast „Bateria”)",
+              q.czekaj(r"K1-USTAWIENIA: sekcje na liście: 0 1 2 3 4 ", czas=30) and  # the first frame may come before it
+              q.czekaj_na(lambda: q.element("Ustawienia", "Zasilanie", "zakladka") is not None
                           and q.element("Ustawienia", "Bateria", "zakladka") is None, czas=30))
     for sekcja, krotko in SEKCJE.items():
         stan_akt = r"K1-USTAWIENIA: aktualizacje: (?!sprawdzam)"
@@ -169,7 +169,8 @@ def pulpit(motyw):
     if q.czekaj_na_element("Menu Start", "Wyłącz", czas=30) and q.klik_w("Menu Start", "Sklep", "wiersz") and \
             q.czekaj_na_element("Sklep", czas=120):
         q.wzorzec(f"sklep-{motyw}", "Sklep")
-        zamknij("Sklep")
+        zamknij("Sklep")  # not pinned: its icon leaves the bar, which centres again — the next click needs the new places
+        q.czekaj_na(lambda: q.element("Pasek", "Sklep") is None, czas=30)
     else:
         q.sprawdz("Sklep otwarty z menu Start", False)
     if q.element("Menu Start"):

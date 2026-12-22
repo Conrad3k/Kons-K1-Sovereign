@@ -73,6 +73,13 @@ static void odmowa(uint32_t ip, int kto) /* kto: -1 nadzorca, -3 the connector *
         most_socks_ip(a, ip, MOST_PORT, "D 1\n"), a->rodzaj = kto;
 }
 
+static void gluchy(void) /* 0.26.0 (R95): a server that never answers — the connector gives up after its own limit */
+{
+    struct zad *a = most_nowe(0);
+    if (a != NULL)
+        most_socks_ip(a, MOST_ROUTER, MOST_PORT_GLUCHY, "D 1\n"), a->rodzaj = -5;
+}
+
 static void nazwa(const char *n)
 {
     struct zad *a = most_nowe(0);
@@ -115,6 +122,8 @@ static int dobrze(struct zad *a, uint64_t n)
         return a->socks == 2 && a->odebrane == 0;
     case -4:
         return a->koniec == MOST_PRZERWANE;
+    case -5: /* 20 s of the connector (5 s more when its loop sleeps longer), not the kernel's two minutes */
+        return a->socks == 4 && a->odebrane == 0 && a->t_odp - a->t_start >= 15 && a->t_odp - a->t_start < 60;
     default: /* a name: not found (4) or not a name we look up (1) */
         return (a->socks == 4 || a->socks == 1) && a->odebrane == 0;
     }
@@ -283,6 +292,8 @@ void most(void)
         d(10000, 0), odmowa(0x0A00024Du /* 10.0.2.77: the home network */, -1), odmowa(0x7F000001u, -3);
     nazwa("nie-ma.invalid"), nazwa("zla nazwa"), d(10000, 0);
     dobrze_wszystko &= faza("odmowy i nazwy", od);
+    od = most_liczba(), gluchy(), gluchy(), gluchy(), d(10000, 0); /* the others work meanwhile */
+    dobrze_wszystko &= faza("serwer bez odpowiedzi", od);
     most_zwolnij();
     /* 0.14.0 step 4 (ADR 0071): UDP through the card k1udp (most_udp.c) */
     dobrze_wszystko &= most_udp(&suma.odmowy_d3);

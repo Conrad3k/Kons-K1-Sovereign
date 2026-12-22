@@ -94,6 +94,7 @@ struct usluga {
     double okno;
     int wylaczona;
     int bez_liczenia;     /* stopped because ekran ended: not counted as a failure */
+    int czeka;            /* it waits for another part of the start (poczekaj): `nastepny` is only the latest time */
     char argument[12];    /* its one argument, if any (dekoder: the application it decodes for; 0.8.2) */
     char argument2[4];    /* a second one (0.10.0: the VMM of a zone — the guest's test mode) */
     char argument3[8];    /* a third one (0.10.1 step 2: the VMM — the guest's memory, its upper limit in MiB) */
@@ -108,7 +109,7 @@ struct usluga {
 struct usluga *usluga_profilu(int profil);
 
 #define BATERIA_CO 15.0     /* s between reads (ACPI: the embedded controller) */
-#define BATERIA_CO_ZASOBY 5.0 /* while Zasoby or gui's battery popover shows the power draw */
+#define BATERIA_CO_ZASOBY 2.0 /* while Zasoby or gui's battery popover shows the power draw */
 #define BATERIA_PROBKA 30   /* s between history samples (doubles when the history is compacted) */
 /* profile.c */
 extern const struct k1_profil profile[K1_PROFIL_MAKS + 1];
@@ -125,9 +126,12 @@ struct usluga *ekran(void);
 pid_t uruchom(struct usluga *u, const struct k1_profil *p, const int *fds, int n);
 int kanal_do_ekranu(int rola, int apl, int uid);
 void start(struct usluga *u);
+void uslugi_obudz(void); /* what the waiting ones wait for may be there: they look now */
 void opisz(const char *nazwa, int status);
 void zakonczona(struct usluga *u, int status);
 void uruchom_aplikacje(int apl);
+
+/* prosby_pulpitu.c */
 void wylacz(int restart);       /* gui asks: the zones close first (strefy_zamyk.c), then wylacz_teraz */
 void wylacz_teraz(int restart); /* init powers off (SIGTERM) or restarts (SIGINT) */
 void obsluz_gui(void);
@@ -137,7 +141,7 @@ void czytaj_log(struct usluga *u);
 void zamknij_log(struct usluga *u);
 
 /* urzadzenia.c */
-int otworz_karte(void); /* the card node for ekran: the card with the laptop's own screen (0.14.8 step 3) */
+int otworz_karte(int z_ekranem); /* the card node for ekran: the card with the laptop's own screen; -1 none (yet) */
 extern int karta_ekranu_nr; /* its N of drm/cardN, -1 none */
 void karta_bez_monitora(int profil, int status); /* a service ended: ekran with no monitor → another card next time */
 int otworz_partycje_danych(int *ile);
@@ -150,12 +154,13 @@ double od_startu_systemu(void);
 int dysk_ze_znakiem(const char *znak); /* a disk-mark of the QEMU tests (serial "k1-test-…") */
 int kopia_testowa(void);               /* 1: the kernel's console on the serial port (the test copy, ADR 0059) */
 extern int uevent_fd;
-extern int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_zalegle; /* seen since the last loop pass */
+extern int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_drm, uevent_siec, uevent_podswietlenie, uevent_zalegle; /* seen since the last loop pass */
 void uevent_otworz(void);
 void obsluz_uevent(void);
 
 /* wejscia.c (0.13.0 step 5, ADR 0060): the input devices for wejscie, the consent to a new one from USB */
 int otworz_wejscia(int *fd);
+int wejscia_czekamy(void); /* 1: no input device yet, at most WEJSCIA_CZEKAJ_S */
 void sprawdz_nowe_wejscia(void);
 void wejscia_zgoda(int pozwol, int32_t nr_pytania); /* gui's OCHRONA USB_ZGODA */
 void wejscia_nowy_gui(void);
@@ -488,7 +493,7 @@ void karta_oom_tlo(pid_t pid);                        /* the kernel takes it bef
 int32_t karta_pamiec_mib(const struct usluga *u);     /* its cgroup's memory, MiB; 0 when it does not run */
 struct usluga *karta_usluga_strefy(int baza, int nr); /* the service of zone nr: profile baza + nr, or NULL */
 
-/* dzwiek.c — sound (0.12.0 step 1, ADR 0054): the card's nodes for the sound service alone, its clients' channels */
+/* dzwiek.c — sound (ADR 0054): the sound service's channel, its clients' channels */
 extern int dzwiek_kanal;
 extern int uevent_dzwiek;
 void dzwiek_nowy_kanal(void); /* KANAL_DZWIEKU: a new service — the card and the clients again */
@@ -498,7 +503,14 @@ void dzwiek_nowa_muzyka(void); /* 0.17.5: a new Muzyka (KANAL_MUZYKI): its chann
 void dzwiek_strefa_koniec(int nr); /* step 3: zone nr's channel ended — its next VMM gets a channel again */ /* 0.12.0 step 2: new Ustawienia (KANAL_USTAWIEN): its channel again */
 int dzwiek_dla_testu(int rodzaj, int mikrofon); /* TEST_DZWIEK: the test program's channel (0.13.5: as a row), or -1 */
 void dzwiek_okresowe(double t);
-void obsluz_dzwiek(void); /* 0.18.1: the service's DZWIEK_OBUDZ — the card's PCM nodes again */
+void obsluz_dzwiek(void); /* the service's DZWIEK_OBUDZ — the card's PCM nodes again */
+/* dzwiek_karta.c (ADR 0098): the card for the service — when it is ready, its nodes, the codec's sleep */
+void dzwiek_karta_nowa_usluga(void);
+void dzwiek_karta_prosba(int po_snie);
+int dzwiek_karta_koniec(pid_t pid, int status);
+void dzwiek_karta_okresowe(double t, int zdarzenie);
+double dzwiek_karta_kiedy(double t); /* when the loop has to look again; 0: on an event */
+int dzwiek_karta_analogowa(void);    /* 1: an analog output is ready */
 
 /* filmy.c — the film decoder (0.10.9 step 2, ADR 0049): the render node of the i915 card for it alone */
 extern int filmy_kanal;            /* our end of the question's channel (what the card decodes) */
@@ -514,6 +526,7 @@ int filmy_dla_vmm(int nr);              /* 0.13.2 step 3: the VMM asks (STREFA_P
 int32_t filmy_pamiec_mib(int nr);       /* T8: its decoder's memory, MiB */
 int filmy_sprawdza(void);               /* 0.25.6: the answer at boot is not there yet */
 void filmy_pytaj_teraz(void);           /* 0.25.6: a session waits — the question goes now */
+void filmy_karta_zmiana(void);          /* 0.25.12 (#123): retry if an i915 render node appeared later */
 
 /* posrednik.c — the graphics broker (0.10.9 step 5, ADR 0049 pkt 7): the render node of the i915 card for it */
 extern int posrednik_kanal;          /* our end of the question's channel (can the card serve fast graphics) */
@@ -532,11 +545,22 @@ int posrednik_karta_umie(void);
 int posrednik_stary(int nr);       /* 0.25.6: zone nr's broker of its last start still ends (killed now) */
 int posrednik_gotowy(void);        /* 0.25.6: a session may open now (the answer is there, about this card) */
 void posrednik_pytaj_teraz(void);  /* 0.25.6: a session waits — the question goes now */
+void posrednik_karta_zmiana(void); /* 0.25.12 (#123): retry if a supported GPU render node appeared later */
 void raport_sieci(int kanal); /* zasoby_siec.c (0.24.0): ZASOBY_SIEC to Zasoby */
 void raport_sprzetu(int kanal); /* zasoby_siec.c (0.24.1): ZASOBY_SPRZET to Zasoby */
 void strefa_karta_start(int nr);                            /* karta_pomiar.c (0.25.5): a new life of the zone */
 void strefa_karta(int nr, const struct k1_komunikat *k);    /* STREFA_KARTA from its VMM: kept for Zasoby, to the log */
-void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby; 0.24.2: also ZASOBY_KARTY, _INNA */             /* the question said: the card serves fast graphics */
+void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby; 0.24.2: also ZASOBY_KARTY, _INNA */
+void karta_pomiar_odswiez(void); /* #123: a graphics card came or went */
+int karta_pomiar_ile(void);
+int karta_pomiar_stan(int i); /* K1_KARTA_STAN_* of card i */
+int karta_pomiar_dla_ustawien(int kanal, int od_nowa); /* ZASOBY_KARTY and ZASOBY_KARTA_STAN, what changed; -1: full */
+/* karta_stan.c (ADR 0096) — which graphics card sleeps and why */
+int karta_slot(int nr, char *slot, size_t n);
+int karta_stan(const char *slot, int sesje, int *powod, int *control_on);
+void karta_sen_zastosuj(int drzewo, int gpu_sen);
+void karta_eco_sprawdz(void);
+int karta_eco(void); /* 1: the firmware keeps the second card disconnected */
 
 /* rozruch.c — A/B after a start (0.7.0, ADR 0022) */
 extern char ab_nieudana[32];
@@ -606,10 +630,44 @@ void efi_wpis_przy_starcie(void);
 
 /* jasnosc.c (0.23.0, ADR 0092): the screen's backlight — its file for writing goes to ekran when ekran starts */
 void jasnosc_dla_ekranu(void);
+void jasnosc_sprawdz_pozno(void); /* 0.25.12 (#123): retry after simpledrm handoff */
 
-/* energia.c (0.25.10, #45): PCI runtime PM ("auto") at boot and dynamic CPU EPP on battery/AC changes */
+/* energia.c (0.25.10, #45; ADR 0096): what sleeps while idle, the power plan */
+int energia_otworz_sysfs(void); /* a writable clone of sysfs for one operation: close it at once */
+int energia_zapisz_sys(int drzewo, const char *sciezka, const char *tekst);
+int energia_czytaj_sys(const char *sciezka, char *b, size_t n);
 void energia_start(void);
 void energia_zasilanie(int obecna, int zasilacz);
+int energia_bateria(void); /* 1: this computer has a battery */
+void energia_wczytano(int nowy_plan, int nowy_gpu);
+void energia_ustaw_prosba(int co, int wartosc);
+void energia_nowe_karty(void);
+void energia_dla_ekranu(int od_nowa); /* KLATKI_STREF to ekran */
+void energia_nowy_kanal_ustawien(void);
+void energia_wyslij_ustawieniom(double t);
+int energia_gpu_sen(void);
+const char *energia_opis(void);
+/* raport_energia.c — the report's part "Energia" and its samples of the power draw */
+void energia_probka(double t, const struct k1_bateria *b);
+size_t raport_energia(char *b, size_t n, size_t p);
+/* energia_ust.c — the plan kept in skarbiec (K1_OB_ENERGIA) */
+void energia_ust_okresowe(void);
+void energia_ust_zapisz(int plan, int gpu_sen);
+/* energia_usb.c — USB devices without a driver may sleep */
+void energia_usb_okresowe(double t);
+void energia_usb_nowe(void);
+
+/* karta_ratunek.c (#123, ADR 0098): a network or a sound card that does not answer */
+void karta_ratunek_okresowe(double t);
+void karta_ratunek_prosba(void);
+int karta_ratunek_koniec(pid_t pid);
+int karta_ratunek_flagi(const char *slot);
+int karta_ratunek_dzwieku(void);          /* 1: a sound card may still come */
+void karta_ratunek_dzwiek_zniknal(void);  /* the service's card is gone: look at it again */
+
+/* dziecko.c: work that may stand in the kernel — `praca` in a child process, with one descriptor (its fd 3; -1 none) */
+#define DZIECKO_BLAD 1 /* its exit code when it could not even begin */
+pid_t dziecko(void (*praca)(const void *co, int fd), const void *co, int fd);
 
 /* zasoby.c */
 extern int zasoby_kanal;

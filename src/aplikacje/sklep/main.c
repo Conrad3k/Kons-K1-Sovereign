@@ -107,6 +107,15 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     }
 }
 
+static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
+{
+    (void)dx;
+    if (widok_przewin(x, y, dy)) {
+        najechany = widok_pod(x, y);
+        k1_apl_odswiez(&apl);
+    }
+}
+
 static void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
     (void)mody;
@@ -134,6 +143,7 @@ int main(void)
     apl.wys = 520;
     apl.rysuj = rysuj;
     apl.wskaznik = wskaznik;
+    apl.przewin = przewin;
     apl.klawisz = klawisz;
     apl.zamykanie = zamykanie;
     apl.kanaly[0].fd = FD_NADZORCA;

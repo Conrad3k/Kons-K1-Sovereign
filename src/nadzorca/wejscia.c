@@ -13,6 +13,7 @@
 #include "nadzorca.h"
 #include "k1_urz_wejscia.h"
 
+#define WEJSCIA_CZEKAJ_S 2.0
 #define ZNANE_MAKS 32 /* marks remembered in this boot (allowed or refused) */
 
 enum { W_BRAK, W_DOZWOLONE, W_CZEKA, W_ODMOWA };
@@ -121,32 +122,42 @@ static void nowe(int nr)
  * never miss out. */
 int otworz_wejscia(int *fd)
 {
-    int n = 0, i, proba_nr, przebieg;
+    int n = 0, i, przebieg;
     wejscia_maska = 0;
-    for (proba_nr = 0; proba_nr < 20 && n == 0; proba_nr++) {
-        for (przebieg = 0; przebieg < 2; przebieg++)
-            for (i = 0; i < 32 && n < MAKS_URZADZEN; i++) {
-                if (wejscia_maska & (1u << i))
-                    continue;
-                fd[n] = otworz_wejscie(i);
-                if (fd[n] < 0)
-                    continue;
-                if (w[i].stan == W_BRAK)
-                    nowe(i);
-                if (w[i].stan != W_DOZWOLONE ||
-                    (przebieg == 0 && !(w[i].rodzaj & (K1_URZ_KLAWIATURA | K1_URZ_MYSZ)))) {
-                    close(fd[n]);
-                    continue;
-                }
-                wejscia_maska |= 1u << i;
-                n++;
+    for (przebieg = 0; przebieg < 2; przebieg++)
+        for (i = 0; i < 32 && n < MAKS_URZADZEN; i++) {
+            if (wejscia_maska & (1u << i))
+                continue;
+            fd[n] = otworz_wejscie(i);
+            if (fd[n] < 0)
+                continue;
+            if (w[i].stan == W_BRAK)
+                nowe(i);
+            if (w[i].stan != W_DOZWOLONE || (przebieg == 0 && !(w[i].rodzaj & (K1_URZ_KLAWIATURA | K1_URZ_MYSZ)))) {
+                close(fd[n]);
+                continue;
             }
-        if (n == 0) {
-            struct timespec t = { 0, 100 * 1000 * 1000 };
-            nanosleep(&t, NULL);
+            wejscia_maska |= 1u << i;
+            n++;
         }
-    }
     return n;
+}
+
+/* The kernel sets the keyboard up in the background: at the start wejscie waits for the first device, but not for long —
+ * without any it starts too, and the first one starts it again. */
+int wejscia_czekamy(void)
+{
+    static double od;
+    for (int i = 0; i < 32; i++) {
+        char p[64];
+        struct stat st;
+        snprintf(p, sizeof p, DEV "/input/event%d", i);
+        if (lstat(p, &st) == 0)
+            return 0;
+    }
+    if (od == 0)
+        od = k1_teraz();
+    return k1_teraz() - od < WEJSCIA_CZEKAJ_S;
 }
 
 /* Nodes that are gone (the device unplugged): forgotten, so the next device under that number is new. */

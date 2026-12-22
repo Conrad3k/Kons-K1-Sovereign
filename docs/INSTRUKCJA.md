@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.25.11)
+## Co już jest (0.26.1)
 K1 działa w maszynie wirtualnej i z pendrive'a na laptopach (ThinkPad X230, Lenovo IdeaPad
 110; ASUS ROG Zephyrus G14 z procesorem i kartą AMD — w trakcie sprawdzania), a Instalator zapisuje go na dysk: cały dysk
 albo **obok Windowsa** w wolnym miejscu lub w partycji przygotowanej dla K1 (pokazuje mapę dysków; Windows zostaje,
@@ -50,7 +50,9 @@ mikro-maszynie w ramce K1 i tylko z dostępem, który Sklep pokazuje przed insta
 nowe wersje aplikacji K1 pobiera w tle, bez nowego wydania K1 (okno Sklepu pokazuje wersję), a zły nowy obraz nie psuje aplikacji. Pierwsza: **Discord** - pobiera go od twórców jego strefa, logowanie zostaje,
 pliki do i z Discorda jak w przeglądarce, **rozmowy głosowe** z mikrofonem K1 (przełącznik w Ustawienia → Aplikacje,
 znak mikrofonu jak w przeglądarce). **Zegar**: tarcza z godziną w Polsce i drugi zegar — godzina w wybranym mieście
-świata (strzałki na karcie, K1 pamięta wybór). **Aktualizacje**: K1 na dysku sam sprawdza wydania na GitHubie, pobiera
+świata (strzałki na karcie, K1 pamięta wybór). **Zasilanie** (Ustawienia → Bateria, bez baterii → Zasilanie):
+plan z listy — Automatyczny, Oszczędzanie energii, Zrównoważony, Wysoka wydajność — i stan każdej karty graficznej: czy śpi
+i dlaczego. **Aktualizacje**: K1 na dysku sam sprawdza wydania na GitHubie, pobiera
 nową wersję i pyta przed instalacją (Ustawienia → Aktualizacje), z wyborem **gałęzi aktualizacji** — Główna (zalecana)
 albo Beta (nowości wcześniej, bez ryzyka dla danych). **Bezpieczny start**: nowa wersja czeka
 20 minut po wydaniu, starsza nie otworzy danych (TPM 2.0), **Ctrl+Alt+Del** zawsze otwiera ekran zabezpieczeń K1 (tam
@@ -116,7 +118,8 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    Fn — jeszcze nie. **Wielkość interfejsu** K1 dobiera sam do ekranu (skala automatyczna: X230 i IdeaPad — 100 %,
    Zephyrus G14 — 150 %, bo ma dużo pikseli na małym ekranie). Inną wybierzesz w **Ustawieniach → Ekran → Skala**
    (75, 100, 125 albo 150 %; skala za duża dla ekranu jest wyszarzona) — pulpit i okna K1 zmieniają się od razu, sesja
-   przeglądarki po ponownym otwarciu.
+   przeglądarki po ponownym otwarciu. **Odświeżanie** ekranu jest od początku największe, jakie podaje ekran (Zephyrus G14 —
+   120 Hz, X230 i IdeaPad — 60 Hz); mniejsze, które oszczędza baterię, wybierzesz w tym samym miejscu, obok rozdzielczości.
 4. Wyłączenie: znak K1 → **Wyłącz** (laptop powinien się sam wyłączyć), potem wyjmij pendrive.
 5. Zapis: zmień tapetę albo motyw (Ustawienia), napisz coś w Notatkach, wyłącz i uruchom ponownie —
    wszystko powinno wrócić. Bez hasła dane są zaszyfrowane, ale ktoś z pendrive'em użytkownika może je

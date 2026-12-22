@@ -16,7 +16,7 @@ jedną maszynę albo jedno połączenie, nigdy K1.
 
 Raptor Bridge to **tylko sieć** (TCP przez SOCKS5 albo HTTP CONNECT, nazwy DNS, UDP rozmów). Grafika strefy idzie inną
 drogą — virtio-gpu i pośrednikiem grafiki (`docs/komponenty/szybka-grafika.md`); pliki — portem plików vsock 3
-(`docs/komponenty/strefa.md`, „Droga plików”).
+(`docs/komponenty/strefa-srodek.md`, „Agent: pliki i schowek”).
 
 ## Części i kto co robi
 | Część | Gdzie działa | Zadanie | Czego nie umie (celowo) |
@@ -40,7 +40,7 @@ procesor gościa nie wychodzi z KVM), gniazda i kanał do nadzorcy (fd 7) — g�
 | `PROSBA` | czeka na `CONNECT` z adresem IPv4 albo nazwą | adres → `NADZORCA`; nazwa → `NAZWA`; cel poza zgodami wiersza → SOCKS 2; inne polecenie niż CONNECT → 7, inny typ adresu → 8; koniec |
 | `NAZWA` | pytanie DNS (rekord A) gniazdem UDP od nadzorcy do serwera DNS z DHCP; 2 próby po 2,5 s | adres → `NADZORCA`; brak → SOCKS 4 („brak hosta”), koniec |
 | `NADZORCA` | `STREFA_POLACZ` (obiekt = numer miejsca) czeka na `STREFA_GNIAZDO` albo `STREFA_ODMOWA` | gniazdo → `LACZENIE`; odmowa → SOCKS 2 (D3, brak zgody), 3 (brak sieci), 1 (limit, błąd); koniec |
-| `LACZENIE` | nieblokujące `connect` u nadzorcy, VMM czeka na `POLLOUT` i `SO_ERROR` | sukces → SOCKS „0” → `JEST`; serwer odmówił → 5, inny błąd → 4; koniec |
+| `LACZENIE` | nieblokujące `connect` u nadzorcy, VMM czeka na `POLLOUT` i `SO_ERROR`, najwyżej 20 s | sukces → SOCKS „0” → `JEST`; serwer odmówił → 5, inny błąd albo cisza przez 20 s → 4; koniec |
 | `JEST` | bajty w obie strony, ile pozwala kredyt i bufory | półzamknięcia, błąd, RST gościa → `KONIEC` / `WOLNE` |
 | `KONIEC` | gość dostał `SHUTDOWN`; bajty od gościa nikt już nie bierze (kredyt wraca) | gość: RST albo `SHUTDOWN` w obie strony → `WOLNE` (gniazdo zamknięte) |
 
@@ -145,15 +145,15 @@ VMM nie otwiera gniazd (klatka: `shutdown`, `getsockopt SO_ERROR` — nic więce
 ## Komunikaty i porty
 | Co | Kierunek | Pola |
 |---|---|---|
-| vsock port 1 | gość ↔ VMM | kanał sterujący (`strefa.md`; od 0.11.0 także „pelny 1/0” — pełny ekran), nie część mostu |
+| vsock port 1 | gość ↔ VMM | kanał sterujący (`strefa.md`, „Kanał sterujący”), nie część mostu |
 | vsock port 2 | gość → VMM | połączenia mostu, do 128 naraz (`K1_STREFA_POLACZENIA_MAKS`), kredyt 64 KiB (`POL_BUFOR`) |
-| vsock port 3 (0.11.0 kroki 2, 3, ADR 0052) | gość ↔ VMM | **port plików**, nie część mostu: jedno połączenie agenta strefy, ramki `k1_pliki_strefy.h` (zgłoszenie pliku, bajty po zgodzie, wynik; od kroku 3 też plik z K1 do „Z K1” i jego zmieniona wersja; od kroku 4 `UPUSC` — pliki upuszczone na okno; od kroku 5 schowek: `KOPIA`, `WKLEJ`, `WKLEJONE`), kredyt 64 KiB (`K1_PS_BUFOR`) — `strefa.md`, „Droga plików” |
+| vsock port 3 (ADR 0052) | gość ↔ VMM | **port plików**, nie część mostu: jedno połączenie agenta strefy, ramki `k1_pliki_strefy.h` (zgłoszenie pliku, bajty po zgodzie, wynik; plik z K1 do „Z K1” i jego zmieniona wersja; `UPUSC` — pliki upuszczone na okno; schowek: `KOPIA`, `WKLEJ`, `WKLEJONE`), kredyt 64 KiB (`K1_PS_BUFOR`) — `strefa-srodek.md`, „Agent: pliki i schowek” |
 | vsock port 4 (0.14.0 krok 4, ADR 0071) | gość ↔ VMM | **port UDP**: jedno połączenie przekaźnika (tylko strefa ze zgodą `ROZMOWY`), ramki `k1_udp_strefy.h` (`DANE` w obie strony, `ODMOWA` od K1), kredyt 64 KiB (`K1_UDP_BUFOR`) |
 | `STREFA_POLACZ` | VMM → nadzorca (fd 7) | obiekt = miejsce 1…128; TCP: a = adres, b = port, c = `K1_STREFA_TCP`; DNS: c = `K1_STREFA_DNS`; pobieranie: c = `K1_STREFA_POBRANE`; UDP (0.14.0 krok 4): obiekt = przepływ 1…32, a = adres, b = port, c = `K1_STREFA_UDP` |
 | `STREFA_GNIAZDO` | nadzorca → VMM (+ deskryptor) | obiekt = miejsce (przepływ), a = rodzaj (TCP, DNS, POBRANE, UDP) |
 | `STREFA_ODMOWA` | nadzorca → VMM | obiekt = miejsce (przepływ), a = `K1_STREFA_ODM_*` (adres poza D3 → SOCKS 2, brak sieci → 3, limit, błąd → 1; od 0.14.0 krok 1 brak zgody na sieć w wierszu strefy → 2; UDP — zawsze ICMP w strefie), b = o co prosił VMM (c prośby — od 0.14.0 krok 4) |
 
-Pełne pola z zakresami — `docs/komponenty/strefa.md` („Komunikaty”).
+Pełne pola z zakresami — `docs/komponenty/strefa-komunikaty.md`.
 
 ## Limity i czasy
 | | Wartość | Gdzie |
@@ -163,7 +163,7 @@ Pełne pola z zakresami — `docs/komponenty/strefa.md` („Komunikaty”).
 | małe pakiety czekające na bufor gościa | odpowiedzi, kredyt, koniec — stan miejsca (nie giną); odmowy (RST bez połączenia) — kolejka 128, pełna gubi odmowę (licznik „odrzucone”) | `vsock.c` |
 | połączenia u nadzorcy | 400 na 10 s na strefę | `strefy_siec.c` |
 | DNS | 2 pytania po 2,5 s, potem „brak hosta” | `DNS_CZEKAJ` |
-| łączenie TCP | limit jądra K1 (ok. 2 min); program w strefie zwykle rezygnuje wcześniej i zwalnia miejsce | — |
+| łączenie TCP | 20 s (`LACZENIE_S`): serwer, który milczy, nie trzyma miejsca — program w strefie dostaje błąd połączenia | `polaczenia.c` |
 | łączenie przekaźnika z VMM | bez czekania; limit jądra strefy (2 s) | `przekaznik/main.c` |
 
 ## Liczniki w logu (niezmiennik 8: żadnych adresów ani nazw)

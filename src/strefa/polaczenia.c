@@ -25,6 +25,9 @@
 #include "udp.h"
 
 #define DNS_CZEKAJ 2.5 /* s before asking again; twice, then the name is not found */
+/* s for a server to answer (0.26.0, R95): the kernel alone tries for over two minutes, and a page with many addresses
+ * that never answer would hold every place of the zone; the relay tells the program "host unreachable". */
+#define LACZENIE_S 20.0
 
 enum stan { WOLNE = 0, POWITANIE, PROSBA, NAZWA, NADZORCA, LACZENIE, JEST, KONIEC };
 
@@ -43,7 +46,7 @@ struct polaczenie {
     struct socks_cel cel;
     uint16_t dns_id;
     int dns_proby;
-    double dns_od;
+    double czeka_od;                /* NAZWA: when the name was asked; LACZENIE: when the connecting began */
 };
 static struct polaczenie pol[K1_STREFA_POLACZENIA_MAKS];
 static int dns_fd = -1, dns_prosba;   /* the DNS socket; asked for and not yet answered */
@@ -312,7 +315,7 @@ static void nazwa_pytaj(struct polaczenie *p)
     if (getrandom(&p->dns_id, sizeof p->dns_id, 0) != (ssize_t)sizeof p->dns_id)
         p->dns_id = (uint16_t)(p->dns_id * 31u + 7u);
     n = dns_zapytanie(b, sizeof b, p->dns_id, p->cel.nazwa);
-    p->dns_od = k1_teraz();
+    p->czeka_od = k1_teraz();
     p->dns_proby++;
     if (n == 0 || write(dns_fd, b, n) != (ssize_t)n) {
         if (n == 0)
@@ -413,7 +416,7 @@ static void od_nadzorcy(void)
                 if (pol[j].stan == NAZWA && pol[j].dns_proby == 0)
                     nazwa_pytaj(&pol[j]);
         } else if (k.typ == K1_KOM_STREFA_GNIAZDO && p->stan == NADZORCA) {
-            p->fd = fd, p->stan = LACZENIE;
+            p->fd = fd, p->stan = LACZENIE, p->czeka_od = k1_teraz();
         } else if (k.typ == K1_KOM_STREFA_ODMOWA) {
             static const int kod[K1_STREFA_ODM_MAKS + 1] = { SOCKS_BLAD, SOCKS_NIE_WOLNO, SOCKS_BRAK_SIECI, SOCKS_BLAD,
                                                              SOCKS_BLAD, SOCKS_NIE_WOLNO /* ZGODA, 0.14.0 */ };
@@ -496,8 +499,10 @@ void pol_obsluz(const struct pollfd *p, int n)
         struct polaczenie *c = &pol[i];
         if (p[i + 2].fd >= 0 && p[i + 2].revents)
             gniazdo(c, p[i + 2].revents);
-        if (c->stan == NAZWA && c->dns_proby > 0 && t - c->dns_od > DNS_CZEKAJ)
+        if (c->stan == NAZWA && c->dns_proby > 0 && t - c->czeka_od > DNS_CZEKAJ)
             c->dns_proby < 2 ? nazwa_pytaj(c) : zamknij(c, SOCKS_BRAK_HOSTA);
+        if (c->stan == LACZENIE && t - c->czeka_od > LACZENIE_S)
+            zamknij(c, SOCKS_BRAK_HOSTA);
     }
     if (n > 2 + K1_STREFA_POLACZENIA_MAKS)
         udp_obsluz(p + 2 + K1_STREFA_POLACZENIA_MAKS, n - 2 - K1_STREFA_POLACZENIA_MAKS); /* 0.14.0 step 4 */

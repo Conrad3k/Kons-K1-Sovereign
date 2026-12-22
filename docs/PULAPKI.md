@@ -10,6 +10,19 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   struktur (`-Werror`) — inicjuj po nazwach; jądro gościa z `HRTIMER_REARM_DEFERRED` pod emulowanym SVM gubi czas
   (klawisz po minutach) — VMM daje gościowi `highres=off` tylko w emulacji. Ścieżka gniazda monitora QEMU < 108 B: drzewo
   robocze w długim katalogu (scratchpad) psuje wszystkie testy QEMU — trzymaj je pod krótką ścieżką.
+- *Pytanie karty odkłada jej sen:* odczyt `pp_dpm_sclk`, `gpu_busy_percent` albo hwmon karty amdgpu nie budzi śpiącej, ale
+  obudzonej zaczyna liczyć 5 s bezczynności od nowa (`pm_runtime_put_autosuspend`) — pytana co sekundę nie zaśnie nigdy
+  (tak otwarte Zasoby trzymały drugą kartę Zephyrusa). O to, czy karta śpi, pytaj pliki, które jądro trzyma samo
+  (`power_state`, `power/runtime_status`), a o resztę tylko kartę ekranu i tę, która pracuje.
+- *Kodeki HD Audio na jednym łączu:* kodek, którego sterownika nie ma w konfiguracji, bierze część ogólna — i potrafi
+  zepsuć rozmowę z sąsiednim (IdeaPad 110: HDMI Skylake bez `SND_HDA_CODEC_HDMI_INTEL`, objaw „słuchawki” bez słuchawek
+  i cisza w głośnikach). W raporcie patrz na wszystkie kodeki, nie tylko na ten, który ma grać.
+- *Karta dźwiękowa „jest”, a milczy:* jądro włącza każdy kodek HD Audio wyciszony, a kontrolki (`controlC<k>`) dodaje jako
+  ostatni węzeł karty. Węzeł odtwarzania jest wcześniej, otwiera się i gra — w wyciszoną kartę. Zdarzenie jądra o pierwszym
+  węźle budzi nadzorcę właśnie w tej chwili (w QEMU 3–5 ms). Bierz urządzenie dopiero po jego ostatnim węźle
+  (`k1_dzwiek_gotowe`), a „nie otworzyło się” ponawiaj zamiast obchodzić.
+- *Odłączenie sterownika stoi:* `snd_card_free` czeka, aż ktoś zamknie ostatni węzeł karty. Program, który trzyma węzeł
+  urządzenia, musi patrzeć na błąd w `poll` (`POLLERR`, `POLLNVAL`) i zamknąć go, inaczej `unbind` nie skończy się nigdy.
 - *Dysk strefy:* gość w trybie testowym 5 (`TRYB_DYSK`) jest uczciwy — VMM traktuje jako złośliwe tylko
   tryby 1–4 (`zlosliwy_gosc()`); strefa pamięta tylko z danymi na dysku (test-strefa dodaje K1-DANE),
   a nadzorca daje dysk dopiero po wczytaniu sesji ze skarbca; nazwy sesji to tekst użytkownika — nigdy w logu (menu gui
@@ -38,7 +51,8 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   wraca przez `fallocate(PUNCH_HOLE)` (nie `MADV_DONTNEED` — memfd współdzielony); gość ponad 3 GiB ma drugą część od
   4 GiB (`gosc_pamiec.dol`) — adres gościa zawsze przez `gp_wsk`. W emulacji (kontener) bezczynny gość bywa budzony
   z dużym opóźnieniem („rcu_sched self-detected stall”) — scenariusze gościa czekają aktywnie, nie śpią; bez czekania
-  czynnego KVM (`KVM_CAP_HALT_POLL` = 0, 0.24.4) `sleep(40)` gościa trwał ok. 8 minut — VMM wyłącza je tylko poza emulacją.
+  czynnego KVM (`KVM_CAP_HALT_POLL` = 0, 0.24.4) `sleep(40)` gościa trwał ok. 8 minut — VMM wyłącza je tylko poza emulacją. Gość,
+  który po „pierwszy obraz gościa” milczy („liczniki: gość — brak”), a w CI (KVM) działa, to najpewniej ta sama pułapka (`test-skala`).
 - *Rozdzielacz:* rządzi balonem każdej strefy z gui, a ze stref programu testowego tylko trybu 10 —
   tryby 0–9 w test-strefa mają balon „testowy” (K1 w teście ma 1 GiB, czyli mniej niż rezerwa 768 MiB: rozdzielacz
   pompowałby balon i pokazywał „Mało pamięci” w środku klikania); okienka gui spoza menu (sesje, „Mało pamięci”) rysuje się
@@ -145,6 +159,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   wyzwalacze Debiana (spis typów plików, `loaders.cache`, `gschemas.compiled`), robimy sami programem z pakietu. Brak
   `gschemas.compiled` kończył Firefoksa („GLib-GIO-ERROR: No GSettings schemas”) przy pierwszym oknie wyboru pliku
   („Zapisz obraz jako…”), a za nim strefę; GTK w strefie — `GSETTINGS_BACKEND=memory` (bez D-Bus). Scenariusz `menu.py`.
+- *Serwery plików kart odmawiają:* git.kernel.org odpowiada 403, a gitlab.com 429 z czekaniem na `Retry-After` — `curl --retry`
+  stoi wtedy po cichu kilka minut na każdym pliku. Budowa od zera wygląda na zawieszoną po „pliki kart z zapasu”. Pliki są te same
+  (sumy w tabeli), więc wystarczy skopiować `build/pobrane/pliki-kart` z innej budowy; bez niej skrypt sam bierze całe wydanie
+  linux-firmware (kilkaset MB).
 - *Przeglądarka w CI:* test z prawdziwym Firefoksem w strefie (CI z KVM) przez wiele dni padał na
   zachowaniu Firefoksa (Enter bez skutku, lista podpowiedzi niewidoczna, limity czasu), którego na sprzęcie nie było —
   go nie ma (decyzja właściciela 2026-11-17). Firefox w strefie ocenia sieć po kartach systemu (strefa ich nie

@@ -1,6 +1,6 @@
 /* K1 nadzorca — the graphics broker (0.10.9 step 5, ADR 0049 pkt 2, 7; plan T11, T14, T15, S44). The render node of the
  * card (karta.c: the stronger card of a family it knows — i915 or amdgpu, 0.14.8 step 5, ADR 0079) goes only to it —
- * never to ekran, an application or a VMM. A zone's broker on amdgpu gets it once more for each guest context (fd 5..12:
+ * never to ekran, an application or a VMM. A zone's broker on amdgpu gets it once more for each guest context (fd 5..20:
  * radeonsi allocates the card's addresses itself, so each guest context needs an address space of its own).
  *  - The question at boot: a few seconds after the desktop, one broker (row POSREDNIK, UID 110) says whether the card
  *    can keep the zones apart (fast graphics possible) and ends; Ustawienia → Przeglądarka show it (POSR_KARTA). Ended
@@ -120,6 +120,18 @@ void posrednik_pytaj_teraz(void)
 {
     if (!zapytano)
         kiedy = 1e-9; /* set and past: the next loop asks (after the film decoder's question) */
+}
+
+/* 0.25.12 (#123): a DRM device appeared after boot (e.g. second GPU finished probing); retry if earlier answer was BRAK. */
+void posrednik_karta_zmiana(void)
+{
+    int rodzina;
+    if (karta.stan == K1_POSR_KARTA_BRAK && posrednik_kanal < 0 && karta_grafiki(&rodzina) >= 0) {
+        zapytano = 0;
+        wezel_sprawdzony = 0;
+        kiedy = 0;
+        k1_log(TAG, "karta graficzna a szybka grafika: pojawił się węzeł karty, sprawdzam ponownie");
+    }
 }
 
 /* 0.25.6: whether a session may open with what we know of the card: 0 — the answer is not there yet, or it was about

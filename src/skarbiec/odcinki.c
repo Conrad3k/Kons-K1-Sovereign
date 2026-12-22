@@ -150,9 +150,12 @@ int f2_czytaj_obiekt(struct k1_magazyn *m, int i, void *buf)
 
 int f2_zatwierdz(struct k1_magazyn *m)
 {
+    int r;
     if (m->d->synchronizuj(m->d) != 0)
         return K1_MAG_IO;
-    return zapisz_naglowek(m);
+    if ((r = zapisz_naglowek(m)) == K1_MAG_OK)
+        m->do_zatwierdzenia = 0;
+    return r;
 }
 
 static struct k1_mag_ogniwo *glowa(struct k1_magazyn *m)
@@ -351,7 +354,8 @@ int f2_dopisz(struct k1_magazyn *m, uint8_t typ, uint16_t wl, const char nazwa[K
         return r;
     g->koniec += bloki;
     m->od_spisu += bloki;
-    return f2_zatwierdz(m);
+    m->do_zatwierdzenia = 1;
+    return m->paczka ? K1_MAG_OK : f2_zatwierdz(m);
 }
 
 /* ---- a new vault, growing ---- */

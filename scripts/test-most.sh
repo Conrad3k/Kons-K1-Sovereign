@@ -11,6 +11,7 @@
 #   4. przerwane w połowie: klient zamyka po 256 KiB z 4 MiB; serwer resetuje w połowie; klient łączy się z przekaźnikiem
 #      i odchodzi bez bajtu (jego miejsce w VMM wraca — poprawka 0.10.5 krok 5)
 #   5. odmowy nadzorcy (D3: sieć domowa, pętla zwrotna) obok udanych; nazwa, której nie ma, i zła nazwa
+#      i serwer, który nigdy nie odpowiada (0.26.0, port 8792: pełna kolejka połączeń) — łącznik rezygnuje sam po ok. 20 s
 #   6. NEGATYWNE: zły SOCKS5 wprost do VMM (bez przekaźnika): SOCKS4, BIND, IPv6, port 0, zła nazwa, bajt zarezerwowany
 #   7. NEGATYWNE: więcej połączeń niż miejsc (140 > 128) — dokładnie 128 dostaje odpowiedź, reszta odmowę, żadne nie wisi
 #   8. liczniki zgodne z obu stron: połączenia przyjęte przez serwer = udane u gościa; odmowy u nadzorcy = odmowy D3
@@ -114,6 +115,16 @@ serwer = Serwer(("127.0.0.1", PORT), Obsluga)
 threading.Thread(target=serwer.serve_forever, daemon=True).start()
 echo = socketserver.UDPServer(("127.0.0.1", PORT + 1), Echo)  # MOST_PORT_UDP (src/strefa/gosc/most_udp.c)
 threading.Thread(target=echo.serve_forever, daemon=True).start()
+# 0.26.0 (R95), MOST_PORT_GLUCHY: nobody takes its connections and its queue is full — the kernel drops every further SYN,
+# so a connection there is neither made nor refused
+gluchy = socket.socket()
+gluchy.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+gluchy.bind(("127.0.0.1", PORT + 2))
+gluchy.listen(0)
+kolejka = [socket.socket() for _ in range(3)]
+for s in kolejka:
+    s.setblocking(False)
+    s.connect_ex(("127.0.0.1", PORT + 2))
 
 SIEC = "-netdev user,id=n0 -device e1000e,netdev=n0"
 ZNAK = (f"-drive if=none,id=znak,file={znak},format=raw,readonly=on -device virtio-blk-pci,drive=znak,"
@@ -128,7 +139,7 @@ qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/
 q = Maszyna(log, mon, out, limit, "most")
 czekaj, sprawdz = q.czekaj, q.sprawdz
 FAZY = ["jeden bajt", "3 MiB w dół", "echo 1 MiB", "48 naraz", "półzamknięcia", "przerwane w połowie",
-        "odmowy i nazwy", "po złych"]
+        "odmowy i nazwy", "serwer bez odpowiedzi", "po złych"]
 
 
 VMM = r"K1-STREFA: połączenia przeglądarki: (\d+), nazwy (\d+), odmowy (\d+) .*zajęte na końcu (\d+)"

@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_energia.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "modele.h"
@@ -23,6 +24,7 @@ static struct karta_stan {
     int32_t mhz, mhz_maks, rysuja;
     int probek, znana, zalogowane;
     int32_t producent, urzadzenie, rewizja; /* ZASOBY_KARTY; producent 0: not yet */
+    int stan, powod;                        /* ZASOBY_KARTA_STAN (#123): K1_KARTA_STAN_*, K1_KARTA_POW_* */
 } karty[K1_ZASOBY_KARTY_MAKS] = { { .mhz = -1, .mhz_maks = -1 }, { .mhz = -1, .mhz_maks = -1 } };
 static int ile = 1; /* how many cards (ZASOBY_KARTY e) */
 /* 0.25.5: STREFA_KARTA of this second (nowe) and of the one shown (sesje) — ZASOBY_KARTA closes a second */
@@ -70,6 +72,12 @@ void karta_inna_dane(const struct k1_komunikat *k)
         dane(k->a, k->b, k->c, k->d, -1, -1);
 }
 
+void karta_stan_dane(const struct k1_komunikat *k)
+{
+    karty[k->a].stan = k->b;
+    karty[k->a].powod = k->c;
+}
+
 void karty_dane(const struct k1_komunikat *k)
 {
     struct karta_stan *s = &karty[k->a];
@@ -92,9 +100,16 @@ static int32_t promile(int nr)
     return karty[nr].probek ? karty[nr].obciazenie[PROBKI - 1] : -1;
 }
 
+static int spi(const struct karta_stan *s)
+{
+    return s->stan == K1_KARTA_STAN_D3HOT || s->stan == K1_KARTA_STAN_D3COLD;
+}
+
 static void takt(char *buf, size_t n, const struct karta_stan *s, const char *nieznane)
 {
-    if (s->mhz < 0)
+    if (spi(s))
+        snprintf(buf, n, "karta śpi");
+    else if (s->mhz < 0)
         snprintf(buf, n, "%s", nieznane);
     else if (s->mhz_maks > 0)
         snprintf(buf, n, "%d z %d MHz", (int)s->mhz, (int)s->mhz_maks);
@@ -102,10 +117,14 @@ static void takt(char *buf, size_t n, const struct karta_stan *s, const char *ni
         snprintf(buf, n, "%d MHz", (int)s->mhz);
 }
 
-/* The badge's line: the clock now. */
+/* The badge's line: the clock now, or that it sleeps. */
 static void opis(int nr, char *buf, size_t n)
 {
-    if (!karty[nr].znana)
+    if (spi(&karty[nr]))
+        snprintf(buf, n, "Śpi");
+    else if (karty[nr].stan == K1_KARTA_STAN_BEZ_STEROWNIKA)
+        snprintf(buf, n, "Bez sterownika");
+    else if (!karty[nr].znana)
         snprintf(buf, n, "Zbieram dane…");
     else
         takt(buf, n, &karty[nr], "Taktowanie nieznane");
@@ -237,13 +256,14 @@ static int32_t rysuj_obciazenie(struct k1_obraz *o, const struct k1_motyw *m, in
     ramka_wykresu(o, m, PANEL_X, y + 26, PANEL_W, WYKRES_H);
     zmienna(PANEL_X, y + 24, PANEL_W, WYKRES_H + 4, "Wykres obciążenia karty");
     if (!jest(s, s->obciazenie))
-        brak(o, m, PANEL_X, y + 26, WYKRES_H, !s->znana ? "Zbieram dane…" : nr == 0 ? "Ta karta graficzna nie podaje swojego obciążenia"
-                                                                              : "Karta jest uśpiona albo nie podaje obciążenia");
+        brak(o, m, PANEL_X, y + 26, WYKRES_H,
+             spi(s) ? "Karta śpi: nic nie rysuje i prawie nie bierze prądu"
+             : s->znana || s->stan == K1_KARTA_STAN_BEZ_STEROWNIKA ? "Ta karta graficzna nie podaje swojego obciążenia" : "Zbieram dane…");
     else
         linia(o, PANEL_X, y + 26, PANEL_W, WYKRES_H, s->obciazenie, s->probek, 1000, m->akcent, 1);
     y += 26 + WYKRES_H + 16;
     takt(buf, sizeof buf, s, "nieznane");
-    naglowek(o, m, y, "Taktowanie", s->znana ? buf : "");
+    naglowek(o, m, y, "Taktowanie", s->znana || spi(s) ? buf : "");
     zmienna(PANEL_X + 120, y, PANEL_W - 120, 22, "Taktowanie teraz");
     return y + 36;
 }
@@ -258,6 +278,9 @@ void rysuj_karte(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 void rysuj_druga(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
     y = rysuj_obciazenie(o, m, y, 1);
-    k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 13, "Sesje K1 nie rysują tą kartą.",
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, PANEL_X, y + 16, "Czy śpi", k1_kolor(m->tekst, 255), 0);
+    zmienna(PANEL_X, y + 24, PANEL_W, 22, "Czy karta śpi");
+    k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 41, karta_opis_stanu(karty[1].stan, karty[1].powod), k1_kolor(m->tekst2, 255), PANEL_W);
+    k1_tekst(o, K1_CZ_MALA, PANEL_X, y + 63, "Sesje K1 nie rysują tą kartą. Usypianie: Ustawienia → Bateria → Zasilanie.",
              k1_kolor(m->tekst3, 255), PANEL_W);
 }

@@ -106,3 +106,13 @@ unsigned long powiadomienia_obsluzone(void)
 {
     return obsluzone;
 }
+
+void powiadomienia_podsumowanie(void)
+{
+    unsigned long wyslane = 0, zbedne = 0;
+    zamek_wez("przerwania: podsumowanie");
+    for (int i = 0; i < URZ_LICZBA; i++)
+        wyslane += mz.urz[i].przerwania, zbedne += mz.urz[i].zbedne;
+    zamek_oddaj();
+    k1_log(TAG, "przerwania urządzeń: %lu wysłane, %lu zbędne (gość ich nie chciał)", wyslane, zbedne);
+}

@@ -131,6 +131,7 @@ static void komunikat(struct k1_apl *a, const struct k1_komunikat *m0)
     case K1_KOM_USTAWIENIE:
     case K1_KOM_WITAJ:
     case K1_KOM_TRYB:
+    case K1_KOM_ODSWIEZANIE:
         k1_apl_odswiez(a);
         break;
     default:

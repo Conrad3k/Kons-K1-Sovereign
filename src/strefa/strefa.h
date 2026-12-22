@@ -153,6 +153,7 @@ void kvm_linia_urzadzen(char *buf, size_t n);        /* "virtio_mmio.device=4K@0
 int powiadomienia_start(void);              /* after kvm_urzadzenia, before kvm_uruchom: 0, or -1 (logged) */
 void powiadomienia_obudz(void);             /* wakes the thread on machine shutdown */
 unsigned long powiadomienia_obsluzone(void); /* notifications handled (the log at the end) */
+void powiadomienia_podsumowanie(void);       /* at the end: the devices' interrupts, raised and not needed */
 
 /* the devices (each its file) */
 const uint32_t *gpu_obraz(uint32_t *w, uint32_t *h); /* gpu.c: the shown resource (under mz.zamek), NULL: none yet */
@@ -208,7 +209,10 @@ int dane_start(void);   /* dane.c: the disk (fd 8, 9 — or none) and its thread
 void dane_koniec(void); /* its thread ends, the dirty pieces are saved (at most 20 s), the numbers to the log */
 extern const struct mmio_ops blk_ops, konsola_ops, rng_ops, klawiatura_ops, mysz_ops, gpu_ops, vsock_ops, dane_ops,
     balon_ops, dzwiek_ops, warstwa_ops;
-void blk_bezposrednio(void); /* blk.c (0.14.0 step 1, T3): the images read past K1's page cache where they can */
+/* blk.c: the images read past K1's page cache where they can (T3), by threads of their own (0.26.0) — before the
+ * guest starts: 0, or -1 (logged); at the end how many requests they did */
+int blk_start(void);
+void blk_podsumowanie(void);
 /* warstwa_skarb.c (0.14.0 step 1b, ADR 0066 pkt 4): the layer of an application from the Sklep, from skarbiec */
 int warstwa_skarb(void);         /* 1: this zone's layer comes from skarbiec (its row: SKLEP) */
 int warstwa_skarb_start(void);   /* before the guest: 0, or the exit code (K1_STREFA_BRAK_OBRAZU, _KONIEC_OBRAZ, _BLAD) */

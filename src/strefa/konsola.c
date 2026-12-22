@@ -122,7 +122,7 @@ static int powiadom(struct mmio_urz *u, int k, const char **powod)
         bylo = 1;
     }
     if (bylo)
-        mmio_uzyte(u);
+        mmio_uzyte(u, k);
     return w;
 }
 

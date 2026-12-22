@@ -16,7 +16,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 
 | Ścieżka | Co tu jest |
 |---|---|
-| `VERSION`, `CHANGELOG.md` | wersja K1 (SemVer) i historia zmian (od 0.10.5 każdy wpis ma „Opis w K1:” — pokazuje go Ustawienia → Aktualizacje) |
+| `VERSION`, `CHANGELOG.md` | wersja K1 (SemVer) i historia zmian (każdy wpis ma „Opis w K1:” — pokazuje go Ustawienia → Aktualizacje) |
 | `Makefile` | kompilacja programów K1 (musl) i testów na hoście; listy testów `TESTY_HOST` i fuzzerów `FUZZ` |
 | `src/wspolne/` | kod wspólny: **`k1_uslugi.h` — jedyne listy usług `K1_SYSTEM`, aplikacji `K1_APLIKACJE` i stref `K1_STREFY`** (nowa usługa albo aplikacja = jeden wiersz), protokół usług `k1_komunikat` (sprawdzanie według kanałów w `k1_kom_<kanał>.c`), kanały, klatka, log, formaty z ustalonym układem (K1-EFI, manifest, ogłoszenie, paczka, opis ekranu), klient skarbca, typy plików `K1_TYPY`, SHA-256, AES, SHA-1 |
 | `src/initramfs/`, `src/init/` | `/init` w initramfs (rdzeń przez dm-verity, przełączenie korzenia) i `/rdzen/init` — PID 1 (`docs/komponenty/initramfs.md`, `init.md`) |
@@ -24,26 +24,26 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `src/ekran/`, `src/grafika/`, `src/wejscie/` | jedyny proces z DRM/KMS (składanie okien, kursor, ramka strefy, opis ekranu dla testów), renderer i paleta `K1_*`, klawiatura/mysz/touchpad (`ekran.md`, `wejscie.md`) |
 | `src/gui/`, `src/logowanie/` | pulpit: paski, menu Start, ikony, okienka, przełącznik okien (`gui.md`); ekran hasła (`logowanie.md`) |
 | `src/przybornik/` | przybornik okien aplikacji: rysowanie, tekst, ikony `K1_IK_*`, przyciski, menu, przeciąganie, zaznaczanie (`aplikacje.md`) |
-| `src/aplikacje/` | `/rdzen/aplikacje/<program>` — aplikacje z `K1_APLIKACJE`: Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Sklep, Muzyka (`aplikacje.md`) |
+| `src/aplikacje/` | `/rdzen/aplikacje/<program>` — aplikacje z `K1_APLIKACJE`: Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Sklep, Muzyka (`aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`) |
 | `src/skarbiec/` | `/rdzen/system/skarbiec` — zaszyfrowane dane na partycji „K1-DANE” (format 2, ADR 0036), pliki i foldery, dyski stref (`skarbiec.md`) |
 | `src/instalator/` | `/rdzen/system/instalator` — program zapisujący: instalacja na dysk (GPT), aktualizacja z pendrive'a i z sieci, pliki startowe (`instalator.md`, `aktualizacja.md`) |
 | `src/siec/` | `/rdzen/system/siec` — DHCP, zegar z internetu, Wi-Fi (opisy sieci, logowanie WPA2, zapamiętane sieci); gniazda i karty — nadzorca (`siec.md`) |
 | `src/dzwiek/` | `/rdzen/system/dzwiek` — jedyny proces z kartą dźwiękową: mieszanie klientów, słuchawki, korektor, Kons Spatial Audio, mikrofon (`dzwiek.md`) |
-| `src/strefa/` | `/rdzen/system/strefa` — VMM jednej strefy (KVM, virtio, okno, łącznik) i `gosc/` — nasze programy w strefie: `/init`, kompozytor Wayland, przekaźnik, pobieranie aktualizacji (`strefa.md`, `raptor-bridge.md`, `szybka-grafika.md`) |
+| `src/strefa/` | `/rdzen/system/strefa` — VMM jednej strefy (KVM, virtio, okno, łącznik) i `gosc/` — nasze programy w strefie: `/init`, kompozytor Wayland, przekaźnik, pobieranie aktualizacji (`strefa.md`, `strefa-srodek.md`, `strefa-komunikaty.md`, `raptor-bridge.md`, `szybka-grafika.md`) |
 | `src/czytnik/`, `src/dekoder/`, `src/dekoder_muzyki/` | pendrive dla Plików (FAT, tylko odczyt), jeden obraz → piksele i jeden plik muzyki → opis albo próbki F32 48 kHz, w osobnych klatkach (`czytnik.md`, `dekoder.md`, `dekoder_muzyki.md`) |
-| `src/filmy/` | dekoder filmów (0.10.9 krok 2): film ze strefy → karta graficzna (VA-API, i965) → klatki NV12, jeden na strefę, w klatce (`filmy.md`) |
-| `src/posrednik/` | pośrednik grafiki (0.10.9 krok 5; od 0.14.8 także AMD): prośby mostu native context ze strefy → sprawdzone pole po polu → karta graficzna (i915 albo amdgpu), jeden na strefę, w klatce (`posrednik.md`) |
+| `src/filmy/` | dekoder filmów: film ze strefy → karta graficzna (VA-API, i965) → klatki NV12, jeden na strefę, w klatce (`filmy.md`) |
+| `src/posrednik/` | pośrednik grafiki: prośby mostu native context ze strefy → sprawdzone pole po polu → karta graficzna (i915 albo amdgpu), jeden na strefę, w klatce (`posrednik.md`) |
 | `src/zewnetrzne/` | Monocypher, Wuffs, dr_libs/stb_vorbis (`muzyka/`, dla `dekoder_muzyki`) i fortify-headers, a także sumy źródeł bibliotek dekodera filmów (`va/zrodla.txt`: libva, i965, libdrm — budowane przez `zbuduj-va.sh`), Mesy dla strefy (`mesa/zrodla.txt`, `zbuduj-mese.sh`) i FFmpeg dla strefy (`ffmpeg/zrodla.txt`, `zbuduj-ffmpeg.sh`) — dwa ostatnie w obrazie strefy, nie w K1 — jedyny obcy kod w programach K1 (`docs/ZALEZNOSCI.md`) |
 | `jadro/` | wersja jądra (`wersja.env`, zmienia ją też robot), fragmenty konfiguracji (`k1.config`, `k1-zamkniete.config`, `strefa.config`), listy opcji świadomie odrzuconych, pliki od producentów kart, klucze PGP (`jadro/README.md`, `docs/komponenty/jadro.md`) |
 | `musl/` | biblioteka C programów K1: wersja i suma, klucz PGP, łatki (`musl/README.md`) |
-| `strefy/` | obrazy stref: tabele pakietów Debiana z sumami — obraz bazowy (`baza.txt`), warstwa przeglądarki (`przegladarka.txt`) i warstwy aplikacji ze Sklepu (`discord.txt`; od 0.14.0, ADR 0066 — zmienia je też robot), ustawienia Firefoksa, klucze archiwum (`strefy/README.md`) |
+| `strefy/` | obrazy stref: tabele pakietów Debiana z sumami — obraz bazowy (`baza.txt`), warstwa przeglądarki (`przegladarka.txt`) i warstwy aplikacji ze Sklepu (`discord.txt`; ADR 0066 — zmienia je też robot), ustawienia Firefoksa, klucze archiwum (`strefy/README.md`) |
 | `narzedzia/` | narzędzia budowy na hoście: czcionki → bitmapy, ekran startowy GRUB-a, podpis manifestów i ogłoszenia wydania, klucz Secure Boot |
 | `testy/host/`, `testy/system/`, `testy/qemu/` | testy na hoście i fuzzing; program testowy w systemie (obraz testowy); biblioteka testów QEMU `k1qemu.py` (`docs/TESTY.md`) |
 | `testy/wzorce/`, `testy/stanowisko/`, `testy/acpi/` | zrzuty wzorcowe okien K1 (zmienia je `scripts/przyjmij-wzorce.sh` po „OK” właściciela); stanowisko na hoście (Firefox z kompozytorem strefy); sztuczna bateria dla QEMU |
 | `scripts/` | budowa, QEMU, testy, kontrole, robot (niżej) |
 | `docs/` | SPEC, ADR, ten plik, `DO_ZROBIENIA.txt` (plan), plany wersji, TESTY, SLOWNIK, WYGLAD, ZALEZNOSCI, RYZYKA (załatane — ARCHIWALNERYZYKA), `INSTRUKCJA.md` (uruchomienie, instalacja, budowa), `komponenty/`; zamknięte plany do 0.19.0 — w poprzednim repozytorium (Conrad3k/Kons-OS) |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/skills/kons-dev/` | zasady dla asystentów (Claude, Codex) i przewodnik po pracy w repo |
-| `.github/workflows/` | `k1.yml` — CI: na PR-ze z etykietą `testy` budowa i pełne testy, na `main` i `beta` sama budowa i wydanie (tag, ISO, obraz USB, ogłoszenie, katalog Sklepu, paczka), gdy `VERSION` ma nową wersję; `ogloszenie.yml` — codzienne odświeżenie ogłoszenia i katalogu Sklepu obu gałęzi; `robot.yml` — robot aktualizacji (`docs/komponenty/robot.md`); `sprzatanie-artefaktow.yml`, `sprzatanie-przebiegow.yml` (`docs/komponenty/sprzatanie.md`) |
+| `.github/workflows/` | `k1.yml` — CI: na PR-ze z etykietą `testy` budowa i pełne testy, na `main` i `beta` sama budowa i wydanie (tag, ISO, obraz USB, ogłoszenie, paczka), gdy `VERSION` ma nową wersję; `sklep.yml` — „Sklep — aplikacje”: warstwy aplikacji i katalog w wydaniu `k1-sklep` (`docs/komponenty/sklep.md`); `ogloszenie.yml` — codzienne odświeżenie ogłoszenia obu gałęzi; `robot.yml` — robot K1, `robot-aplikacje.yml` — robot aplikacji ze Sklepu (`docs/komponenty/robot.md`); `sprzatanie-artefaktow.yml`, `sprzatanie-przebiegow.yml` (`docs/komponenty/sprzatanie.md`) |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | szablony zgłoszeń (Feedback z testu, Błąd, Pomysł) i szablon PR-a z sekcją „Drzwi w jedną stronę” (ADR 0090) |
 | `build/` | wszystko, co powstaje przy budowie (ignorowane przez git) |
 
@@ -52,19 +52,20 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | Skrypt | Co robi |
 |---|---|
 | `przygotuj-srodowisko.sh` | instaluje pakiety Ubuntu potrzebne do budowy i testów |
-| `zbuduj.sh` | wszystko: `zbuduj-jadro.sh`, `zbuduj-musl.sh`, `zbuduj-obraz.sh` (z nim `zbuduj-mese.sh`, `zbuduj-ffmpeg.sh` i `zbuduj-strefe.sh`), `zbuduj-k1efi.sh`, `zbuduj-iso.sh`, `zbuduj-usb.sh`, od 0.13.0 krok 4 także `zbuduj-iso.sh --test` i `zbuduj-usb.sh --test` (kopia testowa wydania: obrazy z `k1-test.efi`) |
+| `zbuduj.sh` | wszystko: `zbuduj-jadro.sh`, `zbuduj-musl.sh`, `zbuduj-obraz.sh` (z nim `zbuduj-mese.sh`, `zbuduj-ffmpeg.sh` i `zbuduj-strefe.sh`), `zbuduj-k1efi.sh`, `zbuduj-iso.sh`, `zbuduj-usb.sh`, także `zbuduj-iso.sh --test` i `zbuduj-usb.sh --test` (kopia testowa wydania: obrazy z `k1-test.efi`) |
 | `zbuduj-musl.sh` | musl dla programów K1: pobranie (suma, podpis PGP), łatki, budowa → `build/musl` |
-| `zbuduj-mese.sh` | Mesa dla strefy przeglądarki (0.10.9 krok 6, szybka grafika): źródła i meson z sumami w `src/zewnetrzne/mesa/zrodla.txt`; etap 1 — `mesa_clc` z LLVM 18 (tylko budowa), etap 2 (od 0.14.8) — libdrm_amdgpu 2.4.134 statycznie, etap 3 — iris z `intel-virtio-experimental` i radeonsi z `amdgpu-virtio` (ADR 0079), EGL, GBM, bez LLVM → `build/mesa/inst`; pomija budowę przy tym samym znaku (CI na PR-ze: pamięć podręczna) |
-| `zbuduj-ffmpeg.sh` | FFmpeg dla strefy przeglądarki (0.13.2 krok 2, ADR 0063 pkt 7): źródła z sumą w `src/zewnetrzne/ffmpeg/zrodla.txt`; tylko `libavcodec.so.61` i `libavutil.so.59` (H.264, VA-API, LGPL, bez programów) → `build/ffmpeg/inst`; ok. 1–2 min, pomija budowę przy tym samym znaku |
-| `zbuduj-va.sh` | biblioteki dekodera filmów (0.10.9 krok 2): libdrm, libva, i965 z pakietów Debiana (sumy w `src/zewnetrzne/va/zrodla.txt`), statycznie z naszym musl → `build/va`; woła go `make` |
-| `zbuduj-strefe.sh` | obraz bazowy stref i warstwa przeglądarki z pakietów Debiana z `strefy/baza.txt` i `strefy/przegladarka.txt` (sumy; 0.14.0 krok 1) |
-| `odswiez-strefe.py` | odświeża tabele pakietów stref (`strefy/baza.txt`, `strefy/przegladarka.txt`, warstwy aplikacji ze Sklepu — `strefy/discord.txt`) — najnowsze wersje z Debiana; `--tylko-aplikacje` (0.25.0) — same warstwy aplikacji na obecnej bazie (zależność z warunkiem wersji sprawdzana na wersji z bazy); używają go oba roboty |
-| `aplikacje-sklepu.py` | (0.14.0 krok 3) aplikacje ze Sklepu z warstwą do zbudowania: numer strefy i obraz z `K1_STREFY` (wiersze `SKLEP` z tabelą `strefy/<obraz>.txt`) — dla `zbuduj-strefe.sh`, `zbuduj-aplikacje.sh`, `wersje-aplikacji.py` i `katalog-sklepu.py` |
-| `zgodnosc-bazy.py` | (0.14.4, ADR 0073) **zgodność bazy**: SHA-256 wydania Debiana i nazw pakietów `strefy/baza.txt` — dla `zbuduj-obraz.sh` (rdzeń `/rdzen/strefy/baza.zgodnosc`, katalogi testów), `zbuduj-aplikacje.sh` i `robot.sh` |
-| `wersje-aplikacji.py` | (0.25.0, ADR 0094) **wersje aplikacji** ze Sklepu — tabela `strefy/sklep.txt` (obraz, wersja, najstarsza wersja K1, suma tabeli pakietów): lista, `--sprawdz` (tabela pakietów nie zmieni się bez nowej wersji — też `sprawdz-czytelnosc` punkt 15), `--nowa OBRAZ [WERSJA]` (robot: PATCH + 1) |
-| `zbuduj-aplikacje.sh` | (0.25.0, ADR 0094) same warstwy aplikacji ze Sklepu dla workflow „Sklep — aplikacje”: nagłówki jądra, musl, programy strefy, Mesa, FFmpeg, `zbuduj-strefe.sh`, zgodność bazy → `build/wynik/k1-sklep-<obraz>.img` + `.img.linia` i `strefa-baza.zgodnosc` (bez jądra i obrazu K1) |
-| `katalog-sklepu.py` | (0.25.0, ADR 0094) katalog Sklepu gałęzi w wydaniu `k1-sklep`: `plan` (aplikacje bez wpisu swojej wersji dla zgodności bazy drzewa), `zloz` (katalog od nowa: nowe wpisy, najwyżej dwie stare zgodności, podpis; wypisuje obrazy do wgrania), `odbij` (wpisy Głównej w katalogu Bety — bez cofania wersji), `sprzataj` (obrazy bez wpisu od ponad 8 dni); używa `narzedzia/wydanie` (`sklep`, `pokaz-sklep`) |
-| `zbuduj-k1efi.sh` | zamknięte jądro `k1.efi` (linia poleceń z `jadro/cmdline-wydanie` i rdzeń w środku), podpis Secure Boot (ADR 0022); od 0.13.0 krok 4 (ADR 0059) także `k1-test.efi` z `console=ttyS0` — tylko do kopii testowej wydania |
+| `zbuduj-mese.sh` | Mesa dla strefy przeglądarki (szybka grafika): źródła i meson z sumami w `src/zewnetrzne/mesa/zrodla.txt`; etap 1 — `mesa_clc` z LLVM 18 (tylko budowa), etap 2 — libdrm_amdgpu 2.4.134 statycznie, etap 3 — iris z `intel-virtio-experimental` i radeonsi z `amdgpu-virtio` (ADR 0079), EGL, GBM, bez LLVM → `build/mesa/inst`; pomija budowę przy tym samym znaku (CI na PR-ze: pamięć podręczna) |
+| `zbuduj-ffmpeg.sh` | FFmpeg dla strefy przeglądarki (ADR 0063 pkt 7): źródła z sumą w `src/zewnetrzne/ffmpeg/zrodla.txt`; tylko `libavcodec.so.61` i `libavutil.so.59` (H.264, VA-API, LGPL, bez programów) → `build/ffmpeg/inst`; ok. 1–2 min, pomija budowę przy tym samym znaku |
+| `zbuduj-va.sh` | biblioteki dekodera filmów: libdrm, libva, i965 z pakietów Debiana (sumy w `src/zewnetrzne/va/zrodla.txt`), statycznie z naszym musl → `build/va`; woła go `make` |
+| `zbuduj-strefe.sh` | obraz bazowy stref i warstwa przeglądarki z pakietów Debiana z `strefy/baza.txt` i `strefy/przegladarka.txt` (sumy) |
+| `odswiez-strefe.py` | odświeża tabele pakietów stref (`strefy/baza.txt`, `strefy/przegladarka.txt`, warstwy aplikacji ze Sklepu — `strefy/discord.txt`) — najnowsze wersje z Debiana; `--tylko-aplikacje` — same warstwy aplikacji na obecnej bazie (zależność z warunkiem wersji sprawdzana na wersji z bazy); używają go oba roboty |
+| `aplikacje-sklepu.py` | aplikacje ze Sklepu z warstwą do zbudowania: numer strefy i obraz z `K1_STREFY` (wiersze `SKLEP` z tabelą `strefy/<obraz>.txt`) — dla `zbuduj-strefe.sh`, `zbuduj-aplikacje.sh`, `wersje-aplikacji.py` i `katalog-sklepu.py` |
+| `zgodnosc-bazy.py` | (ADR 0073) **zgodność bazy**: SHA-256 wydania Debiana i nazw pakietów `strefy/baza.txt` — dla `zbuduj-obraz.sh` (rdzeń `/rdzen/strefy/baza.zgodnosc`, katalogi testów), `zbuduj-aplikacje.sh` i `robot.sh` |
+| `sprawdz-aplikacje.py` | (ADR 0097) **komplet aplikacji** ze Sklepu: mówi, których wierszy i plików brakuje aplikacji z `K1_STREFY` (pakiety, wersja, program, ikona, teksty, test, opis) i gdzie je dopisać; woła go `sprawdz-czytelnosc.py` |
+| `wersje-aplikacji.py` | (ADR 0094) **wersje aplikacji** ze Sklepu — tabela `strefy/sklep.txt` (obraz, wersja, najstarsza wersja K1, suma tabeli pakietów): lista, `--sprawdz` (tabela pakietów nie zmieni się bez nowej wersji — też `sprawdz-czytelnosc` punkt 15), `--nowa OBRAZ [WERSJA]` (robot: PATCH + 1) |
+| `zbuduj-aplikacje.sh` | (ADR 0094) same warstwy aplikacji ze Sklepu dla workflow „Sklep — aplikacje”: nagłówki jądra, musl, programy strefy, Mesa, FFmpeg, `zbuduj-strefe.sh`, zgodność bazy → `build/wynik/k1-sklep-<obraz>.img` + `.img.linia` i `strefa-baza.zgodnosc` (bez jądra i obrazu K1) |
+| `katalog-sklepu.py` | (ADR 0094) katalog Sklepu gałęzi w wydaniu `k1-sklep`: `plan` (aplikacje bez wpisu swojej wersji dla zgodności bazy drzewa), `zloz` (katalog od nowa: nowe wpisy, najwyżej dwie stare zgodności, podpis; wypisuje obrazy do wgrania), `odbij` (wpisy Głównej w katalogu Bety — bez cofania wersji), `sprzataj` (obrazy bez wpisu od ponad 8 dni); używa `narzedzia/wydanie` (`sklep`, `pokaz-sklep`) |
+| `zbuduj-k1efi.sh` | zamknięte jądro `k1.efi` (linia poleceń z `jadro/cmdline-wydanie` i rdzeń w środku), podpis Secure Boot (ADR 0022); ADR 0059: także `k1-test.efi` z `console=ttyS0` — tylko do kopii testowej wydania |
 | `zbuduj-usb.sh` | obraz na pendrive: K1-EFI w formacie 2 (A/B, grubenv, blok układu) + K1-DANE (ADR 0016, 0022); `--test`: `k1-<wersja>-test-usb.img` z `k1-test.efi` (bez paczki i ogłoszeń) |
 | `zbuduj-iso.sh` | obraz ISO do maszyn wirtualnych (GRUB UEFI/BIOS → `k1.efi`; ADR 0010); `--test`: `k1-<wersja>-test.iso` z `k1-test.efi` |
 | `zbuduj-jadro.sh` | pobiera jądro (suma + podpis PGP), konfiguruje, sprawdza fragment, kompiluje |
@@ -73,16 +74,17 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `zrzut-ekranu.sh` | zrzut ekranu działającej maszyny (PNG) |
 | `testy.sh`, `test-*.sh` (także `test-ratunek.sh`, `test-tpm.sh`, `test-wydanie.sh`, `test-obok.sh`, `test-powrot.sh`), `stanowisko.sh`, `przyjmij-wzorce.sh` | testy (to uruchamia CI) — co sprawdza każdy skrypt: [`docs/TESTY.md`](TESTY.md) |
 | `robot.sh`, `porownaj-jadro.sh` | robot aktualizacji (ADR 0047): nowe jądro i pakiety strefy, porównanie konfiguracji przy nowej linii jądra (`docs/komponenty/robot.md`) |
-| `robot-aplikacje.sh` | (0.25.0, ADR 0094) robot aplikacji ze Sklepu (`robot-aplikacje.yml`): tabele pakietów aplikacji na obecnym obrazie bazowym, nowa wersja aplikacji przy zmianie, Issue przy błędzie — bez nowej wersji K1 (`docs/komponenty/robot.md`) |
-| `nazwy-kart.py` | (0.24.2) `src/zewnetrzne/karty/amdgpu.ids` (libdrm, bez zmian) → `amdgpu_ids.h` dla nazw kart graficznych w Zasobach; uruchamia człowiek po wymianie pliku (`src/zewnetrzne/karty/README.md`), zgodność pilnuje `test_modele` |
+| `robot-aplikacje.sh` | (ADR 0094) robot aplikacji ze Sklepu (`robot-aplikacje.yml`): tabele pakietów aplikacji na obecnym obrazie bazowym, nowa wersja aplikacji przy zmianie, Issue przy błędzie — bez nowej wersji K1 (`docs/komponenty/robot.md`) |
+| `nazwy-kart.py` | `src/zewnetrzne/karty/amdgpu.ids` (libdrm, bez zmian) → `amdgpu_ids.h` dla nazw kart graficznych w Zasobach; uruchamia człowiek po wymianie pliku (`src/zewnetrzne/karty/README.md`), zgodność pilnuje `test_modele` |
 | `opisy-wersji.py` | „Opis w K1:” z `CHANGELOG.md` do ogłoszenia wydania (ADR 0046); sprawdza, że każdy wpis od 0.10.5 go ma; `--galaz`: ogłoszenie Głównej bez wpisów „BETA” (ADR 0090) |
-| `nastepna-wersja.sh` | (0.22.0 krok 6, ADR 0090) następny wolny numer w MINOR — wspólny licznik obu gałęzi: tagi `k1-v<MINOR>.*` i `VERSION` gałęzi `main` i `beta` |
-| `pliki-wydania.sh`, `notatki-wydania.py` | (0.22.0 krok 6) pliki, tytuł i notatki wydania na GitHubie dla `k1.yml` — Głównego i Beta (tytuł z „BETA”, bez ogłoszenia formatu 1; ogłoszenie i katalog Bety także w `k1-galaz-beta`) |
-| `synchronizuj-bete.sh`, `scal-galezie.py`, `beta-rowna-glownej.sh` | (0.22.0 krok 7, ADR 0090, D6) start sesji na gałęzi Beta: gałąź robocza od `origin/beta` + scalenie `origin/main` z rozstrzyganiem konfliktów `VERSION` (większy) i `CHANGELOG.md` (kolejność numerów); sprawdzenie dla robota, czy Beta ma jakieś zmiany ponad Główną |
-| `oprogramowanie-kart.sh` | pliki od producentów kart Wi-Fi i baza przepisów radiowych dla jądra (tabela `jadro/oprogramowanie-kart.txt`, sumy SHA-256; 0.9.1) |
+| `nastepna-wersja.sh` | (ADR 0090) następny wolny numer w MINOR — wspólny licznik obu gałęzi: tagi `k1-v<MINOR>.*` i `VERSION` gałęzi `main` i `beta` |
+| `pliki-wydania.sh`, `notatki-wydania.py` | pliki, tytuł i notatki wydania na GitHubie dla `k1.yml` — Głównego i Beta (tytuł z „BETA”, bez ogłoszenia formatu 1; ogłoszenie i katalog Bety także w `k1-galaz-beta`) |
+| `synchronizuj-bete.sh`, `scal-galezie.py`, `beta-rowna-glownej.sh` | (ADR 0090, D6) start sesji na gałęzi Beta: gałąź robocza od `origin/beta` + scalenie `origin/main` z rozstrzyganiem konfliktów `VERSION` (większy) i `CHANGELOG.md` (kolejność numerów); sprawdzenie dla robota, czy Beta ma jakieś zmiany ponad Główną |
+| `oprogramowanie-kart.sh` | pliki od producentów kart Wi-Fi i baza przepisów radiowych dla jądra (tabela `jadro/oprogramowanie-kart.txt`, sumy SHA-256) |
 | `uslugi-systemu.sh` | nazwy usług systemu z `K1_SYSTEM` (dla `Makefile` i `zbuduj-obraz.sh` — jedna lista) |
 | `ppm-na-png.py` | podgląd grafiki na hoście: PPM → PNG |
 | `sprawdz-binaria.sh`, `sprawdz-konfiguracje-jadra.sh`, `sprawdz-kspp.sh` | kontrole bezpieczeństwa |
+| `sprawdz-ioctle.py` | listy ioctl karty graficznej w klatkach (`src/nadzorca/ioctle_karty.h`) porównane z tym, co naprawdę mają w kodzie `ekran`, `filmy` i `posrednik` — przy każdej budowie obrazu (ADR 0097) |
 | `sprawdz-powtarzalnosc.sh` | drugi build w osobnym katalogu i porównanie sum (powtarzalność) |
 | `sprawdz-czytelnosc.py` | zasady czytelności (`AGENTS.md`): limity wielkości plików i funkcji, opis każdej usługi, aplikacji i komunikatu, wpisy „Tymczasowe”, spis ADR, istniejące ścieżki w dokumentach, każdy skrypt, test i fuzzer opisany, stan wersji w instrukcji (`docs/INSTRUKCJA.md`) i planie, przewodnik `AGENTS.md` zgodny ze skillem, dokumenty bez drugiej osoby — pierwszy krok `test-m1.sh` |
 | `wspolne.sh` | wspólne funkcje skryptów: `make_jadra` (make w katalogu jądra), `grub_poczatek` (początek każdego grub.cfg), `verity`, `obraz_fat`, `efi_podpisane`, `bateria_aml`, `zamknij_qemu` (koniec maszyny testowej), `log_k1` (log bez komunikatów jądra wpisanych w środek wiersza K1) |
@@ -91,7 +93,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 
 ```
 jadro/wersja.env ──► pobranie + SHA-256 + podpis PGP ──► allnoconfig + jadro/k1.config ──► bzImage
-                                                       └► allnoconfig + jadro/strefa.config ──► strefa-jadro (0.10.0) ──► /rdzen/strefy/jadro
+                                                       └► allnoconfig + jadro/strefa.config ──► strefa-jadro ──► /rdzen/strefy/jadro
                                                          (sprawdzenie każdej opcji)    └► nagłówki UAPI, gen_init_cpio
 IBM Plex (fonts-ibm-plex) ──► narzedzia/czcionki.c (FreeType, host; style × skale, ADR 0089) ──► build/gen/k1_czcionki_dane.c
 musl/wersja.env ──► pobranie + SHA-256 + podpis PGP + musl/latki ──► build/musl (libc.a, musl-gcc)
@@ -109,14 +111,14 @@ src/ ──► build/musl/bin/musl-gcc (static-pie, flagi SPEC §11, _FORTIFY_SO
                      rdzen-test.squashfs ◄── + system/test-systemu (+ plik ze „#!” do testu negatywnego)
                      k1.efi ◄── to samo jądro + wbudowana linia poleceń (noinitrd) + initramfs z rdzen.squashfs,
                                 podpis Secure Boot (klucz z K1_KLUCZ_PODPISU; bez niego — deweloperski)
-                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + k1.efi; od 0.10.9 bez obrazu przeglądarki (jądro K1 nie ma
+                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + k1.efi; bez obrazu przeglądarki (jądro K1 nie ma
                                          napędu CD; ADR 0050)
                      k1-<wersja>-usb.img ◄── GPT: K1-EFI 1600 MiB (shim, GRUB, MokManager, grubenv, /k1/a.img = FAT z k1.efi
-                                                  + obraz przeglądarki z drzewem dm-verity, 0.10.9; /k1/b.img; miejsca
+                                                  + obraz przeglądarki z drzewem dm-verity; /k1/b.img; miejsca
                                                   po 768 MiB od kroku 4b) + K1-DANE; na dysku K1-EFI 3 GiB (z poczekalnią)
                                                   + K1-DANE
                      k1-<wersja>-test.iso, k1-<wersja>-test-usb.img ◄── to samo z k1-test.efi (log na porcie
-                                                  szeregowym; 0.13.0 krok 4, ADR 0059) — tylko testy QEMU, nie wydanie
+                                                  szeregowym; ADR 0059) — tylko testy QEMU, nie wydanie
 ```
 Wynik w `build/wynik/` (+ `SHA256SUMS`, `srodowisko.txt`). Build jest powtarzalny: stały
 `SOURCE_DATE_EPOCH` (data ostatniego commita), stałe dane budowy jądra, `-frandom-seed`.
@@ -131,17 +133,17 @@ programy od nowa) i do narzędzia wydania (`--galaz`: flaga w ogłoszeniu i kata
 ```
 QEMU (-kernel bzImage -initrd initramfs.cpio, dysk virtio = rdzen.squashfs) — testy
   albo ISO: firmware (UEFI/BIOS) → GRUB (tryb graficzny) → k1.efi
-  albo pendrive/dysk (0.7.0): UEFI → shim (MS) → GRUB (Canonical) → grubenv (miejsce A/B, próba raz) →
+  albo pendrive/dysk: UEFI → shim (MS) → GRUB (Canonical) → grubenv (miejsce A/B, próba raz) →
        loopback /k1/<miejsce>.img → k1.efi (z Secure Boot: podpis sprawdzony przez shim, klucz K1 w MOK)
-       0.13.0 (ADR 0058): 1 s na Esc → menu (K1, tryb ratunkowy, poprzednia wersja); dwa starty bez obrazu
+       (ADR 0058): 1 s na Esc → menu (K1, tryb ratunkowy, poprzednia wersja); dwa starty bez obrazu
        (k1_licznik) → menu z trybem ratunkowym; tryb ratunkowy = ten sam k1.efi z k1_tryb=r w grubenv
- └─ jądro 7.3 ─── otwiera /dev/console w initramfs, uruchamia /init (konsola: testy — port szeregowy ttyS0; wydanie od
-                  0.13.0 — ttynull, nic na zewnątrz, ADR 0059; błąd krytyczny PID 1 → ekran awarii: panika jądra
+ └─ jądro 7.3 ─── otwiera /dev/console w initramfs, uruchamia /init (konsola: testy — port szeregowy ttyS0; wydanie —
+                  ttynull, nic na zewnątrz, ADR 0059; błąd krytyczny PID 1 → ekran awarii: panika jądra
                   z opisem K1 na obrazie, po 60 s ponowne uruchomienie)
      └─ k1-initramfs (PID 1)
           /proc/cmdline → k1.rdzen=/dev/vda albo =wbudowany (/rdzen.squashfs przez loop) (walidacja)
           tmpfs → nowy korzeń: aplikacje/ dane_uzytkownika/ rdzen/
-          SquashFS przez dm-verity (skrót z linii poleceń, od 0.6.3) → /rdzen (ro) ; korzeń → ro ;
+          SquashFS przez dm-verity (skrót z linii poleceń) → /rdzen (ro) ; korzeń → ro ;
           usunięcie initramfs ; MS_MOVE + chroot
           execve /rdzen/init
      └─ /rdzen/init (PID 1)
@@ -153,7 +155,7 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, dysk virtio = rdzen.squashfs) — 
           ├─ skarbiec (uid 103) — partycja K1-DANE (dane zaszyfrowane; nadzorca czeka na nią do 3 s, z pendrive'em do 15 s), potem
           ├─ ekran (101; karta graficzna, składanie okien) → wejscie (100; klawiatura, mysz)
           ├─ gui (102; pulpit) albo logowanie (104), gdy jest hasło
-          │  [tryb ratunkowy (0.13.0, ADR 0058): tylko ekran, wejscie i ekran ratunkowy (logowanie --ratunek);
+          │  [tryb ratunkowy (ADR 0058): tylko ekran, wejscie i ekran ratunkowy (logowanie --ratunek);
           │   raport na pendrive pisze instalator (105)]
           ├─ siec (108) przy starcie: adres od routera, zegar z internetu, Wi-Fi
           ├─ dzwiek (111) przy starcie: jedyny proces z kartą dźwiękową, mieszanie klientów, słuchawki, mikrofon (ADR 0054, 0065)
@@ -163,15 +165,39 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, dysk virtio = rdzen.squashfs) — 
           │  dekoder_muzyki (112, jeden plik muzyki) na prośbę Muzyki (ADR 0084);
           │  strefa pobierania (bez okna) — sprawdzanie i pobieranie aktualizacji i obrazów Sklepu (aktualizacja.c, sklep.c)
           ├─ filmy (109) i posrednik (110) przy starcie: jednorazowe pytanie, co umie karta (Ustawienia); przy strefie
-          │  z przełącznikiem — dekoder filmów (400 + nr) i pośrednik grafiki (410 + nr) tej strefy, jedyne z węzłem
-          │  render karty (0.10.9, ADR 0049, 0079)
+          │  z przełącznikiem — dekoder filmów (400 + nr) i pośrednik grafiki (500 + nr) tej strefy, jedyne z węzłem
+          │  render karty (ADR 0049, 0079)
           restart po awarii (0,2/1/2/4/4 s, maks. 5 na minutę); koniec ekranu → restart klientów;
           potwierdzenie startu A/B (rozruch.c): 15 s pulpitu albo ekranu hasła, liczone od pierwszego obrazu na ekranie
-          (EKRAN_OBRAZ, 0.10.9 krok 2)
+          (EKRAN_OBRAZ)
           szczegóły (kanały, deskryptory, etapy startu): docs/komponenty/nadzorca.md
           [obraz testowy: test-systemu (root, fd 3: kanał testowy) → po jego końcu nadzorca kończy się]
 ```
 Szczegóły i tabela montowań: ADR 0004. Błędy: ADR 0005.
+
+### Kto na co czeka przy starcie
+Części startują równolegle, a jądro dodaje urządzenia, kiedy chce. Zasada (ADR 0098): **czeka się na stan albo na zdarzenie,
+a czas jest tylko górną granicą** — i każde czekanie ma tu wiersz. Zdarzenia jądra (uevent) nadzorca słucha, zanim
+pierwszy raz spojrzy na urządzenia i zanim uruchomi usługi; usługę, która czeka, budzi od razu (`uslugi_obudz`).
+
+| Kto | Na co czeka | Co go budzi | Najdłużej | Gdy się nie doczeka |
+|---|---|---|---|---|
+| `k1-initramfs` (`k1_czekaj_na_wezel`) | urządzenie z rdzeniem i jego dm-verity | co 0,1 s | 10 s | ekran awarii |
+| nadzorca, przed usługami (`ratunek.c`) | nośnik, z którego K1 wystartował (wybór trybu ratunkowego) | co 0,2 s | 3 s, tylko UEFI | zwykły start |
+| nadzorca, przed usługami (`tpm.c`) | odpowiedź TPM | odpowiedź | 5 s | start bez TPM |
+| skarbiec (`czekaj_na_dane`) | partycja K1-DANE | zdarzenie dysku, co 0,25 s | 3 s od startu jądra; 15 s, gdy pendrive jest, a jego dysku jeszcze nie ma | dane w pamięci; partycja znaleziona do 120 s uruchamia skarbiec od nowa |
+| ekran (`start_ekran`) | etap po skarbcu | zmiana etapu | — (skarbiec ma swoją granicę) | — |
+| ekran (`otworz_karte`) | karta graficzna z ekranem albo z obrazem startu | zdarzenie karty | 1,5 s, potem każda karta | po 5 s wpis w logu i próba co 4 s |
+| wejscie, gui, logowanie | działający ekran | jego start | — | — |
+| nowy program z oknem: pulpit, ekran hasła, aplikacja (`powitaj_nowych` w ekranie) | rozmiar obrazu: zapisane ustawienia i ich rozdzielczość | odpowiedź skarbca, zmiana trybu | 2 s | ekran wita go w rozmiarze, jaki jest |
+| wejscie (`wejscia_czekamy`) | pierwsza klawiatura, mysz albo inne urządzenie | zdarzenie wejścia | 2 s | startuje bez urządzeń; pierwsze uruchamia ją od nowa |
+| gui | etap „pulpit”: skarbiec powiedział, że magazyn jest otwarty | zmiana etapu | 20 s bez słowa od skarbca | pulpit mimo to |
+| dzwiek (`dzwiek_karta.c`) | karta z wyjściem analogowym i jej kontrolki | zdarzenie dźwięku, co 0,5 s | 5 s od startu jądra, a gdy kontroler komputera milczy — do końca ratunku (ok. 35 s) | wyjście monitora albo „brak karty”; karta, która przyjdzie później, uruchamia usługę od nowa |
+| dzwiek, pierwszy dźwięk | pierwszy sen kodeka | stan kodeka w sysfs, co 50 ms | 3 s | węzły mimo to (wpis w logu) |
+| karta sieciowa albo dźwiękowa, która milczy (`karta_ratunek.c`) | jej interfejs albo węzły | zegar | sieć: 30 s od startu, potem 2 kroki po 20 s; dźwięk: 10 s i 2 kroki po 6 s | „nie odpowiada” (Ustawienia → Sieć), „brak karty dźwiękowej” |
+| pytania o karty: filmy (`filmy.c`), szybka grafika (`posrednik.c`) | pulpit, żeby go nie spowalniać | zegar: 3 i 4 s po starcie pulpitu | odpowiedź karty | Ustawienia mówią, że karta tego nie robi |
+| sesja uruchomiona zaraz po starcie (`strefy_na_karte`) | odpowiedź na pytanie o szybką grafikę (nadzorca zadaje je wtedy od razu) | odpowiedź | 10 s | rysuje procesorem |
+| potwierdzenie wersji (`rozruch.c`) | 15 s pulpitu albo ekranu hasła od pierwszego obrazu | zegar | — | po dwóch startach bez obrazu menu GRUB-a |
 
 ## Konwencje
 - **Język:** komunikaty w systemie, dokumentacja, PR-y — po polsku; identyfikatory i komentarze
@@ -197,7 +223,7 @@ SemVer od 0.1.0 w `VERSION`; tagi `k1-vX.Y.Z` zakłada CI po udanej budowie na `
 ogłoszenie i paczkę — K1 na dysku pobiera z niego nową wersję sam (ADR 0046). Wersje PATCH z poprawionym jądrem i
 pakietami przeglądarki wydaje robot (ADR 0047); MINOR i kroki planów — ludzie.
 
-**Dwie gałęzie (ADR 0090, od 0.22.0):** to samo CI buduje też gałąź `beta` — wydanie Beta to wydanie wstępne GitHuba
+**Dwie gałęzie (ADR 0090):** to samo CI buduje też gałąź `beta` — wydanie Beta to wydanie wstępne GitHuba
 (tytuł „Kons K1 <wersja> BETA”, nigdy „latest”), jego ogłoszenie i katalog Sklepu idą też do stałego wydania wstępnego
 `k1-galaz-beta`. Numer jest jeden na obie gałęzie: następny wolny w MINOR (`scripts/nastepna-wersja.sh`); tag, który już
 jest na innym commicie, to czerwone CI. Wpis Bety w `CHANGELOG.md` ma nagłówek `## [0.22.3] BETA — <data>` — ogłoszenie
@@ -220,37 +246,26 @@ Głównej go nie opisuje (to, co przeszło do Głównej, opisuje wpis zbiorczy p
 ## Najważniejsze mechanizmy
 Szczegóły dróg, które przecinają wiele części systemu (skrót: `AGENTS.md` §2; pełne opisy: `docs/komponenty/` i ADR).
 
-### Testy QEMU, obraz przeglądarki i aplikacje ze Sklepu
-Testy QEMU startują też `bzImage` + `initramfs.cpio` (tylko `test-m1`). Obraz przeglądarki (ADR 0050) nie
-jest w rdzeniu: leży w miejscu A/B zaraz za k1.efi (na końcu obrazu miejsca, manifest go obejmuje), w rdzeniu tylko jego
-skrót; nadzorca zakłada dm-verity i daje go VMM-owi (fd 6). To dwa obrazy: **obraz bazowy**
-(`strefy/baza.txt` + nasze programy; fd 6, `/dev/vda`) i **warstwa aplikacji** (`strefy/przegladarka.txt`; fd 11,
-`k1-strefa-warstwa`), które `gosc` (`gosc/warstwa.c`) składa overlayfs-em; kolumny `baza` i `zgody` (`K1_ZGODY`: internet,
-hosty, głośniki, mikrofon) w wierszu `K1_STREFY`; obrazy czytane z pominięciem pamięci podręcznej K1 (loop
-`LO_FLAGS_DIRECT_IO`, VMM `O_DIRECT`).
-**Aplikacja ze Sklepu** (ADR 0064, 0066, `docs/komponenty/sklep.md`): wiersz `K1_STREFY` z kolumną `zrodlo` = `SKLEP`
-(Discord; w obrazie testowym też aplikacja próbna, strefa 6); jej warstwa w skarbcu (kawałki `k1_ob_obrazu(m, i)` w dwóch
-**miejscach obrazu** i linia obrazu; pisze tylko kanał obrazu nadzorcy — `sklep.c`, `sklep_obrazy.c`, `sklep_spis.c`, strefą
-pobierania); VMM dostaje fd 11 = kanał do skarbca, fd 12 = linię obrazu od K1 i sprawdza drzewo dm-verity sam (`drzewo.c`,
-`warstwa_skarb.c`); zły blok → kod 9, nadzorca usuwa obraz. **Wersja aplikacji** (ADR 0094, od 0.25.0): każda aplikacja ze
-Sklepu ma własną wersję w `strefy/sklep.txt` (`scripts/wersje-aplikacji.py`; tabela pakietów nie zmieni się bez nowej
-wersji), niezależną od wersji K1. **Katalog Sklepu** (`k1_sklep.h`, format 2: na wpis wersja aplikacji, najstarsza wersja
-K1, zgodność bazy i linia obrazu; obecna zgodność + dwie wcześniejsze; podpis jak ogłoszenie, 7 dni) leży z obrazami
-(`k1-sklep-<obraz>-<16 cyfr skrótu>.img`) w stałym wydaniu wstępnym **`k1-sklep`** (`k1-sklep2.bin` — Główna,
-`k1-sklep2-beta.bin` — Beta), poza wydaniami K1; robi go workflow „Sklep — aplikacje” (`sklep.yml`: `katalog-sklepu.py`
-plan → `zbuduj-aplikacje.sh` → złożenie, podpis, sprzątanie); wydanie K1 przenosi tylko zamrożony `k1-sklep.bin`
-(format 1) dla K1 do 0.24. Katalog sprawdza program zapisujący (tryb `K1_INST_SIEC_SKLEP`); nadzorca `sklep_katalog.c` instaluje obraz z przyjętego katalogu od razu (od 0.14.6 bez zwłoki —
-ADR 0074). Nowy obraz pobiera się w tle do drugiego miejsca; pierwszy obraz w oknie (`STREFA_OBRAZ_W_OKNIE`) go zostawia, zły
-obraz albo awaria — powrót do starego (czysta reguła `k1_sklep_miejsca`). Okno Sklepu: aplikacja 10, `KANAL_SKLEPU`; gui
-`sklep.c` (menu Start, pasek; `SKLEP_STAN`, `SKLEP_KATALOG`); Ustawienia → Aplikacje → „Ze Sklepu” (`aplikacje_sklep.c`).
-Tabele aplikacji odświeża **robot aplikacji** (`robot-aplikacje.yml`, `scripts/robot-aplikacje.sh`: nowa wersja aplikacji
-bez wydania K1; `APLIKACJE` w `odswiez-strefe.py`, błąd → Issue), a robot K1 — tylko z nowym obrazem bazowym. Discord: program startowy pobiera paczkę
-producenta (`gosc/aplikacja.c`, ADR 0070). **Rozmowy** (ADR 0071): zgoda `ROZMOWY` w wierszu (Discord, strefa próbna;
-przeglądarka nie) — `gosc` zakłada kartę `k1udp` (TUN, `gosc/rozmowy.c`), przekaźnik przepuszcza tylko UDP ramkami na port
-vsock 4 (`przekaznik/udp.c`, `pakiety.c`; format `k1_udp_strefy.h`), resztę kończy ICMP; VMM `udp.c` (przepływy, 32 naraz)
-prosi nadzorcę o gniazdo UDP (`STREFA_POLACZ` c = `K1_STREFA_UDP`, D3). Typ komunikatu ma **16 bitów** — nowe typy od 256
-(`K1_KOM_TYP_MAKS`). Testy: `scripts/test-sklep.sh`, `test-most.sh` (faza UDP). W testach z rdzeniem na `/dev/vda` — dyski virtio od 0x1b
-(`uruchom-qemu.sh --obraz-strefy PLIK[,PLIK…]`). ISO nie ma obrazu przeglądarki (jądro bez napędu CD). ISO/USB mają GRUB-a (ADR 0058).
+### Obrazy stref i aplikacje ze Sklepu
+**Strefa startuje z dwóch obrazów tylko do odczytu**, które `gosc` składa overlayfs-em (`docs/komponenty/strefa.md`,
+„Obrazy strefy”):
+
+| Obraz | Skąd | Kto sprawdza |
+|---|---|---|
+| **obraz bazowy** — Debian bez aplikacji, Mesa, nasze programy (`strefy/baza.txt`) | miejsce A/B, zaraz za `k1.efi` | dm-verity nadzorcy, skrót w rdzeniu |
+| **warstwa przeglądarki** (`strefy/przegladarka.txt`) | miejsce A/B | jak wyżej |
+| **warstwa aplikacji ze Sklepu** (`strefy/<obraz>.txt`) | wydanie `k1-sklep` → skarbiec | VMM strefy: drzewo skrótów blok po bloku; skrót z podpisanego katalogu |
+
+**Aplikacja ze Sklepu** to wiersz `K1_STREFY` z `zrodlo` = `SKLEP`: zgody, pamięć i wygląd są w kodzie K1, z sieci przychodzi
+tylko obraz. Ma własną wersję, niezależną od wersji K1 (`strefy/sklep.txt`), a nowe daje robot aplikacji. Katalog, instalacja,
+aktualizacje w tle i powrót do starego obrazu: `docs/komponenty/sklep.md`; przepis na nową aplikację: `AGENTS.md` §6.
+
+**Sieć strefy** idzie tylko przez VMM (Raptor Bridge, `docs/komponenty/raptor-bridge.md`); rozmowy przez UDP — tylko ze zgodą
+`ROZMOWY` w wierszu. **Karta graficzna** — przez pośrednika strefy (`docs/komponenty/szybka-grafika.md`).
+
+**W testach** QEMU startuje `bzImage` + `initramfs.cpio` z rdzeniem na `/dev/vda` (`test-m1` i część scenariuszy), a obrazy
+stref dostaje jako dyski virtio od 0x1b (`uruchom-qemu.sh --obraz-strefy PLIK[,PLIK…]`). ISO nie ma obrazu przeglądarki:
+jądro K1 nie obsługuje napędu CD.
 
 ### Aktualizacje, tryb ratunkowy, TPM, łańcuch wydań, obraz wydania, mapa dysku
 **Aktualizacje (ADR 0021, 0022, 0046):** wydanie ma manifest z podpisem EdDSA (`narzedzia/podpisz.c`, sekret CI
@@ -274,7 +289,7 @@ przy dziurze, która nie może wrócić. **Łańcuch wydań (ADR 0056):** przez 
 `testy/host/zgodnosc/`, nigdy nie zmieniaj formatu 1); workflow „Ogłoszenie dnia” (`ogloszenie.yml`) podpisuje go co dzień
 od nowa; strefa pobierania dokleja **stopkę** z czasem `Date` serwera HTTPS (`k1_stopka.h`) — według niego liczone są
 terminy; pobrana wersja czeka **20 minut** (zwłoka wydania, D1 właściciela) i dopiero ogłoszenie tego samego wydania po
-zwłoce ją potwierdza (znak poczekalni format 2), starsze — wycofuje; od 0.14.6 „Zainstaluj teraz” w Ustawieniach → Aktualizacje
+zwłoce ją potwierdza (znak poczekalni format 2), starsze — wycofuje; „Zainstaluj teraz” w Ustawieniach → Aktualizacje
 pomija resztę zwłoki na wybór użytkownika (`K1_AKT_P_ZAINSTALUJ_TERAZ` → `K1_INST_SIEC_TERAZ`, ADR 0074). Akcje GitHuba przypięte skrótem commita (Dependabot).
 
 **Obraz wydania (ADR 0059):** `k1.efi` z `jadro/cmdline-wydanie` (`console=ttynull panic=60`) — nic na port
@@ -283,7 +298,7 @@ panic=-1`) i z niej obrazy `k1-<wersja>-test.iso`, `-test-usb.img` (`zbuduj-iso.
 testy QEMU z ISO/USB (`test-m4`, `-m5`, `-m5f`, `-m6`, `test-ratunek`) biorą je, wydanie i artefakt PR-a nie. Obraz
 wydania sprawdza `test-wydanie.sh` (zrzuty, port pusty). `mac80211_hwsim` tylko w `bzImage` (`k1-zamkniete.config`).
 „Zapisz raport na pendrive”: tryb ratunkowy i Ustawienia → Informacje (`src/nadzorca/raport.c`, `INST_START` a =
-`K1_INST_RAPORT`; od 0.14.4 dział „Sprzęt” — `raport_sprzet.c`: DMI, CPUID, PCI, USB, ACPI, I2C, wejście, dźwięk, mapa dysków;
+`K1_INST_RAPORT`; dział „Sprzęt” — `raport_sprzet.c`: DMI, CPUID, PCI, USB, ACPI, I2C, wejście, dźwięk, mapa dysków;
 raport najpierw prosi o mapę dysków). **Mapa dysku i wpis startowy (ADR 0072, korekta ADR 0018):** obce tablice partycji czyta
 program zapisujący w trybie `K1_INST_MAPA` (dyski `O_RDONLY`, memfd `k1_mapa.h`, czytnik `src/instalator/gpt_czytaj.c`,
 rodzaje — tabela `K1_RODZAJE_CZESCI`), nadzorca `inst_mapa.c` sprawdza (`k1_mapa_sprawdz`) i wysyła oknu `INST_MAPA`/`INST_CZESC`

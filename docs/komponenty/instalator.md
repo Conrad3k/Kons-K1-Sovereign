@@ -10,7 +10,7 @@
 Zainstalować Kons K1 z pendrive'a na dysk komputera (system + zaszyfrowane dane na całym dysku)
 i aktualizować go później z nowszego pendrive'a bez ruszania danych. Od 0.10.5 (krok 1, decyzja właściciela D3) okno
 „Instalator” tylko instaluje (i włącza Secure Boot); aktualizacja K1 na dysku jest w **Ustawieniach → Aktualizacje**
-(`docs/komponenty/aplikacje.md`) — ten sam program zapisujący, osobny kanał do nadzorcy.
+(`docs/komponenty/ustawienia.md`) — ten sam program zapisujący, osobny kanał do nadzorcy.
 
 ## Granica zaufania
 Okna: tylko komunikaty od nadzorcy (UID 0) i klawisze/mysz od ekranu. Program zapisujący: tylko

@@ -28,6 +28,7 @@ void przejdz(enum etap_startu nowy, const char *powod)
     k1_log(TAG, "start: %s → %s (%s)", nazwa_etapu(etap), nazwa_etapu(nowy), powod);
     etap = nowy;
     etap_od = k1_teraz();
+    uslugi_obudz(); /* ekran, gui wait for their stage */
 }
 
 enum etap_startu etap_startu(void)

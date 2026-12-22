@@ -264,6 +264,17 @@ int ob_usun(int wl, const char *nazwa)
     return K1_MAG_OK;
 }
 
+void ob_paczka(void)
+{
+    if (trwaly)
+        k1_mag_paczka(&mag);
+}
+
+int ob_paczka_koniec(void)
+{
+    return trwaly ? k1_mag_paczka_koniec(&mag) : K1_MAG_OK;
+}
+
 uint64_t ob_bajty(int wl, uint32_t *ile)
 {
     uint64_t b = 0;

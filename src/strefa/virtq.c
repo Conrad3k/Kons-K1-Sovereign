@@ -109,6 +109,23 @@ int vq_wez(struct virtq *q, const struct gosc_pamiec *m, struct vq_lancuch *l, c
     return 1;
 }
 
+int vq_czekaja(const struct virtq *q, const struct gosc_pamiec *m)
+{
+    const uint8_t *avail = q->gotowa && q->rozmiar != 0 ? gp_wsk(m, q->avail, 6 + 2u * (uint64_t)q->rozmiar) : NULL;
+    return avail != NULL && __atomic_load_n((const uint16_t *)(const void *)(avail + 2), __ATOMIC_ACQUIRE) != q->ost_avail;
+}
+
+int vq_przerwac(const struct virtq *q, const struct gosc_pamiec *m)
+{
+    const uint8_t *avail = q->gotowa && q->rozmiar != 0 ? gp_wsk(m, q->avail, 6 + 2u * (uint64_t)q->rozmiar) : NULL;
+    if (avail == NULL)
+        return 0;
+    /* the used index is seen by the driver before we read its flags; it does the opposite: clears the flag, a full
+     * barrier, looks at the used index (Linux: virtqueue_enable_cb) — one of the two always sees the other's write */
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    return !(__atomic_load_n((const uint16_t *)(const void *)avail, __ATOMIC_RELAXED) & VRING_AVAIL_F_NO_INTERRUPT);
+}
+
 void vq_oddaj(struct virtq *q, const struct gosc_pamiec *m, uint16_t glowa, uint32_t zapisane)
 {
     uint8_t *used, *wpis;

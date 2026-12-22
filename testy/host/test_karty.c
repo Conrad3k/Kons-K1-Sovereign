@@ -109,6 +109,25 @@ static void t_dzwiek(void)
     EXPECT(k1_karta_dzwieku(NULL, 3, 1) == -1);
 }
 
+/* A card counts only with its controls (the last node ALSA registers). */
+static void t_dzwiek_gotowe(void)
+{
+    struct k1_wezel_dzwieku w[] = { { 0, 3 }, { 2, 0 }, { 1, 0 }, { 31, 0 } };
+    struct k1_wezel_dzwieku zle[] = { { -1, 0 }, { 32, 0 } };
+    EXPECT(k1_dzwiek_gotowe(w, 4, 0) == 0); /* PCM nodes only: nobody could switch the outputs on yet */
+    EXPECT(k1_karta_dzwieku(w, 0, 1) == -1);
+    EXPECT(k1_dzwiek_gotowe(w, 4, 1u << 0 | 1u << 2) == 2); /* the monitor's card and the speakers' */
+    EXPECT(w[0].karta == 0 && w[0].urz == 3 && w[1].karta == 2 && w[1].urz == 0);
+    EXPECT(k1_karta_dzwieku(w, 2, 0) == 1);
+    w[0] = (struct k1_wezel_dzwieku){ 31, 0 };
+    EXPECT(k1_dzwiek_gotowe(w, 1, 1u << 31) == 1);
+    EXPECT(k1_dzwiek_gotowe(zle, 2, ~0u) == 0);
+    EXPECT(k1_dzwiek_gotowe(NULL, 3, ~0u) == 0);
+    /* which controllers K1 waits for: the laptop's own (AMD 1022, Intel 8086), not a graphics card's (AMD 1002, NVIDIA) */
+    EXPECT(!k1_dzwiek_karty_graficznej(0x1022) && !k1_dzwiek_karty_graficznej(0x8086));
+    EXPECT(k1_dzwiek_karty_graficznej(0x1002) && k1_dzwiek_karty_graficznej(0x10de));
+}
+
 static void t_mikrofon(void)
 {
     /* Zephyrus G14 2022: card 0 the 680M's HDMI, 1 the ALC289 (playback 0, the headset jack records on 0), 2 the RX 6700S's
@@ -179,6 +198,7 @@ int main(void)
     t_ekran();
     t_start();
     t_dzwiek();
+    t_dzwiek_gotowe();
     t_mikrofon();
     t_grafika();
     return K1_TEST_KONIEC("test_karty");

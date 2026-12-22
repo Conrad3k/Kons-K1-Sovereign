@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | ZAIMPLEMENTOWANE (0.10.9 krok 2: usługa, format próśb, pytanie przy starcie; linia w Ustawieniach usunięta w kroku 6 — filmy kartą nie w 0.10.9, decyzja właściciela 2026-11-20: „może” później; 0.13.2 krok 3, ADR 0063: dekoder strefy na prośbę VMM-a, klatka prosto do bufora karty strefy, kontekst filmów w VMM-ie); PRZETESTOWANE na hoście (`test_filmy`, `fuzz_filmy`, `test_gpu_most`, `fuzz_gpu_most`), w systemie w QEMU (`t_filmy`: dekoder testowy, klatka w oknie i w buforze, złośliwe prośby, pamięć) i z wnętrza strefy próbnej (`test-strefa.sh`, tryby 23 i 24). Od 0.13.2 krok 4 sterownik VA strefy (`src/strefa/gosc/va/`, `strefa.md`) — Firefox w sesji z filmami kartą; PRZETESTOWANE na hoście (`test_va_strefy`, `fuzz_va_strefy`). Rozpakowanie na prawdziwej karcie Intela z Firefoksem — sprawdza właściciel na IdeaPadzie (QEMU nie udaje karty Intela) |
+| **Status** | ZAIMPLEMENTOWANE: dekoder strefy na prośbę VMM-a, klatka prosto do bufora karty strefy; PRZETESTOWANE na hoście (`test_filmy`, `fuzz_filmy`, `test_gpu_most`, `fuzz_gpu_most`, `test_va_strefy`, `fuzz_va_strefy`), w systemie w QEMU (`t_filmy`: dekoder testowy, klatka w oknie i w buforze, złośliwe prośby, pamięć) i z wnętrza strefy próbnej (`test-strefa.sh`, tryby 23 i 24). Rozpakowanie na prawdziwej karcie Intela sprawdza właściciel na IdeaPadzie (QEMU nie udaje karty Intela). Sterownik filmów w strefie: `strefa-srodek.md` |
 | **Pliki** | `src/filmy/main.c` (kanał, okno, prośby), `karta.c` + `karta_h264.c` (karta przez VA-API: libva + i965), `testowy.c` (dekoder testowy: szare klatki), `obce.c` + `obce.txt` (co obce biblioteki dostają od programu K1 bez ścieżek i bibliotek współdzielonych), `filmy.h`, `karta.h`; `src/wspolne/k1_filmy.{h,c}` (format próśb, tabela `K1_KODEKI`, sprawdzanie pole po polu), `k1_kom_filmy.c` (komunikaty); `src/nadzorca/filmy.c` (węzeł render, pytanie przy starcie, dekoder strefy), `profile.c` (`KLATKA_FILMY`); `src/zewnetrzne/va/zrodla.txt` + `scripts/zbuduj-va.sh` (biblioteki); Ustawienia `przegladarka.c` (linia o karcie) |
 | **Decyzje** | ADR 0049 (pkt 1–3; plan 0.10.9 T1–T3, T6–T8, S10–S17, S26) |
 
@@ -30,7 +30,7 @@ otwarcia sesji — T6).
 ## Uprawnienia
 | Proces | UID | seccomp (poza bazą) | Landlock | cgroup i limity | deskryptory |
 |---|---|---|---|---|---|
-| pytanie przy starcie (wiersz `FILMY`) | 109 | `getuid`, `geteuid` (libva porównuje je przed czytaniem środowiska); `ioctl` tylko typu DRM (`'d'`) i od 0.13.2 `DMA_BUF_IOCTL_SYNC` (zapis klatki do bufora strefy — jak ekran przy odczycie) | brak ścieżek | `filmy`: `K1_FILMY_PAMIEC` (512 MiB) + 96 MiB, 1 proces, `RLIMIT_FSIZE` 0 | fd 3: kanał do nadzorcy, fd 4: węzeł render karty |
+| pytanie przy starcie (wiersz `FILMY`) | 109 | `getuid`, `geteuid` (libva porównuje je przed czytaniem środowiska); `ioctl`: tylko 21 numerów, których używa dekoder i jego biblioteki (`wa_filmy` w `src/nadzorca/ioctle_karty.h`; z nimi `DMA_BUF_IOCTL_SYNC` do zapisu klatki) | brak ścieżek | `filmy`: `K1_FILMY_PAMIEC` (512 MiB) + 96 MiB, 1 proces, `RLIMIT_FSIZE` 0 | fd 3: kanał do nadzorcy, fd 4: węzeł render karty |
 | dekoder strefy *nr* | 400 + *nr* | jak wyżej | brak ścieżek | `filmy-<nr>`, jak wyżej | fd 3: kanał do klienta, fd 4: węzeł render (dekoder testowy: `/dev/null`) |
 
 Węzeł render (`/dev/dri/renderD*`) otwiera tylko nadzorca i tylko sterownika **i915** (`/sys/class/drm/renderD*/device/driver`);

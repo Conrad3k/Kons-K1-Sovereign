@@ -22,6 +22,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "kms.h"
 #include "kompozytor.h"
 
 /* A frame of the display at its refresh in microseconds (e.g. 6944 us at 144 Hz, 16666 us at 60 Hz). */
@@ -137,6 +138,20 @@ static int czekaj_ppoll(struct pollfd *p, unsigned n, int64_t us)
     return ppoll(p, n, us >= 0 ? &ts : NULL, NULL);
 }
 
+/* K1 gave the window another size, or its display another refresh (the plan of power): the programs hear it. */
+static void nowy_ekran(void)
+{
+    int z = ekran_zmiana();
+    if (z == 0)
+        return;
+    kloguj("ekran %dx%d, %d Hz", ekran.szer, ekran.wys, ekran.hz);
+    for (unsigned i = 0; i < KLIENCI_MAKS; i++)
+        if (klienci[i] != NULL)
+            wyjscie_nowy_rozmiar(klienci[i]);
+    if (z == KMS_ROZMIAR)
+        xdg_nowy_rozmiar();
+}
+
 static void petla(int g, int sfd)
 {
     uint64_t ostatnia = 0;
@@ -183,13 +198,8 @@ static void petla(int g, int sfd)
         if (p[n - 2].revents & POLLIN)
             ekran_flip_zdarzenia();
         scena_po_flipie();
-        if ((p[n - 3].revents & POLLIN) && ekran_zmiana()) {
-            kloguj("nowy rozmiar %dx%d", ekran.szer, ekran.wys);
-            for (i = 0; i < KLIENCI_MAKS; i++)
-                if (klienci[i] != NULL)
-                    wyjscie_nowy_rozmiar(klienci[i]);
-            xdg_nowy_rozmiar();
-        }
+        if (p[n - 3].revents & POLLIN)
+            nowy_ekran();
         wejscie_czas();
         dane_czas();
         zawartosc_czas();

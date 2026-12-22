@@ -95,37 +95,32 @@ static int zbierz_karty(struct k1_karta_obrazu *k, int maks)
 }
 
 /* The card node for ekran (0.14.8 step 3, ADR 0077 T7): the card the laptop's own screen is on (k1_karta_ekranu) — with
- * two cards the first is often the Radeon with nothing connected. Waits up to 5 s for any card. */
-int otworz_karte(void)
+ * two cards the first is often the Radeon with nothing connected. `z_ekranem`: only a card with a screen on it (or the
+ * start's picture) will do — the other one may still be starting. -1: none now; ekran's start asks again. */
+int otworz_karte(int z_ekranem)
 {
-    for (int proba_nr = 0; proba_nr < 50; proba_nr++) {
-        struct k1_karta_obrazu k[8];
-        int n = zbierz_karty(k, 8), j;
-        pomin_bez_monitora(k, n);
-        j = k1_karta_ekranu(k, n);
-        if (j >= 0) {
-            char sciezka[64], cel[96] = "?";
-            const char *ster;
-            ssize_t m;
-            int fd;
-            snprintf(sciezka, sizeof sciezka, SYS "/class/drm/card%d/device/driver", k[j].nr);
-            m = readlink(sciezka, cel, sizeof cel - 1);
-            cel[m > 0 ? m : 1] = '\0';
-            ster = strrchr(cel, '/') != NULL ? strrchr(cel, '/') + 1 : cel;
-            snprintf(sciezka, sizeof sciezka, DEV "/dri/card%d", k[j].nr);
-            fd = open(sciezka, O_RDWR | O_CLOEXEC | O_NOFOLLOW);
-            if (fd >= 0) {
-                karta_ekranu_nr = k[j].nr;
-                k1_log(TAG, "karta ekranu: card%d (%s)%s%s; kart graficznych: %d", k[j].nr, ster,
-                       k[j].wbudowany ? ", z ekranem laptopa" : k[j].podlaczony ? ", z ekranem" : "",
-                       k[j].startu ? ", z obrazem startu" : "", n);
-                return fd;
-            }
-        }
-        struct timespec t = { 0, 100 * 1000 * 1000 };
-        nanosleep(&t, NULL);
-    }
-    return -1;
+    struct k1_karta_obrazu k[8];
+    char sciezka[64], cel[96] = "?";
+    const char *ster;
+    int n = zbierz_karty(k, 8), j, fd;
+    ssize_t m;
+    pomin_bez_monitora(k, n);
+    j = k1_karta_ekranu(k, n);
+    if (j < 0 || (z_ekranem && !k[j].podlaczony && !k[j].startu))
+        return -1;
+    snprintf(sciezka, sizeof sciezka, SYS "/class/drm/card%d/device/driver", k[j].nr);
+    m = readlink(sciezka, cel, sizeof cel - 1);
+    cel[m > 0 ? m : 1] = '\0';
+    ster = strrchr(cel, '/') != NULL ? strrchr(cel, '/') + 1 : cel;
+    snprintf(sciezka, sizeof sciezka, DEV "/dri/card%d", k[j].nr);
+    fd = open(sciezka, O_RDWR | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0)
+        return -1;
+    karta_ekranu_nr = k[j].nr;
+    k1_log(TAG, "karta ekranu: card%d (%s)%s%s; kart graficznych: %d", k[j].nr, ster,
+           k[j].wbudowany ? ", z ekranem laptopa" : k[j].podlaczony ? ", z ekranem" : "",
+           k[j].startu ? ", z obrazem startu" : "", n);
+    return fd;
 }
 
 /* Two internal disks with K1 (0.14.8 step 2, ADR 0076): the K1-DANE of the disk this start came from (BootCurrent →
@@ -359,7 +354,7 @@ int kopia_testowa(void)
 /* ---- kernel device events (0.6.0, ADR 0019) ---- */
 
 int uevent_fd = -1;
-int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_zalegle;
+int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_drm, uevent_siec, uevent_podswietlenie, uevent_zalegle;
 
 /* The kernel's uevent multicast group: new and removed input devices, partitions, batteries and
  * chargers arrive at once instead of being looked for every few seconds. The periodic checks stay
@@ -418,8 +413,18 @@ void obsluz_uevent(void)
             uevent_dysk = 1; /* removed too (0.8.6): Pliki learn at once that the stick is gone, not at the next look */
         else if (u.rodzaj == K1_UE_ZASILANIE)
             uevent_zasilanie = 1;
-        else if (u.rodzaj == K1_UE_DZWIEK && u.akcja == K1_UE_DODANE)
-            uevent_dzwiek = 1; /* 0.12.0 step 1: a sound card's node (dzwiek.c) */
+        else if (u.rodzaj == K1_UE_DZWIEK && (u.akcja == K1_UE_DODANE || u.akcja == K1_UE_USUNIETE))
+            uevent_dzwiek = 1; /* a sound card's node (dzwiek_karta.c) */
+        else if (u.rodzaj == K1_UE_PCI && (u.akcja == K1_UE_DODANE || u.akcja == K1_UE_USUNIETE))
+            uevent_drm = uevent_siec = 1; /* #123: a card of either kind came or went */
+        else if (u.rodzaj == K1_UE_DRM && u.akcja != K1_UE_ZMIANA) /* a change: a monitor (ekran sees it itself) */
+            uevent_drm = 1;
+        else if (u.rodzaj == K1_UE_SIEC || u.rodzaj == K1_UE_RFKILL)
+            uevent_siec = 1;
+        else if (u.rodzaj == K1_UE_USB && u.akcja == K1_UE_DODANE)
+            energia_usb_nowe();
+        else if (u.rodzaj == K1_UE_PODSWIETLENIE && u.akcja == K1_UE_DODANE)
+            uevent_podswietlenie = 1;
     }
 }
 

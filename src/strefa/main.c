@@ -123,8 +123,7 @@ static int przygotuj(void)
     mz.obraz_sektory = (uint64_t)obraz / 512;
     if (warstwa() != 0)
         return -1;
-    blk_bezposrednio(); /* 0.14.0 step 1 (T3) */
-    if (kvm_maszyna(mz.pamiec_mib, (int)mz.opis->procesory) != 0 || kvm_urzadzenia() != 0)
+    if (blk_start() != 0 || kvm_maszyna(mz.pamiec_mib, (int)mz.opis->procesory) != 0 || kvm_urzadzenia() != 0)
         return -1;
     kvm_linia_urzadzen(linia, sizeof linia);
     p = strlen(linia);
@@ -173,10 +172,10 @@ static double zamknij_do;
 
 static int strefa_cicha(void)
 {
-    return mz.tryb == 0 && zamknij_do == 0 && okno_zminimalizowane() && !balon_pracuje();
+    return mz.tryb == 0 && zamknij_do == 0 && okno_niewidoczne() && !balon_pracuje();
 }
 
-/* Once a second (or every 5 s while minimized and idle): a new copy of the guest's statistics, and to nadzorca what K1
+/* Once a second (or every 5 s while nobody sees the window and nothing happens): a new copy of the guest's statistics, and to nadzorca what K1
  * holds of the guest's memory now (STREFA_PAMIEC) — the numbers nadzorca will share the computer's memory by (step 3). */
 static void pamiec_krok(void)
 {
@@ -325,6 +324,8 @@ int main(int argc, char **argv)
     dane_koniec();
     warstwa_skarb_koniec();
     gpu_lacze_koniec();
+    blk_podsumowanie();
+    powiadomienia_podsumowanie();
     pol_podsumowanie();
     dzwiek_podsumowanie();
     pliki_podsumowanie();

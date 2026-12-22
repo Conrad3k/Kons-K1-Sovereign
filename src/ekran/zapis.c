@@ -27,14 +27,17 @@
 #define FD_SKARBIEC 5
 #define MAGIA "K1U5"   /* 0.21.0 step 8: K1U4 and the interface scale chosen */
 #define MAGIA_K1U4 "K1U4" /* 0.8.2: room for 32 file types (with Podgląd for pictures) — still read */
-#define TYPY_ZAPIS 32  /* room for file types in the saved settings */
+#define TYPY_ZAPIS 31  /* room for file types in the saved settings */
 #define ZAPIS_STARY 28 /* the settings without file types */
-#define ZAPIS_K1U4 (ZAPIS_STARY + 4 * TYPY_ZAPIS)
+#define ZAPIS_K1U4 (ZAPIS_STARY + 4 * TYPY_ZAPIS + 4)
 
 struct zapis {
     char magia[4];
     int32_t motyw, sekundy, mysz, tapeta, szer, wys;
     int32_t otwieranie[TYPY_ZAPIS]; /* K1_UST_OTWIERANIE + i */
+    /* 0.25.12: K1_UST_ODSWIEZANIE (0 the largest) in the last place for file types, always 0 before — so K1U4 and K1U5
+     * keep their size and an older K1 (the main branch, ADR 0090) reads these settings and only skips the rate */
+    int32_t odswiezanie;
     int32_t skala;                  /* K1U5: K1_UST_SKALA (0 automatic) */
 };
 _Static_assert(sizeof(struct zapis) == ZAPIS_K1U4 + 4, "zapis ustawień: unexpected size");
@@ -61,6 +64,8 @@ static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
     }
     if (k1u5 && k1_ustawienie_poprawne(K1_UST_SKALA, z->skala))
         ust[K1_UST_SKALA] = z->skala;
+    if (k1_ustawienie_poprawne(K1_UST_ODSWIEZANIE, z->odswiezanie))
+        ust[K1_UST_ODSWIEZANIE] = z->odswiezanie;
     for (int i = 0; i < K1_TYPY_MAKS; i++)
         if (k1_ustawienie_poprawne(K1_UST_OTWIERANIE + i, z->otwieranie[i]))
             ust[K1_UST_OTWIERANIE + i] = z->otwieranie[i];
@@ -76,9 +81,10 @@ static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
         zapisana_szer = z->szer;
         zapisana_wys = z->wys;
     }
-    k1_log(TAG, "ustawienia wczytane ze skarbca (tapeta %d, motyw %d, mysz %d, rozdzielczość %dx%d, skala %d)",
+    k1_log(TAG, "ustawienia wczytane ze skarbca (tapeta %d, motyw %d, mysz %d, rozdzielczość %dx%d, skala %d, "
+           "odświeżanie %d)",
            ust[K1_UST_TAPETA], ust[K1_UST_MOTYW], ust[K1_UST_MYSZ], (int)zapisana_szer, (int)zapisana_wys,
-           ust[K1_UST_SKALA]);
+           ust[K1_UST_SKALA], ust[K1_UST_ODSWIEZANIE]);
     return 0;
 }
 
@@ -98,6 +104,7 @@ static void zapisz(int32_t szer, int32_t wys, const char *dlaczego)
     memset(z.otwieranie, 0, sizeof z.otwieranie);
     for (int i = 0; i < K1_TYPY_MAKS; i++)
         z.otwieranie[i] = s.ust[K1_UST_OTWIERANIE + i];
+    z.odswiezanie = s.ust[K1_UST_ODSWIEZANIE];
     z.skala = s.ust[K1_UST_SKALA];
     if (k1_skarb_zapisz(skarb, K1_OB_USTAWIENIA, &z, sizeof z) != 0)
         k1_log(TAG, "zapis ustawień nieudany");

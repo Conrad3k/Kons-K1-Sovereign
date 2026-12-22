@@ -15,7 +15,7 @@
 static uint8_t *zrodlo;   /* skarbiec + the empty disk: what was saved */
 static uint8_t *wzorzec;  /* what the guest must see */
 static int zle_wczytaj = -1, zle_zapisz = -1;
-static unsigned wczytan, zapisan;
+static unsigned wczytan, zapisan, paczek;
 static uint32_t ostatni_zapis[DYSK_PAMIEC * 2];
 static unsigned n_zapisow;
 
@@ -29,16 +29,20 @@ static int wczytaj(void *ctx, uint32_t nr, uint8_t *buf)
     return 0;
 }
 
-static int zapisz(void *ctx, uint32_t nr, const uint8_t *buf)
+static void zapisz(void *ctx, struct dysk_zapis *z, int n)
 {
     (void)ctx;
-    if ((int)nr == zle_zapisz || zle_zapisz == -2) /* -2: every save fails */
-        return -1;
-    zapisan++;
-    if (n_zapisow < sizeof ostatni_zapis / sizeof ostatni_zapis[0])
-        ostatni_zapis[n_zapisow++] = nr;
-    memcpy(zrodlo + (size_t)nr * DYSK_KAWALEK, buf, DYSK_KAWALEK);
-    return 0;
+    EXPECT(n >= 1 && n <= DYSK_PACZKA);
+    paczek++;
+    for (int i = 0; i < n; i++) {
+        z[i].wynik = (int)z[i].nr == zle_zapisz || zle_zapisz == -2 ? -1 : 0; /* -2: every save fails */
+        if (z[i].wynik != 0)
+            continue;
+        zapisan++;
+        if (n_zapisow < sizeof ostatni_zapis / sizeof ostatni_zapis[0])
+            ostatni_zapis[n_zapisow++] = z[i].nr;
+        memcpy(zrodlo + (size_t)z[i].nr * DYSK_KAWALEK, z[i].dane, DYSK_KAWALEK);
+    }
 }
 
 static uint64_t los = 88172645463325252ull;
@@ -136,6 +140,21 @@ int main(void)
     EXPECT(dysk_czytaj(&d, 7ull * DYSK_KAWALEK / DYSK_SEKTOR, wyn, DYSK_SEKTOR) == -1 && dysk_oproznij(&d) == -1);
     zle_zapisz = -1;
     EXPECT(dysk_oproznij(&d) == 0 && dysk_brudne(&d) == 0 && memcmp(zrodlo, wzorzec, bajty) == 0);
+
+    /* 0.26.0: pieces are saved together — a FLUSH of 40 in 3 batches; a cache full of dirty pieces frees a batch of the
+     * oldest at once, so 16 new pieces cost one */
+    paczek = 0;
+    for (int i = 0; i < 40; i++)
+        EXPECT(dysk_pisz(&d, (uint64_t)i * DYSK_KAWALEK / DYSK_SEKTOR, buf, DYSK_KAWALEK) == 0);
+    EXPECT(dysk_oproznij(&d) == 0 && paczek == 3 && dysk_brudne(&d) == 0);
+    for (int i = 0; i < DYSK_PAMIEC; i++)
+        EXPECT(dysk_pisz(&d, (uint64_t)(100 + i) * DYSK_KAWALEK / DYSK_SEKTOR, buf, DYSK_KAWALEK) == 0);
+    EXPECT(paczek == 3);
+    n_zapisow = 0;
+    for (int i = 0; i < DYSK_PACZKA; i++)
+        EXPECT(dysk_pisz(&d, (uint64_t)(500 + i) * DYSK_KAWALEK / DYSK_SEKTOR, buf, DYSK_KAWALEK) == 0);
+    EXPECT(paczek == 4 && n_zapisow == DYSK_PACZKA && ostatni_zapis[0] == 100 && ostatni_zapis[DYSK_PACZKA - 1] == 115);
+    EXPECT(dysk_pisz(&d, 600ull * DYSK_KAWALEK / DYSK_SEKTOR, buf, DYSK_KAWALEK) == 0 && paczek == 5);
     dysk_koniec(&d);
     free(zrodlo);
     free(wzorzec);
