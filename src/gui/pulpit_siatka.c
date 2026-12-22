@@ -6,6 +6,7 @@
 #include "gui.h"
 #include "k1_log.h"
 #include "pulpit_wew.h"
+#include "powitanie.h"
 
 int pulpit_kolumn(void)
 {
@@ -40,7 +41,7 @@ void pulpit_elementy(void)
 {
     char nazwa[24];
     int i, kol, wiersz;
-    if (!k1_opis_wlaczony())
+    if (!k1_opis_wlaczony() || powitanie_trwa()) /* 0.28.0: the welcome screen has its own (powitanie.c) */
         return;
     k1_el_od_nowa(&pulpit, "Pulpit");
     for (i = 0; i < rozm.n_ikon; i++) {

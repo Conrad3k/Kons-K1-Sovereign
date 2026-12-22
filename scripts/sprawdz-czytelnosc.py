@@ -39,7 +39,9 @@
      (strefy/<obraz>.txt) nie zmieniła się bez nowej wersji aplikacji (scripts/wersje-aplikacji.py --sprawdz);
  16. (0.26.0, ADR 0097) każda aplikacja ze Sklepu jest kompletna: pakiety, wersja, program, ikona, teksty, test, opis
      (scripts/sprawdz-aplikacje.py mówi, czego brakuje i gdzie to dopisać);
- 17. (0.26.0) każdy moduł src/**/*.c (bez src/zewnetrzne/) jest w docs/MAPA-KODU.md, w rozdziale swojego katalogu.
+ 17. (0.26.0) każdy moduł src/**/*.c (bez src/zewnetrzne/) jest w docs/MAPA-KODU.md, w rozdziale swojego katalogu;
+ 18. (0.28.0, ADR 0100) każdy tekst dla użytkownika ma angielską parę i żaden nie stoi poza T/TS/TK (scripts/jezyki.py sprawdz;
+     przepis: docs/komponenty/jezyki.md).
 
 Użycie: python3 -I scripts/sprawdz-czytelnosc.py [KATALOG_REPO]. Kod wyjścia 0 = wszystko w porządku.
 """
@@ -432,6 +434,14 @@ def sprawdz_aplikacje_sklepu(repo, bledy):
         bledy.extend([l.strip() for l in w.stdout.splitlines() if l] or ["sprawdz-aplikacje.py — " + w.stderr.strip()])
 
 
+def sprawdz_jezyki(repo, bledy):
+    """0.28.0 (ADR 0100): every text for the user in both languages."""
+    w = subprocess.run([sys.executable, "-I", os.path.join(repo, "scripts", "jezyki.py"), "sprawdz", repo],
+                       capture_output=True, text=True)
+    if w.returncode != 0:
+        bledy.extend([l.strip() for l in (w.stdout + w.stderr).splitlines() if l.strip()] or ["jezyki.py sprawdz — błąd"])
+
+
 def moduly_mapy(tekst):
     """The .c files the map of the code names: `x.c` in a section whose heading names its folder (`src/…/`), or
     `folder/x.c` in the section of the folder above."""
@@ -546,6 +556,7 @@ def main():
     sprawdz_opisy_wersji(repo, bledy)
     sprawdz_wersje_aplikacji(repo, bledy)
     sprawdz_aplikacje_sklepu(repo, bledy)
+    sprawdz_jezyki(repo, bledy)
     sprawdz_mape_kodu(repo, bledy)
     sprawdz_uruchamialne(repo, bledy)
     sprawdz_sciezki_repo(repo, bledy)

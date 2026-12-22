@@ -235,6 +235,7 @@
 "wybierz je i kliknij" = "select it and click"
 "„Ustaw jako tapetę”." = "“Set as wallpaper”."
 "Tapeta" = "Wallpaper"
+"Przeglądarka i aplikacje ze Sklepu zmienią język przy następnym otwarciu." = "The browser and Store apps change language the next time they open."
 "Zdjęcie" = "Picture"
 # --- Miejsce
 "System" = "System"

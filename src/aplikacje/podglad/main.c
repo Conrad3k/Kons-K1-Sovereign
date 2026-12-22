@@ -39,6 +39,8 @@ static struct {
 #define ODSTEP 16     /* the gap with a line between the groups */
 static int32_t pasek_x, pasek_w;
 
+static int w_jezyku; /* 0.28.0: the widths are of the texts in this language */
+
 static void uklad(void)
 {
     static const char *const etykiety[] = { TS("Otwórz…"), TS("Obróć"), TS("Ustaw jako tapetę"), TS("Do Kosza") };
@@ -50,6 +52,7 @@ static void uklad(void)
     pasek_w = suma;
     pasek_x = (SZER - suma) / 2;
     x = pasek_x + 8;
+    w_jezyku = k1_jezyk();
     przyciski[B_POPRZEDNIE] = (struct k1_przycisk){ x, PASEK_Y, STRZALKA_W, PASEK_H, "", K1_PRZ_CICHY };
     x += STRZALKA_W + LICZNIK_W;
     przyciski[B_NASTEPNE] = (struct k1_przycisk){ x, PASEK_Y, STRZALKA_W, PASEK_H, "", K1_PRZ_CICHY };
@@ -215,6 +218,8 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     const struct k1_dok_wpis *w = biezace();
     char t[K1_DOK_NAZWA + 160];
     int32_t zw, zh, sx = OBSZAR_X + OBSZAR_W / 2, sy = OBSZAR_Y + OBSZAR_H / 2;
+    if (w_jezyku != k1_jezyk())
+        uklad();
     tlo(o, w);
     obraz_rysuj(o, m, w, &zw, &zh);
     if (w == NULL) { /* started from the Start menu, or everything went to Kosz */

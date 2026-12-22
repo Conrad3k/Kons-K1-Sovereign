@@ -180,6 +180,10 @@ static void ekran_awarii(const char *tag, const char *opis)
         "<2>K1: Komputer uruchomi sie ponownie sam. Po dwoch nieudanych startach K1 pokaze menu:",
         "<2>K1: wybierz \"poprzednia wersja\" albo \"tryb ratunkowy\" (menu daje tez Esc zaraz po wlaczeniu).",
         "<2>K1: Zrob zdjecie tego ekranu - pomoze znalezc przyczyne.",
+        "<2>K1:", /* 0.28.0 (ADR 0100): no settings are known here — English too */
+        "<2>K1: Kons K1 " K1_WERSJA_AWARII " cannot start (critical error). The computer will restart by itself.",
+        "<2>K1: After two failed starts K1 shows a menu: choose \"previous version\" or \"rescue mode\"",
+        "<2>K1: (Esc right after power-on opens it too). A photo of this screen will help to find the cause.",
         "<2>K1: ==========================================================",
     };
     int fd = -1, n;

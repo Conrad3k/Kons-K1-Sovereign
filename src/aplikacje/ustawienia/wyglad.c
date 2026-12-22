@@ -145,6 +145,8 @@ void wyglad_karty(struct k1_obraz *o, const struct k1_motyw *m)
     /* k1: bez tłumaczenia — w obu językach naraz: kto nie zna obecnego, też go znajdzie */
     k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, jezyk_y() - 14, "Język / Language", k1_kolor(m->tekst, 255), 0);
     k1_segment(o, m, TRESC_X, jezyk_y(), SEG_W, SEG_H, jezyki, K1_JEZYK_MAKS + 1, apl.k.ustawienia[K1_UST_JEZYK], hover_jezyk);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, jezyk_y() + SEG_H + 22,
+             T("Przeglądarka i aplikacje ze Sklepu zmienią język przy następnym otwarciu."), k1_kolor(m->tekst2, 255), 0);
 }
 
 static int jezyk_pod(int32_t x, int32_t y)

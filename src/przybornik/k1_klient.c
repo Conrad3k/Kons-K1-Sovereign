@@ -80,6 +80,24 @@ void k1_wyslij(struct k1_klient *k, struct k1_komunikat m)
     k1_koniec(k->tag, "kanał do ekranu: %s", strerror(errno));
 }
 
+/* 0.28.0 (ADR 0100): in the tests (the description of the screen is on), a text drawn in Polish while the language is
+ * English goes to the log, each once — scripts/test-jezyk.sh finds what has no English there. */
+static void proba_jezyka(const char *t)
+{
+    static uint32_t byly[64];
+    static unsigned n;
+    uint32_t h = 2166136261u;
+    if (!k1_jezyk_polski_tekst(t))
+        return;
+    for (const char *z = t; *z != '\0'; z++)
+        h = (h ^ (uint8_t)*z) * 16777619u;
+    for (unsigned i = 0; i < n && i < 64; i++)
+        if (byly[i] == h)
+            return;
+    byly[n++ % 64] = h;
+    k1_log("K1-JEZYK", "polski tekst na ekranie po angielsku: %s", t);
+}
+
 static void ustaw(struct k1_klient *k, const struct k1_komunikat *m, struct k1_powierzchnia **pow, int n)
 {
     if (m->a >= 1 && m->a <= K1_UST_MAKS)
@@ -92,6 +110,7 @@ static void ustaw(struct k1_klient *k, const struct k1_komunikat *m, struct k1_p
     }
     if (m->a == K1_UST_OPIS) { /* 0.10.2 step 2: draw again — the elements go with the commit */
         k1_opis_ustaw(m->b);
+        k1_tekst_proba = m->b ? proba_jezyka : NULL;
         for (int i = 0; i < n; i++)
             if (pow[i] != NULL)
                 pow[i]->brudna = 1;

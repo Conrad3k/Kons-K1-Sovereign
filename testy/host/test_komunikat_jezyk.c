@@ -1,7 +1,7 @@
 /* K1 — host test of the service protocol: the language (0.28.0, ADR 0100) — the setting K1_UST_JEZYK (Ustawienia and the
  * shell → ekran, ekran → everyone) and K1_KOM_JEZYK, the language and the theme between ekran and nadzorca (grubenv);
  * the welcome screen (ADR 0101): POWITANIE, KLAWISZE_PULPITU, the Instalator in its place (URUCHOM b, POWIERZCHNIA d);
- * src/wspolne/k1_kom_ekran.c, k1_kom_nadzorca.c. Part of test_komunikat (test_komunikat.h). */
+ * its list of disks (ADR 0102: INST_LISTA e, INST_ZMIANA); src/wspolne/k1_kom_ekran.c, k1_kom_nadzorca.c. Part of test_komunikat (test_komunikat.h). */
 #define K1_TEST_CZESC
 #include "k1_jezyk.h"
 #include "test_komunikat.h"
@@ -33,6 +33,13 @@ static void powitanie(void)
     EXPECT(zle(K(K1_KOM_KLAWISZE_PULPITU, 0, 1, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_KLAWISZE_PULPITU, 5, 1, 1, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_KLAWISZE_PULPITU, 5, 1, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+    /* the Instalator's list (ADR 0102): a RAID controller that may hide the disks, the disks changed */
+    EXPECT(ok(K(K1_KOM_INST_LISTA, 0, 0, 1, 0, 0, 1), K1_KIER_OD_NADZORCY));  /* 0.28.0: no disk, a RAID controller */
+    EXPECT(zle(K(K1_KOM_INST_LISTA, 0, 1, 1, 0, 0, 1), K1_KIER_OD_NADZORCY)); /* …only when there is no disk */
+    EXPECT(ok(K(K1_KOM_INST_ZMIANA, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_ZMIANA, 1, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_ZMIANA, 0, 0, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_ZMIANA, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
 }
 
 void jezyk(void)

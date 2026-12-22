@@ -420,19 +420,23 @@ class Maszyna:
                 okna[-1]["elementy"].append(e)
         return okna
 
+    angielski = None  # 0.28.0 (ADR 0100): k1jezyk.tabela() after a test switched K1 to English — it still names in Polish
     NIEDOSTEPNY = 2  # K1_EL_NIEDOSTEPNY (k1_opis.h): muted — a click does nothing
 
     def element(self, okno, nazwa=None, rodzaj=None, dostepny=False):
         """The topmost element `nazwa` (kind `rodzaj`, any when None; with `dostepny` only one that is not muted) of the
         window or panel named `okno` — or that window itself when `nazwa` is None; None when the newest description has
         none."""
+        nazwy = {nazwa}
+        if self.angielski and nazwa is not None:  # 0.28.0: K1 in English — a button's name is its label (k1jezyk.py)
+            nazwy |= self.angielski.get(nazwa, set())
         for o in reversed(self.ekran()):
             if o["nazwa"] != okno:
                 continue
             if nazwa is None:
                 return o
             for e in o["elementy"]:
-                if e["nazwa"] == nazwa and (rodzaj is None or e["rodzaj"] == rodzaj) and \
+                if e["nazwa"] in nazwy and (rodzaj is None or e["rodzaj"] == rodzaj) and \
                         not (dostepny and e["stan"] & self.NIEDOSTEPNY):
                     return e
         return None

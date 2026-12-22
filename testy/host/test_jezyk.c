@@ -31,9 +31,13 @@ static void teksty(void)
     /* a name: the user's own stays, K1's is translated */
     EXPECT(rowne(k1_t_nazwa("", TS("Ogólna")), "General") && rowne(k1_t_nazwa("Ogólna", TS("Ogólna")), "General"));
     EXPECT(rowne(k1_t_nazwa("Praca", TS("Ogólna")), "Praca"));
+    /* what the tests look for on an English screen: a Polish letter, a text of the table drawn without k1_t */
+    EXPECT(k1_jezyk_polski_tekst("Zdjęcia") && k1_jezyk_polski_tekst("ŻÓŁW") && k1_jezyk_polski_tekst("Ustawienia"));
+    EXPECT(!k1_jezyk_polski_tekst("Settings") && !k1_jezyk_polski_tekst("Café 50 % · Wi-Fi…") && !k1_jezyk_polski_tekst(""));
+    EXPECT(!k1_jezyk_polski_tekst(NULL));
     /* a number outside the languages: Polish */
     k1_jezyk_ustaw(K1_JEZYK_MAKS + 1);
-    EXPECT(k1_jezyk() == K1_JEZYK_POLSKI);
+    EXPECT(k1_jezyk() == K1_JEZYK_POLSKI && !k1_jezyk_polski_tekst("Zdjęcia"));
     k1_jezyk_ustaw(-1);
     EXPECT(k1_jezyk() == K1_JEZYK_POLSKI && rowne(k1_t_nazwa("", TS("Ogólna")), "Ogólna"));
 }
