@@ -21,6 +21,7 @@
 #include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
+#include "powitanie.h"
 
 /* The desktop's own rows (a file's rows act by K1_MA_*, k1_menu.h). */
 enum { A_PRZYPNIJ = 20, A_ODEPNIJ, A_DODAJ, A_USUN_IKONE, A_ZAMKNIJ, A_ULOZ, A_WYGLAD, A_OPROZNIJ, A_NOWY_FOLDER,
@@ -235,8 +236,26 @@ void kontekst_okienko(const struct k1_menu *m, const char *rodzaj, int32_t x, in
     odpowiedz = wybrano;
 }
 
+static struct { /* 0.28.0: asked for during the welcome screen */
+    const struct okienko_wlasne *w;
+    uint32_t klucz;
+    int32_t x, y;
+} po_powitaniu;
+
+void kontekst_po_powitaniu(void)
+{
+    const struct okienko_wlasne *w = po_powitaniu.w;
+    po_powitaniu.w = NULL;
+    if (w != NULL && !kontekst_otwarte)
+        kontekst_wlasne(w, po_powitaniu.klucz, po_powitaniu.x, po_powitaniu.y);
+}
+
 void kontekst_wlasne(const struct okienko_wlasne *w, uint32_t klucz_, int32_t x, int32_t y)
 {
+    if (powitanie_trwa() && !w->pilne) {
+        po_powitaniu.w = w, po_powitaniu.klucz = klucz_, po_powitaniu.x = x, po_powitaniu.y = y;
+        return;
+    }
     kontekst_zamknij();
     wlasne = w;
     kontekst_otworz(K_WLASNE, klucz_, x, y);

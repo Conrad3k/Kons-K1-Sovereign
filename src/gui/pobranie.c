@@ -168,7 +168,7 @@ static void wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
 }
 
 /* k1: opis ekranu */
-static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, "Pobrany plik" };
+static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, "Pobrany plik", 0 };
 
 static void pokaz(void)
 {

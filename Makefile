@@ -302,7 +302,7 @@ $(BIN)/logowanie: $(wildcard src/logowanie/*.c src/logowanie/*.h) $(PRZYB) $(WSP
 
 # the desktop shell in modules (0.7.5): main.c (loop), okna, pasek_gorny, pasek_dolny, menu_start — gui.h
 GUI := $(sort $(wildcard src/gui/*.c))
-$(BIN)/gui: $(GUI) src/gui/gui.h src/gui/pulpit_wew.h $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
+$(BIN)/gui: $(GUI) src/gui/gui.h src/gui/pulpit_wew.h src/gui/powitanie.h $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(GUI) $(PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # an application is every .c file of its directory (the Kalkulator: main.c + its engine liczydlo.c) and what it shares
@@ -475,6 +475,10 @@ $(OBJ)/podglad_instalatora: testy/host/podglad_instalatora.c $(INST_OKNO) src/ap
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wspolne -Isrc/grafika -Isrc/przybornik -Isrc/aplikacje/instalacja -I$(GEN) -o $@ \
 		testy/host/podglad_instalatora.c $(INST_OKNO) src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c \
 		src/przybornik/k1_wycinek.c src/grafika/k1_grafika.c src/grafika/k1_skala.c $(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
+
+# 0.28.0 (#114, ADR 0101): the welcome screen of a start from a stick, as gui draws it (test-wzorce compares it)
+$(OBJ)/podglad_powitania: testy/host/podglad_powitania.c src/gui/powitanie_rys.c src/gui/powitanie.h $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/gui -o $@ testy/host/podglad_powitania.c src/gui/powitanie_rys.c $(HOST_PRZYB) -lm
 
 $(OBJ)/podglad_grafiki: testy/host/podglad_grafiki.c $(GRAFIKA) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/podglad_grafiki.c src/grafika/k1_grafika.c src/grafika/k1_skala.c -lm
@@ -781,7 +785,7 @@ TESTY_HOST := test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pak
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
-	podglad_wylaczania test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
+	podglad_wylaczania podglad_powitania test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
 
 # notatki_w_plikach and magazyn_testowy are not run here: scripts/test-*.sh use them
 testy-host: $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) $(OBJ)/notatki_w_plikach $(OBJ)/magazyn_testowy
@@ -880,6 +884,10 @@ host-podglad_instalatora: $(OBJ)/podglad_instalatora
 	$(OBJ)/podglad_instalatora gdzie 0 > /dev/null
 	$(OBJ)/podglad_instalatora obok 1 > /dev/null
 	$(OBJ)/podglad_instalatora usun 0 > /dev/null
+
+host-podglad_powitania: $(OBJ)/podglad_powitania
+	$(OBJ)/podglad_powitania 0 0 0 0 > /dev/null
+	$(OBJ)/podglad_powitania 2 1 1 1 60 40 2 > /dev/null
 
 host-podglad_wylaczania: $(OBJ)/podglad_wylaczania
 	$(OBJ)/podglad_wylaczania 1280 800 0 0 > /dev/null

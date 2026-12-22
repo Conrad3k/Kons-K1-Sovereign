@@ -69,6 +69,8 @@ struct pow {
     int rodzaj;
     int32_t x, y, w, h;
     int widoczna, zmin, pokaz;
+    int srodek;           /* 0.28.0 (ADR 0101): a window in the middle of the screen, never moved (K1_POW_SRODEK) */
+    int klawisze;         /* 0.28.0: the shell's desktop layer takes the keys while no window has the keyboard */
     int zaslonieta;       /* a zone's window (klatki_stref.c): its VMM heard that all of it is under another one */
     double zaslona_t;     /* since when it is (k1_teraz, 0: it is not) */
     const uint32_t *mem;

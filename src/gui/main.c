@@ -26,6 +26,7 @@
 #include "k1_klatka.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
+#include "powitanie.h"
 
 struct k1_klient k;
 struct k1_powierzchnia gora, dok, menu, okienko_paska, pulpit, kontekst;
@@ -153,6 +154,8 @@ static void uloz(int pierwszy)
         k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_PRZESUN, P_MENU, menu_x, menu_y, 0, 0, 0));
         zab_utworz(ZAB_PRZESUN);
     }
+    if (powitanie_trwa()) /* 0.28.0 (ADR 0101): only the welcome screen until its end */
+        powitanie_ukryj_panele();
     if (!pierwszy)
         rysuj_wszystko();
     dok_zmiana();
@@ -165,6 +168,10 @@ static void wskaznik(const struct k1_komunikat *m)
     /* a press anywhere but on the right-click menu closes it */
     if (kontekst_otwarte && m->obiekt != P_KONTEKST && m->c == K1_WSK_WCISNIECIE)
         kontekst_zamknij();
+    if (powitanie_trwa() && m->obiekt == P_PULPIT) {
+        powitanie_wskaznik(m);
+        return;
+    }
     switch (m->obiekt) {
     case 0: /* a click outside our panels */
         if (m->c == K1_WSK_WCISNIECIE) {
@@ -232,7 +239,10 @@ static void komunikat(struct k1_komunikat *m)
         }
         if (dzwiek_klawisz(m)) /* 0.12.0 step 2: the volume keys (ekran gives them to the shell only) */
             break;
-        if ((m->a == KEY_LEFTMETA || m->a == KEY_RIGHTMETA) && m->b == 1) {
+        if (powitanie_trwa()) { /* 0.28.0: no Start menu, no Alt+Tab; the rest of the keys while no window has them */
+            if (m->obiekt == P_PULPIT)
+                powitanie_klawisz(m);
+        } else if ((m->a == KEY_LEFTMETA || m->a == KEY_RIGHTMETA) && m->b == 1) {
             kontekst_zamknij();
             pokaz_menu(!menu_otwarte);
         } else {
@@ -247,6 +257,8 @@ static void komunikat(struct k1_komunikat *m)
         break;
     case K1_KOM_OKNO:
         zmiana_okna(m);
+        if (m->a == K1_APL_INSTALACJA)
+            powitanie_okno(m->b);
         dok_zmiana(); /* a running application that is not pinned comes and goes on the bar */
         gora.brudna = 1;
         break;
@@ -255,6 +267,7 @@ static void komunikat(struct k1_komunikat *m)
             gora.brudna = okienko_paska.brudna = 1;
         else
             rysuj_wszystko();
+        powitanie_ustawienie(m->a);
         break;
     case K1_KOM_WITAJ:
         if (k.nowy_rozmiar) {
@@ -276,6 +289,7 @@ int main(void)
     k1_klient_start(&k, TAG);
     rozm_wczytaj();
     dzwiek_wczytaj(); /* 0.12.0 step 2 (D5): the volume as it was */
+    powitanie_start(); /* 0.28.0 (ADR 0101): a start from a stick — before the first frame */
     uloz(1);
     pliki_start(); /* the files of the Pulpit folder join the icons when skarbiec answers */
 
@@ -291,6 +305,9 @@ int main(void)
         else
             czekaj = (int)((60 - t.tv_sec % 60) * 1000 - t.tv_nsec / 1000000) + 5;
         dz_ms = dzwiek_czas_ms(k1_teraz());
+        if (dz_ms >= 0 && dz_ms < czekaj)
+            czekaj = dz_ms;
+        dz_ms = powitanie_czas_ms(k1_teraz());
         if (dz_ms >= 0 && dz_ms < czekaj)
             czekaj = dz_ms;
         if (poll(p, 4, czekaj) < 0 && errno != EINTR)
@@ -312,6 +329,7 @@ int main(void)
         }
         pobranie_okresowe();
         strefa_procesor_okresowe();
+        powitanie_okresowe(k1_teraz()); /* 0.28.0: the next frame of its animation */
         dzwiek_okresowe(k1_teraz()); /* 0.12.0 step 2: the remembered volume written */
         odswiez();
     }

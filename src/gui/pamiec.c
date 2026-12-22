@@ -146,7 +146,7 @@ static void wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
     }
 }
 
-static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL };
+static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL, 0 };
 
 void pamiec_malo(const struct k1_komunikat *m)
 {

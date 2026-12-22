@@ -6,6 +6,7 @@
 #include <sys/wait.h>
 
 #include "k1_komunikat.h"
+#include "k1_posrednik.h"
 #include "strefy_powod.h"
 
 int strefa_powod_konca(int status, const struct strefa_zdarzenia *d)
@@ -23,4 +24,9 @@ int strefa_powod_konca(int status, const struct strefa_zdarzenia *d)
     if (d->oom > 0)
         return K1_STREFA_KONIEC_LIMIT;
     return d->oom_kill > 0 ? K1_STREFA_KONIEC_PAMIEC_K1 : K1_STREFA_KONIEC_BLAD;
+}
+
+int strefa_procesor_okienko(int karta, int powod)
+{
+    return powod != K1_STREFA_PROC_BEZ_MOSTU || (karta != K1_POSR_KARTA_NIE && karta != K1_POSR_KARTA_BRAK);
 }

@@ -25,6 +25,7 @@
 #include "k1_przeciaganie.h"
 #include "k1_teraz.h"
 #include "k1_wycinek.h"
+#include "powitanie.h"
 
 #define DWUKLIK 0.45     /* s between the two clicks of a double click */
 
@@ -231,6 +232,11 @@ void rysuj_pulpit(void)
     cz = k1_wycinek(o, r.x, r.y, r.w, r.h); /* the part in screen px */
     for (y = 0; y < (int32_t)cz.wys; y++) /* transparent: the wallpaper shows through */
         memset(cz.px + (size_t)y * cz.krok, 0, (size_t)cz.szer * sizeof(uint32_t));
+    if (powitanie_trwa()) { /* 0.28.0 (ADR 0101): the welcome screen in place of the icons */
+        powitanie_rysuj(&cz, r.x, r.y);
+        k1_pow_zatwierdz_obszar(&k, &pulpit, r.x, r.y, r.w, r.h);
+        return;
+    }
     for (i = 0; i < rozm.n_ikon; i++) {
         miejsce(i, &kol, &wiersz);
         if (!(wcisk.ciagnie && !wcisk.grupa && rozm.ikony[i].klucz == wcisk.klucz)) /* the dragged one on top */

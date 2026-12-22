@@ -89,7 +89,9 @@ enum k1_komunikat_typ {
     K1_KOM_INST_ZADANIE = 3, /* a=K1_INST_* mode, b=logical sector size (512/4096) of the target */
 
     /* client → ekran (obiekt = surface number 1..K1_POW_MAKS unless noted) */
-    K1_KOM_POWIERZCHNIA = 10, /* a=width, b=height, c=kind (K1_POW_*), d,e = x,y (panel; desktop: 0); a window: d=0,
+    K1_KOM_POWIERZCHNIA = 10, /* a=width, b=height, c=kind (K1_POW_*), d,e = x,y (panel; desktop: 0); a window: d=1 — in the
+                               * middle of the screen and never moved (K1_POW_SRODEK: the Instalator in the welcome screen),
+                               * else 0;
                                * e=1 — it REPLACES the window surface obiekt in the size ekran asked for (K1_KOM_ROZMIAR,
                                * 0.10.5 step 4; the window keeps its place, number and focus), e=0 a new one; + 1 fd */
     K1_KOM_ZATWIERDZ = 11,    /* a=buffer half 0/1, b,c,d,e = damaged x,y,w,h in the surface (w=h=0: all) */
@@ -126,7 +128,8 @@ enum k1_komunikat_typ {
     /* WITAJ is sent again when the screen size changes (K1_UST_ROZDZIELCZOSC): clients lay out anew. */
 
     /* gui / test → nadzorca */
-    K1_KOM_URUCHOM = 50,      /* gui: a=aplikacja; Pliki only (0.8.0): b=entry to show (0: none), c=K1_PLIKI_* */
+    K1_KOM_URUCHOM = 50,      /* gui: a=aplikacja; Pliki only (0.8.0): b=entry to show (0: none), c=K1_PLIKI_*;
+                               * Instalator only (0.28.0): b=1 in the place of the welcome screen's card */
     K1_KOM_WYLACZ = 51,       /* gui: a=0 power off, 1 restart, 2 lock — "Zablokuj", only with a password (gui only) */
     K1_KOM_TEST_POLACZ = 52,  /* test image only: a=rola, b=aplikacja, c=expected uid → reply + 1 fd */
     K1_KOM_TEST_PROBA = 53,   /* test image only: a=sandbox profile → reply when the probe ends */
@@ -872,8 +875,17 @@ enum k1_komunikat_typ {
                                      * nadzorca → ekran (K1_KIER_STEROWANIE) after ekran's start: what grubenv says; ekran →
                                      * nadzorca (K1_KIER_DO_NADZORCY): what is in force, when the vault or the user said
                                      * something else — nadzorca writes it to grubenv; the zones start in that language */
+    /* 0.28.0 (#114, ADR 0101): the welcome screen of a start from a K1 stick */
+    K1_KOM_POWITANIE = 288,         /* nadzorca → gui, the first message on its fd 5, always: obiekt=0, a=K1_POWIT_* — the
+                                     * medium K1 started from, b=1 its vault lasts (files and settings stay), c..e=0 */
+    K1_KOM_KLAWISZE_PULPITU = 289,  /* the shell → ekran: obiekt=its desktop layer, a=1 the keys come to it while no window
+                                     * has the keyboard / 0 no more (the arrows move the pointer again), b..e=0 */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_JEZYK /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_KLAWISZE_PULPITU /* the highest type in use (the checks: test_komunikat) */
+
+/* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
+ * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
+enum { K1_POWIT_NIE = 0, K1_POWIT_PENDRIVE = 1, K1_POWIT_PLYTA = 2, K1_POWIT_MAKS = K1_POWIT_PLYTA };
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -903,6 +915,7 @@ enum { K1_ZMINIMALIZOWANE = 0, K1_WIDOCZNE = 1, K1_ZASLONIETE = 2 }; /* WIDOCZNO
  * windows, catching the pointer in every pixel. */
 enum { K1_POW_OKNO = 1, K1_POW_PANEL = 2, K1_POW_PULPIT = 3,
        K1_POW_ZABEZPIECZENIA = 4 }; /* 0.13.0 step 6 (ADR 0061): the shell's security screen — a panel above everything */
+#define K1_POW_SRODEK 1 /* POWIERZCHNIA d of a window: in the middle of the screen, never moved (0.28.0) */
 /* ROZMIAR c: how the zone's window shows (0.10.5 step 4; 0.11.0 step 1: full screen — the whole screen, no K1 frame) */
 enum { K1_ROZMIAR_ZWYKLY = 0, K1_ROZMIAR_ZMAKSYMALIZOWANY = 1, K1_ROZMIAR_PELNY = 2 };
 /* A zone's window shown from buffers of the card (0.10.11 step 2, ADR 0051 T4): at most this many per window (the

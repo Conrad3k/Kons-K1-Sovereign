@@ -1,9 +1,39 @@
 /* K1 — host test of the service protocol: the language (0.28.0, ADR 0100) — the setting K1_UST_JEZYK (Ustawienia and the
  * shell → ekran, ekran → everyone) and K1_KOM_JEZYK, the language and the theme between ekran and nadzorca (grubenv);
+ * the welcome screen (ADR 0101): POWITANIE, KLAWISZE_PULPITU, the Instalator in its place (URUCHOM b, POWIERZCHNIA d);
  * src/wspolne/k1_kom_ekran.c, k1_kom_nadzorca.c. Part of test_komunikat (test_komunikat.h). */
 #define K1_TEST_CZESC
 #include "k1_jezyk.h"
 #include "test_komunikat.h"
+
+static void powitanie(void)
+{
+    EXPECT(ok(K(K1_KOM_POWITANIE, 0, K1_POWIT_NIE, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(ok(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(ok(K(K1_KOM_POWITANIE, 0, K1_POWIT_PLYTA, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_MAKS + 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, -1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_NIE, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 2, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 1, K1_POWIT_PENDRIVE, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 0, 1, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    /* the Instalator in the welcome screen: only it, only 0/1 */
+    EXPECT(ok(K(K1_KOM_URUCHOM, 0, K1_APL_INSTALACJA, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(ok(K(K1_KOM_URUCHOM, 0, K1_APL_INSTALACJA, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_URUCHOM, 0, K1_APL_INSTALACJA, 2, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_URUCHOM, 0, K1_APL_INSTALACJA, 1, 1, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_URUCHOM, 0, K1_APL_ZEGAR, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(ok(K(K1_KOM_POWIERZCHNIA, 1, 640, 520, K1_POW_OKNO, K1_POW_SRODEK, 0), K1_KIER_DO_EKRANU));
+    EXPECT(zle(K(K1_KOM_POWIERZCHNIA, 1, 640, 520, K1_POW_OKNO, K1_POW_SRODEK + 1, 0), K1_KIER_DO_EKRANU));
+    EXPECT(zle(K(K1_KOM_POWIERZCHNIA, 1, 640, 520, K1_POW_PULPIT, K1_POW_SRODEK, 0), K1_KIER_DO_EKRANU));
+    EXPECT(ok(K(K1_KOM_KLAWISZE_PULPITU, 5, 1, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
+    EXPECT(ok(K(K1_KOM_KLAWISZE_PULPITU, 5, 0, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
+    EXPECT(zle(K(K1_KOM_KLAWISZE_PULPITU, 5, 2, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
+    EXPECT(zle(K(K1_KOM_KLAWISZE_PULPITU, 0, 1, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
+    EXPECT(zle(K(K1_KOM_KLAWISZE_PULPITU, 5, 1, 1, 0, 0, 0), K1_KIER_DO_EKRANU));
+    EXPECT(zle(K(K1_KOM_KLAWISZE_PULPITU, 5, 1, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+}
 
 void jezyk(void)
 {
@@ -33,4 +63,5 @@ void jezyk(void)
     EXPECT(zle(K(K1_KOM_JEZYK, 0, 0, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_JEZYK, 0, 0, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
     EXPECT(zle(K(K1_KOM_JEZYK, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    powitanie();
 }

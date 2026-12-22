@@ -11,5 +11,10 @@ struct strefa_zdarzenia {
 
 /* 0: the user closed it (or its program closed normally); else K1_STREFA_KONIEC_*. */
 int strefa_powod_konca(int status, const struct strefa_zdarzenia *d);
+/* 0.28.0: whether the user hears (gui's window) that a session draws with the processor, for the reason `powod`
+ * (K1_STREFA_PROC_*) on a computer whose card is `karta` (K1_POSR_KARTA_*). No bridge at the start is news only where the
+ * card should have given one: on a computer without fast graphics (the X230: a card that cannot keep the zones apart; a
+ * virtual machine) nothing went wrong, and Ustawienia → Przeglądarka say it already. 1 or 0 (the log only). */
+int strefa_procesor_okienko(int karta, int powod);
 
 #endif

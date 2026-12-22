@@ -315,11 +315,14 @@ static int energia_i_bateria(const struct k1_komunikat *k, enum k1_kanal_kierune
 int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
     switch (k->typ) {
-    case K1_KOM_URUCHOM: /* a place (b, c) only for Pliki */
+    case K1_KOM_URUCHOM: /* a place (b, c) only for Pliki, the welcome screen (b) only for the Instalator */
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 1, K1_APL_MAKS) &&
                (k->a == K1_APL_PLIKI ? (k->b == 0 || wpis((uint32_t)k->b)) && miejsce_plikow(k->b, k->c)
-                                     : k->b == 0 && k->c == 0) &&
+                                     : w(k->b, 0, k->a == K1_APL_INSTALACJA) && k->c == 0) &&
                zera(k, 3);
+    case K1_KOM_POWITANIE:
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_POWIT_MAKS) &&
+               w(k->b, 0, k->a != K1_POWIT_NIE) && zera(k, 2);
     case K1_KOM_PLIK_OTWORZ:
         return kier == K1_KIER_OD_NADZORCY && wpis_uzytkownika(k->obiekt) && zera(k, 0);
     case K1_KOM_POKAZ_APL:

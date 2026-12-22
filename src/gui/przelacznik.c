@@ -151,7 +151,7 @@ static void wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
 }
 
 /* k1: opis ekranu */
-static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, "Przełącznik okien" };
+static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, "Przełącznik okien", 0 };
 
 void przelacznik_klawisz(const struct k1_komunikat *m)
 {

@@ -95,7 +95,7 @@ static void wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
         do_nadzorcy(k1_komunikat_nowy(K1_KOM_OTWORZ_AKTUALIZACJE, 0, 0, 0, 0, 0, 0));
 }
 
-static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL };
+static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL, 0 };
 
 void wersja_nieudana(const struct k1_komunikat *m)
 {

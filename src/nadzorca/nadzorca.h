@@ -152,6 +152,7 @@ void powieksz_na_prosbe(void); /* powieksz.c: skarbiec's POWIEKSZ_DANE (a gestur
 int czekaj_na_dane(double od_startu);
 double od_startu_systemu(void);
 int dysk_ze_znakiem(const char *znak); /* a disk-mark of the QEMU tests (serial "k1-test-…") */
+int start_z_pendrive(void);            /* 1: K1 started from a K1 stick (urzadzenia.c) */
 int kopia_testowa(void);               /* 1: the kernel's console on the serial port (the test copy, ADR 0059) */
 extern int uevent_fd;
 extern int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_drm, uevent_siec, uevent_podswietlenie, uevent_zalegle; /* seen since the last loop pass */
@@ -541,7 +542,7 @@ void posrednik_strefa_koniec(int nr);       /* the zone's VMM ended: its broker 
 uint32_t posrednik_limit_mib(void);         /* 0.20.0 (G2): a zone's card buffers, MiB (k1_posr_pamiec) */
 int32_t posrednik_pamiec_mib(int nr);       /* T14: its broker's memory, MiB */
 int posrednik_dziala(int nr);               /* 0.10.9 step 6: zone nr's broker runs (the mark on its frame) */
-int posrednik_karta_umie(void);
+int posrednik_karta_stan(void); /* K1_POSR_KARTA_*: what the question at boot said of the card */
 int posrednik_stary(int nr);       /* 0.25.6: zone nr's broker of its last start still ends (killed now) */
 int posrednik_gotowy(void);        /* 0.25.6: a session may open now (the answer is there, about this card) */
 void posrednik_pytaj_teraz(void);  /* 0.25.6: a session waits — the question goes now */
@@ -693,6 +694,9 @@ void ustawienia_miejsce_prosba(int a); /* 0.12.3 step 2: K1_KOM_POKAZ_USTAWIENIA
 int blokada_mozliwa(void);
 int zacheta_hasla(void); /* 0.13.0 step 5 (D7): a lasting vault without a password — gui encourages one */
 void bateria_nowy_kanal(void);
+/* powitanie.c (0.28.0, ADR 0101): the welcome screen of a start from a stick or a disc */
+void powitanie_nowy_gui(void);          /* the first message on gui's fd 5 */
+void powitanie_instalator(int w_powitaniu); /* before the Instalator starts: in the welcome screen's place or not */
 void ustawienia_nowy_kanal(void);
 void wyslij_ustawieniom(void);
 void bateria_archiwum(double t);

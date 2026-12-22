@@ -359,7 +359,7 @@ static int od_powloki(int kl, const struct k1_komunikat *m)
 {
     int i;
     if (m->typ != K1_KOM_AKTYWUJ_OKNO && m->typ != K1_KOM_MINIMALIZUJ_OKNO && m->typ != K1_KOM_ZAMKNIJ_OKNO &&
-        m->typ != K1_KOM_GLOSNOSC_POKAZ && m->typ != K1_KOM_STREFA_DZWIEK)
+        m->typ != K1_KOM_GLOSNOSC_POKAZ && m->typ != K1_KOM_STREFA_DZWIEK && m->typ != K1_KOM_KLAWISZE_PULPITU)
         return 0;
     if (s.kl[kl].rola != K1_ROLA_POWLOKA) {
         odrzuc(kl, m->typ == K1_KOM_GLOSNOSC_POKAZ || m->typ == K1_KOM_STREFA_DZWIEK ? "dźwięk na ekranie tylko od powłoki"
@@ -371,6 +371,13 @@ static int od_powloki(int kl, const struct k1_komunikat *m)
             glosnosc_pokaz(m);
         else
             strefa_dzwiek(m); /* 0.12.0 step 3 (D6: A) */
+        return 1;
+    }
+    if (m->typ == K1_KOM_KLAWISZE_PULPITU) { /* 0.28.0: the welcome screen with the keyboard (wskaznik.c) */
+        if ((i = znajdz_pow(kl, m->obiekt)) < 0 || s.p[i].rodzaj != K1_POW_PULPIT)
+            odrzuc(kl, "klawisze tylko dla warstwy pulpitu");
+        else
+            s.p[i].klawisze = m->a;
         return 1;
     }
     i = znajdz_okno(m->obiekt);
@@ -436,7 +443,7 @@ static void komunikat(int kl, const struct k1_komunikat *m, int fd)
         uszkodz_pow(&s.p[i]);
         return;
     case K1_KOM_PRZECIAGNIJ:
-        if (s.p[i].rodzaj != K1_POW_OKNO || s.chwyt != i || !(s.przyciski & (1 << K1_PRZYCISK_LEWY)))
+        if (s.p[i].rodzaj != K1_POW_OKNO || s.p[i].srodek || s.chwyt != i || !(s.przyciski & (1 << K1_PRZYCISK_LEWY)))
             { odrzuc(kl, "przeciąganie bez wciśniętego przycisku na tym oknie"); return; }
         s.ciagniete = i;
         s.ciag_dx = s.x - s.p[i].x;

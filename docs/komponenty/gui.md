@@ -76,7 +76,7 @@ Wszystkie rysuje panel menu kontekstowego (`kontekst.c`; okienko innego modułu 
 | Okienko | Przyczyna | Odpowiedź |
 |---|---|---|
 | „<tytuł> nie może ruszyć” / „zamknęła się” | `STREFA_STAN` z powodem | „Rozumiem” |
-| „<tytuł> rysuje procesorem” | `STREFA_PROCESOR`: szybka grafika włączona, a karta nie rysuje; wraca aż do odpowiedzi | „Rozumiem” |
+| „<tytuł> rysuje procesorem” | `STREFA_PROCESOR`: szybka grafika włączona, a karta, która ją ma, nie rysuje; wraca aż do odpowiedzi | „Rozumiem” |
 | „Mało pamięci” | `MALO_PAMIECI` i `STREFA_PRZYDZIAL` | „Zamknij” przy sesji albo „Później” |
 | „<sesja> pobrała plik” / „zmieniła plik” | `POBRANIE` | `POBRANIE_DECYZJA`: zapis w Pobranych, w oryginale albo jako nowy; wynik `POBRANIE_WYNIK`. Kliknięcie obok nie zamyka |
 | „Jest nowa wersja K1” | `AKT_STAN`, `AKT_OPIS`; do tego kropka przy Start | „Zainstaluj” (`AKT_PROSBA`) albo „Później” |

@@ -3,6 +3,7 @@
 #include <signal.h>
 
 #include "k1_komunikat.h"
+#include "k1_posrednik.h"
 #include "k1_test_host.h"
 #include "strefy_powod.h"
 
@@ -32,5 +33,12 @@ int main(void)
     /* any other signal: an error */
     EXPECT(strefa_powod_konca(SYGNAL(SIGSEGV), &limit) == K1_STREFA_KONIEC_BLAD);
     EXPECT(strefa_powod_konca(SYGNAL(SIGSYS), &nic) == K1_STREFA_KONIEC_BLAD);
+    /* 0.28.0: "rysuje procesorem" — silent where the card has no fast graphics at all, said where it should have worked */
+    EXPECT(!strefa_procesor_okienko(K1_POSR_KARTA_NIE, K1_STREFA_PROC_BEZ_MOSTU));
+    EXPECT(!strefa_procesor_okienko(K1_POSR_KARTA_BRAK, K1_STREFA_PROC_BEZ_MOSTU));
+    EXPECT(strefa_procesor_okienko(K1_POSR_KARTA_UMIE, K1_STREFA_PROC_BEZ_MOSTU));
+    EXPECT(strefa_procesor_okienko(K1_POSR_KARTA_BLAD, K1_STREFA_PROC_BEZ_MOSTU));
+    EXPECT(strefa_procesor_okienko(K1_POSR_KARTA_UMIE, K1_STREFA_PROC_POSREDNIK));
+    EXPECT(strefa_procesor_okienko(K1_POSR_KARTA_UMIE, K1_STREFA_PROC_MIMO_KARTY));
     return K1_TEST_KONIEC("test_powod_strefy");
 }

@@ -410,7 +410,7 @@ static void proc_wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
 }
 
 /* k1: opis ekranu */
-static const struct okienko_wlasne proc_okienko = { proc_rysuj, proc_loguj, proc_wskaznik, "Rysuje procesorem" };
+static const struct okienko_wlasne proc_okienko = { proc_rysuj, proc_loguj, proc_wskaznik, "Rysuje procesorem", 0 };
 
 static void proc_pokaz(void)
 {

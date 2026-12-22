@@ -150,7 +150,7 @@ static void sesje_wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
     }
 }
 
-static const struct okienko_wlasne okienko = { sesje_rysuj, sesje_loguj, sesje_wskaznik, NULL };
+static const struct okienko_wlasne okienko = { sesje_rysuj, sesje_loguj, sesje_wskaznik, NULL, 0 };
 
 void sesje_wybierz(int apl)
 {

@@ -15,6 +15,7 @@
 #include "k1_log.h"
 #include "k1_teraz.h"
 #include "k1_urz_wejscia.h"
+#include "powitanie.h"
 
 #define SZER 480
 #define WYS 232
@@ -56,6 +57,7 @@ static const struct {
       { TS("Ustaw hasło"), TS("Później") }, "bez hasła", { A_USTAW_HASLO, A_NIC } }, /* k1: napis do logu */
 };
 static int rodzaj, hover = -1, pokazane;
+static int czeka; /* bits 1 << O_*: windows that wait for the end of the welcome screen (0.28.0) */
 static int wcisniety = -1;  /* the button the left press began on (audit 0.16.0, B3) */
 static double pokazano;     /* when the window came: a click in its first moments decides nothing */
 #define ZWLOKA_S 0.4
@@ -157,10 +159,14 @@ static void wskaznik(int r, int przycisk, int32_t x, int32_t y)
     wykonaj(OKNA[rodzaj].akcje[w]);
 }
 
-static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL };
+static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL, 1 }; /* the rest than USB: waits here (pokaz) */
 
 static void pokaz(int r)
 {
+    if (powitanie_trwa() && (r < O_USB_KLAWIATURA || r > O_USB_INNE)) { /* 0.28.0: after the welcome screen */
+        czeka |= 1 << r;
+        return;
+    }
     rodzaj = r;
     hover = -1;
     wcisniety = -1;
@@ -206,6 +212,11 @@ void ochrona_bez_hasla(int bez_hasla)
     if (!bez_hasla) {
         if (kontekst_pokazuje(&okienko) && rodzaj == O_HASLO)
             kontekst_zamknij(); /* the password is set now */
+        czeka &= ~(1 << O_HASLO);
+        return;
+    }
+    if (powitanie_trwa()) { /* 0.28.0: later; the arrangement is not written before its end either */
+        czeka |= 1 << O_HASLO;
         return;
     }
     if (!rozm_pierwszy_start || (pokazane & (1 << O_HASLO)))
@@ -213,4 +224,17 @@ void ochrona_bez_hasla(int bez_hasla)
     pokazane |= 1 << O_HASLO;
     rozm_zapisz_teraz();
     pokaz(O_HASLO);
+}
+
+/* One window at a time: the TPM's first (they come once), else "Ustaw hasło". */
+void ochrona_po_powitaniu(void)
+{
+    int bylo = czeka;
+    czeka = 0;
+    if (bylo & (1 << O_STARSZA))
+        pokaz(O_STARSZA);
+    else if (bylo & (1 << O_COFNIETE))
+        pokaz(O_COFNIETE);
+    else if (bylo & (1 << O_HASLO))
+        ochrona_bez_hasla(1);
 }

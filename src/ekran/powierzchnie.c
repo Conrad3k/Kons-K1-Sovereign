@@ -105,6 +105,10 @@ static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
         p->y = m->e;
     } else if (p->rodzaj == K1_POW_PULPIT) {
         p->x = p->y = 0;
+    } else if (p->srodek) { /* 0.28.0 (ADR 0101): exactly over the card of the welcome screen */
+        p->okno = ++s.nastepne_okno;
+        p->x = (s.W - p->w) / 2;
+        p->y = (s.H - p->h) / 2;
     } else {
         int32_t nr = (int32_t)(s.nastepne_okno % 6),
                 gora = na_ekran(K1_PASEK_GORNY) + (okno_strefy(p) ? strefa_nad() : 0);
@@ -199,8 +203,9 @@ void nowa_pow(int kl, const struct k1_komunikat *m, int fd)
     p->polowa = -1;
     p->pokaz = 1;
     p->z = ++s.z_licznik;
+    p->srodek = p->rodzaj == K1_POW_OKNO && m->d == K1_POW_SRODEK;
     polozenie_nowej(p, m);
-    if (p->rodzaj == K1_POW_OKNO && s.ust[K1_UST_SKALA_EKRANU] != 100)
+    if (p->rodzaj == K1_POW_OKNO && !p->srodek && s.ust[K1_UST_SKALA_EKRANU] != 100)
         rozmiar_dopasuj(wolny);
 }
 

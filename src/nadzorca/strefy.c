@@ -39,7 +39,8 @@ static void zglos(int nr, int powod)
 static int procesor_zgloszony[K1_STREFY_MAKS + 1];
 
 /* 0.25.1: the VMM says its session draws with the processor although fast graphics is on (src/strefa/rysowanie.c): the
- * numbers to the log, the zone and the reason to gui — once in the zone's life, also from a VMM that says it again. */
+ * numbers to the log, the zone and the reason to gui — once in the zone's life, also from a VMM that says it again; to
+ * gui not on a computer whose card has no fast graphics (0.28.0, strefy_powod.c). */
 void strefa_procesor(int nr, const struct k1_komunikat *k)
 {
     struct k1_komunikat g = k1_komunikat_nowy(K1_KOM_STREFA_PROCESOR, 0, nr, k->a, k->b, k->c, 0);
@@ -48,7 +49,8 @@ void strefa_procesor(int nr, const struct k1_komunikat *k)
     procesor_zgloszony[nr] = 1;
     k1_log(TAG, "strefa %d: rysuje procesorem mimo szybkiej grafiki — powód %d; bufory w 10 s: karty %d, pamięci %d; "
                 "konteksty karty gościa: teraz %d, od startu %d", nr, k->a, k->b, k->c, k->d, k->e);
-    if (k1_strefa(nr)->okno && bateria_kanal >= 0 && k1_kanal_wyslij(bateria_kanal, &g, sizeof g, -1) != 0)
+    if (k1_strefa(nr)->okno && strefa_procesor_okienko(posrednik_karta_stan(), k->a) && bateria_kanal >= 0 &&
+        k1_kanal_wyslij(bateria_kanal, &g, sizeof g, -1) != 0)
         k1_log(TAG, "strefa %d: powiadomienie pulpitu nieudane", nr);
 }
 
@@ -256,7 +258,7 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
         d = dysk(z, fd);
         test_filmow = z_testu && (tryb == K1_STREFA_TRYB_FILMY || tryb == K1_STREFA_TRYB_FILMY_ZLE);
         test_grafiki = test_filmow || (z_testu && (tryb == K1_STREFA_TRYB_GRAFIKA || tryb == K1_STREFA_TRYB_GRAFIKA_ZLA));
-        if (test_grafiki || (z->okno && sesja_grafika(nr) && posrednik_karta_umie()))
+        if (test_grafiki || (z->okno && sesja_grafika(nr) && posrednik_karta_stan() == K1_POSR_KARTA_UMIE))
             fd[7] = posrednik_dla_strefy(nr, test_grafiki ? 2 : 0); /* 2: the test engine for the VMM */
         filmy_strefa_start(nr, fd[7] >= 0, test_filmow); /* 0.13.2 step 3: the VMM may ask for its film decoder */
         if (fd[7] >= 0)
@@ -282,7 +284,8 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
             if (!z_testu && z->okno && sesja_grafika(nr) && !grafika) {
                 struct k1_komunikat bez = k1_komunikat_nowy(K1_KOM_STREFA_PROCESOR, 0, K1_STREFA_PROC_BEZ_MOSTU, 0, 0, 0, 0);
                 k1_log(TAG, "strefa %d: szybka grafika włączona, ale brak mostu przy starcie (%s)", nr,
-                       posrednik_karta_umie() ? "nie uruchomiono pośrednika" : "karta niegotowa albo nie obsługuje");
+                       posrednik_karta_stan() == K1_POSR_KARTA_UMIE ? "nie uruchomiono pośrednika"
+                                                                    : "karta niegotowa albo nie obsługuje");
                 strefa_procesor(nr, &bez);
             }
         } else {

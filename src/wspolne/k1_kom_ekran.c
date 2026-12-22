@@ -89,7 +89,7 @@ static int nowa_powierzchnia(const struct k1_komunikat *k)
     if (!powierzchnia(k->obiekt) || !w(k->a, 1, K1_POW_MAKS_BOK) || !w(k->b, 1, K1_POW_MAKS_BOK))
         return 0;
     if (k->c == K1_POW_OKNO) /* e: 1 replaces the window surface obiekt (0.10.5 step 4) */
-        return k->d == 0 && w(k->e, 0, 1);
+        return w(k->d, 0, K1_POW_SRODEK) && w(k->e, 0, 1);
     if (k->c == K1_POW_PULPIT)
         return k->d == 0 && k->e == 0;
     return (k->c == K1_POW_PANEL || k->c == K1_POW_ZABEZPIECZENIA) && w(k->d, K1_POZ_MIN, K1_POZ_MAKS) &&
@@ -167,7 +167,7 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_ZATWIERDZ:
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, 1) && w(k->b, 0, K1_POW_MAKS_BOK) &&
                w(k->c, 0, K1_POW_MAKS_BOK) && w(k->d, 0, K1_POW_MAKS_BOK) && w(k->e, 0, K1_POW_MAKS_BOK);
-    case K1_KOM_POKAZ:
+    case K1_KOM_POKAZ: case K1_KOM_KLAWISZE_PULPITU: /* 0.28.0 */
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, 1) && zera(k, 1);
     case K1_KOM_STREFA_BUFOR: case K1_KOM_STREFA_OBRAZ: case K1_KOM_PELNY_EKRAN: /* 0.10.11 step 2, 0.11.0 step 1 */
         return kier == K1_KIER_DO_EKRANU && od_strefy(k);
