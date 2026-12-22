@@ -52,6 +52,8 @@ struct sesja {
 };
 #define SESJA_PROBA_MS 90000
 #define SESJA_OTWORZ_PROGRAM "/run/k1/otworz-program"
+/* 0.28.5 (ADR 0105): K1's module of GTK in every program of a session — "Otwórz" and "Zapisz jako" show K1's window */
+#define SESJA_MODUL_GTK "GTK_MODULES=/usr/lib/k1/libk1-pliki.so"
 int sesja_kompozytor_jest(void);        /* 1: the image has the compositor */
 void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny); /* "etap start", tmpfs, the home (wykonywalny: without
                                           * noexec — an application from the Sklep), the loopback, the sound nodes */

@@ -13,6 +13,7 @@ void przegladarka_srodowisko(int grafika, int filmy, char *env[PRZEGLADARKA_ENV]
     static char *const zawsze[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_RUNTIME_DIR=/run/k1",
                                     "WAYLAND_DISPLAY=wayland-0", "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8",
                                     "MOZ_CRASHREPORTER_DISABLE=1", "MOZ_DISABLE_WAYLAND_PROXY=1",
+                                    SESJA_MODUL_GTK,
                                     "GSETTINGS_BACKEND=keyfile", /* no D-Bus in the zone: GSettings not in dconf (motyw.c) */
                                     "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy" }; /* K1's theme: only Firefox has its schema */
     size_t n = 0;

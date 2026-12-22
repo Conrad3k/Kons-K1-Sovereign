@@ -15,7 +15,8 @@
  * FIFO (argv[3]) or, for a program of documents, its own (argv[5], 0.28.5); a changed version of such a file — a
  * download of the same name (Firefox: "name(1).ext") or the file in "Z K1" written again — is told with ZGLOS dotyczy =
  * K1's number of it: K1 writes it into the original (ADR 0104).
- * 0.28.5: SIGTERM — the session ends (gosc/sesja.c): what was just written is told at once, the changed versions go to K1
+ * 0.28.5: "Otwórz" and "Zapisz jako" of the program show K1's window (okno.c; the socket on fd 3, when argv[6] is
+ * "okno"). SIGTERM — the session ends (gosc/sesja.c): what was just written is told at once, the changed versions go to K1
  * (at most KONIEC_MS), then the copies K1 has are deleted from a session of documents. */
 #include <errno.h>
 #include <fcntl.h>
@@ -100,6 +101,7 @@ void rozlacz(void)
         close(vs);
     vs = -1;
     odbior_rozlacz();
+    okno_rozlacz();
     for (int i = 0; i < PLIKOW; i++)
         if (pl[i].stan == 2)
             pl[i].stan = 1; /* the VMM forgot it: tell it again */
@@ -205,8 +207,10 @@ static void wynik(struct plik *p, uint32_t w)
         p->ponow_ms = teraz_ms() + PONOW_MS;
         return;
     }
-    if (p->dotyczy != 0)
+    if (p->dotyczy != 0) {
         odbior_zapisany(p->dotyczy, w == K1_PS_W_ZAPISANY);
+        okno_zapisany(p->dotyczy, w == K1_PS_W_ZAPISANY);
+    }
     zwolnij(p);
     for (int i = 0; i < PLIKOW; i++)
         if (pl[i].stan == 3)
@@ -277,6 +281,10 @@ static void od_vmm(void)
                 return;
             continue;
         }
+        if (w > 0 && (r.typ == K1_PS_MIEJSCE || r.typ == K1_PS_OKNO_KONIEC)) { /* 0.28.5: the program's window */
+            okno_ramka(&r);
+            continue;
+        }
         for (int i = 0; w > 0 && i < PLIKOW; i++)
             if (pl[i].stan == 2 && pl[i].nr == r.nr) {
                 if (r.typ == K1_PS_WYSLIJ) {
@@ -313,6 +321,7 @@ static int jeszcze_zmiany(void)
         if (pl[i].stan != 0 && pl[i].dotyczy != 0)
             return 1;
     odbior_sprzatnij();
+    okno_sprzatnij();
     return 0;
 }
 
@@ -321,7 +330,12 @@ int main(int argc, char **argv)
     struct sigaction sa = { .sa_handler = na_koniec }; /* no SA_RESTART: poll() ends */
     signal(SIGPIPE, SIG_IGN);
     sigaction(SIGTERM, &sa, NULL);
-    if (argc < 4 || odbior_start(argv[2], argv[3], argc > 5 ? argv[5] : NULL) != 0 || foldery_start(argv[1], argv[2]) != 0) {
+    if (argc < 4 || odbior_start(argv[2], argv[3], argc > 5 && argv[5][0] == '/' ? argv[5] : NULL) != 0) {
+        loguj("foldery: %s", strerror(errno));
+        return 1;
+    }
+    okno_start(argv[2], argc > 6 && strcmp(argv[6], "okno") == 0 ? 3 : -1); /* before foldery: what it moves is not told */
+    if (foldery_start(argv[1], argv[2]) != 0) {
         loguj("foldery: %s", strerror(errno));
         return 1;
     }
@@ -329,7 +343,7 @@ int main(int argc, char **argv)
         schowek_start(argv[4]); /* 0.11.0 step 5: the compositor's FIFO to us */
     loguj("gotowy");
     for (;;) {
-        struct pollfd p[3] = { { foldery_fd(), POLLIN, 0 }, { -1, POLLIN, 0 }, { schowek_fd(), POLLIN, 0 } };
+        struct pollfd p[5] = { { foldery_fd(), POLLIN, 0 }, { -1, POLLIN, 0 }, { schowek_fd(), POLLIN, 0 } };
         int czas;
         if (koniec_sesji && !jeszcze_zmiany())
             return 0;
@@ -340,8 +354,12 @@ int main(int argc, char **argv)
         czas = krocej(foldery_czekaj(), ponow_czekaj());
         if (vs < 0 || p[2].fd < 0 || koniec_sesji)
             czas = krocej(czas, koniec_sesji ? 200 : 2000);
-        if (poll(p, 3, czas) < 0 && errno != EINTR)
-            return 1;
+        okno_pollfd(&p[3]);
+        if (poll(p, 5, czas) < 0) {
+            if (errno != EINTR)
+                return 1;
+            continue;
+        }
         if (p[0].revents & POLLIN)
             foldery_czytaj();
         foldery_czas();
@@ -349,5 +367,6 @@ int main(int argc, char **argv)
             od_vmm();
         if (p[2].fd >= 0 && (p[2].revents & POLLIN))
             schowek_czytaj();
+        okno_zdarzenia(&p[3]);
     }
 }

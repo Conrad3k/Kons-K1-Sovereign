@@ -75,7 +75,7 @@ static int nazwa_dobra(const char *n)
 }
 
 /* The free name in "Z K1": `nazwa`, else "base (2).ext"… (up to 99); 0, or -1. */
-static int wolna(const char *nazwa, char *out, size_t n)
+int odbior_wolna(const char *nazwa, char *out, size_t n)
 {
     const char *kropka = strrchr(nazwa, '.');
     size_t baza = kropka != NULL && kropka != nazwa ? (size_t)(kropka - nazwa) : strlen(nazwa);
@@ -174,7 +174,7 @@ static void koniec(void)
     uint32_t w = 1;
     close(od.fd);
     od.jest = 0;
-    if (wolna(od.nazwa, nazwa, sizeof nazwa) == 0 && strlen(nazwa) <= K1_PS_NAZWA_MAKS &&
+    if (odbior_wolna(od.nazwa, nazwa, sizeof nazwa) == 0 && strlen(nazwa) <= K1_PS_NAZWA_MAKS &&
         renameat(katalog, od.tymczasowa, katalog, nazwa) == 0) {
         w = 0;
         plik_znany(katalog, nazwa);
@@ -183,7 +183,8 @@ static void koniec(void)
         snprintf(odebrane[n_odebranych % ODEBRANYCH].nazwa, sizeof odebrane[0].nazwa, "%s", nazwa);
         n_odebranych++;
         loguj("plik %u z K1 w „Z K1”%s", od.nr, od.otworz == K1_PS_TRYB_OTWORZ ? " — otwieram"
-                                              : od.otworz == K1_PS_TRYB_UPUSC ? " — upuszczony na okno" : "");
+                                              : od.otworz == K1_PS_TRYB_UPUSC ? " — upuszczony na okno"
+                                              : od.otworz == K1_PS_TRYB_OKNO ? " — dla programu" : "");
         if (od.otworz == K1_PS_TRYB_OTWORZ)
             otworz(nazwa);
     } else {
@@ -191,6 +192,8 @@ static void koniec(void)
     }
     if (od.otworz == K1_PS_TRYB_UPUSC && up.n > 0)
         upuszczony(w == 0 ? nazwa : NULL);
+    if (od.otworz == K1_PS_TRYB_OKNO) /* 0.28.5: the user picked it in the program's window (okno.c) */
+        okno_plik(w == 0 ? nazwa : NULL);
     wynik(od.nr, w);
 }
 
@@ -209,6 +212,8 @@ void odbior_ramka(const struct k1_ps_ramka *r)
         if (od.fd < 0) {
             if (r->dodatek == K1_PS_TRYB_UPUSC && up.n > 0)
                 upuszczony(NULL);
+            if (r->dodatek == K1_PS_TRYB_OKNO)
+                okno_plik(NULL);
             wynik(r->nr, 1);
             return;
         }
@@ -222,10 +227,12 @@ void odbior_ramka(const struct k1_ps_ramka *r)
     if (!od.jest || r->nr != od.nr || r->dl > od.rozmiar - od.jest_bajtow ||
         pwrite(od.fd, r->dane, r->dl, (off_t)od.jest_bajtow) != (ssize_t)r->dl) {
         if (od.jest && r->nr == od.nr) {
-            int upusc = od.otworz == K1_PS_TRYB_UPUSC;
+            int tryb = od.otworz;
             porzuc();
-            if (upusc && up.n > 0)
+            if (tryb == K1_PS_TRYB_UPUSC && up.n > 0)
                 upuszczony(NULL);
+            if (tryb == K1_PS_TRYB_OKNO)
+                okno_plik(NULL);
             wynik(r->nr, 1);
         }
         return;

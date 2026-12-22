@@ -94,12 +94,15 @@ PROGRAMY := $(BIN)/k1-initramfs $(BIN)/init $(BIN)/nadzorca $(addprefix $(BIN)/,
 # 0.13.2 step 4: the zone's VA driver (its rule below, with the zone's programs)
 VA_STREFY := $(sort $(wildcard src/strefa/gosc/va/*.c))
 VA_STREFY_SO := $(BUDOWA)/strefa-va/virtio_gpu_drv_video.so
+# 0.28.5 (ADR 0105): the module of GTK that shows K1's window of files (its rule below)
+MODUL_PLIKOW := $(sort $(wildcard src/strefa/modul/*.c))
+MODUL_PLIKOW_SO := $(BUDOWA)/strefa-modul/libk1-pliki.so
 
 # 0.14.0 step 3: the program that plays Discord in scripts/test-discord.sh (versions 1 and 2; never in an image of K1)
 DISCORD_PROBNY := $(OBJ)/discord-probny-1 $(OBJ)/discord-probny-2
 # 0.26.0 (ADR 0097): the program in the layer of the test application (scripts/test-sklep.sh; never in an image of K1)
 OKNO_PROBNE := $(OBJ)/okno-probne
-all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(VA_STREFY_SO) \
+all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(VA_STREFY_SO) $(MODUL_PLIKOW_SO) \
      $(DISCORD_PROBNY) $(OKNO_PROBNE)
 $(OBJ)/discord-probny-%: testy/strefa/discord_probny.c | $(OBJ) $(MUSL)
 	$(CC_K1) $(CFLAGS_K1) -DWERSJA=$* -o $@ $< $(LDFLAGS_K1)
@@ -260,8 +263,8 @@ $(BIN)/strefa: $(STREFA) $(wildcard src/strefa/*.h) $(STREFA_PRZYB) $(WSPOLNE) $
 GOSC := $(sort $(wildcard src/strefa/gosc/*.c)) src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c src/wspolne/k1_stopka.c \
         src/wspolne/k1_udp_strefy.c src/wspolne/k1_siec.c # 0.14.0 step 4: the UDP port in the test of the bridge
 # 0.14.0 step 3 (ADR 0070): gosc reads an application's package (gosc/rozpakuj.c) — gzip with Wuffs (gosc/gzip.c)
-$(BIN)/gosc: $(GOSC) $(wildcard src/strefa/gosc/*.h) src/grafika/k1_skala.h src/wspolne/k1_pliki_strefy.h src/wspolne/k1_stopka.h src/wspolne/k1_udp_strefy.h src/wspolne/k1_wydania.h $(WUFFS) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -o $@ $(GOSC) $(LDFLAGS_K1)
+$(BIN)/gosc: $(GOSC) $(wildcard src/strefa/gosc/*.h) src/strefa/okno_gniazdo.h src/grafika/k1_skala.h src/wspolne/k1_pliki_strefy.h src/wspolne/k1_stopka.h src/wspolne/k1_udp_strefy.h src/wspolne/k1_wydania.h $(WUFFS) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -Isrc/strefa -o $@ $(GOSC) $(LDFLAGS_K1)
 # 0.10.0 step 2 (ADR 0043): the browser zone's own programs — the Wayland compositor (with gosc's display, kms.c) and
 # the relay of the browser's connections; they run inside the machine, built like gosc
 KOMPOZYTOR := $(sort $(wildcard src/strefa/kompozytor/*.c)) src/strefa/gosc/kms.c src/ekran/odczyt.c src/wspolne/k1_pomiar.c src/wspolne/k1_schowek.c
@@ -272,8 +275,8 @@ $(BIN)/przekaznik: $(PRZEKAZNIK) $(wildcard src/strefa/przekaznik/*.h) src/wspol
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(PRZEKAZNIK) $(LDFLAGS_K1)
 # 0.11.0 step 2 (ADR 0052): the agent of the zone's files (in the browser zone, like the relay)
 AGENT := $(sort $(wildcard src/strefa/agent/*.c)) src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c
-$(BIN)/agent: $(AGENT) $(wildcard src/strefa/agent/*.h) src/wspolne/k1_pliki_strefy.h | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -Isrc/strefa/agent -o $@ $(AGENT) $(LDFLAGS_K1)
+$(BIN)/agent: $(AGENT) $(wildcard src/strefa/agent/*.h) src/wspolne/k1_pliki_strefy.h src/strefa/okno_gniazdo.h | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/strefa/agent -Isrc/strefa -o $@ $(AGENT) $(LDFLAGS_K1)
 
 # 0.13.2 step 4 (ADR 0063 pkt 2): the VA driver of the browser zone — a library for the zone's glibc (Firefox's RDD
 # process loads it through libva: virtio_gpu_drv_video.so), built with the build computer's compiler and libva's headers
@@ -284,6 +287,15 @@ $(VA_STREFY_SO): $(VA_STREFY) src/strefa/gosc/va/sterownik.h src/wspolne/k1_film
 	$(CC_HOST) -std=c11 -O2 -D_GNU_SOURCE -D_FORTIFY_SOURCE=3 $(OSTRZEZENIA) -fPIC -fvisibility=hidden \
 	    -fstack-protector-strong -fstack-clash-protection -ffile-prefix-map=$(CURDIR)=. -Isrc/wspolne -shared -o $@ \
 	    $(VA_STREFY) -Wl,-z,relro,-z,now,-z,noexecstack,-z,defs -Wl,--build-id=sha1 -s
+
+# 0.28.5 (ADR 0105): K1's module of GTK in the zone's programs — like the driver above for the zone's glibc, and it needs
+# only libc: GTK's functions are looked up in the GTK the program has loaded (src/strefa/modul/gtk.c), so no headers of
+# GTK are needed here either.
+$(MODUL_PLIKOW_SO): $(MODUL_PLIKOW) src/strefa/modul/gtk.h src/strefa/okno_gniazdo.h
+	mkdir -p $(dir $@)
+	$(CC_HOST) -std=c11 -O2 -D_GNU_SOURCE -D_FORTIFY_SOURCE=3 $(OSTRZEZENIA) -fPIC -fvisibility=hidden \
+	    -fstack-protector-strong -fstack-clash-protection -ffile-prefix-map=$(CURDIR)=. -Isrc/strefa -shared -o $@ \
+	    $(MODUL_PLIKOW) -Wl,-z,relro,-z,now,-z,noexecstack,-z,defs -Wl,--build-id=sha1 -s
 
 $(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/touchpad.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ src/wejscie/main.c src/wejscie/touchpad.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)

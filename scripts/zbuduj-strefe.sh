@@ -33,6 +33,8 @@ for p in kompozytor przekaznik agent gosc; do [ -x "$K1_BUDOWA/bin/$p" ] || blad
 [ -f "$K1_BUDOWA/ffmpeg/gotowe" ] || blad "brak FFmpeg — najpierw scripts/zbuduj-ffmpeg.sh"
 VA=$K1_BUDOWA/strefa-va/virtio_gpu_drv_video.so
 [ -f "$VA" ] || blad "brak sterownika VA strefy — najpierw make"
+MODUL=$K1_BUDOWA/strefa-modul/libk1-pliki.so
+[ -f "$MODUL" ] || blad "brak modułu GTK strefy — najpierw make"
 
 # pobierz TABELA — every package of the table in build/strefa-pakiety, checked by its sum
 pobierz() {
@@ -135,6 +137,7 @@ mkdir -p "$B/usr/lib/k1" "$B/usr/share/k1" "$B/etc/gtk-3.0" "$B/dev" "$B/proc" "
     "$B/warstwa" "$B/korzen"
 install -m 0555 "$K1_BUDOWA/bin/gosc" "$B/init"
 install -m 0555 "$K1_BUDOWA/bin/kompozytor" "$K1_BUDOWA/bin/przekaznik" "$K1_BUDOWA/bin/agent" "$B/usr/lib/k1/" # 0.11.0: agent
+install -m 0444 "$MODUL" "$B/usr/lib/k1/" # 0.28.5 (ADR 0105): K1's window of files in the programs that use GTK
 install -m 0444 "$K1_REPO/strefy/klawiatura-pl.xkb" "$B/usr/share/k1/klawiatura.xkb"
 install -m 0444 "$K1_REPO/strefy/przegladarka/gtk-settings.ini" "$B/etc/gtk-3.0/settings.ini" # S28: no window buttons
 printf 'root:x:0:0::/:/nonexistent\nk1:x:1000:1000::/home/k1:/nonexistent\n' > "$B/etc/passwd"

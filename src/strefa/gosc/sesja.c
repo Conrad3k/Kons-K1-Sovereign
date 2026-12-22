@@ -25,11 +25,13 @@
 #include <sys/random.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "k1_skala.h"
+#include "okno_gniazdo.h"
 
 #include "gosc.h"
 
@@ -229,20 +231,42 @@ static void czekaj_na_gniazdo(void)
     }
 }
 
+/* 0.28.5 (ADR 0105): the socket on which a program asks for K1's window of files (src/strefa/modul/); the agent listens.
+ * -1: none, and the program shows its own window. */
+static int gniazdo_okna(void)
+{
+    struct sockaddr_un a = { .sun_family = AF_UNIX, .sun_path = OKNO_GNIAZDO };
+    int fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    if (fd < 0 || bind(fd, (struct sockaddr *)&a, sizeof a) != 0 || chown(OKNO_GNIAZDO, SESJA_UZYTKOWNIK, 0) != 0 ||
+        chmod(OKNO_GNIAZDO, 0600) != 0 || listen(fd, 4) != 0) {
+        loguj("okno plików: %s", strerror(errno));
+        if (fd >= 0)
+            close(fd);
+        unlink(OKNO_GNIAZDO);
+        return -1;
+    }
+    return fd;
+}
+
 void sesja_kompozytor(struct sesja *s)
 {
     static char *const env_k1[] = { "PATH=/usr/bin", NULL };
     char pasek[32], *env_komp[] = { "PATH=/usr/bin", NULL, NULL, NULL };
     char *a_komp[] = { "kompozytor", NULL }, *a_prze[] = { "przekaznik", NULL, NULL };
     char *a_agent[] = { "agent", sesja_folder(SESJA_POBRANE), sesja_folder(SESJA_Z_K1), OTWORZ, SCHOWEK,
-                        s->pliki >= 0 ? SESJA_OTWORZ_PROGRAM : NULL, NULL };
+                        s->pliki >= 0 ? SESJA_OTWORZ_PROGRAM : "-", NULL, NULL };
     int karta = rozmowy_karta(); /* 0.14.0 step 4: voice calls — the card k1udp for the relay */
+    int okno = gniazdo_okna();
     if (karta >= 0)
         a_prze[1] = "udp";
     sesja_uruchom(PRZEKAZNIK, a_prze, env_k1, SESJA_UZYTKOWNIK, karta);
     if (karta >= 0)
         close(karta);
-    s->agent = sesja_uruchom(AGENT, a_agent, env_k1, SESJA_UZYTKOWNIK, -1); /* 0.11.0 step 2: finished downloads to K1 */
+    if (okno >= 0)
+        a_agent[6] = "okno";
+    s->agent = sesja_uruchom(AGENT, a_agent, env_k1, SESJA_UZYTKOWNIK, okno); /* 0.11.0 step 2: finished downloads to K1 */
+    if (okno >= 0)
+        close(okno);
     if (pipe2(s->okno, O_CLOEXEC | O_NONBLOCK) != 0)
         s->okno[0] = s->okno[1] = -1;
     if (s->grafika)

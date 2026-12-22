@@ -130,13 +130,14 @@ static int z_paczki(const struct apl_strefy *a, int ster, int test, char *sciezk
 #define ENV_MAKS 24
 
 /* The program's environment: no D-Bus in the zone (GSettings not in dconf), the relay as the proxy, PulseAudio when it
- * runs. LANG: LibreOffice takes its language, the measures and the page from it (its layer has these two). przekaznik/http.c serves the relay's HTTP CONNECT: Discord's updater knows no SOCKS5; Chromium and curl take the
- * same from the environment. */
+ * runs. LANG: LibreOffice takes its language, the measures and the page from it (its layer has these two).
+ * przekaznik/http.c serves the relay's HTTP CONNECT: Discord's updater knows no SOCKS5; Chromium and curl take the same
+ * from the environment. */
 static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS])
 {
     static char *const wspolne[] = {
         "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config", "XDG_RUNTIME_DIR=/run/k1",
-        "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland", "GSETTINGS_BACKEND=memory",
+        "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland", "GSETTINGS_BACKEND=memory", SESJA_MODUL_GTK,
         "HTTPS_PROXY=http://127.0.0.1:1081", "HTTP_PROXY=http://127.0.0.1:1081", "https_proxy=http://127.0.0.1:1081",
         "http_proxy=http://127.0.0.1:1081", "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost" };
     static char *const z_pulse[] = { "PULSE_SERVER=unix:" PULSE_GNIAZDO, "PULSE_AUTOSPAWN=no" };

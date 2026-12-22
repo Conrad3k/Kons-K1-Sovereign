@@ -5,6 +5,7 @@
  *     profile, not "Z K1"), GLEBOKOSC levels down; folders made later (also in the save window) are watched at once;
  *   - "Z K1": a file K1 gave, written again or replaced (LibreOffice saves a new file and renames it over the old one;
  *     odbior_dotyczy), and since 0.28.5 a new file a program saved there;
+ *   - 0.28.5: a place the user picked in "Zapisz jako" (okno.c): a hidden folder in "Z K1", as "Z K1" itself;
  *   - a file renamed into a folder (Firefox's ".part" at the end of a download) is ready at once; a file written in
  *     place (IN_CLOSE_WRITE) is ready only after CISZA_MS without another write — a program that writes a file in
  *     several opens is told once, at its whole size;
@@ -24,7 +25,7 @@
 
 #include "agent.h"
 
-#define KATALOGI 32
+#define KATALOGI (32 + AGENT_MIEJSC)
 #define GLEBOKOSC 3
 #define CZEKAJACE 16
 #define CISZA_MS 700
@@ -37,10 +38,12 @@
 
 static struct katalog {
     int wd, fd, gleb, z_k1, dom; /* wd -1: a free place; dom: the browser's home */
+    uint32_t miejsce;            /* K1's number of the place of a program's file (z_k1 too), 0: none */
     char sciezka[SCIEZKA];
 } kat[KATALOGI];
 static struct czekajacy {
     int jest, fd, z_k1;
+    uint32_t miejsce;
     uint64_t gotowy_ms;
     char nazwa[K1_PS_NAZWA_MAKS + 1];
 } cz[CZEKAJACE];
@@ -85,7 +88,7 @@ static int dodaj(const char *sciezka, int gleb, int z_k1, int dom)
         inotify_rm_watch(in, wd);
         return -1;
     }
-    kat[wolne] = (struct katalog){ wd, fd, gleb, z_k1, dom, { 0 } };
+    kat[wolne] = (struct katalog){ wd, fd, gleb, z_k1, dom, 0, { 0 } };
     strcpy(kat[wolne].sciezka, sciezka);
     if (z_k1 || gleb >= GLEBOKOSC || (d = fdopendir(dup(fd))) == NULL)
         return 0;
@@ -122,6 +125,23 @@ int foldery_start(const char *pobrane, const char *z_k1)
     return 0;
 }
 
+int foldery_miejsce(const char *sciezka, uint32_t nr)
+{
+    if (dodaj(sciezka, 0, 1, 0) != 0)
+        return -1;
+    for (int i = 0; i < KATALOGI; i++)
+        if (kat[i].wd >= 0 && strcmp(kat[i].sciezka, sciezka) == 0)
+            kat[i].miejsce = nr;
+    return 0;
+}
+
+void foldery_bez_miejsca(uint32_t nr)
+{
+    for (int i = 0; i < KATALOGI; i++)
+        if (kat[i].wd >= 0 && kat[i].miejsce == nr)
+            inotify_rm_watch(in, kat[i].wd); /* IN_IGNORED frees it (zdarzenie) */
+}
+
 int foldery_fd(void)
 {
     return in;
@@ -135,18 +155,24 @@ static struct czekajacy *czekajacy(int fd, const char *nazwa)
     return NULL;
 }
 
+/* K1's number of the file this one is a version of (0: none). */
+static uint32_t czego(const char *nazwa, int z_k1, uint32_t miejsce)
+{
+    return miejsce != 0 ? okno_dotyczy(miejsce, nazwa) : odbior_dotyczy(nazwa, z_k1);
+}
+
 /* A file written in place: ready CISZA_MS after its last write (when there is no room to wait: at once). */
-static void czekaj(int fd, const char *nazwa, int z_k1)
+static void czekaj(int fd, const char *nazwa, int z_k1, uint32_t miejsce)
 {
     struct czekajacy *c = czekajacy(fd, nazwa);
     for (int i = 0; c == NULL && i < CZEKAJACE; i++)
         if (!cz[i].jest)
             c = &cz[i];
     if (c == NULL) {
-        plik_gotowy(fd, nazwa, 0, odbior_dotyczy(nazwa, z_k1));
+        plik_gotowy(fd, nazwa, 0, czego(nazwa, z_k1, miejsce));
         return;
     }
-    c->jest = 1, c->fd = fd, c->z_k1 = z_k1;
+    c->jest = 1, c->fd = fd, c->z_k1 = z_k1, c->miejsce = miejsce;
     c->gotowy_ms = teraz_ms() + CISZA_MS;
     memcpy(c->nazwa, nazwa, strlen(nazwa) + 1);
 }
@@ -165,7 +191,7 @@ static void przegladaj(void)
         while ((e = readdir(d)) != NULL)
             if (nazwa_pliku(e->d_name) && fstatat(kat[i].fd, e->d_name, &st, AT_SYMLINK_NOFOLLOW) == 0 &&
                 S_ISREG(st.st_mode) && st.st_mtime >= od)
-                czekaj(kat[i].fd, e->d_name, 0);
+                czekaj(kat[i].fd, e->d_name, 0, 0);
         closedir(d);
     }
 }
@@ -198,7 +224,7 @@ static void zdarzenie(const struct inotify_event *e)
         return;
     c = czekajacy(k->fd, e->name);
     if (k->z_k1 && (e->mask & (IN_CLOSE_WRITE | IN_MOVED_TO))) { /* the agent's own rename: main.c knows it (plik_znany) */
-        czekaj(k->fd, e->name, 1);
+        czekaj(k->fd, e->name, 1, k->miejsce);
     } else if (e->mask & IN_MOVED_TO) { /* renamed into place: whole (Firefox's end of a download) */
         if (c != NULL)
             c->jest = 0;
@@ -207,7 +233,7 @@ static void zdarzenie(const struct inotify_event *e)
         if (c != NULL)
             c->jest = 0;
     } else if (e->mask & IN_CLOSE_WRITE) {
-        czekaj(k->fd, e->name, 0);
+        czekaj(k->fd, e->name, 0, 0);
     } else if (c != NULL && (e->mask & IN_MODIFY)) { /* written again before it was ready: wait longer */
         c->gotowy_ms = teraz_ms() + CISZA_MS;
     }
@@ -251,6 +277,6 @@ void foldery_czas(void)
     for (int i = 0; i < CZEKAJACE; i++)
         if (cz[i].jest && cz[i].gotowy_ms <= t) {
             cz[i].jest = 0;
-            plik_gotowy(cz[i].fd, cz[i].nazwa, 0, odbior_dotyczy(cz[i].nazwa, cz[i].z_k1));
+            plik_gotowy(cz[i].fd, cz[i].nazwa, 0, czego(cz[i].nazwa, cz[i].z_k1, cz[i].miejsce));
         }
 }
