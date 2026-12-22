@@ -7,8 +7,8 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.27.1 — przeniesienie `0.27.0 BETA` do gałęzi Głównej (ADR 0090, D4) — wydajność: szybsze strefy i szybka grafika, szybszy skarbiec, pierwszeństwo obrazu i dźwięku, nowe opcje jądra.
-Główna: 0.27.1. Beta: nic ponad Główną. Co było wcześniej — CHANGELOG.md.
+Stan: 0.28.0 BETA — dwa języki, ekran powitalny przy starcie z pendrive'a, Instalator z oceną dysków, przeglądarka i Sklep w języku i motywie K1.
+Główna: 0.27.1. Beta: 0.28.0. Co było wcześniej — CHANGELOG.md.
 Najpierw — wybór następnego tematu przez właściciela (punkt 5); co wyjdzie źle na sprzęcie (punkt 4) — zgłoszenie.
 Data: 2026-12-22.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione

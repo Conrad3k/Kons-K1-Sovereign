@@ -5,6 +5,35 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.28.0] BETA — 2026-12-22
+
+**Wydanie gałęzi Beta: K1 po angielsku, ekran powitalny przy starcie z pendrive'a i Instalator, który przy każdym dysku mówi, co da się na nim zrobić.**
+
+**Dwa języki:** cały K1 mówi po polsku albo po angielsku — wybór na ekranie powitalnym i w Ustawieniach → Wygląd, zmiana działa od razu we wszystkich oknach. Firefox, Discord i foldery pobranych plików idą za językiem K1, a Firefox bierze też jego jasny albo ciemny motyw, także przy otwartym oknie. **Ekran powitalny:** pierwszy start z pendrive'a pyta o język, motyw i o to, czy zainstalować K1, czy używać go z pendrive'a; Instalator otwiera się w tym samym miejscu. **Instalator:** pod każdym dyskiem jest zdanie, co K1 może na nim zrobić, lista odświeża się sama, a wybrany język i motyw przechodzą na zainstalowany dysk. **Przeglądarka na X230:** sesja nie ostrzega już o szybkiej grafice, której karta tego laptopa nie ma.
+
+Opis w K1: K1 mówi teraz także po angielsku (wybór w Ustawieniach, sekcja Wygląd), a przeglądarka bierze jego język i motyw. Start z pendrive'a wita wyborem języka i motywu, a Instalator mówi przy każdym dysku, co da się na nim zrobić.
+
+### Dodane
+- **Język angielski** (ADR 0100; `src/wspolne/k1_jezyk.c`, `jezyki/angielski/`): polski tekst zostaje w kodzie, angielski stoi w tabeli obok. Budowa odmawia, gdy choć jeden tekst nie ma pary (`scripts/jezyki.py`). Kod, dziennik, raport i nazwy części systemu są nadal po polsku.
+- **Język i motyw przed otwarciem danych** (`src/nadzorca/jezyk.c`): kopia obu na partycji startowej, więc ekran hasła, ekran ratunkowy i pierwszy start po instalacji są od razu takie, jak wybrano. Menu startowe i ekran awarii pokazują oba języki.
+- **Ekran powitalny** (#114, ADR 0101; `src/gui/powitanie.c`): język, motyw, „Zainstaluj K1” albo „Używaj z pendrive'a”; mysz i klawiatura, lekkie animacje. Pokazuje się tylko, dopóki na pendrivie nie ma danych.
+- **Ocena dysków w Instalatorze** (ADR 0102; `ocena.c`): czy K1 zmieści się obok obecnego systemu, ile brakuje, w której partycji albo dlaczego tylko cały dysk; podpowiedź, gdy dyski chowa kontroler RAID.
+- **Język i motyw K1 w sesjach** (ADR 0103; `src/strefa/gosc/jezyk.c`, `motyw.c`): Firefox i Discord po polsku albo po angielsku, foldery „Pobrane” / „Downloads” z tymi samymi plikami, motyw bez ponownego otwierania okna.
+- **Wersje językowe w Sklepie:** osobny katalog angielski i druga tabela pakietów dla aplikacji, która ma osobną wersję angielską. K1 pobiera wersję swojego języka w tle, a gdy jej nie ma — domyślną.
+- **`README.en.md`** i angielska część `SECURITY`; zasada dwóch języków i przepis w `AGENTS.md`.
+
+### Zmienione
+- **Lista dysków w Instalatorze** przewija się i odświeża po włożeniu albo wyjęciu dysku; z góry zaznacza dysk, na którym K1 nikomu nic nie zabiera. System kopiuje z tego pendrive'a, z którego wystartował, także gdy włożone są dwa.
+- **Słowo potwierdzenia** przy kasowaniu dysku to po angielsku „DELETE”.
+
+### Naprawione
+- Okienko „rysuje procesorem” nie pokazuje się na komputerze, którego karta nie ma szybkiej grafiki (ThinkPad X230) — mówią o tym Ustawienia → Przeglądarka.
+- Resztka po przerwanej instalacji (jedna z dwóch partycji K1) jest rozpoznawana: można zainstalować K1 w jej miejscu albo ją usunąć.
+
+### Porządki
+- Sprawdzanie komunikatów od nadzorcy i jego test podzielone na mniejsze części (`k1_kom_nadzorca.c`, `test_komunikat_jezyk.c`).
+- Nazwy folderów sesji są w jednym miejscu (`sesja_folder`), zamiast w ustawieniach Firefoksa, agencie i kompozytorze osobno.
+
 ## [0.27.1] — 2026-12-22
 
 **Przeniesienie z Bety (`0.27.0 BETA`): szybsze sesje przeglądarki i Discorda, płynniejsza grafika kartą, szybszy zapis danych i pierwszeństwo dla obrazu, myszy i dźwięku.**
