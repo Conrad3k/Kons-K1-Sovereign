@@ -52,6 +52,11 @@ Nadzorca: root, wszystkie capabilities (RYZYKA R23). Pozostali — według tabel
 `src/nadzorca/profile.c`, deskryptory w kolumnie kanałów `src/wspolne/k1_uslugi.h`. Każda usługa ma jeden proces w swojej cgroup
 (`pids.max` = 1; tylko VMM strefy ma wątki). fd 3 to zawsze kanał od nadzorcy albo — u klienta ekranu — do ekranu.
 
+**Pierwszeństwo procesora** (ADR 0099; `PIERWSI` w `profile.c`): `wejscie`, `ekran`, `gui`, `dzwiek`, `filmy` i `posrednik`
+mają nice −10 i odcinek 1 ms — obudzone, wchodzą na procesor od razu, nawet gdy liczy coś innego. Wątki urządzeń VMM-a mają
+nice −4, procesory strefy i wszystko inne — 0. To zwykła klasa planisty, nie czas rzeczywisty: usługa w pętli nie zabierze
+procesora na stałe. Ustawia je `k1_klatka_uruchom` przed zrzuceniem uprawnień; nieudane — usługa nie startuje.
+
 ### Usługi
 
 | Usługa | UID | Deskryptory od fd 3 | seccomp poza bazą | Pamięć | Pliki | `RLIMIT_FSIZE` |

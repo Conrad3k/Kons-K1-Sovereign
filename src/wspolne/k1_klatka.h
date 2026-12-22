@@ -39,6 +39,12 @@ struct k1_profil {
     uint64_t rozmiar_pliku;          /* RLIMIT_FSIZE in bytes (0: may not grow any file) */
     unsigned czas_cpu;               /* RLIMIT_CPU in seconds (0: no limit) — decoders (SPEC §7) */
     uint64_t przestrzen;             /* RLIMIT_AS in bytes (0: no limit) — decoders (SPEC §7) */
+    /* the processor (ADR 0099): its nice value (0: as every program; negative: a larger share, and sooner) and the slice
+     * it asks the scheduler for (µs; 0: the kernel's) — woken with a slice shorter than the running program's it does not
+     * wait for that one to end (kernel/sched/features.h: PREEMPT_SHORT). Set while still root; the service has no
+     * capability and RLIMIT_NICE 0, so it can only give the priority up, never take more. */
+    int pierwszenstwo;
+    unsigned odcinek_us;
 };
 
 /* Supervisor, once at start: enables the memory and pids controllers for child cgroups.
