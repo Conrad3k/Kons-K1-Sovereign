@@ -5,6 +5,13 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.27.1] — 2026-12-22
+
+**Przeniesienie z Bety (`0.27.0 BETA`): szybsze sesje przeglądarki i Discorda, płynniejsza grafika kartą, szybszy zapis danych i pierwszeństwo dla obrazu, myszy i dźwięku.**
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.27.0 BETA`. **Sesje:** zwykła praca w przeglądarce i Discordzie — dysk, sieć, dźwięk, grafika — dużo rzadziej przerywa maszynę strefy. **Grafika kartą:** strefa wysyła karcie następną klatkę, nie czekając na odpowiedź o poprzedniej. **Dane:** szyfrowanie skarbca i sprawdzanie aplikacji ze Sklepu używa szybkich instrukcji procesora. **Miejsce:** pliki usunięte w sesji oddają miejsce na dysku K1. **Płynność:** obraz, mysz i dźwięk mają pierwszeństwo przed pracą w tle. **Jądro:** włączone opcje, które przyspieszają codzienną pracę i lepiej radzą sobie z małą ilością wolnej pamięci, oraz sterowniki trackpointa, wentylatora i kontrolerów USB AMD. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian. Szczegóły — wpis wersji Beta niżej (ADR 0099).
+
+Opis w K1: Szybsze sesje przeglądarki i Discorda, płynniejsza grafika kartą i szybszy zapis danych. Obraz, mysz i dźwięk mają pierwszeństwo przed pracą w tle, a pliki usunięte w sesji oddają miejsce na dysku.
+
 ## [0.27.0] BETA — 2026-12-22
 
 **Wydanie gałęzi Beta: szybsze sesje przeglądarki i Discorda, płynniejsza grafika kartą, szybszy zapis danych i pierwszeństwo dla obrazu, myszy i dźwięku.**

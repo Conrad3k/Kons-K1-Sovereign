@@ -7,19 +7,19 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.27.0 BETA — wydajność: szybsze strefy i szybka grafika, szybszy skarbiec, pierwszeństwo obrazu i dźwięku, nowe opcje jądra.
-Główna: 0.26.1. Co było wcześniej — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.27.0 BETA; co wyjdzie źle — zgłoszenie.
+Stan: 0.27.1 — przeniesienie `0.27.0 BETA` do gałęzi Głównej (ADR 0090, D4) — wydajność: szybsze strefy i szybka grafika, szybszy skarbiec, pierwszeństwo obrazu i dźwięku, nowe opcje jądra.
+Główna: 0.27.1. Beta: nic ponad Główną. Co było wcześniej — CHANGELOG.md.
+Najpierw — wybór następnego tematu przez właściciela (punkt 5); co wyjdzie źle na sprzęcie (punkt 4) — zgłoszenie.
 Data: 2026-12-22.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.27.0 BETA: wydajność stref, szybkiej grafiki, skarbca i jądra
---------------------------------------------------------------------------
+1. TERAZ — 0.27.1: przeniesienie 0.27.0 BETA do Głównej
+-------------------------------------------------------
+    [x] 0.27.1 (2026-12-22, przeniesienie 0.27.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.27.0 BETA (2026-12-22, prośba właściciela, ADR 0099, PR #134). Plan zamknięty — w historii git; co weszło —
         CHANGELOG.md.
-    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej
     [x] 0.26.1 (2026-12-22, przeniesienie 0.26.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.26.0 BETA (2026-12-22, prośby właściciela, ADR 0097 i 0098, PR #131). Plan zamknięty — w historii git; co
         weszło — CHANGELOG.md.
@@ -62,7 +62,7 @@ Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
              0.26.1
     0.27     Wydajność: strefy bez zbędnych wyjść z maszyny, potok próśb do karty, szybszy szyfr skarbca, pierwszeństwo
              procesora, opcje jądra, zwalnianie miejsca po usuniętych plikach sesji (prośba właściciela 2026-12-22; ADR 0099)
-             — 0.27.0 BETA
+             — 0.27.0 BETA, w Głównej 0.27.1
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -181,8 +181,9 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 -----------------------------------------------------------------------------------------------------------
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
-przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0 BETA
-do Głównej właściciel potwierdził: „wszystko sprawdzone” (2026-12-22); punkty niżej zostają jako lista do porównań.
+przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0
+BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzone” (2026-12-22); punkty niżej zostają jako lista
+do porównań.
 
 0.27.0 BETA Wydajność stref, grafiki, skarbca i jądra — Zephyrus G14, IdeaPad 110-15ISK i X230 (porównanie z 0.26.1):
   [ ] Każdy laptop: start, ekran, klawiatura, gładzik, trackpoint X230, dźwięk, Wi-Fi i kabel, pendrive — jak dotąd; wyłączenie
