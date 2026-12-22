@@ -28,7 +28,10 @@ Opis w K1: Sklep przygotowany na nowe aplikacje (także z pakietów Debiana, z p
 
 ### Porządki
 - Lista ryzyk: R56, R81, R88, R95 i R133 zamknięte, R18, R82, R98, R100, R128 i R135 zawężone, kolumna „Plan” bez wersji, które minęły.
-- Dokumenty strefy, szybkiej grafiki, pośrednika, Sklepu i skarbca opisują stan zamiast historii wersji (ADR 0095); `docs/MAPA-KODU.md` ma każdy moduł w jednym wierszu, czego pilnuje `sprawdz-czytelnosc.py`.
+- Dokumenty nadzorcy, pulpitu, aplikacji, strefy, szybkiej grafiki, pośrednika, Sklepu i skarbca opisują stan zamiast historii wersji (ADR 0095). Ustawienia, Zasoby oraz Pliki z Podglądem mają własne dokumenty; tabela uprawnień każdej klatki jest spisana od nowa z kodu.
+- `docs/MAPA-KODU.md` ma każdy moduł w jednym wierszu, czego pilnuje `sprawdz-czytelnosc.py`.
+- Powtarzalna budowa (#57): biblioteki Mesy i FFmpega dostają w obrazach stref czas commita, a nie chwili swojej budowy, więc ten sam commit daje te same obrazy bajt w bajt.
+- `scripts/sprawdz-powtarzalnosc.sh` nie pobiera drugi raz plików kart: druga budowa bierze je z pierwszej i sprawdza te same sumy.
 
 ## [0.25.12] BETA — 2026-12-21
 

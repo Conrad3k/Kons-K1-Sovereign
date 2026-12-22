@@ -153,6 +153,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   wyzwalacze Debiana (spis typów plików, `loaders.cache`, `gschemas.compiled`), robimy sami programem z pakietu. Brak
   `gschemas.compiled` kończył Firefoksa („GLib-GIO-ERROR: No GSettings schemas”) przy pierwszym oknie wyboru pliku
   („Zapisz obraz jako…”), a za nim strefę; GTK w strefie — `GSETTINGS_BACKEND=memory` (bez D-Bus). Scenariusz `menu.py`.
+- *Serwery plików kart odmawiają:* git.kernel.org odpowiada 403, a gitlab.com 429 z czekaniem na `Retry-After` — `curl --retry`
+  stoi wtedy po cichu kilka minut na każdym pliku. Budowa od zera wygląda na zawieszoną po „pliki kart z zapasu”. Pliki są te same
+  (sumy w tabeli), więc wystarczy skopiować `build/pobrane/pliki-kart` z innej budowy; bez niej skrypt sam bierze całe wydanie
+  linux-firmware (kilkaset MB).
 - *Przeglądarka w CI:* test z prawdziwym Firefoksem w strefie (CI z KVM) przez wiele dni padał na
   zachowaniu Firefoksa (Enter bez skutku, lista podpowiedzi niewidoczna, limity czasu), którego na sprzęcie nie było —
   go nie ma (decyzja właściciela 2026-11-17). Firefox w strefie ocenia sieć po kartach systemu (strefa ich nie

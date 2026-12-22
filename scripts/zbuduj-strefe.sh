@@ -80,6 +80,13 @@ rozpakuj() {
     for s in sh bash dash; do [ ! -e "$2/usr/bin/$s" ] || blad "powłoka w obrazie strefy: /usr/bin/$s"; done
 }
 
+# nasze_biblioteki SKAD DOKAD — the libraries built here (Mesa, FFmpeg), without the time they were built at: that is the
+# time of a build cache in CI, older than the commit, and mksquashfs only brings NEWER times down to SOURCE_DATE_EPOCH —
+# the same commit gave other images (#57). A copy made now is newer, so it gets the commit's time as everything else.
+nasze_biblioteki() {
+    cp -dR --preserve=mode,links "$1/usr/lib/x86_64-linux-gnu/." "$2/"
+}
+
 # obraz KATALOG NAZWA ZA — build/wynik/strefa-NAZWA.img (SquashFS + dm-verity) and its line, ZA bytes of images after it
 obraz() {
     wynik=$K1_WYNIK/strefa-$2.img
@@ -137,7 +144,7 @@ ln -sfn /run/machine-id "$B/etc/machine-id" # gosc writes a new one for every ma
 # 0.10.9 step 6: our Mesa — the card through the graphics broker in a session with fast graphics (Debian has no Mesa
 # with intel-virtio, and its own pulls in LLVM); without the broker iris finds no card and the application draws with the
 # processor
-cp -a "$K1_BUDOWA/mesa/inst/usr/lib/x86_64-linux-gnu/." "$LIB/"
+nasze_biblioteki "$K1_BUDOWA/mesa/inst" "$LIB"
 # 0.14.8 step 5 (ADR 0079 pkt 7): Mesa is linked against the build machine's libdrm under a newer version number —
 # every libdrm function it calls must be in the base's libdrm2
 DRM_FUNKCJE=$(nm -D --defined-only "$LIB/libdrm.so.2" | awk '{print $3}')
@@ -158,7 +165,7 @@ mkdir -p "$W/etc/firefox-esr" "$W/usr/share/firefox-esr/distribution" "$WLIB"
 install -m 0444 "$K1_REPO/strefy/przegladarka/k1.js" "$W/etc/firefox-esr/k1.js"
 install -m 0444 "$K1_REPO/strefy/przegladarka/policies.json" "$W/usr/share/firefox-esr/distribution/policies.json"
 # 0.13.2 step 2 (ADR 0063 pkt 7): our FFmpeg — H.264 (Firefox's built-in ffvpx has VP8, VP9 and AV1 only)
-cp -a "$K1_BUDOWA/ffmpeg/inst/usr/lib/x86_64-linux-gnu/." "$WLIB/"
+nasze_biblioteki "$K1_BUDOWA/ffmpeg/inst" "$WLIB"
 # warstwa_dobra KATALOG NAZWA — the layer lies over the base: what the base's lists were made from it must not change,
 # and no file in both (0.14.0 step 3: for the browser and every application from the Sklep)
 warstwa_dobra() {

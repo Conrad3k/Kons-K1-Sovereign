@@ -171,7 +171,7 @@ próbka w próbkę. Usługa (`src/dzwiek/korektor.c`): pasma od klienta sterują
 polu, wszystkim klientom sterującym `DZWIEK_KOREKTOR_STAN` (nowemu — obu wyjść); w logu nazwa ustawienia („korektor
 (Głośniki): Więcej basu”), najwyżej dwa razy na sekundę (przeciągany suwak wysyła wiele zmian), raz na minutę gry koszt
 („korektor: średnio N µs na okres (P % jednego rdzenia)” — T6: cel < 5 % rdzenia X230). Pamięta je gui (rekord „K1G2”,
-`gui.md`) i daje każdej nowej usłudze; zmienia je Ustawienia → Dźwięk → Korektor (`aplikacje.md`), a okienko „Dźwięk”
+`gui.md`) i daje każdej nowej usłudze; zmienia je Ustawienia → Dźwięk → Korektor (`ustawienia.md`), a okienko „Dźwięk”
 pokazuje nazwę ustawienia wyjścia, które gra (wiersz „Korektor”, D1: A).
 
 ## Kons Spatial Audio (0.12.3 krok 3, ADR 0055 pkt 14–19; D3: A, D5: cała lista, D7: A)
@@ -199,7 +199,7 @@ włączenie) przechodzi przez jeden okres płynnie. Liczenie czyste (`k1_przestr
 usługa (`src/dzwiek/przestrzen.c`): scena od klienta sterującego (`DZWIEK_SCENA`) sprawdzona pole po polu, wszystkim klientom
 sterującym `DZWIEK_SCENA_STAN` (nowemu — obu wyjść); w logu nazwa sceny („scena (Słuchawki): Kino”, „Własna”, „Wyłączony”)
 najwyżej dwa razy na sekundę, raz na minutę gry koszt („scena: średnio N µs na okres (P % jednego rdzenia)”). Pamięta je gui
-(rekord „K1G3”, `gui.md`) i daje każdej nowej usłudze; zmienia je Ustawienia → Dźwięk → Kons Spatial Audio (`aplikacje.md`);
+(rekord „K1G3”, `gui.md`) i daje każdej nowej usłudze; zmienia je Ustawienia → Dźwięk → Kons Spatial Audio (`ustawienia.md`);
 od kroku 4 (pkt 20 ADR 0055; D4: A, D6: A) scenę przeciąga się w Ustawieniach (widok z góry), przełącznik jest też
 w okienku „Dźwięk”. Krok 4: każde wyjście ma też **„Własną”** — miejsca ostatniej sceny ustawionej ręką: klient sterujący
 daje ją `DZWIEK_SCENA` z a = wyjście + `K1_DZW_SCENA_WLASNA`, usługa ją trzyma (nie gra, nie loguje — zmienia się przy
@@ -253,7 +253,7 @@ Strefa pobierania (bez okna) kanału nie dostaje.
 
 ## Klawisze, pigułka, Ustawienia (krok 2)
 Klawisze głośności ekran daje tylko powłoce; gui zmienia głośność wyjścia, które gra (±5 %, wycisz), a ekran pokazuje
-pigułkę głośności (D4: A — `ekran.md`). Ustawienia → Dźwięk (`aplikacje.md`) i okienko gui to dwaj klienci sterujący
+pigułkę głośności (D4: A — `ekran.md`). Ustawienia → Dźwięk (`ustawienia.md`) i okienko gui to dwaj klienci sterujący
 z tym samym kodem (`src/przybornik/k1_dzwiek_klient.c`). Głośność po włączeniu (D5: A) — taka jak przy wyłączaniu: gui
 zapisuje ją w skarbcu (`gui.md`) i daje każdej nowej usłudze.
 

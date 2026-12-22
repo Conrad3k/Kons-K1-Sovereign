@@ -239,7 +239,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/dzwiek/` | `system/dzwiek` | jedyny proces z kartą dźwiękową: mieszanie, głośność, mikrofon, korektor, dźwięk przestrzenny | `dzwiek.md` |
 | `src/czytnik/` | `system/czytnik` | pendrive dla Plików: FAT tylko do odczytu | `czytnik.md` |
 | `src/dekoder/`, `src/dekoder_muzyki/` | `system/dekoder…` | jednorazowe procesy: obraz → piksele, plik muzyki → opis albo próbki | `dekoder.md`, `dekoder_muzyki.md` |
-| `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Muzyka, Sklep | `aplikacje.md`, `sklep.md` |
+| `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Muzyka, Sklep | `aplikacje.md` (wspólne i małe okna), `ustawienia.md`, `zasoby.md`, `pliki.md`, `sklep.md` |
 | `src/przybornik/` | (linkowane) | okno aplikacji, rysowanie, ikony `K1_IK_*`, tekst, menu, przeciąganie, zaznaczanie, listy | `aplikacje.md` |
 | `src/wspolne/` | (linkowane) | tabele (`k1_uslugi.h`: usługi, aplikacje, strefy), komunikat 32 B i kanały, formaty ze stałym układem, sprawdzanie komunikatów `k1_kom_*.c` | `docs/MAPA-KODU.md` |
 | `src/zewnetrzne/` | (linkowane) | jedyne obce biblioteki (Monocypher, Wuffs, fortify-headers, libva + i965 + libdrm, dekodery muzyki) | `docs/ZALEZNOSCI.md` |

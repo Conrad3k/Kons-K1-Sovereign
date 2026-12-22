@@ -292,7 +292,7 @@ Opis: `docs/komponenty/dzwiek.md`.
 # Aplikacje
 
 ## `src/aplikacje/` → `aplikacje/<program>`
-Opis: `docs/komponenty/aplikacje.md`, `sklep.md`.
+Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, `sklep.md`.
 
 | Moduł | Co robi |
 |---|---|
