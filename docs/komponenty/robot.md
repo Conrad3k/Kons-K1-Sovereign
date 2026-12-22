@@ -31,7 +31,8 @@ niż ma baza, czeka na nowy obraz bazowy robota K1 — Issue), a zmieniona tabel
 wersję aplikacji (`wersje-aplikacji.py --nowa`, PATCH + 1). Dalej jak robot K1: gałąź `robot/aplikacje-<aplikacja>-<wersja>`,
 PR z etykietą „robot”, sprawdzenie — „Sklep — aplikacje” na gałęzi robota (warstwa się buduje: sumy, podpis Debiana),
 scalenie do `main`, gdy `main` się w tym czasie nie zmienił, i „Sklep — aplikacje” na `main` (obraz i wpis w katalogu
-Sklepu — K1 pobiera go sam, w tle). Zmienia tylko `strefy/<aplikacja>.txt` i `strefy/sklep.txt`; `VERSION`
+Sklepu — K1 pobiera go sam, w tle). Tabelę angielskiej wersji aplikacji
+(`strefy/<aplikacja>-en.txt`, gdy ją ma) odświeża razem z polską. Zmienia tylko `strefy/<aplikacja>*.txt` i `strefy/sklep.txt`; `VERSION`
 i `CHANGELOG.md` — nigdy. Obaj roboci są w jednej kolejce (`concurrency: robot`) i robią najwyżej jeden PR naraz; robot
 aplikacji czeka też, gdy otwarty PR człowieka zmienia tabele stref. Ręcznie: Actions → „Robot Sklepu — aktualizacja aplikacji” →
 Run workflow (`proba` — PR i sprawdzenie, bez scalania). Zatrzymanie — tak samo jak robota K1 (niżej).

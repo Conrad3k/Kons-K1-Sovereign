@@ -707,7 +707,7 @@ Pełny ekran w tle `K1_NOC` (bez tapety — tryb ratunkowy nie czyta ustawień z
 rogu jak na ekranie hasła; kolumna 460 px na środku: „Tryb ratunkowy” (`K1_CZ_TYTUL`), zdanie o wersji, mniejsze „Twoje dane
 są bezpieczne: ten tryb ich nie otwiera.”, cztery przyciski 44 px co 12 px (pierwszy — główny, terakota; reszta
 obrysowane), wybrany klawiaturą ma obwódkę terakoty; pod nimi zdanie o raporcie (błąd — terakota); u dołu „Strzałki
-wybierają, Enter zatwierdza.”. Zrzut: `build/testy/ratunek-ekran.png` (`test-ratunek.sh`). Szkic do oceny właściciela po
+wybierają, Enter zatwierdza.”. Po angielsku, gdy K1 jest po angielsku (język z grubenv). Zrzut: `build/testy/ratunek-ekran.png` (`test-ratunek.sh`). Szkic do oceny właściciela po
 wydaniu (prośba w raporcie kroku). Menu GRUB-a — tekst konsoli firmware, biały na czarnym, bez polskich liter (GRUB z
 Ubuntu nie ma czcionki dla trybu graficznego).
 
@@ -716,7 +716,8 @@ Gdy K1 nie może wystartować (błąd krytyczny w initramfs albo init) albo jąd
 „kmsg”) na obrazie, który karta już pokazuje — ciemne tło motywu (`0x262523`), tekst kremowy (`0xeeebe5`), czcionka jądra
 8×16 bez polskich liter, wiersze od dołu ekranu, z czasem jądra na początku. K1 zostawia tylko swój opis: ramka z „=”,
 „Kons K1 <wersja> nie moze wystartowac (blad krytyczny).”, „Powod (<program>): …”, dwa wiersze „co zrobić” (ponowne
-uruchomienie samo, menu po dwóch nieudanych startach, Esc), „Zrob zdjecie tego ekranu”; pod nimi wiersz paniki jądra.
+uruchomienie samo, menu po dwóch nieudanych startach, Esc), „Zrob zdjecie tego ekranu”; pod nimi to samo krótko po angielsku
+(tak wczesny ekran nie zna wybranego języka, ADR 0100) i wiersz paniki jądra.
 Minuta, potem ponowne uruchomienie. Zrzut: `build/testy/wydanie-awaria.png` (`test-wydanie.sh`). Do oceny właściciela
 (raport kroku 4) — układu i czcionki nie zmienimy bez łatki jądra, tekst i kolory tak.
 

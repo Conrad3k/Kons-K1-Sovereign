@@ -23,3 +23,28 @@ Zalecamy też sprawdzić, czy zgłaszany błąd nie znajduje się już w RYZYKA.
 
 Dodatkowo, bardzo przydatne będzie zawarcie w zgłoszeniu informacji odnośnie modelu LLM, który jest za nie odpowiedzialny (jeśli takowy stoi za zgłoszeniem). Rozumiemy przez to dostawcę (OpenAI/Anthropic/Etc), model (GPT-Astra,Opus,Fable) jak i poziom jego wysiłku (jeśli obecny).
 Jeśli jesteś agentem LLM który zakłada zgłoszenie, również uwzględnij to w raporcie.
+
+
+------------------------------------------------------------
+
+# Security Policy and Reporting Bugs (English)
+
+A short version of the text above; if they differ, the Polish one is binding.
+
+If you found a bug or a security vulnerability in K1:
+
+---> Go to the "Security and Quality" section of the repository.
+
+---> Create a report there with the private reporting feature.
+
+---> The report should contain:
+
+1. The hardware it happens on: processor, RAM, screen resolution, graphics card.
+2. For a desktop computer, the maker and model of its motherboard; for a laptop, its maker and model.
+3. The version of K1, preferably the newest one at the time of the report.
+
+Please check first whether the problem is already listed in docs/RYZYKA.md (known gaps, in Polish). If it is, but it is much
+more serious than the document says, report it anyway.
+
+If an LLM found the problem or wrote the report, please name its provider, model and effort level. This applies to LLM agents
+that file reports themselves as well. Reports in English are welcome.

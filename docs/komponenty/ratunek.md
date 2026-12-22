@@ -12,7 +12,8 @@ zabierze do innego komputera. Dane właściciela nie są przy tym otwierane.
 
 ## Jak się wchodzi
 - **Esc** w ciągu 1 s po ekranie startowym → menu GRUB-a (tekst firmware, bez polskich liter): „Kons K1”, „Kons K1 - tryb
-  ratunkowy (raport na pendrive, poprzednia wersja)”, „Kons K1 - poprzednia wersja (miejsce X)”.
+  ratunkowy / rescue mode (raport, poprzednia wersja / report, previous version)”, „Kons K1 - poprzednia wersja / previous
+  version (X)”. GRUB nie zna ustawień, więc mówi w obu językach naraz; ekran ratunkowy — już w języku z grubenv (ADR 0100).
 - **Samo:** GRUB liczy starty potwierdzonego miejsca w grubenv (`k1_licznik`: 1, 2); nadzorca zeruje licznik, gdy ekran
   pokaże pierwszy obraz. Po dwóch startach bez obrazu trzeci pokazuje to samo menu z trybem ratunkowym jako domyślnym
   i wybiera go sam po 10 s.
