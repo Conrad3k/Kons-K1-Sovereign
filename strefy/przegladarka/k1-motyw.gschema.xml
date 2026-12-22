@@ -3,7 +3,8 @@
      org.gnome.desktop.interface; obraz nie ma schematów GNOME, więc są tu tylko dwa klucze: ten i „text-scaling-factor”,
      który GTK 3 czyta bez pytania, czy jest (bez niego kończy przeglądarkę przy starcie). Wartość motywu wpisuje program
      startowy strefy (src/strefa/gosc/motyw.c) do ~/.config/glib-2.0/settings/keyfile — GTK patrzy na ten plik, więc
-     zmiana motywu w K1 działa od razu, przy otwartym oknie. -->
+     zmiana motywu w K1 działa od razu, przy otwartym oknie. Leży tylko w warstwie przeglądarki, w /usr/share/k1/schematy:
+     Chromium czyta z tego schematu inne klucze bez pytania i bez nich się kończy (Discord). -->
 <schemalist>
   <schema id="org.gnome.desktop.interface" path="/org/gnome/desktop/interface/">
     <key name="gtk-theme" type="s">

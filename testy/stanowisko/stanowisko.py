@@ -72,16 +72,6 @@ def motyw(ciemny):  # 0.28.0: K1's theme — the file GTK watches, written as go
 
 
 motyw(os.environ.get("K1_MOTYW") == "ciemny")
-if not os.path.exists(f"{obraz}/usr/share/glib-2.0/schemas/k1-motyw.gschema.xml"):  # an image built before the schema
-    S = f"{praca}/schematy"
-    sh("cp", "-r", f"{obraz}/usr/share/glib-2.0/schemas", S)
-    sh("cp", os.path.join(os.path.dirname(scenariusz), "../../strefy/przegladarka/k1-motyw.gschema.xml"), S)
-    sh("glib-compile-schemas", S)
-    sh("mount", "--bind", S, f"{ROOT}/usr/share/glib-2.0/schemas")
-    # the dark theme by the user's own folder of themes
-    os.makedirs(f"{ROOT}/home/k1/.themes/Adwaita-dark/gtk-3.0")
-    sh("cp", os.path.join(os.path.dirname(scenariusz), "../../strefy/przegladarka/adwaita-dark.css"),
-       f"{ROOT}/home/k1/.themes/Adwaita-dark/gtk-3.0/gtk.css")
 os.makedirs(f"{ROOT}/home/k1/Pobrane")  # 0.11.0 step 2: the folder of downloads (gosc/przegladarka.c)
 os.makedirs(f"{ROOT}/home/k1/Z K1")  # 0.11.0 step 3: files from Pliki (the agent writes there)
 sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1")
@@ -106,7 +96,8 @@ while not os.path.exists(f"{ROOT}/run/k1/wayland-0"):
     time.sleep(0.1)
 env_p = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_RUNTIME_DIR": "/run/k1", "WAYLAND_DISPLAY": "wayland-0",
          "MOZ_ENABLE_WAYLAND": "1", "LANG": "C.UTF-8", "MOZ_CRASHREPORTER_DISABLE": "1",
-         "MOZ_DISABLE_WAYLAND_PROXY": "1", "GSETTINGS_BACKEND": "keyfile", "WAYLAND_DEBUG": "client"}
+         "MOZ_DISABLE_WAYLAND_PROXY": "1", "GSETTINGS_BACKEND": "keyfile",
+         "GSETTINGS_SCHEMA_DIR": "/usr/share/k1/schematy", "WAYLAND_DEBUG": "client"}
 if os.environ.get("K1_MOZ_LOG"):  # 0.28.0: Firefox's own log, e.g. K1_MOZ_LOG=LookAndFeel:5
     env_p["MOZ_LOG"] = os.environ["K1_MOZ_LOG"]
 log_f = open(f"{praca}/firefox.log", "w")
@@ -117,24 +108,26 @@ if ELECTRON:
     # namespaces Chromium's sandbox wants (the zone's kernel has USER_NS).
     sh("cp", "-a", ELECTRON, f"{ROOT}/tmp/electron")
     sh("cp", "-a", os.path.join(os.path.dirname(scenariusz), "electron"), f"{ROOT}/tmp/app")
-    os.makedirs(f"{ROOT}/home/k1/.config")
+    os.makedirs(f"{ROOT}/home/k1/.config", exist_ok=True)
     sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.config")
     env_e = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_CONFIG_HOME": "/home/k1/.config", "XDG_RUNTIME_DIR": "/run/k1",
              "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "ELECTRON_OZONE_PLATFORM_HINT": "wayland",
-             "LANG": "C.UTF-8", "GSETTINGS_BACKEND": "keyfile", "WAYLAND_DEBUG": "client"}
+             "LANG": "C.UTF-8", "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client"}
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/electron/electron", "--no-sandbox",
                            "--ozone-platform=wayland", "--disable-gpu", "/tmp/app"], stdout=log_f, stderr=log_f, env=env_e)
 elif os.environ.get("K1_DISCORD"):
     # Discord's package from discord.com (its launcher and updater, unpacked — what gosc/aplikacja.c runs), with no
     # network on the stand: its own setup window
     sh("cp", "-a", os.environ["K1_DISCORD"], f"{ROOT}/tmp/Discord")
-    os.makedirs(f"{ROOT}/home/k1/.config")
+    os.makedirs(f"{ROOT}/home/k1/.config", exist_ok=True)
     # Discord installs itself into ~/.config/discord (~5 min): kept between runs of the stand
     os.makedirs(f"{praca}/../stanowisko-discord-config", exist_ok=True)
     sh("mount", "--bind", f"{praca}/../stanowisko-discord-config", f"{ROOT}/home/k1/.config")
     sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.config")
     env_d = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_CONFIG_HOME": "/home/k1/.config", "XDG_RUNTIME_DIR": "/run/k1",
-             "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "LANG": "C.UTF-8", "WAYLAND_DEBUG": "client"}
+             "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "LANG": "C.UTF-8", "LANGUAGE": JEZYK,
+             "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client"}
+    jezyk_d = ["--lang=en-US" if JEZYK == "en" else "--lang=pl"]  # 0.28.0 (ADR 0103): as gosc/aplikacja.c
     if os.environ.get("K1_PROXY"):  # the stand's own HTTP proxy in place of the zone's relay (HTTP CONNECT, port 1081)
         p = os.environ["K1_PROXY"]
         env_d.update({"HTTPS_PROXY": p, "HTTP_PROXY": p, "https_proxy": p, "http_proxy": p})
@@ -182,12 +175,12 @@ elif os.environ.get("K1_DISCORD"):
     # 0.20.17: K1_PIASKOWNICA=1 — the root moved with pivot_root (as gosc does) and Chromium's sandbox on, as in the zone
     if os.environ.get("K1_PIASKOWNICA"):
         os.makedirs(f"{ROOT}/tmp/.stary")
-        ff = subprocess.Popen(["/tmp/Discord/discord", "--ozone-platform=wayland", "--disable-gpu"] +
+        ff = subprocess.Popen(["/tmp/Discord/discord", "--ozone-platform=wayland"] + jezyk_d + ["--disable-gpu"] +
                               os.environ.get("K1_DISCORD_ARGS", "").split(), stdout=log_f, stderr=log_f, env=env_d,
                               preexec_fn=korzen_strefy)
     else:
         ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/Discord/discord",
-                               "--ozone-platform=wayland", "--disable-gpu", "--no-sandbox"], stdout=log_f,
+                               "--ozone-platform=wayland"] + jezyk_d + ["--disable-gpu", "--no-sandbox"], stdout=log_f,
                               stderr=log_f, env=env_d)
 else:
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/usr/bin/firefox-esr", "--no-remote",

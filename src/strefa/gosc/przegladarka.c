@@ -126,6 +126,7 @@ void przegladarka(int ster)
                              "WAYLAND_DISPLAY=wayland-0", "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8",
                              "MOZ_CRASHREPORTER_DISABLE=1", "MOZ_DISABLE_WAYLAND_PROXY=1",
                              "GSETTINGS_BACKEND=keyfile", /* no D-Bus in the zone: GSettings not in dconf (motyw.c) */
+                             "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy", /* K1's theme: only Firefox has its schema */
                              NULL, NULL, NULL, NULL };   /* optional: MOZ_WEBRENDER, MOZ_ACCELERATED, LIBVA_DRIVER_NAME */
     char *a_przegl[] = { "firefox-esr", "--no-remote", "--profile", SESJA_DOM "/profil", NULL };
     struct sesja s;

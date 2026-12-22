@@ -129,14 +129,14 @@ static int z_paczki(const struct apl_strefy *a, int ster, int test, char *sciezk
 
 #define ENV_MAKS 24
 
-/* The program's environment: no D-Bus in the zone (GSettings not in dconf but in a file: motyw.c), the relay as the proxy, PulseAudio when it
+/* The program's environment: no D-Bus in the zone (GSettings not in dconf), the relay as the proxy, PulseAudio when it
  * runs. przekaznik/http.c serves the relay's HTTP CONNECT: Discord's updater knows no SOCKS5; Chromium and curl take the
  * same from the environment. */
 static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS])
 {
     static char *const wspolne[] = {
         "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config", "XDG_RUNTIME_DIR=/run/k1",
-        "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland", "LANG=C.UTF-8", "GSETTINGS_BACKEND=keyfile",
+        "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland", "LANG=C.UTF-8", "GSETTINGS_BACKEND=memory",
         "HTTPS_PROXY=http://127.0.0.1:1081", "HTTP_PROXY=http://127.0.0.1:1081", "https_proxy=http://127.0.0.1:1081",
         "http_proxy=http://127.0.0.1:1081", "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost" };
     static char *const z_pulse[] = { "PULSE_SERVER=unix:" PULSE_GNIAZDO, "PULSE_AUTOSPAWN=no" };

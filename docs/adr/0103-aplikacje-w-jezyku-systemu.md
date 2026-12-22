@@ -30,6 +30,8 @@ w tle. W trakcie prac właściciel dodał: Firefox ma sam wziąć motyw K1, jasn
 8. **Motyw idzie do strefy od razu**, także przy otwartym oknie: ekran mówi go VMM-owi, VMM strefie, a program startowy strefy
    zapisuje ustawienie GTK w pliku, na który patrzy GLib (`GSETTINGS_BACKEND=keyfile`). Firefox rysuje się w tych kolorach i mówi je
    stronom. Potrzebny jest tylko mały schemat ustawień i plik stylu, który włącza ciemny wariant Adwaity z samego GTK.
+   Oba są w warstwie przeglądarki, nie w obrazie bazowym: Chromium czyta z tego samego schematu inne klucze bez pytania, czy są,
+   i Discord kończył się przy starcie. Aplikacje ze Sklepu zostają przy własnym wyborze motywu.
    Odrzucone: ustawienie w profilu Firefoksa — czyta je tylko przy starcie; portal D-Bus — nowy proces i nowa powierzchnia ataku.
 
 ## Konsekwencje

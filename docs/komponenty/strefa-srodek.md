@@ -37,7 +37,8 @@ VMM podaje przy starcie `k1.jezyk=pl|en` i `k1.motyw=jasny|ciemny`. Bez nich —
 - **Motyw** zmienia się od razu, także w otwartym oknie: ekran mówi go VMM-owi (`USTAWIENIE`), VMM strefie („motyw ciemny”), a `gosc`
   zapisuje plik ustawień GTK (`~/.config/glib-2.0/settings/keyfile`), na który patrzy GLib (`GSETTINGS_BACKEND=keyfile`). Firefox
   rysuje się wtedy ciemno, z oknami wyboru pliku, i mówi to stronom (`prefers-color-scheme`). Motyw, który użytkownik sam wybrał
-  w Firefoksie, zostaje. Schemat i ciemny motyw GTK: `strefy/przegladarka/k1-motyw.gschema.xml`, `adwaita-dark.css`.
+  w Firefoksie, zostaje. Schemat i ciemny motyw GTK (`strefy/przegladarka/k1-motyw.gschema.xml`, `adwaita-dark.css`) są tylko w warstwie
+  przeglądarki, we własnym folderze (`GSETTINGS_SCHEMA_DIR`). Aplikacje ze Sklepu mają własny wybór motywu i tego schematu nie widzą.
 - Dziennik strefy zostaje po polsku. Sprawdza to `test_jezyk_strefy` i scenariusz stanowiska `testy/stanowisko/motyw.py`.
 
 ## Przeglądarka (`przegladarka.c`)

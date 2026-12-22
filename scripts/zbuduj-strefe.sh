@@ -123,10 +123,6 @@ w_strefie "$LIB/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders" "$LIB"/gdk-pixbuf-2.0/2
     sed "s#$B##g" > "$LIB/gdk-pixbuf-2.0/2.10.0/loaders.cache"
 # The settings of GTK (GSettings: the file chooser's, behind "Zapisz obraz jako…"): without the compiled schemas GLib ends
 # the browser at their first use (owner's report after 0.11.0: the zone closed on "Zapisz obraz jako…")
-# 0.28.0: K1's theme for GTK and Firefox (src/strefa/gosc/motyw.c) — the two keys GTK reads and the dark theme
-install -m 0444 "$K1_REPO/strefy/przegladarka/k1-motyw.gschema.xml" "$B/usr/share/glib-2.0/schemas/"
-mkdir -p "$B/usr/share/themes/Adwaita-dark/gtk-3.0"
-install -m 0444 "$K1_REPO/strefy/przegladarka/adwaita-dark.css" "$B/usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css"
 w_strefie "$LIB/glib-2.0/glib-compile-schemas" "$B/usr/share/glib-2.0/schemas"
 [ -s "$B/usr/share/glib-2.0/schemas/gschemas.compiled" ] || blad "brak skompilowanych schematów GSettings"
 # 0.10.5 (ADR 0046): the trusted certificates for curl in the download zone — what update-ca-certificates (a script of
@@ -168,6 +164,14 @@ WLIB=$W/usr/lib/x86_64-linux-gnu
 mkdir -p "$W/etc/firefox-esr" "$W/usr/share/firefox-esr/distribution" "$WLIB"
 install -m 0444 "$K1_REPO/strefy/przegladarka/k1.js" "$W/etc/firefox-esr/k1.js"
 install -m 0444 "$K1_REPO/strefy/przegladarka/policies.json" "$W/usr/share/firefox-esr/distribution/policies.json"
+# 0.28.0 (ADR 0103): K1's theme for Firefox (src/strefa/gosc/motyw.c) — the two keys GTK reads and the dark theme. Only in
+# the browser's layer and in a folder of its own (GSETTINGS_SCHEMA_DIR of Firefox): Chromium reads other keys of the same
+# schema without asking whether they are there, and Discord ended at its start with this one in the base image
+mkdir -p "$W/usr/share/k1/schematy" "$W/usr/share/themes/Adwaita-dark/gtk-3.0"
+install -m 0444 "$K1_REPO/strefy/przegladarka/k1-motyw.gschema.xml" "$W/usr/share/k1/schematy/"
+w_strefie "$LIB/glib-2.0/glib-compile-schemas" "$W/usr/share/k1/schematy"
+[ -s "$W/usr/share/k1/schematy/gschemas.compiled" ] || blad "brak skompilowanego schematu motywu"
+install -m 0444 "$K1_REPO/strefy/przegladarka/adwaita-dark.css" "$W/usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css"
 # 0.13.2 step 2 (ADR 0063 pkt 7): our FFmpeg — H.264 (Firefox's built-in ffvpx has VP8, VP9 and AV1 only)
 nasze_biblioteki "$K1_BUDOWA/ffmpeg/inst" "$WLIB"
 # warstwa_dobra KATALOG NAZWA — the layer lies over the base: what the base's lists were made from it must not change,
