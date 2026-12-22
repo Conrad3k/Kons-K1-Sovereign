@@ -157,6 +157,8 @@ t = q.tekst()
 angielskie = {a for w in k1jezyk.tabela().values() for a in w}
 zle = sorted({m.group(1).strip() for m in re.finditer(r"K1-JEZYK: polski tekst na ekranie po angielsku: (.*)", t)} - {W_OBU} - angielskie)
 sprawdz("NEGATYWNY: żadnego polskiego tekstu na angielskim ekranie", not zle, " | ".join(zle)[:1500])
+uciete = sorted({m.group(1).strip() for m in re.finditer(r"K1-JEZYK: angielski tekst się nie mieści: (.*)", t)})
+sprawdz("NEGATYWNY: żaden angielski tekst K1 nie jest ucięty („…”)", not uciete, " | ".join(uciete)[:1500])
 if otworz_z_menu("Ustawienia"):
     q.klik_w("Ustawienia", "Wygląd", "zakladka")
     q.klik_w("Ustawienia", "Polski", "zakladka")

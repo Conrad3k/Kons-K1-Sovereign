@@ -4,3 +4,4 @@
 "Obróć" = "Rotate"
 "Otwórz zdjęcie z Plików albo przyciskiem „Otwórz…” (Ctrl+O)." = "Open a picture from Files or with the “Open…” button (Ctrl+O)."
 "Plik jest za duży. K1 pokazuje zdjęcia do %u MB." = "The file is too big. K1 shows pictures of up to %u MB."
+"%d z %d" = "%d of %d"

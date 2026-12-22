@@ -59,7 +59,7 @@ wygląda jak tekst dla użytkownika, a nim nie jest, dostaje komentarz `/* k1: b
 2. **Przed commitem i w `test-m1`:** `sprawdz-czytelnosc.py` woła `jezyki.py sprawdz` — także widoczne napisy poza `T`.
 3. **Na hoście:** `test_jezyk` — szukanie w tabeli, odmiana, liczby, daty.
 4. **W maszynie:** `scripts/test-jezyk.sh` przechodzi przez okna po angielsku; w obrazie testowym tekst bez pary trafia do
-   dziennika („K1-JEZYK: polski tekst na ekranie po angielsku: …”), a test wtedy nie przechodzi. Przełącza też język przy
+   dziennika („K1-JEZYK: polski tekst na ekranie po angielsku: …”), tak samo angielski, który się nie mieści i kończy „…”, a test wtedy nie przechodzi. Przełącza też język przy
    otwartych oknach. Zrzuty wszystkich okien po angielsku: `build/testy/jezyk-*.png`.
 
 ## Granice

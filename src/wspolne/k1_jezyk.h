@@ -34,11 +34,15 @@ const char *k1_tk(const char *kontekst, const char *polski) __attribute__((forma
  * `domyslna` (a Polish text in TS(…) or a table) in the language in force. */
 const char *k1_t_nazwa(const char *wlasna, const char *domyslna);
 
-/* 1: `t` is drawn in English but looks Polish — it has a Polish letter, or it is a Polish text of the table with another
- * English one (a row drawn without k1_t). Only for the tests: przybornik logs it (k1_klient.c, scripts/test-jezyk.sh). */
+/* 1: `t` is drawn in English but looks Polish — it has a Polish letter or a short Polish word ("7 MB z 9 MB"), or it is a
+ * Polish text of the table with another English one (a row drawn without k1_t). Only for the tests: przybornik logs it
+ * (k1_klient.c, scripts/test-jezyk.sh). */
 int k1_jezyk_polski_tekst(const char *t);
-/* Called with every text drawn (k1_tekst); NULL — nobody, always so outside the tests. */
-extern void (*k1_tekst_proba)(const char *utf8);
+/* 1: `t` is one of the English texts of the table (cut on the screen, it is too long for its place). For the tests. */
+int k1_jezyk_angielski_tekst(const char *t);
+/* Called with every text drawn (k1_tekst; `uciety` — it did not fit and ends with "…"); NULL — nobody, always so outside
+ * the tests. */
+extern void (*k1_tekst_proba)(const char *utf8, int uciety);
 
 /* How numbers are written: "12,5" and "1 234" in Polish, "12.5" and "1,234" in English. */
 char k1_znak_dziesietny(void);

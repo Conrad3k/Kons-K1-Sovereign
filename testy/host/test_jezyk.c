@@ -35,6 +35,8 @@ static void teksty(void)
     EXPECT(k1_jezyk_polski_tekst("Zdjęcia") && k1_jezyk_polski_tekst("ŻÓŁW") && k1_jezyk_polski_tekst("Ustawienia"));
     EXPECT(!k1_jezyk_polski_tekst("Settings") && !k1_jezyk_polski_tekst("Café 50 % · Wi-Fi…") && !k1_jezyk_polski_tekst(""));
     EXPECT(!k1_jezyk_polski_tekst(NULL));
+    EXPECT(k1_jezyk_polski_tekst("7.0 MB z 9.0 MB") && !k1_jezyk_polski_tekst("7.0 MB of 9.0 MB"));
+    EXPECT(k1_jezyk_angielski_tekst("Settings") && !k1_jezyk_angielski_tekst("Ustawienia") && !k1_jezyk_angielski_tekst("x"));
     /* a number outside the languages: Polish */
     k1_jezyk_ustaw(K1_JEZYK_MAKS + 1);
     EXPECT(k1_jezyk() == K1_JEZYK_POLSKI && !k1_jezyk_polski_tekst("Zdjęcia"));

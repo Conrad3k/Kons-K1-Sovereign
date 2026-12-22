@@ -206,11 +206,11 @@ def wiersze_x(z, makro):
 
 
 def widoczny(t):
-    """1: the text has a word of a language (not only units, names, %…)."""
+    """1: the text has a word of a language (not only units, names, %…); the short Polish ones count too ("%s z %s")."""
     if NAZWA.match(t):
         return False
     goly = re.sub(r"\\x[0-9a-fA-F]{2}|\\.", " ", SPEC.sub(" ", t))
-    return any(s not in WSPOLNE for s in re.findall(r"[^\W\d_]{2,}", goly))
+    return any(s not in WSPOLNE for s in re.findall(r"[^\W\d_]{2,}", goly)) or re.search(r"(?<!\S)[aiouwz](?!\S)", goly) is not None
 
 
 def czytaj(repo, wzgl):

@@ -64,3 +64,4 @@
 "%d %s, ostatnia minuta" = "%d %s, last minute"
 "W użyciu" = "In use"
 "Naładowanie" = "Charge"
+"%d z %d MHz" = "%d of %d MHz"

@@ -113,7 +113,7 @@ static void takt(char *buf, size_t n, const struct karta_stan *s, const char *ni
     else if (s->mhz < 0)
         snprintf(buf, n, "%s", nieznane);
     else if (s->mhz_maks > 0)
-        snprintf(buf, n, "%d z %d MHz", (int)s->mhz, (int)s->mhz_maks);
+        snprintf(buf, n, T("%d z %d MHz"), (int)s->mhz, (int)s->mhz_maks);
     else
         snprintf(buf, n, "%d MHz", (int)s->mhz);
 }

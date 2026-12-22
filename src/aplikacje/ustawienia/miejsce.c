@@ -224,7 +224,7 @@ static void liczby(struct k1_obraz *o, const struct k1_motyw *m, int32_t y_gora,
     char a[24], b[24], c[24], buf[160];
     k1_rozmiar_tekst((uint64_t)(in.calosc - in.zajete) << 20, a, sizeof a);
     k1_rozmiar_tekst((uint64_t)in.calosc << 20, b, sizeof b);
-    snprintf(buf, sizeof buf, "%s%s z %s", haslo_tylko_pamiec() ? T("Zostało w pamięci: ") : T("Wolne: "), a, b);
+    snprintf(buf, sizeof buf, haslo_tylko_pamiec() ? T("Zostało w pamięci: %s z %s") : T("Wolne: %s z %s"), a, b);
     k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, y_gora, buf, k1_kolor(m->tekst, 255), 0);
     if (podzial_znany) {
         k1_rozmiar_tekst((uint64_t)kib[K1_CZESC_ZAPAS] << 10, c, sizeof c);

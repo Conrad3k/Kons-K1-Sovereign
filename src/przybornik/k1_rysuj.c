@@ -472,7 +472,7 @@ int32_t k1_tekst(struct k1_obraz *o, enum k1_cz cz, int32_t x, int32_t y, const 
 {
     int32_t max_ekranu = max_szer;
     if (k1_tekst_proba != NULL)
-        k1_tekst_proba(s);
+        k1_tekst_proba(s, max_szer > 0 && k1_tekst_szer(cz, s) > max_szer);
     if (k1_skala() == 100)
         return tekst_ekranu(o, czcionka(cz), x, y, s, kolor, max_szer);
     if (max_szer > 0) { /* the limit rounded down: the text never reaches past `max_szer` interface px */

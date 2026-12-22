@@ -8,7 +8,7 @@
 #include "k1_jezyk_dane.h"
 
 static int jezyk = K1_JEZYK_POLSKI;
-void (*k1_tekst_proba)(const char *utf8);
+void (*k1_tekst_proba)(const char *utf8, int uciety);
 
 void k1_jezyk_ustaw(int j)
 {
@@ -65,6 +65,26 @@ const char *k1_t_nazwa(const char *wlasna, const char *domyslna)
     return wlasna[0] != '\0' && strcmp(wlasna, domyslna) != 0 ? wlasna : k1_t(domyslna);
 }
 
+/* The short words Polish has and English does not. */
+static int polskie_slowo(const char *t)
+{
+    static const char *const slowa[] = { " z ", " i ", " w ", " o ", " od ", " na ", " po ", " nie ", " lub ", " jest ", " dla " };
+    for (size_t i = 0; i < sizeof slowa / sizeof slowa[0]; i++)
+        if (strstr(t, slowa[i]) != NULL)
+            return 1;
+    return 0;
+}
+
+int k1_jezyk_angielski_tekst(const char *t)
+{
+    if (jezyk == K1_JEZYK_POLSKI || t == NULL)
+        return 0;
+    for (uint32_t i = 0; i < k1_angielski_n; i++)
+        if (strcmp(k1_angielski_teksty + k1_angielski[i].gdzie, t) == 0)
+            return 1;
+    return 0;
+}
+
 int k1_jezyk_polski_tekst(const char *t)
 {
     const char *en;
@@ -75,6 +95,8 @@ int k1_jezyk_polski_tekst(const char *t)
             (z[0] == '\xc5' && strchr("\x81\x82\x83\x84\x9a\x9b\xb9\xba\xbb\xbc", z[1]) != NULL) ||
             (z[0] == '\xc3' && (z[1] == '\x93' || z[1] == '\xb3')))
             return 1;
+    if (polskie_slowo(t))
+        return 1;
     en = angielski(skrot(2166136261u, t));
     return en != NULL && strcmp(en, t) != 0;
 }

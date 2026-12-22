@@ -694,9 +694,9 @@ $(OBJ)/test_kalkulator: testy/host/test_kalkulator.c src/aplikacje/kalkulator/li
 # 0.8.2 step 4: Podgląd — the order of the pictures (pure functions)
 $(OBJ)/test_podglad: testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c src/aplikacje/podglad/kolejnosc.h $(DOK_C) \
                      src/aplikacje/podglad/skala.c src/aplikacje/podglad/skala.h \
-                     $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+                     $(NAGL) $(JEZYK) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/podglad -o $@ testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c \
-		src/aplikacje/podglad/skala.c $(DOK_C)
+		src/aplikacje/podglad/skala.c $(DOK_C) $(JEZYK)
 
 # 0.17.5: Muzyka — the order of the library and the details (pure)
 $(OBJ)/test_muzyka_aplikacja: testy/host/test_muzyka_aplikacja.c src/aplikacje/muzyka/kolejnosc.c src/aplikacje/muzyka/muzyka.h \

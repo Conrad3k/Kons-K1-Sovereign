@@ -82,12 +82,13 @@ void k1_wyslij(struct k1_klient *k, struct k1_komunikat m)
 
 /* 0.28.0 (ADR 0100): in the tests (the description of the screen is on), a text drawn in Polish while the language is
  * English goes to the log, each once — scripts/test-jezyk.sh finds what has no English there. */
-static void proba_jezyka(const char *t)
+static void proba_jezyka(const char *t, int uciety)
 {
     static uint32_t byly[64];
     static unsigned n;
     uint32_t h = 2166136261u;
-    if (!k1_jezyk_polski_tekst(t))
+    int polski = k1_jezyk_polski_tekst(t);
+    if (!polski && !(uciety && k1_jezyk_angielski_tekst(t)))
         return;
     for (const char *z = t; *z != '\0'; z++)
         h = (h ^ (uint8_t)*z) * 16777619u;
@@ -95,7 +96,7 @@ static void proba_jezyka(const char *t)
         if (byly[i] == h)
             return;
     byly[n++ % 64] = h;
-    k1_log("K1-JEZYK", "polski tekst na ekranie po angielsku: %s", t);
+    k1_log("K1-JEZYK", "%s: %s", polski ? "polski tekst na ekranie po angielsku" : "angielski tekst się nie mieści", t);
 }
 
 static void ustaw(struct k1_klient *k, const struct k1_komunikat *m, struct k1_powierzchnia **pow, int n)

@@ -246,5 +246,5 @@ void scena_kierunek_slowami(int kierunek, char *buf, unsigned n)
     else if (kierunek >= K1_PRZ_KIERUNEK_MAKS || kierunek <= -K1_PRZ_KIERUNEK_MAKS)
         snprintf(buf, n, T("tył"));
     else
-        snprintf(buf, n, "%d° w %s", kierunek < 0 ? -kierunek : kierunek, kierunek < 0 ? T("lewo") : T("prawo"));
+        snprintf(buf, n, kierunek < 0 ? T("%d° w lewo") : T("%d° w prawo"), kierunek < 0 ? -kierunek : kierunek);
 }
