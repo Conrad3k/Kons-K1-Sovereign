@@ -2,6 +2,7 @@
 #include "k1_kom_wew.h"
 
 #include "k1_dzwiek.h"
+#include "k1_jezyk.h"
 #include "k1_opis.h"
 #include "k1_schowek.h"
 #include "k1_skala_auto.h"
@@ -52,6 +53,8 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return wartosc == 0 || w(wartosc, K1_JASNOSC_MIN, 100);
     case K1_UST_ODSWIEZANIE: /* 0.25.12: 0 = the largest */
         return wartosc == 0 || w(wartosc, K1_ODSW_MIN, K1_HZ_MAKS);
+    case K1_UST_JEZYK: /* 0.28.0 */
+        return w(wartosc, 0, K1_JEZYK_MAKS);
     default: /* the default application of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }

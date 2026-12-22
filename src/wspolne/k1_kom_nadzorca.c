@@ -5,6 +5,7 @@
 
 #include "k1_bat_arch.h"
 #include "k1_energia.h"
+#include "k1_jezyk.h"
 #include "k1_siec.h"
 #include "k1_siec_pomiar.h"
 #include "k1_tpm.h"
@@ -154,6 +155,12 @@ static int dla_ekranu(const struct k1_komunikat *k)
     return w(k->a, 0, 1) && zera(k, 1); /* K1_KOM_WYLACZANIE */
 }
 
+/* 0.28.0 (ADR 0100): the language and the theme, both ways on ekran's control channel */
+static int jezyk(const struct k1_komunikat *k)
+{
+    return k->obiekt == 0 && w(k->a, 0, K1_JEZYK_MAKS) && w(k->b, 0, 1) && zera(k, 2);
+}
+
 /* Messages of nadzorca's control channels and the installer (Instalator, Ustawienia → Aktualizacje ↔ nadzorca ↔ instalator); 0 also for a type of another group. */
 int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
@@ -165,6 +172,8 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
                (w(k->a, 1, K1_PROFIL_MAKS) || k->a == K1_WL_SYSTEM || k->a == K1_WL_POBRANIA || k->a == K1_WL_DO_STREF) && w(k->b, 0, 65535) && w(k->c, 0, 1) &&
                w(k->d, 0, k->c ? K1_PAMIEC_MAKS_MIB : 0) &&
                (k->e == 0 || (k->e == K1_SKARB_KL_OBRAZ && k1_profil_strefy(k->a) && k->b == 0));
+    case K1_KOM_JEZYK:
+        return (kier == K1_KIER_STEROWANIE || kier == K1_KIER_DO_NADZORCY) && jezyk(k);
     case K1_KOM_PODSWIETLENIE:
     case K1_KOM_KLATKI_STREF:
     case K1_KOM_WYLACZANIE:

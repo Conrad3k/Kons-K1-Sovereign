@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "k1_bajty.h"
+#include "k1_jezyk.h"
 
 struct rodzaj_guid {
     uint8_t rodzaj;
@@ -17,17 +18,17 @@ static const struct rodzaj_guid rodzaje[] = { K1_RODZAJE_CZESCI(WIERSZ) };
 #undef WIERSZ
 
 static const char *const nazwy[K1_CZ_RODZAJ_MAKS + 1] = {
-    [K1_CZ_WOLNE] = "wolne miejsce",
-    [K1_CZ_NIEZNANA] = "nieznana partycja",
-    [K1_CZ_EFI] = "partycja startowa EFI",
-    [K1_CZ_MSR] = "zastrzeżona Microsoft",
+    [K1_CZ_WOLNE] = TS("wolne miejsce"),
+    [K1_CZ_NIEZNANA] = TS("nieznana partycja"),
+    [K1_CZ_EFI] = TS("partycja startowa EFI"),
+    [K1_CZ_MSR] = TS("zastrzeżona Microsoft"),
     [K1_CZ_WINDOWS] = "Windows",
-    [K1_CZ_WIN_ODZYSK] = "Odzyskiwanie Windows",
-    [K1_CZ_DANE] = "partycja z danymi",
+    [K1_CZ_WIN_ODZYSK] = TS("Odzyskiwanie Windows"),
+    [K1_CZ_DANE] = TS("partycja z danymi"),
     [K1_CZ_LINUX] = "Linux",
     [K1_CZ_MACOS] = "macOS",
-    [K1_CZ_K1_EFI] = "Kons K1 (system)",
-    [K1_CZ_K1_DANE] = "Kons K1 (Twoje dane)",
+    [K1_CZ_K1_EFI] = TS("Kons K1 (system)"),
+    [K1_CZ_K1_DANE] = TS("Kons K1 (Twoje dane)"),
 };
 
 const char *k1_mapa_nazwa(int rodzaj)

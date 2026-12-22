@@ -168,6 +168,10 @@ int ustawienia_fd(void);
 void ustawienia_odbierz(void);
 int ustawienia_czeka(void); /* the settings of the start have not come yet (0.8.1) */
 int ustawienia_zablokowane(void); /* 0.21.5: the vault is locked — the settings come after the password */
+void jezyk_zmiana(void);                               /* 0.28.0 (ADR 0100): a new language or theme is in force */
+void jezyk_od_nadzorcy(int32_t jezyk, int32_t motyw);  /* JEZYK from nadzorca: what grubenv says */
+void zglos_jezyk(void);                                /* main.c: JEZYK to nadzorca */
+void rozeslij_ustawienie(int k);                       /* okna.c: setting k to every client */
 void ustawienia_odblokowane(void); /* 0.21.5: nadzorca — the vault is open: read the settings again */
 void pokaz(void);
 void odbierz_drm(void);

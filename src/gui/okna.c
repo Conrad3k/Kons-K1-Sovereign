@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
@@ -222,7 +223,7 @@ const char *nazwa_sesji(int nr)
 {
     if (nr < 1 || nr > K1_STREFY_MAKS)
         return "";
-    return sesje[nr][0] ? sesje[nr] : k1_strefa(nr)->sesja;
+    return k1_t_nazwa(sesje[nr], k1_strefa(nr)->sesja);
 }
 
 int sesja_zamyka_sie(int nr)
@@ -238,7 +239,7 @@ int sesja_pamieta(int nr)
 const char *nazwa_pozycji(int apl, char *buf, size_t n)
 {
     const char *s = apl > K1_APL_MAKS && !menu_strefy(apl) ? nazwa_sesji(strefa_pozycji(apl)) : "";
-    snprintf(buf, n, "%s%s%s", aplikacje[apl].nazwa, s[0] ? " · " : "", s);
+    snprintf(buf, n, "%s%s%s", k1_t(aplikacje[apl].nazwa), s[0] ? " · " : "", s);
     return buf;
 }
 
@@ -252,35 +253,35 @@ static void rozumiem(int odpowiedz)
 void strefa_stan(const struct k1_komunikat *m)
 {
     static const char *const powody[K1_STREFA_STAN_MAKS + 1] = {
-        [K1_STREFA_BEZ_WIRTUALIZACJI] = "Ten komputer ma wyłączoną wirtualizację. Włącz ją raz w BIOS-ie: przy starcie "
-                                        "F1 (ThinkPad) albo F2 (IdeaPad) → „Intel Virtualization Technology”: Enabled.",
-        [K1_STREFA_ZA_MALO_PAMIECI] = "Za mało wolnej pamięci. Zamknij inną strefę albo aplikację.",
-        [K1_STREFA_BRAK_OBRAZU] = "Brak obrazu tej strefy albo jest uszkodzony. Zaktualizuj K1 (Ustawienia → "
-                                  "Aktualizacje) albo uruchom go z pendrive'a. Twoje dane zostają.",
-        [K1_STREFA_KONIEC_PAMIEC] = "Strony zajęły całą pamięć strefy. Otwórz ją ponownie; zamykaj karty, których "
-                                    "nie używasz.",
-        [K1_STREFA_KONIEC_PAMIEC_K1] = "Komputerowi zabrakło pamięci, więc K1 ją zatrzymał. Zamknij inne okna i otwórz "
-                                       "ją ponownie.",
-        [K1_STREFA_KONIEC_AWARIA] = "Program w strefie uległ awarii. Otwórz ją ponownie. Reszta K1 działa normalnie.",
-        [K1_STREFA_KONIEC_BLAD] = "Strefa zatrzymała się z powodu błędu. Otwórz ją ponownie. Reszta K1 działa "
-                                  "normalnie.",
-        [K1_STREFA_KONIEC_LIMIT] = "Strefa zużyła całą pamięć, którą K1 jej daje. Otwórz ją ponownie; zamykaj karty, "
-                                   "których nie używasz.",
-        [K1_STREFA_KONIEC_OBRAZ] = "Obraz tej aplikacji na dysku był uszkodzony, więc K1 go usunął. Zainstaluj ją "
-                                   "ponownie. Twoje dane zostają.",
+        [K1_STREFA_BEZ_WIRTUALIZACJI] = TS("Ten komputer ma wyłączoną wirtualizację. Włącz ją raz w BIOS-ie: przy starcie "
+                                        "F1 (ThinkPad) albo F2 (IdeaPad) → „Intel Virtualization Technology”: Enabled."),
+        [K1_STREFA_ZA_MALO_PAMIECI] = TS("Za mało wolnej pamięci. Zamknij inną strefę albo aplikację."),
+        [K1_STREFA_BRAK_OBRAZU] = TS("Brak obrazu tej strefy albo jest uszkodzony. Zaktualizuj K1 (Ustawienia → "
+                                  "Aktualizacje) albo uruchom go z pendrive'a. Twoje dane zostają."),
+        [K1_STREFA_KONIEC_PAMIEC] = TS("Strony zajęły całą pamięć strefy. Otwórz ją ponownie; zamykaj karty, których "
+                                    "nie używasz."),
+        [K1_STREFA_KONIEC_PAMIEC_K1] = TS("Komputerowi zabrakło pamięci, więc K1 ją zatrzymał. Zamknij inne okna i otwórz "
+                                       "ją ponownie."),
+        [K1_STREFA_KONIEC_AWARIA] = TS("Program w strefie uległ awarii. Otwórz ją ponownie. Reszta K1 działa normalnie."),
+        [K1_STREFA_KONIEC_BLAD] = TS("Strefa zatrzymała się z powodu błędu. Otwórz ją ponownie. Reszta K1 działa "
+                                  "normalnie."),
+        [K1_STREFA_KONIEC_LIMIT] = TS("Strefa zużyła całą pamięć, którą K1 jej daje. Otwórz ją ponownie; zamykaj karty, "
+                                   "których nie używasz."),
+        [K1_STREFA_KONIEC_OBRAZ] = TS("Obraz tej aplikacji na dysku był uszkodzony, więc K1 go usunął. Zainstaluj ją "
+                                   "ponownie. Twoje dane zostają."),
     };
     int apl = POZYCJA_STREFY(m->a), koniec = m->b >= K1_STREFA_KONIEC_OD;
     struct k1_menu okno;
     char t[96], n[64];
     uruchamiane[apl] = 0;
-    snprintf(t, sizeof t, "%s %s", nazwa_pozycji(apl, n, sizeof n), koniec ? "zamknęła się" : "nie może ruszyć");
+    snprintf(t, sizeof t, "%s %s", nazwa_pozycji(apl, n, sizeof n), koniec ? T("zamknęła się") : T("nie może ruszyć"));
     k1_menu_zacznij(&okno, K1_MENU_SZER_PYTANIE);
     k1_menu_tekst(&okno, t)->mocna = 1;
     k1_menu_tekst(&okno, m->b == K1_STREFA_BRAK_OBRAZU && k1_strefa(m->a)->zrodlo == K1_OBRAZ_SKLEP
-                             ? "Ta aplikacja nie jest zainstalowana. Zainstaluj ją ponownie."
-                             : powody[m->b]);
+                             ? T("Ta aplikacja nie jest zainstalowana. Zainstaluj ją ponownie.")
+                             : k1_t(powody[m->b]));
     k1_menu_kreska(&okno);
-    k1_menu_dodaj(&okno, "Rozumiem", K1_PO_OK, 0)->mocna = 1;
+    k1_menu_dodaj(&okno, T("Rozumiem"), K1_PO_OK, 0)->mocna = 1;
     k1_log(TAG, "strefa %d %s (powód %d): okienko", (int)m->a, koniec ? "zamknęła się" : "nie ruszyła", (int)m->b);
     kontekst_okienko(&okno, "strefa", (k.szer_ekranu - K1_MENU_SZER_PYTANIE) / 2, k.wys_ekranu / 3, rozumiem);
 }
@@ -301,7 +302,7 @@ static int proc_n, proc_hover = -1;
 
 static void proc_przycisk(struct k1_przycisk *p)
 {
-    p->etykieta = "Rozumiem";
+    p->etykieta = T("Rozumiem");
     p->w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p->etykieta) + 32;
     p->h = 36;
     p->x = PROC_SZER - PROC_PAD - p->w;
@@ -342,11 +343,11 @@ static int proc_zawin(struct k1_obraz *o, int32_t x, int32_t y, const char *t, u
 static void proc_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y)
 {
     static const char *const powody[K1_STREFA_PROC_MAKS + 1] = {
-        [K1_STREFA_PROC_POSREDNIK] = "pośrednik grafiki się zakończył (jego awaria albo zawieszona karta). Otwórz sesję ponownie.",
-        [K1_STREFA_PROC_BEZ_KARTY] = "program w strefie ani razu nie otworzył karty graficznej.",
-        [K1_STREFA_PROC_ZAMKNELA] = "program w strefie przestał korzystać z karty graficznej w trakcie pracy.",
-        [K1_STREFA_PROC_MIMO_KARTY] = "program w strefie ma kartę graficzną, ale obraz okna wypełnia sam.",
-        [K1_STREFA_PROC_BEZ_MOSTU] = "karta graficzna nie dała tej sesji szybkiej grafiki przy starcie.",
+        [K1_STREFA_PROC_POSREDNIK] = TS("pośrednik grafiki się zakończył (jego awaria albo zawieszona karta). Otwórz sesję ponownie."),
+        [K1_STREFA_PROC_BEZ_KARTY] = TS("program w strefie ani razu nie otworzył karty graficznej."),
+        [K1_STREFA_PROC_ZAMKNELA] = TS("program w strefie przestał korzystać z karty graficznej w trakcie pracy."),
+        [K1_STREFA_PROC_MIMO_KARTY] = TS("program w strefie ma kartę graficzną, ale obraz okna wypełnia sam."),
+        [K1_STREFA_PROC_BEZ_MOSTU] = TS("karta graficzna nie dała tej sesji szybkiej grafiki przy starcie."),
     };
     const struct proc_wpis *w = &proc_kol[0];
     struct k1_przycisk p;
@@ -358,19 +359,19 @@ static void proc_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, 
     k1_zaokraglony(o, (float)x, (float)y, PROC_SZER, PROC_WYS, 16, k1_kolor(m->tlo, m->panel_alfa));
     k1_obrys(o, (float)x, (float)y, PROC_SZER, PROC_WYS, 16, 1.0f, k1_kolor(m->tekst, 22));
     k1_kolo(o, (float)x + PROC_PAD + 5, (float)y + 29, 5, k1_kolor(k1_strefa(w->strefa)->kolor, 255));
-    snprintf(t, sizeof t, "%s rysuje procesorem", nazwa_pozycji(apl, n, sizeof n));
+    snprintf(t, sizeof t, T("%s rysuje procesorem"), nazwa_pozycji(apl, n, sizeof n));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PROC_PAD + 18, y + 34, t, k1_kolor(m->tekst, 255), PROC_SZER - 2 * PROC_PAD - 18);
-    ty = proc_zawin(o, x + PROC_PAD, ty, "Szybka grafika jest włączona, a obraz tej sesji i tak rysuje procesor. "
-                    "Strony i filmy zużywają przez to więcej prądu.", k1_kolor(m->tekst, 255),
+    ty = proc_zawin(o, x + PROC_PAD, ty, T("Szybka grafika jest włączona, a obraz tej sesji i tak rysuje procesor. "
+                    "Strony i filmy zużywają przez to więcej prądu."), k1_kolor(m->tekst, 255),
                     PROC_SZER - 2 * PROC_PAD, y + PROC_PRZ_Y - 24);
-    snprintf(opis, sizeof opis, "Powód (kod %d): %s", w->powod, powody[w->powod]);
+    snprintf(opis, sizeof opis, T("Powód (kod %d): %s"), w->powod, k1_t(powody[w->powod]));
     ty = proc_zawin(o, x + PROC_PAD, ty + 8, opis, k1_kolor(m->tekst2, 255), PROC_SZER - 2 * PROC_PAD,
                     y + PROC_PRZ_Y - 24);
-    snprintf(liczby, sizeof liczby, "W ostatnich 10 s: %d %s z karty, %d z pamięci.", w->karty,
-             k1_odmiana(w->karty, "obraz", "obrazy", "obrazów"), w->pamieci);
+    snprintf(liczby, sizeof liczby, T("W ostatnich 10 s: %d %s z karty, %d z pamięci."), w->karty,
+             k1_odmiana(w->karty, TS("obraz"), TS("obrazy"), TS("obrazów")), w->pamieci);
     ty = proc_zawin(o, x + PROC_PAD, ty + 8, liczby, k1_kolor(m->tekst2, 255), PROC_SZER - 2 * PROC_PAD,
                     y + PROC_PRZ_Y - 24);
-    proc_zawin(o, x + PROC_PAD, ty + 8, "Raport z Ustawień → Informacje pomoże znaleźć przyczynę.",
+    proc_zawin(o, x + PROC_PAD, ty + 8, T("Raport z Ustawień → Informacje pomoże znaleźć przyczynę."),
                k1_kolor(m->tekst2, 255), PROC_SZER - 2 * PROC_PAD, y + PROC_PRZ_Y - 24);
     k1_prostokat(o, x + 16, y + PROC_PRZ_Y - 12, PROC_SZER - 32, 1, k1_kolor(m->tekst, 22));
     proc_przycisk(&p);
@@ -408,6 +409,7 @@ static void proc_wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
         proc_pokaz();
 }
 
+/* k1: opis ekranu */
 static const struct okienko_wlasne proc_okienko = { proc_rysuj, proc_loguj, proc_wskaznik, "Rysuje procesorem" };
 
 static void proc_pokaz(void)

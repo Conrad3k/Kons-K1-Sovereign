@@ -11,6 +11,7 @@
 #include <time.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "k1_wachlarz.h"
@@ -24,6 +25,7 @@ static int siec_zalogowana = -1, otwarte, hover_przycisk;
 static uint8_t nazwa[K1_WIFI_NAZWA_MAKS], nazwa_czesc0[K1_WIFI_NAZWA_MAKS]; /* 0.20.7: SIEC_NAZWA; part 0 waits */
 static int nazwa_dl, czesc0_jest;                                          /* bytes of `nazwa`, 0: none */
 
+/* k1: napis do logu */
 static const char *const stany[] = { "brak obsługiwanej karty", "kabel odłączony", "łączę (czekam na adres od routera)",
                                      "połączono", "Wi-Fi wyłączone", "Wi-Fi nie połączono", "Wi-Fi łączę",
                                      "Wi-Fi połączono" };
@@ -130,6 +132,7 @@ static void rysuj_siec(struct k1_obraz *o, float x, uint32_t krem)
         k1_kreska(o, x + 2, y + 2, x + 14, y + 14, 1.4f, k1_kolor(K1_KREM, 160));
         break;
     }
+    /* k1: napis do logu */
     snprintf(opis, sizeof opis, siec == K1_SIEC_WIFI_POLACZONO ? "%s, kreski %d" : "%s", stany[siec], kreski);
     if (siec != siec_zalogowana || (int32_t)x != siec_x_zalogowane ||
         (siec == K1_SIEC_WIFI_POLACZONO && kreski != kreski_zalogowane)) {
@@ -154,31 +157,31 @@ void siec_na_pasku(struct k1_obraz *o, int32_t x, uint32_t krem)
 /* What it says: the title, the state under it, and the second row (its label and value). */
 static void opis(const char **tytul, const char **stan, char *etykieta, size_t ne, char *wartosc, size_t nw)
 {
-    static const char *const krotkie[] = { "Brak obsługiwanej karty", "Kabel odłączony", "Czekam na adres od routera",
-                                           "Połączono", "Wyłączone", "Nie połączono", "Łączę…", "Połączono" };
-    static const char *const sygnaly[] = { "słaby", "średni", "dobry", "bardzo dobry" };
+    static const char *const krotkie[] = { TS("Brak obsługiwanej karty"), TS("Kabel odłączony"), TS("Czekam na adres od routera"),
+                                           TS("Połączono"), TS("Wyłączone"), TS("Nie połączono"), TS("Łączę…"), TS("Połączono") };
+    static const char *const sygnaly[] = { TS("słaby"), TS("średni"), TS("dobry"), TS("bardzo dobry") };
     struct timespec t;
     char c[32];
-    *tytul = wifi() ? "Wi-Fi" : siec == K1_SIEC_BRAK_KARTY ? "Sieć" : "Sieć przewodowa";
-    *stan = siec >= 0 && siec <= K1_SIEC_STAN_MAKS ? krotkie[siec] : "";
+    *tytul = wifi() ? "Wi-Fi" : siec == K1_SIEC_BRAK_KARTY ? T("Sieć") : T("Sieć przewodowa");
+    *stan = siec >= 0 && siec <= K1_SIEC_STAN_MAKS ? k1_t(krotkie[siec]) : "";
     if (siec == K1_SIEC_WIFI_POLACZONO) {
-        snprintf(etykieta, ne, "Sygnał");
-        snprintf(wartosc, nw, "%s", sygnaly[(kreski >= 1 && kreski <= 4 ? kreski : 1) - 1]);
+        snprintf(etykieta, ne, T("Sygnał"));
+        snprintf(wartosc, nw, "%s", k1_t(sygnaly[(kreski >= 1 && kreski <= 4 ? kreski : 1) - 1]));
         return;
     }
-    snprintf(etykieta, ne, "Połączono od");
+    snprintf(etykieta, ne, T("Połączono od"));
     clock_gettime(CLOCK_MONOTONIC, &t);
     if (siec == K1_SIEC_POLACZONO && polaczono_od > 0 && (int64_t)t.tv_sec >= polaczono_od) {
         k1_minuty(c, sizeof c, (long)(((int64_t)t.tv_sec - polaczono_od) / 60));
         snprintf(wartosc, nw, "%s", c);
     } else {
-        snprintf(wartosc, nw, "brak");
+        snprintf(wartosc, nw, T("brak"));
     }
 }
 
 static struct k1_przycisk przycisk(void)
 {
-    struct k1_przycisk p = { MARG + 8, MARG + PRZ_Y, SIEC_OKIENKO_SZER - 16, PRZ_H, "Ustawienia sieci", K1_PRZ_CICHY };
+    struct k1_przycisk p = { MARG + 8, MARG + PRZ_Y, SIEC_OKIENKO_SZER - 16, PRZ_H, T("Ustawienia sieci"), K1_PRZ_CICHY };
     return p;
 }
 
@@ -187,6 +190,7 @@ static void zaloguj_okienko(void)
     const char *tytul, *stan;
     char e[32], w[32], n[32] = "";
     opis(&tytul, &stan, e, sizeof e, w, sizeof w);
+    /* k1: napis do logu */
     if (z_nazwa())
         snprintf(n, sizeof n, ", nazwa sieci %d B", nazwa_dl); /* its length only: the name is text from the air */
     k1_log(TAG, "okienko sieci: %s, %s, %s %s%s", tytul, stan, e, w, n);
@@ -213,7 +217,7 @@ static void wiersz(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, cons
 static void wiersz_nazwy(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
     char t[K1_WIFI_NAZWA_MAKS + 4];
-    int32_t prawa = MARG + SIEC_OKIENKO_SZER - P, maks = prawa - (MARG + P + k1_tekst_szer(K1_CZ_MALA, "Sieć") + 12);
+    int32_t prawa = MARG + SIEC_OKIENKO_SZER - P, maks = prawa - (MARG + P + k1_tekst_szer(K1_CZ_MALA, T("Sieć")) + 12);
     size_t dl = (size_t)nazwa_dl;
     memcpy(t, nazwa, dl);
     t[dl] = '\0';
@@ -227,7 +231,7 @@ static void wiersz_nazwy(struct k1_obraz *o, const struct k1_motyw *m, int32_t y
             memcpy(t + dl, "\xE2\x80\xA6", 4); /* "…" and the end */
         } while (dl > 0 && k1_tekst_szer(K1_CZ_MALA_MOCNA, t) > maks);
     }
-    wiersz(o, m, y, "Sieć", t);
+    wiersz(o, m, y, T("Sieć"), t);
 }
 
 /* The symbol, larger and in the colours of the theme (the bar's one is cream on the dark bar): the fan with its bars,
@@ -255,7 +259,7 @@ void siec_okienko(struct k1_obraz *o, const struct k1_motyw *m)
     if (z_nazwa()) /* 0.20.7: the network instead of "Połączenie: Wi-Fi" (the title says Wi-Fi) */
         wiersz_nazwy(o, m, MARG + 110);
     else
-        wiersz(o, m, MARG + 110, "Połączenie", wifi() ? "Wi-Fi" : siec == K1_SIEC_BRAK_KARTY ? "brak" : "kabel");
+        wiersz(o, m, MARG + 110, T("Połączenie"), wifi() ? "Wi-Fi" : siec == K1_SIEC_BRAK_KARTY ? T("brak") : T("kabel"));
     wiersz(o, m, MARG + 134, e, w);
     k1_prostokat(o, MARG + P, MARG + 148, SIEC_OKIENKO_SZER - 2 * P, 1, k1_kolor(m->tekst, 22));
     k1_przycisk(o, m, &p, K1_CZ_MALA_MOCNA, hover_przycisk, 1);

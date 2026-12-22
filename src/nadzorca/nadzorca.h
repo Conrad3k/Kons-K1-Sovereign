@@ -643,6 +643,13 @@ void energia_wczytano(int nowy_plan, int nowy_gpu);
 void energia_ustaw_prosba(int co, int wartosc);
 void energia_nowe_karty(void);
 void energia_dla_ekranu(int od_nowa); /* KLATKI_STREF to ekran */
+
+/* jezyk.c — the language and the theme outside the vault (0.28.0, ADR 0100) */
+int jezyk_systemu(void);                             /* K1_JEZYK_* in force: the zones start in it */
+void jezyk_z_env(const struct k1_grubenv *e);        /* ratunek.c: the medium K1 started from */
+void jezyk_dla_ekranu(void);                         /* uslugi.c: ekran started */
+void jezyk_od_ekranu(const struct k1_komunikat *k);  /* rozruch.c: JEZYK from ekran */
+int nosniki_zapisz_env(void (*zmien)(struct k1_grubenv *e)); /* ratunek.c: grubenv of the media K1 started from; 1: written */
 void energia_nowy_kanal_ustawien(void);
 void energia_wyslij_ustawieniom(double t);
 int energia_gpu_sen(void);

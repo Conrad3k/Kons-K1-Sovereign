@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
 #include "k1_teraz.h"
@@ -40,6 +41,7 @@ static int przeciagane_foldery(void);
 static uint32_t posortowane[K1_DOK_MAKS];
 static int n_posortowanych;
 
+/* k1: napis do logu */
 static const char *const dzialania[] = { "nic", "przenieś", "do Kosza", "przywróć", "import", "odmowa", "kopiuj",
                                          "do sesji" };
 #define KONIEC_S 3.0 /* ekran tells where a drop outside went within this long */
@@ -120,7 +122,7 @@ static void ocen(const uint32_t *id, int n, int zrodlo, int cel, uint32_t folder
     c.cel = cel;
     c.ile = n;
     c.cel_nazwa = cel == K1_PC_FOLDER ? nazwa : NULL;
-    c.nazwa = zrodlo == K1_PZ_STALY ? k1_folder_nazwa(id[0]) : g != NULL ? g->nazwa : "";
+    c.nazwa = zrodlo == K1_PZ_STALY ? k1_t(k1_folder_nazwa(id[0])) : g != NULL ? g->nazwa : "";
     c.wolne_mb = miejsce_calosc > 0 ? miejsce_calosc - miejsce_zajete : -1;
     c.kopia = p.kopia;
     n_posortowanych = n;
@@ -205,7 +207,7 @@ static void cel_pod(int32_t x, int32_t y)
     if (mj >= 0 && mj < K1_FOLDERY_MAKS) {
         cel = K1_PC_FOLDER;
         f = (uint32_t)mj + 1;
-        nazwa = k1_folder_nazwa(f);
+        nazwa = k1_t(k1_folder_nazwa(f));
     } else if (mj >= 0) {
         cel = mj == K1_FOLDERY_MAKS ? K1_PC_KOSZ : K1_PC_PENDRIVE;
     } else if (w != NULL && w->rodzaj == K1_DOK_FOLDER && !tu.kosz && !k1_zazn_jest(&zazn, w->id)) {
@@ -215,7 +217,7 @@ static void cel_pod(int32_t x, int32_t y)
     } else if (p.obcy && mj < 0 && x >= LISTA_X && y >= WIERSZE_Y - 40) { /* the list: the place shown */
         cel = tu.pendrive ? K1_PC_PENDRIVE : tu.kosz ? K1_PC_KOSZ : K1_PC_FOLDER;
         f = tu.pendrive || tu.kosz ? 0 : tu.folder;
-        nazwa = f <= K1_FOLDERY_MAKS ? k1_folder_nazwa(f) : wpis(f) != NULL ? wpis(f)->nazwa : "";
+        nazwa = f <= K1_FOLDERY_MAKS ? k1_t(k1_folder_nazwa(f)) : wpis(f) != NULL ? wpis(f)->nazwa : "";
     }
     p.kopia = (apl.mody & K1_MOD_CTRL) != 0;
     if (cel == p.cel && f == p.cel_folder && p.kopia == (p.oc.dzialanie == K1_PD_KOPIUJ))
@@ -253,7 +255,7 @@ void przec_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     if (!p.ciagnie || p.poza)
         return;
     k1_prz_rysuj(o, m, p.px, p.py, w != NULL ? ikona_wpisu(w) : K1_IK_FOLDER,
-                 w != NULL ? w->nazwa : k1_folder_nazwa(p.glowny), p.n, &p.oc);
+                 w != NULL ? w->nazwa : k1_t(k1_folder_nazwa(p.glowny)), p.n, &p.oc);
 }
 
 /* ---- after the drop ---- */
@@ -418,7 +420,7 @@ void przec_koniec(int cel, uint32_t b, unsigned mody)
     p.kopia = (mody & K1_MOD_CTRL) != 0;
     p.cel = cel;
     p.cel_folder = cel == K1_PC_FOLDER ? b : 0;
-    nazwa = cel != K1_PC_FOLDER ? "" : b <= K1_FOLDERY_MAKS ? k1_folder_nazwa(b) : wpis(b) != NULL ? wpis(b)->nazwa : "";
+    nazwa = cel != K1_PC_FOLDER ? "" : b <= K1_FOLDERY_MAKS ? k1_t(k1_folder_nazwa(b)) : wpis(b) != NULL ? wpis(b)->nazwa : "";
     snprintf(p.cel_nazwa, sizeof p.cel_nazwa, "%s", nazwa);
     ocen(p.id, p.n, p.zrodlo, cel, p.cel_folder, p.cel_nazwa, &p.oc);
     blad = NULL;

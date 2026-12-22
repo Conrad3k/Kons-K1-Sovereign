@@ -8,6 +8,7 @@
 
 #include "ekran.h"
 #include "k1_dzwiek.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_okno.h"
 #include "k1_opis.h"
@@ -126,7 +127,7 @@ static void rysuj(struct k1_obraz *o, int32_t xi, int32_t yi, const void *d)
     }
     if (g.wyjscie == K1_DZW_WYJSCIE_BRAK) {
         k1_kreska(o, x + 17, y + 14, x + 33, y + 30, 1.4f, k1_kolor(m->tekst3, 255));
-        k1_tekst(o, K1_CZ_MALA, xi + SUWAK_X, yi + WYS / 2 + 5, "Brak karty dźwiękowej", k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, xi + SUWAK_X, yi + WYS / 2 + 5, T("Brak karty dźwiękowej"), k1_kolor(m->tekst2, 255), 0);
         return;
     }
     k1_suwak(o, m, x + SUWAK_X, y + WYS / 2.0f, SUWAK_W, g.glosnosc, K1_DZW_GLOSNOSC_MAKS, g.wyciszone, 0);

@@ -1,6 +1,7 @@
 #include "k1_okno.h"
 #include "k1_opis_klient.h"
 
+#include "k1_jezyk.h"
 #include "k1_komunikat.h"
 
 static const struct k1_motyw jasny = {
@@ -69,7 +70,8 @@ void k1_segment(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t
     k1_zaokraglony(o, (float)x, (float)y, (float)w, (float)h, 10, k1_kolor(m->zaznaczenie, 255));
     for (i = 0; i < n; i++) {
         float sx = (float)x + 4 + sw * (float)i;
-        int32_t tw = k1_tekst_szer(K1_CZ_TEKST, etykiety[i]);
+        const char *t = k1_t(etykiety[i]);
+        int32_t tw = k1_tekst_szer(K1_CZ_TEKST, t);
         if (i == wybrany) {
             k1_zaokraglony(o, sx, (float)y + 4, sw, (float)h - 8, 6, k1_kolor(m->pole, 255));
             k1_obrys(o, sx, (float)y + 4, sw, (float)h - 8, 6, 1.0f, k1_kolor(m->tekst, 20));
@@ -77,8 +79,8 @@ void k1_segment(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t
             k1_zaokraglony(o, sx, (float)y + 4, sw, (float)h - 8, 6, k1_kolor(m->najechanie, 255));
         }
         k1_tekst(o, i == wybrany ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, (int32_t)(sx + (sw - (float)tw) / 2),
-                 y + h / 2 + 5, etykiety[i], k1_kolor(i == wybrany ? m->tekst : m->tekst2, 255), 0);
-        k1_el(K1_EL_ZAKLADKA, etykiety[i], (int32_t)sx, y + 4, (int32_t)sw, h - 8, i == wybrany ? K1_EL_WYBRANY : 0);
+                 y + h / 2 + 5, t, k1_kolor(i == wybrany ? m->tekst : m->tekst2, 255), 0);
+        k1_el(K1_EL_ZAKLADKA, t, (int32_t)sx, y + 4, (int32_t)sw, h - 8, i == wybrany ? K1_EL_WYBRANY : 0);
     }
 }
 

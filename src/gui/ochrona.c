@@ -11,6 +11,7 @@
  *    Ustawienia → Hasło), "Później" closes it; once: the arrangement is written at once.
  * From nadzorca on fd 5. Drawn on the panel of the right-click menu (kontekst.c), like "Mało pamięci". */
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
 #include "k1_urz_wejscia.h"
@@ -29,30 +30,30 @@ static const struct {
     const char *tytul, *linie[2], *male[2], *przyciski[2], *log;
     int akcje[2];
 } OKNA[O_N] = {
-    { "Ta wersja K1 jest za stara",
-      { "Ten komputer miał już nowszą wersję K1, z poprawionymi", "poważnymi błędami." },
-      { "Twoje dane są zamknięte, dopóki nie zaktualizujesz K1.", "Pomogą Ustawienia → Aktualizacje albo pendrive z nową wersją." },
-      { "Rozumiem", "Pokaż w Ustawieniach" }, "starsza wersja", { A_NIC, A_AKTUALIZACJE } },
-    { "Dane na dysku są starsze niż ostatnio",
-      { "Ktoś mógł podmienić dysk na wcześniejszą kopię.", NULL },
-      { "Jeśli to Ty przywróciłeś kopię, wybierz „To moje dane”.", "Inaczej zapytam znowu przy następnym starcie." },
-      { "Później", "To moje dane" }, "dane cofnięte", { A_NIC, A_MOJE_DANE } },
-    { "Podłączono nową klawiaturę",
-      { "Urządzenie z gniazda USB podaje się za klawiaturę.", "Bez Twojej zgody K1 nie przyjmie od niego klawiszy." },
-      { "Nie podłączasz teraz klawiatury? Nie pozwalaj: to może", "być pendrive, który sam pisze." },
-      { "Pozwól", "Nie pozwalaj" }, "nowa klawiatura", { A_POZWOL, A_NIE_POZWALAJ } },
-    { "Podłączono nową mysz",
-      { "Urządzenie z gniazda USB podaje się za mysz.", "Bez Twojej zgody K1 nie przyjmie od niego ruchów." },
-      { "Nie podłączasz teraz myszy? Nie pozwalaj.", NULL },
-      { "Pozwól", "Nie pozwalaj" }, "nowa mysz", { A_POZWOL, A_NIE_POZWALAJ } },
-    { "Podłączono nowe urządzenie USB",
-      { "Urządzenie z gniazda USB ma klawisze albo przyciski.", "Bez Twojej zgody K1 nie przyjmie od niego nic." },
-      { "Nie podłączasz teraz niczego takiego? Nie pozwalaj.", NULL },
-      { "Pozwól", "Nie pozwalaj" }, "nowe urządzenie", { A_POZWOL, A_NIE_POZWALAJ } },
-    { "Ustaw hasło",
-      { "Twoje pliki nie mają hasła. Bez niego każdy, kto weźmie", "ten komputer albo pendrive, przeczyta Twoje pliki." },
-      { "Hasło ustawisz też później: Ctrl+Alt+Del, potem „Hasło”.", NULL },
-      { "Ustaw hasło", "Później" }, "bez hasła", { A_USTAW_HASLO, A_NIC } },
+    { TS("Ta wersja K1 jest za stara"),
+      { TS("Ten komputer miał już nowszą wersję K1, z poprawionymi"), TS("poważnymi błędami.") },
+      { TS("Twoje dane są zamknięte, dopóki nie zaktualizujesz K1."), TS("Pomogą Ustawienia → Aktualizacje albo pendrive z nową wersją.") },
+      { TS("Rozumiem"), TS("Pokaż w Ustawieniach") }, "starsza wersja", { A_NIC, A_AKTUALIZACJE } }, /* k1: napis do logu */
+    { TS("Dane na dysku są starsze niż ostatnio"),
+      { TS("Ktoś mógł podmienić dysk na wcześniejszą kopię."), NULL },
+      { TS("Jeśli to Ty przywróciłeś kopię, wybierz „To moje dane”."), TS("Inaczej zapytam znowu przy następnym starcie.") },
+      { TS("Później"), TS("To moje dane") }, "dane cofnięte", { A_NIC, A_MOJE_DANE } }, /* k1: napis do logu */
+    { TS("Podłączono nową klawiaturę"),
+      { TS("Urządzenie z gniazda USB podaje się za klawiaturę."), TS("Bez Twojej zgody K1 nie przyjmie od niego klawiszy.") },
+      { TS("Nie podłączasz teraz klawiatury? Nie pozwalaj: to może"), TS("być pendrive, który sam pisze.") },
+      { TS("Pozwól"), TS("Nie pozwalaj") }, "nowa klawiatura", { A_POZWOL, A_NIE_POZWALAJ } }, /* k1: napis do logu */
+    { TS("Podłączono nową mysz"),
+      { TS("Urządzenie z gniazda USB podaje się za mysz."), TS("Bez Twojej zgody K1 nie przyjmie od niego ruchów.") },
+      { TS("Nie podłączasz teraz myszy? Nie pozwalaj."), NULL },
+      { TS("Pozwól"), TS("Nie pozwalaj") }, "nowa mysz", { A_POZWOL, A_NIE_POZWALAJ } }, /* k1: napis do logu */
+    { TS("Podłączono nowe urządzenie USB"),
+      { TS("Urządzenie z gniazda USB ma klawisze albo przyciski."), TS("Bez Twojej zgody K1 nie przyjmie od niego nic.") },
+      { TS("Nie podłączasz teraz niczego takiego? Nie pozwalaj."), NULL },
+      { TS("Pozwól"), TS("Nie pozwalaj") }, "nowe urządzenie", { A_POZWOL, A_NIE_POZWALAJ } }, /* k1: napis do logu */
+    { TS("Ustaw hasło"),
+      { TS("Twoje pliki nie mają hasła. Bez niego każdy, kto weźmie"), TS("ten komputer albo pendrive, przeczyta Twoje pliki.") },
+      { TS("Hasło ustawisz też później: Ctrl+Alt+Del, potem „Hasło”."), NULL },
+      { TS("Ustaw hasło"), TS("Później") }, "bez hasła", { A_USTAW_HASLO, A_NIC } }, /* k1: napis do logu */
 };
 static int rodzaj, hover = -1, pokazane;
 static int wcisniety = -1;  /* the button the left press began on (audit 0.16.0, B3) */
@@ -65,7 +66,7 @@ static void przyciski(struct k1_przycisk p[2])
 {
     int i;
     for (i = 0; i < 2; i++) {
-        p[i].etykieta = OKNA[rodzaj].przyciski[i];
+        p[i].etykieta = k1_t(OKNA[rodzaj].przyciski[i]);
         p[i].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p[i].etykieta) + 40;
         p[i].h = 36;
         p[i].y = PRZ_Y;
@@ -83,11 +84,11 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
     k1_zaokraglony(o, (float)x, (float)y, SZER, WYS, 16, k1_kolor(m->tlo, m->panel_alfa));
     k1_obrys(o, (float)x, (float)y, SZER, WYS, 16, 1.0f, k1_kolor(m->tekst, 22));
     k1_ikona(o, K1_IK_KLODKA, (float)x + PAD, (float)y + 20, 18, k1_kolor(m->akcent_tekst, 255));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 30, y + 34, OKNA[rodzaj].tytul, k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 30, y + 34, k1_t(OKNA[rodzaj].tytul), k1_kolor(m->tekst, 255), 0);
     for (i = 0; i < 2 && OKNA[rodzaj].linie[i] != NULL; i++, ly += 22)
-        k1_tekst(o, K1_CZ_TEKST, x + PAD, y + ly, OKNA[rodzaj].linie[i], k1_kolor(m->tekst, 255), SZER - 2 * PAD);
+        k1_tekst(o, K1_CZ_TEKST, x + PAD, y + ly, k1_t(OKNA[rodzaj].linie[i]), k1_kolor(m->tekst, 255), SZER - 2 * PAD);
     for (i = 0, ly += 10; i < 2 && OKNA[rodzaj].male[i] != NULL; i++, ly += 18)
-        k1_tekst(o, K1_CZ_MALA, x + PAD, y + ly, OKNA[rodzaj].male[i], k1_kolor(m->tekst2, 255), SZER - 2 * PAD);
+        k1_tekst(o, K1_CZ_MALA, x + PAD, y + ly, k1_t(OKNA[rodzaj].male[i]), k1_kolor(m->tekst2, 255), SZER - 2 * PAD);
     k1_prostokat(o, x + 16, y + PRZ_Y - 12, SZER - 32, 1, k1_kolor(m->tekst, 22));
     przyciski(p);
     for (i = 0; i < 2; i++) {

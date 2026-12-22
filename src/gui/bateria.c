@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 
@@ -14,6 +15,7 @@ static int bat_zalogowana;
 
 static void zaloguj_baterie(void)
 {
+    /* k1: napis do logu */
     static const char *const stany[] = { "stan nieznany", "rozładowywanie", "ładowanie", "pełna", "nie ładuje" };
     char proc[16] = "?";
     if (!bat.obecna) {
@@ -88,12 +90,15 @@ static int32_t moc_mw = -1, minuty = -1, pomiar_stan = -1, otwarte, hover_przyci
 /* "73%, ładowanie, 9,0 W, do pełna 81 min" — the tests check the numbers; they are the hardware's state, not a secret */
 static void opis_pomiaru(char *buf, size_t n)
 {
+    /* k1: napis do logu */
     static const char *const stany[] = { "stan nieznany", "rozładowywanie", "ładowanie", "pełna", "nie ładuje" };
+    /* k1: napis do logu */
     char d[16], w[32] = "moc nieznana", c[32] = "czas nieznany";
     if (moc_mw >= 0) {
         k1_dziesietne(d, sizeof d, ((long)moc_mw + 50) / 100);
         snprintf(w, sizeof w, "%s W", d);
     }
+    /* k1: napis do logu */
     if (minuty >= 0)
         snprintf(c, sizeof c, "%s %d min", bat.stan == K1_BAT_LADOWANIE ? "do pełna" : "zostało", minuty);
     snprintf(buf, n, "%d%%, %s, %s, %s", bat.procent, stany[bat.stan], w, c);
@@ -137,7 +142,7 @@ void bateria_okienko_otwarte(int tak)
 
 static struct k1_przycisk przycisk(void)
 {
-    struct k1_przycisk p = { MARG + 8, MARG + PRZ_Y, BATERIA_OKIENKO_SZER - 16, PRZ_H, "Ustawienia baterii", K1_PRZ_CICHY };
+    struct k1_przycisk p = { MARG + 8, MARG + PRZ_Y, BATERIA_OKIENKO_SZER - 16, PRZ_H, T("Ustawienia baterii"), K1_PRZ_CICHY };
     return p;
 }
 
@@ -162,15 +167,15 @@ static void czas(char *etykieta, size_t ne, char *wartosc, size_t nw)
 {
     char c[32];
     if (bat.stan == K1_BAT_ROZLADOWANIE || bat.stan == K1_BAT_LADOWANIE) {
-        snprintf(etykieta, ne, "%s", bat.stan == K1_BAT_LADOWANIE ? "Do pełna" : "Zostało");
+        snprintf(etykieta, ne, "%s", bat.stan == K1_BAT_LADOWANIE ? T("Do pełna") : T("Zostało"));
         k1_minuty(c, sizeof c, minuty);
         if (minuty >= 0)
-            snprintf(wartosc, nw, "ok. %s", c);
+            snprintf(wartosc, nw, T("ok. %s"), c);
         else
-            snprintf(wartosc, nw, "nieznany");
+            snprintf(wartosc, nw, T("nieznany"));
     } else {
-        snprintf(etykieta, ne, "Zasilacz");
-        snprintf(wartosc, nw, "%s", bat.zasilacz ? "podłączony" : "odłączony");
+        snprintf(etykieta, ne, T("Zasilacz"));
+        snprintf(wartosc, nw, "%s", bat.zasilacz ? T("podłączony") : T("odłączony"));
     }
 }
 
@@ -181,7 +186,7 @@ void bateria_okienko(struct k1_obraz *o, const struct k1_motyw *m)
     if (bat.procent >= 0)
         snprintf(a, sizeof a, "%d %%", bat.procent);
     else
-        snprintf(a, sizeof a, "Bateria");
+        snprintf(a, sizeof a, T("Bateria"));
     k1_tekst(o, K1_CZ_TYTUL, MARG + P, MARG + 44, a, k1_kolor(m->tekst, 255), 0);
     symbol(o, m, MARG + BATERIA_OKIENKO_SZER - P - 34, MARG + 26);
     k1_tekst(o, K1_CZ_MALA, MARG + P, MARG + 68, k1_bateria_stan(bat.stan), k1_kolor(m->tekst2, 255), 0);
@@ -192,9 +197,9 @@ void bateria_okienko(struct k1_obraz *o, const struct k1_motyw *m)
         k1_dziesietne(w, sizeof w, ((long)moc_mw + 50) / 100);
         snprintf(b, sizeof b, "%s W", w);
     } else {
-        snprintf(b, sizeof b, "nieznany");
+        snprintf(b, sizeof b, T("nieznany"));
     }
-    wiersz(o, m, MARG + 134, "Pobór mocy", b);
+    wiersz(o, m, MARG + 134, T("Pobór mocy"), b);
     k1_prostokat(o, MARG + P, MARG + 148, BATERIA_OKIENKO_SZER - 2 * P, 1, k1_kolor(m->tekst, 22));
     k1_przycisk(o, m, &p, K1_CZ_MALA_MOCNA, hover_przycisk, 1);
     /* the percent, the symbol, the state and the rows' values change by themselves (the rows' labels do not) */

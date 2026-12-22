@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include "k1_dzwiek.h"
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -286,10 +287,10 @@ void granie_czesc(uint32_t id, uint32_t ramki, uint32_t nr, int ostatnia, int fd
 static const char *opis_bledu(int kod)
 {
     switch (kod) {
-    case K1_MUZ_BLAD_FORMAT: return "Tego pliku nie da się odtworzyć: K1 nie zna takiej muzyki.";
-    case K1_MUZ_BLAD_DLUGI: return "Ten utwór jest za długi. Muzyka odtwarza utwory do 20 minut.";
-    case K1_MUZ_BLAD_PAMIEC: return "Ten utwór jest za duży dla Muzyki.";
-    default: return "Ten plik jest uszkodzony albo niepełny.";
+    case K1_MUZ_BLAD_FORMAT: return T("Tego pliku nie da się odtworzyć: K1 nie zna takiej muzyki.");
+    case K1_MUZ_BLAD_DLUGI: return T("Ten utwór jest za długi. Muzyka odtwarza utwory do 20 minut.");
+    case K1_MUZ_BLAD_PAMIEC: return T("Ten utwór jest za duży dla Muzyki.");
+    default: return T("Ten plik jest uszkodzony albo niepełny.");
     }
 }
 
@@ -321,7 +322,7 @@ static void stan_dzwieku(const struct k1_komunikat *m)
     if (karta == K1_DZW_KARTA_JEST && g_stan == G_GRA && strumien == S_NIC)
         otworz(chce_od >= 0 ? (uint64_t)chce_od : poz);
     if (karta == K1_DZW_KARTA_BRAK || karta == K1_DZW_KARTA_BLAD)
-        komunikat = "Nie słychać muzyki: K1 nie ma karty dźwiękowej, której może użyć.";
+        komunikat = T("Nie słychać muzyki: K1 nie ma karty dźwiękowej, której może użyć.");
 }
 
 /* The stream ended: as we wanted (paused, moved), after the last sample (the next track), or refused. */
@@ -338,7 +339,7 @@ static void strumien_koniec(void)
     if (byl == S_GRA) {
         poz = start + pobrane;
         g_stan = G_PAUZA;
-        komunikat = "Usługa dźwięku nie przyjęła muzyki.";
+        komunikat = T("Usługa dźwięku nie przyjęła muzyki.");
         k1_log(TAG, "dźwięk: strumień odrzucony");
         return;
     }

@@ -9,6 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -31,14 +32,14 @@ int kopia_trwa(void)
 
 static void koniec(void)
 {
-    const char *pl = k1_odmiana(k.zrobione, "plik", "pliki", "plików");
+    const char *pl = k1_odmiana(k.zrobione, TS("plik"), TS("pliki"), TS("plików"));
     size_t d;
     k.trwa = 0;
-    snprintf(komunikat, sizeof komunikat, "Skopiowano %d %s do „%s”.", k.zrobione, pl, k.cel);
+    snprintf(komunikat, sizeof komunikat, T("Skopiowano %d %s do „%s”."), k.zrobione, pl, k.cel);
     if (k.bledy > 0 && k.zrobione == 0)
         snprintf(komunikat, sizeof komunikat, "%s", k1_prz_powod(k.pierwszy_blad));
     else if (k.bledy > 0 && (d = strlen(komunikat)) < sizeof komunikat - 1)
-        snprintf(komunikat + d, sizeof komunikat - d, " Nie udało się: %d. %s", k.bledy, k1_prz_powod(k.pierwszy_blad));
+        snprintf(komunikat + d, sizeof komunikat - d, T(" Nie udało się: %d. %s"), k.bledy, k1_prz_powod(k.pierwszy_blad));
     blad = komunikat;
     k1_log(TAG, "kopia: koniec — skopiowane %d, błędy %d", k.zrobione, k.bledy);
     k1_apl_odswiez(&apl);
@@ -71,9 +72,9 @@ void kopia_start(const uint32_t *id, int n, uint32_t folder)
     k.n = n < K1_DOK_MAKS ? n : K1_DOK_MAKS;
     k.folder = folder;
     memcpy(k.id, id, (size_t)k.n * sizeof id[0]);
-    snprintf(k.cel, sizeof k.cel, "%s", folder <= K1_FOLDERY_MAKS ? k1_folder_nazwa(folder) : f != NULL ? f->nazwa : "");
+    snprintf(k.cel, sizeof k.cel, "%s", folder <= K1_FOLDERY_MAKS ? k1_t(k1_folder_nazwa(folder)) : f != NULL ? f->nazwa : "");
     k.trwa = 1;
-    k1_log(TAG, "kopia: start — %d %s", k.n, k1_odmiana(k.n, "plik", "pliki", "plików"));
+    k1_log(TAG, "kopia: start — %d %s", k.n, k1_odmiana_pl(k.n, "plik", "pliki", "plików"));
     nastepny();
 }
 

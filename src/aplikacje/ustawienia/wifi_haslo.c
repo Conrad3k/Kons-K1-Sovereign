@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_klawiatura.h"
 #include "k1_log.h"
@@ -85,9 +86,9 @@ static void uklad(int32_t y, struct k1_przycisk *pole, struct k1_przycisk *polac
     int r = rodzaj(rozwiniety);
     *pole = (struct k1_przycisk){ TRESC_X + 42, y + 8, POLE_W, POLE_H, NULL, K1_PRZ_ZWYKLY };
     *polacz = (struct k1_przycisk){ r == R_HASLO ? TRESC_X + 42 + POLE_W + 12 : TRESC_X + 42, y + 8, PRZ_W, POLE_H,
-                                    "Połącz", K1_PRZ_GLOWNY };
+                                    T("Połącz"), K1_PRZ_GLOWNY };
     *zapomnij = (struct k1_przycisk){ r == R_POLACZONA ? TRESC_X + 42 : TRESC_X + 42 + PRZ_W + 12, y + 8, 160, POLE_H,
-                                      "Zapomnij tę sieć", K1_PRZ_ZWYKLY };
+                                      T("Zapomnij tę sieć"), K1_PRZ_ZWYKLY };
 }
 
 static int32_t rozwiniety_y(void)
@@ -98,19 +99,19 @@ static int32_t rozwiniety_y(void)
 static const char *komunikat(int r)
 {
     if (rozwiniety == wf.indeks && wyslano && wf.polaczenie == K1_WIFI_P_ZLE_HASLO)
-        return "Złe hasło. Spróbuj jeszcze raz.";
+        return T("Złe hasło. Spróbuj jeszcze raz.");
     if (rozwiniety == wf.indeks && wyslano && wf.polaczenie == K1_WIFI_P_NIEUDANE)
-        return "Nie udało się połączyć. Spróbuj jeszcze raz.";
+        return T("Nie udało się połączyć. Spróbuj jeszcze raz.");
     if (r == R_POLACZONA)
-        return wf.polaczenie == K1_WIFI_P_LACZE ? "Łączę…" : "";
+        return wf.polaczenie == K1_WIFI_P_LACZE ? T("Łączę…") : "";
     if (r == R_OTWARTA)
-        return "Sieć niezabezpieczona: inni w pobliżu mogą widzieć, co przesyłasz.";
+        return T("Sieć niezabezpieczona: inni w pobliżu mogą widzieć, co przesyłasz.");
     if (r == R_HASLO)
-        return dl_hasla > 0 && dl_hasla < K1_WIFI_HASLO_MIN ? "Hasło Wi-Fi ma co najmniej 8 znaków."
-                                                             : "Hasło wpisujesz raz. K1 je zapamięta.";
+        return dl_hasla > 0 && dl_hasla < K1_WIFI_HASLO_MIN ? T("Hasło Wi-Fi ma co najmniej 8 znaków.")
+                                                             : T("Hasło wpisujesz raz. K1 je zapamięta.");
     if (r == R_NIE)
-        return "K1 jeszcze nie łączy się z taką siecią (WPA3, logowanie loginem albo stare zabezpieczenie).";
-    return "Sieć zapamiętana. K1 łączy się z nią sam.";
+        return T("K1 jeszcze nie łączy się z taką siecią (WPA3, logowanie loginem albo stare zabezpieczenie).");
+    return T("Sieć zapamiętana. K1 łączy się z nią sam.");
 }
 
 void wifi_rozwiniety_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int i, int32_t y, int32_t szer)
@@ -137,6 +138,7 @@ void wifi_rozwiniety_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int i, 
     k1_tekst(o, zly ? K1_CZ_MALA_MOCNA : K1_CZ_MALA, TRESC_X + 42, y + 8 + POLE_H + 26, komunikat(r),
              k1_kolor(zly ? m->akcent_tekst : m->tekst3, 255), szer - 54);
     k1_prostokat(o, TRESC_X + 42, y + ROZWINIETY_H, szer - 54, 1, k1_kolor(m->tekst, 14));
+    /* k1: napis do logu */
     snprintf(log, sizeof log, "wifi: rząd %d otwarty (rodzaj %d); pole %d,%d; Połącz %d,%d; Zapomnij %d,%d", i, r,
              pole.x + 20, pole.y + 18, polacz.x + 20, polacz.y + 18, zapomnij.x + 20, zapomnij.y + 18);
     if (strcmp(log, zalogowane) != 0) {

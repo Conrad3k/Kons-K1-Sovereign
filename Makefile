@@ -67,13 +67,15 @@ MONOCYPHER := src/zewnetrzne/monocypher/monocypher.c
 MAGAZYN_C := src/skarbiec/magazyn.c src/skarbiec/naglowek.c src/skarbiec/odcinki.c src/skarbiec/spis.c src/skarbiec/szyfr.c
 MAGAZYN := $(MAGAZYN_C) src/wspolne/k1_indeks.c $(MONOCYPHER)
 GRAFIKA := src/grafika/k1_grafika.c src/grafika/k1_skala.c src/grafika/k1_grafika.h src/grafika/k1_skala.h src/grafika/k1_nakladanie.h
+# 0.28.0 (ADR 0100): the two languages of what the user sees — the lookup and its table, made of jezyki/angielski/*.txt
+JEZYK   := src/wspolne/k1_jezyk.c $(GEN)/k1_jezyk_dane.c
 # GUI toolkit (M4): drawing, fonts (generated at build time), time, keyboard, client, windows.
 PRZYB   := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_wachlarz.c src/przybornik/k1_liczba.c src/wspolne/k1_czas.c src/przybornik/k1_klawiatura.c \
            src/przybornik/k1_okno.c src/przybornik/k1_klient.c src/przybornik/k1_opis_klient.c src/przybornik/k1_aplikacja.c \
            src/przybornik/k1_dekodowanie.c src/przybornik/k1_menu.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_prz_okienko.c \
            src/przybornik/k1_zaznaczenie.c src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/przybornik/k1_lista.c src/przybornik/k1_raport_opis.c src/przybornik/k1_dzwiek_klient.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c \
            src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c src/wspolne/k1_prz_proba.c src/wspolne/k1_skaluj.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
-           $(GEN)/k1_czcionki_dane.c
+           src/przybornik/k1_data.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
 # Host: without the sandbox, the app skeleton and what uses it (they need our kernel's headers).
 HOST_PRZYB := $(filter-out src/przybornik/k1_aplikacja.c src/przybornik/k1_dekodowanie.c src/przybornik/k1_dzwiek_klient.c,$(PRZYB)) $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c \
               src/wspolne/k1_log.c src/wspolne/k1_uslugi.c src/wspolne/k1_memfd.c
@@ -252,7 +254,7 @@ $(BIN)/siec: $(SIEC) $(wildcard src/siec/*.h) src/wspolne/k1_sha1.c src/wspolne/
 STREFA := $(sort $(wildcard src/strefa/*.c)) src/wspolne/k1_pomiar.c src/wspolne/k1_dzwiek.c \
           src/wspolne/k1_sha256.c src/wspolne/k1_udp_strefy.c # 0.14.0 step 1b: warstwa_skarb.c; step 4: udp.c
 STREFA_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_klient.c src/przybornik/k1_opis_klient.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
-                $(GEN)/k1_czcionki_dane.c
+                $(JEZYK) $(GEN)/k1_czcionki_dane.c
 $(BIN)/strefa: $(STREFA) $(wildcard src/strefa/*.h) $(STREFA_PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(STREFA) $(STREFA_PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 GOSC := $(sort $(wildcard src/strefa/gosc/*.c)) src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c src/wspolne/k1_stopka.c \
@@ -291,7 +293,7 @@ EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzch
          src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/opis.c src/ekran/rozmiar.c \
          src/ekran/wylaczanie.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c
-EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(GEN)/k1_czcionki_dane.c
+EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
 $(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(EKRAN) $(EKRAN_PRZYB) src/grafika/k1_grafika.c src/grafika/k1_skala.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
@@ -320,6 +322,11 @@ $(OBJ)/czcionki: narzedzia/czcionki.c src/grafika/k1_czcionka.h src/grafika/k1_s
 
 $(GEN)/k1_czcionki_dane.c: $(OBJ)/czcionki | $(GEN)
 	$(OBJ)/czcionki $(CZCIONKI) > $@.tmp && mv $@.tmp $@
+
+# The English texts (0.28.0): refuses a text of the interface without its English one (scripts/jezyki.py)
+$(GEN)/k1_jezyk_dane.c: scripts/jezyki.py $(wildcard jezyki/angielski/*.txt src/gui/*.[ch] src/przybornik/*.[ch] src/logowanie/*.[ch] \
+                        src/ekran/*.[ch] src/aplikacje/*/*.[ch] src/wspolne/*.[ch]) | $(GEN)
+	python3 -I scripts/jezyki.py generuj . > $@.tmp && mv $@.tmp $@
 
 TEST_SYS := $(sort $(wildcard testy/system/*.c))
 $(BIN)/k1-test-systemu: $(TEST_SYS) testy/system/k1_test.h src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
@@ -427,17 +434,17 @@ $(OBJ)/test_touchpad: testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejs
 	src/wspolne/k1_zdarzenie.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wejscie -o $@ testy/host/test_touchpad.c src/wejscie/touchpad.c src/wspolne/k1_zdarzenie.c
 
-$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
+$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
 
 $(OBJ)/test_pomiar: testy/host/test_pomiar.c src/wspolne/k1_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_pomiar.c src/wspolne/k1_pomiar.c
 # 0.20.0 (ADR 0086): the colour of a zone window's title bar
 $(OBJ)/test_ramka: testy/host/test_ramka.c src/wspolne/k1_ramka.c src/wspolne/k1_ramka.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_ramka.c src/wspolne/k1_ramka.c -lm
-$(OBJ)/test_modele: testy/host/test_modele.c src/aplikacje/zasoby/modele.c src/aplikacje/zasoby/modele.h testy/host/k1_test_host.h \
+$(OBJ)/test_modele: testy/host/test_modele.c src/aplikacje/zasoby/modele.c src/aplikacje/zasoby/modele.h $(JEZYK) testy/host/k1_test_host.h \
                     $(wildcard src/zewnetrzne/karty/*) | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/zasoby -o $@ testy/host/test_modele.c src/aplikacje/zasoby/modele.c
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/zasoby -o $@ testy/host/test_modele.c src/aplikacje/zasoby/modele.c $(JEZYK)
 
 $(OBJ)/test_karty: testy/host/test_karty.c src/wspolne/k1_karty.c src/wspolne/k1_karty.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_karty.c src/wspolne/k1_karty.c
@@ -455,19 +462,19 @@ $(OBJ)/test_bateria: testy/host/test_bateria.c src/nadzorca/bateria.c src/nadzor
 
 # 0.10.7 step 6: the screen "Wyłączanie" as ekran draws it (test-wzorce compares it with its references)
 $(OBJ)/podglad_wylaczania: testy/host/podglad_wylaczania.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_wylaczanie.h \
-		src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c $(GRAFIKA) $(NAGL_P) $(GEN)/k1_czcionki_dane.c | $(OBJ)
+		src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c $(JEZYK) $(GRAFIKA) $(NAGL_P) $(GEN)/k1_czcionki_dane.c | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wspolne -Isrc/grafika -Isrc/przybornik -I$(GEN) -o $@ testy/host/podglad_wylaczania.c \
 		src/przybornik/k1_wylaczanie.c src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
-		$(GEN)/k1_czcionki_dane.c -lm
+		$(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
 
 # 0.14.8 step 1 (D2): the Instalator window with the map, as the window draws it (test-wzorce compares it)
 INST_OKNO := src/aplikacje/instalacja/ekrany.c src/aplikacje/instalacja/uklad.c src/aplikacje/instalacja/mapa_dysku.c src/aplikacje/instalacja/obok.c
 $(OBJ)/podglad_instalatora: testy/host/podglad_instalatora.c $(INST_OKNO) src/aplikacje/instalacja/instalacja.h \
 		src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_wycinek.c $(GRAFIKA) $(NAGL_P) \
-		$(GEN)/k1_czcionki_dane.c | $(OBJ)
+		$(JEZYK) $(GEN)/k1_czcionki_dane.c | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wspolne -Isrc/grafika -Isrc/przybornik -Isrc/aplikacje/instalacja -I$(GEN) -o $@ \
 		testy/host/podglad_instalatora.c $(INST_OKNO) src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c \
-		src/przybornik/k1_wycinek.c src/grafika/k1_grafika.c src/grafika/k1_skala.c $(GEN)/k1_czcionki_dane.c -lm
+		src/przybornik/k1_wycinek.c src/grafika/k1_grafika.c src/grafika/k1_skala.c $(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
 
 $(OBJ)/podglad_grafiki: testy/host/podglad_grafiki.c $(GRAFIKA) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/podglad_grafiki.c src/grafika/k1_grafika.c src/grafika/k1_skala.c -lm
@@ -675,9 +682,9 @@ $(OBJ)/test_sha256: testy/host/test_sha256.c src/wspolne/k1_sha256.c src/wspolne
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_sha256.c src/wspolne/k1_sha256.c
 
 $(OBJ)/test_kalkulator: testy/host/test_kalkulator.c src/aplikacje/kalkulator/liczydlo.c src/aplikacje/kalkulator/liczydlo.h \
-                       src/przybornik/k1_liczba.c src/przybornik/k1_liczba.h testy/host/k1_test_host.h | $(OBJ)
+                       src/przybornik/k1_liczba.c src/przybornik/k1_liczba.h $(JEZYK) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/kalkulator -o $@ testy/host/test_kalkulator.c \
-		src/aplikacje/kalkulator/liczydlo.c src/przybornik/k1_liczba.c -lm
+		src/aplikacje/kalkulator/liczydlo.c src/przybornik/k1_liczba.c $(JEZYK) -lm
 
 # 0.8.2 step 4: Podgląd — the order of the pictures (pure functions)
 $(OBJ)/test_podglad: testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c src/aplikacje/podglad/kolejnosc.h $(DOK_C) \
@@ -688,9 +695,9 @@ $(OBJ)/test_podglad: testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c
 
 # 0.17.5: Muzyka — the order of the library and the details (pure)
 $(OBJ)/test_muzyka_aplikacja: testy/host/test_muzyka_aplikacja.c src/aplikacje/muzyka/kolejnosc.c src/aplikacje/muzyka/muzyka.h \
-                              src/przybornik/k1_liczba.c $(NAGL) $(NAGL_P) testy/host/k1_test_host.h | $(OBJ)
+                              src/przybornik/k1_liczba.c $(JEZYK) $(NAGL) $(NAGL_P) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/muzyka -o $@ testy/host/test_muzyka_aplikacja.c \
-		src/aplikacje/muzyka/kolejnosc.c src/przybornik/k1_liczba.c
+		src/aplikacje/muzyka/kolejnosc.c src/przybornik/k1_liczba.c $(JEZYK)
 
 # 0.8.5 step 2: the measurement of Podgląd's view (not in testy-host: a measurement, optimised like the image, no ASan)
 $(OBJ)/pomiar_podgladu: testy/host/pomiar_podgladu.c src/aplikacje/podglad/skala.c src/aplikacje/podglad/skala.h \
@@ -732,9 +739,13 @@ $(OBJ)/test_dokumenty: $(wildcard testy/host/test_dokumenty*.c) testy/host/test_
 
 # 0.8.1: Notatki's own code (pliki.c, spis.c) against skarbiec's over a socketpair
 NOTATKI_TEST := src/aplikacje/notatki/pliki.c src/aplikacje/notatki/spis.c $(DOK_TEST)
-$(OBJ)/test_notatki: testy/host/test_notatki.c $(NOTATKI_TEST) $(wildcard src/skarbiec/*.h src/aplikacje/notatki/*.h) $(NAGL) | $(OBJ)
+$(OBJ)/test_notatki: testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK) $(wildcard src/skarbiec/*.h src/aplikacje/notatki/*.h) $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -DK1_CZAS_BUDOWY=$(CZAS_TESTU) -Isrc/skarbiec -Isrc/aplikacje/notatki \
-		-Isrc/zewnetrzne/monocypher -o $@ testy/host/test_notatki.c $(NOTATKI_TEST)
+		-Isrc/zewnetrzne/monocypher -o $@ testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK)
+
+# 0.28.0 (ADR 0100): the two languages, over the table of this build
+$(OBJ)/test_jezyk: testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c
 
 # 0.8.1 (ADR 0034): a vault with a long log, or almost full (scripts/test-skarbiec.sh)
 $(OBJ)/magazyn_testowy: testy/host/magazyn_testowy.c $(MAGAZYN) src/skarbiec/magazyn.h | $(OBJ)
@@ -768,7 +779,7 @@ TESTY_HOST := test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pak
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
-	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
+	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
 
@@ -796,7 +807,7 @@ host-test_synchronizacja: | $(OBJ)
 
 host-test_uklad: $(OBJ)/test_uklad
 	rm -f $(OBJ)/grubenv.ref && grub-editenv $(OBJ)/grubenv.ref create && \
-		grub-editenv $(OBJ)/grubenv.ref set k1_slot=a k1_start=a k1_nowy= k1_proba= k1_licznik= k1_tryb=
+		grub-editenv $(OBJ)/grubenv.ref set k1_slot=a k1_start=a k1_nowy= k1_proba= k1_licznik= k1_tryb= k1_jezyk= k1_motyw=
 	$(OBJ)/test_uklad $(OBJ)/grubenv.ref
 
 host-test_instalator: $(OBJ)/test_instalator

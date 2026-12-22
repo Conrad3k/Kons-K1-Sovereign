@@ -110,6 +110,7 @@ static const char *nazwa_el(int apl, char *buf, size_t n)
     int z = menu_strefy(apl) ? 0 : strefa_pozycji(apl);
     if (z == 0 || !nazwa_sesji(z)[0])
         return aplikacje[apl].nazwa;
+    /* k1: opis ekranu */
     snprintf(buf, n, "%s · sesja %d", aplikacje[apl].nazwa, z);
     return buf;
 }
@@ -187,6 +188,7 @@ static void puszczenie(int nowy)
 {
     char co[96];
     if (wcisk.ciagnie) {
+        /* k1: napis do logu */
         snprintf(co, sizeof co, "pasek: %s na miejscu %d", aplikacje[el[wcisk.el]].nazwa, wcisk.el);
         rozm_zmienione(co);
     } else if (nowy == 0 && wcisk.el == 0) {

@@ -56,7 +56,6 @@ const char *k1_dzien_tygodnia(int dt);   /* "poniedziałek" */
 const char *k1_dzien_skrot(int dt);      /* "pon." */
 const char *k1_miesiac_dopelniacz(int m); /* "listopada" */
 const char *k1_miesiac_skrot(int m);     /* "lis" */
-/* "10.11.2026 14:03" (local time) — the date of a file (Pliki, Podgląd). */
-void k1_data_tekst(int64_t utc, char *buf, size_t n);
+/* The names are Polish texts in tables: shown with k1_t(…) (k1_jezyk.h). A file's date: przybornik/k1_data.h. */
 
 #endif

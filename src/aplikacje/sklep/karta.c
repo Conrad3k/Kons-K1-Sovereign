@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_manifest.h"
 #include "k1_opis_klient.h"
 #include "sklep.h"
@@ -24,25 +25,25 @@ static const char *pod_przyciskiem(const struct sklep_stan *s, const struct skle
                                    char *t, size_t n)
 {
     if (s->blad)
-        return s->blad == K1_SKLEP_BL_MIEJSCE ? "Za mało miejsca na dysku. Zwolnij miejsce i spróbuj znowu."
-               : s->blad == K1_SKLEP_BL_OBRAZ ? "Obraz był uszkodzony, więc K1 go usunął. Zainstaluj ją znowu."
-                                              : "Pobieranie nie udało się. Spróbuj znowu.";
+        return s->blad == K1_SKLEP_BL_MIEJSCE ? T("Za mało miejsca na dysku. Zwolnij miejsce i spróbuj znowu.")
+               : s->blad == K1_SKLEP_BL_OBRAZ ? T("Obraz był uszkodzony, więc K1 go usunął. Zainstaluj ją znowu.")
+                                              : T("Pobieranie nie udało się. Spróbuj znowu.");
     switch (s->stan) {
     case K1_SKLEP_DO_INSTALACJI:
         if (z->paczka_mib == 0)
             return "";
-        snprintf(t, n, "Przy pierwszym otwarciu pobierze jeszcze ok. %u MB.", z->paczka_mib);
+        snprintf(t, n, T("Przy pierwszym otwarciu pobierze jeszcze ok. %u MB."), z->paczka_mib);
         return t;
-    case K1_SKLEP_INNA_BAZA: return "Potrzebna nowsza wersja K1. Zaktualizuj K1 w Ustawieniach → Aktualizacje.";
-    case K1_SKLEP_POBIERA: return "Możesz zamknąć to okno, pobieranie trwa dalej.";
+    case K1_SKLEP_INNA_BAZA: return T("Potrzebna nowsza wersja K1. Zaktualizuj K1 w Ustawieniach → Aktualizacje.");
+    case K1_SKLEP_POBIERA: return T("Możesz zamknąć to okno, pobieranie trwa dalej.");
     case K1_SKLEP_ZAINSTALOWANA:
         if (v->zainstalowana != 0 && v->w_katalogu > v->zainstalowana) { /* 0.25.0: its update downloads by itself */
             char w[16];
             k1_wersja_tekst(v->w_katalogu, w, sizeof w);
-            snprintf(t, n, "Wersja %s pobiera się sama w tle.", w);
+            snprintf(t, n, T("Wersja %s pobiera się sama w tle."), w);
             return t;
         }
-        return "Jest też w menu Start i na pasku.";
+        return T("Jest też w menu Start i na pasku.");
     default: return "";
     }
 }
@@ -54,16 +55,16 @@ static int32_t akcja(struct k1_obraz *o, const struct k1_motyw *m, const struct 
     char t[128];
     const char *pod;
     if (s->stan == K1_SKLEP_INNA_BAZA) {
-        struct k1_przycisk p = { TX, AKCJA_Y, AKCJA_W, AKCJA_H, "Zainstaluj", K1_PRZ_GLOWNY };
+        struct k1_przycisk p = { TX, AKCJA_Y, AKCJA_W, AKCJA_H, T("Zainstaluj"), K1_PRZ_GLOWNY };
         k1_przycisk(o, m, &p, K1_CZ_MALA_MOCNA, 0, 0);
     } else if (s->stan == K1_SKLEP_POBIERA) {
         k1_zaokraglony(o, TX, AKCJA_Y + 14, 200, 8, 4, k1_kolor(m->zaznaczenie, 255));
         k1_zaokraglony(o, TX, AKCJA_Y + 14, 200.0f * (float)s->d / 100.0f, 8, 4, k1_kolor(m->akcent, 255));
-        snprintf(t, sizeof t, "Pobieram… %d %%", (int)s->d);
+        snprintf(t, sizeof t, T("Pobieram… %d %%"), (int)s->d);
         k1_tekst(o, K1_CZ_MALA_MOCNA, TX + 216, AKCJA_Y + 23, t, k1_kolor(m->tekst2, 255), 0);
         k1_el(K1_EL_ZMIENNE, "Postęp pobierania", TX, AKCJA_Y, TW, AKCJA_H, 0);
     } else if (s->stan == K1_SKLEP_USUWA) {
-        k1_tekst(o, K1_CZ_MALA_MOCNA, TX, AKCJA_Y + 23, "Usuwam…", k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_MALA_MOCNA, TX, AKCJA_Y + 23, T("Usuwam…"), k1_kolor(m->tekst2, 255), 0);
     }
     pod = pod_przyciskiem(s, &wersje[wybrana], z, t, sizeof t);
     if (!pod[0])
@@ -77,8 +78,8 @@ static int32_t fakty(struct k1_obraz *o, const struct k1_motyw *m, const struct 
                      const struct k1_strefa_opis *z, int32_t y)
 {
     char rozmiar[32], pamiec[32];
-    const char *nazwy[3] = { "Rozmiar", "Pamięć na start", "Po zamknięciu" };
-    const char *wartosci[3] = { rozmiar, pamiec, z->trwalosc == K1_STALA ? "Pamięta logowanie" : "Zapomina wszystko" };
+    const char *nazwy[3] = { T("Rozmiar"), T("Pamięć na start"), T("Po zamknięciu") };
+    const char *wartosci[3] = { rozmiar, pamiec, z->trwalosc == K1_STALA ? T("Pamięta logowanie") : T("Zapomina wszystko") };
     int32_t w = (TW - 16) / 3;
     if (s->mib > 0)
         snprintf(rozmiar, sizeof rozmiar, "%d MB", (int)s->mib);
@@ -116,23 +117,23 @@ static int32_t kolumna(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, 
     for (int i = 0; i < n; i++) {
         y += LINIA;
         znak(o, x, y - 10, tak, k1_kolor(tak ? m->akcent_tekst : m->tekst3, 255));
-        k1_tekst(o, K1_CZ_MALA, x + 20, y, slowa[i], k1_kolor(m->tekst2, 255), w - 20);
+        k1_tekst(o, K1_CZ_MALA, x + 20, y, k1_t(slowa[i]), k1_kolor(m->tekst2, 255), w - 20);
     }
     return y;
 }
 
 static void uprawnienia(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
-    static const char *nigdy[] = { "plików, których jej nie dasz", "kamery", "ekranu i innych okien" };
-    static const char *nic[] = { "niczego poza swoim oknem" };
+    static const char *nigdy[] = { TS("plików, których jej nie dasz"), TS("kamery"), TS("ekranu i innych okien") };
+    static const char *nic[] = { TS("niczego poza swoim oknem") };
     const char *zgody[8];
     int n = k1_zgody_slowa(wybrana, zgody, 7);
     int32_t kol = (TW - 24) / 2;
     if (n > 0)
-        kolumna(o, m, TX, y, kol, "Może używać", zgody, n, 1);
+        kolumna(o, m, TX, y, kol, T("Może używać"), zgody, n, 1);
     else
-        kolumna(o, m, TX, y, kol, "Może używać", nic, 1, 0);
-    kolumna(o, m, TX + kol + 24, y, kol, "Nigdy nie dostanie", nigdy, 3, 0);
+        kolumna(o, m, TX, y, kol, T("Może używać"), nic, 1, 0);
+    kolumna(o, m, TX + kol + 24, y, kol, T("Nigdy nie dostanie"), nigdy, 3, 0);
 }
 
 /* "wersja 1.0.2" beside the name (0.25.0, ADR 0094: each application has its own version) — the installed one, else the
@@ -145,7 +146,7 @@ static void wersja(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int3
     if (w == 0 || x >= TX + TW)
         return;
     k1_wersja_tekst(w, liczba, sizeof liczba);
-    snprintf(t, sizeof t, "wersja %s", liczba);
+    snprintf(t, sizeof t, T("wersja %s"), liczba);
     k1_tekst(o, K1_CZ_MALA, x, y, t, k1_kolor(m->tekst3, 255), TX + TW - x);
     k1_el(K1_EL_ZMIENNE, "Wersja aplikacji", x, y - 16, TX + TW - x, 20, 0);
 }
@@ -157,8 +158,8 @@ void karta_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     int32_t y;
     tlo_karty(o, m);
     ikona(o, wybrana, TX, KARTA_Y + 20, 60);
-    k1_tekst(o, K1_CZ_TYTUL, TX + 76, KARTA_Y + 50, z->tytul, k1_kolor(m->tekst, 255), TW - 76);
-    wersja(o, m, TX + 76 + k1_tekst_szer(K1_CZ_TYTUL, z->tytul) + 10, KARTA_Y + 50);
+    k1_tekst(o, K1_CZ_TYTUL, TX + 76, KARTA_Y + 50, k1_t(z->tytul), k1_kolor(m->tekst, 255), TW - 76);
+    wersja(o, m, TX + 76 + k1_tekst_szer(K1_CZ_TYTUL, k1_t(z->tytul)) + 10, KARTA_Y + 50);
     k1_tekst(o, K1_CZ_MALA, TX + 76, KARTA_Y + 72, z->menu, k1_kolor(m->tekst3, 255), TW - 76);
     y = akcja(o, m, s, z);
     y = fakty(o, m, s, z, y + 16);
@@ -174,10 +175,10 @@ void pusta_karta(struct k1_obraz *o, const struct k1_motyw *m)
     k1_kolo(o, (float)sx, (float)y + 36, 36, k1_kolor(m->tlo, 255));
     k1_ikona(o, K1_IK_SKLEP, (float)sx - 16, (float)y + 20, 32, k1_kolor(m->tekst3, 255));
     y += 112;
-    k1_tekst(o, K1_CZ_TYTUL, sx - k1_tekst_szer(K1_CZ_TYTUL, "Aplikacje do zainstalowania") / 2, y,
-             "Aplikacje do zainstalowania", k1_kolor(m->tekst, 255), 0);
-    y = zawiniety_srodkiem(o, TX + 24, y + 30, TW - 48, "Pojawią się tutaj, gdy K1 sprawdzi Sklep (potrzebny internet).",
+    k1_tekst(o, K1_CZ_TYTUL, sx - k1_tekst_szer(K1_CZ_TYTUL, T("Aplikacje do zainstalowania")) / 2, y,
+             T("Aplikacje do zainstalowania"), k1_kolor(m->tekst, 255), 0);
+    y = zawiniety_srodkiem(o, TX + 24, y + 30, TW - 48, T("Pojawią się tutaj, gdy K1 sprawdzi Sklep (potrzebny internet)."),
                            k1_kolor(m->tekst2, 255));
-    zawiniety_srodkiem(o, TX + 24, y + 4, TW - 48, "Każda aplikacja ma dostęp tylko do tego, co pokazuje Sklep.",
+    zawiniety_srodkiem(o, TX + 24, y + 4, TW - 48, T("Każda aplikacja ma dostęp tylko do tego, co pokazuje Sklep."),
                        k1_kolor(m->tekst3, 255));
 }

@@ -26,6 +26,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "k1_jezyk.h"
 
 #define K1_OGL_MAKS 8192u
 #define K1_OGL_NAGLOWEK 128u
@@ -48,7 +49,7 @@
 enum { K1_OGL_OPIS = 1, K1_OGL_POPRAWKI = 2 };
 
 /* What K1 says for a release of fixes (the robot's — D13, T18): one sentence in K1, never from the network. */
-#define K1_OGL_ZDANIE_POPRAWEK "Ta aktualizacja zawiera istotne poprawki dotyczące bezpieczeństwa i jakości."
+#define K1_OGL_ZDANIE_POPRAWEK TS("Ta aktualizacja zawiera istotne poprawki dotyczące bezpieczeństwa i jakości.")
 
 struct k1_ogl_opis {
     uint32_t wersja, rodzaj, dl;

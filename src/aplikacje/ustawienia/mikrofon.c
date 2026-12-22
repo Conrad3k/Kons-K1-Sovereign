@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 #include "k1_dzwiek_klient.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "ustawienia.h"
 
@@ -23,7 +24,7 @@ static int hover = -1, wcisniete = -1, najglosniej;
 
 static struct k1_przycisk przycisk(const struct k1_dzw_polaczenie *dz)
 {
-    struct k1_przycisk p = { TRESC_X, MIK_PROBA_Y, 180, 36, dz->mik_slucha ? "Zatrzymaj" : "Powiedz coś",
+    struct k1_przycisk p = { TRESC_X, MIK_PROBA_Y, 180, 36, dz->mik_slucha ? T("Zatrzymaj") : T("Powiedz coś"),
                              dz->mik_slucha ? K1_PRZ_GLOWNY : K1_PRZ_ZWYKLY };
     return p;
 }
@@ -34,13 +35,13 @@ void mikrofon_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k
     int wyc = dz->mik.wyciszony;
     char proc[16];
     k1_prostokat(o, TRESC_X, MIK_Y, PASEK_X + PASEK_W - TRESC_X, 1, k1_kolor(m->tekst, 22));
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, MIK_Y + 22, "Mikrofon", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, MIK_Y + 22, T("Mikrofon"), k1_kolor(m->tekst2, 255), 0);
     if (dz->mik.zrodlo == K1_DZW_ZRODLO_BRAK) {
-        k1_tekst(o, K1_CZ_TEKST, TRESC_X, MIK_Y + 46, "Ta karta dźwiękowa nie ma mikrofonu.", k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_TEKST, TRESC_X, MIK_Y + 46, T("Ta karta dźwiękowa nie ma mikrofonu."), k1_kolor(m->tekst2, 255), 0);
         return;
     }
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, MIK_Y + 46, k1_dzw_zrodlo_nazwa(dz->mik.zrodlo), k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, TRESC_X + 140, MIK_Y + 46, "Mikrofon słuchawek przejmuje nagrywanie sam.",
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, MIK_Y + 46, k1_t(k1_dzw_zrodlo_nazwa(dz->mik.zrodlo)), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X + 140, MIK_Y + 46, T("Mikrofon słuchawek przejmuje nagrywanie sam."),
              k1_kolor(m->tekst3, 255), 0);
     k1_zaokraglony(o, (float)TRESC_X, (float)MIK_WIERSZ_Y, 36, 36, 18,
                    k1_kolor(wyc ? m->akcent : hover == C_WYCISZ ? m->najechanie : m->pole, 255));
@@ -63,7 +64,7 @@ void mikrofon_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k
                        k1_kolor(m->akcent, 255));
     k1_el(K1_EL_ZMIENNE, "Pasek poziomu", PASEK_X, MIK_PROBA_Y + 9, PASEK_W, 18, 0);
     if (dz->mik_slucha)
-        k1_tekst(o, K1_CZ_MALA, PASEK_X, MIK_PROBA_Y + 40, wyc ? "Mikrofon jest wyciszony." : "Mów: pasek pokazuje, jak głośno.",
+        k1_tekst(o, K1_CZ_MALA, PASEK_X, MIK_PROBA_Y + 40, wyc ? T("Mikrofon jest wyciszony.") : T("Mów: pasek pokazuje, jak głośno."),
                  k1_kolor(m->tekst3, 255), 0);
 }
 

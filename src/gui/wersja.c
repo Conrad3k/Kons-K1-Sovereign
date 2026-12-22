@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_manifest.h"
 
@@ -20,11 +21,11 @@ static int hover = -1;
 /* [0] Rozumiem (the main one, at the right), [1] Pokaż w Ustawieniach. */
 static void przyciski(struct k1_przycisk p[2])
 {
-    static const char *const e[2] = { "Rozumiem", "Pokaż w Ustawieniach" };
+    static const char *const e[2] = { TS("Rozumiem"), TS("Pokaż w Ustawieniach") };
     int i;
     for (i = 0; i < 2; i++) {
-        p[i].etykieta = e[i];
-        p[i].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, e[i]) + 40;
+        p[i].etykieta = k1_t(e[i]);
+        p[i].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p[i].etykieta) + 40;
         p[i].h = 36;
         p[i].y = PRZ_Y;
         p[i].styl = i == 0 ? K1_PRZ_GLOWNY : K1_PRZ_CICHY;
@@ -42,18 +43,18 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
     k1_zaokraglony(o, (float)x, (float)y, SZER, WYS, 16, k1_kolor(m->tlo, m->panel_alfa));
     k1_obrys(o, (float)x, (float)y, SZER, WYS, 16, 1.0f, k1_kolor(m->tekst, 22));
     k1_ikona(o, K1_IK_AKTUALIZACJE, (float)x + PAD, (float)y + 20, 18, k1_kolor(m->akcent_tekst, 255));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 30, y + 34, "Nowa wersja K1 nie uruchomiła się", k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 30, y + 34, T("Nowa wersja K1 nie uruchomiła się"), k1_kolor(m->tekst, 255), 0);
     if (zla[0])
-        snprintf(t, sizeof t, "K1 %s nie wystartowała na tym komputerze.", zla);
+        snprintf(t, sizeof t, T("K1 %s nie wystartowała na tym komputerze."), zla);
     else
-        snprintf(t, sizeof t, "Nowa wersja nie wystartowała na tym komputerze.");
+        snprintf(t, sizeof t, T("Nowa wersja nie wystartowała na tym komputerze."));
     k1_tekst(o, K1_CZ_TEKST, x + PAD, y + 74, t, k1_kolor(m->tekst, 255), SZER - 2 * PAD);
     if (dziala[0])
-        snprintf(t, sizeof t, "Komputer sam wrócił do poprzedniej wersji (%s).", dziala);
+        snprintf(t, sizeof t, T("Komputer sam wrócił do poprzedniej wersji (%s)."), dziala);
     else
-        snprintf(t, sizeof t, "Komputer sam wrócił do poprzedniej wersji.");
+        snprintf(t, sizeof t, T("Komputer sam wrócił do poprzedniej wersji."));
     k1_tekst(o, K1_CZ_MALA, x + PAD, y + 98, t, k1_kolor(m->tekst2, 255), SZER - 2 * PAD);
-    k1_tekst(o, K1_CZ_MALA, x + PAD, y + 116, "Nic nie zginęło.", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, x + PAD, y + 116, T("Nic nie zginęło."), k1_kolor(m->tekst2, 255), 0);
     k1_prostokat(o, x + 16, y + PRZ_Y - 12, SZER - 32, 1, k1_kolor(m->tekst, 22));
     przyciski(p);
     for (i = 0; i < 2; i++) {

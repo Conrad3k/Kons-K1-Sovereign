@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "k1_aplikacja.h"
+#include "k1_jezyk.h"
 #include "k1_mapa.h"
 
 #define TAG "K1-INSTALACJA"
@@ -41,9 +42,9 @@ extern size_t pole_dl;
 extern int hover; /* 0..7 disk, 10 primary button, 11 secondary button, 12 the Secure Boot link, 13 the Ustawienia link,
                    * 14 the switch D1, 20.. the places of "Gdzie zainstalować K1?" (0.14.8 step 2) */
 #define SB_LINK "Secure Boot…"
-#define AKT_LINK "Otwórz Ustawienia → Aktualizacje"
+#define AKT_LINK T("Otwórz Ustawienia → Aktualizacje")
 #define KARTA_H 92
-#define USUN_PRZYCISK "Usuń wszystko i zainstaluj"
+#define USUN_PRZYCISK T("Usuń wszystko i zainstaluj")
 /* The map in a disk's card (0.14.8 step 1, D2 sketch B): the bar's top in the card (lower under the line about K1), the
  * legend in two columns below it */
 #define MAPA_Y 42
@@ -80,7 +81,7 @@ enum { CEL_CALY, CEL_OBOK, CEL_W_MIEJSCU_K1, CEL_USUN, CEL_W_PARTYCJI }; /* what
 enum { MIEJSCE_CALY, MIEJSCE_WOLNE, MIEJSCE_K1 };          /* what a disk offers */
 #define OPCJE 3
 #define OPCJA_H 76
-#define PRZELACZNIK "Uruchamiaj K1 domyślnie"
+#define PRZELACZNIK T("Uruchamiaj K1 domyślnie")
 struct opcja {
     int cel;
     const char *tytul;

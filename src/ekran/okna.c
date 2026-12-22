@@ -82,6 +82,7 @@ int panele(const struct klient *k)
     return k->rola == K1_ROLA_POWLOKA || k->rola == K1_ROLA_LOGOWANIE;
 }
 
+/* k1: napis do logu */
 const char *nazwa_roli(const struct klient *k)
 {
     const char *apl = k1_profil_program(k1_apl_profil(k->apl));
@@ -110,14 +111,14 @@ void odrzuc(int kl, const char *powod)
 }
 
 /* Who changes which settings: Ustawienia every one; the default application of a file type also Pliki and the desktop
- * ("Zawsze otwieraj tą aplikacją" in "Otwórz za pomocą", 0.8.2 step 5); the brightness also the shell (its popover on
- * the top bar, 0.23.0). */
+ * ("Zawsze otwieraj tą aplikacją" in "Otwórz za pomocą", 0.8.2 step 5); the brightness, the language and the theme also
+ * the shell (its popover on the top bar; the welcome screen, ADR 0101). */
 static int ustawia(const struct klient *k, int32_t klucz)
 {
     int otwieranie = klucz >= K1_UST_OTWIERANIE && klucz < K1_UST_OPIS;
     if (k->rola == K1_ROLA_APLIKACJA && k->apl == K1_APL_USTAWIENIA)
         return 1;
-    if (klucz == K1_UST_JASNOSC)
+    if (klucz == K1_UST_JASNOSC || klucz == K1_UST_JEZYK || klucz == K1_UST_MOTYW) /* 0.28.0: the welcome screen */
         return k->rola == K1_ROLA_POWLOKA;
     return otwieranie && (k->rola == K1_ROLA_POWLOKA || (k->rola == K1_ROLA_APLIKACJA && k->apl == K1_APL_PLIKI));
 }
@@ -277,9 +278,16 @@ static int znajdz_okno(uint32_t okno)
 
 /* The password screen: one full screen; the shell (its desktop layer and the panels) and an application
  * (two full-screen windows): two. */
+/* Setting k as it is now, to every client. */
+void rozeslij_ustawienie(int k)
+{
+    for (int i = 0; i < MAKS_KLIENTOW; i++)
+        if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
+            wyslij(i, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, k, s.ust[k], 0, 0, 0));
+}
+
 void ustawienie(int k, int32_t v)
 {
-    int i;
     if (k == K1_UST_ROZDZIELCZOSC && v != s.tryb_nr) {
         s.nowy_tryb = v; /* applied between frames (main.c), then broadcast */
         return;
@@ -291,9 +299,11 @@ void ustawienie(int k, int32_t v)
         k1_log(TAG, "tapeta %d (%.1f s)", (int)v, k1_teraz() - t0);
     }
     s.ust[k] = v;
-    for (i = 0; i < MAKS_KLIENTOW; i++)
-        if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
-            wyslij(i, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, k, v, 0, 0, 0));
+    if (k == K1_UST_JEZYK || k == K1_UST_MOTYW)
+        jezyk_zmiana(); /* 0.28.0 (ADR 0100): ekran's own words, grubenv */
+    if (k == K1_UST_JEZYK)
+        uszkodz(0, 0, s.W, s.H); /* the frames of the zones' windows, the pills */
+    rozeslij_ustawienie(k);
     ustawienia_zapisz(); /* A new version in skarbiec */
     if (k == K1_UST_ODSWIEZANIE)
         odswiezanie_przestaw();
@@ -311,9 +321,11 @@ static int opis_albo_test(int kl, const struct k1_komunikat *m, int fd)
     else if (s.kl[kl].rola == K1_ROLA_TEST) { /* no surfaces, nothing else */
         if (fd >= 0)
             close(fd);
+        /* k1: napis do logu */
         powod = "klient testowy tylko pyta o opis ekranu";
     } else if (!k1_komunikat_z_deskryptorem(m->typ, K1_KIER_DO_EKRANU) && fd >= 0) {
         close(fd);
+        /* k1: napis do logu */
         powod = "niespodziewany deskryptor";
     } else {
         return 0;

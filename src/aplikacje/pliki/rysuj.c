@@ -5,8 +5,9 @@
 #include <string.h>
 #include <time.h>
 
-#include "k1_czas.h"
+#include "k1_data.h"
 #include "k1_grafika.h"
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_opis_klient.h"
 #include "pliki.h"
@@ -64,6 +65,7 @@ static void wiersz(struct k1_obraz *o, const struct k1_motyw *m, const struct k1
         pole_nazwy(o, m, y);
     else
         k1_tekst(o, K1_CZ_TEKST, LISTA_X + 40, y + 21, w->nazwa, kolor, KOL_DATA - LISTA_X - 52);
+    /* k1: opis ekranu */
     snprintf(buf, sizeof buf, "wiersz %d", nr + 1); /* never the name (ADR 0045) */
     k1_el(K1_EL_WIERSZ, buf, LISTA_X, y, LISTA_W, WIERSZ, zazn_tu ? K1_EL_WYBRANY : 0);
     k1_el(K1_EL_ZMIENNE, "data", KOL_DATA, y, KOL_ROZM - KOL_DATA - 8, WIERSZ, 0); /* the date of today's test */
@@ -87,7 +89,7 @@ static uint32_t mieszaj(uint32_t a, uint32_t b, unsigned t) /* a·(255−t) + b�
  * of the user's "Nowy folder" under them (przycisk_pustego, drawn in main.c). */
 static void pusto(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    const char *t = tu.kosz ? "Kosz jest pusty" : "Ten folder jest pusty";
+    const char *t = tu.kosz ? T("Kosz jest pusty") : T("Ten folder jest pusty");
     const uint32_t szare[3] = { m->tekst3, mieszaj(m->tlo, m->tekst3, 170), mieszaj(m->tlo, m->tekst3, 100) };
     k1_rysuj_znak_barwy(o, LISTA_X + (float)LISTA_W / 2.0f, WIERSZE_Y + 100, PUSTY_ZNAK, szare);
     k1_tekst(o, K1_CZ_TEKST, LISTA_X + (LISTA_W - k1_tekst_szer(K1_CZ_TEKST, t)) / 2, WIERSZE_Y + 176, t,
@@ -98,9 +100,9 @@ void rysuj_liste(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int i, w = wierszy_widac();
     int gotowa = tu.pendrive ? pen_stan == PEN_GOTOWY : gotowe;
-    k1_tekst(o, K1_CZ_MALA, LISTA_X + 40, NAGL_Y, "Nazwa", k1_kolor(m->tekst3, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, KOL_DATA, NAGL_Y, tu.kosz ? "Usunięto" : "Zmieniono", k1_kolor(m->tekst3, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, KOL_ROZM + 64 - k1_tekst_szer(K1_CZ_MALA, "Rozmiar"), NAGL_Y, "Rozmiar", k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, LISTA_X + 40, NAGL_Y, T("Nazwa"), k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, KOL_DATA, NAGL_Y, tu.kosz ? T("Usunięto") : T("Zmieniono"), k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, KOL_ROZM + 64 - k1_tekst_szer(K1_CZ_MALA, T("Rozmiar")), NAGL_Y, T("Rozmiar"), k1_kolor(m->tekst3, 255), 0);
     k1_prostokat(o, LISTA_X, NAGL_Y + 6, LISTA_W, 1, k1_kolor(m->tekst, 20));
     if (gotowa && n_widok == 0)
         pusto(o, m);
@@ -187,20 +189,20 @@ static void szczegoly_wielu(struct k1_obraz *o, const struct k1_motyw *m)
         bajty += w != NULL && w->rodzaj == K1_DOK_PLIK ? w->rozmiar : 0;
     }
     k1_ikona(o, K1_IK_PLIK, SZCZEGOLY_X + 16, SCIEZKA_Y + 18, 40, k1_kolor(m->tekst2, 255));
-    snprintf(buf, sizeof buf, "Zaznaczone: %d", zazn.n);
+    snprintf(buf, sizeof buf, T("Zaznaczone: %d"), zazn.n);
     k1_tekst(o, K1_CZ_TEKST_MOCNA, SZCZEGOLY_X + 16, SCIEZKA_Y + 88, buf, k1_kolor(m->tekst, 255), SZCZEGOLY_W - 32);
     y += 24;
     if (zazn.n > folderow) {
         snprintf(t, sizeof t, "%d", zazn.n - folderow);
-        cecha(o, m, &y, "Pliki", t);
+        cecha(o, m, &y, T("Pliki"), t);
     }
     if (folderow > 0) {
         snprintf(t, sizeof t, "%d", folderow);
-        cecha(o, m, &y, "Foldery", t);
+        cecha(o, m, &y, T("Foldery"), t);
     }
     if (zazn.n > folderow) {
         k1_rozmiar_tekst(bajty, buf, sizeof buf);
-        cecha(o, m, &y, folderow > 0 ? "Rozmiar plików" : "Rozmiar razem", buf);
+        cecha(o, m, &y, folderow > 0 ? T("Rozmiar plików") : T("Rozmiar razem"), buf);
     }
 }
 
@@ -224,24 +226,24 @@ void rysuj_szczegoly(struct k1_obraz *o, const struct k1_motyw *m)
         k1_ikona(o, ikona_wpisu(w), SZCZEGOLY_X + 16, SCIEZKA_Y + 18, 40, k1_kolor(m->tekst2, 255));
         y = zawiniety(o, K1_CZ_TEKST_MOCNA, SCIEZKA_Y + 88, w->nazwa, k1_kolor(m->tekst, 255)) + 4;
     }
-    cecha(o, m, &y, "Typ", w->rodzaj == K1_DOK_FOLDER ? "Folder" : k1_typ_nazwa(w->typ));
+    cecha(o, m, &y, T("Typ"), w->rodzaj == K1_DOK_FOLDER ? T("Folder") : k1_t(k1_typ_nazwa(w->typ)));
     if (w->rodzaj == K1_DOK_PLIK) {
         k1_rozmiar_tekst(w->rozmiar, buf, sizeof buf);
-        cecha(o, m, &y, "Rozmiar", buf);
+        cecha(o, m, &y, T("Rozmiar"), buf);
     }
     if (tu.kosz) {
         int64_t zostalo = (w->kosz + (int64_t)K1_KOSZ_DNI * 86400 - (int64_t)time(NULL) + 86399) / 86400; /* days begun */
-        snprintf(buf, sizeof buf, "za %d dni", (int)(zostalo < 0 ? 0 : zostalo > K1_KOSZ_DNI ? K1_KOSZ_DNI : zostalo));
-        cecha_czasu(o, m, &y, "Usunięcie na zawsze", buf);
+        snprintf(buf, sizeof buf, T("za %d dni"), (int)(zostalo < 0 ? 0 : zostalo > K1_KOSZ_DNI ? K1_KOSZ_DNI : zostalo));
+        cecha_czasu(o, m, &y, T("Usunięcie na zawsze"), buf);
     } else {
         k1_data_tekst(w->zmieniono, buf, sizeof buf);
-        cecha_czasu(o, m, &y, "Zmieniono", w->zmieniono > 0 ? buf : "nie wiadomo");
+        cecha_czasu(o, m, &y, T("Zmieniono"), w->zmieniono > 0 ? buf : T("nie wiadomo"));
     }
     if (!tu.pendrive) { /* a stick has no reliable creation time */
         k1_data_tekst(w->utworzono, buf, sizeof buf);
-        cecha_czasu(o, m, &y, "Utworzono", buf);
+        cecha_czasu(o, m, &y, T("Utworzono"), buf);
     }
-    cecha(o, m, &y, "Pochodzenie", k1_poch_nazwa(w->pochodzenie));
+    cecha(o, m, &y, T("Pochodzenie"), k1_t(k1_poch_nazwa(w->pochodzenie)));
     if (w->typ == K1_TYP_TEKST && poczatek_id == w->id && poczatek_dl > 0)
         poczatek_tekstu(o, m, y + 8);
 }
@@ -253,11 +255,11 @@ void rysuj_stopke(struct k1_obraz *o, const struct k1_motyw *m)
     int32_t y = apl.wys - 16;
     if (pytanie != PYT_BRAK) {
         if (pytanie == PYT_USUN && zazn.n > 1)
-            snprintf(buf, sizeof buf, "Usunąć na zawsze %d %s? Tego nie da się cofnąć.", zazn.n,
-                     k1_odmiana(zazn.n, "element", "elementy", "elementów"));
+            snprintf(buf, sizeof buf, T("Usunąć na zawsze %d %s? Tego nie da się cofnąć."), zazn.n,
+                     k1_odmiana(zazn.n, TS("element"), TS("elementy"), TS("elementów")));
         else
-            snprintf(buf, sizeof buf, "%s", pytanie == PYT_USUN ? "Usunąć na zawsze? Tego nie da się cofnąć."
-                                                                 : "Opróżnić Kosz? Tego nie da się cofnąć.");
+            snprintf(buf, sizeof buf, "%s", pytanie == PYT_USUN ? T("Usunąć na zawsze? Tego nie da się cofnąć.")
+                                                                 : T("Opróżnić Kosz? Tego nie da się cofnąć."));
         k1_tekst(o, K1_CZ_TEKST_MOCNA, LISTA_X, y, buf, k1_kolor(m->akcent_tekst, 255), 0);
         return;
     }
@@ -270,20 +272,20 @@ void rysuj_stopke(struct k1_obraz *o, const struct k1_motyw *m)
         return;
     }
     if (!gotowe) {
-        k1_tekst(o, K1_CZ_MALA, LISTA_X, y, "Wczytywanie…", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, LISTA_X, y, T("Wczytywanie…"), k1_kolor(m->tekst3, 255), 0);
         return;
     }
     if (zazn.n > 1)
-        snprintf(buf, sizeof buf, "%d %s · zaznaczone %d", n_widok, k1_odmiana(n_widok, "element", "elementy", "elementów"), zazn.n);
+        snprintf(buf, sizeof buf, T("%d %s · zaznaczone %d"), n_widok, k1_odmiana(n_widok, TS("element"), TS("elementy"), TS("elementów")), zazn.n);
     else
-        snprintf(buf, sizeof buf, "%d %s", n_widok, k1_odmiana(n_widok, "element", "elementy", "elementów"));
+        snprintf(buf, sizeof buf, "%d %s", n_widok, k1_odmiana(n_widok, TS("element"), TS("elementy"), TS("elementów")));
     int32_t x = LISTA_X + k1_tekst(o, K1_CZ_MALA, LISTA_X, y, buf, k1_kolor(m->tekst3, 255), 0) + 24;
     if (malo_miejsca() && !tu.pendrive) { /* 0.8.1 step 3: Ustawienia → Informacje has the details */
         int32_t zostalo = miejsce_calosc - miejsce_zajete;
-        snprintf(buf, sizeof buf, "Mało miejsca na pliki: zostało %d MB z %d MB", (int)zostalo, (int)miejsce_calosc);
+        snprintf(buf, sizeof buf, T("Mało miejsca na pliki: zostało %d MB z %d MB"), (int)zostalo, (int)miejsce_calosc);
         if (miejsce_calosc >= 1024)
-            snprintf(buf, sizeof buf, "Mało miejsca na pliki: zostało %d MB z %d,%d GB", (int)zostalo,
-                     (int)(miejsce_calosc / 1024), (int)(miejsce_calosc % 1024 * 10 / 1024));
+            snprintf(buf, sizeof buf, T("Mało miejsca na pliki: zostało %d MB z %d%c%d GB"), (int)zostalo,
+                     (int)(miejsce_calosc / 1024), k1_znak_dziesietny(), (int)(miejsce_calosc % 1024 * 10 / 1024));
         k1_tekst(o, K1_CZ_MALA_MOCNA, x < LISTA_X + 120 ? LISTA_X + 120 : x, y, buf, k1_kolor(m->akcent_tekst, 255),
                  LISTA_X + LISTA_W - (x < LISTA_X + 120 ? LISTA_X + 120 : x));
     }

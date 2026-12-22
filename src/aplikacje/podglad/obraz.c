@@ -9,6 +9,7 @@
 
 #include "k1_dekoder.h"
 #include "k1_dekodowanie.h"
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -71,7 +72,7 @@ void obraz_tapeta(const struct k1_dok_wpis *w)
 {
     if (w == NULL || !do_dekodera(w))
         return;
-    tapeta_stan = "Przygotowuję tapetę…";
+    tapeta_stan = T("Przygotowuję tapetę…");
     k1_log(TAG, "tapeta ze zdjęcia: przygotowanie");
     zadaj(w, CEL_TAPETA);
 }
@@ -96,20 +97,20 @@ static void tapeta(const struct k1_dek_wynik *w, int fd)
     struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_TAPETA_ZDJECIE, 0, w->w, w->h, 0, 0, 0);
     if (k1_memfd_sprawdz(fd, (size_t)w->w * (size_t)w->h * 4) != 0 || /* ekran checks it again */
         k1_kanal_wyslij(apl.k.fd, &m, sizeof m, fd) != 0) {
-        tapeta_stan = "Nie udało się ustawić tapety.";
+        tapeta_stan = T("Nie udało się ustawić tapety.");
         return;
     }
-    tapeta_stan = "Tapeta ustawiona.";
+    tapeta_stan = T("Tapeta ustawiona.");
     k1_log(TAG, "tapeta ze zdjęcia: %dx%d wysłana do ekranu", w->w, w->h);
 }
 
 static void blad_tapety(int kod, int mpx)
 {
     if (kod == K1_DEK_BLAD_DUZY)
-        snprintf(tapeta_tekst, sizeof tapeta_tekst, "Zdjęcie ma %d Mpx. K1 pokazuje do %d Mpx.", mpx, K1_DEK_MAKS_MPX);
+        snprintf(tapeta_tekst, sizeof tapeta_tekst, T("Zdjęcie ma %d Mpx. K1 pokazuje do %d Mpx."), mpx, K1_DEK_MAKS_MPX);
     else
         snprintf(tapeta_tekst, sizeof tapeta_tekst, "%s",
-                 kod == K1_DEK_BLAD_PAMIEC ? "Za mało pamięci, żeby pokazać to zdjęcie." : "Tego zdjęcia nie da się odczytać.");
+                 kod == K1_DEK_BLAD_PAMIEC ? T("Za mało pamięci, żeby pokazać to zdjęcie.") : T("Tego zdjęcia nie da się odczytać."));
     tapeta_stan = tapeta_tekst;
 }
 
@@ -181,13 +182,13 @@ void obraz_start(void)
 static void tekst_bledu(char *t, size_t n)
 {
     if (jest.blad == K1_DEK_BLAD_DUZY)
-        snprintf(t, n, "Zdjęcie ma %d Mpx. K1 pokazuje do %d Mpx.", jest.mpx, K1_DEK_MAKS_MPX);
+        snprintf(t, n, T("Zdjęcie ma %d Mpx. K1 pokazuje do %d Mpx."), jest.mpx, K1_DEK_MAKS_MPX);
     else if (jest.blad == BLAD_PLIK)
-        snprintf(t, n, "Plik jest za duży. K1 pokazuje zdjęcia do %u MB.", (unsigned)(K1_DEK_MAKS_BAJTY >> 20));
+        snprintf(t, n, T("Plik jest za duży. K1 pokazuje zdjęcia do %u MB."), (unsigned)(K1_DEK_MAKS_BAJTY >> 20));
     else if (jest.blad == K1_DEK_BLAD_PAMIEC)
-        snprintf(t, n, "Za mało pamięci, żeby pokazać to zdjęcie.");
+        snprintf(t, n, T("Za mało pamięci, żeby pokazać to zdjęcie."));
     else
-        snprintf(t, n, "Tego zdjęcia nie da się odczytać.");
+        snprintf(t, n, T("Tego zdjęcia nie da się odczytać."));
 }
 
 void obraz_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_dok_wpis *w, int32_t *zw, int32_t *zh)
@@ -204,7 +205,7 @@ void obraz_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_d
     if (ten)
         tekst_bledu(t, sizeof t);
     else
-        snprintf(t, sizeof t, "Wczytywanie…");
+        snprintf(t, sizeof t, T("Wczytywanie…"));
     k1_ikona(o, K1_IK_OBRAZ, (float)sx - 24, (float)sy - 56, 48, k1_kolor(0xaba79f, 255));
     k1_tekst(o, K1_CZ_TEKST, sx - k1_tekst_szer(K1_CZ_TEKST, t) / 2, sy + 24, t, k1_kolor(0xeeebe5, 255), OBSZAR_W - 32);
     (void)m;

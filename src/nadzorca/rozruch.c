@@ -107,7 +107,7 @@ static int sprawdz_dysk(const char *efi)
     return d == K1_AB_NIC && k1_slot_nr(e.proba) >= 0;
 }
 
-/* ekran's control channel: EKRAN_OBRAZ only (sender: ekran). It may come again after a restart of ekran. */
+/* ekran's control channel (sender: ekran): EKRAN_OBRAZ — it may come again after a restart of ekran — and JEZYK. */
 void obsluz_ekran(void)
 {
     for (int i = 0; i < 4 && sterowanie >= 0; i++) {
@@ -121,6 +121,8 @@ void obsluz_ekran(void)
                 ratunek_obraz(); /* 0.13.0 step 3: the start reached the screen */
             }
             obraz = 1;
+        } else if (w == K1_ODB_JEST && k.typ == K1_KOM_JEZYK) {
+            jezyk_od_ekranu(&k); /* 0.28.0 (ADR 0100) */
         } else {
             k1_log(TAG, "odrzucono komunikat od ekranu");
         }

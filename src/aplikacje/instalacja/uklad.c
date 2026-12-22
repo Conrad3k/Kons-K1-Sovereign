@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "instalacja.h"
+#include "k1_jezyk.h"
 
 struct k1_apl apl;
 int stan = S_SZUKAM;
@@ -42,7 +43,7 @@ int karta_y(void)
     return zainstalowany() ? DYSKI_Y : -1;
 }
 
-/* Whether the field says "usuń" (any case, with or without the Polish letter). */
+/* Whether the field says "usuń" (any case, with or without the Polish letter) — in English "delete" (0.28.0). */
 int potwierdzone(void)
 {
     char t[16];
@@ -62,7 +63,7 @@ int potwierdzone(void)
         t[j++] = (char)kod;
     }
     t[j] = '\0';
-    return strcmp(t, "usun") == 0;
+    return strcmp(t, k1_jezyk() == K1_JEZYK_ANGIELSKI ? "delete" : "usun") == 0;
 }
 
 
@@ -82,37 +83,37 @@ void przyciski(struct k1_przycisk p[2])
         if (zrodlo != 1)
             break; /* nothing to install from: no button (0.6.1) */
         if (wybrany >= 0 && dyski[wybrany].k1) /* 0.10.5 step 1: the update is in Ustawienia; 0.10.10 step 1: anew */
-            e1 = "Zainstaluj od nowa";              /* also with the data in use (nadzorca: od_nowa.c) */
+            e1 = T("Zainstaluj od nowa");              /* also with the data in use (nadzorca: od_nowa.c) */
         else
-            e1 = "Zainstaluj";
+            e1 = T("Zainstaluj");
         break;
     case S_POTWIERDZ: /* 0.14.8 step 1 (D2): "Anuluj" is the main one — the wiping one is never the default */
-        e1 = "Anuluj";
-        e2 = cel == CEL_USUN            ? "Usuń K1"
-             : cel == CEL_W_MIEJSCU_K1  ? "Zainstaluj od nowa"
-             : cel == CEL_W_PARTYCJI    ? "Usuń partycję i zainstaluj"
+        e1 = T("Anuluj");
+        e2 = cel == CEL_USUN            ? T("Usuń K1")
+             : cel == CEL_W_MIEJSCU_K1  ? T("Zainstaluj od nowa")
+             : cel == CEL_W_PARTYCJI    ? T("Usuń partycję i zainstaluj")
                                         : USUN_PRZYCISK;
         break;
     case S_GDZIE:
-        e1 = "Dalej";
-        e2 = "Wróć";
+        e1 = T("Dalej");
+        e2 = T("Wróć");
         break;
     case S_OBOK: /* nothing of the others goes: no typing, "Zainstaluj" is the main one */
-        e1 = "Zainstaluj";
-        e2 = "Wróć";
+        e1 = T("Zainstaluj");
+        e2 = T("Wróć");
         break;
     case S_GOTOWE:
-        e1 = "Wyłącz komputer";
+        e1 = T("Wyłącz komputer");
         break;
     case S_SB:
         if (sbk == K1_SBK_BRAK && sb_prawdziwy && sb != K1_SB_NIEZNANY)
-            e1 = "Przygotuj klucz K1";
+            e1 = T("Przygotuj klucz K1");
         else if (sbk == K1_SBK_CZEKA) /* also when the key was prepared before an earlier start (0.8.5) */
-            e1 = "Uruchom ponownie";
-        e2 = "Wróć";
+            e1 = T("Uruchom ponownie");
+        e2 = T("Wróć");
         break;
     case S_BLAD:
-        e1 = "Wróć";
+        e1 = T("Wróć");
         break;
     default:
         break;

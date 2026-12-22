@@ -1,6 +1,7 @@
 /* K1 przybornik — the screen "Wyłączanie" (see k1_wylaczanie.h). */
 #include <math.h>
 
+#include "k1_jezyk.h"
 #include "k1_wylaczanie.h"
 
 #define KROPKA_R 5.0f
@@ -23,7 +24,7 @@ static uint32_t kolor_kropki(const struct k1_motyw *m, int k, double t)
 
 const char *k1_wylaczanie_napis(int restart)
 {
-    return restart ? "Ponowne uruchamianie" : "Wyłączanie";
+    return restart ? T("Ponowne uruchamianie") : T("Wyłączanie");
 }
 
 void k1_wylaczanie_kropki(int32_t W, int32_t H, int32_t r[4])

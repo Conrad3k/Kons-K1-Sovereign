@@ -10,6 +10,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 
@@ -83,6 +84,12 @@ static void ustaw(struct k1_klient *k, const struct k1_komunikat *m, struct k1_p
 {
     if (m->a >= 1 && m->a <= K1_UST_MAKS)
         k->ustawienia[m->a] = m->b;
+    if (m->a == K1_UST_JEZYK && m->b != k1_jezyk()) { /* 0.28.0 (ADR 0100): every text in the new language */
+        k1_jezyk_ustaw(m->b);
+        for (int i = 0; i < n; i++)
+            if (pow[i] != NULL)
+                pow[i]->brudna = 1;
+    }
     if (m->a == K1_UST_OPIS) { /* 0.10.2 step 2: draw again — the elements go with the commit */
         k1_opis_ustaw(m->b);
         for (int i = 0; i < n; i++)

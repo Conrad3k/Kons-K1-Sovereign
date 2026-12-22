@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -28,10 +29,10 @@ static const struct {
     const char *etykieta;
     int odp;
 } przyciski_rodzaju[][3] = {
-    [O_PYTANIE] = { { "Zapisz w Pobranych", K1_POB_ZAPISZ }, { "Zostaw w przeglądarce", K1_POB_ZOSTAW } },
+    [O_PYTANIE] = { { TS("Zapisz w Pobranych"), K1_POB_ZAPISZ }, { TS("Zostaw w przeglądarce"), K1_POB_ZOSTAW } },
     [O_ZA_DUZY] = { { "OK", K1_POB_ZOSTAW } },
     [O_BLAD] = { { "OK", -1 } },
-    [O_ZMIANA] = { { "Zapisz", K1_POB_ZAPISZ }, { "Zapisz jako nowy plik", K1_POB_JAKO_NOWY }, { "Nie", K1_POB_ZOSTAW } },
+    [O_ZMIANA] = { { TS("Zapisz"), K1_POB_ZAPISZ }, { TS("Zapisz jako nowy plik"), K1_POB_JAKO_NOWY }, { TS("Nie"), K1_POB_ZOSTAW } },
 };
 
 static struct plik {
@@ -46,7 +47,7 @@ static struct plik zapisywane[KOLEJKA]; /* files the user chose to save (strefa 
 static const char *nazwa_okna(int z) /* "Przeglądarka · Ogólna": the title and the session's name */
 {
     static char b[64];
-    snprintf(b, sizeof b, "%s%s%s", k1_strefa(z)->tytul, nazwa_sesji(z)[0] ? " · " : "", nazwa_sesji(z));
+    snprintf(b, sizeof b, "%s%s%s", k1_t(k1_strefa(z)->tytul), nazwa_sesji(z)[0] ? " · " : "", nazwa_sesji(z));
     return b;
 }
 
@@ -55,7 +56,7 @@ static int przyciski(struct k1_przycisk p[3])
 {
     int r = n > 0 ? kol[0].rodzaj : O_BLAD, ile = 0;
     for (int i = 0; i < 3 && przyciski_rodzaju[r][i].etykieta != NULL; i++, ile++) {
-        p[i].etykieta = przyciski_rodzaju[r][i].etykieta;
+        p[i].etykieta = k1_t(przyciski_rodzaju[r][i].etykieta);
         p[i].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p[i].etykieta) + 32;
         p[i].h = 36;
         p[i].y = PRZ_Y;
@@ -68,16 +69,16 @@ static int przyciski(struct k1_przycisk p[3])
 /* What the window says under the name: one line, or two (the second: *dalej, else NULL). */
 static const char *pytanie(const struct plik *f, const char **dalej)
 {
-    *dalej = f->rodzaj == O_PYTANIE ? NULL : "Plik zostaje w przeglądarce.";
+    *dalej = f->rodzaj == O_PYTANIE ? NULL : T("Plik zostaje w przeglądarce.");
     if (f->rodzaj == O_PYTANIE)
-        return "Zapisać go w Plikach → Pobrane?";
+        return T("Zapisać go w Plikach → Pobrane?");
     if (f->rodzaj == O_ZMIANA) {
-        *dalej = "„Zapisz”: poprzednia wersja trafi do Kosza.";
-        return "Zapisać zmiany w oryginale?";
+        *dalej = T("„Zapisz”: poprzednia wersja trafi do Kosza.");
+        return T("Zapisać zmiany w oryginale?");
     }
     if (f->rodzaj == O_ZA_DUZY)
-        return "Jest za duży dla Plików (najwyżej 4 GB).";
-    return f->wynik == K1_PS_W_MIEJSCE ? "Za mało miejsca na dysku." : "Zapis się nie udał.";
+        return T("Jest za duży dla Plików (najwyżej 4 GB).");
+    return f->wynik == K1_PS_W_MIEJSCE ? T("Za mało miejsca na dysku.") : T("Zapis się nie udał.");
 }
 
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y)
@@ -94,7 +95,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
     k1_obrys(o, (float)x, (float)y, SZER, WYS, 16, 1.0f, k1_kolor(m->tekst, 22));
     k1_kolo(o, (float)x + PAD + 5, (float)y + 29, 5, k1_kolor(k1_strefa(f->strefa)->kolor, 255));
     snprintf(t, sizeof t, "%s %s", nazwa_okna(f->strefa),
-             f->rodzaj == O_BLAD ? "· nie zapisano pliku" : f->rodzaj == O_ZMIANA ? "zmieniła plik" : "pobrała plik");
+             f->rodzaj == O_BLAD ? T("· nie zapisano pliku") : f->rodzaj == O_ZMIANA ? T("zmieniła plik") : T("pobrała plik"));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, x + PAD + 18, y + 34, t, k1_kolor(m->tekst, 255), SZER - 2 * PAD - 18);
     k1_tekst(o, K1_CZ_TEKST, x + PAD, y + 72, f->nazwa, k1_kolor(m->tekst, 255), SZER - 2 * PAD);
     k1_rozmiar_tekst(f->rozmiar, r, sizeof r);
@@ -112,6 +113,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
 
 static const char *rodzaj_logu(void)
 {
+    /* k1: napis do logu */
     static const char *const r[] = { [O_PYTANIE] = "pobranie", [O_ZA_DUZY] = "pobranie za duże", [O_BLAD] = "nie zapisano",
                                      [O_ZMIANA] = "zmiana pliku" };
     return r[kol[0].rodzaj];
@@ -165,6 +167,7 @@ static void wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
     usun_pierwszy();
 }
 
+/* k1: opis ekranu */
 static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, "Pobrany plik" };
 
 static void pokaz(void)

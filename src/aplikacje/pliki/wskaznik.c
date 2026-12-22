@@ -5,6 +5,7 @@
 
 #include <linux/input-event-codes.h>
 
+#include "k1_jezyk.h"
 #include "k1_klawiatura.h"
 #include "k1_log.h"
 #include "k1_menu.h"
@@ -67,7 +68,7 @@ void otworz(uint32_t id)
         otworz_w(a);
         return;
     }
-    blad = K1_MENU_BEZ_APLIKACJI_KROTKO ".";
+    blad = T("Żadna aplikacja K1 nie otwiera tego typu pliku.");
     k1_log(TAG, "plik bez aplikacji (typ %d): komunikat w stopce", w->typ);
 }
 

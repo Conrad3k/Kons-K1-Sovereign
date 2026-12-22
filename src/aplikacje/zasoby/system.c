@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "zasoby.h"
@@ -42,7 +43,7 @@ int32_t system_czas_pracy(void) { return czas_pracy; }
 
 static const char *rdzenie(int32_t n)
 {
-    return n == 1 ? "rdzeń" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "rdzenie" : "rdzeni";
+    return k1_odmiana(n, TS("rdzeń"), TS("rdzenie"), TS("rdzeni"));
 }
 
 void procesor_opis(char *buf, size_t n)
@@ -55,7 +56,7 @@ void pamiec_opis(char *buf, size_t n)
     char a[24], b[24];
     k1_pamiec_tekst(a, sizeof a, pam_uzyta);
     k1_pamiec_tekst(b, sizeof b, pam_calk);
-    snprintf(buf, n, "%s z %s", a, b);
+    snprintf(buf, n, T("%s z %s"), a, b);
 }
 
 void pamiec_model(char *buf, size_t n)
@@ -80,12 +81,12 @@ void bateria_opis(char *buf, size_t n)
     k1_dziesietne(w, sizeof w, ((long)bat.moc_mw + 50) / 100);
     k1_minuty(c, sizeof c, bat.minuty);
     if (!bat.obecna) {
-        snprintf(buf, n, "Brak baterii, zasilanie z sieci");
+        snprintf(buf, n, T("Brak baterii, zasilanie z sieci"));
     } else if ((laduje || bat.stan == K1_BAT_ROZLADOWANIE) && bat.moc_mw >= 0) {
         if (bat.minuty < 0)
             snprintf(buf, n, "%s · %s W", s, w);
         else
-            snprintf(buf, n, "%s · %s W · %s ok. %s", s, w, laduje ? "do pełna" : "zostało", c);
+            snprintf(buf, n, T("%s · %s W · %s ok. %s"), s, w, laduje ? T("do pełna") : T("zostało"), c);
     } else {
         snprintf(buf, n, "%s", s);
     }
@@ -112,17 +113,17 @@ static int32_t rysuj_sesje(struct k1_obraz *o, const struct k1_motyw *m, int32_t
     if (n == 0)
         return y;
     zmienna(x, y, w, 28 + n * SESJA_H + 24, "Sesje teraz"); /* which run and how much memory each uses */
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x, y + 16, przegladarka ? "Sesje przeglądarki" : "Strefy", k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x, y + 16, przegladarka ? T("Sesje przeglądarki") : T("Strefy"), k1_kolor(m->tekst, 255), 0);
     y += 28;
     for (int i = 0; i < n; i++, y += SESJA_H) {
         const struct k1_strefa_opis *z = k1_strefa(nr[i]);
         int32_t moze = strefy[nr[i]].moze > 0 ? strefy[nr[i]].moze : 1, u = strefy[nr[i]].uzywa;
         k1_kolo(o, (float)x + 5, (float)y + 8, 4, k1_kolor(z->kolor, 255));
-        k1_tekst(o, K1_CZ_MALA_MOCNA, x + 16, y + 13, strefy[nr[i]].nazwa[0] ? strefy[nr[i]].nazwa : z->tytul,
+        k1_tekst(o, K1_CZ_MALA_MOCNA, x + 16, y + 13, strefy[nr[i]].nazwa[0] ? k1_t_nazwa(strefy[nr[i]].nazwa, z->sesja) : k1_t(z->tytul),
                  k1_kolor(m->tekst, 255), w / 2);
         k1_pamiec_tekst(a, sizeof a, u);
         k1_pamiec_tekst(b, sizeof b, strefy[nr[i]].moze);
-        snprintf(buf, sizeof buf, "%s z %s", a, b);
+        snprintf(buf, sizeof buf, T("%s z %s"), a, b);
         k1_tekst(o, K1_CZ_MALA, x + w - k1_tekst_szer(K1_CZ_MALA, buf), y + 13, buf, k1_kolor(m->tekst2, 255), 0);
         k1_zaokraglony(o, (float)x, (float)y + 22, (float)w, 10, 5, k1_kolor(m->tekst, 22));
         k1_zaokraglony(o, (float)x, (float)y + 22, (float)w * (float)(u < moze ? u : moze) / (float)moze, 10, 5,
@@ -140,9 +141,9 @@ static void rysuj_uslugi(struct k1_obraz *o, const struct k1_motyw *m, int32_t y
         maks = WIERSZE_MAKS;
     if (maks < 3)
         maks = 3;
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x, y + 16, "Usługi i aplikacje", k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, x + w - 200, y + 16, "procesor", k1_kolor(m->tekst3, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, x + w - 72, y + 16, "pamięć", k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x, y + 16, T("Usługi i aplikacje"), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, x + w - 200, y + 16, T("procesor"), k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, x + w - 72, y + 16, T("pamięć"), k1_kolor(m->tekst3, 255), 0);
     y += 24;
     zmienna(x, y, w, apl.wys - y, "Usługi i aplikacje teraz"); /* which run and their numbers */
     k1_prostokat(o, x, y, w, 1, k1_kolor(m->tekst, 20));
@@ -152,11 +153,11 @@ static void rysuj_uslugi(struct k1_obraz *o, const struct k1_motyw *m, int32_t y
         if (!uslugi[p].dziala)
             continue;
         if (++wiersz == maks && dzialaja > maks) { /* the last row says how many more */
-            snprintf(buf, sizeof buf, "… i jeszcze %d", dzialaja - maks + 1);
+            snprintf(buf, sizeof buf, T("… i jeszcze %d"), dzialaja - maks + 1);
             k1_tekst(o, K1_CZ_MALA, x, y + 16, buf, k1_kolor(m->tekst3, 255), 0);
             break;
         }
-        k1_tekst(o, K1_CZ_MALA, x, y + 16, k1_profil_nazwa(p), k1_kolor(m->tekst, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x, y + 16, k1_t(k1_profil_nazwa(p)), k1_kolor(m->tekst, 255), 0);
         k1_dziesietne(a, sizeof a, uslugi[p].cpu);
         snprintf(buf, sizeof buf, "%s %%", a);
         k1_tekst(o, K1_CZ_MALA, x + w - 136 - k1_tekst_szer(K1_CZ_MALA, buf), y + 16, buf, k1_kolor(m->tekst2, 255), 0);
@@ -172,9 +173,9 @@ void rysuj_procesor(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     char a[24], buf[64];
     k1_dziesietne(a, sizeof a, probek ? cpu[PROBKI - 1] : 0);
     snprintf(buf, sizeof buf, "%s %%", a);
-    naglowek(o, m, y, "Wykorzystanie", buf);
-    snprintf(buf, sizeof buf, "%d %s, ostatnia minuta", (int)procesory, rdzenie(procesory));
-    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, "Wykorzystanie") + 10, y + 16, procesory ? buf : "",
+    naglowek(o, m, y, T("Wykorzystanie"), buf);
+    snprintf(buf, sizeof buf, T("%d %s, ostatnia minuta"), (int)procesory, rdzenie(procesory));
+    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, T("Wykorzystanie")) + 10, y + 16, procesory ? buf : "",
              k1_kolor(m->tekst3, 255), 0);
     wykres(o, m, PANEL_X, y + 26, PANEL_W, WYKRES_H, cpu, probek);
     zmienna(PANEL_X + 260, y, PANEL_W - 260, 22, "Procesor teraz"); /* 0.10.2 step 3: the numbers and charts change */
@@ -186,8 +187,8 @@ void rysuj_pamiec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
     char buf[64];
     pamiec_opis(buf, sizeof buf);
-    naglowek(o, m, y, "W użyciu", pam_calk > 0 ? buf : "");
-    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, "W użyciu") + 10, y + 16, "ostatnia minuta",
+    naglowek(o, m, y, T("W użyciu"), pam_calk > 0 ? buf : "");
+    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, T("W użyciu")) + 10, y + 16, T("ostatnia minuta"),
              k1_kolor(m->tekst3, 255), 0);
     wykres(o, m, PANEL_X, y + 26, PANEL_W, WYKRES_H, pam, probek);
     zmienna(PANEL_X + 200, y, PANEL_W - 200, 22, "Pamięć teraz");
@@ -201,7 +202,7 @@ void rysuj_baterie(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     char a[24], buf[96];
     int32_t p = bat.procent < 0 ? 0 : bat.procent > 100 ? 100 : bat.procent;
     procent_tekst(a, sizeof a, bateria_promile());
-    naglowek(o, m, y, "Naładowanie", a);
+    naglowek(o, m, y, T("Naładowanie"), a);
     zmienna(PANEL_X + 120, y, PANEL_W - 120, 22, "Bateria teraz");
     y += 30;
     k1_zaokraglony(o, (float)PANEL_X, (float)y, (float)PANEL_W, 12, 6, k1_kolor(m->tekst, 22));
@@ -209,15 +210,15 @@ void rysuj_baterie(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     zmienna(PANEL_X, y - 2, PANEL_W, 16, "Pasek baterii");
     y += 24;
     zmienna(PANEL_X, y, PANEL_W, 3 * 24, "Bateria szczegóły");
-    wiersz_opisu(o, m, y, "Stan", k1_bateria_stan(bat.stan));
+    wiersz_opisu(o, m, y, T("Stan"), k1_bateria_stan(bat.stan));
     y += 24;
     k1_dziesietne(a, sizeof a, ((long)bat.moc_mw + 50) / 100);
     snprintf(buf, sizeof buf, "%s W", a);
-    wiersz_opisu(o, m, y, "Pobór mocy", bat.moc_mw >= 0 ? buf : "nieznany");
+    wiersz_opisu(o, m, y, T("Pobór mocy"), bat.moc_mw >= 0 ? buf : T("nieznany"));
     y += 24;
     k1_minuty(a, sizeof a, bat.minuty);
-    snprintf(buf, sizeof buf, "ok. %s", a);
-    wiersz_opisu(o, m, y, bat.stan == K1_BAT_LADOWANIE ? "Do pełna" : "Zostało", bat.minuty >= 0 ? buf : "nieznane");
+    snprintf(buf, sizeof buf, T("ok. %s"), a);
+    wiersz_opisu(o, m, y, bat.stan == K1_BAT_LADOWANIE ? T("Do pełna") : T("Zostało"), bat.minuty >= 0 ? buf : T("nieznane"));
 }
 
 /* A message from nadzorca (already checked: k1_komunikat_sprawdz). */

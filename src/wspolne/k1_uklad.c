@@ -84,6 +84,8 @@ static const struct {
     { "k1_proba", "ab", offsetof(struct k1_grubenv, proba) },
     { "k1_licznik", "12", offsetof(struct k1_grubenv, licznik) }, /* 0.13.0 step 3 (ADR 0058) */
     { "k1_tryb", "r", offsetof(struct k1_grubenv, tryb) },
+    { "k1_jezyk", "pa", offsetof(struct k1_grubenv, jezyk) }, /* 0.28.0 (ADR 0100) */
+    { "k1_motyw", "jc", offsetof(struct k1_grubenv, motyw) },
 };
 #define N_ZMIENNYCH (int)(sizeof ZMIENNE / sizeof ZMIENNE[0])
 

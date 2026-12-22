@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_menu.h"
 #include "k1_uslugi.h"
@@ -39,7 +40,8 @@ static const char *nazwa_wiersza(int typ, char *buf, size_t n)
     const char *r = k1_rodzina_nazwa(k1_typ_rodzina(typ));
     size_t dl;
     if (r == NULL)
-        return k1_typ_nazwa(typ);
+        return k1_t(k1_typ_nazwa(typ));
+    r = k1_t(r);
     snprintf(buf, n, "%c%s (", r[0] >= 'a' && r[0] <= 'z' ? r[0] - 32 : r[0], r + 1);
     for (int t = 1; t <= K1_TYPY_MAKS; t++)
         if (k1_typ_rodzina(t) == k1_typ_rodzina(typ)) {
@@ -68,7 +70,7 @@ void aplikacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     int typy[K1_TYPY_MAKS], n = wiersze(typy);
     int32_t prawy = apl.szer - 24; /* the right edge of the rows */
     char nazwa[96];
-    naglowek(o, m, "Aplikacje");
+    naglowek(o, m, T("Aplikacje"));
     if (sklep_ust_zakladki()) /* 0.14.0 step 2b: "Ze Sklepu | Otwieranie plików" */
         sklep_ust_rysuj(o, m);
     if (!sklep_ust_pliki())
@@ -78,7 +80,7 @@ void aplikacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         int teraz = k1_dok_czym_otworzyc(typy[i], apl.k.ustawienia[K1_UST_OTWIERANIE + typy[i] - 1]);
         const char *etykiety[K1_APL_MAKS];
         int32_t y = wiersz_y(typy, i);
-        const char *prawa = na == 0 ? "brak aplikacji" : na == 1 ? k1_profil_nazwa(k1_apl_profil(a[0])) : "";
+        const char *prawa = na == 0 ? T("brak aplikacji") : na == 1 ? k1_t(k1_profil_nazwa(k1_apl_profil(a[0]))) : "";
         k1_prostokat(o, TRESC_X, y + (na >= 2 ? WYBOR_H : WIERSZ_H) - 1, prawy - TRESC_X, 1, k1_kolor(m->tekst, 20));
         k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + 27, nazwa_wiersza(typy[i], nazwa, sizeof nazwa), k1_kolor(m->tekst, 255),
                  prawy - TRESC_X - k1_tekst_szer(K1_CZ_TEKST, prawa) - 16);
@@ -93,7 +95,7 @@ void aplikacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         }
         k1_segment(o, m, TRESC_X, y + WYBOR_Y, SEG_W + 60, SEG_H, etykiety, na, wybrana, najechany_typ == i ? najechany_seg : -1);
     }
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, "Inną aplikację: prawy przycisk na pliku → „Otwórz za pomocą”.",
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, T("Inną aplikację: prawy przycisk na pliku → „Otwórz za pomocą”."),
              k1_kolor(m->tekst3, 255), apl.szer - TRESC_X - 24);
 }
 
@@ -152,7 +154,7 @@ void aplikacje_loguj(void)
                                d ? "; " : "", nazwa_wiersza(typy[i], nazwa, sizeof nazwa), na, TRESC_X,
                                (int)wiersz_y(typy, i) + WYBOR_Y, SEG_W + 60, SEG_H)
                     : snprintf(buf + d, sizeof buf - d, "%s%s — %s", d ? "; " : "", /* k1: napis do logu */ nazwa_wiersza(typy[i], nazwa, sizeof nazwa),
-                               na == 1 ? k1_profil_nazwa(k1_apl_profil(a[0])) : "brak");
+                               na == 1 ? k1_profil_nazwa(k1_apl_profil(a[0])) : T("brak"));
         if (w < 0 || (size_t)w >= sizeof buf - d)
             break;
         d += (size_t)w;

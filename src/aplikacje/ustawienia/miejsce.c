@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_komunikat.h"
 #include "k1_liczba.h"
@@ -38,9 +39,9 @@ static double ostatnio = -ODSWIEZ;
  * 0.10.0 step 5), Aplikacje (0.14.0 step 2a: the images of the applications from the Sklep), "System" (the rest of what
  * is taken). */
 #define X_NAZWA(n, nr, nazwa, ...) [nr] = nazwa,
-static const char *const nazwy[K1_CZESC_APLIKACJE + 2] = { K1_FOLDERY(X_NAZWA)[K1_CZESC_KOSZ] = "Kosz",
-                                                           [K1_CZESC_STREFY] = "Strefy", [K1_CZESC_APLIKACJE] = "Aplikacje",
-                                                           [K1_CZESC_APLIKACJE + 1] = "System" };
+static const char *const nazwy[K1_CZESC_APLIKACJE + 2] = { K1_FOLDERY(X_NAZWA)[K1_CZESC_KOSZ] = TS("Kosz"),
+                                                           [K1_CZESC_STREFY] = TS("Strefy"), [K1_CZESC_APLIKACJE] = TS("Aplikacje"),
+                                                           [K1_CZESC_APLIKACJE + 1] = TS("System") };
 #undef X_NAZWA
 #define SYSTEM (K1_CZESC_APLIKACJE + 1)
 #define WIERSZY (K1_CZESC_APLIKACJE + 1)
@@ -56,7 +57,7 @@ static int przycisk_jest(void)
 
 static struct k1_przycisk przycisk(void)
 {
-    return (struct k1_przycisk){ TRESC_X, apl.wys - 58, PRZYCISK_W, 32, "Użyj całego pendrive'a na dane", K1_PRZ_GLOWNY };
+    return (struct k1_przycisk){ TRESC_X, apl.wys - 58, PRZYCISK_W, 32, T("Użyj całego pendrive'a na dane"), K1_PRZ_GLOWNY };
 }
 
 /* What each row takes, in KiB; System = taken − the rest (the parts add up to "taken" exactly). */
@@ -166,9 +167,9 @@ void miejsce_wynik(const struct k1_komunikat *k)
     in.czeka = 0;
     in.blad = k->b != 0;
     if (k->b == 0)
-        snprintf(in.komunikat, sizeof in.komunikat, "Gotowe. Cały pendrive jest teraz na dane.");
+        snprintf(in.komunikat, sizeof in.komunikat, T("Gotowe. Cały pendrive jest teraz na dane."));
     else
-        snprintf(in.komunikat, sizeof in.komunikat, "Nie udało się powiększyć. Pliki zostały bez zmian.");
+        snprintf(in.komunikat, sizeof in.komunikat, T("Nie udało się powiększyć. Pliki zostały bez zmian."));
     k1_log(TAG, "powiększenie K1-DANE: %s (wynik %d)", k->b == 0 ? "gotowe" : "nieudane", (int)k->b);
 }
 
@@ -207,11 +208,11 @@ static void legenda(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, con
 {
     char b[24];
     if (n == 0)
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y, "Nie ma jeszcze żadnych plików.", k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y, T("Nie ma jeszcze żadnych plików."), k1_kolor(m->tekst2, 255), 0);
     for (int k = 0; k < n; k++) {
         int32_t x = TRESC_X + (k % 2) * KOLUMNA, yy = y + (k / 2) * WIERSZ;
         k1_zaokraglony(o, (float)x, (float)yy - 10, 10, 10, 3, k1_kolor(kolor(m, nr, n, k), 255));
-        k1_tekst(o, K1_CZ_MALA, x + 18, yy, nazwy[nr[k]], k1_kolor(m->tekst, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, x + 18, yy, k1_t(nazwy[nr[k]]), k1_kolor(m->tekst, 255), 0);
         k1_rozmiar_tekst((uint64_t)w[nr[k]] << 10, b, sizeof b);
         k1_tekst(o, K1_CZ_MALA, x + KOLUMNA - 28 - k1_tekst_szer(K1_CZ_MALA, b), yy, b, k1_kolor(m->tekst2, 255), 0);
     }
@@ -223,14 +224,15 @@ static void liczby(struct k1_obraz *o, const struct k1_motyw *m, int32_t y_gora,
     char a[24], b[24], c[24], buf[160];
     k1_rozmiar_tekst((uint64_t)(in.calosc - in.zajete) << 20, a, sizeof a);
     k1_rozmiar_tekst((uint64_t)in.calosc << 20, b, sizeof b);
-    snprintf(buf, sizeof buf, "%s%s z %s", haslo_tylko_pamiec() ? "Zostało w pamięci: " : "Wolne: ", a, b);
+    snprintf(buf, sizeof buf, "%s%s z %s", haslo_tylko_pamiec() ? T("Zostało w pamięci: ") : T("Wolne: "), a, b);
     k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, y_gora, buf, k1_kolor(m->tekst, 255), 0);
     if (podzial_znany) {
         k1_rozmiar_tekst((uint64_t)kib[K1_CZESC_ZAPAS] << 10, c, sizeof c);
-        snprintf(buf, sizeof buf, "Zapas systemu: %s, zawsze wolny, żeby dało się zapisać zmiany.", c);
+        snprintf(buf, sizeof buf, T("Zapas systemu: %s, zawsze wolny, żeby dało się zapisać zmiany."), c);
         k1_tekst(o, K1_CZ_MALA, TRESC_X, y_dol, buf, k1_kolor(m->tekst3, 255), PASEK_W);
     }
-    snprintf(buf, sizeof buf, "Pliki i foldery: %d z %d %03d", (int)in.wpisy, K1_DOK_MAKS / 1000, K1_DOK_MAKS % 1000);
+    snprintf(buf, sizeof buf, T("Pliki i foldery: %d z %d%c%03d"), (int)in.wpisy, K1_DOK_MAKS / 1000,
+             k1_znak_tysiecy(), K1_DOK_MAKS % 1000);
     k1_tekst(o, K1_CZ_MALA, TRESC_X, y_dol + 20, buf, k1_kolor(m->tekst3, 255), 0);
 }
 
@@ -239,9 +241,9 @@ void miejsce_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     int64_t w[WIERSZY + 1];
     int nr[WIERSZY], n;
     char r[24], buf[128];
-    naglowek(o, m, "Miejsce");
+    naglowek(o, m, T("Miejsce"));
     if (haslo_tylko_pamiec()) /* not seen anywhere else, and the files depend on it (the owner's D2b) */
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, "Pliki są tylko w pamięci do wyłączenia komputera.",
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, T("Pliki są tylko w pamięci do wyłączenia komputera."),
                  k1_kolor(m->tekst2, 255), apl.szer - TRESC_X - 24);
     if (!in.znane)
         return;
@@ -257,9 +259,9 @@ void miejsce_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         k1_przycisk(o, m, &p, K1_CZ_TEKST_MOCNA, najechany, !in.czeka);
         k1_rozmiar_tekst((uint64_t)in.zapas << 20, r, sizeof r);
         if (in.czeka)
-            snprintf(buf, sizeof buf, "Powiększam… Nie wyjmuj pendrive'a.");
+            snprintf(buf, sizeof buf, T("Powiększam… Nie wyjmuj pendrive'a."));
         else
-            snprintf(buf, sizeof buf, "Pendrive ma jeszcze %s nieużywanego miejsca.", r);
+            snprintf(buf, sizeof buf, T("Pendrive ma jeszcze %s nieużywanego miejsca."), r);
         k1_tekst(o, K1_CZ_MALA, TRESC_X, p.y - 10, buf, k1_kolor(m->tekst2, 255), apl.szer - TRESC_X - 24);
     } else if (in.komunikat[0] != '\0') {
         k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 32, in.komunikat, k1_kolor(in.blad ? m->akcent_tekst : m->tekst2, 255),
@@ -284,7 +286,7 @@ int miejsce_klik(int32_t x, int32_t y)
     if (!przycisk_jest() || in.czeka || k1_przycisk_pod(&p, 1, x, y) != 0)
         return 0;
     if (skarbiec_kanal() < 0 || k1_kanal_wyslij(skarbiec_kanal(), &k, sizeof k, -1) != 0) {
-        snprintf(in.komunikat, sizeof in.komunikat, "Nie udało się wysłać prośby do skarbca.");
+        snprintf(in.komunikat, sizeof in.komunikat, T("Nie udało się wysłać prośby do skarbca."));
         in.blad = 1;
         return 1;
     }

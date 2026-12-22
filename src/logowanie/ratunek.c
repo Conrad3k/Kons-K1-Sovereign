@@ -13,6 +13,7 @@
 
 #include <linux/input-event-codes.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_klient.h"
 #include "k1_log.h"
@@ -47,15 +48,15 @@ static int32_t gora(void)
 /* The visible buttons, in order; their number. */
 static int przyciski(struct k1_przycisk p[P_LICZBA], int nr[P_LICZBA])
 {
-    static const char *const e[P_LICZBA] = { "Uruchom K1 normalnie", NULL, "Zapisz raport na pendrive", "Wyłącz komputer" };
+    static const char *const e[P_LICZBA] = { TS("Uruchom K1 normalnie"), NULL, TS("Zapisz raport na pendrive"), TS("Wyłącz komputer") };
     char w[16];
     int i, n = 0;
     k1_wersja_tekst(stan.typ == K1_KOM_OCHRONA ? (uint32_t)stan.c : 0, w, sizeof w);
-    snprintf(poprzednia, sizeof poprzednia, "Uruchom poprzednią wersję (%s)", w);
+    snprintf(poprzednia, sizeof poprzednia, T("Uruchom poprzednią wersję (%s)"), w);
     for (i = 0; i < P_LICZBA; i++) {
         if (!widoczny(i))
             continue;
-        p[n].etykieta = i == P_POPRZEDNIA ? poprzednia : e[i];
+        p[n].etykieta = i == P_POPRZEDNIA ? poprzednia : k1_t(e[i]);
         p[n].x = k.szer_ekranu / 2 - SZER / 2;
         p[n].y = gora() + n * (PRZ_H + ODSTEP);
         p[n].w = SZER;
@@ -69,7 +70,7 @@ static int przyciski(struct k1_przycisk p[P_LICZBA], int nr[P_LICZBA])
 static const char *o_raporcie(char *b, size_t n)
 {
     const char *t = stan.typ == K1_KOM_OCHRONA ? k1_raport_opis(stan.d, stan.e, b, n) : "";
-    return t ? t : "Raport pomoże znaleźć przyczynę: zabierz go do innego komputera.";
+    return t ? t : T("Raport pomoże znaleźć przyczynę: zabierz go do innego komputera.");
 }
 
 static void rysuj(void)
@@ -85,12 +86,12 @@ static void rysuj(void)
     k1_wyczysc(o, k1_kolor(K1_NOC, 255));
     k1_rysuj_znak(o, 40, 38, 22);
     k1_tekst(o, K1_CZ_MALA_MOCNA, 60, 43, "Kons K1", k1_kolor(K1_KREM, 230), 0);
-    k1_tekst(o, K1_CZ_TYTUL, x, y0 - 118, "Tryb ratunkowy", k1_kolor(K1_KREM, 255), 0);
+    k1_tekst(o, K1_CZ_TYTUL, x, y0 - 118, T("Tryb ratunkowy"), k1_kolor(K1_KREM, 255), 0);
     k1_wersja_tekst(stan.typ == K1_KOM_OCHRONA ? (uint32_t)stan.b : 0, w, sizeof w);
-    snprintf(t, sizeof t, "K1 %s%s uruchomił się bez pulpitu, żeby pomóc Ci go naprawić.", stan.b > 0 ? w : K1_WERSJA,
+    snprintf(t, sizeof t, T("K1 %s%s uruchomił się bez pulpitu, żeby pomóc Ci go naprawić."), stan.b > 0 ? w : K1_WERSJA,
              K1_WERSJA_BETA_DOP);
     k1_tekst(o, K1_CZ_TEKST, x, y0 - 78, t, k1_kolor(K1_KREM, 230), SZER);
-    k1_tekst(o, K1_CZ_MALA, x, y0 - 50, "Twoje dane są bezpieczne: ten tryb ich nie otwiera.", k1_kolor(K1_KREM, 170), SZER);
+    k1_tekst(o, K1_CZ_MALA, x, y0 - 50, T("Twoje dane są bezpieczne: ten tryb ich nie otwiera."), k1_kolor(K1_KREM, 170), SZER);
     n = przyciski(p, nr);
     for (i = 0; i < n; i++) {
         k1_przycisk(o, m, &p[i], K1_CZ_TEKST_MOCNA, hover == i || wybrany == nr[i], 1);
@@ -100,7 +101,7 @@ static void rysuj(void)
     }
     k1_tekst(o, K1_CZ_MALA, x, y0 + n * (PRZ_H + ODSTEP) + 16, o_raporcie(t, sizeof t),
              k1_kolor(stan.d == K1_RAP_BLAD || stan.d == K1_RAP_BRAK_PENDRIVE ? K1_TERAKOTA : K1_KREM, 200), SZER);
-    k1_tekst(o, K1_CZ_MALA, x, k.wys_ekranu - 40, "Strzałki wybierają, Enter zatwierdza.", k1_kolor(K1_KREM, 120), SZER);
+    k1_tekst(o, K1_CZ_MALA, x, k.wys_ekranu - 40, T("Strzałki wybierają, Enter zatwierdza."), k1_kolor(K1_KREM, 120), SZER);
     k1_pow_zatwierdz(&k, &ekr);
 }
 
@@ -121,7 +122,7 @@ static void loguj(void)
 static void nacisnij(int i)
 {
     struct k1_komunikat w = k1_komunikat_nowy(K1_KOM_OCHRONA, 0, 0, 0, 0, 0, 0);
-    static const char *const nazwy[P_LICZBA] = { "uruchom normalnie", "poprzednia wersja", "zapisz raport", "wyłącz" };
+    static const char *const nazwy[P_LICZBA] = { "uruchom normalnie", "poprzednia wersja", "zapisz raport", "wyłącz" }; /* k1: napis do logu */
     if (i < 0 || i >= P_LICZBA || !widoczny(i))
         return;
     k1_log(TAG, "ekran ratunkowy: %s", nazwy[i]);

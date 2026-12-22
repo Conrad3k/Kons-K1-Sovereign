@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_opis_klient.h"
 #include "k1_wycinek.h"
 #include "instalacja.h"
@@ -18,15 +19,15 @@ static const struct {
     uint32_t kolor;
     int skad;
 } grupy[GRUP] = {
-    [G_WINDOWS] = { "Windows", "Windows", "system Windows, programy i wszystkie pliki na nim", 0x6f8fb3, K_STALY },
-    [G_ODZYSK] = { "Odzyskiwanie Windows", "Odzyskiwanie Windows", NULL, 0xa9b8c8, K_STALY },
-    [G_DANE] = { "partycja z danymi", "partycje z danymi", "wszystkie pliki na niej", 0xc9a27e, K_STALY },
-    [G_LINUX] = { "Linux", "Linux", "system Linux i wszystkie pliki na nim", 0x8a9a7b, K_STALY },
-    [G_MACOS] = { "macOS", "macOS", "system macOS i wszystkie pliki na nim", 0xa67f8e, K_STALY },
-    [G_NIEZNANA] = { "nieznana partycja", "nieznane partycje", "to, co jest na niej", 0x9c9790, K_STALY },
-    [G_K1] = { "Kons K1", "Kons K1", "Twoje pliki, hasło i sesje przeglądarki", 0, K_AKCENT },
-    [G_START] = { "partycja startowa", "partycje startowe", NULL, 0, K_TEKST3 },
-    [G_WOLNE] = { "wolne miejsce", "wolne miejsce", NULL, 0, K_OBRYS },
+    [G_WINDOWS] = { "Windows", "Windows", TS("system Windows, programy i wszystkie pliki na nim"), 0x6f8fb3, K_STALY },
+    [G_ODZYSK] = { TS("Odzyskiwanie Windows"), TS("Odzyskiwanie Windows"), NULL, 0xa9b8c8, K_STALY },
+    [G_DANE] = { TS("partycja z danymi"), TS("partycje z danymi"), TS("wszystkie pliki na niej"), 0xc9a27e, K_STALY },
+    [G_LINUX] = { "Linux", "Linux", TS("system Linux i wszystkie pliki na nim"), 0x8a9a7b, K_STALY },
+    [G_MACOS] = { "macOS", "macOS", TS("system macOS i wszystkie pliki na nim"), 0xa67f8e, K_STALY },
+    [G_NIEZNANA] = { TS("nieznana partycja"), TS("nieznane partycje"), TS("to, co jest na niej"), 0x9c9790, K_STALY },
+    [G_K1] = { "Kons K1", "Kons K1", TS("Twoje pliki, hasło i sesje przeglądarki"), 0, K_AKCENT },
+    [G_START] = { TS("partycja startowa"), TS("partycje startowe"), NULL, 0, K_TEKST3 },
+    [G_WOLNE] = { TS("wolne miejsce"), TS("wolne miejsce"), NULL, 0, K_OBRYS },
 };
 
 static const uint8_t grupa_rodzaju[K1_CZ_RODZAJ_MAKS + 1] = {
@@ -51,13 +52,13 @@ void mapa_rozmiar(int64_t mib, char *b, size_t n)
     if (gb < 1)
         snprintf(b, n, "%d MB", (int)(gb * 1000 + 0.5));
     else if (gb < 10)
-        snprintf(b, n, "%d,%d GB", (int)(gb * 10 + 0.5) / 10, (int)(gb * 10 + 0.5) % 10);
+        snprintf(b, n, "%d%c%d GB", (int)(gb * 10 + 0.5) / 10, k1_znak_dziesietny(), (int)(gb * 10 + 0.5) % 10);
     else if (gb < 999.5)
         snprintf(b, n, "%d GB", (int)(gb + 0.5));
     else if ((int)(gb / 100 + 0.5) % 10 == 0)
         snprintf(b, n, "%d TB", (int)(gb / 100 + 0.5) / 10);
     else
-        snprintf(b, n, "%d,%d TB", (int)(gb / 100 + 0.5) / 10, (int)(gb / 100 + 0.5) % 10);
+        snprintf(b, n, "%d%c%d TB", (int)(gb / 100 + 0.5) / 10, k1_znak_dziesietny(), (int)(gb / 100 + 0.5) % 10);
 }
 
 int mapa_legenda(int i, struct pozycja *p)
@@ -78,7 +79,7 @@ int mapa_legenda(int i, struct pozycja *p)
         if (t[g].ile == 0)
             continue;
         t[g].grupa = g;
-        t[g].nazwa = t[g].ile > 1 ? grupy[g].nazwy : grupy[g].nazwa;
+        t[g].nazwa = k1_t(t[g].ile > 1 ? grupy[g].nazwy : grupy[g].nazwa);
         if (p != NULL)
             p[n] = t[g];
         n++;
@@ -159,6 +160,7 @@ void mapa_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int i, int32_t y)
         mapa_rozmiar(p[k].mib, r, sizeof r);
         snprintf(b, sizeof b, "%s %s%s", p[k].nazwa, r, p[k].bitlocker ? " · BitLocker" : "");
         k1_tekst(o, K1_CZ_MALA, lx + 18, ly, b, k1_kolor(m->tekst2, 255), LEGENDA_KOLUMNA - 24);
+        /* k1: opis ekranu */
         snprintf(b, sizeof b, "dysk %d, część %d", i + 1, k + 1); /* the description of the screen: never a disk's name */
         k1_el(K1_EL_WIERSZ, b, lx, ly - 14, LEGENDA_KOLUMNA - 6, 18, 0);
     }
@@ -180,12 +182,12 @@ int32_t mapa_co_zniknie(struct k1_obraz *o, const struct k1_motyw *m, int i, int
         znak(o, m, p[k].grupa, LEWO, (float)y - 11, 12);
         mapa_rozmiar(p[k].mib, r, sizeof r);
         if (p[k].ile > 1)
-            snprintf(b, sizeof b, "%d %s (%s%s)", p[k].ile, p[k].nazwa, r, p[k].bitlocker ? ", zaszyfrowane BitLockerem" : "");
+            snprintf(b, sizeof b, "%d %s (%s%s)", p[k].ile, p[k].nazwa, r, p[k].bitlocker ? T(", zaszyfrowane BitLockerem") : "");
         else
-            snprintf(b, sizeof b, "%s (%s%s)", p[k].nazwa, r, p[k].bitlocker ? ", zaszyfrowany BitLockerem" : "");
+            snprintf(b, sizeof b, "%s (%s%s)", p[k].nazwa, r, p[k].bitlocker ? T(", zaszyfrowany BitLockerem") : "");
         k1_tekst(o, K1_CZ_TEKST_MOCNA, LEWO + 22, y, b, k1_kolor(m->tekst, 255), apl.szer - 2 * LEWO - 22);
         if (opis != NULL)
-            k1_tekst(o, K1_CZ_MALA, LEWO + 22, y + 19, opis, k1_kolor(m->tekst2, 255), apl.szer - 2 * LEWO - 22);
+            k1_tekst(o, K1_CZ_MALA, LEWO + 22, y + 19, k1_t(opis), k1_kolor(m->tekst2, 255), apl.szer - 2 * LEWO - 22);
         y += opis != NULL ? 44 : 26;
     }
     return y;

@@ -1,6 +1,8 @@
 /* K1 przybornik — numbers for people (see k1_liczba.h). */
 #include "k1_liczba.h"
 
+#include "k1_jezyk.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,14 +11,14 @@
 void k1_dziesietne(char *buf, size_t n, long dziesiate)
 {
     long a = dziesiate < 0 ? -dziesiate : dziesiate;
-    snprintf(buf, n, "%s%ld,%ld", dziesiate < 0 ? "-" : "", a / 10, a % 10);
+    snprintf(buf, n, "%s%ld%c%ld", dziesiate < 0 ? "-" : "", a / 10, k1_znak_dziesietny(), a % 10);
 }
 
 const char *k1_bateria_stan(int stan)
 {
-    static const char *const t[] = { "Stan nieznany", "Na baterii", "Ładowanie", "Naładowana",
-                                     "Zasilacz podłączony, nie ładuje" };
-    return stan > 0 && stan < (int)(sizeof t / sizeof t[0]) ? t[stan] : t[0];
+    static const char *const t[] = { TS("Stan nieznany"), TS("Na baterii"), TS("Ładowanie"), TS("Naładowana"),
+                                     TS("Zasilacz podłączony, nie ładuje") };
+    return stan > 0 && stan < (int)(sizeof t / sizeof t[0]) ? k1_t(t[stan]) : k1_t(t[0]);
 }
 
 void k1_minuty(char *buf, size_t n, long minuty)
@@ -27,16 +29,16 @@ void k1_minuty(char *buf, size_t n, long minuty)
         snprintf(buf, n, "%ld min", minuty);
 }
 
-/* Inserts a space every three digits of the integer part of `s` (digits, optional '-' and ','). */
+/* Inserts a space every three digits of the integer part of `s` (digits, optional '-', the decimal sign). */
 static void grupy(char *s, size_t n)
 {
     char wynik[64];
-    size_t start = s[0] == '-', koniec = strcspn(s, ",e"), w = 0, i;
+    size_t start = s[0] == '-', koniec = strcspn(s, ",.e"), w = 0, i;
     for (i = 0; i < start; i++)
         wynik[w++] = s[i];
     for (i = start; i < koniec && w + 2 < sizeof wynik; i++) {
         if (i > start && (koniec - i) % 3 == 0)
-            wynik[w++] = ' ';
+            wynik[w++] = k1_znak_tysiecy();
         wynik[w++] = s[i];
     }
     snprintf(wynik + w, sizeof wynik - w, "%s", s + koniec);
@@ -73,7 +75,7 @@ int k1_liczba(double v, int cyfr, int grupuj, char *buf, size_t n)
                 *p = '\0';
         }
         if ((p = strchr(t, '.')) != NULL)
-            *p = ',';
+            *p = k1_znak_dziesietny();
         snprintf(buf, n, "%se%d", t, wykl);
         return 0;
     }
@@ -84,7 +86,7 @@ int k1_liczba(double v, int cyfr, int grupuj, char *buf, size_t n)
         if (*p == '.')
             *p = '\0';
         if ((p = strchr(t, '.')) != NULL)
-            *p = ',';
+            *p = k1_znak_dziesietny();
     }
     if (strcmp(t, "-0") == 0)
         snprintf(t, sizeof t, "0");
@@ -92,14 +94,6 @@ int k1_liczba(double v, int cyfr, int grupuj, char *buf, size_t n)
         grupy(t, sizeof t);
     snprintf(buf, n, "%s", t);
     return 0;
-}
-
-const char *k1_odmiana(long n, const char *jeden, const char *kilka, const char *wiele)
-{
-    long d = n < 0 ? -n : n;
-    if (d == 1)
-        return jeden;
-    return d % 10 >= 2 && d % 10 <= 4 && (d % 100 < 12 || d % 100 > 14) ? kilka : wiele;
 }
 
 void k1_pamiec_tekst(char *buf, size_t n, int32_t mib)
@@ -120,7 +114,7 @@ void k1_rozmiar_tekst(uint64_t b, char *buf, size_t n)
     else if (b < 1024 * 1024)
         snprintf(buf, n, "%u KB", (unsigned)((b + 1023) / 1024));
     else if (b < 1024ull * 1024 * 1024)
-        snprintf(buf, n, "%u,%u MB", (unsigned)(b >> 20), (unsigned)((b & 0xfffffu) * 10 >> 20));
+        snprintf(buf, n, "%u%c%u MB", (unsigned)(b >> 20), k1_znak_dziesietny(), (unsigned)((b & 0xfffffu) * 10 >> 20));
     else /* files of up to 4 GB since 0.8.1 */
-        snprintf(buf, n, "%u,%u GB", (unsigned)(b >> 30), (unsigned)((b & 0x3fffffffu) * 10 >> 30));
+        snprintf(buf, n, "%u%c%u GB", (unsigned)(b >> 30), k1_znak_dziesietny(), (unsigned)((b & 0x3fffffffu) * 10 >> 30));
 }

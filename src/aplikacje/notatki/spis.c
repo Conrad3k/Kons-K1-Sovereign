@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
 #include "notatki.h"
@@ -139,7 +140,7 @@ void nowa(void)
     }
     n = dodaj_notatke();
     if (n == NULL) {
-        komunikat = "Najwięcej 256 notatek. Usuń którąś, żeby dodać nową";
+        komunikat = T("Najwięcej 256 notatek. Usuń którąś, żeby dodać nową");
         k1_apl_odswiez(&apl);
         return;
     }

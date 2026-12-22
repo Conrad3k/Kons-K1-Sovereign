@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "k1_energia.h"
+#include "k1_jezyk.h"
 #include "modele.h"
 
 /* vendor, device, the name shown */
@@ -38,10 +39,10 @@
     X(0x14c3, 0x0616, "MediaTek MT7922")                                                                              \
     X(0x14c3, 0x7922, "MediaTek MT7922")                                                                              \
     X(0x14c3, 0x7961, "MediaTek MT7921")                                                                              \
-    X(0x10ec, 0x8136, "Realtek RTL810xE Fast Ethernet")                                                               \
+    X(0x10ec, 0x8136, "Realtek RTL810xE Fast Ethernet")                                                                  \
     X(0x10ec, 0x8168, "Realtek RTL8111 Gigabit Ethernet")                                                             \
-    X(0x10ec, 0xb822, "Realtek RTL8822BE")                                                                            \
-    X(0x10ec, 0xc821, "Realtek RTL8821CE")                                                                            \
+    X(0x10ec, 0xb822, "Realtek RTL8822BE")                                                                               \
+    X(0x10ec, 0xc821, "Realtek RTL8821CE")                                                                               \
     X(0x1af4, 0x1000, "Virtio Network")                                                                               \
     X(0x1af4, 0x1041, "Virtio Network")
 
@@ -125,10 +126,10 @@ int model_urzadzenia(char *buf, size_t n, uint16_t producent, uint16_t urzadzeni
         }
     for (i = 0; !usb && i < sizeof producenci / sizeof producenci[0]; i++)
         if (producenci[i].producent == producent) {
-            snprintf(buf, n, "%s, urządzenie %04x", producenci[i].nazwa, urzadzenie);
+            snprintf(buf, n, T("%s, urządzenie %04x"), producenci[i].nazwa, urzadzenie);
             return 1;
         }
-    snprintf(buf, n, "%s %04x:%04x", usb ? "Karta USB" : "Urządzenie", producent, urzadzenie);
+    snprintf(buf, n, "%s %04x:%04x", usb ? T("Karta USB") : T("Urządzenie"), producent, urzadzenie);
     return 1;
 }
 
@@ -169,17 +170,17 @@ void model_oczysc(char *s)
 const char *karta_opis_stanu(int stan, int powod)
 {
     static const char *const dziala[K1_KARTA_POW_MAKS + 1] = {
-        [K1_KARTA_POW_EKRAN] = "Działa: pokazuje ekran",
-        [K1_KARTA_POW_SESJE] = "Działa: rysuje sesje",
-        [K1_KARTA_POW_USTAWIENIE] = "Nie śpi: ma być zawsze gotowa",
+        [K1_KARTA_POW_EKRAN] = TS("Działa: pokazuje ekran"),
+        [K1_KARTA_POW_SESJE] = TS("Działa: rysuje sesje"),
+        [K1_KARTA_POW_USTAWIENIE] = TS("Nie śpi: ma być zawsze gotowa"),
     };
     if (stan == K1_KARTA_STAN_D3COLD)
-        return "Śpi i nie bierze prądu";
+        return T("Śpi i nie bierze prądu");
     if (stan == K1_KARTA_STAN_D3HOT)
-        return "Śpi";
+        return T("Śpi");
     if (stan == K1_KARTA_STAN_BEZ_STEROWNIKA)
-        return "Bez sterownika: K1 jej nie używa";
+        return T("Bez sterownika: K1 jej nie używa");
     if (stan == K1_KARTA_STAN_AKTYWNA)
-        return powod >= 0 && powod <= K1_KARTA_POW_MAKS && dziala[powod] ? dziala[powod] : "Nie śpi, choć K1 jej teraz nie używa";
-    return "Stan nieznany";
+        return powod >= 0 && powod <= K1_KARTA_POW_MAKS && dziala[powod] ? k1_t(dziala[powod]) : T("Nie śpi, choć K1 jej teraz nie używa");
+    return T("Stan nieznany");
 }

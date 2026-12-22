@@ -151,12 +151,13 @@ int zeruj(uint64_t off, uint64_t n)
 }
 
 /* The stick's K1-EFI to byte `cel_off` of the target: everything but slot B (an empty place there; not checked by
- * any manifest), read back and compared; grubenv new (slot A); slot B's manifests zeroed (no old system is named
- * there); the boot files on the target checked against their manifest. Progress od..do_ %. */
+ * any manifest), read back and compared; grubenv new (slot A, 0.28.0: the language and the theme of the stick's — the
+ * installed K1 starts in them); slot B's manifests zeroed (no old system is named there); the boot files on the target
+ * checked against their manifest. Progress od..do_ %. */
 int zapisz_efi(const struct k1_uklad *zr, uint64_t cel_off, int od, int do_)
 {
     static uint8_t env[K1_GRUBENV_BAJTY], zera[2 * K1_MANIFEST_BAJTY];
-    struct k1_grubenv g = { .slot = 'a' };
+    struct k1_grubenv g = { .slot = 'a' }, stick;
     uint64_t b = zr->slot_off[1], za_b = b + zr->slot_bajty;
     int p = od + (int)((uint64_t)(do_ - 2 - od) * b / (zr->fat_bajty - zr->slot_bajty)), r;
     r = kopiuj(0, b, cel_off, od, od + (p - od) * 2 / 3, p);
@@ -164,6 +165,10 @@ int zapisz_efi(const struct k1_uklad *zr, uint64_t cel_off, int od, int do_)
         r = kopiuj(za_b, zr->fat_bajty - za_b, cel_off + za_b, p, p + (do_ - 2 - p) * 2 / 3, do_ - 2);
     if (r != 0)
         return r;
+    if (k1_czytaj_calosc(FD_ZRODLO, env, sizeof env, zr->grubenv_off) == 0 && k1_grubenv_czytaj(env, &stick) == 0) {
+        g.jezyk = stick.jezyk;
+        g.motyw = stick.motyw;
+    }
     k1_grubenv_zbuduj(&g, env);
     if (pisz_cel(env, sizeof env, cel_off + zr->grubenv_off) != 0 ||
         pisz_cel(zera, sizeof zera, cel_off + b + k1_slot_man_off(zr->slot_bajty)) != 0 || fdatasync(FD_CEL) != 0) {

@@ -23,6 +23,7 @@
 #include <linux/input-event-codes.h>
 
 #include "k1_czas.h"
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_klatka.h"
 #include "k1_klawiatura.h"
@@ -102,11 +103,12 @@ static void rysuj(void)
     k1_czas_warszawa((int64_t)t.tv_sec, &d);
     snprintf(buf, sizeof buf, "%d:%02d", d.godzina, d.minuta);
     k1_tekst(o, K1_CZ_ZEGAR, 64, H / 2 - 20, buf, k1_kolor(K1_KREM, 255), 0);
-    snprintf(buf, sizeof buf, "%s, %d %s", k1_dzien_tygodnia(d.dzien_tygodnia), d.dzien, k1_miesiac_dopelniacz(d.miesiac));
+    snprintf(buf, sizeof buf, "%s, %d %s", k1_t(k1_dzien_tygodnia(d.dzien_tygodnia)), d.dzien,
+             k1_t(k1_miesiac_dopelniacz(d.miesiac)));
     k1_tekst(o, K1_CZ_TYTUL, 68, H / 2 + 22, buf, k1_kolor(K1_KREM, 230), 0);
 
     /* the password field: a translucent pill, one dot per character */
-    srodek(o, K1_CZ_MALA_MOCNA, cx, py - 14, "Hasło", k1_kolor(K1_KREM, 210));
+    srodek(o, K1_CZ_MALA_MOCNA, cx, py - 14, T("Hasło"), k1_kolor(K1_KREM, 210));
     k1_zaokraglony(o, (float)px, (float)py, POLE_W, POLE_H, 24, k1_kolor(K1_KREM, 46));
     k1_obrys(o, (float)px, (float)py, POLE_W, POLE_H, 24, 1.25f, k1_kolor(pokaz_blad ? K1_TERAKOTA : K1_KREM, pokaz_blad ? 255 : 120));
     znaki = k1_utf8_znaki(haslo, dl);
@@ -121,7 +123,7 @@ static void rysuj(void)
     if (komunikat[0])
         srodek(o, K1_CZ_MALA_MOCNA, cx, py + 78, komunikat, k1_kolor(pokaz_blad ? K1_TERAKOTA : K1_KREM, 230));
     else
-        srodek(o, K1_CZ_MALA, cx, py + 78, "Enter: odblokuj   ·   zapomniane hasło = nowe konto", k1_kolor(K1_KREM, 160));
+        srodek(o, K1_CZ_MALA, cx, py + 78, T("Enter: odblokuj   ·   zapomniane hasło = nowe konto"), k1_kolor(K1_KREM, 160));
 
     /* battery and power off */
     if (bat.obecna && bat.procent >= 0) {
@@ -142,12 +144,12 @@ static void wyslij_haslo(void)
     fd = k1_memfd_z_danymi("k1-haslo", haslo, dl);
     wyczysc_haslo();
     if (fd < 0 || k1_kanal_wyslij(skarb, &m, sizeof m, fd) != 0) {
-        snprintf(komunikat, sizeof komunikat, "Nie udało się wysłać hasła");
+        snprintf(komunikat, sizeof komunikat, T("Nie udało się wysłać hasła"));
         pokaz_blad = 1;
     } else {
         czeka = 1;
         pokaz_blad = 0;
-        snprintf(komunikat, sizeof komunikat, "Sprawdzam…");
+        snprintf(komunikat, sizeof komunikat, T("Sprawdzam…"));
         k1_log(TAG, "próba odblokowania");
     }
     if (fd >= 0)
@@ -216,7 +218,7 @@ static void odbierz_wynik(void)
         if (r < 0) {
             close(skarb);
             skarb = -1;
-            snprintf(komunikat, sizeof komunikat, "Usługa danych niedostępna");
+            snprintf(komunikat, sizeof komunikat, T("Usługa danych niedostępna"));
             pokaz_blad = 1;
             break;
         }
@@ -224,21 +226,21 @@ static void odbierz_wynik(void)
         if (w.b == 0) {
             odblokowano = 1;
             pokaz_blad = 0;
-            snprintf(komunikat, sizeof komunikat, "Odblokowano. Uruchamiam pulpit…");
+            snprintf(komunikat, sizeof komunikat, T("Odblokowano. Uruchamiam pulpit…"));
             k1_log(TAG, "odblokowano");
         } else if (w.b == K1_SKARB_USZKODZONY) {
             /* the vault goes on in memory: nadzorca starts the desktop and closes this screen */
             odblokowano = 1;
             pokaz_blad = 1;
-            snprintf(komunikat, sizeof komunikat, "Dane na dysku są uszkodzone. Uruchamiam bez nich…");
+            snprintf(komunikat, sizeof komunikat, T("Dane na dysku są uszkodzone. Uruchamiam bez nich…"));
             k1_log(TAG, "dane uszkodzone — start bez nich");
         } else if (w.b == K1_SKARB_ZLE_HASLO) {
             pokaz_blad = 1;
-            snprintf(komunikat, sizeof komunikat, "Złe hasło");
+            snprintf(komunikat, sizeof komunikat, T("Złe hasło"));
             k1_log(TAG, "złe hasło");
         } else {
             pokaz_blad = 1;
-            snprintf(komunikat, sizeof komunikat, "Nie udało się odblokować. Spróbuj jeszcze raz");
+            snprintf(komunikat, sizeof komunikat, T("Nie udało się odblokować. Spróbuj jeszcze raz"));
             k1_log(TAG, "odblokowanie nieudane: %d", (int)w.b);
         }
     }

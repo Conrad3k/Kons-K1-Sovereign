@@ -51,6 +51,7 @@ static void szukaj(void)
         if (e.env.tryb == 'r')
             tryb_ratunkowy = 1;
         if (n_nosnikow == 1) {
+            jezyk_z_env(&e.env); /* 0.28.0 (ADR 0100) */
             ta_wersja = (int)e.slot[nr].wersja;
             inna_wersja = (int)e.slot[1 - nr].wersja;
             inne_miejsce = inna_wersja != 0 ? "ab"[1 - nr] : 0;
@@ -84,7 +85,7 @@ void ratunek_sprawdz(void)
 }
 
 /* grubenv of every medium K1 started from: `zmien` on it (1: written). */
-static int zapisz_env(void (*zmien)(struct k1_grubenv *e))
+int nosniki_zapisz_env(void (*zmien)(struct k1_grubenv *e))
 {
     int i, ok = 0;
     for (i = 0; i < n_nosnikow; i++) {
@@ -99,7 +100,7 @@ static int zapisz_env(void (*zmien)(struct k1_grubenv *e))
             if (k1efi_zapisz_env(fd, &p, &e) == 0)
                 ok = 1;
             else
-                k1_log(TAG, "tryb ratunkowy: zapis grubenv nieudany (%s): %s", nosniki[i], strerror(errno));
+                k1_log(TAG, "zapis grubenv nieudany (%s): %s", nosniki[i], strerror(errno));
         }
         close(fd);
     }
@@ -123,7 +124,7 @@ void ratunek_obraz(void)
 {
     if (tryb_ratunkowy) /* the rescue screen is no start of K1: the report shows the count; its buttons clear it */
         return;
-    if (zapisz_env(bez_licznika))
+    if (nosniki_zapisz_env(bez_licznika))
         k1_log(TAG, "start udany: licznik nieudanych startów wyzerowany");
 }
 
@@ -167,11 +168,11 @@ void ratunek_prosba(int a)
         return;
     }
     if (a == K1_OCHR_POPRZEDNIA && inne_miejsce != 0) {
-        zapisz_env(poprzednia);
+        nosniki_zapisz_env(poprzednia);
         k1_log(TAG, "tryb ratunkowy: poprzednia wersja (miejsce %c) przy następnym starcie", inne_miejsce);
         wylacz_teraz(1);
     } else if (a == K1_OCHR_NORMALNIE) {
-        zapisz_env(bez_licznika);
+        nosniki_zapisz_env(bez_licznika);
         k1_log(TAG, "tryb ratunkowy: uruchom K1 normalnie");
         wylacz_teraz(1);
     }

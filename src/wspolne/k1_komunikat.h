@@ -866,8 +866,14 @@ enum k1_komunikat_typ {
                                      * force, obiekt=1..b (the largest first; 1 starts the list again), a=Hz
                                      * K1_ODSW_MIN..K1_HZ_MAKS, b=how many 1..K1_ODSW_MAKS, c..e=0; again after every
                                      * change of the mode. The choice: K1_UST_ODSWIEZANIE */
+    /* 0.28.0 (ADR 0100): the language and the theme outside the vault — kept in grubenv of the medium K1 started from, so
+     * the password and rescue screens have them before the vault opens, and a new vault begins with them */
+    K1_KOM_JEZYK = 287,             /* obiekt=0, a=the language K1_JEZYK_* (k1_jezyk.h), b=the theme 0 light / 1 dark, c..e=0;
+                                     * nadzorca → ekran (K1_KIER_STEROWANIE) after ekran's start: what grubenv says; ekran →
+                                     * nadzorca (K1_KIER_DO_NADZORCY): what is in force, when the vault or the user said
+                                     * something else — nadzorca writes it to grubenv; the zones start in that language */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_ODSWIEZANIE /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_JEZYK /* the highest type in use (the checks: test_komunikat) */
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -1068,8 +1074,10 @@ enum k1_ustawienie {
     K1_UST_ODSWIEZANIE,  /* 0.25.12: the screen's refresh rate the user chose: 0 the largest one of the resolution, else
                           * Hz (K1_ODSW_MIN..K1_HZ_MAKS) — Ustawienia only, saved by ekran. A resolution without this
                           * rate takes the nearest slower one (ekran/tryby.h); the rate in force: WITAJ e */
+    K1_UST_JEZYK,        /* 0.28.0 (ADR 0100): the language of what the user sees, K1_JEZYK_* (k1_jezyk.h) — Ustawienia and
+                          * the shell (the welcome screen) set it */
 };
-#define K1_UST_MAKS K1_UST_ODSWIEZANIE
+#define K1_UST_MAKS K1_UST_JEZYK
 #define K1_JASNOSC_MIN 5     /* the lowest brightness: never a dark screen */
 #define K1_PODSW_MAKS 1000000 /* the highest backlight level K1 takes (i915: up to 0xffff and more, amdgpu 255) */
 

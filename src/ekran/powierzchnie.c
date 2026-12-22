@@ -41,6 +41,7 @@ static int ma_rodzaj(int kl, int rodzaj)
 }
 
 /* Why the client may not have one more surface of `rozmiar` bytes (NULL: it may); *wolny = a free slot. */
+/* k1: napis do logu */
 static const char *miejsce_na_pow(int kl, const struct k1_komunikat *m, size_t rozmiar, int *wolny)
 {
     const struct klient *k = &s.kl[kl];
@@ -79,6 +80,7 @@ static const char *miejsce_na_pow(int kl, const struct k1_komunikat *m, size_t r
 }
 
 /* Only a sealed memfd of exactly the right size: it can never shrink under our mapping. NULL = good. */
+/* k1: napis do logu */
 static const char *sprawdz_memfd(int fd, size_t rozmiar)
 {
     const int wszystkie = F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_SEAL;
@@ -119,6 +121,7 @@ static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
 /* 0.10.5 step 4 (T12): a window's surface in the size ekran asked for (ROZMIAR) in place of the old one — shown from
  * its first commit; any other size, or no request, is refused (the old picture stays). 0.21.0 step 3: after a new
  * scale an application's window once in any size (skala.c). NULL: taken. */
+/* k1: napis do logu */
 static const char *zamiana(int kl, const struct k1_komunikat *m, int fd)
 {
     int i = znajdz_pow(kl, m->obiekt);

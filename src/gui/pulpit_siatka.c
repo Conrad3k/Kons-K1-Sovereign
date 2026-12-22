@@ -46,6 +46,7 @@ void pulpit_elementy(void)
     for (i = 0; i < rozm.n_ikon; i++) {
         struct prost c = komorka(rozm.ikony[i].kol, rozm.ikony[i].wiersz);
         uint32_t kl = rozm.ikony[i].klucz;
+        /* k1: opis ekranu */
         snprintf(nazwa, sizeof nazwa, "plik %d", rozm_plik(kl));
         k1_el(K1_EL_IKONA, rozm_plik(kl) ? nazwa : ikona_nazwa(kl), c.x, c.y, KOM_W, KOM_H, 0);
     }
@@ -68,6 +69,7 @@ void pulpit_loguj(void)
     for (i = 0; i < rozm.n_ikon && n < sizeof buf - 48; i++) {
         struct prost c = komorka(rozm.ikony[i].kol, rozm.ikony[i].wiersz);
         uint32_t kl = rozm.ikony[i].klucz;
+        /* k1: opis ekranu */
         if (rozm_plik(kl))
             snprintf(nazwa, sizeof nazwa, "plik %d", rozm_plik(kl));
         n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%s %d,%d", i ? "; " : "", rozm_plik(kl) ? nazwa : ikona_nazwa(kl),
@@ -78,6 +80,7 @@ void pulpit_loguj(void)
         n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%s %d,%d", n ? "; " : "", ikona_nazwa(KLUCZ_WIECEJ), c.x + KOM_W / 2,
                               c.y + 8 + KAFEL / 2);
     }
+    /* k1: napis do logu */
     snprintf(linia, sizeof linia, "(siatka %dx%d, co %d,%d): %s", pulpit_kolumn(), pulpit_wierszy(), KOM_W, KOM_H, n ? buf : "brak");
     if (strcmp(linia, ostatni) == 0)
         return; /* the same as last time (every change of the files sends a list: an import of 1000 files, 0.8.2) */

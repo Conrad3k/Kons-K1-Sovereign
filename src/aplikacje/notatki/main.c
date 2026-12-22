@@ -9,6 +9,7 @@
 
 #include <linux/input-event-codes.h>
 
+#include "k1_jezyk.h"
 #include "k1_klawiatura.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
@@ -118,7 +119,7 @@ static void rysuj_liste(struct k1_obraz *o, const struct k1_motyw *m)
     k1_kreska(o, NOWA_X + 20, NOWA_Y + NOWA_H / 2.0f, NOWA_X + 32, NOWA_Y + NOWA_H / 2.0f, 1.6f, k1_kolor(m->akcent_tekst, 255));
     k1_kreska(o, NOWA_X + 26, NOWA_Y + NOWA_H / 2.0f - 6, NOWA_X + 26, NOWA_Y + NOWA_H / 2.0f + 6, 1.6f,
               k1_kolor(m->akcent_tekst, 255));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, NOWA_X + 44, NOWA_Y + 23, "Nowa notatka", k1_kolor(m->akcent_tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, NOWA_X + 44, NOWA_Y + 23, T("Nowa notatka"), k1_kolor(m->akcent_tekst, 255), 0);
     k1_zaokraglony(o, OTWORZ_X, NOWA_Y, OTWORZ_W, NOWA_H, 8, k1_kolor(nad_wierszem == -5 ? m->najechanie : m->pole, 255));
     k1_obrys(o, OTWORZ_X, NOWA_Y, OTWORZ_W, NOWA_H, 8, 1.0f, k1_kolor(m->tekst, 40));
     k1_ikona(o, K1_IK_FOLDER, OTWORZ_X + 8, NOWA_Y + 8, 20, k1_kolor(m->tekst2, 255));
@@ -131,7 +132,7 @@ static void rysuj_liste(struct k1_obraz *o, const struct k1_motyw *m)
         if (linia_notatki(&nt[i], 0, buf, sizeof buf))
             k1_tekst(o, K1_CZ_TEKST_MOCNA, 20, y + 20, buf, k1_kolor(m->tekst, 255), BOK - 44);
         else
-            k1_tekst(o, K1_CZ_TEKST_MOCNA, 20, y + 20, "Nowa notatka", k1_kolor(m->tekst3, 255), BOK - 44);
+            k1_tekst(o, K1_CZ_TEKST_MOCNA, 20, y + 20, T("Nowa notatka"), k1_kolor(m->tekst3, 255), BOK - 44);
         if (linia_notatki(&nt[i], 1, buf, sizeof buf))
             k1_tekst(o, K1_CZ_MALA, 20, y + 38, buf, k1_kolor(m->tekst3, 255), BOK - 44);
     }
@@ -151,7 +152,7 @@ static void rysuj_liste(struct k1_obraz *o, const struct k1_motyw *m)
  * Notatki, or "Anuluj" + "Usuń" while asking. */
 static const char *etykieta_usun(void)
 {
-    return pytanie ? "Usuń" : b->id != 0 && !b->wlasna ? "Zamknij plik" : "Usuń notatkę";
+    return pytanie ? T("Usuń") : b->id != 0 && !b->wlasna ? T("Zamknij plik") : T("Usuń notatkę");
 }
 
 static int32_t x_usun(void)
@@ -161,7 +162,7 @@ static int32_t x_usun(void)
 
 static int32_t x_anuluj(void)
 {
-    return x_usun() - 20 - k1_tekst_szer(K1_CZ_MALA_MOCNA, "Anuluj");
+    return x_usun() - 20 - k1_tekst_szer(K1_CZ_MALA_MOCNA, T("Anuluj"));
 }
 
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
@@ -181,9 +182,9 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         pierwsza = (int32_t)n_linii > widoczne() ? n_linii - (uint32_t)widoczne() : 0;
     if (b->dl == 0)
         k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 16,
-                 b->wczytana       ? "Zacznij pisać…"
-                 : b->blad_odczytu ? "Nie udało się wczytać tej notatki. Spróbuję ponownie."
-                                   : "Wczytywanie…",
+                 b->wczytana       ? T("Zacznij pisać…")
+                 : b->blad_odczytu ? T("Nie udało się wczytać tej notatki. Spróbuję ponownie.")
+                                   : T("Wczytywanie…"),
                  k1_kolor(m->tekst3, 255), szer_tekstu());
     for (i = pierwsza, y = GORA; i < n_linii && (int32_t)(i - pierwsza) < widoczne(); i++, y += WIERSZ) {
         uint32_t n = linie[i].do_ - linie[i].od, z0, z1;
@@ -201,19 +202,19 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     }
     k1_prostokat(o, LEWO - 8, apl.wys - STOPKA, apl.szer - LEWO - 8, 1, k1_kolor(m->tekst, 22));
     if (pytanie) {
-        k1_tekst(o, K1_CZ_MALA, LEWO, apl.wys - 13, "Przenieść tę notatkę do Kosza?", k1_kolor(m->tekst, 255),
+        k1_tekst(o, K1_CZ_MALA, LEWO, apl.wys - 13, T("Przenieść tę notatkę do Kosza?"), k1_kolor(m->tekst, 255),
                  x_anuluj() - LEWO - 12);
-        k1_tekst(o, K1_CZ_MALA_MOCNA, x_anuluj(), apl.wys - 13, "Anuluj", k1_kolor(m->tekst2, 255), 0);
-        k1_tekst(o, K1_CZ_MALA_MOCNA, x_usun(), apl.wys - 13, "Usuń", k1_kolor(m->akcent_tekst, 255), 0);
+        k1_tekst(o, K1_CZ_MALA_MOCNA, x_anuluj(), apl.wys - 13, T("Anuluj"), k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_MALA_MOCNA, x_usun(), apl.wys - 13, T("Usuń"), k1_kolor(m->akcent_tekst, 255), 0);
         return;
     }
     k1_tekst(o, K1_CZ_MALA, LEWO, apl.wys - 13,
-             zapis_blad   ? "Nie udało się zapisać notatki"
+             zapis_blad   ? T("Nie udało się zapisać notatki")
              : komunikat  ? komunikat
-             : zmiana > 0 ? "Zapisywanie…"
-             : skarb < 0  ? "Bez zapisu: brak usługi danych"
-             : tryb == K1_SKARB_TRWALY ? "Zapisano (zaszyfrowane)"
-                          : "Zapisano tylko do wyłączenia komputera (brak partycji K1-DANE)",
+             : zmiana > 0 ? T("Zapisywanie…")
+             : skarb < 0  ? T("Bez zapisu: brak usługi danych")
+             : tryb == K1_SKARB_TRWALY ? T("Zapisano (zaszyfrowane)")
+                          : T("Zapisano tylko do wyłączenia komputera (brak partycji K1-DANE)"),
              k1_kolor(zapis_blad ? m->akcent_tekst : m->tekst3, 255), x_usun() - LEWO - 16);
     k1_tekst(o, K1_CZ_MALA_MOCNA, x_usun(), apl.wys - 13, etykieta_usun(), k1_kolor(m->tekst2, 255), 0);
 }

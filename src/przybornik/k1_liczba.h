@@ -1,11 +1,13 @@
-/* K1 przybornik — numbers for people, the Polish way: decimal comma, groups of thousands separated by a
- * space. One place for every window that shows a number (Zasoby, Ustawienia, Kalkulator, Pliki, Podgląd). Pure functions
+/* K1 przybornik — numbers for people, as the language in force writes them (k1_jezyk.h): "1 234,5" in Polish,
+ * "1,234.5" in English. One place for every window that shows a number (Zasoby, Ustawienia, Kalkulator, Pliki, Podgląd). Pure functions
  * (host test: testy/host/test_kalkulator.c). */
 #ifndef K1_LICZBA_H
 #define K1_LICZBA_H
 
 #include <stddef.h>
 #include <stdint.h>
+
+#include "k1_jezyk.h" /* k1_odmiana: the noun after a number */
 
 /* "12,5" from tenths (126 → "12,6"; -5 → "-0,5"). */
 void k1_dziesietne(char *buf, size_t n, long dziesiate);
@@ -21,10 +23,6 @@ void k1_minuty(char *buf, size_t n, long minuty);
 void k1_rozmiar_tekst(uint64_t bajty, char *buf, size_t n);
 /* Memory in MiB: "850 MB", "1,2 GB" (Zasoby; gui's "Mało pamięci" — 0.10.1 step 3). */
 void k1_pamiec_tekst(char *buf, size_t n, int32_t mib);
-
-/* The Polish form of a noun after the number `n`: "1 plik", "3 pliki", "5 plików", "22 pliki", "12 plików"
- * (0.8.2 step 6: one rule for Pliki, the import and the questions of dragging). */
-const char *k1_odmiana(long n, const char *jeden, const char *kilka, const char *wiele);
 
 /* The battery state (K1_BAT_*) in words: "Na baterii", "Ładowanie"… — one text for every window
  * (Ustawienia, Zasoby); an unknown value is "Stan nieznany". */
