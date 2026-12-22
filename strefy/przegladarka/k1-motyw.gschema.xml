@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- K1 (0.28.0): motyw K1 w Firefoksie. GTK na Waylandzie bierze nazwę motywu z klucza „gtk-theme” schematu
+     org.gnome.desktop.interface; obraz nie ma schematów GNOME, więc są tu tylko dwa klucze: ten i „text-scaling-factor”,
+     który GTK 3 czyta bez pytania, czy jest (bez niego kończy przeglądarkę przy starcie). Wartość motywu wpisuje program
+     startowy strefy (src/strefa/gosc/motyw.c) do ~/.config/glib-2.0/settings/keyfile — GTK patrzy na ten plik, więc
+     zmiana motywu w K1 działa od razu, przy otwartym oknie. -->
+<schemalist>
+  <schema id="org.gnome.desktop.interface" path="/org/gnome/desktop/interface/">
+    <key name="gtk-theme" type="s">
+      <default>'Adwaita'</default>
+      <summary>Motyw GTK: Adwaita (jasny) albo Adwaita-dark (ciemny)</summary>
+    </key>
+    <key name="text-scaling-factor" type="d">
+      <default>1.0</default>
+      <summary>Powiększenie pisma GTK: zawsze 1 (skalę K1 dostaje sam Firefox)</summary>
+    </key>
+  </schema>
+</schemalist>

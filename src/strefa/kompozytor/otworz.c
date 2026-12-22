@@ -1,5 +1,6 @@
 /* K1 kompozytor — "Otwórz w…" (0.11.0 step 3, ADR 0052, P16): the agent of the zone's files asks to open a file K1 just
- * gave the session — one line "file:///home/k1/Z%20K1/<name, percent-encoded>" on a FIFO next to the Wayland socket
+ * gave the session — one line "file:///home/k1/Z%20K1/<name, percent-encoded>" (in English "From%20K1") on a FIFO next to
+ * the Wayland socket
  * (made here: the browser's group may write, nobody else reads). Firefox in the zone runs with --no-remote and has no
  * D-Bus, so no other program can tell it to open a tab: the compositor types it — Ctrl+L, the address, Alt+Enter (a new
  * tab) — into the window with the keyboard focus, as keys of its keymap. Only that folder, only a name of plain
@@ -19,7 +20,8 @@
 #include "k1_schowek.h"
 #include "kompozytor.h"
 
-#define PRZEDROSTEK "file:///home/k1/Z%20K1/"
+/* the session's folder of files from K1, in Polish and in English (0.28.0; gosc/jezyk.c names it) */
+static const char *const przedrostki[] = { "file:///home/k1/Z%20K1/", "file:///home/k1/From%20K1/" };
 #define ADRES_MAKS 900
 #define UZYTKOWNIK 1000 /* the browser's (gosc/przegladarka.c) */
 
@@ -56,11 +58,13 @@ static int hex(char c)
     return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F');
 }
 
-/* 1 when the address may be typed: the folder "Z K1", then letters, digits, ".-_" and "%XX" only. */
+/* 1 when the address may be typed: the folder "Z K1" ("From K1"), then letters, digits, ".-_" and "%XX" only. */
 static int dobry(const char *a)
 {
-    size_t p = strlen(PRZEDROSTEK), n = strlen(a);
-    if (n <= p || n > ADRES_MAKS || strncmp(a, PRZEDROSTEK, p) != 0)
+    size_t n = strlen(a), p = strlen(przedrostki[0]);
+    if (strncmp(a, przedrostki[0], p) != 0 && strncmp(a, przedrostki[1], p = strlen(przedrostki[1])) != 0)
+        return 0;
+    if (n <= p || n > ADRES_MAKS)
         return 0;
     for (size_t i = p; i < n; i++) {
         char c = a[i];

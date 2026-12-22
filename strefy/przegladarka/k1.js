@@ -1,8 +1,8 @@
 // K1 (0.10.0 krok 2, ADR 0043 T8): ustawienia przeglądarki w strefie — /etc/firefox-esr/k1.js w obrazie strefy.
 // Zablokowane (locked): strona nie może ich zmienić, użytkownik też nie (about:config) — od nich zależy, którędy idą
 // połączenia (tylko przez K1) i czy przeglądarka sama coś wysyła.
-// Polski interfejs (pakiet firefox-esr-l10n-pl).
-pref("intl.locale.requested", "pl", locked);
+// Język interfejsu (polski z pakietu firefox-esr-l10n-pl, angielski wbudowany) i nazwę folderu pobranych plików wpisuje
+// user.js profilu przy każdym starcie, w języku K1 (src/strefa/gosc/przegladarka.c, ADR 0103).
 // Każde połączenie przez przekaźnik w strefie (SOCKS5 na 127.0.0.1:1080) do łącznika K1; nazwy stron zamienia na
 // adresy K1 (socks_remote_dns), także dla adresów lokalnych (allow_hijacking_localhost) — strefa nie ma DNS ani sieci.
 pref("network.proxy.type", 1, locked);
@@ -78,7 +78,6 @@ pref("browser.tabs.remote.warmup.enabled", false);
 // Pobrane pliki (0.11.0 krok 2, ADR 0052): zawsze do jednego folderu sesji, bez pytania, gdzie zapisać (P9) — agent K1
 // w strefie widzi tylko ten folder i po skończonym pobraniu K1 pyta w swoim okienku „Zapisz w Pobranych”. Firefox pisze
 // pobranie do „<nazwa>.part” i na końcu zmienia nazwę (P10) — nie w katalogu tymczasowym.
-pref("browser.download.dir", "/home/k1/Pobrane", locked);
 pref("browser.download.folderList", 2, locked);
 pref("browser.download.useDownloadDir", true, locked);
 pref("browser.download.start_downloads_in_tmp_dir", false, locked);

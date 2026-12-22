@@ -104,7 +104,7 @@ obraz() {
     info "gotowe: $wynik ($(du -k "$wynik" | cut -f1) KiB z drzewem dm-verity)"
 }
 
-APLIKACJE=$(python3 -I "$K1_REPO/scripts/aplikacje-sklepu.py" | cut -d' ' -f2) # 0.14.0 step 3: Discord
+APLIKACJE=$(python3 -I "$K1_REPO/scripts/aplikacje-sklepu.py" --warstwy) # 0.14.0 step 3: Discord; 0.28.0: also <obraz>-en
 info "pakiety stref ($(cat "$K1_REPO/strefy/baza.txt" "$K1_REPO/strefy/przegladarka.txt" | grep -vc '^#') z tabel)"
 mkdir -p "$PAKIETY"
 pobierz "$K1_REPO/strefy/baza.txt"
@@ -123,6 +123,10 @@ w_strefie "$LIB/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders" "$LIB"/gdk-pixbuf-2.0/2
     sed "s#$B##g" > "$LIB/gdk-pixbuf-2.0/2.10.0/loaders.cache"
 # The settings of GTK (GSettings: the file chooser's, behind "Zapisz obraz jako…"): without the compiled schemas GLib ends
 # the browser at their first use (owner's report after 0.11.0: the zone closed on "Zapisz obraz jako…")
+# 0.28.0: K1's theme for GTK and Firefox (src/strefa/gosc/motyw.c) — the two keys GTK reads and the dark theme
+install -m 0444 "$K1_REPO/strefy/przegladarka/k1-motyw.gschema.xml" "$B/usr/share/glib-2.0/schemas/"
+mkdir -p "$B/usr/share/themes/Adwaita-dark/gtk-3.0"
+install -m 0444 "$K1_REPO/strefy/przegladarka/adwaita-dark.css" "$B/usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css"
 w_strefie "$LIB/glib-2.0/glib-compile-schemas" "$B/usr/share/glib-2.0/schemas"
 [ -s "$B/usr/share/glib-2.0/schemas/gschemas.compiled" ] || blad "brak skompilowanych schematów GSettings"
 # 0.10.5 (ADR 0046): the trusted certificates for curl in the download zone — what update-ca-certificates (a script of
@@ -197,7 +201,7 @@ obraz "$B" baza "$(stat -c %s "$K1_WYNIK/strefa-przegladarka.img")"
 [ "$K1_OBRAZY_STREF" = "baza przegladarka" ] || blad "K1_OBRAZY_STREF: inna kolejność niż ta, którą zna ta budowa"
 
 # 0.14.0 step 3 (ADR 0070): the layers of the applications from the Sklep (scripts/aplikacje-sklepu.py: the rows of
-# K1_STREFY from the Sklep with a table strefy/<obraz>.txt) — build/wynik/k1-sklep-<obraz>.img and its line (.linia: what
+# K1_STREFY from the Sklep with a table strefy/<obraz>.txt; <obraz>-en: its English version, ADR 0103) — build/wynik/k1-sklep-<obraz>.img and its line (.linia: what
 # the catalog of the Sklep names, ADR 0066 pkt 5); not in the A/B slot. Since 0.25.0 (ADR 0094) an asset of the k1-sklep
 # release (.github/workflows/sklep.yml, scripts/zbuduj-aplikacje.sh), not of a K1 release (there only for the tests). Only libraries: the application
 # itself comes from its maker's site (gosc/aplikacja.c, ADR 0064 pkt 5). build/strefa-<obraz> — the base and the layer

@@ -209,8 +209,8 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
         loguj("/run/k1: %s", strerror(errno));
     id_maszyny();
     sesja_katalog(SESJA_DOM);
-    sesja_katalog(SESJA_POBRANE);
-    sesja_katalog(SESJA_Z_K1);
+    sesja_foldery();
+    motyw_start();
     petla_zwrotna();
     sesja_dzwiek_dla_uzytkownika();
     s->grafika = sesja_z_linii(" k1.grafika=1");
@@ -232,7 +232,7 @@ void sesja_kompozytor(struct sesja *s)
     static char *const env_k1[] = { "PATH=/usr/bin", NULL };
     char pasek[32], *env_komp[] = { "PATH=/usr/bin", NULL, NULL, NULL };
     char *a_komp[] = { "kompozytor", NULL }, *a_prze[] = { "przekaznik", NULL, NULL };
-    char *a_agent[] = { "agent", SESJA_POBRANE, SESJA_Z_K1, OTWORZ, SCHOWEK, NULL };
+    char *a_agent[] = { "agent", sesja_folder(SESJA_POBRANE), sesja_folder(SESJA_Z_K1), OTWORZ, SCHOWEK, NULL };
     int karta = rozmowy_karta(); /* 0.14.0 step 4: voice calls — the card k1udp for the relay */
     if (karta >= 0)
         a_prze[1] = "udp";

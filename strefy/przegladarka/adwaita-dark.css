@@ -1,0 +1,3 @@
+/* K1 (0.28.0): motyw „Adwaita-dark” dla GTK 3 — ciemna odmiana wbudowanego motywu Adwaita. W obrazie strefy leży jako
+ * /usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css; GTK bierze go, gdy K1 ma ciemny motyw (k1-motyw.gschema.xml). */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");

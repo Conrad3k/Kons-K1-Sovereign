@@ -55,6 +55,33 @@ SKALA = int(os.environ.get("K1_SKALA", "100"))
 if SKALA != 100:
     with open(f"{ROOT}/home/k1/profil/user.js", "w") as f:
         f.write('user_pref("layout.css.devPixelsPerPx", "%d.%02d");\n' % (SKALA // 100, SKALA % 100))
+# 0.28.0: K1_JEZYK=en — Firefox in English, as gosc gives it (gosc/przegladarka.c); without it Polish
+JEZYK = os.environ.get("K1_JEZYK") or "pl"
+with open(f"{ROOT}/home/k1/profil/user.js", "a") as f:
+    f.write('user_pref("intl.locale.requested", "%s");\n'
+            'user_pref("browser.download.dir", "/home/k1/Pobrane");\n' % ("en-US" if JEZYK == "en" else "pl"))
+
+
+def motyw(ciemny):  # 0.28.0: K1's theme — the file GTK watches, written as gosc writes it (gosc/motyw.c)
+    k = f"{ROOT}/home/k1/.config/glib-2.0/settings"
+    os.makedirs(k, exist_ok=True)
+    with open(f"{k}/.k1-motyw", "w") as f:
+        f.write("[org/gnome/desktop/interface]\ngtk-theme='%s'\n" % ("Adwaita-dark" if ciemny else "Adwaita"))
+    os.replace(f"{k}/.k1-motyw", f"{k}/keyfile")
+    sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.config")
+
+
+motyw(os.environ.get("K1_MOTYW") == "ciemny")
+if not os.path.exists(f"{obraz}/usr/share/glib-2.0/schemas/k1-motyw.gschema.xml"):  # an image built before the schema
+    S = f"{praca}/schematy"
+    sh("cp", "-r", f"{obraz}/usr/share/glib-2.0/schemas", S)
+    sh("cp", os.path.join(os.path.dirname(scenariusz), "../../strefy/przegladarka/k1-motyw.gschema.xml"), S)
+    sh("glib-compile-schemas", S)
+    sh("mount", "--bind", S, f"{ROOT}/usr/share/glib-2.0/schemas")
+    # the dark theme by the user's own folder of themes
+    os.makedirs(f"{ROOT}/home/k1/.themes/Adwaita-dark/gtk-3.0")
+    sh("cp", os.path.join(os.path.dirname(scenariusz), "../../strefy/przegladarka/adwaita-dark.css"),
+       f"{ROOT}/home/k1/.themes/Adwaita-dark/gtk-3.0/gtk.css")
 os.makedirs(f"{ROOT}/home/k1/Pobrane")  # 0.11.0 step 2: the folder of downloads (gosc/przegladarka.c)
 os.makedirs(f"{ROOT}/home/k1/Z K1")  # 0.11.0 step 3: files from Pliki (the agent writes there)
 sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1")
@@ -79,7 +106,9 @@ while not os.path.exists(f"{ROOT}/run/k1/wayland-0"):
     time.sleep(0.1)
 env_p = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_RUNTIME_DIR": "/run/k1", "WAYLAND_DISPLAY": "wayland-0",
          "MOZ_ENABLE_WAYLAND": "1", "LANG": "C.UTF-8", "MOZ_CRASHREPORTER_DISABLE": "1",
-         "MOZ_DISABLE_WAYLAND_PROXY": "1", "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client"}
+         "MOZ_DISABLE_WAYLAND_PROXY": "1", "GSETTINGS_BACKEND": "keyfile", "WAYLAND_DEBUG": "client"}
+if os.environ.get("K1_MOZ_LOG"):  # 0.28.0: Firefox's own log, e.g. K1_MOZ_LOG=LookAndFeel:5
+    env_p["MOZ_LOG"] = os.environ["K1_MOZ_LOG"]
 log_f = open(f"{praca}/firefox.log", "w")
 ELECTRON = os.environ.get("K1_ELECTRON")  # 0.14.0 step 3 (T8): Electron (Discord's engine) instead of Firefox
 if ELECTRON:
@@ -92,7 +121,7 @@ if ELECTRON:
     sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.config")
     env_e = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_CONFIG_HOME": "/home/k1/.config", "XDG_RUNTIME_DIR": "/run/k1",
              "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "ELECTRON_OZONE_PLATFORM_HINT": "wayland",
-             "LANG": "C.UTF-8", "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client"}
+             "LANG": "C.UTF-8", "GSETTINGS_BACKEND": "keyfile", "WAYLAND_DEBUG": "client"}
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/electron/electron", "--no-sandbox",
                            "--ozone-platform=wayland", "--disable-gpu", "/tmp/app"], stdout=log_f, stderr=log_f, env=env_e)
 elif os.environ.get("K1_DISCORD"):
