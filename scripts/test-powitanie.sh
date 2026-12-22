@@ -116,10 +116,12 @@ if tryb == "ekran":
     q.klik_w("Powitanie", "Dalej", "przycisk")
     sprawdz("koniec: pulpit z paskami", czekaj(r"K1-GUI: ekran powitalny zakończony — pulpit", czas=30) and
             q.czekaj_na_element("Pasek", "Start", "ikona", czas=60) and q.element("Powitanie") is None)
-    sprawdz("okienko „Ustaw hasło” dopiero teraz", czekaj(r"K1-GUI: okienko \(", czas=60))
+    sprawdz("okienko „Ustaw hasło” dopiero teraz, po angielsku",
+            q.czekaj_na_element("Okienko", "Later", czas=60) and
+            q.tekst().find("okienko (bez hasła)") > q.tekst().find("ekran powitalny zakończony"))
     pisz("esc")
     q.klik_w("Pasek", "Start", "ikona")
-    sprawdz("menu Start po angielsku", q.czekaj_na_element("Menu Start", "Notes", czas=30),
+    sprawdz("menu Start po angielsku", q.czekaj_na_element("Menu Start", "Files", czas=30),
             str([e["nazwa"] for e in (q.element("Menu Start") or {"elementy": []})["elementy"]]))
     q.zrzut("6-pulpit")
     n = q.ile(r"K1-EKRAN: okno \d+ \(instalacja\)")
@@ -133,7 +135,7 @@ if tryb == "drugi":
             q.czekaj_na_element("Pasek", "Start", "ikona", czas=60))
     sprawdz("NEGATYWNY: drugi start tego samego nośnika — bez ekranu powitalnego", "ekran powitalny" not in q.tekst())
     q.klik_w("Pasek", "Start", "ikona")
-    sprawdz("język zapisany w magazynie: menu Start po angielsku", q.czekaj_na_element("Menu Start", "Notes", czas=30))
+    sprawdz("język zapisany w magazynie: menu Start po angielsku", q.czekaj_na_element("Menu Start", "Files", czas=30))
 
 if tryb == "instaluj":
     sprawdz("nadzorca wie, że K1 wystartował z pendrive'a", czekaj(r"K1-NADZORCA: K1 wystartował z: pendrive'a", czas=10))
@@ -196,7 +198,8 @@ ZNAKI="-drive if=none,id=z1,file=$ZNAK,format=raw,readonly=on -device virtio-blk
  -drive if=none,id=z2,file=$ZNAK,format=raw,readonly=on -device virtio-blk-pci,drive=z2,serial=k1-test-powitanie,addr=0x1d"
 MAGAZYN="-drive if=none,id=dane,file=$DANE,format=raw -device ide-hd,drive=dane,bus=ide.0"
 SATA="-drive if=none,id=dysk,file=$DYSK,format=raw -device ide-hd,bus=ide.0,drive=dysk"
-przebieg ekran --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "$ZNAKI $MAGAZYN"
+HASLO="-drive if=none,id=z3,file=$ZNAK,format=raw,readonly=on -device virtio-blk-pci,drive=z3,serial=k1-test-haslo,addr=0x19"
+przebieg ekran --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "$ZNAKI $HASLO $MAGAZYN"
 przebieg drugi --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "$ZNAKI $MAGAZYN"
 przebieg instaluj --pendrive "$PEN" --qemu "$ZNAKI $SATA"
 case " $PRZEBIEGI " in *" instaluj "*)

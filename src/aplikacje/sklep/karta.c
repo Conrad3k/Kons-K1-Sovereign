@@ -160,10 +160,10 @@ void karta_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     ikona(o, wybrana, TX, KARTA_Y + 20, 60);
     k1_tekst(o, K1_CZ_TYTUL, TX + 76, KARTA_Y + 50, k1_t(z->tytul), k1_kolor(m->tekst, 255), TW - 76);
     wersja(o, m, TX + 76 + k1_tekst_szer(K1_CZ_TYTUL, k1_t(z->tytul)) + 10, KARTA_Y + 50);
-    k1_tekst(o, K1_CZ_MALA, TX + 76, KARTA_Y + 72, z->menu, k1_kolor(m->tekst3, 255), TW - 76);
+    k1_tekst(o, K1_CZ_MALA, TX + 76, KARTA_Y + 72, k1_t(z->menu), k1_kolor(m->tekst3, 255), TW - 76);
     y = akcja(o, m, s, z);
     y = fakty(o, m, s, z, y + 16);
-    y = zawiniety(o, K1_CZ_MALA, TX, y + 28, TW, z->opis, k1_kolor(m->tekst2, 255));
+    y = zawiniety(o, K1_CZ_MALA, TX, y + 28, TW, k1_t(z->opis), k1_kolor(m->tekst2, 255));
     uprawnienia(o, m, y + 12);
 }
 

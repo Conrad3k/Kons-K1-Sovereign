@@ -113,7 +113,7 @@ static void rysuj_liste(struct k1_obraz *o, const struct k1_motyw *m)
         if (widac * 2 >= h)
             k1_el(K1_EL_WIERSZ, k1_t(aplikacje[a].nazwa), MARG + 8, lista_y() + od, MENU_SZER - 16, widac, 0);
         k1_tekst(&l, K1_CZ_TEKST_MOCNA, 60, y + 22, k1_t(aplikacje[a].nazwa), k1_kolor(m->tekst, 255), 0);
-        k1_tekst(&l, K1_CZ_MALA, 60, y + 41, aplikacje[a].opis, k1_kolor(m->tekst2, 255), MENU_SZER - 80);
+        k1_tekst(&l, K1_CZ_MALA, 60, y + 41, k1_t(aplikacje[a].opis), k1_kolor(m->tekst2, 255), MENU_SZER - 80);
     }
     if (przes_maks() == 0)
         return;

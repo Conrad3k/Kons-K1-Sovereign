@@ -117,7 +117,7 @@ static const char *nazwa_pow(int i)
     if (tab[i] != NULL && ile[i] > 0 && tab[i][0].rodzaj == K1_EL_POWIERZCHNIA)
         return tab[i][0].nazwa;
     if (k->rola == K1_ROLA_STREFA && k1_strefa(k->apl) != NULL)
-        return k1_strefa(k->apl)->tytul;
+        return k1_strefa(k->apl)->tytul; /* k1: opis ekranu */
     if (k->rola == K1_ROLA_APLIKACJA && k1_profil_nazwa(k1_apl_profil(k->apl)) != NULL)
         return k1_profil_nazwa(k1_apl_profil(k->apl));
     /* k1: opis ekranu */

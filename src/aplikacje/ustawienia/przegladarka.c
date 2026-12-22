@@ -89,6 +89,12 @@ void przegladarka_odbierz(const struct k1_komunikat *k)
     }
 }
 
+/* The session's name as the user sees it: their own, or K1's in the language in force ("General"). */
+static const char *nazwa(int nr)
+{
+    return k1_t_nazwa(pr.nazwy[nr], k1_strefa(nr)->sesja);
+}
+
 /* The sessions in their order: zone numbers; how many. */
 static int sesje(int *nr)
 {
@@ -188,7 +194,7 @@ static void karta(struct k1_obraz *o, const struct k1_motyw *m, int i, int nr)
         k1_przycisk(o, m, &p[P_ZAPISZ], K1_CZ_MALA_MOCNA, 0, dl_nowej > 0);
         k1_przycisk(o, m, &p[P_ANULUJ], K1_CZ_MALA, 0, 1);
     } else {
-        k1_tekst(o, K1_CZ_TEKST_MOCNA, k->x + 38, k->y + 28, pr.nazwy[nr], k1_kolor(m->tekst, 255), k->w - 260);
+        k1_tekst(o, K1_CZ_TEKST_MOCNA, k->x + 38, k->y + 28, nazwa(nr), k1_kolor(m->tekst, 255), k->w - 260);
         k1_tekst(o, K1_CZ_MALA, k->x + 38, k->y + 50, stan(nr), k1_kolor(m->tekst2, 255), k->w - 170);
         k1_przycisk(o, m, &p[P_NAZWA], K1_CZ_MALA, najechany_p == i * P_LICZBA + P_NAZWA, 1);
         if (pr.dysk) /* without K1-DANE a session keeps nothing to clear */
@@ -256,7 +262,7 @@ enum { PY_WYCZYSC = 1, PY_ANULUJ };
 static void pytanie(struct k1_menu *q, int32_t *x, int32_t *y)
 {
     char t[96];
-    snprintf(t, sizeof t, T("Wyczyścić dane sesji %s?"), pr.nazwy[pytana]);
+    snprintf(t, sizeof t, T("Wyczyścić dane sesji %s?"), nazwa(pytana));
     k1_menu_zacznij(q, K1_MENU_SZER_PYTANIE);
     k1_menu_tekst(q, t)->mocna = 1;
     k1_menu_tekst(q, T("Zalogowania, zakładki i historia tej sesji znikną. Inne sesje zostają bez zmian."));
@@ -310,9 +316,14 @@ void przegladarka_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 /* The name typed: zero padded, checked as nadzorca will check it. */
 static void zapisz_nazwe(void)
 {
+    const struct k1_strefa_opis *z = k1_strefa(edytowana);
     char t[K1_STREFA_NAZWA_MAKS] = { 0 };
     int32_t p[5];
     memcpy(t, nowa, dl_nowej);
+    if (strncmp(t, k1_t(z->sesja), sizeof t) == 0) { /* K1's own name left as it was: it stays its name in both languages */
+        memset(t, 0, sizeof t);
+        memcpy(t, z->sesja, strnlen(z->sesja, sizeof t)); /* k1: bez tłumaczenia — the table's own */
+    }
     if (!k1_strefa_nazwa_dobra(t)) {
         snprintf(wiadomosc, sizeof wiadomosc, T("Takiej nazwy nie można użyć (bez spacji na początku i końcu)."));
         return;
@@ -367,8 +378,9 @@ static int klik_karty(int i, int z, int32_t x, int32_t y)
             return edytowana = 0, 1;
     } else if (k1_przycisk_pod(&p[P_NAZWA], 1, x, y) == 0) {
         edytowana = z;
-        dl_nowej = strnlen(pr.nazwy[z], K1_STREFA_NAZWA_MAKS);
-        memcpy(nowa, pr.nazwy[z], dl_nowej + 1);
+        dl_nowej = strnlen(nazwa(z), K1_STREFA_NAZWA_MAKS);
+        memcpy(nowa, nazwa(z), dl_nowej);
+        nowa[dl_nowej] = '\0';
         return 1;
     } else if (pr.dysk && !dziala(z) && k1_przycisk_pod(&p[P_WYCZYSC], 1, x, y) == 0) {
         pytana = z, najechany = -1;

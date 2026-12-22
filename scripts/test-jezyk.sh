@@ -46,28 +46,31 @@ def puste():
     return W * 2 // 3, H // 3
 
 
-def zakladki(okno, poza=()):
+def zakladki(okno):
     o = q.element(okno)
-    return [e["nazwa"] for e in (o or {"elementy": []})["elementy"] if e["rodzaj"] == "zakladka" and e["nazwa"] not in poza]
+    return [e["nazwa"] for e in (o or {"elementy": []})["elementy"] if e["rodzaj"] == "zakladka"]
 
 
 def widok(nazwa, okno):
     q.zrzut_okna(nazwa, okno)
 
 
+# The places inside a section (every other "zakladka" there is a choice — the speed of the mouse, the theme — left alone)
+W_SRODKU = {"Dźwięk": ("Korektor", "Kons Spatial Audio", "Głośność")}
+
+
 def przejdz(okno, krotko):
-    """Every tab of the window, and the tabs that come with each (a section of Ustawienia with its own)."""
+    """Every tab of the window (Ustawienia: the list on the left), and the places inside some of them."""
     glowne = zakladki(okno)
+    if okno == "Ustawienia":  # its sections stand at the left edge
+        x0 = q.element(okno)["x"]
+        glowne = [e["nazwa"] for e in q.element(okno)["elementy"] if e["rodzaj"] == "zakladka" and e["x"] == x0 + 8]
     widok(krotko, okno)
     for nr, z in enumerate(glowne):
-        if z in ("Polski", "English", "Jasny", "Ciemny"):  # a choice, not a place
-            continue
         q.klik_w(okno, z, "zakladka")
         q.czekaj_na(lambda: (q.element(okno, z, "zakladka") or {}).get("stan", 0) & 1, czas=20)
         widok(f"{krotko}-{nr}", okno)
-        for nr2, w in enumerate(zakladki(okno, glowne)):
-            if w in ("Polski", "English", "Jasny", "Ciemny", "Light", "Dark"):
-                continue
+        for nr2, w in enumerate(W_SRODKU.get(z, ())):
             q.klik_w(okno, w, "zakladka")
             widok(f"{krotko}-{nr}-{nr2}", okno)
 

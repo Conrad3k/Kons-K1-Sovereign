@@ -325,7 +325,25 @@ def zbierz(repo):
             bledy.append(f"{plik}:{nr}: pusty angielski")
         if re.search(r"[—ąćęłńśźżĄĆĘŁŃŚŹŻ]", re.sub(r"Wejście|Dźwięk|Pośrednik|obrazów|pendrive'a|Sieć", "", ang)):
             bledy.append(f"{plik}:{nr}: w angielskim jest polska litera albo półpauza: „{ang[:60]}”")
-    return bledy, tab, uzycia, brakuje
+    return bledy + kolumny(repo), tab, uzycia, brakuje
+
+
+# A column of the system's tables the user reads (k1_uslugi.h): drawn only through k1_t — the table itself stays Polish.
+KOLUMNA = re.compile(r"(?:\bz|k1_strefa\([^()]*(?:\([^()]*\))?[^()]*\))->(?:menu|opis|tytul|sesja)\b|\baplikacje\[[^\]]*\]\.(?:nazwa|opis)\b")
+
+
+def kolumny(repo):
+    """The columns that reach the screen without k1_t (0.28.0: the Start menu's descriptions stayed Polish)."""
+    bledy = []
+    for d in ("src/gui", "src/aplikacje", "src/ekran", "src/logowanie", "src/przybornik"):
+        for kat, _, pliki in sorted(os.walk(os.path.join(repo, d))):
+            for p in sorted(x for x in pliki if x.endswith(".c")):
+                wzgl = os.path.relpath(os.path.join(kat, p), repo)
+                for nr, w in enumerate(czytaj(repo, wzgl).split("\n"), 1):
+                    bez_t = re.sub(r"\bk1_t(?:_nazwa)?\((?:[^()]|\([^()]*\))*\)", "", w)
+                    if KOLUMNA.search(bez_t) and "k1_log(" not in w and not BEZ.search(w):
+                        bledy.append(f"{wzgl}:{nr}: „{KOLUMNA.search(bez_t).group(0)}” rysowane po polsku — k1_t(…)")
+    return bledy
 
 
 def bajty(t):

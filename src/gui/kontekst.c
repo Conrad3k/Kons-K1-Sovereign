@@ -150,7 +150,7 @@ static void loguj(void)
         return;
     }
     k1_log(TAG, "menu kontekstowe (%s%s%s): %s", cele[cel], klucz ? " " : "",
-           rozm_plik(klucz) ? "pliku" : apl > K1_APL_MAKS ? aplikacje[apl].nazwa : klucz ? ikona_nazwa(klucz) : "", buf);
+           rozm_plik(klucz) ? "pliku" : apl > K1_APL_MAKS ? aplikacje[apl].nazwa /* k1: napis do logu */ : klucz ? ikona_nazwa(klucz) : "", buf);
 }
 
 static void otworz_pod(int wiersz)
@@ -296,7 +296,7 @@ void rysuj_kontekst(void)
 static void wykonaj_pulpit(int akcja)
 {
     char co[96];
-    const char *nazwa = aplikacje[apl].nazwa;
+    const char *nazwa = aplikacje[apl].nazwa; /* k1: napis do logu */
     uint32_t kl = klucz_pozycji(apl);
     switch (akcja) {
     case A_OPROZNIJ: k1_log(TAG, "pulpit: opróżniam Kosz"); kosz_oproznij(); return;
