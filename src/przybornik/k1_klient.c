@@ -39,6 +39,10 @@ static void od_ekranu(struct k1_komunikat *m)
         m->a = k1_punkt_interfejsu(m->a);
         m->b = k1_punkt_interfejsu(m->b);
         break;
+    case K1_KOM_STREFA_PLIKI_KLIK:
+        m->b = k1_punkt_interfejsu(m->b);
+        m->c = k1_punkt_interfejsu(m->c);
+        break;
     default:
         break;
     }

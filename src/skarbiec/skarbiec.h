@@ -107,11 +107,12 @@ uint64_t aplikacje_bajty(uint32_t *kawalki);         /* 0.14.0 step 2a: what the
 
 /* dostep.c: what applications were given (owner `wl`, file `id`) and the file picker */
 int dostep_daj(int wl, uint32_t id); /* 0, or K1_DOK_BLAD_OTWARTE: it has K1_DOK_DOSTEP_APL files already */
+void dostep_daj_nowszy(int wl, uint32_t id); /* an owner whose channel never closes: its oldest file makes room (0.28.5) */
 int dostep_ma(int wl, uint32_t id);
 int dostep_folder(int wl, uint32_t folder); /* a file of that folder was given to it (0.8.2 step 4: Podgląd, ADR 0037) */
 int dostep_do_strefy(uint32_t id, int strefa, int otworz); /* DOK_DO_STREFY (allowed already): 0 / K1_DOK_BLAD_* */
 int dostep_otworz(uint32_t id, int apl);          /* DOK_OTWORZ (allowed already): results 0 / K1_DOK_BLAD_* */
-int dostep_wybierz(int fd, int wl, int typ, int rodzina); /* DOK_WYBIERZ of the client on channel `fd` */
+int dostep_wybierz(int fd, int wl, int typ, int rodzina, int strefa); /* DOK_WYBIERZ of the client on channel `fd` */
 int dostep_wybrano(uint32_t id);                  /* DOK_WYBRANO of the file picker */
 void dostep_nowy_klient(int fd, int wl);          /* main.c: a new channel */
 void dostep_koniec_klienta(int fd, int wl, int ostatni); /* main.c: a channel closes (`ostatni`: of that owner) */

@@ -1,6 +1,7 @@
 /* K1 — host test of the user's files: a write in progress (0.8.1 step 4) and the parts of Ustawienia → Miejsce (0.8.5) (test_dokumenty.h). */
 #define K1_TEST_CZESC
 #include "test_dokumenty.h"
+extern uint32_t nastepny; /* dokumenty.c: the number of the next new entry */
 
 /* ---- a write in progress (0.8.1 step 4): pieces of 1 MiB through the channel, the entry after the last ---- */
 
@@ -45,6 +46,43 @@ static int64_t czytaj_kawalkami(uint32_t id, uint8_t *wy)
         if (razem >= k1_kom_u64(t.c, t.d))
             return (int64_t)razem;
     }
+}
+
+/* ZAPISZ that keeps the content as it was in Kosz (c=1), of the content the client knows (d; 0.28.5, ADR 0104). */
+static struct k1_komunikat zapisz_z_kopia(uint32_t id, const uint8_t *b, size_t n, int dalej_, uint32_t gen, int *zm)
+{
+    int fd = -1, mfd = k1_memfd_z_danymi("t", b, n);
+    return zapytaj(K1_PROFIL_PLIKI, k1_komunikat_nowy(K1_KOM_DOK_ZAPISZ, id, (int32_t)n, dalej_, 1, (int32_t)gen, 0), mfd, zm, &fd);
+}
+
+/* File `id` (content `dane`, 3 pieces) saved again by a program in a zone: its old content is a file in Kosz. */
+static void z_kopia(uint32_t id, const uint8_t *dane, uint64_t dl, uint8_t *wy)
+{
+    const uint32_t gen = dok_wpis(id)->generacja;
+    static const uint8_t nowe[] = "nowa wersja";
+    struct k1_komunikat k;
+    int zm, fd, przed = obiektow(), wpisow = dok_ile();
+    uint32_t kopia = nastepny, w_koszu = dok_w_koszu();
+    k = zapisz_z_kopia(id, dane + 1, K1_DOK_KAWALEK, 1, gen, &zm);
+    EXPECT(k.b == 0 && !zm && obiektow() == przed + 2 && dok_ile() == wpisow); /* a piece of each, no entry yet */
+    k = zapytaj(K1_PROFIL_PLIKI, k1_komunikat_nowy(K1_KOM_DOK_KONIEC, 0, 1, 0, 0, 0, 0), -1, &zm, &fd);
+    EXPECT(k.b == 0 && obiektow() == przed && dok_ile() == wpisow); /* abandoned: neither is left */
+    k = zapisz_z_kopia(id, dane + 1, K1_DOK_KAWALEK, 1, gen, &zm);
+    dok_wczytaj(T0); /* a power cut in the middle: the same */
+    EXPECT(obiektow() == przed && dok_ile() == wpisow && dok_wpis(id)->generacja == gen);
+    dok_koniec_kanalu(kan[1]);
+    kopia = nastepny;
+    k = zapisz_z_kopia(id, nowe, sizeof nowe, 0, gen, &zm); /* one short piece: the rest of the copy at the end */
+    EXPECT(k.b == 0 && zm && dok_ile() == wpisow + 1 && dok_w_koszu() == w_koszu + 1);
+    EXPECT(dok_wpis(id)->generacja == gen + 1 && dok_wpis(id)->rozmiar == sizeof nowe && dok_wpis(id)->kosz == 0);
+    EXPECT(czytaj_kawalkami(id, wy) == (int64_t)sizeof nowe && memcmp(wy, nowe, sizeof nowe) == 0);
+    EXPECT(dok_wpis(kopia) != NULL && dok_wpis(kopia)->kosz != 0 && dok_wpis(kopia)->rozmiar == dl &&
+           strcmp(dok_wpis(kopia)->nazwa, dok_wpis(id)->nazwa) == 0 && dok_wpis(kopia)->pochodzenie == dok_wpis(id)->pochodzenie);
+    EXPECT(dok_przywroc(kopia, 0) == 0 && czytaj_kawalkami(kopia, wy) == (int64_t)dl && memcmp(wy, dane, dl) == 0);
+    EXPECT(strcmp(dok_wpis(kopia)->nazwa, dok_wpis(id)->nazwa) != 0); /* back beside the new version: "film (2).mp4" */
+    k = zapisz_z_kopia(id, nowe, sizeof nowe, 0, gen, &zm); /* NEGATIVE: the client knows an older content */
+    EXPECT(k.b == K1_DOK_BLAD_ZMIENIONY && !zm && dok_wpis(id)->generacja == gen + 1 && dok_ile() == wpisow + 1);
+    EXPECT(dok_do_kosza(kopia, T0) == 0);
 }
 
 void test_zapis_w_toku(void)
@@ -119,6 +157,7 @@ void test_zapis_w_toku(void)
         dok_wczytaj(T0 + 1);
         EXPECT(obiektow() == przed && dok_wpis(id) != NULL && czytaj_kawalkami(id, wy) == (int64_t)dl);
     }
+    z_kopia(id, dane, dl, wy);
     {   /* at most K1_DOK_KAWALKI_MAKS pieces: 4 GiB */
         struct dok_zapis z;
         EXPECT(dok_zapis_tresci(&z, id) == 0);

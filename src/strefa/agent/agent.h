@@ -17,6 +17,7 @@ void rozlacz(void);
 /* A file ready to be told to K1 (foldery.c): in folder `kat` (main.c keeps its own copy of the descriptor);
  * przeniesiony: renamed into place (may be empty); dotyczy: K1's number of the file it is a changed version of. */
 void plik_gotowy(int kat, const char *nazwa, int przeniesiony, uint32_t dotyczy);
+void plik_znany(int kat, const char *nazwa); /* as it is now it is not told: K1 gave it (odbior.c) */
 
 /* foldery.c — the folders watched (0.11.4): the downloads, the browser's home and the user's folders in them, "Z K1" */
 #define AGENT_PROFIL "profil" /* the browser's profile in its home (gosc/przegladarka.c): not the user's folder */
@@ -25,14 +26,19 @@ int foldery_fd(void);      /* inotify */
 void foldery_czytaj(void); /* its events */
 int foldery_czekaj(void);  /* ms until foldery_czas has a file ready; -1: none waits */
 void foldery_czas(void);   /* files quiet long enough go to plik_gotowy */
+void foldery_zaraz(void);  /* 0.28.5: the session ends — all of them now */
 
 /* odbior.c — files from K1 into the session's folder "Z K1" (0.11.0 step 3) */
-int odbior_start(const char *z_k1, const char *fifo); /* the folder, the compositor's FIFO ("Otwórz w…"); 0 or -1 */
+/* the folder, the compositor's FIFO ("Otwórz w…", drops, the clipboard), the FIFO of a program of documents that takes
+ * the files itself (0.28.5: gosc/aplikacja_pliki.c; NULL: the compositor types them); 0 or -1 */
+int odbior_start(const char *z_k1, const char *fifo, const char *fifo_programu);
 void odbior_ramka(const struct k1_ps_ramka *r); /* PLIK, BAJTY */
 void odbior_rozlacz(void);                   /* the port went: a file being received is dropped */
 /* K1's number of a file K1 gave, of which `nazwa` is a changed version: in the folder of downloads (z_k1 0) the same
  * name or Firefox's "name(N).ext"; in "Z K1" (z_k1 1) the same name. 0: none. */
 uint32_t odbior_dotyczy(const char *nazwa, int z_k1);
+void odbior_zapisany(uint32_t nr, int dobrze); /* 0.28.5: K1 has the changed version of its file nr (or not: dobrze 0) */
+void odbior_sprzatnij(void); /* the session of a program of documents ends: the copies K1 has go (the original is in Pliki) */
 int odbior_tekst(uint32_t nr, const uint8_t *t, size_t n); /* 0.11.0 step 5: K1's text to the compositor; 0 or -1 */
 
 /* schowek.c — the clipboard (0.11.0 step 5, ADR 0052 T8): the compositor's copies to K1, K1's text for a Ctrl+V */

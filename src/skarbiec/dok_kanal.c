@@ -38,8 +38,9 @@ static const struct prawa {
 } prawa[] = {
     { K1_PROFIL_PLIKI, P_WSZYSTKO | P_POCHODZENIE | P_STREFA, Z_WSZYSTKO, NULL },
     /* the desktop: the files of the Pulpit folder (names, to draw them), into its folders (dropped on one, 0.8.2 step 6)
-     * and Kosz, a new folder in Pulpit ("Nowy folder" from its menu, 0.18.0) — no content */
-    { K1_PROFIL_GUI, P_LISTA | P_NOWY | P_PRZENIES | P_KOSZ | P_OPROZNIJ | P_OTWORZ | P_STREFA, Z_PULPIT, NULL },
+     * and Kosz, a new folder in Pulpit ("Nowy folder" from its menu, 0.18.0) — no content; the file picker for a zone
+     * ("Dodaj plik z Plików…" of its window's panel, 0.28.5) */
+    { K1_PROFIL_GUI, P_LISTA | P_NOWY | P_PRZENIES | P_KOSZ | P_OPROZNIJ | P_OTWORZ | P_STREFA | P_WYBIERZ, Z_PULPIT, NULL },
     /* Notatki: its notes and the text files the user opened in it; Kosz only for its own */
     { K1_PROFIL_NOTATKI, P_LISTA | P_CZYTAJ | P_NOWY | P_ZAPISZ | P_NAZWA | P_KOSZ | P_WYBIERZ, Z_WLASNE, "Notatki" },
     /* the file picker: names to choose from (no content), the user's choice */
@@ -52,10 +53,10 @@ static const struct prawa {
     /* nadzorca's channel for a file from a zone the user chose to save (0.11.0 step 2, ADR 0052): a new file in Pobrane with
      * the zone's origin — it reads, lists and changes nothing */
     { K1_WL_POBRANIA, P_NOWY | P_POCHODZENIE, Z_POBRANE, NULL },
-    /* nadzorca's channel for files sent to a zone (0.11.0 step 3): read a file the user gave a zone; a changed version
-     * from the zone as a new file next to it (the zone's origin), the old one into Kosz and the new one its name
-     * ("Zapisać zmiany w oryginale?" — after the user's yes in K1's window) — nothing else */
-    { K1_WL_DO_STREF, P_CZYTAJ | P_NOWY | P_POCHODZENIE | P_KOSZ | P_NAZWA, Z_STREFA, NULL },
+    /* nadzorca's channel for files sent to a zone (0.11.0 step 3): read a file the user gave a zone; its new content from
+     * the zone (0.28.5, ADR 0104: opening it there was the consent), or, when the file changed in K1 meanwhile, a new file
+     * next to it (the zone's origin) — nothing else */
+    { K1_WL_DO_STREF, P_CZYTAJ | P_ZAPISZ | P_NOWY | P_POCHODZENIE, Z_STREFA, NULL },
 };
 
 static uint8_t lista[K1_DOK_LISTA_MAKS];
@@ -204,7 +205,9 @@ static int w_zakresie(const struct prawa *p, uint32_t id)
 
 static void wynik(int fd, uint32_t id, int typ, int r, uint32_t nowy)
 {
-    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_WYNIK, id, typ, r, (int32_t)nowy, 0, 0);
+    const struct k1_dok_wpis *w = nowy != 0 ? dok_wpis(nowy) : NULL;
+    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_WYNIK, id, typ, r, (int32_t)nowy,
+                                              w != NULL && w->rodzaj == K1_DOK_PLIK ? w->typ : 0, 0);
     do_klienta(fd, m, -1);
 }
 
@@ -326,8 +329,14 @@ static int zapisz(int fd, const struct k1_komunikat *m, int fd_in)
         return K1_MAG_ARG;
     if ((z = zapis_kanalu(fd, 1)) == NULL || z->jest)
         return K1_DOK_BLAD_ZAPIS;
+    if (m->d != 0 && dok_wpis(m->obiekt) != NULL && dok_wpis(m->obiekt)->generacja != (uint32_t)m->d)
+        return K1_DOK_BLAD_ZMIENIONY;
     if ((r = dok_zapis_tresci(z, m->obiekt)) != 0)
         return r;
+    if (m->c && (r = dok_zapis_z_kopia(z)) != 0) {
+        dok_zapis_porzuc(z);
+        return r;
+    }
     if (!dok_miejsce_na((uint64_t)m->a)) {
         dok_zapis_porzuc(z);
         return K1_DOK_BLAD_BRAK_MIEJSCA;
@@ -445,6 +454,9 @@ static int widzi(const struct prawa *p, const struct k1_komunikat *m)
     case K1_KOM_DOK_PRZENIES: /* within its sight: to Pulpit, or into a folder it sees (the desktop: of Pulpit) */
         return w_zakresie(p, m->obiekt) && (m->a == K1_FOLDER_PULPIT || (w_zakresie(p, (uint32_t)m->a) &&
                                                                          dok_wpis((uint32_t)m->a)->rodzaj == K1_DOK_FOLDER));
+    case K1_KOM_DOK_OTWORZ:
+    case K1_KOM_DOK_DO_STREFY: /* the desktop: also a file a zone just saved (its wiadomość, the panel of the frame) */
+        return w_zakresie(p, m->obiekt) || (p->zakres == Z_PULPIT && dok_widoczny(m->obiekt) && dostep_ma(p->wlasciciel, m->obiekt));
     default:
         return w_zakresie(p, m->obiekt);
     }
@@ -456,7 +468,7 @@ static int wybor(int fd, const struct prawa *p, const struct k1_komunikat *m)
     if (m->typ == K1_KOM_DOK_OTWORZ)
         return dostep_otworz(m->obiekt, m->a);
     if (m->typ == K1_KOM_DOK_WYBIERZ)
-        return dostep_wybierz(fd, p->wlasciciel, m->a, m->b);
+        return dostep_wybierz(fd, p->wlasciciel, m->a, m->b, m->c);
     return dostep_wybrano(m->obiekt);
 }
 
@@ -492,8 +504,11 @@ int dok_obsluz(int fd, int wl, const struct k1_komunikat *m, int fd_in)
         r = 1; /* no file changed */
     } else {
         r = zmiana(fd, p, m, fd_in, &nowy_id);
-        if (r == 0 && nowy_id != 0 && p->zakres == Z_STREFA)
-            dostep_daj(p->wlasciciel, nowy_id); /* the new version: its name next (DOK_NAZWA, "Zapisz") */
+        if (r == 0 && nowy_id != 0 && (p->zakres == Z_STREFA || p->zakres == Z_POBRANE)) {
+            if (p->zakres == Z_STREFA)
+                dostep_daj_nowszy(p->wlasciciel, nowy_id); /* the zone's next change of it goes into it */
+            dostep_daj_nowszy(K1_PROFIL_GUI, nowy_id); /* 0.28.5: "Zapisano…" of the desktop can open it, send it on */
+        }
         wynik(fd, m->obiekt, m->typ, r, r == 0 ? nowy_id : 0);
         if (r != 0)
             k1_log(TAG, "pliki: komunikat %d (właściciel %d): %s", m->typ, wl, r <= K1_DOK_BLAD_NAZWA ? "odmowa" : k1_mag_opis(r));

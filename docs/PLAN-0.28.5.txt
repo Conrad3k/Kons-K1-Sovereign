@@ -36,11 +36,11 @@ z AGENTS.md §4 (strefa dalej nie widzi Plików — dostaje kopię jednego pliku
 
 2. KROKI
 --------
-    [ ] krok 1 — typy: dokumenty, arkusze, prezentacje, filmy, archiwa; ikony; stare pliki rozpoznane jeszcze raz (L1)
-    [ ] krok 2 — program strefy jako domyślny; „Wyślij do” i „Otwórz za pomocą” z każdą zainstalowaną aplikacją (L2)
-    [ ] krok 3 — zapis w oryginale bez pytania, w Koszu jedna wersja sprzed otwarcia (L3)
-    [ ] krok 4 — pobrane od razu po geście, „Zapisz i otwórz w…”, przełącznik na sesję (L4)
-    [ ] krok 5 — przycisk „Pliki” na pasku okna strefy i jego panel (L5)
+    [x] krok 1 — typy: dokumenty, arkusze, prezentacje, filmy, archiwa; ikony; stare pliki rozpoznane jeszcze raz (L1)
+    [x] krok 2 — program strefy jako domyślny; „Wyślij do” i „Otwórz za pomocą” z każdą zainstalowaną aplikacją (L2)
+    [x] krok 3 — zapis w oryginale bez pytania, w Koszu jedna wersja sprzed otwarcia (L3)
+    [x] krok 4 — pobrane od razu po geście, „Zapisz i otwórz w…”, przełącznik na sesję (L4)
+    [x] krok 5 — przycisk „Pliki” na pasku okna strefy i jego panel (L5)
     [ ] krok 6 — okno K1 dla „Otwórz” i „Zapisz jako” programów w strefie (L6)
     [ ] krok 7 — LibreOffice w Sklepie (L7)
     [x] krok 8 — tryb ciemny w Firefoksie (L8)

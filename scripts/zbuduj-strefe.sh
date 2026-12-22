@@ -214,6 +214,8 @@ for a in $APLIKACJE; do
     info "warstwa aplikacji ze Sklepu: $a"
     WA=$K1_BUDOWA/strefa-obraz-$a
     rozpakuj "$K1_REPO/strefy/$a.txt" "$WA"
+    # 0.28.5: what this application's packages need after unpacking (LibreOffice: strefy/libreoffice/warstwa.sh)
+    [ ! -f "$K1_REPO/strefy/$a/warstwa.sh" ] || . "$K1_REPO/strefy/$a/warstwa.sh"
     warstwa_dobra "$WA" "$a"
     wynik=$K1_WYNIK/k1-sklep-$a.img
     rm -f "$wynik" "$wynik.skrot" "$wynik.linia"

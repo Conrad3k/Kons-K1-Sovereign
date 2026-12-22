@@ -110,6 +110,7 @@ void dane_odbierz(void)
             prosba.apl = k.a;
             prosba.typ = k.b;
             prosba.rodzina = k.c;
+            prosba.strefa = k.d;
             k1_log(TAG, "prośba: aplikacja %d, typ %d, rodzina %d", k.a, k.b, k.c);
             po_liscie();
         } else if (k.typ == K1_KOM_DOK_WYNIK)

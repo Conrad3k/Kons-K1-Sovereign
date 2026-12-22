@@ -10,7 +10,9 @@
  * downloaded in the zone and its home is noexec; PACZKA: its maker's package, a row of K1_APL_PACZKI, unpacked under the
  * home, — the program (WARSTWA: its whole path in the zone; PACZKA: its file in the package's folder), ITS ENGINE —
  * CHROMIUM: started with Chromium's options (Wayland, the card with or without its GPU process's sandbox), a start with
- * fast graphics is a try; ZWYKLY: no options at all, — the settings file written once under the home ("" none) and its
+ * fast graphics is a try; DOKUMENTY (0.28.5, ADR 0104): a program of documents — a file from Pliki is its argument
+ * (aplikacja_pliki.c), it is asked before its window closes and may answer with its own question about what is not saved,
+ * and it may ask to be started again (LibreOffice's exit codes); ZWYKLY: no options at all, — the settings file written once under the home ("" none) and its
  * content (what K1 needs of the application), the time the application has to quit after its windows were closed, ms, the
  * height of the application's own top bar that K1 hides — px, 0: none; 0.15.0, the owner's decision B: K1's frame has
  * minimise, maximise and close, the application's copies are never shown — kompozytor/xdg.c).
@@ -18,10 +20,13 @@
  * tray). Its window has no frame: the top bar (the title, inbox, help and the three buttons) is part of its page — since
  * the 2025 redesign about 32 px at the default UI density (not published by Discord: the owner checks it on the laptop; a
  * wrong number shows a strip of the bar or hides a strip of the page — then only this number changes).
+ * libreoffice — whole in its layer, its settings too (strefy/libreoffice/k1.xcd); soffice.bin itself: `soffice` is a
+ * script and the zone has no shell.
  * aplikacja-probna — the test application (testy/strefa/okno_probne.c in its layer; the test catalog only). */
 #define K1_APL_STREFY(X)                                                                                                \
     X("discord", PACZKA, "discord", CHROMIUM, ".config/discord/settings.json",                                         \
       "{\n  \"MINIMIZE_TO_TRAY\": false,\n  \"OPEN_ON_STARTUP\": false\n}\n", 5000, 32)                                 \
+    X("libreoffice", WARSTWA, "/usr/lib/libreoffice/program/soffice.bin", DOKUMENTY, "", "", 15000, 0)                   \
     X("aplikacja-probna", WARSTWA, "/k1-proba/okno", ZWYKLY, "", "", 5000, 0)
 
 /* The packages of the PACZKA rows (ADR 0064 pkt 5: we do not spread their files): X(image, the address K1 asks for the
@@ -36,7 +41,7 @@
       "Discord.tar.gz", "Discord")
 
 enum apl_skad { APL_WARSTWA, APL_PACZKA };
-enum apl_silnik { APL_ZWYKLY, APL_CHROMIUM };
+enum apl_silnik { APL_ZWYKLY, APL_CHROMIUM, APL_DOKUMENTY };
 
 struct apl_strefy {
     const char *obraz;
@@ -77,5 +82,11 @@ const char *apl_katalog(const struct apl_paczka *z); /* where its package is unp
 int apl_adres_dobry(const struct apl_paczka *z, const char *adres, int test);
 /* 1: `adres` is the package itself: its version (digits and dots) into w */
 int apl_wersja_z_adresu(const struct apl_paczka *z, const char *adres, char *w);
+
+/* aplikacja_pliki.c (0.28.5): the files from Pliki for a program of documents */
+int apl_pliki_kolejka(void); /* its FIFO, before the agent starts: the descriptor for sesja_petla (s->pliki), or -1 */
+void apl_pliki_program(const char *program, char *const env[]); /* who opens them; both live as long as the session */
+void apl_pliki_czytaj(int fd); /* the FIFO has something: the program started again with the files */
+int apl_pliki_adres(const char *a); /* 1: the address of a file K1 gave, as the agent writes it */
 
 #endif

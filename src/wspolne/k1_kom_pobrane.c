@@ -32,10 +32,10 @@ int k1_kom_sprawdz_pobrane(const struct k1_komunikat *k, enum k1_kanal_kierunek 
                w(k->b, 0, k->a == K1_PLIK_GOTOWE ? K1_PS_W_MAKS : 0) && zera(k, 2);
     case K1_KOM_POBRANIE:
         return kier == K1_KIER_OD_NADZORCY && w((int32_t)k->obiekt, 1, K1_STREFY_MAKS) && plik((uint32_t)k->a) &&
-               k->a > 0 && rozmiar(k->b, k->c) && w(k->d, 1, K1_DOK_NAZWA - 1) && w(k->e, 0, 1);
+               k->a > 0 && rozmiar(k->b, k->c) && w(k->d, 1, K1_DOK_NAZWA - 1) && w(k->e, 0, K1_POB_ROD_ZMIANA);
     case K1_KOM_POBRANIE_DECYZJA:
         return kier == K1_KIER_DO_NADZORCY && w((int32_t)k->obiekt, 1, K1_STREFY_MAKS) && k->a > 0 &&
-               w(k->b, K1_POB_ZOSTAW, K1_POB_JAKO_NOWY) && zera(k, 2);
+               w(k->b, K1_POB_ZOSTAW, K1_POB_ZAPISZ) && zera(k, 2);
     case K1_KOM_DOK_DO_STREFY:
         return kier == K1_KIER_DO_SKARBCA && k->obiekt >= K1_DOK_PIERWSZY && k->obiekt <= K1_DOK_ID_MAKS &&
                w(k->a, 1, K1_STREFY_MAKS) && w(k->b, 0, K1_PS_TRYB_MAKS) && zera(k, 2);
@@ -53,7 +53,10 @@ int k1_kom_sprawdz_pobrane(const struct k1_komunikat *k, enum k1_kanal_kierunek 
                w(k->b, 0, k->a == K1_PLIK_GOTOWE ? 1 : 0) && zera(k, 2);
     case K1_KOM_POBRANIE_WYNIK:
         return kier == K1_KIER_OD_NADZORCY && w((int32_t)k->obiekt, 1, K1_STREFY_MAKS) && k->a > 0 &&
-               w(k->b, 0, K1_PS_W_MAKS) && zera(k, 2);
+               w(k->b, 0, K1_PS_W_MAKS) &&
+               (k->b == K1_PS_W_ZAPISANY ? w(k->c, K1_POB_GDZIE_POBRANE, K1_POB_GDZIE_OBOK) &&
+                                               k->d >= (int32_t)K1_DOK_PIERWSZY && w(k->e, 1, K1_TYPY_MAKS)
+                                         : zera(k, 2));
     default:
         return 0;
     }

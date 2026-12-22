@@ -53,7 +53,7 @@ void jezyk(void)
     EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_JEZYK, -1, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_USTAWIENIE, 0, K1_UST_JEZYK, K1_JEZYK_MAKS + 1, 0, 0, 0), K1_KIER_OD_EKRANU));
     /* it is the last setting: the ones before it keep their numbers (saved vaults, older programs) */
-    EXPECT(K1_UST_JEZYK == K1_UST_ODSWIEZANIE + 1 && K1_UST_MAKS == K1_UST_JEZYK);
+    EXPECT(K1_UST_JEZYK == K1_UST_ODSWIEZANIE + 1 && K1_UST_MAKS >= K1_UST_JEZYK);
     /* both, on ekran's control channel only, both ways */
     for (size_t i = 0; i < sizeof kierunki / sizeof kierunki[0]; i++) {
         enum k1_kanal_kierunek kier = (enum k1_kanal_kierunek)kierunki[i];

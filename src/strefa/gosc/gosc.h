@@ -39,14 +39,19 @@ int dysk_o_id(const char *id, char *urz, size_t n); /* the virtio disk with that
 struct sesja {
     int ster, dysk, grafika; /* ster: the control channel (-1: none); dysk: the home on the session's disk */
     int okno[2];             /* the compositor's lines */
-    pid_t komp;
+    pid_t komp, agent;       /* the compositor; the agent (files to and from K1): it ends last (sesja_koniec) */
     int pasek;               /* 0.15.0: the application's own top bar the compositor hides, px (0: none) */
     int proba;               /* 0.20.17 (#19): a try with fast graphics — the program that ends (or shows nothing for
                               * SESJA_PROBA_MS) before its first window ends only this try: bez_okna 1, the VMM hears
                               * nothing of its end */
     int bez_okna;
+    int pliki;               /* 0.28.5: a program of documents (aplikacja_pliki.c) — the FIFO of K1's files for it; -1: none.
+                              * Such a program is asked before its window closes ("pyta", "popros") and may be started
+                              * again: ponownie 1 when it ended asking for that */
+    int ponownie;
 };
 #define SESJA_PROBA_MS 90000
+#define SESJA_OTWORZ_PROGRAM "/run/k1/otworz-program"
 int sesja_kompozytor_jest(void);        /* 1: the image has the compositor */
 void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny); /* "etap start", tmpfs, the home (wykonywalny: without
                                           * noexec — an application from the Sklep), the loopback, the sound nodes */

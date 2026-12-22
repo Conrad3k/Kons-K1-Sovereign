@@ -39,6 +39,7 @@
 #define OTWORZ "/run/k1/otworz"             /* 0.11.0 step 3: the compositor's FIFO to open a file in the program */
 #define SCHOWEK "/run/k1/schowek"           /* 0.11.0 step 5: the compositor's FIFO to the agent (the clipboard) */
 #define WAYLAND "/run/k1/wayland-0"
+#define AGENT_KONCZY_MS 12000
 
 int sesja_kompozytor_jest(void)
 {
@@ -190,9 +191,10 @@ int sesja_skala(void)
 void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
 {
     s->ster = ster;
-    s->komp = -1;
+    s->komp = s->agent = -1;
     s->pasek = 0;
-    s->proba = s->bez_okna = 0;
+    s->proba = s->bez_okna = s->ponownie = 0;
+    s->pliki = -1;
     s->okno[0] = s->okno[1] = -1;
     if (ster >= 0 && write(ster, "etap start\n", 11) != 11) /* 0.10.2 step 1: the start screen until "etap okno" */
         loguj("kanał sterujący: zapis nieudany");
@@ -232,14 +234,15 @@ void sesja_kompozytor(struct sesja *s)
     static char *const env_k1[] = { "PATH=/usr/bin", NULL };
     char pasek[32], *env_komp[] = { "PATH=/usr/bin", NULL, NULL, NULL };
     char *a_komp[] = { "kompozytor", NULL }, *a_prze[] = { "przekaznik", NULL, NULL };
-    char *a_agent[] = { "agent", sesja_folder(SESJA_POBRANE), sesja_folder(SESJA_Z_K1), OTWORZ, SCHOWEK, NULL };
+    char *a_agent[] = { "agent", sesja_folder(SESJA_POBRANE), sesja_folder(SESJA_Z_K1), OTWORZ, SCHOWEK,
+                        s->pliki >= 0 ? SESJA_OTWORZ_PROGRAM : NULL, NULL };
     int karta = rozmowy_karta(); /* 0.14.0 step 4: voice calls — the card k1udp for the relay */
     if (karta >= 0)
         a_prze[1] = "udp";
     sesja_uruchom(PRZEKAZNIK, a_prze, env_k1, SESJA_UZYTKOWNIK, karta);
     if (karta >= 0)
         close(karta);
-    sesja_uruchom(AGENT, a_agent, env_k1, SESJA_UZYTKOWNIK, -1); /* 0.11.0 step 2: a finished download → K1 asks */
+    s->agent = sesja_uruchom(AGENT, a_agent, env_k1, SESJA_UZYTKOWNIK, -1); /* 0.11.0 step 2: finished downloads to K1 */
     if (pipe2(s->okno, O_CLOEXEC | O_NONBLOCK) != 0)
         s->okno[0] = s->okno[1] = -1;
     if (s->grafika)
@@ -255,8 +258,28 @@ void sesja_kompozytor(struct sesja *s)
     czekaj_na_gniazdo();
 }
 
+/* 0.28.5 (ADR 0104): the program ended — maybe right after its last Ctrl+S: the agent brings what it saved to K1 (its own
+ * limit: KONIEC_MS), at most AGENT_KONCZY_MS. The compositor and the relay end with the machine. */
+static void agent_konczy(pid_t agent)
+{
+    const struct timespec t = { 0, 20 * 1000 * 1000 };
+    if (agent <= 0 || kill(agent, SIGTERM) != 0)
+        return;
+    for (int i = 0; i < AGENT_KONCZY_MS / 20; i++) {
+        pid_t p;
+        while ((p = waitpid(-1, NULL, WNOHANG)) > 0)
+            if (p == agent)
+                return;
+        if (p < 0) /* no children: it had ended before */
+            return;
+        nanosleep(&t, NULL);
+    }
+    loguj("agent nie skończył na czas");
+}
+
 void sesja_koniec(struct sesja *s)
 {
+    agent_konczy(s->agent);
     kill(-1, SIGKILL);
     while (waitpid(-1, NULL, 0) > 0) /* nothing holds the disk any more */
         ;

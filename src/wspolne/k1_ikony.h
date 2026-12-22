@@ -53,6 +53,7 @@ enum k1_ikona {
     K1_IK_ARKUSZ,            /* the page with a table */
     K1_IK_PREZENTACJA,       /* a board on its stand with a chart */
     K1_IK_ARCHIWUM,          /* a box with its lid */
+    K1_IK_LIBREOFFICE,       /* LibreOffice's own mark: a page with its corner turned */
 };
 
 #endif

@@ -3,7 +3,8 @@
  * save went), and K1 must show its window for it too. Watched:
  *   - the folder of downloads, the browser's home (its parent) and their folders the user sees (not hidden, not the
  *     profile, not "Z K1"), GLEBOKOSC levels down; folders made later (also in the save window) are watched at once;
- *   - "Z K1": only a file K1 gave, written again (odbior_dotyczy);
+ *   - "Z K1": a file K1 gave, written again or replaced (LibreOffice saves a new file and renames it over the old one;
+ *     odbior_dotyczy), and since 0.28.5 a new file a program saved there;
  *   - a file renamed into a folder (Firefox's ".part" at the end of a download) is ready at once; a file written in
  *     place (IN_CLOSE_WRITE) is ready only after CISZA_MS without another write — a program that writes a file in
  *     several opens is told once, at its whole size;
@@ -76,7 +77,7 @@ static int dodaj(const char *sciezka, int gleb, int z_k1, int dom)
         return -1;
     }
     /* IN_MASK_CREATE: a folder watched already (the downloads, again from the home) keeps its mask */
-    wd = inotify_add_watch(in, sciezka, (z_k1 ? IN_CLOSE_WRITE : MASKA_PLIKOW) | IN_ONLYDIR | IN_DONT_FOLLOW | IN_MASK_CREATE);
+    wd = inotify_add_watch(in, sciezka, MASKA_PLIKOW | IN_ONLYDIR | IN_DONT_FOLLOW | IN_MASK_CREATE);
     if (wd < 0)
         return errno == EEXIST ? 0 : -1;
     fd = open(sciezka, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
@@ -196,9 +197,8 @@ static void zdarzenie(const struct inotify_event *e)
     if (!nazwa_pliku(e->name))
         return;
     c = czekajacy(k->fd, e->name);
-    if (k->z_k1) { /* only a file K1 gave, written again */
-        if ((e->mask & IN_CLOSE_WRITE) && odbior_dotyczy(e->name, 1) != 0)
-            czekaj(k->fd, e->name, 1);
+    if (k->z_k1 && (e->mask & (IN_CLOSE_WRITE | IN_MOVED_TO))) { /* the agent's own rename: main.c knows it (plik_znany) */
+        czekaj(k->fd, e->name, 1);
     } else if (e->mask & IN_MOVED_TO) { /* renamed into place: whole (Firefox's end of a download) */
         if (c != NULL)
             c->jest = 0;
@@ -235,6 +235,14 @@ int foldery_czekaj(void)
         if (cz[i].jest && cz[i].gotowy_ms < min)
             min = cz[i].gotowy_ms;
     return min == UINT64_MAX ? -1 : min <= t ? 0 : (int)(min - t);
+}
+
+void foldery_zaraz(void)
+{
+    foldery_czytaj();
+    for (int i = 0; i < CZEKAJACE; i++)
+        cz[i].gotowy_ms = 0;
+    foldery_czas();
 }
 
 void foldery_czas(void)

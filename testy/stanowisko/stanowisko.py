@@ -182,6 +182,28 @@ elif os.environ.get("K1_DISCORD"):
         ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/Discord/discord",
                                "--ozone-platform=wayland"] + jezyk_d + ["--disable-gpu", "--no-sandbox"], stdout=log_f,
                               stderr=log_f, env=env_d)
+elif os.environ.get("K1_LIBREOFFICE"):  # 0.28.5: LibreOffice as gosc/aplikacja.c starts it (DOKUMENTY)
+    env_l = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_CONFIG_HOME": "/home/k1/.config", "XDG_RUNTIME_DIR": "/run/k1",
+             "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "LANGUAGE": JEZYK,
+             "LANG": "en_GB.UTF-8" if JEZYK == "en" else "pl_PL.UTF-8",
+             "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client", "SAL_USE_VCLPLUGIN": "gtk3",
+             "GTK_THEME": "K1:dark" if os.environ.get("K1_MOTYW") == "ciemny" else "K1",
+             "K1_MOTYW": os.environ.get("K1_MOTYW") or "jasny"}
+    env_l.update(v.split("=", 1) for v in os.environ.get("K1_LO_ENV", "").split())
+    os.makedirs(f"{ROOT}/home/k1/.config", exist_ok=True)
+    sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.config")
+
+    def libreoffice(*pliki, log=None):  # started again with a file, as gosc/aplikacja_pliki.c
+        return subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT,
+                                 "/usr/lib/libreoffice/program/soffice.bin"] + os.environ.get("K1_LO_ARGS", "").split() +
+                                list(pliki), stdout=log or log_f, stderr=log or log_f, env=env_l)
+    ff = libreoffice()
+    # its first start makes the profile and ends with 81 ("start me again"): gosc does (gosc/sesja_petla.c), so does this
+    for _ in range(300):
+        if ff.poll() in (79, 81):
+            ff = libreoffice()
+            break
+        time.sleep(0.1)
 else:
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/usr/bin/firefox-esr", "--no-remote",
                            "--profile", "/home/k1/profil", "file:///tmp/d.html"], stdout=log_f, stderr=log_f, env=env_p)
@@ -269,10 +291,12 @@ def pisz(tekst):
 
 def zrzut(nazwa):
     open(f"{praca}/zrzut.prosba", "w").close()
-    idz(*SRODEK)  # something to draw
-    time.sleep(0.5)
-    if os.path.exists(f"{praca}/zrzut.ppm"):
-        os.replace(f"{praca}/zrzut.ppm", f"{praca}/{nazwa}.ppm")
+    for i in range(6):  # something to draw (a still window: until the pointer's move is drawn)
+        idz(SRODEK[0] + i % 2, SRODEK[1])
+        time.sleep(0.5)
+        if os.path.exists(f"{praca}/zrzut.ppm"):
+            os.replace(f"{praca}/zrzut.ppm", f"{praca}/{nazwa}.ppm")
+            break
 
 
 def przewinieto():  # how far the page shown now is scrolled (its title); None before the first title

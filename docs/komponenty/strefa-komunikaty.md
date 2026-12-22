@@ -59,13 +59,13 @@ okna (`WIDOCZNOSC`) opisuje [`ekran.md`](ekran.md), pośrednika grafiki (`POSR_*
 ## Pliki ze strefy do K1
 | Komunikat | Kierunek | Pola |
 |---|---|---|
-| `STREFA_PLIK` | VMM → nadzorca (fd 7, + memfd) | obiekt = numer pliku u VMM 1…`K1_PS_NR_MAKS`, a, b = rozmiar (niskie, wysokie; 0…`K1_PS_ROZMIAR_MAKS`), c = długość nazwy 1…127, d = e = 0; memfd zapieczętowany, dokładnie c bajtów — nazwa K1 (VMM naprawił ją `k1_dok_nazwa_popraw`, nadzorca sprawdza `k1_dok_nazwa_poprawna`) |
+| `STREFA_PLIK` | VMM → nadzorca (fd 7, + memfd) | obiekt = numer pliku u VMM 1…`K1_PS_NR_MAKS`, a, b = rozmiar (niskie, wysokie; 0…`K1_PS_ROZMIAR_MAKS`), c = długość nazwy 1…127, d = numer pliku K1, którego to zmieniona wersja (0: nowy plik), e = 0; memfd zapieczętowany, dokładnie c bajtów — nazwa K1 (VMM naprawił ją `k1_dok_nazwa_popraw`, nadzorca sprawdza `k1_dok_nazwa_poprawna`) |
 | `STREFA_PLIK_KAWALEK` | VMM → nadzorca (fd 7, + memfd) | obiekt = plik, a = bajty 1…`K1_DOK_KAWALEK` (każdy kawałek prócz ostatniego: cały), b = numer kawałka 0…4095, c = 1 ostatni / 0, d = e = 0; tylko po `K1_PLIK_WYSLIJ`, następny dopiero po `K1_PLIK_DALEJ` |
 | `STREFA_PLIK_KONIEC` | VMM → nadzorca (fd 7) | obiekt = plik, a = `K1_PS_W_BLAD` (strefa złamała zasady portu plików — połączenie zamknięte) albo `K1_PS_W_ZOSTAWIONY` (strefa go wycofała: zniknął, zmienił się, agent odszedł), reszta 0 |
-| `STREFA_PLIK_ODP` | nadzorca → VMM (fd 7) | obiekt = plik, a = `K1_PLIK_WYSLIJ` (użytkownik powiedział „Zapisz”) / `K1_PLIK_DALEJ` (skarbiec ma kawałek) / `K1_PLIK_GOTOWE` (koniec: b = `K1_PS_W_*` — zapisany, zostaje, za mało miejsca, za duży, błąd, odmowa), b poza `GOTOWE` 0, reszta 0 |
-| `POBRANIE` | nadzorca → gui (fd 5, + memfd) | obiekt = strefa, a = plik, b, c = rozmiar, d = długość nazwy 1…127, e = 0; memfd jak w `STREFA_PLIK` (gui czyta i sprawdza nazwę jeszcze raz) — okienko „<sesja> pobrała plik” |
-| `POBRANIE_DECYZJA` | gui → nadzorca (fd 4); program testowy → nadzorca | obiekt = strefa, a = plik, b = 1 „Zapisz w Pobranych” / 0 „Zostaw w przeglądarce” (albo „OK” pliku za dużego), reszta 0 |
-| `POBRANIE_WYNIK` | nadzorca → gui (fd 5) | obiekt = strefa, a = plik, b = `K1_PS_W_*`, reszta 0 — jego okienko znika; po „Zapisz” bez zapisu gui mówi dlaczego |
+| `STREFA_PLIK_ODP` | nadzorca → VMM (fd 7) | obiekt = plik, a = `K1_PLIK_WYSLIJ` (przyszła jego kolej na zapis) / `K1_PLIK_DALEJ` (skarbiec ma kawałek) / `K1_PLIK_GOTOWE` (koniec: b = `K1_PS_W_*` — zapisany, zostaje, za mało miejsca, za duży, błąd, odmowa), b poza `GOTOWE` 0, reszta 0 |
+| `POBRANIE` | nadzorca → gui (fd 5, + memfd) | obiekt = strefa, a = plik, b, c = rozmiar, d = długość nazwy 1…127, e = `K1_POB_ROD_*` (ADR 0104): `PYTAJ` — okienko „<sesja> pobrała plik”, `OD_RAZU` — zapis bez pytania po geście w oknie strefy, `ZMIANA` — nadzorca zapisuje już w oryginale; memfd jak w `STREFA_PLIK` (gui czyta i sprawdza nazwę jeszcze raz) |
+| `POBRANIE_DECYZJA` | gui → nadzorca (fd 4); program testowy → nadzorca | obiekt = strefa, a = plik, b = 1 „Zapisz w Pobranych” (także pliku zostawionego wcześniej, z panelu „Pliki w tym oknie”) / 0 „Zostaw…” (albo „OK” pliku za dużego), reszta 0 |
+| `POBRANIE_WYNIK` | nadzorca → gui (fd 5) | obiekt = strefa, a = plik, b = `K1_PS_W_*`; zapisany: c = `K1_POB_GDZIE_*` (Pobrane, oryginał, obok), d = jego numer w Plikach, e = typ 1…`K1_TYPY_MAKS`, inaczej 0 — jego okienko znika; bez zapisu gui mówi dlaczego |
 
 ## Pliki z K1 do strefy
 | Komunikat | Kierunek | Pola |

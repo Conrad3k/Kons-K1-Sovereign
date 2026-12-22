@@ -44,6 +44,8 @@
 #define K1_PS_RAMKA_MAKS (K1_PS_NAGLOWEK + 4 + K1_PS_DANE_MAKS)
 #define K1_PS_ROZMIAR_MAKS (1ull << 40) /* a larger size is told to K1 as this one (it is too big for Pliki anyway) */
 #define K1_PS_CZEKA 4                /* files of one zone waiting for the user's answer or being moved (more: ODMOWA) */
+#define K1_PS_ZOSTAWIONYCH 8         /* 0.28.5: and files the user left in the zone — K1 can still save them, from the panel
+                                      * of the zone's frame, until the zone ends (more: the oldest one goes) */
 
 enum { K1_PS_ZGLOS = 1, K1_PS_DANE = 2, K1_PS_BRAK = 3, K1_PS_ODEBRANY = 4, K1_PS_KOPIA = 5, K1_PS_KOPIA_TEKST = 6,
        K1_PS_WKLEJONE = 7 }; /* from the zone */

@@ -3,7 +3,8 @@
  * machine. What the VMM hears: "koniec pamiec|awaria|sam" (0.10.0 step 3, S26), "kto" (0.10.1 step 1, S15), "pamiec
  * strona", the counters every 5 s, the compositor's "etap okno", "pomiar …", "pelny 1/0" (0.11.0 step 1), and when
  * closing — "zamykanie gotowe|sygnal|po czasie" (0.10.0 step 5). From the VMM: "zamknij", "pelny 0", "widoczne 0/1"
- * (0.20.10), "pokazany <res>" (0.20.17) — to the compositor as signals. */
+ * (0.20.10), "pokazany <res>" (0.20.17) — to the compositor as signals; 0.28.5: "popros" — the windows of a program of
+ * documents are asked to close, the session goes on (its own "Save changes?" stays on the screen). */
 #include <errno.h>
 #include <poll.h>
 #include <signal.h>
@@ -16,11 +17,16 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "aplikacja.h"
 #include "gosc.h"
 
 #define PILNUJ_PIERWSZY_MS 2000u
 #define PILNUJ_MS 5000u
 #define ZAMYKANIE_RESZTA_MS 5000 /* after SIGTERM: the end */
+/* LibreOffice's exit codes for "start me again" (its oosplash does it, desktop/unx/source/start.c): after a setting that
+ * needs it, and after its own crash handler saved the documents (the new process offers them back) */
+#define KOD_OD_NOWA 81
+#define KOD_OD_NOWA_AWARIA 79
 
 static void do_vmm(int ster, const char *l)
 {
@@ -73,6 +79,11 @@ static void sprzataj(struct petla *p, int ster)
                   WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st));
             p->s->bez_okna = 1;
             p->koniec = 1;
+        } else if (q == p->glowny && p->s->pliki >= 0 && !p->zamyka && WIFEXITED(st) &&
+                   (WEXITSTATUS(st) == KOD_OD_NOWA || WEXITSTATUS(st) == KOD_OD_NOWA_AWARIA)) {
+            loguj("program sesji prosi o ponowne uruchomienie (%d)", WEXITSTATUS(st));
+            p->s->ponownie = 1;
+            p->koniec = 1;
         } else if (q == p->glowny || q == p->s->komp) {
             loguj("%s zakończony (%d)", q == p->glowny ? "program sesji" : "kompozytor",
                   WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st));
@@ -116,6 +127,8 @@ static void od_kompozytora(struct petla *p, int ster)
     for (l = strtok_r(b, "\n", &z); l != NULL; l = strtok_r(NULL, "\n", &z))
         if (strcmp(l, "okno") == 0)
             p->okno = 1, do_vmm(ster, "etap okno\n");
+        else if (strcmp(l, "wisi") == 0) /* 0.28.5: asked to close, it does not answer */
+            do_vmm(ster, "nie odpowiada\n");
         else if (strncmp(l, "regula ", 7) == 0)
             p->regula = atoi(l + 7) > 0 && atoi(l + 7) < 1000 ? atoi(l + 7) : 0;
         else if (strncmp(l, "pomiar ", 7) == 0 || strcmp(l, "pelny 1") == 0 || strcmp(l, "pelny 0") == 0) {
@@ -244,8 +257,10 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
     sfd = signalfd(-1, &maska, SFD_CLOEXEC | SFD_NONBLOCK);
     sprzataj(&p, s->ster);
     while (!p.koniec) {
-        struct pollfd f[3] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 }, { sfd, POLLIN, 0 } };
-        int r = poll(f, 3, czekaj_ms(&p, zamknij_okna_ms, sfd)), ster = p.zamyka ? -1 : s->ster;
+        struct pollfd f[4] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 }, { sfd, POLLIN, 0 }, { s->pliki, POLLIN, 0 } };
+        int r = poll(f, 4, czekaj_ms(&p, zamknij_okna_ms, sfd)), ster = p.zamyka ? -1 : s->ster;
+        if (r > 0 && (f[3].revents & POLLIN) && !p.zamyka)
+            apl_pliki_czytaj(s->pliki);
         if (r > 0 && (f[1].revents & (POLLIN | POLLHUP)))
             od_kompozytora(&p, ster);
         if (sfd < 0 || (r > 0 && (f[2].revents & POLLIN))) {
@@ -266,6 +281,10 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
             }
             if (n <= 0 || strstr(b, "zamknij") != NULL)
                 zamykanie_start(&p, n > 0);
+            else if (strstr(b, "popros") != NULL) {
+                loguj("okna poproszone o zamknięcie");
+                kill(s->komp, SIGUSR1);
+            }
         }
         if (!p.koniec && !p.zamyka && teraz_ms() >= p.nast_pilnuj) {
             pilnuj(&p, ster);

@@ -1,5 +1,6 @@
 /* K1 — host test of the types of files (k1_dok_typ.c) and of files saved by an older K1 looked at once more
  * (src/skarbiec/dok_typy.c). Part of test_dokumenty (test_dokumenty.h). */
+#define K1_TEST_CZESC
 #include "k1_bajty.h"
 #include "test_dokumenty.h"
 

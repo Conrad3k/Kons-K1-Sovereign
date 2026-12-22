@@ -15,7 +15,7 @@
 #include "k1_uslugi.h"
 #include "skarbiec.h"
 
-#define DOSTEP_MAKS (4 * K1_DOK_DOSTEP_APL) /* all applications together */
+#define DOSTEP_MAKS (6 * K1_DOK_DOSTEP_APL) /* all together: nadzorca for the zones, gui, the applications */
 
 static struct {
     int wl;
@@ -25,7 +25,7 @@ static int n_dostepow;
 
 /* The request waiting for the file picker (one at a time). */
 static struct {
-    int jest, fd, wl, apl, typ, rodzina;
+    int jest, fd, wl, apl, typ, rodzina, strefa; /* strefa: the zone the file is for (0.28.5; apl is 0 then) */
 } prosba;
 static int wybor_fd = -1; /* the file picker's channel while it runs */
 
@@ -71,20 +71,22 @@ static void dostep_zabierz(int wl)
     n_dostepow = j;
 }
 
-/* The channel of nadzorca for the zones never closes, so its files are never taken away with it: when it has
- * K1_DOK_DOSTEP_APL already, the oldest goes (nadzorca read it long ago — it reads a file as soon as it is given). */
-static void najstarszy_do_stref(void)
+/* The channel of nadzorca for the zones and gui's never close, so their files are never taken away with them: such an
+ * owner that has K1_DOK_DOSTEP_APL already loses the oldest (nadzorca read it long ago — it reads a file as soon as it is
+ * given; gui shows the last ones). */
+void dostep_daj_nowszy(int wl, uint32_t id)
 {
     int i, ile = 0;
     for (i = 0; i < n_dostepow; i++)
-        ile += dostepy[i].wl == K1_WL_DO_STREF;
-    if (ile < K1_DOK_DOSTEP_APL)
-        return;
-    for (i = 0; i < n_dostepow && dostepy[i].wl != K1_WL_DO_STREF; i++)
-        ;
-    for (; i + 1 < n_dostepow; i++)
-        dostepy[i] = dostepy[i + 1];
-    n_dostepow--;
+        ile += dostepy[i].wl == wl;
+    if (ile == K1_DOK_DOSTEP_APL && !dostep_ma(wl, id)) {
+        for (i = 0; i < n_dostepow && dostepy[i].wl != wl; i++)
+            ;
+        for (; i + 1 < n_dostepow; i++)
+            dostepy[i] = dostepy[i + 1];
+        n_dostepow--;
+    }
+    dostep_daj(wl, id);
 }
 
 static void wyslij(int fd, struct k1_komunikat m)
@@ -134,13 +136,13 @@ int dostep_do_strefy(uint32_t id, int strefa, int otworz)
     int r, fd;
     if (w == NULL)
         return K1_DOK_BLAD_BRAK;
-    if (!k1_strefa(strefa)->okno)
+    if (!k1_strefa(strefa)->okno || !k1_strefa_moze(k1_strefa(strefa), K1_ZGODA_PLIKI)) /* its row takes no files */
         return K1_DOK_BLAD_PRAWA;
     k1_dok_wpis_zapisz(w, b);
     if ((fd = k1_memfd_z_danymi("k1-wpis", b, sizeof b)) < 0)
         return K1_MAG_PAMIEC;
-    najstarszy_do_stref();
-    if ((r = dostep_daj(K1_WL_DO_STREF, id)) == 0) {
+    dostep_daj_nowszy(K1_WL_DO_STREF, id);
+    if ((r = dostep_ma(K1_WL_DO_STREF, id) ? 0 : K1_DOK_BLAD_OTWARTE) == 0) {
         do_nadzorcy_z(k1_komunikat_nowy(K1_KOM_SKARB_DO_STREFY, id, strefa, otworz, 0, 0, 0), fd);
         k1_log(TAG, "pliki: plik %u do strefy %d (po geście)", id, strefa);
     }
@@ -151,14 +153,14 @@ int dostep_do_strefy(uint32_t id, int strefa, int otworz)
 static void pokaz_prosbe(void)
 {
     if (prosba.jest && wybor_fd >= 0)
-        wyslij(wybor_fd, k1_komunikat_nowy(K1_KOM_DOK_PROSBA, 0, prosba.apl, prosba.typ, prosba.rodzina, 0, 0));
+        wyslij(wybor_fd, k1_komunikat_nowy(K1_KOM_DOK_PROSBA, 0, prosba.apl, prosba.typ, prosba.rodzina, prosba.strefa, 0));
 }
 
-int dostep_wybierz(int fd, int wl, int typ, int rodzina)
+int dostep_wybierz(int fd, int wl, int typ, int rodzina, int strefa)
 {
     int apl = aplikacja(wl);
-    if (apl == 0)
-        return K1_DOK_BLAD_PRAWA;
+    if (strefa == 0 ? apl == 0 : wl != K1_PROFIL_GUI || !k1_strefa_z_plikami(strefa))
+        return K1_DOK_BLAD_PRAWA; /* for itself: an application; for a zone: only the shell */
     if (prosba.jest && prosba.fd != fd)
         return K1_DOK_BLAD_CZEKA; /* asking again itself: the picker is started (or shown) once more */
     prosba.jest = 1;
@@ -167,7 +169,8 @@ int dostep_wybierz(int fd, int wl, int typ, int rodzina)
     prosba.apl = apl;
     prosba.typ = typ;
     prosba.rodzina = rodzina;
-    k1_log(TAG, "pliki: aplikacja %d prosi o plik — okno wyboru pliku", apl);
+    prosba.strefa = strefa;
+    k1_log(TAG, "pliki: %s %d prosi o plik — okno wyboru pliku", strefa ? "strefa" : "aplikacja", strefa ? strefa : apl);
     if (wybor_fd >= 0)
         pokaz_prosbe(); /* the picker is open already (started by hand): it gets the request now */
     else
@@ -183,10 +186,13 @@ int dostep_wybrano(uint32_t id)
     if (id != 0 && (w == NULL || (prosba.typ != 0 && w->typ != prosba.typ) ||
                     (prosba.rodzina != 0 && k1_typ_rodzina(w->typ) != prosba.rodzina)))
         return K1_DOK_BLAD_BRAK; /* the request stays: the picker may try again */
-    if (id != 0 && dostep_daj(prosba.wl, id) != 0)
+    if (id != 0 && prosba.strefa != 0)
+        dostep_daj_nowszy(prosba.wl, id); /* the shell sends it on (DOK_DO_STREFY) */
+    else if (id != 0 && dostep_daj(prosba.wl, id) != 0)
         return K1_DOK_BLAD_OTWARTE; /* the picker says so; the request stays (another file is no better) */
     wyslij(prosba.fd, k1_komunikat_nowy(K1_KOM_DOK_WYBRANY, id, 0, 0, 0, 0, 0));
-    k1_log(TAG, "pliki: okno wyboru pliku — %s (aplikacja %d)", id != 0 ? "plik wybrany" : "anulowano", prosba.apl);
+    k1_log(TAG, "pliki: okno wyboru pliku — %s (%s %d)", id != 0 ? "plik wybrany" : "anulowano",
+           prosba.strefa ? "strefa" : "aplikacja", prosba.strefa ? prosba.strefa : prosba.apl);
     prosba.jest = 0;
     return 0;
 }

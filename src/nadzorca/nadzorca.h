@@ -371,6 +371,7 @@ void strefa_fokus(int nr);                    /* gui: the zone whose window has 
 int64_t strefy_moga_oddac(void);              /* MiB the running sessions' balloons may still give */
 void strefy_przydzial(int fd);                /* every running zone's share (STREFA_PRZYDZIAL) */
 void strefy_rozdziel(void);                   /* every loop; works once a second while a zone runs */
+int sesja_od_razu(int nr); /* strefy_ust.c (0.28.5, ADR 0104): its downloads go to Pobrane without a question */
 /* strefy_pliki.c (0.11.0 step 2, ADR 0052): a file from a zone into Pliki — the VMM, gui's window, skarbiec */
 extern int pob_skarb; /* our channel to skarbiec for them (owner K1_WL_POBRANIA), -1 until the first */
 void strefa_plik(int nr, const struct k1_komunikat *k, int fd);       /* STREFA_PLIK */
@@ -388,8 +389,15 @@ void strefa_do_odp(int strefa, const struct k1_komunikat *k);         /* STREFA_
 void strefa_do_koniec(int strefa);                                    /* the zone ended */
 void strefy_do_okresowe(void);
 void obsluz_do_skarb(void);
-int strefa_powiazanie(int strefa, uint32_t nr, uint32_t *id, uint32_t *folder, const char **nazwa); /* K1 gave it */
-void strefa_powiazanie_nowe_id(int strefa, uint32_t nr, uint32_t id);
+/* A file K1 gave a zone, while the zone runs (0.28.5, ADR 0104: the consent to write it): its number in Pliki, the content
+ * K1 knows (generacja), whether Kosz has the content from before the zone (one copy in a session), its type. */
+struct powiazanie {
+    int strefa; /* 0: free */
+    uint32_t nr, id, folder, gen;
+    int kopia, typ;
+    char nazwa[K1_DOK_NAZWA];
+};
+struct powiazanie *strefa_powiazanie(int strefa, uint32_t nr); /* NULL: K1 did not give it */
 #define X_OBSLUZ_STREFE(n, nr, ...) void obsluz_strefe_##n(void);
 K1_STREFY(X_OBSLUZ_STREFE)
 #undef X_OBSLUZ_STREFE

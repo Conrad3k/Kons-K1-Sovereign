@@ -18,8 +18,8 @@
 
 #define ODEBRANYCH 32
 
-static int katalog = -1, fifo = -1;
-static const char *fifo_sciezka, *folder; /* folder: "Z K1" or, in English, "From K1" (0.28.0; gosc/jezyk.c) */
+static int katalog = -1, fifo = -1, programu = -1;
+static const char *fifo_sciezka, *programu_sciezka, *folder; /* folder: "Z K1" or, in English, "From K1" (0.28.0; gosc/jezyk.c) */
 static struct {
     int jest, otworz, fd;
     uint32_t nr;
@@ -28,6 +28,7 @@ static struct {
 } od;
 static struct {
     uint32_t nr;
+    int nie_ma; /* 0.28.5: its last changed version is not in Pliki (no room, an error) */
     char nazwa[K1_PS_NAZWA_MAKS + 1];
 } odebrane[ODEBRANYCH];
 static unsigned n_odebranych;
@@ -37,14 +38,14 @@ static struct {
     size_t dl;
 } up;
 
-int odbior_start(const char *z_k1, const char *fifo_)
+int odbior_start(const char *z_k1, const char *fifo_, const char *fifo_programu)
 {
     fifo_sciezka = fifo_;
+    programu_sciezka = fifo_programu;
     folder = z_k1;
     katalog = open(z_k1, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     return katalog >= 0 ? 0 : -1;
 }
-
 
 static void wynik(uint32_t nr, uint32_t w)
 {
@@ -104,12 +105,12 @@ static size_t adres(const char *nazwa, char *a, size_t n)
     return zakoduj(nazwa, ".-_", a, d, n);
 }
 
-static void do_kompozytora(const char *linia, size_t d, const char *co)
+static void do_kolejki(int *fd, const char *sciezka, const char *linia, size_t d, const char *co)
 {
-    if (fifo < 0)
-        fifo = open(fifo_sciezka, O_WRONLY | O_NONBLOCK | O_CLOEXEC);
-    if (fifo < 0 || write(fifo, linia, d) != (ssize_t)d)
-        loguj("%s: kompozytor nie przyjął prośby", co);
+    if (*fd < 0)
+        *fd = open(sciezka, O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (*fd < 0 || write(*fd, linia, d) != (ssize_t)d)
+        loguj("%s: prośba nieprzyjęta", co);
 }
 
 /* 0.11.0 step 5: "wklej <nr> <n>" and the text — written whole (blocking: the compositor reads its FIFO all the time). */
@@ -133,13 +134,16 @@ int odbior_tekst(uint32_t nr, const uint8_t *t, size_t n)
     return o == n ? 0 : -1;
 }
 
-/* "Otwórz w…": the file's address to the compositor. */
+/* "Otwórz w…": the file's address to the compositor, or to the program itself (0.28.5). */
 static void otworz(const char *nazwa)
 {
     char a[1024];
     size_t d = adres(nazwa, a, sizeof a - 1);
     a[d++] = '\n';
-    do_kompozytora(a, d, "otwórz w");
+    if (programu_sciezka != NULL)
+        do_kolejki(&programu, programu_sciezka, a, d, "otwórz w programie");
+    else
+        do_kolejki(&fifo, fifo_sciezka, a, d, "otwórz w");
 }
 
 /* A file dropped on the window is in "Z K1" (nazwa; NULL: it did not come): the last one — the drop. */
@@ -159,7 +163,7 @@ static void upuszczony(const char *nazwa)
         memcpy(l + d, up.adresy, up.dl);
         d += up.dl;
         l[d++] = '\n';
-        do_kompozytora(l, d, "upuszczenie");
+        do_kolejki(&fifo, fifo_sciezka, l, d, "upuszczenie");
     }
     up.n = 0;
 }
@@ -173,7 +177,9 @@ static void koniec(void)
     if (wolna(od.nazwa, nazwa, sizeof nazwa) == 0 && strlen(nazwa) <= K1_PS_NAZWA_MAKS &&
         renameat(katalog, od.tymczasowa, katalog, nazwa) == 0) {
         w = 0;
+        plik_znany(katalog, nazwa);
         odebrane[n_odebranych % ODEBRANYCH].nr = od.nr;
+        odebrane[n_odebranych % ODEBRANYCH].nie_ma = 0;
         snprintf(odebrane[n_odebranych % ODEBRANYCH].nazwa, sizeof odebrane[0].nazwa, "%s", nazwa);
         n_odebranych++;
         loguj("plik %u z K1 w „Z K1”%s", od.nr, od.otworz == K1_PS_TRYB_OTWORZ ? " — otwieram"
@@ -250,4 +256,21 @@ uint32_t odbior_dotyczy(const char *nazwa, int z_k1)
             return odebrane[j].nr;
     }
     return 0;
+}
+
+void odbior_zapisany(uint32_t nr, int dobrze)
+{
+    for (int i = 0; i < ODEBRANYCH; i++)
+        if (odebrane[i].nr == nr && odebrane[i].nazwa[0] != '\0')
+            odebrane[i].nie_ma = !dobrze;
+}
+
+void odbior_sprzatnij(void)
+{
+    int n = 0;
+    for (int i = 0; programu_sciezka != NULL && i < ODEBRANYCH; i++)
+        if (odebrane[i].nazwa[0] != '\0' && !odebrane[i].nie_ma)
+            n += unlinkat(katalog, odebrane[i].nazwa, 0) == 0;
+    if (n > 0)
+        loguj("koniec sesji: %d kopii plików usuniętych (oryginały są w Plikach)", n);
 }

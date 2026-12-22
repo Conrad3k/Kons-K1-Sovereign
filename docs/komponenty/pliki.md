@@ -10,10 +10,12 @@ pojawiają się dopiero przy zaznaczeniu (tabela `PRZYCISKI`). Mało miejsca (po
 
 - **Szczegóły:** nazwa, typ rozpoznany z zawartości, rozmiar, daty, pochodzenie („utworzony w K1”, „z pendrive'a”, „z przeglądarki ·
   Ogólna”), w Koszu — za ile dni zniknie. Plik tekstowy ma początek treści, zdjęcie — miniaturę od dekodera i „Ustaw jako tapetę”.
-- **Otwieranie:** podwójne kliknięcie otwiera plik w domyślnej aplikacji jego typu (`DOK_OTWORZ`: aplikacja dostaje ten jeden plik). Typ
-  bez aplikacji — zdanie w stopce, nigdy cisza.
-- **Menu pod prawym przyciskiem** (`menu.c`, `k1_menu` — to samo co na pulpicie): „Otwórz”, „Otwórz za pomocą ›” (aplikacje K1, „Zawsze
-  otwieraj tą aplikacją”, sesje przeglądarki), „Wyślij do” (kopia do folderu „Z K1” sesji), „Zmień nazwę”, „Usuń”; w Koszu
+- **Otwieranie:** podwójne kliknięcie otwiera plik w domyślnym programie jego typu: w aplikacji K1 (`DOK_OTWORZ`: dostaje ten jeden
+  plik) albo w programie strefy (`DOK_DO_STREFY`, ADR 0104: strefa dostaje kopię, a zapis wraca do oryginału). Co otwiera programy stref,
+  mówi tabela `K1_OTWIERANIE_STREF`; niezainstalowany się nie liczy. Typ bez programu — zdanie w stopce, nigdy cisza; gdy program
+  jest w Sklepie, zdanie mówi który.
+- **Menu pod prawym przyciskiem** (`menu.c`, `k1_menu` — to samo co na pulpicie): „Otwórz”, „Otwórz za pomocą ›” (aplikacje K1, programy ze
+  Sklepu, „Zawsze otwieraj tą aplikacją”, sesje przeglądarki), „Wyślij do” (kopia do sesji albo aplikacji ze Sklepu), „Zmień nazwę”, „Usuń”; w Koszu
   „Przywróć” i „Usuń na zawsze”; na pendrivie „Importuj”.
 - **Zaznaczanie wielu** (`k1_zaznaczenie`): Ctrl+klik, Shift+klik, Ctrl+A; przyciski i menu działają na wszystkie (`zbiorczo.c`: prośby
   do skarbca po jednej, na końcu jedno zdanie, jak poszło).

@@ -99,6 +99,7 @@ Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
 | `opis.c` | opis ekranu dla testów (ADR 0045) |
 | **Okna stref** | |
 | `strefy.c`, `strefy_kolor.c`, `strefy_dzwiek.c` | zaufana ramka; kolor paska z aplikacji; głośnik na pasku |
+| `strefy_pliki.c` | przycisk „Pliki” na środku paska; ostatni gest użytkownika w oknie strefy (ADR 0104) |
 | `rozmiar.c`, `pelny.c` | zmiana rozmiaru i pełny ekran |
 | `strefa_bufor.c`, `odczyt.c` | obraz okna z bufora karty; szybki odczyt go procesorem |
 | `warstwa.c`, `pas_warstwy.c` | obraz okna na płaszczyźnie karty bez kopii (ADR 0051); która część się nadaje (czyste) |
@@ -122,7 +123,8 @@ Pulpit. Opis: `docs/komponenty/gui.md`.
 | `pasek_dolny.c`, `pasek_gorny.c`, `menu_start.c`, `kontekst.c` | paski, menu Start, menu pod prawym przyciskiem |
 | `okna.c`, `przelacznik.c` | okna aplikacji i okienka pulpitu; Alt+Tab |
 | `powitanie.c`, `powitanie_rys.c` | ekran powitalny przy starcie z pendrive'a (ADR 0101): kroki i klawisze; układ i rysowanie |
-| `sesje.c`, `sklep.c`, `pobranie.c` | „Którą sesję otworzyć?”; aplikacje ze Sklepu; plik ze strefy |
+| `sesje.c`, `sklep.c` | „Którą sesję otworzyć?”; aplikacje ze Sklepu |
+| `pobranie.c`, `pliki_okna.c`, `wiadomosc.c` | plik ze strefy: od razu albo okienko; panel „Pliki w tym oknie” i „Otwórz w…”; krótka wiadomość po zapisie |
 | `siec.c`, `bateria.c`, `dzwiek.c`, `mikrofon.c`, `jasnosc.c` | ikony i okienka górnego paska |
 | `pamiec.c`, `ochrona.c`, `wersja.c`, `aktualizacja.c` | „Mało pamięci”; okienka ochrony; „Nowa wersja się nie uruchomiła”; „Jest nowa wersja” |
 | `zabezpieczenia.c`, `haslo.c` | ekran zabezpieczeń i hasło K1 (ADR 0061) |
@@ -217,7 +219,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `main.c` | start maszyny, wybór trybu, koniec |
 | `sesja.c`, `sesja_petla.c`, `przegladarka.c`, `przegladarka_env.c` | sesja z oknem: przygotowanie i pętla; Firefox; jego zmienne środowiska |
 | `jezyk.c`, `motyw.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103) |
-| `aplikacja.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); paczka producenta, jej rozpakowanie |
+| `aplikacja.c`, `aplikacja_pliki.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); pliki z Plików dla programu dokumentów; paczka producenta, jej rozpakowanie |
 | `warstwa.c`, `dysk.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; pamięć i zram |
 | `kms.c`, `pulse.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku aplikacji; karta rozmów |
 | `pobieranie.c` | strefa pobierania: aktualizacje i Sklep |
@@ -238,7 +240,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c`, `protokol.c`, `interfejsy.c` | start i pętla; sprawdzanie komunikatów Waylanda; tabela interfejsów |
-| `powierzchnia.c`, `xdg.c`, `dekoracje.c` | powierzchnie; okna i menu; ramkę rysuje K1 |
+| `powierzchnia.c`, `xdg.c`, `zywy.c`, `dekoracje.c` | powierzchnie; okna i menu; czy program odpowiada; ramkę rysuje K1 |
 | `bufory.c`, `dmabuf.c`, `zawartosc.c` | obraz z pamięci, z karty, jego życie |
 | `scena.c`, `bezposredni.c`, `drm.c`, `pomiar.c` | składanie; bufor programu prosto na wyświetlacz; wyświetlacz; pomiary |
 | `wejscie.c`, `palce.c`, `wpis.c` | klawiatura i mysz; przewijanie palcami (czyste); adres wpisany do przeglądarki |
@@ -355,7 +357,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; skarbiec; pendrive i dekoder; pliki stref |
 | `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi |
 | **Pliki i dyski** | |
-| `k1_dokument.c`, `k1_dok_typ.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości; zasady nazw; klient skarbca |
+| `k1_dokument.c`, `k1_dok_typ.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości; czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
 | `k1_fat.c`, `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | FAT pendrive'a, nazwy z niego, lista folderu; FAT32 partycji K1-EFI |
 | `k1_gpt.c`, `k1_mapa.c`, `k1_okno_zapisu.c`, `k1_verity.c` | tablica GPT; mapa dysków; okno zapisu; dm-verity |
 | **Aktualizacje, start, Sklep** | |

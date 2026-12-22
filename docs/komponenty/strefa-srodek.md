@@ -114,10 +114,13 @@ Zasady, których pilnuje:
 Ramki `src/wspolne/k1_pliki_strefy.h` na porcie vsock 3, jedno połączenie, kredyt 64 KiB. Złamanie zasad zamyka tylko to
 połączenie; maszyna żyje. Każdy plik przechodzi za zgodą użytkownika w oknie, które rysuje K1.
 - **Ze strefy do Plików**: agent patrzy na folder pobranych i widoczne foldery domu do 3 poziomów (`foldery.c`); zgłasza plik po
-  zmianie nazwy `.part` albo po 0,7 s bez kolejnego zapisu. Pulpit pyta („Zapisz w Pobranych”), dopiero wtedy idą bajty.
+  zmianie nazwy `.part` albo po 0,7 s bez kolejnego zapisu. Bajty idą dopiero, gdy K1 o nie poprosi: po geście w oknie strefy od
+  razu, inaczej po pytaniu (ADR 0104).
   Pochodzenie pliku zostaje zapisane („z przeglądarki · Ogólna”). Odmówiony, bo cztery inne czekają — zgłoszony znowu.
 - **Z Plików do strefy**: „Wyślij do”, „Otwórz za pomocą” albo upuszczenie na okno → kopia w folderze sesji **„Z K1”** („From K1”)
-  (`odbior.c`). Zmieniona wersja takiego pliku wraca z pytaniem, czy zapisać ją w oryginale.
+  (`odbior.c`). Zmieniona wersja takiego pliku wraca do oryginału bez pytania; nowy plik zapisany w „Z K1” idzie jak pobrany. Program,
+  który zapisuje przez plik tymczasowy i zmianę nazwy (LibreOffice), to dla agenta ta sama nazwa, więc ten sam plik.
+- **Zamykanie**: `gosc` prosi agenta o koniec (SIGTERM) i czeka do 12 s, aż ostatnie zapisy dojdą do K1, dopiero potem kończy resztę.
 - **Upuszczenie na okno**: gdy wszystkie pliki są w „Z K1”, kompozytor odgrywa upuszczenie w tym samym punkcie; strona widzi je
   jak zwykłe pliki.
 - **Schowek** (`schowek.c`): Ctrl+V — ekran daje tekst przed klawiszem, a VMM wstrzymuje klawisze (do 0,5 s), aż strefa go ma;

@@ -94,11 +94,16 @@ int dostepny(int r)
     }
 }
 
-/* The selected file in application `a`: skarbiec gives it this file, nadzorca starts it (ADR 0030). */
+/* The selected file in program `a`: skarbiec gives an application this file and nadzorca starts it (ADR 0030); a zone
+ * gets a copy (do_sesji). */
 void otworz_w(int a)
 {
     if (zaznaczony == 0 || a == K1_APL_PLIKI)
         return;
+    if (k1_program_strefy(a) != 0) { /* 0.28.5 (ADR 0104): the program of a zone */
+        do_sesji(k1_program_strefy(a), K1_PS_TRYB_OTWORZ);
+        return;
+    }
     k1_log(TAG, "plik otwierany w aplikacji %s", k1_profil_nazwa(k1_apl_profil(a)));
     do_skarbca(K1_KOM_DOK_OTWORZ, zaznaczony, a);
 }

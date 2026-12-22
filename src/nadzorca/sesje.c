@@ -36,6 +36,7 @@ int sesje_czytaj(const uint8_t *buf, size_t n, struct sesja s[K1_STREFY_MAKS + 1
         if (z2 && (cechy & ~SESJA_ZNANE) == 0) {
             s[nr].grafika = (cechy & SESJA_GRAFIKA) != 0;
             s[nr].mikrofon = (cechy & SESJA_MIKROFON) != 0;
+            s[nr].pytaj = (cechy & SESJA_POBRANE_PYTAJ) != 0;
         }
         if (k1_strefa_nazwa_dobra(nazwa))
             memcpy(s[nr].nazwa, nazwa, sizeof nazwa);
@@ -56,7 +57,8 @@ size_t sesje_zapisz(const struct sesja s[K1_STREFY_MAKS + 1], uint8_t *buf, size
             continue;
         k1_z32(w, (uint32_t)nr);
         k1_z32(w + 4, (uint32_t)s[nr].trwalosc);
-        k1_z32(w + 8, (s[nr].grafika ? SESJA_GRAFIKA : 0) | (s[nr].mikrofon ? SESJA_MIKROFON : 0));
+        k1_z32(w + 8, (s[nr].grafika ? SESJA_GRAFIKA : 0) | (s[nr].mikrofon ? SESJA_MIKROFON : 0) |
+                       (s[nr].pytaj ? SESJA_POBRANE_PYTAJ : 0));
         memcpy(w + 12, s[nr].nazwa, K1_STREFA_NAZWA_MAKS);
         ile++;
     }

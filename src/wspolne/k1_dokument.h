@@ -113,6 +113,23 @@ enum { K1_TYPY_MAKS = 0 K1_TYPY(K1_X_JEDEN) };
 #define K1_OTWIERANIE(X)                                                                                         \
     X(NOTATKI, TEKST) X(PODGLAD, PNG) X(PODGLAD, JPEG) X(PODGLAD, GIF) X(PODGLAD, BMP) X(PODGLAD, WEBP)          \
     X(MUZYKA, MP3) X(MUZYKA, FLAC) X(MUZYKA, WAV) X(MUZYKA, VORBIS)
+/* The programs in the zones that open them too (0.28.5, ADR 0104): X(ZONE, TYPE), after the applications of K1, the
+ * default one first — a session of the browser or an application from the Sklep, offered once it is installed
+ * (K1_UST_PROGRAMY). A "program" in the settings and messages is one number: an application (1..K1_APL_MAKS) or
+ * K1_PROGRAM_STREFY + the zone's number. The browser can be asked to open any file besides ("Otwórz za pomocą"). */
+#define K1_SESJE_PRZEGLADARKI(X, typ) X(OGOLNA, typ) X(BANK, typ) X(PRYWATNA, typ)
+#define K1_OTWIERANIE_STREF(X)                                                                                   \
+    K1_SESJE_PRZEGLADARKI(X, PDF) K1_SESJE_PRZEGLADARKI(X, MP4) K1_SESJE_PRZEGLADARKI(X, WEBM)                   \
+    X(LIBREOFFICE, ODT) X(LIBREOFFICE, DOCX) X(LIBREOFFICE, DOC) X(LIBREOFFICE, RTF) X(LIBREOFFICE, ODS)         \
+    X(LIBREOFFICE, XLSX) X(LIBREOFFICE, XLS) X(LIBREOFFICE, ODP) X(LIBREOFFICE, PPTX) X(LIBREOFFICE, PPT)        \
+    X(LIBREOFFICE, TEKST)
+#define K1_PROGRAM_STREFY 32
+#define K1_PROGRAMOW_MAKS (K1_APL_MAKS + K1_STREFY_MAKS) /* programs of one type, at most */
+/* The zone of program `p`, 0 for an application of K1. */
+static inline int k1_program_strefy(int p)
+{
+    return p > K1_PROGRAM_STREFY && p <= K1_PROGRAM_STREFY + K1_STREFY_MAKS ? p - K1_PROGRAM_STREFY : 0;
+}
 
 /* Where a file came from (ADR 0027: shown in Pliki): X(NAME, number, text). */
 #define K1_POCHODZENIA(X)            \
@@ -148,7 +165,8 @@ static inline int k1_poch_dobre(int p)
 #define K1_DOK_BLAD_BRAK_MIEJSCA (-28) /* no room for files: the rest is kept for the system (0.8.1, ADR 0034) */
 #define K1_DOK_BLAD_ZAPIS (-29)   /* a write in progress: another is open on this channel or this file, none to continue,
                                    * or a piece out of order (0.8.1 step 4) */
-#define K1_DOK_BLAD_MIN (-29)
+#define K1_DOK_BLAD_ZMIENIONY (-30) /* the file has another content than the client knows (DOK_ZAPISZ d; 0.28.5, ADR 0104) */
+#define K1_DOK_BLAD_MIN (-30)
 
 /* One entry. kosz: when it was put in Kosz (0: not in Kosz); an entry inside a folder in Kosz keeps 0 and is
  * hidden with its folder; rodzic stays the folder it came from (Przywróć puts it back there). */
@@ -221,17 +239,20 @@ size_t k1_dok_lista_zapisz(const struct k1_dok_wpis *w, int n, uint32_t w_koszu,
 /* Reads a list of `dl` bytes into `w` (room for `maks`): every entry checked, numbers unique. The count, or -1. */
 int k1_dok_lista_czytaj(const uint8_t *buf, size_t dl, struct k1_dok_wpis *w, int maks, uint32_t *w_koszu);
 
-/* 1 when `apl` may be the K1_UST_OTWIERANIE setting of type `typ`: an application of K1_OTWIERANIE for it, or Pliki
- * (every type: "none chosen" — the value of a type no application opens, and of settings saved by 0.8.0–0.8.1). */
-int k1_dok_otwiera(int apl, int typ);
+/* What opens a file (k1_otwieranie.c). `strefy`: the zones that can be offered now (K1_UST_PROGRAMY: bit nr - 1).
+ * 1 when `program` may be the K1_UST_OTWIERANIE setting of type `typ`: one of the tables for it, or Pliki (every type:
+ * "none chosen" — the value of a type nothing opens, and of settings saved by 0.8.0–0.8.1). */
+int k1_dok_otwiera(int program, int typ);
 /* The setting's value for type `typ` when nothing else was chosen: its first row, else Pliki ("none"). */
 int k1_dok_domyslna(int typ);
-/* The applications that open `typ` (K1_OTWIERANIE, the default first) into `apl` (room for K1_APL_MAKS); how many.
- * Pliki is not one of them (0.8.2 step 5): it shows every file — "Pokaż w Plikach", not "Otwórz". */
-int k1_dok_aplikacje(int typ, int *apl);
-/* The application a double click or "Otwórz" opens `typ` with: the one chosen (`ustawienie`, the K1_UST_OTWIERANIE
- * setting of the type) when it opens the type, else the default; 0 when no application opens it (K1_MENU_BEZ_APLIKACJI). */
-int k1_dok_czym_otworzyc(int typ, int ustawienie);
+/* The programs that open `typ` now (the default first) into `program` (room for K1_PROGRAMOW_MAKS); how many. Pliki is
+ * not one of them (0.8.2 step 5): it shows every file — "Pokaż w Plikach", not "Otwórz". */
+int k1_dok_programy(int typ, uint32_t strefy, int *program);
+/* The program a double click or "Otwórz" opens `typ` with: the one chosen (`ustawienie`, the K1_UST_OTWIERANIE setting of
+ * the type) when it opens the type and can be offered, else the first that can; 0 when there is none. */
+int k1_dok_czym_otworzyc(int typ, int ustawienie, uint32_t strefy);
+/* The application from the Sklep that opens `typ`, installed or not (its zone), or 0. */
+int k1_dok_ze_sklepu(int typ);
 
 /* Names for the system's texts: the standard folder `nr` (NULL when it is not one), the type, the origin. */
 const char *k1_folder_nazwa(uint32_t nr);

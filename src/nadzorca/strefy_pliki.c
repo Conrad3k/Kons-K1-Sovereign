@@ -1,40 +1,54 @@
-/* K1 nadzorca — a file from a zone into Pliki (0.11.0 step 2, ADR 0052; the owner's D2: A). The zone's VMM says on its
- * fd 7 that the zone has a file (STREFA_PLIK: size, a name of K1 in a sealed memfd); gui asks the user in its window
- * (POBRANIE → POBRANIE_DECYZJA); after "Zapisz w Pobranych" the VMM sends the file in pieces of 1 MiB
- * (STREFA_PLIK_KAWALEK) and we write it into skarbiec through our own channel (owner K1_WL_POBRANIA: only a new file in
- * Pobrane with the zone's origin) as a write in progress — DOK_NOWY with the first piece, DOK_KAWALEK, DOK_KONIEC —
- * each piece after skarbiec took the one before (STREFA_PLIK_ODP: WYSLIJ, DALEJ, GOTOWE). One file is written at a time
- * in the whole of K1 (the next one waits). A file that ends any other way (the zone's end, its KONIEC, no room, an
- * error of skarbiec) is abandoned: nothing half in Pliki; gui hears why (POBRANIE_WYNIK). The log: numbers only. */
+/* K1 nadzorca — a file from a zone into Pliki (0.11.0 step 2, ADR 0052; without questions: 0.28.5, ADR 0104). The zone's
+ * VMM says on its fd 7 that the zone has a file (STREFA_PLIK: size, a name of K1 in a sealed memfd). A changed version of
+ * a file K1 gave the zone is written into the original at once (opening it there was the consent); of any other gui
+ * decides — it asks the user, or a click in the zone's window was the consent (POBRANIE → POBRANIE_DECYZJA). The VMM then
+ * sends the file in pieces of 1 MiB (STREFA_PLIK_KAWALEK) and we write it into skarbiec through our own channels as a
+ * write in progress, each piece after skarbiec took the one before (STREFA_PLIK_ODP: WYSLIJ, DALEJ, GOTOWE):
+ *   T_ORYGINAL  DOK_ZAPISZ of the original, when it still has the content K1 gave (generacja); the first one in a session
+ *               keeps the content from before in Kosz
+ *   T_OBOK      the original changed in K1 meanwhile, or is gone: a new file next to it (DOK_NOWY)
+ *   T_POBRANE   a download, or the folder is gone too: a new file in Pobrane with the zone's origin
+ * One file is written at a time in the whole of K1 (the next one waits). A file the user left in the zone stays here while
+ * the zone runs: the panel of the zone's frame can still save it. A file that ends any other way (the zone's end, its
+ * KONIEC, no room, an error of skarbiec) is abandoned: nothing half in Pliki; gui hears why (POBRANIE_WYNIK). The log:
+ * numbers only. */
 #include "nadzorca.h"
 
 #include "k1_memfd.h"
 
-#define CZEKA_MAKS (2 * K1_PS_CZEKA) /* files of all zones waiting for an answer or being written */
+#define CZEKA_MAKS (2 * K1_PS_CZEKA + 2 * K1_PS_ZOSTAWIONYCH) /* files of all zones: waiting, being written, left */
+
+enum { Z_PYTA = 0, Z_ZAPISZ, Z_PISZE, Z_ZOSTAWIONY }; /* gui decides; waits its turn; being written; left in the zone */
+enum { T_ORYGINAL, T_OBOK, T_POBRANE };
 
 static struct pobranie {
     int strefa;           /* 0: a free place */
     uint32_t id;          /* the VMM's number of the file */
     uint64_t rozmiar, zapisane;
     uint32_t nastepny;    /* the piece expected next */
-    int zapis;            /* 0: waits for the user; 1: "Zapisz" — waits its turn; 2: being written */
+    int zapis;            /* Z_* */
     int skarb_czeka;      /* a request to skarbiec without its answer yet (its type) */
-    int ostatni;          /* the last piece went to skarbiec (DOK_KONIEC next) */
+    int ostatni;          /* the last piece went to skarbiec (DOK_KONIEC next, unless it was the only one) */
+    int tryb;             /* T_* */
+    int pierwszy;         /* the first piece's memfd + 1 until skarbiec took it (0: none): T_* may still change */
+    uint32_t kolejnosc;   /* Z_ZOSTAWIONY: the oldest goes first */
     size_t nl;
     char nazwa[K1_DOK_NAZWA];
-    /* 0.11.0 step 3: a changed version of K1's file nr `dotyczy` sent to this zone — the original (orig), its folder; its
-     * name is the original's. krok: after the new file is written for "Zapisz" — 1 the original into Kosz, 2 the name */
-    uint32_t dotyczy, orig, folder, nowy;
-    int jako_nowy, krok;
+    uint32_t dotyczy;     /* a changed version of K1's file nr `dotyczy` (strefa_powiazanie), 0: a new file */
 } pob[CZEKA_MAKS];
 
 int pob_skarb = -1; /* our channel to skarbiec, opened at the first save */
 static unsigned long l_zapisane, l_odrzucone;
+static uint32_t n_zostawionych;
 
-/* The channel to skarbiec for file p: downloads K1_WL_POBRANIA, changed versions K1_WL_DO_STREF (strefy_do.c). */
+/* The channel to skarbiec for file p: into Pobrane K1_WL_POBRANIA, else K1_WL_DO_STREF (strefy_do.c); opened when needed. */
 static int kanal(const struct pobranie *p)
 {
-    return p->dotyczy ? do_skarb : pob_skarb;
+    if (p->tryb != T_POBRANE)
+        return kanal_do_stref();
+    if (pob_skarb < 0)
+        pob_skarb = kanal_do_skarbca(K1_WL_POBRANIA, 0);
+    return pob_skarb;
 }
 
 static void do_vmm(int nr, uint32_t id, int co, int wynik)
@@ -60,85 +74,134 @@ static struct pobranie *znajdz(int nr, uint32_t id)
 
 static void nastepny_zapis(void);
 
-/* The end of file p: the VMM and gui hear `wynik` (K1_PS_W_*); a write in progress is abandoned. */
-static void koniec(struct pobranie *p, int wynik, int do_strefy)
+static void pierwszy_zamknij(struct pobranie *p)
 {
+    if (p->pierwszy > 0)
+        close(p->pierwszy - 1);
+    p->pierwszy = 0;
+}
+
+/* The end of file p: the VMM and gui hear `wynik` (K1_PS_W_*; saved: as file `w_plikach` of type `typ`); a write in
+ * progress is abandoned. */
+static void koniec_jako(struct pobranie *p, int wynik, int do_strefy, uint32_t w_plikach, int typ)
+{
+    static const int gdzie[] = { [T_ORYGINAL] = K1_POB_GDZIE_ORYGINAL, [T_OBOK] = K1_POB_GDZIE_OBOK, [T_POBRANE] = K1_POB_GDZIE_POBRANE };
     struct k1_komunikat k;
-    if (p->zapis == 2 && wynik != K1_PS_W_ZAPISANY && p->krok == 0 && kanal(p) >= 0) {
+    int pisany = p->zapis == Z_PISZE;
+    if (pisany && wynik != K1_PS_W_ZAPISANY && p->nastepny > 0 && kanal(p) >= 0) {
         k = k1_komunikat_nowy(K1_KOM_DOK_KONIEC, 0, 1, 0, 0, 0, 0); /* abandoned: its pieces deleted */
         if (k1_kanal_wyslij(kanal(p), &k, sizeof k, -1) != 0)
             k1_log(TAG, "pobranie: porzucenie zapisu nieudane");
     }
     if (do_strefy)
         do_vmm(p->strefa, p->id, K1_PLIK_GOTOWE, wynik);
-    do_gui(k1_komunikat_nowy(K1_KOM_POBRANIE_WYNIK, (uint32_t)p->strefa, (int32_t)p->id, wynik, 0, 0, 0), -1);
+    do_gui(k1_komunikat_nowy(K1_KOM_POBRANIE_WYNIK, (uint32_t)p->strefa, (int32_t)p->id, wynik,
+                             wynik == K1_PS_W_ZAPISANY ? gdzie[p->tryb] : 0, (int32_t)w_plikach, typ), -1);
     if (wynik == K1_PS_W_ZAPISANY)
         l_zapisane++;
     k1_log(TAG, "strefa %d: plik %u — %s (%llu B)", p->strefa, p->id,
-           wynik == K1_PS_W_ZAPISANY ? "zapisany w Pobranych" : wynik == K1_PS_W_ZOSTAWIONY ? "zostaje w strefie" :
+           wynik == K1_PS_W_ZAPISANY ? p->tryb == T_ORYGINAL ? "zapisany w oryginale" : p->tryb == T_OBOK
+           ? "zapisany obok oryginału" : "zapisany w Pobranych" : wynik == K1_PS_W_ZOSTAWIONY ? "zostaje w strefie" :
            wynik == K1_PS_W_MIEJSCE ? "za mało miejsca" : wynik == K1_PS_W_ZA_DUZY ? "za duży dla Plików" : "przerwany",
            (unsigned long long)p->rozmiar);
+    pierwszy_zamknij(p);
     memset(p, 0, sizeof *p);
     nastepny_zapis();
 }
 
-/* A changed version of K1's file nr `dotyczy` (0.11.0 step 3): only of a file K1 gave this zone; it takes the original's
- * name and folder. 1, or 0 (refused). */
+static void koniec(struct pobranie *p, int wynik, int do_strefy)
+{
+    koniec_jako(p, wynik, do_strefy, 0, 0);
+}
+
+/* A free place for a file of zone nr: at most K1_PS_CZEKA of a zone wait or are written; of the files left in the zones
+ * the oldest makes room (its own zone's, when that has K1_PS_ZOSTAWIONYCH; else any). NULL: too many wait. */
+static struct pobranie *miejsce(int nr)
+{
+    struct pobranie *wolne = NULL, *stary = NULL, *swoj = NULL;
+    int czeka = 0, zostawione = 0;
+    for (int i = 0; i < CZEKA_MAKS; i++) {
+        struct pobranie *p = &pob[i];
+        if (p->strefa == 0)
+            wolne = p;
+        else if (p->zapis != Z_ZOSTAWIONY)
+            czeka += p->strefa == nr;
+        else {
+            if (stary == NULL || p->kolejnosc < stary->kolejnosc)
+                stary = p;
+            if (p->strefa == nr && (swoj == NULL || p->kolejnosc < swoj->kolejnosc))
+                swoj = p;
+            zostawione += p->strefa == nr;
+        }
+    }
+    if (czeka >= K1_PS_CZEKA)
+        return NULL;
+    if (zostawione >= K1_PS_ZOSTAWIONYCH)
+        koniec(swoj, K1_PS_W_ZOSTAWIONY, 1);
+    else if (wolne == NULL && stary != NULL)
+        koniec(stary, K1_PS_W_ZOSTAWIONY, 1);
+    for (int i = 0; i < CZEKA_MAKS; i++)
+        if (pob[i].strefa == 0)
+            return &pob[i];
+    return NULL;
+}
+
+/* A changed version of K1's file nr `dotyczy`: only of a file K1 gave this zone; it has the original's name. */
 static int zmiana(struct pobranie *p, uint32_t dotyczy)
 {
-    const char *nazwa;
-    if (!strefa_powiazanie(p->strefa, dotyczy, &p->orig, &p->folder, &nazwa) || kanal_do_stref() < 0)
+    const struct powiazanie *o = strefa_powiazanie(p->strefa, dotyczy);
+    if (o == NULL || p->rozmiar > K1_DOK_MAKS_BAJTY)
         return 0;
     p->dotyczy = dotyczy;
-    snprintf(p->nazwa, sizeof p->nazwa, "%s", nazwa);
+    p->tryb = T_ORYGINAL;
+    snprintf(p->nazwa, sizeof p->nazwa, "%s", o->nazwa);
     p->nl = strlen(p->nazwa);
     return 1;
 }
 
-/* STREFA_PLIK from zone nr's VMM: the name checked, then gui asks the user. */
+static void odrzuc(int nr, uint32_t id, int wynik, const char *czemu)
+{
+    k1_log(TAG, "strefa %d: plik %u odrzucony (%s)", nr, id, czemu);
+    l_odrzucone++;
+    do_vmm(nr, id, K1_PLIK_GOTOWE, wynik);
+}
+
+/* STREFA_PLIK from zone nr's VMM: the name checked; a new file — gui decides, a changed version — written at once. */
 void strefa_plik(int nr, const struct k1_komunikat *k, int fd)
 {
-    struct pobranie *p = NULL;
-    for (int i = 0; i < CZEKA_MAKS && p == NULL; i++)
-        if (pob[i].strefa == 0)
-            p = &pob[i];
-    if (p == NULL || znajdz(nr, k->obiekt) != NULL || fd < 0 || k1_memfd_sprawdz(fd, (size_t)k->c) != 0) {
-        k1_log(TAG, "strefa %d: plik %u odrzucony (%s)", nr, k->obiekt, p == NULL ? "za dużo czeka" : "zły komunikat");
-        l_odrzucone++;
-        do_vmm(nr, k->obiekt, K1_PLIK_GOTOWE, p == NULL ? K1_PS_W_ODMOWA : K1_PS_W_BLAD);
+    char nazwa[K1_DOK_NAZWA] = { 0 };
+    struct pobranie *p;
+    int rodzaj;
+    if (znajdz(nr, k->obiekt) != NULL || fd < 0 || k1_memfd_sprawdz(fd, (size_t)k->c) != 0 ||
+        pread(fd, nazwa, (size_t)k->c, 0) != k->c || !k1_dok_nazwa_poprawna(nazwa, (size_t)k->c)) {
+        odrzuc(nr, k->obiekt, K1_PS_W_BLAD, "zły komunikat");
         return;
     }
-    memset(p, 0, sizeof *p);
-    if (pread(fd, p->nazwa, (size_t)k->c, 0) != k->c || !k1_dok_nazwa_poprawna(p->nazwa, (size_t)k->c)) {
-        memset(p, 0, sizeof *p);
-        k1_log(TAG, "strefa %d: plik %u odrzucony (nazwa)", nr, k->obiekt);
-        do_vmm(nr, k->obiekt, K1_PLIK_GOTOWE, K1_PS_W_BLAD);
+    if ((p = miejsce(nr)) == NULL) {
+        odrzuc(nr, k->obiekt, K1_PS_W_ODMOWA, "za dużo czeka");
         return;
     }
-    p->strefa = nr;
-    p->id = k->obiekt;
-    p->nl = (size_t)k->c;
-    p->rozmiar = k1_kom_u64(k->a, k->b);
-    p->folder = K1_FOLDER_POBRANE;
+    *p = (struct pobranie){ .strefa = nr, .id = k->obiekt, .rozmiar = k1_kom_u64(k->a, k->b), .tryb = T_POBRANE, .nl = (size_t)k->c };
+    memcpy(p->nazwa, nazwa, sizeof nazwa);
     if (k->d != 0 && !zmiana(p, (uint32_t)k->d)) {
-        memset(p, 0, sizeof p[0]);
-        k1_log(TAG, "strefa %d: plik %u — zmiana pliku, którego K1 tej strefie nie dał — odrzucona", nr, k->obiekt);
-        do_vmm(nr, k->obiekt, K1_PLIK_GOTOWE, K1_PS_W_BLAD);
+        memset(p, 0, sizeof *p);
+        odrzuc(nr, k->obiekt, K1_PS_W_BLAD, "zmiana pliku, którego K1 tej strefie nie dał");
         return;
     }
-    k1_log(TAG, "strefa %d: plik %u (%llu B)%s — okienko pulpitu", nr, p->id, (unsigned long long)p->rozmiar,
-           p->dotyczy ? ", zmieniona wersja" : "");
-    if (p->dotyczy) { /* the window shows the original's name */
-        int nfd = k1_memfd_z_danymi("k1-nazwa", p->nazwa, p->nl);
-        if (nfd < 0) {
-            koniec(p, K1_PS_W_BLAD, 1);
-            return;
-        }
-        do_gui(k1_komunikat_nowy(K1_KOM_POBRANIE, (uint32_t)nr, (int32_t)p->id, k->a, k->b, (int32_t)p->nl, 1), nfd);
-        close(nfd);
+    rodzaj = p->dotyczy ? K1_POB_ROD_ZMIANA : sesja_od_razu(nr) ? K1_POB_ROD_OD_RAZU : K1_POB_ROD_PYTAJ;
+    k1_log(TAG, "strefa %d: plik %u (%llu B)%s", nr, p->id, (unsigned long long)p->rozmiar,
+           rodzaj == K1_POB_ROD_ZMIANA ? ", zmieniona wersja — do oryginału" : " — decyduje pulpit");
+    fd = k1_memfd_z_danymi("k1-nazwa", p->nazwa, p->nl); /* of a changed version: the original's */
+    if (fd < 0) {
+        koniec(p, K1_PS_W_BLAD, 1);
         return;
     }
-    do_gui(k1_komunikat_nowy(K1_KOM_POBRANIE, (uint32_t)nr, (int32_t)p->id, k->a, k->b, k->c, 0), fd);
+    do_gui(k1_komunikat_nowy(K1_KOM_POBRANIE, (uint32_t)nr, (int32_t)p->id, k->a, k->b, (int32_t)p->nl, rodzaj), fd);
+    close(fd);
+    if (rodzaj == K1_POB_ROD_ZMIANA) {
+        p->zapis = Z_ZAPISZ;
+        nastepny_zapis();
+    }
 }
 
 static int skarb_wyslij(struct pobranie *p, struct k1_komunikat k, int fd)
@@ -151,26 +214,60 @@ static int skarb_wyslij(struct pobranie *p, struct k1_komunikat k, int fd)
     return 0;
 }
 
-/* The file whose turn it is: an empty one is written at once, any other asked for. */
-static void zacznij(struct pobranie *p)
+/* The first piece of file p (its memfd kept: `pierwszy`) to skarbiec, as p->tryb says: ZAPISZ of the original, or NOWY
+ * — then one memfd of the name and the content. */
+static void pierwszy_kawalek(struct pobranie *p)
 {
-    p->zapis = 2;
-    if (!p->dotyczy && pob_skarb < 0)
-        pob_skarb = kanal_do_skarbca(K1_WL_POBRANIA, 0);
+    static uint8_t b[K1_DOK_NAZWA + K1_DOK_KAWALEK];
+    const struct powiazanie *o = p->dotyczy ? strefa_powiazanie(p->strefa, p->dotyczy) : NULL;
+    size_t dl = p->rozmiar < K1_DOK_KAWALEK ? (size_t)p->rozmiar : K1_DOK_KAWALEK;
+    int fd;
+    if (p->tryb != T_POBRANE && o == NULL)
+        p->tryb = T_POBRANE;
     if (kanal(p) < 0) {
         koniec(p, K1_PS_W_BLAD, 1);
         return;
     }
+    if (p->tryb == T_ORYGINAL) {
+        skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_ZAPISZ, o->id, (int32_t)dl, !p->ostatni, !o->kopia, (int32_t)o->gen, 0),
+                     p->pierwszy - 1);
+        return;
+    }
+    memcpy(b, p->nazwa, p->nl);
+    if (pread(p->pierwszy - 1, b + p->nl, dl, 0) != (ssize_t)dl || (fd = k1_memfd_z_danymi("k1-plik", b, p->nl + dl)) < 0) {
+        koniec(p, K1_PS_W_BLAD, 1);
+        return;
+    }
+    skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_NOWY, p->tryb == T_OBOK ? o->folder : K1_FOLDER_POBRANE, K1_DOK_PLIK,
+                                      (int32_t)p->nl, (int32_t)dl, K1_POCH_STREFA_OD + p->strefa, !p->ostatni), fd);
+    close(fd);
+}
+
+/* skarbiec refused the first piece: the original has another content now or is gone, its folder is gone — the file goes
+ * next to it, then into Pobrane (never lost, never over someone's work). 1: tried again, 0: a real end. */
+static int inaczej(struct pobranie *p, int blad)
+{
+    if (p->pierwszy == 0 || p->tryb == T_POBRANE || blad > K1_DOK_BLAD_NAZWA || blad == K1_DOK_BLAD_BRAK_MIEJSCA)
+        return 0;
+    k1_log(TAG, "strefa %d: plik %u — %s (%d)", p->strefa, p->id,
+           p->tryb == T_ORYGINAL ? "oryginał zmienił się albo go nie ma: obok" : "nie ma folderu: do Pobranych", blad);
+    p->tryb++;
+    pierwszy_kawalek(p);
+    return 1;
+}
+
+/* The file whose turn it is: an empty one is written at once, any other asked for. */
+static void zacznij(struct pobranie *p)
+{
+    p->zapis = Z_PISZE;
     if (p->rozmiar == 0) {
-        int fd = k1_memfd_z_danymi("k1-nazwa", p->nazwa, p->nl);
+        int fd = k1_memfd_z_danymi("k1-plik", "", 0);
         if (fd < 0) {
             koniec(p, K1_PS_W_BLAD, 1);
             return;
         }
-        skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_NOWY, p->folder, K1_DOK_PLIK, (int32_t)p->nl, 0,
-                                          K1_POCH_STREFA_OD + p->strefa, 0), fd);
-        close(fd);
-        p->ostatni = 2; /* nothing more to write */
+        p->pierwszy = fd + 1, p->nastepny = 1, p->ostatni = 1;
+        pierwszy_kawalek(p);
         return;
     }
     do_vmm(p->strefa, p->id, K1_PLIK_WYSLIJ, 0);
@@ -179,42 +276,44 @@ static void zacznij(struct pobranie *p)
 static void nastepny_zapis(void)
 {
     for (int i = 0; i < CZEKA_MAKS; i++)
-        if (pob[i].zapis == 2)
+        if (pob[i].zapis == Z_PISZE)
             return;
     for (int i = 0; i < CZEKA_MAKS; i++)
-        if (pob[i].zapis == 1) {
+        if (pob[i].zapis == Z_ZAPISZ) {
             zacznij(&pob[i]);
             return;
         }
 }
 
-/* POBRANIE_DECYZJA from gui (or the test program): the user's answer about zone k->obiekt's file k->a. */
+/* POBRANIE_DECYZJA from gui (or the test program): the user's answer about zone k->obiekt's file k->a. A file left in the
+ * zone stays here (gui hears nothing: it knows), a file too big for Pliki ends. */
 void pobranie_decyzja(const struct k1_komunikat *k)
 {
     struct pobranie *p = znajdz((int)k->obiekt, (uint32_t)k->a);
-    if (p == NULL || p->zapis != 0)
+    if (p == NULL || (p->zapis != Z_PYTA && p->zapis != Z_ZOSTAWIONY))
         return; /* the file ended meanwhile (its window went with POBRANIE_WYNIK) */
-    if (k->b == K1_POB_ZOSTAW) {
-        koniec(p, K1_PS_W_ZOSTAWIONY, 1);
-        return;
-    }
-    p->jako_nowy = k->b == K1_POB_JAKO_NOWY;
     if (p->rozmiar > K1_DOK_MAKS_BAJTY) {
-        koniec(p, K1_PS_W_ZA_DUZY, 1);
+        koniec(p, k->b == K1_POB_ZOSTAW ? K1_PS_W_ZOSTAWIONY : K1_PS_W_ZA_DUZY, 1);
         return;
     }
-    p->zapis = 1;
+    if (k->b == K1_POB_ZOSTAW) {
+        if (p->zapis == Z_PYTA)
+            k1_log(TAG, "strefa %d: plik %u zostaje w strefie", p->strefa, p->id);
+        p->zapis = Z_ZOSTAWIONY;
+        p->kolejnosc = ++n_zostawionych;
+        return;
+    }
+    p->zapis = Z_ZAPISZ;
     nastepny_zapis();
 }
 
-/* A piece from the VMM: to skarbiec — the first one with the name (DOK_NOWY), the others DOK_KAWALEK. */
+/* A piece from the VMM: to skarbiec — the first one as p->tryb says, the others DOK_KAWALEK. */
 static void kawalek(struct pobranie *p, const struct k1_komunikat *k, int fd)
 {
     uint64_t zostalo = p->rozmiar - p->zapisane, dl = (uint64_t)k->a;
-    int ostatni = k->c == 1, nowy;
-    static uint8_t b[K1_DOK_NAZWA + K1_DOK_KAWALEK];
-    if (p->zapis != 2 || p->skarb_czeka || (uint32_t)k->b != p->nastepny || dl > zostalo || ostatni != (dl == zostalo) ||
-        k1_memfd_sprawdz(fd, (size_t)dl) != 0) {
+    int ostatni = k->c == 1;
+    if (p->zapis != Z_PISZE || p->skarb_czeka || (uint32_t)k->b != p->nastepny || dl > zostalo ||
+        ostatni != (dl == zostalo) || k1_memfd_sprawdz(fd, (size_t)dl) != 0) {
         k1_log(TAG, "strefa %d: plik %u — zły kawałek od VMM", p->strefa, p->id);
         koniec(p, K1_PS_W_BLAD, 1);
         return;
@@ -224,14 +323,12 @@ static void kawalek(struct pobranie *p, const struct k1_komunikat *k, int fd)
         skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_KAWALEK, 0, k->a, 0, 0, 0, 0), fd);
         return;
     }
-    memcpy(b, p->nazwa, p->nl); /* the first piece: one memfd of the name and the content (DOK_NOWY) */
-    if (pread(fd, b + p->nl, (size_t)dl, 0) != (ssize_t)dl || (nowy = k1_memfd_z_danymi("k1-plik", b, p->nl + dl)) < 0) {
+    if ((fd = fcntl(fd, F_DUPFD_CLOEXEC, 3)) < 0) {
         koniec(p, K1_PS_W_BLAD, 1);
         return;
     }
-    skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_NOWY, p->folder, K1_DOK_PLIK, (int32_t)p->nl, k->a,
-                                      K1_POCH_STREFA_OD + p->strefa, !ostatni), nowy);
-    close(nowy);
+    p->pierwszy = fd + 1;
+    pierwszy_kawalek(p);
 }
 
 /* STREFA_PLIK_KAWALEK and STREFA_PLIK_KONIEC from zone nr's VMM (strefy_siec.c). */
@@ -241,7 +338,7 @@ void strefa_plik_dalej(int nr, const struct k1_komunikat *k, int fd)
     if (p == NULL)
         return; /* a file that ended here already */
     if (k->typ == K1_KOM_STREFA_PLIK_KONIEC)
-        koniec(p, k->a == K1_PS_W_ZOSTAWIONY && p->zapis != 2 ? K1_PS_W_ZOSTAWIONY : K1_PS_W_BLAD, 0);
+        koniec(p, k->a == K1_PS_W_ZOSTAWIONY && p->zapis != Z_PISZE ? K1_PS_W_ZOSTAWIONY : K1_PS_W_BLAD, 0);
     else
         kawalek(p, k, fd);
 }
@@ -251,58 +348,43 @@ void strefa_pliki_koniec(int nr)
 {
     for (int i = 0; i < CZEKA_MAKS; i++)
         if (pob[i].strefa == nr)
-            koniec(&pob[i], pob[i].zapis == 2 ? K1_PS_W_BLAD : K1_PS_W_ZOSTAWIONY, 0);
+            koniec(&pob[i], pob[i].zapis == Z_PISZE || pob[i].dotyczy ? K1_PS_W_BLAD : K1_PS_W_ZOSTAWIONY, 0);
 }
 
-/* skarbiec's answer on our channel. */
-/* "Zapisz" of a changed version, after the new file is written (its number p->nowy): the original into Kosz, then the
- * new one gets its name (0.11.0 step 3). A failed step leaves both files (nothing is lost). 1: still going. */
-static int w_oryginale(struct pobranie *p, const struct k1_komunikat *k)
+/* File p is in Pliki, as file `id` of type `typ` (0, 0: in the original): the zone's next change of it goes there. */
+static void zapisany(struct pobranie *p, uint32_t id, int typ)
 {
-    int fd;
-    if (p->krok == 0) {
-        if (!p->dotyczy || p->jako_nowy || k->c < K1_DOK_PIERWSZY)
-            return 0;
-        p->nowy = (uint32_t)k->c, p->krok = 1;
-        skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_KOSZ, p->orig, 0, 0, 0, 0, 0), -1);
-        return 1;
+    struct powiazanie *o = p->dotyczy ? strefa_powiazanie(p->strefa, p->dotyczy) : NULL;
+    if (o != NULL && p->tryb == T_ORYGINAL) {
+        o->gen++; /* skarbiec: the next generation of the same file */
+        id = o->id, typ = o->typ;
+    } else if (o != NULL && p->tryb == T_OBOK) {
+        o->id = id, o->gen = 1;
     }
-    if (p->krok == 1 && k->b == 0 && (fd = k1_memfd_z_danymi("k1-nazwa", p->nazwa, p->nl)) >= 0) {
-        p->krok = 2;
-        skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_NAZWA, p->nowy, (int32_t)p->nl, 0, 0, 0, 0), fd);
-        close(fd);
-        return 1;
-    }
-    if (k->b != 0)
-        k1_log(TAG, "strefa %d: plik %u — nowa wersja obok oryginału (krok %d: %d)", p->strefa, p->id, p->krok, k->b);
-    strefa_powiazanie_nowe_id(p->strefa, p->dotyczy, p->nowy); /* the next change goes to the new version */
-    return 0;
+    if (o != NULL)
+        o->kopia = 1; /* Kosz has the content from before the zone, or the file is the zone's own */
+    koniec_jako(p, K1_PS_W_ZAPISANY, 1, id, typ > 0 ? typ : K1_TYP_INNY);
 }
 
+/* skarbiec's answer on one of our channels. */
 void pobranie_wynik_skarbca(const struct k1_komunikat *k)
 {
     struct pobranie *p = NULL;
     for (int i = 0; i < CZEKA_MAKS; i++)
-        if (pob[i].zapis == 2 && pob[i].skarb_czeka == k->a)
+        if (pob[i].zapis == Z_PISZE && pob[i].skarb_czeka == k->a)
             p = &pob[i];
     if (p == NULL)
         return; /* the answer to an abandonment */
     p->skarb_czeka = 0;
-    if (p->krok > 0) {
-        if (!w_oryginale(p, k))
-            koniec(p, K1_PS_W_ZAPISANY, 1);
-        return;
-    }
     if (k->b != 0) {
-        koniec(p, k->b == K1_DOK_BLAD_BRAK_MIEJSCA ? K1_PS_W_MIEJSCE : K1_PS_W_BLAD, 1);
+        if (!inaczej(p, k->b))
+            koniec(p, k->b == K1_DOK_BLAD_BRAK_MIEJSCA ? K1_PS_W_MIEJSCE : K1_PS_W_BLAD, 1);
         return;
     }
-    if (k->a == K1_KOM_DOK_KONIEC || (k->a == K1_KOM_DOK_NOWY && p->ostatni && p->nastepny <= 1) || p->ostatni == 2) {
-        if (!w_oryginale(p, k))
-            koniec(p, K1_PS_W_ZAPISANY, 1); /* the entry is written: the file is in Pobrane (or next to its original) */
-        return;
-    }
-    if (p->ostatni) /* the last piece is in: the entry now */
+    pierwszy_zamknij(p);
+    if (k->a == K1_KOM_DOK_KONIEC || (k->a != K1_KOM_DOK_KAWALEK && p->ostatni))
+        zapisany(p, (uint32_t)k->c, k->d); /* the entry is written */
+    else if (p->ostatni) /* the last piece is in: the entry now */
         skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_KONIEC, 0, 0, 0, 0, 0, 0), -1);
     else
         do_vmm(p->strefa, p->id, K1_PLIK_DALEJ, 0);
@@ -312,7 +394,7 @@ void pobranie_wynik_skarbca(const struct k1_komunikat *k)
 void pobranie_skarb_koniec(void)
 {
     for (int j = 0; j < CZEKA_MAKS; j++)
-        if (pob[j].zapis == 2 && pob[j].dotyczy)
+        if (pob[j].zapis == Z_PISZE && pob[j].tryb != T_POBRANE)
             koniec(&pob[j], K1_PS_W_BLAD, 1);
 }
 
@@ -330,7 +412,7 @@ void obsluz_pobrania_skarb(void)
             close(pob_skarb);
             pob_skarb = -1;
             for (int j = 0; j < CZEKA_MAKS; j++)
-                if (pob[j].zapis == 2)
+                if (pob[j].zapis == Z_PISZE && pob[j].tryb == T_POBRANE)
                     koniec(&pob[j], K1_PS_W_BLAD, 1);
             return;
         }

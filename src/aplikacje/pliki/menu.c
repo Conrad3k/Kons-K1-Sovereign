@@ -68,7 +68,8 @@ void menu_otworz(uint32_t wpis_id, int32_t x, int32_t y)
     if (wielu)
         k1_menu_wielu(&glowne, gdzie, zazn.n);
     else
-        k1_menu_pliku(&glowne, gdzie, w->rodzaj == K1_DOK_FOLDER, w->rodzaj == K1_DOK_PLIK ? w->typ : 0);
+        k1_menu_pliku(&glowne, gdzie, w->rodzaj == K1_DOK_FOLDER, w->rodzaj == K1_DOK_PLIK ? w->typ : 0,
+                      (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY]);
     pokaz(x, y);
     loguj(wielu ? "menu kontekstowe (zaznaczonych)" : w->rodzaj == K1_DOK_FOLDER ? "menu kontekstowe (folderu)"
                                                                                 : "menu kontekstowe (pliku)",
@@ -95,7 +96,8 @@ static void otworz_pod(int wiersz)
         return;
     pod_wiersz = wiersz;
     zawsze = 0;
-    k1_menu_podmenu(&pod, glowne.p[wiersz].akcja, typ, apl.k.ustawienia[K1_UST_OTWIERANIE + typ - 1], 0);
+    k1_menu_podmenu(&pod, glowne.p[wiersz].akcja, typ, apl.k.ustawienia[K1_UST_OTWIERANIE + typ - 1],
+                    (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY], 0);
     k1_menu_podmenu_polozenie(&glowne, wiersz, &pod, gx, gy, apl.szer, apl.wys, &px, &py);
     hover_pod = -1;
     loguj(glowne.p[wiersz].akcja == K1_MA_WYSLIJ_DO ? "podmenu (Wyślij do)" : "podmenu (Otwórz za pomocą)", &pod, px, py);
@@ -116,7 +118,8 @@ static void wykonaj_poz(const struct k1_menu_poz *p)
     int typ = typ_wpisu();
     if (p->akcja == K1_MA_ZAWSZE && typ != 0) { /* ticked or not: the menu stays */
         zawsze = !zawsze;
-        k1_menu_za_pomoca(&pod, typ, apl.k.ustawienia[K1_UST_OTWIERANIE + typ - 1], zawsze);
+        k1_menu_za_pomoca(&pod, typ, apl.k.ustawienia[K1_UST_OTWIERANIE + typ - 1],
+                          (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY], zawsze);
         return;
     }
     if (odpowiedz != NULL) { /* the window of a question: its answer */

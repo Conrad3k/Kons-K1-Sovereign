@@ -19,7 +19,7 @@ w Plikach i w programie — i zdecydował: Ctrl+S zapisuje w oryginale, pobrane 
 3. **Pobrane od razu.** Plik, który skończył się pobierać do 10 minut po kliknięciu albo klawiszu w oknie tej strefy, idzie prosto
    do Pobranych, a K1 pokazuje krótką wiadomość z „Otwórz w…” i „Pokaż”. Bez gestu (strona zaczęła sama), w sesji, która zapomina
    (Prywatna), i przy wyłączonym przełączniku „Pobrane od razu w Plikach” K1 pyta jak dotąd. Gest liczy ekran K1, nie strefa.
-4. **Program strefy przy każdym pliku.** Wiersz `K1_STREFY` mówi, jakie rodzaje plików program otwiera; „Wyślij do” i „Otwórz za
+4. **Program strefy przy każdym pliku.** Tabela `K1_OTWIERANIE_STREF` mówi, jakie rodzaje plików program otwiera; „Wyślij do” i „Otwórz za
    pomocą” pokazują każdą zainstalowaną aplikację, a dla typu można wybrać program strefy jako domyślny. Dwuklik otwiera wtedy
    program z plikiem. Gdy programu nie ma w Sklepie na dysku, K1 bierze następny z tabeli.
 5. **Typ z zawartości.** Skarbiec rozpoznaje dokumenty, arkusze, prezentacje, filmy i archiwa z pierwszych bajtów, nie z nazwy.

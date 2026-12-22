@@ -93,7 +93,8 @@ Wszystkie rysuje panel menu kontekstowego (`kontekst.c`; okienko innego modułu 
 | „<tytuł> nie może ruszyć” / „zamknęła się” | `STREFA_STAN` z powodem | „Rozumiem” |
 | „<tytuł> rysuje procesorem” | `STREFA_PROCESOR`: szybka grafika włączona, a karta, która ją ma, nie rysuje; wraca aż do odpowiedzi. Karta bez szybkiej grafiki (np. X230) — bez okienka, mówią o niej Ustawienia → Przeglądarka | „Rozumiem” |
 | „Mało pamięci” | `MALO_PAMIECI` i `STREFA_PRZYDZIAL` | „Zamknij” przy sesji albo „Później” |
-| „<sesja> pobrała plik” / „zmieniła plik” | `POBRANIE` | `POBRANIE_DECYZJA`: zapis w Pobranych, w oryginale albo jako nowy; wynik `POBRANIE_WYNIK`. Kliknięcie obok nie zamyka |
+| „<sesja> pobrała plik” | `POBRANIE`, gdy K1 ma zapytać (niżej) | `POBRANIE_DECYZJA`: „Zapisz w Pobranych”, „Zapisz i otwórz w…”, „Zostaw w przeglądarce” albo „Zostaw w programie”. Kliknięcie obok nie zamyka |
+| „<sesja> · nie zapisano pliku” | `POBRANIE_WYNIK` z błędem | „OK”; okienko mówi, dlaczego |
 | „Jest nowa wersja K1” | `AKT_STAN`, `AKT_OPIS`; do tego kropka przy Start | „Zainstaluj” (`AKT_PROSBA`) albo „Później” |
 | „Nowa wersja K1 nie uruchomiła się” | `AB_NIEUDANA` | „Pokaż w Ustawieniach” (`OTWORZ_AKTUALIZACJE`) albo „Rozumiem” |
 | „Ta wersja K1 jest za stara”, „Dane na dysku są starsze niż ostatnio” | `OCHRONA` (TPM, ADR 0057) | „Pokaż w Ustawieniach”; „To moje dane” |
@@ -101,6 +102,22 @@ Wszystkie rysuje panel menu kontekstowego (`kontekst.c`; okienko innego modułu 
 | „Ustaw hasło” | `SESJA` b = 1 przy pierwszym starcie | formularz na ekranie zabezpieczeń albo „Później” |
 
 Okienka ochrony to jedna tabela w `ochrona.c` (tytuł, tekst, przyciski, akcje).
+
+## Pliki ze stref (ADR 0104)
+Nadzorca mówi o pliku ze strefy (`POBRANIE`, e = `K1_POB_ROD_*`), a pulpit nie pyta, gdy zgodą był już gest użytkownika:
+- **zmieniona wersja pliku z Plików** (Ctrl+S): zapisuje ją od razu nadzorca; pulpit tylko mówi o tym przyciskiem na pasku okna;
+- **pobrany plik** idzie prosto do Pobranych, gdy użytkownik kliknął albo nacisnął klawisz w oknie tej strefy w ostatnich 10 minutach
+  (`STREFA_GEST` do ekranu). Bez gestu, w sesji, która zapomina, i przy wyłączonym przełączniku — okienko z pytaniem.
+
+**Krótka wiadomość** (`wiadomosc.c`): po zapisie bez okienka — na dole po prawej przez 8 s nazwa pliku, „Otwórz w…” i „Pokaż”. Kolejne
+pliki w tym czasie liczy, nie układa jednej na drugiej.
+
+**Panel „Pliki w tym oknie”** (`pliki_okna.c`) otwiera przycisk „Pliki” na pasku okna strefy: najpierw pliki, które są tylko w programie
+(„Zapisz w Plikach”), potem zapisane, z miejscem i godziną — kliknięcie pokazuje plik w Plikach. Na dole „Otwórz plik z Plików…”,
+a w programie, który plików nie otwiera (Discord), „Dodaj plik z Plików…”: okno „Wybór pliku” (`DOK_WYBIERZ` c = strefa) i kopia do
+strefy, w drugim przypadku jakby upuszczona na środek okna (`STREFA_UPUSC`). Lista żyje tak długo jak okno. W logu tylko numery.
+
+**„Otwórz w…”** to menu programów dla typu pliku, z tej samej tabeli co menu Plików (`k1_menu_za_pomoca`).
 
 ## Ekran zabezpieczeń (ADR 0061)
 Ctrl+Alt+Del rozpoznaje ekran i daje go tylko powłoce. gui pokazuje powierzchnię `K1_POW_ZABEZPIECZENIA`, którą ekran trzyma nad
@@ -114,7 +131,7 @@ zamyka menu i okienka i tworzy panele od nowa. Stare usuwa **przed** utworzeniem
 powierzchni w ekranie. Ikony, które nie mieszczą się w mniejszej siatce, trafiają na najbliższe wolne komórki (`rozm_dopasuj`).
 
 ## Opis ekranu dla testów (ADR 0045)
-Panele to „Powitanie”, „Pasek”, „Pasek górny”, „Menu Start”, „Pulpit”, „Menu”, „Okienko”, „Okienko paska”, „Przełącznik okien”. Elementy mają nazwy K1, pliki
+Panele to „Powitanie”, „Pasek”, „Pasek górny”, „Menu Start”, „Pulpit”, „Menu”, „Okienko”, „Okienko paska”, „Przełącznik okien”, „Pliki w oknie”, „Wiadomość”. Elementy mają nazwy K1, pliki
 i sesje — „plik N”, „sesja N”. Zegar, liczby i wersja to miejsca zmienne. Położenia w logu („pulpit gotowy: …”, „menu Start otwarte
 …”, „ikony na pulpicie …”) są w pikselach interfejsu; w skali testy klikają po nazwach.
 
@@ -133,7 +150,7 @@ cały ekran do 4096 × 2160 w dwóch połowach).
 | 3 | ekran | `WITAJ`, ustawienia (także język i motyw), `KLAWISZE_PULPITU`, wskaźnik, klawisze (`KLAWISZ`: Super, Alt+Tab, Ctrl+Alt+Del, głośność), `PRZEWIN`, lista okien (`OKNO`); powierzchnie w memfd |
 | 4 | do nadzorcy | `URUCHOM` (Pliki: z miejscem; Instalator: b = 1 w miejscu ekranu powitalnego), `URUCHOM_STREFE`, `WYLACZ` (0 wyłącz, 1 uruchom ponownie, 2 zablokuj), `BATERIA_OKIENKO`, `POKAZ_USTAWIENIA`, `STREFA_FOKUS`, odpowiedzi okienek |
 | 5 | od nadzorcy, jednokierunkowo | `POWITANIE` (zawsze pierwszy: nośnik, z którego K1 wystartował, i czy dane na nim zostają), stan (bateria, sieć, sesje, Sklep, aktualizacje, ochrona), `POKAZ_APL` (okno na wierzch), `DZWIEK_KANAL`, `STREFY_STAN`, `STREFA_NAZWA` |
-| 6 | skarbiec | rozmieszczenie (`K1_OB_ROZMIESZCZENIE`, rekord „K1R3”: pasek i ikony; starsze czyta), głośność, folder Pulpit (`DOK_SPIS`, `DOK_OTWORZ`, `DOK_PRZENIES`, `DOK_KOSZ`, `DOK_OPROZNIJ`), hasło |
+| 6 | skarbiec | rozmieszczenie (`K1_OB_ROZMIESZCZENIE`, rekord „K1R3”: pasek i ikony; starsze czyta), głośność, folder Pulpit (`DOK_SPIS`, `DOK_OTWORZ`, `DOK_PRZENIES`, `DOK_KOSZ`, `DOK_OPROZNIJ`), plik dla programu strefy (`DOK_WYBIERZ`, `DOK_DO_STREFY`), hasło |
 
 Rozmieszczenie jest czytane przy starcie (≤ 1,5 s; błąd — domyślne) i zapisywane po każdej zmianie. Bez skarbca działa do końca gui.
 

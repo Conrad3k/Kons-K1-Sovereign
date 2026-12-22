@@ -232,7 +232,7 @@ int wylaczanie_czas_ms(void);               /* ms until the dots move again (dam
 void strefy_sesje(const struct k1_komunikat *k);              /* STREFY_STAN, STREFA_NAZWA on the control channel */
 int strefa_pamieta(int nr);                                   /* zone nr remembers (as nadzorca said last) */
 enum { STREFA_RAMKA = 1, STREFA_TYTUL, STREFA_MINIMALIZUJ, STREFA_ZAMKNIJ, STREFA_MAKSYMALIZUJ,
-       STREFA_GLOSNIK, STREFA_MIKROFON }; /* where on the frame (0.12.0 step 3: the speaker of a session that plays; 0.13.5
+       STREFA_GLOSNIK, STREFA_MIKROFON, STREFA_PLIKI }; /* where on the frame (0.12.0 step 3: the speaker of a session that plays; 0.13.5
                                           * step 2: the sign of its microphone) */
 #define STREFA_BRZEG 16 /* | K_* edges: a grip of the frame (0.10.5 step 4, rozmiar.c) */
 int okno_strefy(const struct pow *p);
@@ -334,6 +334,18 @@ struct k1_zdarzenie;
 int pod_kursorem(int *ramka); /* the surface under the pointer (-1); *ramka: STREFA_* on a zone's frame, else 0 */
 void zastosuj(const struct k1_zdarzenie *z);
 void wskaznik_puszczony(void); /* the security screen comes: grabs, moves, resizes and drags of windows end */
+
+/* strefy_pliki.c — the button "Pliki" in the middle of a zone's bar (0.28.5, ADR 0104) */
+struct k1_motyw;
+void strefa_pliki_rysuj(const struct pow *p, const struct prost *k, const struct k1_motyw *m); /* m: the bar's colours */
+int32_t strefa_pliki_lewa(const struct pow *p); /* where the title must end: interface px of the frame (INT32_MAX: no button) */
+int strefa_pliki_pod(const struct pow *p, int32_t x, int32_t y);
+void strefa_pliki_klik(int i);
+int strefa_pliki_opis(struct k1_opis_el *el, int n, int i); /* its record for the screen's description (0..1) */
+void strefa_pliki_gest(int i);                 /* the user clicked or pressed a key in surface i */
+void strefa_pliki_komunikat(int kl, const struct k1_komunikat *m); /* STREFA_PLIKI_STAN, STREFA_GEST, STREFA_UPUSC of the shell */
+int strefa_pliki_czas_ms(void);                /* ms until "Zapisano w Plikach" goes (damages the bar when it is time); -1 */
+void strefa_pliki_koniec(int nr);              /* its window is gone */
 
 /* strefa_bufor.c — a zone's window from buffers of the card (0.10.11 step 2, ADR 0051) */
 void strefa_bufory_start(void);

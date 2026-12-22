@@ -33,6 +33,7 @@ extern struct k1_dok_wpis wpisy[K1_DOK_MAKS];
 extern int n_wpisow, gotowe;
 extern struct prosba {
     int jest, apl, typ, rodzina; /* who asks (K1_APL_*), for which type or family (0, 0: any) */
+    int strefa;                  /* 0.28.5: a zone's program asks (apl 0) */
 } prosba;
 extern const char *blad; /* a message above the buttons (NULL: none) */
 

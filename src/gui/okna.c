@@ -107,9 +107,11 @@ void zmiana_okna(const struct k1_komunikat *m)
         if (okna[i].id == 0 && wolny == N_OKIEN)
             wolny = i;
     if (i < N_OKIEN) {
-        if (m->b == K1_OKNO_ZAMKNIETE)
+        if (m->b == K1_OKNO_ZAMKNIETE) {
             okna[i].id = 0;
-        else if ((okna[i].stan = m->b) == K1_OKNO_AKTYWNE)
+            if (strefa_pozycji(okna[i].apl) != 0)
+                okno_pliki_koniec(strefa_pozycji(okna[i].apl));
+        } else if ((okna[i].stan = m->b) == K1_OKNO_AKTYWNE)
             okna[i].uzyte = ++uzycia; /* the order of Alt+Tab (przelacznik.c) */
     } else if (m->b != K1_OKNO_ZAMKNIETE && wolny < N_OKIEN) {
         int apl = m->a != 0 ? m->a : POZYCJA_STREFY(m->c); /* a zone's window: a=0, c=its number (0.10.0) */
@@ -118,6 +120,8 @@ void zmiana_okna(const struct k1_komunikat *m)
         okna[wolny].stan = m->b;
         okna[wolny].uzyte = ++uzycia;
         uruchamiane[apl] = 0;
+        if (strefa_pozycji(apl) != 0) /* what the zone saved while it was closing is not of this window */
+            okno_pliki_koniec(strefa_pozycji(apl));
     }
     pamiec_fokus(); /* 0.10.1 step 3: the focused zone to nadzorca, when it changed */
 }

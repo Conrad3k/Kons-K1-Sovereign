@@ -17,7 +17,9 @@
  * the card decodes — used only where fast graphics works (ADR 0063 pkt 5: without it Firefox never asks the card).
  * 0.13.5 step 2 (ADR 0065, the owner's D1: A): under it the switch "Mikrofon" — the session's pages may hear the microphone
  * (off by default in every session; STREFA_GRAFIKA b = K1_PRZEL_MIKROFON out, STREFY_GRAFIKA c in; from its next start);
- * the browser asks the page too. The card is 20 px taller for it.
+ * the browser asks the page too.
+ * 0.28.5 (ADR 0104): the third switch, "Pobrane od razu w Plikach" (K1_PRZEL_POBRANE, STREFY_GRAFIKA d) — what the session
+ * downloads is in Pliki without a question; muted in a session that forgets: there K1 asks each time.
  * The names are the user's text: never in the log. Part of Ustawienia (ustawienia.h). */
 #include <linux/input-event-codes.h>
 #include <stdio.h>
@@ -32,8 +34,8 @@
 #include "k1_uslugi.h"
 #include "ustawienia.h"
 
-#define KARTA_H 108   /* 0.13.5 step 2: two switches on the right (fast graphics, the microphone); until then 88 */
-#define KARTA_KROK 114
+#define KARTA_H 116   /* three switches on the right */
+#define KARTA_KROK 120
 #define UWAGA_H 20 /* a quiet line above the list: no K1-DANE, no virtualization */
 #define SEG_PW 184 /* "Pamięta | Zapomina" */
 #define SEG_PH 28
@@ -46,7 +48,7 @@
 
 static struct {
     int znane;
-    int32_t pamietaja, wirtualizacja, dysk, dzialaja, grafika, mikrofon; /* STREFY_GRAFIKA a, c (0.13.5 step 2) */
+    int32_t pamietaja, wirtualizacja, dysk, dzialaja, grafika, mikrofon, pobrane; /* STREFY_GRAFIKA a, c, d */
     char nazwy[K1_STREFY_MAKS + 1][K1_STREFA_NAZWA_MAKS + 1];
 } pr;
 static int edytowana, pytana; /* the session being renamed; the one "Wyczyść dane…" asks about */
@@ -76,6 +78,7 @@ void przegladarka_odbierz(const struct k1_komunikat *k)
     } else if (k->typ == K1_KOM_STREFY_GRAFIKA) {
         pr.grafika = k->a;
         pr.mikrofon = k->c;
+        pr.pobrane = k->d;
     } else if (k->typ == K1_KOM_FILMY_KARTA) {
         filmy = *k;
     } else if (k->typ == K1_KOM_POSR_KARTA) {
@@ -125,6 +128,11 @@ static int z_mikrofonem(int nr)
     return (pr.mikrofon >> (nr - 1)) & 1;
 }
 
+static int od_razu(int nr) /* 0.28.5: its downloads go to Pobrane without a question */
+{
+    return (pr.pobrane >> (nr - 1)) & 1;
+}
+
 static int karta_umie(void) /* the switch works only where the card serves fast graphics (POSR_KARTA) */
 {
     return grafika.typ != 0 && grafika.a == K1_POSR_KARTA_UMIE;
@@ -142,11 +150,11 @@ static int uwagi(const char **t)
 }
 
 /* Where everything of card i is (P_*): the only layout of the section. */
-enum { P_KARTA, P_SEGMENT, P_NAZWA, P_WYCZYSC, P_POLE, P_ZAPISZ, P_ANULUJ, P_GRAFIKA, P_MIKROFON, P_LICZBA };
+enum { P_KARTA, P_SEGMENT, P_NAZWA, P_WYCZYSC, P_POLE, P_ZAPISZ, P_ANULUJ, P_GRAFIKA, P_MIKROFON, P_POBRANE, P_LICZBA };
 static void uklad(int i, struct k1_przycisk p[P_LICZBA])
 {
     const char *t[2];
-    int32_t w = apl.szer - TRESC_X - 24, y = seg_y() - 12 + uwagi(t) * UWAGA_H + i * KARTA_KROK, d = y + 74;
+    int32_t w = apl.szer - TRESC_X - 24, y = seg_y() - 12 + uwagi(t) * UWAGA_H + i * KARTA_KROK, d = y + 82;
     p[P_KARTA] = (struct k1_przycisk){ TRESC_X, y, w, KARTA_H, NULL, K1_PRZ_ZWYKLY };
     p[P_SEGMENT] = (struct k1_przycisk){ TRESC_X + w - 16 - SEG_PW, d - 2, SEG_PW, SEG_PH, NULL, K1_PRZ_ZWYKLY };
     p[P_NAZWA] = (struct k1_przycisk){ TRESC_X + 28, d, 96, PRZ_H, T("Zmień nazwę"), K1_PRZ_NA_KARCIE };
@@ -155,9 +163,10 @@ static void uklad(int i, struct k1_przycisk p[P_LICZBA])
     p[P_ZAPISZ] = (struct k1_przycisk){ TRESC_X + 32, d, 90, PRZ_H, T("Zapisz"), K1_PRZ_GLOWNY };
     p[P_ANULUJ] = (struct k1_przycisk){ TRESC_X + 128, d, 90, PRZ_H, T("Anuluj"), K1_PRZ_ZWYKLY };
     /* 0.10.9 step 6: the switch in the card's upper right corner, its label to the left (the click takes both) */
-    p[P_GRAFIKA] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 12, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
+    p[P_GRAFIKA] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 8, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
     /* 0.13.5 step 2 (D1: A): the switch "Mikrofon" under it */
-    p[P_MIKROFON] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 40, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
+    p[P_MIKROFON] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 32, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
+    p[P_POBRANE] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 56, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
 }
 
 /* The y of the line under the list (the result of "Wyczyść dane"). */
@@ -200,28 +209,10 @@ static void karta(struct k1_obraz *o, const struct k1_motyw *m, int i, int nr)
         if (pr.dysk) /* without K1-DANE a session keeps nothing to clear */
             k1_przycisk(o, m, &p[P_WYCZYSC], K1_CZ_MALA, najechany_p == i * P_LICZBA + P_WYCZYSC, !dziala(nr));
     }
-    {
-        const struct k1_przycisk *g = &p[P_GRAFIKA];
-        int32_t tw = k1_tekst_szer(K1_CZ_MALA, GRAFIKA_NAPIS);
-        char el[40];
-        k1_tekst(o, K1_CZ_MALA, g->x - 10 - tw, g->y + 15, GRAFIKA_NAPIS,
-                 k1_kolor(karta_umie() ? m->tekst2 : m->tekst3, 255), 0);
-        k1_przelacznik(o, m, g->x, g->y, karta_umie() && z_grafika(nr), !karta_umie());
-        /* k1: opis ekranu */
-        snprintf(el, sizeof el, "Szybka grafika %d", nr); /* the zone's number: never the session's name */
-        k1_el(K1_EL_PRZYCISK, el, g->x - 10 - tw, g->y, tw + 10 + g->w, g->h,
-              (karta_umie() && z_grafika(nr) ? K1_EL_WYBRANY : 0) | (karta_umie() ? 0 : K1_EL_NIEDOSTEPNY));
-    }
-    { /* 0.13.5 step 2: the microphone — always there to choose (the card's input: Dźwięk) */
-        const struct k1_przycisk *g = &p[P_MIKROFON];
-        int32_t tw = k1_tekst_szer(K1_CZ_MALA, MIKROFON_NAPIS);
-        char el[40];
-        k1_tekst(o, K1_CZ_MALA, g->x - 10 - tw, g->y + 15, MIKROFON_NAPIS, k1_kolor(m->tekst2, 255), 0);
-        k1_przelacznik(o, m, g->x, g->y, z_mikrofonem(nr), 0);
-        /* k1: opis ekranu */
-        snprintf(el, sizeof el, "Mikrofon %d", nr); /* the zone's number: never the session's name */
-        k1_el(K1_EL_PRZYCISK, el, g->x - 10 - tw, g->y, tw + 10 + g->w, g->h, z_mikrofonem(nr) ? K1_EL_WYBRANY : 0);
-    }
+    /* k1: opis ekranu */
+    przelacznik_rysuj(o, m, &p[P_GRAFIKA], GRAFIKA_NAPIS, "Szybka grafika", nr, z_grafika(nr), karta_umie());
+    przelacznik_rysuj(o, m, &p[P_MIKROFON], MIKROFON_NAPIS, "Mikrofon", nr, z_mikrofonem(nr), 1); /* k1: opis ekranu */
+    przelacznik_rysuj(o, m, &p[P_POBRANE], POBRANE_NAPIS, "Pobrane", nr, od_razu(nr), pamieta(nr)); /* k1: opis ekranu */
     k1_segment(o, m, s->x, s->y, s->w, s->h, etykiety, 2, pr.dysk && pamieta(nr) ? 0 : 1, -1);
     if (!pr.dysk) /* muted: nothing to choose */
         k1_zaokraglony(o, (float)s->x, (float)s->y, (float)s->w, (float)s->h, 8, k1_kolor(m->pole, 130));
@@ -291,7 +282,7 @@ void przegladarka_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
                  k1_kolor(m->tekst2, 255), 0);
     if (n > 0) { /* 0.10.9 step 5: fast graphics — a quiet line like those above the list; 0.13.2 step 4: films under it */
         char f[128];
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i + u + (wiadomosc[0] != 0) < 2; i++) { /* the window has room for two lines */
             if (i == 0)
                 linia_grafiki(f, sizeof f);
             else
@@ -302,7 +293,7 @@ void przegladarka_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         }
     }
     if (wiadomosc[0])
-        k1_tekst(o, K1_CZ_MALA_MOCNA, TRESC_X, pod_lista(n) + 12 + (n > 0 ? 2 * UWAGA_H + 4 : 0), wiadomosc,
+        k1_tekst(o, K1_CZ_MALA_MOCNA, TRESC_X, pod_lista(n) + 12 + (n > 0 && u == 0 ? UWAGA_H : 0), wiadomosc,
                  k1_kolor(m->tekst2, 255), apl.szer - TRESC_X - 24);
     if (pytana) {
         struct k1_menu q;
@@ -365,6 +356,15 @@ static void loguj_pytanie(void)
     k1_log(TAG, "przeglądarka: pytanie o sesję %d: %s", pytana, buf);
 }
 
+/* A switch of session z clicked: at once here; nadzorca sends it back. */
+static void przelacz(int z, int ktory, int32_t *bity, const char *log)
+{
+    int g = !((*bity >> (z - 1)) & 1);
+    k1_log(TAG, "przeglądarka: sesja %d — %s: %d", z, log, g);
+    do_nadzorcy(k1_komunikat_nowy(K1_KOM_STREFA_GRAFIKA, (uint32_t)z, g, ktory, 0, 0, 0));
+    *bity = g ? *bity | 1 << (z - 1) : *bity & ~(1 << (z - 1));
+}
+
 /* A click on card i (zone z): 1 = handled. */
 static int klik_karty(int i, int z, int32_t x, int32_t y)
 {
@@ -389,22 +389,12 @@ static int klik_karty(int i, int z, int32_t x, int32_t y)
         loguj_pytanie();
         return 1;
     }
-    if (karta_umie() && x >= p[P_GRAFIKA].x - 10 - k1_tekst_szer(K1_CZ_MALA, GRAFIKA_NAPIS) &&
-        x < p[P_GRAFIKA].x + p[P_GRAFIKA].w && y >= p[P_GRAFIKA].y && y < p[P_GRAFIKA].y + p[P_GRAFIKA].h) {
-        int g = !z_grafika(z);
-        k1_log(TAG, "przeglądarka: sesja %d — szybka grafika %s", z, g ? "włączona" : "wyłączona");
-        do_nadzorcy(k1_komunikat_nowy(K1_KOM_STREFA_GRAFIKA, (uint32_t)z, g, 0, 0, 0, 0));
-        pr.grafika = g ? pr.grafika | 1 << (z - 1) : pr.grafika & ~(1 << (z - 1)); /* at once; nadzorca sends it back */
-        return 1;
-    }
-    if (x >= p[P_MIKROFON].x - 10 - k1_tekst_szer(K1_CZ_MALA, MIKROFON_NAPIS) && x < p[P_MIKROFON].x + p[P_MIKROFON].w &&
-        y >= p[P_MIKROFON].y && y < p[P_MIKROFON].y + p[P_MIKROFON].h) {
-        int g = !z_mikrofonem(z);
-        k1_log(TAG, "przeglądarka: sesja %d — mikrofon %s", z, g ? "włączony" : "wyłączony");
-        do_nadzorcy(k1_komunikat_nowy(K1_KOM_STREFA_GRAFIKA, (uint32_t)z, g, K1_PRZEL_MIKROFON, 0, 0, 0));
-        pr.mikrofon = g ? pr.mikrofon | 1 << (z - 1) : pr.mikrofon & ~(1 << (z - 1));
-        return 1;
-    }
+    if (karta_umie() && przelacznik_pod(&p[P_GRAFIKA], GRAFIKA_NAPIS, x, y))
+        return przelacz(z, K1_PRZEL_GRAFIKA, &pr.grafika, "szybka grafika"), 1; /* k1: napis do logu */
+    if (przelacznik_pod(&p[P_MIKROFON], MIKROFON_NAPIS, x, y))
+        return przelacz(z, K1_PRZEL_MIKROFON, &pr.mikrofon, "mikrofon"), 1; /* k1: napis do logu */
+    if (pamieta(z) && przelacznik_pod(&p[P_POBRANE], POBRANE_NAPIS, x, y))
+        return przelacz(z, K1_PRZEL_POBRANE, &pr.pobrane, "pobrane od razu w Plikach"), 1; /* k1: napis do logu */
     if ((s = k1_segment_trafienie(p[P_SEGMENT].x, p[P_SEGMENT].y, SEG_PW, SEG_PH, 2, x, y)) >= 0 && pr.dysk) {
         int t = s == 0 ? K1_STALA : K1_JEDNORAZOWA;
         k1_log(TAG, "przeglądarka: sesja %d %s", z, t == K1_STALA ? "pamięta" : "zapomina");
@@ -496,9 +486,10 @@ void przegladarka_loguj(void)
         uklad(i, p);
         /* k1: napis do logu */
         d += (size_t)snprintf(buf + d, sizeof buf - d,
-                              "%s%d %s, karta %d,%d %dx%d, grafika %d, mikrofon %d", i ? "; " : "", nr[i],
+                              "%s%d %s, karta %d,%d %dx%d, grafika %d, mikrofon %d, pobrane %d", i ? "; " : "", nr[i],
                               pamieta(nr[i]) ? "pamięta" : "zapomina", p[P_KARTA].x, p[P_KARTA].y, p[P_KARTA].w,
-                              p[P_KARTA].h, z_grafika(nr[i]), z_mikrofonem(nr[i])); /* the buttons: the description */
+                              p[P_KARTA].h, z_grafika(nr[i]), z_mikrofonem(nr[i]),
+                              od_razu(nr[i])); /* the buttons: the description */
     }
     k1_log(TAG,
            "przeglądarka: sesje %d (dane na dysku %d, wirtualizacja %d, karta a filmy: stan %d, kodeki 0x%x, kod %d, "

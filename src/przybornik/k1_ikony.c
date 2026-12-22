@@ -220,16 +220,32 @@ static const float firefox_punkty[][2] = {
 };
 static const int firefox_wielokaty[] = { 127 };
 
+/* 0.28.5: LibreOffice's own mark — the page with its corner turned, flattened the same way from the published monochrome
+ * path (simple-icons, "LibreOffice"). Three polygons: the corner, the page, the page's inside. */
+static const float libreoffice_punkty[][2] = {
+    { 15.64f, 2.00f }, { 15.45f, 2.03f }, { 15.29f, 2.14f }, { 15.17f, 2.29f }, { 15.14f, 2.48f }, { 15.18f, 2.67f },
+    { 15.28f, 2.82f }, { 19.44f, 6.99f }, { 19.59f, 7.09f }, { 19.78f, 7.13f }, { 19.96f, 7.10f }, { 20.12f, 6.99f },
+    { 20.23f, 6.84f }, { 20.27f, 6.66f }, { 20.27f, 2.48f }, { 20.20f, 2.24f }, { 20.02f, 2.07f }, { 19.78f, 2.00f },
+    { 4.22f, 2.00f }, { 4.03f, 2.04f }, { 3.87f, 2.15f }, { 3.77f, 2.31f }, { 3.73f, 2.49f }, { 3.73f, 21.51f },
+    { 3.77f, 21.69f }, { 3.87f, 21.85f }, { 4.03f, 21.96f }, { 4.22f, 22.00f }, { 19.78f, 22.00f },
+    { 19.96f, 21.96f }, { 20.12f, 21.86f }, { 20.23f, 21.70f }, { 20.27f, 21.51f }, { 20.27f, 9.26f },
+    { 20.23f, 9.07f }, { 20.13f, 8.91f }, { 13.39f, 2.15f }, { 13.24f, 2.04f }, { 13.04f, 2.00f }, { 4.71f, 2.99f },
+    { 12.84f, 2.99f }, { 19.28f, 9.46f }, { 19.28f, 21.01f }, { 4.71f, 21.01f },
+};
+static const int libreoffice_wielokaty[] = { 18, 21, 5 };
+
 /* The brand marks (filled, the even-odd rule) — a row each; P_ZNAK's a is the row's number. */
-enum { ZNAK_DISCORD, ZNAK_FIREFOX };
+enum { ZNAK_DISCORD, ZNAK_FIREFOX, ZNAK_LIBREOFFICE };
 #define ZNAK(p, w) { p, w, sizeof w / sizeof w[0] }
 static const struct znak {
     const float (*punkty)[2];
     const int *wielokaty;
     size_t n;
 } znaki[] = { [ZNAK_DISCORD] = ZNAK(discord_punkty, discord_wielokaty),
-              [ZNAK_FIREFOX] = ZNAK(firefox_punkty, firefox_wielokaty) };
+              [ZNAK_FIREFOX] = ZNAK(firefox_punkty, firefox_wielokaty),
+              [ZNAK_LIBREOFFICE] = ZNAK(libreoffice_punkty, libreoffice_wielokaty) };
 static const struct prym ik_discord[] = { { P_ZNAK, ZNAK_DISCORD, 0, 0, 0, 0 } };
+static const struct prym ik_libreoffice[] = { { P_ZNAK, ZNAK_LIBREOFFICE, 0, 0, 0, 0 } };
 static const struct prym ik_przegladarka[] = { { P_ZNAK, ZNAK_FIREFOX, 0, 0, 0, 0 } };
 
 /* The signed distance to a brand mark: negative inside (an odd number of its edges to the left). */
@@ -312,6 +328,7 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_GLOSNIK_CICHO] = IK(ik_glosnik_cicho), [K1_IK_GLOSNIK_WYCISZONY] = IK(ik_glosnik_wyciszony),
         [K1_IK_MIKROFON] = IK(ik_mikrofon),   [K1_IK_MIKROFON_WYCISZONY] = IK(ik_mikrofon_wyciszony),
         [K1_IK_SKLEP] = IK(ik_sklep),       [K1_IK_DISCORD] = IK(ik_discord),
+        [K1_IK_LIBREOFFICE] = IK(ik_libreoffice),
         [K1_IK_JASNOSC] = IK(ik_jasnosc),
     };
     float s, g = 1.6f;

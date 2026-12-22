@@ -18,6 +18,9 @@
 #include "k1_komunikat.h"
 #include "k1_uslugi.h"
 #include "k1_test_host.h"
+#if !defined K1_TEST_GLOWNY && !defined K1_TEST_CZESC
+#error "K1_TEST_CZESC first: without it the failures of this file are not counted"
+#endif
 
 int ok(struct k1_komunikat k, enum k1_kanal_kierunek kier);  /* checked, and the same comes out */
 int zle(struct k1_komunikat k, enum k1_kanal_kierunek kier); /* refused, and nothing comes out */
@@ -34,8 +37,10 @@ void raport(void); /* 0.13.0 step 4 */
 void mapa(void);   /* 0.14.8 step 1 */
 /* test_komunikat_strefy.c (0.10.0 step 5) */
 void strefy(void);
-void pobrane(void); /* 0.11.0 step 2 (ADR 0052) */
 void przeciaganie(void); /* 0.11.0 step 4 */
+/* test_komunikat_pobrane.c */
+void pobrane(void);     /* 0.11.0 step 2 (ADR 0052) */
+void pliki_stref(void); /* 0.28.5 (ADR 0104) */
 /* test_komunikat_ochrona.c (0.13.0 steps 2, 3, 5) */
 void ochrona(void);
 void stan_magazynu(void); /* 0.21.5 */

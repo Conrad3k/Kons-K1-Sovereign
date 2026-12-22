@@ -17,6 +17,9 @@
 #include "k1_komunikat.h"
 #include "k1_memfd.h"
 #include "k1_test_host.h"
+#if !defined K1_TEST_GLOWNY && !defined K1_TEST_CZESC
+#error "K1_TEST_CZESC first: without it the failures of this file are not counted"
+#endif
 #include "k1_uslugi.h"
 #include "skarbiec.h"
 

@@ -294,6 +294,9 @@ static void start(void)
     s.ust[K1_UST_SKALA_EKRANU] = 100; /* 0.21.0 (ADR 0089): skala.c — skala_start after the saved settings */
     for (i = 1; i <= K1_TYPY_MAKS; i++) /* the default application of every file type (ADR 0030) */
         s.ust[K1_UST_OTWIERANIE + i - 1] = k1_dok_domyslna(i);
+    for (i = 1; i <= K1_STREFY_MAKS; i++) /* the zones of the release; the shell adds what the Sklep installed */
+        if (k1_strefa_z_plikami(i) && !k1_strefa_ze_sklepu(i))
+            s.ust[K1_UST_PROGRAMY] |= 1 << (i - 1);
     if (fcntl(FD_STEROWANIE, F_SETFL, O_NONBLOCK) < 0 || fcntl(FD_KARTA, F_GETFD) < 0)
         k1_koniec(TAG, "brak kanału sterującego (fd %d) albo karty graficznej (fd %d)", FD_STEROWANIE, FD_KARTA);
     s.fd = FD_KARTA;
@@ -403,6 +406,7 @@ static int czas_czekania(void)
     skroc(&czekaj, schowek_czas_ms());     /* step 5: "Wklejono z: …" on a zone's frame goes */
     skroc(&czekaj, glosnosc_czas_ms());    /* 0.12.0 step 2: the pill of the volume goes */
     skroc(&czekaj, klatki_stref_czas_ms()); /* 0.25.12: a zone's window covered for a while — or seen again */
+    skroc(&czekaj, strefa_pliki_czas_ms()); /* 0.28.5: "Zapisano w Plikach" on a zone's bar goes */
     skroc(&czekaj, strefy_kolor_czas_ms()); /* 0.20.0 (ADR 0086): a zone's bar samples or changes its colour */
     skroc(&czekaj, kursor_log_czas_ms());
     skroc(&czekaj, pomiar_czas_ms());

@@ -513,8 +513,14 @@ static void w_chwyt(struct klient *k, struct obiekt *o, union arg *a)
     x->chwyt = 1;
 }
 
+static void wm_zywy(struct klient *k, struct obiekt *o, union arg *a) /* 0.28.5 */
+{
+    (void)k, (void)o;
+    zywy_odpowiedz(a[0].u);
+}
+
 static const struct zadanie z_wm[] = { { "destroy", "", nic, 1 }, { "create_positioner", "n", wm_pozycjoner, 0 },
-                                       { "get_xdg_surface", "no", wm_powierzchnia, 0 }, { "pong", "u", nic, 0 } };
+                                       { "get_xdg_surface", "no", wm_powierzchnia, 0 }, { "pong", "u", wm_zywy, 0 } };
 static const struct zadanie z_po[] = { { "destroy", "", nic, 1 },        { "set_size", "ii", po_rozmiar, 0 },
                                        { "set_anchor_rect", "iiii", po_kotwica_prost, 0 },
                                        { "set_anchor", "u", po_kotwica, 0 }, { "set_gravity", "u", po_grawitacja, 0 },

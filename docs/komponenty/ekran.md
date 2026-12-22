@@ -154,6 +154,10 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `ZAMKNIJ_OKNO` | powłoka → ekran | tylko powłoka | `obiekt` = numer okna: ekran prosi aplikację o zamknięcie (0.7.5, „Zamknij okno” na dolnym pasku) |
 | `STREFA_DZWIEK` (0.12.0 krok 3, D6: A) | powłoka → ekran | tylko powłoka | `obiekt` = 0, `a` = strefa 1…`K1_STREFY_MAKS`, `b` = 1 jej sesja gra, `c` = 1 wyciszona, `d` = 1 słucha mikrofonu, `e` = 1 jej mikrofon wyciszony (0.13.5 krok 2); ekran rysuje głośnik na pasku okna tej strefy, póki `b` = 1, i znak mikrofonu, póki `d` = 1 (`strefy_dzwiek.c`) |
 | `STREFA_WYCISZ` (0.12.0 krok 3) | ekran → powłoka | ekran | `obiekt` = 0, `a` = strefa, `b` = 0 — użytkownik kliknął głośnik na pasku okna sesji: powłoka wycisza sesję albo pozwala jej znów grać (usługa dźwięku, `DZWIEK_GLOSNOSC` d = strefa); `b` = 1 (0.13.5 krok 2) — znak mikrofonu: powłoka wycisza mikrofon tej sesji albo go przywraca (`DZWIEK_MIKROFON` SESJA) |
+| `STREFA_PLIKI_KLIK` (ADR 0104) | ekran → powłoka | ekran | kliknięty przycisk „Pliki” na pasku okna strefy: `obiekt` = 0, `a` = strefa, `b`, `c` = środek dolnej krawędzi przycisku na ekranie; powłoka otwiera tam panel |
+| `STREFA_PLIKI_STAN` (ADR 0104) | powłoka → ekran | tylko powłoka | co mówi przycisk: `a` = strefa, `b` = ile plików jest tylko w programie (0…`K1_PS_CZEKA` + `K1_PS_ZOSTAWIONYCH`), `c` = 1 plik właśnie zapisany („Zapisano w Plikach” przez 3 s), `d` = 1 panel otwarty |
+| `STREFA_GEST` (ADR 0104) | powłoka → ekran i z powrotem | tylko powłoka | kiedy użytkownik ostatnio kliknął albo nacisnął klawisz w oknie strefy `a`; odpowiedź: `b` = ile sekund temu (0…`K1_GEST_MAKS_S`, -1: nigdy albo nie ma okna), `c` = 1 okno ma fokus. Gest liczy ekran, nigdy strefa |
+| `STREFA_UPUSC` (ADR 0104) | powłoka → ekran | tylko powłoka | plik wybrany w oknie „Wybór pliku” dla programu strefy `a` liczy się jak upuszczony na środek jej okna (`UPUSC_STREFA` do VMM) |
 | `PODSWIETLENIE` (0.23.0, ADR 0092) | nadzorca → ekran (kanał sterujący) | tylko nadzorca | podświetlenie ekranu: `obiekt` = 0, `a` = najwyższy poziom 1…`K1_PODSW_MAKS`, `b` = poziom teraz 0…`a`, reszta 0; + plik `brightness` podświetlenia otwarty tylko do zapisu. Ekran pisze tam poziom tekstem dziesiętnym (`jasnosc.c`); bez podświetlenia (monitor, maszyna wirtualna) komunikatu nie ma — `K1_UST_JASNOSC` = 0 |
 | `KLATKI_STREF` (ADR 0096) | nadzorca → ekran (kanał sterujący) | tylko nadzorca | ile klatek na sekundę najwyżej pokazują okna stref według planu zasilania: `obiekt` = 0, `a` = `K1_KLATKI_MIN` (30)…`K1_HZ_MAKS` albo 0 (tyle, ile ekran), reszta 0. Ekran nie pomija klatek sam — wysyła strefom nowe `WITAJ` z niższym odświeżaniem (`klatki_stref.c`) |
 | `GLOSNOSC_POKAZ` (0.12.0 krok 2, D4: A) | powłoka → ekran | tylko powłoka | po klawiszu głośności: `obiekt` = 0, `a` = głośność 0…100, `b` = 1 wyciszone, `c` = wyjście `K1_DZW_WYJSCIE_*` (BRAK: komputer bez karty — wtedy `a` = `b` = 0). Ekran pokazuje na 1,5 s **pigułkę głośności** (`glosnosc.c`) |
@@ -322,6 +326,15 @@ pigułka w kolorze pola okna, mikrofon przekreślony. Kliknięcie → `STREFA_WY
 dźwięku (gość dostaje ciszę). Strona go nie ukryje ani nie podrobi (pasek K1). Opis ekranu: „Wycisz mikrofon sesji”
 (wybrany = wyciszony). Log: „strefa N: mikrofon słucha / słucha, wyciszony / nie słucha”, „strefa N: mikrofon na pasku —
 wycisz / znów słychać”.
+
+## Przycisk „Pliki” na pasku okna strefy (ADR 0104 pkt 6, szkic A)
+Na środku paska każdego okna strefy, która może zapisywać pliki (`k1_strefa_z_plikami`), stoi pigułka 28 px z ikoną folderu
+(`strefy_pliki.c`). Mówi jedno z trzech: „Pliki”; „Zapisano w Plikach” z zielonym ptaszkiem przez 3 s po zapisie; „1 plik do
+zapisania”, gdy coś jest tylko w programie. Rysuje ją ekran poza obrazem strefy: strona ani program jej nie zasłonią ani nie podrobią,
+a jedyne, na co mają wpływ, to liczba plików. Kliknięcie → `STREFA_PLIKI_KLIK`, panel otwiera powłoka (`gui.md`). Tytuł okna kończy
+się przed przyciskiem; w oknie za wąskim na oba przycisk zostaje, a skraca się tytuł. W pełnym ekranie paska nie ma.
+Opis ekranu: przycisk „Pliki” okna strefy (wybrany = panel otwarty albo coś do zapisania), przez 3 s po zapisie „Zapisano
+w Plikach”.
 
 ## Ekran wyłączania (0.10.7 krok 6, T7; decyzja właściciela D7: szkic B „Kropki”)
 Nadzorca, gdy przyjmie `WYLACZ` (wyłączanie albo ponowne uruchamianie; zablokowanie nie), wysyła ekranowi `WYLACZANIE`

@@ -103,6 +103,13 @@ static int mozna_otworzyc(void)
 
 /* ---- drawing ---- */
 
+static const char *kto_prosi(void)
+{
+    if (prosba.strefa)
+        return k1_t(k1_strefa(prosba.strefa)->tytul);
+    return k1_t(k1_profil_nazwa(k1_apl_profil(prosba.apl)));
+}
+
 static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
 {
     char buf[200];
@@ -112,11 +119,9 @@ static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
     if (!prosba.jest)
         snprintf(buf, sizeof buf, T("Żadna aplikacja nie prosi teraz o plik."));
     else if (typ != NULL)
-        snprintf(buf, sizeof buf, T("%s prosi o plik (%s). Dostanie tylko ten, który wybierzesz."),
-                 k1_t(k1_profil_nazwa(k1_apl_profil(prosba.apl))), typ);
+        snprintf(buf, sizeof buf, T("%s prosi o plik (%s). Dostanie tylko ten, który wybierzesz."), kto_prosi(), typ);
     else
-        snprintf(buf, sizeof buf, T("%s prosi o plik. Dostanie tylko ten, który wybierzesz."),
-                 k1_t(k1_profil_nazwa(k1_apl_profil(prosba.apl))));
+        snprintf(buf, sizeof buf, T("%s prosi o plik. Dostanie tylko ten, który wybierzesz."), kto_prosi());
     k1_tekst(o, K1_CZ_TEKST_MOCNA, 18, PROSBA_Y, buf, k1_kolor(m->tekst, 255), apl.szer - 36);
 }
 
