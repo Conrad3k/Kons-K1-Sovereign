@@ -36,6 +36,9 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   i stosuje je jak spóźnione (tapeta, motyw, skala, rozdzielczość), bez nowego startu. Dopóki magazyn jest zablokowany
   (odpowiedź skarbca „zablokowany”), tłem ekranu jest tło ekranu hasła (`k1_tlo_hasla` — ten sam obraz, co rysuje
   `logowanie`), więc przed ekranem hasła i po nim nie widać na chwilę innej tapety.
+- **Powitanie** (`powitaj_nowych`, ADR 0098): nowy klient dostaje `WITAJ`, ustawienia i (powłoka) spis otwartych okien dopiero,
+  gdy ekran zna rozmiar obrazu — zapisane ustawienia przyszły, a ich rozdzielczość jest ustawiona; najdalej po 2 s. Do tego
+  czasu ekran nic mu nie wysyła. Dlatego pulpit po haśle rysuje się raz, w zapisanej rozdzielczości.
 - Rola `LOGOWANIE` (0.5.7, ADR 0017): panele jak powłoka; dopóki taki klient jest połączony, dostaje
   każdy klawisz (także Super i Alt+Tab).
 - **Alt+Tab** (0.10.5 krok 6, T16; `wskaznik.c`): od pierwszego Tab przy wciśniętym lewym Alt aż do puszczenia Alt

@@ -34,6 +34,7 @@ Opis w K1: Dźwięk po każdym starcie (karta dźwiękowa brana dopiero gotowa),
 
 ### Zmienione przy starcie (ADR 0098)
 - Sen kodeka (pierwszy dźwięk, zmiana w gnieździe) sprawdzany w stanie urządzenia zamiast stałych 1,5 s: `DZWIEK_OBUDZ` z a = 1. Kontrolki karty zapisywane przy każdym jej obudzeniu. Gniazdo, które miga, nie przerywa dźwięku za każdym razem.
+- Pulpit po haśle rysuje się raz, od razu w zapisanej rozdzielczości: ekran wita nowe programy dopiero, gdy zna rozmiar obrazu (`powitaj_nowych`). Wcześniej zdarzało się, że najpierw rysował się w starej, a Ctrl+Alt+Del w tej chwili nic nie robił.
 - Zdarzenia jądra słuchane przed startem usług; ekran, pulpit i wejście budzi to, na co czekają (`uslugi_obudz`); karta graficzna bez ekranu wchodzi w grę dopiero po 1,5 s. Węzły karty dźwiękowej otwiera proces potomny (`dziecko.c`).
 - „Kto na co czeka przy starcie” — jedna tabela w `docs/ARCHITEKTURA.md`.
 

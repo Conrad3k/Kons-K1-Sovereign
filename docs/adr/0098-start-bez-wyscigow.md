@@ -42,9 +42,11 @@ w których nadzorca stoi, i kontroler dźwięku, którego kodek raz nie odpowied
 9. **Kto czeka, tego budzi to, na co czeka** (`poczekaj`, `uslugi_obudz`): etap startu, działający ekran, karta graficzna,
    pierwsza klawiatura. Czas jest tylko górną granicą. Nadzorca nie stoi już w pętli za kartą graficzną (do 5 s) ani za
    urządzeniami wejścia (do 2 s).
-10. **Karta graficzna bez ekranu** wchodzi w grę dopiero po 1,5 s: na laptopie z dwiema kartami ta z ekranem może jeszcze
+10. **Ekran wita nowego klienta, gdy zna rozmiar obrazu** (`powitaj_nowych`): po zapisanych ustawieniach i ich trybie. Pulpit
+    po haśle rysuje się raz, w zapisanej rozdzielczości; wcześniej najpierw w starej, a to, co już wysłał, ekran odrzucał.
+11. **Karta graficzna bez ekranu** wchodzi w grę dopiero po 1,5 s: na laptopie z dwiema kartami ta z ekranem może jeszcze
     startować.
-11. Kto na co czeka i co się dzieje, gdy się nie doczeka, spisuje jedna tabela: `docs/ARCHITEKTURA.md`, „Kto na co czeka
+12. Kto na co czeka i co się dzieje, gdy się nie doczeka, spisuje jedna tabela: `docs/ARCHITEKTURA.md`, „Kto na co czeka
     przy starcie”. Nowe czekanie przy starcie to nowy wiersz tej tabeli.
 
 ## Rozważone

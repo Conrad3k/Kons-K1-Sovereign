@@ -16,6 +16,7 @@
  * (DZWIEK_STAN to all — a zone opens its stream again). A stream that waits KODEK_CZEKA_S for the nodes: the same. A card
  * that is gone (kodek_zniknela): the same at once; when it comes back, nadzorca starts the service again.
  * The log: what happens, never a sample. */
+#include <errno.h>
 #include <string.h>
 
 #include "dzwiek.h"
@@ -160,7 +161,9 @@ void kodek_okresowe(double t)
         return;
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_DZWIEK_OBUDZ, 0, po_snie, 0, 0, 0, 0);
     if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) != 0) {
-        k1_log(TAG, "prośba o kartę nie poszła do nadzorcy");
+        if (prosba_od < 0)
+            k1_log(TAG, "prośba o kartę nie poszła do nadzorcy: %s", strerror(errno));
+        prosba_od = t; /* again like an unanswered one, not at once in a loop */
         return;
     }
     if (prosba_od < 0) /* once per wait, not every 2 s (nor every 15 s of a failed card) */

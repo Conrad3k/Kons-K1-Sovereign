@@ -182,12 +182,14 @@ pierwszy raz spojrzy na urządzenia i zanim uruchomi usługi; usługę, która c
 
 | Kto | Na co czeka | Co go budzi | Najdłużej | Gdy się nie doczeka |
 |---|---|---|---|---|
+| `k1-initramfs` (`k1_czekaj_na_wezel`) | urządzenie z rdzeniem i jego dm-verity | co 0,1 s | 10 s | ekran awarii |
 | nadzorca, przed usługami (`ratunek.c`) | nośnik, z którego K1 wystartował (wybór trybu ratunkowego) | co 0,2 s | 3 s, tylko UEFI | zwykły start |
 | nadzorca, przed usługami (`tpm.c`) | odpowiedź TPM | odpowiedź | 5 s | start bez TPM |
 | skarbiec (`czekaj_na_dane`) | partycja K1-DANE | zdarzenie dysku, co 0,25 s | 3 s od startu jądra; 15 s, gdy pendrive jest, a jego dysku jeszcze nie ma | dane w pamięci; partycja znaleziona do 120 s uruchamia skarbiec od nowa |
 | ekran (`start_ekran`) | etap po skarbcu | zmiana etapu | — (skarbiec ma swoją granicę) | — |
 | ekran (`otworz_karte`) | karta graficzna z ekranem albo z obrazem startu | zdarzenie karty | 1,5 s, potem każda karta | po 5 s wpis w logu i próba co 4 s |
 | wejscie, gui, logowanie | działający ekran | jego start | — | — |
+| nowy program z oknem: pulpit, ekran hasła, aplikacja (`powitaj_nowych` w ekranie) | rozmiar obrazu: zapisane ustawienia i ich rozdzielczość | odpowiedź skarbca, zmiana trybu | 2 s | ekran wita go w rozmiarze, jaki jest |
 | wejscie (`wejscia_czekamy`) | pierwsza klawiatura, mysz albo inne urządzenie | zdarzenie wejścia | 2 s | startuje bez urządzeń; pierwsze uruchamia ją od nowa |
 | gui | etap „pulpit”: skarbiec powiedział, że magazyn jest otwarty | zmiana etapu | 20 s bez słowa od skarbca | pulpit mimo to |
 | dzwiek (`dzwiek_karta.c`) | karta z wyjściem analogowym i jej kontrolki | zdarzenie dźwięku, co 0,5 s | 5 s od startu jądra, a gdy kontroler komputera milczy — do końca ratunku (ok. 35 s) | wyjście monitora albo „brak karty”; karta, która przyjdzie później, uruchamia usługę od nowa |

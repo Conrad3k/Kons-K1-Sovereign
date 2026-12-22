@@ -21,8 +21,8 @@
 void wyslij(int kl, struct k1_komunikat m)
 {
     struct klient *k;
-    if (kl < 0 || s.kl[kl].fd < 0)
-        return;
+    if (kl < 0 || s.kl[kl].fd < 0 || s.kl[kl].niepowitany)
+        return; /* one without a greeting gets everything with it (powitaj, main.c) */
     k = &s.kl[kl];
     if (k->zal.n == 0 && k1_kanal_wyslij(k->fd, &m, sizeof m, -1) == 0)
         return;

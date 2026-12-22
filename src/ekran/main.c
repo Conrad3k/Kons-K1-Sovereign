@@ -30,6 +30,7 @@
 
 #define FD_STEROWANIE 3
 #define FD_KARTA 4
+#define POWITANIE_S 2.0 /* a new client waits for the saved settings at most this long (powitaj_nowych) */
 
 struct stan s;
 
@@ -95,6 +96,47 @@ static int zdarzenie_sterowania(const struct k1_komunikat *k)
     return 0;
 }
 
+/* A new client: the screen's size and scale, the settings, for the shell the windows that are already open. */
+static void powitaj(int kl)
+{
+    int i;
+    s.kl[kl].niepowitany = 0;
+    witaj(kl);
+    if (s.kl[kl].rola == K1_ROLA_APLIKACJA && s.kl[kl].apl == K1_APL_USTAWIENIA) /* the modes to choose from */
+        for (i = 0; i < s.n_trybow; i++)
+            wyslij(kl, k1_komunikat_nowy(K1_KOM_TRYB, (uint32_t)i + 1, s.tryby[i].hdisplay, s.tryby[i].vdisplay,
+                                         (int32_t)s.tryby[i].vrefresh, i + 1 == s.tryb_zalecany, 0));
+    odswiezania_daj(kl);
+    for (i = 1; i <= K1_UST_MAKS; i++)
+        wyslij(kl, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, i, s.ust[i], 0, 0, 0));
+    opis_klienci(); /* 0.10.2 step 2: a test client switches the description on (after its settings: no doubles) */
+    for (i = 0; i < MAKS_POW && s.kl[kl].rola == K1_ROLA_POWLOKA; i++) /* a restarted shell */
+        if (s.p[i].uzyta && s.p[i].okno != 0 && s.p[i].polowa >= 0) {
+            zglos_okno(&s.p[i], K1_OKNO_NOWE);
+            zglos_okno(&s.p[i], s.p[i].zmin ? K1_OKNO_ZMINIMALIZOWANE
+                                            : (i == s.fokus ? K1_OKNO_AKTYWNE : K1_OKNO_NIEAKTYWNE));
+        }
+}
+
+/* ADR 0098: a new client is greeted once the screen's size is settled — the saved settings are here and their mode is
+ * set. Greeted before, the desktop after the password drew itself in the old resolution first, and what it had on the
+ * way was refused ("larger than the screen"). A vault that does not answer holds nobody longer than POWITANIE_S. The
+ * time (ms) to the next look, -1: nobody waits. */
+static int powitaj_nowych(void)
+{
+    int ustalony = !s.nowy_tryb && !ustawienia_czeka(), ms = -1;
+    double t = k1_teraz();
+    for (int i = 0; i < MAKS_KLIENTOW; i++) {
+        if (s.kl[i].fd < 0 || !s.kl[i].niepowitany)
+            continue;
+        if (ustalony || t - s.kl[i].od >= POWITANIE_S)
+            powitaj(i);
+        else
+            ms = (int)(POWITANIE_S * 1000.0) + 1;
+    }
+    return ms;
+}
+
 /* Control channel from the supervisor: new clients. Returns 0 when it is closed. */
 static int odbierz_sterowanie(void)
 {
@@ -152,22 +194,7 @@ static int odbierz_sterowanie(void)
         return 1;
     }
     k1_log(TAG, "klient %s połączony (uid %d)", nazwa_roli(&s.kl[wolny]), (int)k.c);
-    witaj(wolny);
-    if (k.a == K1_ROLA_APLIKACJA && k.b == K1_APL_USTAWIENIA) /* the modes to choose from */
-        for (i = 0; i < s.n_trybow; i++)
-            wyslij(wolny, k1_komunikat_nowy(K1_KOM_TRYB, (uint32_t)i + 1, s.tryby[i].hdisplay, s.tryby[i].vdisplay,
-                                            (int32_t)s.tryby[i].vrefresh, i + 1 == s.tryb_zalecany, 0));
-    odswiezania_daj(wolny);
-    for (i = 1; i <= K1_UST_MAKS; i++)
-        wyslij(wolny, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, i, s.ust[i], 0, 0, 0));
-    opis_klienci(); /* 0.10.2 step 2: a test client switches the description on (after its settings: no doubles) */
-    if (k.a == K1_ROLA_POWLOKA) /* a restarted shell learns about the windows that are already open */
-        for (i = 0; i < MAKS_POW; i++)
-            if (s.p[i].uzyta && s.p[i].okno != 0 && s.p[i].polowa >= 0) {
-                zglos_okno(&s.p[i], K1_OKNO_NOWE);
-                zglos_okno(&s.p[i], s.p[i].zmin ? K1_OKNO_ZMINIMALIZOWANE
-                                                : (i == s.fokus ? K1_OKNO_AKTYWNE : K1_OKNO_NIEAKTYWNE));
-            }
+    s.kl[wolny].niepowitany = 1; /* powitaj_nowych, in the same pass unless the size is still to change */
     return 1;
 }
 
@@ -346,9 +373,13 @@ static void skroc(int *czekaj, int ms)
         *czekaj = ms;
 }
 
+static int powitanie_ms = -1; /* a new client waits for its greeting: the next look at the latest */
+
 static int czas_czekania(void)
 {
-    int czekaj = -1;
+    int czekaj = powitanie_ms;
+    if (s.nowy_tryb && !s.flip_w_toku)
+        return 0; /* the saved resolution after the first frame: at once, not on the first client's message */
     /* Without page flip (simpledrm, ThinkPad X230) nothing paces us: at most 60 frames a second,
      * otherwise every mouse event (125–1000 a second) would compose a frame. */
     if (s.zmiana && s.brak_flip) {
@@ -404,6 +435,7 @@ int main(void)
             }
         if (s.nowy_tryb && !s.flip_w_toku)
             przestaw_tryb();
+        powitanie_ms = powitaj_nowych();
         rozmiar_sprawdz(); /* 0.10.5 step 4: a new work area — maximized zone windows follow it */
         if (s.zmiana && !s.flip_w_toku && (!s.brak_flip || k1_teraz() - s.ost_klatka >= 1.0 / 60.0)) {
             s.zmiana = 0;
