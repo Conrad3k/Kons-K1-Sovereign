@@ -16,8 +16,9 @@ Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] 
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.25.12 BETA: plany zasilania i audyt drogi grafiki (#123, #127, #45)
--------------------------------------------------------------------------------------
+1. TERAZ — 0.26.0 BETA: fundamenty — Sklep na nowe aplikacje, szybszy dysk stref, mniej ryzyk (docs/PLAN-0.26.0.txt)
+-------------------------------------------------------------------------------------------------------------------
+    [ ] 0.26.0 BETA (prośba właściciela 2026-12-22, ADR 0097) [w toku: Claude, gałąź claude/awesome-hawking-ivtg8b]
     [x] 0.25.12 BETA (2026-12-22, bez planu, ADR 0096, PR #129): plany zasilania
         w Ustawieniach (`k1_energia`, `energia.c`, `bateria_zasilanie.c`), `karta_stan.c` (która karta śpi i dlaczego),
         `siec_ratunek.c` (karta sieciowa, która nie odpowiada), `SND_HDA_CODEC_HDMI_INTEL` (#127), `klatki_stref.c` (zakryte

@@ -83,6 +83,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `uslugi-systemu.sh` | nazwy usług systemu z `K1_SYSTEM` (dla `Makefile` i `zbuduj-obraz.sh` — jedna lista) |
 | `ppm-na-png.py` | podgląd grafiki na hoście: PPM → PNG |
 | `sprawdz-binaria.sh`, `sprawdz-konfiguracje-jadra.sh`, `sprawdz-kspp.sh` | kontrole bezpieczeństwa |
+| `sprawdz-ioctle.py` | listy ioctl karty graficznej w klatkach (`src/nadzorca/ioctle_karty.h`) porównane z tym, co naprawdę mają w kodzie `ekran`, `filmy` i `posrednik` — przy każdej budowie obrazu (ADR 0097) |
 | `sprawdz-powtarzalnosc.sh` | drugi build w osobnym katalogu i porównanie sum (powtarzalność) |
 | `sprawdz-czytelnosc.py` | zasady czytelności (`AGENTS.md`): limity wielkości plików i funkcji, opis każdej usługi, aplikacji i komunikatu, wpisy „Tymczasowe”, spis ADR, istniejące ścieżki w dokumentach, każdy skrypt, test i fuzzer opisany, stan wersji w instrukcji (`docs/INSTRUKCJA.md`) i planie, przewodnik `AGENTS.md` zgodny ze skillem, dokumenty bez drugiej osoby — pierwszy krok `test-m1.sh` |
 | `wspolne.sh` | wspólne funkcje skryptów: `make_jadra` (make w katalogu jądra), `grub_poczatek` (początek każdego grub.cfg), `verity`, `obraz_fat`, `efi_podpisane`, `bateria_aml`, `zamknij_qemu` (koniec maszyny testowej), `log_k1` (log bez komunikatów jądra wpisanych w środek wiersza K1) |
