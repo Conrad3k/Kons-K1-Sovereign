@@ -114,10 +114,23 @@ static const struct prym ik_kalkulator[] = {
  * ribs; full: a crumpled sheet inside), a note, a camera, a download into a tray, an arrow up */
 static const struct prym ik_folder[] = { { P_PROST, 3.5f, 7.5f, 17, 11.5f, 2 }, { P_KRESKA, 4.5f, 7.5f, 6.5f, 5, 0 },
                                          { P_KRESKA, 6.5f, 5, 10, 5, 0 }, { P_KRESKA, 10, 5, 11.5f, 7.5f, 0 } };
-static const struct prym ik_plik[] = { { P_KRESKA, 6, 3.5f, 13.5f, 3.5f, 0 },  { P_KRESKA, 13.5f, 3.5f, 18.5f, 8.5f, 0 },
-                                       { P_KRESKA, 18.5f, 8.5f, 18.5f, 20.5f, 0 }, { P_KRESKA, 18.5f, 20.5f, 6, 20.5f, 0 },
-                                       { P_KRESKA, 6, 20.5f, 6, 3.5f, 0 },     { P_KRESKA, 13.5f, 3.5f, 13.5f, 8.5f, 0 },
-                                       { P_KRESKA, 13.5f, 8.5f, 18.5f, 8.5f, 0 } };
+#define KARTKA                                                                                                      \
+    { P_KRESKA, 6, 3.5f, 13.5f, 3.5f, 0 }, { P_KRESKA, 13.5f, 3.5f, 18.5f, 8.5f, 0 },                              \
+        { P_KRESKA, 18.5f, 8.5f, 18.5f, 20.5f, 0 }, { P_KRESKA, 18.5f, 20.5f, 6, 20.5f, 0 },                       \
+        { P_KRESKA, 6, 20.5f, 6, 3.5f, 0 }, { P_KRESKA, 13.5f, 3.5f, 13.5f, 8.5f, 0 }, { P_KRESKA, 13.5f, 8.5f, 18.5f, 8.5f, 0 }
+static const struct prym ik_plik[] = { KARTKA };
+/* 0.28.5 (ADR 0104): a document (the page with text), a sheet (with a table), a presentation, an archive */
+static const struct prym ik_dokument[] = { KARTKA, { P_KRESKA, 9, 11.5f, 15.5f, 11.5f, 0 }, { P_KRESKA, 9, 14.5f, 15.5f, 14.5f, 0 },
+                                           { P_KRESKA, 9, 17.5f, 13, 17.5f, 0 } };
+static const struct prym ik_arkusz[] = { KARTKA, { P_PROST, 9, 11.5f, 6.5f, 6, 0.6f }, { P_KRESKA, 9, 14.5f, 15.5f, 14.5f, 0 },
+                                         { P_KRESKA, 12.25f, 11.5f, 12.25f, 17.5f, 0 } };
+static const struct prym ik_prezentacja[] = { { P_PROST, 3.5f, 4.5f, 17, 11.5f, 2 }, { P_KRESKA, 12, 16, 12, 18, 0 },
+                                              { P_KRESKA, 12, 18, 8.5f, 20.5f, 0 }, { P_KRESKA, 12, 18, 15.5f, 20.5f, 0 },
+                                              { P_KRESKA, 8, 12.5f, 8, 10.5f, 0 }, { P_KRESKA, 12, 12.5f, 12, 8, 0 },
+                                              { P_KRESKA, 16, 12.5f, 16, 9.5f, 0 } };
+static const struct prym ik_archiwum[] = { { P_PROST, 3.5f, 4.5f, 17, 4.5f, 1.2f }, { P_KRESKA, 5, 9, 5, 19.5f, 0 },
+                                           { P_KRESKA, 5, 19.5f, 19, 19.5f, 0 }, { P_KRESKA, 19, 19.5f, 19, 9, 0 },
+                                           { P_KRESKA, 10, 12.5f, 14, 12.5f, 0 } };
 static const struct prym ik_kosz[] = { { P_KRESKA, 4.5f, 6.5f, 19.5f, 6.5f, 0 }, { P_KRESKA, 9.5f, 6.5f, 10, 4, 0 },
                                        { P_KRESKA, 10, 4, 14, 4, 0 },          { P_KRESKA, 14, 4, 14.5f, 6.5f, 0 },
                                        { P_KRESKA, 6.5f, 6.5f, 7.5f, 19.5f, 0 }, { P_KRESKA, 7.5f, 19.5f, 16.5f, 19.5f, 0 },
@@ -293,7 +306,9 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_W_GORE] = IK(ik_w_gore),     [K1_IK_SIEC] = IK(ik_siec),
         [K1_IK_SIEC_BEZ_KABLA] = IK(ik_siec_bez), [K1_IK_WIFI] = IK(ik_wifi),
         [K1_IK_PRZEGLADARKA] = IK(ik_przegladarka), [K1_IK_AKTUALIZACJE] = IK(ik_aktualizacje),
-        [K1_IK_KARTA] = IK(ik_karta),
+        [K1_IK_KARTA] = IK(ik_karta),       [K1_IK_DOKUMENT] = IK(ik_dokument),
+        [K1_IK_ARKUSZ] = IK(ik_arkusz),     [K1_IK_PREZENTACJA] = IK(ik_prezentacja),
+        [K1_IK_ARCHIWUM] = IK(ik_archiwum),
         [K1_IK_GLOSNIK_CICHO] = IK(ik_glosnik_cicho), [K1_IK_GLOSNIK_WYCISZONY] = IK(ik_glosnik_wyciszony),
         [K1_IK_MIKROFON] = IK(ik_mikrofon),   [K1_IK_MIKROFON_WYCISZONY] = IK(ik_mikrofon_wyciszony),
         [K1_IK_SKLEP] = IK(ik_sklep),       [K1_IK_DISCORD] = IK(ik_discord),

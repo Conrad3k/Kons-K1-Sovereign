@@ -48,6 +48,11 @@ enum k1_ikona {
     K1_IK_SKLEP,             /* 0.14.0 step 2a: the Sklep — since 0.23.0 a shop front */
     K1_IK_DISCORD,           /* 0.14.0 step 3 (D4, the owner: Discord's own logo) — a filled face with its eyes cut out */
     K1_IK_JASNOSC,           /* 0.23.0: the screen's brightness — a sun */
+    /* 0.28.5 (ADR 0104): the files K1 knows besides pictures and music */
+    K1_IK_DOKUMENT,          /* a page with a folded corner and lines of text */
+    K1_IK_ARKUSZ,            /* the page with a table */
+    K1_IK_PREZENTACJA,       /* a board on its stand with a chart */
+    K1_IK_ARCHIWUM,          /* a box with its lid */
 };
 
 #endif

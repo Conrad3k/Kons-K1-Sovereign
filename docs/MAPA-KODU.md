@@ -152,7 +152,7 @@ Jedyny właściciel K1-DANE. Opis: `docs/komponenty/skarbiec.md`.
 | `obiekty.c` | obiekty według właściciela i nazwy — na dysku albo w pamięci |
 | `haslo.c` | odblokowanie, zmiana hasła, limit prób |
 | `przerwy.c`, `miejsce.c` | porządkowanie w przerwach; ile jest miejsca i co je zajmuje |
-| `dokumenty.c`, `dok_drzewo.c`, `dok_kosz.c`, `dok_wczytaj.c`, `dok_zapis.c`, `dok_czas.c` | pliki i foldery: wpisy, drzewo, Kosz, naprawa przy starcie, zapis kawałkami, czas |
+| `dokumenty.c`, `dok_drzewo.c`, `dok_kosz.c`, `dok_wczytaj.c`, `dok_zapis.c`, `dok_czas.c`, `dok_typy.c` | pliki i foldery: wpisy, drzewo, Kosz, naprawa przy starcie, zapis kawałkami, czas, ponowne rozpoznanie starszych plików |
 | `dok_kanal.c`, `dostep.c` | prośby o pliki i prawa klientów; dostęp do pliku po geście |
 | `strefy.c` | dyski sesji i obrazy aplikacji ze Sklepu |
 | `epoka.c` | generacja magazynu dla TPM |
@@ -355,7 +355,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; skarbiec; pendrive i dekoder; pliki stref |
 | `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi |
 | **Pliki i dyski** | |
-| `k1_dokument.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i typy; zasady nazw; klient skarbca |
+| `k1_dokument.c`, `k1_dok_typ.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości; zasady nazw; klient skarbca |
 | `k1_fat.c`, `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | FAT pendrive'a, nazwy z niego, lista folderu; FAT32 partycji K1-EFI |
 | `k1_gpt.c`, `k1_mapa.c`, `k1_okno_zapisu.c`, `k1_verity.c` | tablica GPT; mapa dysków; okno zapisu; dm-verity |
 | **Aktualizacje, start, Sklep** | |

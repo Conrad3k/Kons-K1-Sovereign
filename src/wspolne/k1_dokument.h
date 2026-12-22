@@ -61,26 +61,44 @@ enum { K1_FOLDERY_MAKS = 0 K1_FOLDERY(K1_X_JEDEN) };
 enum { K1_CZESC_KOSZ = K1_FOLDERY_MAKS + 1, K1_CZESC_STREFY, K1_CZESC_APLIKACJE, K1_CZESC_ZAPAS,
        K1_CZESCI_MAKS = K1_CZESC_ZAPAS };
 
-/* File types, recognised by skarbiec from the first bytes of the content, never from the name:
- * X(NAME, number, description in Pliki, icon K1_IK_<icon>, family). A new type: one line (and its test in k1_dok_typ).
- * Family (0.8.2 step 3): K1_RODZINA_OBRAZY — dekoder reads it (a thumbnail, Podgląd, the wallpaper); K1_RODZINA_MUZYKA
- * (0.17.5, ADR 0084) — the music decoder reads it (Muzyka); 0 — none. */
-#define K1_TYPY(X)                                       \
-    X(INNY, 1, "Plik", PLIK, 0)                          \
-    X(TEKST, 2, "Dokument tekstowy", NOTATKI, 0)         \
-    X(PNG, 3, "Obraz PNG", OBRAZ, K1_RODZINA_OBRAZY)     \
-    X(JPEG, 4, "Obraz JPEG", OBRAZ, K1_RODZINA_OBRAZY)   \
-    X(PDF, 5, "Dokument PDF", PLIK, 0)                   \
-    X(ZIP, 6, "Archiwum ZIP", PLIK, 0)                   \
-    X(GIF, 7, "Obraz GIF", OBRAZ, K1_RODZINA_OBRAZY)     \
-    X(BMP, 8, "Obraz BMP", OBRAZ, K1_RODZINA_OBRAZY)     \
-    X(WEBP, 9, "Obraz WebP", OBRAZ, K1_RODZINA_OBRAZY)   \
-    X(MP3, 10, "Muzyka MP3", MUZYKA, K1_RODZINA_MUZYKA)  \
-    X(FLAC, 11, "Muzyka FLAC", MUZYKA, K1_RODZINA_MUZYKA) \
-    X(WAV, 12, "Muzyka WAV", MUZYKA, K1_RODZINA_MUZYKA)  \
-    X(VORBIS, 13, "Muzyka Ogg Vorbis", MUZYKA, K1_RODZINA_MUZYKA)
+/* File types, recognised by skarbiec from the first bytes of the content, never from the name (k1_dok_typ.c):
+ * X(NAME, number, description in Pliki, icon K1_IK_<icon>, family). A new type: one line (and its test in k1_dok_typ);
+ * at most 30 (src/ekran/zapis.c keeps one setting per type). Family: the types one row of Ustawienia → Aplikacje shows
+ * together. K1_RODZINA_OBRAZY — dekoder reads it (a thumbnail, Podgląd, the wallpaper); K1_RODZINA_MUZYKA (ADR 0084) —
+ * the music decoder reads it (Muzyka); the documents and films (0.28.5, ADR 0104) — programs in the zones; 0 — none. */
+#define K1_TYPY(X)                                                        \
+    X(INNY, 1, "Plik", PLIK, 0)                                           \
+    X(TEKST, 2, "Dokument tekstowy", NOTATKI, 0)                          \
+    X(PNG, 3, "Obraz PNG", OBRAZ, K1_RODZINA_OBRAZY)                      \
+    X(JPEG, 4, "Obraz JPEG", OBRAZ, K1_RODZINA_OBRAZY)                    \
+    X(PDF, 5, "Dokument PDF", PLIK, 0)                                    \
+    X(ZIP, 6, "Archiwum ZIP", ARCHIWUM, 0)                                \
+    X(GIF, 7, "Obraz GIF", OBRAZ, K1_RODZINA_OBRAZY)                      \
+    X(BMP, 8, "Obraz BMP", OBRAZ, K1_RODZINA_OBRAZY)                      \
+    X(WEBP, 9, "Obraz WebP", OBRAZ, K1_RODZINA_OBRAZY)                    \
+    X(MP3, 10, "Muzyka MP3", MUZYKA, K1_RODZINA_MUZYKA)                   \
+    X(FLAC, 11, "Muzyka FLAC", MUZYKA, K1_RODZINA_MUZYKA)                 \
+    X(WAV, 12, "Muzyka WAV", MUZYKA, K1_RODZINA_MUZYKA)                   \
+    X(VORBIS, 13, "Muzyka Ogg Vorbis", MUZYKA, K1_RODZINA_MUZYKA)         \
+    X(ODT, 14, "Dokument ODT", DOKUMENT, K1_RODZINA_DOKUMENTY)            \
+    X(DOCX, 15, "Dokument DOCX", DOKUMENT, K1_RODZINA_DOKUMENTY)          \
+    X(DOC, 16, "Dokument DOC", DOKUMENT, K1_RODZINA_DOKUMENTY)            \
+    X(RTF, 17, "Dokument RTF", DOKUMENT, K1_RODZINA_DOKUMENTY)            \
+    X(ODS, 18, "Arkusz ODS", ARKUSZ, K1_RODZINA_ARKUSZE)                  \
+    X(XLSX, 19, "Arkusz XLSX", ARKUSZ, K1_RODZINA_ARKUSZE)                \
+    X(XLS, 20, "Arkusz XLS", ARKUSZ, K1_RODZINA_ARKUSZE)                  \
+    X(ODP, 21, "Prezentacja ODP", PREZENTACJA, K1_RODZINA_PREZENTACJE)    \
+    X(PPTX, 22, "Prezentacja PPTX", PREZENTACJA, K1_RODZINA_PREZENTACJE)  \
+    X(PPT, 23, "Prezentacja PPT", PREZENTACJA, K1_RODZINA_PREZENTACJE)    \
+    X(MP4, 24, "Film MP4", WIDEO, K1_RODZINA_FILMY)                       \
+    X(MKV, 25, "Film MKV", WIDEO, K1_RODZINA_FILMY)                       \
+    X(WEBM, 26, "Film WebM", WIDEO, K1_RODZINA_FILMY)                     \
+    X(AVI, 27, "Film AVI", WIDEO, K1_RODZINA_FILMY)                       \
+    X(ARCHIWUM, 28, "Archiwum", ARCHIWUM, 0)
 /* Families of file types (0.8.2): X(NAME, number, the name in the system's texts). */
-#define K1_RODZINY(X) X(OBRAZY, 1, "obrazy") X(MUZYKA, 2, "muzyka")
+#define K1_RODZINY(X)                                                                   \
+    X(OBRAZY, 1, "obrazy") X(MUZYKA, 2, "muzyka") X(DOKUMENTY, 3, "dokumenty")          \
+    X(ARKUSZE, 4, "arkusze") X(PREZENTACJE, 5, "prezentacje") X(FILMY, 6, "filmy")
 #define K1_X_RODZ(n, nr, ...) K1_RODZINA_##n = nr,
 enum { K1_RODZINY(K1_X_RODZ) };
 enum { K1_RODZINY_MAKS = 0 K1_RODZINY(K1_X_JEDEN) };
