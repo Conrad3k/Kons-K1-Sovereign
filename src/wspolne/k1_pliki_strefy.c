@@ -10,20 +10,37 @@
 static const struct {
     uint16_t typ;
     int od_strefy, uklad;
-    uint32_t wynik_maks;           /* K1_PS_U_WYNIK: the largest result */
+    uint32_t wynik_maks;           /* K1_PS_U_WYNIK: the largest result; K1_PS_U_NAZWA: the largest dodatek (0: any nr) */
     uint32_t nr_maks, x_min, x_maks, y_maks; /* K1_PS_U_TRZY: the ranges of nr (from 1), x, y (from 0) */
 } ramki[] = {
     { K1_PS_ZGLOS, 1, K1_PS_U_NAZWA, 0, 0, 0, 0, 0 },    { K1_PS_DANE, 1, K1_PS_U_BAJTY, 0, 0, 0, 0, 0 },
     { K1_PS_BRAK, 1, K1_PS_U_NR, 0, 0, 0, 0, 0 },        { K1_PS_ODEBRANY, 1, K1_PS_U_WYNIK, 1, 0, 0, 0, 0 },
     { K1_PS_WYSLIJ, 0, K1_PS_U_NR, 0, 0, 0, 0, 0 },      { K1_PS_WYNIK, 0, K1_PS_U_WYNIK, K1_PS_W_MAKS, 0, 0, 0, 0 },
-    { K1_PS_PLIK, 0, K1_PS_U_NAZWA, 0, 0, 0, 0, 0 },     { K1_PS_BAJTY, 0, K1_PS_U_BAJTY, 0, 0, 0, 0, 0 },
+    { K1_PS_PLIK, 0, K1_PS_U_NAZWA, K1_PS_TRYB_MAKS, 0, 0, 0, 0 }, { K1_PS_BAJTY, 0, K1_PS_U_BAJTY, 0, 0, 0, 0, 0 },
     { K1_PS_UPUSC, 0, K1_PS_U_TRZY, 0, K1_PRZ_DO_STREFY_MAKS, 0, K1_PS_POZ_MAKS, K1_PS_POZ_MAKS },
     /* step 5: the clipboard — x = the text's length, y = where it was copied (0 K1, a zone's number) */
     { K1_PS_KOPIA, 1, K1_PS_U_TRZY, 0, K1_PS_NR_MAKS, 1, K1_SCHOWEK_MAKS, 0 },
     { K1_PS_KOPIA_TEKST, 1, K1_PS_U_BAJTY, 0, 0, 0, 0, 0 }, { K1_PS_WKLEJONE, 1, K1_PS_U_NR, 0, 0, 0, 0, 0 },
     { K1_PS_WKLEJ, 0, K1_PS_U_TRZY, 0, K1_PS_NR_MAKS, 1, K1_SCHOWEK_MAKS, K1_STREFY_MAKS },
     { K1_PS_WKLEJ_TEKST, 0, K1_PS_U_BAJTY, 0, 0, 0, 0, 0 },
+    /* 0.28.5: a program's window of files */
+    { K1_PS_OKNO, 1, K1_PS_U_NAZWA, K1_OKNO_ZAPISZ, 0, 0, 0, 0 }, { K1_PS_MIEJSCE, 0, K1_PS_U_NAZWA, 0, 0, 0, 0, 0 },
+    { K1_PS_OKNO_KONIEC, 0, K1_PS_U_WYNIK, K1_OKNO_ODMOWA, 0, 0, 0, 0 },
 };
+
+/* The size, dodatek and the name's length of a K1_PS_U_NAZWA frame of row w. */
+static int nazwa_dobra(int w, uint64_t rozmiar, uint32_t dodatek, uint32_t nl)
+{
+    uint16_t typ = ramki[w].typ;
+    int okno = ramki[w].od_strefy ? typ == K1_PS_OKNO : typ == K1_PS_MIEJSCE;
+    if (dodatek > (ramki[w].wynik_maks ? ramki[w].wynik_maks : K1_PS_NR_MAKS))
+        return 0;
+    if (!okno)
+        return nl >= 1;
+    if (typ == K1_PS_OKNO && ramki[w].od_strefy)
+        return rozmiar == 0 && (dodatek == K1_OKNO_OTWORZ ? nl == 0 : dodatek == K1_OKNO_ZAPISZ && nl >= 1);
+    return rozmiar == 0 && dodatek == 0 && nl >= 1;
+}
 
 /* The three numbers of a K1_PS_U_TRZY frame of row w within its ranges. */
 static int trzy_dobre(int w, uint32_t nr, uint32_t x, uint32_t y)
@@ -48,7 +65,7 @@ int k1_ps_uklad(uint16_t typ, int od_strefy)
 /* The length of what follows the header for a layout: exact (*min == *maks) or a range. */
 static void dlugosc(int uklad, uint32_t *min, uint32_t *maks)
 {
-    static const uint32_t m[][2] = { [K1_PS_U_NAZWA] = { 17 + 1, 17 + K1_PS_NAZWA_MAKS },
+    static const uint32_t m[][2] = { [K1_PS_U_NAZWA] = { 17, 17 + K1_PS_NAZWA_MAKS },
                                      [K1_PS_U_BAJTY] = { 4 + 1, 4 + K1_PS_DANE_MAKS },
                                      [K1_PS_U_NR] = { 4, 4 }, [K1_PS_U_WYNIK] = { 8, 8 }, [K1_PS_U_TRZY] = { 12, 12 } };
     *min = m[uklad][0], *maks = m[uklad][1];
@@ -69,8 +86,7 @@ static int pola(const struct k1_ps_czytnik *c, uint32_t dl, struct k1_ps_ramka *
         r->rozmiar = k1_c64(p + 4);
         r->dodatek = k1_c32(p + 12);
         r->nl = p[16];
-        if (r->nl < 1 || dl != 17u + r->nl || memchr(p + 17, 0, r->nl) != NULL || r->dodatek > K1_PS_NR_MAKS ||
-            (r->typ == K1_PS_PLIK && r->dodatek > K1_PS_TRYB_MAKS))
+        if (dl != 17u + r->nl || memchr(p + 17, 0, r->nl) != NULL || !nazwa_dobra(w, r->rozmiar, r->dodatek, r->nl))
             return -1;
         memcpy(r->nazwa, p + 17, r->nl);
     } else if (ramki[w].uklad == K1_PS_U_BAJTY) {
@@ -130,8 +146,7 @@ size_t k1_ps_zapisz(const struct k1_ps_ramka *r, int od_strefy, uint8_t *b, size
     dlugosc(u, &min, &mx);
     dl = u == K1_PS_U_NAZWA ? 17u + r->nl : u == K1_PS_U_BAJTY ? 4u + r->dl : min;
     if (dl < min || dl > mx || K1_PS_NAGLOWEK + (size_t)dl > maks || (u == K1_PS_U_WYNIK && r->wynik > ramki[w].wynik_maks) ||
-        (u == K1_PS_U_NAZWA && (memchr(r->nazwa, 0, r->nl) != NULL ||
-                                r->dodatek > (r->typ == K1_PS_PLIK ? (uint32_t)K1_PS_TRYB_MAKS : K1_PS_NR_MAKS))) ||
+        (u == K1_PS_U_NAZWA && (memchr(r->nazwa, 0, r->nl) != NULL || !nazwa_dobra(w, r->rozmiar, r->dodatek, r->nl))) ||
         (u == K1_PS_U_TRZY && !trzy_dobre(w, r->nr, r->x, r->y)) ||
         (u == K1_PS_U_BAJTY && r->dane == NULL))
         return 0;

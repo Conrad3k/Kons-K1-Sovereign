@@ -175,6 +175,7 @@
 "Zapisz w Plikach" = "Save in Files"
 "W oryginale" = "In the original"
 "Obok oryginału" = "Next to the original"
+"W wybranym folderze" = "In the folder you chose"
 "Zapisuję…" = "Saving…"
 "Jest tylko w programie" = "Only in the program"
 "%s · zapisano o %d:%02d" = "%s · saved at %d:%02d"

@@ -8,9 +8,36 @@ static int plik(uint32_t obiekt)
     return obiekt >= 1 && obiekt <= K1_PS_NR_MAKS;
 }
 
+static int strefa(uint32_t obiekt)
+{
+    return obiekt >= 1 && obiekt <= K1_STREFY_MAKS;
+}
+
 static int rozmiar(int32_t niskie, int32_t wysokie)
 {
     return k1_kom_u64(niskie, wysokie) <= K1_PS_ROZMIAR_MAKS;
+}
+
+/* 0.28.5 (ADR 0105): K1's window of files for a program in a zone; 0 also for another type. */
+static int okno(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
+{
+    switch (k->typ) {
+    case K1_KOM_STREFA_OKNO:
+    case K1_KOM_OKNO_PLIKOW:
+        return (k->typ == K1_KOM_STREFA_OKNO ? kier == K1_KIER_DO_NADZORCY && plik(k->obiekt)
+                                             : kier == K1_KIER_OD_NADZORCY && strefa(k->obiekt)) &&
+               (k->a == K1_OKNO_OTWORZ ? k->b == 0 : k->a == K1_OKNO_ZAPISZ && w(k->b, 1, K1_DOK_NAZWA - 1)) && zera(k, 2);
+    case K1_KOM_STREFA_OKNO_ODP:
+        return kier == K1_KIER_OD_NADZORCY && plik(k->obiekt) && w(k->a, K1_OKNO_ANULOWANE, K1_OKNO_MIEJSCE) &&
+               (k->a == K1_OKNO_MIEJSCE ? k->b > 0 && w(k->c, 1, K1_DOK_NAZWA - 1) : k->b == 0 && k->c == 0) && zera(k, 3);
+    case K1_KOM_OKNO_PLIKOW_ODP:
+        return kier == K1_KIER_DO_NADZORCY && strefa(k->obiekt) && w(k->a, K1_OKNO_ANULOWANE, K1_OKNO_ODMOWA) && zera(k, 1);
+    case K1_KOM_SKARB_ZAPIS_STREFY:
+        return kier == K1_KIER_DO_NADZORCY && k->obiekt >= 1 && k->obiekt <= K1_DOK_ID_MAKS && w(k->a, 1, K1_STREFY_MAKS) &&
+               w(k->b, 1, K1_DOK_NAZWA - 1) && zera(k, 2);
+    default:
+        return 0;
+    }
 }
 
 /* 1 for a valid message of this group, 0 for an invalid one and for a type of another group. */
@@ -41,7 +68,7 @@ int k1_kom_sprawdz_pobrane(const struct k1_komunikat *k, enum k1_kanal_kierunek 
                w(k->a, 1, K1_STREFY_MAKS) && w(k->b, 0, K1_PS_TRYB_MAKS) && zera(k, 2);
     case K1_KOM_SKARB_DO_STREFY:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt >= K1_DOK_PIERWSZY && k->obiekt <= K1_DOK_ID_MAKS &&
-               w(k->a, 1, K1_STREFY_MAKS) && w(k->b, 0, K1_PS_TRYB_MAKS) && zera(k, 2);
+               w(k->a, 1, K1_STREFY_MAKS) && w(k->b, 0, K1_PS_TRYB_ZAPISZ) && zera(k, 2);
     case K1_KOM_STREFA_DO_PLIK:
         return kier == K1_KIER_OD_NADZORCY && plik(k->obiekt) && k1_kom_u64(k->a, k->b) <= K1_DOK_MAKS_BAJTY &&
                w(k->c, 1, K1_DOK_NAZWA - 1) && w(k->d, 0, K1_PS_TRYB_MAKS) && k->e == 0;
@@ -54,10 +81,10 @@ int k1_kom_sprawdz_pobrane(const struct k1_komunikat *k, enum k1_kanal_kierunek 
     case K1_KOM_POBRANIE_WYNIK:
         return kier == K1_KIER_OD_NADZORCY && w((int32_t)k->obiekt, 1, K1_STREFY_MAKS) && k->a > 0 &&
                w(k->b, 0, K1_PS_W_MAKS) &&
-               (k->b == K1_PS_W_ZAPISANY ? w(k->c, K1_POB_GDZIE_POBRANE, K1_POB_GDZIE_OBOK) &&
+               (k->b == K1_PS_W_ZAPISANY ? w(k->c, K1_POB_GDZIE_POBRANE, K1_POB_GDZIE_WYBRANE) &&
                                                k->d >= (int32_t)K1_DOK_PIERWSZY && w(k->e, 1, K1_TYPY_MAKS)
                                          : zera(k, 2));
     default:
-        return 0;
+        return okno(k, kier);
     }
 }

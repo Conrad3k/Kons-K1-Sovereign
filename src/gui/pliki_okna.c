@@ -110,6 +110,7 @@ void okno_pliki_koniec(int z)
 {
     okna[z].n = 0;
     okna[z].stan = 0; /* ekran forgot it with the window */
+    prosba_koniec(z);
     if (kontekst_pokazuje(&okienko) && strefa == z)
         kontekst_zamknij();
 }
@@ -232,7 +233,8 @@ static struct k1_przycisk p_zapisz(int wiersz)
 static void opis(const struct plik_okna *f, char *b, size_t n)
 {
     static const char *const gdzie[] = { [K1_POB_GDZIE_POBRANE] = TS("Pobrane"), [K1_POB_GDZIE_ORYGINAL] = TS("W oryginale"),
-                                         [K1_POB_GDZIE_OBOK] = TS("Obok oryginału") };
+                                         [K1_POB_GDZIE_OBOK] = TS("Obok oryginału"),
+                                         [K1_POB_GDZIE_WYBRANE] = TS("W wybranym folderze") };
     struct k1_data d;
     if (f->gdzie == K1_POB_GDZIE_NIGDZIE) {
         snprintf(b, n, "%s", f->zapisuje ? T("Zapisuję…") : T("Jest tylko w programie"));
@@ -315,9 +317,16 @@ static int pod(int32_t x, int32_t y)
     return !okna[strefa].p[w[i]].zapisuje && k1_przycisk_pod(&p, 1, x, y) == 0 ? M_ZAPISZ + i : M_BRAK;
 }
 
+int okno_wybiera(void)
+{
+    return wybierana != 0;
+}
+
 static void dodaj_plik(void)
 {
     kontekst_zamknij();
+    if (prosba_trwa()) /* its program has "Wybór pliku" open already */
+        return;
     wybierana = strefa;
     k1_log(TAG, "panel plików: sesja %d — plik z Plików", strefa);
     plik_wybierz_dla(strefa);

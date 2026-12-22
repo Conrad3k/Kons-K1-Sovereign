@@ -318,7 +318,8 @@ static void koniec_pliku(const struct k1_komunikat *m)
         return;
     k1_log(TAG, "pobranie: sesja %d, plik %d — %s", strefa, (int)m->a,
            m->b != K1_PS_W_ZAPISANY ? "nie zapisany" : m->c == K1_POB_GDZIE_POBRANE ? "zapisany w Pobranych"
-           : m->c == K1_POB_GDZIE_OBOK ? "zapisany obok oryginału" : "zapisany w oryginale");
+           : m->c == K1_POB_GDZIE_OBOK ? "zapisany obok oryginału"
+           : m->c == K1_POB_GDZIE_WYBRANE ? "zapisany w wybranym miejscu" : "zapisany w oryginale");
     if (m->b == K1_PS_W_ZAPISANY) {
         zapisany(f, m);
     } else if (m->b != K1_PS_W_ZOSTAWIONY) {

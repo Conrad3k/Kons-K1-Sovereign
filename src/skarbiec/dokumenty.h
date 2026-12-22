@@ -91,6 +91,8 @@ int dok_zegar_przesuniety(int64_t zegar, int64_t skok);
 /* Looking: the entry (NULL: none); visible = not in Kosz and not inside a folder in Kosz. */
 const struct k1_dok_wpis *dok_wpis(uint32_t id);
 int dok_widoczny(uint32_t id);
+int dok_folder_dobry(uint32_t folder); /* a standard folder or a visible one: a new file may go there */
+const struct k1_dok_wpis *dok_o_nazwie(uint32_t folder, const char *nazwa); /* the entry of that name there (NULL: none) */
 uint32_t dok_w_koszu(void);
 /* Ustawienia → Miejsce (0.8.5 step 3): the bytes and files of every part (K1_FOLDERY, Kosz; the reserve: its bytes);
  * live files only — no folders, no old versions. Index 0 unused. */

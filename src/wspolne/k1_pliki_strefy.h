@@ -12,6 +12,8 @@
  *                            KOPIA_TEKST frames follow at once: BAJTY's layout, all of it); nr counts the copies
  *                   KOPIA_TEKST nr u32, 1..K1_PS_DANE_MAKS bytes of the text
  *                   WKLEJONE nr u32                                                — K1's text nr is the zone's selection now
+ *                   OKNO     as ZGLOS: nr of the request, size 0, K1_OKNO_* (a program wants to open a file, or to save
+ *                            one), the name it would give it (0 bytes when it opens) — 0.28.5: K1 shows its own window
  *   from K1:        WYSLIJ   nr u32                                                — the user said yes
  *                   WYNIK    nr u32, result u32 (K1_PS_W_*)                        — the end of the zone's file nr
  *                   PLIK     nr u32, size u64, tryb u32 (K1_PS_TRYB_*), name length u8, the name — a file from Pliki
@@ -24,6 +26,10 @@
  *                   WKLEJ    nr u32, length u32 (1..K1_SCHOWEK_MAKS), source u32 (0 K1, a zone's number) — step 5: the
  *                            text of K1's clipboard for a Ctrl+V in the window (its WKLEJ_TEKST frames follow at once)
  *                   WKLEJ_TEKST nr u32, 1..K1_PS_DANE_MAKS bytes of it
+ *                   MIEJSCE  as PLIK: nr of a file K1 will take from the zone, size 0, 0, the name the user gave it — the
+ *                            answer to OKNO of a program that saves: what it saves now goes to the place picked in K1
+ *                            (told as ZGLOS with dotyczy = nr); a file picked to open comes as PLIK with tryb OKNO
+ *                   OKNO_KONIEC nr u32 of the request, result u32 (K1_OKNO_ANULOWANE, K1_OKNO_ODMOWA) — nothing picked
  * nr: the number of the side that started the file, 1..K1_PS_NR_MAKS. Everything from the zone is hostile: k1_ps_czytaj
  * checks every field (the VMM also the order). Pure functions: host test test_pliki_strefy.c, fuzzing
  * fuzz_pliki_strefy.c. */
@@ -48,12 +54,19 @@
                                       * of the zone's frame, until the zone ends (more: the oldest one goes) */
 
 enum { K1_PS_ZGLOS = 1, K1_PS_DANE = 2, K1_PS_BRAK = 3, K1_PS_ODEBRANY = 4, K1_PS_KOPIA = 5, K1_PS_KOPIA_TEKST = 6,
-       K1_PS_WKLEJONE = 7 }; /* from the zone */
+       K1_PS_WKLEJONE = 7, K1_PS_OKNO = 8 }; /* from the zone */
 enum { K1_PS_WYSLIJ = 1, K1_PS_WYNIK = 2, K1_PS_PLIK = 3, K1_PS_BAJTY = 4, K1_PS_UPUSC = 5, K1_PS_WKLEJ = 6,
-       K1_PS_WKLEJ_TEKST = 7 }; /* from K1 */
+       K1_PS_WKLEJ_TEKST = 7, K1_PS_MIEJSCE = 8, K1_PS_OKNO_KONIEC = 9 }; /* from K1 */
 /* What the session does with a file from K1 (PLIK; DOK_DO_STREFY b, SKARB_DO_STREFY b, STREFA_DO_PLIK d): keeps it in
- * "Z K1" ("Wyślij do…"), opens it in a new tab ("Otwórz w…"), takes it as dropped on the window (0.11.0 step 4). */
-enum { K1_PS_TRYB_WYSLIJ = 0, K1_PS_TRYB_OTWORZ = 1, K1_PS_TRYB_UPUSC = 2, K1_PS_TRYB_MAKS = 2 };
+ * "Z K1" ("Wyślij do…"), opens it in a new tab ("Otwórz w…"), takes it as dropped on the window (0.11.0 step 4), gives it to
+ * the program that asked for one (OKNO, 0.28.5). SKARB_DO_STREFY also ZAPISZ: nothing is sent, the program will save into it. */
+enum { K1_PS_TRYB_WYSLIJ = 0, K1_PS_TRYB_OTWORZ = 1, K1_PS_TRYB_UPUSC = 2, K1_PS_TRYB_OKNO = 3, K1_PS_TRYB_MAKS = 3,
+       K1_PS_TRYB_ZAPISZ = 4 };
+/* A program's window of files (0.28.5, ADR 0105): what it wants, how it ended when nothing goes to the zone — the user
+ * changed their mind; K1 does not show it (no click or key of the user in that window lately, another one is open): the
+ * program shows its own. MIEJSCE: only STREFA_OKNO_ODP a. */
+enum { K1_OKNO_OTWORZ = 1, K1_OKNO_ZAPISZ = 2 };
+enum { K1_OKNO_ANULOWANE = 0, K1_OKNO_ODMOWA = 1, K1_OKNO_MIEJSCE = 2 };
 #define K1_PS_POZ_MAKS 16383u        /* UPUSC: x, y in the picture (a window's side is less: K1_POW_MAKS_BOK) */
 /* WYNIK: saved in Pliki, left in the browser (the user's choice), no room, too big for Pliki, an error (also: the
  * zone broke the rules), refused (too many waiting). */
@@ -64,11 +77,11 @@ enum { K1_PS_W_ZAPISANY = 0, K1_PS_W_ZOSTAWIONY = 1, K1_PS_W_MIEJSCE = 2, K1_PS_
 struct k1_ps_ramka {
     uint16_t typ;
     uint32_t nr;
-    uint64_t rozmiar;          /* ZGLOS, PLIK */
-    uint32_t dodatek;          /* ZGLOS: dotyczy; PLIK: tryb (K1_PS_TRYB_*) */
+    uint64_t rozmiar;          /* ZGLOS, PLIK; OKNO, MIEJSCE: 0 */
+    uint32_t dodatek;          /* ZGLOS: dotyczy; PLIK: tryb (K1_PS_TRYB_*); OKNO: K1_OKNO_OTWORZ, _ZAPISZ; MIEJSCE: 0 */
     uint32_t x, y;             /* UPUSC (nr: how many files), KOPIA, WKLEJ (length, source) */
-    uint32_t wynik;            /* WYNIK, ODEBRANY */
-    uint8_t nl;                /* ZGLOS, PLIK: the name's length */
+    uint32_t wynik;            /* WYNIK, ODEBRANY, OKNO_KONIEC */
+    uint8_t nl;                /* ZGLOS, PLIK, OKNO, MIEJSCE: the name's length */
     char nazwa[K1_PS_NAZWA_MAKS + 1]; /* ZGLOS, PLIK: NUL-terminated (it may hold any bytes but NUL: k1_dok_nazwa_popraw) */
     const uint8_t *dane;       /* DANE, BAJTY: in the reader's buffer, valid until its next call */
     uint32_t dl;               /* DANE, BAJTY: how many */

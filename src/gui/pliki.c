@@ -67,7 +67,8 @@ void plik_id_do_strefy(uint32_t id, int strefa, int tryb)
     if (skarb_fd < 0)
         return;
     k1_log(TAG, "plik %u do sesji %d (%s)", id, strefa,
-           tryb == K1_PS_TRYB_OTWORZ ? "otwórz" : tryb == K1_PS_TRYB_UPUSC ? "upuszczony na okno" : "wyślij");
+           tryb == K1_PS_TRYB_OTWORZ ? "otwórz" : tryb == K1_PS_TRYB_UPUSC ? "upuszczony na okno" :
+           tryb == K1_PS_TRYB_OKNO ? "dla programu" : "wyślij");
     k1_kanal_wyslij(skarb_fd, &m, sizeof m, -1);
 }
 
@@ -367,7 +368,7 @@ void pliki_odbierz(const struct k1_komunikat *m, int fd)
     else if (m->typ == K1_KOM_DOK_ZMIANA)
         pliki_start();
     else if (m->typ == K1_KOM_DOK_WYBRANY) /* 0.28.5: a file for a zone, picked in "Wybór pliku" */
-        okno_wybrano(m->obiekt);
+        prosba_wybrano(m) ? (void)0 : okno_wybrano(m->obiekt);
     else if (m->typ == K1_KOM_DOK_WYNIK && m->a == K1_KOM_DOK_NOWY && nowy.czeka) {
         nowy.czeka = 0;
         nowy.id = m->b == 0 ? (uint32_t)m->c : 0;
@@ -377,6 +378,8 @@ void pliki_odbierz(const struct k1_komunikat *m, int fd)
             rozm_zmienione("nowy folder na pulpicie");
     } else if (m->typ == K1_KOM_DOK_WYNIK && m->b != 0) {
         k1_log(TAG, "skarbiec odmówił (komunikat %d, wynik %d)", m->a, m->b);
+        if (m->a == K1_KOM_DOK_WYBIERZ)
+            prosba_odmowa();
         if (m->a == K1_KOM_DOK_PRZENIES && (m->obiekt == czeka.id || czeka.grupa)) {
             czeka.id = m->obiekt; /* "Zachowaj oba" sends this one again */
             odmowa(m);

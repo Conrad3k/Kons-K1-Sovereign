@@ -393,11 +393,19 @@ void obsluz_do_skarb(void);
  * K1 knows (generacja), whether Kosz has the content from before the zone (one copy in a session), its type. */
 struct powiazanie {
     int strefa; /* 0: free */
-    uint32_t nr, id, folder, gen;
+    uint32_t nr, id, folder, gen; /* id 0: a new file of its program, not saved yet (0.28.5, "Zapisz jako": strefy_okno.c) */
     int kopia, typ;
     char nazwa[K1_DOK_NAZWA];
 };
 struct powiazanie *strefa_powiazanie(int strefa, uint32_t nr); /* NULL: K1 did not give it */
+void strefa_do_zapis(const struct k1_komunikat *k, int fd);           /* SKARB_ZAPIS_STREFY (the name's memfd) */
+/* strefy_okno.c — K1's window of files for "Otwórz" and "Zapisz jako" of a program in a zone (0.28.5, ADR 0105) */
+void strefa_okno(int strefa, const struct k1_komunikat *k, int fd);   /* STREFA_OKNO from the VMM (the name's memfd) */
+void strefa_okno_odp(const struct k1_komunikat *k);                   /* OKNO_PLIKOW_ODP from gui */
+uint32_t strefa_okno_wybrane(int strefa, int rodzaj);                 /* its request of this kind ends; 0: none waits */
+void strefa_okno_miejsce(uint32_t nr, const struct powiazanie *p);    /* where its program saves */
+void strefa_okno_koniec(int strefa);                                  /* the zone ended */
+void strefy_okno_okresowe(void);
 #define X_OBSLUZ_STREFE(n, nr, ...) void obsluz_strefe_##n(void);
 K1_STREFY(X_OBSLUZ_STREFE)
 #undef X_OBSLUZ_STREFE

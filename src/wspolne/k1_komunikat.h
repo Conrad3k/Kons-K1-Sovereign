@@ -203,7 +203,8 @@ enum k1_komunikat_typ {
                                        * b=K1_PS_TRYB_* ("Wyślij do…", "Otwórz w…" in a new tab, step 4:
                                        * dropped on its window), c..e=0 — after the user's
                                        * gesture in K1's menu (reply: DOK_WYNIK) */
-    K1_KOM_SKARB_DO_STREFY = 236,     /* skarbiec → nadzorca (its control channel): obiekt=the file, a=zone, b=K1_PS_TRYB_*,
+    K1_KOM_SKARB_DO_STREFY = 236,     /* skarbiec → nadzorca (its control channel): obiekt=the file, a=zone, b=K1_PS_TRYB_* (also
+                                       * _ZAPISZ, 0.28.5: the zone's program will write into it, nothing is sent),
                                        * c..e=0; + 1 fd: a sealed memfd of the file's entry (K1_DOK_WPIS_BAJTY) — nadzorca's
                                        * channel K1_WL_DO_STREF may read it now */
     K1_KOM_STREFA_DO_PLIK = 237,      /* nadzorca → VMM (fd 7): obiekt=K1's number of the file 1..K1_PS_NR_MAKS, a=b=its size
@@ -468,15 +469,22 @@ enum k1_komunikat_typ {
                                 * it gets this file and is started with it (reply: DOK_WYNIK) */
     K1_KOM_DOK_WYBIERZ = 99,   /* an application: obiekt=0, a=type 0 (any) / 1..K1_TYPY_MAKS, b=family 0 (any) /
                                 * 1..K1_RODZINY_MAKS (0.8.2 step 4: Podgląd asks for "obrazy"; not both), c=the zone it is
-                                * for 1..K1_STREFY_MAKS (0.28.5, gui: the panel of its frame) / 0 the application itself —
-                                * open the file picker (reply: DOK_WYBRANY when the user is done, DOK_WYNIK at once when
-                                * it cannot) */
-    K1_KOM_DOK_WYBRANO = 100,  /* the file picker only: obiekt=the file picked (0: cancelled) (reply: DOK_WYNIK) */
+                                * for 1..K1_STREFY_MAKS (0.28.5, gui: the panel of its frame, its program's "Otwórz") /
+                                * 0 the application itself, d=0 / the length of the name 1..K1_DOK_NAZWA-1 its program
+                                * wants to save a file under ("Zapisz jako", ADR 0105; a=b=0, a zone; + 1 fd: a sealed
+                                * memfd of the name), e=0 — open the file picker (reply: DOK_WYBRANY when the user is
+                                * done, DOK_WYNIK at once when it cannot) */
+    K1_KOM_DOK_WYBRANO = 100,  /* the file picker only: obiekt=the file picked (0: cancelled), a=b=0; for a file to save
+                                * (0.28.5): obiekt=the folder, a=the length of its name 1..K1_DOK_NAZWA-1 (+ 1 fd: a
+                                * sealed memfd of it), b=1 the user agreed to replace the file of that name there;
+                                * c..e=0 (reply: DOK_WYNIK; K1_DOK_BLAD_ZAJETA: that name is taken and b=0) */
     /* skarbiec → client */
-    K1_KOM_DOK_WYBRANY = 101,  /* to the application that asked: obiekt=the file it may use now (0: the user cancelled) */
+    K1_KOM_DOK_WYBRANY = 101,  /* to the application that asked: obiekt=the file it may use now (0: the user cancelled),
+                                * a=1 obiekt=0, the zone's program has a place to save its file (nadzorca knows it) */
     K1_KOM_DOK_PROSBA = 102,   /* to the file picker: obiekt=0, a=application asking 1..K1_APL_MAKS (0: a zone's program),
                                 * b=type 0..K1_TYPY_MAKS, c=family 0..K1_RODZINY_MAKS (not both), d=the zone the file is
-                                * for 1..K1_STREFY_MAKS (0.28.5; 0: the application a) */
+                                * for 1..K1_STREFY_MAKS (0.28.5; 0: the application a), e=0 / the length of the name its
+                                * program wants to save a file under (b=c=0; + 1 fd: a sealed memfd of it) */
     /* skarbiec → nadzorca (control channel): start an application (with a file it was given: its fd 5 gets PLIK_OTWORZ) */
     K1_KOM_SKARB_URUCHOM = 83, /* obiekt=file (0: none), a=application 1..K1_APL_MAKS */
     /* nadzorca → an application (its fd 5) and → gui (its fd 5) */
@@ -906,9 +914,24 @@ enum k1_komunikat_typ {
                                      * no window), c=1 it has the keyboard now, d..e=0 */
     K1_KOM_STREFA_UPUSC = 294,      /* the shell → ekran: obiekt=0, a=the zone, b..e=0 — the file the user picked for it
                                      * counts as dropped in the middle of its window: UPUSC_STREFA to its VMM */
+    /* 0.28.5 (ADR 0105): K1's window of files for "Otwórz" and "Zapisz jako" of a program in a zone (one at a time) */
+    K1_KOM_STREFA_OKNO = 295,       /* VMM → nadzorca (fd 7): obiekt=the zone's request 1..K1_PS_NR_MAKS, a=K1_OKNO_OTWORZ,
+                                     * _ZAPISZ, b=the length of the name it would save under (0 / 1..K1_DOK_NAZWA-1),
+                                     * c..e=0; + 1 fd when b>0: a sealed memfd of it, a name of K1 */
+    K1_KOM_STREFA_OKNO_ODP = 296,   /* nadzorca → VMM (fd 7): obiekt=the request, a=K1_OKNO_ANULOWANE, _ODMOWA (b=c=0), or
+                                     * _MIEJSCE: b=K1's number of the file 1..K1_PS_NR_MAKS (its STREFA_PLIK d), c=the
+                                     * length of its name (+ 1 fd: a sealed memfd of it), d..e=0; a file to open is a
+                                     * STREFA_DO_PLIK with d=K1_PS_TRYB_OKNO */
+    K1_KOM_OKNO_PLIKOW = 297,       /* nadzorca → gui (fd 5): obiekt=the zone, a, b and the fd as STREFA_OKNO's — gui shows
+                                     * it when the user clicked or pressed a key in that window just now */
+    K1_KOM_OKNO_PLIKOW_ODP = 298,   /* gui → nadzorca: obiekt=the zone, a=K1_OKNO_ANULOWANE, _ODMOWA, b..e=0 — nothing for
+                                     * it (what the user picked goes from skarbiec: SKARB_DO_STREFY, SKARB_ZAPIS_STREFY) */
+    K1_KOM_SKARB_ZAPIS_STREFY = 299,     /* skarbiec → nadzorca (its control channel): obiekt=the folder, a=the zone, b=the
+                                     * length of the name 1..K1_DOK_NAZWA-1, c..e=0; + 1 fd: a sealed memfd of it — its
+                                     * program saves a new file there (nadzorca's channel K1_WL_DO_STREF may make it) */
 };
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_STREFA_UPUSC /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_SKARB_ZAPIS_STREFY /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
@@ -957,7 +980,8 @@ enum { K1_PLIK_WYSLIJ = 1, K1_PLIK_DALEJ = 2, K1_PLIK_GOTOWE = 3 };
 enum { K1_POB_ZOSTAW = 0, K1_POB_ZAPISZ = 1 };
 /* 0.28.5 (ADR 0104): what gui does with a file of a zone (POBRANIE e), where a saved one is (POBRANIE_WYNIK c). */
 enum { K1_POB_ROD_PYTAJ = 0, K1_POB_ROD_OD_RAZU = 1, K1_POB_ROD_ZMIANA = 2 };
-enum { K1_POB_GDZIE_NIGDZIE = 0, K1_POB_GDZIE_POBRANE = 1, K1_POB_GDZIE_ORYGINAL = 2, K1_POB_GDZIE_OBOK = 3 };
+enum { K1_POB_GDZIE_NIGDZIE = 0, K1_POB_GDZIE_POBRANE = 1, K1_POB_GDZIE_ORYGINAL = 2, K1_POB_GDZIE_OBOK = 3,
+       K1_POB_GDZIE_WYBRANE = 4 /* the place picked in "Zapisz jako" */ };
 
 /* Pointer events */
 /* What Pliki show when the desktop opens them (URUCHOM c, PLIKI_POKAZ b): the entry's place, Kosz, the entry with its

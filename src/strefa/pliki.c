@@ -132,6 +132,7 @@ static void zlamanie(const char *co)
     ps.wej_n = ps.wyj_n = ps.wyj_od = 0;
     pliki_do_rozlacz();
     schowek_rozlacz();
+    okno_rozlacz();
 }
 
 static void zgloszenie(const struct k1_ps_ramka *r)
@@ -196,6 +197,8 @@ static void ramka(const struct k1_ps_ramka *r)
         zgloszenie(r);
     else if (r->typ == K1_PS_DANE)
         bajty(r);
+    else if (r->typ == K1_PS_OKNO) /* 0.28.5: a program's window of files (pliki_okno.c) */
+        okno_ramka(r);
     else if (r->typ == K1_PS_ODEBRANY) /* 0.11.0 step 3: the end of a file K1 sent */
         pliki_do_odebrany(r->nr, r->wynik);
     else if (r->typ == K1_PS_KOPIA || r->typ == K1_PS_KOPIA_TEKST || r->typ == K1_PS_WKLEJONE) { /* step 5 */
@@ -261,6 +264,7 @@ void pliki_rozlacz(void)
     ps.wej_n = ps.wyj_n = ps.wyj_od = 0;
     pliki_do_rozlacz();
     schowek_rozlacz();
+    okno_rozlacz();
 }
 
 int pliki_odpowiedz(uint32_t *port, int *rst)
@@ -285,6 +289,7 @@ size_t pliki_do_goscia(uint8_t *b, size_t maks)
         return 0;
     pliki_do_dalej(); /* the next BAJTY of a file to the zone, when there is room for a whole frame */
     schowek_do_goscia(); /* 0.11.0 step 5: K1's text for a Ctrl+V */
+    okno_do_goscia();    /* 0.28.5: the answer to a program's window */
     n = ps.wyj_n < maks ? ps.wyj_n : maks;
     memcpy(b, ps.wyj + ps.wyj_od, n);
     return n;
@@ -308,6 +313,7 @@ void pliki_obsluz(void)
 {
     pliki_do_obsluz(); /* 0.11.0 step 3: a file to the zone */
     schowek_obsluz();  /* step 5: the keys held, a copy of the zone */
+    okno_obsluz();     /* 0.28.5: a program's window of files */
     for (int i = 0; i < PLIKOW; i++) {
         struct plik *p = &pl[i];
         if (p->stan == P_NOWY) {

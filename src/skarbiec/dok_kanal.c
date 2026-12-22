@@ -463,13 +463,13 @@ static int widzi(const struct prawa *p, const struct k1_komunikat *m)
 }
 
 /* DOK_OTWORZ, DOK_WYBIERZ, DOK_WYBRANO (allowed already): dostep.c. */
-static int wybor(int fd, const struct prawa *p, const struct k1_komunikat *m)
+static int wybor(int fd, const struct prawa *p, const struct k1_komunikat *m, int fd_in)
 {
     if (m->typ == K1_KOM_DOK_OTWORZ)
         return dostep_otworz(m->obiekt, m->a);
     if (m->typ == K1_KOM_DOK_WYBIERZ)
-        return dostep_wybierz(fd, p->wlasciciel, m->a, m->b, m->c);
-    return dostep_wybrano(m->obiekt);
+        return dostep_wybierz(fd, p->wlasciciel, m, fd_in);
+    return dostep_wybrano(m, fd_in);
 }
 
 int dok_obsluz(int fd, int wl, const struct k1_komunikat *m, int fd_in)
@@ -496,7 +496,7 @@ int dok_obsluz(int fd, int wl, const struct k1_komunikat *m, int fd_in)
         wynik(fd, m->obiekt, m->typ, r, 0);
         r = 1;
     } else if (m->typ >= K1_KOM_DOK_OTWORZ && m->typ <= K1_KOM_DOK_WYBRANO) {
-        r = wybor(fd, p, m);
+        r = wybor(fd, p, m, fd_in);
         if (r != 0 || m->typ != K1_KOM_DOK_WYBIERZ) /* WYBIERZ: the answer is DOK_WYBRANY, later */
             wynik(fd, m->obiekt, m->typ, r, 0);
         if (r != 0)

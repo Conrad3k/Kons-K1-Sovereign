@@ -11,10 +11,10 @@ static void wynik(void)
     EXPECT(ok(K(K1_KOM_POBRANIE_WYNIK, 2, 5, K1_PS_W_MIEJSCE, 0, 0, 0), o));
     EXPECT(zle(K(K1_KOM_POBRANIE_WYNIK, 2, 5, -1, 0, 0, 0), o));
     EXPECT(zle(K(K1_KOM_POBRANIE_WYNIK, 2, 5, K1_PS_W_MAKS + 1, 0, 0, 0), o));
-    for (int gdzie = K1_POB_GDZIE_POBRANE; gdzie <= K1_POB_GDZIE_OBOK; gdzie++)
+    for (int gdzie = K1_POB_GDZIE_POBRANE; gdzie <= K1_POB_GDZIE_WYBRANE; gdzie++)
         EXPECT(ok(K(K1_KOM_POBRANIE_WYNIK, 2, 5, K1_PS_W_ZAPISANY, gdzie, id, K1_TYP_INNY), o));
     EXPECT(zle(K(K1_KOM_POBRANIE_WYNIK, 2, 5, K1_PS_W_ZAPISANY, K1_POB_GDZIE_NIGDZIE, id, K1_TYP_INNY), o));
-    EXPECT(zle(K(K1_KOM_POBRANIE_WYNIK, 2, 5, K1_PS_W_ZAPISANY, K1_POB_GDZIE_OBOK + 1, id, K1_TYP_INNY), o));
+    EXPECT(zle(K(K1_KOM_POBRANIE_WYNIK, 2, 5, K1_PS_W_ZAPISANY, K1_POB_GDZIE_WYBRANE + 1, id, K1_TYP_INNY), o));
     EXPECT(zle(K(K1_KOM_POBRANIE_WYNIK, 2, 5, K1_PS_W_ZAPISANY, K1_POB_GDZIE_POBRANE, id - 1, K1_TYP_INNY), o)); /* a folder */
     EXPECT(zle(K(K1_KOM_POBRANIE_WYNIK, 2, 5, K1_PS_W_ZAPISANY, K1_POB_GDZIE_POBRANE, id, 0), o));
     EXPECT(zle(K(K1_KOM_POBRANIE_WYNIK, 2, 5, K1_PS_W_ZAPISANY, K1_POB_GDZIE_POBRANE, id, K1_TYPY_MAKS + 1), o));
@@ -75,7 +75,8 @@ void pobrane(void)
     EXPECT(ok(K(K1_KOM_DOK_DO_STREFY, K1_DOK_PIERWSZY, K1_STREFA_OGOLNA, K1_PS_TRYB_UPUSC, 0, 0, 0), K1_KIER_DO_SKARBCA));
     EXPECT(zle(K(K1_KOM_DOK_DO_STREFY, K1_DOK_PIERWSZY, K1_STREFA_OGOLNA, K1_PS_TRYB_MAKS + 1, 0, 0, 0), K1_KIER_DO_SKARBCA));
     EXPECT(ok(K(K1_KOM_SKARB_DO_STREFY, K1_DOK_PIERWSZY, K1_STREFA_BANK, K1_PS_TRYB_UPUSC, 0, 0, 0), d));
-    EXPECT(zle(K(K1_KOM_SKARB_DO_STREFY, K1_DOK_PIERWSZY, K1_STREFA_BANK, K1_PS_TRYB_MAKS + 1, 0, 0, 0), d));
+    EXPECT(ok(K(K1_KOM_SKARB_DO_STREFY, K1_DOK_PIERWSZY, K1_STREFA_BANK, K1_PS_TRYB_ZAPISZ, 0, 0, 0), d)); /* 0.28.5 */
+    EXPECT(zle(K(K1_KOM_SKARB_DO_STREFY, K1_DOK_PIERWSZY, K1_STREFA_BANK, K1_PS_TRYB_ZAPISZ + 1, 0, 0, 0), d));
     EXPECT(ok(K(K1_KOM_SKARB_DO_STREFY, K1_DOK_PIERWSZY, K1_STREFA_BANK, 0, 0, 0, 0), d));
     EXPECT(zle(K(K1_KOM_SKARB_DO_STREFY, K1_DOK_PIERWSZY, K1_STREFA_BANK, 0, 0, 0, 0), K1_KIER_DO_SKARBCA));
     EXPECT(ok(K(K1_KOM_STREFA_DO_PLIK, 4, 1000, 0, 9, 1, 0), o));
@@ -136,7 +137,20 @@ static void wybor_dla_strefy(void)
     EXPECT(ok(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, K1_STREFA_OGOLNA, 0, 0), d));
     EXPECT(zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, K1_STREFY_MAKS + 1, 0, 0), d));
     EXPECT(zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, -1, 0, 0), d));
-    EXPECT(zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, 0, 1, 0), d));
+    EXPECT(zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, 0, 1, 0), d)); /* a name to save under: only for a zone, of any type */
+    EXPECT(ok(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, K1_STREFA_OGOLNA, K1_DOK_NAZWA - 1, 0), d));
+    EXPECT(zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, K1_STREFA_OGOLNA, K1_DOK_NAZWA, 0), d));
+    EXPECT(zle(K(K1_KOM_DOK_WYBIERZ, 0, K1_TYP_PDF, 0, K1_STREFA_OGOLNA, 5, 0), d));
+    EXPECT(zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, K1_STREFA_OGOLNA, 5, 1), d));
+    EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, K1_STREFA_OGOLNA, 5), od));
+    EXPECT(zle(K(K1_KOM_DOK_PROSBA, 0, K1_APL_NOTATKI, 0, 0, 0, 5), od)); /* an application saves by itself */
+    EXPECT(ok(K(K1_KOM_DOK_WYBRANO, K1_FOLDER_DOKUMENTY, 5, 0, 0, 0, 0), d) && ok(K(K1_KOM_DOK_WYBRANO, 100, 5, 1, 0, 0, 0), d));
+    EXPECT(zle(K(K1_KOM_DOK_WYBRANO, 0, 5, 0, 0, 0, 0), d) && zle(K(K1_KOM_DOK_WYBRANO, 100, 5, 2, 0, 0, 0), d) &&
+           zle(K(K1_KOM_DOK_WYBRANO, 100, 0, 1, 0, 0, 0), d) && zle(K(K1_KOM_DOK_WYBRANO, 100, K1_DOK_NAZWA, 0, 0, 0, 0), d));
+    EXPECT(ok(K(K1_KOM_DOK_WYBRANY, 0, 1, 0, 0, 0, 0), od) && ok(K(K1_KOM_DOK_WYBRANY, 100, 0, 0, 0, 0, 0), od) &&
+           zle(K(K1_KOM_DOK_WYBRANY, 100, 1, 0, 0, 0, 0), od) && zle(K(K1_KOM_DOK_WYBRANY, 0, 2, 0, 0, 0, 0), od));
+    EXPECT(k1_komunikat_z_deskryptorem(K1_KOM_DOK_WYBIERZ, d) && k1_komunikat_z_deskryptorem(K1_KOM_DOK_WYBRANO, d) &&
+           k1_komunikat_z_deskryptorem(K1_KOM_DOK_PROSBA, od));
     EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, K1_APL_NOTATKI, K1_TYP_TEKST, 0, 0, 0), od));
     EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, K1_STREFA_OGOLNA, 0), od)); /* a zone's program asks */
     EXPECT(zle(K(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, 0, 0), od));               /* nobody asks */
@@ -146,8 +160,38 @@ static void wybor_dla_strefy(void)
     EXPECT(zle(K(K1_KOM_DOK_WYNIK, K1_FOLDER_POBRANE, K1_KOM_DOK_NAZWA, 0, 0, K1_TYP_PDF, 0), od)); /* a type of nothing new */
 }
 
+/* A program of a zone opens or saves a file: K1's window for it (0.28.5, ADR 0105; k1_kom_pobrane.c). */
+static void okno_programu(void)
+{
+    const int32_t d = K1_KIER_DO_NADZORCY, o = K1_KIER_OD_NADZORCY;
+    EXPECT(ok(K(K1_KOM_STREFA_OKNO, 1, K1_OKNO_OTWORZ, 0, 0, 0, 0), d) && ok(K(K1_KOM_STREFA_OKNO, 1, K1_OKNO_ZAPISZ, 9, 0, 0, 0), d));
+    EXPECT(zle(K(K1_KOM_STREFA_OKNO, 1, K1_OKNO_OTWORZ, 9, 0, 0, 0), d)); /* a file to open has no name yet */
+    EXPECT(zle(K(K1_KOM_STREFA_OKNO, 1, K1_OKNO_ZAPISZ, 0, 0, 0, 0), d));
+    EXPECT(zle(K(K1_KOM_STREFA_OKNO, 1, K1_OKNO_ZAPISZ, K1_DOK_NAZWA, 0, 0, 0), d));
+    EXPECT(zle(K(K1_KOM_STREFA_OKNO, 1, 0, 0, 0, 0, 0), d) && zle(K(K1_KOM_STREFA_OKNO, 1, K1_OKNO_ZAPISZ + 1, 9, 0, 0, 0), d));
+    EXPECT(zle(K(K1_KOM_STREFA_OKNO, 0, K1_OKNO_OTWORZ, 0, 0, 0, 0), d) && zle(K(K1_KOM_STREFA_OKNO, 1, K1_OKNO_OTWORZ, 0, 1, 0, 0), d));
+    EXPECT(zle(K(K1_KOM_STREFA_OKNO, 1, K1_OKNO_OTWORZ, 0, 0, 0, 0), o));
+    EXPECT(ok(K(K1_KOM_OKNO_PLIKOW, K1_STREFY_MAKS, K1_OKNO_ZAPISZ, 9, 0, 0, 0), o));
+    EXPECT(zle(K(K1_KOM_OKNO_PLIKOW, K1_STREFY_MAKS + 1, K1_OKNO_ZAPISZ, 9, 0, 0, 0), o));
+    EXPECT(zle(K(K1_KOM_OKNO_PLIKOW, 2, K1_OKNO_ZAPISZ, 9, 0, 0, 0), d));
+    EXPECT(ok(K(K1_KOM_OKNO_PLIKOW_ODP, 2, K1_OKNO_ODMOWA, 0, 0, 0, 0), d));
+    EXPECT(zle(K(K1_KOM_OKNO_PLIKOW_ODP, 2, K1_OKNO_MIEJSCE, 0, 0, 0, 0), d)); /* the place comes from skarbiec */
+    EXPECT(zle(K(K1_KOM_OKNO_PLIKOW_ODP, 0, K1_OKNO_ODMOWA, 0, 0, 0, 0), d));
+    EXPECT(ok(K(K1_KOM_STREFA_OKNO_ODP, 3, K1_OKNO_ANULOWANE, 0, 0, 0, 0), o));
+    EXPECT(ok(K(K1_KOM_STREFA_OKNO_ODP, 3, K1_OKNO_MIEJSCE, 12, 9, 0, 0), o));
+    EXPECT(zle(K(K1_KOM_STREFA_OKNO_ODP, 3, K1_OKNO_MIEJSCE, 0, 9, 0, 0), o) && zle(K(K1_KOM_STREFA_OKNO_ODP, 3, K1_OKNO_MIEJSCE, 12, 0, 0, 0), o));
+    EXPECT(zle(K(K1_KOM_STREFA_OKNO_ODP, 3, K1_OKNO_ODMOWA, 12, 0, 0, 0), o));
+    EXPECT(ok(K(K1_KOM_SKARB_ZAPIS_STREFY, K1_FOLDER_DOKUMENTY, 2, 9, 0, 0, 0), d));
+    EXPECT(zle(K(K1_KOM_SKARB_ZAPIS_STREFY, 0, 2, 9, 0, 0, 0), d) && zle(K(K1_KOM_SKARB_ZAPIS_STREFY, 1, 0, 9, 0, 0, 0), d) &&
+           zle(K(K1_KOM_SKARB_ZAPIS_STREFY, 1, 2, 0, 0, 0, 0), d) && zle(K(K1_KOM_SKARB_ZAPIS_STREFY, 1, 2, 9, 0, 0, 0), o));
+    EXPECT(k1_komunikat_z_deskryptorem(K1_KOM_STREFA_OKNO, d) && k1_komunikat_z_deskryptorem(K1_KOM_SKARB_ZAPIS_STREFY, d) &&
+           k1_komunikat_z_deskryptorem(K1_KOM_STREFA_OKNO_ODP, o) && k1_komunikat_z_deskryptorem(K1_KOM_OKNO_PLIKOW, o) &&
+           !k1_komunikat_z_deskryptorem(K1_KOM_OKNO_PLIKOW_ODP, d));
+}
+
 void pliki_stref(void)
 {
     przycisk();
     wybor_dla_strefy();
+    okno_programu();
 }

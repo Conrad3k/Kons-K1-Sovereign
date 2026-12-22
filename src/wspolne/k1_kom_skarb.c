@@ -71,15 +71,20 @@ static int sprawdz_wybor(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
                k->a != K1_APL_PLIKI && zera(k, 1);
     case K1_KOM_DOK_WYBIERZ:
         return kier == K1_KIER_DO_SKARBCA && k->obiekt == 0 && w(k->a, 0, K1_TYPY_MAKS) && w(k->b, 0, K1_RODZINY_MAKS) &&
-               (k->a == 0 || k->b == 0) && w(k->c, 0, K1_STREFY_MAKS) && zera(k, 3);
+               (k->a == 0 || k->b == 0) && w(k->c, 0, K1_STREFY_MAKS) && w(k->d, 0, K1_DOK_NAZWA - 1) &&
+               (k->d == 0 || (k->a == 0 && k->b == 0 && k->c != 0)) && k->e == 0;
     case K1_KOM_DOK_WYBRANO:
+        return kier == K1_KIER_DO_SKARBCA && w(k->a, 0, K1_DOK_NAZWA - 1) &&
+               (k->a == 0 ? (k->obiekt == 0 || wpis_uzytkownika(k->obiekt)) && k->b == 0 : wpis(k->obiekt) && w(k->b, 0, 1)) &&
+               zera(k, 2);
     case K1_KOM_DOK_WYBRANY:
-        return kier == (k->typ == K1_KOM_DOK_WYBRANO ? K1_KIER_DO_SKARBCA : K1_KIER_OD_SKARBCA) &&
-               (k->obiekt == 0 || wpis_uzytkownika(k->obiekt)) && zera(k, 0);
+        return kier == K1_KIER_OD_SKARBCA && (k->obiekt == 0 ? w(k->a, 0, 1) : wpis_uzytkownika(k->obiekt) && k->a == 0) &&
+               zera(k, 1);
     case K1_KOM_DOK_PROSBA:
         return kier == K1_KIER_OD_SKARBCA && k->obiekt == 0 && w(k->a, 0, K1_APL_MAKS) && w(k->b, 0, K1_TYPY_MAKS) &&
                w(k->c, 0, K1_RODZINY_MAKS) && (k->b == 0 || k->c == 0) && w(k->d, 0, K1_STREFY_MAKS) &&
-               (k->a == 0) == (k->d != 0) && k->e == 0;
+               (k->a == 0) == (k->d != 0) && w(k->e, 0, K1_DOK_NAZWA - 1) &&
+               (k->e == 0 || (k->a == 0 && k->b == 0 && k->c == 0));
     default:
         return 0;
     }

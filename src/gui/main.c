@@ -266,6 +266,7 @@ static void komunikat(struct k1_komunikat *m)
         break;
     case K1_KOM_STREFA_GEST:
         pobranie_gest(m);
+        prosba_gest(m);
         break;
     case K1_KOM_OKNO:
         zmiana_okna(m);

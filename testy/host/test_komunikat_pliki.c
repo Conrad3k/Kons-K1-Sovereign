@@ -186,7 +186,7 @@ void otwieranie(void)
            zle(K(K1_KOM_DOK_WYBIERZ, 0, K1_TYP_PNG, K1_RODZINA_OBRAZY, 0, 0, 0), DO) &&
            zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, -1, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, 0, 1, 0), DO));
     EXPECT(ok(K(K1_KOM_DOK_WYBRANO, 0, 0, 0, 0, 0, 0), DO) && ok(K(K1_KOM_DOK_WYBRANO, 100, 0, 0, 0, 0, 0), DO) &&
-           zle(K(K1_KOM_DOK_WYBRANO, 5, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBRANO, 100, 1, 0, 0, 0, 0), DO) &&
+           zle(K(K1_KOM_DOK_WYBRANO, 5, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBRANO, 100, 0, 1, 0, 0, 0), DO) &&
            zle(K(K1_KOM_DOK_WYBRANO, 100, 0, 0, 0, 0, 0), OD));
     EXPECT(ok(K(K1_KOM_DOK_WYBRANY, 100, 0, 0, 0, 0, 0), OD) && ok(K(K1_KOM_DOK_WYBRANY, 0, 0, 0, 0, 0, 0), OD) &&
            zle(K(K1_KOM_DOK_WYBRANY, 100, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBRANY, 2, 0, 0, 0, 0, 0), OD));

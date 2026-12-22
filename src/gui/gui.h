@@ -405,6 +405,14 @@ void okno_pliki_klik(const struct k1_komunikat *m);    /* STREFA_PLIKI_KLIK: the
 void okno_pliki_okresowe(void);
 void okno_wybrano(uint32_t id);                        /* DOK_WYBRANY: the file picked for the zone (0: none) */
 void okno_otworz_w(uint32_t id, int typ, int32_t x, int32_t y); /* "Otwórz w…": the menu of the programs for file id */
+int okno_wybiera(void);                                /* 1: "Wybór pliku" is open for the panel */
+/* pliki_prosba.c (0.28.5, ADR 0105) — "Wybór pliku" for "Otwórz" and "Zapisz jako" of a program in a zone */
+void prosba_komunikat(const struct k1_komunikat *m, int fd); /* OKNO_PLIKOW (the name's memfd) */
+void prosba_gest(const struct k1_komunikat *m);              /* STREFA_GEST */
+void prosba_odmowa(void);                                    /* skarbiec refused DOK_WYBIERZ */
+int prosba_wybrano(const struct k1_komunikat *m);            /* DOK_WYBRANY: 1 when it was for a program */
+void prosba_koniec(int strefa);                              /* the zone's window closed */
+int prosba_trwa(void);
 enum k1_ikona ikona_typu(int typ);
 void pobranie_zapisz(int strefa, const struct plik_okna *p); /* pobranie.c: "Zapisz w Plikach" on the panel */
 /* wiadomosc.c (0.28.5) */

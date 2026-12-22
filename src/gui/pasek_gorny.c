@@ -53,6 +53,8 @@ static int z_deskryptorem(const struct k1_komunikat *m, int fd)
         akt_komunikat(m, fd); /* 0.10.5 step 2b: a new version waits (aktualizacja.c) */
     else if (m->typ == K1_KOM_POBRANIE || m->typ == K1_KOM_POBRANIE_WYNIK)
         pobranie_komunikat(m, fd); /* 0.11.0 step 2: a file from a session of the browser (pobranie.c) */
+    else if (m->typ == K1_KOM_OKNO_PLIKOW)
+        prosba_komunikat(m, fd); /* 0.28.5: a program of a zone opens or saves a file (pliki_prosba.c) */
     else if (m->typ == K1_KOM_DZWIEK_KANAL && fd >= 0)
         dzwiek_kanal_nowy(fd); /* 0.12.0 step 1: the channel to the sound service (dzwiek.c) */
     else

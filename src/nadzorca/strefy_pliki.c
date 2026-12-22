@@ -6,7 +6,8 @@
  * write in progress, each piece after skarbiec took the one before (STREFA_PLIK_ODP: WYSLIJ, DALEJ, GOTOWE):
  *   T_ORYGINAL  DOK_ZAPISZ of the original, when it still has the content K1 gave (generacja); the first one in a session
  *               keeps the content from before in Kosz
- *   T_OBOK      the original changed in K1 meanwhile, or is gone: a new file next to it (DOK_NOWY)
+ *   T_OBOK      the original changed in K1 meanwhile, or is gone: a new file next to it (DOK_NOWY); also the first save
+ *               into a place the user picked in "Zapisz jako" of the zone's program (strefy_okno.c)
  *   T_POBRANE   a download, or the folder is gone too: a new file in Pobrane with the zone's origin
  * One file is written at a time in the whole of K1 (the next one waits). A file the user left in the zone stays here while
  * the zone runs: the panel of the zone's frame can still save it. A file that ends any other way (the zone's end, its
@@ -35,6 +36,7 @@ static struct pobranie {
     size_t nl;
     char nazwa[K1_DOK_NAZWA];
     uint32_t dotyczy;     /* a changed version of K1's file nr `dotyczy` (strefa_powiazanie), 0: a new file */
+    int wybrane;          /* the first save into the place picked for `dotyczy` */
 } pob[CZEKA_MAKS];
 
 int pob_skarb = -1; /* our channel to skarbiec, opened at the first save */
@@ -96,12 +98,13 @@ static void koniec_jako(struct pobranie *p, int wynik, int do_strefy, uint32_t w
     if (do_strefy)
         do_vmm(p->strefa, p->id, K1_PLIK_GOTOWE, wynik);
     do_gui(k1_komunikat_nowy(K1_KOM_POBRANIE_WYNIK, (uint32_t)p->strefa, (int32_t)p->id, wynik,
-                             wynik == K1_PS_W_ZAPISANY ? gdzie[p->tryb] : 0, (int32_t)w_plikach, typ), -1);
+                             wynik != K1_PS_W_ZAPISANY ? 0 : p->wybrane && p->tryb == T_OBOK ? K1_POB_GDZIE_WYBRANE :
+                             gdzie[p->tryb], (int32_t)w_plikach, typ), -1);
     if (wynik == K1_PS_W_ZAPISANY)
         l_zapisane++;
     k1_log(TAG, "strefa %d: plik %u — %s (%llu B)", p->strefa, p->id,
-           wynik == K1_PS_W_ZAPISANY ? p->tryb == T_ORYGINAL ? "zapisany w oryginale" : p->tryb == T_OBOK
-           ? "zapisany obok oryginału" : "zapisany w Pobranych" : wynik == K1_PS_W_ZOSTAWIONY ? "zostaje w strefie" :
+           wynik == K1_PS_W_ZAPISANY ? p->tryb == T_ORYGINAL ? "zapisany w oryginale" : p->tryb != T_OBOK
+           ? "zapisany w Pobranych" : p->wybrane ? "zapisany w wybranym miejscu" : "zapisany obok oryginału" : wynik == K1_PS_W_ZOSTAWIONY ? "zostaje w strefie" :
            wynik == K1_PS_W_MIEJSCE ? "za mało miejsca" : wynik == K1_PS_W_ZA_DUZY ? "za duży dla Plików" : "przerwany",
            (unsigned long long)p->rozmiar);
     pierwszy_zamknij(p);
@@ -146,14 +149,17 @@ static struct pobranie *miejsce(int nr)
     return NULL;
 }
 
-/* A changed version of K1's file nr `dotyczy`: only of a file K1 gave this zone; it has the original's name. */
+/* A changed version of K1's file nr `dotyczy`: only of a file (a place) K1 gave this zone; it has the original's name. */
 static int zmiana(struct pobranie *p, uint32_t dotyczy)
 {
     const struct powiazanie *o = strefa_powiazanie(p->strefa, dotyczy);
     if (o == NULL || p->rozmiar > K1_DOK_MAKS_BAJTY)
         return 0;
     p->dotyczy = dotyczy;
-    p->tryb = T_ORYGINAL;
+    p->wybrane = o->id == 0;
+    p->tryb = p->wybrane ? T_OBOK : T_ORYGINAL;
+    if (p->wybrane && strncmp(p->nazwa, o->nazwa, strlen(o->nazwa)) == 0 && p->nazwa[strlen(o->nazwa)] == '.')
+        return 1; /* the program added the ending the user left out ("Raport" → "Raport.odt") */
     snprintf(p->nazwa, sizeof p->nazwa, "%s", o->nazwa);
     p->nl = strlen(p->nazwa);
     return 1;
@@ -259,6 +265,9 @@ static int inaczej(struct pobranie *p, int blad)
 /* The file whose turn it is: an empty one is written at once, any other asked for. */
 static void zacznij(struct pobranie *p)
 {
+    const struct powiazanie *o = p->wybrane ? strefa_powiazanie(p->strefa, p->dotyczy) : NULL;
+    if (o != NULL && o->id != 0) /* saved there meanwhile (Ctrl+S twice): the second one goes into it */
+        p->wybrane = 0, p->tryb = T_ORYGINAL;
     p->zapis = Z_PISZE;
     if (p->rozmiar == 0) {
         int fd = k1_memfd_z_danymi("k1-plik", "", 0);
@@ -359,7 +368,8 @@ static void zapisany(struct pobranie *p, uint32_t id, int typ)
         o->gen++; /* skarbiec: the next generation of the same file */
         id = o->id, typ = o->typ;
     } else if (o != NULL && p->tryb == T_OBOK) {
-        o->id = id, o->gen = 1;
+        o->id = id, o->gen = 1, o->typ = typ;
+        snprintf(o->nazwa, sizeof o->nazwa, "%s", p->nazwa);
     }
     if (o != NULL)
         o->kopia = 1; /* Kosz has the content from before the zone, or the file is the zone's own */

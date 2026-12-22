@@ -134,7 +134,7 @@ static void do_strefy(void)
     EXPECT(n == 16 && czytaj_po(1, b, n, 16, &o) == 1 && o.typ == K1_PS_ODEBRANY && o.wynik == 1);
     k1_z32(b + 12, 2);
     EXPECT(czytaj_po(1, b, n, n, &o) == -1); /* ODEBRANY: 0 or 1 */
-    EXPECT(k1_ps_uklad(K1_PS_PLIK, 0) == K1_PS_U_NAZWA && k1_ps_uklad(K1_PS_PLIK, 1) == K1_PS_U_NR /* BRAK */ && k1_ps_uklad(8, 1) == 0 &&
+    EXPECT(k1_ps_uklad(K1_PS_PLIK, 0) == K1_PS_U_NAZWA && k1_ps_uklad(K1_PS_PLIK, 1) == K1_PS_U_NR /* BRAK */ && k1_ps_uklad(9, 1) == 0 &&
            k1_ps_uklad(K1_PS_ODEBRANY, 1) == K1_PS_U_WYNIK && k1_ps_uklad(K1_PS_BAJTY, 0) == K1_PS_U_BAJTY);
 }
 
@@ -194,8 +194,44 @@ static void schowek(void)
            k1_ps_uklad(K1_PS_WKLEJONE, 1) == K1_PS_U_NR);
 }
 
+/* 0.28.5 (ADR 0105): a program's window of files — OKNO of the zone, MIEJSCE and OKNO_KONIEC of K1 */
+static void okno_plikow(void)
+{
+    struct k1_ps_ramka r = { .typ = K1_PS_OKNO, .nr = 5, .dodatek = K1_OKNO_ZAPISZ, .nl = 5 }, o;
+    size_t n;
+    memcpy(r.nazwa, "a.odt", 5);
+    n = k1_ps_zapisz(&r, 1, b, sizeof b);
+    EXPECT(n == 8 + 17 + 5 && czytaj_po(1, b, n, 4, &o) == 1 && o.typ == K1_PS_OKNO && o.nr == 5 &&
+           o.dodatek == K1_OKNO_ZAPISZ && strcmp(o.nazwa, "a.odt") == 0);
+    k1_z32(b + 20, K1_OKNO_OTWORZ);
+    EXPECT(czytaj_po(1, b, n, n, &o) == -1); /* to open: no name */
+    k1_z32(b + 20, K1_OKNO_ZAPISZ + 1);
+    EXPECT(czytaj_po(1, b, n, n, &o) == -1);
+    k1_z32(b + 20, K1_OKNO_ZAPISZ);
+    k1_z64(b + 12, 1);
+    EXPECT(czytaj_po(1, b, n, n, &o) == -1); /* a size */
+    r.nl = 0;
+    EXPECT(k1_ps_zapisz(&r, 1, b, sizeof b) == 0);
+    r.dodatek = K1_OKNO_OTWORZ;
+    n = k1_ps_zapisz(&r, 1, b, sizeof b);
+    EXPECT(n == 8 + 17 && czytaj_po(1, b, n, 1, &o) == 1 && o.dodatek == K1_OKNO_OTWORZ && o.nl == 0 && o.nazwa[0] == '\0');
+    k1_z16(b, K1_PS_ZGLOS);
+    EXPECT(czytaj_po(1, b, n, n, &o) == -1); /* a file told without a name */
+    r = (struct k1_ps_ramka){ .typ = K1_PS_MIEJSCE, .nr = 7, .nl = 1, .nazwa = "a" };
+    n = k1_ps_zapisz(&r, 0, b, sizeof b);
+    EXPECT(n == 8 + 17 + 1 && czytaj_po(0, b, n, n, &o) == 1 && o.typ == K1_PS_MIEJSCE && o.nr == 7);
+    k1_z32(b + 20, 1);
+    EXPECT(czytaj_po(0, b, n, n, &o) == -1);
+    r = (struct k1_ps_ramka){ .typ = K1_PS_OKNO_KONIEC, .nr = 5, .wynik = K1_OKNO_ODMOWA };
+    n = k1_ps_zapisz(&r, 0, b, sizeof b);
+    EXPECT(n == 16 && czytaj_po(0, b, n, n, &o) == 1 && o.wynik == K1_OKNO_ODMOWA);
+    k1_z32(b + 12, K1_OKNO_MIEJSCE);
+    EXPECT(czytaj_po(0, b, n, n, &o) == -1);
+}
+
 int main(void)
 {
+    okno_plikow();
     zgloszenie();
     bajty();
     od_k1();
