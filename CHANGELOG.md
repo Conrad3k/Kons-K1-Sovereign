@@ -28,6 +28,7 @@ Opis w K1: K1 mówi teraz także po angielsku (wybór w Ustawieniach, sekcja Wyg
 
 ### Naprawione
 - Okienko „rysuje procesorem” nie pokazuje się na komputerze, którego karta nie ma szybkiej grafiki (ThinkPad X230) — mówią o tym Ustawienia → Przeglądarka.
+- Strefa w maszynie wirtualnej bez wsparcia procesora (emulacja) nie kończy się już sama po kilku sekundach pracy: ponowienia dostępu do urządzenia liczą się na sekundę (`src/strefa/kvm.c`). Na laptopach nic się nie zmienia.
 - Resztka po przerwanej instalacji (jedna z dwóch partycji K1) jest rozpoznawana: można zainstalować K1 w jej miejscu albo ją usunąć.
 
 ### Porządki
