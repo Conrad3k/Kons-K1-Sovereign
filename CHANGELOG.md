@@ -5,6 +5,13 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.26.1] — 2026-12-22
+
+**Przeniesienie z Bety (`0.26.0 BETA`): dźwięk po każdym starcie, plany zasilania i wybór odświeżania ekranu, sprawniejsze sesje i Sklep gotowy na nowe aplikacje.**
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.26.0 BETA` (ma w sobie też zmiany z `0.25.12 BETA`). **Dźwięk:** K1 bierze kartę dźwiękową dopiero wtedy, gdy jest gotowa, i uruchamia ją od nowa, gdy zniknie albo nie odpowie; jądro ma sterownik kodeka HDMI Intela, bez którego IdeaPad wyciszał głośniki (#127). **Start:** części systemu budzą się na zdarzenia zamiast czekać stały czas, a pulpit po haśle rysuje się raz, od razu w zapisanej rozdzielczości. **Zasilanie i ekran:** plany zasilania w Ustawieniach → Bateria, wybór odświeżania w Ustawieniach → Ekran, stan każdej karty graficznej (pracuje, śpi, odłączona). **Sieć:** karta, która po Windowsie nie odpowiada, jest uruchamiana ponownie, a Ustawienia mówią o niej wprost (#123). **Sesje:** większe odczyty obrazów w osobnych wątkach i zapis danych sesji paczkami; okno sesji całe pod innym oknem przestaje rysować; serwer, który milczy, daje błąd po 20 sekundach. **Sklep:** przyjmie też zwykłe programy z pakietów Debiana, a długie listy się przewijają. **Bezpieczeństwo:** programy, które mówią z kartą graficzną, mogą użyć tylko 21–33 potrzebnych wywołań jądra zamiast około 150. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian; plan zasilania to osobny obiekt w skarbcu, który starsze wersje pomijają. Szczegóły — wpisy wersji Beta niżej.
+
+Opis w K1: Dźwięk po każdym starcie, także na IdeaPadzie. Plany zasilania i wybór odświeżania ekranu w Ustawieniach, stan kart graficznych, ponowne uruchamianie karty sieciowej, która nie odpowiada. Sprawniejsze sesje przeglądarki i Discorda, niższy pobór mocy oraz Sklep przygotowany na nowe aplikacje.
+
 ## [0.26.0] BETA — 2026-12-22
 
 **Wydanie gałęzi Beta: dźwięk po każdym starcie, Sklep gotowy na nowe aplikacje, sprawniejszy dysk przeglądarki i Discorda, ciaśniejsze klatki programów z kartą graficzną i uporządkowana dokumentacja.**

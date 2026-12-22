@@ -7,23 +7,24 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.26.0 BETA — dźwięk po każdym starcie, Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki.
-Główna: 0.25.11. Co było wcześniej — CHANGELOG.md.
-Najpierw — testy właściciela na sprzęcie (punkt 4): 0.26.0 BETA i zaległe punkty 0.25.5–0.25.12 BETA.
+Stan: 0.26.1 — przeniesienie `0.26.0 BETA` do gałęzi Głównej (ADR 0090, D4): dźwięk po każdym starcie, plany zasilania, Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki.
+Główna: 0.26.1. Beta: nic ponad Główną. Co było wcześniej — CHANGELOG.md.
+Najpierw — wybór następnego tematu przez właściciela (punkt 5); co wyjdzie źle na sprzęcie (punkt 4) — zgłoszenie.
 Data: 2026-12-22.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.26.0 BETA: fundamenty — Sklep na nowe aplikacje, szybszy dysk stref, mniej ryzyk; dźwięk po starcie
--------------------------------------------------------------------------------------------------------------------
+1. TERAZ — 0.26.1: przeniesienie 0.26.0 BETA do Głównej
+-------------------------------------------------------
+    [x] 0.26.1 (2026-12-22, przeniesienie 0.26.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.26.0 BETA (2026-12-22, prośby właściciela, ADR 0097 i 0098, PR #131). Plan zamknięty — w historii git; co
         weszło — CHANGELOG.md.
-    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej i wybór następnego tematu
+    [!] wybór następnego tematu (propozycja: pierwsza aplikacja z pakietów Debiana, punkt 5)
 
 Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
     [~] #127 dźwięk na IdeaPadzie, #123 sieć i druga karta po Windowsie, #45 pobór mocy z otwartą strefą — poprawki są
-        w 0.25.10 i 0.25.12 BETA; zamyka je wynik testu na sprzęcie (punkt 4)
+        w Głównej (0.25.11 i 0.26.1); zamyka je słowo właściciela po sprawdzeniu na laptopach (punkt 4)
     [ ] #113 płynne przejście z ekranu hasła do pulpitu, #114 okno na start z pendrive'a — wygląd, więc najpierw szkice
         dla właściciela
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — zgłoszenie Kons-OS#310
@@ -52,9 +53,10 @@ Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
              „rysuje procesorem” — w Głównej 0.25.4; 0.25.5–0.25.7 BETA — obciążenie karty, „Czym rysują sesje”,
              Aktualizacje po próbie, wyścigi w dźwięku i szybkiej grafice, znak Firefoksa, pasek — w Głównej 0.25.8;
              0.25.10 BETA — pobór mocy (#45) i wydajność akceleracji GPU — w Głównej 0.25.11; 0.25.12 BETA — plany
-             zasilania i stan kart graficznych (ADR 0096)
+             zasilania i stan kart graficznych (ADR 0096) — w Głównej 0.26.1
     0.26     Fundamenty: Sklep gotowy na nowe aplikacje, sprawniejszy dysk stref, węższe klatki programów z kartą, porządek
-             w dokumentach, start bez wyścigów (prośby właściciela 2026-12-22; ADR 0097, 0098) — 0.26.0 BETA
+             w dokumentach, start bez wyścigów (prośby właściciela 2026-12-22; ADR 0097, 0098) — 0.26.0 BETA, w Głównej
+             0.26.1
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -174,7 +176,8 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 -----------------------------------------------------------------------------------------------------------
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
-przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty.
+przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0 BETA
+do Głównej właściciel potwierdził: „wszystko sprawdzone” (2026-12-22); punkty niżej zostają jako lista do porównań.
 
 0.26.0 BETA Dźwięk po starcie, Sklep, dysk sesji, klatki kart — X230, IdeaPad 110-15ISK i Zephyrus G14:
   [ ] Zephyrus: co najmniej pięć zimnych startów (wyłączyć, odczekać, włączyć), także po Windowsie — za każdym razem dźwięk od
