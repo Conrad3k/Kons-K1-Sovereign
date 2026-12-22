@@ -16,6 +16,7 @@ sterownikiem filmów, który jest biblioteką na glibc strefy.
 1. `warstwa.c`: warstwa aplikacji na obrazie bazowym, overlayfs tylko do odczytu.
 2. tmpfs na `/tmp`, `/run`, `/dev/shm`; dom użytkownika 1000 na dysku sesji (`dysk.c`: `/dev/vdb`, ext4 z dziennikiem) albo,
    gdy sesja zapomina, w pamięci; nowy `machine-id`; pętla zwrotna; węzły karty graficznej i dźwiękowej dla użytkownika.
+   Osobny proces oddaje K1 miejsce po usuniętych plikach (`FITRIM`): 90 s po starcie i co godzinę.
 3. Pamięć (`pamiec.c`): zram wielkości pamięci gościa jako wymiana; główny proces programu chroniony, każdy inny proces
    użytkownika idzie pierwszy — przy braku pamięci kończy się karta przeglądarki, nie przeglądarka.
 4. Przekaźnik, agent, kompozytor, potem program sesji jako użytkownik 1000.

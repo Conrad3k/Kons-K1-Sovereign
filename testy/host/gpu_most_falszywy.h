@@ -6,7 +6,7 @@
 #include "gpu_most.h"
 
 static struct {
-    uint8_t okno[K1_POSR_OKNO];
+    uint8_t okno[K1_POSR_PROSBY_BAJTY]; /* the last stream sent */
     int odp;                           /* what the broker answers (0, K1_POSR_BLAD_*, MOST_PADL) */
     uint32_t prosby, ost_dl, ost_gosc, blobs, bufory, zwolnione, ploty, konce, mapy, odmapy, zamkniete;
     uint64_t ost_blob, ost_gpa;
@@ -20,13 +20,14 @@ static struct {
     struct k1_kf_polecenie filmy_p;
 } f;
 
-static int f_prosby(void *ja, uint32_t g, uint32_t dl, const struct most_czeka *plot)
+static int f_prosby(void *ja, uint32_t g, const uint8_t *strumien, uint32_t dl, const struct most_czeka *plot)
 {
     (void)ja;
     f.prosby++, f.ost_gosc = g, f.ost_dl = dl;
+    memcpy(f.okno, strumien, dl);
     if (plot != NULL && f.odp != MOST_PADL)
         f.ploty++;
-    return f.odp;
+    return f.odp == MOST_PADL ? MOST_PADL : 0; /* a refusal comes later (gpu_kanal.c) */
 }
 static int f_wspolna(void *ja, uint32_t g, uint64_t rozmiar, int *fd)
 {
@@ -106,7 +107,7 @@ static void f_filmy_koniec(void *ja, uint32_t k)
     (void)ja;
     f.filmy_konce++, f.filmy_k = k;
 }
-static const struct most_lacze f_lacze = { NULL, f.okno, f_prosby, f_wspolna, f_blob, f_bufor, f_zwolnij, f_koniec,
+static const struct most_lacze f_lacze = { NULL, f_prosby, f_wspolna, f_blob, f_bufor, f_zwolnij, f_koniec,
                                            f_zamknij, f_mapuj, f_odmapuj, f_obraz, f_obraz_koniec, f_filmy_wspolna,
                                            f_filmy, f_filmy_koniec };
 

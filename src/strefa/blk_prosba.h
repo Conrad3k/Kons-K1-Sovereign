@@ -13,6 +13,8 @@
 #define BLK_SEKTOR 512u
 #define BLK_ZADANIE_MAKS (4u << 20) /* bytes of one request (Linux: max_sectors × 512 ≤ 1280 KiB by default) */
 
+#define BLK_ZWOLNIENIA 16u          /* ranges in one DISCARD (the config's max_discard_seg) */
+
 #define BLK_BLAD (-1)   /* the guest gets an I/O error */
 #define BLK_KONIEC (-2) /* the machine must end (*powod: why) */
 
@@ -24,6 +26,8 @@ struct blk_dysk {
     int (*czytaj)(void *ctx, const struct vq_lancuch *l, uint64_t sektor, uint64_t dl, const char **powod);
     int (*pisz)(void *ctx, const struct vq_lancuch *l, uint64_t sektor, uint64_t dl);
     int (*oproznij)(void *ctx); /* what the guest wrote is kept before it hears "done"; NULL: nothing to do */
+    /* `n` sectors from `sektor` (inside the disk) hold nothing the guest needs: 0 or BLK_BLAD; NULL: not offered */
+    int (*zwolnij)(void *ctx, uint64_t sektor, uint64_t n);
     void *ctx;
 };
 

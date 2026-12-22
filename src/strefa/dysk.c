@@ -20,6 +20,14 @@ int dysk_start(struct dysk *d, uint32_t kawalki, struct dysk_zrodlo z)
     return 0;
 }
 
+static void oznacz(struct dysk *d, uint32_t nr, int pusty)
+{
+    if (pusty)
+        d->puste[nr / 8] |= (uint8_t)(1u << nr % 8);
+    else
+        d->puste[nr / 8] &= (uint8_t)~(1u << nr % 8);
+}
+
 void dysk_koniec(struct dysk *d)
 {
     for (int i = 0; i < DYSK_PAMIEC; i++) {
@@ -34,8 +42,10 @@ static int zapisz(struct dysk *d, struct dysk_miejsce *const *m, int n)
 {
     struct dysk_zapis z[DYSK_PACZKA];
     int wynik = 0;
-    for (int i = 0; i < n; i++)
+    for (int i = 0; i < n; i++) {
         z[i] = (struct dysk_zapis){ m[i]->nr, m[i]->dane, -1 };
+        oznacz(d, m[i]->nr, 0); /* before the answer: a save that "failed" may still be kept */
+    }
     d->z.zapisz(d->z.ctx, z, n);
     for (int i = 0; i < n; i++) {
         if (z[i].wynik != 0) {
@@ -95,10 +105,13 @@ static struct dysk_miejsce *kawalek(struct dysk *d, uint32_t nr, int caly)
         return NULL;
     m->zajete = 0;
     if (!caly) {
-        if (d->z.wczytaj(d->z.ctx, nr, m->dane) != 0) {
+        int r = d->z.wczytaj(d->z.ctx, nr, m->dane);
+        if (r < 0) {
             d->bledy++;
             return NULL;
         }
+        if (r == 1)
+            oznacz(d, nr, 1);
         d->wczytane++;
     }
     m->nr = nr;
@@ -150,6 +163,42 @@ int dysk_pisz(struct dysk *d, uint64_t sektor, const void *src, uint64_t dl)
         zrobione += ile;
     }
     return 0;
+}
+
+/* `n` pieces deleted at the source, known empty from now on: 0, or -1. */
+static int usun(struct dysk *d, const uint32_t *nr, int n)
+{
+    if (n == 0)
+        return 0;
+    if (d->z.usun(d->z.ctx, nr, n) != 0) {
+        d->bledy++;
+        return -1;
+    }
+    for (int i = 0; i < n; i++)
+        oznacz(d, nr[i], 1);
+    d->zwolnione += (unsigned long)n;
+    return 0;
+}
+
+int dysk_zwolnij(struct dysk *d, uint64_t sektor, uint64_t n)
+{
+    const uint64_t na = DYSK_KAWALEK / DYSK_SEKTOR;
+    uint32_t paczka[DYSK_PACZKA], od, za;
+    int ile = 0, wynik = 0;
+    if (sektor > d->sektory || n > d->sektory - sektor)
+        return -1;
+    od = (uint32_t)((sektor + na - 1) / na), za = (uint32_t)((sektor + n) / na);
+    for (int i = 0; i < DYSK_PAMIEC; i++)
+        if (d->m[i].zajete && d->m[i].nr >= od && d->m[i].nr < za)
+            d->m[i].zajete = d->m[i].brudne = 0;
+    for (uint32_t nr = od; nr < za; nr++) {
+        if (d->puste[nr / 8] >> nr % 8 & 1)
+            continue;
+        paczka[ile++] = nr;
+        if (ile == DYSK_PACZKA)
+            wynik |= usun(d, paczka, ile), ile = 0;
+    }
+    return usun(d, paczka, ile) | wynik;
 }
 
 int dysk_oproznij(struct dysk *d)

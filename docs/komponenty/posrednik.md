@@ -138,10 +138,10 @@ i płoty (czekające — od razu „gotowe”). Zasoby należą do strefy i zost
 
 1. Pośrednik → klient: `POSR_UMIE` (czy karta oddziela strefy; numer karty i wersja sterownika — VMM poda je gościowi
    w zbiorze możliwości DRM virtio-gpu). Karta, która nie oddziela — pośrednik kończy się zaraz po nim.
-2. Klient → pośrednik: `POSR_OKNO` + memfd dokładnie `K1_POSR_OKNO` (1 MiB) i dla każdego kontekstu gościa
+2. Klient → pośrednik: `POSR_OKNO` + memfd dokładnie `K1_POSR_OKNO` (4 MiB) i dla każdego kontekstu gościa
    `POSR_WSPOLNA` + memfd pamięci wspólnej mostu (jego blob 0, 4 KiB…1 MiB) — wszystkie z pieczęciami „bez zmniejszania
    i powiększania”.
-3. `POSR_PROSBY` (kontekst gościa, długość strumienia w oknie; opcjonalnie sklejony płot w `b, c, d`) → `POSR_WYNIK` (c = ile zrobiono) i przy sklejonym płocie `POSR_PLOT_GOTOWY` po jego zakończeniu; odpowiedzi w pamięci wspólnej tego kontekstu.
+3. `POSR_PROSBY` (kontekst gościa, długość strumienia i jego miejsce w oknie; opcjonalnie sklejony płot w `b, c, d`) → `POSR_WYNIK` (c = ile zrobiono; następne prośby klient może wysłać przed wynikiem, wyniki idą po kolei) i przy sklejonym płocie `POSR_PLOT_GOTOWY` po jego zakończeniu; odpowiedzi w pamięci wspólnej tego kontekstu.
 4. `POSR_BLOB`, `POSR_BUFOR` (→ `POSR_DMABUF` + dma-buf), `POSR_ZWOLNIJ`, `POSR_PLOT` (→ `POSR_PLOT_GOTOWY`),
    `POSR_GOSC_KONIEC`.
 Komunikat, który nie przejdzie sprawdzenia, jest odrzucany bez odpowiedzi (liczony w logu, najwyżej linia na 100).
@@ -151,7 +151,7 @@ Komunikat, który nie przejdzie sprawdzenia, jest odrzucany bez odpowiedzi (licz
 |---|---|---|
 | `POSR_OKNO` | klient → posrednik | wszystko 0; + memfd okna |
 | `POSR_WSPOLNA` | klient → posrednik | obiekt = kontekst gościa 1…16, a = rozmiar 4096…1 MiB (wielokrotność 4096); + memfd pamięci wspólnej |
-| `POSR_PROSBY` | klient → posrednik | obiekt = kontekst gościa, a = długość strumienia 16 B…1 MiB (wielokrotność 4), b = 0 (bez płotu, c…e = 0) albo 1 + oś płotu (1…65) z c, d = numer płotu i e = 0 (sklejony płot — rejestrowany zaraz po `POSR_WYNIK`) |
+| `POSR_PROSBY` | klient → posrednik | obiekt = kontekst gościa, a = długość strumienia 16 B…1 MiB (wielokrotność 4), b = 0 (bez płotu, c = d = 0) albo 1 + oś płotu (1…65) z c, d = numer płotu (sklejony płot — rejestrowany zaraz po `POSR_WYNIK`), e = początek strumienia w oknie (wielokrotność 8, e + a ≤ 4 MiB) |
 | `POSR_BLOB` | klient → posrednik | obiekt = zasób 1…16383, a = blob ≥ 1 (numer kontekstu gościa d), b, c = rozmiar 1 B…512 MiB, d = kontekst gościa |
 | `POSR_BUFOR` | klient → posrednik | obiekt = zasób |
 | `POSR_ZWOLNIJ` | klient → posrednik | obiekt = zasób |

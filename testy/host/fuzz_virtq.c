@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include <linux/virtio_mmio.h>
+#include <linux/virtio_ring.h>
 
 #include "mmio.h"
 #include "virtq.h"
@@ -16,7 +17,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 #define PAMIEC 0x8000u
 
-static uint8_t pam[PAMIEC];
+static uint8_t pam[PAMIEC], cien[MMIO_ROZMIAR] __attribute__((aligned(4096)));
 static const struct gosc_pamiec m = { pam, PAMIEC, 0 };
 
 static void sprawdz(const struct virtq *q, const struct vq_lancuch *l)
@@ -52,7 +53,8 @@ static int powiadom(struct mmio_urz *u, int k, const char **powod)
     return 0;
 }
 
-static const struct mmio_ops ops = { .id = 4, .n_kolejek = 2, .powiadom = powiadom };
+static const struct mmio_ops ops = { .id = 4, .cechy = 1ull << VIRTIO_RING_F_INDIRECT_DESC, .n_kolejek = 2,
+                                     .powiadom = powiadom };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
@@ -63,7 +65,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     size_t pol = size / 2 < PAMIEC ? size / 2 : PAMIEC;
     memset(pam, 0, sizeof pam);
     memcpy(pam, data, pol);
-    mmio_start(&u, &ops, NULL, &m, NULL);
+    mmio_start(&u, &ops, NULL, &m, NULL, cien);
     for (i = pol; i + 5 <= size; i += 5) {
         uint32_t v;
         uint64_t od = (uint64_t)data[i] * 4;

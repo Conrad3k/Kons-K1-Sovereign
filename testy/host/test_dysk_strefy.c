@@ -2,7 +2,7 @@
  * in memory that plays skarbiec (with pieces it never saw: the empty disk) — random reads and writes against a model,
  * more pieces than the cache holds, FLUSH saves everything (and only then), a whole piece written is not read first,
  * the edges of the disk and past them, a source that fails (an error, never wrong data; the dirty piece stays), the
- * order of saving. */
+ * order of saving; what the guest freed (0.27.0, ADR 0099): whole pieces only, deleted once, nothing of them saved. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,6 +45,72 @@ static void zapisz(void *ctx, struct dysk_zapis *z, int n)
     }
 }
 
+/* the empty disk under the pieces, 0x11; which pieces skarbiec keeps */
+static uint8_t jest[KAWALKI];
+static int zle_usun;
+static unsigned usuniec, paczek_usun;
+
+static int wczytaj_pamietane(void *ctx, uint32_t nr, uint8_t *buf)
+{
+    if (jest[nr])
+        return wczytaj(ctx, nr, buf);
+    memset(buf, 0x11, DYSK_KAWALEK);
+    return 1;
+}
+
+static void zapisz_pamietane(void *ctx, struct dysk_zapis *z, int n)
+{
+    zapisz(ctx, z, n);
+    for (int i = 0; i < n; i++)
+        if (z[i].wynik == 0)
+            jest[z[i].nr] = 1;
+}
+
+static int usun(void *ctx, const uint32_t *nr, int n)
+{
+    (void)ctx;
+    EXPECT(n >= 1 && n <= DYSK_PACZKA);
+    paczek_usun++;
+    if (zle_usun)
+        return -1;
+    for (int i = 0; i < n; i++)
+        usuniec++, jest[nr[i]] = 0;
+    return 0;
+}
+
+static void t_zwalnianie(uint8_t *buf, uint8_t *wyn)
+{
+    static struct dysk d;
+    const uint64_t na = DYSK_KAWALEK / DYSK_SEKTOR;
+    struct dysk_zrodlo z = { NULL, wczytaj_pamietane, zapisz_pamietane, usun };
+    memset(jest, 0, sizeof jest);
+    EXPECT(dysk_start(&d, KAWALKI, z) == 0);
+    for (uint64_t i = 0; i < 40; i++)
+        EXPECT(dysk_pisz(&d, (100 + i) * na, buf, DYSK_KAWALEK) == 0);
+    EXPECT(dysk_oproznij(&d) == 0 && jest[100] && jest[139]);
+    /* pieces 101..138 whole; 100 and 139 only partly: they stay. Two of them dirty again: not saved any more */
+    EXPECT(dysk_pisz(&d, 110 * na, buf, DYSK_SEKTOR) == 0 && dysk_pisz(&d, 111 * na, buf, DYSK_SEKTOR) == 0);
+    EXPECT(dysk_zwolnij(&d, 100 * na + 1, 40 * na - 2) == 0 && usuniec == 38 && paczek_usun == 3 && d.zwolnione == 38);
+    EXPECT(jest[100] && !jest[101] && !jest[138] && jest[139] && dysk_brudne(&d) == 0);
+    EXPECT(dysk_czytaj(&d, 100 * na, wyn, DYSK_KAWALEK) == 0 && memcmp(wyn, buf, DYSK_KAWALEK) == 0);
+    EXPECT(dysk_czytaj(&d, 110 * na, wyn, DYSK_KAWALEK) == 0 && wyn[0] == 0x11 && wyn[DYSK_KAWALEK - 1] == 0x11);
+    /* again: known to be empty, nothing asked; a piece only read from the empty disk — neither */
+    EXPECT(dysk_zwolnij(&d, 100 * na + 1, 40 * na - 2) == 0 && usuniec == 38);
+    EXPECT(dysk_czytaj(&d, 700 * na, wyn, DYSK_SEKTOR) == 0 && dysk_zwolnij(&d, 700 * na, na) == 0 && usuniec == 38);
+    /* written after it was freed: kept again, and freed again */
+    EXPECT(dysk_pisz(&d, 120 * na, buf, DYSK_KAWALEK) == 0 && dysk_oproznij(&d) == 0 && jest[120]);
+    EXPECT(dysk_zwolnij(&d, 120 * na, na) == 0 && usuniec == 39 && !jest[120]);
+    /* nothing whole inside, nothing at all, past the end, and a source that fails (tried again the next time) */
+    EXPECT(dysk_zwolnij(&d, 100 * na + 1, na) == 0 && dysk_zwolnij(&d, 5, 0) == 0 && usuniec == 39);
+    EXPECT(dysk_zwolnij(&d, d.sektory, 0) == 0 && dysk_zwolnij(&d, d.sektory - na, na + 1) == -1);
+    EXPECT(dysk_zwolnij(&d, UINT64_MAX, 2) == -1 && dysk_zwolnij(&d, 1, UINT64_MAX) == -1 && usuniec == 39);
+    zle_usun = 1;
+    EXPECT(dysk_zwolnij(&d, 139 * na, na) == -1 && d.bledy == 1);
+    zle_usun = 0;
+    EXPECT(dysk_zwolnij(&d, 139 * na, na) == 0 && usuniec == 40 && !jest[139]);
+    dysk_koniec(&d);
+}
+
 static uint64_t los = 88172645463325252ull;
 static uint64_t losowa(void)
 {
@@ -60,7 +126,7 @@ int main(void)
     static uint8_t buf[1u << 20], wyn[1u << 20];
     memset(buf, 0x5a, sizeof buf);
     const size_t bajty = (size_t)KAWALKI * DYSK_KAWALEK;
-    struct dysk_zrodlo z = { NULL, wczytaj, zapisz };
+    struct dysk_zrodlo z = { NULL, wczytaj, zapisz, usun };
     int zle = 0;
     zrodlo = malloc(bajty);
     wzorzec = malloc(bajty);
@@ -156,6 +222,7 @@ int main(void)
     EXPECT(paczek == 4 && n_zapisow == DYSK_PACZKA && ostatni_zapis[0] == 100 && ostatni_zapis[DYSK_PACZKA - 1] == 115);
     EXPECT(dysk_pisz(&d, 600ull * DYSK_KAWALEK / DYSK_SEKTOR, buf, DYSK_KAWALEK) == 0 && paczek == 5);
     dysk_koniec(&d);
+    t_zwalnianie(buf, wyn);
     free(zrodlo);
     free(wzorzec);
     return K1_TEST_KONIEC("test_dysk_strefy");

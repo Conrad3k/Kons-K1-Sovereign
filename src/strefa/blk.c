@@ -9,18 +9,21 @@
  * guest's own cache. A file that cannot (the test zone's image in the core) is read as before.
  *
  * 0.26.0 (ADR 0097 pkt 6): the disk answers in fractions of a millisecond to tens of them (a USB stick), so
- * K1_STREFA_WATKI_OBRAZU threads read — the notification only wakes one. A thread takes one chain under mz.zamek, reads without it and gives
- * the chain back under it: the window, the input and the sound never wait for the disk, and the guest's reads go to it
- * several at a time. A thread that sees more chains waiting wakes the next one. */
+ * K1_STREFA_WATKI_OBRAZU threads read — the notification only wakes one (ADR 0099: KVM signals `budzik` itself). A thread
+ * takes one chain under mz.zamek, reads without it and gives the chain back under it: the window, the input and the sound
+ * never wait for the disk, and the guest's reads go to it several at a time. A thread that sees more chains waiting wakes
+ * the next one. */
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
 #include <stddef.h>
 #include <string.h>
+#include <sys/eventfd.h>
 #include <unistd.h>
 
 #include <linux/virtio_blk.h>
 #include <linux/virtio_ids.h>
+#include <linux/virtio_ring.h>
 
 #include "blk_prosba.h"
 #include "k1_log.h"
@@ -52,18 +55,25 @@ struct czytelnik {
 };
 static uint8_t bufory[WATKI][CZESC + 2 * BLOK] __attribute__((aligned(BLOK)));
 
-/* The threads sleep on `sygnal` until `prosby` says that chains may be waiting. */
-static pthread_mutex_t blokada = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t sygnal = PTHREAD_COND_INITIALIZER;
-static int prosby;
+/* One idle thread at a time waits for `budzik` (chains may be waiting), the others for their turn to wait: one signal
+ * wakes one thread. */
+static pthread_mutex_t kolej = PTHREAD_MUTEX_INITIALIZER;
+static int budzik = -1;
 
 static void obudz_czytelnika(void)
 {
-    pthread_mutex_lock(&blokada);
-    if (prosby < WATKI)
-        prosby++;
-    pthread_cond_signal(&sygnal);
-    pthread_mutex_unlock(&blokada);
+    uint64_t jeden = 1;
+    if (write(budzik, &jeden, sizeof jeden) < 0)
+        mz.nieznane++;
+}
+
+static void czekaj_na_prosbe(void)
+{
+    uint64_t v;
+    pthread_mutex_lock(&kolej);
+    while (read(budzik, &v, sizeof v) < 0 && errno == EINTR)
+        ;
+    pthread_mutex_unlock(&kolej);
 }
 
 /* `dl` bytes from sector `sektor` into the chain, through the thread's buffer (O_DIRECT: rounded out to whole blocks). */
@@ -142,11 +152,7 @@ static void *watek(void *arg)
     while (!mz.koniec) {
         const char *powod = NULL;
         int w;
-        pthread_mutex_lock(&blokada);
-        while (prosby == 0)
-            pthread_cond_wait(&sygnal, &blokada);
-        prosby--;
-        pthread_mutex_unlock(&blokada);
+        czekaj_na_prosbe();
         while (!mz.koniec && (w = obsluz(c, &powod)) != 0)
             if (w < 0) {
                 koniec(powod);
@@ -160,6 +166,11 @@ static void *watek(void *arg)
 int blk_start(void)
 {
     static struct czytelnik c[WATKI];
+    budzik = eventfd(0, EFD_CLOEXEC);
+    if (budzik < 0) {
+        k1_log(TAG, "wątki obrazu: eventfd: %s", strerror(errno));
+        return -1;
+    }
     for (int i = 0; i < 2 - warstwa_skarb(); i++) { /* 0.14.0 step 1b: a layer from skarbiec is not a file */
         struct dysk_ro *d = &dyski[i];
         int fl = *d->sektory ? fcntl(d->fd, F_GETFL) : -1;
@@ -206,6 +217,12 @@ static int powiadom(struct mmio_urz *u, int k, const char **powod)
     return 0;
 }
 
+static int budzik_urzadzenia(const struct mmio_urz *u, int k)
+{
+    (void)k;
+    return dysk(u) == NULL ? warstwa_skarb_budzik() : budzik;
+}
+
 static void reset(struct mmio_urz *u)
 {
     resety[u - mz.urz]++;
@@ -216,9 +233,10 @@ static void reset(struct mmio_urz *u)
 #define URZADZENIE                                                                                                     \
     {                                                                                                                  \
         .id = VIRTIO_ID_BLOCK,                                                                                         \
-        .cechy = (1ull << VIRTIO_BLK_F_RO) | (1ull << VIRTIO_BLK_F_SEG_MAX) | (1ull << VIRTIO_BLK_F_BLK_SIZE),         \
+        .cechy = (1ull << VIRTIO_BLK_F_RO) | (1ull << VIRTIO_BLK_F_SEG_MAX) | (1ull << VIRTIO_BLK_F_BLK_SIZE) |        \
+                 (1ull << VIRTIO_RING_F_INDIRECT_DESC), /* a request takes one place of the queue, not up to 128 */    \
         .n_kolejek = 1, .rozmiar_konfig = sizeof(struct virtio_blk_config), .konfig_czytaj = konfig,                   \
-        .powiadom = powiadom, .reset = reset,                                                                          \
+        .powiadom = powiadom, .budzik = budzik_urzadzenia, .reset = reset,                                             \
     }
 const struct mmio_ops blk_ops = URZADZENIE;
 const struct mmio_ops warstwa_ops = URZADZENIE;

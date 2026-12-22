@@ -70,11 +70,19 @@ stróż: …`). Tylko patrzy.
   `_OBRAZ` — zły obraz ze Sklepu. Pulpit pokazuje okienko „<tytuł> zamknęła się”.
 
 ### Powiadomienia, przerwania i wątki
+Zasada (ADR 0099): w zwykłej pracy żaden odczyt i żadne powiadomienie nie wychodzi z maszyny do VMM-a.
+- **Cień rejestrów** (`mmio.c`): strona rejestrów każdego urządzenia to pamięć tylko do odczytu dla gościa
+  (`KVM_MEM_READONLY`, `kvm.c`). Odczyt idzie z pamięci; zapis zawsze trafia do VMM-a, który sprawdza go pole po polu
+  i odświeża cień (`mmio_odswiez`). Stan przerwania mówi „kolejka” przez cały czas pracy sterownika — zajrzeć do pustej
+  kolejki wolno zawsze.
 - **Powiadomienie kolejki** (gość → VMM, `powiadomienia.c`): KVM sam sygnalizuje eventfd kolejki (`KVM_IOEVENTFD`),
-  procesor wraca od razu do gościa, a wątek powiadomień oddaje je urządzeniu pod zamkiem maszyny (`mz.zamek`).
-- **Przerwanie** (VMM → gość, `mmio_uzyte`): irqfd urządzenia, i tylko gdy sterownik gościa go chce — ten, który właśnie
-  opróżnia kolejkę, mówi `VRING_AVAIL_F_NO_INTERRUPT` i sam zobaczy następny wpis. Na końcu maszyny log: `przerwania
-  urządzeń: N wysłane, M zbędne (gość ich nie chciał)`.
+  procesor wraca od razu do gościa. Dysk, obrazy i karta mają własny wątek i KVM budzi go wprost (`mmio_ops.budzik`);
+  resztę wątek powiadomień oddaje urządzeniu pod zamkiem maszyny (`mz.zamek`). Potwierdzenie przerwania połyka KVM.
+- **Przerwanie** (VMM → gość, `mmio_uzyte`): irqfd urządzenia, i tylko gdy sterownik gościa go chce. Obie strony piszą,
+  przy którym wpisie chcą być obudzone (`VIRTIO_RING_F_EVENT_IDX`); sterownik bez tej cechy — flagą
+  `VRING_AVAIL_F_NO_INTERRUPT`. Na końcu maszyny log: `przerwania urządzeń: N wysłane, M zbędne (gość ich nie chciał)`.
+- **Pierwszeństwo procesora**: wątki urządzeń VMM-a mają nice −4, procesory gościa same schodzą do 0 (`kvm.c`) — strona
+  licząca w tle nie opóźnia dźwięku ani obrazu swojej strefy.
 - **Praca, która czeka, nie trzyma zamka.** Pod zamkiem łańcuch tylko się bierze i oddaje. Osobne wątki mają: obrazy
   strefy, dysk sesji, warstwa ze skarbca, most szybkiej grafiki — dlatego wolny nośnik albo karta nie zatrzymuje okna,
   wejścia ani dźwięku.
@@ -84,7 +92,7 @@ stróż: …`). Tylko patrzy.
 |---|---|---|---|
 | obraz, warstwa (blk, tylko odczyt) | `blk.c` | obraz bazowy i warstwa aplikacji: `BLK_SIZE` 4 KiB, cztery wątki, jeden odczyt na prośbę gościa (w częściach do 1 MiB), z pominięciem pamięci podręcznej K1 (`O_DIRECT`) — blok jest w pamięci raz, u gościa | zapis, odczyt > 4 MiB, prośba bez nagłówka |
 | warstwa ze Sklepu (blk) | `warstwa_skarb.c`, `drzewo.c` | to samo urządzenie, ale kawałki ze skarbca, każdy blok sprawdzony drzewem skrótów | jak obraz; blok niezgodny z drzewem (`KONIEC_OBRAZ`) |
-| dysk strefy (blk) | `dane.c`, `dysk.c` | dysk sesji, która pamięta: 2 GiB, odczyt, zapis, `FLUSH`; sesja, która zapomina, ma 0 sektorów | prośba bez nagłówka, > 4 MiB |
+| dysk strefy (blk) | `dane.c`, `dysk.c` | dysk sesji, która pamięta: 2 GiB, odczyt, zapis, `FLUSH`, `DISCARD` (całe kawałki, których gość nie potrzebuje, znikają ze skarbca); sesja, która zapomina, ma 0 sektorów | prośba bez nagłówka, > 4 MiB |
 | konsola | `konsola.c` | wiersze gościa do logu (strefa próbna) albo licznik | — |
 | losowość | `rng.c` | `getrandom` do 4 KiB na prośbę | — |
 | klawiatura, wskaźnik | `wejscie.c` | klawisze, położenie bezwzględne, kółko (`*_HI_RES` — z touchpada bez pełnych ząbków) | — |
@@ -94,8 +102,8 @@ stróż: …`). Tylko patrzy.
 | dźwięk (snd) | `dzwiek.c`, `dzwiek_prosby.c`, `dzwiek_mikrofon.c` | strumień wyjścia 48 kHz stereo (S16, S32 albo FLOAT) do pierścienia usługi dźwięku; drugi strumień — mikrofon, tylko z przełącznikiem sesji | prośba bez miejsca na odpowiedź |
 
 Wspólne (`virtq.c`, `mmio.c`, czyste — `test_virtio`, `fuzz_virtq`): deskryptor poza pamięcią, pętla deskryptorów,
-deskryptor pośredni, do odczytu po do zapisu, skok indeksu, kolejka niewyrównana, rejestr czytany nie po 4 bajty — koniec
-maszyny. Trzy dyski strefy sprawdza jeden kod: `blk_prosba.c` (nagłówek czytany raz, zakres, stan w ostatnim bajcie —
+tablica pośrednia zagnieżdżona, niepełna albo od urządzenia, które jej nie oferuje, do odczytu po do zapisu, skok indeksu,
+kolejka niewyrównana, rejestr pisany nie po 4 bajty — koniec maszyny. Trzy dyski strefy sprawdza jeden kod: `blk_prosba.c` (nagłówek czytany raz, zakres, stan w ostatnim bajcie —
 `test_blk`); urządzenie dokłada tylko, skąd bierze i gdzie daje bajty.
 
 Szczegóły dźwięku: transfer wraca do gościa dopiero, gdy jego ostatnia ramka została zagrana (postęp co 1024 ramki,
@@ -162,14 +170,17 @@ na ekranie). Każdy inny wiersz od gościa — tylko licznik.
 ## Szybka grafika i filmy kartą — strona VMM-a
 Cała droga, wybór karty i awarie: [`szybka-grafika.md`](szybka-grafika.md). Tu — co robi VMM.
 - **Start** (`gpu_lacze.c`): sesja z przełącznikiem dostaje na fd 10 kanał do swojego pośrednika (`posrednik.md`). Po jego
-  pierwszym słowie (`POSR_UMIE`, na Radeonie jeszcze `POSR_AMD`) VMM daje mu okno strumienia (memfd 1 MiB z pieczęciami)
+  pierwszym słowie (`POSR_UMIE`, na Radeonie jeszcze `POSR_AMD`) VMM daje mu okno strumieni (memfd 4 MiB z pieczęciami)
   i dopiero wtedy pokazuje gościowi kartę 3D: cechy `VIRGL`, `RESOURCE_BLOB`, `CONTEXT_INIT`, zbiór możliwości `DRM`,
   kolejkę 512 miejsc i obszar 5 GiB na bufory karty (od 32 GiB adresów gościa albo nad jego pamięcią). Pośrednik mówi
   „nie” albo milczy 10 s — strefa rysuje procesorem.
 - **Polecenia** (`gpu_most.c`, czyste — `test_gpu_most`, `fuzz_gpu_most`): najwyżej 16 kontekstów gościa, zasoby tylko
   z pamięci karty (≤ 512 MiB), mapowanie wyłącznie w obszarze, nigdy wykonywalne i nigdy na innym (`gpu_mapy.c` — jedno
-  miejsce pamięci KVM, ADR 0088); `SUBMIT_3D` ≤ 1 MiB idzie oknem do pośrednika, a z płotem odpowiada dopiero, gdy karta
-  skończy. `SET_SCANOUT_BLOB`: bufor karty jako obraz okna.
+  miejsce pamięci KVM, ADR 0088); `SUBMIT_3D` ≤ 1 MiB idzie potokiem do pośrednika; odpowiedź po jego wyniku,
+  a z płotem dopiero, gdy karta skończy. `SET_SCANOUT_BLOB`: bufor karty jako obraz okna.
+- **Potok próśb** (`gpu_potok.c` — czysty, `test_gpu_potok`; `gpu_kanal.c`): następny strumień idzie bez czekania na wynik
+  poprzedniego — do 64 naraz, każdy ma swoje miejsce w oknie do czasu wyniku. Polecenia, które potrzebują skutku
+  wcześniejszych (koniec kontekstu, mapowanie, obraz), czekają na pusty potok.
 - **Wątek mostu**: 3D idzie bez zamka maszyny; pełne gniazdo do pośrednika to czekanie (do 10 s, czytając odpowiedzi),
   nie koniec.
 - **Koniec pośrednika** (awaria, zawieszenie karty): polecenia dostają błąd, płoty „gotowe”, mapowania zostają — program

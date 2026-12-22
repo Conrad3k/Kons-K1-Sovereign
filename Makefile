@@ -562,6 +562,9 @@ $(OBJ)/test_va_strefy: testy/host/test_va_strefy.c testy/host/va_k1_falszywe.c t
 		src/strefa/gosc/va/sterownik.h src/wspolne/k1_filmy.c src/wspolne/k1_filmy.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc/va -o $@ testy/host/test_va_strefy.c testy/host/va_k1_falszywe.c \
 	    $(filter-out src/strefa/gosc/va/lacze.c,$(VA_STREFY)) src/wspolne/k1_filmy.c -lpthread
+# 0.27.0 (ADR 0099): the streams on their way to the graphics broker
+$(OBJ)/test_gpu_potok: testy/host/test_gpu_potok.c src/strefa/gpu_potok.c src/strefa/gpu_potok.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/test_gpu_potok.c src/strefa/gpu_potok.c
 # 0.10.9 step 6: the bridge of fast graphics in the VMM (fuzzing: fuzz_gpu_most)
 # 0.13.2 step 3: with the film context (gpu_filmy.c; k1_kf_sprawdz from k1_filmy.c)
 $(OBJ)/test_gpu_most: testy/host/test_gpu_most.c testy/host/gpu_most_falszywy.h src/strefa/gpu_most.c src/strefa/gpu_most.h \
@@ -760,7 +763,7 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # took most of test-m1's time); `-O` keeps the output of each one together. The slow ones come first, so they start
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
-TESTY_HOST := test_szyfr test_nakladanie test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
+TESTY_HOST := test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
 	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \

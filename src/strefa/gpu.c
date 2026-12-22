@@ -389,6 +389,12 @@ static void reset(struct mmio_urz *u)
     gpu_lacze_reset(u);
 }
 
+static int budzik(const struct mmio_urz *u, int k)
+{
+    (void)u;
+    return k == 0 ? gpu_lacze_budzik() : -1; /* fast graphics: the control queue is the bridge's thread's */
+}
+
 const struct mmio_ops gpu_ops = {
     .id = VIRTIO_ID_GPU,
     .n_kolejek = 2, /* control, cursor */
@@ -396,6 +402,7 @@ const struct mmio_ops gpu_ops = {
     .cechy = 1ull << VIRTIO_GPU_F_EDID, /* 0.11.0 step 1 */
     .rozmiar_konfig = sizeof(struct virtio_gpu_config),
     .konfig_czytaj = konfig,
+    .budzik = budzik,
     .konfig_pisz = konfig_pisz,
     .powiadom = powiadom,
     .reset = reset,
