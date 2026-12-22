@@ -98,11 +98,9 @@ static void rysuj_dyski(struct k1_obraz *o, const struct k1_motyw *m)
     char buf[200];
     const char *t;
     int32_t y, h;
-    int i;
-    if (n_dyskow == 0)
-        k1_tekst(o, K1_CZ_TEKST, LEWO, DYSKI_Y + 20, T("Nie znaleziono dysku wewnętrznego."), k1_kolor(m->tekst, 255), 0);
+    int i, r;
     for (i = 0; i < n_dyskow; i++) {
-        y = dysk_y(i);
+        y = dysk_y(i) - DYSKI_Y; /* in the part that scrolls */
         h = dysk_h(i);
         if (i == wybrany)
             k1_zaokraglony(o, LEWO, (float)y, (float)(apl.szer - 2 * LEWO), (float)h, 10, k1_kolor(m->zaznaczenie, 255));
@@ -119,15 +117,35 @@ static void rysuj_dyski(struct k1_obraz *o, const struct k1_motyw *m)
         if ((t = druga_linia(i, buf, sizeof buf)) != NULL)
             k1_tekst(o, K1_CZ_MALA, LEWO + 56, y + 45, t, k1_kolor(m->tekst2, 255), apl.szer - 2 * LEWO - 72);
         mapa_rysuj(o, m, i, y);
+        r = ocena_dysku(i, buf, sizeof buf);
+        if (buf[0]) /* 0.28.0 (ADR 0102): what K1 can do here */
+            k1_tekst(o, K1_CZ_MALA_MOCNA, LEWO + 56, y + h - 16, buf,
+                     k1_kolor(r == OCENA_OBOK || r == OCENA_PARTYCJA ? m->tekst : m->akcent_tekst, 255), apl.szer - 2 * LEWO - 72);
     }
+}
+
+/* No disk to install on (0.28.0: and why, when a controller in RAID mode may hide it). */
+static void rysuj_brak_dysku(struct k1_obraz *o, const struct k1_motyw *m)
+{
+    static const char *const raid_t[] = {
+        TS("Kontroler dysków działa w trybie RAID (Intel RST albo VMD) i ukrywa dysk przed K1."),
+        TS("W ustawieniach komputera (BIOS) przełącz go na AHCI i uruchom K1 jeszcze raz."),
+        TS("Jest tam Windows? Najpierw przygotuj go do zmiany, bo może się nie uruchomić."),
+    };
+    k1_tekst(o, K1_CZ_TEKST, LEWO, DYSKI_Y + 20, T("Nie znaleziono dysku wewnętrznego."), k1_kolor(m->tekst, 255), 0);
+    for (int i = 0; raid && i < 3; i++)
+        k1_tekst(o, K1_CZ_MALA, LEWO, DYSKI_Y + 50 + i * 20, k1_t(raid_t[i]), k1_kolor(i == 2 ? m->akcent_tekst : m->tekst2, 255),
+                 apl.szer - 2 * LEWO);
 }
 
 /* 0.10.5 step 1 (D3, sketch 4): the update of K1 on a disk is in Ustawienia → Aktualizacje — a card with the link. */
 static void karta(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int32_t y = karta_y();
-    if (y < 0)
+    if (y == KARTY_NIE_MA)
         return;
+    if (zrodlo == 1)
+        y -= DYSKI_Y; /* under the disks, in the part that scrolls */
     k1_zaokraglony(o, LEWO, (float)y, (float)(apl.szer - 2 * LEWO), KARTA_H, 10, k1_kolor(m->pole, 255));
     k1_ikona(o, K1_IK_AKTUALIZACJE, LEWO + 16, (float)y + 16, 20, k1_kolor(m->akcent_tekst, 255));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, LEWO + 48, y + 31, T("Aktualizacja jest teraz w Ustawieniach."), k1_kolor(m->tekst, 255), 0);
@@ -140,11 +158,17 @@ static void karta(struct k1_obraz *o, const struct k1_motyw *m)
 static void rysuj_liste(struct k1_obraz *o, const struct k1_motyw *m)
 {
     rysuj_naglowek_listy(o, m);
-    if (zrodlo != 1)
+    if (zrodlo != 1) {
         rysuj_bez_zrodla(o, m);
-    else
-        rysuj_dyski(o, m);
-    karta(o, m);
+        karta(o, m);
+    } else if (n_dyskow == 0) {
+        rysuj_brak_dysku(o, m);
+    } else {
+        struct k1_obraz l = k1_przewijane_poczatek(o, lista());
+        rysuj_dyski(&l, m);
+        karta(&l, m);
+        k1_przewijane_koniec(o, m, lista());
+    }
     /* Also without a system to copy — K1 started from the disk it was installed on is where Secure Boot is turned
      * on, and that K1 lists no disk to install to */
     if (sb >= 0)

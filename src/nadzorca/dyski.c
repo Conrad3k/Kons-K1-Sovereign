@@ -124,8 +124,9 @@ int k1_dyski_skanuj(const char *sys, struct k1_dyski *w)
         if (!efi && !dane)
             continue;
         if (efi && k1_dysk_na_usb(sys, de->d_name)) {
-            if (zrodel++ == 0)
-                snprintf(w->zrodlo, sizeof w->zrodlo, "%.31s", de->d_name);
+            if (zrodel < K1_ZRODLA_MAKS)
+                snprintf(w->zrodla[zrodel], sizeof w->zrodla[0], "%.31s", de->d_name);
+            zrodel++;
             continue;
         }
         if (rodzic(sys, de->d_name, dysk, sizeof dysk) != 0)
@@ -136,8 +137,8 @@ int k1_dyski_skanuj(const char *sys, struct k1_dyski *w)
     }
     closedir(d);
     w->zrodel = zrodel;
-    if (zrodel != 1)
-        w->zrodlo[0] = '\0'; /* two K1 sticks: we would not know which one to copy */
+    if (zrodel == 1) /* two K1 sticks: which one to copy says inst_skanuj (inst_dyski.c) */
+        memcpy(w->zrodlo, w->zrodla[0], sizeof w->zrodlo);
     qsort(w->d, (size_t)w->n, sizeof w->d[0], porownaj);
     return 0;
 }

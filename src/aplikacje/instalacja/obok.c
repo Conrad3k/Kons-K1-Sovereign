@@ -40,8 +40,8 @@ static int mapa_czysta(int i)
     return d->mapa == K1_MAPA_GPT && d->mapa_flagi == 0 && d->n_czesci > 0 && d->n_czesci == d->n_oczekiwane;
 }
 
-/* K1's place on disk i: its K1-EFI and K1-DANE with only free space between, the free space next to them too — its
- * segments a..b (as k1_okno_miejsce_k1). 0 or -1. */
+/* K1's place on disk i: its K1-EFI and K1-DANE with only free space between (or a lone one of them, what is left of a
+ * K1 — 0.28.0), the free space next to them too — its segments a..b (as k1_okno_miejsce_k1). 0 or -1. */
 static int miejsce_k1(int i, int *a, int *b)
 {
     const struct dysk *d = &dyski[i];
@@ -54,8 +54,10 @@ static int miejsce_k1(int i, int *a, int *b)
             else
                 dane = j;
         }
-    if (n != 2 || efi < 0 || dane < 0)
+    if (n == 0 || n != (efi >= 0) + (dane >= 0))
         return -1;
+    if (n == 1)
+        efi = dane = efi < 0 ? dane : efi;
     *a = efi < dane ? efi : dane;
     *b = efi < dane ? dane : efi;
     for (j = *a + 1; j < *b; j++)
@@ -92,6 +94,14 @@ int miejsce_dysku(int i, int32_t *od, int32_t *mib)
     *od = d->czesci[a].od;
     *mib = d->czesci[b].od + d->czesci[b].mib - d->czesci[a].od;
     return MIEJSCE_K1;
+}
+
+int resztka_k1(int i)
+{
+    int n = 0;
+    for (int j = 0; j < dyski[i].n_czesci; j++)
+        n += k1_czesc(&dyski[i].czesci[j]);
+    return n == 1;
 }
 
 /* As k1_okno_partycja (nadzorca and the writing program check it again on the map they hold): partition j of disk i
@@ -178,8 +188,13 @@ int opcje(int i, struct opcja *o)
                      s, dyski[i].czesci[p].rodzaj == K1_CZ_WINDOWS ? "NTFS" : T("FAT lub exFAT"));
         }
     } else if (r == MIEJSCE_K1) {
-        opcja_dodaj(&o[n], CEL_W_MIEJSCU_K1, T("Od nowa w miejscu K1"), 1, -1);
-        snprintf(o[n++].opis, sizeof o[0].opis, T("K1 zajmie znowu swoje miejsce (%s). Windows i inne partycje zostają."), s);
+        opcja_dodaj(&o[n], CEL_W_MIEJSCU_K1, T("Od nowa w miejscu K1"), mib >= (int32_t)K1_OKNO_MIN_MIB, -1);
+        if (o[n].dostepna)
+            snprintf(o[n].opis, sizeof o[n].opis, T("K1 zajmie znowu swoje miejsce (%s). Windows i inne partycje zostają."), s);
+        else /* 0.28.0: what is left of a K1, without enough room next to it */
+            snprintf(o[n].opis, sizeof o[n].opis, T("Za mało miejsca (%s, potrzeba 16 GB). Usuń najpierw resztkę K1:\n"
+                                                  "potem K1 poszuka innego wolnego miejsca."), s);
+        n++;
         opcja_dodaj(&o[n], CEL_USUN, T("Usuń K1 z tego dysku"), 1, -1);
         snprintf(o[n++].opis, sizeof o[0].opis, "%s", T("Miejsce K1 wróci jako wolne. Twoje pliki w K1 znikną."));
     }

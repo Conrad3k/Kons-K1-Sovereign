@@ -69,8 +69,10 @@ int k1_okno_miejsce_k1(const struct k1_mapa_dysk *d, int z_wolnym, int *a, int *
             dane = i;
         }
     }
-    if (efi < 0 || dane < 0)
+    if (efi < 0 && dane < 0)
         return -1;
+    if (efi < 0 || dane < 0) /* a lone one: both ends are it */
+        efi = dane = efi < 0 ? dane : efi;
     od = efi < dane ? efi : dane;
     do_ = efi < dane ? dane : efi;
     for (i = od + 1; i < do_; i++)

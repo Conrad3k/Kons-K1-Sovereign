@@ -182,6 +182,22 @@ static void obok(const char *kat)
     }
     fd = otworz(kat, "obok.img", &sektory);
     EXPECT(k1_gpt_tablica_czytaj(&we, 512, sektory, &t2) == 0 && k1_gpt_wpisy_k1(&t2, usun) == 0);
+    { /* 0.28.0: K1-DANE deleted in Windows — the lone K1-EFI with the free space after it is still K1's place */
+        uint32_t dane[2] = { 0, usun[1] }, jest[2];
+        struct k1_mapa_dysk r;
+        struct k1_okno or;
+        int z;
+        EXPECT(k1_gpt_zmien(&t2, dane, NULL, losowe) == 0 && zapisz(fd, &o, &t2) == 0);
+        r = mapa(&fd, sektory);
+        EXPECT(r.n == d.n && r.c[3].rodzaj == K1_CZ_K1_EFI && r.c[4].rodzaj == K1_CZ_WOLNE);
+        EXPECT(k1_gpt_tablica_czytaj(&we, 512, sektory, &t2) == 0 && k1_gpt_wpisy_k1(&t2, jest) == 0 && jest[0] == usun[0] &&
+               jest[1] == 0);
+        EXPECT(k1_okno_wybierz(&r, 0, k1_mapa_mib(r.c[3].od, 512), &a, &b, &z) == 0 && a == 3 && b == 4 && z == 1);
+        EXPECT(k1_okno_wybierz(&r, 1, 0, &a, &b, &z) == 0 && a == 3 && b == 3); /* only what is K1's goes */
+        EXPECT(k1_okno_zbuduj(&r, a, b, &or) == 0 && okno_bez_partycji(&or, &r, a, b));
+        EXPECT(k1_gpt_zmien(&t2, jest, &u, losowe) == 0 && k1_gpt_wpisy_k1(&t2, usun) == 0 && usun[0] != 0 && usun[1] != 0);
+        EXPECT(zapisz(fd, &o, &t2) == 0); /* K1 anew in its place */
+    }
     EXPECT(k1_gpt_zmien(&t2, usun, NULL, losowe) == 0);
     EXPECT(zapisz(fd, &o, &t2) == 0);
     EXPECT(k1_gpt_tablica_czytaj(&we, 512, sektory, &t2) == 0);

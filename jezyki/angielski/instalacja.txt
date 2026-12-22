@@ -120,3 +120,18 @@
 "Usuń partycję i zainstaluj" = "Erase partition and install"
 "Dalej" = "Next"
 "Przygotuj klucz K1" = "Prepare the K1 key"
+
+# what K1 can do on each disk (0.28.0, ADR 0102)
+"Kontroler dysków działa w trybie RAID (Intel RST albo VMD) i ukrywa dysk przed K1." = "The disk controller runs in RAID mode (Intel RST or VMD) and hides the disk from K1."
+"W ustawieniach komputera (BIOS) przełącz go na AHCI i uruchom K1 jeszcze raz." = "Switch it to AHCI in the computer's settings (BIOS) and start K1 again."
+"Jest tam Windows? Najpierw przygotuj go do zmiany, bo może się nie uruchomić." = "Is Windows there? Prepare it for the change first, or it may not start."
+"Za mało miejsca (%s, potrzeba 16 GB). Usuń najpierw resztkę K1:\npotem K1 poszuka innego wolnego miejsca."
+    = "Not enough room (%s, 16 GB needed). Remove what is left of K1 first:\nthen K1 will look for other free space."
+"Tylko cały dysk: jedna z dwóch kopii tablicy partycji jest uszkodzona." = "Whole disk only: one of the two copies of the partition table is damaged."
+"Tylko cały dysk: jest na nim za dużo partycji." = "Whole disk only: it has too many partitions."
+"Tylko cały dysk: partycje K1 nie leżą obok siebie." = "Whole disk only: the K1 partitions are not next to each other."
+"Została na nim część K1. Można zainstalować go w jej miejscu albo ją usunąć." = "Part of K1 is left on it. You can install K1 in its place or remove it."
+"K1 zmieści się obok: %s wolnego miejsca." = "K1 fits beside it: %s of free space."
+"K1 może zająć partycję %s, resztę dysku zostawi." = "K1 can take the %s partition and leave the rest of the disk."
+"Obok się nie zmieści: %s wolnego miejsca, potrzeba 16 GB." = "No room beside it: %s of free space, 16 GB needed."
+"Obok się nie zmieści: nie ma wolnego miejsca, potrzeba 16 GB." = "No room beside it: no free space, 16 GB needed."

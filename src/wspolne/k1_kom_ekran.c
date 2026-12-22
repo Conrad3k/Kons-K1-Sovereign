@@ -89,7 +89,7 @@ static int nowa_powierzchnia(const struct k1_komunikat *k)
     if (!powierzchnia(k->obiekt) || !w(k->a, 1, K1_POW_MAKS_BOK) || !w(k->b, 1, K1_POW_MAKS_BOK))
         return 0;
     if (k->c == K1_POW_OKNO) /* e: 1 replaces the window surface obiekt (0.10.5 step 4) */
-        return w(k->d, 0, K1_POW_SRODEK) && w(k->e, 0, 1);
+        return w(k->e, 0, 1) && w(k->d, 0, k->e == 0 ? K1_POW_SRODEK : 0);
     if (k->c == K1_POW_PULPIT)
         return k->d == 0 && k->e == 0;
     return (k->c == K1_POW_PANEL || k->c == K1_POW_ZABEZPIECZENIA) && w(k->d, K1_POZ_MIN, K1_POZ_MAKS) &&

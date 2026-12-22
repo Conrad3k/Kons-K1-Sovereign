@@ -237,7 +237,9 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
                w(k->b, 0, K1_INST_WERSJA - 1) && zera(k, 2);
     case K1_KOM_INST_LISTA:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_INST_DYSKI_MAKS) && w(k->b, 0, 2) &&
-               w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, 0, 1) && (k->c != 0 || k->d == 0) && k->e == 0;
+               w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, 0, 1) && (k->c != 0 || k->d == 0) && w(k->e, 0, k->a == 0);
+    case K1_KOM_INST_ZMIANA: /* 0.28.0 */
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && zera(k, 0);
     default:
         return 0;
     }

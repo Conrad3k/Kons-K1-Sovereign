@@ -106,7 +106,7 @@ static void wyslij_liste(int okno, const struct k1_mapa *mapa)
         int podpis;
         uint32_t w = l->zrodlo[0] ? wersja_partycji(l->zrodlo, &podpis, &ab) : 0;
         wyslij(okno, k1_komunikat_nowy(K1_KOM_INST_LISTA, 0, l->n, l->zrodlo[0] ? 1 : (l->zrodel > 1 ? 2 : 0), (int32_t)w,
-                                       w ? podpis : 0, 0));
+                                       w ? podpis : 0, l->n == 0 && inst_kontroler_raid()));
     }
     k1_log(TAG, "instalator: dysków %d, system do skopiowania: %s (okno: %s%s)", l->n,
            l->zrodlo[0] ? l->zrodlo : "brak (nie z pendrive'a K1)", okna[okno].nazwa, mapa ? ", z mapą" : "");
@@ -116,7 +116,7 @@ static void wyslij_liste(int okno, const struct k1_mapa *mapa)
  * the writing program (inst_mapa.c); when it cannot run now, the list goes without the map. */
 static void lista_dyskow(int okno)
 {
-    if (k1_dyski_skanuj(SYS, &listy[okno]) != 0)
+    if (inst_skanuj(&listy[okno]) != 0)
         listy[okno].n = 0;
     if (okno == OKNO_INSTALATOR && inst_mapa_start(&listy[okno]) == 0)
         return;
@@ -137,7 +137,7 @@ int inst_dysk_teraz(int okno, int nr, struct k1_dyski *teraz)
 {
     const struct k1_dysk *d;
     int i;
-    if (nr < 1 || nr > listy[okno].n || k1_dyski_skanuj(SYS, teraz) != 0)
+    if (nr < 1 || nr > listy[okno].n || inst_skanuj(teraz) != 0)
         return K1_INST_BLAD_ARG;
     d = &listy[okno].d[nr - 1];
     for (i = 0; i < teraz->n; i++)
@@ -233,7 +233,7 @@ int inst_efi_k1(char *efi, size_t n, int *pendrive)
     struct k1_dyski l;
     int i;
     *pendrive = 0;
-    if (k1_dyski_skanuj(SYS, &l) != 0)
+    if (inst_skanuj(&l) != 0)
         return -1;
     for (i = 0; i < l.n; i++)
         if (l.d[i].efi[0] && l.d[i].dane[0] && skarb_dane[0] && strcmp(l.d[i].dane, skarb_dane) == 0) {

@@ -360,7 +360,8 @@ enum k1_komunikat_typ {
                                * d=logical sector size, e=1 in use (its data partition is open now) */
     K1_KOM_INST_LISTA = 67,   /* obiekt=0, a=number of disks sent, b=the system to copy: 1 found (one K1 stick),
                                * 0 none (not started from a K1 stick — e.g. the .iso on it), 2 two K1 sticks;
-                               * c=its version (M6a manifest; 0 = none), d=1 signed */
+                               * c=its version (M6a manifest; 0 = none), d=1 signed; e=1 (0.28.0) no disk, but a storage
+                               * controller in RAID mode (Intel RST, VMD) that may hide one */
     K1_KOM_INST_POSTEP = 68,  /* obiekt=0, a=percent 0..100, b=K1_INST_ETAP_* */
     K1_KOM_INST_WYNIK = 69,   /* obiekt=0, a=result (0 or K1_INST_BLAD_* < 0), b=K1_INST_* mode, c=1 new slot (A/B);
                                * b=K1_INST_RAPORT (0.13.0 step 4): c=the report's file 0..9 (as INST_GOTOWE b);
@@ -880,8 +881,10 @@ enum k1_komunikat_typ {
                                      * medium K1 started from, b=1 its vault lasts (files and settings stay), c..e=0 */
     K1_KOM_KLAWISZE_PULPITU = 289,  /* the shell → ekran: obiekt=its desktop layer, a=1 the keys come to it while no window
                                      * has the keyboard / 0 no more (the arrows move the pointer again), b..e=0 */
+    K1_KOM_INST_ZMIANA = 290,       /* (ADR 0102) nadzorca → the Instalator window: obiekt=0, a..e=0 — a disk or a stick came
+                                     * or went: the window asks for the list again (INST_DYSKI) */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_KLAWISZE_PULPITU /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_INST_ZMIANA /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

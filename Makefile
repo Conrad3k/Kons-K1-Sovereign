@@ -468,13 +468,14 @@ $(OBJ)/podglad_wylaczania: testy/host/podglad_wylaczania.c src/przybornik/k1_wyl
 		$(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
 
 # 0.14.8 step 1 (D2): the Instalator window with the map, as the window draws it (test-wzorce compares it)
-INST_OKNO := src/aplikacje/instalacja/ekrany.c src/aplikacje/instalacja/uklad.c src/aplikacje/instalacja/mapa_dysku.c src/aplikacje/instalacja/obok.c
+INST_OKNO := src/aplikacje/instalacja/ekrany.c src/aplikacje/instalacja/uklad.c src/aplikacje/instalacja/mapa_dysku.c src/aplikacje/instalacja/obok.c \
+             src/aplikacje/instalacja/ocena.c
 $(OBJ)/podglad_instalatora: testy/host/podglad_instalatora.c $(INST_OKNO) src/aplikacje/instalacja/instalacja.h \
-		src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_wycinek.c $(GRAFIKA) $(NAGL_P) \
+		src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c $(GRAFIKA) $(NAGL_P) \
 		$(JEZYK) $(GEN)/k1_czcionki_dane.c | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wspolne -Isrc/grafika -Isrc/przybornik -Isrc/aplikacje/instalacja -I$(GEN) -o $@ \
 		testy/host/podglad_instalatora.c $(INST_OKNO) src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c \
-		src/przybornik/k1_wycinek.c src/grafika/k1_grafika.c src/grafika/k1_skala.c $(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
+		src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/grafika/k1_grafika.c src/grafika/k1_skala.c $(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
 
 # 0.28.0 (#114, ADR 0101): the welcome screen of a start from a stick, as gui draws it (test-wzorce compares it)
 $(OBJ)/podglad_powitania: testy/host/podglad_powitania.c src/gui/powitanie_rys.c src/gui/powitanie.h $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
@@ -884,6 +885,9 @@ host-podglad_instalatora: $(OBJ)/podglad_instalatora
 	$(OBJ)/podglad_instalatora gdzie 0 > /dev/null
 	$(OBJ)/podglad_instalatora obok 1 > /dev/null
 	$(OBJ)/podglad_instalatora usun 0 > /dev/null
+	$(OBJ)/podglad_instalatora oceny 0 > /dev/null
+	$(OBJ)/podglad_instalatora resztka 1 1 > /dev/null
+	$(OBJ)/podglad_instalatora raid 0 > /dev/null
 
 host-podglad_powitania: $(OBJ)/podglad_powitania
 	$(OBJ)/podglad_powitania 0 0 0 0 > /dev/null

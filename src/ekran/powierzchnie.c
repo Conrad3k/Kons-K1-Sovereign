@@ -53,6 +53,8 @@ static const char *miejsce_na_pow(int kl, const struct k1_komunikat *m, size_t r
         return k->rola != K1_ROLA_POWLOKA ? "pulpit tylko dla powłoki" : "drugi pulpit";
     if (m->c == K1_POW_ZABEZPIECZENIA && (k->rola != K1_ROLA_POWLOKA || ma_rodzaj(kl, K1_POW_ZABEZPIECZENIA)))
         return k->rola != K1_ROLA_POWLOKA ? "ekran zabezpieczeń tylko dla powłoki" : "drugi ekran zabezpieczeń";
+    if (m->c == K1_POW_OKNO && m->d == K1_POW_SRODEK && k->uid != K1_UID_INSTALACJA) /* 0.28.0 (ADR 0101) */
+        return "okno pośrodku ekranu tylko dla Instalatora";
     if (m->c != K1_POW_PULPIT && m->c != K1_POW_ZABEZPIECZENIA && (m->c == K1_POW_PANEL) != panele(k))
         return m->c == K1_POW_PANEL ? "panele tylko dla powłoki" : "okna tylko dla aplikacji";
     i = znajdz_pow(kl, m->obiekt);

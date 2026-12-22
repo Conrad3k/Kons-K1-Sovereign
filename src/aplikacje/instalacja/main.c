@@ -18,10 +18,13 @@
 #include "k1_klawiatura.h"
 #include "k1_log.h"
 #include "k1_odbior.h"
+#include "k1_teraz.h"
 #include "k1_uslugi.h"
 #include "instalacja.h"
 
 static int kanal = -1;
+static double szukaj_o; /* 0.28.0: a disk came or went — the list again at this time (0: no) */
+static struct { int32_t mib, rodzaj; } byl; /* the disk chosen before the list came again */
 
 /* ---- nadzorca ---- */
 
@@ -34,9 +37,19 @@ static void wyslij(struct k1_komunikat k)
 /* The tests click the link by this line (0.10.5 step 1). */
 static void loguj_karte(void)
 {
-    if (karta_y() >= 0)
+    if (karta_y() != KARTY_NIE_MA)
         k1_log(TAG, "aktualizacja jest w Ustawieniach; link %d,%d", LEWO + 48 + k1_tekst_szer(K1_CZ_MALA_MOCNA, AKT_LINK) / 2,
                karta_y() + 70);
+}
+
+/* The welcome screen's Instalator: where "Anuluj" / "Wróć" is (the tests). */
+static void loguj_powrot(void)
+{
+    struct k1_przycisk b[2];
+    if (!apl.w_powitaniu)
+        return;
+    przyciski(b);
+    k1_log(TAG, "w ekranie powitalnym; powrót %d,%d", b[1].x + b[1].w / 2, b[1].y + PRZ_H / 2);
 }
 
 /* The map of disk `i` as the tests read it (0.14.8 step 1): its table and its segments as kind:MiB (B = BitLocker). */
@@ -73,10 +86,37 @@ static void mapa_komunikat(struct dysk *d, const struct k1_komunikat *k)
     }
 }
 
+/* All disks are known: the list, the disk chosen at first. */
+static void lista_gotowa(const struct k1_komunikat *k)
+{
+    int i;
+    zrodlo = k->b;
+    raid = k->e;
+    stan = S_LISTA;
+    wybrany = najlepszy_dysk(); /* 0.28.0 (ADR 0102): where K1 takes nothing away */
+    for (i = 0; i < n_dyskow; i++)
+        if (byl.mib > 0 && dyski[i].mib == byl.mib && dyski[i].rodzaj == byl.rodzaj)
+            wybrany = i;
+    byl.mib = 0;
+    /* the tests click by this line (the main button: its right end, whatever its label) */
+    k1_log(TAG, "dyski: %d (system do skopiowania: %s%s); dysk 1 %d,%d co %d; przycisk %d,%d", n_dyskow,
+           zrodlo == 1 ? "jest" : zrodlo == 2 ? "dwa pendrive'y K1" : "brak",
+           zainstalowany() ? "; K1 działa z dysku" : "", apl.szer / 2, dysk_y(0) + dysk_h(0) / 2, dysk_h(0) + 8, apl.szer - LEWO - 24,
+           przyciski_y() + PRZ_H / 2);
+    for (i = 0; i < n_dyskow; i++) {
+        char b[120];
+        k1_log(TAG, "dysk %d: %d MiB, rodzaj %d, Kons K1: %s%s (wersja %d), ocena %d%s", i + 1, (int)dyski[i].mib,
+               (int)dyski[i].rodzaj, dyski[i].k1 ? "tak" : "nie", dyski[i].zajety ? " (dane otwarte)" : "",
+               (int)wersja_dysku(i), ocena_dysku(i, b, sizeof b), i == wybrany ? ", wybrany" : "");
+        loguj_mape(i);
+    }
+    loguj_karte();
+    loguj_powrot();
+}
+
 /* One message from nadzorca (disks, progress, result, Secure Boot). */
 static void komunikat(const struct k1_komunikat *k)
 {
-    int i;
     switch (k->typ) {
     case K1_KOM_INST_DYSK:
         if (stan == S_SZUKAM && (int)k->obiekt == n_dyskow + 1) {
@@ -111,23 +151,11 @@ static void komunikat(const struct k1_komunikat *k)
                sb_prawdziwy ? "" : " (wersja deweloperska)", LEWO + 20, przyciski_y() + 18);
         break;
     case K1_KOM_INST_LISTA:
-        if (stan != S_SZUKAM || k->a != n_dyskow)
-            break;
-        zrodlo = k->b;
-        stan = S_LISTA;
-        wybrany = n_dyskow == 1 ? 0 : -1;
-        /* the tests click by this line (the main button: its right end, whatever its label) */
-        k1_log(TAG, "dyski: %d (system do skopiowania: %s%s); dysk 1 %d,%d co %d; przycisk %d,%d", n_dyskow,
-               zrodlo == 1 ? "jest" : zrodlo == 2 ? "dwa pendrive'y K1" : "brak",
-               zainstalowany() ? "; K1 działa z dysku" : "", apl.szer / 2, dysk_y(0) + dysk_h(0) / 2, dysk_h(0) + 8, apl.szer - LEWO - 24,
-               przyciski_y() + PRZ_H / 2);
-        for (i = 0; i < n_dyskow; i++) {
-            k1_log(TAG, "dysk %d: %d MiB, rodzaj %d, Kons K1: %s%s (wersja %d)", i + 1, (int)dyski[i].mib,
-                   (int)dyski[i].rodzaj, dyski[i].k1 ? "tak" : "nie", dyski[i].zajety ? " (dane otwarte)" : "",
-                   (int)wersja_dysku(i));
-            loguj_mape(i);
-        }
-        loguj_karte();
+        if (stan == S_SZUKAM && k->a == n_dyskow)
+            lista_gotowa(k);
+        break;
+    case K1_KOM_INST_ZMIANA: /* 0.28.0: asked again when the list is on screen (zegar) */
+        szukaj_o = k1_teraz();
         break;
     case K1_KOM_INST_POSTEP:
         if (stan == S_POSTEP) {
@@ -143,6 +171,7 @@ static void komunikat(const struct k1_komunikat *k)
         wynik = k->a;
         wpis = k->d;
         stan = k->a == 0 ? S_GOTOWE : S_BLAD;
+        k1_ramka_przyciski(apl.w_powitaniu ? K1_RAMKA_ZAMKNIJ : K1_RAMKA_WSZYSTKO);
         k1_log(TAG, "%s", k->a != 0 ? "błąd instalacji" : k->b == K1_INST_USUN ? "usunięto K1 z dysku" : "zainstalowano");
         if (k->a == 0 && k->b != K1_INST_USUN)
             k1_log(TAG, "wpis startowy „Kons K1”: %s", wpis == K1_WPIS_ZAPISANY ? "zapisany" : "brak — menu startowe");
@@ -175,10 +204,23 @@ static void odbierz(void)
 
 static void szukaj(void)
 {
+    if (wybrany >= 0 && wybrany < n_dyskow)
+        byl.mib = dyski[wybrany].mib, byl.rodzaj = dyski[wybrany].rodzaj;
+    szukaj_o = 0;
     stan = S_SZUKAM;
     n_dyskow = 0;
     wybrany = -1;
     wyslij(k1_komunikat_nowy(K1_KOM_INST_DYSKI, 0, 0, 0, 0, 0, 0));
+}
+
+static int zegar(void)
+{
+    if (szukaj_o > 0 && stan == S_LISTA && k1_teraz() >= szukaj_o) {
+        k1_log(TAG, "dyski się zmieniły — szukam od nowa");
+        szukaj();
+        k1_apl_odswiez(&apl);
+    }
+    return -1; /* INST_ZMIANA and the user's clicks wake the window */
 }
 
 /* ---- input ---- */
@@ -204,6 +246,8 @@ static void instaluj(void)
     procent = 0;
     etap = 0;
     stan = S_POSTEP;
+    if (apl.w_powitaniu) /* the welcome screen comes back only when the disk is done */
+        k1_ramka_przyciski(0);
     wyslij(k1_komunikat_nowy(K1_KOM_INST_START, (uint32_t)wybrany + 1, tryby[cel], cel == CEL_USUN ? 0 : od,
                              cel == CEL_OBOK ? domyslnie : 0, 0, 0));
 }
@@ -304,6 +348,8 @@ static void glowny(void)
 
 static void drugi(void)
 {
+    if (stan == S_LISTA && apl.w_powitaniu)
+        k1_apl_zamknij(&apl);
     if (stan == S_POTWIERDZ)
         instaluj();
     else if (stan == S_SB || stan == S_GDZIE)
@@ -333,10 +379,10 @@ static int pod(int32_t x, int32_t y)
     if (przelacznik_y() >= 0 && x >= LEWO && x < LEWO + 50 + k1_tekst_szer(K1_CZ_TEKST_MOCNA, PRZELACZNIK) &&
         y >= przelacznik_y() && y < przelacznik_y() + 28)
         return 14;
-    if (karta_y() >= 0 && x >= LEWO + 48 && x < LEWO + 48 + k1_tekst_szer(K1_CZ_MALA_MOCNA, AKT_LINK) &&
+    if (karta_y() != KARTY_NIE_MA && (zrodlo != 1 || k1_przewijane_y(lista(), y) >= 0) && x >= LEWO + 48 && x < LEWO + 48 + k1_tekst_szer(K1_CZ_MALA_MOCNA, AKT_LINK) &&
         y >= karta_y() + 56 && y < karta_y() + 84)
         return 13;
-    if (stan == S_LISTA && zrodlo == 1 && x >= LEWO && x < apl.szer - LEWO)
+    if (stan == S_LISTA && zrodlo == 1 && x >= LEWO && x < apl.szer - LEWO && k1_przewijane_y(lista(), y) >= 0)
         for (int i = 0; i < n_dyskow; i++)
             if (y >= dysk_y(i) && y < dysk_y(i) + dysk_h(i))
                 return i;
@@ -386,12 +432,22 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk_nr)
     }
 }
 
+/* 0.28.0: more disks than fit. */
+static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
+{
+    (void)x, (void)dx;
+    if (stan == S_LISTA && zrodlo == 1 && k1_przewijane_y(lista(), y) >= 0 && k1_przewijane_ruch(lista(), dy, DYSK_H + 8))
+        k1_apl_odswiez(&apl);
+}
+
 static void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
     if (wartosc == 0)
         return;
     if (kod == KEY_ESC && (stan == S_POTWIERDZ || stan == S_SB || stan == S_GDZIE || stan == S_OBOK)) {
         stan = S_LISTA;
+    } else if (kod == KEY_ESC && stan == S_LISTA && apl.w_powitaniu) {
+        k1_apl_zamknij(&apl);
     } else if (kod == KEY_ENTER) {
         if (stan != S_POTWIERDZ) /* 0.14.8 step 1: Enter never wipes a disk */
             glowny();
@@ -405,7 +461,7 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
     k1_apl_odswiez(&apl);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     apl.tag = TAG;
     apl.numer = K1_APL_INSTALACJA;
@@ -414,6 +470,9 @@ int main(void)
     apl.rysuj = rysuj;
     apl.wskaznik = wskaznik;
     apl.klawisz = klawisz;
+    apl.przewin = przewin;
+    apl.zegar = zegar;
+    apl.w_powitaniu = argc > 1 && strcmp(argv[1], "powitanie") == 0; /* nadzorca: URUCHOM b (0.28.0, ADR 0101) */
     if (fcntl(FD_NADZORCA, F_GETFD) == 0 && fcntl(FD_NADZORCA, F_SETFL, O_NONBLOCK) == 0)
         kanal = FD_NADZORCA;
     else

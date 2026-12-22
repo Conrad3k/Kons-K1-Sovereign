@@ -5,12 +5,14 @@
  * moves up into the card, which comes in under it. A step's content comes in from the side it lies on; the theme changes
  * by mixing the colours of both. Nothing moves when nobody clicks: at rest no frame is drawn. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "k1_jezyk.h"
 #include "k1_menu.h"
 #include "k1_opis_klient.h"
 #include "k1_skala.h"
+#include "k1_skaluj.h"
 #include "k1_wycinek.h"
 #include "powitanie.h"
 
@@ -155,6 +157,26 @@ void pw_podglad_rozmiar(uint32_t *w, uint32_t *h)
 {
     *w = (uint32_t)k1_na_ekran(PODGLAD_W);
     *h = (uint32_t)k1_na_ekran(PODGLAD_H);
+}
+
+/* Drawn three times larger and shrunk: at its own size the edges of the waves are jagged. */
+uint32_t *pw_podglad_tapety(int wariant)
+{
+    uint32_t w, h, *duzy, *maly;
+    pw_podglad_rozmiar(&w, &h);
+    duzy = malloc((size_t)w * h * 9 * sizeof *duzy);
+    maly = malloc((size_t)w * h * sizeof *maly);
+    if (duzy != NULL && maly != NULL) {
+        struct k1_obraz o = { duzy, 3 * w, 3 * h, 3 * w };
+        k1_rysuj_tlo(&o, wariant);
+        if (k1_skaluj(duzy, 3 * w, 3 * h, 3 * w, (struct k1_wycinek){ 0, 0, 3.0 * w, 3.0 * h }, maly, w, h, w) == 0) {
+            free(duzy);
+            return maly;
+        }
+    }
+    free(duzy);
+    free(maly);
+    return NULL;
 }
 
 /* ---- drawing ---- */

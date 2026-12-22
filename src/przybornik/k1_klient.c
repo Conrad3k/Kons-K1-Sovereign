@@ -217,7 +217,8 @@ void k1_pow_utworz(struct k1_klient *k, struct k1_powierzchnia *p, uint32_t id, 
     int fd;
     memset(p, 0, sizeof *p);
     rozmiar_pow(k, p, szer, wys);
-    m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, id, p->szer_px, p->wys_px, rodzaj, panel ? k1_na_ekran(x) : 0,
+    m = k1_komunikat_nowy(K1_KOM_POWIERZCHNIA, id, p->szer_px, p->wys_px, rodzaj, /* a window: x is K1_POW_SRODEK or 0 */
+                          panel ? k1_na_ekran(x) : rodzaj == K1_POW_OKNO ? x : 0,
                           panel ? k1_na_ekran(y) : 0);
     fd = pamiec_powierzchni(k, bajty_pow(p), &mem);
     p->id = id;

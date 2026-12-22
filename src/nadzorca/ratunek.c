@@ -24,11 +24,11 @@ static char nosniki[NOSNIKI][32]; /* the K1-EFI partitions K1 started from (norm
 static int n_nosnikow, ta_wersja, inna_wersja, raport = K1_RAP_NIC, raport_e, ekran_wyslano;
 static char inne_miejsce; /* the other slot of the medium K1 started from ('a'/'b'), 0: none with a system */
 
-/* The K1-EFI partitions with K1 (internal disks; one USB stick) whose started slot is this build. */
+/* The K1-EFI partitions with K1 (internal disks, USB sticks) whose started slot is this build. */
 static void szukaj(void)
 {
     struct k1_dyski l;
-    char lista[K1_DYSKI_MAKS + 1][32];
+    char lista[K1_DYSKI_MAKS + K1_ZRODLA_MAKS][32];
     int i, n = 0;
     n_nosnikow = 0;
     if (k1_dyski_skanuj(SYS, &l) != 0)
@@ -36,8 +36,8 @@ static void szukaj(void)
     for (i = 0; i < l.n; i++)
         if (l.d[i].efi[0])
             snprintf(lista[n++], 32, "%s", l.d[i].efi);
-    if (l.zrodlo[0] && l.zrodel == 1)
-        snprintf(lista[n++], 32, "%s", l.zrodlo);
+    for (i = 0; i < l.zrodel && i < K1_ZRODLA_MAKS; i++)
+        snprintf(lista[n++], 32, "%s", l.zrodla[i]);
     for (i = 0; i < n && n_nosnikow < NOSNIKI; i++) {
         struct k1_efi e;
         int fd, nr;

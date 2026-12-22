@@ -77,6 +77,11 @@ _Noreturn static void zamknij(struct k1_apl *a, const char *kto)
     exit(0);
 }
 
+void k1_apl_zamknij(struct k1_apl *a)
+{
+    zamknij(a, "przyciskiem");
+}
+
 static void wskaznik(struct k1_apl *a, const struct k1_komunikat *m)
 {
     enum k1_trafienie t = m->c == K1_WSK_WYJSCIE ? K1_TR_BRAK : k1_trafienie_ramki((uint32_t)a->szer, (uint32_t)a->wys, m->a, m->b);
@@ -87,7 +92,7 @@ static void wskaznik(struct k1_apl *a, const struct k1_komunikat *m)
     }
     if (m->c == K1_WSK_WCISNIECIE && m->d == K1_PRZYCISK_LEWY) {
         a->wcisniety = (int)t;
-        if (t == K1_TR_TYTUL)
+        if (t == K1_TR_TYTUL && !a->w_powitaniu)
             k1_wyslij(&a->k, k1_komunikat_nowy(K1_KOM_PRZECIAGNIJ, a->okno.id, 0, 0, 0, 0, 0));
     } else if (m->c == K1_WSK_PUSZCZENIE && m->d == K1_PRZYCISK_LEWY) {
         if (t == K1_TR_ZAMKNIJ && a->wcisniety == K1_TR_ZAMKNIJ)
@@ -154,7 +159,9 @@ void k1_apl_uruchom(struct k1_apl *a)
         if (a->kanaly[i].dane == NULL || fcntl(a->kanaly[i].fd, F_SETFL, O_NONBLOCK) != 0)
             a->kanaly[i].fd = -1;
     k1_klient_start(&a->k, a->tag);
-    k1_pow_utworz(&a->k, &a->okno, 1, a->szer, a->wys, K1_POW_OKNO, 0, 0);
+    if (a->w_powitaniu)
+        k1_ramka_przyciski(K1_RAMKA_ZAMKNIJ);
+    k1_pow_utworz(&a->k, &a->okno, 1, a->szer, a->wys, K1_POW_OKNO, a->w_powitaniu ? K1_POW_SRODEK : 0, 0);
     rysuj(a);
     k1_log(a->tag, "okno gotowe (%dx%d, skala %d %%)", (int)a->szer, (int)a->wys, k1_skala());
     for (;;) {

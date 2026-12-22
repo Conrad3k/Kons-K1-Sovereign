@@ -254,18 +254,13 @@ int powitanie_czas_ms(double t)
 /* The wallpaper in small for the cards of the theme, made when they come first (and at another scale). */
 static void podglad_tapety(void)
 {
-    struct k1_obraz o;
     uint32_t pw, ph;
     int wariant = k.ustawienia[K1_UST_TAPETA] < K1_TAPETY ? k.ustawienia[K1_UST_TAPETA] : 0;
     pw_podglad_rozmiar(&pw, &ph);
     if (tapeta != NULL && pw == tapeta_w && ph == tapeta_h)
         return;
     free(tapeta);
-    tapeta = malloc((size_t)pw * ph * sizeof *tapeta);
-    if (tapeta != NULL) {
-        o = (struct k1_obraz){ tapeta, pw, ph, pw };
-        k1_rysuj_tlo(&o, wariant);
-    }
+    tapeta = pw_podglad_tapety(wariant);
     tapeta_w = pw;
     tapeta_h = ph;
     w.tapeta = tapeta;

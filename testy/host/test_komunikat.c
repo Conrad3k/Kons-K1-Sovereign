@@ -345,6 +345,12 @@ static void zasoby(void)
     EXPECT(zle(K(K1_KOM_INST_LISTA, 0, K1_INST_DYSKI_MAKS + 1, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(ok(K(K1_KOM_INST_LISTA, 0, 1, 2, 0, 0, 0), K1_KIER_OD_NADZORCY));  /* two K1 sticks */
     EXPECT(zle(K(K1_KOM_INST_LISTA, 0, 1, 3, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(ok(K(K1_KOM_INST_LISTA, 0, 0, 1, 0, 0, 1), K1_KIER_OD_NADZORCY));  /* 0.28.0: no disk, a RAID controller */
+    EXPECT(zle(K(K1_KOM_INST_LISTA, 0, 1, 1, 0, 0, 1), K1_KIER_OD_NADZORCY)); /* …only when there is no disk */
+    EXPECT(ok(K(K1_KOM_INST_ZMIANA, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_ZMIANA, 1, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_ZMIANA, 0, 0, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_ZMIANA, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(!k1_komunikat_z_deskryptorem(K1_KOM_INST_START, K1_KIER_DO_NADZORCY));
     /* battery (0.5.3): nadzorca → gui */
     EXPECT(ok(K(K1_KOM_BATERIA, 0, 1, 73, K1_BAT_ROZLADOWANIE, 0, 0), K1_KIER_OD_NADZORCY));

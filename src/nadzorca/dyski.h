@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #define K1_DYSKI_MAKS 8
+#define K1_ZRODLA_MAKS 4
 
 struct k1_dysk {
     char nazwa[32];       /* sda, nvme0n1, vda */
@@ -20,6 +21,7 @@ struct k1_dyski {
     int n;
     char zrodlo[32];      /* "K1-EFI" on a USB stick: the system the installer copies ("" none or two) */
     int zrodel;           /* how many K1 sticks (K1-EFI on USB) there are: 0, 1, 2+ */
+    char zrodla[K1_ZRODLA_MAKS][32]; /* the first of them (0.28.0: with two, nadzorca picks the one with its release) */
 };
 
 /* Scans `sys`/class/block. 0, or -1 when it cannot be read. */

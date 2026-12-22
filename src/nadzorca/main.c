@@ -143,6 +143,7 @@ static void okresowe(void)
     if (uevent_dysk) {
         szukaj_pozno();
         pendrive_sprawdz();
+        inst_dyski_zmiana(t); /* 0.28.0: the Instalator's list again */
         if (etap_startu() == E_DANE && skarbiec()->pid == 0)
             skarbiec()->nastepny = t; /* the data partition may be there now */
     }
@@ -158,6 +159,7 @@ static void okresowe(void)
         ratunek_okresowe();
         return;
     }
+    inst_dyski_okresowe(t);
     karta_ratunek_okresowe(t); /* a network or a sound card that does not answer */
     energia_usb_okresowe(t);  /* #45: USB devices without a driver may sleep */
     siec_sprawdz(t);

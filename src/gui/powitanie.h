@@ -41,7 +41,8 @@ int pw_pod(int32_t szer, int32_t wys, const struct pw_widok *w, int32_t x, int32
 void pw_przyciski(int32_t szer, int32_t wys, const struct pw_widok *w, struct k1_przycisk p[2]);
 int pw_dostepna(const struct pw_widok *w, int karta); /* a disc has no system to copy: no Instalator */
 void pw_karta(int32_t szer, int32_t wys, int i, int32_t *x, int32_t *y, int32_t *w, int32_t *h);
-void pw_podglad_rozmiar(uint32_t *w, uint32_t *h); /* the wallpaper's picture in a card of the theme, screen px */
+void pw_podglad_rozmiar(uint32_t *w, uint32_t *h);
+uint32_t *pw_podglad_tapety(int wariant); /* wallpaper WARIANT in that size (malloc), NULL no memory */ /* the wallpaper's picture in a card of the theme, screen px */
 
 /* powitanie.c */
 int powitanie_trwa(void);      /* the welcome screen shows: no bars, no icons, no other window of gui */

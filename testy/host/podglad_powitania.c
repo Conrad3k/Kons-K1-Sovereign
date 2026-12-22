@@ -15,13 +15,9 @@
 
 static uint32_t *tapeta(void)
 {
-    struct k1_obraz o;
-    uint32_t w, h, *px;
-    pw_podglad_rozmiar(&w, &h);
-    if ((px = malloc((size_t)w * h * sizeof *px)) == NULL)
+    uint32_t *px = pw_podglad_tapety(0);
+    if (px == NULL)
         abort();
-    o = (struct k1_obraz){ px, w, h, w };
-    k1_rysuj_tlo(&o, 0);
     return px;
 }
 

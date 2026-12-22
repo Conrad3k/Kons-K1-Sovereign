@@ -9,6 +9,7 @@ struct k1_apl apl;
 int stan = S_SZUKAM;
 struct dysk dyski[K1_INST_DYSKI_MAKS];
 int32_t sb = -1, sbk, sb_prawdziwy, sb_wynik;
+int raid;
 int n_dyskow, zrodlo, wybrany = -1, procent, etap, wynik, wpis;
 char pole[64];
 size_t pole_dl;
@@ -36,11 +37,11 @@ int zainstalowany(void)
  * of the disks when there is nothing to copy and K1 runs from this computer's disk. */
 int karta_y(void)
 {
-    if (stan != S_LISTA)
-        return -1;
+    if (stan != S_LISTA || apl.w_powitaniu) /* the welcome screen: Ustawienia are not there yet */
+        return KARTY_NIE_MA;
     if (zrodlo == 1)
-        return wybrany >= 0 && dyski[wybrany].k1 ? dysk_y(n_dyskow) + 4 : -1;
-    return zainstalowany() ? DYSKI_Y : -1;
+        return wybrany >= 0 && dyski[wybrany].k1 ? dysk_y(n_dyskow) + 4 : KARTY_NIE_MA;
+    return zainstalowany() ? DYSKI_Y : KARTY_NIE_MA;
 }
 
 /* Whether the field says "usuń" (any case, with or without the Polish letter) — in English "delete" (0.28.0). */
@@ -80,12 +81,16 @@ void przyciski(struct k1_przycisk p[2])
     int i;
     switch (stan) {
     case S_LISTA:
-        if (zrodlo != 1)
-            break; /* nothing to install from: no button (0.6.1) */
+        if (zrodlo != 1 || n_dyskow == 0) { /* nothing to install from (0.6.1), or no disk to install on: no button */
+            e2 = apl.w_powitaniu ? T("Wróć") : NULL;
+            break;
+        }
         if (wybrany >= 0 && dyski[wybrany].k1) /* 0.10.5 step 1: the update is in Ustawienia; 0.10.10 step 1: anew */
             e1 = T("Zainstaluj od nowa");              /* also with the data in use (nadzorca: od_nowa.c) */
         else
             e1 = T("Zainstaluj");
+        if (apl.w_powitaniu) /* 0.28.0 (ADR 0101): back to the welcome screen */
+            e2 = T("Anuluj");
         break;
     case S_POTWIERDZ: /* 0.14.8 step 1 (D2): "Anuluj" is the main one — the wiping one is never the default */
         e1 = T("Anuluj");
@@ -127,7 +132,7 @@ void przyciski(struct k1_przycisk p[2])
         p[i].styl = i == 0 && !(stan == S_LISTA && wybrany >= 0 && dyski[wybrany].k1) ? K1_PRZ_GLOWNY : K1_PRZ_ZWYKLY;
     }
     p[0].x = apl.szer - LEWO - p[0].w;
-    p[1].x = p[0].x - 12 - p[1].w;
+    p[1].x = (p[0].w > 0 ? p[0].x - 12 : apl.szer - LEWO) - p[1].w;
 }
 
 /* The card of disk `i` (0.14.8 step 1, D2 sketch B): its top and height — taller with the map's bar and legend. dysk_y(n_dyskow)
@@ -135,12 +140,26 @@ void przyciski(struct k1_przycisk p[2])
 int32_t dysk_h(int i)
 {
     int n = mapa_legenda(i, NULL);
-    return n == 0 ? DYSK_H : (dyski[i].k1 ? MAPA_Y_K1 : MAPA_Y) + 34 + (n + 1) / 2 * LEGENDA_WIERSZ;
+    char b[120];
+    ocena_dysku(i, b, sizeof b);
+    return (n == 0 ? DYSK_H : (dyski[i].k1 ? MAPA_Y_K1 : MAPA_Y) + 34 + (n + 1) / 2 * LEGENDA_WIERSZ) + (b[0] ? OCENA_H : 0);
+}
+
+struct k1_przewijane *lista(void)
+{
+    static struct k1_przewijane p;
+    int32_t h = 0;
+    for (int i = 0; i < n_dyskow; i++)
+        h += dysk_h(i) + 8;
+    if (!apl.w_powitaniu && zrodlo == 1 && wybrany >= 0 && dyski[wybrany].k1)
+        h += 4 + KARTA_H + 8;
+    k1_przewijane_ustaw(&p, LEWO, DYSKI_Y, apl.szer - 2 * LEWO, przyciski_y() - 12 - DYSKI_Y, h - 8);
+    return &p;
 }
 
 int32_t dysk_y(int i)
 {
-    int32_t y = DYSKI_Y;
+    int32_t y = DYSKI_Y - lista()->przes;
     for (int j = 0; j < i && j < n_dyskow; j++)
         y += dysk_h(j) + 8;
     return y;

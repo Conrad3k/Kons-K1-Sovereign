@@ -196,6 +196,10 @@ void inst_koniec(void); /* the writing program ended */
 void otworz_aktualizacje(void); /* Ustawienia on Aktualizacje (Instalator's link, gui's window) */
 int inst_efi_k1(char *efi, size_t n, int *pendrive); /* the K1-EFI K1 runs from (0.10.5 step 2b) */
 int inst_zapis(int okno, int nr, int tryb);         /* the writing program for disk nr of the window's list */
+int inst_skanuj(struct k1_dyski *l); /* k1_dyski_skanuj, and with two K1 sticks the one with this release (inst_dyski.c) */
+int inst_kontroler_raid(void);       /* 1: a storage controller in RAID mode (Intel RST, VMD) — it may hide the disk */
+void inst_dyski_zmiana(double t);    /* a disk came or went (uevent): INST_ZMIANA to the window in a moment */
+void inst_dyski_okresowe(double t);
 int inst_dysk_teraz(int okno, int nr, struct k1_dyski *teraz); /* disk nr of its list still there: its index, or < 0 */
 /* inst_okno.c (0.14.8 step 2, ADR 0076): K1 beside another system / away from its disk through the write window */
 int inst_okno(int okno, int nr, int tryb, int mib, int domyslnie); /* 0, or K1_INST_BLAD_* */
