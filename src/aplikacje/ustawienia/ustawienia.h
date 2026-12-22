@@ -253,6 +253,7 @@ int sklep_ust_pliki(void);    /* 1: the default applications of file types are s
 void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
 int sklep_ust_najechanie(int32_t x, int32_t y); /* x < 0: the pointer left; 1 = redraw */
 int sklep_ust_klik(int32_t x, int32_t y);       /* 1 = handled */
+int sklep_ust_przewin(int32_t x, int32_t y, int32_t d); /* 0.26.0: the wheel over the cards: 1 = moved */
 void sklep_ust_zamknij(void);                   /* leaving the section: the question goes */
 
 #endif

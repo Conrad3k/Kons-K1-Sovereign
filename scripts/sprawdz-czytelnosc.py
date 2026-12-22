@@ -36,7 +36,9 @@
  14. (0.17.0, ADR 0083) żywe dokumenty są bezosobowe: bez zaimków drugiej osoby (Ty, Twój…, Tobie, Ciebie) — poza
      cytatami „…” (teksty z ekranów K1), kodem w `…` i wierszami „Opis w K1:” w CHANGELOG.md;
  15. (0.25.0, ADR 0094) każda aplikacja ze Sklepu ma wiersz w strefy/sklep.txt z dobrą wersją, a jej tabela pakietów
-     (strefy/<obraz>.txt) nie zmieniła się bez nowej wersji aplikacji (scripts/wersje-aplikacji.py --sprawdz).
+     (strefy/<obraz>.txt) nie zmieniła się bez nowej wersji aplikacji (scripts/wersje-aplikacji.py --sprawdz);
+ 16. (0.26.0, ADR 0097) każda aplikacja ze Sklepu jest kompletna: pakiety, wersja, program, ikona, teksty, test, opis
+     (scripts/sprawdz-aplikacje.py mówi, czego brakuje i gdzie to dopisać).
 
 Użycie: python3 -I scripts/sprawdz-czytelnosc.py [KATALOG_REPO]. Kod wyjścia 0 = wszystko w porządku.
 """
@@ -421,6 +423,14 @@ def sprawdz_wersje_aplikacji(repo, bledy):
         bledy.extend([l for l in w.stdout.splitlines() if l] or ["strefy/sklep.txt — " + w.stderr.strip()])
 
 
+def sprawdz_aplikacje_sklepu(repo, bledy):
+    """0.26.0 (ADR 0097): every application from the Sklep has all its rows and files."""
+    w = subprocess.run([sys.executable, "-I", os.path.join(repo, "scripts", "sprawdz-aplikacje.py"), repo],
+                       capture_output=True, text=True)
+    if w.returncode != 0:
+        bledy.extend([l.strip() for l in w.stdout.splitlines() if l] or ["sprawdz-aplikacje.py — " + w.stderr.strip()])
+
+
 def sprawdz_uruchamialne(repo, bledy):
     """0.25.2: every scripts/*.sh can be run as it is — workflows and people call them by path, not through sh
     (the app robot's first run stopped at "Permission denied": its script came in as 100644)."""
@@ -512,6 +522,7 @@ def main():
     sprawdz_opis_ekranu(repo, bledy)
     sprawdz_opisy_wersji(repo, bledy)
     sprawdz_wersje_aplikacji(repo, bledy)
+    sprawdz_aplikacje_sklepu(repo, bledy)
     sprawdz_uruchamialne(repo, bledy)
     sprawdz_sciezki_repo(repo, bledy)
     sprawdz_spisy(repo, bledy)
@@ -527,7 +538,7 @@ def main():
         return 1
     print("[k1] czytelność: pliki ≤ 600 wierszy, funkcje ≤ 80, opisy usług, aplikacji i komunikatów, "
           "spis ADR, ścieżki, spisy skryptów i testów, stan wersji, napisy bez półpauz, czas lokalny bez musl, "
-          "przewodnik w AGENTS.md (skill tylko wskazuje), dokumenty bez drugiej osoby, wersje aplikacji ze Sklepu, "
+          "przewodnik w AGENTS.md (skill tylko wskazuje), dokumenty bez drugiej osoby, wersje i komplet aplikacji ze Sklepu, "
           "skrypty z prawem uruchamiania — OK")
     return 0
 

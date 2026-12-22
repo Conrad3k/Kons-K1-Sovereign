@@ -92,8 +92,10 @@ warstwa_aplikacji_probnej() { # $1 = plik wynikowy, $2 = wersja obrazu
 n, w = int(sys.argv[2]) * 1024, int(sys.argv[3]) - 1
 open(sys.argv[1], "wb").write(bytes((i * 7 + i // 4096 + w) % 251 for i in range(n)))' "$d/k1-proba/dane" 3072 "$2"
     printf 'Aplikacja próbna K1 — warstwa ze Sklepu (test).\n' > "$d/k1-proba/opis"
+    # 0.26.0 (ADR 0097): its program, as one of Debian's packages would lie in a layer (K1_APL_STREFY: WARSTWA)
+    install -m 0555 "$K1_BUDOWA/obj/okno-probne" "$d/k1-proba/okno"
     chmod 0755 "$d" "$d/k1-proba"; chmod 0444 "$d/k1-proba/dane" "$d/k1-proba/opis"
-    touch -h -d "@$SOURCE_DATE_EPOCH" "$d" "$d/k1-proba" "$d/k1-proba/dane" "$d/k1-proba/opis"
+    touch -h -d "@$SOURCE_DATE_EPOCH" "$d" "$d"/k1-proba "$d"/k1-proba/*
     rm -f "$1"
     # -noD: the file's data uncompressed — the image has several pieces of skarbiec and a tree of two levels
     mksquashfs "$d" "$1" -quiet -no-progress -noappend -comp zstd -noD -all-root -no-xattrs >/dev/null
@@ -152,11 +154,12 @@ for g in glowna beta; do
     "$SKLEP_WYDANIE" --galaz "$g" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/k1-sklep-$g-test.bin" \
         6 1.0.0 0 "$ZGODNOSC" "$LINIA_PROBNA" >/dev/null || blad "katalog Sklepu gałęzi $g dla testu"
 done
-# 0.14.0 step 3 (ADR 0070): the catalog of scripts/test-discord.sh — Discord's layer as zbuduj-strefe.sh builds it, at its
-# version from strefy/sklep.txt (0.25.0)
-"$SKLEP_WYDANIE" --galaz "$K1_GALAZ" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/sklep-test-discord.bin" \
-    7 "$(awk '$1 == "discord" { print $2 }' "$K1_REPO/strefy/sklep.txt")" 0 "$ZGODNOSC" "$K1_WYNIK/k1-sklep-discord.img.linia" \
-    >/dev/null || blad "katalog Sklepu dla testu Discorda"
+# 0.14.0 step 3 (ADR 0070): the catalog of scripts/test-<obraz>.sh — the application's layer as zbuduj-strefe.sh builds it,
+# at its version from strefy/sklep.txt (0.25.0); since 0.26.0 (ADR 0097) one for every application
+python3 -I "$K1_REPO/scripts/wersje-aplikacji.py" | while read -r nr obraz wersja _; do
+    "$SKLEP_WYDANIE" --galaz "$K1_GALAZ" sklep "$SOURCE_DATE_EPOCH" "$K1_WYNIK/sklep-test-$obraz.bin" \
+        "$nr" "$wersja" 0 "$ZGODNOSC" "$K1_WYNIK/k1-sklep-$obraz.img.linia" >/dev/null || blad "katalog Sklepu dla testu: $obraz"
+done || exit 1
 squashfs "$K1_BUDOWA/rdzen-test" "$K1_WYNIK/rdzen-test.squashfs"
 
 cp "$K1_REPO/jadro/cmdline" "$K1_WYNIK/cmdline"

@@ -1,12 +1,15 @@
 /* K1 gosc — the program that starts an application from the Sklep in its zone (0.14.0 step 3, ADR 0070; aplikacja.h).
- * The zone's image is the base image with the application's layer (its libraries — no files of the application: ADR
- * 0064 pkt 5); k1.aplikacja=<obraz> on the command line (the VMM, from the row of K1_STREFY) names its row of
- * K1_APL_STREFY. At every start, in a session as the browser's (sesja.c — the home on the session's disk, the relay, the
- * agent, the compositor): the newest package from the maker's site when it is newer than the one on the disk
- * (aplikacja_paczka.c; K1's start screen shows "Pobieram: Discord… N %" from "etap pobieranie N"), the settings K1 needs
- * written once, then the program as user 1000 until it ends or the VMM closes the machine (sesja_petla). No package on
- * the disk and no answer from the maker (the first start without the network): K1's start screen says the application
- * needs the internet the first time ("etap bez-sieci"), and the program asks again every BEZ_SIECI_S seconds. */
+ * The zone's image is the base image with the application's layer; k1.aplikacja=<obraz> on the command line (the VMM,
+ * from the row of K1_STREFY) names its row of K1_APL_STREFY. Every start is a session as the browser's (sesja.c — the home
+ * on the session's disk, the relay, the agent, the compositor), then the settings K1 needs written once and the program
+ * as user 1000 until it ends or the VMM closes the machine (sesja_petla).
+ * WARSTWA (0.26.0, ADR 0097) — the program is a file of the layer (Debian's packages), checked by K1 block by block like
+ * the rest of it: nothing to download, a home from which nothing runs.
+ * PACZKA — the layer has only its libraries (no files of the application: ADR 0064 pkt 5); at every start the newest
+ * package from the maker's site when it is newer than the one on the disk (aplikacja_paczka.c; K1's start screen shows
+ * "Pobieram: Discord… N %" from "etap pobieranie N"). No package on the disk and no answer from the maker (the first start
+ * without the network): K1's start screen says the application needs the internet the first time ("etap bez-sieci"), and
+ * the program asks again every BEZ_SIECI_S seconds. */
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -21,7 +24,7 @@
 
 #define BEZ_SIECI_S 10
 
-#define X_WIERSZ(o, ad, h, pl, kat, pr, ust, tr, ms, pa) { o, ad, h, pl, kat, pr, ust, tr, ms, pa },
+#define X_WIERSZ(o, skad, pr, silnik, ust, tr, ms, pa) { o, APL_##skad, pr, APL_##silnik, ust, tr, ms, pa },
 static const struct apl_strefy apl_strefy[] = { K1_APL_STREFY(X_WIERSZ) };
 
 /* The row named by k1.aplikacja=<obraz> on the kernel's command line, or NULL. */
@@ -104,59 +107,96 @@ static int czekaj_na_siec(struct apl_pobieranie *p)
     }
 }
 
-void aplikacja(int ster, int test)
+/* The program of a PACZKA row: the newest package on the disk first (the relay is up), its path into `sciezka` and
+ * its version into `wersja`. 0, or -1: the VMM closed the machine meanwhile, or the row has no package. */
+static int z_paczki(const struct apl_strefy *a, int ster, int test, char *sciezka, size_t n, char *wersja)
 {
-    char *env[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config",
-                    "XDG_RUNTIME_DIR=/run/k1", "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland",
-                    "ELECTRON_OZONE_PLATFORM_HINT=wayland", "LANG=C.UTF-8", "GSETTINGS_BACKEND=memory",
-                    /* the relay's HTTP CONNECT (przekaznik/http.c): Discord's updater knows no SOCKS5;
-                     * Chromium takes the same from the environment */
-                    "HTTPS_PROXY=http://127.0.0.1:1081", "HTTP_PROXY=http://127.0.0.1:1081",
-                    "https_proxy=http://127.0.0.1:1081", "http_proxy=http://127.0.0.1:1081",
-                    "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost",
-                    NULL, NULL, NULL }; /* no D-Bus in the zone: GSettings not in dconf; +2 slots for PulseAudio */
-    const struct apl_strefy *a = wiersz();
-    struct apl_pobieranie p = { a, test, ster, "" };
-    struct sesja s;
-    char program[300];
-    /* 0.21.0: no --force-device-scale-factor at K1's scale — without wp_fractional_scale_v1 in our compositor Chromium
-     * falls back to a buffer scale of 2 and draws into a quarter of its window (the stand, 2026-12-13) */
-    char *argv[] = { NULL, "--ozone-platform=wayland", NULL, NULL, NULL };
-    int z_grafika;
-    pid_t pid;
+    struct apl_pobieranie p = { apl_paczka(a->obraz), a->program, test, ster, "" };
     int r;
-    sesja_przygotuj(&s, ster, 1); /* its home exec: the application runs from it (aplikacja_paczka.c, its updater) */
-    s.pasek = a->pasek;           /* 0.15.0: its own top bar hidden by the compositor */
-    sesja_kompozytor(&s); /* the relay first: the package comes through it */
+    if (p.z == NULL) { /* scripts/sprawdz-czytelnosc.py keeps the two tables together */
+        loguj("aplikacja %s: brak wiersza paczki", a->obraz);
+        return -1;
+    }
     r = apl_odswiez(&p);
     if (r == APL_BRAK)
         r = czekaj_na_siec(&p);
-    if (r != APL_JEST) {
+    if (r != APL_JEST)
+        return -1;
+    snprintf(sciezka, n, "%s/%s", apl_katalog(p.z), a->program);
+    snprintf(wersja, APL_WERSJA_MAKS + 1, "%s", p.wersja);
+    return 0;
+}
+
+#define ENV_MAKS 24
+
+/* The program's environment: no D-Bus in the zone (GSettings not in dconf), the relay as the proxy, PulseAudio when it
+ * runs. przekaznik/http.c serves the relay's HTTP CONNECT: Discord's updater knows no SOCKS5; Chromium and curl take the
+ * same from the environment. */
+static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS])
+{
+    static char *const wspolne[] = {
+        "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config", "XDG_RUNTIME_DIR=/run/k1",
+        "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland", "LANG=C.UTF-8", "GSETTINGS_BACKEND=memory",
+        "HTTPS_PROXY=http://127.0.0.1:1081", "HTTP_PROXY=http://127.0.0.1:1081", "https_proxy=http://127.0.0.1:1081",
+        "http_proxy=http://127.0.0.1:1081", "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost" };
+    static char *const z_pulse[] = { "PULSE_SERVER=unix:" PULSE_GNIAZDO, "PULSE_AUTOSPAWN=no" };
+    size_t n = sizeof wspolne / sizeof wspolne[0];
+    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 4 <= ENV_MAKS, "miejsce na środowisko programu");
+    memcpy(env, wspolne, sizeof wspolne);
+    if (a->silnik == APL_CHROMIUM)
+        env[n++] = "ELECTRON_OZONE_PLATFORM_HINT=wayland";
+    if (pulse) {
+        env[n++] = z_pulse[0];
+        env[n++] = z_pulse[1];
+    }
+    env[n] = NULL;
+}
+
+/* The program until its session ends. Chromium: without fast graphics the processor draws (as the browser); 0.20.17
+ * (#19): with it, its GPU process without its own sandbox (the zone is the sandbox: a machine of its own) — and a try: no
+ * window, then again without it. 0.21.0: no --force-device-scale-factor at K1's scale — without wp_fractional_scale_v1 in
+ * our compositor Chromium falls back to a buffer scale of 2 and draws into a quarter of its window (the stand,
+ * 2026-12-13). An ordinary program: no options; Mesa finds the card by itself, or none. */
+static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *program, const char *wersja, char *env[])
+{
+    char *argv[] = { (char *)strrchr(program, '/') + 1, NULL, NULL, NULL, NULL };
+    int chromium = a->silnik == APL_CHROMIUM, z_grafika = s->grafika;
+    for (;; z_grafika = 0) {
+        if (chromium) {
+            argv[1] = "--ozone-platform=wayland";
+            argv[2] = z_grafika ? "--disable-gpu-sandbox" : "--disable-gpu";
+            argv[3] = z_grafika ? "--ignore-gpu-blocklist" : NULL;
+        }
+        s->proba = chromium && z_grafika;
+        pid_t pid = sesja_uruchom(program, argv, env, SESJA_UZYTKOWNIK, -1);
+        loguj("aplikacja %s uruchomiona (%s%s%s)", a->obraz, a->skad == APL_PACZKA ? "wersja " : "program z warstwy",
+              wersja, z_grafika ? ", szybka grafika" : "");
+        sesja_petla(s, pid, a->zamknij_ms);
+        if (!s->bez_okna)
+            return;
+        loguj("aplikacja: z szybką grafiką bez okna — od nowa bez niej");
+        if (s->ster >= 0 && write(s->ster, "grafika bez\n", 12) != 12)
+            loguj("kanał sterujący: zapis nieudany");
+    }
+}
+
+void aplikacja(int ster, int test)
+{
+    const struct apl_strefy *a = wiersz();
+    char program[300], wersja[APL_WERSJA_MAKS + 1] = "", *env[ENV_MAKS];
+    struct sesja s;
+    sesja_przygotuj(&s, ster, a->skad == APL_PACZKA); /* PACZKA: the application runs from its home */
+    s.pasek = a->pasek;   /* 0.15.0: its own top bar hidden by the compositor */
+    sesja_kompozytor(&s); /* the relay first: the package comes through it */
+    if (a->skad == APL_WARSTWA)
+        snprintf(program, sizeof program, "%s", a->program);
+    else if (z_paczki(a, ster, test, program, sizeof program, wersja) != 0) {
         loguj("aplikacja: zamknięta przed startem");
         sesja_koniec(&s);
         return;
     }
     ustawienia(a);
-    if (pulse_serwer(ster)) {
-        env[15] = "PULSE_SERVER=unix:" PULSE_GNIAZDO;
-        env[16] = "PULSE_AUTOSPAWN=no";
-    }
-    snprintf(program, sizeof program, "%s/%s", apl_katalog(a), a->program);
-    argv[0] = (char *)a->program;
-    /* without fast graphics the processor draws (as the browser); 0.20.17 (#19): with it, Chromium's GPU process without
-     * its own sandbox (the zone is the sandbox: a machine of its own) — and a try: no window, then again without it */
-    for (z_grafika = s.grafika;; z_grafika = 0) {
-        argv[2] = z_grafika ? "--disable-gpu-sandbox" : "--disable-gpu";
-        argv[3] = z_grafika ? "--ignore-gpu-blocklist" : NULL;
-        s.proba = z_grafika;
-        pid = sesja_uruchom(program, argv, env, SESJA_UZYTKOWNIK, -1);
-        loguj("aplikacja %s uruchomiona (wersja %s%s)", a->obraz, p.wersja, z_grafika ? ", szybka grafika" : "");
-        sesja_petla(&s, pid, a->zamknij_ms);
-        if (!s.bez_okna)
-            break;
-        loguj("aplikacja: z szybką grafiką bez okna — od nowa bez niej");
-        if (ster >= 0 && write(ster, "grafika bez\n", 12) != 12)
-            loguj("kanał sterujący: zapis nieudany");
-    }
+    srodowisko(a, pulse_serwer(ster), env);
+    uruchamiaj(&s, a, program, wersja, env);
     sesja_koniec(&s);
 }

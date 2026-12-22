@@ -21,6 +21,10 @@ void k1_el_od_nowa(struct k1_powierzchnia *p, const char *nazwa);
 void k1_el_cel(struct k1_powierzchnia *p);
 /* An element of the current surface (its coordinates; cut to the surface; a name K1 cannot describe is left out). */
 void k1_el(enum k1_el_rodzaj rodzaj, const char *nazwa, int32_t x, int32_t y, int32_t w, int32_t h, unsigned stan);
+/* 0.26.0: from now on elements are given in a part of the surface that begins at y and is wys high (k1_przewijane.h): put
+ * at their place on the surface and cut to the part; one less than half visible is left out (a test clicks the middle).
+ * wys 0: the whole surface again. */
+void k1_el_widok(int32_t y, int32_t wys);
 
 /* przybornik itself (k1_klient.c): setting K1_UST_OPIS came; a commit of p (sends its table when it changed); p goes. */
 void k1_opis_ustaw(int wlaczony);

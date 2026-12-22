@@ -71,7 +71,7 @@ GRAFIKA := src/grafika/k1_grafika.c src/grafika/k1_skala.c src/grafika/k1_grafik
 PRZYB   := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_wachlarz.c src/przybornik/k1_liczba.c src/wspolne/k1_czas.c src/przybornik/k1_klawiatura.c \
            src/przybornik/k1_okno.c src/przybornik/k1_klient.c src/przybornik/k1_opis_klient.c src/przybornik/k1_aplikacja.c \
            src/przybornik/k1_dekodowanie.c src/przybornik/k1_menu.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_prz_okienko.c \
-           src/przybornik/k1_zaznaczenie.c src/przybornik/k1_wycinek.c src/przybornik/k1_lista.c src/przybornik/k1_raport_opis.c src/przybornik/k1_dzwiek_klient.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c \
+           src/przybornik/k1_zaznaczenie.c src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/przybornik/k1_lista.c src/przybornik/k1_raport_opis.c src/przybornik/k1_dzwiek_klient.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c \
            src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c src/wspolne/k1_prz_proba.c src/wspolne/k1_skaluj.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
            $(GEN)/k1_czcionki_dane.c
 # Host: without the sandbox, the app skeleton and what uses it (they need our kernel's headers).
@@ -92,10 +92,14 @@ VA_STREFY_SO := $(BUDOWA)/strefa-va/virtio_gpu_drv_video.so
 
 # 0.14.0 step 3: the program that plays Discord in scripts/test-discord.sh (versions 1 and 2; never in an image of K1)
 DISCORD_PROBNY := $(OBJ)/discord-probny-1 $(OBJ)/discord-probny-2
+# 0.26.0 (ADR 0097): the program in the layer of the test application (scripts/test-sklep.sh; never in an image of K1)
+OKNO_PROBNE := $(OBJ)/okno-probne
 all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(VA_STREFY_SO) \
-     $(DISCORD_PROBNY)
+     $(DISCORD_PROBNY) $(OKNO_PROBNE)
 $(OBJ)/discord-probny-%: testy/strefa/discord_probny.c | $(OBJ) $(MUSL)
 	$(CC_K1) $(CFLAGS_K1) -DWERSJA=$* -o $@ $< $(LDFLAGS_K1)
+$(OKNO_PROBNE): testy/strefa/okno_probne.c | $(OBJ) $(MUSL)
+	$(CC_K1) $(CFLAGS_K1) -o $@ $< $(LDFLAGS_K1)
 
 # Our musl (0.9.0 step 4): built when musl/ changes; every program is built again with a new one.
 $(MUSL): musl/wersja.env $(wildcard musl/latki/*.patch) scripts/zbuduj-musl.sh
@@ -474,6 +478,10 @@ $(OBJ)/test_menu: testy/host/test_menu.c $(HOST_PRZYB) $(NAGL_P) $(NAGL) testy/h
 $(OBJ)/test_lista: testy/host/test_lista.c $(HOST_PRZYB) $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_lista.c $(HOST_PRZYB) -lm
 
+# 0.26.0 (ADR 0097): a part of a window that scrolls (Sklep's tiles, the cards of Ustawienia → Aplikacje)
+$(OBJ)/test_przewijane: testy/host/test_przewijane.c $(HOST_PRZYB) src/wspolne/k1_odbior.c $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_przewijane.c $(HOST_PRZYB) src/wspolne/k1_odbior.c -lm
+
 # 0.8.2 step 6: dragging — the table of rules (every source and target), the windows of a question, the selection of many
 $(OBJ)/test_przeciaganie: testy/host/test_przeciaganie.c $(HOST_PRZYB) $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_przeciaganie.c $(HOST_PRZYB) -lm
@@ -739,13 +747,13 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
 TESTY_HOST := test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio \
-	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_skarb_zalegle test_notatki \
+	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
-	podglad_wylaczania test_wydania test_synchronizacja test_katalog_sklepu
+	podglad_wylaczania test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
 
 # notatki_w_plikach and magazyn_testowy are not run here: scripts/test-*.sh use them
 testy-host: $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) $(OBJ)/notatki_w_plikach $(OBJ)/magazyn_testowy
@@ -756,6 +764,10 @@ $(TESTY_HOST:%=host-%): host-%: $(OBJ)/%
 # 0.22.0 step 6 (ADR 0090): the release scripts of both branches (next version, release notes and files, k1.yml's guards)
 host-test_wydania: | $(OBJ)
 	sh testy/host/test_wydania.sh $(OBJ)/wydania
+
+# 0.26.0 (ADR 0097): a new application from the Sklep by the recipe of AGENTS.md (sprawdz-aplikacje.py, the tables)
+host-test_aplikacje_sklepu: | $(OBJ)
+	sh testy/host/test_aplikacje_sklepu.sh $(NAGLOWKI) $(OBJ)/aplikacje_sklepu
 
 # 0.25.0 (ADR 0094): the Sklep catalog in the k1-sklep release (katalog-sklepu.py, wersje-aplikacji.py)
 host-test_katalog_sklepu: $(OBJ)/wydanie

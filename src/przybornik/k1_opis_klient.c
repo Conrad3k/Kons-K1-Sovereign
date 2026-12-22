@@ -18,6 +18,7 @@ struct k1_el_tab {
 
 static int wlaczony;
 static struct k1_powierzchnia *cel;
+static int32_t widok_y, widok_wys; /* k1_el_widok; widok_wys 0: the whole surface */
 
 void k1_opis_ustaw(int w)
 {
@@ -41,10 +42,30 @@ void k1_el_cel(struct k1_powierzchnia *p)
     cel = p;
 }
 
+void k1_el_widok(int32_t y, int32_t wys)
+{
+    widok_y = y;
+    widok_wys = wys;
+}
+
+/* The element's y and h on the surface; 0: too little of it shows. */
+static int w_widoku(int32_t *y, int32_t *h)
+{
+    int32_t g = *y < 0 ? 0 : *y, d = *y + *h > widok_wys ? widok_wys : *y + *h;
+    if (widok_wys <= 0)
+        return 1;
+    if ((d - g) * 2 < *h)
+        return 0;
+    *y = g + widok_y;
+    *h = d - g;
+    return 1;
+}
+
 void k1_el_od_nowa(struct k1_powierzchnia *p, const char *nazwa)
 {
     struct k1_el_tab *t;
     cel = p;
+    k1_el_widok(0, 0);
     if (!wlaczony || (t = tabela(p)) == NULL)
         return;
     t->n = 0;
@@ -60,7 +81,7 @@ void k1_el(enum k1_el_rodzaj rodzaj, const char *nazwa, int32_t x, int32_t y, in
     int32_t x1, y1;
     if (!wlaczony || cel == NULL || nazwa == NULL || (t = tabela(cel)) == NULL || t->n >= K1_OPIS_MAKS)
         return;
-    if (rodzaj == K1_EL_POWIERZCHNIA && t->n != 0)
+    if ((rodzaj == K1_EL_POWIERZCHNIA && t->n != 0) || !w_widoku(&y, &h))
         return;
     x1 = x + w > cel->szer ? cel->szer : x + w;
     y1 = y + h > cel->wys ? cel->wys : y + h;

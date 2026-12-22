@@ -316,18 +316,23 @@ Gotowe części przybornika: `k1_przycisk`, `k1_pole_klawisz`, `k1_menu` (menu p
 wiersze wyszarzone z dopiskiem — Ustawienia → Ekran), kolory `k1_motyw` / `K1_*` (`k1_grafika.h`).
 Ctrl/Shift przy kliknięciu: `apl.mody` (ekran podaje je w `WSKAZNIK` e).
 
-**Nowa aplikacja ze Sklepu** (wzór: Discord; ADR 0064, 0070, 0094) — przychodzi z wydaniem K1, jej kolejne wersje już nie:
-1. Wiersz w `K1_STREFY` (`src/wspolne/k1_uslugi.h`) z kolumną `zrodlo` = `SKLEP`: numer strefy, profil, UID, obraz, tytuł,
-   pamięć, procesory, kolor, zgody (`K1_ZGODY`), opis w Sklepie. Numery się nie zmieniają; profile dekoderów filmów
-   i pośredników stref idą po profilach stref (komentarz nad tabelą mówi, który numer zajęła ostatnia).
-2. Ikona — znak producenta: wiersz w tabeli `znaki` (`src/przybornik/k1_ikony.c`) i `K1_IK_*` (`k1_ikony.h`); biały znak
-   w kole w kolorze strefy rysuje się sam (`k1_ikona_w_kole`, `ikona_pozycji` w gui).
+**Nowa aplikacja ze Sklepu** (ADR 0064, 0070, 0094, 0097) — przychodzi z wydaniem K1, jej kolejne wersje już nie.
+O aplikacji decyduje właściciel. `python3 -I scripts/sprawdz-aplikacje.py` po pierwszym kroku mówi, czego jeszcze brakuje
+i gdzie to dopisać (woła go też `sprawdz-czytelnosc.py`); cały przepis przechodzi `testy/host/test_aplikacje_sklepu.sh`:
+1. Wiersz w `K1_STREFY` (`src/wspolne/k1_uslugi.h`) z kolumną `zrodlo` = `SKLEP`: numer strefy, profil
+   (`K1_PROFIL_NASTEPNY`), UID (następny 3xx), obraz, tytuł, pamięć, procesory, kolor, zgody (`K1_ZGODY` — tylko te, których
+   aplikacja potrzebuje), opis w Sklepie. Numery się nie zmieniają; profile i UID-y jej dekodera i pośrednika liczą się same.
+2. Ikona — znak producenta: wiersz w tabeli `znaki` (`src/przybornik/k1_ikony.c`) i `K1_IK_*` (`src/wspolne/k1_ikony.h`);
+   biały znak w kole w kolorze strefy rysuje się sam (`k1_ikona_w_kole`, `ikona_pozycji` w gui).
 3. Warstwa: korzenie pakietów w `APLIKACJE` (`scripts/odswiez-strefe.py`; czego nie chcemy — `POMIN_APL`), tabela
    `strefy/<obraz>.txt` (`odswiez-strefe.py --tylko-aplikacje`) i wiersz w `strefy/sklep.txt`
    (`scripts/wersje-aplikacji.py --nowa <obraz> 1.0.0`).
-4. Program od producenta (gdy nie ma go w pakietach Debiana): wiersz `K1_APL_STREFY` (`src/strefa/gosc/aplikacja.h`:
-   adres paczki, hosty, plik, nazwa, program, plik ustawień).
-5. Test `scripts/test-<obraz>.sh` (poza kompletem), opis w `docs/komponenty/sklep.md`, wygląd w `docs/WYGLAD.md`, słownik.
+4. Program — wiersz `K1_APL_STREFY` (`src/strefa/gosc/aplikacja.h`): skąd jest (`WARSTWA` — z pakietów Debiana, cała ścieżka
+   w obrazie, wzór: aplikacja próbna; `PACZKA` — od producenta, gdy Debian go nie ma, wzór: Discord, z drugim wierszem
+   w `K1_APL_PACZKI`: adres paczki, hosty, plik, katalog), silnik (`CHROMIUM` z jego argumentami albo `ZWYKLY`), plik
+   ustawień K1, czas na zamknięcie, ukryty pasek.
+5. Test `scripts/test-<obraz>.sh` (poza kompletem; wzór: `test-discord.sh`, katalog testowy `sklep-test-<obraz>.bin` robi
+   budowa), opis w `docs/komponenty/sklep.md`, wygląd w `docs/WYGLAD.md`, słownik.
 Potem: nowe wersje pakietów daje robot aplikacji (bez wydania K1); większą wersję podnosi człowiek —
 `wersje-aplikacji.py --nowa <obraz> X.Y.Z` w PR-ze do `beta`, katalog Bety robi „Sklep — aplikacje”. Zmiana po stronie K1
 (VMM, `gosc`, kompozytor, przekaźnik — są w obrazie bazowym i w `system/`) zawsze idzie z wydaniem K1.

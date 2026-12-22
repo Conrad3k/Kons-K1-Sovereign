@@ -10,7 +10,8 @@
 #
 #   python3 -I scripts/wersje-aplikacji.py                 — „nr obraz wersja od_k1” każdej aplikacji, rosnąco po nr
 #   … --sprawdz                                            — tabela zgodna z aplikacjami i ich tabelami pakietów
-#   … --nowa OBRAZ [WERSJA]                                — nowa wersja (domyślnie PATCH + 1) i suma obecnej tabeli
+#   … --nowa OBRAZ [WERSJA]                                — nowa wersja (domyślnie PATCH + 1) i suma obecnej tabeli;
+#                                                            aplikacja bez wiersza dostaje go tu (pierwsza wersja: 1.0.0)
 import hashlib, os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -71,8 +72,10 @@ def sprawdz(repo):
 
 def nowa(repo, obraz, wersja=None):
     t = tabela(repo)
+    if obraz not in t and obraz not in {o for _, o in aplikacje(repo)}:
+        sys.exit(f"wersje-aplikacji: „{obraz}” nie jest aplikacją ze Sklepu z tabelą strefy/{obraz}.txt")
     if obraz not in t:
-        sys.exit(f"wersje-aplikacji: „{obraz}” nie ma wiersza w strefy/sklep.txt")
+        wersja = wersja or "1.0.0"
     if wersja is None:
         x, y, z = (int(v) for v in t[obraz][0].split("."))
         if z == 255:
@@ -88,6 +91,8 @@ def nowa(repo, obraz, wersja=None):
         p = l.split()
         if p and not l.startswith("#") and p[0] == obraz:
             wiersze[i] = f"{obraz} {wersja} {p[2]} {suma}\n"
+    if obraz not in t:
+        wiersze.append(f"{obraz} {wersja} 0 {suma}\n")
     with open(sciezka, "w", encoding="utf-8") as f:
         f.writelines(wiersze)
     print(f"{obraz} {wersja}")
