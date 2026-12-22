@@ -7,19 +7,19 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.28.0 BETA — dwa języki, ekran powitalny przy starcie z pendrive'a, Instalator z oceną dysków, przeglądarka i Sklep w języku i motywie K1.
-Główna: 0.27.1. Beta: 0.28.0. Co było wcześniej — CHANGELOG.md.
+Stan: 0.28.1 — przeniesienie `0.28.0 BETA` do gałęzi Głównej (ADR 0090, D4) — dwa języki, ekran powitalny przy starcie z pendrive'a, Instalator z oceną dysków, przeglądarka i Sklep w języku i motywie K1.
+Główna: 0.28.1. Beta: nic ponad Główną. Co było wcześniej — CHANGELOG.md.
 Najpierw — wybór następnego tematu przez właściciela (punkt 5); co wyjdzie źle na sprzęcie (punkt 4) — zgłoszenie.
 Data: 2026-12-22.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.28.0 BETA: dwa języki, ekran powitalny, Instalator
---------------------------------------------------------------
+1. TERAZ — 0.28.1: przeniesienie 0.28.0 BETA do Głównej
+-------------------------------------------------------
+    [x] 0.28.1 (2026-12-22, przeniesienie 0.28.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.28.0 BETA (2026-12-22, prośba właściciela, ADR 0100–0103, PR #137). Plan zamknięty — w historii git; co weszło —
         CHANGELOG.md.
-    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej
     [x] 0.27.1 (2026-12-22, przeniesienie 0.27.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.27.0 BETA (2026-12-22, prośba właściciela, ADR 0099, PR #134). Plan zamknięty — w historii git; co weszło —
         CHANGELOG.md.
@@ -66,7 +66,7 @@ Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
              procesora, opcje jądra, zwalnianie miejsca po usuniętych plikach sesji (prośba właściciela 2026-12-22; ADR 0099)
              — 0.27.0 BETA, w Głównej 0.27.1
     0.28     Dwa języki, ekran powitalny przy starcie z pendrive'a, Instalator z oceną dysków, aplikacje w języku systemu
-             (prośba właściciela 2026-12-22; ADR 0100–0103) — 0.28.0 BETA
+             (prośba właściciela 2026-12-22; ADR 0100–0103) — 0.28.0 BETA, w Głównej 0.28.1
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -190,8 +190,8 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
 przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0
-BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzone” (2026-12-22); punkty niżej zostają jako lista
-do porównań.
+BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzone”, przed przeniesieniem 0.28.0 BETA: „jest git”
+(2026-12-22); punkty niżej zostają jako lista do porównań.
 
 0.28.0 BETA Dwa języki, ekran powitalny, Instalator, motyw przeglądarki — X230, IdeaPad 110-15ISK, Zephyrus G14:
   [ ] Świeżo nagrany pendrive: ekran powitalny zamiast pulpitu, animacje płynne, touchpad i klawiatura (strzałki, Enter, Esc);

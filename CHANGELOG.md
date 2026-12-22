@@ -5,6 +5,13 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.28.1] — 2026-12-22
+
+**Przeniesienie z Bety (`0.28.0 BETA`): K1 po polsku albo po angielsku, ekran powitalny przy starcie z pendrive'a i Instalator, który przy każdym dysku mówi, co da się na nim zrobić.**
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.28.0 BETA`. **Dwa języki:** język wybiera się na ekranie powitalnym albo w Ustawieniach → Wygląd, a zmiana działa od razu we wszystkich oknach; K1 już zainstalowany zostaje po polsku, dopóki nikt go nie zmieni. **Ekran powitalny:** pierwszy start z pendrive'a pyta o język, motyw i o to, czy zainstalować K1, czy używać go z pendrive'a. **Instalator:** ocena każdego dysku, dokończenie albo usunięcie resztek po przerwanej instalacji i lista, która odświeża się po włożeniu albo wyjęciu dysku. **Aplikacje:** Firefox i Discord w języku K1, Firefox także w jego jasnym albo ciemnym motywie; Sklep pobiera aplikację w języku systemu, gdy ma ona osobną wersję. **ThinkPad X230:** sesja nie ostrzega już o szybkiej grafice, której karta tego laptopa nie ma. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian. Szczegóły — wpis wersji Beta niżej (ADR 0100–0103).
+
+Opis w K1: K1 mówi teraz także po angielsku (wybór w Ustawieniach, sekcja Wygląd), a przeglądarka bierze jego język i motyw. Start z pendrive'a wita wyborem języka i motywu, a Instalator mówi przy każdym dysku, co da się na nim zrobić.
+
 ## [0.28.0] BETA — 2026-12-22
 
 **Wydanie gałęzi Beta: K1 po angielsku, ekran powitalny przy starcie z pendrive'a i Instalator, który przy każdym dysku mówi, co da się na nim zrobić.**
