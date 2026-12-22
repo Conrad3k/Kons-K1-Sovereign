@@ -280,12 +280,12 @@ $(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/touchpad.h
 	$(CC_K1) $(CFLAGS_K1) -o $@ src/wejscie/main.c src/wejscie/touchpad.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # 0.10.0 (ADR 0042): the frame of the zones' windows (strefy.c) is drawn with przybornik's shapes, icons and text
-EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/drm.c src/ekran/zapis.c \
+EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/drm.c src/ekran/tryby.c src/ekran/zapis.c \
          src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/opis.c src/ekran/rozmiar.c \
-         src/ekran/wylaczanie.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/wspolne/k1_skaluj.c \
+         src/ekran/wylaczanie.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c
 EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(GEN)/k1_czcionki_dane.c
-$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/zalegle.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
+$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(EKRAN) $(EKRAN_PRZYB) src/grafika/k1_grafika.c src/grafika/k1_skala.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 $(BIN)/logowanie: $(wildcard src/logowanie/*.c src/logowanie/*.h) $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
@@ -296,11 +296,14 @@ GUI := $(sort $(wildcard src/gui/*.c))
 $(BIN)/gui: $(GUI) src/gui/gui.h src/gui/pulpit_wew.h $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(GUI) $(PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
-# an application is every .c file of its directory (the Kalkulator: main.c + its engine liczydlo.c)
+# an application is every .c file of its directory (the Kalkulator: main.c + its engine liczydlo.c) and what it shares
+# with another one (APL_WSPOLNE_<program>: Ustawienia -> Zasilanie names the graphics cards as Zasoby do)
+APL_WSPOLNE_ustawienia := src/aplikacje/zasoby/modele.c
+$(BIN)/ustawienia $(BIN)/zasoby: src/aplikacje/zasoby/modele.h $(wildcard src/zewnetrzne/karty/*)
 .SECONDEXPANSION:
-$(BIN)/%: src/aplikacje/%/main.c $$(wildcard src/aplikacje/$$*/*.c src/aplikacje/$$*/*.h) $(PRZYB) $(WSPOLNE) $(USLUGI) \
+$(BIN)/%: src/aplikacje/%/main.c $$(wildcard src/aplikacje/$$*/*.c src/aplikacje/$$*/*.h) $$(APL_WSPOLNE_$$*) $(PRZYB) $(WSPOLNE) $(USLUGI) \
           $(NAGL) $(NAGL_P) jadro/wersja.env | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) '-DK1_JADRO="$(JADRO)"' -o $@ $(wildcard src/aplikacje/$*/*.c) $(PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+	$(CC_K1) $(CFLAGS_K1) '-DK1_JADRO="$(JADRO)"' -o $@ $(wildcard src/aplikacje/$*/*.c) $(APL_WSPOLNE_$*) $(PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # Fonts: rasterised on the host with FreeType (narzedzia/czcionki.c), compiled into the programs.
 FT_CFLAGS = $(shell pkg-config --cflags freetype2)
@@ -583,6 +586,9 @@ $(OBJ)/test_siec: testy/host/test_siec.c $(SIEC) $(wildcard src/siec/*.h) $(KOMU
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/siec -o $@ testy/host/test_siec.c src/siec/dhcp.c src/siec/klient.c src/siec/sntp.c src/siec/czas.c src/siec/wifi.c \
 		$(KOMUNIKAT) $(DOK_C)
 
+$(OBJ)/test_linia_jadra: testy/host/test_linia_jadra.c src/nadzorca/linia_jadra.c src/nadzorca/linia_jadra.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_linia_jadra.c src/nadzorca/linia_jadra.c
+
 $(OBJ)/test_uevent: testy/host/test_uevent.c src/nadzorca/uevent.c src/nadzorca/uevent.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_uevent.c src/nadzorca/uevent.c
 
@@ -714,9 +720,12 @@ $(OBJ)/test_indeks: testy/host/test_indeks.c src/wspolne/k1_indeks.c src/wspolne
 $(OBJ)/test_energia: testy/host/test_energia.c src/wspolne/k1_energia.c src/wspolne/k1_energia.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_energia.c src/wspolne/k1_energia.c
 
+$(OBJ)/test_tryby: testy/host/test_tryby.c src/ekran/tryby.c src/ekran/tryby.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/ekran -o $@ testy/host/test_tryby.c src/ekran/tryby.c
+
 # Every host test includes the shared helpers: a change there rebuilds them all.
 $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instalator test_kalkulator test_komunikat \
-	test_dokumenty test_notatki test_indeks test_log test_odcinki test_odcinki_pelny test_manifest test_odbior test_przybornik test_rozmieszczenie test_sha256 test_uevent test_uklad \
+	test_dokumenty test_notatki test_indeks test_log test_odcinki test_odcinki_pelny test_manifest test_odbior test_przybornik test_rozmieszczenie test_sha256 test_uevent test_linia_jadra test_uklad \
 	test_zdarzenie): testy/host/k1_test_host.h
 
 # Host tests (0.10.0): one target per test, so `make -j… -O testy-host` runs them side by side (one after another they
@@ -726,9 +735,9 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 TESTY_HOST := test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio \
 	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
-	test_uevent test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \
+	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
-	test_opis test_obraz_strefy test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia
+	test_opis test_obraz_strefy test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania test_wydania test_synchronizacja test_katalog_sklepu
 

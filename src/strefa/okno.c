@@ -60,10 +60,11 @@ static int czeka_okna, okno_gosc; /* "etap start" / "etap okno" from the guest (
 static int pobieranie = -1, bez_sieci;
 static int obraz_przed_oknem;     /* its first picture came while the start screen stays (logged once) */
 static int schowane;              /* closed by the user: the surface is gone, the machine ends in the background */
-static int zminimalizowane;       /* minimized by ekran (K1_KOM_WIDOCZNOSC 0) */
+static int niewidoczne;           /* minimized, or all of it under another window (K1_KOM_WIDOCZNOSC) */
 static double anim_t;             /* the start screen's last frame (k1_teraz) */
 static unsigned anim_n;
 static char sesja[K1_STREFA_NAZWA_MAKS + 1]; /* the session's name as the user set it (argv[4]), "" none */
+static int32_t hz_goscia;         /* the refresh of the guest's display (its EDID): ekran's WITAJ e */
 static int skala = 100;           /* 0.21.0 step 7: ekran's scale when the zone started (okno_polacz) */
 static int czysta[2];         /* 0.10.5 step 4: a half of a new surface still to be cleared (opaque) before copying */
 static unsigned long zmiany_rozmiaru;
@@ -117,9 +118,9 @@ int okno_fd(void)
     return kl.fd;
 }
 
-int okno_zminimalizowane(void)
+int okno_niewidoczne(void)
 {
-    return zminimalizowane || schowane;
+    return niewidoczne || schowane;
 }
 
 /* The start screen in the colours of the theme; `faza` 0..1: where the segment is on the bar. Each frame draws all of
@@ -247,6 +248,7 @@ int okno_polacz(void)
     kl.fd = FD_EKRAN;
     okno_bufor_start();
     k1_klient_start(&kl, TAG);
+    hz_goscia = kl.hz_ekranu;
     /* ekran's scale in force (ADR 0089): the VMM itself counts in screen px; the margins, the start screen and the
      * guest's program (k1.skala=, main.c) take it */
     skala = k1_skala_jest(kl.ustawienia[K1_UST_SKALA_EKRANU]) ? kl.ustawienia[K1_UST_SKALA_EKRANU] : 100;
@@ -432,6 +434,14 @@ static void po_ramce(int czekal)
     zamek_oddaj();
 }
 
+static void widocznosc(int32_t a)
+{
+    niewidoczne = a != K1_WIDOCZNE;
+    vsock_linia(niewidoczne ? "widoczne 0\n" : "widoczne 1\n");
+    k1_log(TAG, "okno: %s — gość powiadomiony",
+           a == K1_WIDOCZNE ? "pokazane" : a == K1_ZASLONIETE ? "całe pod innym oknem" : "zminimalizowane");
+}
+
 int okno_odbierz(void)
 {
     struct k1_powierzchnia *p = &okno;
@@ -472,11 +482,15 @@ int okno_odbierz(void)
             if (m.a == 0)
                 wejscie_pusc();
             break;
-        case K1_KOM_WIDOCZNOSC: /* 0.20.10: minimized / shown — the guest's compositor holds its frames or draws again */
-            if (m.obiekt == OKNO_ID) {
-                zminimalizowane = !m.a;
-                vsock_linia(m.a ? "widoczne 1\n" : "widoczne 0\n");
-                k1_log(TAG, "okno: %s — gość powiadomiony", m.a ? "pokazane" : "zminimalizowane");
+        case K1_KOM_WIDOCZNOSC: /* 0.20.10: nobody sees it / shown — the guest's compositor holds its frames or draws again */
+            if (m.obiekt == OKNO_ID)
+                widocznosc(m.a);
+            break;
+        case K1_KOM_WITAJ: /* 0.25.12 (ADR 0096): the plan of power — another refresh of the zone's display */
+            if (kl.hz_ekranu != hz_goscia) {
+                hz_goscia = kl.hz_ekranu;
+                k1_log(TAG, "okno: ekran gościa %d Hz", (int)hz_goscia);
+                gpu_zmiana_ekranu();
             }
             break;
         case K1_KOM_ZAMKNIJ:

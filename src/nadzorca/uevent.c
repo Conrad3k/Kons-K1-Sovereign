@@ -53,6 +53,12 @@ int k1_uevent_parsuj(const char *buf, size_t n, struct k1_uevent *u)
                             : vl == 5 && memcmp(v, "block", 5) == 0         ? K1_UE_DYSK
                             : vl == 12 && memcmp(v, "power_supply", 12) == 0 ? K1_UE_ZASILANIE
                             : vl == 5 && memcmp(v, "sound", 5) == 0         ? K1_UE_DZWIEK
+                            : vl == 3 && memcmp(v, "drm", 3) == 0           ? K1_UE_DRM
+                            : vl == 3 && memcmp(v, "pci", 3) == 0           ? K1_UE_PCI
+                            : vl == 3 && memcmp(v, "usb", 3) == 0           ? K1_UE_USB
+                            : vl == 3 && memcmp(v, "net", 3) == 0           ? K1_UE_SIEC
+                            : vl == 6 && memcmp(v, "rfkill", 6) == 0        ? K1_UE_RFKILL
+                            : vl == 9 && memcmp(v, "backlight", 9) == 0     ? K1_UE_PODSWIETLENIE
                                                                             : K1_UE_NIEISTOTNE;
             } else if (kl == 7 && memcmp(p, "DEVNAME", 7) == 0) {
                 if (kopiuj(u->devname, sizeof u->devname, v, vl, 1) != 0)

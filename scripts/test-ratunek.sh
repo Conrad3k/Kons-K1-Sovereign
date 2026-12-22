@@ -127,10 +127,19 @@ sprawdz_raport "log tego startu" "K1-NADZORCA: TRYB RATUNKOWY"
 # 0.14.8 step 1d (ADR 0072): the hardware and the map of the disks (kinds and sizes, never a name from a disk)
 sprawdz_raport "model komputera z firmware (DMI)" "^Komputer: QEMU "
 sprawdz_raport "procesor" "^Procesor: [^ ]"
-sprawdz_raport "urządzenia PCI z numerami, klasą i sterownikiem" "^  0000:00:[0-9a-f]{2}\.[0-7] [0-9a-f]{4}:[0-9a-f]{4} \([0-9a-f]{4}:[0-9a-f]{4}\) klasa [0-9a-f]{6}(, zasilanie [A-Za-z0-9]+ \([a-z?]+\))?, sterownik "
-sprawdz_raport "urządzenia PCI ze stanem zasilania (0.20.10)" "^  0000:00:[0-9a-f]{2}\.[0-7] .* klasa [0-9a-f]{6}, zasilanie D(0|1|2|3hot|3cold) \((active|suspended|suspending|resuming|unsupported|error)\)"
+sprawdz_raport "urządzenia PCI z numerami, klasą i sterownikiem" "^  0000:00:[0-9a-f]{2}\.[0-7] [0-9a-f]{4}:[0-9a-f]{4} \([0-9a-f]{4}:[0-9a-f]{4}\) klasa [0-9a-f]{6}(, zasilanie [A-Za-z0-9]+ \([a-z?]+(, (auto|on))?\))?, sterownik "
+sprawdz_raport "urządzenia PCI ze stanem zasilania (0.20.10)" "^  0000:00:[0-9a-f]{2}\.[0-7] .* klasa [0-9a-f]{6}, zasilanie D(0|1|2|3hot|3cold) \((active|suspended|suspending|resuming|unsupported|error)(, (auto|on))?\)"
 sprawdz_raport "urządzenia ACPI" "^  PNP0A0[38] ×1"
 sprawdz_raport "urządzenia wejścia" "^  input[0-9]+: .* \([0-9a-f]{4}:[0-9a-f]{4}:[0-9a-f]{4}\)"
+# ADR 0096 (#123): what draws the power, the kernel's own lines about the cards
+sprawdz_raport "energia: plan zasilania" "^Plan zasilania: automatyczny, w mocy: zrównoważony; druga karta graficzna: śpi"
+sprawdz_raport "energia: ustawienia procesora i sen" "^Sen procesora od startu:"
+sprawdz_raport "energia: łącza PCI" "^Łącza PCI: zasada "
+sprawdz_raport "przełączniki radia" "^Przełączniki radia \(rfkill\):"
+sprawdz_raport "komunikaty jądra o kartach, bez adresów kart sieciowych" "^Komunikaty jądra o kartach"
+if printf '%s' "$R" | sed -n '/^Komunikaty jądra o kartach/,/^Ostatnie wpisy/p' | grep -qiE '([0-9a-f]{2}:){5}[0-9a-f]{2}'; then
+    echo "  [BŁĄD]  raport: adres karty sieciowej w komunikatach jądra"; r=1
+fi
 sprawdz_raport "mapa dysków przeczytana przed raportem: dysk z GPT" "^  dysk [0-9]+: [0-9]+ MiB, sektor 512 B, GPT"
 sprawdz_raport "mapa dysków: część systemowa K1" "^    Kons K1 \(system\): [0-9]+ MiB od 1 MiB"
 sprawdz_raport "mapa dysków: część z danymi K1" "^    Kons K1 \(Twoje dane\): [0-9]+ MiB od [0-9]+ MiB"

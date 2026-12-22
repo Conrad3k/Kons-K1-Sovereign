@@ -66,7 +66,7 @@ if tryb == "haslo":
     # 0.6.3: Start → Zablokuj (0.11.5; before: Wyloguj): the apps close, the vault locks again, the password screen
     # comes back. The saved resolution comes back a moment after the first desktop (TCG: seconds later): the Start
     # button moves — wait for the mode, then for a desktop laid out after it.
-    u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(.*rozdzielczość (\d+)x(\d+), skala \d+\)", czas=10)
+    u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(.*rozdzielczość (\d+)x(\d+), skala \d+, odświeżanie \d+\)", czas=10)
     if u:
         czekaj(rf"K1-EKRAN: tryb {u.group(1)}x{u.group(2)} ", czas=30)
     q.czekaj_na(lambda: tekst().rfind("K1-GUI: pulpit gotowy") > tekst().rfind("K1-EKRAN: tryb "), czas=60)
@@ -124,9 +124,14 @@ if tryb == "ponownie":
     sprawdz("skarbiec: magazyn z dysku otwarty (obiekty z poprzedniego uruchomienia)",
             czekaj(r"K1-SKARBIEC: magazyn otwarty: [1-9]\d* obiektów", czas=30))
     u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(tapeta 1, motyw 1, mysz \d, rozdzielczość (\d+)x(\d+), "
-               r"skala 0\)", czas=30)
+               r"skala 0, odświeżanie (\d+)\)", czas=30)
     sprawdz("ustawienia wróciły: tapeta „Zmierzch”, ciemny motyw, skala automatyczna (0.21.0: zapis K1U5)", u,
             u.group(0) if u else "brak")
+    # 0.25.12: the refresh rate chosen in „pulpit” (the slowest one, when the card gives more than one) holds again
+    hz_ = lambda: [int(v) for v in re.findall(r"K1-EKRAN: tryb \d+x\d+ @ (\d+) Hz", tekst())]
+    sprawdz("odświeżanie ekranu wróciło ze skarbca: nie więcej niż wybrane", u and
+            q.czekaj_na(lambda: hz_() and (int(u.group(3)) == 0 or hz_()[-1] <= int(u.group(3))), czas=30),
+            f"{u.group(0) if u else 'brak'}; tryby: {hz_()}")
     t_start = re.search(r"K1-EKRAN: tryb (\d+)x(\d+)", tekst())  # the first mode, before the restore
     if u and t_start and (u.group(1), u.group(2)) != (t_start.group(1), t_start.group(2)):
         sprawdz(f"rozdzielczość {u.group(1)}x{u.group(2)} wróciła",
@@ -134,6 +139,9 @@ if tryb == "ponownie":
         g = czekaj(r"K1-GUI: pulpit gotowy: Start (\d+),(\d+), aplikacje od (\d+),(\d+) co (\d+)", od=1, czas=30) or g
     kursor[:] = list(kursor_teraz())
     ax, ay, krok = int(g.group(3)), int(g.group(4)), int(g.group(5))
+    sprawdz("plan zasilania wrócił ze skarbca (ADR 0096): „Oszczędzanie energii” od startu",
+            czekaj(r"K1-NADZORCA: energia: plan oszczędzanie energii → oszczędzanie energii \(zapisany wybór\)", czas=30) and
+            czekaj(r"K1-EKRAN: okna stref: najwyżej 60 klatek na sekundę \(plan zasilania\)", czas=30))
     # 0.7.5: the desktop arrangement from skarbiec — the bar's order and Kalkulator in column 3
     ik = re.findall(r"K1-GUI: ikony na pulpicie \(siatka \d+x\d+, co (\d+),\d+\): (.*)", tekst())
     kal = re.search(r"Kalkulator (\d+),", ik[-1][1]) if ik else None
@@ -743,6 +751,20 @@ if u and l:
     c = px(12, H - 12)
     sprawdz("zrzut: nowa tapeta (fiolet/niebieski w rogu)", c[2] > c[0], str(c))
     ust_przegladarka(ux, uy, True)
+    # Ustawienia → Zasilanie (ADR 0096, #123): no battery in QEMU — the plan and the graphics cards, no "Stan"
+    q.klik_w("Ustawienia", "Zasilanie", "zakladka")
+    sprawdz("Ustawienia → Zasilanie: plan automatyczny, bez baterii w mocy „Zrównoważony”, karta graficzna QEMU znana",
+            czekaj(r"K1-USTAWIENIA: zasilanie: plan 0, w mocy 2, usypianie drugiej karty 0, kart 1, ", czas=30) and
+            q.czekaj_na_element("Ustawienia", "Plan zasilania", "pole", czas=20) and
+            q.element("Ustawienia", "Druga karta graficzna", "pole") is None)
+    e = q.wybierz_z_listy("Ustawienia", "Plan zasilania", "Oszczędzanie energii")
+    sprawdz("plan „Oszczędzanie energii”: nadzorca go ustawia, okna stref dostają najwyżej 60 klatek na sekundę, "
+            "Ustawienia pokazują plan w mocy",
+            e and czekaj(r"K1-NADZORCA: energia: plan oszczędzanie energii → oszczędzanie energii \(wybór w Ustawieniach\)",
+                         czas=30) and
+            czekaj(r"K1-EKRAN: okna stref: najwyżej 60 klatek na sekundę \(plan zasilania\)", czas=30) and
+            czekaj(r"K1-USTAWIENIA: zasilanie: plan 1, w mocy 1, ", czas=30))
+    q.zrzut_okna("zasilanie", "Ustawienia")
     # Ustawienia → Ekran (0.21.0 step 8): the resolution and the interface scale, each from a dropdown list
     q.klik_w("Ustawienia", "Ekran", "zakladka")
     tr = czekaj(r"tryby ekranu: ([\dx ]+) \(wiersze listy")
@@ -752,6 +774,18 @@ if u and l:
     sprawdz("skala automatyczna włączona: ekran QEMU ma ok. 100 ppi — 100 %", sk and sk.groups() == ("100", "100"),
             sk.group(0) if sk else "brak")
     q.zrzut_okna("ekran-100", "Ustawienia")
+    # 0.25.12: the refresh rate — the largest one by default (also when the monitor prefers a slower one); another chosen
+    ho = czekaj(r"K1-USTAWIENIA: odświeżanie: wybrane 0 \(0 = największe\), do wyboru:((?: \d+)+)", czas=30)
+    hz = [int(v) for v in ho.group(1).split()] if ho else []
+    teraz = re.findall(r"K1-EKRAN: tryb \d+x\d+ @ (\d+) Hz", tekst())
+    sprawdz("Ustawienia → Ekran: lista odświeżania od ekranu, domyślnie największe — takie jest teraz",
+            hz and hz == sorted(set(hz), reverse=True) and teraz and int(teraz[-1]) == hz[0], f"{hz}, teraz {teraz[-1:]}")
+    if len(hz) > 1:
+        e = q.wybierz_z_listy("Ustawienia", "Odświeżanie", f"{hz[-1]} Hz")
+        sprawdz(f"odświeżanie {hz[-1]} Hz: ekran przełącza tryb w tej samej rozdzielczości",
+                e and czekaj(rf"K1-EKRAN: tryb {W}x{H} @ {hz[-1]} Hz \(zmiana", czas=60))
+        q.czekaj_na_element("Ustawienia", "Odświeżanie", "pole", czas=30)
+        q.zrzut_okna("ekran-odswiezanie", "Ustawienia")
     # 125 %: W x H at 125 % is 1024 x 640 px of the interface or more (k1_skala_miesci) — the desktop again, bigger
     if W * 100 // 125 >= 1024 and H * 100 // 125 >= 640:
         st100 = (q.element("Pasek", "Start") or {}).get("w", 0)  # the description is in screen px

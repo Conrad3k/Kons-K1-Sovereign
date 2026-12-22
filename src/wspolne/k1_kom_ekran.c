@@ -50,6 +50,8 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return k1_skala_jest(wartosc) && wartosc >= 100;
     case K1_UST_JASNOSC: /* 0.23.0: 0 = no backlight */
         return wartosc == 0 || w(wartosc, K1_JASNOSC_MIN, 100);
+    case K1_UST_ODSWIEZANIE: /* 0.25.12: 0 = the largest */
+        return wartosc == 0 || w(wartosc, K1_ODSW_MIN, K1_HZ_MAKS);
     default: /* the default application of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }
@@ -136,6 +138,23 @@ static int ustaw(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
            k1_ustawienie_poprawne(k->a, k->b) && zera(k, 2);
 }
 
+/* What ekran tells of itself: a setting, a mode of the card, a refresh rate of the mode in force. */
+static int o_ekranie(const struct k1_komunikat *k)
+{
+    switch (k->typ) {
+    case K1_KOM_USTAWIENIE:
+        return k->obiekt == 0 && k1_ustawienie_poprawne(k->a, k->b) && zera(k, 2);
+    case K1_KOM_TRYB:
+        return k->obiekt >= 1 && k->obiekt <= K1_TRYBY_MAKS && w(k->a, K1_TRYB_MIN_SZER, K1_POW_MAKS_BOK) &&
+               w(k->b, K1_TRYB_MIN_WYS, K1_POW_MAKS_BOK) && w(k->c, 0, 1000) && w(k->d, 0, 1) && k->e == 0;
+    case K1_KOM_ODSWIEZANIE:
+        return w(k->b, 1, K1_ODSW_MAKS) && k->obiekt >= 1 && k->obiekt <= (uint32_t)k->b &&
+               w(k->a, K1_ODSW_MIN, K1_HZ_MAKS) && zera(k, 2);
+    default:
+        return 0;
+    }
+}
+
 /* Messages of ekran and its clients (ADR 0008); 0 also for a type of another group. */
 int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
@@ -196,7 +215,8 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
                w(k->c, 0, K1_MOD_MASKA) && zera(k, 3);
     case K1_KOM_FOKUS:
     case K1_KOM_WIDOCZNOSC:
-        return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, 1) && zera(k, 1);
+        return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) &&
+               w(k->a, 0, k->typ == K1_KOM_FOKUS ? 1 : K1_ZASLONIETE) && zera(k, 1);
     case K1_KOM_ROZMIAR:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, K1_OKNO_MIN_SZER, K1_POW_MAKS_BOK) &&
                w(k->b, K1_OKNO_MIN_WYS, K1_POW_MAKS_BOK) && w(k->c, K1_ROZMIAR_ZWYKLY, K1_ROZMIAR_PELNY) && zera(k, 3);
@@ -206,12 +226,8 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_OKNO:
         return kier == K1_KIER_OD_EKRANU && k->obiekt != 0 && w(k->b, 1, K1_OKNO_STAN_MAKS) &&
                ((w(k->a, 1, K1_APL_MAKS) && k->c == 0) || (k->a == 0 && w(k->c, 1, K1_STREFY_MAKS))) && zera(k, 3);
-    case K1_KOM_USTAWIENIE:
-        return kier == K1_KIER_OD_EKRANU && k->obiekt == 0 && k1_ustawienie_poprawne(k->a, k->b) && zera(k, 2);
-    case K1_KOM_TRYB:
-        return kier == K1_KIER_OD_EKRANU && k->obiekt >= 1 && k->obiekt <= K1_TRYBY_MAKS &&
-               w(k->a, K1_TRYB_MIN_SZER, K1_POW_MAKS_BOK) && w(k->b, K1_TRYB_MIN_WYS, K1_POW_MAKS_BOK) &&
-               w(k->c, 0, 1000) && w(k->d, 0, 1) && k->e == 0;
+    case K1_KOM_USTAWIENIE: case K1_KOM_TRYB: case K1_KOM_ODSWIEZANIE:
+        return kier == K1_KIER_OD_EKRANU && o_ekranie(k);
     default:
         return 0;
     }

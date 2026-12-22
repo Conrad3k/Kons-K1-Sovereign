@@ -40,6 +40,27 @@ void jasnosc(void)
     EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_JASNOSC, 50, 1, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_USTAW, 1, K1_UST_JASNOSC, 50, 0, 0, 0), K1_KIER_DO_EKRANU));
     /* the keys before it still mean what they meant; nothing after the last */
-    EXPECT(K1_UST_JASNOSC == K1_UST_SKALA_AUTO + 1 && K1_UST_MAKS == K1_UST_JASNOSC);
+    EXPECT(K1_UST_JASNOSC == K1_UST_SKALA_AUTO + 1 && K1_UST_ODSWIEZANIE == K1_UST_JASNOSC + 1 &&
+           K1_UST_MAKS == K1_UST_ODSWIEZANIE);
     EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_MAKS + 1, 50, 0, 0, 0), K1_KIER_DO_EKRANU));
+    /* 0.25.12: the refresh rate chosen — 0 the largest, else 10..1000 Hz, both ways */
+    for (i = 0; i < 4; i++) {
+        static const int32_t hz[] = { 0, K1_ODSW_MIN, 120, K1_HZ_MAKS }, zle_hz[] = { -1, 1, K1_ODSW_MIN - 1, K1_HZ_MAKS + 1 };
+        EXPECT(ok(K(K1_KOM_USTAW, 0, K1_UST_ODSWIEZANIE, hz[i], 0, 0, 0), K1_KIER_DO_EKRANU));
+        EXPECT(ok(K(K1_KOM_USTAWIENIE, 0, K1_UST_ODSWIEZANIE, hz[i], 0, 0, 0), K1_KIER_OD_EKRANU));
+        EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_ODSWIEZANIE, zle_hz[i], 0, 0, 0), K1_KIER_DO_EKRANU));
+        EXPECT(zle(K(K1_KOM_USTAWIENIE, 0, K1_UST_ODSWIEZANIE, zle_hz[i], 0, 0, 0), K1_KIER_OD_EKRANU));
+    }
+    /* the rates to choose from: row 1..b of them, from ekran only */
+    EXPECT(ok(K(K1_KOM_ODSWIEZANIE, 1, 144, 3, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(ok(K(K1_KOM_ODSWIEZANIE, 3, 60, 3, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(ok(K(K1_KOM_ODSWIEZANIE, K1_ODSW_MAKS, 24, K1_ODSW_MAKS, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_ODSWIEZANIE, 0, 60, 3, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_ODSWIEZANIE, 4, 60, 3, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_ODSWIEZANIE, 1, 60, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_ODSWIEZANIE, 1, 60, K1_ODSW_MAKS + 1, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_ODSWIEZANIE, 1, K1_ODSW_MIN - 1, 1, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_ODSWIEZANIE, 1, K1_HZ_MAKS + 1, 1, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_ODSWIEZANIE, 1, 60, 1, 1, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_ODSWIEZANIE, 1, 60, 1, 0, 0, 0), K1_KIER_DO_EKRANU));
 }

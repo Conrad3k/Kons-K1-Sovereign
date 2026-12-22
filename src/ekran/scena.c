@@ -207,35 +207,55 @@ static void cien(const struct pow *p, const struct prost *k)
     }
 }
 
+/* The picture of surface i into the scene inside r. */
+static void skladaj_obraz(int i, const struct prost *r)
+{
+    const struct pow *p = &s.p[i];
+    const struct bufor_strefy *b = strefa_bufor(i);
+    struct k1_obraz o = { (uint32_t *)(uintptr_t)(p->mem + (size_t)p->polowa * (size_t)p->w * (size_t)p->h),
+                          (uint32_t)p->w, (uint32_t)p->h, (uint32_t)p->w };
+    struct prost cz[2]; /* 0.25.0: on the layer, only the rows outside its band */
+    if (b == NULL || b->w < p->w || b->h < p->h) /* a buffer smaller than the window (a new size coming): the rest its own */
+        k1_skladaj(&s.scena, &o, p->x, p->y, r->x, r->y, r->w, r->h);
+    if (b == NULL)
+        return;
+    for (int c = 0, m = warstwa_poza(i, r, cz); c < m; c++) /* 0.10.11 step 2: from its buffer of the card */
+        strefa_bufor_skladaj(p, b, &cz[c]);
+}
+
+/* 0.25.12: the topmost surface (its place in idx) that covers all of r with its own opaque picture, -1: none. Nothing
+ * under it can be seen in r, so composing starts with it — before, every frame of a film also read the wallpaper and
+ * the windows below (a covered window of another zone: from the card's memory, the slowest way there is). */
+static int pierwsza_w(const int *idx, int n, const struct prost *r)
+{
+    struct prost o;
+    for (int i = n - 1; i >= 0; i--)
+        if (klatki_stref_lita(idx[i], &o) && prost_w(r, &o))
+            return i;
+    return -1;
+}
+
 static void skomponuj(void)
 {
     int idx[MAKS_POW], n = kolejnosc(idx), i, k;
     for (k = 0; k < s.nowe.n; k++) {
         struct prost r = s.nowe.r[k];
+        int pierwsza = pierwsza_w(idx, n, &r);
         int32_t y;
-        for (y = r.y; y < r.y + r.h; y++)
+        for (y = r.y; pierwsza < 0 && y < r.y + r.h; y++)
             memcpy(s.scena.px + (size_t)y * s.scena.krok + (size_t)r.x, s.tlo.px + (size_t)y * s.tlo.krok + (size_t)r.x,
                    (size_t)r.w * sizeof(uint32_t));
-        for (i = 0; i < n; i++) {
+        if (pierwsza >= 0) /* its shadow and frame are outside its picture: outside r */
+            skladaj_obraz(idx[pierwsza], &r);
+        for (i = pierwsza + 1; i < n; i++) {
             const struct pow *p = &s.p[idx[i]];
-            struct k1_obraz o = { (uint32_t *)(uintptr_t)(p->mem + (size_t)p->polowa * (size_t)p->w * (size_t)p->h),
-                                  (uint32_t)p->w, (uint32_t)p->h, (uint32_t)p->w };
             if (p->rodzaj == K1_POW_OKNO && !pelny_jest(p))
                 cien(p, &r);
             if (p->rodzaj == K1_POW_ZABEZPIECZENIA)
                 zab_zaslona(&r); /* 0.13.0 step 6: everything under the security screen darkened */
             if (okno_strefy(p))
                 strefa_ramka(p, &r); /* before the zone's picture: outside it, never covered by it */
-            if (strefa_bufor(idx[i]) != NULL) { /* 0.10.11 step 2: from its buffer of the card, or on the layer */
-                const struct bufor_strefy *b = strefa_bufor(idx[i]);
-                struct prost cz[2]; /* 0.25.0: on the layer, only the rows outside its band */
-                if (b->w < p->w || b->h < p->h) /* smaller than the window (a new size coming): the rest its own */
-                    k1_skladaj(&s.scena, &o, p->x, p->y, r.x, r.y, r.w, r.h);
-                for (int c = 0, m = warstwa_poza(idx[i], &r, cz); c < m; c++)
-                    strefa_bufor_skladaj(p, b, &cz[c]);
-            } else {
-                k1_skladaj(&s.scena, &o, p->x, p->y, r.x, r.y, r.w, r.h);
-            }
+            skladaj_obraz(idx[i], &r);
         }
         pelny_rysuj(&r); /* 0.11.0 step 1: K1's pill or bar over a window in full screen */
         glosnosc_rysuj(&r); /* 0.12.0 step 2: the pill of the volume keys, over the windows and panels */

@@ -3,8 +3,8 @@
  * Ustawienia → Sieć (SIEC_STAN, then SIEC_KARTA 0..n-1 on its fd 4).
  *
  * The list: the wired cards nadzorca uses (siec.c), then every other PCI network device (class 02) — also the ones the
- * kernel of K1 has no driver for (Wi-Fi: a later version), so that the person can read its identifier. Only numbers
- * travel: identifiers, kinds, flags; the names are a table in Ustawienia. Nothing from the network itself.
+ * kernel of K1 has no driver for (so that the person can read its identifier) and those that do not answer (#123:
+ * siec_ratunek.c). Only numbers travel: identifiers, kinds, flags; the names are a table in Ustawienia. Nothing from the network itself.
  * Part of nadzorca (see main.c). */
 #include "nadzorca.h"
 #include "k1_wifi.h"
@@ -58,7 +58,7 @@ static void urzadzenie_pci(int kat, const char *nazwa, struct siec_karta *t)
     snprintf(p, sizeof p, "%s/driver", nazwa);
     t->id = (uint32_t)v << 16 | (uint32_t)d;
     t->rodzaj = ((klasa >> 8) & 0xff) == 0x00 ? K1_SIEC_PRZEWODOWA : ((klasa >> 8) & 0xff) == 0x80 ? K1_SIEC_WIFI : K1_SIEC_INNA;
-    t->flagi = fstatat(kat, p, &st, 0) == 0 ? K1_SIEC_KF_STEROWNIK : 0;
+    t->flagi = (fstatat(kat, p, &st, 0) == 0 ? K1_SIEC_KF_STEROWNIK : 0) | siec_ratunek_flagi(nazwa);
     snprintf(t->slot, sizeof t->slot, "%s", nazwa);
 }
 

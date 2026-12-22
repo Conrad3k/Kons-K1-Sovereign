@@ -7,6 +7,7 @@
 
 #include "k1_czas.h"
 #include "k1_log.h"
+#include "k1_siec.h"
 #include "k1_teraz.h"
 #include "k1_wifi.h"
 #include "ustawienia.h"
@@ -26,6 +27,11 @@
     X(0, 0x10ec, 0x8136, "Realtek RTL8101/8106 (10/100)")             \
     X(0, 0x10ec, 0x8168, "Realtek RTL8111/8168")                      \
     X(0, 0x168c, 0x0042, "Qualcomm Atheros QCA9377")                  \
+    X(0, 0x14c3, 0x0616, "MediaTek MT7922 (Wi-Fi 6E)")                \
+    X(0, 0x14c3, 0x7922, "MediaTek MT7922 (Wi-Fi 6E)")                \
+    X(0, 0x14c3, 0x7961, "MediaTek MT7921 (Wi-Fi 6)")                 \
+    X(0, 0x14c3, 0x7902, "MediaTek MT7902 (Wi-Fi 6)")                 \
+    X(0, 0x14c3, 0x7925, "MediaTek MT7925 (Wi-Fi 7)")                 \
     X(0, 0x1af4, 0x1000, "Karta wirtualna (virtio)")                  \
     X(0, 0x1af4, 0x1041, "Karta wirtualna (virtio)")                  \
     X(0, 0x15ad, 0x07b0, "Karta wirtualna VMware (VMXNET3)")          \
@@ -53,6 +59,7 @@ static struct {
 static char zalogowane[200];
 static int zakladka = -1; /* 0 Wi-Fi, 1 the cards; -1: not chosen yet — Wi-Fi when the computer has a Wi-Fi card */
 static int zakladki_zalogowane;
+static int brak_pokazany; /* siec_brak.c drew the content: no card, or one that does not answer */
 
 void siec_odbierz(const struct k1_komunikat *k)
 {
@@ -123,7 +130,16 @@ static void opis(int i, const struct k1_motyw *m, char *buf, size_t n, const cha
     char g[16], id[24];
     snprintf(id, sizeof id, "%04x:%04x", karty[i].id >> 16, karty[i].id & 0xffff);
     *kropka = m->tekst3;
-    if (karty[i].rodzaj == K1_SIEC_PRZEWODOWA && (f & K1_SIEC_KF_STEROWNIK)) {
+    if (f & K1_SIEC_KF_RATUNEK) {
+        snprintf(buf, n, "K1 uruchamia tę kartę, to może potrwać minutę");
+        *pig = "Uruchamiam…";
+        *kropka = m->akcent;
+    } else if ((f & K1_SIEC_KF_MILCZY) && (znana || (f & K1_SIEC_KF_STEROWNIK))) { /* #123 */
+        snprintf(buf, n, "%s", karty[i].rodzaj == K1_SIEC_WIFI ? "Co pomaga: zakładka Wi-Fi"
+                                                               : "Wyłącz komputer, odłącz zasilacz i włącz K1 jeszcze raz");
+        *pig = "Nie odpowiada";
+        *kropka = m->akcent;
+    } else if (karty[i].rodzaj == K1_SIEC_PRZEWODOWA && (f & K1_SIEC_KF_STEROWNIK)) {
         if ((f & K1_SIEC_KF_AKTYWNA) && s.stan == K1_SIEC_POLACZONO) {
             godzina(s.od, g, sizeof g);
             snprintf(buf, n, "Kabel · połączono od %s%s", g, s.zegar ? " · zegar z internetu" : "");
@@ -278,6 +294,8 @@ int siec_klik(int32_t x, int32_t y)
         k1_apl_odswiez(&apl);
         return 1;
     }
+    if (brak_pokazany)
+        return siec_brak_klik(x, y);
     return ktora_zakladka() == 0 && wifi_klik(x, y);
 }
 
@@ -291,9 +309,7 @@ static void karty_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         return;
     }
     if (s.n == 0) {
-        k1_tekst(o, K1_CZ_TEKST, TRESC_X, SIEC_Y + 16, "Nie znaleziono karty sieciowej.", k1_kolor(m->tekst, 255), 0);
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, SIEC_Y + 40, "Ten komputer nie ma karty sieciowej albo K1 jej nie widzi.",
-                 k1_kolor(m->tekst2, 255), 0);
+        brak_pokazany = siec_brak_rysuj(o, m, NULL, 0, 0);
         snprintf(log, sizeof log, "brak kart");
     }
     zmienne("Karty sieciowe", KAFEL_Y - 4, apl.wys - KAFEL_Y - 8); /* state, address and times come from the network */
@@ -326,10 +342,14 @@ void siec_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     k1_segment(o, m, TRESC_X, ZAKLADKI_Y, ZAKLADKI_W, ZAKLADKI_H, zakladki, 2, z, -1);
     if (!zakladki_zalogowane++) /* the tests click the tabs by this line */
         k1_log(TAG, "sieć: zakładki od %d,%d (szer. %d, wys. %d)", TRESC_X, ZAKLADKI_Y, ZAKLADKI_W, ZAKLADKI_H);
+    brak_pokazany = 0;
     if (z == 0) {
         if (b >= 0)
             nazwa(b, n, sizeof n);
-        wifi_rysuj(o, m, b >= 0 ? n : NULL);
+        if (b >= 0 && !wifi_jest())
+            brak_pokazany = siec_brak_rysuj(o, m, n, karty[b].flagi, nazwa_z_tabeli(karty[b].id, 0) != NULL);
+        if (!brak_pokazany)
+            wifi_rysuj(o, m, b >= 0 ? n : NULL);
     } else {
         karty_rysuj(o, m);
     } /* 0.10.0 step 2: no more "Aplikacje nie mają jeszcze dostępu do internetu." — the browser has it */

@@ -174,7 +174,8 @@ void aktywuj(int i)
         p->zmin = 0;
         k1_log(TAG, "okno %u przywrócone", p->okno);
         if (okno_strefy(p)) /* 0.20.10: the zone draws again */
-            wyslij(p->kl, k1_komunikat_nowy(K1_KOM_WIDOCZNOSC, p->id, 1, 0, 0, 0, 0));
+            wyslij(p->kl, k1_komunikat_nowy(K1_KOM_WIDOCZNOSC, p->id, K1_WIDOCZNE, 0, 0, 0, 0));
+        p->zaslonieta = 0, p->zaslona_t = 0;
     }
     na_wierzch(i);
     ustaw_fokus(i);
@@ -195,7 +196,7 @@ void minimalizuj(int i)
         s.ciagniete = -1;
     k1_log(TAG, "okno %u zminimalizowane", p->okno);
     if (okno_strefy(p)) /* 0.20.10: nobody sees the zone's frames — its compositor holds them (power) */
-        wyslij(p->kl, k1_komunikat_nowy(K1_KOM_WIDOCZNOSC, p->id, 0, 0, 0, 0, 0));
+        wyslij(p->kl, k1_komunikat_nowy(K1_KOM_WIDOCZNOSC, p->id, K1_ZMINIMALIZOWANE, 0, 0, 0, 0));
     if (s.fokus == i)
         ustaw_fokus(najwyzsze_okno(i));
     zglos_okno(p, K1_OKNO_ZMINIMALIZOWANE);
@@ -294,6 +295,8 @@ void ustawienie(int k, int32_t v)
         if (s.kl[i].fd >= 0 && s.kl[i].rola != K1_ROLA_WEJSCIE)
             wyslij(i, k1_komunikat_nowy(K1_KOM_USTAWIENIE, 0, k, v, 0, 0, 0));
     ustawienia_zapisz(); /* A new version in skarbiec */
+    if (k == K1_UST_ODSWIEZANIE)
+        odswiezanie_przestaw();
     if (k == K1_UST_SKALA) /* 0.21.0 step 3 (ADR 0089): the choice is sent, now the scale in force and WITAJ */
         skala_przestaw(1);
 }

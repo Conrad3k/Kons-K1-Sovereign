@@ -122,6 +122,18 @@ void posrednik_pytaj_teraz(void)
         kiedy = 1e-9; /* set and past: the next loop asks (after the film decoder's question) */
 }
 
+/* 0.25.12 (#123): a DRM device appeared after boot (e.g. second GPU finished probing); retry if earlier answer was BRAK. */
+void posrednik_karta_zmiana(void)
+{
+    int rodzina;
+    if (karta.stan == K1_POSR_KARTA_BRAK && posrednik_kanal < 0 && karta_grafiki(&rodzina) >= 0) {
+        zapytano = 0;
+        wezel_sprawdzony = 0;
+        kiedy = 0;
+        k1_log(TAG, "karta graficzna a szybka grafika: pojawił się węzeł karty, sprawdzam ponownie");
+    }
+}
+
 /* 0.25.6: whether a session may open with what we know of the card: 0 — the answer is not there yet, or it was about
  * another card than the one of fast graphics now (then the question runs again, ta_sama_karta); 1 — it may. Before,
  * a session opened in the first seconds after the desktop drew on the processor until it closed. */

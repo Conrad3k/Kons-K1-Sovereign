@@ -339,6 +339,7 @@ static void start_ekran(struct usluga *u, const struct k1_profil *p)
             przejdz(E_PULPIT, "nowy ekran z zapisanymi ustawieniami");
         k1_log(TAG, "uruchomiono %s (pid %d, uid %d)", u->nazwa, (int)u->pid, (int)p->uid);
         jasnosc_dla_ekranu(); /* 0.23.0: the backlight's file, waiting in the channel until ekran reads it */
+        energia_dla_ekranu(1);
     } else {
         close(para[1]);
         u->nastepny = k1_teraz() + 1.0; /* try again (0.8.6) */

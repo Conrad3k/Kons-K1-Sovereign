@@ -118,7 +118,7 @@ Rysuje pulpit i jego panele i obsługuje je myszą:
   odłączony”), „Pobór mocy” „9,4 W” (`k1_dziesietne`) i przycisk „Ustawienia baterii” (Ustawienia na sekcji Bateria). Liczby
   liczy nadzorca — ten sam pomiar co dla Zasobów (`BATERIA_POMIAR` na fd 5), gui nic nie liczy; odświeżają się same, póki
   okienko jest otwarte. Otwarcie i zamknięcie gui mówi nadzorcy (`BATERIA_OKIENKO` na fd 4): póki jest otwarte, nadzorca
-  czyta baterię co 5 s zamiast co 15 s (i raz od razu przy otwarciu). Log: „bateria na pasku: środek x,16 (szer w)” przy
+  czyta baterię co 2 s zamiast co 15 s (i raz od razu przy otwarciu). Log: „bateria na pasku: środek x,16 (szer w)” przy
   zmianie miejsca, „pomiar baterii: 73%, ładowanie, 9,0 W, do pełna 81 min” przy nowym stanie albo czasie, który stał się
   znany / nieznany, „okienko baterii: …” (te same liczby) przy otwarciu i każdej zmianie, póki jest otwarte, „okienko
   baterii: Ustawienia baterii”. Liczby to stan sprzętu, nie treść użytkownika. Opis ekranu: „Okienko paska” z przyciskiem
@@ -342,7 +342,7 @@ treści ani innych folderów; RYZYKA R27, R48).
 ## Testy
 | Test | Rodzaj |
 |---|---|
-| `test-m5.sh` (0.11.8 krok 3): okienko baterii — liczby wyliczone z tablicy ACPI (73 %, ładowanie, 9,0 W, do pełna 81 min), nadzorca czyta co 5 s, drugie kliknięcie i menu Start zamykają, „Ustawienia baterii” → Ustawienia na sekcji Bateria, zrzut `m5-okienko-baterii`; `test-m1.sh`: „pomiar baterii: …, zostało 219 min” przy rozładowywaniu; `test-wzorce.sh`: `okienko-baterii-jasny/-ciemny` (osobny przebieg z baterią) | funkcjonalny |
+| `test-m5.sh` (0.11.8 krok 3): okienko baterii — liczby wyliczone z tablicy ACPI (73 %, ładowanie, 9,0 W, do pełna 81 min), nadzorca czyta co 2 s, drugie kliknięcie i menu Start zamykają, „Ustawienia baterii” → Ustawienia na sekcji Bateria, zrzut `m5-okienko-baterii`; `test-m1.sh`: „pomiar baterii: …, zostało 219 min” przy rozładowywaniu; `test-wzorce.sh`: `okienko-baterii-jasny/-ciemny` (osobny przebieg z baterią) | funkcjonalny |
 | `test-m4.sh`: menu Start (0.11.8: 7 wierszy od końca listy, kółko przewija, ponowne otwarcie znowu od końca, prawy przycisk po przewinięciu), górny pasek (0.11.8: „Sieć” i „Dźwięk” w opisie, okienko „Dźwięk” pod ikoną, zamykane drugim kliknięciem i menu Start), uruchamianie z paska i z menu, minimalizacja, Start → Wyłącz, Start → Zablokuj (tylko z hasłem: ekran hasła wraca; bez hasła przycisku nie ma), zrzuty | funkcjonalny |
 | w systemie: klatka (UID, capabilities, seccomp, cgroup, deskryptory) | funkcjonalny |
 | w systemie: próba w klatce `gui` (22 zabronione działania, pamięć wykonywalna) | negatywny |

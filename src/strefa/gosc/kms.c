@@ -109,6 +109,11 @@ static void odrzuc(uint32_t uchwyt_d, uint32_t fb_d, void *p, uint64_t dl)
     io(DRM_IOCTL_MODE_DESTROY_DUMB, &z);
 }
 
+static uint32_t odswiezanie(const struct drm_mode_modeinfo *tryb)
+{
+    return tryb->vrefresh >= 30u && tryb->vrefresh <= 240u ? tryb->vrefresh : 60u;
+}
+
 static int bufor(struct kms *k, const struct drm_mode_modeinfo *tryb)
 {
     struct drm_mode_create_dumb d;
@@ -165,7 +170,7 @@ static int bufor(struct kms *k, const struct drm_mode_modeinfo *tryb)
     k->szer = d.width;
     k->wys = d.height;
     k->krok = d.pitch / 4;
-    k->hz = tryb->vrefresh >= 30u && tryb->vrefresh <= 240u ? tryb->vrefresh : 60u;
+    k->hz = odswiezanie(tryb);
     for (int i = 0; i < BUFORY_FB; i++) /* the buffers of the old size: never again */
         if (fbs[i].fb != 0)
             usun_fb(i);
@@ -217,14 +222,21 @@ int kms_zmiana(struct kms *k)
     }
     if (!hotplug)
         return 0;
-    if (wyjscie(&crtc, &zlacze, &tryb) != 0 || (tryb.hdisplay == k->szer && tryb.vdisplay == k->wys)) {
-        kms_log("ekran gościa: zdarzenie zmiany, rozmiar bez zmian (%ux%u)", k->szer, k->wys);
+    if (wyjscie(&crtc, &zlacze, &tryb) != 0)
         return 0;
+    if (tryb.hdisplay == k->szer && tryb.vdisplay == k->wys) {
+        if (odswiezanie(&tryb) == k->hz) {
+            kms_log("ekran gościa: zdarzenie zmiany, rozmiar bez zmian (%ux%u)", k->szer, k->wys);
+            return 0;
+        }
+        k->hz = odswiezanie(&tryb); /* the same picture: the virtual card needs no new mode for it */
+        kms_log("ekran gościa: odświeżanie %u Hz", k->hz);
+        return KMS_ODSWIEZANIE;
     }
     if (bufor(k, &tryb) != 0)
         return 0;
     kms_log("ekran gościa: nowy rozmiar %ux%u", k->szer, k->wys);
-    return 1;
+    return KMS_ROZMIAR;
 }
 
 static int na_crtc(uint32_t f)

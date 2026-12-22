@@ -32,6 +32,8 @@ struct k1_klient {
         int32_t szer, wys, hz;
     } tryby[K1_TRYBY_MAKS + 1]; /* screen modes (Ustawienia only), 1..n_trybow */
     int n_trybow, zalecany; /* zalecany: the preferred mode (1..n_trybow, 0: unknown) */
+    int32_t odswiezania[K1_ODSW_MAKS]; /* 0.25.12: the refresh rates of the resolution in force (Ustawienia only) */
+    int n_odswiezan;
     int nowy_rozmiar;           /* WITAJ with a new screen size arrived (cleared by the client) */
     int nowa_skala;             /* 0.21.0 step 3: WITAJ with a new scale arrived — every surface again (cleared by the
                                  * client; nowy_rozmiar is set with it) */

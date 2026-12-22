@@ -34,11 +34,14 @@ int ekran_zmiany_fd(void)
 int ekran_zmiana(void)
 {
     struct kms k = { ekran.px, (uint32_t)ekran.szer, (uint32_t)ekran.wys, (uint32_t)ekran.krok, (uint32_t)ekran.hz };
-    if (!kms_zmiana(&k))
-        return 0;
+    int z = kms_zmiana(&k);
+    if (z != KMS_ROZMIAR) {
+        ekran.hz = (int32_t)k.hz;
+        return z;
+    }
     ekran = (struct wyswietlacz){ k.px, (int32_t)k.szer, (int32_t)k.wys, (int32_t)k.krok, (int32_t)k.hz };
     scena_zmiana(0, 0, ekran.szer, ekran.wys);
-    return 1;
+    return z;
 }
 
 void ekran_pokaz(int32_t x, int32_t y, int32_t w, int32_t h)

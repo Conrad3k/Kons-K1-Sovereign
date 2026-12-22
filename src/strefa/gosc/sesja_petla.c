@@ -125,7 +125,7 @@ static void od_kompozytora(struct petla *p, int ster)
         }
 }
 
-/* 0.20.10: "widoczne 0" / "widoczne 1" from the VMM — the window was minimized / shown again; the last one in the read
+/* 0.20.10: "widoczne 0" / "widoczne 1" from the VMM — nobody sees the window / it is shown again; the last one in the read
  * counts. 1 / 0, or -1: none in b. Logged here (test-strefa reads it); the session's loop tells the compositor. */
 int widocznosc_od_k1(const char *b)
 {
@@ -134,7 +134,7 @@ int widocznosc_od_k1(const char *b)
         l = t, t += 9;
     if (l == NULL || (l[9] != '0' && l[9] != '1'))
         return -1;
-    loguj("okno %s (K1)", l[9] == '1' ? "pokazane" : "zminimalizowane");
+    loguj("okno %s (K1)", l[9] == '1' ? "pokazane" : "niewidoczne");
     return l[9] == '1';
 }
 

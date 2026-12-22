@@ -11,13 +11,15 @@
 #include "k1_karty.h"
 #include "k1_log.h"
 #include "k1_skala_auto.h"
+#include "tryby.h"
 
 #define MAKS_OBIEKTOW 32
-#define MAKS_TRYBOW 256
 #define MAKS_SZER 8192
 #define MAKS_WYS 8192
 #define MAKS_TRYB_SZER 1920 /* larger modes are not offered (except the preferred one): memory of ekran */
 #define MAKS_TRYB_WYS 1200
+
+static struct tryby_karty karta; /* every mode of the screen's connector */
 
 int drm(int fd, unsigned long req, void *arg)
 {
@@ -66,27 +68,22 @@ double czas_procesora(void)
     return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
 }
 
-/* The modes offered in Ustawienia: distinct sizes within limits, widest first, the preferred
- * one always included (for each size the mode with the highest refresh rate). */
-static void lista_trybow(const struct drm_mode_modeinfo *tryby, uint32_t n, uint32_t preferowany)
+/* The resolutions offered in Ustawienia: distinct sizes within limits, widest first, the preferred one always included
+ * (the refresh rate of each: tryby.h, when it is shown). */
+static void lista_trybow(int preferowany)
 {
-    uint32_t i;
-    int j, k;
+    const struct drm_mode_modeinfo *tryby = karta.t;
+    int i, j, k;
     s.n_trybow = 0;
     s.tryby[s.n_trybow++] = tryby[preferowany];
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < karta.n; i++) {
         const struct drm_mode_modeinfo *t = &tryby[i];
         int juz = 0;
         if (t->hdisplay < K1_TRYB_MIN_SZER || t->vdisplay < K1_TRYB_MIN_WYS || t->hdisplay > MAKS_TRYB_SZER ||
             t->vdisplay > MAKS_TRYB_WYS || (t->flags & DRM_MODE_FLAG_INTERLACE))
             continue;
-        for (j = 0; j < s.n_trybow; j++) {
-            if (s.tryby[j].hdisplay == t->hdisplay && s.tryby[j].vdisplay == t->vdisplay) {
-                juz = 1;
-                if (j > 0 && t->vrefresh > s.tryby[j].vrefresh)
-                    s.tryby[j] = *t;
-            }
-        }
+        for (j = 0; j < s.n_trybow; j++)
+            juz |= s.tryby[j].hdisplay == t->hdisplay && s.tryby[j].vdisplay == t->vdisplay;
         if (!juz && s.n_trybow < MAKS_TRYBOW_LISTY)
             s.tryby[s.n_trybow++] = *t;
     }
@@ -111,12 +108,15 @@ static void lista_trybow(const struct drm_mode_modeinfo *tryby, uint32_t n, uint
         s.tryb_nr = 1;
     }
     s.tryb_zalecany = s.tryb_nr;
+    for (j = 0; j < s.n_trybow; j++) /* the largest rate of each: what TRYB says of it */
+        if ((i = tryby_wybierz(&karta, s.tryby[j].hdisplay, s.tryby[j].vdisplay, 0)) >= 0)
+            s.tryby[j] = tryby[i];
 }
 
 void wybierz_wyjscie(void)
 {
     uint32_t crtce[MAKS_OBIEKTOW], zlacza[MAKS_OBIEKTOW], kodery[MAKS_OBIEKTOW];
-    static struct drm_mode_modeinfo tryby[MAKS_TRYBOW];
+    struct drm_mode_modeinfo *tryby = karta.t;
     struct drm_mode_card_res res;
     uint32_t i;
 
@@ -144,7 +144,7 @@ void wybierz_wyjscie(void)
         c.connector_id = zlacza[i];
         if (drm(s.fd, DRM_IOCTL_MODE_GETCONNECTOR, &c) < 0) /* count_modes = 0: probes the output */
             continue;
-        if (c.connection != 1 || c.count_modes == 0 || c.count_modes > MAKS_TRYBOW ||
+        if (c.connection != 1 || c.count_modes == 0 || c.count_modes > TRYBY_KARTY_MAKS ||
             c.count_encoders == 0 || c.count_encoders > MAKS_OBIEKTOW)
             continue;
         c.count_props = 0;
@@ -152,8 +152,9 @@ void wybierz_wyjscie(void)
         c.modes_ptr = wsk(tryby);
         c.encoders_ptr = wsk(kod_ids);
         if (drm(s.fd, DRM_IOCTL_MODE_GETCONNECTOR, &c) < 0 || c.count_modes == 0 ||
-            c.count_modes > MAKS_TRYBOW)
+            c.count_modes > TRYBY_KARTY_MAKS)
             continue;
+        karta.n = (int)c.count_modes;
         for (m = 0; m < c.count_modes; m++) {
             if (tryby[m].type & DRM_MODE_TYPE_PREFERRED) {
                 wybrany = m;
@@ -184,7 +185,7 @@ void wybierz_wyjscie(void)
         s.mm_szer = c.mm_width;
         s.mm_wys = c.mm_height;
         s.tryb = tryby[wybrany];
-        lista_trybow(tryby, c.count_modes, wybrany);
+        lista_trybow((int)wybrany);
         return;
     }
     k1_log(TAG, "BŁĄD: brak podłączonego monitora z obsługiwanym trybem");
@@ -292,6 +293,48 @@ int ustaw_crtc(uint32_t fb, const struct drm_mode_modeinfo *tryb)
     return drm(s.fd, DRM_IOCTL_MODE_SETCRTC, &crtc);
 }
 
+/* The mode of resolution `nr` at the chosen refresh rate; NULL when the card refused every one. */
+static const struct drm_mode_modeinfo *tryb_listy(int nr, int *i)
+{
+    const struct drm_mode_modeinfo *t = &s.tryby[nr - 1];
+    *i = tryby_wybierz(&karta, t->hdisplay, t->vdisplay, s.ust[K1_UST_ODSWIEZANIE]);
+    return *i >= 0 ? &karta.t[*i] : NULL;
+}
+
+/* A rate the card refuses (a cable or a screen that cannot carry it) is left out from now on and the next slower one
+ * tried — a computer whose fastest mode does not work still starts, and Ustawienia offers only what does. */
+int pokaz_tryb(uint32_t fb, int nr)
+{
+    uint8_t przed[TRYBY_KARTY_MAKS];
+    const struct drm_mode_modeinfo *t;
+    int i;
+    memcpy(przed, karta.odrzucony, sizeof przed);
+    while ((t = tryb_listy(nr, &i)) != NULL) {
+        if (ustaw_crtc(fb, t) == 0) {
+            s.tryb = *t;
+            s.tryb_nr = nr;
+            return 0;
+        }
+        k1_log(TAG, "SETCRTC %ux%u @ %u Hz: %s", t->hdisplay, t->vdisplay, t->vrefresh, strerror(errno));
+        karta.odrzucony[i] = 1;
+    }
+    memcpy(karta.odrzucony, przed, sizeof przed); /* nothing worked: not the rates' fault */
+    return -1;
+}
+
+int tryb_odswiezania(int32_t hz[K1_ODSW_MAKS])
+{
+    return tryby_odswiezania(&karta, s.tryb.hdisplay, s.tryb.vdisplay, hz);
+}
+
+void odswiezanie_przestaw(void)
+{
+    int i;
+    const struct drm_mode_modeinfo *t = tryb_listy(s.tryb_nr, &i);
+    if (s.nowy_tryb == 0 && t != NULL && t->vrefresh != s.tryb.vrefresh)
+        s.nowy_tryb = s.tryb_nr; /* applied between frames, as another resolution */
+}
+
 /* Switches to mode `nr` (1..n_trybow): new buffers first, the old ones only after the card shows
  * the new mode — on any failure the screen stays as it was. The caller lays out the scene anew. */
 int zmien_tryb(int nr)
@@ -308,8 +351,7 @@ int zmien_tryb(int nr)
         return -1;
     }
     memset(nowe[0].obraz.px, 0, (size_t)nowe[0].rozmiar);
-    if (ustaw_crtc(nowe[0].fb, t) != 0) {
-        k1_log(TAG, "SETCRTC %ux%u: %s", t->hdisplay, t->vdisplay, strerror(errno));
+    if (pokaz_tryb(nowe[0].fb, nr) != 0) {
         usun_bufor(&nowe[0]);
         usun_bufor(&nowe[1]);
         return -1;
@@ -319,7 +361,5 @@ int zmien_tryb(int nr)
     s.buf[0] = nowe[0];
     s.buf[1] = nowe[1];
     s.przedni = 0;
-    s.tryb = *t;
-    s.tryb_nr = nr;
     return 0;
 }

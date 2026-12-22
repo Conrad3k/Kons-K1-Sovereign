@@ -50,7 +50,7 @@ void odczytaj_baterie(double t)
         nastepna_probka = t + bat_hist.interwal;
     }
     if (!tryb_ratunkowy)
-        energia_zasilanie(bateria_teraz.obecna, bateria_teraz.zasilacz);
+        energia_zasilanie(bateria_teraz.obecna, bateria_teraz.zasilacz), energia_probka(t, &bateria_teraz);
 }
 
 static struct k1_komunikat komunikat_baterii(const struct k1_bateria *b)
@@ -63,7 +63,9 @@ static struct k1_komunikat komunikat_baterii(const struct k1_bateria *b)
 static struct k1_komunikat komunikat_pomiaru(void)
 {
     const struct k1_bateria *b = &bateria_teraz;
-    long long moc = b->obecna ? moc_srednia : -1;
+    /* Display the fresh power reading (2 s interval while Zasoby/popover is open) for responsive feedback;
+     * keep the smoothed reading for the minutes-left estimate so it does not jump around. */
+    long long moc = b->obecna ? (b->moc_mw >= 0 ? b->moc_mw : moc_srednia) : -1;
     return k1_komunikat_nowy(K1_KOM_BATERIA_POMIAR, 0, b->obecna, b->obecna ? b->procent : -1, b->obecna ? b->stan : 0,
                              (int32_t)(moc < 0 || moc > K1_MOC_MAKS_MW ? -1 : moc),
                              b->obecna ? k1_bateria_minuty(b, moc_srednia) : -1);
@@ -87,6 +89,7 @@ void bateria_nowy_kanal(void)
 
 void zasoby_nowy_kanal(void)
 {
+    uevent_zasilanie = 1; /* read power draw right away instead of waiting for the 15 s idle interval */
     sesje_nowy_kanal(2); /* 0.10.1 step 3: the sessions' names for their shares */
 }
 
@@ -99,6 +102,7 @@ void ustawienia_nowy_kanal(void)
     sesje_nowy_kanal(1);
     filmy_nowy_kanal_ustawien(); /* 0.10.9 step 2: what the card decodes */
     posrednik_nowy_kanal_ustawien(); /* step 5: whether it serves fast graphics */
+    energia_nowy_kanal_ustawien(); /* 0.25.12 (#123): power plan and GPU sleep status */
     dzwiek_nowe_ustawienia(); /* 0.12.0 step 2: Ustawienia → Dźwięk, its channel to the sound service */
 }
 
