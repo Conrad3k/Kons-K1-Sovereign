@@ -12,6 +12,7 @@
 
 #include <linux/input-event-codes.h>
 
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
 #include "k1_uslugi.h"
@@ -105,15 +106,17 @@ static int mozna_otworzyc(void)
 static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
 {
     char buf[200];
-    const char *typ = prosba.typ ? k1_typ_nazwa(prosba.typ) : prosba.rodzina ? k1_rodzina_nazwa(prosba.rodzina) : NULL;
+    const char *typ = prosba.typ       ? k1_t(k1_typ_nazwa(prosba.typ))
+                      : prosba.rodzina ? k1_t(k1_rodzina_nazwa(prosba.rodzina))
+                                       : NULL;
     if (!prosba.jest)
-        snprintf(buf, sizeof buf, "Żadna aplikacja nie prosi teraz o plik.");
+        snprintf(buf, sizeof buf, T("Żadna aplikacja nie prosi teraz o plik."));
     else if (typ != NULL)
-        snprintf(buf, sizeof buf, "%s prosi o plik (%s). Dostanie tylko ten, który wybierzesz.",
-                 k1_profil_nazwa(k1_apl_profil(prosba.apl)), typ);
+        snprintf(buf, sizeof buf, T("%s prosi o plik (%s). Dostanie tylko ten, który wybierzesz."),
+                 k1_t(k1_profil_nazwa(k1_apl_profil(prosba.apl))), typ);
     else
-        snprintf(buf, sizeof buf, "%s prosi o plik. Dostanie tylko ten, który wybierzesz.",
-                 k1_profil_nazwa(k1_apl_profil(prosba.apl)));
+        snprintf(buf, sizeof buf, T("%s prosi o plik. Dostanie tylko ten, który wybierzesz."),
+                 k1_t(k1_profil_nazwa(k1_apl_profil(prosba.apl))));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, 18, PROSBA_Y, buf, k1_kolor(m->tekst, 255), apl.szer - 36);
 }
 
@@ -134,7 +137,7 @@ static void miejsca(struct k1_obraz *o, const struct k1_motyw *m)
         if (wybrane || i == nad_miejscem)
             k1_zaokraglony(o, 8, (float)y, BOK - 16, NAV_WIERSZ - 4, 8, k1_kolor(wybrane ? m->zaznaczenie : m->najechanie, 255));
         k1_ikona(o, t[i].ik, 18, (float)y + 6, 18, k1_kolor(wybrane ? m->tekst : m->tekst2, 255));
-        k1_tekst(o, wybrane ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 20, t[i].nazwa,
+        k1_tekst(o, wybrane ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 20, k1_t(t[i].nazwa),
                  k1_kolor(wybrane ? m->tekst : m->tekst2, 255), 0);
     }
     k1_prostokat(o, BOK, NAV_Y - 4, 1, apl.wys - NAV_Y - 12, k1_kolor(m->tekst, 20));
@@ -149,7 +152,7 @@ static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
     uint32_t f = folder;
     while (f != 0 && n < K1_DOK_GLEBOKOSC + 2) {
         const struct k1_dok_wpis *w = f <= K1_FOLDERY_MAKS ? NULL : wpis(f);
-        nazwy[n++] = f <= K1_FOLDERY_MAKS ? k1_folder_nazwa(f) : w != NULL ? w->nazwa : "?";
+        nazwy[n++] = f <= K1_FOLDERY_MAKS ? k1_t(k1_folder_nazwa(f)) : w != NULL ? w->nazwa : "?";
         f = w == NULL ? 0 : w->rodzic;
     }
     while (n-- > 0) {
@@ -184,7 +187,7 @@ static void lista(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int w = wierszy_widac();
     if (gotowe && n_widok == 0)
-        k1_tekst(o, K1_CZ_TEKST, LISTA_X + 12, WIERSZE_Y + 24, "Ten folder jest pusty.", k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_TEKST, LISTA_X + 12, WIERSZE_Y + 24, T("Ten folder jest pusty."), k1_kolor(m->tekst3, 255), 0);
     for (int i = od; i < n_widok && i < od + w; i++) {
         const struct k1_dok_wpis *e = &wpisy[widok[i]];
         int32_t y = WIERSZE_Y + (i - od) * WIERSZ;
@@ -198,7 +201,7 @@ static void lista(struct k1_obraz *o, const struct k1_motyw *m)
     }
     if (n_widok > w) { /* more than fits: where we are */
         char buf[48];
-        snprintf(buf, sizeof buf, "%d–%d z %d (strzałki, kółko)", od + 1, od + w < n_widok ? od + w : n_widok, n_widok);
+        snprintf(buf, sizeof buf, T("%d–%d z %d (strzałki, kółko)"), od + 1, od + w < n_widok ? od + w : n_widok, n_widok);
         k1_tekst(o, K1_CZ_MALA, LISTA_X, apl.wys - STOPKA + 34, buf, k1_kolor(m->tekst3, 255), 0);
     }
 }
@@ -206,8 +209,8 @@ static void lista(struct k1_obraz *o, const struct k1_motyw *m)
 static int przyciski(struct k1_przycisk *p)
 {
     int32_t y = apl.wys - STOPKA + 14, x = apl.szer - 16 - PRZYCISK_W;
-    p[0] = (struct k1_przycisk){ x, y, PRZYCISK_W, PRZYCISK_H, "Otwórz", K1_PRZ_GLOWNY };
-    p[1] = (struct k1_przycisk){ x - 8 - PRZYCISK_W, y, PRZYCISK_W, PRZYCISK_H, "Anuluj", K1_PRZ_ZWYKLY };
+    p[0] = (struct k1_przycisk){ x, y, PRZYCISK_W, PRZYCISK_H, T("Otwórz"), K1_PRZ_GLOWNY };
+    p[1] = (struct k1_przycisk){ x - 8 - PRZYCISK_W, y, PRZYCISK_W, PRZYCISK_H, T("Anuluj"), K1_PRZ_ZWYKLY };
     return 2;
 }
 

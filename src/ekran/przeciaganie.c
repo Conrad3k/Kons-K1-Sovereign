@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "ekran.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
 #include "k1_rysuj.h"
@@ -113,7 +114,7 @@ static void ocen_strefe(const struct pow *p)
     const char *sesja = strefa_sesja(p);
     memset(&c, 0, sizeof c);
     c.zrodlo = d.co.a, c.cel = K1_PC_STREFA, c.ile = d.co.b, c.folderow = d.co.c, c.w_srodku = -1, c.wolne_mb = -1;
-    c.cel_nazwa = sesja[0] != '\0' ? sesja : k1_strefa(s.kl[p->kl].apl)->tytul;
+    c.cel_nazwa = sesja[0] != '\0' ? sesja : k1_t(k1_strefa(s.kl[p->kl].apl)->tytul);
     k1_prz_ocen(&c, &d.oc);
 }
 

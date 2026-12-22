@@ -262,6 +262,7 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
             if (n > 0) {
                 widocznosc(b, s->komp); /* 0.20.10 */
                 pokazany(b, s->komp);   /* 0.20.17 */
+                motyw_od_k1(b);         /* 0.28.0 */
             }
             if (n <= 0 || strstr(b, "zamknij") != NULL)
                 zamykanie_start(&p, n > 0);

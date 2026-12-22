@@ -2,6 +2,7 @@
  * service and the sample "Odtwórz próbę"; step 2: the outputs, the volume keys, what gui remembers (D5). Pure functions
  * (host test test_dzwiek, fuzzing fuzz_dzwiek). Mixing and the volume: k1_dzw_tor.c. See k1_dzwiek.h. */
 #include "k1_dzwiek.h"
+#include "k1_jezyk.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -60,7 +61,9 @@ int k1_dzw_klient_slucha(int nr)
 
 const char *k1_dzw_zrodlo_nazwa(int zrodlo)
 {
-    return zrodlo == K1_DZW_ZRODLO_WBUDOWANY ? "Wbudowany" : zrodlo == K1_DZW_ZRODLO_SLUCHAWKI ? "W słuchawkach" : "";
+    return zrodlo == K1_DZW_ZRODLO_WBUDOWANY ? TS("Wbudowany")
+           : zrodlo == K1_DZW_ZRODLO_SLUCHAWKI ? TS("W słuchawkach")
+                                               : "";
 }
 
 uint32_t k1_dzw_czeka(const struct k1_dzw_pierscien *p)
@@ -125,7 +128,9 @@ uint32_t k1_dzw_proba(int16_t *cel, uint32_t od, uint32_t ile)
 
 const char *k1_dzw_wyjscie_nazwa(int wyjscie)
 {
-    return wyjscie == K1_DZW_WYJSCIE_SLUCHAWKI ? "Słuchawki" : wyjscie == K1_DZW_WYJSCIE_GLOSNIKI ? "Głośniki" : "";
+    return wyjscie == K1_DZW_WYJSCIE_SLUCHAWKI ? TS("Słuchawki")
+           : wyjscie == K1_DZW_WYJSCIE_GLOSNIKI ? TS("Głośniki")
+                                                : "";
 }
 
 int k1_dzw_klawisz(unsigned kod, int wartosc, int *glosnosc, int *wyciszone)

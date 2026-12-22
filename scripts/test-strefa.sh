@@ -116,8 +116,8 @@ sprawdz("gość startuje: jądro strefy, gosc, kanał sterujący (vsock) „goto
 start = czekaj(r"K1-STREFA: strefa 1 \(Strefa próbna\): maszyna działa")
 gotowy = czekaj(r"K1-GOSC: gotowa: urządzenia wejścia 2, kanał sterujący jest", czas=30)
 sprawdz("gość: dwa urządzenia wejścia (klawiatura, wskaźnik) i kanał sterujący", gotowy)
-sprawdz("gość dostaje skalę K1 przy starcie (k1.skala, ADR 0089): 100 %",
-        czekaj(r"K1-GOSC: start \(tryb \d+, skala 100 %\)", czas=30))
+sprawdz("gość dostaje przy starcie skalę K1 (ADR 0089), język i motyw (ADR 0103)",
+        czekaj(r"K1-GOSC: start \(tryb \d+, skala 100 %, język polski, motyw jasny\)", czas=30))
 sprawdz("gość: pamięć kompresowana (zram w jądrze strefy, krok 3 — S26)",
         czekaj(r"K1-GOSC: pamięć kompresowana: \d+ MiB", czas=30))
 TYTUL = 40  # K1_STREFA_TYTUL (k1_okno.h): the bar ekran draws above the zone's picture, inside the 3 px outline

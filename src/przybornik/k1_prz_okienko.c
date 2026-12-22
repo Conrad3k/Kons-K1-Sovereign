@@ -2,6 +2,7 @@
  * target. Apart from the table (k1_przeciaganie.c) because they need the menu (k1_menu) — ekran draws the signs only. */
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_przeciaganie.h"
 
@@ -13,8 +14,8 @@ void k1_prz_okienko(struct k1_menu *m, const struct k1_prz_ocena *o)
         k1_menu_tekst(m, o->opis);
     k1_menu_kreska(m);
     if (o->dzialanie != K1_PD_ODMOWA) {
-        k1_menu_dodaj(m, "Przenieś do Kosza", K1_PO_TAK, 0)->mocna = 1;
-        k1_menu_dodaj(m, "Anuluj", K1_PO_ANULUJ, 0);
+        k1_menu_dodaj(m, T("Przenieś do Kosza"), K1_PO_TAK, 0)->mocna = 1;
+        k1_menu_dodaj(m, T("Anuluj"), K1_PO_ANULUJ, 0);
     } else {
         k1_menu_dodaj(m, "OK", K1_PO_OK, 0)->mocna = 1;
     }
@@ -25,19 +26,19 @@ void k1_prz_okienko_nazwa(struct k1_menu *m, const char *cel, const char *nazwa,
     char t[256];
     k1_menu_zacznij(m, K1_MENU_SZER_PYTANIE);
     if (zajetych == 1)
-        snprintf(t, sizeof t, "W „%s” jest już „%s”.", cel, nazwa);
+        snprintf(t, sizeof t, T("W „%s” jest już „%s”."), cel, nazwa);
     else
-        snprintf(t, sizeof t, "W „%s” %s już %d %s o tych samych nazwach.", cel, k1_odmiana(zajetych, "jest", "są", "jest"),
-                 zajetych, k1_odmiana(zajetych, "element", "elementy", "elementów"));
+        snprintf(t, sizeof t, T("W „%s” %s już %d %s o tych samych nazwach."), cel, k1_odmiana(zajetych, TS("jest"), TS("są"), TS("jest")),
+                 zajetych, k1_odmiana(zajetych, TS("element"), TS("elementy"), TS("elementów")));
     k1_menu_tekst(m, t)->mocna = 1;
-    k1_menu_tekst(m, zajetych == 1 ? "„Zachowaj oba”: przenoszony dostanie numer, np. „nazwa (2)”."
-                                   : "„Zachowaj oba”: przenoszone dostaną numery, np. „nazwa (2)”.");
+    k1_menu_tekst(m, zajetych == 1 ? T("„Zachowaj oba”: przenoszony dostanie numer, np. „nazwa (2)”.")
+                                   : T("„Zachowaj oba”: przenoszone dostaną numery, np. „nazwa (2)”."));
     k1_menu_kreska(m);
-    k1_menu_dodaj(m, "Zachowaj oba", K1_PO_ZACHOWAJ, 0)->mocna = 1;
+    k1_menu_dodaj(m, T("Zachowaj oba"), K1_PO_ZACHOWAJ, 0)->mocna = 1;
     if (ile > zajetych) /* the others go on */
-        snprintf(t, sizeof t, zajetych == 1 ? "Pomiń ten" : "Pomiń te %d", zajetych);
+        snprintf(t, sizeof t, zajetych == 1 ? T("Pomiń ten") : T("Pomiń te %d"), zajetych);
     else
-        snprintf(t, sizeof t, "Pomiń");
+        snprintf(t, sizeof t, T("Pomiń"));
     k1_menu_dodaj(m, t, K1_PO_POMIN, 0);
-    k1_menu_dodaj(m, "Anuluj", K1_PO_ANULUJ, 0);
+    k1_menu_dodaj(m, T("Anuluj"), K1_PO_ANULUJ, 0);
 }

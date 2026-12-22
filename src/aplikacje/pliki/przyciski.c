@@ -3,6 +3,7 @@
  * Part of Pliki (pliki.h). */
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_uslugi.h"
 #include "pliki.h"
@@ -22,17 +23,17 @@ static const struct {
     int32_t szer;
     enum k1_styl_przycisku styl;
 } PRZYCISKI[] = {
-    { B_NOWY, W_FOLDERZE, 1, "Nowy folder", 116, K1_PRZ_ZWYKLY },
-    { B_OTWORZ, W_FOLDERZE, 0, "Otwórz", 84, K1_PRZ_ZWYKLY },
-    { B_NAZWA, W_FOLDERZE, 0, "Zmień nazwę", 116, K1_PRZ_ZWYKLY },
-    { B_USUN, W_FOLDERZE, 0, "Usuń", 76, K1_PRZ_ZWYKLY },
-    { B_OPROZNIJ, W_KOSZU, 1, "Opróżnij Kosz", 128, K1_PRZ_ZWYKLY },
-    { B_PRZYWROC, W_KOSZU, 0, "Przywróć", 92, K1_PRZ_ZWYKLY },
-    { B_NA_ZAWSZE, W_KOSZU, 0, "Usuń na zawsze", 132, K1_PRZ_ZWYKLY },
-    { B_IMPORTUJ_WSZ, NA_PENDRIVIE, 1, "Importuj wszystkie", 160, K1_PRZ_ZWYKLY },
-    { B_IMPORTUJ, NA_PENDRIVIE, 0, "Importuj", 100, K1_PRZ_GLOWNY },
-    { B_TAK, PRZY_PYTANIU, 1, "Tak, usuń", 96, K1_PRZ_GLOWNY },
-    { B_ANULUJ, PRZY_PYTANIU, 1, "Anuluj", 84, K1_PRZ_ZWYKLY },
+    { B_NOWY, W_FOLDERZE, 1, TS("Nowy folder"), 116, K1_PRZ_ZWYKLY },
+    { B_OTWORZ, W_FOLDERZE, 0, TS("Otwórz"), 84, K1_PRZ_ZWYKLY },
+    { B_NAZWA, W_FOLDERZE, 0, TS("Zmień nazwę"), 116, K1_PRZ_ZWYKLY },
+    { B_USUN, W_FOLDERZE, 0, TS("Usuń"), 76, K1_PRZ_ZWYKLY },
+    { B_OPROZNIJ, W_KOSZU, 1, TS("Opróżnij Kosz"), 128, K1_PRZ_ZWYKLY },
+    { B_PRZYWROC, W_KOSZU, 0, TS("Przywróć"), 92, K1_PRZ_ZWYKLY },
+    { B_NA_ZAWSZE, W_KOSZU, 0, TS("Usuń na zawsze"), 132, K1_PRZ_ZWYKLY },
+    { B_IMPORTUJ_WSZ, NA_PENDRIVIE, 1, TS("Importuj wszystkie"), 160, K1_PRZ_ZWYKLY },
+    { B_IMPORTUJ, NA_PENDRIVIE, 0, TS("Importuj"), 100, K1_PRZ_GLOWNY },
+    { B_TAK, PRZY_PYTANIU, 1, TS("Tak, usuń"), 96, K1_PRZ_GLOWNY },
+    { B_ANULUJ, PRZY_PYTANIU, 1, TS("Anuluj"), 84, K1_PRZ_ZWYKLY },
 };
 #define N_PRZYCISKOW (int)(sizeof PRZYCISKI / sizeof PRZYCISKI[0])
 
@@ -45,7 +46,7 @@ int przyciski(struct k1_przycisk *p)
         if (PRZYCISKI[i].gdzie != tutaj || (!PRZYCISKI[i].zawsze && zazn.n == 0))
             continue;
         rodzaje[n] = PRZYCISKI[i].rodzaj;
-        p[n++] = (struct k1_przycisk){ x, PRZYCISKI_Y, PRZYCISKI[i].szer, PRZYCISK_H, PRZYCISKI[i].etykieta,
+        p[n++] = (struct k1_przycisk){ x, PRZYCISKI_Y, PRZYCISKI[i].szer, PRZYCISK_H, k1_t(PRZYCISKI[i].etykieta),
                                        PRZYCISKI[i].styl };
         x += PRZYCISKI[i].szer + 8;
     }
@@ -59,7 +60,7 @@ int przycisk_pustego(struct k1_przycisk *p)
     if (!gotowe || n_widok != 0 || tu.kosz || tu.pendrive || pytanie != PYT_BRAK)
         return 0;
     *p = (struct k1_przycisk){ LISTA_X + (LISTA_W - PRZYCISKI[0].szer) / 2, WIERSZE_Y + 196, PRZYCISKI[0].szer, PRZYCISK_H,
-                               PRZYCISKI[0].etykieta, K1_PRZ_ZWYKLY };
+                               k1_t(PRZYCISKI[0].etykieta), K1_PRZ_ZWYKLY };
     return 1;
 }
 

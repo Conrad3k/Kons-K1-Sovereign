@@ -707,7 +707,7 @@ Pełny ekran w tle `K1_NOC` (bez tapety — tryb ratunkowy nie czyta ustawień z
 rogu jak na ekranie hasła; kolumna 460 px na środku: „Tryb ratunkowy” (`K1_CZ_TYTUL`), zdanie o wersji, mniejsze „Twoje dane
 są bezpieczne: ten tryb ich nie otwiera.”, cztery przyciski 44 px co 12 px (pierwszy — główny, terakota; reszta
 obrysowane), wybrany klawiaturą ma obwódkę terakoty; pod nimi zdanie o raporcie (błąd — terakota); u dołu „Strzałki
-wybierają, Enter zatwierdza.”. Zrzut: `build/testy/ratunek-ekran.png` (`test-ratunek.sh`). Szkic do oceny właściciela po
+wybierają, Enter zatwierdza.”. Po angielsku, gdy K1 jest po angielsku (język z grubenv). Zrzut: `build/testy/ratunek-ekran.png` (`test-ratunek.sh`). Szkic do oceny właściciela po
 wydaniu (prośba w raporcie kroku). Menu GRUB-a — tekst konsoli firmware, biały na czarnym, bez polskich liter (GRUB z
 Ubuntu nie ma czcionki dla trybu graficznego).
 
@@ -716,7 +716,8 @@ Gdy K1 nie może wystartować (błąd krytyczny w initramfs albo init) albo jąd
 „kmsg”) na obrazie, który karta już pokazuje — ciemne tło motywu (`0x262523`), tekst kremowy (`0xeeebe5`), czcionka jądra
 8×16 bez polskich liter, wiersze od dołu ekranu, z czasem jądra na początku. K1 zostawia tylko swój opis: ramka z „=”,
 „Kons K1 <wersja> nie moze wystartowac (blad krytyczny).”, „Powod (<program>): …”, dwa wiersze „co zrobić” (ponowne
-uruchomienie samo, menu po dwóch nieudanych startach, Esc), „Zrob zdjecie tego ekranu”; pod nimi wiersz paniki jądra.
+uruchomienie samo, menu po dwóch nieudanych startach, Esc), „Zrob zdjecie tego ekranu”; pod nimi to samo krótko po angielsku
+(tak wczesny ekran nie zna wybranego języka, ADR 0100) i wiersz paniki jądra.
 Minuta, potem ponowne uruchomienie. Zrzut: `build/testy/wydanie-awaria.png` (`test-wydanie.sh`). Do oceny właściciela
 (raport kroku 4) — układu i czcionki nie zmienimy bez łatki jądra, tekst i kolory tak.
 
@@ -735,6 +736,24 @@ Od 0.10.11 krok 2 (ADR 0051, decyzja D4 właściciela: A): gdy okno strefy jest 
 kursora karty — ten sam obraz kursora (strzałka, wciśnięta, podwójne strzałki), w tym samym miejscu; nie ma być widać
 różnicy poza płynnością. Okno częściowo zasłonięte — K1 sam wraca do składania obrazu.
 
+## Ekran powitalny (ADR 0101)
+- **Karta 640 × 520** na środku ekranu, na tapecie, z cieniem okna; bez pasków i ikon. Od góry: znak K1 (44 px), tytuł (Plex Serif),
+  jedno zdanie pod nim, dwa duże wybory 276 × 212 obok siebie, uwaga, na dole „Wstecz” z lewej i „Dalej” (akcent) z prawej.
+- **Kroki:** „Witaj w K1” (karta „Polski” i karta „English”, każda we własnym języku), „Jasny czy ciemny?” (małe pulpity w obu
+  motywach, narysowane tym samym kodem co prawdziwy), „Jak chcesz używać K1?” („Zainstaluj K1”, „Używaj z pendrive'a”), „Wszystko
+  gotowe”. Wybrany ma obwódkę akcentu, jak miniatura tapety. Wybór działa od razu na całym ekranie.
+- **Animacje:** przy starcie znak stoi tam, gdzie na ekranie startowym, i przesuwa się na kartę, która wchodzi pod nim (ok. sekundy);
+  krok wsuwa się z boku, po którym leży, w 0,28 s; motyw zmienia się przez mieszanie obu kolorów. W spoczynku nic się nie rusza.
+- **Instalator** ma tę samą wielkość co karta i staje dokładnie na jej miejscu — zmienia się tylko środek. Nie ma „Minimalizuj”,
+  ma „Wróć”.
+- Zrzuty: `build/testy/powitanie-*.png` (`test-powitanie.sh`).
+
+## Język
+- **Ustawienia → Wygląd**, pod tapetami: nagłówek „Język / Language” w obu językach naraz, segment „Polski | English” tej samej
+  wielkości co „Jasny | Ciemny”, pod nim jedno małe zdanie o przeglądarce i aplikacjach.
+- Po angielsku układ okien jest ten sam: tekst skraca się do miejsca, nie miejsce do tekstu. Zrzuty wszystkich okien:
+  `build/testy/jezyk-*.png` (`test-jezyk.sh`).
+
 ## Instalator z mapą dysku (0.14.8 krok 1, decyzja właściciela D2 „B” z 2026-12-03)
 - Okno **640 × 520** (wcześniej 460 wysokości). Nagłówek: „Zainstaluj Kons K1”, pod nim w dwóch liniach „Wybierz dysk. Na
   dysku z innym systemem K1 może zająć samo wolne miejsce, / a tamten system zostanie nietknięty (najmniej 16 GB wolnego
@@ -749,6 +768,8 @@ różnicy poza płynnością. Okno częściowo zasłonięte — K1 sam wraca do 
   partycje startowe (EFI, zastrzeżona Microsoft) — `tekst3`, wolne miejsce — sam obrys. Rozmiary dziesiętne jak opis dysku
   („786 MB”, „3,4 GB”, „472 GB”). Dysk z K1 — linia „Jest na nim Kons K1 …” nad paskiem; dysk bez paska (pusty, MBR,
   tablica uszkodzona, brak mapy) — jedna linia, karta 60 px jak dawniej.
+- **Ostatnia linia karty** (Sans 13): co K1 może zrobić na tym dysku („K1 zmieści się obok: 86 GB wolnego miejsca.”, „Obok się nie
+  zmieści…”, ADR 0102). Kart jest tyle, ile dysków — lista przewija się z paskiem i zanikiem brzegów.
 - **„Na pewno?”** (co zniknie): „Dysk NVMe · 512 GB. Zniknie wszystko, co na nim jest:”, pasek na całą szerokość, lista grup
   bez wolnego miejsca: kwadrat 12 px, „Windows (472 GB, zaszyfrowany BitLockerem)” (Medium 15), pod nim mała linia, co
   w niej jest; ostrzeżenie w `akcent_tekst`; pole „Wpisz USUŃ”. **„Anuluj” jest głównym przyciskiem**, „Usuń wszystko

@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "ekran.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_okno.h"
 #include "k1_ramka.h"
@@ -68,20 +69,20 @@ int strefa_pamieta(int nr)
 const char *strefa_sesja(const struct pow *p)
 {
     const struct k1_strefa_opis *z = opis(p);
-    return nazwy[z->nr][0] ? nazwy[z->nr] : z->sesja;
+    return k1_t_nazwa(nazwy[z->nr], z->sesja);
 }
 
 static void tekst(const struct pow *p, char *przed, size_t n1, char *sesja_t, size_t n2, char *po, size_t n3)
 {
     const struct k1_strefa_opis *z = opis(p);
     const char *sesja = strefa_sesja(p);
-    snprintf(przed, n1, sesja[0] ? "%s · " : "%s ", z->tytul);
+    snprintf(przed, n1, sesja[0] ? "%s · " : "%s ", k1_t(z->tytul));
     snprintf(sesja_t, n2, "%s", sesja);
     int z_ = schowek_notka(p); /* 0.11.0 step 5 (D5: A): text pasted from another session */
     if (z_ != 0)
-        snprintf(po, n3, " · Wklejono z: %s", nazwy[z_][0] ? nazwy[z_] : k1_strefa(z_)->sesja);
+        snprintf(po, n3, T(" · Wklejono z: %s"), k1_t_nazwa(nazwy[z_], k1_strefa(z_)->sesja));
     else
-        snprintf(po, n3, "%s", s.kl[p->kl].pamieta ? "" : sesja[0] ? " · zapomina" : "zapomina");
+        snprintf(po, n3, "%s", s.kl[p->kl].pamieta ? "" : sesja[0] ? T(" · zapomina") : T("zapomina"));
 }
 
 static int z_karta_strefa(const struct pow *p)

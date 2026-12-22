@@ -30,7 +30,8 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Strefy (ADR 0042 T10):* QEMU 8.2 w TCG udaje AMD SVM z NPT, ale gość **bez stronicowania** (tryb rzeczywisty,
   przełączanie na LA57) widzi złą pamięć — start jądra strefy prosto w trybie 64-bit, CPUID bez LA57, strefa testowa
   z 1 procesorem; QEMU zostawia typ zdarzenia w `exit_int_info`, KVM 6.18 widzi „dostarczanie w toku” przy MMIO tuż po
-  przerwaniu (`KVM_INTERNAL_ERROR_DELIVERY_EV`) — VMM ponawia, gość z x2APIC; bez `KVM_SET_CPUID2` gość nie wejdzie w tryb
+  przerwaniu (`KVM_INTERNAL_ERROR_DELIVERY_EV`) — VMM ponawia (licząc na sekundę, nie „pod rząd”: zwykła praca gościa prawie nie
+  wychodzi do VMM-a, ADR 0099), gość z x2APIC; bez `KVM_SET_CPUID2` gość nie wejdzie w tryb
   64-bit (EINVAL); bez `init=/init` jądro z rootfs nie szuka `/init`; KVM tworzy w procesie maszyny własne zadanie
   (`vhost_task`) — `pids.max` = 1 + procesory + 1; `GETCONNECTOR` w gościu: najpierw z liczbą trybów 0 (dopiero to
   wykrywa tryby), tablica nie mniejsza niż liczba trybów; `/proc/cmdline` nie istnieje dla procesów K1 (`subset=pid`) —
@@ -161,7 +162,16 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Obraz strefy bez skryptów pakietów:* `zbuduj-strefe.sh` rozpakowuje pakiety bez ich skryptów — to, co robią
   wyzwalacze Debiana (spis typów plików, `loaders.cache`, `gschemas.compiled`), robimy sami programem z pakietu. Brak
   `gschemas.compiled` kończył Firefoksa („GLib-GIO-ERROR: No GSettings schemas”) przy pierwszym oknie wyboru pliku
-  („Zapisz obraz jako…”), a za nim strefę; GTK w strefie — `GSETTINGS_BACKEND=memory` (bez D-Bus). Scenariusz `menu.py`.
+  („Zapisz obraz jako…”), a za nim strefę; GSettings w strefie bez D-Bus: Firefox `keyfile` (plik w domu sesji), aplikacje `memory`. Scenariusz `menu.py`.
+- *GTK i schemat `org.gnome.desktop.interface`:* gdy taki schemat jest, GTK czyta z niego także `text-scaling-factor` — schemat z samym
+  `gtk-theme` kończy Firefoksa przy starcie („Settings schema … does not contain a key”). Nasz mały schemat ma oba klucze
+  (`strefy/przegladarka/k1-motyw.gschema.xml`) i widzi go tylko Firefox (`GSETTINGS_SCHEMA_DIR`): w obrazie bazowym kończył Discorda
+  zaraz po starcie, bo Chromium czyta z niego `toolkit-accessibility`. Wykryło to stanowisko z prawdziwym Discordem.
+- *„Adwaita-dark” nie jest wbudowana w GTK 3 Debiana:* wbudowana jest „Adwaita” z ciemnym wariantem, a nazwa motywu szuka katalogu
+  w `usr/share/themes`. Dlatego warstwa przeglądarki ma własny plik, który tylko włącza ciemny arkusz z samego GTK
+  (`strefy/przegladarka/adwaita-dark.css`). Bez niego nazwa dochodzi do Firefoksa, a okno zostaje jasne. Scenariusz `motyw.py`.
+- *`tar` w kontenerze Claude Code* zapisuje dowiązania, które wychodzą poza rozpakowywany katalog, jako zwykłe pliki (np. ustawienia
+  czcionek w obrazie stref). Obraz zbudowany w kontenerze może więc mieć inne czcionki niż ten z CI.
 - *Serwery plików kart odmawiają:* git.kernel.org odpowiada 403, a gitlab.com 429 z czekaniem na `Retry-After` — `curl --retry`
   stoi wtedy po cichu kilka minut na każdym pliku. Budowa od zera wygląda na zawieszoną po „pliki kart z zapasu”. Pliki są te same
   (sumy w tabeli), więc wystarczy skopiować `build/pobrane/pliki-kart` z innej budowy; bez niej skrypt sam bierze całe wydanie

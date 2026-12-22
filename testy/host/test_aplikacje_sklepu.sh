@@ -80,6 +80,17 @@ if python3 -I "$D/scripts/wersje-aplikacji.py" --sprawdz && python3 -I "$D/scrip
 then ok; else zle "pierwsza wersja aplikacji w strefy/sklep.txt"; fi
 if kompiluje; then ok; else zle "tabele z nową aplikacją się nie kompilują"; fi
 
+# 0.28.0 (ADR 0103): the application with its own English version — a second table, one version for both
+sed -i 's|^APLIKACJE_EN = {|&"edytor": ["edytor-en"]|' "$D/scripts/odswiez-strefe.py"
+brakuje "zgodności wersji angielskiej" "wersja angielska bez tabeli niezauważona"
+printf 'edytor-en 1.0-1 debian x pool/e/edytor-en.deb\n' > "$D/strefy/edytor-en.txt"
+if python3 -I "$D/scripts/wersje-aplikacji.py" --sprawdz > /dev/null; then zle "nowa tabela angielska bez nowej wersji"; else ok; fi
+python3 -I "$D/scripts/wersje-aplikacji.py" --nowa edytor-en > /dev/null
+komplet "aplikacja z osobną wersją angielską"
+if python3 -I "$D/scripts/wersje-aplikacji.py" --sprawdz; then ok; else zle "wersja po tabeli angielskiej"; fi
+if [ "$(python3 -I "$D/scripts/aplikacje-sklepu.py" --warstwy | tr '\n' ' ')" = "discord edytor edytor-en " ]
+then ok; else zle "warstwy do zbudowania"; fi
+
 # NEGATYWNE: somebody else's numbers do not build; a package without its row
 strefa $((PROFIL - 1)) "$UID_" 0; if kompiluje; then zle "profil innego wiersza przyjęty"; else ok; fi
 strefa $((PROFIL + 1)) "$UID_" 0; if kompiluje; then zle "pominięty numer profilu przyjęty"; else ok; fi

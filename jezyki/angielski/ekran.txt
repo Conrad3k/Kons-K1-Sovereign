@@ -1,0 +1,6 @@
+# Ekran: ramka okien stref, pigułki nad pełnym ekranem i głośności.
+"Brak karty dźwiękowej" = "No sound card"
+"Zakończ pełny ekran" = "Leave full screen"
+" · pełny ekran: Esc, aby wyjść" = " · full screen: Esc to leave"
+" · Wklejono z: %s" = " · Pasted from: %s"
+" · zapomina" = " · forgets"

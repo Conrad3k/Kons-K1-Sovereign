@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_opis_klient.h"
 #include "k1_okno_zapisu.h"
 #include "instalacja.h"
@@ -39,8 +40,8 @@ static int mapa_czysta(int i)
     return d->mapa == K1_MAPA_GPT && d->mapa_flagi == 0 && d->n_czesci > 0 && d->n_czesci == d->n_oczekiwane;
 }
 
-/* K1's place on disk i: its K1-EFI and K1-DANE with only free space between, the free space next to them too — its
- * segments a..b (as k1_okno_miejsce_k1). 0 or -1. */
+/* K1's place on disk i: its K1-EFI and K1-DANE with only free space between (or a lone one of them, what is left of a
+ * K1 — 0.28.0), the free space next to them too — its segments a..b (as k1_okno_miejsce_k1). 0 or -1. */
 static int miejsce_k1(int i, int *a, int *b)
 {
     const struct dysk *d = &dyski[i];
@@ -53,8 +54,10 @@ static int miejsce_k1(int i, int *a, int *b)
             else
                 dane = j;
         }
-    if (n != 2 || efi < 0 || dane < 0)
+    if (n == 0 || n != (efi >= 0) + (dane >= 0))
         return -1;
+    if (n == 1)
+        efi = dane = efi < 0 ? dane : efi;
     *a = efi < dane ? efi : dane;
     *b = efi < dane ? dane : efi;
     for (j = *a + 1; j < *b; j++)
@@ -91,6 +94,14 @@ int miejsce_dysku(int i, int32_t *od, int32_t *mib)
     *od = d->czesci[a].od;
     *mib = d->czesci[b].od + d->czesci[b].mib - d->czesci[a].od;
     return MIEJSCE_K1;
+}
+
+int resztka_k1(int i)
+{
+    int n = 0;
+    for (int j = 0; j < dyski[i].n_czesci; j++)
+        n += k1_czesc(&dyski[i].czesci[j]);
+    return n == 1;
 }
 
 /* As k1_okno_partycja (nadzorca and the writing program check it again on the map they hold): partition j of disk i
@@ -144,6 +155,16 @@ int bitlocker(int i)
     return 0;
 }
 
+/* One row of "Gdzie zainstalować K1?" without its description. */
+static void opcja_dodaj(struct opcja *o, int c, const char *tytul, int dostepna, int czesc)
+{
+    o->cel = c;
+    o->tytul = tytul;
+    o->dostepna = dostepna;
+    o->czesc = czesc;
+    o->opis[0] = 0;
+}
+
 int opcje(int i, struct opcja *o)
 {
     int32_t od = 0, mib = 0;
@@ -152,26 +173,33 @@ int opcje(int i, struct opcja *o)
     mapa_rozmiar(mib, s, sizeof s);
     if (r == MIEJSCE_WOLNE) {
         int p = partycja_dla_k1(i);
-        o[n] = (struct opcja){ CEL_OBOK, "Obok innych systemów", "", mib >= (int32_t)K1_OKNO_MIN_MIB, -1 };
+        opcja_dodaj(&o[n], CEL_OBOK, T("Obok innych systemów"), mib >= (int32_t)K1_OKNO_MIN_MIB, -1);
         if (o[n].dostepna)
-            snprintf(o[n].opis, sizeof o[n].opis, "W wolnym miejscu (%s). Windows i inne partycje zostają.", s);
+            snprintf(o[n].opis, sizeof o[n].opis, T("W wolnym miejscu (%s). Windows i inne partycje zostają."), s);
         else
-            snprintf(o[n].opis, sizeof o[n].opis, "Za mało wolnego miejsca (%s, potrzeba 16 GB). Zrób więcej w Windowsie:\n"
-                                                  "Zarządzanie dyskami → Zmniejsz wolumin (zostaw je nieprzydzielone).", s);
+            snprintf(o[n].opis, sizeof o[n].opis, T("Za mało wolnego miejsca (%s, potrzeba 16 GB). Zrób więcej w Windowsie:\n"
+                                                  "Zarządzanie dyskami → Zmniejsz wolumin (zostaw je nieprzydzielone)."), s);
         n++;
         if (p >= 0) { /* 0.16.0 (ADR 0081): a partition made for K1 in Windows ("Nowy K") */
             mapa_rozmiar(dyski[i].czesci[p].mib, s, sizeof s);
-            o[n] = (struct opcja){ CEL_W_PARTYCJI, "W partycji przygotowanej dla K1", "", 1, p };
-            snprintf(o[n++].opis, sizeof o[0].opis, "K1 zajmie partycję %s (%s). Wszystko na niej zniknie.\n"
-                                                    "Windows i inne partycje zostają.",
-                     s, dyski[i].czesci[p].rodzaj == K1_CZ_WINDOWS ? "NTFS" : "FAT lub exFAT");
+            opcja_dodaj(&o[n], CEL_W_PARTYCJI, T("W partycji przygotowanej dla K1"), 1, p);
+            snprintf(o[n++].opis, sizeof o[0].opis, T("K1 zajmie partycję %s (%s). Wszystko na niej zniknie.\n"
+                                                    "Windows i inne partycje zostają."),
+                     s, dyski[i].czesci[p].rodzaj == K1_CZ_WINDOWS ? "NTFS" : T("FAT lub exFAT"));
         }
     } else if (r == MIEJSCE_K1) {
-        o[n] = (struct opcja){ CEL_W_MIEJSCU_K1, "Od nowa w miejscu K1", "", 1, -1 };
-        snprintf(o[n++].opis, sizeof o[0].opis, "K1 zajmie znowu swoje miejsce (%s). Windows i inne partycje zostają.", s);
-        o[n++] = (struct opcja){ CEL_USUN, "Usuń K1 z tego dysku", "Miejsce K1 wróci jako wolne. Twoje pliki w K1 znikną.", 1, -1 };
+        opcja_dodaj(&o[n], CEL_W_MIEJSCU_K1, T("Od nowa w miejscu K1"), mib >= (int32_t)K1_OKNO_MIN_MIB, -1);
+        if (o[n].dostepna)
+            snprintf(o[n].opis, sizeof o[n].opis, T("K1 zajmie znowu swoje miejsce (%s). Windows i inne partycje zostają."), s);
+        else /* 0.28.0: what is left of a K1, without enough room next to it */
+            snprintf(o[n].opis, sizeof o[n].opis, T("Za mało miejsca (%s, potrzeba 16 GB). Usuń najpierw resztkę K1:\n"
+                                                  "potem K1 poszuka innego wolnego miejsca."), s);
+        n++;
+        opcja_dodaj(&o[n], CEL_USUN, T("Usuń K1 z tego dysku"), 1, -1);
+        snprintf(o[n++].opis, sizeof o[0].opis, "%s", T("Miejsce K1 wróci jako wolne. Twoje pliki w K1 znikną."));
     }
-    o[n++] = (struct opcja){ CEL_CALY, "Cały dysk", "Wszystko, co jest na tym dysku, zostanie usunięte.", 1, -1 };
+    opcja_dodaj(&o[n], CEL_CALY, T("Cały dysk"), 1, -1);
+    snprintf(o[n++].opis, sizeof o[0].opis, "%s", T("Wszystko, co jest na tym dysku, zostanie usunięte."));
     return n;
 }
 
@@ -185,7 +213,7 @@ void rysuj_gdzie(struct k1_obraz *o, const struct k1_motyw *m)
     struct opcja p[OPCJE];
     char buf[120];
     int n = opcje(wybrany, p);
-    k1_tekst(o, K1_CZ_TYTUL, LEWO, GORA + 26, "Gdzie zainstalować K1?", k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TYTUL, LEWO, GORA + 26, T("Gdzie zainstalować K1?"), k1_kolor(m->tekst, 255), 0);
     opis_dysku(wybrany, buf, sizeof buf);
     k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 50, buf, k1_kolor(m->tekst2, 255), 0);
     mapa_rysuj_pasek(o, m, wybrany, LEWO, GORA + 66, apl.szer - 2 * LEWO);
@@ -203,6 +231,7 @@ void rysuj_gdzie(struct k1_obraz *o, const struct k1_motyw *m)
             k1_zaokraglony(o, LEWO + 20, (float)y + 20, 8, 8, 4, k1_kolor(m->akcent, 255));
         k1_tekst(o, K1_CZ_TEKST_MOCNA, LEWO + 48, y + 28, p[j].tytul, k1_kolor(t, 255), 0);
         linie(o, K1_CZ_MALA, LEWO + 48, y + 48, 17, p[j].opis, k1_kolor(p[j].dostepna ? m->tekst2 : m->akcent_tekst, 255), w - 64);
+        /* k1: opis ekranu */
         snprintf(buf, sizeof buf, "miejsce %d", j + 1); /* the description of the screen */
         k1_el(K1_EL_WIERSZ, buf, LEWO, y, w, OPCJA_H, j == opcja);
     }
@@ -221,18 +250,18 @@ void rysuj_obok(struct k1_obraz *o, const struct k1_motyw *m)
     int32_t od = 0, mib = 0, y = GORA + 58, w = apl.szer - 2 * LEWO;
     miejsce_dysku(wybrany, &od, &mib);
     mapa_rozmiar(mib, s, sizeof s);
-    k1_tekst(o, K1_CZ_TYTUL, LEWO, GORA + 26, "K1 obok innych systemów", k1_kolor(m->tekst, 255), 0);
-    snprintf(buf, sizeof buf, "K1 zajmie wolne miejsce na dysku (%s).\nWindows i inne partycje zostaną nietknięte.", s);
+    k1_tekst(o, K1_CZ_TYTUL, LEWO, GORA + 26, T("K1 obok innych systemów"), k1_kolor(m->tekst, 255), 0);
+    snprintf(buf, sizeof buf, T("K1 zajmie wolne miejsce na dysku (%s).\nWindows i inne partycje zostaną nietknięte."), s);
     linie(o, K1_CZ_TEKST, LEWO, y, 22, buf, k1_kolor(m->tekst, 255), w);
     mapa_rysuj_pasek(o, m, wybrany, LEWO, y + 44, w);
     y = pod_paskiem();
     if (bitlocker(wybrany)) {
         k1_zaokraglony(o, LEWO, (float)y, (float)w, 92, 10, k1_kolor(m->pole, 255));
-        k1_tekst(o, K1_CZ_TEKST_MOCNA, LEWO + 16, y + 26, "Najpierw zapisz klucz odzyskiwania BitLockera.",
+        k1_tekst(o, K1_CZ_TEKST_MOCNA, LEWO + 16, y + 26, T("Najpierw zapisz klucz odzyskiwania BitLockera."),
                  k1_kolor(m->akcent_tekst, 255), w - 32);
         linie(o, K1_CZ_MALA, LEWO + 16, y + 48, 17,
-              "Windows na tym dysku jest zaszyfrowany i po instalacji może raz o niego poprosić.\n"
-              "W Windowsie wyszukaj „Zarządzaj funkcją BitLocker” → „Utwórz kopię zapasową\nklucza odzyskiwania”.",
+              T("Windows na tym dysku jest zaszyfrowany i po instalacji może raz o niego poprosić.\n"
+              "W Windowsie wyszukaj „Zarządzaj funkcją BitLocker” → „Utwórz kopię zapasową\nklucza odzyskiwania”."),
               k1_kolor(m->tekst2, 255), w - 32);
         y += 104;
     }
@@ -240,8 +269,8 @@ void rysuj_obok(struct k1_obraz *o, const struct k1_motyw *m)
     k1_tekst(o, K1_CZ_TEKST_MOCNA, LEWO + 50, y + 18, PRZELACZNIK, k1_kolor(m->tekst, 255), 0);
     k1_el(K1_EL_PRZYCISK, PRZELACZNIK, LEWO, y, w, 28, (unsigned)domyslnie);
     k1_tekst(o, K1_CZ_MALA, LEWO + 50, y + 40,
-             domyslnie ? "Komputer będzie startował z K1. Inny system wybierzesz z menu startowego (F12, Esc albo F8)."
-                       : "Komputer będzie startował jak dotąd. K1 wybierzesz z menu startowego (F12, Esc albo F8).",
+             domyslnie ? T("Komputer będzie startował z K1. Inny system wybierzesz z menu startowego (F12, Esc albo F8).")
+                       : T("Komputer będzie startował jak dotąd. K1 wybierzesz z menu startowego (F12, Esc albo F8)."),
              k1_kolor(m->tekst2, 255), w - 50);
 }
 

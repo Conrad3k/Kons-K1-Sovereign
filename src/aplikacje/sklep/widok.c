@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_menu.h"
 #include "k1_opis_klient.h"
 #include "sklep.h"
@@ -47,21 +48,21 @@ static int przyciski(struct k1_przycisk *p, int *rodzaj)
     int n = 0;
     if (pytanie) {
         int32_t x = (apl.szer - PYT_W) / 2, y = (apl.wys - PYT_H) / 2;
-        p[n] = (struct k1_przycisk){ x + PYT_W - 20 - 2 * 88 - 8, y + PYT_H - 52, 88, 32, "Anuluj", K1_PRZ_ZWYKLY };
+        p[n] = (struct k1_przycisk){ x + PYT_W - 20 - 2 * 88 - 8, y + PYT_H - 52, 88, 32, T("Anuluj"), K1_PRZ_ZWYKLY };
         rodzaj[n++] = W_P_ANULUJ;
-        p[n] = (struct k1_przycisk){ x + PYT_W - 20 - 88, y + PYT_H - 52, 88, 32, "Usuń", K1_PRZ_GLOWNY };
+        p[n] = (struct k1_przycisk){ x + PYT_W - 20 - 88, y + PYT_H - 52, 88, 32, T("Usuń"), K1_PRZ_GLOWNY };
         rodzaj[n++] = W_P_USUN;
         return n;
     }
     if (s == NULL)
         return 0;
     if (s->stan == K1_SKLEP_DO_INSTALACJI) {
-        p[n] = (struct k1_przycisk){ TX, AKCJA_Y, AKCJA_W, AKCJA_H, "Zainstaluj", K1_PRZ_GLOWNY };
+        p[n] = (struct k1_przycisk){ TX, AKCJA_Y, AKCJA_W, AKCJA_H, T("Zainstaluj"), K1_PRZ_GLOWNY };
         rodzaj[n++] = W_ZAINSTALUJ;
     } else if (s->stan == K1_SKLEP_ZAINSTALOWANA) {
-        p[n] = (struct k1_przycisk){ TX, AKCJA_Y, AKCJA_W, AKCJA_H, "Otwórz", K1_PRZ_GLOWNY };
+        p[n] = (struct k1_przycisk){ TX, AKCJA_Y, AKCJA_W, AKCJA_H, T("Otwórz"), K1_PRZ_GLOWNY };
         rodzaj[n++] = W_OTWORZ;
-        p[n] = (struct k1_przycisk){ TX + AKCJA_W + 8, AKCJA_Y, 96, AKCJA_H, "Usuń", K1_PRZ_ZWYKLY };
+        p[n] = (struct k1_przycisk){ TX + AKCJA_W + 8, AKCJA_Y, 96, AKCJA_H, T("Usuń"), K1_PRZ_ZWYKLY };
         rodzaj[n++] = W_USUN;
     }
     return n;
@@ -97,11 +98,11 @@ void ikona(struct k1_obraz *o, int nr, int32_t x, int32_t y, int32_t r)
 static const char *slowo_stanu(const struct sklep_stan *s, char *t, size_t n)
 {
     switch (s->stan) {
-    case K1_SKLEP_DO_INSTALACJI: return "Do pobrania";
-    case K1_SKLEP_INNA_BAZA: return "Czeka na nowszy K1";
-    case K1_SKLEP_POBIERA: snprintf(t, n, "Pobieram… %d %%", (int)s->d); return t;
-    case K1_SKLEP_ZAINSTALOWANA: return "Zainstalowana";
-    case K1_SKLEP_USUWA: return "Usuwam…";
+    case K1_SKLEP_DO_INSTALACJI: return T("Do pobrania");
+    case K1_SKLEP_INNA_BAZA: return T("Czeka na nowszy K1");
+    case K1_SKLEP_POBIERA: snprintf(t, n, T("Pobieram… %d %%"), (int)s->d); return t;
+    case K1_SKLEP_ZAINSTALOWANA: return T("Zainstalowana");
+    case K1_SKLEP_USUWA: return T("Usuwam…");
     default: return "";
     }
 }
@@ -117,7 +118,7 @@ static void lista(struct k1_obraz *okno, const struct k1_motyw *m)
         if (y + WIERSZ_H <= 0 || y >= p->wys)
             continue;
         const struct sklep_stan *s = &stany[nr[i]];
-        const char *nazwa = k1_strefa(nr[i])->tytul;
+        const char *nazwa = k1_t(k1_strefa(nr[i])->tytul);
         if (nr[i] == wybrana) {
             k1_zaokraglony(o, (float)x, (float)y, LISTA_W, WIERSZ_H, 10, k1_kolor(m->pole, 255));
             k1_obrys(o, (float)x, (float)y, LISTA_W, WIERSZ_H, 10, 1, k1_kolor(m->linia, 255));
@@ -140,10 +141,10 @@ static void lista(struct k1_obraz *okno, const struct k1_motyw *m)
 static const char *o_katalogu(void)
 {
     if (!siec && katalog != K1_SKLEP_KAT_DOBRY)
-        return "Brak internetu" /* the owner 2026-12-02: just this */;
-    return katalog == K1_SKLEP_KAT_SPRAWDZA ? "Sprawdzam Sklep…"
-           : katalog == K1_SKLEP_KAT_STARY  ? "Spis Sklepu jest za stary."
-           : katalog == K1_SKLEP_KAT_BLAD   ? "Nie udało się sprawdzić Sklepu."
+        return T("Brak internetu") /* the owner 2026-12-02: just this */;
+    return katalog == K1_SKLEP_KAT_SPRAWDZA ? T("Sprawdzam Sklep…")
+           : katalog == K1_SKLEP_KAT_STARY  ? T("Spis Sklepu jest za stary.")
+           : katalog == K1_SKLEP_KAT_BLAD   ? T("Nie udało się sprawdzić Sklepu.")
                                             : "";
 }
 
@@ -196,10 +197,10 @@ static void okienko_pytania(struct k1_obraz *o, const struct k1_motyw *m)
     k1_cien(o, (float)x, (float)y, PYT_W, PYT_H, 12, 4, 16, 60);
     k1_zaokraglony(o, (float)x, (float)y, PYT_W, PYT_H, 12, k1_kolor(m->pole, 255));
     k1_obrys(o, (float)x, (float)y, PYT_W, PYT_H, 12, 1, k1_kolor(m->linia, 255));
-    snprintf(t, sizeof t, "Usunąć aplikację %s?", k1_strefa(wybrana)->tytul);
+    snprintf(t, sizeof t, T("Usunąć aplikację %s?"), k1_t(k1_strefa(wybrana)->tytul));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, x + 20, y + 34, t, k1_kolor(m->tekst, 255), PYT_W - 40);
-    k1_tekst(o, K1_CZ_MALA, x + 20, y + 62, "Zniknie z menu Start i z paska.", k1_kolor(m->tekst2, 255), 0);
-    snprintf(t, sizeof t, "Zwolni się ok. %d MB.", (int)stany[wybrana].mib);
+    k1_tekst(o, K1_CZ_MALA, x + 20, y + 62, T("Zniknie z menu Start i z paska."), k1_kolor(m->tekst2, 255), 0);
+    snprintf(t, sizeof t, T("Zwolni się ok. %d MB."), (int)stany[wybrana].mib);
     k1_tekst(o, K1_CZ_MALA, x + 20, y + 82, t, k1_kolor(m->tekst2, 255), 0);
     if (z_danymi)
         k1_zaokraglony(o, (float)x + 20, (float)y + 110, 16, 16, 4, k1_kolor(m->akcent, 255));
@@ -207,8 +208,8 @@ static void okienko_pytania(struct k1_obraz *o, const struct k1_motyw *m)
     if (z_danymi)
         k1_kreska(o, (float)x + 24, (float)y + 118, (float)x + 27, (float)y + 121, 1.6f, k1_kolor(m->na_akcencie, 255)),
             k1_kreska(o, (float)x + 27, (float)y + 121, (float)x + 32, (float)y + 114, 1.6f, k1_kolor(m->na_akcencie, 255));
-    k1_tekst(o, K1_CZ_MALA, x + 46, y + 123, "Usuń też dane aplikacji", k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, x + 46, y + 142, "(logowanie i ustawienia)", k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, x + 46, y + 123, T("Usuń też dane aplikacji"), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, x + 46, y + 142, T("(logowanie i ustawienia)"), k1_kolor(m->tekst3, 255), 0);
     k1_el(K1_EL_PRZYCISK, "Usuń też dane aplikacji", x + 20, y + 104, PYT_W - 40, 40, z_danymi ? K1_EL_WYBRANY : 0);
 }
 
@@ -216,8 +217,8 @@ void widok_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     struct k1_przycisk p[4];
     int rodzaj[4], n;
-    k1_tekst(o, K1_CZ_TYTUL, LEWA_X + 4, KARTA_Y + 26, "Sklep", k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, LEWA_X + 4, KARTA_Y + 46, "Każda aplikacja w swojej strefie", k1_kolor(m->tekst3, 255),
+    k1_tekst(o, K1_CZ_TYTUL, LEWA_X + 4, KARTA_Y + 26, T("Sklep"), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, LEWA_X + 4, KARTA_Y + 46, T("Każda aplikacja w swojej strefie"), k1_kolor(m->tekst3, 255),
              LISTA_W - 4);
     lista(o, m);
     stopka(o, m);

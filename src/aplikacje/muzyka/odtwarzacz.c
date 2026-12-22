@@ -6,6 +6,7 @@
  * A message (an error of the track, no sound card) floats above the player. Part of Muzyka (muzyka.h). */
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_opis_klient.h"
 #include "muzyka.h"
 
@@ -132,7 +133,7 @@ static void utwor_grany(struct k1_obraz *o, const struct k1_motyw *m)
     char t[K1_DOK_NAZWA], linia[2 * K1_MUZ_TEKST + 8];
     int32_t szer = POSTEP_X - 60 - 24;
     if (u == NULL) {
-        k1_tekst(o, K1_CZ_TEKST, 24, ODTW_Y + 46, "Nic nie gra", k1_kolor(m->tekst3, 255), szer);
+        k1_tekst(o, K1_CZ_TEKST, 24, ODTW_Y + 46, T("Nic nie gra"), k1_kolor(m->tekst3, 255), szer);
         return;
     }
     k1_tekst(o, K1_CZ_TEKST_MOCNA, 24, ODTW_Y + 40, muz_tytul(u, t, sizeof t), k1_kolor(m->tekst, 255), szer);

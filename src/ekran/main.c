@@ -49,6 +49,14 @@ void zglos_obraz(void)
         k1_log(TAG, "obraz na ekranie — zgłoszony nadzorcy");
 }
 
+/* 0.28.0 (ADR 0100): the language and the theme in force (the vault's or the user's) — nadzorca keeps them in grubenv. */
+void zglos_jezyk(void)
+{
+    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_JEZYK, 0, s.ust[K1_UST_JEZYK], s.ust[K1_UST_MOTYW], 0, 0, 0);
+    if (k1_kanal_wyslij(FD_STEROWANIE, &k, sizeof k, -1) != 0)
+        k1_log(TAG, "zgłoszenie języka do nadzorcy: %s", strerror(errno));
+}
+
 /* 0.20.11 (ADR 0088): the screen's refresh for WITAJ e (a zone's display runs at it), within the message's range. */
 static int32_t odswiezanie(void)
 {
@@ -87,6 +95,10 @@ static int zdarzenie_sterowania(const struct k1_komunikat *k)
     }
     if (k->typ == K1_KOM_STREFY_STAN || k->typ == K1_KOM_STREFA_NAZWA || k->typ == K1_KOM_STREFY_GRAFIKA) {
         strefy_sesje(k); /* the sessions (0.10.0 step 5) */
+        return 1;
+    }
+    if (k->typ == K1_KOM_JEZYK) { /* 0.28.0 (ADR 0100): what grubenv says */
+        jezyk_od_nadzorcy(k->a, k->b);
         return 1;
     }
     if (k->typ == K1_KOM_KLATKI_STREF) { /* 0.25.12 (ADR 0096): the plan of power */

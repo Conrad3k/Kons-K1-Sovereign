@@ -37,7 +37,9 @@ Numery sekcji `S_*` są stałe; log „sekcje na liście: …” mówi testom, k
 
 ## Wygląd
 Motyw jasny i ciemny, tapeta: 5 wariantów z miniaturami, po 4 w rzędzie. Szósty kafelek „Zdjęcie” pojawia się, gdy ekran ma zdjęcie
-ustawione w Plikach; samego zdjęcia Ustawienia nie widzą.
+ustawione w Plikach; samego zdjęcia Ustawienia nie widzą. Pod tapetami **język**: „Polski | English” z nagłówkiem w obu językach
+naraz, żeby znalazł go też ktoś, kto nie zna obecnego (`K1_UST_JEZYK`, ADR 0100). Zmiana działa od razu w całym K1; przeglądarka
+i aplikacje ze Sklepu biorą język przy następnym otwarciu, a motyw — od razu (ADR 0103).
 
 ## Ekran
 - Trzy listy rozwijane (`k1_lista`): **„Rozdzielczość”** z trybów ekranu (do 18; „zalecana” to tryb preferowany), **„Odświeżanie”** —

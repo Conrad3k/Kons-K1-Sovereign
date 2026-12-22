@@ -8,6 +8,7 @@
  * machines is said here (and in the documents), not on the windows. Part of Ustawienia (ustawienia.h). */
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_raport_opis.h"
 #include "k1_wydania.h"
@@ -28,7 +29,7 @@ static int32_t dane_y(void)
 
 static struct k1_przycisk przycisk(void)
 {
-    struct k1_przycisk p = { TRESC_X, dane_y() + WIERSZE * DANE_KROK + 8, 0, PRZ_H, "Zapisz raport na pendrive",
+    struct k1_przycisk p = { TRESC_X, dane_y() + WIERSZE * DANE_KROK + 8, 0, PRZ_H, T("Zapisz raport na pendrive"),
                              K1_PRZ_ZWYKLY };
     p.w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p.etykieta) + 40;
     return p;
@@ -37,17 +38,17 @@ static struct k1_przycisk przycisk(void)
 void informacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     char ekran[32], wersja[48];
-    const char *etykiety[WIERSZE] = { "Ekran", "Jądro", "Dane", "Strefy" };
+    const char *etykiety[WIERSZE] = { T("Ekran"), T("Jądro"), T("Dane"), T("Strefy") };
     const char *wartosci[WIERSZE] = { ekran, "Linux " K1_JADRO, haslo_gdzie_dane(),
-                                      "Przeglądarka i aplikacje ze Sklepu: osobne maszyny" };
+                                      T("Przeglądarka i aplikacje ze Sklepu: osobne maszyny") };
     char b[96];
     const char *t = k1_raport_opis(raport, raport_e, b, sizeof b);
     struct k1_przycisk p = przycisk();
     int32_t y = seg_y(), dane = dane_y();
-    naglowek(o, m, "Informacje");
+    naglowek(o, m, T("Informacje"));
     k1_rysuj_znak(o, (float)TRESC_X + ZNAK / 2.0f, (float)y + ZNAK / 2.0f, ZNAK);
     k1_tekst(o, K1_CZ_TYTUL, TRESC_X, y + ZNAK + 40, "Kons K1", k1_kolor(m->tekst, 255), 0);
-    snprintf(wersja, sizeof wersja, "Wersja %s", K1_WERSJA_PELNA);
+    snprintf(wersja, sizeof wersja, T("Wersja %s"), K1_WERSJA_PELNA);
     k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + ZNAK + 66, wersja, k1_kolor(m->tekst2, 255), 0);
     zmienne("Wersja systemu", y + ZNAK + 48, 26); /* a new version every release */
     snprintf(ekran, sizeof ekran, "%d × %d", (int)apl.k.szer_px, (int)apl.k.wys_px); /* the mode, not interface px */
@@ -60,7 +61,7 @@ void informacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
           26, 0); /* the robot releases a new kernel (ADR 0047) */
     k1_przycisk(o, m, &p, K1_CZ_TEKST_MOCNA, najechany, raport != K1_RAP_ZAPISUJE);
     k1_tekst(o, K1_CZ_MALA, TRESC_X, p.y + PRZ_H + 24,
-             t ? t : "Wersja, dyski i ostatnie wpisy logu. Bez Twoich plików i haseł.",
+             t ? t : T("Wersja, dyski i ostatnie wpisy logu. Bez Twoich plików i haseł."),
              k1_kolor(raport == K1_RAP_BLAD || raport == K1_RAP_BRAK_PENDRIVE ? m->akcent_tekst : m->tekst2, 255),
              apl.szer - TRESC_X - 28);
 }

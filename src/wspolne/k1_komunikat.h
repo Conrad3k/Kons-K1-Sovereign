@@ -89,7 +89,9 @@ enum k1_komunikat_typ {
     K1_KOM_INST_ZADANIE = 3, /* a=K1_INST_* mode, b=logical sector size (512/4096) of the target */
 
     /* client → ekran (obiekt = surface number 1..K1_POW_MAKS unless noted) */
-    K1_KOM_POWIERZCHNIA = 10, /* a=width, b=height, c=kind (K1_POW_*), d,e = x,y (panel; desktop: 0); a window: d=0,
+    K1_KOM_POWIERZCHNIA = 10, /* a=width, b=height, c=kind (K1_POW_*), d,e = x,y (panel; desktop: 0); a window: d=1 — in the
+                               * middle of the screen and never moved (K1_POW_SRODEK: the Instalator in the welcome screen),
+                               * else 0;
                                * e=1 — it REPLACES the window surface obiekt in the size ekran asked for (K1_KOM_ROZMIAR,
                                * 0.10.5 step 4; the window keeps its place, number and focus), e=0 a new one; + 1 fd */
     K1_KOM_ZATWIERDZ = 11,    /* a=buffer half 0/1, b,c,d,e = damaged x,y,w,h in the surface (w=h=0: all) */
@@ -126,7 +128,8 @@ enum k1_komunikat_typ {
     /* WITAJ is sent again when the screen size changes (K1_UST_ROZDZIELCZOSC): clients lay out anew. */
 
     /* gui / test → nadzorca */
-    K1_KOM_URUCHOM = 50,      /* gui: a=aplikacja; Pliki only (0.8.0): b=entry to show (0: none), c=K1_PLIKI_* */
+    K1_KOM_URUCHOM = 50,      /* gui: a=aplikacja; Pliki only (0.8.0): b=entry to show (0: none), c=K1_PLIKI_*;
+                               * Instalator only (0.28.0): b=1 in the place of the welcome screen's card */
     K1_KOM_WYLACZ = 51,       /* gui: a=0 power off, 1 restart, 2 lock — "Zablokuj", only with a password (gui only) */
     K1_KOM_TEST_POLACZ = 52,  /* test image only: a=rola, b=aplikacja, c=expected uid → reply + 1 fd */
     K1_KOM_TEST_PROBA = 53,   /* test image only: a=sandbox profile → reply when the probe ends */
@@ -357,7 +360,8 @@ enum k1_komunikat_typ {
                                * d=logical sector size, e=1 in use (its data partition is open now) */
     K1_KOM_INST_LISTA = 67,   /* obiekt=0, a=number of disks sent, b=the system to copy: 1 found (one K1 stick),
                                * 0 none (not started from a K1 stick — e.g. the .iso on it), 2 two K1 sticks;
-                               * c=its version (M6a manifest; 0 = none), d=1 signed */
+                               * c=its version (M6a manifest; 0 = none), d=1 signed; e=1 (0.28.0) no disk, but a storage
+                               * controller in RAID mode (Intel RST, VMD) that may hide one */
     K1_KOM_INST_POSTEP = 68,  /* obiekt=0, a=percent 0..100, b=K1_INST_ETAP_* */
     K1_KOM_INST_WYNIK = 69,   /* obiekt=0, a=result (0 or K1_INST_BLAD_* < 0), b=K1_INST_* mode, c=1 new slot (A/B);
                                * b=K1_INST_RAPORT (0.13.0 step 4): c=the report's file 0..9 (as INST_GOTOWE b);
@@ -866,8 +870,25 @@ enum k1_komunikat_typ {
                                      * force, obiekt=1..b (the largest first; 1 starts the list again), a=Hz
                                      * K1_ODSW_MIN..K1_HZ_MAKS, b=how many 1..K1_ODSW_MAKS, c..e=0; again after every
                                      * change of the mode. The choice: K1_UST_ODSWIEZANIE */
+    /* 0.28.0 (ADR 0100): the language and the theme outside the vault — kept in grubenv of the medium K1 started from, so
+     * the password and rescue screens have them before the vault opens, and a new vault begins with them */
+    K1_KOM_JEZYK = 287,             /* obiekt=0, a=the language K1_JEZYK_* (k1_jezyk.h), b=the theme 0 light / 1 dark, c..e=0;
+                                     * nadzorca → ekran (K1_KIER_STEROWANIE) after ekran's start: what grubenv says; ekran →
+                                     * nadzorca (K1_KIER_DO_NADZORCY): what is in force, when the vault or the user said
+                                     * something else — nadzorca writes it to grubenv; the zones start in that language */
+    /* 0.28.0 (#114, ADR 0101): the welcome screen of a start from a K1 stick */
+    K1_KOM_POWITANIE = 288,         /* nadzorca → gui, the first message on its fd 5, always: obiekt=0, a=K1_POWIT_* — the
+                                     * medium K1 started from, b=1 its vault lasts (files and settings stay), c..e=0 */
+    K1_KOM_KLAWISZE_PULPITU = 289,  /* the shell → ekran: obiekt=its desktop layer, a=1 the keys come to it while no window
+                                     * has the keyboard / 0 no more (the arrows move the pointer again), b..e=0 */
+    K1_KOM_INST_ZMIANA = 290,       /* (ADR 0102) nadzorca → the Instalator window: obiekt=0, a..e=0 — a disk or a stick came
+                                     * or went: the window asks for the list again (INST_DYSKI) */
 };
-#define K1_KOM_TYP_MAKS K1_KOM_ODSWIEZANIE /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_INST_ZMIANA /* the highest type in use (the checks: test_komunikat) */
+
+/* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
+ * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
+enum { K1_POWIT_NIE = 0, K1_POWIT_PENDRIVE = 1, K1_POWIT_PLYTA = 2, K1_POWIT_MAKS = K1_POWIT_PLYTA };
 
 /* What happened to the connection (SIEC_WIFI_ZDARZENIE a). */
 enum k1_wifi_zdarzenie {
@@ -897,6 +918,7 @@ enum { K1_ZMINIMALIZOWANE = 0, K1_WIDOCZNE = 1, K1_ZASLONIETE = 2 }; /* WIDOCZNO
  * windows, catching the pointer in every pixel. */
 enum { K1_POW_OKNO = 1, K1_POW_PANEL = 2, K1_POW_PULPIT = 3,
        K1_POW_ZABEZPIECZENIA = 4 }; /* 0.13.0 step 6 (ADR 0061): the shell's security screen — a panel above everything */
+#define K1_POW_SRODEK 1 /* POWIERZCHNIA d of a window: in the middle of the screen, never moved (0.28.0) */
 /* ROZMIAR c: how the zone's window shows (0.10.5 step 4; 0.11.0 step 1: full screen — the whole screen, no K1 frame) */
 enum { K1_ROZMIAR_ZWYKLY = 0, K1_ROZMIAR_ZMAKSYMALIZOWANY = 1, K1_ROZMIAR_PELNY = 2 };
 /* A zone's window shown from buffers of the card (0.10.11 step 2, ADR 0051 T4): at most this many per window (the
@@ -1068,8 +1090,10 @@ enum k1_ustawienie {
     K1_UST_ODSWIEZANIE,  /* 0.25.12: the screen's refresh rate the user chose: 0 the largest one of the resolution, else
                           * Hz (K1_ODSW_MIN..K1_HZ_MAKS) — Ustawienia only, saved by ekran. A resolution without this
                           * rate takes the nearest slower one (ekran/tryby.h); the rate in force: WITAJ e */
+    K1_UST_JEZYK,        /* 0.28.0 (ADR 0100): the language of what the user sees, K1_JEZYK_* (k1_jezyk.h) — Ustawienia and
+                          * the shell (the welcome screen) set it */
 };
-#define K1_UST_MAKS K1_UST_ODSWIEZANIE
+#define K1_UST_MAKS K1_UST_JEZYK
 #define K1_JASNOSC_MIN 5     /* the lowest brightness: never a dark screen */
 #define K1_PODSW_MAKS 1000000 /* the highest backlight level K1 takes (i915: up to 0xffff and more, amdgpu 255) */
 

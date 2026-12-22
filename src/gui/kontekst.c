@@ -18,8 +18,10 @@
 #include <string.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
+#include "powitanie.h"
 
 /* The desktop's own rows (a file's rows act by K1_MA_*, k1_menu.h). */
 enum { A_PRZYPNIJ = 20, A_ODEPNIJ, A_DODAJ, A_USUN_IKONE, A_ZAMKNIJ, A_ULOZ, A_WYGLAD, A_OPROZNIJ, A_NOWY_FOLDER,
@@ -47,7 +49,7 @@ static void sesje(void)
 {
     const struct k1_strefa_opis *z = k1_strefa(strefa_pozycji(apl));
     k1_menu_kreska(&glowne);
-    k1_menu_tekst(&glowne, "Sesje");
+    k1_menu_tekst(&glowne, T("Sesje"));
     for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
         if (nazwa_sesji(nr)[0] && strcmp(k1_strefa(nr)->obraz, z->obraz) == 0)
             dodaj(nazwa_sesji(nr), A_SESJA + nr);
@@ -58,18 +60,18 @@ static void wiersze_aplikacji(void)
     uint32_t kl = klucz_pozycji(apl); /* 0: a session's window (never pinned, no icon) */
     int przypieta = kl && rozm_na_pasku(&rozm, kl) >= 0, na_pulpicie = kl && rozm_ikona(&rozm, kl) >= 0;
     char n[64];
-    k1_menu_dodaj(&glowne, cel == K_PASEK ? nazwa_pozycji(apl, n, sizeof n) : "Otwórz", K1_MA_OTWORZ, 0)->mocna = 1;
+    k1_menu_dodaj(&glowne, cel == K_PASEK ? nazwa_pozycji(apl, n, sizeof n) : T("Otwórz"), K1_MA_OTWORZ, 0)->mocna = 1;
     if (cel == K_MENU && menu_strefy(apl) && !jedno_okno(apl))
         sesje();
     k1_menu_kreska(&glowne);
     if (kl && aplikacje[apl].domyslna >= 0) /* a window of K1 itself (the file picker) is never pinned */
-        dodaj(przypieta ? "Odepnij od paska" : "Przypnij do paska", przypieta ? A_ODEPNIJ : A_PRZYPNIJ);
+        dodaj(przypieta ? T("Odepnij od paska") : T("Przypnij do paska"), przypieta ? A_ODEPNIJ : A_PRZYPNIJ);
     if (cel == K_IKONA || (cel == K_MENU && na_pulpicie))
-        dodaj("Usuń z pulpitu", A_USUN_IKONE);
+        dodaj(T("Usuń z pulpitu"), A_USUN_IKONE);
     else if (cel == K_MENU && kl)
-        dodaj("Dodaj do pulpitu", A_DODAJ);
+        dodaj(T("Dodaj do pulpitu"), A_DODAJ);
     if (cel == K_PASEK && (jedno_okno(apl) ? okno_pozycji(apl) != NULL : okno_aplikacji(apl) != NULL))
-        k1_menu_dodaj(&glowne, "Zamknij okno", A_ZAMKNIJ, 0)->akcent = 1;
+        k1_menu_dodaj(&glowne, T("Zamknij okno"), A_ZAMKNIJ, 0)->akcent = 1;
 }
 
 static void wiersze(void)
@@ -80,23 +82,23 @@ static void wiersze(void)
         glowne = okienko;
     } else if (cel == K_PULPIT) {
         if (skarb_fd >= 0) { /* the files of Pulpit are in skarbiec */
-            dodaj("Nowy folder", A_NOWY_FOLDER);
+            dodaj(T("Nowy folder"), A_NOWY_FOLDER);
             k1_menu_kreska(&glowne);
         }
-        dodaj("Ułóż ikony", A_ULOZ);
-        dodaj("Tapeta i wygląd…", A_WYGLAD);
+        dodaj(T("Ułóż ikony"), A_ULOZ);
+        dodaj(T("Tapeta i wygląd…"), A_WYGLAD);
     } else if (cel == K_KOMUNIKAT) {
         k1_menu_bez_aplikacji(&glowne, typ, 1);
     } else if (cel == K_ZAZNACZONE) { /* many selected icons: what can happen to all of them */
         if (zazn_plikow(NULL) > 0)
-            dodaj("Przenieś do Kosza", A_KOSZ_ZAZN);
+            dodaj(T("Przenieś do Kosza"), A_KOSZ_ZAZN);
         if (zazn_aplikacji() > 0)
-            dodaj("Usuń z pulpitu", A_USUN_ZAZN);
+            dodaj(T("Usuń z pulpitu"), A_USUN_ZAZN);
     } else if (klucz == ROZM_KOSZ) {
-        k1_menu_dodaj(&glowne, "Otwórz", K1_MA_OTWORZ, 0)->mocna = 1;
+        k1_menu_dodaj(&glowne, T("Otwórz"), K1_MA_OTWORZ, 0)->mocna = 1;
         if (kosz_pelny()) {
             k1_menu_kreska(&glowne);
-            dodaj("Opróżnij Kosz", A_OPROZNIJ);
+            dodaj(T("Opróżnij Kosz"), A_OPROZNIJ);
         }
     } else if (apl == 0) {
         k1_menu_pliku(&glowne, K1_MM_PULPIT, folder, typ);
@@ -122,16 +124,18 @@ static const struct k1_menu *bez_nazw(void)
 {
     static struct k1_menu kopia;
     kopia = glowne;
+    /* k1: napis do logu */
     for (int i = 0; i < kopia.n; i++)
         if (kopia.p[i].akcja > A_SESJA && kopia.p[i].akcja <= A_SESJA + K1_STREFY_MAKS)
             snprintf(kopia.p[i].tekst, sizeof kopia.p[i].tekst, "sesja %d", kopia.p[i].akcja - A_SESJA);
         else if (kopia.p[i].akcja == K1_MA_OTWORZ && cel == K_PASEK && apl > K1_APL_MAKS) /* "Przeglądarka · <name>" */
-            snprintf(kopia.p[i].tekst, sizeof kopia.p[i].tekst, "%s", aplikacje[apl].nazwa);
+            snprintf(kopia.p[i].tekst, sizeof kopia.p[i].tekst, "%s", k1_t(aplikacje[apl].nazwa));
     return &kopia;
 }
 
 static void loguj(void)
 {
+    /* k1: napis do logu */
     static const char *const cele[] = { "", "pulpit", "ikona", "pasek", "menu Start", "komunikat", "okienko",
                                          "własne", "zaznaczone" };
     const struct k1_menu *kopia = bez_nazw();
@@ -146,7 +150,7 @@ static void loguj(void)
         return;
     }
     k1_log(TAG, "menu kontekstowe (%s%s%s): %s", cele[cel], klucz ? " " : "",
-           rozm_plik(klucz) ? "pliku" : apl > K1_APL_MAKS ? aplikacje[apl].nazwa : klucz ? ikona_nazwa(klucz) : "", buf);
+           rozm_plik(klucz) ? "pliku" : apl > K1_APL_MAKS ? aplikacje[apl].nazwa /* k1: napis do logu */ : klucz ? ikona_nazwa(klucz) : "", buf);
 }
 
 static void otworz_pod(int wiersz)
@@ -232,8 +236,26 @@ void kontekst_okienko(const struct k1_menu *m, const char *rodzaj, int32_t x, in
     odpowiedz = wybrano;
 }
 
+static struct { /* 0.28.0: asked for during the welcome screen */
+    const struct okienko_wlasne *w;
+    uint32_t klucz;
+    int32_t x, y;
+} po_powitaniu;
+
+void kontekst_po_powitaniu(void)
+{
+    const struct okienko_wlasne *w = po_powitaniu.w;
+    po_powitaniu.w = NULL;
+    if (w != NULL && !kontekst_otwarte)
+        kontekst_wlasne(w, po_powitaniu.klucz, po_powitaniu.x, po_powitaniu.y);
+}
+
 void kontekst_wlasne(const struct okienko_wlasne *w, uint32_t klucz_, int32_t x, int32_t y)
 {
+    if (powitanie_trwa() && !w->pilne) {
+        po_powitaniu.w = w, po_powitaniu.klucz = klucz_, po_powitaniu.x = x, po_powitaniu.y = y;
+        return;
+    }
     kontekst_zamknij();
     wlasne = w;
     kontekst_otworz(K_WLASNE, klucz_, x, y);
@@ -274,7 +296,7 @@ void rysuj_kontekst(void)
 static void wykonaj_pulpit(int akcja)
 {
     char co[96];
-    const char *nazwa = aplikacje[apl].nazwa;
+    const char *nazwa = aplikacje[apl].nazwa; /* k1: napis do logu */
     uint32_t kl = klucz_pozycji(apl);
     switch (akcja) {
     case A_OPROZNIJ: k1_log(TAG, "pulpit: opróżniam Kosz"); kosz_oproznij(); return;
@@ -283,18 +305,23 @@ static void wykonaj_pulpit(int akcja)
     case A_NOWY_FOLDER: pliki_nowy_folder(nowy_kol, nowy_wiersz); return;
     case A_KOSZ_ZAZN: zazn_do_kosza(); return;
     case A_USUN_ZAZN: zazn_usun_z_pulpitu(co, sizeof co); break;
+    /* k1: napis do logu */
     case A_PRZYPNIJ: rozm_przypnij(&rozm, kl); snprintf(co, sizeof co, "przypięto do paska: %s", nazwa); break;
+    /* k1: napis do logu */
     case A_ODEPNIJ: rozm_odepnij(&rozm, kl); snprintf(co, sizeof co, "odpięto od paska: %s", nazwa); break;
     case A_DODAJ:
         if (rozm_dodaj_ikone(&rozm, kl, pulpit_kolumn(), pulpit_wierszy()) != 0)
             snprintf(co, sizeof co, "pulpit pełny — %s nie dodano", nazwa); /* k1: napis do logu */
+        /* k1: napis do logu */
         else
             snprintf(co, sizeof co, "dodano do pulpitu: %s", nazwa);
         break;
+    /* k1: napis do logu */
     case A_USUN_IKONE: rozm_usun_ikone(&rozm, kl); snprintf(co, sizeof co, "usunięto z pulpitu: %s", nazwa); break;
     case A_ULOZ: /* the files that do not fit keep the last free cell for "Jeszcze n" (L19) */
         rozm_uloz(&rozm, pulpit_wierszy());
         pliki_dopasuj();
+        /* k1: napis do logu */
         snprintf(co, sizeof co, "ułożono ikony");
         break;
     default:

@@ -45,6 +45,8 @@ void muzyka(void);
 void skala(void);
 /* test_komunikat_jasnosc.c (0.23.0) */
 void jasnosc(void);
+/* test_komunikat_jezyk.c (0.28.0) */
+void jezyk(void);
 /* test_komunikat_zasoby.c (0.24.0) */
 void zasoby_siec(void);
 

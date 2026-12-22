@@ -20,8 +20,10 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
   jeden czat = jeden PR, zakres zamrożony). Tu stanu nie powtarzamy.
 
 ## Właściciel
-- Pisze po polsku; kod piszą dla niego asystenci. Dokumentacja, PR-y, komunikaty
-  w systemie i raporty — po polsku, prostym językiem; commity i komentarze w kodzie — po angielsku.
+- Pisze po polsku; kod piszą dla niego asystenci. Dokumentacja, PR-y i raporty — po polsku, prostym językiem; commity
+  i komentarze w kodzie — po angielsku. To, co widzi użytkownik w systemie, jest **w dwóch językach** — niżej „Dwa języki”.
+- **README:** właściciel zmienia tylko polski `README.md`; asystent od razu przenosi zmianę do `README.en.md` (ta sama treść
+  i kolejność). Gdy się różnią, liczy się polski. Krótka angielska część jest też na końcu `SECURITY`.
 - Po każdej nowej wersji podaj bezpośredni link do ISO i obrazu USB z wydania:
   `https://github.com/Conrad3k/Kons-K1-Sovereign/releases/download/k1-v<wersja>/k1-<wersja>.iso` oraz
   `…/k1-<wersja>-usb.img.xz` — dopiero gdy wydanie naprawdę istnieje.
@@ -55,6 +57,17 @@ Wszystko, co da się sprawdzić (limity, opisy usług, aplikacji i komunikatów,
 `docs/…`), sprawdza `scripts/sprawdz-czytelnosc.py` (pierwszy krok `test-m1`) — przed commitem:
 `python3 -I scripts/sprawdz-czytelnosc.py`. Komentarze i commity po angielsku; nazwy w kodzie po polsku, zgodnie ze
 słownikiem.
+
+## Dwa języki (decyzja właściciela, 2026-12-22; ADR 0100)
+K1 mówi po polsku albo po angielsku. Pod spodem zostaje polski: kod, nazwy części (Nadzorca to zawsze Nadzorca), pliki, dziennik,
+raport. Zmienia się tylko to, co widzi użytkownik.
+1. **Nowy tekst powstaje od razu w obu językach**, w tym samym commicie: polski w kodzie jako `T("…")`, angielski w `jezyki/angielski/`.
+   Dotyczy to wszystkiego: okien, przycisków, okienek, błędów, opisów aplikacji, menu GRUB-a i ekranu awarii (te dwa — oba naraz).
+2. **Bez pary nie ma budowy.** `python3 -I scripts/jezyki.py sprawdz` mówi, czego brakuje, `brakuje` — wiersze do wklejenia. Nie omijaj
+   sprawdzenia komentarzem „bez tłumaczenia”, gdy użytkownik ten tekst zobaczy.
+3. **Nowe okno albo zakładka** trafia do przeglądu w `scripts/test-jezyk.sh`; zrzut po angielsku obejrzyj — angielski bywa dłuższy.
+4. **Nowa aplikacja w strefie** dostaje język systemu (przepis w §6); gdy ma osobne wersje językowe — dwie tabele pakietów.
+Jak pisać: przepis „Tekst w dwóch językach” (§6) i `docs/komponenty/jezyki.md`; angielskie nazwy — `docs/SLOWNIK.md`.
 
 ## Bezpieczeństwo (bez wyjątków)
 - Sekretu `K1_KLUCZ_PODPISU` nie wpisuj nigdy do repo ani do rozmowy i nie proś o niego — właściciel
@@ -142,6 +155,7 @@ poprawia się w tym samym PR-ze.
 | `docs/ARCHITEKTURA.md` | mapa repo, przebieg startu, konwencje, wersjonowanie, najważniejsze mechanizmy (Sklep, aktualizacje, tryb ratunkowy, obraz wydania) |
 | `docs/SLOWNIK.md` | pojęcia K1 — jedno słowo, jedno znaczenie |
 | `docs/TESTY.md` | warstwy testów, `k1qemu.py`, jak uruchamiać |
+| `docs/komponenty/jezyki.md` | **dwa języki**: jak działają, jak napisać tekst, jaki angielski, co pilnuje kompletu |
 | `docs/komponenty/*.md` | każda usługa: cel, granica zaufania, uprawnienia, kanały, testy |
 | `docs/komponenty/szybka-grafika.md`, `raptor-bridge.md` | przewodniki po dwóch największych drogach strefy: grafika i filmy kartą (Mesa → VMM → pośrednik → karta → warstwa ekranu) i sieć (przekaźnik → vsock → łącznik → nadzorca) |
 | `docs/RYZYKA.md`, `docs/ZALEZNOSCI.md`, `docs/WYGLAD.md` | znane braki, obce biblioteki, ustalenia wyglądu |
@@ -240,6 +254,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/czytnik/` | `system/czytnik` | pendrive dla Plików: FAT tylko do odczytu | `czytnik.md` |
 | `src/dekoder/`, `src/dekoder_muzyki/` | `system/dekoder…` | jednorazowe procesy: obraz → piksele, plik muzyki → opis albo próbki | `dekoder.md`, `dekoder_muzyki.md` |
 | `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Muzyka, Sklep | `aplikacje.md` (wspólne i małe okna), `ustawienia.md`, `zasoby.md`, `pliki.md`, `sklep.md` |
+| `jezyki/` | tabela w każdym programie | angielskie teksty dla użytkownika (`scripts/jezyki.py`) | `jezyki.md` |
 | `src/przybornik/` | (linkowane) | okno aplikacji, rysowanie, ikony `K1_IK_*`, tekst, menu, przeciąganie, zaznaczanie, listy | `aplikacje.md` |
 | `src/wspolne/` | (linkowane) | tabele (`k1_uslugi.h`: usługi, aplikacje, strefy), komunikat 32 B i kanały, formaty ze stałym układem, sprawdzanie komunikatów `k1_kom_*.c` | `docs/MAPA-KODU.md` |
 | `src/zewnetrzne/` | (linkowane) | jedyne obce biblioteki (Monocypher, Wuffs, fortify-headers, libva + i965 + libdrm, dekodery muzyki) | `docs/ZALEZNOSCI.md` |
@@ -295,6 +310,17 @@ dokumenty opisują stan) — „Czytelność” na początku pliku; przed commit
 
 ## 6. Przepisy
 
+**Tekst w dwóch językach** (ADR 0100; całość: `docs/komponenty/jezyki.md`) — każdy tekst, który widzi użytkownik:
+1. W kodzie po polsku: `T("Menu Start")` w wyrażeniu; `TS("…")` w stałej tabeli i `k1_t(…)` przy rysowaniu; `TK("komputer", "Wyłącz")`,
+   gdy ten sam polski tekst ma gdzie indziej inny angielski; rzeczownik po liczbie — `k1_odmiana`; liczby i daty — `k1_liczba.h`,
+   `k1_data.h`. Kolumny tytułów i opisów w `k1_uslugi.h` — bez niczego: sprawdzanie zna je samo.
+2. Para w `jezyki/angielski/<część>.txt`: `"polski" = "angielski"` (`python3 -I scripts/jezyki.py brakuje` daje gotowe wiersze). Nazwy pojęć
+   jak w `docs/SLOWNIK.md`, „Angielskie nazwy”.
+3. Bez `T` zostają: `k1_log`, nazwy dla testów (`k1_el` — test po angielsku dalej klika „Ustawienia”), nazwy programów i części.
+   Napis, który tylko wygląda na tekst: `/* k1: bez tłumaczenia — <powód> */`. Tekst użytkownika nigdy nie idzie przez `k1_t`.
+4. Układ okna liczony z szerokości tekstu trzeba policzyć od nowa po zmianie języka (przybornik rysuje okno od nowa sam).
+5. `scripts/test-jezyk.sh` — obejrzyj zrzut po angielsku.
+
 **Nowa aplikacja** (wzór: `src/aplikacje/kalkulator/`):
 1. Jeden wiersz `X(...)` w `K1_APLIKACJE` (`src/wspolne/k1_uslugi.h`): numer, profil, UID, program, tag,
    tytuł, opis w menu Start, ikona, czy na pasku i pulpicie przy pierwszym starcie, kanały od nadzorcy (`()` — żadnych). Numery się nie zmieniają (profil = właściciel danych w skarbcu).
@@ -302,7 +328,8 @@ dokumenty opisują stan) — „Czytelność” na początku pliku; przed commit
    każdy `.c` w katalogu się kompiluje.
 3. Z listy wynika samo: usługa i klatka w nadzorcy, menu i pasek, nazwa okna, Zasoby, obraz, spis w testach.
 4. Ręcznie: ikona `K1_IK_*` w `k1_rysuj.c`, scenariusz w `test-m4.sh`, opis w `docs/komponenty/aplikacje.md`, pojęcia
-   w słowniku. **Opis ekranu** (ADR 0045): przyciski, menu i segmenty przybornika trafiają do opisu same; własne
+   w słowniku. Teksty w obu językach (tytuł i opis z wiersza też — para w `jezyki/angielski/`), okno i jego zakładki
+   w `scripts/test-jezyk.sh`. **Opis ekranu** (ADR 0045): przyciski, menu i segmenty przybornika trafiają do opisu same; własne
    elementy (sekcje, kafelki) zgłoś `k1_el(K1_EL_…, "nazwa K1", x, y, w, h, stan)` tam, gdzie je rysujesz — test klika
    `q.klik_w("<tytuł okna>", "<nazwa>")`. Nigdy tekst użytkownika, nazwa pliku ani sesji (wtedy „plik N”, „sesja N”).
    **Zrzut wzorcowy**: `q.wzorzec("<okno>-jasny", "<tytuł>")` i `-ciemny` w `test-wzorce.sh`; liczby, czas,
@@ -327,13 +354,15 @@ i gdzie to dopisać (woła go też `sprawdz-czytelnosc.py`); cały przepis przec
    biały znak w kole w kolorze strefy rysuje się sam (`k1_ikona_w_kole`, `ikona_pozycji` w gui).
 3. Warstwa: korzenie pakietów w `APLIKACJE` (`scripts/odswiez-strefe.py`; czego nie chcemy — `POMIN_APL`), tabela
    `strefy/<obraz>.txt` (`odswiez-strefe.py --tylko-aplikacje`) i wiersz w `strefy/sklep.txt`
-   (`scripts/wersje-aplikacji.py --nowa <obraz> 1.0.0`).
+   (`scripts/wersje-aplikacji.py --nowa <obraz> 1.0.0`). **Język** (ADR 0103): aplikacja, która ma oba języki w sobie, dostaje
+   język systemu sama (`LANGUAGE`, w Chromium też `--lang`). Gdy angielska wersja to inne pakiety — druga lista korzeni
+   w `APLIKACJE_EN` i tabela `strefy/<obraz>-en.txt`; numer wersji jeden, K1 pobiera warstwę swojego języka.
 4. Program — wiersz `K1_APL_STREFY` (`src/strefa/gosc/aplikacja.h`): skąd jest (`WARSTWA` — z pakietów Debiana, cała ścieżka
    w obrazie, wzór: aplikacja próbna; `PACZKA` — od producenta, gdy Debian go nie ma, wzór: Discord, z drugim wierszem
    w `K1_APL_PACZKI`: adres paczki, hosty, plik, katalog), silnik (`CHROMIUM` z jego argumentami albo `ZWYKLY`), plik
    ustawień K1, czas na zamknięcie, ukryty pasek.
 5. Test `scripts/test-<obraz>.sh` (poza kompletem; wzór: `test-discord.sh`, katalog testowy `sklep-test-<obraz>.bin` robi
-   budowa), opis w `docs/komponenty/sklep.md`, wygląd w `docs/WYGLAD.md`, słownik.
+   budowa), opis w `docs/komponenty/sklep.md`, wygląd w `docs/WYGLAD.md`, słownik; opis w Sklepie w obu językach.
 Potem: nowe wersje pakietów daje robot aplikacji (bez wydania K1); większą wersję podnosi człowiek —
 `wersje-aplikacji.py --nowa <obraz> X.Y.Z` w PR-ze do `beta`, katalog Bety robi „Sklep — aplikacje”. Zmiana po stronie K1
 (VMM, `gosc`, kompozytor, przekaźnik — są w obrazie bazowym i w `system/`) zawsze idzie z wydaniem K1.
@@ -394,7 +423,7 @@ QEMU podaje w EDID ok. 100 ppi, więc w testach automat daje 100 %; inną skalę
 |---|---|---|
 | host | `make testy-host`, `make fuzz` | parsery, formaty, logika (ASan/UBSan, libFuzzer); sprawdzaj zachowanie, nie powtarzaj wzorów z kodu |
 | w systemie | `testy/system/` → `/rdzen/system/test-systemu` | obraz testowy = produkcyjny + program testowy; wynik `K1-TEST: WYNIK: OK (n/n)`; klatki, próby, złośliwe komunikaty |
-| QEMU z zewnątrz | `scripts/test-*.sh` — jeden skrypt na część (mapa „która część — który skrypt” w `docs/TESTY.md`) na `testy/qemu/k1qemu.py` | start i błędy startu, pulpit i aplikacje, zrzuty wzorcowe, skala interfejsu (`test-skala.sh`), USB, instalator i aktualizacje (z pendrive'a i przez sieć), Secure Boot, Pliki, pendrive, skarbiec, sieć, Wi-Fi (`mac80211_hwsim`), strefa próbna, Raptor Bridge |
+| QEMU z zewnątrz | `scripts/test-*.sh` — jeden skrypt na część (mapa „która część — który skrypt” w `docs/TESTY.md`) na `testy/qemu/k1qemu.py` | start i błędy startu, pulpit i aplikacje, zrzuty wzorcowe, skala interfejsu (`test-skala.sh`), język angielski (`test-jezyk.sh`), ekran powitalny (`test-powitanie.sh`), USB, instalator i aktualizacje (z pendrive'a i przez sieć), Secure Boot, Pliki, pendrive, skarbiec, sieć, Wi-Fi (`mac80211_hwsim`), strefa próbna, Raptor Bridge |
 | aplikacja ze Sklepu | `scripts/test-<aplikacja>.sh` (np. `test-discord.sh`) | **poza kompletem** (decyzja właściciela 2026-12-02): uruchamiasz go, gdy pracujesz nad tą aplikacją; nie w `testy.sh` ani w CI; przed wydaniem, które zmienia Discorda albo strefy — też prawdziwy Discord na stanowisku (decyzja właściciela 2026-12-12, `docs/TESTY.md`) |
 | wszystko | `scripts/testy.sh` | to samo uruchamia CI (z KVM po tyle naraz, ile procesorów — `K1_TESTY_NARAZ`; nigdy wszystkie naraz, decyzja właściciela 2026-11-22) — przed scaleniem: CI na PR-ze (§9) |
 
@@ -406,7 +435,7 @@ QEMU podaje w EDID ok. 100 ppi, więc w testach automat daje 100 %; inną skalę
   artefakt z logami). **Wzorce zmieniasz tylko po „OK” właściciela** na obrazy „przed / po” (pokaż właścicielowi: `SendUserFile` / artefakt), skryptem
   `scripts/przyjmij-wzorce.sh`, osobnym commitem. Zmienne miejsca (czas, liczby, wersja) — `K1_EL_ZMIENNE` w programie.
 - **Bez stałych pauz:** `Maszyna.czekaj`/`czekaj_na` na log, `klik` czeka na potwierdzenie ekranu, `przeciagnij`
-  (wciśnięcie, kilka ruchów, puszczenie), `klik_z("ctrl", x, y)` (QEMU `sendkey ctrl 1500` + klik), `klawisze(("alt", 1), ("tab", 1), …)` (klawisze po kolei przez QMP — `sendkey` nie przytrzyma Alt przy kilku Tab),
+  (wciśnięcie, kilka ruchów, puszczenie), `klik_z("ctrl", x, y)` (klawisz najpierw, potem ruch i klik), `klawisze(("alt", 1), ("tab", 1), …)` (klawisze po kolei przez QMP — `sendkey` nie przytrzyma Alt przy kilku Tab),
   `zrzut(nazwa, gdy=…)` na stan ekranu, `cisza(wzór, s)` na „nic się nie dzieje”. Żadnego `time.sleep`.
 - Ekran loguje kursor i lewy przycisk najwyżej 2×/s: podwójne kliknięcie — `Maszyna.dwuklik` (oba kliknięcia
   jednym poleceniem monitora), prawy przycisk — `prawy_klik` (potem czekaj na „menu kontekstowe”).
@@ -445,7 +474,7 @@ zamknięty plan usuwa się z repozytorium — zostaje w historii git; plany do 0
 repozytorium projektu, Conrad3k/Kons-OS). Nie powtarzaj stanu w innych plikach.
 Etapy to wersje MINOR z tematem: **0.8 Pliki** → **0.9 Sieć** → **0.10 Strefy** (mikro-maszyny, ramka, przeglądarka,
 aktualizacje przez sieć; ADR 0020, 0024, 0025) → **0.11 Pliki ze stref** (ADR 0027) → **0.12 Dźwięk** (ADR 0053) →
-**0.13 Bezpieczny start** (recovery, TPM) → **0.14 Aplikacje** (Sklep, Discord; ADR 0064; potem 0.14.8 Uniwersalizm — instalacja obok innych systemów, AMD, gładziki I2C, Wi-Fi) → **0.15–0.18 porządki i usprawnienia** (ADR 0075) → **0.19 Przeprowadzka** do repozytorium Kons-K1-Sovereign (ADR 0085) → **0.21 Skalowanie** interfejsu (ADR 0089) → **0.22 Gałąź Beta** (ADR 0090) → **0.23 Laptop** (jasność, ADR 0092) → **0.24 Zasoby i błędy z GitHuba** (ADR 0093) → **0.25 Wersje aplikacji ze Sklepu** (ADR 0094) → do ustalenia → 1.0. Co gotowe, co teraz i który plan jest bieżący — tylko
+**0.13 Bezpieczny start** (recovery, TPM) → **0.14 Aplikacje** (Sklep, Discord; ADR 0064; potem 0.14.8 Uniwersalizm — instalacja obok innych systemów, AMD, gładziki I2C, Wi-Fi) → **0.15–0.18 porządki i usprawnienia** (ADR 0075) → **0.19 Przeprowadzka** do repozytorium Kons-K1-Sovereign (ADR 0085) → **0.21 Skalowanie** interfejsu (ADR 0089) → **0.22 Gałąź Beta** (ADR 0090) → **0.23 Laptop** (jasność, ADR 0092) → **0.24 Zasoby i błędy z GitHuba** (ADR 0093) → **0.25 Wersje aplikacji ze Sklepu** (ADR 0094) → **0.28 Dwa języki** i ekran powitalny (ADR 0100–0103) → do ustalenia → 1.0. Co gotowe, co teraz i który plan jest bieżący — tylko
 w `docs/DO_ZROBIENIA.txt` (tu tego nie powtarzamy). ADR-y i zamknięte plany mówią M0…M12 (żywe dokumenty — tylko numery wersji, ADR 0067) — tłumaczenie: tabela w ADR 0035 (M7 = 0.9,
 M8 = 0.10, M9 = 0.11, M5.3 Laptop = PATCH w dowolnej wersji) z poprawką ADR 0053 (M10 = 0.13, M12 = 0.14 — od ADR 0064: 0.15, od ADR 0069: 0.16; „0.12” i „0.13”
 w dokumentach sprzed 2026-11-22 to Bezpieczny start i Audyt, „0.14” sprzed 2026-11-27 — Audyt).

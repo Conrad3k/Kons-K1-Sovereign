@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "k1_dokument.h"
+#include "k1_jezyk.h"
 #include "k1_komunikat.h"
 #include "k1_menu.h"
 #include "k1_opis_klient.h"
@@ -270,47 +271,47 @@ void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, in
     struct k1_menu_poz *p;
     k1_menu_zacznij(m, K1_MENU_SZER);
     if (gdzie == K1_MM_KOSZ) { /* in Kosz an entry only comes back or goes for good */
-        k1_menu_dodaj(m, "Przywróć", K1_MA_PRZYWROC, 0)->mocna = 1;
+        k1_menu_dodaj(m, T("Przywróć"), K1_MA_PRZYWROC, 0)->mocna = 1;
         k1_menu_kreska(m);
-        k1_menu_dodaj(m, "Usuń na zawsze", K1_MA_NA_ZAWSZE, 0)->akcent = 1;
+        k1_menu_dodaj(m, T("Usuń na zawsze"), K1_MA_NA_ZAWSZE, 0)->akcent = 1;
         return;
     }
     if (gdzie == K1_MM_PENDRIVE) { /* the stick is read only: files come over to K1 */
-        k1_menu_dodaj(m, folder ? "Otwórz" : "Importuj", folder ? K1_MA_OTWORZ : K1_MA_IMPORTUJ, 0)->mocna = 1;
+        k1_menu_dodaj(m, folder ? T("Otwórz") : T("Importuj"), folder ? K1_MA_OTWORZ : K1_MA_IMPORTUJ, 0)->mocna = 1;
         return;
     }
-    p = k1_menu_dodaj(m, "Otwórz", K1_MA_OTWORZ, 0);
+    p = k1_menu_dodaj(m, T("Otwórz"), K1_MA_OTWORZ, 0);
     p->mocna = 1;
     if (!folder && k1_dok_aplikacje(typ, a) == 0) {
         p->wyszarzona = 1;
         p->podpowiedz = K1_MENU_BEZ_APLIKACJI_KROTKO;
     }
     if (!folder) /* a session of the browser opens any type (0.11.0 step 3) */
-        k1_menu_dodaj(m, "Otwórz za pomocą", K1_MA_ZA_POMOCA, 0)->podmenu = 1;
+        k1_menu_dodaj(m, T("Otwórz za pomocą"), K1_MA_ZA_POMOCA, 0)->podmenu = 1;
     if (gdzie == K1_MM_PULPIT)
-        k1_menu_dodaj(m, "Pokaż w Plikach", K1_MA_POKAZ, 0);
+        k1_menu_dodaj(m, T("Pokaż w Plikach"), K1_MA_POKAZ, 0);
     if (!folder)
-        k1_menu_dodaj(m, "Wyślij do", K1_MA_WYSLIJ_DO, 0)->podmenu = 1;
+        k1_menu_dodaj(m, T("Wyślij do"), K1_MA_WYSLIJ_DO, 0)->podmenu = 1;
     k1_menu_kreska(m);
-    k1_menu_dodaj(m, "Zmień nazwę", K1_MA_NAZWA, 0);
-    k1_menu_dodaj(m, "Usuń", K1_MA_USUN, 0);
+    k1_menu_dodaj(m, T("Zmień nazwę"), K1_MA_NAZWA, 0);
+    k1_menu_dodaj(m, T("Usuń"), K1_MA_USUN, 0);
 }
 
 void k1_menu_wielu(struct k1_menu *m, enum k1_menu_miejsce gdzie, int ile)
 {
     char t[32];
     k1_menu_zacznij(m, K1_MENU_SZER);
-    snprintf(t, sizeof t, "Zaznaczone: %d", ile);
+    snprintf(t, sizeof t, T("Zaznaczone: %d"), ile);
     k1_menu_tekst(m, t)->mocna = 1;
     k1_menu_kreska(m);
     if (gdzie == K1_MM_KOSZ) {
-        k1_menu_dodaj(m, "Przywróć", K1_MA_PRZYWROC, 0)->mocna = 1;
+        k1_menu_dodaj(m, T("Przywróć"), K1_MA_PRZYWROC, 0)->mocna = 1;
         k1_menu_kreska(m);
-        k1_menu_dodaj(m, "Usuń na zawsze", K1_MA_NA_ZAWSZE, 0)->akcent = 1;
+        k1_menu_dodaj(m, T("Usuń na zawsze"), K1_MA_NA_ZAWSZE, 0)->akcent = 1;
     } else if (gdzie == K1_MM_PENDRIVE) {
-        k1_menu_dodaj(m, "Importuj", K1_MA_IMPORTUJ, 0)->mocna = 1;
+        k1_menu_dodaj(m, T("Importuj"), K1_MA_IMPORTUJ, 0)->mocna = 1;
     } else {
-        k1_menu_dodaj(m, "Usuń", K1_MA_USUN, 0);
+        k1_menu_dodaj(m, T("Usuń"), K1_MA_USUN, 0);
     }
 }
 
@@ -334,7 +335,7 @@ void k1_menu_sesji(struct k1_menu *m, int akcja)
         char t[64];
         if (!s->okno || s->sesja[0] == '\0')
             continue;
-        snprintf(t, sizeof t, "%s · %s", s->tytul, s->sesja);
+        snprintf(t, sizeof t, "%s · %s", k1_t(s->tytul), k1_t(s->sesja));
         k1_menu_dodaj(m, t, akcja, z);
     }
 }
@@ -351,22 +352,22 @@ void k1_menu_aplikacji(struct k1_menu *m, const int *a, int n, int teraz, int za
 {
     k1_menu_zacznij(m, K1_MENU_SZER_POD);
     for (int i = 0; i < n; i++)
-        k1_menu_dodaj(m, k1_profil_nazwa(k1_apl_profil(a[i])), K1_MA_APLIKACJA, a[i])->zaznaczona = a[i] == teraz;
+        k1_menu_dodaj(m, k1_t(k1_profil_nazwa(k1_apl_profil(a[i]))), K1_MA_APLIKACJA, a[i])->zaznaczona = a[i] == teraz;
     if (n < 2) /* nothing to choose between */
         return;
     k1_menu_kreska(m);
-    k1_menu_dodaj(m, "Zawsze otwieraj tą aplikacją", K1_MA_ZAWSZE, 0)->zaznaczona = (uint8_t)(zawsze != 0);
+    k1_menu_dodaj(m, T("Zawsze otwieraj tą aplikacją"), K1_MA_ZAWSZE, 0)->zaznaczona = (uint8_t)(zawsze != 0);
 }
 
 void k1_menu_bez_aplikacji(struct k1_menu *m, int typ, int pokaz)
 {
     k1_menu_zacznij(m, K1_MENU_SZER_POD);
-    k1_menu_tekst(m, k1_typ_nazwa(typ))->mocna = 1;
+    k1_menu_tekst(m, k1_t(k1_typ_nazwa(typ)))->mocna = 1;
     k1_menu_tekst(m, K1_MENU_BEZ_APLIKACJI);
     if (!pokaz)
         return;
     k1_menu_kreska(m);
-    k1_menu_dodaj(m, "Pokaż w Plikach", K1_MA_POKAZ, 0);
+    k1_menu_dodaj(m, T("Pokaż w Plikach"), K1_MA_POKAZ, 0);
 }
 
 int k1_menu_zawsze(int typ, int apl, struct k1_komunikat *ust)

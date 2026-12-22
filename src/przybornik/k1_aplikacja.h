@@ -13,6 +13,8 @@ struct k1_apl {
     const char *tag;
     int numer;          /* K1_APL_* (k1_uslugi.h): the title comes from the list of applications */
     int32_t szer, wys;
+    int w_powitaniu;    /* 0.28.0 (ADR 0101): 1: in the place of the welcome screen's card — centred, never moved, no
+                         * "minimise" (URUCHOM b, the argument "powitanie") */
     /* content: draw below the title bar (the frame is already drawn) */
     void (*rysuj)(struct k1_obraz *o, const struct k1_motyw *m);
     /* pointer in window coordinates (only in the content area), key events */
@@ -47,6 +49,7 @@ struct k1_apl {
 /* Starts the application: zero-initialised kanaly[] entries are ignored (fd 0 is never a channel). */
 _Noreturn void k1_apl_uruchom(struct k1_apl *a);
 void k1_apl_odswiez(struct k1_apl *a); /* redraw at the next opportunity */
+_Noreturn void k1_apl_zamknij(struct k1_apl *a); /* the window closes itself (0.28.0: "Wróć" in the welcome screen) */
 /* 0.11.0 step 5: Ctrl+C / "Kopiuj" — text t (n bytes) into the clipboard (ekran takes it only right after the user's
  * key or press in this window); "Wklej" from a menu — as Ctrl+V. */
 void k1_apl_kopiuj(struct k1_apl *a, const char *t, size_t n);

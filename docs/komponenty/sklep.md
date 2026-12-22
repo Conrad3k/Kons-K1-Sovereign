@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE; PRZETESTOWANE: `scripts/test-sklep.sh`, `test_sklep`, `fuzz_sklep`, `test_katalog_sklepu`, `test_aplikacje_sklepu`, `test_komunikat`, `test_sesje` |
-| **Decyzje** | ADR 0064 (aplikacje ze Sklepu), 0066 (obraz w skarbcu, katalog, aktualizacje w tle), 0070 (Discord), 0073 (zgodność bazy), 0074 (bez zwłoki), 0094 (własne wersje aplikacji), 0097 (gotowość na nowe aplikacje) |
+| **Decyzje** | ADR 0064 (aplikacje ze Sklepu), 0066 (obraz w skarbcu, katalog, aktualizacje w tle), 0070 (Discord), 0073 (zgodność bazy), 0074 (bez zwłoki), 0094 (własne wersje aplikacji), 0097 (gotowość na nowe aplikacje), 0103 (wersje językowe) |
 
 | Kod | Co robi |
 |---|---|
@@ -62,12 +62,29 @@ się, gdy numer albo UID się powtórzy.
 - **Format 1** (`k1-sklep.bin`, K1 0.14–0.24): ten K1 go nie czyta. Wydanie Główne przenosi zamrożony plik, a „Ogłoszenie
   dnia” podpisuje go od nowa, żeby starsze K1 dalej działały; ich czytnik pilnuje `testy/host/zgodnosc/`.
 
+## Wersje językowe (ADR 0103)
+- **Aplikacja, która sama zna oba języki** (Discord, każda aplikacja GTK albo Chromium z tłumaczeniami w pakiecie), ma jedną warstwę.
+  Język dostaje przy starcie (`strefa-srodek.md`).
+- **Aplikacja z osobną wersją angielską** (inne pakiety, np. słowniki albo sam program) ma drugą tabelę: `strefy/<obraz>-en.txt`
+  z listą korzeni w `APLIKACJE_EN` (`scripts/odswiez-strefe.py`). Numer wersji jest jeden dla obu (suma w `strefy/sklep.txt` liczy obie
+  tabele), warstwy są dwie. Komplet sprawdza `sprawdz-aplikacje.py`.
+- **Katalog na język:** obok domyślnego (polskiego) `k1-sklep2.bin` jest `k1-sklep2-en.bin`, a w Becie `k1-sklep2-beta-en.bin`. Ten sam
+  format, podpis i strefy; tylko linia obrazu aplikacji z wersją angielską jest inna. Zawsze jest kompletny: aplikacja bez
+  angielskiej wersji ma w nim ten sam obraz co w domyślnym.
+- **K1 pyta o katalog swojego języka.** Gdy go nie ma albo nie przechodzi sprawdzenia, bierze domyślny — od razu, w tym samym
+  sprawdzeniu. Przyjęty katalog języka trzyma do 24 godzin mimo nieudanych pytań, żeby aplikacja nie zmieniała wersji tam
+  i z powrotem, gdy serwer raz nie odpowie.
+- **Po zmianie języka** nadzorca pyta o katalog od razu, a aplikację, której obraz jest teraz inny, pobiera w tle jak aktualizację
+  (raz także bez „Sprawdzaj sam” — użytkownik właśnie o to poprosił). Dalej idzie zwykła droga: próba przy następnym otwarciu
+  i powrót, gdyby nowy obraz się nie uruchomił. Ustawienia i dane aplikacji zostają.
+
 **Kto go robi** — workflow „Sklep — aplikacje” (`sklep.yml`) po każdym wypchnięciu na `main` i `beta`, na prośbę robotów
 i raz dziennie:
 1. `scripts/katalog-sklepu.py plan` — które aplikacje nie mają w katalogu gałęzi wpisu swojej wersji; Beta najpierw bierze
    nowsze wpisy Głównej (`odbij`; jej wersja się nie cofa);
 2. `scripts/zbuduj-aplikacje.sh` — budowa tylko ich warstw;
-3. `zloz` — katalog od nowa, podpisany kluczem wydań (bez klucza — odmowa); najpierw obrazy, potem katalog;
+3. `zloz` — katalog od nowa, podpisany kluczem wydań (bez klucza — odmowa), po nim angielski na jego podstawie; najpierw obrazy,
+   potem katalogi;
 4. wpisy Głównej trafiają też do katalogu Bety, gdy obie mają tę samą zgodność bazy i ten sam `zbuduj-strefe.sh`;
 5. `sprzataj` — obraz, którego żaden katalog nie wymienia od ponad 8 dni, znika z wydania.
 
@@ -138,9 +155,9 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
 | Gdzie | Co |
 |---|---|
 | host `test_sklep`, `fuzz_sklep` | format 2 i odczyt formatu 1, wybór wpisu, adres obrazu, miejsca po przerwanej pracy, spis z zablokowanego skarbca; NEGATYWNE: zmieniony bajt, inny klucz, bez podpisu, zła kolejność i powtórzenia stref, zła linia, wersja 0, za dużo wpisów, bajty za końcem |
-| host `test_katalog_sklepu` | `katalog-sklepu.py` na prawdziwym narzędziu `wydanie`: nowa wersja, nowa zgodność, odbicie Głównej w Becie, sprzątanie; `robot-aplikacje.sh`: sama migawka, nowe pakiety, błąd aplikacji |
+| host `test_katalog_sklepu` | `katalog-sklepu.py` na prawdziwym narzędziu `wydanie`: nowa wersja, nowa zgodność, odbicie Głównej w Becie, katalog angielski, sprzątanie; `robot-aplikacje.sh`: sama migawka, nowe pakiety, błąd aplikacji |
 | host `test_aplikacje_sklepu` | przepis z `AGENTS.md` na kopii repozytorium: każdy brak ma swój komunikat; na końcu komplet |
 | host `test_paczka`, `fuzz_paczka` | czytnik paczki producenta: tar i gzip, ścieżki poza katalogiem, dowiązania, urwane archiwum |
 | przy budowie | numery i UID-y stref, dekoderów i pośredników bez powtórzeń (`k1_uslugi.c`) |
-| QEMU `scripts/test-sklep.sh` | katalog z serwera testowego (NEGATYWNE: zepsuty, wpis nieznanej strefy), instalacja, okno programu z warstwy i kliknięcie w nie, aktualizacja w tle, NEGATYWNE: nowy obraz ze złym drzewem — powrót do starego; usunięcie z danymi, Ustawienia po nazwach |
+| QEMU `scripts/test-sklep.sh` | katalog z serwera testowego (NEGATYWNE: zepsuty, wpis nieznanej strefy, brak katalogu angielskiego), instalacja, okno programu z warstwy i kliknięcie w nie, aktualizacja w tle, zmiana języka K1 — katalog i obraz angielski, powrót do polskiego; NEGATYWNE: nowy obraz ze złym drzewem — powrót do starego; usunięcie z danymi, Ustawienia po nazwach |
 | QEMU `scripts/test-discord.sh` (poza kompletem) | droga `PACZKA` z serwera testowego; prawdziwy Discord — stanowisko (`docs/TESTY.md`) |

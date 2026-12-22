@@ -1,0 +1,6 @@
+"Tego pliku nie można wybrać." = "This file cannot be chosen."
+"Żadna aplikacja nie prosi teraz o plik." = "No app is asking for a file now."
+"%s prosi o plik (%s). Dostanie tylko ten, który wybierzesz." = "%s asks for a file (%s). It gets only the one you choose."
+"%s prosi o plik. Dostanie tylko ten, który wybierzesz." = "%s asks for a file. It gets only the one you choose."
+"Ten folder jest pusty." = "This folder is empty."
+"%d–%d z %d (strzałki, kółko)" = "%d–%d of %d (arrows, wheel)"

@@ -39,9 +39,8 @@ void jasnosc(void)
     EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_JASNOSC, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_JASNOSC, 50, 1, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_USTAW, 1, K1_UST_JASNOSC, 50, 0, 0, 0), K1_KIER_DO_EKRANU));
-    /* the keys before it still mean what they meant; nothing after the last */
-    EXPECT(K1_UST_JASNOSC == K1_UST_SKALA_AUTO + 1 && K1_UST_ODSWIEZANIE == K1_UST_JASNOSC + 1 &&
-           K1_UST_MAKS == K1_UST_ODSWIEZANIE);
+    /* the keys before it still mean what they meant */
+    EXPECT(K1_UST_JASNOSC == K1_UST_SKALA_AUTO + 1 && K1_UST_ODSWIEZANIE == K1_UST_JASNOSC + 1);
     EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_MAKS + 1, 50, 0, 0, 0), K1_KIER_DO_EKRANU));
     /* 0.25.12: the refresh rate chosen — 0 the largest, else 10..1000 Hz, both ways */
     for (i = 0; i < 4; i++) {

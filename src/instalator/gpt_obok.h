@@ -45,7 +45,8 @@ int k1_gpt_zmien(struct k1_gpt_tablica *t, const uint32_t usun[2], const struct 
  * segment the window holds). k1_gpt_zmien then puts K1 into its place (and writes the CRCs). 0, or -1 (nothing changed). */
 int k1_gpt_usun_obcy(struct k1_gpt_tablica *t, uint32_t nr, uint64_t od, uint64_t do_);
 
-/* The numbers of K1's two entries (1-based) into usun[0] (K1-EFI) and usun[1] (K1-DANE): 0, or -1 not exactly one each. */
+/* The numbers of K1's two entries (1-based) into usun[0] (K1-EFI) and usun[1] (K1-DANE), 0 for a missing one
+ * (what is left of a K1, 0.28.0): 0, or -1 none or two of a kind. */
 int k1_gpt_wpisy_k1(const struct k1_gpt_tablica *t, uint32_t usun[2]);
 
 #endif

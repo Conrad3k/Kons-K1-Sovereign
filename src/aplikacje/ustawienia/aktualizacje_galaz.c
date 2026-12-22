@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_lista.h"
 #include "k1_log.h"
 #include "k1_menu.h"
@@ -63,15 +64,15 @@ static void przygotuj(int beta, int d3)
     struct k1_lista_poz *p;
     uklad(d3, &a, &b, &pole_y, &d, &sam);
     if (lista.nazwa == NULL)
-        k1_lista_zacznij(&lista, "Gałąź aktualizacji", TRESC_X, pole_y, szer);
+        k1_lista_zacznij(&lista, T("Gałąź aktualizacji"), TRESC_X, pole_y, szer);
     lista.x = TRESC_X;
     lista.y = pole_y;
     lista.szer = szer;
     k1_lista_wiersze(&lista);
-    p = k1_lista_dodaj(&lista, "Główna", K1_GALAZ_GLOWNA);
-    snprintf(p->dopisek, sizeof p->dopisek, "zalecana");
-    p = k1_lista_dodaj(&lista, "Beta", K1_GALAZ_BETA);
-    snprintf(p->dopisek, sizeof p->dopisek, "nowości wcześniej, mogą mieć błędy");
+    p = k1_lista_dodaj(&lista, T("Główna"), K1_GALAZ_GLOWNA);
+    snprintf(p->dopisek, sizeof p->dopisek, T("zalecana"));
+    p = k1_lista_dodaj(&lista, T("Beta"), K1_GALAZ_BETA);
+    snprintf(p->dopisek, sizeof p->dopisek, T("nowości wcześniej, mogą mieć błędy"));
     k1_lista_wybierz(&lista, beta ? K1_GALAZ_BETA : K1_GALAZ_GLOWNA);
 }
 
@@ -86,13 +87,13 @@ static void pytanie_przyciski(struct k1_przycisk p[2])
     int32_t x, y;
     pytanie_ramka(&x, &y);
     memset(p, 0, 2 * sizeof p[0]);
-    p[1].etykieta = "Przełącz na Betę";
+    p[1].etykieta = T("Przełącz na Betę");
     p[1].styl = K1_PRZ_GLOWNY;
     p[1].h = PRZ_H;
     p[1].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p[1].etykieta) + 32;
     p[1].x = x + PYT_W - 20 - p[1].w;
     p[1].y = y + PYT_H - 52;
-    p[0].etykieta = "Anuluj";
+    p[0].etykieta = T("Anuluj");
     p[0].styl = K1_PRZ_ZWYKLY;
     p[0].h = PRZ_H;
     p[0].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p[0].etykieta) + 32;
@@ -106,12 +107,12 @@ void akt_galaz_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int beta, int
     uklad(d3, &linia_y, &etyk_y, &pole_y, &d3_y, &sam_y);
     przygotuj(beta, d3);
     k1_prostokat(o, TRESC_X, linia_y, szer, 1, k1_kolor(m->linia, 255));
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, etyk_y, "Gałąź aktualizacji", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, etyk_y, T("Gałąź aktualizacji"), k1_kolor(m->tekst2, 255), 0);
     k1_lista_pole(o, m, &lista);
     if (d3) { /* D3 (ADR 0090 pkt 10): Beta build switched back to Main stays on its version until Main is newer */
         char t[160];
         struct zawijany z = { o, TRESC_X, d3_y, szer, D3_LINIA, k1_kolor(m->tekst2, 255) };
-        snprintf(t, sizeof t, "Zostajesz przy %s BETA. Następną wersję dostaniesz z gałęzi Głównej, gdy będzie nowsza.",
+        snprintf(t, sizeof t, T("Zostajesz przy %s BETA. Następną wersję dostaniesz z gałęzi Głównej, gdy będzie nowsza."),
                  wersja && wersja[0] ? wersja : K1_WERSJA);
         k1_zawin(t, szer, K1_CZ_MALA, rysuj_linie, &z);
     }
@@ -132,10 +133,10 @@ void akt_galaz_nakladka(struct k1_obraz *o, const struct k1_motyw *m)
     k1_cien(o, (float)x, (float)y, PYT_W, PYT_H, 12, 4, 16, 60);
     k1_zaokraglony(o, (float)x, (float)y, PYT_W, PYT_H, 12, k1_kolor(m->pole, 255));
     k1_obrys(o, (float)x, (float)y, PYT_W, PYT_H, 12, 1, k1_kolor(m->linia, 255));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + 20, y + 34, "Przełączyć na gałąź Beta?", k1_kolor(m->tekst, 255), PYT_W - 40);
+    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + 20, y + 34, T("Przełączyć na gałąź Beta?"), k1_kolor(m->tekst, 255), PYT_W - 40);
     z = (struct zawijany){ o, x + 20, y + 64, PYT_W - 40, PYT_LINIA, k1_kolor(m->tekst2, 255) };
-    k1_zawin("Nowe funkcje trafiają tu wcześniej, przed gałęzią Główną, ale mogą mieć błędy. Twoje dane zostają. "
-             "W każdej chwili wrócisz na Główną w tym samym miejscu.",
+    k1_zawin(T("Nowe funkcje trafiają tu wcześniej, przed gałęzią Główną, ale mogą mieć błędy. Twoje dane zostają. "
+             "W każdej chwili wrócisz na Główną w tym samym miejscu."),
              PYT_W - 40, K1_CZ_MALA, rysuj_linie, &z);
     pytanie_przyciski(p);
     k1_przycisk(o, m, &p[0], K1_CZ_TEKST_MOCNA, hover_pyt == 0, 1);

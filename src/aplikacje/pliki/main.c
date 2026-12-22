@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_menu.h"
 #include "k1_opis_klient.h"
@@ -223,7 +224,7 @@ static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
     uint32_t f = tu.folder;
     int32_t x = LISTA_X + 44;
     if (tu.kosz)
-        nazwy[n++] = "Kosz";
+        nazwy[n++] = T("Kosz");
     if (tu.pendrive) { /* "Pendrive  ›  DCIM  ›  100K1" (pen_sciezka gives them from the top) */
         const char *z[K1_PEN_GLEBOKOSC + 1];
         int k = pen_sciezka(z, K1_DOK_GLEBOKOSC + 2);
@@ -232,7 +233,7 @@ static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
     }
     while (!tu.kosz && !tu.pendrive && f != 0 && n < K1_DOK_GLEBOKOSC + 2) {
         const struct k1_dok_wpis *w = f <= K1_FOLDERY_MAKS ? NULL : wpis(f);
-        nazwy[n++] = f <= K1_FOLDERY_MAKS ? k1_folder_nazwa(f) : w != NULL ? w->nazwa : "?";
+        nazwy[n++] = f <= K1_FOLDERY_MAKS ? k1_t(k1_folder_nazwa(f)) : w != NULL ? w->nazwa : "?";
         f = w == NULL ? 0 : w->rodzic;
     }
     while (n-- > 0) {
@@ -270,7 +271,7 @@ static void miejsca(struct k1_obraz *o, const struct k1_motyw *m)
             rysuj_cel(o, m, 8, y, BOK - 16, NAV_WIERSZ - 4);
         else if (wybrane || i == nad_miejscem)
             k1_zaokraglony(o, 8, (float)y, BOK - 16, NAV_WIERSZ - 4, 8, k1_kolor(wybrane ? m->zaznaczenie : m->najechanie, 255));
-        const char *nazwa = pendrive ? "Pendrive" : kosz ? "Kosz" : t[i].nazwa;
+        const char *nazwa = pendrive ? T("Pendrive") : kosz ? T("Kosz") : k1_t(t[i].nazwa);
         k1_ikona(o, ik, 18, (float)y + 6, 18, k1_kolor(wybrane ? m->tekst : m->tekst2, 255));
         k1_tekst(o, wybrane ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 20, nazwa, k1_kolor(wybrane ? m->tekst : m->tekst2, 255), 0);
         k1_el(K1_EL_ZAKLADKA, nazwa, 8, y, BOK - 16, NAV_WIERSZ - 4, wybrane ? K1_EL_WYBRANY : 0);
@@ -290,6 +291,7 @@ static void loguj_przyciski(const struct k1_przycisk *p, int n)
     for (int i = 0; i < n; i++)
         d += (size_t)snprintf(buf + d, sizeof buf - d, "%s%s %d,%d", i ? "; " : "", p[i].etykieta, p[i].x + p[i].w / 2,
                               p[i].y + p[i].h / 2);
+    /* k1: napis do logu */
     if (przycisk_pustego(&s))
         snprintf(buf + d, sizeof buf - d, "%sw środku: %s %d,%d", n ? "; " : "", s.etykieta, s.x + s.w / 2, s.y + s.h / 2);
     else

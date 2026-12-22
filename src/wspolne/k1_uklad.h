@@ -56,6 +56,9 @@ struct k1_grubenv {
     /* 0.13.0 step 3 (ADR 0058): written by GRUB, read by nadzorca */
     char licznik; /* starts of the confirmed slot since its last confirmation: '1', '2' (then the rescue mode) or 0 */
     char tryb;    /* 'r': GRUB started this K1 in the rescue mode (the menu, or two starts without confirmation); or 0 */
+    /* 0.28.0 (ADR 0100): what the password and rescue screens show before the vault opens; an older K1 ignores both */
+    char jezyk; /* 'p' Polish, 'a' English (k1_jezyk.h); or 0: never chosen */
+    char motyw; /* 'j' light, 'c' dark; or 0 */
 };
 
 /* Parses 1024 bytes. Other variables are allowed but ignored; ours (K1_GRUBENV_ZMIENNE: the name and the letters it may

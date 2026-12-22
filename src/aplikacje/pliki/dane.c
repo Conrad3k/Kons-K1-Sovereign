@@ -6,6 +6,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -98,7 +99,7 @@ static void wyslij_z_danymi(struct k1_komunikat m, const void *dane, size_t n)
         return;
     fd = k1_memfd_z_danymi("k1-pliki", dane, n);
     if (fd < 0) {
-        blad = "Brak pamięci.";
+        blad = T("Brak pamięci.");
         return;
     }
     k1_kanal_wyslij(skarb, &m, sizeof m, fd);
@@ -107,11 +108,11 @@ static void wyslij_z_danymi(struct k1_komunikat m, const void *dane, size_t n)
 
 void nowy_folder(void)
 {
-    static const char n[] = "Nowy folder";
+    const char *n = T("Nowy folder");
+    size_t dl = strlen(n);
     if (tu.kosz)
         return;
-    wyslij_z_danymi(k1_komunikat_nowy(K1_KOM_DOK_NOWY, tu.folder, K1_DOK_FOLDER, (int32_t)(sizeof n - 1), 0, 0, 0), n,
-                    sizeof n - 1);
+    wyslij_z_danymi(k1_komunikat_nowy(K1_KOM_DOK_NOWY, tu.folder, K1_DOK_FOLDER, (int32_t)dl, 0, 0, 0), n, dl);
 }
 
 void zmien_nazwe(uint32_t id, const char *t, size_t dl)
@@ -120,7 +121,7 @@ void zmien_nazwe(uint32_t id, const char *t, size_t dl)
     if (w == NULL || (strlen(w->nazwa) == dl && memcmp(w->nazwa, t, dl) == 0))
         return;
     if (!k1_dok_nazwa_poprawna(t, dl)) {
-        blad = dl == 0 ? "Nazwa nie może być pusta." : "Nazwa nie może zawierać znaków \\ / : * ? \" < > | ani kończyć się kropką.";
+        blad = dl == 0 ? T("Nazwa nie może być pusta.") : T("Nazwa nie może zawierać znaków \\ / : * ? \" < > | ani kończyć się kropką.");
         return;
     }
     wyslij_z_danymi(k1_komunikat_nowy(K1_KOM_DOK_NAZWA, id, (int32_t)dl, 0, 0, 0, 0), t, dl);
@@ -135,9 +136,9 @@ void przywroc(uint32_t id)
     if (w != NULL && !widoczny(w->rodzic)) { /* skarbiec puts it in Dokumenty (0.8.1, plan L18) */
         przywracany = id;
         if (f != NULL && f->kosz != 0)
-            snprintf(przywrocony, sizeof przywrocony, "Folder „%s” jest w Koszu. Przywrócono do Dokumentów.", f->nazwa);
+            snprintf(przywrocony, sizeof przywrocony, T("Folder „%s” jest w Koszu. Przywrócono do Dokumentów."), f->nazwa);
         else
-            snprintf(przywrocony, sizeof przywrocony, "Folderu, z którego pochodzi, już nie ma. Przywrócono do Dokumentów.");
+            snprintf(przywrocony, sizeof przywrocony, T("Folderu, z którego pochodzi, już nie ma. Przywrócono do Dokumentów."));
     }
     do_skarbca(K1_KOM_DOK_PRZYWROC, id, 0);
 }
@@ -260,15 +261,15 @@ static void wynik(const struct k1_komunikat *k)
         return;
     }
     switch (k->b) {
-    case K1_DOK_BLAD_ZAJETA: blad = "Taka nazwa już jest w tym folderze."; break;
-    case K1_DOK_BLAD_NAZWA: blad = "Tej nazwy nie można użyć."; break;
-    case K1_DOK_BLAD_MIEJSCE: blad = "Tu nie można tego zrobić (za dużo folderów w folderach?)."; break;
-    case K1_DOK_BLAD_PELNO: blad = "Za dużo plików i folderów."; break;
-    case K1_DOK_BLAD_OTWARTE: blad = "Ta aplikacja ma już otwartych 64 plików. Zamknij ją i otwórz ponownie."; break;
-    case K1_SKARB_PELNY: blad = "Brak miejsca na nośniku."; break;
-    case K1_DOK_BLAD_BRAK_MIEJSCA: blad = "Brak miejsca na pliki (resztę K1 zostawia na ustawienia systemu)."; break;
-    case K1_SKARB_ZLE_HASLO: blad = "Dane są zablokowane hasłem."; break;
-    default: blad = "Nie udało się."; break;
+    case K1_DOK_BLAD_ZAJETA: blad = T("Taka nazwa już jest w tym folderze."); break;
+    case K1_DOK_BLAD_NAZWA: blad = T("Tej nazwy nie można użyć."); break;
+    case K1_DOK_BLAD_MIEJSCE: blad = T("Tu nie można tego zrobić (za dużo folderów w folderach?)."); break;
+    case K1_DOK_BLAD_PELNO: blad = T("Za dużo plików i folderów."); break;
+    case K1_DOK_BLAD_OTWARTE: blad = T("Ta aplikacja ma już otwartych 64 plików. Zamknij ją i otwórz ponownie."); break;
+    case K1_SKARB_PELNY: blad = T("Brak miejsca na nośniku."); break;
+    case K1_DOK_BLAD_BRAK_MIEJSCA: blad = T("Brak miejsca na pliki (resztę K1 zostawia na ustawienia systemu)."); break;
+    case K1_SKARB_ZLE_HASLO: blad = T("Dane są zablokowane hasłem."); break;
+    default: blad = T("Nie udało się."); break;
     }
     k1_log(TAG, "skarbiec odmówił (komunikat %d, wynik %d)", k->a, k->b);
 }

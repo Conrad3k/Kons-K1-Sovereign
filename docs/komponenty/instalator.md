@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | PRZETESTOWANE (w QEMU: instalacja na dysk SATA, start z dysku przez UEFI, aktualizacja z zachowaniem danych — 0.5.9; A/B, potwierdzenie i wycofanie, Secure Boot — 0.7.0; wymiana plików startowych — 0.9.0; aktualizacja z Ustawień → Aktualizacje — 0.10.5 krok 1, test-m5f) |
 | **Pliki** | `src/aplikacje/instalacja/` (okno: `main.c` stan i komunikaty, `ekrany.c` rysowanie), `src/aplikacje/ustawienia/aktualizacje.c` (sekcja Aktualizacje, 0.10.5), `src/wspolne/k1_inst_teksty.h` (etapy i błędy — wspólne dla obu okien), `src/nadzorca/instalacja.c`, `inst_zadania.c`, `inst_prawa.c` (co które okno może), `src/instalator/main.c` (zapis), `src/instalator/zrodlo.c` (sprawdzenie pendrive'a źródłowego przed zapisem), `src/instalator/start.{c,h}` (wymiana plików startowych, 0.9.0), `src/wspolne/k1_gpt.{c,h}` (tablica partycji), `src/wspolne/k1_fat32.{c,h}` (drzewo plików K1-EFI i jego skrót), `src/nadzorca/dyski.{c,h}` (lista dysków); od 0.14.8 krok 2: `src/aplikacje/instalacja/obok.c` (ekrany „Gdzie zainstalować K1?”, „K1 obok innych systemów”), `src/instalator/obok.{c,h}` i `gpt_obok.{c,h}` (dopisanie i usunięcie wpisów K1), `src/wspolne/k1_okno_zapisu.{c,h}` (okno zapisu, wybór miejsca), `src/nadzorca/inst_okno.c` (urządzenie okna zapisu) |
-| **Decyzje** | ADR 0018, 0021, 0022, 0038, 0072, 0076 |
+| **Decyzje** | ADR 0018, 0021, 0022, 0038, 0072, 0076, 0101 (ekran powitalny), 0102 (ocena dysków) |
 
 ## Cel
 Zainstalować Kons K1 z pendrive'a na dysk komputera (system + zaszyfrowane dane na całym dysku)
@@ -27,7 +27,7 @@ a dysk musi mieć ten sam rozmiar; zapis naraz najwyżej jeden (drugie okno: `K1
 
 ## Przebieg
 1. Okno → `INST_DYSKI`; nadzorca skanuje sysfs (`dyski.c`: dyski nie-USB ≥ 1 GiB, sektor 512/4096;
-   partycje „K1-EFI”/„K1-DANE”; źródło = jedyna „K1-EFI” na USB) → `INST_DYSK` × n + `INST_LISTA`. Od 0.14.4 (krok 1 planu 0.14.8,
+   partycje „K1-EFI”/„K1-DANE”; źródło = „K1-EFI” na USB, z której K1 wystartował) → `INST_DYSK` × n + `INST_LISTA`. Od 0.14.4 (krok 1 planu 0.14.8,
    ADR 0072) przed listą dla okna Instalatora nadzorca prosi program zapisujący o **mapę dysków** (niżej) i za każdym
    `INST_DYSK` wysyła `INST_MAPA` (a = tabela `K1_MAPA_*`, b = liczba części, c = flagi: `KOPIA` — jedna kopia tabeli
    zła, `WIECEJ` — więcej niż 32 części) i części po kolei — `INST_CZESC` (a = rodzaj `K1_CZ_*`, b = początek w MiB,
@@ -59,7 +59,7 @@ a dysk musi mieć ten sam rozmiar; zapis naraz najwyżej jeden (drugie okno: `K1
    jakie nadzorca przyjmie od tych okien.
 
 Bez pendrive'a K1 Instalator nie ma przycisku, tylko tekst: start z ISO — jak przygotować pendrive; dwa
-pendrive'y K1 — który odłączyć; K1 zainstalowany na dysku — karta z linkiem do Ustawień → Aktualizacje (0.10.5; od 0.7.6
+pendrive'y K1, z których żaden nie ma działającego wydania — który odłączyć; K1 zainstalowany na dysku — karta z linkiem do Ustawień → Aktualizacje (0.10.5; od 0.7.6
 do 0.10.2 jedno zdanie „Aktualizacje są możliwe poprzez nośnik USB.”).
 
 ## Aktualizacja przez sieć (0.10.5 krok 2, ADR 0046)
@@ -98,6 +98,41 @@ pobierania (ze stopką), fd 5 `/dev/null` (bez dysku), fd 6 pusty memfd. Sprawdz
 wydań (wersja deweloperska: bez podpisu, tylko w teście Sklepu) i świeżość według czasu serwera HTTPS (7 dni); przyjęty
 — do memfd czas serwera (8 B) i bajty katalogu. Wynik `INST_GOTOWE` a: 0, `K1_INST_BLAD_ZRODLO` (zły format, niepełne
 pobieranie), `_PODPIS`, `_STARSZA` (za stary). Opis całości: `docs/komponenty/sklep.md`.
+
+## Co da się zrobić z każdym dyskiem (ADR 0102)
+Karta dysku na liście mówi to jednym zdaniem, zanim użytkownik go wybierze (`ocena.c`, czysta: tylko mapa od nadzorcy):
+
+| Ocena | Zdanie na karcie |
+|---|---|
+| pusty | „Pusty dysk” |
+| obok | K1 zmieści się obok: ile jest wolnego miejsca |
+| partycja | K1 może zająć partycję przygotowaną dla niego, resztę dysku zostawi |
+| ciasno | obok się nie zmieści: ile jest wolnego miejsca, a ile potrzeba (16 GB) |
+| K1 | karta pokazuje K1 i jego wersję, bez dodatkowego zdania |
+| tylko cały dysk | dlaczego nie da się obok: uszkodzona kopia tablicy partycji, za dużo partycji, partycje K1 rozrzucone |
+| resztki | została część K1 po przerwanej instalacji — nowa ją zajmie |
+
+- Miejsce liczy ta sama funkcja, która potem układa partycje (`k1_okno_miejsce_k1`, `k1_okno_wybierz`), więc karta nie obiecuje
+  czegoś, czego zapis nie zrobi. Partycja z nazwą K1 bez pary (sama K1-EFI albo sama K1-DANE) jest miejscem dla K1; cudza — nigdy.
+- **Wybrany z góry** (`najlepszy_dysk`) jest jedyny dysk, a z kilku ten, na którym K1 nikomu nic nie zabiera i ma najwięcej miejsca:
+  pusty albo z wolnym miejscem obok innego systemu. Gdy takiego nie ma, wybiera użytkownik. To tylko zaznaczenie: kasowanie wymaga
+  jak zawsze wpisania słowa.
+- **Lista** przewija się, gdy dysków jest więcej, i odświeża sama: nadzorca wysyła `INST_ZMIANA` (obiekt i pola 0), gdy dysk albo
+  pendrive przyszedł albo zniknął — nie w trakcie zapisu — a okno prosi wtedy o listę od nowa (`INST_DYSKI`). Czy coś się zmieniło,
+  mówi znak dysków z sysfs (`k1_dyski_znak`: nazwy, numery w jądrze, nazwy i wielkości partycji): okresowe sprawdzanie co 10 s
+  i obrazy, które otwiera samo K1, listy nie ruszają — kliknięcie w niej nie ginie.
+- **Skąd kopiować** (`inst_dyski.c`): z pendrive'a, który ma dokładnie to wydanie, które działa. Prośba o odłączenie jednego
+  z dwóch pendrive'ów zostaje tylko wtedy, gdy nie ma go żaden.
+- **Brak dysku przez RAID:** `INST_LISTA` e = 1 — jądro nie widzi dysków, ale jest kontroler w trybie RAID (Intel RST, VMD). Okno mówi
+  wtedy, co przestawić w ustawieniach komputera (AHCI) i że Windowsa trzeba na to przygotować.
+
+## W ekranie powitalnym (ADR 0101)
+Pierwszy start z pendrive'a może otworzyć Instalator w miejscu karty powitalnej (`gui.md`). To ten sam program w tej samej klatce;
+argument od nadzorcy mówi mu tylko, że ma stanąć na środku (`K1_POW_SRODEK`), nie mieć „Minimalizuj” i mieć „Wróć”. Zamknięcie wraca
+do karty. **Język i motyw** wybrane na pendrivie program zapisujący przepisuje do grubenv dysku, więc pierwszy start z dysku wygląda
+od razu tak samo.
+
+**Słowo potwierdzenia** zależy od języka: „USUŃ” po polsku, „DELETE” po angielsku; okno pokazuje je nad polem.
 
 ## Mapa dysków (0.14.8 krok 1, ADR 0072)
 Tabele partycji dysków to cudze dane — nadzorca ich nie czyta. Tryb `K1_INST_MAPA` (`INST_ZADANIE` a = 9, c = liczba
@@ -245,6 +280,8 @@ i dysku (`k1_fat32.c`: każda liczba sprawdzana, łańcuchy klastrów z granicą
 |---|---|
 | `test_instalator` (host, ASan/UBSan): GPT dla 512 i 4096 B, dyski 4 GiB … 3 TiB, sumy CRC, obie kopie, ochronny MBR; za mały dysk; obraz odczytany przez `sfdisk --verify`; lista dysków na sztucznym sysfs (SATA z K1, NVMe, pendrive K1, loop, dwa pendrive'y = brak źródła) | funkcjonalny + negatywny |
 | `test_komunikat`: komunikaty `INST_*` (zakresy, kierunki) | negatywny |
+| `podglad_instalatora` (host): oceny dysków, kolejność i dysk wybrany z góry, długa lista, oba języki | funkcjonalny |
+| `test-powitanie.sh` (QEMU): Instalator w ekranie powitalnym — instalacja, język i motyw na dysku, start z dysku | funkcjonalny |
 | `test_gpt_obok` (host, 0.14.8 krok 2; od 0.16.0 dysk z „Nowym K” — reguła `k1_okno_partycja`, BitLocker, większe D:, `k1_gpt_usun_obcy`, K1-EFI we wpisie dawnej partycji): okno zapisu (części, LBA 0 poza nim, przez krawędź), wybór miejsca (`k1_okno_wybierz`), dopisanie dwóch wpisów do tablic z `sfdisk` (512 i 4096 B) — reszta bajt w bajt, `sfdisk --verify`; usunięcie → tablica jak przed; NEGATYWNE: K1 na Windowsie, drugi K1, usunięcie cudzego wpisu, za mało miejsca, zła kopia, kopie różne, nieznany rozmiar sektora | funkcjonalny + negatywny |
 | `test-obok.sh` (QEMU, 0.14.8): mapa (Windows z BitLockerem, MBR, uszkodzona) i wpis startowy; krok 2: za mało miejsca — „Obok” wyszarzone; instalacja obok udawanego Windowsa (partycje wypełnione wzorem, sumy przed i po równe, LBA 0 równy, nowe partycje z `sfdisk`), przełącznik → wpis pierwszy; start z wpisu przy dwóch dyskach z K1 (K1-DANE dysku startu); odtworzenie wpisu; „Usuń K1 z tego dysku” z danymi otwartymi → tablica jak przed instalacją, sumy równe, bez wpisów „Kons K1” | funkcjonalny + negatywny |
 | w systemie `t_okno` (0.14.8, `TEST_OKNO`): okno zapisu nad dyskiem testu — zapis w oknie wraca; LBA 0, sektor poza oknem, zapis przez krawędź → `EIO` od jądra | negatywny |

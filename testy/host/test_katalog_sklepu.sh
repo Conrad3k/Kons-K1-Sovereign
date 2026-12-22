@@ -7,6 +7,8 @@
 #   4. warstwy dla innej zgodności niż drzewo — odmowa; Beta z nowszą wersją niż drzewo zostaje przy swojej
 #   5. odbij: wpisy Głównej w katalogu Bety tylko nowsze i tylko tej samej zgodności
 #   6. sprzataj: obraz bez wpisu w katalogach usuwany dopiero po 8 dniach, inne pliki wydania nietknięte
+#   8. (0.28.0, ADR 0103) katalog angielski: aplikacja o jednej wersji — te same wpisy co w domyślnym; z osobną wersją
+#      angielską — jej obraz, jedna wersja i suma obu tabel, obraz pod nazwą aplikacji; plan i odbij dla języka
 #   7. scripts/robot-aplikacje.sh z udawanym odswiez-strefe.py: sama migawka → nic; nowy pakiet → nowa wersja, gałąź,
 #      tytuł, VERSION nietknięte; błąd tabeli → Issue, tabela i wersja bez zmian
 # Użycie: sh testy/host/test_katalog_sklepu.sh WYDANIE KATALOG_ROBOCZY (Makefile: host-test_katalog_sklepu).
@@ -169,6 +171,32 @@ printf '%s\n' "$OUT" | grep -qx 'aplikacje_blad=1' && ok || zle "robot aplikacji
 grep -q 'brak zależności' "$D/build/robot-aplikacje.md" && ok || zle "robot aplikacji: treść Issue"
 cmp -s "$D/strefy/discord.txt" "$T/discord.przed" && ok || zle "robot aplikacji: tabela po błędzie zmieniona"
 rowne "$($WA | cut -d' ' -f3)" "$NW" "robot aplikacji: wersja po błędzie bez zmian"
+
+# --- 8. the English catalog ---
+buduj 8
+$KS zloz glowna "$T/g7.bin" "$T/wynik" 1766003000 "$T/g8.bin" >/dev/null 2>&1
+rowne "$($KS plan "$T/brak.bin" en)" "" "en: aplikacja o jednej wersji — nic do budowy"
+$KS zloz glowna "$T/brak.bin" "$T/wynik" 1766003000 "$T/g8-en.bin" en "$T/g8.bin" >/dev/null 2>&1
+W_() { "$K1_WYDANIE" pokaz-sklep "$1" | grep '^wpis'; }
+rowne "$(W_ "$T/g8-en.bin")" "$(W_ "$T/g8.bin")" "en: te same wpisy (też wcześniejszych zgodności)"
+printf 'discord-angielski 1.0-1\n' > "$D/strefy/discord-en.txt"
+$WA --sprawdz >/dev/null 2>&1 && zle "en: druga tabela bez nowej wersji przyjęta" || ok
+NW=$($WA --nowa discord-en)
+rowne "$($WA --nowa discord-en)" "$NW" "en: druga tabela tej samej zmiany nie podnosi wersji drugi raz"
+$WA --sprawdz >/dev/null && ok || zle "en: --sprawdz po nowej wersji"
+rowne "$($KS plan "$T/g8.bin")$($KS plan "$T/g8-en.bin" en)" "discorddiscord-en" "en: plan obu języków"
+buduj 9
+printf '%016x%048x 1000 4136960 0\n' 10 0 > "$T/wynik/k1-sklep-discord-en.img.linia"
+: > "$T/wynik/k1-sklep-discord-en.img"
+$KS zloz glowna "$T/g8.bin" "$T/wynik" 1766003100 "$T/g9.bin" >/dev/null 2>&1
+rowne "$($KS zloz glowna "$T/g8-en.bin" "$T/wynik" 1766003100 "$T/g9-en.bin" en "$T/g9.bin" 2>/dev/null)" \
+    "$T/wynik/k1-sklep-discord-en.img k1-sklep-discord-000000000000000a.img" "en: obraz angielski pod nazwą aplikacji"
+rowne "$(pole "$T/g9-en.bin" 1 3)" "$(pole "$T/g9.bin" 1 3)" "en: jedna wersja obu języków"
+[ "$(pole "$T/g9-en.bin" 1 6)" != "$(pole "$T/g9.bin" 1 6)" ] && ok || zle "en: obraz ten sam co domyślny"
+rowne "$($KS plan "$T/g9-en.bin" en)" "" "en: plan po katalogu"
+$KS odbij "$T/b3.bin" "$T/g9-en.bin" "$(cat "$T/wynik/strefa-baza.zgodnosc")" 1766003200 "$T/b9-en.bin" 2>/dev/null
+rowne "$(pole "$T/b9-en.bin" 1 6)" "$(pole "$T/g9-en.bin" 1 6)" "en: odbij bierze angielski obraz Głównej"
+$KS zloz glowna "$T/g8.bin" "$T/wynik" 1 "$T/x.bin" pl "$T/g9.bin" >/dev/null 2>&1 && zle "zły język przyjęty" || ok
 
 echo "test_katalog_sklepu: $((N - BLEDY))/$N"
 [ "$BLEDY" -eq 0 ]

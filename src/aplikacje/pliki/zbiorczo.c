@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
@@ -34,24 +35,24 @@ static void wyslij(void)
 /* "Przeniesiono 12 elementów do „Obrazy”." — and what failed, in the words of the table of dragging. */
 static void koniec(void)
 {
-    const char *el = k1_odmiana(z.zrobione, "element", "elementy", "elementów");
+    const char *el = k1_odmiana(z.zrobione, TS("element"), TS("elementy"), TS("elementów"));
     size_t d;
     z.trwa = 0;
     komunikat[0] = '\0';
     if (z.typ == K1_KOM_DOK_PRZENIES)
-        snprintf(komunikat, sizeof komunikat, "Przeniesiono %d %s do „%s”.", z.zrobione, el, z.cel);
+        snprintf(komunikat, sizeof komunikat, T("Przeniesiono %d %s do „%s”."), z.zrobione, el, z.cel);
     else if (z.typ == K1_KOM_DOK_PRZYWROC && z.folder != 0)
-        snprintf(komunikat, sizeof komunikat, "Przywrócono %d %s do „%s”.", z.zrobione, el, z.cel);
+        snprintf(komunikat, sizeof komunikat, T("Przywrócono %d %s do „%s”."), z.zrobione, el, z.cel);
     else if (z.typ == K1_KOM_DOK_PRZYWROC)
-        snprintf(komunikat, sizeof komunikat, "Przywrócono %d %s.", z.zrobione, el);
+        snprintf(komunikat, sizeof komunikat, T("Przywrócono %d %s."), z.zrobione, el);
     else if (z.n > 1 && z.typ == K1_KOM_DOK_KOSZ)
-        snprintf(komunikat, sizeof komunikat, "Przeniesiono do Kosza: %d.", z.zrobione);
+        snprintf(komunikat, sizeof komunikat, T("Przeniesiono do Kosza: %d."), z.zrobione);
     else if (z.n > 1)
-        snprintf(komunikat, sizeof komunikat, "Usunięto na zawsze: %d.", z.zrobione);
+        snprintf(komunikat, sizeof komunikat, T("Usunięto na zawsze: %d."), z.zrobione);
     if (z.bledy > 0 && (z.n == 1 || z.zrobione == 0))
         snprintf(komunikat, sizeof komunikat, "%s", k1_prz_powod(z.pierwszy_blad)); /* only why */
     else if (z.bledy > 0 && (d = strlen(komunikat)) < sizeof komunikat - 1)
-        snprintf(komunikat + d, sizeof komunikat - d, " Nie udało się: %d. %s", z.bledy, k1_prz_powod(z.pierwszy_blad));
+        snprintf(komunikat + d, sizeof komunikat - d, T(" Nie udało się: %d. %s"), z.bledy, k1_prz_powod(z.pierwszy_blad));
     blad = komunikat[0] != '\0' ? komunikat : NULL;
     k1_log(TAG, "zbiorczo: koniec (komunikat %d) — zrobione %d, błędy %d", z.typ, z.zrobione, z.bledy);
 }
@@ -67,9 +68,9 @@ void zbiorczo(int typ, const uint32_t *id, int n, uint32_t folder, int b)
     z.folder = folder;
     z.b = b;
     memcpy(z.id, id, (size_t)z.n * sizeof id[0]);
-    snprintf(z.cel, sizeof z.cel, "%s", folder >= 1 && folder <= K1_FOLDERY_MAKS ? k1_folder_nazwa(folder) : f != NULL ? f->nazwa : "");
+    snprintf(z.cel, sizeof z.cel, "%s", folder >= 1 && folder <= K1_FOLDERY_MAKS ? k1_t(k1_folder_nazwa(folder)) : f != NULL ? f->nazwa : "");
     z.trwa = 1;
-    k1_log(TAG, "zbiorczo: start (komunikat %d), %d %s", typ, z.n, k1_odmiana(z.n, "element", "elementy", "elementów"));
+    k1_log(TAG, "zbiorczo: start (komunikat %d), %d %s", typ, z.n, k1_odmiana_pl(z.n, "element", "elementy", "elementów"));
     wyslij();
 }
 

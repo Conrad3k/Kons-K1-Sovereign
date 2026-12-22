@@ -32,6 +32,7 @@
 static const char *const STEROWNIKI_WARSTWY[] = { "i915", "amdgpu" };
 
 enum { P_FB, P_CRTC, P_SX, P_SY, P_SW, P_SH, P_CX, P_CY, P_CW, P_CH, P_ILE };
+/* k1: bez tłumaczenia */
 static const char *const NAZWY[P_ILE] = { "FB_ID",  "CRTC_ID", "SRC_X",  "SRC_Y",  "SRC_W",
                                           "SRC_H",  "CRTC_X",  "CRTC_Y", "CRTC_W", "CRTC_H" };
 enum { W_GLOWNA, W_NAKLADKA, W_KURSOR, W_ILE };

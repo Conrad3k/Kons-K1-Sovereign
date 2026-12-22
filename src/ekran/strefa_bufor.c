@@ -55,6 +55,7 @@ struct bufor_strefy *strefa_bufor(int i)
     return p->bufor >= 1 && p->bufor <= K1_STREFA_BUFORY ? &bs[i][p->bufor - 1] : NULL;
 }
 
+/* k1: napis do logu */
 const char *strefa_bufor_przyjmij(int kl, const struct k1_komunikat *m, int fd)
 {
     int i = znajdz_pow(kl, m->obiekt);
@@ -89,6 +90,7 @@ const char *strefa_bufor_przyjmij(int kl, const struct k1_komunikat *m, int fd)
     return NULL;
 }
 
+/* k1: napis do logu */
 const char *strefa_obraz(int kl, const struct k1_komunikat *m)
 {
     int i = znajdz_pow(kl, m->obiekt);

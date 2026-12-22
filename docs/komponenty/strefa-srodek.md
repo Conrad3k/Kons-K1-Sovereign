@@ -27,14 +27,28 @@ sterownikiem filmów, który jest biblioteką na glibc strefy.
 swoje dane. SIGTERM dopiero po czasie z tabeli (przeglądarka 15 s, aplikacje — kolumna `zamknij_ms`), koniec 5 s później,
 potem `sync` dysku. Jak się skończył, mówi „zamykanie gotowe|sygnal|po czasie”.
 
+## Język i motyw K1 w sesji (`jezyk.c`, `motyw.c`; ADR 0103)
+VMM podaje przy starcie `k1.jezyk=pl|en` i `k1.motyw=jasny|ciemny`. Bez nich — polski i jasny.
+- **Język** obowiązuje całą sesję, następny — od następnego otwarcia. Firefox: `intl.locale.requested` w `user.js` (angielski jest
+  w nim samym, polski z pakietu `firefox-esr-l10n-pl`). Aplikacje: `LANGUAGE` w środowisku, a silnik `CHROMIUM` także `--lang`.
+- **Foldery sesji** to „Pobrane” i „Z K1” albo „Downloads” i „From K1” (`sesja_folder()` — jedno miejsce, z którego nazwy bierze
+  też agent). Po zmianie języka `jezyk_przenies()` zmienia nazwę istniejącego folderu, więc pliki zostają; gdy pliki są w obu,
+  oba zostają.
+- **Motyw** zmienia się od razu, także w otwartym oknie: ekran mówi go VMM-owi (`USTAWIENIE`), VMM strefie („motyw ciemny”), a `gosc`
+  zapisuje plik ustawień GTK (`~/.config/glib-2.0/settings/keyfile`), na który patrzy GLib (`GSETTINGS_BACKEND=keyfile`). Firefox
+  rysuje się wtedy ciemno, z oknami wyboru pliku, i mówi to stronom (`prefers-color-scheme`). Motyw, który użytkownik sam wybrał
+  w Firefoksie, zostaje. Schemat i ciemny motyw GTK (`strefy/przegladarka/k1-motyw.gschema.xml`, `adwaita-dark.css`) są tylko w warstwie
+  przeglądarki, we własnym folderze (`GSETTINGS_SCHEMA_DIR`). Aplikacje ze Sklepu mają własny wybór motywu i tego schematu nie widzą.
+- Dziennik strefy zostaje po polsku. Sprawdza to `test_jezyk_strefy` i scenariusz stanowiska `testy/stanowisko/motyw.py`.
+
 ## Przeglądarka (`przegladarka.c`)
 Sesje Ogólna, Bank i Prywatna to osobne maszyny z tym samym obrazem.
 - **Obraz**: pakiety Debiana z tabel `strefy/baza.txt` i `strefy/przegladarka.txt` (wersje i sumy; odświeża robot),
   rozpakowane bez skryptów pakietów i bez powłoki; do tego nasze programy, Mesa (`scripts/zbuduj-mese.sh`) i FFmpeg
   z samym H.264 (`scripts/zbuduj-ffmpeg.sh`).
-- **Ustawienia Firefoksa**: stałe w `strefy/przegladarka/k1.js` i `policies.json` (przekaźnik jako jedyna droga, folder
-  pobranych, bez pytania o zamykanie kart, bez podglądu kart pod kursorem); zależne od sesji `gosc` pisze przy każdym
-  starcie do `user.js`: rysowanie kartą, filmy kartą, skala K1 (`layout.css.devPixelsPerPx`).
+- **Ustawienia Firefoksa**: stałe w `strefy/przegladarka/k1.js` i `policies.json` (przekaźnik jako jedyna droga, bez
+  pytania o zamykanie kart, bez podglądu kart pod kursorem); zależne od sesji `gosc` pisze przy każdym
+  starcie do `user.js`: język, folder pobranych, rysowanie kartą, filmy kartą, skala K1 (`layout.css.devPixelsPerPx`).
 - **Skala** (ADR 0089): VMM podaje `k1.skala=N`; zmiana działa po ponownym otwarciu sesji. Discord rysuje się w 100 % —
   kompozytor nie ma `wp_fractional_scale_v1`.
 
@@ -102,7 +116,7 @@ połączenie; maszyna żyje. Każdy plik przechodzi za zgodą użytkownika w okn
 - **Ze strefy do Plików**: agent patrzy na folder pobranych i widoczne foldery domu do 3 poziomów (`foldery.c`); zgłasza plik po
   zmianie nazwy `.part` albo po 0,7 s bez kolejnego zapisu. Pulpit pyta („Zapisz w Pobranych”), dopiero wtedy idą bajty.
   Pochodzenie pliku zostaje zapisane („z przeglądarki · Ogólna”). Odmówiony, bo cztery inne czekają — zgłoszony znowu.
-- **Z Plików do strefy**: „Wyślij do”, „Otwórz za pomocą” albo upuszczenie na okno → kopia w folderze sesji **„Z K1”**
+- **Z Plików do strefy**: „Wyślij do”, „Otwórz za pomocą” albo upuszczenie na okno → kopia w folderze sesji **„Z K1”** („From K1”)
   (`odbior.c`). Zmieniona wersja takiego pliku wraca z pytaniem, czy zapisać ją w oryginale.
 - **Upuszczenie na okno**: gdy wszystkie pliki są w „Z K1”, kompozytor odgrywa upuszczenie w tym samym punkcie; strona widzi je
   jak zwykłe pliki.

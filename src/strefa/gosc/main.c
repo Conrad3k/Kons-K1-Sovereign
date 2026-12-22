@@ -306,7 +306,10 @@ int main(void)
     if (warstwa_naloz() != 0) /* 0.14.0 step 1: the application's files over the base image */
         wylacz();
     t = tryb();
-    loguj("start (tryb %d, skala %d %%)", t, sesja_skala()); /* 0.21.0 step 7: the scale the VMM gave (test-skala) */
+    /* What the VMM gave: the scale (0.21.0 step 7, test-skala), the language and the theme (0.28.0) — in one line, since
+     * nadzorca lets a zone log only so much at once */
+    loguj("start (tryb %d, skala %d %%, język %s, motyw %s)", t, sesja_skala(), sesja_angielski() ? "angielski" : "polski",
+          sesja_z_linii(" k1.motyw=ciemny") ? "ciemny" : "jasny");
     tryb_jednorazowy(t);
     pamiec_zram(); /* 0.10.0 step 3: compressed memory (the test zone too: test-strefa sees it in the log) */
     if (aplikacja_jest()) { /* 0.14.0 step 3 (ADR 0070): an application from the Sklep — its package from its maker */

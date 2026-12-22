@@ -5,6 +5,7 @@
 
 #include "k1_bat_arch.h"
 #include "k1_energia.h"
+#include "k1_jezyk.h"
 #include "k1_siec.h"
 #include "k1_siec_pomiar.h"
 #include "k1_tpm.h"
@@ -154,6 +155,21 @@ static int dla_ekranu(const struct k1_komunikat *k)
     return w(k->a, 0, 1) && zera(k, 1); /* K1_KOM_WYLACZANIE */
 }
 
+/* SKARB_KLIENT: whose objects (a), the client's UID (b), its limit of memory (c, d), the image channel (e). */
+static int skarb_klient(const struct k1_komunikat *k)
+{
+    return k->obiekt == 0 &&
+           (w(k->a, 1, K1_PROFIL_MAKS) || k->a == K1_WL_SYSTEM || k->a == K1_WL_POBRANIA || k->a == K1_WL_DO_STREF) &&
+           w(k->b, 0, 65535) && w(k->c, 0, 1) && w(k->d, 0, k->c ? K1_PAMIEC_MAKS_MIB : 0) &&
+           (k->e == 0 || (k->e == K1_SKARB_KL_OBRAZ && k1_profil_strefy(k->a) && k->b == 0));
+}
+
+/* 0.28.0 (ADR 0100): the language and the theme, both ways on ekran's control channel */
+static int jezyk(const struct k1_komunikat *k)
+{
+    return k->obiekt == 0 && w(k->a, 0, K1_JEZYK_MAKS) && w(k->b, 0, 1) && zera(k, 2);
+}
+
 /* Messages of nadzorca's control channels and the installer (Instalator, Ustawienia → Aktualizacje ↔ nadzorca ↔ instalator); 0 also for a type of another group. */
 int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
@@ -161,10 +177,9 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
     case K1_KOM_KLIENT:
         return kier == K1_KIER_STEROWANIE && klient(k);
     case K1_KOM_SKARB_KLIENT:
-        return kier == K1_KIER_STEROWANIE && k->obiekt == 0 &&
-               (w(k->a, 1, K1_PROFIL_MAKS) || k->a == K1_WL_SYSTEM || k->a == K1_WL_POBRANIA || k->a == K1_WL_DO_STREF) && w(k->b, 0, 65535) && w(k->c, 0, 1) &&
-               w(k->d, 0, k->c ? K1_PAMIEC_MAKS_MIB : 0) &&
-               (k->e == 0 || (k->e == K1_SKARB_KL_OBRAZ && k1_profil_strefy(k->a) && k->b == 0));
+        return kier == K1_KIER_STEROWANIE && skarb_klient(k);
+    case K1_KOM_JEZYK:
+        return (kier == K1_KIER_STEROWANIE || kier == K1_KIER_DO_NADZORCY) && jezyk(k);
     case K1_KOM_PODSWIETLENIE:
     case K1_KOM_KLATKI_STREF:
     case K1_KOM_WYLACZANIE:
@@ -228,7 +243,9 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
                w(k->b, 0, K1_INST_WERSJA - 1) && zera(k, 2);
     case K1_KOM_INST_LISTA:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_INST_DYSKI_MAKS) && w(k->b, 0, 2) &&
-               w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, 0, 1) && (k->c != 0 || k->d == 0) && k->e == 0;
+               w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, 0, 1) && (k->c != 0 || k->d == 0) && w(k->e, 0, k->a == 0);
+    case K1_KOM_INST_ZMIANA: /* 0.28.0 */
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && zera(k, 0);
     default:
         return 0;
     }
@@ -306,11 +323,14 @@ static int energia_i_bateria(const struct k1_komunikat *k, enum k1_kanal_kierune
 int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
     switch (k->typ) {
-    case K1_KOM_URUCHOM: /* a place (b, c) only for Pliki */
+    case K1_KOM_URUCHOM: /* a place (b, c) only for Pliki, the welcome screen (b) only for the Instalator */
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 1, K1_APL_MAKS) &&
                (k->a == K1_APL_PLIKI ? (k->b == 0 || wpis((uint32_t)k->b)) && miejsce_plikow(k->b, k->c)
-                                     : k->b == 0 && k->c == 0) &&
+                                     : w(k->b, 0, k->a == K1_APL_INSTALACJA) && k->c == 0) &&
                zera(k, 3);
+    case K1_KOM_POWITANIE:
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_POWIT_MAKS) &&
+               w(k->b, 0, k->a != K1_POWIT_NIE) && zera(k, 2);
     case K1_KOM_PLIK_OTWORZ:
         return kier == K1_KIER_OD_NADZORCY && wpis_uzytkownika(k->obiekt) && zera(k, 0);
     case K1_KOM_POKAZ_APL:

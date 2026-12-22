@@ -12,6 +12,7 @@ enum { OKNO_ETAP_START = 1, OKNO_ETAP_OKNO = 2, /* the guest's "etap start" / "e
        OKNO_ETAP_BEZ_SIECI = 3 }; /* 0.14.0 step 3: "etap bez-sieci" — an application's first start without the network */
 
 int okno_polacz(void);          /* connects (WITAJ) before the machine: ekran's scale in force (%), 0 without a window */
+int okno_motyw(void);           /* 0.28.0: K1's theme the guest starts in (1: dark), before the machine */
 void okno_start(void);          /* creates the window with "Uruchamiam …" (after okno_polacz) */
 int okno_fd(void);              /* the channel to ekran, -1 without a window */
 int okno_odbierz(void);         /* messages from ekran: OKNO_ZAMKNIJ when ekran asks to close the zone */

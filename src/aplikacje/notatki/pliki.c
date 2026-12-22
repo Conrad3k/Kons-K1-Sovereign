@@ -8,6 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_memfd.h"
@@ -108,7 +109,7 @@ static void zapisz_kopie(struct notatka *n)
     n->zapisywana = 0;
     n->tworzona = 0;
     zapis_blad = 0;
-    komunikat = "Plik tej notatki trafił do Kosza. Zapisano jej kopię.";
+    komunikat = T("Plik tej notatki trafił do Kosza. Zapisano jej kopię.");
     k1_log(TAG, "plik notatki w Koszu albo usunięty — zapisuję kopię (%u B)", n->dl);
     zapisz_notatke(n);
 }
@@ -189,7 +190,7 @@ static int nowa_z_listy(const struct k1_dok_wpis *w)
     struct notatka *n;
     if (w->rozmiar > MAKS_TEKST) {
         if (w->id == do_pokazania) {
-            komunikat = "Ten plik jest za duży dla Notatek (ponad 16 KB).";
+            komunikat = T("Ten plik jest za duży dla Notatek (ponad 16 KB).");
             do_pokazania = 0;
         }
         return 0;
@@ -253,7 +254,7 @@ static void dopasuj(int n)
         }
     }
     if (brak_miejsca && komunikat == NULL)
-        komunikat = "Pokazano 256 najnowszych notatek. Starsze są w Plikach (Dokumenty › Notatki).";
+        komunikat = T("Pokazano 256 najnowszych notatek. Starsze są w Plikach (Dokumenty › Notatki).");
 }
 
 /* Newest first (the order of the window): the files with the latest change. */
@@ -377,7 +378,7 @@ static void wynik(const struct k1_komunikat *k)
         }
         break;
     case K1_KOM_DOK_WYBIERZ:
-        komunikat = k->b == K1_DOK_BLAD_CZEKA ? "Okno wyboru pliku jest już otwarte." : "Nie udało się otworzyć okna wyboru pliku.";
+        komunikat = k->b == K1_DOK_BLAD_CZEKA ? T("Okno wyboru pliku jest już otwarte.") : T("Nie udało się otworzyć okna wyboru pliku.");
         break;
     default:
         if (k->b != 0)

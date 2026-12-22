@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | PRZETESTOWANE — `scripts/test-m4.sh`, `test-m5.sh`, `test-wzorce.sh`, `test-skala.sh`, testy w systemie, `test_rozmieszczenie` z fuzzingiem |
 | **Kod** | `src/gui/` — moduł na część pulpitu (tabela niżej; wspólne w `gui.h`), przybornik `src/przybornik/` |
-| **Decyzje** | ADR 0007 (klatka), 0008 (pulpit), 0009 (czcionki), 0026 i 0028 (ikony, menu, rozmieszczenie), 0045 (opis ekranu), 0052 (pliki między oknami), 0061 (ekran zabezpieczeń), 0089 (skala); wygląd: `docs/WYGLAD.md` |
+| **Decyzje** | ADR 0007 (klatka), 0008 (pulpit), 0009 (czcionki), 0026 i 0028 (ikony, menu, rozmieszczenie), 0045 (opis ekranu), 0052 (pliki między oknami), 0061 (ekran zabezpieczeń), 0089 (skala), 0100 (języki), 0101 (ekran powitalny); wygląd: `docs/WYGLAD.md` |
 
 ## Cel
 Rysuje pulpit i jego panele i obsługuje je myszą i klawiaturą: tapetę pokrywa warstwa ikon, na górze i na dole są paski, a menu
@@ -17,8 +17,23 @@ i okienka otwierają się nad oknami. Okien aplikacji nie widzi — składa je e
 | paski i menu | `pasek_dolny.c`, `pasek_gorny.c`, `menu_start.c`, `kontekst.c` (menu pod prawym przyciskiem i okienka) |
 | okienka górnego paska | `siec.c`, `bateria.c`, `jasnosc.c`, `dzwiek.c`, `mikrofon.c` |
 | sesje i aplikacje w strefach | `sesje.c`, `sklep.c`, `pamiec.c`, `pobranie.c` |
+| ekran powitalny przy starcie z pendrive'a | `powitanie.c`, `powitanie_rys.c` (układ i rysowanie, bez kanałów) |
 | okienka od K1 | `aktualizacja.c`, `wersja.c`, `ochrona.c` |
 | Alt+Tab, Ctrl+Alt+Del | `przelacznik.c`, `zabezpieczenia.c`, `haslo.c` |
+
+## Ekran powitalny (ADR 0101)
+Pierwszy start z pendrive'a albo płyty zaczyna się od karty na środku zamiast pulpitu. Nadzorca mówi o nośniku w `POWITANIE`,
+pierwszym komunikacie na fd 5; gui pokazuje kartę, gdy nośnikiem jest pendrive albo płyta, a skarbiec nie ma jeszcze zapisanego
+rozmieszczenia ikon.
+- **Kroki:** język → motyw → „Zainstaluj K1” albo „Używaj z pendrive'a” → zdanie, że K1 można zainstalować w każdej chwili. Język
+  i motyw to `USTAW` do ekranu: działają od razu i zostają. Koniec ekranu zapisuje rozmieszczenie, więc karta pokazuje się raz.
+- **Instalator w miejscu karty:** `URUCHOM` z b = 1. Okno Instalatora staje na środku i nie da się go przesunąć ani zminimalizować;
+  jego zamknięcie albo „Wróć” oddaje kartę. gui samo nic nie zapisuje na dysk.
+- **Klawiatura:** `KLAWISZE_PULPITU` a = 1 — póki żadne okno nie ma fokusu, ekran daje klawisze warstwie pulpitu (strzałki wybierają,
+  Enter — dalej, Esc albo Backspace — wstecz). Super i Alt+Tab nic nie robią, Ctrl+Alt+Del działa jak zawsze.
+- **W tym czasie** nie ma pasków, ikon ani okienek; to, co czekało (np. „Ustaw hasło”), pokazuje się po zakończeniu.
+- **Animacje:** wejście karty raz, przejście w bok między krokami. W spoczynku nic się nie rysuje.
+- W opisie ekranu to panel „Powitanie”; log „powitanie: <krok>, wybór N, …”. Obraz bez maszyny: `podglad_powitania`.
 
 ## Pulpit z ikonami
 - **Siatka** 84 × 92 od lewego górnego rogu, kolumnami. Kliknięcie zaznacza, podwójne otwiera, przeciągnięcie przenosi (zajęta komórka
@@ -76,7 +91,7 @@ Wszystkie rysuje panel menu kontekstowego (`kontekst.c`; okienko innego modułu 
 | Okienko | Przyczyna | Odpowiedź |
 |---|---|---|
 | „<tytuł> nie może ruszyć” / „zamknęła się” | `STREFA_STAN` z powodem | „Rozumiem” |
-| „<tytuł> rysuje procesorem” | `STREFA_PROCESOR`: szybka grafika włączona, a karta nie rysuje; wraca aż do odpowiedzi | „Rozumiem” |
+| „<tytuł> rysuje procesorem” | `STREFA_PROCESOR`: szybka grafika włączona, a karta, która ją ma, nie rysuje; wraca aż do odpowiedzi. Karta bez szybkiej grafiki (np. X230) — bez okienka, mówią o niej Ustawienia → Przeglądarka | „Rozumiem” |
 | „Mało pamięci” | `MALO_PAMIECI` i `STREFA_PRZYDZIAL` | „Zamknij” przy sesji albo „Później” |
 | „<sesja> pobrała plik” / „zmieniła plik” | `POBRANIE` | `POBRANIE_DECYZJA`: zapis w Pobranych, w oryginale albo jako nowy; wynik `POBRANIE_WYNIK`. Kliknięcie obok nie zamyka |
 | „Jest nowa wersja K1” | `AKT_STAN`, `AKT_OPIS`; do tego kropka przy Start | „Zainstaluj” (`AKT_PROSBA`) albo „Później” |
@@ -99,7 +114,7 @@ zamyka menu i okienka i tworzy panele od nowa. Stare usuwa **przed** utworzeniem
 powierzchni w ekranie. Ikony, które nie mieszczą się w mniejszej siatce, trafiają na najbliższe wolne komórki (`rozm_dopasuj`).
 
 ## Opis ekranu dla testów (ADR 0045)
-Panele to „Pasek”, „Pasek górny”, „Menu Start”, „Pulpit”, „Menu”, „Okienko”, „Okienko paska”, „Przełącznik okien”. Elementy mają nazwy K1, pliki
+Panele to „Powitanie”, „Pasek”, „Pasek górny”, „Menu Start”, „Pulpit”, „Menu”, „Okienko”, „Okienko paska”, „Przełącznik okien”. Elementy mają nazwy K1, pliki
 i sesje — „plik N”, „sesja N”. Zegar, liczby i wersja to miejsca zmienne. Położenia w logu („pulpit gotowy: …”, „menu Start otwarte
 …”, „ikony na pulpicie …”) są w pikselach interfejsu; w skali testy klikają po nazwach.
 
@@ -115,9 +130,9 @@ cały ekran do 4096 × 2160 w dwóch połowach).
 
 | fd | Z kim | Co |
 |---|---|---|
-| 3 | ekran | `WITAJ`, ustawienia, wskaźnik, klawisze (`KLAWISZ`: Super, Alt+Tab, Ctrl+Alt+Del, głośność), `PRZEWIN`, lista okien (`OKNO`); powierzchnie w memfd |
-| 4 | do nadzorcy | `URUCHOM` (Pliki: z miejscem), `URUCHOM_STREFE`, `WYLACZ` (0 wyłącz, 1 uruchom ponownie, 2 zablokuj), `BATERIA_OKIENKO`, `POKAZ_USTAWIENIA`, `STREFA_FOKUS`, odpowiedzi okienek |
-| 5 | od nadzorcy, jednokierunkowo | stan (bateria, sieć, sesje, Sklep, aktualizacje, ochrona), `POKAZ_APL` (okno na wierzch), `DZWIEK_KANAL`, `STREFY_STAN`, `STREFA_NAZWA` |
+| 3 | ekran | `WITAJ`, ustawienia (także język i motyw), `KLAWISZE_PULPITU`, wskaźnik, klawisze (`KLAWISZ`: Super, Alt+Tab, Ctrl+Alt+Del, głośność), `PRZEWIN`, lista okien (`OKNO`); powierzchnie w memfd |
+| 4 | do nadzorcy | `URUCHOM` (Pliki: z miejscem; Instalator: b = 1 w miejscu ekranu powitalnego), `URUCHOM_STREFE`, `WYLACZ` (0 wyłącz, 1 uruchom ponownie, 2 zablokuj), `BATERIA_OKIENKO`, `POKAZ_USTAWIENIA`, `STREFA_FOKUS`, odpowiedzi okienek |
+| 5 | od nadzorcy, jednokierunkowo | `POWITANIE` (zawsze pierwszy: nośnik, z którego K1 wystartował, i czy dane na nim zostają), stan (bateria, sieć, sesje, Sklep, aktualizacje, ochrona), `POKAZ_APL` (okno na wierzch), `DZWIEK_KANAL`, `STREFY_STAN`, `STREFA_NAZWA` |
 | 6 | skarbiec | rozmieszczenie (`K1_OB_ROZMIESZCZENIE`, rekord „K1R3”: pasek i ikony; starsze czyta), głośność, folder Pulpit (`DOK_SPIS`, `DOK_OTWORZ`, `DOK_PRZENIES`, `DOK_KOSZ`, `DOK_OPROZNIJ`), hasło |
 
 Rozmieszczenie jest czytane przy starcie (≤ 1,5 s; błąd — domyślne) i zapisywane po każdej zmianie. Bez skarbca działa do końca gui.
@@ -134,6 +149,8 @@ folderu Pulpit, przenieść je do Kosza albo folderu Pulpitu i opróżnić Kosz.
 | Test | Co |
 |---|---|
 | `test-m4.sh` | menu Start, paski, okienka, uruchamianie, minimalizacja, Alt+Tab, przypinanie i przeciąganie ikon, rozmieszczenie po ponownym starcie, Kosz i pliki na pulpicie, ekran zabezpieczeń i hasło |
+| `test-powitanie.sh`, `podglad_powitania` | ekran powitalny: kroki, klawiatura, Instalator w miejscu karty, drugi start bez niego (negatywny) |
+| `test-jezyk.sh` | pulpit i okna po angielsku, zmiana języka przy otwartych oknach, żadnego polskiego tekstu (negatywny) |
 | `test-m5.sh` | okienko baterii z liczbami z tablicy ACPI, zgoda na urządzenie USB, „Ustaw hasło” |
 | `test-dzwiek.sh`, `test-jasnosc.sh`, `test-siec.sh`, `test-wifi.sh` | okienka górnego paska |
 | `test-strefa.sh`, `test-sklep.sh`, `test-pliki.sh` | okienka stref, aplikacja ze Sklepu na pasku, przeciąganie plików |

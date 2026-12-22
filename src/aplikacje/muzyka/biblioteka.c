@@ -12,6 +12,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
@@ -78,7 +79,7 @@ static void zglos(void)
     if (opisane == zgloszono)
         return;
     if (opisane == n_utworow || zgloszono < 0)
-        k1_log(TAG, "biblioteka: %d %s (%d opisanych)", n_utworow, k1_odmiana(n_utworow, "utwór", "utwory", "utworów"),
+        k1_log(TAG, "biblioteka: %d %s (%d opisanych)", n_utworow, k1_odmiana_pl(n_utworow, "utwór", "utwory", "utworów"),
                opisane);
     zgloszono = opisane;
 }
@@ -165,7 +166,7 @@ static void otworz(void)
     struct utwor *u = utwor(do_otwarcia);
     do_otwarcia = 0;
     if (u == NULL) {
-        komunikat = "Tego pliku nie ma albo K1 nie odtwarza takiej muzyki.";
+        komunikat = T("Tego pliku nie ma albo K1 nie odtwarza takiej muzyki.");
         return;
     }
     lista_pokaz(u->id);
@@ -194,10 +195,10 @@ static void wynik(const struct k1_komunikat *k)
         return;
     k1_log(TAG, "skarbiec odmówił (komunikat %d, wynik %d)", k->a, k->b);
     if (k->a == K1_KOM_DOK_WYBIERZ)
-        komunikat = k->b == K1_DOK_BLAD_CZEKA ? "Okno wyboru pliku jest już otwarte dla innej aplikacji."
-                                              : "Nie można teraz otworzyć okna wyboru pliku.";
+        komunikat = k->b == K1_DOK_BLAD_CZEKA ? T("Okno wyboru pliku jest już otwarte dla innej aplikacji.")
+                                              : T("Nie można teraz otworzyć okna wyboru pliku.");
     else if (k->a == K1_KOM_DOK_SPIS)
-        komunikat = k->b == K1_SKARB_ZLE_HASLO ? "Dane są zablokowane hasłem." : "Nie można odczytać listy muzyki.";
+        komunikat = k->b == K1_SKARB_ZLE_HASLO ? T("Dane są zablokowane hasłem.") : T("Nie można odczytać listy muzyki.");
 }
 
 static void jeden(const struct k1_komunikat *k, int fd)

@@ -7,6 +7,7 @@
 
 #include "../zasoby/modele.h"
 #include "k1_energia.h"
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_lista.h"
 #include "k1_log.h"
@@ -30,9 +31,9 @@ static int ile_kart;
 
 static const char *nazwa_planu(int p)
 {
-    return p == K1_PLAN_OSZCZEDNY    ? "Oszczędzanie energii"
-           : p == K1_PLAN_WYDAJNOSC ? "Wysoka wydajność"
-                                    : "Zrównoważony";
+    return p == K1_PLAN_OSZCZEDNY    ? T("Oszczędzanie energii")
+           : p == K1_PLAN_WYDAJNOSC ? T("Wysoka wydajność")
+                                    : T("Zrównoważony");
 }
 
 void bateria_zasilanie_odbierz(const struct k1_komunikat *k)
@@ -56,20 +57,20 @@ static void opis_planu(char *a, size_t na, char *b, size_t nb)
     int fl = stan.e, proc = (fl & (K1_ENERGIA_FL_CPU | K1_ENERGIA_FL_TURBO)) != 0, p = stan.b;
     b[0] = '\0';
     if (!proc && !(fl & K1_ENERGIA_FL_PROFIL)) {
-        snprintf(a, na, "Ten komputer nie daje sterować procesorem ani wentylatorami.");
-        snprintf(b, nb, "Plan „Oszczędzanie energii” ogranicza okna sesji do 60 klatek na sekundę.");
+        snprintf(a, na, T("Ten komputer nie daje sterować procesorem ani wentylatorami."));
+        snprintf(b, nb, T("Plan „Oszczędzanie energii” ogranicza okna sesji do 60 klatek na sekundę."));
     } else if (p == K1_PLAN_OSZCZEDNY) {
         snprintf(a, na, "%s%s.",
-                 fl & K1_ENERGIA_FL_TURBO ? "Procesor nie przyspiesza ponad zwykłą prędkość"
-                 : proc                   ? "Procesor oszczędza prąd"
-                                          : "Laptop pracuje cicho",
-                 proc && (fl & K1_ENERGIA_FL_PROFIL) ? ", laptop pracuje ciszej" : "");
-        snprintf(b, nb, "Okna sesji rysują najwyżej 60 klatek na sekundę.");
+                 fl & K1_ENERGIA_FL_TURBO ? T("Procesor nie przyspiesza ponad zwykłą prędkość")
+                 : proc                   ? T("Procesor oszczędza prąd")
+                                          : T("Laptop pracuje cicho"),
+                 proc && (fl & K1_ENERGIA_FL_PROFIL) ? T(", laptop pracuje ciszej") : "");
+        snprintf(b, nb, T("Okna sesji rysują najwyżej 60 klatek na sekundę."));
     } else if (p == K1_PLAN_WYDAJNOSC) {
-        snprintf(a, na, "Procesor jest zawsze gotowy na pełną prędkość.");
-        snprintf(b, nb, "Komputer jest cieplejszy i głośniejszy, a bateria starcza na krócej.");
+        snprintf(a, na, T("Procesor jest zawsze gotowy na pełną prędkość."));
+        snprintf(b, nb, T("Komputer jest cieplejszy i głośniejszy, a bateria starcza na krócej."));
     } else {
-        snprintf(a, na, "Procesor przyspiesza, gdy trzeba, i zwalnia, gdy nic się nie dzieje.");
+        snprintf(a, na, T("Procesor przyspiesza, gdy trzeba, i zwalnia, gdy nic się nie dzieje."));
     }
 }
 
@@ -77,23 +78,23 @@ static void przygotuj_listy(int32_t y)
 {
     char t[sizeof plan.p[0].tekst];
     if (plan.nazwa == NULL) {
-        k1_lista_zacznij(&plan, "Plan zasilania", TRESC_X, 0, POLE_W);
-        k1_lista_zacznij(&druga, "Druga karta graficzna", TRESC_X, 0, POLE_W);
+        k1_lista_zacznij(&plan, T("Plan zasilania"), TRESC_X, 0, POLE_W);
+        k1_lista_zacznij(&druga, T("Druga karta graficzna"), TRESC_X, 0, POLE_W);
     }
     plan.y = y + POLE_Y;
     druga.y = y + PLAN_H + POLE_Y;
     k1_lista_wiersze(&plan);
     if (stan.a == K1_PLAN_AUTO)
-        snprintf(t, sizeof t, "Automatyczny (%s)", stan.b == K1_PLAN_OSZCZEDNY ? "oszczędza" : "zrównoważony");
+        snprintf(t, sizeof t, T("Automatyczny (%s)"), stan.b == K1_PLAN_OSZCZEDNY ? T("oszczędza") : T("zrównoważony"));
     else
-        snprintf(t, sizeof t, "Automatyczny");
-    snprintf(k1_lista_dodaj(&plan, t, K1_PLAN_AUTO)->dopisek, sizeof plan.p[0].dopisek, "zalecany");
+        snprintf(t, sizeof t, T("Automatyczny"));
+    snprintf(k1_lista_dodaj(&plan, t, K1_PLAN_AUTO)->dopisek, sizeof plan.p[0].dopisek, T("zalecany"));
     for (int p = K1_PLAN_OSZCZEDNY; p <= K1_PLAN_MAKS; p++)
         k1_lista_dodaj(&plan, nazwa_planu(p), p);
     k1_lista_wybierz(&plan, stan.a);
     k1_lista_wiersze(&druga);
-    k1_lista_dodaj(&druga, "Śpi, gdy nie jest potrzebna", K1_GPU_SEN_AUTO);
-    k1_lista_dodaj(&druga, "Zawsze gotowa", K1_GPU_SEN_AKTYWNA);
+    k1_lista_dodaj(&druga, T("Śpi, gdy nie jest potrzebna"), K1_GPU_SEN_AUTO);
+    k1_lista_dodaj(&druga, T("Zawsze gotowa"), K1_GPU_SEN_AKTYWNA);
     k1_lista_wybierz(&druga, stan.c);
 }
 
@@ -102,19 +103,19 @@ static void rysuj_karty(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     int32_t szer = apl.szer - TRESC_X - 24;
     int n = ile_kart;
     char nazwa[96];
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + PODPIS_Y, n > 1 ? "Karty graficzne" : "Karta graficzna", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + PODPIS_Y, n > 1 ? T("Karty graficzne") : T("Karta graficzna"), k1_kolor(m->tekst2, 255), 0);
     zmienne("Karty graficzne teraz", y + PODPIS_Y + 6, (n + 1) * KARTA_H);
     y += PODPIS_Y + 24;
     for (int i = 0; i < n; i++, y += KARTA_H) {
         if (!model_karty(nazwa, sizeof nazwa, (uint16_t)karty[i].producent, (uint16_t)karty[i].urzadzenie,
                          (uint8_t)karty[i].rewizja))
-            snprintf(nazwa, sizeof nazwa, "Karta graficzna");
+            snprintf(nazwa, sizeof nazwa, T("Karta graficzna"));
         k1_tekst(o, K1_CZ_TEKST, TRESC_X, y, nazwa, k1_kolor(m->tekst, 255), szer);
         k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 18, karta_opis_stanu(karty[i].stan, karty[i].powod), k1_kolor(m->tekst2, 255), szer);
     }
     if (stan.e & K1_ENERGIA_FL_ECO) {
-        k1_tekst(o, K1_CZ_TEKST, TRESC_X, y, "Druga karta graficzna", k1_kolor(m->tekst, 255), szer);
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 18, "Odłączona: Windows włączył tryb „Eco” laptopa i tylko on może go wyłączyć",
+        k1_tekst(o, K1_CZ_TEKST, TRESC_X, y, T("Druga karta graficzna"), k1_kolor(m->tekst, 255), szer);
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 18, T("Odłączona: Windows włączył tryb „Eco” laptopa i tylko on może go wyłączyć"),
                  k1_kolor(m->tekst2, 255), szer);
     }
 }
@@ -123,20 +124,20 @@ void bateria_zasilanie_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32
 {
     char a[128], b[128];
     if (stan.typ == 0) {
-        k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + 16, "Czekam na dane…", k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + 16, T("Czekam na dane…"), k1_kolor(m->tekst2, 255), 0);
         return;
     }
     przygotuj_listy(y);
     opis_planu(a, sizeof a, b, sizeof b);
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + PODPIS_Y, "Plan zasilania", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + PODPIS_Y, T("Plan zasilania"), k1_kolor(m->tekst2, 255), 0);
     k1_lista_pole(o, m, &plan);
     k1_tekst(o, K1_CZ_MALA, TRESC_X, y + WSKAZOWKA_Y, a, k1_kolor(m->tekst3, 255), 0);
     k1_tekst(o, K1_CZ_MALA, TRESC_X, y + WSKAZOWKA_Y + 18, b, k1_kolor(m->tekst3, 255), 0);
     y += PLAN_H;
     if (stan.d >= 2) {
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + PODPIS_Y, "Druga karta graficzna", k1_kolor(m->tekst2, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + PODPIS_Y, T("Druga karta graficzna"), k1_kolor(m->tekst2, 255), 0);
         k1_lista_pole(o, m, &druga);
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + WSKAZOWKA_Y, "Śpiąca karta prawie nie bierze prądu i budzi się sama.",
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + WSKAZOWKA_Y, T("Śpiąca karta prawie nie bierze prądu i budzi się sama."),
                  k1_kolor(m->tekst3, 255), 0);
         y += DRUGA_H;
     }

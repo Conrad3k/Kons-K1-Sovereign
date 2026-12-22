@@ -15,6 +15,7 @@
 #include <linux/input-event-codes.h>
 
 #include "k1_dzwiek_klient.h"
+#include "k1_jezyk.h"
 #include "k1_klawiatura.h"
 #include "k1_log.h"
 #include "k1_przestrzen.h"
@@ -49,7 +50,7 @@ static int grajace = -1;                        /* "Posłuchaj": the band shown 
 
 static struct k1_przycisk przycisk_posluchaj(void)
 {
-    struct k1_przycisk p = { PX, POSLUCHAJ_Y, PW, 36, "Posłuchaj", K1_PRZ_ZWYKLY };
+    struct k1_przycisk p = { PX, POSLUCHAJ_Y, PW, 36, T("Posłuchaj"), K1_PRZ_ZWYKLY };
     return p;
 }
 
@@ -64,7 +65,7 @@ static struct scena_widok widok(const struct k1_dzw_polaczenie *dz)
 static void kafel(struct k1_obraz *o, const struct k1_motyw *m, int i, int wybrany, int wl, int dostepny)
 {
     int32_t x = PX + (i % 2) * (KAFEL_W + 8), y = KAFLE_Y + (i / 2) * 36;
-    const char *t = i < K1_PRZ_SCEN ? k1_prz_scena_nazwa(i) : "Własna";
+    const char *t = i < K1_PRZ_SCEN ? k1_t(k1_prz_scena_nazwa(i)) : T("Własna");
     int pelny = wybrany && wl;
     uint32_t tlo = pelny ? m->akcent : hover == P_KAFEL + i && dostepny ? m->najechanie : m->pole;
     k1_zaokraglony(o, (float)x, (float)y, KAFEL_W, KAFEL_H, KAFEL_H / 2.0f, k1_kolor(tlo, 255));
@@ -79,7 +80,7 @@ static void kafel(struct k1_obraz *o, const struct k1_motyw *m, int i, int wybra
 static void kierunek_pasma(const struct k1_prz_scena *s, int b, char *buf, unsigned n)
 {
     if (b == 0)
-        snprintf(buf, n, "wokół głowy");
+        snprintf(buf, n, T("wokół głowy"));
     else
         scena_kierunek_slowami(s->pasma[b].kierunek, buf, n);
 }
@@ -88,18 +89,18 @@ static void kierunek_pasma(const struct k1_prz_scena *s, int b, char *buf, unsig
 static void pasma(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_prz_scena *s, int gra)
 {
     char b[32];
-    k1_tekst(o, K1_CZ_MALA, PX, PASMA_Y - 10, "Pasma", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, PX, PASMA_Y - 10, T("Pasma"), k1_kolor(m->tekst2, 255), 0);
     for (int i = 0; i < K1_PRZ_PASMA_N; i++) {
         int32_t y = PASMA_Y + PASMO_H * i;
         if (i == wybrane || hover == P_PASMO + i)
             k1_zaokraglony(o, PX, (float)y, PW, PASMO_H, 8,
                            k1_kolor(i == wybrane ? m->zaznaczenie : m->najechanie, 255));
         k1_kolo(o, PX + 12, (float)y + 12, i == gra ? 6.5f : 5, k1_kolor(k1_prz_pasmo_kolor(i), 255));
-        k1_tekst(o, i == wybrane || i == gra ? K1_CZ_MALA_MOCNA : K1_CZ_MALA, PX + 24, y + 17, k1_prz_pasmo_nazwa(i),
+        k1_tekst(o, i == wybrane || i == gra ? K1_CZ_MALA_MOCNA : K1_CZ_MALA, PX + 24, y + 17, k1_t(k1_prz_pasmo_nazwa(i)),
                  k1_kolor(m->tekst, 255), 0);
         kierunek_pasma(s, i, b, sizeof b);
         k1_tekst(o, K1_CZ_MALA, PX + PW - 8 - k1_tekst_szer(K1_CZ_MALA, b), y + 17, b, k1_kolor(m->tekst2, 255), 0);
-        snprintf(b, sizeof b, "pasmo %s", k1_prz_pasmo_nazwa(i));
+        snprintf(b, sizeof b, "pasmo %s", k1_prz_pasmo_nazwa(i)) /* k1: opis ekranu */;
         k1_el(K1_EL_WIERSZ, b, PX, y, PW, PASMO_H, i == wybrane ? K1_EL_WYBRANY : 0);
     }
 }
@@ -117,13 +118,13 @@ static void info(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_p
 {
     const struct k1_prz_miejsce *p = &s->pasma[wybrane];
     char od[16], dd[16], zakres[40], kier[32], t[96];
-    const char *nazwa = k1_prz_pasmo_nazwa(wybrane);
+    const char *nazwa = k1_t(k1_prz_pasmo_nazwa(wybrane));
     hz_slowami(k1_prz_pasmo_od(wybrane), od, sizeof od);
     hz_slowami(k1_prz_pasmo_do(wybrane), dd, sizeof dd);
     if (wybrane == 0)
-        snprintf(zakres, sizeof zakres, "do %s", dd);
+        snprintf(zakres, sizeof zakres, T("do %s"), dd);
     else if (wybrane == K1_PRZ_PASMA_N - 1)
-        snprintf(zakres, sizeof zakres, "od %s", od);
+        snprintf(zakres, sizeof zakres, T("od %s"), od);
     else
         snprintf(zakres, sizeof zakres, "%s – %s", od, dd);
     k1_kolo(o, TRESC_X + 5, (float)INFO_Y - 5, 5, k1_kolor(k1_prz_pasmo_kolor(wybrane), 255));
@@ -132,9 +133,9 @@ static void info(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_p
              k1_kolor(m->tekst3, 255), 0);
     kierunek_pasma(s, wybrane, kier, sizeof kier);
     if (wybrane == 0)
-        snprintf(t, sizeof t, "%s · odległość %d %%", kier, p->odleglosc);
+        snprintf(t, sizeof t, T("%s · odległość %d %%"), kier, p->odleglosc);
     else
-        snprintf(t, sizeof t, "%s · szerokość %d° · odległość %d %%", kier, p->szerokosc, p->odleglosc);
+        snprintf(t, sizeof t, T("%s · szerokość %d° · odległość %d %%"), kier, p->szerokosc, p->odleglosc);
     k1_tekst(o, K1_CZ_MALA, TRESC_X + 16, INFO_Y + 18, t, k1_kolor(m->tekst2, 255), 0);
 }
 
@@ -152,7 +153,7 @@ static int wlasna_jest(const struct k1_dzw_polaczenie *dz)
 
 void przestrzen_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_dzw_polaczenie *dz)
 {
-    static const char *const wyjscia[] = { "Głośniki", "Słuchawki" };
+    static const char *const wyjscia[] = { TS("Głośniki"), TS("Słuchawki") };
     const struct k1_prz_scena *s = &dz->scena[edytowane];
     struct scena_widok w = widok(dz);
     struct k1_przycisk p = przycisk_posluchaj();
@@ -162,13 +163,13 @@ void przestrzen_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct
     k1_przelacznik(o, m, WL_X, WYJ_Y + 6, s->wlaczona, 0);
     k1_el(K1_EL_PRZYCISK, "Kons Spatial Audio", WL_X, WYJ_Y + 2, 36, 28, s->wlaczona ? K1_EL_WYBRANY : 0);
     k1_tekst(o, K1_CZ_TEKST_MOCNA, WL_X + 48, WYJ_Y + 14, "Kons Spatial Audio", k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, WL_X + 48, WYJ_Y + 32, "dźwięk przestrzenny", k1_kolor(m->tekst2, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, WL_X + 48, WYJ_Y + 32, T("dźwięk przestrzenny"), k1_kolor(m->tekst2, 255), 0);
     scena_rysuj(o, m, &w, s);
     for (int i = 0; i < KAFLE; i++)
         kafel(o, m, i, i == teraz, s->wlaczona, i < K1_PRZ_SCEN || wlasna_jest(dz));
     pasma(o, m, s, w.grajace);
     if (dz->wyjscie != edytowane) /* "Posłuchaj" plays on the output playing now */
-        p.etykieta = edytowane == K1_DZW_WYJSCIE_SLUCHAWKI ? "Podłącz słuchawki" : "Odłącz słuchawki";
+        p.etykieta = edytowane == K1_DZW_WYJSCIE_SLUCHAWKI ? T("Podłącz słuchawki") : T("Odłącz słuchawki");
     k1_przycisk(o, m, &p, K1_CZ_TEKST, hover == P_POSLUCHAJ && mozna, mozna);
     info(o, m, s);
 }

@@ -17,10 +17,9 @@
 #include "agent.h"
 
 #define ODEBRANYCH 32
-#define Z_K1_ADRES "file:///home/k1/Z%20K1/"
 
 static int katalog = -1, fifo = -1;
-static const char *fifo_sciezka;
+static const char *fifo_sciezka, *folder; /* folder: "Z K1" or, in English, "From K1" (0.28.0; gosc/jezyk.c) */
 static struct {
     int jest, otworz, fd;
     uint32_t nr;
@@ -41,6 +40,7 @@ static struct {
 int odbior_start(const char *z_k1, const char *fifo_)
 {
     fifo_sciezka = fifo_;
+    folder = z_k1;
     katalog = open(z_k1, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     return katalog >= 0 ? 0 : -1;
 }
@@ -84,17 +84,24 @@ static int wolna(const char *nazwa, char *out, size_t n)
     return faccessat(katalog, out, F_OK, AT_SYMLINK_NOFOLLOW) == 0 ? -1 : 0;
 }
 
-/* The file's address (everything but letters, digits and ".-_" as %XX) into a (n ≥ 1024): its length. */
-static size_t adres(const char *nazwa, char *a, size_t n)
+/* `t` at a + d, everything but letters, digits and the characters of `tez` as %XX: the new length. */
+static size_t zakoduj(const char *t, const char *tez, char *a, size_t d, size_t n)
 {
-    size_t d = (size_t)snprintf(a, n, "%s", Z_K1_ADRES);
-    for (const unsigned char *c = (const unsigned char *)nazwa; *c && d + 5 < n; c++) {
-        if ((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || strchr(".-_", *c) != NULL)
+    for (const unsigned char *c = (const unsigned char *)t; *c && d + 5 < n; c++) {
+        if ((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || strchr(tez, *c) != NULL)
             a[d++] = (char)*c;
         else
             d += (size_t)snprintf(a + d, n - d, "%%%02X", *c);
     }
     return d;
+}
+
+/* The file's address (file:///home/k1/Z%20K1/<name>) into a (n ≥ 1024): its length. */
+static size_t adres(const char *nazwa, char *a, size_t n)
+{
+    size_t d = zakoduj(folder, "/.-_", a, (size_t)snprintf(a, n, "file://"), n);
+    a[d++] = '/';
+    return zakoduj(nazwa, ".-_", a, d, n);
 }
 
 static void do_kompozytora(const char *linia, size_t d, const char *co)

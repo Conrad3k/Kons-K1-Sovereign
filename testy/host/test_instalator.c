@@ -229,8 +229,25 @@ static void dyski(void)
     EXPECT(k1_dysk_na_usb(sys, "sdb2") && !k1_dysk_na_usb(sys, "sda2"));
     /* a second K1 stick: no source (which one would we copy?) */
     blok("pci0/usb3/3-1/3-1:1.0/host7/target7:0:0/7:0:0:0/block/sdc", "sdc1", "98304\n", "K1-EFI");
-    EXPECT(k1_dyski_skanuj(sys, &w) == 0 && w.zrodlo[0] == 0 && w.zrodel == 2);
+    EXPECT(k1_dyski_skanuj(sys, &w) == 0 && w.zrodlo[0] == 0 && w.zrodel == 2 &&
+           w.zrodla[0][0] != 0 && w.zrodla[1][0] != 0 && w.zrodla[2][0] == 0); /* nadzorca picks: inst_skanuj */
     EXPECT(k1_dyski_skanuj("/nie/ma/takiego", &w) == -1 && w.n == 0);
+    /* 0.28.0 (ADR 0102): the mark by which nadzorca tells that a disk came or went — the Instalator's list is asked for again */
+    {
+        uint64_t znak = k1_dyski_znak(sys), drugi;
+        char p[600];
+        EXPECT(znak != 0 && k1_dyski_znak(sys) == znak); /* the same disks */
+        blok("virtual/block", "dm-3", "500000\n", NULL);
+        blok("virtual/block", "dm4", "500000\n", NULL);
+        EXPECT(k1_dyski_znak(sys) == znak); /* NEGATIVE: an image K1 itself opened (an app from Sklep) is no change */
+        blok("pci0/usb3/3-9/3-9:1.0/host19/target19:0:0/19:0:0:0/block", "sdx", "15000000\n", NULL);
+        EXPECT((drugi = k1_dyski_znak(sys)) != znak); /* a stick came */
+        plik("devices/pci0/usb3/3-9/3-9:1.0/host19/target19:0:0/19:0:0:0/block/sdx/size", "16000000\n");
+        EXPECT(k1_dyski_znak(sys) != drugi && k1_dyski_znak(sys) != znak); /* another one in its place */
+        snprintf(p, sizeof p, "%s/class/block/sdx", sys);
+        EXPECT(unlink(p) == 0 && k1_dyski_znak(sys) == znak); /* and went */
+        EXPECT(k1_dyski_znak("/nie/ma/takiego") == 0);
+    }
     /* 0.8.0 step 3: a stick for czytnik — never the K1 stick (sdb) or an internal disk; an empty card reader (sde) and
      * a partition (sdd1) are skipped; the first by name */
     {

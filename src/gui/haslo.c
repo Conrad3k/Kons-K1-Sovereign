@@ -10,6 +10,7 @@
 #include <linux/input-event-codes.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_klawiatura.h"
 #include "k1_log.h"
@@ -38,16 +39,16 @@ int haslo_pola(const char **nazwy)
 {
     switch (hasla.formularz) {
     case HF_USTAW:
-        nazwy[0] = "Nowe hasło (co najmniej 4 znaki)";
-        nazwy[1] = "Powtórz nowe hasło";
+        nazwy[0] = T("Nowe hasło (co najmniej 4 znaki)");
+        nazwy[1] = T("Powtórz nowe hasło");
         return 2;
     case HF_ZMIEN:
-        nazwy[0] = "Obecne hasło";
-        nazwy[1] = "Nowe hasło (co najmniej 4 znaki)";
-        nazwy[2] = "Powtórz nowe hasło";
+        nazwy[0] = T("Obecne hasło");
+        nazwy[1] = T("Nowe hasło (co najmniej 4 znaki)");
+        nazwy[2] = T("Powtórz nowe hasło");
         return 3;
     case HF_WYLACZ:
-        nazwy[0] = "Obecne hasło";
+        nazwy[0] = T("Obecne hasło");
         return 1;
     default:
         return 0;
@@ -88,15 +89,15 @@ void haslo_wyslij(void)
     if (ile == 0 || hasla.czeka || skarb_fd < 0)
         return;
     if (hasla.formularz != HF_WYLACZ && strcmp(nowe, powt) != 0) {
-        blad("Nowe hasła się różnią.");
+        blad(T("Nowe hasła się różnią."));
         return;
     }
     if (hasla.formularz != HF_WYLACZ && k1_utf8_znaki(nowe, n2) < 4) {
-        blad("Hasło musi mieć co najmniej 4 znaki.");
+        blad(T("Hasło musi mieć co najmniej 4 znaki."));
         return;
     }
     if (hasla.formularz != HF_USTAW && n1 == 0) {
-        blad("Podaj obecne hasło.");
+        blad(T("Podaj obecne hasło."));
         return;
     }
     memcpy(buf, stare, n1 + 1);
@@ -106,10 +107,10 @@ void haslo_wyslij(void)
     if (fd >= 0 && k1_kanal_wyslij(skarb_fd, &m, sizeof m, fd) == 0) {
         hasla.czeka = 1;
         hasla.blad = 0;
-        snprintf(hasla.komunikat, sizeof hasla.komunikat, "Zapisuję… (to trwa chwilę, hasło jest wzmacniane)");
+        snprintf(hasla.komunikat, sizeof hasla.komunikat, T("Zapisuję… (to trwa chwilę, hasło jest wzmacniane)"));
         k1_log(TAG, "zmiana hasła wysłana do skarbca"); /* never the password itself */
     } else {
-        blad("Nie udało się wysłać.");
+        blad(T("Nie udało się wysłać."));
     }
     if (fd >= 0)
         close(fd);
@@ -130,18 +131,18 @@ int haslo_wynik(const struct k1_komunikat *w)
     if (w->b == 0) {
         k1_log(TAG, "%s", hasla.formularz == HF_WYLACZ ? "hasło wyłączone" : "hasło zapisane");
         snprintf(hasla.komunikat, sizeof hasla.komunikat, "%s",
-                 hasla.formularz == HF_WYLACZ ? "Hasło wyłączone." : "Hasło zapisane. Będzie potrzebne przy włączaniu.");
+                 hasla.formularz == HF_WYLACZ ? T("Hasło wyłączone.") : T("Hasło zapisane. Będzie potrzebne przy włączaniu."));
         hasla.formularz = HF_BRAK;
         hasla.blad = 0;
         return 1;
     }
     if (w->b == K1_SKARB_ZLE_HASLO) {
         snprintf(hasla.komunikat, sizeof hasla.komunikat,
-                 w->e > 0 ? "Złe obecne hasło. Spróbuj za %d s." : "Złe obecne hasło.", w->e);
+                 w->e > 0 ? T("Złe obecne hasło. Spróbuj za %d s.") : T("Złe obecne hasło."), w->e);
         hasla.blad = 1;
         hasla.pole = 0;
     } else {
-        blad("Nie udało się zmienić hasła.");
+        blad(T("Nie udało się zmienić hasła."));
     }
     return 0;
 }

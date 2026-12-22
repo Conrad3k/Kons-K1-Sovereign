@@ -1,0 +1,7 @@
+"Tego pliku nie ma albo nie jest zdjęciem." = "The file is gone or is not a picture."
+"Nie udało się przenieść zdjęcia do Kosza." = "The picture could not be moved to the Trash."
+"Nie można odczytać listy zdjęć." = "The list of pictures cannot be read."
+"Obróć" = "Rotate"
+"Otwórz zdjęcie z Plików albo przyciskiem „Otwórz…” (Ctrl+O)." = "Open a picture from Files or with the “Open…” button (Ctrl+O)."
+"Plik jest za duży. K1 pokazuje zdjęcia do %u MB." = "The file is too big. K1 shows pictures of up to %u MB."
+"%d z %d" = "%d of %d"

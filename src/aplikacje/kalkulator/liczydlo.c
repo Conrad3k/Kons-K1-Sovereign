@@ -6,10 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 
-static const char *const ZERO = "Nie można dzielić przez zero";
-static const char *const ZAKRES = "Wynik poza zakresem";
+static const char *const ZERO = TS("Nie można dzielić przez zero");
+static const char *const ZAKRES = TS("Wynik poza zakresem");
 
 void k1_licz_poczatek(struct k1_liczydlo *l)
 {
@@ -39,7 +40,10 @@ static double biezaca(const struct k1_liczydlo *l)
 /* `v` as a typed number (no groups), so that typing may go on after %, MR or ±. */
 static void do_wpisu(struct k1_liczydlo *l, double v)
 {
+    char *przec;
     k1_liczba(v, K1_LICZ_CYFR, 0, l->wpis, sizeof l->wpis);
+    if ((przec = strchr(l->wpis, k1_znak_dziesietny())) != NULL)
+        *przec = ','; /* what is typed keeps a comma in both languages (0.28.0): the display writes the sign */
     if (strchr(l->wpis, 'e') != NULL) /* too big to edit digit by digit: keep it as a result */
         l->wpis[0] = '\0', l->wynik = v;
 }
@@ -226,7 +230,7 @@ int k1_licz_klawisz(struct k1_liczydlo *l, int k)
 void k1_licz_wyswietlacz(const struct k1_liczydlo *l, char *buf, size_t n)
 {
     if (l->blad != NULL) {
-        snprintf(buf, n, "%s", l->blad);
+        snprintf(buf, n, "%s", k1_t(l->blad));
     } else if (l->wpis[0] != '\0') {
         /* as typed, grouped: "1 234,50" keeps the zero the user typed */
         char t[48];
@@ -237,10 +241,12 @@ void k1_licz_wyswietlacz(const struct k1_liczydlo *l, char *buf, size_t n)
             t[w++] = '-';
         for (i = start; i < calk && w + 2 < sizeof t; i++) {
             if (i > start && (calk - i) % 3 == 0)
-                t[w++] = ' ';
+                t[w++] = k1_znak_tysiecy();
             t[w++] = l->wpis[i];
         }
         snprintf(t + w, sizeof t - w, "%s", przec != NULL ? przec : "");
+        if (przec != NULL)
+            t[w] = k1_znak_dziesietny();
         if (strcmp(t, "-") == 0)
             snprintf(t, sizeof t, "-0");
         snprintf(buf, n, "%s", t);

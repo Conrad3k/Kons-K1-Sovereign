@@ -16,6 +16,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
@@ -65,7 +66,7 @@ const struct k1_dok_wpis *pen_wpis(uint32_t id)
 int pen_sciezka(const char **nazwy, int maks)
 {
     int n = 0;
-    nazwy[n++] = "Pendrive";
+    nazwy[n++] = T("Pendrive");
     for (int i = 0; i < poziom && n < maks; i++)
         nazwy[n++] = droga[i].nazwa;
     return n;
@@ -162,7 +163,7 @@ void pendrive_w_gore(void)
 
 static const char *plikow(int n)
 {
-    return k1_odmiana(n, "plik", "pliki", "plików");
+    return k1_odmiana(n, TS("plik"), TS("pliki"), TS("plików"));
 }
 
 /* The end of the footer's message: where more goes, *zostalo = the room left (at least 1). */
@@ -175,32 +176,32 @@ static char *dalej_komunikat(size_t *zostalo)
 
 static void import_koniec(void)
 {
-    const char *gdzie = imp.do_obrazow == imp.zapisane       ? " do folderu Obrazy"
-                        : imp.do_obrazow == 0                ? " do folderu Dokumenty"
-                                                             : " (zdjęcia do Obrazów, reszta do Dokumentów)";
+    const char *gdzie = imp.do_obrazow == imp.zapisane       ? T(" do folderu Obrazy")
+                        : imp.do_obrazow == 0                ? T(" do folderu Dokumenty")
+                                                             : T(" (zdjęcia do Obrazów, reszta do Dokumentów)");
     const struct k1_dok_wpis *f = wpis(imp.cel);
     int n = imp.zapisane;
-    snprintf(komunikat, sizeof komunikat, "Zaimportowano %d %s%s.", n, plikow(n), n > 0 && imp.cel == 0 ? gdzie : "");
+    snprintf(komunikat, sizeof komunikat, T("Zaimportowano %d %s%s."), n, plikow(n), n > 0 && imp.cel == 0 ? gdzie : "");
     if (n > 0 && imp.cel != 0) /* dropped on a folder */
-        snprintf(komunikat, sizeof komunikat, "Zaimportowano %d %s do „%s”.", n, plikow(n),
-                 imp.cel <= K1_FOLDERY_MAKS ? k1_folder_nazwa(imp.cel) : f != NULL ? f->nazwa : "");
+        snprintf(komunikat, sizeof komunikat, T("Zaimportowano %d %s do „%s”."), n, plikow(n),
+                 imp.cel <= K1_FOLDERY_MAKS ? k1_t(k1_folder_nazwa(imp.cel)) : f != NULL ? f->nazwa : "");
     if (n == 0 && imp.bledy == 0 && imp.duze == 0 && imp.pominiete > 0) /* D3: nothing new */
         komunikat[0] = '\0';
     size_t z;
     char *e = dalej_komunikat(&z);
     if (imp.pominiete > 0) {
-        snprintf(e, z, "%sPominięto %d, już zaimportowane.", komunikat[0] ? " " : "", imp.pominiete);
+        snprintf(e, z, T("%sPominięto %d, już zaimportowane."), komunikat[0] ? " " : "", imp.pominiete);
         e = dalej_komunikat(&z);
     }
     if (imp.duze > 0) {
-        snprintf(e, z, " Pominięto %d: większe niż 4 GB.", imp.duze);
+        snprintf(e, z, T(" Pominięto %d: większe niż 4 GB."), imp.duze);
         e = dalej_komunikat(&z);
     }
     if (imp.bledy > 0)
-        snprintf(e, z, " Nie udało się: %d.", imp.bledy);
+        snprintf(e, z, T(" Nie udało się: %d."), imp.bledy);
     if (imp.zapisane == 0 && imp.bledy == 0 && imp.pominiete == 0 && imp.duze > 0) /* only too big ones */
-        snprintf(komunikat, sizeof komunikat, "Nie zaimportowano: %s większ%s niż 4 GB.", imp.duze == 1 ? "plik jest" : "pliki są",
-                 imp.duze == 1 ? "y" : "e");
+        snprintf(komunikat, sizeof komunikat, "%s", imp.duze == 1 ? T("Nie zaimportowano: plik jest większy niż 4 GB.")
+                                                                  : T("Nie zaimportowano: pliki są większe niż 4 GB."));
     blad = komunikat;
     importuje = 0;
     k1_log(TAG, "import: koniec — zapisane %d (do Obrazów %d), za duże %d, błędy %d, pominięte %d", imp.zapisane, imp.do_obrazow,
@@ -213,7 +214,7 @@ static void import_dalej(void)
         import_koniec();
         return;
     }
-    snprintf(komunikat, sizeof komunikat, "Importowanie: %d z %d…", imp.i + 1, imp.n);
+    snprintf(komunikat, sizeof komunikat, T("Importowanie: %d z %d…"), imp.i + 1, imp.n);
     blad = komunikat;
     imp.kawalek = 0;
     do_czytnika(K1_KOM_PEN_CZYTAJ, imp.pliki[imp.i], 0);
@@ -279,7 +280,7 @@ static void plik_przyszedl(const struct k1_komunikat *k, int fd)
         m = k1_komunikat_nowy(K1_KOM_DOK_KAWALEK, 0, k->b, 0, 0, 0, 0);
     }
     if (imp.kawalkow > 1) { /* a large file: how far it is */
-        snprintf(komunikat, sizeof komunikat, "Importowanie: %d z %d… %u z %u MB", imp.i + 1, imp.n, imp.kawalek + 1,
+        snprintf(komunikat, sizeof komunikat, T("Importowanie: %d z %d… %u z %u MB"), imp.i + 1, imp.n, imp.kawalek + 1,
                  imp.kawalkow);
         blad = komunikat;
     }
@@ -309,13 +310,13 @@ static void nastepny_plik(int zapisany, uint32_t id)
 /* No room or no more entries: the rest of the import would fail too — stop, and say why (L16 of plan 0.8.2). */
 static void import_przerwany(int wynik)
 {
-    const char *dlaczego = wynik == K1_DOK_BLAD_PELNO ? "Za dużo plików i folderów (K1 mieści 16 384)"
-                           : miejsce_w_pamieci       ? "Brak miejsca w pamięci (K1 działa bez nośnika danych)"
-                                                     : "Brak miejsca na pliki";
+    const char *dlaczego = wynik == K1_DOK_BLAD_PELNO ? T("Za dużo plików i folderów (K1 mieści 16 384)")
+                           : miejsce_w_pamieci       ? T("Brak miejsca w pamięci (K1 działa bez nośnika danych)")
+                                                     : T("Brak miejsca na pliki");
     imp.bledy += imp.n - imp.i - 1;
     imp.i = imp.n;
     import_koniec();
-    snprintf(komunikat, sizeof komunikat, "%s. Zaimportowano %d z %d.", dlaczego, imp.zapisane, imp.n);
+    snprintf(komunikat, sizeof komunikat, T("%s. Zaimportowano %d z %d."), dlaczego, imp.zapisane, imp.n);
 }
 
 int pendrive_wynik_skarbca(const struct k1_komunikat *k)
@@ -417,7 +418,7 @@ static void czytnik_odbierz(void)
             break;
         if (w == K1_ODB_KONIEC) {
             k1_log(TAG, "pendrive: czytnik zakończył pracę");
-            wyjdz("Pendrive odłączony albo nie odpowiada.");
+            wyjdz(T("Pendrive odłączony albo nie odpowiada."));
             break;
         }
         if (w != K1_ODB_JEST)
@@ -460,7 +461,7 @@ static void nadzorca_pendrive(void)
             pen_jest = k.a;
             k1_log(TAG, "pendrive: %s", pen_jest ? "jest (miejsce Pendrive)" : "brak");
             if (!pen_jest)
-                wyjdz("Pendrive odłączony.");
+                wyjdz(T("Pendrive odłączony."));
         } else if (k.typ == K1_KOM_PENDRIVE_KANAL && fd >= 0 && czytnik < 0 && fcntl(fd, F_SETFL, O_NONBLOCK) == 0) {
             czytnik = fd;
             fd = -1;
@@ -491,14 +492,14 @@ const char *pendrive_stopka(void)
     switch (pen_stan) {
     case PEN_GOTOWY:
         if (pen_laduje) {
-            snprintf(stopka, sizeof stopka, "Czytanie folderu… %d elementów.", n_pen);
+            snprintf(stopka, sizeof stopka, T("Czytanie folderu… %d elementów."), n_pen);
             return stopka;
         }
-        return pen_wiecej ? "Pokazano pierwsze 16 384 elementy tego folderu." : NULL;
-    case PEN_CZEKA: return "Czytanie pendrive'a…";
-    case K1_PEN_BLAD_FORMAT: return "K1 jeszcze nie czyta tego pendrive'a (np. exFAT, NTFS).";
-    case K1_PEN_BLAD_USZKODZONY: return "Pendrive jest uszkodzony. Sprawdź go na innym komputerze.";
+        return pen_wiecej ? T("Pokazano pierwsze 16 384 elementy tego folderu.") : NULL;
+    case PEN_CZEKA: return T("Czytanie pendrive'a…");
+    case K1_PEN_BLAD_FORMAT: return T("K1 jeszcze nie czyta tego pendrive'a (np. exFAT, NTFS).");
+    case K1_PEN_BLAD_USZKODZONY: return T("Pendrive jest uszkodzony. Sprawdź go na innym komputerze.");
     case PEN_ZAMKNIETY: return NULL;
-    default: return "Pendrive nie odpowiada. Wyjmij go i włóż ponownie.";
+    default: return T("Pendrive nie odpowiada. Wyjmij go i włóż ponownie.");
     }
 }

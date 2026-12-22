@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "k1_dokument.h"
+#include "k1_jezyk.h"
 #include "k1_komunikat.h"
 #include "k1_liczba.h"
 #include "k1_przeciaganie.h"
@@ -13,9 +14,10 @@
 #define ZN_KOPIUJ 0x2f6b4fu
 #define ZN_NIE 0x7a2e1cu
 
-#define STALE "Nie możesz: foldery Pulpit, Dokumenty, Obrazy, Muzyka, Wideo i Pobrane są stałe."
-#define TYLKO_ODCZYT "Nie możesz: pendrive jest w K1 tylko do odczytu."
-#define Z_KOSZA "Z Kosza możesz tylko przywrócić"
+#define STALE TS("Nie możesz: foldery Pulpit, Dokumenty, Obrazy, Muzyka, Wideo i Pobrane są stałe.")
+#define TYLKO_ODCZYT TS("Nie możesz: pendrive jest w K1 tylko do odczytu.")
+#define Z_KOSZA TS("Z Kosza możesz tylko przywrócić")
+#define Z_KOSZA_JAK TS("Z Kosza możesz tylko przywrócić: upuść na folder albo kliknij „Przywróć”.")
 
 /* THE TABLE: (source, target) → action; a refusal has its sign and its whole text (and maybe a small text under it).
  * A pair not listed: nothing happens. An allowed action: `znak` „<the target's name>”`opis`, e.g. "Kopiuj do „Obrazy” (import)". */
@@ -23,29 +25,29 @@ static const struct regula {
     int zrodlo, cel, dzialanie;
     const char *znak, *tekst, *opis;
 } reguly[] = {
-    { K1_PZ_FOLDER, K1_PC_FOLDER, K1_PD_PRZENIES, "Przenieś do", NULL, NULL },
-    { K1_PZ_FOLDER, K1_PC_KOSZ, K1_PD_KOSZ, "Do Kosza", NULL, NULL },
-    { K1_PZ_FOLDER, K1_PC_PENDRIVE, K1_PD_ODMOWA, "Pendrive jest tylko do odczytu", TYLKO_ODCZYT, NULL },
-    { K1_PZ_PULPIT, K1_PC_FOLDER, K1_PD_PRZENIES, "Przenieś do", NULL, NULL },
-    { K1_PZ_PULPIT, K1_PC_KOSZ, K1_PD_KOSZ, "Do Kosza", NULL, NULL },
-    { K1_PZ_PULPIT, K1_PC_PENDRIVE, K1_PD_ODMOWA, "Pendrive jest tylko do odczytu", TYLKO_ODCZYT, NULL },
-    { K1_PZ_KOSZ, K1_PC_FOLDER, K1_PD_PRZYWROC, "Przywróć do", NULL, NULL },
+    { K1_PZ_FOLDER, K1_PC_FOLDER, K1_PD_PRZENIES, TS("Przenieś do"), NULL, NULL },
+    { K1_PZ_FOLDER, K1_PC_KOSZ, K1_PD_KOSZ, TS("Do Kosza"), NULL, NULL },
+    { K1_PZ_FOLDER, K1_PC_PENDRIVE, K1_PD_ODMOWA, TS("Pendrive jest tylko do odczytu"), TYLKO_ODCZYT, NULL },
+    { K1_PZ_PULPIT, K1_PC_FOLDER, K1_PD_PRZENIES, TS("Przenieś do"), NULL, NULL },
+    { K1_PZ_PULPIT, K1_PC_KOSZ, K1_PD_KOSZ, TS("Do Kosza"), NULL, NULL },
+    { K1_PZ_PULPIT, K1_PC_PENDRIVE, K1_PD_ODMOWA, TS("Pendrive jest tylko do odczytu"), TYLKO_ODCZYT, NULL },
+    { K1_PZ_KOSZ, K1_PC_FOLDER, K1_PD_PRZYWROC, TS("Przywróć do"), NULL, NULL },
     { K1_PZ_KOSZ, K1_PC_KOSZ, K1_PD_NIC, NULL, NULL, NULL },
-    { K1_PZ_KOSZ, K1_PC_PENDRIVE, K1_PD_ODMOWA, Z_KOSZA, Z_KOSZA ": upuść na folder albo kliknij „Przywróć”.", NULL },
-    { K1_PZ_PENDRIVE, K1_PC_FOLDER, K1_PD_IMPORT, "Kopiuj do", NULL, " (import)" },
-    { K1_PZ_PENDRIVE, K1_PC_KOSZ, K1_PD_ODMOWA, "Z pendrive'a tylko import",
-      "Z pendrive'a możesz tylko skopiować pliki do K1 (import).", "Upuść je na folder K1 albo kliknij „Importuj”." },
-    { K1_PZ_PENDRIVE, K1_PC_PENDRIVE, K1_PD_ODMOWA, "Pendrive jest tylko do odczytu", TYLKO_ODCZYT, NULL },
-    { K1_PZ_STALY, K1_PC_FOLDER, K1_PD_ODMOWA, "Ten folder jest stały", STALE, NULL },
-    { K1_PZ_STALY, K1_PC_KOSZ, K1_PD_ODMOWA, "Ten folder jest stały", STALE, NULL },
-    { K1_PZ_STALY, K1_PC_PENDRIVE, K1_PD_ODMOWA, "Ten folder jest stały", STALE, NULL },
+    { K1_PZ_KOSZ, K1_PC_PENDRIVE, K1_PD_ODMOWA, Z_KOSZA, Z_KOSZA_JAK, NULL },
+    { K1_PZ_PENDRIVE, K1_PC_FOLDER, K1_PD_IMPORT, TS("Kopiuj do"), NULL, TS(" (import)") },
+    { K1_PZ_PENDRIVE, K1_PC_KOSZ, K1_PD_ODMOWA, TS("Z pendrive'a tylko import"),
+      TS("Z pendrive'a możesz tylko skopiować pliki do K1 (import)."), TS("Upuść je na folder K1 albo kliknij „Importuj”.") },
+    { K1_PZ_PENDRIVE, K1_PC_PENDRIVE, K1_PD_ODMOWA, TS("Pendrive jest tylko do odczytu"), TYLKO_ODCZYT, NULL },
+    { K1_PZ_STALY, K1_PC_FOLDER, K1_PD_ODMOWA, TS("Ten folder jest stały"), STALE, NULL },
+    { K1_PZ_STALY, K1_PC_KOSZ, K1_PD_ODMOWA, TS("Ten folder jest stały"), STALE, NULL },
+    { K1_PZ_STALY, K1_PC_PENDRIVE, K1_PD_ODMOWA, TS("Ten folder jest stały"), STALE, NULL },
     /* 0.11.0 step 4 (ADR 0052): onto a browser session's window — the session gets a copy, the files stay in Pliki */
-    { K1_PZ_FOLDER, K1_PC_STREFA, K1_PD_DO_STREFY, "Kopia do sesji", NULL, NULL },
-    { K1_PZ_PULPIT, K1_PC_STREFA, K1_PD_DO_STREFY, "Kopia do sesji", NULL, NULL },
-    { K1_PZ_KOSZ, K1_PC_STREFA, K1_PD_ODMOWA, Z_KOSZA, Z_KOSZA ": upuść na folder albo kliknij „Przywróć”.", NULL },
-    { K1_PZ_PENDRIVE, K1_PC_STREFA, K1_PD_ODMOWA, "Najpierw zaimportuj do K1",
-      "Pliki z pendrive'a najpierw zaimportuj do K1, potem przeciągnij je z folderu K1.", NULL },
-    { K1_PZ_STALY, K1_PC_STREFA, K1_PD_ODMOWA, "Ten folder jest stały", STALE, NULL },
+    { K1_PZ_FOLDER, K1_PC_STREFA, K1_PD_DO_STREFY, TS("Kopia do sesji"), NULL, NULL },
+    { K1_PZ_PULPIT, K1_PC_STREFA, K1_PD_DO_STREFY, TS("Kopia do sesji"), NULL, NULL },
+    { K1_PZ_KOSZ, K1_PC_STREFA, K1_PD_ODMOWA, Z_KOSZA, Z_KOSZA_JAK, NULL },
+    { K1_PZ_PENDRIVE, K1_PC_STREFA, K1_PD_ODMOWA, TS("Najpierw zaimportuj do K1"),
+      TS("Pliki z pendrive'a najpierw zaimportuj do K1, potem przeciągnij je z folderu K1."), NULL },
+    { K1_PZ_STALY, K1_PC_STREFA, K1_PD_ODMOWA, TS("Ten folder jest stały"), STALE, NULL },
 };
 
 static void odmowa(struct k1_prz_ocena *o, const char *znak, const char *tekst, const char *opis)
@@ -65,15 +67,15 @@ static void pytanie_kosz(const struct k1_prz_co *c, struct k1_prz_ocena *o)
     if (!o->pytaj)
         return;
     if (c->ile > 1) {
-        snprintf(o->tekst, sizeof o->tekst, "Przenieść %d %s do Kosza?", c->ile, k1_odmiana(c->ile, "element", "elementy", "elementów"));
-        snprintf(o->opis, sizeof o->opis, "Kosz usuwa je po %d dniach. Do tego czasu możesz je przywrócić.", K1_KOSZ_DNI);
+        snprintf(o->tekst, sizeof o->tekst, T("Przenieść %d %s do Kosza?"), c->ile, k1_odmiana(c->ile, TS("element"), TS("elementy"), TS("elementów")));
+        snprintf(o->opis, sizeof o->opis, T("Kosz usuwa je po %d dniach. Do tego czasu możesz je przywrócić."), K1_KOSZ_DNI);
         return;
     }
-    snprintf(o->tekst, sizeof o->tekst, "Przenieść folder „%s” do Kosza?", c->nazwa != NULL ? c->nazwa : "");
+    snprintf(o->tekst, sizeof o->tekst, T("Przenieść folder „%s” do Kosza?"), c->nazwa != NULL ? c->nazwa : "");
     if (c->w_srodku > 0)
-        snprintf(o->opis, sizeof o->opis, "W środku: %d %s.", c->w_srodku, k1_odmiana(c->w_srodku, "element", "elementy", "elementów"));
+        snprintf(o->opis, sizeof o->opis, T("W środku: %d %s."), c->w_srodku, k1_odmiana(c->w_srodku, TS("element"), TS("elementy"), TS("elementów")));
     else
-        snprintf(o->opis, sizeof o->opis, "Razem z tym, co jest w środku. Kosz usuwa je po %d dniach.", K1_KOSZ_DNI);
+        snprintf(o->opis, sizeof o->opis, T("Razem z tym, co jest w środku. Kosz usuwa je po %d dniach."), K1_KOSZ_DNI);
 }
 
 /* What every allowed action still has to pass: not into itself, not too deep, room for an import or a copy, only files
@@ -83,19 +85,19 @@ static void ograniczenia(const struct k1_prz_co *c, struct k1_prz_ocena *o)
     char t[sizeof o->tekst];
     int64_t mb = (int64_t)((c->bajty + (1u << 20) - 1) >> 20);
     if ((o->dzialanie == K1_PD_KOPIUJ || o->dzialanie == K1_PD_DO_STREFY) && c->folderow > 0) {
-        odmowa(o, "Tylko pliki, bez folderów", o->dzialanie == K1_PD_KOPIUJ
-                   ? "Nie możesz: kopiować możesz tylko pliki, bez folderów." : "Nie możesz: do przeglądarki tylko pliki, bez folderów.", NULL);
+        odmowa(o, T("Tylko pliki, bez folderów"), o->dzialanie == K1_PD_KOPIUJ
+                   ? T("Nie możesz: kopiować możesz tylko pliki, bez folderów.") : T("Nie możesz: do przeglądarki tylko pliki, bez folderów."), NULL);
     } else if (o->dzialanie == K1_PD_DO_STREFY && c->ile > K1_PRZ_DO_STREFY_MAKS) {
-        snprintf(t, sizeof t, "Nie możesz: najwyżej %d plików naraz.", K1_PRZ_DO_STREFY_MAKS);
-        odmowa(o, "Za dużo plików naraz", t, NULL);
+        snprintf(t, sizeof t, T("Nie możesz: najwyżej %d plików naraz."), K1_PRZ_DO_STREFY_MAKS);
+        odmowa(o, T("Za dużo plików naraz"), t, NULL);
     } else if (c->w_siebie && (o->dzialanie == K1_PD_PRZENIES || o->dzialanie == K1_PD_PRZYWROC)) {
-        odmowa(o, "Folder nie może trafić do samego siebie", "Nie możesz: folder nie może trafić do samego siebie.", NULL);
+        odmowa(o, T("Folder nie może trafić do samego siebie"), T("Nie możesz: folder nie może trafić do samego siebie."), NULL);
     } else if (c->za_gleboko && o->dzialanie != K1_PD_KOSZ) {
-        snprintf(t, sizeof t, "Nie możesz: najwyżej %d folderów w folderach.", K1_DOK_GLEBOKOSC);
-        odmowa(o, "Za dużo folderów w folderach", t, NULL);
+        snprintf(t, sizeof t, T("Nie możesz: najwyżej %d folderów w folderach."), K1_DOK_GLEBOKOSC);
+        odmowa(o, T("Za dużo folderów w folderach"), t, NULL);
     } else if ((o->dzialanie == K1_PD_IMPORT || o->dzialanie == K1_PD_KOPIUJ) && c->wolne_mb >= 0 && mb > c->wolne_mb) {
-        snprintf(t, sizeof t, "Nie możesz: brak miejsca na pliki (zostało %lld MB).", (long long)c->wolne_mb);
-        odmowa(o, "Brak miejsca na pliki", t, NULL);
+        snprintf(t, sizeof t, T("Nie możesz: brak miejsca na pliki (zostało %lld MB)."), (long long)c->wolne_mb);
+        odmowa(o, T("Brak miejsca na pliki"), t, NULL);
     }
 }
 
@@ -109,7 +111,7 @@ void k1_prz_ocen(const struct k1_prz_co *c, struct k1_prz_ocena *o)
     if (r == NULL || r->dzialanie == K1_PD_NIC || c->ile < 1)
         return;
     if (r->dzialanie == K1_PD_ODMOWA) {
-        odmowa(o, r->znak, r->tekst, r->opis);
+        odmowa(o, k1_t(r->znak), k1_t(r->tekst), k1_t(r->opis));
         return;
     }
     o->dzialanie = r->dzialanie;
@@ -122,10 +124,10 @@ void k1_prz_ocen(const struct k1_prz_co *c, struct k1_prz_ocena *o)
     o->znak = o->dzialanie == K1_PD_IMPORT || o->dzialanie == K1_PD_KOPIUJ || o->dzialanie == K1_PD_DO_STREFY ? K1_ZN_KOPIUJ
                                                                                                          : K1_ZN_PRZENIES;
     if (c->cel_nazwa != NULL)
-        snprintf(o->znak_tekst, sizeof o->znak_tekst, "%s „%s”%s", o->dzialanie == K1_PD_KOPIUJ ? "Kopiuj do" : r->znak,
-                 c->cel_nazwa, r->opis != NULL ? r->opis : "");
+        snprintf(o->znak_tekst, sizeof o->znak_tekst, "%s „%s”%s", o->dzialanie == K1_PD_KOPIUJ ? T("Kopiuj do") : k1_t(r->znak),
+                 c->cel_nazwa, r->opis != NULL ? k1_t(r->opis) : "");
     else
-        snprintf(o->znak_tekst, sizeof o->znak_tekst, "%s", r->znak);
+        snprintf(o->znak_tekst, sizeof o->znak_tekst, "%s", k1_t(r->znak));
     if (o->dzialanie == K1_PD_KOSZ)
         pytanie_kosz(c, o);
     ograniczenia(c, o);
@@ -136,14 +138,14 @@ void k1_prz_ocen(const struct k1_prz_co *c, struct k1_prz_ocena *o)
 const char *k1_prz_powod(int wynik)
 {
     switch (wynik) {
-    case K1_DOK_BLAD_MIEJSCE: return "Nie możesz: najwyżej 8 folderów w folderach (albo folderu już nie ma).";
-    case K1_DOK_BLAD_ZAJETA: return "Nie możesz: taka nazwa już jest w tym folderze.";
-    case K1_DOK_BLAD_PELNO: return "Nie możesz: za dużo plików i folderów (K1 mieści 16 384).";
+    case K1_DOK_BLAD_MIEJSCE: return T("Nie możesz: najwyżej 8 folderów w folderach (albo folderu już nie ma).");
+    case K1_DOK_BLAD_ZAJETA: return T("Nie możesz: taka nazwa już jest w tym folderze.");
+    case K1_DOK_BLAD_PELNO: return T("Nie możesz: za dużo plików i folderów (K1 mieści 16 384).");
     case K1_DOK_BLAD_BRAK_MIEJSCA:
-    case K1_SKARB_PELNY: return "Nie możesz: brak miejsca na pliki.";
-    case K1_DOK_BLAD_BRAK: return "Nie możesz: tego pliku już tu nie ma.";
-    case K1_SKARB_ZLE_HASLO: return "Nie możesz: dane są zablokowane hasłem.";
-    default: return "Nie udało się.";
+    case K1_SKARB_PELNY: return T("Nie możesz: brak miejsca na pliki.");
+    case K1_DOK_BLAD_BRAK: return T("Nie możesz: tego pliku już tu nie ma.");
+    case K1_SKARB_ZLE_HASLO: return T("Nie możesz: dane są zablokowane hasłem.");
+    default: return T("Nie udało się.");
     }
 }
 

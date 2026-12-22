@@ -138,6 +138,7 @@ void rysuj_tlo(int wariant)
 
 /* The applications that may set a photo as the wallpaper (the user's gesture there: "Ustaw jako tapetę"); a new one:
  * one line. The name is for the log. */
+/* k1: napis do logu */
 static const struct {
     int apl;
     const char *od;
@@ -154,8 +155,10 @@ const char *zdjecie_przyjmij(int kl, const struct k1_komunikat *m, int fd)
     const char *powod = NULL;
     while (i < sizeof nadawcy / sizeof nadawcy[0] && (s.kl[kl].rola != K1_ROLA_APLIKACJA || s.kl[kl].apl != nadawcy[i].apl))
         i++;
+    /* k1: napis do logu */
     if (i == sizeof nadawcy / sizeof nadawcy[0])
         powod = "tapeta ze zdjęcia tylko od Plików i Podglądu";
+    /* k1: napis do logu */
     else if (fd < 0 || (px = malloc(n * 4)) == NULL || k1_memfd_czytaj(fd, px, n * 4) != 0)
         powod = "zdjęcie: deskryptor nie jest zapieczętowanym memfd o podanym rozmiarze";
     if (fd >= 0)

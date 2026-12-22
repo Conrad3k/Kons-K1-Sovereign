@@ -288,7 +288,7 @@ int posrednik_dziala(int nr)
     return u != NULL && u->pid > 0;
 }
 
-int posrednik_karta_umie(void)
+int posrednik_karta_stan(void)
 {
-    return karta.stan == K1_POSR_KARTA_UMIE;
+    return karta.stan;
 }

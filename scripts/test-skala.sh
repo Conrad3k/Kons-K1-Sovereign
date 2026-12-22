@@ -217,7 +217,7 @@ def strefa_w_skali():
                    o and czekaj(r"K1-STREFA: pierwszy obraz gościa", czas=300), o and o.group(0)):
         return
     sprawdz(f"gość dostaje skalę K1 przy starcie (krok 7: k1.skala): {S} %",
-            czekaj(rf"K1-GOSC: start \(tryb \d+, skala {S} %\)", czas=30))
+            czekaj(rf"K1-GOSC: start \(tryb \d+, skala {S} %, ", czas=30))
     nr, w_, h_, x, y = (int(o.group(i)) for i in range(1, 6))
     oczek = (min(W - na_ekran(160), na_ekran(1024)), min(H - na_ekran(32 + 40 + 120), na_ekran(720)))
     sprawdz(f"pierwsze okno strefy w {S} %: marginesy i największy rozmiar VMM w skali {oczek}", (w_, h_) == oczek,

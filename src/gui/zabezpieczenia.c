@@ -12,6 +12,7 @@
 #include <linux/input-event-codes.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_rysuj.h"
 
@@ -30,8 +31,8 @@
 struct k1_powierzchnia zab;
 enum { Z_MENU, Z_HASLO };
 enum { M_ZABLOKUJ, M_HASLO, M_RESTART, M_WYLACZ, M_LICZBA };
-static const char *const WIERSZE[M_LICZBA] = { "Zablokuj", "Hasło", "Uruchom ponownie", "Wyłącz" };
-static const char *const OPISY[M_LICZBA] = { "", "ustaw, zmień, wyłącz", "", "" };
+static const char *const WIERSZE[M_LICZBA] = { TS("Zablokuj"), TS("Hasło"), TS("Uruchom ponownie"), TS("Wyłącz") };
+static const char *const OPISY[M_LICZBA] = { "", TS("ustaw, zmień, wyłącz"), "", "" };
 enum { B_WROC, B_WYLACZ_HASLO, B_ZAPISZ, B_LICZBA };
 static int otwarty, tryb, wybrany = M_HASLO, hover = -1, ostatnie_pola = -1;
 static char wiadomosc[120]; /* under the menu: what the form did */
@@ -116,7 +117,7 @@ static int wiersze(struct k1_przycisk *p, int *nr)
     int n = 0;
     for (int i = 0; i < M_LICZBA; i++)
         if (dostepny(i)) {
-            p[n] = (struct k1_przycisk){ LEWO, WIERSZ_Y + n * WIERSZ_KROK, TRESC, WIERSZ_H, WIERSZE[i], K1_PRZ_CICHY };
+            p[n] = (struct k1_przycisk){ LEWO, WIERSZ_Y + n * WIERSZ_KROK, TRESC, WIERSZ_H, k1_t(WIERSZE[i]), K1_PRZ_CICHY };
             nr[n++] = i;
         }
     return n;
@@ -129,12 +130,12 @@ static int przyciski(struct k1_przycisk *p, int *nr)
     int ile = haslo_pola(nazwy), n = 0;
     int32_t y = POLE_Y + ile * POLE_KROK + 4, x = LEWO;
     if (ile == 0) {
-        p[0] = (struct k1_przycisk){ LEWO, POLE_Y, 112, PRZ_H, "Wróć", K1_PRZ_CICHY };
+        p[0] = (struct k1_przycisk){ LEWO, POLE_Y, 112, PRZ_H, T("Wróć"), K1_PRZ_CICHY };
         nr[0] = B_WROC;
         return 1;
     }
     for (int i = 0; i < B_LICZBA; i++) {
-        const char *e = i == B_WROC ? "Wróć" : i == B_ZAPISZ ? "Zapisz" : "Wyłącz hasło";
+        const char *e = i == B_WROC ? T("Wróć") : i == B_ZAPISZ ? T("Zapisz") : T("Wyłącz hasło");
         if ((i == B_WYLACZ_HASLO && hasla.formularz == HF_USTAW) || (i == B_ZAPISZ && hasla.formularz == HF_WYLACZ))
             continue;
         p[n] = (struct k1_przycisk){ x, y, k1_tekst_szer(K1_CZ_TEKST_MOCNA, e) + 40, PRZ_H, e,
@@ -159,6 +160,7 @@ static void loguj(void)
         return;
     ostatnie_pola = ile;
     n = tryb == Z_MENU ? wiersze(p, nr) : przyciski(p, nr);
+    /* k1: napis do logu */
     if (tryb == Z_HASLO && ile > 0)
         d += (size_t)snprintf(t, sizeof t, "pola %d od %d,%d co %d; ", ile, zab_x() + LEWO + 40, zab_y() + POLE_Y + POLE_H / 2,
                               POLE_KROK);
@@ -183,7 +185,7 @@ static void rysuj_wiersze(struct k1_obraz *o, const struct k1_motyw *m)
         k1_obrys(o, (float)p[i].x, (float)p[i].y, (float)p[i].w, (float)p[i].h, 10, nr[i] == wybrany ? 2.0f : 1.0f,
                  nr[i] == wybrany ? k1_kolor(K1_TERAKOTA, 255) : k1_kolor(K1_KREM, 40));
         k1_tekst(o, K1_CZ_TEKST, p[i].x + 20, p[i].y + 32, p[i].etykieta, k1_kolor(K1_KREM, 255), 0);
-        k1_tekst(o, K1_CZ_MALA, p[i].x + p[i].w - 20 - k1_tekst_szer(K1_CZ_MALA, OPISY[nr[i]]), p[i].y + 31, OPISY[nr[i]],
+        k1_tekst(o, K1_CZ_MALA, p[i].x + p[i].w - 20 - k1_tekst_szer(K1_CZ_MALA, k1_t(OPISY[nr[i]])), p[i].y + 31, k1_t(OPISY[nr[i]]),
                  k1_kolor(K1_KREM, 150), 0);
         k1_el(K1_EL_PRZYCISK, p[i].etykieta, p[i].x, p[i].y, p[i].w, p[i].h, nr[i] == wybrany ? K1_EL_WYBRANY : 0);
     }
@@ -209,9 +211,9 @@ static void rysuj_formularz(struct k1_obraz *o, const struct k1_motyw *m)
         k1_el(K1_EL_POLE, nazwy[i], LEWO, y, TRESC, POLE_H, i == hasla.pole ? K1_EL_WYBRANY : 0);
     }
     if (ile == 0 && !(hasla.znane && hasla.tryb != K1_SKARB_TRWALY) && hasla.komunikat[0] == '\0')
-        srodek(o, K1_CZ_MALA, POLE_Y - 16, "Sprawdzam magazyn danych…", k1_kolor(K1_KREM, 170));
+        srodek(o, K1_CZ_MALA, POLE_Y - 16, T("Sprawdzam magazyn danych…"), k1_kolor(K1_KREM, 170));
     else if (ile == 0 && hasla.znane && hasla.tryb != K1_SKARB_TRWALY)
-        srodek(o, K1_CZ_MALA, POLE_Y - 16, "Dane są tylko w pamięci: hasło wymaga K1 na dysku albo pendrivie.",
+        srodek(o, K1_CZ_MALA, POLE_Y - 16, T("Dane są tylko w pamięci: hasło wymaga K1 na dysku albo pendrivie."),
                k1_kolor(K1_KREM, 200));
     for (i = 0; i < n; i++)
         k1_przycisk(o, m, &p[i], K1_CZ_TEKST_MOCNA, hover == i, !hasla.czeka);
@@ -230,18 +232,18 @@ void rysuj_zab(void)
     k1_el_od_nowa(&zab, "Ekran zabezpieczeń");
     k1_wyczysc(o, 0);
     k1_rysuj_znak(o, ZAB_SZER / 2, 40, 40);
-    srodek(o, K1_CZ_TYTUL, 112, tryb == Z_MENU ? "Ekran zabezpieczeń" : "Hasło", k1_kolor(K1_KREM, 255));
-    srodek(o, K1_CZ_MALA, 146, tryb == Z_MENU ? "Ten ekran rysuje tylko K1. Ctrl+Alt+Del zawsze tu prowadzi."
-                                              : "Hasło szyfruje Twoje pliki i chroni je przed złodziejem.",
+    srodek(o, K1_CZ_TYTUL, 112, tryb == Z_MENU ? T("Ekran zabezpieczeń") : T("Hasło"), k1_kolor(K1_KREM, 255));
+    srodek(o, K1_CZ_MALA, 146, tryb == Z_MENU ? T("Ten ekran rysuje tylko K1. Ctrl+Alt+Del zawsze tu prowadzi.")
+                                              : T("Hasło szyfruje Twoje pliki i chroni je przed złodziejem."),
            k1_kolor(K1_KREM, 200));
-    srodek(o, K1_CZ_MALA, 166, tryb == Z_MENU ? "Hasło K1 wpisuj tylko tutaj albo przy włączaniu."
-                                              : "Zapomniane hasło to nowe konto: plików nie da się odzyskać.",
+    srodek(o, K1_CZ_MALA, 166, tryb == Z_MENU ? T("Hasło K1 wpisuj tylko tutaj albo przy włączaniu.")
+                                              : T("Zapomniane hasło to nowe konto: plików nie da się odzyskać."),
            k1_kolor(K1_KREM, 200));
     if (tryb == Z_MENU)
         rysuj_wiersze(o, m);
     else
         rysuj_formularz(o, m);
-    srodek(o, K1_CZ_MALA, ZAB_WYS - 16, tryb == Z_MENU ? "Esc: wróć do pulpitu" : "Esc: wróć", k1_kolor(K1_KREM, 150));
+    srodek(o, K1_CZ_MALA, ZAB_WYS - 16, tryb == Z_MENU ? T("Esc: wróć do pulpitu") : T("Esc: wróć"), k1_kolor(K1_KREM, 150));
     k1_pow_zatwierdz(&k, &zab);
     if (tryb == Z_HASLO)
         loguj();
@@ -249,6 +251,7 @@ void rysuj_zab(void)
 
 static void wykonaj(int i)
 {
+    /* k1: napis do logu */
     static const char *const log[M_LICZBA] = { "zablokowanie", "hasło", "ponowne uruchamianie komputera",
                                                "wyłączanie komputera" };
     if (i < 0 || i >= M_LICZBA || !dostepny(i))

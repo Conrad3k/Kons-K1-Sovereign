@@ -6,6 +6,7 @@
  * described for the tests by their place ("utwór 3", "album 1") — never by a name from a file. Part of Muzyka (muzyka.h). */
 #include <stdio.h>
 
+#include "k1_jezyk.h"
 #include "k1_liczba.h"
 #include "k1_opis_klient.h"
 #include "k1_wycinek.h"
@@ -70,6 +71,7 @@ static void album(struct rys *r, int k, int32_t y)
     else
         snprintf(t, sizeof t, "%s", muz_wykonawca(u));
     k1_tekst(r->o, K1_CZ_MALA, LEWY, y + 47, t, k1_kolor(m->tekst2, 255), PRAWY - LEWY);
+    /* k1: opis ekranu */
     snprintf(nazwa, sizeof nazwa, "album %d", k + 1);
     if (y >= 0 && y + ALBUM_H <= LISTA_H) /* only what is seen whole */
         k1_el(K1_EL_WIERSZ, nazwa, LEWY - 12, LISTA_Y + y + 8, PRAWY - LEWY + 24, ALBUM_H - 10, 0);
@@ -103,6 +105,7 @@ static void utwor_wiersz(struct rys *r, int k, int32_t y)
     else
         k1_muz_czas(u->o.ms, czas, sizeof czas);
     k1_tekst(r->o, K1_CZ_MALA, PRAWY - k1_tekst_szer(K1_CZ_MALA, czas), y + 23, czas, k1_kolor(m->tekst2, 255), 0);
+    /* k1: opis ekranu */
     snprintf(nazwa, sizeof nazwa, "utwór %d", k + 1);
     if (y >= 0 && y + WIERSZ_H <= LISTA_H)
         k1_el(K1_EL_WIERSZ, nazwa, LEWY - 12, LISTA_Y + y + 2, PRAWY - LEWY + 24, WIERSZ_H - 4, gra ? K1_EL_WYBRANY : 0);
@@ -121,15 +124,15 @@ static void rysuj_wiersz(int k, int czy_album, int32_t y, void *d)
 
 static void pusta(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    static const char *const linie[] = { "Skopiuj pliki MP3, FLAC, WAV albo Ogg Vorbis do folderu Muzyka w Plikach",
-                                         "albo otwórz utwór przyciskiem „Otwórz…” (Ctrl+O)." };
-    const char *tytul = apl.kanaly[KANAL_SKARBIEC].fd >= 0 ? "Tu będzie Twoja muzyka" : "Muzyka nie ma dostępu do plików";
+    static const char *const linie[] = { TS("Skopiuj pliki MP3, FLAC, WAV albo Ogg Vorbis do folderu Muzyka w Plikach"),
+                                         TS("albo otwórz utwór przyciskiem „Otwórz…” (Ctrl+O).") };
+    const char *tytul = apl.kanaly[KANAL_SKARBIEC].fd >= 0 ? T("Tu będzie Twoja muzyka") : T("Muzyka nie ma dostępu do plików");
     int32_t sx = SZER / 2, sy = LISTA_Y + LISTA_H / 2 - 40;
     k1_ikona(o, K1_IK_MUZYKA, (float)sx - 24, (float)sy - 56, 48, k1_kolor(m->tekst3, 255));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, sx - k1_tekst_szer(K1_CZ_TEKST_MOCNA, tytul) / 2, sy + 20, tytul,
              k1_kolor(m->tekst, 255), 0);
     for (int i = 0; i < 2; i++)
-        k1_tekst(o, K1_CZ_MALA, sx - k1_tekst_szer(K1_CZ_MALA, linie[i]) / 2, sy + 48 + 20 * i, linie[i],
+        k1_tekst(o, K1_CZ_MALA, sx - k1_tekst_szer(K1_CZ_MALA, k1_t(linie[i])) / 2, sy + 48 + 20 * i, k1_t(linie[i]),
                  k1_kolor(m->tekst2, 255), 0);
 }
 
@@ -143,34 +146,34 @@ static void podsumowanie(char *t, size_t n)
         ms += utwory[kolejnosc[k]].o.ms;
     }
     if (ms >= 3600000)
-        snprintf(t, n, "%d %s  ·  %d %s  ·  %d h %d min", n_utworow, k1_odmiana(n_utworow, "utwór", "utwory", "utworów"),
-                 albumy, k1_odmiana(albumy, "album", "albumy", "albumów"), (int)(ms / 3600000), (int)(ms / 60000 % 60));
+        snprintf(t, n, "%d %s  ·  %d %s  ·  %d h %d min", n_utworow, k1_odmiana(n_utworow, TS("utwór"), TS("utwory"), TS("utworów")),
+                 albumy, k1_odmiana(albumy, TS("album"), TS("albumy"), TS("albumów")), (int)(ms / 3600000), (int)(ms / 60000 % 60));
     else if (ms >= 60000)
-        snprintf(t, n, "%d %s  ·  %d %s  ·  %d min", n_utworow, k1_odmiana(n_utworow, "utwór", "utwory", "utworów"),
-                 albumy, k1_odmiana(albumy, "album", "albumy", "albumów"), (int)((ms + 30000) / 60000));
+        snprintf(t, n, "%d %s  ·  %d %s  ·  %d min", n_utworow, k1_odmiana(n_utworow, TS("utwór"), TS("utwory"), TS("utworów")),
+                 albumy, k1_odmiana(albumy, TS("album"), TS("albumy"), TS("albumów")), (int)((ms + 30000) / 60000));
     else /* less than a minute of music: its seconds, not "0 min" */
-        snprintf(t, n, "%d %s  ·  %d %s  ·  %d s", n_utworow, k1_odmiana(n_utworow, "utwór", "utwory", "utworów"),
-                 albumy, k1_odmiana(albumy, "album", "albumy", "albumów"), (int)((ms + 500) / 1000));
+        snprintf(t, n, "%d %s  ·  %d %s  ·  %d s", n_utworow, k1_odmiana(n_utworow, TS("utwór"), TS("utwory"), TS("utworów")),
+                 albumy, k1_odmiana(albumy, TS("album"), TS("albumy"), TS("albumów")), (int)((ms + 500) / 1000));
 }
 
 static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    static const char *const kolumny[] = { "#", "Tytuł", "Wykonawca", "Jakość" };
+    static const char *const kolumny[] = { "#", TS("Tytuł"), TS("Wykonawca"), TS("Jakość") };
     static const int32_t x[] = { KOL_NR, KOL_TYTUL, KOL_WYKONAWCA, KOL_JAKOSC };
     char t[96];
-    int32_t w = k1_tekst(o, K1_CZ_TYTUL, LEWY, NAGLOWEK_Y + 42, "Biblioteka", k1_kolor(m->tekst, 255), 0);
+    int32_t w = k1_tekst(o, K1_CZ_TYTUL, LEWY, NAGLOWEK_Y + 42, T("Biblioteka"), k1_kolor(m->tekst, 255), 0);
     if (n_utworow > 0) {
         podsumowanie(t, sizeof t);
         k1_tekst(o, K1_CZ_MALA, LEWY + w + 16, NAGLOWEK_Y + 41, t, k1_kolor(m->tekst2, 255), 0);
         k1_el(K1_EL_ZMIENNE, "podsumowanie", LEWY + w + 16, NAGLOWEK_Y + 26, 300, 20, 0);
         for (int i = 0; i < 4; i++)
-            k1_tekst(o, K1_CZ_MALA_MOCNA, x[i], KOLUMNY_Y + 18, kolumny[i], k1_kolor(m->tekst3, 255), 0);
-        k1_tekst(o, K1_CZ_MALA_MOCNA, PRAWY - k1_tekst_szer(K1_CZ_MALA_MOCNA, "Czas"), KOLUMNY_Y + 18, "Czas",
+            k1_tekst(o, K1_CZ_MALA_MOCNA, x[i], KOLUMNY_Y + 18, k1_t(kolumny[i]), k1_kolor(m->tekst3, 255), 0);
+        k1_tekst(o, K1_CZ_MALA_MOCNA, PRAWY - k1_tekst_szer(K1_CZ_MALA_MOCNA, T("Czas")), KOLUMNY_Y + 18, T("Czas"),
                  k1_kolor(m->tekst3, 255), 0);
         k1_prostokat(o, LEWY - 12, LISTA_Y - 1, PRAWY - LEWY + 24, 1, k1_kolor(m->linia, 255));
     }
-    otworz_b = (struct k1_przycisk){ PRAWY - k1_tekst_szer(K1_CZ_MALA_MOCNA, "Otwórz…") - 32, NAGLOWEK_Y + 16, 0, 36,
-                                     "Otwórz…", K1_PRZ_ZWYKLY };
+    otworz_b = (struct k1_przycisk){ PRAWY - k1_tekst_szer(K1_CZ_MALA_MOCNA, T("Otwórz…")) - 32, NAGLOWEK_Y + 16, 0, 36,
+                                     T("Otwórz…"), K1_PRZ_ZWYKLY };
     otworz_b.w = PRAWY - otworz_b.x;
     k1_przycisk(o, m, &otworz_b, K1_CZ_MALA_MOCNA, nad_otworz, apl.kanaly[KANAL_SKARBIEC].fd >= 0);
 }

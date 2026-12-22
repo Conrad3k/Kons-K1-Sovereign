@@ -9,6 +9,7 @@
 #include <linux/input-event-codes.h>
 
 #include "k1_aplikacja.h"
+#include "k1_jezyk.h"
 #include "k1_klawiatura.h"
 #include "k1_log.h"
 #include "k1_uslugi.h"
@@ -55,7 +56,7 @@ static void uklad(void)
         przyciski[i].y = r == 0 ? y : y + PAM_H + ODST + (r - 1) * (PRZ_H + ODST);
         przyciski[i].w = w;
         przyciski[i].h = r == 0 ? PAM_H : PRZ_H;
-        przyciski[i].etykieta = KLAWISZE[i].etykieta;
+        przyciski[i].etykieta = KLAWISZE[i].klawisz == ',' && k1_znak_dziesietny() == '.' ? "." : KLAWISZE[i].etykieta;
         przyciski[i].styl = KLAWISZE[i].styl;
     }
 }
@@ -66,6 +67,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     int32_t prawo = apl.szer - MARG - 6, w;
     enum k1_cz cz = K1_CZ_ZEGAR;
     int i;
+    uklad(); /* the key of the decimal sign: "," or "." (0.28.0) */
 
     k1_zaokraglony(o, MARG, K1_OKNO_TYTUL + 4, (float)(apl.szer - 2 * MARG), WYSW_H - 16, 12, k1_kolor(m->pole, 255));
     if (l.jest_pamiec)
@@ -74,7 +76,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     k1_tekst(o, K1_CZ_MALA, prawo - w, K1_OKNO_TYTUL + 26, l.wyrazenie, k1_kolor(m->tekst3, 255), 0);
     k1_licz_wyswietlacz(&l, liczba, sizeof liczba);
     /* the big digits when they fit (and the font has every character: digits, ',', '-', 'e', space) */
-    if (l.blad != NULL || strspn(liczba, "0123456789,- e") != strlen(liczba) ||
+    if (l.blad != NULL || strspn(liczba, "0123456789,.- e") != strlen(liczba) ||
         k1_tekst_szer(cz, liczba) > apl.szer - 2 * MARG - 40)
         cz = l.blad != NULL ? K1_CZ_TEKST_MOCNA : K1_CZ_TYTUL;
     w = k1_tekst_szer(cz, liczba);

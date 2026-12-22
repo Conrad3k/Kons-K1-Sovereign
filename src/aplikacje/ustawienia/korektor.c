@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "k1_dzwiek_klient.h"
+#include "k1_jezyk.h"
 #include "k1_korektor.h"
 #include "k1_log.h"
 #include "ustawienia.h"
@@ -36,7 +37,7 @@ static struct uklad {
 
 static const char *nazwa_chipa(int i)
 {
-    return i < K1_KOR_GOTOWYCH ? k1_kor_gotowe_nazwa(i) : "Własne";
+    return i < K1_KOR_GOTOWYCH ? k1_t(k1_kor_gotowe_nazwa(i)) : T("Własne");
 }
 
 static void policz_uklad(void)
@@ -106,16 +107,16 @@ static void skala(struct k1_obraz *o, const struct k1_motyw *m)
 
 void korektor_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_dzw_polaczenie *dz)
 {
-    static const char *const wyjscia[] = { "Głośniki", "Słuchawki" };
+    static const char *const wyjscia[] = { TS("Głośniki"), TS("Słuchawki") };
     const int8_t *p = dz->korektor[edytowane];
     int gotowe = k1_kor_rozpoznaj(p);
-    struct k1_przycisk z = { 0, WYJ_Y, ZERUJ_W, WYJ_H, "Zeruj", K1_PRZ_ZWYKLY };
+    struct k1_przycisk z = { 0, WYJ_Y, ZERUJ_W, WYJ_H, T("Zeruj"), K1_PRZ_ZWYKLY };
     char b[32];
     policz_uklad();
     z.x = u.prawa - ZERUJ_W;
     k1_segment(o, m, TRESC_X, WYJ_Y, WYJ_W, WYJ_H, wyjscia, 2, edytowane - K1_DZW_WYJSCIE_GLOSNIKI,
                hover >= K_WYJ && hover < K_WYJ + 2 ? hover - K_WYJ : -1);
-    snprintf(b, sizeof b, "Gra teraz: %s", k1_dzw_wyjscie_nazwa(dz->wyjscie));
+    snprintf(b, sizeof b, T("Gra teraz: %s"), k1_t(k1_dzw_wyjscie_nazwa(dz->wyjscie)));
     k1_tekst(o, K1_CZ_MALA, TRESC_X + WYJ_W + 14, WYJ_Y + 21, b, k1_kolor(m->tekst3, 255), 0);
     k1_przycisk(o, m, &z, K1_CZ_MALA_MOCNA, hover == K_ZERUJ, !k1_kor_plaski(p));
     for (int i = 0; i < K1_KOR_GOTOWYCH; i++)
@@ -132,7 +133,7 @@ void korektor_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k
         suwak_pionowy(o, m, cx, p[i], hover == K_PASMO + i || wcisniete == K_PASMO + i);
         k1_tekst(o, K1_CZ_MALA, (int32_t)cx - k1_tekst_szer(K1_CZ_MALA, et) / 2, u.tor_y + TOR_H + 22, et,
                  k1_kolor(m->tekst2, 255), 0);
-        snprintf(b, sizeof b, "Pasmo %s", et);
+        snprintf(b, sizeof b, T("Pasmo %s"), et);
         k1_el(K1_EL_PRZYCISK, b, (int32_t)(cx - u.kolumna / 2), u.tor_y - 10, (int32_t)u.kolumna, TOR_H + 20, 0);
     }
 }

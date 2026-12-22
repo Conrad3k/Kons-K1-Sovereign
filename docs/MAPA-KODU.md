@@ -43,7 +43,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | **Urządzenia** | |
 | `uevent.c`, `urzadzenia.c` | zdarzenia jądra; karta graficzna, partycja K1-DANE |
 | `wejscia.c` | klawiatury i myszy; zgoda na nową z USB (ADR 0060) |
-| `dyski.c`, `inst_mapa.c` | dyski dla Instalatora i ich mapa |
+| `dyski.c`, `inst_dyski.c`, `inst_mapa.c` | dyski dla Instalatora; z którego pendrive'a kopiować, kontroler RAID, zmiana listy (ADR 0102); mapa dysków |
 | `karta.c`, `karta_stan.c`, `karta_pomiar.c` | węzeł karty dla dekodera filmów i pośrednika; która karta śpi; obciążenie w Zasobach |
 | `jasnosc.c` | podświetlenie ekranu (ADR 0092) |
 | `bateria.c`, `energia.c`, `energia_usb.c`, `energia_ust.c` | bateria; plany zasilania (ADR 0096), sen urządzeń USB, zapis planu |
@@ -61,6 +61,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `powieksz.c` | K1-DANE do końca pendrive'a |
 | `tpm.c` | TPM: cofnięcie K1 i danych (ADR 0057) |
 | `ratunek.c` | tryb ratunkowy (ADR 0058) |
+| `jezyk.c`, `powitanie.c` | kopia języka i motywu w grubenv (ADR 0100); czy pokazać ekran powitalny i Instalator w jego miejscu (ADR 0101) |
 | `raport.c`, `raport_energia.c`, `raport_sprzet.c`, `linia_jadra.c` | raport na pendrive: całość, dział „Energia”, sprzęt, wiersz jądra bez adresów |
 | **Pomocnicy aplikacji** | |
 | `dekoder.c`, `muzyka.c`, `pendrive.c` | dekoder obrazów, dekoder muzyki i czytnik na prośbę aplikacji |
@@ -120,6 +121,7 @@ Pulpit. Opis: `docs/komponenty/gui.md`.
 | `pliki.c` | folder Pulpit i Kosz |
 | `pasek_dolny.c`, `pasek_gorny.c`, `menu_start.c`, `kontekst.c` | paski, menu Start, menu pod prawym przyciskiem |
 | `okna.c`, `przelacznik.c` | okna aplikacji i okienka pulpitu; Alt+Tab |
+| `powitanie.c`, `powitanie_rys.c` | ekran powitalny przy starcie z pendrive'a (ADR 0101): kroki i klawisze; układ i rysowanie |
 | `sesje.c`, `sklep.c`, `pobranie.c` | „Którą sesję otworzyć?”; aplikacje ze Sklepu; plik ze strefy |
 | `siec.c`, `bateria.c`, `dzwiek.c`, `mikrofon.c`, `jasnosc.c` | ikony i okienka górnego paska |
 | `pamiec.c`, `ochrona.c`, `wersja.c`, `aktualizacja.c` | „Mało pamięci”; okienka ochrony; „Nowa wersja się nie uruchomiła”; „Jest nowa wersja” |
@@ -214,6 +216,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 |---|---|
 | `main.c` | start maszyny, wybór trybu, koniec |
 | `sesja.c`, `sesja_petla.c`, `przegladarka.c` | sesja z oknem: przygotowanie i pętla; Firefox |
+| `jezyk.c`, `motyw.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103) |
 | `aplikacja.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); paczka producenta, jej rozpakowanie |
 | `warstwa.c`, `dysk.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; pamięć i zram |
 | `kms.c`, `pulse.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku aplikacji; karta rozmów |
@@ -311,7 +314,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | `muzyka/biblioteka.c`, `muzyka/dekoder.c`, `muzyka/granie.c`, `muzyka/kolejnosc.c` | pliki ze skarbca, dekoder muzyki, granie, kolejność i nazwy (czyste) |
 | **Zasoby** `zasoby/main.c`, `zasoby/plakietki.c`, `zasoby/wykres.c`, `zasoby/urzadzenia.c`, `zasoby/modele.c` | okno, plakietki, wykresy, które urządzenia, ich nazwy |
 | `zasoby/system.c`, `zasoby/siec.c`, `zasoby/karta.c` | procesor, pamięć i bateria; sieć; karty graficzne |
-| **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c` | okno, ekrany, układ, mapa dysku, obok innego systemu |
+| **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c`, `instalacja/ocena.c` | okno, ekrany, układ, mapa dysku, obok innego systemu, co da się zrobić z każdym dyskiem |
 | **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c` | okno, lista, karta aplikacji |
 | **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |
 | `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Informacje, Miejsce, Hasło |
@@ -330,7 +333,7 @@ Z czego składa się okno K1. Opis: `docs/komponenty/aplikacje.md`.
 | `k1_rysuj.c`, `k1_ikony.c`, `k1_wachlarz.c`, `k1_wycinek.c` | rysowanie i tekst; ikony `K1_IK_*`; ikona Wi-Fi; wycinek z zanikiem brzegów |
 | `k1_lista.c`, `k1_menu.c`, `k1_przewijane.c`, `k1_zaznaczenie.c` | lista rozwijana, menu, przewijana część okna, zaznaczanie wielu |
 | `k1_przeciaganie.c`, `k1_prz_okienko.c` | przeciąganie plików i pytania po upuszczeniu |
-| `k1_klawiatura.c`, `k1_liczba.c` | klawiatura polska; liczby i odmiana słów |
+| `k1_klawiatura.c`, `k1_liczba.c`, `k1_data.c` | klawiatura polska; liczby i odmiana słów; daty (w języku systemu) |
 | `k1_dekodowanie.c`, `k1_dzwiek_klient.c` | obraz przez dekoder; klient usługi dźwięku |
 | `k1_opis_klient.c`, `k1_raport_opis.c`, `k1_wylaczanie.c` | elementy dla opisu ekranu; wynik raportu słowami; ekran „Wyłączanie” |
 
@@ -345,6 +348,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_uslugi.c` | **tabele systemu**: usługi, aplikacje, strefy (`k1_uslugi.h`); numery sprawdzone przy budowie |
 | `k1_klatka.c`, `k1_filtr.c` | klatka procesu; filtry wywołań jądra (seccomp) |
 | `k1_kanal.c`, `k1_odbior.c`, `k1_memfd.c`, `k1_log.c` | kanał, odbiór sprawdzonego komunikatu, dane w memfd z pieczęciami, log |
+| `k1_jezyk.c` | polski albo angielski tekst dla użytkownika: `T`, `TS`, odmiana, liczby (ADR 0100; tabela z budowy: `jezyki/angielski/`) |
 | `k1_zdarzenie.c`, `k1_cmdline.c`, `k1_czas.c`, `k1_indeks.c` | zdarzenia jądra; linia jądra; czas w Polsce; indeks po kluczu |
 | **Komunikaty** | |
 | `k1_komunikat.c` | komunikat 32 B: budowa i sprawdzanie; dalej — plik na grupę: |

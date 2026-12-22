@@ -208,6 +208,17 @@ static void do_fokusu(const struct k1_zdarzenie *z)
 
 static void strzalki(const struct k1_zdarzenie *z);
 
+/* 0.28.0 (ADR 0101): no focused window and the shell's desktop layer asked for the keys (its welcome screen): 1. */
+static int do_pulpitu(const struct k1_zdarzenie *z)
+{
+    for (int i = 0; i < MAKS_POW; i++)
+        if (s.p[i].uzyta && s.p[i].rodzaj == K1_POW_PULPIT && s.p[i].klawisze) {
+            wyslij(s.p[i].kl, k1_komunikat_nowy(K1_KOM_KLAWISZ, s.p[i].id, z->kod, z->wartosc, s.mody, 0, 0));
+            return 1;
+        }
+    return 0;
+}
+
 static void klawisz(const struct k1_zdarzenie *z)
 {
     int bit = 0, i;
@@ -275,7 +286,8 @@ static void klawisz(const struct k1_zdarzenie *z)
         do_fokusu(z);
         return;
     }
-    strzalki(z);
+    if (!do_pulpitu(z))
+        strzalki(z);
 }
 
 /* No focused window: the arrows move the pointer (keyboard-only fallback). */

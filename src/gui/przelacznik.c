@@ -14,6 +14,7 @@
 #include <linux/input-event-codes.h>
 
 #include "gui.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 
 #define PRZEL_MAKS (PRZEL_KOLUMN * PRZEL_WIERSZY)
@@ -62,6 +63,7 @@ static int pod(int32_t x, int32_t y)
 static const char *nazwa(int i, char *buf, size_t dl)
 {
     int z = strefa_pozycji(lista[i].apl);
+    /* k1: napis do logu */
     if (z != 0 && nazwa_sesji(z)[0])
         snprintf(buf, dl, "sesja %d", z);
     else
@@ -89,7 +91,7 @@ static void kafelek(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int
         k1_kolo(o, (float)cx + 17, (float)y + 49, 7, k1_kolor(tlo, 255));
         k1_kolo(o, (float)cx + 17, (float)y + 49, 5, k1_kolor(k1_strefa(z)->kolor, 255));
     }
-    napis(o, K1_CZ_TEKST_MOCNA, cx, y + 76, aplikacje[lista[i].apl].nazwa, k1_kolor(m->tekst, 255));
+    napis(o, K1_CZ_TEKST_MOCNA, cx, y + 76, k1_t(aplikacje[lista[i].apl].nazwa), k1_kolor(m->tekst, 255));
     if (z != 0 && nazwa_sesji(z)[0])
         napis(o, K1_CZ_MALA, cx, y + 94, nazwa_sesji(z), k1_kolor(m->tekst2, 255));
 }
@@ -148,7 +150,8 @@ static void wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
     }
 }
 
-static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, "Przełącznik okien" };
+/* k1: opis ekranu */
+static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, "Przełącznik okien", 0 };
 
 void przelacznik_klawisz(const struct k1_komunikat *m)
 {

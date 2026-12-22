@@ -104,7 +104,7 @@ obraz() {
     info "gotowe: $wynik ($(du -k "$wynik" | cut -f1) KiB z drzewem dm-verity)"
 }
 
-APLIKACJE=$(python3 -I "$K1_REPO/scripts/aplikacje-sklepu.py" | cut -d' ' -f2) # 0.14.0 step 3: Discord
+APLIKACJE=$(python3 -I "$K1_REPO/scripts/aplikacje-sklepu.py" --warstwy) # 0.14.0 step 3: Discord; 0.28.0: also <obraz>-en
 info "pakiety stref ($(cat "$K1_REPO/strefy/baza.txt" "$K1_REPO/strefy/przegladarka.txt" | grep -vc '^#') z tabel)"
 mkdir -p "$PAKIETY"
 pobierz "$K1_REPO/strefy/baza.txt"
@@ -164,6 +164,14 @@ WLIB=$W/usr/lib/x86_64-linux-gnu
 mkdir -p "$W/etc/firefox-esr" "$W/usr/share/firefox-esr/distribution" "$WLIB"
 install -m 0444 "$K1_REPO/strefy/przegladarka/k1.js" "$W/etc/firefox-esr/k1.js"
 install -m 0444 "$K1_REPO/strefy/przegladarka/policies.json" "$W/usr/share/firefox-esr/distribution/policies.json"
+# 0.28.0 (ADR 0103): K1's theme for Firefox (src/strefa/gosc/motyw.c) — the two keys GTK reads and the dark theme. Only in
+# the browser's layer and in a folder of its own (GSETTINGS_SCHEMA_DIR of Firefox): Chromium reads other keys of the same
+# schema without asking whether they are there, and Discord ended at its start with this one in the base image
+mkdir -p "$W/usr/share/k1/schematy" "$W/usr/share/themes/Adwaita-dark/gtk-3.0"
+install -m 0444 "$K1_REPO/strefy/przegladarka/k1-motyw.gschema.xml" "$W/usr/share/k1/schematy/"
+w_strefie "$LIB/glib-2.0/glib-compile-schemas" "$W/usr/share/k1/schematy"
+[ -s "$W/usr/share/k1/schematy/gschemas.compiled" ] || blad "brak skompilowanego schematu motywu"
+install -m 0444 "$K1_REPO/strefy/przegladarka/adwaita-dark.css" "$W/usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css"
 # 0.13.2 step 2 (ADR 0063 pkt 7): our FFmpeg — H.264 (Firefox's built-in ffvpx has VP8, VP9 and AV1 only)
 nasze_biblioteki "$K1_BUDOWA/ffmpeg/inst" "$WLIB"
 # warstwa_dobra KATALOG NAZWA — the layer lies over the base: what the base's lists were made from it must not change,
@@ -197,7 +205,7 @@ obraz "$B" baza "$(stat -c %s "$K1_WYNIK/strefa-przegladarka.img")"
 [ "$K1_OBRAZY_STREF" = "baza przegladarka" ] || blad "K1_OBRAZY_STREF: inna kolejność niż ta, którą zna ta budowa"
 
 # 0.14.0 step 3 (ADR 0070): the layers of the applications from the Sklep (scripts/aplikacje-sklepu.py: the rows of
-# K1_STREFY from the Sklep with a table strefy/<obraz>.txt) — build/wynik/k1-sklep-<obraz>.img and its line (.linia: what
+# K1_STREFY from the Sklep with a table strefy/<obraz>.txt; <obraz>-en: its English version, ADR 0103) — build/wynik/k1-sklep-<obraz>.img and its line (.linia: what
 # the catalog of the Sklep names, ADR 0066 pkt 5); not in the A/B slot. Since 0.25.0 (ADR 0094) an asset of the k1-sklep
 # release (.github/workflows/sklep.yml, scripts/zbuduj-aplikacje.sh), not of a K1 release (there only for the tests). Only libraries: the application
 # itself comes from its maker's site (gosc/aplikacja.c, ADR 0064 pkt 5). build/strefa-<obraz> — the base and the layer

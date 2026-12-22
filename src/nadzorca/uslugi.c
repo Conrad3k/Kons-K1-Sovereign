@@ -365,6 +365,7 @@ static void start_ekran(struct usluga *u, const struct k1_profil *p)
         uslugi_obudz(); /* its clients wait for it */
         jasnosc_dla_ekranu(); /* 0.23.0: the backlight's file, waiting in the channel until ekran reads it */
         energia_dla_ekranu(1);
+        jezyk_dla_ekranu(); /* 0.28.0 (ADR 0100) */
     } else {
         close(para[1]);
         u->nastepny = k1_teraz() + 1.0; /* try again (0.8.6) */

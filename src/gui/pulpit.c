@@ -20,10 +20,12 @@
 
 #include "gui.h"
 #include "pulpit_wew.h"
+#include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_przeciaganie.h"
 #include "k1_teraz.h"
 #include "k1_wycinek.h"
+#include "powitanie.h"
 
 #define DWUKLIK 0.45     /* s between the two clicks of a double click */
 
@@ -230,6 +232,11 @@ void rysuj_pulpit(void)
     cz = k1_wycinek(o, r.x, r.y, r.w, r.h); /* the part in screen px */
     for (y = 0; y < (int32_t)cz.wys; y++) /* transparent: the wallpaper shows through */
         memset(cz.px + (size_t)y * cz.krok, 0, (size_t)cz.szer * sizeof(uint32_t));
+    if (powitanie_trwa()) { /* 0.28.0 (ADR 0101): the welcome screen in place of the icons */
+        powitanie_rysuj(&cz, r.x, r.y);
+        k1_pow_zatwierdz_obszar(&k, &pulpit, r.x, r.y, r.w, r.h);
+        return;
+    }
     for (i = 0; i < rozm.n_ikon; i++) {
         miejsce(i, &kol, &wiersz);
         if (!(wcisk.ciagnie && !wcisk.grupa && rozm.ikony[i].klucz == wcisk.klucz)) /* the dragged one on top */
@@ -302,7 +309,7 @@ static void cel_upuszczenia(int32_t x, int32_t y, int kopia)
         c.folderow = obcy.jest ? obcy.folderow : wcisk.grupa ? grupa_folderow : folder;
         c.w_srodku = -1; /* the desktop does not see inside folders: it asks for every folder (D8) */
         c.wolne_mb = -1;
-        c.cel_nazwa = cel != K1_PC_FOLDER ? NULL : kl != 0 ? plik_nazwa_folderu(kl) : k1_folder_nazwa(K1_FOLDER_PULPIT);
+        c.cel_nazwa = cel != K1_PC_FOLDER ? NULL : kl != 0 ? plik_nazwa_folderu(kl) : k1_t(k1_folder_nazwa(K1_FOLDER_PULPIT));
         c.nazwa = obcy.jest || wcisk.grupa ? "" : ikona_nazwa(wcisk.klucz);
         c.kopia = kopia;
         c.ten_sam = obcy.jest && cel == K1_PC_FOLDER && (kl != 0 ? (uint32_t)rozm_plik(kl) : K1_FOLDER_PULPIT) == obcy.skad;
@@ -398,6 +405,7 @@ static void nic(int odpowiedz)
 /* A file dropped on Kosz or on a folder (0.8.2 step 6): what the table said. */
 static void upusc_plik(void)
 {
+    /* k1: napis do logu */
     static const char *const dzialania[] = { "nic", "przenieś", "do Kosza", "przywróć", "import", "odmowa" };
     struct k1_menu okno;
     k1_log(TAG, "pulpit: upuszczono plik %d na %s — %s%s", rozm_plik(wcisk.klucz), upusc.cel == K1_PC_KOSZ ? "Kosz" : "folder",
@@ -424,6 +432,7 @@ static void puszczenie_grupy(void)
     int i = rozm_ikona(&rozm, wcisk.klucz), n = zazn_klucze(klucze, ROZM_IKON_MAKS);
     int dk = wcisk.kol - rozm.ikony[i].kol, dw = wcisk.wiersz - rozm.ikony[i].wiersz;
     if (wcisk.grupa_ok && rozm_przenies_grupe(&rozm, klucze, n, dk, dw, pulpit_kolumn(), pulpit_wierszy())) {
+        /* k1: napis do logu */
         snprintf(co, sizeof co, "zaznaczone ikony (%d) przeniesione: kolumny %+d, wiersze %+d", n, dk, dw);
         wcisk.ciagnie = 0;
         rozm_zmienione(co);
@@ -453,6 +462,7 @@ static void puszczenie(void)
         int i = rozm_ikona(&rozm, wcisk.klucz);
         if (rozm.ikony[i].kol != wcisk.kol || rozm.ikony[i].wiersz != wcisk.wiersz) {
             rozm_przenies_ikone(&rozm, wcisk.klucz, wcisk.kol, wcisk.wiersz);
+            /* k1: napis do logu */
             snprintf(co, sizeof co, "ikona %s przeniesiona do kolumny %d, wiersza %d",
                      rozm_plik(wcisk.klucz) ? "pliku" : ikona_nazwa(wcisk.klucz), wcisk.kol + 1, wcisk.wiersz + 1);
             wcisk.ciagnie = 0;

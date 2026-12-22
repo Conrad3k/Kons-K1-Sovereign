@@ -46,7 +46,7 @@ z `DM_VERITY` i SHA-256.
 
 ## Obsługa błędów
 Każdy błąd → `k1_awaria()`: komunikat `BŁĄD KRYTYCZNY` (na konsolę — w wydaniu donikąd, `console=ttynull`), potem
-**ekran awarii** (od 0.13.0 krok 4, ADR 0059): log jądra wyczyszczony, w `/dev/kmsg` opis po polsku bez polskich liter
+**ekran awarii** (od 0.13.0 krok 4, ADR 0059): log jądra wyczyszczony, w `/dev/kmsg` opis po polsku bez polskich liter, a pod nim krótko po angielsku
 („Kons K1 … nie moze wystartowac”, powód, co zrobić), koniec procesu → panika jądra, której ekran (`DRM_PANIC`) pokazuje ten
 opis do `panic=60`, potem ponowne uruchomienie (GRUB liczy nieudany start — ADR 0058). Pierwszy krok to devtmpfs na `/dev`,
 żeby `/dev/kmsg` był już przy błędzie linii poleceń. Do 0.12.3: 5 s i wyłączenie zasilania (ADR 0005). Nigdy `exit()` poza

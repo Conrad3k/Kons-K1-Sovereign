@@ -38,6 +38,17 @@ int przegladarka_jest(void)
     return sesja_kompozytor_jest() && access(PRZEGLADARKA, X_OK) == 0;
 }
 
+/* 0.28.0 (ADR 0103): K1's language in user.js — the interface (intl.locale.requested: Polish from the package
+ * firefox-esr-l10n-pl, English built in; the pages are asked for in it too) and the folder of downloads, named in it. At
+ * every start: a session that remembers follows K1 after a change of the language. */
+static int prefy_jezyka(int fd)
+{
+    int r = dprintf(fd, "// K1: język systemu (0.28.0)\nuser_pref(\"intl.locale.requested\", \"%s\");\n"
+                        "user_pref(\"browser.download.dir\", \"%s\");\n",
+                    sesja_angielski() ? "en-US" : "pl", sesja_folder(SESJA_POBRANE));
+    return r > 0 ? 0 : -1;
+}
+
 /* The profile's user.js: how Firefox draws in this session (Firefox ESR 153, modules/libpref/init/StaticPrefList.yaml:
  * gfx.webrender.software — the processor; widget.dmabuf.force-enabled — the card's buffers on Wayland). 0.15.5 (audit
  * of fast graphics, #6): the zone has no PCI bus, so Firefox's GfxInfo finds "no GPUs" and its list of blocked drivers may
@@ -100,7 +111,7 @@ static void prefy(int grafika, int filmy, int skala)
                                     skala, skala / 100, skala % 100);
     int fd = open("/home/k1/profil/user.js", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0644);
     if (fd < 0 || write(fd, t, strlen(t)) != (ssize_t)strlen(t) || write(fd, f, strlen(f)) != (ssize_t)strlen(f) ||
-        n <= 0 || write(fd, sk, (size_t)n) != n || fchown(fd, SESJA_UZYTKOWNIK, SESJA_UZYTKOWNIK) != 0)
+        n <= 0 || write(fd, sk, (size_t)n) != n || prefy_jezyka(fd) != 0 || fchown(fd, SESJA_UZYTKOWNIK, SESJA_UZYTKOWNIK) != 0)
         loguj("user.js: %s", strerror(errno));
     if (fd >= 0)
         close(fd);
@@ -113,7 +124,8 @@ void przegladarka(int ster)
     static char *env_p[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_RUNTIME_DIR=/run/k1",
                              "WAYLAND_DISPLAY=wayland-0", "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8",
                              "MOZ_CRASHREPORTER_DISABLE=1", "MOZ_DISABLE_WAYLAND_PROXY=1",
-                             "GSETTINGS_BACKEND=memory", /* no D-Bus in the zone: GSettings not in dconf */
+                             "GSETTINGS_BACKEND=keyfile", /* no D-Bus in the zone: GSettings not in dconf (motyw.c) */
+                             "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy", /* K1's theme: only Firefox has its schema */
                              NULL, NULL, NULL, NULL };   /* optional: MOZ_WEBRENDER, MOZ_ACCELERATED, LIBVA_DRIVER_NAME */
     char *a_przegl[] = { "firefox-esr", "--no-remote", "--profile", SESJA_DOM "/profil", NULL };
     struct sesja s;
