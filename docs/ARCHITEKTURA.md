@@ -164,7 +164,7 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, dysk virtio = rdzen.squashfs) — 
           │  dekoder_muzyki (112, jeden plik muzyki) na prośbę Muzyki (ADR 0084);
           │  strefa pobierania (bez okna) — sprawdzanie i pobieranie aktualizacji i obrazów Sklepu (aktualizacja.c, sklep.c)
           ├─ filmy (109) i posrednik (110) przy starcie: jednorazowe pytanie, co umie karta (Ustawienia); przy strefie
-          │  z przełącznikiem — dekoder filmów (400 + nr) i pośrednik grafiki (410 + nr) tej strefy, jedyne z węzłem
+          │  z przełącznikiem — dekoder filmów (400 + nr) i pośrednik grafiki (500 + nr) tej strefy, jedyne z węzłem
           │  render karty (0.10.9, ADR 0049, 0079)
           restart po awarii (0,2/1/2/4/4 s, maks. 5 na minutę); koniec ekranu → restart klientów;
           potwierdzenie startu A/B (rozruch.c): 15 s pulpitu albo ekranu hasła, liczone od pierwszego obrazu na ekranie

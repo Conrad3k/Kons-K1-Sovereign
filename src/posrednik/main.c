@@ -18,7 +18,7 @@
  * Trust boundary: the client is hostile (the zone); the card's driver in the kernel is within its reach only through
  * the checked requests, and the card keeps each client's work in its own address space. A context of ours that hangs
  * the card ends the broker (exit K1_POSR_KONIEC_ZAWIESZENIE): fast graphics of this zone ends, not K1 (T15, S39).
- * Sandbox: UID 110 (the question) or 410 + zone, no paths, seccomp: the base + DRM ioctls only (no open, no memfd, no
+ * Sandbox: UID 110 (the question) or 500 + zone, no paths, seccomp: the base + the DRM ioctls of nadzorca/ioctle_karty.h only (no open, no memfd, no
  * socket); memory: K1_POSR_PAMIEC for the card's buffers (0.20.0: a zone's broker — its third argument, a quarter of
  * the computer's memory up to 4 GiB) + the code (profile.c).
  * The log: numbers only — never a byte of a request. Documentation: docs/komponenty/posrednik.md. */

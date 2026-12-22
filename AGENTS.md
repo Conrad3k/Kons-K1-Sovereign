@@ -187,7 +187,7 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
        dźwięk klientów (gui, Ustawienia, VMM stref z oknem) z ich pierścieni, głośność K1 i każdej sesji, słuchawki, mikrofon
      filmy (109: pytanie przy starcie, co karta rozpakowuje → Ustawienia; 400 + nr: dekoder filmów strefy nr — węzeł render
        i915, prośby ze strefy pole po polu, klatki NV12 w oknie; ADR 0049, 0063)
-     posrednik (110: pytanie przy starcie, czy karta obsługuje szybką grafikę → Ustawienia; 410 + nr: pośrednik grafiki
+     posrednik (110: pytanie przy starcie, czy karta obsługuje szybką grafikę → Ustawienia; 500 + nr: pośrednik grafiki
        strefy nr — most native context, prośby ze strefy pole po polu, bufory jako dma-buf dla VMM-a; ADR 0049 pkt 7)
      strefa (300+, na prośbę gui; ADR 0042): VMM jednej mikro-maszyny KVM — /dev/kvm, jądro i obraz strefy od
        nadzorcy, jądro strefy (jadro/strefa.config) startuje bez firmware, urządzenia virtio-mmio, okno w ramce ekranu

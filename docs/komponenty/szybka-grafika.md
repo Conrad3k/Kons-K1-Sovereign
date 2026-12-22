@@ -25,7 +25,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 
 ## Cała droga w jednym obrazku
 ```
- STREFA (obcy kod)                       K1 — VMM strefy (UID 300+nr)         K1 — pośrednik (410+nr)     jądro K1
+ STREFA (obcy kod)                       K1 — VMM strefy (UID 300+nr)         K1 — pośrednik (500+nr)     jądro K1
  ─────────────────                       ────────────────────────────         ───────────────────────     ────────
  Firefox / Discord                                                                                        i915 /
    └ Mesa iris / radeonsi (virtio)                                                                        amdgpu
@@ -114,7 +114,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   `SET_SCANOUT` zwykłego zasobu 2D wraca do kopii przez procesor (droga 2D, `GPU_PAMIEC` 96 MiB).
 
 ### 3. Pośrednik grafiki (`src/posrednik/`, opis: `docs/komponenty/posrednik.md`)
-- Jeden na strefę, UID 410 + numer strefy, własna cgroup; uruchamiany razem z VMM-em sesji z włączonym przełącznikiem,
+- Jeden na strefę, UID 500 + numer strefy, własna cgroup; uruchamiany razem z VMM-em sesji z włączonym przełącznikiem,
   kończy się z nim. Bez `open`, `memfd_create`, `socket`; seccomp: tylko `ioctl` typu DRM. Węzeł render otwiera mu nadzorca.
 - Strumień próśb z okna (memfd 1 MiB z pieczęciami, `K1_POSR_OKNO`) **najpierw kopiuje**, potem sprawdza
   (`k1_posr_sprawdz`, tabela `K1_POSR_PROSBY`, `src/wspolne/k1_posrednik.c`; amdgpu — `src/wspolne/k1_posr_amd.c`),

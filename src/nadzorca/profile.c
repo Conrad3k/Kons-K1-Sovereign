@@ -1,20 +1,15 @@
 /* K1 nadzorca — sandbox profiles of the services (ADR 0007). Part of nadzorca (see main.c). */
 #include "nadzorca.h"
+#include "ioctle_karty.h"
 
-#include <linux/dma-buf.h>
 #include <linux/falloc.h>
 #include <sound/asound.h>
 #include <sched.h>
 
 static const long sc_wejscie[] = { 0 };
 static const struct k1_warunek wa_wejscie[] = { { SYS_ioctl, 1, 0xff00u, 'E' << 8 } }; /* evdev only */
-/* ekran: + memfd for the settings it saves in skarbiec */
+/* ekran: + memfd for the settings it saves in skarbiec; the card's ioctls by their numbers (wa_ekran: ioctle_karty.h) */
 static const long sc_ekran[] = { SYS_memfd_create };
-static const struct k1_warunek wa_ekran[] = { { SYS_ioctl, 1, 0xff00u, 'd' << 8 } };   /* DRM only */
-/* ekran since 0.10.11 step 2 (ADR 0051): + DMA_BUF_IOCTL_SYNC alone — before and after it reads a zone's buffer of the
- * card (strefa_bufor.c: the card's caches written back before the processor reads) */
-static const struct k1_warunek wa_ekranu[] = { { SYS_ioctl, 1, 0xff00u, 'd' << 8 },
-                                                { SYS_ioctl, 1, 0xffffffffu, (uint32_t)DMA_BUF_IOCTL_SYNC } };
 
 /* skarbiec: reads/writes its partition (fd from us), randomness for keys, memfd for data,
  * sysinfo for the Argon2 memory size. No open: Landlock without paths. */
@@ -33,16 +28,14 @@ static const long sc_instalator[] = { SYS_pread64, SYS_pwrite64, SYS_fdatasync, 
  * change the filter on this one (SO_LOCK_FILTER), nor set an address (nadzorca does, on its request). */
 static const long sc_siec[] = { SYS_getrandom, SYS_memfd_create }; /* 0.9.1: memfd for its data in skarbiec */
 
-/* filmy (0.10.9 step 2, ADR 0049 pkt 3): the card through DRM ioctls on its render node (the only device it gets — the type
- * 'd' is enough, as for ekran; a render node takes no ioctl of the display); getuid/geteuid — libva compares them before
- * it reads its environment (va.c). Its window from the client (mmap, base). No open, no memfd, no socket. Since 0.13.2
- * step 3 also DMA_BUF_IOCTL_SYNC alone (wa_ekranu, as ekran) — around its writes of a frame into a buffer of the card of
- * the zone (a dma-buf from the VMM). */
+/* filmy (0.10.9 step 2, ADR 0049 pkt 3): the card through the ioctls of i965 on its render node, the only device it gets
+ * (wa_filmy: ioctle_karty.h); getuid/geteuid — libva compares them before it reads its environment (va.c). Its window from
+ * the client (mmap, base). No open, no memfd, no socket. */
 static const long sc_filmy[] = { SYS_getuid, SYS_geteuid };
-/* posrednik (0.10.9 step 5, ADR 0049 pkt 7): the card through DRM ioctls on its render node (type 'd', as filmy: wa_ekran;
- * the narrower list of numbers — the "wrapping" of T15, RYZYKA R100). Its window and the shared memory from the client
- * (mmap, base), the copies of fences (fcntl F_DUPFD_CLOEXEC, base), the dma-buf for the VMM (sendmsg, base). Nothing
- * beyond the base: no open, no memfd, no socket. */
+/* posrednik (0.10.9 step 5, ADR 0049 pkt 7): the card through the ioctls its requests become, on its render nodes
+ * (wa_posrednik: ioctle_karty.h). Its window and the shared memory from the client (mmap, base), the copies of fences
+ * (fcntl F_DUPFD_CLOEXEC, base), the dma-buf for the VMM (sendmsg, base). Nothing beyond the base: no open, no memfd, no
+ * socket. */
 static const long sc_posrednik[] = { 0 };
 
 /* dzwiek (0.12.0 step 1, ADR 0054 T2): the card through the ALSA ioctls it uses, each by its number — on the playback
@@ -92,19 +85,20 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
  * limits, with the reason; the name and the UID come from the row. A row without its KLATKA_ does not build. */
 #define KLATKA_WEJSCIE .wywolania = sc_wejscie, .warunki = wa_wejscie, .n_warunkow = N(wa_wejscie), .pamiec = 8u << 20, \
                        .pliki = 48
-/* ekran: + the wallpaper photo (0.8.0: up to 16 MiB, saved in skarbiec in memfd of 1 MiB); files: 0.16.5 — 128, as each
- * zone's window keeps up to K1_STREFA_BUFORY dma-bufs of the card open */
-#define KLATKA_EKRAN .wywolania = sc_ekran, .n_wywolan = N(sc_ekran), .warunki = wa_ekranu, .n_warunkow = N(wa_ekranu), \
-                     .pamiec = 176u << 20, .pliki = 128, .rozmiar_pliku = 2u << 20
+/* ekran: + the wallpaper photo (0.8.0: up to 16 MiB, saved in skarbiec in memfd of 1 MiB); files: its own, a channel of
+ * each client and up to K1_STREFA_BUFORY dma-bufs of the card for each zone's window (0.16.5; 0.26.0: with the zones) */
+#define KLATKA_EKRAN .wywolania = sc_ekran, .n_wywolan = N(sc_ekran), .warunki = wa_ekran, .n_warunkow = N(wa_ekran), \
+                     .pamiec = 176u << 20, .pliki = 80 + K1_STREFY_MAKS * (K1_STREFA_BUFORY + 1), .rozmiar_pliku = 2u << 20
 /* the boot password screen: like the shell, no files; password → skarbiec on fd 6. One full-screen
  * panel: RLIMIT_FSIZE (it limits memfd_create+ftruncate too) fits two halves of 4096×2160 (0.7.5). */
 #define KLATKA_LOGOWANIE .wywolania = sc_okna, .n_wywolan = N(sc_okna), .pamiec = 96u << 20, .pliki = 32, \
                          .rozmiar_pliku = 72u << 20
 /* skarbiec: Argon2id needs up to 256 MiB (ADR 0015); memfd up to a whole file of 16 MiB (0.8.0, ADR 0029; since 0.8.1
  * a piece of 1 MiB, or a whole picture for dekoder of up to 16 MiB; RLIMIT_FSIZE does not apply to the block device:
- * block/fops.c blkdev_write_iter has no rlimit check). 64 files (0.9.0 step 2, was 32): 5 of its own and 16 client
- * channels, and a memfd waiting with a reply for each client whose channel is full (src/skarbiec/zalegle.h). */
-#define KLATKA_SKARBIEC .wywolania = sc_skarbiec, .n_wywolan = N(sc_skarbiec), .pamiec = 320u << 20, .pliki = 64, \
+ * block/fops.c blkdev_write_iter has no rlimit check). Files: 5 of its own, the client channels (K1_SKARB_NARAZ) and a
+ * memfd waiting with a reply for each client whose channel is full (src/skarbiec/zalegle.h). */
+#define KLATKA_SKARBIEC .wywolania = sc_skarbiec, .n_wywolan = N(sc_skarbiec), .pamiec = 320u << 20,                 \
+                        .pliki = 8 + 2 * K1_SKARB_NARAZ,                                                           \
                         .rozmiar_pliku = 24u << 20
 /* gui: the desktop layer (0.7.5) is one full-screen surface — RLIMIT_FSIZE for two halves of 4096×2160,
  * memory for it and the panels. Its arrangement in skarbiec on fd 6. */
@@ -148,16 +142,16 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
 #define KLATKA_SIEC .wywolania = sc_siec, .n_wywolan = N(sc_siec), .pamiec = 8u << 20, .pliki = 24, \
                     .rozmiar_pliku = 64u << 10
 
-/* the sound service: its clients' rings (64 KiB of S16, 128 KiB of F32 — a zone's; 12 clients: 1.5 MiB mapped at most;
- * 0.13.5: as many again for the microphone, 3 MiB in all), its period buffers (0.12.3: floats, 8 KiB each); 16 MiB.
- * Descriptors: its channel, the card's three nodes, 12 clients and a ring while it opens. RLIMIT_FSIZE 0. */
+/* the sound service: its clients' rings (64 KiB of S16, 128 KiB of F32 — a zone's; 0.13.5: as many again for the
+ * microphone: 256 KiB a client at most), its period buffers (0.12.3: floats, 8 KiB each); 16 MiB. Descriptors: its
+ * channel, the card's three nodes, the clients (K1_DZW_NARAZ) and a ring while it opens. RLIMIT_FSIZE 0. */
 #define KLATKA_DZWIEK .wywolania = sc_dzwiek, .warunki = wa_dzwiek, .n_warunkow = N(wa_dzwiek), .pamiec = 16u << 20, \
-                      .pliki = 24, .rozmiar_pliku = 0
+                      .pliki = 12 + K1_DZW_NARAZ, .rozmiar_pliku = 0
 
 /* the film decoder (k1_filmy.h, T8): the card's buffers up to K1_FILMY_PAMIEC (counted in its cgroup: i915 charges them
  * to the process that fills them, mm/shmem.c — S26) + 96 MiB: the code with i965 and libva, the window (25 MiB), its copy
  * of a request (9 MiB), the driver's own buffers. RLIMIT_FSIZE 0: it grows no file. */
-#define KLATKA_FILMY .wywolania = sc_filmy, .n_wywolan = N(sc_filmy), .warunki = wa_ekranu, .n_warunkow = N(wa_ekranu), \
+#define KLATKA_FILMY .wywolania = sc_filmy, .n_wywolan = N(sc_filmy), .warunki = wa_filmy, .n_warunkow = N(wa_filmy), \
                      .pamiec = K1_FILMY_PAMIEC + (96u << 20), .pliki = 16, .rozmiar_pliku = 0
 
 /* the graphics broker (k1_posrednik.h, T14): the card's buffers up to K1_POSR_PAMIEC (charged to the cgroup of the
@@ -169,7 +163,7 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
  * the guest contexts (amdgpu, 0.14.8 step 5), the last fence of each timeline (K1_POSR_GOSCIE × K1_POSR_PIERSCIENIE at
  * most), K1_POSR_PLOTY_MAKS fences waited for and the dma-bufs waiting in its queue to the VMM; without a fd left an
  * amdgpu batch is waited for in place (amd_cs.c), i915 refuses the batch. */
-#define KLATKA_POSREDNIK .wywolania = sc_posrednik, .warunki = wa_ekran, .n_warunkow = N(wa_ekran), \
+#define KLATKA_POSREDNIK .wywolania = sc_posrednik, .warunki = wa_posrednik, .n_warunkow = N(wa_posrednik), \
                          .pamiec = K1_POSR_PAMIEC + K1_POSR_ZAPAS, .pliki = 4096,                                      \
                          .rozmiar_pliku = 0
 

@@ -8,11 +8,12 @@
 
 #include "k1_dzwiek.h"
 #include "k1_komunikat.h"
+#include "k1_uslugi.h"
 
 #define TAG "K1-DZWIEK"
 #define FD_NADZORCA 3 /* from nadzorca (its UID 0 checked): the card's nodes, the clients' channels; 0.18.1: to it
                        * DZWIEK_OBUDZ (kodek.c) */
-#define KLIENCI_MAKS 12 /* channels at once (gui, Ustawienia, the test program, a VMM per zone with a window) */
+#define KLIENCI_MAKS K1_DZW_NARAZ /* channels at once (gui, Ustawienia, Muzyka, the test program, a VMM per zone) */
 
 struct pollfd;
 extern int stan_karty;  /* K1_DZW_KARTA_* (main.c) */

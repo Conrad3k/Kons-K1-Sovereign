@@ -56,7 +56,7 @@ KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k
              src/wspolne/k1_kom_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_kom_posrednik.c src/wspolne/k1_posrednik.c src/wspolne/k1_kom_pobrane.c src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c \
              src/wspolne/k1_kom_dzwiek.c src/wspolne/k1_kom_muzyka.c
 # Services (M3): protocol, channels, sandbox.
-USLUGI  := src/wspolne/k1_uslugi.c $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_klatka.c src/wspolne/k1_memfd.c \
+USLUGI  := src/wspolne/k1_uslugi.c $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_klatka.c src/wspolne/k1_filtr.c src/wspolne/k1_memfd.c \
            src/wspolne/k1_skarb_klient.c src/wspolne/k1_odbior.c src/wspolne/k1_bat_arch.c \
            $(DOK_C) src/wspolne/k1_pendrive.c src/wspolne/k1_ogloszenie.c \
            src/wspolne/k1_sklep.c src/wspolne/k1_obraz_strefy.c src/wspolne/k1_muzyka.c \
@@ -92,7 +92,7 @@ VA_STREFY_SO := $(BUDOWA)/strefa-va/virtio_gpu_drv_video.so
 
 # 0.14.0 step 3: the program that plays Discord in scripts/test-discord.sh (versions 1 and 2; never in an image of K1)
 DISCORD_PROBNY := $(OBJ)/discord-probny-1 $(OBJ)/discord-probny-2
-all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(VA_STREFY_SO) \
+all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(VA_STREFY_SO) \
      $(DISCORD_PROBNY)
 $(OBJ)/discord-probny-%: testy/strefa/discord_probny.c | $(OBJ) $(MUSL)
 	$(CC_K1) $(CFLAGS_K1) -DWERSJA=$* -o $@ $< $(LDFLAGS_K1)
@@ -400,6 +400,12 @@ $(OBJ)/test_filmy: testy/host/test_filmy.c $(KOMUNIKAT) $(NAGL) testy/host/k1_te
 $(OBJ)/test_posrednik: testy/host/test_posrednik.c $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_posrednik.c $(KOMUNIKAT) $(DOK_C)
 # 0.16.5 (the GPU report K2, S3): the broker's fences — in order per timeline, moved, never ending the broker
+# 0.26.0 (ADR 0097): the seccomp filters of the sandbox, run by an interpreter; the graphics card's ioctls of each service
+$(OBJ)/test_filtr: testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/ioctle_karty.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/nadzorca -o $@ testy/host/test_filtr.c src/wspolne/k1_filtr.c
+# the same lists as numbers: scripts/sprawdz-ioctle.py compares them with the built programs (scripts/zbuduj-obraz.sh)
+$(OBJ)/wypisz_ioctle: testy/host/wypisz_ioctle.c src/nadzorca/ioctle_karty.h $(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/nadzorca -o $@ testy/host/wypisz_ioctle.c
 $(OBJ)/test_plot: testy/host/test_plot.c src/posrednik/plot.c src/posrednik/posrednik.h $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_plot.c src/posrednik/plot.c $(KOMUNIKAT) $(DOK_C)
 # 0.14.8 step 5 (ADR 0079): the requests of the family amdgpu
@@ -737,7 +743,7 @@ TESTY_HOST := test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http te
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
-	test_opis test_obraz_strefy test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
+	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania test_wydania test_synchronizacja test_katalog_sklepu
 

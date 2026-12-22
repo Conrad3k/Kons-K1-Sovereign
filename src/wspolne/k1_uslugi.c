@@ -37,10 +37,29 @@ K1_SYSTEM(X_SPR_S)
 K1_APLIKACJE(X_SPR_A)
 K1_STREFY(X_SPR_Z)
 K1_STREFY(X_SPR_F)
+/* the rows' own profiles before FILMY, each once: their sum is 1 + 2 + … (0.26.0: a repeated or a skipped number does not
+ * build — k1_uslugi.h says which one a new row takes) */
+#define X_SUMA_S(n, profil, ...) +profil
+#define X_SUMA_A(n, apl, profil, ...) +profil
+#define X_SUMA_Z(n, nr, profil, ...) +profil
+#define X_PRZED_A(n, apl, profil, ...) _Static_assert(profil < K1_PROFIL_NASTEPNY, #n ": profil: następny wolny numer");
+#define X_PRZED_Z(n, nr, profil, ...) _Static_assert(profil < K1_PROFIL_NASTEPNY, #n ": profil: następny wolny numer");
+K1_APLIKACJE(X_PRZED_A)
+K1_STREFY(X_PRZED_Z)
+_Static_assert((0 K1_SYSTEM(X_SUMA_S) K1_APLIKACJE(X_SUMA_A) K1_STREFY(X_SUMA_Z)) - K1_PROFIL_FILMY - K1_PROFIL_POSREDNIK ==
+                   K1_PROFIL_NASTEPNY * (K1_PROFIL_NASTEPNY - 1) / 2, "profile wierszy: każdy numer raz, bez przerw");
 /* the zones' film decoders come right after the profile of FILMY, then POSREDNIK and the zones' graphics brokers — at the
  * end of the numbers (0.10.9 steps 2 and 5) */
-_Static_assert(K1_PROFIL_FILMY + K1_STREFY_MAKS + 1 == K1_PROFIL_POSREDNIK, "profil POSREDNIK: zaraz po dekoderach filmów");
 _Static_assert(K1_PROFIL_POSREDNIK + K1_STREFY_MAKS == K1_PROFIL_MAKS, "profile pośredników grafiki: na końcu numerów");
+/* a hundred UIDs for each group (k1_uslugi.h) */
+#define X_UID_S(n, profil, uid, ...) _Static_assert(uid >= 100 && uid < 200, #n ": UID usługi 100..199");
+#define X_UID_A(n, apl, profil, uid, ...) _Static_assert(uid >= 200 && uid < 300, #n ": UID aplikacji 200..299");
+#define X_UID_Z(n, nr, profil, uid, ...) _Static_assert(uid >= 300 && uid < K1_UID_FILMY_STREF, #n ": UID strefy 300..399");
+K1_SYSTEM(X_UID_S)
+K1_APLIKACJE(X_UID_A)
+K1_STREFY(X_UID_Z)
+_Static_assert(K1_STREFY_MAKS <= K1_STREFY_GRANICA, "za dużo stref: zbiór stref to bity jednego int32 (k1_uslugi.h)");
+_Static_assert(K1_UID_FILMY_STREF + K1_STREFY_MAKS < K1_UID_POSREDNIK_STREF, "UID dekoderów filmów: 401..499");
 _Static_assert(K1_WL_POBRANIA > K1_PROFIL_MAKS && K1_WL_POBRANIA != K1_WL_DOKUMENTY && K1_WL_DO_STREF > K1_WL_POBRANIA,
                "K1_WL_POBRANIA, K1_WL_DO_STREF: poza profilami");
 _Static_assert(K1_WL_SYSTEM > K1_PROFIL_MAKS, "właściciel K1_WL_SYSTEM musi być poza numerami profili");
