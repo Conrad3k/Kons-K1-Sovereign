@@ -29,17 +29,17 @@ strefy, dokumenty zgodne ze stanem i kilka ryzyk mniej. Przegląd kodu 0.25.12 p
    i dźwięku oraz deskryptorów w ich klatkach. Granica: 30 stref (zbiór stref to bity jednej liczby w komunikacie).
 3. **Aplikacja próbna ma prawdziwy program** w swojej warstwie — małe okno na Waylandzie — więc `test-sklep.sh` sprawdza całą
    drogę programu z pakietów, nie tylko obraz.
-4. **Komplet aplikacji sprawdza skrypt** (`sprawdz-czytelnosc.py`): ikona, tabela pakietów, wersja, wiersz programu, test,
+4. **Komplet aplikacji sprawdza skrypt** (`scripts/sprawdz-aplikacje.py`, woła go `sprawdz-czytelnosc.py`): ikona, tabela pakietów, wersja, wiersz programu, test,
    opis. Przepis jest w `AGENTS.md`, rozdział 6.
 5. **Katalog Sklepu zostaje w formacie 2** (32 wpisy, do trzech na aplikację). Większy wymaga nowego formatu, którego Główna
    nie przeczyta, więc czeka na potrzebę.
 
 ### Strefy
 6. **Obraz czytają własne wątki VMM-a** (`src/strefa/blk.c`), jak dysk sesji: łańcuch bierze się i oddaje pod zamkiem, a sam
-   odczyt — jeden na całą prośbę gościa — idzie bez niego.
+   odczyt — jeden na całą prośbę gościa, w częściach najwyżej po 1 MiB — idzie bez niego.
 7. **Przerwanie tylko wtedy, gdy gość go chce** (`VRING_AVAIL_F_NO_INTERRUPT`): sterownik gościa, który właśnie opróżnia
    kolejkę, nie jest budzony drugi raz.
-8. **Skarbiec zatwierdza paczkę zapisów jednym nagłówkiem.** VMM wysyła zmienione kawałki dysku po kilka naraz, skarbiec
+8. **Skarbiec zatwierdza paczkę zapisów jednym nagłówkiem.** VMM wysyła zmienione kawałki dysku po 16 naraz, skarbiec
    dopisuje rekordy i dopiero potem raz synchronizuje dane i nagłówek; odpowiedź „zapisane” idzie po tym, jak dotąd.
    Format na dysku się nie zmienia. Awaria w środku paczki zostawia stan sprzed niej — tak samo, jak przy jednym zapisie.
 

@@ -320,7 +320,7 @@ Ctrl/Shift przy kliknięciu: `apl.mody` (ekran podaje je w `WSKAZNIK` e).
 O aplikacji decyduje właściciel. `python3 -I scripts/sprawdz-aplikacje.py` po pierwszym kroku mówi, czego jeszcze brakuje
 i gdzie to dopisać (woła go też `sprawdz-czytelnosc.py`); cały przepis przechodzi `testy/host/test_aplikacje_sklepu.sh`:
 1. Wiersz w `K1_STREFY` (`src/wspolne/k1_uslugi.h`) z kolumną `zrodlo` = `SKLEP`: numer strefy, profil
-   (`K1_PROFIL_NASTEPNY`), UID (następny 3xx), obraz, tytuł, pamięć, procesory, kolor, zgody (`K1_ZGODY` — tylko te, których
+   (liczba: ile daje `K1_PROFIL_NASTEPNY` — inną odrzuci budowa), UID (następny 3xx), obraz, tytuł, pamięć, procesory, kolor, zgody (`K1_ZGODY` — tylko te, których
    aplikacja potrzebuje), opis w Sklepie. Numery się nie zmieniają; profile i UID-y jej dekodera i pośrednika liczą się same.
 2. Ikona — znak producenta: wiersz w tabeli `znaki` (`src/przybornik/k1_ikony.c`) i `K1_IK_*` (`src/wspolne/k1_ikony.h`);
    biały znak w kole w kolorze strefy rysuje się sam (`k1_ikona_w_kole`, `ikona_pozycji` w gui).

@@ -55,7 +55,8 @@ python3 -I "$K1_REPO/scripts/zgodnosc-bazy.py" > "$K1_WYNIK/strefa-baza.zgodnosc
 przygotuj_rdzen() { # $1 = katalog docelowy
     rm -rf "$1"; mkdir -p "$1/jadro/dev" "$1/jadro/proc" "$1/jadro/sys" "$1/system" "$1/aplikacje" "$1/strefy"
     install -m 0555 "$K1_BUDOWA/bin/init" "$1/init"
-    for p in nadzorca strefa $(sh "$K1_REPO/scripts/uslugi-systemu.sh"); do install -m 0555 "$K1_BUDOWA/bin/$p" "$1/system/$p"; done
+    uslugi=$(sh "$K1_REPO/scripts/uslugi-systemu.sh") || blad "spis usług systemu (K1_SYSTEM)"
+    for p in nadzorca strefa $uslugi; do install -m 0555 "$K1_BUDOWA/bin/$p" "$1/system/$p"; done
     # 0.10.0 (ADR 0042 T5): the zone kernel — data for the VMM (read, never executed by K1); since 0.10.9 step 4 (ADR 0050)
     # only the browser image's line (root hash, sizes): the image itself lies in the system slot, nadzorca finds it;
     # since 0.14.0 step 1 (ADR 0066) the lines of the base image and of the browser's layer

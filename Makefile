@@ -83,6 +83,9 @@ APLIKACJE := $(patsubst src/aplikacje/%/main.c,$(BIN)/%,$(wildcard src/aplikacje
 
 # System services: one line each in K1_SYSTEM (src/wspolne/k1_uslugi.h, the only list): scripts/uslugi-systemu.sh.
 USLUGI_SYSTEMU := $(shell sh scripts/uslugi-systemu.sh)
+ifneq ($(.SHELLSTATUS),0)
+$(error K1_SYSTEM (src/wspolne/k1_uslugi.h): scripts/uslugi-systemu.sh nie rozumie wiersza)
+endif
 PROGRAMY := $(BIN)/k1-initramfs $(BIN)/init $(BIN)/nadzorca $(addprefix $(BIN)/,$(USLUGI_SYSTEMU)) $(APLIKACJE) \
             $(BIN)/strefa $(BIN)/gosc $(BIN)/kompozytor $(BIN)/przekaznik $(BIN)/agent $(BIN)/k1-test-systemu
 
