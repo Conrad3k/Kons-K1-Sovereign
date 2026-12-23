@@ -34,8 +34,8 @@
 #include "k1_uslugi.h"
 #include "ustawienia.h"
 
-#define KARTA_H 116   /* three switches on the right */
-#define KARTA_KROK 120
+#define KARTA_H 112   /* three switches on the right */
+#define KARTA_KROK 118
 #define UWAGA_H 20 /* a quiet line above the list: no K1-DANE, no virtualization */
 #define SEG_PW 184 /* "Pamięta | Zapomina" */
 #define SEG_PH 28
@@ -154,7 +154,7 @@ enum { P_KARTA, P_SEGMENT, P_NAZWA, P_WYCZYSC, P_POLE, P_ZAPISZ, P_ANULUJ, P_GRA
 static void uklad(int i, struct k1_przycisk p[P_LICZBA])
 {
     const char *t[2];
-    int32_t w = apl.szer - TRESC_X - 24, y = seg_y() - 12 + uwagi(t) * UWAGA_H + i * KARTA_KROK, d = y + 82;
+    int32_t w = apl.szer - TRESC_X - 24, y = seg_y() - 12 + uwagi(t) * UWAGA_H + i * KARTA_KROK, d = y + 80;
     p[P_KARTA] = (struct k1_przycisk){ TRESC_X, y, w, KARTA_H, NULL, K1_PRZ_ZWYKLY };
     p[P_SEGMENT] = (struct k1_przycisk){ TRESC_X + w - 16 - SEG_PW, d - 2, SEG_PW, SEG_PH, NULL, K1_PRZ_ZWYKLY };
     p[P_NAZWA] = (struct k1_przycisk){ TRESC_X + 28, d, 96, PRZ_H, T("Zmień nazwę"), K1_PRZ_NA_KARCIE };
@@ -163,10 +163,10 @@ static void uklad(int i, struct k1_przycisk p[P_LICZBA])
     p[P_ZAPISZ] = (struct k1_przycisk){ TRESC_X + 32, d, 90, PRZ_H, T("Zapisz"), K1_PRZ_GLOWNY };
     p[P_ANULUJ] = (struct k1_przycisk){ TRESC_X + 128, d, 90, PRZ_H, T("Anuluj"), K1_PRZ_ZWYKLY };
     /* 0.10.9 step 6: the switch in the card's upper right corner, its label to the left (the click takes both) */
-    p[P_GRAFIKA] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 8, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
+    p[P_GRAFIKA] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 6, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
     /* 0.13.5 step 2 (D1: A): the switch "Mikrofon" under it */
-    p[P_MIKROFON] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 32, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
-    p[P_POBRANE] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 56, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
+    p[P_MIKROFON] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 30, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
+    p[P_POBRANE] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 54, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
 }
 
 /* The y of the line under the list (the result of "Wyczyść dane"). */
