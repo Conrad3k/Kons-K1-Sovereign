@@ -211,3 +211,7 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   w logu, zanim ruszy initramfs. 66 takich samych startów w emulacji i poprzednie przebiegi CI były dobre, przyczyna jest
   nieznana. Gdy się powtórzy, to nie przypadek: porównaj log z dobrym startem i weź stan procesorów z monitora QEMU
   (`info registers -a`), zanim maszyna zgaśnie.
+- *Nowy program strefy, a Sklep się nie buduje:* workflow „Sklep — aplikacje” nie robi pełnego `make`, tylko
+  `make programy-strefy`. Wszystko, co `scripts/zbuduj-strefe.sh` bierze z budowy, stoi w `PROGRAMY_STREFY` (`Makefile`);
+  bez tego wydanie K1 jest dobre, a katalog Sklepu zostaje stary (tak nie wszedł LibreOffice przy 0.28.5). Pilnuje
+  `test_aplikacje_sklepu.sh`.

@@ -97,13 +97,19 @@ VA_STREFY_SO := $(BUDOWA)/strefa-va/virtio_gpu_drv_video.so
 # 0.28.5 (ADR 0105): the module of GTK that shows K1's window of files (its rule below)
 MODUL_PLIKOW := $(sort $(wildcard src/strefa/modul/*.c))
 MODUL_PLIKOW_SO := $(BUDOWA)/strefa-modul/libk1-pliki.so
+# What scripts/zbuduj-strefe.sh puts into the zones' images — the only list: `all` and scripts/zbuduj-aplikacje.sh (the
+# Sklep's workflow builds nothing else) take it; testy/host/test_aplikacje_sklepu.sh checks that nothing is missing.
+PROGRAMY_STREFY := $(BIN)/gosc $(BIN)/kompozytor $(BIN)/przekaznik $(BIN)/agent $(VA_STREFY_SO) $(MODUL_PLIKOW_SO)
 
 # 0.14.0 step 3: the program that plays Discord in scripts/test-discord.sh (versions 1 and 2; never in an image of K1)
 DISCORD_PROBNY := $(OBJ)/discord-probny-1 $(OBJ)/discord-probny-2
 # 0.26.0 (ADR 0097): the program in the layer of the test application (scripts/test-sklep.sh; never in an image of K1)
 OKNO_PROBNE := $(OBJ)/okno-probne
-all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(VA_STREFY_SO) $(MODUL_PLIKOW_SO) \
+all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(PROGRAMY_STREFY) \
      $(DISCORD_PROBNY) $(OKNO_PROBNE)
+programy-strefy: $(PROGRAMY_STREFY)
+spis-programow-strefy:
+	@echo $(PROGRAMY_STREFY:$(BUDOWA)/%=%)
 $(OBJ)/discord-probny-%: testy/strefa/discord_probny.c | $(OBJ) $(MUSL)
 	$(CC_K1) $(CFLAGS_K1) -DWERSJA=$* -o $@ $< $(LDFLAGS_K1)
 $(OKNO_PROBNE): testy/strefa/okno_probne.c | $(OBJ) $(MUSL)
@@ -1064,4 +1070,4 @@ $(FUZZ:%=fuzz-%): fuzz-%: $(OBJ)/fuzz_%
 clean:
 	rm -rf $(BIN) $(OBJ)
 
-.PHONY: all testy-host $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) fuzz $(FUZZ:%=fuzz-%) clean FORCE
+.PHONY: all programy-strefy spis-programow-strefy testy-host $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) fuzz $(FUZZ:%=fuzz-%) clean FORCE
