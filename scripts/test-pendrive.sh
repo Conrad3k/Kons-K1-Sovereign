@@ -497,7 +497,7 @@ sprawdz("nazwy i treść plików z pendrive'a nie trafiają do logu",
                                   "DCIM", "100K1", "telefon", "Telefon", "ZDJ_")) and not re.search(r"\bfilm\b", t_))
 sprawdz("brak 'Kernel panic', błędów, zablokowanych wywołań i odrzuconych komunikatów", "Kernel panic" not in t_ and
         "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_)
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 zamknij_qemu "$MON" $QPID
 
@@ -524,7 +524,7 @@ q.sprawdz("ponowny start: tapeta ze zdjęcia wczytana ze skarbca i narysowana", 
 t_ = q.tekst()
 q.sprawdz("ponowny start: brak błędów i zablokowanych wywołań", "Kernel panic" not in t_ and "BŁĄD" not in t_ and
           "zabronione wywołanie" not in t_)
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 zamknij_qemu "$MON2" $QPID
 if [ $r -eq 0 ]; then info "pendrive: wszystko zaliczone (zrzuty: $TESTY/pendrive-*.png)"; else echo "[k1] pendrive: BŁĄD (log: $LOG)"; fi

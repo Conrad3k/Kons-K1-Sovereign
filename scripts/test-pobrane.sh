@@ -227,7 +227,7 @@ sprawdz("w logu K1 żadnej nazwy pliku ze strefy (niezmiennik 8)",
         not re.search(r"raport|zostaw\.bin|pusty\.txt|plik_\.pdf|zalew\.bin|duzy\.iso|przerwany\.bin|do-strefy|obcy\.bin|upusc\.bin|k1 test|tekst-ze-strefy", k1))
 q.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test plików ze strefy (0.11.0 krok 2): okienko K1, zapis w Pobranych, pochodzenie, złośliwa strefa"

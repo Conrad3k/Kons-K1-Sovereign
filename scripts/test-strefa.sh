@@ -898,7 +898,7 @@ q3.sprawdz("…K1 działa dalej: bez odrzuconych komunikatów i zabronionych wyw
            "zabronione wywołanie" not in q3.tekst() and "odrzucono" not in q3.tekst() and "Kernel panic" not in q3.tekst())
 q3.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test strefy próbnej (0.10.0): KVM, VMM w klatce, okno w zaufanej ramce, wejście, złośliwy gość, brak wirtualizacji"
