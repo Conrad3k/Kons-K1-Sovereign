@@ -182,6 +182,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Duże pobranie w strefie w emulacji zagnieżdżonej* (kontener bez KVM, ok. 150 MB pełną prędkością serwera testowego) potrafi skończyć strefę
   „potrójnym błędem” albo po cichu zgasić całą maszynę QEMU (`-no-reboot`). Na KVM tego nie ma. `test-libreoffice.sh` zwalnia
   serwer, a dysk z gotową instalacją można podać w `K1_LIBREOFFICE_DYSK`.
+- *Dwa procesory w QEMU w emulacji i maszyna strefy w środku:* co jakiś czas jeden z nich staje na dobre, a z nim cały K1.
+  `test-libreoffice.sh` bez KVM daje maszynie jeden procesor (`-smp 1`); z KVM zostają dwa.
+- *Pamięć kontenera (16 GB):* maszyna z `test-pendrive.sh` ma 8 GB (zdjęcie 48 Mpx) i razem z testem strefy potrafi zostać zabita
+  („Killed process … qemu-system”), a skrypt czeka wtedy do końca limitu. Taki test puszcza się osobno.
 - *`tar` w kontenerze Claude Code* zapisuje dowiązania, które wychodzą poza rozpakowywany katalog, jako zwykłe pliki (np. ustawienia
   czcionek w obrazie stref, `syspref` Firefoksa). Obraz zbudowany w kontenerze może więc mieć inne czcionki niż ten z CI, a Firefox
   z niego nie czyta ustawień K1.

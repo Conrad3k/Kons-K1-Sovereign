@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY); po angielsku: [`README.en.md`](../README.en.md). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.28.1)
+## Co już jest (0.28.5)
 K1 działa w maszynie wirtualnej i z pendrive'a na laptopach (ThinkPad X230, Lenovo IdeaPad
 110; ASUS ROG Zephyrus G14 z procesorem i kartą AMD — w trakcie sprawdzania), a Instalator zapisuje go na dysk: cały dysk
 albo **obok Windowsa** w wolnym miejscu lub w partycji przygotowanej dla K1 (pokazuje mapę dysków; Windows zostaje,
@@ -34,8 +34,10 @@ przeglądarce kartę z ekranem - na X230 karta nie oddziela pracy stref, więc s
 procesorem, K1 mówi o tym okienkiem z kodem powodu), **filmy
 kartą** (w tej samej sesji film H.264 rozpakowuje karta Intela, nie procesor - przełącznik „Szybka grafika i filmy”; na
 Radeonie od 0.24.0 też kartą, także H.265, VP9 i AV1), okno do krawędzi
-i pełny ekran; zminimalizowana przeglądarka nie rysuje w tle. **Pliki ze stref**: pobrane pliki w Plikach → Pobrane (za zgodą użytkownika, z pochodzeniem),
-„Wyślij do” i „Otwórz za pomocą” sesji przeglądarki, zmieniony plik wraca tylko po „Zapisz”, przeciąganie plików między
+i pełny ekran; zminimalizowana przeglądarka nie rysuje w tle. **Pliki ze stref**: pobrane trafiają do Plików → Pobrane od razu po kliknięciu
+(z pochodzeniem; sesja Prywatna pyta), „Wyślij do” i „Otwórz za pomocą” z każdą sesją i aplikacją ze Sklepu, a dwuklik otwiera dokument w LibreOffice. Ctrl+S w programie zapisuje
+w oryginale, w Koszu zostaje jedna wersja sprzed otwarcia. „Otwórz” i „Zapisz jako” programu to okno K1 z folderami Plików, a przycisk **„Pliki”** na pasku
+okna mówi, co jest zapisane, i dodaje plik do programu. Przeciąganie plików między
 oknami (Ctrl - kopia) i na okno przeglądarki, schowek (Ctrl+C / Ctrl+V w Notatkach, polach K1 i przeglądarce).
 **Dźwięk**: głośnik na górnym pasku - głośność, wyciszenie, próba i lista „Grają teraz” (sesje przeglądarki,
 każda z własnym suwakiem); klawisze głośności laptopa z pigułką na ekranie; słuchawki przejmują dźwięk same; Ustawienia →
@@ -49,7 +51,7 @@ słyszy go tylko to, czemu użytkownik pozwoli: Ustawienia i sesja przeglądarki
 Gdy coś słucha, K1 rysuje **znak „mikrofon włączony”** na górnym pasku i na pasku okna sesji - kliknięcie wycisza;
 przy ekranie zabezpieczeń mikrofon milczy. **Sklep** (menu Start): obce aplikacje tylko stąd, każda w osobnej
 mikro-maszynie w ramce K1 i tylko z dostępem, który Sklep pokazuje przed instalacją; każda aplikacja ma własną wersję,
-nowe wersje aplikacji K1 pobiera w tle, bez nowego wydania K1 (okno Sklepu pokazuje wersję), a zły nowy obraz nie psuje aplikacji. Pierwsza: **Discord** - pobiera go od twórców jego strefa, logowanie zostaje,
+nowe wersje aplikacji K1 pobiera w tle, bez nowego wydania K1 (okno Sklepu pokazuje wersję), a zły nowy obraz nie psuje aplikacji. **LibreOffice** - teksty, arkusze i prezentacje, bez internetu; **Discord** - pobiera go od twórców jego strefa, logowanie zostaje,
 pliki do i z Discorda jak w przeglądarce, **rozmowy głosowe** z mikrofonem K1 (przełącznik w Ustawienia → Aplikacje,
 znak mikrofonu jak w przeglądarce). **Zegar**: tarcza z godziną w Polsce i drugi zegar — godzina w wybranym mieście
 świata (strzałki na karcie, K1 pamięta wybór). **Zasilanie** (Ustawienia → Bateria, bez baterii → Zasilanie):

@@ -41,14 +41,14 @@ z AGENTS.md §4 (strefa dalej nie widzi Plików — dostaje kopię jednego pliku
     [x] krok 3 — zapis w oryginale bez pytania, w Koszu jedna wersja sprzed otwarcia (L3)
     [x] krok 4 — pobrane od razu po geście, „Zapisz i otwórz w…”, przełącznik na sesję (L4)
     [x] krok 5 — przycisk „Pliki” na pasku okna strefy i jego panel (L5)
-    [ ] krok 6 — okno K1 dla „Otwórz” i „Zapisz jako” programów w strefie (L6)
-    [ ] krok 7 — LibreOffice w Sklepie (L7)
+    [x] krok 6 — okno K1 dla „Otwórz” i „Zapisz jako” programów w strefie (L6)
+    [x] krok 7 — LibreOffice w Sklepie (L7)
     [x] krok 8 — tryb ciemny w Firefoksie (L8)
-    [ ] krok 9 — ekran powitalny na komputerze, który ma już K1 (L9)
-    [ ] krok 10 — testy, porządki, wydanie 0.28.5 BETA
+    [x] krok 9 — ekran powitalny na komputerze, który ma już K1 (L9)
+    [x] krok 10 — testy, porządki, wydanie 0.28.5 BETA
 
 
 3. PÓŹNIEJ
 ----------
-  Miniatury dokumentów w Plikach; „ostatnio otwierane”; motyw K1 w LibreOffice przy otwartym oknie; dwa pliki naraz w oknie
-  „Otwórz”, gdy razem mają ponad 1 GiB.
+  Miniatury dokumentów w Plikach; „ostatnio otwierane”; motyw K1 w LibreOffice przy otwartym oknie; wybór formatu w oknie „Zapisz
+  jako” (dziś mówi o nim końcówka nazwy); kilka plików naraz w oknie „Otwórz”.
