@@ -94,6 +94,11 @@ int bateria_odbierz(void)
             zmiana = 1;
             continue;
         }
+        if (w == K1_ODB_JEST && k.typ == K1_KOM_SEN_STAN) { /* 0.29.0 (bateria_sen.c) */
+            sen_ust_odbierz(&k);
+            zmiana = 1;
+            continue;
+        }
         if (w == K1_ODB_JEST && (k.typ == K1_KOM_ENERGIA_STAN || k.typ == K1_KOM_ZASOBY_KARTY ||
                                  k.typ == K1_KOM_ZASOBY_KARTA_STAN)) {
             bateria_zasilanie_odbierz(&k);
@@ -271,6 +276,7 @@ void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         snprintf(buf, sizeof buf, T("Od uruchomienia: %s · najniżej %d %%"), a, (int)najnizej);
         k1_tekst(o, K1_CZ_MALA, x, y + h + 48, buf, k1_kolor(m->tekst2, 255), 0);
     }
+    sen_ust_rysuj(o, m, x, y + h + 72, w);
     poprzednie(o, m, x, apl.wys - 18, w);
 }
 

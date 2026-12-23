@@ -101,10 +101,17 @@ int widac(const struct pow *p)
     return p->uzyta && p->widoczna && !p->zmin && p->polowa >= 0;
 }
 
+static int logowania(const struct pow *p) /* a surface of the password screen (or of the rescue screen) */
+{
+    return s.kl[p->kl].rola == K1_ROLA_LOGOWANIE;
+}
+
 /* Order: the desktop layer, windows by z, then panels by z; a zone's window in full screen above them (0.11.0 step 1);
- * the security screen above all (0.13.0 step 6). */
+ * the security screen above all (0.13.0 step 6), and above it only the password screen (0.29.0: over a locked session). */
 static int warstwa(const struct pow *p)
 {
+    if (logowania(p))
+        return 5;
     if (p->rodzaj == K1_POW_ZABEZPIECZENIA) /* 0.13.0 step 6: the security screen above all, a full screen too */
         return 4;
     return pelny_jest(p) ? 3 : p->rodzaj == K1_POW_PULPIT ? 0 : p->rodzaj == K1_POW_OKNO ? 1 : 2;
@@ -235,33 +242,41 @@ static int pierwsza_w(const int *idx, int n, const struct prost *r)
     return -1;
 }
 
+/* The desktop inside r: the wallpaper, the surfaces idx (n, bottom to top), what ekran itself draws over them. */
+static void skomponuj_pulpit(const int *idx, int n, const struct prost *r)
+{
+    int pierwsza = pierwsza_w(idx, n, r);
+    for (int32_t y = r->y; pierwsza < 0 && y < r->y + r->h; y++)
+        memcpy(s.scena.px + (size_t)y * s.scena.krok + (size_t)r->x, s.tlo.px + (size_t)y * s.tlo.krok + (size_t)r->x,
+               (size_t)r->w * sizeof(uint32_t));
+    if (pierwsza >= 0) /* its shadow and frame are outside its picture: outside r */
+        skladaj_obraz(idx[pierwsza], r);
+    for (int i = pierwsza + 1; i < n && !logowania(&s.p[idx[i]]); i++) {
+        const struct pow *p = &s.p[idx[i]];
+        if (p->rodzaj == K1_POW_OKNO && !pelny_jest(p))
+            cien(p, r);
+        if (p->rodzaj == K1_POW_ZABEZPIECZENIA)
+            zab_zaslona(r); /* 0.13.0 step 6: everything under the security screen darkened */
+        if (okno_strefy(p))
+            strefa_ramka(p, r); /* before the zone's picture: outside it, never covered by it */
+        skladaj_obraz(idx[i], r);
+    }
+    pelny_rysuj(r); /* 0.11.0 step 1: K1's pill or bar over a window in full screen */
+    glosnosc_rysuj(r); /* 0.12.0 step 2: the pill of the volume keys, over the windows and panels */
+    przeciaganie_rysuj(r); /* 0.11.0 step 4: the sign of files dragged over a session's window */
+    rozmiar_rysuj(r); /* 0.10.5 step 4: the outline of a window being resized, over everything */
+}
+
 static void skomponuj(void)
 {
     int idx[MAKS_POW], n = kolejnosc(idx), i, k;
     for (k = 0; k < s.nowe.n; k++) {
         struct prost r = s.nowe.r[k];
-        int pierwsza = pierwsza_w(idx, n, &r);
-        int32_t y;
-        for (y = r.y; pierwsza < 0 && y < r.y + r.h; y++)
-            memcpy(s.scena.px + (size_t)y * s.scena.krok + (size_t)r.x, s.tlo.px + (size_t)y * s.tlo.krok + (size_t)r.x,
-                   (size_t)r.w * sizeof(uint32_t));
-        if (pierwsza >= 0) /* its shadow and frame are outside its picture: outside r */
-            skladaj_obraz(idx[pierwsza], &r);
-        for (i = pierwsza + 1; i < n; i++) {
-            const struct pow *p = &s.p[idx[i]];
-            if (p->rodzaj == K1_POW_OKNO && !pelny_jest(p))
-                cien(p, &r);
-            if (p->rodzaj == K1_POW_ZABEZPIECZENIA)
-                zab_zaslona(&r); /* 0.13.0 step 6: everything under the security screen darkened */
-            if (okno_strefy(p))
-                strefa_ramka(p, &r); /* before the zone's picture: outside it, never covered by it */
-            skladaj_obraz(idx[i], &r);
-        }
-        pelny_rysuj(&r); /* 0.11.0 step 1: K1's pill or bar over a window in full screen */
-        glosnosc_rysuj(&r); /* 0.12.0 step 2: the pill of the volume keys, over the windows and panels */
-        przeciaganie_rysuj(&r); /* 0.11.0 step 4: the sign of files dragged over a session's window */
-        rozmiar_rysuj(&r); /* 0.10.5 step 4: the outline of a window being resized, over everything */
-        wylaczanie_rysuj(&r); /* 0.10.7 step 6: K1 powers off — the screen "Wyłączanie" over all of it */
+        if (!kurtyna_zaslania())
+            skomponuj_pulpit(idx, n, &r);
+        kurtyna_rysuj(&r);          /* 0.29.0 (ADR 0110): the password screen, over a session that is locked or starts */
+        wylaczanie_rysuj(&r);       /* 0.10.7 step 6: K1 powers off — the screen "Wyłączanie" over all of it */
+        kurtyna_ciemnosc_rysuj(&r); /* 0.29.0: out of the dark, into it before sleep */
     }
     s.nowe.n = 0;
     /* The scene is our own copy now: clients may draw their other half again. A zone window shown directly on the
@@ -322,7 +337,7 @@ void zapisz_klatke(struct bufor *b, struct drm_clip_rect *zmiany, unsigned *n_zm
         dodaj_zmiane(zmiany, n_zmian, r);
     }
     b->brud.n = 0;
-    if (wylaczanie_trwa() || warstwa_kursor()) { /* 0.10.7 step 6: no cursor on the screen "Wyłączanie"; 0.10.11
+    if (wylaczanie_trwa() || kurtyna_bez_kursora() || warstwa_kursor()) { /* 0.10.7 step 6: no cursor on the screen "Wyłączanie"; 0.10.11
                                                  * step 2: the cursor on its own plane of the card */
         b->ma_kursor = 0;
         return;

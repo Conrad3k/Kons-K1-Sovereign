@@ -85,13 +85,17 @@ void raport_sieci(int kanal)
 /* 0.24.1 (the owner's wish of 2026-12-19: each panel of Zasoby names its device): the PCI (or USB) numbers of K1's
  * network card — Zasoby turn them into names; still no text from sysfs leaves nadzorca. 0.24.2: the graphics cards come
  * in ZASOBY_KARTY (karta_pomiar.c), a and b are 0. */
-void raport_sprzetu(int kanal)
+struct k1_komunikat siec_sprzet(void)
 {
     int flagi;
     uint32_t siec = siec_karta_sieci(&flagi);
-    struct k1_komunikat k;
     if ((siec >> 16) == 0) /* a vendor 0 is no device: none */
         siec = 0, flagi = 0;
-    k = k1_komunikat_nowy(K1_KOM_ZASOBY_SPRZET, 0, 0, 0, (int32_t)(siec >> 16), (int32_t)(siec & 0xffff), flagi);
+    return k1_komunikat_nowy(K1_KOM_ZASOBY_SPRZET, 0, 0, 0, (int32_t)(siec >> 16), (int32_t)(siec & 0xffff), flagi);
+}
+
+void raport_sprzetu(int kanal)
+{
+    struct k1_komunikat k = siec_sprzet();
     k1_kanal_wyslij(kanal, &k, sizeof k, -1);
 }

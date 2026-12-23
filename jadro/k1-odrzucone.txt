@@ -7,7 +7,6 @@
 # (allnoconfig + fragment, ADR 0003) — jeden wspólny powód. Linia 7.3 (0.10.5 krok 7): nowe pytania porównania —
 # każde z własnym powodem, na końcu pliku.
 CONFIG_8139TOO_PIO  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
-CONFIG_ACPI_BUTTON  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_ACPI_DEBUG  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_ACPI_I2C_OPREGION  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_ACPI_PCC  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
@@ -186,8 +185,6 @@ CONFIG_SLUB_DEBUG  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (AD
 CONFIG_STANDALONE  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_STRICT_DEVMEM  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_SURFACE_PLATFORMS  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
-CONFIG_SUSPEND  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
-CONFIG_SUSPEND_FREEZER  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_SYMBOLIC_ERRNAME  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_THERMAL_HWMON  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_THERMAL_NETLINK  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
@@ -199,7 +196,6 @@ CONFIG_UBSAN_ENUM  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (AD
 CONFIG_UPROBE_EVENTS  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_USB_ARMLINUX  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_USB_BELKIN  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
-CONFIG_USB_DEFAULT_PERSIST  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_USB_NET_CDC_SUBSET  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_USB_NET_NET1080  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_USB_NET_ZAURUS  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)

@@ -236,6 +236,11 @@ void tpm_test(int generacja)
     odpowiedz_testowi(zapisz("test") == 0 ? 0 : -1, -1);
 }
 
+int tpm_2(void)
+{
+    return rodzaj == K1_TPM_20;
+}
+
 /* One line for the rescue mode's report (ratunek.c). */
 const char *tpm_opis(void)
 {
@@ -263,7 +268,7 @@ void tpm_okresowe(void)
 {
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_OCHRONA, 0, K1_OCHR_STAN, rodzaj, flagi,
                                               rodzaj == K1_TPM_20 ? (int32_t)rekord.generacja : 0, 0);
-    if (!gui_wyslano && bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI)
+    if (!gui_wyslano && bateria_kanal >= 0)
         gui_wyslano = k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1) == 0;
     if (!ust_wyslano && akt_kanal >= 0)
         ust_wyslano = k1_kanal_wyslij(akt_kanal, &k, sizeof k, -1) == 0;

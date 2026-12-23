@@ -20,7 +20,7 @@ Plików (UID 206, `SO_PASSCRED`), pole po polu (`k1_odbierz_komunikat`). Pliki s
 ## Uprawnienia
 | UID | seccomp (poza bazą) | Landlock | cgroup | deskryptory |
 |---|---|---|---|---|
-| 106 | `pread64`, `memfd_create` | brak ścieżek | 32 MiB, 1 proces; `RLIMIT_FSIZE` 17 MiB (do 0.8.0 cały plik 16 MB + nazwa; od 0.8.1 memfd to najwyżej kawałek 1 MiB + nazwa — limit zostaje) | fd 3: kanał do Plików, fd 4: cały pendrive tylko do odczytu (otwiera nadzorca) |
+| 106 | `pread64`, `memfd_create` | brak ścieżek | 32 MiB, 1 proces; `RLIMIT_FSIZE` 17 MiB (memfd to najwyżej kawałek 1 MiB i nazwa) | fd 3: kanał do Plików, fd 4: cały pendrive tylko do odczytu (otwiera nadzorca) |
 
 ## Przebieg
 1. Nadzorca (`pendrive.c`) po każdym zdarzeniu dysku (i co 10 s) szuka pendrive'a: pierwszy cały dysk USB z nośnikiem

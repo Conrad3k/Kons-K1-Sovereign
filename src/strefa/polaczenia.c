@@ -6,9 +6,11 @@
  * (the guest's packets) and from the main thread (sockets, nadzorca). Counts only in the log (invariant 8). */
 #include <errno.h>
 #include <poll.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/random.h>
 #include <sys/socket.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <linux/virtio_vsock.h>
@@ -363,6 +365,15 @@ static void dns_odbierz(void)
 
 /* --- nadzorca's answers (main thread) --- */
 /* A message of nadzorca that is not about a connection: 1 when it was one (handled; *fd taken), 0 otherwise. */
+static void czas_do_goscia(int32_t sen)
+{
+    struct timespec t;
+    char l[64];
+    clock_gettime(CLOCK_REALTIME, &t);
+    snprintf(l, sizeof l, "czas %lld %ld\n", (long long)t.tv_sec, t.tv_nsec / 1000000);
+    k1_log(TAG, "po śnie %d s: gość %s", (int)sen, vsock_linia_cicha(l) == 0 ? "ustawia zegar" : "nie słucha");
+}
+
 static int nie_polaczenie(const struct k1_komunikat *k, int *fd)
 {
     if (k->typ == K1_KOM_STREFA_BALON) /* 0.10.1 step 2: the balloon's target (balon.c) */
@@ -381,6 +392,8 @@ static int nie_polaczenie(const struct k1_komunikat *k, int *fd)
         ;
     else if (k->obiekt == 0 && (k->typ == K1_KOM_STREFA_GNIAZDO || k->typ == K1_KOM_STREFA_ODMOWA))
         filmy_od_nadzorcy(k->typ == K1_KOM_STREFA_GNIAZDO ? *fd : -1, k->a); /* 0.13.2 step 3: the film decoder */
+    else if (k->typ == K1_KOM_STREFA_POBUDKA) /* 0.29.0 (ADR 0109): the computer slept, the guest's clock stood still */
+        czas_do_goscia(k->a);
     else if (k->typ == K1_KOM_STREFA_ZAMKNIJ) /* 0.10.2 step 1: K1 powers off (main.c closes) */
         mz.prosba_nadzorcy = 1;
     else

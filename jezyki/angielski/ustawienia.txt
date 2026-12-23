@@ -1,4 +1,10 @@
 # Ustawienia.
+# --- Bateria: ostatni sen
+"Ostatni sen: %s" = "Last sleep: %s"
+" · ubyło mniej niż 1 %% baterii" = " · less than 1%% of the battery used"
+" · ubyło %d %% baterii" = " · %d%% of the battery used"
+" · głęboki sen %d %%" = " · deep sleep %d%%"
+"Coś nie dało komputerowi zasnąć głęboko. Szczegóły są w raporcie K1." = "Something kept the computer from deep sleep. The K1 report has the details."
 # --- Aktualizacje
 "Zaktualizuj K1 na dysku do %s" = "Update K1 on the disk to %s"
 "Zapisz K1 na dysku jeszcze raz" = "Write K1 to the disk again"

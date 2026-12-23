@@ -262,10 +262,11 @@ static void spoznione(const struct zapis *z, int n)
             ustawienie(k, ust[k]);
     if (n > 0)
         ustawienia_po_starcie();
-    if (tlo_hasla() != zablokowane) { /* locked → open (or the late answer "locked"): the other background */
+    if (tlo_odlozone() && !zablokowane) { /* open now: the wallpaper, under the curtain */
         rysuj_tlo(s.ust[K1_UST_TAPETA]);
         uszkodz(0, 0, s.W, s.H);
     }
+    kurtyna_magazyn();
 }
 
 /* After the first frame: the saved resolution, if this card offers it. */

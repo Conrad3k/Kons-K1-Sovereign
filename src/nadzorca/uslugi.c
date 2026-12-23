@@ -57,8 +57,7 @@ struct usluga proba = { .nazwa = "proba", .program = TEST, .tag = "K1-PROBA", .k
 
 int sterowanie = -1; /* our end of ekran's control channel (0.10.9 step 2: ekran answers on it — rozruch.c) */
 int zero = -1;        /* /dev/null for fds 0 and 1 of services */
-int gui_kanal = -1;     /* our end of gui's request channel (gui's fd 4) */
-int gui_kanal_uid = -1; /* who is on the other end of it: gui, or the password screen */
+int gui_kanal = -1;   /* our end of gui's request channel (gui's fd 4) */
 /* our end of an application's fd 5 (we only write: a file to open; Pliki: the place to show); -1 none */
 int plik_kanal[K1_APL_MAKS + 1] = { [0 ... K1_APL_MAKS] = -1 };
 struct usluga *skarbiec(void)
@@ -165,8 +164,8 @@ int kanal_do_ekranu(int rola, int apl, int uid)
     return para[1];
 }
 
-/* Which service each of our channel ends currently belongs to (gui and the password screen share theirs:
- * one that ends late must not close the other's). One place for every channel of every row of the tables: it cannot
+/* Which service each of our channel ends currently belongs to (one that ends late must not close the end of the next
+ * one). One place for every channel of every row of the tables: it cannot
  * fill up (0.9.0: it had a size of its own, 10 of 12 taken). */
 static struct {
     int *nasz;
@@ -239,8 +238,6 @@ static int otworz_kanal(const struct kanal *k, const struct usluga *u, int *fd)
             close(*nasz);
         *nasz = para[1];
         ustaw_wlasciciela(nasz, u->profil);
-        if (k->uid != NULL)
-            *k->uid = (int)uid;
         if (k->nowy != NULL)
             k->nowy();
         *fd = para[0];
@@ -366,6 +363,7 @@ static void start_ekran(struct usluga *u, const struct k1_profil *p)
         k1_log(TAG, "uruchomiono %s (pid %d, uid %d)", u->nazwa, (int)u->pid, (int)p->uid);
         uslugi_obudz(); /* its clients wait for it */
         jasnosc_dla_ekranu(); /* 0.23.0: the backlight's file, waiting in the channel until ekran reads it */
+        blokada_dla_ekranu(); /* 0.29.0: before its first client */
         energia_dla_ekranu(1);
         jezyk_dla_ekranu(); /* 0.28.0 (ADR 0100) */
     } else {
@@ -387,8 +385,8 @@ static void start_z_kanalami(struct usluga *u, const struct k1_profil *p)
 
     /* The desktop only when the vault is not waiting for its password; the password screen only
      * when it is. Without word from skarbiec for 20 s after boot: the desktop. */
-    if (u->profil == K1_PROFIL_LOGOWANIE && etap_startu() != E_HASLO)
-        return; /* not scheduled: started when skarbiec reports a locked vault */
+    if (u->profil == K1_PROFIL_LOGOWANIE && etap_startu() != E_HASLO && !blokada_trwa())
+        return; /* not scheduled: started when skarbiec reports a locked vault, or by the lock before sleep */
     if (u->profil == K1_PROFIL_GUI && etap_startu() != E_PULPIT) {
         poczekaj(u, 0.5);
         return;

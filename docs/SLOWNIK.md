@@ -51,7 +51,11 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **profil laptopa** | Tryb pracy, który trzyma firmware laptopa (cichy, zrównoważony, wydajny): limity mocy procesora i karty oraz wentylatory. Nie mają go wszystkie laptopy; ustawia go plan zasilania. |
 | **druga karta graficzna** | Karta, na której nie ma ekranu K1 (np. Radeon RX w laptopie z grafiką zintegrowaną). Zwykle **śpi**: nic nie rysuje i prawie nie bierze prądu. |
 | **zasłonięte okno** | Okno sesji, którego cały obraz leży pod innym oknem. Sesja nie rysuje wtedy klatek, tak jak zminimalizowana (ADR 0096). |
-| **usypianie urządzeń** | Jądro wyłącza nieużywane urządzenie w czasie pracy (`CONFIG_PM`, runtime PM) — np. Radeon w laptopie z dwiema kartami, gdy pulpit jest na karcie zintegrowanej. Nie mylić z usypianiem komputera, którego K1 nie ma (decyzja właściciela D5, ADR 0077). |
+| **usypianie urządzeń** | Jądro wyłącza nieużywane urządzenie w czasie pracy (`CONFIG_PM`, runtime PM) — np. Radeon w laptopie z dwiema kartami, gdy pulpit jest na karcie zintegrowanej. Nie mylić z **uśpieniem** komputera. |
+| **uśpienie** (sen; ADR 0109) | Cały komputer śpi: programy stoją, ekran jest zgaszony, pamięć trzyma okna i sesje. W K1 jeden przycisk: „Uśpij”; to samo robi pokrywa, przycisk zasilania i klawisz uśpienia. Jądro wybiera **S3** (pamięć pod prądem, reszta wyłączona) albo **S0ix** (nowsze laptopy: wszystko pod prądem, ale w najgłębszym spoczynku). |
+| **pobudka** | Koniec snu. **Prawdziwa** — obudził użytkownik; **fałszywa** — coś innego przy zamkniętej pokrywie: K1 śpi dalej z ciemnym ekranem; **z budzika** — K1 sam zagląda do baterii i przy 5 % wyłącza komputer. |
+| **blokada** (sesji; ADR 0109) | Ekran hasła nad działającą sesją, po śnie: okna i strefy czekają pod spodem, nikt poza ekranem hasła nie dostaje klawiszy ani kliknięć. Nie to samo co **zablokowanie** („Zablokuj”), które sesję zamyka. |
+| **kurtyna** (ADR 0110) | Tapeta pod nocnym cieniem, którą ekran zasłania pulpit, dopóki nie ma hasła: przy starcie i w czasie blokady. Za każdym razem inna; po haśle odsłania gotowy pulpit. |
 | **aktualizacja** | Nowsza wersja K1 zapisana do wolnego miejsca A/B dysku; dane zostają; nowa wersja startuje raz na próbę (nie wystartuje — K1 wraca do poprzedniej). Robi się ją w **Ustawieniach → Aktualizacje**: z pendrive'a z nowszą wersją albo **przez sieć**. **Instalator** tylko instaluje K1 na dysku (i włącza Secure Boot). |
 | **nieudana próba** | Nowa wersja po aktualizacji nie wystartowała, więc GRUB uruchomił poprzednią; K1 mówi to raz okienkiem na pulpicie i w Ustawieniach → Aktualizacje. |
 | **aktualizacja przez sieć** | Aktualizacja, której nowa wersja przychodzi z wydania na GitHubie zamiast z pendrive'a: K1 sam sprawdza i pobiera, instaluje dopiero po „Zainstaluj” (ADR 0046). Tylko K1 zainstalowany na dysku. |
@@ -67,8 +71,12 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **strefa pobierania** (ADR 0046) | Mała strefa bez okna, która pobiera ogłoszenie i paczkę z GitHuba przez HTTPS i podaje K1 same bajty; łączy się tylko z hostami wydań GitHuba. |
 | **Zweryfikowano** | Napis przy wersji w Ustawieniach → Aktualizacje: system, który działa, ma ważny podpis K1 (manifest miejsca). Bez podpisu — „wersja deweloperska” (słowa właściciela, 2026-11-17). |
 | **pliki startowe** | Wszystko w K1-EFI poza miejscami A/B i grubenv: shim, GRUB, MokManager, `grub.cfg`, ekran startowy, certyfikat K1, `.disk/info`. Aktualizacja wymienia je, gdy się zmieniły (ADR 0038). |
+| **karta klucza** (ADR 0108) | Ekran „Jeszcze jeden krok: klucz K1”: pokazuje go GRUB, gdy Secure Boot jest włączony, a komputer nie zna klucza K1. Mówi, co wybrać w **MokManagerze**, i go otwiera. |
+| **MokManager** | Niebieski ekran shima (po angielsku), w którym człowiek przy klawiaturze dopisuje klucz do listy zaufanych (MOK). K1 nie może tego zrobić sam. |
+| **sito klucza** | `k1/klucz.efi`: najmniejszy program EFI podpisany kluczem K1. GRUB próbuje go załadować, żeby sprawdzić, czy komputer zna klucz; nigdy go nie uruchamia. |
 | **ekran startowy** | Znak K1 i „Kons K1” na czarnym tle od GRUB-a do pierwszej klatki pulpitu. Od 0.20.7 obraz rysowany przy budowie dla każdego trybu ekranu z tabeli (`narzedzia/ekran_startowy.c`); GRUB ustawia tryb z tabeli i pokazuje obraz tego trybu bez skalowania. |
-| **ekran powitalny** (ADR 0101, 0106) | Karta na środku ekranu przy pierwszym starcie z pendrive'a albo płyty: język, motyw, „Zainstaluj K1” albo „Używaj z pendrive'a”; na komputerze, który ma już K1 — „Zainstaluj od nowa” albo „Użyj K1 z tego komputera”. Rysuje ją pulpit; Instalator otwiera się w jej miejscu. |
+| **ekran powitalny** (ADR 0101, 0106) | Karta na środku ekranu przy pierwszym starcie z pendrive'a albo płyty: język, motyw, **„Twój komputer”**, „Zainstaluj K1” albo „Używaj z pendrive'a”; na komputerze, który ma już K1 — „Zainstaluj od nowa” albo „Użyj K1 z tego komputera”. Rysuje ją pulpit; Instalator otwiera się w jej miejscu. |
+| **„Twój komputer”** (ADR 0111) | Krok ekranu powitalnego: co K1 widzi w tym komputerze (procesor, pamięć, karty, dyski, sieć, Secure Boot i TPM) i czy będzie szybka grafika — zanim użytkownik zdecyduje o instalacji. |
 | **manifest** | Podpisany opis części wydania (512 B): wersja, identyfikator wydania, skrót. **Manifest miejsca** — system w miejscu A/B; **manifest plików startowych** — skrót drzewa plików startowych, niezależny od tego, gdzie leżą. |
 | **wymiana plików startowych** | Nowe pliki startowe zapisane obok starych, sprawdzone z manifestem, przełączone jednym zapisem sektora startowego FAT; przerwanie zostawia stare albo nowe (`src/instalator/start.c`, ADR 0038). |
 | **tryb ratunkowy** | Start K1 bez danych, pulpitu i sieci — tylko **ekran ratunkowy** z „Uruchom K1 normalnie”, „Uruchom poprzednią wersję”, „Zapisz raport na pendrive”, „Wyłącz komputer”. Wejście: Esc przy starcie albo samo po dwóch nieudanych startach (ADR 0058). |
@@ -367,3 +375,7 @@ mają obok objaśnienie, np. „Skarbiec (data vault)”.
 | przycisk „Pliki” / „Zapisano w Plikach” | “Files” / “Saved to Files” |
 | panel „Pliki w tym oknie” | “Files in this window” |
 | słowo „USUŃ” | “DELETE” |
+| uśpienie, „Uśpij” | sleep, “Sleep” |
+| „Zablokuj” | “Lock” |
+| „Twój komputer” | “Your computer” |
+| klucz K1 (karta klucza) | K1's key |

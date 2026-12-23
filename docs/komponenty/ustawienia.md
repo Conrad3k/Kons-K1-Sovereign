@@ -51,7 +51,8 @@ i aplikacje ze Sklepu biorą język przy następnym otwarciu, a motyw — od raz
 
 ## Bateria i zasilanie
 - Zakładka **„Stan”**: procent, stan, wykres naładowania od uruchomienia z paskiem „zasilacz podłączony”, najniższy poziom, a pod nim
-  mały wykres ostatniego wcześniejszego uruchomienia (`BATERIA_ARCH`).
+  mały wykres ostatniego wcześniejszego uruchomienia (`BATERIA_ARCH`). Po śnie także wiersz „Ostatni sen” (`bateria_sen.c`, `SEN_STAN`): ile trwał,
+  ile ubyło baterii i jaka jego część była w najgłębszym stanie; poniżej 80 % — że coś nie dało komputerowi zasnąć głęboko i że szczegóły są w raporcie.
 - Zakładka **„Zasilanie”** (ADR 0096): lista „Plan zasilania” (Automatyczny, Oszczędzanie energii, Zrównoważony, Wysoka wydajność) i co
   plan w mocy robi na tym komputerze. Przy dwóch kartach graficznych także „Druga karta graficzna” (Śpi, gdy nie jest potrzebna /
   Zawsze gotowa) i co każda karta teraz robi — tymi samymi słowami, co w Zasobach (`karta_opis_stanu`).

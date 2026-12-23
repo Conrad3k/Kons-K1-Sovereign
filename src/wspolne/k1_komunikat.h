@@ -130,7 +130,8 @@ enum k1_komunikat_typ {
     /* gui / test → nadzorca */
     K1_KOM_URUCHOM = 50,      /* gui: a=aplikacja; Pliki only (0.8.0): b=entry to show (0: none), c=K1_PLIKI_*;
                                * Instalator only (0.28.0): b=1 in the place of the welcome screen's card */
-    K1_KOM_WYLACZ = 51,       /* gui: a=0 power off, 1 restart, 2 lock — "Zablokuj", only with a password (gui only) */
+    K1_KOM_WYLACZ = 51,       /* gui, the password screen: a=0 power off, 1 restart, 2 lock — "Zablokuj", only with a
+                               * password (gui only), 3 sleep — "Uśpij" (0.29.0, ADR 0109) */
     K1_KOM_TEST_POLACZ = 52,  /* test image only: a=rola, b=aplikacja, c=expected uid → reply + 1 fd */
     K1_KOM_TEST_PROBA = 53,   /* test image only: a=sandbox profile → reply when the probe ends */
     K1_KOM_TEST_SKARB = 123,  /* test image only (0.9.0): a=owner (profile 1..K1_PROFIL_MAKS) → TEST_GNIAZDO + 1 fd: a
@@ -935,9 +936,39 @@ enum k1_komunikat_typ {
                                      * komputera" (ADR 0106): the session closes and opens again on the disk's vault */
     K1_KOM_STREFA_POKAZ = 301,      /* nadzorca → gui (fd 5): obiekt=the zone, a..e=0 — the user opened a file in a zone
                                      * that runs: its window comes to the front, as an application of K1 does */
+    /* 0.29.0 (ADR 0109): sleep and the lock after it (k1_kom_sen.c) */
+    K1_KOM_SEN = 302,               /* nadzorca → ekran (its control channel): obiekt=0, a=1 the picture goes dark and the
+                                     * display off, 0 on again; b..e=0 */
+    K1_KOM_SEN_EKRAN = 303,         /* ekran → nadzorca (its control channel): obiekt=0, a=K1_SEN_EKRAN_*, b..e=0 */
+    K1_KOM_BLOKADA = 304,           /* nadzorca → ekran (its control channel): obiekt=0, a=1 the session is locked: only
+                                     * the password screen is drawn and gets input, 0 open; skarbiec → nadzorca (its
+                                     * control channel): a=0 — the right password while the vault is open; b..e=0 */
+    K1_KOM_SEN_STAN = 305,          /* nadzorca → gui (fd 5), Ustawienia (fd 4): obiekt=0, a=1 this computer can sleep, b=the
+                                     * last sleep K1_SEN_*, and after one that worked: c=its seconds, d=the charge it took in
+                                     * tenths of a percent 0..1000 (-1 unknown), e=percent of it in the deepest state 0..100
+                                     * (-1: the computer does not say) */
+    K1_KOM_STREFA_POBUDKA = 306,    /* nadzorca → VMM (fd 7): obiekt=0, a=seconds K1 has just slept 1..K1_SEN_MAKS_S, b..e=0 —
+                                     * the guest's clock is set again */
+    /* 0.29.0 (ADR 0111): "Twój komputer" of the welcome screen */
+    K1_KOM_KOMPUTER = 307,          /* gui → nadzorca: obiekt=0, a=1 the welcome screen shows the computer / 0 no more,
+                                     * b..e=0; nadzorca → gui (fd 5), while asked and when it changes, after ZASOBY_KARTY of
+                                     * each graphics card (0: the card of fast graphics) and ZASOBY_SPRZET (the network
+                                     * card): obiekt=0, a=memory MiB 1..K1_KOMP_MIB_MAKS, b=K1_KOMP_* bits, c=whether the
+                                     * card serves fast graphics K1_POSR_KARTA_*, d=disks inside 0..K1_KOMP_DYSKI_MAKS,
+                                     * e=the largest of them, GB (10^9) 0..K1_KOMP_GB_MAKS (0 exactly when d=0) */
 };
+/* KOMPUTER b: virtualization is on (without it no zone starts), Secure Boot is on, a TPM 2.0 is there */
+enum { K1_KOMP_WIRTUALIZACJA = 1, K1_KOMP_SECURE_BOOT = 2, K1_KOMP_TPM = 4, K1_KOMP_BITY = 7 };
+#define K1_KOMP_MIB_MAKS (64 << 20)
+#define K1_KOMP_DYSKI_MAKS 8
+#define K1_KOMP_GB_MAKS 10000000
+/* SEN_EKRAN a: the display is off (the answer to SEN a=1); the sleep key of the keyboard */
+enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2 };
+/* SEN_STAN b */
+enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
+#define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_STREFA_POKAZ /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_KOMPUTER /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

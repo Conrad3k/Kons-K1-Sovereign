@@ -1,0 +1,43 @@
+K1 0.29.0 — SPOKOJNY START I SPOKOJNY SEN
+=========================================
+
+Prośba właściciela (2026-12-23): K1 na komputerze z Secure Boot sam prowadzi przez dopisanie klucza (najpierw ekran K1, potem
+MokManager); „Uśpij” w menu Start i sen, który nie zjada baterii; ekran hasła z lekką animacją i losową tapetą, płynne przejście
+do pulpitu. Dopiski z tego samego dnia: README po polsku i po angielsku o tym, co K1 umie dziś; dokumentacja bez zapisków
+o starych testach; przed instalacją z pendrive'a okienko „Twój komputer”: co widzi K1 i czy będzie szybka grafika.
+Decyzje — ADR 0108–0111.
+
+
+0. ROBOT I WYDANIA
+------------------
+Praca i wydanie tylko w Becie (ADR 0090); do Głównej — na słowo właściciela. Robot nie jest wyłączany: plan zmienia
+`jadro/k1.config` i `jadro/k1-odrzucone.txt`, ale nie wersję jądra ani tabele pakietów. Całość idzie jednym PR-em (prośba
+o jedną wersję). Przed scaleniem synchronizacja z `origin/beta` i `origin/main`; gdy numer zajęty — następny wolny.
+
+
+1. ZAKRES (zamrożony)
+---------------------
+  L1  Komputer z Secure Boot, który nie zna klucza K1, kończy na dwóch wierszach „nie może wystartować”.
+  L2  K1 nie umie zasnąć: zamknięty laptop pracuje dalej, jądro jest bez uśpienia.
+  L3  Ekran hasła pojawia się i znika skokiem, zawsze na tej samej tapecie; pulpit rysuje się na oczach użytkownika (#113).
+  L4  Przed instalacją nie wiadomo, co K1 widzi w komputerze i czy będzie szybka grafika.
+  L5  README opisuje starszy K1.
+  L6  W dokumentach zostały listy sprawdzeń sprzed wielu wersji.
+
+Poza zakresem: podpis Microsoftu dla własnego shima, hibernacja, usypianie po bezczynności, wybór działania pokrywy i przycisku.
+
+
+2. KROKI
+--------
+    [ ] krok 1 — karta „klucz K1” przed MokManagerem na pendrivie, płycie i dysku (L1)
+    [ ] krok 2 — uśpienie: jądro, nadzorca, ekran, blokada, strażnik baterii, menu Start (L2)
+    [ ] krok 3 — kurtyna ekranu hasła (L3)
+    [ ] krok 4 — „Twój komputer” przy starcie z pendrive'a (L4)
+    [ ] krok 5 — README i porządki w dokumentach (L5, L6)
+    [ ] krok 6 — testy i wydanie 0.29.0 BETA
+
+
+3. PÓŹNIEJ
+----------
+  Usypianie po bezczynności; wybór, co robi pokrywa i przycisk zasilania; wyłączenie po długim śnie na baterii; własny shim podpisany
+  przez Microsoft (przy 1.0).

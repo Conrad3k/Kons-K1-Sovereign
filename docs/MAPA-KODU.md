@@ -43,6 +43,8 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | **Urządzenia** | |
 | `uevent.c`, `urzadzenia.c` | zdarzenia jądra; karta graficzna, partycja K1-DANE |
 | `wejscia.c` | klawiatury i myszy; zgoda na nową z USB (ADR 0060) |
+| `sen.c`, `sen_zasady.c`, `przyciski.c` | uśpienie (ADR 0109): przebieg, reguły budzika i pobudki (czyste), przycisk zasilania i pokrywa |
+| `haslo_ekran.c` | ekran hasła: jego kanały i blokada sesji po śnie |
 | `dyski.c`, `inst_dyski.c`, `inst_mapa.c` | dyski dla Instalatora; z którego pendrive'a kopiować, kontroler RAID, zmiana listy (ADR 0102); mapa dysków |
 | `karta.c`, `karta_stan.c`, `karta_pomiar.c` | węzeł karty dla dekodera filmów i pośrednika; która karta śpi; obciążenie w Zasobach |
 | `jasnosc.c` | podświetlenie ekranu (ADR 0092) |
@@ -61,7 +63,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `powieksz.c` | K1-DANE do końca pendrive'a |
 | `tpm.c` | TPM: cofnięcie K1 i danych (ADR 0057) |
 | `ratunek.c` | tryb ratunkowy (ADR 0058) |
-| `jezyk.c`, `powitanie.c` | kopia języka i motywu w grubenv (ADR 0100); czy pokazać ekran powitalny i Instalator w jego miejscu (ADR 0101) |
+| `jezyk.c`, `powitanie.c`, `komputer.c` | kopia języka i motywu w grubenv (ADR 0100); czy pokazać ekran powitalny i Instalator w jego miejscu (ADR 0101); co K1 widzi w komputerze (ADR 0111) |
 | `raport.c`, `raport_energia.c`, `raport_sprzet.c`, `linia_jadra.c` | raport na pendrive: całość, dział „Energia”, sprzęt, wiersz jądra bez adresów |
 | **Pomocnicy aplikacji** | |
 | `dekoder.c`, `muzyka.c`, `pendrive.c` | dekoder obrazów, dekoder muzyki i czytnik na prośbę aplikacji |
@@ -103,6 +105,7 @@ Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
 | `rozmiar.c`, `pelny.c` | zmiana rozmiaru i pełny ekran |
 | `strefa_bufor.c`, `odczyt.c` | obraz okna z bufora karty; szybki odczyt go procesorem |
 | `warstwa.c`, `pas_warstwy.c` | obraz okna na płaszczyźnie karty bez kopii (ADR 0051); która część się nadaje (czyste) |
+| `kurtyna.c`, `sen_ekran.c` | tapeta nad pulpitem, póki nie ma hasła, i jej ruch (ADR 0110); obraz gaśnie przed snem i wraca po nim (ADR 0109) |
 | `klatki_stref.c` | wstrzymanie klatek okna, którego nie widać, i limit z planu zasilania |
 
 ## `src/grafika/` (linkowane)
@@ -122,7 +125,8 @@ Pulpit. Opis: `docs/komponenty/gui.md`.
 | `pliki.c` | folder Pulpit i Kosz |
 | `pasek_dolny.c`, `pasek_gorny.c`, `menu_start.c`, `kontekst.c` | paski, menu Start, menu pod prawym przyciskiem |
 | `okna.c`, `przelacznik.c` | okna aplikacji i okienka pulpitu; Alt+Tab |
-| `powitanie.c`, `powitanie_rys.c` | ekran powitalny przy starcie z pendrive'a (ADR 0101): kroki i klawisze; układ i rysowanie |
+| `powitanie.c`, `powitanie_rys.c`, `powitanie_komp.c` | ekran powitalny przy starcie z pendrive'a (ADR 0101): kroki i klawisze; układ i rysowanie; „Twój komputer” (ADR 0111) |
+| `sen.c` | „Uśpij” w menu Start i na ekranie zabezpieczeń; co powiedzieć, gdy komputer nie zasnął |
 | `sesje.c`, `sklep.c` | „Którą sesję otworzyć?”; aplikacje ze Sklepu |
 | `pobranie.c`, `pliki_okna.c`, `pliki_prosba.c`, `wiadomosc.c` | plik ze strefy: od razu albo okienko; panel „Pliki w tym oknie” i „Otwórz w…”; okno plików dla programu strefy; krótka wiadomość po zapisie |
 | `siec.c`, `bateria.c`, `dzwiek.c`, `mikrofon.c`, `jasnosc.c` | ikony i okienka górnego paska |
@@ -218,7 +222,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 |---|---|
 | `main.c` | start maszyny, wybór trybu, koniec |
 | `sesja.c`, `sesja_petla.c`, `przegladarka.c`, `przegladarka_env.c` | sesja z oknem: przygotowanie i pętla; Firefox; jego zmienne środowiska |
-| `jezyk.c`, `motyw.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103) |
+| `jezyk.c`, `motyw.c`, `czas.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103); zegar gościa od K1 po śnie komputera |
 | `aplikacja.c`, `aplikacja_pliki.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); pliki z Plików dla programu dokumentów; paczka producenta, jej rozpakowanie |
 | `warstwa.c`, `dysk.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; pamięć i zram |
 | `kms.c`, `pulse.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku aplikacji; karta rozmów |
@@ -326,7 +330,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c`, `sklep/pytania.c` | okno, lista, karta aplikacji, pytania („Usunąć aplikację…?”, „Co ma otwierać…?”) |
 | **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |
 | `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Informacje, Miejsce, Hasło |
-| `ustawienia/bateria.c`, `ustawienia/bateria_zasilanie.c` | Bateria: Stan, Zasilanie |
+| `ustawienia/bateria.c`, `ustawienia/bateria_sen.c`, `ustawienia/bateria_zasilanie.c` | Bateria: Stan, ostatni sen, Zasilanie |
 | `ustawienia/siec.c`, `ustawienia/siec_brak.c`, `ustawienia/wifi.c`, `ustawienia/wifi_haslo.c` | Sieć: karty, karta bez odpowiedzi, Wi-Fi, hasło sieci |
 | `ustawienia/dzwiek.c`, `ustawienia/mikrofon.c`, `ustawienia/korektor.c`, `ustawienia/przestrzen.c`, `ustawienia/scena.c` | Dźwięk: głośność, mikrofon, korektor, Kons Spatial Audio i jego scena |
 | `ustawienia/przegladarka.c`, `ustawienia/aplikacje.c`, `ustawienia/aplikacje_sklep.c` | Przeglądarka; Aplikacje: otwieranie plików, „Ze Sklepu” |
@@ -360,7 +364,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_zdarzenie.c`, `k1_cmdline.c`, `k1_czas.c`, `k1_indeks.c` | zdarzenia jądra; linia jądra; czas w Polsce; indeks po kluczu |
 | **Komunikaty** | |
 | `k1_komunikat.c` | komunikat 32 B: budowa i sprawdzanie; dalej — plik na grupę: |
-| `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; skarbiec; pendrive i dekoder; pliki stref |
+| `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_sen.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; uśpienie i blokada; skarbiec; pendrive i dekoder; pliki stref |
 | `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi |
 | **Pliki i dyski** | |
 | `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |

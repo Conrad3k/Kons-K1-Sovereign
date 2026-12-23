@@ -2,7 +2,8 @@
  *
  * ekran gives the shell Ctrl+Alt+Del and never a window (ekran zabezpieczenia.c); the shell shows this panel of its own
  * kind (K1_POW_ZABEZPIECZENIA): ekran keeps it above everything, darkens the rest and gives it every key and click while
- * it shows. A menu — "Zablokuj" (only with a password), "Hasło", "Uruchom ponownie", "Wyłącz" — and the password's form
+ * it shows. A menu — "Zablokuj" (only with a password), "Hasło", "Uśpij" (a computer that can sleep), "Uruchom ponownie",
+ * "Wyłącz" — and the password's form
  * (haslo.c): the only place where K1 asks for its password besides the password screen at the start and after locking.
  * Arrows or Tab choose, Enter confirms, Esc goes back (the form → the menu → the desktop). The window "Ustaw hasło"
  * (ochrona.c) opens it on the form. The tests click by its log line ("ekran zabezpieczeń: …") or by the screen's
@@ -17,7 +18,7 @@
 #include "k1_rysuj.h"
 
 #define ZAB_SZER 480
-#define ZAB_WYS 560
+#define ZAB_WYS 624 /* the menu with all five rows */
 #define LEWO 60              /* the content's left edge in the panel */
 #define TRESC (ZAB_SZER - 2 * LEWO)
 #define WIERSZ_Y 200         /* the menu's first row */
@@ -30,9 +31,9 @@
 
 struct k1_powierzchnia zab;
 enum { Z_MENU, Z_HASLO };
-enum { M_ZABLOKUJ, M_HASLO, M_RESTART, M_WYLACZ, M_LICZBA };
-static const char *const WIERSZE[M_LICZBA] = { TS("Zablokuj"), TS("Hasło"), TS("Uruchom ponownie"), TS("Wyłącz") };
-static const char *const OPISY[M_LICZBA] = { "", TS("ustaw, zmień, wyłącz"), "", "" };
+enum { M_ZABLOKUJ, M_HASLO, M_USPIJ, M_RESTART, M_WYLACZ, M_LICZBA };
+static const char *const WIERSZE[M_LICZBA] = { TS("Zablokuj"), TS("Hasło"), TS("Uśpij"), TS("Uruchom ponownie"), TS("Wyłącz") };
+static const char *const OPISY[M_LICZBA] = { "", TS("ustaw, zmień, wyłącz"), "", "", "" };
 enum { B_WROC, B_WYLACZ_HASLO, B_ZAPISZ, B_LICZBA };
 static int otwarty, tryb, wybrany = M_HASLO, hover = -1, ostatnie_pola = -1;
 static char pod_menu[120]; /* under the menu: what the form did */
@@ -62,7 +63,7 @@ void zab_utworz(int jak)
 
 static int dostepny(int i)
 {
-    return i != M_ZABLOKUJ || zablokuj_mozna > 0;
+    return i == M_ZABLOKUJ ? zablokuj_mozna > 0 : i == M_USPIJ ? uspij_mozna : 1;
 }
 
 int zab_otwarty(void)
@@ -252,8 +253,9 @@ void rysuj_zab(void)
 static void wykonaj(int i)
 {
     /* k1: napis do logu */
-    static const char *const log[M_LICZBA] = { "zablokowanie", "hasło", "ponowne uruchamianie komputera",
+    static const char *const log[M_LICZBA] = { "zablokowanie", "hasło", "usypianie komputera", "ponowne uruchamianie komputera",
                                                "wyłączanie komputera" };
+    static const int32_t wylacz[M_LICZBA] = { [M_ZABLOKUJ] = 2, [M_USPIJ] = 3, [M_RESTART] = 1, [M_WYLACZ] = 0 };
     if (i < 0 || i >= M_LICZBA || !dostepny(i))
         return;
     k1_log(TAG, "ekran zabezpieczeń: %s", log[i]);
@@ -267,8 +269,7 @@ static void wykonaj(int i)
         return;
     }
     zamknij();
-    /* WYLACZ a: 0 power off, 1 restart, 2 lock */
-    do_nadzorcy(k1_komunikat_nowy(K1_KOM_WYLACZ, 0, i == M_WYLACZ ? 0 : i == M_RESTART ? 1 : 2, 0, 0, 0, 0));
+    do_nadzorcy(k1_komunikat_nowy(K1_KOM_WYLACZ, 0, wylacz[i], 0, 0, 0, 0));
 }
 
 static void wstecz(void)

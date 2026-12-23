@@ -14,6 +14,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   obudzonej zaczyna liczyć 5 s bezczynności od nowa (`pm_runtime_put_autosuspend`) — pytana co sekundę nie zaśnie nigdy
   (tak otwarte Zasoby trzymały drugą kartę Zephyrusa). O to, czy karta śpi, pytaj pliki, które jądro trzyma samo
   (`power_state`, `power/runtime_status`), a o resztę tylko kartę ekranu i tę, która pracuje.
+- *Sen S3 w QEMU:* maszyna q35 zasypia tylko raz. Przy pobudce QEMU zeruje układ ICH9, a SeaBIOS nie wpisuje z powrotem adresu
+  rejestrów zasilania (PMBASE) — następny sen kończy się po ułamku sekundy, a przycisk zasilania milczy. Test snu startuje na maszynie `pc`
+  (PIIX4: BIOS adres przywraca). Z OVMF pobudka w emulacji (TCG) nie dochodzi do jądra wcale: procesor gubi się w 16-bitowym kodzie firmware'u.
+  Sen trzeba włączyć (`-global PIIX4_PM.disable_s3=0`), a dysk danych dać jako virtio — sterownika IDE PIIX jądro K1 nie ma.
 - *Kodeki HD Audio na jednym łączu:* kodek, którego sterownika nie ma w konfiguracji, bierze część ogólna — i potrafi
   zepsuć rozmowę z sąsiednim (IdeaPad 110: HDMI Skylake bez `SND_HDA_CODEC_HDMI_INTEL`, objaw „słuchawki” bez słuchawek
   i cisza w głośnikach). W raporcie patrz na wszystkie kodeki, nie tylko na ten, który ma grać.

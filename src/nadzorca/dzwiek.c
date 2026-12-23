@@ -125,7 +125,7 @@ void dzwiek_okresowe(double t)
     if (dzwiek_kanal < 0)
         return;
     dzwiek_karta_okresowe(t, zdarzenie);
-    if (!gui_wyslano && gui_kanal_uid == K1_UID_GUI) /* not the password screen */
+    if (!gui_wyslano)
         gui_wyslano = dla_klienta(bateria_kanal, K1_DZW_KLIENT_GUI, K1_UID_GUI, 0);
     if (!ustawienia_wyslano)
         ustawienia_wyslano = dla_klienta(ustaw_kanal, K1_DZW_KLIENT_USTAWIENIA, K1_UID_USTAWIENIA, 0);

@@ -15,7 +15,7 @@ static int gui_fd = -1, ust_fd = -1;
 
 static int gui(void)
 {
-    return bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI ? bateria_kanal : -1;
+    return bateria_kanal;
 }
 
 static void wyslij(int fd, struct k1_komunikat *wyslane, const struct k1_komunikat *k)

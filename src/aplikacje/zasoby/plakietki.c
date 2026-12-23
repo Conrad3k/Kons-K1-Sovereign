@@ -7,6 +7,7 @@
 
 #include "k1_jezyk.h"
 #include "k1_opis_klient.h"
+#include "modele.h"
 #include "zasoby.h"
 
 static int zawsze(void) { return 1; }
@@ -19,7 +20,7 @@ static const struct plakietka {
     void (*model)(char *buf, size_t n); /* 0.24.1: the device's name in the panel's title row, "" none */
     void (*panel)(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 } K1_PLAKIETKI[] = {
-    { TS("Procesor"), NULL, zawsze, procesor_promile, procesor_opis, procesor_model, rysuj_procesor },
+    { TS("Procesor"), NULL, zawsze, procesor_promile, procesor_opis, model_procesora, rysuj_procesor },
     { TS("Pamięć"), NULL, zawsze, pamiec_promile, pamiec_opis, pamiec_model, rysuj_pamiec },
     { TS("Sieć"), NULL, zawsze, siec_promile, siec_opis, siec_model, rysuj_siec },
     { TS("Karta graficzna"), TS("Karta graficzna 1"), zawsze, karta_promile, karta_opis, karta_model, rysuj_karte },

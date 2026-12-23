@@ -189,7 +189,8 @@ int karta_zapisz(const uint8_t *ramki)
         return x.result == (snd_pcm_sframes_t)K1_DZW_OKRES ? 1 : 0; /* a part: the rest of the period is lost, rare */
     if (errno == EAGAIN)
         return 0;
-    if (errno == EPIPE) { /* an underrun: nothing came in time — prepare and go on */
+    if (errno == EPIPE || errno == ESTRPIPE) { /* an underrun: nothing came in time — prepare and go on; 0.29.0: the
+                                                * computer slept (the stream was suspended): the same */
         przerwy++;
         return ioctl(pcm, (int)SNDRV_PCM_IOCTL_PREPARE) == 0 ? 0 : -1;
     }

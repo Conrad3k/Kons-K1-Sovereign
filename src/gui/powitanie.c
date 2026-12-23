@@ -62,6 +62,7 @@ void powitanie_start(void)
     w.wybor[PW_KROK_SPOSOB] = m.a == K1_POWIT_PENDRIVE && !m.c ? PW_INSTALUJ : PW_BEZ_INSTALACJI;
     w.wejscie = 0;
     t_wejscie = k1_teraz();
+    do_nadzorcy(k1_komunikat_nowy(K1_KOM_KOMPUTER, 0, 1, 0, 0, 0, 0)); /* the answer comes long before its step */
     k1_log(TAG, "ekran powitalny (%s, dane %s)%s", m.a == K1_POWIT_PENDRIVE ? "pendrive" : "płyta",
            m.b ? "zostają" : "tylko w pamięci", m.c ? "; K1 jest już na tym komputerze" : "");
 }
@@ -85,7 +86,7 @@ static void odrysuj(void)
 static void loguj(void)
 {
     /* k1: napis do logu */
-    static const char *const kroki[] = { "język", "motyw", "sposób", "koniec" };
+    static const char *const kroki[] = { "język", "motyw", "komputer", "sposób", "koniec" };
     struct k1_przycisk p[2];
     int32_t x[2], y, kw, kh;
     if (w.krok > PW_KROK_KONIEC)
@@ -94,7 +95,7 @@ static void loguj(void)
     pw_karta(k.szer_ekranu, k.wys_ekranu, 0, &x[0], &y, &kw, &kh);
     pw_karta(k.szer_ekranu, k.wys_ekranu, 1, &x[1], &y, &kw, &kh);
     k1_log(TAG, "powitanie: %s (wybrane %d); karta 1 %d,%d, karta 2 %d,%d; dalej %d,%d; wstecz %d,%d", kroki[w.krok],
-           w.krok < PW_KROK_KONIEC ? w.wybor[w.krok] + 1 : 0, x[0] + kw / 2, y + kh / 2, x[1] + kw / 2, y + kh / 2,
+           pw_z_kartami(w.krok) ? w.wybor[w.krok] + 1 : 0, x[0] + kw / 2, y + kh / 2, x[1] + kw / 2, y + kh / 2,
            p[0].x + p[0].w / 2, p[0].y + p[0].h / 2, p[1].x + p[1].w / 2, p[1].y + p[1].h / 2);
 }
 
@@ -118,7 +119,7 @@ static void ustaw(int klucz, int wartosc)
 
 static void wybierz(int i)
 {
-    if (w.krok >= PW_KROK_KONIEC || i == w.wybor[w.krok] || !pw_dostepna(&w, i))
+    if (!pw_z_kartami(w.krok) || i == w.wybor[w.krok] || !pw_dostepna(&w, i))
         return;
     w.wybor[w.krok] = i;
     if (w.krok == PW_KROK_JEZYK) {
@@ -137,6 +138,7 @@ static void zakoncz(void)
 {
     trwa = 0;
     t_paski = k1_teraz();
+    do_nadzorcy(k1_komunikat_nowy(K1_KOM_KOMPUTER, 0, 0, 0, 0, 0, 0));
     k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_KLAWISZE_PULPITU, P_PULPIT, 0, 0, 0, 0, 0));
     k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_PRZESUN, P_DOK, dok_x, k.wys_ekranu, 0, 0, 0));
     k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_PRZESUN, P_GORA, 0, -K1_PASEK_GORNY, 0, 0, 0));
@@ -224,6 +226,21 @@ void powitanie_ustawienie(int klucz)
     }
 }
 
+void powitanie_komputer(const struct k1_komunikat *m)
+{
+    int bylo = pw_komputer_werdykt(&w.komputer);
+    if (!trwa)
+        return;
+    pw_komputer_dane(&w.komputer, m);
+    if (m->typ != K1_KOM_KOMPUTER)
+        return; /* KOMPUTER closes the set */
+    if (pw_komputer_werdykt(&w.komputer) != bylo) /* numbers only: no name of anything */
+        k1_log(TAG, "powitanie: ten komputer: werdykt %d, szybka grafika %d, karty %d, pamięć %d MiB, dyski %d",
+               pw_komputer_werdykt(&w.komputer), (int)m->c, w.komputer.n_kart, (int)m->a, (int)m->d);
+    if (w.krok == PW_KROK_KOMPUTER)
+        odrysuj();
+}
+
 static float ulamek(double *od, double t, double s)
 {
     float u = *od < 0 ? 1.0f : (float)((t - *od) / s);
@@ -278,7 +295,7 @@ static void podglad_tapety(void)
 /* k1: opis ekranu */
 static void elementy(void)
 {
-    static const char *const karty[][2] = { { "Polski", "English" }, { "Jasny", "Ciemny" },
+    static const char *const karty[][2] = { { "Polski", "English" }, { "Jasny", "Ciemny" }, { "", "" },
                                             { "Zainstaluj K1", "Używaj z pendrive'a" } }; /* k1: opis ekranu */
     static const char *const na_k1[] = { "Zainstaluj od nowa", "Użyj K1 z tego komputera" }; /* k1: opis ekranu */
     struct k1_przycisk p[2];
@@ -286,10 +303,15 @@ static void elementy(void)
     k1_el_od_nowa(&pulpit, "Powitanie");
     if (w.krok > PW_KROK_KONIEC || w.wejscie < 1.0f)
         return;
-    for (int i = 0; i < 2 && w.krok < PW_KROK_KONIEC; i++) {
+    for (int i = 0; i < 2 && pw_z_kartami(w.krok); i++) {
         pw_karta(k.szer_ekranu, k.wys_ekranu, i, &x, &y, &kw, &kh);
         k1_el(K1_EL_KAFELEK, w.krok == PW_KROK_SPOSOB && w.na_dysku ? na_k1[i] : karty[w.krok][i], x, y, kw, kh,
               w.wybor[w.krok] == i ? K1_EL_WYBRANY : 0);
+    }
+    if (w.krok == PW_KROK_KOMPUTER) { /* what the computer is differs between the computers of the tests */
+        static const char *const nazwy[] = { "Sprawdzam", "Szybka grafika", "Bez szybkiej grafiki", "Bez wirtualizacji" };
+        pw_karta(k.szer_ekranu, k.wys_ekranu, 0, &x, &y, &kw, &kh); /* k1: opis ekranu */
+        k1_el(K1_EL_ZMIENNE, nazwy[pw_komputer_werdykt(&w.komputer)], x, y, 2 * kw + 16, 264, 0);
     }
     pw_przyciski(k.szer_ekranu, k.wys_ekranu, &w, p);
     k1_el(K1_EL_PRZYCISK, "Dalej", p[0].x, p[0].y, p[0].w, p[0].h, 0);
@@ -324,7 +346,7 @@ void powitanie_wskaznik(const struct k1_komunikat *m)
 
 void powitanie_klawisz(const struct k1_komunikat *m)
 {
-    int i = w.krok < PW_KROK_KONIEC ? w.wybor[w.krok] : 0;
+    int i = pw_z_kartami(w.krok) ? w.wybor[w.krok] : 0;
     if (m->b != 1 || w.krok > PW_KROK_KONIEC || w.wejscie < 1.0f)
         return;
     if (m->a == KEY_LEFT || m->a == KEY_UP)

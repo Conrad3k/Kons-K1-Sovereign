@@ -144,7 +144,7 @@ int nagr_czytaj(uint8_t *ramki)
         puste++;
         return 0;
     }
-    if (errno == EPIPE) { /* an overrun: prepare, and a read now starts it again (start_threshold 1) — a prepared
+    if (errno == EPIPE || errno == ESTRPIPE) { /* an overrun (0.29.0: or the computer slept): prepare, and a read now starts it again (start_threshold 1) — a prepared
                            * capture never wakes poll, so waiting for the next read froze the microphone (audit W2) */
         przepelnienia++;
         if (ioctl(pcm, (int)SNDRV_PCM_IOCTL_PREPARE) != 0)

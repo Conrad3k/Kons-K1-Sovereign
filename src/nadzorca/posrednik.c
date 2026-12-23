@@ -204,6 +204,11 @@ void posrednik_wyslij_ustawieniom(void)
         wyslano = ustaw_kanal;
 }
 
+int posrednik_stan_karty(void)
+{
+    return karta.stan;
+}
+
 void posrednik_nowy_kanal_ustawien(void)
 {
     wyslano = -1;

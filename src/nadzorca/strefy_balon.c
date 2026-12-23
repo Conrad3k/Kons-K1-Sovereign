@@ -186,7 +186,7 @@ static void brak(int stan, int64_t dostepna, uint32_t rezerwa, const struct pami
 {
     malo_s = stan != PAMIEC_DOBRZE ? malo_s + 1 : 0;
     krytycznie_s = stan == PAMIEC_KRYTYCZNIE ? krytycznie_s + 1 : 0;
-    if (malo_s >= 2 && t - okienko_t >= OKIENKO_CO && bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI) {
+    if (malo_s >= 2 && t - okienko_t >= OKIENKO_CO && bateria_kanal >= 0) {
         int32_t bity = 0;
         struct k1_komunikat k;
         char buf[160];

@@ -46,6 +46,11 @@ Czyta klawiatury, myszy i touchpady (evdev) i przekazuje zdarzenia do `ekran`. N
   „SynPS/2 Synaptics TouchPad” (0011:0002:0007)`) — po nim widać, jaki touchpad ma laptop (S29); nazwa tylko z
   drukowalnych znaków ASCII (urządzenie USB nazywa się samo).
 
+## Klawisze zasilania i uśpienia
+Klawisz uśpienia (`KEY_SLEEP`, `KEY_SUSPEND`) i zasilania na klawiaturze idzie zwykłą drogą do ekranu, a ten oddaje go nadzorcy
+(`SEN_EKRAN`) — nigdy oknu. Przycisk zasilania i pokrywę laptopa (urządzenia ACPI, które mają tylko te klawisze i przełączniki) czyta
+nadzorca, nie `wejscie` (`przyciski.c`, ADR 0109); nie ma w nich żadnej litery.
+
 ## Granica zaufania
 Dane z urządzeń (jądro) są tłumaczone na komunikaty K1 z ograniczonymi zakresami (ruch dzielony na
 porcje ≤ 1024 px, akumulator ograniczony do ±100 000). Odbiorca i tak sprawdza każdy komunikat.

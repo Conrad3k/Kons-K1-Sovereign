@@ -9,6 +9,7 @@
  * maker the numbers only. Names are tidied as the processor's: without "(R)", "(TM)" and doubled spaces. Pure (no
  * system calls): test_modele.
  * Part of Zasoby (zasoby.h). */
+#include <cpuid.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -165,6 +166,19 @@ void model_oczysc(char *s)
     if (d > s && d[-1] == ' ')
         d--;
     *d = '\0';
+}
+
+void model_procesora(char *buf, size_t n)
+{
+    char nazwa[49] = "";
+    unsigned int r[12];
+    if (__get_cpuid(0x80000000u, &r[0], &r[1], &r[2], &r[3]) && r[0] >= 0x80000004u) {
+        for (unsigned int i = 0; i < 3; i++)
+            __get_cpuid(0x80000002u + i, &r[4 * i], &r[4 * i + 1], &r[4 * i + 2], &r[4 * i + 3]);
+        memcpy(nazwa, r, 48);
+        model_oczysc(nazwa);
+    }
+    snprintf(buf, n, "%s", nazwa);
 }
 
 const char *karta_opis_stanu(int stan, int powod)
