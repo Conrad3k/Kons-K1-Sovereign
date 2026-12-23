@@ -120,6 +120,9 @@ pliki w tym czasie liczy, nie układa jednej na drugiej.
 a w programie, który plików nie otwiera (Discord), „Dodaj plik z Plików…”: okno „Wybór pliku” (`DOK_WYBIERZ` c = strefa) i kopia do
 strefy, w drugim przypadku jakby upuszczona na środek okna (`STREFA_UPUSC`). Lista żyje tak długo jak okno. W logu tylko numery.
 
+**Program z plikiem na wierzchu:** gdy użytkownik otwiera plik w programie, który ma już okno, nadzorca mówi o tym (`STREFA_POKAZ`),
+a pulpit wyciąga to okno na wierzch, także zminimalizowane.
+
 **Okno plików dla programu strefy** (`pliki_prosba.c`, ADR 0105): „Otwórz” i „Zapisz jako” programu (`OKNO_PLIKOW`) otwierają okno
 „Wybór pliku” K1. Tylko gdy użytkownik kliknął albo nacisnął klawisz w oknie tej strefy w ostatnich 30 s i po zamknięciu
 poprzedniego takiego okna, i gdy żadne inne okno wyboru nie jest otwarte. Inaczej odmowa (`OKNO_PLIKOW_ODP`) i program pokazuje swoje.

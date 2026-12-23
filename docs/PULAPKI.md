@@ -181,8 +181,13 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   uruchamiało go pełną ścieżką i błędu nie pokazało: gdy program działa na stanowisku, a w strefie nie, najpierw porównaj sposób uruchomienia.
 - *Dwa starty LibreOffice naraz:* drugi proces oddaje plik pierwszemu i kończy się, ale gdy pierwszy dopiero startuje, zostać może każdy
   z nich. Dlatego `gosc` podaje plik z K1 dopiero, gdy program ma okno (`apl_pliki_za_ms`); wcześniej sesja kończyła się z kodem 0.
-- *LibreOffice kończy pierwszy start kodem 81* („uruchom mnie jeszcze raz”, założył profil) — to nie awaria. Fokus po oknie startowym oddaje
-  mu moduł K1 (`src/strefa/modul/fokus.c`): bez tego pierwsze klawisze przepadają.
+- *LibreOffice kończy pierwszy start kodem 81* („uruchom mnie jeszcze raz”, założył profil) — to nie awaria. Zanim to zrobi, pokazuje ekran
+  ładowania, a pliku z argumentu jeszcze nie otwiera: drugi start musi dostać ten sam plik (tylko kod 79, po awarii, idzie bez niego).
+  Stanowisko ma profil od pierwszego przebiegu i tego nie pokaże — sprawdzaj na nowym. Fokus po oknie startowym oddaje mu moduł K1
+  (`src/strefa/modul/fokus.c`): bez tego pierwsze klawisze przepadają.
+- *Dwie maszyny stref naraz w emulacji* (np. LibreOffice i strefa, która pyta o katalog Sklepu) stają na wiele minut. Kolejne przebiegi
+  `test-libreoffice.sh` z `K1_LIBREOFFICE_DYSK` idą więc bez Sklepu i bez sieci. Obraz w `build/wynik` musi być skończony, zanim ruszy QEMU:
+  złapany w połowie budowy daje „obraz strefy … jest zmieniony albo uszkodzony”.
 - *Komunikaty programu ze strefy* nie trafiają do logu K1 (niezmiennik 8), widać tylko „zakończony sygnałem N”. Do szukania błędu: w kopii
   roboczej (nigdy w commicie) `konsola.c` wypisuje każdy wiersz gościa, a powód stoi zaraz przed `fatal signal`.
 - *Duże pobranie w strefie w emulacji zagnieżdżonej* (kontener bez KVM, ok. 150 MB pełną prędkością serwera testowego) potrafi skończyć strefę

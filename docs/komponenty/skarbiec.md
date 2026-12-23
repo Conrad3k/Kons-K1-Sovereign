@@ -169,7 +169,7 @@ nie jest „zainstalowana” (`sklep.md`).
 | `DOK_WYBIERZ` | aplikacja, pulpit → | a = typ (0: każdy), b = rodzina, c = strefa, dla której jest plik (tylko pulpit), d = długość nazwy, pod którą program strefy chce zapisać (+ memfd z nią; a = b = 0) — okno wyboru pliku; odpowiedź później: `DOK_WYBRANY` (błąd od razu: `DOK_WYNIK`) |
 | `DOK_WYBRANO` | Wybór pliku → | obiekt = wybrany plik (0: anulowano) → `DOK_WYNIK`; przy zapisie: obiekt = folder, a = długość nazwy (+ memfd z nią), b = 1 użytkownik zgodził się zastąpić plik o tej nazwie (`K1_DOK_BLAD_ZAJETA`, gdy jest zajęta, a b = 0) — skarbiec mówi nadzorcy `SKARB_ZAPIS_STREFY` albo, gdy plik ma być zastąpiony, `SKARB_DO_STREFY` |
 | `DOK_WYBRANY` | → aplikacja | obiekt = plik, którego może teraz używać (0: anulowano) |
-| `DOK_PROSBA` | → Wybór pliku | a = aplikacja, która prosi (0: program strefy d), b = typ (0: każdy), c = rodzina, d = strefa |
+| `DOK_PROSBA` | → Wybór pliku | a = aplikacja, która prosi (0: program strefy d), b = typ (0: każdy), c = rodzina, d = strefa; same zera: nikt już nie czeka na wybór (okno zostało po poprzedniej prośbie) — okno się zamyka |
 | `SKARB_URUCHOM` | → nadzorca | kanał sterujący: obiekt = plik (0: bez), a = aplikacja do uruchomienia (z plikiem: jej fd 5) |
 | `SKARB_MIEJSCE` | → klient | miejsce na pliki (wyżej): a = zajęte MiB, b = na pliki MiB, c = wpisy, d = MiB pendrive'a za K1-DANE, e = 1 pliki są w pamięci — bez K1-DANE |
 | `SKARB_PODZIAL` | Ustawienia → | co zajmuje miejsce na pliki: → `SKARB_CZESC` dla każdej części, potem `SKARB_WYNIK` |

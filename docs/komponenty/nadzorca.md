@@ -207,8 +207,11 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
   tyle więcej pamięci, ile wynosi limit pamięci karty (`posrednik_limit_mib`).
 - **Sieć strefy** (`strefy_siec.c`, ADR 0043, 0071): `STREFA_POLACZ` → reguła `k1_siec_dla_strefy`, limit, gniazdo → `STREFA_GNIAZDO`
   albo `STREFA_ODMOWA`. W logu tylko liczniki.
-- **Pliki do strefy** (`strefy_do.c`, ADR 0052) — `SKARB_DO_STREFY`, zamknięta sesja się otwiera, plik idzie do VMM kawałkami. Nadzorca
-  pamięta, który numer strefy to który plik i jaką miał treść (`struct powiazanie`), póki sesja działa.
+- **Pliki do strefy** (`strefy_do.c`, ADR 0052) — `SKARB_DO_STREFY`, zamknięta sesja się otwiera, plik idzie do VMM kawałkami. W każdej
+  strefie jeden plik naraz, a strefy nie czekają na siebie. Sesja w trakcie zamykania otwiera się dla pliku od nowa, a taka, która
+  skończyła się sama z plikiem w drodze — jeszcze raz. Plik, którego strefa nie działa od 60 s, odpada. Przy „Otwórz” pulpit wyciąga
+  okno programu na wierzch (`STREFA_POKAZ`). Nadzorca pamięta, który numer strefy to który plik i jaką miał treść
+  (`struct powiazanie`), póki sesja działa.
 - **Pliki ze strefy** (`strefy_pliki.c`, ADR 0104) — `STREFA_PLIK`. Zmieniona wersja pliku, który K1 dał tej strefie, idzie od razu do
   oryginału; gdy oryginał ma już inną treść albo go nie ma — obok, a gdy nie ma i folderu — do Pobranych. O innym pliku decyduje
   pulpit (`POBRANIE` → `POBRANIE_DECYZJA`). Zapis kawałkami, jeden plik naraz w całym K1; plik zostawiony w strefie czeka do jej
