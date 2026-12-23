@@ -55,9 +55,9 @@ DANE=$TESTY/strefa-dane.img
 rm -f "$DANE"; truncate -s 260M "$DANE"
 printf 'label: gpt\nstart=2048, size=524288, name="K1-DANE"\n' | sfdisk -q "$DANE" >/dev/null
 # CI with KVM: K1 needs nested virtualization from the runner (S7); without it the zone test runs emulated
-EMULACJA=
-if [ -w /dev/kvm ]; then
-    grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested || EMULACJA=--emulacja
+EMULACJA=--emulacja # without KVM too: one emulated processor (docs/PULAPKI.md: with two, one of them stops now and then)
+if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
+    EMULACJA=
 fi
 
 cat > "$K1_BUDOWA/strefa.py" <<'PY'

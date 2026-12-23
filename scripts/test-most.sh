@@ -32,9 +32,9 @@ mkdir -p "$TESTY"; rm -f "$TESTY"/most*
 CMDLINE="$(cat "$K1_REPO/jadro/cmdline")"
 ZNAK=$TESTY/most-znak.img
 dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
-EMULACJA=
-if [ -w /dev/kvm ]; then
-    grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested || EMULACJA=--emulacja
+EMULACJA=--emulacja # without KVM too: one emulated processor (docs/PULAPKI.md: with two, one of them stops now and then)
+if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
+    EMULACJA=
 fi
 
 cat > "$K1_BUDOWA/most.py" <<'PY'
