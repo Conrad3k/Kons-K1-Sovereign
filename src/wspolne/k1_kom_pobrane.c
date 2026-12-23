@@ -30,6 +30,8 @@ static int okno(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
     case K1_KOM_STREFA_OKNO_ODP:
         return kier == K1_KIER_OD_NADZORCY && plik(k->obiekt) && w(k->a, K1_OKNO_ANULOWANE, K1_OKNO_MIEJSCE) &&
                (k->a == K1_OKNO_MIEJSCE ? k->b > 0 && w(k->c, 1, K1_DOK_NAZWA - 1) : k->b == 0 && k->c == 0) && zera(k, 3);
+    case K1_KOM_STREFA_POKAZ:
+        return kier == K1_KIER_OD_NADZORCY && strefa(k->obiekt) && zera(k, 0);
     case K1_KOM_OKNO_PLIKOW_ODP:
         return kier == K1_KIER_DO_NADZORCY && strefa(k->obiekt) && w(k->a, K1_OKNO_ANULOWANE, K1_OKNO_ODMOWA) && zera(k, 1);
     case K1_KOM_SKARB_ZAPIS_STREFY:

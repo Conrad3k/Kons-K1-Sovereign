@@ -196,7 +196,7 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
     s->pasek = 0;
     s->proba = s->bez_okna = s->ponownie = s->od_nowa = 0;
     s->pliki = -1;
-    s->dokumenty = s->bylo_okno = 0;
+    s->dokumenty = 0;
     s->okno[0] = s->okno[1] = -1;
     if (ster >= 0 && write(ster, "etap start\n", 11) != 11) /* 0.10.2 step 1: the start screen until "etap okno" */
         loguj("kanał sterujący: zapis nieudany");

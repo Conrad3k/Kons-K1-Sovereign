@@ -173,7 +173,9 @@ static const char *argv0(const struct apl_strefy *a, const char *program)
  * window, then again without it. 0.21.0: no --force-device-scale-factor at K1's scale — without wp_fractional_scale_v1 in
  * our compositor Chromium falls back to a buffer scale of 2 and draws into a quarter of its window (the stand,
  * 2026-12-13). An ordinary program: no options; Mesa finds the card by itself, or none. One of documents: the files the
- * session was opened for — also when its very first start only made its profile and asks for another (before a window). */
+ * session was opened for — also when it asks for another start (81: its very first one only makes its profile, and shows
+ * its splash screen for that, so a window tells nothing); not after its crash (79: it offers the documents back itself).
+ * LibreOffice's own starter does the same (oosplash). */
 static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *program, const char *wersja, char *env[])
 {
     char *argv[APL_PLIKOW + 2] = { (char *)argv0(a, program) };
@@ -193,7 +195,7 @@ static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *
               wersja, z_grafika ? ", szybka grafika" : "");
         sesja_petla(s, pid, a->zamknij_ms);
         if (s->ponownie) {
-            if (s->ponownie == KOD_OD_NOWA_AWARIA || s->bylo_okno)
+            if (s->ponownie == KOD_OD_NOWA_AWARIA)
                 argv[1] = NULL;
             s->ponownie = 0;
             continue;

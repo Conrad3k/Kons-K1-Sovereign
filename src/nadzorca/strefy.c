@@ -207,6 +207,11 @@ static int czeka_na_karte(const struct k1_strefa_opis *z, int nr, int tryb, int 
     return 1;
 }
 
+int strefa_na_karte(int nr)
+{
+    return na_karte[nr].od > 0;
+}
+
 /* The power off: a waiting session does not open any more. */
 void strefy_na_karte_anuluj(void)
 {

@@ -49,6 +49,11 @@ int strefa_otworz_po_zamknieciu(int nr, int tryb, int z_testu)
     return 1;
 }
 
+int strefa_otwarta(int nr)
+{
+    return dziala(nr) || czeka[nr].tryb > 0 || strefa_na_karte(nr) || wyl.trwa;
+}
+
 int32_t strefy_zamykane(void)
 {
     int32_t b = 0;

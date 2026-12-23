@@ -62,6 +62,22 @@ static int z_deskryptorem(const struct k1_komunikat *m, int fd)
     return 1;
 }
 
+/* The zones' messages of fd 5: 1 when `m` was one of them (handled; okna.c). */
+static int o_strefie(const struct k1_komunikat *m)
+{
+    if (m->typ == K1_KOM_STREFA_STAN)
+        strefa_stan(m); /* 0.10.0: did not start */
+    else if (m->typ == K1_KOM_STREFA_PROCESOR)
+        strefa_procesor(m); /* 0.25.1: it draws with the processor */
+    else if (m->typ == K1_KOM_STREFA_NAZWA || m->typ == K1_KOM_STREFY_STAN)
+        strefy_sesje(m);
+    else if (m->typ == K1_KOM_STREFA_POKAZ)
+        pokaz_aplikacje(POZYCJA_STREFY((int)m->obiekt)); /* 0.28.8: a file goes to its program */
+    else
+        return m->typ == K1_KOM_STREFY_GRAFIKA; /* 0.10.9 step 6: the frame shows it (ekran) */
+    return 1;
+}
+
 void odbierz_od_nadzorcy(void)
 {
     static int odrzucone;
@@ -100,15 +116,7 @@ void odbierz_od_nadzorcy(void)
             sklep_stan(&m);
             continue;
         }
-        if (w == K1_ODB_JEST && (m.typ == K1_KOM_STREFA_STAN || m.typ == K1_KOM_STREFA_PROCESOR)) { /* okna.c */
-            (m.typ == K1_KOM_STREFA_STAN ? strefa_stan : strefa_procesor)(&m); /* 0.10.0: did not start; 0.25.1: CPU */
-            continue;
-        }
-        if (w == K1_ODB_JEST && (m.typ == K1_KOM_STREFA_NAZWA || m.typ == K1_KOM_STREFY_STAN)) {
-            strefy_sesje(&m);
-            continue;
-        }
-        if (w == K1_ODB_JEST && m.typ == K1_KOM_STREFY_GRAFIKA) /* 0.10.9 step 6: the frame shows it (ekran) */
+        if (w == K1_ODB_JEST && o_strefie(&m))
             continue;
         if (w == K1_ODB_JEST && m.typ == K1_KOM_STREFA_PRZYDZIAL) { /* 0.10.1 step 3 (pamiec.c) */
             pamiec_przydzial(&m);

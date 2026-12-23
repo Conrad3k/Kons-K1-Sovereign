@@ -344,6 +344,8 @@ void strefa_zamyka(int nr);       /* the VMM said STREFA_ZAMYKA: its window is g
 void strefa_procesor(int nr, const struct k1_komunikat *k); /* 0.25.1 (strefy.c): STREFA_PROCESOR — to the log and gui */
 int strefa_otworz_po_zamknieciu(int nr, int tryb, int z_testu); /* 1: it is closing — it opens when it ended */
 int32_t strefy_zamykane(void);    /* bit nr-1: zone nr is closing (STREFY_STAN e) */
+int strefa_otwarta(int nr);       /* 1: zone nr runs, or opens by itself in a moment (also: K1 powers off — nothing opens) */
+int strefa_na_karte(int nr);      /* 1: it waits for the graphics card's answer before it starts (strefy.c) */
 void strefy_przed_wylaczeniem(int restart); /* asks the zones to close; wylacz_teraz follows from strefy_zamykanie
                                              * (zones closed — or 30 s — and the screen "Wyłączanie" shown long enough) */
 double strefy_wylaczanie_kiedy(void); /* when the screen "Wyłączanie" has been shown long enough (-1: no power off) */

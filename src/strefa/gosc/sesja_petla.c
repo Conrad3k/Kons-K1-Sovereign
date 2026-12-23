@@ -129,7 +129,7 @@ static void od_kompozytora(struct petla *p, int ster)
     b[n] = '\0';
     for (l = strtok_r(b, "\n", &z); l != NULL; l = strtok_r(NULL, "\n", &z))
         if (strcmp(l, "okno") == 0)
-            p->okno = p->s->bylo_okno = 1, p->okno_od = teraz_ms(), do_vmm(ster, "etap okno\n");
+            p->okno = 1, p->okno_od = teraz_ms(), do_vmm(ster, "etap okno\n");
         else if (strcmp(l, "wisi") == 0) /* 0.28.5: asked to close, it does not answer */
             do_vmm(ster, "nie odpowiada\n");
         else if (strncmp(l, "regula ", 7) == 0)

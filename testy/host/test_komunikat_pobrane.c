@@ -153,7 +153,8 @@ static void wybor_dla_strefy(void)
            k1_komunikat_z_deskryptorem(K1_KOM_DOK_PROSBA, od));
     EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, K1_APL_NOTATKI, K1_TYP_TEKST, 0, 0, 0), od));
     EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, K1_STREFA_OGOLNA, 0), od)); /* a zone's program asks */
-    EXPECT(zle(K(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, 0, 0), od));               /* nobody asks */
+    EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, 0, 0), od)); /* 0.28.8: nobody waits any more — only all of it 0 */
+    EXPECT(zle(K(K1_KOM_DOK_PROSBA, 0, 0, K1_TYP_TEKST, 0, 0, 0), od) && zle(K(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, 0, 5), od));
     EXPECT(zle(K(K1_KOM_DOK_PROSBA, 0, K1_APL_NOTATKI, 0, 0, K1_STREFA_OGOLNA, 0), od)); /* two ask */
     EXPECT(ok(K(K1_KOM_DOK_WYNIK, K1_FOLDER_POBRANE, K1_KOM_DOK_NOWY, 0, (int32_t)K1_DOK_PIERWSZY, K1_TYP_PDF, 0), od));
     EXPECT(zle(K(K1_KOM_DOK_WYNIK, K1_FOLDER_POBRANE, K1_KOM_DOK_NOWY, 0, (int32_t)K1_DOK_PIERWSZY, K1_TYPY_MAKS + 1, 0), od));
@@ -174,6 +175,9 @@ static void okno_programu(void)
     EXPECT(ok(K(K1_KOM_OKNO_PLIKOW, K1_STREFY_MAKS, K1_OKNO_ZAPISZ, 9, 0, 0, 0), o));
     EXPECT(zle(K(K1_KOM_OKNO_PLIKOW, K1_STREFY_MAKS + 1, K1_OKNO_ZAPISZ, 9, 0, 0, 0), o));
     EXPECT(zle(K(K1_KOM_OKNO_PLIKOW, 2, K1_OKNO_ZAPISZ, 9, 0, 0, 0), d));
+    EXPECT(ok(K(K1_KOM_STREFA_POKAZ, K1_STREFY_MAKS, 0, 0, 0, 0, 0), o) && zle(K(K1_KOM_STREFA_POKAZ, 2, 0, 0, 0, 0, 0), d));
+    EXPECT(zle(K(K1_KOM_STREFA_POKAZ, 0, 0, 0, 0, 0, 0), o) && zle(K(K1_KOM_STREFA_POKAZ, K1_STREFY_MAKS + 1, 0, 0, 0, 0, 0), o) &&
+           zle(K(K1_KOM_STREFA_POKAZ, 2, 1, 0, 0, 0, 0), o));
     EXPECT(ok(K(K1_KOM_OKNO_PLIKOW_ODP, 2, K1_OKNO_ODMOWA, 0, 0, 0, 0), d));
     EXPECT(zle(K(K1_KOM_OKNO_PLIKOW_ODP, 2, K1_OKNO_MIEJSCE, 0, 0, 0, 0), d)); /* the place comes from skarbiec */
     EXPECT(zle(K(K1_KOM_OKNO_PLIKOW_ODP, 0, K1_OKNO_ODMOWA, 0, 0, 0, 0), d));
