@@ -108,6 +108,7 @@ sprawdz("Pliki → Pobrane: cztery pliki ze strefy (nazwa naprawiona, PDF z tre�
         (czekaj(r"K1-TEST: pobrane: w Pobranych .*", czas=5) or s).group(0) if s else "brak")
 
 # 4. step 3: files to the zone and their changed versions back
+n_ok = q.ile(r"K1-GUI: okienko \(")  # no more of them from here on
 for nr, rozmiar, otworz in ((1, 1572864, ""), (2, 1000, ""), (3, 300, ", otworzyć")):
     sprawdz(f"plik {nr} z Dokumentów w strefie bajt w bajt ({rozmiar} B){' — „Otwórz w”' if otworz else ''}",
             czekaj(rf"K1-GOSC: odbiór: plik {nr} z K1 \({rozmiar} B, zgodny\){otworz}", czas=600))
@@ -124,7 +125,7 @@ for co in ("zmiana pliku 1", "druga zmiana pliku 1", "zmiana pliku 2", "zmiana p
 sprawdz("NEGATYWNY: zmiana pliku, którego K1 strefie nie dał — odmowa; żadne okienko o nic nie pytało",
         czekaj(r"K1-GOSC: odbiór zły: zmiana pliku, którego K1 nie dał — wynik 4\b", czas=300) and
         czekaj(r"K1-NADZORCA: strefa 1: plik \d+ odrzucony \(zmiana pliku, którego K1 tej strefie nie dał\)", czas=30) and
-        q.ile(r"K1-GUI: okienko \((?!pobranie\))") == 0)
+        q.ile(r"K1-GUI: okienko \(") == n_ok)
 # 5. step 4: a file of the desktop dragged onto the zone's window — a copy at the drop, nothing while only over it
 IKONY = r"K1-GUI: ikony na pulpicie \(siatka \d+x\d+, co \d+,\d+\): (.*)"
 sprawdz("plik na pulpicie (program testowy) i strefa czeka na upuszczenie",
