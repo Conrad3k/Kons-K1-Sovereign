@@ -174,6 +174,15 @@ with tempfile.TemporaryDirectory() as d:
     spr("stan maszyny: raz, z procesorami", wyszlo.count("K1 w ogóle nie ruszył") == 1 and
         stan.count("info registers -a>") == 2, wyszlo)
 
+    # a line left out by nadzorca's limit of the log
+    open(log, "w").write("K1-NADZORCA: start\nK1-NADZORCA: pominięto 4 wierszy logu usługi strefa-6 (limit)\n")
+    q = k1qemu.Maszyna(log, "/nie/ma", d, 10000, "t")
+    _, wyszlo = cicho(lambda: [q.sprawdz("okno", False), q.sprawdz("drugie", False)])
+    spr("wiersze pominięte przez nadzorcę: uwaga raz, z usługą", wyszlo.count("brakujący mógł być wśród nich: strefa-6 4") == 1,
+        wyszlo)
+    _, wyszlo = cicho(q.sprawdz, "okno", True)
+    spr("sprawdzenie zaliczone: bez uwagi", "[uwaga]" not in wyszlo, wyszlo)
+
     # 4. QEMU gone: a real listening socket, closed as by a killed process (its file stays)
     gn = os.path.join(d, "m.sock")
 

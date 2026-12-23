@@ -188,7 +188,7 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   `[uwaga] proces QEMU zniknął` — to maszyna, nie K1; powtórz ten test. `test-libreoffice.sh` zwalnia
   serwer, a dysk z gotową instalacją można podać w `K1_LIBREOFFICE_DYSK`.
 - *Dwa procesory w QEMU w emulacji i maszyna strefy w środku:* co jakiś czas jeden z nich staje na dobre, a z nim cały K1.
-  `test-libreoffice.sh` bez KVM daje maszynie jeden procesor (`-smp 1`); z KVM zostają dwa.
+  Testy ze strefą bez KVM (`uruchom-qemu.sh --emulacja`) dają więc maszynie jeden procesor; z KVM zostają dwa.
 - *Pamięć kontenera (16 GB):* maszyna z `test-pendrive.sh` ma 8 GB (zdjęcie 48 Mpx) i razem z testem strefy potrafi zostać zabita
   („Killed process … qemu-system”), a skrypt czeka wtedy do końca limitu. Taki test puszcza się osobno.
 - *`tar` w kontenerze Claude Code* zapisuje dowiązania, które wychodzą poza rozpakowywany katalog, jako zwykłe pliki (np. ustawienia
@@ -210,7 +210,8 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   dopiero na ostatnim ustawieniu (`K1_UST_MAKS`) i zostawia resztę komunikatów pętli programu; pilnuje `test_klient_start`.
 - *Wiersz, którego nie ma w logu, choć program go wypisał:* nadzorca ogranicza log każdej usługi (`LOG_NARAZ`, `LOG_NA_SEKUNDE`).
   Z KVM strefa startuje w 0,3 s i wypisuje ok. 50 wierszy, a naraz mieściło się 40: raz wypadł ten, na który czekał `test-sklep`
-  (CI, 2026-12-23), i test stał 5 minut przy działającym programie. Szukaj w logu „pominięto N wierszy logu usługi”.
+  (CI, 2026-12-23), i test stał 5 minut przy działającym programie. Pod niezaliczonym
+  sprawdzeniem harness pisze `[uwaga]` z liczbą pominiętych wierszy i nazwą usługi.
 - *Kursor nie dochodzi do celu na wolnej maszynie:* kolejka myszy PS/2 w QEMU mieści cztery ruchy, a reszta długiej drogi
   czeka na następne zdarzenie. Test poprawiał wtedy kurs od miejsca, z którego kursor dopiero ruszał, i po pięciu próbach
   klikał obok („kursor nie dotarł do …”). `Maszyna.idz` wypycha resztę ruchem o zero (`mouse_move 0 0`); testy bez KVM idą

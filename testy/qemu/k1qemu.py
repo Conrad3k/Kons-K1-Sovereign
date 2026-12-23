@@ -139,7 +139,7 @@ class Maszyna:
         self.po_limicie = False
         self.wyniki = []
         self.kursor = [0, 0]
-        self.stan_zapisany = False
+        self.stan_zapisany = self.pominiete = False
         self.straz, self.brak_qemu = k1start.Straz(mon, lambda: time.time()), False
 
     # --- log ---
@@ -210,6 +210,11 @@ class Maszyna:
             for w in [w for w in self.tekst().splitlines() if w.startswith("K1") and not OKRESOWE.match(w)][-12:]:
                 print(f"            | {w}", flush=True)
             self._stoi_przed_k1()
+            p = re.findall(r"pominięto (\d+) wierszy logu usługi (\S+)", self.tekst())
+            if p and not self.pominiete:
+                self.pominiete = True
+                print("  [uwaga] nadzorca nie wpuścił do logu części wierszy — brakujący mógł być wśród nich: " +
+                      ", ".join(f"{u} {n}" for n, u in p[-8:]), flush=True)
         return warunek
 
     def _stoi_przed_k1(self):

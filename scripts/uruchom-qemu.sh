@@ -65,6 +65,10 @@ rm -f "$LOG" "$MONITOR" "$MONITOR.qmp"
 if [ -w /dev/kvm ] && [ -z "$EMULACJA" ]; then AKCEL="-accel kvm -cpu host"; else AKCEL="-accel tcg -cpu max"; fi
 # 0.10.0 (ADR 0042): a processor without virtualization (the zones must say so instead of starting)
 [ -n "$BEZ_WIRT" ] && AKCEL="$AKCEL,vmx=off,svm=off"
+# --emulacja: w środku biegnie jeszcze maszyna strefy; z dwoma emulowanymi procesorami co jakiś czas jeden staje na dobre,
+# a z nim cały K1, albo QEMU gaśnie po cichu (docs/PULAPKI.md)
+PROCESORY=2
+[ -n "$EMULACJA" ] && PROCESORY=1
 # The memory of the machine: 1 GiB from firmware (k1.efi carries the core in memory — with the browser zone's image
 # 121 MiB since 0.10.0 step 2; 512 MiB no longer boots it), 320 MiB without (bzImage + initramfs — 256 MiB until 0.14.8:
 # the kernel keeps the files of the Wi-Fi and graphics cards in memory, 116 MiB since step 4); --pamiec for the zones.
@@ -96,26 +100,26 @@ if [ -n "$ZMIENNE" ]; then
 fi
 if [ -n "$DYSK_UEFI" ]; then
     # An installed K1: UEFI firmware boots the SATA disk (AHCI of q35, like the X230's disk).
-    set -- -machine "q35$MASZYNA" $AKCEL -m $P512 -smp 2 -nodefaults -no-reboot $FW \
+    set -- -machine "q35$MASZYNA" $AKCEL -m $P512 -smp $PROCESORY -nodefaults -no-reboot $FW \
         -vga "${VGA:-virtio}" -display none -nic none -serial "file:$LOG" -monitor "unix:$MONITOR,server,nowait" \
         -drive if=none,id=dysk,file="$DYSK_UEFI",format=raw -device ide-hd,bus=ide.0,drive=dysk$BOOTINDEX
 elif [ -n "$PENDRIVE" ]; then
     # Like the ThinkPad: UEFI firmware boots the stick (usb-storage on xHCI); picture from GOP → simpledrm.
-    set -- -machine "q35$MASZYNA" $AKCEL -m $P512 -smp 2 -nodefaults -no-reboot $FW \
+    set -- -machine "q35$MASZYNA" $AKCEL -m $P512 -smp $PROCESORY -nodefaults -no-reboot $FW \
         -vga virtio -display none -nic none -serial "file:$LOG" -monitor "unix:$MONITOR,server,nowait" \
         -device qemu-xhci,id=xhci -drive if=none,id=pendrive,file="$PENDRIVE",format=raw \
         -device usb-storage,bus=xhci.0,drive=pendrive,bootindex=1
 elif [ -n "$ISO" ]; then
     # Like a VM user: firmware → GRUB from the CD → kernel; virtio-vga has no K1 driver → simpledrm.
     FIRMWARE=; [ -n "$UEFI" ] && FIRMWARE="-bios /usr/share/ovmf/OVMF.fd"
-    set -- -machine "q35$MASZYNA" $AKCEL -m $P512 -smp 2 -nodefaults -no-reboot $FIRMWARE \
+    set -- -machine "q35$MASZYNA" $AKCEL -m $P512 -smp $PROCESORY -nodefaults -no-reboot $FIRMWARE \
         -vga "${VGA:-std}" -display none -nic none \
         -serial "file:$LOG" -monitor "unix:$MONITOR,server,nowait" -cdrom "$ISO"
 else
 # 0.13.0 step 4 (ADR 0059): --uefi --vga virtio — the kernel started by UEFI firmware with its picture (simpledrm, as on a
 # laptop before i915): the screen of a critical error in the initramfs has a picture to draw on (bochs has none until ekran)
 FIRMWARE=; [ -n "$UEFI" ] && FIRMWARE="-bios /usr/share/ovmf/OVMF.fd"
-set -- -machine "q35$MASZYNA" $AKCEL -m $PBZ -smp 2 -nodefaults -no-reboot $FIRMWARE \
+set -- -machine "q35$MASZYNA" $AKCEL -m $PBZ -smp $PROCESORY -nodefaults -no-reboot $FIRMWARE \
     -vga "${VGA:-std}" -display none -nic none \
     -serial "file:$LOG" -monitor "unix:$MONITOR,server,nowait" \
     -kernel "$K1_WYNIK/bzImage" -initrd "$K1_WYNIK/initramfs.cpio" -append "$CMDLINE" $DYSK
