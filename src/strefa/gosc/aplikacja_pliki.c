@@ -86,7 +86,7 @@ void apl_pliki_czytaj(int fd)
     }
     if (ile == 0 || program == NULL)
         return;
-    argv[0] = (char *)strrchr(program, '/') + 1;
+    argv[0] = (char *)program; /* the whole path: argv0() in aplikacja.c */
     for (int i = 0; i < ile; i++)
         argv[i + 1] = adresy[i];
     argv[ile + 1] = NULL;

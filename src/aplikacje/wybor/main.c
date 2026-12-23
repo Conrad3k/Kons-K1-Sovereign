@@ -162,7 +162,8 @@ static void miejsca(struct k1_obraz *o, const struct k1_motyw *m)
         k1_tekst(o, wybrane ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 20, k1_t(t[i].nazwa),
                  k1_kolor(wybrane ? m->tekst : m->tekst2, 255), 0);
     }
-    k1_prostokat(o, BOK, NAV_Y - 4, 1, apl.wys - NAV_Y - 12, k1_kolor(m->tekst, 20));
+    k1_prostokat(o, BOK, NAV_Y - 4, 1, apl.wys - NAV_Y - (prosba.zapis ? STOPKA + 8 : 12),
+                 k1_kolor(m->tekst, 20)); /* "Zapisz jako": only to the footer */
 }
 
 static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)

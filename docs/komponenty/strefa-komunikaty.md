@@ -70,11 +70,22 @@ okna (`WIDOCZNOSC`) opisuje [`ekran.md`](ekran.md), pośrednika grafiki (`POSR_*
 ## Pliki z K1 do strefy
 | Komunikat | Kierunek | Pola |
 |---|---|---|
-| `DOK_DO_STREFY` | Pliki, pulpit → skarbiec | obiekt = widoczny plik, a = strefa z oknem, b = tryb `K1_PS_TRYB_*`: 1 „Otwórz za pomocą” sesja (nowa karta) / 0 „Wyślij do” / 2 upuszczony na okno, reszta 0; tylko z prawem `P_STREFA` (Pliki, pulpit — pliki Pulpitu) — odpowiedź `DOK_WYNIK` |
-| `SKARB_DO_STREFY` | skarbiec → nadzorca (kanał sterujący, + memfd) | obiekt = plik, a = strefa, b = tryb (0…2), reszta 0; memfd: wpis pliku (`K1_DOK_WPIS_BAJTY`) — kanał nadzorcy `K1_WL_DO_STREF` może go teraz czytać |
-| `STREFA_DO_PLIK` | nadzorca → VMM (fd 7, + memfd) | obiekt = numer pliku u K1 1…`K1_PS_NR_MAKS`, a, b = rozmiar (≤ `K1_DOK_MAKS_BAJTY`), c = długość nazwy 1…127, d = tryb 0…2 (wyślij, otwórz, upuść), e = 0; memfd z nazwą |
+| `DOK_DO_STREFY` | Pliki, pulpit → skarbiec | obiekt = widoczny plik, a = strefa z oknem, b = tryb `K1_PS_TRYB_*`: 1 „Otwórz za pomocą” sesja (nowa karta) / 0 „Wyślij do” / 2 upuszczony na okno / 3 wybrany w oknie „Otwórz” programu, reszta 0; tylko z prawem `P_STREFA` (Pliki, pulpit — pliki Pulpitu) — odpowiedź `DOK_WYNIK` |
+| `SKARB_DO_STREFY` | skarbiec → nadzorca (kanał sterujący, + memfd) | obiekt = plik, a = strefa, b = tryb (0…3; też 4 — plik, który „Zapisz jako” programu ma zastąpić), reszta 0; memfd: wpis pliku (`K1_DOK_WPIS_BAJTY`) — kanał nadzorcy `K1_WL_DO_STREF` może go teraz czytać |
+| `STREFA_DO_PLIK` | nadzorca → VMM (fd 7, + memfd) | obiekt = numer pliku u K1 1…`K1_PS_NR_MAKS`, a, b = rozmiar (≤ `K1_DOK_MAKS_BAJTY`), c = długość nazwy 1…127, d = tryb 0…3 (wyślij, otwórz, upuść, okno programu), e = 0; memfd z nazwą |
 | `STREFA_DO_KAWALEK` | nadzorca → VMM (fd 7, + memfd) | obiekt = plik, a = bajty 1…`K1_DOK_KAWALEK`, b = numer kawałka, reszta 0 — tylko po `STREFA_DO_ODP` DALEJ |
 | `STREFA_DO_ODP` | VMM → nadzorca (fd 7) | obiekt = plik, a = `K1_PLIK_DALEJ` (następny kawałek) / `K1_PLIK_GOTOWE` (b = 0 w „Z K1” sesji, 1 nie), reszta 0 |
+
+## Okno plików K1 dla programu w strefie (ADR 0105)
+Jedna prośba naraz na strefę. Wybrany plik idzie zwykłą drogą „Pliki z K1 do strefy”, w trybie 3.
+
+| Komunikat | Kierunek | Pola |
+|---|---|---|
+| `STREFA_OKNO` | VMM → nadzorca (fd 7, + memfd, gdy b > 0) | obiekt = prośba strefy 1…`K1_PS_NR_MAKS`, a = `K1_OKNO_OTWORZ` / `K1_OKNO_ZAPISZ`, b = długość nazwy, pod którą program chce zapisać (przy „Otwórz” 0), reszta 0; memfd: ta nazwa |
+| `OKNO_PLIKOW` | nadzorca → gui (fd 5, + memfd jak wyżej) | obiekt = strefa, a, b jak `STREFA_OKNO` — gui pokazuje okno tylko po świeżym geście użytkownika w tym oknie |
+| `OKNO_PLIKOW_ODP` | gui → nadzorca (fd 4) | obiekt = strefa, a = `K1_OKNO_ANULOWANE` albo `K1_OKNO_ODMOWA`, reszta 0 (wybór użytkownika przychodzi od skarbca) |
+| `SKARB_ZAPIS_STREFY` | skarbiec → nadzorca (kanał sterujący, + memfd) | obiekt = folder, a = strefa, b = długość nazwy 1…127, reszta 0; memfd: nazwa — kanał nadzorcy `K1_WL_DO_STREF` może teraz założyć tam plik |
+| `STREFA_OKNO_ODP` | nadzorca → VMM (fd 7, + memfd, gdy miejsce) | obiekt = prośba, a = `K1_OKNO_ANULOWANE` / `K1_OKNO_ODMOWA` (b = c = 0) albo `K1_OKNO_MIEJSCE`: b = numer pliku u K1 (jak `STREFA_DO_PLIK`), c = długość nazwy, reszta 0; memfd: nazwa |
 
 ## Dysk sesji w skarbcu
 | Komunikat | Kierunek | Pola |

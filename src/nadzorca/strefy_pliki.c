@@ -87,7 +87,8 @@ static void pierwszy_zamknij(struct pobranie *p)
  * progress is abandoned. */
 static void koniec_jako(struct pobranie *p, int wynik, int do_strefy, uint32_t w_plikach, int typ)
 {
-    static const int gdzie[] = { [T_ORYGINAL] = K1_POB_GDZIE_ORYGINAL, [T_OBOK] = K1_POB_GDZIE_OBOK, [T_POBRANE] = K1_POB_GDZIE_POBRANE };
+    static const int gdzie[] = { [T_ORYGINAL] = K1_POB_GDZIE_ORYGINAL, [T_OBOK] = K1_POB_GDZIE_OBOK,
+                                 [T_POBRANE] = K1_POB_GDZIE_POBRANE };
     struct k1_komunikat k;
     int pisany = p->zapis == Z_PISZE;
     if (pisany && wynik != K1_PS_W_ZAPISANY && p->nastepny > 0 && kanal(p) >= 0) {
@@ -103,9 +104,10 @@ static void koniec_jako(struct pobranie *p, int wynik, int do_strefy, uint32_t w
     if (wynik == K1_PS_W_ZAPISANY)
         l_zapisane++;
     k1_log(TAG, "strefa %d: plik %u — %s (%llu B)", p->strefa, p->id,
-           wynik == K1_PS_W_ZAPISANY ? p->tryb == T_ORYGINAL ? "zapisany w oryginale" : p->tryb != T_OBOK
-           ? "zapisany w Pobranych" : p->wybrane ? "zapisany w wybranym miejscu" : "zapisany obok oryginału" : wynik == K1_PS_W_ZOSTAWIONY ? "zostaje w strefie" :
-           wynik == K1_PS_W_MIEJSCE ? "za mało miejsca" : wynik == K1_PS_W_ZA_DUZY ? "za duży dla Plików" : "przerwany",
+           wynik == K1_PS_W_ZAPISANY ? p->tryb == T_ORYGINAL ? "zapisany w oryginale" : p->tryb != T_OBOK ? "zapisany w Pobranych"
+                                       : p->wybrane ? "zapisany w wybranym miejscu" : "zapisany obok oryginału"
+           : wynik == K1_PS_W_ZOSTAWIONY ? "zostaje w strefie" : wynik == K1_PS_W_MIEJSCE ? "za mało miejsca"
+           : wynik == K1_PS_W_ZA_DUZY ? "za duży dla Plików" : "przerwany",
            (unsigned long long)p->rozmiar);
     pierwszy_zamknij(p);
     memset(p, 0, sizeof *p);
@@ -187,7 +189,8 @@ void strefa_plik(int nr, const struct k1_komunikat *k, int fd)
         odrzuc(nr, k->obiekt, K1_PS_W_ODMOWA, "za dużo czeka");
         return;
     }
-    *p = (struct pobranie){ .strefa = nr, .id = k->obiekt, .rozmiar = k1_kom_u64(k->a, k->b), .tryb = T_POBRANE, .nl = (size_t)k->c };
+    *p = (struct pobranie){ .strefa = nr, .id = k->obiekt, .rozmiar = k1_kom_u64(k->a, k->b),
+                             .tryb = T_POBRANE, .nl = (size_t)k->c };
     memcpy(p->nazwa, nazwa, sizeof nazwa);
     if (k->d != 0 && !zmiana(p, (uint32_t)k->d)) {
         memset(p, 0, sizeof *p);

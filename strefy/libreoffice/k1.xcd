@@ -3,6 +3,8 @@
      main.xcd: the user's own changes, in the profile on the session's disk, win over it.
      Common/Misc: no tip of the day, no welcome, no request for money or reports (the zone has no network); no lock files
      beside the document (one user, one machine: ".~lock.x#" would look like a file to send to K1).
+     Common/History: no list of recent documents: the files in the zone are copies K1 gives for one session, the list
+     would lead to files that are gone (K1's Pliki are the place to open them from).
      Common/Save: Ctrl+S on a .docx keeps it a .docx without asking — it saves the original in K1's Pliki.
      Recovery: what is not saved is kept every 2 minutes, for the day the computer goes off meanwhile. -->
 <oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:oor="http://openoffice.org/2001/registry">
@@ -14,6 +16,9 @@
       <prop oor:name="FirstRun"><value>false</value></prop>
       <prop oor:name="ShowDonation"><value>false</value></prop>
       <prop oor:name="UseLocking"><value>false</value></prop>
+    </node>
+    <node oor:name="History">
+      <prop oor:name="PickListSize"><value>0</value></prop>
     </node>
     <node oor:name="Save">
       <node oor:name="Document">

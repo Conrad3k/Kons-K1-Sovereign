@@ -11,10 +11,10 @@
 #      typu — VMM zamyka tylko port plików, strefa żyje; zalew 20 plików — 4 przyjęte, reszta „odmowa”; plik 5 GB —
 #      „za duży”; BRAK w połowie bajtów i koniec strefy w połowie — nic połowicznego w Plikach
 #   4. (0.11.0 krok 3) PLIKI DO STREFY: trzy pliki z Dokumentów — „Wyślij do” dwa razy, „Otwórz za pomocą” raz (program
-#      testowy jak Pliki po geście) — strefa próbna (tryb 20, gosc/odbior.c) dostaje je bajt w bajt; każdy wraca zmieniony:
-#      okienko K1 „Zapisać zmiany w oryginale?” — skrypt klika „Zapisz” (stara wersja w Koszu, nowa pod nazwą oryginału),
-#      „Zapisz jako nowy plik” („b-do-strefy (2).bin” obok), „Nie” (nic); NEGATYWNE: zmiana pliku, którego K1 strefie nie dał
-#      — odmowa bez okienka
+#      testowy jak Pliki po geście) — strefa próbna (tryb 20, gosc/odbior.c) dostaje je bajt w bajt; wracają zmienione (jak po
+#      Ctrl+S), bez żadnego pytania (0.28.5, ADR 0104): dwa zapisy jednego — oba w oryginale, w Koszu jedna wersja sprzed
+#      otwarcia; zmieniony w międzyczasie w K1 — nowy obok, zmiana z K1 cała; wyrzucony w międzyczasie do Kosza — nowy na jego
+#      miejscu; NEGATYWNE: zmiana pliku, którego K1 strefie nie dał — odmowa
 #   5. (0.11.0 krok 4) PRZECIĄGANIE NA OKNO STREFY: plik z pulpitu (program testowy kładzie go w Pulpicie) przeciągnięty
 #      myszą na okno strefy próbnej — przy kursorze znak K1 „Kopia do sesji…” (zrzut), strefa nic nie dostaje, póki kursor
 #      tylko jest nad oknem (NEGATYWNE); po puszczeniu: UPUSC w punkcie puszczenia i kopia bajt w bajt w trybie upuszczenia
@@ -106,22 +106,20 @@ sprawdz("Pliki → Pobrane: trzy pliki ze strefy (nazwa naprawiona, PDF z treśc
 for nr, rozmiar, otworz in ((1, 1572864, ""), (2, 1000, ""), (3, 300, ", otworzyć")):
     sprawdz(f"plik {nr} z Dokumentów w strefie bajt w bajt ({rozmiar} B){' — „Otwórz w”' if otworz else ''}",
             czekaj(rf"K1-GOSC: odbiór: plik {nr} z K1 \({rozmiar} B, zgodny\){otworz}", czas=600))
-ZMIANA = r"K1-GUI: okienko \(zmiana pliku\): sesja 1, plik (\d+); Zapisz (\d+),(\d+); Zapisz jako nowy plik (\d+),(\d+); Nie (\d+),(\d+)"
-for i, jak in enumerate(("Zapisz", "Zapisz jako nowy plik", "Nie")):
-    m = czekaj(ZMIANA, od=i, czas=300)
-    if not m:
-        sprawdz(f"okienko „Zapisać zmiany w oryginale?” nr {i + 1}", False, "brak")
-        break
-    if i == 0:
-        q.zrzut("pobrane-zmiana")
-    q.klik(int(m.group(2 + 2 * i)), int(m.group(3 + 2 * i)))
-    sprawdz(f"okienko zmienionego pliku {m.group(1)}: „{jak}”",
-            czekaj(rf"K1-GUI: okienko \(zmiana pliku\): sesja 1, plik {m.group(1)}: {jak}", czas=60))
-for nr, wynik in ((1, 0), (2, 0), (3, 1)):
-    sprawdz(f"gość: zmiana pliku {nr} — wynik {wynik}", czekaj(rf"K1-GOSC: odbiór: zmiana pliku {nr} — wynik {wynik}\b", czas=300))
-sprawdz("NEGATYWNY: zmiana pliku, którego K1 strefie nie dał — odmowa, bez okienka",
+ZAPIS = r"K1-NADZORCA: strefa 1: plik \d+ — zapisany {} \({} B\)"
+sprawdz("zmieniony plik wraca do oryginału bez pytania, dwa razy; pasek okna mówi „Zapisano w Plikach”",
+        czekaj(ZAPIS.format("w oryginale", 777), czas=300) and czekaj(ZAPIS.format("w oryginale", 778), czas=120) and
+        czekaj(r"K1-EKRAN: strefa 1: przycisk „Pliki” — zapisano, do zapisania 0", czas=30))
+sprawdz("zmieniony w międzyczasie w K1 i wyrzucony do Kosza: wersje ze strefy obok, nic nadpisane",
+        czekaj(r"K1-TEST: pobrane: w międzyczasie K1 zmienia b: 1, c do Kosza: 1", czas=120) and
+        czekaj(ZAPIS.format("obok oryginału", 777), od=1, czas=300) and
+        q.ile(r"K1-NADZORCA: strefa 1: plik \d+ — oryginał zmienił się albo go nie ma: obok") == 2)
+for co in ("zmiana pliku 1", "druga zmiana pliku 1", "zmiana pliku 2", "zmiana pliku 3"):
+    sprawdz(f"gość: {co} — wynik 0", czekaj(rf"K1-GOSC: odbiór: {co} — wynik 0\b", czas=300))
+sprawdz("NEGATYWNY: zmiana pliku, którego K1 strefie nie dał — odmowa; żadne okienko o nic nie pytało",
         czekaj(r"K1-GOSC: odbiór zły: zmiana pliku, którego K1 nie dał — wynik 4\b", czas=300) and
-        czekaj(r"K1-NADZORCA: strefa 1: plik \d+ — zmiana pliku, którego K1 tej strefie nie dał — odrzucona", czas=30))
+        czekaj(r"K1-NADZORCA: strefa 1: plik \d+ odrzucony \(zmiana pliku, którego K1 tej strefie nie dał\)", czas=30) and
+        q.ile(r"K1-GUI: okienko \((?!pobranie\))") == 0)
 # 5. step 4: a file of the desktop dragged onto the zone's window — a copy at the drop, nothing while only over it
 IKONY = r"K1-GUI: ikony na pulpicie \(siatka \d+x\d+, co \d+,\d+\): (.*)"
 sprawdz("plik na pulpicie (program testowy) i strefa czeka na upuszczenie",
@@ -197,7 +195,7 @@ if sprawdz("Notatki otwarte z paska", no):
             q.ile(r"K1-EKRAN: schowek: skopiowano 5 B") <= 2)
 
 d = czekaj(r"K1-TEST: pobrane: do strefy (\S+)", czas=600)
-sprawdz("w Dokumentach: „Zapisz” — stara wersja w Koszu, nowa pod nazwą oryginału; „jako nowy” — obok; „Nie” — nic",
+sprawdz("w Plikach: oryginał z ostatnią wersją, jedna sprzed otwarcia w Koszu; konflikt i usunięty — nowe pliki obok",
         d and d.group(1) == "OK", (czekaj(r"K1-TEST: pobrane: zmiany z powrotem .*", czas=5) or d).group(0) if d else "brak")
 
 t_ = q.tekst()

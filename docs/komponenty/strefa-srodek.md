@@ -123,9 +123,23 @@ połączenie; maszyna żyje. Każdy plik przechodzi za zgodą użytkownika w okn
 - **Zamykanie**: `gosc` prosi agenta o koniec (SIGTERM) i czeka do 12 s, aż ostatnie zapisy dojdą do K1, dopiero potem kończy resztę.
 - **Upuszczenie na okno**: gdy wszystkie pliki są w „Z K1”, kompozytor odgrywa upuszczenie w tym samym punkcie; strona widzi je
   jak zwykłe pliki.
+- **Okno plików K1 dla programu** (`okno.c`, ADR 0105): prośbę modułu GTK (niżej) agent przekazuje do K1, najwyżej jedną naraz.
+  „Otwórz” daje programowi ścieżkę kopii w „Z K1”. „Zapisz jako” daje ścieżkę w nowym, pustym folderze tej jednej prośby
+  (`foldery_miejsce`): pierwszy plik zapisany tam idzie do wybranego miejsca w Plikach, a następne zapisy — do tego samego pliku.
 - **Schowek** (`schowek.c`): Ctrl+V — ekran daje tekst przed klawiszem, a VMM wstrzymuje klawisze (do 0,5 s), aż strefa go ma;
   kopia w strefie — tekst do 1 MiB, najwyżej raz na 0,2 s, i ekran bierze go tylko po geście w oknie. Strefa nie ma schowka,
   który strona mogłaby odczytać później.
+
+## Moduł plików w programach GTK (`modul/`, ADR 0105)
+`libk1-pliki.so` w obrazie bazowym; ładuje go każdy program GTK sesji (`GTK_MODULES`). Gdy program pokazuje okno „Otwórz” albo
+„Zapisz jako” (`GtkFileChooserDialog`, `GtkFileChooserNative`), moduł nie dopuszcza go na ekran, pyta agenta przez gniazdo
+`/run/k1/okno-plikow` (`okno_gniazdo.h`) i oddaje programowi wynik tak, jakby użytkownik wybrał plik w oknie GTK. Układ
+prywatnej tabeli funkcji GTK 3.24 sprawdza przy starcie.
+- **Zostaje okno programu**, gdy agent nie odpowiada, K1 odmawia (brak gestu, drugie okno naraz), program chce wybrać folder albo
+  kilka plików, albo układ GTK się nie zgadza.
+- **Format przy zapisie** wynika z końcówki nazwy: „Praca.docx” daje w LibreOffice plik Worda. Nazwa bez końcówki dostaje końcówkę
+  wybraną przez program.
+- `fokus.c`: gdy okno startowe LibreOffice zamienia się w dokument, oddaje klawiaturę stronie — bez tego pierwsze litery giną.
 
 ## Filmy kartą: sterownik VA (`gosc/va/`, ADR 0063)
 Tylko karty Intela; na Radeonie filmy rozpakowuje sterownik radeonsi z naszej Mesy (`szybka-grafika.md`, część 6). Firefox wybiera

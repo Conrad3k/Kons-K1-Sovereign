@@ -21,5 +21,8 @@ Właściciel chce powitania przy każdym pierwszym starcie pendrive'a, z informa
 
 ## Konsekwencje
 - Kto przerwie powitanie w połowie (wyłączy komputer), następnym razem dostanie od razu K1 z dysku: partycja pendrive'a nie jest pusta.
+- Czy K1 wystartował z pendrive'a, mówi firmware (wpis, z którego ruszył). Gdy firmware tego nie mówi, a na dysku jest ta sama wersja
+  K1, start przebiega jak dotąd: nie wiadomo, z czego wystartował komputer.
+- Język i motyw wybrane w powitaniu zostają na pendrivie. K1 na dysku ma dalej swoje.
 - Płyta nie ma partycji danych — na komputerze z K1 startuje jak dotąd.
 - Drzwi w jedną stronę: brak.

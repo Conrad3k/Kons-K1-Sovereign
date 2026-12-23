@@ -161,6 +161,13 @@ static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS
     env[n] = NULL;
 }
 
+/* The program's name for itself: the file's name — LibreOffice needs the whole path: it finds its own files by argv[0]
+ * (sal: osl_setCommandArgs), and with the name alone it ends at once (DeploymentException, signal 6). */
+static const char *argv0(const struct apl_strefy *a, const char *program)
+{
+    return a->silnik == APL_DOKUMENTY ? program : strrchr(program, '/') + 1;
+}
+
 /* The program until its session ends. Chromium: without fast graphics the processor draws (as the browser); 0.20.17
  * (#19): with it, its GPU process without its own sandbox (the zone is the sandbox: a machine of its own) — and a try: no
  * window, then again without it. 0.21.0: no --force-device-scale-factor at K1's scale — without wp_fractional_scale_v1 in
@@ -168,7 +175,7 @@ static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS
  * 2026-12-13). An ordinary program: no options; Mesa finds the card by itself, or none. */
 static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *program, const char *wersja, char *env[])
 {
-    char *argv[] = { (char *)strrchr(program, '/') + 1, NULL, NULL, NULL, NULL, NULL };
+    char *argv[] = { (char *)argv0(a, program), NULL, NULL, NULL, NULL, NULL };
     int chromium = a->silnik == APL_CHROMIUM, z_grafika = s->grafika;
     for (;; z_grafika = z_grafika && !s->bez_okna) {
         if (chromium) {

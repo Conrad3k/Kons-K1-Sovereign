@@ -27,6 +27,9 @@ pierwszym komunikacie na fd 5; gui pokazuje kartę, gdy nośnikiem jest pendrive
 rozmieszczenia ikon.
 - **Kroki:** język → motyw → „Zainstaluj K1” albo „Używaj z pendrive'a” → zdanie, że K1 można zainstalować w każdej chwili. Język
   i motyw to `USTAW` do ekranu: działają od razu i zostają. Koniec ekranu zapisuje rozmieszczenie, więc karta pokazuje się raz.
+- **Na komputerze, który ma już K1** (ADR 0106; `POWITANIE` c = 1 przy pierwszym starcie pendrive'a), trzeci krok mówi „Na tym
+  komputerze jest już K1”: „Zainstaluj od nowa” albo — zaznaczone — „Użyj K1 z tego komputera”. To drugie wysyła `POWITANIE_DYSK`:
+  nadzorca zamyka sesję i otwiera ją z magazynem na dysku (z hasłem, jeśli jest), bez drugiego powitania.
 - **Instalator w miejscu karty:** `URUCHOM` z b = 1. Okno Instalatora staje na środku i nie da się go przesunąć ani zminimalizować;
   jego zamknięcie albo „Wróć” oddaje kartę. gui samo nic nie zapisuje na dysk.
 - **Klawiatura:** `KLAWISZE_PULPITU` a = 1 — póki żadne okno nie ma fokusu, ekran daje klawisze warstwie pulpitu (strzałki wybierają,
@@ -117,6 +120,10 @@ pliki w tym czasie liczy, nie układa jednej na drugiej.
 a w programie, który plików nie otwiera (Discord), „Dodaj plik z Plików…”: okno „Wybór pliku” (`DOK_WYBIERZ` c = strefa) i kopia do
 strefy, w drugim przypadku jakby upuszczona na środek okna (`STREFA_UPUSC`). Lista żyje tak długo jak okno. W logu tylko numery.
 
+**Okno plików dla programu strefy** (`pliki_prosba.c`, ADR 0105): „Otwórz” i „Zapisz jako” programu (`OKNO_PLIKOW`) otwierają okno
+„Wybór pliku” K1. Tylko gdy użytkownik kliknął albo nacisnął klawisz w oknie tej strefy w ostatnich 30 s i po zamknięciu
+poprzedniego takiego okna, i gdy żadne inne okno wyboru nie jest otwarte. Inaczej odmowa (`OKNO_PLIKOW_ODP`) i program pokazuje swoje.
+
 **„Otwórz w…”** to menu programów dla typu pliku, z tej samej tabeli co menu Plików (`k1_menu_za_pomoca`).
 
 ## Ekran zabezpieczeń (ADR 0061)
@@ -148,8 +155,8 @@ cały ekran do 4096 × 2160 w dwóch połowach).
 | fd | Z kim | Co |
 |---|---|---|
 | 3 | ekran | `WITAJ`, ustawienia (także język i motyw), `KLAWISZE_PULPITU`, wskaźnik, klawisze (`KLAWISZ`: Super, Alt+Tab, Ctrl+Alt+Del, głośność), `PRZEWIN`, lista okien (`OKNO`); powierzchnie w memfd |
-| 4 | do nadzorcy | `URUCHOM` (Pliki: z miejscem; Instalator: b = 1 w miejscu ekranu powitalnego), `URUCHOM_STREFE`, `WYLACZ` (0 wyłącz, 1 uruchom ponownie, 2 zablokuj), `BATERIA_OKIENKO`, `POKAZ_USTAWIENIA`, `STREFA_FOKUS`, odpowiedzi okienek |
-| 5 | od nadzorcy, jednokierunkowo | `POWITANIE` (zawsze pierwszy: nośnik, z którego K1 wystartował, i czy dane na nim zostają), stan (bateria, sieć, sesje, Sklep, aktualizacje, ochrona), `POKAZ_APL` (okno na wierzch), `DZWIEK_KANAL`, `STREFY_STAN`, `STREFA_NAZWA` |
+| 4 | do nadzorcy | `URUCHOM` (Pliki: z miejscem; Instalator: b = 1 w miejscu ekranu powitalnego), `URUCHOM_STREFE`, `WYLACZ` (0 wyłącz, 1 uruchom ponownie, 2 zablokuj), `BATERIA_OKIENKO`, `POKAZ_USTAWIENIA`, `STREFA_FOKUS`, `POWITANIE_DYSK`, odpowiedzi okienek |
+| 5 | od nadzorcy, jednokierunkowo | `POWITANIE` (zawsze pierwszy: nośnik, z którego K1 wystartował, czy dane na nim zostają i czy na dysku jest już K1), stan (bateria, sieć, sesje, Sklep, aktualizacje, ochrona), `POKAZ_APL` (okno na wierzch), `DZWIEK_KANAL`, `STREFY_STAN`, `STREFA_NAZWA` |
 | 6 | skarbiec | rozmieszczenie (`K1_OB_ROZMIESZCZENIE`, rekord „K1R3”: pasek i ikony; starsze czyta), głośność, folder Pulpit (`DOK_SPIS`, `DOK_OTWORZ`, `DOK_PRZENIES`, `DOK_KOSZ`, `DOK_OPROZNIJ`), plik dla programu strefy (`DOK_WYBIERZ`, `DOK_DO_STREFY`), hasło |
 
 Rozmieszczenie jest czytane przy starcie (≤ 1,5 s; błąd — domyślne) i zapisywane po każdej zmianie. Bez skarbca działa do końca gui.

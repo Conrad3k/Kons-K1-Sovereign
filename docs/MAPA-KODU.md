@@ -71,7 +71,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `strefy_ust.c`, `sesje.c` | ustawienia sesji; ich zapis w skarbcu (czyste) |
 | `strefy_siec.c` | połączenia stref na zewnątrz, także UDP (ADR 0043) |
 | `strefy_balon.c`, `pamiec_stref.c` | pamięć stref i całego komputera (ADR 0044) |
-| `strefy_pliki.c`, `strefy_do.c` | plik ze strefy do Plików; plik z Plików do strefy (ADR 0052) |
+| `strefy_pliki.c`, `strefy_do.c`, `strefy_okno.c` | plik ze strefy do Plików; plik z Plików do strefy (ADR 0052); okno plików K1 dla programu strefy (ADR 0105) |
 | `obraz_strefy.c` | obrazy stref z miejsca A/B |
 | **Sklep** | |
 | `sklep_katalog.c` | katalog: kiedy, skąd, stan aplikacji |
@@ -124,7 +124,7 @@ Pulpit. Opis: `docs/komponenty/gui.md`.
 | `okna.c`, `przelacznik.c` | okna aplikacji i okienka pulpitu; Alt+Tab |
 | `powitanie.c`, `powitanie_rys.c` | ekran powitalny przy starcie z pendrive'a (ADR 0101): kroki i klawisze; układ i rysowanie |
 | `sesje.c`, `sklep.c` | „Którą sesję otworzyć?”; aplikacje ze Sklepu |
-| `pobranie.c`, `pliki_okna.c`, `wiadomosc.c` | plik ze strefy: od razu albo okienko; panel „Pliki w tym oknie” i „Otwórz w…”; krótka wiadomość po zapisie |
+| `pobranie.c`, `pliki_okna.c`, `pliki_prosba.c`, `wiadomosc.c` | plik ze strefy: od razu albo okienko; panel „Pliki w tym oknie” i „Otwórz w…”; okno plików dla programu strefy; krótka wiadomość po zapisie |
 | `siec.c`, `bateria.c`, `dzwiek.c`, `mikrofon.c`, `jasnosc.c` | ikony i okienka górnego paska |
 | `pamiec.c`, `ochrona.c`, `wersja.c`, `aktualizacja.c` | „Mało pamięci”; okienka ochrony; „Nowa wersja się nie uruchomiła”; „Jest nowa wersja” |
 | `zabezpieczenia.c`, `haslo.c` | ekran zabezpieczeń i hasło K1 (ADR 0061) |
@@ -208,7 +208,7 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 | `dzwiek.c`, `dzwiek_mikrofon.c`, `dzwiek_prosby.c` | karta dźwiękowa gościa: wyjście, mikrofon, polecenia (czyste) |
 | `vsock.c`, `sterowanie.c`, `linia.c`, `sygnal.c` | gniazda gościa; kanał sterujący i jego wiersze; który program padł |
 | `polaczenia.c`, `lacznik.c`, `udp.c` | Raptor Bridge: połączenia, SOCKS5 i DNS (czyste), rozmowy przez UDP |
-| `pliki.c`, `pliki_do.c` | pliki ze strefy i do strefy |
+| `pliki.c`, `pliki_do.c`, `pliki_okno.c` | pliki ze strefy i do strefy; okno plików K1 dla programu |
 | `balon.c`, `strony.c` | pamięć oddawana komputerowi |
 
 ## `src/strefa/gosc/` → `/init` strefy
@@ -251,7 +251,13 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 |---|---|
 | `przekaznik/main.c`, `przekaznik/http.c` | sieć programów strefy → vsock; HTTP CONNECT → SOCKS5 (czyste) |
 | `przekaznik/udp.c`, `przekaznik/pakiety.c` | rozmowy przez UDP; pakiety karty `k1udp` (czyste) |
-| `agent/main.c`, `agent/foldery.c`, `agent/odbior.c`, `agent/schowek.c` | pobrane pliki → K1; które foldery; pliki od K1; schowek |
+| `agent/main.c`, `agent/foldery.c`, `agent/odbior.c`, `agent/okno.c`, `agent/schowek.c` | pobrane pliki → K1; które foldery; pliki od K1; okno plików K1 dla programu; schowek |
+
+## `src/strefa/modul/` → `libk1-pliki.so` obrazu bazowego
+| Moduł | Co robi |
+|---|---|
+| `main.c`, `gtk.c` | okno „Otwórz” / „Zapisz jako” programu GTK → okno K1 (ADR 0105); sprawdzenie i podmiana funkcji GTK |
+| `fokus.c` | klawiatura dla strony, gdy znika okno startowe LibreOffice |
 
 ## `src/posrednik/` → `system/posrednik`
 Opis: `docs/komponenty/posrednik.md`, `szybka-grafika.md`.
@@ -310,7 +316,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | **Notatki** `notatki/main.c`, `notatki/spis.c`, `notatki/pliki.c`, `notatki/tekst.c`, `notatki/schowek.c` | okno, lista, pliki w skarbcu, edycja tekstu, zaznaczanie |
 | **Pliki** `pliki/main.c`, `pliki/rysuj.c`, `pliki/wskaznik.c`, `pliki/przyciski.c`, `pliki/menu.c` | okno, rysowanie, mysz, przyciski, menu |
 | `pliki/dane.c`, `pliki/zbiorczo.c`, `pliki/kopia.c`, `pliki/przeciaganie.c`, `pliki/obrazy.c`, `pliki/pendrive.c` | lista ze skarbca, działania na wielu, kopiowanie, przeciąganie, miniatury, pendrive |
-| **Wybór pliku** `wybor/main.c`, `wybor/dane.c` | okno wyboru; prośba i lista |
+| **Wybór pliku** `wybor/main.c`, `wybor/dane.c`, `wybor/zapis.c` | okno wyboru; prośba i lista; „Zapisz jako” programu strefy (nazwa i folder) |
 | **Podgląd** `podglad/main.c`, `podglad/widok.c`, `podglad/obraz.c`, `podglad/skala.c`, `podglad/dane.c`, `podglad/kolejnosc.c` | okno, widok, obraz z dekodera, szybkie skalowanie, pliki, kolejność zdjęć |
 | **Muzyka** `muzyka/main.c`, `muzyka/lista.c`, `muzyka/odtwarzacz.c` | okno, biblioteka na ekranie, odtwarzacz |
 | `muzyka/biblioteka.c`, `muzyka/dekoder.c`, `muzyka/granie.c`, `muzyka/kolejnosc.c` | pliki ze skarbca, dekoder muzyki, granie, kolejność i nazwy (czyste) |

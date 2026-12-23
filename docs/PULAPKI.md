@@ -170,8 +170,19 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *„Adwaita-dark” nie jest wbudowana w GTK 3 Debiana:* wbudowana jest „Adwaita” z ciemnym wariantem, a nazwa motywu szuka katalogu
   w `usr/share/themes`. Dlatego warstwa przeglądarki ma własny plik, który tylko włącza ciemny arkusz z samego GTK
   (`strefy/przegladarka/adwaita-dark.css`). Bez niego nazwa dochodzi do Firefoksa, a okno zostaje jasne. Scenariusz `motyw.py`.
+- *LibreOffice szuka swoich plików po `argv[0]`:* uruchomiony samą nazwą (`soffice.bin`) kończy się od razu sygnałem 6
+  („DeploymentException”), choć ten sam plik z pełną ścieżką działa. Skrypt `soffice` z Debiana robi to za nas, a K1 nie ma powłoki. Stanowisko
+  uruchamiało go pełną ścieżką i błędu nie pokazało: gdy program działa na stanowisku, a w strefie nie, najpierw porównaj sposób uruchomienia.
+- *LibreOffice kończy pierwszy start kodem 81* („uruchom mnie jeszcze raz”, założył profil) — to nie awaria. Fokus po oknie startowym oddaje
+  mu moduł K1 (`src/strefa/modul/fokus.c`): bez tego pierwsze klawisze przepadają.
+- *Komunikaty programu ze strefy* nie trafiają do logu K1 (niezmiennik 8), widać tylko „zakończony sygnałem N”. Do szukania błędu: w kopii
+  roboczej (nigdy w commicie) `konsola.c` wypisuje każdy wiersz gościa, a powód stoi zaraz przed `fatal signal`.
+- *Duże pobranie w strefie w emulacji zagnieżdżonej* (kontener bez KVM, ok. 150 MB pełną prędkością serwera testowego) potrafi skończyć strefę
+  „potrójnym błędem” albo po cichu zgasić całą maszynę QEMU (`-no-reboot`). Na KVM tego nie ma. `test-libreoffice.sh` zwalnia
+  serwer, a dysk z gotową instalacją można podać w `K1_LIBREOFFICE_DYSK`.
 - *`tar` w kontenerze Claude Code* zapisuje dowiązania, które wychodzą poza rozpakowywany katalog, jako zwykłe pliki (np. ustawienia
-  czcionek w obrazie stref). Obraz zbudowany w kontenerze może więc mieć inne czcionki niż ten z CI.
+  czcionek w obrazie stref, `syspref` Firefoksa). Obraz zbudowany w kontenerze może więc mieć inne czcionki niż ten z CI, a Firefox
+  z niego nie czyta ustawień K1.
 - *Serwery plików kart odmawiają:* git.kernel.org odpowiada 403, a gitlab.com 429 z czekaniem na `Retry-After` — `curl --retry`
   stoi wtedy po cichu kilka minut na każdym pliku. Budowa od zera wygląda na zawieszoną po „pliki kart z zapasu”. Pliki są te same
   (sumy w tabeli), więc wystarczy skopiować `build/pobrane/pliki-kart` z innej budowy; bez niej skrypt sam bierze całe wydanie

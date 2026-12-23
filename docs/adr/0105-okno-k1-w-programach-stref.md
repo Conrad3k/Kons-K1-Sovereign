@@ -15,8 +15,9 @@ to okno przez GTK 3, które leży w obrazie bazowym w jednej, znanej wersji.
    GTK, moduł nie dopuszcza do jego pojawienia się, prosi agenta w strefie o okno K1, a wynik oddaje programowi tak, jakby użytkownik
    wybrał plik w oknie GTK. Jeden moduł dla LibreOffice, Firefoksa i Discorda. Gdy agent nie odpowiada — zostaje okno GTK.
 2. **Droga:** moduł → gniazdo agenta w strefie → port plików (nowe ramki: prośba o plik, prośba o miejsce, odpowiedź) → VMM → nadzorca
-   → skarbiec → okno „Wybór pliku” K1. Prośba przechodzi tylko, gdy okno strefy ma fokus i użytkownik niedawno w nim kliknął albo
-   nacisnął klawisz; jedna naraz.
+   → skarbiec → okno „Wybór pliku” K1. Prośba przechodzi tylko po geście użytkownika w tym oknie strefy (klik
+   albo klawisz najwyżej 30 s wcześniej, późniejszy niż zamknięcie poprzedniego okna wyboru); jedna naraz. Fokusu nie sprawdzamy:
+   gest mówi to samo, a program często prosi chwilę po nim, gdy użytkownik patrzy już gdzie indziej.
 3. **„Otwórz”** daje strefie kopię wybranego pliku w folderze „Z K1”, z powiązaniem — zapis wraca do oryginału (ADR 0104 pkt 2).
 4. **„Zapisz jako”** pokazuje foldery Plików i nazwę. Strefa dostaje pusty folder na jedną prośbę; pierwszy zapisany w nim plik K1
    tworzy w wybranym miejscu, a następne zapisy trafiają do niego. Nazwy folderów i plików z Plików strefa nie poznaje.

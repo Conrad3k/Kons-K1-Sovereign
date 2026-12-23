@@ -213,6 +213,9 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
   oryginału; gdy oryginał ma już inną treść albo go nie ma — obok, a gdy nie ma i folderu — do Pobranych. O innym pliku decyduje
   pulpit (`POBRANIE` → `POBRANIE_DECYZJA`). Zapis kawałkami, jeden plik naraz w całym K1; plik zostawiony w strefie czeka do jej
   końca i panel „Pliki w tym oknie” może go jeszcze zapisać. Przy zamykaniu sesji najpierw kończą się zapisy.
+- **Okno plików dla programu strefy** (`strefy_okno.c`, ADR 0105) — `STREFA_OKNO` do pulpitu (`OKNO_PLIKOW`), z powrotem odmowa albo
+  wybór użytkownika od skarbca: plik (`SKARB_DO_STREFY`) albo miejsce (`SKARB_ZAPIS_STREFY`, `STREFA_OKNO_ODP`). Miejsce to
+  powiązanie jak przy pliku danym strefie, tylko jeszcze bez pliku: zakłada go pierwszy zapis.
 - **Zamykanie w tle** (`strefy_zamyk.c`): `STREFA_ZAMYKA` od VMM; prośba o taką strefę otwiera ją, gdy stara maszyna skończy.
 
 ## Instalator i aktualizacje
@@ -270,6 +273,12 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - Strefa dostaje język i motyw przy starcie (`strefy.c`); zmiana języka każe Sklepowi sprawdzić katalog tego języka (`sklep.md`).
 - `powitanie.c`: `POWITANIE` do gui jako pierwszy komunikat — nośnik startu (`K1_POWIT_*`) i czy dane na nim zostają. W obrazie
   testowym zawsze „dysk”, chyba że jest dysk-znak `k1-test-powitanie`. `URUCHOM` Instalatora z b = 1 — okno w miejscu karty.
+- **Pierwszy start pendrive'a na komputerze z K1** (ADR 0106): gdy partycja danych pendrive'a jest jeszcze pusta, a na dysku jest
+  jedna K1-DANE, skarbiec dostaje tę z pendrive'a, a `POWITANIE` ma c = 1. `POWITANIE_DYSK` od pulpitu zamyka sesję i otwiera ją
+  z partycją na dysku.
+- **Czy K1 wystartował z pendrive'a** (`start_z_pendrive`): dysk z wpisu startowego firmware'u (`BootCurrent`); gdy wpis nie mówi,
+  której partycji dotyczy — nośniki z tą samą wersją K1, a przy tej samej wersji na dysku i na pendrivie rozstrzyga, czy wpis jest
+  wpisem USB. `ratunek_sprawdz` czeka na nośnik, który dopiero się zgłasza.
 
 ## Bateria
 - Co 15 s (i po zdarzeniu jądra) `bateria.c` czyta `class/power_supply` i przy zmianie wysyła `BATERIA` do gui; `BATERIA_POMIAR` —

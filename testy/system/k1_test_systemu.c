@@ -30,6 +30,8 @@ int main(int argc, char **argv)
         return t_powrot_scenariusz();
     if (znak_dysku("k1-test-discord")) /* 0.14.0 step 3: Discord's starting program, scripts/test-discord.sh */
         return t_discord_scenariusz();
+    if (znak_dysku("k1-test-okna-sklepu")) /* 0.28.5: an application of the Sklep by its windows (test-libreoffice.sh) — */
+        return t_opis_scenariusz();        /* with "k1-test-sklep" (the test server), the script clicks from the start */
     if (znak_dysku("k1-test-sklep")) /* 0.14.0 step 1b: the test application, the scenario of scripts/test-sklep.sh */
         return t_sklep_scenariusz();
     if (znak_dysku("k1-test-pobranych")) /* 0.11.0 step 2: files from a zone, the scenario of scripts/test-pobrane.sh */

@@ -85,8 +85,10 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
            ((typ == K1_KOM_STREFA_PLIK || typ == K1_KOM_STREFA_PLIK_KAWALEK || typ == K1_KOM_SKARB_DO_STREFY ||
              typ == K1_KOM_STREFA_OKNO || typ == K1_KOM_SKARB_ZAPIS_STREFY) &&
             kierunek == K1_KIER_DO_NADZORCY) || /* 0.11.0 steps 2, 3 */
-           ((typ == K1_KOM_STREFA_DO_PLIK || typ == K1_KOM_STREFA_DO_KAWALEK || typ == K1_KOM_STREFA_OKNO_ODP) && kierunek == K1_KIER_OD_NADZORCY) ||
-           ((typ == K1_KOM_POBRANIE || typ == K1_KOM_OKNO_PLIKOW) && kierunek == K1_KIER_OD_NADZORCY) || /* step 2: the name of a file from a zone */
+           ((typ == K1_KOM_STREFA_DO_PLIK || typ == K1_KOM_STREFA_DO_KAWALEK || typ == K1_KOM_STREFA_OKNO_ODP) &&
+            kierunek == K1_KIER_OD_NADZORCY) ||
+           ((typ == K1_KOM_POBRANIE || typ == K1_KOM_OKNO_PLIKOW) &&
+            kierunek == K1_KIER_OD_NADZORCY) || /* step 2: the name of a file from a zone */
            ((typ == K1_KOM_PEN_LISTA || typ == K1_KOM_PEN_PLIK) && kierunek == K1_KIER_OD_CZYTNIKA) ||
            ((typ == K1_KOM_SIEC_KABEL || typ == K1_KOM_SIEC_GNIAZDO || typ == K1_KOM_SIEC_WIFI_WYNIKI ||
              typ == K1_KOM_SIEC_WIFI_EAPOL || typ == K1_KOM_SIEC_USTAWIENIA || /* 0.9.1 step 2: EAPOL, Ustawienia */

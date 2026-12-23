@@ -38,7 +38,9 @@ def korzen_strefy():  # 0.20.17 (K1_PIASKOWNICA): in the child — ROOT as / by 
 os.makedirs(ROOT, exist_ok=True)
 sh("mount", "--bind", "-o", "ro", obraz, ROOT)
 for d in ("tmp", "run", "home", "dev"):
-    sh("mount", "-t", "tmpfs", "-o", "mode=1777" if d == "tmp" else "mode=0755", "tmpfs", f"{ROOT}/{d}")
+    # /home as the session's disk (gosc/dysk.c): nothing runs from it, except in a zone of a maker's package (Discord)
+    opcje = "mode=1777" if d == "tmp" else "mode=0755,noexec" if d == "home" and not os.environ.get("K1_DISCORD") else "mode=0755"
+    sh("mount", "-t", "tmpfs", "-o", opcje, "tmpfs", f"{ROOT}/{d}")
 for n in ("null", "zero", "urandom", "random"):
     open(f"{ROOT}/dev/{n}", "w").close()
     sh("mount", "--bind", f"/dev/{n}", f"{ROOT}/dev/{n}")
