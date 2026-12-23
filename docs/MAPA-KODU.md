@@ -240,7 +240,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c`, `protokol.c`, `interfejsy.c` | start i pętla; sprawdzanie komunikatów Waylanda; tabela interfejsów |
-| `powierzchnia.c`, `xdg.c`, `zywy.c`, `dekoracje.c` | powierzchnie; okna i menu; czy program odpowiada; ramkę rysuje K1 |
+| `powierzchnia.c`, `xdg.c`, `pozycjoner.c`, `zywy.c`, `dekoracje.c` | powierzchnie; okna i menu; miejsce menu; czy program odpowiada; ramkę rysuje K1 |
 | `bufory.c`, `dmabuf.c`, `zawartosc.c` | obraz z pamięci, z karty, jego życie |
 | `scena.c`, `bezposredni.c`, `drm.c`, `pomiar.c` | składanie; bufor programu prosto na wyświetlacz; wyświetlacz; pomiary |
 | `wejscie.c`, `palce.c`, `wpis.c` | klawiatura i mysz; przewijanie palcami (czyste); adres wpisany do przeglądarki |

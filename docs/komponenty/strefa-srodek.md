@@ -92,7 +92,7 @@ w logu, więc wiadomo, czego dotyczył błąd.
 | `protokol.c`, `interfejsy.c` | przewód Waylanda, tabela interfejsów, małe interfejsy (`wl_display`, `wl_registry`, `wl_output`) |
 | `powierzchnia.c`, `zawartosc.c`, `bufory.c` | powierzchnie i podpowierzchnie; co staje się z zatwierdzonym buforem; `wl_shm` |
 | `dmabuf.c`, `bezposredni.c` | bufory karty (linux-dmabuf v4); bufor na cały wyświetlacz pokazany wprost, bez rysowania sceny |
-| `xdg.c`, `dekoracje.c` | okna: pierwsze na cały wyświetlacz, dialogi na środku i nigdy poza górną krawędzią, menu z pozycjonerem, ukryty pasek aplikacji (`K1_UKRYJ_PASEK`); ramkę rysuje K1 (`zxdg_decoration_manager_v1` — zawsze po stronie serwera) |
+| `xdg.c`, `pozycjoner.c`, `dekoracje.c` | okna: pierwsze na cały wyświetlacz, dialogi na środku i nigdy poza górną krawędzią, menu z pozycjonerem, ukryty pasek aplikacji (`K1_UKRYJ_PASEK`); ramkę rysuje K1 (`zxdg_decoration_manager_v1` — zawsze po stronie serwera) |
 | `scena.c`, `drm.c`, `pomiar.c` | rysowanie tylko zmienionej części, wyświetlacz gościa (`gosc/kms.c`), pomiar drogi obrazu |
 | `wejscie.c`, `palce.c` | klawiatura, mysz, kółko; gest palców na touchpadzie kończy się `axis_stop` |
 | `dane.c`, `przeciaganie.c`, `schowek.c` | pliki upuszczone z K1, przeciąganie w strefie (karty, odnośniki), schowek |

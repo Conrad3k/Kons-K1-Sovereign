@@ -325,6 +325,8 @@ struct xdg_pow {
     int pelny;               /* 0.10.5 step 4 (T14): it asked for full screen — the zone's display, never more */
     int32_t prosba_w, prosba_h; /* 0.11.4: the size a dialog larger than the display was asked to take (xdg.c) */
 };
+void wm_pozycjoner(struct klient *k, struct obiekt *o, union arg *a);     /* pozycjoner.c: create_positioner */
+void wyskakujace_umiesc(struct xdg_pow *x, const struct pozycjoner *p); /* …and the place of a popup */
 void xdg_wyskakujace_zamknij(void);           /* popup_done to every popup (a click outside them) */
 unsigned xdg_zamknij_okna(void);              /* xdg_toplevel.close to every window; how many */
 unsigned xdg_bez_pelnego(void);               /* K1 ended the full screen: every window leaves it; how many */
