@@ -72,7 +72,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `zbuduj-obraz.sh` | kompiluje programy, sprawdza binaria, składa `initramfs.cpio` i obrazy SquashFS |
 | `uruchom-qemu.sh` | uruchamia K1 w QEMU (log szeregowy do pliku, monitor do gniazda); `--iso PLIK [--uefi] [--vga virtio]` — start z ISO |
 | `zrzut-ekranu.sh` | zrzut ekranu działającej maszyny (PNG) |
-| `testy.sh`, `test-*.sh` (także `test-ratunek.sh`, `test-tpm.sh`, `test-wydanie.sh`, `test-obok.sh`, `test-powrot.sh`, `test-powitanie.sh`, `test-jezyk.sh`), `stanowisko.sh`, `przyjmij-wzorce.sh` | testy (to uruchamia CI) — co sprawdza każdy skrypt: [`docs/TESTY.md`](TESTY.md) |
+| `testy.sh`, `test-*.sh` (także `test-ratunek.sh`, `test-tpm.sh`, `test-wydanie.sh`, `test-obok.sh`, `test-powrot.sh`, `test-powitanie.sh`, `test-jezyk.sh`), `stanowisko.sh`, `arkusz-wzorcow.py`, `przyjmij-wzorce.sh` | testy (to uruchamia CI) — co sprawdza każdy skrypt: [`docs/TESTY.md`](TESTY.md) |
 | `robot.sh`, `porownaj-jadro.sh` | robot aktualizacji (ADR 0047): nowe jądro i pakiety strefy, porównanie konfiguracji przy nowej linii jądra (`docs/komponenty/robot.md`) |
 | `robot-aplikacje.sh` | (ADR 0094) robot aplikacji ze Sklepu (`robot-aplikacje.yml`): tabele pakietów aplikacji na obecnym obrazie bazowym, nowa wersja aplikacji przy zmianie, Issue przy błędzie — bez nowej wersji K1 (`docs/komponenty/robot.md`) |
 | `nazwy-kart.py` | `src/zewnetrzne/karty/amdgpu.ids` (libdrm, bez zmian) → `amdgpu_ids.h` dla nazw kart graficznych w Zasobach; uruchamia człowiek po wymianie pliku (`src/zewnetrzne/karty/README.md`), zgodność pilnuje `test_modele` |

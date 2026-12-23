@@ -29,7 +29,7 @@ scripts/testy.sh                  # wszystko — to uruchamia CI (z KVM po tyle 
   sprzęcie (lista w `docs/DO_ZROBIENIA.txt`, punkt 4), a asystent odtwarza błędy na **stanowisku** (`scripts/stanowisko.sh`, niżej).
   W CI zostaje wszystko pod nią, co jest K1: VMM (`test-strefa.sh`), łącznik i reguła sieci (`test_lacznik`, `fuzz_lacznik`), dysk
   sesji (`test_dysk_strefy`, `t_skarb_strefy`), balon, kompozytor (`test_palce`).
-- **Pamięć podręczna:** PR widzi kopie ze swojej gałęzi docelowej i swoje własne. Pierwszy PR po zmianie jądra albo tabel pobieranych
+- **Pamięć podręczna:** PR widzi kopie ze swojej gałęzi docelowej i swoje własne; zbudowane jądro zapisują `main` i `beta`. Pierwszy PR po zmianie jądra albo tabel pobieranych
   plików buduje i pobiera wszystko od zera. Limit zadania: 125 min, kroku testów: 60 min.
 - **Pliki kart** idą po kolei z git.kernel.org, gitlab.com i całego wydania linux-firmware; sumy zawsze te same.
 
@@ -41,10 +41,21 @@ scripts/testy.sh                  # wszystko — to uruchamia CI (z KVM po tyle 
 | `K1_FUZZ_CZAS` | sekundy na fuzzer (domyślnie 10; CI: 30) |
 | `K1_TESTY_ROWNOLEGLE=0\|1` | po kolei albo równolegle (domyślnie równolegle, gdy jest `/dev/kvm`) |
 | `K1_TESTY_NARAZ=N` | ile testów QEMU naraz (domyślnie tyle, ile procesorów) |
+| `K1_TEST_STOI` | po ilu sekundach bez nowego wiersza maszyna, w której K1 jeszcze nie ruszył, „stoi” (`test-m1.sh`, domyślnie 60) |
 | `K1_DUZE_ZDJECIA=0` | `test_dekoder` bez zdjęć 48 i 100 Mpx |
 
+**Gdy test padnie w CI** — koniec logu (`testy.sh`) ma podsumowanie: każdy test QEMU w jednym wierszu (czas, wynik, ile `[uwaga]`).
+Test, który padł, idzie na końcu jeszcze raz, sam (najwyżej trzy testy, gdy starcza czasu); wynik całości zostaje „BŁĄD”, powtórka mówi
+tylko, czego szukać:
+- „sam też pada” — błąd w K1 albo nieaktualny test. `klik_w` bez elementu wypisuje, co w oknie jest zamiast niego, zmieniony wygląd —
+  arkusz „przed / po / różnica” (niżej, „Zrzuty wzorcowe”);
+- „sam przechodzi” — obciążenie albo wyścig, **także w K1**: klient, który ruszał, zanim dostał ustawienia ekranu (0.28.5), też sam
+  przechodził. Dlatego powtórka nigdy nie robi testu zielonym. Logi pierwszego biegu: `build/testy/pierwszy/` (w artefakcie);
+- „maszyna stanęła przed startem K1” — zawiodło samo jądro albo QEMU, zanim ruszył nasz kod. `test-m1.sh` startuje taki scenariusz
+  drugi raz (jedyny przypadek, gdy drugi start się liczy), zawsze z `[uwaga]`; stan procesorów zostaje w `<log>.stan`.
+
 **Nigdy wszystkie testy naraz** (decyzja właściciela 2026-11-22): 14 maszyn na 4 procesorach spowalniało wszystko kilkukrotnie i dwa
-razy położyło runner. Nowy test QEMU dopisz do listy w `scripts/testy.sh` według długości — najdłuższe idą pierwsze. Z KVM `testy.sh` co
+razy położyło runner. Starty negatywne w `test-m1.sh` trzymają się tej samej liczby. Nowy test QEMU dopisz do listy w `scripts/testy.sh` według długości — najdłuższe idą pierwsze. Z KVM `testy.sh` co
 minutę pisze, które testy jeszcze trwają.
 
 Logi: `build/testy/<scenariusz>.log`, zrzuty `build/testy/<część>-*.png`. Ręcznie: `scripts/uruchom-qemu.sh [--obraz
@@ -127,6 +138,7 @@ test używa (`grub-editenv`, `sfdisk`, mtools, `fsck.fat`), to błąd, nie pomin
 
 | Obszar | Testy |
 |---|---|
+| same testy | `test_harness` (`testy/host/test_harness.py`: `k1qemu.py` i `k1start.py` na udawanej maszynie z udawanym zegarem — przycisk myszy zawsze puszczony, droga kursora na wolnej maszynie, maszyna stojąca przed K1; NEGATYWNE: `klik_w` bez elementu, bez okna, zły rodzaj, wyciszony — niezaliczone, z powodem) |
 | język | `test_jezyk` (ADR 0100: szukanie w tabeli, tekst z kontekstem, odmiana po liczbie, ułamki, daty i dni tygodnia w obu językach; rozpoznanie polskiego tekstu bez pary; NEGATYWNE: tekst użytkownika wraca bez zmian), `test_jezyk_strefy` (ADR 0103: foldery sesji w obu językach, zmiana nazwy z plikami; NEGATYWNE: pliki w obu folderach — nic nie ruszone), `test_aplikacja_pliki` (plik z Plików dla programu dokumentów: czeka na okno programu, wiele plików jednym startem; NEGATYWNE: adres spoza folderu „Z K1”, opcja programu zamiast pliku) |
 | ekran powitalny | `podglad_powitania` (ADR 0101: karta i wszystko w niej mieszczą się na ekranie w każdej skali, od 1024 × 640; kliknięcie w każdy element go znajduje; rysowanie po kawałku daje to samo co całość — tym samym kodem co w systemie, z ASan/UBSan; ręcznie — obraz dowolnego kroku, języka i motywu: argumenty na górze `testy/host/podglad_powitania.c`) |
 | kanały, komunikaty, logi | `test_komunikat` (każdy typ: pola, zakresy, kierunek, deskryptor), `test_opis` (opis ekranu dla testów: każde pole zepsute), `test_odbior`, `test_zdarzenie`, `test_log` (czyszczenie, limit), `test_cmdline` (`k1.rdzen`, `k1.rdzen_skrot`: brak, „..”, powtórzony, za długi), `test_uevent`; od 0.10.10 `test_karta_pomiar` (obciążenie karty z czasu snu RC6, pobór mocy z licznika RAPL z zawinięciem, wartości poza zakresem → nieznane; od 0.14.8 krok 3 takty karty AMD z `pp_dpm_sclk`); od 0.14.8 krok 3 `test_karty` (karta ekranu przy dwóch kartach — ekran laptopa na drugiej, przełącznik „tylko Radeon”, nic niepodłączone; karta dźwięku — HDMI kart graficznych przed kodekiem analogowym, samo HDMI dopiero po 5 s); od 0.24.1 `test_modele` (modele urządzeń w Zasobach: znane karty po nazwie, nieznane — producent i numer, USB, brak karty; nazwa procesora z CPUID bez „(R)”, „(TM)”, znaków spoza ASCII i podwójnych spacji); od 0.24.0 `test_siec_pomiar` (sieć w Zasobach: KiB/s z liczników bajtów — licznik cofnięty, brak czasu, górna granica; wykorzystanie łącza — kierunek bardziej obciążony, prędkość nieznana, nie ponad 100 %); od 0.10.11 `test_pomiar` (pomiar drogi obrazu: średnia, 95. percentyl z koszyków — nigdy poniżej prawdziwego, najwyżej ćwierć oktawy wyżej — i tekst do logu) |
@@ -206,12 +218,14 @@ przytrzyma Alt przy kilku Tab; gniazdo QMP `<monitor>.qmp` robi `scripts/uruchom
 `angielski = k1jezyk.tabela()` (`testy/qemu/k1jezyk.py`) — test
 po zmianie języka K1 dalej nazywa przyciski po polsku; od 0.10.2 (ADR 0045) **opis ekranu**: `ekran()` (okna i
 panele od dołu, każdy z elementami: rodzaj, prostokąt, stan, nazwa), `element(okno, nazwa, rodzaj)`,
-`czekaj_na_element(…)`, `klik_w("Menu Start", "Notatki")`, `srodek(e)`; od 0.10.2 krok 3 **zrzuty wzorcowe**:
+`czekaj_na_element(…)`, `klik_w("Menu Start", "Notatki")` (brak elementu = niezaliczone sprawdzenie; wyciszony klika tylko
+z `wyciszony=True`), `srodek(e)`; od 0.10.2 krok 3 **zrzuty wzorcowe**:
 `wzorzec(nazwa, okno, elementy=False, prostokat=None, pomin=())` (`testy/qemu/k1wzorce.py`, niżej); maszynę zamyka `zamknij_qemu` (`scripts/wspolne.sh`); sieć testowa —
 `testy/qemu/k1siec.py` (drugi koniec kabla, router z DHCP i czasem).
 
 **Bez stałych pauz.** Krok czeka na dowód, że się stał, nie na upływ czasu: polecenie monitora — na odpowiedź;
-kliknięcie — na wiersz ekranu „przycisk wciśnięty/puszczony”; zrzut — aż ekran pokaże sprawdzany stan
+kliknięcie — na wiersz ekranu „przycisk wciśnięty/puszczony” (gdy okno rysuje cały czas, ekran wstrzymuje ten wiersz — wtedy na nowy
+opis ekranu; przycisk wraca na górę zawsze); zrzut — aż ekran pokaże sprawdzany stan
 (`zrzut(nazwa, gdy=…)`), zrzut na pamiątkę — aż obraz przestanie się zmieniać; to, że coś się *nie* dzieje —
 `cisza(wzór, s)` (może najwyżej zaliczyć za wcześnie, nigdy fałszywie zawieść). Jedyny wyjątek: klawisze w MokManagerze
 (`test-m6`, tylko z sekretem) — UEFI nie pisze logu. W każdym scenariuszu: brak „Kernel panic”, „BŁĄD”, zablokowanych
@@ -289,7 +303,8 @@ kolorem `#FF00FF` i porównanie je pomija. Nowa liczba albo czas w oknie, które
 **Gdy wygląd się różni:** błąd testu z liczbą różnych pikseli i trzema obrazami w `build/testy/wzorce/`:
 `<nazwa>-przed.png` (wzorzec), `-po.png` (teraz), `-roznica.png` (różne piksele na czerwono); w CI są w artefakcie
 z logami (`k1-<wersja>-logi`). Brak wzorca — też błąd, z obrazem „po”. **Zmianę wyglądu zatwierdza właściciel (D3):**
-PR, który zmienia wygląd, pokazuje mu obrazy „przed / po” (w opisie PR-a albo przez `SendUserFile`); dopiero po jego
+PR, który zmienia wygląd, pokazuje mu obrazy „przed / po” (w opisie PR-a albo przez `SendUserFile`) — wszystkie na jednym arkuszu:
+`python3 -I scripts/arkusz-wzorcow.py` (robi go też nieudany `test-wzorce.sh`: `build/testy/wzorce/arkusz.png`); dopiero po jego
 „OK” `scripts/przyjmij-wzorce.sh [katalog z artefaktu] [nazwy…]` przenosi obrazy „po” do `testy/wzorce/` (osobny commit).
 Zmiana listy sekcji Ustawień dotyczy też wzorców `ustawienia-aktualizacje-*-*` z `test-aktualizacja-siec.sh` — uruchom oba skrypty.
 Wzorców nie zmienia się „przy okazji”. Nowy wzorzec (nowe okno) — tak samo: pierwszy przebieg daje „po”, właściciel

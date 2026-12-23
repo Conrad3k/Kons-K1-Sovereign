@@ -16,6 +16,9 @@ sys.exit(0 if sys.argv[2] in t or sys.argv[2] in re.sub(r"\[ *\d+\.\d+\] [^\n]*\
 
 TESTY=$K1_BUDOWA/testy
 CZAS=${K1_TEST_CZAS:-240}          # limit na jedno uruchomienie (emulacja TCG bywa wolna)
+STOI=${K1_TEST_STOI:-60}           # tyle sekund bez nowego wiersza, zanim ruszył K1 = maszyna stoi (z KVM cały start: 6 s)
+NARAZ=${K1_TESTY_NARAZ:-$(nproc 2>/dev/null || echo 2)}   # maszyn naraz (jak scripts/testy.sh: nigdy wszystkie)
+[ "$NARAZ" -ge 1 ] 2>/dev/null || NARAZ=1
 CMDLINE=$(cat "$K1_REPO/jadro/cmdline")
 BAZA=${CMDLINE% k1.rdzen=*}        # linia poleceń bez k1.rdzen=
 mkdir -p "$TESTY"
@@ -33,7 +36,20 @@ wynik() { # $1 = nazwa, $2 = 0/1, $3 = opis
 #   TRYB=czekaj:     po pojawieniu się wszystkich oczekiwanych napisów test zamyka QEMU
 #   OBRAZ=-        : bez dysku
 # Zawsze niedozwolone: "Kernel panic", "[BŁĄD]" z testów w systemie.
+# Maszyna, która stanęła, ZANIM ruszył K1 (samo jądro albo pusty log przez $STOI s), nie mówi nic o tym, co scenariusz
+# sprawdza: jej log i stan procesorów zostają jako <nazwa>.stoi.log i .stoi.log.stan, a scenariusz startuje drugi raz —
+# raz, zawsze z „[uwaga]” w wyniku (docs/PULAPKI.md, „Jądro K1 staje”). Gdy K1 już ruszył — nigdy.
 scenariusz() {
+    if ! odpal "$@"; then
+        for p in log log.stan; do mv -f "$TESTY/$1.$p" "$TESTY/$1.stoi.$p" 2>/dev/null || true; done
+        echo "  [uwaga] $1: maszyna stanęła przed startem K1 na: $ostatni — drugi start (stan: $TESTY/$1.stoi.log.stan)"
+        odpal "$@" || true
+    fi
+    ocen "$@"
+}
+
+# One start of the scenario: 1 when the machine stands before K1 (its state is saved, $ostatni — the kernel's last line)
+odpal() {
     nazwa=$1 tryb=$2 obraz=$3 cmd=$4; shift 4
     log=$TESTY/$nazwa.log mon=$TESTY/$nazwa.sock
     if [ "$obraz" = - ]; then dysk=--bez-dysku; else dysk="--obraz $obraz"; fi
@@ -45,13 +61,16 @@ scenariusz() {
     "$K1_REPO/scripts/uruchom-qemu.sh" $dysk --cmdline "$cmd" --log "$log" --monitor "$mon" --czas "$CZAS" --pamiec 512 \
         ${SPRZET:+--qemu "$SPRZET"} &
     qpid=$!
-    sam=0; t=0
+    sam=0; t=0; stoi=0; rozm=-1; cicho=0
     while [ $t -lt "$CZAS" ]; do
         if ! kill -0 $qpid 2>/dev/null; then sam=1; break; fi
         if [ "$tryb" = czekaj ]; then
             brak=0; for w in "$@"; do zawiera "$log" "$w" || brak=1; done
             [ $brak -eq 0 ] && break
         fi
+        nowy=$(stat -c %s "$log" 2>/dev/null || echo 0)
+        if [ "$nowy" = "$rozm" ]; then cicho=$((cicho + 1)); else cicho=0; rozm=$nowy; fi
+        if [ $cicho -ge "$STOI" ] && ostatni=$(python3 -I "$K1_REPO/testy/qemu/k1start.py" "$log" "$mon"); then stoi=1; break; fi
         sleep 1; t=$((t + 1))
     done
     if [ $sam -eq 0 ]; then
@@ -62,6 +81,12 @@ scenariusz() {
             || kill $qpid 2>/dev/null || true
     fi
     kod=0; wait $qpid 2>/dev/null || kod=$?
+    return $stoi
+}
+
+# The result of the last start: the expected texts and what is never allowed ($sam, $t, $kod, $log from odpal)
+ocen() {
+    shift 4
     problem=""
     for w in "$@"; do zawiera "$log" "$w" || problem="$problem brak:'$w'"; done
     if [ "$tryb" = awaria ]; then
@@ -144,17 +169,21 @@ scenariusz testy-w-systemie wylaczenie "$K1_WYNIK/rdzen-test.squashfs" "$CMDLINE
     "ekran zakończony sygnałem 11" "ponowne uruchomienie ekran" "wejscie wyłączony: 6 zakończeń" \
     "K1: wyłączanie zasilania" "reboot: Power down"
 SPRZET=
-# The negative starts are independent of each other (own logs, sockets and images): with KVM side by side, without it
-# (emulation takes the whole processor) one after another — like scripts/testy.sh. Each prints its result to a file.
+# The negative starts are independent of each other (own logs, sockets and images): with KVM side by side, as many at once
+# as there are processors, without it (emulation takes the whole processor) one after another — like scripts/testy.sh.
+# Each prints its result to a file.
 ROWNOLEGLE=${K1_TESTY_ROWNOLEGLE:-}
 if [ -z "$ROWNOLEGLE" ]; then
     if [ -w /dev/kvm ]; then ROWNOLEGLE=1; else ROWNOLEGLE=0; fi
 fi
-NEG=
+NEG= W_TLE=0
 neg() { # the arguments of scenariusz
     NEG="$NEG $1"
     # in a subshell either way: the counters are summed from the files below
-    if [ "$ROWNOLEGLE" = 1 ]; then (scenariusz "$@") > "$TESTY/$1.wynik" 2>&1 &
+    if [ "$ROWNOLEGLE" = 1 ]; then
+        [ $W_TLE -lt "$NARAZ" ] || { wait; W_TLE=0; }
+        (scenariusz "$@") > "$TESTY/$1.wynik" 2>&1 &
+        W_TLE=$((W_TLE + 1))
     else (scenariusz "$@") > "$TESTY/$1.wynik" 2>&1 || true; fi
 }
 neg neg-brak-dysku awaria - "$CMDLINE k1.rdzen_skrot=$ZERA_SKROT" \

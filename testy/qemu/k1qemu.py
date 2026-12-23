@@ -22,6 +22,7 @@ import time
 import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # also when run as a script with -I (zamknij)
+import k1start  # noqa: E402
 import k1wzorce  # noqa: E402
 
 KURSOR = re.compile(r"K1-EKRAN: kursor (\d+),(\d+) ")
@@ -138,6 +139,7 @@ class Maszyna:
         self.po_limicie = False
         self.wyniki = []
         self.kursor = [0, 0]
+        self.stan_zapisany = False
 
     # --- log ---
     def tekst(self):
@@ -196,7 +198,16 @@ class Maszyna:
         if not warunek:  # what the system did last (cursor lines included, the 10 s measurements not): the CI console shows it
             for w in [w for w in self.tekst().splitlines() if w.startswith("K1") and not OKRESOWE.match(w)][-12:]:
                 print(f"            | {w}", flush=True)
+            self._stoi_przed_k1()
         return warunek
+
+    def _stoi_przed_k1(self):
+        """Once, at a failed check: a machine that stands before K1's first line says so and leaves its state."""
+        ostatni = None if self.stan_zapisany else k1start.przed_k1(self.tekst())
+        if ostatni is not None:
+            self.stan_zapisany = True
+            k1start.zapisz_stan(self.log, self.monitor_tekst)
+            print(f"  [uwaga] K1 w ogóle nie ruszył — maszyna stoi na: {ostatni[:160]} (stan: {self.log}.stan)", flush=True)
 
     def czysty_log(self):
         t = self.tekst()
@@ -282,27 +293,46 @@ class Maszyna:
             if self.czekaj_na(lambda: self.kursor_teraz() == (x, y), czas=1):
                 return True
             # QEMU's PS/2 queue holds four moves: a slow machine (no KVM) gets the rest of a long way only with the next
-            # event, so one of no length — else the next correction starts from a place the pointer is still leaving
-            for _ in range(8):
+            # event, so one of no length — else the next correction starts from a place the pointer is still leaving;
+            # until it stands (the same place twice: ekran writes at most every 0.5 s)
+            stoi, bylo = 0, self.kursor_teraz()
+            for _ in range(20):
+                if stoi == 2:
+                    break
                 self.monitor("mouse_move 0 0")
                 if self.czekaj_na(lambda: self.kursor_teraz() == (x, y), czas=0.6):
                     return True
+                stoi, bylo = (stoi + 1 if self.kursor_teraz() == bylo else 0), self.kursor_teraz()
         return False
 
-    def przycisk(self, wcisniety):
-        """Presses or releases the left button; waits until ekran has it (its rate-limited cursor line)."""
+    def przycisk(self, wcisniety, czas=10):
+        """Presses or releases the left button; waits until ekran has it: its cursor line ("kursor") — or, while a window
+        draws all the time and ekran holds that line back, a press seen in a new description of the screen ("opis").
+        None after `czas` s."""
         wzor = PRZYCISK + ("wciśnięty" if wcisniety else "puszczony")
-        n = self.ile(wzor)
+        n, opis, stop = self.ile(wzor), self.numer_opisu(), self.ile(KONIEC_MASZYNY)
         self.monitor(f"mouse_button {1 if wcisniety else 0}")
-        return self.czekaj(wzor, od=n, czas=10) is not None
+        jak = []
+
+        def widac():
+            if self.ile(wzor) > n:
+                jak.append("kursor")
+            elif wcisniety and self.numer_opisu() > opis:
+                jak.append("opis")
+            return jak or self.ile(KONIEC_MASZYNY) > stop
+        self.czekaj_na(widac, czas)
+        return jak[0] if jak else None
 
     def klik(self, x, y):
-        """Click at (x, y); False when the pointer never got there (the click went elsewhere)."""
+        """Click at (x, y); False when the pointer never got there (the click went elsewhere). The button is always let
+        go, also when nobody confirmed the press: a button left down turns every later move into dragging."""
         trafil = self.idz(x, y)
         if not trafil:
             print(f"  [uwaga] kursor nie dotarł do {x},{y}", flush=True)
         stop = self.ile(KONIEC_MASZYNY)
-        if not (self.przycisk(True) and self.przycisk(False)) and self.ile(KONIEC_MASZYNY) == stop:
+        wcisniety = self.przycisk(True)
+        puszczony = self.przycisk(False, czas=10 if wcisniety == "kursor" else 2)
+        if not (wcisniety or puszczony) and self.ile(KONIEC_MASZYNY) == stop:
             print(f"  [uwaga] ekran nie potwierdził kliknięcia w {x},{y}", flush=True)
         return trafil
 
@@ -400,6 +430,11 @@ class Maszyna:
     REKORD = re.compile(r"([OPBWKIZFM]) (\d+) (-?\d+),(-?\d+),(\d+),(\d+) (\d+) (.+)")
     RODZAJE = {"O": "okno", "P": "panel", "B": "przycisk", "W": "wiersz", "K": "kafelek", "I": "ikona", "Z": "zakladka",
                "F": "pole", "M": "zmienne"}
+
+    def numer_opisu(self):
+        """The number of the newest description of the screen (whole or not yet), 0 before the first one."""
+        m = self.OPIS.findall(self.tekst())
+        return int(m[-1][0]) if m else 0
 
     def ekran(self):
         """The newest whole description: a list of windows and panels bottom to top, each a dict (rodzaj, okno, x, y, w,
@@ -508,18 +543,32 @@ class Maszyna:
             self.klik(*self.srodek(e))
         return e
 
-    def klik_w(self, okno, nazwa, rodzaj=None, czas=30):
+    def klik_w(self, okno, nazwa, rodzaj=None, czas=30, wyciszony=False):
         """A click in the middle of element `nazwa` of window or panel `okno` (waits for it, and for it not to be muted —
-        the Sklep's "Zainstaluj" while the image waits; a list that scrolls is scrolled to it); the element or None."""
+        the Sklep's "Zainstaluj" while the image waits; a list that scrolls is scrolled to it); the element. No such
+        element = a failed check that says what the window has instead: a click that never happened must not leave a
+        test green. `wyciszony`: for checks that a muted element does nothing — it must be there, and muted."""
         e = None
         if okno in self.PRZEWIJANE and self.czekaj_na_element(okno, czas=czas) is not None:
             e = self.czekaj_na_element(okno, nazwa, rodzaj, czas=3) or self.przewin_do(okno, nazwa, rodzaj)
-        e = e or self.czekaj_na_element(okno, nazwa, rodzaj, czas, dostepny=True)  # 0.14.8: a muted button waits
-        if e is None:
-            print(f"  [uwaga] brak elementu „{nazwa}” w „{okno}” w opisie ekranu", flush=True)
+        e = e or self.czekaj_na_element(okno, nazwa, rodzaj, czas, dostepny=not wyciszony)  # 0.14.8: a muted button waits
+        if e is None or (wyciszony and not e["stan"] & self.NIEDOSTEPNY):
+            self.sprawdz(f"kliknięcie „{nazwa}” w „{okno}”", False, self._czemu_nie(okno, nazwa, rodzaj, wyciszony))
             return None
         self.klik(*self.srodek(e))
         return e
+
+    def _czemu_nie(self, okno, nazwa, rodzaj, wyciszony):
+        """Why klik_w had nothing to click, with the names that are there (what to write in the test instead)."""
+        o = self.element(okno)
+        if o is None:
+            return f"nie ma okna „{okno}”; są: " + ", ".join(x["nazwa"] for x in self.ekran())
+        if self.element(okno, nazwa, rodzaj):
+            return "element nie jest wyciszony" if wyciszony else "element jest wyciszony"
+        inny = self.element(okno, nazwa)
+        if inny:
+            return f"jest, ale to {inny['rodzaj']}, nie {rodzaj}"
+        return "nie ma takiego elementu; są: " + ", ".join(x["nazwa"] for x in o["elementy"])
 
     # ---- 0.10.2 step 3: reference screenshots (k1wzorce.py) ----
 

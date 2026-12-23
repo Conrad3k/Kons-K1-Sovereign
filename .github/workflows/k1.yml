@@ -103,7 +103,8 @@ jobs:
       # PRs only (label "testy") — the kernel then builds incrementally (about 7 of 30 minutes less). A build on main
       # (a release) never starts from it: it builds the kernel from zero and saves the result for the PRs. The key:
       # the kernel's version and configuration and the scripts that build it. Nothing secret is in it (no modules, no
-      # module keys; the Secure Boot key lives in build/gen, not here).
+      # module keys; the Secure Boot key lives in build/gen, not here). Saved by beta too: a PR sees the caches of its
+      # target branch, and a kernel changed on beta alone is in none of main's (every PR built it from zero, 17 minutes).
       - name: Klucz pamięci podręcznej jądra
         id: klucz-jadra
         run: echo "klucz=k1-jadro-${{ hashFiles('jadro/**', 'scripts/wspolne.sh', 'scripts/zbuduj-jadro.sh', 'scripts/oprogramowanie-kart.sh', 'scripts/zbuduj-k1efi.sh', 'scripts/sprawdz-konfiguracje-jadra.sh') }}" >> "$GITHUB_OUTPUT"
@@ -186,8 +187,8 @@ jobs:
           path: build/mesa
           key: ${{ steps.klucz-mesy.outputs.klucz }}
 
-      - name: Zapisz zbudowane jądro dla PR-ów (tylko main)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Zapisz zbudowane jądro dla PR-ów (main i beta)
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta')
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -236,7 +237,7 @@ jobs:
           {
             echo "## K1 ${K1_WERSJA} — wynik testów"
             echo '```'
-            grep -a -E '\[(OK|BŁĄD)\]|wynik|WYNIK|zaliczone|BŁĄD' build/testy/wynik.txt 2>/dev/null || echo "brak wyniku testów"
+            grep -a -E '\[(OK|BŁĄD|uwaga)\]|^\[k1\]  |wynik|WYNIK|zaliczone|BŁĄD' build/testy/wynik.txt 2>/dev/null || echo "brak wyniku testów"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           for f in build/testy/*.log; do
@@ -261,7 +262,8 @@ jobs:
         if: always() && (github.event_name == 'pull_request' || inputs.testy)
         run: |
           tar -czf "build/k1-${K1_WERSJA}-logi.tar.gz" --ignore-failed-read \
-            build/testy/*.log build/testy/*.png build/testy/wzorce/*.png build/testy/wynik.txt build/wynik/SHA256SUMS \
+            build/testy/*.log build/testy/*.stan build/testy/*.png build/testy/wzorce/*.png build/testy/wynik.txt \
+            build/testy/pierwszy build/testy/rownolegle build/wynik/SHA256SUMS \
             build/wynik/srodowisko.txt 2>/dev/null || true
           ls -l "build/k1-${K1_WERSJA}-logi.tar.gz" || true
 
