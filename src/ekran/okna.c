@@ -111,7 +111,8 @@ void odrzuc(int kl, const char *powod)
 }
 
 /* Who changes which settings: Ustawienia every one; the default application of a file type also Pliki and the desktop
- * ("Zawsze otwieraj tą aplikacją" in "Otwórz za pomocą", 0.8.2 step 5); the brightness, the language and the theme also
+ * ("Zawsze otwieraj tą aplikacją" in "Otwórz za pomocą", 0.8.2 step 5) and the Sklep (0.28.7: the question before an
+ * installation); the brightness, the language and the theme also
  * the shell (its popover on the top bar; the welcome screen, ADR 0101). */
 static int ustawia(const struct klient *k, int32_t klucz)
 {
@@ -121,7 +122,8 @@ static int ustawia(const struct klient *k, int32_t klucz)
     if (klucz == K1_UST_JASNOSC || klucz == K1_UST_JEZYK || klucz == K1_UST_MOTYW || /* 0.28.0: the welcome screen */
         klucz == K1_UST_PROGRAMY) /* 0.28.5: the shell knows what is installed */
         return k->rola == K1_ROLA_POWLOKA;
-    return otwieranie && (k->rola == K1_ROLA_POWLOKA || (k->rola == K1_ROLA_APLIKACJA && k->apl == K1_APL_PLIKI));
+    return otwieranie && (k->rola == K1_ROLA_POWLOKA ||
+                          (k->rola == K1_ROLA_APLIKACJA && (k->apl == K1_APL_PLIKI || k->apl == K1_APL_SKLEP)));
 }
 
 void zglos_okno(const struct pow *p, int stan)

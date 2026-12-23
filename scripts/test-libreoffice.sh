@@ -122,6 +122,9 @@ def instalacja():
     q.klik_w("Sklep", "LibreOffice")
     q.zrzut("2-karta")
     q.klik_w("Sklep", "Zainstaluj", czas=300)
+    q.klik_w("Sklep", "Dokument PDF", czas=120)  # 0.28.7: "Co ma otwierać LibreOffice?" (its checks: test-sklep.sh)
+    q.zrzut("3-pytanie")
+    q.klik_w("Sklep", "Zainstaluj")
     if not sprawdz("„Zainstaluj”: warstwa w skarbcu, ikona na pasku",
                    czekaj(r"K1-NADZORCA: sklep: LibreOffice — obraz zainstalowany w skarbcu", czas=limit * 0.1) and
                    czekaj(r"K1-GUI: sklep: zainstalowana aplikacja na pasku", czas=60)):
