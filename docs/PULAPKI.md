@@ -183,7 +183,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Komunikaty programu ze strefy* nie trafiają do logu K1 (niezmiennik 8), widać tylko „zakończony sygnałem N”. Do szukania błędu: w kopii
   roboczej (nigdy w commicie) `konsola.c` wypisuje każdy wiersz gościa, a powód stoi zaraz przed `fatal signal`.
 - *Duże pobranie w strefie w emulacji zagnieżdżonej* (kontener bez KVM, ok. 150 MB pełną prędkością serwera testowego) potrafi skończyć strefę
-  „potrójnym błędem” albo po cichu zgasić całą maszynę QEMU (`-no-reboot`). Na KVM tego nie ma. `test-libreoffice.sh` zwalnia
+  „potrójnym błędem” albo po cichu zgasić całą maszynę QEMU (`-no-reboot`). Na KVM tego nie ma. Test nie czeka wtedy do końca limitu: `Straz`
+  (`testy/qemu/k1start.py`) widzi po kilku sekundach, że nikt nie słucha na gnieździe monitora, i pisze
+  `[uwaga] proces QEMU zniknął` — to maszyna, nie K1; powtórz ten test. `test-libreoffice.sh` zwalnia
   serwer, a dysk z gotową instalacją można podać w `K1_LIBREOFFICE_DYSK`.
 - *Dwa procesory w QEMU w emulacji i maszyna strefy w środku:* co jakiś czas jeden z nich staje na dobre, a z nim cały K1.
   `test-libreoffice.sh` bez KVM daje maszynie jeden procesor (`-smp 1`); z KVM zostają dwa.

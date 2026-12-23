@@ -140,6 +140,7 @@ class Maszyna:
         self.wyniki = []
         self.kursor = [0, 0]
         self.stan_zapisany = False
+        self.straz, self.brak_qemu = k1start.Straz(mon, lambda: time.time()), False
 
     # --- log ---
     def tekst(self):
@@ -152,9 +153,19 @@ class Maszyna:
             return ""
         return t[: t.rfind("\n") + 1]
 
+    def _nie_ma_qemu(self):
+        """QEMU is gone: nothing more will come. Says so once, unless K1 itself ended the machine."""
+        if not self.straz.zniknelo():
+            return False
+        if not self.brak_qemu and not re.search(KONIEC_MASZYNY, self.tekst()):
+            print("  [uwaga] proces QEMU zniknął w trakcie testu (nie wyłączył go K1) — dalsze sprawdzenia nie mają na co czekać",
+                  flush=True)
+        self.brak_qemu = True
+        return True
+
     def czekaj(self, wzor, od=0, czas=None):
         """Ostatnie dopasowanie, gdy jest ich więcej niż `od`; None po czasie albo gdy maszyna się
-        zatrzymała (panika jądra, wyłączenie, restart — po rozpoczęciu czekania)."""
+        zatrzymała (panika jądra, wyłączenie, restart — po rozpoczęciu czekania) albo nie ma już QEMU."""
         koniec = time.time() + (czas or self.limit)
         stop = len(re.findall(KONIEC_MASZYNY, self.tekst()))
         while True:
@@ -170,15 +181,15 @@ class Maszyna:
                           flush=True)
                     self.po_limicie = True
                 return None
-            if time.time() >= koniec:
+            if time.time() >= koniec or self._nie_ma_qemu():
                 return None
             time.sleep(0.2)
 
     def czekaj_na(self, warunek, czas):
-        """True as soon as `warunek()` holds; False after `czas` s."""
+        """True as soon as `warunek()` holds; False after `czas` s, or when QEMU is gone."""
         koniec = time.time() + czas
         while not warunek():
-            if time.time() >= koniec:
+            if time.time() >= koniec or self._nie_ma_qemu():
                 return False
             time.sleep(0.15)
         return True

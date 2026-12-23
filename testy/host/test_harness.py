@@ -8,13 +8,16 @@ Test, który niczego nie sprawdził, nie może być zielony, a jeden zgubiony kl
      wyciszony=True klika wyciszony element i nie przyjmuje zwykłego; element, który przesunął się w drodze kursora
      (pasek środkuje się, gdy dochodzi okno), dostaje klik tam, gdzie stoi;
   3. maszyna, która stoi przed pierwszym wierszem K1: rozpoznana, stan procesorów zapisany raz; K1 już ruszył albo jądro
-     samo skończyło paniką — to nie jest taka maszyna.
+     samo skończyło paniką — to nie jest taka maszyna;
+  4. QEMU, które zniknęło w trakcie: czekanie kończy się po kilku sekundach, z jedną uwagą; NEGATYWNE: żywe QEMU, QEMU
+     jeszcze startujące i następna maszyna na tym samym gnieździe — czekanie trwa jak zawsze.
 Użycie: python3 -I testy/host/test_harness.py (Makefile: host-test_harness).
 """
 import contextlib
 import io
 import os
 import re
+import socket
 import sys
 import tempfile
 
@@ -170,6 +173,51 @@ with tempfile.TemporaryDirectory() as d:
     stan = open(log + ".stan", encoding="utf-8").read()
     spr("stan maszyny: raz, z procesorami", wyszlo.count("K1 w ogóle nie ruszył") == 1 and
         stan.count("info registers -a>") == 2, wyszlo)
+
+    # 4. QEMU gone: a real listening socket, closed as by a killed process (its file stays)
+    gn = os.path.join(d, "m.sock")
+
+    def nasluch():
+        with contextlib.suppress(OSError):
+            os.unlink(gn)
+        s = socket.socket(socket.AF_UNIX)
+        s.bind(gn)
+        s.listen(1)
+        return s
+
+    def ile_czekal(q):
+        od = zegar.teraz
+        w, wyszlo = cicho(q.czekaj, "czego nie będzie", czas=100)
+        return w, zegar.teraz - od, wyszlo.count("proces QEMU zniknął")
+    open(log, "w").close()
+    s = nasluch()
+    q = k1qemu.Maszyna(log, gn, d, 10000, "t")
+    w, t, u = ile_czekal(q)
+    spr("żywe QEMU: czeka do końca czasu", w is None and t >= 100 and u == 0, f"{t:.0f} s, uwag {u}")
+    s.close()
+    w, t, u = ile_czekal(q)
+    spr("QEMU zniknęło: czekanie kończy się samo, uwaga", w is None and 5 <= t <= 8 and u == 1, f"{t:.0f} s, uwag {u}")
+    od = zegar.teraz
+    w, wyszlo = cicho(q.czekaj_na, lambda: False, 100)
+    spr("następne czekanie: od razu, uwaga tylko raz", w is False and zegar.teraz - od <= 1 and not wyszlo, wyszlo)
+    s = nasluch()
+    zegar.sleep(2)
+    w, t, u = ile_czekal(q)
+    spr("następna maszyna na tym samym gnieździe: czeka znowu", t >= 100 and u == 0, f"{t:.0f} s, uwag {u}")
+    s.close()
+    os.unlink(gn)
+    q = k1qemu.Maszyna(log, gn, d, 10000, "t")
+    zegar.sleep(20)
+    spr("QEMU jeszcze startuje: nie zniknęło", not q.straz.zniknelo())
+    zegar.sleep(50)
+    spr("QEMU nie ruszyło w ogóle", q.straz.zniknelo())
+    open(log, "w").write("reboot: Power down\n")
+    s = nasluch()
+    q = k1qemu.Maszyna(log, gn, d, 10000, "t")
+    q.straz.zniknelo()
+    s.close()
+    w, t, u = ile_czekal(q)
+    spr("K1 wyłączył maszynę: koniec czekania bez uwagi", w is None and t <= 8 and u == 0, f"{t:.0f} s, uwag {u}")
 
 print(f"test_harness: {ile} sprawdzeń, {len(bledy)} błędów")
 sys.exit(1 if bledy else 0)
