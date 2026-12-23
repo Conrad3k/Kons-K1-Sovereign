@@ -103,6 +103,10 @@ static void wynik(const struct k1_komunikat *k)
 static void prosba_przyszla(const struct k1_komunikat *k, int fd)
 {
     char nazwa[K1_DOK_NAZWA] = { 0 };
+    if (k->a == 0 && k->d == 0) { /* 0.28.8: who asked is gone — no choice would reach anyone */
+        k1_log(TAG, "nikt już nie czeka na plik — zamykam okno");
+        exit(0);
+    }
     if (k->e > 0 && (fd < 0 || k1_memfd_czytaj(fd, nazwa, (size_t)k->e) != 0 || !k1_dok_nazwa_poprawna(nazwa, (size_t)k->e))) {
         k1_log(TAG, "odrzucono prośbę ze skarbca (nazwa)");
         return;

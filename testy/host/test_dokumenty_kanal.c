@@ -255,7 +255,7 @@ struct k1_komunikat na(int *kanal, int wl, struct k1_komunikat m, int fd, int *f
 }
 
 /* The next message waiting on a channel (typ 0: none). */
-static struct k1_komunikat odbierz(int *kanal)
+struct k1_komunikat odbierz(int *kanal)
 {
     struct k1_odebrane o;
     struct k1_komunikat k;
@@ -398,7 +398,9 @@ static void test_wybor(int *kn, uint32_t obcy, uint32_t folder)
     EXPECT(odbierz(kw).b == K1_TYP_PNG);
     k = na(kw, K1_PROFIL_WYBOR, k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, obcy, 0, 0, 0, 0, 0), -1, &fd);
     EXPECT(k.b == K1_DOK_BLAD_BRAK && odbierz(kn2).typ == 0); /* text, but PNG was asked for */
-    dostep_koniec_klienta(kn2[1], K1_PROFIL_NOTATKI, 0); /* the one that asked is gone: the request with it */
+    dostep_koniec_klienta(kn2[1], K1_PROFIL_NOTATKI, 0); /* the one that asked is gone: the request with it… */
+    k = odbierz(kw);
+    EXPECT(k.typ == K1_KOM_DOK_PROSBA && k.a == 0 && k.d == 0); /* …and the picker hears that it may close (0.28.8) */
     k = na(kw, K1_PROFIL_WYBOR, k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, 0, 0, 0, 0, 0, 0), -1, &fd);
     EXPECT(k.b == K1_DOK_BLAD_BRAK);
     dostep_koniec_klienta(kw[1], K1_PROFIL_WYBOR, 1);
@@ -406,90 +408,6 @@ static void test_wybor(int *kn, uint32_t obcy, uint32_t folder)
     close(kw[1]);
     close(kn2[0]);
     close(kn2[1]);
-}
-
-/* 0.28.5 (ADR 0104): "Dodaj plik z Plików…" on a zone's window — the shell asks for that zone; the picker hears which one,
- * and the file picked there may go to a zone, no other file. */
-/* "Zapisz jako" of a program in a zone (ADR 0105): the picker (kw) is open; the shell asks for a place, the user picks a
- * folder and a name — nadzorca hears it; the name of a file there needs the user's "Zastąp". */
-static void test_zapis_strefy(int *kn, int *kw, uint32_t plik)
-{
-    const int32_t z = K1_STREFA_OGOLNA;
-    const struct k1_dok_wpis *w = dok_wpis(plik);
-    uint32_t folder = w->rodzic;
-    char nazwa[K1_DOK_NAZWA] = { 0 };
-    struct k1_odebrane od;
-    struct k1_komunikat k;
-    int fd, n = k1_memfd_z_danymi("t", "Raport.odt", 10), zla = k1_memfd_z_danymi("t", "a/b", 3);
-    int tam = k1_memfd_z_danymi("t", w->nazwa, strlen(w->nazwa));
-    k = na(kn, K1_PROFIL_GUI, k1_komunikat_nowy(K1_KOM_DOK_WYBIERZ, 0, 0, 0, z, 3, 0), dup(zla), &fd);
-    EXPECT(k.typ == K1_KOM_DOK_WYNIK && k.b == K1_DOK_BLAD_NAZWA); /* not a name of K1 */
-    k = na(kn, K1_PROFIL_GUI, k1_komunikat_nowy(K1_KOM_DOK_WYBIERZ, 0, 0, 0, z, 10, 0), dup(n), &fd);
-    EXPECT(k.typ == 0);
-    EXPECT(k1_kanal_odbierz(kw[0], &od) == K1_KANAL_KOMUNIKAT &&
-           k1_komunikat_sprawdz(od.dane, od.dlugosc, K1_KIER_OD_SKARBCA, &k) == 0 && k.typ == K1_KOM_DOK_PROSBA && k.d == z &&
-           k.e == 10 && od.fd >= 0 && k1_memfd_czytaj(od.fd, nazwa, 10) == 0 && strcmp(nazwa, "Raport.odt") == 0);
-    close(od.fd);
-    k = na(kw, K1_PROFIL_WYBOR, k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, plik, 0, 0, 0, 0, 0), -1, &fd);
-    EXPECT(k.b == K1_DOK_BLAD_BRAK); /* a file to open: not what was asked */
-    k = na(kw, K1_PROFIL_WYBOR, k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, plik, 10, 0, 0, 0, 0), dup(n), &fd);
-    EXPECT(k.b == K1_DOK_BLAD_MIEJSCE); /* not a folder */
-    memset(&do_nadz, 0, sizeof do_nadz);
-    k = na(kw, K1_PROFIL_WYBOR, k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, folder, (int32_t)strlen(w->nazwa), 0, 0, 0, 0), dup(tam), &fd);
-    EXPECT(k.b == K1_DOK_BLAD_ZAJETA && do_nadz.typ == 0); /* "Zastąpić?" first */
-    EXPECT(!dostep_folder(K1_WL_DO_STREF, K1_FOLDER_WIDEO));
-    k = na(kw, K1_PROFIL_WYBOR, k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, K1_FOLDER_WIDEO, 10, 0, 0, 0, 0), dup(n), &fd);
-    EXPECT(k.b == 0 && do_nadz.typ == K1_KOM_SKARB_ZAPIS_STREFY && do_nadz.obiekt == K1_FOLDER_WIDEO && do_nadz.a == z &&
-           do_nadz.b == 10 && dostep_folder(K1_WL_DO_STREF, K1_FOLDER_WIDEO));
-    k = odbierz(kn);
-    EXPECT(k.typ == K1_KOM_DOK_WYBRANY && k.obiekt == 0 && k.a == 1);
-    k = na(kn, K1_PROFIL_GUI, k1_komunikat_nowy(K1_KOM_DOK_WYBIERZ, 0, 0, 0, z, 10, 0), dup(n), &fd);
-    k = odbierz(kw);
-    k = na(kw, K1_PROFIL_WYBOR, k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, folder, (int32_t)strlen(w->nazwa), 1, 0, 0, 0), dup(tam), &fd);
-    EXPECT(k.b == 0 && do_nadz.typ == K1_KOM_SKARB_DO_STREFY && do_nadz.obiekt == plik && do_nadz.b == K1_PS_TRYB_ZAPISZ);
-    k = odbierz(kn);
-    EXPECT(k.typ == K1_KOM_DOK_WYBRANY && k.a == 1);
-    k = na(kn, K1_PROFIL_GUI, k1_komunikat_nowy(K1_KOM_DOK_WYBIERZ, 0, 0, 0, z, 10, 0), dup(n), &fd);
-    k = odbierz(kw);
-    k = na(kw, K1_PROFIL_WYBOR, k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, 0, 0, 0, 0, 0, 0), -1, &fd);
-    k = odbierz(kn);
-    EXPECT(k.typ == K1_KOM_DOK_WYBRANY && k.obiekt == 0 && k.a == 0); /* cancelled */
-    close(n);
-    close(zla);
-    close(tam);
-}
-
-static void test_wybor_strefy(int *kn, uint32_t obcy, uint32_t drugi)
-{
-    const int32_t z = K1_STREFA_OGOLNA;
-    struct k1_komunikat k;
-    int kw[2], fd;
-    EXPECT(k1_kanal_utworz(kw) == 0);
-    memset(&do_nadz, 0, sizeof do_nadz);
-    k = na(kn, K1_PROFIL_NOTATKI, k1_komunikat_nowy(K1_KOM_DOK_WYBIERZ, 0, 0, 0, z, 0, 0), -1, &fd);
-    EXPECT(k.b == K1_DOK_BLAD_PRAWA && do_nadz.typ == 0); /* an application does not ask for a zone */
-    k = na(kn, K1_PROFIL_GUI, k1_komunikat_nowy(K1_KOM_DOK_WYBIERZ, 0, 0, 0, 0, 0, 0), -1, &fd);
-    EXPECT(k.typ == K1_KOM_DOK_WYNIK && k.b != 0 && do_nadz.typ == 0); /* the shell — only for a zone */
-    k = na(kn, K1_PROFIL_GUI, k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, obcy, z, K1_PS_TRYB_OTWORZ, 0, 0, 0), -1, &fd);
-    EXPECT(k.typ == K1_KOM_DOK_WYNIK && k.b != 0); /* not picked, not on the desktop */
-    k = na(kn, K1_PROFIL_GUI, k1_komunikat_nowy(K1_KOM_DOK_WYBIERZ, 0, 0, 0, z, 0, 0), -1, &fd);
-    EXPECT(k.typ == 0 && do_nadz.typ == K1_KOM_SKARB_URUCHOM && do_nadz.a == K1_APL_WYBOR);
-    dostep_nowy_klient(kw[1], K1_PROFIL_WYBOR);
-    k = odbierz(kw);
-    EXPECT(k.typ == K1_KOM_DOK_PROSBA && k.a == 0 && k.b == 0 && k.c == 0 && k.d == z);
-    k = na(kw, K1_PROFIL_WYBOR, k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, obcy, 0, 0, 0, 0, 0), -1, &fd);
-    EXPECT(k.b == 0);
-    k = odbierz(kn);
-    EXPECT(k.typ == K1_KOM_DOK_WYBRANY && k.obiekt == obcy);
-    k = na(kn, K1_PROFIL_GUI, k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, obcy, z, K1_PS_TRYB_OTWORZ, 0, 0, 0), -1, &fd);
-    EXPECT(k.typ == K1_KOM_DOK_WYNIK && k.b == 0 && do_nadz.typ == K1_KOM_SKARB_DO_STREFY && do_nadz.obiekt == obcy && do_nadz.a == z);
-    k = na(kn, K1_PROFIL_GUI, k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, drugi, z, K1_PS_TRYB_OTWORZ, 0, 0, 0), -1, &fd);
-    EXPECT(k.typ == K1_KOM_DOK_WYNIK && k.b != 0);
-    test_zapis_strefy(kn, kw, drugi);
-    dostep_koniec_klienta(kw[1], K1_PROFIL_WYBOR, 1);
-    dostep_koniec_klienta(kn[1], K1_PROFIL_GUI, 1);
-    close(kw[0]);
-    close(kw[1]);
 }
 
 /* 0.8.2 step 4 (ADR 0037): Podgląd sees the pictures of the folders of the files the user opened in it — read only, and
@@ -583,6 +501,7 @@ void test_dostep(void)
     test_otworz(kn, obcy, pulpit);
     test_wybor(kn, obcy, folder);
     test_wybor_strefy(kn, obcy, wlasny);
+    test_wybor_bez_pytajacego();
     test_podglad(kn, obcy, folder);
     EXPECT(k1_dok_otwiera(K1_APL_NOTATKI, K1_TYP_TEKST) && !k1_dok_otwiera(K1_APL_NOTATKI, K1_TYP_PNG) &&
            k1_dok_otwiera(K1_APL_PLIKI, K1_TYP_PDF) && !k1_dok_otwiera(K1_APL_WYBOR, K1_TYP_TEKST) &&

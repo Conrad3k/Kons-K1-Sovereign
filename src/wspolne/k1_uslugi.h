@@ -148,7 +148,7 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
     X(POBIERANIE, 5, 23, 304, "", "Pobieranie aktualizacji", "", 384, 1, 0x8D8A84, JEDNORAZOWA, AKTUALIZACJE, 0, "", \
       0, 0, "ze strefy pobierania", "baza", K1_ZGODA_HOSTY, WYDANIE, "", 0)                                     \
     X(APLIKACJA_PROBNA, 6, 25, 305, "aplikacja-probna", "Aplikacja próbna", "", 128, 1, 0x6A8D8A, JEDNORAZOWA, EKRAN, \
-      1, "Aplikacja ze Sklepu do testów", 1, 0, "z aplikacji próbnej", "baza", 0, SKLEP, "Strefa próbna jako aplikacja ze Sklepu (tylko testy)", 0) \
+      1, "Aplikacja ze Sklepu do testów", 1, 0, "z aplikacji próbnej", "baza", K1_ZGODA_PLIKI, SKLEP, "Strefa próbna jako aplikacja ze Sklepu (tylko testy)", 0) \
     X(DISCORD, 7, 27, 306, "discord", "Discord", "", 768, 4, 0x5865F2, STALA, DISCORD, 0,                               \
       "Czat i serwery", 1, 1, "z Discorda", "baza",                                     \
       K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI, SKLEP,       \

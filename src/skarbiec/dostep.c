@@ -32,6 +32,7 @@ static struct {
     char nazwa[K1_DOK_NAZWA];                    /* the name its program wants to save a file under ("": it opens one) */
 } prosba;
 static int wybor_fd = -1; /* the file picker's channel while it runs */
+static int bez_pytajacego; /* who asked went away before the picker came: it hears that first (0.28.8) */
 
 int dostep_daj(int wl, uint32_t id)
 {
@@ -187,6 +188,15 @@ static void pokaz_prosbe(void)
         close(fd);
 }
 
+/* The application that asked (or the shell) is gone: the picker has nobody to give a file to, so it closes. */
+static void nikt_nie_czeka(void)
+{
+    prosba.jest = 0;
+    bez_pytajacego = wybor_fd < 0;
+    wyslij(wybor_fd, k1_komunikat_nowy(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, 0, 0));
+    k1_log(TAG, "pliki: kto prosił o plik, zniknął — okno wyboru pliku zamyka się");
+}
+
 /* A name of a file (`dl` bytes) from a client's memfd, checked; 0, or -1. */
 static int nazwa_z_memfd(int fd, int dl, char nazwa[K1_DOK_NAZWA])
 {
@@ -205,6 +215,7 @@ int dostep_wybierz(int fd, int wl, const struct k1_komunikat *m, int fd_nazwy)
     if (prosba.jest && prosba.fd != fd)
         return K1_DOK_BLAD_CZEKA; /* asking again itself: the picker is started (or shown) once more */
     prosba.jest = 1;
+    bez_pytajacego = 0;
     prosba.fd = fd;
     prosba.wl = wl;
     prosba.apl = apl;
@@ -279,6 +290,8 @@ void dostep_nowy_klient(int fd, int wl)
     if (wl != K1_PROFIL_WYBOR)
         return;
     wybor_fd = fd;
+    if (bez_pytajacego)
+        nikt_nie_czeka();
     pokaz_prosbe();
 }
 
@@ -290,7 +303,7 @@ void dostep_koniec_klienta(int fd, int wl, int ostatni)
             dostep_wybrano(&(struct k1_komunikat){ .obiekt = 0 }, -1);
     }
     if (prosba.jest && prosba.fd == fd)
-        prosba.jest = 0; /* the application that asked is gone */
+        nikt_nie_czeka();
     if (ostatni)
         dostep_zabierz(wl);
 }
