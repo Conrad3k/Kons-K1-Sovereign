@@ -156,6 +156,12 @@ void aplikacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         k1_lista_panel(o, m, &w[i].lista, apl.wys);
 }
 
+/* The page or its tab comes up: the list from its first row (0.28.8). Left scrolled, it seemed to be all there was. */
+void aplikacje_od_gory(void)
+{
+    czesc.przes = czesc.reszta = 0;
+}
+
 int aplikacje_otwarta(void)
 {
     for (int i = 0; i < n_w; i++)

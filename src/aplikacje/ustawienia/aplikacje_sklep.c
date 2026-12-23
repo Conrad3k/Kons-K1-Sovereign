@@ -344,6 +344,8 @@ int sklep_ust_klik(int32_t x, int32_t y)
         return 0;
     b = k1_segment_trafienie(TRESC_X, ZAKLADKI_Y, ZAKLADKI_W + 60, ZAKLADKI_H, 2, x, y);
     if (b >= 0) {
+        if (b != zakladka)
+            aplikacje_od_gory();
         zakladka = b;
         pytana = 0;
         k1_log(TAG, "aplikacje: zakładka %s", b == 0 ? "Ze Sklepu" : "Otwieranie plików");
