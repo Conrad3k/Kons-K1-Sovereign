@@ -199,6 +199,7 @@ BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzon
       Następny Ctrl+S o nic nie pyta. Zamknięcie z niezapisaną zmianą: LibreOffice pyta.
   [ ] Pliki → Dokumenty → dwuklik w dokument: otwiera go LibreOffice. Zmiana i Ctrl+S: ten sam plik w Plikach ma nową treść,
       a w Koszu leży jedna wersja sprzed otwarcia. To samo z prawdziwym plikiem Worda, Excela i PowerPointa.
+  [ ] Dwa dokumenty naraz: dwuklik w drugi, potem LibreOffice → menu „Okno” → pierwszy; dwuklik w ten, który leży pod spodem.
   [ ] LibreOffice w ciemnym motywie K1 i po angielsku (Ustawienia → Wygląd, potem nowe otwarcie). Pisanie bez opóźnienia, polskie znaki.
   [ ] Przeglądarka: pobrać plik kliknięciem — bez okienka, sama wiadomość w rogu; „Otwórz w…” otwiera go w wybranym programie.
       „Dodaj załącznik” na stronie pokazuje okno K1 z Plikami. W sesji Prywatnej K1 pyta jak dotąd.
