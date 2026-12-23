@@ -179,4 +179,4 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
 | QEMU `scripts/test-sklep.sh` | katalog z serwera testowego (NEGATYWNE: zepsuty, wpis nieznanej strefy, brak katalogu angielskiego), instalacja, okno programu z warstwy i kliknięcie w nie, aktualizacja w tle, zmiana języka K1 — katalog i obraz angielski, powrót do polskiego; NEGATYWNE: nowy obraz ze złym drzewem — powrót do starego; usunięcie z danymi, Ustawienia po nazwach |
 | QEMU `scripts/test-discord.sh` (poza kompletem) | droga `PACZKA` z serwera testowego; prawdziwy Discord — stanowisko (`docs/TESTY.md`) |
 | QEMU `scripts/test-libreoffice.sh` (poza kompletem) | prawdziwy LibreOffice z budowy: instalacja ze Sklepu, okno zapisu K1, Ctrl+S w oryginale, dwuklik w dokument, jedna wersja sprzed otwarcia w Koszu; NEGATYWNE: nazwy pliku nie ma w logu |
-| stanowisko `libreoffice.py`, `okno_plikow.py` | to samo okno bez maszyny, w kilka minut (`docs/TESTY.md`) |
+| stanowisko `libreoffice.py`, `okno_plikow.py`, `dokumenty.py` | to samo okno bez maszyny, w kilka minut (`docs/TESTY.md`) |

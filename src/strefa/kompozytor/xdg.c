@@ -9,6 +9,8 @@
 #include "kompozytor.h"
 
 #define OKNA_MAKS 16
+#define PRZYPOMNIEN 5 /* a main window too large hears its size again this many times (przypomnij_rozmiar) */
+#define PRZYPOMNIENIE_CO_MS 500u
 
 /* xdg_wm_base.error, xdg_surface.error (xdg-shell.xml) */
 enum { WM_ROLA = 0, WM_NIE_NAJWYZSZE = 2, WM_ZLY_POZYCJONER = 5, XS_NIESKONFIGUROWANA = 3 };
@@ -65,6 +67,32 @@ static void schowaj(struct xdg_pow *x)
     scena_zmiana(0, 0, ekran.szer, ekran.wys);
     wejscie_okno_zmiana();
     pelny_zglos();
+}
+
+/* The main window x belongs to: up through the parents that are shown (a parent not shown may be gone by now). */
+static struct xdg_pow *glowne(struct xdg_pow *x)
+{
+    for (unsigned i = 0; i < OKNA_MAKS && x->rodzic != NULL && x->rodzic->zmapowana; i++)
+        x = x->rodzic;
+    return x;
+}
+
+int xdg_na_wierzch(struct powierzchnia *p)
+{
+    struct xdg_pow *g, *nowe[OKNA_MAKS];
+    unsigned n = 0;
+    if (p->xdg == NULL || !p->xdg->zmapowana)
+        return 0;
+    g = glowne(p->xdg);
+    for (int swoje = 0; swoje < 2; swoje++) /* the others first, then this window and what belongs to it */
+        for (unsigned i = 0; i < n_okien; i++)
+            if ((glowne(okna[i]) == g) == swoje)
+                nowe[n++] = okna[i];
+    memcpy(okna, nowe, n * sizeof okna[0]);
+    scena_zmiana(0, 0, ekran.szer, ekran.wys);
+    wejscie_okno_zmiana();
+    pelny_zglos();
+    return 1;
 }
 
 /* xdg_toplevel.close to every window (gosc asks, when the VMM says "zamknij"): the browser quits as if its window
@@ -141,6 +169,21 @@ static void konfiguruj_glowne(struct xdg_pow *x)
     zdarzenie(x->o, 0, "u", kolejny_serial());
 }
 
+/* 0.28.5: LibreOffice's start window needs more than a low display has, and the same window becomes the document — at
+ * the old size, its status bar below the edge until K1 resizes it. A main window larger than the display hears its size
+ * again when it draws: a few times from its start and from each new app_id (another kind of window), then never. */
+static void przypomnij_rozmiar(struct xdg_pow *x)
+{
+    int32_t gw = x->gw > 0 ? x->gw : x->pow->szer, gh = x->gh > 0 ? x->gh : x->pow->wys;
+    uint32_t t = teraz_ms();
+    if (x->rodzic != NULL || (gw <= ekran.szer && gh <= ekran.wys + ukryj(x)) || x->przypomnienia >= PRZYPOMNIEN ||
+        (x->przypomnienia > 0 && t - x->przypomnienie_ms < PRZYPOMNIENIE_CO_MS))
+        return;
+    x->przypomnienia++;
+    x->przypomnienie_ms = t;
+    konfiguruj_glowne(x);
+}
+
 void xdg_nowy_rozmiar(void)
 {
     unsigned i;
@@ -190,6 +233,7 @@ void xdg_po_zatwierdzeniu(struct powierzchnia *p)
     } else if (x->zmapowana && x->okno == 1) {
         umiesc(x);
         dopasuj(x);
+        przypomnij_rozmiar(x);
     }
     scena_zmiana_powierzchni(p);
 }
@@ -356,6 +400,14 @@ static void t_napis(struct klient *k, struct obiekt *o, union arg *a)
     (void)k, (void)o, (void)a; /* the title is K1's: the frame shows the zone's own */
 }
 
+static void t_program(struct klient *k, struct obiekt *o, union arg *a) /* set_app_id: another kind of window */
+{
+    struct xdg_pow *x = o->dane;
+    (void)k, (void)a;
+    if (x != NULL)
+        x->przypomnienia = 0;
+}
+
 static void t_seat(struct klient *k, struct obiekt *o, union arg *a)
 {
     (void)o;
@@ -431,7 +483,7 @@ static const struct zadanie z_xs[] = { { "destroy", "", nic, 1 }, { "get_topleve
                                        { "ack_configure", "u", xs_potwierdz, 0 } };
 static const struct zadanie z_t[] = {
     { "destroy", "", nic, 1 },          { "set_parent", "?o", t_rodzic, 0 },   { "set_title", "s", t_napis, 0 },
-    { "set_app_id", "s", t_napis, 0 },  { "show_window_menu", "ouii", t_seat, 0 }, { "move", "ou", t_seat, 0 },
+    { "set_app_id", "s", t_program, 0 }, { "show_window_menu", "ouii", t_seat, 0 }, { "move", "ou", t_seat, 0 },
     { "resize", "ouu", t_seat, 0 },     { "set_max_size", "ii", nic, 0 },     { "set_min_size", "ii", nic, 0 },
     { "set_maximized", "", nic, 0 },    { "unset_maximized", "", nic, 0 },    { "set_fullscreen", "?o", t_pelny, 0 },
     { "unset_fullscreen", "", t_bez_pelnego, 0 }, { "set_minimized", "", nic, 0 },

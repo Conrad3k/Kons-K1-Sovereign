@@ -119,7 +119,9 @@ enum { R_BRAK = 0, K1_REGULY(X_R) R_LICZBA };
     X(DMABUF_FEEDBACK, dmabuf_feedback, "zwp_linux_dmabuf_feedback_v1", 4, 0) \
     X(DATA_OFFER, data_offer, "wl_data_offer", 3, 0)                      \
     X(DEKORACJE, dekoracje, "zxdg_decoration_manager_v1", 1, 1)           \
-    X(DEKORACJA, dekoracja, "zxdg_toplevel_decoration_v1", 1, 0)
+    X(DEKORACJA, dekoracja, "zxdg_toplevel_decoration_v1", 1, 0)          \
+    X(AKTYWACJA, aktywacja, "xdg_activation_v1", 1, 1)                    \
+    X(ZETON, zeton, "xdg_activation_token_v1", 1, 0)
 #define X_IF(n, ...) IF_##n,
 enum { IF_BRAK = 0, K1_INTERFEJSY(X_IF) IF_LICZBA };
 #undef X_IF
@@ -324,9 +326,12 @@ struct xdg_pow {
     int zmapowana;
     int pelny;               /* 0.10.5 step 4 (T14): it asked for full screen — the zone's display, never more */
     int32_t prosba_w, prosba_h; /* 0.11.4: the size a dialog larger than the display was asked to take (xdg.c) */
+    int przypomnienia;          /* 0.28.5: times a main window larger than the display heard its size again (xdg.c) */
+    uint32_t przypomnienie_ms;
 };
 void wm_pozycjoner(struct klient *k, struct obiekt *o, union arg *a);     /* pozycjoner.c: create_positioner */
 void wyskakujace_umiesc(struct xdg_pow *x, const struct pozycjoner *p); /* …and the place of a popup */
+int xdg_na_wierzch(struct powierzchnia *p);   /* 0.28.5: its window (with its dialogs) above the others; 0: no such window */
 void xdg_wyskakujace_zamknij(void);           /* popup_done to every popup (a click outside them) */
 unsigned xdg_zamknij_okna(void);              /* xdg_toplevel.close to every window; how many */
 unsigned xdg_bez_pelnego(void);               /* K1 ended the full screen: every window leaves it; how many */
