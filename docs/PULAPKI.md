@@ -159,6 +159,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   artefaktu, API: 404). Każde czekanie skryptu na linię gościa kończy też koniec jego maszyny (`albo_koniec` w
   `test-most.sh`) — po awarii gościa test ma paść od razu, a nie czekać do limitu kroku. Program testowy patrzy na krótko
   żyjące strefy co 50 ms, nie co kilka sekund.
+- *Serwer testu gubi UDP:* seria datagramów większa niż domyślny bufor gniazda (212 992 B; datagram 900 B zajmuje w nim 2304 B) ginie
+  od końca, gdy serwer testu przez chwilę nie dostaje procesora: w `test-most` brakowało wtedy zawsze ostatniego przepływu, a liczniki
+  strefy były bez strat. Serwer ustawia większy bufor (`SerwerUDP`), a ile zgubiło jądro, mówi ostatnia kolumna `/proc/net/udp`.
 - *Okna dialogowe w strefie:* okno wyboru pliku GTK („Zapisz obraz jako…”) ma ok. 1124×859 px — więcej niż okno
   sesji na laptopie (1366×768: ok. 640 px); kompozytor strefy daje dialogowi większemu niż ekran `configure` z rozmiarem
   ekranu i nie stawia go ponad górną krawędzią. Stanowisko z ekranem laptopa: `K1_EKRAN=1366x640 scripts/stanowisko.sh …`.

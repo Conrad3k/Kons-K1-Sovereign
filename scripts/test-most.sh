@@ -105,6 +105,19 @@ class Echo(socketserver.BaseRequestHandler):  # 0.14.0 step 4: UDP — every dat
         s.sendto(dane, self.client_address)
 
 
+class SerwerUDP(socketserver.UDPServer):  # 0.28.7: the 8 flows come in one burst (152 datagrams, up to 900 bytes)
+    def server_bind(self):
+        # With the default buffer (212992 bytes) a server that gets no processor for a moment (other tests beside) loses
+        # the end of the burst, and the test blamed K1. As much as the kernel allows: twice the default is enough.
+        self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 << 20)
+        super().server_bind()
+
+
+def zgubione_w_serwerze():  # datagrams the kernel dropped at the server's full buffer: lost by the test, not by K1
+    with open("/proc/net/udp") as f:
+        return sum(int(w.split()[-1]) for w in f if w.split()[1].endswith(f":{PORT + 1:04X}"))
+
+
 class Serwer(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
@@ -113,7 +126,7 @@ class Serwer(socketserver.ThreadingTCPServer):
 
 serwer = Serwer(("127.0.0.1", PORT), Obsluga)
 threading.Thread(target=serwer.serve_forever, daemon=True).start()
-echo = socketserver.UDPServer(("127.0.0.1", PORT + 1), Echo)  # MOST_PORT_UDP (src/strefa/gosc/most_udp.c)
+echo = SerwerUDP(("127.0.0.1", PORT + 1), Echo)  # MOST_PORT_UDP (src/strefa/gosc/most_udp.c)
 threading.Thread(target=echo.serve_forever, daemon=True).start()
 # 0.26.0 (R95), MOST_PORT_GLUCHY: nobody takes its connections and its queue is full — the kernel drops every further SYN,
 # so a connection there is neither made nor refused
@@ -227,7 +240,8 @@ def przebieg(nr):
     v = czekaj(UDP_VMM, od=od_udp, czas=60)
     sprawdz(f"[{nr}] UDP: serwer dostał tyle datagramów, ile wysłał gość; VMM: złamanie zasad 1 (zła ramka), nic za dużego",
             u and v and stan["udp"] - udp_serwer == int(u.group(2)) and v.group(5) == "1" and v.group(4) == "0",
-            f"serwer {stan['udp'] - udp_serwer}, gość {u.group(2) if u else 'brak'}; {v.group(0) if v else 'brak'}")
+            f"serwer {stan['udp'] - udp_serwer} (zgubione w jego buforze: {zgubione_w_serwerze()}), "
+            f"gość {u.group(2) if u else 'brak'}; {v.group(0) if v else 'brak'}")
     return int(w.group(2)) if w else -1
 
 

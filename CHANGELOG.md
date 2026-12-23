@@ -26,7 +26,8 @@ Opis w K1: LibreOffice otwiera PDF-y, rysunki, zdjęcia i starsze formaty, a Skl
 
 ### Zmienione
 - **Ustawienia → Aplikacje:** wiersze przewijają się, a przy dokumentach i rysunkach widać najczęstsze formaty.
-- Testy: pytanie przed instalacją w `test-sklep.sh`, scenariusz stanowiska z prawdziwym Firefoksem (`testy/stanowisko/otworz_pdf.py`).
+- Testy: pytanie przed instalacją w `test-sklep.sh`, scenariusz stanowiska z prawdziwym Firefoksem (`testy/stanowisko/otworz_pdf.py`), większy bufor serwera UDP w `test-most.sh`. Na obciążonej maszynie serwer testu gubił koniec serii, a test zgłaszał to jako błąd mostu.
+- Budowa: po zmianie numeru wersji także usługi systemu budują się od nowa; dotąd przy budowie przyrostowej zostawał w nich stary numer.
 
 ## [0.28.6] BETA — 2026-12-23
 
