@@ -536,6 +536,9 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   <gałąź>` → PR po polsku (najpierw co widzi użytkownik, potem technika, `Closes #N`) → **squash z własnym
   `commit_message`**. Tylko docs: `[skip ci]` w tytule commita scalenia. Zmiana w systemie: **bez**
   „[skip ci]” nigdzie w opisie (domyślny opis skleja commity gałęzi — tak przepadło wydanie 0.5.4).
+- **Autorem commitów asystenta jest właściciel** (decyzja właściciela 2026-12-23): na początku sesji
+  `git config author.name "Konrad Wieczorek"` i `git config author.email "136198981+Conrad3k@users.noreply.github.com"` (adres GitHuba bez
+  prywatnej poczty), a asystent jest współautorem w wierszu `Co-Authored-By`. Commity robota zostają commitami robota.
 - **Konwencje publicznego repozytorium** (od 0.19.1, ADR 0085): historię, PR-y i wydania czyta każdy — piszemy je rzeczowo.
   Commit: po angielsku, temat w trybie rozkazującym do 72 znaków z obszarem (`sklep: keep the image while the vault is
   locked`, `docs: …`, `ci: …`; wydanie: `K1 0.19.1: <streszczenie>`), pusty wiersz, treść — co i dlaczego; bez nazw modeli,
