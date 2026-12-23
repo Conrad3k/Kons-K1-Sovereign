@@ -391,8 +391,9 @@ wybrany **A**. Znaczek i plakietka B2 zniknęły.
   zaokrąglenie 12. Bez podglądu treści okien. Kolejność: ostatnio używane najpierw; pierwsze Tab wybiera poprzednie okno.
 - **Sesje — Ustawienia → Przeglądarka (0.10.1 krok 4, decyzja właściciela D5 z 2026-11-17: szkic A „karta na sesję”;
   zastępuje wiersze co 78 px z 0.10.0 krok 5 — opis wchodził na następną sesję):** sekcja przed Informacjami (znak przeglądarki),
-  (od 0.10.7 bez opisu pod tytułem); karta na sesję: `pole`, 440 × 88, zaokrąglenie 10, włoskowaty
-  obrys, co 96 px; kropka 6 px w kolorze sesji (22, 23), nazwa Plex Sans Medium 15, pod nią jedno zdanie stanu Plex Sans 13
+  (od 0.10.7 bez opisu pod tytułem); karta na sesję: `pole`, 480 × 112, zaokrąglenie 10, włoskowaty
+  obrys, co 118 px (w prawym górnym rogu jeden pod drugim, co 24 px, przełączniki „Szybka grafika i filmy”, „Mikrofon” i „Pobrane od
+  razu w Plikach” z napisem Plex Sans 13 po lewej; wyciszony — napis `tekst3`); kropka 6 px w kolorze sesji (22, 23), nazwa Plex Sans Medium 15, pod nią jedno zdanie stanu Plex Sans 13
   `tekst2`; dolny rząd: ciche „Zmień nazwę” i „Wyczyść dane…” (Plex Sans 13), po prawej przełącznik segmentowy 184 × 28
   „Pamięta | Zapomina”. Zmiana nazwy: pole 210 × 30 z ramką w kolorze akcentu w miejscu nazwy, w dolnym rzędzie „Zapisz”
   (akcent) i „Anuluj”. „Wyczyść dane…” pyta w okienku przybornika (to od przeciągania plików): pogrubione „Wyczyścić dane
@@ -669,6 +670,26 @@ pasku** („da się ją odpiąć — jak każdą”), usuwanie z **pytaniem o da
   Discorda nie mieścił się w jednym wierszu); „Mikrofon” z przełącznikiem pod „Szybka grafika i filmy” (y + 40, jak na
   kartach sesji przeglądarki) — tylko aplikacja ze zgodą na mikrofon; przyciski i „Pamięta | Zapomina” na y + 94.
 
+## LibreOffice (ADR 0104)
+- **Ikona:** znak LibreOffice — kartka z zagiętym rogiem z Simple Icons („libreoffice”, licencja CC0), trzy wielokąty wypełniane
+  regułą parzystości (`k1_ikony.c`, tabela `znaki`), `K1_IK_LIBREOFFICE`; biały na kole w kolorze strefy, jak każda aplikacja ze Sklepu.
+- **Kolor strefy:** #18A303 (zielony LibreOffice).
+- **Okno w motywie K1:** kolory i zaokrąglenia okienek, menu i pól z motywu GTK „K1” (`strefy/libreoffice/motyw/`), ikony na paskach
+  jasne albo ciemne jak motyw K1. Kartka dokumentu zostaje biała w obu motywach. Motyw i język zmieniają się od następnego otwarcia.
+
+## Pliki w oknie strefy (ADR 0104, 0105)
+- **Przycisk „Pliki”** (szkic A, wybór właściciela 2026-12-22): na środku paska okna strefy, której program bierze pliki. Pastylka 28 px,
+  12 px od brzegu do ikony, ikona 16 px, 8 px do tekstu (Medium 13); biel na jasnym pasku, lekkie rozjaśnienie na ciemnym, cienka obwódka.
+  Trzy napisy: „Pliki” (folder), „Zapisano w Plikach” (zielony znak ✓, 3 s), „2 pliki do zapisania” (folder w kolorze akcentu).
+  Tytuł okna kończy się 8 px przed przyciskiem. W pełnym ekranie paska nie ma, więc przycisku też nie.
+- **Panel pod przyciskiem:** 420 px, wygląd menu pod prawym przyciskiem. Tytuł, najwyżej pięć wierszy po 46 px (ikona typu, nazwa,
+  „tylko w tym oknie” albo miejsce i czas), przy niezapisanych „Zapisz w Plikach”; na dole linia i „Otwórz plik z Plików…”
+  (w programie bez swoich typów, jak Discord: „Dodaj plik z Plików…”).
+- **Krótka wiadomość** w prawym dolnym rogu pulpitu zamiast okienka z pytaniem: „Zapisano w Pobranych”, nazwa pliku i „Otwórz w…”. Znika sama.
+- **„Zapisz jako” i „Otwórz” programu** (szkic C) to okno K1 „Wybór pliku” z tytułem „Zapisz z LibreOffice w Plikach”: miejsca z lewej,
+  foldery i pliki z prawej, na dole pole nazwy (zaznaczona część przed końcówką) i „Zapisz”; zajęta nazwa — pytanie w miejscu pola.
+- **Ikony plików:** dokument (kartka z tekstem), arkusz (kartka z tabelą), prezentacja (tablica), film, archiwum (pudełko).
+
 ## Ikona przeglądarki: znak Firefoksa (0.25.5)
 - **Prośba właściciela (2026-12-20):** „ikonkę przeglądarki należałoby podmienić na logo Firefoxa, ale również białe. Takie,
   żeby było spójne z systemem… żeby użytkownik od razu wiedział, jaka przeglądarka jest zainstalowana”. Globus z 0.10.0
@@ -746,6 +767,8 @@ różnicy poza płynnością. Okno częściowo zasłonięte — K1 sam wraca do 
   krok wsuwa się z boku, po którym leży, w 0,28 s; motyw zmienia się przez mieszanie obu kolorów. W spoczynku nic się nie rusza.
 - **Instalator** ma tę samą wielkość co karta i staje dokładnie na jej miejscu — zmienia się tylko środek. Nie ma „Minimalizuj”,
   ma „Wróć”.
+- **Na komputerze z K1** (ADR 0106): w kroku „Jak chcesz używać K1?” tytuł „Na tym komputerze jest już K1”, zdanie „Używasz go dalej czy
+  zaczynasz od zera?” i karty „Zainstaluj od nowa” oraz „Użyj K1 z tego komputera” (wybrana); w ostatnim kroku „Otwórz K1”.
 - Zrzuty: `build/testy/powitanie-*.png` (`test-powitanie.sh`).
 
 ## Język

@@ -121,8 +121,10 @@ static void prosba_zamkniecia(int sfd)
             scena_ukryta(si.ssi_signo == (uint32_t)SIGRTMIN);
         else if (si.ssi_signo == SIGUSR2)
             kloguj("K1 zakończył pełny ekran: okien %u", xdg_bez_pelnego());
-        else
+        else {
             kloguj("prośba o zamknięcie okien: %u", xdg_zamknij_okna());
+            zywy_zapytaj();
+        }
     }
 }
 
@@ -171,6 +173,7 @@ static void petla(int g, int sfd)
         }
         czekaj = krocej_us(czekaj, wejscie_czekaj()); /* the fingers' gesture ends on time, also with nothing else */
         czekaj = krocej_us(czekaj, dane_czekaj());    /* 0.11.0 step 4: the drop of files from K1 on time */
+        czekaj = krocej_us(czekaj, zywy_czekaj());    /* 0.28.5: the answer to a ping on time */
         czekaj = krocej_us(czekaj, zawartosc_czekaj()); /* 0.20.17: a display buffer K1 never confirmed goes back */
         p[0] = (struct pollfd){ g, POLLIN, 0 };
         for (i = 0; i < KLIENCI_MAKS; i++)
@@ -221,6 +224,7 @@ static void petla(int g, int sfd)
         for (i = 0; i < ns; i++)
             if (p[1 + nk + nw + i].revents)
                 schowek_obsluz(i);
+        zywy_czas(); /* after the answers of this round */
     }
 }
 

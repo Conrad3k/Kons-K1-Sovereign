@@ -118,14 +118,29 @@ int wysokosc(uint32_t id)
     return h + 1;
 }
 
-/* A visible entry other than `oprocz` named `nazwa` in `folder`. */
-int nazwa_zajeta(uint32_t folder, const char *nazwa, uint32_t oprocz)
+static const struct k1_dok_wpis *o_nazwie(uint32_t folder, const char *nazwa, uint32_t oprocz)
 {
     for (int i = 0; i < n_wpisow; i++)
         if (wpisy[i].rodzic == folder && wpisy[i].kosz == 0 && wpisy[i].id != oprocz &&
             k1_dok_nazwy_rowne(wpisy[i].nazwa, nazwa))
-            return 1;
-    return 0;
+            return &wpisy[i];
+    return NULL;
+}
+
+/* A visible entry other than `oprocz` named `nazwa` in `folder`. */
+int nazwa_zajeta(uint32_t folder, const char *nazwa, uint32_t oprocz)
+{
+    return o_nazwie(folder, nazwa, oprocz) != NULL;
+}
+
+const struct k1_dok_wpis *dok_o_nazwie(uint32_t folder, const char *nazwa)
+{
+    return o_nazwie(folder, nazwa, 0);
+}
+
+int dok_folder_dobry(uint32_t folder)
+{
+    return folder_otwarty(folder);
 }
 
 int dok_wybierz(int (*wybierz)(const struct k1_dok_wpis *w), struct k1_dok_wpis *out)

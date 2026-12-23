@@ -11,6 +11,7 @@
 "Pamięć na start" = "Memory at start"
 "Po zamknięciu" = "After closing"
 "Pamięta logowanie" = "Stays signed in"
+"Pamięta ustawienia" = "Keeps your settings"
 "Zapomina wszystko" = "Forgets everything"
 "plików, których jej nie dasz" = "files you do not give it"
 "kamery" = "the camera"

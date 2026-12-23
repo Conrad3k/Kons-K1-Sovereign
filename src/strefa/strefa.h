@@ -97,6 +97,9 @@ struct maszyna {
     const char *powod;                   /* why the machine ended (a constant text) */
     volatile int kod_goscia;             /* why the guest's program ended by itself (K1_STREFA_KONIEC_*, 0: it did not
                                           * say, or it closed normally) — the VMM's exit code (0.10.0 step 3) */
+    volatile int pyta;                   /* 0.28.5: "pyta" came — a program of documents: the frame's X asks its windows to
+                                          * close ("popros"), its question about what is not saved stays on the screen */
+    volatile int nie_odpowiada;          /* asked so, the program does not answer: the machine closes as any other */
     volatile int gosc_powiedzial;        /* "koniec …" came (first one counts) */
     volatile int zamykana;               /* ekran asked to close it: the end is the user's (exit code 0) */
     volatile double zamykana_t;          /* when (k1_teraz) — the guest says how long its program took to close */

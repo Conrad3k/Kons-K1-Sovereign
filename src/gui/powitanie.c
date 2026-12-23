@@ -55,14 +55,15 @@ void powitanie_start(void)
     trwa = 1;
     w.nosnik = m.a;
     w.trwale = m.b;
+    w.na_dysku = m.c;
     w.krok = w.poprzedni = PW_KROK_JEZYK;
     w.wybor[PW_KROK_JEZYK] = k.ustawienia[K1_UST_JEZYK] == K1_JEZYK_ANGIELSKI;
     w.wybor[PW_KROK_MOTYW] = k.ustawienia[K1_UST_MOTYW] != 0;
-    w.wybor[PW_KROK_SPOSOB] = m.a == K1_POWIT_PENDRIVE ? PW_INSTALUJ : PW_BEZ_INSTALACJI;
+    w.wybor[PW_KROK_SPOSOB] = m.a == K1_POWIT_PENDRIVE && !m.c ? PW_INSTALUJ : PW_BEZ_INSTALACJI;
     w.wejscie = 0;
     t_wejscie = k1_teraz();
-    k1_log(TAG, "ekran powitalny (%s, dane %s)", m.a == K1_POWIT_PENDRIVE ? "pendrive" : "płyta",
-           m.b ? "zostają" : "tylko w pamięci");
+    k1_log(TAG, "ekran powitalny (%s, dane %s)%s", m.a == K1_POWIT_PENDRIVE ? "pendrive" : "płyta",
+           m.b ? "zostają" : "tylko w pamięci", m.c ? "; K1 jest już na tym komputerze" : "");
 }
 
 void powitanie_ukryj_panele(void)
@@ -176,6 +177,12 @@ static void dalej(void)
         czekam_od = k1_teraz();
         k1_log(TAG, "powitanie: otwieram Instalator");
         do_nadzorcy(k1_komunikat_nowy(K1_KOM_URUCHOM, 0, K1_APL_INSTALACJA, 1, 0, 0, 0));
+    } else if (w.krok == PW_KROK_SPOSOB && w.na_dysku) { /* nadzorca closes this session: the disk's vault (ADR 0106) */
+        if (czekam_od > 0)
+            return;
+        czekam_od = k1_teraz();
+        k1_log(TAG, "powitanie: otwieram K1 z tego komputera");
+        do_nadzorcy(k1_komunikat_nowy(K1_KOM_POWITANIE_DYSK, 0, 0, 0, 0, 0, 0));
     } else if (w.krok < PW_KROK_KONIEC) {
         idz(w.krok + 1, 1);
     }
@@ -210,7 +217,8 @@ void powitanie_ustawienie(int klucz)
         w.tresc = 0;
         t_tresc = k1_teraz();
         w.poprzedni = w.krok;
-        loguj(); /* the buttons are as wide as their words */
+        if (w.wejscie >= 1.0f) /* before that the card takes no clicks */
+            loguj(); /* the buttons are as wide as their words */
     } else {
         w.wybor[PW_KROK_MOTYW] = k.ustawienia[K1_UST_MOTYW] != 0;
     }
@@ -231,7 +239,8 @@ void powitanie_okresowe(double t)
     if (!trwa)
         return;
     if (czekam_od > 0 && t - czekam_od > INSTALATOR_S) {
-        k1_log(TAG, "powitanie: okno Instalatora nie przyszło");
+        k1_log(TAG, "powitanie: %s", w.wybor[PW_KROK_SPOSOB] == PW_INSTALUJ ? "okno Instalatora nie przyszło"
+                                                                         : "K1 z dysku się nie otwiera");
         czekam_od = 0;
     }
     w_ruchu = t_wejscie >= 0 || t_tresc >= 0 || t_zmiana >= 0;
@@ -271,6 +280,7 @@ static void elementy(void)
 {
     static const char *const karty[][2] = { { "Polski", "English" }, { "Jasny", "Ciemny" },
                                             { "Zainstaluj K1", "Używaj z pendrive'a" } }; /* k1: opis ekranu */
+    static const char *const na_k1[] = { "Zainstaluj od nowa", "Użyj K1 z tego komputera" }; /* k1: opis ekranu */
     struct k1_przycisk p[2];
     int32_t x, y, kw, kh;
     k1_el_od_nowa(&pulpit, "Powitanie");
@@ -278,7 +288,8 @@ static void elementy(void)
         return;
     for (int i = 0; i < 2 && w.krok < PW_KROK_KONIEC; i++) {
         pw_karta(k.szer_ekranu, k.wys_ekranu, i, &x, &y, &kw, &kh);
-        k1_el(K1_EL_KAFELEK, karty[w.krok][i], x, y, kw, kh, w.wybor[w.krok] == i ? K1_EL_WYBRANY : 0);
+        k1_el(K1_EL_KAFELEK, w.krok == PW_KROK_SPOSOB && w.na_dysku ? na_k1[i] : karty[w.krok][i], x, y, kw, kh,
+              w.wybor[w.krok] == i ? K1_EL_WYBRANY : 0);
     }
     pw_przyciski(k.szer_ekranu, k.wys_ekranu, &w, p);
     k1_el(K1_EL_PRZYCISK, "Dalej", p[0].x, p[0].y, p[0].w, p[0].h, 0);

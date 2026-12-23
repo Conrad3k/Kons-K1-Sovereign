@@ -234,7 +234,7 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, K1_SB_WYL, K1_SB_NIEZNANY) &&
                w(k->b, K1_SBK_BRAK, K1_SBK_CZEKA) && w(k->c, 0, 1) && w(k->d, K1_SBP_NIC, K1_SBP_BLAD) && k->e == 0;
     case K1_KOM_SB_KLUCZ:
-    case K1_KOM_OTWORZ_AKTUALIZACJE:
+    case K1_KOM_OTWORZ_AKTUALIZACJE: case K1_KOM_POWITANIE_DYSK: /* 0.28.5 */
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && zera(k, 0);
     case K1_KOM_OCHRONA: /* 0.13.0 step 2 (ADR 0057) */
         return ochrona(k, kier);
@@ -330,7 +330,7 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
                zera(k, 3);
     case K1_KOM_POWITANIE:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_POWIT_MAKS) &&
-               w(k->b, 0, k->a != K1_POWIT_NIE) && zera(k, 2);
+               w(k->b, 0, k->a != K1_POWIT_NIE) && w(k->c, 0, k->a == K1_POWIT_PENDRIVE) && zera(k, 3);
     case K1_KOM_PLIK_OTWORZ:
         return kier == K1_KIER_OD_NADZORCY && wpis_uzytkownika(k->obiekt) && zera(k, 0);
     case K1_KOM_POKAZ_APL:

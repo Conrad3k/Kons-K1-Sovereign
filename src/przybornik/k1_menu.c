@@ -100,7 +100,7 @@ static int32_t wys_poz(const struct k1_menu *m, const struct k1_menu_poz *p)
                         : k1_zawin(p->tekst, szer, K1_CZ_MALA, NULL, NULL) * K1_MENU_LINIA + 8;
     default:
         return K1_MENU_WIERSZ +
-               (p->wyszarzona && p->podpowiedz ? k1_zawin(p->podpowiedz, szer, K1_CZ_MALA, NULL, NULL) * K1_MENU_LINIA - 6 : 0);
+               (p->wyszarzona && p->podpowiedz[0] ? k1_zawin(p->podpowiedz, szer, K1_CZ_MALA, NULL, NULL) * K1_MENU_LINIA - 6 : 0);
     }
 }
 
@@ -181,7 +181,7 @@ static void rysuj_poz(struct k1_obraz *o, const struct k1_motyw *mt, const struc
         szer -= 16;
     }
     k1_tekst(o, p->mocna ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, tx, y + 22, p->tekst, kolor, szer);
-    if (p->wyszarzona && p->podpowiedz) {
+    if (p->wyszarzona && p->podpowiedz[0]) {
         r.y = y + 22 + K1_MENU_LINIA + 2;
         r.kolor = k1_kolor(mt->tekst3, 255);
         k1_zawin(p->podpowiedz, m->szer - 2 * TEKST_X, K1_CZ_MALA, linia_rysuj, &r);
@@ -265,9 +265,18 @@ void k1_menu_podmenu_polozenie(const struct k1_menu *m, int i, const struct k1_m
 
 /* ---- the menu of a file ---- */
 
-void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, int typ)
+const char *k1_menu_czemu_nic(int typ, char *buf, size_t n)
 {
-    int a[K1_APL_MAKS];
+    int z = k1_dok_ze_sklepu(typ);
+    if (z != 0)
+        snprintf(buf, n, T("Ten plik otwiera %s. Znajdziesz go w Sklepie."), k1_t(k1_strefa(z)->tytul));
+    else
+        snprintf(buf, n, "%s", K1_MENU_BEZ_APLIKACJI_KROTKO);
+    return buf;
+}
+
+void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, int typ, uint32_t strefy)
+{
     struct k1_menu_poz *p;
     k1_menu_zacznij(m, K1_MENU_SZER);
     if (gdzie == K1_MM_KOSZ) { /* in Kosz an entry only comes back or goes for good */
@@ -282,9 +291,9 @@ void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, in
     }
     p = k1_menu_dodaj(m, T("Otwórz"), K1_MA_OTWORZ, 0);
     p->mocna = 1;
-    if (!folder && k1_dok_aplikacje(typ, a) == 0) {
+    if (!folder && k1_dok_czym_otworzyc(typ, K1_APL_PLIKI, strefy) == 0) {
         p->wyszarzona = 1;
-        p->podpowiedz = K1_MENU_BEZ_APLIKACJI_KROTKO;
+        k1_menu_czemu_nic(typ, p->podpowiedz, sizeof p->podpowiedz);
     }
     if (!folder) /* a session of the browser opens any type (0.11.0 step 3) */
         k1_menu_dodaj(m, T("Otwórz za pomocą"), K1_MA_ZA_POMOCA, 0)->podmenu = 1;
@@ -315,44 +324,63 @@ void k1_menu_wielu(struct k1_menu *m, enum k1_menu_miejsce gdzie, int ile)
     }
 }
 
-void k1_menu_za_pomoca(struct k1_menu *m, int typ, int ustawienie, int zawsze)
+const char *k1_program_nazwa(int program, char *buf, size_t n)
 {
-    int a[K1_APL_MAKS], n = k1_dok_aplikacje(typ, a);
-    struct k1_menu s;
-    k1_menu_aplikacji(m, a, n, k1_dok_czym_otworzyc(typ, ustawienie), zawsze);
-    k1_menu_sesji(&s, K1_MA_W_SESJI);
-    if (m->n > 0 && s.n > 0)
-        k1_menu_kreska(m);
-    for (int i = 0; i < s.n; i++)
-        *k1_menu_dodaj(m, "", 0, 0) = s.p[i];
+    const struct k1_strefa_opis *s = k1_strefa(k1_program_strefy(program));
+    if (s == NULL)
+        snprintf(buf, n, "%s", k1_t(k1_profil_nazwa(k1_apl_profil(program))));
+    else if (s->sesja[0] == '\0')
+        snprintf(buf, n, "%s", k1_t(s->tytul));
+    else
+        snprintf(buf, n, "%s · %s", k1_t(s->tytul), k1_t(s->sesja));
+    return buf;
 }
 
-void k1_menu_sesji(struct k1_menu *m, int akcja)
+/* A row of `akcja` for every zone of `strefy`: those that open `typ` left out (0: none left out), and with `sesje` only
+ * the browser's sessions. */
+static void wiersze_stref(struct k1_menu *m, int akcja, uint32_t strefy, int typ, int sesje)
 {
-    k1_menu_zacznij(m, K1_MENU_SZER_POD);
+    char t[64];
     for (int z = 1; z <= K1_STREFY_MAKS; z++) {
         const struct k1_strefa_opis *s = k1_strefa(z);
-        char t[64];
-        if (!s->okno || s->sesja[0] == '\0')
+        if (!(strefy >> (z - 1) & 1) || (sesje && s->sesja[0] == '\0') || (typ != 0 && k1_dok_otwiera(K1_PROGRAM_STREFY + z, typ)))
             continue;
-        snprintf(t, sizeof t, "%s · %s", k1_t(s->tytul), k1_t(s->sesja));
-        k1_menu_dodaj(m, t, akcja, z);
+        k1_menu_dodaj(m, k1_program_nazwa(K1_PROGRAM_STREFY + z, t, sizeof t), akcja, z);
     }
 }
 
-void k1_menu_podmenu(struct k1_menu *m, int akcja_wiersza, int typ, int ustawienie, int zawsze)
+void k1_menu_za_pomoca(struct k1_menu *m, int typ, int ustawienie, uint32_t strefy, int zawsze)
 {
-    if (akcja_wiersza == K1_MA_WYSLIJ_DO)
-        k1_menu_sesji(m, K1_MA_DO_SESJI);
-    else
-        k1_menu_za_pomoca(m, typ, ustawienie, zawsze);
+    int p[K1_PROGRAMOW_MAKS], n = k1_dok_programy(typ, strefy, p), przed;
+    k1_menu_programow(m, p, n, k1_dok_czym_otworzyc(typ, ustawienie, strefy), zawsze);
+    przed = m->n;
+    if (przed > 0)
+        k1_menu_kreska(m);
+    wiersze_stref(m, K1_MA_W_SESJI, strefy, typ, 1);
+    if (przed > 0 && m->n == przed + 1)
+        m->n = przed; /* every session is a program of this type already: no hairline under them */
 }
 
-void k1_menu_aplikacji(struct k1_menu *m, const int *a, int n, int teraz, int zawsze)
+void k1_menu_sesji(struct k1_menu *m, int akcja, uint32_t strefy)
 {
     k1_menu_zacznij(m, K1_MENU_SZER_POD);
+    wiersze_stref(m, akcja, strefy, 0, 0);
+}
+
+void k1_menu_podmenu(struct k1_menu *m, int akcja_wiersza, int typ, int ustawienie, uint32_t strefy, int zawsze)
+{
+    if (akcja_wiersza == K1_MA_WYSLIJ_DO)
+        k1_menu_sesji(m, K1_MA_DO_SESJI, strefy);
+    else
+        k1_menu_za_pomoca(m, typ, ustawienie, strefy, zawsze);
+}
+
+void k1_menu_programow(struct k1_menu *m, const int *a, int n, int teraz, int zawsze)
+{
+    char t[64];
+    k1_menu_zacznij(m, K1_MENU_SZER_POD);
     for (int i = 0; i < n; i++)
-        k1_menu_dodaj(m, k1_t(k1_profil_nazwa(k1_apl_profil(a[i]))), K1_MA_APLIKACJA, a[i])->zaznaczona = a[i] == teraz;
+        k1_menu_dodaj(m, k1_program_nazwa(a[i], t, sizeof t), K1_MA_APLIKACJA, a[i])->zaznaczona = a[i] == teraz;
     if (n < 2) /* nothing to choose between */
         return;
     k1_menu_kreska(m);
@@ -361,20 +389,24 @@ void k1_menu_aplikacji(struct k1_menu *m, const int *a, int n, int teraz, int za
 
 void k1_menu_bez_aplikacji(struct k1_menu *m, int typ, int pokaz)
 {
+    char t[128];
     k1_menu_zacznij(m, K1_MENU_SZER_POD);
     k1_menu_tekst(m, k1_t(k1_typ_nazwa(typ)))->mocna = 1;
-    k1_menu_tekst(m, K1_MENU_BEZ_APLIKACJI);
+    k1_menu_tekst(m, k1_dok_ze_sklepu(typ) != 0 ? k1_menu_czemu_nic(typ, t, sizeof t) : K1_MENU_BEZ_APLIKACJI);
     if (!pokaz)
         return;
     k1_menu_kreska(m);
     k1_menu_dodaj(m, T("Pokaż w Plikach"), K1_MA_POKAZ, 0);
 }
 
-int k1_menu_zawsze(int typ, int apl, struct k1_komunikat *ust)
+int k1_menu_zawsze(int typ, int program, struct k1_komunikat *ust)
 {
     int n = 0;
-    for (int t = 1; t <= K1_TYPY_MAKS && k1_dok_otwiera(apl, typ); t++)
-        if (t == typ || (k1_typ_rodzina(t) != 0 && k1_typ_rodzina(t) == k1_typ_rodzina(typ)))
-            ust[n++] = k1_komunikat_nowy(K1_KOM_USTAW, 0, K1_UST_OTWIERANIE + t - 1, apl, 0, 0, 0);
+    if (!k1_dok_otwiera(program, typ))
+        return 0;
+    for (int t = 1; t <= K1_TYPY_MAKS; t++)
+        if (k1_dok_otwiera(program, t) &&
+            (t == typ || (k1_typ_rodzina(t) != 0 && k1_typ_rodzina(t) == k1_typ_rodzina(typ))))
+            ust[n++] = k1_komunikat_nowy(K1_KOM_USTAW, 0, K1_UST_OTWIERANIE + t - 1, program, 0, 0, 0);
     return n;
 }

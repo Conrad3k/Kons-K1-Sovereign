@@ -559,14 +559,15 @@ n_o = q.ile(r"K1-NOTATKI: otwarto notatkę \(9 B\)")
 sprawdz("podwójne kliknięcie pliku: domyślna aplikacja (Notatki)",
         po(r"K1-PLIKI: plik otwierany w aplikacji Notatki", lambda: q.dwuklik(*wiersz(1))) and
         czekaj(r"K1-NOTATKI: otwarto notatkę \(9 B\)", od=n_o))
-# Ustawienia → Aplikacje (0.8.2 step 5): every type and what opens it; no choice today (one application at most)
+# Ustawienia → Aplikacje (0.8.2 step 5): every type and what opens it; a choice where there are more (0.28.5)
 u0 = okno("ustawienia", lambda: klik(*pasek(2)))
 sk = czekaj(r"K1-USTAWIENIA: układ: sekcje od (\d+),(\d+) co (\d+)", czas=30)
 ap = u0 and sk and po(r"K1-USTAWIENIA: aplikacje: (.*)",
                       lambda: klik(u0[0] + int(sk.group(1)), u0[1] + int(sk.group(2)) + q.wiersz_sekcji(6) * int(sk.group(3))))
-sprawdz("Ustawienia → Aplikacje: każdy typ i jego aplikacja (tekst — Notatki, obrazy — Podgląd, muzyka — Muzyka, PDF, ZIP, „Plik” — brak)",
-        ap and ap.group(1) == "Plik — brak; Dokument tekstowy — Notatki; Obrazy (PNG, JPEG, GIF, BMP, WebP) — Podgląd; "
-                              "Dokument PDF — brak; Archiwum ZIP — brak; Muzyka (MP3, FLAC, WAV, Ogg Vorbis) — Muzyka",
+sprawdz("Ustawienia → Aplikacje: każdy typ i jego aplikacja (bez LibreOffice: dokumenty ze Sklepu, tekst — Notatki)",
+        ap and ap.group(1) == "Dokument tekstowy — Notatki; Obrazy — Podgląd; Dokument PDF — Przeglądarka · Ogólna (do wyboru 3); "
+                              "Muzyka — Muzyka; Dokumenty — LibreOffice ze Sklepu; Arkusze — LibreOffice ze Sklepu; "
+                              "Prezentacje — LibreOffice ze Sklepu; Filmy — Przeglądarka · Ogólna (do wyboru 3)",
         ap.group(1) if ap else "")
 zrzut("notatki-6-ustawienia", gdy=lambda w, h, px: True)
 okno("pliki", lambda: klik(*pasek(5)))

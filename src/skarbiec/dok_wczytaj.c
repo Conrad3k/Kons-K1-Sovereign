@@ -213,6 +213,7 @@ void dok_wczytaj(int64_t teraz)
     ob_kazdy(WL, zaznacz_kawalek, NULL);
     ob_kazdy(WL, sprzataj_kawalek, &kawalki);
     stare = dok_przeterminowane(teraz);
+    dok_typy_zacznij();
     k1_log(TAG, "pliki: %d wpisów (%u w Koszu)%s", n_wpisow, dok_w_koszu(),
            zle || sieroty || kawalki || stare || st.n_naprawionych ? " — sprzątanie przy otwarciu" : "");
     if (zle || sieroty || kawalki || stare || st.n_naprawionych)

@@ -49,6 +49,7 @@ int wiersz_pod(int32_t x, int32_t y)
  * (0.8.2 step 5: never nothing at all). */
 void otworz(uint32_t id)
 {
+    static char nic[96]; /* the footer keeps it */
     const struct k1_dok_wpis *w = wpis_tu(id);
     int a;
     if (w == NULL || tu.kosz)
@@ -62,13 +63,14 @@ void otworz(uint32_t id)
         przejdz((struct miejsce){ id, 0, 0 });
         return;
     }
-    a = k1_dok_czym_otworzyc(w->typ, apl.k.ustawienia[K1_UST_OTWIERANIE + w->typ - 1]);
+    a = k1_dok_czym_otworzyc(w->typ, apl.k.ustawienia[K1_UST_OTWIERANIE + w->typ - 1],
+                             (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY]);
     zaznacz_jeden(id);
     if (a != 0) {
         otworz_w(a);
         return;
     }
-    blad = T("Żadna aplikacja K1 nie otwiera tego typu pliku.");
+    blad = k1_menu_czemu_nic(w->typ, nic, sizeof nic);
     k1_log(TAG, "plik bez aplikacji (typ %d): komunikat w stopce", w->typ);
 }
 

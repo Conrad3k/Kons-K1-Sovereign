@@ -23,6 +23,20 @@ static void znowu(const struct k1_ps_ramka *r, int od_strefy)
         abort();
 }
 
+/* The rules of a frame with a name: only a program that opens a file gives none (0.28.5: OKNO); a request of a window
+ * and its place have no size. */
+static int nazwa_wedlug_regul(const struct k1_ps_ramka *r, int od_strefy)
+{
+    int okno = od_strefy && r->typ == K1_PS_OKNO, miejsce = !od_strefy && r->typ == K1_PS_MIEJSCE;
+    if (strlen(r->nazwa) != r->nl || r->dodatek > K1_PS_NR_MAKS)
+        return 0;
+    if (okno && r->dodatek != K1_OKNO_OTWORZ && r->dodatek != K1_OKNO_ZAPISZ)
+        return 0;
+    if ((r->nl == 0) != (okno && r->dodatek == K1_OKNO_OTWORZ))
+        return 0;
+    return !(okno || miejsce) || (r->rozmiar == 0 && (okno || r->dodatek == 0));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     size_t od = 1, u;
@@ -46,7 +60,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                 break;
             int u = k1_ps_uklad(r.typ, c.od_strefy);
             if (r.nr < 1 || r.nr > K1_PS_NR_MAKS || u == 0 ||
-                (u == K1_PS_U_NAZWA && (r.nl < 1 || strlen(r.nazwa) != r.nl || r.dodatek > K1_PS_NR_MAKS)) ||
+                (u == K1_PS_U_NAZWA && !nazwa_wedlug_regul(&r, c.od_strefy)) ||
                 (u == K1_PS_U_BAJTY && (r.dl < 1 || r.dl > K1_PS_DANE_MAKS)) || r.wynik > K1_PS_W_MAKS)
                 abort();
             znowu(&r, c.od_strefy);

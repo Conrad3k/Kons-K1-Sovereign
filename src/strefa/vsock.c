@@ -9,7 +9,9 @@
  *     since 0.11.0 step 1 "pelny 1" / "pelny 0" (a window of the guest asks for full screen / leaves it — okno.c, at most
  *     4 changes a second) and from the VMM "pelny 0" (K1 ended the full screen); since 0.20.10 from the VMM "widoczne 0" /
  *     "widoczne 1" (the window was minimized / shown again: the guest's compositor holds its frames — okno.c); since
- *     0.28.0 from the VMM "motyw jasny" / "motyw ciemny" (K1's theme changed — okno.c)
+ *     0.28.0 from the VMM "motyw jasny" / "motyw ciemny" (K1's theme changed — okno.c); 0.28.5 "pyta" (a program of
+ *     documents: it asks about what is not saved) and from the VMM "popros" (its windows are asked to close — main.c),
+ *     "nie odpowiada" (asked so, it hangs)
  *     — numbers only, checked by linia.c — only these exact lines, anything else is counted and ignored;
  *   POL_PORT (2): the browser's connections through the relay in the zone, up to K1_STREFA_POLACZENIA_MAKS, each with
  *     its own credit; their bytes go to and from polaczenia.c (0.10.0 step 2, ADR 0043 T9);

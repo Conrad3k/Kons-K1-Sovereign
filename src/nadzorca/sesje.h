@@ -24,12 +24,15 @@
 #define SESJE_MAKS_BAJTOW (8 + 64 * SESJE_WPIS)
 #define SESJA_GRAFIKA 1u /* fast graphics and films with the card (D9 „A”: one switch) */
 #define SESJA_MIKROFON 2u /* 0.13.5 step 2 (ADR 0065, D1: A): the session may hear the microphone — off by default */
-#define SESJA_ZNANE (SESJA_GRAFIKA | SESJA_MIKROFON)
+#define SESJA_POBRANE_PYTAJ 4u /* 0.28.5 (ADR 0104): "Pobrane od razu w Plikach" is off (on is the default: no bit, so
+                                * that an older K1 still knows the field) */
+#define SESJA_ZNANE (SESJA_GRAFIKA | SESJA_MIKROFON | SESJA_POBRANE_PYTAJ)
 
 struct sesja {
     int trwalosc;                     /* K1_STALA / K1_JEDNORAZOWA */
     int grafika;                      /* 1: fast graphics and films with the card (where the card can) */
     int mikrofon;                     /* 0.13.5 step 2: 1 its pages may hear the microphone (the browser asks too) */
+    int pytaj;                        /* 0.28.5: 1 K1 asks about every downloaded file */
     char nazwa[K1_STREFA_NAZWA_MAKS]; /* zero padded; "" for a zone without a session (the test zone, the Sklep's) */
 };
 

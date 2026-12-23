@@ -199,15 +199,23 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
   idzie ze skarbca: VMM dostaje kanał do niego i linię obrazu, za którą ręczy K1 (`sklep_linia`; `sklep.md`).
 - **Zgody** (`K1_ZGODY`): gniazda tylko z `INTERNET` albo `HOSTY`, UDP tylko z `ROZMOWY`, dźwięk z `GLOSNIKI`, mikrofon z `MIKROFON`;
   bez zgody — odmowa `K1_STREFA_ODM_ZGODA`.
-- **Sesje przeglądarki** (`strefy_ust.c`, `sesje.c`): która pamięta, jak się nazywa, czy ma szybką grafikę i mikrofon — obiekt 4
+- **Sesje przeglądarki** (`strefy_ust.c`, `sesje.c`): która pamięta, jak się nazywa, czy ma szybką grafikę i mikrofon, czy jej pobrane
+  idą od razu do Plików — obiekt 4
   właściciela `K1_WL_SYSTEM`. Od Ustawień `STREFA_TRWALOSC`, `STREFA_NAZWA`, `STREFA_WYCZYSC`, `STREFA_GRAFIKA`; do gui, ekranu
   i Ustawień `STREFY_STAN`, `STREFA_NAZWA`, `STREFY_GRAFIKA`. Strefa, która pamięta, dostaje kanał do skarbca i pusty dysk-wzór.
 - **Szybka grafika:** gdy przełącznik jest włączony, a karta się nadaje, z VMM-em startuje pośrednik tej strefy, a klatka VMM dostaje
   tyle więcej pamięci, ile wynosi limit pamięci karty (`posrednik_limit_mib`).
 - **Sieć strefy** (`strefy_siec.c`, ADR 0043, 0071): `STREFA_POLACZ` → reguła `k1_siec_dla_strefy`, limit, gniazdo → `STREFA_GNIAZDO`
   albo `STREFA_ODMOWA`. W logu tylko liczniki.
-- **Pliki** (ADR 0027, 0052): ze strefy (`strefy_pliki.c`) — `STREFA_PLIK`, okienko gui `POBRANIE` → `POBRANIE_DECYZJA`, zapis
-  kawałkami w Pobranych; do strefy (`strefy_do.c`) — `SKARB_DO_STREFY`, zamknięta sesja się otwiera, plik idzie do VMM kawałkami.
+- **Pliki do strefy** (`strefy_do.c`, ADR 0052) — `SKARB_DO_STREFY`, zamknięta sesja się otwiera, plik idzie do VMM kawałkami. Nadzorca
+  pamięta, który numer strefy to który plik i jaką miał treść (`struct powiazanie`), póki sesja działa.
+- **Pliki ze strefy** (`strefy_pliki.c`, ADR 0104) — `STREFA_PLIK`. Zmieniona wersja pliku, który K1 dał tej strefie, idzie od razu do
+  oryginału; gdy oryginał ma już inną treść albo go nie ma — obok, a gdy nie ma i folderu — do Pobranych. O innym pliku decyduje
+  pulpit (`POBRANIE` → `POBRANIE_DECYZJA`). Zapis kawałkami, jeden plik naraz w całym K1; plik zostawiony w strefie czeka do jej
+  końca i panel „Pliki w tym oknie” może go jeszcze zapisać. Przy zamykaniu sesji najpierw kończą się zapisy.
+- **Okno plików dla programu strefy** (`strefy_okno.c`, ADR 0105) — `STREFA_OKNO` do pulpitu (`OKNO_PLIKOW`), z powrotem odmowa albo
+  wybór użytkownika od skarbca: plik (`SKARB_DO_STREFY`) albo miejsce (`SKARB_ZAPIS_STREFY`, `STREFA_OKNO_ODP`). Miejsce to
+  powiązanie jak przy pliku danym strefie, tylko jeszcze bez pliku: zakłada go pierwszy zapis.
 - **Zamykanie w tle** (`strefy_zamyk.c`): `STREFA_ZAMYKA` od VMM; prośba o taką strefę otwiera ją, gdy stara maszyna skończy.
 
 ## Instalator i aktualizacje
@@ -265,6 +273,12 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - Strefa dostaje język i motyw przy starcie (`strefy.c`); zmiana języka każe Sklepowi sprawdzić katalog tego języka (`sklep.md`).
 - `powitanie.c`: `POWITANIE` do gui jako pierwszy komunikat — nośnik startu (`K1_POWIT_*`) i czy dane na nim zostają. W obrazie
   testowym zawsze „dysk”, chyba że jest dysk-znak `k1-test-powitanie`. `URUCHOM` Instalatora z b = 1 — okno w miejscu karty.
+- **Pierwszy start pendrive'a na komputerze z K1** (ADR 0106): gdy partycja danych pendrive'a jest jeszcze pusta, a na dysku jest
+  jedna K1-DANE, skarbiec dostaje tę z pendrive'a, a `POWITANIE` ma c = 1. `POWITANIE_DYSK` od pulpitu zamyka sesję i otwiera ją
+  z partycją na dysku.
+- **Czy K1 wystartował z pendrive'a** (`start_z_pendrive`): dysk z wpisu startowego firmware'u (`BootCurrent`); gdy wpis nie mówi,
+  której partycji dotyczy — nośniki z tą samą wersją K1, a przy tej samej wersji na dysku i na pendrivie rozstrzyga, czy wpis jest
+  wpisem USB. `ratunek_sprawdz` czeka na nośnik, który dopiero się zgłasza.
 
 ## Bateria
 - Co 15 s (i po zdarzeniu jądra) `bateria.c` czyta `class/power_supply` i przy zmianie wysyła `BATERIA` do gui; `BATERIA_POMIAR` —

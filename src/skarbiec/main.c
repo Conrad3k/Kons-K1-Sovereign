@@ -343,7 +343,7 @@ static int jedna_prosba(struct klient *k)
     }
     if (o.obciete || !o.ma_nadawce || (int)o.uid != k->uid ||
         k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_DO_SKARBCA, &m) != 0 ||
-        (o.fd >= 0) != k1_komunikat_z_deskryptorem(m.typ, K1_KIER_DO_SKARBCA)) {
+        (o.fd >= 0) != k1_komunikat_ma_deskryptor(&m, K1_KIER_DO_SKARBCA)) {
         if (o.fd >= 0)
             close(o.fd);
         k1_log(TAG, "odrzucono komunikat od klienta (właściciel %d, nadawca uid %d)", k->wlasciciel,
@@ -398,7 +398,7 @@ int main(void)
             pfd[1 + i].events = kl[i].zal.n > 0 ? POLLOUT : POLLIN; /* replies wait: only when it takes them */
         }
         t = kosz_kontrola - k1_teraz();
-        cisza = przerwa_czeka(); /* compaction and the transition wait for a quiet moment (przerwy.c) */
+        cisza = przerwa_czeka(); /* compaction and the types of older files wait for a quiet moment (przerwy.c) */
         if (cisza >= 0 && t > cisza)
             t = cisza;
         n = poll(pfd, 1 + MAKS_KLIENTOW, t <= 0 ? 0 : (int)(t * 1000) + 1);
@@ -408,7 +408,7 @@ int main(void)
             k1_koniec(TAG, "poll: %s", strerror(errno));
         }
         if (cisza >= 0 && (n == 0 || cisza == 0) && przerwa_praca())
-            oglos_zmiane(); /* format 2 now: Pliki ask for the list again, the room comes with it */
+            oglos_zmiane(); /* files have more exact types now: Pliki and the desktop ask for the list again */
         if (pfd[0].revents)
             obsluz_sterowanie();
         for (i = 0; i < MAKS_KLIENTOW; i++)

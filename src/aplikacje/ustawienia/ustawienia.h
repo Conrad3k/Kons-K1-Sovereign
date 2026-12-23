@@ -245,9 +245,18 @@ int miejsce_klik(int32_t x, int32_t y);            /* 1 = handled */
 void aplikacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
 int aplikacje_najechanie(int32_t x, int32_t y); /* 1 = redraw */
 int aplikacje_klik(int32_t x, int32_t y);       /* 1 = handled */
+int aplikacje_otwarta(void);                    /* 0.28.5: a list of programs is open (as ekran_otwarta) */
+int aplikacje_przewin(int32_t x, int32_t y, int ile); /* 1 = handled */
+int aplikacje_zamknij(void);                    /* 1 = a list closed */
 void aplikacje_loguj(void);                     /* the tests click by this line */
 /* aplikacje_sklep.c (0.14.0 step 2b): Aplikacje → "Ze Sklepu" — the installed applications from the Sklep */
 void sklep_ust_odbierz(const struct k1_komunikat *k); /* SKLEP_STAN, SKLEP_WERSJA, STREFY_STAN, STREFY_GRAFIKA, POSR_KARTA */
+#define POBRANE_NAPIS T("Pobrane od razu w Plikach") /* 0.28.5 (ADR 0104): the switch of a session and of an application */
+/* A switch at `g` with its label on the left, and its element for the tests ("Szybka grafika 7": the zone's number, never
+ * the session's name); 1: (x, y) is on it or on its label. */
+void przelacznik_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_przycisk *g, const char *napis,
+                       const char *nazwa, int nr, int wlaczony, int dostepny);
+int przelacznik_pod(const struct k1_przycisk *g, const char *napis, int32_t x, int32_t y);
 int sklep_ust_zakladki(void); /* 1: one is installed — the tabs "Ze Sklepu | Otwieranie plików" */
 int sklep_ust_pliki(void);    /* 1: the default applications of file types are shown (no tabs, or that tab) */
 void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m);

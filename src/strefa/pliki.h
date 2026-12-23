@@ -39,6 +39,14 @@ void pliki_do_rozlacz(void);                  /* the agent went (or broke a rule
 void pliki_do_obsluz(void);                   /* main thread: what waits for nadzorca */
 void pliki_do_podsumowanie(void);
 
+/* pliki_okno.c — K1's window of files for "Otwórz" and "Zapisz jako" of a program (0.28.5, ADR 0105); under mz.zamek */
+void okno_ramka(const struct k1_ps_ramka *r);             /* OKNO from the agent */
+void okno_odp(const struct k1_komunikat *k, int fd);      /* STREFA_OKNO_ODP from nadzorca (the name's memfd) */
+void okno_plik(void);                                     /* a file picked to open is on its way (pliki_do.c) */
+void okno_do_goscia(void);                                /* vsock: room in the stream — MIEJSCE, OKNO_KONIEC */
+void okno_rozlacz(void);                                  /* the agent went */
+void okno_obsluz(void);                                   /* main thread: what waits for nadzorca */
+
 /* schowek.c (0.11.0 step 5, ADR 0052 T8): the clipboard and the zone, on the files port; under mz.zamek */
 void schowek_od_ekranu(const struct k1_komunikat *m, int fd); /* SCHOWEK: K1's text for the Ctrl+V coming */
 int schowek_klawisz(int kod, int wartosc);  /* 1: the key waits until the guest has the text */

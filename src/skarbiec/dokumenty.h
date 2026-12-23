@@ -30,17 +30,21 @@ struct dok_cel {
 /* A write in progress (0.8.1 step 4, dok_zapis.c): the content in pieces, the entry after the last one. Started with
  * dok_zapis_nowy (a new file in `folder`) or dok_zapis_tresci (new content of file `id`); then dok_zapis_kawalek for
  * every piece (K1_DOK_KAWALEK each, the last one may be shorter) and dok_zapis_koniec (*id = the file), or
- * dok_zapis_porzuc. A failed piece or end abandons it (its pieces deleted). One write in progress per file. */
+ * dok_zapis_porzuc. A failed piece or end abandons it (its pieces deleted). One write in progress per file.
+ * dok_zapis_z_kopia (0.28.5, ADR 0104; after dok_zapis_tresci): the content as it was is kept in Kosz as a file of its
+ * own — copied piece after piece as the new one comes, so that a large file does not stop skarbiec for seconds. */
 struct dok_zapis {
     int jest, nowy, pelny;          /* in progress; a new file; the last piece was whole */
     uint32_t id, gen, folder, kawalkow;
     uint64_t rozmiar;
     uint8_t typ_calosc, typ_dalej;  /* the type from the first piece: if it is all, or if more follows */
     uint8_t tworca, pochodzenie;
+    uint32_t kopia, skopiowane;     /* the number of the copy for Kosz (0: none), its pieces so far */
     char nazwa[K1_DOK_NAZWA];
 };
 int dok_zapis_nowy(struct dok_zapis *z, uint32_t folder, const char *nazwa, size_t nl, int tworca, int pochodzenie);
 int dok_zapis_tresci(struct dok_zapis *z, uint32_t id);
+int dok_zapis_z_kopia(struct dok_zapis *z);
 int dok_zapis_kawalek(struct dok_zapis *z, const void *buf, uint32_t n);
 int dok_zapis_koniec(struct dok_zapis *z, int64_t teraz, uint32_t *id);
 void dok_zapis_porzuc(struct dok_zapis *z);
@@ -87,6 +91,8 @@ int dok_zegar_przesuniety(int64_t zegar, int64_t skok);
 /* Looking: the entry (NULL: none); visible = not in Kosz and not inside a folder in Kosz. */
 const struct k1_dok_wpis *dok_wpis(uint32_t id);
 int dok_widoczny(uint32_t id);
+int dok_folder_dobry(uint32_t folder); /* a standard folder or a visible one: a new file may go there */
+const struct k1_dok_wpis *dok_o_nazwie(uint32_t folder, const char *nazwa); /* the entry of that name there (NULL: none) */
 uint32_t dok_w_koszu(void);
 /* Ustawienia → Miejsce (0.8.5 step 3): the bytes and files of every part (K1_FOLDERY, Kosz; the reserve: its bytes);
  * live files only — no folders, no old versions. Index 0 unused. */

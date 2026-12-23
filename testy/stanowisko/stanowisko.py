@@ -38,7 +38,9 @@ def korzen_strefy():  # 0.20.17 (K1_PIASKOWNICA): in the child — ROOT as / by 
 os.makedirs(ROOT, exist_ok=True)
 sh("mount", "--bind", "-o", "ro", obraz, ROOT)
 for d in ("tmp", "run", "home", "dev"):
-    sh("mount", "-t", "tmpfs", "-o", "mode=1777" if d == "tmp" else "mode=0755", "tmpfs", f"{ROOT}/{d}")
+    # /home as the session's disk (gosc/dysk.c): nothing runs from it, except in a zone of a maker's package (Discord)
+    opcje = "mode=1777" if d == "tmp" else "mode=0755,noexec" if d == "home" and not os.environ.get("K1_DISCORD") else "mode=0755"
+    sh("mount", "-t", "tmpfs", "-o", opcje, "tmpfs", f"{ROOT}/{d}")
 for n in ("null", "zero", "urandom", "random"):
     open(f"{ROOT}/dev/{n}", "w").close()
     sh("mount", "--bind", f"/dev/{n}", f"{ROOT}/dev/{n}")
@@ -101,6 +103,13 @@ env_p = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_RUNTIME_DIR": "/run/k1", "
 if os.environ.get("K1_MOZ_LOG"):  # 0.28.0: Firefox's own log, e.g. K1_MOZ_LOG=LookAndFeel:5
     env_p["MOZ_LOG"] = os.environ["K1_MOZ_LOG"]
 log_f = open(f"{praca}/firefox.log", "w")
+if os.path.basename(scenariusz) == "okno_plikow.py" or os.environ.get("K1_OKNO_PLIKOW"):  # 0.28.5: the socket gosc makes (gosc/sesja.c); the scenario listens
+    import socket
+    sl = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    sl.bind(f"{ROOT}/run/k1/okno-plikow")
+    sl.listen(4)
+    sh("chown", "1000:1000", f"{ROOT}/run/k1/okno-plikow")
+    env_p["GTK_MODULES"] = "/usr/lib/k1/libk1-pliki.so"
 ELECTRON = os.environ.get("K1_ELECTRON")  # 0.14.0 step 3 (T8): Electron (Discord's engine) instead of Firefox
 if ELECTRON:
     # Electron from its release on GitHub and a tiny application (testy/stanowisko/electron/) — what Discord draws with;
@@ -170,6 +179,7 @@ elif os.environ.get("K1_DISCORD"):
                 break
             time.sleep(0.1)
         env_d.update({"PULSE_SERVER": "unix:/run/k1/pulse/native", "PULSE_AUTOSPAWN": "no"})
+    env_d.update({k: v for k, v in env_p.items() if k == "GTK_MODULES"})  # 0.28.5: K1_OKNO_PLIKOW=1, as in the zone
     # --no-sandbox only on the stand: in a chroot the kernel gives no user namespace (in the zone gosc moves the root as
     # switch_root does, which is not a chroot to the kernel — Chromium's sandbox works there)
     # 0.20.17: K1_PIASKOWNICA=1 — the root moved with pivot_root (as gosc does) and Chromium's sandbox on, as in the zone
@@ -182,6 +192,29 @@ elif os.environ.get("K1_DISCORD"):
         ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/Discord/discord",
                                "--ozone-platform=wayland"] + jezyk_d + ["--disable-gpu", "--no-sandbox"], stdout=log_f,
                               stderr=log_f, env=env_d)
+elif os.environ.get("K1_LIBREOFFICE"):  # 0.28.5: LibreOffice as gosc/aplikacja.c starts it (DOKUMENTY)
+    env_l = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_CONFIG_HOME": "/home/k1/.config", "XDG_RUNTIME_DIR": "/run/k1",
+             "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "LANGUAGE": JEZYK,
+             "LANG": "en_GB.UTF-8" if JEZYK == "en" else "pl_PL.UTF-8",
+             "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client", "SAL_USE_VCLPLUGIN": "gtk3",
+             "GTK_THEME": "K1:dark" if os.environ.get("K1_MOTYW") == "ciemny" else "K1",
+             "K1_MOTYW": os.environ.get("K1_MOTYW") or "jasny"}
+    env_l.update({k: v for k, v in env_p.items() if k == "GTK_MODULES"})
+    env_l.update(v.split("=", 1) for v in os.environ.get("K1_LO_ENV", "").split())
+    os.makedirs(f"{ROOT}/home/k1/.config", exist_ok=True)
+    sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.config")
+
+    def libreoffice(*pliki, log=None):  # started again with a file, as gosc/aplikacja_pliki.c
+        return subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT,
+                                 "/usr/lib/libreoffice/program/soffice.bin"] + os.environ.get("K1_LO_ARGS", "").split() +
+                                list(pliki), stdout=log or log_f, stderr=log or log_f, env=env_l)
+    ff = libreoffice()
+    # its first start makes the profile and ends with 81 ("start me again"): gosc does (gosc/sesja_petla.c), so does this
+    for _ in range(300):
+        if ff.poll() in (79, 81):
+            ff = libreoffice()
+            break
+        time.sleep(0.1)
 else:
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/usr/bin/firefox-esr", "--no-remote",
                            "--profile", "/home/k1/profil", "file:///tmp/d.html"], stdout=log_f, stderr=log_f, env=env_p)
@@ -269,10 +302,12 @@ def pisz(tekst):
 
 def zrzut(nazwa):
     open(f"{praca}/zrzut.prosba", "w").close()
-    idz(*SRODEK)  # something to draw
-    time.sleep(0.5)
-    if os.path.exists(f"{praca}/zrzut.ppm"):
-        os.replace(f"{praca}/zrzut.ppm", f"{praca}/{nazwa}.ppm")
+    for i in range(6):  # something to draw (a still window: until the pointer's move is drawn)
+        idz(SRODEK[0] + i % 2, SRODEK[1])
+        time.sleep(0.5)
+        if os.path.exists(f"{praca}/zrzut.ppm"):
+            os.replace(f"{praca}/zrzut.ppm", f"{praca}/{nazwa}.ppm")
+            break
 
 
 def przewinieto():  # how far the page shown now is scrolled (its title); None before the first title

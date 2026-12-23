@@ -117,8 +117,9 @@ static int ustawia(const struct klient *k, int32_t klucz)
 {
     int otwieranie = klucz >= K1_UST_OTWIERANIE && klucz < K1_UST_OPIS;
     if (k->rola == K1_ROLA_APLIKACJA && k->apl == K1_APL_USTAWIENIA)
-        return 1;
-    if (klucz == K1_UST_JASNOSC || klucz == K1_UST_JEZYK || klucz == K1_UST_MOTYW) /* 0.28.0: the welcome screen */
+        return klucz != K1_UST_PROGRAMY;
+    if (klucz == K1_UST_JASNOSC || klucz == K1_UST_JEZYK || klucz == K1_UST_MOTYW || /* 0.28.0: the welcome screen */
+        klucz == K1_UST_PROGRAMY) /* 0.28.5: the shell knows what is installed */
         return k->rola == K1_ROLA_POWLOKA;
     return otwieranie && (k->rola == K1_ROLA_POWLOKA || (k->rola == K1_ROLA_APLIKACJA && k->apl == K1_APL_PLIKI));
 }
@@ -230,6 +231,8 @@ static void usun_pow(int i)
     rozmiar_usun(i);      /* audit 0.16.0 (B4): an outline of a window gone would draw its colour from nothing */
     przeciaganie_usun(i);
     schowek_usun(i);
+    if (okno_strefy(p))
+        strefa_pliki_koniec(s.kl[p->kl].apl);
     p->uzyta = 0;
     if (s.pod == i)
         s.pod = -1;
@@ -304,6 +307,8 @@ void ustawienie(int k, int32_t v)
     if (k == K1_UST_JEZYK)
         uszkodz(0, 0, s.W, s.H); /* the frames of the zones' windows, the pills */
     rozeslij_ustawienie(k);
+    if (k == K1_UST_PROGRAMY) /* 0.28.5: not the user's choice — nothing to save */
+        return;
     ustawienia_zapisz(); /* A new version in skarbiec */
     if (k == K1_UST_ODSWIEZANIE)
         odswiezanie_przestaw();
@@ -359,7 +364,8 @@ static int od_powloki(int kl, const struct k1_komunikat *m)
 {
     int i;
     if (m->typ != K1_KOM_AKTYWUJ_OKNO && m->typ != K1_KOM_MINIMALIZUJ_OKNO && m->typ != K1_KOM_ZAMKNIJ_OKNO &&
-        m->typ != K1_KOM_GLOSNOSC_POKAZ && m->typ != K1_KOM_STREFA_DZWIEK && m->typ != K1_KOM_KLAWISZE_PULPITU)
+        m->typ != K1_KOM_GLOSNOSC_POKAZ && m->typ != K1_KOM_STREFA_DZWIEK && m->typ != K1_KOM_KLAWISZE_PULPITU &&
+        m->typ != K1_KOM_STREFA_PLIKI_STAN && m->typ != K1_KOM_STREFA_GEST && m->typ != K1_KOM_STREFA_UPUSC)
         return 0;
     if (s.kl[kl].rola != K1_ROLA_POWLOKA) {
         odrzuc(kl, m->typ == K1_KOM_GLOSNOSC_POKAZ || m->typ == K1_KOM_STREFA_DZWIEK ? "dźwięk na ekranie tylko od powłoki"
@@ -371,6 +377,10 @@ static int od_powloki(int kl, const struct k1_komunikat *m)
             glosnosc_pokaz(m);
         else
             strefa_dzwiek(m); /* 0.12.0 step 3 (D6: A) */
+        return 1;
+    }
+    if (m->typ == K1_KOM_STREFA_PLIKI_STAN || m->typ == K1_KOM_STREFA_GEST || m->typ == K1_KOM_STREFA_UPUSC) {
+        strefa_pliki_komunikat(kl, m); /* 0.28.5 (ADR 0104): "Pliki" on a zone's bar */
         return 1;
     }
     if (m->typ == K1_KOM_KLAWISZE_PULPITU) { /* 0.28.0: the welcome screen with the keyboard (wskaznik.c) */

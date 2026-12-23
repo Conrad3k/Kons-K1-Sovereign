@@ -279,8 +279,14 @@ class Maszyna:
             k = self.kursor_teraz() or tuple(self.kursor)
             self.przesun(x - k[0], y - k[1])
             self.kursor[:] = [x, y]
-            if self.czekaj_na(lambda: self.kursor_teraz() == (x, y), czas=5):
+            if self.czekaj_na(lambda: self.kursor_teraz() == (x, y), czas=1):
                 return True
+            # QEMU's PS/2 queue holds four moves: a slow machine (no KVM) gets the rest of a long way only with the next
+            # event, so one of no length — else the next correction starts from a place the pointer is still leaving
+            for _ in range(8):
+                self.monitor("mouse_move 0 0")
+                if self.czekaj_na(lambda: self.kursor_teraz() == (x, y), czas=0.6):
+                    return True
         return False
 
     def przycisk(self, wcisniety):

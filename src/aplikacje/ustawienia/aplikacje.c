@@ -1,163 +1,223 @@
-/* K1 Ustawienia — Aplikacje (0.8.0, ADR 0030; 0.8.2 step 5): every file type with the application a double click opens
- * it with — the types of one family in one row ("Obrazy (PNG, JPEG, GIF, BMP, WebP)"). A type two or more applications
- * open has a choice (k1_dok_aplikacje, the table K1_OTWIERANIE); one with a single application names it; one with none
- * says K1 has none yet. Pliki is not an application to open with (it shows every file). The choice is a setting of
- * ekran (K1_UST_OTWIERANIE + type), like the theme: saved in skarbiec, sent to every client. 0.14.0 step 2b: with an
- * application from the Sklep installed, this is the tab "Otwieranie plików" beside "Ze Sklepu" (aplikacje_sklep.c).
- * Part of Ustawienia (ustawienia.h). */
+/* K1 Ustawienia — Aplikacje (0.8.0, ADR 0030): every type of file with the program a double click opens it with — the
+ * types of one family in one row ("Obrazy": PNG, JPEG, GIF, BMP, WebP). Since 0.28.5 (ADR 0104) a program is an
+ * application of K1 or one in a zone (a session of the browser, an application from the Sklep): a row with two or more
+ * has a dropdown list (k1_lista, as in Ekran), a row with one names it, a row whose program waits in the Sklep says so.
+ * Types nothing opens (an archive, "Plik") have no row. The choice is a setting of ekran (K1_UST_OTWIERANIE + type), like
+ * the theme: saved in skarbiec, sent to every client. With an application from the Sklep installed, this is the tab
+ * "Otwieranie plików" beside "Ze Sklepu" (aplikacje_sklep.c). Part of Ustawienia (ustawienia.h). */
 #include <stdio.h>
 #include <string.h>
 
 #include "k1_jezyk.h"
+#include "k1_lista.h"
 #include "k1_log.h"
 #include "k1_menu.h"
 #include "k1_uslugi.h"
 #include "ustawienia.h"
 
-/* 0.10.7 step 2: a row is the type on the left and its application on the right, a hairline under it */
-#define WIERSZ_H 44 /* a row */
-#define WYBOR_H 92  /* a row with a choice: its name, under it the buttons */
-#define WYBOR_Y 44  /* the buttons' top in such a row */
+#define WIERSZ_H 41
+#define POLE_W 232 /* the list; the name and its types keep the rest */
+#define WIERSZY_MAKS 12
 
-static int najechany_typ = -1, najechany_seg = -1;
+static struct wiersz {
+    int typ;                          /* its first type a program opens; the others of the family follow it */
+    int programy[K1_PROGRAMOW_MAKS], n; /* what can open it now */
+    char nazwa[40];                   /* "Obrazy", "Dokument tekstowy" — also the list's name for the tests */
+    struct k1_lista lista;            /* n >= 2 */
+} w[WIERSZY_MAKS];
+static int n_w;
 
-/* The rows: every type in table order, the types of one family share a row (its first type). How many. */
-static int wiersze(int *typy)
+static uint32_t strefy(void)
 {
-    int n = 0, i;
-    for (int t = 1; t <= K1_TYPY_MAKS; t++) {
-        for (i = 0; i < n && (k1_typ_rodzina(t) == 0 || k1_typ_rodzina(typy[i]) != k1_typ_rodzina(t)); i++)
-            ;
-        if (i == n)
-            typy[n++] = t;
-    }
-    return n;
+    return (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY];
 }
 
-/* The name of a row: the type, or the family with its types ("Obrazy (PNG, JPEG, GIF, BMP, WebP)"). */
-static const char *nazwa_wiersza(int typ, char *buf, size_t n)
+static int program_teraz(int typ)
 {
-    const char *r = k1_rodzina_nazwa(k1_typ_rodzina(typ));
-    size_t dl;
-    if (r == NULL)
-        return k1_t(k1_typ_nazwa(typ));
-    r = k1_t(r);
-    snprintf(buf, n, "%c%s (", r[0] >= 'a' && r[0] <= 'z' ? r[0] - 32 : r[0], r + 1);
-    for (int t = 1; t <= K1_TYPY_MAKS; t++)
-        if (k1_typ_rodzina(t) == k1_typ_rodzina(typ)) {
-            /* after the family's word: "Obraz PNG" → "PNG", "Muzyka Ogg Vorbis" → "Ogg Vorbis" */
-            const char *nt = k1_typ_nazwa(t), *sp = strchr(nt, ' ');
-            dl = strlen(buf);
-            snprintf(buf + dl, n - dl, "%s%s", buf[dl - 1] == '(' ? "" : ", ", sp != NULL ? sp + 1 : nt);
+    return k1_dok_czym_otworzyc(typ, apl.k.ustawienia[K1_UST_OTWIERANIE + typ - 1], strefy());
+}
+
+/* 1: `t` belongs to the row of type `typ` and some program (also one still in the Sklep) opens it. */
+static int w_wierszu(int t, int typ)
+{
+    int r = k1_typ_rodzina(typ);
+    return (t == typ || (r != 0 && k1_typ_rodzina(t) == r)) && k1_dok_domyslna(t) != K1_APL_PLIKI;
+}
+
+static void nazwij(struct wiersz *x)
+{
+    const char *r = k1_rodzina_nazwa(k1_typ_rodzina(x->typ));
+    snprintf(x->nazwa, sizeof x->nazwa, "%s", k1_t(r != NULL ? r : k1_typ_nazwa(x->typ)));
+    if (r != NULL && x->nazwa[0] >= 'a' && x->nazwa[0] <= 'z')
+        x->nazwa[0] = (char)(x->nazwa[0] - 32);
+}
+
+/* The rows again (what is installed or the language may have changed): every type in table order, a family once. */
+static void wiersze(void)
+{
+    int32_t y = sklep_ust_zakladki() ? SIEC_Y - 10 : seg_y();
+    n_w = 0;
+    for (int t = 1; t <= K1_TYPY_MAKS && n_w < WIERSZY_MAKS; t++) {
+        struct wiersz *x = &w[n_w];
+        char nazwa[64];
+        int i = 0;
+        while (i < n_w && !w_wierszu(t, w[i].typ))
+            i++;
+        if (i < n_w || k1_dok_domyslna(t) == K1_APL_PLIKI)
+            continue;
+        x->typ = t;
+        x->n = k1_dok_programy(t, strefy(), x->programy);
+        nazwij(x);
+        if (x->lista.nazwa == NULL)
+            k1_lista_zacznij(&x->lista, x->nazwa, 0, 0, POLE_W);
+        x->lista.x = apl.szer - 24 - POLE_W;
+        x->lista.y = y + n_w * WIERSZ_H + 2;
+        k1_lista_wiersze(&x->lista);
+        for (i = 0; i < x->n; i++)
+            k1_lista_dodaj(&x->lista, k1_program_nazwa(x->programy[i], nazwa, sizeof nazwa), x->programy[i]);
+        k1_lista_wybierz(&x->lista, program_teraz(t));
+        n_w++;
+    }
+}
+
+/* "PNG, JPEG, GIF, BMP, WebP": the types of a family's row, each without the family's word. */
+static void typy_wiersza(const struct wiersz *x, char *buf, size_t n)
+{
+    buf[0] = '\0';
+    for (int t = 1; k1_typ_rodzina(x->typ) != 0 && t <= K1_TYPY_MAKS; t++)
+        if (w_wierszu(t, x->typ)) {
+            const char *nt = k1_typ_nazwa(t), *sp = strchr(nt, ' '); /* "Muzyka Ogg Vorbis" → "Ogg Vorbis" */
+            size_t d = strlen(buf);
+            snprintf(buf + d, n - d, "%s%s", d ? ", " : "", sp != NULL ? sp + 1 : nt);
         }
-    dl = strlen(buf);
-    snprintf(buf + dl, n - dl, ")");
+}
+
+/* What the right side says of a row without a choice. */
+static const char *jeden_program(const struct wiersz *x, char *buf, size_t n)
+{
+    const struct k1_strefa_opis *z = k1_strefa(k1_dok_ze_sklepu(x->typ));
+    if (x->n > 0)
+        return k1_program_nazwa(x->programy[0], buf, n);
+    snprintf(buf, n, T("%s ze Sklepu"), z != NULL ? k1_t(z->tytul) : "");
     return buf;
 }
 
-/* The top of row i (the rows with a choice are higher; 0.14.0 step 2b: under the tabs when there are any). */
-static int32_t wiersz_y(const int *typy, int i)
+static void rysuj_wiersz(struct k1_obraz *o, const struct k1_motyw *m, const struct wiersz *x)
 {
-    int32_t y = sklep_ust_zakladki() ? SIEC_Y : seg_y();
-    int a[K1_APL_MAKS];
-    for (int j = 0; j < i; j++)
-        y += k1_dok_aplikacje(typy[j], a) >= 2 ? WYBOR_H : WIERSZ_H;
-    return y;
+    int32_t y = x->lista.y - 2, prawy = apl.szer - 24, miejsce = x->lista.x - TRESC_X - 12;
+    char typy[96], program[64];
+    typy_wiersza(x, typy, sizeof typy);
+    k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + (typy[0] ? 17 : 25), x->nazwa, k1_kolor(m->tekst, 255), miejsce);
+    if (typy[0])
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 33, typy, k1_kolor(m->tekst3, 255), miejsce);
+    if (x->n >= 2) {
+        k1_lista_pole(o, m, &x->lista);
+        return;
+    }
+    jeden_program(x, program, sizeof program);
+    k1_tekst(o, K1_CZ_TEKST, prawy - k1_tekst_szer(K1_CZ_TEKST, program) - 12, y + 25, program,
+             k1_kolor(x->n > 0 ? m->tekst2 : m->tekst3, 255), 0);
 }
 
 void aplikacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    int typy[K1_TYPY_MAKS], n = wiersze(typy);
-    int32_t prawy = apl.szer - 24; /* the right edge of the rows */
-    char nazwa[96];
     naglowek(o, m, T("Aplikacje"));
     if (sklep_ust_zakladki()) /* 0.14.0 step 2b: "Ze Sklepu | Otwieranie plików" */
         sklep_ust_rysuj(o, m);
     if (!sklep_ust_pliki())
         return;
-    for (int i = 0; i < n; i++) {
-        int a[K1_APL_MAKS], na = k1_dok_aplikacje(typy[i], a), wybrana = 0;
-        int teraz = k1_dok_czym_otworzyc(typy[i], apl.k.ustawienia[K1_UST_OTWIERANIE + typy[i] - 1]);
-        const char *etykiety[K1_APL_MAKS];
-        int32_t y = wiersz_y(typy, i);
-        const char *prawa = na == 0 ? T("brak aplikacji") : na == 1 ? k1_t(k1_profil_nazwa(k1_apl_profil(a[0]))) : "";
-        k1_prostokat(o, TRESC_X, y + (na >= 2 ? WYBOR_H : WIERSZ_H) - 1, prawy - TRESC_X, 1, k1_kolor(m->tekst, 20));
-        k1_tekst(o, K1_CZ_TEKST, TRESC_X, y + 27, nazwa_wiersza(typy[i], nazwa, sizeof nazwa), k1_kolor(m->tekst, 255),
-                 prawy - TRESC_X - k1_tekst_szer(K1_CZ_TEKST, prawa) - 16);
-        k1_tekst(o, K1_CZ_TEKST, prawy - k1_tekst_szer(K1_CZ_TEKST, prawa), y + 27, prawa,
-                 k1_kolor(na == 0 ? m->tekst3 : m->tekst2, 255), 0);
-        if (na < 2)
-            continue;
-        for (int j = 0; j < na; j++) {
-            etykiety[j] = k1_profil_nazwa(k1_apl_profil(a[j]));
-            if (a[j] == teraz)
-                wybrana = j;
-        }
-        k1_segment(o, m, TRESC_X, y + WYBOR_Y, SEG_W + 60, SEG_H, etykiety, na, wybrana, najechany_typ == i ? najechany_seg : -1);
-    }
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 24, T("Inną aplikację: prawy przycisk na pliku → „Otwórz za pomocą”."),
+    wiersze();
+    for (int i = 0; i < n_w; i++)
+        rysuj_wiersz(o, m, &w[i]);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, apl.wys - 14, T("Inną aplikację: prawy przycisk na pliku → „Otwórz za pomocą”."),
              k1_kolor(m->tekst3, 255), apl.szer - TRESC_X - 24);
+    for (int i = 0; i < n_w; i++) /* last: over the rest */
+        k1_lista_panel(o, m, &w[i].lista, apl.wys);
 }
 
-/* The row with a choice and its button under (x, y): the row (or -1), *seg the button. */
-static int wybor_pod(const int *typy, int n, int32_t x, int32_t y, int *seg)
+int aplikacje_otwarta(void)
 {
-    *seg = -1;
-    for (int i = 0; i < n; i++) {
-        int a[K1_APL_MAKS], na = k1_dok_aplikacje(typy[i], a);
-        if (na >= 2 && (*seg = k1_segment_trafienie(TRESC_X, wiersz_y(typy, i) + WYBOR_Y, SEG_W + 60, SEG_H, na, x, y)) >= 0)
-            return i;
-    }
-    return -1;
+    for (int i = 0; i < n_w; i++)
+        if (w[i].lista.otwarta)
+            return sekcja == S_APLIKACJE && sklep_ust_pliki();
+    return 0;
+}
+
+int aplikacje_zamknij(void)
+{
+    int r = 0;
+    for (int i = 0; i < n_w; i++)
+        r |= k1_lista_zamknij(&w[i].lista) != K1_LW_NIC;
+    return r;
+}
+
+int aplikacje_przewin(int32_t x, int32_t y, int ile)
+{
+    if (!aplikacje_otwarta())
+        return 0;
+    for (int i = 0; i < n_w; i++)
+        k1_lista_przewin(&w[i].lista, x, y, ile, apl.wys);
+    return 1;
 }
 
 /* Hover; 1 when it changed. */
 int aplikacje_najechanie(int32_t x, int32_t y)
 {
-    int typy[K1_TYPY_MAKS], n = sklep_ust_pliki() ? wiersze(typy) : 0, s, t = wybor_pod(typy, n, x, y, &s);
+    int r = 0;
     if (sklep_ust_najechanie(sklep_ust_pliki() ? -1 : x, y))
         return 1;
-    if (t == najechany_typ && s == najechany_seg)
-        return 0;
-    najechany_typ = t;
-    najechany_seg = s;
-    return 1;
+    for (int i = 0; sklep_ust_pliki() && i < n_w; i++)
+        r |= w[i].n >= 2 && k1_lista_najechanie(&w[i].lista, x, y, apl.wys) != K1_LW_NIC;
+    return r;
 }
 
 /* The choice for a row: for its type and every type of its family (k1_menu_zawsze — as "Zawsze otwieraj"). */
-int aplikacje_klik(int32_t x, int32_t y)
+static void wybierz(int typ, int program)
 {
-    int typy[K1_TYPY_MAKS], n = wiersze(typy), s, i, a[K1_APL_MAKS];
     struct k1_komunikat ust[K1_TYPY_MAKS];
-    if (sklep_ust_klik(x, y)) /* 0.14.0 step 2b: the tabs, the cards of "Ze Sklepu" */
-        return 1;
-    i = sklep_ust_pliki() ? wybor_pod(typy, n, x, y, &s) : -1;
-    if (i < 0)
-        return 0;
-    k1_dok_aplikacje(typy[i], a);
-    for (int j = k1_menu_zawsze(typy[i], a[s], ust); j > 0; j--) {
+    for (int j = k1_menu_zawsze(typ, program, ust); j > 0; j--) {
         k1_log(TAG, "zmiana ustawienia %d → %d", ust[j - 1].a, ust[j - 1].b);
         k1_wyslij(&apl.k, ust[j - 1]);
     }
-    return 1;
 }
 
-/* The tests check by this line: every row and what opens it ("brak": no application; a choice: its buttons). */
+int aplikacje_klik(int32_t x, int32_t y)
+{
+    int otwarta = aplikacje_otwarta(), program = 0;
+    if (!otwarta && sklep_ust_klik(x, y)) /* 0.14.0 step 2b: the tabs, the cards of "Ze Sklepu" */
+        return 1;
+    for (int i = 0; sklep_ust_pliki() && i < n_w; i++) {
+        enum k1_lista_wynik r;
+        if (w[i].n < 2 || (otwarta && !w[i].lista.otwarta)) /* the open one alone: a click outside it only closes it */
+            continue;
+        r = k1_lista_klik(&w[i].lista, x, y, apl.wys, &program);
+        if (r == K1_LW_NIC)
+            continue;
+        if (r == K1_LW_WYBRANA && program != program_teraz(w[i].typ))
+            wybierz(w[i].typ, program);
+        k1_apl_odswiez(&apl);
+        return 1;
+    }
+    return otwarta;
+}
+
+/* The tests check by this line: every row and what opens it, how many there are to choose from. */
 void aplikacje_loguj(void)
 {
-    int typy[K1_TYPY_MAKS], n = wiersze(typy), a[K1_APL_MAKS];
-    char buf[400], nazwa[96];
+    char buf[400], program[64];
     size_t d = 0;
-    for (int i = 0; i < n && d < sizeof buf - 1; i++) {
-        int na = k1_dok_aplikacje(typy[i], a), w;
-        w = na >= 2 ? snprintf(buf + d, sizeof buf - d, "%s%s — %d do wyboru, przyciski od %d,%d (szer. %d, wys. %d)", /* k1: napis do logu */
-                               d ? "; " : "", nazwa_wiersza(typy[i], nazwa, sizeof nazwa), na, TRESC_X,
-                               (int)wiersz_y(typy, i) + WYBOR_Y, SEG_W + 60, SEG_H)
-                    : snprintf(buf + d, sizeof buf - d, "%s%s — %s", d ? "; " : "", /* k1: napis do logu */ nazwa_wiersza(typy[i], nazwa, sizeof nazwa),
-                               na == 1 ? k1_profil_nazwa(k1_apl_profil(a[0])) : T("brak"));
-        if (w < 0 || (size_t)w >= sizeof buf - d)
+    wiersze();
+    for (int i = 0; i < n_w && d < sizeof buf - 1; i++) {
+        int r = snprintf(buf + d, sizeof buf - d, "%s%s — %s", d ? "; " : "", w[i].nazwa, /* k1: napis do logu */
+                         w[i].n < 2 ? jeden_program(&w[i], program, sizeof program)
+                                    : k1_program_nazwa(program_teraz(w[i].typ), program, sizeof program));
+        if (r > 0 && (size_t)r < sizeof buf - d && w[i].n >= 2) {
+            d += (size_t)r;
+            r = snprintf(buf + d, sizeof buf - d, " (do wyboru %d)", w[i].n); /* k1: napis do logu */
+        }
+        if (r < 0 || (size_t)r >= sizeof buf - d)
             break;
-        d += (size_t)w;
+        d += (size_t)r;
     }
     k1_log(TAG, "aplikacje: %s", buf);
 }

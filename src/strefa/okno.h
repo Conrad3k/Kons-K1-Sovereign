@@ -18,6 +18,7 @@ int okno_fd(void);              /* the channel to ekran, -1 without a window */
 int okno_odbierz(void);         /* messages from ekran: OKNO_ZAMKNIJ when ekran asks to close the zone */
 void okno_obraz(void);          /* the guest's changed picture into the window, when ekran allows */
 void okno_zamknij_goscia(void); /* asks the guest to end (vsock) */
+void okno_popros_goscia(void);  /* 0.28.5: asks the guest's windows to close, the machine goes on (vsock) */
 void okno_schowaj(void);        /* the user closed the zone: its window goes now, the machine ends in the background */
 void okno_etap(int etap);       /* OKNO_ETAP_* from the guest (under mz.zamek) */
 void okno_pobieranie(int procent); /* 0.14.0 step 3: "etap pobieranie N" — the start screen shows N % (under mz.zamek) */

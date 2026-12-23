@@ -222,6 +222,18 @@ static void zamknij(const char *kto)
     okno_zamknij_goscia();
 }
 
+/* The frame's X. A program of documents (0.28.5) is only asked to close: it ends the machine itself, or shows its own
+ * question and stays. Its window is not the only way out: "Zakończ" in Zasoby and K1 powering off close any zone. */
+static void zamknij_z_ramki(void)
+{
+    if (!mz.pyta) {
+        zamknij("ekranu");
+        return;
+    }
+    k1_log(TAG, "program dokumentów poproszony o zamknięcie okien");
+    okno_popros_goscia();
+}
+
 static void petla(void)
 {
     while (!mz.koniec) {
@@ -246,7 +258,7 @@ static void petla(void)
         }
         petla_krok("wiadomości ekranu");
         if (okno_fd() >= 0 && (p[1].revents & (POLLIN | POLLHUP | POLLERR)) && okno_odbierz() == OKNO_ZAMKNIJ)
-            zamknij("ekranu");
+            zamknij_z_ramki();
         petla_krok("gniazda połączeń");
         pol_obsluz(p + 3, n - 3);
         petla_krok("dźwięk");
@@ -255,6 +267,8 @@ static void petla(void)
         dzwiek_zegar();
         if (mz.prosba_nadzorcy)
             zamknij("nadzorcy (wyłączanie K1)");
+        if (mz.nie_odpowiada)
+            zamknij("ekranu (program nie odpowiada)");
         petla_krok("obraz okna");
         okno_obraz();
         petla_krok("balon");

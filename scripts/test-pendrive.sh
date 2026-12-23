@@ -53,7 +53,7 @@ for nazwa, kolor, rozm in (("IMG_0001.JPG", (196, 110, 80), (64, 48)), ("Wakacje
 Image.new("RGB", (32, 32), (90, 160, 90)).save(f"{z}/IMG_0002.PNG", "PNG")
 open(f"{z}/USZKODZONE.JPG", "wb").write(b"\xff\xd8\xff\xe0" + bytes(range(256)) * 4)  # a JPEG start, then rubbish
 open(f"{z}/notatka.txt", "w", encoding="utf-8").write("Zakupy: mleko, chleb\n")
-open(f"{z}/film.mp4", "wb").write(b"\0\0\0\x18ftypmp42" + bytes(17 * 1024 * 1024))
+open(f"{z}/film.avi", "wb").write(b"RIFF\0\0\x10\x01AVI LIST" + bytes(17 * 1024 * 1024))
 with open(f"{z}/wideo.mp4", "wb") as f:  # 300 MiB (0.8.1 step 4): a piece of 1 MiB of noise, repeated
     blok = random.Random(7).randbytes(1 << 20)
     f.write(b"\0\0\0\x18ftypmp42")
@@ -85,7 +85,7 @@ ZDJ="$Z/ZDJ_48MPX.JPG $Z/ZDJ_100MPX.JPG $Z/ZDJ_101MPX.JPG $Z/ZDJ_GIF.GIF $Z/ZDJ_
 # shellcheck disable=SC2086
 mcopy -i "$TESTY/pendrive-czesc.img" "$Z/IMG_0001.JPG" "$Z/IMG_0002.PNG" "$Z/USZKODZONE.JPG" "$Z/._IMG_0001.JPG" $ZDJ \
     ::/DCIM/100K1/
-mcopy -i "$TESTY/pendrive-czesc.img" "$Z/Wakacje nad morzem — Łódź.jpg" "$Z/notatka.txt" "$Z/film.mp4" "$Z/wideo.mp4" \
+mcopy -i "$TESTY/pendrive-czesc.img" "$Z/Wakacje nad morzem — Łódź.jpg" "$Z/notatka.txt" "$Z/film.avi" "$Z/wideo.mp4" \
     "$Z/ukryty.txt" ::
 mattrib -i "$TESTY/pendrive-czesc.img" +h ::/ukryty.txt
 truncate -s 360M "$PEN"
@@ -94,7 +94,7 @@ dd if="$TESTY/pendrive-czesc.img" of="$PEN" bs=512 seek=2048 conv=notrunc status
 rm -f "$TESTY/pendrive-czesc.img"
 # shellcheck disable=SC2086
 OCZEKIWANE=$(cat "$Z/IMG_0001.JPG" "$Z/IMG_0002.PNG" "$Z/USZKODZONE.JPG" "$Z/Wakacje nad morzem — Łódź.jpg" "$Z/notatka.txt" \
-    "$Z/film.mp4" "$Z/wideo.mp4" $ZDJ | wc -c)
+    "$Z/film.avi" "$Z/wideo.mp4" $ZDJ | wc -c)
 ls -l $ZDJ
 rm -rf "$Z"
 # a stick with NTFS (only its signature): K1 cannot read it yet
@@ -247,12 +247,12 @@ zrzut("4-zaimportowane", gdy=lambda w, h, px: True)
 sprawdz("(0.8.2, D3) „Importuj wszystkie” drugi raz: nic nowego — „Pominięto 9, już zaimportowane” (ta sama nazwa, "
         "rozmiar i czas z pendrive'a)", importuj(lambda: klik(*p["Importuj wszystkie"]), 0, 0, 0, pominiete=9))
 zrzut("4-pominiete", gdy=lambda w, h, px: True)
-# 3. one by one, from the main folder (rows: DCIM, film.mp4, notatka.txt, Wakacje…, wideo.mp4)
+# 3. one by one, from the main folder (rows: DCIM, film.avi, notatka.txt, Wakacje…, wideo.mp4)
 sprawdz("„w górę” dwa razy: główny folder pendrive'a",
         widok(lambda: klik(*w_gore), "Pendrive", 1) and widok(lambda: klik(*w_gore), "Pendrive", 5))
 klik(*wiersz(1))
 sprawdz("plik 17 MB (do 0.8.0: „za duży”) → Dokumenty, w 18 kawałkach", importuj(lambda: klik(*przycisk("Importuj")), 1, 0, 0) and
-        czekaj(r"K1-CZYTNIK: plik przeczytany \(17825804 B, kawałków 18\)"))
+        czekaj(r"K1-CZYTNIK: plik przeczytany \(17825808 B, kawałków 18\)"))
 klik(*wiersz(4))
 sprawdz("film 300 MB → Dokumenty kawałkami po 1 MiB (czytnik: cgroup 32 MiB, memfd najwyżej kawałek)",
         po(r"K1-PLIKI: import: koniec — zapisane 1 \(do Obrazów 0\), za duże 0, błędy 0", lambda: klik(*przycisk("Importuj")),
@@ -424,10 +424,11 @@ sprawdz("› (3 z 9) i „Ustaw jako tapetę” w Podglądzie: dekoder → ekran
 klik(pox + 960 - 8 - 14, poy + 22)  # × of the window (k1_okno.c: 28 px buttons, 8 px from the edge)
 sprawdz("Podgląd zamknięty (×)", czekaj(r"K1-PODGLAD: okno zamknięte przez użytkownika", czas=30))
 sprawdz("Dokumenty: 3 pliki (notatka, plik 17 MB, film 300 MB)", widok(lambda: klik(*miejsce(1)), "Dokumenty", 3))
-# 4d. (0.8.2 step 5) a file no application opens (film.mp4 — "Plik"; Dokumenty by name: film.mp4, notatka.txt, wideo.mp4)
+# 4d. (0.8.2 step 5) a file nothing opens (film.avi — "Film AVI", 0.28.5: the browser has MP4 and WebM; Dokumenty by
+# name: film.avi, notatka.txt, wideo.mp4)
 n_a = q.ile(r"otwarty w aplikacji")
 sprawdz("NEGATYWNY (krok 5): podwójne kliknięcie pliku bez aplikacji (film) — stopka „K1 nie ma jeszcze aplikacji…”, "
-        "żadna aplikacja nie dostaje pliku", po(r"K1-PLIKI: plik bez aplikacji \(typ 1\): komunikat w stopce",
+        "żadna aplikacja nie dostaje pliku", po(r"K1-PLIKI: plik bez aplikacji \(typ 27\): komunikat w stopce",
                                                lambda: q.dwuklik(*wiersz(0))) and q.ile(r"otwarty w aplikacji") == n_a)
 zrzut("6c-bez-aplikacji", gdy=lambda w, h, px: True)
 n_m = q.ile(r"K1-PLIKI: menu kontekstowe \(pliku\): (.*)")
@@ -490,7 +491,7 @@ sprawdz("drugi raz: „Pominięto 1100, już zaimportowane”, nic nie przybywa"
         widok(lambda: klik(*miejsce(2)), "Obrazy", 1109))  # 10 + 1100, one in Kosz (Podgląd, 4c)
 # 6. the log
 t_ = tekst()
-# "film" (film.mp4) as a word: since 0.10.9 step 2 K1's own log speaks of the film decoder ("filmy", K1-FILMY)
+# "film" (film.avi) as a word: since 0.10.9 step 2 K1's own log speaks of the film decoder ("filmy", K1-FILMY)
 sprawdz("nazwy i treść plików z pendrive'a nie trafiają do logu",
         all(s not in t_ for s in ("IMG_0001", "IMG_0002", "USZKODZONE", "Wakacje", "Łódź", "notatka", "wideo", "ukryty", "Zakupy",
                                   "DCIM", "100K1", "telefon", "Telefon", "ZDJ_")) and not re.search(r"\bfilm\b", t_))

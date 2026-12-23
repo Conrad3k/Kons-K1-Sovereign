@@ -170,8 +170,25 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *„Adwaita-dark” nie jest wbudowana w GTK 3 Debiana:* wbudowana jest „Adwaita” z ciemnym wariantem, a nazwa motywu szuka katalogu
   w `usr/share/themes`. Dlatego warstwa przeglądarki ma własny plik, który tylko włącza ciemny arkusz z samego GTK
   (`strefy/przegladarka/adwaita-dark.css`). Bez niego nazwa dochodzi do Firefoksa, a okno zostaje jasne. Scenariusz `motyw.py`.
+- *LibreOffice szuka swoich plików po `argv[0]`:* uruchomiony samą nazwą (`soffice.bin`) kończy się od razu sygnałem 6
+  („DeploymentException”), choć ten sam plik z pełną ścieżką działa. Skrypt `soffice` z Debiana robi to za nas, a K1 nie ma powłoki. Stanowisko
+  uruchamiało go pełną ścieżką i błędu nie pokazało: gdy program działa na stanowisku, a w strefie nie, najpierw porównaj sposób uruchomienia.
+- *Dwa starty LibreOffice naraz:* drugi proces oddaje plik pierwszemu i kończy się, ale gdy pierwszy dopiero startuje, zostać może każdy
+  z nich. Dlatego `gosc` podaje plik z K1 dopiero, gdy program ma okno (`apl_pliki_za_ms`); wcześniej sesja kończyła się z kodem 0.
+- *LibreOffice kończy pierwszy start kodem 81* („uruchom mnie jeszcze raz”, założył profil) — to nie awaria. Fokus po oknie startowym oddaje
+  mu moduł K1 (`src/strefa/modul/fokus.c`): bez tego pierwsze klawisze przepadają.
+- *Komunikaty programu ze strefy* nie trafiają do logu K1 (niezmiennik 8), widać tylko „zakończony sygnałem N”. Do szukania błędu: w kopii
+  roboczej (nigdy w commicie) `konsola.c` wypisuje każdy wiersz gościa, a powód stoi zaraz przed `fatal signal`.
+- *Duże pobranie w strefie w emulacji zagnieżdżonej* (kontener bez KVM, ok. 150 MB pełną prędkością serwera testowego) potrafi skończyć strefę
+  „potrójnym błędem” albo po cichu zgasić całą maszynę QEMU (`-no-reboot`). Na KVM tego nie ma. `test-libreoffice.sh` zwalnia
+  serwer, a dysk z gotową instalacją można podać w `K1_LIBREOFFICE_DYSK`.
+- *Dwa procesory w QEMU w emulacji i maszyna strefy w środku:* co jakiś czas jeden z nich staje na dobre, a z nim cały K1.
+  `test-libreoffice.sh` bez KVM daje maszynie jeden procesor (`-smp 1`); z KVM zostają dwa.
+- *Pamięć kontenera (16 GB):* maszyna z `test-pendrive.sh` ma 8 GB (zdjęcie 48 Mpx) i razem z testem strefy potrafi zostać zabita
+  („Killed process … qemu-system”), a skrypt czeka wtedy do końca limitu. Taki test puszcza się osobno.
 - *`tar` w kontenerze Claude Code* zapisuje dowiązania, które wychodzą poza rozpakowywany katalog, jako zwykłe pliki (np. ustawienia
-  czcionek w obrazie stref). Obraz zbudowany w kontenerze może więc mieć inne czcionki niż ten z CI.
+  czcionek w obrazie stref, `syspref` Firefoksa). Obraz zbudowany w kontenerze może więc mieć inne czcionki niż ten z CI, a Firefox
+  z niego nie czyta ustawień K1.
 - *Serwery plików kart odmawiają:* git.kernel.org odpowiada 403, a gitlab.com 429 z czekaniem na `Retry-After` — `curl --retry`
   stoi wtedy po cichu kilka minut na każdym pliku. Budowa od zera wygląda na zawieszoną po „pliki kart z zapasu”. Pliki są te same
   (sumy w tabeli), więc wystarczy skopiować `build/pobrane/pliki-kart` z innej budowy; bez niej skrypt sam bierze całe wydanie
@@ -182,3 +199,15 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   ma) — `network.manage-offline-status` wyłączone w `strefy/przegladarka/k1.js`. Pełny Firefox w emulacji zagnieżdżonej
   (kontener bez KVM) nie rysuje okna — do szukania błędów: stanowisko (`scripts/stanowisko.sh`), obraz strefy wprost
   w QEMU z jednorazowym przekaźnikiem albo sonda zamiast Firefoksa w K1 (tak znaleziono zamykanie fd 0 w VMM).
+- *Program z oknem rusza przed ustawieniami:* ekran wita go rozmiarem (`WITAJ`), a ustawienia śle po nim jedno po drugim. Na
+  obciążonym komputerze program potrafi zdążyć między nimi — zaczyna po polsku i w jasnym motywie, a właściwy język przychodzi
+  chwilę później jako „zmiana” (tak `test-powitanie` klikał w kartę, która jeszcze wjeżdżała). `k1_klient_start` kończy się
+  dopiero na ostatnim ustawieniu (`K1_UST_MAKS`) i zostawia resztę komunikatów pętli programu; pilnuje `test_klient_start`.
+- *Kursor nie dochodzi do celu na wolnej maszynie:* kolejka myszy PS/2 w QEMU mieści cztery ruchy, a reszta długiej drogi
+  czeka na następne zdarzenie. Test poprawiał wtedy kurs od miejsca, z którego kursor dopiero ruszał, i po pięciu próbach
+  klikał obok („kursor nie dotarł do …”). `Maszyna.idz` wypycha resztę ruchem o zero (`mouse_move 0 0`); testy bez KVM idą
+  przez to kilka razy szybciej.
+- *Jądro K1 staje w 0,7 s startu* na „PCI: Using ACPI for IRQ routing” (CI z KVM, `neg-zly-skrot`, 2026-12-23): raz, bez śladu
+  w logu, zanim ruszy initramfs. 66 takich samych startów w emulacji i poprzednie przebiegi CI były dobre, przyczyna jest
+  nieznana. Gdy się powtórzy, to nie przypadek: porównaj log z dobrym startem i weź stan procesorów z monitora QEMU
+  (`info registers -a`), zanim maszyna zgaśnie.

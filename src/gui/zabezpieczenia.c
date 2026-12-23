@@ -35,7 +35,7 @@ static const char *const WIERSZE[M_LICZBA] = { TS("Zablokuj"), TS("Hasło"), TS(
 static const char *const OPISY[M_LICZBA] = { "", TS("ustaw, zmień, wyłącz"), "", "" };
 enum { B_WROC, B_WYLACZ_HASLO, B_ZAPISZ, B_LICZBA };
 static int otwarty, tryb, wybrany = M_HASLO, hover = -1, ostatnie_pola = -1;
-static char wiadomosc[120]; /* under the menu: what the form did */
+static char pod_menu[120]; /* under the menu: what the form did */
 
 static int32_t zab_x(void)
 {
@@ -82,7 +82,7 @@ void zab_otworz(int na_hasle)
     tryb = na_hasle ? Z_HASLO : Z_MENU;
     wybrany = dostepny(M_ZABLOKUJ) ? M_ZABLOKUJ : M_HASLO;
     hover = -1;
-    wiadomosc[0] = '\0';
+    pod_menu[0] = '\0';
     haslo_formularz(HF_BRAK);
     haslo_info(); /* the vault's state: which form */
     pokaz_menu(0);
@@ -190,8 +190,8 @@ static void rysuj_wiersze(struct k1_obraz *o, const struct k1_motyw *m)
         k1_el(K1_EL_PRZYCISK, p[i].etykieta, p[i].x, p[i].y, p[i].w, p[i].h, nr[i] == wybrany ? K1_EL_WYBRANY : 0);
     }
     (void)m;
-    if (wiadomosc[0])
-        srodek(o, K1_CZ_MALA_MOCNA, WIERSZ_Y + n * WIERSZ_KROK + 16, wiadomosc, k1_kolor(K1_KREM, 220));
+    if (pod_menu[0])
+        srodek(o, K1_CZ_MALA_MOCNA, WIERSZ_Y + n * WIERSZ_KROK + 16, pod_menu, k1_kolor(K1_KREM, 220));
 }
 
 static void rysuj_formularz(struct k1_obraz *o, const struct k1_motyw *m)
@@ -359,7 +359,7 @@ void wskaznik_zab(const struct k1_komunikat *m)
 void zab_wynik_skarbca(const struct k1_komunikat *w)
 {
     if (haslo_wynik(w) && otwarty) {
-        snprintf(wiadomosc, sizeof wiadomosc, "%s", hasla.komunikat);
+        snprintf(pod_menu, sizeof pod_menu, "%s", hasla.komunikat);
         tryb = Z_MENU;
         loguj();
     }

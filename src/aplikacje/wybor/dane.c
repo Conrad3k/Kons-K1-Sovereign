@@ -55,6 +55,18 @@ void odpowiedz(uint32_t id)
     do_skarbca(K1_KOM_DOK_WYBRANO, id);
 }
 
+void miejsce(uint32_t folder, const char *nazwa, size_t dl, int zastap)
+{
+    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_WYBRANO, folder, (int32_t)dl, zastap, 0, 0, 0);
+    int fd;
+    if (!prosba.jest || skarb < 0 || (fd = k1_memfd_z_danymi("k1-nazwa", nazwa, dl)) < 0)
+        return;
+    czeka = 1;
+    k1_log(TAG, "wybrano miejsce%s", zastap ? " (zastąp)" : "");
+    k1_kanal_wyslij(skarb, &m, sizeof m, fd);
+    close(fd);
+}
+
 static void lista_przyszla(const struct k1_komunikat *k, int fd)
 {
     static struct k1_dok_wpis nowe[K1_DOK_MAKS];
@@ -80,9 +92,31 @@ static void wynik(const struct k1_komunikat *k)
     czeka = 0;
     if (k->b == 0)
         exit(0); /* skarbiec gave the file to the application (or took "Anuluj"): the window's work is done */
-    blad = k->b == K1_DOK_BLAD_OTWARTE ? T("Ta aplikacja ma już otwartych 64 plików. Zamknij ją i otwórz ponownie.")
+    zapis_pytaj(k->b == K1_DOK_BLAD_ZAJETA); /* made there meanwhile */
+    if (k->b == K1_DOK_BLAD_ZAJETA)
+        return;
+    blad = prosba.zapis ? T("Tu nie można zapisać. Wybierz inny folder albo nazwę.") : k->b == K1_DOK_BLAD_OTWARTE ? T("Ta aplikacja ma już otwartych 64 plików. Zamknij ją i otwórz ponownie.")
                                        : T("Tego pliku nie można wybrać.");
     k1_log(TAG, "skarbiec odmówił (wynik %d)", k->b);
+}
+
+static void prosba_przyszla(const struct k1_komunikat *k, int fd)
+{
+    char nazwa[K1_DOK_NAZWA] = { 0 };
+    if (k->e > 0 && (fd < 0 || k1_memfd_czytaj(fd, nazwa, (size_t)k->e) != 0 || !k1_dok_nazwa_poprawna(nazwa, (size_t)k->e))) {
+        k1_log(TAG, "odrzucono prośbę ze skarbca (nazwa)");
+        return;
+    }
+    prosba.jest = 1;
+    prosba.apl = k->a;
+    prosba.typ = k->b;
+    prosba.rodzina = k->c;
+    prosba.strefa = k->d;
+    prosba.zapis = k->e > 0;
+    k1_log(TAG, "prośba: aplikacja %d, typ %d, rodzina %d%s", k->a, k->b, k->c, prosba.zapis ? ", zapis" : "");
+    if (prosba.zapis)
+        zapis_nazwa(nazwa);
+    po_prosbie();
 }
 
 void dane_odbierz(void)
@@ -105,14 +139,9 @@ void dane_odbierz(void)
             lista_przyszla(&k, fd);
         else if (k.typ == K1_KOM_DOK_ZMIANA)
             do_skarbca(K1_KOM_DOK_SPIS, 0);
-        else if (k.typ == K1_KOM_DOK_PROSBA) {
-            prosba.jest = 1;
-            prosba.apl = k.a;
-            prosba.typ = k.b;
-            prosba.rodzina = k.c;
-            k1_log(TAG, "prośba: aplikacja %d, typ %d, rodzina %d", k.a, k.b, k.c);
-            po_liscie();
-        } else if (k.typ == K1_KOM_DOK_WYNIK)
+        else if (k.typ == K1_KOM_DOK_PROSBA)
+            prosba_przyszla(&k, fd);
+        else if (k.typ == K1_KOM_DOK_WYNIK)
             wynik(&k);
         if (fd >= 0)
             close(fd);

@@ -81,6 +81,10 @@ int dok_moze_listowac(int wl);
 void dok_koniec_kanalu(int fd); /* main.c: a client channel closes — its write in progress is abandoned (0.8.1) */
 void dok_po_otwarciu(void); /* the vault is readable (opened, unlocked, or memory): load the entries */
 int dok_co_godzine(void);    /* Kosz: delete what is older than 30 days; 1 when something went */
+/* dok_typy.c: files whose type is to be looked at once more (0.28.5): whether some wait; a few of them — 1 when it ended
+ * and some have a new type (clients ask for the list again) */
+int dok_typy_czeka(void);
+int dok_typy_krok(void);
 void dok_zegar_z_internetu(int64_t skok); /* nadzorca set the clock (0.9.0 step 8): Kosz keeps the age of its files */
 
 /* miejsce.c: the room for files (SKARB_MIEJSCE) and growing K1-DANE (nadzorca does the partition table) */
@@ -103,12 +107,13 @@ uint64_t aplikacje_bajty(uint32_t *kawalki);         /* 0.14.0 step 2a: what the
 
 /* dostep.c: what applications were given (owner `wl`, file `id`) and the file picker */
 int dostep_daj(int wl, uint32_t id); /* 0, or K1_DOK_BLAD_OTWARTE: it has K1_DOK_DOSTEP_APL files already */
+void dostep_daj_nowszy(int wl, uint32_t id); /* an owner whose channel never closes: its oldest file makes room (0.28.5) */
 int dostep_ma(int wl, uint32_t id);
 int dostep_folder(int wl, uint32_t folder); /* a file of that folder was given to it (0.8.2 step 4: Podgląd, ADR 0037) */
 int dostep_do_strefy(uint32_t id, int strefa, int otworz); /* DOK_DO_STREFY (allowed already): 0 / K1_DOK_BLAD_* */
 int dostep_otworz(uint32_t id, int apl);          /* DOK_OTWORZ (allowed already): results 0 / K1_DOK_BLAD_* */
-int dostep_wybierz(int fd, int wl, int typ, int rodzina); /* DOK_WYBIERZ of the client on channel `fd` */
-int dostep_wybrano(uint32_t id);                  /* DOK_WYBRANO of the file picker */
+int dostep_wybierz(int fd, int wl, const struct k1_komunikat *m, int fd_nazwy); /* DOK_WYBIERZ of the client on `fd` */
+int dostep_wybrano(const struct k1_komunikat *m, int fd_nazwy);                 /* DOK_WYBRANO of the file picker */
 void dostep_nowy_klient(int fd, int wl);          /* main.c: a new channel */
 void dostep_koniec_klienta(int fd, int wl, int ostatni); /* main.c: a channel closes (`ostatni`: of that owner) */
 

@@ -1,7 +1,8 @@
 /* K1 — host test of the user's files, split into files ≤ 600 lines (0.9.0 step 9): test_dokumenty.c (names, types,
  * the entry, content, folders, Kosz, loading; main), test_dokumenty_kanal.c (the rights of the channel, a file after a
  * gesture, the file picker, Podgląd), test_dokumenty_naprawa.c (nothing is lost: repairs, the clock, names, limits),
- * test_dokumenty_zapis.c (a write in progress, the parts for Miejsce). What the parts share. */
+ * test_dokumenty_zapis.c (a write in progress, the parts for Miejsce), test_dokumenty_typy.c (the type of a file from its
+ * content, older files looked at once more). What the parts share. */
 #ifndef K1_TEST_DOKUMENTY_H
 #define K1_TEST_DOKUMENTY_H
 
@@ -16,6 +17,9 @@
 #include "k1_komunikat.h"
 #include "k1_memfd.h"
 #include "k1_test_host.h"
+#if !defined K1_TEST_GLOWNY && !defined K1_TEST_CZESC
+#error "K1_TEST_CZESC first: without it the failures of this file are not counted"
+#endif
 #include "k1_uslugi.h"
 #include "skarbiec.h"
 
@@ -62,5 +66,8 @@ void test_folder_aplikacji(void);
 /* test_dokumenty_zapis.c */
 void test_zapis_w_toku(void);
 void test_podzial(void);
+/* test_dokumenty_typy.c */
+void test_typy(void);
+void test_typy_ponownie(void);
 
 #endif

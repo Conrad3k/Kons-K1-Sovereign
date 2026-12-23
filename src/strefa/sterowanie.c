@@ -175,6 +175,10 @@ int sterowanie_linia(const char *l)
         okno_etap(OKNO_ETAP_OKNO);
         k1_log(TAG, "gość: okno przeglądarki po %.1f s od startu maszyny", k1_teraz() - mz.start_t);
     }
+    else if (strcmp(l, "pyta") == 0)
+        mz.pyta = 1;
+    else if (strcmp(l, "nie odpowiada") == 0) /* the main thread closes it within a second (petla) */
+        mz.nie_odpowiada = mz.pyta;
     else if (strcmp(l, "zamykam") == 0)
         k1_log(TAG, "gość się zamyka");
     else if (linia_liczby(l, "dzwiek", w, 2, 3)) /* 0.20.18: an application's PulseAudio server (gosc/pulse.c) */

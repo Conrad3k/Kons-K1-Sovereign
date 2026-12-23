@@ -39,14 +39,21 @@ int dysk_o_id(const char *id, char *urz, size_t n); /* the virtio disk with that
 struct sesja {
     int ster, dysk, grafika; /* ster: the control channel (-1: none); dysk: the home on the session's disk */
     int okno[2];             /* the compositor's lines */
-    pid_t komp;
+    pid_t komp, agent;       /* the compositor; the agent (files to and from K1): it ends last (sesja_koniec) */
     int pasek;               /* 0.15.0: the application's own top bar the compositor hides, px (0: none) */
     int proba;               /* 0.20.17 (#19): a try with fast graphics — the program that ends (or shows nothing for
                               * SESJA_PROBA_MS) before its first window ends only this try: bez_okna 1, the VMM hears
                               * nothing of its end */
     int bez_okna;
+    int pliki;               /* 0.28.5: a program of documents (aplikacja_pliki.c) — the FIFO of K1's files for it; -1: none.
+                              * Such a program is asked before its window closes ("pyta", "popros") and may be started
+                              * again: ponownie 1 when it ended asking for that, od_nowa 1 from then on */
+    int ponownie, od_nowa;
 };
 #define SESJA_PROBA_MS 90000
+#define SESJA_OTWORZ_PROGRAM "/run/k1/otworz-program"
+/* 0.28.5 (ADR 0105): K1's module of GTK in every program of a session — "Otwórz" and "Zapisz jako" show K1's window */
+#define SESJA_MODUL_GTK "GTK_MODULES=/usr/lib/k1/libk1-pliki.so"
 int sesja_kompozytor_jest(void);        /* 1: the image has the compositor */
 void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny); /* "etap start", tmpfs, the home (wykonywalny: without
                                           * noexec — an application from the Sklep), the loopback, the sound nodes */
@@ -82,6 +89,8 @@ int rozmowy_karta(void);
 /* przegladarka.c — the browser zone (0.10.0 step 2): the image has the compositor and the browser */
 int przegladarka_jest(void);
 void przegladarka(int ster);            /* returns when the machine should end */
+#define PRZEGLADARKA_ENV 16
+void przegladarka_srodowisko(int grafika, int filmy, char *env[PRZEGLADARKA_ENV]); /* przegladarka_env.c: Firefox's environment */
 
 /* aplikacja.c — the program that starts an application from the Sklep (0.14.0 step 3, ADR 0070): k1.aplikacja=<obraz>
  * from the VMM names its row of K1_APL_STREFY; the application's package from its maker's site (rozpakuj.h), then the

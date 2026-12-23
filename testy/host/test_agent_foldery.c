@@ -1,6 +1,7 @@
 /* K1 — host test of the folders the browser zone's agent watches (0.11.4, src/strefa/agent/foldery.c), on a real folder
  * tree with inotify: a download (".part" renamed) is ready at once; a picture saved in the home or in a folder the user
- * made is ready after a quiet while, once, at its whole size (also written in two opens); in "Z K1" only a file K1 gave;
+ * made is ready after a quiet while, once, at its whole size (also written in two opens); in "Z K1" a file K1 gave, also
+ * replaced by a rename (LibreOffice), and a new file (0.28.5); at the end of the session everything at once;
  * NEGATIVE: files from before the start, the profile, hidden folders and files, ".part", a file deleted before it is
  * ready, folders too deep — never; a folder removed — nothing breaks. */
 #include <fcntl.h>
@@ -41,6 +42,12 @@ void plik_gotowy(int kat, const char *nazwa, int przeniesiony, uint32_t dotyczy)
 uint32_t odbior_dotyczy(const char *nazwa, int z_k1)
 {
     return z_k1 && strcmp(nazwa, "zmieniony.txt") == 0 ? 7 : 0;
+}
+
+uint32_t okno_dotyczy(uint32_t nr, const char *nazwa) /* 0.28.5: the places have their own test (test_agent_okno) */
+{
+    (void)nazwa;
+    return nr;
 }
 
 uint64_t teraz_ms(void)
@@ -156,11 +163,22 @@ int main(void)
     pompuj(1000);
     EXPECT(ile("w-nowym.gif") == 1);
 
-    /* "Z K1": only a file K1 gave, written again — with K1's number of it */
+    /* "Z K1": a file K1 gave, written again — with K1's number of it; a new one without (0.28.5) */
     zapisz("Z K1/inny.txt", "nie od K1", 0);
     zapisz("Z K1/zmieniony.txt", "zmiana", 0);
     pompuj(1000);
-    EXPECT(ile("inny.txt") == 0 && ile("zmieniony.txt") == 1 && gotowe[ostatni("zmieniony.txt")].dotyczy == 7);
+    EXPECT(ile("inny.txt") == 1 && gotowe[ostatni("inny.txt")].dotyczy == 0 && ile("zmieniony.txt") == 1 && gotowe[ostatni("zmieniony.txt")].dotyczy == 7);
+
+    zapisz("Z K1/lu123.tmp", "nowa wersja z LibreOffice", 0); /* 0.28.5: written beside and renamed over it */
+    rename(s("Z K1/lu123.tmp"), s("Z K1/zmieniony.txt"));
+    pompuj(1000);
+    EXPECT(ile("lu123.tmp") == 0 && ile("zmieniony.txt") == 2 && gotowe[ostatni("zmieniony.txt")].dotyczy == 7 &&
+           gotowe[ostatni("zmieniony.txt")].rozmiar == 25);
+
+    /* the session ends right after the save: told at once */
+    zapisz("Z K1/zmieniony.txt", "ostatni zapis", 0);
+    foldery_zaraz();
+    EXPECT(ile("zmieniony.txt") == 3 && foldery_czekaj() == -1);
 
     /* NEGATIVE: never told */
     i = n_gotowych;

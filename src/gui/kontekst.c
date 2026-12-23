@@ -101,7 +101,7 @@ static void wiersze(void)
             dodaj(T("Opróżnij Kosz"), A_OPROZNIJ);
         }
     } else if (apl == 0) {
-        k1_menu_pliku(&glowne, K1_MM_PULPIT, folder, typ);
+        k1_menu_pliku(&glowne, K1_MM_PULPIT, folder, typ, sklep_programy());
     } else {
         wiersze_aplikacji();
     }
@@ -161,7 +161,7 @@ static void otworz_pod(int wiersz)
         return;
     pod_wiersz = wiersz;
     zawsze = 0;
-    k1_menu_podmenu(&pod, glowne.p[wiersz].akcja, typ, k.ustawienia[K1_UST_OTWIERANIE + typ - 1], 0);
+    k1_menu_podmenu(&pod, glowne.p[wiersz].akcja, typ, k.ustawienia[K1_UST_OTWIERANIE + typ - 1], sklep_programy(), 0);
     k1_menu_podmenu_polozenie(&glowne, wiersz, &pod, gx, gy, k.szer_ekranu, k.wys_ekranu, &px, &py);
     hover_pod = -1;
     uloz();
@@ -346,7 +346,7 @@ static void wykonaj(const struct k1_menu_poz *p)
     }
     if (akcja == K1_MA_ZAWSZE && typ >= 1) { /* ticked or not: the menu stays */
         zawsze = !zawsze;
-        k1_menu_za_pomoca(&pod, typ, k.ustawienia[K1_UST_OTWIERANIE + typ - 1], zawsze);
+        k1_menu_za_pomoca(&pod, typ, k.ustawienia[K1_UST_OTWIERANIE + typ - 1], sklep_programy(), zawsze);
         kontekst.brudna = 1;
         return;
     }

@@ -7,26 +7,26 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.28.0 BETA — dwa języki, ekran powitalny przy starcie z pendrive'a, Instalator z oceną dysków, przeglądarka i Sklep w języku i motywie K1.
-Główna: 0.27.1. Beta: 0.28.0. Co było wcześniej — CHANGELOG.md.
-Najpierw — wybór następnego tematu przez właściciela (punkt 5); co wyjdzie źle na sprzęcie (punkt 4) — zgłoszenie.
-Data: 2026-12-22.
+Stan: 0.28.5 BETA — pliki bez pytań i LibreOffice w Sklepie (ADR 0104–0106).
+Główna: 0.28.1. Beta: 0.28.5. Co było wcześniej — CHANGELOG.md.
+Najpierw — sprawdzenie 0.28.5 na laptopach (punkt 4) i wybór następnego tematu przez właściciela (punkt 5).
+Data: 2026-12-23.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.28.0 BETA: dwa języki, ekran powitalny, Instalator
---------------------------------------------------------------
+1. TERAZ — 0.28.5: pliki bez pytań i LibreOffice (docs/PLAN-0.28.5.txt)
+-----------------------------------------------------------------------
+    [~] 0.28.5 BETA (prośby właściciela 2026-12-22, ADR 0104–0106) [w toku: Claude, gałąź claude/jolly-lovelace-iwxtme]
+    [x] 0.28.1 (2026-12-22, przeniesienie 0.28.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.28.0 BETA (2026-12-22, prośba właściciela, ADR 0100–0103, PR #137). Plan zamknięty — w historii git; co weszło —
         CHANGELOG.md.
-    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej
     [x] 0.27.1 (2026-12-22, przeniesienie 0.27.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.27.0 BETA (2026-12-22, prośba właściciela, ADR 0099, PR #134). Plan zamknięty — w historii git; co weszło —
         CHANGELOG.md.
     [x] 0.26.1 (2026-12-22, przeniesienie 0.26.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.26.0 BETA (2026-12-22, prośby właściciela, ADR 0097 i 0098, PR #131). Plan zamknięty — w historii git; co
         weszło — CHANGELOG.md.
-    [!] wybór następnego tematu (propozycja: pierwsza aplikacja z pakietów Debiana, punkt 5)
 
 Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
     [~] #127 dźwięk na IdeaPadzie, #123 sieć i druga karta po Windowsie, #45 pobór mocy z otwartą strefą — poprawki są
@@ -66,7 +66,7 @@ Otwarte zgłoszenia i sprawy z poprzednich wersji (do zrobienia przy okazji):
              procesora, opcje jądra, zwalnianie miejsca po usuniętych plikach sesji (prośba właściciela 2026-12-22; ADR 0099)
              — 0.27.0 BETA, w Głównej 0.27.1
     0.28     Dwa języki, ekran powitalny przy starcie z pendrive'a, Instalator z oceną dysków, aplikacje w języku systemu
-             (prośba właściciela 2026-12-22; ADR 0100–0103) — 0.28.0 BETA
+             (prośba właściciela 2026-12-22; ADR 0100–0103) — 0.28.0 BETA, w Głównej 0.28.1
     potem    do ustalenia (audyty, PDF — dawne plany 0.16–0.18 w historii git) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Wersje: MINOR (0.9, 0.10…) = nowy temat z mapy; PATCH (0.9.1…) = kolejne kroki i poprawki w temacie. Od 0.10.5 wersje
@@ -190,8 +190,23 @@ Zgłoszenia na GitHubie (Issues) — naprawiać w kroku, który dotyka tej czę�
 
 Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdjęte — „tabula rasa”). Co wyjdzie źle
 przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0
-BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzone” (2026-12-22); punkty niżej zostają jako lista
-do porównań.
+BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzone”, przed przeniesieniem 0.28.0 BETA: „jest git”
+(2026-12-22); punkty niżej zostają jako lista do porównań.
+
+0.28.5 BETA Pliki bez pytań i LibreOffice — X230, IdeaPad 110-15ISK, Zephyrus G14:
+  [ ] Sklep → LibreOffice → „Zainstaluj” (ok. 160 MB). Ile sekund od kliknięcia ikony do okna, za pierwszym i za drugim razem.
+  [ ] Nowy dokument, kilka zdań, Ctrl+S: okno K1 z folderami, nazwa, „Zapisz”; na pasku okna na chwilę „Zapisano w Plikach”.
+      Następny Ctrl+S o nic nie pyta. Zamknięcie z niezapisaną zmianą: LibreOffice pyta.
+  [ ] Pliki → Dokumenty → dwuklik w dokument: otwiera go LibreOffice. Zmiana i Ctrl+S: ten sam plik w Plikach ma nową treść,
+      a w Koszu leży jedna wersja sprzed otwarcia. To samo z prawdziwym plikiem Worda, Excela i PowerPointa.
+  [ ] Dwa dokumenty naraz: dwuklik w drugi, potem LibreOffice → menu „Okno” → pierwszy; dwuklik w ten, który leży pod spodem.
+  [ ] LibreOffice w ciemnym motywie K1 i po angielsku (Ustawienia → Wygląd, potem nowe otwarcie). Pisanie bez opóźnienia, polskie znaki.
+  [ ] Przeglądarka: pobrać plik kliknięciem — bez okienka, sama wiadomość w rogu; „Otwórz w…” otwiera go w wybranym programie.
+      „Dodaj załącznik” na stronie pokazuje okno K1 z Plikami. W sesji Prywatnej K1 pyta jak dotąd.
+  [ ] Discord: „Wyślij do” z Plików, przycisk „Pliki” → „Dodaj plik z Plików…”, pobranie obrazka z rozmowy.
+  [ ] Tryb ciemny K1 (Ustawienia → Wygląd): Firefox zmienia się razem z nim, także na Zephyrusie z szybką grafiką.
+  [ ] Świeżo nagrany pendrive na komputerze z K1: powitanie mówi, że K1 już tu jest. „Użyj K1 z tego komputera” → pulpit z dysku,
+      z jego językiem, motywem i plikami; drugi start tego pendrive'a już nie pyta. „Zainstaluj od nowa” — Instalator (nie kasować).
 
 0.28.0 BETA Dwa języki, ekran powitalny, Instalator, motyw przeglądarki — X230, IdeaPad 110-15ISK, Zephyrus G14:
   [ ] Świeżo nagrany pendrive: ekran powitalny zamiast pulpitu, animacje płynne, touchpad i klawiatura (strzałki, Enter, Esc);

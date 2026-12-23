@@ -1,7 +1,8 @@
 /* Host picture of the welcome screen (0.28.0, #114, ADR 0101): the same powitanie_rys.c the desktop layer draws with, on
  * the wallpaper, as the user sees it.
- *   podglad_powitania KROK JEZYK MOTYW WYBOR [WEJSCIE TRESC NOSNIK] > obraz.ppm
- *   KROK 0..3 (language, theme, how, the end), JEZYK / MOTYW 0/1, WYBOR 0/1 of the third step, the animation in percent
+ *   podglad_powitania KROK JEZYK MOTYW WYBOR [WEJSCIE TRESC NOSNIK NA_DYSKU] > obraz.ppm
+ *   KROK 0..3 (language, theme, how, the end), JEZYK / MOTYW 0/1, WYBOR 0/1 of the third step, the animation in percent,
+ *   NA_DYSKU 1: this computer has a K1 already (ADR 0106)
  * Checked on the way (ASan/UBSan): the card and everything in it lie on the screen at every scale, the smallest screen
  * K1 takes (1024 × 640) and a big one; a point of each card and button finds it; drawn in parts the same as whole. */
 #include <stdio.h>
@@ -39,9 +40,10 @@ static int blad(const char *co, int krok, int32_t W, int32_t H)
 }
 
 /* Every step at one screen size: the layout inside the screen, hit-testing, the same picture in parts. */
-static int sprawdz(int32_t W, int32_t H)
+static int sprawdz(int32_t W, int32_t H, int na_dysku)
 {
-    struct pw_widok w = { .hover = PW_NIC, .wejscie = 1, .tresc = 1, .zmiana = 1, .nosnik = K1_POWIT_PENDRIVE, .trwale = 1 };
+    struct pw_widok w = { .hover = PW_NIC, .wejscie = 1, .tresc = 1, .zmiana = 1, .nosnik = K1_POWIT_PENDRIVE, .trwale = 1,
+                          .na_dysku = na_dysku, .wybor[PW_KROK_SPOSOB] = na_dysku };
     uint32_t sw = (uint32_t)k1_na_ekran(W), sh = (uint32_t)k1_na_ekran(H);
     uint32_t *a = calloc((size_t)sw * sh, 4), *b = calloc((size_t)sw * sh, 4), *t = tapeta();
     struct k1_obraz oa = { a, sw, sh, sw }, ob = { b, sw, sh, sw };
@@ -83,17 +85,18 @@ int main(int argc, char **argv)
 {
     static const int skale[] = { 75, 100, 125, 150 };
     int32_t W = 1280, H = 800;
-    int a[7] = { 0, 0, 0, 0, 100, 100, K1_POWIT_PENDRIVE };
+    int a[8] = { 0, 0, 0, 0, 100, 100, K1_POWIT_PENDRIVE, 0 };
     struct pw_widok w = { .hover = PW_NIC, .zmiana = 1, .trwale = 1 };
     uint32_t *px, *tlo;
     struct k1_obraz o, t;
-    for (int i = 1; i < argc && i <= 7; i++)
+    for (int i = 1; i < argc && i <= 8; i++)
         a[i - 1] = atoi(argv[i]);
     k1_jezyk_ustaw(a[1]);
     for (size_t i = 0; i < sizeof skale / sizeof skale[0]; i++) {
         k1_skala_ustaw(skale[i]);
-        if (sprawdz(1024, 640) != 0 || sprawdz(1920, 1080) != 0)
-            return 1;
+        for (int d = 0; d < 2; d++)
+            if (sprawdz(1024, 640, d) != 0 || sprawdz(1920, 1080, d) != 0)
+                return 1;
     }
     k1_skala_ustaw(100);
     w.krok = a[0];
@@ -105,6 +108,7 @@ int main(int argc, char **argv)
     w.wejscie = (float)a[4] / 100.0f;
     w.tresc = (float)a[5] / 100.0f;
     w.nosnik = a[6];
+    w.na_dysku = a[7];
     w.trwale = a[6] == K1_POWIT_PENDRIVE;
     w.tapeta = tapeta();
     px = calloc((size_t)W * (size_t)H, 4);

@@ -68,7 +68,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **Zweryfikowano** | Napis przy wersji w Ustawieniach → Aktualizacje: system, który działa, ma ważny podpis K1 (manifest miejsca). Bez podpisu — „wersja deweloperska” (słowa właściciela, 2026-11-17). |
 | **pliki startowe** | Wszystko w K1-EFI poza miejscami A/B i grubenv: shim, GRUB, MokManager, `grub.cfg`, ekran startowy, certyfikat K1, `.disk/info`. Aktualizacja wymienia je, gdy się zmieniły (ADR 0038). |
 | **ekran startowy** | Znak K1 i „Kons K1” na czarnym tle od GRUB-a do pierwszej klatki pulpitu. Od 0.20.7 obraz rysowany przy budowie dla każdego trybu ekranu z tabeli (`narzedzia/ekran_startowy.c`); GRUB ustawia tryb z tabeli i pokazuje obraz tego trybu bez skalowania. |
-| **ekran powitalny** (ADR 0101) | Karta na środku ekranu przy pierwszym starcie z pendrive'a albo płyty: język, motyw, „Zainstaluj K1” albo „Używaj z pendrive'a”. Rysuje ją pulpit; Instalator otwiera się w jej miejscu. |
+| **ekran powitalny** (ADR 0101, 0106) | Karta na środku ekranu przy pierwszym starcie z pendrive'a albo płyty: język, motyw, „Zainstaluj K1” albo „Używaj z pendrive'a”; na komputerze, który ma już K1 — „Zainstaluj od nowa” albo „Użyj K1 z tego komputera”. Rysuje ją pulpit; Instalator otwiera się w jej miejscu. |
 | **manifest** | Podpisany opis części wydania (512 B): wersja, identyfikator wydania, skrót. **Manifest miejsca** — system w miejscu A/B; **manifest plików startowych** — skrót drzewa plików startowych, niezależny od tego, gdzie leżą. |
 | **wymiana plików startowych** | Nowe pliki startowe zapisane obok starych, sprawdzone z manifestem, przełączone jednym zapisem sektora startowego FAT; przerwanie zostawia stare albo nowe (`src/instalator/start.c`, ADR 0038). |
 | **tryb ratunkowy** | Start K1 bez danych, pulpitu i sieci — tylko **ekran ratunkowy** z „Uruchom K1 normalnie”, „Uruchom poprzednią wersję”, „Zapisz raport na pendrive”, „Wyłącz komputer”. Wejście: Esc przy starcie albo samo po dwóch nieudanych startach (ADR 0058). |
@@ -138,7 +138,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **folder** | Miejsce na pliki i inne foldery, jak w Windows (ADR 0029). To tylko wpis w skarbcu, nie katalog w jądrze. |
 | **stały folder** | Pulpit, Dokumenty, Obrazy, Muzyka, Wideo, Pobrane — są zawsze, nie da się ich usunąć ani zmienić im nazwy. |
 | **wpis** | Metadane pliku albo folderu w skarbcu (bez treści); lista wpisów to to, co pokazują Pliki. |
-| **typ pliku** | Rodzaj treści rozpoznany przez skarbiec z pierwszych bajtów (tekst, PNG, JPEG, PDF…), nigdy z nazwy. Lista: `K1_TYPY`. |
+| **typ pliku** | Rodzaj treści rozpoznany przez skarbiec z zawartości pliku (tekst, PNG, PDF, dokument Worda, arkusz, film, archiwum…), nigdy z nazwy. Lista: `K1_TYPY`. |
 | **rodzina typów** | Grupa typów plików, które K1 traktuje tak samo; dziś jedna: **obrazy** (PNG, JPEG, GIF, BMP, WebP — czyta je dekoder: miniatura, Podgląd, tapeta). Kolumna w `K1_TYPY`, nazwy w `K1_RODZINY`; okno wyboru pliku może pokazać jedną rodzinę. |
 | **Kosz** | Usunięte pliki; można je przywrócić; usuwane na zawsze po 30 dniach albo ręcznie („Opróżnij Kosz”). To stan pliku, nie folder; ikona na pulpicie. |
 | **kompaktowanie** | Skarbiec przepisuje żywe dane i zapomina stare wersje: dysk dostaje miejsce z powrotem. Jeden odcinek naraz, krokami po 4 MiB w przerwach między prośbami (ADR 0036). |
@@ -305,14 +305,20 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **duże strony** | Strony pamięci po 2 MiB zamiast 4 KiB. Jądro K1 daje je tylko na prośbę — dziś tylko pamięci gościa strefy; mniej chybień w TLB procesora, szybsza przeglądarka. |
 | **górna granica** (sesji, strefy) | Najwięcej pamięci, ile strefa może dostać: pamięć komputera minus rezerwa K1 (decyzja właściciela D2), nigdy mniej niż pamięć na start z wiersza `K1_STREFY`. K1 trzyma z niej tylko to, czego strefa naprawdę używa. |
 | **pamięć na start** (strefy; ADR 0064) | Kolumna pamięci w wierszu `K1_STREFY`, ustalana dla każdej aplikacji osobno (przeglądarka 1536 MiB, Discord 768 MiB — ADR 0070): nie stała pamięć strefy, tylko to, ile musi być wolne, żeby strefa ruszyła, i najmniejsza górna granica; ponad nią strefa rośnie i oddaje pamięć balonem. |
-| **agent plików** (ADR 0052) | Nasz program w strefie przeglądarki (`src/strefa/agent`): pilnuje folderu pobranych przeglądarki i mówi VMM-owi o skończonym pobraniu (port plików); bajty wysyła dopiero po zgodzie użytkownika w okienku K1. K1 mu nie ufa. |
+| **agent plików** (ADR 0052) | Nasz program w strefie z oknem (`src/strefa/agent`): mówi VMM-owi o nowych i zmienionych plikach sesji (port plików), a bajty wysyła dopiero, gdy K1 o nie poprosi. Przyjmuje też pliki z Plików i przekazuje prośby programu o okno plików K1. K1 mu nie ufa. |
 | **port plików** (ADR 0052) | Port 3 vsock strefy: jedyna droga plików między strefą a K1 (ramki `k1_pliki_strefy.h`). Inny niż kanał sterujący (1) i połączenia przeglądarki (2). |
-| **„Z K1”** (ADR 0052) | Folder sesji przeglądarki (`/home/k1/Z K1` w strefie), do którego trafiają kopie plików z Plików („Wyślij do”, „Otwórz za pomocą”); z niego wybierasz plik na stronie. |
+| **„Z K1”** (ADR 0052) | Folder sesji (`/home/k1/Z K1` w strefie), do którego trafiają kopie plików z Plików („Wyślij do”, „Otwórz za pomocą”, wybrany w oknie plików K1). |
 | **przeciąganie między oknami** (ADR 0052) | Plik przeciągnięty z Plików na pulpit (albo odwrotnie) albo na okno sesji przeglądarki; prowadzi je ekran. Przenosi, z Ctrl — kopiuje (D6); na okno sesji — zawsze kopia, dopiero po puszczeniu. |
 | **upuszczenie** | Puszczenie przeciąganych plików nad celem — gest zgody; strefa dostaje kopie dopiero wtedy (nie przy samym najechaniu). |
 | **schowek** (ADR 0052) | Tekst skopiowany (Ctrl+C, Ctrl+X) w K1 albo w sesji przeglądarki; trzyma go ekran K1, tylko w pamięci. Ctrl+V wkleja go w Notatkach, polach K1 i w oknie sesji — sesja dostaje tekst dopiero przy Ctrl+V. |
-| **zmieniona wersja** | Plik, który K1 dał sesji, zapisany w niej znowu (np. wypełniony PDF); wraca tylko za zgodą w okienku K1 „Zapisać zmiany w oryginale?”: „Zapisz” (stara wersja do Kosza), „Zapisz jako nowy plik”, „Nie”. |
-| **pobranie** | Plik, który sesja przeglądarki pobrała ze strony; K1 pyta w swoim okienku „Zapisz w Pobranych” / „Zostaw w przeglądarce”. Po zapisie — zwykły plik w Pliki → Pobrane z pochodzeniem sesji. |
+| **zmieniona wersja** (ADR 0104) | Plik, który K1 dał sesji, zapisany w niej znowu (Ctrl+S w dokumencie, wypełniony PDF). Wraca bez pytania do oryginału; **wersja sprzed otwarcia** (jedna, niezależnie od liczby zapisów) zostaje w Koszu na 30 dni. |
+| **pobranie** (ADR 0104) | Plik, który pojawił się w sesji sam (pobrany ze strony, z Discorda). Po niedawnym geście w oknie sesji trafia od razu do Pliki → Pobrane, inaczej K1 pyta w swoim okienku. Wyłącza to przełącznik „Pobrane od razu w Plikach” sesji. |
+| **gest w oknie strefy** (ADR 0104) | Ostatnie kliknięcie albo klawisz użytkownika w oknie strefy, które widział ekran K1. Świadczy o tym, że plik albo okno plików to sprawa użytkownika, a nie strony. |
+| **przycisk „Pliki”** (ADR 0104) | Przycisk na środku paska okna strefy; rysuje go ekran K1. Mówi „Pliki”, „Zapisano w Plikach” albo „1 plik do zapisania”. |
+| **panel „Pliki w tym oknie”** (ADR 0104) | Panel pod przyciskiem „Pliki”: pliki tego okna i „Otwórz plik z Plików…”. Rysuje go pulpit. |
+| **krótka wiadomość** | Kartka pulpitu na dole po prawej, sama znika po 8 s („… w Pobranych” z „Otwórz w…” i „Pokaż”). O nic nie pyta — inaczej niż okienko. |
+| **okno plików K1** (ADR 0105) | Okno „Wybór pliku” otwarte zamiast okna „Otwórz” albo „Zapisz jako” programu w strefie. Program dostaje tylko to, co użytkownik w nim wybrał. |
+| **moduł plików** (ADR 0105) | `libk1-pliki.so` w obrazie bazowym (`src/strefa/modul`): biblioteka, którą ładują programy GTK sesji; zamienia ich okno plików na okno plików K1. |
 | **przekaźnik** | Nasz program w strefie (`src/strefa/przekaznik`): przyjmuje połączenia przeglądarki (SOCKS5 na 127.0.0.1:1080) i każde przekazuje do VMM przez vsock. Nic nie czyta. |
 | **łącznik** | Część VMM strefy (`lacznik.c`, `polaczenia.c`): sprawdza prośby SOCKS5, zamienia nazwy stron na adresy (DNS), prosi nadzorcę o gniazdo i przesyła bajty. Strefa nie ma karty sieciowej — to jej jedyna droga do internetu (ADR 0043). |
 | **karta k1udp** (ADR 0071) | Jedyna karta sieciowa strefy ze zgodą **rozmowy** (Discord): TUN w strefie, za nią nie ma sieci — tylko **przekaźnik**, który przepuszcza same datagramy UDP (port vsock 4 do VMM-a), a resztę kończy odpowiedzią „nieosiągalny”. |
@@ -358,4 +364,6 @@ mają obok objaśnienie, np. „Skarbiec (data vault)”.
 | tryb ratunkowy | rescue mode |
 | gałąź (aktualizacji), gałąź Beta | channel, Beta channel |
 | „Z K1” (folder sesji) | “From K1” |
+| przycisk „Pliki” / „Zapisano w Plikach” | “Files” / “Saved to Files” |
+| panel „Pliki w tym oknie” | “Files in this window” |
 | słowo „USUŃ” | “DELETE” |

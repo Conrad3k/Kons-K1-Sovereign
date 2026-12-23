@@ -1,6 +1,7 @@
 /* K1 Wybór pliku — the file picker (0.8.0 step 2, ADR 0030): an application asks skarbiec for a file, nadzorca
  * starts this window, the user picks one file (or "Anuluj") and only that file goes to the application — it never
- * sees the list. A window of K1 itself: never in the Start menu, never on the bar for good.
+ * sees the list. 0.28.5: a program in a zone asks the same way, also for a place to save a file (zapis.c). A window of
+ * K1 itself: never in the Start menu, never on the bar for good.
  *   top     "<application> prosi o plik …" (who asks comes from skarbiec, not from the application)
  *   left    the standard folders; right: "up", the path, the list (folders first, then files by name; files of
  *           another type than asked for are greyed out)
@@ -33,6 +34,8 @@ static struct {
 
 static int pasuje(const struct k1_dok_wpis *w)
 {
+    if (prosba.zapis)
+        return 1; /* a click on a file takes its name */
     return w->rodzaj == K1_DOK_FOLDER || (prosba.typ == 0 && prosba.rodzina == 0) || w->typ == prosba.typ ||
            (prosba.rodzina != 0 && k1_typ_rodzina(w->typ) == prosba.rodzina);
 }
@@ -71,6 +74,7 @@ static void loguj_widok(void)
 static void przejdz(uint32_t f)
 {
     folder = f;
+    zapis_pytaj(0);
     zaznaczony = 0;
     od = 0;
     klik.id = 0;
@@ -89,19 +93,37 @@ void po_liscie(void)
     loguj_widok();
 }
 
+void po_prosbie(void)
+{
+    if (prosba.zapis)
+        przejdz(zapis_folder());
+    else
+        po_liscie();
+    k1_apl_odswiez(&apl);
+}
+
 static uint32_t rodzic_tu(void)
 {
     const struct k1_dok_wpis *w = folder <= K1_FOLDERY_MAKS ? NULL : wpis(folder);
     return w != NULL ? w->rodzic : 0;
 }
 
-static int mozna_otworzyc(void)
+static int mozna_otworzyc(void) /* the main button works */
 {
     const struct k1_dok_wpis *w = wpis(zaznaczony);
+    if (prosba.zapis)
+        return zapis_mozna();
     return prosba.jest && w != NULL && w->rodzaj == K1_DOK_PLIK && pasuje(w);
 }
 
 /* ---- drawing ---- */
+
+static const char *kto_prosi(void)
+{
+    if (prosba.strefa)
+        return k1_t(k1_strefa(prosba.strefa)->tytul);
+    return k1_t(k1_profil_nazwa(k1_apl_profil(prosba.apl)));
+}
 
 static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
 {
@@ -111,12 +133,12 @@ static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
                                        : NULL;
     if (!prosba.jest)
         snprintf(buf, sizeof buf, T("Żadna aplikacja nie prosi teraz o plik."));
+    else if (prosba.zapis)
+        snprintf(buf, sizeof buf, T("Zapisz z %s w Plikach"), kto_prosi());
     else if (typ != NULL)
-        snprintf(buf, sizeof buf, T("%s prosi o plik (%s). Dostanie tylko ten, który wybierzesz."),
-                 k1_t(k1_profil_nazwa(k1_apl_profil(prosba.apl))), typ);
+        snprintf(buf, sizeof buf, T("%s prosi o plik (%s). Dostanie tylko ten, który wybierzesz."), kto_prosi(), typ);
     else
-        snprintf(buf, sizeof buf, T("%s prosi o plik. Dostanie tylko ten, który wybierzesz."),
-                 k1_t(k1_profil_nazwa(k1_apl_profil(prosba.apl))));
+        snprintf(buf, sizeof buf, T("%s prosi o plik. Dostanie tylko ten, który wybierzesz."), kto_prosi());
     k1_tekst(o, K1_CZ_TEKST_MOCNA, 18, PROSBA_Y, buf, k1_kolor(m->tekst, 255), apl.szer - 36);
 }
 
@@ -140,7 +162,8 @@ static void miejsca(struct k1_obraz *o, const struct k1_motyw *m)
         k1_tekst(o, wybrane ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 20, k1_t(t[i].nazwa),
                  k1_kolor(wybrane ? m->tekst : m->tekst2, 255), 0);
     }
-    k1_prostokat(o, BOK, NAV_Y - 4, 1, apl.wys - NAV_Y - 12, k1_kolor(m->tekst, 20));
+    k1_prostokat(o, BOK, NAV_Y - 4, 1, apl.wys - NAV_Y - (prosba.zapis ? STOPKA + 8 : 12),
+                 k1_kolor(m->tekst, 20)); /* "Zapisz jako": only to the footer */
 }
 
 static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
@@ -199,7 +222,7 @@ static void lista(struct k1_obraz *o, const struct k1_motyw *m)
                  e->rodzaj == K1_DOK_FOLDER ? k1_kolor(m->akcent_tekst, 255) : kolor);
         k1_tekst(o, K1_CZ_TEKST, LISTA_X + 40, y + 20, e->nazwa, kolor, LISTA_W - 52);
     }
-    if (n_widok > w) { /* more than fits: where we are */
+    if (n_widok > w && !prosba.zapis) { /* more than fits: where we are */
         char buf[48];
         snprintf(buf, sizeof buf, T("%d–%d z %d (strzałki, kółko)"), od + 1, od + w < n_widok ? od + w : n_widok, n_widok);
         k1_tekst(o, K1_CZ_MALA, LISTA_X, apl.wys - STOPKA + 34, buf, k1_kolor(m->tekst3, 255), 0);
@@ -209,8 +232,10 @@ static void lista(struct k1_obraz *o, const struct k1_motyw *m)
 static int przyciski(struct k1_przycisk *p)
 {
     int32_t y = apl.wys - STOPKA + 14, x = apl.szer - 16 - PRZYCISK_W;
-    p[0] = (struct k1_przycisk){ x, y, PRZYCISK_W, PRZYCISK_H, T("Otwórz"), K1_PRZ_GLOWNY };
-    p[1] = (struct k1_przycisk){ x - 8 - PRZYCISK_W, y, PRZYCISK_W, PRZYCISK_H, T("Anuluj"), K1_PRZ_ZWYKLY };
+    p[0] = (struct k1_przycisk){ x, y, PRZYCISK_W, PRZYCISK_H,
+                                 !prosba.zapis ? T("Otwórz") : zapis_pyta() ? T("Zastąp") : T("Zapisz"), K1_PRZ_GLOWNY };
+    p[1] = (struct k1_przycisk){ x - 8 - PRZYCISK_W, y, PRZYCISK_W, PRZYCISK_H,
+                                 zapis_pyta() ? T("Inna nazwa") : T("Anuluj"), K1_PRZ_ZWYKLY };
     return 2;
 }
 
@@ -222,9 +247,13 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     miejsca(o, m);
     sciezka(o, m);
     lista(o, m);
-    k1_prostokat(o, LISTA_X, apl.wys - STOPKA, LISTA_W, 1, k1_kolor(m->tekst, 20));
+    k1_prostokat(o, prosba.zapis ? 16 : LISTA_X, apl.wys - STOPKA, prosba.zapis ? apl.szer - 32 : LISTA_W, 1,
+                 k1_kolor(m->tekst, 20));
+    if (prosba.zapis)
+        zapis_rysuj(o, m, 16, p[1].y, p[1].x - 16 - 12);
     if (blad != NULL)
-        k1_tekst(o, K1_CZ_MALA, LISTA_X, apl.wys - STOPKA + 34, blad, k1_kolor(m->akcent_tekst, 255), p[1].x - LISTA_X - 12);
+        k1_tekst(o, K1_CZ_MALA, LISTA_X, apl.wys - STOPKA + (prosba.zapis ? -10 : 34), blad, k1_kolor(m->akcent_tekst, 255),
+                 prosba.zapis ? LISTA_W : p[1].x - LISTA_X - 12);
     k1_przycisk(o, m, &p[0], K1_CZ_MALA_MOCNA, nad_przyciskiem == 0 && mozna_otworzyc(), mozna_otworzyc());
     k1_przycisk(o, m, &p[1], K1_CZ_MALA_MOCNA, nad_przyciskiem == 1, 1);
     (void)n;
@@ -237,8 +266,27 @@ static void wybierz_zaznaczony(void)
     const struct k1_dok_wpis *w = wpis(zaznaczony);
     if (w != NULL && w->rodzaj == K1_DOK_FOLDER)
         przejdz(w->id);
+    else if (prosba.zapis)
+        zapis_zapisz(folder, 0); /* a double click on a file: its name is in the field */
     else if (mozna_otworzyc())
         odpowiedz(zaznaczony);
+}
+
+/* The main button: "Zapisz", "Zastąp", "Otwórz"; Anuluj — or back to the name. */
+static void glowny(void)
+{
+    if (prosba.zapis)
+        zapis_zapisz(folder, zapis_pyta());
+    else
+        wybierz_zaznaczony();
+}
+
+static void anuluj(void)
+{
+    if (zapis_pyta())
+        zapis_pytaj(0);
+    else
+        odpowiedz(0);
 }
 
 static void zaznacz_wiersz(int i)
@@ -275,6 +323,8 @@ static void klik_w_wiersz(int i)
     klik.id = id;
     klik.t = t;
     zaznacz_wiersz(i);
+    if (prosba.zapis && wpisy[widok[i]].rodzaj == K1_DOK_PLIK)
+        zapis_nazwa(wpisy[widok[i]].nazwa); /* save over it: "Zastąpić?" asks */
 }
 
 static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
@@ -299,9 +349,9 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     if (mj >= 0)
         przejdz((uint32_t)mj + 1);
     else if (pr == 0)
-        wybierz_zaznaczony();
+        glowny();
     else if (pr == 1)
-        odpowiedz(0);
+        anuluj();
     else if (wg && rodzic_tu())
         przejdz(rodzic_tu());
     else if (wr >= 0)
@@ -311,8 +361,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
 
 static void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
+    const struct k1_dok_wpis *w = wpis(zaznaczony);
     int i = -1;
-    (void)mody;
     if (wartosc == 0)
         return;
     for (int j = 0; j < n_widok; j++)
@@ -321,11 +371,13 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
     if (kod == KEY_DOWN || kod == KEY_UP)
         zaznacz_wiersz(i < 0 ? 0 : i + (kod == KEY_DOWN ? 1 : -1));
     else if (kod == KEY_ENTER || kod == KEY_KPENTER)
-        wybierz_zaznaczony();
-    else if (kod == KEY_BACKSPACE && rodzic_tu())
-        przejdz(rodzic_tu());
+        prosba.zapis && (w == NULL || w->rodzaj != K1_DOK_FOLDER) ? glowny() : wybierz_zaznaczony();
     else if (kod == KEY_ESC)
-        odpowiedz(0);
+        anuluj();
+    else if (prosba.zapis && !zapis_pyta() && zapis_klawisz(kod, mody))
+        zaznaczony = 0, blad = NULL; /* typing: Enter saves */
+    else if (kod == KEY_BACKSPACE && !prosba.zapis && rodzic_tu())
+        przejdz(rodzic_tu());
     k1_apl_odswiez(&apl);
 }
 
@@ -348,6 +400,13 @@ static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
     }
 }
 
+static void wklej(const char *t, size_t n)
+{
+    if (prosba.zapis && !zapis_pyta())
+        zapis_wklej(t, n);
+    k1_apl_odswiez(&apl);
+}
+
 /* The window's × is "Anuluj": the application hears that the user changed their mind. */
 static void zamykanie(void)
 {
@@ -367,6 +426,7 @@ int main(void)
     apl.klawisz = klawisz;
     apl.przewin = przewin;
     apl.zamykanie = zamykanie;
+    apl.wklej = wklej;
     apl.kanaly[0].fd = dane_start();
     apl.kanaly[0].dane = dane_odbierz;
     przyciski(p);

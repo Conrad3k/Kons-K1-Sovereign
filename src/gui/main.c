@@ -30,7 +30,7 @@
 
 struct k1_klient k;
 struct k1_powierzchnia gora, dok, menu, okienko_paska, pulpit, kontekst;
-static struct k1_powierzchnia *wszystkie[] = { &gora, &dok, &menu, &okienko_paska, &pulpit, &kontekst, &zab };
+static struct k1_powierzchnia *wszystkie[] = { &gora, &dok, &menu, &okienko_paska, &pulpit, &kontekst, &zab, &wiadomosc };
 int32_t dok_x, dok_y, menu_x, menu_y;
 struct rozmieszczenie rozm;
 
@@ -98,6 +98,8 @@ static void odswiez(void)
         rysuj_kontekst();
     if (zab.brudna && zab_otwarty())
         rysuj_zab();
+    if (wiadomosc.brudna)
+        rysuj_wiadomosc();
 }
 
 /* The surfaces of the panels, hidden but the bars: at the start, and every one again at a new scale (ADR 0089: a
@@ -132,6 +134,7 @@ static void uloz(int pierwszy)
         pokaz_menu(0);
         okienko_paska_zamknij();
         kontekst_zamknij();
+        wiadomosc_zamknij();
     }
     if (skala) { /* the old panels go first: with them and the new desktop layer at once the shell's surfaces could
                   * exceed what ekran gives it (0.21.0 step 8: the new layer was refused at 125 % → 100 % on 1024 x 768) */
@@ -201,6 +204,9 @@ static void wskaznik(const struct k1_komunikat *m)
     case P_OKIENKO_PASKA: /* 0.11.8 step 3: the battery's popover has a button */
         wskaznik_okienka_paska(m);
         break;
+    case P_WIADOMOSC: /* 0.28.5: "Zapisano w Pobranych" */
+        wskaznik_wiadomosc(m);
+        break;
     case P_ZABEZPIECZENIA: /* 0.13.0 step 6: ekran gives it every click while it shows */
         wskaznik_zab(m);
         break;
@@ -254,6 +260,13 @@ static void komunikat(struct k1_komunikat *m)
             mikrofon_sesja_wycisz(m->a);
         else
             dzwiek_sesja_wycisz(m->a);
+        break;
+    case K1_KOM_STREFA_PLIKI_KLIK: /* 0.28.5 (ADR 0104): "Pliki" on a zone's bar */
+        okno_pliki_klik(m);
+        break;
+    case K1_KOM_STREFA_GEST:
+        pobranie_gest(m);
+        prosba_gest(m);
         break;
     case K1_KOM_OKNO:
         zmiana_okna(m);
@@ -310,6 +323,9 @@ int main(void)
         dz_ms = powitanie_czas_ms(k1_teraz());
         if (dz_ms >= 0 && dz_ms < czekaj)
             czekaj = dz_ms;
+        dz_ms = wiadomosc_czas_ms(k1_teraz()); /* 0.28.5 */
+        if (dz_ms >= 0 && dz_ms < czekaj)
+            czekaj = dz_ms;
         if (poll(p, 4, czekaj) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll: %s", strerror(errno));
         if (p[1].revents != 0)
@@ -318,7 +334,7 @@ int main(void)
             odbierz_skarbiec();
         if (p[3].revents != 0)
             dzwiek_odbierz();
-        while (k1_odbierz(&k, wszystkie, 7, &m))
+        while (k1_odbierz(&k, wszystkie, 8, &m))
             komunikat(&m);
         clock_gettime(CLOCK_REALTIME, &t);
         krok = k.ustawienia[K1_UST_SEKUNDY] ? (int64_t)t.tv_sec : (int64_t)(t.tv_sec / 60);
@@ -327,6 +343,7 @@ int main(void)
                 gora.brudna = 1;
             ost_krok = krok;
         }
+        okno_pliki_okresowe();
         pobranie_okresowe();
         strefa_procesor_okresowe();
         powitanie_okresowe(k1_teraz()); /* 0.28.0: the next frame of its animation */

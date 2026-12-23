@@ -66,7 +66,6 @@
 "%d %s · zaznaczone %d" = "%d %s · %d selected"
 "Mało miejsca na pliki: zostało %d MB z %d MB" = "Low space for files: %d MB left of %d MB"
 "Mało miejsca na pliki: zostało %d MB z %d%c%d GB" = "Low space for files: %d MB left of %d%c%d GB"
-"Żadna aplikacja K1 nie otwiera tego typu pliku." = "No K1 app opens this type of file."
 "Przeniesiono %d %s do „%s”." = "Moved %d %s to “%s”."
 "Przywrócono %d %s do „%s”." = "Restored %d %s to “%s”."
 "Przywrócono %d %s." = "Restored %d %s."

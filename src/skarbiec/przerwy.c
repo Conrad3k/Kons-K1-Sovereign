@@ -1,5 +1,5 @@
 /* K1 skarbiec — work in the quiet moments of the loop (0.8.2 step 1, ADR 0036): compaction of one segment in steps of
- * 4 MiB. Also the longest time skarbiec did not answer, in the log with the work done. (Format 1 and its transition to
+ * 4 MiB, then the types of older files (0.28.5: dok_typy.c). Also the longest time skarbiec did not answer, in the log with the work done. (Format 1 and its transition to
  * format 2 are gone since 0.10.0.) Part of skarbiec (skarbiec.h). */
 #include <string.h>
 #include <time.h>
@@ -64,7 +64,7 @@ double przerwa_czeka(void)
         return -1;
     k = kompaktowanie_wstrzymane ? 0 : k1_mag_kompaktowac(&mag);
     if (k == 0)
-        return -1;
+        return dok_typy_czeka() ? CISZA_KROK : -1;
     return k == 2 ? 0 : CISZA_KROK; /* urgent: a step between requests too, before a write must compact itself */
 }
 
@@ -87,6 +87,13 @@ static void krok_kompaktowania(void)
 
 int przerwa_praca(void)
 {
-    krok_kompaktowania();
-    return 0;
+    double t0 = k1_teraz();
+    int r;
+    if (!kompaktowanie_wstrzymane && k1_mag_kompaktowac(&mag) != 0) {
+        krok_kompaktowania();
+        return 0;
+    }
+    r = dok_typy_krok();
+    przerwa_trwala(k1_teraz() - t0);
+    return r;
 }

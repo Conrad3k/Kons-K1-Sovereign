@@ -5,6 +5,45 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.28.5] BETA — 2026-12-23
+
+**Wydanie gałęzi Beta: LibreOffice w Sklepie i pliki bez pytań. Jeden plik w Plikach i w każdym programie, Ctrl+S zapisuje w oryginale, a na pasku okna jest przycisk „Pliki”.**
+
+**LibreOffice:** teksty, arkusze i prezentacje, także z Worda, Excela i PowerPointa; instaluje się ze Sklepu jak Discord i działa bez internetu. **Jeden plik:** dwuklik w dokument w Plikach otwiera go w LibreOffice, a Ctrl+S zapisuje go od razu w tym samym miejscu, bez pytania. W Koszu zostaje jedna wersja sprzed otwarcia, a gdy plik zmienił się w międzyczasie w K1, nowa wersja staje obok i nic nie ginie. **Okna programów:** „Otwórz” i „Zapisz jako” w LibreOffice, Firefoksie i Discordzie pokazują foldery K1, a nie nieznane foldery programu. **Przycisk „Pliki”** na środku paska okna mówi, co jest zapisane, a co zostało tylko w programie, i dodaje do programu plik z Plików. **Pobrane** trafiają do Plików od razu po kliknięciu, z krótką wiadomością zamiast okienka. **Firefox** idzie za trybem ciemnym K1 także z szybką grafiką. **Ekran powitalny** wita przy każdym pierwszym starcie z pendrive'a, także na komputerze, który ma już K1.
+
+Opis w K1: LibreOffice w Sklepie, a pliki bez pytań: Ctrl+S zapisuje w oryginale, pobrane trafiają od razu do Plików, a przycisk „Pliki” na pasku okna mówi, co jest zapisane. Firefox idzie za trybem ciemnym K1.
+
+### Dodane
+- **LibreOffice w Sklepie** (ADR 0104, 0105; `strefy/libreoffice/`): Writer, Calc i Impress po polsku i po angielsku, w motywie K1. Osobna strefa bez internetu, dźwięku i mikrofonu; ok. 160 MB.
+- **Rozpoznawanie plików po zawartości** (`src/wspolne/k1_dok_typ.c`): dokumenty, arkusze i prezentacje (ODF, nowe i stare formaty Microsoftu, RTF), filmy (MP4, MKV, WebM, AVI) i archiwa. Mają własne ikony i nazwy, także pliki zapisane przed tą wersją.
+- **Programy stref jako domyślne:** Ustawienia → Aplikacje → „Otwieranie plików” ma też przeglądarkę i aplikacje ze Sklepu. „Wyślij do” i „Otwórz za pomocą” pokazują każdą zainstalowaną aplikację, także Discorda.
+- **Przycisk „Pliki” na pasku okna strefy** (`src/ekran/strefy_pliki.c`, `src/gui/pliki_okna.c`) i jego panel: pliki tego okna, „Zapisz w Plikach”, „Otwórz plik z Plików…”.
+- **Okno K1 dla „Otwórz” i „Zapisz jako”** programów w strefach (ADR 0105; `src/strefa/modul/`). Strefa dostaje jeden plik po geście użytkownika, nazw folderów z Plików nie poznaje.
+- **„Otwórz w…”** przy pobranym pliku i przełącznik „Pobrane od razu w Plikach” przy każdej sesji i aplikacji.
+- **Powitanie na komputerze z K1** (ADR 0106): mówi, że K1 już tu jest, i pyta, czy używać go dalej, czy zainstalować od nowa. Działa też, gdy magazyn na dysku ma hasło, którego nikt nie pamięta.
+
+### Zmienione
+- **Zmieniony plik wraca do oryginału bez okienka.** W Koszu zostaje jedna wersja sprzed otwarcia zamiast kopii po każdym zapisie; gdy oryginał zmienił się albo zniknął, nowa wersja staje obok.
+- **Pobrane po kliknięciu trafiają do Pobranych od razu.** Bez kliknięcia w oknie i w sesji Prywatnej K1 pyta jak dotąd.
+- Zamknięcie okna programu z dokumentami czeka na jego pytanie o niezapisany plik.
+
+### Naprawione
+- Tryb ciemny K1 zmienia Firefoksa także w sesji z szybką grafiką (`src/strefa/gosc/przegladarka_env.c`).
+- Program w strefie może pokazać inne swoje okno (`src/strefa/kompozytor/aktywacja.c`): z dwoma dokumentami naraz działa menu „Okno” LibreOffice i ponowny dwuklik w dokument, który leży pod innym.
+- Okno rusza dopiero z kompletem ustawień od ekranu (`k1_klient_start`), więc od pierwszej klatki ma język i motyw użytkownika. Pulpit po awarii zna też od razu wszystkie otwarte okna.
+- Discorda nie było w „Wyślij do”, a okienko pobrania z niego mówiło „Zostaw w przeglądarce”.
+
+### Porządki
+- Typy plików i to, co je otwiera, są w osobnych plikach (`k1_dok_typ.c`, `k1_otwieranie.c`), każdy typ to jeden wiersz tabeli.
+- Okienko „Zapisać zmiany w oryginale?” usunięte razem z jego drogą w pulpicie.
+
+## [0.28.1] — 2026-12-22
+
+**Przeniesienie z Bety (`0.28.0 BETA`): K1 po polsku albo po angielsku, ekran powitalny przy starcie z pendrive'a i Instalator, który przy każdym dysku mówi, co da się na nim zrobić.**
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.28.0 BETA`. **Dwa języki:** język wybiera się na ekranie powitalnym albo w Ustawieniach → Wygląd, a zmiana działa od razu we wszystkich oknach; K1 już zainstalowany zostaje po polsku, dopóki nikt go nie zmieni. **Ekran powitalny:** pierwszy start z pendrive'a pyta o język, motyw i o to, czy zainstalować K1, czy używać go z pendrive'a. **Instalator:** ocena każdego dysku, dokończenie albo usunięcie resztek po przerwanej instalacji i lista, która odświeża się po włożeniu albo wyjęciu dysku. **Aplikacje:** Firefox i Discord w języku K1, Firefox także w jego jasnym albo ciemnym motywie; Sklep pobiera aplikację w języku systemu, gdy ma ona osobną wersję. **ThinkPad X230:** sesja nie ostrzega już o szybkiej grafice, której karta tego laptopa nie ma. Formaty danych w skarbcu, na dysku, w ogłoszeniu i w katalogu Sklepu bez zmian. Szczegóły — wpis wersji Beta niżej (ADR 0100–0103).
+
+Opis w K1: K1 mówi teraz także po angielsku (wybór w Ustawieniach, sekcja Wygląd), a przeglądarka bierze jego język i motyw. Start z pendrive'a wita wyborem języka i motywu, a Instalator mówi przy każdym dysku, co da się na nim zrobić.
+
 ## [0.28.0] BETA — 2026-12-22
 
 **Wydanie gałęzi Beta: K1 po angielsku, ekran powitalny przy starcie z pendrive'a i Instalator, który przy każdym dysku mówi, co da się na nim zrobić.**

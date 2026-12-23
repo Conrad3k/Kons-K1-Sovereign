@@ -8,6 +8,9 @@
  *   menu_start.c      the Start menu (its list scrolls, 0.11.8 step 1)
  *   pulpit.c          the desktop layer: icons in a grid (select, drag, double click)
  *   pliki.c           the files of the Pulpit folder and Kosz on the desktop (skarbiec, fd 6; 0.8.0)
+ *   pobranie.c        a file from a zone: saved at once, or the window that asks (0.11.0; ADR 0104)
+ *   pliki_okna.c      the panel of the button "Pliki" on a zone's window (0.28.5), "Otwórz w…"
+ *   wiadomosc.c       the short message at the bottom right: "Zapisano w Pobranych" (0.28.5)
  *   kontekst.c        the menu under the right mouse button (desktop, icon, bottom bar, Start menu)
  *   sesje.c           "Którą sesję otworzyć?" when the browser opens (0.10.1 step 4), on the panel of kontekst.c
  *   przelacznik.c     the window switcher, Alt+Tab (0.10.5 step 6), on the panel of kontekst.c
@@ -44,6 +47,7 @@
 #define P_PULPIT 5    /* the desktop layer (K1_POW_PULPIT) */
 #define P_KONTEKST 6  /* the right-click menu, above every other panel (created last) */
 #define P_ZABEZPIECZENIA 7 /* the security screen (K1_POW_ZABEZPIECZENIA; 0.13.0 step 6): ekran keeps it above all */
+#define P_WIADOMOSC 8 /* the short message (0.28.5): only while it shows */
 
 #define MARG K1_PANEL_MARGINES /* shadow margin inside panel surfaces (k1_okno.h: ekran's work area too) */
 
@@ -114,6 +118,7 @@ void strefa_procesor(const struct k1_komunikat *m); /* fd 5 (0.25.1): a session 
 void strefa_procesor_okresowe(void);                /* every loop: restores the CPU-drawing dialog until dismissed */
 /* sklep.c (0.14.0 step 2a): the applications from the Sklep — SKLEP_STAN from fd 5 */
 void sklep_stan(const struct k1_komunikat *m);
+uint32_t sklep_programy(void); /* the zones that take files now, bit nr - 1 (K1_UST_PROGRAMY) */
 int sklep_w_menu(int nr); /* 1: zone nr's Start-menu line shows (a zone of the release; an installed application) */
 /* fd 5 (0.10.0 step 5): the sessions as the user set them — their names (Start menu, the zone's window on the bar) */
 void strefy_sesje(const struct k1_komunikat *m);
@@ -380,6 +385,47 @@ int akt_czeka(void); /* 1: a new version waits for "Zainstaluj" */
 /* pobranie.c (0.11.0 step 2, ADR 0052, D2: A) — nadzorca on fd 5: a file from a session, the window that asks */
 void pobranie_komunikat(const struct k1_komunikat *m, int fd); /* POBRANIE (with the name's memfd), POBRANIE_WYNIK */
 void pobranie_okresowe(void);                                  /* every loop: a window covered by a menu comes back */
+void pobranie_gest(const struct k1_komunikat *m);              /* STREFA_GEST: ekran's answer about the user's last gesture */
+
+/* pliki_okna.c (0.28.5, ADR 0104 p. 6) — the files of a zone's window */
+#define OKNO_PLIKOW 16 /* remembered for one window: at most the ones only in its program, and the last saved */
+struct plik_okna {
+    int32_t nr;       /* its number in the zone */
+    uint32_t id;      /* in Pliki; 0: only in the program */
+    int typ, gdzie;   /* K1_TYP_*; K1_POB_GDZIE_* (NIGDZIE: only in the program) */
+    int zapisuje;     /* being saved now */
+    uint64_t rozmiar;
+    int64_t czas;     /* when it came here (seconds since 1970) */
+    char nazwa[K1_DOK_NAZWA];
+};
+void okno_plik(int strefa, const struct plik_okna *p); /* a file only in the program, or saved now */
+void okno_plik_zniknal(int strefa, int32_t nr);        /* it is in the program no more, and not in Pliki */
+void okno_pliki_koniec(int strefa);                    /* the window closed: its list goes */
+void okno_pliki_klik(const struct k1_komunikat *m);    /* STREFA_PLIKI_KLIK: the panel */
+void okno_pliki_okresowe(void);
+void okno_wybrano(uint32_t id);                        /* DOK_WYBRANY: the file picked for the zone (0: none) */
+void okno_otworz_w(uint32_t id, int typ, int32_t x, int32_t y); /* "Otwórz w…": the menu of the programs for file id */
+int okno_wybiera(void);                                /* 1: "Wybór pliku" is open for the panel */
+/* pliki_prosba.c (0.28.5, ADR 0105) — "Wybór pliku" for "Otwórz" and "Zapisz jako" of a program in a zone */
+void prosba_komunikat(const struct k1_komunikat *m, int fd); /* OKNO_PLIKOW (the name's memfd) */
+void prosba_gest(const struct k1_komunikat *m);              /* STREFA_GEST */
+void prosba_odmowa(void);                                    /* skarbiec refused DOK_WYBIERZ */
+int prosba_wybrano(const struct k1_komunikat *m);            /* DOK_WYBRANY: 1 when it was for a program */
+void prosba_koniec(int strefa);                              /* the zone's window closed */
+int prosba_trwa(void);
+enum k1_ikona ikona_typu(int typ);
+void pobranie_zapisz(int strefa, const struct plik_okna *p); /* pobranie.c: "Zapisz w Plikach" on the panel */
+/* wiadomosc.c (0.28.5) */
+extern struct k1_powierzchnia wiadomosc;
+void wiadomosc_plik(const struct plik_okna *p); /* a file saved by itself */
+void wiadomosc_zamknij(void);
+void rysuj_wiadomosc(void);
+void wskaznik_wiadomosc(const struct k1_komunikat *m);
+int wiadomosc_czas_ms(double teraz); /* closes it in time; ms until then, -1: it does not show */
+/* pliki.c: a file by its number — one a zone saved, or the user picked */
+void plik_id_otworz(uint32_t id, int program);                 /* an application, or K1_PROGRAM_STREFY + a zone */
+void plik_id_do_strefy(uint32_t id, int strefa, int tryb);     /* K1_PS_TRYB_* */
+void plik_wybierz_dla(int strefa);                             /* "Wybór pliku" for a zone: okno_wybrano */
 
 /* zapis.c */
 void rozm_wczytaj(void); /* at start: from skarbiec, else the first-start arrangement */

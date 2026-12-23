@@ -554,3 +554,10 @@ void okno_zamknij_goscia(void)
     vsock_zamknij();
     zamek_oddaj();
 }
+
+void okno_popros_goscia(void)
+{
+    zamek_wez("okno: poproś");
+    vsock_linia("popros\n");
+    zamek_oddaj();
+}

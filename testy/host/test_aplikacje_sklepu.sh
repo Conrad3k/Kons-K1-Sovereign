@@ -88,7 +88,7 @@ if python3 -I "$D/scripts/wersje-aplikacji.py" --sprawdz > /dev/null; then zle "
 python3 -I "$D/scripts/wersje-aplikacji.py" --nowa edytor-en > /dev/null
 komplet "aplikacja z osobną wersją angielską"
 if python3 -I "$D/scripts/wersje-aplikacji.py" --sprawdz; then ok; else zle "wersja po tabeli angielskiej"; fi
-if [ "$(python3 -I "$D/scripts/aplikacje-sklepu.py" --warstwy | tr '\n' ' ')" = "discord edytor edytor-en " ]
+if [ "$(python3 -I "$D/scripts/aplikacje-sklepu.py" --warstwy | tr '\n' ' ')" = "discord libreoffice edytor edytor-en " ]
 then ok; else zle "warstwy do zbudowania"; fi
 
 # NEGATYWNE: somebody else's numbers do not build; a package without its row

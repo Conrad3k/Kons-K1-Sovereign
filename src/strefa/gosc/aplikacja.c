@@ -130,27 +130,42 @@ static int z_paczki(const struct apl_strefy *a, int ster, int test, char *sciezk
 #define ENV_MAKS 24
 
 /* The program's environment: no D-Bus in the zone (GSettings not in dconf), the relay as the proxy, PulseAudio when it
- * runs. przekaznik/http.c serves the relay's HTTP CONNECT: Discord's updater knows no SOCKS5; Chromium and curl take the
- * same from the environment. */
+ * runs. LANG: LibreOffice takes its language, the measures and the page from it (its layer has these two).
+ * przekaznik/http.c serves the relay's HTTP CONNECT: Discord's updater knows no SOCKS5; Chromium and curl take the same
+ * from the environment. */
 static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS])
 {
     static char *const wspolne[] = {
         "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config", "XDG_RUNTIME_DIR=/run/k1",
-        "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland", "LANG=C.UTF-8", "GSETTINGS_BACKEND=memory",
+        "WAYLAND_DISPLAY=wayland-0", "XDG_SESSION_TYPE=wayland", "GSETTINGS_BACKEND=memory", SESJA_MODUL_GTK,
         "HTTPS_PROXY=http://127.0.0.1:1081", "HTTP_PROXY=http://127.0.0.1:1081", "https_proxy=http://127.0.0.1:1081",
         "http_proxy=http://127.0.0.1:1081", "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost" };
     static char *const z_pulse[] = { "PULSE_SERVER=unix:" PULSE_GNIAZDO, "PULSE_AUTOSPAWN=no" };
     size_t n = sizeof wspolne / sizeof wspolne[0];
-    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 5 <= ENV_MAKS, "miejsce na środowisko programu");
+    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 8 <= ENV_MAKS, "miejsce na środowisko programu");
     memcpy(env, wspolne, sizeof wspolne);
     env[n++] = sesja_angielski() ? "LANGUAGE=en" : "LANGUAGE=pl"; /* 0.28.0 (ADR 0103): K1's language */
+    env[n++] = a->silnik != APL_DOKUMENTY ? "LANG=C.UTF-8" : sesja_angielski() ? "LANG=en_GB.UTF-8" : "LANG=pl_PL.UTF-8";
     if (a->silnik == APL_CHROMIUM)
         env[n++] = "ELECTRON_OZONE_PLATFORM_HINT=wayland";
+    if (a->silnik == APL_DOKUMENTY) { /* its window by GTK, in K1's theme at the start (strefy/libreoffice/) */
+        int ciemny = sesja_z_linii(" k1.motyw=ciemny");
+        env[n++] = "SAL_USE_VCLPLUGIN=gtk3";
+        env[n++] = ciemny ? "GTK_THEME=K1:dark" : "GTK_THEME=K1";
+        env[n++] = ciemny ? "K1_MOTYW=ciemny" : "K1_MOTYW=jasny";
+    }
     if (pulse) {
         env[n++] = z_pulse[0];
         env[n++] = z_pulse[1];
     }
     env[n] = NULL;
+}
+
+/* The program's name for itself: the file's name — LibreOffice needs the whole path: it finds its own files by argv[0]
+ * (sal: osl_setCommandArgs), and with the name alone it ends at once (DeploymentException, signal 6). */
+static const char *argv0(const struct apl_strefy *a, const char *program)
+{
+    return a->silnik == APL_DOKUMENTY ? program : strrchr(program, '/') + 1;
 }
 
 /* The program until its session ends. Chromium: without fast graphics the processor draws (as the browser); 0.20.17
@@ -160,9 +175,9 @@ static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS
  * 2026-12-13). An ordinary program: no options; Mesa finds the card by itself, or none. */
 static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *program, const char *wersja, char *env[])
 {
-    char *argv[] = { (char *)strrchr(program, '/') + 1, NULL, NULL, NULL, NULL, NULL };
+    char *argv[] = { (char *)argv0(a, program), NULL, NULL, NULL, NULL, NULL };
     int chromium = a->silnik == APL_CHROMIUM, z_grafika = s->grafika;
-    for (;; z_grafika = 0) {
+    for (;; z_grafika = z_grafika && !s->bez_okna) {
         if (chromium) {
             argv[1] = "--ozone-platform=wayland";
             argv[2] = sesja_angielski() ? "--lang=en-US" : "--lang=pl"; /* 0.28.0 (ADR 0103) */
@@ -174,6 +189,10 @@ static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *
         loguj("aplikacja %s uruchomiona (%s%s%s)", a->obraz, a->skad == APL_PACZKA ? "wersja " : "program z warstwy",
               wersja, z_grafika ? ", szybka grafika" : "");
         sesja_petla(s, pid, a->zamknij_ms);
+        if (s->ponownie) {
+            s->ponownie = 0;
+            continue;
+        }
         if (!s->bez_okna)
             return;
         loguj("aplikacja: z szybką grafiką bez okna — od nowa bez niej");
@@ -189,6 +208,11 @@ void aplikacja(int ster, int test)
     struct sesja s;
     sesja_przygotuj(&s, ster, a->skad == APL_PACZKA); /* PACZKA: the application runs from its home */
     s.pasek = a->pasek;   /* 0.15.0: its own top bar hidden by the compositor */
+    if (a->silnik == APL_DOKUMENTY) { /* 0.28.5: before the agent, which writes to it; "pyta": the frame's X only asks */
+        s.pliki = apl_pliki_kolejka();
+        if (ster >= 0 && write(ster, "pyta\n", 5) != 5)
+            loguj("kanał sterujący: zapis nieudany");
+    }
     sesja_kompozytor(&s); /* the relay first: the package comes through it */
     if (a->skad == APL_WARSTWA)
         snprintf(program, sizeof program, "%s", a->program);
@@ -199,6 +223,7 @@ void aplikacja(int ster, int test)
     }
     ustawienia(a);
     srodowisko(a, pulse_serwer(ster), env);
+    apl_pliki_program(program, env);
     uruchamiaj(&s, a, program, wersja, env);
     sesja_koniec(&s);
 }

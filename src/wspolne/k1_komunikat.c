@@ -60,9 +60,10 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
            (typ == K1_KOM_SKARB_HASLO && kierunek == K1_KIER_DO_SKARBCA) ||
            (typ == K1_KOM_SKARB_DANE && kierunek == K1_KIER_OD_SKARBCA) ||
            (typ == K1_KOM_BATERIA_ARCH && kierunek == K1_KIER_OD_NADZORCY) ||
-           ((typ == K1_KOM_DOK_NOWY || typ == K1_KOM_DOK_ZAPISZ || typ == K1_KOM_DOK_NAZWA || typ == K1_KOM_DOK_KAWALEK) &&
+           ((typ == K1_KOM_DOK_NOWY || typ == K1_KOM_DOK_ZAPISZ || typ == K1_KOM_DOK_NAZWA || typ == K1_KOM_DOK_KAWALEK ||
+             typ == K1_KOM_DOK_WYBIERZ || typ == K1_KOM_DOK_WYBRANO) && /* 0.28.5: the name of a file to save */
             kierunek == K1_KIER_DO_SKARBCA) ||
-           ((typ == K1_KOM_DOK_LISTA || typ == K1_KOM_DOK_TRESC) && kierunek == K1_KIER_OD_SKARBCA) ||
+           ((typ == K1_KOM_DOK_LISTA || typ == K1_KOM_DOK_TRESC || typ == K1_KOM_DOK_PROSBA) && kierunek == K1_KIER_OD_SKARBCA) ||
            ((typ == K1_KOM_PENDRIVE_KANAL || typ == K1_KOM_DEKODER_KANAL) && kierunek == K1_KIER_OD_NADZORCY) ||
            (typ == K1_KOM_TAPETA_ZDJECIE && kierunek == K1_KIER_DO_EKRANU) ||
            (typ == K1_KOM_STREFA_BUFOR && kierunek == K1_KIER_DO_EKRANU) || /* 0.10.11 step 2: a buffer of the card */
@@ -81,13 +82,32 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
            ((typ == K1_KOM_DZWIEK_KARTA || typ == K1_KOM_DZWIEK_KLIENT) && kierunek == K1_KIER_STEROWANIE) ||
            (typ == K1_KOM_DZWIEK_OTWORZ && kierunek == K1_KIER_DO_DZWIEKU) ||  /* …the ring of a stream */
            (typ == K1_KOM_DZWIEK_KANAL && kierunek == K1_KIER_OD_NADZORCY) ||  /* …gui's channel to dzwiek */
-           ((typ == K1_KOM_STREFA_PLIK || typ == K1_KOM_STREFA_PLIK_KAWALEK || typ == K1_KOM_SKARB_DO_STREFY) &&
+           ((typ == K1_KOM_STREFA_PLIK || typ == K1_KOM_STREFA_PLIK_KAWALEK || typ == K1_KOM_SKARB_DO_STREFY ||
+             typ == K1_KOM_STREFA_OKNO || typ == K1_KOM_SKARB_ZAPIS_STREFY) &&
             kierunek == K1_KIER_DO_NADZORCY) || /* 0.11.0 steps 2, 3 */
-           ((typ == K1_KOM_STREFA_DO_PLIK || typ == K1_KOM_STREFA_DO_KAWALEK) && kierunek == K1_KIER_OD_NADZORCY) ||
-           (typ == K1_KOM_POBRANIE && kierunek == K1_KIER_OD_NADZORCY) || /* step 2: the name of a file from a zone */
+           ((typ == K1_KOM_STREFA_DO_PLIK || typ == K1_KOM_STREFA_DO_KAWALEK || typ == K1_KOM_STREFA_OKNO_ODP) &&
+            kierunek == K1_KIER_OD_NADZORCY) ||
+           ((typ == K1_KOM_POBRANIE || typ == K1_KOM_OKNO_PLIKOW) &&
+            kierunek == K1_KIER_OD_NADZORCY) || /* step 2: the name of a file from a zone */
            ((typ == K1_KOM_PEN_LISTA || typ == K1_KOM_PEN_PLIK) && kierunek == K1_KIER_OD_CZYTNIKA) ||
            ((typ == K1_KOM_SIEC_KABEL || typ == K1_KOM_SIEC_GNIAZDO || typ == K1_KOM_SIEC_WIFI_WYNIKI ||
              typ == K1_KOM_SIEC_WIFI_EAPOL || typ == K1_KOM_SIEC_USTAWIENIA || /* 0.9.1 step 2: EAPOL, Ustawienia */
              typ == K1_KOM_STREFA_GNIAZDO) && /* 0.10.0 step 2: a socket for a zone's connection */
             kierunek == K1_KIER_OD_NADZORCY);
+}
+
+int k1_komunikat_ma_deskryptor(const struct k1_komunikat *k, enum k1_kanal_kierunek kierunek)
+{
+    int32_t nazwa = 1; /* its length, bytes; the other types: by the type alone */
+    if (k->typ == K1_KOM_DOK_WYBIERZ)
+        nazwa = k->d;
+    else if (k->typ == K1_KOM_DOK_WYBRANO)
+        nazwa = k->a;
+    else if (k->typ == K1_KOM_DOK_PROSBA)
+        nazwa = k->e;
+    else if (k->typ == K1_KOM_STREFA_OKNO || k->typ == K1_KOM_OKNO_PLIKOW)
+        nazwa = k->b;
+    else if (k->typ == K1_KOM_STREFA_OKNO_ODP)
+        nazwa = k->c;
+    return nazwa != 0 && k1_komunikat_z_deskryptorem(k->typ, kierunek);
 }

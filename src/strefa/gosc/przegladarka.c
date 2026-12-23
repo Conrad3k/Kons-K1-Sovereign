@@ -121,27 +121,14 @@ static void prefy(int grafika, int filmy, int skala)
 
 void przegladarka(int ster)
 {
-    static char *env_p[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_RUNTIME_DIR=/run/k1",
-                             "WAYLAND_DISPLAY=wayland-0", "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8",
-                             "MOZ_CRASHREPORTER_DISABLE=1", "MOZ_DISABLE_WAYLAND_PROXY=1",
-                             "GSETTINGS_BACKEND=keyfile", /* no D-Bus in the zone: GSettings not in dconf (motyw.c) */
-                             "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy", /* K1's theme: only Firefox has its schema */
-                             NULL, NULL, NULL, NULL };   /* optional: MOZ_WEBRENDER, MOZ_ACCELERATED, LIBVA_DRIVER_NAME */
+    char *env_p[PRZEGLADARKA_ENV];
     char *a_przegl[] = { "firefox-esr", "--no-remote", "--profile", SESJA_DOM "/profil", NULL };
     struct sesja s;
-    size_t env_n = 9;
     pid_t przegl;
-    /* Firefox's own Wayland proxy (a socket of its own in XDG_RUNTIME_DIR) stays off — with it Firefox never reached the
-     * compositor in the zone. */
     sesja_przygotuj(&s, ster, 0); /* its home noexec: what it downloads never runs */
     sesja_katalog(SESJA_DOM "/profil");
     int filmy = !s.grafika ? 0 : sesja_z_linii(" k1.filmy=1") ? 1 : sesja_z_linii(" k1.filmy=2") ? 2 : 0;
-    if (s.grafika) { /* reinforce user.js before profile load */
-        env_p[env_n++] = (char *)"MOZ_WEBRENDER=1";
-        env_p[env_n++] = (char *)"MOZ_ACCELERATED=1";
-    }
-    if (filmy == 2) /* 0.24.0 (#68): Mesa's VA driver for the AMD card, in the slot after the list */
-        env_p[env_n++] = (char *)"LIBVA_DRIVER_NAME=radeonsi";
+    przegladarka_srodowisko(s.grafika, filmy, env_p);
     prefy(s.grafika, filmy, sesja_skala());
     sesja_kompozytor(&s);
     przegl = sesja_uruchom(PRZEGLADARKA, a_przegl, env_p, SESJA_UZYTKOWNIK, -1);

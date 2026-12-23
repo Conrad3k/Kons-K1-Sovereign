@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- K1 — LibreOffice's defaults in its zone (0.28.5, ADR 0104). A read-only layer of its registry (share/registry), as
+     main.xcd: the user's own changes, in the profile on the session's disk, win over it.
+     Common/Misc: no tip of the day, no welcome, no request for money or reports (the zone has no network); no lock files
+     beside the document (one user, one machine: ".~lock.x#" would look like a file to send to K1).
+     Common/History: no list of recent documents: the files in the zone are copies K1 gives for one session, the list
+     would lead to files that are gone (K1's Pliki are the place to open them from).
+     Common/Save: Ctrl+S on a .docx keeps it a .docx without asking — it saves the original in K1's Pliki.
+     Recovery: what is not saved is kept every 2 minutes, for the day the computer goes off meanwhile. -->
+<oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:oor="http://openoffice.org/2001/registry">
+  <dependency file="main"/>
+  <oor:component-data oor:name="Common" oor:package="org.openoffice.Office">
+    <node oor:name="Misc">
+      <prop oor:name="ShowTipOfTheDay"><value>false</value></prop>
+      <prop oor:name="CrashReport"><value>false</value></prop>
+      <prop oor:name="FirstRun"><value>false</value></prop>
+      <prop oor:name="ShowDonation"><value>false</value></prop>
+      <prop oor:name="UseLocking"><value>false</value></prop>
+    </node>
+    <node oor:name="History">
+      <prop oor:name="PickListSize"><value>0</value></prop>
+    </node>
+    <node oor:name="Save">
+      <node oor:name="Document">
+        <prop oor:name="WarnAlienFormat"><value>false</value></prop>
+      </node>
+    </node>
+  </oor:component-data>
+  <oor:component-data oor:name="Recovery" oor:package="org.openoffice.Office">
+    <node oor:name="AutoSave">
+      <prop oor:name="TimeIntervall"><value>2</value></prop>
+    </node>
+  </oor:component-data>
+  <oor:component-data oor:name="Infobar" oor:package="org.openoffice.Office.UI">
+    <node oor:name="Enabled">
+      <prop oor:name="Donate"><value>false</value></prop>
+      <prop oor:name="GetInvolved"><value>false</value></prop>
+      <prop oor:name="WhatsNew"><value>false</value></prop>
+    </node>
+  </oor:component-data>
+  <oor:component-data oor:name="Setup" oor:package="org.openoffice">
+    <node oor:name="Office">
+      <prop oor:name="ooSetupInstCompleted"><value>true</value></prop>
+      <prop oor:name="MigrationCompleted"><value>true</value></prop>
+    </node>
+    <node oor:name="Product">
+      <prop oor:name="WhatsNew"><value>false</value></prop>
+      <prop oor:name="WhatsNewDialog"><value>false</value></prop>
+    </node>
+  </oor:component-data>
+</oor:data>

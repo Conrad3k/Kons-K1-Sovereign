@@ -207,6 +207,17 @@ int dok_czytaj_tresc(uint32_t id, uint32_t od_kawalka, uint64_t maks, const stru
     return 0;
 }
 
+/* The type of file `w` from its first piece as it is now; the one it has when the piece cannot be read. */
+int dok_typ_tresci(const struct k1_dok_wpis *w)
+{
+    char n[K1_MAG_NAZWA];
+    uint32_t dl;
+    nazwa_kawalka(w->id, w->generacja, 0, n);
+    if (ob_czytaj(WL, n, kawalek, K1_DOK_KAWALEK, &dl) != K1_MAG_OK || dl == 0)
+        return w->typ;
+    return k1_dok_typ(kawalek, dl, w->rozmiar);
+}
+
 /* Common checks of a change to a user entry: it exists and is visible. */
 int zmienialny(uint32_t id)
 {
