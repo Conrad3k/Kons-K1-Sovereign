@@ -16,7 +16,7 @@ i minimalizacją okien, przechowuje ustawienia i rozsyła je klientom.
 ## Granica zaufania
 Ufa jądru (DRM) i nadzorcy (kanał sterujący, UID 0 sprawdzany). **Nie ufa** klientom: każdy
 komunikat sprawdzany pole po polu, UID nadawcy każdego pakietu porównywany z tożsamością od
-nadzorcy, role egzekwowane (panele i cudze okna — tylko powłoka; ustawienia — tylko Ustawienia),
+nadzorcy, role egzekwowane (panele i cudze okna — tylko powłoka; ustawienia — tylko Ustawienia, a program dla typu pliku także Sklep),
 powierzchnia przyjmowana tylko jako memfd z pieczęciami SHRINK/GROW/SEAL i dokładnym rozmiarem,
 mapowana tylko do odczytu, łącznie najwyżej 2 pełne ekrany na klienta (aplikacja i powłoka — od 0.7.5 z warstwą pulpitu; ekran hasła: 1); obszar
 zatwierdzenia przycinany do własnej powierzchni; po 50 błędach klient jest rozłączany. Treść pikseli klientów jest
@@ -57,7 +57,8 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   Podgląd (ADR 0037). Od 0.21.0 krok 8 zapis `K1U5` = `K1U4` i za nim wybór skali (`K1_UST_SKALA`); `K1U4` czytany dalej
   (skala „automatycznie”), zapisany jako `K1U5` przy następnej zmianie. Wybrane odświeżanie (`K1_UST_ODSWIEZANIE`) stoi
   w ostatnim z 32 miejsc na typy plików, więc rozmiar `K1U5` jest ten sam: wersja K1 bez wyboru odświeżania to miejsce pomija.
-  Język (`K1_UST_JEZYK`) stoi tak samo w przedostatnim.
+  Język (`K1_UST_JEZYK`) stoi tak samo w przedostatnim. Wybór programu dla typów ponad 30 to osobny obiekt
+  `K1_OB_USTAWIENIA_TYPY` („K1T1”), którego starsza wersja K1 nie czyta (ADR 0107).
 - Język i motyw przed otwarciem skarbca (ADR 0100): nadzorca mówi w `JEZYK`, co jest w grubenv nośnika startu — tak ekran hasła jest
   od razu we właściwym języku. Gdy skarbiec odda ustawienia, liczą się one, a ekran zgłasza nadzorcy każdą zmianę (`zglos_jezyk`).
 - Zdjęcie na tapetę (0.8.0, ADR 0032, `src/ekran/zdjecie.c`): przyjmuje je tylko od aplikacji z tabeli nadawców —
@@ -154,6 +155,10 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `ZAMKNIJ_OKNO` | powłoka → ekran | tylko powłoka | `obiekt` = numer okna: ekran prosi aplikację o zamknięcie (0.7.5, „Zamknij okno” na dolnym pasku) |
 | `STREFA_DZWIEK` (0.12.0 krok 3, D6: A) | powłoka → ekran | tylko powłoka | `obiekt` = 0, `a` = strefa 1…`K1_STREFY_MAKS`, `b` = 1 jej sesja gra, `c` = 1 wyciszona, `d` = 1 słucha mikrofonu, `e` = 1 jej mikrofon wyciszony (0.13.5 krok 2); ekran rysuje głośnik na pasku okna tej strefy, póki `b` = 1, i znak mikrofonu, póki `d` = 1 (`strefy_dzwiek.c`) |
 | `STREFA_WYCISZ` (0.12.0 krok 3) | ekran → powłoka | ekran | `obiekt` = 0, `a` = strefa, `b` = 0 — użytkownik kliknął głośnik na pasku okna sesji: powłoka wycisza sesję albo pozwala jej znów grać (usługa dźwięku, `DZWIEK_GLOSNOSC` d = strefa); `b` = 1 (0.13.5 krok 2) — znak mikrofonu: powłoka wycisza mikrofon tej sesji albo go przywraca (`DZWIEK_MIKROFON` SESJA) |
+| `STREFA_PLIKI_KLIK` (ADR 0104) | ekran → powłoka | ekran | kliknięty przycisk „Pliki” na pasku okna strefy: `obiekt` = 0, `a` = strefa, `b`, `c` = środek dolnej krawędzi przycisku na ekranie; powłoka otwiera tam panel |
+| `STREFA_PLIKI_STAN` (ADR 0104) | powłoka → ekran | tylko powłoka | co mówi przycisk: `a` = strefa, `b` = ile plików jest tylko w programie (0…`K1_PS_CZEKA` + `K1_PS_ZOSTAWIONYCH`), `c` = 1 plik właśnie zapisany („Zapisano w Plikach” przez 3 s), `d` = 1 panel otwarty |
+| `STREFA_GEST` (ADR 0104) | powłoka → ekran i z powrotem | tylko powłoka | kiedy użytkownik ostatnio kliknął albo nacisnął klawisz w oknie strefy `a`; odpowiedź: `b` = ile sekund temu (0…`K1_GEST_MAKS_S`, -1: nigdy albo nie ma okna), `c` = 1 okno ma fokus. Gest liczy ekran, nigdy strefa |
+| `STREFA_UPUSC` (ADR 0104) | powłoka → ekran | tylko powłoka | plik wybrany w oknie „Wybór pliku” dla programu strefy `a` liczy się jak upuszczony na środek jej okna (`UPUSC_STREFA` do VMM) |
 | `PODSWIETLENIE` (0.23.0, ADR 0092) | nadzorca → ekran (kanał sterujący) | tylko nadzorca | podświetlenie ekranu: `obiekt` = 0, `a` = najwyższy poziom 1…`K1_PODSW_MAKS`, `b` = poziom teraz 0…`a`, reszta 0; + plik `brightness` podświetlenia otwarty tylko do zapisu. Ekran pisze tam poziom tekstem dziesiętnym (`jasnosc.c`); bez podświetlenia (monitor, maszyna wirtualna) komunikatu nie ma — `K1_UST_JASNOSC` = 0 |
 | `KLATKI_STREF` (ADR 0096) | nadzorca → ekran (kanał sterujący) | tylko nadzorca | ile klatek na sekundę najwyżej pokazują okna stref według planu zasilania: `obiekt` = 0, `a` = `K1_KLATKI_MIN` (30)…`K1_HZ_MAKS` albo 0 (tyle, ile ekran), reszta 0. Ekran nie pomija klatek sam — wysyła strefom nowe `WITAJ` z niższym odświeżaniem (`klatki_stref.c`) |
 | `GLOSNOSC_POKAZ` (0.12.0 krok 2, D4: A) | powłoka → ekran | tylko powłoka | po klawiszu głośności: `obiekt` = 0, `a` = głośność 0…100, `b` = 1 wyciszone, `c` = wyjście `K1_DZW_WYJSCIE_*` (BRAK: komputer bez karty — wtedy `a` = `b` = 0). Ekran pokazuje na 1,5 s **pigułkę głośności** (`glosnosc.c`) |
@@ -323,6 +328,15 @@ dźwięku (gość dostaje ciszę). Strona go nie ukryje ani nie podrobi (pasek K
 (wybrany = wyciszony). Log: „strefa N: mikrofon słucha / słucha, wyciszony / nie słucha”, „strefa N: mikrofon na pasku —
 wycisz / znów słychać”.
 
+## Przycisk „Pliki” na pasku okna strefy (ADR 0104 pkt 6, szkic A)
+Na środku paska każdego okna strefy, która może zapisywać pliki (`k1_strefa_z_plikami`), stoi pigułka 28 px z ikoną folderu
+(`strefy_pliki.c`). Mówi jedno z trzech: „Pliki”; „Zapisano w Plikach” z zielonym ptaszkiem przez 3 s po zapisie; „1 plik do
+zapisania”, gdy coś jest tylko w programie. Rysuje ją ekran poza obrazem strefy: strona ani program jej nie zasłonią ani nie podrobią,
+a jedyne, na co mają wpływ, to liczba plików. Kliknięcie → `STREFA_PLIKI_KLIK`, panel otwiera powłoka (`gui.md`). Tytuł okna kończy
+się przed przyciskiem; w oknie za wąskim na oba przycisk zostaje, a skraca się tytuł. W pełnym ekranie paska nie ma.
+Opis ekranu: przycisk „Pliki” okna strefy (wybrany = panel otwarty albo coś do zapisania), przez 3 s po zapisie „Zapisano
+w Plikach”.
+
 ## Ekran wyłączania (0.10.7 krok 6, T7; decyzja właściciela D7: szkic B „Kropki”)
 Nadzorca, gdy przyjmie `WYLACZ` (wyłączanie albo ponowne uruchamianie; zablokowanie nie), wysyła ekranowi `WYLACZANIE`
 na kanale sterującym — tylko on może (sprawdzane pole po polu, kierunek „sterowanie”, UID 0; od klienta ekranu odrzucone:
@@ -429,6 +443,7 @@ w jądrze (ioctl).
 | w systemie (0.8.5): klient, który nie odbiera, gdy mysz wysyła 1500 ruchów, dostaje potem RAMKA i PUSZCZENIE; inny klient w tym czasie rysuje normalnie | negatywny |
 | `test-m4.sh` (0.5.0): zmiana rozdzielczości z Ustawień — nowy tryb, zrzut w nowym rozmiarze, panele na nowych miejscach; od 0.21.0 krok 8 z list rozwijanych: skala automatyczna 100 % (QEMU ok. 100 ppi), „125 %” — pulpit i okno Ustawień od nowa o 1/4 większe (opis ekranu), potem 1024 × 768, na którym 125 % się nie mieści: obowiązuje 100 %, wiersz „125 %” wyszarzony, powrót do „Automatycznie”; przebieg „ponownie” — zapis `K1U5` ze skalą | funkcjonalny, negatywny |
 | `test-skala.sh` (0.21.0): ekran 1920×1200 (też 1920×1080 i 1280×800), program testowy prosi o 150 % (125 %, 75 %) — otwarte okno Kalkulatora wymienione w nowym rozmiarze, opis ekranu w pikselach ekranu, klik po nazwach (1 + 2 = 3, „Zamknij”), każda następna aplikacja od razu w skali (zrzuty okien); od kroku 6 też okno strefy próbnej przy 150 % — pierwszy rozmiar, ramka i przyciski paska w skali (piksele zrzutu, położenia z logu), zmiana rozmiaru za róg (zarys i pigułka rozmiaru na zrzucie, gość dostaje nowy rozmiar), maksymalizacja do obszaru roboczego w skali i powrót, zamknięcie; host `test_komunikat` (`skala`: wartości spoza kroków, `K1_UST_SKALA_EKRANU` od klienta), `test_przybornik` (przeliczanie w obie strony przy każdej skali) | funkcjonalny, negatywny (IPC) |
+| host `test_pasek_strefy`: pasek okna każdej strefy narysowany kodem ekranu (`strefy.c`, `strefy_pliki.c`, `strefy_dzwiek.c`, `skala.c`) w 75, 100, 125 i 150 %, okno zwykłe i zmaksymalizowane — jeden kolor od brzegu do brzegu, nic ze sceny pod spodem, rysowany kawałkami = całość | jednostkowy (ASan/UBSan) |
 | host: `test_komunikat`, `fuzz_komunikat`, `test_zdarzenie`, `fuzz_zdarzenie`, renderer z ASan/UBSan | jednostkowy / fuzzing |
 | `test-pobrane.sh` (0.11.0 krok 5): schowek — Notatki → Ctrl+V w oknie strefy (dokładnie ten tekst, klawisz po potwierdzeniu gościa), kopia strefy → Notatki; NEGATYWNE: bez Ctrl+V strefa nic nie dostaje, kopia bez gestu odrzucona; host `test_komunikat` (`SCHOWEK*`), `test_schowek`, `fuzz_schowek` | funkcjonalny, negatywny (IPC) |
 | `test-pliki.sh` (0.11.0 krok 4): folder z Plików na pulpit i z pulpitu na listę Plików (przeniesiony), Ctrl + folder na pulpit — odmowa w Plikach; `test-pobrane.sh`: plik z pulpitu na okno strefy próbnej — znak K1, nic do strefy przed puszczeniem, potem `UPUSC_STREFA` w punkcie i kopia bajt w bajt; host `test_komunikat` (`przeciaganie`: każde pole poza zakresem, zły kierunek), `test_przeciaganie` (`K1_PC_STREFA`, Ctrl) | funkcjonalny, negatywny (IPC) |

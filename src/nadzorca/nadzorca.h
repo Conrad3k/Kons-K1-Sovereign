@@ -49,6 +49,7 @@
 #define OKNO_RESTARTOW 60.0
 #define LOG_LINIA 400
 #define LOG_NA_SEKUNDE 20.0
+#define LOG_NARAZ 100.0 /* lines of one service at once: a zone's start is about 50 in half a second */
 
 #define N(t) (unsigned)(sizeof(t) / sizeof((t)[0]))
 
@@ -99,6 +100,7 @@ struct usluga {
     char argument2[4];    /* a second one (0.10.0: the VMM of a zone — the guest's test mode) */
     char argument3[8];    /* a third one (0.10.1 step 2: the VMM — the guest's memory, its upper limit in MiB) */
     char argument5[2];    /* a fifth (0.13.5 step 2: the VMM — "1" its guest may hear the microphone) */
+    char argument6[2];    /* a sixth (0.28.7: the VMM — "1" a file from Pliki waits to be opened in it) */
     char argument4[K1_STREFA_CEL_MAKS + 1]; /* a fourth (0.10.2 step 1: the VMM — its session's name; "" none; 0.10.5:
                                              * the download zone — what it downloads) */
 };
@@ -146,16 +148,20 @@ extern int karta_ekranu_nr; /* its N of drm/cardN, -1 none */
 void karta_bez_monitora(int profil, int status); /* a service ended: ekran with no monitor → another card next time */
 int otworz_partycje_danych(int *ile);
 int dane_z_pendrive(int stan); /* 0.22.4: the disk's K1-DANE failed on a start from a stick — use the stick's */
+void dane_z_dysku(void);       /* the end of the stick's first start (powitanie.c): the disk's K1-DANE again */
+int dane_puste(const char *dev); /* powieksz.c: 1 K1-DANE `dev` was never used (its first MiB is zeros) */
 int otworz_dane(int *ile); /* powieksz.c: the same, K1-DANE first grown to the end of a USB stick when still empty */
 int zapas_danych_mib(void);    /* powieksz.c: MiB the stick has after K1-DANE (0: not a stick, under 16 MiB) */
 void powieksz_na_prosbe(void); /* powieksz.c: skarbiec's POWIEKSZ_DANE (a gesture in Ustawienia, ADR 0033) */
 int czekaj_na_dane(double od_startu);
 double od_startu_systemu(void);
 int dysk_ze_znakiem(const char *znak); /* a disk-mark of the QEMU tests (serial "k1-test-…") */
+int dane_na_dysku(void);               /* 1: skarbiec has the K1-DANE of an internal disk */
 int start_z_pendrive(void);            /* 1: K1 started from a K1 stick (urzadzenia.c) */
 int kopia_testowa(void);               /* 1: the kernel's console on the serial port (the test copy, ADR 0059) */
 extern int uevent_fd;
-extern int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_drm, uevent_siec, uevent_podswietlenie, uevent_zalegle; /* seen since the last loop pass */
+extern int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_drm, uevent_siec, uevent_podswietlenie,
+    uevent_zalegle; /* seen since the last loop pass */
 void uevent_otworz(void);
 void obsluz_uevent(void);
 
@@ -338,6 +344,8 @@ void strefa_zamyka(int nr);       /* the VMM said STREFA_ZAMYKA: its window is g
 void strefa_procesor(int nr, const struct k1_komunikat *k); /* 0.25.1 (strefy.c): STREFA_PROCESOR — to the log and gui */
 int strefa_otworz_po_zamknieciu(int nr, int tryb, int z_testu); /* 1: it is closing — it opens when it ended */
 int32_t strefy_zamykane(void);    /* bit nr-1: zone nr is closing (STREFY_STAN e) */
+int strefa_otwarta(int nr);       /* 1: zone nr runs, or opens by itself in a moment (also: K1 powers off — nothing opens) */
+int strefa_na_karte(int nr);      /* 1: it waits for the graphics card's answer before it starts (strefy.c) */
 void strefy_przed_wylaczeniem(int restart); /* asks the zones to close; wylacz_teraz follows from strefy_zamykanie
                                              * (zones closed — or 30 s — and the screen "Wyłączanie" shown long enough) */
 double strefy_wylaczanie_kiedy(void); /* when the screen "Wyłączanie" has been shown long enough (-1: no power off) */
@@ -371,6 +379,7 @@ void strefa_fokus(int nr);                    /* gui: the zone whose window has 
 int64_t strefy_moga_oddac(void);              /* MiB the running sessions' balloons may still give */
 void strefy_przydzial(int fd);                /* every running zone's share (STREFA_PRZYDZIAL) */
 void strefy_rozdziel(void);                   /* every loop; works once a second while a zone runs */
+int sesja_od_razu(int nr); /* strefy_ust.c (0.28.5, ADR 0104): its downloads go to Pobrane without a question */
 /* strefy_pliki.c (0.11.0 step 2, ADR 0052): a file from a zone into Pliki — the VMM, gui's window, skarbiec */
 extern int pob_skarb; /* our channel to skarbiec for them (owner K1_WL_POBRANIA), -1 until the first */
 void strefa_plik(int nr, const struct k1_komunikat *k, int fd);       /* STREFA_PLIK */
@@ -384,12 +393,28 @@ void pobranie_skarb_koniec(void);                                     /* the cha
 extern int do_skarb; /* our channel to skarbiec for them (owner K1_WL_DO_STREF), -1 until the first */
 int kanal_do_stref(void);                                             /* opened when needed */
 void strefa_do(const struct k1_komunikat *k, int fd);                 /* SKARB_DO_STREFY (the entry's memfd) */
+int strefa_do_czeka(int strefa);                                      /* 1: a file waits to be opened in the zone */
 void strefa_do_odp(int strefa, const struct k1_komunikat *k);         /* STREFA_DO_ODP from the VMM */
 void strefa_do_koniec(int strefa);                                    /* the zone ended */
 void strefy_do_okresowe(void);
 void obsluz_do_skarb(void);
-int strefa_powiazanie(int strefa, uint32_t nr, uint32_t *id, uint32_t *folder, const char **nazwa); /* K1 gave it */
-void strefa_powiazanie_nowe_id(int strefa, uint32_t nr, uint32_t id);
+/* A file K1 gave a zone, while the zone runs (0.28.5, ADR 0104: the consent to write it): its number in Pliki, the content
+ * K1 knows (generacja), whether Kosz has the content from before the zone (one copy in a session), its type. */
+struct powiazanie {
+    int strefa; /* 0: free */
+    uint32_t nr, id, folder, gen; /* id 0: a new file of its program, not saved yet (0.28.5, "Zapisz jako": strefy_okno.c) */
+    int kopia, typ;
+    char nazwa[K1_DOK_NAZWA];
+};
+struct powiazanie *strefa_powiazanie(int strefa, uint32_t nr); /* NULL: K1 did not give it */
+void strefa_do_zapis(const struct k1_komunikat *k, int fd);           /* SKARB_ZAPIS_STREFY (the name's memfd) */
+/* strefy_okno.c — K1's window of files for "Otwórz" and "Zapisz jako" of a program in a zone (0.28.5, ADR 0105) */
+void strefa_okno(int strefa, const struct k1_komunikat *k, int fd);   /* STREFA_OKNO from the VMM (the name's memfd) */
+void strefa_okno_odp(const struct k1_komunikat *k);                   /* OKNO_PLIKOW_ODP from gui */
+uint32_t strefa_okno_wybrane(int strefa, int rodzaj);                 /* its request of this kind ends; 0: none waits */
+void strefa_okno_miejsce(uint32_t nr, const struct powiazanie *p);    /* where its program saves */
+void strefa_okno_koniec(int strefa);                                  /* the zone ended */
+void strefy_okno_okresowe(void);
 #define X_OBSLUZ_STREFE(n, nr, ...) void obsluz_strefe_##n(void);
 K1_STREFY(X_OBSLUZ_STREFE)
 #undef X_OBSLUZ_STREFE
@@ -633,7 +658,10 @@ int efi_zapisz(const char *nazwa, const uint8_t *dane, size_t n);
 int efi_wpis_po_instalacji(const char *dysk, int na_poczatek); /* K1_WPIS_ZAPISANY or K1_WPIS_BRAK; first or at the end */
 int efi_wpis_guid(const char *efi, uint8_t guid[16]);         /* the GUID of K1-EFI partition `efi` (sysfs): 0 or -1 */
 int efi_wpis_usun(const char *dysk, const uint8_t guid[16]); /* 0.14.8 step 2: K1 away — its entries away; how many */
-int efi_dysk_startu(char dysk[32]); /* the disk of the partition this start came from (BootCurrent → its HD node): 0, -1 */
+/* The disk of the partition this start came from (BootCurrent → its HD node): 0; 1 that partition is not here (yet); -1
+ * the firmware does not say. */
+int efi_dysk_startu(char dysk[32]);
+int efi_start_usb(void); /* 1: BootCurrent's entry is a USB one (also without an HD node: a stick from the boot menu) */
 void efi_wpis_przy_starcie(void);
 
 /* jasnosc.c (0.23.0, ADR 0092): the screen's backlight — its file for writing goes to ekran when ekran starts */
@@ -703,6 +731,8 @@ int zacheta_hasla(void); /* 0.13.0 step 5 (D7): a lasting vault without a passwo
 void bateria_nowy_kanal(void);
 /* powitanie.c (0.28.0, ADR 0101): the welcome screen of a start from a stick or a disc */
 void powitanie_nowy_gui(void);          /* the first message on gui's fd 5 */
+int powitanie_na_k1(const char *usb);   /* K1 on the computer too: this is the first start of the stick with K1-DANE `usb` */
+void powitanie_dysk(void);              /* gui: "Użyj K1 z tego komputera" — the session closes, the disk's vault opens */
 void powitanie_instalator(int w_powitaniu); /* before the Instalator starts: in the welcome screen's place or not */
 void ustawienia_nowy_kanal(void);
 void wyslij_ustawieniom(void);

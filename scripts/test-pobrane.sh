@@ -3,18 +3,19 @@
 # z małym dyskiem o numerze seryjnym „k1-test-pobranych”. Program testowy w K1 uruchamia strefę próbną w trybach
 # pobierania (src/strefa/gosc/pobrane.c), a ona — jak agent przeglądarki — zgłasza pliki na porcie plików VMM:
 #   1. uczciwa: 4 pliki naraz — okienka K1 po kolei („Strefa próbna pobrała plik”), ten skrypt klika: „Zapisz
-#      w Pobranych” dla trzech, „Zostaw w przeglądarce” dla „zostaw.bin”; zrzut okienka; gość dostaje wyniki
+#      w Pobranych” dla trzech, „Zostaw w przeglądarce” dla „zostaw.bin”; zrzut okienka; gość dostaje wyniki. Zostawiony
+#      nadal da się zapisać (0.28.5): program testowy prosi o to po chwili, jak „Zapisz w Plikach” w panelu okna strefy
 #   2. zapisane w Pliki → Pobrane (program testowy czyta jak Pliki): „raport (test).txt” 3 kawałki, bajt w bajt;
-#      „zły/plik\x01.pdf” jako „zły_plik_.pdf” (zasady nazw K1), typ PDF z treści; „pusty.txt” 0 B; „zostaw.bin” nie ma;
+#      „zły/plik\x01.pdf” jako „zły_plik_.pdf” (zasady nazw K1), typ PDF z treści; „pusty.txt” 0 B; „zostaw.bin” zapisany później;
 #      pochodzenie strefy próbnej („ze strefy próbnej”), twórca = strefa
 #   3. NEGATYWNE (program testowy mówi „Zapisz” każdemu plikowi): bajty bez zgody, więcej bajtów niż rozmiar, ramka bez
 #      typu — VMM zamyka tylko port plików, strefa żyje; zalew 20 plików — 4 przyjęte, reszta „odmowa”; plik 5 GB —
 #      „za duży”; BRAK w połowie bajtów i koniec strefy w połowie — nic połowicznego w Plikach
 #   4. (0.11.0 krok 3) PLIKI DO STREFY: trzy pliki z Dokumentów — „Wyślij do” dwa razy, „Otwórz za pomocą” raz (program
-#      testowy jak Pliki po geście) — strefa próbna (tryb 20, gosc/odbior.c) dostaje je bajt w bajt; każdy wraca zmieniony:
-#      okienko K1 „Zapisać zmiany w oryginale?” — skrypt klika „Zapisz” (stara wersja w Koszu, nowa pod nazwą oryginału),
-#      „Zapisz jako nowy plik” („b-do-strefy (2).bin” obok), „Nie” (nic); NEGATYWNE: zmiana pliku, którego K1 strefie nie dał
-#      — odmowa bez okienka
+#      testowy jak Pliki po geście) — strefa próbna (tryb 20, gosc/odbior.c) dostaje je bajt w bajt; wracają zmienione (jak po
+#      Ctrl+S), bez żadnego pytania (0.28.5, ADR 0104): dwa zapisy jednego — oba w oryginale, w Koszu jedna wersja sprzed
+#      otwarcia; zmieniony w międzyczasie w K1 — nowy obok, zmiana z K1 cała; wyrzucony w międzyczasie do Kosza — nowy na jego
+#      miejscu; NEGATYWNE: zmiana pliku, którego K1 strefie nie dał — odmowa
 #   5. (0.11.0 krok 4) PRZECIĄGANIE NA OKNO STREFY: plik z pulpitu (program testowy kładzie go w Pulpicie) przeciągnięty
 #      myszą na okno strefy próbnej — przy kursorze znak K1 „Kopia do sesji…” (zrzut), strefa nic nie dostaje, póki kursor
 #      tylko jest nad oknem (NEGATYWNE); po puszczeniu: UPUSC w punkcie puszczenia i kopia bajt w bajt w trybie upuszczenia
@@ -30,9 +31,9 @@ mkdir -p "$TESTY"; rm -f "$TESTY"/pobrane*
 CMDLINE="$(cat "$K1_REPO/jadro/cmdline")"
 ZNAK=$TESTY/pobrane-znak.img
 dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
-EMULACJA=
-if [ -w /dev/kvm ]; then
-    grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested || EMULACJA=--emulacja
+EMULACJA=--emulacja # without KVM too: one emulated processor (docs/PULAPKI.md: with two, one of them stops now and then)
+if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
+    EMULACJA=
 fi
 
 cat > "$K1_BUDOWA/pobrane.py" <<'PY'
@@ -52,13 +53,13 @@ qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/
 q = Maszyna(log, mon, out, limit, "pobrane")
 czekaj, sprawdz = q.czekaj, q.sprawdz
 OKIENKO = (r"K1-GUI: okienko \(pobranie\): sesja 1, plik (\d+); Zapisz w Pobranych (\d+),(\d+); "
-           r"Zostaw w przeglądarce (\d+),(\d+)")
+           r"(?:Zapisz i otwórz w… \d+,\d+; )?Zostaw w przeglądarce (\d+),(\d+)")
 
 # 1. the honest zone: four files, the windows one after another
 sprawdz("strefa próbna zgłasza 4 pliki na porcie plików VMM",
         czekaj(r"K1-TEST: pobrane: tryb testu pobranych", czas=600) and
         czekaj(r"K1-GOSC: pobrane: zgłoszone 4 pliki", czas=600) and
-        czekaj(r"K1-NADZORCA: strefa 1: plik 1 \(2101473 B\) — okienko pulpitu", czas=60))
+        czekaj(r"K1-NADZORCA: strefa 1: plik 1 \(2101473 B\) — decyduje pulpit", czas=60))
 for i in range(4):
     m = czekaj(OKIENKO, od=i, czas=300)
     if not m:
@@ -73,21 +74,34 @@ for i in range(4):
     sprawdz(f"okienko pliku {plik}: „{'Zostaw w przeglądarce' if zostaw else 'Zapisz w Pobranych'}”",
             czekaj(rf"K1-GUI: okienko \(pobranie\): sesja 1, plik {plik}: "
                    rf"{'Zostaw w przeglądarce' if zostaw else 'Zapisz w Pobranych'}", czas=60))
-for nr, wynik in ((11, 0), (12, 0), (13, 1), (14, 0)):
-    sprawdz(f"gość: plik {nr} — wynik {wynik} ({'zostaje w przeglądarce' if wynik else 'zapisany w Plikach'})",
-            czekaj(rf"K1-GOSC: pobrane: plik {nr} — wynik {wynik}\b", czas=600))
-sprawdz("nadzorca: 3 pliki zapisane w Pobranych, 1 zostaje w strefie",
+for nr in (11, 12, 14):
+    sprawdz(f"gość: plik {nr} — wynik 0 (zapisany w Plikach)",
+            czekaj(rf"K1-GOSC: pobrane: plik {nr} — wynik 0\b", czas=600))
+ZAPISANY = r"K1-NADZORCA: strefa 1: plik \d+ — zapisany w Pobranych"
+sprawdz("nadzorca: 3 pliki zapisane w Pobranych, 1 zostaje w strefie i nic nie wysyła, póki użytkownik nie zechce",
         czekaj(r"K1-NADZORCA: strefa 1: plik 1 — zapisany w Pobranych \(2101473 B\)", czas=60) and
-        czekaj(r"K1-NADZORCA: strefa 1: plik 3 — zostaje w strefie", czas=60) and
-        len(re.findall(r"K1-NADZORCA: strefa 1: plik \d — zapisany w Pobranych", q.tekst())) == 3)
+        czekaj(r"K1-NADZORCA: strefa 1: plik 3 zostaje w strefie", czas=60) and q.ile(ZAPISANY) == 3 and
+        q.ile(r"K1-GOSC: pobrane: plik 13 —") == 0)
+sprawdz("zostawiony plik zapisany później (jak „Zapisz w Plikach” w panelu okna)",
+        czekaj(r"K1-TEST: pobrane: zostawiony plik — jednak zapisz", czas=300) and
+        czekaj(r"K1-GOSC: pobrane: plik 13 — wynik 0\b", czas=300) and q.ile(ZAPISANY) == 4)
 
 # 3. hostile
 ZLY = r"K1-GOSC: pobrane zły "
 for co in ("bajty bez zgody", "więcej niż rozmiar", "zła ramka"):
     sprawdz(f"NEGATYWNY: {co} — VMM zamyka tylko port plików, strefa żyje", czekaj(ZLY + co + ": port zamknięty", czas=600))
 z = czekaj(ZLY + r"zalew: wyniki (\d+), odmowy (\d+)", czas=600)
+# At most 4 wait at once. On a slow machine the zone gives a place back before the last files come, and K1 rightly takes one
+# more (0.28.7: 15 refusals): so the files that wait are counted as they come and go, not the refusals
+zalew = q.tekst().split("pobrane zły zła ramka: port zamknięty")[-1].split("pobrane zły zalew:")[0]
+czekaly, naraz, najwiecej = 0, 0, 0
+for m in re.finditer(r"K1-NADZORCA: strefa 1: plik \d+ (?:\(10 B\) — decyduje pulpit|— (przerwany))", zalew):
+    naraz += -1 if m.group(1) else 1
+    czekaly += m.group(1) is None
+    najwiecej = max(najwiecej, naraz)
 sprawdz("NEGATYWNY: zalew 20 plików — najwyżej 4 czekają, reszta dostaje „odmowa”",
-        z and z.group(1) == "20" and int(z.group(2)) >= 16, z.group(0) if z else "brak")
+        z and z.group(1) == "20" and 1 <= najwiecej <= 4 and int(z.group(2)) == 20 - czekaly > 0,
+        f"{z.group(0) if z else 'brak'}; przyjęte {czekaly}, najwięcej naraz {najwiecej}")
 sprawdz("NEGATYWNY: plik 5 GB — „za duży dla Plików”", czekaj(ZLY + r"za duży: wynik 3\b", czas=300))
 sprawdz("NEGATYWNY: BRAK w połowie bajtów — plik przerwany", czekaj(ZLY + r"brak w trakcie: wynik 1\b", czas=300))
 sprawdz("NEGATYWNY: koniec strefy w połowie bajtów — nadzorca porzuca zapis",
@@ -98,30 +112,29 @@ sprawdz("VMM: 3 złamania zasad portu plików (połączenie zamknięte), maszyna
 
 # 2. what is in Pobrane
 s = czekaj(r"K1-TEST: pobrane: sprawdzenie (\S+)", czas=300)
-sprawdz("Pliki → Pobrane: trzy pliki ze strefy (nazwa naprawiona, PDF z treści, pusty, duży bajt w bajt), bez „zostaw.bin” "
-        "i bez niczego od złośliwej strefy", s and s.group(1) == "OK",
+sprawdz("Pliki → Pobrane: cztery pliki ze strefy (nazwa naprawiona, PDF z treści, pusty, duży bajt w bajt, zapisany później) "
+        "i nic od złośliwej strefy", s and s.group(1) == "OK",
         (czekaj(r"K1-TEST: pobrane: w Pobranych .*", czas=5) or s).group(0) if s else "brak")
 
 # 4. step 3: files to the zone and their changed versions back
+n_ok = q.ile(r"K1-GUI: okienko \(")  # no more of them from here on
 for nr, rozmiar, otworz in ((1, 1572864, ""), (2, 1000, ""), (3, 300, ", otworzyć")):
     sprawdz(f"plik {nr} z Dokumentów w strefie bajt w bajt ({rozmiar} B){' — „Otwórz w”' if otworz else ''}",
             czekaj(rf"K1-GOSC: odbiór: plik {nr} z K1 \({rozmiar} B, zgodny\){otworz}", czas=600))
-ZMIANA = r"K1-GUI: okienko \(zmiana pliku\): sesja 1, plik (\d+); Zapisz (\d+),(\d+); Zapisz jako nowy plik (\d+),(\d+); Nie (\d+),(\d+)"
-for i, jak in enumerate(("Zapisz", "Zapisz jako nowy plik", "Nie")):
-    m = czekaj(ZMIANA, od=i, czas=300)
-    if not m:
-        sprawdz(f"okienko „Zapisać zmiany w oryginale?” nr {i + 1}", False, "brak")
-        break
-    if i == 0:
-        q.zrzut("pobrane-zmiana")
-    q.klik(int(m.group(2 + 2 * i)), int(m.group(3 + 2 * i)))
-    sprawdz(f"okienko zmienionego pliku {m.group(1)}: „{jak}”",
-            czekaj(rf"K1-GUI: okienko \(zmiana pliku\): sesja 1, plik {m.group(1)}: {jak}", czas=60))
-for nr, wynik in ((1, 0), (2, 0), (3, 1)):
-    sprawdz(f"gość: zmiana pliku {nr} — wynik {wynik}", czekaj(rf"K1-GOSC: odbiór: zmiana pliku {nr} — wynik {wynik}\b", czas=300))
-sprawdz("NEGATYWNY: zmiana pliku, którego K1 strefie nie dał — odmowa, bez okienka",
+ZAPIS = r"K1-NADZORCA: strefa 1: plik \d+ — zapisany {} \({} B\)"
+sprawdz("zmieniony plik wraca do oryginału bez pytania, dwa razy; pasek okna mówi „Zapisano w Plikach”",
+        czekaj(ZAPIS.format("w oryginale", 777), czas=300) and czekaj(ZAPIS.format("w oryginale", 778), czas=120) and
+        czekaj(r"K1-EKRAN: strefa 1: przycisk „Pliki” — zapisano, do zapisania 0", czas=30))
+sprawdz("zmieniony w międzyczasie w K1 i wyrzucony do Kosza: wersje ze strefy obok, nic nadpisane",
+        czekaj(r"K1-TEST: pobrane: w międzyczasie K1 zmienia b: 1, c do Kosza: 1", czas=120) and
+        czekaj(ZAPIS.format("obok oryginału", 777), od=1, czas=300) and
+        q.ile(r"K1-NADZORCA: strefa 1: plik \d+ — oryginał zmienił się albo go nie ma: obok") == 2)
+for co in ("zmiana pliku 1", "druga zmiana pliku 1", "zmiana pliku 2", "zmiana pliku 3"):
+    sprawdz(f"gość: {co} — wynik 0", czekaj(rf"K1-GOSC: odbiór: {co} — wynik 0\b", czas=300))
+sprawdz("NEGATYWNY: zmiana pliku, którego K1 strefie nie dał — odmowa; żadne okienko o nic nie pytało",
         czekaj(r"K1-GOSC: odbiór zły: zmiana pliku, którego K1 nie dał — wynik 4\b", czas=300) and
-        czekaj(r"K1-NADZORCA: strefa 1: plik \d+ — zmiana pliku, którego K1 tej strefie nie dał — odrzucona", czas=30))
+        czekaj(r"K1-NADZORCA: strefa 1: plik \d+ odrzucony \(zmiana pliku, którego K1 tej strefie nie dał\)", czas=30) and
+        q.ile(r"K1-GUI: okienko \(") == n_ok)
 # 5. step 4: a file of the desktop dragged onto the zone's window — a copy at the drop, nothing while only over it
 IKONY = r"K1-GUI: ikony na pulpicie \(siatka \d+x\d+, co \d+,\d+\): (.*)"
 sprawdz("plik na pulpicie (program testowy) i strefa czeka na upuszczenie",
@@ -170,7 +183,11 @@ if pas:
 no = czekaj(r"K1-EKRAN: okno \d+ \(notatki\) (\d+)x(\d+) w (\d+),(\d+)", od=n_ok, czas=60)
 if sprawdz("Notatki otwarte z paska", no):
     nw, nh, nx, ny = (int(v) for v in no.groups())
-    q.klik(nx + nw * 2 // 3, ny + nh // 2)  # the text of the note
+    un = czekaj(r"K1-NOTATKI: układ: nowa (\d+),(\d+)", czas=30)
+    czekaj(r"K1-NOTATKI: notatki wczytane", czas=60)
+    if un:
+        q.klik(nx + int(un.group(1)), ny + int(un.group(2)))  # a new note: b of step 4 is one, too (Notatki made it)
+    q.klik(nx + nw * 2 // 3, ny + nh // 2)  # its text
     q.pisz("k", "1", "spc", "t", "e", "s", "t", "ctrl-a", "ctrl-c")
     sprawdz("Notatki: Ctrl+A, Ctrl+C — ekran ma 7 B z K1",
             czekaj(r"K1-NOTATKI: schowek: skopiowano 7 B", czas=60) and czekaj(r"K1-EKRAN: schowek: skopiowano 7 B \(z K1 0\)", czas=30))
@@ -197,7 +214,7 @@ if sprawdz("Notatki otwarte z paska", no):
             q.ile(r"K1-EKRAN: schowek: skopiowano 5 B") <= 2)
 
 d = czekaj(r"K1-TEST: pobrane: do strefy (\S+)", czas=600)
-sprawdz("w Dokumentach: „Zapisz” — stara wersja w Koszu, nowa pod nazwą oryginału; „jako nowy” — obok; „Nie” — nic",
+sprawdz("w Plikach: oryginał z ostatnią wersją, jedna sprzed otwarcia w Koszu; konflikt i usunięty — nowe pliki obok",
         d and d.group(1) == "OK", (czekaj(r"K1-TEST: pobrane: zmiany z powrotem .*", czas=5) or d).group(0) if d else "brak")
 
 t_ = q.tekst()
@@ -210,7 +227,7 @@ sprawdz("w logu K1 żadnej nazwy pliku ze strefy (niezmiennik 8)",
         not re.search(r"raport|zostaw\.bin|pusty\.txt|plik_\.pdf|zalew\.bin|duzy\.iso|przerwany\.bin|do-strefy|obcy\.bin|upusc\.bin|k1 test|tekst-ze-strefy", k1))
 q.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test plików ze strefy (0.11.0 krok 2): okienko K1, zapis w Pobranych, pochodzenie, złośliwa strefa"

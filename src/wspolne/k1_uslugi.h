@@ -89,7 +89,9 @@
     X(HOSTY, 1, "serwerów wydań K1")  /* only the hosts of K1_HOSTY_POBIERANIA (the download zone, 0.10.5) */        \
     X(GLOSNIKI, 2, "głośników")       /* a client of the sound service (0.12.0 step 3) */                            \
     X(MIKROFON, 3, "mikrofonu")       /* may hear the microphone — with the session's switch on (0.13.5, ADR 0065) */ \
-    X(ROZMOWY, 4, "rozmów głosowych") /* UDP through Raptor Bridge (0.14.0 step 4, ADR 0071: voice calls; D3 as INTERNET) */
+    X(ROZMOWY, 4, "rozmów głosowych") /* UDP through Raptor Bridge (0.14.0 step 4, ADR 0071: voice calls; D3 as INTERNET) */ \
+    X(PLIKI, 5, "plików, które jej dasz") /* 0.28.5 (ADR 0104): takes files from Pliki after the user's gesture, gives \
+                                           * them back (ADR 0052) */
 #define K1_X_ZGODA(n, bit, ...) K1_ZGODA_##n = 1u << (bit),
 enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
 
@@ -125,30 +127,35 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
  * browser: D3, no local network) and the speakers; it remembers (its login), 768 MiB to start with (the owner's
  * decision 2026-12-02 after the measurement — ADR 0064 pkt 7 said 500), its colour; 0.14.0 step 4 (ADR 0071): also the
  * microphone (its switch on from the start — the owner's D5) and voice calls (UDP); its layer has only libraries —
- * Discord itself comes from its maker's site (gosc/aplikacja.c, ADR 0064 pkt 5). */
+ * Discord itself comes from its maker's site (gosc/aplikacja.c, ADR 0064 pkt 5). 0.28.5 (ADR 0104, 0105): LibreOffice —
+ * whole from Debian's packages, with no permission but the files the user opens in it (no network, no sound). */
 /* 0.11.3: the most processors of one zone — its MP table gives each an 8-bit APIC id (0..253; the I/O APIC 254, 255
  * means "all"); the zone kernel's NR_CPUS (jadro/strefa.config) is at least this */
 #define K1_STREFA_PROCESORY_MAKS 254
 #define K1_STREFY(X)                                                                                                    \
     X(PROBNA, 1, 19, 300, "probna", "Strefa próbna", "", 128, 1, 0xA8834A, STALA, EKRAN, 1, "", 1, 0,                \
-      "ze strefy próbnej", "", K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY, WYDANIE, "", 0) \
+      "ze strefy próbnej", "", K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI, \
+      WYDANIE, "", 0)                                                                                           \
     X(OGOLNA, 2, 20, 301, "przegladarka", "Przeglądarka", "Ogólna", 1536, 8, 0x5F8A6A, STALA,                           \
       PRZEGLADARKA, 0, "Strony internetowe", 1, 1, "z przeglądarki", "baza",                 \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON, WYDANIE, "", 0)                                \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI, WYDANIE, "", 0)               \
     X(BANK, 3, 21, 302, "przegladarka", "Przeglądarka", "Bank", 1536, 8, 0x4A6FA5, STALA,                               \
-      PRZEGLADARKA, 0, "", 1, 0, "z przeglądarki", "baza", K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON,  \
-      WYDANIE, "", 0)                                                                                           \
+      PRZEGLADARKA, 0, "", 1, 0, "z przeglądarki", "baza",                             \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI, WYDANIE, "", 0)                                                                                           \
     X(PRYWATNA, 4, 22, 303, "przegladarka", "Przeglądarka", "Prywatna", 1536, 8, 0x8B6AA8,                              \
       JEDNORAZOWA, PRZEGLADARKA, 0, "", 1, 0, "z przeglądarki", "baza",                                         \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON, WYDANIE, "", 0)                                \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI, WYDANIE, "", 0)               \
     X(POBIERANIE, 5, 23, 304, "", "Pobieranie aktualizacji", "", 384, 1, 0x8D8A84, JEDNORAZOWA, AKTUALIZACJE, 0, "", \
       0, 0, "ze strefy pobierania", "baza", K1_ZGODA_HOSTY, WYDANIE, "", 0)                                     \
     X(APLIKACJA_PROBNA, 6, 25, 305, "aplikacja-probna", "Aplikacja próbna", "", 128, 1, 0x6A8D8A, JEDNORAZOWA, EKRAN, \
-      1, "Aplikacja ze Sklepu do testów", 1, 0, "z aplikacji próbnej", "baza", 0, SKLEP, "Strefa próbna jako aplikacja ze Sklepu (tylko testy)", 0) \
+      1, "Aplikacja ze Sklepu do testów", 1, 0, "z aplikacji próbnej", "baza", K1_ZGODA_PLIKI, SKLEP, "Strefa próbna jako aplikacja ze Sklepu (tylko testy)", 0) \
     X(DISCORD, 7, 27, 306, "discord", "Discord", "", 768, 4, 0x5865F2, STALA, DISCORD, 0,                               \
       "Czat i serwery", 1, 1, "z Discorda", "baza",                                     \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY, SKLEP,                        \
-      "Czat i serwery Discorda. Przy pierwszym uruchomieniu K1 pobiera Discorda od jego twórców (ok. 100 MB), potem każdą nową wersję.", 100)
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI, SKLEP,       \
+      "Czat i serwery Discorda. Przy pierwszym uruchomieniu K1 pobiera Discorda od jego twórców (ok. 100 MB), potem każdą nową wersję.", 100) \
+    X(LIBREOFFICE, 8, 30, 307, "libreoffice", "LibreOffice", "", 1024, 4, 0x18A303, STALA, LIBREOFFICE, 0,              \
+      "Dokumenty, arkusze, prezentacje", 1, 0, "z LibreOffice", "baza", K1_ZGODA_PLIKI, SKLEP,                       \
+      "Dokumenty, arkusze i prezentacje, także z Worda, Excela i PowerPointa. Działa bez internetu: widzi tylko pliki, które w nim otworzysz.", 0)
 
 /* 0.10.9 step 2 (ADR 0049 pkt 2): the film decoder of each zone — derived from the zone's row: its own UID
  * (K1_UID_FILMY_STREF + the zone's number) and profile (K1_PROFIL_FILMY + the number: its sandbox KLATKA_FILMY, its own
@@ -234,6 +241,15 @@ static inline int k1_strefa_moze(const struct k1_strefa_opis *z, unsigned zgoda)
 static inline int k1_strefa_ze_sklepu(int nr)
 {
     return 0 K1_STREFY(K1_X_ZE_SKLEPU);
+}
+/* 1: zone `nr` can be offered for a file (0.28.5, ADR 0104): its row takes files, and it is a session of the browser or an
+ * application from the Sklep — whether that one is installed only gui knows (K1_UST_PROGRAMY). */
+#define K1_X_Z_PLIKAMI(n_, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, kolor_, trwalosc_, ikona_, \
+                       log_, menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, opis_, paczka_)          \
+    || (nr == (nr_) && ((zgody_) & K1_ZGODA_PLIKI) != 0 && (sizeof(sesja_) > 1 || K1_OBRAZ_##zrodlo_ == K1_OBRAZ_SKLEP))
+static inline int k1_strefa_z_plikami(int nr)
+{
+    return 0 K1_STREFY(K1_X_Z_PLIKAMI);
 }
 /* 1: `profil` is the profile of a zone's VMM (the owner of its disk in skarbiec, 0.10.0 step 5). */
 #define K1_X_PROFIL_STREFY(n, nr, profil, ...) || p == (profil)

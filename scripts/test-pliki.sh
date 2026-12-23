@@ -156,7 +156,7 @@ if tryb == "ponownie":
     t_ = tekst()
     sprawdz("brak 'Kernel panic', błędów, zablokowanych wywołań i odrzuconych komunikatów", "Kernel panic" not in t_ and
             "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_)
-    sys.exit(0 if all(q.wyniki) else 1)
+    q.koniec(wylacz=False)
 
 sprawdz("Dokumenty: pusty folder na start", widok(lambda: klik(*miejsce(1)), "Dokumenty", 0))
 q.czekaj_na(lambda: "w środku: Nowy folder" in przyciski(), 20)
@@ -385,7 +385,7 @@ t_ = tekst()
 sprawdz("nazwy plików nie trafiają do logu", "Projekt" not in t_ and "Album" not in t_)
 sprawdz("brak 'Kernel panic', błędów, zablokowanych wywołań i odrzuconych komunikatów", "Kernel panic" not in t_ and
         "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_)
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test Pliki (0.8.0): foldery, zmiana nazwy, Kosz, plik na pulpicie"
@@ -559,15 +559,19 @@ n_o = q.ile(r"K1-NOTATKI: otwarto notatkę \(9 B\)")
 sprawdz("podwójne kliknięcie pliku: domyślna aplikacja (Notatki)",
         po(r"K1-PLIKI: plik otwierany w aplikacji Notatki", lambda: q.dwuklik(*wiersz(1))) and
         czekaj(r"K1-NOTATKI: otwarto notatkę \(9 B\)", od=n_o))
-# Ustawienia → Aplikacje (0.8.2 step 5): every type and what opens it; no choice today (one application at most)
+# Ustawienia → Aplikacje (0.8.2 step 5): every type and what opens it; a choice where there are more (0.28.5)
 u0 = okno("ustawienia", lambda: klik(*pasek(2)))
 sk = czekaj(r"K1-USTAWIENIA: układ: sekcje od (\d+),(\d+) co (\d+)", czas=30)
 ap = u0 and sk and po(r"K1-USTAWIENIA: aplikacje: (.*)",
                       lambda: klik(u0[0] + int(sk.group(1)), u0[1] + int(sk.group(2)) + q.wiersz_sekcji(6) * int(sk.group(3))))
-sprawdz("Ustawienia → Aplikacje: każdy typ i jego aplikacja (tekst — Notatki, obrazy — Podgląd, muzyka — Muzyka, PDF, ZIP, „Plik” — brak)",
-        ap and ap.group(1) == "Plik — brak; Dokument tekstowy — Notatki; Obrazy (PNG, JPEG, GIF, BMP, WebP) — Podgląd; "
-                              "Dokument PDF — brak; Archiwum ZIP — brak; Muzyka (MP3, FLAC, WAV, Ogg Vorbis) — Muzyka",
-        ap.group(1) if ap else "")
+dalej = ap and czekaj(r"K1-USTAWIENIA: aplikacje, dalej: (.*)", czas=30)
+ap = "; ".join(m.group(1) for m in (ap, dalej) if m)
+sprawdz("Ustawienia → Aplikacje: każdy typ i jego aplikacja (bez LibreOffice: dokumenty ze Sklepu, tekst — Notatki)",
+        ap == "Dokument tekstowy — Notatki; Obrazy — Podgląd; Dokument PDF — Przeglądarka · Ogólna (do wyboru 3); "
+              "Muzyka — Muzyka; Dokumenty — LibreOffice ze Sklepu; Arkusze — LibreOffice ze Sklepu; "
+              "Prezentacje — LibreOffice ze Sklepu; Filmy — Przeglądarka · Ogólna (do wyboru 3); "
+              "Rysunki — Przeglądarka · Ogólna (do wyboru 3); Strona HTML — Przeglądarka · Ogólna (do wyboru 4); "
+              "Muzyka Opus — Przeglądarka · Ogólna (do wyboru 3)", ap)
 zrzut("notatki-6-ustawienia", gdy=lambda w, h, px: True)
 okno("pliki", lambda: klik(*pasek(5)))
 
@@ -579,7 +583,7 @@ t_ = tekst()
 sprawdz("nazwy i treść notatek nie trafiają do logu", "Zażółć" not in t_ and "Lista" not in t_ and "Najnowsza" not in t_)
 sprawdz("brak 'Kernel panic', błędów, zablokowanych wywołań i odrzuconych komunikatów", "Kernel panic" not in t_ and
         "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_)
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test Pliki, krok 2 (ADR 0030): notatki w plikach, okno wyboru pliku, „Otwórz za pomocą”, domyślna aplikacja"

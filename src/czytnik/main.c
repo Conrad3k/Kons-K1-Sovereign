@@ -32,7 +32,7 @@
 #define FD_PLIKI 3
 #define FD_NOSNIK 4
 #define ZNANYCH (1 << 16) /* entries Pliki was told about (then forgotten all at once) */
-#define TYP_BAJTY 64      /* the start of a file read to know its type */
+#define TYP_BAJTY 4096    /* the start of a file read to know its type (a .docx tells after its first entries) */
 
 /* What Pliki may ask about: the entries of the lists sent (id = index + 1 + przesuniecie). */
 static struct znany {

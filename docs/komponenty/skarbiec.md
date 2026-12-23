@@ -36,7 +36,8 @@ UID 103, klatka: baza + `pread64`, `pwrite64`, `fdatasync` (partycja i memfd —
 ## Wejścia i wyjścia
 - **fd 3** — kanał sterujący nadzorcy: `SKARB_KLIENT` (właściciel, UID, czy K1-DANE jest na pendrivie, ile miejsca za nią)
   z końcem kanału klienta; prośby z tabeli niżej.
-- **fd 4** — partycja K1-DANE. Którą: dysku wewnętrznego przed pendrive'em; przy dwóch dyskach wewnętrznych z K1-DANE — ta
+- **fd 4** — partycja K1-DANE. Którą: dysku wewnętrznego przed pendrive'em (na odwrót tylko przy pierwszym starcie pendrive'a z ekranem
+  powitalnym, ADR 0106); przy dwóch dyskach wewnętrznych z K1-DANE — ta
   z dysku, z którego K1 wystartował, a gdy tego nie wiadomo — żadna (ADR 0076). Bez partycji obiekty są w pamięci (do 65 536,
   razem do 128 MiB) i znikają po wyłączeniu.
 - **Kanały klientów** — obiekt to para (właściciel, numer): `SKARB_CZYTAJ`, `SKARB_ZAPISZ` (z zapieczętowanym memfd), `SKARB_USUN` →
@@ -103,7 +104,9 @@ wpisy użytkownika mają numery od 100:
 - **Przy otwarciu nic nie ginie** (`dok_wczytaj.c`): uszkodzony wpis skarbiec naprawia, gdy da się odczytać numer, rodzaj,
   rozmiar i generację, a treść jest na dysku. Wpis nie do naprawienia zostaje razem z treścią, a jego numeru nie dostaje nikt
   inny. Wpis bez folderu trafia do Dokumentów.
-- **Typ** rozpoznaje skarbiec z pierwszych bajtów (`K1_TYPY`), nigdy z nazwy.
+- **Typ** rozpoznaje skarbiec z zawartości (`K1_TYPY`), nigdy z nazwy (`k1_dok_typ`): z pierwszego kawałka treści czyta sygnaturę,
+  a w paczkach ZIP i OLE2 — co jest w środku (dokument Worda i arkusz Excela mają ten sam początek). Pliki tekstowe (CSV, HTML, SVG)
+  tylko, gdy początek nie zostawia wątpliwości; inaczej to tekst.
 - **Nazwy** (`k1_nazwy.c`, te same w czytniku pendrive'a): jak w Windows, unikalne w folderze bez względu na wielkość liter;
   zajęta dostaje „ (2)”. Bez znaków niewidocznych, zmieniających kierunek i spacji na brzegach; litera ze znakiem diakrytycznym
   zawsze jako jedna litera, więc dwie wyglądające tak samo nazwy to ta sama nazwa. Do 8 poziomów folderów.
@@ -118,13 +121,13 @@ wpisy użytkownika mają numery od 100:
 | Klient | Co może |
 |---|---|
 | Pliki | wszystko; tylko one nadają pochodzenie i czas (import z pendrive'a) |
-| pulpit | folder Pulpit: nazwy i typy, Kosz, przeniesienie, nowy folder; bez treści |
+| pulpit | folder Pulpit: nazwy i typy, Kosz, przeniesienie, nowy folder; bez treści. Pliki, które właśnie zapisała strefa albo użytkownik wybrał dla niej — tylko otwarcie i wysłanie do strefy |
 | Notatki | pliki, które same utworzyły, i dane im przez użytkownika; nowe tylko w Dokumenty › Notatki |
 | Podgląd | zdjęcia z folderów, w których leżą pliki dane mu przez użytkownika; także do Kosza |
 | Muzyka | pliki muzyki z folderu Muzyka i z folderów plików danych jej przez użytkownika; tylko odczyt |
 | Wybór pliku | lista bez Kosza i bez treści |
 | nadzorca — pliki ze stref | nowy plik w Pobranych z pochodzeniem strefy (ADR 0052) |
-| nadzorca — pliki do stref | pliki dane strefom przez użytkownika; nowa wersja obok oryginału |
+| nadzorca — pliki do stref | pliki dane strefom przez użytkownika: odczyt, zapis nowej treści (pierwszy odkłada wersję sprzed otwarcia do Kosza), nowy plik obok |
 
 **Dostęp po geście** (`dostep.c`, ADR 0030): „Otwórz za pomocą”, podwójne kliknięcie albo okno wyboru pliku daje aplikacji dostęp
 do tego jednego pliku. Dostęp jest tylko w pamięci i znika z ostatnim kanałem aplikacji; najwyżej 64 pliki naraz. Aplikację
@@ -149,7 +152,7 @@ nie jest „zainstalowana” (`sklep.md`).
 | `DOK_SPIS` | klient → | lista wpisów, które klient widzi (odpowiedź `DOK_LISTA`) |
 | `DOK_CZYTAJ` | klient → | obiekt = plik, a = najwyżej tyle bajtów (początek tekstu w szczegółach: 64 KiB; ≤ 1 MiB), b = od kawałka → `DOK_TRESC` |
 | `DOK_NOWY` | klient → | obiekt = folder, a = plik / folder, b = długość nazwy, c = długość treści (≤ 1 MiB), d = pochodzenie (0: K1; inne — tylko z prawem `P_POCHODZENIE`: Pliki, import z pendrive'a, ADR 0031), e = 1 zapis w toku; memfd: nazwa + treść |
-| `DOK_ZAPISZ` | klient → | obiekt = plik, a = długość (≤ 1 MiB), b = 1 zapis w toku; memfd: nowa treść (nowa generacja) |
+| `DOK_ZAPISZ` | klient → | obiekt = plik, a = długość (≤ 1 MiB), b = 1 zapis w toku, c = 1 dotychczasowa treść zostaje w Koszu, d = generacja, na której opiera się nowa (0: każda) — inna teraz → odmowa; memfd: nowa treść (nowa generacja). c i d tylko od nadzorcy, dla plików danych strefom |
 | `DOK_KAWALEK` | klient → | następny kawałek zapisu w toku: a = długość 1…1 MiB; memfd → `DOK_WYNIK` |
 | `DOK_KONIEC` | klient → | a = 0 koniec zapisu w toku (wpis), 1 porzucenie → `DOK_WYNIK` (c = numer nowego pliku) |
 | `DOK_CZAS` | Pliki → | obiekt = plik z pochodzeniem innym niż K1 (import), a, b = czas „zmieniono” z pendrive'a (dwa pola, 1 s … koniec 2107 r.); tylko z prawem `P_POCHODZENIE` → `DOK_WYNIK`. Ponowny import tego samego pliku Pliki pomijają |
@@ -160,13 +163,13 @@ nie jest „zainstalowana” (`sklep.md`).
 | `DOK_OPROZNIJ` | klient → | wszystko z Kosza na zawsze |
 | `DOK_LISTA` | → klient | a = długość, b = liczba wpisów; memfd: „K1D1”, liczba, w Koszu, wpisy |
 | `DOK_TRESC` | → klient | obiekt = plik, a = wysłane bajty, b = kawałek, c, d = cały rozmiar (dwa pola, do 4 GiB); memfd |
-| `DOK_WYNIK` | → klient | obiekt, a = rodzaj prośby, b = wynik (0, `K1_MAG_*`, `K1_DOK_BLAD_*` od −20 do −29), c = numer nowego wpisu (`DOK_NOWY`, `DOK_KONIEC`) |
+| `DOK_WYNIK` | → klient | obiekt, a = rodzaj prośby, b = wynik (0, `K1_MAG_*`, `K1_DOK_BLAD_*` od −20 do −29), c = numer nowego wpisu (`DOK_NOWY`, `DOK_KONIEC`), d = jego typ, gdy to plik |
 | `DOK_ZMIANA` | → klient | pliki się zmieniły — do każdego klienta z prawem listy (odświeżają widok) |
 | `DOK_OTWORZ` | Pliki, pulpit → | obiekt = plik, a = aplikacja (nie Pliki), która otwiera jego typ → `DOK_WYNIK` |
-| `DOK_WYBIERZ` | aplikacja → | a = typ (0: każdy) — okno wyboru pliku; odpowiedź później: `DOK_WYBRANY` (błąd od razu: `DOK_WYNIK`) |
-| `DOK_WYBRANO` | Wybór pliku → | obiekt = wybrany plik (0: anulowano) → `DOK_WYNIK` |
+| `DOK_WYBIERZ` | aplikacja, pulpit → | a = typ (0: każdy), b = rodzina, c = strefa, dla której jest plik (tylko pulpit), d = długość nazwy, pod którą program strefy chce zapisać (+ memfd z nią; a = b = 0) — okno wyboru pliku; odpowiedź później: `DOK_WYBRANY` (błąd od razu: `DOK_WYNIK`) |
+| `DOK_WYBRANO` | Wybór pliku → | obiekt = wybrany plik (0: anulowano) → `DOK_WYNIK`; przy zapisie: obiekt = folder, a = długość nazwy (+ memfd z nią), b = 1 użytkownik zgodził się zastąpić plik o tej nazwie (`K1_DOK_BLAD_ZAJETA`, gdy jest zajęta, a b = 0) — skarbiec mówi nadzorcy `SKARB_ZAPIS_STREFY` albo, gdy plik ma być zastąpiony, `SKARB_DO_STREFY` |
 | `DOK_WYBRANY` | → aplikacja | obiekt = plik, którego może teraz używać (0: anulowano) |
-| `DOK_PROSBA` | → Wybór pliku | a = aplikacja, która prosi, b = typ (0: każdy) |
+| `DOK_PROSBA` | → Wybór pliku | a = aplikacja, która prosi (0: program strefy d), b = typ (0: każdy), c = rodzina, d = strefa; same zera: nikt już nie czeka na wybór (okno zostało po poprzedniej prośbie) — okno się zamyka |
 | `SKARB_URUCHOM` | → nadzorca | kanał sterujący: obiekt = plik (0: bez), a = aplikacja do uruchomienia (z plikiem: jej fd 5) |
 | `SKARB_MIEJSCE` | → klient | miejsce na pliki (wyżej): a = zajęte MiB, b = na pliki MiB, c = wpisy, d = MiB pendrive'a za K1-DANE, e = 1 pliki są w pamięci — bez K1-DANE |
 | `SKARB_PODZIAL` | Ustawienia → | co zajmuje miejsce na pliki: → `SKARB_CZESC` dla każdej części, potem `SKARB_WYNIK` |

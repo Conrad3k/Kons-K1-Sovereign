@@ -1,7 +1,7 @@
 /* K1 gosc — the test zone as the agent of a browser's files (0.11.0 step 2, ADR 0052; scripts/test-pobrane.sh), on
  * the VMM's files port (frames: k1_pliki_strefy.h). TRYB_POBRANIE: four files told at once — "raport (test).txt" of
  * POB_DUZY bytes of a pattern (three pieces of K1), "zły/plik\x01.pdf" (a name K1 must repair), "zostaw.bin" (the test
- * clicks "Zostaw w przeglądarce") and "pusty.txt" (0 bytes); each sent on WYSLIJ, the machine ends after the last
+ * leaves it, and saves it later) and "pusty.txt" (0 bytes); each sent on WYSLIJ, the machine ends after the last
  * WYNIK. TRYB_POBRANIE_ZLE: hostile — bytes without WYSLIJ, more bytes than the size, a frame of no type (each: the VMM
  * closes the files port, the zone lives), a flood of 20 files (K1_PS_CZEKA taken, the rest refused), a file of 5 GiB
  * (too big), BRAK in the middle of the bytes, and the machine's end in the middle of the bytes (the test program says

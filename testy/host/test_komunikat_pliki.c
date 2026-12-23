@@ -112,6 +112,9 @@ void pliki(void)
            zle(K(K1_KOM_DOK_NOWY, K1_FOLDER_OBRAZY, K1_DOK_FOLDER, 8, 0, K1_POCH_PENDRIVE, 0), DO) &&
            zle(K(K1_KOM_DOK_NOWY, K1_FOLDER_OBRAZY, K1_DOK_PLIK, 8, 100, K1_POCH_PENDRIVE, 1), DO));
     EXPECT(ok(K(K1_KOM_DOK_ZAPISZ, 100, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_ZAPISZ, 100, MB16 + 1, 0, 0, 0, 0), DO));
+    /* 0.28.5 (ADR 0104): the content as it was into Kosz (c), of the content the client knows (d) */
+    EXPECT(ok(K(K1_KOM_DOK_ZAPISZ, 100, 5, 0, 1, 7, 0), DO) && zle(K(K1_KOM_DOK_ZAPISZ, 100, 5, 0, 2, 7, 0), DO) &&
+           zle(K(K1_KOM_DOK_ZAPISZ, 100, 5, 0, 1, -1, 0), DO) && zle(K(K1_KOM_DOK_ZAPISZ, 100, 5, 0, 1, 7, 1), DO));
     EXPECT(ok(K(K1_KOM_DOK_NAZWA, 100, 1, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_NAZWA, 100, 0, 0, 0, 0, 0), DO) &&
            zle(K(K1_KOM_DOK_NAZWA, 3, 5, 0, 0, 0, 0), DO)); /* standard folders keep their names */
     EXPECT(ok(K(K1_KOM_DOK_PRZENIES, 100, K1_FOLDER_PULPIT, 0, 0, 0, 0), DO) && ok(K(K1_KOM_DOK_PRZENIES, 100, 101, 0, 0, 0, 0), DO));
@@ -168,7 +171,8 @@ void pliki(void)
 void otwieranie(void)
 {
     const enum k1_kanal_kierunek DO = K1_KIER_DO_SKARBCA, OD = K1_KIER_OD_SKARBCA, NADZ = K1_KIER_DO_NADZORCY;
-    const int UST_TEKST = K1_UST_OTWIERANIE + K1_TYP_TEKST - 1, UST_PNG = K1_UST_OTWIERANIE + K1_TYP_PNG - 1;
+    const int UST_TEKST = K1_UST_OTWIERANIE + K1_TYP_TEKST - 1, UST_PNG = K1_UST_OTWIERANIE + K1_TYP_PNG - 1,
+              UST_MP3 = K1_UST_OTWIERANIE + K1_TYP_MP3 - 1;
     EXPECT(ok(K(K1_KOM_DOK_OTWORZ, 100, K1_APL_NOTATKI, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_OTWORZ, 100, K1_APL_NOTATKI, 0, 0, 0, 0), OD));
     EXPECT(zle(K(K1_KOM_DOK_OTWORZ, 100, K1_APL_PLIKI, 0, 0, 0, 0), DO) && /* Pliki opens at a place (URUCHOM) */
            zle(K(K1_KOM_DOK_OTWORZ, 100, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_OTWORZ, 100, K1_APL_MAKS + 1, 0, 0, 0, 0), DO) &&
@@ -181,14 +185,14 @@ void otwieranie(void)
     EXPECT(ok(K(K1_KOM_DOK_WYBIERZ, 0, 0, K1_RODZINA_OBRAZY, 0, 0, 0), DO) &&
            zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, K1_RODZINY_MAKS + 1, 0, 0, 0), DO) &&
            zle(K(K1_KOM_DOK_WYBIERZ, 0, K1_TYP_PNG, K1_RODZINA_OBRAZY, 0, 0, 0), DO) &&
-           zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, -1, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, 1, 0, 0), DO));
+           zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, -1, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBIERZ, 0, 0, 0, 0, 1, 0), DO));
     EXPECT(ok(K(K1_KOM_DOK_WYBRANO, 0, 0, 0, 0, 0, 0), DO) && ok(K(K1_KOM_DOK_WYBRANO, 100, 0, 0, 0, 0, 0), DO) &&
-           zle(K(K1_KOM_DOK_WYBRANO, 5, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBRANO, 100, 1, 0, 0, 0, 0), DO) &&
+           zle(K(K1_KOM_DOK_WYBRANO, 5, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBRANO, 100, 0, 1, 0, 0, 0), DO) &&
            zle(K(K1_KOM_DOK_WYBRANO, 100, 0, 0, 0, 0, 0), OD));
     EXPECT(ok(K(K1_KOM_DOK_WYBRANY, 100, 0, 0, 0, 0, 0), OD) && ok(K(K1_KOM_DOK_WYBRANY, 0, 0, 0, 0, 0, 0), OD) &&
            zle(K(K1_KOM_DOK_WYBRANY, 100, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBRANY, 2, 0, 0, 0, 0, 0), OD));
     EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, K1_APL_NOTATKI, K1_TYP_TEKST, 0, 0, 0), OD) && ok(K(K1_KOM_DOK_PROSBA, 0, 1, 0, 0, 0, 0), OD));
-    EXPECT(zle(K(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, 0, 0), OD) && zle(K(K1_KOM_DOK_PROSBA, 0, 1, K1_TYPY_MAKS + 1, 0, 0, 0), OD) &&
+    EXPECT(zle(K(K1_KOM_DOK_PROSBA, 0, 1, K1_TYPY_MAKS + 1, 0, 0, 0), OD) &&
            zle(K(K1_KOM_DOK_PROSBA, 1, 1, 0, 0, 0, 0), OD) && zle(K(K1_KOM_DOK_PROSBA, 0, 1, 0, 0, 0, 0), DO));
     EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, K1_APL_PODGLAD, 0, K1_RODZINA_OBRAZY, 0, 0), OD) &&
            zle(K(K1_KOM_DOK_PROSBA, 0, K1_APL_PODGLAD, K1_TYP_PNG, K1_RODZINA_OBRAZY, 0, 0), OD) &&
@@ -217,6 +221,19 @@ void otwieranie(void)
            k1_ustawienie_poprawne(UST_PNG, K1_APL_PLIKI) && !k1_ustawienie_poprawne(UST_PNG, K1_APL_NOTATKI));
     for (int t = 1; t <= K1_TYPY_MAKS; t++) /* ekran starts with these and sends them to every client */
         EXPECT(k1_ustawienie_poprawne(K1_UST_OTWIERANIE + t - 1, k1_dok_domyslna(t)));
+    /* 0.28.5 (ADR 0104): the program of a zone as the default, and the set of the zones that take files */
+    EXPECT(k1_ustawienie_poprawne(UST_TEKST, K1_PROGRAM_STREFY + K1_STREFA_LIBREOFFICE) &&
+           !k1_ustawienie_poprawne(UST_TEKST, K1_PROGRAM_STREFY + K1_STREFA_DISCORD) &&
+           k1_ustawienie_poprawne(UST_PNG, K1_PROGRAM_STREFY + K1_STREFA_LIBREOFFICE) &&
+           !k1_ustawienie_poprawne(UST_MP3, K1_PROGRAM_STREFY + K1_STREFA_LIBREOFFICE) &&
+           !k1_ustawienie_poprawne(UST_TEKST, K1_PROGRAM_STREFY) && !k1_ustawienie_poprawne(UST_TEKST, K1_STREFA_LIBREOFFICE));
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
+        EXPECT(k1_ustawienie_poprawne(K1_UST_PROGRAMY, 1 << (nr - 1)) == k1_strefa_z_plikami(nr));
+    EXPECT(k1_ustawienie_poprawne(K1_UST_PROGRAMY, 0) && !k1_ustawienie_poprawne(K1_UST_PROGRAMY, 1 << K1_STREFY_MAKS) &&
+           !k1_ustawienie_poprawne(K1_UST_PROGRAMY, -1));
+    EXPECT(!k1_strefa_z_plikami(K1_STREFA_PROBNA) && !k1_strefa_z_plikami(K1_STREFA_POBIERANIE) &&
+           k1_strefa_z_plikami(K1_STREFA_DISCORD) && k1_strefa_z_plikami(K1_STREFA_LIBREOFFICE) &&
+           k1_strefa_z_plikami(K1_STREFA_APLIKACJA_PROBNA)); /* 0.28.8: test-sklep.sh takes a file through its button */
 }
 
 /* 0.8.0 step 3 (ADR 0031): the USB stick — nadzorca ↔ Pliki, Pliki ↔ czytnik */

@@ -40,12 +40,37 @@ Przepis krok po kroku: `AGENTS.md`, §6 „Nowa aplikacja ze Sklepu”. Każda c
 - `PACZKA` — od producenta, gdy Debian programu nie ma, a jego plików nie wolno nam rozpowszechniać: strefa pobiera paczkę
   sama z adresu w `K1_APL_PACZKI` (tylko HTTPS, tylko hosty producenta). Wzór: Discord.
 
-**Silnik**: `CHROMIUM` — start z argumentami Chromium (Wayland, karta) i próbą szybkiej grafiki; `ZWYKLY` — bez argumentów.
+**Silnik**: `CHROMIUM` — start z argumentami Chromium (Wayland, karta) i próbą szybkiej grafiki; `DOKUMENTY` — program, który
+otwiera pliki z Plików (LibreOffice, niżej); `ZWYKLY` — bez argumentów.
 
 **Komplet** sprawdza `scripts/sprawdz-aplikacje.py` (przy każdym `sprawdz-czytelnosc.py`): czego brakuje i gdzie to
 dopisać. Bez niego aplikacja bez tabeli pakietów po cichu nie miałaby warstwy, a bez wiersza programu jej okno pokazałoby
 wzór testowy. Cały przepis przechodzi `testy/host/test_aplikacje_sklepu.sh`. Miejsca jest na 30 stref; budowa zatrzymuje
 się, gdy numer albo UID się powtórzy.
+
+## LibreOffice (strefa 8, `DOKUMENTY`)
+Teksty, arkusze i prezentacje; pliki trzyma K1 (ADR 0104, 0105). Zgoda tylko na pliki — bez internetu, dźwięku i mikrofonu.
+- **Warstwa:** `strefy/libreoffice.txt` — Writer, Calc i Impress z okienkami GTK 3, po polsku i po angielsku w jednym obrazie (ok. 160 MB
+  do pobrania, z tego większość to sam program). Bez Javy, bazy danych, Pythona i makr systemu. Po rozpakowaniu
+  `strefy/libreoffice/warstwa.sh` kładzie na miejsce pliki, które w Debianie układa instalator pakietu, i usuwa to, czego K1 nie czyta.
+- **Ustawienia K1:** `strefy/libreoffice/k1.xcd` (bez porad na start, próśb o datki, plików blokady i listy ostatnich dokumentów; Ctrl+S
+  w `.docx` zostaje przy `.docx`; kopia ratunkowa co 2 minuty), ikony i motyw GTK w obu motywach K1 (`jasny/`, `ciemny/`, `motyw/`).
+  Zmiany użytkownika są w jego profilu na dysku strefy i mają pierwszeństwo.
+- **Start:** `gosc` uruchamia `soffice.bin` **pełną ścieżką** (szuka po niej swoich plików); kod 79 i 81 to „uruchom mnie jeszcze raz”
+  (pierwszy start zakłada profil). Plik z Plików — drugie wywołanie z adresem, które oddaje go działającemu programowi.
+- **Zamykanie:** × na ramce tylko prosi (`pyta`): LibreOffice pyta o niezapisany dokument i dopiero on kończy strefę.
+- **Co otwiera** (`K1_OTWIERANIE_STREF`; każdy format sprawdzony na stanowisku): ODF i formaty Microsoftu, nowe i stare, RTF, szablony,
+  WordPerfect, CSV, SYLK i DIF, rysunki (ODG, SVG, EMF, WMF, EPS, Visio, TIFF), PDF, zdjęcia, HTML i zwykły tekst. Dokumenty, arkusze, prezentacje
+  i rysunki otwiera od instalacji (dwuklik; gdy go nie ma, K1 proponuje Sklep). PDF, zdjęcia, SVG, HTML i tekst — gdy użytkownik tak
+  wybierze. Przy CSV i DIF pokazuje własne okno importu (kodowanie, separator). EPUB-a nie otwiera.
+- **Suma w `sklep.txt`** liczy się z tabeli pakietów. Zmiana samych plików w `strefy/libreoffice/` jej nie zmienia, więc trzeba
+  podnieść wersję ręcznie (`scripts/wersje-aplikacji.py --nowa libreoffice X.Y.Z`).
+
+## Pytanie przed instalacją (ADR 0107)
+Aplikacja, która otwiera pliki otwierane dziś przez inny program, po „Zainstaluj” pyta: „Co ma otwierać LibreOffice?”
+(`src/aplikacje/sklep/pytania.c`). Wiersz to rodzaj plików z polem wyboru i dopiskiem „teraz: Przeglądarka · Ogólna”; zaznaczone jest tylko to,
+co użytkownik wybrał wcześniej. „Zainstaluj” zapisuje wybór w ustawieniach otwierania i zaczyna pobieranie, „Anuluj” nie zmienia nic.
+Aplikacja bez takich plików (Discord) instaluje się od razu.
 
 ## Katalog Sklepu (format 2, `k1_sklep.h`)
 - **Gdzie:** stałe wydanie wstępne `k1-sklep`: `k1-sklep2.bin` (Główna), `k1-sklep2-beta.bin` (Beta, flaga
@@ -128,7 +153,8 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
   kółkiem i dwoma palcami, gdy się nie mieści (`src/przybornik/k1_przewijane.h`).
 - **Ustawienia → Aplikacje → „Ze Sklepu”** (gdy jest choć jedna): „Zajmuje ok. N MB”, „Ma dostęp do: …” (zgody z wiersza,
   tylko do odczytu), „Pamięta | Zapomina” (dysk aplikacji), „Szybka grafika i filmy” (tylko gdy karta to umie), „Mikrofon”
-  (tylko wiersz ze zgodą; włączony po instalacji), „Usuń…”. Zmiana działa od następnego otwarcia. Ta lista też się przewija.
+  (tylko wiersz ze zgodą; włączony po instalacji), „Pobrane od razu w Plikach”
+  (tylko wiersz ze zgodą na pliki; ADR 0104), „Usuń…”. Zmiana działa od następnego otwarcia. Ta lista też się przewija.
 
 | Komunikat | Pola |
 |---|---|
@@ -161,3 +187,5 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
 | przy budowie | numery i UID-y stref, dekoderów i pośredników bez powtórzeń (`k1_uslugi.c`) |
 | QEMU `scripts/test-sklep.sh` | katalog z serwera testowego (NEGATYWNE: zepsuty, wpis nieznanej strefy, brak katalogu angielskiego), instalacja, okno programu z warstwy i kliknięcie w nie, aktualizacja w tle, zmiana języka K1 — katalog i obraz angielski, powrót do polskiego; NEGATYWNE: nowy obraz ze złym drzewem — powrót do starego; usunięcie z danymi, Ustawienia po nazwach |
 | QEMU `scripts/test-discord.sh` (poza kompletem) | droga `PACZKA` z serwera testowego; prawdziwy Discord — stanowisko (`docs/TESTY.md`) |
+| QEMU `scripts/test-libreoffice.sh` (poza kompletem) | prawdziwy LibreOffice z budowy: instalacja ze Sklepu, okno zapisu K1, Ctrl+S w oryginale, dwuklik w dokument, jedna wersja sprzed otwarcia w Koszu; NEGATYWNE: nazwy pliku nie ma w logu |
+| stanowisko `libreoffice.py`, `okno_plikow.py`, `dokumenty.py` | to samo okno bez maszyny, w kilka minut (`docs/TESTY.md`) |

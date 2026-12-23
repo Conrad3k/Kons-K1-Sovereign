@@ -121,7 +121,8 @@ void pw_przyciski(int32_t szer, int32_t wys, const struct pw_widok *w, struct k1
         return;
     p[0].etykieta = w->krok == PW_KROK_KONIEC ? T("Zaczynajmy")
                     : w->krok == PW_KROK_SPOSOB && w->wybor[PW_KROK_SPOSOB] == PW_INSTALUJ ? T("Otwórz Instalator")
-                                                                                       : T("Dalej");
+                    : w->krok == PW_KROK_SPOSOB && w->na_dysku ? T("Otwórz K1")
+                                                               : T("Dalej");
     p[0].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p[0].etykieta) + 48;
     p[0].x = karta_x(szer) + PW_KARTA_W - MARGINES - p[0].w;
     p[0].styl = K1_PRZ_GLOWNY;
@@ -292,19 +293,33 @@ static void znak_pendrive(struct k1_obraz *o, float cx, float cy, uint32_t kolor
     k1_kolo(o, cx, cy - 8, 2, kolor);
 }
 
+/* What the two ways are called and what they do; `t`: the line under the name. */
+static const char *sposob(const struct pw_widok *w, int i, const char **t)
+{
+    int pendrive = w->nosnik == K1_POWIT_PENDRIVE;
+    if (w->na_dysku) { /* 0.28.5 (ADR 0106): this computer has a K1 already */
+        *t = i == PW_INSTALUJ ? T("Dotychczasowe K1 zniknie razem z plikami. Zanim to się stanie, K1 zapyta.")
+                              : T("Z plikami i ustawieniami, które już tu są.");
+        return i == PW_INSTALUJ ? T("Zainstaluj od nowa") : T("Użyj K1 z tego komputera");
+    }
+    *t = i != PW_INSTALUJ ? T("Dysk tego komputera zostaje nietknięty.")
+         : pendrive       ? T("Na dysku tego komputera, także obok Windowsa. Zanim coś zniknie z dysku, K1 zapyta.")
+                          : T("Z tej płyty się nie da. Potrzebny jest pendrive z K1.");
+    return i == PW_INSTALUJ ? T("Zainstaluj K1") : pendrive ? T("Używaj z pendrive'a") : T("Wypróbuj bez instalowania");
+}
+
 static void karta_sposobu(const struct rysunek *r, int i, int32_t x, int32_t y)
 {
     const struct pw_widok *w = r->w;
-    int jest = pw_dostepna(w, i), pendrive = w->nosnik == K1_POWIT_PENDRIVE;
+    int jest = pw_dostepna(w, i);
     int32_t cx = x + WYBOR_W / 2;
-    const char *n = i == PW_INSTALUJ ? T("Zainstaluj K1") : pendrive ? T("Używaj z pendrive'a") : T("Wypróbuj bez instalowania");
-    const char *t = i != PW_INSTALUJ ? T("Dysk tego komputera zostaje nietknięty.")
-                    : jest           ? T("Na dysku tego komputera, także obok Windowsa. Zanim coś zniknie z dysku, K1 zapyta.")
-                                     : T("Z tej płyty się nie da. Potrzebny jest pendrive z K1.");
+    const char *t, *n = sposob(w, i, &t);
     tlo_wyboru(r, i, x, y);
     k1_kolo(r->o, (float)cx, (float)y + 60, 32, k1_kolor(r->m.akcent, jest ? 34 : 16));
     if (i == PW_INSTALUJ)
         k1_ikona(r->o, K1_IK_DYSK, (float)cx - 16, (float)y + 44, 32, k1_kolor(jest ? r->m.akcent_tekst : r->m.tekst3, 255));
+    else if (w->na_dysku)
+        k1_rysuj_znak(r->o, (float)cx, (float)y + 60, 34);
     else
         znak_pendrive(r->o, (float)cx, (float)y + 60, k1_kolor(r->m.akcent_tekst, 255));
     k1_tekst(r->o, K1_CZ_TEKST_MOCNA, cx - k1_tekst_szer(K1_CZ_TEKST_MOCNA, n) / 2, y + 126, n,
@@ -337,7 +352,7 @@ static void tresc(const struct rysunek *r)
     const struct pw_widok *w = r->w;
     int32_t dx = (int32_t)((1.0f - hamuj(w->tresc)) * 28.0f * (float)w->kierunek + (w->kierunek < 0 ? -0.5f : 0.5f));
     int32_t cx = r->x + dx + PW_KARTA_W / 2;
-    const char *t = k1_t(tytuly[w->krok]);
+    const char *t = w->krok == PW_KROK_SPOSOB && w->na_dysku ? T("Na tym komputerze jest już K1") : k1_t(tytuly[w->krok]);
     k1_tekst(r->o, K1_CZ_TYTUL, cx - k1_tekst_szer(K1_CZ_TYTUL, t) / 2, r->y + TYTUL_Y, t, k1_kolor(r->m.tekst, 255), 0);
     if (w->krok == PW_KROK_JEZYK) /* both languages at once: the user is only choosing */
         /* k1: bez tłumaczenia */
@@ -345,6 +360,9 @@ static void tresc(const struct rysunek *r)
     else if (w->krok == PW_KROK_KONIEC)
         akapit(r->o, K1_CZ_TEKST, cx, r->y + PODTYTUL_Y, 560,
                w->nosnik == K1_POWIT_PENDRIVE ? T("K1 działa teraz z pendrive'a.") : T("K1 działa teraz z płyty."),
+               k1_kolor(r->m.tekst2, 255));
+    else if (w->krok == PW_KROK_SPOSOB && w->na_dysku)
+        akapit(r->o, K1_CZ_TEKST, cx, r->y + PODTYTUL_Y, 560, T("Używasz go dalej czy zaczynasz od zera?"),
                k1_kolor(r->m.tekst2, 255));
     if (w->krok == PW_KROK_KONIEC) {
         slowo(r, dx);

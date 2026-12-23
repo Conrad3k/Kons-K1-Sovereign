@@ -207,6 +207,11 @@ static int czeka_na_karte(const struct k1_strefa_opis *z, int nr, int tryb, int 
     return 1;
 }
 
+int strefa_na_karte(int nr)
+{
+    return na_karte[nr].od > 0;
+}
+
 /* The power off: a waiting session does not open any more. */
 void strefy_na_karte_anuluj(void)
 {
@@ -255,6 +260,7 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
         strefa_mikrofon[nr] = k1_strefa_moze(z, K1_ZGODA_MIKROFON) && /* 0.14.0 step 1: only with its row's permission */
                               (z_testu ? tryb == K1_STREFA_TRYB_MIKROFON : z->okno && sesja_mikrofon(nr));
         snprintf(u->argument5, sizeof u->argument5, "%d", strefa_mikrofon[nr]);
+        snprintf(u->argument6, sizeof u->argument6, "%d", strefa_do_czeka(nr));
         d = dysk(z, fd);
         test_filmow = z_testu && (tryb == K1_STREFA_TRYB_FILMY || tryb == K1_STREFA_TRYB_FILMY_ZLE);
         test_grafiki = test_filmow || (z_testu && (tryb == K1_STREFA_TRYB_GRAFIKA || tryb == K1_STREFA_TRYB_GRAFIKA_ZLA));

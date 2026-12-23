@@ -503,7 +503,7 @@ static void kawalki(void)
     EXPECT(ok(K(K1_KOM_DOK_WYNIK, 0, K1_KOM_DOK_KONIEC, 0, 150, 0, 0), OD) && ok(K(K1_KOM_DOK_WYNIK, 0, K1_KOM_DOK_KAWALEK, 0, 0, 0, 0), OD) &&
            ok(K(K1_KOM_DOK_WYNIK, 0, K1_KOM_DOK_KAWALEK, K1_DOK_BLAD_ZAPIS, 0, 0, 0), OD));
     EXPECT(zle(K(K1_KOM_DOK_WYNIK, 0, K1_KOM_DOK_KAWALEK, 0, 150, 0, 0), OD) &&
-           zle(K(K1_KOM_DOK_WYNIK, 0, K1_KOM_DOK_KAWALEK, K1_DOK_BLAD_ZAPIS - 1, 0, 0, 0), OD));
+           zle(K(K1_KOM_DOK_WYNIK, 0, K1_KOM_DOK_KAWALEK, K1_DOK_BLAD_MIN - 1, 0, 0, 0), OD));
     /* reading from a piece, a piece at most (0.8.2 step 3: a picture for dekoder too — 0.8.0–0.8.1 up to 16 MiB) */
     EXPECT(ok(K(K1_KOM_DOK_CZYTAJ, 100, MB1, OST, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_CZYTAJ, 100, MB16, 0, 0, 0, 0), DO));
     EXPECT(zle(K(K1_KOM_DOK_CZYTAJ, 100, MB1, OST + 1, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_CZYTAJ, 100, MB1, -1, 0, 0, 0), DO) &&
@@ -594,7 +594,7 @@ int main(void)
     stan_magazynu();
     kanal();
     strefy();
-    pobrane();
+    pobrane(), pliki_stref();
     przeciaganie();
     return K1_TEST_KONIEC("test_komunikat");
 }

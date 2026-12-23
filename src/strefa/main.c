@@ -4,6 +4,7 @@
  *   argv[3] = the guest's memory in MiB — its upper limit (0.10.1 step 2, ADR 0044: the balloon gives back what it does
  *   not use; nadzorca's pamiec_stref.c),
  *   argv[5] = "1": the guest may hear the microphone (0.13.5 step 2, ADR 0065; "0" or none: its card has no input),
+ *   argv[6] = "1": a file from Pliki waits to be opened in it (0.28.7: the guest's program starts with it),
  *   argv[4] = the session's name as the user set it (0.10.2 step 1: the start screen says it; none: the row's); the
  *   download zone (0.10.5 step 2, ADR 0046: a row without a window) — what it downloads, e.g. "latest/download/
  *   k1-ogloszenie2.bin" (lacznik_cel_dobry; 0.13.0), and fd 3 is not a channel to ekran,
@@ -157,6 +158,9 @@ static int przygotuj(void)
     p = strlen(linia);
     snprintf(linia + p, sizeof linia - p, " k1.jezyk=%s k1.motyw=%s", k1_jezyk() == K1_JEZYK_ANGIELSKI ? "en" : "pl",
              okno_motyw() ? "ciemny" : "jasny"); /* a new theme: at once ("motyw …", okno.c) */
+    p = strlen(linia);
+    if (mz.plik_czeka) /* 0.28.7: the session was opened for a file — its program starts with it (gosc/aplikacja_pliki.c) */
+        snprintf(linia + p, sizeof linia - p, " k1.otworz=1");
     jadro = wczytaj_jadro(&dl);
     if (jadro == NULL) {
         k1_log(TAG, "brak jądra strefy");
@@ -222,6 +226,18 @@ static void zamknij(const char *kto)
     okno_zamknij_goscia();
 }
 
+/* The frame's X. A program of documents (0.28.5) is only asked to close: it ends the machine itself, or shows its own
+ * question and stays. Its window is not the only way out: "Zakończ" in Zasoby and K1 powering off close any zone. */
+static void zamknij_z_ramki(void)
+{
+    if (!mz.pyta) {
+        zamknij("ekranu");
+        return;
+    }
+    k1_log(TAG, "program dokumentów poproszony o zamknięcie okien");
+    okno_popros_goscia();
+}
+
 static void petla(void)
 {
     while (!mz.koniec) {
@@ -246,7 +262,7 @@ static void petla(void)
         }
         petla_krok("wiadomości ekranu");
         if (okno_fd() >= 0 && (p[1].revents & (POLLIN | POLLHUP | POLLERR)) && okno_odbierz() == OKNO_ZAMKNIJ)
-            zamknij("ekranu");
+            zamknij_z_ramki();
         petla_krok("gniazda połączeń");
         pol_obsluz(p + 3, n - 3);
         petla_krok("dźwięk");
@@ -255,6 +271,8 @@ static void petla(void)
         dzwiek_zegar();
         if (mz.prosba_nadzorcy)
             zamknij("nadzorcy (wyłączanie K1)");
+        if (mz.nie_odpowiada)
+            zamknij("ekranu (program nie odpowiada)");
         petla_krok("obraz okna");
         okno_obraz();
         petla_krok("balon");
@@ -289,6 +307,7 @@ int main(int argc, char **argv)
     /* 0.13.5 step 2 (ADR 0065, T5): argv[5] = "1" — the guest may hear the microphone (its session's switch "Mikrofon"):
      * only then its sound card has an input */
     mz.mikrofon = argc > 5 && strcmp(argv[5], "1") == 0;
+    mz.plik_czeka = argc > 6 && strcmp(argv[6], "1") == 0;
     /* 0.10.1 step 2 (ADR 0044): the guest's memory — its upper limit from nadzorca (argv[3]), never below its row's */
     mz.pamiec_mib = argc > 3 ? (uint32_t)strtoul(argv[3], NULL, 10) : 0;
     if (mz.pamiec_mib < mz.opis->pamiec_mib || mz.pamiec_mib > K1_STREFA_PAMIEC_MAKS)

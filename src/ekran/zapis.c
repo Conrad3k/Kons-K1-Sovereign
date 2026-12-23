@@ -28,7 +28,7 @@
 #define FD_SKARBIEC 5
 #define MAGIA "K1U5"   /* 0.21.0 step 8: K1U4 and the interface scale chosen */
 #define MAGIA_K1U4 "K1U4" /* 0.8.2: room for 32 file types (with Podgląd for pictures) — still read */
-#define TYPY_ZAPIS 30  /* room for file types in the saved settings */
+#define TYPY_ZAPIS 30  /* room for file types in the saved settings; the others are in an object of their own */
 #define ZAPIS_STARY 28 /* the settings without file types */
 #define ZAPIS_K1U4 (ZAPIS_STARY + 4 * TYPY_ZAPIS + 8)
 
@@ -45,7 +45,16 @@ struct zapis {
 };
 _Static_assert(sizeof(struct zapis) == ZAPIS_K1U4 + 4, "zapis ustawień: unexpected size");
 _Static_assert(offsetof(struct zapis, skala) == ZAPIS_K1U4, "zapis ustawień: K1U5 is K1U4 and the scale after it");
-_Static_assert(K1_TYPY_MAKS <= TYPY_ZAPIS, "zapis ustawień: more file types than room");
+
+/* 0.28.7: K1_OB_USTAWIENIA_TYPY — the settings of the file types past the 30th, written with the settings. An object of
+ * its own: an older K1 (the main branch, ADR 0090) reads K1U5 as it was, knows neither these types nor this object, and
+ * a K1 that finds no object has the defaults. 0 — a type this K1 does not know. */
+#define MAGIA_TYPOW "K1T1"
+struct zapis_typow {
+    char magia[4];
+    int32_t otwieranie[K1_TYPY_MIEJSCE - TYPY_ZAPIS]; /* K1_UST_OTWIERANIE + TYPY_ZAPIS + i */
+};
+_Static_assert(sizeof(struct zapis_typow) == 260, "zapis typów: unexpected size");
 
 /* K1U5 and K1U4 are read (0.21.0: K1U4 has no scale — "automatic"; saved again as K1U5 at the next change). 0.11.0: the
  * older K1U1–K1U3 went — every vault opened once with 0.10.x was saved again as K1U4; older settings, never opened
@@ -54,9 +63,39 @@ static int skarb = -1;
 static int32_t zapisana_szer, zapisana_wys;
 static int czeka; /* 0.8.1: skarbiec was still opening a large vault at start — its answer comes later */
 static int zablokowane; /* 0.21.5: the vault is locked with a password — the settings come after it opens */
+static int nowy_magazyn; /* 0.28.5: a lasting vault without settings — its first ones are the start's language and theme */
 static int ze_skarbca;  /* 0.28.0: the settings of the vault are in force — nadzorca's language and theme change nothing */
 
 static void spoznione(const struct zapis *z, int n);
+
+/* The settings of file types od..do_ - 1 (from 0) of `t` into `ust`; what this K1 cannot use leaves the default. */
+static void typy_do_ustawien(const int32_t *t, int od, int do_, int ust[K1_UST_MAKS + 1])
+{
+    for (int i = od; i < do_ && i < K1_TYPY_MAKS; i++)
+        if (k1_ustawienie_poprawne(K1_UST_OTWIERANIE + i, t[i - od]))
+            ust[K1_UST_OTWIERANIE + i] = t[i - od];
+}
+
+/* The second object, asked for once skarbiec answered for the first one: the vault is open, the answer comes at once. */
+static void typy_wczytaj(int ust[K1_UST_MAKS + 1])
+{
+    struct zapis_typow t;
+    int tryb;
+    if (k1_skarb_czytaj(skarb, K1_OB_USTAWIENIA_TYPY, &t, sizeof t, 1500, &tryb) == (int)sizeof t &&
+        memcmp(t.magia, MAGIA_TYPOW, 4) == 0)
+        typy_do_ustawien(t.otwieranie, TYPY_ZAPIS, K1_TYPY_MIEJSCE, ust);
+}
+
+static void typy_zapisz(void)
+{
+    struct zapis_typow t;
+    memset(&t, 0, sizeof t);
+    memcpy(t.magia, MAGIA_TYPOW, 4);
+    for (int i = TYPY_ZAPIS; i < K1_TYPY_MAKS; i++)
+        t.otwieranie[i - TYPY_ZAPIS] = s.ust[K1_UST_OTWIERANIE + i];
+    if (k1_skarb_zapisz(skarb, K1_OB_USTAWIENIA_TYPY, &t, sizeof t) != 0)
+        k1_log(TAG, "zapis ustawień typów plików nieudany");
+}
 
 /* The saved settings `z` (n bytes) into `ust` (a copy of s.ust), each value checked; 0, or -1 for an unknown format. */
 static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
@@ -72,9 +111,8 @@ static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
         ust[K1_UST_JEZYK] = z->jezyk;
     if (k1_ustawienie_poprawne(K1_UST_ODSWIEZANIE, z->odswiezanie))
         ust[K1_UST_ODSWIEZANIE] = z->odswiezanie;
-    for (int i = 0; i < K1_TYPY_MAKS; i++)
-        if (k1_ustawienie_poprawne(K1_UST_OTWIERANIE + i, z->otwieranie[i]))
-            ust[K1_UST_OTWIERANIE + i] = z->otwieranie[i];
+    typy_do_ustawien(z->otwieranie, 0, TYPY_ZAPIS, ust);
+    typy_wczytaj(ust);
     if (k1_ustawienie_poprawne(K1_UST_MOTYW, z->motyw))
         ust[K1_UST_MOTYW] = z->motyw;
     if (k1_ustawienie_poprawne(K1_UST_SEKUNDY, z->sekundy))
@@ -109,7 +147,7 @@ static void zapisz(int32_t szer, int32_t wys, const char *dlaczego)
     z.szer = szer;
     z.wys = wys;
     memset(z.otwieranie, 0, sizeof z.otwieranie);
-    for (int i = 0; i < K1_TYPY_MAKS; i++)
+    for (int i = 0; i < TYPY_ZAPIS && i < K1_TYPY_MAKS; i++)
         z.otwieranie[i] = s.ust[K1_UST_OTWIERANIE + i];
     z.jezyk = s.ust[K1_UST_JEZYK];
     z.odswiezanie = s.ust[K1_UST_ODSWIEZANIE];
@@ -118,6 +156,7 @@ static void zapisz(int32_t szer, int32_t wys, const char *dlaczego)
         k1_log(TAG, "zapis ustawień nieudany");
     else if (dlaczego != NULL)
         k1_log(TAG, "ustawienia zapisane: %s", dlaczego);
+    typy_zapisz();
 }
 
 void ustawienia_wczytaj(void)
@@ -142,6 +181,7 @@ void ustawienia_wczytaj(void)
     }
     if (n < 0) {
         k1_log(TAG, "brak zapisanych ustawień — domyślne (%s)", tryb == K1_SKARB_RAM ? "zapis tylko w pamięci" : "na dysku");
+        nowy_magazyn = tryb == K1_SKARB_TRWALY;
         return;
     }
     if (odczytaj(&z, n, s.ust) == 0)
@@ -157,8 +197,9 @@ void jezyk_zmiana(void)
 }
 
 /* nadzorca, after ekran's start: the language and the theme of grubenv. In force until the vault's settings come (the
- * password screen), or the user changes them (a vault without settings: the first start after an installation). Never
- * saved here: the vault may still be opening. */
+ * password screen), or the user changes them. Saved only into a vault that has said it has no settings (0.28.5: the first
+ * start after an installation — the vault keeps its language also when a stick opens it), without the resolution: a
+ * stick's vault goes from screen to screen. */
 void jezyk_od_nadzorcy(int32_t jezyk, int32_t motyw)
 {
     if (ze_skarbca)
@@ -170,6 +211,11 @@ void jezyk_od_nadzorcy(int32_t jezyk, int32_t motyw)
     rozeslij_ustawienie(K1_UST_MOTYW);
     uszkodz(0, 0, s.W, s.H);
     k1_log(TAG, "język i motyw startu: %d, %d", (int)jezyk, (int)motyw);
+    if (nowy_magazyn) {
+        nowy_magazyn = 0;
+        ze_skarbca = 1;
+        zapisz(0, 0, "nowy magazyn zaczyna od języka i motywu startu"); /* k1: napis do logu */
+    }
 }
 
 int ustawienia_czeka(void)

@@ -5,6 +5,7 @@
  *   dok_czas.c      the time bound: never a time before this K1's build or before the latest clock seen
  *   dok_wczytaj.c   loading the entries at start, with repairs
  *   dok_zapis.c     a write of content in progress, piece after piece (0.8.1 step 4)
+ *   dok_typy.c      files of a general type looked at once more after a new version of K1 (0.28.5)
  * The public functions: dokumenty.h. Part of skarbiec (skarbiec.h). */
 #ifndef K1_DOK_WEW_H
 #define K1_DOK_WEW_H
@@ -32,6 +33,7 @@ void usun_kawalki(uint32_t id, uint32_t gen, uint32_t ile);
 /* `nazwa` made free in `folder` ("nazwa (2)"…), `oprocz` not counted */
 int wolna_nazwa(uint32_t folder, const char *nazwa, uint32_t oprocz, char out[K1_DOK_NAZWA]);
 int zmienialny(uint32_t id); /* the index of a visible user entry, else -1 */
+int dok_typ_tresci(const struct k1_dok_wpis *w); /* the type of the content as K1 knows it now (dok_typy.c) */
 
 /* dok_drzewo.c: the table wpisy[] changes only here, with its index by number (0.8.1, ADR 0034) */
 void dok_wyczysc(void);                    /* no entries */
@@ -47,6 +49,9 @@ int nazwa_zajeta(uint32_t folder, const char *nazwa, uint32_t oprocz);
 
 /* dok_zapis.c: at a start nothing is in progress (pieces left by a power cut are deleted as pieces without an entry) */
 void dok_zapis_zapomnij(void);
+
+/* dok_typy.c: after the entries are loaded (przerwy.c does the work) */
+void dok_typy_zacznij(void);
 
 /* dok_czas.c */
 void dok_czas_wczytaj(void); /* the latest clock seen, from its object (at start) */

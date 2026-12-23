@@ -68,7 +68,8 @@ void menu_otworz(uint32_t wpis_id, int32_t x, int32_t y)
     if (wielu)
         k1_menu_wielu(&glowne, gdzie, zazn.n);
     else
-        k1_menu_pliku(&glowne, gdzie, w->rodzaj == K1_DOK_FOLDER, w->rodzaj == K1_DOK_PLIK ? w->typ : 0);
+        k1_menu_pliku(&glowne, gdzie, w->rodzaj == K1_DOK_FOLDER, w->rodzaj == K1_DOK_PLIK ? w->typ : 0,
+                      (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY]);
     pokaz(x, y);
     loguj(wielu ? "menu kontekstowe (zaznaczonych)" : w->rodzaj == K1_DOK_FOLDER ? "menu kontekstowe (folderu)"
                                                                                 : "menu kontekstowe (pliku)",
@@ -95,7 +96,8 @@ static void otworz_pod(int wiersz)
         return;
     pod_wiersz = wiersz;
     zawsze = 0;
-    k1_menu_podmenu(&pod, glowne.p[wiersz].akcja, typ, apl.k.ustawienia[K1_UST_OTWIERANIE + typ - 1], 0);
+    k1_menu_podmenu(&pod, glowne.p[wiersz].akcja, typ, apl.k.ustawienia[K1_UST_OTWIERANIE + typ - 1],
+                    (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY], 0);
     k1_menu_podmenu_polozenie(&glowne, wiersz, &pod, gx, gy, apl.szer, apl.wys, &px, &py);
     hover_pod = -1;
     loguj(glowne.p[wiersz].akcja == K1_MA_WYSLIJ_DO ? "podmenu (Wyślij do)" : "podmenu (Otwórz za pomocą)", &pod, px, py);
@@ -116,7 +118,8 @@ static void wykonaj_poz(const struct k1_menu_poz *p)
     int typ = typ_wpisu();
     if (p->akcja == K1_MA_ZAWSZE && typ != 0) { /* ticked or not: the menu stays */
         zawsze = !zawsze;
-        k1_menu_za_pomoca(&pod, typ, apl.k.ustawienia[K1_UST_OTWIERANIE + typ - 1], zawsze);
+        k1_menu_za_pomoca(&pod, typ, apl.k.ustawienia[K1_UST_OTWIERANIE + typ - 1],
+                          (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY], zawsze);
         return;
     }
     if (odpowiedz != NULL) { /* the window of a question: its answer */
@@ -130,14 +133,14 @@ static void wykonaj_poz(const struct k1_menu_poz *p)
     if (!wielu)
         zaznacz_jeden(id);
     switch (p->akcja) {
-    case K1_MA_OTWORZ: otworz(id); break;
+    case K1_MA_OTWORZ: wielu ? otworz_zaznaczone() : otworz(id); break;
     case K1_MA_APLIKACJA:
         for (int i = zawsze ? k1_menu_zawsze(typ, p->arg, ust) : 0; i > 0; i--) /* ekran saves it and tells everyone */
             k1_wyslij(&apl.k, ust[i - 1]);
-        otworz_w(p->arg);
+        otworz_plik_w(id, p->arg);
         break;
     case K1_MA_DO_SESJI: /* 0.11.0 step 3: a copy to a session of the browser */
-    case K1_MA_W_SESJI: do_sesji(p->arg, p->akcja == K1_MA_W_SESJI); break;
+    case K1_MA_W_SESJI: do_sesji(id, p->arg, p->akcja == K1_MA_W_SESJI); break;
     case K1_MA_NAZWA: zacznij_edycje(); break;
     case K1_MA_USUN: usun_zaznaczone(gx, gy); break;
     case K1_MA_PRZYWROC: wykonaj(B_PRZYWROC); break;

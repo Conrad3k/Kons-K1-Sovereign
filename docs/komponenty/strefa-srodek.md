@@ -92,7 +92,7 @@ w logu, więc wiadomo, czego dotyczył błąd.
 | `protokol.c`, `interfejsy.c` | przewód Waylanda, tabela interfejsów, małe interfejsy (`wl_display`, `wl_registry`, `wl_output`) |
 | `powierzchnia.c`, `zawartosc.c`, `bufory.c` | powierzchnie i podpowierzchnie; co staje się z zatwierdzonym buforem; `wl_shm` |
 | `dmabuf.c`, `bezposredni.c` | bufory karty (linux-dmabuf v4); bufor na cały wyświetlacz pokazany wprost, bez rysowania sceny |
-| `xdg.c`, `dekoracje.c` | okna: pierwsze na cały wyświetlacz, dialogi na środku i nigdy poza górną krawędzią, menu z pozycjonerem, ukryty pasek aplikacji (`K1_UKRYJ_PASEK`); ramkę rysuje K1 (`zxdg_decoration_manager_v1` — zawsze po stronie serwera) |
+| `xdg.c`, `pozycjoner.c`, `aktywacja.c`, `dekoracje.c` | okna: pierwsze na cały wyświetlacz (za duże słyszy swój rozmiar jeszcze kilka razy), dialogi na środku i nigdy poza górną krawędzią, menu z pozycjonerem, ukryty pasek aplikacji (`K1_UKRYJ_PASEK`); ramkę rysuje K1 (`zxdg_decoration_manager_v1` — zawsze po stronie serwera); program może pokazać inne swoje okno (`xdg_activation_v1`), np. drugi dokument LibreOffice — tylko wewnątrz strefy, okno strefy w K1 się nie rusza |
 | `scena.c`, `drm.c`, `pomiar.c` | rysowanie tylko zmienionej części, wyświetlacz gościa (`gosc/kms.c`), pomiar drogi obrazu |
 | `wejscie.c`, `palce.c` | klawiatura, mysz, kółko; gest palców na touchpadzie kończy się `axis_stop` |
 | `dane.c`, `przeciaganie.c`, `schowek.c` | pliki upuszczone z K1, przeciąganie w strefie (karty, odnośniki), schowek |
@@ -114,15 +114,37 @@ Zasady, których pilnuje:
 Ramki `src/wspolne/k1_pliki_strefy.h` na porcie vsock 3, jedno połączenie, kredyt 64 KiB. Złamanie zasad zamyka tylko to
 połączenie; maszyna żyje. Każdy plik przechodzi za zgodą użytkownika w oknie, które rysuje K1.
 - **Ze strefy do Plików**: agent patrzy na folder pobranych i widoczne foldery domu do 3 poziomów (`foldery.c`); zgłasza plik po
-  zmianie nazwy `.part` albo po 0,7 s bez kolejnego zapisu. Pulpit pyta („Zapisz w Pobranych”), dopiero wtedy idą bajty.
+  zmianie nazwy `.part` albo po 0,7 s bez kolejnego zapisu. Bajty idą dopiero, gdy K1 o nie poprosi: po geście w oknie strefy od
+  razu, inaczej po pytaniu (ADR 0104).
   Pochodzenie pliku zostaje zapisane („z przeglądarki · Ogólna”). Odmówiony, bo cztery inne czekają — zgłoszony znowu.
 - **Z Plików do strefy**: „Wyślij do”, „Otwórz za pomocą” albo upuszczenie na okno → kopia w folderze sesji **„Z K1”** („From K1”)
-  (`odbior.c`). Zmieniona wersja takiego pliku wraca z pytaniem, czy zapisać ją w oryginale.
+  (`odbior.c`). Zmieniona wersja takiego pliku wraca do oryginału bez pytania; nowy plik zapisany w „Z K1” idzie jak pobrany. Program,
+  który zapisuje przez plik tymczasowy i zmianę nazwy (LibreOffice), to dla agenta ta sama nazwa, więc ten sam plik.
+- **Plik otwiera sesję** (ADR 0107): gdy strefa rusza dla pliku, nadzorca mówi to VMM-owi, a ten jądru strefy (`k1.otworz=1`). `gosc`
+  czeka na plik i daje go programowi jako argument pierwszego startu (`aplikacja_pliki.c`). Plik, który przyjdzie później, przeglądarka
+  dostaje w pasku adresu, gdy jej okno bierze już klawisze, a LibreOffice drugim wywołaniem; kilka naraz czeka w kolejce kompozytora.
+  Ten sam plik otwarty znowu wraca do swojej kopii, więc do tej samej karty albo okna.
+- **Zamykanie**: `gosc` prosi agenta o koniec (SIGTERM) i czeka do 12 s, aż ostatnie zapisy dojdą do K1, dopiero potem kończy resztę.
 - **Upuszczenie na okno**: gdy wszystkie pliki są w „Z K1”, kompozytor odgrywa upuszczenie w tym samym punkcie; strona widzi je
   jak zwykłe pliki.
+- **Okno plików K1 dla programu** (`okno.c`, ADR 0105): prośbę modułu GTK (niżej) agent przekazuje do K1, najwyżej jedną naraz.
+  „Otwórz” daje programowi ścieżkę kopii w „Z K1”. „Zapisz jako” daje ścieżkę w nowym, pustym folderze tej jednej prośby
+  (`foldery_miejsce`): pierwszy plik zapisany tam idzie do wybranego miejsca w Plikach, a następne zapisy — do tego samego pliku.
 - **Schowek** (`schowek.c`): Ctrl+V — ekran daje tekst przed klawiszem, a VMM wstrzymuje klawisze (do 0,5 s), aż strefa go ma;
   kopia w strefie — tekst do 1 MiB, najwyżej raz na 0,2 s, i ekran bierze go tylko po geście w oknie. Strefa nie ma schowka,
   który strona mogłaby odczytać później.
+
+## Moduł plików w programach GTK (`modul/`, ADR 0105)
+`libk1-pliki.so` w obrazie bazowym; ładuje go każdy program GTK sesji (`GTK_MODULES`). Gdy program pokazuje okno „Otwórz” albo
+„Zapisz jako” (`GtkFileChooserDialog`, `GtkFileChooserNative`), moduł nie dopuszcza go na ekran, pyta agenta przez gniazdo
+`/run/k1/okno-plikow` (`okno_gniazdo.h`) i oddaje programowi wynik tak, jakby użytkownik wybrał plik w oknie GTK. Układ
+prywatnej tabeli funkcji GTK 3.24 sprawdza przy starcie.
+- **Zostaje okno programu**, gdy agent nie odpowiada, K1 odmawia (brak gestu, drugie okno naraz), program chce wybrać folder albo
+  układ GTK się nie zgadza.
+- **Jeden plik naraz:** gdy program przyjąłby kilka, okno K1 i tak daje mu jeden.
+- **Format przy zapisie** wynika z końcówki nazwy: „Praca.docx” daje w LibreOffice plik Worda. Nazwa bez końcówki dostaje końcówkę
+  wybraną przez program.
+- `fokus.c`: gdy okno startowe LibreOffice zamienia się w dokument, oddaje klawiaturę stronie — bez tego pierwsze litery giną.
 
 ## Filmy kartą: sterownik VA (`gosc/va/`, ADR 0063)
 Tylko karty Intela; na Radeonie filmy rozpakowuje sterownik radeonsi z naszej Mesy (`szybka-grafika.md`, część 6). Firefox wybiera

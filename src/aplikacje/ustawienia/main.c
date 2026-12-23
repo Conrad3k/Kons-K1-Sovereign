@@ -82,6 +82,8 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
         k1_apl_odswiez(&apl);
     else if (sekcja == S_BATERIA && kod == KEY_ESC && wartosc == 1 && bateria_zamknij())
         k1_apl_odswiez(&apl);
+    else if (sekcja == S_APLIKACJE && kod == KEY_ESC && wartosc == 1 && aplikacje_zamknij())
+        k1_apl_odswiez(&apl);
     else if (sekcja == S_AKTUALIZACJE && kod == KEY_ESC && wartosc == 1 && aktualizacje_zamknij())
         k1_apl_odswiez(&apl);
     else if (sekcja == S_SIEC)
@@ -203,6 +205,8 @@ void ustawienia_pokaz(int s)
         wifi_zamknij(); /* a typed Wi-Fi password is wiped */
         przegladarka_zamknij();
         sklep_ust_zamknij();
+        aplikacje_zamknij();
+        aplikacje_od_gory();
         aktualizacje_zamknij();
         bateria_zamknij();
     }
@@ -256,34 +260,27 @@ static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
     static int32_t reszta;
     int wiersze = k1_przewin_wiersze(&reszta, dy);
     (void)dx;
-    if (sekcja == S_APLIKACJE && sklep_ust_przewin(x, y, dy)) /* 0.26.0: the cards of "Ze Sklepu" */
+    if (sekcja == S_APLIKACJE && (sklep_ust_przewin(x, y, dy) || aplikacje_przesun(x, y, dy))) /* cards, kinds of files */
         k1_apl_odswiez(&apl);
-    if (wiersze != 0 && (ekran_przewin(x, y, wiersze) || bateria_przewin(x, y, wiersze)))
+    if (wiersze != 0 && (ekran_przewin(x, y, wiersze) || bateria_przewin(x, y, wiersze) || aplikacje_przewin(x, y, wiersze)))
         k1_apl_odswiez(&apl);
 }
 
-/* An open list of Ekran, Bateria or Aktualizacje takes the pointer: a click chooses or closes (1 = taken). */
+/* An open list of a section takes the pointer: a click chooses or closes (1 = taken). */
 static int nakladka(int rodzaj, int32_t x, int32_t y, int przycisk)
 {
-    if (ekran_otwarta()) {
-        if (ekran_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
+    static const struct {
+        int (*otwarta)(void), (*najechanie)(int32_t, int32_t), (*klik)(int32_t, int32_t);
+    } listy[] = { { ekran_otwarta, ekran_najechanie, ekran_klik }, { bateria_otwarta, bateria_najechanie, bateria_klik },
+                  { aktualizacje_otwarta, aktualizacje_najechanie, aktualizacje_klik },
+                  { aplikacje_otwarta, aplikacje_najechanie, aplikacje_klik } };
+    for (size_t i = 0; i < sizeof listy / sizeof listy[0]; i++) {
+        if (!listy[i].otwarta())
+            continue;
+        if (listy[i].najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
             k1_apl_odswiez(&apl);
         if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY)
-            ekran_klik(x, y);
-        return 1;
-    }
-    if (bateria_otwarta()) {
-        if (bateria_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
-            k1_apl_odswiez(&apl);
-        if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY)
-            bateria_klik(x, y);
-        return 1;
-    }
-    if (aktualizacje_otwarta()) {
-        if (aktualizacje_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
-            k1_apl_odswiez(&apl);
-        if (rodzaj == K1_WSK_PUSZCZENIE && przycisk == K1_PRZYCISK_LEWY)
-            aktualizacje_klik(x, y);
+            listy[i].klik(x, y);
         return 1;
     }
     return 0;

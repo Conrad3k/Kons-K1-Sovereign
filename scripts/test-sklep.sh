@@ -114,7 +114,7 @@ DRUGI_ZLE_DRZEWO = DRUGI[:bloki2 * 4096 + 40] + bytes([DRUGI[bloki2 * 4096 + 40]
 ODPOWIEDZI = [DOBRY, DOBRY[: bajty // 2], zmieniony(srodek + 100), zmieniony(bloki * 4096 + 40), DOBRY, DOBRY,
               DRUGI_ZLE_DRZEWO, DRUGI, DOBRY]
 SCIEZKI = [SCIEZKA_OBR] * 6 + [SCIEZKA_OBR2] * 2 + [SCIEZKA_OBR]  # the last: "the English version" (0.28.0); each answer only at its image's address
-dane = {"zapytania": [], "katalogi": 0, "katalog2": 0, "katalogi_en": 0, "angielski": 0, "poza": 0}
+dane = {"zapytania": [], "katalogi": 0, "katalog2": 0, "katalogi_en": 0, "angielski": 0, "libreoffice": 0, "poza": 0}
 
 class Serwer(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -133,6 +133,9 @@ class Serwer(http.server.BaseHTTPRequestHandler):
             if not dane["angielski"]:
                 self.send_response(404); self.end_headers(); return
             b = KATALOG
+        elif "-libreoffice-" in self.path:  # 0.28.7: only its question is tested here
+            dane["libreoffice"] += 1
+            self.send_response(404); self.end_headers(); return
         else:
             n = len(dane["zapytania"])
             dane["zapytania"].append(self.path)
@@ -173,7 +176,7 @@ sprawdz("NEGATYWNE: zepsuty katalog Sklepu odrzucony (program zapisujący), K1 s
         czekaj(r"K1-INSTALATOR: katalog Sklepu: zły format", czas=900) and
         czekaj(r"K1-NADZORCA: sklep: katalog nie przyjęty", czas=60))
 sprawdz("katalog przyjęty; obraz aplikacji od razu gotowy do instalacji (0.14.6: bez zwłoki) — strefy spoza K1 pominięte",
-        czekaj(r"K1-NADZORCA: sklep: katalog przyjęty \(wpisów: 3\)", czas=900) and
+        czekaj(r"K1-NADZORCA: sklep: katalog przyjęty \(wpisów: 4\)", czas=900) and
         czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — obraz gotowy do instalacji \(wersja 1\.0\.0\)", czas=10) and
         q.ile(r"K1-NADZORCA: sklep: .*zwłok") == 0)
 sprawdz("NEGATYWNE: przed instalacją aplikacja nie rusza („nie jest zainstalowana”), pulpit mówi to okienkiem",
@@ -250,6 +253,48 @@ sprawdz("okno Sklepu: „Zainstaluj” — pobranie, zapis w skarbcu, aplikacja 
 # 0.25.0 (ADR 0094): the application's own version beside its name (only when nadzorca knows it)
 sprawdz("okno Sklepu: wersja aplikacji przy nazwie", q.czekaj_na_element("Sklep", "Wersja aplikacji", czas=60) is not None)
 q.zrzut("sklep-okno")
+
+
+# 0.28.7 (the owner, 2026-12-23): before an application that opens files is installed, the Sklep asks what it opens; the
+# boxes are ekran's settings. LibreOffice is only in the catalog here — its download fails, the choice stays.
+def pytanie():
+    q.klik_w("Sklep", "Zainstaluj", czas=120)
+    return q.czekaj_na_element("Sklep", "Dokument PDF", czas=60)
+
+
+def ustawiono(typ, program, od):  # K1_UST_OTWIERANIE + typ - 1 = program
+    return czekaj(rf"K1-EKRAN: ustawienie {6 + typ}={program}\n", od=od, czas=60) is not None
+
+
+PDF, PNG, LIBREOFFICE = 5, 3, 32 + 8
+q.klik_w("Sklep", "LibreOffice")
+e = pytanie()
+q.zrzut("sklep-pytanie")
+ustawien = q.ile(r"K1-EKRAN: ustawienie \d+=")
+q.klik_w("Sklep", "Dokument PDF")
+q.klik_w("Sklep", "Anuluj")
+sprawdz("LibreOffice: „Zainstaluj” pyta, co ma otwierać; „Anuluj” niczego nie zmienia i nie instaluje",
+        e is not None and not e["stan"] & 1 and
+        q.czekaj_na(lambda: q.element("Sklep", "Dokument PDF") is None, 60) and
+        q.ile(r"K1-EKRAN: ustawienie \d+=") == ustawien and q.ile(r"K1-SKLEP: zainstaluj aplikację 8") == 0)
+pytanie()
+q.klik_w("Sklep", "Dokument PDF")
+q.klik_w("Sklep", "Obraz PNG")
+q.czekaj_na(lambda: (q.element("Sklep", "Obraz PNG") or {"stan": 0})["stan"] & 1, 60)
+q.zrzut("sklep-pytanie-wybrane")
+q.klik_w("Sklep", "Zainstaluj")
+sprawdz("…zaznaczone „Dokument PDF” i „Obrazy”: LibreOffice domyślnym programem tych plików, instalacja rusza",
+        ustawiono(PDF, LIBREOFFICE, 0) and ustawiono(PNG, LIBREOFFICE, 0) and
+        czekaj(r"K1-SKLEP: zainstaluj aplikację 8", czas=60) and
+        q.czekaj_na(lambda: dane["libreoffice"] > 0, 600), str(dane["libreoffice"]))
+e = pytanie()
+sprawdz("…następnym razem pole pamięta wybór; odznaczone — znów otwiera pierwszy program (przeglądarka)",
+        e is not None and e["stan"] & 1 and q.klik_w("Sklep", "Dokument PDF") and q.klik_w("Sklep", "Zainstaluj") and
+        ustawiono(PDF, 32 + 2, 0))
+q.czekaj_na(lambda: dane["libreoffice"] > 1, 600)
+q.czekaj_na_element("Sklep", "Zainstaluj", czas=120, dostepny=True)
+q.klik_w("Sklep", "Aplikacja próbna")
+q.czekaj_na_element("Sklep", "Otwórz", czas=60)
 # 0.14.0 step 2b: the update in the background, the first start of the new image, the way back
 OKNO_STREFY = r"K1-EKRAN: okno (\d+) \(strefa\) (\d+)x(\d+) w (\d+),(\d+)"
 PASEK = r"K1-EKRAN: strefa: pasek okna {} \(minimalizuj \d+,\d+, maksymalizuj \d+,\d+, zamknij (\d+),(\d+)\)"
@@ -328,12 +373,39 @@ sprawdz("program z warstwy aplikacji (jak z pakietów Debiana): uruchomiony bez 
         czekaj(r"K1-OKNO: okno %d.%d" % (int(o.group(2)), int(o.group(3))), od=n_okno, czas=300))
 q.klik(int(o.group(4)) + int(o.group(2)) // 2, int(o.group(5)) + int(o.group(3)) // 2)
 sprawdz("…kliknięcie w oknie dochodzi do programu", czekaj(r"K1-OKNO: kliknięcie 1", czas=120))
+# 0.28.8: the button "Pliki" in the middle of the frame's bar, to the very end — a note, the panel, K1's window "Wybór
+# pliku", the file in the zone (the panel took the desktop down until 0.28.7, and only its opening was tested)
+q.klik_w("Pasek", "Notatki", "ikona", czas=60)
+q.czekaj_na_element("Notatki", czas=120)
+q.pisz("k", "1")
+q.klik_w("Notatki", "Zamknij", czas=60)
+n_w, n_do = q.ile(r"K1-EKRAN: okno \d+ \(wybor\)"), q.ile(r"plik do strefy 6 \(nr \d+\): w strefie")
+q.klik_w("Aplikacja próbna", "Pliki", czas=60)
+p = czekaj(r"K1-GUI: panel plików: sesja 6, plików 0 \(do zapisania 0\); Dodaj (\d+),(\d+)", czas=60)
+sprawdz("przycisk „Pliki” na pasku okna strefy: panel tego okna", p)
+q.zrzut("sklep-panel-plikow")
+if p:
+    q.klik(int(p.group(1)), int(p.group(2)))
+w = czekaj(r"K1-EKRAN: okno \d+ \(wybor\) \d+x\d+ w (\d+),(\d+)", od=n_w, czas=120)
+u = czekaj(r"K1-WYBOR: układ: .*; wiersze od (\d+),(\d+) co \d+; Otwórz (\d+),(\d+)", czas=60)
+if sprawdz("…„Dodaj plik z Plików…”: okno „Wybór pliku” z folderem notatek", w and u and
+           czekaj(r"K1-WYBOR: widok: Dokumenty, 1 elementów", czas=60)):
+    wx, wy = int(w.group(1)), int(w.group(2))
+    q.dwuklik(wx + int(u.group(1)), wy + int(u.group(2)))
+    czekaj(r"K1-WYBOR: widok: folder, 1 elementów \(plików do wyboru: 1\)", czas=60)
+    q.klik(wx + int(u.group(1)), wy + int(u.group(2)))
+    q.zrzut("sklep-wybor-pliku")
+    q.klik(wx + int(u.group(3)), wy + int(u.group(4)))
+sprawdz("…„Otwórz”: plik dochodzi do strefy, a pulpit działa dalej",
+        czekaj(r"K1-WYBOR: wybrano plik", czas=60) and
+        czekaj(r"plik do strefy 6 \(nr \d+\): w strefie", od=n_do, czas=300) and
+        q.ile(r"K1-GUI: pulpit gotowy") == 1)
 n_zamkniete = q.ile(r"K1-OKNO: zamknięte")
 sprawdz("następny start już bez próby — nowy obraz z miejsca 1",
         czekaj(MIEJSCE.format(bloki2, 1), od=m1 + 1, czas=600) and q.ile(PROBA) == 3 and zamknij(o))
 sprawdz("…zamknięte okno: program kończy się sam", czekaj(r"K1-OKNO: zamknięte", od=n_zamkniete, czas=60))
 # 0.14.0 step 2b: Ustawienia → Aplikacje → "Ze Sklepu" (by names)
-q.klik(*q.srodek(q.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+q.klik_w("Pasek", "Start", czas=60)
 q.klik_w("Menu Start", "Ustawienia")
 for _ in range(3):  # the list may still change under the click (Bateria goes when nadzorca says there is none)
     q.klik_w("Ustawienia", "Aplikacje", "zakladka", czas=60)
@@ -382,13 +454,15 @@ sprawdz("serwer: obraz aplikacji 9 razy, katalog co najmniej 3 razy",
         dane["zapytania"] == SCIEZKI and dane["katalogi"] >= 3, f"{dane['zapytania']} {dane['katalogi']}")
 sprawdz("NEGATYWNY: jedno źródło wydań (0.20.0) — żadnego pytania poza nim", dane["poza"] == 0, dane["poza"])
 t = q.tekst()
+# CI 2026-12-23: on a fast machine a whole start of a zone fits into one second; the line a check waited for was left out
+sprawdz("log strefy w całości: nadzorca niczego nie pominął", q.ile(r"pominięto \d+ wierszy logu usługi strefa-6") == 0)
 sprawdz("K1 żyje: bez paniki jądra, zabronionych wywołań i awarii usług", "Kernel panic" not in t and
         "zabronione wywołanie" not in t and "K1-TEST: sklep: koniec scenariusza" in t)
 # the port as a number of its own: the kernel's timestamps ("[    0.844392]") may hold the same digits
 sprawdz("w logu K1 żadnego adresu serwera (niezmiennik 8)", "10.0.2.2" not in t and re.search(r"(?<![\d.])8443(?!\d)", t) is None)
 q.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test aplikacji ze Sklepu (0.14.0 krok 1b–2b): obraz w skarbcu, drzewo skrótów w VMM-ie, zgody z wiersza, aktualizacja"

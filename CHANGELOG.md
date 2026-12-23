@@ -5,6 +5,105 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.28.9] — 2026-12-23
+
+**Przeniesienie z Bety (`0.28.8 BETA`): LibreOffice w Sklepie i pliki bez pytań. Jeden plik w Plikach i w każdym programie, Ctrl+S zapisuje w oryginale, a na pasku okna jest przycisk „Pliki”.**
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.28.8 BETA` (razem z tym, co przyniosły 0.28.5, 0.28.6 i 0.28.7). **LibreOffice** instaluje się ze Sklepu jak Discord i działa bez internetu: teksty, arkusze, prezentacje, PDF-y i starsze formaty. Przed instalacją Sklep pyta, co ma otwierać; wybór można zmienić w Ustawieniach → Aplikacje. **Jeden plik:** dwuklik w Plikach otwiera dokument w jego programie, także wtedy, gdy program był zamknięty, a Ctrl+S zapisuje go od razu w tym samym miejscu. W Koszu zostaje wersja sprzed otwarcia. **Okna programów:** „Otwórz” i „Zapisz jako” w LibreOffice, Firefoksie i Discordzie pokazują foldery K1. **Przycisk „Pliki”** na środku paska okna mówi, co jest zapisane, i dodaje do programu plik z Plików. **Pobrane** trafiają do Plików od razu po kliknięciu. **Firefox** idzie za trybem ciemnym K1 także z szybką grafiką. **Ekran powitalny** wita przy każdym pierwszym starcie z pendrive'a, także na komputerze, który ma już K1. Szczegóły: ADR 0104–0107 i wpisy wersji Beta niżej. Formaty danych bez zmian.
+
+Opis w K1: LibreOffice w Sklepie, a pliki bez pytań: Ctrl+S zapisuje w oryginale, pobrane trafiają od razu do Plików, a dwuklik otwiera plik w jego programie. Przycisk „Pliki” na pasku okna mówi, co jest zapisane.
+
+## [0.28.8] BETA — 2026-12-23
+
+**Wydanie gałęzi Beta: przycisk „Pliki” na pasku okna działa w każdym programie, a PDF otwiera się w LibreOffice także za pierwszym razem.**
+
+**Przycisk „Pliki”:** „Otwórz plik z Plików…” i „Dodaj plik z Plików…” dają programowi wybrany plik, a pulpit już się przy tym nie wywraca. **PDF i LibreOffice:** pierwsze otwarcie pokazuje dokument, nie ekran startowy, a gdy LibreOffice już działa, jego okno wychodzi na wierzch.
+
+Opis w K1: Przycisk „Pliki” na pasku okna działa w przeglądarce, Discordzie i LibreOffice. PDF otwiera się w LibreOffice od pierwszego razu, a otwarte okno programu wychodzi na wierzch. Lista „Otwieranie plików” zaczyna się od góry.
+
+### Naprawione
+- **Przycisk „Pliki” wywracał pulpit** (`src/gui/pliki_okna.c`, `src/gui/kontekst.c`): zamykany panel rysował się jeszcze raz dla okna, którego już nie znał. Pulpit startował od nowa, a okno „Wybór pliku” zostawało samo i na każdy plik mówiło „Tego pliku nie można wybrać”. Zgłoszenie właściciela.
+- **Osierocone okno „Wybór pliku” zamyka się samo** (`src/skarbiec/dostep.c`), gdy nikt już nie czeka na wybór.
+- **PDF w LibreOffice za pierwszym razem** (`src/strefa/gosc/aplikacja.c`): program zakłada przy pierwszym starcie swój profil i prosi o drugi start. K1 uruchamiał go wtedy bez pliku. Zgłoszenie właściciela.
+- **Plik otwarty w działającym programie:** jego okno wychodzi na wierzch; dotąd zostawało schowane za Plikami i wyglądało to, jakby nic się nie stało.
+- **Plik dla programu, który nie ruszył, nie blokuje pozostałych** (`src/nadzorca/strefy_do.c`): każda strefa ma swoją kolejkę, a plik bez strefy odpada po minucie. Dotąd jeden taki plik zatrzymywał otwieranie wszystkich następnych aż do restartu. Program w trakcie zamykania otwiera się dla pliku od nowa.
+- **Ustawienia → Aplikacje:** lista zaczyna się zawsze od góry. Pamiętała przewinięcie, więc PDF i zdjęcia bywały schowane nad pierwszym widocznym wierszem.
+
+### Zmienione
+- Testy: awaria programu K1 (także pulpitu, który sam wstaje) oblewa każdy test w maszynie. Cała droga przycisku „Pliki” jest w `test-sklep.sh`, a pierwszy start LibreOffice z PDF-em, panel i okno na wierzchu — w `test-libreoffice.sh`. Kolejkę plików sprawdza `test_strefy_do`.
+- Testy bez KVM: jeden emulowany procesor w testach stref, pewniejsze sprawdzenia w `test-m6.sh` i `test-pobrane.sh`.
+
+## [0.28.7] BETA — 2026-12-23
+
+**Wydanie gałęzi Beta: LibreOffice otwiera PDF-y i wszystko, co umie, przed instalacją Sklep pyta, co ma otwierać, a plik otwiera się także wtedy, gdy jego program był zamknięty.**
+
+**PDF przy zamkniętej przeglądarce** otwiera się od razu z jej startem, a nie ginie. **LibreOffice** jest teraz na liście przy PDF-ach, zdjęciach, rysunkach, stronach HTML, arkuszach CSV i przy starych formatach Office, WordPerfecta i innych programów. **Sklep** przed instalacją pyta „Co ma otwierać LibreOffice?” i mówi, co otwiera te pliki dziś; wybór można potem zmienić w Ustawieniach → Aplikacje. **Kilka zaznaczonych plików** otwiera jedno „Otwórz” albo Enter.
+
+Opis w K1: LibreOffice otwiera PDF-y, rysunki, zdjęcia i starsze formaty, a Sklep przed instalacją pyta, co ma otwierać. PDF otwiera się także wtedy, gdy przeglądarka była zamknięta. Kilka zaznaczonych plików otwiera jeden Enter.
+
+### Naprawione
+- **Plik otwarty przy zamkniętym programie** (`src/strefa/gosc/aplikacja_pliki.c`): K1 wpisywał adres pliku do okna, którego jeszcze nie było. Sesja startuje teraz od razu z plikiem, także w LibreOffice. Zgłoszenie właściciela.
+- **Kilka plików otwartych jeden po drugim** czeka na swoją kolej; dotąd drugi i trzeci w tej samej sekundzie ginęły.
+- **Ten sam plik otwarty drugi raz** wraca do swojej karty albo okna, zamiast dostać kopię „nazwa (2)”.
+
+### Dodane
+- **Pytanie w Sklepie przed instalacją** (ADR 0107; `src/aplikacje/sklep/pytania.c`): „Co ma otwierać LibreOffice?”: PDF, zdjęcia, rysunki SVG, strony HTML i tekst, każde z dopiskiem, co otwiera je teraz. Nic nie jest zaznaczone z góry.
+- **LibreOffice przy każdym formacie, który otwiera:** PDF, zdjęcia, rysunki (SVG, ODG, EMF, WMF, EPS, Visio, TIFF), HTML, CSV, szablony i stare formaty Worda, Excela, PowerPointa, WordPerfecta i Lotusa. **Przeglądarka** dostała SVG, AVIF, HTML i muzykę Opus.
+- **K1 rozpoznaje więcej plików po zawartości** (`src/wspolne/k1_dok_biuro.c`, `k1_dok_tekst.c`): 14 nowych typów, rodzina „rysunki” z własną ikoną, nazwy dla EPUB, HEIC i M4A.
+- **„Otwórz” dla kilku zaznaczonych plików** (do 8), także Enter: każdy w swoim programie.
+
+### Zmienione
+- **Ustawienia → Aplikacje:** wiersze przewijają się, a przy dokumentach i rysunkach widać najczęstsze formaty.
+- Testy: pytanie przed instalacją w `test-sklep.sh`, scenariusz stanowiska z prawdziwym Firefoksem (`testy/stanowisko/otworz_pdf.py`), większy bufor serwera UDP w `test-most.sh`. Na obciążonej maszynie serwer testu gubił koniec serii, a test zgłaszał to jako błąd mostu.
+- Budowa: po zmianie numeru wersji także usługi systemu budują się od nowa; dotąd przy budowie przyrostowej zostawał w nich stary numer.
+
+## [0.28.6] BETA — 2026-12-23
+
+**Wydanie gałęzi Beta: pasek okna przeglądarki, Discorda i LibreOffice znowu ma jeden kolor na całej szerokości.**
+
+Po 0.28.5 na ekranach ze skalą inną niż 100 % (tak K1 ustawia sam większość laptopów) prawa część paska zostawała niepomalowana i miała kolor tego, co było pod oknem.
+
+Opis w K1: Pasek okna przeglądarki, Discorda i LibreOffice znowu ma jeden kolor na całej szerokości, także na ekranach z większą skalą.
+
+### Naprawione
+- **Pasek okna strefy w jednym kolorze** (`src/ekran/skala.c`): pomiar napisu „Pliki” w trakcie rysowania ramki przestawiał skalę na 100 %, więc tło, tytuł i obwódka wychodziły mniejsze od okna. Pomiar zostawia teraz skalę, jaką zastał. Błąd z 0.28.5, zgłoszony przez właściciela.
+- **LibreOffice w katalogu Sklepu:** budowa warstw aplikacji nie znała programów potrzebnych jej obrazowi i kończyła się błędem, więc aplikacji nie było na liście. Spis tych programów jest teraz w jednym miejscu (`make programy-strefy`).
+- **Log usługi mieści 100 wierszy naraz zamiast 40** (`src/nadzorca/logi.c`): strefa próbna na szybkiej maszynie wypisuje cały start w pół sekundy, a wycięty wiersz zatrzymywał test Sklepu w CI. Stałe tempo 20 wierszy na sekundę, które chroni przed zalewem, jest bez zmian.
+
+### Dodane
+- Test paska okna strefy na hoście (`test_pasek_strefy`): każda strefa, każda skala 75–150 %, okno zwykłe i na cały ekran, z przyciskiem „Pliki” i bez. Pasek ma być jednego koloru od brzegu do brzegu i taki sam, gdy ekran rysuje go kawałkami.
+
+## [0.28.5] BETA — 2026-12-23
+
+**Wydanie gałęzi Beta: LibreOffice w Sklepie i pliki bez pytań. Jeden plik w Plikach i w każdym programie, Ctrl+S zapisuje w oryginale, a na pasku okna jest przycisk „Pliki”.**
+
+**LibreOffice:** teksty, arkusze i prezentacje, także z Worda, Excela i PowerPointa; instaluje się ze Sklepu jak Discord i działa bez internetu. **Jeden plik:** dwuklik w dokument w Plikach otwiera go w LibreOffice, a Ctrl+S zapisuje go od razu w tym samym miejscu, bez pytania. W Koszu zostaje jedna wersja sprzed otwarcia, a gdy plik zmienił się w międzyczasie w K1, nowa wersja staje obok i nic nie ginie. **Okna programów:** „Otwórz” i „Zapisz jako” w LibreOffice, Firefoksie i Discordzie pokazują foldery K1, a nie nieznane foldery programu. **Przycisk „Pliki”** na środku paska okna mówi, co jest zapisane, a co zostało tylko w programie, i dodaje do programu plik z Plików. **Pobrane** trafiają do Plików od razu po kliknięciu, z krótką wiadomością zamiast okienka. **Firefox** idzie za trybem ciemnym K1 także z szybką grafiką. **Ekran powitalny** wita przy każdym pierwszym starcie z pendrive'a, także na komputerze, który ma już K1.
+
+Opis w K1: LibreOffice w Sklepie, a pliki bez pytań: Ctrl+S zapisuje w oryginale, pobrane trafiają od razu do Plików, a przycisk „Pliki” na pasku okna mówi, co jest zapisane. Firefox idzie za trybem ciemnym K1.
+
+### Dodane
+- **LibreOffice w Sklepie** (ADR 0104, 0105; `strefy/libreoffice/`): Writer, Calc i Impress po polsku i po angielsku, w motywie K1. Osobna strefa bez internetu, dźwięku i mikrofonu; ok. 160 MB.
+- **Rozpoznawanie plików po zawartości** (`src/wspolne/k1_dok_typ.c`): dokumenty, arkusze i prezentacje (ODF, nowe i stare formaty Microsoftu, RTF), filmy (MP4, MKV, WebM, AVI) i archiwa. Mają własne ikony i nazwy, także pliki zapisane przed tą wersją.
+- **Programy stref jako domyślne:** Ustawienia → Aplikacje → „Otwieranie plików” ma też przeglądarkę i aplikacje ze Sklepu. „Wyślij do” i „Otwórz za pomocą” pokazują każdą zainstalowaną aplikację, także Discorda.
+- **Przycisk „Pliki” na pasku okna strefy** (`src/ekran/strefy_pliki.c`, `src/gui/pliki_okna.c`) i jego panel: pliki tego okna, „Zapisz w Plikach”, „Otwórz plik z Plików…”.
+- **Okno K1 dla „Otwórz” i „Zapisz jako”** programów w strefach (ADR 0105; `src/strefa/modul/`). Strefa dostaje jeden plik po geście użytkownika, nazw folderów z Plików nie poznaje.
+- **„Otwórz w…”** przy pobranym pliku i przełącznik „Pobrane od razu w Plikach” przy każdej sesji i aplikacji.
+- **Powitanie na komputerze z K1** (ADR 0106): mówi, że K1 już tu jest, i pyta, czy używać go dalej, czy zainstalować od nowa. Działa też, gdy magazyn na dysku ma hasło, którego nikt nie pamięta.
+
+### Zmienione
+- **Zmieniony plik wraca do oryginału bez okienka.** W Koszu zostaje jedna wersja sprzed otwarcia zamiast kopii po każdym zapisie; gdy oryginał zmienił się albo zniknął, nowa wersja staje obok.
+- **Pobrane po kliknięciu trafiają do Pobranych od razu.** Bez kliknięcia w oknie i w sesji Prywatnej K1 pyta jak dotąd.
+- Zamknięcie okna programu z dokumentami czeka na jego pytanie o niezapisany plik.
+
+### Naprawione
+- Tryb ciemny K1 zmienia Firefoksa także w sesji z szybką grafiką (`src/strefa/gosc/przegladarka_env.c`).
+- Program w strefie może pokazać inne swoje okno (`src/strefa/kompozytor/aktywacja.c`): z dwoma dokumentami naraz działa menu „Okno” LibreOffice i ponowny dwuklik w dokument, który leży pod innym.
+- Okno rusza dopiero z kompletem ustawień od ekranu (`k1_klient_start`), więc od pierwszej klatki ma język i motyw użytkownika. Pulpit po awarii zna też od razu wszystkie otwarte okna.
+- Discorda nie było w „Wyślij do”, a okienko pobrania z niego mówiło „Zostaw w przeglądarce”.
+
+### Porządki
+- Typy plików i to, co je otwiera, są w osobnych plikach (`k1_dok_typ.c`, `k1_otwieranie.c`), każdy typ to jeden wiersz tabeli.
+- Okienko „Zapisać zmiany w oryginale?” usunięte razem z jego drogą w pulpicie.
+
 ## [0.28.1] — 2026-12-22
 
 **Przeniesienie z Bety (`0.28.0 BETA`): K1 po polsku albo po angielsku, ekran powitalny przy starcie z pendrive'a i Instalator, który przy każdym dysku mówi, co da się na nim zrobić.**

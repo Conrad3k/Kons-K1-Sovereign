@@ -79,7 +79,8 @@ static int32_t fakty(struct k1_obraz *o, const struct k1_motyw *m, const struct 
 {
     char rozmiar[32], pamiec[32];
     const char *nazwy[3] = { T("Rozmiar"), T("Pamięć na start"), T("Po zamknięciu") };
-    const char *wartosci[3] = { rozmiar, pamiec, z->trwalosc == K1_STALA ? T("Pamięta logowanie") : T("Zapomina wszystko") };
+    const char *wartosci[3] = { rozmiar, pamiec, z->trwalosc != K1_STALA ? T("Zapomina wszystko")
+                                : z->zgody & K1_ZGODA_INTERNET ? T("Pamięta logowanie") : T("Pamięta ustawienia") };
     int32_t w = (TW - 16) / 3;
     if (s->mib > 0)
         snprintf(rozmiar, sizeof rozmiar, "%d MB", (int)s->mib);

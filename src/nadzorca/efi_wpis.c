@@ -253,25 +253,45 @@ int efi_wpis_usun(const char *dysk, const uint8_t guid[16])
     return usuniete;
 }
 
-int efi_dysk_startu(char dysk[32])
+/* The entry this start came from (BootCurrent), read once: it does not change. NULL: none, or not readable. */
+static const struct k1_efi_wpis *wpis_startu(void)
 {
-    struct k1_efi_wpis w;
-    struct k1_czesc c;
+    static struct k1_efi_wpis w;
+    static int znany; /* 1 read, -1 there is none */
     uint8_t b[K1_EFI_WPIS_MAKS];
     char nazwa[64];
     ssize_t n = -1;
-    if (efi_zamontuj() != 0)
-        return -1;
-    if (efi_czytaj("BootCurrent-" GLOBALNA, b, sizeof b) == 2) {
-        snprintf(nazwa, sizeof nazwa, "Boot%04X-" GLOBALNA, (unsigned)(b[0] | b[1] << 8));
-        n = efi_czytaj(nazwa, b, sizeof b);
+    if (znany == 0 && efi_zamontuj() == 0) {
+        if (efi_czytaj("BootCurrent-" GLOBALNA, b, sizeof b) == 2) {
+            snprintf(nazwa, sizeof nazwa, "Boot%04X-" GLOBALNA, (unsigned)(b[0] | b[1] << 8));
+            n = efi_czytaj(nazwa, b, sizeof b);
+        }
+        efi_odmontuj();
     }
-    efi_odmontuj();
-    if (n <= 0 || k1_efi_wpis_czytaj(b, (size_t)n, &w) != 0 || !w.hd || czesc_guid(w.partycja.guid, nazwa) != 1 ||
-        k1_czesc_opis(SYS, nazwa, &c) != 0)
+    if (znany == 0)
+        znany = n > 0 && k1_efi_wpis_czytaj(b, (size_t)n, &w) == 0 ? 1 : -1;
+    return znany > 0 ? &w : NULL;
+}
+
+int efi_dysk_startu(char dysk[32])
+{
+    const struct k1_efi_wpis *w = wpis_startu();
+    struct k1_czesc c;
+    char nazwa[64];
+    int ile;
+    if (w == NULL || !w->hd)
         return -1;
+    ile = czesc_guid(w->partycja.guid, nazwa);
+    if (ile != 1 || k1_czesc_opis(SYS, nazwa, &c) != 0)
+        return ile == 0 ? 1 : -1;
     snprintf(dysk, 32, "%s", c.dysk);
     return 0;
+}
+
+int efi_start_usb(void)
+{
+    const struct k1_efi_wpis *w = wpis_startu();
+    return w != NULL && w->usb;
 }
 
 void efi_wpis_przy_starcie(void)

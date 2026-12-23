@@ -89,6 +89,7 @@ struct maszyna {
     volatile int obraz_zly;              /* 0.14.0 step 1b: its layer from skarbiec did not match the tree (exit code
                                           * K1_STREFA_KONIEC_OBRAZ: nadzorca deletes the image) */
     int mikrofon;                        /* 0.13.5 step 2 (argv[5]): the guest may hear the microphone — its card has an input */
+    int plik_czeka;                      /* 0.28.7 (argv[6]): a file from Pliki waits to be opened — " k1.otworz=1" */
     int tryb;                            /* the guest's test mode (argv[2], gosc/gosc.h): 0 none; 1..4 a hostile guest
                                           * drives slot LOSOWOSC itself (3, 4: virtio-blk there); 5: an honest one that
                                           * counts its start on the disk (0.10.0 step 5) */
@@ -97,6 +98,9 @@ struct maszyna {
     const char *powod;                   /* why the machine ended (a constant text) */
     volatile int kod_goscia;             /* why the guest's program ended by itself (K1_STREFA_KONIEC_*, 0: it did not
                                           * say, or it closed normally) — the VMM's exit code (0.10.0 step 3) */
+    volatile int pyta;                   /* 0.28.5: "pyta" came — a program of documents: the frame's X asks its windows to
+                                          * close ("popros"), its question about what is not saved stays on the screen */
+    volatile int nie_odpowiada;          /* asked so, the program does not answer: the machine closes as any other */
     volatile int gosc_powiedzial;        /* "koniec …" came (first one counts) */
     volatile int zamykana;               /* ekran asked to close it: the end is the user's (exit code 0) */
     volatile double zamykana_t;          /* when (k1_teraz) — the guest says how long its program took to close */

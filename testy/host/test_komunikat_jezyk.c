@@ -16,7 +16,17 @@ static void powitanie(void)
     EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_NIE, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 2, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(zle(K(K1_KOM_POWITANIE, 1, K1_POWIT_PENDRIVE, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
-    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 0, 1, 0, 0), K1_KIER_OD_NADZORCY));
+    /* 0.28.5 (ADR 0106): a K1 on the computer's disk — only from a stick; back: "Użyj K1 z tego komputera" */
+    EXPECT(ok(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 0, 1, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(ok(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 1, 1, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 1, 2, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PLYTA, 0, 1, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_NIE, 0, 1, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 1, 1, 1, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(ok(K(K1_KOM_POWITANIE_DYSK, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE_DYSK, 0, 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE_DYSK, 1, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_POWITANIE_DYSK, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     /* the Instalator in the welcome screen: only it, only 0/1 */
     EXPECT(ok(K(K1_KOM_URUCHOM, 0, K1_APL_INSTALACJA, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
@@ -53,7 +63,7 @@ void jezyk(void)
     EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_JEZYK, -1, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_USTAWIENIE, 0, K1_UST_JEZYK, K1_JEZYK_MAKS + 1, 0, 0, 0), K1_KIER_OD_EKRANU));
     /* it is the last setting: the ones before it keep their numbers (saved vaults, older programs) */
-    EXPECT(K1_UST_JEZYK == K1_UST_ODSWIEZANIE + 1 && K1_UST_MAKS == K1_UST_JEZYK);
+    EXPECT(K1_UST_JEZYK == K1_UST_ODSWIEZANIE + 1 && K1_UST_MAKS >= K1_UST_JEZYK);
     /* both, on ekran's control channel only, both ways */
     for (size_t i = 0; i < sizeof kierunki / sizeof kierunki[0]; i++) {
         enum k1_kanal_kierunek kier = (enum k1_kanal_kierunek)kierunki[i];

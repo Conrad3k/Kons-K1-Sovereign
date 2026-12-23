@@ -13,6 +13,24 @@ int sklep_w_menu(int nr)
     return z != NULL && (z->zrodlo != K1_OBRAZ_SKLEP || stany[nr] == K1_SKLEP_ZAINSTALOWANA || stany[nr] == K1_SKLEP_USUWA);
 }
 
+/* 0.28.5 (ADR 0104): the zones that take files now — every program asks what opens a file with this set. */
+uint32_t sklep_programy(void)
+{
+    uint32_t zbior = 0;
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
+        if (k1_strefa_z_plikami(nr) && sklep_w_menu(nr))
+            zbior |= 1u << (nr - 1);
+    return zbior;
+}
+
+/* The same to ekran, which tells everyone (K1_UST_PROGRAMY). */
+static void zglos_programy(void)
+{
+    int32_t teraz = (int32_t)sklep_programy();
+    if (teraz != k.ustawienia[K1_UST_PROGRAMY])
+        k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_USTAW, 0, K1_UST_PROGRAMY, teraz, 0, 0, 0));
+}
+
 void sklep_stan(const struct k1_komunikat *m)
 {
     int nr = m->a, bylo = stany[nr]; /* checked: a zone from the Sklep */
@@ -26,5 +44,6 @@ void sklep_stan(const struct k1_komunikat *m)
         rozm_usun_ikone(&rozm, klucz);
         rozm_zmienione("sklep: aplikacji nie ma, zdjęta z paska i pulpitu");
     }
+    zglos_programy();
     menu.brudna = 1;
 }

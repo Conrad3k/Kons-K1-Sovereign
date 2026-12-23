@@ -84,21 +84,6 @@ static void test_nazwy(void)
            k1_dok_nazwy_rowne("Ąę", "ąĘ") && !k1_dok_nazwy_rowne("a", "b") && !k1_dok_nazwy_rowne("ab", "a"));
 }
 
-static void test_typy(void)
-{
-    static const uint8_t png[] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0 };
-    static const uint8_t jpg[] = { 0xff, 0xd8, 0xff, 0xe0 };
-    EXPECT(k1_dok_typ(png, sizeof png, 100) == K1_TYP_PNG && k1_dok_typ(jpg, 4, 4) == K1_TYP_JPEG);
-    EXPECT(k1_dok_typ((const uint8_t *)"%PDF-1.7", 8, 8) == K1_TYP_PDF);
-    EXPECT(k1_dok_typ((const uint8_t *)"PK\x03\x04", 4, 4) == K1_TYP_ZIP);
-    EXPECT(k1_dok_typ((const uint8_t *)"Zażółć\n\tgęślą", 17, 17) == K1_TYP_TEKST);
-    EXPECT(k1_dok_typ((const uint8_t *)"", 0, 0) == K1_TYP_TEKST);
-    EXPECT(k1_dok_typ((const uint8_t *)"ab\0cd", 5, 5) == K1_TYP_INNY);
-    EXPECT(k1_dok_typ((const uint8_t *)"ab\xc5", 3, 10) == K1_TYP_TEKST); /* a letter cut by the sample */
-    EXPECT(k1_dok_typ((const uint8_t *)"ab\xc5", 3, 3) == K1_TYP_INNY);   /* …or by the end of the file */
-    EXPECT(k1_dok_typ((const uint8_t *)"\x1b[2J", 4, 4) == K1_TYP_INNY);  /* terminal codes are not text */
-}
-
 static struct k1_dok_wpis przyklad(void)
 {
     struct k1_dok_wpis w;
@@ -354,5 +339,6 @@ int main(void)
     test_duzo_wpisow();
     test_rezerwa();
     test_podzial();
+    test_typy_ponownie();
     return K1_TEST_KONIEC("test_dokumenty");
 }

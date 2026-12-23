@@ -62,11 +62,13 @@ Tylko stan („Hasło przy włączaniu: włączone / wyłączone”) i podpowied
 ekranie zabezpieczeń (ADR 0061): okno aplikacji nigdy nie prosi o hasło K1.
 
 ## Aplikacje
-- **Otwieranie plików:** każdy typ pliku i jego domyślna aplikacja; typy jednej rodziny w jednym wierszu. Typ, który otwierają co
-  najmniej dwie aplikacje, ma przyciski wyboru; typ bez aplikacji mówi „K1 nie ma jeszcze aplikacji do tego typu pliku”. Wybór
-  to ustawienie ekranu `K1_UST_OTWIERANIE` + typ.
+- **Otwieranie plików:** każdy typ pliku i jego domyślny program; typy jednej rodziny w jednym wierszu, z najczęstszymi formatami pod nazwą.
+  Wiersz, który otwierają co najmniej dwa programy, ma listę rozwijaną; gdy program jest dopiero w Sklepie, wiersz to mówi. Wybór
+  to ustawienie ekranu `K1_UST_OTWIERANIE` + typ. Program ze Sklepu, który otwiera ten typ (`K1_OTWIERANIE_STREF`), jest na liście obok
+  aplikacji K1, póki jest zainstalowany; to samo pyta Sklep przed instalacją (`sklep.md`). Wiersze przewijają się, gdy się nie
+  mieszczą; strona i zakładka otwierają się zawsze od pierwszego wiersza.
 - **Ze Sklepu:** zakładka pojawia się z pierwszą zainstalowaną aplikacją. Karta każdej: miejsce, zgody, „Pamięta | Zapomina”, „Szybka
-  grafika i filmy”, „Mikrofon” (tylko ze zgodą), „Usuń…” z „Usuń też dane aplikacji”. Karty przewijają się, gdy się nie mieszczą.
+  grafika i filmy”, „Pobrane od razu w Plikach”, „Mikrofon” (tylko ze zgodą), „Usuń…” z „Usuń też dane aplikacji”. Karty przewijają się, gdy się nie mieszczą.
   Więcej: `sklep.md`.
 
 ## Miejsce
@@ -92,10 +94,11 @@ K1-DANE: „Pliki są tylko w pamięci do wyłączenia komputera”.
 - Karta na każdą sesję (`STREFA_NAZWA`, `STREFY_STAN`): kropka w jej kolorze, nazwa, jedno zdanie stanu. „Zmień nazwę” (do 20 bajtów),
   „Wyczyść dane…” z pytaniem (`STREFA_WYCZYSC`; nieczynne, gdy sesja jest otwarta).
 - Przełączniki: **„Pamięta | Zapomina”** (`STREFA_TRWALOSC`), **„Szybka grafika i filmy”** (`STREFA_GRAFIKA`; domyślnie tylko w Ogólnej)
-  i **„Mikrofon”** (domyślnie wyłączony; Firefox i tak pyta, ADR 0065). Działają od następnego otwarcia sesji.
+  i **„Mikrofon”** (domyślnie wyłączony; Firefox i tak pyta, ADR 0065) działają od następnego otwarcia sesji. **„Pobrane od razu
+  w Plikach”** (ADR 0104, domyślnie włączony) działa od razu; w sesji, która zapomina, jest nieczynny — tam K1 zawsze pyta.
 - Pod listą: czy karta komputera nadaje się do szybkiej grafiki (`POSR_KARTA`) i co rozpakowuje z filmów (`FILMY_KARTA`). Nad listą
   tylko uwagi, które dotyczą: brak K1-DANE albo wyłączona wirtualizacja.
-- Jeden układ (`uklad()`) dla rysowania, kliknięć i logu. W opisie ekranu „Szybka grafika N”, „Mikrofon N”, N = numer strefy; nazwa
+- Jeden układ (`uklad()`) dla rysowania, kliknięć i logu. W opisie ekranu „Szybka grafika N”, „Mikrofon N”, „Pobrane N”, N = numer strefy; nazwa
   sesji to tekst użytkownika i do logu nie trafia.
 
 ## Dźwięk

@@ -94,21 +94,26 @@ int dostepny(int r)
     }
 }
 
-/* The selected file in application `a`: skarbiec gives it this file, nadzorca starts it (ADR 0030). */
-void otworz_w(int a)
+/* File `id` in program `a`: skarbiec gives an application this file and nadzorca starts it (ADR 0030); a zone gets a copy
+ * (do_sesji). */
+void otworz_plik_w(uint32_t id, int a)
 {
-    if (zaznaczony == 0 || a == K1_APL_PLIKI)
+    if (id == 0 || a == K1_APL_PLIKI)
         return;
+    if (k1_program_strefy(a) != 0) { /* 0.28.5 (ADR 0104): the program of a zone */
+        do_sesji(id, k1_program_strefy(a), K1_PS_TRYB_OTWORZ);
+        return;
+    }
     k1_log(TAG, "plik otwierany w aplikacji %s", k1_profil_nazwa(k1_apl_profil(a)));
-    do_skarbca(K1_KOM_DOK_OTWORZ, zaznaczony, a);
+    do_skarbca(K1_KOM_DOK_OTWORZ, id, a);
 }
 
-/* 0.11.0 step 3 (ADR 0052, D4: A): a copy of the selected file to the session of zone `strefa` ("Wyślij do"), opened
+/* 0.11.0 step 3 (ADR 0052, D4: A): a copy of file `id` to the session of zone `strefa` ("Wyślij do"), opened
  * in a new tab ("Otwórz za pomocą"); skarbiec lets nadzorca read it, nadzorca opens a closed session. */
-void do_sesji(int strefa, int otworz)
+void do_sesji(uint32_t id, int strefa, int otworz)
 {
-    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, zaznaczony, strefa, otworz, 0, 0, 0);
-    if (zaznaczony == 0)
+    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, id, strefa, otworz, 0, 0, 0);
+    if (id == 0)
         return;
     k1_log(TAG, "plik do sesji %d (%s)", strefa, otworz == K1_PS_TRYB_OTWORZ ? "otwórz" : "wyślij");
     do_skarbca_z_fd(m, -1);

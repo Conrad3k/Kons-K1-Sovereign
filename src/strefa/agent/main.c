@@ -12,8 +12,12 @@
  * K1 refused (ODMOWA: too many wait for the user) is told again when another one ends, or after PONOW_MS (0.11.4 — it
  * was forgotten). K1 trusts nothing it says. Our code, static with musl and the flags of SPEC §11.
  * 0.11.0 step 3: files from K1 into the session's folder "Z K1" (argv[2]; odbior.c), "Otwórz w…" through the compositor's
- * FIFO (argv[3]); a changed version of such a file — a download of the same name (Firefox: "name(1).ext") or the file in
- * "Z K1" written again — is told with ZGLOS dotyczy = K1's number of it ("Zapisać zmiany w oryginale?" in K1). */
+ * FIFO (argv[3]) or, for a program of documents, its own (argv[5], 0.28.5); a changed version of such a file — a
+ * download of the same name (Firefox: "name(1).ext") or the file in "Z K1" written again — is told with ZGLOS dotyczy =
+ * K1's number of it: K1 writes it into the original (ADR 0104).
+ * 0.28.5: "Otwórz" and "Zapisz jako" of the program show K1's window (okno.c; the socket on fd 3, when argv[6] is
+ * "okno"). SIGTERM — the session ends (gosc/sesja.c): what was just written is told at once, the changed versions go to K1
+ * (at most KONIEC_MS), then the copies K1 has are deleted from a session of documents. */
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -33,6 +37,7 @@
 #define PLIKOW 16
 #define ZNANYCH 32
 #define PONOW_MS 5000
+#define KONIEC_MS 10000
 
 static struct plik {
     int stan; /* 0: free, 1: to tell, 2: told, 3: refused — told again at ponow_ms */
@@ -52,6 +57,7 @@ static uint32_t nastepny;
 int vs = -1;
 static struct k1_ps_czytnik cz;
 static uint8_t b[K1_PS_RAMKA_MAKS], we[4096];
+static volatile sig_atomic_t koniec_sesji;
 
 uint64_t teraz_ms(void)
 {
@@ -95,6 +101,7 @@ void rozlacz(void)
         close(vs);
     vs = -1;
     odbior_rozlacz();
+    okno_rozlacz();
     for (int i = 0; i < PLIKOW; i++)
         if (pl[i].stan == 2)
             pl[i].stan = 1; /* the VMM forgot it: tell it again */
@@ -117,6 +124,18 @@ static void zwolnij(struct plik *p)
     p->stan = 0;
 }
 
+static int64_t czas_zmiany(const struct stat *st)
+{
+    return (int64_t)st->st_mtim.tv_sec * 1000000000 + st->st_mtim.tv_nsec;
+}
+
+void plik_znany(int kat, const char *nazwa)
+{
+    struct stat st;
+    if (fstatat(kat, nazwa, &st, AT_SYMLINK_NOFOLLOW) == 0)
+        znane[n_znanych++ % ZNANYCH] = (struct znany){ st.st_ino, (uint64_t)st.st_size, czas_zmiany(&st) };
+}
+
 void plik_gotowy(int kat, const char *nazwa, int przeniesiony, uint32_t dotyczy)
 {
     struct stat st;
@@ -126,13 +145,15 @@ void plik_gotowy(int kat, const char *nazwa, int przeniesiony, uint32_t dotyczy)
     if (dl == 0 || dl > K1_PS_NAZWA_MAKS || fstatat(kat, nazwa, &st, AT_SYMLINK_NOFOLLOW) != 0 || !S_ISREG(st.st_mode) ||
         (!przeniesiony && st.st_size == 0))
         return;
-    mt = (int64_t)st.st_mtim.tv_sec * 1000000000 + st.st_mtim.tv_nsec;
+    mt = czas_zmiany(&st);
     for (i = 0; i < ZNANYCH; i++)
         if (znane[i].ino == st.st_ino && znane[i].rozmiar == (uint64_t)st.st_size && znane[i].mtime == mt)
             return; /* told already and unchanged (the same file closed twice, lost events looked at again) */
     for (i = 0; i < PLIKOW; i++) {
-        if (pl[i].stan != 0 && pl[i].stan != 2 && pl[i].ino == st.st_ino && strcmp(pl[i].nazwa, nazwa) == 0) {
-            pl[i].rozmiar = (uint64_t)st.st_size; /* not told yet: told at its new size */
+        if (pl[i].stan != 0 && pl[i].stan != 2 && (pl[i].ino == st.st_ino || (dotyczy != 0 && pl[i].dotyczy == dotyczy)) &&
+            strcmp(pl[i].nazwa, nazwa) == 0) {
+            pl[i].rozmiar = (uint64_t)st.st_size; /* not told yet: told as it is now (0.28.5: also replaced by another file) */
+            pl[i].ino = st.st_ino;
             znane[n_znanych++ % ZNANYCH] = (struct znany){ st.st_ino, (uint64_t)st.st_size, mt };
             return;
         }
@@ -185,6 +206,10 @@ static void wynik(struct plik *p, uint32_t w)
         p->stan = 3;
         p->ponow_ms = teraz_ms() + PONOW_MS;
         return;
+    }
+    if (p->dotyczy != 0) {
+        odbior_zapisany(p->dotyczy, w == K1_PS_W_ZAPISANY);
+        okno_zapisany(p->dotyczy, w == K1_PS_W_ZAPISANY);
     }
     zwolnij(p);
     for (int i = 0; i < PLIKOW; i++)
@@ -256,6 +281,10 @@ static void od_vmm(void)
                 return;
             continue;
         }
+        if (w > 0 && (r.typ == K1_PS_MIEJSCE || r.typ == K1_PS_OKNO_KONIEC)) { /* 0.28.5: the program's window */
+            okno_ramka(&r);
+            continue;
+        }
         for (int i = 0; w > 0 && i < PLIKOW; i++)
             if (pl[i].stan == 2 && pl[i].nr == r.nr) {
                 if (r.typ == K1_PS_WYSLIJ) {
@@ -274,10 +303,39 @@ static int krocej(int x, int y)
     return x < 0 ? y : y < 0 || x < y ? x : y;
 }
 
+static void na_koniec(int s)
+{
+    (void)s;
+    koniec_sesji = 1;
+}
+
+/* The session ends: 1 while a changed version of a file of K1 is not in K1 yet (and the time is not up). */
+static int jeszcze_zmiany(void)
+{
+    static uint64_t do_kiedy;
+    if (do_kiedy == 0) {
+        do_kiedy = teraz_ms() + KONIEC_MS;
+        foldery_zaraz();
+    }
+    for (int i = 0; i < PLIKOW && teraz_ms() < do_kiedy; i++)
+        if (pl[i].stan != 0 && pl[i].dotyczy != 0)
+            return 1;
+    odbior_sprzatnij();
+    okno_sprzatnij();
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    struct sigaction sa = { .sa_handler = na_koniec }; /* no SA_RESTART: poll() ends */
     signal(SIGPIPE, SIG_IGN);
-    if (argc < 4 || odbior_start(argv[2], argv[3]) != 0 || foldery_start(argv[1], argv[2]) != 0) {
+    sigaction(SIGTERM, &sa, NULL);
+    if (argc < 4 || odbior_start(argv[2], argv[3], argc > 5 && argv[5][0] == '/' ? argv[5] : NULL) != 0) {
+        loguj("foldery: %s", strerror(errno));
+        return 1;
+    }
+    okno_start(argv[2], argc > 6 && strcmp(argv[6], "okno") == 0 ? 3 : -1); /* before foldery: what it moves is not told */
+    if (foldery_start(argv[1], argv[2]) != 0) {
         loguj("foldery: %s", strerror(errno));
         return 1;
     }
@@ -285,17 +343,23 @@ int main(int argc, char **argv)
         schowek_start(argv[4]); /* 0.11.0 step 5: the compositor's FIFO to us */
     loguj("gotowy");
     for (;;) {
-        struct pollfd p[3] = { { foldery_fd(), POLLIN, 0 }, { -1, POLLIN, 0 }, { schowek_fd(), POLLIN, 0 } };
+        struct pollfd p[5] = { { foldery_fd(), POLLIN, 0 }, { -1, POLLIN, 0 }, { schowek_fd(), POLLIN, 0 } };
         int czas;
+        if (koniec_sesji && !jeszcze_zmiany())
+            return 0;
         if (vs < 0)
             polacz();
         zglos();
         p[1].fd = vs;
         czas = krocej(foldery_czekaj(), ponow_czekaj());
-        if (vs < 0 || p[2].fd < 0)
-            czas = krocej(czas, 2000);
-        if (poll(p, 3, czas) < 0 && errno != EINTR)
-            return 1;
+        if (vs < 0 || p[2].fd < 0 || koniec_sesji)
+            czas = krocej(czas, koniec_sesji ? 200 : 2000);
+        okno_pollfd(&p[3]);
+        if (poll(p, 5, czas) < 0) {
+            if (errno != EINTR)
+                return 1;
+            continue;
+        }
         if (p[0].revents & POLLIN)
             foldery_czytaj();
         foldery_czas();
@@ -303,5 +367,6 @@ int main(int argc, char **argv)
             od_vmm();
         if (p[2].fd >= 0 && (p[2].revents & POLLIN))
             schowek_czytaj();
+        okno_zdarzenia(&p[3]);
     }
 }

@@ -174,7 +174,7 @@ else:  # pelny
 t_ = tekst()
 sprawdz("brak 'Kernel panic', błędów, zablokowanych wywołań i odrzuconych komunikatów", "Kernel panic" not in t_ and
         "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_)
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test skarbca (0.8.1 krok 2, 3; 0.10.0): magazyn formatu 1, wiele wersji, prawie pełny dysk danych, powiększenie"

@@ -101,6 +101,7 @@ if tryb == "mok-2":  # MokManager: the owner's steps
     q.zrzut("3-haslo")
     q.monitor("sendkey ret"); q.zrzut("3-wpisany")
     q.monitor("sendkey ret")  # Reboot: the key is in the UEFI variables once K1 starts again
+    q.brak_qemu = True  # MokManager restarts the machine and QEMU ends (-no-reboot): expected, not a remark
     czekaj(r"K1-INITRAMFS", czas=150)
     q.koniec(wylacz=False)
 

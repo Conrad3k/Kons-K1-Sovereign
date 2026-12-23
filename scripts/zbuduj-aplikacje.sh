@@ -12,9 +12,7 @@
 [ -d "$K1_NAGLOWKI/include/linux" ] || "$K1_REPO/scripts/zbuduj-jadro.sh" --naglowki
 "$K1_REPO/scripts/zbuduj-musl.sh"
 info "programy strefy (musl, statycznie)"
-make -s -C "$K1_REPO" BUDOWA="$K1_BUDOWA" NAGLOWKI="$K1_NAGLOWKI/include" \
-    "$K1_BUDOWA/bin/gosc" "$K1_BUDOWA/bin/kompozytor" "$K1_BUDOWA/bin/przekaznik" "$K1_BUDOWA/bin/agent" \
-    "$K1_BUDOWA/strefa-va/virtio_gpu_drv_video.so"
+make -s -C "$K1_REPO" BUDOWA="$K1_BUDOWA" NAGLOWKI="$K1_NAGLOWKI/include" programy-strefy
 "$K1_REPO/scripts/zbuduj-mese.sh"
 "$K1_REPO/scripts/zbuduj-ffmpeg.sh"
 "$K1_REPO/scripts/zbuduj-strefe.sh"

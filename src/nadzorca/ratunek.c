@@ -24,12 +24,35 @@ static char nosniki[NOSNIKI][32]; /* the K1-EFI partitions K1 started from (norm
 static int n_nosnikow, ta_wersja, inna_wersja, raport = K1_RAP_NIC, raport_e, ekran_wyslano;
 static char inne_miejsce; /* the other slot of the medium K1 started from ('a'/'b'), 0: none with a system */
 
+/* The same build on the computer's disk and on a stick: only the medium the firmware says this start came from stays (its
+ * disk, or a stick when the entry is a USB one) — the other one's grubenv is not ours to write (0.28.5, ADR 0106: the
+ * language chosen on a stick is not the disk's). Nothing said, or none of them is it: all stay. */
+static void tylko_nosnik_startu(void)
+{
+    char dysk[32];
+    int i, n = 0, wiemy = efi_dysk_startu(dysk) == 0;
+    int tak[NOSNIKI];
+    for (i = 0; i < n_nosnikow; i++) {
+        struct k1_czesc c;
+        tak[i] = wiemy ? k1_czesc_opis(SYS, nosniki[i], &c) == 0 && strcmp(c.dysk, dysk) == 0
+                       : efi_start_usb() && k1_dysk_na_usb(SYS, nosniki[i]);
+        n += tak[i];
+    }
+    if (n == 0 || n == n_nosnikow)
+        return;
+    for (i = 0, n = 0; i < n_nosnikow; i++)
+        if (tak[i])
+            memmove(nosniki[n++], nosniki[i], sizeof nosniki[0]);
+    n_nosnikow = n;
+}
+
 /* The K1-EFI partitions with K1 (internal disks, USB sticks) whose started slot is this build. */
 static void szukaj(void)
 {
     struct k1_dyski l;
     char lista[K1_DYSKI_MAKS + K1_ZRODLA_MAKS][32];
-    int i, n = 0;
+    struct k1_efi e;
+    int i, n = 0, fd, nr;
     n_nosnikow = 0;
     if (k1_dyski_skanuj(SYS, &l) != 0)
         return;
@@ -39,18 +62,20 @@ static void szukaj(void)
     for (i = 0; i < l.zrodel && i < K1_ZRODLA_MAKS; i++)
         snprintf(lista[n++], 32, "%s", l.zrodla[i]);
     for (i = 0; i < n && n_nosnikow < NOSNIKI; i++) {
-        struct k1_efi e;
-        int fd, nr;
         if (k1efi_otworz(lista[i], 0, &e, &fd) != 0)
             continue;
         close(fd);
         nr = k1_slot_nr(e.env.start);
-        if (nr < 0 || !rozruch_to_wydanie(&e.slot[nr]))
+        if (nr >= 0 && rozruch_to_wydanie(&e.slot[nr]))
+            snprintf(nosniki[n_nosnikow++], 32, "%s", lista[i]);
+    }
+    tylko_nosnik_startu();
+    for (i = 0; i < n_nosnikow; i++) {
+        if (k1efi_otworz(nosniki[i], 0, &e, &fd) != 0 || (close(fd), nr = k1_slot_nr(e.env.start)) < 0)
             continue;
-        snprintf(nosniki[n_nosnikow++], 32, "%s", lista[i]);
         if (e.env.tryb == 'r')
             tryb_ratunkowy = 1;
-        if (n_nosnikow == 1) {
+        if (i == 0) {
             jezyk_z_env(&e.env); /* 0.28.0 (ADR 0100) */
             ta_wersja = (int)e.slot[nr].wersja;
             inna_wersja = (int)e.slot[1 - nr].wersja;
@@ -59,14 +84,31 @@ static void szukaj(void)
     }
 }
 
+/* The medium this start came from is not here yet (a USB stick shows up a moment after the kernel started): what the
+ * firmware says of it is not among the disks — with the same K1 on the computer's disk that one would pass for it —, or
+ * there is no medium at all and a stick is on its way. */
+static int nosnik_w_drodze(void)
+{
+    char dysk[32];
+    int i, r = efi_dysk_startu(dysk);
+    if (r >= 0)
+        return r;
+    if (!efi_start_usb())
+        return n_nosnikow == 0 && czekaj_na_dane(od_startu_systemu());
+    for (i = 0; i < n_nosnikow; i++)
+        if (k1_dysk_na_usb(SYS, nosniki[i]))
+            return 0;
+    return 1;
+}
+
 void ratunek_sprawdz(void)
 {
     struct stat st;
     int i, efi = stat(SYS "/firmware/efi", &st) == 0;
-    for (i = 0; i < (efi ? 15 : 1); i++) { /* a USB stick shows up a moment after the kernel started */
+    for (i = 0; i < (efi ? 60 : 1); i++) { /* at most 12 s, 3 s when nothing is on its way */
         struct timespec t = { 0, 200 * 1000 * 1000 };
         szukaj();
-        if (n_nosnikow > 0)
+        if (!nosnik_w_drodze() && (n_nosnikow > 0 || i >= 14))
             break;
         nanosleep(&t, NULL);
     }

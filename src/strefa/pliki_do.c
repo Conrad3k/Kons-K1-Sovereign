@@ -65,8 +65,11 @@ void pliki_do_plik(const struct k1_komunikat *k, int fd)
     d.otworz = k->d;
     d.od = k1_teraz();
     kaw_n = kaw_od = 0;
+    if (d.otworz == K1_PS_TRYB_OKNO)
+        okno_plik(); /* the user picked it for a program (pliki_okno.c) */
     k1_log(TAG, "pliki: plik %u z K1 do strefy (%llu B)%s", d.nr, (unsigned long long)d.rozmiar,
-           d.otworz == K1_PS_TRYB_OTWORZ ? ", otworzyć" : d.otworz == K1_PS_TRYB_UPUSC ? ", upuszczony na okno" : "");
+           d.otworz == K1_PS_TRYB_OTWORZ ? ", otworzyć" : d.otworz == K1_PS_TRYB_UPUSC ? ", upuszczony na okno" :
+           d.otworz == K1_PS_TRYB_OKNO ? ", dla programu" : "");
 }
 
 void pliki_do_kawalek(const struct k1_komunikat *k, int fd)

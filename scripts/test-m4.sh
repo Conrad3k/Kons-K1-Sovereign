@@ -107,7 +107,7 @@ if tryb == "haslo":
     sprawdz("hasło nie trafia do logu", "tajne1" not in t_ and "zle1" not in t_ and "tajne2" not in t_)
     sprawdz("brak 'Kernel panic', błędów i zablokowanych wywołań", "Kernel panic" not in t_ and "BŁĄD" not in t_
             and "zabronione wywołanie" not in t_)
-    sys.exit(0 if all(wyniki) else 1)
+    q.koniec(wylacz=False)
 
 g = czekaj(r"K1-GUI: pulpit gotowy: Start (\d+),(\d+), aplikacje od (\d+),(\d+) co (\d+)")
 k0 = czekaj(r"K1-EKRAN: kursor (\d+),(\d+) ")
@@ -204,7 +204,7 @@ if tryb == "ponownie":
     sprawdz("Esc zamyka ekran zabezpieczeń", czekaj(r"K1-GUI: ekran zabezpieczeń zamknięty", od=n_z, czas=30))
     sprawdz("brak 'Kernel panic', błędów i zablokowanych wywołań", "Kernel panic" not in tekst() and "BŁĄD" not in tekst()
             and "zabronione wywołanie" not in tekst())
-    sys.exit(0 if all(wyniki) else 1)
+    q.koniec(wylacz=False)
 W, H = int(t.group(1)), int(t.group(2))
 sx, sy, ax, ay, krok = (int(g.group(i)) for i in range(1, 6))
 if tryb == "pulpit":  # 0.10.2 step 2: positions by name from the screen's description (ADR 0045)
@@ -235,7 +235,7 @@ sprawdz("zrzut: kolorowa tapeta (nie czarna, nie jednolita)", px(W // 4, H // 2)
 if tryb != "pulpit":
     sprawdz("brak 'Kernel panic', błędów i zablokowanych wywołań", "Kernel panic" not in tekst() and "BŁĄD" not in tekst()
             and "zabronione wywołanie" not in tekst())
-    sys.exit(0 if all(wyniki) else 1)
+    q.koniec(wylacz=False)
 
 # M2 (until 0.10.0 its own start, scripts/test-m2.sh): the cursor, the mouse and the keyboard before any window is open.
 # Each step: the screen's log + a screenshot checked by colours (m4-kursor-*.png).
@@ -339,6 +339,7 @@ def menu_k(prawy, wzor, wiersz, nazwa_zrzutu=None):
     row `wiersz` (its centre from the log)."""
     wz = r"K1-GUI: menu kontekstowe \(" + wzor + r"\): (.*)"
     n = q.ile(wz)
+    q.czekaj_na(lambda: q.element("Menu") is None, czas=10)  # the last menu gone: its rows have the same names
     przed = kadr()
     q.prawy_klik(*prawy)
     mk = czekaj(wz, od=n, czas=20)  # which menu opened: gui's log; where its rows are: the screen's description
@@ -644,7 +645,7 @@ def ust_przegladarka(ux, uy, ciemny_):
     sprawdz("Ustawienia → Przeglądarka: przełącznik „Szybka grafika” przy każdej sesji — domyślnie tylko Ogólna; "
             "bez karty wyciszony", g_ == {"2": "1", "3": "0", "4": "0"} and
             q.czekaj_na_element("Ustawienia", "Szybka grafika 3", czas=10), str(g_))
-    q.klik_w("Ustawienia", "Szybka grafika 3", "przycisk")
+    q.klik_w("Ustawienia", "Szybka grafika 3", "przycisk", wyciszony=True)
     sprawdz("NEGATYWNY: wyciszony przełącznik (karta nie obsługuje szybkiej grafiki) — kliknięcie nic nie zmienia",
             q.cisza(r"K1-USTAWIENIA: przeglądarka: sesja 3 — szybka grafika", 5) and
             q.cisza(r"K1-NADZORCA: strefa 3: szybka grafika", 2))
@@ -957,7 +958,7 @@ sprawdz("Start → Wyłącz: prośba o ekran „Wyłączanie” przed wyłączen
 sprawdz("Start → Wyłącz bez strefy: ekran pokazał „Wyłączanie”, dopiero potem reszta K1 się wyłącza",
         0 <= t_.find("K1-EKRAN: ekran wyłączania: wyłączanie") < t_.find("K1-NADZORCA: ekran wyłączania pokazany — wyłączam resztę")
         < t_.find("K1: wyłączanie zasilania"))
-sys.exit(0 if all(wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test M4: pulpit i aplikacje (obraz testowy z opisem ekranu; ponowny start, hasło, ISO — obraz produkcyjny)"

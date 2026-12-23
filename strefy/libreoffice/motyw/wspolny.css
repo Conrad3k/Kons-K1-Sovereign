@@ -1,0 +1,11 @@
+/* K1 — GTK's own title bar goes from LibreOffice's main window (0.28.5): the frame that K1 draws around the zone has the
+ * title and the buttons already. GTK leaves it out only for a compositor of KDE's kind, and then from the dialogs too —
+ * those keep theirs: the title says what they ask, and they are moved by it. The compositor makes a main window
+ * maximised, never a dialog, so one style tells them apart. A title outside a title bar is the one that GTK measures the
+ * height with (gtkheaderbar.c: label_sizing_box, a box without a parent). */
+window.maximized headerbar.default-decoration {
+    min-height: 0; padding: 0; margin: 0; border: 0; box-shadow: none; }
+window.maximized headerbar.default-decoration * {
+    font-size: 1px; min-height: 0; min-width: 0; padding: 0; margin: 0; border: 0; color: transparent; }
+label.title, label.subtitle { font-size: 1px; min-height: 0; padding: 0; }
+headerbar label.title, headerbar label.subtitle { font-size: inherit; }

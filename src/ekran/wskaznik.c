@@ -108,15 +108,16 @@ static void przycisk(int nr, int wcisniety)
             if (cel != s.fokus || s.p[cel].z != s.z_licznik)
                 aktywuj(cel);
         }
-        if (ramka != 0 && s.chwyt < 0 && nr == K1_PRZYCISK_LEWY)
-            strefa_wcisniecie(cel, ramka); /* a zone's frame: K1's buttons, moving the window */
-        /* The shell closes its menus when the user clicks anywhere else. */
+        /* The shell closes its menus when the user clicks anywhere else — first: "Pliki" on a frame opens its panel. */
         if (sh >= 0 && (cel < 0 || s.p[cel].kl != sh))
             wyslij(sh, k1_komunikat_nowy(K1_KOM_WSKAZNIK, 0, s.x, s.y, K1_WSK_WCISNIECIE, nr, (int32_t)s.mody));
+        if (ramka != 0 && s.chwyt < 0 && nr == K1_PRZYCISK_LEWY)
+            strefa_wcisniecie(cel, ramka); /* a zone's frame: K1's buttons, moving the window */
         if (s.chwyt >= 0) {
             do_wskaznika(s.chwyt, K1_WSK_WCISNIECIE, nr);
             pelny_gest(s.chwyt); /* 0.11.0 step 1: the user's gesture in that window */
             schowek_gest(s.chwyt); /* step 5: a copy or a paste soon after it */
+            strefa_pliki_gest(s.chwyt); /* 0.28.5: a download soon after it goes to Pliki at once */
         }
     } else {
         s.przyciski &= ~(1 << nr);
@@ -203,7 +204,7 @@ static void do_fokusu(const struct k1_zdarzenie *z)
         schowek_do_strefy(s.fokus);
     wyslij(p->kl, k1_komunikat_nowy(K1_KOM_KLAWISZ, p->id, z->kod, z->wartosc, s.mody, 0, 0));
     if (z->wartosc == 1)
-        pelny_gest(s.fokus); /* 0.11.0 step 1: the user's gesture in that window */
+        pelny_gest(s.fokus), strefa_pliki_gest(s.fokus); /* 0.11.0 step 1: the user's gesture in that window */
 }
 
 static void strzalki(const struct k1_zdarzenie *z);

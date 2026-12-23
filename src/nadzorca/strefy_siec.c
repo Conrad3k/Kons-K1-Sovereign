@@ -114,10 +114,13 @@ static void obsluz(int nr)
         int z_fd = -1;
         enum k1_odbior_wynik w = k1_odbierz_komunikat(strefa_kanal[nr], (uid_t)z->uid, K1_KIER_DO_NADZORCY, &k, &z_fd);
         if (w == K1_ODB_JEST && (k.typ == K1_KOM_STREFA_PLIK || k.typ == K1_KOM_STREFA_PLIK_KAWALEK ||
-                                 k.typ == K1_KOM_STREFA_PLIK_KONIEC || k.typ == K1_KOM_STREFA_DO_ODP)) {
-            /* 0.11.0 steps 2, 3: strefy_pliki.c, strefy_do.c */
+                                 k.typ == K1_KOM_STREFA_PLIK_KONIEC || k.typ == K1_KOM_STREFA_DO_ODP ||
+                                 k.typ == K1_KOM_STREFA_OKNO)) {
+            /* 0.11.0 steps 2, 3: strefy_pliki.c, strefy_do.c; 0.28.5: strefy_okno.c */
             if (k.typ == K1_KOM_STREFA_DO_ODP)
                 strefa_do_odp(nr, &k);
+            else if (k.typ == K1_KOM_STREFA_OKNO)
+                strefa_okno(nr, &k, z_fd);
             else if (k.typ == K1_KOM_STREFA_PLIK)
                 strefa_plik(nr, &k, z_fd);
             else

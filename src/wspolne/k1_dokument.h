@@ -61,32 +61,74 @@ enum { K1_FOLDERY_MAKS = 0 K1_FOLDERY(K1_X_JEDEN) };
 enum { K1_CZESC_KOSZ = K1_FOLDERY_MAKS + 1, K1_CZESC_STREFY, K1_CZESC_APLIKACJE, K1_CZESC_ZAPAS,
        K1_CZESCI_MAKS = K1_CZESC_ZAPAS };
 
-/* File types, recognised by skarbiec from the first bytes of the content, never from the name:
- * X(NAME, number, description in Pliki, icon K1_IK_<icon>, family). A new type: one line (and its test in k1_dok_typ).
- * Family (0.8.2 step 3): K1_RODZINA_OBRAZY — dekoder reads it (a thumbnail, Podgląd, the wallpaper); K1_RODZINA_MUZYKA
- * (0.17.5, ADR 0084) — the music decoder reads it (Muzyka); 0 — none. */
-#define K1_TYPY(X)                                       \
-    X(INNY, 1, "Plik", PLIK, 0)                          \
-    X(TEKST, 2, "Dokument tekstowy", NOTATKI, 0)         \
-    X(PNG, 3, "Obraz PNG", OBRAZ, K1_RODZINA_OBRAZY)     \
-    X(JPEG, 4, "Obraz JPEG", OBRAZ, K1_RODZINA_OBRAZY)   \
-    X(PDF, 5, "Dokument PDF", PLIK, 0)                   \
-    X(ZIP, 6, "Archiwum ZIP", PLIK, 0)                   \
-    X(GIF, 7, "Obraz GIF", OBRAZ, K1_RODZINA_OBRAZY)     \
-    X(BMP, 8, "Obraz BMP", OBRAZ, K1_RODZINA_OBRAZY)     \
-    X(WEBP, 9, "Obraz WebP", OBRAZ, K1_RODZINA_OBRAZY)   \
-    X(MP3, 10, "Muzyka MP3", MUZYKA, K1_RODZINA_MUZYKA)  \
-    X(FLAC, 11, "Muzyka FLAC", MUZYKA, K1_RODZINA_MUZYKA) \
-    X(WAV, 12, "Muzyka WAV", MUZYKA, K1_RODZINA_MUZYKA)  \
-    X(VORBIS, 13, "Muzyka Ogg Vorbis", MUZYKA, K1_RODZINA_MUZYKA)
+/* File types, recognised by skarbiec from the first bytes of the content, never from the name (k1_dok_typ.c):
+ * X(NAME, number, description in Pliki, icon K1_IK_<icon>, family). A new type: one line (and its test in k1_dok_typ);
+ * at most K1_TYPY_MIEJSCE (src/ekran/zapis.c keeps one setting per type). Family: the types one row of Ustawienia →
+ * Aplikacje shows together. K1_RODZINA_OBRAZY — dekoder reads it (a thumbnail, Podgląd, the wallpaper);
+ * K1_RODZINA_MUZYKA (ADR 0084) — the music decoder reads it (Muzyka); the documents, drawings and films (0.28.5, 0.28.7,
+ * ADR 0104) — programs in the zones; 0 — none. A one-word description ("Rysunek"): the other formats of its kind, those
+ * without a type of their own (Visio, Publisher, CorelDRAW, Photoshop, EMF…). */
+#define K1_TYPY(X)                                                        \
+    X(INNY, 1, "Plik", PLIK, 0)                                           \
+    X(TEKST, 2, "Dokument tekstowy", NOTATKI, 0)                          \
+    X(PNG, 3, "Obraz PNG", OBRAZ, K1_RODZINA_OBRAZY)                      \
+    X(JPEG, 4, "Obraz JPEG", OBRAZ, K1_RODZINA_OBRAZY)                    \
+    X(PDF, 5, "Dokument PDF", PLIK, 0)                                    \
+    X(ZIP, 6, "Archiwum ZIP", ARCHIWUM, 0)                                \
+    X(GIF, 7, "Obraz GIF", OBRAZ, K1_RODZINA_OBRAZY)                      \
+    X(BMP, 8, "Obraz BMP", OBRAZ, K1_RODZINA_OBRAZY)                      \
+    X(WEBP, 9, "Obraz WebP", OBRAZ, K1_RODZINA_OBRAZY)                    \
+    X(MP3, 10, "Muzyka MP3", MUZYKA, K1_RODZINA_MUZYKA)                   \
+    X(FLAC, 11, "Muzyka FLAC", MUZYKA, K1_RODZINA_MUZYKA)                 \
+    X(WAV, 12, "Muzyka WAV", MUZYKA, K1_RODZINA_MUZYKA)                   \
+    X(VORBIS, 13, "Muzyka Ogg Vorbis", MUZYKA, K1_RODZINA_MUZYKA)         \
+    X(ODT, 14, "Dokument ODT", DOKUMENT, K1_RODZINA_DOKUMENTY)            \
+    X(DOCX, 15, "Dokument DOCX", DOKUMENT, K1_RODZINA_DOKUMENTY)          \
+    X(DOC, 16, "Dokument DOC", DOKUMENT, K1_RODZINA_DOKUMENTY)            \
+    X(RTF, 17, "Dokument RTF", DOKUMENT, K1_RODZINA_DOKUMENTY)            \
+    X(ODS, 18, "Arkusz ODS", ARKUSZ, K1_RODZINA_ARKUSZE)                  \
+    X(XLSX, 19, "Arkusz XLSX", ARKUSZ, K1_RODZINA_ARKUSZE)                \
+    X(XLS, 20, "Arkusz XLS", ARKUSZ, K1_RODZINA_ARKUSZE)                  \
+    X(ODP, 21, "Prezentacja ODP", PREZENTACJA, K1_RODZINA_PREZENTACJE)    \
+    X(PPTX, 22, "Prezentacja PPTX", PREZENTACJA, K1_RODZINA_PREZENTACJE)  \
+    X(PPT, 23, "Prezentacja PPT", PREZENTACJA, K1_RODZINA_PREZENTACJE)    \
+    X(MP4, 24, "Film MP4", WIDEO, K1_RODZINA_FILMY)                       \
+    X(MKV, 25, "Film MKV", WIDEO, K1_RODZINA_FILMY)                       \
+    X(WEBM, 26, "Film WebM", WIDEO, K1_RODZINA_FILMY)                     \
+    X(AVI, 27, "Film AVI", WIDEO, K1_RODZINA_FILMY)                       \
+    X(ARCHIWUM, 28, "Archiwum", ARCHIWUM, 0)                              \
+    X(SVG, 29, "Rysunek SVG", RYSUNEK, K1_RODZINA_RYSUNKI)                \
+    X(ODG, 30, "Rysunek ODG", RYSUNEK, K1_RODZINA_RYSUNKI)                \
+    X(TIFF, 31, "Obraz TIFF", OBRAZ, K1_RODZINA_RYSUNKI)                  \
+    X(AVIF, 32, "Obraz AVIF", OBRAZ, K1_RODZINA_RYSUNKI)                  \
+    X(RYSUNEK, 33, "Rysunek", RYSUNEK, K1_RODZINA_RYSUNKI)                \
+    X(DOKUMENT, 34, "Dokument", DOKUMENT, K1_RODZINA_DOKUMENTY)           \
+    X(ARKUSZ, 35, "Arkusz", ARKUSZ, K1_RODZINA_ARKUSZE)                   \
+    X(PREZENTACJA, 36, "Prezentacja", PREZENTACJA, K1_RODZINA_PREZENTACJE) \
+    X(CSV, 37, "Arkusz CSV", ARKUSZ, K1_RODZINA_ARKUSZE)                  \
+    X(HTML, 38, "Strona HTML", DOKUMENT, 0)                               \
+    X(EPUB, 39, "Książka EPUB", DOKUMENT, 0)                              \
+    X(HEIC, 40, "Zdjęcie HEIC", OBRAZ, 0)                                 \
+    X(M4A, 41, "Muzyka M4A", MUZYKA, 0)                                   \
+    X(OPUS, 42, "Muzyka Opus", MUZYKA, 0)
 /* Families of file types (0.8.2): X(NAME, number, the name in the system's texts). */
-#define K1_RODZINY(X) X(OBRAZY, 1, "obrazy") X(MUZYKA, 2, "muzyka")
+#define K1_RODZINY(X)                                                                   \
+    X(OBRAZY, 1, "obrazy") X(MUZYKA, 2, "muzyka") X(DOKUMENTY, 3, "dokumenty")          \
+    X(ARKUSZE, 4, "arkusze") X(PREZENTACJE, 5, "prezentacje") X(FILMY, 6, "filmy")      \
+    X(RYSUNKI, 7, "rysunki")
 #define K1_X_RODZ(n, nr, ...) K1_RODZINA_##n = nr,
 enum { K1_RODZINY(K1_X_RODZ) };
 enum { K1_RODZINY_MAKS = 0 K1_RODZINY(K1_X_JEDEN) };
 #define K1_X_TYP(n, nr, ...) K1_TYP_##n = nr,
 enum { K1_TYPY(K1_X_TYP) };
 enum { K1_TYPY_MAKS = 0 K1_TYPY(K1_X_JEDEN) };
+#define K1_TYPY_MIEJSCE 94 /* the most types the saved settings have room for */
+_Static_assert((int)K1_TYPY_MAKS <= K1_TYPY_MIEJSCE, "k1_dokument: more file types than room in the settings");
+/* Text that Notatki read, though a program in a zone knows more about it: a table, a page. */
+static inline int k1_typ_tekstowy(int typ)
+{
+    return typ == K1_TYP_TEKST || typ == K1_TYP_CSV || typ == K1_TYP_HTML;
+}
 
 /* Which applications open which file types (ADR 0030): X(APPLICATION, TYPE), the default one first. A type without a
  * row has no application (0.8.2 step 5: K1_MENU_BEZ_APLIKACJI; Pliki only shows its details). A new pair: one line.
@@ -95,6 +137,31 @@ enum { K1_TYPY_MAKS = 0 K1_TYPY(K1_X_JEDEN) };
 #define K1_OTWIERANIE(X)                                                                                         \
     X(NOTATKI, TEKST) X(PODGLAD, PNG) X(PODGLAD, JPEG) X(PODGLAD, GIF) X(PODGLAD, BMP) X(PODGLAD, WEBP)          \
     X(MUZYKA, MP3) X(MUZYKA, FLAC) X(MUZYKA, WAV) X(MUZYKA, VORBIS)
+/* The programs in the zones that open them too (0.28.5, ADR 0104): X(ZONE, TYPE), after the applications of K1, the
+ * default one first — a session of the browser or an application from the Sklep, offered once it is installed
+ * (K1_UST_PROGRAMY). A "program" in the settings and messages is one number: an application (1..K1_APL_MAKS) or
+ * K1_PROGRAM_STREFY + the zone's number. The browser can be asked to open any file besides ("Otwórz za pomocą").
+ * LibreOffice opens everything it has a reader for (0.28.7) — a PDF or a picture after the program that shows it best. */
+#define K1_SESJE_PRZEGLADARKI(X, typ) X(OGOLNA, typ) X(BANK, typ) X(PRYWATNA, typ)
+#define K1_OTWIERANIE_STREF(X)                                                                                   \
+    K1_SESJE_PRZEGLADARKI(X, PDF) K1_SESJE_PRZEGLADARKI(X, MP4) K1_SESJE_PRZEGLADARKI(X, WEBM)                   \
+    K1_SESJE_PRZEGLADARKI(X, MKV) K1_SESJE_PRZEGLADARKI(X, OPUS) K1_SESJE_PRZEGLADARKI(X, SVG)                   \
+    K1_SESJE_PRZEGLADARKI(X, AVIF) K1_SESJE_PRZEGLADARKI(X, HTML)                                                \
+    X(LIBREOFFICE, ODT) X(LIBREOFFICE, DOCX) X(LIBREOFFICE, DOC) X(LIBREOFFICE, RTF) X(LIBREOFFICE, ODS)         \
+    X(LIBREOFFICE, XLSX) X(LIBREOFFICE, XLS) X(LIBREOFFICE, ODP) X(LIBREOFFICE, PPTX) X(LIBREOFFICE, PPT)        \
+    X(LIBREOFFICE, DOKUMENT) X(LIBREOFFICE, CSV) X(LIBREOFFICE, ARKUSZ) X(LIBREOFFICE, PREZENTACJA)              \
+    X(LIBREOFFICE, ODG) X(LIBREOFFICE, SVG) X(LIBREOFFICE, TIFF) X(LIBREOFFICE, RYSUNEK) X(LIBREOFFICE, PDF)     \
+    X(LIBREOFFICE, PNG) X(LIBREOFFICE, JPEG) X(LIBREOFFICE, GIF) X(LIBREOFFICE, BMP) X(LIBREOFFICE, WEBP)        \
+    X(LIBREOFFICE, HTML) X(LIBREOFFICE, TEKST)
+/* The applications of K1 that open a type when nothing before them can be offered: X(APPLICATION, TYPE), the last ones. */
+#define K1_OTWIERANIE_W_OSTATECZNOSCI(X) X(NOTATKI, CSV) X(NOTATKI, HTML)
+#define K1_PROGRAM_STREFY 32
+#define K1_PROGRAMOW_MAKS (K1_APL_MAKS + K1_STREFY_MAKS) /* programs of one type, at most */
+/* The zone of program `p`, 0 for an application of K1. */
+static inline int k1_program_strefy(int p)
+{
+    return p > K1_PROGRAM_STREFY && p <= K1_PROGRAM_STREFY + K1_STREFY_MAKS ? p - K1_PROGRAM_STREFY : 0;
+}
 
 /* Where a file came from (ADR 0027: shown in Pliki): X(NAME, number, text). */
 #define K1_POCHODZENIA(X)            \
@@ -130,7 +197,8 @@ static inline int k1_poch_dobre(int p)
 #define K1_DOK_BLAD_BRAK_MIEJSCA (-28) /* no room for files: the rest is kept for the system (0.8.1, ADR 0034) */
 #define K1_DOK_BLAD_ZAPIS (-29)   /* a write in progress: another is open on this channel or this file, none to continue,
                                    * or a piece out of order (0.8.1 step 4) */
-#define K1_DOK_BLAD_MIN (-29)
+#define K1_DOK_BLAD_ZMIENIONY (-30) /* the file has another content than the client knows (DOK_ZAPISZ d; 0.28.5, ADR 0104) */
+#define K1_DOK_BLAD_MIN (-30)
 
 /* One entry. kosz: when it was put in Kosz (0: not in Kosz); an entry inside a folder in Kosz keeps 0 and is
  * hidden with its folder; rodzic stays the folder it came from (Przywróć puts it back there). */
@@ -203,17 +271,20 @@ size_t k1_dok_lista_zapisz(const struct k1_dok_wpis *w, int n, uint32_t w_koszu,
 /* Reads a list of `dl` bytes into `w` (room for `maks`): every entry checked, numbers unique. The count, or -1. */
 int k1_dok_lista_czytaj(const uint8_t *buf, size_t dl, struct k1_dok_wpis *w, int maks, uint32_t *w_koszu);
 
-/* 1 when `apl` may be the K1_UST_OTWIERANIE setting of type `typ`: an application of K1_OTWIERANIE for it, or Pliki
- * (every type: "none chosen" — the value of a type no application opens, and of settings saved by 0.8.0–0.8.1). */
-int k1_dok_otwiera(int apl, int typ);
+/* What opens a file (k1_otwieranie.c). `strefy`: the zones that can be offered now (K1_UST_PROGRAMY: bit nr - 1).
+ * 1 when `program` may be the K1_UST_OTWIERANIE setting of type `typ`: one of the tables for it, or Pliki (every type:
+ * "none chosen" — the value of a type nothing opens, and of settings saved by 0.8.0–0.8.1). */
+int k1_dok_otwiera(int program, int typ);
 /* The setting's value for type `typ` when nothing else was chosen: its first row, else Pliki ("none"). */
 int k1_dok_domyslna(int typ);
-/* The applications that open `typ` (K1_OTWIERANIE, the default first) into `apl` (room for K1_APL_MAKS); how many.
- * Pliki is not one of them (0.8.2 step 5): it shows every file — "Pokaż w Plikach", not "Otwórz". */
-int k1_dok_aplikacje(int typ, int *apl);
-/* The application a double click or "Otwórz" opens `typ` with: the one chosen (`ustawienie`, the K1_UST_OTWIERANIE
- * setting of the type) when it opens the type, else the default; 0 when no application opens it (K1_MENU_BEZ_APLIKACJI). */
-int k1_dok_czym_otworzyc(int typ, int ustawienie);
+/* The programs that open `typ` now (the default first) into `program` (room for K1_PROGRAMOW_MAKS); how many. Pliki is
+ * not one of them (0.8.2 step 5): it shows every file — "Pokaż w Plikach", not "Otwórz". */
+int k1_dok_programy(int typ, uint32_t strefy, int *program);
+/* The program a double click or "Otwórz" opens `typ` with: the one chosen (`ustawienie`, the K1_UST_OTWIERANIE setting of
+ * the type) when it opens the type and can be offered, else the first that can; 0 when there is none. */
+int k1_dok_czym_otworzyc(int typ, int ustawienie, uint32_t strefy);
+/* The application from the Sklep that opens `typ`, installed or not (its zone), or 0. */
+int k1_dok_ze_sklepu(int typ);
 
 /* Names for the system's texts: the standard folder `nr` (NULL when it is not one), the type, the origin. */
 const char *k1_folder_nazwa(uint32_t nr);

@@ -1,5 +1,5 @@
 /* K1 Sklep — what the parts of the window share (main.c: the state from nadzorca, the pointer and the keys; widok.c: the
- * list of the applications, the question, the clicks; karta.c: the card of the chosen one). */
+ * list of the applications, the clicks; karta.c: the card of the chosen one; pytania.c: the questions over the window). */
 #ifndef K1_SKLEP_APL_H
 #define K1_SKLEP_APL_H
 
@@ -27,7 +27,8 @@ struct sklep_wersje {
 extern struct sklep_wersje wersje[K1_STREFY_MAKS + 1];
 extern int32_t katalog, siec; /* K1_SKLEP_KAT_*; 1: K1 has a network */
 extern int wybrana;           /* the tile whose details are shown: a zone, 0 — none (no application in the Sklep) */
-extern int pytanie, z_danymi; /* the question "Usunąć…?" is open; its box "Usuń też dane aplikacji" */
+enum { PYT_BRAK = 0, PYT_USUN, PYT_INSTALUJ };
+extern int pytanie;           /* the question that is open: PYT_* */
 extern int najechany;         /* the button or the tile under the pointer (widok_pod), -1 */
 
 /* The layout (0.24.1, the owner 2026-12-19: "bardzo toporna" — a new look): on the left the title and the list of the
@@ -49,8 +50,8 @@ extern int najechany;         /* the button or the tile under the pointer (widok
 #define AKCJA_H 36
 #define LINIA 20 /* the line of K1_CZ_MALA in wrapped text */
 
-/* widok.c — the list, the question, the clicks */
-enum { W_KAFELEK = 0, W_ZAINSTALUJ = 100, W_OTWORZ, W_USUN, W_P_DANE, W_P_ANULUJ, W_P_USUN };
+/* widok.c — the list, the clicks */
+enum { W_KAFELEK = 0, W_ZAINSTALUJ = 100, W_OTWORZ, W_USUN, W_P_DANE, W_P_ANULUJ, W_P_TAK, W_P_OKNO, W_P_RODZAJ = 200 };
 int widok_kafelki(int *nr);  /* the applications of the list in order (zones); how many */
 void widok_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
 int widok_przewin(int32_t x, int32_t y, int32_t d); /* the wheel over the list: 1 — it moved */
@@ -62,5 +63,14 @@ int32_t zawiniety_srodkiem(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, 
 /* karta.c — the card of the chosen application (or of none) */
 void karta_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
 void pusta_karta(struct k1_obraz *o, const struct k1_motyw *m);
+
+/* pytania.c — "Usunąć…?" and "Co ma otwierać…?" before an installation */
+int pytanie_usun(void);     /* the value of `pytanie` that opens it */
+int pytanie_instaluj(void); /* PYT_BRAK: the chosen application opens no files — nothing to ask */
+int pytania_przyciski(struct k1_przycisk *p, int *rodzaj);
+int pytania_pod(int32_t x, int32_t y);
+/* The click on `co`: the question that got its yes (PYT_*, *dane: "Usuń też dane aplikacji"), else 0. */
+int pytania_klik(int co, int *dane);
+void pytania_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
 
 #endif

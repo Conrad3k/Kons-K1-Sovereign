@@ -148,7 +148,7 @@ void szczegoly_zadaj(uint32_t id)
     const struct k1_dok_wpis *w = wpis(id);
     if (obraz_pliku(w))
         obraz_miniatura(id); /* a picture: through a dekoder (obrazy.c) */
-    if (w == NULL || tu.pendrive || w->typ != K1_TYP_TEKST || id == poczatek_id)
+    if (w == NULL || tu.pendrive || !k1_typ_tekstowy(w->typ) || id == poczatek_id)
         return;
     poczatek_id = id;
     poczatek_gen = w->generacja;

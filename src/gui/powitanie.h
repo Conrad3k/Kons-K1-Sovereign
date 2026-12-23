@@ -26,6 +26,7 @@ struct pw_widok {
     int hover;
     int nosnik;       /* K1_POWIT_*: a stick (the Instalator can copy it) or a disc */
     int trwale;       /* the medium keeps files and settings */
+    int na_dysku;     /* 0.28.5 (ADR 0106): this computer has a K1 already — anew, or that one */
     float wejscie;    /* 0..1: the sign from the middle of the screen to the card, the card coming in */
     float tresc;      /* 0..1: the content of the step coming in */
     int kierunek;     /* from which side: 1 the right (forward), -1 the left (back), 0 in place */

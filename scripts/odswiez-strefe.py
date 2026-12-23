@@ -50,15 +50,29 @@ OBRAZY = [("baza", ["libc-bin", "curl", "ca-certificates", "libdrm2", "libelf1t6
 # wymaga libpulse.so.0. 0.20.15 (#15): pulseaudio — discord_voice.node i Chromium wykrywają mikrofon i wyjście dźwięku
 # przez serwer PulseAudio; gosc uruchamia go tylko z modułami ALSA (wyjście, a wejście wyłącznie przy włączonym
 # mikrofonie), gniazdem lokalnym w /run/k1/pulse/native i usypianiem bezczynnego urządzenia (timeout=1).
+# LibreOffice (0.28.5): Writer, Calc, Impress i Math w wersji GTK (ADR 0105: okna plików zastępuje moduł K1), polski
+# interfejs (angielski ma w sobie), słowniki polski i angielski oraz czcionki o wymiarach czcionek Worda (Liberation —
+# Arial i Times New Roman, Carlito — Calibri, Caladea — Cambria), żeby cudzy dokument miał ten sam układ stron. locales-all
+# — język, miary i format strony bierze z ustawień języka systemu; z pakietu zostają dwa (strefy/libreoffice/warstwa.sh).
 APLIKACJE = [("discord", ["libnss3", "libxss1", "libxtst6", "libnotify4", "libpulse0", "pulseaudio"],
-              "warstwy Discorda na obrazie bazowym — biblioteki bez samego Discorda (0.14.0 krok 3, ADR 0070)")]
+              "warstwy Discorda na obrazie bazowym — biblioteki bez samego Discorda (0.14.0 krok 3, ADR 0070)"),
+             ("libreoffice", ["libreoffice-core", "libreoffice-writer", "libreoffice-calc", "libreoffice-impress",
+                              "libreoffice-math", "libreoffice-gtk3", "libreoffice-l10n-pl", "hunspell-pl",
+                              "hunspell-en-gb", "hunspell-en-us", "hyphen-pl", "mythes-pl", "fonts-liberation",
+                              "fonts-crosextra-carlito", "fonts-crosextra-caladea", "locales-all"],
+              "warstwy LibreOffice na obrazie bazowym (0.28.5, ADR 0104, 0105)")]
 # 0.28.0 (ADR 0103): korzenie osobnej wersji angielskiej — {obraz: [pakiety]}, tylko gdy aplikacja nie ma obu języków
 # w sobie (np. pakiet językowy w Debianie); jej tabela to strefy/<obraz>-en.txt. Discord ma wszystkie języki w sobie.
 APLIKACJE_EN = {}
 # Pakiety pomijane tylko dla wybranych aplikacji ze Sklepu (opcjonalne moduły pulseaudio, których K1 nie ładuje:
 # GStreamer/RTP, WebRTC AEC, korektor FFTW, SM/ICE dla X11 — sprawdzone `readelf -d` na binariach i użytych modułach).
 POMIN_APL = {"discord": {"libgstreamer1.0-0", "libgstreamer-plugins-base1.0-0", "libwebrtc-audio-processing-1-3",
-                         "libfftw3-single3", "libice6", "libsm6"}}
+                         "libfftw3-single3", "libice6", "libsm6"},
+             # 0.28.5: the build without a window; the locale and language lists (the zone has C.UTF-8 and LANGUAGE), the
+             # programs of GnuPG (signing documents — its library stays, LibreOffice links it) and Debian's scripts
+             "libreoffice": {"libreoffice-core-nogui", "locales", "libc-l10n", "iso-codes", "gnupg", "gnupg-l10n", "gpg",
+                             "gpg-agent", "gpgsm", "gpgconf", "dirmngr", "pinentry-curses", "libcap2-bin", "ucf",
+                             "dictionaries-common"}}
 # Czego nie bierzemy, choć pakiety tego chcą: demony i narzędzia systemu (w strefie nie ma init-u Debiana ani
 # instalatora pakietów), powłoka i narzędzia, które jej używają (S14: strefa bez powłoki).
 POMIN = {"debconf", "dpkg", "perl-base", "systemd", "systemd-sysv", "dbus", "dbus-user-session", "dbus-bin",

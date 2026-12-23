@@ -91,7 +91,9 @@ pid_t uruchom(struct usluga *u, const struct k1_profil *p, const int *fds, int n
                                /* 0.13.5: a fifth argument needs the fourth there, even "" (a zone without a session) */
                                u->argument3[0] != '\0' && (u->argument4[0] != '\0' || u->argument5[0] != '\0') ? u->argument4
                                                                                                          : NULL,
-                               u->argument3[0] != '\0' && u->argument5[0] != '\0' ? u->argument5 : NULL, NULL };
+                               u->argument3[0] != '\0' && u->argument5[0] != '\0' ? u->argument5 : NULL,
+                               u->argument3[0] != '\0' && u->argument5[0] != '\0' && u->argument6[0] != '\0'
+                                   ? u->argument6 : NULL, NULL };
     char *const argv_proba[] = { (char *)u->program, (char *)"--proba", (char *)p->nazwa, NULL };
 
     if (k1_klatka_grupa(p) != 0) {
@@ -130,7 +132,7 @@ pid_t uruchom(struct usluga *u, const struct k1_profil *p, const int *fds, int n
     (void)fcntl(potok[0], F_SETFL, O_NONBLOCK); /* a blocking pipe is still read: poll says when */
     u->log = potok[0];
     u->dl = 0;
-    u->zetony = 2 * LOG_NA_SEKUNDE;
+    u->zetony = LOG_NARAZ;
     u->ost_zeton = k1_teraz();
     u->pid = pid;
     return pid;

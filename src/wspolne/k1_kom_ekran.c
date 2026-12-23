@@ -28,6 +28,15 @@ static int od_strefy(const struct k1_komunikat *k)
            (int64_t)k->d >= 4 * (int64_t)k->b && w(k->e, 0, K1_STREFA_PRZES_MAKS) && k->e % 4 == 0;
 }
 
+/* A set of zones that take files (bit nr - 1). */
+static int strefy_plikow(int32_t zbior)
+{
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
+        if (!k1_strefa_z_plikami(nr) && (zbior >> (nr - 1) & 1))
+            return 0;
+    return w(zbior, 0, (int32_t)((1u << K1_STREFY_MAKS) - 1));
+}
+
 int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
 {
     switch (klucz) {
@@ -55,7 +64,9 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return wartosc == 0 || w(wartosc, K1_ODSW_MIN, K1_HZ_MAKS);
     case K1_UST_JEZYK: /* 0.28.0 */
         return w(wartosc, 0, K1_JEZYK_MAKS);
-    default: /* the default application of a file type: one that opens it */
+    case K1_UST_PROGRAMY: /* 0.28.5 */
+        return strefy_plikow(wartosc);
+    default: /* the default program of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }
 }
@@ -81,6 +92,26 @@ static int dzwiek(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
         return w(k->a, 1, K1_STREFY_MAKS) && w(k->b, 0, 1) && w(k->c, 0, 1) && w(k->d, 0, 1) && w(k->e, 0, 1);
     return w(k->a, 0, K1_DZW_GLOSNOSC_MAKS) && w(k->b, 0, 1) && w(k->c, K1_DZW_WYJSCIE_BRAK, K1_DZW_WYJSCIE_MAKS) &&
            (k->c != K1_DZW_WYJSCIE_BRAK || (k->a == 0 && k->b == 0)) && zera(k, 3);
+}
+
+/* 0.28.5 (ADR 0104): the button "Pliki" on a zone window's bar */
+static int pliki_strefy(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
+{
+    if (k->obiekt != 0 || !w(k->a, 1, K1_STREFY_MAKS))
+        return 0;
+    switch (k->typ) {
+    case K1_KOM_STREFA_PLIKI_KLIK:
+        return kier == K1_KIER_OD_EKRANU && w(k->b, -K1_POZ_MAKS, K1_POZ_MAKS) && w(k->c, -K1_POZ_MAKS, K1_POZ_MAKS) &&
+               zera(k, 3);
+    case K1_KOM_STREFA_PLIKI_STAN:
+        return kier == K1_KIER_DO_EKRANU && w(k->b, 0, K1_PS_CZEKA + K1_PS_ZOSTAWIONYCH) && w(k->c, 0, 1) &&
+               w(k->d, 0, 1) && k->e == 0;
+    case K1_KOM_STREFA_GEST:
+        return kier == K1_KIER_OD_EKRANU ? w(k->b, -1, K1_GEST_MAKS_S) && w(k->c, 0, 1) && zera(k, 3)
+                                         : kier == K1_KIER_DO_EKRANU && zera(k, 1);
+    default: /* STREFA_UPUSC */
+        return kier == K1_KIER_DO_EKRANU && zera(k, 1);
+    }
 }
 
 /* POWIERZCHNIA: a window, the desktop or a panel */
@@ -190,6 +221,8 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
         return kier == K1_KIER_DO_EKRANU && k->obiekt == 0 && zera(k, 0);
     case K1_KOM_GLOSNOSC_POKAZ: case K1_KOM_STREFA_DZWIEK: case K1_KOM_STREFA_WYCISZ: /* 0.12.0 steps 2, 3 */
         return dzwiek(k, kier);
+    case K1_KOM_STREFA_PLIKI_KLIK: case K1_KOM_STREFA_PLIKI_STAN: case K1_KOM_STREFA_GEST: case K1_KOM_STREFA_UPUSC:
+        return pliki_strefy(k, kier);
     case K1_KOM_OPIS_EKRANU:
         return kier == K1_KIER_OD_EKRANU && k->obiekt == 0 && w(k->a, 0, K1_OPIS_EKRAN_MAKS) &&
                w(k->b, 1, K1_POW_MAKS_BOK) && w(k->c, 1, K1_POW_MAKS_BOK) && zera(k, 3);

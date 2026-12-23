@@ -50,6 +50,35 @@ void pliki_start(void)
     do_skarbca(K1_KOM_DOK_SPIS, 0, 0);
 }
 
+/* 0.28.5 (ADR 0104): a file a zone saved, by its number (skarbiec: only while the desktop has it) */
+void plik_id_otworz(uint32_t id, int program)
+{
+    if (k1_program_strefy(program) != 0) {
+        plik_id_do_strefy(id, k1_program_strefy(program), K1_PS_TRYB_OTWORZ);
+        return;
+    }
+    k1_log(TAG, "plik %u otwieram w aplikacji %s", id, aplikacje[program].nazwa); /* k1: napis do logu */
+    do_skarbca(K1_KOM_DOK_OTWORZ, id, program);
+}
+
+void plik_id_do_strefy(uint32_t id, int strefa, int tryb)
+{
+    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, id, strefa, tryb, 0, 0, 0);
+    if (skarb_fd < 0)
+        return;
+    k1_log(TAG, "plik %u do sesji %d (%s)", id, strefa,
+           tryb == K1_PS_TRYB_OTWORZ ? "otwórz" : tryb == K1_PS_TRYB_UPUSC ? "upuszczony na okno" :
+           tryb == K1_PS_TRYB_OKNO ? "dla programu" : "wyślij");
+    k1_kanal_wyslij(skarb_fd, &m, sizeof m, -1);
+}
+
+void plik_wybierz_dla(int strefa)
+{
+    struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_WYBIERZ, 0, 0, 0, strefa, 0, 0);
+    if (skarb_fd >= 0)
+        k1_kanal_wyslij(skarb_fd, &m, sizeof m, -1);
+}
+
 static const struct plik_pulpitu *plik(uint32_t klucz)
 {
     uint32_t id = (uint32_t)rozm_plik(klucz);
@@ -110,22 +139,15 @@ int plik_typ(uint32_t klucz, int *folder)
 void plik_otworz_w(uint32_t klucz, int apl)
 {
     const struct plik_pulpitu *p = plik(klucz);
-    if (p == NULL || p->rodzaj != K1_DOK_PLIK || apl == K1_APL_PLIKI)
-        return;
-    k1_log(TAG, "pulpit: plik %u otwieram w aplikacji %s", p->id, aplikacje[apl].nazwa);
-    do_skarbca(K1_KOM_DOK_OTWORZ, p->id, apl);
+    if (p != NULL && p->rodzaj == K1_DOK_PLIK && apl != K1_APL_PLIKI)
+        plik_id_otworz(p->id, apl);
 }
 
 void plik_do_sesji(uint32_t klucz, int strefa, int otworz)
 {
     const struct plik_pulpitu *p = plik(klucz);
-    struct k1_komunikat m;
-    if (p == NULL || p->rodzaj != K1_DOK_PLIK || skarb_fd < 0)
-        return;
-    k1_log(TAG, "pulpit: plik %u do sesji %d (%s)", p->id, strefa,
-           otworz == K1_PS_TRYB_OTWORZ ? "otwórz" : otworz == K1_PS_TRYB_UPUSC ? "upuszczony na okno" : "wyślij");
-    m = k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, p->id, strefa, otworz, 0, 0, 0);
-    k1_kanal_wyslij(skarb_fd, &m, sizeof m, -1);
+    if (p != NULL && p->rodzaj == K1_DOK_PLIK)
+        plik_id_do_strefy(p->id, strefa, otworz);
 }
 
 void plik_pokaz(uint32_t klucz, int co)
@@ -146,12 +168,12 @@ void ikona_otworz(uint32_t klucz, int32_t x, int32_t y)
     } else if (klucz == ROZM_KOSZ) {
         otworz_pliki(0, K1_PLIKI_KOSZ);
     } else if (p != NULL && p->rodzaj == K1_DOK_PLIK) { /* the default application of its type (Ustawienia → Aplikacje) */
-        a = k1_dok_czym_otworzyc(p->typ, k.ustawienia[K1_UST_OTWIERANIE + p->typ - 1]);
+        a = k1_dok_czym_otworzyc(p->typ, k.ustawienia[K1_UST_OTWIERANIE + p->typ - 1], sklep_programy());
         if (a != 0) {
             plik_otworz_w(klucz, a);
             return;
         }
-        k1_log(TAG, "pulpit: plik %u — K1 nie ma aplikacji do typu %d (komunikat)", p->id, p->typ);
+        k1_log(TAG, "pulpit: plik %u — nic nie otwiera typu %d (komunikat)", p->id, p->typ);
         kontekst_otworz(K_KOMUNIKAT, klucz, x, y); /* never silence (0.8.2 step 5) */
     } else if (p != NULL) {
         otworz_pliki(p->id, K1_PLIKI_MIEJSCE);
@@ -345,6 +367,8 @@ void pliki_odbierz(const struct k1_komunikat *m, int fd)
         lista_przyszla(m, fd);
     else if (m->typ == K1_KOM_DOK_ZMIANA)
         pliki_start();
+    else if (m->typ == K1_KOM_DOK_WYBRANY) /* 0.28.5: a file for a zone, picked in "Wybór pliku" */
+        prosba_wybrano(m) ? (void)0 : okno_wybrano(m->obiekt);
     else if (m->typ == K1_KOM_DOK_WYNIK && m->a == K1_KOM_DOK_NOWY && nowy.czeka) {
         nowy.czeka = 0;
         nowy.id = m->b == 0 ? (uint32_t)m->c : 0;
@@ -354,6 +378,8 @@ void pliki_odbierz(const struct k1_komunikat *m, int fd)
             rozm_zmienione("nowy folder na pulpicie");
     } else if (m->typ == K1_KOM_DOK_WYNIK && m->b != 0) {
         k1_log(TAG, "skarbiec odmówił (komunikat %d, wynik %d)", m->a, m->b);
+        if (m->a == K1_KOM_DOK_WYBIERZ)
+            prosba_odmowa();
         if (m->a == K1_KOM_DOK_PRZENIES && (m->obiekt == czeka.id || czeka.grupa)) {
             czeka.id = m->obiekt; /* "Zachowaj oba" sends this one again */
             odmowa(m);

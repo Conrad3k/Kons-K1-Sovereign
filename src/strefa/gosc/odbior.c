@@ -1,9 +1,10 @@
 /* K1 gosc — the test zone as the agent receiving files from K1 (0.11.0 step 3, ADR 0052; scripts/test-pobrane.sh):
  * TRYB_ODBIOR. The test program gives the zone three files of Dokumenty ("Wyślij do…"; the third with "Otwórz w…"), each
- * K1_PS_PLIK + BAJTY on the files port: the bytes checked against the pattern of K1 (odbior_wzor), ODEBRANY 0. Then each
- * comes back changed (ZGLOS with dotyczy = K1's number; other bytes, a different size): the test clicks "Zapisz",
- * "Zapisz jako nowy plik", "Nie" in K1's window. Last, NEGATIVE: a changed version of a file K1 never gave (dotyczy 999)
- * — K1 refuses it. 0.11.0 step 4: then a file of the desktop dragged onto the zone's window (scripts/test-pobrane.sh
+ * K1_PS_PLIK + BAJTY on the files port: the bytes checked against the pattern of K1 (odbior_wzor), ODEBRANY 0. Then they
+ * come back changed, as Ctrl+S does it (ZGLOS with dotyczy = K1's number; other bytes, a different size): the first twice
+ * — into the original; then a pause (PRZERWA_S), in which the test program changes the second and deletes the third in K1:
+ * the zone's versions land next to them (0.28.5, ADR 0104). K1 asks about none of them. Last, NEGATIVE: a changed version
+ * of a file K1 never gave (dotyczy 999) — K1 refuses it. 0.11.0 step 4: then a file of the desktop dragged onto the zone's window (scripts/test-pobrane.sh
  * drags it): UPUSC (how many, where — inside the window) and that many PLIK frames with tryb UPUSC, bytes checked.
  * 0.11.0 step 5: the clipboard as the agent — nothing comes without Ctrl+V; a copy before any gesture (K1 refuses); the
  * text Notatki copied comes at Ctrl+V in the window (checked, WKLEJONE); a copy back ("ze strefy próbnej" — the script
@@ -24,6 +25,7 @@
 
 #define PLIKOW 3
 #define CZEKAJ_MS 300000
+#define PRZERWA_S 15
 
 static int vs = -1;
 static struct k1_ps_czytnik cz;
@@ -90,18 +92,19 @@ static int jeden(uint32_t *nr, int *otworz, char *nazwa, size_t nn)
     return dobre && jest == rozmiar;
 }
 
-/* A changed version of K1's file `dotyczy` (its name, 777 bytes of 'Z'), sent on WYSLIJ; the result. */
-static uint32_t zmiana(uint32_t nr, uint32_t dotyczy, const char *nazwa)
+/* A changed version of K1's file `dotyczy` (its name, 777 bytes of 'Z'; the second one 778), sent on WYSLIJ; the result. */
+static uint32_t zmiana(uint32_t nr, uint32_t dotyczy, const char *nazwa, int druga)
 {
-    static uint8_t t[777];
-    struct k1_ps_ramka r = { .typ = K1_PS_ZGLOS, .nr = nr, .rozmiar = sizeof t, .dodatek = dotyczy, .nl = (uint8_t)strlen(nazwa) };
+    static uint8_t t[778];
+    uint32_t dl = sizeof t - !druga;
+    struct k1_ps_ramka r = { .typ = K1_PS_ZGLOS, .nr = nr, .rozmiar = dl, .dodatek = dotyczy, .nl = (uint8_t)strlen(nazwa) };
     memcpy(r.nazwa, nazwa, r.nl);
     memset(t, 'Z', sizeof t);
     if (ramka(&r) != 0)
         return 99;
     while (czytaj(&r, CZEKAJ_MS) > 0)
         if (r.nr == nr && r.typ == K1_PS_WYSLIJ) {
-            struct k1_ps_ramka d = { .typ = K1_PS_DANE, .nr = nr, .dane = t, .dl = sizeof t };
+            struct k1_ps_ramka d = { .typ = K1_PS_DANE, .nr = nr, .dane = t, .dl = dl };
             ramka(&d);
         } else if (r.nr == nr && r.typ == K1_PS_WYNIK) {
             return r.wynik;
@@ -196,9 +199,14 @@ void odbior(void)
     loguj("odbiór: czekam na pliki z K1");
     for (i = 0; i < PLIKOW && jeden(&nr[i], &otworz, nazwa[i], sizeof nazwa[i]); i++)
         ;
-    for (int j = 0; j < i; j++)
-        loguj("odbiór: zmiana pliku %u — wynik %u", nr[j], zmiana(100 + (uint32_t)j, nr[j], nazwa[j]));
-    loguj("odbiór zły: zmiana pliku, którego K1 nie dał — wynik %u", zmiana(200, 999, "obcy.bin"));
+    for (int j = 0; j < i; j++) {
+        loguj("odbiór: zmiana pliku %u — wynik %u", nr[j], zmiana(100 + (uint32_t)j, nr[j], nazwa[j], 0));
+        if (j == 0) {
+            loguj("odbiór: druga zmiana pliku %u — wynik %u", nr[j], zmiana(110, nr[j], nazwa[j], 1));
+            sleep(PRZERWA_S);
+        }
+    }
+    loguj("odbiór zły: zmiana pliku, którego K1 nie dał — wynik %u", zmiana(200, 999, "obcy.bin", 0));
     upuszczenie();
     schowek_test(); /* 0.11.0 step 5 */
 }

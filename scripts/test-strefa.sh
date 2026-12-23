@@ -55,9 +55,9 @@ DANE=$TESTY/strefa-dane.img
 rm -f "$DANE"; truncate -s 260M "$DANE"
 printf 'label: gpt\nstart=2048, size=524288, name="K1-DANE"\n' | sfdisk -q "$DANE" >/dev/null
 # CI with KVM: K1 needs nested virtualization from the runner (S7); without it the zone test runs emulated
-EMULACJA=
-if [ -w /dev/kvm ]; then
-    grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested || EMULACJA=--emulacja
+EMULACJA=--emulacja # without KVM too: one emulated processor (docs/PULAPKI.md: with two, one of them stops now and then)
+if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
+    EMULACJA=
 fi
 
 cat > "$K1_BUDOWA/strefa.py" <<'PY'
@@ -883,7 +883,7 @@ q3.sprawdz("…a dobry obraz bazowy obok niego nadzorca bierze (0.14.0 krok 1: b
            q3.czekaj(r"K1-NADZORCA: obraz strefy baza: dysk vd[a-z] \(\d+ MiB\), sprawdzony", czas=30))
 # Start again when its menu does not show (CI run 387: a click right after "pulpit gotowy" opened nothing)
 for _ in range(3):
-    q3.klik(*q3.srodek(q3.czekaj_na_element("Pasek", "Start", czas=30) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+    q3.klik_w("Pasek", "Start", czas=30)
     if q3.czekaj_na_element("Menu Start", czas=10) is not None:
         break
 q3.klik_w("Menu Start", "Przeglądarka", "wiersz")
@@ -898,7 +898,7 @@ q3.sprawdz("…K1 działa dalej: bez odrzuconych komunikatów i zabronionych wyw
            "zabronione wywołanie" not in q3.tekst() and "odrzucono" not in q3.tekst() and "Kernel panic" not in q3.tekst())
 q3.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test strefy próbnej (0.10.0): KVM, VMM w klatce, okno w zaufanej ramce, wejście, złośliwy gość, brak wirtualizacji"

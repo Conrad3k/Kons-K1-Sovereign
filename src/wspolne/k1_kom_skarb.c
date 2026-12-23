@@ -71,14 +71,20 @@ static int sprawdz_wybor(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
                k->a != K1_APL_PLIKI && zera(k, 1);
     case K1_KOM_DOK_WYBIERZ:
         return kier == K1_KIER_DO_SKARBCA && k->obiekt == 0 && w(k->a, 0, K1_TYPY_MAKS) && w(k->b, 0, K1_RODZINY_MAKS) &&
-               (k->a == 0 || k->b == 0) && zera(k, 2);
+               (k->a == 0 || k->b == 0) && w(k->c, 0, K1_STREFY_MAKS) && w(k->d, 0, K1_DOK_NAZWA - 1) &&
+               (k->d == 0 || (k->a == 0 && k->b == 0 && k->c != 0)) && k->e == 0;
     case K1_KOM_DOK_WYBRANO:
+        return kier == K1_KIER_DO_SKARBCA && w(k->a, 0, K1_DOK_NAZWA - 1) &&
+               (k->a == 0 ? (k->obiekt == 0 || wpis_uzytkownika(k->obiekt)) && k->b == 0 : wpis(k->obiekt) && w(k->b, 0, 1)) &&
+               zera(k, 2);
     case K1_KOM_DOK_WYBRANY:
-        return kier == (k->typ == K1_KOM_DOK_WYBRANO ? K1_KIER_DO_SKARBCA : K1_KIER_OD_SKARBCA) &&
-               (k->obiekt == 0 || wpis_uzytkownika(k->obiekt)) && zera(k, 0);
+        return kier == K1_KIER_OD_SKARBCA && (k->obiekt == 0 ? w(k->a, 0, 1) : wpis_uzytkownika(k->obiekt) && k->a == 0) &&
+               zera(k, 1);
     case K1_KOM_DOK_PROSBA:
-        return kier == K1_KIER_OD_SKARBCA && k->obiekt == 0 && w(k->a, 1, K1_APL_MAKS) && w(k->b, 0, K1_TYPY_MAKS) &&
-               w(k->c, 0, K1_RODZINY_MAKS) && (k->b == 0 || k->c == 0) && zera(k, 3);
+        return kier == K1_KIER_OD_SKARBCA && k->obiekt == 0 && w(k->a, 0, K1_APL_MAKS) && w(k->b, 0, K1_TYPY_MAKS) &&
+               w(k->c, 0, K1_RODZINY_MAKS) && (k->b == 0 || k->c == 0) && w(k->d, 0, K1_STREFY_MAKS) &&
+               ((k->a == 0) == (k->d != 0) || zera(k, 0)) && w(k->e, 0, K1_DOK_NAZWA - 1) &&
+               (k->e == 0 || (k->a == 0 && k->b == 0 && k->c == 0));
     default:
         return 0;
     }
@@ -118,7 +124,7 @@ int k1_kom_sprawdz_dok(const struct k1_komunikat *k, enum k1_kanal_kierunek kier
                w(k->c, 0, k->a == K1_DOK_FOLDER ? 0 : maks) && (k->d == 0 || (k->a == K1_DOK_PLIK && k1_poch_dobre(k->d))) &&
                (k->a == K1_DOK_FOLDER ? k->e == 0 : dalej(k->e, k->c));
     case K1_KOM_DOK_ZAPISZ:
-        return wpis_uzytkownika(k->obiekt) && w(k->a, 0, maks) && dalej(k->b, k->a) && zera(k, 2);
+        return wpis_uzytkownika(k->obiekt) && w(k->a, 0, maks) && dalej(k->b, k->a) && w(k->c, 0, 1) && k->d >= 0 && zera(k, 4);
     case K1_KOM_DOK_NAZWA:
         return wpis_uzytkownika(k->obiekt) && w(k->a, 1, K1_DOK_NAZWA - 1) && w(k->b, 0, 1) && zera(k, 2);
     case K1_KOM_DOK_PRZENIES:
@@ -138,7 +144,7 @@ int k1_kom_sprawdz_dok(const struct k1_komunikat *k, enum k1_kanal_kierunek kier
         return (k->obiekt == 0 || wpis(k->obiekt)) && k1_kom_dok_prosba(k->a) &&
                (w(k->b, K1_MAG_WYNIK_MIN, 0) || w(k->b, K1_DOK_BLAD_MIN, K1_DOK_BLAD_NAZWA)) &&
                (k->c == 0 || ((k->a == K1_KOM_DOK_NOWY || k->a == K1_KOM_DOK_KONIEC) && k->b == 0 && k->c >= K1_DOK_PIERWSZY)) &&
-               zera(k, 3);
+               w(k->d, 0, k->c != 0 ? K1_TYPY_MAKS : 0) && k->e == 0;
     default:
         return 0;
     }

@@ -96,7 +96,13 @@ static void budowa(const char *katalog)
     memcpy(s, b, n), s[112] = 0x7e;
     EXPECT(k1_efi_wpis_czytaj(s, n, &w) != 0); /* no End */
     memcpy(s, b, n), s[22] = 3;                /* not an HD node first: read, not ours */
-    EXPECT(k1_efi_wpis_czytaj(s, n, &w) == 0 && !w.hd && !k1_efi_wpis_nasz(&w, GUID));
+    EXPECT(k1_efi_wpis_czytaj(s, n, &w) == 0 && !w.hd && !w.usb && !k1_efi_wpis_nasz(&w, GUID));
+    s[23] = 5; /* 0.28.5 (ADR 0106): a USB node — a stick from the firmware's boot menu */
+    EXPECT(k1_efi_wpis_czytaj(s, n, &w) == 0 && !w.hd && w.usb);
+    s[23] = 16; /* USB WWID */
+    EXPECT(k1_efi_wpis_czytaj(s, n, &w) == 0 && w.usb);
+    s[23] = 1, memcpy(s + 6, "U\0S\0B\0", 6); /* the description of a firmware with paths of its own */
+    EXPECT(k1_efi_wpis_czytaj(s, n, &w) == 0 && !w.hd && w.usb);
     memcpy(s, b, n), s[6] = 'k';               /* "kons K1" — another description, not ours */
     EXPECT(k1_efi_wpis_czytaj(s, n, &w) == 0 && !k1_efi_wpis_nasz(&w, GUID));
     { /* audit 0.16.0 (N2): the full path firmware writes — PciRoot(0)/Pci(1d,0)/HD/File — is still K1's entry */

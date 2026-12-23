@@ -4,7 +4,7 @@
  * sealed memfd, STREFA_PLIK_KONIEC); nadzorca answers STREFA_PLIK_ODP (WYSLIJ: the user said yes; DALEJ: skarbiec has the
  * piece; GOTOWE: the end) and the agent hears WYSLIJ / WYNIK. The VMM interprets nothing of a file but its frames: no
  * type, no content.
- * Order and limits: at most K1_PS_CZEKA files of the zone at once (more: WYNIK "odmowa"); DANE only of the file being
+ * Order and limits: at most PLIKOW files of the zone at once (more: WYNIK "odmowa"); DANE only of the file being
  * sent, never more than its size; one piece waits for skarbiec at a time — the zone's bytes stay in `wej` (the credit
  * we announce: it cannot send more than that) until the piece is written. A frame against the rules closes the files
  * connection (RST; its files end with K1_PS_W_BLAD) — the machine goes on. Logs: numbers only, never a name.
@@ -19,6 +19,8 @@
 #include "pliki.h"
 #include "polaczenia.h"
 
+#define PLIKOW (K1_PS_CZEKA + K1_PS_ZOSTAWIONYCH) /* nadzorca counts the two apart (strefy_pliki.c) */
+
 enum { P_WOLNE = 0, P_NOWY, P_U_NADZORCY, P_WYSYLA, P_KONIEC };
 
 static struct plik {
@@ -28,7 +30,7 @@ static struct plik {
     uint64_t rozmiar, przyszlo;
     int powod;           /* P_KONIEC: K1_PS_W_* */
     char nazwa[K1_DOK_NAZWA];
-} pl[K1_PS_CZEKA];
+} pl[PLIKOW];
 
 static struct {
     int polaczony, odpowiedz, rst; /* rst: the connection was closed by us — an RST owed */
@@ -90,7 +92,7 @@ static void do_goscia(uint16_t typ, uint32_t nr, uint32_t wynik)
 
 static struct plik *wedlug_nr(uint32_t nr)
 {
-    for (int i = 0; i < K1_PS_CZEKA; i++)
+    for (int i = 0; i < PLIKOW; i++)
         if (pl[i].stan != P_WOLNE && pl[i].stan != P_KONIEC && pl[i].nr == nr)
             return &pl[i];
     return NULL;
@@ -98,7 +100,7 @@ static struct plik *wedlug_nr(uint32_t nr)
 
 static struct plik *wedlug_id(uint32_t id)
 {
-    for (int i = 0; i < K1_PS_CZEKA; i++)
+    for (int i = 0; i < PLIKOW; i++)
         if (pl[i].stan != P_WOLNE && pl[i].id == id)
             return &pl[i];
     return NULL;
@@ -122,7 +124,7 @@ static void zlamanie(const char *co)
 {
     ps.zlamania++;
     k1_log(TAG, "pliki: strefa złamała zasady portu plików (%s) — połączenie zamknięte (%lu)", co, ps.zlamania);
-    for (int i = 0; i < K1_PS_CZEKA; i++)
+    for (int i = 0; i < PLIKOW; i++)
         if (pl[i].stan != P_WOLNE && pl[i].stan != P_KONIEC)
             zakoncz(&pl[i], K1_PS_W_BLAD);
     ps.rst = 1, ps.rst_port = ps.port_goscia;
@@ -130,12 +132,13 @@ static void zlamanie(const char *co)
     ps.wej_n = ps.wyj_n = ps.wyj_od = 0;
     pliki_do_rozlacz();
     schowek_rozlacz();
+    okno_rozlacz();
 }
 
 static void zgloszenie(const struct k1_ps_ramka *r)
 {
     struct plik *p = NULL;
-    for (int i = 0; i < K1_PS_CZEKA && p == NULL; i++)
+    for (int i = 0; i < PLIKOW && p == NULL; i++)
         if (pl[i].stan == P_WOLNE)
             p = &pl[i];
     if (wedlug_nr(r->nr) != NULL) {
@@ -194,6 +197,8 @@ static void ramka(const struct k1_ps_ramka *r)
         zgloszenie(r);
     else if (r->typ == K1_PS_DANE)
         bajty(r);
+    else if (r->typ == K1_PS_OKNO) /* 0.28.5: a program's window of files (pliki_okno.c) */
+        okno_ramka(r);
     else if (r->typ == K1_PS_ODEBRANY) /* 0.11.0 step 3: the end of a file K1 sent */
         pliki_do_odebrany(r->nr, r->wynik);
     else if (r->typ == K1_PS_KOPIA || r->typ == K1_PS_KOPIA_TEKST || r->typ == K1_PS_WKLEJONE) { /* step 5 */
@@ -252,13 +257,14 @@ int pliki_polacz(uint32_t port_goscia, const struct pol_kredyt *kr)
 
 void pliki_rozlacz(void)
 {
-    for (int i = 0; i < K1_PS_CZEKA; i++) /* the agent went: what it had not sent cannot come any more */
+    for (int i = 0; i < PLIKOW; i++) /* the agent went: what it had not sent cannot come any more */
         if (pl[i].stan != P_WOLNE && pl[i].stan != P_KONIEC)
             zakoncz(&pl[i], K1_PS_W_ZOSTAWIONY);
     ps.polaczony = 0;
     ps.wej_n = ps.wyj_n = ps.wyj_od = 0;
     pliki_do_rozlacz();
     schowek_rozlacz();
+    okno_rozlacz();
 }
 
 int pliki_odpowiedz(uint32_t *port, int *rst)
@@ -283,6 +289,7 @@ size_t pliki_do_goscia(uint8_t *b, size_t maks)
         return 0;
     pliki_do_dalej(); /* the next BAJTY of a file to the zone, when there is room for a whole frame */
     schowek_do_goscia(); /* 0.11.0 step 5: K1's text for a Ctrl+V */
+    okno_do_goscia();    /* 0.28.5: the answer to a program's window */
     n = ps.wyj_n < maks ? ps.wyj_n : maks;
     memcpy(b, ps.wyj + ps.wyj_od, n);
     return n;
@@ -306,7 +313,8 @@ void pliki_obsluz(void)
 {
     pliki_do_obsluz(); /* 0.11.0 step 3: a file to the zone */
     schowek_obsluz();  /* step 5: the keys held, a copy of the zone */
-    for (int i = 0; i < K1_PS_CZEKA; i++) {
+    okno_obsluz();     /* 0.28.5: a program's window of files */
+    for (int i = 0; i < PLIKOW; i++) {
         struct plik *p = &pl[i];
         if (p->stan == P_NOWY) {
             size_t nl = strlen(p->nazwa);
@@ -341,7 +349,7 @@ void pliki_odp(const struct k1_komunikat *k)
     if (p == NULL || p->stan == P_KONIEC || p->stan == P_NOWY)
         return; /* a late answer for a file that ended */
     if (k->a == K1_PLIK_WYSLIJ && p->stan == P_U_NADZORCY) {
-        for (int i = 0; i < K1_PS_CZEKA; i++)
+        for (int i = 0; i < PLIKOW; i++)
             if (pl[i].stan == P_WYSYLA)
                 return; /* nadzorca moves one file at a time: never two */
         p->stan = P_WYSYLA;

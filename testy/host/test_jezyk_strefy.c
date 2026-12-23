@@ -1,6 +1,7 @@
 /* K1 — host test of K1's language in a session (0.28.0, ADR 0103; src/strefa/gosc/jezyk.c) on real folders: the session's
  * folders in both languages, a folder of the other language renamed with its files — there and back; NEGATIVE: both
- * folders with files — nothing moved, nothing lost; no folder at all — nothing made by the renaming. */
+ * folders with files — nothing moved, nothing lost; no folder at all — nothing made by the renaming. Firefox's environment
+ * (0.28.5, src/strefa/gosc/przegladarka_env.c): K1's theme reaches it with every kind of graphics. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,6 +53,29 @@ static int jest(const char *nazwa)
     return access(s(nazwa), F_OK) == 0;
 }
 
+static int ma(char *const *env, const char *co)
+{
+    int n = 0;
+    for (; *env != NULL; env++)
+        n += strcmp(*env, co) == 0;
+    return n;
+}
+
+/* The schema of the theme (motyw.c) and its backend stay whatever the session draws and plays films with. */
+static void srodowisko(void)
+{
+    for (int grafika = 0; grafika <= 1; grafika++)
+        for (int filmy = 0; filmy <= 2; filmy++) {
+            char *env[PRZEGLADARKA_ENV];
+            memset(env, 0xff, sizeof env);
+            przegladarka_srodowisko(grafika, filmy, env);
+            EXPECT(ma(env, "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy") == 1 && ma(env, "GSETTINGS_BACKEND=keyfile") == 1);
+            EXPECT(ma(env, "WAYLAND_DISPLAY=wayland-0") == 1 && ma(env, "HOME=/home/k1") == 1);
+            EXPECT(ma(env, "MOZ_WEBRENDER=1") == grafika && ma(env, "MOZ_ACCELERATED=1") == grafika);
+            EXPECT(ma(env, "LIBVA_DRIVER_NAME=radeonsi") == (filmy == 2));
+        }
+}
+
 int main(void)
 {
     char szablon[] = "/tmp/k1-jezyk-XXXXXX";
@@ -84,5 +108,6 @@ int main(void)
     rmdir(s("Downloads"));
     rmdir(s("From K1"));
     EXPECT(rmdir(dom) == 0);
+    srodowisko();
     return K1_TEST_KONIEC("test_jezyk_strefy");
 }

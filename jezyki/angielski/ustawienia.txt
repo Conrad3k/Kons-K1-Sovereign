@@ -85,7 +85,7 @@
 "po połączeniu z internetem i co 6 godzin; instaluje dopiero po Twojej zgodzie" = "once online and every 6 hours; installs only with your consent"
 # --- Aplikacje
 "Aplikacje" = "Apps"
-"brak aplikacji" = "no app"
+"%s ze Sklepu" = "%s from the Store"
 "Inną aplikację: prawy przycisk na pliku → „Otwórz za pomocą”." = "Another app: right-click a file → “Open with”."
 "Szybka grafika i filmy" = "Fast graphics and video"
 "Usuń…" = "Remove…"
@@ -359,3 +359,5 @@
 "Hasło wpisujesz raz. K1 je zapamięta." = "Type the password once. K1 remembers it."
 "K1 jeszcze nie łączy się z taką siecią (WPA3, logowanie loginem albo stare zabezpieczenie)." = "K1 cannot join this kind of network yet (WPA3, sign-in with a login or old security)."
 "Sieć zapamiętana. K1 łączy się z nią sam." = "Network remembered. K1 connects to it by itself."
+"Pobrane od razu w Plikach" = "Downloads straight to Files"
+", inne" = ", other"

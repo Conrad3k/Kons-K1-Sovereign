@@ -101,7 +101,7 @@ static void wiersze(void)
             dodaj(T("Opróżnij Kosz"), A_OPROZNIJ);
         }
     } else if (apl == 0) {
-        k1_menu_pliku(&glowne, K1_MM_PULPIT, folder, typ);
+        k1_menu_pliku(&glowne, K1_MM_PULPIT, folder, typ, sklep_programy());
     } else {
         wiersze_aplikacji();
     }
@@ -161,7 +161,7 @@ static void otworz_pod(int wiersz)
         return;
     pod_wiersz = wiersz;
     zawsze = 0;
-    k1_menu_podmenu(&pod, glowne.p[wiersz].akcja, typ, k.ustawienia[K1_UST_OTWIERANIE + typ - 1], 0);
+    k1_menu_podmenu(&pod, glowne.p[wiersz].akcja, typ, k.ustawienia[K1_UST_OTWIERANIE + typ - 1], sklep_programy(), 0);
     k1_menu_podmenu_polozenie(&glowne, wiersz, &pod, gx, gy, k.szer_ekranu, k.wys_ekranu, &px, &py);
     hover_pod = -1;
     uloz();
@@ -269,8 +269,12 @@ int kontekst_pokazuje(const struct okienko_wlasne *w)
 void rysuj_kontekst(void)
 {
     const struct k1_motyw *m = motyw();
-    struct k1_obraz *o = k1_pow_rysuj(&kontekst);
-    if (o == NULL)
+    struct k1_obraz *o;
+    if (!kontekst_otwarte) { /* hidden: what its window shows may be gone already (0.28.8); opening draws it anew */
+        kontekst.brudna = 0;
+        return;
+    }
+    if ((o = k1_pow_rysuj(&kontekst)) == NULL)
         return;
     k1_el_od_nowa(&kontekst, cel == K_WLASNE && wlasne->nazwa ? wlasne->nazwa : cel == K_WLASNE || cel == K_OKIENKO ? "Okienko"
                                                                                                       : "Menu");
@@ -346,7 +350,7 @@ static void wykonaj(const struct k1_menu_poz *p)
     }
     if (akcja == K1_MA_ZAWSZE && typ >= 1) { /* ticked or not: the menu stays */
         zawsze = !zawsze;
-        k1_menu_za_pomoca(&pod, typ, k.ustawienia[K1_UST_OTWIERANIE + typ - 1], zawsze);
+        k1_menu_za_pomoca(&pod, typ, k.ustawienia[K1_UST_OTWIERANIE + typ - 1], sklep_programy(), zawsze);
         kontekst.brudna = 1;
         return;
     }
@@ -375,6 +379,8 @@ static void wykonaj(const struct k1_menu_poz *p)
 void wskaznik_kontekst(const struct k1_komunikat *m)
 {
     int32_t x = m->a + ox, y = m->b + oy; /* on the screen */
+    if (!kontekst_otwarte && m->c != K1_WSK_WYJSCIE) /* on its way when the panel closed */
+        return;
     if (cel == K_WLASNE) {
         wlasne->wskaznik(m->c, m->d, x - gx, y - gy);
         return;

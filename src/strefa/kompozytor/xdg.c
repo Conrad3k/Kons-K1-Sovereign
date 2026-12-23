@@ -9,6 +9,8 @@
 #include "kompozytor.h"
 
 #define OKNA_MAKS 16
+#define PRZYPOMNIEN 5 /* a main window too large hears its size again this many times (przypomnij_rozmiar) */
+#define PRZYPOMNIENIE_CO_MS 500u
 
 /* xdg_wm_base.error, xdg_surface.error (xdg-shell.xml) */
 enum { WM_ROLA = 0, WM_NIE_NAJWYZSZE = 2, WM_ZLY_POZYCJONER = 5, XS_NIESKONFIGUROWANA = 3 };
@@ -65,6 +67,32 @@ static void schowaj(struct xdg_pow *x)
     scena_zmiana(0, 0, ekran.szer, ekran.wys);
     wejscie_okno_zmiana();
     pelny_zglos();
+}
+
+/* The main window x belongs to: up through the parents that are shown (a parent not shown may be gone by now). */
+static struct xdg_pow *glowne(struct xdg_pow *x)
+{
+    for (unsigned i = 0; i < OKNA_MAKS && x->rodzic != NULL && x->rodzic->zmapowana; i++)
+        x = x->rodzic;
+    return x;
+}
+
+int xdg_na_wierzch(struct powierzchnia *p)
+{
+    struct xdg_pow *g, *nowe[OKNA_MAKS];
+    unsigned n = 0;
+    if (p->xdg == NULL || !p->xdg->zmapowana)
+        return 0;
+    g = glowne(p->xdg);
+    for (int swoje = 0; swoje < 2; swoje++) /* the others first, then this window and what belongs to it */
+        for (unsigned i = 0; i < n_okien; i++)
+            if ((glowne(okna[i]) == g) == swoje)
+                nowe[n++] = okna[i];
+    memcpy(okna, nowe, n * sizeof okna[0]);
+    scena_zmiana(0, 0, ekran.szer, ekran.wys);
+    wejscie_okno_zmiana();
+    pelny_zglos();
+    return 1;
 }
 
 /* xdg_toplevel.close to every window (gosc asks, when the VMM says "zamknij"): the browser quits as if its window
@@ -141,6 +169,21 @@ static void konfiguruj_glowne(struct xdg_pow *x)
     zdarzenie(x->o, 0, "u", kolejny_serial());
 }
 
+/* 0.28.5: LibreOffice's start window needs more than a low display has, and the same window becomes the document — at
+ * the old size, its status bar below the edge until K1 resizes it. A main window larger than the display hears its size
+ * again when it draws: a few times from its start and from each new app_id (another kind of window), then never. */
+static void przypomnij_rozmiar(struct xdg_pow *x)
+{
+    int32_t gw = x->gw > 0 ? x->gw : x->pow->szer, gh = x->gh > 0 ? x->gh : x->pow->wys;
+    uint32_t t = teraz_ms();
+    if (x->rodzic != NULL || (gw <= ekran.szer && gh <= ekran.wys + ukryj(x)) || x->przypomnienia >= PRZYPOMNIEN ||
+        (x->przypomnienia > 0 && t - x->przypomnienie_ms < PRZYPOMNIENIE_CO_MS))
+        return;
+    x->przypomnienia++;
+    x->przypomnienie_ms = t;
+    konfiguruj_glowne(x);
+}
+
 void xdg_nowy_rozmiar(void)
 {
     unsigned i;
@@ -190,6 +233,7 @@ void xdg_po_zatwierdzeniu(struct powierzchnia *p)
     } else if (x->zmapowana && x->okno == 1) {
         umiesc(x);
         dopasuj(x);
+        przypomnij_rozmiar(x);
     }
     scena_zmiana_powierzchni(p);
 }
@@ -217,14 +261,6 @@ static void nic(struct klient *k, struct obiekt *o, union arg *a)
     (void)k, (void)o, (void)a;
 }
 
-static void wm_pozycjoner(struct klient *k, struct obiekt *o, union arg *a)
-{
-    struct obiekt *n = obiekt_nowy(k, a[0].u, IF_POSITIONER, o->wersja);
-    struct pozycjoner *p = n != NULL ? calloc(1, sizeof *p) : NULL;
-    if (p != NULL)
-        n->dane = p;
-}
-
 static void wm_powierzchnia(struct klient *k, struct obiekt *o, union arg *a)
 {
     struct powierzchnia *p;
@@ -246,88 +282,6 @@ static void wm_powierzchnia(struct klient *k, struct obiekt *o, union arg *a)
     n->dane = x;
     p->rola = ROLA_XDG;
     p->xdg = x;
-}
-
-/* --- xdg_positioner --- */
-static void po_rozmiar(struct klient *k, struct obiekt *o, union arg *a)
-{
-    struct pozycjoner *p = o->dane;
-    if (a[0].i <= 0 || a[1].i <= 0 || a[0].i > POWIERZCHNIA_MAKS || a[1].i > POWIERZCHNIA_MAKS) {
-        blad(k, o, 0, R_POZ_ROZMIAR);
-        return;
-    }
-    p->szer = a[0].i, p->wys = a[1].i;
-}
-
-static void po_kotwica_prost(struct klient *k, struct obiekt *o, union arg *a)
-{
-    struct pozycjoner *p = o->dane;
-    if (a[2].i < 0 || a[3].i < 0 || a[2].i > POWIERZCHNIA_MAKS || a[3].i > POWIERZCHNIA_MAKS ||
-        a[0].i < -POWIERZCHNIA_MAKS || a[0].i > POWIERZCHNIA_MAKS || a[1].i < -POWIERZCHNIA_MAKS ||
-        a[1].i > POWIERZCHNIA_MAKS) {
-        blad(k, o, 0, R_POZ_KOTWICA_PROST);
-        return;
-    }
-    p->ax = a[0].i, p->ay = a[1].i, p->aw = a[2].i, p->ah = a[3].i;
-}
-
-static void po_kotwica(struct klient *k, struct obiekt *o, union arg *a)
-{
-    if (a[0].u > 8)
-        blad(k, o, 1, R_POZ_KOTWICA);
-    else
-        ((struct pozycjoner *)o->dane)->kotwica = a[0].u;
-}
-
-static void po_grawitacja(struct klient *k, struct obiekt *o, union arg *a)
-{
-    if (a[0].u > 8)
-        blad(k, o, 1, R_POZ_GRAWITACJA);
-    else
-        ((struct pozycjoner *)o->dane)->grawitacja = a[0].u;
-}
-
-static void po_dopasowanie(struct klient *k, struct obiekt *o, union arg *a)
-{
-    (void)k;
-    ((struct pozycjoner *)o->dane)->dopasowanie = a[0].u;
-}
-
-static void po_przesun(struct klient *k, struct obiekt *o, union arg *a)
-{
-    struct pozycjoner *p = o->dane;
-    (void)k;
-    if (a[0].i >= -POWIERZCHNIA_MAKS && a[0].i <= POWIERZCHNIA_MAKS && a[1].i >= -POWIERZCHNIA_MAKS &&
-        a[1].i <= POWIERZCHNIA_MAKS)
-        p->dx = a[0].i, p->dy = a[1].i;
-}
-
-/* x along one axis: the anchor point on the rectangle, then the gravity (1 towards the start, 2 the end, 0 centred). */
-static int32_t os(int32_t a0, int32_t aw, int kotw, int graw, int32_t rozmiar)
-{
-    int32_t p = kotw == 1 ? a0 : kotw == 2 ? a0 + aw : a0 + aw / 2;
-    return graw == 1 ? p - rozmiar : graw == 2 ? p : p - rozmiar / 2;
-}
-
-/* The anchor/gravity value (none, top, bottom, left, right, corners) on the x axis (1 left, 2 right) and on y. */
-static int na_x(uint32_t v) { return v == 3 || v == 5 || v == 6 ? 1 : v == 4 || v == 7 || v == 8 ? 2 : 0; }
-static int na_y(uint32_t v) { return v == 1 || v == 5 || v == 7 ? 1 : v == 2 || v == 6 || v == 8 ? 2 : 0; }
-
-static void wyskakujace_umiesc(struct xdg_pow *x, const struct pozycjoner *p)
-{
-    int32_t bx = x->rodzic->x, by = x->rodzic->y, px, py;
-    px = bx + os(p->ax, p->aw, na_x(p->kotwica), na_x(p->grawitacja), p->szer) + p->dx;
-    py = by + os(p->ay, p->ah, na_y(p->kotwica), na_y(p->grawitacja), p->wys) + p->dy;
-    if ((p->dopasowanie & 8) && py + p->wys > ekran.wys && na_y(p->grawitacja) == 2) /* flip_y */
-        py = by + os(p->ay, p->ah, na_y(p->kotwica) == 2 ? 1 : na_y(p->kotwica), 1, p->wys) - p->dy;
-    if (px + p->szer > ekran.szer) /* slide: always keep it on the display */
-        px = ekran.szer - p->szer;
-    if (py + p->wys > ekran.wys)
-        py = ekran.wys - p->wys;
-    x->x = px < 0 ? 0 : px;
-    x->y = py < 0 ? 0 : py;
-    x->gw = p->szer;
-    x->gh = p->wys;
 }
 
 /* --- xdg_surface --- */
@@ -419,12 +373,6 @@ static void xs_zwolnij(struct obiekt *o)
     o->dane = NULL;
 }
 
-static void po_zwolnij(struct obiekt *o)
-{
-    free(o->dane);
-    o->dane = NULL;
-}
-
 /* --- xdg_toplevel, xdg_popup --- */
 static void rola_zwolnij(struct obiekt *o)
 {
@@ -450,6 +398,14 @@ static void t_rodzic(struct klient *k, struct obiekt *o, union arg *a)
 static void t_napis(struct klient *k, struct obiekt *o, union arg *a)
 {
     (void)k, (void)o, (void)a; /* the title is K1's: the frame shows the zone's own */
+}
+
+static void t_program(struct klient *k, struct obiekt *o, union arg *a) /* set_app_id: another kind of window */
+{
+    struct xdg_pow *x = o->dane;
+    (void)k, (void)a;
+    if (x != NULL)
+        x->przypomnienia = 0;
 }
 
 static void t_seat(struct klient *k, struct obiekt *o, union arg *a)
@@ -513,27 +469,27 @@ static void w_chwyt(struct klient *k, struct obiekt *o, union arg *a)
     x->chwyt = 1;
 }
 
+static void wm_zywy(struct klient *k, struct obiekt *o, union arg *a) /* 0.28.5 */
+{
+    (void)k, (void)o;
+    zywy_odpowiedz(a[0].u);
+}
+
 static const struct zadanie z_wm[] = { { "destroy", "", nic, 1 }, { "create_positioner", "n", wm_pozycjoner, 0 },
-                                       { "get_xdg_surface", "no", wm_powierzchnia, 0 }, { "pong", "u", nic, 0 } };
-static const struct zadanie z_po[] = { { "destroy", "", nic, 1 },        { "set_size", "ii", po_rozmiar, 0 },
-                                       { "set_anchor_rect", "iiii", po_kotwica_prost, 0 },
-                                       { "set_anchor", "u", po_kotwica, 0 }, { "set_gravity", "u", po_grawitacja, 0 },
-                                       { "set_constraint_adjustment", "u", po_dopasowanie, 0 },
-                                       { "set_offset", "ii", po_przesun, 0 } };
+                                       { "get_xdg_surface", "no", wm_powierzchnia, 0 }, { "pong", "u", wm_zywy, 0 } };
 static const struct zadanie z_xs[] = { { "destroy", "", nic, 1 }, { "get_toplevel", "n", xs_okno, 0 },
                                        { "get_popup", "n?oo", xs_wyskakujace, 0 },
                                        { "set_window_geometry", "iiii", xs_geometria, 0 },
                                        { "ack_configure", "u", xs_potwierdz, 0 } };
 static const struct zadanie z_t[] = {
     { "destroy", "", nic, 1 },          { "set_parent", "?o", t_rodzic, 0 },   { "set_title", "s", t_napis, 0 },
-    { "set_app_id", "s", t_napis, 0 },  { "show_window_menu", "ouii", t_seat, 0 }, { "move", "ou", t_seat, 0 },
+    { "set_app_id", "s", t_program, 0 }, { "show_window_menu", "ouii", t_seat, 0 }, { "move", "ou", t_seat, 0 },
     { "resize", "ouu", t_seat, 0 },     { "set_max_size", "ii", nic, 0 },     { "set_min_size", "ii", nic, 0 },
     { "set_maximized", "", nic, 0 },    { "unset_maximized", "", nic, 0 },    { "set_fullscreen", "?o", t_pelny, 0 },
     { "unset_fullscreen", "", t_bez_pelnego, 0 }, { "set_minimized", "", nic, 0 },
 };
 static const struct zadanie z_w[] = { { "destroy", "", nic, 1 }, { "grab", "ou", w_chwyt, 0 } };
 const struct obsluga ob_wm_base = OBSLUGA(z_wm, NULL, NULL);
-const struct obsluga ob_positioner = OBSLUGA(z_po, po_zwolnij, NULL);
 const struct obsluga ob_xdg_surface = OBSLUGA(z_xs, xs_zwolnij, NULL);
 const struct obsluga ob_toplevel = OBSLUGA(z_t, rola_zwolnij, NULL);
 const struct obsluga ob_popup = OBSLUGA(z_w, rola_zwolnij, NULL);

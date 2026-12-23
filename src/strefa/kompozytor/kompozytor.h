@@ -119,7 +119,9 @@ enum { R_BRAK = 0, K1_REGULY(X_R) R_LICZBA };
     X(DMABUF_FEEDBACK, dmabuf_feedback, "zwp_linux_dmabuf_feedback_v1", 4, 0) \
     X(DATA_OFFER, data_offer, "wl_data_offer", 3, 0)                      \
     X(DEKORACJE, dekoracje, "zxdg_decoration_manager_v1", 1, 1)           \
-    X(DEKORACJA, dekoracja, "zxdg_toplevel_decoration_v1", 1, 0)
+    X(DEKORACJA, dekoracja, "zxdg_toplevel_decoration_v1", 1, 0)          \
+    X(AKTYWACJA, aktywacja, "xdg_activation_v1", 1, 1)                    \
+    X(ZETON, zeton, "xdg_activation_token_v1", 1, 0)
 #define X_IF(n, ...) IF_##n,
 enum { IF_BRAK = 0, K1_INTERFEJSY(X_IF) IF_LICZBA };
 #undef X_IF
@@ -324,7 +326,12 @@ struct xdg_pow {
     int zmapowana;
     int pelny;               /* 0.10.5 step 4 (T14): it asked for full screen — the zone's display, never more */
     int32_t prosba_w, prosba_h; /* 0.11.4: the size a dialog larger than the display was asked to take (xdg.c) */
+    int przypomnienia;          /* 0.28.5: times a main window larger than the display heard its size again (xdg.c) */
+    uint32_t przypomnienie_ms;
 };
+void wm_pozycjoner(struct klient *k, struct obiekt *o, union arg *a);     /* pozycjoner.c: create_positioner */
+void wyskakujace_umiesc(struct xdg_pow *x, const struct pozycjoner *p); /* …and the place of a popup */
+int xdg_na_wierzch(struct powierzchnia *p);   /* 0.28.5: its window (with its dialogs) above the others; 0: no such window */
 void xdg_wyskakujace_zamknij(void);           /* popup_done to every popup (a click outside them) */
 unsigned xdg_zamknij_okna(void);              /* xdg_toplevel.close to every window; how many */
 unsigned xdg_bez_pelnego(void);               /* K1 ended the full screen: every window leaves it; how many */
@@ -348,7 +355,8 @@ void wejscie_czas(void);                      /* the fingers stopped a while ago
 void wejscie_klawisz(int kod, int wartosc);   /* a key to the window with the keyboard */
 int wejscie_wcisniety(int kod);               /* the key is held now */
 /* wpis.c (0.11.0 step 3): Ctrl+L, the address, Alt+Enter — to the focused window, key by key in time */
-void wpis_adres(const char *adres);
+#define WPIS_ADRES_MAKS 900
+int wpis_adres(const char *adres);            /* 0, or -1: too many wait */
 int wpis_czekaj(void);                        /* ms until wpis_krok has a key to give; -1: none */
 void wpis_krok(void);
 struct klient *wejscie_klient_klawiatury(void); /* 0.11.0 step 5: whose window has the keys (NULL: nobody's) */
@@ -447,6 +455,12 @@ extern unsigned long pomiar_klatki, pomiar_bufory_karty, pomiar_bufory_pamieci, 
 void pomiar_zglos(void); /* the loop: the line "pomiar …" to gosc when POMIAR_MS passed and something was drawn */
 
 void kloguj(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+/* zywy.c (0.28.5): does the program answer when its windows are asked to close */
+void zywy_zapytaj(void);             /* xdg_wm_base.ping to every program */
+void zywy_odpowiedz(uint32_t s);     /* a pong with serial s */
+int zywy_czekaj(void);               /* ms until zywy_czas has something to do; -1: nothing asked */
+void zywy_czas(void);                /* no answer in time: "wisi" to gosc */
+
 /* To gosc on fd 3 (a pipe, when gosc gave one): "okno" once — the browser's first window is on the display, the VMM
  * logs how long it took to start (0.10.0 step 3, S30); "regula N" — a client broke rule N and was disconnected
  * (0.10.1 step 1, S15). */

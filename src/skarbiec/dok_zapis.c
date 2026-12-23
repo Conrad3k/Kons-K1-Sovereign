@@ -3,7 +3,8 @@
  * gets the next generation. Each piece is an object of its own at once (t<number>g<generation>k<piece>) — nothing of
  * the file is kept in memory; a power cut leaves pieces without an entry or of a newer generation, which dok_wczytaj
  * deletes at start; an abandoned write deletes them right away. Every write of content goes through here (also a whole
- * file in one message: dok_nowy, dok_zapisz_tresc). Part of skarbiec (skarbiec.h). */
+ * file in one message: dok_nowy, dok_zapisz_tresc). A write can keep the content as it was in Kosz (0.28.5, ADR 0104:
+ * the first Ctrl+S of a program in a zone): a second file, copied beside the new content. Part of skarbiec (skarbiec.h). */
 #include <string.h>
 
 #include "dok_wew.h"
@@ -25,7 +26,7 @@ static int nowych_w_toku(void)
 {
     int n = 0;
     for (int i = 0; i < W_TOKU; i++)
-        n += w_toku[i] != NULL && w_toku[i]->nowy;
+        n += w_toku[i] != NULL ? w_toku[i]->nowy + (w_toku[i]->kopia != 0) : 0;
     return n;
 }
 
@@ -94,6 +95,62 @@ int dok_zapis_tresci(struct dok_zapis *z, uint32_t id)
     return zarejestruj(z);
 }
 
+int dok_zapis_z_kopia(struct dok_zapis *z)
+{
+    if (!z->jest || z->nowy || z->kawalkow != 0)
+        return K1_DOK_BLAD_ZAPIS;
+    if (n_wpisow + nowych_w_toku() >= K1_DOK_MAKS || nastepny > K1_DOK_ID_MAKS)
+        return K1_DOK_BLAD_PELNO;
+    z->kopia = nastepny++;
+    return 0;
+}
+
+/* The next piece of the old content into the copy (all of them: `wszystkie`). */
+static int kopiuj(struct dok_zapis *z, int wszystkie)
+{
+    static uint8_t b[K1_DOK_KAWALEK];
+    int i = indeks(z->id), r;
+    char n[K1_MAG_NAZWA];
+    uint32_t dl;
+    if (z->kopia == 0)
+        return 0;
+    if (i < 0)
+        return K1_DOK_BLAD_BRAK;
+    while (z->skopiowane < kawalkow(wpisy[i].rozmiar)) {
+        nazwa_kawalka(z->id, wpisy[i].generacja, z->skopiowane, n);
+        if ((r = ob_czytaj(WL, n, b, sizeof b, &dl)) != K1_MAG_OK)
+            return r;
+        if (!dok_miejsce_na(dl))
+            return K1_DOK_BLAD_BRAK_MIEJSCA;
+        nazwa_kawalka(z->kopia, 1, z->skopiowane, n);
+        if ((r = ob_zapisz(WL, n, b, dl)) != K1_MAG_OK)
+            return r;
+        z->skopiowane++;
+        if (!wszystkie)
+            break;
+    }
+    return 0;
+}
+
+/* The copy's entry, in Kosz, before the file gets its new content: a power cut in between leaves one copy too many. */
+static int wpis_kopii(struct dok_zapis *z, const struct k1_dok_wpis *stary, int64_t teraz)
+{
+    struct k1_dok_wpis w = *stary;
+    int r;
+    if (z->kopia == 0)
+        return 0;
+    if (n_wpisow >= K1_DOK_MAKS)
+        return K1_DOK_BLAD_PELNO;
+    w.id = z->kopia;
+    w.generacja = 1;
+    w.kosz = teraz > 0 ? teraz : 1;
+    if ((r = zapisz_wpis(&w)) != 0)
+        return r;
+    dok_dodaj(&w);
+    z->kopia = 0; /* a file of its own from now on: an abandoned write leaves it */
+    return 0;
+}
+
 int dok_zapis_kawalek(struct dok_zapis *z, const void *buf, uint32_t n)
 {
     char nazwa[K1_MAG_NAZWA];
@@ -107,7 +164,7 @@ int dok_zapis_kawalek(struct dok_zapis *z, const void *buf, uint32_t n)
         z->typ_dalej = (uint8_t)k1_dok_typ(buf, n, (uint64_t)n + 1);
     }
     nazwa_kawalka(z->id, z->gen, z->kawalkow, nazwa);
-    if ((r = ob_zapisz(WL, nazwa, buf, n)) != K1_MAG_OK)
+    if ((r = ob_zapisz(WL, nazwa, buf, n)) != K1_MAG_OK || (r = kopiuj(z, 0)) != 0)
         return r;
     z->kawalkow++;
     z->rozmiar += n;
@@ -119,7 +176,9 @@ void dok_zapis_porzuc(struct dok_zapis *z)
 {
     if (!z->jest)
         return;
-    usun_kawalki(z->id, z->gen, z->kawalkow);
+    usun_kawalki(z->id, z->gen, z->kawalkow + 1); /* + 1: a piece written, its copy not */
+    if (z->kopia != 0)
+        usun_kawalki(z->kopia, 1, z->skopiowane);
     wyrejestruj(z);
 }
 
@@ -154,8 +213,10 @@ int dok_zapis_koniec(struct dok_zapis *z, int64_t teraz, uint32_t *id)
     r = K1_DOK_BLAD_MIEJSCE; /* new content of a file that went to Kosz or for good meanwhile is not kept */
     if (z->nowy)
         r = wpis_nowego(z, teraz, &w);
-    else if (i >= 0 && wpisy[i].rodzaj == K1_DOK_PLIK)
-        w = wpisy[i], r = 0;
+    else if (i >= 0 && wpisy[i].rodzaj == K1_DOK_PLIK && (r = kopiuj(z, 1)) == 0) {
+        w = wpisy[i];
+        r = wpis_kopii(z, &w, teraz); /* wpisy[] grows at its end: i stays */
+    }
     if (r == 0) {
         w.generacja = z->gen;
         w.rozmiar = z->rozmiar;

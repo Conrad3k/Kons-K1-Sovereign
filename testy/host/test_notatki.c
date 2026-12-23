@@ -58,7 +58,7 @@ enum k1_odbior_wynik k1_odbierz_komunikat(int gniazdo, uid_t uid, enum k1_kanal_
     if (w != K1_KANAL_KOMUNIKAT)
         return K1_ODB_KONIEC;
     if (o.obciete || k1_komunikat_sprawdz(o.dane, o.dlugosc, kier, k) != 0 ||
-        (o.fd >= 0) != k1_komunikat_z_deskryptorem(k->typ, kier) || (o.fd >= 0 && fd == NULL)) {
+        (o.fd >= 0) != k1_komunikat_ma_deskryptor(k, kier) || (o.fd >= 0 && fd == NULL)) {
         if (o.fd >= 0)
             close(o.fd);
         return K1_ODB_ODRZUCONY;

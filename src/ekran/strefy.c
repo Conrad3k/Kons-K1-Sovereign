@@ -211,8 +211,9 @@ static void rysuj_ramke(struct k1_obraz *o, int32_t x, int32_t y, const void *d)
     const struct rysunek *r = d;
     const struct pow *p = r->p;
     int32_t ob = p->maks ? 0 : OBWODKA, tx = x + ob + 36,
-            szer = na_interfejs(p->w) - 36 - 3 * ODSTEP - MARGINES - 8;
+            szer = na_interfejs(p->w) - 36 - 3 * ODSTEP - MARGINES - 8, lewa = strefa_pliki_lewa(p) - ob - 36;
     float promien = p->maks ? 0 : PROMIEN;
+    szer = szer > lewa ? lewa : szer; /* 0.28.5: the title ends before the button "Pliki" */
     k1_zaokraglony(o, (float)x, (float)y, r->w, r->h, promien, k1_kolor(r->m.tlo, 255));
     if (!p->maks)
         k1_obrys(o, (float)x, (float)y, r->w, r->h, promien, 1.0f, k1_kolor(r->m.tekst, 26));
@@ -245,6 +246,7 @@ void strefa_ramka(const struct pow *p, const struct prost *r)
         b = przycisk(p, d.co);
         element_rysuj(r, b, b.x, b.y, rysuj_przycisk, &d);
     }
+    strefa_pliki_rysuj(p, r, &d.m); /* 0.28.5 (ADR 0104): "Pliki" in the middle */
 }
 
 int strefa_trafienie(const struct pow *p, int32_t x, int32_t y)
@@ -265,6 +267,8 @@ int strefa_trafienie(const struct pow *p, int32_t x, int32_t y)
         if (w(&b, x, y))
             return przyciski[i];
     }
+    if (strefa_pliki_pod(p, x, y))
+        return STREFA_PLIKI;
     return y < p->y ? STREFA_TYTUL : STREFA_RAMKA;
 }
 
@@ -282,7 +286,7 @@ static void uszkodz_pasek(int i)
 void strefa_najechanie(int i, int co)
 {
     int przyc = co == STREFA_MINIMALIZUJ || co == STREFA_ZAMKNIJ || co == STREFA_MAKSYMALIZUJ || co == STREFA_GLOSNIK ||
-                        co == STREFA_MIKROFON
+                        co == STREFA_MIKROFON || co == STREFA_PLIKI
                     ? co : 0,
         stary = s.strefa_okno;
     s.ksztalt = (co & STREFA_BRZEG) ? rozmiar_ksztalt(co & ~STREFA_BRZEG) : K1_KURSOR_STRZALKA;
@@ -315,6 +319,8 @@ void strefa_wcisniecie(int i, int co)
         rozmiar_przelacz(i);
     } else if (co == STREFA_GLOSNIK || co == STREFA_MIKROFON) {
         strefa_glosnik_klik(i, co); /* 0.12.0 step 3; 0.13.5 step 2: the microphone */
+    } else if (co == STREFA_PLIKI) {
+        strefa_pliki_klik(i); /* 0.28.5 */
     } else if (co == STREFA_TYTUL && !rozmiar_tytul(i) && !p->maks) { /* a maximized window does not move */
         s.ciagniete = i;
         s.ciag_dx = s.x - p->x;

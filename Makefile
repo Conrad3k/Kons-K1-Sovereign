@@ -45,10 +45,10 @@ CFLAGS_HOST := -std=c11 -O1 -g -D_GNU_SOURCE $(OSTRZEZENIA) -fsanitize=address,u
                -Isrc/przybornik '-DK1_WERSJA="$(WERSJA)"' -DK1_GALAZ_BUDOWY=$(GALAZ_NR)
 
 # The user's files: entries, types, names (k1_dokument.h) — linked by services, Pliki and host tests.
-DOK_C   := src/wspolne/k1_dokument.c src/wspolne/k1_nazwy.c
+DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
 WSPOLNE := src/wspolne/k1_log.c src/wspolne/k1_cmdline.c src/wspolne/k1_zdarzenie.c
 # Every program depends on all shared headers: one list to keep, a header change rebuilds a little more.
-NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz
+NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz VERSION
 # The message of the services and its checks, one file per group of channels (0.9.0 step 2).
 KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k1_kom_skarb.c \
              src/wspolne/k1_kom_nadzorca.c src/wspolne/k1_kom_pliki.c src/wspolne/k1_kom_siec.c src/wspolne/k1_siec.c \
@@ -94,13 +94,22 @@ PROGRAMY := $(BIN)/k1-initramfs $(BIN)/init $(BIN)/nadzorca $(addprefix $(BIN)/,
 # 0.13.2 step 4: the zone's VA driver (its rule below, with the zone's programs)
 VA_STREFY := $(sort $(wildcard src/strefa/gosc/va/*.c))
 VA_STREFY_SO := $(BUDOWA)/strefa-va/virtio_gpu_drv_video.so
+# 0.28.5 (ADR 0105): the module of GTK that shows K1's window of files (its rule below)
+MODUL_PLIKOW := $(sort $(wildcard src/strefa/modul/*.c))
+MODUL_PLIKOW_SO := $(BUDOWA)/strefa-modul/libk1-pliki.so
+# What scripts/zbuduj-strefe.sh puts into the zones' images — the only list: `all` and scripts/zbuduj-aplikacje.sh (the
+# Sklep's workflow builds nothing else) take it; testy/host/test_aplikacje_sklepu.sh checks that nothing is missing.
+PROGRAMY_STREFY := $(BIN)/gosc $(BIN)/kompozytor $(BIN)/przekaznik $(BIN)/agent $(VA_STREFY_SO) $(MODUL_PLIKOW_SO)
 
 # 0.14.0 step 3: the program that plays Discord in scripts/test-discord.sh (versions 1 and 2; never in an image of K1)
 DISCORD_PROBNY := $(OBJ)/discord-probny-1 $(OBJ)/discord-probny-2
 # 0.26.0 (ADR 0097): the program in the layer of the test application (scripts/test-sklep.sh; never in an image of K1)
 OKNO_PROBNE := $(OBJ)/okno-probne
-all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(VA_STREFY_SO) \
+all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(PROGRAMY_STREFY) \
      $(DISCORD_PROBNY) $(OKNO_PROBNE)
+programy-strefy: $(PROGRAMY_STREFY)
+spis-programow-strefy:
+	@echo $(PROGRAMY_STREFY:$(BUDOWA)/%=%)
 $(OBJ)/discord-probny-%: testy/strefa/discord_probny.c | $(OBJ) $(MUSL)
 	$(CC_K1) $(CFLAGS_K1) -DWERSJA=$* -o $@ $< $(LDFLAGS_K1)
 $(OKNO_PROBNE): testy/strefa/okno_probne.c | $(OBJ) $(MUSL)
@@ -260,8 +269,8 @@ $(BIN)/strefa: $(STREFA) $(wildcard src/strefa/*.h) $(STREFA_PRZYB) $(WSPOLNE) $
 GOSC := $(sort $(wildcard src/strefa/gosc/*.c)) src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c src/wspolne/k1_stopka.c \
         src/wspolne/k1_udp_strefy.c src/wspolne/k1_siec.c # 0.14.0 step 4: the UDP port in the test of the bridge
 # 0.14.0 step 3 (ADR 0070): gosc reads an application's package (gosc/rozpakuj.c) — gzip with Wuffs (gosc/gzip.c)
-$(BIN)/gosc: $(GOSC) $(wildcard src/strefa/gosc/*.h) src/grafika/k1_skala.h src/wspolne/k1_pliki_strefy.h src/wspolne/k1_stopka.h src/wspolne/k1_udp_strefy.h src/wspolne/k1_wydania.h $(WUFFS) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -o $@ $(GOSC) $(LDFLAGS_K1)
+$(BIN)/gosc: $(GOSC) $(wildcard src/strefa/gosc/*.h) src/strefa/okno_gniazdo.h src/grafika/k1_skala.h src/wspolne/k1_pliki_strefy.h src/wspolne/k1_stopka.h src/wspolne/k1_udp_strefy.h src/wspolne/k1_wydania.h $(WUFFS) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -Isrc/strefa -o $@ $(GOSC) $(LDFLAGS_K1)
 # 0.10.0 step 2 (ADR 0043): the browser zone's own programs — the Wayland compositor (with gosc's display, kms.c) and
 # the relay of the browser's connections; they run inside the machine, built like gosc
 KOMPOZYTOR := $(sort $(wildcard src/strefa/kompozytor/*.c)) src/strefa/gosc/kms.c src/ekran/odczyt.c src/wspolne/k1_pomiar.c src/wspolne/k1_schowek.c
@@ -272,8 +281,8 @@ $(BIN)/przekaznik: $(PRZEKAZNIK) $(wildcard src/strefa/przekaznik/*.h) src/wspol
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(PRZEKAZNIK) $(LDFLAGS_K1)
 # 0.11.0 step 2 (ADR 0052): the agent of the zone's files (in the browser zone, like the relay)
 AGENT := $(sort $(wildcard src/strefa/agent/*.c)) src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c
-$(BIN)/agent: $(AGENT) $(wildcard src/strefa/agent/*.h) src/wspolne/k1_pliki_strefy.h | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -Isrc/strefa/agent -o $@ $(AGENT) $(LDFLAGS_K1)
+$(BIN)/agent: $(AGENT) $(wildcard src/strefa/agent/*.h) src/wspolne/k1_pliki_strefy.h src/strefa/okno_gniazdo.h | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/strefa/agent -Isrc/strefa -o $@ $(AGENT) $(LDFLAGS_K1)
 
 # 0.13.2 step 4 (ADR 0063 pkt 2): the VA driver of the browser zone — a library for the zone's glibc (Firefox's RDD
 # process loads it through libva: virtio_gpu_drv_video.so), built with the build computer's compiler and libva's headers
@@ -285,12 +294,21 @@ $(VA_STREFY_SO): $(VA_STREFY) src/strefa/gosc/va/sterownik.h src/wspolne/k1_film
 	    -fstack-protector-strong -fstack-clash-protection -ffile-prefix-map=$(CURDIR)=. -Isrc/wspolne -shared -o $@ \
 	    $(VA_STREFY) -Wl,-z,relro,-z,now,-z,noexecstack,-z,defs -Wl,--build-id=sha1 -s
 
+# 0.28.5 (ADR 0105): K1's module of GTK in the zone's programs — like the driver above for the zone's glibc, and it needs
+# only libc: GTK's functions are looked up in the GTK the program has loaded (src/strefa/modul/gtk.c), so no headers of
+# GTK are needed here either.
+$(MODUL_PLIKOW_SO): $(MODUL_PLIKOW) src/strefa/modul/gtk.h src/strefa/modul/modul.h src/strefa/okno_gniazdo.h
+	mkdir -p $(dir $@)
+	$(CC_HOST) -std=c11 -O2 -D_GNU_SOURCE -D_FORTIFY_SOURCE=3 $(OSTRZEZENIA) -fPIC -fvisibility=hidden \
+	    -fstack-protector-strong -fstack-clash-protection -ffile-prefix-map=$(CURDIR)=. -Isrc/strefa -shared -o $@ \
+	    $(MODUL_PLIKOW) -Wl,-z,relro,-z,now,-z,noexecstack,-z,defs -Wl,--build-id=sha1 -s
+
 $(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/touchpad.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ src/wejscie/main.c src/wejscie/touchpad.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # 0.10.0 (ADR 0042): the frame of the zones' windows (strefy.c) is drawn with przybornik's shapes, icons and text
 EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/drm.c src/ekran/tryby.c src/ekran/zapis.c \
-         src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/opis.c src/ekran/rozmiar.c \
+         src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/strefy_pliki.c src/ekran/opis.c src/ekran/rozmiar.c \
          src/ekran/wylaczanie.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c
 EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
@@ -434,14 +452,20 @@ $(OBJ)/test_touchpad: testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejs
 	src/wspolne/k1_zdarzenie.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wejscie -o $@ testy/host/test_touchpad.c src/wejscie/touchpad.c src/wspolne/k1_zdarzenie.c
 
-$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
+$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
 
 $(OBJ)/test_pomiar: testy/host/test_pomiar.c src/wspolne/k1_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_pomiar.c src/wspolne/k1_pomiar.c
 # 0.20.0 (ADR 0086): the colour of a zone window's title bar
 $(OBJ)/test_ramka: testy/host/test_ramka.c src/wspolne/k1_ramka.c src/wspolne/k1_ramka.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_ramka.c src/wspolne/k1_ramka.c -lm
+# 0.28.6: the bar of a zone's window as ekran draws it, at every scale, with the button "Pliki" — the parts of ekran it takes
+PASEK_STREFY := src/ekran/strefy.c src/ekran/strefy_pliki.c src/ekran/strefy_dzwiek.c src/ekran/skala.c src/wspolne/k1_ramka.c
+$(OBJ)/test_pasek_strefy: testy/host/test_pasek_strefy.c $(PASEK_STREFY) src/ekran/ekran.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) \
+		$(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/ekran -o $@ testy/host/test_pasek_strefy.c $(PASEK_STREFY) $(EKRAN_PRZYB) \
+		src/grafika/k1_grafika.c src/grafika/k1_skala.c $(WSPOLNE) $(USLUGI) -lm
 $(OBJ)/test_modele: testy/host/test_modele.c src/aplikacje/zasoby/modele.c src/aplikacje/zasoby/modele.h $(JEZYK) testy/host/k1_test_host.h \
                     $(wildcard src/zewnetrzne/karty/*) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/zasoby -o $@ testy/host/test_modele.c src/aplikacje/zasoby/modele.c $(JEZYK)
@@ -486,6 +510,10 @@ $(OBJ)/podglad_grafiki: testy/host/podglad_grafiki.c $(GRAFIKA) | $(OBJ)
 
 $(OBJ)/test_przybornik: testy/host/test_przybornik.c $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_przybornik.c $(HOST_PRZYB) -lm
+
+# 0.28.5: a program with a window starts with all the settings ekran sends, however slowly they come
+$(OBJ)/test_klient_start: testy/host/test_klient_start.c $(HOST_PRZYB) $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_klient_start.c $(HOST_PRZYB) -lm
 
 # 0.8.2 step 5: the menu under the right mouse button — its rows for every type and place, layout, drawing
 $(OBJ)/test_menu: testy/host/test_menu.c $(HOST_PRZYB) $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
@@ -606,11 +634,20 @@ $(OBJ)/test_tlo: testy/host/test_tlo.c src/strefa/tlo.c src/strefa/tlo.h src/str
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/test_tlo.c src/strefa/tlo.c
 $(OBJ)/test_pliki_strefy: testy/host/test_pliki_strefy.c src/wspolne/k1_pliki_strefy.c src/wspolne/k1_pliki_strefy.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_pliki_strefy.c src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c
+$(OBJ)/test_strefy_do: testy/host/test_strefy_do.c src/nadzorca/strefy_do.c src/nadzorca/nadzorca.h src/wspolne/k1_kanal.c src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -Wl,--wrap=clock_gettime -o $@ testy/host/test_strefy_do.c src/nadzorca/strefy_do.c src/wspolne/k1_kanal.c src/wspolne/k1_memfd.c src/wspolne/k1_log.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_uslugi.c
 $(OBJ)/test_pliki_do: testy/host/test_pliki_do.c src/strefa/pliki_do.c src/strefa/pliki.h src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/test_pliki_do.c src/strefa/pliki_do.c src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C)
 # 0.11.4: the folders the zone's agent watches (inotify on a real folder tree)
 $(OBJ)/test_agent_foldery: testy/host/test_agent_foldery.c src/strefa/agent/foldery.c src/strefa/agent/agent.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/agent -o $@ testy/host/test_agent_foldery.c src/strefa/agent/foldery.c
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/agent -Isrc/strefa -o $@ testy/host/test_agent_foldery.c src/strefa/agent/foldery.c
+# 0.28.5 (ADR 0105): the agent's part of K1's window of files, with its real folders and files from K1
+AGENT_OKNO := src/strefa/agent/okno.c src/strefa/agent/foldery.c src/strefa/agent/odbior.c
+$(OBJ)/test_agent_okno: testy/host/test_agent_okno.c $(AGENT_OKNO) src/strefa/agent/agent.h src/strefa/okno_gniazdo.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/agent -Isrc/strefa -o $@ testy/host/test_agent_okno.c $(AGENT_OKNO)
+# 0.28.5 (ADR 0105): the module of GTK with a GTK the test plays
+$(OBJ)/test_modul_gtk: testy/host/test_modul_gtk.c src/strefa/modul/main.c src/strefa/modul/fokus.c src/strefa/modul/gtk.h src/strefa/modul/modul.h src/strefa/okno_gniazdo.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -Isrc/strefa/modul -D'OKNO_GNIAZDO="$(OBJ)/test-okno.sock"' -o $@ testy/host/test_modul_gtk.c src/strefa/modul/main.c src/strefa/modul/fokus.c
 $(OBJ)/test_schowek: testy/host/test_schowek.c src/wspolne/k1_schowek.c src/wspolne/k1_schowek.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_schowek.c src/wspolne/k1_schowek.c
 $(OBJ)/test_sygnal: testy/host/test_sygnal.c src/strefa/sygnal.c src/strefa/sygnal.h testy/host/k1_test_host.h | $(OBJ)
@@ -749,8 +786,12 @@ $(OBJ)/test_notatki: testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK) $(wildca
 		-Isrc/zewnetrzne/monocypher -o $@ testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK)
 
 # 0.28.0 (ADR 0100): the two languages, over the table of this build
-$(OBJ)/test_jezyk_strefy: testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c src/strefa/gosc/gosc.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c
+$(OBJ)/test_jezyk_strefy: testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c src/strefa/gosc/przegladarka_env.c src/strefa/gosc/gosc.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c src/strefa/gosc/przegladarka_env.c
+
+# 0.28.5 (ADR 0104): the files from Pliki for a program of documents in a zone
+$(OBJ)/test_aplikacja_pliki: testy/host/test_aplikacja_pliki.c src/strefa/gosc/aplikacja_pliki.c $(wildcard src/strefa/gosc/*.h) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -D'SESJA_OTWORZ="$(OBJ)/test-otworz.fifo"' -o $@ testy/host/test_aplikacja_pliki.c src/strefa/gosc/aplikacja_pliki.c
 
 $(OBJ)/test_jezyk: testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c
@@ -785,17 +826,21 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 TESTY_HOST := test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
 	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
-	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_menu test_lista \
-	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_palce test_zawartosc \
-	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
+	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_pasek_strefy test_klient_start test_menu test_lista \
+	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
+	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
-	podglad_wylaczania podglad_powitania test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
+	podglad_wylaczania podglad_powitania test_harness test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
 
 # notatki_w_plikach and magazyn_testowy are not run here: scripts/test-*.sh use them
 testy-host: $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) $(OBJ)/notatki_w_plikach $(OBJ)/magazyn_testowy
 
 $(TESTY_HOST:%=host-%): host-%: $(OBJ)/%
 	$(OBJ)/$*
+
+# The harness of the QEMU tests itself (testy/qemu/*.py) on a machine that is only a script, no QEMU
+host-test_harness:
+	python3 -I testy/host/test_harness.py
 
 # 0.22.0 step 6 (ADR 0090): the release scripts of both branches (next version, release notes and files, k1.yml's guards)
 host-test_wydania: | $(OBJ)
@@ -971,7 +1016,7 @@ FUZZ_ZR_lacznik   := src/strefa/lacznik.c src/wspolne/k1_siec.c
 FUZZ_DL_lacznik   := 700
 FUZZ_ZR_balon     := src/strefa/strony.c
 # 0.10.5 step 5 (Raptor Bridge, S35): a packet's whole path with the connections' state
-FUZZ_ZR_vsock     := src/strefa/vsock.c src/strefa/sterowanie.c src/strefa/rysowanie.c src/strefa/pliki.c src/strefa/pliki_do.c src/strefa/schowek.c src/strefa/polaczenia.c src/strefa/lacznik.c src/strefa/linia.c src/strefa/virtq.c \
+FUZZ_ZR_vsock     := src/strefa/vsock.c src/strefa/sterowanie.c src/strefa/rysowanie.c src/strefa/pliki.c src/strefa/pliki_do.c src/strefa/pliki_okno.c src/strefa/schowek.c src/strefa/polaczenia.c src/strefa/lacznik.c src/strefa/linia.c src/strefa/virtq.c \
                      src/strefa/udp.c src/wspolne/k1_udp_strefy.c \
                      src/strefa/mmio.c src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C)
 FUZZ_DL_vsock     := 20000
@@ -1037,4 +1082,4 @@ $(FUZZ:%=fuzz-%): fuzz-%: $(OBJ)/fuzz_%
 clean:
 	rm -rf $(BIN) $(OBJ)
 
-.PHONY: all testy-host $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) fuzz $(FUZZ:%=fuzz-%) clean FORCE
+.PHONY: all programy-strefy spis-programow-strefy testy-host $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) fuzz $(FUZZ:%=fuzz-%) clean FORCE

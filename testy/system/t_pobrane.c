@@ -1,9 +1,9 @@
 /* K1 — in-system test: the scenario of scripts/test-pobrane.sh (0.11.0 step 2, ADR 0052: files from a zone into Pliki).
  * The script adds a small disk with the serial number "k1-test-pobranych"; this program starts the test zone in its
  * honest mode (gosc/pobrane.c: four files; the script clicks the windows of gui — "Zostaw w przeglądarce" for the third,
- * "Zapisz w Pobranych" for the others), then in its hostile mode, saying "Zapisz" itself (POBRANIE_DECYZJA) to every
+ * which this program saves a while later, as "Zapisz w Plikach" of the window's panel does, "Zapisz w Pobranych" for the others), then in its hostile mode, saying "Zapisz" itself (POBRANIE_DECYZJA) to every
  * file the zone tells of. At the end it reads Pobrane as Pliki would (a channel to skarbiec, the owner Pliki): exactly
- * the three saved files with the test zone's origin and its profile as their maker — names (one repaired by K1), sizes,
+ * the four saved files with the test zone's origin and its profile as their maker — names (one repaired by K1), sizes,
  * types, the content of the big one byte by byte — and nothing of the hostile mode. The script reads the log. */
 #include "k1_memfd.h"
 #include "k1_test.h"
@@ -61,24 +61,57 @@ static int tresc_wzoru(int fd, const struct k1_dok_wpis *w)
     return od == w->rozmiar;
 }
 
-static void sprawdz_pobrane(void)
+static struct k1_dok_wpis wpisy[K1_DOK_MAKS];
+
+/* Every file and folder of the vault into wpisy[], as Pliki; *skarb: its channel (the caller closes it). Their number, or
+ * -1 (no channel: *skarb -1). */
+static int spis(int *skarb)
 {
     static uint8_t lista[K1_DOK_LISTA_MAKS];
-    static struct k1_dok_wpis w[K1_DOK_MAKS];
     struct k1_komunikat m;
-    int fd = -1, mfd = -1, n, z_strefy = 0, duzy = 0, pdf = 0, pusty = 0, zostaw = 0, tworca = 1;
+    int fd = -1, mfd = -1, n;
     uint32_t kosz;
-    if (zapytaj(k1_komunikat_nowy(K1_KOM_TEST_SKARB, 0, K1_PROFIL_PLIKI, 0, 0, 0, 0), &fd, 10) != 0 || fd < 0) {
-        k1_log(TAG, "pobrane: sprawdzenie BŁĄD (brak kanału do skarbca)");
-        return;
-    }
+    *skarb = -1;
+    if (zapytaj(k1_komunikat_nowy(K1_KOM_TEST_SKARB, 0, K1_PROFIL_PLIKI, 0, 0, 0, 0), &fd, 10) != 0 || fd < 0)
+        return -1;
+    *skarb = fd;
     m = k1_komunikat_nowy(K1_KOM_DOK_SPIS, 0, 0, 0, 0, 0, 0);
     n = k1_kanal_wyslij(fd, &m, sizeof m, -1) == 0 && od_skarbca(fd, K1_KOM_DOK_LISTA, &m, &mfd) && mfd >= 0 &&
                 pread(mfd, lista, (size_t)m.a, 0) == m.a
-            ? k1_dok_lista_czytaj(lista, (size_t)m.a, w, K1_DOK_MAKS, &kosz)
+            ? k1_dok_lista_czytaj(lista, (size_t)m.a, wpisy, K1_DOK_MAKS, &kosz)
             : -1;
     if (mfd >= 0)
         close(mfd);
+    return n;
+}
+
+/* The file left in the zone (the VMM's number 3): once the other three are in Pobrane, 5 s later — the script sees
+ * meanwhile that the zone sends nothing —, saved after all. */
+static void zostawiony(void)
+{
+    for (int i = 0; i < 1200 && find_process("strefa") > 0; i++, msleep(500)) {
+        int fd, n = spis(&fd), ile = 0;
+        for (int j = 0; j < n; j++)
+            ile += wpisy[j].rodzic == K1_FOLDER_POBRANE;
+        if (fd >= 0)
+            close(fd);
+        if (ile < 3)
+            continue;
+        msleep(5000);
+        k1_log(TAG, "pobrane: zostawiony plik — jednak zapisz");
+        zapytaj(k1_komunikat_nowy(K1_KOM_POBRANIE_DECYZJA, K1_STREFA_PROBNA, 3, 1, 0, 0, 0), NULL, 10);
+        return;
+    }
+}
+
+static void sprawdz_pobrane(void)
+{
+    const struct k1_dok_wpis *w = wpisy;
+    int fd, n = spis(&fd), z_strefy = 0, duzy = 0, pdf = 0, pusty = 0, zostaw = 0, tworca = 1;
+    if (fd < 0) {
+        k1_log(TAG, "pobrane: sprawdzenie BŁĄD (brak kanału do skarbca)");
+        return;
+    }
     for (int i = 0; i < n; i++) {
         if (w[i].rodzic != K1_FOLDER_POBRANE || k1_poch_strefy(w[i].pochodzenie) != K1_STREFA_PROBNA)
             continue;
@@ -91,15 +124,18 @@ static void sprawdz_pobrane(void)
         else if (strcmp(w[i].nazwa, "pusty.txt") == 0)
             pusty = w[i].rozmiar == 0;
         else if (strcmp(w[i].nazwa, "zostaw.bin") == 0)
-            zostaw = 1;
+            zostaw = w[i].rozmiar == 1000 && tresc_wzoru(fd, &w[i]);
     }
     close(fd);
     k1_log(TAG, "pobrane: w Pobranych ze strefy %d (duży %d, pdf %d, pusty %d, zostawiony %d, twórca %d, pochodzenie „%s”)",
            z_strefy, duzy, pdf, pusty, zostaw, tworca, k1_poch_nazwa(K1_POCH_STREFA_OD + K1_STREFA_PROBNA));
-    k1_log(TAG, "pobrane: sprawdzenie %s", z_strefy == 3 && duzy && pdf && pusty && !zostaw && tworca ? "OK" : "BŁĄD");
+    k1_log(TAG, "pobrane: sprawdzenie %s", z_strefy == 4 && duzy && pdf && pusty && zostaw && tworca ? "OK" : "BŁĄD");
 }
 
-/* ---- 0.11.0 step 3: files to the zone ("Wyślij do…", "Otwórz w…") and their changed versions back ---- */
+/* ---- 0.11.0 step 3: files to the zone ("Wyślij do…", "Otwórz w…") and their changed versions back — into the original,
+ * without a question, one version of before in Kosz; never over what K1 has meanwhile (0.28.5, ADR 0104) ---- */
+
+#define A_ROZMIAR ((3u << 20) / 2) /* two pieces */
 
 static uint8_t wzor_do(uint64_t i) /* odbior_wzor() of gosc/odbior.c */
 {
@@ -152,46 +188,98 @@ static int lista_plikow(int fd, struct k1_dok_wpis *w)
     return n;
 }
 
+#define ZMIENIONY 777 /* bytes of a changed version, 778 of the second one (gosc/odbior.c) */
+#define W_K1 1200     /* file b as K1 changed it meanwhile */
+
+struct do_strefy {
+    uint32_t id[3]; /* a, b, c */
+    int fd, fn;     /* skarbiec as Pliki, as Notatki */
+    int oryginal, konflikt;
+};
+
+/* The entry `id` (0: the zone's file `nazwa` outside Kosz) of the n in w, or NULL. */
+static const struct k1_dok_wpis *znajdz_wpis(const struct k1_dok_wpis *w, int n, uint32_t id, const char *nazwa)
+{
+    for (int i = 0; i < n; i++)
+        if (id != 0 ? w[i].id == id : w[i].kosz == 0 && strcmp(w[i].nazwa, nazwa) == 0 &&
+                                          k1_poch_strefy(w[i].pochodzenie) == K1_STREFA_PROBNA)
+            return &w[i];
+    return NULL;
+}
+
+static int zrob(int fd, struct k1_komunikat m, int plik)
+{
+    int mfd = -1;
+    int ok = k1_kanal_wyslij(fd, &m, sizeof m, plik) == 0 && od_skarbca(fd, K1_KOM_DOK_WYNIK, &m, &mfd) && m.b == 0;
+    if (plik >= 0)
+        close(plik);
+    return ok;
+}
+
+/* The zone saves a twice (gosc waits then): the original has the second version. Now K1 changes b (as Notatki) and puts c
+ * into Kosz — the zone's versions of both must land next to them, over nothing. */
+static void w_trakcie(struct do_strefy *d, struct k1_dok_wpis *w)
+{
+    static uint8_t b[W_K1];
+    const struct k1_dok_wpis *a = NULL, *o = NULL, *x;
+    int n = 0;
+    for (int i = 0; i < 1500 && (a == NULL || a->rozmiar != ZMIENIONY + 1); i++, msleep(200))
+        n = lista_plikow(d->fd, w), a = znajdz_wpis(w, n, d->id[0], NULL);
+    d->oryginal = a != NULL && a->rozmiar == ZMIENIONY + 1 && a->kosz == 0;
+    memset(b, 'K', sizeof b);
+    k1_log(TAG, "pobrane: w międzyczasie K1 zmienia b: %d, c do Kosza: %d",
+           zrob(d->fn, k1_komunikat_nowy(K1_KOM_DOK_ZAPISZ, d->id[1], W_K1, 0, 0, 0, 0), k1_memfd_z_danymi("k1-test", b, W_K1)),
+           zrob(d->fd, k1_komunikat_nowy(K1_KOM_DOK_KOSZ, d->id[2], 0, 0, 0, 0, 0), -1));
+    for (int i = 0; i < 1500 && o == NULL; i++, msleep(200))
+        n = lista_plikow(d->fd, w), o = znajdz_wpis(w, n, 0, "b-do-strefy (2).bin");
+    x = znajdz_wpis(w, n, d->id[1], NULL);
+    d->konflikt = o != NULL && x != NULL && x->rozmiar == W_K1 && x->kosz == 0 && o->rozmiar == ZMIENIONY && o->rodzic == x->rodzic;
+}
+
+/* At the end: a — one version of before the opening in Kosz (its size then), c — in Kosz as it was, the zone's next to its
+ * place; nothing else in Kosz. */
+static void sprawdz_do_strefy(const struct do_strefy *d, struct k1_dok_wpis *w)
+{
+    int n = lista_plikow(d->fd, w), w_koszu = 0, stara_a = 0, c_kosz = 0;
+    const struct k1_dok_wpis *c = znajdz_wpis(w, n, 0, "c-do-strefy.bin");
+    for (int i = 0; i < n; i++) {
+        w_koszu += w[i].kosz != 0;
+        stara_a += w[i].kosz != 0 && w[i].id != d->id[0] && strcmp(w[i].nazwa, "a-do-strefy.bin") == 0 && w[i].rozmiar == A_ROZMIAR;
+        c_kosz |= w[i].id == d->id[2] && w[i].kosz != 0 && w[i].rozmiar == 300;
+    }
+    int c_obok = c != NULL && c->rozmiar == ZMIENIONY && c->rodzic == K1_FOLDER_DOKUMENTY;
+    k1_log(TAG, "pobrane: zmiany z powrotem — a: w oryginale %d, wersja sprzed otwarcia w Koszu %d; b: zmieniony w K1 cały, "
+                "nowy obok %d; c: w Koszu %d, nowy na jego miejscu %d; w Koszu razem %d",
+           d->oryginal, stara_a, d->konflikt, c_kosz, c_obok, w_koszu);
+    k1_log(TAG, "pobrane: do strefy %s", d->oryginal && stara_a == 1 && d->konflikt && c_kosz && c_obok && w_koszu == 2 ? "OK" : "BŁĄD");
+}
+
 static void do_strefy(void)
 {
     static struct k1_dok_wpis w[K1_DOK_MAKS];
-    static const char *const nazwy[3] = { "a-do-strefy.bin", "b-do-strefy.bin", "c-do-strefy.bin" };
-    static const uint32_t rozmiary[3] = { (3u << 20) / 2, 1000, 300 };
-    uint32_t id[3] = { 0 };
-    int fd = -1, n, a_kosz = 0, a_nowy = 0, b_jest = 0, b_nowy = 0, c_jest = 0, c_nowy = 0;
-    if (zapytaj(k1_komunikat_nowy(K1_KOM_TEST_SKARB, 0, K1_PROFIL_PLIKI, 0, 0, 0, 0), &fd, 10) != 0 || fd < 0)
+    struct do_strefy d = { .fd = -1, .fn = -1 };
+    if (zapytaj(k1_komunikat_nowy(K1_KOM_TEST_SKARB, 0, K1_PROFIL_PLIKI, 0, 0, 0, 0), &d.fd, 10) != 0 || d.fd < 0 ||
+        zapytaj(k1_komunikat_nowy(K1_KOM_TEST_SKARB, 0, K1_PROFIL_NOTATKI, 0, 0, 0, 0), &d.fn, 10) != 0 || d.fn < 0)
         return;
-    for (int i = 0; i < 3; i++)
-        id[i] = plik_w_folderze(fd, K1_FOLDER_DOKUMENTY, nazwy[i], rozmiary[i]);
-    k1_log(TAG, "pobrane: pliki do strefy w Dokumentach: %d %d %d", id[0] != 0, id[1] != 0, id[2] != 0);
+    d.id[0] = plik_w_folderze(d.fd, K1_FOLDER_DOKUMENTY, "a-do-strefy.bin", A_ROZMIAR);
+    d.id[1] = plik_w_folderze(d.fn, K1_FOLDER_DOKUMENTY, "b-do-strefy.bin", 1000); /* into Notatki's folder */
+    d.id[2] = plik_w_folderze(d.fd, K1_FOLDER_DOKUMENTY, "c-do-strefy.bin", 300);
+    k1_log(TAG, "pobrane: pliki do strefy: %d %d %d", d.id[0] != 0, d.id[1] != 0, d.id[2] != 0);
     /* 0.11.0 step 4: a file on the desktop — the script drags it onto the zone's window */
-    k1_log(TAG, "pobrane: plik na pulpicie do upuszczenia: %d", plik_w_folderze(fd, K1_FOLDER_PULPIT, "d-upusc.bin", 2500) != 0);
+    k1_log(TAG, "pobrane: plik na pulpicie do upuszczenia: %d",
+           plik_w_folderze(d.fd, K1_FOLDER_PULPIT, "d-upusc.bin", 2500) != 0);
     if (strefa_raz_start(K1_STREFA_TRYB_ODBIOR)) {
-        for (int i = 0; i < 3; i++) { /* "Wyślij do…" twice, then "Otwórz w…" — as Pliki after the user's gesture */
-            struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, id[i], K1_STREFA_PROBNA, i == 2, 0, 0, 0);
-            int mfd = -1;
-            if (k1_kanal_wyslij(fd, &m, sizeof m, -1) != 0 || !od_skarbca(fd, K1_KOM_DOK_WYNIK, &m, &mfd) || m.b != 0)
-                k1_log(TAG, "pobrane: plik do strefy — odmowa skarbca (%d)", m.b);
-        }
+        for (int i = 0; i < 3; i++) /* "Wyślij do…" twice, then "Otwórz w…" — as Pliki after the user's gesture */
+            if (!zrob(d.fd, k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, d.id[i], K1_STREFA_PROBNA, i == 2, 0, 0, 0), -1))
+                k1_log(TAG, "pobrane: plik do strefy — odmowa skarbca");
+        w_trakcie(&d, w);
         czekaj_strefa(0, 1500); /* step 4: the script drags a file onto its window at the end */
         k1_log(TAG, "strefy: strefa skończyła się (tryb %d)", K1_STREFA_TRYB_ODBIOR);
     }
     msleep(2000);
-    n = lista_plikow(fd, w);
-    for (int i = 0; i < n; i++) {
-        int z_strefy = k1_poch_strefy(w[i].pochodzenie) == K1_STREFA_PROBNA && w[i].rozmiar == 777 &&
-                       w[i].rodzic == K1_FOLDER_DOKUMENTY && w[i].kosz == 0;
-        a_kosz |= w[i].id == id[0] && w[i].kosz != 0;
-        a_nowy |= z_strefy && strcmp(w[i].nazwa, nazwy[0]) == 0;
-        b_jest |= w[i].id == id[1] && w[i].kosz == 0;
-        b_nowy |= z_strefy && strcmp(w[i].nazwa, "b-do-strefy (2).bin") == 0;
-        c_jest |= w[i].id == id[2] && w[i].kosz == 0 && w[i].rozmiar == 300;
-        c_nowy |= z_strefy && strncmp(w[i].nazwa, "c-do-strefy", 11) == 0;
-    }
-    close(fd);
-    k1_log(TAG, "pobrane: zmiany z powrotem — a: stara w Koszu %d, nowa pod nazwą %d; b: oryginał %d, nowy obok %d; "
-                "c: oryginał %d, nowy %d", a_kosz, a_nowy, b_jest, b_nowy, c_jest, c_nowy);
-    k1_log(TAG, "pobrane: do strefy %s", a_kosz && a_nowy && b_jest && b_nowy && c_jest && !c_nowy ? "OK" : "BŁĄD");
+    sprawdz_do_strefy(&d, w);
+    close(d.fd);
+    close(d.fn);
 }
 
 int t_pobrane_scenariusz(void)
@@ -201,7 +289,11 @@ int t_pobrane_scenariusz(void)
         msleep(100);
     msleep(3000);
     k1_log(TAG, "pobrane: tryb testu pobranych");
-    strefa_raz(K1_STREFA_TRYB_POBRANIE, 1500); /* the script clicks the windows */
+    if (strefa_raz_start(K1_STREFA_TRYB_POBRANIE)) { /* the script clicks the windows */
+        zostawiony();
+        czekaj_strefa(0, 1500);
+        k1_log(TAG, "strefy: strefa skończyła się (tryb %d)", K1_STREFA_TRYB_POBRANIE);
+    }
     if (strefa_raz_start(K1_STREFA_TRYB_POBRANIE_ZLE)) {
         for (i = 0; i < 6000 && find_process("strefa") > 0; i++) { /* "Zapisz" for every file it tells of */
             for (int id = 1; id <= 40 && i % 3 == 0; id++)

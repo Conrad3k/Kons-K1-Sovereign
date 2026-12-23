@@ -26,6 +26,7 @@ struct k1_efi_wpis {
     char opis[64];   /* the description: ASCII, anything else '?' */
     int hd;          /* 1: the device path has a GPT HD node (the first one; short or full path) — `partycja` */
     struct k1_efi_hd partycja;
+    int usb;         /* 1: a USB one — a USB node in its path, or its description says so (firmware with its own paths) */
 };
 
 /* The entry "Kons K1" for partition `p`: its length in `b`, 0 when `maks` is too small. */

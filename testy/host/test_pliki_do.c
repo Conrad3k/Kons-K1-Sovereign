@@ -25,6 +25,7 @@ static unsigned n_odp;
 static struct k1_komunikat odp[16];
 
 void obudz(void) {}
+void okno_plik(void) {} /* 0.28.5: pliki_okno.c */
 
 void k1_log(const char *tag, const char *fmt, ...)
 {

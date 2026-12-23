@@ -39,6 +39,10 @@ static void od_ekranu(struct k1_komunikat *m)
         m->a = k1_punkt_interfejsu(m->a);
         m->b = k1_punkt_interfejsu(m->b);
         break;
+    case K1_KOM_STREFA_PLIKI_KLIK:
+        m->b = k1_punkt_interfejsu(m->b);
+        m->c = k1_punkt_interfejsu(m->c);
+        break;
     default:
         break;
     }
@@ -171,21 +175,23 @@ int k1_odbierz_fd(struct k1_klient *k, struct k1_powierzchnia **pow, int n, stru
     }
 }
 
+/* Ends with the last of the settings ekran sends after WITAJ (0.28.5): the first frame is in the user's language and
+ * theme, and what comes after them (the windows, for a restarted shell) stays for the program's own loop. */
 void k1_klient_start(struct k1_klient *k, const char *tag)
 {
-    int i;
+    int i, ustawiony = 0;
     memset(k, 0, sizeof *k);
     k->fd = K1_FD_EKRAN;
     k->tag = tag;
     k->ustawienia[K1_UST_MYSZ] = 2;
     if (fcntl(k->fd, F_SETFL, O_NONBLOCK) != 0)
         k1_koniec(tag, "brak kanału do ekranu (fd %d)", k->fd);
-    for (i = 0; i < 1000 && k->szer_ekranu == 0; i++) {
+    for (i = 0; i < 1000 && !ustawiony; i++) {
         struct k1_komunikat m;
         struct pollfd p = { k->fd, POLLIN, 0 };
         poll(&p, 1, 10);
-        while (k1_odbierz(k, NULL, 0, &m))
-            ;
+        while (!ustawiony && k1_odbierz(k, NULL, 0, &m))
+            ustawiony = m.typ == K1_KOM_USTAWIENIE && m.a == K1_UST_MAKS;
     }
     if (k->szer_ekranu == 0)
         k1_koniec(tag, "ekran nie odpowiedział");

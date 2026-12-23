@@ -122,7 +122,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   w skali w nią klikał; okna stawiane według pasków 100 % chowały dół pod dolnym paskiem 150 % — obszar roboczy zawsze
   w skali (`rozmiar.c`). Panele powłoki rosną z kwadratem skali: ekran daje jej budżet pamięci powierzchni dla skali
   obowiązującej (`budzet_klienta`, `powierzchnie.c`), a gui przy nowej skali usuwa stare panele **przed** utworzeniem nowych —
-  razem przekraczały limit (zmiana 125 % → 100 % z 1024 × 768). Menu Start jest półprzezroczyste: zrzut wzorcowy menu
+  razem przekraczały limit (zmiana 125 % → 100 % z 1024 × 768). Funkcja, która na chwilę przestawia skalę procesu
+  (`szer_tekstu`), oddaje tę, którą zastała, a nie 100 %: wołana w trakcie rysowania elementu ekranu kończyła mu skalę
+  i reszta paska okna strefy wychodziła mniejsza od okna (0.28.5). Strefa próbna nie ma przycisku „Pliki”, więc jej zrzuty
+  były dobre — ramkę sprawdza `test_pasek_strefy` na oknach wszystkich stref. Menu Start jest półprzezroczyste: zrzut wzorcowy menu
   bez okien za nim.
 - *Czas lokalny:* `localtime_r`, `mktime`, `strftime` z musl czytają strefę z `/etc/localtime` (`open`) —
   w klatce to kod 159 (Ustawienia → Aktualizacje padały dopiero w widoku „Sprawdzono o …”); czas polski tylko
@@ -156,6 +159,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   artefaktu, API: 404). Każde czekanie skryptu na linię gościa kończy też koniec jego maszyny (`albo_koniec` w
   `test-most.sh`) — po awarii gościa test ma paść od razu, a nie czekać do limitu kroku. Program testowy patrzy na krótko
   żyjące strefy co 50 ms, nie co kilka sekund.
+- *Serwer testu gubi UDP:* seria datagramów większa niż domyślny bufor gniazda (212 992 B; datagram 900 B zajmuje w nim 2304 B) ginie
+  od końca, gdy serwer testu przez chwilę nie dostaje procesora: w `test-most` brakowało wtedy zawsze ostatniego przepływu, a liczniki
+  strefy były bez strat. Serwer ustawia większy bufor (`SerwerUDP`), a ile zgubiło jądro, mówi ostatnia kolumna `/proc/net/udp`.
 - *Okna dialogowe w strefie:* okno wyboru pliku GTK („Zapisz obraz jako…”) ma ok. 1124×859 px — więcej niż okno
   sesji na laptopie (1366×768: ok. 640 px); kompozytor strefy daje dialogowi większemu niż ekran `configure` z rozmiarem
   ekranu i nie stawia go ponad górną krawędzią. Stanowisko z ekranem laptopa: `K1_EKRAN=1366x640 scripts/stanowisko.sh …`.
@@ -170,8 +176,32 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *„Adwaita-dark” nie jest wbudowana w GTK 3 Debiana:* wbudowana jest „Adwaita” z ciemnym wariantem, a nazwa motywu szuka katalogu
   w `usr/share/themes`. Dlatego warstwa przeglądarki ma własny plik, który tylko włącza ciemny arkusz z samego GTK
   (`strefy/przegladarka/adwaita-dark.css`). Bez niego nazwa dochodzi do Firefoksa, a okno zostaje jasne. Scenariusz `motyw.py`.
+- *LibreOffice szuka swoich plików po `argv[0]`:* uruchomiony samą nazwą (`soffice.bin`) kończy się od razu sygnałem 6
+  („DeploymentException”), choć ten sam plik z pełną ścieżką działa. Skrypt `soffice` z Debiana robi to za nas, a K1 nie ma powłoki. Stanowisko
+  uruchamiało go pełną ścieżką i błędu nie pokazało: gdy program działa na stanowisku, a w strefie nie, najpierw porównaj sposób uruchomienia.
+- *Dwa starty LibreOffice naraz:* drugi proces oddaje plik pierwszemu i kończy się, ale gdy pierwszy dopiero startuje, zostać może każdy
+  z nich. Dlatego `gosc` podaje plik z K1 dopiero, gdy program ma okno (`apl_pliki_za_ms`); wcześniej sesja kończyła się z kodem 0.
+- *LibreOffice kończy pierwszy start kodem 81* („uruchom mnie jeszcze raz”, założył profil) — to nie awaria. Zanim to zrobi, pokazuje ekran
+  ładowania, a pliku z argumentu jeszcze nie otwiera: drugi start musi dostać ten sam plik (tylko kod 79, po awarii, idzie bez niego).
+  Stanowisko ma profil od pierwszego przebiegu i tego nie pokaże — sprawdzaj na nowym. Fokus po oknie startowym oddaje mu moduł K1
+  (`src/strefa/modul/fokus.c`): bez tego pierwsze klawisze przepadają.
+- *Dwie maszyny stref naraz w emulacji* (np. LibreOffice i strefa, która pyta o katalog Sklepu) stają na wiele minut. Kolejne przebiegi
+  `test-libreoffice.sh` z `K1_LIBREOFFICE_DYSK` idą więc bez Sklepu i bez sieci. Obraz w `build/wynik` musi być skończony, zanim ruszy QEMU:
+  złapany w połowie budowy daje „obraz strefy … jest zmieniony albo uszkodzony”.
+- *Komunikaty programu ze strefy* nie trafiają do logu K1 (niezmiennik 8), widać tylko „zakończony sygnałem N”. Do szukania błędu: w kopii
+  roboczej (nigdy w commicie) `konsola.c` wypisuje każdy wiersz gościa, a powód stoi zaraz przed `fatal signal`.
+- *Duże pobranie w strefie w emulacji zagnieżdżonej* (kontener bez KVM, ok. 150 MB pełną prędkością serwera testowego) potrafi skończyć strefę
+  „potrójnym błędem” albo po cichu zgasić całą maszynę QEMU (`-no-reboot`). Na KVM tego nie ma. Test nie czeka wtedy do końca limitu: `Straz`
+  (`testy/qemu/k1start.py`) widzi po kilku sekundach, że nikt nie słucha na gnieździe monitora, i pisze
+  `[uwaga] proces QEMU zniknął` — to maszyna, nie K1; powtórz ten test. `test-libreoffice.sh` zwalnia
+  serwer, a dysk z gotową instalacją można podać w `K1_LIBREOFFICE_DYSK`.
+- *Dwa procesory w QEMU w emulacji i maszyna strefy w środku:* co jakiś czas jeden z nich staje na dobre, a z nim cały K1.
+  Testy ze strefą bez KVM (`uruchom-qemu.sh --emulacja`) dają więc maszynie jeden procesor; z KVM zostają dwa.
+- *Pamięć kontenera (16 GB):* maszyna z `test-pendrive.sh` ma 8 GB (zdjęcie 48 Mpx) i razem z testem strefy potrafi zostać zabita
+  („Killed process … qemu-system”), a skrypt czeka wtedy do końca limitu. Taki test puszcza się osobno.
 - *`tar` w kontenerze Claude Code* zapisuje dowiązania, które wychodzą poza rozpakowywany katalog, jako zwykłe pliki (np. ustawienia
-  czcionek w obrazie stref). Obraz zbudowany w kontenerze może więc mieć inne czcionki niż ten z CI.
+  czcionek w obrazie stref, `syspref` Firefoksa). Obraz zbudowany w kontenerze może więc mieć inne czcionki niż ten z CI, a Firefox
+  z niego nie czyta ustawień K1.
 - *Serwery plików kart odmawiają:* git.kernel.org odpowiada 403, a gitlab.com 429 z czekaniem na `Retry-After` — `curl --retry`
   stoi wtedy po cichu kilka minut na każdym pliku. Budowa od zera wygląda na zawieszoną po „pliki kart z zapasu”. Pliki są te same
   (sumy w tabeli), więc wystarczy skopiować `build/pobrane/pliki-kart` z innej budowy; bez niej skrypt sam bierze całe wydanie
@@ -182,3 +212,29 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   ma) — `network.manage-offline-status` wyłączone w `strefy/przegladarka/k1.js`. Pełny Firefox w emulacji zagnieżdżonej
   (kontener bez KVM) nie rysuje okna — do szukania błędów: stanowisko (`scripts/stanowisko.sh`), obraz strefy wprost
   w QEMU z jednorazowym przekaźnikiem albo sonda zamiast Firefoksa w K1 (tak znaleziono zamykanie fd 0 w VMM).
+- *Program z oknem rusza przed ustawieniami:* ekran wita go rozmiarem (`WITAJ`), a ustawienia śle po nim jedno po drugim. Na
+  obciążonym komputerze program potrafi zdążyć między nimi — zaczyna po polsku i w jasnym motywie, a właściwy język przychodzi
+  chwilę później jako „zmiana” (tak `test-powitanie` klikał w kartę, która jeszcze wjeżdżała). `k1_klient_start` kończy się
+  dopiero na ostatnim ustawieniu (`K1_UST_MAKS`) i zostawia resztę komunikatów pętli programu; pilnuje `test_klient_start`.
+- *Wiersz, którego nie ma w logu, choć program go wypisał:* nadzorca ogranicza log każdej usługi (`LOG_NARAZ`, `LOG_NA_SEKUNDE`).
+  Z KVM strefa startuje w 0,3 s i wypisuje ok. 50 wierszy, a naraz mieściło się 40: raz wypadł ten, na który czekał `test-sklep`
+  (CI, 2026-12-23), i test stał 5 minut przy działającym programie. Pod niezaliczonym
+  sprawdzeniem harness pisze `[uwaga]` z liczbą pominiętych wierszy i nazwą usługi.
+- *Kursor nie dochodzi do celu na wolnej maszynie:* kolejka myszy PS/2 w QEMU mieści cztery ruchy, a reszta długiej drogi
+  czeka na następne zdarzenie. Test poprawiał wtedy kurs od miejsca, z którego kursor dopiero ruszał, i po pięciu próbach
+  klikał obok („kursor nie dotarł do …”). `Maszyna.idz` wypycha resztę ruchem o zero (`mouse_move 0 0`); testy bez KVM idą
+  przez to kilka razy szybciej.
+- *Jądro K1 staje w 0,7 s startu* na „PCI: Using ACPI for IRQ routing” (CI z KVM, `neg-zly-skrot`, 2026-12-23): raz, bez śladu
+  w logu, zanim ruszy initramfs. 66 takich samych startów w emulacji i poprzednie przebiegi CI były dobre, przyczyna jest
+  nieznana. `test-m1` startuje wtedy scenariusz drugi raz z `[uwaga]` i zostawia dowody: `<nazwa>.stoi.log` i stan procesorów
+  `<nazwa>.stoi.log.stan` (`testy/qemu/k1start.py`). Druga taka uwaga w CI to nie przypadek: szukaj przyczyny w tych plikach.
+- *Kliknięcie obok „Start”:* pasek środkuje się, gdy dochodzi na niego okno, więc miejsce odczytane przed ruchem kursora bywa stare
+  (`test-jezyk`, 28 px obok). `klik_w` sprawdza je po dojściu kursora; dlatego klika się `klik_w("Pasek", "Start")`, a nie
+  `klik(*srodek(czekaj_na_element(…)))`.
+- *Test zielony, choć nic nie kliknął:* sprawdzenie „kliknięcie nic nie zmienia” przechodzi także wtedy, gdy kliknięcia nie było
+  (`test-m4`, wyciszony przełącznik „Szybka grafika”). Dlatego `klik_w` bez elementu to niezaliczone sprawdzenie, a wyciszony element
+  klika się jawnie (`wyciszony=True`); przy własnym `cisza(…)` sprawdź najpierw, że to, co miało się nie udać, naprawdę zaszło.
+- *Nowy program strefy, a Sklep się nie buduje:* workflow „Sklep — aplikacje” nie robi pełnego `make`, tylko
+  `make programy-strefy`. Wszystko, co `scripts/zbuduj-strefe.sh` bierze z budowy, stoi w `PROGRAMY_STREFY` (`Makefile`);
+  bez tego wydanie K1 jest dobre, a katalog Sklepu zostaje stary (tak nie wszedł LibreOffice przy 0.28.5). Pilnuje
+  `test_aplikacje_sklepu.sh`.

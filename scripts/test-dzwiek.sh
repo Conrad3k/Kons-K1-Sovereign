@@ -421,9 +421,9 @@ SPRZET="$SPRZET -device ich9-intel-hda,id=hda -device hda-output,audiodev=dz,bus
 # 0.13.5 step 1: the microphone — a second codec with an input; QEMU's "none" records silence (the tone: the test program)
 SPRZET="$SPRZET -audiodev none,id=mik -device hda-micro,audiodev=mik,bus=hda.0"
 # 0.12.0 step 3: the test zone runs in K1 (its KVM: nested, else emulated — as test-strefa.sh)
-EMULACJA=
-if [ -w /dev/kvm ]; then
-    grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested || EMULACJA=--emulacja
+EMULACJA=--emulacja # without KVM too: one emulated processor (docs/PULAPKI.md: with two, one of them stops now and then)
+if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
+    EMULACJA=
 fi
 "$K1_REPO/scripts/uruchom-qemu.sh" --log "$TESTY/dzwiek.log" --monitor "$TESTY/dzwiek.sock" --czas "$CZAS" \
     --obraz "$K1_WYNIK/rdzen-test.squashfs" --pamiec 1024 --qemu "$SPRZET" $EMULACJA &

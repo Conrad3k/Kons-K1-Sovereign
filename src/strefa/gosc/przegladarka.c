@@ -17,6 +17,7 @@
  * are; "pelny 0" from the VMM (K1 ended the full screen: the user's way out) — SIGUSR2 to the compositor.
  * 0.11.0 step 2 (ADR 0052): the agent (/usr/lib/k1/agent) watches the folder of downloads and tells the VMM of a finished
  * one on the files port — K1 asks the user whether to save it in Pliki.
+ * 0.28.7: a session opened for a file from Pliki starts with it as an argument (aplikacja_pliki.c).
  * 0.14.0 step 3: what every session with a window has (the home, the relay, the agent, the compositor, the loop and
  * closing) moved to sesja.c and sesja_petla.c — here only what is the browser's. Paths here are the zone image's. */
 #include <errno.h>
@@ -25,6 +26,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "aplikacja.h"
 #include "gosc.h"
 
 #define PRZEGLADARKA "/usr/lib/firefox-esr/firefox-esr"
@@ -121,29 +123,19 @@ static void prefy(int grafika, int filmy, int skala)
 
 void przegladarka(int ster)
 {
-    static char *env_p[] = { "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_RUNTIME_DIR=/run/k1",
-                             "WAYLAND_DISPLAY=wayland-0", "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8",
-                             "MOZ_CRASHREPORTER_DISABLE=1", "MOZ_DISABLE_WAYLAND_PROXY=1",
-                             "GSETTINGS_BACKEND=keyfile", /* no D-Bus in the zone: GSettings not in dconf (motyw.c) */
-                             "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy", /* K1's theme: only Firefox has its schema */
-                             NULL, NULL, NULL, NULL };   /* optional: MOZ_WEBRENDER, MOZ_ACCELERATED, LIBVA_DRIVER_NAME */
-    char *a_przegl[] = { "firefox-esr", "--no-remote", "--profile", SESJA_DOM "/profil", NULL };
+    char *env_p[PRZEGLADARKA_ENV];
+    char *a_przegl[4 + APL_PLIKOW + 1] = { "firefox-esr", "--no-remote", "--profile", SESJA_DOM "/profil" };
     struct sesja s;
-    size_t env_n = 9;
     pid_t przegl;
-    /* Firefox's own Wayland proxy (a socket of its own in XDG_RUNTIME_DIR) stays off — with it Firefox never reached the
-     * compositor in the zone. */
     sesja_przygotuj(&s, ster, 0); /* its home noexec: what it downloads never runs */
     sesja_katalog(SESJA_DOM "/profil");
     int filmy = !s.grafika ? 0 : sesja_z_linii(" k1.filmy=1") ? 1 : sesja_z_linii(" k1.filmy=2") ? 2 : 0;
-    if (s.grafika) { /* reinforce user.js before profile load */
-        env_p[env_n++] = (char *)"MOZ_WEBRENDER=1";
-        env_p[env_n++] = (char *)"MOZ_ACCELERATED=1";
-    }
-    if (filmy == 2) /* 0.24.0 (#68): Mesa's VA driver for the AMD card, in the slot after the list */
-        env_p[env_n++] = (char *)"LIBVA_DRIVER_NAME=radeonsi";
+    przegladarka_srodowisko(s.grafika, filmy, env_p);
     prefy(s.grafika, filmy, sesja_skala());
+    s.pliki = apl_pliki_kolejka(); /* before the agent, which writes to it */
     sesja_kompozytor(&s);
+    if (sesja_z_linii(" k1.otworz=1")) /* 0.28.7: opened for a file — its first tab */
+        apl_pliki_na_start(s.pliki, a_przegl + 4);
     przegl = sesja_uruchom(PRZEGLADARKA, a_przegl, env_p, SESJA_UZYTKOWNIK, -1);
     loguj("przeglądarka uruchomiona");
     sesja_petla(&s, przegl, ZAMKNIJ_OKNA_MS);

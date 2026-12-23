@@ -22,7 +22,7 @@
 #define K1_MENU_KRESKA 9
 #define K1_MENU_LINIA 18     /* a line of small text (a hint under a muted row, a message) */
 #define K1_MENU_MARG 16      /* room for the shadow around the body */
-#define K1_MENU_MAKS 10      /* rows at most */
+#define K1_MENU_MAKS 12      /* rows at most */
 #define K1_MENU_WYS_MAKS 340 /* the highest menu of a file or message (panels of the desktop are this high) */
 
 /* A file no application opens: the message at its icon on the desktop (double click), and the short one — the
@@ -36,7 +36,7 @@ enum k1_menu_styl { K1_MS_WIERSZ = 0, K1_MS_KRESKA, K1_MS_TEKST };
 
 struct k1_menu_poz {
     char tekst[256]; /* a question names a folder and a file (0.8.2 step 6) */
-    const char *podpowiedz; /* under a muted row: why it is muted (small text, wrapped) */
+    char podpowiedz[96];    /* under a muted row: why it is muted (small text, wrapped); "": nothing */
     int akcja, arg;         /* what the caller does (K1_MA_* for a file), e.g. arg = an application */
     uint8_t styl, wyszarzona, mocna, akcent, podmenu, zaznaczona;
 };
@@ -77,7 +77,7 @@ void k1_menu_podmenu_polozenie(const struct k1_menu *m, int i, const struct k1_m
 enum k1_menu_akcja {
     K1_MA_OTWORZ = 1, /* the default application of the type, a folder: into it */
     K1_MA_ZA_POMOCA,  /* the submenu (k1_menu_za_pomoca) */
-    K1_MA_APLIKACJA,  /* in the submenu: open in application `arg` */
+    K1_MA_APLIKACJA,  /* in the submenu: open in program `arg` — an application of K1 or a zone's (k1_program_strefy) */
     K1_MA_ZAWSZE,     /* in the submenu: "Zawsze otwieraj tą aplikacją" on / off (the menu stays) */
     K1_MA_POKAZ,      /* the desktop: Pliki at this file */
     K1_MA_NAZWA,
@@ -91,28 +91,40 @@ enum k1_menu_akcja {
 };
 enum k1_menu_miejsce { K1_MM_PLIKI = 1, K1_MM_PULPIT, K1_MM_KOSZ, K1_MM_PENDRIVE };
 
-/* The rows for an entry (`folder` 1: a folder; `typ`: the file's type) shown in `gdzie`. */
-void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, int typ);
+/* The rows for an entry (`folder` 1: a folder; `typ`: the file's type) shown in `gdzie`; `strefy` here and below: the
+ * zones that take files now (K1_UST_PROGRAMY). */
+void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, int typ, uint32_t strefy);
 /* The menu of many entries selected (0.8.2 step 6, Pliki): "Zaznaczone: 12", then what can be done to all of them —
- * Usuń; in Kosz Przywróć, Usuń na zawsze; on the stick Importuj. */
+ * Otwórz (0.28.7: up to K1_MENU_OTWORZ_NARAZ, each file in its program), Usuń; in Kosz Przywróć, Usuń na zawsze; on the
+ * stick Importuj. */
+#define K1_MENU_OTWORZ_NARAZ 8
 void k1_menu_wielu(struct k1_menu *m, enum k1_menu_miejsce gdzie, int ile);
-/* "Otwórz za pomocą": the applications that open `typ` (K1_OTWIERANIE), the one that opens it now (`ustawienie`:
- * K1_UST_OTWIERANIE of the type) marked; with two or more, "Zawsze otwieraj tą aplikacją" (`zawsze`: ticked); since
- * 0.11.0 step 3 then the sessions of the browser (K1_MA_W_SESJI) — they open any type. */
-void k1_menu_za_pomoca(struct k1_menu *m, int typ, int ustawienie, int zawsze);
-/* The sessions of the browser (rows of K1_STREFY with a window and a session: "Przeglądarka · Ogólna"), each a row of
- * `akcja` (K1_MA_DO_SESJI / K1_MA_W_SESJI) with the zone in arg (0.11.0 step 3). The submenu of "Wyślij do". */
-void k1_menu_sesji(struct k1_menu *m, int akcja);
+/* The name of a program as the user sees it: "Notatki", "LibreOffice", "Przeglądarka · Ogólna" (`buf`: room for it). */
+const char *k1_program_nazwa(int program, char *buf, size_t n);
+/* The kind of files `typ` stands for in a list of kinds (Ustawienia → Aplikacje, the Sklep), in the user's language: its
+ * family with a capital letter ("Obrazy"), or the type itself ("Dokument PDF") when it has none. */
+const char *k1_rodzaj_nazwa(int typ, char *buf, size_t n);
+/* "Otwórz za pomocą": the programs that open `typ` (K1_OTWIERANIE, K1_OTWIERANIE_STREF), the one that opens it now
+ * (`ustawienie`: K1_UST_OTWIERANIE of the type) marked; with two or more, "Zawsze otwieraj tą aplikacją" (`zawsze`:
+ * ticked); then the sessions of the browser that are not among them (K1_MA_W_SESJI) — they open any type. */
+void k1_menu_za_pomoca(struct k1_menu *m, int typ, int ustawienie, uint32_t strefy, int zawsze);
+/* The zones a file can be sent to: the browser's sessions ("Przeglądarka · Ogólna") and the installed applications from
+ * the Sklep ("LibreOffice"), each a row of `akcja` (K1_MA_DO_SESJI) with the zone in arg. The submenu of "Wyślij do". */
+void k1_menu_sesji(struct k1_menu *m, int akcja, uint32_t strefy);
 /* The submenu of row `wiersz` of a file's menu: "Otwórz za pomocą" (k1_menu_za_pomoca) or "Wyślij do". */
-void k1_menu_podmenu(struct k1_menu *m, int akcja_wiersza, int typ, int ustawienie, int zawsze);
-/* The same for the applications a[0..n), `teraz` marked (k1_menu_za_pomoca: those of a type). */
-void k1_menu_aplikacji(struct k1_menu *m, const int *a, int n, int teraz, int zawsze);
-/* "Zawsze otwieraj tą aplikacją" (and Ustawienia → Aplikacje): the K1_KOM_USTAW messages that make `apl` the default
- * application of `typ` — of every type of its family, as one row of Ustawienia shows them (room: K1_TYPY_MAKS). How
- * many; 0 when `apl` does not open `typ`. ekran takes them from Ustawienia, Pliki and the desktop. */
-int k1_menu_zawsze(int typ, int apl, struct k1_komunikat *ust);
-/* The message for a file no application opens: its type, K1_MENU_BEZ_APLIKACJI, on the desktop "Pokaż w Plikach". */
+void k1_menu_podmenu(struct k1_menu *m, int akcja_wiersza, int typ, int ustawienie, uint32_t strefy, int zawsze);
+/* The same for the programs a[0..n), `teraz` marked (k1_menu_za_pomoca: those of a type). */
+void k1_menu_programow(struct k1_menu *m, const int *a, int n, int teraz, int zawsze);
+/* "Zawsze otwieraj tą aplikacją" (and Ustawienia → Aplikacje): the K1_KOM_USTAW messages that make `program` the default
+ * of `typ` — and of every type of its family it opens, as one row of Ustawienia shows them (room: K1_TYPY_MAKS). How
+ * many; 0 when `program` does not open `typ`. ekran takes them from Ustawienia, Pliki and the desktop. */
+int k1_menu_zawsze(int typ, int program, struct k1_komunikat *ust);
+/* The message for a file no program opens: its type and why — or which application from the Sklep opens it, on the
+ * desktop "Pokaż w Plikach". */
 void k1_menu_bez_aplikacji(struct k1_menu *m, int typ, int pokaz);
+/* Why nothing opens `typ`, short (the footer of Pliki, the hint under a muted "Otwórz"): K1_MENU_BEZ_APLIKACJI_KROTKO, or
+ * the application of the Sklep to install; into `buf`. */
+const char *k1_menu_czemu_nic(int typ, char *buf, size_t n);
 
 /* Text wrapped at spaces to `szer` px (a word longer than the line: between characters): `linia` gets every line and
  * its number (NULL: only counts); returns how many lines. The menu's rows and Pliki's details (0.10.7 step 3). */
