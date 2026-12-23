@@ -236,7 +236,7 @@ int aplikacje_klik(int32_t x, int32_t y)
  * a line of the log holds. */
 void aplikacje_loguj(void)
 {
-    char buf[400], program[64];
+    char buf[360], program[64]; /* a line of a program in the log: 400 bytes (LOG_LINIA), its tag in it */
     size_t d = 0;
     const char *dalej = "";
     wiersze();
