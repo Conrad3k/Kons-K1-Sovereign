@@ -211,7 +211,7 @@ sprawdz("w logu K1 żadnego adresu serwera (niezmiennik 8)", "10.0.2.2" not in t
         re.search(r"(?<![\d.])8443(?!\d)", t) is None)
 q.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test programu startowego Discorda (0.14.0 krok 3): paczka od producenta, wersje, złe paczki, HTTP CONNECT"

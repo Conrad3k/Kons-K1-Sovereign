@@ -65,7 +65,8 @@ ekranie zabezpieczeń (ADR 0061): okno aplikacji nigdy nie prosi o hasło K1.
 - **Otwieranie plików:** każdy typ pliku i jego domyślny program; typy jednej rodziny w jednym wierszu, z najczęstszymi formatami pod nazwą.
   Wiersz, który otwierają co najmniej dwa programy, ma listę rozwijaną; gdy program jest dopiero w Sklepie, wiersz to mówi. Wybór
   to ustawienie ekranu `K1_UST_OTWIERANIE` + typ. Program ze Sklepu, który otwiera ten typ (`K1_OTWIERANIE_STREF`), jest na liście obok
-  aplikacji K1, póki jest zainstalowany; to samo pyta Sklep przed instalacją (`sklep.md`). Wiersze przewijają się, gdy się nie mieszczą.
+  aplikacji K1, póki jest zainstalowany; to samo pyta Sklep przed instalacją (`sklep.md`). Wiersze przewijają się, gdy się nie
+  mieszczą; strona i zakładka otwierają się zawsze od pierwszego wiersza.
 - **Ze Sklepu:** zakładka pojawia się z pierwszą zainstalowaną aplikacją. Karta każdej: miejsce, zgody, „Pamięta | Zapomina”, „Szybka
   grafika i filmy”, „Pobrane od razu w Plikach”, „Mikrofon” (tylko ze zgodą), „Usuń…” z „Usuń też dane aplikacji”. Karty przewijają się, gdy się nie mieszczą.
   Więcej: `sklep.md`.

@@ -7,16 +7,18 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.28.7 BETA — pliki bez pytań i LibreOffice w Sklepie (ADR 0104–0107), każdy plik w swoim programie.
-Główna: 0.28.1. Beta: 0.28.7. Co było wcześniej — CHANGELOG.md.
-Najpierw — sprawdzenie 0.28.7 na laptopach (punkt 4) i wybór następnego tematu przez właściciela (punkt 5).
+Stan: 0.28.8 BETA — pliki bez pytań i LibreOffice w Sklepie (ADR 0104–0107), każdy plik w swoim programie.
+Główna: 0.28.1. Beta: 0.28.8. Co było wcześniej — CHANGELOG.md.
+Najpierw — sprawdzenie 0.28.8 na laptopach (punkt 4) i wybór następnego tematu przez właściciela (punkt 5).
 Data: 2026-12-23.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.28.7 BETA: pliki bez pytań i LibreOffice
+1. TERAZ — 0.28.8 BETA: pliki bez pytań i LibreOffice
 ----------------------------------------------------
+    [x] 0.28.8 BETA (2026-12-23, zgłoszenia właściciela): przycisk „Pliki” wywracał pulpit; pierwszy PDF w LibreOffice; okno
+        programu na wierzch; lista „Otwieranie plików” od góry; awaria programu K1 oblewa każdy test
     [x] 0.28.7 BETA (2026-12-23, prośby właściciela, ADR 0107): LibreOffice przy PDF-ach i każdym formacie, który otwiera;
         pytanie w Sklepie, co ma otwierać; plik otwarty przy zamkniętym programie; „Otwórz” dla kilku zaznaczonych
     [x] 0.28.6 BETA (2026-12-23, zgłoszenie właściciela): prawa część paska okna strefy miała inny kolor przy skali innej
@@ -130,6 +132,8 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
     [ ] Notatki: tekst w starym kodowaniu (Windows-1250, ISO 8859-2, UTF-16); dziś otwiera go LibreOffice
     [ ] książki EPUB: aplikacja ze Sklepu
     [ ] motyw K1 w LibreOffice przy otwartym oknie
+    [ ] strefa próbna skończyła się sama raz w CI (2026-12-23, `test-most`, „potrójny błąd” po 7 s, KVM; 1 z 12 przebiegów, powtórka
+        dobra): gdy się powtórzy, najpierw zapis rejestrów gościa w logu VMM-a (`src/strefa/kvm.c`)
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)
@@ -206,6 +210,15 @@ Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdję
 przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0
 BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzone”, przed przeniesieniem 0.28.0 BETA: „jest git”
 (2026-12-22); punkty niżej zostają jako lista do porównań.
+
+0.28.8 BETA Przycisk „Pliki” i pierwszy PDF — X230, IdeaPad 110-15ISK, Zephyrus G14:
+  [ ] LibreOffice, przeglądarka i Discord: przycisk „Pliki” na środku paska → „Otwórz plik z Plików…” albo „Dodaj plik z Plików…” →
+      plik → „Otwórz”. Program dostaje plik, a pulpit nie mruga i nie startuje od nowa.
+  [ ] Sklep: usunąć LibreOffice z danymi i zainstalować znowu, zaznaczyć PDF. Od razu dwuklik w PDF: po ekranie ładowania widać
+      dokument, nie ekran startowy.
+  [ ] LibreOffice otwarty, Pliki na wierzchu, dwuklik w inny dokument: okno LibreOffice wychodzi na wierzch. To samo, gdy jest
+      zminimalizowane, i z PDF-em w przeglądarce.
+  [ ] Ustawienia → Aplikacje: lista zaczyna się od „Dokument tekstowy”, a PDF jest widoczny bez przewijania w górę.
 
 0.28.7 BETA Każdy plik w swoim programie — X230, IdeaPad 110-15ISK, Zephyrus G14:
   [ ] Przeglądarka zamknięta, dwuklik w PDF: otwiera się przeglądarka od razu z tym PDF-em. Trzy PDF-y zaznaczone i Enter: trzy

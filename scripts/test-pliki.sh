@@ -156,7 +156,7 @@ if tryb == "ponownie":
     t_ = tekst()
     sprawdz("brak 'Kernel panic', błędów, zablokowanych wywołań i odrzuconych komunikatów", "Kernel panic" not in t_ and
             "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_)
-    sys.exit(0 if all(q.wyniki) else 1)
+    q.koniec(wylacz=False)
 
 sprawdz("Dokumenty: pusty folder na start", widok(lambda: klik(*miejsce(1)), "Dokumenty", 0))
 q.czekaj_na(lambda: "w środku: Nowy folder" in przyciski(), 20)
@@ -385,7 +385,7 @@ t_ = tekst()
 sprawdz("nazwy plików nie trafiają do logu", "Projekt" not in t_ and "Album" not in t_)
 sprawdz("brak 'Kernel panic', błędów, zablokowanych wywołań i odrzuconych komunikatów", "Kernel panic" not in t_ and
         "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_)
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test Pliki (0.8.0): foldery, zmiana nazwy, Kosz, plik na pulpicie"
@@ -583,7 +583,7 @@ t_ = tekst()
 sprawdz("nazwy i treść notatek nie trafiają do logu", "Zażółć" not in t_ and "Lista" not in t_ and "Najnowsza" not in t_)
 sprawdz("brak 'Kernel panic', błędów, zablokowanych wywołań i odrzuconych komunikatów", "Kernel panic" not in t_ and
         "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_)
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test Pliki, krok 2 (ADR 0030): notatki w plikach, okno wyboru pliku, „Otwórz za pomocą”, domyślna aplikacja"

@@ -373,6 +373,33 @@ sprawdz("program z warstwy aplikacji (jak z pakietów Debiana): uruchomiony bez 
         czekaj(r"K1-OKNO: okno %d.%d" % (int(o.group(2)), int(o.group(3))), od=n_okno, czas=300))
 q.klik(int(o.group(4)) + int(o.group(2)) // 2, int(o.group(5)) + int(o.group(3)) // 2)
 sprawdz("…kliknięcie w oknie dochodzi do programu", czekaj(r"K1-OKNO: kliknięcie 1", czas=120))
+# 0.28.8: the button "Pliki" in the middle of the frame's bar, to the very end — a note, the panel, K1's window "Wybór
+# pliku", the file in the zone (the panel took the desktop down until 0.28.7, and only its opening was tested)
+q.klik_w("Pasek", "Notatki", "ikona", czas=60)
+q.czekaj_na_element("Notatki", czas=120)
+q.pisz("k", "1")
+q.klik_w("Notatki", "Zamknij", czas=60)
+n_w, n_do = q.ile(r"K1-EKRAN: okno \d+ \(wybor\)"), q.ile(r"plik do strefy 6 \(nr \d+\): w strefie")
+q.klik_w("Aplikacja próbna", "Pliki", czas=60)
+p = czekaj(r"K1-GUI: panel plików: sesja 6, plików 0 \(do zapisania 0\); Dodaj (\d+),(\d+)", czas=60)
+sprawdz("przycisk „Pliki” na pasku okna strefy: panel tego okna", p)
+q.zrzut("sklep-panel-plikow")
+if p:
+    q.klik(int(p.group(1)), int(p.group(2)))
+w = czekaj(r"K1-EKRAN: okno \d+ \(wybor\) \d+x\d+ w (\d+),(\d+)", od=n_w, czas=120)
+u = czekaj(r"K1-WYBOR: układ: .*; wiersze od (\d+),(\d+) co \d+; Otwórz (\d+),(\d+)", czas=60)
+if sprawdz("…„Dodaj plik z Plików…”: okno „Wybór pliku” z folderem notatek", w and u and
+           czekaj(r"K1-WYBOR: widok: Dokumenty, 1 elementów", czas=60)):
+    wx, wy = int(w.group(1)), int(w.group(2))
+    q.dwuklik(wx + int(u.group(1)), wy + int(u.group(2)))
+    czekaj(r"K1-WYBOR: widok: folder, 1 elementów \(plików do wyboru: 1\)", czas=60)
+    q.klik(wx + int(u.group(1)), wy + int(u.group(2)))
+    q.zrzut("sklep-wybor-pliku")
+    q.klik(wx + int(u.group(3)), wy + int(u.group(4)))
+sprawdz("…„Otwórz”: plik dochodzi do strefy, a pulpit działa dalej",
+        czekaj(r"K1-WYBOR: wybrano plik", czas=60) and
+        czekaj(r"plik do strefy 6 \(nr \d+\): w strefie", od=n_do, czas=300) and
+        q.ile(r"K1-GUI: pulpit gotowy") == 1)
 n_zamkniete = q.ile(r"K1-OKNO: zamknięte")
 sprawdz("następny start już bez próby — nowy obraz z miejsca 1",
         czekaj(MIEJSCE.format(bloki2, 1), od=m1 + 1, czas=600) and q.ile(PROBA) == 3 and zamknij(o))
@@ -435,7 +462,7 @@ sprawdz("K1 żyje: bez paniki jądra, zabronionych wywołań i awarii usług", "
 sprawdz("w logu K1 żadnego adresu serwera (niezmiennik 8)", "10.0.2.2" not in t and re.search(r"(?<![\d.])8443(?!\d)", t) is None)
 q.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test aplikacji ze Sklepu (0.14.0 krok 1b–2b): obraz w skarbcu, drzewo skrótów w VMM-ie, zgody z wiersza, aktualizacja"

@@ -484,7 +484,8 @@ enum k1_komunikat_typ {
     K1_KOM_DOK_PROSBA = 102,   /* to the file picker: obiekt=0, a=application asking 1..K1_APL_MAKS (0: a zone's program),
                                 * b=type 0..K1_TYPY_MAKS, c=family 0..K1_RODZINY_MAKS (not both), d=the zone the file is
                                 * for 1..K1_STREFY_MAKS (0.28.5; 0: the application a), e=0 / the length of the name its
-                                * program wants to save a file under (b=c=0; + 1 fd: a sealed memfd of it) */
+                                * program wants to save a file under (b=c=0; + 1 fd: a sealed memfd of it); a..e=0: who
+                                * asked is gone — nobody waits for a file, the picker closes (0.28.8) */
     /* skarbiec → nadzorca (control channel): start an application (with a file it was given: its fd 5 gets PLIK_OTWORZ) */
     K1_KOM_SKARB_URUCHOM = 83, /* obiekt=file (0: none), a=application 1..K1_APL_MAKS */
     /* nadzorca → an application (its fd 5) and → gui (its fd 5) */
@@ -932,9 +933,11 @@ enum k1_komunikat_typ {
                                      * program saves a new file there (nadzorca's channel K1_WL_DO_STREF may make it) */
     K1_KOM_POWITANIE_DYSK = 300,    /* gui → nadzorca: obiekt=0, a..e=0 — the welcome screen ends with "Użyj K1 z tego
                                      * komputera" (ADR 0106): the session closes and opens again on the disk's vault */
+    K1_KOM_STREFA_POKAZ = 301,      /* nadzorca → gui (fd 5): obiekt=the zone, a..e=0 — the user opened a file in a zone
+                                     * that runs: its window comes to the front, as an application of K1 does */
 };
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_POWITANIE_DYSK /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_STREFA_POKAZ /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

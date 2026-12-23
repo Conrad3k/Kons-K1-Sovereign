@@ -206,6 +206,7 @@ void ustawienia_pokaz(int s)
         przegladarka_zamknij();
         sklep_ust_zamknij();
         aplikacje_zamknij();
+        aplikacje_od_gory();
         aktualizacje_zamknij();
         bateria_zamknij();
     }

@@ -32,9 +32,9 @@ mkdir -p "$TESTY"; rm -f "$TESTY"/most*
 CMDLINE="$(cat "$K1_REPO/jadro/cmdline")"
 ZNAK=$TESTY/most-znak.img
 dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
-EMULACJA=
-if [ -w /dev/kvm ]; then
-    grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested || EMULACJA=--emulacja
+EMULACJA=--emulacja # without KVM too: one emulated processor (docs/PULAPKI.md: with two, one of them stops now and then)
+if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
+    EMULACJA=
 fi
 
 cat > "$K1_BUDOWA/most.py" <<'PY'
@@ -278,7 +278,7 @@ for m in re.finditer(r"K1-GOSC: most: (3 MiB w dół|echo 1 MiB|48 naraz): ok \d
           flush=True)  # "wynik": the CI summary shows it
 q.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test Raptor Bridge (0.10.5 krok 5): most strefy do serwera na routerze, liczniki, złośliwy gość"

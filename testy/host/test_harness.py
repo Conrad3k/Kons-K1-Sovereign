@@ -10,7 +10,10 @@ Test, który niczego nie sprawdził, nie może być zielony, a jeden zgubiony kl
   3. maszyna, która stoi przed pierwszym wierszem K1: rozpoznana, stan procesorów zapisany raz; K1 już ruszył albo jądro
      samo skończyło paniką — to nie jest taka maszyna;
   4. QEMU, które zniknęło w trakcie: czekanie kończy się po kilku sekundach, z jedną uwagą; NEGATYWNE: żywe QEMU, QEMU
-     jeszcze startujące i następna maszyna na tym samym gnieździe — czekanie trwa jak zawsze.
+     jeszcze startujące i następna maszyna na tym samym gnieździe — czekanie trwa jak zawsze;
+  5. program K1, który padł (wiersz jądra: zły adres, _FORTIFY_SOURCE), oblewa test, choć wszystko inne przeszło — także
+     w innej maszynie tego testu i z wierszem jądra w środku naszego; NEGATYWNE: awaria celowa programu testowego i program
+     strefy (jego jądro to nie K1).
 Użycie: python3 -I testy/host/test_harness.py (Makefile: host-test_harness).
 """
 import contextlib
@@ -227,6 +230,33 @@ with tempfile.TemporaryDirectory() as d:
     s.close()
     w, t, u = ile_czekal(q)
     spr("K1 wyłączył maszynę: koniec czekania bez uwagi", w is None and t <= 8 and u == 0, f"{t:.0f} s, uwag {u}")
+
+# 5. a program of K1 that fell
+SEGV = "[  132.036662] gui[80]: segfault at 54 ip 00007f56e9bdfcb5 sp 00007fff5b44f5a0 error 4 in gui[16cb5]\n"
+CELOWA = "[    2.333786] traps: test-systemu[91] trap invalid opcode ip:7f91f868304c sp:7fffe29cc560 error:0\n"
+STREFA = "K1-STREFA: gość: probny[31]: segfault at 0 ip 0 sp 0 error 4\n"
+
+
+def konczy(*logi):  # the exit code of a test that passed its one check, with these logs of its machines
+    k1qemu.Maszyna.logi = []
+    with tempfile.TemporaryDirectory() as d:
+        for nr, tresc in enumerate(logi):
+            open(f"{d}/{nr}.log", "w", encoding="utf-8").write(tresc)
+            q = k1qemu.Maszyna(f"{d}/{nr}.log", f"{d}/brak.sock", d, 60, "test")
+        q.wyniki.append(True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            try:
+                q.koniec(wylacz=False)
+            except SystemExit as e:
+                return e.code
+
+
+spr("bez awarii: test zaliczony", konczy("K1-GUI: pulpit gotowy\n") == 0)
+spr("pulpit padł: test oblany, choć wszystko inne przeszło", konczy("K1-GUI: a\n" + SEGV + "K1-GUI: pulpit gotowy\n") == 1)
+spr("wiersz jądra w środku naszego", konczy("K1-NADZORCA: gui zako" + SEGV + "ńczony sygnałem 11\n") == 1)
+spr("_FORTIFY_SOURCE w programie K1", konczy(CELOWA.replace("test-systemu", "nadzorca")) == 1)
+spr("awaria w innej maszynie tego testu", konczy(SEGV, "K1-GUI: pulpit gotowy\n") == 1)
+spr("NEGATYWNE: celowa awaria programu testowego, program strefy", konczy(CELOWA + STREFA) == 0)
 
 print(f"test_harness: {ile} sprawdzeń, {len(bledy)} błędów")
 sys.exit(1 if bledy else 0)

@@ -31,9 +31,9 @@ mkdir -p "$TESTY"; rm -f "$TESTY"/pobrane*
 CMDLINE="$(cat "$K1_REPO/jadro/cmdline")"
 ZNAK=$TESTY/pobrane-znak.img
 dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
-EMULACJA=
-if [ -w /dev/kvm ]; then
-    grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested || EMULACJA=--emulacja
+EMULACJA=--emulacja # without KVM too: one emulated processor (docs/PULAPKI.md: with two, one of them stops now and then)
+if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
+    EMULACJA=
 fi
 
 cat > "$K1_BUDOWA/pobrane.py" <<'PY'
@@ -91,8 +91,17 @@ ZLY = r"K1-GOSC: pobrane zły "
 for co in ("bajty bez zgody", "więcej niż rozmiar", "zła ramka"):
     sprawdz(f"NEGATYWNY: {co} — VMM zamyka tylko port plików, strefa żyje", czekaj(ZLY + co + ": port zamknięty", czas=600))
 z = czekaj(ZLY + r"zalew: wyniki (\d+), odmowy (\d+)", czas=600)
+# At most 4 wait at once. On a slow machine the zone gives a place back before the last files come, and K1 rightly takes one
+# more (0.28.7: 15 refusals): so the files that wait are counted as they come and go, not the refusals
+zalew = q.tekst().split("pobrane zły zła ramka: port zamknięty")[-1].split("pobrane zły zalew:")[0]
+czekaly, naraz, najwiecej = 0, 0, 0
+for m in re.finditer(r"K1-NADZORCA: strefa 1: plik \d+ (?:\(10 B\) — decyduje pulpit|— (przerwany))", zalew):
+    naraz += -1 if m.group(1) else 1
+    czekaly += m.group(1) is None
+    najwiecej = max(najwiecej, naraz)
 sprawdz("NEGATYWNY: zalew 20 plików — najwyżej 4 czekają, reszta dostaje „odmowa”",
-        z and z.group(1) == "20" and int(z.group(2)) >= 16, z.group(0) if z else "brak")
+        z and z.group(1) == "20" and 1 <= najwiecej <= 4 and int(z.group(2)) == 20 - czekaly > 0,
+        f"{z.group(0) if z else 'brak'}; przyjęte {czekaly}, najwięcej naraz {najwiecej}")
 sprawdz("NEGATYWNY: plik 5 GB — „za duży dla Plików”", czekaj(ZLY + r"za duży: wynik 3\b", czas=300))
 sprawdz("NEGATYWNY: BRAK w połowie bajtów — plik przerwany", czekaj(ZLY + r"brak w trakcie: wynik 1\b", czas=300))
 sprawdz("NEGATYWNY: koniec strefy w połowie bajtów — nadzorca porzuca zapis",
@@ -218,7 +227,7 @@ sprawdz("w logu K1 żadnej nazwy pliku ze strefy (niezmiennik 8)",
         not re.search(r"raport|zostaw\.bin|pusty\.txt|plik_\.pdf|zalew\.bin|duzy\.iso|przerwany\.bin|do-strefy|obcy\.bin|upusc\.bin|k1 test|tekst-ze-strefy", k1))
 q.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test plików ze strefy (0.11.0 krok 2): okienko K1, zapis w Pobranych, pochodzenie, złośliwa strefa"

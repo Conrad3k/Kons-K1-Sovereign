@@ -83,6 +83,7 @@ Jedna prośba naraz na strefę. Wybrany plik idzie zwykłą drogą „Pliki z K1
 |---|---|---|
 | `STREFA_OKNO` | VMM → nadzorca (fd 7, + memfd, gdy b > 0) | obiekt = prośba strefy 1…`K1_PS_NR_MAKS`, a = `K1_OKNO_OTWORZ` / `K1_OKNO_ZAPISZ`, b = długość nazwy, pod którą program chce zapisać (przy „Otwórz” 0), reszta 0; memfd: ta nazwa |
 | `OKNO_PLIKOW` | nadzorca → gui (fd 5, + memfd jak wyżej) | obiekt = strefa, a, b jak `STREFA_OKNO` — gui pokazuje okno tylko po świeżym geście użytkownika w tym oknie |
+| `STREFA_POKAZ` | nadzorca → gui (fd 5) | obiekt = strefa, reszta 0 — użytkownik otworzył plik w działającej strefie: jej okno wychodzi na wierzch |
 | `OKNO_PLIKOW_ODP` | gui → nadzorca (fd 4) | obiekt = strefa, a = `K1_OKNO_ANULOWANE` albo `K1_OKNO_ODMOWA`, reszta 0 (wybór użytkownika przychodzi od skarbca) |
 | `SKARB_ZAPIS_STREFY` | skarbiec → nadzorca (kanał sterujący, + memfd) | obiekt = folder, a = strefa, b = długość nazwy 1…127, reszta 0; memfd: nazwa — kanał nadzorcy `K1_WL_DO_STREF` może teraz założyć tam plik |
 | `STREFA_OKNO_ODP` | nadzorca → VMM (fd 7, + memfd, gdy miejsce) | obiekt = prośba, a = `K1_OKNO_ANULOWANE` / `K1_OKNO_ODMOWA` (b = c = 0) albo `K1_OKNO_MIEJSCE`: b = numer pliku u K1 (jak `STREFA_DO_PLIK`), c = długość nazwy, reszta 0; memfd: nazwa |

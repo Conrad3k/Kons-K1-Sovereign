@@ -41,6 +41,10 @@ OKRESOWE = re.compile(r"K1-EKRAN: pomiar |K1-STREFA: liczniki: ")
 WTRACENIE = re.compile(rb"(?<=[^\n\r])(?:\[\s*\d+\.\d+\][^\n]*\n)+")
 # The machine stops or restarts: nothing more will come, waiting longer only wastes time.
 KONIEC_MASZYNY = r"Kernel panic|reboot: Power down|reboot: Restarting"
+# A program that ended by its own fault (a wrong address, a failed check of _FORTIFY_SOURCE): the kernel's line, also in the
+# middle of one of ours — so read from the log as it is. The test program does it on purpose (test-m1: SIGILL).
+AWARIA = re.compile(rb"\[\s*\d+\.\d+\] (?:traps: )?([^\s\[\]]+)\[\d+\]:? (?:segfault at|trap |general protection)[^\r\n]*")
+AWARIE_CELOWE = {"test-systemu"}
 ZACHETA = b"(qemu) "
 
 _spec = importlib.util.spec_from_file_location(
@@ -131,6 +135,7 @@ def zapisz_png(sciezka, w, h, rgb):
 
 class Maszyna:
     """Jedna uruchomiona maszyna: log, gniazdo monitora, katalog zrzutów, limit czasu."""
+    logi = []  # of every machine of this test (awarie)
 
     def __init__(self, log, mon, out, limit, przedrostek):
         self.log, self.mon, self.out = log, mon, out
@@ -141,6 +146,7 @@ class Maszyna:
         self.kursor = [0, 0]
         self.stan_zapisany = self.pominiete = False
         self.straz, self.brak_qemu = k1start.Straz(mon, lambda: time.time()), False
+        Maszyna.logi.append(log)
 
     # --- log ---
     def tekst(self):
@@ -230,7 +236,27 @@ class Maszyna:
         return self.sprawdz("brak 'Kernel panic', błędów usług i zabronionych wywołań",
                             "Kernel panic" not in t and "BŁĄD" not in t and "zabronione wywołanie" not in t)
 
+    def awarie(self):
+        """The kernel's lines about programs of K1 that ended by their own fault, in every machine of this test; those a
+        test makes on purpose left out."""
+        a = []
+        for plik in dict.fromkeys(Maszyna.logi):
+            try:
+                log = open(plik, "rb").read()
+            except OSError:
+                continue
+            a += [m.group(0).decode(errors="replace") for m in AWARIA.finditer(log)
+                  if m.group(1).decode(errors="replace") not in AWARIE_CELOWE]
+        return a
+
+    def bez_awarii(self):
+        """At the end of every test, whatever it was about (0.28.8): nadzorca starts a fallen program again, so the checks
+        after it may all pass — test-libreoffice passed in 0.28.7 while the desktop fell in the middle of it."""
+        a = self.awarie()
+        return self.sprawdz("żaden program K1 nie padł", not a, "; ".join(a[:3])[:300])
+
     def koniec(self, wylacz=True):
+        self.bez_awarii()
         if wylacz:
             self.monitor("quit")
         sys.exit(0 if self.wyniki and all(self.wyniki) else 1)

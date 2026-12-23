@@ -5,6 +5,26 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.28.8] BETA — 2026-12-23
+
+**Wydanie gałęzi Beta: przycisk „Pliki” na pasku okna działa w każdym programie, a PDF otwiera się w LibreOffice także za pierwszym razem.**
+
+**Przycisk „Pliki”:** „Otwórz plik z Plików…” i „Dodaj plik z Plików…” dają programowi wybrany plik, a pulpit już się przy tym nie wywraca. **PDF i LibreOffice:** pierwsze otwarcie pokazuje dokument, nie ekran startowy, a gdy LibreOffice już działa, jego okno wychodzi na wierzch.
+
+Opis w K1: Przycisk „Pliki” na pasku okna działa w przeglądarce, Discordzie i LibreOffice. PDF otwiera się w LibreOffice od pierwszego razu, a otwarte okno programu wychodzi na wierzch. Lista „Otwieranie plików” zaczyna się od góry.
+
+### Naprawione
+- **Przycisk „Pliki” wywracał pulpit** (`src/gui/pliki_okna.c`, `src/gui/kontekst.c`): zamykany panel rysował się jeszcze raz dla okna, którego już nie znał. Pulpit startował od nowa, a okno „Wybór pliku” zostawało samo i na każdy plik mówiło „Tego pliku nie można wybrać”. Zgłoszenie właściciela.
+- **Osierocone okno „Wybór pliku” zamyka się samo** (`src/skarbiec/dostep.c`), gdy nikt już nie czeka na wybór.
+- **PDF w LibreOffice za pierwszym razem** (`src/strefa/gosc/aplikacja.c`): program zakłada przy pierwszym starcie swój profil i prosi o drugi start. K1 uruchamiał go wtedy bez pliku. Zgłoszenie właściciela.
+- **Plik otwarty w działającym programie:** jego okno wychodzi na wierzch; dotąd zostawało schowane za Plikami i wyglądało to, jakby nic się nie stało.
+- **Plik dla programu, który nie ruszył, nie blokuje pozostałych** (`src/nadzorca/strefy_do.c`): każda strefa ma swoją kolejkę, a plik bez strefy odpada po minucie. Dotąd jeden taki plik zatrzymywał otwieranie wszystkich następnych aż do restartu. Program w trakcie zamykania otwiera się dla pliku od nowa.
+- **Ustawienia → Aplikacje:** lista zaczyna się zawsze od góry. Pamiętała przewinięcie, więc PDF i zdjęcia bywały schowane nad pierwszym widocznym wierszem.
+
+### Zmienione
+- Testy: awaria programu K1 (także pulpitu, który sam wstaje) oblewa każdy test w maszynie. Cała droga przycisku „Pliki” jest w `test-sklep.sh`, a pierwszy start LibreOffice z PDF-em, panel i okno na wierzchu — w `test-libreoffice.sh`. Kolejkę plików sprawdza `test_strefy_do`.
+- Testy bez KVM: jeden emulowany procesor w testach stref, pewniejsze sprawdzenia w `test-m6.sh` i `test-pobrane.sh`.
+
 ## [0.28.7] BETA — 2026-12-23
 
 **Wydanie gałęzi Beta: LibreOffice otwiera PDF-y i wszystko, co umie, przed instalacją Sklep pyta, co ma otwierać, a plik otwiera się także wtedy, gdy jego program był zamknięty.**

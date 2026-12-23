@@ -73,7 +73,8 @@ Moduły: `main.c` (okno), `spis.c` (lista, nazwy), `pliki.c` (skarbiec), `tekst.
 (ADR 0030, UID 207) — **okno wyboru pliku K1**. Gdy aplikacja prosi o plik (`DOK_WYBIERZ`), skarbiec uruchamia to okno i mówi, kto prosi
 i o jaki typ albo rodzinę typów (`DOK_PROSBA`). Na górze „Notatki prosi o plik (Dokument tekstowy). Dostanie tylko ten, który
 wybierzesz.”; pliki innego typu są wyszarzone; „Anuluj” (Esc, ×) i „Otwórz” (Enter, podwójne kliknięcie). Okno widzi tylko nazwy,
-bez treści i bez Kosza; wybór (`DOK_WYBRANO`) daje aplikacji dostęp do tego jednego pliku (`DOK_WYBRANY`). Nie ma go w menu Start.
+bez treści i bez Kosza; wybór (`DOK_WYBRANO`) daje aplikacji dostęp do tego jednego pliku (`DOK_WYBRANY`). Gdy ten, kto prosił,
+skończył się, zanim użytkownik wybrał, okno się zamyka. Nie ma go w menu Start.
 **Zapis** (`zapis.c`, ADR 0105): gdy „Zapisz jako” wybrał program w strefie, okno nazywa się „Zapisz z <aplikacja> w Plikach” i na dole
 ma pole nazwy — zaznaczona jest sama nazwa, bez końcówki, więc pisze się od razu. Zaczyna w folderze, który pasuje do typu. Gdy
 plik o tej nazwie już jest, okno pyta „Zastąpić?”; dotychczasowa wersja trafia wtedy do Kosza.

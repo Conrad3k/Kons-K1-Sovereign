@@ -305,7 +305,7 @@ sprawdz("brak 'Kernel panic', błędów, zablokowanych wywołań, odrzuconych ko
 q.monitor("quit")
 qemu.wait()
 siec.zamknij()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test sieci (0.9.0): karta, z zewnątrz nic nie odpowiada, adres od routera (DHCP), kabel"

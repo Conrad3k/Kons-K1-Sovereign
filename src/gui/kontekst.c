@@ -269,8 +269,12 @@ int kontekst_pokazuje(const struct okienko_wlasne *w)
 void rysuj_kontekst(void)
 {
     const struct k1_motyw *m = motyw();
-    struct k1_obraz *o = k1_pow_rysuj(&kontekst);
-    if (o == NULL)
+    struct k1_obraz *o;
+    if (!kontekst_otwarte) { /* hidden: what its window shows may be gone already (0.28.8); opening draws it anew */
+        kontekst.brudna = 0;
+        return;
+    }
+    if ((o = k1_pow_rysuj(&kontekst)) == NULL)
         return;
     k1_el_od_nowa(&kontekst, cel == K_WLASNE && wlasne->nazwa ? wlasne->nazwa : cel == K_WLASNE || cel == K_OKIENKO ? "Okienko"
                                                                                                       : "Menu");
@@ -375,6 +379,8 @@ static void wykonaj(const struct k1_menu_poz *p)
 void wskaznik_kontekst(const struct k1_komunikat *m)
 {
     int32_t x = m->a + ox, y = m->b + oy; /* on the screen */
+    if (!kontekst_otwarte && m->c != K1_WSK_WYJSCIE) /* on its way when the panel closed */
+        return;
     if (cel == K_WLASNE) {
         wlasne->wskaznik(m->c, m->d, x - gx, y - gy);
         return;

@@ -49,7 +49,6 @@ struct sesja {
     int dokumenty;           /* 0.28.5: a program of documents — asked before its window closes ("pyta", "popros"), and may
                               * be started again: ponownie — the exit code it asked for that with, od_nowa 1 from then on */
     int ponownie, od_nowa;
-    int bylo_okno;           /* 0.28.7: the program has had a window */
 };
 #define SESJA_PROBA_MS 90000
 /* LibreOffice's exit codes for "start me again" (its oosplash does it, desktop/unx/source/start.c): after its first start

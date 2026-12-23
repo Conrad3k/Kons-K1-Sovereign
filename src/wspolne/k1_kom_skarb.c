@@ -83,7 +83,7 @@ static int sprawdz_wybor(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_DOK_PROSBA:
         return kier == K1_KIER_OD_SKARBCA && k->obiekt == 0 && w(k->a, 0, K1_APL_MAKS) && w(k->b, 0, K1_TYPY_MAKS) &&
                w(k->c, 0, K1_RODZINY_MAKS) && (k->b == 0 || k->c == 0) && w(k->d, 0, K1_STREFY_MAKS) &&
-               (k->a == 0) == (k->d != 0) && w(k->e, 0, K1_DOK_NAZWA - 1) &&
+               ((k->a == 0) == (k->d != 0) || zera(k, 0)) && w(k->e, 0, K1_DOK_NAZWA - 1) &&
                (k->e == 0 || (k->a == 0 && k->b == 0 && k->c == 0));
     default:
         return 0;

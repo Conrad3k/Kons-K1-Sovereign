@@ -245,6 +245,7 @@ int miejsce_klik(int32_t x, int32_t y);            /* 1 = handled */
 void aplikacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
 int aplikacje_najechanie(int32_t x, int32_t y); /* 1 = redraw */
 int aplikacje_klik(int32_t x, int32_t y);       /* 1 = handled */
+void aplikacje_od_gory(void);                   /* 0.28.8: the kinds of files from the first one */
 int aplikacje_otwarta(void);                    /* 0.28.5: a list of programs is open (as ekran_otwarta) */
 int aplikacje_przesun(int32_t x, int32_t y, int32_t d); /* 0.28.7: the wheel over the kinds of files: 1 = moved */
 int aplikacje_przewin(int32_t x, int32_t y, int ile); /* 1 = handled */

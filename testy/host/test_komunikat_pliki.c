@@ -192,7 +192,7 @@ void otwieranie(void)
     EXPECT(ok(K(K1_KOM_DOK_WYBRANY, 100, 0, 0, 0, 0, 0), OD) && ok(K(K1_KOM_DOK_WYBRANY, 0, 0, 0, 0, 0, 0), OD) &&
            zle(K(K1_KOM_DOK_WYBRANY, 100, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_WYBRANY, 2, 0, 0, 0, 0, 0), OD));
     EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, K1_APL_NOTATKI, K1_TYP_TEKST, 0, 0, 0), OD) && ok(K(K1_KOM_DOK_PROSBA, 0, 1, 0, 0, 0, 0), OD));
-    EXPECT(zle(K(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, 0, 0), OD) && zle(K(K1_KOM_DOK_PROSBA, 0, 1, K1_TYPY_MAKS + 1, 0, 0, 0), OD) &&
+    EXPECT(zle(K(K1_KOM_DOK_PROSBA, 0, 1, K1_TYPY_MAKS + 1, 0, 0, 0), OD) &&
            zle(K(K1_KOM_DOK_PROSBA, 1, 1, 0, 0, 0, 0), OD) && zle(K(K1_KOM_DOK_PROSBA, 0, 1, 0, 0, 0, 0), DO));
     EXPECT(ok(K(K1_KOM_DOK_PROSBA, 0, K1_APL_PODGLAD, 0, K1_RODZINA_OBRAZY, 0, 0), OD) &&
            zle(K(K1_KOM_DOK_PROSBA, 0, K1_APL_PODGLAD, K1_TYP_PNG, K1_RODZINA_OBRAZY, 0, 0), OD) &&
@@ -232,7 +232,8 @@ void otwieranie(void)
     EXPECT(k1_ustawienie_poprawne(K1_UST_PROGRAMY, 0) && !k1_ustawienie_poprawne(K1_UST_PROGRAMY, 1 << K1_STREFY_MAKS) &&
            !k1_ustawienie_poprawne(K1_UST_PROGRAMY, -1));
     EXPECT(!k1_strefa_z_plikami(K1_STREFA_PROBNA) && !k1_strefa_z_plikami(K1_STREFA_POBIERANIE) &&
-           k1_strefa_z_plikami(K1_STREFA_DISCORD) && k1_strefa_z_plikami(K1_STREFA_LIBREOFFICE));
+           k1_strefa_z_plikami(K1_STREFA_DISCORD) && k1_strefa_z_plikami(K1_STREFA_LIBREOFFICE) &&
+           k1_strefa_z_plikami(K1_STREFA_APLIKACJA_PROBNA)); /* 0.28.8: test-sklep.sh takes a file through its button */
 }
 
 /* 0.8.0 step 3 (ADR 0031): the USB stick — nadzorca ↔ Pliki, Pliki ↔ czytnik */

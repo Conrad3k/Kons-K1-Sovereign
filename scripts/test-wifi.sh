@@ -255,7 +255,7 @@ sprawdz("po ponownym starcie: w logu nie ma hasła ani nazw sieci; brak zablokow
         "haslo-testowe" not in t_ and "Kawiarnia" not in t_ and "zabronione wywołanie" not in t_ and "BŁĄD" not in t_)
 q2.monitor("quit")
 qemu.wait()
-sys.exit(0 if all(q.wyniki) else 1)
+q.koniec(wylacz=False)
 PY
 
 echo "[k1] test Wi-Fi (0.9.1): udawane karty, punkty dostępu testowe, lista sieci, przełącznik, łączenie, hasło, zapamiętane"

@@ -35,7 +35,8 @@ static struct okno_plikow {
     struct plik_okna p[OKNO_PLIKOW]; /* the newest first */
     int32_t stan;                    /* what ekran was told last (do_zapisania | panel << 8) */
 } okna[K1_STREFY_MAKS + 1];
-static int strefa, hover = M_BRAK;   /* the panel's zone */
+static int strefa, hover = M_BRAK;   /* the panel's zone (the last one when it is closed: never 0 again) */
+static int otwarty;                  /* the panel is open, or closed since the last loop */
 static int wybierana;                /* the zone the file picker is open for (0: none) */
 static double zamkniety;             /* when the panel closed: the click on its button that closed it does not open it again */
 static int zamknieta_strefa;
@@ -370,6 +371,7 @@ void okno_pliki_klik(const struct k1_komunikat *m)
     if (zamknieta_strefa == m->a && k1_teraz() - zamkniety < PONOWNIE_S)
         return; /* this click closed it */
     strefa = m->a;
+    otwarty = 1;
     hover = M_BRAK;
     kontekst_wlasne(&okienko, 0, x < 8 ? 8 : x > prawa ? prawa : x, m->c + 8);
     powiedz(strefa, 0);
@@ -378,10 +380,10 @@ void okno_pliki_klik(const struct k1_komunikat *m)
 /* Every loop: the panel closed since (a press anywhere, another menu) — its button is not pressed any more. */
 void okno_pliki_okresowe(void)
 {
-    if (strefa == 0 || kontekst_pokazuje(&okienko))
+    if (!otwarty || kontekst_pokazuje(&okienko))
         return;
+    otwarty = 0;
     zamkniety = k1_teraz();
     zamknieta_strefa = strefa;
-    strefa = 0;
-    powiedz(zamknieta_strefa, 0);
+    powiedz(strefa, 0);
 }
