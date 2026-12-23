@@ -91,8 +91,17 @@ ZLY = r"K1-GOSC: pobrane zły "
 for co in ("bajty bez zgody", "więcej niż rozmiar", "zła ramka"):
     sprawdz(f"NEGATYWNY: {co} — VMM zamyka tylko port plików, strefa żyje", czekaj(ZLY + co + ": port zamknięty", czas=600))
 z = czekaj(ZLY + r"zalew: wyniki (\d+), odmowy (\d+)", czas=600)
+# At most 4 wait at once. On a slow machine the zone gives a place back before the last files come, and K1 rightly takes one
+# more (0.28.7: 15 refusals): so the files that wait are counted as they come and go, not the refusals
+zalew = q.tekst().split("pobrane zły zła ramka: port zamknięty")[-1].split("pobrane zły zalew:")[0]
+czekaly, naraz, najwiecej = 0, 0, 0
+for m in re.finditer(r"K1-NADZORCA: strefa 1: plik \d+ (?:\(10 B\) — decyduje pulpit|— (przerwany))", zalew):
+    naraz += -1 if m.group(1) else 1
+    czekaly += m.group(1) is None
+    najwiecej = max(najwiecej, naraz)
 sprawdz("NEGATYWNY: zalew 20 plików — najwyżej 4 czekają, reszta dostaje „odmowa”",
-        z and z.group(1) == "20" and int(z.group(2)) >= 16, z.group(0) if z else "brak")
+        z and z.group(1) == "20" and 1 <= najwiecej <= 4 and int(z.group(2)) == 20 - czekaly > 0,
+        f"{z.group(0) if z else 'brak'}; przyjęte {czekaly}, najwięcej naraz {najwiecej}")
 sprawdz("NEGATYWNY: plik 5 GB — „za duży dla Plików”", czekaj(ZLY + r"za duży: wynik 3\b", czas=300))
 sprawdz("NEGATYWNY: BRAK w połowie bajtów — plik przerwany", czekaj(ZLY + r"brak w trakcie: wynik 1\b", czas=300))
 sprawdz("NEGATYWNY: koniec strefy w połowie bajtów — nadzorca porzuca zapis",
