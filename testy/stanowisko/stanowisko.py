@@ -101,7 +101,7 @@ env_p = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_RUNTIME_DIR": "/run/k1", "
 if os.environ.get("K1_MOZ_LOG"):  # 0.28.0: Firefox's own log, e.g. K1_MOZ_LOG=LookAndFeel:5
     env_p["MOZ_LOG"] = os.environ["K1_MOZ_LOG"]
 log_f = open(f"{praca}/firefox.log", "w")
-if os.path.basename(scenariusz) == "okno_plikow.py":  # 0.28.5: the socket gosc makes (gosc/sesja.c); the scenario listens
+if os.path.basename(scenariusz) == "okno_plikow.py" or os.environ.get("K1_OKNO_PLIKOW"):  # 0.28.5: the socket gosc makes (gosc/sesja.c); the scenario listens
     import socket
     sl = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
     sl.bind(f"{ROOT}/run/k1/okno-plikow")

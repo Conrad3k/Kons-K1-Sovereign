@@ -2,6 +2,7 @@
  * dialog, its interface with get_files at the place the module proves, its handlers of "response". What the program gets
  * is checked as the program sees it: the answer of its dialog and gtk_file_chooser_get_files().
  * The real GTK, LibreOffice and Firefox: testy/stanowisko/okno_plikow.py. */
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,7 +30,7 @@ static void *iface[16];
 static int bez_get_files; /* a GTK whose get_files lies elsewhere */
 static struct dialog okno;
 static void (*pokaz)(void *);
-static int zapory, wlasna_blokuje = 1, odpowiedz, n_odpowiedzi, zamek;
+static int zniszczone, zapory, wlasna_blokuje = 1, odpowiedz, n_odpowiedzi, zamek;
 static int (*zrodlo_f)(int, int, void *), zrodlo_fd = -1;
 static void *zrodlo_d;
 static struct lista element;
@@ -77,7 +78,7 @@ static unsigned f_override(const char *s, GType t, Funkcja f)
     return 1;
 }
 static void f_chain(void *o, ...) { ((struct dialog *)o)->widoczny = 1; }
-static unsigned f_lookup(const char *s, GType t) { return strcmp(s, "response") == 0 && t == 77 ? 5 : 0; }
+static unsigned f_lookup(const char *s, GType t) { return strcmp(s, "response") == 0 && t == 77 ? 5 : t == 78 ? 6 : 0; }
 static unsigned long f_find(void *o, int m, unsigned s, unsigned q, void *c, void *f, void *d)
 {
     (void)o, (void)q, (void)c, (void)f, (void)d;
@@ -131,13 +132,40 @@ static unsigned f_fd(int fd, int c, int (*f)(int, int, void *), void *d)
     zrodlo_fd = fd, zrodlo_f = f, zrodlo_d = d;
     return 3;
 }
+static int f_polaczony(void *o, unsigned long h) { (void)o; return h == 9 && !zniszczone; }
+/* the keyboard (fokus.c): a window (typ 78) with a page of LibreOffice in a box */
+static struct { const char *typ; int zmapowany; } strona = { "OOoFixed", 1 }, pudelko = { "GtkBox", 1 };
+static void *fokus;
+static int (*set_focus)(const void *, unsigned, const struct wartosc *, void *);
+static int (*bezczynnie)(void *);
+static void *bezczynnie_d;
+static GType typ_okna(void) { return 78; }
+static GType typ_pojemnika(void) { return 79; }
+static void *f_fokus(void *o) { (void)o; return fokus; }
+static int f_zmapowany(void *o) { return o == (void *)&strona ? strona.zmapowany : 1; }
+static void f_grab_focus(void *o) { fokus = o; }
+static void f_forall(void *o, void (*f)(void *, void *), void *d) { f(o == (void *)&okno ? (void *)&pudelko : (void *)&strona, d); }
+static const char *f_nazwa_typu(void *o) { return o == (void *)&strona ? strona.typ : o == (void *)&pudelko ? "GtkBox" : "GtkWindow"; }
+static int f_jest(void *o, GType t) { return t == 79 && o != (void *)&strona; }
+static void *f_wartosc(const struct wartosc *w) { return (void *)(uintptr_t)w->dane[0]; }
+static unsigned f_idle(int (*f)(void *), void *d) { bezczynnie = f, bezczynnie_d = d; return 4; }
+static unsigned long f_hook(unsigned s, unsigned q, int (*f)(const void *, unsigned, const struct wartosc *, void *), void *d,
+                            void (*z)(void *))
+{
+    (void)d, (void)z;
+    EXPECT(s == 6 && q == 0);
+    set_focus = f;
+    return 1;
+}
 static int f_source(unsigned n) { EXPECT(n == 3); zrodlo_fd = -1; return 1; }
 
 int gtk_znajdz(void)
 {
     g = (struct gtk){ typ, typ, f_get_files, f_akcja, f_nazwa, f_przycisk, f_response, f_show, f_destroy, f_modal, f_invisible,
                       f_grab, f_ungrab, f_enter, f_leave, f_ref, f_iface, f_override, f_chain, f_lookup, f_find, f_block,
-                      f_unblock, f_connect, f_oref, f_unref, f_dane, f_ustaw, f_gfile, f_prepend, f_lfree, free, f_fd, f_source };
+                      f_unblock, f_connect, f_oref, f_unref, f_dane, f_ustaw, f_gfile, f_prepend, f_lfree, free, f_fd, f_source,
+                      f_polaczony, typ_okna, f_fokus, f_zmapowany, f_grab_focus, typ_pojemnika, f_forall, f_nazwa_typu, f_jest,
+                      f_wartosc, f_idle, f_hook };
     return 0;
 }
 
@@ -250,6 +278,20 @@ static void porzucone(void)
     close(agent);
 }
 
+static void klawiatura(void)
+{
+    struct wartosc w[2] = { { 78, { (uintptr_t)&okno, 0 } }, { 80, { 0, 0 } } }; /* the window; no widget */
+    EXPECT(set_focus != NULL && set_focus(NULL, 2, w, NULL) == 1 && bezczynnie_d == &okno);
+    EXPECT(bezczynnie(bezczynnie_d) == 0 && fokus == (void *)&strona); /* nobody took it: the page */
+    fokus = &pudelko; /* somebody did meanwhile */
+    EXPECT(bezczynnie(&okno) == 0 && fokus == (void *)&pudelko);
+    fokus = NULL, strona.typ = "GtkEntry"; /* another program: nothing */
+    EXPECT(bezczynnie(&okno) == 0 && fokus == NULL);
+    bezczynnie_d = NULL;
+    w[1].dane[0] = (uintptr_t)&strona; /* the focus goes to a widget */
+    EXPECT(set_focus(NULL, 2, w, NULL) == 1 && bezczynnie_d == NULL);
+}
+
 int main(int argc, char **argv)
 {
     struct sockaddr_un a = { .sun_family = AF_UNIX, .sun_path = OKNO_GNIAZDO };
@@ -274,6 +316,7 @@ int main(int argc, char **argv)
         przebieg();
         wlasne_okno();
         porzucone();
+        klawiatura();
         fflush(NULL);
         char *const inny[] = { argv[0], "inny-gtk", NULL };
         pid_t p = fork();

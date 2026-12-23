@@ -12,6 +12,10 @@ struct lista { /* GSList */
     void *dane;
     struct lista *nast;
 };
+struct wartosc { /* GValue */
+    GType typ;
+    unsigned long long dane[2];
+};
 enum { AKCJA_OTWORZ = 0, AKCJA_ZAPISZ = 1 };       /* GtkFileChooserAction; 2, 3: folders */
 enum { ODP_ANULUJ = -6 };                          /* GTK_RESPONSE_CANCEL */
 enum { FD_WEJSCIE = 1, FD_BLAD = 8, FD_KONIEC = 16 }; /* GIOCondition */
@@ -51,7 +55,20 @@ enum { FD_WEJSCIE = 1, FD_BLAD = 8, FD_KONIEC = 16 }; /* GIOCondition */
     X(void, g_slist_free_full, (struct lista *, void (*)(void *))) \
     X(void, g_free, (void *)) \
     X(unsigned, g_unix_fd_add, (int, int, int (*)(int, int, void *), void *)) \
-    X(int, g_source_remove, (unsigned))
+    X(int, g_source_remove, (unsigned)) \
+    X(int, g_signal_handler_is_connected, (void *, unsigned long)) \
+    X(GType, gtk_window_get_type, (void)) \
+    X(void *, gtk_window_get_focus, (void *)) \
+    X(int, gtk_widget_get_mapped, (void *)) \
+    X(void, gtk_widget_grab_focus, (void *)) \
+    X(GType, gtk_container_get_type, (void)) \
+    X(void, gtk_container_forall, (void *, void (*)(void *, void *), void *)) \
+    X(const char *, g_type_name_from_instance, (void *)) \
+    X(int, g_type_check_instance_is_a, (void *, GType)) \
+    X(void *, g_value_get_object, (const struct wartosc *)) \
+    X(unsigned, gdk_threads_add_idle, (int (*)(void *), void *)) \
+    X(unsigned long, g_signal_add_emission_hook, \
+      (unsigned, unsigned, int (*)(const void *, unsigned, const struct wartosc *, void *), void *, void (*)(void *)))
 
 struct gtk {
 #define X_POLE(wynik, nazwa, arg) wynik (*nazwa) arg;

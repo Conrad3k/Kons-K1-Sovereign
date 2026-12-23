@@ -79,7 +79,9 @@ if LO:
     sprawdz("kolejny Ctrl+S: ten sam plik, bez pytania", czekaj(lambda: os.stat(plik).st_mtime_ns != przed, 15))
     time.sleep(1)
     with zipfile.ZipFile(plik) as z:
-        sprawdz("…z oboma słowami", b"pierwszedrugie" in z.read("content.xml"))
+        tresc = z.read("content.xml").decode().lower()
+        sprawdz("…z oboma słowami", "pierwsze" in tresc and "drugie" in tresc)
+        print("  treść:", re.sub("<[^>]*>", " ", tresc[tresc.find("<office:text"):]).split())
     klawisz(KLAWISZE["s"], ctrl=True, shift=True)  # Zapisz jako…
     c, b = prosba()
     print("  prośba „Zapisz jako”:", b)

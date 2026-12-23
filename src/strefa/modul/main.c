@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include "gtk.h"
+#include "modul.h"
 #include "okno_gniazdo.h"
 
 #define PROSBA "k1-prosba"   /* the request of a window (struct prosba), while K1's is open */
@@ -121,7 +122,7 @@ static void przyjmij(void *okno)
     if (pierwsza != 0)
         g.g_signal_handler_block(okno, pierwsza);
     g.gtk_dialog_response(okno, g.gtk_dialog_get_widget_for_response(okno, odp[i]) != NULL ? odp[i] : odp[0]);
-    if (pierwsza != 0)
+    if (pierwsza != 0 && g.g_signal_handler_is_connected(okno, pierwsza)) /* Firefox destroys the dialog in its handler */
         g.g_signal_handler_unblock(okno, pierwsza);
 }
 
@@ -218,4 +219,5 @@ void gtk_module_init(int *argc, char ***argv)
     okno = g.gtk_file_chooser_dialog_get_type();
     g.g_type_class_ref(okno); /* "show" is looked up in the class */
     g.g_signal_override_class_handler("show", okno, (Funkcja)pokaz);
+    fokus_start();
 }

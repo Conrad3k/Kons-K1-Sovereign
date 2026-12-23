@@ -291,7 +291,7 @@ $(VA_STREFY_SO): $(VA_STREFY) src/strefa/gosc/va/sterownik.h src/wspolne/k1_film
 # 0.28.5 (ADR 0105): K1's module of GTK in the zone's programs — like the driver above for the zone's glibc, and it needs
 # only libc: GTK's functions are looked up in the GTK the program has loaded (src/strefa/modul/gtk.c), so no headers of
 # GTK are needed here either.
-$(MODUL_PLIKOW_SO): $(MODUL_PLIKOW) src/strefa/modul/gtk.h src/strefa/okno_gniazdo.h
+$(MODUL_PLIKOW_SO): $(MODUL_PLIKOW) src/strefa/modul/gtk.h src/strefa/modul/modul.h src/strefa/okno_gniazdo.h
 	mkdir -p $(dir $@)
 	$(CC_HOST) -std=c11 -O2 -D_GNU_SOURCE -D_FORTIFY_SOURCE=3 $(OSTRZEZENIA) -fPIC -fvisibility=hidden \
 	    -fstack-protector-strong -fstack-clash-protection -ffile-prefix-map=$(CURDIR)=. -Isrc/strefa -shared -o $@ \
@@ -628,8 +628,8 @@ AGENT_OKNO := src/strefa/agent/okno.c src/strefa/agent/foldery.c src/strefa/agen
 $(OBJ)/test_agent_okno: testy/host/test_agent_okno.c $(AGENT_OKNO) src/strefa/agent/agent.h src/strefa/okno_gniazdo.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/agent -Isrc/strefa -o $@ testy/host/test_agent_okno.c $(AGENT_OKNO)
 # 0.28.5 (ADR 0105): the module of GTK with a GTK the test plays
-$(OBJ)/test_modul_gtk: testy/host/test_modul_gtk.c src/strefa/modul/main.c src/strefa/modul/gtk.h src/strefa/okno_gniazdo.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -Isrc/strefa/modul -D'OKNO_GNIAZDO="$(OBJ)/test-okno.sock"' -o $@ testy/host/test_modul_gtk.c src/strefa/modul/main.c
+$(OBJ)/test_modul_gtk: testy/host/test_modul_gtk.c src/strefa/modul/main.c src/strefa/modul/fokus.c src/strefa/modul/gtk.h src/strefa/modul/modul.h src/strefa/okno_gniazdo.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -Isrc/strefa/modul -D'OKNO_GNIAZDO="$(OBJ)/test-okno.sock"' -o $@ testy/host/test_modul_gtk.c src/strefa/modul/main.c src/strefa/modul/fokus.c
 $(OBJ)/test_schowek: testy/host/test_schowek.c src/wspolne/k1_schowek.c src/wspolne/k1_schowek.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_schowek.c src/wspolne/k1_schowek.c
 $(OBJ)/test_sygnal: testy/host/test_sygnal.c src/strefa/sygnal.c src/strefa/sygnal.h testy/host/k1_test_host.h | $(OBJ)
