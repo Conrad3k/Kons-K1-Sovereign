@@ -564,11 +564,14 @@ u0 = okno("ustawienia", lambda: klik(*pasek(2)))
 sk = czekaj(r"K1-USTAWIENIA: układ: sekcje od (\d+),(\d+) co (\d+)", czas=30)
 ap = u0 and sk and po(r"K1-USTAWIENIA: aplikacje: (.*)",
                       lambda: klik(u0[0] + int(sk.group(1)), u0[1] + int(sk.group(2)) + q.wiersz_sekcji(6) * int(sk.group(3))))
+dalej = ap and czekaj(r"K1-USTAWIENIA: aplikacje, dalej: (.*)", czas=30)
+ap = "; ".join(m.group(1) for m in (ap, dalej) if m)
 sprawdz("Ustawienia → Aplikacje: każdy typ i jego aplikacja (bez LibreOffice: dokumenty ze Sklepu, tekst — Notatki)",
-        ap and ap.group(1) == "Dokument tekstowy — Notatki; Obrazy — Podgląd; Dokument PDF — Przeglądarka · Ogólna (do wyboru 3); "
-                              "Muzyka — Muzyka; Dokumenty — LibreOffice ze Sklepu; Arkusze — LibreOffice ze Sklepu; "
-                              "Prezentacje — LibreOffice ze Sklepu; Filmy — Przeglądarka · Ogólna (do wyboru 3)",
-        ap.group(1) if ap else "")
+        ap == "Dokument tekstowy — Notatki; Obrazy — Podgląd; Dokument PDF — Przeglądarka · Ogólna (do wyboru 3); "
+              "Muzyka — Muzyka; Dokumenty — LibreOffice ze Sklepu; Arkusze — LibreOffice ze Sklepu; "
+              "Prezentacje — LibreOffice ze Sklepu; Filmy — Przeglądarka · Ogólna (do wyboru 3); "
+              "Rysunki — Przeglądarka · Ogólna (do wyboru 3); Strona HTML — Przeglądarka · Ogólna (do wyboru 4); "
+              "Muzyka Opus — Przeglądarka · Ogólna (do wyboru 3)", ap)
 zrzut("notatki-6-ustawienia", gdy=lambda w, h, px: True)
 okno("pliki", lambda: klik(*pasek(5)))
 

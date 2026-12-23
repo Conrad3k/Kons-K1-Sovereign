@@ -63,9 +63,11 @@ enum { K1_CZESC_KOSZ = K1_FOLDERY_MAKS + 1, K1_CZESC_STREFY, K1_CZESC_APLIKACJE,
 
 /* File types, recognised by skarbiec from the first bytes of the content, never from the name (k1_dok_typ.c):
  * X(NAME, number, description in Pliki, icon K1_IK_<icon>, family). A new type: one line (and its test in k1_dok_typ);
- * at most 30 (src/ekran/zapis.c keeps one setting per type). Family: the types one row of Ustawienia → Aplikacje shows
- * together. K1_RODZINA_OBRAZY — dekoder reads it (a thumbnail, Podgląd, the wallpaper); K1_RODZINA_MUZYKA (ADR 0084) —
- * the music decoder reads it (Muzyka); the documents and films (0.28.5, ADR 0104) — programs in the zones; 0 — none. */
+ * at most K1_TYPY_MIEJSCE (src/ekran/zapis.c keeps one setting per type). Family: the types one row of Ustawienia →
+ * Aplikacje shows together. K1_RODZINA_OBRAZY — dekoder reads it (a thumbnail, Podgląd, the wallpaper);
+ * K1_RODZINA_MUZYKA (ADR 0084) — the music decoder reads it (Muzyka); the documents, drawings and films (0.28.5, 0.28.7,
+ * ADR 0104) — programs in the zones; 0 — none. A one-word description ("Rysunek"): the other formats of its kind, those
+ * without a type of their own (Visio, Publisher, CorelDRAW, Photoshop, EMF…). */
 #define K1_TYPY(X)                                                        \
     X(INNY, 1, "Plik", PLIK, 0)                                           \
     X(TEKST, 2, "Dokument tekstowy", NOTATKI, 0)                          \
@@ -94,17 +96,39 @@ enum { K1_CZESC_KOSZ = K1_FOLDERY_MAKS + 1, K1_CZESC_STREFY, K1_CZESC_APLIKACJE,
     X(MKV, 25, "Film MKV", WIDEO, K1_RODZINA_FILMY)                       \
     X(WEBM, 26, "Film WebM", WIDEO, K1_RODZINA_FILMY)                     \
     X(AVI, 27, "Film AVI", WIDEO, K1_RODZINA_FILMY)                       \
-    X(ARCHIWUM, 28, "Archiwum", ARCHIWUM, 0)
+    X(ARCHIWUM, 28, "Archiwum", ARCHIWUM, 0)                              \
+    X(SVG, 29, "Rysunek SVG", RYSUNEK, K1_RODZINA_RYSUNKI)                \
+    X(ODG, 30, "Rysunek ODG", RYSUNEK, K1_RODZINA_RYSUNKI)                \
+    X(TIFF, 31, "Obraz TIFF", OBRAZ, K1_RODZINA_RYSUNKI)                  \
+    X(AVIF, 32, "Obraz AVIF", OBRAZ, K1_RODZINA_RYSUNKI)                  \
+    X(RYSUNEK, 33, "Rysunek", RYSUNEK, K1_RODZINA_RYSUNKI)                \
+    X(DOKUMENT, 34, "Dokument", DOKUMENT, K1_RODZINA_DOKUMENTY)           \
+    X(ARKUSZ, 35, "Arkusz", ARKUSZ, K1_RODZINA_ARKUSZE)                   \
+    X(PREZENTACJA, 36, "Prezentacja", PREZENTACJA, K1_RODZINA_PREZENTACJE) \
+    X(CSV, 37, "Arkusz CSV", ARKUSZ, K1_RODZINA_ARKUSZE)                  \
+    X(HTML, 38, "Strona HTML", DOKUMENT, 0)                               \
+    X(EPUB, 39, "Książka EPUB", DOKUMENT, 0)                              \
+    X(HEIC, 40, "Zdjęcie HEIC", OBRAZ, 0)                                 \
+    X(M4A, 41, "Muzyka M4A", MUZYKA, 0)                                   \
+    X(OPUS, 42, "Muzyka Opus", MUZYKA, 0)
 /* Families of file types (0.8.2): X(NAME, number, the name in the system's texts). */
 #define K1_RODZINY(X)                                                                   \
     X(OBRAZY, 1, "obrazy") X(MUZYKA, 2, "muzyka") X(DOKUMENTY, 3, "dokumenty")          \
-    X(ARKUSZE, 4, "arkusze") X(PREZENTACJE, 5, "prezentacje") X(FILMY, 6, "filmy")
+    X(ARKUSZE, 4, "arkusze") X(PREZENTACJE, 5, "prezentacje") X(FILMY, 6, "filmy")      \
+    X(RYSUNKI, 7, "rysunki")
 #define K1_X_RODZ(n, nr, ...) K1_RODZINA_##n = nr,
 enum { K1_RODZINY(K1_X_RODZ) };
 enum { K1_RODZINY_MAKS = 0 K1_RODZINY(K1_X_JEDEN) };
 #define K1_X_TYP(n, nr, ...) K1_TYP_##n = nr,
 enum { K1_TYPY(K1_X_TYP) };
 enum { K1_TYPY_MAKS = 0 K1_TYPY(K1_X_JEDEN) };
+#define K1_TYPY_MIEJSCE 94 /* the most types the saved settings have room for */
+_Static_assert((int)K1_TYPY_MAKS <= K1_TYPY_MIEJSCE, "k1_dokument: more file types than room in the settings");
+/* Text that Notatki read, though a program in a zone knows more about it: a table, a page. */
+static inline int k1_typ_tekstowy(int typ)
+{
+    return typ == K1_TYP_TEKST || typ == K1_TYP_CSV || typ == K1_TYP_HTML;
+}
 
 /* Which applications open which file types (ADR 0030): X(APPLICATION, TYPE), the default one first. A type without a
  * row has no application (0.8.2 step 5: K1_MENU_BEZ_APLIKACJI; Pliki only shows its details). A new pair: one line.
@@ -116,13 +140,21 @@ enum { K1_TYPY_MAKS = 0 K1_TYPY(K1_X_JEDEN) };
 /* The programs in the zones that open them too (0.28.5, ADR 0104): X(ZONE, TYPE), after the applications of K1, the
  * default one first — a session of the browser or an application from the Sklep, offered once it is installed
  * (K1_UST_PROGRAMY). A "program" in the settings and messages is one number: an application (1..K1_APL_MAKS) or
- * K1_PROGRAM_STREFY + the zone's number. The browser can be asked to open any file besides ("Otwórz za pomocą"). */
+ * K1_PROGRAM_STREFY + the zone's number. The browser can be asked to open any file besides ("Otwórz za pomocą").
+ * LibreOffice opens everything it has a reader for (0.28.7) — a PDF or a picture after the program that shows it best. */
 #define K1_SESJE_PRZEGLADARKI(X, typ) X(OGOLNA, typ) X(BANK, typ) X(PRYWATNA, typ)
 #define K1_OTWIERANIE_STREF(X)                                                                                   \
     K1_SESJE_PRZEGLADARKI(X, PDF) K1_SESJE_PRZEGLADARKI(X, MP4) K1_SESJE_PRZEGLADARKI(X, WEBM)                   \
+    K1_SESJE_PRZEGLADARKI(X, MKV) K1_SESJE_PRZEGLADARKI(X, OPUS) K1_SESJE_PRZEGLADARKI(X, SVG)                   \
+    K1_SESJE_PRZEGLADARKI(X, AVIF) K1_SESJE_PRZEGLADARKI(X, HTML)                                                \
     X(LIBREOFFICE, ODT) X(LIBREOFFICE, DOCX) X(LIBREOFFICE, DOC) X(LIBREOFFICE, RTF) X(LIBREOFFICE, ODS)         \
     X(LIBREOFFICE, XLSX) X(LIBREOFFICE, XLS) X(LIBREOFFICE, ODP) X(LIBREOFFICE, PPTX) X(LIBREOFFICE, PPT)        \
-    X(LIBREOFFICE, TEKST)
+    X(LIBREOFFICE, DOKUMENT) X(LIBREOFFICE, CSV) X(LIBREOFFICE, ARKUSZ) X(LIBREOFFICE, PREZENTACJA)              \
+    X(LIBREOFFICE, ODG) X(LIBREOFFICE, SVG) X(LIBREOFFICE, TIFF) X(LIBREOFFICE, RYSUNEK) X(LIBREOFFICE, PDF)     \
+    X(LIBREOFFICE, PNG) X(LIBREOFFICE, JPEG) X(LIBREOFFICE, GIF) X(LIBREOFFICE, BMP) X(LIBREOFFICE, WEBP)        \
+    X(LIBREOFFICE, HTML) X(LIBREOFFICE, TEKST)
+/* The applications of K1 that open a type when nothing before them can be offered: X(APPLICATION, TYPE), the last ones. */
+#define K1_OTWIERANIE_W_OSTATECZNOSCI(X) X(NOTATKI, CSV) X(NOTATKI, HTML)
 #define K1_PROGRAM_STREFY 32
 #define K1_PROGRAMOW_MAKS (K1_APL_MAKS + K1_STREFY_MAKS) /* programs of one type, at most */
 /* The zone of program `p`, 0 for an application of K1. */

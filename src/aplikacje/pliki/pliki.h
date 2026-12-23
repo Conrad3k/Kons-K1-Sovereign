@@ -100,6 +100,7 @@ const struct k1_dok_wpis *wpis_tu(uint32_t id); /* an entry of the place shown (
 
 /* wskaznik.c — the mouse and keys */
 void otworz(uint32_t id); /* a folder: into it; a file: its default application, or why there is none (the footer) */
+void otworz_zaznaczone(void); /* 0.28.7: the files selected (K1_MENU_OTWORZ_NARAZ at most), each as a double click */
 void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk);
 void klawisz(unsigned kod, int wartosc, unsigned mody);
 void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy); /* the wheel or two fingers (0.10.0 step 4) */
@@ -116,8 +117,8 @@ int przyciski(struct k1_przycisk *p); /* the buttons of this place now (some onl
 int przycisk_pustego(struct k1_przycisk *p); /* "Nowy folder" in the middle of an empty folder: 1 when shown */
 int dostepny(int r);                  /* whether button kind `r` can do anything now */
 void wykonaj(int r);                  /* button kind `r` */
-void do_sesji(int strefa, int otworz);  /* "Wyślij do", "Otwórz za pomocą" a session (0.11.0 step 3) */
-void otworz_w(int a);                 /* the selected file in application `a` ("Otwórz za pomocą") */
+void do_sesji(uint32_t id, int strefa, int otworz); /* "Wyślij do", "Otwórz za pomocą" a session (0.11.0 step 3) */
+void otworz_plik_w(uint32_t id, int a); /* file `id` in program `a` ("Otwórz za pomocą") */
 void zacznij_edycje(void);
 void skoncz_edycje(int zapisz);
 

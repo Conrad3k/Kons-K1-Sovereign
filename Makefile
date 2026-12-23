@@ -45,7 +45,7 @@ CFLAGS_HOST := -std=c11 -O1 -g -D_GNU_SOURCE $(OSTRZEZENIA) -fsanitize=address,u
                -Isrc/przybornik '-DK1_WERSJA="$(WERSJA)"' -DK1_GALAZ_BUDOWY=$(GALAZ_NR)
 
 # The user's files: entries, types, names (k1_dokument.h) — linked by services, Pliki and host tests.
-DOK_C   := src/wspolne/k1_dokument.c src/wspolne/k1_dok_typ.c src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
+DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
 WSPOLNE := src/wspolne/k1_log.c src/wspolne/k1_cmdline.c src/wspolne/k1_zdarzenie.c
 # Every program depends on all shared headers: one list to keep, a header change rebuilds a little more.
 NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz

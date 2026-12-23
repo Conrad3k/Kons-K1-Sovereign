@@ -244,7 +244,7 @@ void rysuj_szczegoly(struct k1_obraz *o, const struct k1_motyw *m)
         cecha_czasu(o, m, &y, T("Utworzono"), buf);
     }
     cecha(o, m, &y, T("Pochodzenie"), k1_t(k1_poch_nazwa(w->pochodzenie)));
-    if (w->typ == K1_TYP_TEKST && poczatek_id == w->id && poczatek_dl > 0)
+    if (k1_typ_tekstowy(w->typ) && poczatek_id == w->id && poczatek_dl > 0)
         poczatek_tekstu(o, m, y + 8);
 }
 

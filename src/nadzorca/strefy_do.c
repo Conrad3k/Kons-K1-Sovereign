@@ -11,7 +11,7 @@
 
 #include "k1_memfd.h"
 
-#define KOLEJKA 8
+#define KOLEJKA 16 /* files on their way to the zones; Pliki open 8 at once (K1_MENU_OTWORZ_NARAZ) */
 #define POWIAZAN 128 /* files and places given to the zones that run (skarbiec gives K1_DOK_DOSTEP_APL to the channel) */
 
 static struct powiazanie powiazania[POWIAZAN];

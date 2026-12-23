@@ -320,6 +320,10 @@ void k1_menu_wielu(struct k1_menu *m, enum k1_menu_miejsce gdzie, int ile)
     } else if (gdzie == K1_MM_PENDRIVE) {
         k1_menu_dodaj(m, T("Importuj"), K1_MA_IMPORTUJ, 0)->mocna = 1;
     } else {
+        if (ile <= K1_MENU_OTWORZ_NARAZ) { /* 0.28.7: each file in its program */
+            k1_menu_dodaj(m, T("Otwórz"), K1_MA_OTWORZ, 0)->mocna = 1;
+            k1_menu_kreska(m);
+        }
         k1_menu_dodaj(m, T("Usuń"), K1_MA_USUN, 0);
     }
 }
@@ -333,6 +337,15 @@ const char *k1_program_nazwa(int program, char *buf, size_t n)
         snprintf(buf, n, "%s", k1_t(s->tytul));
     else
         snprintf(buf, n, "%s · %s", k1_t(s->tytul), k1_t(s->sesja));
+    return buf;
+}
+
+const char *k1_rodzaj_nazwa(int typ, char *buf, size_t n)
+{
+    const char *r = k1_rodzina_nazwa(k1_typ_rodzina(typ));
+    snprintf(buf, n, "%s", k1_t(r != NULL ? r : k1_typ_nazwa(typ)));
+    if (r != NULL && buf[0] >= 'a' && buf[0] <= 'z')
+        buf[0] = (char)(buf[0] - 32);
     return buf;
 }
 

@@ -95,10 +95,15 @@ enum k1_menu_miejsce { K1_MM_PLIKI = 1, K1_MM_PULPIT, K1_MM_KOSZ, K1_MM_PENDRIVE
  * zones that take files now (K1_UST_PROGRAMY). */
 void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, int typ, uint32_t strefy);
 /* The menu of many entries selected (0.8.2 step 6, Pliki): "Zaznaczone: 12", then what can be done to all of them —
- * Usuń; in Kosz Przywróć, Usuń na zawsze; on the stick Importuj. */
+ * Otwórz (0.28.7: up to K1_MENU_OTWORZ_NARAZ, each file in its program), Usuń; in Kosz Przywróć, Usuń na zawsze; on the
+ * stick Importuj. */
+#define K1_MENU_OTWORZ_NARAZ 8
 void k1_menu_wielu(struct k1_menu *m, enum k1_menu_miejsce gdzie, int ile);
 /* The name of a program as the user sees it: "Notatki", "LibreOffice", "Przeglądarka · Ogólna" (`buf`: room for it). */
 const char *k1_program_nazwa(int program, char *buf, size_t n);
+/* The kind of files `typ` stands for in a list of kinds (Ustawienia → Aplikacje, the Sklep), in the user's language: its
+ * family with a capital letter ("Obrazy"), or the type itself ("Dokument PDF") when it has none. */
+const char *k1_rodzaj_nazwa(int typ, char *buf, size_t n);
 /* "Otwórz za pomocą": the programs that open `typ` (K1_OTWIERANIE, K1_OTWIERANIE_STREF), the one that opens it now
  * (`ustawienie`: K1_UST_OTWIERANIE of the type) marked; with two or more, "Zawsze otwieraj tą aplikacją" (`zawsze`:
  * ticked); then the sessions of the browser that are not among them (K1_MA_W_SESJI) — they open any type. */

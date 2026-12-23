@@ -171,7 +171,8 @@ void pliki(void)
 void otwieranie(void)
 {
     const enum k1_kanal_kierunek DO = K1_KIER_DO_SKARBCA, OD = K1_KIER_OD_SKARBCA, NADZ = K1_KIER_DO_NADZORCY;
-    const int UST_TEKST = K1_UST_OTWIERANIE + K1_TYP_TEKST - 1, UST_PNG = K1_UST_OTWIERANIE + K1_TYP_PNG - 1;
+    const int UST_TEKST = K1_UST_OTWIERANIE + K1_TYP_TEKST - 1, UST_PNG = K1_UST_OTWIERANIE + K1_TYP_PNG - 1,
+              UST_MP3 = K1_UST_OTWIERANIE + K1_TYP_MP3 - 1;
     EXPECT(ok(K(K1_KOM_DOK_OTWORZ, 100, K1_APL_NOTATKI, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_OTWORZ, 100, K1_APL_NOTATKI, 0, 0, 0, 0), OD));
     EXPECT(zle(K(K1_KOM_DOK_OTWORZ, 100, K1_APL_PLIKI, 0, 0, 0, 0), DO) && /* Pliki opens at a place (URUCHOM) */
            zle(K(K1_KOM_DOK_OTWORZ, 100, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_DOK_OTWORZ, 100, K1_APL_MAKS + 1, 0, 0, 0, 0), DO) &&
@@ -223,7 +224,8 @@ void otwieranie(void)
     /* 0.28.5 (ADR 0104): the program of a zone as the default, and the set of the zones that take files */
     EXPECT(k1_ustawienie_poprawne(UST_TEKST, K1_PROGRAM_STREFY + K1_STREFA_LIBREOFFICE) &&
            !k1_ustawienie_poprawne(UST_TEKST, K1_PROGRAM_STREFY + K1_STREFA_DISCORD) &&
-           !k1_ustawienie_poprawne(UST_PNG, K1_PROGRAM_STREFY + K1_STREFA_LIBREOFFICE) &&
+           k1_ustawienie_poprawne(UST_PNG, K1_PROGRAM_STREFY + K1_STREFA_LIBREOFFICE) &&
+           !k1_ustawienie_poprawne(UST_MP3, K1_PROGRAM_STREFY + K1_STREFA_LIBREOFFICE) &&
            !k1_ustawienie_poprawne(UST_TEKST, K1_PROGRAM_STREFY) && !k1_ustawienie_poprawne(UST_TEKST, K1_STREFA_LIBREOFFICE));
     for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
         EXPECT(k1_ustawienie_poprawne(K1_UST_PROGRAMY, 1 << (nr - 1)) == k1_strefa_z_plikami(nr));

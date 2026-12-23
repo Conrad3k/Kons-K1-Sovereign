@@ -1176,6 +1176,7 @@ _Static_assert(K1_TAPETY < K1_TAPETA_ZDJECIE, "k1_komunikat: the photo wallpaper
 #define K1_OB_MIASTO 1            /* Zegar (0.20.5): the city of the second clock — its key in K1_MIASTA (k1_czas.h) */
 #define K1_OB_ROZMIESZCZENIE 1    /* gui (0.7.5): the desktop arrangement — icons and the bottom bar */
 #define K1_OB_GLOSNOSC 2          /* gui (0.12.0 step 2, D5): the volume and the mute of each output (k1_dzwiek.h) */
+#define K1_OB_USTAWIENIA_TYPY 3   /* ekran (0.28.7): the programs of the file types past the 30th (ekran/zapis.c) */
 #define K1_OB_ZDJECIE 9           /* ekran (0.8.0 step 4): the wallpaper photo — its size (ekran/zdjecie.c) */
 #define K1_OB_OKNA_STREF 2        /* ekran (0.10.5 step 4): each session's window size and maximized (ekran/rozmiar.c) */
 #define K1_OB_ZDJECIE_KAWALEK 10  /* ekran: its pixels, 1 MiB per object: 10..10+K1_ZDJECIE_KAWALKI-1 */

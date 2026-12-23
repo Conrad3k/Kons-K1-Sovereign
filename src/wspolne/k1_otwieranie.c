@@ -6,7 +6,7 @@
 #define X_STREFA(strefa_, typ_) { K1_PROGRAM_STREFY + K1_STREFA_##strefa_, K1_TYP_##typ_ },
 static const struct {
     int program, typ;
-} otwieranie[] = { K1_OTWIERANIE(X_PARA) K1_OTWIERANIE_STREF(X_STREFA) };
+} otwieranie[] = { K1_OTWIERANIE(X_PARA) K1_OTWIERANIE_STREF(X_STREFA) K1_OTWIERANIE_W_OSTATECZNOSCI(X_PARA) };
 #undef X_PARA
 #undef X_STREFA
 #define PAR (sizeof otwieranie / sizeof otwieranie[0])
