@@ -5,6 +5,13 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.28.9] — 2026-12-23
+
+**Przeniesienie z Bety (`0.28.8 BETA`): LibreOffice w Sklepie i pliki bez pytań. Jeden plik w Plikach i w każdym programie, Ctrl+S zapisuje w oryginale, a na pasku okna jest przycisk „Pliki”.**
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.28.8 BETA` (razem z tym, co przyniosły 0.28.5, 0.28.6 i 0.28.7). **LibreOffice** instaluje się ze Sklepu jak Discord i działa bez internetu: teksty, arkusze, prezentacje, PDF-y i starsze formaty. Przed instalacją Sklep pyta, co ma otwierać; wybór można zmienić w Ustawieniach → Aplikacje. **Jeden plik:** dwuklik w Plikach otwiera dokument w jego programie, także wtedy, gdy program był zamknięty, a Ctrl+S zapisuje go od razu w tym samym miejscu. W Koszu zostaje wersja sprzed otwarcia. **Okna programów:** „Otwórz” i „Zapisz jako” w LibreOffice, Firefoksie i Discordzie pokazują foldery K1. **Przycisk „Pliki”** na środku paska okna mówi, co jest zapisane, i dodaje do programu plik z Plików. **Pobrane** trafiają do Plików od razu po kliknięciu. **Firefox** idzie za trybem ciemnym K1 także z szybką grafiką. **Ekran powitalny** wita przy każdym pierwszym starcie z pendrive'a, także na komputerze, który ma już K1. Szczegóły: ADR 0104–0107 i wpisy wersji Beta niżej. Formaty danych bez zmian.
+
+Opis w K1: LibreOffice w Sklepie, a pliki bez pytań: Ctrl+S zapisuje w oryginale, pobrane trafiają od razu do Plików, a dwuklik otwiera plik w jego programie. Przycisk „Pliki” na pasku okna mówi, co jest zapisane.
+
 ## [0.28.8] BETA — 2026-12-23
 
 **Wydanie gałęzi Beta: przycisk „Pliki” na pasku okna działa w każdym programie, a PDF otwiera się w LibreOffice także za pierwszym razem.**
