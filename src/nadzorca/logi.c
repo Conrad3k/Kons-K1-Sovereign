@@ -41,8 +41,8 @@ static void wypisz_linie(struct usluga *u)
     int ma_tag;
 
     u->zetony += (t - u->ost_zeton) * LOG_NA_SEKUNDE;
-    if (u->zetony > 2 * LOG_NA_SEKUNDE)
-        u->zetony = 2 * LOG_NA_SEKUNDE;
+    if (u->zetony > LOG_NARAZ)
+        u->zetony = LOG_NARAZ;
     u->ost_zeton = t;
     if (u->zetony < 1.0) {
         u->pominiete++;

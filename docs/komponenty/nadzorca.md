@@ -152,8 +152,8 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - **Awaria:** wpis w logu (kod 159 = zabronione wywołanie) → restart po 0,2 / 1 / 2 / 4 / 4 s; szóste zakończenie w ciągu 60 s
   → usługa wyłączona. Aplikacji się nie restartuje. Koniec ekranu zatrzymuje i uruchamia jego klientów, bez liczenia im awarii.
   Nieudane uruchomienie skarbca albo ekranu — ponowna próba po 1 s.
-- **Logi:** wiersz oczyszczony (`k1_log_oczysc`: znaki sterujące i błędne UTF-8 → `?`), sprawdzony prefiks, najwyżej 20 wierszy/s.
-  Ostatnie 40 KiB zostaje w pamięci (`logi.c`) — w wydaniu to jedyny log (ADR 0059).
+- **Logi:** wiersz oczyszczony (`k1_log_oczysc`: znaki sterujące i błędne UTF-8 → `?`), sprawdzony prefiks, najwyżej 20 wierszy/s
+  i 100 naraz (start strefy próbnej to ok. 50 wierszy w pół sekundy). Ostatnie 40 KiB zostaje w pamięci (`logi.c`) — w wydaniu to jedyny log (ADR 0059).
 - **`URUCHOM`** (od gui): aplikacja, jeśli jeszcze nie działa. **`SKARB_URUCHOM`** (od skarbca): aplikacja z plikiem — plik idzie na
   jej fd 5 (`PLIK_OTWORZ`; w Plikach `PLIKI_POKAZ`), a gui dostaje `POKAZ_APL`, żeby jej okno wyszło na wierzch; obiekt = 0 to okno
   „Wybór pliku”.

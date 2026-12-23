@@ -29,6 +29,16 @@ kompiluje() {
 komplet "aplikacje tego repozytorium"
 if kompiluje; then ok; else zle "tabele tego repozytorium się nie kompilują"; fi
 
+# The Sklep's workflow builds only `make programy-strefy`: everything zbuduj-strefe.sh asks make for is in that list
+SPIS=" $(make -s -C "$REPO" spis-programow-strefy) "
+Z=$REPO/scripts/zbuduj-strefe.sh
+CHCE="$(sed -n 's/^for p in \(.*\); do \[ -x "$K1_BUDOWA\/bin\/$p" \].*/\1/p' "$Z" | tr ' ' '\n' | sed 's/^/bin\//')
+$(sed -n 's/^[A-Z]*=$K1_BUDOWA\/\(.*\.so\)$/\1/p' "$Z")"
+[ "$(echo "$CHCE" | wc -l)" -ge 6 ] || zle "nie widać, czego chce zbuduj-strefe.sh: $CHCE"
+for p in $CHCE; do
+    case $SPIS in *" $p "*) ok ;; *) zle "programy-strefy (Makefile) bez $p — Sklep się nie zbuduje" ;; esac
+done
+
 # strefa $1 $2 $3 — the row of the new application: its profile, its UID, the MB of a maker's package
 cp "$D/src/wspolne/k1_uslugi.h" "$T/k1_uslugi.h"
 strefa() {

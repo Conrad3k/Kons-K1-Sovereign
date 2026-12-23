@@ -7,17 +7,21 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.28.5 BETA — pliki bez pytań i LibreOffice w Sklepie (ADR 0104–0106).
-Główna: 0.28.1. Beta: 0.28.5. Co było wcześniej — CHANGELOG.md.
-Najpierw — sprawdzenie 0.28.5 na laptopach (punkt 4) i wybór następnego tematu przez właściciela (punkt 5).
+Stan: 0.28.6 BETA — pliki bez pytań i LibreOffice w Sklepie (ADR 0104–0106), pasek okna w jednym kolorze.
+Główna: 0.28.1. Beta: 0.28.6. Co było wcześniej — CHANGELOG.md.
+Najpierw — sprawdzenie 0.28.6 na laptopach (punkt 4) i wybór następnego tematu przez właściciela (punkt 5).
 Data: 2026-12-23.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.28.5: pliki bez pytań i LibreOffice (docs/PLAN-0.28.5.txt)
------------------------------------------------------------------------
-    [~] 0.28.5 BETA (prośby właściciela 2026-12-22, ADR 0104–0106) [w toku: Claude, gałąź claude/jolly-lovelace-iwxtme]
+1. TERAZ — 0.28.6 BETA: pliki bez pytań i LibreOffice
+----------------------------------------------------
+    [x] 0.28.6 BETA (2026-12-23, zgłoszenie właściciela): prawa część paska okna strefy miała inny kolor przy skali innej
+        niż 100 %; LibreOffice w katalogu Sklepu
+    [x] 0.28.5 BETA (2026-12-23, prośby właściciela, ADR 0104–0106, PR #140). Plan zamknięty — w historii git; co weszło —
+        CHANGELOG.md.
+    [!] testy właściciela na sprzęcie (punkt 4), potem słowo o przeniesieniu do Głównej
     [x] 0.28.1 (2026-12-22, przeniesienie 0.28.0 BETA do Głównej na słowo właściciela; ADR 0090, D4)
     [x] 0.28.0 BETA (2026-12-22, prośba właściciela, ADR 0100–0103, PR #137). Plan zamknięty — w historii git; co weszło —
         CHANGELOG.md.
@@ -114,6 +118,9 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
     [ ] angielskie opisy nowych wersji z sieci (dziś ogłoszenie ma tylko polski; nowy format — ADR 0090 Z1); trzeci język; układ
         klawiatury do wyboru
     [ ] dysk, który urósł po sklonowaniu (naprawa kopii tablicy partycji); postęp instalacji w procentach dla każdego kroku
+  Pliki i LibreOffice (z planu 0.28.5):
+    [ ] miniatury dokumentów w Plikach; „ostatnio otwierane”; kilka plików naraz w oknie „Otwórz”; wybór formatu w oknie „Zapisz
+        jako” (dziś mówi o nim końcówka nazwy); motyw K1 w LibreOffice przy otwartym oknie
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)
@@ -193,7 +200,9 @@ przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu s
 BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzone”, przed przeniesieniem 0.28.0 BETA: „jest git”
 (2026-12-22); punkty niżej zostają jako lista do porównań.
 
-0.28.5 BETA Pliki bez pytań i LibreOffice — X230, IdeaPad 110-15ISK, Zephyrus G14:
+0.28.6 BETA Pliki bez pytań i LibreOffice — X230, IdeaPad 110-15ISK, Zephyrus G14:
+  [ ] Pasek okna przeglądarki, Discorda i LibreOffice ma jeden kolor od lewej do prawej, także na cały ekran, po zmianie
+      rozmiaru i przy każdej skali (Ustawienia → Ekran → Skala).
   [ ] Sklep → LibreOffice → „Zainstaluj” (ok. 160 MB). Ile sekund od kliknięcia ikony do okna, za pierwszym i za drugim razem.
   [ ] Nowy dokument, kilka zdań, Ctrl+S: okno K1 z folderami, nazwa, „Zapisz”; na pasku okna na chwilę „Zapisano w Plikach”.
       Następny Ctrl+S o nic nie pyta. Zamknięcie z niezapisaną zmianą: LibreOffice pyta.

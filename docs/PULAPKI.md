@@ -122,7 +122,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   w skali w nią klikał; okna stawiane według pasków 100 % chowały dół pod dolnym paskiem 150 % — obszar roboczy zawsze
   w skali (`rozmiar.c`). Panele powłoki rosną z kwadratem skali: ekran daje jej budżet pamięci powierzchni dla skali
   obowiązującej (`budzet_klienta`, `powierzchnie.c`), a gui przy nowej skali usuwa stare panele **przed** utworzeniem nowych —
-  razem przekraczały limit (zmiana 125 % → 100 % z 1024 × 768). Menu Start jest półprzezroczyste: zrzut wzorcowy menu
+  razem przekraczały limit (zmiana 125 % → 100 % z 1024 × 768). Funkcja, która na chwilę przestawia skalę procesu
+  (`szer_tekstu`), oddaje tę, którą zastała, a nie 100 %: wołana w trakcie rysowania elementu ekranu kończyła mu skalę
+  i reszta paska okna strefy wychodziła mniejsza od okna (0.28.5). Strefa próbna nie ma przycisku „Pliki”, więc jej zrzuty
+  były dobre — ramkę sprawdza `test_pasek_strefy` na oknach wszystkich stref. Menu Start jest półprzezroczyste: zrzut wzorcowy menu
   bez okien za nim.
 - *Czas lokalny:* `localtime_r`, `mktime`, `strftime` z musl czytają strefę z `/etc/localtime` (`open`) —
   w klatce to kod 159 (Ustawienia → Aktualizacje padały dopiero w widoku „Sprawdzono o …”); czas polski tylko
@@ -203,6 +206,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   obciążonym komputerze program potrafi zdążyć między nimi — zaczyna po polsku i w jasnym motywie, a właściwy język przychodzi
   chwilę później jako „zmiana” (tak `test-powitanie` klikał w kartę, która jeszcze wjeżdżała). `k1_klient_start` kończy się
   dopiero na ostatnim ustawieniu (`K1_UST_MAKS`) i zostawia resztę komunikatów pętli programu; pilnuje `test_klient_start`.
+- *Wiersz, którego nie ma w logu, choć program go wypisał:* nadzorca ogranicza log każdej usługi (`LOG_NARAZ`, `LOG_NA_SEKUNDE`).
+  Z KVM strefa startuje w 0,3 s i wypisuje ok. 50 wierszy, a naraz mieściło się 40: raz wypadł ten, na który czekał `test-sklep`
+  (CI, 2026-12-23), i test stał 5 minut przy działającym programie. Szukaj w logu „pominięto N wierszy logu usługi”.
 - *Kursor nie dochodzi do celu na wolnej maszynie:* kolejka myszy PS/2 w QEMU mieści cztery ruchy, a reszta długiej drogi
   czeka na następne zdarzenie. Test poprawiał wtedy kurs od miejsca, z którego kursor dopiero ruszał, i po pięciu próbach
   klikał obok („kursor nie dotarł do …”). `Maszyna.idz` wypycha resztę ruchem o zero (`mouse_move 0 0`); testy bez KVM idą
@@ -211,3 +217,7 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   w logu, zanim ruszy initramfs. 66 takich samych startów w emulacji i poprzednie przebiegi CI były dobre, przyczyna jest
   nieznana. Gdy się powtórzy, to nie przypadek: porównaj log z dobrym startem i weź stan procesorów z monitora QEMU
   (`info registers -a`), zanim maszyna zgaśnie.
+- *Nowy program strefy, a Sklep się nie buduje:* workflow „Sklep — aplikacje” nie robi pełnego `make`, tylko
+  `make programy-strefy`. Wszystko, co `scripts/zbuduj-strefe.sh` bierze z budowy, stoi w `PROGRAMY_STREFY` (`Makefile`);
+  bez tego wydanie K1 jest dobre, a katalog Sklepu zostaje stary (tak nie wszedł LibreOffice przy 0.28.5). Pilnuje
+  `test_aplikacje_sklepu.sh`.

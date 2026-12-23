@@ -382,6 +382,8 @@ sprawdz("serwer: obraz aplikacji 9 razy, katalog co najmniej 3 razy",
         dane["zapytania"] == SCIEZKI and dane["katalogi"] >= 3, f"{dane['zapytania']} {dane['katalogi']}")
 sprawdz("NEGATYWNY: jedno źródło wydań (0.20.0) — żadnego pytania poza nim", dane["poza"] == 0, dane["poza"])
 t = q.tekst()
+# CI 2026-12-23: on a fast machine a whole start of a zone fits into one second; the line a check waited for was left out
+sprawdz("log strefy w całości: nadzorca niczego nie pominął", q.ile(r"pominięto \d+ wierszy logu usługi strefa-6") == 0)
 sprawdz("K1 żyje: bez paniki jądra, zabronionych wywołań i awarii usług", "Kernel panic" not in t and
         "zabronione wywołanie" not in t and "K1-TEST: sklep: koniec scenariusza" in t)
 # the port as a number of its own: the kernel's timestamps ("[    0.844392]") may hold the same digits
