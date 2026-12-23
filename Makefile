@@ -48,7 +48,7 @@ CFLAGS_HOST := -std=c11 -O1 -g -D_GNU_SOURCE $(OSTRZEZENIA) -fsanitize=address,u
 DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
 WSPOLNE := src/wspolne/k1_log.c src/wspolne/k1_cmdline.c src/wspolne/k1_zdarzenie.c
 # Every program depends on all shared headers: one list to keep, a header change rebuilds a little more.
-NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz
+NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz VERSION
 # The message of the services and its checks, one file per group of channels (0.9.0 step 2).
 KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k1_kom_skarb.c \
              src/wspolne/k1_kom_nadzorca.c src/wspolne/k1_kom_pliki.c src/wspolne/k1_kom_siec.c src/wspolne/k1_siec.c \
