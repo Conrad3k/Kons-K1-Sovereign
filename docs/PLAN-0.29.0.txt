@@ -29,12 +29,12 @@ Poza zakresem: podpis Microsoftu dla własnego shima, hibernacja, usypianie po b
 
 2. KROKI
 --------
-    [ ] krok 1 — karta „klucz K1” przed MokManagerem na pendrivie, płycie i dysku (L1)
-    [ ] krok 2 — uśpienie: jądro, nadzorca, ekran, blokada, strażnik baterii, menu Start (L2)
-    [ ] krok 3 — kurtyna ekranu hasła (L3)
-    [ ] krok 4 — „Twój komputer” przy starcie z pendrive'a (L4)
-    [ ] krok 5 — README i porządki w dokumentach (L5, L6)
-    [ ] krok 6 — testy i wydanie 0.29.0 BETA
+    [x] krok 1 — karta „klucz K1” przed MokManagerem na pendrivie, płycie i dysku (L1)
+    [x] krok 2 — uśpienie: jądro, nadzorca, ekran, blokada, strażnik baterii, menu Start (L2)
+    [x] krok 3 — kurtyna ekranu hasła (L3)
+    [x] krok 4 — „Twój komputer” przy starcie z pendrive'a (L4)
+    [x] krok 5 — README i porządki w dokumentach (L5, L6)
+    [~] krok 6 — testy i wydanie 0.29.0 BETA
 
 
 3. PÓŹNIEJ
