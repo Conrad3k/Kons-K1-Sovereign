@@ -138,8 +138,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **folder** | Miejsce na pliki i inne foldery, jak w Windows (ADR 0029). To tylko wpis w skarbcu, nie katalog w jądrze. |
 | **stały folder** | Pulpit, Dokumenty, Obrazy, Muzyka, Wideo, Pobrane — są zawsze, nie da się ich usunąć ani zmienić im nazwy. |
 | **wpis** | Metadane pliku albo folderu w skarbcu (bez treści); lista wpisów to to, co pokazują Pliki. |
-| **typ pliku** | Rodzaj treści rozpoznany przez skarbiec z zawartości pliku (tekst, PNG, PDF, dokument Worda, arkusz, film, archiwum…), nigdy z nazwy. Lista: `K1_TYPY`. |
-| **rodzina typów** | Grupa typów plików, które K1 traktuje tak samo; dziś jedna: **obrazy** (PNG, JPEG, GIF, BMP, WebP — czyta je dekoder: miniatura, Podgląd, tapeta). Kolumna w `K1_TYPY`, nazwy w `K1_RODZINY`; okno wyboru pliku może pokazać jedną rodzinę. |
+| **typ pliku** | Rodzaj treści rozpoznany przez skarbiec z zawartości pliku (tekst, PNG, PDF, dokument Worda, arkusz, rysunek, film, archiwum…), nigdy z nazwy. Lista: `K1_TYPY`. Formaty bez własnego typu mają typ zbiorczy: „Dokument”, „Arkusz”, „Prezentacja”, „Rysunek”. |
+| **rodzina typów** | Grupa typów plików, które K1 traktuje tak samo — jeden wiersz w Ustawieniach → Aplikacje: obrazy (czyta je dekoder: miniatura, Podgląd, tapeta), muzyka, dokumenty, arkusze, prezentacje, filmy, rysunki. Kolumna w `K1_TYPY`, nazwy w `K1_RODZINY`; okno wyboru pliku może pokazać jedną rodzinę. |
 | **Kosz** | Usunięte pliki; można je przywrócić; usuwane na zawsze po 30 dniach albo ręcznie („Opróżnij Kosz”). To stan pliku, nie folder; ikona na pulpicie. |
 | **kompaktowanie** | Skarbiec przepisuje żywe dane i zapomina stare wersje: dysk dostaje miejsce z powrotem. Jeden odcinek naraz, krokami po 4 MiB w przerwach między prośbami (ADR 0036). |
 | **Miejsce** | Sekcja Ustawień: miejsce na pliki, co je zajmuje (części) i zapas systemu. Nie pamięć — pamięć to RAM (Zasoby). |

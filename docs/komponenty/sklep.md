@@ -59,9 +59,18 @@ Teksty, arkusze i prezentacje; pliki trzyma K1 (ADR 0104, 0105). Zgoda tylko na 
 - **Start:** `gosc` uruchamia `soffice.bin` **pełną ścieżką** (szuka po niej swoich plików); kod 79 i 81 to „uruchom mnie jeszcze raz”
   (pierwszy start zakłada profil). Plik z Plików — drugie wywołanie z adresem, które oddaje go działającemu programowi.
 - **Zamykanie:** × na ramce tylko prosi (`pyta`): LibreOffice pyta o niezapisany dokument i dopiero on kończy strefę.
-- **Dwuklik w Plikach** w dokument, arkusz albo prezentację otwiera LibreOffice; gdy go nie ma, K1 proponuje Sklep.
+- **Co otwiera** (`K1_OTWIERANIE_STREF`; każdy format sprawdzony na stanowisku): ODF i formaty Microsoftu, nowe i stare, RTF, szablony,
+  WordPerfect, CSV, SYLK i DIF, rysunki (ODG, SVG, EMF, WMF, EPS, Visio, TIFF), PDF, zdjęcia, HTML i zwykły tekst. Dokumenty, arkusze, prezentacje
+  i rysunki otwiera od instalacji (dwuklik; gdy go nie ma, K1 proponuje Sklep). PDF, zdjęcia, SVG, HTML i tekst — gdy użytkownik tak
+  wybierze. Przy CSV i DIF pokazuje własne okno importu (kodowanie, separator). EPUB-a nie otwiera.
 - **Suma w `sklep.txt`** liczy się z tabeli pakietów. Zmiana samych plików w `strefy/libreoffice/` jej nie zmienia, więc trzeba
   podnieść wersję ręcznie (`scripts/wersje-aplikacji.py --nowa libreoffice X.Y.Z`).
+
+## Pytanie przed instalacją (ADR 0107)
+Aplikacja, która otwiera pliki otwierane dziś przez inny program, po „Zainstaluj” pyta: „Co ma otwierać LibreOffice?”
+(`src/aplikacje/sklep/pytania.c`). Wiersz to rodzaj plików z polem wyboru i dopiskiem „teraz: Przeglądarka · Ogólna”; zaznaczone jest tylko to,
+co użytkownik wybrał wcześniej. „Zainstaluj” zapisuje wybór w ustawieniach otwierania i zaczyna pobieranie, „Anuluj” nie zmienia nic.
+Aplikacja bez takich plików (Discord) instaluje się od razu.
 
 ## Katalog Sklepu (format 2, `k1_sklep.h`)
 - **Gdzie:** stałe wydanie wstępne `k1-sklep`: `k1-sklep2.bin` (Główna), `k1-sklep2-beta.bin` (Beta, flaga

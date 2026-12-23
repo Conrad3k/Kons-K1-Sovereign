@@ -120,6 +120,10 @@ połączenie; maszyna żyje. Każdy plik przechodzi za zgodą użytkownika w okn
 - **Z Plików do strefy**: „Wyślij do”, „Otwórz za pomocą” albo upuszczenie na okno → kopia w folderze sesji **„Z K1”** („From K1”)
   (`odbior.c`). Zmieniona wersja takiego pliku wraca do oryginału bez pytania; nowy plik zapisany w „Z K1” idzie jak pobrany. Program,
   który zapisuje przez plik tymczasowy i zmianę nazwy (LibreOffice), to dla agenta ta sama nazwa, więc ten sam plik.
+- **Plik otwiera sesję** (ADR 0107): gdy strefa rusza dla pliku, nadzorca mówi to VMM-owi, a ten jądru strefy (`k1.otworz=1`). `gosc`
+  czeka na plik i daje go programowi jako argument pierwszego startu (`aplikacja_pliki.c`). Plik, który przyjdzie później, przeglądarka
+  dostaje w pasku adresu, gdy jej okno bierze już klawisze, a LibreOffice drugim wywołaniem; kilka naraz czeka w kolejce kompozytora.
+  Ten sam plik otwarty znowu wraca do swojej kopii, więc do tej samej karty albo okna.
 - **Zamykanie**: `gosc` prosi agenta o koniec (SIGTERM) i czeka do 12 s, aż ostatnie zapisy dojdą do K1, dopiero potem kończy resztę.
 - **Upuszczenie na okno**: gdy wszystkie pliki są w „Z K1”, kompozytor odgrywa upuszczenie w tym samym punkcie; strona widzi je
   jak zwykłe pliki.

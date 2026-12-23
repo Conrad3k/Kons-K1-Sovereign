@@ -5,6 +5,29 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.28.7] BETA — 2026-12-23
+
+**Wydanie gałęzi Beta: LibreOffice otwiera PDF-y i wszystko, co umie, przed instalacją Sklep pyta, co ma otwierać, a plik otwiera się także wtedy, gdy jego program był zamknięty.**
+
+**PDF przy zamkniętej przeglądarce** otwiera się od razu z jej startem, a nie ginie. **LibreOffice** jest teraz na liście przy PDF-ach, zdjęciach, rysunkach, stronach HTML, arkuszach CSV i przy starych formatach Office, WordPerfecta i innych programów. **Sklep** przed instalacją pyta „Co ma otwierać LibreOffice?” i mówi, co otwiera te pliki dziś; wybór można potem zmienić w Ustawieniach → Aplikacje. **Kilka zaznaczonych plików** otwiera jedno „Otwórz” albo Enter.
+
+Opis w K1: LibreOffice otwiera PDF-y, rysunki, zdjęcia i starsze formaty, a Sklep przed instalacją pyta, co ma otwierać. PDF otwiera się także wtedy, gdy przeglądarka była zamknięta. Kilka zaznaczonych plików otwiera jeden Enter.
+
+### Naprawione
+- **Plik otwarty przy zamkniętym programie** (`src/strefa/gosc/aplikacja_pliki.c`): K1 wpisywał adres pliku do okna, którego jeszcze nie było. Sesja startuje teraz od razu z plikiem, także w LibreOffice. Zgłoszenie właściciela.
+- **Kilka plików otwartych jeden po drugim** czeka na swoją kolej; dotąd drugi i trzeci w tej samej sekundzie ginęły.
+- **Ten sam plik otwarty drugi raz** wraca do swojej karty albo okna, zamiast dostać kopię „nazwa (2)”.
+
+### Dodane
+- **Pytanie w Sklepie przed instalacją** (ADR 0107; `src/aplikacje/sklep/pytania.c`): „Co ma otwierać LibreOffice?”: PDF, zdjęcia, rysunki SVG, strony HTML i tekst, każde z dopiskiem, co otwiera je teraz. Nic nie jest zaznaczone z góry.
+- **LibreOffice przy każdym formacie, który otwiera:** PDF, zdjęcia, rysunki (SVG, ODG, EMF, WMF, EPS, Visio, TIFF), HTML, CSV, szablony i stare formaty Worda, Excela, PowerPointa, WordPerfecta i Lotusa. **Przeglądarka** dostała SVG, AVIF, HTML i muzykę Opus.
+- **K1 rozpoznaje więcej plików po zawartości** (`src/wspolne/k1_dok_biuro.c`, `k1_dok_tekst.c`): 14 nowych typów, rodzina „rysunki” z własną ikoną, nazwy dla EPUB, HEIC i M4A.
+- **„Otwórz” dla kilku zaznaczonych plików** (do 8), także Enter: każdy w swoim programie.
+
+### Zmienione
+- **Ustawienia → Aplikacje:** wiersze przewijają się, a przy dokumentach i rysunkach widać najczęstsze formaty.
+- Testy: pytanie przed instalacją w `test-sklep.sh`, scenariusz stanowiska z prawdziwym Firefoksem (`testy/stanowisko/otworz_pdf.py`).
+
 ## [0.28.6] BETA — 2026-12-23
 
 **Wydanie gałęzi Beta: pasek okna przeglądarki, Discorda i LibreOffice znowu ma jeden kolor na całej szerokości.**
