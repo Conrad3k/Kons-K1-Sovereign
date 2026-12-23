@@ -140,11 +140,13 @@ static int dane_startu(char (*w)[32], int n)
     return -1;
 }
 
-/* 0.22.4 (ADR 0091): the internal K1-DANE could not be opened on a start from a K1 stick — the stick's own one now */
+/* The stick's K1-DANE although there is one on an internal disk: that one could not be opened (0.22.4, ADR 0091), or
+ * this is the stick's first start, with the welcome screen (0.28.5, ADR 0106) */
 static int dane_pendrive;
 
-/* Whether this start came from a K1 stick: the disk of BootCurrent's entry; unknown — every medium that started this
- * very build is a stick (with the same build on the disk too there is no telling: no). */
+/* Whether this start came from a K1 stick: the disk of BootCurrent's entry; an entry without a partition — the media
+ * that started this very build (ratunek.c: only the sticks when the entry is a USB one) are all sticks. With the same
+ * build on the disk and a firmware that says neither there is no telling: no. */
 int start_z_pendrive(void)
 {
     char dysk[32];
@@ -215,10 +217,22 @@ int dane_z_pendrive(int stan)
     return 1;
 }
 
+void dane_z_dysku(void)
+{
+    dane_pendrive = 0;
+}
+
+int dane_na_dysku(void)
+{
+    return skarb_dane[0] != '\0' && !k1_dysk_na_usb(SYS, skarb_dane);
+}
+
 /* The data partition: a block device partition named "K1-DANE" (GPT, sysfs PARTNAME —
  * block/partitions/core.c part_uevent). Exactly one, or (ADR 0018) exactly one on an internal disk:
  * an installed K1 keeps its data there even when started from a K1 stick (an update), the stick's own
- * partition is then left alone; two internal ones — the one on the disk this start came from (0.14.8 step 2). Otherwise -1 (*ile = how many were found; errno set if open failed). */
+ * partition is then left alone — except on that stick's first start (0.28.5, ADR 0106: powitanie_na_k1) —; two internal
+ * ones — the one on the disk this start came from (0.14.8 step 2). Otherwise -1 (*ile = how many were found; errno set if
+ * open failed). */
 int otworz_partycje_danych(int *ile)
 {
     char dev[64] = "", wew[K1_DYSKI_MAKS][32], usb[32];
@@ -230,6 +244,8 @@ int otworz_partycje_danych(int *ile)
         return -1;
     }
     *ile = zbierz_dane(wew, &wewn, usb, &usbn);
+    if (!dane_pendrive && wewn == 1 && usbn == 1 && etap_startu() == E_DANE)
+        dane_pendrive = powitanie_na_k1(usb);
     if (dane_pendrive && usbn == 1) {
         k1_log(TAG, "K1-DANE z pendrive'a (%s) — partycja na dysku wewnętrznym pominięta", usb);
         snprintf(dev, sizeof dev, "%s", usb);

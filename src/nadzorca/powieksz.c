@@ -35,6 +35,18 @@ static int pusta(int fd)
     return 1;
 }
 
+int dane_puste(const char *dev)
+{
+    char p[64];
+    int fd, r;
+    snprintf(p, sizeof p, DEV "/%s", dev);
+    fd = open(p, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    r = fd >= 0 && pusta(fd);
+    if (fd >= 0)
+        close(fd);
+    return r;
+}
+
 static int pisz(int fd, const void *b, size_t n, uint64_t lba, uint32_t sektor)
 {
     return k1_pisz_calosc(fd, b, n, lba * sektor);

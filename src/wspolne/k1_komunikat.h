@@ -898,7 +898,8 @@ enum k1_komunikat_typ {
                                      * something else — nadzorca writes it to grubenv; the zones start in that language */
     /* 0.28.0 (#114, ADR 0101): the welcome screen of a start from a K1 stick */
     K1_KOM_POWITANIE = 288,         /* nadzorca → gui, the first message on its fd 5, always: obiekt=0, a=K1_POWIT_* — the
-                                     * medium K1 started from, b=1 its vault lasts (files and settings stay), c..e=0 */
+                                     * medium K1 started from, b=1 its vault lasts (files and settings stay), c=1 the
+                                     * computer's disk has a K1 of its own (0.28.5, ADR 0106: its vault stays closed), d, e=0 */
     K1_KOM_KLAWISZE_PULPITU = 289,  /* the shell → ekran: obiekt=its desktop layer, a=1 the keys come to it while no window
                                      * has the keyboard / 0 no more (the arrows move the pointer again), b..e=0 */
     K1_KOM_INST_ZMIANA = 290,       /* (ADR 0102) nadzorca → the Instalator window: obiekt=0, a..e=0 — a disk or a stick came
@@ -929,9 +930,11 @@ enum k1_komunikat_typ {
     K1_KOM_SKARB_ZAPIS_STREFY = 299,     /* skarbiec → nadzorca (its control channel): obiekt=the folder, a=the zone, b=the
                                      * length of the name 1..K1_DOK_NAZWA-1, c..e=0; + 1 fd: a sealed memfd of it — its
                                      * program saves a new file there (nadzorca's channel K1_WL_DO_STREF may make it) */
+    K1_KOM_POWITANIE_DYSK = 300,    /* gui → nadzorca: obiekt=0, a..e=0 — the welcome screen ends with "Użyj K1 z tego
+                                     * komputera" (ADR 0106): the session closes and opens again on the disk's vault */
 };
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_SKARB_ZAPIS_STREFY /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_POWITANIE_DYSK /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

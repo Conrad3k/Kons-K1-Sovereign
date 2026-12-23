@@ -54,6 +54,7 @@ static int skarb = -1;
 static int32_t zapisana_szer, zapisana_wys;
 static int czeka; /* 0.8.1: skarbiec was still opening a large vault at start — its answer comes later */
 static int zablokowane; /* 0.21.5: the vault is locked with a password — the settings come after it opens */
+static int nowy_magazyn; /* 0.28.5: a lasting vault without settings — its first ones are the start's language and theme */
 static int ze_skarbca;  /* 0.28.0: the settings of the vault are in force — nadzorca's language and theme change nothing */
 
 static void spoznione(const struct zapis *z, int n);
@@ -142,6 +143,7 @@ void ustawienia_wczytaj(void)
     }
     if (n < 0) {
         k1_log(TAG, "brak zapisanych ustawień — domyślne (%s)", tryb == K1_SKARB_RAM ? "zapis tylko w pamięci" : "na dysku");
+        nowy_magazyn = tryb == K1_SKARB_TRWALY;
         return;
     }
     if (odczytaj(&z, n, s.ust) == 0)
@@ -157,8 +159,9 @@ void jezyk_zmiana(void)
 }
 
 /* nadzorca, after ekran's start: the language and the theme of grubenv. In force until the vault's settings come (the
- * password screen), or the user changes them (a vault without settings: the first start after an installation). Never
- * saved here: the vault may still be opening. */
+ * password screen), or the user changes them. Saved only into a vault that has said it has no settings (0.28.5: the first
+ * start after an installation — the vault keeps its language also when a stick opens it), without the resolution: a
+ * stick's vault goes from screen to screen. */
 void jezyk_od_nadzorcy(int32_t jezyk, int32_t motyw)
 {
     if (ze_skarbca)
@@ -170,6 +173,11 @@ void jezyk_od_nadzorcy(int32_t jezyk, int32_t motyw)
     rozeslij_ustawienie(K1_UST_MOTYW);
     uszkodz(0, 0, s.W, s.H);
     k1_log(TAG, "język i motyw startu: %d, %d", (int)jezyk, (int)motyw);
+    if (nowy_magazyn) {
+        nowy_magazyn = 0;
+        ze_skarbca = 1;
+        zapisz(0, 0, "nowy magazyn zaczyna od języka i motywu startu"); /* k1: napis do logu */
+    }
 }
 
 int ustawienia_czeka(void)

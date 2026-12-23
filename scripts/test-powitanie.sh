@@ -9,6 +9,11 @@
 #   3. „instaluj” (obraz USB przez UEFI, pusty dysk SATA 4 GiB): po angielsku cała instalacja w ekranie powitalnym —
 #      „DELETE” zamiast „USUŃ”, w trakcie zapisu okna nie da się zamknąć; na hoście: język i motyw w grubenv dysku.
 #   4. „z-dysku”: start z tego dysku — bez ekranu powitalnego, od pierwszej klatki po angielsku i ciemny.
+#   5. „na-k1” (0.28.5, ADR 0106; świeży pendrive, K1 z przebiegu 3 na dysku, ta sama wersja): powitanie mimo K1 na dysku
+#      — skarbiec dostaje partycję pendrive'a; „Na tym komputerze jest już K1”, zaznaczone „Użyj K1 z tego komputera”;
+#      „Zainstaluj od nowa” otwiera Instalator, „Anuluj” wraca; „Otwórz K1” → sesja z magazynem na dysku, z jego językiem
+#      i motywem, bez drugiego powitania.
+#   6. „na-k1-drugi” (ten sam pendrive): NEGATYWNY — nie jest już świeży: od razu K1 z dysku.
 # Same wybrane przebiegi przy pracy nad ekranem: K1_PRZEBIEGI="ekran drugi" scripts/test-powitanie.sh (CI — zawsze wszystkie).
 # Dowody: build/testy/powitanie-*.log, zrzuty build/testy/powitanie-*.png. Wymaga: scripts/zbuduj.sh, sfdisk, mtools.
 . "$(dirname "$0")/wspolne.sh"
@@ -172,6 +177,60 @@ if tryb == "instaluj":
     q.czysty_log()
     q.koniec(wylacz=False)
 
+if tryb == "na-k1":
+    sprawdz("świeży pendrive na komputerze z K1: magazyn na dysku zostaje zamknięty, skarbiec dostaje partycję pendrive'a",
+            czekaj(r"K1-NADZORCA: powitanie: pierwszy start tego pendrive'a, a K1 jest też na dysku", czas=limit * 0.5) and
+            czekaj(r"K1-DANE z pendrive'a \((\w+)\)", czas=10))
+    p = czekaj(r"K1-GUI: ekran powitalny \(pendrive, dane zostają\); K1 jest już na tym komputerze", czas=limit * 0.3)
+    sprawdz("ekran powitalny mimo K1 na dysku", p)
+    if not p:
+        q.koniec()
+    czekaj(r"K1-WEJSCIE: gotowe", czas=60)
+    krok("język")
+    pisz("left")  # Polish and light here: the disk's K1 has English and dark (run 3)
+    krok("język", 1)
+    pisz("ret")
+    krok("motyw")
+    pisz("left")
+    krok("motyw", 1)
+    pisz("ret")
+    m = krok("sposób", 2)
+    sprawdz("krok „Na tym komputerze jest już K1”: zaznaczone „Użyj K1 z tego komputera”", m)
+    if not m:
+        q.koniec()
+    q.zrzut("1-jest-k1")
+    pisz("left")
+    m = krok("sposób", 1)
+    q.klik(*miejsce(m, "dalej"))
+    o, ok = instalator()
+    d = czekaj(r"K1-INSTALACJA: w ekranie powitalnym; powrót (\d+),(\d+)", czas=60)
+    sprawdz("„Zainstaluj od nowa” otwiera Instalator w miejscu karty", ok and d, o and o.group(0) or "brak okna")
+    czekaj(r"K1-INSTALACJA: dyski: 1 ", czas=60)
+    q.zrzut("2-instalator")
+    n = q.ile(r"K1-GUI: powitanie: sposób")
+    if o and d:
+        q.klik(int(o.group(4)) + int(d.group(1)), int(o.group(5)) + int(d.group(2)))
+    sprawdz("„Anuluj” wraca do wyboru", krok("sposób", od=n))
+    pisz("right")
+    krok("sposób", 2)
+    n, n_p = q.ile(r"otwarta dla skarbca"), q.ile(r"K1-GUI: pulpit gotowy")
+    pisz("ret")
+    sprawdz("„Otwórz K1”: sesja zamyka się i otwiera z magazynem na dysku",
+            czekaj(r"K1-NADZORCA: powitanie: K1 z tego komputera", czas=30) and
+            czekaj(r"K1-DANE na dysku wewnętrznym \(\w+\) — partycja na pendrivie pominięta", czas=60) and
+            czekaj(r"otwarta dla skarbca", od=n, czas=60))
+    sprawdz("…pulpit K1 z dysku, z jego językiem i motywem, bez drugiego powitania",
+            czekaj(r"K1-GUI: pulpit gotowy", od=n_p, czas=120) and
+            czekaj(r"K1-NADZORCA: język: angielski, motyw: ciemny", czas=60) and
+            q.ile(r"K1-GUI: ekran powitalny \(") == 1)
+    q.zrzut("3-pulpit")
+
+if tryb == "na-k1-drugi":
+    sprawdz("NEGATYWNY: drugi start tego pendrive'a — od razu K1 z dysku, bez ekranu powitalnego",
+            czekaj(r"K1-GUI: pulpit gotowy", czas=limit * 0.6) and "ekran powitalny" not in q.tekst() and
+            q.ile(r"K1-DANE na dysku wewnętrznym \(\w+\) — partycja na pendrivie pominięta") >= 1 and
+            q.ile(r"K1-NADZORCA: K1 wystartował z: pendrive'a") == 1)
+
 if tryb == "z-dysku":
     sprawdz("start z dysku: język i motyw z partycji startowej, zanim jest pulpit",
             czekaj(r"K1-NADZORCA: język i motyw z partycji startowej: angielski, ciemny", czas=limit * 0.4))
@@ -183,7 +242,7 @@ q.czysty_log()
 q.koniec()
 PY
 
-PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku}
+PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku na-k1 na-k1-drugi}
 przebieg() { # NAZWA [opcje uruchom-qemu.sh]
     n=$1; shift
     case " $PRZEBIEGI " in *" $n "*) ;; *) return 0 ;; esac
@@ -213,6 +272,9 @@ else
 fi ;;
 esac
 przebieg z-dysku --dysk-uefi "$DYSK" # without the mark disk: it would ask for the welcome screen
+case " $PRZEBIEGI " in *" na-k1 "*) cp --sparse=always "$USBIMG" "$PEN" ;; esac # a stick that was never used
+przebieg na-k1 --pendrive "$PEN" --qemu "$ZNAKI $SATA"
+przebieg na-k1-drugi --pendrive "$PEN" --qemu "$ZNAKI $SATA"
 rm -f "$DANE" "$ZNAK" "$PEN" "$DYSK"
 if [ $r -eq 0 ]; then info "ekran powitalny: wszystko zaliczone (zrzuty: $TESTY/powitanie-*.png)"; else echo "[k1] ekran powitalny: BŁĄD (logi: $TESTY/powitanie-*.log)"; fi
 exit $r

@@ -146,16 +146,20 @@ extern int karta_ekranu_nr; /* its N of drm/cardN, -1 none */
 void karta_bez_monitora(int profil, int status); /* a service ended: ekran with no monitor → another card next time */
 int otworz_partycje_danych(int *ile);
 int dane_z_pendrive(int stan); /* 0.22.4: the disk's K1-DANE failed on a start from a stick — use the stick's */
+void dane_z_dysku(void);       /* the end of the stick's first start (powitanie.c): the disk's K1-DANE again */
+int dane_puste(const char *dev); /* powieksz.c: 1 K1-DANE `dev` was never used (its first MiB is zeros) */
 int otworz_dane(int *ile); /* powieksz.c: the same, K1-DANE first grown to the end of a USB stick when still empty */
 int zapas_danych_mib(void);    /* powieksz.c: MiB the stick has after K1-DANE (0: not a stick, under 16 MiB) */
 void powieksz_na_prosbe(void); /* powieksz.c: skarbiec's POWIEKSZ_DANE (a gesture in Ustawienia, ADR 0033) */
 int czekaj_na_dane(double od_startu);
 double od_startu_systemu(void);
 int dysk_ze_znakiem(const char *znak); /* a disk-mark of the QEMU tests (serial "k1-test-…") */
+int dane_na_dysku(void);               /* 1: skarbiec has the K1-DANE of an internal disk */
 int start_z_pendrive(void);            /* 1: K1 started from a K1 stick (urzadzenia.c) */
 int kopia_testowa(void);               /* 1: the kernel's console on the serial port (the test copy, ADR 0059) */
 extern int uevent_fd;
-extern int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_drm, uevent_siec, uevent_podswietlenie, uevent_zalegle; /* seen since the last loop pass */
+extern int uevent_wejscie, uevent_dysk, uevent_zasilanie, uevent_drm, uevent_siec, uevent_podswietlenie,
+    uevent_zalegle; /* seen since the last loop pass */
 void uevent_otworz(void);
 void obsluz_uevent(void);
 
@@ -649,7 +653,10 @@ int efi_zapisz(const char *nazwa, const uint8_t *dane, size_t n);
 int efi_wpis_po_instalacji(const char *dysk, int na_poczatek); /* K1_WPIS_ZAPISANY or K1_WPIS_BRAK; first or at the end */
 int efi_wpis_guid(const char *efi, uint8_t guid[16]);         /* the GUID of K1-EFI partition `efi` (sysfs): 0 or -1 */
 int efi_wpis_usun(const char *dysk, const uint8_t guid[16]); /* 0.14.8 step 2: K1 away — its entries away; how many */
-int efi_dysk_startu(char dysk[32]); /* the disk of the partition this start came from (BootCurrent → its HD node): 0, -1 */
+/* The disk of the partition this start came from (BootCurrent → its HD node): 0; 1 that partition is not here (yet); -1
+ * the firmware does not say. */
+int efi_dysk_startu(char dysk[32]);
+int efi_start_usb(void); /* 1: BootCurrent's entry is a USB one (also without an HD node: a stick from the boot menu) */
 void efi_wpis_przy_starcie(void);
 
 /* jasnosc.c (0.23.0, ADR 0092): the screen's backlight — its file for writing goes to ekran when ekran starts */
@@ -719,6 +726,8 @@ int zacheta_hasla(void); /* 0.13.0 step 5 (D7): a lasting vault without a passwo
 void bateria_nowy_kanal(void);
 /* powitanie.c (0.28.0, ADR 0101): the welcome screen of a start from a stick or a disc */
 void powitanie_nowy_gui(void);          /* the first message on gui's fd 5 */
+int powitanie_na_k1(const char *usb);   /* K1 on the computer too: this is the first start of the stick with K1-DANE `usb` */
+void powitanie_dysk(void);              /* gui: "Użyj K1 z tego komputera" — the session closes, the disk's vault opens */
 void powitanie_instalator(int w_powitaniu); /* before the Instalator starts: in the welcome screen's place or not */
 void ustawienia_nowy_kanal(void);
 void wyslij_ustawieniom(void);

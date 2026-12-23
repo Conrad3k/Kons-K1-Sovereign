@@ -7,6 +7,9 @@
 
 #define WEZEL_NAGLOWEK 4
 #define HD_DL 42 /* MEDIA_DEVICE_PATH / HARDDRIVE: type 4, sub-type 1 */
+#define TYP_ZLACZE 3 /* messaging device path */
+#define POD_USB 5
+#define POD_USB_WWID 16
 #define TYP_MEDIA 4
 #define POD_HD 1
 #define POD_PLIK 4
@@ -79,6 +82,7 @@ int k1_efi_wpis_czytaj(const uint8_t *b, size_t n, struct k1_efi_wpis *w)
     sciezka = k1_c16(b + 4);
     if ((d = opis(b + 6, n - 6, w->opis, sizeof w->opis)) == 0 || sciezka > n - 6 - d)
         return -1;
+    w->usb = strstr(w->opis, "USB") != NULL;
     s = b + 6 + d;
     for (;;) { /* every node inside the path, the last one End Entire */
         size_t dl;
@@ -94,6 +98,8 @@ int k1_efi_wpis_czytaj(const uint8_t *b, size_t n, struct k1_efi_wpis *w)
             w->partycja.dl = k1_c64(s + p + 16);
             memcpy(w->partycja.guid, s + p + 24, 16);
         }
+        if (s[p] == TYP_ZLACZE && (s[p + 1] == POD_USB || s[p + 1] == POD_USB_WWID))
+            w->usb = 1;
         if ((s[p] == TYP_KONIEC || s[p] == 0xff) && s[p + 1] == POD_KONIEC)
             return 0;
         p += dl;

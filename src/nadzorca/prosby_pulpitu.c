@@ -36,7 +36,7 @@ void obsluz_gui(void)
         if (w != K1_ODB_JEST ||
             (k.typ != K1_KOM_URUCHOM && k.typ != K1_KOM_WYLACZ && k.typ != K1_KOM_URUCHOM_STREFE &&
              k.typ != K1_KOM_STREFA_FOKUS && k.typ != K1_KOM_OTWORZ_AKTUALIZACJE && k.typ != K1_KOM_POBRANIE_DECYZJA &&
-             k.typ != K1_KOM_OKNO_PLIKOW_ODP &&
+             k.typ != K1_KOM_OKNO_PLIKOW_ODP && k.typ != K1_KOM_POWITANIE_DYSK &&
              k.typ != K1_KOM_BATERIA_OKIENKO && k.typ != K1_KOM_POKAZ_USTAWIENIA && /* 0.11.8, 0.12.3: popovers */
              (k.typ != K1_KOM_OCHRONA || (k.a != K1_OCHR_MOJE_DANE && k.a != K1_OCHR_USB_ZGODA)) && /* 0.13.0 steps 2, 5 */
              (k.typ != K1_KOM_OCHRONA || !tryb_ratunkowy || gui_kanal_uid != K1_UID_LOGOWANIE) &&
@@ -62,6 +62,8 @@ void obsluz_gui(void)
             pobranie_decyzja(&k);
         } else if (k.typ == K1_KOM_OKNO_PLIKOW_ODP) { /* 0.28.5: no file for a zone's program (strefy_okno.c) */
             strefa_okno_odp(&k);
+        } else if (k.typ == K1_KOM_POWITANIE_DYSK) { /* 0.28.5: "Użyj K1 z tego komputera" */
+            powitanie_dysk();
         } else if (k.typ == K1_KOM_OTWORZ_AKTUALIZACJE) { /* 0.10.5 step 1: from the window of a failed try */
             otworz_aktualizacje();
         } else if (k.typ == K1_KOM_AKT_PROSBA) { /* 0.10.5 step 2b: "Zainstaluj" in the window of a waiting version */
