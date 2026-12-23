@@ -81,6 +81,8 @@ for i, s in enumerate(("k1-test-sklep", "k1-test-okna-sklepu", "k1-test-opis")):
     DYSKI += (f" -drive if=none,id=znak{i},file={znak},format=raw,readonly=on "
               f"-device virtio-blk-pci,drive=znak{i},serial={s},addr={0x1c + i:#x}")
 DYSKI += f" -drive if=none,id=dane,file={dane_img},format=raw -device ide-hd,drive=dane,bus=ide.0"
+if emulacja:  # two emulated processors with a machine inside: one of them stops now and then (docs/PULAPKI.md)
+    DYSKI += " -smp 1"
 log, mon = f"{out}/libreoffice.log", f"{out}/libreoffice.sock"
 qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/build/wynik/rdzen-test.squashfs",
                          "--obraz-strefy", f"{repo}/build/wynik/strefa-baza.img", "--cmdline", cmdline, "--log", log,
@@ -169,8 +171,9 @@ w_programie(" drugi")
 pisz("ctrl-s")
 sprawdz("następny Ctrl+S: ten sam plik, bez okna i bez pytania", czekaj(ZAPISANY + " w oryginale", czas=POWOLI) and
         q.ile(OKNO_WYBOR) == n_w and q.ile(r"K1-GUI: okienko \(") == 0)
-ramka = re.findall(r"K1-EKRAN: strefa: pasek okna \d+ \(.*zamknij (\d+),(\d+)\)", q.tekst())  # × of the zone's frame
-q.klik(*(int(v) for v in ramka[-1]))
+q.idz(sx - 200, int(o.group(5)) - 20)  # over the frame's bar: ekran logs its buttons
+ramka = czekaj(r"K1-EKRAN: strefa: pasek okna \d+ \(.*zamknij (\d+),(\d+)\)", czas=30)
+q.klik(int(ramka.group(1)), int(ramka.group(2)))
 sprawdz("„Zamknij” kończy LibreOffice i strefę", czekaj(KONIEC, czas=POWOLI))
 if q.element("Sklep") is not None:
     q.klik_w("Sklep", "Zamknij", czas=30)

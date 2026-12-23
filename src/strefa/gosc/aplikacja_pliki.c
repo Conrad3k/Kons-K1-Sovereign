@@ -2,8 +2,10 @@
  * LibreOffice" in K1 puts the file into "Z K1" (the agent), and its address comes here on a FIFO of its own — a program
  * of documents has no address bar the compositor could type into (kompozytor/otworz.c, the browser), but it takes files as
  * its arguments. The program is started again with the file: LibreOffice's second process hands it to the first one and
- * ends, so its windows stay in one program. Only the addresses the agent makes are taken (the folder of K1's files, plain
- * characters and %XX), as many as wait, one start for all of them. */
+ * ends, so its windows stay in one program. Not before the first one has its window (apl_pliki_za_ms): of two that start
+ * together either may be the one that stays, and when the session's own ended (with 0), the whole session did. Only the
+ * addresses the agent makes are taken (the folder of K1's files, plain characters and %XX), as many as wait, one start for
+ * all of them. */
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -16,6 +18,8 @@
 
 #define ADRES_MAKS 900
 #define NARAZ 16
+#define OD_NOWA_MS 20000
+#define BEZ_OKNA_MS 180000 /* no window for so long: tried all the same */
 
 static const char *const przedrostki[] = { "file:///home/k1/Z%20K1/", "file:///home/k1/From%20K1/" };
 static const char *program;
@@ -58,6 +62,13 @@ int apl_pliki_kolejka(void)
         return -1;
     }
     return fd;
+}
+
+/* The compositor says "okno" once in a session: a program started again after it (its exit code 81) is given time instead. */
+int apl_pliki_za_ms(int okno, int od_nowa, uint64_t dziala_ms)
+{
+    uint64_t czas = od_nowa ? OD_NOWA_MS : BEZ_OKNA_MS;
+    return okno || dziala_ms >= czas ? 0 : (int)(czas - dziala_ms);
 }
 
 void apl_pliki_program(const char *program_, char *const env[])

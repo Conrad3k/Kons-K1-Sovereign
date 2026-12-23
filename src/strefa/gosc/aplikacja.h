@@ -4,6 +4,7 @@
 #define K1_GOSC_APLIKACJA_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 /* The applications from the Sklep, one row each: X(image of its row in K1_STREFY — k1.aplikacja=<obraz> from the VMM,
  * WHERE ITS PROGRAM IS FROM (0.26.0, ADR 0097) — WARSTWA: Debian's packages, in the application's own layer, nothing is
@@ -86,6 +87,7 @@ int apl_wersja_z_adresu(const struct apl_paczka *z, const char *adres, char *w);
 /* aplikacja_pliki.c (0.28.5): the files from Pliki for a program of documents */
 int apl_pliki_kolejka(void); /* its FIFO, before the agent starts: the descriptor for sesja_petla (s->pliki), or -1 */
 void apl_pliki_program(const char *program, char *const env[]); /* who opens them; both live as long as the session */
+int apl_pliki_za_ms(int okno, int od_nowa, uint64_t dziala_ms); /* when the files may go to it: 0 now, else in so many ms */
 void apl_pliki_czytaj(int fd); /* the FIFO has something: the program started again with the files */
 int apl_pliki_adres(const char *a); /* 1: the address of a file K1 gave, as the agent writes it */
 

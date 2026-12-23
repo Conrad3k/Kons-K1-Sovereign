@@ -173,6 +173,8 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *LibreOffice szuka swoich plików po `argv[0]`:* uruchomiony samą nazwą (`soffice.bin`) kończy się od razu sygnałem 6
   („DeploymentException”), choć ten sam plik z pełną ścieżką działa. Skrypt `soffice` z Debiana robi to za nas, a K1 nie ma powłoki. Stanowisko
   uruchamiało go pełną ścieżką i błędu nie pokazało: gdy program działa na stanowisku, a w strefie nie, najpierw porównaj sposób uruchomienia.
+- *Dwa starty LibreOffice naraz:* drugi proces oddaje plik pierwszemu i kończy się, ale gdy pierwszy dopiero startuje, zostać może każdy
+  z nich. Dlatego `gosc` podaje plik z K1 dopiero, gdy program ma okno (`apl_pliki_za_ms`); wcześniej sesja kończyła się z kodem 0.
 - *LibreOffice kończy pierwszy start kodem 81* („uruchom mnie jeszcze raz”, założył profil) — to nie awaria. Fokus po oknie startowym oddaje
   mu moduł K1 (`src/strefa/modul/fokus.c`): bez tego pierwsze klawisze przepadają.
 - *Komunikaty programu ze strefy* nie trafiają do logu K1 (niezmiennik 8), widać tylko „zakończony sygnałem N”. Do szukania błędu: w kopii

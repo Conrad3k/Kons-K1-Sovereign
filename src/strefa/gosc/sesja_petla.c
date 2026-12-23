@@ -82,7 +82,7 @@ static void sprzataj(struct petla *p, int ster)
         } else if (q == p->glowny && p->s->pliki >= 0 && !p->zamyka && WIFEXITED(st) &&
                    (WEXITSTATUS(st) == KOD_OD_NOWA || WEXITSTATUS(st) == KOD_OD_NOWA_AWARIA)) {
             loguj("program sesji prosi o ponowne uruchomienie (%d)", WEXITSTATUS(st));
-            p->s->ponownie = 1;
+            p->s->ponownie = p->s->od_nowa = 1;
             p->koniec = 1;
         } else if (q == p->glowny || q == p->s->komp) {
             loguj("%s zakończony (%d)", q == p->glowny ? "program sesji" : "kompozytor",
@@ -229,7 +229,7 @@ static void skroc_termin(int *czas, uint64_t teraz, uint64_t cel)
 static int czekaj_ms(const struct petla *p, int zamknij_okna_ms, int sfd)
 {
     uint64_t t = teraz_ms();
-    int czas = sfd < 0 ? 200 : -1;
+    int czas = sfd < 0 ? 200 : -1, za;
     if (!p->zamyka)
         skroc_termin(&czas, t, p->nast_pilnuj);
     else {
@@ -239,6 +239,8 @@ static int czekaj_ms(const struct petla *p, int zamknij_okna_ms, int sfd)
     }
     if (p->s->proba && !p->okno && !p->zamyka && p->od != 0)
         skroc_termin(&czas, t, p->od + SESJA_PROBA_MS);
+    if (p->s->pliki >= 0 && !p->zamyka && (za = apl_pliki_za_ms(p->okno, p->s->od_nowa, t - p->od)) > 0)
+        skroc_termin(&czas, t, t + (uint64_t)za); /* files that wait for the program */
     return czas;
 }
 
@@ -257,7 +259,8 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
     sfd = signalfd(-1, &maska, SFD_CLOEXEC | SFD_NONBLOCK);
     sprzataj(&p, s->ster);
     while (!p.koniec) {
-        struct pollfd f[4] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 }, { sfd, POLLIN, 0 }, { s->pliki, POLLIN, 0 } };
+        int pliki = s->pliki >= 0 && apl_pliki_za_ms(p.okno, s->od_nowa, teraz_ms() - p.od) == 0 ? s->pliki : -1;
+        struct pollfd f[4] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 }, { sfd, POLLIN, 0 }, { pliki, POLLIN, 0 } };
         int r = poll(f, 4, czekaj_ms(&p, zamknij_okna_ms, sfd)), ster = p.zamyka ? -1 : s->ster;
         if (r > 0 && (f[3].revents & POLLIN) && !p.zamyka)
             apl_pliki_czytaj(s->pliki);

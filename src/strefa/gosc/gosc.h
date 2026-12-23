@@ -47,8 +47,8 @@ struct sesja {
     int bez_okna;
     int pliki;               /* 0.28.5: a program of documents (aplikacja_pliki.c) — the FIFO of K1's files for it; -1: none.
                               * Such a program is asked before its window closes ("pyta", "popros") and may be started
-                              * again: ponownie 1 when it ended asking for that */
-    int ponownie;
+                              * again: ponownie 1 when it ended asking for that, od_nowa 1 from then on */
+    int ponownie, od_nowa;
 };
 #define SESJA_PROBA_MS 90000
 #define SESJA_OTWORZ_PROGRAM "/run/k1/otworz-program"
