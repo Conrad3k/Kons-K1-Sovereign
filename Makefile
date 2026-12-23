@@ -460,6 +460,12 @@ $(OBJ)/test_pomiar: testy/host/test_pomiar.c src/wspolne/k1_pomiar.c $(NAGL) tes
 # 0.20.0 (ADR 0086): the colour of a zone window's title bar
 $(OBJ)/test_ramka: testy/host/test_ramka.c src/wspolne/k1_ramka.c src/wspolne/k1_ramka.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_ramka.c src/wspolne/k1_ramka.c -lm
+# 0.28.6: the bar of a zone's window as ekran draws it, at every scale, with the button "Pliki" — the parts of ekran it takes
+PASEK_STREFY := src/ekran/strefy.c src/ekran/strefy_pliki.c src/ekran/strefy_dzwiek.c src/ekran/skala.c src/wspolne/k1_ramka.c
+$(OBJ)/test_pasek_strefy: testy/host/test_pasek_strefy.c $(PASEK_STREFY) src/ekran/ekran.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) \
+		$(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/ekran -o $@ testy/host/test_pasek_strefy.c $(PASEK_STREFY) $(EKRAN_PRZYB) \
+		src/grafika/k1_grafika.c src/grafika/k1_skala.c $(WSPOLNE) $(USLUGI) -lm
 $(OBJ)/test_modele: testy/host/test_modele.c src/aplikacje/zasoby/modele.c src/aplikacje/zasoby/modele.h $(JEZYK) testy/host/k1_test_host.h \
                     $(wildcard src/zewnetrzne/karty/*) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/zasoby -o $@ testy/host/test_modele.c src/aplikacje/zasoby/modele.c $(JEZYK)
@@ -818,7 +824,7 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 TESTY_HOST := test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
 	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
-	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_klient_start test_menu test_lista \
+	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_pasek_strefy test_klient_start test_menu test_lista \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \

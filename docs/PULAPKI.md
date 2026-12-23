@@ -122,7 +122,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   w skali w nią klikał; okna stawiane według pasków 100 % chowały dół pod dolnym paskiem 150 % — obszar roboczy zawsze
   w skali (`rozmiar.c`). Panele powłoki rosną z kwadratem skali: ekran daje jej budżet pamięci powierzchni dla skali
   obowiązującej (`budzet_klienta`, `powierzchnie.c`), a gui przy nowej skali usuwa stare panele **przed** utworzeniem nowych —
-  razem przekraczały limit (zmiana 125 % → 100 % z 1024 × 768). Menu Start jest półprzezroczyste: zrzut wzorcowy menu
+  razem przekraczały limit (zmiana 125 % → 100 % z 1024 × 768). Funkcja, która na chwilę przestawia skalę procesu
+  (`szer_tekstu`), oddaje tę, którą zastała, a nie 100 %: wołana w trakcie rysowania elementu ekranu kończyła mu skalę
+  i reszta paska okna strefy wychodziła mniejsza od okna (0.28.5). Strefa próbna nie ma przycisku „Pliki”, więc jej zrzuty
+  były dobre — ramkę sprawdza `test_pasek_strefy` na oknach wszystkich stref. Menu Start jest półprzezroczyste: zrzut wzorcowy menu
   bez okien za nim.
 - *Czas lokalny:* `localtime_r`, `mktime`, `strftime` z musl czytają strefę z `/etc/localtime` (`open`) —
   w klatce to kod 159 (Ustawienia → Aktualizacje padały dopiero w widoku „Sprawdzono o …”); czas polski tylko

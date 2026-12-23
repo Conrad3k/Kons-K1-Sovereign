@@ -61,12 +61,14 @@ struct prost na_ekranie(int32_t ex, int32_t ey, int32_t x, int32_t y, int32_t w,
     return (struct prost){ ex + x0, ey + y0, na_ekran(x + w) - x0, na_ekran(y + h) - y0 };
 }
 
+/* Leaves the scale it found: an element measures its texts also while it is being drawn (at the scale, in pas). */
 int32_t szer_tekstu(enum k1_cz cz, const char *t)
 {
     int32_t w;
+    int byla = k1_skala();
     k1_skala_ustaw(s.ust[K1_UST_SKALA_EKRANU]);
     w = k1_tekst_szer(cz, t);
-    k1_skala_ustaw(100);
+    k1_skala_ustaw(byla);
     return w;
 }
 

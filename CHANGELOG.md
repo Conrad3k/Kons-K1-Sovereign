@@ -5,6 +5,21 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.28.6] BETA — 2026-12-23
+
+**Wydanie gałęzi Beta: pasek okna przeglądarki, Discorda i LibreOffice znowu ma jeden kolor na całej szerokości.**
+
+Po 0.28.5 na ekranach ze skalą inną niż 100 % (tak K1 ustawia sam większość laptopów) prawa część paska zostawała niepomalowana i miała kolor tego, co było pod oknem.
+
+Opis w K1: Pasek okna przeglądarki, Discorda i LibreOffice znowu ma jeden kolor na całej szerokości, także na ekranach z większą skalą.
+
+### Naprawione
+- **Pasek okna strefy w jednym kolorze** (`src/ekran/skala.c`): pomiar napisu „Pliki” w trakcie rysowania ramki przestawiał skalę na 100 %, więc tło, tytuł i obwódka wychodziły mniejsze od okna. Pomiar zostawia teraz skalę, jaką zastał. Błąd z 0.28.5, zgłoszony przez właściciela.
+- **LibreOffice w katalogu Sklepu:** budowa warstw aplikacji nie znała programów potrzebnych jej obrazowi i kończyła się błędem, więc aplikacji nie było na liście. Spis tych programów jest teraz w jednym miejscu (`make programy-strefy`).
+
+### Dodane
+- Test paska okna strefy na hoście (`test_pasek_strefy`): każda strefa, każda skala 75–150 %, okno zwykłe i na cały ekran, z przyciskiem „Pliki” i bez. Pasek ma być jednego koloru od brzegu do brzegu i taki sam, gdy ekran rysuje go kawałkami.
+
 ## [0.28.5] BETA — 2026-12-23
 
 **Wydanie gałęzi Beta: LibreOffice w Sklepie i pliki bez pytań. Jeden plik w Plikach i w każdym programie, Ctrl+S zapisuje w oryginale, a na pasku okna jest przycisk „Pliki”.**
