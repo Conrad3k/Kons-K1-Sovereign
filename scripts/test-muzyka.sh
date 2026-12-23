@@ -29,7 +29,7 @@ if not q.sprawdz("pulpit gotowy, opis ekranu", q.czekaj(r"K1-GUI: pulpit gotowy"
     q.koniec()
 q.sprawdz("usługa dźwięku ma kartę", q.czekaj(r"K1-DZWIEK: karta \d+, urządzenie \d+: odtwarzanie", czas=60))
 # Kons Spatial Audio is on from the start (0.13.0): the tone stays 1 kHz through it — the file is checked by frequency
-q.klik(*q.srodek(q.czekaj_na_element("Pasek", "Start", czas=20)))
+q.klik_w("Pasek", "Start", czas=20)
 q.czekaj_na_element("Menu Start", "Wyłącz", czas=20)
 q.sprawdz("menu Start: „Muzyka”", q.przewin_do("Menu Start", M))
 q.klik_w("Menu Start", M)

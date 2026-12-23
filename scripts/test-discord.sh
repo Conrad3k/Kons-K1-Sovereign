@@ -191,7 +191,7 @@ sprawdz("serwer: warstwa raz, paczki 1.0.1, 1.0.3 (zła) i 1.0.2 (nic z obcego h
 czekaj(r"K1-TEST: discord: koniec scenariusza", czas=600)
 # from the taskbar, not Menu Start: with Discord installed the menu's list (12 rows) opens scrolled to its end, and its
 # first description came before that — the click on "Ustawienia" opened Podgląd (0.20.18)
-q.klik(*q.srodek(q.czekaj_na_element("Pasek", "Ustawienia", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+q.klik_w("Pasek", "Ustawienia", czas=60)
 for _ in range(3):  # the list may still change under the click (Bateria goes when nadzorca says there is none)
     q.klik_w("Ustawienia", "Aplikacje", "zakladka", czas=60)
     if q.czekaj_na(lambda: (q.element("Ustawienia", "Aplikacje", "zakladka") or {"stan": 0})["stan"] & 1, 10):

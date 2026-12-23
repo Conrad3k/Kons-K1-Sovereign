@@ -219,7 +219,7 @@ przytrzyma Alt przy kilku Tab; gniazdo QMP `<monitor>.qmp` robi `scripts/uruchom
 po zmianie języka K1 dalej nazywa przyciski po polsku; od 0.10.2 (ADR 0045) **opis ekranu**: `ekran()` (okna i
 panele od dołu, każdy z elementami: rodzaj, prostokąt, stan, nazwa), `element(okno, nazwa, rodzaj)`,
 `czekaj_na_element(…)`, `klik_w("Menu Start", "Notatki")` (brak elementu = niezaliczone sprawdzenie; wyciszony klika tylko
-z `wyciszony=True`), `srodek(e)`; od 0.10.2 krok 3 **zrzuty wzorcowe**:
+z `wyciszony=True`; po dojściu kursora sprawdza miejsce jeszcze raz), `srodek(e)`; od 0.10.2 krok 3 **zrzuty wzorcowe**:
 `wzorzec(nazwa, okno, elementy=False, prostokat=None, pomin=())` (`testy/qemu/k1wzorce.py`, niżej); maszynę zamyka `zamknij_qemu` (`scripts/wspolne.sh`); sieć testowa —
 `testy/qemu/k1siec.py` (drugi koniec kabla, router z DHCP i czasem).
 

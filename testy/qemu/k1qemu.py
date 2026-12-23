@@ -555,6 +555,12 @@ class Maszyna:
         if e is None or (wyciszony and not e["stan"] & self.NIEDOSTEPNY):
             self.sprawdz(f"kliknięcie „{nazwa}” w „{okno}”", False, self._czemu_nie(okno, nazwa, rodzaj, wyciszony))
             return None
+        for _ in range(5):  # it may move while the pointer is on its way: the bar centres again when a window joins it
+            self.idz(*self.srodek(e))
+            teraz = self.element(okno, nazwa, rodzaj)
+            if teraz is None or self.srodek(teraz) == self.srodek(e):
+                break
+            e = teraz
         self.klik(*self.srodek(e))
         return e
 

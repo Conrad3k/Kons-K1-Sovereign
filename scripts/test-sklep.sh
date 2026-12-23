@@ -333,7 +333,7 @@ sprawdz("następny start już bez próby — nowy obraz z miejsca 1",
         czekaj(MIEJSCE.format(bloki2, 1), od=m1 + 1, czas=600) and q.ile(PROBA) == 3 and zamknij(o))
 sprawdz("…zamknięte okno: program kończy się sam", czekaj(r"K1-OKNO: zamknięte", od=n_zamkniete, czas=60))
 # 0.14.0 step 2b: Ustawienia → Aplikacje → "Ze Sklepu" (by names)
-q.klik(*q.srodek(q.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+q.klik_w("Pasek", "Start", czas=60)
 q.klik_w("Menu Start", "Ustawienia")
 for _ in range(3):  # the list may still change under the click (Bateria goes when nadzorca says there is none)
     q.klik_w("Ustawienia", "Aplikacje", "zakladka", czas=60)

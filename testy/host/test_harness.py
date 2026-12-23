@@ -5,7 +5,8 @@ Test, który niczego nie sprawdził, nie może być zielony, a jeden zgubiony kl
      i gdy nie odpowiada nic;
      Długa droga kursora na wolnej maszynie: bez poprawek w trakcie;
   2. klik_w — brak elementu, okna albo elementu dostępnego to niezaliczone sprawdzenie z listą tego, co jest;
-     wyciszony=True klika wyciszony element i nie przyjmuje zwykłego;
+     wyciszony=True klika wyciszony element i nie przyjmuje zwykłego; element, który przesunął się w drodze kursora
+     (pasek środkuje się, gdy dochodzi okno), dostaje klik tam, gdzie stoi;
   3. maszyna, która stoi przed pierwszym wierszem K1: rozpoznana, stan procesorów zapisany raz; K1 już ruszył albo jądro
      samo skończyło paniką — to nie jest taka maszyna.
 Użycie: python3 -I testy/host/test_harness.py (Makefile: host-test_harness).
@@ -52,7 +53,7 @@ class Udawana(k1qemu.Maszyna):
         super().__init__(log, "", "", 600, "t")
         self.log_, self.polecenia, self.xy, self.wcisniety = "", [], [100, 100], False
         self.pisze_kursor, self.pisze_opis, self.nr = kursor, opis, 1
-        self.kolejka, self.powolna = [], False
+        self.kolejka, self.powolna, self.potem, self.kliki = [], False, None, []
         self.wiersz()
 
     def tekst(self):
@@ -77,8 +78,13 @@ class Udawana(k1qemu.Maszyna):
                     self.xy = [self.xy[0] + dx, self.xy[1] + dy]
                 self.kolejka = self.kolejka[1:] if self.powolna else []
                 self.wiersz()  # the pointer's way is always seen: these cases are about the button
+                if self.potem:
+                    self.ekran_opis(self.potem)
+                    self.potem = None
             elif p.startswith("mouse_button"):
                 self.wcisniety = p.split()[1] != "0"
+                if self.wcisniety:
+                    self.kliki.append(list(self.xy))
                 if self.pisze_kursor:
                     self.wiersz()
                 if self.pisze_opis and self.wcisniety:
@@ -131,6 +137,12 @@ with tempfile.TemporaryDirectory() as d:
     spr("klik_w: element jest", e and e["nazwa"] == "Mikrofon 2" and q.wyniki == [] and q.xy == [350, 210], str(q.xy))
     e, _ = cicho(q.klik_w, "Ustawienia", "Szybka grafika 3", "przycisk", wyciszony=True)
     spr("klik_w: wyciszony kliknięty na życzenie", e and q.wyniki == [] and q.xy == [350, 250], str(q.xy))
+    q = Udawana(log)
+    q.ekran_opis(EKRAN)
+    q.potem = EKRAN.replace("300,200,100,20 0 Mikrofon 2", "260,200,100,20 0 Mikrofon 2")  # moves under the pointer's way
+    e, _ = cicho(q.klik_w, "Ustawienia", "Mikrofon 2", "przycisk")
+    spr("klik_w: element przesunął się po drodze — kliknięty tam, gdzie stoi", e and q.xy == [310, 210] and
+        q.kliki == [[310, 210]], str((q.xy, q.kliki)))
     for nazwa, okno, element, rodzaj, wyc, wzor in (
             ("nie ma elementu", "Ustawienia", "Mikrofon 9", "przycisk", False, r"nie ma takiego elementu; są: Mikrofon 2, "),
             ("nie ma okna", "Zegar", "Zamknij", None, False, r"nie ma okna „Zegar”; są: Pulpit, Ustawienia"),

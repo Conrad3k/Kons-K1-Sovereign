@@ -207,7 +207,7 @@ def otworz_ustawienia(q, zakladka):
 
 def otworz_sklep(q):
     if q.element("Sklep") is None:
-        q.klik(*q.srodek(q.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+        q.klik_w("Pasek", "Start", czas=60)
         q.klik_w("Menu Start", "Sklep", czas=60)
     return q.czekaj_na_element("Sklep", czas=60) is not None
 

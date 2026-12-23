@@ -217,6 +217,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   w logu, zanim ruszy initramfs. 66 takich samych startów w emulacji i poprzednie przebiegi CI były dobre, przyczyna jest
   nieznana. `test-m1` startuje wtedy scenariusz drugi raz z `[uwaga]` i zostawia dowody: `<nazwa>.stoi.log` i stan procesorów
   `<nazwa>.stoi.log.stan` (`testy/qemu/k1start.py`). Druga taka uwaga w CI to nie przypadek: szukaj przyczyny w tych plikach.
+- *Kliknięcie obok „Start”:* pasek środkuje się, gdy dochodzi na niego okno, więc miejsce odczytane przed ruchem kursora bywa stare
+  (`test-jezyk`, 28 px obok). `klik_w` sprawdza je po dojściu kursora; dlatego klika się `klik_w("Pasek", "Start")`, a nie
+  `klik(*srodek(czekaj_na_element(…)))`.
 - *Test zielony, choć nic nie kliknął:* sprawdzenie „kliknięcie nic nie zmienia” przechodzi także wtedy, gdy kliknięcia nie było
   (`test-m4`, wyciszony przełącznik „Szybka grafika”). Dlatego `klik_w` bez elementu to niezaliczone sprawdzenie, a wyciszony element
   klika się jawnie (`wyciszony=True`); przy własnym `cisza(…)` sprawdź najpierw, że to, co miało się nie udać, naprawdę zaszło.
