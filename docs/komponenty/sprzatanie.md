@@ -5,7 +5,7 @@ ogłoszenia, paczki aktualizacji) ani kodu.
 
 | Workflow | Kiedy | Co usuwa |
 |---|---|---|
-| **Sprzątanie artefaktów** (`.github/workflows/sprzatanie-artefaktow.yml`) | codziennie, ręcznie i przy zmianie pliku na `main` | artefakty spoza K1 (nazwy bez „k1-”) i artefakty K1 (logi testów, obrazy z PR-ów) starsze niż 3 dni — zwalnia limit miejsca konta |
+| **Sprzątanie artefaktów** (`.github/workflows/sprzatanie-artefaktow.yml`) | codziennie, ręcznie i przy zmianie pliku na `main` | artefakty spoza K1 (nazwy bez „k1-”) i artefakty K1 (logi testów, obrazy z PR-ów) starsze niż 1 dzień — zwalnia limit miejsca konta |
 | **Sprzątanie przebiegów** (`.github/workflows/sprzatanie-przebiegow.yml`) | tylko ręcznie | stare przebiegi workflow i śmieci (nieudane, anulowane, pominięte) — wpisy na liście Actions razem z ich logami i artefaktami |
 
 ## Sprzątanie przebiegów — jak uruchomić

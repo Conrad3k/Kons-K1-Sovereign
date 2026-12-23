@@ -543,7 +543,7 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
 - **Po scaleniu:** na `main` i `beta` CI tylko buduje (bez testów — decyzja właściciela 2026-11-17; testy idą na PR-ze); budowa
   z jądrem od zera ok. 15 min. Padła → `gh run view --log-failed` / `get_job_logs` (`failed_only`) i poprawka (PATCH); przeszła → tag `k1-v<wersja>`
   i wydanie z ISO i obrazem USB (na `beta`: wydanie wstępne „BETA” + aktualizacja `k1-galaz-beta`). Logi testów są na PR-ze: konsola zadania (krok „Logi testów”), podsumowanie, artefakt
-  (7 dni). Stare artefakty usuwa workflow „Sprzątanie artefaktów”, stare przebiegi — ręcznie „Sprzątanie przebiegów” (`docs/komponenty/sprzatanie.md`), aktywowane przez właściciela repo.
+  (1 dzień — potem usuwa go workflow „Sprzątanie artefaktów”), stare przebiegi — ręcznie „Sprzątanie przebiegów” (`docs/komponenty/sprzatanie.md`), aktywowane przez właściciela repo.
 
 ## 10. Właściciel i raport
 
