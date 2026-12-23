@@ -133,14 +133,14 @@ static void wykonaj_poz(const struct k1_menu_poz *p)
     if (!wielu)
         zaznacz_jeden(id);
     switch (p->akcja) {
-    case K1_MA_OTWORZ: otworz(id); break;
+    case K1_MA_OTWORZ: wielu ? otworz_zaznaczone() : otworz(id); break;
     case K1_MA_APLIKACJA:
         for (int i = zawsze ? k1_menu_zawsze(typ, p->arg, ust) : 0; i > 0; i--) /* ekran saves it and tells everyone */
             k1_wyslij(&apl.k, ust[i - 1]);
-        otworz_w(p->arg);
+        otworz_plik_w(id, p->arg);
         break;
     case K1_MA_DO_SESJI: /* 0.11.0 step 3: a copy to a session of the browser */
-    case K1_MA_W_SESJI: do_sesji(p->arg, p->akcja == K1_MA_W_SESJI); break;
+    case K1_MA_W_SESJI: do_sesji(id, p->arg, p->akcja == K1_MA_W_SESJI); break;
     case K1_MA_NAZWA: zacznij_edycje(); break;
     case K1_MA_USUN: usun_zaznaczone(gx, gy); break;
     case K1_MA_PRZYWROC: wykonaj(B_PRZYWROC); break;

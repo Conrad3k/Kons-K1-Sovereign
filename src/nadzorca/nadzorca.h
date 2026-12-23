@@ -100,6 +100,7 @@ struct usluga {
     char argument2[4];    /* a second one (0.10.0: the VMM of a zone — the guest's test mode) */
     char argument3[8];    /* a third one (0.10.1 step 2: the VMM — the guest's memory, its upper limit in MiB) */
     char argument5[2];    /* a fifth (0.13.5 step 2: the VMM — "1" its guest may hear the microphone) */
+    char argument6[2];    /* a sixth (0.28.7: the VMM — "1" a file from Pliki waits to be opened in it) */
     char argument4[K1_STREFA_CEL_MAKS + 1]; /* a fourth (0.10.2 step 1: the VMM — its session's name; "" none; 0.10.5:
                                              * the download zone — what it downloads) */
 };
@@ -390,6 +391,7 @@ void pobranie_skarb_koniec(void);                                     /* the cha
 extern int do_skarb; /* our channel to skarbiec for them (owner K1_WL_DO_STREF), -1 until the first */
 int kanal_do_stref(void);                                             /* opened when needed */
 void strefa_do(const struct k1_komunikat *k, int fd);                 /* SKARB_DO_STREFY (the entry's memfd) */
+int strefa_do_czeka(int strefa);                                      /* 1: a file waits to be opened in the zone */
 void strefa_do_odp(int strefa, const struct k1_komunikat *k);         /* STREFA_DO_ODP from the VMM */
 void strefa_do_koniec(int strefa);                                    /* the zone ended */
 void strefy_do_okresowe(void);

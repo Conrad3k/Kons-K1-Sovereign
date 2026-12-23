@@ -323,7 +323,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | **Zasoby** `zasoby/main.c`, `zasoby/plakietki.c`, `zasoby/wykres.c`, `zasoby/urzadzenia.c`, `zasoby/modele.c` | okno, plakietki, wykresy, które urządzenia, ich nazwy |
 | `zasoby/system.c`, `zasoby/siec.c`, `zasoby/karta.c` | procesor, pamięć i bateria; sieć; karty graficzne |
 | **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c`, `instalacja/ocena.c` | okno, ekrany, układ, mapa dysku, obok innego systemu, co da się zrobić z każdym dyskiem |
-| **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c` | okno, lista, karta aplikacji |
+| **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c`, `sklep/pytania.c` | okno, lista, karta aplikacji, pytania („Usunąć aplikację…?”, „Co ma otwierać…?”) |
 | **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |
 | `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Informacje, Miejsce, Hasło |
 | `ustawienia/bateria.c`, `ustawienia/bateria_zasilanie.c` | Bateria: Stan, Zasilanie |
@@ -363,7 +363,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; skarbiec; pendrive i dekoder; pliki stref |
 | `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi |
 | **Pliki i dyski** | |
-| `k1_dokument.c`, `k1_dok_typ.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości; czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
+| `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
 | `k1_fat.c`, `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | FAT pendrive'a, nazwy z niego, lista folderu; FAT32 partycji K1-EFI |
 | `k1_gpt.c`, `k1_mapa.c`, `k1_okno_zapisu.c`, `k1_verity.c` | tablica GPT; mapa dysków; okno zapisu; dm-verity |
 | **Aktualizacje, start, Sklep** | |

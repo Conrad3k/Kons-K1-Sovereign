@@ -23,10 +23,13 @@
 #define PILNUJ_PIERWSZY_MS 2000u
 #define PILNUJ_MS 5000u
 #define ZAMYKANIE_RESZTA_MS 5000 /* after SIGTERM: the end */
-/* LibreOffice's exit codes for "start me again" (its oosplash does it, desktop/unx/source/start.c): after a setting that
- * needs it, and after its own crash handler saved the documents (the new process offers them back) */
-#define KOD_OD_NOWA 81
-#define KOD_OD_NOWA_AWARIA 79
+
+static uint64_t teraz_ms(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u;
+}
 
 static void do_vmm(int ster, const char *l)
 {
@@ -64,7 +67,7 @@ struct petla {
     int zamyka, sygnal, ster_zamykania; /* ster_zamykania: where to say how closing went (-1: nowhere) */
     uint64_t zamyka_od;                 /* ms (CLOCK_MONOTONIC) */
     int okno;                           /* 0.20.17: the compositor said "okno" (the program's first window) */
-    uint64_t od;                        /* ms: the loop's start */
+    uint64_t okno_od, od;               /* ms: when it did; the loop's start */
     uint64_t nast_pilnuj;               /* ms: next periodic OOM / memory counters check */
 };
 
@@ -79,10 +82,10 @@ static void sprzataj(struct petla *p, int ster)
                   WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st));
             p->s->bez_okna = 1;
             p->koniec = 1;
-        } else if (q == p->glowny && p->s->pliki >= 0 && !p->zamyka && WIFEXITED(st) &&
+        } else if (q == p->glowny && p->s->dokumenty && !p->zamyka && WIFEXITED(st) &&
                    (WEXITSTATUS(st) == KOD_OD_NOWA || WEXITSTATUS(st) == KOD_OD_NOWA_AWARIA)) {
             loguj("program sesji prosi o ponowne uruchomienie (%d)", WEXITSTATUS(st));
-            p->s->ponownie = p->s->od_nowa = 1;
+            p->s->ponownie = WEXITSTATUS(st), p->s->od_nowa = 1;
             p->koniec = 1;
         } else if (q == p->glowny || q == p->s->komp) {
             loguj("%s zakończony (%d)", q == p->glowny ? "program sesji" : "kompozytor",
@@ -126,7 +129,7 @@ static void od_kompozytora(struct petla *p, int ster)
     b[n] = '\0';
     for (l = strtok_r(b, "\n", &z); l != NULL; l = strtok_r(NULL, "\n", &z))
         if (strcmp(l, "okno") == 0)
-            p->okno = 1, do_vmm(ster, "etap okno\n");
+            p->okno = p->s->bylo_okno = 1, p->okno_od = teraz_ms(), do_vmm(ster, "etap okno\n");
         else if (strcmp(l, "wisi") == 0) /* 0.28.5: asked to close, it does not answer */
             do_vmm(ster, "nie odpowiada\n");
         else if (strncmp(l, "regula ", 7) == 0)
@@ -179,13 +182,6 @@ static void pokazany(const char *b, pid_t komp)
         sigqueue(komp, SIGRTMIN + 2, (union sigval){ .sival_int = (int)ost });
 }
 
-static uint64_t teraz_ms(void)
-{
-    struct timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
-    return (uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u;
-}
-
 static void zamykanie_start(struct petla *p, int odpowiedz)
 {
     loguj("zamykam (prośba VMM)");
@@ -226,10 +222,19 @@ static void skroc_termin(int *czas, uint64_t teraz, uint64_t cel)
         *czas = ms;
 }
 
+/* When the files that wait on the FIFO may go to the program: 0 now, else in so many ms; -1 there is no FIFO. */
+static int pliki_za_ms(const struct petla *p)
+{
+    uint64_t t = teraz_ms();
+    if (p->s->pliki < 0 || p->zamyka)
+        return -1;
+    return apl_pliki_za_ms(p->okno ? (int64_t)(t - p->okno_od) : -1, p->s->od_nowa, t - p->od);
+}
+
 static int czekaj_ms(const struct petla *p, int zamknij_okna_ms, int sfd)
 {
     uint64_t t = teraz_ms();
-    int czas = sfd < 0 ? 200 : -1, za;
+    int czas = sfd < 0 ? 200 : -1, za = pliki_za_ms(p);
     if (!p->zamyka)
         skroc_termin(&czas, t, p->nast_pilnuj);
     else {
@@ -239,7 +244,7 @@ static int czekaj_ms(const struct petla *p, int zamknij_okna_ms, int sfd)
     }
     if (p->s->proba && !p->okno && !p->zamyka && p->od != 0)
         skroc_termin(&czas, t, p->od + SESJA_PROBA_MS);
-    if (p->s->pliki >= 0 && !p->zamyka && (za = apl_pliki_za_ms(p->okno, p->s->od_nowa, t - p->od)) > 0)
+    if (za > 0)
         skroc_termin(&czas, t, t + (uint64_t)za); /* files that wait for the program */
     return czas;
 }
@@ -247,7 +252,7 @@ static int czekaj_ms(const struct petla *p, int zamknij_okna_ms, int sfd)
 void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
 {
     uint64_t start = teraz_ms();
-    struct petla p = { s, glowny, 0, 0, pamiec_zabite(), 0, 0, 0, -1, 0, 0, start, start + PILNUJ_PIERWSZY_MS };
+    struct petla p = { s, glowny, 0, 0, pamiec_zabite(), 0, 0, 0, -1, 0, 0, 0, start, start + PILNUJ_PIERWSZY_MS };
     sigset_t maska, stara;
     int sfd;
     p.zabite_od = p.zabite;
@@ -259,7 +264,7 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
     sfd = signalfd(-1, &maska, SFD_CLOEXEC | SFD_NONBLOCK);
     sprzataj(&p, s->ster);
     while (!p.koniec) {
-        int pliki = s->pliki >= 0 && apl_pliki_za_ms(p.okno, s->od_nowa, teraz_ms() - p.od) == 0 ? s->pliki : -1;
+        int pliki = pliki_za_ms(&p) == 0 ? s->pliki : -1;
         struct pollfd f[4] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 }, { sfd, POLLIN, 0 }, { pliki, POLLIN, 0 } };
         int r = poll(f, 4, czekaj_ms(&p, zamknij_okna_ms, sfd)), ster = p.zamyka ? -1 : s->ster;
         if (r > 0 && (f[3].revents & POLLIN) && !p.zamyka)

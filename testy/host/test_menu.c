@@ -80,6 +80,8 @@ static void t_miejsca(void)
     k1_menu_wielu(&m, K1_MM_PLIKI, 12);
     EXPECT(strcmp(m.p[0].tekst, "Zaznaczone: 12") == 0 && m.p[0].styl == K1_MS_TEKST && czynne(&m, K1_MA_USUN) &&
            wiersz(&m, K1_MA_OTWORZ) < 0 && wiersz(&m, K1_MA_NAZWA) < 0);
+    k1_menu_wielu(&m, K1_MM_PLIKI, K1_MENU_OTWORZ_NARAZ);
+    EXPECT(czynne(&m, K1_MA_OTWORZ) && czynne(&m, K1_MA_USUN));
     k1_menu_wielu(&m, K1_MM_KOSZ, 2);
     EXPECT(czynne(&m, K1_MA_PRZYWROC) && czynne(&m, K1_MA_NA_ZAWSZE) && wiersz(&m, K1_MA_USUN) < 0);
     k1_menu_wielu(&m, K1_MM_PENDRIVE, 3);
@@ -118,11 +120,21 @@ static void t_czym_otworzyc(void)
     EXPECT(k1_dok_czym_otworzyc(K1_TYP_ODT, PROGRAM(LIBREOFFICE), WSZYSTKIE) == PROGRAM(LIBREOFFICE));
     EXPECT(k1_dok_czym_otworzyc(K1_TYP_TEKST, PROGRAM(LIBREOFFICE), WSZYSTKIE) == PROGRAM(LIBREOFFICE));
     EXPECT(k1_dok_czym_otworzyc(K1_TYP_TEKST, PROGRAM(LIBREOFFICE), SESJE) == K1_APL_NOTATKI);
-    EXPECT(k1_dok_ze_sklepu(K1_TYP_ODT) == K1_STREFA_LIBREOFFICE && k1_dok_ze_sklepu(K1_TYP_PDF) == 0);
+    EXPECT(k1_dok_ze_sklepu(K1_TYP_ODT) == K1_STREFA_LIBREOFFICE && k1_dok_ze_sklepu(K1_TYP_ZIP) == 0);
+    /* 0.28.7: LibreOffice opens what it reads, after the program that shows it best */
+    EXPECT(k1_dok_czym_otworzyc(K1_TYP_PDF, K1_APL_PLIKI, WSZYSTKIE) == PROGRAM(OGOLNA) &&
+           k1_dok_czym_otworzyc(K1_TYP_PDF, PROGRAM(LIBREOFFICE), WSZYSTKIE) == PROGRAM(LIBREOFFICE) &&
+           k1_dok_czym_otworzyc(K1_TYP_PDF, PROGRAM(LIBREOFFICE), SESJE) == PROGRAM(OGOLNA)); /* chosen, not installed yet */
+    EXPECT(k1_dok_czym_otworzyc(K1_TYP_PNG, K1_APL_PLIKI, WSZYSTKIE) == K1_APL_PODGLAD &&
+           k1_dok_czym_otworzyc(K1_TYP_PNG, PROGRAM(LIBREOFFICE), WSZYSTKIE) == PROGRAM(LIBREOFFICE));
+    EXPECT(k1_dok_czym_otworzyc(K1_TYP_CSV, K1_APL_PLIKI, WSZYSTKIE) == PROGRAM(LIBREOFFICE) &&
+           k1_dok_czym_otworzyc(K1_TYP_CSV, K1_APL_PLIKI, SESJE) == K1_APL_NOTATKI &&
+           k1_dok_czym_otworzyc(K1_TYP_HTML, K1_APL_PLIKI, SESJE) == PROGRAM(OGOLNA));
     /* a number is one program: an application, or a zone that opens the type */
     EXPECT(k1_program_strefy(PROGRAM(DISCORD)) == K1_STREFA_DISCORD && k1_program_strefy(K1_APL_NOTATKI) == 0 &&
            k1_program_strefy(K1_PROGRAM_STREFY) == 0 && k1_program_strefy(K1_PROGRAM_STREFY + K1_STREFY_MAKS + 1) == 0);
-    EXPECT(!k1_dok_otwiera(PROGRAM(DISCORD), K1_TYP_PNG) && !k1_dok_otwiera(PROGRAM(LIBREOFFICE), K1_TYP_PDF));
+    EXPECT(!k1_dok_otwiera(PROGRAM(DISCORD), K1_TYP_PNG) && !k1_dok_otwiera(PROGRAM(LIBREOFFICE), K1_TYP_MP3) &&
+           !k1_dok_otwiera(PROGRAM(OGOLNA), K1_TYP_TIFF));
 }
 
 /* The names of the programs as the user sees them. */
@@ -151,8 +163,8 @@ static void t_za_pomoca(void)
            m.p[3].akcja == K1_MA_ZAWSZE && m.p[4].styl == K1_MS_KRESKA && m.p[7].arg == K1_STREFA_PRYWATNA);
     EXPECT(k1_menu_wys(&m) <= K1_MENU_WYS_MAKS);
     k1_menu_za_pomoca(&m, K1_TYP_PDF, K1_APL_PLIKI, WSZYSTKIE, 0); /* the sessions are its programs: not listed again */
-    EXPECT(m.n == 5 && m.p[0].akcja == K1_MA_APLIKACJA && m.p[0].arg == PROGRAM(OGOLNA) && m.p[0].zaznaczona &&
-           m.p[4].akcja == K1_MA_ZAWSZE && wiersz(&m, K1_MA_W_SESJI) < 0);
+    EXPECT(m.n == 6 && m.p[0].akcja == K1_MA_APLIKACJA && m.p[0].arg == PROGRAM(OGOLNA) && m.p[0].zaznaczona &&
+           m.p[3].arg == PROGRAM(LIBREOFFICE) && m.p[5].akcja == K1_MA_ZAWSZE && wiersz(&m, K1_MA_W_SESJI) < 0);
     k1_menu_za_pomoca(&m, K1_TYP_ZIP, K1_APL_PLIKI, WSZYSTKIE, 0); /* nothing opens it: the sessions of the browser only */
     EXPECT(m.n == 3 && m.p[0].akcja == K1_MA_W_SESJI);
     k1_menu_podmenu(&m, K1_MA_WYSLIJ_DO, K1_TYP_PDF, K1_APL_PLIKI, SESJE, 0); /* "Wyślij do": not the test zone */
@@ -182,10 +194,12 @@ static void t_zawsze(void)
     int n = k1_menu_zawsze(K1_TYP_PDF, PROGRAM(BANK), u);
     EXPECT(n == 1 && u[0].typ == K1_KOM_USTAW && u[0].a == K1_UST_OTWIERANIE + K1_TYP_PDF - 1 && u[0].b == PROGRAM(BANK));
     n = k1_menu_zawsze(K1_TYP_DOCX, PROGRAM(LIBREOFFICE), u);
-    EXPECT(n == 4); /* ODT, DOCX, DOC, RTF — not text, not the sheets */
+    EXPECT(n == 5); /* ODT, DOCX, DOC, RTF, the other documents — not text, not the sheets */
     for (int i = 0; i < n; i++)
         EXPECT(k1_ustawienie_poprawne(u[i].a, u[i].b) && k1_typ_rodzina(u[i].a - K1_UST_OTWIERANIE + 1) == k1_typ_rodzina(K1_TYP_DOCX));
-    EXPECT(k1_menu_zawsze(K1_TYP_PNG, PROGRAM(LIBREOFFICE), u) == 0);
+    n = k1_menu_zawsze(K1_TYP_PNG, PROGRAM(LIBREOFFICE), u);
+    EXPECT(n == 5); /* 0.28.7: the pictures, every one of them */
+    EXPECT(k1_menu_zawsze(K1_TYP_MP3, PROGRAM(LIBREOFFICE), u) == 0);
 }
 
 static void t_bez_aplikacji(void)

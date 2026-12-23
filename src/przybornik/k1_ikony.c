@@ -128,6 +128,8 @@ static const struct prym ik_prezentacja[] = { { P_PROST, 3.5f, 4.5f, 17, 11.5f, 
                                               { P_KRESKA, 12, 18, 8.5f, 20.5f, 0 }, { P_KRESKA, 12, 18, 15.5f, 20.5f, 0 },
                                               { P_KRESKA, 8, 12.5f, 8, 10.5f, 0 }, { P_KRESKA, 12, 12.5f, 12, 8, 0 },
                                               { P_KRESKA, 16, 12.5f, 16, 9.5f, 0 } };
+static const struct prym ik_rysunek[] = { KARTKA, { P_OKRAG, 10.4f, 12.4f, 2.2f, 0, 0 }, { P_KRESKA, 13.8f, 12.5f, 16.3f, 17.6f, 0 },
+                                          { P_KRESKA, 16.3f, 17.6f, 11.3f, 17.6f, 0 }, { P_KRESKA, 11.3f, 17.6f, 13.8f, 12.5f, 0 } };
 static const struct prym ik_archiwum[] = { { P_PROST, 3.5f, 4.5f, 17, 4.5f, 1.2f }, { P_KRESKA, 5, 9, 5, 19.5f, 0 },
                                            { P_KRESKA, 5, 19.5f, 19, 19.5f, 0 }, { P_KRESKA, 19, 19.5f, 19, 9, 0 },
                                            { P_KRESKA, 10, 12.5f, 14, 12.5f, 0 } };
@@ -324,7 +326,7 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_PRZEGLADARKA] = IK(ik_przegladarka), [K1_IK_AKTUALIZACJE] = IK(ik_aktualizacje),
         [K1_IK_KARTA] = IK(ik_karta),       [K1_IK_DOKUMENT] = IK(ik_dokument),
         [K1_IK_ARKUSZ] = IK(ik_arkusz),     [K1_IK_PREZENTACJA] = IK(ik_prezentacja),
-        [K1_IK_ARCHIWUM] = IK(ik_archiwum),
+        [K1_IK_ARCHIWUM] = IK(ik_archiwum), [K1_IK_RYSUNEK] = IK(ik_rysunek),
         [K1_IK_GLOSNIK_CICHO] = IK(ik_glosnik_cicho), [K1_IK_GLOSNIK_WYCISZONY] = IK(ik_glosnik_wyciszony),
         [K1_IK_MIKROFON] = IK(ik_mikrofon),   [K1_IK_MIKROFON_WYCISZONY] = IK(ik_mikrofon_wyciszony),
         [K1_IK_SKLEP] = IK(ik_sklep),       [K1_IK_DISCORD] = IK(ik_discord),

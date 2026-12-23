@@ -114,7 +114,7 @@ DRUGI_ZLE_DRZEWO = DRUGI[:bloki2 * 4096 + 40] + bytes([DRUGI[bloki2 * 4096 + 40]
 ODPOWIEDZI = [DOBRY, DOBRY[: bajty // 2], zmieniony(srodek + 100), zmieniony(bloki * 4096 + 40), DOBRY, DOBRY,
               DRUGI_ZLE_DRZEWO, DRUGI, DOBRY]
 SCIEZKI = [SCIEZKA_OBR] * 6 + [SCIEZKA_OBR2] * 2 + [SCIEZKA_OBR]  # the last: "the English version" (0.28.0); each answer only at its image's address
-dane = {"zapytania": [], "katalogi": 0, "katalog2": 0, "katalogi_en": 0, "angielski": 0, "poza": 0}
+dane = {"zapytania": [], "katalogi": 0, "katalog2": 0, "katalogi_en": 0, "angielski": 0, "libreoffice": 0, "poza": 0}
 
 class Serwer(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -133,6 +133,9 @@ class Serwer(http.server.BaseHTTPRequestHandler):
             if not dane["angielski"]:
                 self.send_response(404); self.end_headers(); return
             b = KATALOG
+        elif "-libreoffice-" in self.path:  # 0.28.7: only its question is tested here
+            dane["libreoffice"] += 1
+            self.send_response(404); self.end_headers(); return
         else:
             n = len(dane["zapytania"])
             dane["zapytania"].append(self.path)
@@ -173,7 +176,7 @@ sprawdz("NEGATYWNE: zepsuty katalog Sklepu odrzucony (program zapisujący), K1 s
         czekaj(r"K1-INSTALATOR: katalog Sklepu: zły format", czas=900) and
         czekaj(r"K1-NADZORCA: sklep: katalog nie przyjęty", czas=60))
 sprawdz("katalog przyjęty; obraz aplikacji od razu gotowy do instalacji (0.14.6: bez zwłoki) — strefy spoza K1 pominięte",
-        czekaj(r"K1-NADZORCA: sklep: katalog przyjęty \(wpisów: 3\)", czas=900) and
+        czekaj(r"K1-NADZORCA: sklep: katalog przyjęty \(wpisów: 4\)", czas=900) and
         czekaj(r"K1-NADZORCA: sklep: Aplikacja próbna — obraz gotowy do instalacji \(wersja 1\.0\.0\)", czas=10) and
         q.ile(r"K1-NADZORCA: sklep: .*zwłok") == 0)
 sprawdz("NEGATYWNE: przed instalacją aplikacja nie rusza („nie jest zainstalowana”), pulpit mówi to okienkiem",
@@ -250,6 +253,48 @@ sprawdz("okno Sklepu: „Zainstaluj” — pobranie, zapis w skarbcu, aplikacja 
 # 0.25.0 (ADR 0094): the application's own version beside its name (only when nadzorca knows it)
 sprawdz("okno Sklepu: wersja aplikacji przy nazwie", q.czekaj_na_element("Sklep", "Wersja aplikacji", czas=60) is not None)
 q.zrzut("sklep-okno")
+
+
+# 0.28.7 (the owner, 2026-12-23): before an application that opens files is installed, the Sklep asks what it opens; the
+# boxes are ekran's settings. LibreOffice is only in the catalog here — its download fails, the choice stays.
+def pytanie():
+    q.klik_w("Sklep", "Zainstaluj", czas=120)
+    return q.czekaj_na_element("Sklep", "Dokument PDF", czas=60)
+
+
+def ustawiono(typ, program, od):  # K1_UST_OTWIERANIE + typ - 1 = program
+    return czekaj(rf"K1-EKRAN: ustawienie {6 + typ}={program}\n", od=od, czas=60) is not None
+
+
+PDF, PNG, LIBREOFFICE = 5, 3, 32 + 8
+q.klik_w("Sklep", "LibreOffice")
+e = pytanie()
+q.zrzut("sklep-pytanie")
+ustawien = q.ile(r"K1-EKRAN: ustawienie \d+=")
+q.klik_w("Sklep", "Dokument PDF")
+q.klik_w("Sklep", "Anuluj")
+sprawdz("LibreOffice: „Zainstaluj” pyta, co ma otwierać; „Anuluj” niczego nie zmienia i nie instaluje",
+        e is not None and not e["stan"] & 1 and
+        q.czekaj_na(lambda: q.element("Sklep", "Dokument PDF") is None, 60) and
+        q.ile(r"K1-EKRAN: ustawienie \d+=") == ustawien and q.ile(r"K1-SKLEP: zainstaluj aplikację 8") == 0)
+pytanie()
+q.klik_w("Sklep", "Dokument PDF")
+q.klik_w("Sklep", "Obraz PNG")
+q.czekaj_na(lambda: (q.element("Sklep", "Obraz PNG") or {"stan": 0})["stan"] & 1, 60)
+q.zrzut("sklep-pytanie-wybrane")
+q.klik_w("Sklep", "Zainstaluj")
+sprawdz("…zaznaczone „Dokument PDF” i „Obrazy”: LibreOffice domyślnym programem tych plików, instalacja rusza",
+        ustawiono(PDF, LIBREOFFICE, 0) and ustawiono(PNG, LIBREOFFICE, 0) and
+        czekaj(r"K1-SKLEP: zainstaluj aplikację 8", czas=60) and
+        q.czekaj_na(lambda: dane["libreoffice"] > 0, 600), str(dane["libreoffice"]))
+e = pytanie()
+sprawdz("…następnym razem pole pamięta wybór; odznaczone — znów otwiera pierwszy program (przeglądarka)",
+        e is not None and e["stan"] & 1 and q.klik_w("Sklep", "Dokument PDF") and q.klik_w("Sklep", "Zainstaluj") and
+        ustawiono(PDF, 32 + 2, 0))
+q.czekaj_na(lambda: dane["libreoffice"] > 1, 600)
+q.czekaj_na_element("Sklep", "Zainstaluj", czas=120, dostepny=True)
+q.klik_w("Sklep", "Aplikacja próbna")
+q.czekaj_na_element("Sklep", "Otwórz", czas=60)
 # 0.14.0 step 2b: the update in the background, the first start of the new image, the way back
 OKNO_STREFY = r"K1-EKRAN: okno (\d+) \(strefa\) (\d+)x(\d+) w (\d+),(\d+)"
 PASEK = r"K1-EKRAN: strefa: pasek okna {} \(minimalizuj \d+,\d+, maksymalizuj \d+,\d+, zamknij (\d+),(\d+)\)"

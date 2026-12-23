@@ -4,7 +4,7 @@
  * (made here: the browser's group may write, nobody else reads). Firefox in the zone runs with --no-remote and has no
  * D-Bus, so no other program can tell it to open a tab: the compositor types it — Ctrl+L, the address, Alt+Enter (a new
  * tab) — into the window with the keyboard focus, as keys of its keymap. Only that folder, only a name of plain
- * characters (the agent encodes the rest), at most one a second. 0.11.0 step 4: "upusc X Y <address> …" — files the
+ * characters (the agent encodes the rest); each waits for its turn (wpis.c). 0.11.0 step 4: "upusc X Y <address> …" — files the
  * user dropped on the window in K1 (the agent put them in "Z K1"): the same addresses only, at most
  * K1_PRZ_DO_STREFY_MAKS, X and Y inside the display — the drop is played there (dane.c). 0.11.0 step 5: "wklej <nr> <n>"
  * and then n bytes — K1's clipboard text for a Ctrl+V (schowek.c). */
@@ -22,7 +22,7 @@
 
 /* the session's folder of files from K1, in Polish and in English (0.28.0; gosc/jezyk.c names it) */
 static const char *const przedrostki[] = { "file:///home/k1/Z%20K1/", "file:///home/k1/From%20K1/" };
-#define ADRES_MAKS 900
+#define ADRES_MAKS WPIS_ADRES_MAKS
 #define UZYTKOWNIK 1000 /* the browser's (gosc/przegladarka.c) */
 
 #define LINIA_MAKS (32 + K1_PRZ_DO_STREFY_MAKS * (ADRES_MAKS + 1))
@@ -149,12 +149,8 @@ void otworz_czytaj(void)
                 kloguj("upuszczenie: prośba odrzucona");
             else
                 ostatni = teraz_ms();
-        } else if (!dobry(linia) || teraz_ms() - ostatni < 1000) {
+        } else if (!dobry(linia) || wpis_adres(linia) != 0) {
             kloguj("otwórz w: prośba odrzucona");
-        } else {
-            ostatni = teraz_ms();
-            kloguj("otwórz w: nowa karta z plikiem z K1");
-            wpis_adres(linia);
         }
         dl = 0;
     }

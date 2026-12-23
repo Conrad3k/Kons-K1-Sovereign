@@ -104,7 +104,9 @@ wpisy użytkownika mają numery od 100:
 - **Przy otwarciu nic nie ginie** (`dok_wczytaj.c`): uszkodzony wpis skarbiec naprawia, gdy da się odczytać numer, rodzaj,
   rozmiar i generację, a treść jest na dysku. Wpis nie do naprawienia zostaje razem z treścią, a jego numeru nie dostaje nikt
   inny. Wpis bez folderu trafia do Dokumentów.
-- **Typ** rozpoznaje skarbiec z pierwszych bajtów (`K1_TYPY`), nigdy z nazwy.
+- **Typ** rozpoznaje skarbiec z zawartości (`K1_TYPY`), nigdy z nazwy (`k1_dok_typ`): z pierwszego kawałka treści czyta sygnaturę,
+  a w paczkach ZIP i OLE2 — co jest w środku (dokument Worda i arkusz Excela mają ten sam początek). Pliki tekstowe (CSV, HTML, SVG)
+  tylko, gdy początek nie zostawia wątpliwości; inaczej to tekst.
 - **Nazwy** (`k1_nazwy.c`, te same w czytniku pendrive'a): jak w Windows, unikalne w folderze bez względu na wielkość liter;
   zajęta dostaje „ (2)”. Bez znaków niewidocznych, zmieniających kierunek i spacji na brzegach; litera ze znakiem diakrytycznym
   zawsze jako jedna litera, więc dwie wyglądające tak samo nazwy to ta sama nazwa. Do 8 poziomów folderów.

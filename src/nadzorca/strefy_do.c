@@ -11,7 +11,7 @@
 
 #include "k1_memfd.h"
 
-#define KOLEJKA 8
+#define KOLEJKA 16 /* files on their way to the zones; Pliki open 8 at once (K1_MENU_OTWORZ_NARAZ) */
 #define POWIAZAN 128 /* files and places given to the zones that run (skarbiec gives K1_DOK_DOSTEP_APL to the channel) */
 
 static struct powiazanie powiazania[POWIAZAN];
@@ -51,6 +51,15 @@ static void usun_pierwszy(void)
 {
     memmove(kol, kol + 1, (size_t)(n_kol - 1) * sizeof kol[0]);
     n_kol--;
+}
+
+/* A zone that starts now has a file to open: its program gets it as an argument (0.28.7, gosc/aplikacja_pliki.c). */
+int strefa_do_czeka(int strefa)
+{
+    for (int i = 0; i < n_kol; i++)
+        if (kol[i].strefa == strefa && kol[i].otworz == K1_PS_TRYB_OTWORZ)
+            return 1;
+    return 0;
 }
 
 /* The first file of the queue to its zone's VMM, when the zone runs (it was opened for it). */

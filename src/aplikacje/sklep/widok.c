@@ -2,9 +2,8 @@
  * 2026-12-03 after "nieintuicyjne"; 0.24.1: the owner 2026-12-19 "bardzo toporna" — a lighter look, the same layout of
  * two parts): on the left the title and the list of the applications — a row each (the icon in the application's colour,
  * the name, its state in a word; the chosen row raised, with the accent bar, as the badges of Zasoby), under it what the
- * Sklep knows of its catalog; on the right a card with the chosen application (karta.c). Over all, when asked:
- * "Usunąć …?" with the box "Usuń też dane aplikacji" (D3: A — off). The layout is in sklep.h: drawing and clicks take the
- * same rectangles (widok_pod). */
+ * Sklep knows of its catalog; on the right a card with the chosen application (karta.c). Over all, when asked, a question
+ * (pytania.c). The layout is in sklep.h: drawing and clicks take the same rectangles (widok_pod). */
 #include <stdio.h>
 #include <string.h>
 
@@ -12,9 +11,6 @@
 #include "k1_menu.h"
 #include "k1_opis_klient.h"
 #include "sklep.h"
-
-#define PYT_W 340
-#define PYT_H 204
 
 int widok_kafelki(int *nr)
 {
@@ -46,14 +42,8 @@ static int przyciski(struct k1_przycisk *p, int *rodzaj)
 {
     const struct sklep_stan *s = wybrana >= 1 && wybrana <= K1_STREFY_MAKS ? &stany[wybrana] : NULL;
     int n = 0;
-    if (pytanie) {
-        int32_t x = (apl.szer - PYT_W) / 2, y = (apl.wys - PYT_H) / 2;
-        p[n] = (struct k1_przycisk){ x + PYT_W - 20 - 2 * 88 - 8, y + PYT_H - 52, 88, 32, T("Anuluj"), K1_PRZ_ZWYKLY };
-        rodzaj[n++] = W_P_ANULUJ;
-        p[n] = (struct k1_przycisk){ x + PYT_W - 20 - 88, y + PYT_H - 52, 88, 32, T("Usuń"), K1_PRZ_GLOWNY };
-        rodzaj[n++] = W_P_USUN;
-        return n;
-    }
+    if (pytanie)
+        return pytania_przyciski(p, rodzaj);
     if (s == NULL)
         return 0;
     if (s->stan == K1_SKLEP_DO_INSTALACJI) {
@@ -75,10 +65,8 @@ int widok_pod(int32_t x, int32_t y)
     i = k1_przycisk_pod(p, n, x, y);
     if (i >= 0)
         return rodzaj[i];
-    if (pytanie) {
-        int32_t px = (apl.szer - PYT_W) / 2 + 20, py = (apl.wys - PYT_H) / 2 + 104;
-        return x >= px && x < px + PYT_W - 40 && y >= py && y < py + 40 ? W_P_DANE : -1;
-    }
+    if (pytanie)
+        return pytania_pod(x, y);
     k = widok_kafelki(nr);
     y = k1_przewijane_y(przewijana(k), y);
     if (y < 0 || x < LEWA_X || x >= LEWA_X + LISTA_W || y % (WIERSZ_H + WIERSZ_ODST) >= WIERSZ_H)
@@ -189,30 +177,6 @@ int32_t zawiniety_srodkiem(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, 
     return y + k1_zawin(t, w, K1_CZ_MALA, linia_tekstu, &z) * LINIA;
 }
 
-static void okienko_pytania(struct k1_obraz *o, const struct k1_motyw *m)
-{
-    int32_t x = (apl.szer - PYT_W) / 2, y = (apl.wys - PYT_H) / 2;
-    char t[96];
-    k1_zaokraglony(o, 1, K1_OKNO_TYTUL, (float)apl.szer - 2, (float)(apl.wys - K1_OKNO_TYTUL) - 1, 0, k1_kolor(0x000000, 64));
-    k1_cien(o, (float)x, (float)y, PYT_W, PYT_H, 12, 4, 16, 60);
-    k1_zaokraglony(o, (float)x, (float)y, PYT_W, PYT_H, 12, k1_kolor(m->pole, 255));
-    k1_obrys(o, (float)x, (float)y, PYT_W, PYT_H, 12, 1, k1_kolor(m->linia, 255));
-    snprintf(t, sizeof t, T("Usunąć aplikację %s?"), k1_t(k1_strefa(wybrana)->tytul));
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x + 20, y + 34, t, k1_kolor(m->tekst, 255), PYT_W - 40);
-    k1_tekst(o, K1_CZ_MALA, x + 20, y + 62, T("Zniknie z menu Start i z paska."), k1_kolor(m->tekst2, 255), 0);
-    snprintf(t, sizeof t, T("Zwolni się ok. %d MB."), (int)stany[wybrana].mib);
-    k1_tekst(o, K1_CZ_MALA, x + 20, y + 82, t, k1_kolor(m->tekst2, 255), 0);
-    if (z_danymi)
-        k1_zaokraglony(o, (float)x + 20, (float)y + 110, 16, 16, 4, k1_kolor(m->akcent, 255));
-    k1_obrys(o, (float)x + 20, (float)y + 110, 16, 16, 4, 1, k1_kolor(z_danymi ? m->akcent : m->tekst3, 255));
-    if (z_danymi)
-        k1_kreska(o, (float)x + 24, (float)y + 118, (float)x + 27, (float)y + 121, 1.6f, k1_kolor(m->na_akcencie, 255)),
-            k1_kreska(o, (float)x + 27, (float)y + 121, (float)x + 32, (float)y + 114, 1.6f, k1_kolor(m->na_akcencie, 255));
-    k1_tekst(o, K1_CZ_MALA, x + 46, y + 123, T("Usuń też dane aplikacji"), k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, x + 46, y + 142, T("(logowanie i ustawienia)"), k1_kolor(m->tekst3, 255), 0);
-    k1_el(K1_EL_PRZYCISK, "Usuń też dane aplikacji", x + 20, y + 104, PYT_W - 40, 40, z_danymi ? K1_EL_WYBRANY : 0);
-}
-
 void widok_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     struct k1_przycisk p[4];
@@ -227,7 +191,7 @@ void widok_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     else
         pusta_karta(o, m);
     if (pytanie)
-        okienko_pytania(o, m);
+        pytania_rysuj(o, m);
     n = przyciski(p, rodzaj);
     for (int i = 0; i < n; i++)
         k1_przycisk(o, m, &p[i], K1_CZ_MALA_MOCNA, najechany == rodzaj[i], 1);

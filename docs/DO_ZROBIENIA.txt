@@ -7,16 +7,18 @@ planie (punkt 1). Bez historii: co się zmieniło — CHANGELOG.md, decyzje — 
 0.19.0 — poprzednie repozytorium projektu (Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.28.6 BETA — pliki bez pytań i LibreOffice w Sklepie (ADR 0104–0106), pasek okna w jednym kolorze.
-Główna: 0.28.1. Beta: 0.28.6. Co było wcześniej — CHANGELOG.md.
-Najpierw — sprawdzenie 0.28.6 na laptopach (punkt 4) i wybór następnego tematu przez właściciela (punkt 5).
+Stan: 0.28.7 BETA — pliki bez pytań i LibreOffice w Sklepie (ADR 0104–0107), każdy plik w swoim programie.
+Główna: 0.28.1. Beta: 0.28.7. Co było wcześniej — CHANGELOG.md.
+Najpierw — sprawdzenie 0.28.7 na laptopach (punkt 4) i wybór następnego tematu przez właściciela (punkt 5).
 Data: 2026-12-23.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.28.6 BETA: pliki bez pytań i LibreOffice
+1. TERAZ — 0.28.7 BETA: pliki bez pytań i LibreOffice
 ----------------------------------------------------
+    [x] 0.28.7 BETA (2026-12-23, prośby właściciela, ADR 0107): LibreOffice przy PDF-ach i każdym formacie, który otwiera;
+        pytanie w Sklepie, co ma otwierać; plik otwarty przy zamkniętym programie; „Otwórz” dla kilku zaznaczonych
     [x] 0.28.6 BETA (2026-12-23, zgłoszenie właściciela): prawa część paska okna strefy miała inny kolor przy skali innej
         niż 100 %; LibreOffice w katalogu Sklepu
     [x] 0.28.5 BETA (2026-12-23, prośby właściciela, ADR 0104–0106, PR #140). Plan zamknięty — w historii git; co weszło —
@@ -118,9 +120,16 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
     [ ] angielskie opisy nowych wersji z sieci (dziś ogłoszenie ma tylko polski; nowy format — ADR 0090 Z1); trzeci język; układ
         klawiatury do wyboru
     [ ] dysk, który urósł po sklonowaniu (naprawa kopii tablicy partycji); postęp instalacji w procentach dla każdego kroku
-  Pliki i LibreOffice (z planu 0.28.5):
-    [ ] miniatury dokumentów w Plikach; „ostatnio otwierane”; kilka plików naraz w oknie „Otwórz”; wybór formatu w oknie „Zapisz
-        jako” (dziś mówi o nim końcówka nazwy); motyw K1 w LibreOffice przy otwartym oknie
+  Pliki i LibreOffice (z 0.28.5 i przeglądu plików w 0.28.7; propozycja kolejności):
+    [ ] rozpakowywanie ZIP w Plikach (w osobnym procesie, jak dekoder) i „Spakuj”
+    [ ] zapis na pendrive i exFAT; otwieranie wprost z pendrive'a (dziś najpierw „Importuj”)
+    [ ] „Nowy dokument / arkusz / prezentacja” w Plikach i na pulpicie, gdy LibreOffice jest zainstalowany
+    [ ] kilka plików naraz w oknie „Otwórz” programu w strefie; wybór formatu w oknie „Zapisz jako” (dziś mówi o nim końcówka nazwy)
+    [ ] miniatury dokumentów, PDF-ów i filmów w Plikach (obrazek robi strefa programu, K1 dostaje same piksele); „ostatnio otwierane”
+    [ ] Muzyka: M4A/AAC i Opus (nowe dekodery — `docs/ZALEZNOSCI.md`); Podgląd: HEIC, AVIF, TIFF, SVG
+    [ ] Notatki: tekst w starym kodowaniu (Windows-1250, ISO 8859-2, UTF-16); dziś otwiera go LibreOffice
+    [ ] książki EPUB: aplikacja ze Sklepu
+    [ ] motyw K1 w LibreOffice przy otwartym oknie
   Strefy i przeglądarka:
     [ ] szybki start sesji (zamrożony stan, zapasowa czysta maszyna); wspólne strony obrazu bazowego w pamięci między
         strefami (DAX)
@@ -143,14 +152,12 @@ Później (bez wersji — wejdą do planu którejś wersji, gdy będą potrzebne
   Pliki:
     [ ] Przeglądarka PDF K1 (był w planie 0.18.0 — usuniętym, ADR 0075)
     [ ] Muzyka dalej (ADR 0084): granie ponad 48 kHz bez przeliczania („bit w bit” dla Hi-Res) — zmiana toru usługi
-        dźwięku (częstotliwość karty zależna od tego, co gra, albo tryb wyłączny), osobny ADR; AAC/M4A, ALAC, Opus;
+        dźwięku (częstotliwość karty zależna od tego, co gra, albo tryb wyłączny), osobny ADR; ALAC;
         okładki albumów; biblioteka zapamiętana w skarbcu (dziś opisy liczone przy każdym otwarciu okna); listy
         odtwarzania; pliki muzyki zapisane przed 0.17.5 (typ „Plik”) — rozpoznanie typu przy naprawie skarbca
     [ ] przeciąganie na okno aplikacji K1 (np. plik na Notatki); obrazy i pliki w schowku, historia schowka; kopiowanie
         folderów z Ctrl
-    [ ] exFAT na pendrive'ach (karty SD i pendrive'y > 32 GB), potem NTFS (ocena: plan 0.8.2 (Kons-OS), dodatek A);
-        zapis plików na pendrive
-    [ ] HEIC (zdjęcia z iPhone'a); odtwarzanie wideo z Plików
+    [ ] NTFS na pendrive'ach, po exFAT (ocena: plan 0.8.2 (Kons-OS), dodatek A); odtwarzanie wideo z Plików
     [ ] pełne NFC i pełne porównanie wielkości liter Unicode w nazwach plików
     [ ] Podgląd: powiększanie fragmentu w pełnej rozdzielczości, pełny ekran, pokaz slajdów, przybliżanie kółkiem
         i touchpadem
@@ -199,6 +206,16 @@ Lista od nowa od 2026-12-20 (decyzja właściciela: starsze testy zaległe zdję
 przy zwykłym używaniu — zgłoszenie na GitHubie; nowe wydania dopisują tu swoje punkty. Przed przeniesieniem 0.26.0
 BETA i 0.27.0 BETA do Głównej właściciel potwierdził: „wszystko sprawdzone”, przed przeniesieniem 0.28.0 BETA: „jest git”
 (2026-12-22); punkty niżej zostają jako lista do porównań.
+
+0.28.7 BETA Każdy plik w swoim programie — X230, IdeaPad 110-15ISK, Zephyrus G14:
+  [ ] Przeglądarka zamknięta, dwuklik w PDF: otwiera się przeglądarka od razu z tym PDF-em. Trzy PDF-y zaznaczone i Enter: trzy
+      karty. Jeszcze jeden przy otwartej przeglądarce: nowa karta. Ten sam drugi raz: wraca do swojej karty.
+  [ ] Sklep: usunąć LibreOffice (dokumenty zostają w Plikach) i zainstalować znowu: pytanie „Co ma otwierać LibreOffice?”. Zaznaczyć
+      PDF: dwuklik w PDF otwiera LibreOffice. Potem Ustawienia → Aplikacje → Dokument PDF → z powrotem Przeglądarka.
+  [ ] Prawy przycisk na PDF, zdjęciu i stronie HTML → „Otwórz za pomocą” → LibreOffice.
+  [ ] Własne pliki, im dziwniejsze, tym lepiej: stary .doc, .xls i .ppt, arkusz CSV z banku, rysunek SVG, TIFF ze skanera. Ikona
+      i nazwa typu w Plikach się zgadzają, a dwuklik otwiera program, w którym plik widać.
+  [ ] Ustawienia → Aplikacje: lista się przewija, a każda lista rozwijana pokazuje programy, które są zainstalowane.
 
 0.28.6 BETA Pliki bez pytań i LibreOffice — X230, IdeaPad 110-15ISK, Zephyrus G14:
   [ ] Pasek okna przeglądarki, Discorda i LibreOffice ma jeden kolor od lewej do prawej, także na cały ekran, po zmianie

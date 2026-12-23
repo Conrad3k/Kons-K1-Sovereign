@@ -17,7 +17,8 @@ pojawiają się dopiero przy zaznaczeniu (tabela `PRZYCISKI`). Mało miejsca (po
 - **Menu pod prawym przyciskiem** (`menu.c`, `k1_menu` — to samo co na pulpicie): „Otwórz”, „Otwórz za pomocą ›” (aplikacje K1, programy ze
   Sklepu, „Zawsze otwieraj tą aplikacją”, sesje przeglądarki), „Wyślij do” (kopia do sesji albo aplikacji ze Sklepu), „Zmień nazwę”, „Usuń”; w Koszu
   „Przywróć” i „Usuń na zawsze”; na pendrivie „Importuj”.
-- **Zaznaczanie wielu** (`k1_zaznaczenie`): Ctrl+klik, Shift+klik, Ctrl+A; przyciski i menu działają na wszystkie (`zbiorczo.c`: prośby
+- **Zaznaczanie wielu** (`k1_zaznaczenie`): Ctrl+klik, Shift+klik, Ctrl+A; „Otwórz” i Enter otwierają do 8 plików, każdy w swoim
+  programie; pozostałe przyciski i menu działają na wszystkie (`zbiorczo.c`: prośby
   do skarbca po jednej, na końcu jedno zdanie, jak poszło).
 - **Klawisze:** Enter, Backspace (w górę), F2, Delete, strzałki, Esc.
 - **Przywrócony plik**, którego folder jest w Koszu albo już nie istnieje, trafia do Dokumentów, a stopka to mówi.

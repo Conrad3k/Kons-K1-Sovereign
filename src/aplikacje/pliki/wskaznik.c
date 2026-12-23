@@ -45,6 +45,13 @@ int wiersz_pod(int32_t x, int32_t y)
     return (y - WIERSZE_Y) / WIERSZ < wierszy_widac() && i < n_widok ? i : -1;
 }
 
+/* The program a double click opens file `w` with now, 0 for none. */
+static int czym_otworzyc(const struct k1_dok_wpis *w)
+{
+    return k1_dok_czym_otworzyc(w->typ, apl.k.ustawienia[K1_UST_OTWIERANIE + w->typ - 1],
+                                (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY]);
+}
+
 /* A folder: go into it; a file: its default application (Ustawienia → Aplikacje), or the footer says there is none
  * (0.8.2 step 5: never nothing at all). */
 void otworz(uint32_t id)
@@ -63,15 +70,43 @@ void otworz(uint32_t id)
         przejdz((struct miejsce){ id, 0, 0 });
         return;
     }
-    a = k1_dok_czym_otworzyc(w->typ, apl.k.ustawienia[K1_UST_OTWIERANIE + w->typ - 1],
-                             (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY]);
+    a = czym_otworzyc(w);
     zaznacz_jeden(id);
     if (a != 0) {
-        otworz_w(a);
+        otworz_plik_w(id, a);
         return;
     }
     blad = k1_menu_czemu_nic(w->typ, nic, sizeof nic);
     k1_log(TAG, "plik bez aplikacji (typ %d): komunikat w stopce", w->typ);
+}
+
+/* The files selected, each in its program as after a double click; the folders among them stay. Podgląd and Muzyka show
+ * one file at a time and find the others beside it by themselves: they get the first one. */
+void otworz_zaznaczone(void)
+{
+    static char nic[96];
+    int otwarte = 0, jeden[K1_RODZINY_MAKS + 1] = { 0 };
+    const struct k1_dok_wpis *bez = NULL; /* a file nothing opens */
+    if (tu.kosz || tu.pendrive || zazn.n > K1_MENU_OTWORZ_NARAZ)
+        return;
+    for (int i = 0; i < zazn.n; i++) {
+        const struct k1_dok_wpis *w = wpis_tu(zazn.id[i]);
+        int a = w != NULL && w->rodzaj == K1_DOK_PLIK ? czym_otworzyc(w) : 0, r;
+        if (w == NULL || w->rodzaj != K1_DOK_PLIK)
+            continue;
+        if (a == 0) {
+            bez = w;
+            continue;
+        }
+        r = a == K1_APL_PODGLAD || a == K1_APL_MUZYKA ? k1_typ_rodzina(w->typ) : 0;
+        if (r != 0 && jeden[r]++ > 0)
+            continue;
+        otworz_plik_w(w->id, a);
+        otwarte++;
+    }
+    if (otwarte == 0 && bez != NULL)
+        blad = k1_menu_czemu_nic(bez->typ, nic, sizeof nic);
+    k1_log(TAG, "otwierane zaznaczone pliki: %d z %d", otwarte, zazn.n);
 }
 
 /* Ctrl+click: one more or one less; Shift+click: from the last one clicked to this one (0.8.2 step 6). */
@@ -271,7 +306,7 @@ void klawisz(unsigned kod, int wartosc, unsigned mody)
     } else if (kod == KEY_DOWN || kod == KEY_UP) {
         zaznacz_wiersz(i < 0 ? 0 : i + (kod == KEY_DOWN ? 1 : -1));
     } else if (kod == KEY_ENTER || kod == KEY_KPENTER) {
-        otworz(zaznaczony);
+        zazn.n > 1 ? otworz_zaznaczone() : otworz(zaznaczony);
     } else if (kod == KEY_BACKSPACE) {
         w_gore();
     } else if (kod == KEY_A && (mody & K1_MOD_CTRL)) { /* Ctrl+A: everything shown (on the stick too: to import) */

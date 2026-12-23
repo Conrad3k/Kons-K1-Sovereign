@@ -577,8 +577,9 @@ Cały wygląd K1 jest opisany w **pikselach interfejsu** — przy 100 % obraz co
 - **Lista sekcji:** bez zmian (Z1), ale komputer bez baterii nie ma „Baterii” (prośba właściciela 2026-11-18: wiersz
   znika, gdy nadzorca powie „brak baterii”, wraca z baterią). Ikona Sieci: łuki Wi-Fi z kropką (`K1_IK_WIFI`; wtyczka
   RJ45 `K1_IK_SIEC` zostaje tam, gdzie chodzi o kabel: górny pasek, kafelek karty przewodowej).
-- **Aplikacje:** wiersz 44 px na typ pliku, pod nim włoskowata linia (`tekst` 20/255); z lewej typ (Plex Sans 15),
-  z prawej aplikacja (`tekst2`) albo „brak aplikacji” (`tekst3`). Typ z wyborem: nazwa, pod nią segment (wiersz 92 px).
+- **Aplikacje:** wiersz 41 px na rodzaj plików; z lewej nazwa (Plex Sans 15), pod nią najczęstsze formaty (`K1_CZ_MALA`), z prawej
+  program: lista rozwijana, gdy jest z czego wybrać, nazwa (`tekst2`), gdy jest jeden, „LibreOffice ze Sklepu” (`tekst3`), gdy trzeba go
+  zainstalować. Wiersze przewijają się pod tytułem.
 - **Informacje — wizytówka:** znak „Warstwy” 72 px, pod nim „Kons K1” (Plex Serif 24) i „Wersja …” (`tekst2`); niżej
   Ekran, Jądro, Dane: etykiety w kolumnie 96 px (`tekst2`), wartości za nią (`tekst`). Jądro z `jadro/wersja.env`.
   Od 0.13.0 krok 4 (ADR 0059, D4: A) pod nimi przycisk „Zapisz raport na pendrive” (zwykły, 36 px, 8 px pod ostatnim
@@ -674,6 +675,8 @@ pasku** („da się ją odpiąć — jak każdą”), usuwanie z **pytaniem o da
 - **Ikona:** znak LibreOffice — kartka z zagiętym rogiem z Simple Icons („libreoffice”, licencja CC0), trzy wielokąty wypełniane
   regułą parzystości (`k1_ikony.c`, tabela `znaki`), `K1_IK_LIBREOFFICE`; biały na kole w kolorze strefy, jak każda aplikacja ze Sklepu.
 - **Kolor strefy:** #18A303 (zielony LibreOffice).
+- **Pytanie w Sklepie** („Co ma otwierać LibreOffice?”): panel 460 px nad przygaszonym oknem Sklepu, jak „Usunąć aplikację…?”. Tytuł, co aplikacja
+  otworzy od razu, wiersze po 40 px (pole wyboru, rodzaj plików, „teraz: …” w `tekst3`), zdanie o Ustawieniach, „Anuluj” i „Zainstaluj”.
 - **Okno w motywie K1:** kolory i zaokrąglenia okienek, menu i pól z motywu GTK „K1” (`strefy/libreoffice/motyw/`), ikony na paskach
   jasne albo ciemne jak motyw K1. Kartka dokumentu zostaje biała w obu motywach. Motyw i język zmieniają się od następnego otwarcia.
 
@@ -688,7 +691,7 @@ pasku** („da się ją odpiąć — jak każdą”), usuwanie z **pytaniem o da
 - **Krótka wiadomość** w prawym dolnym rogu pulpitu zamiast okienka z pytaniem: „Zapisano w Pobranych”, nazwa pliku i „Otwórz w…”. Znika sama.
 - **„Zapisz jako” i „Otwórz” programu** (szkic C) to okno K1 „Wybór pliku” z tytułem „Zapisz z LibreOffice w Plikach”: miejsca z lewej,
   foldery i pliki z prawej, na dole pole nazwy (zaznaczona część przed końcówką) i „Zapisz”; zajęta nazwa — pytanie w miejscu pola.
-- **Ikony plików:** dokument (kartka z tekstem), arkusz (kartka z tabelą), prezentacja (tablica), film, archiwum (pudełko).
+- **Ikony plików:** dokument (kartka z tekstem), arkusz (kartka z tabelą), prezentacja (tablica), rysunek (kartka z figurami), film, archiwum (pudełko).
 
 ## Ikona przeglądarki: znak Firefoksa (0.25.5)
 - **Prośba właściciela (2026-12-20):** „ikonkę przeglądarki należałoby podmienić na logo Firefoxa, ale również białe. Takie,

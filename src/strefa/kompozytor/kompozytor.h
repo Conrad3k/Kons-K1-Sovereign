@@ -355,7 +355,8 @@ void wejscie_czas(void);                      /* the fingers stopped a while ago
 void wejscie_klawisz(int kod, int wartosc);   /* a key to the window with the keyboard */
 int wejscie_wcisniety(int kod);               /* the key is held now */
 /* wpis.c (0.11.0 step 3): Ctrl+L, the address, Alt+Enter — to the focused window, key by key in time */
-void wpis_adres(const char *adres);
+#define WPIS_ADRES_MAKS 900
+int wpis_adres(const char *adres);            /* 0, or -1: too many wait */
 int wpis_czekaj(void);                        /* ms until wpis_krok has a key to give; -1: none */
 void wpis_krok(void);
 struct klient *wejscie_klient_klawiatury(void); /* 0.11.0 step 5: whose window has the keys (NULL: nobody's) */

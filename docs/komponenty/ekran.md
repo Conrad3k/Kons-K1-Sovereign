@@ -16,7 +16,7 @@ i minimalizacją okien, przechowuje ustawienia i rozsyła je klientom.
 ## Granica zaufania
 Ufa jądru (DRM) i nadzorcy (kanał sterujący, UID 0 sprawdzany). **Nie ufa** klientom: każdy
 komunikat sprawdzany pole po polu, UID nadawcy każdego pakietu porównywany z tożsamością od
-nadzorcy, role egzekwowane (panele i cudze okna — tylko powłoka; ustawienia — tylko Ustawienia),
+nadzorcy, role egzekwowane (panele i cudze okna — tylko powłoka; ustawienia — tylko Ustawienia, a program dla typu pliku także Sklep),
 powierzchnia przyjmowana tylko jako memfd z pieczęciami SHRINK/GROW/SEAL i dokładnym rozmiarem,
 mapowana tylko do odczytu, łącznie najwyżej 2 pełne ekrany na klienta (aplikacja i powłoka — od 0.7.5 z warstwą pulpitu; ekran hasła: 1); obszar
 zatwierdzenia przycinany do własnej powierzchni; po 50 błędach klient jest rozłączany. Treść pikseli klientów jest
@@ -57,7 +57,8 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   Podgląd (ADR 0037). Od 0.21.0 krok 8 zapis `K1U5` = `K1U4` i za nim wybór skali (`K1_UST_SKALA`); `K1U4` czytany dalej
   (skala „automatycznie”), zapisany jako `K1U5` przy następnej zmianie. Wybrane odświeżanie (`K1_UST_ODSWIEZANIE`) stoi
   w ostatnim z 32 miejsc na typy plików, więc rozmiar `K1U5` jest ten sam: wersja K1 bez wyboru odświeżania to miejsce pomija.
-  Język (`K1_UST_JEZYK`) stoi tak samo w przedostatnim.
+  Język (`K1_UST_JEZYK`) stoi tak samo w przedostatnim. Wybór programu dla typów ponad 30 to osobny obiekt
+  `K1_OB_USTAWIENIA_TYPY` („K1T1”), którego starsza wersja K1 nie czyta (ADR 0107).
 - Język i motyw przed otwarciem skarbca (ADR 0100): nadzorca mówi w `JEZYK`, co jest w grubenv nośnika startu — tak ekran hasła jest
   od razu we właściwym języku. Gdy skarbiec odda ustawienia, liczą się one, a ekran zgłasza nadzorcy każdą zmianę (`zglos_jezyk`).
 - Zdjęcie na tapetę (0.8.0, ADR 0032, `src/ekran/zdjecie.c`): przyjmuje je tylko od aplikacji z tabeli nadawców —

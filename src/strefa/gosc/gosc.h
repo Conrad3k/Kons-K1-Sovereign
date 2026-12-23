@@ -45,13 +45,21 @@ struct sesja {
                               * SESJA_PROBA_MS) before its first window ends only this try: bez_okna 1, the VMM hears
                               * nothing of its end */
     int bez_okna;
-    int pliki;               /* 0.28.5: a program of documents (aplikacja_pliki.c) — the FIFO of K1's files for it; -1: none.
-                              * Such a program is asked before its window closes ("pyta", "popros") and may be started
-                              * again: ponownie 1 when it ended asking for that, od_nowa 1 from then on */
+    int pliki;               /* 0.28.5: the FIFO of K1's files for the program (aplikacja_pliki.c); -1: none */
+    int dokumenty;           /* 0.28.5: a program of documents — asked before its window closes ("pyta", "popros"), and may
+                              * be started again: ponownie — the exit code it asked for that with, od_nowa 1 from then on */
     int ponownie, od_nowa;
+    int bylo_okno;           /* 0.28.7: the program has had a window */
 };
 #define SESJA_PROBA_MS 90000
-#define SESJA_OTWORZ_PROGRAM "/run/k1/otworz-program"
+/* LibreOffice's exit codes for "start me again" (its oosplash does it, desktop/unx/source/start.c): after its first start
+ * and a setting that needs it, and after its own crash handler saved the documents (the new process offers them back) */
+#define KOD_OD_NOWA 81
+#define KOD_OD_NOWA_AWARIA 79
+#ifndef SESJA_OTWORZ /* the host test has its own */
+#define SESJA_OTWORZ "/run/k1/otworz"   /* 0.11.0 step 3: the compositor's FIFO (kompozytor/otworz.c) */
+#endif
+#define SESJA_OTWORZ_PROGRAM "/run/k1/otworz-program" /* gosc's own (aplikacja_pliki.c) */
 /* 0.28.5 (ADR 0105): K1's module of GTK in every program of a session — "Otwórz" and "Zapisz jako" show K1's window */
 #define SESJA_MODUL_GTK "GTK_MODULES=/usr/lib/k1/libk1-pliki.so"
 int sesja_kompozytor_jest(void);        /* 1: the image has the compositor */

@@ -45,10 +45,10 @@ CFLAGS_HOST := -std=c11 -O1 -g -D_GNU_SOURCE $(OSTRZEZENIA) -fsanitize=address,u
                -Isrc/przybornik '-DK1_WERSJA="$(WERSJA)"' -DK1_GALAZ_BUDOWY=$(GALAZ_NR)
 
 # The user's files: entries, types, names (k1_dokument.h) — linked by services, Pliki and host tests.
-DOK_C   := src/wspolne/k1_dokument.c src/wspolne/k1_dok_typ.c src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
+DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
 WSPOLNE := src/wspolne/k1_log.c src/wspolne/k1_cmdline.c src/wspolne/k1_zdarzenie.c
 # Every program depends on all shared headers: one list to keep, a header change rebuilds a little more.
-NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz
+NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz VERSION
 # The message of the services and its checks, one file per group of channels (0.9.0 step 2).
 KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k1_kom_skarb.c \
              src/wspolne/k1_kom_nadzorca.c src/wspolne/k1_kom_pliki.c src/wspolne/k1_kom_siec.c src/wspolne/k1_siec.c \
@@ -789,7 +789,7 @@ $(OBJ)/test_jezyk_strefy: testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c
 
 # 0.28.5 (ADR 0104): the files from Pliki for a program of documents in a zone
 $(OBJ)/test_aplikacja_pliki: testy/host/test_aplikacja_pliki.c src/strefa/gosc/aplikacja_pliki.c $(wildcard src/strefa/gosc/*.h) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_aplikacja_pliki.c src/strefa/gosc/aplikacja_pliki.c
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -D'SESJA_OTWORZ="$(OBJ)/test-otworz.fifo"' -o $@ testy/host/test_aplikacja_pliki.c src/strefa/gosc/aplikacja_pliki.c
 
 $(OBJ)/test_jezyk: testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c

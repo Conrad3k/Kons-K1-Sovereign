@@ -43,7 +43,7 @@ void odbior_rozlacz(void);                   /* the port went: a file being rece
  * name or Firefox's "name(N).ext"; in "Z K1" (z_k1 1) the same name. 0: none. */
 uint32_t odbior_dotyczy(const char *nazwa, int z_k1);
 void odbior_zapisany(uint32_t nr, int dobrze); /* 0.28.5: K1 has the changed version of its file nr (or not: dobrze 0) */
-void odbior_sprzatnij(void); /* the session of a program of documents ends: the copies K1 has go (the original is in Pliki) */
+void odbior_sprzatnij(void); /* the session ends: the copies K1 has go (the originals are in Pliki) */
 int odbior_wolna(const char *nazwa, char *out, size_t n); /* a free name in "Z K1": `nazwa`, else "name (2).ext"…; 0 or -1 */
 int odbior_tekst(uint32_t nr, const uint8_t *t, size_t n); /* 0.11.0 step 5: K1's text to the compositor; 0 or -1 */
 

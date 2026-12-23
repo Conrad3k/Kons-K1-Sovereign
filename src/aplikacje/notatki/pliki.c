@@ -242,7 +242,7 @@ static void dopasuj(int n)
     }
     for (int j = 0; j < n; j++) { /* the list comes newest first: with too many files, the newest are shown */
         struct notatka *e = notatka_pliku(wpisy[j].id);
-        if (wpisy[j].rodzaj != K1_DOK_PLIK || wpisy[j].typ != K1_TYP_TEKST || ukryty(wpisy[j].id))
+        if (wpisy[j].rodzaj != K1_DOK_PLIK || !k1_typ_tekstowy(wpisy[j].typ) || ukryty(wpisy[j].id))
             continue;
         if (e == NULL && nowa_z_listy(&wpisy[j]) != 0)
             brak_miejsca = 1;

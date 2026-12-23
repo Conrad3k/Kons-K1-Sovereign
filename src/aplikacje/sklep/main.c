@@ -18,7 +18,7 @@ struct k1_apl apl;
 struct sklep_stan stany[K1_STREFY_MAKS + 1];
 struct sklep_wersje wersje[K1_STREFY_MAKS + 1];
 int32_t katalog, siec;
-int wybrana, pytanie, z_danymi, najechany = -1;
+int wybrana, pytanie, najechany = -1;
 
 static void do_nadzorcy(int nr, int c, int d)
 {
@@ -35,7 +35,7 @@ static void wybor(void)
         if (nr[i] == wybrana)
             return;
     wybrana = n > 0 ? nr[0] : 0;
-    pytanie = 0;
+    pytanie = PYT_BRAK;
 }
 
 static void odbierz(void)
@@ -69,27 +69,39 @@ static void odbierz(void)
     }
 }
 
+static void zainstaluj(void)
+{
+    k1_log(TAG, "zainstaluj aplikację %d", wybrana);
+    do_nadzorcy(wybrana, K1_STREFA_INSTALUJ, 0);
+}
+
+static void klik_pytania(int co)
+{
+    int dane = 0, tak = pytania_klik(co, &dane);
+    if (tak == PYT_INSTALUJ) {
+        zainstaluj();
+    } else if (tak == PYT_USUN) {
+        k1_log(TAG, "usuń aplikację %d%s", wybrana, dane ? " z jej danymi" : "");
+        do_nadzorcy(wybrana, K1_STREFA_USUN, dane);
+    }
+}
+
 static void klik(int co)
 {
     int nr[K1_STREFY_MAKS + 1], n = widok_kafelki(nr);
-    if (pytanie && co == W_P_DANE) {
-        z_danymi = !z_danymi;
-    } else if (pytanie && co == W_P_USUN) {
-        k1_log(TAG, "usuń aplikację %d%s", wybrana, z_danymi ? " z jej danymi" : "");
-        do_nadzorcy(wybrana, K1_STREFA_USUN, z_danymi);
-        pytanie = 0;
-    } else if (pytanie) {
-        pytanie = co == W_P_ANULUJ || co < 0 ? 0 : pytanie; /* outside the window of the question: Anuluj */
+    if (pytanie) {
+        klik_pytania(co);
     } else if (co >= W_KAFELEK && co < W_KAFELEK + n) {
         wybrana = nr[co - W_KAFELEK];
     } else if (co == W_ZAINSTALUJ) {
-        k1_log(TAG, "zainstaluj aplikację %d", wybrana);
-        do_nadzorcy(wybrana, K1_STREFA_INSTALUJ, 0);
+        pytanie = pytanie_instaluj();
+        if (!pytanie)
+            zainstaluj();
     } else if (co == W_OTWORZ) {
         k1_log(TAG, "otwórz aplikację %d", wybrana);
         do_nadzorcy(wybrana, 0, 0);
     } else if (co == W_USUN) {
-        pytanie = 1, z_danymi = 0; /* D3: A — the data stay unless the box is ticked */
+        pytanie = pytanie_usun();
     } else {
         return;
     }
@@ -120,7 +132,7 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
     (void)mody;
     if (wartosc != 0 && pytanie && kod == KEY_ESC) {
-        pytanie = 0;
+        pytanie = PYT_BRAK;
         k1_apl_odswiez(&apl);
     }
 }
@@ -132,7 +144,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 
 static void zamykanie(void)
 {
-    pytanie = 0;
+    pytanie = PYT_BRAK;
 }
 
 int main(void)

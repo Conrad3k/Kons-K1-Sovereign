@@ -360,3 +360,4 @@
 "K1 jeszcze nie łączy się z taką siecią (WPA3, logowanie loginem albo stare zabezpieczenie)." = "K1 cannot join this kind of network yet (WPA3, sign-in with a login or old security)."
 "Sieć zapamiętana. K1 łączy się z nią sam." = "Network remembered. K1 connects to it by itself."
 "Pobrane od razu w Plikach" = "Downloads straight to Files"
+", inne" = ", other"
