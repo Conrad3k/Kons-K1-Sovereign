@@ -217,7 +217,8 @@ void powitanie_ustawienie(int klucz)
         w.tresc = 0;
         t_tresc = k1_teraz();
         w.poprzedni = w.krok;
-        loguj(); /* the buttons are as wide as their words */
+        if (w.wejscie >= 1.0f) /* before that the card takes no clicks */
+            loguj(); /* the buttons are as wide as their words */
     } else {
         w.wybor[PW_KROK_MOTYW] = k.ustawienia[K1_UST_MOTYW] != 0;
     }

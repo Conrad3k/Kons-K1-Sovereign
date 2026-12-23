@@ -199,3 +199,7 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   ma) — `network.manage-offline-status` wyłączone w `strefy/przegladarka/k1.js`. Pełny Firefox w emulacji zagnieżdżonej
   (kontener bez KVM) nie rysuje okna — do szukania błędów: stanowisko (`scripts/stanowisko.sh`), obraz strefy wprost
   w QEMU z jednorazowym przekaźnikiem albo sonda zamiast Firefoksa w K1 (tak znaleziono zamykanie fd 0 w VMM).
+- *Program z oknem rusza przed ustawieniami:* ekran wita go rozmiarem (`WITAJ`), a ustawienia śle po nim jedno po drugim. Na
+  obciążonym komputerze program potrafi zdążyć między nimi — zaczyna po polsku i w jasnym motywie, a właściwy język przychodzi
+  chwilę później jako „zmiana” (tak `test-powitanie` klikał w kartę, która jeszcze wjeżdżała). `k1_klient_start` kończy się
+  dopiero na ostatnim ustawieniu (`K1_UST_MAKS`) i zostawia resztę komunikatów pętli programu; pilnuje `test_klient_start`.

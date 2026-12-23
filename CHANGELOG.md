@@ -30,6 +30,7 @@ Opis w K1: LibreOffice w Sklepie, a pliki bez pytań: Ctrl+S zapisuje w oryginal
 ### Naprawione
 - Tryb ciemny K1 zmienia Firefoksa także w sesji z szybką grafiką (`src/strefa/gosc/przegladarka_env.c`).
 - Program w strefie może pokazać inne swoje okno (`src/strefa/kompozytor/aktywacja.c`): z dwoma dokumentami naraz działa menu „Okno” LibreOffice i ponowny dwuklik w dokument, który leży pod innym.
+- Okno rusza dopiero z kompletem ustawień od ekranu (`k1_klient_start`), więc od pierwszej klatki ma język i motyw użytkownika. Pulpit po awarii zna też od razu wszystkie otwarte okna.
 - Discorda nie było w „Wyślij do”, a okienko pobrania z niego mówiło „Zostaw w przeglądarce”.
 
 ### Porządki
