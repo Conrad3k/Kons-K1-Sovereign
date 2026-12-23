@@ -206,6 +206,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   obciążonym komputerze program potrafi zdążyć między nimi — zaczyna po polsku i w jasnym motywie, a właściwy język przychodzi
   chwilę później jako „zmiana” (tak `test-powitanie` klikał w kartę, która jeszcze wjeżdżała). `k1_klient_start` kończy się
   dopiero na ostatnim ustawieniu (`K1_UST_MAKS`) i zostawia resztę komunikatów pętli programu; pilnuje `test_klient_start`.
+- *Wiersz, którego nie ma w logu, choć program go wypisał:* nadzorca ogranicza log każdej usługi (`LOG_NARAZ`, `LOG_NA_SEKUNDE`).
+  Z KVM strefa startuje w 0,3 s i wypisuje ok. 50 wierszy, a naraz mieściło się 40: raz wypadł ten, na który czekał `test-sklep`
+  (CI, 2026-12-23), i test stał 5 minut przy działającym programie. Szukaj w logu „pominięto N wierszy logu usługi”.
 - *Kursor nie dochodzi do celu na wolnej maszynie:* kolejka myszy PS/2 w QEMU mieści cztery ruchy, a reszta długiej drogi
   czeka na następne zdarzenie. Test poprawiał wtedy kurs od miejsca, z którego kursor dopiero ruszał, i po pięciu próbach
   klikał obok („kursor nie dotarł do …”). `Maszyna.idz` wypycha resztę ruchem o zero (`mouse_move 0 0`); testy bez KVM idą

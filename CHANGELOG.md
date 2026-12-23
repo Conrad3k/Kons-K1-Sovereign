@@ -16,6 +16,7 @@ Opis w K1: Pasek okna przeglądarki, Discorda i LibreOffice znowu ma jeden kolor
 ### Naprawione
 - **Pasek okna strefy w jednym kolorze** (`src/ekran/skala.c`): pomiar napisu „Pliki” w trakcie rysowania ramki przestawiał skalę na 100 %, więc tło, tytuł i obwódka wychodziły mniejsze od okna. Pomiar zostawia teraz skalę, jaką zastał. Błąd z 0.28.5, zgłoszony przez właściciela.
 - **LibreOffice w katalogu Sklepu:** budowa warstw aplikacji nie znała programów potrzebnych jej obrazowi i kończyła się błędem, więc aplikacji nie było na liście. Spis tych programów jest teraz w jednym miejscu (`make programy-strefy`).
+- **Log usługi mieści 100 wierszy naraz zamiast 40** (`src/nadzorca/logi.c`): strefa próbna na szybkiej maszynie wypisuje cały start w pół sekundy, a wycięty wiersz zatrzymywał test Sklepu w CI. Stałe tempo 20 wierszy na sekundę, które chroni przed zalewem, jest bez zmian.
 
 ### Dodane
 - Test paska okna strefy na hoście (`test_pasek_strefy`): każda strefa, każda skala 75–150 %, okno zwykłe i na cały ekran, z przyciskiem „Pliki” i bez. Pasek ma być jednego koloru od brzegu do brzegu i taki sam, gdy ekran rysuje go kawałkami.

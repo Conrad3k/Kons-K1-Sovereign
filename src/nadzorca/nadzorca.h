@@ -49,6 +49,7 @@
 #define OKNO_RESTARTOW 60.0
 #define LOG_LINIA 400
 #define LOG_NA_SEKUNDE 20.0
+#define LOG_NARAZ 100.0 /* lines of one service at once: a zone's start is about 50 in half a second */
 
 #define N(t) (unsigned)(sizeof(t) / sizeof((t)[0]))
 

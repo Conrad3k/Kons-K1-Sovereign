@@ -130,7 +130,7 @@ pid_t uruchom(struct usluga *u, const struct k1_profil *p, const int *fds, int n
     (void)fcntl(potok[0], F_SETFL, O_NONBLOCK); /* a blocking pipe is still read: poll says when */
     u->log = potok[0];
     u->dl = 0;
-    u->zetony = 2 * LOG_NA_SEKUNDE;
+    u->zetony = LOG_NARAZ;
     u->ost_zeton = k1_teraz();
     u->pid = pid;
     return pid;
