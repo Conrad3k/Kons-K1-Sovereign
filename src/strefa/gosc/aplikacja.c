@@ -172,11 +172,14 @@ static const char *argv0(const struct apl_strefy *a, const char *program)
  * (#19): with it, its GPU process without its own sandbox (the zone is the sandbox: a machine of its own) — and a try: no
  * window, then again without it. 0.21.0: no --force-device-scale-factor at K1's scale — without wp_fractional_scale_v1 in
  * our compositor Chromium falls back to a buffer scale of 2 and draws into a quarter of its window (the stand,
- * 2026-12-13). An ordinary program: no options; Mesa finds the card by itself, or none. */
+ * 2026-12-13). An ordinary program: no options; Mesa finds the card by itself, or none. One of documents: the files the
+ * session was opened for — also when its very first start only made its profile and asks for another (before a window). */
 static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *program, const char *wersja, char *env[])
 {
-    char *argv[] = { (char *)argv0(a, program), NULL, NULL, NULL, NULL, NULL };
+    char *argv[APL_PLIKOW + 2] = { (char *)argv0(a, program) };
     int chromium = a->silnik == APL_CHROMIUM, z_grafika = s->grafika;
+    if (s->dokumenty && sesja_z_linii(" k1.otworz=1"))
+        apl_pliki_na_start(s->pliki, argv + 1);
     for (;; z_grafika = z_grafika && !s->bez_okna) {
         if (chromium) {
             argv[1] = "--ozone-platform=wayland";
@@ -190,6 +193,8 @@ static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *
               wersja, z_grafika ? ", szybka grafika" : "");
         sesja_petla(s, pid, a->zamknij_ms);
         if (s->ponownie) {
+            if (s->ponownie == KOD_OD_NOWA_AWARIA || s->bylo_okno)
+                argv[1] = NULL;
             s->ponownie = 0;
             continue;
         }
@@ -209,6 +214,7 @@ void aplikacja(int ster, int test)
     sesja_przygotuj(&s, ster, a->skad == APL_PACZKA); /* PACZKA: the application runs from its home */
     s.pasek = a->pasek;   /* 0.15.0: its own top bar hidden by the compositor */
     if (a->silnik == APL_DOKUMENTY) { /* 0.28.5: before the agent, which writes to it; "pyta": the frame's X only asks */
+        s.dokumenty = 1;
         s.pliki = apl_pliki_kolejka();
         if (ster >= 0 && write(ster, "pyta\n", 5) != 5)
             loguj("kanał sterujący: zapis nieudany");

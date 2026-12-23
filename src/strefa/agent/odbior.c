@@ -1,8 +1,10 @@
 /* K1 agent — files from K1 into the session (0.11.0 step 3, ADR 0052, D4: A): "Wyślij do…" / "Otwórz w…" in Pliki. The
  * VMM sends PLIK (the name K1 gives it, the size, "otworz") and BAJTY; the bytes go to a hidden file in "Z K1"
- * (".k1-<nr>", O_EXCL, O_NOFOLLOW), renamed at the end to the name — "name (2).ext"… when it is taken — and ODEBRANY
- * tells K1 (0 saved, 1 not). "otworz": one line on the compositor's FIFO, the file's address percent-encoded (the
- * compositor types it into a new tab: kompozytor/otworz.c). What K1 gave stays known (its number, the name it got here):
+ * (".k1-<nr>", O_EXCL, O_NOFOLLOW), renamed at the end to the name — "name (2).ext"… when another file has it; the same
+ * file again (0.28.7: the same bytes) keeps its copy, so the program shows the window or the tab it has. ODEBRANY tells K1
+ * (0 saved, 1 not). "otworz": one line with the file's address, percent-encoded, on the FIFO of gosc
+ * (gosc/aplikacja_pliki.c) or, without it, the compositor's (it types it into a new tab: kompozytor/otworz.c). The copies
+ * K1 has go at the end of every session. What K1 gave stays known (its number, the name it got here):
  * a changed version of it goes back as ZGLOS with dotyczy (main.c).
  * 0.11.0 step 4: files dropped on the session's window — UPUSC (how many, where) and then their PLIK frames with tryb
  * UPUSC; when the last one is in "Z K1", one line "upusc X Y <address>…" goes to the compositor, which drops them on
@@ -17,6 +19,7 @@
 #include "agent.h"
 
 #define ODEBRANYCH 32
+#define POROWNAJ_MAKS (512u << 20) /* larger files are not compared: a second copy */
 
 static int katalog = -1, fifo = -1, programu = -1;
 static const char *fifo_sciezka, *programu_sciezka, *folder; /* folder: "Z K1" or, in English, "From K1" (0.28.0; gosc/jezyk.c) */
@@ -26,10 +29,10 @@ static struct {
     uint64_t rozmiar, jest_bajtow;
     char nazwa[K1_PS_NAZWA_MAKS + 1], tymczasowa[32];
 } od;
-static struct {
+static struct odebrany {
     uint32_t nr;
     int nie_ma; /* 0.28.5: its last changed version is not in Pliki (no room, an error) */
-    char nazwa[K1_PS_NAZWA_MAKS + 1];
+    char nazwa[K1_PS_NAZWA_MAKS + 1], oryg[K1_PS_NAZWA_MAKS + 1]; /* here; the one K1 said */
 } odebrane[ODEBRANYCH];
 static unsigned n_odebranych;
 static struct {
@@ -83,6 +86,47 @@ int odbior_wolna(const char *nazwa, char *out, size_t n)
     for (int i = 2; i < 100 && faccessat(katalog, out, F_OK, AT_SYMLINK_NOFOLLOW) == 0; i++)
         snprintf(out, n, "%.*s (%d)%s", (int)baza, nazwa, i, nazwa + baza);
     return faccessat(katalog, out, F_OK, AT_SYMLINK_NOFOLLOW) == 0 ? -1 : 0;
+}
+
+/* 1 when file `nazwa` of "Z K1" has the same bytes as the file that just came. */
+static int taki_sam(const char *nazwa)
+{
+    static uint8_t a[65536], b[65536];
+    struct stat st;
+    uint64_t o = 0;
+    int f = openat(katalog, nazwa, O_RDONLY | O_NOFOLLOW | O_CLOEXEC), g = -1, r = 0;
+    if (f >= 0 && fstat(f, &st) == 0 && S_ISREG(st.st_mode) && (uint64_t)st.st_size == od.rozmiar && od.rozmiar <= POROWNAJ_MAKS)
+        g = openat(katalog, od.tymczasowa, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    for (r = g >= 0; r && o < od.rozmiar;) {
+        size_t ile = od.rozmiar - o < sizeof a ? (size_t)(od.rozmiar - o) : sizeof a;
+        r = pread(f, a, ile, (off_t)o) == (ssize_t)ile && pread(g, b, ile, (off_t)o) == (ssize_t)ile && memcmp(a, b, ile) == 0;
+        o += ile;
+    }
+    if (f >= 0)
+        close(f);
+    if (g >= 0)
+        close(g);
+    return r;
+}
+
+/* The file that came whole gets its place in "Z K1": the copy it already has there (one K1 gave in this session, with the
+ * same bytes — known by its new number from now on), else a free name. NULL: no place for it. */
+static struct odebrany *miejsce(void)
+{
+    char nazwa[K1_PS_NAZWA_MAKS + 16];
+    struct odebrany *o;
+    for (o = odebrane; o < odebrane + ODEBRANYCH; o++)
+        if (o->nazwa[0] != '\0' && strcmp(o->oryg, od.nazwa) == 0 && taki_sam(o->nazwa)) {
+            unlinkat(katalog, od.tymczasowa, 0);
+            return o;
+        }
+    if (odbior_wolna(od.nazwa, nazwa, sizeof nazwa) != 0 || strlen(nazwa) > K1_PS_NAZWA_MAKS ||
+        renameat(katalog, od.tymczasowa, katalog, nazwa) != 0)
+        return NULL;
+    o = &odebrane[n_odebranych++ % ODEBRANYCH];
+    memcpy(o->nazwa, nazwa, strlen(nazwa) + 1);
+    memcpy(o->oryg, od.nazwa, strlen(od.nazwa) + 1);
+    return o;
 }
 
 /* `t` at a + d, everything but letters, digits and the characters of `tez` as %XX: the new length. */
@@ -170,31 +214,26 @@ static void upuszczony(const char *nazwa)
 
 static void koniec(void)
 {
-    char nazwa[K1_PS_NAZWA_MAKS + 16];
-    uint32_t w = 1;
+    struct odebrany *o;
     close(od.fd);
     od.jest = 0;
-    if (odbior_wolna(od.nazwa, nazwa, sizeof nazwa) == 0 && strlen(nazwa) <= K1_PS_NAZWA_MAKS &&
-        renameat(katalog, od.tymczasowa, katalog, nazwa) == 0) {
-        w = 0;
-        plik_znany(katalog, nazwa);
-        odebrane[n_odebranych % ODEBRANYCH].nr = od.nr;
-        odebrane[n_odebranych % ODEBRANYCH].nie_ma = 0;
-        memcpy(odebrane[n_odebranych % ODEBRANYCH].nazwa, nazwa, strlen(nazwa) + 1);
-        n_odebranych++;
+    o = miejsce();
+    if (o != NULL) {
+        plik_znany(katalog, o->nazwa);
+        o->nr = od.nr, o->nie_ma = 0;
         loguj("plik %u z K1 w „Z K1”%s", od.nr, od.otworz == K1_PS_TRYB_OTWORZ ? " — otwieram"
                                               : od.otworz == K1_PS_TRYB_UPUSC ? " — upuszczony na okno"
                                               : od.otworz == K1_PS_TRYB_OKNO ? " — dla programu" : "");
         if (od.otworz == K1_PS_TRYB_OTWORZ)
-            otworz(nazwa);
+            otworz(o->nazwa);
     } else {
         unlinkat(katalog, od.tymczasowa, 0);
     }
     if (od.otworz == K1_PS_TRYB_UPUSC && up.n > 0)
-        upuszczony(w == 0 ? nazwa : NULL);
+        upuszczony(o != NULL ? o->nazwa : NULL);
     if (od.otworz == K1_PS_TRYB_OKNO) /* 0.28.5: the user picked it in the program's window (okno.c) */
-        okno_plik(w == 0 ? nazwa : NULL);
-    wynik(od.nr, w);
+        okno_plik(o != NULL ? o->nazwa : NULL);
+    wynik(od.nr, o == NULL);
 }
 
 void odbior_ramka(const struct k1_ps_ramka *r)
@@ -275,7 +314,7 @@ void odbior_zapisany(uint32_t nr, int dobrze)
 void odbior_sprzatnij(void)
 {
     int n = 0;
-    for (int i = 0; programu_sciezka != NULL && i < ODEBRANYCH; i++)
+    for (int i = 0; i < ODEBRANYCH; i++)
         if (odebrane[i].nazwa[0] != '\0' && !odebrane[i].nie_ma)
             n += unlinkat(katalog, odebrane[i].nazwa, 0) == 0;
     if (n > 0)

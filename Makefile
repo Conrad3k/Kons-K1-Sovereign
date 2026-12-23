@@ -789,7 +789,7 @@ $(OBJ)/test_jezyk_strefy: testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c
 
 # 0.28.5 (ADR 0104): the files from Pliki for a program of documents in a zone
 $(OBJ)/test_aplikacja_pliki: testy/host/test_aplikacja_pliki.c src/strefa/gosc/aplikacja_pliki.c $(wildcard src/strefa/gosc/*.h) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_aplikacja_pliki.c src/strefa/gosc/aplikacja_pliki.c
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -D'SESJA_OTWORZ="$(OBJ)/test-otworz.fifo"' -o $@ testy/host/test_aplikacja_pliki.c src/strefa/gosc/aplikacja_pliki.c
 
 $(OBJ)/test_jezyk: testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c $(NAGL_P) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_jezyk.c $(JEZYK) src/przybornik/k1_data.c src/wspolne/k1_czas.c

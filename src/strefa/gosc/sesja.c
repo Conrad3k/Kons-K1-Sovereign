@@ -38,7 +38,6 @@
 #define KOMPOZYTOR "/usr/lib/k1/kompozytor"
 #define PRZEKAZNIK "/usr/lib/k1/przekaznik"
 #define AGENT "/usr/lib/k1/agent"           /* 0.11.0 step 2 (ADR 0052): the files of the session into Pliki */
-#define OTWORZ "/run/k1/otworz"             /* 0.11.0 step 3: the compositor's FIFO to open a file in the program */
 #define SCHOWEK "/run/k1/schowek"           /* 0.11.0 step 5: the compositor's FIFO to the agent (the clipboard) */
 #define WAYLAND "/run/k1/wayland-0"
 #define AGENT_KONCZY_MS 12000
@@ -197,6 +196,7 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
     s->pasek = 0;
     s->proba = s->bez_okna = s->ponownie = s->od_nowa = 0;
     s->pliki = -1;
+    s->dokumenty = s->bylo_okno = 0;
     s->okno[0] = s->okno[1] = -1;
     if (ster >= 0 && write(ster, "etap start\n", 11) != 11) /* 0.10.2 step 1: the start screen until "etap okno" */
         loguj("kanał sterujący: zapis nieudany");
@@ -253,7 +253,7 @@ void sesja_kompozytor(struct sesja *s)
     static char *const env_k1[] = { "PATH=/usr/bin", NULL };
     char pasek[32], *env_komp[] = { "PATH=/usr/bin", NULL, NULL, NULL };
     char *a_komp[] = { "kompozytor", NULL }, *a_prze[] = { "przekaznik", NULL, NULL };
-    char *a_agent[] = { "agent", sesja_folder(SESJA_POBRANE), sesja_folder(SESJA_Z_K1), OTWORZ, SCHOWEK,
+    char *a_agent[] = { "agent", sesja_folder(SESJA_POBRANE), sesja_folder(SESJA_Z_K1), SESJA_OTWORZ, SCHOWEK,
                         s->pliki >= 0 ? SESJA_OTWORZ_PROGRAM : "-", NULL, NULL };
     int karta = rozmowy_karta(); /* 0.14.0 step 4: voice calls — the card k1udp for the relay */
     int okno = gniazdo_okna();

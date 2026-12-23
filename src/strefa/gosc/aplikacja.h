@@ -84,11 +84,15 @@ int apl_adres_dobry(const struct apl_paczka *z, const char *adres, int test);
 /* 1: `adres` is the package itself: its version (digits and dots) into w */
 int apl_wersja_z_adresu(const struct apl_paczka *z, const char *adres, char *w);
 
-/* aplikacja_pliki.c (0.28.5): the files from Pliki for a program of documents */
+/* aplikacja_pliki.c (0.28.5): the files from Pliki for a program of documents and (0.28.7) for the browser */
+#define APL_PLIKOW 16 /* files in one start of the program */
 int apl_pliki_kolejka(void); /* its FIFO, before the agent starts: the descriptor for sesja_petla (s->pliki), or -1 */
-void apl_pliki_program(const char *program, char *const env[]); /* who opens them; both live as long as the session */
-int apl_pliki_za_ms(int okno, int od_nowa, uint64_t dziala_ms); /* when the files may go to it: 0 now, else in so many ms */
-void apl_pliki_czytaj(int fd); /* the FIFO has something: the program started again with the files */
+/* a program of documents, which opens them when started again (both live as long as the session); not called: the browser */
+void apl_pliki_program(const char *program, char *const env[]);
+/* the session was opened for a file: its address (more, when they wait) into argv[0..APL_PLIKOW-1]; how many came in time */
+int apl_pliki_na_start(int fd, char *argv[]);
+int apl_pliki_za_ms(int64_t od_okna_ms, int od_nowa, uint64_t dziala_ms); /* when the files may go to it: 0 now, else in so many ms */
+void apl_pliki_czytaj(int fd); /* the FIFO has something: to the program */
 int apl_pliki_adres(const char *a); /* 1: the address of a file K1 gave, as the agent writes it */
 
 #endif

@@ -17,6 +17,7 @@
  * are; "pelny 0" from the VMM (K1 ended the full screen: the user's way out) — SIGUSR2 to the compositor.
  * 0.11.0 step 2 (ADR 0052): the agent (/usr/lib/k1/agent) watches the folder of downloads and tells the VMM of a finished
  * one on the files port — K1 asks the user whether to save it in Pliki.
+ * 0.28.7: a session opened for a file from Pliki starts with it as an argument (aplikacja_pliki.c).
  * 0.14.0 step 3: what every session with a window has (the home, the relay, the agent, the compositor, the loop and
  * closing) moved to sesja.c and sesja_petla.c — here only what is the browser's. Paths here are the zone image's. */
 #include <errno.h>
@@ -25,6 +26,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "aplikacja.h"
 #include "gosc.h"
 
 #define PRZEGLADARKA "/usr/lib/firefox-esr/firefox-esr"
@@ -122,7 +124,7 @@ static void prefy(int grafika, int filmy, int skala)
 void przegladarka(int ster)
 {
     char *env_p[PRZEGLADARKA_ENV];
-    char *a_przegl[] = { "firefox-esr", "--no-remote", "--profile", SESJA_DOM "/profil", NULL };
+    char *a_przegl[4 + APL_PLIKOW + 1] = { "firefox-esr", "--no-remote", "--profile", SESJA_DOM "/profil" };
     struct sesja s;
     pid_t przegl;
     sesja_przygotuj(&s, ster, 0); /* its home noexec: what it downloads never runs */
@@ -130,7 +132,10 @@ void przegladarka(int ster)
     int filmy = !s.grafika ? 0 : sesja_z_linii(" k1.filmy=1") ? 1 : sesja_z_linii(" k1.filmy=2") ? 2 : 0;
     przegladarka_srodowisko(s.grafika, filmy, env_p);
     prefy(s.grafika, filmy, sesja_skala());
+    s.pliki = apl_pliki_kolejka(); /* before the agent, which writes to it */
     sesja_kompozytor(&s);
+    if (sesja_z_linii(" k1.otworz=1")) /* 0.28.7: opened for a file — its first tab */
+        apl_pliki_na_start(s.pliki, a_przegl + 4);
     przegl = sesja_uruchom(PRZEGLADARKA, a_przegl, env_p, SESJA_UZYTKOWNIK, -1);
     loguj("przeglądarka uruchomiona");
     sesja_petla(&s, przegl, ZAMKNIJ_OKNA_MS);

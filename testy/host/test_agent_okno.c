@@ -201,8 +201,20 @@ static void otwarty(void)
     EXPECT(odbior_dotyczy("umowa.odt", 1) == 60);
     close(p);
     r.nr = d.nr = 61;
-    odbior_ramka(&r), odbior_ramka(&d); /* nobody asked any more: the file is there, that is all */
-    EXPECT(access(s("Z K1/umowa (2).odt"), F_OK) == 0);
+    odbior_ramka(&r), odbior_ramka(&d); /* nobody asked any more; the same file again: the copy it has (0.28.7) */
+    EXPECT(access(s("Z K1/umowa (2).odt"), F_OK) != 0 && odbior_dotyczy("umowa.odt", 1) == 61);
+    r.nr = d.nr = 62;
+    d.dane = (const uint8_t *)"inne";
+    odbior_ramka(&r), odbior_ramka(&d); /* another file of that name */
+    EXPECT(access(s("Z K1/umowa (2).odt"), F_OK) == 0 && odbior_dotyczy("umowa (2).odt", 1) == 62);
+    r.nr = d.nr = 63;
+    odbior_ramka(&r), odbior_ramka(&d);
+    EXPECT(access(s("Z K1/umowa (3).odt"), F_OK) != 0 && odbior_dotyczy("umowa (2).odt", 1) == 63);
+    zapisz(s("Z K1/umowa.odt"), "zmie"); /* the program changed its copy: the original comes beside it */
+    r.nr = d.nr = 64;
+    d.dane = (const uint8_t *)"dane";
+    odbior_ramka(&r), odbior_ramka(&d);
+    EXPECT(access(s("Z K1/umowa (3).odt"), F_OK) == 0 && odbior_dotyczy("umowa.odt", 1) == 61);
 }
 
 static void zle_prosby(void)
@@ -303,6 +315,11 @@ int main(void)
     EXPECT(access(s("Z K1/.k1-m41"), F_OK) != 0 && access(s("Z K1/.k1-m50/Raport.docx"), F_OK) == 0);
     EXPECT(access(s("Z K1/umowa.odt"), F_OK) == 0);
     duzo_miejsc();
+    odbior_zapisany(63, 0); /* its last change is not in K1 */
+    odbior_sprzatnij();     /* the end of every session: the copies K1 has go */
+    EXPECT(access(s("Z K1/umowa.odt"), F_OK) != 0 && access(s("Z K1/umowa (3).odt"), F_OK) != 0);
+    EXPECT(access(s("Z K1/umowa (2).odt"), F_OK) == 0);
+    EXPECT(access(s("Z K1/zostal (2).odt"), F_OK) == 0); /* not a copy K1 gave in this session */
     nftw(korzen, usun, 16, FTW_DEPTH | FTW_PHYS);
     return K1_TEST_KONIEC("test_agent_okno");
 }

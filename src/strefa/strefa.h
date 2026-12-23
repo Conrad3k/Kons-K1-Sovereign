@@ -89,6 +89,7 @@ struct maszyna {
     volatile int obraz_zly;              /* 0.14.0 step 1b: its layer from skarbiec did not match the tree (exit code
                                           * K1_STREFA_KONIEC_OBRAZ: nadzorca deletes the image) */
     int mikrofon;                        /* 0.13.5 step 2 (argv[5]): the guest may hear the microphone — its card has an input */
+    int plik_czeka;                      /* 0.28.7 (argv[6]): a file from Pliki waits to be opened — " k1.otworz=1" */
     int tryb;                            /* the guest's test mode (argv[2], gosc/gosc.h): 0 none; 1..4 a hostile guest
                                           * drives slot LOSOWOSC itself (3, 4: virtio-blk there); 5: an honest one that
                                           * counts its start on the disk (0.10.0 step 5) */
