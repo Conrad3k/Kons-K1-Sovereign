@@ -203,3 +203,11 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   obciążonym komputerze program potrafi zdążyć między nimi — zaczyna po polsku i w jasnym motywie, a właściwy język przychodzi
   chwilę później jako „zmiana” (tak `test-powitanie` klikał w kartę, która jeszcze wjeżdżała). `k1_klient_start` kończy się
   dopiero na ostatnim ustawieniu (`K1_UST_MAKS`) i zostawia resztę komunikatów pętli programu; pilnuje `test_klient_start`.
+- *Kursor nie dochodzi do celu na wolnej maszynie:* kolejka myszy PS/2 w QEMU mieści cztery ruchy, a reszta długiej drogi
+  czeka na następne zdarzenie. Test poprawiał wtedy kurs od miejsca, z którego kursor dopiero ruszał, i po pięciu próbach
+  klikał obok („kursor nie dotarł do …”). `Maszyna.idz` wypycha resztę ruchem o zero (`mouse_move 0 0`); testy bez KVM idą
+  przez to kilka razy szybciej.
+- *Jądro K1 staje w 0,7 s startu* na „PCI: Using ACPI for IRQ routing” (CI z KVM, `neg-zly-skrot`, 2026-12-23): raz, bez śladu
+  w logu, zanim ruszy initramfs. 66 takich samych startów w emulacji i poprzednie przebiegi CI były dobre, przyczyna jest
+  nieznana. Gdy się powtórzy, to nie przypadek: porównaj log z dobrym startem i weź stan procesorów z monitora QEMU
+  (`info registers -a`), zanim maszyna zgaśnie.
