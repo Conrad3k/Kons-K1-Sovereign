@@ -144,7 +144,7 @@ static void uruchom_z_plikiem(int apl, uint32_t plik)
     uruchom_aplikacje(apl);
     if (plik != 0 && plik_kanal[apl] >= 0)
         k1_kanal_wyslij(plik_kanal[apl], &k, sizeof k, -1);
-    if (bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI) {
+    if (bateria_kanal >= 0) {
         k = k1_komunikat_nowy(K1_KOM_POKAZ_APL, 0, apl, 0, 0, 0, 0);
         k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1);
     }
@@ -199,6 +199,10 @@ void obsluz_skarbiec(void)
             powieksz_na_prosbe();
             continue;
         }
+        if (w == K1_ODB_JEST && k.typ == K1_KOM_BLOKADA) { /* 0.29.0: the right password after sleep */
+            blokada_zdejmij("poprawne hasło");
+            continue;
+        }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_SKARB_EPOKA) { /* 0.13.0 step 2: the vault's generation (tpm.c) */
             tpm_epoka(&k);
             continue;
@@ -234,6 +238,7 @@ void obsluz_skarbiec(void)
                 usluga_profilu(K1_PROFIL_LOGOWANIE)->bez_liczenia = 1;
                 kill(usluga_profilu(K1_PROFIL_LOGOWANIE)->pid, SIGTERM);
             }
+            blokada_zdejmij("magazyn odblokowany"); /* skarbiec started again while the session was locked */
             odblokowany_ekran(k.a, k.b);
         }
     }

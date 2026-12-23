@@ -1,6 +1,6 @@
 # Biblioteka C (musl) dla programów K1
 
-Od 0.9.0 (krok 4 planu 0.9.0, korekta ADR 0007) programy K1 są budowane z **naszego** musl, a nie z pakietu
+Programy K1 są budowane z **naszego** musl, a nie z pakietu
 `musl-dev` Ubuntu: przypięta wersja, sprawdzone źródło, poprawki bezpieczeństwa wydane po tej wersji.
 Buduje go `scripts/zbuduj-musl.sh` do `build/musl/` (z niego `make` bierze kompilator `build/musl/bin/musl-gcc`).
 

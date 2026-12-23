@@ -82,13 +82,13 @@ void k1_prostokat(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, int32_t h
     }
 }
 
-/* The password screen's background (0.21.5, #21): the Zmierzch wallpaper, opaque, under a 70/255 night shade — in every
- * pixel of `o`. The password screen and ekran (while the vault is locked) draw the same one: no other picture shows for a
- * moment between them. */
-void k1_tlo_hasla(struct k1_obraz *o)
+/* The password screen's background (0.29.0, ADR 0110: any of the wallpapers): opaque, in every pixel of `o`, under a night
+ * shade — the lighter the wallpaper, the deeper, so that the cream letters read the same on each. */
+void k1_tlo_hasla(struct k1_obraz *o, int wariant)
 {
-    uint32_t cien = k1_kolor(K1_NOC, 70);
-    k1_rysuj_tlo(o, 1);
+    static const uint8_t noc[K1_TAPETY] = { 58, 70, 58, 128, 70 };
+    uint32_t cien = k1_kolor(K1_NOC, noc[wariant]);
+    k1_rysuj_tlo(o, wariant);
     for (uint32_t y = 0; y < o->wys; y++) {
         uint32_t *r = o->px + (size_t)y * o->krok;
         for (uint32_t x = 0; x < o->szer; x++)

@@ -14,7 +14,7 @@
 #                           testów przez UEFI z obrazem z firmware — 0.13.0 krok 4, ekran awarii)
 #   scripts/uruchom-qemu.sh --pendrive PLIK ...   (obraz USB jako pamięć USB, start przez UEFI — M5d)
 #   scripts/uruchom-qemu.sh --dysk-uefi PLIK ...  (dysk SATA, start z niego przez UEFI — zainstalowany K1)
-#   ... --zmienne-uefi PLIK                      (z --pendrive/--dysk-uefi: OVMF z obsługą Secure Boot i trwałymi
+#   ... --zmienne-uefi PLIK                      (z --pendrive/--dysk-uefi/--iso: OVMF z obsługą Secure Boot i trwałymi
 #                                                 zmiennymi UEFI w PLIKU — klucze, MOK, stan SB; M6d, 0.7.0)
 #   ... --dysk-uefi PLIK --kolejnosc-uefi        (0.14.8 krok 1: bez bootindex QEMU — firmware startuje według BootOrder
 #                                                 ze zmiennych UEFI, np. wpisu „Kons K1”; test-obok)
@@ -112,6 +112,7 @@ elif [ -n "$PENDRIVE" ]; then
 elif [ -n "$ISO" ]; then
     # Like a VM user: firmware → GRUB from the CD → kernel; virtio-vga has no K1 driver → simpledrm.
     FIRMWARE=; [ -n "$UEFI" ] && FIRMWARE="-bios /usr/share/ovmf/OVMF.fd"
+    [ -n "$ZMIENNE" ] && FIRMWARE=$FW
     set -- -machine "q35$MASZYNA" $AKCEL -m $P512 -smp $PROCESORY -nodefaults -no-reboot $FIRMWARE \
         -vga "${VGA:-std}" -display none -nic none \
         -serial "file:$LOG" -monitor "unix:$MONITOR,server,nowait" -cdrom "$ISO"

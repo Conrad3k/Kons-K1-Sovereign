@@ -55,6 +55,7 @@ enum k1_ikona {
     K1_IK_ARCHIWUM,          /* a box with its lid */
     K1_IK_LIBREOFFICE,       /* LibreOffice's own mark: a page with its corner turned */
     K1_IK_RYSUNEK,           /* 0.28.7: the page with shapes — a drawing (SVG, Visio, CorelDRAW…) */
+    K1_IK_SEN,               /* 0.29.0: a crescent moon — "Uśpij" */
 };
 
 #endif

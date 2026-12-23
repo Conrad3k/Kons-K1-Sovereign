@@ -100,6 +100,11 @@ static int32_t karta_y(int32_t wys)
     return (wys - PW_KARTA_H) / 2;
 }
 
+int pw_z_kartami(int krok)
+{
+    return krok == PW_KROK_JEZYK || krok == PW_KROK_MOTYW || krok == PW_KROK_SPOSOB;
+}
+
 int pw_dostepna(const struct pw_widok *w, int karta)
 {
     return w->krok != PW_KROK_SPOSOB || karta != PW_INSTALUJ || w->nosnik == K1_POWIT_PENDRIVE;
@@ -145,7 +150,7 @@ int pw_pod(int32_t szer, int32_t wys, const struct pw_widok *w, int32_t x, int32
     pw_przyciski(szer, wys, w, p);
     if ((i = k1_przycisk_pod(p, 2, x, y)) >= 0)
         return i == 0 ? PW_DALEJ : PW_WSTECZ;
-    for (i = 0; i < 2 && w->krok < PW_KROK_KONIEC; i++) {
+    for (i = 0; i < 2 && pw_z_kartami(w->krok); i++) {
         int32_t kx, ky, kw, kh;
         pw_karta(szer, wys, i, &kx, &ky, &kw, &kh);
         if (x >= kx && x < kx + kw && y >= ky && y < ky + kh)
@@ -348,7 +353,8 @@ static void slowo(const struct rysunek *r, int32_t dx)
 
 static void tresc(const struct rysunek *r)
 {
-    static const char *const tytuly[] = { TS("Witaj w K1"), TS("Jasny czy ciemny?"), TS("Jak chcesz używać K1?"), TS("Wszystko gotowe") };
+    static const char *const tytuly[] = { TS("Witaj w K1"), TS("Jasny czy ciemny?"), TS("Twój komputer"),
+                                         TS("Jak chcesz używać K1?"), TS("Wszystko gotowe") };
     const struct pw_widok *w = r->w;
     int32_t dx = (int32_t)((1.0f - hamuj(w->tresc)) * 28.0f * (float)w->kierunek + (w->kierunek < 0 ? -0.5f : 0.5f));
     int32_t cx = r->x + dx + PW_KARTA_W / 2;
@@ -364,8 +370,15 @@ static void tresc(const struct rysunek *r)
     else if (w->krok == PW_KROK_SPOSOB && w->na_dysku)
         akapit(r->o, K1_CZ_TEKST, cx, r->y + PODTYTUL_Y, 560, T("Używasz go dalej czy zaczynasz od zera?"),
                k1_kolor(r->m.tekst2, 255));
+    else if (w->krok == PW_KROK_KOMPUTER)
+        akapit(r->o, K1_CZ_TEKST, cx, r->y + PODTYTUL_Y, 560, T("Tak widzi go K1. Na dysku nic się jeszcze nie zmieniło."),
+               k1_kolor(r->m.tekst2, 255));
     if (w->krok == PW_KROK_KONIEC) {
         slowo(r, dx);
+        return;
+    }
+    if (w->krok == PW_KROK_KOMPUTER) {
+        pw_komputer_rysuj(r->o, &r->m, &w->komputer, r->x + dx + MARGINES, r->y + WYBOR_Y, PW_KARTA_W - 2 * MARGINES);
         return;
     }
     for (int i = 0; i < 2; i++) {
@@ -378,10 +391,11 @@ static void tresc(const struct rysunek *r)
                k1_kolor(r->m.tekst3, 255));
 }
 
+#define KROPKI (PW_KROK_KONIEC + 1)
 /* Where we are: a dot for each step, the present one longer. */
 static void kropki(const struct rysunek *r)
 {
-    float t = hamuj(r->w->tresc), x = (float)r->x + PW_KARTA_W / 2.0f - (4 * 7 + 3 * 8 + 15) / 2.0f;
+    float t = hamuj(r->w->tresc), x = (float)r->x + PW_KARTA_W / 2.0f - (KROPKI * 7 + (KROPKI - 1) * 8 + 15) / 2.0f;
     for (int i = 0; i <= PW_KROK_KONIEC; i++) {
         float ile = i == r->w->krok ? t : i == r->w->poprzedni ? 1.0f - t : 0.0f, w = 7 + 15 * ile;
         if (r->w->poprzedni == r->w->krok && i == r->w->krok)

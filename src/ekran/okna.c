@@ -224,7 +224,7 @@ static void usun_pow(int i)
         k1_log(TAG, "okno %u zamknięte", p->okno);
         zglos_okno(p, K1_OKNO_ZAMKNIETE);
     }
-    if (p->mem != NULL)
+    if (p->mem != NULL && !(s.kl[p->kl].rola == K1_ROLA_LOGOWANIE && kurtyna_panel_odchodzi(p)))
         munmap((void *)(uintptr_t)p->mem, p->rozmiar);
     if (p->nowa_mem != NULL) /* 0.10.5 step 4: a new size not shown yet */
         munmap((void *)(uintptr_t)p->nowa_mem, p->nowa_rozmiar);
@@ -505,7 +505,8 @@ int odbierz_klienta(int kl)
                 close(o.fd); /* input messages never carry descriptors */
             if (o.fd >= 0 || o.obciete || k1_zdarzenie_sprawdz(o.dane, o.dlugosc, &z) != 0)
                 odrzuc(kl, "błędne zdarzenie wejścia");
-            else if (!wylaczanie_trwa()) /* 0.10.7 step 6: K1 powers off — no input for the windows any more */
+            else if (!wylaczanie_trwa() && !sen_ekran_zgaszony()) /* 0.10.7 step 6: K1 powers off — no input for the
+                                                                   * windows any more; 0.29.0: nor while it sleeps */
                 zastosuj(&z);
         } else {
             struct k1_komunikat m;

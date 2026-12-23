@@ -5,10 +5,26 @@ An open-source operating system built on the Linux kernel, under the Apache 2.0 
 
 K1 is the first release of the Kons system. It is covered by full update support and is currently in active development (more below).
 
-*This is a translation. If the two versions ever differ, the Polish one is binding.*
+*This is a translation. If the two versions ever differ, the Polish one is binding. The documentation in `docs/` and the system's own logs are in Polish.*
 
-## Languages
-K1 speaks Polish and English. You choose the language on the welcome screen when you start K1 from a USB stick, and you can change it at any time in Settings → Appearance. The code, the documentation in `docs/` and the system's own logs are in Polish.
+## What K1 Can Do
+
+- **An isolated Firefox browser** - it runs in its own virtual micro-machine, with separate sessions: General, Bank and Private. A page that takes over the browser sees neither your files nor the rest of the system.
+- **A store with applications** - LibreOffice and Discord, each in its own micro-machine and only with the access the Store shows before the installation.
+- **Built-in applications** - Files, Notes, Image Viewer, Music (Hi-Res Lossless too), Clock, Calculator, Resources and Settings.
+- **Encrypted data** - files, notes and settings are encrypted from the very first start. The password is set only on the security screen (Ctrl+Alt+Del), which no web page can forge.
+- **Sleep** - from the Start menu, by closing the lid or with the power button. K1 does nothing in the background while it sleeps, watches the battery and shuts the computer down before it runs out.
+- **Sound** - a separate volume for every session, an equaliser, Kons Spatial Audio, and a microphone heard only by what the user allows.
+- **Two languages** - Polish and English, chosen at the first start and in Settings, along with a light and a dark theme.
+- **Updates without risk** - a new version is installed beside the old one and starts on trial; if anything goes wrong, the previous one comes back. For the worst case there is also a rescue mode.
+
+## Getting Started
+
+1. Download the USB image from [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) and write it to a USB stick (for example with Rufus).
+2. Start the computer from the stick. The welcome screen asks for the language and the theme, and then shows the "Your computer" card - what K1 sees in it and whether fast graphics will be available - before you decide to install anything.
+3. Use K1 from the stick or install it on a disk - on the whole disk or beside Windows.
+
+Step-by-step details are in the [manual](docs/INSTRUKCJA.md) (in Polish).
 
 ## Hardware Requirements
 To run K1, a computer must:
@@ -21,13 +37,15 @@ To run K1, a computer must:
 
 ## GPU Acceleration Support
 
-The system currently supports integrated and dedicated AMD cards, as well as Intel cards from the Intel HD/UHD Graphics series. Support for newer Intel chips is planned.
+The system currently supports integrated and dedicated AMD cards, as well as integrated Intel cards from the Intel HD/UHD Graphics series (from the sixth generation of Core processors) and newer ones, up to Meteor Lake and Arrow Lake. On older cards K1 works normally, while web pages and third-party applications are drawn by the processor. Support for the newest Intel chips and Arc cards is planned.
 
 IMPORTANT: GPU acceleration, especially on AMD, may contain bugs and cause visual artefacts. If you have epilepsy, we recommend not using acceleration before the 1.0.0 release.
 
 ## Secure Boot
 
-For the first start, turn Secure Boot off in the BIOS, and then activate it in the installer once the system is installed. This is because K1's cryptographic signature is not known to motherboards, as it does not come from a large corporation.
+Secure Boot can stay on. K1's cryptographic signature is not known to motherboards, as it does not come from a large corporation, so at the first start K1's key has to be added once to the list of trusted ones. The system guides you through it: first it shows a screen saying what is about to appear and what to choose, and then it opens MokManager, where the key is added. Later starts and updates need nothing more.
+
+On some newer laptops the BIOS option "Allow Microsoft 3rd Party UEFI CA" has to be turned on first.
 
 ## Code and Artificial Intelligence
 The system's own code was written by the following LLM models:

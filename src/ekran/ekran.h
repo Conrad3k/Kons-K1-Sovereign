@@ -20,6 +20,7 @@
 #include "zalegle.h"
 
 #define TAG "K1-EKRAN"
+#define FD_STEROWANIE 3 /* the control channel from nadzorca */
 /* wejscie, gui (or logowanie), every application, every zone with a window and room for the tests (0.17.5: from the
  * tables — with Muzyka the eleventh application, 16 no longer held all applications open with zones and a test) */
 #define MAKS_KLIENTOW (2 + K1_APL_MAKS + K1_STREFY_MAKS + 4)
@@ -182,7 +183,7 @@ void zglos_obraz(void); /* main.c (0.10.9 step 2, S3): the first frame is on the
 /* zdjecie.c — the wallpaper photo (0.8.0 step 4, ADR 0032) */
 void zdjecie_wczytaj(void);
 void rysuj_tlo(int wariant); /* s.tlo: the photo (K1_TAPETA_ZDJECIE) or a painted variant */
-int tlo_hasla(void);         /* 0.21.5: s.tlo is the password screen's background */
+int tlo_odlozone(void);      /* 0.29.0: s.tlo is not painted — the vault is locked, the curtain covers all of it */
 const char *zdjecie_przyjmij(int kl, const struct k1_komunikat *m, int fd); /* closes fd; NULL or why rejected */
 
 /* okna.c */
@@ -220,6 +221,33 @@ int zabezpieczenia(void);                         /* the shell's security screen
 int zab_ctrl_alt_del(const struct k1_zdarzenie *z); /* 1: Ctrl+Alt+Del (or its Delete going up) — taken, to the shell */
 int zab_klawisz(const struct k1_zdarzenie *z);    /* 1: the security screen shows — the key went to it */
 void zab_zaslona(const struct prost *r);          /* the scene under the security screen darkened, inside r */
+
+/* kurtyna.c — over the desktop while the password is missing (0.29.0, ADR 0110): the curtain, the panel, the dark */
+void kurtyna_start(void);               /* before the first frame: a locked vault — out of the dark, the curtain down */
+void kurtyna_po_starcie(void);          /* the first frame is on the screen: out of the dark */
+void kurtyna_magazyn(void);             /* the vault said that it is locked / it is open now */
+void kurtyna_blokada(int zablokuj);     /* BLOKADA from nadzorca: the session locked over its windows / open again */
+int kurtyna_zablokowane(void);          /* input only for the password screen */
+int kurtyna_zaslania(void);             /* nothing of the desktop can be seen */
+int kurtyna_rysuje(void);               /* any of the three is on the screen: no layer of the card */
+int kurtyna_bez_kursora(void);          /* the dark: no cursor over it */
+void kurtyna_nowy_rozmiar(void);        /* another mode: its picture again */
+void kurtyna_panel(void);               /* the password screen's surface shows for the first time */
+int kurtyna_panel_odchodzi(const struct pow *p); /* it is gone: 1 — its memory is the curtain's now (it fades) */
+int kurtyna_panel_pod(void);            /* the password screen's surface on the screen, -1: none */
+void kurtyna_pusc_wszystko(void);       /* what the windows had of the user's hand ends (a lock, sleep) */
+void kurtyna_ciemnosc(int ciemno, double czas); /* the picture into the dark / out of it */
+int kurtyna_ciemno(void);               /* it is quite dark */
+void kurtyna_rysuj(const struct prost *r);          /* the curtain and the panel, into the scene inside r */
+void kurtyna_ciemnosc_rysuj(const struct prost *r); /* the dark, over everything */
+int kurtyna_czas_ms(void);
+
+/* sen_ekran.c — the picture and sleep (0.29.0, ADR 0109) */
+void sen_ekran(int zgas);               /* SEN from nadzorca */
+int sen_ekran_zgaszony(void);           /* the display is off: nothing composed, no input */
+void sen_ekran_klatka(void);            /* a frame is about to be composed */
+void sen_ekran_krok(void);              /* the loop: the black frame is shown — the display off, nadzorca told */
+int sen_ekran_klawisz(const struct k1_zdarzenie *z); /* 1: the sleep or the power key of a keyboard */
 
 /* wylaczanie.c — the screen "Wyłączanie" (0.10.7 step 6, T7) */
 void wylaczanie_start(int restart);         /* WYLACZANIE from nadzorca: from now on until the end */
@@ -334,6 +362,9 @@ struct k1_zdarzenie;
 int pod_kursorem(int *ramka); /* the surface under the pointer (-1); *ramka: STREFA_* on a zone's frame, else 0 */
 void zastosuj(const struct k1_zdarzenie *z);
 void wskaznik_puszczony(void); /* the security screen comes: grabs, moves, resizes and drags of windows end */
+void wskaznik_od_nowa(void);   /* what is under the pointer changed without its move (a lock) */
+void klawisze_strefy(void);    /* the zone with the focus: every key its guest saw go down goes up */
+void klawisze_koniec(void);    /* a lock, sleep: that, the switcher of Alt+Tab goes, no modifier is held */
 
 /* strefy_pliki.c — the button "Pliki" in the middle of a zone's bar (0.28.5, ADR 0104) */
 struct k1_motyw;

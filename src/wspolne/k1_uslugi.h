@@ -24,9 +24,9 @@
     X(EKRAN, 2, 101, "ekran", "Ekran (kompozytor okien)", PRZY_STARCIE, BRAK, ())                                     \
     X(WEJSCIE, 1, 100, "wejscie", "Wejście (klawiatura, mysz)", PRZY_STARCIE, WEJSCIE, (KANAL_WEJSC))                  \
     X(GUI, 3, 102, "gui", "Pulpit", PRZY_STARCIE, POWLOKA, (KANAL_PULPITU, KANAL_BATERII, KANAL_SKARBCA))               \
-    /* The boot password screen, instead of gui while the vault waits for its password */                        \
+    /* The password screen: instead of gui while the vault waits for its password; over it after sleep (0.29.0) */ \
     X(LOGOWANIE, 9, 104, "logowanie", "Ekran logowania", PRZY_STARCIE, LOGOWANIE,                                      \
-      (KANAL_PULPITU, KANAL_BATERII, KANAL_SKARBCA))                                                                    \
+      (KANAL_HASLA, KANAL_STANU_HASLA, KANAL_SKARBCA))                                                                  \
     X(INSTALATOR, 10, 105, "instalator", "Instalator (zapis dysku)", NA_PROSBE, BRAK, ()) /* Writes the disk */    \
     X(CZYTNIK, 15, 106, "czytnik", "Czytnik pendrive'a", NA_PROSBE, BRAK, ()) /* 0.8.0: a USB stick, read only */       \
     X(DEKODER, 16, 107, "dekoder", "Dekoder obrazów", NA_PROSBE, BRAK, ())    /* 0.8.0: one picture, then it ends */ \
@@ -180,7 +180,7 @@ enum k1_rola {
     K1_ROLA_WEJSCIE = 1,   /* input events (k1_zdarzenie) */
     K1_ROLA_POWLOKA = 2,   /* the desktop shell (gui): panels, window list, launching apps */
     K1_ROLA_APLIKACJA = 3, /* a native application: windows only */
-    K1_ROLA_LOGOWANIE = 4, /* the boot password screen: one full-screen panel, gets every key */
+    K1_ROLA_LOGOWANIE = 4, /* the password screen: one full-screen panel, gets every key */
     K1_ROLA_STREFA = 5,    /* the VMM of a zone (0.10.0, ADR 0042): one window, its frame and mark drawn by ekran */
     K1_ROLA_TEST = 6,      /* 0.10.2 step 2 (ADR 0045): the test program (test image only, through TEST_POLACZ) — no
                             * surfaces; asks what is on the screen (OPIS_PYTANIE) */

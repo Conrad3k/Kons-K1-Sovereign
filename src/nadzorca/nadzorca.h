@@ -68,7 +68,6 @@ enum kanal_rodzaj {
 struct kanal {
     enum kanal_rodzaj rodzaj;
     int *nasz;          /* KN_DO / KN_OD: our end (the previous one is closed when the service starts again) */
-    int *uid;           /* KN_OD: who is on the other end (one channel may serve two services), or NULL */
     void (*nowy)(void); /* KN_DO / KN_OD: forget what was sent on the previous channel, or NULL */
 };
 #define K1_KANALY_MAKS 4 /* channels of one program (a longer list in k1_uslugi.h does not build) */
@@ -122,7 +121,6 @@ extern struct usluga proba;
 extern int sterowanie; /* our end of ekran's control channel */
 extern int zero;
 extern int gui_kanal;
-extern int gui_kanal_uid;
 struct usluga *skarbiec(void);
 struct usluga *ekran(void);
 pid_t uruchom(struct usluga *u, const struct k1_profil *p, const int *fds, int n);
@@ -137,6 +135,34 @@ void uruchom_aplikacje(int apl);
 void wylacz(int restart);       /* gui asks: the zones close first (strefy_zamyk.c), then wylacz_teraz */
 void wylacz_teraz(int restart); /* init powers off (SIGTERM) or restarts (SIGINT) */
 void obsluz_gui(void);
+
+/* haslo_ekran.c (0.29.0, ADR 0109): the password screen's channels, and the lock after sleep */
+extern int haslo_kanal, haslo_stan;
+void haslo_nowy_kanal(void);
+void haslo_okresowe(void);     /* the battery and whether K1 can sleep, when they changed */
+void obsluz_haslo(void);
+int blokada_trwa(void);        /* 1: the session is locked — the password screen over the running desktop */
+void blokada_zaloz(void);      /* before sleep, when the vault has a password */
+void blokada_zdejmij(const char *powod);
+void blokada_dla_ekranu(void); /* ekran has just started */
+
+/* sen.c (0.29.0, ADR 0109): sleep */
+void sen_prosba(const char *powod); /* log words; refused when this computer cannot sleep now */
+void sen_pokrywa(void);        /* the lid was closed (przyciski.c) */
+int sen_trwa(void);            /* 1: K1 goes to sleep, sleeps or looks whether to sleep on */
+void sen_ekran_zgaszony(void); /* ekran: the display is off */
+void sen_pobudka_przyciskiem(const char *powod); /* a button or the lid while sen_trwa */
+void sen_okresowe(double t);
+double sen_kiedy(void);        /* when sen_okresowe has work, -1: none */
+int sen_stan_komunikat(struct k1_komunikat *k); /* SEN_STAN now; its number changes with every change */
+void sen_nowy_gui(void);
+void sen_nowe_ustawienia(void);
+
+/* przyciski.c (0.29.0, ADR 0109): the power button, the sleep button and the lid */
+extern int przyciski_ep;       /* an epoll of their input devices, -1: none yet */
+void przyciski_dodaj(int nr, int fd); /* eventN, open; closed here when it goes */
+void obsluz_przyciski(void);
+int przyciski_pokrywa(void);   /* 1 closed, 0 open, -1 no lid */
 
 /* logi.c */
 void czytaj_log(struct usluga *u);
@@ -487,6 +513,7 @@ int wifi_indeks_polaczenia(void);       /* the connected network in the list (si
 void wifi_nazwa_polaczenia(uint8_t *t); /* 0.20.7: K1_WIFI_NAZWA_MAKS bytes: the network joined or connected to; 0s: none */
 void wifi_szukaj_wkrotce(void);         /* look for networks now (the connection ended) */
 void wifi_przelacz(int wlacz);          /* the radio on / off (soft rfkill) */
+void siec_po_snie(double s);            /* 0.29.0: K1 slept s seconds (sen.c) */
 void siec_zmiana(void);                 /* siec.c: look at the cards (and their address) at the next pass */
 /* wifi_polacz.c — joining a network on siec's request (0.9.1 step 2, ADR 0041 T3) */
 void wifi_polacz_od_sieci(const struct k1_komunikat *k); /* SIEC_WIFI_SSID … _OTWORZ, _RADIO_USTAW */
@@ -567,6 +594,7 @@ void posrednik_po_starcie(double t); /* every loop: the question once, after the
 void obsluz_posrednika(void);
 void posrednik_koniec(const struct usluga *u, int status); /* a broker ended: why, in the log */
 void posrednik_wyslij_ustawieniom(void);
+int posrednik_stan_karty(void); /* K1_POSR_KARTA_* of the question at boot */
 void posrednik_nowy_kanal_ustawien(void);
 int posrednik_dla_strefy(int nr, int test); /* the client's end of a new broker of zone nr, or -1; test: 1 the test
                                              * engine for the test program, 2 for the test zone's VMM */
@@ -580,12 +608,14 @@ int posrednik_gotowy(void);        /* 0.25.6: a session may open now (the answer
 void posrednik_pytaj_teraz(void);  /* 0.25.6: a session waits — the question goes now */
 void posrednik_karta_zmiana(void); /* 0.25.12 (#123): retry if a supported GPU render node appeared later */
 void raport_sieci(int kanal); /* zasoby_siec.c (0.24.0): ZASOBY_SIEC to Zasoby */
+struct k1_komunikat siec_sprzet(void); /* zasoby_siec.c: ZASOBY_SPRZET */
 void raport_sprzetu(int kanal); /* zasoby_siec.c (0.24.1): ZASOBY_SPRZET to Zasoby */
 void strefa_karta_start(int nr);                            /* karta_pomiar.c (0.25.5): a new life of the zone */
 void strefa_karta(int nr, const struct k1_komunikat *k);    /* STREFA_KARTA from its VMM: kept for Zasoby, to the log */
 void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby; 0.24.2: also ZASOBY_KARTY, _INNA */
 void karta_pomiar_odswiez(void); /* #123: a graphics card came or went */
 int karta_pomiar_ile(void);
+struct k1_komunikat karta_pomiar_opis(int i); /* ZASOBY_KARTY of card i */
 int karta_pomiar_stan(int i); /* K1_KARTA_STAN_* of card i */
 int karta_pomiar_dla_ustawien(int kanal, int od_nowa); /* ZASOBY_KARTY and ZASOBY_KARTA_STAN, what changed; -1: full */
 /* karta_stan.c (ADR 0096) — which graphics card sleeps and why */
@@ -615,6 +645,7 @@ void tpm_nowy_gui(void);
 void tpm_nowe_ustawienia(void);
 void tpm_okresowe(void);
 const char *tpm_opis(void);
+int tpm_2(void); /* 1: a TPM 2.0 K1 can use */
 void logi_zapamietaj(const char *linia, size_t dl); /* logi.c (0.13.0 step 3): the last lines in memory */
 size_t logi_ostatnie(char *buf, size_t n);
 /* ratunek.c (0.13.0 step 3, ADR 0058): the rescue mode */
@@ -723,6 +754,8 @@ extern int plik_kanal[K1_APL_MAKS + 1]; /* uslugi.c: an application's fd 5 — a
 extern struct k1_bat_historia bat_hist;
 void odczytaj_baterie(double t);
 void wyslij_baterie(void);
+const struct k1_bateria *bateria_odczyt(void); /* the last reading, NULL: none yet */
+struct k1_komunikat komunikat_baterii(const struct k1_bateria *b);
 extern int bateria_okienko;         /* gui's battery popover is open (0.11.8 step 3) */
 void bateria_okienko_prosba(int a); /* K1_KOM_BATERIA_OKIENKO from gui: a = K1_BOK_* */
 void ustawienia_miejsce_prosba(int a); /* 0.12.3 step 2: K1_KOM_POKAZ_USTAWIENIA from gui: a = K1_UST_MIEJSCE_* */
@@ -731,6 +764,9 @@ int zacheta_hasla(void); /* 0.13.0 step 5 (D7): a lasting vault without a passwo
 void bateria_nowy_kanal(void);
 /* powitanie.c (0.28.0, ADR 0101): the welcome screen of a start from a stick or a disc */
 void powitanie_nowy_gui(void);          /* the first message on gui's fd 5 */
+/* komputer.c (0.29.0, ADR 0111): "Twój komputer" of the welcome screen */
+void komputer_prosba(int a);            /* KOMPUTER from gui: 1 it shows, 0 no more */
+void komputer_okresowe(double t);
 int powitanie_na_k1(const char *usb);   /* K1 on the computer too: this is the first start of the stick with K1-DANE `usb` */
 void powitanie_dysk(void);              /* gui: "Użyj K1 z tego komputera" — the session closes, the disk's vault opens */
 void powitanie_instalator(int w_powitaniu); /* before the Instalator starts: in the welcome screen's place or not */

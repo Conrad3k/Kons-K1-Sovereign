@@ -37,6 +37,11 @@ ZMIENIANE=$(sed -n 's/^\(CONFIG_[A-Z0-9_]*\)=.*/\1/p; s/^# \(CONFIG_[A-Z0-9_]*\)
 # RSA-2048. A frozen clock makes the signature (its signing time) the same in every build of the same sources (-f: the
 # clock stands still; without it, it starts at that time and runs — a second later in a slower build, 0.10.5 step 7).
 # Only the line differs between the two: the second build recompiles what reads CONFIG_CMDLINE and links again.
+podpisz_efi() { # $1 = the unsigned program, $2 = the signed one
+    faketime -f "$(date -u -d "@$SOURCE_DATE_EPOCH" '+%Y-%m-%d %H:%M:%S')" \
+        sbsign --key "$SB/k1-sb.key" --cert "$SB/k1-sb.crt" --output "$2" "$1" >/dev/null 2>&1 || blad "sbsign $(basename "$2")"
+    sbverify --cert "$SB/k1-sb.crt" "$2" >/dev/null 2>&1 || blad "podpis $(basename "$2") nie przechodzi sprawdzenia"
+}
 zamkniete() {
     info "$(basename "$2"): zamknięte jądro (linia poleceń i rdzeń w środku)"
     { grep -Ev "^($ZMIENIANE)=|^# ($ZMIENIANE) is not set" "$K1_BUDOWA/jadro-fragment.config"
@@ -45,14 +50,15 @@ zamkniete() {
     "$K1_REPO/scripts/sprawdz-konfiguracje-jadra.sh" "$FRAG" "$K1_JADRO_OBJ/.config"
     make_jadra -j"$K1_CPU" bzImage
     cp "$K1_JADRO_OBJ/arch/x86/boot/bzImage" "$2.niepodpisany"
-    faketime -f "$(date -u -d "@$SOURCE_DATE_EPOCH" '+%Y-%m-%d %H:%M:%S')" \
-        sbsign --key "$SB/k1-sb.key" --cert "$SB/k1-sb.crt" --output "$2" "$2.niepodpisany" \
-        >/dev/null 2>&1 || blad "sbsign $(basename "$2")"
-    sbverify --cert "$SB/k1-sb.crt" "$2" >/dev/null 2>&1 || blad "podpis $(basename "$2") nie przechodzi sprawdzenia"
+    podpisz_efi "$2.niepodpisany" "$2"
 }
 # the test copy first: the kernel's build directory ends with the release's configuration (the CI cache keeps it)
 zamkniete "$LINIA console=ttyS0 panic=-1" "$K1_WYNIK/k1-test.efi"
 zamkniete "$LINIA" "$K1_WYNIK/k1.efi"
+# 0.29.0 (ADR 0108): the probe GRUB uses to see whether Secure Boot knows K1's key (grub_klucz, wspolne.sh)
+python3 -I "$K1_REPO/narzedzia/probka_klucza.py" "$K1_WYNIK/klucz.efi.niepodpisany"
+podpisz_efi "$K1_WYNIK/klucz.efi.niepodpisany" "$K1_WYNIK/klucz.efi"
+rm -f "$K1_WYNIK/klucz.efi.niepodpisany"
 rm -f "$SB/k1-sb.key" # never left lying around (regenerated from the secret by the next build)
 cp "$SB/k1-sb.cer" "$K1_WYNIK/k1-sb.cer"
 (cd "$K1_WYNIK" && sed -i '/  k1\.efi$\|  k1-sb\.cer$/d' SHA256SUMS && sha256sum k1.efi k1-sb.cer >> SHA256SUMS)

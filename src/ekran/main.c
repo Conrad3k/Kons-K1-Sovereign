@@ -28,7 +28,6 @@
 #include "k1_odbior.h"
 #include "k1_uslugi.h"
 
-#define FD_STEROWANIE 3
 #define FD_KARTA 4
 #define POWITANIE_S 2.0 /* a new client waits for the saved settings at most this long (powitaj_nowych) */
 
@@ -83,6 +82,14 @@ static void odswiezania_daj(int kl)
 
 static int zdarzenie_sterowania(const struct k1_komunikat *k)
 {
+    if (k->typ == K1_KOM_SEN) { /* 0.29.0 (ADR 0109): the computer goes to sleep / woke up */
+        sen_ekran(k->a);
+        return 1;
+    }
+    if (k->typ == K1_KOM_BLOKADA) { /* 0.29.0: the session locked over its windows */
+        kurtyna_blokada(k->a);
+        return 1;
+    }
     if (k->typ == K1_KOM_SKARB_STAN) { /* 0.21.5 (#21): the vault opened after the password — we stay */
         if (k->a != K1_SKARB_ZABLOKOWANY)
             ustawienia_odblokowane();
@@ -250,6 +257,7 @@ static void przestaw_tryb(void)
     s.H = (int32_t)s.tryb.vdisplay;
     if (przygotuj_tlo() != 0)
         k1_koniec(TAG, "brak pamięci na tło %dx%d", (int)s.W, (int)s.H);
+    kurtyna_nowy_rozmiar();
     s.x = s.x >= s.W ? s.W - 1 : s.x;
     s.y = s.y >= s.H ? s.H - 1 : s.y;
     for (i = 0; i < MAKS_POW; i++) {
@@ -319,28 +327,31 @@ static void start(void)
     t0 = k1_teraz();
     if (przygotuj_tlo() != 0)
         k1_koniec(TAG, "brak pamięci na tło");
+    kurtyna_start(); /* 0.29.0 (ADR 0110): the vault waits for its password — the picture comes out of the dark */
     kursor_przygotuj(); /* also the grips of a zone's frame (0.10.5 step 4); 0.21.0 step 6: at the scale */
     for (i = 0; i < 2; i++) {
         if (utworz_bufor(&s.buf[i], s.tryb.hdisplay, s.tryb.vdisplay) != 0)
             k1_koniec(TAG, "nie można utworzyć bufora obrazu");
-        for (y = 0; y < s.tlo.wys; y++)
+        for (y = 0; y < s.tlo.wys && !kurtyna_rysuje(); y++) /* else black, as the buffer comes */
             memcpy(s.buf[i].obraz.px + (size_t)y * s.buf[i].obraz.krok, s.tlo.px + (size_t)y * s.tlo.krok,
                    (size_t)s.tlo.szer * sizeof(uint32_t));
     }
     s.x = s.W * 3 / 4;
     s.y = s.H / 2;
-    zapisz_klatke(&s.buf[0], NULL, NULL);
+    if (!kurtyna_rysuje())
+        zapisz_klatke(&s.buf[0], NULL, NULL);
 
     if (pokaz_tryb(s.buf[0].fb, s.tryb_nr) != 0)
         k1_koniec(TAG, "karta nie pokazuje żadnego trybu %ux%u", s.tryb.hdisplay, s.tryb.vdisplay);
     s.przedni = 0;
     k1_log(TAG, "tryb %ux%u @ %u Hz", s.tryb.hdisplay, s.tryb.vdisplay, s.tryb.vrefresh);
-    k1_log(TAG, "pierwsza klatka: tapeta (%.1f s)", k1_teraz() - t0);
+    k1_log(TAG, "pierwsza klatka: %s (%.1f s)", kurtyna_rysuje() ? "ciemność przed ekranem hasła" : "tapeta", k1_teraz() - t0);
     strefa_bufory_start(); /* 0.10.11 step 2 (ADR 0051): zones' windows from buffers of the card, the layer */
     warstwa_start();
     if (s.brak_flip)
         zglos_obraz(); /* simpledrm: no flip will come, the mode set is the proof */
     ustawienia_po_starcie();
+    kurtyna_po_starcie();
 }
 
 /* Rate-limited status line (never key codes): used by the tests as evidence. */
@@ -393,7 +404,7 @@ static int powitanie_ms = -1; /* a new client waits for its greeting: the next l
 static int czas_czekania(void)
 {
     int czekaj = powitanie_ms;
-    if (s.nowy_tryb && !s.flip_w_toku)
+    if (s.nowy_tryb && !s.flip_w_toku && !sen_ekran_zgaszony())
         return 0; /* the saved resolution after the first frame: at once, not on the first client's message */
     /* Without page flip (simpledrm, ThinkPad X230) nothing paces us: at most 60 frames a second,
      * otherwise every mouse event (125–1000 a second) would compose a frame. */
@@ -401,6 +412,7 @@ static int czas_czekania(void)
         double zostalo = s.ost_klatka + 1.0 / 60.0 - k1_teraz();
         skroc(&czekaj, zostalo > 0 ? (int)(zostalo * 1000.0) + 1 : 0);
     }
+    skroc(&czekaj, kurtyna_czas_ms());     /* 0.29.0: the password screen comes or goes, the picture darkens */
     skroc(&czekaj, wylaczanie_czas_ms());  /* 0.10.7 step 6: the dots of the screen "Wyłączanie" move */
     skroc(&czekaj, pelny_czas_ms());       /* 0.11.0 step 1: the pill over the full screen goes */
     skroc(&czekaj, schowek_czas_ms());     /* step 5: "Wklejono z: …" on a zone's frame goes */
@@ -449,13 +461,15 @@ int main(void)
                     k1_log(TAG, "źródło wejścia zamknięte");
                 rozlacz(i);
             }
-        if (s.nowy_tryb && !s.flip_w_toku)
+        if (s.nowy_tryb && !s.flip_w_toku && !sen_ekran_zgaszony())
             przestaw_tryb();
         powitanie_ms = powitaj_nowych();
         rozmiar_sprawdz(); /* 0.10.5 step 4: a new work area — maximized zone windows follow it */
-        if (s.zmiana && !s.flip_w_toku && (!s.brak_flip || k1_teraz() - s.ost_klatka >= 1.0 / 60.0)) {
+        sen_ekran_krok();
+        if (s.zmiana && !s.flip_w_toku && !sen_ekran_zgaszony() && (!s.brak_flip || k1_teraz() - s.ost_klatka >= 1.0 / 60.0)) {
             s.zmiana = 0;
             s.ost_klatka = k1_teraz();
+            sen_ekran_klatka();
             pokaz();
         }
         loguj_kursor();

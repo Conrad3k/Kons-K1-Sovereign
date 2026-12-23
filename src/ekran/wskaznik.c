@@ -29,6 +29,8 @@ int pod_kursorem(int *ramka)
 {
     int idx[MAKS_POW], n = kolejnosc(idx), i;
     *ramka = 0;
+    if ((i = kurtyna_panel_pod()) >= 0 || kurtyna_zablokowane()) /* 0.29.0: a locked session — the password screen or nobody */
+        return i;
     if ((i = zabezpieczenia()) >= 0) /* 0.13.0 step 6: the security screen takes the pointer everywhere */
         return i;
     for (i = n - 1; i >= 0; i--) {
@@ -109,7 +111,7 @@ static void przycisk(int nr, int wcisniety)
                 aktywuj(cel);
         }
         /* The shell closes its menus when the user clicks anywhere else — first: "Pliki" on a frame opens its panel. */
-        if (sh >= 0 && (cel < 0 || s.p[cel].kl != sh))
+        if (sh >= 0 && (cel < 0 || s.p[cel].kl != sh) && !kurtyna_zablokowane())
             wyslij(sh, k1_komunikat_nowy(K1_KOM_WSKAZNIK, 0, s.x, s.y, K1_WSK_WCISNIECIE, nr, (int32_t)s.mody));
         if (ramka != 0 && s.chwyt < 0 && nr == K1_PRZYCISK_LEWY)
             strefa_wcisniecie(cel, ramka); /* a zone's frame: K1's buttons, moving the window */
@@ -153,6 +155,12 @@ void wskaznik_puszczony(void)
     s.ciagniete = -1;
 }
 
+void wskaznik_od_nowa(void)
+{
+    ruch_wskaznika();
+    s.zmiana = 1;
+}
+
 /* A key for the shell (the Super key, Alt+Tab): to its first surface — never to the window with the focus. */
 static void do_powloki(const struct k1_zdarzenie *z)
 {
@@ -193,10 +201,37 @@ static int przelaczanie(const struct k1_zdarzenie *z)
     return 1;
 }
 
+static int trzymany; /* the last key (no modifier) that went down in the window with the focus, 0: it went up */
+
+/* Any of them may be down: a guest that never sees a key go up repeats it for ever (its programs repeat keys themselves). */
+void klawisze_strefy(void)
+{
+    static const int mody[] = { KEY_LEFTCTRL, KEY_LEFTALT, KEY_RIGHTCTRL, KEY_RIGHTALT, KEY_LEFTSHIFT, KEY_RIGHTSHIFT };
+    const struct pow *f = s.fokus >= 0 ? &s.p[s.fokus] : NULL;
+    if (f == NULL || s.kl[f->kl].rola != K1_ROLA_STREFA)
+        return;
+    if (trzymany != 0)
+        wyslij(f->kl, k1_komunikat_nowy(K1_KOM_KLAWISZ, f->id, trzymany, 0, 0, 0, 0));
+    for (size_t i = 0; i < sizeof mody / sizeof mody[0]; i++)
+        wyslij(f->kl, k1_komunikat_nowy(K1_KOM_KLAWISZ, f->id, mody[i], 0, 0, 0, 0));
+    trzymany = 0;
+}
+
+void klawisze_koniec(void)
+{
+    struct k1_zdarzenie alt = { .typ = K1_ZD_KLAWISZ, .kod = KEY_LEFTALT, .wartosc = 0 };
+    klawisze_strefy();
+    s.mody = 0;
+    if (s.przelaczanie)
+        do_powloki(&alt);
+    s.przelaczanie = 0;
+}
+
 /* A key to the window with the focus; 0.11.0 step 5: Ctrl+V to a zone — its text first (D5: A). */
 static void do_fokusu(const struct k1_zdarzenie *z)
 {
     struct pow *p = &s.p[s.fokus];
+    trzymany = z->wartosc ? z->kod : z->kod == trzymany ? 0 : trzymany;
     if (z->wartosc == 1)
         schowek_gest(s.fokus); /* Ctrl+C, Ctrl+V of the user */
     if (z->kod == KEY_V && z->wartosc == 1 && (s.mody & K1_MOD_CTRL) && !(s.mody & K1_MOD_ALT) &&
@@ -223,6 +258,8 @@ static int do_pulpitu(const struct k1_zdarzenie *z)
 static void klawisz(const struct k1_zdarzenie *z)
 {
     int bit = 0, i;
+    if (sen_ekran_klawisz(z)) /* 0.29.0 (ADR 0109): the sleep key is K1's, on the password screen too */
+        return;
     if (zab_ctrl_alt_del(z)) /* 0.13.0 step 6 (ADR 0061): never to a window — the shell's security screen */
         return;
     switch (z->kod) {
@@ -243,7 +280,7 @@ static void klawisz(const struct k1_zdarzenie *z)
     default:
         break;
     }
-    if (bit && logowanie() < 0 && zabezpieczenia() < 0 && przelaczanie(z)) /* Alt let go: the shell shows the window picked */
+    if (bit && logowanie() < 0 && !kurtyna_zablokowane() && zabezpieczenia() < 0 && przelaczanie(z)) /* Alt let go: the shell shows the window picked */
         return;
     if (bit) {
         s.mody = z->wartosc ? (s.mody | bit) : (s.mody & ~bit);
@@ -251,7 +288,7 @@ static void klawisz(const struct k1_zdarzenie *z)
             return;
         /* K1's applications read the modifiers from each key's message (c). A zone's guest has a keyboard of its own:
          * it must see Shift, Ctrl and Alt go down and up, or nothing typed there is a capital, ":" or Ctrl+C. */
-        if (logowanie() < 0 && zabezpieczenia() < 0 && s.fokus >= 0 && s.kl[s.p[s.fokus].kl].rola == K1_ROLA_STREFA)
+        if (logowanie() < 0 && !kurtyna_zablokowane() && zabezpieczenia() < 0 && s.fokus >= 0 && s.kl[s.p[s.fokus].kl].rola == K1_ROLA_STREFA)
             wyslij(s.p[s.fokus].kl, k1_komunikat_nowy(K1_KOM_KLAWISZ, s.p[s.fokus].id, z->kod, z->wartosc, s.mody, 0, 0));
         return;
     }
@@ -265,6 +302,8 @@ static void klawisz(const struct k1_zdarzenie *z)
             }
         return;
     }
+    if (kurtyna_zablokowane()) /* 0.29.0: locked, and the password screen is not here yet: nobody gets it */
+        return;
     if (zab_klawisz(z)) /* 0.13.0 step 6: the security screen takes every key, as the password screen does */
         return;
     /* 0.12.0 step 2: the volume keys are the shell's (gui changes the volume of K1, ekran shows the pill) — never the

@@ -54,5 +54,7 @@ void jasnosc(void);
 void jezyk(void);
 /* test_komunikat_zasoby.c (0.24.0) */
 void zasoby_siec(void);
+/* test_komunikat_sen.c (0.29.0) */
+void sen(void);
 
 #endif

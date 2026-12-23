@@ -155,10 +155,12 @@ static void okresowe(void)
         nastepne_skanowanie = t + (uevent_fd >= 0 ? 10.0 : 2.0);
     nowe_karty(uevent_drm || uevent_zalegle, uevent_siec || uevent_zalegle, uevent_podswietlenie || uevent_zalegle);
     uevent_wejscie = uevent_dysk = uevent_zasilanie = uevent_drm = uevent_siec = uevent_podswietlenie = uevent_zalegle = 0;
+    haslo_okresowe();
     if (tryb_ratunkowy) { /* 0.13.0 step 3: nothing else runs */
         ratunek_okresowe();
         return;
     }
+    sen_okresowe(t); /* 0.29.0: may sleep here, for hours */
     inst_dyski_okresowe(t);
     karta_ratunek_okresowe(t); /* a network or a sound card that does not answer */
     energia_usb_okresowe(t);  /* #45: USB devices without a driver may sleep */
@@ -171,6 +173,7 @@ static void okresowe(void)
     dzwiek_okresowe(t);  /* 0.12.0 step 1: the sound card and the clients' channels */
     filmy_po_starcie(t); /* 0.10.9 step 2: the question, what the card decodes */
     filmy_wyslij_ustawieniom();
+    komputer_okresowe(t); /* 0.29.0 (ADR 0111) */
     posrednik_po_starcie(t); /* 0.10.9 step 5: the question, whether the card serves fast graphics */
     posrednik_wyslij_ustawieniom();
     sesje_okresowe();
@@ -224,6 +227,12 @@ static int czas_czekania(double t, double najblizszy)
     return ms >= maks ? maks : (int)ms;
 }
 
+/* The earlier of two times; one that is not set (<= 0) does not count. */
+static double wczesniej(double a, double b)
+{
+    return b > 0 && (a < 0 || b < a) ? b : a;
+}
+
 int main(void)
 {
     int sfd = przygotuj(), kod;
@@ -236,6 +245,7 @@ int main(void)
             void (*obsluz)(void);
         } kanaly[] = {
             { &test_kanal, obsluz_test },     { &gui_kanal, obsluz_gui }, { &dzwiek_kanal, obsluz_dzwiek },
+            { &haslo_kanal, obsluz_haslo },   { &przyciski_ep, obsluz_przyciski }, /* 0.29.0 (ADR 0109) */
             { &skarb_ster, obsluz_skarbiec }, /* skarbiec ending is seen by waitpid */
             { &inst_kanal, obsluz_instalacje }, { &inst_ster, obsluz_zapis },
             { &akt_kanal, obsluz_aktualizacje }, /* 0.10.5 step 1: Ustawienia → Aktualizacje */
@@ -280,12 +290,10 @@ int main(void)
         pfd[n].fd = proba.log;
         pfd[n].events = POLLIN;
         zrodla[n++] = &proba;
-        if (zasoby_kanal >= 0 && (najblizszy < 0 || nastepny_raport < najblizszy))
-            najblizszy = nastepny_raport;
-        if (strefy_wylaczanie_kiedy() > 0 && (najblizszy < 0 || strefy_wylaczanie_kiedy() < najblizszy))
-            najblizszy = strefy_wylaczanie_kiedy(); /* the power off right after the screen "Wyłączanie" was shown */
-        if (dzwiek_karta_kiedy(t) > 0 && (najblizszy < 0 || dzwiek_karta_kiedy(t) < najblizszy))
-            najblizszy = dzwiek_karta_kiedy(t);
+        najblizszy = wczesniej(najblizszy, zasoby_kanal >= 0 ? nastepny_raport : -1);
+        najblizszy = wczesniej(najblizszy, strefy_wylaczanie_kiedy()); /* right after the screen "Wyłączanie" was shown */
+        najblizszy = wczesniej(najblizszy, sen_kiedy());
+        najblizszy = wczesniej(najblizszy, dzwiek_karta_kiedy(t));
         if (poll(pfd, n, czas_czekania(t, najblizszy)) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll: %s", strerror(errno));
 

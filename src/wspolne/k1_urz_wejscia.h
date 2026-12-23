@@ -13,14 +13,17 @@
 #define K1_URZ_INNE 4       /* other keys or buttons (volume keys, a remote) */
 #define K1_URZ_MAKS 7
 
-/* The bitmaps of sysfs (capabilities/ev, key, rel, abs, properties): words of hex digits separated by one space,
+/* The bitmaps of sysfs (capabilities/ev, key, rel, abs, properties, capabilities/sw): words of hex digits separated by one space,
  * the most significant first, at most 16 digits each. */
 struct k1_urz_bity {
-    const char *ev, *key, *rel, *abs, *prop; /* NULL: the file was not there (= no bits) */
+    const char *ev, *key, *rel, *abs, *prop, *sw; /* NULL: the file was not there (= no bits) */
 };
 
 /* K1_URZ_*: one bit — KLAWIATURA wins over MYSZ (a "mouse" that also types is a keyboard for the question). */
 int k1_urz_rodzaj(const struct k1_urz_bity *b);
+
+/* 1: a button of the computer itself (0.29.0, ADR 0109) — the lid's switch, or keys and none but power and sleep. */
+int k1_urz_przycisk(const struct k1_urz_bity *b);
 
 /* Bit `nr` of a sysfs bitmap: 1, 0, or -1 when the text is not such a bitmap. */
 int k1_urz_bit(const char *bitmapa, unsigned nr);

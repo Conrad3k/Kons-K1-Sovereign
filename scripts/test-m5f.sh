@@ -69,7 +69,7 @@ def aktualizacje(g):
     ox, oy = int(o.group(4)), int(o.group(5))
     klik(ox + int(sk.group(1)), oy + int(sk.group(2)) + q.wiersz_sekcji(10) * int(sk.group(3)))
     return ox, oy, czekaj(STAN_AKT, czas=60)
-STAN_AKT = r"K1-USTAWIENIA: aktualizacje: (?!sprawdzam)([^(]+?) \(dysk: ([^,]*), pendrive: ([^)]*)\); przycisk (-?\d+),(-?\d+)"
+STAN_AKT = r"K1-USTAWIENIA: aktualizacje: (?!sprawdzam)([^(\n]+?) \(dysk: ([^,]*), pendrive: ([^)]*)\); przycisk (-?\d+),(-?\d+)"
 
 g = czekaj(r"K1-GUI: pulpit gotowy: Start (\d+),(\d+), aplikacje od (\d+),(\d+) co (\d+)", czas=200)
 sprawdz("pulpit gotowy", g)
@@ -364,7 +364,7 @@ fi
 # 0.9.0 step 3 (ADR 0038): the boot files of the disk (its K1-EFI at 1 MiB) and of the stick, through mtools
 export MTOOLS_SKIP_CHECK=1
 EFI_DYSK="$DYSK@@1M" EFI_PEN="$PEN@@1M"
-PLIKI_STARTOWE="EFI/BOOT/BOOTX64.EFI EFI/BOOT/grubx64.efi EFI/BOOT/mmx64.efi boot/grub/grub.cfg boot/grub/start.png boot/grub/ekran/1280x800.png .disk/info k1/klucz.cer"
+PLIKI_STARTOWE="EFI/BOOT/BOOTX64.EFI EFI/BOOT/grubx64.efi EFI/BOOT/mmx64.efi boot/grub/grub.cfg boot/grub/start.png boot/grub/ekran/1280x800.png .disk/info k1/klucz.cer k1/klucz.efi K1.cer boot/grub/klucz.cfg boot/grub/klucz/klucz-pl-100.png boot/grub/klucz/klucz-pl-100.txt"
 pliki_startowe() { # 0: the disk's boot files are the stick's (and nothing else), fsck.fat finds nothing wrong
     for p in $PLIKI_STARTOWE; do
         rm -f "$TESTY/m5f-p1" "$TESTY/m5f-p2"

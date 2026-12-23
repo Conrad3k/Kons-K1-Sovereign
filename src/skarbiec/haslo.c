@@ -1,6 +1,8 @@
 /* K1 skarbiec — the password (ADR 0017): unlocking the vault from the login screen, setting / changing /
  * removing it from Ustawienia, and the limit of attempts (counted here, whatever a client does). The password
- * never reaches the log and is wiped from memory after use. Part of skarbiec (skarbiec.h). */
+ * never reaches the log and is wiped from memory after use. Since 0.29.0 (ADR 0109) the login screen also stands over an
+ * open vault — the session locked while the computer slept: the password is checked the same way, and nadzorca hears from
+ * skarbiec itself that it was right. Part of skarbiec (skarbiec.h). */
 #include <string.h>
 
 #include "k1_komunikat.h"
@@ -46,12 +48,33 @@ static int czytaj_haslo(int fd, size_t dl, char *h)
     return 0;
 }
 
+/* The vault is open and has a password: is it this one? Then nadzorca opens the session that was locked over it. */
+static int odblokuj_sesje(int fd, size_t dl)
+{
+    char h[K1_HASLO_MAKS + 1];
+    int r;
+    if (sekund_do_proby() > 0)
+        return K1_MAG_HASLO;
+    if (czytaj_haslo(fd, dl, h) != 0)
+        return K1_MAG_ARG;
+    r = k1_mag_sprawdz_haslo(&mag, h);
+    crypto_wipe(h, sizeof h);
+    if (r == K1_MAG_OK) {
+        zle_proby = 0;
+        k1_log(TAG, "hasło dobre — sesja może wrócić");
+        do_nadzorcy(k1_komunikat_nowy(K1_KOM_BLOKADA, 0, 0, 0, 0, 0, 0));
+    } else if (r == K1_MAG_HASLO) {
+        zla_proba();
+    }
+    return r;
+}
+
 int haslo_odblokuj(int fd, size_t dl)
 {
     char h[K1_HASLO_MAKS + 1];
     int r;
     if (!zablokowany)
-        return trwaly ? K1_MAG_OK : K1_MAG_ARG;
+        return trwaly && mag.haslo ? odblokuj_sesje(fd, dl) : trwaly ? K1_MAG_OK : K1_MAG_ARG;
     if (sekund_do_proby() > 0)
         return K1_MAG_HASLO;
     if (czytaj_haslo(fd, dl, h) != 0)

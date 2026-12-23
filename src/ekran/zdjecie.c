@@ -113,20 +113,20 @@ void zdjecie_wczytaj(void)
         k1_log(TAG, "zdjęcie na tapetę wczytane ze skarbca (%ux%u)", zw, zh);
 }
 
-static int haslo; /* s.tlo is the password screen's background (0.21.5) */
+static int odlozone; /* s.tlo waits to be painted: nobody sees it under the curtain (0.29.0) */
 
-int tlo_hasla(void)
+int tlo_odlozone(void)
 {
-    return haslo;
+    return odlozone;
 }
 
-/* The wallpaper `wariant` on s.tlo: the photo, or a painted variant; while the vault is locked — the password screen's
- * background (0.21.5, #21: the same picture as the password screen, so none other shows a moment before or after it). */
+/* The wallpaper `wariant` on s.tlo: the photo, or a painted variant. While the vault is locked the user's choice is not
+ * known yet and the curtain covers everything (kurtyna.c): only black — painting takes time the start does not have. */
 void rysuj_tlo(int wariant)
 {
-    haslo = ustawienia_zablokowane();
-    if (haslo) {
-        k1_tlo_hasla(&s.tlo);
+    odlozone = ustawienia_zablokowane();
+    if (odlozone) {
+        memset(s.tlo.px, 0, (size_t)s.tlo.krok * s.tlo.wys * sizeof(uint32_t));
         return;
     }
     if (wariant == K1_TAPETA_ZDJECIE && zdj != NULL &&

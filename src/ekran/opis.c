@@ -121,7 +121,7 @@ static const char *nazwa_pow(int i)
     if (k->rola == K1_ROLA_APLIKACJA && k1_profil_nazwa(k1_apl_profil(k->apl)) != NULL)
         return k1_profil_nazwa(k1_apl_profil(k->apl));
     /* k1: opis ekranu */
-    return s.p[i].rodzaj == K1_POW_PULPIT ? "Pulpit" : "Panel";
+    return s.p[i].rodzaj == K1_POW_PULPIT ? "Pulpit" : k->rola == K1_ROLA_LOGOWANIE ? "Ekran hasła" : "Panel";
 }
 
 /* Every visible surface bottom to top, its record and its elements' (n at most K1_OPIS_EKRAN_MAKS). */
@@ -131,6 +131,8 @@ static int zbierz(struct k1_opis_el *el)
     for (int j = 0; j < n; j++) {
         int i = idx[j], okno = s.p[i].rodzaj == K1_POW_OKNO;
         const struct pow *p = &s.p[i];
+        if (kurtyna_zaslania() && i != kurtyna_panel_pod())
+            continue; /* 0.29.0: a locked session — only the password screen can be seen */
         if (w >= K1_OPIS_EKRAN_MAKS ||
             !rekord(&el[w], okno ? K1_EL_OKNO : K1_EL_PANEL, s.fokus == i && okno ? K1_EL_FOKUS : 0, okno ? p->okno : 0,
                     p->x, p->y, p->w, p->h, nazwa_pow(i)))

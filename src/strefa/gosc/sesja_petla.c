@@ -4,7 +4,8 @@
  * strona", the counters every 5 s, the compositor's "etap okno", "pomiar …", "pelny 1/0" (0.11.0 step 1), and when
  * closing — "zamykanie gotowe|sygnal|po czasie" (0.10.0 step 5). From the VMM: "zamknij", "pelny 0", "widoczne 0/1"
  * (0.20.10), "pokazany <res>" (0.20.17) — to the compositor as signals; 0.28.5: "popros" — the windows of a program of
- * documents are asked to close, the session goes on (its own "Save changes?" stays on the screen). */
+ * documents are asked to close, the session goes on (its own "Save changes?" stays on the screen); 0.29.0: "czas S MS" —
+ * the computer slept, the clock is set (czas.c). */
 #include <errno.h>
 #include <poll.h>
 #include <signal.h>
@@ -18,6 +19,7 @@
 #include <unistd.h>
 
 #include "aplikacja.h"
+#include "czas.h"
 #include "gosc.h"
 
 #define PILNUJ_PIERWSZY_MS 2000u
@@ -29,6 +31,18 @@ static uint64_t teraz_ms(void)
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
     return (uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u;
+}
+
+static void czas_od_k1(const char *b)
+{
+    struct timespec t, bylo;
+    if (!czas_z_linii(b, &t))
+        return;
+    clock_gettime(CLOCK_REALTIME, &bylo);
+    if (clock_settime(CLOCK_REALTIME, &t) == 0)
+        loguj("zegar po śnie komputera: przestawiony o %lld s", (long long)(t.tv_sec - bylo.tv_sec));
+    else
+        loguj("zegar po śnie komputera: %s", strerror(errno));
 }
 
 static void do_vmm(int ster, const char *l)
@@ -286,6 +300,7 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
                 widocznosc(b, s->komp); /* 0.20.10 */
                 pokazany(b, s->komp);   /* 0.20.17 */
                 motyw_od_k1(b);         /* 0.28.0 */
+                czas_od_k1(b);          /* 0.29.0 */
             }
             if (n <= 0 || strstr(b, "zamknij") != NULL)
                 zamykanie_start(&p, n > 0);

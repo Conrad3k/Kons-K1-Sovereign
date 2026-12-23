@@ -5,6 +5,38 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.29.0] BETA — 2026-12-23
+
+**Wydanie gałęzi Beta: K1 sam prowadzi przez dopisanie klucza Secure Boot, umie spać i spokojniej się budzi. Przed instalacją pokazuje, co widzi w komputerze.**
+
+**Secure Boot od pierwszego startu:** komputer, który nie zna jeszcze klucza K1, pokazuje kartę „Jeszcze jeden krok: klucz K1” z siedmioma krokami (po polsku i po angielsku), a Enter otwiera MokManagera. Pomyłka niczego nie psuje: karta po prostu wraca. Tak samo na pendrivie, płycie i dysku. **Uśpienie:** „Uśpij” jest w menu Start, na ekranie hasła i pod Ctrl+Alt+Del; działa też zamknięcie pokrywy, przycisk zasilania i klawisz uśpienia. Po przebudzeniu wszystkie okna są na miejscu, a gdy jest hasło, najpierw trzeba je wpisać. K1 pilnuje baterii także we śnie. **Ekran hasła:** wychodzi łagodnie z ciemności, za każdym razem z inną tapetą, a po haśle odsłania gotowy pulpit. **„Twój komputer”:** przy starcie z pendrive'a jeden krok ekranu powitalnego mówi, czy będzie szybka grafika i jaki procesor, pamięć, karty, dyski i sieć widzi K1.
+
+Opis w K1: „Uśpij” w menu Start i pod pokrywą laptopa: okna czekają, bateria też. Ekran hasła z losową tapetą i płynnym przejściem do pulpitu. Na komputerze z Secure Boot K1 sam prowadzi przez dopisanie swojego klucza.
+
+### Dodane
+- **Karta klucza K1** (`narzedzia/ekran_klucza.c`, `boot/grub/klucz.cfg`; ADR 0108): GRUB sprawdza klucz małym podpisanym programem (`k1/klucz.efi`), a gdy komputer go nie zna, pokazuje kartę w czterech wielkościach i otwiera MokManagera. Z karty można też zmienić język (L), wejść do ustawień BIOS-u (B) i wyłączyć komputer (W). Edytor i konsola GRUB-a są przy karcie zamknięte.
+- **Uśpienie** (`src/nadzorca/sen.c`, `przyciski.c`; ADR 0109): jądro wybiera S3 albo S0ix, a K1 ma sterowniki, dzięki którym nowsze laptopy naprawdę schodzą do najgłębszego spoczynku (`AMD_PMC`, `INTEL_PMC_CORE`, `USB4`). Budzik co jakiś czas zagląda do baterii i przy 5 % wyłącza komputer. Pobudka przy zamkniętej pokrywie nie zapala ekranu: K1 śpi dalej. Ustawienia → Bateria pokazują, ile trwał ostatni sen, ile kosztował baterii i jaka jego część była głęboka.
+- **Blokada po śnie** (ADR 0109): z hasłem sesja czeka zamknięta pod ekranem hasła. Nikt poza nim nie dostaje klawiszy ani kliknięć, a obraz okien nie pokazuje się nawet na chwilę.
+- **Kurtyna ekranu hasła** (`src/ekran/kurtyna.c`; ADR 0110, #113): losowa tapeta, wejście z ciemności, panel hasła, który lekko się podnosi, i odsłonięcie pulpitu dopiero wtedy, gdy jest cały.
+- **„Twój komputer”** na ekranie powitalnym (`src/gui/powitanie_komp.c`; ADR 0111): szybka grafika (tak, nie albo „włącz wirtualizację w BIOS-ie”), procesor, pamięć, karty graficzne, dyski, sieć, Secure Boot i TPM.
+- **Raport na pendrive** ma dział o śnie: jakie stany zna komputer, ile razy zasnął, co go zatrzymało.
+- **Test `test-sen.sh`** (S3 i s2idle): sen z każdego miejsca, blokada, złe hasło, obraz po pobudce.
+
+### Zmienione
+- **Menu Start** jest szersze (496 px), żeby zmieścić cztery przyciski: „Zablokuj”, „Uśpij”, „Uruchom ponownie” i „Wyłącz”.
+- **Krótkie naciśnięcie przycisku zasilania** usypia komputer. Dotąd nic nie robiło; przytrzymany wyłącza go jak zawsze.
+
+### Porządki
+- README po polsku i po angielsku opisuje to, co K1 umie dziś; instrukcja ma nowe sekcje o Secure Boot, uśpieniu i „Twoim komputerze”.
+- Z dokumentów zniknęły listy sprawdzeń sprzed wielu wersji, załatane ryzyka i odrzucone szkice. Zostało to, co nadal otwarte albo ważne dla bezpieczeństwa.
+
+## [0.28.9] — 2026-12-23
+
+**Przeniesienie z Bety (`0.28.8 BETA`): LibreOffice w Sklepie i pliki bez pytań. Jeden plik w Plikach i w każdym programie, Ctrl+S zapisuje w oryginale, a na pasku okna jest przycisk „Pliki”.**
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.28.8 BETA` (razem z tym, co przyniosły 0.28.5, 0.28.6 i 0.28.7). **LibreOffice** instaluje się ze Sklepu jak Discord i działa bez internetu: teksty, arkusze, prezentacje, PDF-y i starsze formaty. Przed instalacją Sklep pyta, co ma otwierać; wybór można zmienić w Ustawieniach → Aplikacje. **Jeden plik:** dwuklik w Plikach otwiera dokument w jego programie, także wtedy, gdy program był zamknięty, a Ctrl+S zapisuje go od razu w tym samym miejscu. W Koszu zostaje wersja sprzed otwarcia. **Okna programów:** „Otwórz” i „Zapisz jako” w LibreOffice, Firefoksie i Discordzie pokazują foldery K1. **Przycisk „Pliki”** na środku paska okna mówi, co jest zapisane, i dodaje do programu plik z Plików. **Pobrane** trafiają do Plików od razu po kliknięciu. **Firefox** idzie za trybem ciemnym K1 także z szybką grafiką. **Ekran powitalny** wita przy każdym pierwszym starcie z pendrive'a, także na komputerze, który ma już K1. Szczegóły: ADR 0104–0107 i wpisy wersji Beta niżej. Formaty danych bez zmian.
+
+Opis w K1: LibreOffice w Sklepie, a pliki bez pytań: Ctrl+S zapisuje w oryginale, pobrane trafiają od razu do Plików, a dwuklik otwiera plik w jego programie. Przycisk „Pliki” na pasku okna mówi, co jest zapisane.
+
 ## [0.28.8] BETA — 2026-12-23
 
 **Wydanie gałęzi Beta: przycisk „Pliki” na pasku okna działa w każdym programie, a PDF otwiera się w LibreOffice także za pierwszym razem.**

@@ -85,8 +85,8 @@ ADR 0054 pkt 1); swoje kopie zamyka od razu. Bez `open`, `socket`, `memfd_create
    skalę: łagodnie w dół do 1 ms przed głośną ramką, z powrotem 6 dB na 50 ms), zamiana na format karty z **ditherem**
    TPDF (±1 krok; bez niego, gdy każda próbka okresu już jest pełnym krokiem — przezroczystość 100 % i cisza), zapis okresu
    (`WRITEI_FRAMES`). Raz na minutę gry (gdy coś było): „ostatnia minuta: ogranicznik w N okresach, złe próbki od
-   klientów: M”. Brakujące ramki strumienia to cisza; „niedobór” karty (EPIPE) →
-   PREPARE i dalej (licznik przerw w logu).
+   klientów: M”. Brakujące ramki strumienia to cisza; „niedobór” karty (EPIPE) i sen
+   komputera (ESTRPIPE) → PREPARE i dalej (licznik przerw w logu).
 6. **Cisza (T8):** bez strumieni karta gra ciszę jeszcze 5 s, potem DROP + HW_FREE (log: „cisza: karta uśpiona”, liczba
    przerw, okresów z ogranicznikiem i złych próbek). Od 0.18.1 potem **uśpienie kodeka** (niżej, `kodek.c`).
 7. **Słuchawki (krok 2):** wśród kontrolek karty usługa szuka gniazd słuchawek (`k1_dzw_gniazdo_sluchawek`: kontrolka karty

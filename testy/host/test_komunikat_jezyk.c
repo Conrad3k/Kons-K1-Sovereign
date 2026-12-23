@@ -4,6 +4,7 @@
  * its list of disks (ADR 0102: INST_LISTA e, INST_ZMIANA); src/wspolne/k1_kom_ekran.c, k1_kom_nadzorca.c. Part of test_komunikat (test_komunikat.h). */
 #define K1_TEST_CZESC
 #include "k1_jezyk.h"
+#include "k1_posrednik.h"
 #include "test_komunikat.h"
 
 static void powitanie(void)
@@ -18,6 +19,17 @@ static void powitanie(void)
     EXPECT(zle(K(K1_KOM_POWITANIE, 1, K1_POWIT_PENDRIVE, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     /* 0.28.5 (ADR 0106): a K1 on the computer's disk — only from a stick; back: "Użyj K1 z tego komputera" */
     EXPECT(ok(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 0, 1, 0, 0), K1_KIER_OD_NADZORCY));
+    /* "Twój komputer" (0.29.0, ADR 0111): gui asks; the numbers of the computer */
+    EXPECT(ok(K(K1_KOM_KOMPUTER, 0, 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && ok(K(K1_KOM_KOMPUTER, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_KOMPUTER, 0, 2, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && zle(K(K1_KOM_KOMPUTER, 0, 1, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(ok(K(K1_KOM_KOMPUTER, 0, 7650, K1_KOMP_BITY, K1_POSR_KARTA_UMIE, 2, 1024), K1_KIER_OD_NADZORCY));
+    EXPECT(ok(K(K1_KOM_KOMPUTER, 0, 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_KOMPUTER, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_KOMPUTER, 0, K1_KOMP_MIB_MAKS + 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_KOMPUTER, 0, 1, K1_KOMP_BITY + 1, 0, 0, 0), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_KOMPUTER, 0, 1, -1, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_KOMPUTER, 0, 1, 0, K1_POSR_KARTA_MAKS + 1, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_KOMPUTER, 0, 1, 0, 0, 1, 0), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_KOMPUTER, 0, 1, 0, 0, 0, 5), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_KOMPUTER, 0, 1, 0, 0, K1_KOMP_DYSKI_MAKS + 1, 5), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_KOMPUTER, 1, 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_KOMPUTER, 0, 1, 0, 0, 0, 0), K1_KIER_DO_EKRANU) && zle(K(K1_KOM_KOMPUTER, 0, 1, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
     EXPECT(ok(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 1, 1, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PENDRIVE, 1, 2, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(zle(K(K1_KOM_POWITANIE, 0, K1_POWIT_PLYTA, 0, 1, 0, 0), K1_KIER_OD_NADZORCY));

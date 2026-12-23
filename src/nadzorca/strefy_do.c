@@ -151,7 +151,7 @@ void strefa_do(const struct k1_komunikat *k, int fd)
     k1_log(TAG, "plik %u do strefy %d (nr %u, %llu B)%s", wpis.id, strefa, nastepny_nr, (unsigned long long)wpis.rozmiar,
            k->b == K1_PS_TRYB_OTWORZ ? " — otworzyć" : k->b == K1_PS_TRYB_UPUSC ? " — upuszczony na okno" :
            k->b == K1_PS_TRYB_OKNO ? " — dla programu" : "");
-    if (k->b == K1_PS_TRYB_OTWORZ && bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI) { /* its window, when it has one */
+    if (k->b == K1_PS_TRYB_OTWORZ && bateria_kanal >= 0) { /* its window, when it has one */
         struct k1_komunikat p = k1_komunikat_nowy(K1_KOM_STREFA_POKAZ, (uint32_t)strefa, 0, 0, 0, 0, 0);
         k1_kanal_wyslij(bateria_kanal, &p, sizeof p, -1);
     }

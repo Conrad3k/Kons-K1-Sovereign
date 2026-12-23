@@ -165,6 +165,10 @@ void okienko_mikrofonu_zamknij(void);       /* pasek_gorny.c: when the sign goes
 #define OKIENKO_PASKA_SZER 300     /* the largest popover of the bar: the surface's size (the sound's width, */
 #define OKIENKO_PASKA_WYS 202      /* the battery's height — bateria.c) */
 void wskaznik_okienka_paska(const struct k1_komunikat *m);
+/* sen.c — sleep (0.29.0, ADR 0109) */
+extern int uspij_mozna;                         /* 1: this computer can sleep (SEN_STAN) — "Uśpij" is offered */
+void sen_stan(const struct k1_komunikat *m);    /* SEN_STAN from nadzorca (fd 5) */
+
 extern int zablokuj_mozna; /* 1: a password is set (K1_KOM_SESJA) — the Start menu offers "Zablokuj" (0.11.5) */
 extern int bat_kanal;     /* fd 5 still open */
 
@@ -232,7 +236,7 @@ void dok_zmiana(void); /* pinned or running applications changed: new positions,
 void dok_gotowy(void); /* "pulpit gotowy" with the positions of the bar (after laying the panels out) */
 
 /* menu_start.c */
-#define MENU_SZER 400
+#define MENU_SZER 496 /* the footer with four buttons in Polish (0.29.0: "Uśpij"; before 400) */
 #define MENU_WIERSZ 56
 #define MENU_NAGL 72
 #define MENU_STOPKA 56
@@ -417,6 +421,7 @@ enum k1_ikona ikona_typu(int typ);
 void pobranie_zapisz(int strefa, const struct plik_okna *p); /* pobranie.c: "Zapisz w Plikach" on the panel */
 /* wiadomosc.c (0.28.5) */
 extern struct k1_powierzchnia wiadomosc;
+void wiadomosc_tekst(enum k1_ikona ikona, const char *tytul_, const char *opis); /* 0.29.0: a message of K1 itself */
 void wiadomosc_plik(const struct plik_okna *p); /* a file saved by itself */
 void wiadomosc_zamknij(void);
 void rysuj_wiadomosc(void);

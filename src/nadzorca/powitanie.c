@@ -78,7 +78,8 @@ void powitanie_nowy_gui(void)
 {
     static int nosnik = -1; /* once: the medium of the start does not change */
     struct k1_komunikat k;
-    if (bateria_kanal < 0 || gui_kanal_uid != K1_UID_GUI)
+    komputer_prosba(0); /* the last gui asked, not this one */
+    if (bateria_kanal < 0)
         return;
     if (nosnik < 0) {
         nosnik = nosnik_startu();

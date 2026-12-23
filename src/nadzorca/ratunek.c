@@ -225,10 +225,10 @@ void ratunek_nowy_ekran(void)
     ekran_wyslano = 0;
 }
 
-/* The state to the rescue screen (the password screen's channel: KANAL_BATERII), once per channel and after a change. */
+/* The state to the rescue screen (KANAL_STANU_HASLA), once per channel and after a change. */
 void ratunek_okresowe(void)
 {
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_OCHRONA, 0, K1_OCHR_RATUNEK, ta_wersja, inna_wersja, raport, raport_e);
-    if (tryb_ratunkowy && !ekran_wyslano && bateria_kanal >= 0 && gui_kanal_uid == K1_UID_LOGOWANIE)
-        ekran_wyslano = k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1) == 0;
+    if (tryb_ratunkowy && !ekran_wyslano && haslo_stan >= 0)
+        ekran_wyslano = k1_kanal_wyslij(haslo_stan, &k, sizeof k, -1) == 0;
 }

@@ -1,0 +1,180 @@
+#!/bin/sh
+# Test 0.29.0 (ADR 0109, 0110): uśpienie i ekran hasła. Maszyna z dyskiem danych i snem S3:
+#   1. „nazwy” (obraz testowy z opisem ekranu): bez hasła — Start → „Uśpij”, ekran zabezpieczeń → „Uśpij”, przycisk
+#      zasilania i klawisz uśpienia usypiają komputer (QEMU: „suspended”), po pobudce od razu pulpit z tymi samymi oknami;
+#      z hasłem — po pobudce ekran hasła nad zachowaną sesją: okien nie ma w opisie ekranu, klawisze i Ctrl+Alt+Del do nich
+#      nie trafiają, złe hasło nie otwiera, dobre oddaje tę samą sesję (aplikacje nie startują od nowa)
+#   2. „hasło” (obraz wydania, z animacjami): ekran hasła wychodzi z ciemności, po haśle kurtyna czeka na pulpit i go
+#      odsłania; uśpienie z ekranu hasła i z pulpitu
+#   3. „s2idle”: komputer bez S3 (jądro z mem_sleep_default=s2idle) — sen i pobudka klawiaturą
+# Pokrywy, baterii i pracy karty po śnie QEMU nie ma: reguły sprawdza test_sen_zasady, resztę właściciel na laptopach.
+# Dowody: build/testy/sen-*.log, zrzuty build/testy/sen-*.png. Wymaga: scripts/zbuduj.sh.
+. "$(dirname "$0")/wspolne.sh"
+TESTY=$K1_BUDOWA/testy
+CZAS=${K1_TEST_CZAS:-300}
+mkdir -p "$TESTY"; rm -f "$TESTY"/sen-*
+r=0
+DANE=$TESTY/sen-dane.img ZNAK=$TESTY/sen-znak.img
+dd if=/dev/zero of="$DANE" bs=1M count=16 status=none
+printf 'label: gpt\nstart=2048, size=30000, name="K1-DANE"\n' | sfdisk -q "$DANE" >/dev/null
+dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
+# Maszyna „pc” (i440FX, PIIX4), nie q35: po śnie BIOS QEMU przywraca tylko jej rejestry zasilania (docs/PULAPKI.md).
+S3="-machine pc -global PIIX4_PM.disable_s3=0"
+DYSK_DANYCH="$S3 -drive if=none,id=dane,file=$DANE,format=raw -device virtio-blk-pci,drive=dane,addr=0x1a"
+ZNAK_OPISU="-drive if=none,id=znak,file=$ZNAK,format=raw,readonly=on -device virtio-blk-pci,drive=znak,serial=k1-test-opis,addr=0x1e"
+
+scenariusz() { # $1 = its name, the rest: options of uruchom-qemu.sh
+    n=$1; shift
+    "$K1_REPO/scripts/uruchom-qemu.sh" --log "$TESTY/sen-$n.log" --monitor "$TESTY/sen-$n.sock" --czas "$CZAS" "$@" &
+    QPID=$!
+    K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/sen.py" "$TESTY/sen-$n.log" "$TESTY/sen-$n.sock" "$TESTY" \
+        "$CZAS" "$n" || r=1
+    zamknij_qemu "$TESTY/sen-$n.sock" $QPID
+}
+
+cat > "$K1_BUDOWA/sen.py" <<'PY'
+import os, re, sys, time
+sys.path.insert(0, os.environ["K1_TESTY_PY"])
+from k1qemu import Maszyna
+log, mon, out, limit, tryb = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), sys.argv[5]
+q = Maszyna(log, mon, out, limit, "sen")
+czekaj, sprawdz, ile, tekst = q.czekaj, q.sprawdz, q.ile, q.tekst
+N, E = r"K1-NADZORCA: ", r"K1-EKRAN: "
+spi = lambda: "suspended" in q.monitor_tekst("info status")
+czarny = lambda w, h, px: all(max(px(x, y)) < 8 for x in range(5, w, w // 9) for y in range(5, h, h // 7))
+jasno = lambda w, h, px: max(max(px(x, y)) for x in range(5, w, w // 9) for y in range(5, h, h // 7)) > 90
+
+
+def sen(jak, powod, zasnij, s3=True):
+    """`zasnij` puts the computer to sleep; it sleeps 3 s, then it is woken up. How many sleeps nadzorca logged."""
+    if ile(N + r"pobudka"):
+        time.sleep(1.8)  # PO_POBUDCE_S: the button that woke it up is not a new wish to sleep
+    n, p_, g = ile(N + r"usypiam"), ile(N + r"pobudka"), ile(E + r"ekran zgaszony")
+    pr, w_ = ile(N + r"uśpienie: " + powod), ile(E + r"ekran włączony")
+    zasnij()
+    sprawdz(f"{jak}: nadzorca usypia ({powod})", czekaj(N + r"uśpienie: " + powod, od=pr, czas=20))
+    sprawdz(f"{jak}: najpierw ciemny ekran, potem sen", czekaj(E + r"ekran zgaszony", od=g, czas=20) and
+            czekaj(N + rf"usypiam \({'S3' if s3 else 's2idle'}, bez budzika\)", od=n, czas=20))
+    if s3:
+        sprawdz(f"{jak}: komputer śpi (QEMU: suspended)", q.czekaj_na(spi, czas=60))
+        time.sleep(3)  # the length of the sleep itself
+        q.monitor("system_wakeup")
+    else:
+        time.sleep(3)
+        q.pisz("shift")  # the keyboard wakes a computer in S0ix
+    m = czekaj(N + r"pobudka \(użytkownik\): sen (\d+) s, bez pomiaru baterii, najgłębszy stan", od=p_, czas=60) if s3 else \
+        czekaj(N + r"pobudka \(użytkownik\): sen (\d+) s", od=p_, czas=60)
+    sprawdz(f"{jak}: obudzony, sen policzony", m and 1 <= int(m.group(1)) <= 60, m.group(0) if m else "brak")
+    sprawdz(f"{jak}: ekran wrócił", czekaj(E + r"ekran włączony", od=w_, czas=30))
+
+
+def widac(nazwa, co):
+    """Screenshot `nazwa` once the picture is bright, and the check that it became so (not a black screen)."""
+    w, h, px = q.zrzut(nazwa, gdy=jasno)
+    sprawdz(co, w > 0 and jasno(w, h, px))
+
+
+def otworz_start():
+    q.klik_w("Pasek", "Start", "ikona")
+    return q.czekaj_na_element("Menu Start", czas=20)
+
+
+if tryb == "nazwy":
+    sprawdz("pulpit gotowy, komputer umie spać", czekaj(r"K1-GUI: pulpit gotowy: Start", czas=limit * 0.6) and
+            czekaj(r"K1-GUI: komputer umie spać: Uśpij dostępne", czas=20))
+    q.czekaj_na_element("Pasek", "Start", czas=60)
+    q.klik_w("Pasek", "Notatki", "ikona")
+    sprawdz("Notatki otwarte", q.czekaj_na_element("Notatki", czas=40))
+    m = otworz_start()
+    sprawdz("menu Start: Uśpij, Uruchom ponownie, Wyłącz — wszystkie w panelu, bez „Zablokuj”",
+            m and [e["nazwa"] for e in m["elementy"] if e["rodzaj"] == "przycisk"][::-1] == ["Uśpij", "Uruchom ponownie", "Wyłącz"]
+            and all(m["x"] <= e["x"] and e["x"] + e["w"] <= m["x"] + m["w"] for e in m["elementy"]),
+            str([(e["nazwa"], e["x"], e["w"]) for e in m["elementy"]]) if m else "brak menu")
+    sen("Start → Uśpij", "menu Start", lambda: q.klik_w("Menu Start", "Uśpij", "przycisk"))
+    sprawdz("bez hasła: po pobudce od razu pulpit z Notatkami, bez ekranu hasła",
+            q.czekaj_na_element("Notatki", czas=20) and q.element("Ekran hasła") is None and ile(N + "blokada:") == 0)
+    widac("po-snie", "po pobudce widać pulpit")
+    q.monitor("sendkey ctrl-alt-delete")
+    sprawdz("ekran zabezpieczeń ma „Uśpij”", q.czekaj_na_element("Ekran zabezpieczeń", "Uśpij", czas=20))
+    q.zrzut("ekran-zabezpieczen")
+    sen("Ctrl+Alt+Del → Uśpij", "menu Start", lambda: q.klik_w("Ekran zabezpieczeń", "Uśpij", "przycisk"))
+    sprawdz("ekran zabezpieczeń zamknięty po pobudce",
+            q.czekaj_na(lambda: q.element("Ekran zabezpieczeń") is None, czas=20))
+    sen("przycisk zasilania", "przycisk zasilania", lambda: q.monitor("system_powerdown"))
+    sen("klawisz uśpienia", "klawisz uśpienia", lambda: q.monitor("sendkey sleep"))
+    # the password: the security screen's form, then the same with a lock
+    q.monitor("sendkey ctrl-alt-delete")
+    q.klik_w("Ekran zabezpieczeń", "Hasło", "przycisk")
+    q.czekaj_na_element("Ekran zabezpieczeń", "Zapisz", czas=30)
+    q.pisz("t", "a", "j", "n", "e", "1", "tab", "t", "a", "j", "n", "e", "1", "ret")
+    sprawdz("hasło ustawione", czekaj(r"K1-SKARBIEC: hasło ustawione", czas=120))
+    q.pisz("esc")
+    q.pisz("esc")
+    q.czekaj_na(lambda: q.element("Ekran zabezpieczeń") is None, czas=10)
+    m = otworz_start()
+    p_ = [e["nazwa"] for e in m["elementy"] if e["rodzaj"] == "przycisk"][::-1] if m else []
+    sprawdz("z hasłem: cztery przyciski w menu Start", p_ == ["Zablokuj", "Uśpij", "Uruchom ponownie", "Wyłącz"], str(p_))
+    q.zrzut("menu-start")
+    znaki = ile(r"K1-NOTATKI: ")
+    sen("z hasłem: Start → Uśpij", "menu Start", lambda: q.klik_w("Menu Start", "Uśpij", "przycisk"))
+    sprawdz("z hasłem: po pobudce ekran hasła, sesja zablokowana", czekaj(E + r"sesja zablokowana", czas=5) and
+            q.czekaj_na_element("Ekran hasła", czas=60))
+    sprawdz("NEGATYWNE: opis ekranu nie zna okien pod ekranem hasła", q.element("Notatki") is None and
+            q.element("Pasek") is None, ", ".join(x["nazwa"] for x in q.ekran()))
+    widac("blokada", "widać ekran hasła nad zablokowaną sesją")
+    przed = ile(E + r"Ctrl\+Alt\+Del"), ile(r"menu Start otwarte")
+    q.monitor("sendkey ctrl-alt-delete")
+    q.monitor("sendkey meta_l")
+    sprawdz("NEGATYWNE: Ctrl+Alt+Del i klawisz Start nie sięgają pod ekran hasła",
+            q.cisza(r"K1-GUI: ekran zabezpieczeń otwarty", 3) and
+            (ile(E + r"Ctrl\+Alt\+Del"), ile(r"menu Start otwarte")) == przed)
+    q.pisz("z", "l", "e", "1", "ret")
+    sprawdz("NEGATYWNE: złe hasło nie otwiera sesji", czekaj(r"K1-LOGOWANIE: złe hasło", czas=120) and
+            ile(N + r"blokada zdjęta") == 0 and q.element("Notatki") is None)
+    q.pisz("t", "a", "j", "n", "e", "1", "ret")
+    sprawdz("dobre hasło: ta sama sesja wraca", czekaj(N + r"blokada zdjęta", czas=120) and
+            q.czekaj_na_element("Notatki", czas=30) and q.czekaj_na(lambda: q.element("Ekran hasła") is None, czas=20))
+    sprawdz("sesja nie zaczęła się od nowa: jeden pulpit, jedne Notatki, żaden znak hasła w nich",
+            ile(r"K1-GUI: pulpit gotowy: Start") == 1 and ile(N + r"uruchomiono notatki") == 1 and
+            ile(r"K1-NOTATKI: ") == znaki, f"wiersze Notatek: {znaki} → {ile(r'K1-NOTATKI: ')}")
+    widac("odblokowana", "widać pulpit po odblokowaniu")
+if tryb == "haslo":
+    sprawdz("ekran hasła: kurtyna z ciemności", czekaj(E + r"kurtyna: magazyn czeka na hasło \(tapeta [0-4]\)", czas=limit * 0.6) and
+            czekaj(E + r"pierwsza klatka: ciemność przed ekranem hasła", czas=5) and
+            czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", czas=60))
+    widac("haslo", "widać ekran hasła przy starcie")
+    m = czekaj(r"K1-LOGOWANIE: ekran hasła gotowy \(.*wyłączanie (\d+),(\d+)\)", czas=5)
+    if m:
+        q.kursor[:] = list(q.kursor_teraz() or (960, 400))  # where ekran puts it at the start, until the mouse moves
+        sen("ekran hasła → Uśpij", "ekran hasła", lambda: q.klik(int(m.group(1)) - 40, int(m.group(2))))
+    sprawdz("przed hasłem nie ma czego blokować", ile(N + r"blokada:") == 0)
+    q.pisz("t", "a", "j", "n", "e", "1", "ret")
+    sprawdz("po haśle kurtyna czeka na pulpit, potem go odsłania", czekaj(r"K1-GUI: pulpit gotowy", czas=120) and
+            czekaj(E + r"kurtyna: pulpit gotowy po [\d.]+ s — odsłaniam", czas=30))
+    t_ = tekst()
+    sprawdz("odsłania dopiero gotowy", 0 < t_.find("K1-GUI: pulpit gotowy") < t_.find("K1-EKRAN: kurtyna: pulpit gotowy"))
+    widac("pulpit", "widać odsłonięty pulpit")
+    sen("obraz wydania: przycisk zasilania", "przycisk zasilania", lambda: q.monitor("system_powerdown"))
+    sprawdz("po pobudce ekran hasła", czekaj(E + r"sesja zablokowana", czas=5) and
+            czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", od=1, czas=60))
+    widac("haslo-po-snie", "widać ekran hasła po pobudce")
+    q.pisz("t", "a", "j", "n", "e", "1", "ret")
+    sprawdz("dobre hasło: sesja wraca", czekaj(E + r"sesja odblokowana", czas=120))
+if tryb == "s2idle":
+    sprawdz("pulpit gotowy", czekaj(r"K1-GUI: pulpit gotowy: Start", czas=limit * 0.6) and
+            czekaj(r"K1-GUI: komputer umie spać", czas=20))
+    sen("s2idle: przycisk zasilania", "przycisk zasilania", lambda: q.monitor("system_powerdown"), s3=False)
+    widac("po-s2idle", "po pobudce z s2idle widać pulpit")
+t_ = tekst()
+sprawdz("hasło nie trafia do logu", "tajne1" not in t_ and "zle1" not in t_)
+sprawdz("bez błędów", "Kernel panic" not in t_ and "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_,
+        "; ".join(re.findall(r".*(?:BŁĄD|zabronione wywołanie|odrzucono).*", t_)[:3]))
+q.koniec()
+PY
+
+echo "[k1] test 0.29.0: uśpienie i ekran hasła"
+scenariusz nazwy --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "$DYSK_DANYCH $ZNAK_OPISU"
+scenariusz haslo --qemu "$DYSK_DANYCH"
+scenariusz s2idle --cmdline "$(cat "$K1_REPO/jadro/cmdline") mem_sleep_default=s2idle" --qemu "$S3"
+if [ "$r" -ne 0 ]; then blad "test uśpienia"; fi
+echo "[k1] test uśpienia: OK"

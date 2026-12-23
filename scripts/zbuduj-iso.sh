@@ -9,8 +9,8 @@
 
 # 0.13.0 step 4 (ADR 0059): --test — the same disc with k1-test.efi (the log on the serial port) for the tests in QEMU,
 # k1-<version>-test.iso; never released
-ISO=$K1_BUDOWA/iso EFI=$K1_WYNIK/k1.efi WYJSCIE=$K1_WYNIK/k1-$K1_WERSJA.iso
-if [ "${1:-}" = --test ]; then ISO=$K1_BUDOWA/iso-test EFI=$K1_WYNIK/k1-test.efi WYJSCIE=$K1_WYNIK/k1-$K1_WERSJA-test.iso; fi
+ISO=$K1_BUDOWA/iso EFI=$K1_WYNIK/k1.efi WYJSCIE=$K1_WYNIK/k1-$K1_WERSJA.iso TEST=
+if [ "${1:-}" = --test ]; then ISO=$K1_BUDOWA/iso-test EFI=$K1_WYNIK/k1-test.efi WYJSCIE=$K1_WYNIK/k1-$K1_WERSJA-test.iso TEST=1; fi
 [ -f "$EFI" ] || blad "najpierw zbuduj system: scripts/zbuduj.sh"
 for n in grub-mkimage xorriso mformat mcopy apt-get dpkg-deb; do command -v $n >/dev/null || blad "brak $n (scripts/przygotuj-srodowisko.sh)"; done
 
@@ -19,6 +19,7 @@ rm -rf "$ISO"; mkdir -p "$ISO/k1" "$ISO/boot/grub/i386-pc" "$ISO/.disk"
 # 0.7.0 (ADR 0022): the whole system is one signed file, k1.efi (command line and core inside)
 cp "$EFI" "$ISO/k1/k1.efi"
 { grub_poczatek; cat <<CFG; } > "$ISO/boot/grub/grub.cfg"
+$(! klucz_do_wpisania "$TEST" || grub_klucz)
 k1_obraz_startowy
 echo ""
 menuentry "Kons K1 $K1_WERSJA" {
@@ -28,9 +29,16 @@ CFG
 printf 'Kons K1 %s\n' "$K1_WERSJA" > "$ISO/.disk/info"
 obrazy_startowe | while IFS=: read -r zrodlo cel; do mkdir -p "$ISO$(dirname "$cel")" && cp "$zrodlo" "$ISO$cel"; done
 
-# UEFI: shim + GRUB signed by Microsoft / Canonical (efi_podpisane, wspolne.sh) in a FAT image.
+# UEFI: shim + GRUB signed by Microsoft / Canonical (efi_podpisane, wspolne.sh) in a FAT image, with K1's key for
+# MokManager; GRUB takes MokManager and the card with the steps from the disc (ADR 0108).
 efi_podpisane
-obraz_fat "$ISO/efi.img" 8 4b314953 "$K1_EFI/shimx64.efi.signed.latest:/EFI/BOOT/BOOTX64.EFI" \
+if klucz_do_wpisania "$TEST"; then
+    klucz_cfg > "$K1_BUDOWA/klucz.cfg"
+    for para in $(pliki_klucza "$K1_BUDOWA") "$K1_EFI/mmx64.efi:/EFI/BOOT/mmx64.efi"; do
+        mkdir -p "$ISO$(dirname "${para#*:}")" && cp "${para%%:*}" "$ISO${para#*:}"
+    done
+fi
+K1_FAT_PIERWSZY="$K1_WYNIK/k1-sb.cer:/K1.cer" obraz_fat "$ISO/efi.img" 8 4b314953 "$K1_EFI/shimx64.efi.signed.latest:/EFI/BOOT/BOOTX64.EFI" \
     "$K1_EFI/gcdx64.efi.signed:/EFI/BOOT/grubx64.efi"
 # BIOS: GRUB's El Torito image (not a PE file, nothing to sign) with the modules built in; it finds
 # the disc by /.disk/info like the UEFI one.

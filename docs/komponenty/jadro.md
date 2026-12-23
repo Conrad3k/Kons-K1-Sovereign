@@ -102,8 +102,8 @@ Wymuszone przez architekturę mimo naszego wyboru: `PERF_EVENTS` (x86 `select PE
   (usługi w klatkach nie widzą ścieżek); wyłącznie nadzorca (`src/nadzorca/energia.c`) korzysta z krótkotrwałego
   prywatnego podmontowania sysfs (`open_tree` + `mount_setattr`) do usypiania bezczynnych urządzeń PCI i USB oraz do
   **planów zasilania** (EPP albo governor, turbo, profil laptopa — ADR 0096, `nadzorca.md`). W QEMU (TCG) oszczędzania energii nie widać — efekt
-  sprawdza się na sprzęcie (Zasoby → pobór mocy na baterii). Bez usypiania komputera (`SUSPEND` wyłączony, dlatego
-  też bez `AMD_PMC` — RYZYKA R63); usypianie urządzeń w czasie pracy (`CONFIG_PM`) — „Karty graficzne i procesory AMD”.
+  sprawdza się na sprzęcie (Zasoby → pobór mocy na baterii). Uśpienie komputera i usypianie urządzeń w czasie
+  pracy — „Uśpienie” niżej.
   Od 0.9.0 (ADR 0039): **sieć** — `INET` (tylko IPv4; bez IPv6, zapory netfilter, multicastu, routingu
   zaawansowanego, IPsec, `IP_PNP`, `INET_DIAG`), `SYN_COOKIES`, `PACKET` (gniazdo pakietowe dla DHCP — otwiera je tylko
   nadzorca), sterowniki kart przewodowych szeroko (decyzje D0, T6): Intel (`E1000E`, `E1000`, `IGB`, `IGC`, `E100`),
@@ -202,19 +202,26 @@ Boost Max 3.0 i rdzenie P przed E w procesorach hybrydowych) i `SCHED_CLUSTER` (
 w tej samej tabeli (0,3 MiB) — jądro wgrywa go przy starcie (`get_builtin_microcode`). Mikrokod Intela — „Później”, z robotem
 (nie ma go w linux-firmware).
 
-**Usypianie urządzeń (`PM`, decyzja właściciela D5 „A” z 2026-12-03 — zdjęte z `jadro/k1-odrzucone.txt`).** Tylko usypianie
-urządzeń w czasie pracy (runtime PM); `SUSPEND` wprost wyłączony, `HIBERNATION` wymaga `SWAP` — usypiania i hibernacji
-komputera nie ma. Globalny sysfs jest tylko do odczytu, ale nadzorca (`src/nadzorca/energia.c`) włącza przy starcie
+**Uśpienie całego komputera (`SUSPEND`, ADR 0109).** Prosi o nie tylko nadzorca (`/sys/power/state`), a jądro wybiera drogę według
+tablic firmware: S3 („deep”) albo — w laptopach bez S3 — s2idle, w którym procesor sam schodzi do S0ix. Do tego potrzebne są
+sterowniki, bez których laptop tylko zgasiłby ekran: **`AMD_PMC`** (mówi mikrokontrolerowi zasilania AMD, że system zasypia; bez niego
+Ryzeny od serii 4000 nie wchodzą w S0i3), **`INTEL_PMC_CORE`** z `INTEL_VSEC` i `INTEL_PMT_TELEMETRY` (to samo i poprawki SLP_S0 u Intela)
+i **`USB4`** (kontroler bez sterownika zostaje w D0 i trzyma procesor na nogach). Pierwsze dwa podają też jądru czas snu sprzętu
+(`suspend_stats/last_hw_sleep`) — Ustawienia → Bateria i raport pokazują, jaka część snu była naprawdę głęboka. **`ACPI_BUTTON`**: przycisk
+zasilania, uśpienia i pokrywa jako urządzenia wejścia, które budzą. **`USB_DEFAULT_PERSIST`**: pendrive z K1 po śnie to dalej to samo
+urządzenie. Hibernacji nie ma i nie będzie bez osobnej decyzji: wymaga `SWAP`, a zostawiłaby na dysku klucz magazynu. Tuneli PCIe przez USB4
+K1 nie otwiera (`TB_SECURITY_USER` czeka na zgodę, której nikt nie daje), więc obce urządzenie nie dostaje tą drogą DMA.
+
+**Usypianie urządzeń (`PM`, runtime PM).** Nieużywane urządzenie zasypia w czasie pracy. Globalny sysfs jest tylko do odczytu, ale nadzorca (`src/nadzorca/energia.c`) włącza przy starcie
 `power/control=auto` przez prywatne podmontowanie sysfs dla wybranych klas PCI (NVMe, SATA, kontrolery USB, sieć, dźwięk,
 I2C, SMBus, czytnik kart), a pół minuty później dla urządzeń USB, do których K1 nie ma sterownika (kamera, Bluetooth —
 `energia_usb.c`), dzięki czemu urządzenia przechodzą w D3 oprócz domyślnego usypiania sterowników (amdgpu — druga karta
 w BOCO, i915 — karta zintegrowana, USB — wolne koncentratory). `VGA_SWITCHEROO` (usypianie starszych
 laptopów z ATPX) wymaga `FB` — nie ma go; nowsze laptopy go nie potrzebują.
 
-**Porty i łącza PCIe (0.20.10, prośba właściciela: za duży pobór mocy, najbardziej na Zephyrusie).** Do 0.20.9 druga karta
-nigdy nie traciła prądu: amdgpu usypia ją trybem BOCO (prąd odcina ACPI — `_PR3` portu nad kartą), a port bez sterownika
-ma zablokowane usypianie (`pm_runtime_forbid` w `pci_pm_init`; sysfs tylko do odczytu) — karta zostawała w D3hot pod
-napięciem. Od 0.20.10: **`PCIEPORTBUS`** (sterownik portów — `pm_runtime_allow` dla portu, który może zasnąć; z nim
+**Porty i łącza PCIe (0.20.10, prośba właściciela: za duży pobór mocy, najbardziej na Zephyrusie).** amdgpu usypia drugą
+kartę trybem BOCO: prąd odcina ACPI (`_PR3` portu nad kartą), a do tego port musi mieć sterownik i prawo zasnąć (`pm_runtime_forbid`
+w `pci_pm_init`). Stąd: **`PCIEPORTBUS`** (sterownik portów — `pm_runtime_allow` dla portu, który może zasnąć; z nim
 `PCIE_PME`), **`PCIEASPM`** z zasadami z firmware (`PCIEASPM_DEFAULT`; stany oszczędne łączy dysku NVMe, Wi-Fi, kart —
 też na Intelu), **`PCI_MMCONFIG`** (rozszerzona przestrzeń konfiguracji: L1 Substates, LTR, Resizable BAR — zapisywane
 i odtwarzane, gdy urządzenie traci prąd) i **`PCI_QUIRKS`** (poprawki sprzętu PCI, m.in. powiązanie karty z jej wyjściem

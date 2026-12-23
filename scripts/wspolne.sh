@@ -163,14 +163,107 @@ efi_podpisane() {
     (cd "$K1_EFI" && ls ./*.deb > wersje.txt)
 }
 
+# Secure Boot that does not know K1's key yet (0.29.0, ADR 0108): GRUB finds it out by itself and shows a card saying what
+# to press, then shim's MokManager. The key of a developer build is public, so only a release — and the images of the
+# tests ($1 = 1) — offers it.
+klucz_do_wpisania() { [ "${1:-}" = 1 ] || grep -q 'K1_SB_PRAWDZIWY 1' "$K1_BUDOWA/gen/sb/k1_sb_cert.h"; }
+
+# For grub.cfg, before anything is written or started: /k1/klucz.efi (narzedzia/probka_klucza.py) is a tiny program signed
+# with K1's key. shim refuses to load it = this computer does not know the key; the system itself may still be fine, so
+# this is not k1_nie_moze. GRUB's own variable "lockdown" is "y" only with Secure Boot on.
+grub_klucz() {
+    cat <<'CFG'
+if [ "$lockdown" = y ]; then
+    if chainloader /k1/klucz.efi; then true; else
+        set k1_karta=pl
+        if [ "$k1_jezyk" = a ]; then set k1_karta=en; fi
+        export k1_karta k1_ekran gfxmode
+        configfile /boot/grub/klucz.cfg
+    fi
+fi
+CFG
+}
+
+# /boot/grub/klucz.cfg: the card (a gfxmenu theme that is one picture: with Secure Boot GRUB loads no fonts from the disk)
+# over a menu that is not drawn. The arrows still move its selection, so Enter means "go on" on many entries. The letters are
+# those of the card's footer (narzedzia/ekran_klucza.c); e and c belong to GRUB (its editor and command line — "superusers"
+# without a password closes both). The line on the text console, black on black, is for scripts/test-m6.sh.
+klucz_cfg() {
+    printf '# Kons K1 %s — Secure Boot nie zna klucza K1: karta z instrukcją i MokManager (ADR 0108)\n' "$K1_WERSJA"
+    cat <<'CFG'
+set superusers=k1
+export superusers
+terminal_output console
+set color_normal=black/black
+echo ""
+echo "Kons K1: Secure Boot bez klucza K1, karta $k1_karta"
+function k1_mok {
+    terminal_output console
+    set color_normal=black/black
+    chainloader /EFI/BOOT/mmx64.efi
+    boot
+    configfile /boot/grub/klucz.cfg
+}
+if terminal_output gfxterm; then
+    set color_normal=black/black
+    set k1_karta_px=100
+    if regexp --set=1:k1_w --set=2:k1_h '^([0-9]+)x([0-9]+)$' "$k1_ekran"; then
+CFG
+    # the smallest first: the last one that fits stays
+    sort -n "$K1_BUDOWA/gen/start/klucz/rozmiary.txt" | while read -r nazwa w h; do
+        printf '        if [ "$k1_w" -ge %s -a "$k1_h" -ge %s ]; then set k1_karta_px=%s; fi\n' "$w" "$h" "$nazwa"
+    done
+    cat <<'CFG'
+    fi
+    set theme=/boot/grub/klucz/klucz-$k1_karta-$k1_karta_px.txt
+    set timeout=-1
+    set default=0
+    for k1_i in 1 2 3 4 5 6 7 8 9 10 11 12; do menuentry "Kons K1" --unrestricted { k1_mok }; done
+    menuentry "Polski / English" --hotkey=l --unrestricted {
+        if [ "$k1_karta" = pl ]; then set k1_karta=en; else set k1_karta=pl; fi
+        configfile /boot/grub/klucz.cfg
+    }
+    menuentry "BIOS" --hotkey=b --unrestricted { fwsetup }
+    menuentry "Wylacz komputer" --hotkey=w --unrestricted { halt }
+    menuentry "Shut down" --hotkey=s --unrestricted { halt }
+    menuentry "Kons K1" --unrestricted { k1_mok }
+else
+    set color_normal=white/black
+    echo "Secure Boot nie zna jeszcze klucza K1. Zaraz pojawi sie niebieski ekran MokManager - wybierz na nim kolejno:"
+    echo "Secure Boot does not know K1's key yet. The blue MokManager screen comes next - choose there, one by one:"
+    echo ""
+    echo "  1. Press any key to perform MOK management (10 s)    2. Enroll key from disk    3. K1-EFI    4. K1.cer"
+    echo "  5. Continue    6. Yes    7. Reboot"
+    echo ""
+    echo "Enter: dalej / continue"
+    read k1_x
+    k1_mok
+fi
+CFG
+}
+
+# The files of the above for obraz_fat, "source:target" pairs ($1 — the directory with klucz.cfg)
+pliki_klucza() {
+    echo "$1/klucz.cfg:/boot/grub/klucz.cfg" "$K1_WYNIK/klucz.efi:/k1/klucz.efi"
+    for p in "$K1_BUDOWA"/gen/start/klucz/klucz-*; do echo "$p:/boot/grub/klucz/$(basename "$p")"; done
+}
+
 # A FAT image of `$2` MiB at `$1` holding the files given as "source:destination" pairs; created
 # before mformat (otherwise mformat writes uninitialised memory into the last sector), fixed volume
 # serial `$3`, file dates = SOURCE_DATE_EPOCH: the same inputs give the same image.
+# K1_FAT_PIERWSZY = "source:/NAME": this file's entry comes first in the root folder (MokManager lists it at the top:
+# Enter is enough), its contents last — the other files stay on the clusters they have without it. An empty file holds
+# the place until the end.
 obraz_fat() {
     plik=$1 mib=$2 numer=$3; shift 3
     rm -f "$plik"; truncate -s "${mib}M" "$plik"
     # shellcheck disable=SC2086 # K1_FAT_OPCJE: extra mformat options (e.g. "-F -c 8": FAT32, 4 KiB clusters)
     mformat -i "$plik" -T $((mib * 2048)) -N "$numer" -v K1-EFI ${K1_FAT_OPCJE:-} :: || blad "mformat $plik"
+    pierwszy=${K1_FAT_PIERWSZY:-}
+    if [ -n "$pierwszy" ]; then
+        : > "$K1_BUDOWA/fat.tmp"; touch -d "@$SOURCE_DATE_EPOCH" "$K1_BUDOWA/fat.tmp"
+        mcopy -m -i "$plik" "$K1_BUDOWA/fat.tmp" "::${pierwszy#*:}" || blad "mcopy ${pierwszy#*:}"
+    fi
     for para in "$@"; do
         zrodlo=${para%%:*} cel=${para#*:}
         katalog=$(dirname "$cel")
@@ -180,5 +273,12 @@ obraz_fat() {
         cp "$zrodlo" "$K1_BUDOWA/fat.tmp" && touch -d "@$SOURCE_DATE_EPOCH" "$K1_BUDOWA/fat.tmp"
         mcopy -m -i "$plik" "$K1_BUDOWA/fat.tmp" "::$cel" || blad "mcopy $cel"
     done
+    if [ -n "$pierwszy" ]; then
+        cel=${pierwszy#*:}
+        mdel -i "$plik" "::$cel" || blad "mdel $cel"
+        cp "${pierwszy%%:*}" "$K1_BUDOWA/fat.tmp" && touch -d "@$SOURCE_DATE_EPOCH" "$K1_BUDOWA/fat.tmp"
+        mcopy -m -i "$plik" "$K1_BUDOWA/fat.tmp" "::$cel" || blad "mcopy $cel"
+        mdir -b -i "$plik" :: | head -n 1 | grep -qx "::$cel" || blad "$cel nie jest pierwszy w katalogu głównym"
+    fi
     rm -f "$K1_BUDOWA/fat.tmp"
 }

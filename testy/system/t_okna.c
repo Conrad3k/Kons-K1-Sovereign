@@ -141,6 +141,16 @@ void t_okna_rozmiar(void)
     check(ok && find_process("ekran") > 0,
           "NEGATYWNY 0.12.0: pigułki głośności nie pokaże strefa (tylko pulpit) — prośba odrzucona, okno dalej pokazane",
           "ok=%d", ok);
+    /* 0.29.0 (ADR 0109): only nadzorca darkens the display, locks the session and opens it again (its control channel) */
+    ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_SEN, 0, 1, 0, 0, 0, 0), -1);
+    ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_BLOKADA, 0, 1, 0, 0, 0, 0), -1);
+    ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_BLOKADA, 0, 0, 0, 0, 0, 0), -1);
+    ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_SEN_EKRAN, 0, K1_SEN_EKRAN_KLAWISZ, 0, 0, 0, 0), -1);
+    ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_ZATWIERDZ, 1, 0, 0, 0, 0, 0), -1);
+    ok &= czekaj_na(fd, K1_KOM_RAMKA, 1, 10000);
+    check(ok && find_process("ekran") > 0,
+          "NEGATYWNY 0.29.0: ekranu nie zgasi, sesji nie zablokuje i nie odblokuje klient ekranu (tylko nadzorca) — prośby "
+          "odrzucone, okno dalej pokazane", "ok=%d", ok);
     close(fd);
     close(m1);
     close(m2);
