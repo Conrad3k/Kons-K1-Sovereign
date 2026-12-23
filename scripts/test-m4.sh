@@ -339,6 +339,7 @@ def menu_k(prawy, wzor, wiersz, nazwa_zrzutu=None):
     row `wiersz` (its centre from the log)."""
     wz = r"K1-GUI: menu kontekstowe \(" + wzor + r"\): (.*)"
     n = q.ile(wz)
+    q.czekaj_na(lambda: q.element("Menu") is None, czas=10)  # the last menu gone: its rows have the same names
     przed = kadr()
     q.prawy_klik(*prawy)
     mk = czekaj(wz, od=n, czas=20)  # which menu opened: gui's log; where its rows are: the screen's description

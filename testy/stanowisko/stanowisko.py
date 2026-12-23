@@ -179,6 +179,7 @@ elif os.environ.get("K1_DISCORD"):
                 break
             time.sleep(0.1)
         env_d.update({"PULSE_SERVER": "unix:/run/k1/pulse/native", "PULSE_AUTOSPAWN": "no"})
+    env_d.update({k: v for k, v in env_p.items() if k == "GTK_MODULES"})  # 0.28.5: K1_OKNO_PLIKOW=1, as in the zone
     # --no-sandbox only on the stand: in a chroot the kernel gives no user namespace (in the zone gosc moves the root as
     # switch_root does, which is not a chroot to the kernel — Chromium's sandbox works there)
     # 0.20.17: K1_PIASKOWNICA=1 — the root moved with pivot_root (as gosc does) and Chromium's sandbox on, as in the zone

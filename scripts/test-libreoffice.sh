@@ -211,7 +211,7 @@ sprawdz("drugi Ctrl+S: w Koszu dalej jedna", czekaj(ZAPISANY, od=n, czas=POWOLI)
 n_w = q.ile(OKNO_WYBOR)
 pisz("ctrl-o")
 sprawdz("Ctrl+O: okno K1 z plikami, nie okno programu", czekaj(OKNO_WYBOR, od=n_w, czas=POWOLI) and
-        czekaj(r"K1-WYBOR: prośba: aplikacja 0, typ 0, rodzina 0\s*$", czas=60))
+        czekaj(r"K1-WYBOR: prośba: aplikacja 0, typ 0, rodzina 0(?!, zapis)", czas=60))
 pisz("esc")
 sprawdz("NEGATYWNE: Esc — program dowiaduje się, że nic nie wybrano, i nie dostaje pliku",
         czekaj(r"K1-NADZORCA: strefa 8: okno plików \d+ — anulowane", czas=60) and q.ile(r"K1-SKARBIEC: pliki: plik \d+ do strefy 8") == 1)

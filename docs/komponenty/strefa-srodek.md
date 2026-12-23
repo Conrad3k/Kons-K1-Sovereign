@@ -136,7 +136,8 @@ połączenie; maszyna żyje. Każdy plik przechodzi za zgodą użytkownika w okn
 `/run/k1/okno-plikow` (`okno_gniazdo.h`) i oddaje programowi wynik tak, jakby użytkownik wybrał plik w oknie GTK. Układ
 prywatnej tabeli funkcji GTK 3.24 sprawdza przy starcie.
 - **Zostaje okno programu**, gdy agent nie odpowiada, K1 odmawia (brak gestu, drugie okno naraz), program chce wybrać folder albo
-  kilka plików, albo układ GTK się nie zgadza.
+  układ GTK się nie zgadza.
+- **Jeden plik naraz:** gdy program przyjąłby kilka, okno K1 i tak daje mu jeden.
 - **Format przy zapisie** wynika z końcówki nazwy: „Praca.docx” daje w LibreOffice plik Worda. Nazwa bez końcówki dostaje końcówkę
   wybraną przez program.
 - `fokus.c`: gdy okno startowe LibreOffice zamienia się w dokument, oddaje klawiaturę stronie — bez tego pierwsze litery giną.

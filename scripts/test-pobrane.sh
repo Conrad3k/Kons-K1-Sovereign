@@ -174,7 +174,11 @@ if pas:
 no = czekaj(r"K1-EKRAN: okno \d+ \(notatki\) (\d+)x(\d+) w (\d+),(\d+)", od=n_ok, czas=60)
 if sprawdz("Notatki otwarte z paska", no):
     nw, nh, nx, ny = (int(v) for v in no.groups())
-    q.klik(nx + nw * 2 // 3, ny + nh // 2)  # the text of the note
+    un = czekaj(r"K1-NOTATKI: układ: nowa (\d+),(\d+)", czas=30)
+    czekaj(r"K1-NOTATKI: notatki wczytane", czas=60)
+    if un:
+        q.klik(nx + int(un.group(1)), ny + int(un.group(2)))  # a new note: b of step 4 is one, too (Notatki made it)
+    q.klik(nx + nw * 2 // 3, ny + nh // 2)  # its text
     q.pisz("k", "1", "spc", "t", "e", "s", "t", "ctrl-a", "ctrl-c")
     sprawdz("Notatki: Ctrl+A, Ctrl+C — ekran ma 7 B z K1",
             czekaj(r"K1-NOTATKI: schowek: skopiowano 7 B", czas=60) and czekaj(r"K1-EKRAN: schowek: skopiowano 7 B \(z K1 0\)", czas=30))

@@ -192,8 +192,8 @@ static int lista_plikow(int fd, struct k1_dok_wpis *w)
 #define W_K1 1200     /* file b as K1 changed it meanwhile */
 
 struct do_strefy {
-    uint32_t id[3], b2; /* a, b, c; "b-do-strefy (2).bin" */
-    int fd, fn;         /* skarbiec as Pliki, as Notatki */
+    uint32_t id[3]; /* a, b, c */
+    int fd, fn;     /* skarbiec as Pliki, as Notatki */
     int oryginal, konflikt;
 };
 
@@ -234,11 +234,6 @@ static void w_trakcie(struct do_strefy *d, struct k1_dok_wpis *w)
         n = lista_plikow(d->fd, w), o = znajdz_wpis(w, n, 0, "b-do-strefy (2).bin");
     x = znajdz_wpis(w, n, d->id[1], NULL);
     d->konflikt = o != NULL && x != NULL && x->rozmiar == W_K1 && x->kosz == 0 && o->rozmiar == ZMIENIONY && o->rodzic == x->rodzic;
-    d->b2 = o != NULL ? o->id : 0;
-    /* out of Notatki's folder: later the script types into an empty note */
-    if (o == NULL || !zrob(d->fd, k1_komunikat_nowy(K1_KOM_DOK_PRZENIES, d->id[1], K1_FOLDER_DOKUMENTY, 0, 0, 0, 0), -1) ||
-        !zrob(d->fd, k1_komunikat_nowy(K1_KOM_DOK_PRZENIES, d->b2, K1_FOLDER_DOKUMENTY, 0, 0, 0, 0), -1))
-        k1_log(TAG, "pobrane: przeniesienie b nieudane");
 }
 
 /* At the end: a — one version of before the opening in Kosz (its size then), c — in Kosz as it was, the zone's next to its
