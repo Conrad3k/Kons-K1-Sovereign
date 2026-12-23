@@ -9,6 +9,7 @@
 #   3. jeszcze zmiana, Ctrl+S → ten sam plik w Plikach (bez okna i bez pytania)
 #   4. po zamknięciu programu: Pliki → Dokumenty → dwuklik → LibreOffice otwiera ten dokument; zmiana, Ctrl+S → zapis
 #      w oryginale, a w Koszu jedna wersja sprzed otwarcia; drugi Ctrl+S — w Koszu dalej jedna
+#   5. Ctrl+O → okno K1 z plikami: Esc (program nic nie dostaje), potem wybrany plik; przycisk „Pliki” na pasku → panel
 #   + w logu K1 żadnej nazwy pliku (niezmiennik 8), K1 żyje.
 # Poza pełnym kompletem (scripts/testy.sh, CI): test aplikacji ze Sklepu uruchamia czat, który nad nią pracuje (decyzja
 # właściciela 2026-12-02 — AGENTS.md, „Środowisko i testy”). Bez KVM (emulacja QEMU, kontener) — ten sam scenariusz,
@@ -206,6 +207,32 @@ w_programie("czwarty ")
 pisz("ctrl-s")
 sprawdz("drugi Ctrl+S: w Koszu dalej jedna", czekaj(ZAPISANY, od=n, czas=POWOLI) and
         q.cisza(r"K1-GUI: pliki na pulpicie: \d+, w Koszu: [2-9]", 10))
+# the program's own "Otwórz" and the button of the frame (ADR 0104, 0105)
+n_w = q.ile(OKNO_WYBOR)
+pisz("ctrl-o")
+sprawdz("Ctrl+O: okno K1 z plikami, nie okno programu", czekaj(OKNO_WYBOR, od=n_w, czas=POWOLI) and
+        czekaj(r"K1-WYBOR: prośba: aplikacja 0, typ 0, rodzina 0\s*$", czas=60))
+pisz("esc")
+sprawdz("NEGATYWNE: Esc — program dowiaduje się, że nic nie wybrano, i nie dostaje pliku",
+        czekaj(r"K1-NADZORCA: strefa 8: okno plików \d+ — anulowane", czas=60) and q.ile(r"K1-SKARBIEC: pliki: plik \d+ do strefy 8") == 1)
+n_w = q.ile(OKNO_WYBOR)
+pisz("ctrl-o")
+w = czekaj(OKNO_WYBOR, od=n_w, czas=POWOLI)
+uklad = czekaj(r"K1-WYBOR: układ: .*; wiersze od (\d+),(\d+) co \d+; Otwórz (\d+),(\d+)", od=n_w, czas=60)
+if w and uklad:
+    q.klik(int(w.group(4)) + int(uklad.group(1)), int(w.group(5)) + int(uklad.group(2)))
+    q.klik(int(w.group(4)) + int(uklad.group(3)), int(w.group(5)) + int(uklad.group(4)))
+sprawdz("Ctrl+O i wybrany plik: K1 daje go programowi", czekaj(r"K1-NADZORCA: plik do strefy 8 \(nr \d+\): ", od=1, czas=POWOLI))
+q.cisza(r"$^", 60 if emulacja else 5)
+q.klik_w("LibreOffice", "Pliki")
+p = czekaj(r"K1-GUI: panel plików: sesja 8, plików \d+ \(do zapisania 0\); Dodaj (\d+),(\d+)", czas=60)
+sprawdz("przycisk „Pliki” na pasku okna: panel z plikami tego okna", p)
+q.zrzut("9-panel")
+n_w = q.ile(OKNO_WYBOR)
+if p:
+    q.klik(int(p.group(1)), int(p.group(2)))
+sprawdz("…„Otwórz plik z Plików…” otwiera okno wyboru K1", czekaj(OKNO_WYBOR, od=n_w, czas=120))
+pisz("esc")
 t = q.tekst()
 sprawdz("NEGATYWNE: nazwy pliku nie ma w logu K1 (niezmiennik 8)", "Test.odt" not in t and ".odt" not in t)
 q.czysty_log()

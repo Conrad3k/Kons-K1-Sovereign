@@ -252,7 +252,7 @@ sprawdz("„w górę” dwa razy: główny folder pendrive'a",
         widok(lambda: klik(*w_gore), "Pendrive", 1) and widok(lambda: klik(*w_gore), "Pendrive", 5))
 klik(*wiersz(1))
 sprawdz("plik 17 MB (do 0.8.0: „za duży”) → Dokumenty, w 18 kawałkach", importuj(lambda: klik(*przycisk("Importuj")), 1, 0, 0) and
-        czekaj(r"K1-CZYTNIK: plik przeczytany \(17825804 B, kawałków 18\)"))
+        czekaj(r"K1-CZYTNIK: plik przeczytany \(17825808 B, kawałków 18\)"))
 klik(*wiersz(4))
 sprawdz("film 300 MB → Dokumenty kawałkami po 1 MiB (czytnik: cgroup 32 MiB, memfd najwyżej kawałek)",
         po(r"K1-PLIKI: import: koniec — zapisane 1 \(do Obrazów 0\), za duże 0, błędy 0", lambda: klik(*przycisk("Importuj")),

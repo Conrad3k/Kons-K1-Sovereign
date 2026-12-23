@@ -1449,6 +1449,9 @@ int k1_komunikat_sprawdz(const void *buf, size_t len, enum k1_kanal_kierunek kie
 /* Whether a message type carries exactly one file descriptor (SCM_RIGHTS). Types not listed
  * carry none; receivers reject (and close) descriptors attached to any other message. */
 int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek);
+/* …and whether this (checked) message does: those about K1's window of files (0.28.5, ADR 0105) carry the name of the file
+ * a program saves — an "Otwórz" or an "Anuluj" has no name, and then no descriptor either. Receivers ask this one. */
+int k1_komunikat_ma_deskryptor(const struct k1_komunikat *k, enum k1_kanal_kierunek kierunek);
 /* 1 for a request about files a client sends to skarbiec (K1_KOM_DOK_SPIS..OPROZNIJ, OTWORZ..WYBRANO, KAWALEK, KONIEC). */
 int k1_kom_dok_prosba(int typ);
 

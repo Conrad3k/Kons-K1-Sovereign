@@ -3,9 +3,10 @@
 # z małym dyskiem o numerze seryjnym „k1-test-pobranych”. Program testowy w K1 uruchamia strefę próbną w trybach
 # pobierania (src/strefa/gosc/pobrane.c), a ona — jak agent przeglądarki — zgłasza pliki na porcie plików VMM:
 #   1. uczciwa: 4 pliki naraz — okienka K1 po kolei („Strefa próbna pobrała plik”), ten skrypt klika: „Zapisz
-#      w Pobranych” dla trzech, „Zostaw w przeglądarce” dla „zostaw.bin”; zrzut okienka; gość dostaje wyniki
+#      w Pobranych” dla trzech, „Zostaw w przeglądarce” dla „zostaw.bin”; zrzut okienka; gość dostaje wyniki. Zostawiony
+#      nadal da się zapisać (0.28.5): program testowy prosi o to po chwili, jak „Zapisz w Plikach” w panelu okna strefy
 #   2. zapisane w Pliki → Pobrane (program testowy czyta jak Pliki): „raport (test).txt” 3 kawałki, bajt w bajt;
-#      „zły/plik\x01.pdf” jako „zły_plik_.pdf” (zasady nazw K1), typ PDF z treści; „pusty.txt” 0 B; „zostaw.bin” nie ma;
+#      „zły/plik\x01.pdf” jako „zły_plik_.pdf” (zasady nazw K1), typ PDF z treści; „pusty.txt” 0 B; „zostaw.bin” zapisany później;
 #      pochodzenie strefy próbnej („ze strefy próbnej”), twórca = strefa
 #   3. NEGATYWNE (program testowy mówi „Zapisz” każdemu plikowi): bajty bez zgody, więcej bajtów niż rozmiar, ramka bez
 #      typu — VMM zamyka tylko port plików, strefa żyje; zalew 20 plików — 4 przyjęte, reszta „odmowa”; plik 5 GB —
@@ -52,13 +53,13 @@ qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/
 q = Maszyna(log, mon, out, limit, "pobrane")
 czekaj, sprawdz = q.czekaj, q.sprawdz
 OKIENKO = (r"K1-GUI: okienko \(pobranie\): sesja 1, plik (\d+); Zapisz w Pobranych (\d+),(\d+); "
-           r"Zostaw w przeglądarce (\d+),(\d+)")
+           r"(?:Zapisz i otwórz w… \d+,\d+; )?Zostaw w przeglądarce (\d+),(\d+)")
 
 # 1. the honest zone: four files, the windows one after another
 sprawdz("strefa próbna zgłasza 4 pliki na porcie plików VMM",
         czekaj(r"K1-TEST: pobrane: tryb testu pobranych", czas=600) and
         czekaj(r"K1-GOSC: pobrane: zgłoszone 4 pliki", czas=600) and
-        czekaj(r"K1-NADZORCA: strefa 1: plik 1 \(2101473 B\) — okienko pulpitu", czas=60))
+        czekaj(r"K1-NADZORCA: strefa 1: plik 1 \(2101473 B\) — decyduje pulpit", czas=60))
 for i in range(4):
     m = czekaj(OKIENKO, od=i, czas=300)
     if not m:
@@ -73,13 +74,17 @@ for i in range(4):
     sprawdz(f"okienko pliku {plik}: „{'Zostaw w przeglądarce' if zostaw else 'Zapisz w Pobranych'}”",
             czekaj(rf"K1-GUI: okienko \(pobranie\): sesja 1, plik {plik}: "
                    rf"{'Zostaw w przeglądarce' if zostaw else 'Zapisz w Pobranych'}", czas=60))
-for nr, wynik in ((11, 0), (12, 0), (13, 1), (14, 0)):
-    sprawdz(f"gość: plik {nr} — wynik {wynik} ({'zostaje w przeglądarce' if wynik else 'zapisany w Plikach'})",
-            czekaj(rf"K1-GOSC: pobrane: plik {nr} — wynik {wynik}\b", czas=600))
-sprawdz("nadzorca: 3 pliki zapisane w Pobranych, 1 zostaje w strefie",
+for nr in (11, 12, 14):
+    sprawdz(f"gość: plik {nr} — wynik 0 (zapisany w Plikach)",
+            czekaj(rf"K1-GOSC: pobrane: plik {nr} — wynik 0\b", czas=600))
+ZAPISANY = r"K1-NADZORCA: strefa 1: plik \d+ — zapisany w Pobranych"
+sprawdz("nadzorca: 3 pliki zapisane w Pobranych, 1 zostaje w strefie i nic nie wysyła, póki użytkownik nie zechce",
         czekaj(r"K1-NADZORCA: strefa 1: plik 1 — zapisany w Pobranych \(2101473 B\)", czas=60) and
-        czekaj(r"K1-NADZORCA: strefa 1: plik 3 — zostaje w strefie", czas=60) and
-        len(re.findall(r"K1-NADZORCA: strefa 1: plik \d — zapisany w Pobranych", q.tekst())) == 3)
+        czekaj(r"K1-NADZORCA: strefa 1: plik 3 zostaje w strefie", czas=60) and q.ile(ZAPISANY) == 3 and
+        q.ile(r"K1-GOSC: pobrane: plik 13 —") == 0)
+sprawdz("zostawiony plik zapisany później (jak „Zapisz w Plikach” w panelu okna)",
+        czekaj(r"K1-TEST: pobrane: zostawiony plik — jednak zapisz", czas=300) and
+        czekaj(r"K1-GOSC: pobrane: plik 13 — wynik 0\b", czas=300) and q.ile(ZAPISANY) == 4)
 
 # 3. hostile
 ZLY = r"K1-GOSC: pobrane zły "
@@ -98,8 +103,8 @@ sprawdz("VMM: 3 złamania zasad portu plików (połączenie zamknięte), maszyna
 
 # 2. what is in Pobrane
 s = czekaj(r"K1-TEST: pobrane: sprawdzenie (\S+)", czas=300)
-sprawdz("Pliki → Pobrane: trzy pliki ze strefy (nazwa naprawiona, PDF z treści, pusty, duży bajt w bajt), bez „zostaw.bin” "
-        "i bez niczego od złośliwej strefy", s and s.group(1) == "OK",
+sprawdz("Pliki → Pobrane: cztery pliki ze strefy (nazwa naprawiona, PDF z treści, pusty, duży bajt w bajt, zapisany później) "
+        "i nic od złośliwej strefy", s and s.group(1) == "OK",
         (czekaj(r"K1-TEST: pobrane: w Pobranych .*", czas=5) or s).group(0) if s else "brak")
 
 # 4. step 3: files to the zone and their changed versions back

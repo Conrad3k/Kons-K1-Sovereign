@@ -23,7 +23,7 @@ enum k1_odbior_wynik k1_odbierz_komunikat(int gniazdo, uid_t uid, enum k1_kanal_
             close(o.fd);
         return K1_ODB_ODRZUCONY;
     }
-    z_fd = k1_komunikat_z_deskryptorem(k->typ, kier);
+    z_fd = k1_komunikat_ma_deskryptor(k, kier);
     if ((o.fd >= 0) != z_fd || (z_fd && fd == NULL)) {
         if (o.fd >= 0)
             close(o.fd);

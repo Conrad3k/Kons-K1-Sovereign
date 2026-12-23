@@ -95,3 +95,19 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
              typ == K1_KOM_STREFA_GNIAZDO) && /* 0.10.0 step 2: a socket for a zone's connection */
             kierunek == K1_KIER_OD_NADZORCY);
 }
+
+int k1_komunikat_ma_deskryptor(const struct k1_komunikat *k, enum k1_kanal_kierunek kierunek)
+{
+    int32_t nazwa = 1; /* its length, bytes; the other types: by the type alone */
+    if (k->typ == K1_KOM_DOK_WYBIERZ)
+        nazwa = k->d;
+    else if (k->typ == K1_KOM_DOK_WYBRANO)
+        nazwa = k->a;
+    else if (k->typ == K1_KOM_DOK_PROSBA)
+        nazwa = k->e;
+    else if (k->typ == K1_KOM_STREFA_OKNO || k->typ == K1_KOM_OKNO_PLIKOW)
+        nazwa = k->b;
+    else if (k->typ == K1_KOM_STREFA_OKNO_ODP)
+        nazwa = k->c;
+    return nazwa != 0 && k1_komunikat_z_deskryptorem(k->typ, kierunek);
+}

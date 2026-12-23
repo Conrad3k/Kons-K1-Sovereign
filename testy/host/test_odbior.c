@@ -1,7 +1,8 @@
 /* Host test of k1_odbierz_komunikat (0.6.0): real socketpairs with SO_PASSCRED. Accepted: a valid
  * message from the expected UID, with a descriptor exactly when its type carries one. Rejected (and
  * descriptors closed): another UID, an invalid message, a descriptor where none belongs, a type with
- * a descriptor when the caller takes none, a short packet. */
+ * a descriptor when the caller takes none, a short packet. 0.28.5: a message about K1's window of files has a descriptor
+ * exactly when it has a name ("Otwórz" and "Anuluj" have none). */
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
@@ -16,6 +17,44 @@
 static int otwarte(int fd)
 {
     return fcntl(fd, F_GETFD) >= 0;
+}
+
+/* K1's window of files, each message without a name and with one of 5 bytes. */
+static void okno_plikow(int od, int doo, uid_t ja)
+{
+    static const struct {
+        struct k1_komunikat bez, z;
+        enum k1_kanal_kierunek kier;
+    } t[] = {
+#define KOM(typ, ob, a, b, c, d, e) { K1_KOMUNIKAT_WERSJA, sizeof(struct k1_komunikat), typ, ob, a, b, c, d, e, 0 }
+        { KOM(K1_KOM_DOK_WYBIERZ, 0, K1_TYP_TEKST, 0, 0, 0, 0), KOM(K1_KOM_DOK_WYBIERZ, 0, 0, 0, K1_STREFA_LIBREOFFICE, 5, 0),
+          K1_KIER_DO_SKARBCA },
+        { KOM(K1_KOM_DOK_WYBRANO, 0, 0, 0, 0, 0, 0), KOM(K1_KOM_DOK_WYBRANO, K1_FOLDER_DOKUMENTY, 5, 0, 0, 0, 0),
+          K1_KIER_DO_SKARBCA },
+        { KOM(K1_KOM_DOK_PROSBA, 0, K1_APL_NOTATKI, K1_TYP_TEKST, 0, 0, 0),
+          KOM(K1_KOM_DOK_PROSBA, 0, 0, 0, 0, K1_STREFA_LIBREOFFICE, 5), K1_KIER_OD_SKARBCA },
+        { KOM(K1_KOM_STREFA_OKNO, 1, K1_OKNO_OTWORZ, 0, 0, 0, 0), KOM(K1_KOM_STREFA_OKNO, 1, K1_OKNO_ZAPISZ, 5, 0, 0, 0),
+          K1_KIER_DO_NADZORCY },
+        { KOM(K1_KOM_OKNO_PLIKOW, 8, K1_OKNO_OTWORZ, 0, 0, 0, 0), KOM(K1_KOM_OKNO_PLIKOW, 8, K1_OKNO_ZAPISZ, 5, 0, 0, 0),
+          K1_KIER_OD_NADZORCY },
+        { KOM(K1_KOM_STREFA_OKNO_ODP, 1, K1_OKNO_ANULOWANE, 0, 0, 0, 0),
+          KOM(K1_KOM_STREFA_OKNO_ODP, 1, K1_OKNO_MIEJSCE, 1, 5, 0, 0), K1_KIER_OD_NADZORCY },
+#undef KOM
+    };
+    int plik = open("/dev/null", O_RDONLY), fd;
+    struct k1_komunikat k;
+    for (size_t i = 0; i < sizeof t / sizeof t[0]; i++) {
+        k1_kanal_wyslij(doo, &t[i].bez, sizeof k, -1);
+        EXPECT(k1_odbierz_komunikat(od, ja, t[i].kier, &k, &fd) == K1_ODB_JEST && k.typ == t[i].bez.typ && fd == -1);
+        k1_kanal_wyslij(doo, &t[i].z, sizeof k, plik);
+        EXPECT(k1_odbierz_komunikat(od, ja, t[i].kier, &k, &fd) == K1_ODB_JEST && k.typ == t[i].z.typ && otwarte(fd));
+        close(fd);
+        k1_kanal_wyslij(doo, &t[i].bez, sizeof k, plik);
+        EXPECT(k1_odbierz_komunikat(od, ja, t[i].kier, &k, &fd) == K1_ODB_ODRZUCONY && fd == -1);
+        k1_kanal_wyslij(doo, &t[i].z, sizeof k, -1);
+        EXPECT(k1_odbierz_komunikat(od, ja, t[i].kier, &k, &fd) == K1_ODB_ODRZUCONY && fd == -1);
+    }
+    close(plik);
 }
 
 int main(void)
@@ -80,6 +119,7 @@ int main(void)
         if (fd >= 0)
             close(fd);
     }
+    okno_plikow(p[0], p[1], ja);
     /* the other end closed */
     close(p[1]);
     EXPECT(k1_odbierz_komunikat(p[0], ja, K1_KIER_OD_NADZORCY, &k, NULL) == K1_ODB_KONIEC);

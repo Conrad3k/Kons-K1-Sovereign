@@ -343,7 +343,7 @@ static int jedna_prosba(struct klient *k)
     }
     if (o.obciete || !o.ma_nadawce || (int)o.uid != k->uid ||
         k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_DO_SKARBCA, &m) != 0 ||
-        (o.fd >= 0) != k1_komunikat_z_deskryptorem(m.typ, K1_KIER_DO_SKARBCA)) {
+        (o.fd >= 0) != k1_komunikat_ma_deskryptor(&m, K1_KIER_DO_SKARBCA)) {
         if (o.fd >= 0)
             close(o.fd);
         k1_log(TAG, "odrzucono komunikat od klienta (właściciel %d, nadawca uid %d)", k->wlasciciel,
