@@ -360,5 +360,6 @@ if [ $r -eq 0 ]; then
     info "wzorce: wszystko zgodne co do piksela"
 else
     echo "[k1] wzorce: BŁĄD — obrazy przed / po / różnica: $TESTY/wzorce/ (zatwierdzenie zmiany: scripts/przyjmij-wzorce.sh)"
+    python3 -I "$K1_REPO/scripts/arkusz-wzorcow.py" "$TESTY/wzorce" || true # one picture of them all, for the owner
 fi
 exit $r

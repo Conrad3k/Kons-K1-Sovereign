@@ -183,10 +183,12 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Komunikaty programu ze strefy* nie trafiają do logu K1 (niezmiennik 8), widać tylko „zakończony sygnałem N”. Do szukania błędu: w kopii
   roboczej (nigdy w commicie) `konsola.c` wypisuje każdy wiersz gościa, a powód stoi zaraz przed `fatal signal`.
 - *Duże pobranie w strefie w emulacji zagnieżdżonej* (kontener bez KVM, ok. 150 MB pełną prędkością serwera testowego) potrafi skończyć strefę
-  „potrójnym błędem” albo po cichu zgasić całą maszynę QEMU (`-no-reboot`). Na KVM tego nie ma. `test-libreoffice.sh` zwalnia
+  „potrójnym błędem” albo po cichu zgasić całą maszynę QEMU (`-no-reboot`). Na KVM tego nie ma. Test nie czeka wtedy do końca limitu: `Straz`
+  (`testy/qemu/k1start.py`) widzi po kilku sekundach, że nikt nie słucha na gnieździe monitora, i pisze
+  `[uwaga] proces QEMU zniknął` — to maszyna, nie K1; powtórz ten test. `test-libreoffice.sh` zwalnia
   serwer, a dysk z gotową instalacją można podać w `K1_LIBREOFFICE_DYSK`.
 - *Dwa procesory w QEMU w emulacji i maszyna strefy w środku:* co jakiś czas jeden z nich staje na dobre, a z nim cały K1.
-  `test-libreoffice.sh` bez KVM daje maszynie jeden procesor (`-smp 1`); z KVM zostają dwa.
+  Testy ze strefą bez KVM (`uruchom-qemu.sh --emulacja`) dają więc maszynie jeden procesor; z KVM zostają dwa.
 - *Pamięć kontenera (16 GB):* maszyna z `test-pendrive.sh` ma 8 GB (zdjęcie 48 Mpx) i razem z testem strefy potrafi zostać zabita
   („Killed process … qemu-system”), a skrypt czeka wtedy do końca limitu. Taki test puszcza się osobno.
 - *`tar` w kontenerze Claude Code* zapisuje dowiązania, które wychodzą poza rozpakowywany katalog, jako zwykłe pliki (np. ustawienia
@@ -208,15 +210,22 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   dopiero na ostatnim ustawieniu (`K1_UST_MAKS`) i zostawia resztę komunikatów pętli programu; pilnuje `test_klient_start`.
 - *Wiersz, którego nie ma w logu, choć program go wypisał:* nadzorca ogranicza log każdej usługi (`LOG_NARAZ`, `LOG_NA_SEKUNDE`).
   Z KVM strefa startuje w 0,3 s i wypisuje ok. 50 wierszy, a naraz mieściło się 40: raz wypadł ten, na który czekał `test-sklep`
-  (CI, 2026-12-23), i test stał 5 minut przy działającym programie. Szukaj w logu „pominięto N wierszy logu usługi”.
+  (CI, 2026-12-23), i test stał 5 minut przy działającym programie. Pod niezaliczonym
+  sprawdzeniem harness pisze `[uwaga]` z liczbą pominiętych wierszy i nazwą usługi.
 - *Kursor nie dochodzi do celu na wolnej maszynie:* kolejka myszy PS/2 w QEMU mieści cztery ruchy, a reszta długiej drogi
   czeka na następne zdarzenie. Test poprawiał wtedy kurs od miejsca, z którego kursor dopiero ruszał, i po pięciu próbach
   klikał obok („kursor nie dotarł do …”). `Maszyna.idz` wypycha resztę ruchem o zero (`mouse_move 0 0`); testy bez KVM idą
   przez to kilka razy szybciej.
 - *Jądro K1 staje w 0,7 s startu* na „PCI: Using ACPI for IRQ routing” (CI z KVM, `neg-zly-skrot`, 2026-12-23): raz, bez śladu
   w logu, zanim ruszy initramfs. 66 takich samych startów w emulacji i poprzednie przebiegi CI były dobre, przyczyna jest
-  nieznana. Gdy się powtórzy, to nie przypadek: porównaj log z dobrym startem i weź stan procesorów z monitora QEMU
-  (`info registers -a`), zanim maszyna zgaśnie.
+  nieznana. `test-m1` startuje wtedy scenariusz drugi raz z `[uwaga]` i zostawia dowody: `<nazwa>.stoi.log` i stan procesorów
+  `<nazwa>.stoi.log.stan` (`testy/qemu/k1start.py`). Druga taka uwaga w CI to nie przypadek: szukaj przyczyny w tych plikach.
+- *Kliknięcie obok „Start”:* pasek środkuje się, gdy dochodzi na niego okno, więc miejsce odczytane przed ruchem kursora bywa stare
+  (`test-jezyk`, 28 px obok). `klik_w` sprawdza je po dojściu kursora; dlatego klika się `klik_w("Pasek", "Start")`, a nie
+  `klik(*srodek(czekaj_na_element(…)))`.
+- *Test zielony, choć nic nie kliknął:* sprawdzenie „kliknięcie nic nie zmienia” przechodzi także wtedy, gdy kliknięcia nie było
+  (`test-m4`, wyciszony przełącznik „Szybka grafika”). Dlatego `klik_w` bez elementu to niezaliczone sprawdzenie, a wyciszony element
+  klika się jawnie (`wyciszony=True`); przy własnym `cisza(…)` sprawdź najpierw, że to, co miało się nie udać, naprawdę zaszło.
 - *Nowy program strefy, a Sklep się nie buduje:* workflow „Sklep — aplikacje” nie robi pełnego `make`, tylko
   `make programy-strefy`. Wszystko, co `scripts/zbuduj-strefe.sh` bierze z budowy, stoi w `PROGRAMY_STREFY` (`Makefile`);
   bez tego wydanie K1 jest dobre, a katalog Sklepu zostaje stary (tak nie wszedł LibreOffice przy 0.28.5). Pilnuje

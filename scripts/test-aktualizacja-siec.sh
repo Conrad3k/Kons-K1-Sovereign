@@ -233,7 +233,7 @@ KONIEC_UST = r"K1-NADZORCA: ustawienia zakończ"
 
 def ustawienia_aktualizacje(raz, wzor=NAJNOWSZA, opis="„masz najnowszą wersję”"):
     n = q3.ile(wzor)
-    q3.klik(*q3.srodek(q3.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+    q3.klik_w("Pasek", "Start", czas=60)
     q3.klik_w("Menu Start", "Ustawienia")
     for _ in range(3):  # the list may still change under the click (Bateria goes when nadzorca says there is none)
         q3.klik_w("Ustawienia", "Aktualizacje", "zakladka", czas=60)
@@ -280,7 +280,7 @@ q4 = uruchom("4", opis=True)
 q4.sprawdz("przebieg 4: paczka pobrana, nowa wersja w zwłoce wydania",
            q4.czekaj(r"K1-INSTALATOR: gotowe: \S+ czeka w poczekalni", czas=1800) and
            q4.czekaj(r"K1-INSTALATOR: aktualizacja przez sieć: .* \(zwłoka wydania\)", czas=120))
-q4.klik(*q4.srodek(q4.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+q4.klik_w("Pasek", "Start", czas=60)
 q4.klik_w("Menu Start", "Ustawienia")
 for _ in range(3):
     q4.klik_w("Ustawienia", "Aktualizacje", "zakladka", czas=60)
@@ -329,7 +329,7 @@ q5.sprawdz("przebieg 5: sprawdzenie początkowe (ta sama wersja na dysku)", q5.c
 
 def otworz_akt5():
     if q5.element("Ustawienia") is None:
-        q5.klik(*q5.srodek(q5.czekaj_na_element("Pasek", "Start", czas=60) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+        q5.klik_w("Pasek", "Start", czas=60)
         q5.klik_w("Menu Start", "Ustawienia")
     for _ in range(3):
         q5.klik_w("Ustawienia", "Aktualizacje", "zakladka", czas=60)

@@ -82,8 +82,6 @@ for i, s in enumerate(("k1-test-sklep", "k1-test-okna-sklepu", "k1-test-opis")):
     DYSKI += (f" -drive if=none,id=znak{i},file={znak},format=raw,readonly=on "
               f"-device virtio-blk-pci,drive=znak{i},serial={s},addr={0x1c + i:#x}")
 DYSKI += f" -drive if=none,id=dane,file={dane_img},format=raw -device ide-hd,drive=dane,bus=ide.0"
-if emulacja:  # two emulated processors with a machine inside: one of them stops now and then (docs/PULAPKI.md)
-    DYSKI += " -smp 1"
 log, mon = f"{out}/libreoffice.log", f"{out}/libreoffice.sock"
 qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/build/wynik/rdzen-test.squashfs",
                          "--obraz-strefy", f"{repo}/build/wynik/strefa-baza.img", "--cmdline", cmdline, "--log", log,

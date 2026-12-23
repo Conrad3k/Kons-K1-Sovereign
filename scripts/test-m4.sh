@@ -645,7 +645,7 @@ def ust_przegladarka(ux, uy, ciemny_):
     sprawdz("Ustawienia → Przeglądarka: przełącznik „Szybka grafika” przy każdej sesji — domyślnie tylko Ogólna; "
             "bez karty wyciszony", g_ == {"2": "1", "3": "0", "4": "0"} and
             q.czekaj_na_element("Ustawienia", "Szybka grafika 3", czas=10), str(g_))
-    q.klik_w("Ustawienia", "Szybka grafika 3", "przycisk")
+    q.klik_w("Ustawienia", "Szybka grafika 3", "przycisk", wyciszony=True)
     sprawdz("NEGATYWNY: wyciszony przełącznik (karta nie obsługuje szybkiej grafiki) — kliknięcie nic nie zmienia",
             q.cisza(r"K1-USTAWIENIA: przeglądarka: sesja 3 — szybka grafika", 5) and
             q.cisza(r"K1-NADZORCA: strefa 3: szybka grafika", 2))

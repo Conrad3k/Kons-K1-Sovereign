@@ -432,8 +432,11 @@ QEMU podaje w EDID ok. 100 ppi, więc w testach automat daje 100 %; inną skalę
   opisu nie ma (`docs/TESTY.md`). Rola `TEST` i `OPIS_PYTANIE` tylko w ekranie i testach (pilnuje `sprawdz-czytelnosc`).
 - **Zrzuty wzorcowe (D3/D4):** `test-wzorce.sh` porównuje okna K1 co do piksela z `testy/wzorce/*.png`
   (`q.wzorzec(...)`, `testy/qemu/k1wzorce.py`); różnica → `build/testy/wzorce/<nazwa>-przed/-po/-roznica.png` (w CI:
-  artefakt z logami). **Wzorce zmieniasz tylko po „OK” właściciela** na obrazy „przed / po” (pokaż właścicielowi: `SendUserFile` / artefakt), skryptem
+  artefakt z logami). **Wzorce zmieniasz tylko po „OK” właściciela** na obrazy „przed / po” (jeden arkusz: `scripts/arkusz-wzorcow.py`,
+  pokaż właścicielowi: `SendUserFile` / artefakt), skryptem
   `scripts/przyjmij-wzorce.sh`, osobnym commitem. Zmienne miejsca (czas, liczby, wersja) — `K1_EL_ZMIENNE` w programie.
+- **Test padł w CI:** podsumowanie na końcu logu mówi, co padło i czy pada też samo, bez innych testów obok (`docs/TESTY.md`, „Gdy test
+  padnie w CI”). „Sam przechodzi” nie znaczy „nic się nie stało” — bywa wyścigiem w K1; testu nie powtarza się aż do zielonego.
 - **Bez stałych pauz:** `Maszyna.czekaj`/`czekaj_na` na log, `klik` czeka na potwierdzenie ekranu, `przeciagnij`
   (wciśnięcie, kilka ruchów, puszczenie), `klik_z("ctrl", x, y)` (klawisz najpierw, potem ruch i klik), `klawisze(("alt", 1), ("tab", 1), …)` (klawisze po kolei przez QMP — `sendkey` nie przytrzyma Alt przy kilku Tab),
   `zrzut(nazwa, gdy=…)` na stan ekranu, `cisza(wzór, s)` na „nic się nie dzieje”. Żadnego `time.sleep`.

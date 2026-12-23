@@ -883,7 +883,7 @@ q3.sprawdz("…a dobry obraz bazowy obok niego nadzorca bierze (0.14.0 krok 1: b
            q3.czekaj(r"K1-NADZORCA: obraz strefy baza: dysk vd[a-z] \(\d+ MiB\), sprawdzony", czas=30))
 # Start again when its menu does not show (CI run 387: a click right after "pulpit gotowy" opened nothing)
 for _ in range(3):
-    q3.klik(*q3.srodek(q3.czekaj_na_element("Pasek", "Start", czas=30) or {"x": 0, "y": 0, "w": 0, "h": 0}))
+    q3.klik_w("Pasek", "Start", czas=30)
     if q3.czekaj_na_element("Menu Start", czas=10) is not None:
         break
 q3.klik_w("Menu Start", "Przeglądarka", "wiersz")
