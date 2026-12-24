@@ -11,8 +11,8 @@
  * after a pause — przekaznik/udp.c) the flows stay with their sockets: back on the port, a flow goes on from the same
  * socket — the same source port for the far side, so a call (Discord's voice server knows the client by its address and
  * port) goes on instead of being cut off; an idle flow still ends after UDP_ZAPOMNIJ_S. A failed request to nadzorca
- * is a refusal at once (until 0.20.5 the flow waited for an answer that never came). Datagrams may be lost (full
- * buffers drop them, counted), never reordered within a flow. The log: counts only, never an address or a port (invariant 8); 0.15.0: the counters also every
+ * is a refusal at once (until 0.20.5 the flow waited for an answer that never came). Datagrams may be lost (counted),
+ * never reordered within a flow; from the network they wait in their socket while our buffer has no room for a frame. The log: counts only, never an address or a port (invariant 8); 0.15.0: the counters also every
  * LICZNIKI_S while datagrams move (the report then shows a call that broke off), a bad frame with its type and length.
  * Under mz.zamek: the processor threads (vsock.c) keep the bytes, the main thread (polaczenia.c) does the rest. */
 #include <errno.h>
@@ -305,10 +305,16 @@ static void ramki(double t)
     u.kr.przekazane += od; /* the credit update: vsock.c */
 }
 
+/* Room for the largest frame towards the zone: only then a datagram is read — else it waits in its socket. */
+static int jest_miejsce(void)
+{
+    return sizeof u.wyj - u.wyj_n >= K1_UDP_RAMKA_MAKS;
+}
+
 /* What came on flow p's socket, while there is room for whole frames. */
 static void z_sieci(struct przeplyw *p, double t)
 {
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 16 && jest_miejsce(); i++) {
         uint8_t b[K1_UDP_DANE_MAKS + 1];
         ssize_t n = recv(p->fd, b, sizeof b, MSG_DONTWAIT | MSG_TRUNC);
         struct k1_udp_ramka r = { K1_UDP_DANE, p->adres, p->port, p->nasz, b, (uint16_t)n };
@@ -333,8 +339,7 @@ int udp_deskryptory(struct pollfd *p, int maks)
 {
     int n = 0;
     for (int i = 0; i < K1_STREFA_UDP_MAKS && n < maks; i++) /* reading only while a whole frame fits */
-        p[n++] = (struct pollfd){ prz[i].stan == P_JEST && u.polaczony &&
-                                  sizeof u.wyj - u.wyj_n >= K1_UDP_RAMKA_MAKS ? prz[i].fd : -1, POLLIN, 0 };
+        p[n++] = (struct pollfd){ prz[i].stan == P_JEST && u.polaczony && jest_miejsce() ? prz[i].fd : -1, POLLIN, 0 };
     return n;
 }
 

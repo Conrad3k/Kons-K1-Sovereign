@@ -389,6 +389,9 @@ $(OBJ)/test_pamiec_stref: testy/host/test_pamiec_stref.c src/nadzorca/pamiec_str
 # 0.14.0 step 4 (ADR 0071): the frames of a zone's UDP port, the packets of its card k1udp
 $(OBJ)/test_udp_strefy: testy/host/test_udp_strefy.c src/wspolne/k1_udp_strefy.c src/wspolne/k1_udp_strefy.h src/wspolne/k1_siec.c testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_udp_strefy.c src/wspolne/k1_udp_strefy.c src/wspolne/k1_siec.c
+TEST_UDP_PORT := testy/host/test_udp_port.c src/strefa/udp.c src/wspolne/k1_udp_strefy.c src/wspolne/k1_log.c $(KOMUNIKAT) $(DOK_C)
+$(OBJ)/test_udp_port: $(TEST_UDP_PORT) src/strefa/udp.h src/strefa/strefa.h src/wspolne/k1_udp_strefy.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ $(TEST_UDP_PORT)
 $(OBJ)/test_pakiety: testy/host/test_pakiety.c src/strefa/przekaznik/pakiety.c src/strefa/przekaznik/pakiety.h src/wspolne/k1_siec.c testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/przekaznik -o $@ testy/host/test_pakiety.c src/strefa/przekaznik/pakiety.c src/wspolne/k1_siec.c
 $(OBJ)/test_przekaznik_http: testy/host/test_przekaznik_http.c src/strefa/przekaznik/http.c src/strefa/przekaznik/http.h testy/host/k1_test_host.h | $(OBJ)
@@ -844,7 +847,7 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # took most of test-m1's time); `-O` keeps the output of each one together. The slow ones come first, so they start
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
-TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
+TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_udp_port test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
 	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_pasek_strefy test_klient_start test_menu test_lista \
