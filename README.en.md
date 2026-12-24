@@ -50,8 +50,8 @@ On some newer laptops the BIOS option "Allow Microsoft 3rd Party UEFI CA" has to
 ## Code and Artificial Intelligence
 The system's own code was written by the following LLM models:
 
-- Claude Opus 5.5, at the "High" effort level - Responsible for the whole foundation of the system - the Supervisor (Nadzorca), the graphics and its built-in applications.
-- Gemini 4 Neon, at the "xHigh" effort level - Working as the second main system engineer since version 0.21.5.
+- Claude Opus 5.5, 5.6 - Responsible for the whole foundation of the system - the Supervisor (Nadzorca), the graphics and its built-in applications.
+- Gemini 4 Neon - Working as the second main system engineer since version 0.21.5.
 
 Every session uses our own "Kons-Dev" skill, which keeps development tied to strict documentation rules. Since version 0.21.5 we also aim to be independent of LLM providers and to have both main engineers, Claude and Gemini, verify each other's code.
 
