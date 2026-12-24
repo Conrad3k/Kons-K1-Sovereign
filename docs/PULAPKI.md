@@ -26,6 +26,12 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Kodeki HD Audio na jednym łączu:* kodek, którego sterownika nie ma w konfiguracji, bierze część ogólna — i potrafi
   zepsuć rozmowę z sąsiednim (IdeaPad 110: HDMI Skylake bez `SND_HDA_CODEC_HDMI_INTEL`, objaw „słuchawki” bez słuchawek
   i cisza w głośnikach). W raporcie patrz na wszystkie kodeki, nie tylko na ten, który ma grać.
+- *Dźwięk strefy po postoju gościa (Kons-OS#272):* sterownik virtio-snd w Linuksie zna swoją pozycję tylko modulo cały bufor,
+  a bufor nagrywania daje znowu dopiero po odczycie. Gość, który stał dłużej niż jego bufor (przeglądarka: 85 ms) i dostał
+  naraz wszystkie, może wziąć pełne okrążenie za „nic nowego”: nikt nie czyta, bufory nie wracają, mikrofon milczy na dobre.
+  Dlatego VMM nigdy nie oddaje ostatniego (`dzw_wejscie_oddac`). Osobno: czekające czytanie ALSA jądro przerywa z „I/O error” po
+  110 % bufora bez okresu, choć strumień gra. Strefa próbna zapisuje taką pauzę i czyta dalej; 20 z rzędu (ok. 3 s) to błąd.
+  Jak odtworzyć: `kill -STOP` i po 300 ms `kill -CONT` procesu QEMU, co kilka sekund w trakcie nagrywania.
 - *Karta dźwiękowa „jest”, a milczy:* jądro włącza każdy kodek HD Audio wyciszony, a kontrolki (`controlC<k>`) dodaje jako
   ostatni węzeł karty. Węzeł odtwarzania jest wcześniej, otwiera się i gra — w wyciszoną kartę. Zdarzenie jądra o pierwszym
   węźle budzi nadzorcę właśnie w tej chwili (w QEMU 3–5 ms). Bierz urządzenie dopiero po jego ostatnim węźle

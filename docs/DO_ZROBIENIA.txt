@@ -27,8 +27,11 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 Do zrobienia przy okazji:
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
-    [ ] Kons-OS#272 CI: niewyjaśnione błędy stref („zła ramka” na porcie plików, gość z mikrofonem zrestartował się po 1,4 s) —
-        test-dzwiek przy błędzie wypisuje konsolę gościa
+    [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
+    [ ] odtwarzanie w strefie, to samo co mikrofon w 0.29.5 (docs/PULAPKI.md, „Dźwięk strefy po postoju gościa”): VMM oddaje
+        wszystkie zagrane bufory naraz, więc po postoju dłuższym niż bufor sterownik gościa może wziąć okrążenie za „nic
+        nowego” i umilknąć. Wynika z kodu, nikt tego jeszcze nie widział. Ostatni bufor musi wracać po krótkim czasie, bo koniec
+        dźwięku na niego czeka
     [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
     [ ] strefa próbna skończyła się sama raz w CI (2026-12-23, `test-most`, „potrójny błąd” po 7 s, KVM; 1 z 12 przebiegów): gdy
         się powtórzy, najpierw zapis rejestrów gościa w logu VMM-a (`src/strefa/kvm.c`)

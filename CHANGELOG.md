@@ -7,7 +7,7 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 
 ## [0.29.5] BETA — 2026-12-24
 
-**Wydanie gałęzi Beta: nadzorca, czyli program, który uruchamia wszystko inne w K1, sam pracuje teraz w klatce. Do tego cztery poprawki z przeglądu bezpieczeństwa.**
+**Wydanie gałęzi Beta: nadzorca, czyli program, który uruchamia wszystko inne w K1, sam pracuje teraz w klatce. Do tego cztery poprawki z przeglądu bezpieczeństwa i jedna w mikrofonie.**
 
 Na ekranie nic się nie zmienia. Zmienia się to, ile może ktoś, kto znajdzie błąd w środku K1. **Klatka nadzorcy:** był jedynym programem K1 bez żadnych ograniczeń. Teraz ma 11 z 41 uprawnień roota, otwiera tylko pliki jądra i rdzenia K1 i woła tylko te funkcje jądra, które są na jego liście. Nie zamontuje dysku, nie doda niczego do jądra i nie uruchomi obcego programu. **Pierwszy proces systemu** po uruchomieniu nadzorcy zostaje z dwoma uprawnieniami: do kończenia programów i do wyłączenia komputera. **Klawiatura USB**, której jeszcze nie znasz, zawsze zapyta o zgodę, także wtedy, gdy zajmie miejsce poprzedniej. **Zapisywanie pliku** z jednego okna nie zatrzyma się już przez drugie, które przestało odpowiadać.
 
@@ -24,6 +24,8 @@ Opis w K1: Nadzorca, czyli program, który uruchamia resztę K1, sam pracuje ter
 - **Zapis pliku ze strefy** czekał bez końca na strefę, która zaczęła wysyłać plik i zamilkła, a z nim pliki wszystkich innych okien. Po minucie ciszy (dłużej przy dużym pliku) nadzorca porzuca taki plik i bierze następny.
 - **Odpowiedzi jądra o sieci** (netlink): ostatnia, ucięta wiadomość mogła przesunąć odczyt poza bufor. Długość każdej jest teraz sprawdzana przed odczytem.
 - **Krytyczny brak pamięci:** nadzorca wybierał sesję do zamknięcia według liczby, którą podaje jej własna maszyna. Teraz liczy też to, co naprawdę zajmuje, więc zaniżona liczba nie ochroni sesji kosztem innej.
+- **Mikrofon w przeglądarce i Discordzie** mógł zamilknąć na dobre, gdy zajęty komputer na chwilę zatrzymał sesję. Teraz po takiej
+  przerwie nagrywa dalej (Kons-OS#272).
 
 ## [0.29.1] — 2026-12-24
 
