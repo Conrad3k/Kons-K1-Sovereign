@@ -4,7 +4,8 @@
  * (0.12.3, ADR 0055: the guest's S16, S32 or FLOAT; dzw_na_f32) — into this VMM's F32 ring at K1's sound service (a
  * client STREFA: the channel from nadzorca on fd 7, DZWIEK_KANAL). A transfer goes back to the guest only when its last frame was PLAYED (the service's DZWIEK_ODTWORZONO
  * counts them): the guest's driver moves its clock by the transfers given back, so a transfer given back early would
- * make its whole buffer "played" at once (an underrun every time — the first version did that). At most ZAPAS frames are
+ * make its whole buffer "played" at once (an underrun every time — the first version did that). The last one held waits
+ * for the guest's next (dzw_wyjscie_oddac: else a guest that stood still for a moment falls silent for good). At most ZAPAS frames are
  * in the ring and not played yet. Without the service (no channel, no card: the stream refused) the device keeps its own
  * clock and drops the samples — the browser's films run on time, silent.
  * 0.13.5 step 2 (ADR 0065): in a session with the switch "Mikrofon" a second stream — the input (dzwiek_mikrofon.c).
@@ -51,6 +52,7 @@ static struct {
         uint32_t koniec;        /* d.wpisane after it */
     } cz[VQ_MAKS];
     unsigned cz_od, cz_n;
+    double zabrane_t;           /* when the driver was seen to have every transfer given back; 0: not yet */
     unsigned long ramki, odrzucone, bez_uslugi, starty, stopy;
     unsigned formaty;           /* the guest's formats said in the log (a bit each: at most three lines a machine) */
 } d = { .kanal = -1, .pfd = -1 };
@@ -122,13 +124,33 @@ static void oddaj(struct mmio_urz *u, const struct vq_lancuch *l, uint32_t statu
     struct virtio_snd_pcm_status st = { status, czeka() * d.s[DZW_WYJSCIE].ramka };
     vq_zapisz(l, 0, &st, sizeof st);
     vq_oddaj(&u->q[Q_WYJSCIE], u->pamiec, l->glowa, sizeof st);
+    d.zabrane_t = 0;
 }
 
-/* The transfers whose frames were all played go back. 1: some did. */
-static int zagrane(struct mmio_urz *u)
+/* For how long the driver has had every transfer given back (ms); -1: not yet. */
+static int zabrane_ms(struct mmio_urz *u)
 {
-    int bylo = 0;
-    while (d.cz_n > 0 && (int32_t)(d.cz[d.cz_od].koniec - d.zagrane) <= 0) {
+    double t = k1_teraz();
+    if (!vq_zabrane(&u->q[Q_WYJSCIE], u->pamiec))
+        d.zabrane_t = 0;
+    else if (d.zabrane_t <= 0)
+        d.zabrane_t = t;
+    return d.zabrane_t > 0 ? (int)((t - d.zabrane_t) * 1000.0) : -1;
+}
+
+/* The first held transfer: every frame of it was played. */
+static int pierwszy_zagrany(void)
+{
+    return d.cz_n > 0 && (int32_t)(d.cz[d.cz_od].koniec - d.zagrane) <= 0;
+}
+
+/* The transfers whose frames were all played go back — the last one held only by its rule (dzw_wyjscie_oddac), or with
+ * `wszystkie` (RELEASE) too. 1: some did. */
+static int zagrane(struct mmio_urz *u, int wszystkie)
+{
+    int bylo = 0, ms = zabrane_ms(u);
+    while (pierwszy_zagrany() &&
+           (wszystkie || dzw_wyjscie_oddac(&d.s[DZW_WYJSCIE], d.cz_n + (unsigned)d.trzymany, bylo ? -1 : ms))) {
         oddaj(u, &d.cz[d.cz_od].l, VIRTIO_SND_S_OK);
         d.cz_od = (d.cz_od + 1) % VQ_MAKS;
         d.cz_n--;
@@ -189,7 +211,7 @@ static int wez(struct mmio_urz *u, const char **powod)
 /* The transfers while the stream plays, copied as far as there is room; then those played go back. 0, or -1 (*powod). */
 static int wyjscie(struct mmio_urz *u, const char **powod)
 {
-    int bylo = zagrane(u);
+    int bylo = zagrane(u, 0);
     while (d.s[DZW_WYJSCIE].stan == DZW_GRA && d.cz_n < VQ_MAKS) {
         uint32_t ile;
         if (!d.trzymany) {
@@ -213,6 +235,7 @@ static int wyjscie(struct mmio_urz *u, const char **powod)
         d.cz_n++;
         d.trzymany = 0;
     }
+    bylo |= zagrane(u, 0); /* the one that waited for the guest's next */
     if (bylo)
         mmio_uzyte(u, Q_WYJSCIE);
     return 0;
@@ -223,7 +246,7 @@ static int zwolnij(struct mmio_urz *u, const char **powod)
 {
     int w;
     d.zagrane = d.wpisane;
-    zagrane(u);
+    zagrane(u, 1);
     if (d.trzymany)
         oddaj(u, &d.l, VIRTIO_SND_S_OK);
     d.trzymany = 0;
@@ -377,34 +400,57 @@ void dzwiek_odbierz(void)
     zamek_oddaj();
 }
 
-int dzwiek_czas_ms(void)
+/* The last held transfer and its rule: how soon to look again (ms), -1: nothing to look at. */
+static int ostatni_czas_ms(void)
 {
-    int t = !d.otwarty && (d.s[DZW_WYJSCIE].stan == DZW_GRA || d.cz_n > 0) ? 10 : -1;
-    return t < 0 ? mikrofon_czas_ms(&d.s[DZW_WEJSCIE]) : t;
+    double zostalo;
+    if (d.cz_n != 1 || d.trzymany)
+        return -1;
+    if (d.zabrane_t <= 0)
+        return 5; /* did the driver take the earlier ones? */
+    zostalo = DZW_OSTATNI_MS - (k1_teraz() - d.zabrane_t) * 1000.0;
+    return !pierwszy_zagrany() ? -1 : zostalo > 1 ? (int)zostalo + 1 : 1;
 }
 
-/* Our own clock (no service): the frames copied "play" at 48 kHz. */
-void dzwiek_zegar(void)
+/* The sooner of two times; -1: never. */
+static int wczesniej(int a, int b)
 {
-    double t;
-    uint32_t n;
-    if (mz.mikrofon && mikrofon_czas_ms(&d.s[DZW_WEJSCIE]) >= 0) { /* 0.13.5 step 2: the input's silence */
-        const char *powod = NULL;
-        zamek_wez("mikrofon: zegar");
-        mikrofon_zegar(&mz.urz[URZ_DZWIEK], &d.s[DZW_WEJSCIE], &powod);
-        zamek_oddaj();
-    }
-    if (d.otwarty || (d.s[DZW_WYJSCIE].stan != DZW_GRA && d.cz_n == 0))
-        return;
-    zamek_wez("dźwięk: zegar");
-    t = k1_teraz();
-    n = (uint32_t)((t - d.zegar_t) * K1_DZW_CZESTOTLIWOSC);
+    return a < 0 || (b >= 0 && b < a) ? b : a;
+}
+
+int dzwiek_czas_ms(void)
+{
+    int zegar = !d.otwarty && (d.s[DZW_WYJSCIE].stan == DZW_GRA || d.cz_n > 0) ? 10 : -1;
+    return wczesniej(wczesniej(zegar, ostatni_czas_ms()), mikrofon_czas_ms(&d.s[DZW_WEJSCIE]));
+}
+
+/* The time of our own clock (no service) since it ticked last: that many of the frames copied "played", at 48 kHz. */
+static void wlasny_zegar_tyka(void)
+{
+    double t = k1_teraz();
+    uint32_t n = (uint32_t)((t - d.zegar_t) * K1_DZW_CZESTOTLIWOSC);
     if (n > 0) {
         d.zegar_t += (double)n / K1_DZW_CZESTOTLIWOSC;
         d.zagrane += n < czeka() ? n : czeka();
         if (czeka() == 0)
             d.zegar_t = t; /* nothing to play: the clock does not save time for later */
     }
+}
+
+/* What time alone moves: the microphone's silence, our own clock, the last held transfer. */
+void dzwiek_zegar(void)
+{
+    if (mz.mikrofon && mikrofon_czas_ms(&d.s[DZW_WEJSCIE]) >= 0) { /* 0.13.5 step 2: the input's silence */
+        const char *powod = NULL;
+        zamek_wez("mikrofon: zegar");
+        mikrofon_zegar(&mz.urz[URZ_DZWIEK], &d.s[DZW_WEJSCIE], &powod);
+        zamek_oddaj();
+    }
+    if (ostatni_czas_ms() < 0 && (d.otwarty || (d.s[DZW_WYJSCIE].stan != DZW_GRA && d.cz_n == 0)))
+        return;
+    zamek_wez("dźwięk: zegar");
+    if (!d.otwarty)
+        wlasny_zegar_tyka();
     dalej();
     zamek_oddaj();
 }

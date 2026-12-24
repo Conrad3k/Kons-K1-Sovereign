@@ -77,6 +77,10 @@ int vq_czekaja(const struct virtq *q, const struct gosc_pamiec *m);
  * sets it while it takes used buffers and looks once more after clearing it). Call it after the last vq_oddaj. */
 int vq_przerwac(struct virtq *q, const struct gosc_pamiec *m);
 
+/* Whether the driver has taken every chain given back so far. EVENT_IDX says it: the entry the driver waits for is the next
+ * one we fill (Linux writes it when its interrupt handler took all there was). Without EVENT_IDX nobody can tell: 1. */
+int vq_zabrane(const struct virtq *q, const struct gosc_pamiec *m);
+
 /* Gives chain `glowa` back with `zapisane` bytes written by the device. */
 void vq_oddaj(struct virtq *q, const struct gosc_pamiec *m, uint16_t glowa, uint32_t zapisane);
 

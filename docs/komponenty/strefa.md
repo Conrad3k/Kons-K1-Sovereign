@@ -107,7 +107,9 @@ kolejka niewyrównana, rejestr pisany nie po 4 bajty — koniec maszyny. Trzy dy
 `test_blk`); urządzenie dokłada tylko, skąd bierze i gdzie daje bajty.
 
 Szczegóły dźwięku: transfer wraca do gościa dopiero, gdy jego ostatnia ramka została zagrana (postęp co 1024 ramki,
-najwyżej 8192 niezagranych); prośby w stanach z virtio 5.14.6.6.1 (`BAD_MSG`, `NOT_SUPP`); bez usługi dźwięku albo karty
+najwyżej 8192 niezagranych). Ostatni oddany czeka na następny od gościa albo 40 ms od chwili, gdy sterownik zabrał poprzednie
+(`dzw_wyjscie_oddac`): sterownik zna pozycję tylko modulo cały bufor i pełne okrążenie wziąłby za „nic nowego”
+(`docs/PULAPKI.md`, „Dźwięk strefy po postoju gościa”). Prośby w stanach z virtio 5.14.6.6.1 (`BAD_MSG`, `NOT_SUPP`); bez usługi dźwięku albo karty
 urządzenie idzie własnym zegarem, a próbki przepadają.
 
 ### Kanał sterujący (vsock port 1, wiersze do 160 znaków)

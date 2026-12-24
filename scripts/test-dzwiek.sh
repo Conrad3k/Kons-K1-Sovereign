@@ -371,8 +371,8 @@ q.sprawdz("głośnik na pasku: sesja wyciszona (usługa dźwięku, nie strefa), 
 q.cisza(r"K1-DZWIEK: sesja 1: głośność 100%(?!,)", 4)  # four seconds of the muted session: silence in the WAV
 q.klik_w(SZ, "Wycisz sesję")
 q.sprawdz("drugie kliknięcie: sesja znów gra", q.czekaj(r"K1-DZWIEK: sesja 1: głośność 100%(?!,)", czas=60))
-q.sprawdz("strefa kończy ton i maszynę; sesja przestaje grać — znak znika",
-          q.czekaj(r"K1-GOSC: dźwięk: koniec", czas=240) and q.czekaj(r"K1-EKRAN: strefa 1: nie gra", czas=120))
+q.sprawdz("strefa kończy ton i maszynę (dźwięk nie stanął po drodze); sesja przestaje grać — znak znika",
+          q.czekaj(r"K1-GOSC: dźwięk: koniec", czas=240) and q.ile(r"K1-GOSC: dźwięk: zapis: ") == 0 and q.czekaj(r"K1-EKRAN: strefa 1: nie gra", czas=120))
 q.sprawdz("NEGATYWNY: gość złośliwy dla karty — format, którego K1 nie gra: „nieobsługiwane”, maszyna żyje; prośba bez "
           "miejsca na odpowiedź — VMM kończy tylko tę maszynę",
           q.czekaj(r"K1-TEST: dźwięk: strefa złośliwa dla karty — uruchomiona", czas=240) and

@@ -206,8 +206,18 @@ uint32_t dzw_transfer(const uint8_t *naglowek_, uint32_t n_naglowka, uint64_t da
     return VIRTIO_SND_S_OK;
 }
 
+/* How many of the guest's buffers the device keeps: one, unless the stream has only one. */
+static unsigned zostaje(const struct dzw_strumien *s)
+{
+    return s->bufor / 2 >= s->okres ? 1 : 0;
+}
+
 int dzw_wejscie_oddac(const struct dzw_strumien *s, unsigned trzymane, uint32_t czeka, uint32_t ile)
 {
-    unsigned zostaje = s->bufor / 2 >= s->okres ? 1 : 0;
-    return trzymane > zostaje && czeka >= ile;
+    return trzymane > zostaje(s) && czeka >= ile;
+}
+
+int dzw_wyjscie_oddac(const struct dzw_strumien *s, unsigned trzymane, int zabrane_ms)
+{
+    return trzymane > zostaje(s) || (trzymane > 0 && zabrane_ms >= DZW_OSTATNI_MS);
 }
