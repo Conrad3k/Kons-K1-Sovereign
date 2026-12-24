@@ -268,10 +268,99 @@ static void mikrofon_po_postoju(void)
             postoj_goscia(okresy, postoj);
 }
 
+/* The output against the same driver, a millisecond a step: `okresy` periods of `okres_ms` queued, the device plays them
+ * on, the guest stands still for `postoj` ms from the moment `od`, then works again. Its interrupt handler takes what went
+ * back at once; the position is looked at `zwloka` ms later (the driver's worker), again modulo the whole buffer, and the
+ * program refills what it sees free. `koniec`: the program writes nothing more (the end of a sound). */
+struct gosc_gra {
+    unsigned u_nas, zagrane;             /* held by the device; how many of them are played */
+    unsigned oddane, zabrane, widziane;  /* transfers in all: given back, taken by the driver, seen by its program */
+    unsigned napisane;
+    int spojrzy, zabrane_ms;
+};
+
+static void urzadzenie(const struct dzw_strumien *s, struct gosc_gra *g)
+{
+    g->zabrane_ms = g->zabrane == g->oddane ? g->zabrane_ms + 1 : -1;
+    while (g->zagrane > 0 && dzw_wyjscie_oddac(s, g->u_nas, g->zabrane_ms))
+        g->u_nas--, g->zagrane--, g->oddane++, g->zabrane_ms = -1;
+}
+
+static void gosc_ms(struct gosc_gra *g, unsigned okresy, int zwloka, int koniec)
+{
+    unsigned nowe;
+    if (g->zabrane != g->oddane) {
+        g->zabrane = g->oddane;
+        g->spojrzy = g->spojrzy < 0 ? zwloka : g->spojrzy; /* the work is queued already: no second one */
+    }
+    if (g->spojrzy < 0 || g->spojrzy-- > 0)
+        return;
+    nowe = (g->zabrane - g->widziane) % okresy; /* a full circle looks like nothing */
+    g->widziane += nowe;
+    if (!koniec)
+        g->u_nas += nowe, g->napisane += nowe;
+}
+
+/* The transfers the program wrote in 6 s of sound. */
+static unsigned odtwarzanie(unsigned okresy, int okres_ms, int od, int postoj, int zwloka)
+{
+    const struct dzw_strumien s = { .stan = DZW_GRA, .bufor = okresy * 4096, .okres = 4096, .ramka = 4 };
+    struct gosc_gra g = { .u_nas = okresy, .napisane = okresy, .spojrzy = -1 };
+    int gra = 0;
+    for (int t = 0; t < 6000; t++) {
+        gra = g.zagrane < g.u_nas ? gra + 1 : 0;
+        if (gra == okres_ms)
+            gra = 0, g.zagrane++;
+        urzadzenie(&s, &g);
+        if (t < od || t >= od + postoj)
+            gosc_ms(&g, okresy, zwloka, 0);
+        EXPECT(g.u_nas <= okresy);
+    }
+    return g.napisane;
+}
+
+/* How long after its last sample was played the last transfer went back (ms), with a guest that works. */
+static int koniec_dzwieku(unsigned okresy, int okres_ms)
+{
+    const struct dzw_strumien s = { .stan = DZW_GRA, .bufor = okresy * 4096, .okres = 4096, .ramka = 4 };
+    struct gosc_gra g = { .u_nas = okresy, .spojrzy = -1 };
+    int zagrane_t = 0;
+    for (int t = 1; t < 5000; t++) {
+        if (t % okres_ms == 0 && t / okres_ms <= (int)okresy)
+            g.zagrane++, zagrane_t = t;
+        urzadzenie(&s, &g);
+        gosc_ms(&g, okresy, 1, 1);
+        if (g.oddane == okresy)
+            return t - zagrane_t;
+    }
+    return 5000;
+}
+
+static void odtwarzanie_po_postoju(void)
+{
+    const struct dzw_strumien s = { .stan = DZW_GRA, .bufor = 4 * 4096, .okres = 4096, .ramka = 4 };
+    const struct dzw_strumien jeden = { .stan = DZW_GRA, .bufor = 4096, .okres = 4096, .ramka = 4 };
+    EXPECT(dzw_wyjscie_oddac(&s, 4, -1) && dzw_wyjscie_oddac(&s, 2, 0));
+    EXPECT(!dzw_wyjscie_oddac(&s, 1, -1) && !dzw_wyjscie_oddac(&s, 1, DZW_OSTATNI_MS - 1)); /* the last one waits… */
+    EXPECT(dzw_wyjscie_oddac(&s, 1, DZW_OSTATNI_MS));                                       /* …not for ever */
+    EXPECT(dzw_wyjscie_oddac(&jeden, 1, -1) && !dzw_wyjscie_oddac(&s, 0, 1000) && !dzw_wyjscie_oddac(&jeden, 0, 1000));
+    for (unsigned okresy = 2; okresy <= 8; okresy++)
+        for (int postoj = 0; postoj <= 1000; postoj += 7)
+            for (int zwloka = 0; zwloka <= 10; zwloka += 5) {
+                /* it plays all the time but the stall (two periods: the program is late now and then even without one) */
+                unsigned bez = odtwarzanie(okresy, 21, 500, 0, zwloka) * 21;
+                EXPECT(odtwarzanie(okresy, 21, 500, postoj, zwloka) * 21 + (unsigned)postoj + 100 >= bez && bez >= 4000);
+            }
+    for (unsigned okresy = 2; okresy <= 8; okresy++) /* the end of a sound: soon, and at once with long periods */
+        EXPECT(koniec_dzwieku(okresy, 21) <= DZW_OSTATNI_MS - 21 + 2 && koniec_dzwieku(okresy, 5) <= DZW_OSTATNI_MS &&
+               koniec_dzwieku(okresy, 50) == 0);
+}
+
 int main(void)
 {
     mikrofon();
     mikrofon_po_postoju();
+    odtwarzanie_po_postoju();
     informacje();
     przebieg();
     formaty();

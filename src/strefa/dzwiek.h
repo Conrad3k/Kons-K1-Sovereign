@@ -66,4 +66,12 @@ uint32_t dzw_transfer(const uint8_t *naglowek, uint32_t n_naglowka, uint64_t dan
  * for good. The last one waits for the guest's next. (A stream of one period has no next: its only buffer goes.) */
 int dzw_wejscie_oddac(const struct dzw_strumien *s, unsigned trzymane, uint32_t czeka, uint32_t ile);
 
+/* The output, the same circle: may the first of `trzymane` held transfers, played already, go back? The last one only with
+ * the guest's next transfer (its driver sends one only after it saw the earlier ones back), or DZW_OSTATNI_MS after the
+ * driver took them (`zabrane_ms`; -1: it has not yet — the guest stands still): time for its kernel to look at the new
+ * position. It cannot wait for good: the end of a sound (SNDRV_PCM_IOCTL_DRAIN) waits for the last transfer, and Linux
+ * gives up after 100 ms without one. (One period: goes at once.) */
+#define DZW_OSTATNI_MS 40
+int dzw_wyjscie_oddac(const struct dzw_strumien *s, unsigned trzymane, int zabrane_ms);
+
 #endif

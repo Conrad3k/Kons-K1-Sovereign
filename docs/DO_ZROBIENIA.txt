@@ -7,8 +7,8 @@ Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody — docs/adr/
 0.19.0 w poprzednim repozytorium projektu, Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.29.5 BETA — nadzorca i PID 1 we własnych klatkach, poprawki z przeglądu bezpieczeństwa (ADR 0112). Główna: 0.29.1 (klucz K1
-przy pierwszym starcie, uśpienie, ekran hasła, „Twój komputer”; ADR 0108–0111). Następny temat wybiera właściciel (punkt 5).
+Stan: 0.29.7 BETA — dźwięk sesji gra dalej po chwili, w której komputer był zajęty; rozmowy nie gubią pakietów przy pełnym
+buforze. Główna: 0.29.6 (nadzorca i PID 1 we własnych klatkach, ADR 0112). Następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-24.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -16,22 +16,17 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
 ---------------------------------------------------------
-    [x] 0.29.5 BETA (prośba właściciela, 2026-12-24): nadzorca w klatce i przegląd
-        jego bezpieczeństwa (ADR 0112)
-    [!] 0.29.5 na laptopach (X230, IdeaPad, G14) — czego nie ma w QEMU: jasność klawiszami i suwakiem, plan zasilania na baterii
-        i z zasilaczem, sen i pobudka, Wi-Fi, dźwięk, rozmowa z mikrofonem w Discordzie, sesja z szybką grafiką i film, wpis
-        „Kons K1” w menu startowym, klawiatura USB włożona po starcie i po śnie. Komputer, który sam się wyłącza zaraz po takiej
-        czynności = brak na liście klatki: raport na pendrive po następnym starcie i zgłoszenie
+    [x] 0.29.7 BETA (2026-12-24, prośba właściciela): odtwarzanie w sesji
+        po postoju gościa; do tego datagramy rozmów gubione przy pełnym buforze (czerwony test robota, zgłoszenie #153)
+    [x] 0.29.6 (2026-12-24, przeniesienie 0.29.5 BETA do Głównej na słowo właściciela, po sprawdzeniu na laptopach: „wszystko
+        działa”; ADR 0090, D4)
+    [x] 0.29.5 BETA (2026-12-24, prośba właściciela): nadzorca w klatce i przegląd jego bezpieczeństwa (ADR 0112)
     [x] 0.29.1 (2026-12-24, przeniesienie 0.29.0 BETA do Głównej na słowo właściciela: „Działa perfecto”; ADR 0090, D4)
     [x] 0.29.0 BETA (2026-12-23, prośby właściciela, ADR 0108–0111). Plan zamknięty — w historii git; co weszło — CHANGELOG.md.
 
 Do zrobienia przy okazji:
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
-    [ ] odtwarzanie w strefie, to samo co mikrofon w 0.29.5 (docs/PULAPKI.md, „Dźwięk strefy po postoju gościa”): VMM oddaje
-        wszystkie zagrane bufory naraz, więc po postoju dłuższym niż bufor sterownik gościa może wziąć okrążenie za „nic
-        nowego” i umilknąć. Wynika z kodu, nikt tego jeszcze nie widział. Ostatni bufor musi wracać po krótkim czasie, bo koniec
-        dźwięku na niego czeka
     [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
     [ ] strefa próbna skończyła się sama raz w CI (2026-12-23, `test-most`, „potrójny błąd” po 7 s, KVM; 1 z 12 przebiegów): gdy
         się powtórzy, najpierw zapis rejestrów gościa w logu VMM-a (`src/strefa/kvm.c`)

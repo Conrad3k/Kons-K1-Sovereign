@@ -291,7 +291,8 @@ zapisuje ją w skarbcu (`gui.md`) i daje każdej nowej usłudze.
   `test-strefa.sh` — NEGATYWNY: klawisz głośności przy fokusie strefy daje pigułkę, gość go nie dostaje. `test_dzwiek`:
   klawisze, nazwy gniazd, rekord pamięci (złe wartości odrzucone), `GLOSNOSC_POKAZ`; `fuzz_dzwiek` — też rekord pamięci.
 - Krok 3: `test_virtio_dzwiek` (prośby sterujące w stanach virtio, tylko format K1, długości, nagłówek transferu; mikrofon po
-  postoju gościa: ostatni jego bufor czeka na następny, więc sterownik zawsze widzi nowy dźwięk),
+  postoju gościa: ostatni jego bufor czeka na następny, więc sterownik zawsze widzi nowy dźwięk; odtwarzanie po postoju
+  0–1000 ms przy 2–8 okresach: gra dalej, a koniec dźwięku czeka na ostatni bufor najwyżej 40 ms),
   `fuzz_virtio_dzwiek` (wrogi gość: dowolne prośby — odpowiedź nigdy dłuższa niż miejsce, rozmiary strumienia zawsze
   poprawne), `test_dzwiek` (klient `STREFA`, `DZWIEK_SESJA`, `DZWIEK_GLOSNOSC` d, głośność sesji na próbkach,
   `STREFA_DZWIEK`, `STREFA_WYCISZ`); `test-dzwiek.sh`: strefa próbna gra ton 480 Hz (gość `TRYB_DZWIEK` przez ALSA bez

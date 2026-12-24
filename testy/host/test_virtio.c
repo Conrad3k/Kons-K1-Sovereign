@@ -264,6 +264,15 @@ static void t_zdarzenia(void)
     EXPECT(q.used_idx == 0 && !vq_przerwac(&q, &m));
     vq_oddaj(&q, &m, 0, 0);
     EXPECT(q.used_idx == 1 && vq_przerwac(&q, &m));
+    /* what went back and what the driver took: its index (0) is behind ours (1), then it takes the buffer */
+    EXPECT(!vq_zabrane(&q, &m));
+    v = 1;
+    memcpy(pam + used_event, &v, 2);
+    EXPECT(vq_zabrane(&q, &m));
+    vq_oddaj(&q, &m, 0, 0);
+    EXPECT(!vq_zabrane(&q, &m));
+    q.zdarzenia = 0; /* without EVENT_IDX the driver does not say */
+    EXPECT(vq_zabrane(&q, &m));
 }
 
 static void t_sprawdz(void)

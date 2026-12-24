@@ -29,9 +29,14 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Dźwięk strefy po postoju gościa (Kons-OS#272):* sterownik virtio-snd w Linuksie zna swoją pozycję tylko modulo cały bufor,
   a bufor nagrywania daje znowu dopiero po odczycie. Gość, który stał dłużej niż jego bufor (przeglądarka: 85 ms) i dostał
   naraz wszystkie, może wziąć pełne okrążenie za „nic nowego”: nikt nie czyta, bufory nie wracają, mikrofon milczy na dobre.
-  Dlatego VMM nigdy nie oddaje ostatniego (`dzw_wejscie_oddac`). Osobno: czekające czytanie ALSA jądro przerywa z „I/O error” po
+  Dlatego VMM nigdy nie oddaje ostatniego (`dzw_wejscie_oddac`). To samo okrążenie ucisza **odtwarzanie**: program czeka na
+  miejsce, którego sterownik nie widzi. Tam ostatni bufor wraca z następnym od gościa albo 40 ms po tym, jak sterownik zabrał
+  poprzednie (`dzw_wyjscie_oddac`, `vq_zabrane`), bo koniec dźwięku na niego czeka (jądro: najwyżej 100 ms). Osobno: czekające czytanie ALSA jądro przerywa z „I/O error” po
   110 % bufora bez okresu, choć strumień gra. Strefa próbna zapisuje taką pauzę i czyta dalej; 20 z rzędu (ok. 3 s) to błąd.
-  Jak odtworzyć: `kill -STOP` i po 300 ms `kill -CONT` procesu QEMU, co kilka sekund w trakcie nagrywania.
+  Jak odtworzyć nagrywanie: `kill -STOP` i po 300 ms `kill -CONT` procesu QEMU, co kilka sekund. Odtwarzania tak się nie
+  odtworzy, bo razem z gościem staje usługa dźwięku. Trzeba zatrzymać sam procesor gościa (na próbę: sygnał do jego wątku
+  w VMM-ie, obsługa śpi 90–300 ms), a karta ma grać dalej. Znak umilknięcia to „zagrane 5 s” z 40, nie sama liczba błędów
+  zapisu: pojedynczy błąd daje też zwykły postój.
 - *Karta dźwiękowa „jest”, a milczy:* jądro włącza każdy kodek HD Audio wyciszony, a kontrolki (`controlC<k>`) dodaje jako
   ostatni węzeł karty. Węzeł odtwarzania jest wcześniej, otwiera się i gra — w wyciszoną kartę. Zdarzenie jądra o pierwszym
   węźle budzi nadzorcę właśnie w tej chwili (w QEMU 3–5 ms). Bierz urządzenie dopiero po jego ostatnim węźle
