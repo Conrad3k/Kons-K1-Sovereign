@@ -16,12 +16,12 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
 ---------------------------------------------------------
-    [w toku: Claude, gałąź claude/pensive-volta-9t7c3e] 0.29.5 BETA (prośba właściciela, 2026-12-24): nadzorca w klatce i przegląd
+    [x] 0.29.5 BETA (prośba właściciela, 2026-12-24): nadzorca w klatce i przegląd
         jego bezpieczeństwa (ADR 0112)
     [!] 0.29.5 na laptopach (X230, IdeaPad, G14) — czego nie ma w QEMU: jasność klawiszami i suwakiem, plan zasilania na baterii
-        i z zasilaczem, sen i pobudka, Wi-Fi, dźwięk, sesja z szybką grafiką i film, wpis „Kons K1” w menu startowym, klawiatura USB
-        włożona po starcie i po śnie. Komputer, który sam się wyłącza zaraz po takiej czynności = brak na liście klatki: raport na
-        pendrive po następnym starcie i zgłoszenie
+        i z zasilaczem, sen i pobudka, Wi-Fi, dźwięk, rozmowa z mikrofonem w Discordzie, sesja z szybką grafiką i film, wpis
+        „Kons K1” w menu startowym, klawiatura USB włożona po starcie i po śnie. Komputer, który sam się wyłącza zaraz po takiej
+        czynności = brak na liście klatki: raport na pendrive po następnym starcie i zgłoszenie
     [x] 0.29.1 (2026-12-24, przeniesienie 0.29.0 BETA do Głównej na słowo właściciela: „Działa perfecto”; ADR 0090, D4)
     [x] 0.29.0 BETA (2026-12-23, prośby właściciela, ADR 0108–0111). Plan zamknięty — w historii git; co weszło — CHANGELOG.md.
 
