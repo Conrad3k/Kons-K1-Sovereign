@@ -10,9 +10,13 @@
 
 #include "ioctle_karty.h"
 #include "k1_filtr.h"
+#include "k1_uslugi.h"
+#include "wywolania.h"
 #include "k1_test_host.h"
 
 #define N(t) ((unsigned)(sizeof(t) / sizeof((t)[0])))
+
+extern const struct k1_profil profile[K1_PROFIL_MAKS + 1]; /* src/nadzorca/profile.c */
 
 /* The filter's answer for one call; *kroki: how many instructions it took. */
 static uint32_t uruchom(const struct k1_filtr *f, const struct seccomp_data *d, unsigned *kroki)
@@ -150,9 +154,15 @@ static void brzegi(void)
     EXPECT(k1_filtr_profilu(&f, &p) == 0);
     WOLNO(&f, SYS_ioctl, 1, 100, 0);
     NIE_WOLNO(&f, SYS_ioctl, 1, 101, 0);
-    p.n_warunkow = 200; /* more than fits: never a filter cut short */
+    p.n_warunkow = 240;
+    EXPECT(k1_filtr_profilu(&f, &p) == 0);
+    WOLNO(&f, SYS_ioctl, 1, 240, 0);
+    NIE_WOLNO(&f, SYS_ioctl, 1, 241, 0);
+    p.n_warunkow = 300; /* more than a jump goes: never a filter cut short */
     EXPECT(k1_filtr_profilu(&f, &p) == -1);
-    p.n_warunkow = 300;
+    for (unsigned i = 0; i < N(w); i++)
+        w[i].nr = SYS_getsockopt; /* six instructions each: more than the filter holds */
+    p.n_warunkow = 100;
     EXPECT(k1_filtr_profilu(&f, &p) == -1);
     k1_filtr_bez_execve(&f);
     WOLNO(&f, SYS_read, 0, 0, 0);
@@ -161,10 +171,66 @@ static void brzegi(void)
     NIE_WOLNO(&f, SYS_execveat, 0, 0, 0);
 }
 
+/* 0.29.5 (ADR 0112): the filter of nadzorca, which every process it starts inherits. A call of a service that it refused
+ * would end that service on the computer that needs it — so each call and each condition of every profile is tried. */
+static void suma(void)
+{
+    static const struct k1_profil wlasny = { .nazwa = "nadzorca", .wywolania = sc_nadzorca, .n_wywolan = N(sc_nadzorca),
+                                             .warunki = wa_nadzorca, .n_warunkow = N(wa_nadzorca) };
+    static const long nigdy[] = { SYS_mount, SYS_umount2, SYS_move_mount, SYS_open_tree, SYS_mount_setattr, SYS_fsopen,
+                                  SYS_fsconfig, SYS_fsmount, SYS_pivot_root, SYS_chroot, SYS_unshare, SYS_setns, SYS_ptrace,
+                                  SYS_process_vm_readv, SYS_process_vm_writev, SYS_init_module, SYS_finit_module,
+                                  SYS_delete_module, SYS_kexec_load, SYS_kexec_file_load, SYS_bpf, SYS_perf_event_open,
+                                  SYS_reboot, SYS_mknod, SYS_mknodat, SYS_chmod, SYS_fchmodat, SYS_chown, SYS_fchownat,
+                                  SYS_link, SYS_symlink, SYS_rename, SYS_listen, SYS_accept, SYS_accept4, SYS_capset,
+                                  SYS_keyctl, SYS_add_key, SYS_userfaultfd, SYS_io_uring_setup, SYS_iopl, SYS_ioperm,
+                                  SYS_swapon, SYS_execveat, SYS_personality, SYS_open_by_handle_at, SYS_clone3 };
+    const struct seccomp_data kvm = { .nr = SYS_ioctl, .arch = AUDIT_ARCH_X86_64, .args = { 5, 0xae80 } }; /* KVM_RUN */
+    static struct k1_filtr_suma s, mala;
+    static struct k1_filtr f;
+    static struct k1_warunek w[K1_SUMA_WARUNKOW + 1];
+    const struct k1_profil duzy = { .nazwa = "test", .warunki = w, .n_warunkow = N(w) };
+    unsigned kroki, sprawdzone = 0;
+    EXPECT(k1_filtr_suma(&s, &wlasny, profile, K1_PROFIL_MAKS + 1) == 0);
+    EXPECT(k1_filtr_profilu(&f, &s.p) == 0);
+    for (unsigned i = 0; i <= K1_PROFIL_MAKS; i++) {
+        for (unsigned j = 0; j < profile[i].n_wywolan; j++, sprawdzone++)
+            WOLNO(&f, profile[i].wywolania[j], 0, 0, 0);
+        for (unsigned j = 0; j < profile[i].n_warunkow; j++, sprawdzone++) {
+            const struct k1_warunek *m = &profile[i].warunki[j];
+            struct seccomp_data d = { .nr = (int)m->nr, .arch = AUDIT_ARCH_X86_64 };
+            d.args[m->arg] = m->wartosc;
+            EXPECT(uruchom(&f, &d, &kroki) == SECCOMP_RET_ALLOW);
+        }
+    }
+    EXPECT(sprawdzone > 500);
+    for (unsigned i = 0; i < N(sc_nadzorca); i++)
+        WOLNO(&f, sc_nadzorca[i], 0, 0, 0);
+    for (unsigned i = 0; i < N(nigdy); i++)
+        NIE_WOLNO(&f, nigdy[i], 0, 0, 0);
+    /* absolute whatever the profiles say */
+    NIE_WOLNO(&f, SYS_mmap, 0, 4096, PROT_READ | PROT_EXEC);
+    NIE_WOLNO(&f, SYS_mprotect, 0, 4096, PROT_EXEC);
+    /* one family of sockets, one option, one action beside the ones on the list */
+    WOLNO(&f, SYS_socket, AF_NETLINK, 0, 0);
+    NIE_WOLNO(&f, SYS_socket, AF_UNIX, 0, 0);
+    NIE_WOLNO(&f, SYS_socket, AF_INET6, 0, 0);
+    NIE_WOLNO(&f, SYS_syslog, 5 /* CLEAR */, 0, 0);
+    NIE_WOLNO(&f, SYS_prctl, PR_SET_SECCOMP, 0, 0);
+    NIE_WOLNO(&f, SYS_ioctl, 5, 0x5412 /* TIOCSTI */, 0);
+    NIE_WOLNO(&f, SYS_ioctl, 5, 0x1261 + 0x100 /* past BLKFLSBUF */, 0);
+    EXPECT(uruchom(&f, &kvm, &kroki) == SECCOMP_RET_ALLOW && kroki <= 16); /* beside the VMM's own filter, at each exit */
+    /* more than it holds: said, never cut short */
+    for (unsigned i = 0; i < N(w); i++)
+        w[i] = (struct k1_warunek){ SYS_ioctl, 1, 0xffffffffu, i };
+    EXPECT(k1_filtr_suma(&mala, &wlasny, &duzy, 1) == -1);
+}
+
 int main(void)
 {
     karty();
     mieszany();
     brzegi();
+    suma();
     return K1_TEST_KONIEC("test_filtr");
 }

@@ -5,6 +5,36 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.29.6] — 2026-12-24
+
+**Przeniesienie z Bety (`0.29.5 BETA`): nadzorca, czyli program, który uruchamia wszystko inne w K1, sam pracuje teraz w klatce. Do tego cztery poprawki z przeglądu bezpieczeństwa i jedna w mikrofonie.**
+
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.29.5 BETA`, bez zmian w systemie. Na ekranie wszystko jest jak dotąd. **Klatka nadzorcy:** był jedynym programem K1 bez żadnych ograniczeń. Teraz ma 11 z 41 uprawnień roota, otwiera tylko pliki jądra i rdzenia K1 i woła tylko te funkcje jądra, które są na jego liście. Ktoś, kto znajdzie w nim błąd, nie zamontuje dysku, nie doda niczego do jądra i nie uruchomi obcego programu. **Pierwszy proces systemu** też ma swoją klatkę. **Klawiatura USB**, której jeszcze nie znasz, zawsze zapyta o zgodę, także wtedy, gdy zajmie miejsce poprzedniej. **Zapisywanie pliku** z jednego okna nie czeka już na drugie, które przestało odpowiadać. **Mikrofon** w przeglądarce i Discordzie nagrywa dalej, gdy zajęty komputer na chwilę zatrzyma sesję.
+
+Opis w K1: Nadzorca, czyli program, który uruchamia resztę K1, sam pracuje teraz w klatce. Nowa klawiatura USB zawsze pyta o zgodę, a mikrofon w sesji nie milknie, gdy komputer jest zajęty.
+
+## [0.29.5] BETA — 2026-12-24
+
+**Wydanie gałęzi Beta: nadzorca, czyli program, który uruchamia wszystko inne w K1, sam pracuje teraz w klatce. Do tego cztery poprawki z przeglądu bezpieczeństwa i jedna w mikrofonie.**
+
+Na ekranie nic się nie zmienia. Zmienia się to, ile może ktoś, kto znajdzie błąd w środku K1. **Klatka nadzorcy:** był jedynym programem K1 bez żadnych ograniczeń. Teraz ma 11 z 41 uprawnień roota, otwiera tylko pliki jądra i rdzenia K1 i woła tylko te funkcje jądra, które są na jego liście. Nie zamontuje dysku, nie doda niczego do jądra i nie uruchomi obcego programu. **Pierwszy proces systemu** po uruchomieniu nadzorcy zostaje z dwoma uprawnieniami: do kończenia programów i do wyłączenia komputera. **Klawiatura USB**, której jeszcze nie znasz, zawsze zapyta o zgodę, także wtedy, gdy zajmie miejsce poprzedniej. **Zapisywanie pliku** z jednego okna nie zatrzyma się już przez drugie, które przestało odpowiadać.
+
+Opis w K1: Nadzorca, czyli program, który uruchamia resztę K1, sam pracuje teraz w klatce. Nowa klawiatura USB zawsze pyta o zgodę, a zapis pliku z jednego okna nie czeka na drugie, które przestało odpowiadać.
+
+### Dodane
+- **Klatka nadzorcy** (`src/nadzorca/klatka_nadzorcy.c`; ADR 0112): zamyka się przed pierwszym urządzeniem i pierwszym komunikatem. Uprawnienia, Landlock i lista wywołań jądra; zapis do sysfs i zmiennych UEFI idzie przez dwa deskryptory zrobione wcześniej, więc po starcie nic w K1 nie umie montować. Usługi dziedziczą tę klatkę pod swoją własną, dużo ciaśniejszą.
+- **Klatka PID 1** (`src/init/main.c`): `CAP_KILL`, `CAP_SYS_BOOT`, żadnych plików, żadnych nowych programów.
+- **Sprawdzenie list przy każdej budowie** (`scripts/sprawdz-wywolania.py`): czyta z gotowego programu każde wywołanie jądra. Brak na liście i pozycja bez użycia zatrzymują budowę.
+- **Testy:** program testowy w klatce nadzorcy próbuje ok. 40 zakazanych rzeczy; `test_nl` i nowe części `test_filtr` oraz `test_urz_wejscia` na hoście.
+
+### Naprawione
+- **Zgoda na urządzenie USB** należała do numeru węzła (`eventN`), a jądro daje zwolniony numer następnemu urządzeniu. Szybko podmieniona klawiatura mogła wejść ze zgodą poprzedniej. Teraz zgoda należy do urządzenia i jest sprawdzana jeszcze raz tuż przed oddaniem go do pracy. Urządzenie, którego miejsca nie da się odczytać, nie wchodzi.
+- **Zapis pliku ze strefy** czekał bez końca na strefę, która zaczęła wysyłać plik i zamilkła, a z nim pliki wszystkich innych okien. Po minucie ciszy (dłużej przy dużym pliku) nadzorca porzuca taki plik i bierze następny.
+- **Odpowiedzi jądra o sieci** (netlink): ostatnia, ucięta wiadomość mogła przesunąć odczyt poza bufor. Długość każdej jest teraz sprawdzana przed odczytem.
+- **Krytyczny brak pamięci:** nadzorca wybierał sesję do zamknięcia według liczby, którą podaje jej własna maszyna. Teraz liczy też to, co naprawdę zajmuje, więc zaniżona liczba nie ochroni sesji kosztem innej.
+- **Mikrofon w przeglądarce i Discordzie** mógł zamilknąć na dobre, gdy zajęty komputer na chwilę zatrzymał sesję. Teraz po takiej
+  przerwie nagrywa dalej (Kons-OS#272).
+
 ## [0.29.1] — 2026-12-24
 
 **Przeniesienie z Bety (`0.29.0 BETA`): K1 sam prowadzi przez dopisanie klucza Secure Boot, umie spać i spokojniej się budzi. Przed instalacją pokazuje, co widzi w komputerze.**

@@ -3,7 +3,8 @@
  * Every service runs in its own sandbox (src/wspolne/k1_klatka.h): own UID/GID, no capabilities,
  * no_new_privs, Landlock, seccomp allow list, cgroup limits. The supervisor opens the devices a
  * service needs (graphics card for ekran, input devices for wejscie) and passes the descriptors;
- * services never see device paths. Channels are AF_UNIX socketpairs: ekran gets a control channel
+ * services never see device paths. nadzorca itself is root in a sandbox of its own
+ * (klatka_nadzorcy.c, ADR 0112). Channels are AF_UNIX socketpairs: ekran gets a control channel
  * (fd 3) on which the supervisor hands over one end of every client channel with the client's
  * role and UID (k1_komunikat KLIENT); the client gets the other end as its fd 3.
  *
@@ -20,14 +21,13 @@
 static double nastepny_raport; /* the next Zasoby report (each second while Zasoby runs) */
 static double nastepne_skanowanie, nastepna_bateria; /* periodic device scan and battery read deadlines */
 
-/* Signals through a signalfd, /dev/null for the services, cgroups; then the system services, the test
- * program (test image) and kernel events. Returns the signalfd. */
+/* Signals through a signalfd, /dev/null for the services, cgroups; nadzorca's own sandbox; then kernel events, the
+ * system services and the test program (test image). Returns the signalfd. */
 static int przygotuj(void)
 {
     sigset_t maska;
     int sfd;
     size_t i;
-    struct stat st;
 
     sigemptyset(&maska);
     sigaddset(&maska, SIGCHLD);
@@ -43,6 +43,8 @@ static int przygotuj(void)
         k1_koniec(TAG, "/dev/null: %s", strerror(errno));
     if (k1_klatka_cgroupy() != 0)
         k1_koniec(TAG, "cgroup: nie można włączyć kontrolerów memory i pids: %s", strerror(errno));
+    test_przygotuj(); /* test image: outside our sandbox */
+    klatka_nadzorcy(); /* 0.29.5 (ADR 0112): from here on nadzorca can do only what it needs */
 
     uevent_otworz(); /* before the first look at any device: nothing that comes in between is missed */
     k1_bat_hist_init(&bat_hist, BATERIA_PROBKA);
@@ -55,10 +57,7 @@ static int przygotuj(void)
     for (i = 0; i < N_USLUG; i++) /* PRZY_STARCIE in k1_uslugi.h; applications start on request of gui */
         if (uslugi[i].kiedy == START_PRZY_STARCIE && !uslugi[i].wylaczona)
             start(&uslugi[i]);
-    if (stat(TEST, &st) == 0) {
-        test_pid = uruchom_test();
-        k1_log(TAG, "uruchomiono program testowy (pid %d)", (int)test_pid);
-    }
+    test_uruchom();
     if (!tryb_ratunkowy) /* the rescue mode: no network */
         siec_otworz();
     return sfd;
@@ -180,6 +179,7 @@ static void okresowe(void)
     strefy_rozdziel();
     strefy_zamykanie();
     strefy_na_karte(); /* 0.25.6: a session that waited for the card's answer at boot */
+    strefy_pliki_okresowe(t); /* 0.29.5: a file whose zone stopped sending it */
     strefy_do_okresowe(); /* 0.11.0 step 3: a file waiting for its zone's VMM */
     bateria_archiwum(t);
     rozruch_po_starcie(t);

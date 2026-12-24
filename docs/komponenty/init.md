@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | PRZETESTOWANE — `scripts/test-m1.sh`, scenariusze `start` i `testy-w-systemie` (sprawdzenia w systemie: `testy/system/t_system.c`) |
-| **Kod** | `src/init/main.c` (+ `src/wspolne/k1_log.c`) |
-| **Decyzje** | ADR 0004, ADR 0005; `/dane_uzytkownika` z `mode=0711` (aplikacje wchodzą do własnego podkatalogu, ADR 0008) |
+| **Kod** | `src/init/main.c`, `wywolania.h` (+ `src/wspolne/k1_log.c`, `k1_uprawnienia.c`, `k1_filtr.c`) |
+| **Decyzje** | ADR 0004, ADR 0005, ADR 0112 (klatka PID 1); `/dane_uzytkownika` z `mode=0711` (aplikacje wchodzą do własnego podkatalogu, ADR 0008) |
 
 ## Cel
 Pierwszy proces świata natywnego: montuje pseudo-systemy plików pod `/rdzen/jadro`, ustawia sysctl
@@ -12,13 +12,15 @@ bezpieczeństwa, uruchamia nadzorcę, zbiera osierocone procesy, obsługuje sygn
 zamknięcie. Celowo bez logiki aplikacyjnej, plików konfiguracyjnych i parsowania danych z zewnątrz.
 
 ## Granica zaufania
-PID 1 z pełnymi uprawnieniami; jądro chroni go przed sygnałami bez obsługi (SIGKILL od roota nie
+PID 1; pełne uprawnienia ma tylko do uruchomienia nadzorcy (niżej, „Uprawnienia”). Jądro chroni go przed sygnałami bez obsługi (SIGKILL od roota nie
 działa — test). Nie przyjmuje żadnych danych wejściowych poza sygnałami i statusami dzieci.
 Awaria init = kernel panic, więc kod jest mały i nie przetwarza niezaufanych danych.
 
 ## Uprawnienia
-UID 0, wszystkie capabilities. Nadzorca też działa jako root, bez klatki (RYZYKA R23); usługi i aplikacje
-uruchamia już w klatkach (ADR 0007).
+Do uruchomienia nadzorcy: UID 0, wszystkie capabilities (montowania, sysctl). Zaraz potem init zamyka się w klatce (ADR 0112):
+`CAP_KILL` i `CAP_SYS_BOOT`, no_new_privs, Landlock bez żadnego pliku, seccomp z pięcioma wywołaniami poza bazą
+(`src/init/wywolania.h`: czekanie na sygnały i dzieci, `kill`, `sync`, `reboot`) i bez `execve`. Inne wywołanie kończy PID 1, czyli
+kończy się paniką jądra i restartem. Nadzorca ma własną klatkę (`nadzorca.md`), a usługi i aplikacje swoje (ADR 0007).
 
 ## Wejścia i wyjścia
 - Wejście: sygnały (SIGCHLD, SIGTERM, SIGINT), statusy zakończenia procesów potomnych.
@@ -54,10 +56,10 @@ Montowania i ich flagi: tabela w ADR 0004. Sysctl (wszystkie wymagane, inaczej a
 kart podłączonych później (przejściówki USB). Bez `log_martians` — wpisy z adresami (niezmiennik 8).
 
 ## Zależności
-musl (statycznie); jądro: devtmpfs, proc, sysfs (od 0.23.0, ADR 0092: superblok zapisywalny, montowanie od razu ponownie tylko do odczytu — `MS_REMOUNT | MS_BIND`), cgroup2, tmpfs, Yama, PID_NS (memfd_noexec), INET (sysctl sieci).
+musl (statycznie); jądro: devtmpfs, proc, sysfs (ADR 0092: superblok zapisywalny, montowanie od razu ponownie tylko do odczytu — `MS_REMOUNT | MS_BIND`), cgroup2, tmpfs, Yama, PID_NS (memfd_noexec), INET (sysctl sieci).
 
 ## Wywołania systemowe
-`getpid`, `umask`, `chdir`, `rt_sigprocmask`, `reboot` (`RB_DISABLE_CAD`, `RB_POWER_OFF`,
+Do uruchomienia nadzorcy i zamknięcia klatki — potem tylko te z „Uprawnień”: `getpid`, `umask`, `chdir`, `rt_sigprocmask`, `reboot` (`RB_DISABLE_CAD`, `RB_POWER_OFF`,
 `RB_AUTOBOOT`), `mount`, `umount2`, `open`, `write`, `close`, `stat`, `fork`, `setsid`, `execve`,
 `rt_sigtimedwait` (`sigwaitinfo`/`sigtimedwait`), `wait4` (`waitpid`), `kill`, `sync`, `nanosleep`, `syslog` (ekran
 awarii: `SYSLOG_ACTION_CLEAR`).

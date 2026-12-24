@@ -11,8 +11,7 @@
 #include "nadzorca.h"
 #include "pamiec_stref.h"
 
-#define OOM_TLO 800   /* oom_score_adj of a VMM in the background: the kernel takes it first */
-#define OOM_FOKUS 500 /* of the focused one: after the others, still before any K1 service (0) */
+#define OOM_FOKUS 500 /* oom_score_adj of the focused VMM: after the others (OOM_TLO), still before any K1 service (0) */
 #define OKIENKO_CO 120.0 /* "Mało pamięci" at most this often (s) */
 
 static struct {
@@ -35,7 +34,8 @@ static pid_t pid_strefy(int nr)
     return u != NULL ? u->pid : 0;
 }
 
-/* The kernel's choice when the whole computer runs out: a VMM, the background ones first — never a K1 service. */
+/* The kernel's choice when the whole computer runs out: a VMM, the background ones first (every one starts as one:
+ * profile.c) — never a K1 service. */
 static void oom(int nr)
 {
     char sciezka[64], v[8];
@@ -58,7 +58,6 @@ void strefa_pamiec_start(int nr, uint32_t granica, uint32_t start, int rozdziela
         return;
     memset(&st[nr], 0, sizeof st[nr]);
     st[nr].granica = granica, st[nr].start = start, st[nr].rozdzielacz = rozdzielacz;
-    oom(nr);
 }
 
 void strefa_pamiec(int nr, const struct k1_komunikat *k)
@@ -139,6 +138,21 @@ static int64_t dostepna_k1(uint64_t *ram)
     return (int64_t)*ram - (uz >> 20);
 }
 
+/* What the kernel counts of zone nr's VMM beyond what it says of its guest (`w_k1`), MiB: its sandbox's own memory without
+ * the page cache of its images. The choice of the zone to close must not rest on the word of the one that is chosen. */
+static int32_t ponad_mib(int nr, int32_t w_k1)
+{
+    static const char *const co[] = { "anon", "shmem" };
+    long long suma = 0, v;
+    char s[96];
+    snprintf(s, sizeof s, K1_CGROUP "/strefa-%d/memory.stat", nr);
+    for (unsigned i = 0; i < N(co); i++)
+        if ((v = cgroup_liczba(s, co[i])) > 0)
+            suma += v;
+    suma = (suma >> 20) - w_k1;
+    return suma <= 0 ? 0 : suma > K1_STREFA_PAMIEC_MAKS ? K1_STREFA_PAMIEC_MAKS : (int32_t)suma;
+}
+
 /* The zones the rozdzielacz decides and knows: their numbers in nr[], the state in s[]. */
 static int zbierz(struct pamiec_strefy *s, int *nr)
 {
@@ -149,7 +163,7 @@ static int zbierz(struct pamiec_strefy *s, int *nr)
             continue;
         s[n] = (struct pamiec_strefy){ z == fokus, st[z].granica, st[z].start, k->a, k->b, k->c, st[z].cel,
                                        filmy_pamiec_mib(z) /* 0.10.9 step 2 (T8) */ +
-                                           posrednik_pamiec_mib(z) /* step 5 (T14) */ };
+                                           posrednik_pamiec_mib(z) /* step 5 (T14) */ + ponad_mib(z, k->a) };
         nr[n++] = z;
     }
     return n;

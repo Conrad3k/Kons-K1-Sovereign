@@ -133,7 +133,7 @@ enum k1_komunikat_typ {
     K1_KOM_WYLACZ = 51,       /* gui, the password screen: a=0 power off, 1 restart, 2 lock — "Zablokuj", only with a
                                * password (gui only), 3 sleep — "Uśpij" (0.29.0, ADR 0109) */
     K1_KOM_TEST_POLACZ = 52,  /* test image only: a=rola, b=aplikacja, c=expected uid → reply + 1 fd */
-    K1_KOM_TEST_PROBA = 53,   /* test image only: a=sandbox profile → reply when the probe ends */
+    K1_KOM_TEST_PROBA = 53,   /* test image only: a=sandbox profile (0: nadzorca's own) → reply when the probe ends */
     K1_KOM_TEST_SKARB = 123,  /* test image only (0.9.0): a=owner (profile 1..K1_PROFIL_MAKS) → TEST_GNIAZDO + 1 fd: a
                                * channel to skarbiec as that owner, the test program (UID 0) its sender */
     /* Instalator application → nadzorca (ADR 0018) */

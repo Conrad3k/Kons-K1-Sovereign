@@ -45,6 +45,7 @@ struct k1_profil {
      * capability and RLIMIT_NICE 0, so it can only give the priority up, never take more. */
     int pierwszenstwo;
     unsigned odcinek_us;
+    int oom; /* oom_score_adj (0: as every K1 service): above 0 the kernel takes it first when the computer runs out */
 };
 
 /* Supervisor, once at start: enables the memory and pids controllers for child cgroups.

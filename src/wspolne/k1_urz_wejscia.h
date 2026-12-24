@@ -31,6 +31,10 @@ int k1_urz_bit(const char *bitmapa, unsigned nr);
 /* 1: the device's sysfs path (the target of class/input/eventN) goes through a USB device. */
 int k1_urz_na_usb(const char *sciezka);
 
+/* The kernel's number of the device (inputN on the way to eventN): counted up from the start, never given twice — the
+ * number of eventN is given again as soon as a device is gone. -1: not such a path. */
+int32_t k1_urz_numer(const char *sciezka);
+
 /* The mark of a device: FNV-1a of "vendor:product:name" (ids as sysfs gives them, the name cut at 128 bytes). Never 0. */
 uint32_t k1_urz_znak(const char *vendor, const char *product, const char *nazwa);
 

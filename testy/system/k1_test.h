@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <ftw.h>
 #include <grp.h>
+#include <netinet/in.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -15,6 +16,7 @@
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/mount.h>
+#include <sys/prctl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/statfs.h>
@@ -25,6 +27,7 @@
 #include <unistd.h>
 
 #include <drm/drm.h>
+#include <linux/capability.h>
 #include <linux/landlock.h>
 #include <linux/magic.h>
 
@@ -92,6 +95,7 @@ void t_screen_input(void);
 void t_sprzet(void);
 void t_bateria(void);
 void t_malicious_ipc(void);
+void t_klatki_roota(void);
 void t_klatki(void);
 void t_proby(void);
 void t_screen_crash(void);
@@ -108,6 +112,7 @@ void t_gui_crash(void);
 void t_aplikacja_bez_restartu(void);
 void zablokowane(const char *opis, long nr, long a0, long a1, long a2, long a3, long a4);
 int proba(const char *profil);
+int proba_nadzorcy(void);
 /* t_wifi.c (0.9.1): the test access points of scripts/test-wifi.sh */
 int tryb_wifi(void);
 int t_wifi_punkty_dostepu(void);

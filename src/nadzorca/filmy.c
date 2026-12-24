@@ -160,8 +160,6 @@ int filmy_dla_strefy(int nr, int test)
     klient = karta_uruchom(u, nr, test, fd);
     if (fd >= 0)
         close(fd);
-    if (klient >= 0)
-        karta_oom_tlo(u->pid);
     return klient;
 }
 

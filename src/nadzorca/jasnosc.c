@@ -1,10 +1,10 @@
 /* K1 nadzorca — the screen's backlight for ekran (0.23.0, ADR 0092). Part of nadzorca (see main.c).
  *
  * The screen's brightness is a file of the kernel's backlight class: class/backlight/<name>/brightness. K1 mounts
- * sysfs read only (init), so every service sees it read only; to write it, nadzorca clones the sysfs mount
- * (open_tree, a mount in no directory and no other process), makes only the clone writable (mount_setattr), opens the
- * one file for writing and drops the clone. ekran, the only owner of the picture, gets that fd with the backlight's
- * levels on its control channel (PODSWIETLENIE) — it writes a level as decimal text and has no path to anything else.
+ * sysfs read only (init), so every service sees it read only; nadzorca opens the one file for writing through its own
+ * writable clone of the mount (sysfs_zapis: klatka_nadzorcy.c). ekran, the only owner of the picture, gets that fd with
+ * the backlight's levels on its control channel (PODSWIETLENIE) — it writes a level as decimal text and has no path to
+ * anything else.
  * Which backlight: the pure rule k1_podsw_lepszy (firmware, platform, raw; then the name).
  *
  * The test image with the disk-mark "k1-test-opis-jasnosc" (QEMU has no backlight; scripts/test-jasnosc.sh): ekran
@@ -15,19 +15,6 @@
 
 #define PODSW SYS "/class/backlight"
 #define ZNAK_JASNOSCI "k1-test-opis-jasnosc"
-
-/* struct mount_attr and the flags of include/uapi/linux/mount.h (that header redefines musl's MS_*) */
-struct atrybuty_montowania {
-    uint64_t attr_set, attr_clr, propagation, userns_fd;
-};
-#define K1_OPEN_TREE_CLONE 1u        /* OPEN_TREE_CLONE */
-#define K1_MOUNT_ATTR_RDONLY 0x1u    /* MOUNT_ATTR_RDONLY */
-#ifndef SYS_open_tree
-#define SYS_open_tree 428            /* arch/x86/entry/syscalls/syscall_64.tbl */
-#endif
-#ifndef SYS_mount_setattr
-#define SYS_mount_setattr 442
-#endif
 
 struct podswietlenie {
     char nazwa[64];
@@ -75,23 +62,14 @@ static int wybierz(struct podswietlenie *w)
     return w->rodzaj != K1_PODSW_NIEZNANY ? 0 : -1;
 }
 
-/* The backlight's "brightness" for writing, through a writable clone of the sysfs mount that lives for this call. */
+/* The backlight's "brightness" for writing. */
 static int otworz_do_zapisu(const char *nazwa)
 {
-    struct atrybuty_montowania a = { .attr_clr = K1_MOUNT_ATTR_RDONLY };
     char p[96];
-    int drzewo, fd = -1;
-    drzewo = (int)syscall(SYS_open_tree, AT_FDCWD, SYS, K1_OPEN_TREE_CLONE | O_CLOEXEC);
-    if (drzewo < 0) {
-        k1_log(TAG, "jasność: open_tree: %s", strerror(errno));
-        return -1;
-    }
-    snprintf(p, sizeof p, "class/backlight/%s/brightness", nazwa);
-    if (syscall(SYS_mount_setattr, drzewo, "", AT_EMPTY_PATH, &a, sizeof a) != 0)
-        k1_log(TAG, "jasność: mount_setattr: %s", strerror(errno));
-    else if ((fd = openat(drzewo, p, O_WRONLY | O_CLOEXEC | O_NOFOLLOW)) < 0) /* <name>: a link to the device */
+    int fd;
+    snprintf(p, sizeof p, "class/backlight/%s/brightness", nazwa); /* <name>: a link to the device */
+    if ((fd = openat(sysfs_zapis, p, O_WRONLY | O_CLOEXEC | O_NOFOLLOW)) < 0)
         k1_log(TAG, "jasność: otwarcie: %s", strerror(errno));
-    close(drzewo); /* the clone goes with its last fd: the file stays open */
     return fd;
 }
 

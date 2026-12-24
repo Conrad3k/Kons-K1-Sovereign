@@ -1,6 +1,6 @@
 # 0092. Jasność ekranu: podświetlenie dla ekranu przez nadzorcę
 
-- Status: Przyjęty; wdrożony w 0.23.0
+- Status: Przyjęty; wdrożony w 0.23.0 [korekta: ADR 0112 — kopia sysfs powstaje raz, przed klatką nadzorcy]
 - Data: 2026-12-18
 - Dotyczy: ADR 0004 (system plików po starcie — korekta: sysfs zapisywalny w superbloku, tylko do odczytu w montowaniu),
   ADR 0007 (klatki), SPEC §4 (jeden właściciel zasobu)

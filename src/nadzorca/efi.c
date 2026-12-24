@@ -1,7 +1,7 @@
 /* K1 nadzorca — UEFI variables: Secure Boot and the K1 key (ADR 0022). Part of nadzorca (see main.c).
  *
- * efivarfs is mounted only for the moment of a read or a write (services in their cages cannot reach it
- * anyway: Landlock without paths). Read: SecureBoot (on/off), MokNew (a key waits for MokManager),
+ * efivarfs is mounted in no directory: only nadzorca has it, as the descriptor efi_katalog (klatka_nadzorcy.c).
+ * Read: SecureBoot (on/off), MokNew (a key waits for MokManager),
  * MokListRT* (shim's copy of the enrolled keys — is the K1 certificate there?). Written on the owner's
  * request in the Instalator window, the way mokutil --import does it: MokNew = an EFI_SIGNATURE_LIST
  * with the K1 certificate, MokAuth = SHA-256(MokNew || password as UTF-16) — on the next start shim
@@ -9,7 +9,7 @@
  * release key (K1_SB_PRAWDZIWY) is ever offered: the developer key is public. */
 #include "nadzorca.h"
 
-#include <sys/mount.h>
+#include <dirent.h>
 
 #include "k1_sha256.h"
 #include "k1_sb_cert.h"
@@ -21,31 +21,20 @@
 int sb_czeka; /* MokNew waits for MokManager: a restart from the Instalator window is allowed */
 static int sb_wynik = K1_SBP_NIC;
 
-int efi_zamontuj(void)
+DIR *efi_lista(void)
 {
-    struct stat st;
-    if (stat(EFIVARS, &st) != 0)
-        return -1; /* no UEFI runtime variables (BIOS start, or the firmware does not give them) */
-    if (mount("efivarfs", EFIVARS, "efivarfs", MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL) != 0 && errno != EBUSY) {
-        k1_log(TAG, "efivarfs: %s", strerror(errno));
-        return -1;
-    }
-    return 0;
-}
-
-void efi_odmontuj(void)
-{
-    umount2(EFIVARS, MNT_DETACH);
+    int fd = openat(efi_katalog, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    DIR *d = fd >= 0 ? fdopendir(fd) : NULL;
+    if (fd >= 0 && d == NULL)
+        close(fd);
+    return d;
 }
 
 ssize_t efi_czytaj(const char *nazwa, uint8_t *buf, size_t maks)
 {
     static uint8_t tmp[65536];
-    char sciezka[160];
     ssize_t n;
-    int fd, e;
-    snprintf(sciezka, sizeof sciezka, EFIVARS "/%s", nazwa);
-    fd = open(sciezka, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    int fd = openat(efi_katalog, nazwa, O_RDONLY | O_CLOEXEC | O_NOFOLLOW), e;
     if (fd < 0)
         return -1;
     n = read(fd, tmp, sizeof tmp);
@@ -82,7 +71,7 @@ static void stan(int *sb, int *klucz)
     int i;
     *sb = K1_SB_NIEZNANY;
     *klucz = K1_SBK_BRAK;
-    if (efi_zamontuj() != 0)
+    if (efi_katalog < 0)
         return;
     n = efi_czytaj("SecureBoot-" GLOBALNA, b, sizeof b);
     *sb = n == 1 && b[0] == 1 ? K1_SB_WL : K1_SB_WYL;
@@ -96,7 +85,6 @@ static void stan(int *sb, int *klucz)
                 *klucz = K1_SBK_JEST;
         }
     }
-    efi_odmontuj();
 }
 
 /* SB_STAN for the Instalator window */
@@ -112,15 +100,13 @@ struct k1_komunikat sb_komunikat(void)
 int efi_zapisz(const char *nazwa, const uint8_t *dane, size_t n)
 {
     static uint8_t b[4 + 4096];
-    char sciezka[160];
     int fd, ok;
     if (n > sizeof b - 4)
         return -1;
     b[0] = ATRYBUTY;
     b[1] = b[2] = b[3] = 0;
     memcpy(b + 4, dane, n);
-    snprintf(sciezka, sizeof sciezka, EFIVARS "/%s", nazwa);
-    fd = open(sciezka, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
+    fd = openat(efi_katalog, nazwa, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
     if (fd < 0)
         return -1;
     ok = write(fd, b, n + 4) == (ssize_t)(n + 4);
@@ -178,7 +164,7 @@ void sb_przygotuj_klucz(void)
         k1_sha256_dodaj(&c, z, sizeof z);
     }
     k1_sha256_koniec(&c, auth);
-    if (efi_zamontuj() != 0) {
+    if (efi_katalog < 0) {
         sb_wynik = K1_SBP_BLAD;
         return;
     }
@@ -190,5 +176,4 @@ void sb_przygotuj_klucz(void)
         sb_wynik = K1_SBP_GOTOWE;
         sb_czeka = 1;
     }
-    efi_odmontuj();
 }

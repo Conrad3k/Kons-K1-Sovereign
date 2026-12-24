@@ -59,14 +59,13 @@ void energia_usb_okresowe(double t)
 {
     DIR *d;
     struct dirent *e;
-    int drzewo, ile = 0;
+    int ile = 0;
     if (kiedy == 0 || t < kiedy)
         return;
     kiedy = 0;
     if ((d = opendir(USB)) == NULL)
         return;
-    drzewo = energia_otworz_sysfs();
-    while (drzewo >= 0 && (e = readdir(d)) != NULL) {
+    while (sysfs_zapis >= 0 && (e = readdir(d)) != NULL) {
         char p[128], b[16];
         int hid, n;
         if (e->d_name[0] < '1' || e->d_name[0] > '9' || strchr(e->d_name, ':') != NULL || strlen(e->d_name) > 32)
@@ -77,11 +76,9 @@ void energia_usb_okresowe(double t)
             k1_energia_na_liscie(b, "auto"))
             continue;
         snprintf(p, sizeof p, "bus/usb/devices/%s/power/control", e->d_name);
-        ile += energia_zapisz_sys(drzewo, p, "auto") == 0;
+        ile += energia_zapisz_sys(p, "auto") == 0;
     }
     closedir(d);
-    if (drzewo >= 0)
-        close(drzewo);
     if (ile > 0)
         k1_log(TAG, "energia: usypianie urządzeń USB bez sterownika (kamera, Bluetooth…) włączone dla %d", ile);
 }

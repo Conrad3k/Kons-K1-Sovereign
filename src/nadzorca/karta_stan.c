@@ -68,7 +68,7 @@ int karta_stan(const char *slot, int sesje, int *powod, int *control_on)
 }
 
 /* The choice "may an unused card sleep" → every graphics card with a driver but the screen's. */
-void karta_sen_zastosuj(int drzewo, int gpu_sen)
+void karta_sen_zastosuj(int gpu_sen)
 {
     const char *cel = gpu_sen == K1_GPU_SEN_AKTYWNA ? "on" : "auto";
     DIR *d = opendir(PCI_URZADZENIA);
@@ -88,7 +88,7 @@ void karta_sen_zastosuj(int drzewo, int gpu_sen)
         if (energia_czytaj_sys(p, b, sizeof b) != 0 || k1_energia_na_liscie(b, cel))
             continue;
         snprintf(p, sizeof p, "bus/pci/devices/%s/power/control", de->d_name);
-        if (energia_zapisz_sys(drzewo, p, cel) == 0)
+        if (energia_zapisz_sys(p, cel) == 0)
             k1_log(TAG, "energia: karta graficzna %s — %s", de->d_name,
                    gpu_sen == K1_GPU_SEN_AKTYWNA ? "nie usypia" : "usypia, gdy nikt jej nie używa");
     }

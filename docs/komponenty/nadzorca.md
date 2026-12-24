@@ -5,7 +5,7 @@
 | **Status** | PRZETESTOWANE — testy w systemie (`scripts/test-m1.sh`, scenariusz `testy-w-systemie`) i scenariusze QEMU każdej części (`docs/TESTY.md`) |
 | **Kod** | `src/nadzorca/` — jeden moduł na sprawę (ADR 0019): tabela niżej, każdy plik w jednym wierszu — `docs/MAPA-KODU.md` |
 | **Tabele** | usługi `K1_SYSTEM`, aplikacje `K1_APLIKACJE`, strefy `K1_STREFY` (`src/wspolne/k1_uslugi.h`); klatki `KLATKA_<NAZWA>` (`profile.c`); kanały `KANAL_*` (`kanaly.h`); wywołania karty (`ioctle_karty.h`) |
-| **Decyzje** | ADR 0006, 0007 (klatki), 0008 (pulpit i aplikacje), 0013 (dyski i USB), 0019 (moduły, zdarzenia jądra), 0022 (A/B, Secure Boot), 0030–0033 (pliki, pendrive, dekoder), 0039 (sieć), 0042 (strefy), 0044 (rozdzielacz), 0057–0060 (TPM, tryb ratunkowy, raport, zgoda na USB), 0072 (mapa dysku, wpis startowy), 0096 (energia) |
+| **Decyzje** | ADR 0006, 0007 (klatki), 0112 (klatka nadzorcy), 0008 (pulpit i aplikacje), 0013 (dyski i USB), 0019 (moduły, zdarzenia jądra), 0022 (A/B, Secure Boot), 0030–0033 (pliki, pendrive, dekoder), 0039 (sieć), 0042 (strefy), 0044 (rozdzielacz), 0057–0060 (TPM, tryb ratunkowy, raport, zgoda na USB), 0072 (mapa dysku, wpis startowy), 0096 (energia) |
 
 ## Cel
 Jedyny proces, który zna cały system. Uruchamia usługi, aplikacje i strefy — każdą w osobnej klatce — łączy je kanałami,
@@ -35,8 +35,8 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | kanał testowy | `test.c` | niżej |
 
 ## Granica zaufania
-Uruchamia go init jako root, **bez klatki** (musi zmieniać UID, tworzyć cgroups i otwierać urządzenia), więc jest częścią bazy
-zaufania. Od innych procesów przyjmuje tylko:
+Uruchamia go init jako root. Rootem zostaje, bo zmienia UID usług, tworzy cgroups i otwiera urządzenia, ale we **własnej klatce**
+(niżej, „Klatka nadzorcy”). Nadal należy do bazy zaufania. Od innych procesów przyjmuje tylko:
 - **wiersze logu** usług — oczyszczane, z limitem;
 - **statusy zakończenia** procesów;
 - **komunikaty 32 B** na kanałach z tabeli niżej. Każdy sprawdza `k1_komunikat_sprawdz` pole po polu, a nadawcę — `SO_PASSCRED`.
@@ -50,7 +50,7 @@ Lista usług i klatek jest stała, w kodzie. Jeden wiersz tabeli opisuje usług�
 obrazu. Usługi bez `KLATKA_<NAZWA>` nadzorca nie zbuduje. Tablica końców kanałów ma miejsce na każdy kanał każdego wiersza.
 
 ## Uprawnienia
-Nadzorca: root, wszystkie capabilities (RYZYKA R23). Pozostali — według tabeli; źródłem prawdy jest kod: klatki w
+Nadzorca: root z 11 z 41 capabilities, w klatce opisanej niżej (RYZYKA R23). Pozostali — według tabeli; źródłem prawdy jest kod: klatki w
 `src/nadzorca/profile.c`, deskryptory w kolumnie kanałów `src/wspolne/k1_uslugi.h`. Każda usługa ma jeden proces w swojej cgroup
 (`pids.max` = 1; tylko VMM strefy ma wątki). fd 3 to zawsze kanał od nadzorcy albo — u klienta ekranu — do ekranu.
 
@@ -58,6 +58,20 @@ Nadzorca: root, wszystkie capabilities (RYZYKA R23). Pozostali — według tabel
 mają nice −10 i odcinek 1 ms — obudzone, wchodzą na procesor od razu, nawet gdy liczy coś innego. Wątki urządzeń VMM-a mają
 nice −4, procesory strefy i wszystko inne — 0. To zwykła klasa planisty, nie czas rzeczywisty: usługa w pętli nie zabierze
 procesora na stałe. Ustawia je `k1_klatka_uruchom` przed zrzuceniem uprawnień; nieudane — usługa nie startuje.
+
+### Klatka nadzorcy
+ADR 0112; `klatka_nadzorcy.c`, wspólne kroki w `src/wspolne/k1_uprawnienia.c`. Zamyka się w `przygotuj()`, przed pierwszym
+urządzeniem, plikiem i komunikatem; nieudany krok zatrzymuje start.
+
+| Warstwa | Co zostaje |
+|---|---|
+| Montowania | żadne. Wcześniej powstają dwa deskryptory: `sysfs_zapis` (zapisywalna kopia sysfs — jasność, energia, uśpienie, ratunek karty) i `efi_katalog` (zmienne UEFI); oba bez miejsca w drzewie |
+| Capabilities | `SETUID`, `SETGID`, `SETPCAP`, `SYS_NICE`, `KILL`, `SYS_PTRACE`, `NET_ADMIN`, `NET_RAW`, `SYS_TIME`, `SYSLOG`, `SYS_ADMIN` — powody w ADR 0112; `SECBIT_NOROOT` |
+| Landlock | czytanie `/rdzen`; programy z `system/` i `aplikacje/`; zapis: urządzenia, `/proc`, sysfs (przez kopię), cgroup, zmienne UEFI; bez portów TCP dla innych |
+| seccomp | `wywolania.h` i to, co mają klatki z `profile.c` (`k1_filtr_suma`): każdy proces nadzorcy dziedziczy ten filtr. Inne wywołanie — kod 159 i wyłączenie komputera |
+
+Nowe wywołanie jądra albo `ioctl` w nadzorcy to wiersz w `wywolania.h`: `scripts/sprawdz-wywolania.py` porównuje listę z gotowym
+programem przy każdej budowie. Program testowy (tylko obraz testowy) stoi poza klatką: jego proces powstaje przed jej zamknięciem.
 
 ### Usługi
 
@@ -177,6 +191,9 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
   pierwszego pulpitu urządzenie z USB **czeka na zgodę**: `wejscie` go nie dostaje.
 - Bez pytania wchodzi urządzenie nie z USB, sprzed pierwszego pulpitu, ze znakiem z „Pozwól” w tym starcie albo jedyne w komputerze
   („nie ma innej klawiatury ani myszy”).
+- Decyzja należy do urządzenia, nie do numeru `eventN`: jądro daje zwolniony numer następnemu. Nadzorca pamięta numer `inputN`
+  (rośnie, nie wraca) i sprawdza go jeszcze raz tuż przed oddaniem węzła. Urządzenie, którego miejsca nie da się odczytać, nie
+  wchodzi wcale.
 - `OCHRONA` a = `K1_OCHR_USB` do gui: b — rodzaje czekających, c — ile (0: okienko znika), d — numer pytania. Odpowiedź
   `K1_OCHR_USB_ZGODA` ze starszym numerem jest pomijana. „Nie pozwalaj” działa do wyłączenia, także po ponownym podłączeniu.
 - `SESJA` b = `zacheta_hasla()`: magazyn trwały bez hasła — gui pokazuje „Ustaw hasło” przy pierwszym starcie.
@@ -245,7 +262,7 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - `rozruch.c`: 15 s po pierwszym obrazie pulpitu albo ekranu hasła (liczone od `EKRAN_OBRAZ`, żeby czarny ekran nie zatwierdził
   wersji) sprawdza K1-EFI każdego dysku wewnętrznego. Próba tego wydania → `k1_slot`; próba, z której GRUB wrócił → wyczyszczona
   i zgłoszona w Ustawieniach (`INST_AB` d) i raz pulpitowi (`AB_NIEUDANA`). Pisze tylko 1024 B grubenv, pendrive'ów nie rusza.
-- `efi.c`: efivarfs jest zamontowany tylko na chwilę odczytu albo zapisu. Stan Secure Boot, klucz K1 w `MokListRT*`, prośba
+- `efi.c`: efivarfs jest tylko deskryptorem nadzorcy (`efi_katalog`), bez miejsca w drzewie. Stan Secure Boot, klucz K1 w `MokListRT*`, prośba
   czekająca. Na `SB_KLUCZ` (tylko klucz wydania, `K1_SB_PRAWDZIWY`) zapisuje `MokNew` i `MokAuth`; potem okno Instalatora może
   poprosić o restart.
 
@@ -344,7 +361,7 @@ Gdy okno Zasobów działa, dostaje co sekundę (kanał jednokierunkowy: nadzorca
   raportu. Każde takie pytanie odsuwa sen karty o 5 s.
 
 ## Plany zasilania (ADR 0096)
-`energia.c` ustawia przez tymczasową zapisywalną kopię sysfs (ADR 0092) jeden wiersz tabeli `k1_plan_nastawy()`
+`energia.c` ustawia przez zapisywalną kopię sysfs (`sysfs_zapis`, ADR 0092, 0112) jeden wiersz tabeli `k1_plan_nastawy()`
 (`src/wspolne/k1_energia.c`): preferencję procesora (EPP, a bez niej governor), turbo (`intel_pstate/no_turbo` albo
 `cpufreq/boost`), profil laptopa (`firmware/acpi/platform_profile`: pierwszy z wiersza, który laptop zna) i — komunikatem
 `KLATKI_STREF` do ekranu — ile klatek na sekundę dostają okna stref. Robi to po pierwszym odczycie baterii, po zmianie zasilacza
@@ -383,7 +400,7 @@ o sobie (`STREFA_PAMIEC` — podpowiedź, nie prawda; twarda granica to `memory.
   D3 (3), nigdy sesji z fokusem) i gui mówi „<tytuł> zamknęła się — Komputerowi zabrakło pamięci…” (`STREFA_STAN`
   `_PAMIEC_K1`); log „brak pamięci: K1 ma N MiB — zamykam strefę S (w tle, M MiB)”.
 - Fokus: gui wysyła `STREFA_FOKUS`, gdy zmienia się aktywne okno (log „fokus: strefa N” / „żadna strefa”).
-- `oom_score_adj` VMM: 800 w tle, 500 z fokusem (usługi K1: 0) — gdy cały komputer naprawdę nie ma pamięci, jądro
+- `oom_score_adj` VMM: 800 w tle (wpisuje je sobie sam proces przy starcie, `.oom` w `profile.c`), 500 z fokusem (usługi K1: 0) — gdy cały komputer naprawdę nie ma pamięci, jądro
   wybiera VMM, nie usługę K1.
 - Start sesji (`jest_pamiec`, S5): wolna pamięć K1 + to, co balony działających sesji mogą jeszcze oddać ≥ pamięć na
   start + 64 MiB.
@@ -408,8 +425,8 @@ Program testowy dostaje fd 3 (`K1_KIER_DO_NADZORCY` / `OD_NADZORCY`, nadawca spr
 | `OCHRONA` a = `K1_OCHR_TEST` | generacja zapisana w TPM jak po nowszej wersji |
 
 ## Wywołania systemowe
-`signalfd`, `poll`, `pipe2`, `socketpair`, `setsockopt`, `sendmsg`/`recvmsg`, `fork`, `dup2`, `fcntl`, `open`, `mkdir` (cgroup),
-`kill`, `wait4`, `execve`; w dziecku: `prctl`, `setgroups`, `setres[ug]id`, `capget`, `setrlimit`, `landlock_*`, `seccomp`.
+Pełna lista z podziałem na sprawy: `src/nadzorca/wywolania.h`. Osobno są tam wywołania sprzed zamknięcia klatki (`open_tree`,
+`fsopen`, `capset`…) i te, które program ma w kodzie, a nigdy ich nie woła.
 
 ## Obsługa błędów
 Brak `/dev/null`, `signalfd` albo kontrolerów cgroup → `k1_koniec()` (init wyłącza system). Nieudane nałożenie klatki w dziecku →

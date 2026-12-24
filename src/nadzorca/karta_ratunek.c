@@ -148,36 +148,33 @@ static int karty_pci(const struct rodzaj *s, char *slot, size_t n)
     return ile;
 }
 
-/* In the child: the writes of one step. */
+/* In the child: the writes of one step; fd: the root of the writable sysfs. */
 static void zapisz_krok(const void *co, int fd)
 {
     static const struct timespec po_resecie = { 0, 500 * 1000 * 1000 }, bez_pradu = { 5, 0 };
     const struct krok *r = co;
-    int drzewo = energia_otworz_sysfs();
     char p[128];
-    (void)fd;
-    if (drzewo < 0)
-        _exit(DZIECKO_BLAD);
+    sysfs_zapis = fd;
     if (r->krok == 1) {
         snprintf(p, sizeof p, "bus/pci/devices/%s/driver/unbind", r->slot);
-        energia_zapisz_sys(drzewo, p, r->slot); /* waits for the driver's own attempts to end */
+        energia_zapisz_sys(p, r->slot); /* waits for the driver's own attempts to end */
         snprintf(p, sizeof p, "bus/pci/devices/%s/reset", r->slot);
         if (r->reset)
-            energia_zapisz_sys(drzewo, p, "1");
+            energia_zapisz_sys(p, "1");
         nanosleep(&po_resecie, NULL);
-        energia_zapisz_sys(drzewo, "bus/pci/drivers_probe", r->slot);
+        energia_zapisz_sys("bus/pci/drivers_probe", r->slot);
         return;
     }
     if (r->krok == 2) {
         if (r->id >> 16 == PCI_MEDIATEK) {
-            energia_zapisz_sys(drzewo, "module/mt7921e/parameters/disable_aspm", "Y");
-            energia_zapisz_sys(drzewo, "module/mt7925e/parameters/disable_aspm", "Y");
+            energia_zapisz_sys("module/mt7921e/parameters/disable_aspm", "Y");
+            energia_zapisz_sys("module/mt7925e/parameters/disable_aspm", "Y");
         }
         snprintf(p, sizeof p, "bus/pci/devices/%s/remove", r->slot);
-        energia_zapisz_sys(drzewo, p, "1");
+        energia_zapisz_sys(p, "1");
         nanosleep(&bez_pradu, NULL);
     }
-    energia_zapisz_sys(drzewo, "bus/pci/rescan", "1");
+    energia_zapisz_sys("bus/pci/rescan", "1");
 }
 
 static void uruchom_krok(struct rodzaj *s, int krok)
@@ -188,7 +185,7 @@ static void uruchom_krok(struct rodzaj *s, int krok)
     pid_t pid;
     teraz.krok = krok;
     teraz.reset = s->reset;
-    pid = dziecko(zapisz_krok, &teraz, -1);
+    pid = dziecko(zapisz_krok, &teraz, sysfs_zapis);
     s->pid = pid > 0 ? pid : 0;
     k1_log(TAG, "%s: ratunek karty %s%04x:%04x — %s%s", s->obszar, s->r.slot[0] ? "" : "(brak karty) ",
            (unsigned)(s->r.id >> 16), (unsigned)(s->r.id & 0xffff), opis[krok], pid < 0 ? ": nie udało się (fork)" : "");

@@ -115,6 +115,22 @@ static void sciezki(void)
     EXPECT(!k1_urz_na_usb(""));
 }
 
+static void numery(void)
+{
+    EXPECT(k1_urz_numer("../../devices/pci0000:00/0000:00:14.0/usb1/1-2/1-2:1.0/0003:046D:C52B.0001/input/input7/event7") == 7);
+    EXPECT(k1_urz_numer("../../devices/platform/i8042/serio0/input/input3/event0") == 3); /* the device's, not the node's */
+    EXPECT(k1_urz_numer("../../devices/platform/i8042/serio0/input/input123456789/event31") == 123456789);
+    EXPECT(k1_urz_numer("../../devices/platform/x/input/input4/y/input/input12/event2") == 12);
+    EXPECT(k1_urz_numer("../../devices/virtual/input/input0/event4") == 0);
+    /* NEGATIVE: no number is never a number (nadzorca looks at such a node again later) */
+    EXPECT(k1_urz_numer("") == -1);
+    EXPECT(k1_urz_numer("../../devices/virtual/input/event4") == -1);
+    EXPECT(k1_urz_numer("../../devices/virtual/input/input/event4") == -1);
+    EXPECT(k1_urz_numer("../../devices/virtual/input/input7") == -1);
+    EXPECT(k1_urz_numer("../../devices/virtual/input/input7x/event4") == -1);
+    EXPECT(k1_urz_numer("../../devices/virtual/input/input1234567890/event4") == -1); /* cut nowhere: refused */
+}
+
 static void znaki(void)
 {
     uint32_t a = k1_urz_znak("0627", "0001", "QEMU QEMU USB Mouse");
@@ -135,6 +151,7 @@ int main(void)
     przyciski();
     rodzaje();
     sciezki();
+    numery();
     znaki();
     return K1_TEST_KONIEC("test_urz_wejscia");
 }

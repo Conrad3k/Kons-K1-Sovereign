@@ -211,16 +211,19 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
                   .warunki = wa_strefa, .n_warunkow = N(wa_strefa), .pamiec = ((uint64_t)(pamiec_) + 184u) << 20,     \
                   .watki = (procesory_) + 6 + K1_STREFA_WATKI_OBRAZU,                                                  \
                   .pliki = 64 + K1_STREFA_POLACZENIA_MAKS + 8 + 36 + 512,                                             \
-                  .rozmiar_pliku = (uint64_t)(pamiec_) << 20, .pierwszenstwo = PIERWSZENSTWO_STREFY },
+                  .rozmiar_pliku = (uint64_t)(pamiec_) << 20, .pierwszenstwo = PIERWSZENSTWO_STREFY,              \
+                  .oom = OOM_TLO },
     K1_STREFY(X_Z)
 #undef X_Z
     /* 0.10.9 step 2: the film decoder of each zone — the sandbox of FILMY, its own UID and cgroup */
-#define X_F(n, nr_, ...) [K1_PROFIL_FILMY + nr_] = { .nazwa = "filmy-" #nr_, .uid = K1_UID_FILMY_STREF + nr_, KLATKA_FILMY },
+#define X_F(n, nr_, ...) [K1_PROFIL_FILMY + nr_] = { .nazwa = "filmy-" #nr_, .uid = K1_UID_FILMY_STREF + nr_, KLATKA_FILMY, \
+                                                        .oom = OOM_TLO },
     K1_STREFY(X_F)
 #undef X_F
     /* 0.10.9 step 5: the graphics broker of each zone — the sandbox of POSREDNIK, its own UID and cgroup */
 #define X_P(n, nr_, ...) \
-    [K1_PROFIL_POSREDNIK + nr_] = { .nazwa = "posrednik-" #nr_, .uid = K1_UID_POSREDNIK_STREF + nr_, KLATKA_POSREDNIK },
+    [K1_PROFIL_POSREDNIK + nr_] = { .nazwa = "posrednik-" #nr_, .uid = K1_UID_POSREDNIK_STREF + nr_, KLATKA_POSREDNIK, \
+                                    .oom = OOM_TLO },
     K1_STREFY(X_P)
 #undef X_P
 };

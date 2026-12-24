@@ -329,7 +329,7 @@ pigułce okno strefy nie idzie na warstwę karty — `warstwa.c`). Opis ekranu: 
 Podświetlenie ekranu należy do ekranu, jak obraz. Nadzorca przy starcie ekranu wybiera podświetlenie (`class/backlight`:
 najpierw „firmware” — ACPI, potem „platform”, potem „raw” — karta; przy remisie mniejsza nazwa; czysta reguła
 `k1_podsw_lepszy`, `src/wspolne/k1_jasnosc.c`), otwiera jego plik `brightness` do zapisu (sysfs jest dla wszystkich tylko do
-odczytu — nadzorca robi zapisywalną kopię samego montowania, bez katalogu, na czas otwarcia; `src/nadzorca/jasnosc.c`) i daje
+odczytu — nadzorca ma zapisywalną kopię samego montowania, bez katalogu; `src/nadzorca/jasnosc.c`) i daje
 go ekranowi komunikatem `PODSWIETLENIE`. Ekran (`jasnosc.c`) trzyma jasność jako ustawienie `K1_UST_JASNOSC` (5…100 %;
 najniżej 5 % — nigdy ciemny ekran) i rozsyła je wszystkim; nie zapisuje jej (ekran startuje z jasnością od firmware). Zmieniają
 ją: Ustawienia → Ekran (suwak), okienko „Jasność” powłoki (słońce na górnym pasku) — oba `USTAW` — i **klawisze jasności**
