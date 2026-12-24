@@ -10,6 +10,11 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   struktur (`-Werror`) — inicjuj po nazwach; jądro gościa z `HRTIMER_REARM_DEFERRED` pod emulowanym SVM gubi czas
   (klawisz po minutach) — VMM daje gościowi `highres=off` tylko w emulacji. Ścieżka gniazda monitora QEMU < 108 B: drzewo
   robocze w długim katalogu (scratchpad) psuje wszystkie testy QEMU — trzymaj je pod krótką ścieżką.
+- *Klatka nadzorcy dziedziczy się w dół (ADR 0112):* filtr i Landlock nadzorcy ma każdy proces, który uruchamia. Usługa, której brakuje
+  wywołania w `wywolania.h`, kończy się kodem 159, choć jej własna lista je ma. Warunek w `wa_nadzorca` i zgoda na to samo wywołanie
+  w klatce usługi to suma, nie iloczyn. Plik `/proc/<pid>/…` programu tuż po `execve` należy do jego UID-u, a po `PR_SET_DUMPABLE` 0 do
+  roota — root bez `DAC_OVERRIDE` zapisze tylko ten drugi. Tak samo katalog z prawami 0555 (korzeń cgroup2 od jądra): bez
+  `DAC_OVERRIDE` nic w nim nie powstanie, więc nadzorca daje mu 0755, zanim zamknie klatkę.
 - *Pytanie karty odkłada jej sen:* odczyt `pp_dpm_sclk`, `gpu_busy_percent` albo hwmon karty amdgpu nie budzi śpiącej, ale
   obudzonej zaczyna liczyć 5 s bezczynności od nowa (`pm_runtime_put_autosuspend`) — pytana co sekundę nie zaśnie nigdy
   (tak otwarte Zasoby trzymały drugą kartę Zephyrusa). O to, czy karta śpi, pytaj pliki, które jądro trzyma samo

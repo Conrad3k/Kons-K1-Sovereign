@@ -7,8 +7,8 @@ Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody — docs/adr/
 0.19.0 w poprzednim repozytorium projektu, Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.29.1 — przeniesienie `0.29.0 BETA` do gałęzi Głównej (ADR 0090, D4): klucz K1 przy pierwszym starcie, uśpienie, ekran hasła,
-„Twój komputer” (ADR 0108–0111). Beta: nic ponad Główną. Następny temat wybiera właściciel (punkt 5).
+Stan: 0.29.5 BETA — nadzorca i PID 1 we własnych klatkach, poprawki z przeglądu bezpieczeństwa (ADR 0112). Główna: 0.29.1 (klucz K1
+przy pierwszym starcie, uśpienie, ekran hasła, „Twój komputer”; ADR 0108–0111). Następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-24.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -16,6 +16,12 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
 ---------------------------------------------------------
+    [w toku: Claude, gałąź claude/pensive-volta-9t7c3e] 0.29.5 BETA (prośba właściciela, 2026-12-24): nadzorca w klatce i przegląd
+        jego bezpieczeństwa (ADR 0112)
+    [!] 0.29.5 na laptopach (X230, IdeaPad, G14) — czego nie ma w QEMU: jasność klawiszami i suwakiem, plan zasilania na baterii
+        i z zasilaczem, sen i pobudka, Wi-Fi, dźwięk, sesja z szybką grafiką i film, wpis „Kons K1” w menu startowym, klawiatura USB
+        włożona po starcie i po śnie. Komputer, który sam się wyłącza zaraz po takiej czynności = brak na liście klatki: raport na
+        pendrive po następnym starcie i zgłoszenie
     [x] 0.29.1 (2026-12-24, przeniesienie 0.29.0 BETA do Głównej na słowo właściciela: „Działa perfecto”; ADR 0090, D4)
     [x] 0.29.0 BETA (2026-12-23, prośby właściciela, ADR 0108–0111). Plan zamknięty — w historii git; co weszło — CHANGELOG.md.
 
@@ -49,8 +55,8 @@ Bezpieczeństwo — audyty przed 1.0 (ADR 0075):
     [ ] Sklep, katalog i obrazy aplikacji, program startowy Discorda, UDP w moście, mikrofon (ADR 0064)
     [ ] fuzzing, testy penetracyjne i izolacji, analiza statyczna, dokumentacja końcowa; „opakowanie” pośrednika grafiki
         (RYZYKA R100: węższe listy, limity czasu pracy karty)
-    [ ] nadzorca w klatce — własny seccomp, mniej capabilities, dane z zewnątrz (nl80211, GPT pendrive'a) w usługach
-        w klatkach (Kons-OS#234); łącznik SOCKS5/DNS w osobnym procesie, fuzzing wszystkich urządzeń VMM-a, GPU 3D w osobnym
+    [ ] nadzorca: dane z zewnątrz (nl80211, GPT pendrive'a) w usługach w klatkach, potem mniej capabilities (`SYS_ADMIN`; klatka
+        nadzorcy już jest — ADR 0112, Kons-OS#234); łącznik SOCKS5/DNS w osobnym procesie, fuzzing wszystkich urządzeń VMM-a, GPU 3D w osobnym
         procesie (Kons-OS#232); opcje jądra osiągalne z zewnątrz, radio Wi-Fi wyłączone przy kablu (Kons-OS#231 p. 2, 4);
         ścieżka klawiszy hasła (wejście → ekran → gui → skarbiec; Kons-OS#236 p. 3); pilne wydanie przy krytycznej poprawce
         Firefoksa, znak „czeka poprawka przeglądarki” (Kons-OS#233); wymiana albo wyłączenie i965 (Kons-OS#237 p. 3); DNS przez

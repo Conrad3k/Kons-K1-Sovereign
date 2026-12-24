@@ -95,7 +95,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 ## Usługi i izolacja
 | Pojęcie | Znaczenie |
 |---|---|
-| **nadzorca** | Jedyny program z pełnymi uprawnieniami po starcie: uruchamia usługi i aplikacje w klatkach, otwiera urządzenia, tworzy kanały, restartuje po awarii. |
+| **nadzorca** | Jedyny program, który po starcie zostaje rootem — we własnej klatce (**klatka nadzorcy**, ADR 0112): uruchamia usługi i aplikacje w klatkach, otwiera urządzenia, tworzy kanały, restartuje po awarii. |
 | **usługa** | Program systemowy K1 bez okna albo z rolą systemową (wejście, ekran, pulpit, skarbiec, instalator…). Lista: `K1_SYSTEM`. |
 | **aplikacja** | Program K1 z oknem (Zegar, Notatki, Ustawienia…). Lista: `K1_APLIKACJE` — jedna aplikacja = jeden wiersz. |
 | **pierwszeństwo procesora** | Kto wchodzi na procesor przed kim: obraz, wejście, pulpit i dźwięk przed programami, wątki VMM-a przed procesorami strefy (nice i odcinek planisty; ADR 0099). |

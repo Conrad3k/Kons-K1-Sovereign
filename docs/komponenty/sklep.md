@@ -171,7 +171,7 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
 
 ## Granica zaufania
 - Katalog i obraz to bajty z sieci. Katalog sprawdza program zapisujący w swojej klatce, obraz — VMM aplikacji blok po bloku
-  przy każdym odczycie. Nadzorca (root bez klatki) czyta tylko przyjęty katalog, parserem z fuzzingiem; obrazu nie czyta.
+  przy każdym odczycie. Nadzorca (root) czyta tylko przyjęty katalog, parserem z fuzzingiem; obrazu nie czyta.
 - Katalog nie daje aplikacji niczego: zgody, pamięć, numer i UID są w kodzie K1.
 - Okno Sklepu nie widzi katalogu ani obrazu; prosi tylko o instalację, usunięcie i otwarcie.
 - Program `PACZKA` jest w katalogu domowym strefy, poza obrazem ze skrótem — chroni przed nim granica maszyny, nie podpis
