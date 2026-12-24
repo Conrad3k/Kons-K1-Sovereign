@@ -68,7 +68,7 @@ cudzej próby). Pendrive'ów nie dotyka.
 
 **7. Wpisanie klucza** (nadzorca, `efi.c`; okno Instalatora → „Secure Boot…”): na prośbę właściciela —
 `MokNew` (EFI_SIGNATURE_LIST z certyfikatem K1) i `MokAuth` (SHA-256 listy i hasła „kons” jako UTF-16,
-jak `mokutil`) w efivarfs (montowany tylko na chwilę); po restarcie shim pokazuje MokManagera (10 s na
+jak `mokutil`) w efivarfs (montowany tylko na chwilę) [korekta: ADR 0112 — deskryptor bez montowania w drzewie]; po restarcie shim pokazuje MokManagera (10 s na
 naciśnięcie klawisza) → Enroll MOK → Continue → Yes → hasło → Reboot; potem F1 → Secure Boot → Enabled.
 Okno pokazuje stan (Secure Boot wł./wył., klucz wpisany / czeka / brak). Tylko klucz wydania.
 

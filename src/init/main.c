@@ -7,10 +7,13 @@
  * init starts the supervisor (/rdzen/system/nadzorca) and powers the machine off when it exits; an image without
  * it does not start (k1_awaria). */
 #include <errno.h>
+#include <linux/capability.h>
+#include <linux/landlock.h>
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/mount.h>
+#include <sys/prctl.h>
 #include <sys/reboot.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -19,6 +22,8 @@
 #include <unistd.h>
 
 #include "k1_log.h"
+#include "k1_uprawnienia.h"
+#include "wywolania.h"
 
 #define TAG "K1"
 #define SUPERVISOR "/rdzen/system/nadzorca"
@@ -39,8 +44,8 @@ static const struct k1_mount mounts[] = {
     { "proc", "/rdzen/jadro/proc", "proc", MS_NOSUID | MS_NODEV | MS_NOEXEC,
       "hidepid=invisible,subset=pid", 0 },
     /* sysfs: read only for everyone, as the mount; its filesystem itself writable (0.23.0, ADR 0092) — only so that
-     * nadzorca can make a writable clone of this mount, in no directory, for the one file of the screen's brightness
-     * (nadzorca/jasnosc.c). A filesystem mounted read only stays read only in every clone. */
+     * nadzorca can make a writable clone of this mount, in no directory, for the few files it writes: brightness, energy,
+     * sleep (nadzorca/klatka_nadzorcy.c). A filesystem mounted read only stays read only in every clone. */
     { "sysfs", "/rdzen/jadro/sys", "sysfs", MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL,
       MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC },
     { "cgroup2", "/rdzen/jadro/sys/fs/cgroup", "cgroup2", MS_NOSUID | MS_NODEV | MS_NOEXEC,
@@ -176,6 +181,27 @@ static pid_t start_supervisor(void)
     return pid;
 }
 
+/* 0.29.5 (ADR 0112): the start is done and nadzorca, its only child, is on its way — from now on PID 1 only waits, ends
+ * processes and switches the computer off. Of root's capabilities it keeps the two for that; no new program, no file, no
+ * mount: the calls of wywolania.h. */
+static void lock_down(void)
+{
+    static const struct k1_profil p = { .nazwa = "init", .wywolania = sc_init,
+                                        .n_wywolan = sizeof sc_init / sizeof sc_init[0] };
+    static struct k1_filtr lista, bez_execve;
+
+    if (k1_filtr_profilu(&lista, &p) != 0)
+        k1_awaria(TAG, "klatka PID 1: lista za długa");
+    k1_filtr_bez_execve(&bez_execve);
+    if (k1_uprawnienia_zostaw(K1_UPR(CAP_KILL) | K1_UPR(CAP_SYS_BOOT)) != 0 ||
+        prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 ||
+        k1_landlock(NULL, 0, LANDLOCK_ACCESS_NET_BIND_TCP | LANDLOCK_ACCESS_NET_CONNECT_TCP,
+                    LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET) != 0 || k1_filtr_zaladuj(&bez_execve) != 0 ||
+        k1_filtr_zaladuj(&lista) != 0)
+        k1_awaria(TAG, "klatka PID 1: %s", strerror(errno));
+    k1_log(TAG, "klatka PID 1 zamknięta: czeka, kończy procesy, wyłącza komputer");
+}
+
 static void describe_status(const char *who, int status)
 {
     if (WIFEXITED(status))
@@ -268,6 +294,7 @@ int main(void)
     k1_log(TAG, "init OK");
 
     supervisor = start_supervisor();
+    lock_down();
     for (;;) {
         siginfo_t si;
         int sig = sigwaitinfo(&all, &si);

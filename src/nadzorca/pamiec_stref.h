@@ -23,8 +23,8 @@ struct pamiec_strefy {
     int32_t w_k1;           /* the guest's memory K1 holds now */
     int32_t dostepna;       /* available in the guest by its own statistics; -1: not known yet */
     int32_t balon, cel;     /* in the balloon now; K1's target (the rozdzielacz changes it) */
-    int32_t filmy;          /* 0.10.9 step 2 (T8): the buffers of its film decoder — no balloon gives them back, but they
-                             * count when K1 chooses the zone to close */
+    int32_t filmy;          /* what else it holds: its film decoder, its graphics broker, its VMM beyond w_k1 (the kernel's
+                             * count) — no balloon gives them back, but they count when K1 chooses the zone to close */
 };
 #define PAMIEC_STREF_MAKS K1_STREFY_GRANICA /* zones at once */
 

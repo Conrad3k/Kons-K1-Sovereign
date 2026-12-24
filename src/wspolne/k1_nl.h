@@ -42,6 +42,11 @@ void k1_nl_koniec(struct k1_nl_wiad *w, size_t gdzie);
 typedef void (*k1_nl_odp)(void *ctx, uint8_t polecenie, const void *atr, size_t dl);
 int k1_nl_wyslij(int fd, struct k1_nl_wiad *w, k1_nl_odp odp, void *ctx, int ms);
 
+/* The messages of a received datagram (n bytes in buf) one after another: the next one — its header, whole in the buffer
+ * with all of nlmsg_len — or NULL at the end. *i: 0 at the start. (NLMSG_NEXT with an unsigned length goes past the end
+ * when the last message is not padded to 4 bytes.) */
+const struct nlmsghdr *k1_nl_nastepna(const char *buf, size_t n, size_t *i);
+
 /* The attributes in `dane` (dl bytes) by type: t[typ] for 0 < typ <= maks (the last one of a type wins); the others
  * NULL. Returns -1 when an attribute does not fit in `dl` (then t holds what came before it). */
 int k1_nl_atrybuty(const void *dane, size_t dl, const struct nlattr **t, int maks);

@@ -205,3 +205,9 @@ uint32_t dzw_transfer(const uint8_t *naglowek_, uint32_t n_naglowka, uint64_t da
         return VIRTIO_SND_S_BAD_MSG;
     return VIRTIO_SND_S_OK;
 }
+
+int dzw_wejscie_oddac(const struct dzw_strumien *s, unsigned trzymane, uint32_t czeka, uint32_t ile)
+{
+    unsigned zostaje = s->bufor / 2 >= s->okres ? 1 : 0;
+    return trzymane > zostaje && czeka >= ile;
+}

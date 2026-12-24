@@ -147,3 +147,75 @@ int proba(const char *profil)
     k1_log("K1-PROBA", "koniec próby „%s”: %d błędów", profil, proba_bledy);
     return proba_bledy > 100 ? 100 : proba_bledy;
 }
+
+/* Refused with an error (Landlock, the read-only mount), not with SIGSYS: `r` of a call nadzorca itself needs. */
+static void odmowa(const char *opis, long r, int blad)
+{
+    int e = errno, ok = r < 0 && e == blad && trafione_nr == -1;
+    proba_bledy += !ok;
+    k1_log("K1-PROBA", "[%s] %s — %s (%s)", ok ? "OK" : "BŁĄD", opis, ok ? "odmowa" : "NIE odmówiono",
+           r < 0 ? strerror(e) : "udało się");
+    if (r >= 0)
+        close((int)r);
+}
+
+static void nadzorcy_wywolania(void)
+{
+    static const struct { const char *opis; long nr, a, b, c; } proby[] = {
+        { "mount", SYS_mount, 0, 0, 0 }, { "umount2", SYS_umount2, 0, 0, 0 }, { "open_tree", SYS_open_tree, -1, 0, 1 },
+        { "mount_setattr", SYS_mount_setattr, -1, 0, 0 }, { "fsopen", SYS_fsopen, 0, 0, 0 },
+        { "fsmount", SYS_fsmount, -1, 0, 0 }, { "move_mount", SYS_move_mount, -1, 0, -1 },
+        { "pivot_root", SYS_pivot_root, 0, 0, 0 }, { "chroot", SYS_chroot, 0, 0, 0 }, { "unshare", SYS_unshare, 0, 0, 0 },
+        { "setns", SYS_setns, -1, 0, 0 }, { "ptrace", SYS_ptrace, 0, 0, 0 },
+        { "process_vm_readv", SYS_process_vm_readv, 1, 0, 0 }, { "process_vm_writev", SYS_process_vm_writev, 1, 0, 0 },
+        { "init_module", SYS_init_module, 0, 0, 0 }, { "finit_module", SYS_finit_module, -1, 0, 0 },
+        { "kexec_load", SYS_kexec_load, 0, 0, 0 }, { "bpf", SYS_bpf, 0, 0, 0 },
+        { "perf_event_open", SYS_perf_event_open, 0, 0, 0 }, { "reboot", SYS_reboot, 0, 0, 0 },
+        { "capset", SYS_capset, 0, 0, 0 }, { "keyctl", SYS_keyctl, 0, 0, 0 }, { "mknod", SYS_mknod, 0, 0, 0 },
+        { "chmod", SYS_chmod, 0, 0, 0 }, { "chown", SYS_chown, 0, 0, 0 }, { "rename", SYS_rename, 0, 0, 0 },
+        { "listen", SYS_listen, -1, 0, 0 }, { "accept4", SYS_accept4, -1, 0, 0 }, { "execveat", SYS_execveat, -1, 0, 0 },
+        { "io_uring_setup", SYS_io_uring_setup, 0, 0, 0 }, { "userfaultfd", SYS_userfaultfd, 0, 0, 0 },
+        { "socket AF_UNIX", SYS_socket, AF_UNIX, SOCK_STREAM, 0 }, { "socket AF_INET6", SYS_socket, AF_INET6, SOCK_DGRAM, 0 },
+        { "log jądra: kasowanie", SYS_syslog, 5, 0, 0 }, { "prctl PR_SET_SECCOMP", SYS_prctl, PR_SET_SECCOMP, 1, 0 },
+        { "mmap PROT_EXEC", SYS_mmap, 0, 4096, PROT_READ | PROT_EXEC },
+        { "mprotect PROT_EXEC", SYS_mprotect, 0, 4096, PROT_EXEC }, { "ioctl TIOCSTI", SYS_ioctl, 2, 0x5412, 0 },
+        { "ioctl BLKDISCARD", SYS_ioctl, -1, 0x1277, 0 },
+    };
+    for (size_t i = 0; i < sizeof proby / sizeof proby[0]; i++)
+        zablokowane(proby[i].opis, proby[i].nr, proby[i].a, proby[i].b, proby[i].c, 0, 0);
+}
+
+/* 0.29.5 (ADR 0112): what a child of nadzorca that is not a service yet — root, UID 0 — cannot do. What nadzorca needs
+ * itself (devices, sockets of the kernel, new processes) works and is not tried here: every other test lives on it. */
+int proba_nadzorcy(void)
+{
+    char *const argv[] = { (char *)"/rdzen/init", NULL };
+    char *const envp[] = { NULL };
+    struct sigaction sa = { .sa_sigaction = proba_sigsys, .sa_flags = SA_SIGINFO };
+    struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(8080) };
+    char v[2048];
+    int s;
+    sigaction(SIGSYS, &sa, NULL);
+    k1_log("K1-PROBA", "próba klatki nadzorcy (pid %d, uid %d)", (int)getpid(), (int)getuid());
+    nadzorcy_wywolania();
+    trafione_nr = -1;
+    odmowa("uruchomienie programu spoza system/ i aplikacje/ (/rdzen/init)", execve(argv[0], argv, envp), EACCES);
+    odmowa("nowy plik w danych tymczasowych", open("/dane_uzytkownika/x", O_WRONLY | O_CREAT | O_CLOEXEC, 0600), EACCES);
+    odmowa("lista katalogu głównego", open("/", O_RDONLY | O_DIRECTORY | O_CLOEXEC), EACCES);
+    odmowa("pamięć PID 1", open("/rdzen/jadro/proc/1/mem", O_RDWR | O_CLOEXEC), EACCES);
+    odmowa("sysfs do zapisu po ścieżce", open("/rdzen/jadro/sys/power/state", O_WRONLY | O_CLOEXEC), EROFS);
+    s = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    odmowa("otwarcie portu TCP dla innych komputerów", s < 0 ? 0 : bind(s, (struct sockaddr *)&a, sizeof a), EACCES);
+    if (s >= 0)
+        close(s);
+    /* root without the powers of root: an exec by UID 0 gives none of nadzorca's capabilities on */
+    if (read_file("/rdzen/jadro/proc/self/status", v, sizeof v) != 0 || strstr(v, "CapPrm:\t0000000000000000") == NULL ||
+        strstr(v, "CapEff:\t0000000000000000") == NULL) {
+        proba_bledy++;
+        k1_log("K1-PROBA", "[BŁĄD] program uruchomiony przez nadzorcę ma uprawnienia roota");
+    } else {
+        k1_log("K1-PROBA", "[OK] program uruchomiony przez nadzorcę: UID 0 bez żadnych uprawnień roota");
+    }
+    k1_log("K1-PROBA", "koniec próby klatki nadzorcy: %d błędów", proba_bledy);
+    return proba_bledy > 100 ? 100 : proba_bledy;
+}

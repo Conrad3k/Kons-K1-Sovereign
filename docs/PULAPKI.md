@@ -10,6 +10,11 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   struktur (`-Werror`) — inicjuj po nazwach; jądro gościa z `HRTIMER_REARM_DEFERRED` pod emulowanym SVM gubi czas
   (klawisz po minutach) — VMM daje gościowi `highres=off` tylko w emulacji. Ścieżka gniazda monitora QEMU < 108 B: drzewo
   robocze w długim katalogu (scratchpad) psuje wszystkie testy QEMU — trzymaj je pod krótką ścieżką.
+- *Klatka nadzorcy dziedziczy się w dół (ADR 0112):* filtr i Landlock nadzorcy ma każdy proces, który uruchamia. Usługa, której brakuje
+  wywołania w `wywolania.h`, kończy się kodem 159, choć jej własna lista je ma. Warunek w `wa_nadzorca` i zgoda na to samo wywołanie
+  w klatce usługi to suma, nie iloczyn. Plik `/proc/<pid>/…` programu tuż po `execve` należy do jego UID-u, a po `PR_SET_DUMPABLE` 0 do
+  roota — root bez `DAC_OVERRIDE` zapisze tylko ten drugi. Tak samo katalog z prawami 0555 (korzeń cgroup2 od jądra): bez
+  `DAC_OVERRIDE` nic w nim nie powstanie, więc nadzorca daje mu 0755, zanim zamknie klatkę.
 - *Pytanie karty odkłada jej sen:* odczyt `pp_dpm_sclk`, `gpu_busy_percent` albo hwmon karty amdgpu nie budzi śpiącej, ale
   obudzonej zaczyna liczyć 5 s bezczynności od nowa (`pm_runtime_put_autosuspend`) — pytana co sekundę nie zaśnie nigdy
   (tak otwarte Zasoby trzymały drugą kartę Zephyrusa). O to, czy karta śpi, pytaj pliki, które jądro trzyma samo
@@ -21,6 +26,12 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Kodeki HD Audio na jednym łączu:* kodek, którego sterownika nie ma w konfiguracji, bierze część ogólna — i potrafi
   zepsuć rozmowę z sąsiednim (IdeaPad 110: HDMI Skylake bez `SND_HDA_CODEC_HDMI_INTEL`, objaw „słuchawki” bez słuchawek
   i cisza w głośnikach). W raporcie patrz na wszystkie kodeki, nie tylko na ten, który ma grać.
+- *Dźwięk strefy po postoju gościa (Kons-OS#272):* sterownik virtio-snd w Linuksie zna swoją pozycję tylko modulo cały bufor,
+  a bufor nagrywania daje znowu dopiero po odczycie. Gość, który stał dłużej niż jego bufor (przeglądarka: 85 ms) i dostał
+  naraz wszystkie, może wziąć pełne okrążenie za „nic nowego”: nikt nie czyta, bufory nie wracają, mikrofon milczy na dobre.
+  Dlatego VMM nigdy nie oddaje ostatniego (`dzw_wejscie_oddac`). Osobno: czekające czytanie ALSA jądro przerywa z „I/O error” po
+  110 % bufora bez okresu, choć strumień gra. Strefa próbna zapisuje taką pauzę i czyta dalej; 20 z rzędu (ok. 3 s) to błąd.
+  Jak odtworzyć: `kill -STOP` i po 300 ms `kill -CONT` procesu QEMU, co kilka sekund w trakcie nagrywania.
 - *Karta dźwiękowa „jest”, a milczy:* jądro włącza każdy kodek HD Audio wyciszony, a kontrolki (`controlC<k>`) dodaje jako
   ostatni węzeł karty. Węzeł odtwarzania jest wcześniej, otwiera się i gra — w wyciszoną kartę. Zdarzenie jądra o pierwszym
   węźle budzi nadzorcę właśnie w tej chwili (w QEMU 3–5 ms). Bierz urządzenie dopiero po jego ostatnim węźle

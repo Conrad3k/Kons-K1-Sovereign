@@ -101,6 +101,19 @@ int k1_urz_na_usb(const char *sciezka)
     return 0;
 }
 
+int32_t k1_urz_numer(const char *sciezka)
+{
+    const char *p = strstr(sciezka, "/input/input"), *n;
+    int32_t v = 0;
+    while (p != NULL && (n = strstr(p + 1, "/input/input")) != NULL)
+        p = n; /* the last one: the device itself */
+    if (p == NULL)
+        return -1;
+    for (n = p += 12; *p >= '0' && *p <= '9' && p - n < 9; p++)
+        v = v * 10 + (*p - '0');
+    return p > n && strncmp(p, "/event", 6) == 0 ? v : -1;
+}
+
 static uint32_t fnv(uint32_t h, const char *t, size_t maks)
 {
     size_t i;

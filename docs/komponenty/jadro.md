@@ -99,8 +99,8 @@ Wymuszone przez architekturę mimo naszego wyboru: `PERF_EVENTS` (x86 `select PE
   `ACPI_PROCESSOR` (stany uśpienia z tablic ACPI dla innych procesorów), `ACPI_THERMAL` +
   `THERMAL_EMERGENCY_POWEROFF_DELAY_MS=1000` (temperatura krytyczna → jądro wyłącza komputer; bez tej drugiej
   opcji próba kończyłaby się na nieistniejącym programie pomocniczym). Globalny sysfs jest tylko do odczytu
-  (usługi w klatkach nie widzą ścieżek); wyłącznie nadzorca (`src/nadzorca/energia.c`) korzysta z krótkotrwałego
-  prywatnego podmontowania sysfs (`open_tree` + `mount_setattr`) do usypiania bezczynnych urządzeń PCI i USB oraz do
+  (usługi w klatkach nie widzą ścieżek); wyłącznie nadzorca (`src/nadzorca/energia.c`) ma jego prywatną
+  zapisywalną kopię (deskryptor z `open_tree` + `mount_setattr`, zrobiony przed zamknięciem klatki, ADR 0112) do usypiania bezczynnych urządzeń PCI i USB oraz do
   **planów zasilania** (EPP albo governor, turbo, profil laptopa — ADR 0096, `nadzorca.md`). W QEMU (TCG) oszczędzania energii nie widać — efekt
   sprawdza się na sprzęcie (Zasoby → pobór mocy na baterii). Uśpienie komputera i usypianie urządzeń w czasie
   pracy — „Uśpienie” niżej.

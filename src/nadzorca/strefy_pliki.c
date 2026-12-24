@@ -9,7 +9,8 @@
  *   T_OBOK      the original changed in K1 meanwhile, or is gone: a new file next to it (DOK_NOWY); also the first save
  *               into a place the user picked in "Zapisz jako" of the zone's program (strefy_okno.c)
  *   T_POBRANE   a download, or the folder is gone too: a new file in Pobrane with the zone's origin
- * One file is written at a time in the whole of K1 (the next one waits). A file the user left in the zone stays here while
+ * One file is written at a time in the whole of K1 (the next one waits) — so a zone that stops sending its own ends it
+ * after a while (strefy_pliki_okresowe): it cannot keep the other zones' files waiting. A file the user left in the zone stays here while
  * the zone runs: the panel of the zone's frame can still save it. A file that ends any other way (the zone's end, its
  * KONIEC, no room, an error of skarbiec) is abandoned: nothing half in Pliki; gui hears why (POBRANIE_WYNIK). The log:
  * numbers only. */
@@ -17,6 +18,8 @@
 
 #include "k1_memfd.h"
 
+#define CZEKA_VMM_S 60.0    /* the VMM may take this long for a file in all… */
+#define CZEKA_KAWALEK_S 5.0 /* …and this much more with every piece that came */
 #define CZEKA_MAKS (2 * K1_PS_CZEKA + 2 * K1_PS_ZOSTAWIONYCH) /* files of all zones: waiting, being written, left */
 
 enum { Z_PYTA = 0, Z_ZAPISZ, Z_PISZE, Z_ZOSTAWIONY }; /* gui decides; waits its turn; being written; left in the zone */
@@ -37,6 +40,7 @@ static struct pobranie {
     char nazwa[K1_DOK_NAZWA];
     uint32_t dotyczy;     /* a changed version of K1's file nr `dotyczy` (strefa_powiazanie), 0: a new file */
     int wybrane;          /* the first save into the place picked for `dotyczy` */
+    double od, czekal;    /* Z_PISZE: since when the VMM owes a piece (0: it does not); how long it took before */
 } pob[CZEKA_MAKS];
 
 int pob_skarb = -1; /* our channel to skarbiec, opened at the first save */
@@ -58,6 +62,13 @@ static void do_vmm(int nr, uint32_t id, int co, int wynik)
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_STREFA_PLIK_ODP, id, co, wynik, 0, 0, 0);
     if (strefa_kanal[nr] >= 0 && k1_kanal_wyslij(strefa_kanal[nr], &k, sizeof k, -1) != 0)
         k1_log(TAG, "strefa %d: odpowiedź o pliku do VMM nieudana", nr);
+}
+
+/* The VMM of file p has the next word: WYSLIJ or DALEJ. */
+static void o_kawalek(struct pobranie *p, int co)
+{
+    p->od = k1_teraz();
+    do_vmm(p->strefa, p->id, co, 0);
 }
 
 static void do_gui(struct k1_komunikat k, int fd)
@@ -282,7 +293,7 @@ static void zacznij(struct pobranie *p)
         pierwszy_kawalek(p);
         return;
     }
-    do_vmm(p->strefa, p->id, K1_PLIK_WYSLIJ, 0);
+    o_kawalek(p, K1_PLIK_WYSLIJ);
 }
 
 static void nastepny_zapis(void)
@@ -331,6 +342,7 @@ static void kawalek(struct pobranie *p, const struct k1_komunikat *k, int fd)
         return;
     }
     p->nastepny++, p->zapisane += dl, p->ostatni = ostatni;
+    p->czekal += k1_teraz() - p->od, p->od = 0;
     if (p->nastepny > 1) {
         skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_KAWALEK, 0, k->a, 0, 0, 0, 0), fd);
         return;
@@ -400,7 +412,21 @@ void pobranie_wynik_skarbca(const struct k1_komunikat *k)
     else if (p->ostatni) /* the last piece is in: the entry now */
         skarb_wyslij(p, k1_komunikat_nowy(K1_KOM_DOK_KONIEC, 0, 0, 0, 0, 0, 0), -1);
     else
-        do_vmm(p->strefa, p->id, K1_PLIK_DALEJ, 0);
+        o_kawalek(p, K1_PLIK_DALEJ);
+}
+
+/* Every loop: the file being written, when its zone does not send it (its own fault or a hostile one) — the next one's
+ * turn. The time skarbiec needs does not count, nor the computer's sleep (k1_teraz stands). */
+void strefy_pliki_okresowe(double t)
+{
+    for (int i = 0; i < CZEKA_MAKS; i++) {
+        struct pobranie *p = &pob[i];
+        if (p->zapis != Z_PISZE || p->od <= 0 || p->czekal + t - p->od < CZEKA_VMM_S + CZEKA_KAWALEK_S * p->nastepny)
+            continue;
+        k1_log(TAG, "strefa %d: plik %u — VMM nie przysyła reszty, przerywam", p->strefa, p->id);
+        koniec(p, K1_PS_W_BLAD, 1);
+        return;
+    }
 }
 
 /* The channel K1_WL_DO_STREF closed (strefy_do.c): a changed version being written ends. */

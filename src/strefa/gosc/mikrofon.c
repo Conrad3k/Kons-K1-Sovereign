@@ -17,6 +17,7 @@
 
 #define MIK_S 30
 #define OKRES 1024
+#define PAUZY_MAKS 20 /* pauses in a row (140 ms each): about 3 s without one frame — the microphone froze */
 #define NAGRYWANIE "/dev/snd/pcmC0D0c"
 #define ODTWARZANIE "/dev/snd/pcmC0D0p"
 
@@ -63,24 +64,63 @@ static int otworz(void)
     return fd;
 }
 
+static struct {
+    int przerwy;      /* overruns */
+    int pauzy, z_rzedu; /* reads that gave up, in all and since the last period */
+    double od_okresu, najdluzsza; /* when the last period came; the longest pause, in seconds */
+} n;
+
+static double teraz(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
+}
+
+/* A read that brought nothing: 1 read again, 0 the end. EPIPE — an overrun (the emulation is slow). EIO — ALSA's blocking
+ * read gives up after 110 % of the buffer without a period (sound/core/pcm_lib.c, wait_for_avail: 140 ms here), though the
+ * stream still runs: also when this machine itself stood still that long (a loaded host), because its timer is served
+ * before the period that came meanwhile — then frames wait after it. A sound server waits in poll and never sees it; here
+ * it is said and read again (Kons-OS#272: it used to end the machine). PAUZY_MAKS in a row are the end. */
+static int nic_nie_dal(int fd)
+{
+    int blad = errno;
+    snd_pcm_sframes_t czeka = 0;
+    if (blad == EPIPE && ++n.przerwy <= 50) {
+        ioctl(fd, (int)SNDRV_PCM_IOCTL_PREPARE);
+        return 1;
+    }
+    if (blad == EIO && ++n.z_rzedu < PAUZY_MAKS) {
+        n.pauzy++;
+        ioctl(fd, (int)SNDRV_PCM_IOCTL_DELAY, &czeka);
+        loguj("mikrofon: pauza %.0f ms (po niej czeka %ld ramek)", 1000 * (teraz() - n.od_okresu), (long)czeka);
+        return 1;
+    }
+    loguj("mikrofon: odczyt: %s%s", strerror(blad), blad == EIO ? " — mikrofon stanął" : "");
+    return 0;
+}
+
 /* MIK_S seconds of recording: once a second the loudest sample — "ton" over −30 dBFS, else "cisza" — said when it changes. */
 static void nagrywaj(int fd)
 {
     static int16_t okres[OKRES * 2];
     time_t od = time(NULL), sek = od;
-    int szczyt = 0, bylo = -1, przerwy = 0;
+    int szczyt = 0, bylo = -1;
     unsigned long ramki = 0, z_tonem = 0, cisza = 0;
     loguj("mikrofon: nagrywam przez %d s", MIK_S);
+    n.od_okresu = teraz();
     while (time(NULL) - od < MIK_S) {
         struct snd_xferi x = { 0, okres, OKRES };
+        double t;
         if (ioctl(fd, (int)SNDRV_PCM_IOCTL_READI_FRAMES, &x) != 0) {
-            if (errno != EPIPE || ++przerwy > 50) {
-                loguj("mikrofon: odczyt: %s", strerror(errno));
+            if (!nic_nie_dal(fd))
                 break;
-            }
-            ioctl(fd, (int)SNDRV_PCM_IOCTL_PREPARE); /* an overrun (the emulation is slow): again */
             continue;
         }
+        t = teraz();
+        n.najdluzsza = t - n.od_okresu > n.najdluzsza ? t - n.od_okresu : n.najdluzsza;
+        n.od_okresu = t;
+        n.z_rzedu = 0;
         ramki += (unsigned long)x.result;
         for (long i = 0; i < 2 * x.result; i++)
             szczyt = okres[i] > szczyt ? okres[i] : -okres[i] > szczyt ? -okres[i] : szczyt;
@@ -95,8 +135,8 @@ static void nagrywaj(int fd)
             sek = time(NULL);
         }
     }
-    loguj("mikrofon: koniec (nagrane %lu s, sekundy z tonem %lu, ciszy %lu, przepełnienia %d)", ramki / 48000, z_tonem,
-          cisza, przerwy);
+    loguj("mikrofon: koniec (nagrane %lu s, sekundy z tonem %lu, ciszy %lu, przepełnienia %d, pauzy %d, najdłużej bez okresu "
+          "%.0f ms)", ramki / 48000, z_tonem, cisza, n.przerwy, n.pauzy, 1000 * n.najdluzsza);
 }
 
 void mikrofon(int bez)

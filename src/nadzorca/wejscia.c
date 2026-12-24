@@ -9,7 +9,9 @@
  * before the first desktop (the login screen needs them), the same device again (its mark: ids and name) once the owner
  * allowed it in this boot, and any device when no keyboard nor mouse is allowed any more (a desktop computer with one
  * keyboard must never get stuck). "Nie pozwalaj" — the device stays without access, also when plugged in again, until power off. What
- * a device is comes from sysfs (k1_urz_wejscia.c: the same rules as wejscie's). */
+ * a device is comes from sysfs (k1_urz_wejscia.c: the same rules as wejscie's). The consent is of the device, not of the
+ * node: another one that took the number eventN over while nadzorca was not looking (the computer slept) has another
+ * number of the kernel (inputN) and is a new device. */
 #include "nadzorca.h"
 #include "k1_urz_wejscia.h"
 
@@ -20,6 +22,7 @@ enum { W_BRAK, W_DOZWOLONE, W_CZEKA, W_ODMOWA, W_PRZYCISK /* 0.29.0: nadzorca's 
 
 static struct {
     uint8_t stan, rodzaj; /* W_*, K1_URZ_* */
+    int32_t numer;        /* the kernel's number of the device (k1_urz_numer) */
     uint32_t znak;
 } w[32];
 static struct {
@@ -48,6 +51,24 @@ static void czytaj_urz(int nr, const char *plik, char *buf, size_t n)
     buf[r > 0 ? (size_t)r : 0] = '\0';
     if (r > 0 && buf[r - 1] == '\n')
         buf[r - 1] = '\0';
+}
+
+/* The device behind eventN now: its path in sysfs into `cel` (256 bytes), its number; -1: there is none. */
+static int32_t numer(int nr, char *cel)
+{
+    char sciezka[64];
+    ssize_t n;
+    snprintf(sciezka, sizeof sciezka, SYS "/class/input/event%d", nr);
+    n = readlink(sciezka, cel, 255);
+    cel[n > 0 ? (size_t)n : 0] = '\0';
+    return k1_urz_numer(cel);
+}
+
+/* The device `w[nr]` is about still stands behind eventN. */
+static int ten_sam(int nr)
+{
+    char cel[256];
+    return numer(nr, cel) == w[nr].numer;
 }
 
 static int znany(uint32_t znak)
@@ -80,13 +101,16 @@ static int jest_dozwolona_klawiatura_albo_mysz(void)
     return 0;
 }
 
-/* A node eventN seen for the first time: what it is and what happens to it. */
+/* A node eventN seen for the first time: what it is and what happens to it. Gone or changed while its files were read:
+ * nothing yet — it stays W_BRAK and is looked at again. */
 static void nowe(int nr)
 {
-    char ev[40], key[256], rel[40], abs_[40], prop[40], sw[40], v[8], p[8], nazwa[130], cel[256], sciezka[64];
+    char ev[40], key[256], rel[40], abs_[40], prop[40], sw[40], v[8], p[8], nazwa[130], cel[256];
     struct k1_urz_bity b = { ev, key, rel, abs_, prop, sw };
-    ssize_t n;
     int usb;
+    if ((w[nr].numer = numer(nr, cel)) < 0)
+        return;
+    usb = k1_urz_na_usb(cel);
     czytaj_urz(nr, "capabilities/ev", ev, sizeof ev);
     czytaj_urz(nr, "capabilities/key", key, sizeof key);
     czytaj_urz(nr, "capabilities/rel", rel, sizeof rel);
@@ -96,10 +120,8 @@ static void nowe(int nr)
     czytaj_urz(nr, "id/vendor", v, sizeof v);
     czytaj_urz(nr, "id/product", p, sizeof p);
     czytaj_urz(nr, "name", nazwa, sizeof nazwa);
-    snprintf(sciezka, sizeof sciezka, SYS "/class/input/event%d", nr);
-    n = readlink(sciezka, cel, sizeof cel - 1);
-    cel[n > 0 ? (size_t)n : 0] = '\0';
-    usb = k1_urz_na_usb(cel);
+    if (!ten_sam(nr))
+        return;
     w[nr].rodzaj = (uint8_t)k1_urz_rodzaj(&b);
     w[nr].znak = k1_urz_znak(v, p, nazwa);
     if (!usb && k1_urz_przycisk(&b)) { /* the firmware's power button, sleep button, lid */
@@ -139,6 +161,10 @@ int otworz_wejscia(int *fd)
             fd[n] = otworz_wejscie(i);
             if (fd[n] < 0)
                 continue;
+            if (w[i].stan != W_BRAK && !ten_sam(i)) { /* sprawdz_nowe_wejscia: a new device */
+                close(fd[n]);
+                continue;
+            }
             if (w[i].stan == W_BRAK)
                 nowe(i);
             if (w[i].stan != W_DOZWOLONE || (przebieg == 0 && !(w[i].rodzaj & (K1_URZ_KLAWIATURA | K1_URZ_MYSZ)))) {
@@ -168,16 +194,12 @@ int wejscia_czekamy(void)
     return k1_teraz() - od < WEJSCIA_CZEKAJ_S;
 }
 
-/* Nodes that are gone (the device unplugged): forgotten, so the next device under that number is new. */
+/* Devices that are gone (unplugged): forgotten, so the next one under that number of a node is new — also when it is
+ * already there. */
 static void odlaczone(void)
 {
-    struct stat st;
-    char sciezka[64];
     for (int i = 0; i < 32; i++) {
-        if (w[i].stan == W_BRAK)
-            continue;
-        snprintf(sciezka, sizeof sciezka, DEV "/input/event%d", i);
-        if (lstat(sciezka, &st) == 0 || errno != ENOENT)
+        if (w[i].stan == W_BRAK || ten_sam(i))
             continue;
         if (w[i].stan == W_CZEKA)
             pytanie = (pytanie + 1) & K1_OCHR_PYTANIE_MAKS;

@@ -25,7 +25,7 @@ moduł ma test na hoście (`testy/host/test_<nazwa>.c`).
 ## `src/init/` → `/rdzen/init`
 | Moduł | Co robi |
 |---|---|
-| `main.c` | PID 1: montowania, sysctl, start nadzorcy, sieroty, sygnały, wyłączanie |
+| `main.c` | PID 1: montowania, sysctl, start nadzorcy, własna klatka (ADR 0112; lista wywołań: `wywolania.h`), sieroty, sygnały, wyłączanie |
 
 ## `src/nadzorca/` → `system/nadzorca`
 Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
@@ -35,6 +35,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `main.c` | pętla: kanały, sygnały, zegary |
 | `uslugi.c` | usługi i aplikacje z tabel (`k1_uslugi.h`): start, kanały, restarty, koniec |
 | `profile.c` | klatki (`KLATKA_<NAZWA>`): dozwolone wywołania i limity; numery `ioctl` karty w `ioctle_karty.h` |
+| `klatka_nadzorcy.c` | klatka samego nadzorcy (ADR 0112): uprawnienia, Landlock, seccomp; lista wywołań w `wywolania.h` |
 | `prosby_pulpitu.c` | prośby pulpitu i ekranu hasła: aplikacja, wyłączenie, „Zablokuj” |
 | `dziecko.c` | praca, która może stać w jądrze, w procesie potomnym |
 | `logi.c` | wiersze z usług: sprawdzone, oznaczone, z limitem |
@@ -358,7 +359,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 |---|---|
 | **Podstawa usługi** | |
 | `k1_uslugi.c` | **tabele systemu**: usługi, aplikacje, strefy (`k1_uslugi.h`); numery sprawdzone przy budowie |
-| `k1_klatka.c`, `k1_filtr.c` | klatka procesu; filtry wywołań jądra (seccomp) |
+| `k1_klatka.c`, `k1_filtr.c`, `k1_uprawnienia.c` | klatka procesu; filtry wywołań jądra (seccomp), też suma wielu; capabilities i Landlock — wspólne dla klatek usług, nadzorcy i PID 1 |
 | `k1_kanal.c`, `k1_odbior.c`, `k1_memfd.c`, `k1_log.c` | kanał, odbiór sprawdzonego komunikatu, dane w memfd z pieczęciami, log |
 | `k1_jezyk.c` | polski albo angielski tekst dla użytkownika: `T`, `TS`, odmiana, liczby (ADR 0100; tabela z budowy: `jezyki/angielski/`) |
 | `k1_zdarzenie.c`, `k1_cmdline.c`, `k1_czas.c`, `k1_indeks.c` | zdarzenia jądra; linia jądra; czas w Polsce; indeks po kluczu |

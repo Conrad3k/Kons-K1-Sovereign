@@ -157,7 +157,7 @@ void strefa_do(const struct k1_komunikat *k, int fd)
     }
     if (!strefa_otwarta(strefa) || zamyka_sie(strefa))
         strefa_uruchom(strefa, 0, 0); /* D4: A — a closed session is opened for it, a closing one when it ended */
-    zacznij(&kol[n_kol - 1]);
+    strefy_do_okresowe();
 }
 
 static void koniec_pliku(struct wysylka *w, const char *jak)

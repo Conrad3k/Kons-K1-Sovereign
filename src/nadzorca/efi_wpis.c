@@ -84,7 +84,7 @@ static int numer(const struct k1_efi_hd *p, int *jest)
     uint8_t b[K1_EFI_WPIS_MAKS];
     struct k1_efi_wpis w;
     struct dirent *de;
-    DIR *d = opendir(EFIVARS);
+    DIR *d = efi_lista();
     int nasz = -1, stary = -1, nr, i;
     memset(zajete, 0, sizeof zajete);
     while (d != NULL && (de = readdir(d)) != NULL) {
@@ -133,7 +133,7 @@ static int kolejnosc(int nr, int na_poczatek)
     return efi_zapisz("BootOrder-" GLOBALNA, b, (size_t)m * 2);
 }
 
-/* The entry for `p` and BootOrder (efivarfs mounted). The entry's number, or -1. */
+/* The entry for `p` and BootOrder. The entry's number, or -1. */
 static int zapisz_wpis(const struct k1_efi_hd *p, int na_poczatek, int *nowy)
 {
     uint8_t b[K1_EFI_WPIS_MAKS];
@@ -182,10 +182,8 @@ int efi_wpis_po_instalacji(const char *dysk, int na_poczatek)
         k1_log(TAG, "wpis startowy: nie ma K1-EFI na %s", dysk);
         return K1_WPIS_BRAK;
     }
-    if (efi_zamontuj() == 0) {
+    if (efi_katalog >= 0)
         nr = zapisz_wpis(&p, na_poczatek, &nowy);
-        efi_odmontuj();
-    }
     if (nr < 0) {
         k1_log(TAG, "wpis startowy: firmware nie przyjął wpisu „Kons K1” (%s) — zostaje ścieżka domyślna", strerror(errno));
         return K1_WPIS_BRAK;
@@ -230,25 +228,22 @@ int efi_wpis_usun(const char *dysk, const uint8_t guid[16])
     int usuniete = 0, nr;
     snprintf(usuniety, sizeof usuniety, "%s", dysk);
     czytaj_tablice(dysk); /* the kernel forgets K1's partitions (an error: they stay until the next start) */
-    if (guid == NULL || efi_zamontuj() != 0)
+    if (guid == NULL || efi_katalog < 0)
         return 0;
-    d = opendir(EFIVARS);
+    d = efi_lista();
     while (d != NULL && (de = readdir(d)) != NULL) {
-        char sciezka[320];
         ssize_t n;
         if ((nr = k1_efi_numer(de->d_name)) < 0 || (n = efi_czytaj(de->d_name, b, sizeof b)) <= 0 ||
             k1_efi_wpis_czytaj(b, (size_t)n, &w) != 0 || !k1_efi_wpis_nasz(&w, guid))
             continue;
         kolejnosc_bez(nr);
-        snprintf(sciezka, sizeof sciezka, EFIVARS "/%.200s", de->d_name);
-        if (unlink(sciezka) == 0)
+        if (unlinkat(efi_katalog, de->d_name, 0) == 0)
             usuniete++;
         else
             k1_log(TAG, "wpis startowy: Boot%04X zostaje (%s)", (unsigned)nr, strerror(errno));
     }
     if (d != NULL)
         closedir(d);
-    efi_odmontuj();
     k1_log(TAG, "wpis startowy: usunięte wpisy „Kons K1” tego dysku: %d", usuniete);
     return usuniete;
 }
@@ -261,12 +256,9 @@ static const struct k1_efi_wpis *wpis_startu(void)
     uint8_t b[K1_EFI_WPIS_MAKS];
     char nazwa[64];
     ssize_t n = -1;
-    if (znany == 0 && efi_zamontuj() == 0) {
-        if (efi_czytaj("BootCurrent-" GLOBALNA, b, sizeof b) == 2) {
-            snprintf(nazwa, sizeof nazwa, "Boot%04X-" GLOBALNA, (unsigned)(b[0] | b[1] << 8));
-            n = efi_czytaj(nazwa, b, sizeof b);
-        }
-        efi_odmontuj();
+    if (znany == 0 && efi_katalog >= 0 && efi_czytaj("BootCurrent-" GLOBALNA, b, sizeof b) == 2) {
+        snprintf(nazwa, sizeof nazwa, "Boot%04X-" GLOBALNA, (unsigned)(b[0] | b[1] << 8));
+        n = efi_czytaj(nazwa, b, sizeof b);
     }
     if (znany == 0)
         znany = n > 0 && k1_efi_wpis_czytaj(b, (size_t)n, &w) == 0 ? 1 : -1;
@@ -307,12 +299,11 @@ void efi_wpis_przy_starcie(void)
         k1_log(TAG, "wpis startowy: K1 usunięty z tego dysku — bez odtwarzania wpisu");
         return;
     }
-    if (partycja(efi, &p) != 0 || efi_zamontuj() != 0)
+    if (partycja(efi, &p) != 0 || efi_katalog < 0)
         return; /* no UEFI variables: nothing to keep */
     if (efi_czytaj("BootCurrent-" GLOBALNA, b, sizeof b) == 2)
         k1_log(TAG, "wpis startowy: start z Boot%04X", (unsigned)(b[0] | b[1] << 8));
     nr = zapisz_wpis(&p, 0, &nowy);
-    efi_odmontuj();
     if (nr < 0)
         k1_log(TAG, "wpis startowy: nie dało się odtworzyć wpisu „Kons K1” (%s)", strerror(errno));
     else if (nowy)

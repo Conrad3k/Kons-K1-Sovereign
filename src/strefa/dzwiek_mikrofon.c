@@ -5,8 +5,10 @@
  * goes to K1's sound service (DZWIEK_OTWORZ b = SLUCHA — the service lets it only because nadzorca said so,
  * DZWIEK_KLIENT d), which writes 1024 frames into it every period and says so (DZWIEK_NAGRANO a); each buffer of the
  * guest goes back when it is full — the frames turned into the guest's format (dzw_z_f32). The guest's clock is the
- * microphone's. Without the service or its microphone (NAGRANO b = 1) the buffers get silence by our own clock, so the
- * browser never hangs. The session's microphone muted (its sign on the window's bar) — the service writes silence.
+ * microphone's. The last held buffer never goes back before the guest gives another (dzw_wejscie_oddac: else a guest that
+ * stood still for a moment hears nothing for good). Without the service or its microphone (NAGRANO b = 1) the buffers get
+ * silence by our own clock, so the browser never hangs. The session's microphone muted (its sign on the window's bar) —
+ * the service writes silence.
  * Trust boundary: the guest is hostile — each buffer checked (dzw_transfer: stream 1, whole frames, at most a period); one
  * with no room for its status ends the machine. In the log: numbers only, never a sample. Part of the VMM (dzwiek.c holds
  * the card; mz.zamek held by the callers). */
@@ -156,8 +158,8 @@ int mikrofon_kolejka(struct mmio_urz *u, const struct dzw_strumien *s, const cha
     while (s->stan == DZW_GRA && w.n > 0) {
         const struct vq_lancuch *l = &w.l[w.od];
         uint32_t ile = (uint32_t)((l->dl_zapis - sizeof(struct virtio_snd_pcm_status)) / s->ramka);
-        if (w.slucha ? czeka() < ile : w.cisza < ile)
-            break; /* not yet: when the service writes, or our clock ticks */
+        if (!dzw_wejscie_oddac(s, w.n, w.slucha ? czeka() : w.cisza, ile))
+            break; /* not yet: when the service writes, our clock ticks, or the guest gives the next one */
         if (!w.slucha)
             w.cisza -= ile;
         oddaj(u, l, s, w.slucha);
