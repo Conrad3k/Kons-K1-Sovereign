@@ -48,8 +48,8 @@ Na części nowszych laptopów należy wcześniej włączyć w BIOSie opcję "Al
 ## Kod i Sztuczna Inteligencja
 Kod własny systemu został napisany przez następujące modele LLM: 
 
-- Claude Opus 5.5, na poziomie wysiłku "High" - Odpowiada za cały fundament systemu - Nadzorcę, grafikę i jego wbudowane aplikacje.
-- Gemini 4 Neon, na poziomie wysiłku "xHigh" - Od wersji 0.21.5 pracuje jako drugi główny inżynier systemowy.
+- Claude Opus 5.5, 5.6 - Odpowiada za cały fundament systemu - Nadzorcę, grafikę i jego wbudowane aplikacje.
+- Gemini 4 Neon - Od wersji 0.21.5 pracuje jako drugi główny inżynier systemowy.
 
 Każda sesja wykorzystuje autorski skill "Kons-Dev", dzięki któremu rozwój opiera się o sztywne zasady dokumentacji. Od wersji 0.21.5 staramy się również stosować niezależność względem dostawców modeli LLM i wzajemną weryfikację kodu przez obu głównych inżynierów; Claude i Gemini.
   
