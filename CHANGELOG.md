@@ -5,6 +5,14 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.29.6] — 2026-12-24
+
+<!-- k1: poprawki -->
+**Poprawki** (robot, ADR 0047): nowe wersje tego, co K1 bierze z zewnątrz — bez zmian w kodzie K1.
+
+### Zmienione
+- **Jądro Linux 7.3.11** — poprawki bezpieczeństwa i błędów (było 7.3.10).
+
 ## [0.29.1] — 2026-12-24
 
 **Przeniesienie z Bety (`0.29.0 BETA`): K1 sam prowadzi przez dopisanie klucza Secure Boot, umie spać i spokojniej się budzi. Przed instalacją pokazuje, co widzi w komputerze.**
