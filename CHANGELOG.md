@@ -5,6 +5,14 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.29.6] — 2026-12-24
+
+**Przeniesienie z Bety (`0.29.5 BETA`): nadzorca, czyli program, który uruchamia wszystko inne w K1, sam pracuje teraz w klatce. Do tego cztery poprawki z przeglądu bezpieczeństwa i jedna w mikrofonie.**
+
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.29.5 BETA`, bez zmian w systemie. Na ekranie wszystko jest jak dotąd. **Klatka nadzorcy:** był jedynym programem K1 bez żadnych ograniczeń. Teraz ma 11 z 41 uprawnień roota, otwiera tylko pliki jądra i rdzenia K1 i woła tylko te funkcje jądra, które są na jego liście. Ktoś, kto znajdzie w nim błąd, nie zamontuje dysku, nie doda niczego do jądra i nie uruchomi obcego programu. **Pierwszy proces systemu** też ma swoją klatkę. **Klawiatura USB**, której jeszcze nie znasz, zawsze zapyta o zgodę, także wtedy, gdy zajmie miejsce poprzedniej. **Zapisywanie pliku** z jednego okna nie czeka już na drugie, które przestało odpowiadać. **Mikrofon** w przeglądarce i Discordzie nagrywa dalej, gdy zajęty komputer na chwilę zatrzyma sesję.
+
+Opis w K1: Nadzorca, czyli program, który uruchamia resztę K1, sam pracuje teraz w klatce. Nowa klawiatura USB zawsze pyta o zgodę, a mikrofon w sesji nie milknie, gdy komputer jest zajęty.
+
 ## [0.29.5] BETA — 2026-12-24
 
 **Wydanie gałęzi Beta: nadzorca, czyli program, który uruchamia wszystko inne w K1, sam pracuje teraz w klatce. Do tego cztery poprawki z przeglądu bezpieczeństwa i jedna w mikrofonie.**
