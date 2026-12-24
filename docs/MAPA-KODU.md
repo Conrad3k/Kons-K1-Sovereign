@@ -44,7 +44,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | **Urządzenia** | |
 | `uevent.c`, `urzadzenia.c` | zdarzenia jądra; karta graficzna, partycja K1-DANE |
 | `wejscia.c` | klawiatury i myszy; zgoda na nową z USB (ADR 0060) |
-| `sen.c`, `sen_zasady.c`, `przyciski.c` | uśpienie (ADR 0109): przebieg, reguły budzika i pobudki (czyste), przycisk zasilania i pokrywa |
+| `sen.c`, `sen_zasady.c`, `sen_zrodla.c`, `przyciski.c` | uśpienie (ADR 0109): przebieg, reguły budzika i pobudki (czyste), kto obudził komputer, przycisk zasilania i pokrywa |
 | `haslo_ekran.c` | ekran hasła: jego kanały i blokada sesji po śnie |
 | `dyski.c`, `inst_dyski.c`, `inst_mapa.c` | dyski dla Instalatora; z którego pendrive'a kopiować, kontroler RAID, zmiana listy (ADR 0102); mapa dysków |
 | `karta.c`, `karta_stan.c`, `karta_pomiar.c` | węzeł karty dla dekodera filmów i pośrednika; która karta śpi; obciążenie w Zasobach |
@@ -106,7 +106,7 @@ Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
 | `rozmiar.c`, `pelny.c` | zmiana rozmiaru i pełny ekran |
 | `strefa_bufor.c`, `odczyt.c` | obraz okna z bufora karty; szybki odczyt go procesorem |
 | `warstwa.c`, `pas_warstwy.c` | obraz okna na płaszczyźnie karty bez kopii (ADR 0051); która część się nadaje (czyste) |
-| `kurtyna.c`, `sen_ekran.c` | tapeta nad pulpitem, póki nie ma hasła, i jej ruch (ADR 0110); obraz gaśnie przed snem i wraca po nim (ADR 0109) |
+| `kurtyna.c`, `sen_ekran.c`, `sen_obraz.c` | tapeta nad pulpitem, póki nie ma hasła, i jej ruch (ADR 0110); obraz gaśnie przed snem i wraca po nim (ADR 0109); reguły „czy obraz już wrócił” (czyste) |
 | `klatki_stref.c` | wstrzymanie klatek okna, którego nie widać, i limit z planu zasilania |
 
 ## `src/grafika/` (linkowane)

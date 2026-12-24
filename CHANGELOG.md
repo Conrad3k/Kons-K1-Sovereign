@@ -5,6 +5,50 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.29.9] — 2026-12-24
+
+**Przeniesienie z Bety (`0.29.7 BETA` i `0.29.8 BETA`): laptop po uśpieniu wraca z obrazem, a dźwięk w przeglądarce i Discordzie nie milknie, gdy komputer jest zajęty.**
+
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.29.8 BETA`, bez zmian w systemie. **Czarny ekran po wybudzeniu:** laptop obudzony z zamkniętą pokrywą włączał pod nią ekran, już nie zasypiał, a po otwarciu mógł zostać ciemny. Teraz śpi dalej, a otwarcie pokrywy zawsze włącza obraz od początku. Gdy karta graficzna po śnie nie pokaże obrazu, K1 włącza ekran jeszcze raz. **Dalej nic nie widać?** Jedno naciśnięcie przycisku zasilania do 10 sekund po wybudzeniu włącza obraz od nowa. Drugie usypia, jak dotąd. **Dźwięk sesji** mógł umilknąć aż do jej zamknięcia, gdy zajęty komputer zatrzymał ją na ułamek sekundy. Teraz słychać najwyżej krótką przerwę. **Rozmowy głosowe** gubią przy tym mniej pakietów. **Raport** mówi, co obudziło komputer i czy karta pokazała obraz.
+
+Opis w K1: Laptop po uśpieniu wraca z obrazem, a zamknięty śpi dalej. Gdy po wybudzeniu nic nie widać, naciśnij raz przycisk zasilania. Dźwięk w przeglądarce i Discordzie gra dalej, gdy komputer jest zajęty.
+
+## [0.29.8] BETA — 2026-12-24
+
+**Wydanie gałęzi Beta: laptop po uśpieniu wraca z obrazem. Zamknięty w torbie śpi dalej, zamiast włączać ekran i się rozładowywać.**
+
+**Czarny ekran po wybudzeniu:** gdy cokolwiek obudziło laptop z zamkniętą pokrywą (urządzenie, zegar sprawdzający baterię), K1 brał to za naciśnięcie przycisku zasilania i włączał ekran pod zamkniętą pokrywą. Laptop już nie zasypiał, a po otwarciu ekran mógł zostać czarny, bo nikt nie włączał go drugi raz. Teraz K1 śpi wtedy dalej, a otwarcie pokrywy zawsze włącza obraz od początku. **Karta graficzna, która po śnie się pogubi:** K1 czekał na jej pierwszą klatkę bez końca. Teraz po 3 sekundach włącza ekran od nowa. **Dalej nic nie widać?** Jedno naciśnięcie przycisku zasilania zaraz po wybudzeniu (do 10 sekund) włącza obraz od nowa. Drugie usypia, jak dotąd.
+
+Opis w K1: Laptop po uśpieniu wraca z obrazem, a zamknięty w torbie śpi dalej. Gdy po wybudzeniu nic nie widać, naciśnij raz przycisk zasilania: K1 włączy ekran od nowa.
+
+### Naprawione
+- **Pobudka przy zamkniętej pokrywie** (`src/nadzorca/przyciski.c`): sterownik przycisku zasilania wysyła po każdym śnie `KEY_WAKEUP`, kto by komputera nie obudził. Nadzorca liczył to jako naciśnięcie, więc „śpię dalej” trwało ułamek sekundy, a sprawdzanie baterii we śnie kończyło sen.
+- **Obraz po śnie** (`src/ekran/sen_obraz.c`, `sen_ekran.c`): wyświetlacz liczy się jako włączony dopiero po klatce, którą karta pokazała. Odmowa trybu i zgubiona klatka to ponowne włączenie, a po 15 s nowy ekran. W próbie z jedną zgubioną klatką ekran był czarny na stałe, teraz wraca po 3,1 s.
+- **Budzik, który nie obudził:** sen dłuższy niż nastawiony budzik kończy się teraz obrazem, bo obudził go ktoś.
+- **Pokrywa zamknięta tuż po pobudce albo w trakcie zapisu na dysku** nie ginie: komputer zasypia, gdy może. Otwarta, zanim zasnął, przerywa uśpienie.
+
+### Dodane
+- **Kto obudził komputer** (`src/nadzorca/sen_zrodla.c`): nazwy urządzeń przy każdej pobudce w logu i raporcie.
+- **Przycisk zasilania budzi zawsze**, także gdy firmware po śnie dalej mówi „pokrywa zamknięta”. Gdy przez 30 s nikt niczego nie dotknie, komputer śpi dalej.
+
+### Testy
+- `test-sen.sh`, scenariusz `pokrywa`: laptop bez S3 z pokrywą ACPI (`testy/acpi/pokrywa.asl`). Na poprzedniej wersji nie przechodzi. `test_sen_obraz` (nowy) i nowe reguły w `test_sen_zasady`.
+
+## [0.29.7] BETA — 2026-12-24
+
+**Wydanie gałęzi Beta: dźwięk w przeglądarce i Discordzie nie milknie już na dobre, gdy komputer jest przez chwilę bardzo zajęty. Rozmowy głosowe nie gubią przy tym pakietów.**
+
+**Odtwarzanie:** gdy zajęty komputer zatrzymał sesję na ułamek sekundy, a karta dźwiękowa zagrała w tym czasie wszystko, co miała, dźwięk sesji mógł umilknąć aż do jej zamknięcia. To ten sam błąd, który w `0.29.5 BETA` został naprawiony w mikrofonie. Teraz słychać najwyżej krótką przerwę i dźwięk gra dalej. **Rozmowy głosowe:** gdy sesja przez chwilę nie nadążała odbierać, K1 wyrzucał część przychodzących pakietów, choć mogły poczekać. Teraz czekają.
+
+Opis w K1: Dźwięk w przeglądarce i Discordzie gra dalej, gdy komputer jest przez chwilę bardzo zajęty. Wcześniej mógł umilknąć aż do zamknięcia sesji. Rozmowy głosowe gubią mniej pakietów.
+
+### Naprawione
+- **Odtwarzanie w sesji po postoju gościa** (`src/strefa/dzwiek.c`, `dzw_wyjscie_oddac`): sterownik dźwięku w sesji zna swoją pozycję tylko w obrębie jednego bufora (w przeglądarce 85 ms). Gdy dostał z powrotem wszystkie kawałki naraz, brał pełne okrążenie za „nic nowego” i czekał bez końca. Ostatni kawałek wraca teraz z następnym od sesji albo 40 ms po tym, jak sterownik zabrał poprzednie (`vq_zabrane`), bo koniec dźwięku na niego czeka. W próbie z procesorem sesji zatrzymywanym co 1,2 s na 90–300 ms ton milkł po 5–6 z 40 sekund, a teraz gra do końca.
+- **Pakiety rozmów przy pełnym buforze** (`src/strefa/udp.c`): VMM czytał do 16 datagramów naraz, choć miejsce było na jeden, i resztę wyrzucał. Teraz czyta tylko tyle, ile się mieści, a reszta czeka w gnieździe. To była przyczyna czerwonego `test-most` w PR-ze robota z jądrem 7.3.11 (#153).
+
+### Testy
+- `test_virtio_dzwiek`: gość, który staje na 0–1000 ms przy 2–8 okresach bufora, gra dalej, a koniec dźwięku nie czeka dłużej niż 40 ms. `test_udp_port` (nowy): seria datagramów większa niż bufor dochodzi cała i po kolei. `test-dzwiek.sh` sprawdza, że ton sesji nie stanął po drodze.
+
 ## [0.29.6] — 2026-12-24
 
 **Przeniesienie z Bety (`0.29.5 BETA`): nadzorca, czyli program, który uruchamia wszystko inne w K1, sam pracuje teraz w klatce. Do tego cztery poprawki z przeglądu bezpieczeństwa i jedna w mikrofonie.**

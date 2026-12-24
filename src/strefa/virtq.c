@@ -167,6 +167,15 @@ int vq_przerwac(struct virtq *q, const struct gosc_pamiec *m)
     return vring_need_event(czeka, q->used_idx, stary);
 }
 
+int vq_zabrane(const struct virtq *q, const struct gosc_pamiec *m)
+{
+    const uint8_t *avail = q->gotowa && q->rozmiar != 0 ? gp_wsk(m, q->avail, 6 + 2u * (uint64_t)q->rozmiar) : NULL;
+    if (avail == NULL || !q->zdarzenia)
+        return 1;
+    return __atomic_load_n((const uint16_t *)(const void *)(avail + 4 + 2u * (uint64_t)q->rozmiar), __ATOMIC_ACQUIRE) ==
+           q->used_idx;
+}
+
 void vq_oddaj(struct virtq *q, const struct gosc_pamiec *m, uint16_t glowa, uint32_t zapisane)
 {
     uint8_t *used, *wpis;

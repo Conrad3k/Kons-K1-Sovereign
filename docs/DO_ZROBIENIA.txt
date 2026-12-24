@@ -7,8 +7,8 @@ Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody — docs/adr/
 0.19.0 w poprzednim repozytorium projektu, Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.29.6 — przeniesienie `0.29.5 BETA` do gałęzi Głównej (ADR 0090, D4): nadzorca i PID 1 we własnych klatkach, poprawki
-z przeglądu bezpieczeństwa (ADR 0112). Beta: nic ponad Główną. Następny temat wybiera właściciel (punkt 5).
+Stan: 0.29.9 — przeniesienie `0.29.8 BETA` do gałęzi Głównej (ADR 0090, D4): laptop po uśpieniu wraca z obrazem, dźwięk sesji
+nie milknie na zajętym komputerze. Beta: nic ponad Główną. Następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-24.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -16,6 +16,11 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
 ---------------------------------------------------------
+    [x] 0.29.9 (2026-12-24, przeniesienie 0.29.8 BETA do Głównej na słowo właściciela, po sprawdzeniu: „Działa”; ADR 0090, D4)
+    [x] 0.29.8 BETA (2026-12-24, zgłoszenie właściciela: Zephyrus po uśpieniu się włącza, ale nie ma obrazu): pobudka przy
+        zamkniętej pokrywie i obraz po śnie
+    [x] 0.29.7 BETA (2026-12-24, prośba właściciela): odtwarzanie w sesji
+        po postoju gościa; do tego datagramy rozmów gubione przy pełnym buforze (czerwony test robota, zgłoszenie #153)
     [x] 0.29.6 (2026-12-24, przeniesienie 0.29.5 BETA do Głównej na słowo właściciela, po sprawdzeniu na laptopach: „wszystko
         działa”; ADR 0090, D4)
     [x] 0.29.5 BETA (2026-12-24, prośba właściciela): nadzorca w klatce i przegląd jego bezpieczeństwa (ADR 0112)
@@ -25,10 +30,6 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 Do zrobienia przy okazji:
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
-    [ ] odtwarzanie w strefie, to samo co mikrofon w 0.29.5 (docs/PULAPKI.md, „Dźwięk strefy po postoju gościa”): VMM oddaje
-        wszystkie zagrane bufory naraz, więc po postoju dłuższym niż bufor sterownik gościa może wziąć okrążenie za „nic
-        nowego” i umilknąć. Wynika z kodu, nikt tego jeszcze nie widział. Ostatni bufor musi wracać po krótkim czasie, bo koniec
-        dźwięku na niego czeka
     [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
     [ ] strefa próbna skończyła się sama raz w CI (2026-12-23, `test-most`, „potrójny błąd” po 7 s, KVM; 1 z 12 przebiegów): gdy
         się powtórzy, najpierw zapis rejestrów gościa w logu VMM-a (`src/strefa/kvm.c`)
@@ -155,11 +156,13 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-Przed przeniesieniem 0.29.0 BETA do Głównej właściciel potwierdził: „Działa perfecto” (2026-12-24). Zostaje to, czego nie widać od razu:
+Uśpienie właściciel potwierdził przed przeniesieniem 0.29.0 BETA i 0.29.8 BETA do Głównej (2026-12-24). Zostaje to, czego nie widać od razu:
   [ ] Noc na baterii: ile procent ubyło (dobrze: do ok. 1 % na godzinę w S0ix, mniej w S3). Ustawienia → Bateria pokazują ostatni
       sen i najgłębszy stan. Gdy ubyło dużo — raport na pendrive.
   [ ] Sen z baterią poniżej 5 %: laptop sam się budzi i wyłącza, zanim bateria padnie.
   [ ] Uśpiony laptop w torbie z zamkniętą pokrywą: nie grzeje się; mysz USB ani sieć go nie budzą.
+  [ ] Obraz po długim śnie (cała noc). Gdyby ekran został czarny: jedno naciśnięcie przycisku zasilania w ciągu 10 s włącza go od
+      nowa, a potem raport na pendrive — log mówi, co obudziło komputer i czy karta pokazała klatkę („obudziło: …”, „obraz wrócił po …”).
 
 
 5. OTWARTE DECYZJE I DZIAŁANIA WŁAŚCICIELA

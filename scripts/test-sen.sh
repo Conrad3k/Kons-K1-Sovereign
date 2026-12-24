@@ -7,7 +7,10 @@
 #   2. „hasło” (obraz wydania, z animacjami): ekran hasła wychodzi z ciemności, po haśle kurtyna czeka na pulpit i go
 #      odsłania; uśpienie z ekranu hasła i z pulpitu
 #   3. „s2idle”: komputer bez S3 (jądro z mem_sleep_default=s2idle) — sen i pobudka klawiaturą
-# Pokrywy, baterii i pracy karty po śnie QEMU nie ma: reguły sprawdza test_sen_zasady, resztę właściciel na laptopach.
+#   4. „pokrywa” (0.29.8): laptop bez S3 z pokrywą (testy/acpi/pokrywa.asl) — obudzony przy zamkniętej nie włącza ekranu
+#      i śpi dalej, po otwarciu obraz wraca; przycisk zasilania budzi zawsze, a tuż po pobudce włącza obraz od nowa
+# Baterii i pracy karty po śnie QEMU nie ma: reguły sprawdzają test_sen_zasady i test_sen_obraz, resztę właściciel na laptopach.
+# scripts/test-sen.sh [scenariusz…] — tylko wybrane.
 # Dowody: build/testy/sen-*.log, zrzuty build/testy/sen-*.png. Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
@@ -23,8 +26,10 @@ S3="-machine pc -global PIIX4_PM.disable_s3=0"
 DYSK_DANYCH="$S3 -drive if=none,id=dane,file=$DANE,format=raw -device virtio-blk-pci,drive=dane,addr=0x1a"
 ZNAK_OPISU="-drive if=none,id=znak,file=$ZNAK,format=raw,readonly=on -device virtio-blk-pci,drive=znak,serial=k1-test-opis,addr=0x1e"
 
+WYBRANE=$*
 scenariusz() { # $1 = its name, the rest: options of uruchom-qemu.sh
     n=$1; shift
+    case " ${WYBRANE:-$n} " in *" $n "*) ;; *) return 0 ;; esac
     "$K1_REPO/scripts/uruchom-qemu.sh" --log "$TESTY/sen-$n.log" --monitor "$TESTY/sen-$n.sock" --czas "$CZAS" "$@" &
     QPID=$!
     K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/sen.py" "$TESTY/sen-$n.log" "$TESTY/sen-$n.sock" "$TESTY" \
@@ -45,10 +50,13 @@ czarny = lambda w, h, px: all(max(px(x, y)) < 8 for x in range(5, w, w // 9) for
 jasno = lambda w, h, px: max(max(px(x, y)) for x in range(5, w, w // 9) for y in range(5, h, h // 7)) > 90
 
 
+obudzony = [0.0]
+
+
 def sen(jak, powod, zasnij, s3=True):
     """`zasnij` puts the computer to sleep; it sleeps 3 s, then it is woken up. How many sleeps nadzorca logged."""
-    if ile(N + r"pobudka"):
-        time.sleep(1.8)  # PO_POBUDCE_S: the button that woke it up is not a new wish to sleep
+    # PO_POBUDCE_S: the button that woke it up is not a new wish to sleep; NIE_WIDAC_S: the power button asks for the picture
+    time.sleep(max(0, obudzony[0] + (10.5 if powod == "przycisk zasilania" else 1.8) - time.time()))
     n, p_, g = ile(N + r"usypiam"), ile(N + r"pobudka"), ile(E + r"ekran zgaszony")
     pr, w_ = ile(N + r"uśpienie: " + powod), ile(E + r"ekran włączony")
     zasnij()
@@ -65,7 +73,9 @@ def sen(jak, powod, zasnij, s3=True):
     m = czekaj(N + r"pobudka \(użytkownik\): sen (\d+) s, bez pomiaru baterii, najgłębszy stan", od=p_, czas=60) if s3 else \
         czekaj(N + r"pobudka \(użytkownik\): sen (\d+) s", od=p_, czas=60)
     sprawdz(f"{jak}: obudzony, sen policzony", m and 1 <= int(m.group(1)) <= 60, m.group(0) if m else "brak")
-    sprawdz(f"{jak}: ekran wrócił", czekaj(E + r"ekran włączony", od=w_, czas=30))
+    obudzony[0] = time.time()
+    sprawdz(f"{jak}: ekran wrócił, karta pokazała klatkę", czekaj(E + r"ekran włączony", od=w_, czas=30) and
+            czekaj(E + r"obraz wrócił po [\d.]+ s \(próba 1\)", od=w_, czas=20))
 
 
 def widac(nazwa, co):
@@ -165,6 +175,53 @@ if tryb == "s2idle":
             czekaj(r"K1-GUI: komputer umie spać", czas=20))
     sen("s2idle: przycisk zasilania", "przycisk zasilania", lambda: q.monitor("system_powerdown"), s3=False)
     widac("po-s2idle", "po pobudce z s2idle widać pulpit")
+if tryb == "pokrywa":
+    sprawdz("pulpit gotowy, pokrywa znaleziona", czekaj(r"K1-GUI: pulpit gotowy: Start", czas=limit * 0.6) and
+            czekaj(r"K1-GUI: komputer umie spać", czas=20) and czekaj(N + r"pokrywa: event\d+", czas=5))
+    pokrywa = lambda zamknieta: q.monitor(f"o /b 0x82 {int(zamknieta)}")
+    przycisk = lambda: q.monitor("system_powerdown")
+    sny, wlaczony = lambda: ile(N + r"usypiam"), lambda: ile(E + r"ekran włączony")
+    sen("otwarta pokrywa", "przycisk zasilania", przycisk, s3=False)
+    sprawdz("NEGATYWNE: sama pobudka (KEY_WAKEUP jądra) nie jest prośbą o sen", q.cisza(N + r"uśpienie:", 2.5))
+    n, w = sny(), wlaczony()
+    przycisk()
+    sprawdz("przycisk zasilania tuż po pobudce: obraz od nowa, bez snu",
+            czekaj(N + r"obraz od nowa: przycisk zasilania tuż po pobudce", czas=10) and czekaj(E + r"ekran włączony", od=w, czas=10)
+            and czekaj(E + r"obraz wrócił", od=w, czas=20) and sny() == n)
+    pokrywa(True)
+    przycisk()
+    sprawdz("drugie naciśnięcie usypia", czekaj(N + r"usypiam", od=n, czas=20))
+    time.sleep(2)
+    w = wlaczony()
+    q.pisz("shift")
+    sprawdz("obudzony przy zamkniętej pokrywie śpi dalej", czekaj(N + r"pobudka \(pokrywa zamknięta\) — śpię dalej; obudziło: \S", czas=20)
+            and czekaj(N + r"usypiam", od=n + 1, czas=20))
+    sprawdz("NEGATYWNE: ekran przy zamkniętej pokrywie zostaje zgaszony", wlaczony() == w)
+    time.sleep(2)
+    pokrywa(False)
+    q.pisz("shift")
+    sprawdz("pokrywa otwarta: obraz wraca", czekaj(N + r"pobudka \((użytkownik|klawisz)\)", od=1, czas=20) and
+            czekaj(E + r"ekran włączony", od=w, czas=20) and czekaj(E + r"obraz wrócił", od=w, czas=20))
+    time.sleep(1.8)
+    n, w, p_ = sny(), wlaczony(), ile(N + r"uśpienie: pokrywa zamknięta")
+    pokrywa(True)
+    q.monitor("sendkey sleep")
+    sprawdz("zamknięta: usypia klawiszem", czekaj(N + r"usypiam", od=n, czas=20))
+    time.sleep(2)
+    przycisk()  # the kernel reports the closed lid only now, after this very sleep
+    sprawdz("przycisk zasilania budzi także, gdy firmware mówi „zamknięta”",
+            czekaj(N + r"pobudka \(użytkownik\): sen .*; obudziło: .*(PNP0C0C|LNXPWRBN)", czas=20) and
+            czekaj(E + r"ekran włączony", od=w, czas=20))
+    sprawdz("NEGATYWNE: nie zasypia od razu — jest czas nacisnąć klawisz", q.cisza(N + r"uśpienie: pokrywa zamknięta", 10))
+    sprawdz("nikt niczego nie dotknął: po pół minuty przy zamkniętej pokrywie śpi dalej",
+            czekaj(N + r"uśpienie: pokrywa zamknięta", od=p_, czas=45) and czekaj(N + r"usypiam", od=n + 1, czas=20))
+    time.sleep(2)
+    przycisk()
+    czekaj(E + r"ekran włączony", od=w + 1, czas=20)
+    time.sleep(1)
+    q.pisz("shift")
+    sprawdz("ktoś nacisnął klawisz: przy „zamkniętej” pokrywie nie zasypia", q.cisza(N + r"uśpienie: pokrywa zamknięta", 33))
+    widac("pokrywa-otwarta", "na koniec widać pulpit")
 t_ = tekst()
 sprawdz("hasło nie trafia do logu", "tajne1" not in t_ and "zle1" not in t_)
 sprawdz("bez błędów", "Kernel panic" not in t_ and "BŁĄD" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_,
@@ -175,6 +232,9 @@ PY
 echo "[k1] test 0.29.0: uśpienie i ekran hasła"
 scenariusz nazwy --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "$DYSK_DANYCH $ZNAK_OPISU"
 scenariusz haslo --qemu "$DYSK_DANYCH"
+iasl -p "$TESTY/sen-pokrywa" "$K1_REPO/testy/acpi/pokrywa.asl" >/dev/null 2>&1 || blad "iasl: testy/acpi/pokrywa.asl"
+scenariusz pokrywa --cmdline "$(cat "$K1_REPO/jadro/cmdline") mem_sleep_default=s2idle" \
+    --qemu "$S3 -acpitable file=$TESTY/sen-pokrywa.aml"
 scenariusz s2idle --cmdline "$(cat "$K1_REPO/jadro/cmdline") mem_sleep_default=s2idle" --qemu "$S3"
 if [ "$r" -ne 0 ]; then blad "test uśpienia"; fi
 echo "[k1] test uśpienia: OK"

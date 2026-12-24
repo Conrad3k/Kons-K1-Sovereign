@@ -83,7 +83,7 @@ static void odswiezania_daj(int kl)
 static int zdarzenie_sterowania(const struct k1_komunikat *k)
 {
     if (k->typ == K1_KOM_SEN) { /* 0.29.0 (ADR 0109): the computer goes to sleep / woke up */
-        sen_ekran(k->a);
+        sen_ekran(k->a, k->b);
         return 1;
     }
     if (k->typ == K1_KOM_BLOKADA) { /* 0.29.0: the session locked over its windows */
@@ -412,6 +412,7 @@ static int czas_czekania(void)
         double zostalo = s.ost_klatka + 1.0 / 60.0 - k1_teraz();
         skroc(&czekaj, zostalo > 0 ? (int)(zostalo * 1000.0) + 1 : 0);
     }
+    skroc(&czekaj, sen_ekran_czas_ms());   /* 0.29.8: the picture after sleep has not come */
     skroc(&czekaj, kurtyna_czas_ms());     /* 0.29.0: the password screen comes or goes, the picture darkens */
     skroc(&czekaj, wylaczanie_czas_ms());  /* 0.10.7 step 6: the dots of the screen "Wyłączanie" move */
     skroc(&czekaj, pelny_czas_ms());       /* 0.11.0 step 1: the pill over the full screen goes */

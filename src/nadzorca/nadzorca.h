@@ -149,15 +149,16 @@ void blokada_dla_ekranu(void); /* ekran has just started */
 
 /* sen.c (0.29.0, ADR 0109): sleep */
 void sen_prosba(const char *powod); /* log words; refused when this computer cannot sleep now */
-void sen_pokrywa(void);        /* the lid was closed (przyciski.c) */
-int sen_trwa(void);            /* 1: K1 goes to sleep, sleeps or looks whether to sleep on */
-void sen_ekran_zgaszony(void); /* ekran: the display is off */
-void sen_pobudka_przyciskiem(const char *powod); /* a button or the lid while sen_trwa */
+void sen_pokrywa(int zamknieta); /* the lid was closed / opened (przyciski.c) */
+void sen_przycisk(int zasilania); /* the power button, or the sleep button (0) */
+void sen_od_ekranu(int co);    /* SEN_EKRAN from ekran: K1_SEN_EKRAN_* */
 void sen_okresowe(double t);
 double sen_kiedy(void);        /* when sen_okresowe has work, -1: none */
 int sen_stan_komunikat(struct k1_komunikat *k); /* SEN_STAN now; its number changes with every change */
 void sen_nowy_gui(void);
 void sen_nowe_ustawienia(void);
+void sen_zrodla_przed(void);   /* sen_zrodla.c: before the sleep… */
+int sen_zrodla_po(char *kto, size_t n); /* …after it: what woke the computer up; 1: the power button */
 
 /* przyciski.c (0.29.0, ADR 0109): the power button, the sleep button and the lid */
 extern int przyciski_ep;       /* an epoll of their input devices, -1: none yet */

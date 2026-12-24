@@ -1,7 +1,7 @@
 # 0109. Uśpienie komputera
 
 - Status: Przyjęty; wdrażany w 0.29.0
-- Data: 2026-12-23
+- Data: 2026-12-23 (korekta 2026-12-24, 0.29.8: pkt 7 i 10)
 - Dotyczy: ADR 0014 (bateria), ADR 0017 (hasło), ADR 0061 (ekran zabezpieczeń), ADR 0096 (plany zasilania); SPEC §4, §7
 
 ## Kontekst
@@ -35,11 +35,15 @@ w zaśnięciu, i zauważyć, gdy coś jednak przeszkodziło.
    potem tym rzadziej, im wolniej ubywa. Komputer budzi się z ciemnym ekranem na sekundę, sprawdza baterię i śpi dalej, a przy 5 %
    wyłącza się czysto (magazyn zapisany). Hibernacja po czasie byłaby wygodniejsza, ale patrz pkt 1.
 7. **Fałszywa pobudka nie kończy snu.** Jeśli coś obudziło komputer przy zamkniętej pokrywie, K1 usypia go znowu, z coraz dłuższą przerwą
-   (2, 5, 15, 60 s), i nie włącza ekranu — laptop w torbie nie grzeje się przez całą noc.
+   (2, 5, 15, 60 s), i nie włącza ekranu — laptop w torbie nie grzeje się przez całą noc. Wyjątek (korekta): przycisk zasilania. Naciska go człowiek, a firmware
+   po śnie potrafi dalej mówić „zamknięta”; obraz wraca, a gdy przez 30 s nikt niczego nie dotknie, K1 śpi dalej.
 8. **Zły sen widać.** Po pobudce nadzorca liczy, ile trwał sen, ile ubyło baterii i jaka jego część minęła w najgłębszym stanie
    (`suspend_stats/last_hw_sleep`). Mówią to Ustawienia → Bateria i raport, razem z urządzeniem, które odmówiło zaśnięcia.
 9. **Po pobudce każdy sprawdza swoje:** strefy dostają prawidłowy czas (ich zegar stał razem z procesorem), karta dźwiękowa wznawia
    strumień, sieć pyta o adres od nowa, gdy sen trwał co najmniej minutę, a lista urządzeń jest czytana jeszcze raz.
+
+10. **Pobudka kończy się obrazem, nie prośbą o obraz** (korekta). Ekran mówi, kiedy karta naprawdę pokazała klatkę, a do tego czasu włącza wyświetlacz
+   od nowa. Otwarta pokrywa i pierwsze naciśnięcie przycisku zasilania tuż po pobudce znaczą „nic nie widzę” i też włączają go od początku.
 
 ## Na później
 - Usypianie po bezczynności i wybór, co robi pokrywa i przycisk — to nowe ustawienia, a więc osobna decyzja.
@@ -47,5 +51,6 @@ w zaśnięciu, i zauważyć, gdy coś jednak przeszkodziło.
 
 ## Konsekwencje
 - Kto ma zamknięty laptop z włączonym K1 i hasłem, ma klucz magazynu w pamięci — jak w każdym systemie z uśpieniem (`docs/RYZYKA.md`).
-- W maszynie wirtualnej test sprawdza S3 i s2idle (`scripts/test-sen.sh`); pokrywę, pobór mocy i karty graficzne — właściciel na laptopach.
+- W maszynie wirtualnej test sprawdza S3, s2idle i pokrywę (`scripts/test-sen.sh`, `testy/acpi/pokrywa.asl`); pobór mocy i karty graficzne — właściciel
+  na laptopach.
 - Drzwi w jedną stronę: brak. Nic nie jest zapisywane w skarbcu ani w K1-EFI.

@@ -37,7 +37,8 @@ static void budzik(void)
 static void pobudka(void)
 {
     struct sen_bateria pelna = { 1, 60, 0 }, pusta = { 1, 5, 0 }, laduje = { 1, 3, 1 }, brak = { 0, -1, 1 }, nieznana = { 1, -1, 0 };
-    struct sen_pobudka ktos = { 0, 0, 0 }, alarm = { 1, 0, 0 }, torba = { 0, 1, 0 }, przycisk = { 1, 0, 1 }, w_torbie = { 0, 1, 1 };
+    struct sen_pobudka ktos = { 0, 0, 0 }, alarm = { 1, 0, 0 }, torba = { 0, 1, 0 }, przycisk = { 0, 0, 1 };
+    struct sen_pobudka klamie = { 0, 1, 1 }, zawsze = { 1, 0, 1 }, budzik_w_torbie = { 1, 1, 1 };
     EXPECT(sen_po_pobudce(&ktos, &pelna) == SEN_WSTAN && sen_po_pobudce(&ktos, &brak) == SEN_WSTAN);
     EXPECT(sen_po_pobudce(&ktos, &pusta) == SEN_WSTAN); /* somebody opened it: they see the battery themselves */
     EXPECT(sen_po_pobudce(&alarm, &pelna) == SEN_SPIJ && sen_po_pobudce(&alarm, &pusta) == SEN_WYLACZ);
@@ -45,7 +46,19 @@ static void pobudka(void)
     EXPECT(sen_po_pobudce(&torba, &pelna) == SEN_SPIJ && sen_po_pobudce(&torba, &pusta) == SEN_WYLACZ);
     EXPECT(sen_po_pobudce(&torba, &brak) == SEN_SPIJ);
     EXPECT(sen_po_pobudce(&przycisk, &pusta) == SEN_WSTAN);
-    EXPECT(sen_po_pobudce(&w_torbie, &pelna) == SEN_SPIJ); /* a button pressed by the bag */
+    EXPECT(sen_po_pobudce(&klamie, &pelna) == SEN_WSTAN); /* a person pressed it, the firmware still says "closed" */
+    EXPECT(sen_po_pobudce(&zawsze, &pelna) == SEN_SPIJ);  /* firmware that reports its button after every wake-up */
+    EXPECT(sen_po_pobudce(&budzik_w_torbie, &pelna) == SEN_SPIJ && sen_po_pobudce(&budzik_w_torbie, &pusta) == SEN_WYLACZ);
+}
+
+static void kto_obudzil(void)
+{
+    EXPECT(sen_budzik_to_on(3600, 3599.2) && sen_budzik_to_on(3600, 3603) && !sen_budzik_to_on(3600, 3590));
+    EXPECT(!sen_budzik_to_on(3600, 28800)); /* the alarm did not wake this computer; in the morning somebody did */
+    EXPECT(!sen_budzik_to_on(0, 3600) && !sen_budzik_to_on(0, 0));
+    EXPECT(sen_zrodlo_przycisk("PNP0C0C:00") && sen_zrodlo_przycisk("LNXPWRBN:00"));
+    EXPECT(!sen_zrodlo_przycisk("PNP0C0D:00") && !sen_zrodlo_przycisk("PNP0C0E:00") && !sen_zrodlo_przycisk("rtc_cmos"));
+    EXPECT(!sen_zrodlo_przycisk("PNP0C0C") && !sen_zrodlo_przycisk(""));
 }
 
 static void reszta(void)
@@ -61,6 +74,7 @@ int main(void)
 {
     budzik();
     pobudka();
+    kto_obudzil();
     reszta();
     return K1_TEST_KONIEC("test_sen_zasady");
 }

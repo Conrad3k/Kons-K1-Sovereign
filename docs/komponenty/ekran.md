@@ -309,10 +309,17 @@ cień (`k1_tlo_hasla`). Trzy warstwy mają własną siłę 0…256, zmienianą w
 jest zgaszony, nic się nie składa, a klawisze nie idą do nikogo: ten, którym obudzono komputer, nie wpisze się w hasło. `SEN` a = 0 przywraca ten sam tryb
 i rozjaśnia obraz w 0,4 s. Klawisze uśpienia i zasilania z klawiatury ekran oddaje nadzorcy (`SEN_EKRAN` a = 2), nigdy oknu.
 
+**Obraz jest dopiero wtedy, gdy karta pokazała klatkę** (`sen_obraz.c`, czyste reguły). Karta po śnie potrafi odmówić trybu albo przyjąć go i zgubić
+zdarzenie pierwszej klatki; ekran czekałby na nie bez końca, z czernią na wyświetlaczu. Odmowa → ponownie po 0,5 s (od trzeciej próby także z niższym
+odświeżaniem), brak klatki przez 3 s → wyświetlacz wyłączony i włączony od początku, po 15 s → ekran kończy pracę i nadzorca uruchamia nowy. Zdarzenie klatki
+sprzed włączenia nie liczy się (`flip_dane`). Log: „ekran włączony (tryb …)”, „obraz wrócił po X s (próba N)”.
+`SEN` a = 0, b = 1 włącza od początku także wyświetlacz, który już świeci — tylko własny ekran laptopa (eDP, LVDS, DSI): włączony pod zamkniętą pokrywą
+może po jej otwarciu zostać ciemny.
+
 | Komunikat | Kierunek | Znaczenie |
 |---|---|---|
-| `SEN` | nadzorca → ekran (kanał sterujący) | a = 1 zgaś obraz i wyświetlacz, 0 włącz znowu |
-| `SEN_EKRAN` | ekran → nadzorca (kanał sterujący) | a = `K1_SEN_EKRAN_ZGASZONY` (odpowiedź) albo `K1_SEN_EKRAN_KLAWISZ` (ktoś nacisnął klawisz uśpienia) |
+| `SEN` | nadzorca → ekran (kanał sterujący) | a = 1 zgaś obraz i wyświetlacz, 0 włącz znowu; przy a = 0: b = 1 własny ekran laptopa od początku, nawet gdy świeci |
+| `SEN_EKRAN` | ekran → nadzorca (kanał sterujący) | a = `K1_SEN_EKRAN_ZGASZONY` (odpowiedź na a = 1), `K1_SEN_EKRAN_OBRAZ` (odpowiedź na a = 0: karta pokazała klatkę), `K1_SEN_EKRAN_KLAWISZ` (ktoś nacisnął klawisz uśpienia), `K1_SEN_EKRAN_DOTYK` (klawisz albo przycisk myszy przy zgaszonym ekranie, najwyżej 2 na sekundę, i pierwszy po pobudce — nigdy który) |
 | `BLOKADA` | nadzorca → ekran (kanał sterujący) | a = 1 sesja zablokowana: tylko ekran hasła, 0 otwarta; ta sama wiadomość od skarbca do nadzorcy (a = 0): hasło dobre |
 
 ## Pigułka głośności (0.12.0 krok 2, decyzja właściciela D4: A)
