@@ -452,6 +452,12 @@ $(OBJ)/test_posrednik_amd: testy/host/test_posrednik_amd.c src/wspolne/k1_posr_a
 $(OBJ)/test_powod_strefy: testy/host/test_powod_strefy.c src/nadzorca/strefy_powod.c src/nadzorca/strefy_powod.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_powod_strefy.c src/nadzorca/strefy_powod.c
 $(OBJ)/test_sesje: testy/host/test_sesje.c src/nadzorca/sesje.c src/nadzorca/sesje.h $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+# 0.29.5: the walk over netlink's messages (nadzorca: addresses, Wi-Fi)
+$(OBJ)/test_nl: testy/host/test_nl.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_nl.c src/wspolne/k1_nl.c
+# the calls of nadzorca and of PID 1, for scripts/sprawdz-wywolania.py
+$(OBJ)/wypisz_wywolania: testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c src/nadzorca/wywolania.h src/init/wywolania.h $(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -o $@ testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_sesje.c src/nadzorca/sesje.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_uslugi.c
 $(OBJ)/test_touchpad: testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejscie/touchpad.h src/wspolne/k1_zdarzenie.c \
 	src/wspolne/k1_zdarzenie.h testy/host/k1_test_host.h | $(OBJ)
@@ -829,7 +835,7 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # took most of test-m1's time); `-O` keeps the output of each one together. The slow ones come first, so they start
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
-TESTY_HOST := test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
+TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
 	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_pasek_strefy test_klient_start test_menu test_lista \

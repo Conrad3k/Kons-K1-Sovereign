@@ -114,8 +114,8 @@ void wifi_nl_zdarzenia(int nr, struct wifi_zdarzenia *z)
         struct sockaddr_nl od;
         socklen_t dl = sizeof od;
         ssize_t n = recvfrom(wifi_nl, buf, sizeof buf, 0, (struct sockaddr *)&od, &dl);
-        const struct nlmsghdr *h = (const struct nlmsghdr *)buf;
-        size_t zostalo;
+        const struct nlmsghdr *h;
+        size_t gdzie = 0;
         if (n < 0) {
             if (errno == ENOBUFS)
                 z->koniec_szukania = 1; /* notices lost: read what there is */
@@ -123,7 +123,7 @@ void wifi_nl_zdarzenia(int nr, struct wifi_zdarzenia *z)
         }
         if (od.nl_pid != 0)
             continue;
-        for (zostalo = (size_t)n; NLMSG_OK(h, zostalo); h = NLMSG_NEXT(h, zostalo)) {
+        while ((h = k1_nl_nastepna(buf, (size_t)n, &gdzie)) != NULL) {
             const struct genlmsghdr *g = NLMSG_DATA(h);
             if (h->nlmsg_type == rodzina && h->nlmsg_len >= NLMSG_LENGTH(GENL_HDRLEN))
                 zdarzenie(nr, g->cmd, (const char *)g + GENL_HDRLEN, h->nlmsg_len - NLMSG_LENGTH(GENL_HDRLEN), z);

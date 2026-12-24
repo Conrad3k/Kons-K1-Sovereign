@@ -123,13 +123,21 @@ uint16_t k1_nl_u16(const struct nlattr *a)
     return v;
 }
 
+const struct nlmsghdr *k1_nl_nastepna(const char *buf, size_t n, size_t *i)
+{
+    const struct nlmsghdr *h = (const struct nlmsghdr *)(buf + (*i < n ? *i : 0));
+    if (*i >= n || n - *i < sizeof *h || h->nlmsg_len < sizeof *h || h->nlmsg_len > n - *i)
+        return NULL;
+    *i += wyr(h->nlmsg_len);
+    return h;
+}
 
 /* One received datagram (n bytes): every message in it. 1 = the request is finished (*wynik set), 0 = more. */
 static int przeczytaj(const char *buf, size_t n, uint32_t seq, k1_nl_odp odp, void *ctx, int *wynik)
 {
-    const struct nlmsghdr *h = (const struct nlmsghdr *)buf;
-    size_t zostalo = n;
-    for (; NLMSG_OK(h, zostalo); h = NLMSG_NEXT(h, zostalo)) {
+    const struct nlmsghdr *h;
+    size_t i = 0;
+    while ((h = k1_nl_nastepna(buf, n, &i)) != NULL) {
         if (h->nlmsg_seq != seq)
             continue;
         if (h->nlmsg_type == NLMSG_ERROR) {
@@ -210,6 +218,8 @@ static void rodzina_odp(void *c, uint8_t polecenie, const void *atr, size_t dl)
                     strlen(r->grupa) &&
                 memcmp(k1_nl_dane(gt[CTRL_ATTR_MCAST_GRP_NAME]), r->grupa, strlen(r->grupa)) == 0)
                 r->grupa_id = k1_nl_u32(gt[CTRL_ATTR_MCAST_GRP_ID]);
+            if (wyr(g->nla_len) >= n - i)
+                break;
             i += wyr(g->nla_len);
         }
     }
