@@ -7,20 +7,19 @@ Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody — docs/adr/
 0.19.0 w poprzednim repozytorium projektu, Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.29.0 BETA (Główna: 0.28.9) — klucz K1 przy pierwszym starcie, uśpienie, ekran hasła, „Twój komputer” (ADR 0108–0111).
-Data: 2026-12-23.
+Stan: 0.29.1 — przeniesienie `0.29.0 BETA` do gałęzi Głównej (ADR 0090, D4): klucz K1 przy pierwszym starcie, uśpienie, ekran hasła,
+„Twój komputer” (ADR 0108–0111). Beta: nic ponad Główną. Następny temat wybiera właściciel (punkt 5).
+Data: 2026-12-24.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
 
 
-1. TERAZ — 0.29.0 BETA: spokojny start i spokojny sen (docs/PLAN-0.29.0.txt)
----------------------------------------------------------------------------
-    [~] [w toku: Claude, gałąź claude/compassionate-hamilton-6rlrl7] karta klucza K1 przed MokManagerem, uśpienie, kurtyna
-        ekranu hasła, „Twój komputer” przed instalacją, README i porządki w dokumentach
+1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
+---------------------------------------------------------
+    [x] 0.29.1 (2026-12-24, przeniesienie 0.29.0 BETA do Głównej na słowo właściciela: „Działa perfecto”; ADR 0090, D4)
+    [x] 0.29.0 BETA (2026-12-23, prośby właściciela, ADR 0108–0111). Plan zamknięty — w historii git; co weszło — CHANGELOG.md.
 
-Otwarte zgłoszenia (do zrobienia przy okazji):
-    [~] #127 dźwięk na IdeaPadzie, #123 sieć i druga karta po Windowsie, #45 pobór mocy z otwartą strefą — poprawki są
-        w Głównej; zamyka je słowo właściciela po sprawdzeniu na laptopach (punkt 4)
+Do zrobienia przy okazji:
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśnione błędy stref („zła ramka” na porcie plików, gość z mikrofonem zrestartował się po 1,4 s) —
         test-dzwiek przy błędzie wypisuje konsolę gościa
@@ -31,12 +30,12 @@ Otwarte zgłoszenia (do zrobienia przy okazji):
 
 2. MAPA DROGI (ADR 0035)
 ------------------------------------
-    0.29     Spokojny start i spokojny sen (ADR 0108–0111)
-    potem    do ustalenia przez właściciela → 1.0
+    potem    do ustalenia przez właściciela; audyty bezpieczeństwa (punkt 3) → 1.0
     Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Za nami: 0.8 Pliki, 0.9 Sieć, 0.10 Strefy, 0.11 Pliki ze stref, 0.12 Dźwięk, 0.13 Bezpieczny start, 0.14 Aplikacje i Uniwersalizm,
 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.23 Laptop, 0.24 Zasoby, 0.25 Wersje aplikacji ze
-Sklepu, 0.26 Fundamenty, 0.27 Wydajność, 0.28 Dwa języki, pliki bez pytań i LibreOffice — szczegóły w CHANGELOG.md.
+Sklepu, 0.26 Fundamenty, 0.27 Wydajność, 0.28 Dwa języki, pliki bez pytań i LibreOffice, 0.29 Spokojny
+start i sen — szczegóły w CHANGELOG.md.
 Wersje: MINOR (0.28, 0.29…) = nowy temat z mapy; PATCH (0.29.1…) = kolejne kroki i poprawki w temacie. Wersje PATCH
 z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 0047), a K1 na dysku pobiera każde wydanie sam
 (ADR 0046) — pendrive tylko do nowych instalacji.
@@ -150,35 +149,11 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.29.0 BETA Klucz K1 przy starcie — każdy laptop, Secure Boot włączony:
-  [ ] W ustawieniach firmware'u usunąć klucz K1 z listy MOK (albo wziąć komputer, który K1 nie widział) i uruchomić świeżo
-      nagrany pendrive: karta „Jeszcze jeden krok: klucz K1”, klawisz L zmienia język. Enter otwiera niebieski MokManager.
-  [ ] W MokManagerze: Enroll key from disk → K1-EFI → K1.cer → Continue → Yes → Reboot. K1 startuje, karta już nie wraca.
-  [ ] Zephyrus: gdy zamiast karty jest błąd firmware'u — w jego ustawieniach „Allow Microsoft 3rd Party UEFI CA” i jeszcze raz.
-  [ ] Zainstalowany K1 z Secure Boot startuje jak dotąd, bez karty.
-
-0.29.0 BETA Uśpienie — każdy laptop:
-  [ ] Start → Uśpij, zamknięcie pokrywy, przycisk zasilania: ekran ciemnieje i laptop zasypia (dioda, wentylator staje).
-      Wybudzenie klawiszem albo pokrywą: obraz w kilka sekund, te same okna, godzina się zgadza.
-  [ ] Po wybudzeniu działa: klawiatura, gładzik (trackpoint X230), Wi-Fi (samo się łączy), dźwięk, jasność, pendrive włożony po śnie.
-  [ ] Przeglądarka z filmem i Discord otwarte przed snem: po śnie działają dalej, z dobrą godziną.
-  [ ] Zephyrus: sen z szybką grafiką w sesji; po śnie druga karta (RX 6700S) znów „śpi” w Zasobach.
+Przed przeniesieniem 0.29.0 BETA do Głównej właściciel potwierdził: „Działa perfecto” (2026-12-24). Zostaje to, czego nie widać od razu:
   [ ] Noc na baterii: ile procent ubyło (dobrze: do ok. 1 % na godzinę w S0ix, mniej w S3). Ustawienia → Bateria pokazują ostatni
       sen i najgłębszy stan. Gdy ubyło dużo — raport na pendrive.
   [ ] Sen z baterią poniżej 5 %: laptop sam się budzi i wyłącza, zanim bateria padnie.
   [ ] Uśpiony laptop w torbie z zamkniętą pokrywą: nie grzeje się; mysz USB ani sieć go nie budzą.
-
-0.29.0 BETA Ekran hasła i „Twój komputer” — każdy laptop:
-  [ ] Start z hasłem: tapeta wychodzi z ciemności, panel lekko się podnosi; po haśle pulpit pojawia się cały naraz. Każdy start
-      i każda blokada — inna tapeta.
-  [ ] Świeżo nagrany pendrive: krok „Twój komputer” podaje właściwy procesor, karty, pamięć i dyski, a „Szybka grafika” zgadza się
-      z tym, co potem mówią Zasoby → „Czym rysują sesje”.
-
-Z otwartych zgłoszeń (poprawki są w Głównej, zgłoszenie zamyka słowo właściciela):
-  [ ] #127 IdeaPad: dźwięk z głośników bez słuchawek, potem słuchawki wpięte i wyjęte.
-  [ ] #123 Zephyrus: w Windowsie włączyć drugą kartę (tryb Standard albo Ultimate), wyłączyć, uruchomić K1 — Wi-Fi jest od razu albo
-      w ciągu minuty; jeśli nie, Ustawienia → Sieć → „Uruchom kartę ponownie”.
-  [ ] #45 Zephyrus na baterii: pusty pulpit ok. 4–6 W; film w przeglądarce i Discord — bez grzania, gdy okno jest zminimalizowane.
 
 
 5. OTWARTE DECYZJE I DZIAŁANIA WŁAŚCICIELA

@@ -5,6 +5,14 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.29.1] — 2026-12-24
+
+**Przeniesienie z Bety (`0.29.0 BETA`): K1 sam prowadzi przez dopisanie klucza Secure Boot, umie spać i spokojniej się budzi. Przed instalacją pokazuje, co widzi w komputerze.**
+
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.29.0 BETA`, bez zmian w systemie. **Secure Boot od pierwszego startu:** komputer, który nie zna jeszcze klucza K1, pokazuje kartę „Jeszcze jeden krok: klucz K1” z siedmioma krokami, a Enter otwiera MokManagera. Pomyłka niczego nie psuje: karta po prostu wraca. **Uśpienie:** „Uśpij” jest w menu Start, na ekranie hasła i pod Ctrl+Alt+Del; działa też zamknięcie pokrywy, przycisk zasilania i klawisz uśpienia. Po przebudzeniu wszystkie okna są na miejscu, a gdy jest hasło, najpierw trzeba je wpisać. K1 pilnuje baterii także we śnie. **Ekran hasła:** wychodzi łagodnie z ciemności, za każdym razem z inną tapetą, a po haśle odsłania gotowy pulpit. **„Twój komputer”:** przy starcie z pendrive'a K1 mówi przed instalacją, czy będzie szybka grafika i jaki procesor, pamięć, karty, dyski i sieć widzi.
+
+Opis w K1: „Uśpij” w menu Start i pod pokrywą laptopa: okna czekają, bateria też. Ekran hasła z losową tapetą i płynnym przejściem do pulpitu. Na komputerze z Secure Boot K1 sam prowadzi przez dopisanie swojego klucza.
+
 ## [0.29.0] BETA — 2026-12-23
 
 **Wydanie gałęzi Beta: K1 sam prowadzi przez dopisanie klucza Secure Boot, umie spać i spokojniej się budzi. Przed instalacją pokazuje, co widzi w komputerze.**
