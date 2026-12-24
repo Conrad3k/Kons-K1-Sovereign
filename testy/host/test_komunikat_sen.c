@@ -8,12 +8,16 @@ void sen(void)
     /* the picture off and on: only nadzorca, on ekran's control channel */
     EXPECT(ok(K(K1_KOM_SEN, 0, 1, 0, 0, 0, 0), K1_KIER_STEROWANIE) && ok(K(K1_KOM_SEN, 0, 0, 0, 0, 0, 0), K1_KIER_STEROWANIE));
     EXPECT(zle(K(K1_KOM_SEN, 0, 2, 0, 0, 0, 0), K1_KIER_STEROWANIE) && zle(K(K1_KOM_SEN, 1, 1, 0, 0, 0, 0), K1_KIER_STEROWANIE));
+    EXPECT(ok(K(K1_KOM_SEN, 0, 0, 1, 0, 0, 0), K1_KIER_STEROWANIE) && zle(K(K1_KOM_SEN, 0, 0, 2, 0, 0, 0), K1_KIER_STEROWANIE) &&
+           zle(K(K1_KOM_SEN, 0, 0, 1, 1, 0, 0), K1_KIER_STEROWANIE)); /* the display from the beginning */
     EXPECT(zle(K(K1_KOM_SEN, 0, 1, 1, 0, 0, 0), K1_KIER_STEROWANIE) && zle(K(K1_KOM_SEN, 0, 1, 0, 0, 0, 1), K1_KIER_STEROWANIE));
     EXPECT(zle(K(K1_KOM_SEN, 0, 1, 0, 0, 0, 0), K1_KIER_DO_EKRANU) && zle(K(K1_KOM_SEN, 0, 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     /* ekran's answer and the sleep key */
     EXPECT(ok(K(K1_KOM_SEN_EKRAN, 0, K1_SEN_EKRAN_ZGASZONY, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(ok(K(K1_KOM_SEN_EKRAN, 0, K1_SEN_EKRAN_KLAWISZ, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
-    EXPECT(zle(K(K1_KOM_SEN_EKRAN, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && zle(K(K1_KOM_SEN_EKRAN, 0, 3, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(ok(K(K1_KOM_SEN_EKRAN, 0, K1_SEN_EKRAN_OBRAZ, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(ok(K(K1_KOM_SEN_EKRAN, 0, K1_SEN_EKRAN_DOTYK, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SEN_EKRAN, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && zle(K(K1_KOM_SEN_EKRAN, 0, 5, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(zle(K(K1_KOM_SEN_EKRAN, 0, 1, 0, 0, 0, 0), K1_KIER_STEROWANIE) && zle(K(K1_KOM_SEN_EKRAN, 0, 1, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
     /* the lock: ekran is told both; skarbiec only ever opens it */
     EXPECT(ok(K(K1_KOM_BLOKADA, 0, 1, 0, 0, 0, 0), K1_KIER_STEROWANIE) && ok(K(K1_KOM_BLOKADA, 0, 0, 0, 0, 0, 0), K1_KIER_STEROWANIE));

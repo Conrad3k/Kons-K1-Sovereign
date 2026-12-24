@@ -355,6 +355,11 @@ void zapisz_klatke(struct bufor *b, struct drm_clip_rect *zmiany, unsigned *n_zm
     dodaj_zmiane(zmiany, n_zmian, b->kursor);
 }
 
+uint64_t flip_dane(int bufor)
+{
+    return (uint64_t)s.flip_nr << 1 | (unsigned)bufor;
+}
+
 void pokaz(void)
 {
     uint64_t t0 = k1_pomiar_teraz_us(), t1;
@@ -400,7 +405,7 @@ void pokaz(void)
         pf.crtc_id = s.crtc;
         pf.fb_id = s.buf[tylny].fb;
         pf.flags = DRM_MODE_PAGE_FLIP_EVENT;
-        pf.user_data = (__u64)(unsigned int)tylny;
+        pf.user_data = flip_dane(tylny);
         if (drm(s.fd, DRM_IOCTL_MODE_PAGE_FLIP, &pf) < 0) {
             k1_log(TAG, "PAGE_FLIP niedostępne (%s) — rysuję w jednym buforze", strerror(errno));
             s.brak_flip = 1;
@@ -428,12 +433,13 @@ void odbierz_drm(void)
         if (e.type == DRM_EVENT_FLIP_COMPLETE && e.length >= sizeof(struct drm_event_vblank)) {
             struct drm_event_vblank v;
             memcpy(&v, buf + off, sizeof v);
-            if (v.user_data <= 1) {
-                s.przedni = (int)v.user_data;
+            if (v.user_data >> 1 == s.flip_nr) {
+                s.przedni = (int)(v.user_data & 1);
                 s.flip_w_toku = 0;
                 s.klatki++;
                 pomiar_wymiana(1);
                 zglos_obraz(); /* the card shows our frames (0.10.9 step 2, S3) */
+                sen_ekran_pokazany();
                 ramki_po_flipie(); /* 0.20.15 (#28): overlay plane finished flipping */
             }
         }

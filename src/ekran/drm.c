@@ -182,6 +182,8 @@ void wybierz_wyjscie(void)
         if (s.crtc == 0)
             continue;
         s.zlacze = zlacza[i];
+        s.wlasny = c.connector_type == DRM_MODE_CONNECTOR_eDP || c.connector_type == DRM_MODE_CONNECTOR_LVDS ||
+                   c.connector_type == DRM_MODE_CONNECTOR_DSI || c.connector_type == DRM_MODE_CONNECTOR_VIRTUAL;
         s.mm_szer = c.mm_width;
         s.mm_wys = c.mm_height;
         s.tryb = tryby[wybrany];

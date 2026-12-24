@@ -143,9 +143,11 @@ void t_okna_rozmiar(void)
           "ok=%d", ok);
     /* 0.29.0 (ADR 0109): only nadzorca darkens the display, locks the session and opens it again (its control channel) */
     ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_SEN, 0, 1, 0, 0, 0, 0), -1);
+    ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_SEN, 0, 0, 1, 0, 0, 0), -1); /* 0.29.8: the display from the beginning */
     ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_BLOKADA, 0, 1, 0, 0, 0, 0), -1);
     ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_BLOKADA, 0, 0, 0, 0, 0, 0), -1);
-    ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_SEN_EKRAN, 0, K1_SEN_EKRAN_KLAWISZ, 0, 0, 0, 0), -1);
+    for (int co = K1_SEN_EKRAN_ZGASZONY; co <= K1_SEN_EKRAN_DOTYK; co++)
+        ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_SEN_EKRAN, 0, co, 0, 0, 0, 0), -1);
     ok &= wyslij_k(fd, k1_komunikat_nowy(K1_KOM_ZATWIERDZ, 1, 0, 0, 0, 0, 0), -1);
     ok &= czekaj_na(fd, K1_KOM_RAMKA, 1, 10000);
     check(ok && find_process("ekran") > 0,

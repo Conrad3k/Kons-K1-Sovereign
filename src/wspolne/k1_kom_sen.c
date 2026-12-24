@@ -18,9 +18,9 @@ int k1_kom_sprawdz_sen(const struct k1_komunikat *k, enum k1_kanal_kierunek kier
         return 0;
     switch (k->typ) {
     case K1_KOM_SEN:
-        return kier == K1_KIER_STEROWANIE && w(k->a, 0, 1) && zera(k, 1);
+        return kier == K1_KIER_STEROWANIE && w(k->a, 0, 1) && w(k->b, 0, k->a ? 0 : 1) && zera(k, 2);
     case K1_KOM_SEN_EKRAN:
-        return kier == K1_KIER_DO_NADZORCY && w(k->a, K1_SEN_EKRAN_ZGASZONY, K1_SEN_EKRAN_KLAWISZ) && zera(k, 1);
+        return kier == K1_KIER_DO_NADZORCY && w(k->a, K1_SEN_EKRAN_ZGASZONY, K1_SEN_EKRAN_DOTYK) && zera(k, 1);
     case K1_KOM_BLOKADA:
         return ((kier == K1_KIER_STEROWANIE && w(k->a, 0, 1)) || (kier == K1_KIER_DO_NADZORCY && k->a == 0)) && zera(k, 1);
     case K1_KOM_SEN_STAN:

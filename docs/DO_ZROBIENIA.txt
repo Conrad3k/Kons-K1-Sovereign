@@ -7,8 +7,7 @@ Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody — docs/adr/
 0.19.0 w poprzednim repozytorium projektu, Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.29.7 BETA — dźwięk sesji gra dalej po chwili, w której komputer był zajęty; rozmowy nie gubią pakietów przy pełnym
-buforze. Główna: 0.29.6 (nadzorca i PID 1 we własnych klatkach, ADR 0112). Następny temat wybiera właściciel (punkt 5).
+Stan: 0.29.8 BETA — laptop po uśpieniu wraca z obrazem, a zamknięty śpi dalej. Główna: 0.29.6 (nadzorca i PID 1 we własnych klatkach, ADR 0112). Następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-24.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -16,6 +15,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
 ---------------------------------------------------------
+    [~] 0.29.8 BETA (zgłoszenie właściciela, 2026-12-24: Zephyrus po uśpieniu się włącza, ale nie ma obrazu) [w toku: Claude, gałąź
+        claude/pensive-volta-9t7c3e]: pobudka przy zamkniętej pokrywie i obraz po śnie; zostaje sprawdzenie na laptopie (punkt 4)
     [x] 0.29.7 BETA (2026-12-24, prośba właściciela): odtwarzanie w sesji
         po postoju gościa; do tego datagramy rozmów gubione przy pełnym buforze (czerwony test robota, zgłoszenie #153)
     [x] 0.29.6 (2026-12-24, przeniesienie 0.29.5 BETA do Głównej na słowo właściciela, po sprawdzeniu na laptopach: „wszystko
@@ -158,6 +159,11 @@ Przed przeniesieniem 0.29.0 BETA do Głównej właściciel potwierdził: „Dzia
       sen i najgłębszy stan. Gdy ubyło dużo — raport na pendrive.
   [ ] Sen z baterią poniżej 5 %: laptop sam się budzi i wyłącza, zanim bateria padnie.
   [ ] Uśpiony laptop w torbie z zamkniętą pokrywą: nie grzeje się; mysz USB ani sieć go nie budzą.
+0.29.8 BETA — najpierw Zephyrus, potem X230 i IdeaPad:
+  [ ] Zamknięta pokrywa na kilka minut, potem otwarta: obraz wraca sam. Kilka razy, też po godzinie i po nocy.
+  [ ] Uśpienie z menu Start i przyciskiem zasilania, pobudka klawiszem i przyciskiem: obraz wraca.
+  [ ] Gdyby ekran został czarny: jedno naciśnięcie przycisku zasilania w ciągu 10 s włącza go od nowa. Potem raport na pendrive —
+      log mówi, co obudziło komputer i czy karta pokazała klatkę („obudziło: …”, „obraz wrócił po …”).
 
 
 5. OTWARTE DECYZJE I DZIAŁANIA WŁAŚCICIELA

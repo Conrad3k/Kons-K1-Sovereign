@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY); po angielsku: [`README.en.md`](../README.en.md). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.29.7)
+## Co już jest (0.29.8)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
@@ -86,6 +86,7 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    **Uśpienie:** znak K1 → **Uśpij**, zamknięcie pokrywy albo krótkie naciśnięcie przycisku zasilania. Budzi klawisz, przycisk zasilania
    albo otwarcie pokrywy; okna i sesje zostają takie, jakie były, a z hasłem K1 pyta o nie po pobudce. K1 pilnuje baterii: we śnie
    zagląda do niej co jakiś czas, a przy 5 % wyłącza komputer czysto. Ile trwał ostatni sen i ile ubyło baterii — Ustawienia → Bateria.
+   Gdy po pobudce nic nie widać, naciśnij przycisk zasilania raz: K1 włączy ekran od nowa (drugie naciśnięcie usypia).
    Pendrive'a, z którego K1 działa, nie wyjmuj we śnie. Przytrzymany przycisk zasilania wyłącza komputer jak dotąd.
 5. Zapis: zmień tapetę albo motyw (Ustawienia), napisz coś w Notatkach, wyłącz i uruchom ponownie —
    wszystko powinno wrócić. Bez hasła dane są zaszyfrowane, ale ktoś z pendrive'em użytkownika może je

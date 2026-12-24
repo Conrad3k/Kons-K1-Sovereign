@@ -3,7 +3,9 @@
  * The firmware's own buttons (ACPI) are input devices of their own: a device with nothing but these keys, or the switch of
  * the lid, never on USB (k1_urz_przycisk). nadzorca keeps them — what they mean is its own (sleep), nothing of them is
  * for a window, and wejscie, ekran and the zones do not even know them. All behind one epoll: one line in main.c's
- * table. A press short enough not to be the firmware's own "off" (it holds that itself, 4 s and more) puts K1 to sleep. */
+ * table. A press short enough not to be the firmware's own "off" (it holds that itself, 4 s and more) puts K1 to sleep.
+ * The power button also has KEY_WAKEUP: the kernel's own note after every sleep that the computer woke up, whoever did it.
+ * Nobody pressed anything then (until 0.29.8 K1 took it for a press, and lit the display under a closed lid). */
 #include "nadzorca.h"
 
 #include <linux/input.h>
@@ -60,17 +62,10 @@ int przyciski_pokrywa(void)
 
 static void zdarzenie(const struct input_event *z)
 {
-    if (z->type == EV_SW && z->code == SW_LID) {
-        if (!z->value)
-            sen_pobudka_przyciskiem("pokrywa otwarta");
-        else
-            sen_pokrywa();
-    } else if (z->type == EV_KEY && z->value == 1) {
-        if (sen_trwa())
-            sen_pobudka_przyciskiem("przycisk zasilania");
-        else
-            sen_prosba(z->code == KEY_POWER ? "przycisk zasilania" : "przycisk uśpienia");
-    }
+    if (z->type == EV_SW && z->code == SW_LID)
+        sen_pokrywa(z->value != 0);
+    else if (z->type == EV_KEY && z->value == 1 && z->code != KEY_WAKEUP)
+        sen_przycisk(z->code == KEY_POWER);
 }
 
 void obsluz_przyciski(void)
