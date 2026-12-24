@@ -18,7 +18,7 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | Sprawa | Moduły | Więcej |
 |---|---|---|
 | pętla, usługi, klatki, logi, prośby pulpitu | `main.c`, `uslugi.c`, `profile.c`, `logi.c`, `prosby_pulpitu.c`, `dziecko.c` | niżej |
-| uśpienie, przyciski, blokada sesji | `sen.c`, `sen_zasady.c`, `przyciski.c`, `haslo_ekran.c` | niżej, `logowanie.md`, `ekran.md` |
+| uśpienie, przyciski, blokada sesji | `sen.c`, `sen_zasady.c`, `sen_zrodla.c`, `przyciski.c`, `haslo_ekran.c` | niżej, `logowanie.md`, `ekran.md` |
 | urządzenia i zdarzenia jądra | `urzadzenia.c`, `wejscia.c`, `uevent.c`, `dyski.c` | niżej |
 | skarbiec i etapy startu | `skarb.c`, `powieksz.c`, `od_nowa.c` | niżej, `skarbiec.md` |
 | rozruch A/B, Secure Boot, TPM | `rozruch.c`, `efi.c`, `efi_wpis.c`, `tpm.c` | niżej, `instalator.md` |
@@ -311,16 +311,30 @@ z powodem w logu, gdy K1 się wyłącza, zapisuje dysk (instalacja, aktualizacja
 
 **Przebieg (`sen.c`):**
 1. magazyn ma hasło → blokada sesji (`haslo_ekran.c`: `BLOKADA` a = 1 do ekranu, start `logowanie`);
-2. `SEN` a = 1 → ekran gasi obraz i odpowiada `SEN_EKRAN` a = 1 (najwyżej 2 s czekania);
+2. `SEN` a = 1 → ekran gasi obraz i odpowiada `SEN_EKRAN` a = 1 (najwyżej 4 s czekania); pokrywa otwarta w tej chwili przerywa uśpienie, o które poprosiła;
 3. budzik zegara sprzętowego (`/dev/rtc0`) i `mem` do `/sys/power/state`; jądro wybiera S3 albo S0ix. Odmowa → jeszcze raz po 2 s, potem ekran wraca
    z wiadomością „Komputer nie zasnął”, a w logu jest krok i urządzenie, które odmówiło (`suspend_stats`);
 4. pobudka: przycisk, klawisz albo otwarta pokrywa → `SEN` a = 0 i pulpit albo ekran hasła. Budzik i pobudka przy zamkniętej pokrywie zostają z ciemnym
    ekranem: 5 % baterii albo mniej → wyłączenie, inaczej dalszy sen (przerwy 2, 5, 15 i 60 s, gdy coś budzi go raz po raz).
 
+**Kto obudził komputer** (`sen_zrodla.c`): jądro liczy zdarzenia każdego urządzenia, które może budzić (`/sys/class/wakeup`); nadzorca czyta liczniki przed
+snem i po nim, a nazwy tych, które wzrosły, zapisuje w logu („obudziło: LNXPWRBN:00” — przycisk zasilania). Pobudka jest z budzika, gdy sen trwał tyle, na ile był
+nastawiony (do 15 s dłużej); dłuższy znaczy, że budzik nie zadziałał i obudził ktoś. `KEY_WAKEUP` z przycisku zasilania nie jest naciśnięciem: jądro wysyła
+go po każdym śnie.
+
+**Obraz wraca zawsze, gdy ktoś jest przy komputerze:**
+- przycisk zasilania budzi także wtedy, gdy firmware dalej mówi „pokrywa zamknięta”; jeśli przez 30 s nikt niczego nie naciśnie, komputer śpi dalej;
+- klawisz albo przycisk myszy przy zgaszonym ekranie i otwartej pokrywie włącza obraz;
+- pokrywa otwarta przy obudzonym komputerze oraz pierwsze naciśnięcie przycisku zasilania od 1,5 do 10 s po pobudce („nic nie widzę”) włączają wyświetlacz od
+  początku (`SEN` a = 0, b = 1); drugie naciśnięcie usypia;
+- ekran potwierdza obraz (`SEN_EKRAN` a = 3); gdy nie potwierdzi przez 20 s, mówi o tym log.
+
+Pokrywa zamknięta w ciągu 1,5 s po pobudce albo w trakcie zapisu na dysku nie ginie: prośba o sen wraca, gdy można.
+
 **Budzik** (`sen_zasady.c`, bez wejścia i wyjścia): na baterii pierwszy raz po godzinie, potem po połowie czasu, jaki zostaje przy dotychczasowym spadku
 (15 min–6 h); na zasilaczu co 3 h; bez baterii wcale.
 
-**Po pobudce:** log „pobudka (użytkownik): sen 28800 s, z baterii ubyło 1,2 %, najgłębszy stan 97 %”, `SEN_STAN` do gui i Ustawień, `STREFA_POBUDKA`
+**Po pobudce:** log „pobudka (użytkownik): sen 28800 s, z baterii ubyło 1,2 %, najgłębszy stan 97 %; obudziło: …”, `SEN_STAN` do gui i Ustawień, `STREFA_POBUDKA`
 do każdej strefy (jej zegar stał), po śnie dłuższym niż minuta nowe pytanie o adres na kablu, pełne sprawdzenie urządzeń. Przez 1,5 s przycisk zasilania nic nie robi:
 to nim obudzono komputer.
 

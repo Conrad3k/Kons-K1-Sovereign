@@ -23,6 +23,11 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   rejestrów zasilania (PMBASE) — następny sen kończy się po ułamku sekundy, a przycisk zasilania milczy. Test snu startuje na maszynie `pc`
   (PIIX4: BIOS adres przywraca). Z OVMF pobudka w emulacji (TCG) nie dochodzi do jądra wcale: procesor gubi się w 16-bitowym kodzie firmware'u.
   Sen trzeba włączyć (`-global PIIX4_PM.disable_s3=0`), a dysk danych dać jako virtio — sterownika IDE PIIX jądro K1 nie ma.
+- *`KEY_WAKEUP` to nie naciśnięcie:* sterownik przycisku zasilania (ACPI) wysyła go po **każdym** śnie, kto by komputera nie obudził. Wzięty za przycisk
+  włączał ekran przy zamkniętej pokrywie (0.29.0–0.29.7), a panel laptopa po otwarciu zostawał ciemny. Kto obudził naprawdę, mówi `/sys/class/wakeup/*/event_count`;
+  `wakeup_count` stoi w miejscu, gdy nikt nie pisze do `/sys/power/wakeup_count`.
+- *Zdarzenie klatki może nie przyjść:* po śnie karta przyjmuje tryb i `PAGE_FLIP`, a `DRM_EVENT_FLIP_COMPLETE` ginie. Program, który czeka na nie bez limitu,
+  nie narysuje już nic. Czekaj z limitem, włącz tryb od nowa i oznacz klatki numerem włączenia, bo spóźnione zdarzenie może jeszcze nadejść.
 - *Kodeki HD Audio na jednym łączu:* kodek, którego sterownika nie ma w konfiguracji, bierze część ogólna — i potrafi
   zepsuć rozmowę z sąsiednim (IdeaPad 110: HDMI Skylake bez `SND_HDA_CODEC_HDMI_INTEL`, objaw „słuchawki” bez słuchawek
   i cisza w głośnikach). W raporcie patrz na wszystkie kodeki, nie tylko na ten, który ma grać.

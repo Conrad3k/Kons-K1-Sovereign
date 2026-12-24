@@ -122,11 +122,9 @@ void obsluz_ekran(void)
                 ratunek_obraz(); /* 0.13.0 step 3: the start reached the screen */
             }
             obraz = 1;
+            sen_od_ekranu(K1_SEN_EKRAN_OBRAZ); /* a new ekran, started because the old one could not show it after sleep */
         } else if (w == K1_ODB_JEST && k.typ == K1_KOM_SEN_EKRAN) { /* 0.29.0 (ADR 0109) */
-            if (k.a == K1_SEN_EKRAN_ZGASZONY)
-                sen_ekran_zgaszony();
-            else
-                sen_prosba("klawisz uśpienia"); /* k1: napis do logu */
+            sen_od_ekranu(k.a);
         } else if (w == K1_ODB_JEST && k.typ == K1_KOM_JEZYK) {
             jezyk_od_ekranu(&k); /* 0.28.0 (ADR 0100) */
         } else {

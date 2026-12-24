@@ -938,7 +938,9 @@ enum k1_komunikat_typ {
                                      * that runs: its window comes to the front, as an application of K1 does */
     /* 0.29.0 (ADR 0109): sleep and the lock after it (k1_kom_sen.c) */
     K1_KOM_SEN = 302,               /* nadzorca → ekran (its control channel): obiekt=0, a=1 the picture goes dark and the
-                                     * display off, 0 on again; b..e=0 */
+                                     * display off, 0 on again; with a=0: b=1 the laptop's own display from the beginning even
+                                     * when it is on (0.29.8: it was switched on under a closed lid, or somebody sees nothing);
+                                     * c..e=0 */
     K1_KOM_SEN_EKRAN = 303,         /* ekran → nadzorca (its control channel): obiekt=0, a=K1_SEN_EKRAN_*, b..e=0 */
     K1_KOM_BLOKADA = 304,           /* nadzorca → ekran (its control channel): obiekt=0, a=1 the session is locked: only
                                      * the password screen is drawn and gets input, 0 open; skarbiec → nadzorca (its
@@ -962,8 +964,9 @@ enum { K1_KOMP_WIRTUALIZACJA = 1, K1_KOMP_SECURE_BOOT = 2, K1_KOMP_TPM = 4, K1_K
 #define K1_KOMP_MIB_MAKS (64 << 20)
 #define K1_KOMP_DYSKI_MAKS 8
 #define K1_KOMP_GB_MAKS 10000000
-/* SEN_EKRAN a: the display is off (the answer to SEN a=1); the sleep key of the keyboard */
-enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2 };
+/* SEN_EKRAN a: the display is off (the answer to SEN a=1); the sleep key of the keyboard; 0.29.8: a frame is on the screen
+ * (the answer to SEN a=0); a key or a button of the mouse pressed while the display is off, or the first one after it */
+enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ = 3, K1_SEN_EKRAN_DOTYK = 4 };
 /* SEN_STAN b */
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */

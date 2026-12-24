@@ -5,6 +5,27 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.29.8] BETA — 2026-12-24
+
+**Wydanie gałęzi Beta: laptop po uśpieniu wraca z obrazem. Zamknięty w torbie śpi dalej, zamiast włączać ekran i się rozładowywać.**
+
+**Czarny ekran po wybudzeniu:** gdy cokolwiek obudziło laptop z zamkniętą pokrywą (urządzenie, zegar sprawdzający baterię), K1 brał to za naciśnięcie przycisku zasilania i włączał ekran pod zamkniętą pokrywą. Laptop już nie zasypiał, a po otwarciu ekran mógł zostać czarny, bo nikt nie włączał go drugi raz. Teraz K1 śpi wtedy dalej, a otwarcie pokrywy zawsze włącza obraz od początku. **Karta graficzna, która po śnie się pogubi:** K1 czekał na jej pierwszą klatkę bez końca. Teraz po 3 sekundach włącza ekran od nowa. **Dalej nic nie widać?** Jedno naciśnięcie przycisku zasilania zaraz po wybudzeniu (do 10 sekund) włącza obraz od nowa. Drugie usypia, jak dotąd.
+
+Opis w K1: Laptop po uśpieniu wraca z obrazem, a zamknięty w torbie śpi dalej. Gdy po wybudzeniu nic nie widać, naciśnij raz przycisk zasilania: K1 włączy ekran od nowa.
+
+### Naprawione
+- **Pobudka przy zamkniętej pokrywie** (`src/nadzorca/przyciski.c`): sterownik przycisku zasilania wysyła po każdym śnie `KEY_WAKEUP`, kto by komputera nie obudził. Nadzorca liczył to jako naciśnięcie, więc „śpię dalej” trwało ułamek sekundy, a sprawdzanie baterii we śnie kończyło sen.
+- **Obraz po śnie** (`src/ekran/sen_obraz.c`, `sen_ekran.c`): wyświetlacz liczy się jako włączony dopiero po klatce, którą karta pokazała. Odmowa trybu i zgubiona klatka to ponowne włączenie, a po 15 s nowy ekran. W próbie z jedną zgubioną klatką ekran był czarny na stałe, teraz wraca po 3,1 s.
+- **Budzik, który nie obudził:** sen dłuższy niż nastawiony budzik kończy się teraz obrazem, bo obudził go ktoś.
+- **Pokrywa zamknięta tuż po pobudce albo w trakcie zapisu na dysku** nie ginie: komputer zasypia, gdy może. Otwarta, zanim zasnął, przerywa uśpienie.
+
+### Dodane
+- **Kto obudził komputer** (`src/nadzorca/sen_zrodla.c`): nazwy urządzeń przy każdej pobudce w logu i raporcie.
+- **Przycisk zasilania budzi zawsze**, także gdy firmware po śnie dalej mówi „pokrywa zamknięta”. Gdy przez 30 s nikt niczego nie dotknie, komputer śpi dalej.
+
+### Testy
+- `test-sen.sh`, scenariusz `pokrywa`: laptop bez S3 z pokrywą ACPI (`testy/acpi/pokrywa.asl`). Na poprzedniej wersji nie przechodzi. `test_sen_obraz` (nowy) i nowe reguły w `test_sen_zasady`.
+
 ## [0.29.7] BETA — 2026-12-24
 
 **Wydanie gałęzi Beta: dźwięk w przeglądarce i Discordzie nie milknie już na dobre, gdy komputer jest przez chwilę bardzo zajęty. Rozmowy głosowe nie gubią przy tym pakietów.**

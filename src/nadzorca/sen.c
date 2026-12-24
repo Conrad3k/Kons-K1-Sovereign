@@ -10,6 +10,9 @@
  *   4. awake: an alarm of the hardware clock woke us to look at the battery, or something did with the lid closed — the
  *      display stays off and K1 sleeps on, or powers off before the battery is empty (sen_zasady.c); otherwise the
  *      picture comes back, the zones set their clocks, the network looks at its cards again.
+ * A display switched on under a closed lid may stay dark when the lid opens, and a card may lose its first frame: ekran
+ * tells when a frame is on the screen, the lid that opens and the first press of the power button after a wake-up switch
+ * the display on from the beginning (0.29.8).
  * How long it slept, what it took from the battery and how much of it was the deepest state (the kernel counts it for
  * S0ix) go to the log, to the report and to Ustawienia → Bateria: a computer that sleeps badly shows it. */
 #include "nadzorca.h"
@@ -25,18 +28,28 @@
 #define PONOWNIE_S 2.0      /* …after this long */
 #define KROTKI_SEN_S 60.0   /* shorter: something woke it at once */
 #define PO_POBUDCE_S 1.5    /* the button that woke it up is not a new wish to sleep */
+#define NIE_WIDAC_S 10.0    /* this soon after a wake-up the power button says "I see nothing", not "sleep" */
+#define NIKT_S 30.0         /* woken by the button, the lid still "closed": nobody touches anything this long → sleep */
+#define ZAPIS_S 10.0        /* the lid was closed during a write to the disk: asks again after this */
+#define OBRAZ_S 20.0        /* no picture this long after it was asked for: said in the log */
 
 enum { NIE, GASNIE, CZEKA };
 
 static int stan;
 static double kiedy;        /* GASNIE: the latest time to sleep; CZEKA: the next try */
 static double obudzony;     /* the last wake-up (k1_teraz) */
+static int bylo_nie_widac;  /* since it: the button has asked for the picture already */
+static double pokrywa_kiedy; /* the closed lid asks for sleep (again) then; 0: it does not */
+static int pokrywa_byla;    /* the lid was closed when the display was switched on, or since */
+static double obraz_od;     /* the picture was asked for then, no answer yet; 0: it is there */
+static char kto[96];        /* what woke the computer up (sen_zrodla.c) */
 static struct {             /* this sleep, from "Uśpij" to the desktop (the looks at the battery in between are part of it) */
     double spal, gleboko;   /* s asleep; of them in the deepest state (-1: the computer does not say) */
     int na_baterii;         /* the whole time without the charger */
     long long energia, pelna; /* mWh at its start, -1 */
     int procent;
     int proby, krotkie;     /* refused; short ones in a row */
+    int pokrywa;            /* the closed lid asked for it */
 } ten;
 static struct k1_komunikat ostatni; /* SEN_STAN as gui and Ustawienia should have it */
 static int numer = 1;       /* +1 with every change of it */
@@ -79,7 +92,8 @@ static int plytki(void)
     return energia_czytaj_sys(SYS "/power/mem_sleep", b, sizeof b) == 0 && strstr(b, "[s2idle]") != NULL;
 }
 
-/* Another screen than the laptop's own is connected: the lid may be closed and somebody works. */
+/* Another screen than the laptop's own is connected: the lid may be closed and somebody works. (A virtual machine has only
+ * its virtual one; the test gives it a lid.) */
 static int inny_monitor(void)
 {
     DIR *d = opendir(SYS "/class/drm");
@@ -88,7 +102,7 @@ static int inny_monitor(void)
     while (d != NULL && !jest && (de = readdir(d)) != NULL) {
         char p[320], b[32];
         if (strncmp(de->d_name, "card", 4) != 0 || strchr(de->d_name, '-') == NULL || strstr(de->d_name, "-eDP-") != NULL ||
-            strstr(de->d_name, "-LVDS-") != NULL || strstr(de->d_name, "-DSI-") != NULL)
+            strstr(de->d_name, "-LVDS-") != NULL || strstr(de->d_name, "-DSI-") != NULL || strstr(de->d_name, "-Virtual-") != NULL)
             continue;
         snprintf(p, sizeof p, SYS "/class/drm/%s/status", de->d_name);
         jest = energia_czytaj_sys(p, b, sizeof b) == 0 && strncmp(b, "connected", 9) == 0;
@@ -196,20 +210,18 @@ static void wyslij_stan(int kanal, int *ma)
         *ma = n;
 }
 
-static int do_ekranu(int zgas)
+static int do_ekranu(int zgas, int od_nowa)
 {
-    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SEN, 0, zgas, 0, 0, 0, 0);
+    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SEN, 0, zgas, od_nowa, 0, 0, 0);
+    obraz_od = zgas ? 0 : k1_teraz();
+    if (!zgas)
+        pokrywa_byla = przyciski_pokrywa() == 1;
     return do_ekranu_fd() >= 0 ? k1_kanal_wyslij(do_ekranu_fd(), &k, sizeof k, -1) : -1;
-}
-
-int sen_trwa(void)
-{
-    return stan != NIE;
 }
 
 double sen_kiedy(void)
 {
-    return stan != NIE ? kiedy : -1;
+    return stan != NIE ? kiedy : pokrywa_kiedy > 0 ? pokrywa_kiedy : -1;
 }
 
 void sen_prosba(const char *powod)
@@ -234,13 +246,8 @@ void sen_prosba(const char *powod)
     ten.energia = b.energia_mwh, ten.pelna = b.pelna_mwh, ten.procent = b.procent;
     blokada_zaloz();
     stan = GASNIE;
-    kiedy = t + (do_ekranu(1) == 0 ? GASNIE_S : 0);
-}
-
-void sen_ekran_zgaszony(void)
-{
-    if (stan == GASNIE)
-        kiedy = k1_teraz();
+    pokrywa_kiedy = 0;
+    kiedy = t + (do_ekranu(1, 0) == 0 ? GASNIE_S : 0);
 }
 
 /* What the rest of nadzorca does after a sleep of `s` seconds. */
@@ -265,8 +272,10 @@ static void wstan(const char *powod)
     char bat[48] = "bez pomiaru baterii", gl[48] = "";
     stan = NIE;
     obudzony = k1_teraz();
+    bylo_nie_widac = 0;
+    pokrywa_kiedy = pokrywa_zamknieta() ? obudzony + NIKT_S : 0;
     budzik(0);
-    do_ekranu(0);
+    do_ekranu(0, 0);
     if (ten.spal <= 0) {
         k1_log(TAG, "uśpienie nieudane: jądro nie uśpiło komputera — ekran wraca");
         ustal_stan(K1_SEN_NIEUDANE, 0, 0, 0);
@@ -280,7 +289,7 @@ static void wstan(const char *powod)
         snprintf(bat, sizeof bat, "z baterii ubyło %d,%d %%", u / 10, u % 10);
     if (udzial >= 0)
         snprintf(gl, sizeof gl, ", najgłębszy stan %d %%", udzial);
-    k1_log(TAG, "pobudka (%s): sen %.0f s, %s%s", powod, ten.spal, bat, gl);
+    k1_log(TAG, "pobudka (%s): sen %.0f s, %s%s; obudziło: %s", powod, ten.spal, bat, gl, kto);
     ustal_stan(K1_SEN_UDANE, ten.spal > K1_SEN_MAKS_S ? K1_SEN_MAKS_S : (int)ten.spal, u, udzial);
 }
 
@@ -318,7 +327,7 @@ static int uspij(double *s, int *alarm)
     if (plytki() && *s < (b1 - b0) / 2)
         *s = b1 - b0; /* …but in s2idle only when the processor's driver stops the tick: else all of it was sleep */
     *s = *s < 0.001 ? 0.001 : *s;
-    *alarm = za > 0 && b1 - b0 >= za - 2;
+    *alarm = sen_budzik_to_on(za, b1 - b0);
     if (r != 0)
         odmowa();
     return r == 0;
@@ -330,7 +339,11 @@ static void spij(void)
     struct k1_bateria b;
     struct sen_bateria z;
     double s = 0, g;
-    if (!uspij(&s, &p.alarm)) {
+    int spal;
+    sen_zrodla_przed();
+    spal = uspij(&s, &p.alarm);
+    p.przycisk = sen_zrodla_po(kto, sizeof kto);
+    if (!spal) {
         if (ten.proby++ < PROBY || pokrywa_zamknieta()) { /* the lid closed: again and again, ever slower */
             stan = CZEKA;
             kiedy = k1_teraz() + (ten.proby <= PROBY ? PONOWNIE_S : sen_przerwa_s(ten.proby));
@@ -358,27 +371,88 @@ static void spij(void)
     case SEN_SPIJ:
         stan = CZEKA;
         kiedy = k1_teraz() + sen_przerwa_s(ten.krotkie);
-        k1_log(TAG, "pobudka (%s) — śpię dalej", p.alarm ? "sprawdzenie baterii" : "pokrywa zamknięta");
+        k1_log(TAG, "pobudka (%s) — śpię dalej; obudziło: %s", p.alarm ? "sprawdzenie baterii" : "pokrywa zamknięta", kto);
         break;
     default:
         wstan("użytkownik");
     }
 }
 
-/* The lid was closed: with another screen connected the work goes on there. */
-void sen_pokrywa(void)
+/* The display from the beginning: it is on, but perhaps dark. */
+static void swiec(const char *powod)
 {
-    if (stan == NIE && !pokrywa_zamknieta())
-        k1_log(TAG, "pokrywa zamknięta, ale jest inny monitor — bez uśpienia");
-    else
-        sen_prosba("pokrywa zamknięta");
+    k1_log(TAG, "obraz od nowa: %s", powod);
+    do_ekranu(0, 1);
 }
 
-/* The power button or the open lid while K1 waits to sleep on. */
-void sen_pobudka_przyciskiem(const char *powod)
+/* The lid is closed (now, or still): sleep, as soon as it may. */
+static void pokrywa_prosi(double t)
 {
-    if (stan == CZEKA)
-        wstan(powod);
+    pokrywa_kiedy = 0;
+    if (stan != NIE || !pokrywa_zamknieta())
+        return;
+    if (t - obudzony < PO_POBUDCE_S) {
+        pokrywa_kiedy = obudzony + PO_POBUDCE_S;
+    } else if (instalator()->pid > 0) {
+        pokrywa_kiedy = t + ZAPIS_S;
+    } else {
+        sen_prosba("pokrywa zamknięta");
+        ten.pokrywa = stan == GASNIE;
+    }
+}
+
+void sen_pokrywa(int zamknieta)
+{
+    if (zamknieta) {
+        pokrywa_byla = 1;
+        if (stan == NIE && !pokrywa_zamknieta())
+            k1_log(TAG, "pokrywa zamknięta, ale jest inny monitor — bez uśpienia"); /* the work goes on there */
+        else if (stan == NIE && instalator()->pid > 0)
+            k1_log(TAG, "pokrywa zamknięta: uśpienie po zapisie na dysku");
+        pokrywa_prosi(k1_teraz());
+        return;
+    }
+    pokrywa_kiedy = 0;
+    if (stan == CZEKA) {
+        wstan("pokrywa otwarta");
+    } else if (stan == GASNIE && ten.pokrywa) { /* closed and opened at once */
+        k1_log(TAG, "uśpienie przerwane: pokrywa otwarta");
+        stan = NIE;
+        obudzony = k1_teraz();
+        do_ekranu(0, 0);
+    } else if (stan == NIE && pokrywa_byla) {
+        swiec("pokrywa otwarta");
+    }
+}
+
+void sen_przycisk(int zasilania)
+{
+    double t = k1_teraz();
+    if (stan == CZEKA) {
+        wstan(zasilania ? "przycisk zasilania" : "przycisk uśpienia");
+    } else if (stan == NIE && zasilania && !bylo_nie_widac && obudzony > 0 && t - obudzony >= PO_POBUDCE_S &&
+               t - obudzony < NIE_WIDAC_S) {
+        bylo_nie_widac = 1; /* the next press puts it to sleep, as always */
+        swiec("przycisk zasilania tuż po pobudce");
+    } else {
+        sen_prosba(zasilania ? "przycisk zasilania" : "przycisk uśpienia");
+    }
+}
+
+void sen_od_ekranu(int co)
+{
+    if (co == K1_SEN_EKRAN_ZGASZONY && stan == GASNIE) {
+        kiedy = k1_teraz();
+    } else if (co == K1_SEN_EKRAN_KLAWISZ) {
+        sen_prosba("klawisz uśpienia"); /* k1: napis do logu */
+    } else if (co == K1_SEN_EKRAN_OBRAZ) {
+        obraz_od = 0;
+    } else if (co == K1_SEN_EKRAN_DOTYK) { /* a key or a button of the mouse: somebody is here */
+        if (stan == CZEKA && !pokrywa_zamknieta())
+            wstan("klawisz");
+        else if (stan == NIE)
+            pokrywa_kiedy = 0;
+    }
 }
 
 void sen_okresowe(double t)
@@ -387,6 +461,12 @@ void sen_okresowe(double t)
     static int karta = -1;
     if (stan != NIE && t >= kiedy)
         spij();
+    if (stan == NIE && pokrywa_kiedy > 0 && t >= pokrywa_kiedy)
+        pokrywa_prosi(t);
+    if (obraz_od > 0 && t - obraz_od >= OBRAZ_S) {
+        obraz_od = 0;
+        k1_log(TAG, "ekran nie potwierdził obrazu przez %.0f s po śnie", OBRAZ_S);
+    }
     if (stan == NIE && (t >= nastepne || karta != karta_ekranu_nr)) { /* another card, or its driver came late */
         nastepne = t + 5.0;
         karta = karta_ekranu_nr;

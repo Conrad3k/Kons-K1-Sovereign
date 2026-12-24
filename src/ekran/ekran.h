@@ -123,6 +123,8 @@ struct stan {
     int nowy_tryb;          /* requested by Ustawienia, applied between frames (0: none) */
     struct bufor buf[2];
     int przedni, flip_w_toku, brak_flip;
+    uint32_t flip_nr;     /* the flips of this mode set (flip_dane): an event of an earlier one is nobody's */
+    int wlasny;           /* the laptop's own display (eDP, LVDS, DSI; a virtual machine's): under the lid */
     int amdgpu; /* 0.18.1: the card is amdgpu — a zone's buffer is waited for with poll, never DMA_BUF_IOCTL_SYNC */
     int32_t W, H;
     struct k1_obraz tlo, scena;
@@ -159,6 +161,7 @@ void uszkodz(int32_t x, int32_t y, int32_t w, int32_t h);
 void uszkodz_pow(const struct pow *p);
 int widac(const struct pow *p);
 int kolejnosc(int *idx); /* visible surfaces bottom to top; returns how many */
+uint64_t flip_dane(int bufor); /* user_data of a page flip that shows this buffer */
 void zapisz_klatke(struct bufor *b, struct drm_clip_rect *zmiany, unsigned *n_zmian);
 void ramki_po_flipie(void); /* 0.20.15 (#28): RAMKA for overlay-plane windows once atomic flip completes */
 void sprawdz_sterownik(void);
@@ -243,10 +246,13 @@ void kurtyna_ciemnosc_rysuj(const struct prost *r); /* the dark, over everything
 int kurtyna_czas_ms(void);
 
 /* sen_ekran.c — the picture and sleep (0.29.0, ADR 0109) */
-void sen_ekran(int zgas);               /* SEN from nadzorca */
+void sen_ekran(int zgas, int od_nowa);  /* SEN from nadzorca */
 int sen_ekran_zgaszony(void);           /* the display is off: nothing composed, no input */
 void sen_ekran_klatka(void);            /* a frame is about to be composed */
 void sen_ekran_krok(void);              /* the loop: the black frame is shown — the display off, nadzorca told */
+void sen_ekran_pokazany(void);          /* the card has shown a frame */
+int sen_ekran_czas_ms(void);            /* how soon the loop must come back, -1: no need */
+int sen_ekran_dotyk(const struct k1_zdarzenie *z);   /* every input event; 1: the display is off, it is for nobody */
 int sen_ekran_klawisz(const struct k1_zdarzenie *z); /* 1: the sleep or the power key of a keyboard */
 
 /* wylaczanie.c — the screen "Wyłączanie" (0.10.7 step 6, T7) */

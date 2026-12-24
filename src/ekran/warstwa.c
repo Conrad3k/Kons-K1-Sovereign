@@ -419,7 +419,7 @@ int warstwa_wymiana(int tylny, int bez_glownej)
     uint32_t fb_gl = bez_glownej ? 0 : s.buf[tylny].fb;
     if (!w.jest || (w.okno < 0 && w.bylo < 0 && !w.kursor && !w.bylo_kursor))
         return -1;
-    if (zatwierdz_atomowo(fb_gl, DRM_MODE_ATOMIC_NONBLOCK | DRM_MODE_PAGE_FLIP_EVENT, (uint64_t)tylny) != 0) {
+    if (zatwierdz_atomowo(fb_gl, DRM_MODE_ATOMIC_NONBLOCK | DRM_MODE_PAGE_FLIP_EVENT, flip_dane(tylny)) != 0) {
         if (bez_glownej)
             return 1; /* driver wants primary plane in the commit: caller falls back to full atomic flip */
         /* 0.20.0 (the GPU report, R4): a refusal ends the layer only for the buffer it showed (composed from now on);
