@@ -1,5 +1,5 @@
-/* K1 Zasoby — the names of devices and the words for a graphics card's state (modele.c); Ustawienia → Zasilanie show the
- * same (its rule in the Makefile links this file). Pure: also in the host test test_modele. */
+/* K1 Zasoby — the names of devices and the words for a graphics card's state (modele.c); Ustawienia → Zasilanie and
+ * the welcome screen (gui) show the same (their rules in the Makefile link this file). Pure: also in the host test test_modele. */
 #ifndef K1_ZASOBY_MODELE_H
 #define K1_ZASOBY_MODELE_H
 
@@ -14,6 +14,9 @@ int model_urzadzenia(char *buf, size_t n, uint16_t producent, uint16_t urzadzeni
  * revision) or Mesa's pci_ids (Intel: device); a card not in them — its maker's general name ("AMD Radeon", "Intel
  * Graphics", "NVIDIA"); another maker — as model_urzadzenia. 0 and "" when producent is 0. */
 int model_karty(char *buf, size_t n, uint16_t producent, uint16_t urzadzenie, uint8_t rewizja);
+
+/* The processor's own name (CPUID: an instruction, no system call, the same in the sandbox), tidied; "" when it has none. */
+void model_procesora(char *buf, size_t n);
 
 /* What a graphics card does now and why (K1_KARTA_STAN_*, K1_KARTA_POW_*; k1_energia.h), in the user's words. Never NULL. */
 const char *karta_opis_stanu(int stan, int powod);

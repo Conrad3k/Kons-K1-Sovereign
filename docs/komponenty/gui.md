@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | PRZETESTOWANE — `scripts/test-m4.sh`, `test-m5.sh`, `test-wzorce.sh`, `test-skala.sh`, testy w systemie, `test_rozmieszczenie` z fuzzingiem |
 | **Kod** | `src/gui/` — moduł na część pulpitu (tabela niżej; wspólne w `gui.h`), przybornik `src/przybornik/` |
-| **Decyzje** | ADR 0007 (klatka), 0008 (pulpit), 0009 (czcionki), 0026 i 0028 (ikony, menu, rozmieszczenie), 0045 (opis ekranu), 0052 (pliki między oknami), 0061 (ekran zabezpieczeń), 0089 (skala), 0100 (języki), 0101 (ekran powitalny); wygląd: `docs/WYGLAD.md` |
+| **Decyzje** | ADR 0007 (klatka), 0008 (pulpit), 0009 (czcionki), 0026 i 0028 (ikony, menu, rozmieszczenie), 0045 (opis ekranu), 0052 (pliki między oknami), 0061 (ekran zabezpieczeń), 0089 (skala), 0100 (języki), 0101 (ekran powitalny), 0109 (uśpienie), 0111 („Twój komputer”); wygląd: `docs/WYGLAD.md` |
 
 ## Cel
 Rysuje pulpit i jego panele i obsługuje je myszą i klawiaturą: tapetę pokrywa warstwa ikon, na górze i na dole są paski, a menu
@@ -17,7 +17,8 @@ i okienka otwierają się nad oknami. Okien aplikacji nie widzi — składa je e
 | paski i menu | `pasek_dolny.c`, `pasek_gorny.c`, `menu_start.c`, `kontekst.c` (menu pod prawym przyciskiem i okienka) |
 | okienka górnego paska | `siec.c`, `bateria.c`, `jasnosc.c`, `dzwiek.c`, `mikrofon.c` |
 | sesje i aplikacje w strefach | `sesje.c`, `sklep.c`, `pamiec.c`, `pobranie.c` |
-| ekran powitalny przy starcie z pendrive'a | `powitanie.c`, `powitanie_rys.c` (układ i rysowanie, bez kanałów) |
+| ekran powitalny przy starcie z pendrive'a | `powitanie.c`, `powitanie_rys.c` i `powitanie_komp.c` (układ i rysowanie, bez kanałów) |
+| „Uśpij” i co się stało, gdy komputer nie zasnął | `sen.c` |
 | okienka od K1 | `aktualizacja.c`, `wersja.c`, `ochrona.c` |
 | Alt+Tab, Ctrl+Alt+Del | `przelacznik.c`, `zabezpieczenia.c`, `haslo.c` |
 
@@ -25,11 +26,14 @@ i okienka otwierają się nad oknami. Okien aplikacji nie widzi — składa je e
 Pierwszy start z pendrive'a albo płyty zaczyna się od karty na środku zamiast pulpitu. Nadzorca mówi o nośniku w `POWITANIE`,
 pierwszym komunikacie na fd 5; gui pokazuje kartę, gdy nośnikiem jest pendrive albo płyta, a skarbiec nie ma jeszcze zapisanego
 rozmieszczenia ikon.
-- **Kroki:** język → motyw → „Zainstaluj K1” albo „Używaj z pendrive'a” → zdanie, że K1 można zainstalować w każdej chwili. Język
+- **Kroki:** język → motyw → „Twój komputer” → „Zainstaluj K1” albo „Używaj z pendrive'a” → zdanie, że K1 można zainstalować w każdej chwili. Język
   i motyw to `USTAW` do ekranu: działają od razu i zostają. Koniec ekranu zapisuje rozmieszczenie, więc karta pokazuje się raz.
-- **Na komputerze, który ma już K1** (ADR 0106; `POWITANIE` c = 1 przy pierwszym starcie pendrive'a), trzeci krok mówi „Na tym
+- **Na komputerze, który ma już K1** (ADR 0106; `POWITANIE` c = 1 przy pierwszym starcie pendrive'a), krok wyboru mówi „Na tym
   komputerze jest już K1”: „Zainstaluj od nowa” albo — zaznaczone — „Użyj K1 z tego komputera”. To drugie wysyła `POWITANIE_DYSK`:
   nadzorca zamyka sesję i otwiera ją z magazynem na dysku (z hasłem, jeśli jest), bez drugiego powitania.
+- **„Twój komputer”** (`powitanie_komp.c`, ADR 0111): najpierw jedno zdanie — wyłączona wirtualizacja albo szybka grafika: tak, nie, „sprawdzam” —
+  potem spis: procesor, pamięć, karty graficzne, dyski, sieć, Secure Boot i TPM. gui prosi o niego `KOMPUTER` a = 1 (koniec powitania: 0), nadzorca
+  odpowiada liczbami (`ZASOBY_KARTY`, `ZASOBY_SPRZET`, `KOMPUTER`), nazwy są z tabeli Zasobów (`modele.c`), a procesor mówi swoją sam.
 - **Instalator w miejscu karty:** `URUCHOM` z b = 1. Okno Instalatora staje na środku i nie da się go przesunąć ani zminimalizować;
   jego zamknięcie albo „Wróć” oddaje kartę. gui samo nic nie zapisuje na dysk.
 - **Klawiatura:** `KLAWISZE_PULPITU` a = 1 — póki żadne okno nie ma fokusu, ekran daje klawisze warstwie pulpitu (strzałki wybierają,
@@ -57,8 +61,8 @@ rozmieszczenia ikon.
   uruchomiona, kreska w kolorze akcentu — aktywna. Kliknięcie uruchamia, pokazuje albo minimalizuje.
 - **Górny pasek:** znak K1, nazwa aktywnej aplikacji, ikony stanu, data i godzina. Ikony to jedna tabela `elementy`, a ich okienka —
   tabela `okienka`; otwarte jest najwyżej jedno, na wspólnej powierzchni, i zamyka je kliknięcie obok albo Super.
-- **Menu Start:** 7 wierszy od końca listy (na niskim ekranie mniej), przewijane; „Zablokuj” (tylko z hasłem — `SESJA`), „Uruchom
-  ponownie”, „Wyłącz”. Menu pokazuje się dopiero po pierwszej klatce nowej treści.
+- **Menu Start:** 7 wierszy od końca listy (na niskim ekranie mniej), przewijane; „Zablokuj” (tylko z hasłem — `SESJA`), „Uśpij”
+  (gdy komputer umie spać — `SEN_STAN`), „Uruchom ponownie”, „Wyłącz”. Menu pokazuje się dopiero po pierwszej klatce nowej treści.
 - **Alt+Tab** (`przelacznik.c`): kafelek każdego okna, od ostatnio używanego; puszczenie Alt pokazuje wybrane (`AKTYWUJ_OKNO`), Esc
   zamyka bez zmiany.
 
@@ -131,8 +135,8 @@ poprzedniego takiego okna, i gdy żadne inne okno wyboru nie jest otwarte. Inacz
 
 ## Ekran zabezpieczeń (ADR 0061)
 Ctrl+Alt+Del rozpoznaje ekran i daje go tylko powłoce. gui pokazuje powierzchnię `K1_POW_ZABEZPIECZENIA`, którą ekran trzyma nad
-wszystkim i przyciemnia resztę; aplikacja tego skrótu nie dostaje. Wiersze: „Zablokuj” (tylko z hasłem), „Hasło”, „Uruchom ponownie”,
-„Wyłącz”. Formularz hasła (`haslo.c`) — ustaw, zmień, wyłącz — jest tylko tutaj: hasło idzie w zapieczętowanym memfd prosto do
+wszystkim i przyciemnia resztę; aplikacja tego skrótu nie dostaje. Wiersze: „Zablokuj” (tylko z hasłem), „Uśpij”
+(gdy komputer umie spać), „Hasło”, „Uruchom ponownie”, „Wyłącz”. Formularz hasła (`haslo.c`) — ustaw, zmień, wyłącz — jest tylko tutaj: hasło idzie w zapieczętowanym memfd prosto do
 skarbca (`SKARB_HASLO` przyjmuje tylko od gui), jest od razu czyszczone i nigdy nie trafia do logu.
 
 ## Skala interfejsu (ADR 0089)
@@ -158,8 +162,8 @@ cały ekran do 4096 × 2160 w dwóch połowach).
 | fd | Z kim | Co |
 |---|---|---|
 | 3 | ekran | `WITAJ`, ustawienia (także język i motyw), `KLAWISZE_PULPITU`, wskaźnik, klawisze (`KLAWISZ`: Super, Alt+Tab, Ctrl+Alt+Del, głośność), `PRZEWIN`, lista okien (`OKNO`); powierzchnie w memfd |
-| 4 | do nadzorcy | `URUCHOM` (Pliki: z miejscem; Instalator: b = 1 w miejscu ekranu powitalnego), `URUCHOM_STREFE`, `WYLACZ` (0 wyłącz, 1 uruchom ponownie, 2 zablokuj), `BATERIA_OKIENKO`, `POKAZ_USTAWIENIA`, `STREFA_FOKUS`, `POWITANIE_DYSK`, odpowiedzi okienek |
-| 5 | od nadzorcy, jednokierunkowo | `POWITANIE` (zawsze pierwszy: nośnik, z którego K1 wystartował, czy dane na nim zostają i czy na dysku jest już K1), stan (bateria, sieć, sesje, Sklep, aktualizacje, ochrona), `POKAZ_APL` (okno na wierzch), `DZWIEK_KANAL`, `STREFY_STAN`, `STREFA_NAZWA` |
+| 4 | do nadzorcy | `URUCHOM` (Pliki: z miejscem; Instalator: b = 1 w miejscu ekranu powitalnego), `URUCHOM_STREFE`, `WYLACZ` (0 wyłącz, 1 uruchom ponownie, 2 zablokuj, 3 uśpij), `KOMPUTER` (ekran powitalny pokazuje komputer), `BATERIA_OKIENKO`, `POKAZ_USTAWIENIA`, `STREFA_FOKUS`, `POWITANIE_DYSK`, odpowiedzi okienek |
+| 5 | od nadzorcy, jednokierunkowo | `POWITANIE` (zawsze pierwszy: nośnik, z którego K1 wystartował, czy dane na nim zostają i czy na dysku jest już K1), stan (bateria, sieć, sesje, Sklep, aktualizacje, ochrona, `SEN_STAN`: czy komputer umie spać i jak skończył się ostatni sen), `KOMPUTER` z `ZASOBY_KARTY` i `ZASOBY_SPRZET`, `POKAZ_APL` (okno na wierzch), `DZWIEK_KANAL`, `STREFY_STAN`, `STREFA_NAZWA` |
 | 6 | skarbiec | rozmieszczenie (`K1_OB_ROZMIESZCZENIE`, rekord „K1R3”: pasek i ikony; starsze czyta), głośność, folder Pulpit (`DOK_SPIS`, `DOK_OTWORZ`, `DOK_PRZENIES`, `DOK_KOSZ`, `DOK_OPROZNIJ`), plik dla programu strefy (`DOK_WYBIERZ`, `DOK_DO_STREFY`), hasło |
 
 Rozmieszczenie jest czytane przy starcie (≤ 1,5 s; błąd — domyślne) i zapisywane po każdej zmianie. Bez skarbca działa do końca gui.

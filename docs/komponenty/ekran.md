@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | PRZETESTOWANE (0.2–0.4) — `scripts/test-m4.sh` (zrzuty), testy w systemie (klatka, złośliwe IPC, restart) |
-| **Kod** | `src/ekran/main.c` (start, kanał sterujący, pętla, zmiana trybu), `scena.c` (składanie — od najwyższego nieprzezroczystego okna, które zakrywa rysowany prostokąt, bez tapety i okien pod nim; wyjście), `klatki_stref.c` (klatki, których strefy nie muszą rysować: okno zasłonięte i limit z planu zasilania, ADR 0096), `okna.c` (klienci, okna, fokus, komunikaty), `pelny.c` (pełny ekran okna strefy, 0.11.0), `powierzchnie.c` (pamięć, nowa powierzchnia, zatwierdzanie; 0.9.0; od 0.10.5 krok 4 zamiana powierzchni okna strefy w nowym rozmiarze), `rozmiar.c` (0.10.5 krok 4: zmiana rozmiaru i maksymalizacja okna strefy, obszar roboczy, zapamiętany rozmiar sesji), `wskaznik.c` (mysz, klawiatura), `jasnosc.c` (jasność ekranu, 0.23.0), `zabezpieczenia.c` (Ctrl+Alt+Del i ekran zabezpieczeń, 0.13.0 krok 6), `drm.c` (KMS, lista trybów), `tryby.c` (czysty wybór trybu: odświeżania rozmiaru, największe albo wybrane), renderer `src/grafika/k1_grafika.c`, protokoły `src/wspolne/k1_zdarzenie.c`, `k1_komunikat.c` |
+| **Kod** | `src/ekran/main.c` (start, kanał sterujący, pętla, zmiana trybu), `scena.c` (składanie — od najwyższego nieprzezroczystego okna, które zakrywa rysowany prostokąt, bez tapety i okien pod nim; wyjście), `kurtyna.c` (tapeta nad pulpitem, póki nie ma hasła, i jej ruch), `sen_ekran.c` (obraz przed snem i po nim), `klatki_stref.c` (klatki, których strefy nie muszą rysować: okno zasłonięte i limit z planu zasilania, ADR 0096), `okna.c` (klienci, okna, fokus, komunikaty), `pelny.c` (pełny ekran okna strefy, 0.11.0), `powierzchnie.c` (pamięć, nowa powierzchnia, zatwierdzanie; 0.9.0; od 0.10.5 krok 4 zamiana powierzchni okna strefy w nowym rozmiarze), `rozmiar.c` (0.10.5 krok 4: zmiana rozmiaru i maksymalizacja okna strefy, obszar roboczy, zapamiętany rozmiar sesji), `wskaznik.c` (mysz, klawiatura), `jasnosc.c` (jasność ekranu, 0.23.0), `zabezpieczenia.c` (Ctrl+Alt+Del i ekran zabezpieczeń, 0.13.0 krok 6), `drm.c` (KMS, lista trybów), `tryby.c` (czysty wybór trybu: odświeżania rozmiaru, największe albo wybrane), renderer `src/grafika/k1_grafika.c`, protokoły `src/wspolne/k1_zdarzenie.c`, `k1_komunikat.c` |
 | **Decyzje** | ADR 0006, ADR 0007 (klatka, kanały), ADR 0008 (okna), ADR 0010 (simpledrm), ADR 0012 (przegląd, tryby); wygląd: `docs/WYGLAD.md` |
 
 ## Cel
@@ -25,7 +25,7 @@ tylko kopiowana i mieszana (bez interpretacji).
 ## Uprawnienia
 UID/GID 101, bez capabilities, `NO_NEW_PRIVS`, seccomp (baza + 23 numery `ioctl` karty z `src/nadzorca/ioctle_karty.h` + `memfd_create` —
 ustawienia i zdjęcie tapety dla skarbca),
-Landlock bez żadnej ścieżki, cgroup `ekran` (176 MiB — z miejscem na zdjęcie na tapetę, 0.8.0; 1 proces). Kartę otwiera nadzorca (to
+Landlock bez żadnej ścieżki, cgroup `ekran` (216 MiB — z miejscem na zdjęcie na tapetę i na obraz kurtyny; 1 proces). Kartę otwiera nadzorca (to
 otwarcie jest DRM masterem) i przekazuje jako fd 4. Od 0.14.8 krok 3 (ADR 0077) to **karta ekranu** — przy dwóch kartach
 (zintegrowana i Radeon) ta, do której podłączony jest ekran laptopa (złącze eDP / LVDS / DSI „connected”), nie pierwsza
 z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
@@ -34,8 +34,7 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
 - fd 3: kanał sterujący od nadzorcy — `KLIENT(rola, aplikacja, uid)` + koniec kanału klienta. Od 0.21.5 (#21) także
   `SKARB_STAN` (a ≠ „zablokowany”): magazyn otwarty po haśle — ekran prosi skarbiec o zapisane ustawienia jeszcze raz
   i stosuje je jak spóźnione (tapeta, motyw, skala, rozdzielczość), bez nowego startu. Dopóki magazyn jest zablokowany
-  (odpowiedź skarbca „zablokowany”), tłem ekranu jest tło ekranu hasła (`k1_tlo_hasla` — ten sam obraz, co rysuje
-  `logowanie`), więc przed ekranem hasła i po nim nie widać na chwilę innej tapety.
+  (odpowiedź skarbca „zablokowany”), nad wszystkim wisi kurtyna (niżej).
 - **Powitanie** (`powitaj_nowych`, ADR 0098): nowy klient dostaje `WITAJ`, ustawienia i (powłoka) spis otwartych okien dopiero,
   gdy ekran zna rozmiar obrazu — zapisane ustawienia przyszły, a ich rozdzielczość jest ustawiona; najdalej po 2 s. Do tego
   czasu ekran nic mu nie wysyła. Dlatego pulpit po haśle rysuje się raz, w zapisanej rozdzielczości.
@@ -288,6 +287,33 @@ składa ją nad wszystkim (warstwa 4 — nad pełnym ekranem strefy), resztę ek
 na `#1C1714`), okno strefy nie idzie wtedy na warstwę karty (`warstwa.c`). Póki jest widoczna, dostaje każdy klawisz
 (także modyfikatory nie idą do strefy) i każde kliknięcie (`pod_kursorem`), Alt+Tab nie przełącza. Log: „Ctrl+Alt+Del: do
 powłoki — ekran zabezpieczeń[ (strefa z fokusem: puszczone Ctrl i Alt)]”.
+
+## Kurtyna (ADR 0110)
+`kurtyna.c` trzyma nad pulpitem tapetę pod nocnym cieniem, dopóki nikt nie podał hasła: przy starcie, gdy magazyn jest zablokowany, i nad
+działającą sesją po śnie (`BLOKADA`). Tapeta jest losowa z pięciu wbudowanych i za każdym razem inna niż poprzednia; jaśniejsze mają głębszy
+cień (`k1_tlo_hasla`). Trzy warstwy mają własną siłę 0…256, zmienianą w czasie:
+
+| Warstwa | Ruch |
+|---|---|
+| kurtyna | po haśle przy starcie czeka na pulpit (warstwa ikon i oba paski, najdalej 8 s) i odsłania go w 0,45 s; po blokadzie odchodzi od razu |
+| panel ekranu hasła (powierzchnia roli `LOGOWANIE`) | podnosi się o 14 px w 0,35 s; po haśle jego ostatni obraz gaśnie w 0,2 s |
+| ciemność (nad wszystkim) | start z hasłem wychodzi z czerni; sen w nią wchodzi |
+
+- **Zasłonięte znaczy niedostępne:** póki sesja jest zablokowana, ekran nie składa pulpitu, opis ekranu nie zna okien, a klawisze i kliknięcia dostaje tylko
+  ekran hasła — bez niego nikt. Strefy mają wtedy `WIDOCZNOSC` „zasłonięte” i nie rysują klatek.
+- W spoczynku nic się nie rysuje. Z opisem ekranu (`K1_UST_OPIS`) każda zmiana jest natychmiastowa, więc zrzuty testów są powtarzalne.
+- Log: „kurtyna: magazyn czeka na hasło (tapeta N)”, „kurtyna: pulpit gotowy po X s — odsłaniam”, „sesja zablokowana (tapeta N)”, „sesja odblokowana”.
+
+## Uśpienie (ADR 0109)
+`sen_ekran.c`: po `SEN` a = 1 obraz ciemnieje w 0,25 s, potem ekran wyłącza wyświetlacz (`SETCRTC` bez bufora) i odpowiada `SEN_EKRAN` a = 1. Dopóki
+jest zgaszony, nic się nie składa, a klawisze nie idą do nikogo: ten, którym obudzono komputer, nie wpisze się w hasło. `SEN` a = 0 przywraca ten sam tryb
+i rozjaśnia obraz w 0,4 s. Klawisze uśpienia i zasilania z klawiatury ekran oddaje nadzorcy (`SEN_EKRAN` a = 2), nigdy oknu.
+
+| Komunikat | Kierunek | Znaczenie |
+|---|---|---|
+| `SEN` | nadzorca → ekran (kanał sterujący) | a = 1 zgaś obraz i wyświetlacz, 0 włącz znowu |
+| `SEN_EKRAN` | ekran → nadzorca (kanał sterujący) | a = `K1_SEN_EKRAN_ZGASZONY` (odpowiedź) albo `K1_SEN_EKRAN_KLAWISZ` (ktoś nacisnął klawisz uśpienia) |
+| `BLOKADA` | nadzorca → ekran (kanał sterujący) | a = 1 sesja zablokowana: tylko ekran hasła, 0 otwarta; ta sama wiadomość od skarbca do nadzorcy (a = 0): hasło dobre |
 
 ## Pigułka głośności (0.12.0 krok 2, decyzja właściciela D4: A)
 Klawisze głośności (`KEY_VOLUMEUP`, `KEY_VOLUMEDOWN`, `KEY_MUTE`) i klawisz mikrofonu (`KEY_MICMUTE`, X230 — bez skutku,

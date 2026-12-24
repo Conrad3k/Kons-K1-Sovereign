@@ -17,6 +17,7 @@
 
 #define KLASA SYS "/class/net"
 #define KART_MAKS 8
+#define PO_SNIE_S 60.0   /* s asleep: longer, and the address is asked for anew */
 #define SPRAWDZ_CO 10.0 /* s: a look at the cards without a kernel message (a fallback) */
 
 int siec_kanal = -1; /* our end of siec's fd 3 */
@@ -381,6 +382,15 @@ static void adres_przez_wifi(void)
     k1_log(TAG, "sieć: Wi-Fi połączone — usługa sieci pyta router o adres");
     do_sieci(k1_komunikat_nowy(K1_KOM_SIEC_KABEL, (uint32_t)aktywna, a, b, 0, 0, 0), fd);
     close(fd);
+}
+
+/* After a sleep (sen.c): the lease may have run out and the router may be another one — the address of the cable is asked
+ * for anew; Wi-Fi leaves its network before sleep by itself (the kernel) and joins again. A short one: nothing. */
+void siec_po_snie(double s)
+{
+    if (s >= PO_SNIE_S && aktywna != 0 && !aktywna_wifi)
+        rozlacz(K1_SIEC_KABEL_WYJETY);
+    zmiana = 1;
 }
 
 static void sprawdz_karty(void)

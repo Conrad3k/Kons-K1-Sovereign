@@ -60,7 +60,7 @@ static void do_okien(const struct k1_komunikat *k, int fd_przekaz)
 {
     if (akt_kanal >= 0)
         k1_kanal_wyslij(akt_kanal, k, sizeof *k, fd_przekaz);
-    if (bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI)
+    if (bateria_kanal >= 0)
         k1_kanal_wyslij(bateria_kanal, k, sizeof *k, fd_przekaz);
 }
 
@@ -350,7 +350,7 @@ static void wyslij_gui(void)
     if (!gui_nowe)
         return;
     gui_nowe = 0; /* gui (re)started: send the last state and announcement again */
-    if (bateria_kanal < 0 || gui_kanal_uid != K1_UID_GUI)
+    if (bateria_kanal < 0)
         return;
     if (wyslane_stan.typ == K1_KOM_AKT_STAN)
         k1_kanal_wyslij(bateria_kanal, &wyslane_stan, sizeof wyslane_stan, -1);

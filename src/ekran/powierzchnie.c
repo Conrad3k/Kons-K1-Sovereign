@@ -243,6 +243,8 @@ void zatwierdz(int kl, const struct k1_komunikat *m)
     if (!p->widoczna) {
         p->widoczna = p->pokaz;
         uszkodz_pow(p);
+        if (s.kl[kl].rola == K1_ROLA_LOGOWANIE)
+            kurtyna_panel(); /* 0.29.0 (ADR 0110): it comes up over the curtain */
         if (p->rodzaj == K1_POW_OKNO) {
             struct klient *k = &s.kl[kl];
             k1_log(TAG, "okno %u (%s) %dx%d w %d,%d", p->okno, nazwa_roli(k), (int)p->w, (int)p->h, (int)p->x,

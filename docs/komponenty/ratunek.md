@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | PRZETESTOWANE w QEMU (`test-ratunek.sh`) — 0.13.0 krok 3; Esc przy starcie — do sprawdzenia na sprzęcie |
+| **Status** | PRZETESTOWANE w QEMU (`test-ratunek.sh`) |
 | **Pliki** | `scripts/zbuduj-usb.sh` (`grub.cfg`), `src/nadzorca/ratunek.c`, `src/logowanie/ratunek.c`, `src/instalator/raport.c`, `src/nadzorca/logi.c` (log w pamięci), `src/wspolne/k1_uklad.c` (zmienne grubenv) |
 | **Decyzje** | ADR 0058 (D2: poprzednia wersja i raport; D3: A — klawisz i samo po dwóch nieudanych startach) |
 

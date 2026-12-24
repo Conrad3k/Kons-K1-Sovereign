@@ -249,6 +249,14 @@ static void komunikaty_karty(int i, struct k1_komunikat k[2])
     k[1] = k1_komunikat_nowy(K1_KOM_ZASOBY_KARTA_STAN, 0, i, stan, powod, control_on, 0);
 }
 
+/* ZASOBY_KARTY of card i alone (komputer.c). */
+struct k1_komunikat karta_pomiar_opis(int i)
+{
+    struct k1_komunikat k[2];
+    komunikaty_karty(i, k);
+    return k[0];
+}
+
 /* The cards and their states to Ustawienia (`od_nowa`: a new channel), only what changed; -1: the channel is full. */
 int karta_pomiar_dla_ustawien(int kanal, int od_nowa)
 {

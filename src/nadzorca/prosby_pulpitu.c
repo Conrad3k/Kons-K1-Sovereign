@@ -1,5 +1,5 @@
-/* K1 nadzorca — what the desktop (gui) and the password screen ask for on their channel: an application, power off,
- * "Zablokuj", the answers of gui's windows. Part of nadzorca (see main.c). */
+/* K1 nadzorca — what the desktop (gui) asks for on its channel: an application, power off, sleep, "Zablokuj", the
+ * answers of gui's windows (the password screen: haslo_ekran.c). Part of nadzorca (see main.c). */
 #include "nadzorca.h"
 
 void wylacz(int restart)
@@ -24,7 +24,7 @@ void obsluz_gui(void)
     int i;
     for (i = 0; i < 16 && gui_kanal >= 0; i++) {
         struct k1_komunikat k;
-        enum k1_odbior_wynik w = k1_odbierz_komunikat(gui_kanal, (uid_t)gui_kanal_uid, K1_KIER_DO_NADZORCY, &k, NULL);
+        enum k1_odbior_wynik w = k1_odbierz_komunikat(gui_kanal, K1_UID_GUI, K1_KIER_DO_NADZORCY, &k, NULL);
         if (w == K1_ODB_PUSTO)
             return;
         if (w == K1_ODB_KONIEC) {
@@ -32,25 +32,19 @@ void obsluz_gui(void)
             gui_kanal = -1;
             return;
         }
-        /* gui: start an application, power off, "Zablokuj"; the password screen: power off only */
+        /* start an application, power off, sleep, "Zablokuj" … */
         if (w != K1_ODB_JEST ||
             (k.typ != K1_KOM_URUCHOM && k.typ != K1_KOM_WYLACZ && k.typ != K1_KOM_URUCHOM_STREFE &&
              k.typ != K1_KOM_STREFA_FOKUS && k.typ != K1_KOM_OTWORZ_AKTUALIZACJE && k.typ != K1_KOM_POBRANIE_DECYZJA &&
-             k.typ != K1_KOM_OKNO_PLIKOW_ODP && k.typ != K1_KOM_POWITANIE_DYSK &&
+             k.typ != K1_KOM_OKNO_PLIKOW_ODP && k.typ != K1_KOM_POWITANIE_DYSK && k.typ != K1_KOM_KOMPUTER &&
              k.typ != K1_KOM_BATERIA_OKIENKO && k.typ != K1_KOM_POKAZ_USTAWIENIA && /* 0.11.8, 0.12.3: popovers */
              (k.typ != K1_KOM_OCHRONA || (k.a != K1_OCHR_MOJE_DANE && k.a != K1_OCHR_USB_ZGODA)) && /* 0.13.0 steps 2, 5 */
-             (k.typ != K1_KOM_OCHRONA || !tryb_ratunkowy || gui_kanal_uid != K1_UID_LOGOWANIE) &&
              (k.typ != K1_KOM_AKT_PROSBA || k.a != K1_AKT_P_ZAINSTALUJ)) || /* 0.10.5 step 2b: the window's button */
-            ((k.typ != K1_KOM_WYLACZ || k.a == 2) && gui_kanal_uid != K1_UID_GUI &&
-             (k.typ != K1_KOM_OCHRONA || !tryb_ratunkowy)) ||
             (k.typ == K1_KOM_URUCHOM_STREFE && (k.b != 0 || k.c != 0))) { /* a test guest, an image: the test only */
             k1_log(TAG, "odrzucono prośbę od pulpitu");
             continue;
         }
-        if (k.typ == K1_KOM_OCHRONA && tryb_ratunkowy) {
-            if (gui_kanal_uid == K1_UID_LOGOWANIE)
-                ratunek_prosba(k.a);
-        } else if (k.typ == K1_KOM_OCHRONA && k.a == K1_OCHR_USB_ZGODA) { /* 0.13.0 step 5: "Pozwól" / "Nie pozwalaj" */
+        if (k.typ == K1_KOM_OCHRONA && k.a == K1_OCHR_USB_ZGODA) { /* 0.13.0 step 5: "Pozwól" / "Nie pozwalaj" */
             wejscia_zgoda(k.b, k.c);
         } else if (k.typ == K1_KOM_OCHRONA) {
             tpm_moje_dane();
@@ -64,6 +58,8 @@ void obsluz_gui(void)
             strefa_okno_odp(&k);
         } else if (k.typ == K1_KOM_POWITANIE_DYSK) { /* 0.28.5: "Użyj K1 z tego komputera" */
             powitanie_dysk();
+        } else if (k.typ == K1_KOM_KOMPUTER) { /* 0.29.0: "Twój komputer" of the welcome screen */
+            komputer_prosba(k.a);
         } else if (k.typ == K1_KOM_OTWORZ_AKTUALIZACJE) { /* 0.10.5 step 1: from the window of a failed try */
             otworz_aktualizacje();
         } else if (k.typ == K1_KOM_AKT_PROSBA) { /* 0.10.5 step 2b: "Zainstaluj" in the window of a waiting version */
@@ -80,6 +76,8 @@ void obsluz_gui(void)
                 struct k1_komunikat p = k1_komunikat_nowy(K1_KOM_PLIKI_POKAZ, 0, k.b, k.c, 0, 0, 0);
                 k1_kanal_wyslij(plik_kanal[K1_APL_PLIKI], &p, sizeof p, -1);
             }
+        } else if (k.a == 3) {
+            sen_prosba("menu Start");
         } else if (k.a == 2 && !blokada_mozliwa()) {
             k1_log(TAG, "zablokowanie odrzucone: magazyn danych bez hasła");
         } else if (k.a == 2) {

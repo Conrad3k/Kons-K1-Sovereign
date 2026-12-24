@@ -15,7 +15,7 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
 - Mapa repo, konwencje, wersje: `docs/ARCHITEKTURA.md`. Testy: `docs/TESTY.md`. Wygląd: `docs/WYGLAD.md`.
   Pojęcia (jedno słowo = jedno znaczenie): `docs/SLOWNIK.md`.
 - Historia zmian: `CHANGELOG.md`; wersja: `VERSION` (SemVer, tagi `k1-vX.Y.Z`).
-- **Plan — jedno miejsce (ADR 0035):** co teraz, mapa drogi (wersje MINOR z tematami: 0.14 Aplikacje, 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.25 Wersje aplikacji…),
+- **Plan — jedno miejsce (ADR 0035):** co teraz, mapa drogi (wersje MINOR z tematami: 0.14 Aplikacje, 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.25 Wersje aplikacji, 0.29 Spokojny start i sen…),
   otwarte decyzje: `docs/DO_ZROBIENIA.txt`; kroki bieżącej wersji: jej plan `docs/PLAN-<wersja>.txt` (jeden krok =
   jeden czat = jeden PR, zakres zamrożony). Tu stanu nie powtarzamy.
 
@@ -203,6 +203,7 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
        i915, prośby ze strefy pole po polu, klatki NV12 w oknie; ADR 0049, 0063)
      posrednik (110: pytanie przy starcie, czy karta obsługuje szybką grafikę → Ustawienia; 500 + nr: pośrednik grafiki
        strefy nr — most native context, prośby ze strefy pole po polu, bufory jako dma-buf dla VMM-a; ADR 0049 pkt 7)
+     logowanie (104) także po uśpieniu z hasłem: ekran hasła nad sesją, która czeka pod spodem (ADR 0109, 0110)
      strefa (300+, na prośbę gui; ADR 0042): VMM jednej mikro-maszyny KVM — /dev/kvm, jądro i obraz strefy od
        nadzorcy, jądro strefy (jadro/strefa.config) startuje bez firmware, urządzenia virtio-mmio, okno w ramce ekranu
 ```
@@ -215,6 +216,8 @@ Szczegóły dróg przez cały system (pełny tekst: `docs/ARCHITEKTURA.md`, „N
   `docs/komponenty/szybka-grafika.md`; sieć stref (Raptor Bridge) — `docs/komponenty/raptor-bridge.md`.
 - **Aktualizacje** (ADR 0021, 0022, 0046, 0056): podpisany manifest, miejsca A/B w K1-EFI, próba i zatwierdzenie,
   ogłoszenie z czasem serwera, zwłoka 20 minut — `docs/komponenty/aktualizacja.md`, `instalator.md`.
+- **Klucz K1 przy pierwszym starcie z Secure Boot** (ADR 0108): karta w GRUB-ie → MokManager — `docs/komponenty/instalator.md`.
+- **Uśpienie** (ADR 0109): nadzorca → ciemny ekran → S3 albo S0ix → budzik baterii → blokada — `docs/komponenty/nadzorca.md`.
 - **Tryb ratunkowy, TPM, SBAT** (ADR 0057, 0058), **obraz wydania** (ADR 0059: `console=ttynull`, kopia testowa
   `k1-test.efi`), **mapa dysku i wpis startowy** (ADR 0072) — `docs/komponenty/ratunek.md`, `instalator.md`.
 
@@ -239,7 +242,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 |---|---|---|---|
 | `src/initramfs/` | `/init` | montuje rdzeń (SquashFS + dm-verity), przełącza korzeń | `initramfs.md` |
 | `src/init/` | `/rdzen/init` | PID 1: sysctl, montowania, sieroty, sygnały, wyłączanie | `init.md` |
-| `src/nadzorca/` | `system/nadzorca` | usługi i aplikacje z tabel `K1_SYSTEM`/`K1_APLIKACJE` (`uslugi.c`), klatki (`profile.c`), kanały (`kanaly.h`), urządzenia, sieć i Wi-Fi, aktualizacje, rozruch A/B, tryb ratunkowy, TPM, strefy, Sklep, raport — jeden moduł na sprawę | `nadzorca.md` (tabela modułów) |
+| `src/nadzorca/` | `system/nadzorca` | usługi i aplikacje z tabel `K1_SYSTEM`/`K1_APLIKACJE` (`uslugi.c`), klatki (`profile.c`), kanały (`kanaly.h`), urządzenia, sieć i Wi-Fi, aktualizacje, rozruch A/B, tryb ratunkowy, TPM, uśpienie, strefy, Sklep, raport — jeden moduł na sprawę | `nadzorca.md` (tabela modułów) |
 | `src/wejscie/` | `system/wejscie` | klawiatura, mysz, kółko, touchpad (`touchpad.c`) | `wejscie.md` |
 | `src/ekran/`, `src/grafika/` | `system/ekran` | DRM/KMS, składanie okien, kursor, skala (`skala.c`, `k1_skala.c`), Ctrl+Alt+Del, opis ekranu dla testów, rozmiar i pełny ekran okien stref, przeciąganie, schowek | `ekran.md` |
 | `src/gui/` | `system/gui` | pulpit: ikony, paski, menu Start, menu kontekstowe, okienka (sesje, hasło, „Mało pamięci”, „rysuje procesorem”), Alt+Tab | `gui.md` |
@@ -291,7 +294,7 @@ Każdego pilnuje test. Zmiana któregokolwiek = zmiana architektury → ADR i de
 7. **Jeden właściciel zasobu i klatka dla każdego:** tylko `ekran` steruje obrazem (węzeł card karty, DRM master;
    ADR 0049: węzeł render karty i915 otwiera nadzorca tylko dla dekodera filmów `filmy` i
    pośrednika grafiki `posrednik`, każdego jednego na strefę — nigdy dla ekranu, aplikacji ani VMM-a), tylko `wejscie`
-   urządzeń wejścia, tylko `skarbiec` partycji K1-DANE; urządzenia otwiera nadzorca i przekazuje deskryptory.
+   urządzeń wejścia (wyjątek ADR 0109: przycisk zasilania, uśpienia i pokrywę — urządzenia bez żadnej litery — czyta nadzorca), tylko `skarbiec` partycji K1-DANE; urządzenia otwiera nadzorca i przekazuje deskryptory.
    Klatka (ADR 0007): własny UID, 0 capabilities, NO_NEW_PRIVS, Landlock bez ścieżek, seccomp z białą listą
    (kod wyjścia 159 = zabronione wywołanie), cgroup. Nowe wywołanie jądra = wpis w `src/nadzorca/profile.c`
    z uzasadnieniem. Odbiorca sprawdza UID nadawcy (`SO_PASSCRED`). **Aplikacje nie dostają ścieżek** —
@@ -477,7 +480,7 @@ zamknięty plan usuwa się z repozytorium — zostaje w historii git; plany do 0
 repozytorium projektu, Conrad3k/Kons-OS). Nie powtarzaj stanu w innych plikach.
 Etapy to wersje MINOR z tematem: **0.8 Pliki** → **0.9 Sieć** → **0.10 Strefy** (mikro-maszyny, ramka, przeglądarka,
 aktualizacje przez sieć; ADR 0020, 0024, 0025) → **0.11 Pliki ze stref** (ADR 0027) → **0.12 Dźwięk** (ADR 0053) →
-**0.13 Bezpieczny start** (recovery, TPM) → **0.14 Aplikacje** (Sklep, Discord; ADR 0064; potem 0.14.8 Uniwersalizm — instalacja obok innych systemów, AMD, gładziki I2C, Wi-Fi) → **0.15–0.18 porządki i usprawnienia** (ADR 0075) → **0.19 Przeprowadzka** do repozytorium Kons-K1-Sovereign (ADR 0085) → **0.21 Skalowanie** interfejsu (ADR 0089) → **0.22 Gałąź Beta** (ADR 0090) → **0.23 Laptop** (jasność, ADR 0092) → **0.24 Zasoby i błędy z GitHuba** (ADR 0093) → **0.25 Wersje aplikacji ze Sklepu** (ADR 0094) → **0.28 Dwa języki** i ekran powitalny (ADR 0100–0103) → do ustalenia → 1.0. Co gotowe, co teraz i który plan jest bieżący — tylko
+**0.13 Bezpieczny start** (recovery, TPM) → **0.14 Aplikacje** (Sklep, Discord; ADR 0064; potem 0.14.8 Uniwersalizm — instalacja obok innych systemów, AMD, gładziki I2C, Wi-Fi) → **0.15–0.18 porządki i usprawnienia** (ADR 0075) → **0.19 Przeprowadzka** do repozytorium Kons-K1-Sovereign (ADR 0085) → **0.21 Skalowanie** interfejsu (ADR 0089) → **0.22 Gałąź Beta** (ADR 0090) → **0.23 Laptop** (jasność, ADR 0092) → **0.24 Zasoby i błędy z GitHuba** (ADR 0093) → **0.25 Wersje aplikacji ze Sklepu** (ADR 0094) → **0.28 Dwa języki** i ekran powitalny (ADR 0100–0103) → **0.29 Spokojny start i sen** (ADR 0108–0111) → do ustalenia → 1.0. Co gotowe, co teraz i który plan jest bieżący — tylko
 w `docs/DO_ZROBIENIA.txt` (tu tego nie powtarzamy). ADR-y i zamknięte plany mówią M0…M12 (żywe dokumenty — tylko numery wersji, ADR 0067) — tłumaczenie: tabela w ADR 0035 (M7 = 0.9,
 M8 = 0.10, M9 = 0.11, M5.3 Laptop = PATCH w dowolnej wersji) z poprawką ADR 0053 (M10 = 0.13, M12 = 0.14 — od ADR 0064: 0.15, od ADR 0069: 0.16; „0.12” i „0.13”
 w dokumentach sprzed 2026-11-22 to Bezpieczny start i Audyt, „0.14” sprzed 2026-11-27 — Audyt).
@@ -533,6 +536,9 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   <gałąź>` → PR po polsku (najpierw co widzi użytkownik, potem technika, `Closes #N`) → **squash z własnym
   `commit_message`**. Tylko docs: `[skip ci]` w tytule commita scalenia. Zmiana w systemie: **bez**
   „[skip ci]” nigdzie w opisie (domyślny opis skleja commity gałęzi — tak przepadło wydanie 0.5.4).
+- **Autorem commitów asystenta jest właściciel** (decyzja właściciela 2026-12-23): na początku sesji
+  `git config author.name "Konrad Wieczorek"` i `git config author.email "136198981+Conrad3k@users.noreply.github.com"` (adres GitHuba bez
+  prywatnej poczty), a asystent jest współautorem w wierszu `Co-Authored-By`. Commity robota zostają commitami robota.
 - **Konwencje publicznego repozytorium** (od 0.19.1, ADR 0085): historię, PR-y i wydania czyta każdy — piszemy je rzeczowo.
   Commit: po angielsku, temat w trybie rozkazującym do 72 znaków z obszarem (`sklep: keep the image while the vault is
   locked`, `docs: …`, `ci: …`; wydanie: `K1 0.19.1: <streszczenie>`), pusty wiersz, treść — co i dlaczego; bez nazw modeli,

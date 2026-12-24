@@ -54,7 +54,7 @@ KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k
              src/wspolne/k1_kom_nadzorca.c src/wspolne/k1_kom_pliki.c src/wspolne/k1_kom_siec.c src/wspolne/k1_siec.c \
              src/wspolne/k1_kom_wifi.c src/wspolne/k1_wifi.c src/wspolne/k1_kom_strefa.c src/wspolne/k1_opis.c \
              src/wspolne/k1_kom_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_kom_posrednik.c src/wspolne/k1_posrednik.c src/wspolne/k1_kom_pobrane.c src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c \
-             src/wspolne/k1_kom_dzwiek.c src/wspolne/k1_kom_muzyka.c
+             src/wspolne/k1_kom_dzwiek.c src/wspolne/k1_kom_muzyka.c src/wspolne/k1_kom_sen.c
 # Services (M3): protocol, channels, sandbox.
 USLUGI  := src/wspolne/k1_uslugi.c $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_klatka.c src/wspolne/k1_filtr.c src/wspolne/k1_memfd.c \
            src/wspolne/k1_skarb_klient.c src/wspolne/k1_odbior.c src/wspolne/k1_bat_arch.c \
@@ -164,12 +164,13 @@ $(GEN)/sb/k1_sb_cert.h: narzedzia/klucz_sb.py FORCE | $(GEN)
 
 # Boot screen for GRUB (0.5.8): the K1 mark drawn on the host with the same code, as PNGs — 0.20.7: one per screen mode
 # of the table in the tool, the text with FreeType in its size, and the lists of modes for grub.cfg (scripts/wspolne.sh).
-$(OBJ)/ekran_startowy: narzedzia/ekran_startowy.c $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) $(FT_CFLAGS) -o $@ narzedzia/ekran_startowy.c $(HOST_PRZYB) -lm -lz $(FT_LIBS)
+# 0.29.0 (ADR 0108): the card "Jeszcze jeden krok: klucz K1", shown before MokManager.
+$(OBJ)/ekran_startowy $(OBJ)/ekran_klucza: $(OBJ)/%: narzedzia/%.c narzedzia/obraz_png.c narzedzia/obraz_png.h $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) $(FT_CFLAGS) -o $@ $< narzedzia/obraz_png.c $(HOST_PRZYB) -lm -lz $(FT_LIBS)
 
-$(GEN)/start/tryby.txt: $(OBJ)/ekran_startowy | $(GEN)
-	rm -rf $(GEN)/start $(GEN)/start.tmp && mkdir -p $(GEN)/start.tmp && $(OBJ)/ekran_startowy $(CZCIONKI) $(GEN)/start.tmp \
-		&& mv $(GEN)/start.tmp $(GEN)/start
+$(GEN)/start/tryby.txt: $(OBJ)/ekran_startowy $(OBJ)/ekran_klucza | $(GEN)
+	rm -rf $(GEN)/start $(GEN)/start.tmp && mkdir -p $(GEN)/start.tmp/klucz && $(OBJ)/ekran_startowy $(CZCIONKI) $(GEN)/start.tmp \
+		&& $(OBJ)/ekran_klucza $(CZCIONKI) $(GEN)/start.tmp/klucz && mv $(GEN)/start.tmp $(GEN)/start
 
 $(BIN)/k1-initramfs: src/initramfs/main.c src/wspolne/k1_verity.c src/wspolne/k1_verity.h $(WSPOLNE) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ src/initramfs/main.c src/wspolne/k1_verity.c $(WSPOLNE) $(LDFLAGS_K1)
@@ -309,7 +310,7 @@ $(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/touchpad.h
 # 0.10.0 (ADR 0042): the frame of the zones' windows (strefy.c) is drawn with przybornik's shapes, icons and text
 EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/drm.c src/ekran/tryby.c src/ekran/zapis.c \
          src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/strefy_pliki.c src/ekran/opis.c src/ekran/rozmiar.c \
-         src/ekran/wylaczanie.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/wspolne/k1_skaluj.c \
+         src/ekran/wylaczanie.c src/ekran/kurtyna.c src/ekran/sen_ekran.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c
 EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
 $(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
@@ -319,9 +320,9 @@ $(BIN)/logowanie: $(wildcard src/logowanie/*.c src/logowanie/*.h) $(PRZYB) $(WSP
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(sort $(wildcard src/logowanie/*.c)) $(PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # the desktop shell in modules (0.7.5): main.c (loop), okna, pasek_gorny, pasek_dolny, menu_start — gui.h
-GUI := $(sort $(wildcard src/gui/*.c))
-$(BIN)/gui: $(GUI) src/gui/gui.h src/gui/pulpit_wew.h src/gui/powitanie.h $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -o $@ $(GUI) $(PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+GUI := $(sort $(wildcard src/gui/*.c)) src/aplikacje/zasoby/modele.c
+$(BIN)/gui: $(GUI) src/aplikacje/zasoby/modele.h $(wildcard src/zewnetrzne/karty/*) src/gui/gui.h src/gui/pulpit_wew.h src/gui/powitanie.h $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/aplikacje/zasoby -o $@ $(GUI) $(PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # an application is every .c file of its directory (the Kalkulator: main.c + its engine liczydlo.c) and what it shares
 # with another one (APL_WSPOLNE_<program>: Ustawienia -> Zasilanie names the graphics cards as Zasoby do)
@@ -366,6 +367,10 @@ $(OBJ)/test_dysk_strefy: testy/host/test_dysk_strefy.c src/strefa/dysk.c src/str
 # 0.10.1 step 2 (ADR 0044, D2): the upper limit of a zone's memory
 $(OBJ)/test_inst_prawa: testy/host/test_inst_prawa.c src/nadzorca/inst_prawa.c src/nadzorca/inst_prawa.h $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_inst_prawa.c src/nadzorca/inst_prawa.c $(KOMUNIKAT) $(DOK_C)
+$(OBJ)/test_czas_goscia: testy/host/test_czas_goscia.c src/strefa/gosc/czas.c src/strefa/gosc/czas.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_czas_goscia.c src/strefa/gosc/czas.c
+$(OBJ)/test_sen_zasady: testy/host/test_sen_zasady.c src/nadzorca/sen_zasady.c src/nadzorca/sen_zasady.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_sen_zasady.c src/nadzorca/sen_zasady.c
 $(OBJ)/test_pamiec_stref: testy/host/test_pamiec_stref.c src/nadzorca/pamiec_stref.c src/nadzorca/pamiec_stref.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_pamiec_stref.c src/nadzorca/pamiec_stref.c
 # 0.10.1 step 1 (S3): why a zone ended — the VMM's status and its sandbox's memory events
@@ -452,8 +457,8 @@ $(OBJ)/test_touchpad: testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejs
 	src/wspolne/k1_zdarzenie.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wejscie -o $@ testy/host/test_touchpad.c src/wejscie/touchpad.c src/wspolne/k1_zdarzenie.c
 
-$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
+$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
 
 $(OBJ)/test_pomiar: testy/host/test_pomiar.c src/wspolne/k1_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_pomiar.c src/wspolne/k1_pomiar.c
@@ -502,8 +507,9 @@ $(OBJ)/podglad_instalatora: testy/host/podglad_instalatora.c $(INST_OKNO) src/ap
 		src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/grafika/k1_grafika.c src/grafika/k1_skala.c $(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
 
 # 0.28.0 (#114, ADR 0101): the welcome screen of a start from a stick, as gui draws it (test-wzorce compares it)
-$(OBJ)/podglad_powitania: testy/host/podglad_powitania.c src/gui/powitanie_rys.c src/gui/powitanie.h $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/gui -o $@ testy/host/podglad_powitania.c src/gui/powitanie_rys.c $(HOST_PRZYB) -lm
+POWITANIE := src/gui/powitanie_rys.c src/gui/powitanie_komp.c src/aplikacje/zasoby/modele.c
+$(OBJ)/podglad_powitania: testy/host/podglad_powitania.c $(POWITANIE) src/gui/powitanie.h src/aplikacje/zasoby/modele.h $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/gui -Isrc/aplikacje/zasoby -o $@ testy/host/podglad_powitania.c $(POWITANIE) $(HOST_PRZYB) -lm
 
 $(OBJ)/podglad_grafiki: testy/host/podglad_grafiki.c $(GRAFIKA) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/podglad_grafiki.c src/grafika/k1_grafika.c src/grafika/k1_skala.c -lm
@@ -827,7 +833,7 @@ TESTY_HOST := test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_pak
 	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_pasek_strefy test_klient_start test_menu test_lista \
-	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
+	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_czas_goscia test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania podglad_powitania test_harness test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
@@ -939,7 +945,8 @@ host-podglad_instalatora: $(OBJ)/podglad_instalatora
 
 host-podglad_powitania: $(OBJ)/podglad_powitania
 	$(OBJ)/podglad_powitania 0 0 0 0 > /dev/null
-	$(OBJ)/podglad_powitania 2 1 1 1 60 40 2 > /dev/null
+	$(OBJ)/podglad_powitania 2 0 1 0 100 100 1 0 2 > /dev/null
+	$(OBJ)/podglad_powitania 3 1 1 1 60 40 2 > /dev/null
 
 host-podglad_wylaczania: $(OBJ)/podglad_wylaczania
 	$(OBJ)/podglad_wylaczania 1280 800 0 0 > /dev/null

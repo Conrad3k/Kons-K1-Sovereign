@@ -11,7 +11,7 @@ void do_nadzorcy(void)
     EXPECT(zle(K(K1_KOM_URUCHOM, 0, K1_APL_MAKS + 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(ok(K(K1_KOM_WYLACZ, 0, 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(ok(K(K1_KOM_WYLACZ, 0, 2, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
-    EXPECT(zle(K(K1_KOM_WYLACZ, 0, 3, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_WYLACZ, 0, 4, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(ok(K(K1_KOM_TEST_PROBA, 0, K1_PROFIL_NOTATKI, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(zle(K(K1_KOM_TEST_PROBA, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     /* 0.9.0: a channel to skarbiec for the test program, as one owner (a profile) */

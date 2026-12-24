@@ -2,7 +2,7 @@
 "Enter: odblokuj   ·   zapomniane hasło = nowe konto" = "Enter: unlock   ·   forgotten password = new account"
 "Nie udało się wysłać hasła" = "The password could not be sent"
 "Usługa danych niedostępna" = "The data service is not available"
-"Odblokowano. Uruchamiam pulpit…" = "Unlocked. Starting the desktop…"
+"Odblokowano" = "Unlocked"
 "Dane na dysku są uszkodzone. Uruchamiam bez nich…" = "The data on the disk is damaged. Starting without it…"
 "Złe hasło" = "Wrong password"
 "Nie udało się odblokować. Spróbuj jeszcze raz" = "Unlocking failed. Try again"

@@ -2,7 +2,7 @@
 #include "nadzorca.h"
 
 int zasoby_kanal = -1; /* our end of the channel to Zasoby (its fd 4; we only write) */
-int bateria_kanal = -1; /* our end of the battery channel to gui (its fd 5; we only write) */
+int bateria_kanal = -1; /* our end of the channel to gui: the battery and all it shows (its fd 5; we only write) */
 static struct k1_bateria bateria_wyslana;
 static int bateria_znana; /* bateria_wyslana is what gui got on this channel */
 static int sesja_wyslana = -1; /* the K1_KOM_SESJA gui got on this channel (-1: none yet) */
@@ -53,7 +53,12 @@ void odczytaj_baterie(double t)
         energia_zasilanie(bateria_teraz.obecna, bateria_teraz.zasilacz), energia_probka(t, &bateria_teraz);
 }
 
-static struct k1_komunikat komunikat_baterii(const struct k1_bateria *b)
+const struct k1_bateria *bateria_odczyt(void)
+{
+    return bateria_odczytana ? &bateria_teraz : NULL;
+}
+
+struct k1_komunikat komunikat_baterii(const struct k1_bateria *b)
 {
     return k1_komunikat_nowy(K1_KOM_BATERIA, 0, b->obecna, b->obecna ? b->procent : -1, b->obecna ? b->stan : 0,
                              b->zasilacz, 0);
@@ -71,7 +76,7 @@ static struct k1_komunikat komunikat_pomiaru(void)
                              b->obecna ? k1_bateria_minuty(b, moc_srednia) : -1);
 }
 
-/* A new channel to gui / the password screen, or to Ustawienia: they get everything again. */
+/* A new channel to gui, or to Ustawienia: they get everything again. */
 void bateria_nowy_kanal(void)
 {
     powitanie_nowy_gui(); /* 0.28.0: first — gui waits for it */
@@ -84,8 +89,8 @@ void bateria_nowy_kanal(void)
     dzwiek_nowy_gui(); /* 0.12.0 step 1: its channel to the sound service */
     tpm_nowy_gui();    /* 0.13.0 step 2: OCHRONA */
     wejscia_nowy_gui(); /* 0.13.0 step 5: OCHRONA USB */
-    ratunek_nowy_ekran(); /* step 3: the rescue screen's state */
     akt_nowy_gui();
+    sen_nowy_gui();    /* 0.29.0: whether K1 can sleep */
 }
 
 void zasoby_nowy_kanal(void)
@@ -104,6 +109,7 @@ void ustawienia_nowy_kanal(void)
     filmy_nowy_kanal_ustawien(); /* 0.10.9 step 2: what the card decodes */
     posrednik_nowy_kanal_ustawien(); /* step 5: whether it serves fast graphics */
     energia_nowy_kanal_ustawien(); /* 0.25.12 (#123): power plan and GPU sleep status */
+    sen_nowe_ustawienia(); /* 0.29.0: the last sleep */
     dzwiek_nowe_ustawienia(); /* 0.12.0 step 2: Ustawienia → Dźwięk, its channel to the sound service */
 }
 
@@ -113,7 +119,7 @@ void wyslij_baterie(void)
 {
     struct k1_komunikat k;
     int z = blokada_mozliwa() | zacheta_hasla() << 1; /* SESJA a, b (0.13.0 step 5) */
-    if (bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI && z != sesja_wyslana) {
+    if (bateria_kanal >= 0 && z != sesja_wyslana) {
         k = k1_komunikat_nowy(K1_KOM_SESJA, 0, z & 1, z >> 1, 0, 0, 0);
         if (k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1) == 0)
             sesja_wyslana = z;
@@ -129,8 +135,7 @@ void wyslij_baterie(void)
     }
     /* 0.11.8 step 3: gui's battery popover — after a change only (it changes with a reading, not more often) */
     k = komunikat_pomiaru();
-    if (gui_kanal_uid == K1_UID_GUI &&
-        (!pomiar_znany || k.a != pomiar_wyslany.a || k.b != pomiar_wyslany.b || k.c != pomiar_wyslany.c ||
+    if ((!pomiar_znany || k.a != pomiar_wyslany.a || k.b != pomiar_wyslany.b || k.c != pomiar_wyslany.c ||
          k.d != pomiar_wyslany.d || k.e != pomiar_wyslany.e) &&
         k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1) == 0) {
         pomiar_wyslany = k;

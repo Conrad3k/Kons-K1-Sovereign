@@ -52,7 +52,7 @@ UID 103, klatka: baza + `pread64`, `pwrite64`, `fdatasync` (partycja i memfd —
 | siec | zapamiętane sieci Wi-Fi |
 | nadzorca | historia baterii, sesje, aktualizacje, plan zasilania; pliki ze stref; obrazy aplikacji |
 | VMM strefy | dysk swojej sesji; czyta obraz swojej aplikacji |
-| ekran hasła | tylko odblokowanie (`SKARB_ODBLOKUJ`) |
+| ekran hasła | tylko odblokowanie (`SKARB_ODBLOKUJ`): przy starcie otwiera magazyn; po śnie, gdy magazyn jest otwarty, tylko sprawdza hasło — z tym samym limitem prób — i mówi nadzorcy `BLOKADA` a = 0 (ADR 0109) |
 
 **Hasło** (ADR 0017): magazyn z hasłem jest zablokowany, póki ekran hasła go nie otworzy; do tej pory każda prośba dostaje „złe
 hasło”. Zmienia je tylko pulpit (ekran zabezpieczeń). Od trzeciej złej próby rosnąca przerwa: 5 s … 5 min.

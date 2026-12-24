@@ -117,10 +117,8 @@ sprawdzenia, jest odrzucany bez odpowiedzi (liczony w logu).
 | `STREFA_GNIAZDO` a = `K1_STREFA_FILMY` / `STREFA_ODMOWA` obiekt 0 (0.13.2) | nadzorca → VMM | kanał do dekodera (+ fd) / odmowa (od 0.14.0 krok 4 b = `K1_STREFA_FILMY`; a = `K1_STREFA_ODM_BLAD`; `K1_STREFA_ODM_LIMIT` — poprzedni dekoder jeszcze się kończy, VMM pyta znowu do 2 s) |
 
 ## Ustawienia → Przeglądarka
-Do 0.10.9 krok 5 jedna cicha linia pod listą sesji mówiła, co rozpakowuje karta („Karta graficzna tego komputera
-rozpakowuje filmy: H.264” / „Ten komputer nie rozpakowuje filmów kartą graficzną.” …). **Od kroku 6 jej nie ma** — decyzja
-właściciela 2026-11-20: filmy kartą nie wchodzą do 0.10.9 (strona strefy dla filmów — „może”, `docs/DO_ZROBIENIA.txt`).
-Usługa i pytanie przy starcie zostają (gotowe na później); Ustawienia tylko logują `FILMY_KARTA` (test-m4).
+Jedna cicha linia pod listą sesji mówi, co rozpakowuje karta tego komputera (`FILMY_KARTA`: stan i kodeki), pod linią o szybkiej
+grafice.
 
 ## Dekoder testowy (T7, S17)
 QEMU nie udaje karty Intela, więc drogę dekodera (okno, sprawdzanie, pamięć, klatka) testuje `testowy.c`: bez karty,

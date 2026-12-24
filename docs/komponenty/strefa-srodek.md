@@ -52,6 +52,10 @@ Sesje Ogólna, Bank i Prywatna to osobne maszyny z tym samym obrazem.
 - **Skala** (ADR 0089): VMM podaje `k1.skala=N`; zmiana działa po ponownym otwarciu sesji. Discord rysuje się w 100 % —
   kompozytor nie ma `wp_fractional_scale_v1`.
 
+## Zegar gościa (`czas.c`)
+Gdy komputer śpi, zegar maszyny strefy stoi. Po pobudce VMM (`STREFA_POBUDKA`) wysyła agentowi wiersz „czas S MS” — chwilę według zegara K1 —
+a program startowy sprawdza go (`czas_z_linii`) i ustawia zegar gościa. Bez tego strony z certyfikatami i sesje logowania liczyłyby czas od nowa.
+
 ## Aplikacja ze Sklepu (`aplikacja.c`, tabela w `aplikacja.h`)
 VMM podaje `k1.aplikacja=<obraz>`, a wiersz `K1_APL_STREFY` mówi resztę (ADR 0097):
 

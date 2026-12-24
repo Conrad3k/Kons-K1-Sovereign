@@ -59,8 +59,8 @@ a dysk musi mieć ten sam rozmiar; zapis naraz najwyżej jeden (drugie okno: `K1
    jakie nadzorca przyjmie od tych okien.
 
 Bez pendrive'a K1 Instalator nie ma przycisku, tylko tekst: start z ISO — jak przygotować pendrive; dwa
-pendrive'y K1, z których żaden nie ma działającego wydania — który odłączyć; K1 zainstalowany na dysku — karta z linkiem do Ustawień → Aktualizacje (0.10.5; od 0.7.6
-do 0.10.2 jedno zdanie „Aktualizacje są możliwe poprzez nośnik USB.”).
+pendrive'y K1, z których żaden nie ma działającego wydania — który odłączyć; K1 zainstalowany na dysku — karta z linkiem
+do Ustawień → Aktualizacje.
 
 ## Aktualizacja przez sieć (0.10.5 krok 2, ADR 0046)
 Tryby `K1_INST_SIEC_*` (`INST_ZADANIE` a = 3…6; o każdy prosi tylko nadzorca, żadne okno — c = 1: test aktualizacji;
@@ -218,8 +218,8 @@ K1 0.6.2–0.6.3) zniknął w 0.9.0. Nadzorca czyta oba manifesty do listy (wers
 wersja; przy tej samej — „Zapisz K1 na dysku jeszcze raz”.
 
 ## A/B i Secure Boot (0.7.0, ADR 0022)
-K1-EFI w formacie 2 (`k1_uklad.h`): FAT32 1600 MiB (do 0.10.9 krok 4 — 280 MiB), blok układu w zarezerwowanych sektorach,
-grubenv, miejsca `/k1/a.img` i `/k1/b.img` (768 MiB, do kroku 4b 128 MiB — rozmiar w bloku układu: wewnętrzny FAT
+K1-EFI w formacie 2 (`k1_uklad.h`): FAT32 1600 MiB, blok układu w zarezerwowanych sektorach,
+grubenv, miejsca `/k1/a.img` i `/k1/b.img` (768 MiB, rozmiar w bloku układu: wewnętrzny FAT
 z `k1.efi`, od 0.10.9 zaraz za nim obraz przeglądarki z drzewem dm-verity — kończy się z końcem obrazu miejsca, ADR 0050 —
 + manifest formatu 2 w ostatnim MiB miejsca). **Inny rozmiar miejsc na dysku niż w wydaniu** (K1 zainstalowany 0.10.7
 lub starszym): aktualizacja z pendrive'a i przez sieć odmawia przed zapisem (`K1_INST_BLAD_UKLAD`, „zainstaluj od
@@ -239,13 +239,26 @@ w programie zapisującym (także w starszym, który instaluje nową wersję).
 - **Potwierdzenie** robi nadzorca po starcie (`rozruch.c`), **Secure Boot** — nadzorca na prośbę okna
   (`efi.c`, `SB_KLUCZ` → `SB_STAN`; po wpisaniu klucza okno może poprosić o restart).
 - Ustawienia → Aktualizacje (0.10.5): wersja, która działa, i skąd (miejsce A/B na dysku, pendrive, bez instalacji),
-  co jest w drugim miejscu, wiadomość o czekającej / nieudanej aktualizacji (do 0.10.2 w Instalatorze).
+  co jest w drugim miejscu, wiadomość o czekającej albo nieudanej aktualizacji.
 - Instalator: lista dysków z wersją zapasową (`INST_AB`), ekran „Secure Boot…” (stan, kroki właściciela, „Przygotuj klucz K1”, „Uruchom ponownie”). Link „Secure Boot…” jest
   na liście **zawsze, gdy nadzorca podał stan** — także bez systemu do skopiowania, czyli gdy K1 działa z dysku, na którym
-  go zainstalowano (0.8.5 krok 4: do 0.8.3 link był rysowany tylko obok listy dysków, więc na dysku X230 go nie było —
-  zgłoszenie właściciela). Klucz przygotowany przy wcześniejszym starcie, a MokManager się nie pojawił (`MokNew` czeka):
+  go zainstalowano. Klucz przygotowany przy wcześniejszym starcie, a MokManager się nie pojawił (`MokNew` czeka):
   okno pokazuje „Uruchom ponownie” i zdanie, co zrobić (z dysku, bez pendrive'a, klawisz na niebieskim ekranie w 10 s);
   nadzorca pozwala wtedy na ponowne uruchomienie z tego okna (`sb_czeka` także z odczytu stanu).
+
+## Klucz K1 przy pierwszym starcie (0.29.0, ADR 0108)
+Komputer z Secure Boot, który nie zna klucza K1, nie kończy na błędzie. Dzieje się to w GRUB-ie, przed K1; te same pliki są na
+pendrivie, płycie i dysku (`pliki_klucza`, `grub_klucz` i `klucz_cfg` w `scripts/wspolne.sh`):
+1. **Sito klucza:** gdy Secure Boot działa (`lockdown` = y), `grub.cfg` próbuje załadować `k1/klucz.efi` (`narzedzia/probka_klucza.py`,
+   podpisany jak `k1.efi`). Udało się — komputer zna klucz, start idzie dalej; programu nikt nie uruchamia.
+2. **Karta klucza:** nie udało się — `boot/grub/klucz.cfg` pokazuje obraz z `narzedzia/ekran_klucza.c` (motyw GRUB-a z jednym obrazkiem,
+   bo przy Secure Boot GRUB nie wczyta czcionek), po polsku albo w języku z grubenv. **L** zmienia język, **B** otwiera ustawienia
+   firmware'u, **W** (po angielsku **S**) wyłącza komputer. Edytor i konsola GRUB-a (`e`, `c`) są zamknięte (`superusers` bez hasła). Gdy
+   karty nie da się narysować, zostaje tekst na konsoli.
+3. **Enter** uruchamia `mmx64.efi` (MokManager). `K1.cer` jest pierwszym plikiem głównego katalogu, więc stoi na górze listy. Bez
+   klawisza przez 10 s MokManager się kończy, a karta wraca.
+Klucza deweloperskiego karta nie proponuje: w budowie bez `K1_KLUCZ_PODPISU` powstaje tylko w obrazach testowych
+(`klucz_do_wpisania`). Droga ze środka K1 (`MokNew`, wyżej) zostaje.
 
 ## Wymiana plików startowych (0.9.0, ADR 0038)
 `src/instalator/start.c`, przy aktualizacji A/B, gdy blok układu dysku i pendrive'a mówi to samo (rozmiar FAT,
@@ -288,7 +301,7 @@ i dysku (`k1_fat32.c`: każda liczba sprawdzana, łańcuchy klastrów z granicą
 | `test_start` (host, 0.9.0; obrazy z mtools — `obrazy_efi.sh`): skrót drzewa niezależny od położenia; wymiana — pliki startowe pendrive'a na dysku, grubenv i miejsca dysku nietknięte, druga wymiana nic nie pisze; **przerwanie przed każdym zapisem po kolei** → stare albo nowe pliki, następne uruchomienie kończy z czystym FAT (obie kopie równe); NEGATYWNE: inny układ, brak miejsca, zepsuty FAT dysku (pętla, miejsce A ucięte) — nic nie zapisane; zapis odczytany inaczej — bez przełączenia; zepsute drzewa (pętla, wolny/zarezerwowany klaster w łańcuchu, za krótki łańcuch, klaster w dwóch plikach); wynik czytają mtools i `fsck.fat` | funkcjonalny + negatywny |
 | `fuzz_fat32`: dowolna K1-EFI — drzewo, skrót, wymiana w pamięci (zapis tylko w granicach) | fuzzing |
 | `test-m5f.sh` (QEMU): pendrive + pusty dysk → Instalator z menu → bez „USUŃ” nic się nie dzieje → instalacja (pliki startowe dysku = pendrive'a, `fsck.fat`) → GPT (sfdisk) → start z samego dysku → nowy magazyn → (0.9.0) „stare” pliki startowe na dysku (mtools): pendrive ze zmienionym `grub.cfg` → odmowa, K1-EFI dysku nietknięta; aktualizacja przerwana (QEMU wyłączone w trakcie zapisu plików startowych) → dysk startuje → pendrive + dysk: dane z dysku, aktualizacja A/B do miejsca B z wymianą plików startowych (pliki dysku = pendrive'a, starego pliku nie ma, `fsck.fat`) → start z dysku (OVMF z nowych plików startowych): B na próbę, potwierdzone, magazyn otwarty (dane przetrwały) → uszkodzone „nowe” miejsce A: GRUB wraca do B, K1 zgłasza → starsza wersja zablokowana | funkcjonalny + negatywny |
-| `test-m6.sh` (QEMU, OVMF z Secure Boot): klucz K1 w MOK → pulpit; bez klucza / zmieniony `k1.efi` → odmowa z wyjaśnieniem; z kluczem wydania: „Przygotuj klucz K1” → MokManager → Secure Boot → K1 startuje | funkcjonalny + negatywny |
+| `test-m6.sh` (QEMU, OVMF z Secure Boot): klucz K1 w MOK → pulpit; bez klucza → karta w obu językach (pendrive i płyta), MokManager, powrót karty po 10 s, kroki z karty klawisz po klawiszu → K1 startuje; zmieniony `k1.efi` → odmowa z wyjaśnieniem; z kluczem wydania: „Przygotuj klucz K1” → MokManager → Secure Boot → K1 startuje | funkcjonalny + negatywny |
 | `test-m6.sh` (0.8.5 krok 4): K1 z dysku SATA bez pendrive'a — „system do skopiowania: brak”, link „Secure Boot…” widać na zrzucie (kolor akcentu), otwiera ekran; z kluczem wydania — „Przygotuj klucz K1” zapisuje `MokNew` | funkcjonalny (na 0.8.3 czerwony) |
 | `test_uklad`, `fuzz_uklad` (host): blok układu, grubenv (te same bajty co `grub-editenv`), decyzja A/B | jednostkowy + fuzzing |
 | w systemie: klatki `instalator` i `instalacja` (próby), okno Instalatora w klatce, spis programów obrazu | negatywny |

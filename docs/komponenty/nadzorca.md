@@ -18,12 +18,13 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | Sprawa | Moduły | Więcej |
 |---|---|---|
 | pętla, usługi, klatki, logi, prośby pulpitu | `main.c`, `uslugi.c`, `profile.c`, `logi.c`, `prosby_pulpitu.c`, `dziecko.c` | niżej |
+| uśpienie, przyciski, blokada sesji | `sen.c`, `sen_zasady.c`, `przyciski.c`, `haslo_ekran.c` | niżej, `logowanie.md`, `ekran.md` |
 | urządzenia i zdarzenia jądra | `urzadzenia.c`, `wejscia.c`, `uevent.c`, `dyski.c` | niżej |
 | skarbiec i etapy startu | `skarb.c`, `powieksz.c`, `od_nowa.c` | niżej, `skarbiec.md` |
 | rozruch A/B, Secure Boot, TPM | `rozruch.c`, `efi.c`, `efi_wpis.c`, `tpm.c` | niżej, `instalator.md` |
 | instalacja i aktualizacje | `instalacja.c`, `inst_*.c`, `aktualizacja*.c` | niżej, `instalator.md`, `aktualizacja.md` |
 | tryb ratunkowy i raport | `ratunek.c`, `raport*.c`, `linia_jadra.c` | niżej, `ratunek.md` |
-| język i motyw przed skarbcem, ekran powitalny | `jezyk.c`, `powitanie.c` | niżej, `jezyki.md`, `gui.md` |
+| język i motyw przed skarbcem, ekran powitalny | `jezyk.c`, `powitanie.c`, `komputer.c` | niżej, `jezyki.md`, `gui.md` |
 | pliki, pendrive, dekodery | `pendrive.c`, `dekoder.c`, `muzyka.c` | niżej, `czytnik.md`, `dekoder.md`, `dekoder_muzyki.md` |
 | sieć i Wi-Fi | `siec*.c`, `wifi*.c` | `siec.md` |
 | strefy | `strefy*.c`, `obraz_strefy.c`, `pamiec_stref.c`, `sesje.c` | niżej, `strefa.md`, `raptor-bridge.md` |
@@ -282,6 +283,32 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - **Czy K1 wystartował z pendrive'a** (`start_z_pendrive`): dysk z wpisu startowego firmware'u (`BootCurrent`); gdy wpis nie mówi,
   której partycji dotyczy — nośniki z tą samą wersją K1, a przy tej samej wersji na dysku i na pendrivie rozstrzyga, czy wpis jest
   wpisem USB. `ratunek_sprawdz` czeka na nośnik, który dopiero się zgłasza.
+- **„Twój komputer”** (`komputer.c`, ADR 0111): dopóki ekran powitalny o to prosi (`KOMPUTER` a = 1), nadzorca co 2 s patrzy na
+  komputer i przy zmianie wysyła gui komplet: `ZASOBY_KARTY` każdej karty, `ZASOBY_SPRZET` i na końcu `KOMPUTER` — pamięć, bity
+  (wirtualizacja, Secure Boot, TPM 2.0), odpowiedź pośrednika o szybkiej grafice, liczba dysków i największy z nich. Same liczby.
+
+## Uśpienie (ADR 0109)
+**Kto prosi:** `WYLACZ` a = 3 od gui i ekranu hasła, `SEN_EKRAN` a = 2 od ekranu (klawisz uśpienia), przycisk zasilania albo uśpienia
+i zamknięta pokrywa (`przyciski.c`: urządzenia ACPI, które nie mają żadnego innego klawisza i nie są na USB — `k1_urz_przycisk`). Prośba jest odrzucana
+z powodem w logu, gdy K1 się wyłącza, zapisuje dysk (instalacja, aktualizacja) albo jądro nie umie spać; pokrywa — także, gdy jest inny monitor.
+
+**Przebieg (`sen.c`):**
+1. magazyn ma hasło → blokada sesji (`haslo_ekran.c`: `BLOKADA` a = 1 do ekranu, start `logowanie`);
+2. `SEN` a = 1 → ekran gasi obraz i odpowiada `SEN_EKRAN` a = 1 (najwyżej 2 s czekania);
+3. budzik zegara sprzętowego (`/dev/rtc0`) i `mem` do `/sys/power/state`; jądro wybiera S3 albo S0ix. Odmowa → jeszcze raz po 2 s, potem ekran wraca
+   z wiadomością „Komputer nie zasnął”, a w logu jest krok i urządzenie, które odmówiło (`suspend_stats`);
+4. pobudka: przycisk, klawisz albo otwarta pokrywa → `SEN` a = 0 i pulpit albo ekran hasła. Budzik i pobudka przy zamkniętej pokrywie zostają z ciemnym
+   ekranem: 5 % baterii albo mniej → wyłączenie, inaczej dalszy sen (przerwy 2, 5, 15 i 60 s, gdy coś budzi go raz po raz).
+
+**Budzik** (`sen_zasady.c`, bez wejścia i wyjścia): na baterii pierwszy raz po godzinie, potem po połowie czasu, jaki zostaje przy dotychczasowym spadku
+(15 min–6 h); na zasilaczu co 3 h; bez baterii wcale.
+
+**Po pobudce:** log „pobudka (użytkownik): sen 28800 s, z baterii ubyło 1,2 %, najgłębszy stan 97 %”, `SEN_STAN` do gui i Ustawień, `STREFA_POBUDKA`
+do każdej strefy (jej zegar stał), po śnie dłuższym niż minuta nowe pytanie o adres na kablu, pełne sprawdzenie urządzeń. Przez 1,5 s przycisk zasilania nic nie robi:
+to nim obudzono komputer.
+
+**Blokada** otwiera się tylko po `BLOKADA` a = 0 od skarbca, który sprawdził hasło (ten sam limit prób co przy starcie). Nowy ekran dostaje `BLOKADA`
+przed pierwszym klientem; koniec skarbca zostawia sesję zablokowaną.
 
 ## Bateria
 - Co 15 s (i po zdarzeniu jądra) `bateria.c` czyta `class/power_supply` i przy zmianie wysyła `BATERIA` do gui; `BATERIA_POMIAR` —

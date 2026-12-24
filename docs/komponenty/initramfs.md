@@ -15,7 +15,7 @@ sprawdzany przez dm-verity.
 Działa jako PID 1 z pełnymi uprawnieniami roota, zanim cokolwiek innego wystartuje. Ufa jądru
 i własnemu kodowi (wbudowanemu w initramfs, od 0.7.0 podpisanemu w `k1.efi`). **Nie ufa**: linii poleceń
 (walidacja), urządzeniu blokowemu i jego zawartości (dm-verity ze skrótem z linii poleceń; skrót
-niepodpisany do 0.7.0 — RYZYKA R1).
+RYZYKA R1).
 
 ## Uprawnienia
 UID 0, wszystkie capabilities (potrzebne: `CAP_SYS_ADMIN` do montowania i chroot, `CAP_SYS_BOOT`

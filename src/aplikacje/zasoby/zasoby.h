@@ -91,7 +91,6 @@ void rysuj_druga(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
 
 /* urzadzenia.c (0.24.1): ZASOBY_SPRZET; the devices' names; the panel's title row */
 void sprzet_dane(const struct k1_komunikat *k);
-void procesor_model(char *buf, size_t n);
 void siec_model(char *buf, size_t n);
 void tytul_panelu(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, const char *nazwa, const char *model);
 

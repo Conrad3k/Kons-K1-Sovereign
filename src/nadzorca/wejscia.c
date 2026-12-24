@@ -16,7 +16,7 @@
 #define WEJSCIA_CZEKAJ_S 2.0
 #define ZNANE_MAKS 32 /* marks remembered in this boot (allowed or refused) */
 
-enum { W_BRAK, W_DOZWOLONE, W_CZEKA, W_ODMOWA };
+enum { W_BRAK, W_DOZWOLONE, W_CZEKA, W_ODMOWA, W_PRZYCISK /* 0.29.0: nadzorca's own (przyciski.c) */ };
 
 static struct {
     uint8_t stan, rodzaj; /* W_*, K1_URZ_* */
@@ -83,8 +83,8 @@ static int jest_dozwolona_klawiatura_albo_mysz(void)
 /* A node eventN seen for the first time: what it is and what happens to it. */
 static void nowe(int nr)
 {
-    char ev[40], key[256], rel[40], abs_[40], prop[40], v[8], p[8], nazwa[130], cel[256], sciezka[64];
-    struct k1_urz_bity b = { ev, key, rel, abs_, prop };
+    char ev[40], key[256], rel[40], abs_[40], prop[40], sw[40], v[8], p[8], nazwa[130], cel[256], sciezka[64];
+    struct k1_urz_bity b = { ev, key, rel, abs_, prop, sw };
     ssize_t n;
     int usb;
     czytaj_urz(nr, "capabilities/ev", ev, sizeof ev);
@@ -92,6 +92,7 @@ static void nowe(int nr)
     czytaj_urz(nr, "capabilities/rel", rel, sizeof rel);
     czytaj_urz(nr, "capabilities/abs", abs_, sizeof abs_);
     czytaj_urz(nr, "properties", prop, sizeof prop);
+    czytaj_urz(nr, "capabilities/sw", sw, sizeof sw);
     czytaj_urz(nr, "id/vendor", v, sizeof v);
     czytaj_urz(nr, "id/product", p, sizeof p);
     czytaj_urz(nr, "name", nazwa, sizeof nazwa);
@@ -101,6 +102,13 @@ static void nowe(int nr)
     usb = k1_urz_na_usb(cel);
     w[nr].rodzaj = (uint8_t)k1_urz_rodzaj(&b);
     w[nr].znak = k1_urz_znak(v, p, nazwa);
+    if (!usb && k1_urz_przycisk(&b)) { /* the firmware's power button, sleep button, lid */
+        int fd = otworz_wejscie(nr);
+        w[nr].stan = W_PRZYCISK;
+        if (fd >= 0)
+            przyciski_dodaj(nr, fd);
+        return;
+    }
     if (!usb || !po_pulpicie || znany(w[nr].znak) == W_DOZWOLONE) {
         w[nr].stan = W_DOZWOLONE; /* remembered are only the owner's answers: a copy of the ids of a device seen at boot asks */
     } else if (znany(w[nr].znak) == W_ODMOWA) {
@@ -253,7 +261,7 @@ void wejscia_okresowe(void)
     static double wyslano;
     struct k1_komunikat k;
     int i, rodzaj = 0, ile = 0;
-    if (bateria_kanal < 0 || gui_kanal_uid != K1_UID_GUI)
+    if (bateria_kanal < 0)
         return;
     for (i = 0; i < 32; i++)
         if (w[i].stan == W_CZEKA) {

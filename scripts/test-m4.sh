@@ -180,7 +180,7 @@ if tryb == "ponownie":
     zrzut("ponownie-ustawienia-haslo")
     n_otw = q.ile(r"K1-GUI: ekran zabezpieczeń otwarty")
     monitor("sendkey ctrl-alt-delete")
-    menu_z = czekaj(r"K1-GUI: ekran zabezpieczeń: Hasło (\d+),(\d+); Uruchom ponownie", czas=30)
+    menu_z = czekaj(r"K1-GUI: ekran zabezpieczeń: Hasło (\d+),(\d+); (?:Uśpij [\d,]+; )?Uruchom ponownie", czas=30)
     sprawdz("Ctrl+Alt+Del przy oknie Ustawień: ekran zabezpieczeń (bez „Zablokuj” — nie ma hasła); okno nie dostaje Delete",
             menu_z and q.ile(r"K1-GUI: ekran zabezpieczeń otwarty") > n_otw and
             czekaj(r"K1-EKRAN: Ctrl\+Alt\+Del: do powłoki", czas=10))

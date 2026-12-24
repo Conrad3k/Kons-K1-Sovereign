@@ -2,7 +2,9 @@
 # Test etapu M6 (0.7.0, ADR 0022): Secure Boot z kluczem K1. Oprogramowanie UEFI z obsługą Secure Boot
 # (OVMF secboot) i trwałymi zmiennymi; klucze Microsoftu wpisane jak w laptopie (shim jest podpisany przez MS).
 # 1. Secure Boot włączony, klucz K1 w MOK: shim → GRUB → k1.efi → pulpit; Instalator: „włączony, klucz wpisany”;
-# 2. Secure Boot włączony, klucza K1 nie ma: GRUB odmawia, na ekranie wyjaśnienie, K1 nie startuje;
+# 2. (0.29.0, ADR 0108) Secure Boot włączony, klucza K1 nie ma: zamiast K1 karta „Jeszcze jeden krok: klucz K1” (po polsku,
+#    L — po angielsku), Enter → MokManager; bez klawisza przez 10 s karta wraca; potem kroki z karty, klawisz po klawiszu,
+#    i K1 startuje z włączonym Secure Boot; ta sama karta z płyty (ISO);
 # 3. Secure Boot włączony, klucz jest, ale k1.efi zmieniony (jeden bajt): odmowa jak wyżej;
 # 4. klucz wydania (sekret K1_KLUCZ_PODPISU): pełna droga właściciela — Instalator → Secure Boot → „Przygotuj
 #    klucz K1” → restart → MokManager (Enroll MOK → Continue → Yes → hasło „kons” → Reboot) → Secure Boot
@@ -29,6 +31,8 @@ echo "[k1] test M6: Secure Boot — klucz K1 w MOK, odmowa bez klucza i dla zmie
 uruchom() {
     tryb=$1 nazwa=$2 nosnik=--pendrive; LOG=$TESTY/m6-$nazwa.log MON=$TESTY/m6-$nazwa.sock
     [ "${5:-}" = dysk ] && nosnik=--dysk-uefi
+    [ "${5:-}" = plyta ] && nosnik="--vga virtio --iso"
+    # shellcheck disable=SC2086 # the disc has two options
     "$K1_REPO/scripts/uruchom-qemu.sh" $nosnik "$4" --zmienne-uefi "$3" --log "$LOG" --monitor "$MON" --czas "$CZAS" &
     QPID=$!
     K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I - "$tryb" "$LOG" "$MON" "$TESTY" "$CZAS" <<'PY' || r=1
@@ -57,11 +61,54 @@ def instalator_sb():
     if not (o and s): return None
     return int(o.group(4)), int(o.group(5)), s
 
-if tryb in ("sb-bez-klucza", "sb-zmieniony"):
+niebieski = lambda w_, h_, px: w_ > 0 and px(w_ // 2, h_ // 2)[2] > 120 and px(w_ // 2, h_ // 2)[0] < 60  # MokManager
+KARTA = r"Kons K1: Secure Boot bez klucza K1, karta "
+
+def widac_karte(w_, h_, px):
+    """The card's seven terracotta numbers, one under another, on its dark ground (narzedzia/ekran_klucza.c)."""
+    akcent = lambda p: p[0] > 190 and 90 < p[1] < 150 and p[2] < 110
+    return w_ > 0 and max(sum(akcent(px(x, y)) for y in range(h_ // 4, h_ * 3 // 4, 3)) for x in range(0, w_ // 2, 3)) >= 28
+
+if tryb in ("sb-karta", "sb-karta-plyta"):
+    sprawdz("Secure Boot bez klucza K1: zamiast K1 karta z krokami, po polsku",
+            czekaj(KARTA + "pl", czas=200) and widac_karte(*q.zrzut("2-karta-pl", gdy=widac_karte, czas=60)))
+    if tryb == "sb-karta-plyta":
+        q.monitor("sendkey ret")
+        sprawdz("z płyty: Enter otwiera MokManagera", niebieski(*q.zrzut("2-mok-plyta", gdy=niebieski, czas=60)))
+        q.koniec()
+    q.monitor("sendkey l")
+    sprawdz("L: ta sama karta po angielsku",
+            czekaj(KARTA + "en", czas=30) and widac_karte(*q.zrzut("2-karta-en", gdy=widac_karte, czas=60)))
+    n = q.ile(KARTA + "en")
+    q.monitor("sendkey ret")
+    sprawdz("Enter: MokManager („Press any key to perform MOK management”)",
+            niebieski(*q.zrzut("2-mok-pytanie", gdy=niebieski, czas=60)))
+    sprawdz("10 s bez klawisza: MokManager się kończy, a karta wraca (nie czarny ekran, nie menu firmware'u)",
+            czekaj(KARTA + "en", od=n, czas=90) and widac_karte(*q.zrzut("2-karta-wraca", gdy=widac_karte, czas=60)))
+    q.monitor("sendkey ret")
+    q.zrzut("2-mok", gdy=niebieski, czas=60)
+    # the card's steps, key by key; fixed pauses — MokManager logs nothing (as in mok-2 below)
+    for i, krok in enumerate((["ret"], ["down", "ret"], ["ret"], ["ret"], ["down", "ret"], ["down", "ret"])):
+        for k in krok:
+            q.monitor("sendkey " + k); time.sleep(1.5)
+        q.zrzut(f"2-mok-krok{i + 1}")
+    sprawdz("NEGATYWNE: do tej chwili nic z K1 nie wystartowało", "K1-INITRAMFS" not in tekst())
+    q.brak_qemu = True  # „Reboot” ends QEMU (-no-reboot): expected
+    q.monitor("sendkey ret")
+    q.czekaj_na(lambda: not os.path.exists(sys.argv[3]) or not q.monitor_tekst("info status"), czas=20)
+    q.koniec(wylacz=False)
+
+if tryb == "sb-po-karcie":
+    sprawdz("po krokach z karty: K1 startuje z włączonym Secure Boot, karta już nie wraca",
+            czekaj(r"K1-GUI: ekran powitalny|K1-GUI: pulpit gotowy", czas=200) and "Secure boot enabled" in tekst() and
+            "karta pl" not in tekst())
+    koniec()
+
+if tryb == "sb-zmieniony":
     m = czekaj(r"Kons K1 [0-9.]+ nie moze wystartowac", czas=200)
     q.zrzut(tryb)
-    sprawdz("Secure Boot: " + ("klucza K1 nie ma" if tryb == "sb-bez-klucza" else "k1.efi zmieniony") +
-            " — GRUB odmawia, na ekranie wyjaśnienie, K1 nie startuje", m and "K1-INITRAMFS" not in tekst())
+    sprawdz("Secure Boot: k1.efi zmieniony — GRUB odmawia, na ekranie wyjaśnienie, K1 nie startuje",
+            m and "K1-INITRAMFS" not in tekst() and not q.ile(KARTA))
     q.koniec()
 
 if tryb == "sb-z-kluczem":
@@ -91,7 +138,6 @@ if tryb == "mok-1":  # release key: K1 prepares the key for MokManager
     q.czysty_log(); q.koniec(wylacz=False)
 
 if tryb == "mok-2":  # MokManager: the owner's steps
-    niebieski = lambda w_, h_, px: w_ > 0 and px(w_ // 2, h_ // 2)[2] > 120 and px(w_ // 2, h_ // 2)[0] < 60
     sprawdz("po restarcie shim pokazuje MokManagera („Press any key to perform MOK management”)",
             niebieski(*q.zrzut("mok", gdy=niebieski, czas=150)))
     # The only fixed pauses left in the QEMU tests: the firmware's MokManager logs nothing and some of
@@ -154,7 +200,13 @@ virt-fw-vars --input "$MS" --output "$TESTY/m6-zmienne-mok.fd" --add-mok 4b31000
     --secure-boot >/dev/null 2>&1 || blad "virt-fw-vars (MOK)"
 uruchom sb-z-kluczem 1-z-kluczem "$TESTY/m6-zmienne-mok.fd" "$PEN"
 virt-fw-vars --input "$MS" --output "$TESTY/m6-zmienne-bez.fd" --secure-boot >/dev/null 2>&1 || blad "virt-fw-vars"
-uruchom sb-bez-klucza 2-bez-klucza "$TESTY/m6-zmienne-bez.fd" "$PEN"
+cp "$TESTY/m6-zmienne-bez.fd" "$TESTY/m6-zmienne-plyta.fd"
+uruchom sb-karta 2-karta "$TESTY/m6-zmienne-bez.fd" "$PEN"
+if virt-fw-vars --input "$TESTY/m6-zmienne-bez.fd" --print 2>/dev/null | grep -q '^MokList '; then
+    echo "  [OK]    kroki z karty dopisały klucz K1 do MokList"
+else echo "  [BŁĄD]  po krokach z karty brak MokList w zmiennych UEFI"; r=1; fi
+uruchom sb-po-karcie 2-po-karcie "$TESTY/m6-zmienne-bez.fd" "$PEN"
+uruchom sb-karta-plyta 2-karta-plyta "$TESTY/m6-zmienne-plyta.fd" "$K1_WYNIK/k1-$K1_WERSJA-test.iso" plyta
 # one byte of the kernel inside k1.efi (slot A: the layout block at 1 KiB of K1-EFI says where; k1.efi starts
 # in the first MiB of the slot's inner FAT, its kernel code well before 2 MiB) — the signature no longer matches
 cp --sparse=always "$PEN" "$TESTY/m6-zmieniony.img"

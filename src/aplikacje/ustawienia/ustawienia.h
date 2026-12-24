@@ -91,6 +91,9 @@ int bateria_zasilanie_najechanie(int32_t x, int32_t y);
 int bateria_zasilanie_klik(int32_t x, int32_t y);
 int bateria_zasilanie_przewin(int32_t x, int32_t y, int wiersze);
 int bateria_zasilanie_zamknij(void);
+/* bateria_sen.c (0.29.0, ADR 0109): the last sleep */
+void sen_ust_odbierz(const struct k1_komunikat *k);
+void sen_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y, int32_t w);
 
 /* haslo.c */
 int haslo_start(void);      /* fd 5 when there is a channel to skarbiec, else -1 */

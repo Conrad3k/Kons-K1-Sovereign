@@ -6,6 +6,7 @@
 #include "k1_bat_arch.h"
 #include "k1_energia.h"
 #include "k1_jezyk.h"
+#include "k1_posrednik.h"
 #include "k1_siec.h"
 #include "k1_siec_pomiar.h"
 #include "k1_tpm.h"
@@ -319,6 +320,16 @@ static int energia_i_bateria(const struct k1_komunikat *k, enum k1_kanal_kierune
     }
 }
 
+/* KOMPUTER (0.29.0, ADR 0111): gui asks for the computer, nadzorca says what it sees. */
+static int komputer(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
+{
+    if (kier == K1_KIER_DO_NADZORCY)
+        return k->obiekt == 0 && w(k->a, 0, 1) && zera(k, 1);
+    return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 1, K1_KOMP_MIB_MAKS) && w(k->b, 0, K1_KOMP_BITY) &&
+           w(k->c, 0, K1_POSR_KARTA_MAKS) && w(k->d, 0, K1_KOMP_DYSKI_MAKS) &&
+           (k->d == 0 ? k->e == 0 : w(k->e, 1, K1_KOMP_GB_MAKS));
+}
+
 /* Messages of gui, the test program, Zasoby, Ustawienia ↔ nadzorca; 0 also for a type of another group. */
 int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
@@ -331,6 +342,8 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
     case K1_KOM_POWITANIE:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_POWIT_MAKS) &&
                w(k->b, 0, k->a != K1_POWIT_NIE) && w(k->c, 0, k->a == K1_POWIT_PENDRIVE) && zera(k, 3);
+    case K1_KOM_KOMPUTER:
+        return komputer(k, kier);
     case K1_KOM_PLIK_OTWORZ:
         return kier == K1_KIER_OD_NADZORCY && wpis_uzytkownika(k->obiekt) && zera(k, 0);
     case K1_KOM_POKAZ_APL:
@@ -339,7 +352,7 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && (k->a == 0 || wpis((uint32_t)k->a)) &&
                miejsce_plikow(k->a, k->b) && zera(k, 2);
     case K1_KOM_WYLACZ:
-        return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 0, 2) && zera(k, 1);
+        return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 0, 3) && zera(k, 1);
     case K1_KOM_EKRAN_OBRAZ: /* 0.10.9 step 2 (S3) */
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && k->a == 1 && zera(k, 1);
     case K1_KOM_TEST_POLACZ:

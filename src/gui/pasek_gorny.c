@@ -15,6 +15,7 @@
 #include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_odbior.h"
+#include "powitanie.h"
 
 static char zegar_data[32], zegar_czas[16];
 static int hover_gora = -1, okienko_otwarte = -1; /* an element under the pointer, the popover open (OK_*): -1 none */
@@ -102,6 +103,14 @@ void odbierz_od_nadzorcy(void)
         if (w == K1_ODB_JEST && m.typ == K1_KOM_SESJA) {
             sesja(m.a);
             ochrona_bez_hasla(m.b); /* 0.13.0 step 5 (D7: A) */
+            continue;
+        }
+        if (w == K1_ODB_JEST && (m.typ == K1_KOM_KOMPUTER || m.typ == K1_KOM_ZASOBY_KARTY || m.typ == K1_KOM_ZASOBY_SPRZET)) {
+            powitanie_komputer(&m); /* 0.29.0 (ADR 0111) */
+            continue;
+        }
+        if (w == K1_ODB_JEST && m.typ == K1_KOM_SEN_STAN) { /* 0.29.0 (sen.c) */
+            sen_stan(&m);
             continue;
         }
         if (w == K1_ODB_JEST && m.typ == K1_KOM_SIEC_STAN) { /* siec.c: the icon and its popover */

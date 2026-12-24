@@ -157,6 +157,24 @@ static size_t raport_snu(char *b, size_t n, size_t p)
     return raport_dopisz(b, n, p, "\r\n");
 }
 
+/* The computer's own sleep (0.29.0, ADR 0109): how many worked, what refused the last time, how much of it the hardware
+ * spent in its deepest state (the kernel knows it only for S0ix). */
+static size_t raport_uspienia(char *b, size_t n, size_t p)
+{
+    char tryb[48], ile[16], zle[16], krok[32], urz[64], gleboko[24], suma[24];
+    slowo(SYS "/power/mem_sleep", tryb, sizeof tryb);
+    slowo(SYS "/power/suspend_stats/success", ile, sizeof ile);
+    slowo(SYS "/power/suspend_stats/fail", zle, sizeof zle);
+    slowo(SYS "/power/suspend_stats/last_failed_step", krok, sizeof krok);
+    slowo(SYS "/power/suspend_stats/last_failed_dev", urz, sizeof urz);
+    slowo(SYS "/power/suspend_stats/last_hw_sleep", gleboko, sizeof gleboko);
+    slowo(SYS "/power/suspend_stats/total_hw_sleep", suma, sizeof suma);
+    p = raport_dopisz(b, n, p, "Uśpienie: %s; udane %s, nieudane %s", tryb, ile, zle);
+    if (strcmp(zle, "0") != 0)
+        p = raport_dopisz(b, n, p, " (ostatnio: krok %s, urządzenie %s)", krok, urz[0] ? urz : "-");
+    return raport_dopisz(b, n, p, "; najgłębszy stan: ostatnio %s us, razem %s us\r\n", gleboko, suma);
+}
+
 /* The PCI devices whose link may not rest while idle (ASPM L1 off): one such link keeps the whole processor awake. */
 static size_t raport_laczy(char *b, size_t n, size_t p)
 {
@@ -191,6 +209,7 @@ size_t raport_energia(char *b, size_t n, size_t p)
     p = raport_dopisz(b, n, p, "Procesor: %s, %s, preferencja %s, turbo %s; profil laptopa: %s\r\n", ster, gov, epp,
                       turbo[0] == '?' ? "?" : (turbo[0] == '1') != intel ? "tak" : "nie", profil);
     p = raport_snu(b, n, p);
+    p = raport_uspienia(b, n, p);
     p = raport_laczy(b, n, p);
     return raport_probek(b, n, p);
 }

@@ -25,7 +25,7 @@ uint32_t k1_kolor(uint32_t rgb, uint32_t alfa);
 void k1_wyczysc(struct k1_obraz *o, uint32_t kolor);
 /* Blend `kolor` over a rectangle / rounded rectangle (radius r) / its outline (width g). */
 void k1_prostokat(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t kolor);
-void k1_tlo_hasla(struct k1_obraz *o); /* 0.21.5: the password screen's background, the whole image */
+void k1_tlo_hasla(struct k1_obraz *o, int wariant); /* the password screen's background: a wallpaper, shaded; the whole image */
 void k1_zaokraglony(struct k1_obraz *o, float x, float y, float w, float h, float r, uint32_t kolor);
 void k1_obrys(struct k1_obraz *o, float x, float y, float w, float h, float r, float g, uint32_t kolor);
 void k1_kolo(struct k1_obraz *o, float cx, float cy, float r, uint32_t kolor);

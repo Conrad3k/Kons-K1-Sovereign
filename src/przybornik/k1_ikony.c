@@ -37,6 +37,7 @@ static const struct prym ik_zasilanie[] = { { P_LUK, 12, 13, 7, 40, 320 }, { P_K
 static const struct prym ik_restart[] = { { P_LUK, 12, 12, 7.5f, 60, 330 },
                                           { P_KRESKA, 18.5f, 5, 18.5f, 8.6f, 0 },
                                           { P_KRESKA, 18.5f, 8.6f, 14.9f, 8.6f, 0 } };
+static const struct prym ik_sen[] = { { P_LUK, 12, 12, 8, 95, 355 }, { P_LUK, 15.64f, 8.36f, 6.15f, 135, 315 } };
 static const struct prym ik_zamknij[] = { { P_KRESKA, 7.5f, 7.5f, 16.5f, 16.5f, 0 }, { P_KRESKA, 16.5f, 7.5f, 7.5f, 16.5f, 0 } };
 static const struct prym ik_minimalizuj[] = { { P_KRESKA, 7.5f, 12, 16.5f, 12, 0 } };
 /* 0.10.5 step 4 (D8): maximize — a square; restore — two squares, the back one only where the front does not cover it */
@@ -309,7 +310,7 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
     } t[] = {
         [K1_IK_ZEGAR] = IK(ik_zegar),       [K1_IK_NOTATKI] = IK(ik_notatki),
         [K1_IK_USTAWIENIA] = IK(ik_ustawienia), [K1_IK_GLOSNIK] = IK(ik_glosnik),
-        [K1_IK_ZASILANIE] = IK(ik_zasilanie), [K1_IK_RESTART] = IK(ik_restart),
+        [K1_IK_ZASILANIE] = IK(ik_zasilanie), [K1_IK_RESTART] = IK(ik_restart), [K1_IK_SEN] = IK(ik_sen),
         [K1_IK_ZAMKNIJ] = IK(ik_zamknij),   [K1_IK_MINIMALIZUJ] = IK(ik_minimalizuj),
         [K1_IK_MAKSYMALIZUJ] = IK(ik_maksymalizuj), [K1_IK_PRZYWROC] = IK(ik_przywroc),
         [K1_IK_KLODKA] = IK(ik_klodka),     [K1_IK_INFO] = IK(ik_info),

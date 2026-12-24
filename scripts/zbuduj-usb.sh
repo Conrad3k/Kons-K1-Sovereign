@@ -71,25 +71,26 @@ regexp --set=1:k1_dysk '^\(([^)]+)\)' "\$cmdpath"
 if [ -n "\$k1_dysk" -a -e "(\$k1_dysk)/k1/a.img" ]; then set root=\$k1_dysk; fi
 k1_obraz_startowy
 echo ""
-load_env --file /boot/grub/grubenv k1_slot k1_nowy k1_proba k1_licznik
+load_env --file /boot/grub/grubenv k1_slot k1_nowy k1_proba k1_licznik k1_jezyk
+$(! klucz_do_wpisania "$TEST" || grub_klucz)
 if [ "\$k1_slot" != b ]; then set k1_slot=a; fi
 if [ "\$k1_slot" = a ]; then set k1_inne=b; else set k1_inne=a; fi
 export root k1_slot k1_nowy k1_proba k1_licznik k1_inne
 
-# Here only when the system could not be loaded (damaged, or not signed with a key this computer trusts).
-# 0.28.0 (ADR 0100): GRUB knows no settings — both languages, in ASCII.
+# Here only when the system could not be loaded: damaged (a computer that does not know K1's key stops earlier — ADR
+# 0108 — except a developer build, whose key is not offered). Both languages, in ASCII (ADR 0100).
 function k1_nie_moze {
     terminal_output console
     set color_normal=white/black
     echo "Kons K1 $K1_WERSJA nie moze wystartowac."
     echo "System na tym nosniku jest uszkodzony albo Secure Boot nie zna klucza K1."
     echo "Wlacz komputer z pendrive'a K1: Instalator naprawi system (dane zostana)."
-    echo "Albo wylacz Secure Boot w BIOS-ie (F1 na ThinkPadzie) i wpisz klucz K1 jeszcze raz."
+    echo "Albo wylacz Secure Boot w BIOS-ie."
     echo ""
     echo "Kons K1 $K1_WERSJA cannot start."
     echo "The system on this disk or stick is damaged, or Secure Boot does not know K1's key."
     echo "Start the computer from a K1 stick: the Installer repairs the system (your data stay)."
-    echo "Or turn off Secure Boot in the BIOS (F1 on a ThinkPad) and enrol K1's key once more."
+    echo "Or turn off Secure Boot in the BIOS."
     sleep 600
 }
 
@@ -153,12 +154,15 @@ CFG
 efi_podpisane
 ESP=$USB/esp.img
 printf 'Kons K1 %s\n' "$K1_WERSJA" > "$USB/info"
-# shellcheck disable=SC2046 # obrazy_startowe: one "source:target" pair per word (build paths have no spaces)
-K1_FAT_OPCJE="-F -c 8" obraz_fat "$ESP" "$ESP_MIB" 4b315553 "$USB/grubenv:/boot/grub/grubenv" "$USB/b.img:/k1/b.img" \
+# 0.29.0 (ADR 0108): K1.cer — the key for MokManager — is the first entry of the root folder; the clusters of grubenv and
+# the slots stay where they were (an update of the boot files needs that: src/instalator/start.c).
+KLUCZ=; if klucz_do_wpisania "$TEST"; then klucz_cfg > "$USB/klucz.cfg"; KLUCZ=$(pliki_klucza "$USB"); fi
+# shellcheck disable=SC2046,SC2086 # one "source:target" pair per word (build paths have no spaces)
+K1_FAT_PIERWSZY="$K1_WYNIK/k1-sb.cer:/K1.cer" K1_FAT_OPCJE="-F -c 8" obraz_fat "$ESP" "$ESP_MIB" 4b315553 "$USB/grubenv:/boot/grub/grubenv" "$USB/b.img:/k1/b.img" \
     "$USB/a.img:/k1/a.img" "$K1_EFI/shimx64.efi.signed.latest:/EFI/BOOT/BOOTX64.EFI" \
     "$K1_EFI/gcdx64.efi.signed:/EFI/BOOT/grubx64.efi" "$K1_EFI/mmx64.efi:/EFI/BOOT/mmx64.efi" \
     "$USB/info:/.disk/info" "$USB/grub.cfg:/boot/grub/grub.cfg" "$K1_WYNIK/k1-sb.cer:/k1/klucz.cer" \
-    $(obrazy_startowe)
+    $(obrazy_startowe) $KLUCZ
 
 # Where the three files are: FAT32 boot sector (bytes/sector, sectors/cluster, reserved, FATs, FAT size)
 # and each file's cluster run (mshowfat "<first-last>"); every file must be one contiguous run.

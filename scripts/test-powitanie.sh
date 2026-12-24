@@ -2,7 +2,7 @@
 # Test 0.28.0 (#114, ADR 0100–0102; powtarzalny): EKRAN POWITALNY przy starcie z pendrive'a, z Instalatorem w środku.
 # Kopia testowa pokazuje go tylko z dyskiem-znakiem „k1-test-powitanie” (inne testy klikają pulpit od razu).
 #   1. „ekran” (obraz testowy, magazyn na dysku): pierwszy start — sam ekran powitalny: bez pasków, klawisz Windows nic nie
-#      otwiera; myszą „English”, klawiaturą ciemny motyw (strzałka, Enter); „Zainstaluj K1” → okno Instalatora dokładnie
+#      otwiera; myszą „English”, klawiaturą ciemny motyw (strzałka, Enter); „Twój komputer”; „Zainstaluj K1” → okno Instalatora dokładnie
 #      w miejscu karty, bez „Minimalizuj”, tytuł go nie przesuwa; „Wróć” → znów wybór; „Używaj z pendrive'a” → komunikat
 #      o Instalatorze → pulpit z paskami, po angielsku i ciemny.
 #   2. „drugi” (ten sam magazyn): NEGATYWNY — pendrive już używany: od razu pulpit, w zapisanym języku.
@@ -92,8 +92,18 @@ if tryb == "ekran":
     sprawdz("strzałka: ciemny motyw działa od razu", krok("motyw", 2) and wybrany("Ciemny") and
             czekaj(r"K1-NADZORCA: język: angielski, motyw: ciemny", czas=20))
     pisz("ret")
+    m = czekaj(r"K1-GUI: powitanie: ten komputer: werdykt [23], szybka grafika [1-4], karty 1, pamięć (\d+) MiB, dyski (\d+)",
+               czas=90)
+    # the test's computer: QEMU's card, which fast graphics does not know (1), or no virtualization (without KVM); no disk
+    # inside (the only one is K1's own medium)
+    sprawdz("„Twój komputer” (ADR 0111): karta i pamięć maszyny, żadnego dysku poza K1, bez szybkiej grafiki",
+            krok("komputer") and m and 100 < int(m.group(1)) <= 320 and int(m.group(2)) == 0 and
+            q.czekaj_na(lambda: any(q.element("Powitanie", n) for n in ("Bez szybkiej grafiki", "Bez wirtualizacji")), czas=20),
+            m and m.group(0) or "brak")
+    q.zrzut("3-komputer")
+    pisz("ret")
     sprawdz("sposób: domyślnie „Zainstaluj K1”", krok("sposób", 1) and wybrany("Zainstaluj K1"))
-    q.zrzut("3-sposob")
+    q.zrzut("4-sposob")
     q.klik_w("Powitanie", "Dalej", "przycisk")
     o, ok = instalator()
     sprawdz("Instalator dokładnie w miejscu karty", ok, o and o.group(0) or "brak okna")
@@ -103,7 +113,7 @@ if tryb == "ekran":
             q.element("Instalator", "Minimalizuj") is None)
     if not (o and d):
         q.koniec()
-    q.zrzut("4-instalator")
+    q.zrzut("5-instalator")
     ox, oy = int(o.group(4)), int(o.group(5))
     q.przeciagnij(ox + 200, oy + 20, ox + 320, oy + 120)
     sprawdz("NEGATYWNY: tytuł nie przesuwa okna", (q.element("Instalator") or {}).get("x") == ox and
@@ -117,7 +127,7 @@ if tryb == "ekran":
     q.klik_w("Powitanie", "Dalej", "przycisk")
     sprawdz("ostatni krok: K1 można zainstalować w każdej chwili", krok("koniec"))
     q.czekaj_na(lambda: q.element("Powitanie", "Zainstaluj K1") is None and q.element("Powitanie", "Dalej"), czas=20)
-    q.zrzut("5-koniec")
+    q.zrzut("6-koniec")
     q.klik_w("Powitanie", "Dalej", "przycisk")
     sprawdz("koniec: pulpit z paskami", czekaj(r"K1-GUI: ekran powitalny zakończony — pulpit", czas=30) and
             q.czekaj_na_element("Pasek", "Start", "ikona", czas=60) and q.element("Powitanie") is None)
@@ -128,7 +138,7 @@ if tryb == "ekran":
     q.klik_w("Pasek", "Start", "ikona")
     sprawdz("menu Start po angielsku", q.czekaj_na_element("Menu Start", "Files", czas=30),
             str([e["nazwa"] for e in (q.element("Menu Start") or {"elementy": []})["elementy"]]))
-    q.zrzut("6-pulpit")
+    q.zrzut("7-pulpit")
     n = q.ile(r"K1-EKRAN: okno \d+ \(instalacja\)")
     q.klik_w("Menu Start", "Installer")
     czekaj(r"K1-EKRAN: okno \d+ \(instalacja\)", od=n, czas=60)
@@ -149,6 +159,12 @@ if tryb == "instaluj":
     krok("motyw", 1)
     pisz("right")
     krok("motyw", 2)
+    pisz("ret")
+    krok("komputer")
+    m = czekaj(r"K1-GUI: powitanie: ten komputer: werdykt \d, szybka grafika \d, karty 1, pamięć (\d+) MiB, dyski (\d+)", czas=90)
+    sprawdz("„Twój komputer”: pamięć i jeden dysk, na którym można zainstalować K1 (pendrive się nie liczy)",
+            m and 500 < int(m.group(1)) <= 1024 and int(m.group(2)) == 1, m and m.group(0) or "brak")
+    q.zrzut("1-komputer")
     pisz("ret")
     m = krok("sposób", 1)
     q.klik(*miejsce(m, "dalej"))
@@ -193,6 +209,8 @@ if tryb == "na-k1":
     krok("motyw")
     pisz("left")
     krok("motyw", 1)
+    pisz("ret")
+    krok("komputer")
     pisz("ret")
     m = krok("sposób", 2)
     sprawdz("krok „Na tym komputerze jest już K1”: zaznaczone „Użyj K1 z tego komputera”", m)

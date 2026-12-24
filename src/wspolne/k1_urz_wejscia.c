@@ -71,6 +71,24 @@ int k1_urz_rodzaj(const struct k1_urz_bity *b)
     return K1_URZ_INNE;
 }
 
+int k1_urz_przycisk(const struct k1_urz_bity *b)
+{
+    static const unsigned wolno[] = { KEY_POWER, KEY_SLEEP, KEY_WAKEUP, KEY_SUSPEND };
+    uint64_t s[SLOW_MAKS], dobre[4] = { 0, 0, 0, 0 }; /* all of them are below 256 */
+    int n = 0, jakis = jest(b->ev, EV_SW) && jest(b->sw, SW_LID);
+    if (jest(b->ev, EV_REL) || jest(b->ev, EV_ABS) || (b->key != NULL && (n = slowa(b->key, s)) < 0))
+        return 0;
+    for (size_t i = 0; i < sizeof wolno / sizeof wolno[0]; i++)
+        dobre[wolno[i] / 64] |= 1ull << (wolno[i] % 64);
+    for (int i = 0; i < n; i++) { /* s[n - 1 - i]: the keys from 64 * i */
+        uint64_t slowo = s[n - 1 - i];
+        if (slowo & ~(i < 4 ? dobre[i] : 0))
+            return 0;
+        jakis |= slowo != 0 && jest(b->ev, EV_KEY);
+    }
+    return jakis;
+}
+
 int k1_urz_na_usb(const char *sciezka)
 {
     /* .../0000:00:14.0/usb1/1-2/1-2:1.0/0003:046D:C52B.0001/input/input7/event7: a USB bus ("usbN") on the way */

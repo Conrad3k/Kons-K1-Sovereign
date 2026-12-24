@@ -107,7 +107,8 @@ static int sprawdz_dysk(const char *efi)
     return d == K1_AB_NIC && k1_slot_nr(e.proba) >= 0;
 }
 
-/* ekran's control channel (sender: ekran): EKRAN_OBRAZ — it may come again after a restart of ekran — and JEZYK. */
+/* ekran's control channel (sender: ekran): EKRAN_OBRAZ — it may come again after a restart of ekran —, JEZYK and
+ * SEN_EKRAN. */
 void obsluz_ekran(void)
 {
     for (int i = 0; i < 4 && sterowanie >= 0; i++) {
@@ -121,6 +122,11 @@ void obsluz_ekran(void)
                 ratunek_obraz(); /* 0.13.0 step 3: the start reached the screen */
             }
             obraz = 1;
+        } else if (w == K1_ODB_JEST && k.typ == K1_KOM_SEN_EKRAN) { /* 0.29.0 (ADR 0109) */
+            if (k.a == K1_SEN_EKRAN_ZGASZONY)
+                sen_ekran_zgaszony();
+            else
+                sen_prosba("klawisz uśpienia"); /* k1: napis do logu */
         } else if (w == K1_ODB_JEST && k.typ == K1_KOM_JEZYK) {
             jezyk_od_ekranu(&k); /* 0.28.0 (ADR 0100) */
         } else {
@@ -150,7 +156,7 @@ void rozruch_po_starcie(double t)
     enum etap_startu e = etap_startu();
     int i, czeka = 0;
     raport_bez_obrazu();
-    if (ab_do_gui.typ != 0 && bateria_kanal >= 0 && gui_kanal_uid == K1_UID_GUI) { /* not the password screen */
+    if (ab_do_gui.typ != 0 && bateria_kanal >= 0) {
         if (k1_kanal_wyslij(bateria_kanal, &ab_do_gui, sizeof ab_do_gui, -1) == 0)
             k1_log(TAG, "A/B: okienko o nieudanej próbie — do pulpitu");
         ab_do_gui.typ = 0;

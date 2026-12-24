@@ -1,5 +1,5 @@
 /* K1 gui — the Start menu: every application with its description, and the footer buttons "Zablokuj" (only with
- * a password), "Uruchom ponownie", "Wyłącz". The Super key opens it; the right button on an application opens its
+ * a password), "Uśpij" (a computer that can sleep), "Uruchom ponownie", "Wyłącz". The Super key opens it; the right button on an application opens its
  * menu (pin to the bar, add to the desktop).
  *
  * 0.11.8 step 1 (owner's decisions D1: A, D2: A): the list shows MENU_WIDAC rows (fewer on a low screen); the others
@@ -72,24 +72,40 @@ static void kciuk(int32_t *y, int32_t *h)
     *y = 4 + (przes_maks() > 0 ? (tor - *h) * przes / przes_maks() : 0);
 }
 
-/* Footer, right-aligned: STOPKA + index (+0 lock, +1 restart, +2 power off). */
-#define STOPKA_N 3
-#define STOPKA_OD (zablokuj_mozna > 0 ? 0 : 1)
-static const char *const stopka_etykiety[STOPKA_N] = { TS("Zablokuj"), TS("Uruchom ponownie"), TS("Wyłącz") };
-static const enum k1_ikona stopka_ikony[STOPKA_N] = { K1_IK_KLODKA, K1_IK_RESTART, K1_IK_ZASILANIE };
+/* Footer, right-aligned: STOPKA + index. */
+enum { ST_ZABLOKUJ, ST_USPIJ, ST_RESTART, ST_WYLACZ, STOPKA_N };
+static const struct {
+    const char *etykieta;
+    enum k1_ikona ikona;
+    int32_t wylacz; /* WYLACZ a */
+    const char *log;
+} stopka[STOPKA_N] = {
+    /* k1: napis do logu */
+    [ST_ZABLOKUJ] = { TS("Zablokuj"), K1_IK_KLODKA, 2, "zablokowanie" },
+    [ST_USPIJ] = { TS("Uśpij"), K1_IK_SEN, 3, "usypianie komputera" },
+    [ST_RESTART] = { TS("Uruchom ponownie"), K1_IK_RESTART, 1, "ponowne uruchamianie komputera" },
+    [ST_WYLACZ] = { TS("Wyłącz"), K1_IK_ZASILANIE, 0, "wyłączanie komputera" },
+};
+
+static int w_stopce(int b)
+{
+    return b == ST_ZABLOKUJ ? zablokuj_mozna > 0 : b == ST_USPIJ ? uspij_mozna : 1;
+}
 
 static void rysuj_stopke(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
     int32_t x = MARG + MENU_SZER - 12;
-    int b;
-    for (b = STOPKA_N - 1; b >= STOPKA_OD; b--) {
-        int32_t tw = k1_tekst_szer(K1_CZ_TEKST, k1_t(stopka_etykiety[b])), bw = tw + 44;
+    for (int b = STOPKA_N - 1; b >= 0; b--) {
+        const char *e = k1_t(stopka[b].etykieta);
+        int32_t bw = k1_tekst_szer(K1_CZ_TEKST, e) + 44;
+        if (!w_stopce(b))
+            continue;
         x -= bw;
         if (hover_menu == STOPKA + b)
             k1_zaokraglony(o, (float)x, (float)y, (float)bw, 36, 10, k1_kolor(m->najechanie, 255));
-        k1_ikona(o, stopka_ikony[b], (float)x + 12, (float)y + 10, 16, k1_kolor(m->tekst2, 255));
-        k1_el(K1_EL_PRZYCISK, k1_t(stopka_etykiety[b]), x, y, bw, 36, 0);
-        k1_tekst(o, K1_CZ_TEKST, x + 34, y + 23, k1_t(stopka_etykiety[b]), k1_kolor(m->tekst, 255), 0);
+        k1_ikona(o, stopka[b].ikona, (float)x + 12, (float)y + 10, 16, k1_kolor(m->tekst2, 255));
+        k1_el(K1_EL_PRZYCISK, e, x, y, bw, 36, 0);
+        k1_tekst(o, K1_CZ_TEKST, x + 34, y + 23, e, k1_kolor(m->tekst, 255), 0);
         x -= 4;
     }
 }
@@ -158,11 +174,12 @@ void rysuj_menu(void)
 static int przycisk_stopki(int32_t x, int32_t y, int32_t *srodek)
 {
     int32_t yb = stopka_y() + 10, px = MARG + MENU_SZER - 12;
-    int b;
     if (srodek == NULL && (y < yb || y >= yb + 36))
         return -1;
-    for (b = STOPKA_N - 1; b >= STOPKA_OD; b--) {
-        int32_t bw = k1_tekst_szer(K1_CZ_TEKST, k1_t(stopka_etykiety[b])) + 44;
+    for (int b = STOPKA_N - 1; b >= 0; b--) {
+        int32_t bw = k1_tekst_szer(K1_CZ_TEKST, k1_t(stopka[b].etykieta)) + 44;
+        if (!w_stopce(b))
+            continue;
         px -= bw;
         if (srodek != NULL && *srodek == STOPKA + b) {
             *srodek = px + bw / 2;
@@ -177,7 +194,7 @@ static int przycisk_stopki(int32_t x, int32_t y, int32_t *srodek)
 
 void pokaz_menu(int tak)
 {
-    int32_t wyl = STOPKA + 2, wyg = STOPKA, sy = menu_y + stopka_y() + 28;
+    int32_t wyl = STOPKA + ST_WYLACZ, wyg = STOPKA + ST_ZABLOKUJ, sy = menu_y + stopka_y() + 28;
     if (tak == menu_otwarte)
         return;
     menu_otwarte = tak;
@@ -249,8 +266,6 @@ static void chwyc_pasek(int32_t y)
 
 void wskaznik_menu(const struct k1_komunikat *m)
 {
-    /* k1: napis do logu */
-    static const char *const co[] = { "zablokowanie", "ponowne uruchamianie komputera", "wyłączanie komputera" };
     int nowy = m->c == K1_WSK_WYJSCIE ? -1 : wiersz_menu(m->a, m->b);
     int puszcz = m->c == K1_WSK_PUSZCZENIE && m->d == K1_PRZYCISK_LEWY;
     wsk_x = m->c == K1_WSK_WYJSCIE ? -1 : m->a;
@@ -279,9 +294,8 @@ void wskaznik_menu(const struct k1_komunikat *m)
     } else if (puszcz && nowy >= 1 && nowy <= K1_APL_MAKS) {
         otworz_aplikacje(nowy);
     } else if (puszcz && nowy >= STOPKA) {
-        k1_log(TAG, "%s", co[nowy - STOPKA]);
+        k1_log(TAG, "%s", stopka[nowy - STOPKA].log);
         pokaz_menu(0);
-        /* WYLACZ a: 0 power off, 1 restart, 2 lock */
-        do_nadzorcy(k1_komunikat_nowy(K1_KOM_WYLACZ, 0, nowy == STOPKA + 2 ? 0 : nowy == STOPKA + 1 ? 1 : 2, 0, 0, 0, 0));
+        do_nadzorcy(k1_komunikat_nowy(K1_KOM_WYLACZ, 0, stopka[nowy - STOPKA].wylacz, 0, 0, 0, 0));
     }
 }

@@ -33,8 +33,8 @@ static int zaslonieta(const int *idx, int n, int k)
 {
     const struct pow *p = &s.p[idx[k]];
     struct prost r = { p->x, p->y, p->w, p->h }, ekran = { 0, 0, s.W, s.H }, o;
-    if (!przetnij(&r, &ekran))
-        return 1; /* nothing of it is on the screen */
+    if (!przetnij(&r, &ekran) || kurtyna_zaslania())
+        return 1; /* nothing of it is on the screen; 0.29.0: the session is locked */
     for (int j = k + 1; j < n; j++)
         if (klatki_stref_lita(idx[j], &o) && prost_w(&r, &o))
             return 1;

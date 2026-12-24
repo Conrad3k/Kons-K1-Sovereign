@@ -5,6 +5,25 @@ Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source", na licencji Ap
 
 K1 to pierwsze wydanie systemu Kons, objęte pełnym wsparciem aktualizacyjnym i będące obecnie w fazie aktywnego rozwoju (więcej niżej). 
 
+## Co potrafi K1
+
+- **Przeglądarka Firefox w izolacji** - działa we własnej mikro-maszynie wirtualnej, z osobnymi sesjami: Ogólną, Bankową i Prywatną. Strona, która przejmie przeglądarkę, nie widzi plików ani reszty systemu.
+- **Sklep z aplikacjami** - LibreOffice oraz Discord, każda w swojej mikro-maszynie i tylko z dostępem, który Sklep pokazuje przed instalacją.
+- **Wbudowane aplikacje** - Pliki, Notatki, Podgląd zdjęć, Muzyka (także Hi-Res Lossless), Zegar, Kalkulator, Zasoby i Ustawienia.
+- **Szyfrowanie danych** - pliki, notatki i ustawienia są zaszyfrowane od pierwszego uruchomienia. Hasło ustawia się wyłącznie na ekranie zabezpieczeń (Ctrl+Alt+Del), którego żadna strona nie podrobi.
+- **Usypianie** - z menu Start, zamknięciem pokrywy albo przyciskiem zasilania. K1 nic nie robi w tle podczas snu, pilnuje baterii i wyłącza komputer, zanim ta się rozładuje. 
+- **Dźwięk** - osobna głośność każdej sesji, korektor, dźwięk przestrzenny Kons Spatial Audio oraz mikrofon, który słyszy tylko to, na co pozwoli użytkownik.
+- **Dwa języki** - polski i angielski, do wyboru przy pierwszym starcie oraz w Ustawieniach, wraz z jasnym i ciemnym motywem.
+- **Aktualizacje bez ryzyka** - nowa wersja instaluje się obok starej i startuje na próbę; jeśli coś pójdzie nie tak, wraca poprzednia. Na najgorszy wypadek jest też tryb ratunkowy.
+
+## Jak zacząć
+
+1. Pobierz obraz USB z zakładki [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) i nagraj go na pendrive (np. programem Rufus).
+2. Uruchom komputer z pendrive'a. Ekran powitalny zapyta o język i motyw, a jeszcze przed decyzją o instalacji pokaże kartę „Twój komputer” - co widzi K1 i czy dostępna będzie szybka grafika.
+3. Używaj K1 z pendrive'a albo zainstaluj go na dysku - na całym lub obok Windowsa.
+
+Szczegóły krok po kroku znajdziesz w [instrukcji](docs/INSTRUKCJA.md).
+
 ## Wymagania Sprzętowe
 By odpalić K1, komputer musi:
 
@@ -16,13 +35,15 @@ By odpalić K1, komputer musi:
 
 ## Wsparcie Akceleracji GPU
 
-System obecne obsługuje zintegrowane oraz dedykowane karty AMD, jak i karty Intela z serii Intel HD/UHD Graphics. Planowana jest rozbudowa kompatybilności o nowsze układy Intela.
+System obecnie obsługuje zintegrowane oraz dedykowane karty AMD, jak i zintegrowane karty Intela z serii Intel HD/UHD Graphics (od szóstej generacji procesorów Core) oraz nowsze, do układów Meteor Lake i Arrow Lake. Na starszych kartach K1 działa normalnie, a strony i aplikacje trzecie rysuje procesor. Planowana jest rozbudowa kompatybilności o najnowsze układy Intela i karty Arc.
 
 ISTOTNE: Akceleracja GPU, zwłaszcza AMD, może zawierać błędy i powodować powstawanie artefaktów obrazu. Jeśli jesteś osobą z epilepsją, przed wydaniem 1.0.0 zalecamy nie używać akceleracji.
 
 ## Secure Boot
 
-Przy pierwszym uruchomieniu, należy wyłączyć w BIOSie Secure Boot, i następnie aktywować go w instalatorze już po instalacji systemu. Wynika to z faktu, że podpis kryptograficzny K1 nie jest znany płytom głównym, gdyż nie pochodzi od dużej korporacji. 
+Secure Boot może pozostać włączony. Podpis kryptograficzny K1 nie jest znany płytom głównym, gdyż nie pochodzi od dużej korporacji, dlatego przy pierwszym uruchomieniu trzeba raz dopisać klucz K1 do listy zaufanych. System sam przez to przeprowadza: najpierw wyświetla ekran z informacją, co się za chwilę pokaże i co wybrać, a następnie otwiera MokManagera, w którym dopisuje się klucz. Przy kolejnych uruchomieniach i aktualizacjach nic już nie trzeba robić.
+
+Na części nowszych laptopów należy wcześniej włączyć w BIOSie opcję "Allow Microsoft 3rd Party UEFI CA".
 
 ## Kod i Sztuczna Inteligencja
 Kod własny systemu został napisany przez następujące modele LLM: 

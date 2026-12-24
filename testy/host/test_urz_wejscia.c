@@ -9,20 +9,49 @@
 
 /* QEMU "usb-kbd" (input/event of hid-generic): ev 120013, key with letters, the space bar, the LEDs */
 static const struct k1_urz_bity KLAWIATURA = { "120013\n", "1000000000007 ff9f207ac14057ff febeffdfffefffff fffffffffffffffe\n",
-                                               "0\n", "0\n", "0\n" };
+                                               "0\n", "0\n", "0\n", "0\n" };
 /* QEMU "usb-mouse": ev 17 (SYN KEY REL MSC), BTN_LEFT..BTN_MIDDLE at 0x110, rel X Y WHEEL */
-static const struct k1_urz_bity MYSZ = { "17\n", "70000 0 0 0 0\n", "103\n", "0\n", "0\n" };
+static const struct k1_urz_bity MYSZ = { "17\n", "70000 0 0 0 0\n", "103\n", "0\n", "0\n", "0\n" };
 /* QEMU "usb-tablet": absolute pointer without fingers — not a mouse nor a touchpad for K1 (wejscie does not keep it) */
-static const struct k1_urz_bity TABLET = { "1f\n", "70000 0 0 0 0\n", "100\n", "3\n", "0\n" };
+static const struct k1_urz_bity TABLET = { "1f\n", "70000 0 0 0 0\n", "100\n", "3\n", "0\n", "0\n" };
 /* a touchpad (SynPS/2): ABS_X, ABS_Y, BTN_TOUCH (0x14a), BTN_TOOL_FINGER (0x145), INPUT_PROP_POINTER */
-static const struct k1_urz_bity TOUCHPAD = { "b\n", "e520 10000 0 0 0 0\n", "0\n", "660800011000003\n", "5\n" };
+static const struct k1_urz_bity TOUCHPAD = { "b\n", "e520 10000 0 0 0 0\n", "0\n", "660800011000003\n", "5\n", "0\n" };
 /* 0.14.8 step 4: a "precision" pad on I2C (hid-multitouch): ev 1b (SYN KEY ABS MSC), BTN_LEFT, BTN_TOOL_FINGER…QUINTTAP,
  * BTN_TOUCH; abs X Y and the slots (MT_SLOT, POSITION_X/Y, TOOL_TYPE, TRACKING_ID); POINTER and BUTTONPAD */
-static const struct k1_urz_bity PRECYZYJNY = { "1b\n", "e520 10000 0 0 0 0\n", "0\n", "2e0800000000003\n", "5\n" };
+static const struct k1_urz_bity PRECYZYJNY = { "1b\n", "e520 10000 0 0 0 0\n", "0\n", "2e0800000000003\n", "5\n", "0\n" };
 /* the same with INPUT_PROP_DIRECT: a touch screen */
-static const struct k1_urz_bity EKRAN_DOTYK = { "b\n", "e520 10000 0 0 0 0\n", "0\n", "660800011000003\n", "2\n" };
+static const struct k1_urz_bity EKRAN_DOTYK = { "b\n", "e520 10000 0 0 0 0\n", "0\n", "660800011000003\n", "2\n", "0\n" };
 /* the power button: ev 3, KEY_POWER (116) only */
-static const struct k1_urz_bity ZASILANIE = { "3\n", "10000000000000 0\n", "0\n", "0\n", "0\n" };
+static const struct k1_urz_bity ZASILANIE = { "3\n", "10000000000000 0\n", "0\n", "0\n", "0\n", "0\n" };
+
+/* the lid (ACPI): ev 21 (SYN SW), sw 1 (SW_LID), no key at all */
+static const struct k1_urz_bity POKRYWA = { "21\n", "0\n", "0\n", "0\n", "0\n", "1\n" };
+/* 0.29.0: "Asus WMI hotkeys" — the power key among many others; a lid's switch on a node with hotkeys */
+static const struct k1_urz_bity SKROTY = { "100013\n", "81000003000000 10000000000000 0\n", "0\n", "0\n", "0\n", "0\n" };
+static const struct k1_urz_bity POKRYWA_SKROTY = { "23\n", "81000003000000 0\n", "0\n", "0\n", "0\n", "1\n" };
+
+/* 0.29.0 (ADR 0109): the computer's own buttons — nadzorca keeps them */
+static void przyciski(void)
+{
+    struct k1_urz_bity b = ZASILANIE;
+    EXPECT(k1_urz_przycisk(&ZASILANIE) && k1_urz_przycisk(&POKRYWA));
+    b.key = "4000 0 0\n"; /* KEY_SLEEP (142): the sleep button */
+    EXPECT(k1_urz_przycisk(&b));
+    b.key = "2000 0 0 0\n"; /* KEY_SUSPEND (205) */
+    EXPECT(k1_urz_przycisk(&b));
+    /* NEGATIVE: anything a window may want stays with wejscie */
+    EXPECT(!k1_urz_przycisk(&KLAWIATURA) && !k1_urz_przycisk(&MYSZ) && !k1_urz_przycisk(&TABLET) && !k1_urz_przycisk(&TOUCHPAD));
+    EXPECT(!k1_urz_przycisk(&PRECYZYJNY) && !k1_urz_przycisk(&EKRAN_DOTYK) && !k1_urz_przycisk(&SKROTY) && !k1_urz_przycisk(&POKRYWA_SKROTY));
+    b.key = "0\n"; /* no key, no switch */
+    EXPECT(!k1_urz_przycisk(&b));
+    b.key = "x\n";
+    EXPECT(!k1_urz_przycisk(&b));
+    b = POKRYWA;
+    b.sw = "2\n"; /* SW_TABLET_MODE only */
+    EXPECT(!k1_urz_przycisk(&b));
+    b.sw = NULL;
+    EXPECT(!k1_urz_przycisk(&b));
+}
 
 static void bity(void)
 {
@@ -63,7 +92,7 @@ static void rodzaje(void)
     zle.ev = "120017\n";
     EXPECT(k1_urz_rodzaj(&zle) == K1_URZ_KLAWIATURA);
     /* NEGATIVE: no files, broken files — never a keyboard nor a mouse by mistake, "inne" (it still waits on USB) */
-    struct k1_urz_bity brak = { NULL, NULL, NULL, NULL, NULL };
+    struct k1_urz_bity brak = { NULL, NULL, NULL, NULL, NULL, NULL };
     EXPECT(k1_urz_rodzaj(&brak) == K1_URZ_INNE);
     zle = KLAWIATURA;
     zle.key = "zle\n";
@@ -103,6 +132,7 @@ static void znaki(void)
 int main(void)
 {
     bity();
+    przyciski();
     rodzaje();
     sciezki();
     znaki();

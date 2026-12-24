@@ -1,9 +1,7 @@
 /* K1 Zasoby — which devices the panels show (0.24.1, the owner's wish of 2026-12-19: "zakładki pokazują modele urządzeń",
- * as the Task Manager of Windows does): the processor's name from its own CPUID (an instruction, no system call, the
- * same in the sandbox), the network card's from nadzorca's ZASOBY_SPRZET (numbers, checked field by field) and the
+ * as the Task Manager of Windows does): the processor's name (modele.c), the network card's from nadzorca's ZASOBY_SPRZET (numbers, checked field by field) and the
  * table of names (modele.c); the graphics cards' — karta.c (0.24.2). The title row of every panel: the badge's name on the left, the
  * device's name on the right. Part of Zasoby (zasoby.h). */
-#include <cpuid.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -23,23 +21,6 @@ void sprzet_dane(const struct k1_komunikat *k)
         k1_log(TAG, "urządzenia: sieć %04x:%04x (%d)", (unsigned)k->c, (unsigned)k->d, (int)k->e);
     sprzet.znany = 1;
     sprzet.siec_v = k->c, sprzet.siec_d = k->d, sprzet.flagi = k->e;
-}
-
-void procesor_model(char *buf, size_t n)
-{
-    static char nazwa[49];
-    static int czytano;
-    unsigned int r[12];
-    if (!czytano) {
-        czytano = 1;
-        if (__get_cpuid(0x80000000u, &r[0], &r[1], &r[2], &r[3]) && r[0] >= 0x80000004u) {
-            for (unsigned int i = 0; i < 3; i++)
-                __get_cpuid(0x80000002u + i, &r[4 * i], &r[4 * i + 1], &r[4 * i + 2], &r[4 * i + 3]);
-            memcpy(nazwa, r, 48);
-            model_oczysc(nazwa);
-        }
-    }
-    snprintf(buf, n, "%s", nazwa);
 }
 
 void siec_model(char *buf, size_t n)

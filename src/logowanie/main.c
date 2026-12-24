@@ -1,13 +1,15 @@
 /* K1 logowanie — the boot password screen (ADR 0017), the owner's sketch B „Zegar”.
  *
  * Started by nadzorca instead of the desktop while the data vault waits for its password: one
- * full-screen panel (role LOGOWANIE: ekran gives it every key), a big clock and the date on the
- * wallpaper, a translucent password field at the bottom, battery and power off in the corner.
+ * full-screen panel (role LOGOWANIE: ekran gives it every key), a big clock and the date, a translucent
+ * password field at the bottom, battery, "Uśpij" and power off in the corner — on nothing: the wallpaper
+ * under it is ekran's curtain, which also brings the panel in and takes it away (0.29.0, ADR 0110).
  * The password goes to skarbiec only (fd 6, sealed memfd); skarbiec checks it and limits the
  * attempts, then tells nadzorca, which starts the desktop. The password never reaches the log and is
- * wiped from memory after sending.
+ * wiped from memory after sending. Since 0.29.0 (ADR 0109) it also stands over the running desktop, when the
+ * computer slept: the right password opens the session as it was.
  *
- * fd 3: ekran, fd 4: requests to nadzorca (WYLACZ only), fd 5: battery (one way, from nadzorca),
+ * fd 3: ekran, fd 4: requests to nadzorca (WYLACZ only), fd 5: battery, sleep (one way, from nadzorca),
  * fd 6: skarbiec. Sandbox: UID 104, seccomp (base + memfd_create, ftruncate), Landlock without paths.
  * With "--ratunek" (0.13.0 step 3, ADR 0058): the rescue screen instead (ratunek.c) — no skarbiec in that mode.
  * Documentation: docs/komponenty/logowanie.md. */
@@ -41,16 +43,17 @@
 #define POLE_W 340
 #define POLE_H 48
 #define P_EKRAN 1
+#define ROG 40 /* from one button of the corner to the next */
 
 static struct k1_klient k;
 static struct k1_powierzchnia ekran_pow;
-static struct k1_obraz tlo; /* wallpaper + shade, drawn once per screen size */
 static char haslo[K1_HASLO_MAKS + 1];
 static size_t dl; /* bytes in haslo */
 static int czeka, odblokowano, pokaz_blad, przerwa, bat_kanal = 1, skarb = -1;
 static struct {
     int obecna, procent, stan;
 } bat = { 0, -1, 0 };
+static int uspij_mozna; /* SEN_STAN: this computer can sleep */
 static char komunikat[96];
 
 static void wyczysc_haslo(void)
@@ -69,18 +72,6 @@ static int32_t pole_y(void)
     return k.wys_ekranu - 190;
 }
 
-/* The background in the panel's screen px (ADR 0089: the wallpaper is drawn pixel by pixel, sharp at every scale). */
-static void przygotuj_tlo(void)
-{
-    free(tlo.px);
-    tlo.szer = tlo.krok = (uint32_t)ekran_pow.szer_px;
-    tlo.wys = (uint32_t)ekran_pow.wys_px;
-    tlo.px = malloc((size_t)tlo.szer * tlo.wys * sizeof(uint32_t));
-    if (tlo.px == NULL)
-        k1_koniec(TAG, "brak pamięci na tło");
-    k1_tlo_hasla(&tlo); /* Zmierzch under a night shade, as in the sketch the owner chose; ekran draws the same below */
-}
-
 static void srodek(struct k1_obraz *o, enum k1_cz cz, int32_t cx, int32_t y, const char *t, uint32_t kolor)
 {
     k1_tekst(o, cz, cx - k1_tekst_szer(cz, t) / 2, y, t, kolor, 0);
@@ -89,14 +80,14 @@ static void srodek(struct k1_obraz *o, enum k1_cz cz, int32_t cx, int32_t y, con
 static void rysuj(void)
 {
     struct k1_obraz *o = k1_pow_rysuj(&ekran_pow);
-    int32_t W = k.szer_ekranu, H = k.wys_ekranu, cx = W / 2, px = pole_x(), py = pole_y(), i;
+    int32_t W = k.szer_ekranu, H = k.wys_ekranu, cx = W / 2, px = pole_x(), py = pole_y(), i, sen = uspij_mozna ? ROG : 0;
     struct timespec t;
     struct k1_data d;
     char buf[96];
     size_t znaki = 0;
     if (o == NULL)
         return;
-    memcpy(o->px, tlo.px, (size_t)tlo.szer * tlo.wys * sizeof(uint32_t)); /* the same size: the panel's screen px */
+    k1_wyczysc(o, 0);
     k1_rysuj_znak(o, 40, 38, 22);
     k1_tekst(o, K1_CZ_MALA_MOCNA, 60, 43, "Kons K1", k1_kolor(K1_KREM, 230), 0);
     clock_gettime(CLOCK_REALTIME, &t);
@@ -125,12 +116,14 @@ static void rysuj(void)
     else
         srodek(o, K1_CZ_MALA, cx, py + 78, T("Enter: odblokuj   ·   zapomniane hasło = nowe konto"), k1_kolor(K1_KREM, 160));
 
-    /* battery and power off */
+    /* battery, sleep and power off */
     if (bat.obecna && bat.procent >= 0) {
         snprintf(buf, sizeof buf, "%d%%", bat.procent);
-        k1_tekst(o, K1_CZ_MALA_MOCNA, W - 120, H - 26, buf, k1_kolor(K1_KREM, 230), 0);
-        k1_bateria(o, (float)W - 86, (float)H - 37, bat.procent, k1_bateria_niska(bat.procent, bat.stan), 230);
+        k1_tekst(o, K1_CZ_MALA_MOCNA, W - 120 - sen, H - 26, buf, k1_kolor(K1_KREM, 230), 0);
+        k1_bateria(o, (float)(W - 86 - sen), (float)H - 37, bat.procent, k1_bateria_niska(bat.procent, bat.stan), 230);
     }
+    if (uspij_mozna)
+        k1_ikona(o, K1_IK_SEN, (float)(W - 44 - ROG), (float)H - 43, 20, k1_kolor(K1_KREM, 230));
     k1_ikona(o, K1_IK_ZASILANIE, (float)W - 44, (float)H - 43, 20, k1_kolor(K1_KREM, 230));
     k1_pow_zatwierdz(&k, &ekran_pow);
 }
@@ -185,6 +178,12 @@ static void wskaznik(const struct k1_komunikat *m)
         struct k1_komunikat w = k1_komunikat_nowy(K1_KOM_WYLACZ, 0, 0, 0, 0, 0, 0);
         k1_log(TAG, "wyłączanie komputera z ekranu logowania");
         k1_kanal_wyslij(FD_NADZORCA, &w, sizeof w, -1);
+    } else if (uspij_mozna && x >= W - 52 - ROG && x < W - 16 - ROG && y >= H - 50 && y < H - 14) {
+        struct k1_komunikat w = k1_komunikat_nowy(K1_KOM_WYLACZ, 0, 3, 0, 0, 0, 0);
+        k1_log(TAG, "usypianie komputera z ekranu logowania");
+        wyczysc_haslo();
+        ekran_pow.brudna = 1;
+        k1_kanal_wyslij(FD_NADZORCA, &w, sizeof w, -1);
     } else if (x >= pole_x() + POLE_W - 48 && x < pole_x() + POLE_W && y >= pole_y() && y < pole_y() + POLE_H) {
         wyslij_haslo();
     }
@@ -201,6 +200,8 @@ static void odbierz_baterie(void)
             bat_kanal = 0;
             return;
         }
+        if (w == K1_ODB_JEST && m.typ == K1_KOM_SEN_STAN && m.a != uspij_mozna)
+            uspij_mozna = m.a, ekran_pow.brudna = 1;
         if (w != K1_ODB_JEST || m.typ != K1_KOM_BATERIA)
             continue;
         bat.obecna = m.a;
@@ -226,7 +227,7 @@ static void odbierz_wynik(void)
         if (w.b == 0) {
             odblokowano = 1;
             pokaz_blad = 0;
-            snprintf(komunikat, sizeof komunikat, T("Odblokowano. Uruchamiam pulpit…"));
+            snprintf(komunikat, sizeof komunikat, T("Odblokowano"));
             k1_log(TAG, "odblokowano");
         } else if (w.b == K1_SKARB_USZKODZONY) {
             /* the vault goes on in memory: nadzorca starts the desktop and closes this screen */
@@ -262,7 +263,6 @@ int main(int argc, char **argv)
         k1_log(TAG, "brak kanału do skarbca");
     k1_klient_start(&k, TAG);
     k1_pow_utworz(&k, &ekran_pow, P_EKRAN, k.szer_ekranu, k.wys_ekranu, K1_POW_PANEL, 0, 0);
-    przygotuj_tlo();
     rysuj();
     k1_log(TAG, "ekran hasła gotowy (skala %d %%, pole hasła %d,%d, przycisk %d,%d, wyłączanie %d,%d)", k1_skala(),
            pole_x() + 26, pole_y() + 24, pole_x() + POLE_W - 26, pole_y() + 24, k.szer_ekranu - 34, k.wys_ekranu - 33);
@@ -282,10 +282,9 @@ int main(int argc, char **argv)
             else if (m.typ == K1_KOM_WSKAZNIK)
                 wskaznik(&m);
             else if (m.typ == K1_KOM_WITAJ && k.nowy_rozmiar) {
-                k.nowy_rozmiar = k.nowa_skala = 0; /* a new mode or scale (0.21.0): the panel and its background again */
+                k.nowy_rozmiar = k.nowa_skala = 0; /* a new mode or scale (0.21.0): the panel again */
                 k1_pow_usun(&k, &ekran_pow);
                 k1_pow_utworz(&k, &ekran_pow, P_EKRAN, k.szer_ekranu, k.wys_ekranu, K1_POW_PANEL, 0, 0);
-                przygotuj_tlo();
                 ekran_pow.brudna = 1;
                 k1_log(TAG, "ekran hasła w nowym rozmiarze (skala %d %%, %dx%d)", k1_skala(), k.szer_ekranu,
                        k.wys_ekranu);
