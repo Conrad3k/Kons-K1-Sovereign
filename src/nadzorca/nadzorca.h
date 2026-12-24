@@ -412,6 +412,7 @@ void strefa_plik(int nr, const struct k1_komunikat *k, int fd);       /* STREFA_
 void strefa_plik_dalej(int nr, const struct k1_komunikat *k, int fd); /* STREFA_PLIK_KAWALEK, STREFA_PLIK_KONIEC */
 void strefa_pliki_koniec(int nr);                                     /* the zone ended */
 void pobranie_decyzja(const struct k1_komunikat *k);                  /* POBRANIE_DECYZJA (gui, the test program) */
+void strefy_pliki_okresowe(double t);                                 /* a zone that stopped sending its file */
 void obsluz_pobrania_skarb(void);
 void pobranie_wynik_skarbca(const struct k1_komunikat *k);           /* DOK_WYNIK on either channel */
 void pobranie_skarb_koniec(void);                                     /* the channel K1_WL_DO_STREF ended */

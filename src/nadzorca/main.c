@@ -179,6 +179,7 @@ static void okresowe(void)
     sesje_okresowe();
     strefy_rozdziel();
     strefy_zamykanie();
+    strefy_pliki_okresowe(t); /* 0.29.5: a file whose zone stopped sending it */
     strefy_na_karte(); /* 0.25.6: a session that waited for the card's answer at boot */
     strefy_do_okresowe(); /* 0.11.0 step 3: a file waiting for its zone's VMM */
     bateria_archiwum(t);
