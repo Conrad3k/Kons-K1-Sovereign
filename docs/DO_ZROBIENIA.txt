@@ -7,8 +7,8 @@ Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody — docs/adr/
 0.19.0 w poprzednim repozytorium projektu, Conrad3k/Kons-OS).
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.29.6 — przeniesienie `0.29.5 BETA` do gałęzi Głównej (ADR 0090, D4): nadzorca i PID 1 we własnych klatkach, poprawki
-z przeglądu bezpieczeństwa (ADR 0112). Beta: nic ponad Główną. Następny temat wybiera właściciel (punkt 5).
+Stan: 0.29.7 BETA — dźwięk sesji gra dalej po chwili, w której komputer był zajęty; rozmowy nie gubią pakietów przy pełnym
+buforze. Główna: 0.29.6 (nadzorca i PID 1 we własnych klatkach, ADR 0112). Następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-24.
 Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.

@@ -5,6 +5,21 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.29.7] BETA — 2026-12-24
+
+**Wydanie gałęzi Beta: dźwięk w przeglądarce i Discordzie nie milknie już na dobre, gdy komputer jest przez chwilę bardzo zajęty. Rozmowy głosowe nie gubią przy tym pakietów.**
+
+**Odtwarzanie:** gdy zajęty komputer zatrzymał sesję na ułamek sekundy, a karta dźwiękowa zagrała w tym czasie wszystko, co miała, dźwięk sesji mógł umilknąć aż do jej zamknięcia. To ten sam błąd, który w `0.29.5 BETA` został naprawiony w mikrofonie. Teraz słychać najwyżej krótką przerwę i dźwięk gra dalej. **Rozmowy głosowe:** gdy sesja przez chwilę nie nadążała odbierać, K1 wyrzucał część przychodzących pakietów, choć mogły poczekać. Teraz czekają.
+
+Opis w K1: Dźwięk w przeglądarce i Discordzie gra dalej, gdy komputer jest przez chwilę bardzo zajęty. Wcześniej mógł umilknąć aż do zamknięcia sesji. Rozmowy głosowe gubią mniej pakietów.
+
+### Naprawione
+- **Odtwarzanie w sesji po postoju gościa** (`src/strefa/dzwiek.c`, `dzw_wyjscie_oddac`): sterownik dźwięku w sesji zna swoją pozycję tylko w obrębie jednego bufora (w przeglądarce 85 ms). Gdy dostał z powrotem wszystkie kawałki naraz, brał pełne okrążenie za „nic nowego” i czekał bez końca. Ostatni kawałek wraca teraz z następnym od sesji albo 40 ms po tym, jak sterownik zabrał poprzednie (`vq_zabrane`), bo koniec dźwięku na niego czeka. W próbie z procesorem sesji zatrzymywanym co 1,2 s na 90–300 ms ton milkł po 5–6 z 40 sekund, a teraz gra do końca.
+- **Pakiety rozmów przy pełnym buforze** (`src/strefa/udp.c`): VMM czytał do 16 datagramów naraz, choć miejsce było na jeden, i resztę wyrzucał. Teraz czyta tylko tyle, ile się mieści, a reszta czeka w gnieździe. To była przyczyna czerwonego `test-most` w PR-ze robota z jądrem 7.3.11 (#153).
+
+### Testy
+- `test_virtio_dzwiek`: gość, który staje na 0–1000 ms przy 2–8 okresach bufora, gra dalej, a koniec dźwięku nie czeka dłużej niż 40 ms. `test_udp_port` (nowy): seria datagramów większa niż bufor dochodzi cała i po kolei. `test-dzwiek.sh` sprawdza, że ton sesji nie stanął po drodze.
+
 ## [0.29.6] — 2026-12-24
 
 **Przeniesienie z Bety (`0.29.5 BETA`): nadzorca, czyli program, który uruchamia wszystko inne w K1, sam pracuje teraz w klatce. Do tego cztery poprawki z przeglądu bezpieczeństwa i jedna w mikrofonie.**
