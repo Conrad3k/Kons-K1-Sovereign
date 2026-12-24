@@ -15,8 +15,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
 ---------------------------------------------------------
-    [~] 0.29.8 BETA (zgłoszenie właściciela, 2026-12-24: Zephyrus po uśpieniu się włącza, ale nie ma obrazu) [w toku: Claude, gałąź
-        claude/pensive-volta-9t7c3e]: pobudka przy zamkniętej pokrywie i obraz po śnie; zostaje sprawdzenie na laptopie (punkt 4)
+    [x] 0.29.8 BETA (2026-12-24, zgłoszenie właściciela: Zephyrus po uśpieniu się włącza, ale nie ma obrazu): pobudka przy
+        zamkniętej pokrywie i obraz po śnie; zostaje sprawdzenie na laptopie (punkt 4)
     [x] 0.29.7 BETA (2026-12-24, prośba właściciela): odtwarzanie w sesji
         po postoju gościa; do tego datagramy rozmów gubione przy pełnym buforze (czerwony test robota, zgłoszenie #153)
     [x] 0.29.6 (2026-12-24, przeniesienie 0.29.5 BETA do Głównej na słowo właściciela, po sprawdzeniu na laptopach: „wszystko
