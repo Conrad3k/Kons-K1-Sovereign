@@ -5,6 +5,14 @@ zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/A
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
 
+## [0.29.9] — 2026-12-24
+
+**Przeniesienie z Bety (`0.29.7 BETA` i `0.29.8 BETA`): laptop po uśpieniu wraca z obrazem, a dźwięk w przeglądarce i Discordzie nie milknie, gdy komputer jest zajęty.**
+
+Wydanie gałęzi Głównej z najnowszą wersją Beta `0.29.8 BETA`, bez zmian w systemie. **Czarny ekran po wybudzeniu:** laptop obudzony z zamkniętą pokrywą włączał pod nią ekran, już nie zasypiał, a po otwarciu mógł zostać ciemny. Teraz śpi dalej, a otwarcie pokrywy zawsze włącza obraz od początku. Gdy karta graficzna po śnie nie pokaże obrazu, K1 włącza ekran jeszcze raz. **Dalej nic nie widać?** Jedno naciśnięcie przycisku zasilania do 10 sekund po wybudzeniu włącza obraz od nowa. Drugie usypia, jak dotąd. **Dźwięk sesji** mógł umilknąć aż do jej zamknięcia, gdy zajęty komputer zatrzymał ją na ułamek sekundy. Teraz słychać najwyżej krótką przerwę. **Rozmowy głosowe** gubią przy tym mniej pakietów. **Raport** mówi, co obudziło komputer i czy karta pokazała obraz.
+
+Opis w K1: Laptop po uśpieniu wraca z obrazem, a zamknięty śpi dalej. Gdy po wybudzeniu nic nie widać, naciśnij raz przycisk zasilania. Dźwięk w przeglądarce i Discordzie gra dalej, gdy komputer jest zajęty.
+
 ## [0.29.8] BETA — 2026-12-24
 
 **Wydanie gałęzi Beta: laptop po uśpieniu wraca z obrazem. Zamknięty w torbie śpi dalej, zamiast włączać ekran i się rozładowywać.**
