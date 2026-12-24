@@ -400,8 +400,8 @@ q.klik_w(SZ, "Wycisz mikrofon sesji")
 q.sprawdz("drugie kliknięcie: gość znów słyszy ton",
           q.czekaj(r"K1-DZWIEK: mikrofon: sesja 1 słychać", czas=60) and
           q.czekaj(r"K1-GOSC: mikrofon: ton", od=n_ton, czas=120))
-q.sprawdz("strefa kończy nagrywanie i maszynę; nikt nie słucha — znak znika",
-          q.czekaj(r"K1-GOSC: mikrofon: koniec", czas=240) and q.czekaj(r"K1-DZWIEK: mikrofon: strefa nie słucha", czas=120) and
+q.sprawdz("strefa kończy nagrywanie i maszynę (mikrofon nie stanął po drodze); nikt nie słucha — znak znika",
+          q.czekaj(r"K1-GOSC: mikrofon: koniec", czas=240) and q.ile(r"K1-GOSC: mikrofon: odczyt: ") == 0 and q.czekaj(r"K1-DZWIEK: mikrofon: strefa nie słucha", czas=120) and
           q.czekaj(r"K1-GUI: mikrofon: znak zniknął", czas=120))
 n_sl = q.ile(r"K1-DZWIEK: mikrofon: słucha strefa")
 q.sprawdz("NEGATYWNY: strefa bez przełącznika „Mikrofon” — karta gościa bez wejścia, nikt nie słucha",

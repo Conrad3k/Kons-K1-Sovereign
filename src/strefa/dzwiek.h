@@ -59,4 +59,11 @@ uint32_t dzw_prosba(struct dzw_strumien *s, int strumienie, const uint8_t *req, 
  * stream's, at most DZW_DANE_MAKS), else VIRTIO_SND_S_BAD_MSG. */
 uint32_t dzw_transfer(const uint8_t *naglowek, uint32_t n_naglowka, uint64_t dane, uint32_t ramka, uint32_t strumien);
 
+/* May the first of `trzymane` held buffers of the input (`ile` frames) go back, `czeka` frames waiting for it? Never the
+ * last one: Linux's driver (sound/virtio) knows its position only modulo the whole buffer and queues a buffer again only
+ * when its program reads. A guest that stood still for its whole buffer (85 ms of a browser's) and got every buffer back
+ * at once can take the full circle for no sound at all — then nobody reads, no buffer comes, and the microphone is silent
+ * for good. The last one waits for the guest's next. (A stream of one period has no next: its only buffer goes.) */
+int dzw_wejscie_oddac(const struct dzw_strumien *s, unsigned trzymane, uint32_t czeka, uint32_t ile);
+
 #endif

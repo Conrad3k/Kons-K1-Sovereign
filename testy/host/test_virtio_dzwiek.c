@@ -234,9 +234,44 @@ static void mikrofon(void)
     EXPECT(g[0] == 0xab && g[15] == 0xab);
 }
 
+/* The input against Linux's driver (sound/virtio, sound/core): it knows its position only modulo its buffer of `okresy`
+ * periods, and a buffer comes back to the device only when its program read it. The guest stands still for `postoj`
+ * periods of the microphone, then reads everything it sees, again and again: it must see sound, whatever the length. */
+static void postoj_goscia(unsigned okresy, unsigned postoj)
+{
+    const struct dzw_strumien s = { .stan = DZW_GRA, .bufor = okresy * 4096, .okres = 4096, .ramka = 4 };
+    unsigned u_nas = okresy, pozycja = 0, przeczytane = 0; /* buffers held, the driver's position, the program's */
+    uint32_t czeka = postoj * 1024;
+    for (; dzw_wejscie_oddac(&s, u_nas, czeka, 1024); u_nas--, czeka -= 1024)
+        pozycja = (pozycja + 1) % okresy;
+    EXPECT(u_nas >= 1 || okresy == 1);
+    for (int i = 0; i < 100; i++) { /* the guest works again; the microphone: a period each time */
+        unsigned nowe = (pozycja + okresy - przeczytane % okresy) % okresy; /* a full circle looks like nothing */
+        przeczytane += nowe;
+        u_nas += nowe;
+        for (czeka += 1024; dzw_wejscie_oddac(&s, u_nas, czeka, 1024); u_nas--, czeka -= 1024)
+            pozycja = (pozycja + 1) % okresy;
+    }
+    EXPECT(okresy == 1 || przeczytane >= 90 + postoj); /* all of it, less what is on its way */
+}
+
+static void mikrofon_po_postoju(void)
+{
+    const struct dzw_strumien s = { .stan = DZW_GRA, .bufor = 4 * 4096, .okres = 4096, .ramka = 4 };
+    const struct dzw_strumien jeden = { .stan = DZW_GRA, .bufor = 4096, .okres = 4096, .ramka = 4 };
+    EXPECT(dzw_wejscie_oddac(&s, 4, 1024, 1024) && dzw_wejscie_oddac(&s, 2, 5000, 1024));
+    EXPECT(!dzw_wejscie_oddac(&s, 1, 5000, 1024)); /* the last one waits for the guest's next */
+    EXPECT(!dzw_wejscie_oddac(&s, 4, 1023, 1024) && !dzw_wejscie_oddac(&s, 0, 5000, 1024));
+    EXPECT(dzw_wejscie_oddac(&jeden, 1, 1024, 1024) && !dzw_wejscie_oddac(&jeden, 0, 1024, 1024));
+    for (unsigned okresy = 2; okresy <= 8; okresy++)
+        for (unsigned postoj = 0; postoj <= 3 * okresy; postoj++)
+            postoj_goscia(okresy, postoj);
+}
+
 int main(void)
 {
     mikrofon();
+    mikrofon_po_postoju();
     informacje();
     przebieg();
     formaty();
