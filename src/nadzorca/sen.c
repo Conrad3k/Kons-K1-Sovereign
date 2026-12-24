@@ -300,8 +300,8 @@ static int uspij(double *s, int *alarm)
     struct k1_bateria b;
     struct sen_bateria z;
     double b0, m0, b1, m1;
-    int za, r, drzewo = energia_otworz_sysfs();
-    if (drzewo < 0)
+    int za, r;
+    if (sysfs_zapis < 0)
         return 0;
     bateria(&b, &z);
     za = sen_alarm_s(&z, sen_spadek(ubytek(&b), ten.spal));
@@ -312,9 +312,8 @@ static int uspij(double *s, int *alarm)
     k1_log(TAG, "usypiam (%s, %s%.0d%s)", plytki() ? "s2idle" : "S3", za > 0 ? "sprawdzę baterię za " : "bez budzika",
            za / 60, za > 0 ? " min" : "");
     b0 = zegar(CLOCK_BOOTTIME), m0 = zegar(CLOCK_MONOTONIC);
-    r = energia_zapisz_sys(drzewo, "power/state", "mem");
+    r = energia_zapisz_sys("power/state", "mem");
     b1 = zegar(CLOCK_BOOTTIME), m1 = zegar(CLOCK_MONOTONIC);
-    close(drzewo);
     *s = (b1 - b0) - (m1 - m0); /* the clock stands in sleep… */
     if (plytki() && *s < (b1 - b0) / 2)
         *s = b1 - b0; /* …but in s2idle only when the processor's driver stops the tick: else all of it was sleep */

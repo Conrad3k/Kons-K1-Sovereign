@@ -16,15 +16,15 @@
 #include <linux/capability.h>
 #include <linux/landlock.h>
 #include <linux/sched/types.h>
-#include <linux/seccomp.h>
-#include <linux/securebits.h>
 
 #include "k1_filtr.h"
 #include "k1_log.h"
+#include "k1_uprawnienia.h"
 #include "k1_uslugi.h"
 
 #define TAG "K1-KLATKA"
 #define CGROUP "/rdzen/jadro/sys/fs/cgroup"
+#define PROC "/rdzen/jadro/proc"
 
 static int zapisz_plik(const char *sciezka, const char *tresc)
 {
@@ -42,6 +42,9 @@ static int zapisz_plik(const char *sciezka, const char *tresc)
 
 int k1_klatka_cgroupy(void)
 {
+    /* the kernel makes the root of cgroup2 with 0555: a root without CAP_DAC_OVERRIDE (ADR 0112) makes no group in it */
+    if (chmod(CGROUP, 0755) != 0)
+        return -1;
     return zapisz_plik(CGROUP "/cgroup.subtree_control", "+memory +pids");
 }
 
@@ -64,72 +67,23 @@ int k1_klatka_grupa(const struct k1_profil *p)
     return zapisz_plik(sciezka, wartosc);
 }
 
-/* ---- seccomp (the filters themselves: k1_filtr.c) ---- */
+/* ---- the last step: the program's own files (Landlock) and system calls (seccomp) ---- */
 
-static int zaladuj(struct k1_filtr *f)
-{
-    struct sock_fprog prog = { .len = (unsigned short)f->n, .filter = f->k };
-    return (int)syscall(SYS_seccomp, SECCOMP_SET_MODE_FILTER, 0, &prog);
-}
-
-static void seccomp_profil(const struct k1_profil *p)
+static void zamknij_klatke(const struct k1_profil *p, const char *program)
 {
     static struct k1_filtr f;
+    const struct k1_regula r = { program, -1, LANDLOCK_ACCESS_FS_EXECUTE | LANDLOCK_ACCESS_FS_READ_FILE };
+    if (k1_landlock(&r, 1, LANDLOCK_ACCESS_NET_BIND_TCP | LANDLOCK_ACCESS_NET_CONNECT_TCP,
+                    LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | LANDLOCK_SCOPE_SIGNAL) != 0) {
+        k1_log(TAG, "%s: Landlock: %s", p->nazwa, strerror(errno));
+        _exit(126);
+    }
     if (k1_filtr_profilu(&f, p) != 0)
         k1_koniec(TAG, "%s: filtr seccomp za długi", p->nazwa);
-    if (zaladuj(&f) != 0) {
+    if (k1_filtr_zaladuj(&f) != 0) {
         k1_log(TAG, "%s: seccomp: %s", p->nazwa, strerror(errno));
         _exit(126);
     }
-}
-
-/* ---- Landlock ---- */
-
-#define LL_FS_WSZYSTKO ((LANDLOCK_ACCESS_FS_IOCTL_DEV << 1) - 1) /* all 16 rights of ABI >= 5 */
-
-static void dodaj_regule(int zbior, const char *sciezka, uint64_t prawa)
-{
-    struct landlock_path_beneath_attr r;
-    int fd = open(sciezka, O_PATH | O_CLOEXEC);
-    if (fd < 0) {
-        k1_log(TAG, "Landlock: %s: %s", sciezka, strerror(errno));
-        _exit(126);
-    }
-    memset(&r, 0, sizeof r);
-    r.allowed_access = prawa;
-    r.parent_fd = fd;
-    if (syscall(SYS_landlock_add_rule, zbior, LANDLOCK_RULE_PATH_BENEATH, &r, 0) != 0) {
-        k1_log(TAG, "Landlock: reguła %s: %s", sciezka, strerror(errno));
-        _exit(126);
-    }
-    close(fd);
-}
-
-static void landlock_profil(const struct k1_profil *p, const char *program)
-{
-    struct landlock_ruleset_attr attr;
-    long abi = syscall(SYS_landlock_create_ruleset, NULL, 0, LANDLOCK_CREATE_RULESET_VERSION);
-    int zbior;
-
-    if (abi < 6) {
-        k1_log(TAG, "Landlock ABI %ld < 6 — odmawiam uruchomienia %s", abi, p->nazwa);
-        _exit(126);
-    }
-    memset(&attr, 0, sizeof attr);
-    attr.handled_access_fs = LL_FS_WSZYSTKO;
-    attr.handled_access_net = LANDLOCK_ACCESS_NET_BIND_TCP | LANDLOCK_ACCESS_NET_CONNECT_TCP;
-    attr.scoped = LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | LANDLOCK_SCOPE_SIGNAL;
-    zbior = (int)syscall(SYS_landlock_create_ruleset, &attr, sizeof attr, 0);
-    if (zbior < 0) {
-        k1_log(TAG, "Landlock: %s", strerror(errno));
-        _exit(126);
-    }
-    dodaj_regule(zbior, program, LANDLOCK_ACCESS_FS_EXECUTE | LANDLOCK_ACCESS_FS_READ_FILE);
-    if (syscall(SYS_landlock_restrict_self, zbior, 0) != 0) {
-        k1_log(TAG, "Landlock restrict_self: %s", strerror(errno));
-        _exit(126);
-    }
-    close(zbior);
 }
 
 /* ---- credentials and capabilities ---- */
@@ -138,23 +92,11 @@ static void porzuc_uprawnienia(const struct k1_profil *p)
 {
     struct __user_cap_header_struct h = { .version = _LINUX_CAPABILITY_VERSION_3, .pid = 0 };
     struct __user_cap_data_struct d[2];
-    unsigned long c;
 
     /* Root inside the service would not regain capabilities, keep_caps stays off for good. */
-    if (prctl(PR_SET_SECUREBITS, SECBIT_NOROOT | SECBIT_NOROOT_LOCKED | SECBIT_KEEP_CAPS_LOCKED |
-                                     SECBIT_NO_CAP_AMBIENT_RAISE | SECBIT_NO_CAP_AMBIENT_RAISE_LOCKED,
-              0, 0, 0) != 0 ||
-        prctl(PR_CAP_AMBIENT, PR_CAP_AMBIENT_CLEAR_ALL, 0, 0, 0) != 0) {
-        k1_log(TAG, "%s: securebits: %s", p->nazwa, strerror(errno));
+    if (k1_uprawnienia_granica(0) != 0) {
+        k1_log(TAG, "%s: uprawnienia: %s", p->nazwa, strerror(errno));
         _exit(126);
-    }
-    for (c = 0; c <= 63; c++) {
-        if (prctl(PR_CAPBSET_DROP, c, 0, 0, 0) != 0) {
-            if (errno == EINVAL)
-                break; /* past CAP_LAST_CAP */
-            k1_log(TAG, "%s: CAPBSET_DROP %lu: %s", p->nazwa, c, strerror(errno));
-            _exit(126);
-        }
     }
     if (setgroups(0, NULL) != 0 || setresgid(p->uid, p->uid, p->uid) != 0 || setresuid(p->uid, p->uid, p->uid) != 0) {
         k1_log(TAG, "%s: zmiana UID/GID: %s", p->nazwa, strerror(errno));
@@ -192,6 +134,20 @@ static void pierwszenstwo(const struct k1_profil *p)
     }
 }
 
+/* Now, while /proc/self is still root's: from outside nadzorca could not write it before the service made itself
+ * non-dumpable (the entry belongs to the service's UID, and nadzorca has no CAP_DAC_OVERRIDE: ADR 0112). */
+static void kolej_oom(const struct k1_profil *p)
+{
+    char v[12];
+    if (p->oom == 0)
+        return;
+    snprintf(v, sizeof v, "%d", p->oom);
+    if (zapisz_plik(PROC "/self/oom_score_adj", v) != 0) {
+        k1_log(TAG, "%s: oom_score_adj: %s", p->nazwa, strerror(errno));
+        _exit(126);
+    }
+}
+
 void k1_klatka_uruchom(const struct k1_profil *p, const char *program, char *const argv[], int ostatni_fd)
 {
     char *const envp[] = { NULL };
@@ -222,13 +178,13 @@ void k1_klatka_uruchom(const struct k1_profil *p, const char *program, char *con
         limit(RLIMIT_AS, (rlim_t)p->przestrzen, p->nazwa);
 
     pierwszenstwo(p);
+    kolej_oom(p);
     porzuc_uprawnienia(p);
     if (prctl(PR_SET_PDEATHSIG, SIGKILL, 0, 0, 0) != 0 || prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) {
         k1_log(TAG, "%s: prctl: %s", p->nazwa, strerror(errno));
         _exit(126);
     }
-    landlock_profil(p, program);
-    seccomp_profil(p);
+    zamknij_klatke(p, program);
     execve(program, argv, envp);
     k1_log(TAG, "%s: execve %s: %s", p->nazwa, program, strerror(errno));
     _exit(127);
@@ -262,6 +218,6 @@ void k1_klatka_w_usludze(const char *tag)
     if (prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0)
         k1_koniec(tag, "PR_SET_DUMPABLE: %s", strerror(errno));
     k1_filtr_bez_execve(&f);
-    if (zaladuj(&f) != 0)
+    if (k1_filtr_zaladuj(&f) != 0)
         k1_koniec(tag, "seccomp (bez execve): %s", strerror(errno));
 }

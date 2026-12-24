@@ -9,7 +9,8 @@
  * Runs as root with all capabilities, unsandboxed, with fd 3 = test channel to nadzorca
  * (k1_komunikat TEST_POLACZ / TEST_PROBA). Service isolation is checked from outside
  * (/proc/<pid>/status, cgroups, descriptors) and from inside: with `--proba <profile>` this
- * program is started by nadzorca in the sandbox of that service and tries forbidden things. */
+ * program is started by nadzorca in the sandbox of that service and tries forbidden things (`--proba-nadzorcy`: in
+ * nadzorca's own). It is made before nadzorca closes its sandbox, so nothing of that applies to it. */
 #include "k1_test.h"
 
 int main(int argc, char **argv)
@@ -20,6 +21,8 @@ int main(int argc, char **argv)
     }
     if (argc > 2 && strcmp(argv[1], "--proba") == 0)
         return proba(argv[2]);
+    if (argc > 1 && strcmp(argv[1], "--proba-nadzorcy") == 0) /* 0.29.5 (ADR 0112) */
+        return proba_nadzorcy();
     if (tryb_strefy()) /* 0.10.0: the zones' scenario of scripts/test-strefa.sh, not the checks */
         return t_strefy_scenariusz();
     if (znak_dysku("k1-test-mostu")) /* 0.10.5 step 5: Raptor Bridge, the scenario of scripts/test-most.sh */
@@ -69,6 +72,7 @@ int main(int argc, char **argv)
     t_okno();
     t_bateria();
     t_kvm();
+    t_klatki_roota();
     t_klatki();
     t_strefa_klatka();
     t_malicious_ipc();

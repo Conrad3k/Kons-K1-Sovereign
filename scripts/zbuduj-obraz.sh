@@ -19,6 +19,7 @@ info "programy K1 (musl, statycznie)"
 make -s -j"$K1_CPU" -C "$K1_REPO" BUDOWA="$K1_BUDOWA" NAGLOWKI="$K1_NAGLOWKI/include"
 "$K1_REPO/scripts/sprawdz-binaria.sh" --fortify "$K1_BUDOWA/obj/proba_fortify" "$K1_BUDOWA"/bin/*
 "$K1_REPO/scripts/sprawdz-ioctle.py" "$K1_BUDOWA/obj/wypisz_ioctle" "$K1_BUDOWA/bin"
+"$K1_REPO/scripts/sprawdz-wywolania.py" "$K1_BUDOWA/obj/wypisz_wywolania" "$K1_BUDOWA/obj"
 # 0.10.0 step 2 (ADR 0043): the browser zone's image (Debian's packages + our gosc, kompozytor, przekaznik); 0.10.9 step 6:
 # with our Mesa (fast graphics — scripts/zbuduj-mese.sh); 0.13.2 step 2: with our FFmpeg (H.264 — scripts/zbuduj-ffmpeg.sh)
 "$K1_REPO/scripts/zbuduj-mese.sh"

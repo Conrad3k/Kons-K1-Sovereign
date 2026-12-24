@@ -12,6 +12,27 @@ void odpowiedz_testowi(int wynik, int fd)
         k1_log(TAG, "odpowiedź dla testu: %s", strerror(errno));
 }
 
+/* 0.29.5 (ADR 0112): the test program as a child of nadzorca and nothing more — root, in nadzorca's sandbox alone. */
+static int proba_nadzorcy(void)
+{
+    pid_t pid = fork();
+    if (pid == 0) {
+        char *const argv[] = { (char *)TEST, (char *)"--proba-nadzorcy", NULL };
+        char *const envp[] = { NULL };
+        sigset_t none;
+        sigemptyset(&none);
+        sigprocmask(SIG_SETMASK, &none, NULL);
+        execve(TEST, argv, envp);
+        _exit(127);
+    }
+    if (pid < 0)
+        return -1;
+    proba.nazwa = "proba-nadzorcy"; /* its log goes to the console as nadzorca's own: no pipe */
+    proba.pid = pid;
+    k1_log(TAG, "uruchomiono próbę klatki nadzorcy (pid %d)", (int)pid);
+    return 0;
+}
+
 void obsluz_test(void)
 {
     struct k1_komunikat k;
@@ -72,6 +93,9 @@ void obsluz_test(void)
     } else if (k.typ == K1_KOM_STREFA_WYCZYSC) { /* 0.10.0 step 5: "Wyczyść dane sesji" of the test zone */
         sesje_prosba(&k, 1);
         odpowiedz_testowi(0, -1);
+    } else if (k.typ == K1_KOM_TEST_PROBA && k.a == 0 && proba.pid == 0) {
+        if (proba_nadzorcy() != 0)
+            odpowiedz_testowi(-1, -1);
     } else if (k.typ == K1_KOM_TEST_PROBA && proba.pid == 0) {
         static struct k1_profil p;
         static char nazwa[32];
@@ -88,19 +112,29 @@ void obsluz_test(void)
     }
 }
 
-pid_t uruchom_test(void)
+static int test_start = -1; /* a byte here: the waiting process becomes the test program */
+
+/* The test program plays the attacker and the world outside (disks, networks, other computers): it must not live in
+ * nadzorca's sandbox, which every child inherits — so its process is made before that closes, and waits. */
+void test_przygotuj(void)
 {
-    int para[2];
-    pid_t pid;
-    if (k1_kanal_utworz(para) != 0)
-        k1_koniec(TAG, "socketpair: %s", strerror(errno));
-    pid = fork();
-    if (pid < 0)
+    int para[2], start[2];
+    struct stat st;
+    if (stat(TEST, &st) != 0)
+        return;
+    if (k1_kanal_utworz(para) != 0 || pipe2(start, O_CLOEXEC) != 0)
+        k1_koniec(TAG, "program testowy: %s", strerror(errno));
+    test_pid = fork();
+    if (test_pid < 0)
         k1_koniec(TAG, "fork: %s", strerror(errno));
-    if (pid == 0) {
+    if (test_pid == 0) {
         char *const argv[] = { (char *)TEST, NULL };
         char *const envp[] = { NULL };
+        char znak;
         sigset_t none;
+        close(start[1]);
+        if (read(start[0], &znak, 1) != 1) /* nadzorca ended before */
+            _exit(126);
         sigemptyset(&none);
         sigprocmask(SIG_SETMASK, &none, NULL);
         if (dup2(para[1], 3) < 0)
@@ -109,6 +143,18 @@ pid_t uruchom_test(void)
         _exit(127);
     }
     close(para[1]);
+    close(start[0]);
     test_kanal = para[0];
-    return pid;
+    test_start = start[1];
+}
+
+void test_uruchom(void)
+{
+    if (test_start < 0)
+        return;
+    if (write(test_start, "", 1) != 1)
+        k1_koniec(TAG, "program testowy: %s", strerror(errno));
+    close(test_start);
+    test_start = -1;
+    k1_log(TAG, "uruchomiono program testowy (pid %d)", (int)test_pid);
 }

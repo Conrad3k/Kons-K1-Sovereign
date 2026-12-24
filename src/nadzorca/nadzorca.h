@@ -46,6 +46,7 @@
 #define K1_CGROUP "/rdzen/jadro/sys/fs/cgroup"
 #define MAKS_URZADZEN 32
 #define K1_RESTARTY_MAKS 5
+#define OOM_TLO 800 /* oom_score_adj of a zone (VMM, its film decoder, its broker): the kernel takes them first */
 #define OKNO_RESTARTOW 60.0
 #define LOG_LINIA 400
 #define LOG_NA_SEKUNDE 20.0
@@ -411,8 +412,8 @@ extern int pob_skarb; /* our channel to skarbiec for them (owner K1_WL_POBRANIA)
 void strefa_plik(int nr, const struct k1_komunikat *k, int fd);       /* STREFA_PLIK */
 void strefa_plik_dalej(int nr, const struct k1_komunikat *k, int fd); /* STREFA_PLIK_KAWALEK, STREFA_PLIK_KONIEC */
 void strefa_pliki_koniec(int nr);                                     /* the zone ended */
-void pobranie_decyzja(const struct k1_komunikat *k);                  /* POBRANIE_DECYZJA (gui, the test program) */
 void strefy_pliki_okresowe(double t);                                 /* a zone that stopped sending its file */
+void pobranie_decyzja(const struct k1_komunikat *k);                  /* POBRANIE_DECYZJA (gui, the test program) */
 void obsluz_pobrania_skarb(void);
 void pobranie_wynik_skarbca(const struct k1_komunikat *k);           /* DOK_WYNIK on either channel */
 void pobranie_skarb_koniec(void);                                     /* the channel K1_WL_DO_STREF ended */
@@ -550,7 +551,6 @@ int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd);
 /* pamiec_mib (0.20.0, the GPU report G2): the broker's limit for the zone's card buffers, its third argument (its
  * sandbox's memory grows by as much); 0: none (the profile's K1_POSR_PAMIEC). */
 int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n, uint32_t pamiec_mib);
-void karta_oom_tlo(pid_t pid);                        /* the kernel takes it before a K1 service */
 int32_t karta_pamiec_mib(const struct usluga *u);     /* its cgroup's memory, MiB; 0 when it does not run */
 struct usluga *karta_usluga_strefy(int baza, int nr); /* the service of zone nr: profile baza + nr, or NULL */
 
@@ -622,7 +622,7 @@ int karta_pomiar_dla_ustawien(int kanal, int od_nowa); /* ZASOBY_KARTY and ZASOB
 /* karta_stan.c (ADR 0096) — which graphics card sleeps and why */
 int karta_slot(int nr, char *slot, size_t n);
 int karta_stan(const char *slot, int sesje, int *powod, int *control_on);
-void karta_sen_zastosuj(int drzewo, int gpu_sen);
+void karta_sen_zastosuj(int gpu_sen);
 void karta_eco_sprawdz(void);
 int karta_eco(void); /* 1: the firmware keeps the second card disconnected */
 
@@ -674,16 +674,19 @@ int obraz_strefy_otworz(const char *nazwa);
 void obrazy_stref_po_starcie(void);
 void obrazy_stref_zwolnij(void); /* 0.10.10 step 1: the devices let go (od_nowa.c) */
 
+/* klatka_nadzorcy.c — nadzorca's own sandbox (0.29.5, ADR 0112), and what it opens before it closes */
+extern int sysfs_zapis; /* the root of a writable clone of sysfs, -1: none (nothing written) */
+extern int efi_katalog; /* the root of efivarfs, -1: no UEFI variables */
+void klatka_nadzorcy(void);
+
 /* efi.c — Secure Boot and the K1 key (0.7.0, ADR 0022) */
 extern int sb_czeka;
 struct k1_komunikat sb_komunikat(void);
 void sb_przygotuj_klucz(void);
-/* efivarfs, mounted only for the moment of a read or a write (also efi_wpis.c): a variable's data without its 4 bytes of
+/* The UEFI variables, through efi_katalog (also efi_wpis.c): the list; a variable's data without its 4 bytes of
  * attributes — its length or -1; written with NON_VOLATILE | BOOTSERVICE_ACCESS | RUNTIME_ACCESS (at most 4 KiB) */
-#define EFIVARS SYS "/firmware/efi/efivars"
 #define GLOBALNA "8be4df61-93ca-11d2-aa0d-00e098032b8c"
-int efi_zamontuj(void);
-void efi_odmontuj(void);
+DIR *efi_lista(void);
 ssize_t efi_czytaj(const char *nazwa, uint8_t *buf, size_t maks);
 int efi_zapisz(const char *nazwa, const uint8_t *dane, size_t n);
 /* efi_wpis.c — the UEFI boot entry "Kons K1" (0.14.8 step 1, ADR 0072) */
@@ -701,8 +704,7 @@ void jasnosc_dla_ekranu(void);
 void jasnosc_sprawdz_pozno(void); /* 0.25.12 (#123): retry after simpledrm handoff */
 
 /* energia.c (0.25.10, #45; ADR 0096): what sleeps while idle, the power plan */
-int energia_otworz_sysfs(void); /* a writable clone of sysfs for one operation: close it at once */
-int energia_zapisz_sys(int drzewo, const char *sciezka, const char *tekst);
+int energia_zapisz_sys(const char *sciezka, const char *tekst); /* the path from the root of sysfs */
 int energia_czytaj_sys(const char *sciezka, char *b, size_t n);
 void energia_start(void);
 void energia_zasilanie(int obecna, int zasilacz);
@@ -784,6 +786,7 @@ extern int test_kanal;
 extern pid_t test_pid;
 void odpowiedz_testowi(int wynik, int fd);
 void obsluz_test(void);
-pid_t uruchom_test(void);
+void test_przygotuj(void); /* before klatka_nadzorcy: its process, waiting */
+void test_uruchom(void);   /* the services started: its program */
 
 #endif

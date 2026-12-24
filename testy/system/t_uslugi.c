@@ -199,8 +199,8 @@ void t_klatka_grupy(const char *nazwa, const char *grupa_nazwa, unsigned watki, 
     status_pole(pid, "Seccomp", v, sizeof v);
     ok_sec = strcmp(v, "2") == 0;
     status_pole(pid, "Seccomp_filters", v, sizeof v);
-    ok_sec &= strcmp(v, "2") == 0;
-    check(ok_sec, "seccomp w trybie filtra (biała lista + zakaz execve)", "%s: filtry=%s", nazwa, v);
+    ok_sec &= strcmp(v, "3") == 0;
+    check(ok_sec, "seccomp w trybie filtra (lista nadzorcy, własna biała lista, zakaz execve)", "%s: filtry=%s", nazwa, v);
 
     snprintf(path, sizeof path, "/rdzen/jadro/proc/%ld/cgroup", pid);
     read_file(path, grupa, sizeof grupa);
@@ -216,6 +216,44 @@ void t_klatka_grupy(const char *nazwa, const char *grupa_nazwa, unsigned watki, 
     check(ok_fd, "usługa ma tylko przekazane deskryptory (bez konsoli i innych plików)", "%s: %s", nazwa,
           zle[0] ? zle : "OK");
     t_pierwszenstwo(nazwa, pid);
+}
+
+/* 0.29.5 (ADR 0112): the two processes that stay root — only the capabilities they need (`upr`, also as the bounding
+ * set), no way to get more, the list of system calls. */
+static void t_klatka_roota(const char *kto, long pid, uint64_t upr, const char *filtry)
+{
+    static const char *const maja[] = { "CapPrm", "CapEff", "CapBnd" }, *const puste[] = { "CapInh", "CapAmb" };
+    char v[128], u[24];
+    int ok = 1;
+    snprintf(u, sizeof u, "%016llx", (unsigned long long)upr);
+    for (size_t i = 0; i < 3; i++) {
+        status_pole(pid, maja[i], v, sizeof v);
+        ok &= strcmp(v, u) == 0;
+    }
+    check(ok, "root tylko z potrzebnymi uprawnieniami (także zbiór graniczny)", "%s: %s (ma być %s)", kto, v, u);
+    for (size_t i = 0; i < 2; i++) {
+        status_pole(pid, puste[i], v, sizeof v);
+        ok &= strcmp(v, "0000000000000000") == 0;
+    }
+    check(ok, "root nie przekazuje uprawnień dalej", "%s", kto);
+    status_pole(pid, "NoNewPrivs", v, sizeof v);
+    check(strcmp(v, "1") == 0, "PR_SET_NO_NEW_PRIVS", "%s: NoNewPrivs=%s", kto, v);
+    status_pole(pid, "Seccomp_filters", v, sizeof v);
+    check(strcmp(v, filtry) == 0, "seccomp: lista wywołań procesu roota", "%s: filtry=%s", kto, v);
+}
+
+void t_klatki_roota(void)
+{
+#define U(cap) (UINT64_C(1) << (cap))
+    int r;
+    t_klatka_roota("nadzorca", (long)getppid(), U(CAP_SETUID) | U(CAP_SETGID) | U(CAP_SETPCAP) | U(CAP_SYS_NICE) |
+                   U(CAP_KILL) | U(CAP_SYS_PTRACE) | U(CAP_NET_ADMIN) | U(CAP_NET_RAW) | U(CAP_SYS_TIME) | U(CAP_SYSLOG) |
+                   U(CAP_SYS_ADMIN), "1");
+    t_klatka_roota("init", 1, U(CAP_KILL) | U(CAP_SYS_BOOT), "2");
+#undef U
+    r = zapytaj(k1_komunikat_nowy(K1_KOM_TEST_PROBA, 0, 0, 0, 0, 0, 0), NULL, 60);
+    check(r == 0, "NEGATYWNY: z klatki nadzorcy nie da się montować, ładować kodu do jądra, dotknąć PID 1 ani wyjść do plików",
+          "wynik próby %d (0 = wszystko zablokowane)", r);
 }
 
 static void t_klatka(const char *nazwa, int uid, const char *const *fds)

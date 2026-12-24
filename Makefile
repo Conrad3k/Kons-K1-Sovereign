@@ -55,8 +55,10 @@ KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k
              src/wspolne/k1_kom_wifi.c src/wspolne/k1_wifi.c src/wspolne/k1_kom_strefa.c src/wspolne/k1_opis.c \
              src/wspolne/k1_kom_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_kom_posrednik.c src/wspolne/k1_posrednik.c src/wspolne/k1_kom_pobrane.c src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c \
              src/wspolne/k1_kom_dzwiek.c src/wspolne/k1_kom_muzyka.c src/wspolne/k1_kom_sen.c
+# 0.29.5 (ADR 0112): what a process gives up for good — the services' sandbox, nadzorca's and PID 1's
+KLATKA  := src/wspolne/k1_uprawnienia.c src/wspolne/k1_filtr.c
 # Services (M3): protocol, channels, sandbox.
-USLUGI  := src/wspolne/k1_uslugi.c $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_klatka.c src/wspolne/k1_filtr.c src/wspolne/k1_memfd.c \
+USLUGI  := src/wspolne/k1_uslugi.c $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_klatka.c $(KLATKA) src/wspolne/k1_memfd.c \
            src/wspolne/k1_skarb_klient.c src/wspolne/k1_odbior.c src/wspolne/k1_bat_arch.c \
            $(DOK_C) src/wspolne/k1_pendrive.c src/wspolne/k1_ogloszenie.c \
            src/wspolne/k1_sklep.c src/wspolne/k1_obraz_strefy.c src/wspolne/k1_muzyka.c \
@@ -105,7 +107,7 @@ PROGRAMY_STREFY := $(BIN)/gosc $(BIN)/kompozytor $(BIN)/przekaznik $(BIN)/agent 
 DISCORD_PROBNY := $(OBJ)/discord-probny-1 $(OBJ)/discord-probny-2
 # 0.26.0 (ADR 0097): the program in the layer of the test application (scripts/test-sklep.sh; never in an image of K1)
 OKNO_PROBNE := $(OBJ)/okno-probne
-all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(PROGRAMY_STREFY) \
+all: $(PROGRAMY) $(GEN)/start/tryby.txt $(OBJ)/podpisz $(OBJ)/wydanie $(GEN)/sb/k1_sb_cert.h $(OBJ)/proba_fortify $(OBJ)/wypisz_ioctle $(OBJ)/wypisz_wywolania $(PROGRAMY_STREFY) \
      $(DISCORD_PROBNY) $(OKNO_PROBNE)
 programy-strefy: $(PROGRAMY_STREFY)
 spis-programow-strefy:
@@ -118,7 +120,7 @@ $(OKNO_PROBNE): testy/strefa/okno_probne.c | $(OBJ) $(MUSL)
 # Our musl (0.9.0 step 4): built when musl/ changes; every program is built again with a new one.
 $(MUSL): musl/wersja.env $(wildcard musl/latki/*.patch) scripts/zbuduj-musl.sh
 	K1_BUDOWA=$(abspath $(BUDOWA)) sh scripts/zbuduj-musl.sh
-$(PROGRAMY) $(OBJ)/proba_fortify: $(MUSL) $(wildcard src/zewnetrzne/fortify-headers/include/*.h src/zewnetrzne/fortify-headers/include/*/*.h)
+$(PROGRAMY) $(OBJ)/init-symbole $(OBJ)/nadzorca-symbole $(OBJ)/proba_fortify: $(MUSL) $(wildcard src/zewnetrzne/fortify-headers/include/*.h src/zewnetrzne/fortify-headers/include/*/*.h)
 # the probe of _FORTIFY_SOURCE with the flags of the K1 programs (scripts/sprawdz-binaria.sh runs it)
 $(OBJ)/proba_fortify: testy/host/proba_fortify.c | $(OBJ)
 	$(CC_K1) $(CFLAGS_K1) -o $@ testy/host/proba_fortify.c $(LDFLAGS_K1)
@@ -175,8 +177,14 @@ $(GEN)/start/tryby.txt: $(OBJ)/ekran_startowy $(OBJ)/ekran_klucza | $(GEN)
 $(BIN)/k1-initramfs: src/initramfs/main.c src/wspolne/k1_verity.c src/wspolne/k1_verity.h $(WSPOLNE) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ src/initramfs/main.c src/wspolne/k1_verity.c $(WSPOLNE) $(LDFLAGS_K1)
 
-$(BIN)/init: src/init/main.c $(WSPOLNE) $(NAGL) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -o $@ src/init/main.c $(WSPOLNE) $(LDFLAGS_K1)
+# 0.29.5 (ADR 0112): init and nadzorca with their symbols first — scripts/sprawdz-wywolania.py reads the numbers of their
+# system calls (scripts/zbuduj-obraz.sh); the program itself without them, as every other
+Z_SYMBOLAMI := $(filter-out -s,$(LDFLAGS_K1))
+$(BIN)/init $(BIN)/nadzorca: $(BIN)/%: $(OBJ)/%-symbole | $(BIN)
+	strip -s -o $@ $<
+
+$(OBJ)/init-symbole: src/init/main.c src/init/wywolania.h $(KLATKA) $(WSPOLNE) $(NAGL) | $(OBJ)
+	$(CC_K1) $(CFLAGS_K1) -o $@ src/init/main.c $(KLATKA) $(WSPOLNE) $(Z_SYMBOLAMI)
 
 # nadzorca in modules (0.6.0, ADR 0019): main.c (loop), uslugi, profile, urzadzenia, skarb, instalacja, zasoby,
 # test; pure parts with host tests: bateria, dyski, uevent.
@@ -184,10 +192,10 @@ NADZORCA := $(sort $(wildcard src/nadzorca/*.c))
 # 0.10.9 step 4 (ADR 0050): the zone images outside the core (obraz_strefy.c)
 OBRAZ_STREFY := src/wspolne/k1_obraz_strefy.h src/wspolne/k1_verity.c src/wspolne/k1_verity.h # k1_obraz_strefy.c: USLUGI
 # 0.8.0 step 5: nadzorca grows an empty K1-DANE to the end of the stick with the shared GPT code (powieksz.c)
-$(BIN)/nadzorca: $(NADZORCA) $(wildcard src/nadzorca/*.h) $(OBRAZ_STREFY) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_gpt.c $(EFI) $(GEN)/sb/k1_sb_cert.h src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h src/wspolne/k1_karty.c src/wspolne/k1_karty.h src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_jasnosc.h src/wspolne/k1_energia.c src/wspolne/k1_energia.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+$(OBJ)/nadzorca-symbole: $(NADZORCA) $(wildcard src/nadzorca/*.h) $(OBRAZ_STREFY) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_gpt.c $(EFI) $(GEN)/sb/k1_sb_cert.h src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h src/wspolne/k1_karty.c src/wspolne/k1_karty.h src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_jasnosc.h src/wspolne/k1_energia.c src/wspolne/k1_energia.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(OBJ)
 	$(CC_K1) $(CFLAGS_K1) -DK1_CZAS_BUDOWY=$(CZAS_BUDOWY) -Isrc/zewnetrzne/monocypher -I$(GEN)/sb -o $@ $(NADZORCA) src/wspolne/k1_gpt.c $(EFI) \
 		$(filter %.c,$(OBRAZ_STREFY)) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_nl.c \
-		src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_karty.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_energia.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+		src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_karty.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_energia.c $(WSPOLNE) $(USLUGI) $(Z_SYMBOLAMI)
 
 # M5f (ADR 0018): the program that writes the disk, and its partition table (host test: test_gpt)
 # 0.9.0 step 3 (ADR 0038): start.c — the boot files swapped beside the old ones (host test: test_start)
@@ -438,11 +446,18 @@ $(OBJ)/test_posrednik: testy/host/test_posrednik.c $(KOMUNIKAT) $(NAGL) testy/ho
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_posrednik.c $(KOMUNIKAT) $(DOK_C)
 # 0.16.5 (the GPU report K2, S3): the broker's fences — in order per timeline, moved, never ending the broker
 # 0.26.0 (ADR 0097): the seccomp filters of the sandbox, run by an interpreter; the graphics card's ioctls of each service
-$(OBJ)/test_filtr: testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/ioctle_karty.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/nadzorca -o $@ testy/host/test_filtr.c src/wspolne/k1_filtr.c
+# 0.29.5 (ADR 0112): and nadzorca's filter with every profile in it (src/nadzorca/profile.c)
+$(OBJ)/test_filtr: testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/profile.c $(wildcard src/nadzorca/*.h) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/nadzorca -o $@ testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/profile.c
 # the same lists as numbers: scripts/sprawdz-ioctle.py compares them with the built programs (scripts/zbuduj-obraz.sh)
 $(OBJ)/wypisz_ioctle: testy/host/wypisz_ioctle.c src/nadzorca/ioctle_karty.h $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/nadzorca -o $@ testy/host/wypisz_ioctle.c
+# 0.29.5: the walk over netlink's messages (nadzorca: addresses, Wi-Fi)
+$(OBJ)/test_nl: testy/host/test_nl.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_nl.c src/wspolne/k1_nl.c
+# the calls of nadzorca and of PID 1, for scripts/sprawdz-wywolania.py
+$(OBJ)/wypisz_wywolania: testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c src/nadzorca/wywolania.h src/init/wywolania.h $(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -o $@ testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c
 $(OBJ)/test_plot: testy/host/test_plot.c src/posrednik/plot.c src/posrednik/posrednik.h $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_plot.c src/posrednik/plot.c $(KOMUNIKAT) $(DOK_C)
 # 0.14.8 step 5 (ADR 0079): the requests of the family amdgpu
@@ -452,12 +467,6 @@ $(OBJ)/test_posrednik_amd: testy/host/test_posrednik_amd.c src/wspolne/k1_posr_a
 $(OBJ)/test_powod_strefy: testy/host/test_powod_strefy.c src/nadzorca/strefy_powod.c src/nadzorca/strefy_powod.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_powod_strefy.c src/nadzorca/strefy_powod.c
 $(OBJ)/test_sesje: testy/host/test_sesje.c src/nadzorca/sesje.c src/nadzorca/sesje.h $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-# 0.29.5: the walk over netlink's messages (nadzorca: addresses, Wi-Fi)
-$(OBJ)/test_nl: testy/host/test_nl.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_nl.c src/wspolne/k1_nl.c
-# the calls of nadzorca and of PID 1, for scripts/sprawdz-wywolania.py
-$(OBJ)/wypisz_wywolania: testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c src/nadzorca/wywolania.h src/init/wywolania.h $(NAGL) | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -o $@ testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_sesje.c src/nadzorca/sesje.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_uslugi.c
 $(OBJ)/test_touchpad: testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejscie/touchpad.h src/wspolne/k1_zdarzenie.c \
 	src/wspolne/k1_zdarzenie.h testy/host/k1_test_host.h | $(OBJ)

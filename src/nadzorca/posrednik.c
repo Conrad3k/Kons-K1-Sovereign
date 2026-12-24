@@ -270,8 +270,6 @@ int posrednik_dla_strefy(int nr, int test)
     }
     klient = karta_uruchom_pliki(u, nr, test, k, n, test ? 0 : posrednik_limit_mib()); /* 0.20.0 (G2) */
     zamknij(k, n);
-    if (klient >= 0)
-        karta_oom_tlo(u->pid);
     return klient;
 }
 

@@ -147,18 +147,6 @@ int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd)
     return karta_uruchom_pliki(u, strefa, test, &karta_fd, 1, 0);
 }
 
-void karta_oom_tlo(pid_t pid)
-{
-    char s[64];
-    int fd;
-    snprintf(s, sizeof s, "/rdzen/jadro/proc/%d/oom_score_adj", (int)pid);
-    fd = open(s, O_WRONLY | O_CLOEXEC);
-    if (fd < 0 || write(fd, "800", 3) != 3)
-        k1_log(TAG, "usługa karty: oom_score_adj: %s", strerror(errno));
-    if (fd >= 0)
-        close(fd);
-}
-
 int32_t karta_pamiec_mib(const struct usluga *u)
 {
     char s[96];
