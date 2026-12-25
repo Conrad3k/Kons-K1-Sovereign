@@ -3,7 +3,8 @@
 #   1. scripts/nastepna-wersja.sh — wspólny licznik: tagi + VERSION gałęzi main i beta w kopii repozytorium z udawanym
 #      zdalnym (git init --bare); bez beta, z beta, MINOR bez niczego, PATCH 255, zły MINOR
 #   2. scripts/opisy-wersji.py — wpisy „BETA”: ogłoszenie Głównej ich nie opisuje, ogłoszenie Bety tak; --sprawdz je przyjmuje
-#   3. scripts/notatki-wydania.py — tytuł i treść z wpisu „BETA”, brak wpisu = błąd
+#   3. scripts/notatki-wydania.py — tytuł i treść z wpisu „BETA”, brak wpisu = błąd; od 0.30.0 najpierw po angielsku, niżej
+#      po polsku, a --sprawdz nie przyjmuje wpisu, który nie zaczyna się od angielskiego opisu
 #   4. scripts/pliki-wydania.sh — Beta bez ogłoszenia formatu 1, k1-galaz-beta tylko ogłoszenie; od 0.25.0 bez katalogu
 #      i obrazów Sklepu (poza katalogiem formatu 1 przeniesionym do wydania Głównego)
 #   5. .github/workflows/k1.yml — tylko budowa beta pisze do k1-galaz-beta; wydanie Bety nigdy „latest”; straż „latest”
@@ -102,6 +103,20 @@ case $B in "## Kons K1 0.22.3 BETA"*"Wydanie wstępne gałęzi **Beta**"*"Szczeg
 case $B in *"Opis w K1"*) zle "notatki z wierszem „Opis w K1:”" ;; *) ok ;; esac
 case $($NW "$C" 0.22.4 glowna "podpisane" https://example.invalid/k1) in *"gałęzi **Beta**"*) zle "notatki Głównej mówią o Becie" ;; *) ok ;; esac
 $NW "$C" 0.22.9 glowna x y >/dev/null 2>&1 && zle "notatki bez wpisu wersji" || ok
+# since 0.30.0: English at the top, Polish under it
+wpis_30() { printf '## [0.30.0] BETA — 2026-12-26\n\n%b\n\n' "$1" | cat - "$C" > "$C.5"; }
+wpis_30 '**Touchpads.** Pinch to zoom.\n\n### Added\n- English line.\n\n### Po polsku\n\n**Gładziki.**\n\nOpis w K1: Gładziki.\n\n### Dodane\n- Polski wiersz.'
+$OP --sprawdz "$C.5" >/dev/null && ok || zle "--sprawdz odrzucił wpis angielski i polski"
+rowne "$($OP --galaz beta "$C.5" 0.30.0 | head -n 1)" "$(printf '0.30.0\topis\tGładziki.')" "opis w K1 z części polskiej"
+B=$($NW "$C.5" 0.30.0 beta "podpisane kluczem K1" https://example.invalid/k1)
+case $B in "## Kons K1 0.30.0 BETA"*"Pre-release"*"Pinch to zoom."*"English line."*"### Release files"*"k1-0.30.0-usb.img.xz"*"signed with the K1 key"*"## Po polsku"*"Wydanie wstępne"*"**Gładziki.**"*"Polski wiersz."*"### Pliki wydania"*"podpisane kluczem K1"*) ok ;;
+*) zle "notatki 0.30.0: nie po kolei angielski, potem polski" ;; esac
+case $B in *"Opis w K1"*|*"### Po polsku"*) zle "notatki 0.30.0: wiersz „Opis w K1:” albo granica wpisu" ;; *) ok ;; esac
+for zly in 'Opis w K1: Bez angielskiego.' '### Po polsku\n\nOpis w K1: Pusto nad granicą.' 'Tylko zażółcony tekst.\n\n### Po polsku\n\nOpis w K1: Polski nad granicą.' \
+           'English.\n\n### Po polsku\n\nOpis w K1: Raz.\n\n### Po polsku\n\nDwa.'; do
+    wpis_30 "$zly"
+    $OP --sprawdz "$C.5" >/dev/null && zle "--sprawdz przyjął wpis 0.30.0: $zly" || ok
+done
 
 # --- 4. pliki-wydania.sh ---
 PW="sh $REPO/scripts/pliki-wydania.sh"

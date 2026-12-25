@@ -26,6 +26,9 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
   ponosić odpowiedzialność.
 - **README:** właściciel zmienia tylko polski `README.md`; asystent od razu przenosi zmianę do `README.en.md` (ta sama treść
   i kolejność). Gdy się różnią, liczy się polski. Krótka angielska część jest też na końcu `SECURITY`.
+- **Opis każdego wydania zaczyna się po angielsku** (decyzja właściciela 2026-12-25, od 0.30.0; K1 będzie widoczny dla dużo
+  szerszej publiczności): na samej górze angielski opis zmian, niżej ten sam opis po polsku. Tak samo wpis wersji w
+  `CHANGELOG.md` — układ w §9; pilnuje tego `sprawdz-czytelnosc`.
 - Po każdej nowej wersji podaj bezpośredni link do ISO i obrazu USB z wydania:
   `https://github.com/Conrad3k/Kons-K1-Sovereign/releases/download/k1-v<wersja>/k1-<wersja>.iso` oraz
   `…/k1-<wersja>-usb.img.xz` — dopiero gdy wydanie naprawdę istnieje.
@@ -547,7 +550,10 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   locked`, `docs: …`, `ci: …`; wydanie: `K1 0.19.1: <streszczenie>`), pusty wiersz, treść — co i dlaczego; bez nazw modeli,
   numerów czatów i przebiegów prób. PR: po polsku, sekcje „Co się zmienia” (dla użytkownika), „Szczegóły techniczne”,
   „Testy” (co uruchomiono, wynik), `Closes #N`. Opis wydania składa `k1.yml` z wpisu wersji w `CHANGELOG.md` (i tabeli
-  plików) — wpis to notatka wydania: co się zmieniło dla użytkownika, potem technika, bez historii prób. Zgłoszenia
+  plików) — wpis to notatka wydania: co się zmieniło dla użytkownika, potem technika, bez historii prób. **Wpis od 0.30.0:**
+  po nagłówku wersji angielski opis (streszczenie i sekcje „Added”, „Changed”, „Fixed”, „Removed”), potem nagłówek
+  `### Po polsku` i to samo po polsku, z wierszem „Opis w K1:” (`scripts/notatki-wydania.py`, `opisy-wersji.py --sprawdz`;
+  robot pisze swoje wpisy tak samo). Zgłoszenia
   i PR-y poprzedniego repozytorium — `Kons-OS#N` (samo `#N` wskazuje to repozytorium).
 - **Czekanie na CI:** testy z KVM trwają zwykle ok. 40 min (cały przebieg ok. 1 h; limit kroku testów 60 min). Trwają ponad dwa razy
   dłużej — od razu powiedz właścicielowi, zamiast czekać w ciszy. Logu trwającego zadania API nie daje; artefakt
