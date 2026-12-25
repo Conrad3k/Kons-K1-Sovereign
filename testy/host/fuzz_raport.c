@@ -37,7 +37,7 @@ static int synchronizuj(void *ctx)
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     static const uint8_t tekst[] = "K1 raport";
-    struct fat_nosnik n = { czytaj, NULL, 0 };
+    struct k1_nosnik n = { czytaj, NULL, 0 };
     struct raport_zapis z = { pisz, synchronizuj, NULL };
     static struct fat f;
     int nr;

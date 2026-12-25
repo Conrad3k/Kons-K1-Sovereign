@@ -67,9 +67,11 @@ Zaznaczanie: Shift ze strzałkami, Home, End i kliknięciem, przeciągnięcie my
   plik” zamiast „Usuń notatkę”.
 - **Notatki nie gubią tekstu:** notatka, której treści skarbiec nie oddał, jest tylko do odczytu, więc klawisz nie zapisze pustki na
   plik. Gdy plik trafi do Kosza, a w notatce jest niezapisany tekst, powstaje jego kopia. Folder Notatek skarbiec pamięta po numerze.
-- **Kanały:** fd 4 — skarbiec, tylko własne pliki i te, które dał użytkownik; fd 5 — `PLIK_OTWORZ` od nadzorcy.
+- **Plik z pendrive'a** (ADR 0116) Notatki czytają raz i puszczają pendrive. Nic nie zapisują, dopóki użytkownik go nie zmieni; wtedy
+  powstaje nowa notatka pod nazwą pliku, a pendrive zostaje, jaki był.
+- **Kanały:** fd 4 — skarbiec, tylko własne pliki i te, które dał użytkownik; fd 5 — `PLIK_OTWORZ` i `PLIK_PENDRIVE` od nadzorcy.
 
-Moduły: `main.c` (okno), `spis.c` (lista, nazwy), `pliki.c` (skarbiec), `tekst.c`, `schowek.c`.
+Moduły: `main.c` (okno), `spis.c` (lista, nazwy), `pliki.c` (skarbiec), `pendrive.c` (plik z pendrive'a), `tekst.c`, `schowek.c`.
 
 ### Wybór pliku
 (ADR 0030, UID 207) — **okno wyboru pliku K1**. Gdy aplikacja prosi o plik (`DOK_WYBIERZ`), skarbiec uruchamia to okno i mówi, kto prosi
@@ -142,6 +144,9 @@ w Muzyce (prawa w skarbcu: `Z_MUZYKA` — tylko lista i odczyt, `komponenty/skar
 daje dekoder muzyki w trybie OPIS, plik po pliku, z pierwszego kawałka pliku (1 MiB); trzymane tylko, póki okno jest
 otwarte. Utwór, którego dekoder nie umie odczytać, jest wyszarzony, bez plakietki, z „–” zamiast czasu.
 
+**Muzyka z pendrive'a** (ADR 0116): utwór otwarty wprost z pendrive'a zastępuje w oknie bibliotekę utworami ze swojego folderu, a przycisk
+„Moja biblioteka” wraca do Plików. Źródło jest zawsze jedno (`k1_zrodlo` w przyborniku, tak samo w Podglądzie): skarbiec albo czytnik.
+
 **Granie.** Kliknięcie utworu (albo nagłówka albumu — jego pierwszy utwór), podwójne kliknięcie pliku muzyki w Plikach
 lub na pulpicie (Muzyka jest domyślną aplikacją rodziny „muzyka”, `K1_OTWIERANIE`), „Otwórz…” (Ctrl+O: okno wyboru pliku
 z samą muzyką). Dekoder w trybie GRAJ daje próbki w częściach (pierwsza 2 s — gra od razu, potem po 30 s); Muzyka kopiuje
@@ -163,7 +168,7 @@ przewijanie, następny), `kolejnosc.c` (kolejność i nazwy zastępcze — czyst
 „album N”, „utwór N” (numer w kolejności — nigdy tytuł), „Otwórz…”, „Poprzedni”, „Odtwórz” / „Wstrzymaj”, „Następny”;
 podsumowanie, postęp, utwór i jakość — miejsca zmienne.
 
-Kanały: fd 4 — skarbiec (`DOK_SPIS`, `DOK_LISTA` tylko z muzyką, `DOK_CZYTAJ`, `DOK_WYBIERZ`), fd 5 — `PLIK_OTWORZ` od nadzorcy, fd 6 —
+Kanały: fd 4 — skarbiec (`DOK_SPIS`, `DOK_LISTA` tylko z muzyką, `DOK_CZYTAJ`, `DOK_WYBIERZ`), fd 5 — `PLIK_OTWORZ` i `PLIK_PENDRIVE` od nadzorcy, fd 6 —
 `MUZYKA_DEKODER` → `MUZYKA_KANAL` (nowy dekoder: `DEKM_*`) i `DZWIEK_KANAL` (klient „Muzyka” usługi dźwięku).
 
 ## Granica zaufania
@@ -177,7 +182,7 @@ aplikacja sprawdza pole po polu, a nadawcę po UID.
 | w systemie: `t_klatki`, `t_proby` | klatka każdej aplikacji z tabeli i zabronione działania w niej; zabita aplikacja nie wraca sama |
 | `test-m4.sh` | Notatki (polskie znaki, zapis, dwie notatki po ponownym starcie), Zegar z drugim miastem, Ustawienia (motyw, tapeta, skala, rozdzielczość), Zasoby, Pliki |
 | `test-m5.sh` | Ustawienia → Bateria z historią |
-| `test-pliki.sh`, `test-pendrive.sh` | pliki, okno wyboru, przeciąganie, import, Podgląd |
+| `test-pliki.sh`, `test-pendrive.sh`, `test-pendrive-otwieranie.sh` | pliki, okno wyboru, przeciąganie, import, Podgląd |
 | `test-muzyka.sh` | biblioteka, uszkodzony FLAC, ton WAV z plakietką „Hi-Res Lossless”, pauza |
 | `test-sklep.sh` | okno Sklepu, instalacja, karty w Ustawieniach |
 | `test-wzorce.sh`, `test-skala.sh` | wygląd każdego okna co do piksela; okna w 125 i 150 % |

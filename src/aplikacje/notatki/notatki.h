@@ -3,6 +3,7 @@
  *   spis.c   the notes in the window: order, opening, a new one, deleting
  *   pliki.c  skarbiec (fd 4): the list of files, their content, saving (the name follows the first line), the file
  *            picker; nadzorca (fd 5): a file to open
+ *   pendrive.c a text file of a USB stick, read once (0.30.0)
  *   tekst.c  line wrap and editing of the open note
  *   schowek.c selecting, Ctrl+C / Ctrl+X / Ctrl+V (0.11.0 step 5) */
 #ifndef K1_NOTATKI_H
@@ -16,6 +17,7 @@
 #define TAG "K1-NOTATKI"
 #define FD_SKARBIEC 4
 #define FD_NADZORCA 5
+#define KANAL_PENDRIVE 2 /* apl.kanaly[]: 0 skarbiec, 1 nadzorca, 2 the czytnik of a USB stick (0.30.0) */
 #define MAKS_TEKST 16384
 #define MAKS_LINII 1024
 #define MAKS_NOTATEK 256 /* the newest; more files: "Pokazano 256 najnowszych notatek" (0.8.1) */
@@ -30,6 +32,7 @@ struct notatka {
     int blad_odczytu;      /* skarbiec could not give its content: read only, asked again at the next change */
     int zapisywana;        /* ZAPISZ sent, its result not here yet (how many) */
     int tworzona;          /* NOWY sent, its number not here yet */
+    int z_pendrive;        /* a file of a USB stick (0.30.0): its first save makes a note under the file's name */
     int do_zapisu;         /* changed while it was being created: save once it has a number */
     char nazwa[K1_DOK_NAZWA];   /* the file's name */
     char auto_n[K1_DOK_NAZWA];  /* the name its first line gave at the last save (the name follows it until
@@ -67,6 +70,12 @@ void zamknij_dany(uint32_t id); /* a file given to Notatki, closed here: kept ou
 void wybierz_plik(void);  /* "Otwórz…": the file picker of K1 */
 void skarb_odbierz(void);    /* fd 4 */
 void nadzorca_odbierz(void); /* fd 5 */
+
+#define ZA_DUZY T("Ten plik jest za duży dla Notatek (ponad 16 KB).")
+
+/* pendrive.c */
+void pendrive_plik(uint32_t id, int fd); /* PLIK_PENDRIVE: file `id`, the channel to the stick's czytnik (taken) */
+void pendrive_odbierz(void);
 
 /* tekst.c: the open note in lines of at most `szer` px */
 struct linia {

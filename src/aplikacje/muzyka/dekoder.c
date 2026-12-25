@@ -113,6 +113,15 @@ void dekoder_przerwij(void)
     }
 }
 
+void dekoder_od_nowa(void)
+{
+    odpowiedz = 1; /* not a failure */
+    zamknij();
+    chce.id = robi.id = 0;
+    czytany_id = 0; /* the answer of the other source is dropped before it comes here (k1_zrodlo) */
+    odlozone = 0;
+}
+
 static void czytaj(void)
 {
     czytany_id = robi.id;

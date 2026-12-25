@@ -56,13 +56,18 @@ int k1_dok_wpis_czytaj(const uint8_t b[K1_DOK_WPIS_BAJTY], struct k1_dok_wpis *w
     return 0;
 }
 
-size_t k1_dok_lista_zapisz(const struct k1_dok_wpis *w, int n, uint32_t w_koszu, uint8_t *buf)
+void k1_dok_lista_naglowek(int n, uint32_t w_koszu, uint8_t buf[K1_DOK_LISTA_NAGL])
 {
-    int i;
     memcpy(buf, "K1D1", 4);
     k1_z32(buf + 4, (uint32_t)n);
     k1_z32(buf + 8, w_koszu);
     k1_z32(buf + 12, 0);
+}
+
+size_t k1_dok_lista_zapisz(const struct k1_dok_wpis *w, int n, uint32_t w_koszu, uint8_t *buf)
+{
+    int i;
+    k1_dok_lista_naglowek(n, w_koszu, buf);
     for (i = 0; i < n; i++)
         k1_dok_wpis_zapisz(&w[i], buf + K1_DOK_LISTA_NAGL + (size_t)i * K1_DOK_WPIS_BAJTY);
     return K1_DOK_LISTA_NAGL + (size_t)n * K1_DOK_WPIS_BAJTY;

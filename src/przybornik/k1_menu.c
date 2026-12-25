@@ -203,11 +203,21 @@ void k1_menu_rysuj(struct k1_obraz *o, const struct k1_motyw *mt, const struct k
     k1_menu_el(m, x, y);
 }
 
+/* A row as the tests and the log know it: a stick's label is the user's text (invariant 8), so its row has a number. */
+static const char *nazwa_wiersza(const struct k1_menu_poz *p, char *buf, size_t n)
+{
+    if (p->akcja != K1_MA_NA_PENDRIVE)
+        return p->tekst;
+    snprintf(buf, n, "Kopiuj na Pendrive %d", p->arg); /* k1: bez tłumaczenia — for the tests */
+    return buf;
+}
+
 void k1_menu_el(const struct k1_menu *m, int32_t x, int32_t y)
 {
+    char t[40];
     for (int i = 0; i < m->n; i++)
         if (m->p[i].styl == K1_MS_WIERSZ) /* 0.10.2 step 2: the rows the tests click, by name */
-            k1_el(K1_EL_WIERSZ, m->p[i].tekst, x + 6, y + k1_menu_y(m, i), m->szer - 12, K1_MENU_WIERSZ - 4,
+            k1_el(K1_EL_WIERSZ, nazwa_wiersza(&m->p[i], t, sizeof t), x + 6, y + k1_menu_y(m, i), m->szer - 12, K1_MENU_WIERSZ - 4,
                   (m->p[i].zaznaczona ? K1_EL_WYBRANY : 0) | (m->p[i].wyszarzona ? K1_EL_NIEDOSTEPNY : 0));
 }
 
@@ -224,6 +234,7 @@ int k1_menu_pod(const struct k1_menu *m, int32_t x, int32_t y)
 void k1_menu_opis(const struct k1_menu *m, int32_t x, int32_t y, char *buf, size_t n)
 {
     size_t d = 0;
+    char t[40];
     if (n == 0)
         return;
     buf[0] = '\0';
@@ -231,7 +242,7 @@ void k1_menu_opis(const struct k1_menu *m, int32_t x, int32_t y, char *buf, size
         int w;
         if (m->p[i].styl != K1_MS_WIERSZ || m->p[i].wyszarzona)
             continue;
-        w = snprintf(buf + d, n - d, "%s%s %d,%d", d ? "; " : "", m->p[i].tekst, (int)k1_na_ekran(x + m->szer / 2),
+        w = snprintf(buf + d, n - d, "%s%s %d,%d", d ? "; " : "", nazwa_wiersza(&m->p[i], t, sizeof t), (int)k1_na_ekran(x + m->szer / 2),
                      (int)k1_na_ekran(y + k1_menu_y(m, i) + K1_MENU_WIERSZ / 2 - 2)); /* screen px (ADR 0089) */
         if (w < 0 || (size_t)w >= n - d) {
             buf[d] = '\0';
@@ -285,10 +296,6 @@ void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, in
         k1_menu_dodaj(m, T("Usuń na zawsze"), K1_MA_NA_ZAWSZE, 0)->akcent = 1;
         return;
     }
-    if (gdzie == K1_MM_PENDRIVE) { /* the stick is read only: files come over to K1 */
-        k1_menu_dodaj(m, folder ? T("Otwórz") : T("Importuj"), folder ? K1_MA_OTWORZ : K1_MA_IMPORTUJ, 0)->mocna = 1;
-        return;
-    }
     p = k1_menu_dodaj(m, T("Otwórz"), K1_MA_OTWORZ, 0);
     p->mocna = 1;
     if (!folder && k1_dok_czym_otworzyc(typ, K1_APL_PLIKI, strefy) == 0) {
@@ -301,9 +308,42 @@ void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, in
         k1_menu_dodaj(m, T("Pokaż w Plikach"), K1_MA_POKAZ, 0);
     if (!folder)
         k1_menu_dodaj(m, T("Wyślij do"), K1_MA_WYSLIJ_DO, 0)->podmenu = 1;
+    if (gdzie == K1_MM_PENDRIVE || gdzie == K1_MM_PENDRIVE_ZAPIS) { /* read where it is (0.30.0), or taken over to K1 */
+        if (!folder) {
+            k1_menu_kreska(m);
+            k1_menu_dodaj(m, T("Importuj"), K1_MA_IMPORTUJ, 0);
+        }
+        if (gdzie == K1_MM_PENDRIVE)
+            return;
+        k1_menu_kreska(m);
+        k1_menu_dodaj(m, T("Zmień nazwę"), K1_MA_NAZWA, 0);
+        k1_menu_dodaj(m, T("Usuń na zawsze"), K1_MA_NA_ZAWSZE, 0)->akcent = 1; /* a stick has no Kosz */
+        return;
+    }
     k1_menu_kreska(m);
     k1_menu_dodaj(m, T("Zmień nazwę"), K1_MA_NAZWA, 0);
     k1_menu_dodaj(m, T("Usuń"), K1_MA_USUN, 0);
+}
+
+void k1_menu_na_pendrive(struct k1_menu *m, int nr, const char *nazwa)
+{
+    char t[192];
+    struct k1_menu_poz p;
+    int i;
+    if (m->n == K1_MENU_MAKS)
+        return;
+    snprintf(t, sizeof t, T("Kopiuj na „%s”"), nazwa);
+    p = *k1_menu_dodaj(m, t, K1_MA_NA_PENDRIVE, nr);
+    for (i = m->n - 1; i > 0 && m->p[i - 1].styl != K1_MS_KRESKA; i--)
+        ;
+    if (i > 1 && m->p[i - 2].styl == K1_MS_TEKST) { /* only the title is above it ("Zaznaczone: 12"): under it, sticks in order */
+        while (i < m->n - 1 && m->p[i].akcja == K1_MA_NA_PENDRIVE)
+            i++;
+    } else {
+        i = i > 0 ? i - 1 : m->n - 1; /* the hairline's place (none: it stays last) */
+    }
+    memmove(&m->p[i + 1], &m->p[i], (size_t)(m->n - 1 - i) * sizeof m->p[0]);
+    m->p[i] = p;
 }
 
 void k1_menu_wielu(struct k1_menu *m, enum k1_menu_miejsce gdzie, int ile)
@@ -317,8 +357,14 @@ void k1_menu_wielu(struct k1_menu *m, enum k1_menu_miejsce gdzie, int ile)
         k1_menu_dodaj(m, T("Przywróć"), K1_MA_PRZYWROC, 0)->mocna = 1;
         k1_menu_kreska(m);
         k1_menu_dodaj(m, T("Usuń na zawsze"), K1_MA_NA_ZAWSZE, 0)->akcent = 1;
-    } else if (gdzie == K1_MM_PENDRIVE) {
+    } else if (gdzie == K1_MM_PENDRIVE || gdzie == K1_MM_PENDRIVE_ZAPIS) {
+        if (ile <= K1_MENU_OTWORZ_NARAZ)
+            k1_menu_dodaj(m, T("Otwórz"), K1_MA_OTWORZ, 0);
         k1_menu_dodaj(m, T("Importuj"), K1_MA_IMPORTUJ, 0)->mocna = 1;
+        if (gdzie == K1_MM_PENDRIVE)
+            return;
+        k1_menu_kreska(m);
+        k1_menu_dodaj(m, T("Usuń na zawsze"), K1_MA_NA_ZAWSZE, 0)->akcent = 1;
     } else {
         if (ile <= K1_MENU_OTWORZ_NARAZ) { /* 0.28.7: each file in its program */
             k1_menu_dodaj(m, T("Otwórz"), K1_MA_OTWORZ, 0)->mocna = 1;

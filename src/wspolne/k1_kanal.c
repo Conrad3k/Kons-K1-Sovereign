@@ -119,3 +119,15 @@ int k1_kanal_utworz(int pary[2])
     }
     return 0;
 }
+
+int k1_kanal_utworz_obie(int pary[2])
+{
+    int tak = 1;
+    if (k1_kanal_utworz(pary) != 0)
+        return -1;
+    if (setsockopt(pary[1], SOL_SOCKET, SO_PASSCRED, &tak, sizeof tak) == 0)
+        return 0;
+    close(pary[0]);
+    close(pary[1]);
+    return -1;
+}

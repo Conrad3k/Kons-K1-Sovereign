@@ -32,7 +32,7 @@ static uint32_t kolejnosc[K1_DOK_MAKS], posortowane[K1_DOK_MAKS]; /* the ids sho
 struct edycja edycja;
 enum pytanie pytanie;
 const char *blad;
-int nad_miejscem = -1, nad_przyciskiem = -1, nad_w_gore, nad_tapeta, nad_pustym;
+int nad_miejscem = -1, nad_przyciskiem = -1, nad_w_gore, nad_tapeta, nad_pustym, nad_wysun, nad_przerwij;
 
 /* ---- what this place shows ---- */
 
@@ -225,7 +225,7 @@ static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
     int32_t x = LISTA_X + 44;
     if (tu.kosz)
         nazwy[n++] = T("Kosz");
-    if (tu.pendrive) { /* "Pendrive  ›  DCIM  ›  100K1" (pen_sciezka gives them from the top) */
+    if (tu.pendrive) { /* "KINGSTON  ›  DCIM  ›  100K1" (pen_sciezka gives them from the top) */
         const char *z[K1_PEN_GLEBOKOSC + 1];
         int k = pen_sciezka(z, K1_DOK_GLEBOKOSC + 2);
         while (k > 0)
@@ -251,6 +251,18 @@ static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
     k1_tekst(o, K1_CZ_TEKST_MOCNA, x, SCIEZKA_Y + 22, buf, k1_kolor(m->tekst, 255), LISTA_X + LISTA_W - x);
 }
 
+/* "Wysuń" beside the name of stick nr, in its row of the places (0.30.0). */
+static void wysun(struct k1_obraz *o, const struct k1_motyw *m, int nr, int32_t y)
+{
+    char el[16];
+    /* k1: bez tłumaczenia — for the tests */
+    snprintf(el, sizeof el, nr > 1 ? "Wysuń %d" : "Wysuń", nr);
+    if (nad_wysun == nr && wysun_mozna(nr))
+        k1_zaokraglony(o, WYSUN_X, (float)y + 3, WYSUN_W, WYSUN_W, 6, k1_kolor(m->tekst, 28));
+    k1_ikona(o, K1_IK_WYSUN, WYSUN_X + 4, (float)y + 7, 16, k1_kolor(m->tekst2, wysun_mozna(nr) ? 255 : 70));
+    k1_el(K1_EL_PRZYCISK, el, WYSUN_X, y + 3, WYSUN_W, WYSUN_W, wysun_mozna(nr) ? 0 : K1_EL_NIEDOSTEPNY);
+}
+
 static void miejsca(struct k1_obraz *o, const struct k1_motyw *m)
 {
 #define X_MIEJSCE(n, nr, nazwa, ik) { nazwa, K1_IK_##ik },
@@ -259,22 +271,28 @@ static void miejsca(struct k1_obraz *o, const struct k1_motyw *m)
         enum k1_ikona ik;
     } t[] = { K1_FOLDERY(X_MIEJSCE) };
 #undef X_MIEJSCE
-    for (int i = 0; i <= K1_FOLDERY_MAKS + pen_jest; i++) { /* the standard folders, Kosz, the stick (when there is one) */
-        int kosz = i == K1_FOLDERY_MAKS, pendrive = i > K1_FOLDERY_MAKS, wybrane;
+    for (int i = 0; i <= K1_FOLDERY_MAKS + pen_ile(); i++) { /* the standard folders, Kosz, the sticks */
+        int kosz = i == K1_FOLDERY_MAKS, pendrive = i > K1_FOLDERY_MAKS ? pen_nr(i - K1_FOLDERY_MAKS - 1) : 0, wybrane;
         int32_t y = i >= K1_FOLDERY_MAKS ? KOSZ_Y + (i - K1_FOLDERY_MAKS) * NAV_WIERSZ : NAV_Y + i * NAV_WIERSZ;
         enum k1_ikona ik = pendrive ? K1_IK_DYSK : kosz ? (w_koszu ? K1_IK_KOSZ_PELNY : K1_IK_KOSZ) : t[i].ik;
         uint32_t f = (uint32_t)i + 1, korzen = tu.folder;
         while (!tu.pendrive && korzen > K1_FOLDERY_MAKS && wpis(korzen) != NULL) /* inside a user folder: its standard one */
             korzen = wpis(korzen)->rodzic;
-        wybrane = pendrive ? tu.pendrive : kosz ? tu.kosz : !tu.kosz && !tu.pendrive && korzen == f;
+        wybrane = pendrive ? tu.pendrive == pendrive : kosz ? tu.kosz : !tu.kosz && !tu.pendrive && korzen == f;
         if (przec_cel_miejsca(i)) /* where a drop goes (0.8.2 step 6) */
             rysuj_cel(o, m, 8, y, BOK - 16, NAV_WIERSZ - 4);
         else if (wybrane || i == nad_miejscem)
             k1_zaokraglony(o, 8, (float)y, BOK - 16, NAV_WIERSZ - 4, 8, k1_kolor(wybrane ? m->zaznaczenie : m->najechanie, 255));
-        const char *nazwa = pendrive ? T("Pendrive") : kosz ? T("Kosz") : k1_t(t[i].nazwa);
+        const char *nazwa = pendrive ? pen_nazwa(pendrive) : kosz ? T("Kosz") : k1_t(t[i].nazwa);
+        char el[16];
+        /* k1: bez tłumaczenia — a stick's label is the user's: the tests know it by its number */
+        snprintf(el, sizeof el, pendrive > 1 ? "Pendrive %d" : "Pendrive", pendrive);
         k1_ikona(o, ik, 18, (float)y + 6, 18, k1_kolor(wybrane ? m->tekst : m->tekst2, 255));
-        k1_tekst(o, wybrane ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 20, nazwa, k1_kolor(wybrane ? m->tekst : m->tekst2, 255), 0);
-        k1_el(K1_EL_ZAKLADKA, nazwa, 8, y, BOK - 16, NAV_WIERSZ - 4, wybrane ? K1_EL_WYBRANY : 0);
+        k1_tekst(o, wybrane ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 20, nazwa, k1_kolor(wybrane ? m->tekst : m->tekst2, 255),
+                 pendrive ? WYSUN_X - 50 : 0);
+        k1_el(K1_EL_ZAKLADKA, pendrive ? el : nazwa, 8, y, BOK - 16, NAV_WIERSZ - 4, wybrane ? K1_EL_WYBRANY : 0);
+        if (pendrive)
+            wysun(o, m, pendrive, y);
     }
     k1_prostokat(o, 18, KOSZ_Y - 8, BOK - 36, 1, k1_kolor(m->tekst, 20));
     k1_prostokat(o, BOK, K1_OKNO_TYTUL + 8, 1, apl.wys - K1_OKNO_TYTUL - 16, k1_kolor(m->tekst, 20));
@@ -319,6 +337,8 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     if (szczegoly_widac() && obraz_przycisk(&p[0]))
         k1_przycisk(o, m, &p[0], K1_CZ_MALA_MOCNA, nad_tapeta, 1);
     rysuj_stopke(o, m);
+    if (zapis_przycisk(&p[0]))
+        k1_przycisk(o, m, &p[0], K1_CZ_MALA_MOCNA, nad_przerwij, 1);
     przec_rysuj(o, m); /* what is dragged */
     menu_rysuj(o, m);  /* above everything */
 }
@@ -352,6 +372,7 @@ int main(void)
     apl.kanaly[1].fd = FD_NADZORCA;
     apl.kanaly[1].dane = nadzorca_odbierz;
     pendrive_start();
+    zapis_start();
     obrazy_start(apl.kanaly[0].fd);
     /* the tests click by this line */
     k1_log(TAG, "układ: miejsca od %d,%d co %d, Kosz %d,%d; wiersze od %d,%d co %d; w górę %d,%d; Pendrive %d,%d", BOK / 2,

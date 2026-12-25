@@ -41,5 +41,7 @@ enum k1_kanal_wynik k1_kanal_odbierz(int gniazdo, struct k1_odebrane *o);
 /* Creates a channel: SOCK_SEQPACKET socketpair, both ends close-on-exec, the receiving end
  * (`pary[0]`) with SO_PASSCRED. Returns 0 or -1. */
 int k1_kanal_utworz(int pary[2]);
+/* The same, both ends check the sender (SO_PASSCRED). */
+int k1_kanal_utworz_obie(int pary[2]);
 
 #endif

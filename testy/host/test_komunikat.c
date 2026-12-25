@@ -589,7 +589,7 @@ int main(void)
     pendrive();
     dekoder();
     raport(), mapa();
-    muzyka(), skala(), jasnosc(), gladzik(), jezyk(), zasoby_siec(), sen();
+    muzyka(), skala(), jasnosc(), gladzik(), pisarz(), jezyk(), zasoby_siec(), sen();
     ochrona();
     stan_magazynu();
     kanal();

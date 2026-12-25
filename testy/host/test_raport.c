@@ -52,7 +52,7 @@ static int zapisz(const char *kat, const char *plik, uint32_t n, int k, int pisz
     char p[512];
     struct obraz o;
     struct stat st;
-    struct fat_nosnik nos = { czytaj, &o, 0 };
+    struct k1_nosnik nos = { czytaj, &o, 0 };
     struct raport_zapis z = { pisz, synchronizuj, &o };
     static struct fat f;
     int r;

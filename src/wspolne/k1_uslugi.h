@@ -29,6 +29,7 @@
       (KANAL_HASLA, KANAL_STANU_HASLA, KANAL_SKARBCA))                                                                  \
     X(INSTALATOR, 10, 105, "instalator", "Instalator (zapis dysku)", NA_PROSBE, BRAK, ()) /* Writes the disk */    \
     X(CZYTNIK, 15, 106, "czytnik", "Czytnik pendrive'a", NA_PROSBE, BRAK, ()) /* 0.8.0: a USB stick, read only */       \
+    X(PISARZ, 31, 113, "pisarz", "Zapis na pendrive", NA_PROSBE, BRAK, ()) /* 0.30.0: onto a USB stick, after a gesture */ \
     X(DEKODER, 16, 107, "dekoder", "Dekoder obrazów", NA_PROSBE, BRAK, ())    /* 0.8.0: one picture, then it ends */ \
     /* 0.9.0 (ADR 0039): the address from the router (DHCP) for the card with a cable; nadzorca sets it */          \
     /* 0.9.1 (ADR 0041): + Wi-Fi — the networks around, logging in with a password; the remembered networks in skarbiec */ \

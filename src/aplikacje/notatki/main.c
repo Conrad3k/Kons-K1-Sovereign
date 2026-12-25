@@ -461,6 +461,8 @@ int main(void)
     apl.kanaly[0].dane = skarb_odbierz;
     apl.kanaly[1].fd = FD_NADZORCA; /* a file opened in Notatki from Pliki or the desktop */
     apl.kanaly[1].dane = nadzorca_odbierz;
+    apl.kanaly[KANAL_PENDRIVE].fd = -1;
+    apl.kanaly[KANAL_PENDRIVE].dane = pendrive_odbierz;
     { /* the tests click by this line */
         int32_t usun_x = x_usun() + 12, tak_x;
         pytanie = 1;

@@ -168,6 +168,16 @@ static void przerwij(int64_t od)
         otworz((uint64_t)od);
 }
 
+void graj_stop(void)
+{
+    przerwij(-1);
+    zwolnij();
+    dekoder_przerwij();
+    g_id = 0;
+    g_stan = G_NIC;
+    poz = 0;
+}
+
 void graj(uint32_t id)
 {
     const struct utwor *u = utwor(id);

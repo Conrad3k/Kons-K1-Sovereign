@@ -2,19 +2,18 @@
  *
  * Podgląd sees only what skarbiec lets it (its row in the table of rights, dok_kanal.c): the pictures of the folders of
  * the files the user opened in it — by a double click in Pliki or on the desktop (DOK_OTWORZ → PLIK_OTWORZ on fd 5), or
- * in the file picker ("Otwórz…": DOK_WYBIERZ → DOK_WYBRANY) — read only, and Kosz for them (D2), until it closes.
- * Everything skarbiec sends is checked (k1_odbierz_komunikat, k1_dok_lista_czytaj); names never reach the log — only
- * positions and counts. Part of Podgląd (podglad.h). */
-#include <fcntl.h>
+ * in the file picker ("Otwórz…": DOK_WYBIERZ → DOK_WYBRANY) — read only, and Kosz for them (D2), until it closes. A
+ * picture on a USB stick (0.30.0, ADR 0116: PLIK_PENDRIVE on fd 5) comes from the stick's czytnik the same way, with the
+ * pictures of its folder there. Which of the two is read, and that what they send is checked: przybornik k1_zrodlo. Names
+ * never reach the log — only positions and counts. Part of Podgląd (podglad.h). */
 #include <string.h>
 #include <unistd.h>
 
 #include "k1_jezyk.h"
-#include "k1_kanal.h"
 #include "k1_log.h"
-#include "k1_memfd.h"
 #include "k1_odbior.h"
 #include "k1_uslugi.h"
+#include "k1_zrodlo.h"
 #include "kolejnosc.h"
 #include "podglad.h"
 
@@ -22,12 +21,14 @@ struct k1_dok_wpis wpisy[K1_DOK_MAKS];
 int n_wpisow;
 int zdjecia[K1_DOK_MAKS], n_zdjec, pozycja = -1;
 const char *komunikat;
-static int skarb = -1;
-static uint8_t lista[K1_DOK_LISTA_MAKS];
 static uint32_t pokazane, folder; /* the picture shown and its folder (0: none) */
 static uint32_t do_otwarcia;      /* a file from nadzorca or the file picker: shown once the list has it */
 static int usuwana = -1;          /* the position of the picture sent to Kosz (the next one is shown after it) */
-static int spis_czeka, spis_znowu;
+
+static void jeden(const struct k1_komunikat *k, int fd);
+static void inne_zrodlo(int pendrive);
+struct k1_zrodlo zrodlo = { .apl = &apl, .kanal_skarbca = KANAL_SKARBIEC, .kanal_pendrive = KANAL_PENDRIVE, .jeden = jeden,
+                            .zmiana = inne_zrodlo };
 
 const struct k1_dok_wpis *wpis(uint32_t id)
 {
@@ -42,21 +43,19 @@ const struct k1_dok_wpis *biezace(void)
     return pokazane != 0 ? wpis(pokazane) : NULL;
 }
 
-static void do_skarbca(int typ, uint32_t obiekt, int32_t a, int32_t b)
+/* The files are read from skarbiec or a USB stick from now on: nothing of the other one is shown. */
+static void inne_zrodlo(int pendrive)
 {
-    struct k1_komunikat m = k1_komunikat_nowy((enum k1_komunikat_typ)typ, obiekt, a, b, 0, 0, 0);
-    if (skarb >= 0)
-        k1_kanal_wyslij(skarb, &m, sizeof m, -1);
+    n_wpisow = n_zdjec = 0;
+    pozycja = usuwana = -1;
+    pokazane = folder = 0;
+    komunikat = pendrive ? NULL : T("Pendrive odłączony."); /* else the next file goes in its place at once */
+    k1_zrodlo_spis(&zrodlo);
 }
 
-static void spis_zadaj(void)
+int z_pendrive(void)
 {
-    if (spis_czeka) {
-        spis_znowu = 1;
-        return;
-    }
-    spis_czeka = 1;
-    do_skarbca(K1_KOM_DOK_SPIS, 0, 0, 0);
+    return zrodlo.na_pendrivie;
 }
 
 void pokaz(int poz)
@@ -103,13 +102,9 @@ static void otworz(void)
 static void lista_przyszla(const struct k1_komunikat *k, int fd)
 {
     static struct k1_dok_wpis nowe[K1_DOK_MAKS];
-    uint32_t kosz;
-    int n;
-    if (k1_memfd_czytaj(fd, lista, (size_t)k->a) != 0 ||
-        (n = k1_dok_lista_czytaj(lista, (size_t)k->a, nowe, K1_DOK_MAKS, &kosz)) < 0) {
-        k1_log(TAG, "odrzucono listę plików ze skarbca");
+    int n = k1_zrodlo_lista(&zrodlo, k, fd, nowe, K1_DOK_MAKS);
+    if (n < 0)
         return;
-    }
     memcpy(wpisy, nowe, (size_t)n * sizeof nowe[0]);
     n_wpisow = n;
     if (do_otwarcia != 0)
@@ -145,47 +140,24 @@ static void jeden(const struct k1_komunikat *k, int fd)
         wynik(k);
         break;
     case K1_KOM_DOK_ZMIANA:
-        spis_zadaj();
+        k1_zrodlo_spis(&zrodlo);
         break;
     case K1_KOM_DOK_WYBRANY: /* the user picked a picture (0: cancelled) — it is Podgląd's now */
         k1_log(TAG, "okno wyboru pliku: %s", k->obiekt != 0 ? "zdjęcie wybrane" : "anulowano");
         if (k->obiekt != 0) {
+            komunikat = NULL;
             do_otwarcia = k->obiekt;
-            spis_zadaj();
+            k1_zrodlo_spis(&zrodlo);
         }
         break;
     default:
         break;
     }
-    if (k->typ == K1_KOM_DOK_LISTA || (k->typ == K1_KOM_DOK_WYNIK && k->a == K1_KOM_DOK_SPIS)) {
-        spis_czeka = 0;
-        if (spis_znowu) {
-            spis_znowu = 0;
-            spis_zadaj();
-        }
-    }
 }
 
-static void skarbiec_odbierz(void)
+static void zrodlo_odbierz(void)
 {
-    for (int n = 0; n < 32; n++) {
-        struct k1_komunikat k;
-        int fd = -1;
-        enum k1_odbior_wynik w = k1_odbierz_komunikat(skarb, K1_UID_SKARBIEC, K1_KIER_OD_SKARBCA, &k, &fd);
-        if (w == K1_ODB_PUSTO)
-            break;
-        if (w == K1_ODB_KONIEC) {
-            k1_log(TAG, "skarbiec zamknął kanał");
-            skarb = -1;
-            apl.kanaly[KANAL_SKARBIEC].fd = -1;
-            break;
-        }
-        if (w == K1_ODB_JEST)
-            jeden(&k, fd);
-        if (fd >= 0)
-            close(fd);
-    }
-    k1_apl_odswiez(&apl);
+    k1_zrodlo_odbierz(&zrodlo);
 }
 
 /* fd 5: a file the user opened in Podgląd (skarbiec gave it to us already). */
@@ -193,18 +165,20 @@ static void plik_odbierz(void)
 {
     for (int n = 0; n < 8; n++) {
         struct k1_komunikat k;
-        enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_PLIK, 0, K1_KIER_OD_NADZORCY, &k, NULL);
+        uint32_t id;
+        int fd = -1;
+        enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_PLIK, 0, K1_KIER_OD_NADZORCY, &k, &fd);
         if (w == K1_ODB_PUSTO)
             break;
         if (w == K1_ODB_KONIEC) {
             apl.kanaly[KANAL_PLIK].fd = -1;
             break;
         }
-        if (w != K1_ODB_JEST || k.typ != K1_KOM_PLIK_OTWORZ)
+        if (w != K1_ODB_JEST || (id = k1_zrodlo_plik(&zrodlo, &k, fd)) == 0)
             continue;
-        k1_log(TAG, "plik do otwarcia od nadzorcy");
-        do_otwarcia = k.obiekt;
-        spis_zadaj();
+        komunikat = NULL;
+        do_otwarcia = id;
+        k1_zrodlo_spis(&zrodlo);
     }
     k1_apl_odswiez(&apl);
 }
@@ -212,30 +186,26 @@ static void plik_odbierz(void)
 void do_kosza(void)
 {
     const struct k1_dok_wpis *w = biezace();
-    if (w == NULL)
+    if (w == NULL || z_pendrive()) /* a stick is only read here */
         return;
     usuwana = pozycja;
     k1_log(TAG, "do Kosza: zdjęcie %d z %d", pozycja + 1, n_zdjec);
-    do_skarbca(K1_KOM_DOK_KOSZ, w->id, 0, 0);
+    k1_zrodlo_wyslij(&zrodlo, K1_KOM_DOK_KOSZ, w->id, 0, 0);
 }
 
 void wybierz(void)
 {
     k1_log(TAG, "Otwórz…: okno wyboru pliku (obrazy)");
-    do_skarbca(K1_KOM_DOK_WYBIERZ, 0, 0, K1_RODZINA_OBRAZY);
+    k1_zrodlo_wyslij(&zrodlo, K1_KOM_DOK_WYBIERZ, 0, 0, K1_RODZINA_OBRAZY);
 }
 
 void dane_start(void)
 {
-    apl.kanaly[KANAL_SKARBIEC].fd = FD_SKARBIEC;
-    apl.kanaly[KANAL_SKARBIEC].dane = skarbiec_odbierz;
+    apl.kanaly[KANAL_SKARBIEC].dane = apl.kanaly[KANAL_PENDRIVE].dane = zrodlo_odbierz;
     apl.kanaly[KANAL_PLIK].fd = FD_PLIK;
     apl.kanaly[KANAL_PLIK].dane = plik_odbierz;
-    if (fcntl(FD_SKARBIEC, F_GETFD) < 0) {
+    if (k1_zrodlo_start(&zrodlo, FD_SKARBIEC) != 0)
         k1_log(TAG, "brak kanału do skarbca — zdjęcia niedostępne");
-        apl.kanaly[KANAL_SKARBIEC].fd = -1;
-        return;
-    }
-    skarb = FD_SKARBIEC;
-    spis_zadaj();
+    else
+        k1_zrodlo_spis(&zrodlo);
 }

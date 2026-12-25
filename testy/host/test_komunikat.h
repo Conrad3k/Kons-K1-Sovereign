@@ -52,6 +52,8 @@ void skala(void);
 void jasnosc(void);
 /* test_komunikat_gladzik.c (0.30.0) */
 void gladzik(void);
+/* test_komunikat_pisarz.c (0.30.0) */
+void pisarz(void);
 /* test_komunikat_jezyk.c (0.28.0) */
 void jezyk(void);
 /* test_komunikat_zasoby.c (0.24.0) */

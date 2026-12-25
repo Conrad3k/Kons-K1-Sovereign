@@ -112,16 +112,24 @@ void nowy_folder(void)
     size_t dl = strlen(n);
     if (tu.kosz)
         return;
+    if (tu.pendrive) { /* 0.30.0 (ADR 0116) */
+        zapis_folder();
+        return;
+    }
     wyslij_z_danymi(k1_komunikat_nowy(K1_KOM_DOK_NOWY, tu.folder, K1_DOK_FOLDER, (int32_t)dl, 0, 0, 0), n, dl);
 }
 
 void zmien_nazwe(uint32_t id, const char *t, size_t dl)
 {
-    const struct k1_dok_wpis *w = wpis(id);
+    const struct k1_dok_wpis *w = wpis_tu(id);
     if (w == NULL || (strlen(w->nazwa) == dl && memcmp(w->nazwa, t, dl) == 0))
         return;
     if (!k1_dok_nazwa_poprawna(t, dl)) {
         blad = dl == 0 ? T("Nazwa nie może być pusta.") : T("Nazwa nie może zawierać znaków \\ / : * ? \" < > | ani kończyć się kropką.");
+        return;
+    }
+    if (tu.pendrive) {
+        zapis_nazwij(id, t);
         return;
     }
     wyslij_z_danymi(k1_komunikat_nowy(K1_KOM_DOK_NAZWA, id, (int32_t)dl, 0, 0, 0, 0), t, dl);
@@ -209,7 +217,7 @@ static void lista_przyszla(const struct k1_komunikat *k, int fd)
         tu.folder = K1_FOLDER_DOKUMENTY; /* the folder shown is gone, or went to Kosz */
     if (zaznaczony != 0 && wpis_tu(zaznaczony) == NULL)
         zaznaczony = 0;
-    if (edycja.id != 0 && wpis(edycja.id) == NULL)
+    if (edycja.id != 0 && wpis_tu(edycja.id) == NULL)
         edycja.id = 0;
     if (poczatek_id != 0 && (wpis(poczatek_id) == NULL || wpis(poczatek_id)->generacja != poczatek_gen))
         poczatek_id = 0; /* the content changed */
@@ -238,7 +246,7 @@ static void lista_przyszla(const struct k1_komunikat *k, int fd)
 
 static void tresc_przyszla(const struct k1_komunikat *k, int fd)
 {
-    if (kopia_tresc(k, fd) || obraz_tresc(k, fd)) /* 0.11.0 step 4: a piece of a file being copied */
+    if (zapis_tresc(k, fd) || kopia_tresc(k, fd) || obraz_tresc(k, fd)) /* 0.11.0 step 4: a piece of a file being copied */
         return;
     if (k->obiekt != poczatek_id || k->a > (int32_t)K1_DOK_POCZATEK || k1_memfd_czytaj(fd, poczatek, (size_t)k->a) != 0)
         return;
@@ -251,7 +259,7 @@ static void wynik(const struct k1_komunikat *k)
 {
     if (k->a == K1_KOM_DOK_SPIS) /* no list (the vault locked…): the next change asks again */
         spis_przyszedl();
-    if (kopia_wynik(k) || pendrive_wynik_skarbca(k) || obraz_wynik(k) || zbiorczo_wynik(k))
+    if (zapis_wynik_skarbca(k) || kopia_wynik(k) || pendrive_wynik_skarbca(k) || obraz_wynik(k) || zbiorczo_wynik(k))
         return;
     if (k->b == 0) {
         if (k->a == K1_KOM_DOK_NOWY && k->c != 0)

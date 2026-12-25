@@ -1,7 +1,7 @@
 /* K1 Podgląd — state shared by the modules (0.8.2 step 4, ADR 0037):
  *   main.c      the window: the picture, the floating bar (‹ "3 z 27" ›, the buttons), the label with the name and
  *               details, keys and the mouse
- *   dane.c      skarbiec (fd 4): the pictures Podgląd may see, Kosz, the file picker; the file to open (fd 5)
+ *   dane.c      skarbiec (fd 4) or a USB stick: the pictures Podgląd may see, Kosz, the file picker; the file to open (fd 5)
  *   obraz.c     the picture shown and the wallpaper — through a dekoder (k1_dekodowanie, fd 6 to nadzorca)
  *   widok.c     the view: turning, fitting, zooming (− +) with a short animation, dragging; fast while it moves
  *   skala.c     the fast way: smaller copies of the picture, bilinear sampling (pure functions, host test, 0.8.5)
@@ -13,6 +13,7 @@
 
 #include "k1_aplikacja.h"
 #include "k1_dokument.h"
+#include "k1_zrodlo.h"
 
 #define TAG "K1-PODGLAD"
 #define FD_SKARBIEC 4
@@ -22,6 +23,7 @@
 #define KANAL_PLIK 1
 #define KANAL_NADZORCA 2
 #define KANAL_DEKODER 3
+#define KANAL_PENDRIVE 4 /* 0.30.0: the czytnik of the USB stick the picture is on */
 
 /* Layout (window coordinates; sketch C chosen by the owner, docs/WYGLAD.md): the picture on the whole window, a floating
  * bar at the bottom, the name and details on a label at the top left */
@@ -43,7 +45,9 @@ extern int pozycja;                           /* of the one shown among them (-1
 extern const char *komunikat;                 /* a message in the bar (NULL: none) */
 
 /* dane.c */
+extern struct k1_zrodlo zrodlo;               /* skarbiec, or a USB stick (0.30.0) */
 void dane_start(void);
+int z_pendrive(void);                         /* the picture shown is on a USB stick: read only */
 const struct k1_dok_wpis *wpis(uint32_t id);
 const struct k1_dok_wpis *biezace(void);      /* the picture shown, or NULL */
 void pokaz(int poz);                          /* show the picture at position `poz` of zdjecia */

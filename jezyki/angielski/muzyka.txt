@@ -27,3 +27,5 @@
 "Biblioteka" = "Library"
 "Czas" = "Length"
 "Nic nie gra" = "Nothing is playing"
+"Muzyka z pendrive'a" = "Music from a USB stick"
+"Moja biblioteka" = "My library"

@@ -18,7 +18,7 @@ static struct k1_prz_co co(int zrodlo, int cel, int ile)
     c.cel = cel;
     c.ile = ile;
     c.wolne_mb = -1;
-    c.cel_nazwa = cel == K1_PC_FOLDER ? "Obrazy" : cel == K1_PC_STREFA ? "Ogólna" : NULL;
+    c.cel_nazwa = cel == K1_PC_FOLDER ? "Obrazy" : cel == K1_PC_STREFA ? "Ogólna" : cel == K1_PC_PENDRIVE ? "KINGSTON" : NULL;
     c.nazwa = "IMG_0001.JPG";
     return c;
 }
@@ -39,24 +39,24 @@ static void t_tabela(void)
     } ma[] = {
         { K1_PZ_FOLDER, K1_PC_FOLDER, K1_PD_PRZENIES, K1_ZN_PRZENIES, "Przenieś do „Obrazy”" },
         { K1_PZ_FOLDER, K1_PC_KOSZ, K1_PD_KOSZ, K1_ZN_PRZENIES, "Do Kosza" },
-        { K1_PZ_FOLDER, K1_PC_PENDRIVE, K1_PD_ODMOWA, K1_ZN_NIE, "tylko do odczytu" },
+        { K1_PZ_FOLDER, K1_PC_PENDRIVE, K1_PD_NA_PENDRIVE, K1_ZN_KOPIUJ, "Kopiuj na „KINGSTON”" },
         { K1_PZ_PULPIT, K1_PC_FOLDER, K1_PD_PRZENIES, K1_ZN_PRZENIES, "Przenieś do „Obrazy”" },
         { K1_PZ_PULPIT, K1_PC_KOSZ, K1_PD_KOSZ, K1_ZN_PRZENIES, "Do Kosza" },
-        { K1_PZ_PULPIT, K1_PC_PENDRIVE, K1_PD_ODMOWA, K1_ZN_NIE, "tylko do odczytu" },
+        { K1_PZ_PULPIT, K1_PC_PENDRIVE, K1_PD_NA_PENDRIVE, K1_ZN_KOPIUJ, "Kopiuj na „KINGSTON”" },
         { K1_PZ_KOSZ, K1_PC_FOLDER, K1_PD_PRZYWROC, K1_ZN_PRZENIES, "Przywróć do „Obrazy”" },
         { K1_PZ_KOSZ, K1_PC_KOSZ, K1_PD_NIC, K1_ZN_BRAK, "" },
         { K1_PZ_KOSZ, K1_PC_PENDRIVE, K1_PD_ODMOWA, K1_ZN_NIE, "Z Kosza możesz tylko przywrócić" },
         { K1_PZ_PENDRIVE, K1_PC_FOLDER, K1_PD_IMPORT, K1_ZN_KOPIUJ, "Kopiuj do „Obrazy” (import)" },
-        { K1_PZ_PENDRIVE, K1_PC_KOSZ, K1_PD_ODMOWA, K1_ZN_NIE, "Z pendrive'a możesz tylko skopiować pliki do K1 (import)." },
-        { K1_PZ_PENDRIVE, K1_PC_PENDRIVE, K1_PD_ODMOWA, K1_ZN_NIE, "tylko do odczytu" },
+        { K1_PZ_PENDRIVE, K1_PC_KOSZ, K1_PD_ODMOWA, K1_ZN_NIE, "Kosz trzyma tylko pliki, które są w K1." },
+        { K1_PZ_PENDRIVE, K1_PC_PENDRIVE, K1_PD_ODMOWA, K1_ZN_NIE, "nie przenosi plików między folderami" },
         { K1_PZ_STALY, K1_PC_FOLDER, K1_PD_ODMOWA, K1_ZN_NIE, "Muzyka, Wideo i Pobrane są stałe." },
         { K1_PZ_STALY, K1_PC_KOSZ, K1_PD_ODMOWA, K1_ZN_NIE, "są stałe" },
-        { K1_PZ_STALY, K1_PC_PENDRIVE, K1_PD_ODMOWA, K1_ZN_NIE, "są stałe" },
+        { K1_PZ_STALY, K1_PC_PENDRIVE, K1_PD_NA_PENDRIVE, K1_ZN_KOPIUJ, "Kopiuj na „KINGSTON”" },
         /* 0.11.0 step 4: onto a browser session's window — a copy */
         { K1_PZ_FOLDER, K1_PC_STREFA, K1_PD_DO_STREFY, K1_ZN_KOPIUJ, "Kopia do sesji „Ogólna”" },
         { K1_PZ_PULPIT, K1_PC_STREFA, K1_PD_DO_STREFY, K1_ZN_KOPIUJ, "Kopia do sesji „Ogólna”" },
         { K1_PZ_KOSZ, K1_PC_STREFA, K1_PD_ODMOWA, K1_ZN_NIE, "Z Kosza możesz tylko przywrócić" },
-        { K1_PZ_PENDRIVE, K1_PC_STREFA, K1_PD_ODMOWA, K1_ZN_NIE, "najpierw zaimportuj do K1" },
+        { K1_PZ_PENDRIVE, K1_PC_STREFA, K1_PD_DO_STREFY, K1_ZN_KOPIUJ, "Kopia do sesji „Ogólna”" },
         { K1_PZ_STALY, K1_PC_STREFA, K1_PD_ODMOWA, K1_ZN_NIE, "są stałe" },
     };
     int sprawdzone = 0;
@@ -85,9 +85,16 @@ static void t_warunki(void)
     c.ten_sam = 1; /* the folder it is in: no sign */
     o = ocen(c);
     EXPECT(o.dzialanie == K1_PD_NIC && o.znak == K1_ZN_BRAK);
-    c = co(K1_PZ_PENDRIVE, K1_PC_PENDRIVE, 1); /* the stick's own folder: still read only */
+    c = co(K1_PZ_PENDRIVE, K1_PC_PENDRIVE, 1); /* the stick's own folder: nothing moves there */
     c.ten_sam = 1;
     EXPECT(ocen(c).dzialanie == K1_PD_ODMOWA);
+    c = co(K1_PZ_FOLDER, K1_PC_PENDRIVE, 3); /* 0.30.0: folders go too, with no question; Ctrl changes nothing */
+    c.folderow = 2, c.w_srodku = 40, c.kopia = 1, c.za_gleboko = 0;
+    o = ocen(c);
+    EXPECT(o.dzialanie == K1_PD_NA_PENDRIVE && !o.pytaj && o.znak == K1_ZN_KOPIUJ);
+    c.tylko_odczyt = 1; /* NTFS */
+    o = ocen(c);
+    EXPECT(o.dzialanie == K1_PD_ODMOWA && o.znak == K1_ZN_NIE && strstr(o.tekst, "K1 tylko czyta ten pendrive") != NULL);
     c = co(K1_PZ_FOLDER, K1_PC_FOLDER, 2);
     c.w_siebie = 1;
     o = ocen(c);

@@ -60,7 +60,9 @@ static void czytaj_kawalek(struct k1_dekodowanie *d)
                                               (int32_t)d->kawalek, 0, 0, 0);
     d->czytany_id = d->robi.id;
     d->czytany_kawalek = d->kawalek;
-    if (d->skarbiec >= 0)
+    if (d->zrodlo != NULL)
+        k1_zrodlo_wyslij(d->zrodlo, K1_KOM_DOK_CZYTAJ, d->robi.id, (int32_t)K1_DOK_KAWALEK, (int32_t)d->kawalek);
+    else if (d->skarbiec >= 0)
         k1_kanal_wyslij(d->skarbiec, &m, sizeof m, -1);
 }
 

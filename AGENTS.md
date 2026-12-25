@@ -195,7 +195,7 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
 → /rdzen/init (PID 1): sysctl, montowania, sieroty, sygnały, wyłączanie
 → /rdzen/system/nadzorca (root): usługi i aplikacje w klatkach, kanały, logi, restarty
      skarbiec (103) → ekran (101) → wejscie (100) → gui (102) albo logowanie (104, gdy jest hasło)
-     aplikacje (200+) na prośbę gui; instalator (105) na prośbę okna Instalatora; czytnik (106) na prośbę Plików, dekoder (107) na prośbę Plików i Podglądu;
+     aplikacje (200+) na prośbę gui; instalator (105) na prośbę okna Instalatora; czytnik (106) na prośbę Plików, pisarz (113) po geście w Plikach (zapis na pendrive, ADR 0116), dekoder (107) na prośbę Plików i Podglądu;
        dekoder_muzyki (112) na prośbę Muzyki (ADR 0084: jeden plik muzyki → opis albo próbki F32 48 kHz)
      siec (108) przy starcie: adres od routera (DHCP) dla karty z kablem, adres ustawia nadzorca (ADR 0039); potem
        zegar z internetu (kilka serwerów, większość zgodna), zegar ustawia nadzorca; Wi-Fi (ADR 0041): kartę, radio
@@ -257,7 +257,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/filmy/` | `system/filmy` | dekoder filmów kartą Intela (VA-API) dla stref | `filmy.md` |
 | `src/posrednik/` | `system/posrednik` | pośrednik grafiki: native context i915 i amdgpu dla stref | `posrednik.md` |
 | `src/dzwiek/` | `system/dzwiek` | jedyny proces z kartą dźwiękową: mieszanie, głośność, mikrofon, korektor, dźwięk przestrzenny | `dzwiek.md` |
-| `src/czytnik/` | `system/czytnik` | pendrive dla Plików: FAT tylko do odczytu | `czytnik.md` |
+| `src/czytnik/`, `src/pisarz/` | `system/czytnik`, `system/pisarz` | pendrive: odczyt (FAT, exFAT, NTFS); zapis po geście użytkownika (FAT16, FAT32, exFAT) | `czytnik.md`, `pisarz.md` |
 | `src/dekoder/`, `src/dekoder_muzyki/` | `system/dekoder…` | jednorazowe procesy: obraz → piksele, plik muzyki → opis albo próbki | `dekoder.md`, `dekoder_muzyki.md` |
 | `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Muzyka, Sklep | `aplikacje.md` (wspólne i małe okna), `ustawienia.md`, `zasoby.md`, `pliki.md`, `sklep.md` |
 | `jezyki/` | tabela w każdym programie | angielskie teksty dla użytkownika (`scripts/jezyki.py`) | `jezyki.md` |

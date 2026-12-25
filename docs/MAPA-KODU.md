@@ -9,7 +9,7 @@ moduł ma test na hoście (`testy/host/test_<nazwa>.c`).
 
 - Start systemu: `src/initramfs/`, `src/init/`, `src/nadzorca/`
 - Ekran i pulpit: `src/ekran/`, `src/grafika/`, `src/gui/`, `src/logowanie/`, `src/wejscie/`
-- Dane: `src/skarbiec/`, `src/czytnik/`, `src/dekoder/`, `src/dekoder_muzyki/`, `src/instalator/`
+- Dane: `src/skarbiec/`, `src/czytnik/`, `src/pisarz/`, `src/dekoder/`, `src/dekoder_muzyki/`, `src/instalator/`
 - Strefy: `src/strefa/` z programami w strefie, `src/filmy/`, `src/posrednik/`
 - Sieć i dźwięk: `src/siec/`, `src/dzwiek/`
 - Aplikacje: `src/aplikacje/`, `src/przybornik/`
@@ -172,10 +172,17 @@ Jednorazowe procesy, które czytają obce formaty w klatce. Opisy: `czytnik.md`,
 
 | Moduł | Co robi |
 |---|---|
-| `czytnik/main.c` | pendrive dla Plików: FAT tylko do odczytu |
+| `czytnik/main.c`, `czytnik/znane.c`, `czytnik/klienci.c` | jeden pendrive tylko do odczytu: kanał Plików; wpisy, foldery i treść; aplikacje i strefy, które otwierają z niego plik |
 | `dekoder/main.c`, `dekoder/obraz.c`, `dekoder/wuffs.c` | plik obrazu → piksele: kanał; rodzaj, obrót, skala; dekodery Wuffs |
 | `dekoder_muzyki/main.c`, `dekoder_muzyki/opis.c`, `dekoder_muzyki/tagi.c` | plik muzyki → opis: kanał, nagłówki, tagi |
 | `dekoder_muzyki/graj.c`, `dekoder_muzyki/przelicz.c`, `dekoder_muzyki/biblioteki.c` | plik muzyki → próbki 48 kHz: dekodowanie, zmiana częstotliwości, biblioteki formatów |
+
+## `src/pisarz/` → `system/pisarz`
+Zapis na pendrive po geście użytkownika. Opis: `docs/komponenty/pisarz.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | prośby Plików po jednej: nowy folder, plik kawałkami, nazwa, usuwanie |
 
 ## `src/instalator/` → `system/instalator`
 Zapis K1 na dysk. Opis: `docs/komponenty/instalator.md`, `aktualizacja.md`.
@@ -320,9 +327,9 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 |---|---|
 | **Zegar** `zegar/main.c`, `zegar/drugi.c` | tarcza i data; drugi zegar |
 | **Kalkulator** `kalkulator/main.c`, `kalkulator/liczydlo.c` | okno; liczenie (czyste) |
-| **Notatki** `notatki/main.c`, `notatki/spis.c`, `notatki/pliki.c`, `notatki/tekst.c`, `notatki/schowek.c` | okno, lista, pliki w skarbcu, edycja tekstu, zaznaczanie |
+| **Notatki** `notatki/main.c`, `notatki/spis.c`, `notatki/pliki.c`, `notatki/pendrive.c`, `notatki/tekst.c`, `notatki/schowek.c` | okno, lista, pliki w skarbcu, plik prosto z pendrive'a, edycja tekstu, zaznaczanie |
 | **Pliki** `pliki/main.c`, `pliki/rysuj.c`, `pliki/wskaznik.c`, `pliki/przyciski.c`, `pliki/menu.c` | okno, rysowanie, mysz, przyciski, menu |
-| `pliki/dane.c`, `pliki/zbiorczo.c`, `pliki/kopia.c`, `pliki/przeciaganie.c`, `pliki/obrazy.c`, `pliki/pendrive.c` | lista ze skarbca, działania na wielu, kopiowanie, przeciąganie, miniatury, pendrive |
+| `pliki/dane.c`, `pliki/zbiorczo.c`, `pliki/kopia.c`, `pliki/przeciaganie.c`, `pliki/obrazy.c`, `pliki/pendrive.c`, `pliki/import.c`, `pliki/na_pendrive.c` | lista ze skarbca, działania na wielu, kopiowanie, przeciąganie, miniatury, pendrive'y, import z nich, zapis na nich |
 | **Wybór pliku** `wybor/main.c`, `wybor/dane.c`, `wybor/zapis.c` | okno wyboru; prośba i lista; „Zapisz jako” programu strefy (nazwa i folder) |
 | **Podgląd** `podglad/main.c`, `podglad/widok.c`, `podglad/obraz.c`, `podglad/skala.c`, `podglad/dane.c`, `podglad/kolejnosc.c` | okno, widok, obraz z dekodera, szybkie skalowanie, pliki, kolejność zdjęć |
 | **Muzyka** `muzyka/main.c`, `muzyka/lista.c`, `muzyka/odtwarzacz.c` | okno, biblioteka na ekranie, odtwarzacz |
@@ -350,7 +357,7 @@ Z czego składa się okno K1. Opis: `docs/komponenty/aplikacje.md`.
 | `k1_lista.c`, `k1_menu.c`, `k1_przewijane.c`, `k1_zaznaczenie.c` | lista rozwijana, menu, przewijana część okna, zaznaczanie wielu |
 | `k1_przeciaganie.c`, `k1_prz_okienko.c` | przeciąganie plików i pytania po upuszczeniu |
 | `k1_klawiatura.c`, `k1_liczba.c`, `k1_data.c` | klawiatura polska; liczby i odmiana słów; daty (w języku systemu) |
-| `k1_dekodowanie.c`, `k1_dzwiek_klient.c` | obraz przez dekoder; klient usługi dźwięku |
+| `k1_zrodlo.c`, `k1_dekodowanie.c`, `k1_dzwiek_klient.c` | skąd okno bierze pliki: skarbiec albo pendrive; obraz przez dekoder; klient usługi dźwięku |
 | `k1_opis_klient.c`, `k1_raport_opis.c`, `k1_wylaczanie.c` | elementy dla opisu ekranu; wynik raportu słowami; ekran „Wyłączanie” |
 
 # Wspólne
@@ -372,7 +379,9 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi |
 | **Pliki i dyski** | |
 | `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
-| `k1_fat.c`, `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | FAT pendrive'a, nazwy z niego, lista folderu; FAT32 partycji K1-EFI |
+| `k1_wolumin.c`, `k1_partycje.c`, `k1_fat.c`, `k1_exfat.c`, `k1_ntfs.c`, `k1_ntfs_rekord.c` | system plików pendrive'a, jaki by nie był: jedna droga do niego, partycje MBR i GPT, FAT, exFAT, NTFS i jego rekordy |
+| `k1_zapis.c`, `k1_fat_zapis.c`, `k1_exfat_zapis.c`, `k1_pisak.c` | zapis na pendrivie: jedna droga do niego, FAT16 i FAT32, exFAT, nośnik do pisania ze sprawdzaniem granic |
+| `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | nazwy z pendrive'a, lista folderu; FAT32 partycji K1-EFI |
 | `k1_gpt.c`, `k1_mapa.c`, `k1_okno_zapisu.c`, `k1_verity.c` | tablica GPT; mapa dysków; okno zapisu; dm-verity |
 | **Aktualizacje, start, Sklep** | |
 | `k1_uklad.c`, `k1_efi.c`, `k1_efi_wpis.c`, `k1_manifest.c`, `k1_paczka.c` | miejsca w K1-EFI, co w nich jest, wpis startowy, manifest obrazu, paczka aktualizacji |

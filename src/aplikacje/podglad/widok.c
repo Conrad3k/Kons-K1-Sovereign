@@ -35,7 +35,7 @@ static const double POZIOMY[] = { 1, 1.5, 2, 3, 4, 6, 8 }; /* × the fitted size
 
 static uint32_t obrocony[BOK * BOK], polowa[(BOK / 2) * (BOK / 2)], cwierc[(BOK / 4) * (BOK / 4)], widok[WIDOK_MAKS];
 static struct sk_obraz kopie[SK_KOPIE] = { { obrocony, 0, 0 }, { polowa, 0, 0 }, { cwierc, 0, 0 } };
-static const uint32_t *zrodlo; /* the picture as dekoder gave it (NULL: none) */
+static const uint32_t *obraz_px; /* the picture as dekoder gave it (NULL: none) */
 static int32_t zw, zh;         /* its size */
 static int obrot, pelne;       /* quarter turns to the right, 0..3; every pixel opaque */
 static int32_t ow, oh;         /* obrocony: the picture turned */
@@ -57,7 +57,7 @@ static struct {
     double najdluzsza, od;
 } pomiar; /* frames of one zoom or drag, for the log */
 
-/* zrodlo turned `obrot` quarters into obrocony, and its smaller copies. */
+/* obraz_px turned `obrot` quarters into obrocony, and its smaller copies. */
 static void obroc(void)
 {
     int32_t x, y;
@@ -67,7 +67,7 @@ static void obroc(void)
         for (x = 0; x < ow; x++) {
             int32_t sx = obrot == 0 ? x : obrot == 1 ? y : obrot == 2 ? zw - 1 - x : zw - 1 - y;
             int32_t sy = obrot == 0 ? y : obrot == 1 ? zh - 1 - x : obrot == 2 ? zh - 1 - y : x;
-            obrocony[y * ow + x] = zrodlo[sy * zw + sx];
+            obrocony[y * ow + x] = obraz_px[sy * zw + sx];
         }
     kopie[0].w = ow;
     kopie[0].h = oh;
@@ -101,7 +101,7 @@ static void geometria(void)
 {
     double s = dopasowanie() * skala;
     ww = wh = 0;
-    if (zrodlo == NULL)
+    if (obraz_px == NULL)
         return;
     if (kotwica.jest) {
         cx = kotwica.x - kotwica.ex / s;
@@ -124,7 +124,7 @@ static void geometria(void)
 /* The scale changed (Ustawienia → Ekran): the window has other screen px, the view is fitted to them again. */
 static void w_skali(void)
 {
-    if (zrodlo != NULL && przy_skali != k1_skala())
+    if (obraz_px != NULL && przy_skali != k1_skala())
         geometria();
 }
 
@@ -157,7 +157,7 @@ static void ruszyl(void)
 
 void widok_nowy(const uint32_t *px, int32_t w, int32_t h)
 {
-    zrodlo = px;
+    obraz_px = px;
     zw = w;
     zh = h;
     obrot = 0;
@@ -173,7 +173,7 @@ void widok_nowy(const uint32_t *px, int32_t w, int32_t h)
 
 void widok_obroc(void)
 {
-    if (zrodlo == NULL)
+    if (obraz_px == NULL)
         return;
     obrot = (obrot + 1) % 4;
     skala = cel = 1; /* a turned picture starts fitted again */
@@ -187,7 +187,7 @@ void widok_obroc(void)
 
 int widok_mozna(int krok)
 {
-    if (zrodlo == NULL)
+    if (obraz_px == NULL)
         return 0;
     if (krok < 0)
         return cel > 1;
@@ -237,7 +237,7 @@ static double w_granicach(double z) /* from the fitted size to MAKS_PIKSEL */
 void widok_kolko(int32_t x, int32_t y, double zabki)
 {
     double nowy;
-    if (zrodlo == NULL || (nowy = w_granicach(cel * pow(ZABEK, zabki))) == cel)
+    if (obraz_px == NULL || (nowy = w_granicach(cel * pow(ZABEK, zabki))) == cel)
         return;
     zakotwicz(x, y);
     od = skala;
@@ -248,7 +248,7 @@ void widok_kolko(int32_t x, int32_t y, double zabki)
 
 void widok_szczypanie(int faza, int32_t x, int32_t y, double razy)
 {
-    if (zrodlo == NULL)
+    if (obraz_px == NULL)
         return;
     if (faza == K1_SZCZYP_START) {
         t0 = -1;
@@ -267,7 +267,7 @@ void widok_szczypanie(int faza, int32_t x, int32_t y, double razy)
 
 int widok_powiekszony(void)
 {
-    return zrodlo != NULL && skala > 1;
+    return obraz_px != NULL && skala > 1;
 }
 
 void widok_przesun(int32_t dx, int32_t dy)
@@ -316,7 +316,7 @@ int widok_rysuj(struct k1_obraz *o)
     w_skali();
     x = obszar_x() + (obszar_w() - ww) / 2;
     y = obszar_y() + (obszar_h() - wh) / 2;
-    if (zrodlo == NULL || ww == 0)
+    if (obraz_px == NULL || ww == 0)
         return 0;
     if (nieaktualny) {
         int szybko = t0 >= 0 || (ruch >= 0 && t0_ - ruch < ZOSTAJE);
@@ -357,5 +357,5 @@ int widok_prostokat(int32_t *x, int32_t *y, int32_t *w, int32_t *h)
     *y = k1_na_interfejs(ey);
     *w = k1_punkt_interfejsu(ex + ww) - *x;
     *h = k1_punkt_interfejsu(ey + wh) - *y;
-    return zrodlo != NULL && ww > 0 && pelne && *w > 0 && *h > 0;
+    return obraz_px != NULL && ww > 0 && pelne && *w > 0 && *h > 0;
 }

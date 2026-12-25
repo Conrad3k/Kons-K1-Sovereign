@@ -261,6 +261,12 @@ static void dyski(void)
         blok("pci0/usb3/3-4/3-4:1.0/host10/target10:0:0/10:0:0:0/block", "sdf", "15000000\n", NULL);
         EXPECT(k1_pendrive_znajdz(sys, pen) && strcmp(pen, "sdd") == 0);
         EXPECT(!k1_pendrive_znajdz("/nie/ma/takiego", pen));
+        /* 0.30.0 (ADR 0116): all of them, by name, with their size and the kernel's number of the medium */
+        struct k1_pendrive s[3];
+        plik("devices/pci0/usb3/3-3/3-3:1.0/host9/target9:0:0/9:0:0:0/block/sdd/diskseq", "17\n");
+        EXPECT(k1_pendrive_spis(sys, s, 3) == 2 && strcmp(s[0].nazwa, "sdd") == 0 && strcmp(s[1].nazwa, "sdf") == 0);
+        EXPECT(s[0].bajty == 15000000ull * 512 && s[0].kolejny == 17 && s[1].kolejny == 0);
+        EXPECT(k1_pendrive_spis(sys, s, 1) == 1 && strcmp(s[0].nazwa, "sdd") == 0 && k1_pendrive_spis(sys, s, 0) == 0);
     }
     /* 0.8.0 step 5: K1-DANE of the K1 stick as sysfs describes it (start, size, number, its disk) */
     {

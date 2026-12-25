@@ -77,6 +77,8 @@ static int dostepny(int b)
         return obraz_gotowy(biezace()) && widok_mozna(b == B_WIECEJ ? 1 : -1);
     case B_OTWORZ:
         return apl.kanaly[KANAL_SKARBIEC].fd >= 0;
+    case B_KOSZ:
+        return biezace() != NULL && !z_pendrive(); /* a USB stick is only read here */
     default:
         return biezace() != NULL;
     }
