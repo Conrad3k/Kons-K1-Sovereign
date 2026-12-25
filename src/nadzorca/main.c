@@ -249,12 +249,10 @@ int main(void)
             { &skarb_ster, obsluz_skarbiec }, /* skarbiec ending is seen by waitpid */
             { &inst_kanal, obsluz_instalacje }, { &inst_ster, obsluz_zapis },
             { &akt_kanal, obsluz_aktualizacje }, /* 0.10.5 step 1: Ustawienia → Aktualizacje */
-            { &uevent_fd, obsluz_uevent },    { &pen_kanal, obsluz_pendrive },
-            { &podglad_kanal, obsluz_podglad }, { &siec_kanal, obsluz_siec },
-            { &siec_rt, obsluz_rt },          { &wifi_nl, obsluz_wifi_nl },
+            { &uevent_fd, obsluz_uevent }, { &pen_kanal, obsluz_pendrive }, { &podglad_kanal, obsluz_podglad },
+            { &siec_kanal, obsluz_siec }, { &siec_rt, obsluz_rt }, { &wifi_nl, obsluz_wifi_nl },
             { &ustaw_kanal, obsluz_ustawienia }, /* 0.9.1: Wi-Fi on/off, a look for networks */
-            { &filmy_kanal, obsluz_filmy },      /* 0.10.9 step 2: what the card decodes */
-            { &posrednik_kanal, obsluz_posrednika }, /* step 5: whether the card serves fast graphics */
+            { &filmy_kanal, obsluz_filmy }, { &posrednik_kanal, obsluz_posrednika }, /* 0.10.9: films, fast graphics by the card */
             { &sterowanie, obsluz_ekran },       /* 0.10.9 step 2 (S3): ekran's picture is on the screen */
             { &pob_skarb, obsluz_pobrania_skarb }, /* 0.11.0 step 2: files from the zones into Pobrane */
             { &do_skarb, obsluz_do_skarb },        /* step 3: files to the zones, their changed versions */
@@ -264,6 +262,9 @@ int main(void)
 #define X_KANAL_STREFY(n, nr, ...) { &strefa_kanal[nr], obsluz_strefe_##n },
             K1_STREFY(X_KANAL_STREFY) /* 0.10.0 step 2: each zone's connections (strefy_siec.c) */
 #undef X_KANAL_STREFY
+#define X_KANAL_PEN(nr) { &pen_ster[nr], obsluz_czytniki }, { &pen_tresc[nr], obsluz_pen_tresc },
+            X_KANAL_PEN(1) X_KANAL_PEN(2) X_KANAL_PEN(3) X_KANAL_PEN(4) /* 0.30.0: the sticks (pendrive.c, strefy_do.c) */
+#undef X_KANAL_PEN
         };
 #define N_KANALOW (sizeof kanaly / sizeof kanaly[0])
         struct pollfd pfd[1 + N_KANALOW + N_USLUG + 1];

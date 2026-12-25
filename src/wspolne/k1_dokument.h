@@ -249,6 +249,9 @@ size_t k1_dok_tekst_nazwy(const char *s, size_t n, char *out, size_t maks);
 void k1_dok_nazwa_popraw(const char *s, size_t n, char out[K1_DOK_NAZWA]);
 /* Names compared as Windows does: capitals equal to small letters (A-Z, Latin-1, Latin Extended-A: Ä/ä, Ł/ł…). */
 int k1_dok_nazwy_rowne(const char *a, const char *b);
+/* `nazwa` made free: "nazwa (2)", "nazwa (3)"… before the extension, as Windows does, up to `maks`; `zajeta` says 1 a name is
+ * taken, 0 free, < 0 an error. 0, 1 when none is free, or that error. */
+int k1_dok_nazwa_wolna(const char *nazwa, int maks, int (*zajeta)(void *ctx, const char *nazwa), void *ctx, char out[K1_DOK_NAZWA]);
 /* The name a text gives a file (Notatki, ADR 0030): its first line with something in it, at most 48 bytes (whole
  * letters), without the characters a name cannot have, one space at a time, no space or dot at the end; "Notatka"
  * when nothing is left. Always a valid name. */
@@ -267,6 +270,7 @@ void k1_dok_wpis_zapisz(const struct k1_dok_wpis *w, uint8_t b[K1_DOK_WPIS_BAJTY
 int k1_dok_wpis_czytaj(const uint8_t b[K1_DOK_WPIS_BAJTY], struct k1_dok_wpis *w);
 
 /* The list: writes into `buf` (at least K1_DOK_LISTA_NAGL + n * K1_DOK_WPIS_BAJTY bytes); returns the length. */
+void k1_dok_lista_naglowek(int n, uint32_t w_koszu, uint8_t buf[K1_DOK_LISTA_NAGL]); /* alone, when the entries are there */
 size_t k1_dok_lista_zapisz(const struct k1_dok_wpis *w, int n, uint32_t w_koszu, uint8_t *buf);
 /* Reads a list of `dl` bytes into `w` (room for `maks`): every entry checked, numbers unique. The count, or -1. */
 int k1_dok_lista_czytaj(const uint8_t *buf, size_t dl, struct k1_dok_wpis *w, int maks, uint32_t *w_koszu);

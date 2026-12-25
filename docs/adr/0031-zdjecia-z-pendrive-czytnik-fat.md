@@ -1,6 +1,6 @@
 # 0031. Pliki 0.8.0, krok 3: zdjęcia z pendrive'a — czytnik FAT w klatce
 
-- Status: Przyjęty
+- Status: Przyjęty [korekta: ADR 0116 — kilka pendrive'ów, exFAT i NTFS, otwieranie bez importu, zapis osobnym programem]
 - Data: 2026-11-10
 - Dotyczy: ADR 0026 p. 3 (import z pendrive'a, „bez obsługi FAT w jądrze”), ADR 0027 p. 1–3 (Pliki jako jedyny węzeł,
   zgoda = gest, pochodzenie), ADR 0029 p. 8 (krok 3), RYZYKA R34

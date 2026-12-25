@@ -6,7 +6,9 @@
  *   rysuj.c  drawing the list, the details on the right and the footer
  *   dane.c   the files from skarbiec (fd 4): the list, the start of a text, requests and their results; places from
  *            nadzorca (fd 5, when the desktop opens Pliki at a file or Kosz)
- *   pendrive.c the USB stick (fd 6 from nadzorca, the channel to czytnik) and the import (0.8.0 step 3)
+ *   pendrive.c the USB sticks (fd 6 from nadzorca, the channels to their czytniki; 0.8.0 step 3, 0.30.0)
+ *   import.c the import from a stick
+ *   na_pendrive.c what is written onto a stick, through pisarz: copies, a new folder, a name, deleting (0.30.0)
  *   obrazy.c the thumbnail of a picture and "Ustaw jako tapetę" — through a dekoder (0.8.0 step 4)
  *   przeciaganie.c dragging onto folders, Kosz and the stick, and its windows (0.8.2 step 6)
  *   zbiorczo.c one action on many selected entries (0.8.2 step 6)
@@ -19,15 +21,19 @@
 #include "k1_aplikacja.h"
 #include "k1_dokument.h"
 #include "k1_menu.h"
+#include "k1_pendrive.h"
 #include "k1_zaznaczenie.h"
 
 #define TAG "K1-PLIKI"
 #define FD_SKARBIEC 4
 #define FD_NADZORCA 5
 #define FD_PENDRIVE 6
-#define KANAL_PENDRIVE 2 /* apl.kanaly[]: 0 skarbiec, 1 nadzorca (fd 5), 2 nadzorca (fd 6), 3 czytnik, 4 dekoder */
+#define KANAL_PENDRIVE 2 /* apl.kanaly[]: 0 skarbiec, 1 nadzorca (fd 5), 2 nadzorca (fd 6), 3.. a czytnik each, a dekoder,
+                          * pisarz */
 #define KANAL_CZYTNIK 3
-#define KANAL_DEKODER 4
+#define KANAL_DEKODER (KANAL_CZYTNIK + K1_PENDRIVE_MAKS)
+#define KANAL_PISARZ (KANAL_DEKODER + 1)
+_Static_assert(KANAL_PISARZ < K1_APL_KANALY, "Pliki: more channels than the window reads");
 
 /* Layout (window coordinates) */
 #define SZER 920
@@ -36,6 +42,8 @@
 #define NAV_Y (K1_OKNO_TYTUL + 10)
 #define NAV_WIERSZ 34
 #define KOSZ_Y (NAV_Y + K1_FOLDERY_MAKS * NAV_WIERSZ + 14)
+#define WYSUN_W 24                     /* "Wysuń" at the end of a stick's row */
+#define WYSUN_X (BOK - 8 - WYSUN_W - 4)
 #define LISTA_X (BOK + 16)
 #define SZCZEGOLY_W 232                  /* the details on the right ("szczegóły") */
 #define SZCZEGOLY_X (SZER - SZCZEGOLY_W - 12)
@@ -58,7 +66,7 @@
 struct miejsce {
     uint32_t folder; /* standard 1..6 or a user folder; 0 with kosz; pendrive: its folder (0: the main one) */
     int kosz;
-    int pendrive;
+    int pendrive; /* which stick, 1..K1_PENDRIVE_MAKS; 0: none */
 };
 
 enum pytanie { PYT_BRAK = 0, PYT_USUN, PYT_OPROZNIJ }; /* "for good?" in the footer */
@@ -85,6 +93,7 @@ extern int gotowe;             /* the first list has arrived */
 
 /* main.c */
 extern int nad_miejscem, nad_przyciskiem, nad_w_gore, nad_tapeta, nad_pustym; /* under the pointer (drawn highlighted) */
+extern int nad_wysun, nad_przerwij; /* "Wysuń" of the stick with this number; "Przerwij" in the footer */
 int szczegoly_widac(void); /* the details on the right: only with something selected (0.10.7 step 3, D4) */
 int32_t lista_w(void);     /* the list's width: up to the details, or to the window's edge */
 int wierszy_widac(void);
@@ -108,6 +117,7 @@ void wklej_nazwe(const char *t, size_t n); /* apl.wklej (0.11.0 step 5): Ctrl+V 
 int przewin_zegar(void);                                    /* apl.zegar: the scrolled list to the log */
 void klik_zapomnij(void); /* the next click is never the second of a double click */
 int miejsce_pod(int32_t x, int32_t y); /* a place on the left: 0..K1_FOLDERY_MAKS-1 a folder, then Kosz, the stick; -1 */
+int wysun_pod(int32_t x, int32_t y);   /* "Wysuń" beside a stick's name: the stick's number, 0: none */
 int wiersz_pod(int32_t x, int32_t y);  /* a row of the list shown, or -1 */
 
 /* przyciski.c */
@@ -179,24 +189,67 @@ int malo_miejsca(void);            /* under a tenth of it left: the footer says 
 extern uint32_t poczatek_id, poczatek_dl;
 
 /* pendrive.c */
-enum { PEN_ZAMKNIETY = 1, PEN_CZEKA = 2, PEN_GOTOWY = 3 }; /* pen_stan; < 0: K1_PEN_BLAD_* */
-extern int pen_jest;  /* nadzorca: a stick is plugged in (the place "Pendrive" is shown) */
-extern int pen_stan;
-extern struct k1_dok_wpis pen[];
-extern int n_pen, importuje, pen_laduje; /* pen_laduje: the next list of the folder is on the way (0.8.2) */
+enum { PEN_ZAMKNIETY = 1, PEN_CZEKA = 2, PEN_GOTOWY = 3 }; /* a stick's `stan`; < 0: K1_PEN_BLAD_* */
+/* A stick by its number (from 1): plugged in (a place on the left), its size, the channel to its czytnik (-1: none), its
+ * file system (PEN_STAN a) and its label ("": none). [0]: nothing. */
+extern struct nosnik {
+    int jest, fd, stan, system, wysuwany;
+    int32_t mib;
+    char nazwa[K1_DOK_NAZWA];
+} nosniki[K1_PENDRIVE_MAKS + 1];
+extern struct k1_dok_wpis pen[];   /* the folder of the stick shown */
+extern int n_pen, pen_laduje;      /* pen_laduje: the next list of the folder is on the way (0.8.2) */
+int pen_ile(void);                 /* places of the sticks on the left */
+int pen_nr(int i);                 /* the stick of the i-th of them (from 0); 0: none */
+int pen_stan(void);                /* of the stick shown */
+const char *pen_nazwa(int nr);     /* its label, or "Pendrive 32 GB" */
 void pendrive_start(void);
-void pendrive_otworz(void);         /* the place "Pendrive" clicked */
-void pendrive_wejdz(uint32_t id);   /* a folder on the stick */
+void pendrive_otworz(int nr);      /* the place clicked */
+int pen_zapis(void);               /* K1 can write on the stick shown (not NTFS) */
+int wysun_mozna(int nr);           /* nothing is being copied from or to it */
+void pendrive_wysun(int nr);       /* "Wysuń" */
+void pendrive_popros_pisarza(int nr);
+/* After K1 wrote there: the folder shown is listed again, what is in it stays where it was; the entry at place `zaznacz`
+ * (0: none) is selected, `nazwa` 1: its name ready to be typed over. The footer's message stays. */
+void pendrive_odswiez(uint64_t zaznacz, int nazwa);
+/* The way to folder `id`: the one shown or a folder in it — its length, or -1. */
+int pen_droga(uint32_t id, uint64_t droga[K1_PEN_GLEBOKOSC]);
+uint64_t pen_polozenie(uint32_t id); /* the place of an entry shown on the stick, 0: no such entry */
+void pendrive_wejdz(uint32_t id);  /* a folder on the stick */
+void pendrive_otworz_plik(uint32_t id, int aplikacja, int strefa, int tryb); /* without an import */
 int pendrive_w_gore_mozna(void);
 void pendrive_w_gore(void);
+void do_czytnika(int nr, int typ, uint32_t obiekt, int32_t a);
+const struct k1_dok_wpis *pen_wpis(uint32_t id);
+uint32_t pen_folder(void);
+int pen_sciezka(const char **nazwy, int maks); /* the stick's name, then the folders entered */
+const char *pendrive_stopka(void);
+
+/* import.c */
+extern int importuje;
 /* the files selected, or every file of the folder shown; into `folder` (dropped on it), 0: pictures to Obrazy, others
  * to Dokumenty */
 void pendrive_importuj(int wszystkie, uint32_t folder);
-int pendrive_wynik_skarbca(const struct k1_komunikat *k); /* 1: the result of an import's DOK_NOWY */
-const struct k1_dok_wpis *pen_wpis(uint32_t id);
-uint32_t pen_folder(void);
-int pen_sciezka(const char **nazwy, int maks); /* "Pendrive", then the folders entered */
-const char *pendrive_stopka(void);
+int pendrive_wynik_skarbca(const struct k1_komunikat *k);         /* 1: the result of an import's DOK_NOWY */
+void import_kawalek(int nr, const struct k1_komunikat *k, int fd); /* PEN_PLIK */
+void import_bez_kawalka(int nr, const struct k1_komunikat *k);     /* PEN_WYNIK of a PEN_CZYTAJ */
+void import_przerwij(int nr);                                      /* the stick went away */
+
+/* na_pendrive.c — jobs written onto a stick, one at a time (0.30.0) */
+void zapis_start(void);
+int zapis_trwa(void);
+int zapis_na(int nr);              /* a job on this stick is going on */
+void zapis_kopiuj(const uint32_t *id, int n, int nr, uint32_t folder); /* files and folders of K1 → folder of stick nr */
+void zapis_folder(void);           /* "Nowy folder" in the folder of the stick shown */
+void zapis_nazwij(uint32_t id, const char *nazwa);
+void zapis_usun(const uint32_t *id, int n);
+void zapis_anuluj(void);           /* "Przerwij" */
+int zapis_przerwij(int nr);        /* the stick went away: 1 when it did in the middle of a job (`blad` says how far) */
+void zapis_kanal(int nr, int fd);  /* PENDRIVE_PISARZ */
+int zapis_tresc(const struct k1_komunikat *k, int fd);
+int zapis_wynik_skarbca(const struct k1_komunikat *k);
+const char *zapis_stopka(void);    /* how far the job is (NULL: none) */
+int zapis_przycisk(struct k1_przycisk *p); /* "Przerwij" in the footer: 1 when shown */
 
 /* obrazy.c */
 extern const char *tapeta_stan;    /* the wallpaper being set, or how it went (the footer; NULL: nothing) */

@@ -88,12 +88,16 @@ enum k1_menu_akcja {
     K1_MA_WYSLIJ_DO,  /* 0.11.0 step 3 (ADR 0052): the submenu of the sessions (k1_menu_sesji) */
     K1_MA_DO_SESJI,   /* in "Wyślij do": a copy to the session of zone `arg` */
     K1_MA_W_SESJI,    /* in "Otwórz za pomocą": a copy to the session of zone `arg`, opened in a new tab */
+    K1_MA_NA_PENDRIVE, /* 0.30.0 (ADR 0116): a copy onto stick `arg` */
 };
-enum k1_menu_miejsce { K1_MM_PLIKI = 1, K1_MM_PULPIT, K1_MM_KOSZ, K1_MM_PENDRIVE };
+enum k1_menu_miejsce { K1_MM_PLIKI = 1, K1_MM_PULPIT, K1_MM_KOSZ, K1_MM_PENDRIVE,
+                       K1_MM_PENDRIVE_ZAPIS /* a stick K1 can write on */ };
 
 /* The rows for an entry (`folder` 1: a folder; `typ`: the file's type) shown in `gdzie`; `strefy` here and below: the
  * zones that take files now (K1_UST_PROGRAMY). */
 void k1_menu_pliku(struct k1_menu *m, enum k1_menu_miejsce gdzie, int folder, int typ, uint32_t strefy);
+/* "Kopiuj na „KINGSTON”" in the menu of a file, a folder or many entries: after "Wyślij do", before the last hairline. */
+void k1_menu_na_pendrive(struct k1_menu *m, int nr, const char *nazwa);
 /* The menu of many entries selected (0.8.2 step 6, Pliki): "Zaznaczone: 12", then what can be done to all of them —
  * Otwórz (0.28.7: up to K1_MENU_OTWORZ_NARAZ, each file in its program), Usuń; in Kosz Przywróć, Usuń na zawsze; on the
  * stick Importuj. */

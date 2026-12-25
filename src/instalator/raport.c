@@ -266,7 +266,7 @@ static int dysk_sync(void *ctx)
 int raport_zadanie(int fd_raport, int fd_pendrive, uint32_t dl, uint32_t czas, int *numer)
 {
     static uint8_t tekst[K1_RAPORT_BAJTY];
-    struct fat_nosnik nos = { dysk_czytaj, &fd_pendrive, 0 };
+    struct k1_nosnik nos = { dysk_czytaj, &fd_pendrive, 0 };
     struct raport_zapis z = { dysk_pisz, dysk_sync, &fd_pendrive };
     static struct fat f;
     off_t rozm = lseek(fd_pendrive, 0, SEEK_END);

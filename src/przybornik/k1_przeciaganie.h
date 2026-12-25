@@ -30,6 +30,7 @@ enum k1_prz_dzialanie {
     K1_PD_ODMOWA,   /* not allowed: the text says why */
     K1_PD_KOPIUJ,   /* 0.11.0 step 4 (D6: A): with Ctrl — a copy of the files into the folder (Pliki: kopia.c) */
     K1_PD_DO_STREFY, /* a copy of the files to a browser session (DOK_DO_STREFY "upuść") */
+    K1_PD_NA_PENDRIVE, /* 0.30.0 (ADR 0116): a copy of the files and folders onto the stick */
 };
 enum k1_prz_znak { K1_ZN_BRAK = 0, K1_ZN_PRZENIES, K1_ZN_KOPIUJ, K1_ZN_NIE }; /* the sign at the pointer */
 
@@ -44,14 +45,15 @@ struct k1_prz_co {
     int za_gleboko;        /* folders inside folders would be more than K1_DOK_GLEBOKOSC */
     uint64_t bajty;        /* an import: the size of the files */
     int64_t wolne_mb;      /* an import: the room for files left, MiB (-1: unknown) */
-    const char *cel_nazwa; /* the target's name ("Obrazy"); NULL for Kosz and the stick */
+    int tylko_odczyt;      /* the target is a stick K1 only reads (NTFS) */
+    const char *cel_nazwa; /* the target's name ("Obrazy", "KINGSTON"); NULL for Kosz */
     const char *nazwa;     /* the name of the first entry dragged (a question about one) */
     int kopia;             /* 0.11.0 step 4 (D6: A): Ctrl held — a copy instead of a move */
 };
 
 struct k1_prz_ocena {
     int dzialanie, pytaj, znak; /* K1_PD_*, 1: ask first (D8), K1_ZN_* */
-    char znak_tekst[96];        /* the sign: "Przenieś do „Obrazy”", "Do Kosza", "Pendrive jest tylko do odczytu" */
+    char znak_tekst[96];        /* the sign: "Przenieś do „Obrazy”", "Do Kosza", "Ten pendrive jest tylko do odczytu" */
     char tekst[256];            /* the question, or the whole refusal ("Nie możesz: …") */
     char opis[160];             /* small text under it (may be empty) */
 };

@@ -134,6 +134,14 @@ void zamknij_sesje(void)
     }
 }
 
+/* The desktop shows the window of application `apl` (a file opens in it). */
+void pokaz_aplikacje(int apl)
+{
+    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_POKAZ_APL, 0, apl, 0, 0, 0, 0);
+    if (bateria_kanal >= 0)
+        k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1);
+}
+
 /* skarbiec gave application `apl` a file after a gesture of the user (0.8.0, ADR 0030), or asks for the file
  * picker (plik = 0): start it, tell it the file (its fd 5) and ask the desktop to show its window. */
 static void uruchom_z_plikiem(int apl, uint32_t plik)
@@ -144,10 +152,7 @@ static void uruchom_z_plikiem(int apl, uint32_t plik)
     uruchom_aplikacje(apl);
     if (plik != 0 && plik_kanal[apl] >= 0)
         k1_kanal_wyslij(plik_kanal[apl], &k, sizeof k, -1);
-    if (bateria_kanal >= 0) {
-        k = k1_komunikat_nowy(K1_KOM_POKAZ_APL, 0, apl, 0, 0, 0, 0);
-        k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1);
-    }
+    pokaz_aplikacje(apl);
     k1_log(TAG, "skarbiec: aplikacja %d uruchomiona %s", apl, plik != 0 ? "z plikiem" : "(okno wyboru pliku)");
 }
 

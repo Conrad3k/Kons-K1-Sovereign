@@ -431,8 +431,9 @@ static int widzi(const struct prawa *p, const struct k1_komunikat *m)
     int strefowy = p->zakres == Z_POBRANE || p->zakres == Z_STREFA;
     if (m->typ == K1_KOM_DOK_NOWY && strefowy != (k1_poch_strefy(m->d) != 0))
         return 0; /* the origin of a zone only from nadzorca's channels for them (ADR 0052), and only that from them */
-    if (p->zakres == Z_STREFA && m->typ == K1_KOM_DOK_NOWY) /* a changed version: next to a file given to a zone */
-        return m->a == K1_DOK_PLIK && dostep_folder(p->wlasciciel, m->obiekt);
+    if (p->zakres == Z_STREFA && m->typ == K1_KOM_DOK_NOWY) /* a changed version: next to a file given to a zone; of a
+                                                             * file on a USB stick (0.30.0): into Pobrane */
+        return m->a == K1_DOK_PLIK && (m->obiekt == K1_FOLDER_POBRANE || dostep_folder(p->wlasciciel, m->obiekt));
     if (p->zakres == Z_POBRANE)
         return m->typ == K1_KOM_DOK_KAWALEK || m->typ == K1_KOM_DOK_KONIEC ||
                (m->typ == K1_KOM_DOK_NOWY && m->obiekt == K1_FOLDER_POBRANE && m->a == K1_DOK_PLIK);

@@ -31,9 +31,15 @@ int k1_dyski_skanuj(const char *sys, struct k1_dyski *w);
  * differs when one of them came, went or was divided anew (0.28.0, ADR 0102). */
 uint64_t k1_dyski_znak(const char *sys);
 
-/* A USB stick for czytnik (0.8.0 step 3, ADR 0031): the first whole USB disk (by name) with media in it and no K1
- * partition (K1-EFI, K1-DANE: the stick K1 runs from or keeps its data on is never offered). Its name into `out`
- * (32 bytes); 1 found, 0 none. */
+/* The USB sticks K1 shows in Pliki (ADR 0031, 0116): whole USB disks with media in them and no K1 partition (K1-EFI,
+ * K1-DANE: the stick K1 runs from or keeps its data on is never offered), in the order of their names. `kolejny`: the
+ * kernel's number of this medium (0 when it does not say) — another stick under the same name has another one. */
+struct k1_pendrive {
+    char nazwa[32];
+    uint64_t bajty, kolejny;
+};
+int k1_pendrive_spis(const char *sys, struct k1_pendrive *w, int maks); /* how many there are, at most `maks` */
+/* The first of them, for the report (0.13.4): its name into `out`; 1 found, 0 none. */
 int k1_pendrive_znajdz(const char *sys, char out[32]);
 
 /* A partition as sysfs describes it (0.8.0 step 5: K1-DANE to the end of the stick): its disk, the disk's logical

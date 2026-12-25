@@ -174,7 +174,11 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **dostęp do pliku** | Prawo aplikacji do jednego pliku, dane przez skarbiec po geście użytkownika („Otwórz za pomocą”, podwójne kliknięcie, okno wyboru pliku); trwa, dopóki aplikacja działa. |
 | **drugi zegar** | Karta w Zegarze pod tarczą: godzina w mieście wybranym przez użytkownika (0.20.5), tylko informacja — czas K1 zostaje polski. Miasta: tabela `K1_MIASTA` (odstęp od UTC i reguła czasu letniego). Nie mówimy „strefa czasowa” — **strefa** to mikro-maszyna. |
 | **gest zgody** | Działanie użytkownika w miejscu rysowanym przez K1 (Pobierz, wybór pliku, „Otwórz za pomocą”, przeciągnięcie) — jest zgodą na przeniesienie pliku. |
-| **czytnik** | Usługa K1, która czyta pendrive z innego komputera (FAT) dla Plików — w klatce, tylko do odczytu; jedyna część K1, która czyta obcy system plików (ADR 0031). |
+| **czytnik** | Usługa K1, która czyta jeden pendrive (FAT, exFAT, NTFS) dla Plików i dla aplikacji, w których użytkownik otworzył plik — w klatce, tylko do odczytu (ADR 0031, 0116). |
+| **pisarz** | Usługa K1, która zapisuje na pendrivie (FAT16, FAT32, exFAT) to, o co użytkownik poprosił w Plikach; startuje po geście, na jedno zadanie, w klatce (ADR 0116). |
+| **wysunąć** | „Wysuń” przy nazwie pendrive'a: K1 kończy jego czytnik, chowa go i mówi, że można go wyjąć (ADR 0116). |
+| **otworzyć wprost** | Otworzyć plik z pendrive'a bez importu: aplikacja K1 czyta go od czytnika, strefa dostaje kopię; w Plikach nic nie przybywa (ADR 0116). |
+| **nazwa pendrive'a** | Etykieta zapisana na pendrivie; bez niej K1 pokazuje rozmiar („Pendrive 32 GB”). |
 | **import** | Przeniesienie pliku z pendrive'a do Plików na wyraźny wybór użytkownika („Importuj”); oryginał zostaje na pendrivie, kopia dostaje pochodzenie „z pendrive'a”. |
 | **ponowny import** | „Importuj” pliku, który już jest w Obrazach / Dokumentach z pendrive'a z tą samą nazwą, rozmiarem i czasem — K1 go pomija i mówi „Pominięto n — już zaimportowane” (decyzja D3). |
 | **zasady nazw** | Co może być nazwą pliku lub folderu w K1 (`k1_nazwy.c`): 1–127 bajtów, bez `\ / : * ? " < > |`, znaków niewidocznych i zmieniających kierunek, bez spacji (każdej szerokości) na brzegach i kropki na końcu, litera ze znakiem diakrytycznym jako jedna litera. Te same w skarbcu i czytniku. |

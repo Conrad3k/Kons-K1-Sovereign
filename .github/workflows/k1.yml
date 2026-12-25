@@ -270,6 +270,8 @@ jobs:
       - name: Oznacz wersję tagiem (jeśli tagu jeszcze nie ma)
         id: tag
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           TAG="k1-v${K1_WERSJA}"
           G="${GITHUB_REF#refs/heads/}"
@@ -289,6 +291,10 @@ jobs:
               echo "Tag ${TAG} już jest na tym commicie (ponowiona budowa) — wydanie dokończę, jeśli go brak"
             elif [ "$(git show HEAD^:VERSION 2>/dev/null)" = "${K1_WERSJA}" ]; then
               echo "VERSION bez zmian w tym commicie (${K1_WERSJA} już wydana) — nic do wydania"
+              echo "pomin=1" >> "$GITHUB_OUTPUT"
+            elif [ "$(gh api "repos/${GITHUB_REPOSITORY}/compare/${SHA}...${GITHUB_SHA}" --jq .status 2>/dev/null)" = ahead ]; then
+              # the released commit is in this branch's history: VERSION came with it (beta merged main — a release of robot)
+              echo "VERSION ${K1_WERSJA} przyszła ze scaleniem wydanej już wersji — nic do wydania"
               echo "pomin=1" >> "$GITHUB_OUTPUT"
             else
               echo "::error::Tag ${TAG} już jest na innym commicie — numer zajęty (wspólny licznik Głównej i Bety). Weź następny wolny: scripts/nastepna-wersja.sh"

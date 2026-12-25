@@ -240,57 +240,95 @@ void otwieranie(void)
            k1_strefa_z_plikami(K1_STREFA_APLIKACJA_PROBNA)); /* 0.28.8: test-sklep.sh takes a file through its button */
 }
 
+/* 0.30.0 (ADR 0116): a file of a stick opened where it is — Pliki → nadzorca → czytnik and the application */
+static void pendrive_plik(void)
+{
+    const enum k1_kanal_kierunek ON = K1_KIER_OD_NADZORCY, DN = K1_KIER_DO_NADZORCY;
+    const int32_t WYSLIJ = K1_PS_TRYB_WYSLIJ, UPUSC = K1_PS_TRYB_UPUSC;
+    EXPECT(ok(K(K1_KOM_PENDRIVE_PLIK, 100, 1, K1_APL_PODGLAD, 0, 0, 0), DN) &&
+           ok(K(K1_KOM_PENDRIVE_PLIK, K1_PEN_ID_MAKS, 4, 0, 1, UPUSC, 0), DN) && ok(K(K1_KOM_PENDRIVE_PLIK, 100, 1, 0, K1_STREFY_MAKS, WYSLIJ, 0), DN));
+    EXPECT(zle(K(K1_KOM_PENDRIVE_PLIK, 99, 1, K1_APL_PODGLAD, 0, 0, 0), DN) && zle(K(K1_KOM_PENDRIVE_PLIK, 0, 1, 1, 0, 0, 0), DN) &&
+           zle(K(K1_KOM_PENDRIVE_PLIK, 100, 0, 1, 0, 0, 0), DN) && zle(K(K1_KOM_PENDRIVE_PLIK, 100, 5, 1, 0, 0, 0), DN) &&
+           zle(K(K1_KOM_PENDRIVE_PLIK, 100, 1, K1_APL_MAKS + 1, 0, 0, 0), DN) && zle(K(K1_KOM_PENDRIVE_PLIK, 100, 1, 1, 1, 0, 0), DN) &&
+           zle(K(K1_KOM_PENDRIVE_PLIK, 100, 1, 0, 0, 0, 0), DN) && zle(K(K1_KOM_PENDRIVE_PLIK, 100, 1, 0, K1_STREFY_MAKS + 1, 0, 0), DN) &&
+           zle(K(K1_KOM_PENDRIVE_PLIK, 100, 1, 0, 1, UPUSC + 1, 0), DN) && zle(K(K1_KOM_PENDRIVE_PLIK, 100, 1, 1, 0, 0, 1), DN) &&
+           zle(K(K1_KOM_PENDRIVE_PLIK, 100, 1, 1, 0, 0, 0), ON));
+    EXPECT(ok(K(K1_KOM_PEN_KLIENT, 0, K1_APL_PLIKI, 0, 0, 0, 0), ON) && ok(K(K1_KOM_PEN_KLIENT, 0, 0, 0, 0, 0, 0), ON) &&
+           ok(K(K1_KOM_PEN_KLIENT, 100, K1_APL_MUZYKA, 0, 0, 0, 0), ON));
+    EXPECT(zle(K(K1_KOM_PEN_KLIENT, 0, K1_APL_MUZYKA, 0, 0, 0, 0), ON) && zle(K(K1_KOM_PEN_KLIENT, 100, K1_APL_PLIKI, 0, 0, 0, 0), ON) &&
+           zle(K(K1_KOM_PEN_KLIENT, 100, 0, 0, 0, 0, 0), ON) && zle(K(K1_KOM_PEN_KLIENT, 7, K1_APL_MUZYKA, 0, 0, 0, 0), ON) &&
+           zle(K(K1_KOM_PEN_KLIENT, 100, K1_APL_MAKS + 1, 0, 0, 0, 0), ON) && zle(K(K1_KOM_PEN_KLIENT, 0, 0, 0, 0, 0, 0), DN));
+    EXPECT(ok(K(K1_KOM_PEN_KLIENCI, 0, 0, 1, 0, 0, 0), DN) && ok(K(K1_KOM_PEN_KLIENCI, 0, K1_PEN_KLIENTOW, 900, 0, 0, 0), DN) &&
+           zle(K(K1_KOM_PEN_KLIENCI, 0, K1_PEN_KLIENTOW + 1, 1, 0, 0, 0), DN) && zle(K(K1_KOM_PEN_KLIENCI, 0, 0, 0, 0, 0, 0), DN) &&
+           zle(K(K1_KOM_PEN_KLIENCI, 1, 0, 1, 0, 0, 0), DN) && zle(K(K1_KOM_PEN_KLIENCI, 0, 0, 1, 0, 0, 0), ON));
+    EXPECT(ok(K(K1_KOM_PLIK_PENDRIVE, 100, 1, 0, 0, 0, 0), ON) && zle(K(K1_KOM_PLIK_PENDRIVE, 0, 1, 0, 0, 0, 0), ON) &&
+           zle(K(K1_KOM_PLIK_PENDRIVE, 100, 0, 0, 0, 0, 0), ON) && zle(K(K1_KOM_PLIK_PENDRIVE, 100, 1, 1, 0, 0, 0), ON) &&
+           zle(K(K1_KOM_PLIK_PENDRIVE, 100, 1, 0, 0, 0, 0), DN));
+    EXPECT(k1_komunikat_z_deskryptorem(K1_KOM_PENDRIVE_PLIK, DN) && k1_komunikat_z_deskryptorem(K1_KOM_PEN_KLIENT, ON) &&
+           k1_komunikat_z_deskryptorem(K1_KOM_PLIK_PENDRIVE, ON) && !k1_komunikat_z_deskryptorem(K1_KOM_PEN_KLIENCI, DN));
+}
+
 /* 0.8.0 step 3 (ADR 0031): the USB stick — nadzorca ↔ Pliki, Pliki ↔ czytnik */
 void pendrive(void)
 {
     const enum k1_kanal_kierunek DO = K1_KIER_DO_CZYTNIKA, OD = K1_KIER_OD_CZYTNIKA;
     const int32_t MB1 = (int32_t)K1_DOK_KAWALEK, L1 = K1_PEN_LISTA_NAGL + K1_PEN_WPIS_BAJTY;
-    EXPECT(ok(K(K1_KOM_PENDRIVE, 0, 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) && ok(K(K1_KOM_PENDRIVE, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
-    EXPECT(zle(K(K1_KOM_PENDRIVE, 0, 2, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_PENDRIVE, 0, 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
-    EXPECT(ok(K(K1_KOM_PENDRIVE_OTWORZ, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) &&
-           zle(K(K1_KOM_PENDRIVE_OTWORZ, 1, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) &&
-           zle(K(K1_KOM_PENDRIVE_OTWORZ, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
-    EXPECT(ok(K(K1_KOM_PENDRIVE_KANAL, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) &&
-           k1_komunikat_z_deskryptorem(K1_KOM_PENDRIVE_KANAL, K1_KIER_OD_NADZORCY) &&
-           !k1_komunikat_z_deskryptorem(K1_KOM_PENDRIVE_OTWORZ, K1_KIER_DO_NADZORCY));
+    const enum k1_kanal_kierunek ON = K1_KIER_OD_NADZORCY, DN = K1_KIER_DO_NADZORCY;
+    /* 0.30.0 (ADR 0116): up to K1_PENDRIVE_MAKS sticks, each with its number and size */
+    EXPECT(ok(K(K1_KOM_PENDRIVE, 1, 1, 30517, 0, 0, 0), ON) && ok(K(K1_KOM_PENDRIVE, K1_PENDRIVE_MAKS, 0, 0, 0, 0, 0), ON));
+    EXPECT(zle(K(K1_KOM_PENDRIVE, 0, 1, 1, 0, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE, K1_PENDRIVE_MAKS + 1, 1, 1, 0, 0, 0), ON) &&
+           zle(K(K1_KOM_PENDRIVE, 1, 2, 0, 0, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE, 1, 1, -1, 0, 0, 0), ON) &&
+           zle(K(K1_KOM_PENDRIVE, 1, 0, 5, 0, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE, 1, 1, 0, 0, 0, 0), DN));
+    EXPECT(ok(K(K1_KOM_PENDRIVE_OTWORZ, 2, 0, 0, 0, 0, 0), DN) && zle(K(K1_KOM_PENDRIVE_OTWORZ, 0, 0, 0, 0, 0, 0), DN) &&
+           zle(K(K1_KOM_PENDRIVE_OTWORZ, 1, 1, 0, 0, 0, 0), DN) && zle(K(K1_KOM_PENDRIVE_OTWORZ, 1, 0, 0, 0, 0, 0), ON));
+    EXPECT(ok(K(K1_KOM_PENDRIVE_KANAL, 4, 0, 0, 0, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE_KANAL, 5, 0, 0, 0, 0, 0), ON) &&
+           k1_komunikat_z_deskryptorem(K1_KOM_PENDRIVE_KANAL, ON) && !k1_komunikat_z_deskryptorem(K1_KOM_PENDRIVE_OTWORZ, DN));
     /* Pliki → czytnik */
     EXPECT(ok(K(K1_KOM_PEN_SPIS, 0, 0, 0, 0, 0, 0), DO) && ok(K(K1_KOM_PEN_SPIS, K1_PEN_ID_MAKS, 0, 0, 0, 0, 0), DO));
-    EXPECT(ok(K(K1_KOM_PEN_SPIS, 7, 1024, 0, 0, 0, 0), DO) && ok(K(K1_KOM_PEN_SPIS, 7, K1_PEN_FOLDER_MAKS - 1, 0, 0, 0, 0), DO));
-    EXPECT(zle(K(K1_KOM_PEN_SPIS, 7, K1_PEN_FOLDER_MAKS, 0, 0, 0, 0), DO) && zle(K(K1_KOM_PEN_SPIS, 7, -1, 0, 0, 0, 0), DO) &&
-           zle(K(K1_KOM_PEN_SPIS, 7, 0, 1, 0, 0, 0), DO)); /* 0.8.2: from entry a of the folder */
+    EXPECT(ok(K(K1_KOM_PEN_SPIS, 107, 1024, 0, 0, 0, 0), DO) && ok(K(K1_KOM_PEN_SPIS, 107, K1_PEN_FOLDER_MAKS - 1, 0, 0, 0, 0), DO));
+    EXPECT(zle(K(K1_KOM_PEN_SPIS, 107, K1_PEN_FOLDER_MAKS, 0, 0, 0, 0), DO) && zle(K(K1_KOM_PEN_SPIS, 107, -1, 0, 0, 0, 0), DO) &&
+           zle(K(K1_KOM_PEN_SPIS, 107, 0, 1, 0, 0, 0), DO)); /* 0.8.2: from entry a of the folder */
     EXPECT(zle(K(K1_KOM_PEN_SPIS, 0x80000000u, 0, 0, 0, 0, 0), DO) &&
            zle(K(K1_KOM_PEN_SPIS, 0, 0, 0, 0, 0, 0), OD) && zle(K(K1_KOM_PEN_SPIS, 0, 0, 0, 0, 0, 0), K1_KIER_DO_SKARBCA));
-    EXPECT(ok(K(K1_KOM_PEN_CZYTAJ, 5, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_PEN_CZYTAJ, 0, 0, 0, 0, 0, 0), DO));
+    EXPECT(ok(K(K1_KOM_PEN_CZYTAJ, 105, 0, 0, 0, 0, 0), DO) && zle(K(K1_KOM_PEN_CZYTAJ, 0, 0, 0, 0, 0, 0), DO));
     /* czytnik → Pliki */
     EXPECT(ok(K(K1_KOM_PEN_STAN, 0, 32, 0, 0, 0, 0), OD) && ok(K(K1_KOM_PEN_STAN, 0, 12, 0, 0, 0, 0), OD) &&
+           ok(K(K1_KOM_PEN_STAN, 0, K1_WOL_EXFAT, 11, 0, 0, 0), OD) && ok(K(K1_KOM_PEN_STAN, 0, K1_WOL_NTFS, 127, 0, 0, 0), OD) &&
+           zle(K(K1_KOM_PEN_STAN, 0, K1_WOL_NTFS, 128, 0, 0, 0), OD) && zle(K(K1_KOM_PEN_STAN, 0, 0, 5, 0, 0, 0), OD) &&
            ok(K(K1_KOM_PEN_STAN, 0, 0, K1_PEN_BLAD_FORMAT, 0, 0, 0), OD));
     EXPECT(zle(K(K1_KOM_PEN_STAN, 0, 24, 0, 0, 0, 0), OD) && zle(K(K1_KOM_PEN_STAN, 0, 0, 0, 0, 0, 0), OD) &&
            zle(K(K1_KOM_PEN_STAN, 0, 32, -30, 0, 0, 0), OD) && zle(K(K1_KOM_PEN_STAN, 0, 0, K1_PEN_BLAD_MIN - 1, 0, 0, 0), OD));
-    EXPECT(ok(K(K1_KOM_PEN_LISTA, 0, K1_PEN_LISTA_NAGL, 0, 0, 0, 0), OD) && ok(K(K1_KOM_PEN_LISTA, 7, L1, 1, 1, 0, 0), OD) &&
-           ok(K(K1_KOM_PEN_LISTA, 7, K1_PEN_LISTA_MAKS, K1_PEN_WPISOW, 0, 0, 0), OD) &&
-           ok(K(K1_KOM_PEN_LISTA, 7, L1, 1, 0, 15 * K1_PEN_WPISOW, 0), OD));
-    EXPECT(zle(K(K1_KOM_PEN_LISTA, 7, L1, 1, 0, K1_PEN_FOLDER_MAKS, 0), OD) && zle(K(K1_KOM_PEN_LISTA, 7, L1, 1, 0, -1, 0), OD) &&
-           zle(K(K1_KOM_PEN_LISTA, 7, L1, 1, 0, 0, 1), OD));
-    EXPECT(zle(K(K1_KOM_PEN_LISTA, 7, L1 + 1, 1, 0, 0, 0), OD) && zle(K(K1_KOM_PEN_LISTA, 7, L1, 1, 2, 0, 0), OD) &&
-           zle(K(K1_KOM_PEN_LISTA, 7, K1_PEN_LISTA_MAKS + K1_PEN_WPIS_BAJTY, K1_PEN_WPISOW + 1, 0, 0, 0), OD));
-    EXPECT(ok(K(K1_KOM_PEN_PLIK, 9, 127, MB1, 0, MB1, 0), OD) && ok(K(K1_KOM_PEN_PLIK, 9, 1, 0, 0, 0, 0), OD));
-    EXPECT(zle(K(K1_KOM_PEN_PLIK, 9, 128, 5, 0, 5, 0), OD) && zle(K(K1_KOM_PEN_PLIK, 9, 0, 5, 0, 5, 0), OD) &&
-           zle(K(K1_KOM_PEN_PLIK, 9, 5, MB1 + 1, 0, 2 * MB1, 0), OD) && zle(K(K1_KOM_PEN_PLIK, 0, 5, 5, 0, 5, 0), OD));
+    EXPECT(ok(K(K1_KOM_PEN_LISTA, 0, K1_PEN_LISTA_NAGL, 0, 0, 0, 0), OD) && ok(K(K1_KOM_PEN_LISTA, 107, L1, 1, 1, 0, 0), OD) &&
+           ok(K(K1_KOM_PEN_LISTA, 107, K1_PEN_LISTA_MAKS, K1_PEN_WPISOW, 0, 0, 0), OD) &&
+           ok(K(K1_KOM_PEN_LISTA, 107, L1, 1, 0, 15 * K1_PEN_WPISOW, 0), OD));
+    EXPECT(zle(K(K1_KOM_PEN_LISTA, 107, L1, 1, 0, K1_PEN_FOLDER_MAKS, 0), OD) && zle(K(K1_KOM_PEN_LISTA, 107, L1, 1, 0, -1, 0), OD) &&
+           zle(K(K1_KOM_PEN_LISTA, 107, L1, 1, 0, 0, 1), OD));
+    EXPECT(zle(K(K1_KOM_PEN_LISTA, 107, L1 + 1, 1, 0, 0, 0), OD) && zle(K(K1_KOM_PEN_LISTA, 107, L1, 1, 2, 0, 0), OD) &&
+           zle(K(K1_KOM_PEN_LISTA, 107, K1_PEN_LISTA_MAKS + K1_PEN_WPIS_BAJTY, K1_PEN_WPISOW + 1, 0, 0, 0), OD));
+    EXPECT(ok(K(K1_KOM_PEN_PLIK, 109, 127, MB1, 0, MB1, 0), OD) && ok(K(K1_KOM_PEN_PLIK, 109, 1, 0, 0, 0, 0), OD));
+    EXPECT(zle(K(K1_KOM_PEN_PLIK, 109, 128, 5, 0, 5, 0), OD) && zle(K(K1_KOM_PEN_PLIK, 109, 0, 5, 0, 5, 0), OD) &&
+           zle(K(K1_KOM_PEN_PLIK, 109, 5, MB1 + 1, 0, 2 * MB1, 0), OD) && zle(K(K1_KOM_PEN_PLIK, 0, 5, 5, 0, 5, 0), OD));
     /* 0.8.1 step 4: a file in pieces — the name only with piece 0, the size covers the piece, at most 4 GiB */
-    EXPECT(ok(K(K1_KOM_PEN_PLIK, 9, 0, MB1, 7, 0, 1), OD) &&                 /* piece 7 of a 4 GiB file */
-           ok(K(K1_KOM_PEN_PLIK, 9, 0, 1, 4095, 0, 1), OD) && ok(K(K1_KOM_PEN_CZYTAJ, 5, 4095, 0, 0, 0, 0), DO));
-    EXPECT(zle(K(K1_KOM_PEN_PLIK, 9, 3, MB1, 7, 0, 1), OD) &&                /* a name with piece 7 */
-           zle(K(K1_KOM_PEN_PLIK, 9, 0, MB1, 7, 7 * MB1, 0), OD) &&          /* the size ends before the piece */
-           zle(K(K1_KOM_PEN_PLIK, 9, 0, 1, 7, 1, 1), OD) &&                  /* over 4 GiB */
-           zle(K(K1_KOM_PEN_PLIK, 9, 0, 1, 4096, 0, 1), OD) && zle(K(K1_KOM_PEN_PLIK, 9, 0, 1, -1, 0, 1), OD) &&
-           zle(K(K1_KOM_PEN_CZYTAJ, 5, 4096, 0, 0, 0, 0), DO) && zle(K(K1_KOM_PEN_CZYTAJ, 5, -1, 0, 0, 0, 0), DO) &&
-           zle(K(K1_KOM_PEN_CZYTAJ, 5, 0, 1, 0, 0, 0), DO));
-    EXPECT(ok(K(K1_KOM_PEN_WYNIK, 9, K1_KOM_PEN_CZYTAJ, K1_PEN_BLAD_DUZY, 0, 0, 0), OD) &&
+    EXPECT(ok(K(K1_KOM_PEN_PLIK, 109, 0, MB1, 7, 0, 1), OD) &&                 /* piece 7 of a 4 GiB file */
+           ok(K(K1_KOM_PEN_PLIK, 109, 0, 1, 4095, 0, 1), OD) && ok(K(K1_KOM_PEN_CZYTAJ, 105, 4095, 0, 0, 0, 0), DO));
+    EXPECT(zle(K(K1_KOM_PEN_PLIK, 109, 3, MB1, 7, 0, 1), OD) &&                /* a name with piece 7 */
+           zle(K(K1_KOM_PEN_PLIK, 109, 0, MB1, 7, 7 * MB1, 0), OD) &&          /* the size ends before the piece */
+           zle(K(K1_KOM_PEN_PLIK, 109, 0, 1, 7, 1, 1), OD) &&                  /* over 4 GiB */
+           zle(K(K1_KOM_PEN_PLIK, 109, 0, 1, 4096, 0, 1), OD) && zle(K(K1_KOM_PEN_PLIK, 109, 0, 1, -1, 0, 1), OD) &&
+           zle(K(K1_KOM_PEN_CZYTAJ, 105, 4096, 0, 0, 0, 0), DO) && zle(K(K1_KOM_PEN_CZYTAJ, 105, -1, 0, 0, 0, 0), DO) &&
+           zle(K(K1_KOM_PEN_CZYTAJ, 105, 0, 1, 0, 0, 0), DO));
+    EXPECT(ok(K(K1_KOM_PEN_WYNIK, 109, K1_KOM_PEN_CZYTAJ, K1_PEN_BLAD_DUZY, 0, 0, 0), OD) &&
            ok(K(K1_KOM_PEN_WYNIK, 0, K1_KOM_PEN_SPIS, K1_PEN_BLAD_BRAK, 0, 0, 0), OD));
-    EXPECT(zle(K(K1_KOM_PEN_WYNIK, 9, K1_KOM_PEN_CZYTAJ, 0, 0, 0, 0), OD) && zle(K(K1_KOM_PEN_WYNIK, 9, K1_KOM_DOK_NOWY, -31, 0, 0, 0), OD));
+    EXPECT(zle(K(K1_KOM_PEN_WYNIK, 109, K1_KOM_PEN_CZYTAJ, 0, 0, 0, 0), OD) && zle(K(K1_KOM_PEN_WYNIK, 109, K1_KOM_DOK_NOWY, -31, 0, 0, 0), OD));
     EXPECT(k1_komunikat_z_deskryptorem(K1_KOM_PEN_LISTA, OD) && k1_komunikat_z_deskryptorem(K1_KOM_PEN_PLIK, OD) &&
            !k1_komunikat_z_deskryptorem(K1_KOM_PEN_WYNIK, OD) && !k1_komunikat_z_deskryptorem(K1_KOM_PEN_SPIS, DO) &&
            !k1_komunikat_z_deskryptorem(K1_KOM_PEN_PLIK, DO));
+    /* the label: its memfd only when there is one */
+    const struct k1_komunikat z = k1_komunikat_nowy(K1_KOM_PEN_STAN, 0, 32, 3, 0, 0, 0), bez = k1_komunikat_nowy(K1_KOM_PEN_STAN, 0, 32, 0, 0, 0, 0),
+                              blad = k1_komunikat_nowy(K1_KOM_PEN_STAN, 0, 0, K1_PEN_BLAD_FORMAT, 0, 0, 0);
+    EXPECT(k1_komunikat_z_deskryptorem(K1_KOM_PEN_STAN, OD) && k1_komunikat_ma_deskryptor(&z, OD) &&
+           !k1_komunikat_ma_deskryptor(&bez, OD) && !k1_komunikat_ma_deskryptor(&blad, OD));
+    pendrive_plik();
 }
 
 /* 0.8.0 step 4 (ADR 0032): the picture decoder — nadzorca ↔ Pliki, Pliki ↔ dekoder, Pliki → ekran (the wallpaper) */

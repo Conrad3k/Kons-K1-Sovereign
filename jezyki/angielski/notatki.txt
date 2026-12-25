@@ -15,3 +15,7 @@
 "Okno wyboru pliku jest już otwarte." = "The file picker is already open."
 "Nie udało się otworzyć okna wyboru pliku." = "The file picker could not be opened."
 "Najwięcej 256 notatek. Usuń którąś, żeby dodać nową" = "256 notes at most. Delete one to add a new one"
+"Nie udało się odczytać pliku z pendrive'a." = "Could not read the file from the USB stick."
+"Notatki nie otworzą tego pliku." = "Notes cannot open this file."
+"Ten plik jest pusty." = "This file is empty."
+"Plik z pendrive'a. Zmiany zapiszą się jako nowa notatka." = "A file from a USB stick. Changes are saved as a new note."

@@ -83,6 +83,7 @@ struct usluga {
     int profil;
     enum kiedy_start kiedy;
     int rola, aplikacja;  /* clients of ekran: K1_ROLA_* (K1_ROLA_BRAK: not a client), application number */
+    int kolejna;          /* one more row of the same profile (czytnik: of stick kolejna + 1), 0: the first */
     struct kanal kanaly[K1_KANALY_MAKS]; /* fd 4, 5, … for a client of ekran; fd 3, 4, … for the others */
     pid_t pid;
     int log;              /* read end of its stderr pipe, -1 */
@@ -107,7 +108,7 @@ struct usluga {
 
 /* uslugi[]: the system services (K1_SYSTEM), the applications, the VMMs of the zones (K1_STREFY, 0.10.0), the zones'
  * film decoders (0.10.9 step 2) and graphics brokers (step 5) */
-#define N_USLUG (0 K1_SYSTEM(K1_X_LICZ) + K1_APL_MAKS + 3 * K1_STREFY_MAKS) /* + step 5: their graphics brokers */
+#define N_USLUG (0 K1_SYSTEM(K1_X_LICZ) + K1_APL_MAKS + 3 * K1_STREFY_MAKS + (K1_PENDRIVE_MAKS - 1)) /* + further czytniki */
 struct usluga *usluga_profilu(int profil);
 
 #define BATERIA_CO 15.0     /* s between reads (ACPI: the embedded controller) */
@@ -131,6 +132,7 @@ void uslugi_obudz(void); /* what the waiting ones wait for may be there: they lo
 void opisz(const char *nazwa, int status);
 void zakonczona(struct usluga *u, int status);
 void uruchom_aplikacje(int apl);
+void pokaz_aplikacje(int apl); /* the desktop shows its window (skarb.c) */
 
 /* prosby_pulpitu.c */
 void wylacz(int restart);       /* gui asks: the zones close first (strefy_zamyk.c), then wylacz_teraz */
@@ -339,13 +341,16 @@ void sklep_okno_katalog(void);
 void sklep_okno_wszystko(void); /* what changed, to the window and gui */
 void sklep_okno_okresowe(void);
 
-/* pendrive.c — Pliki's requests and the USB stick (0.8.0 step 3, ADR 0031) */
-extern int pen_kanal;
+/* pendrive.c — Pliki's requests, the USB sticks and their czytniki (0.8.0 step 3, ADR 0031; 0.30.0, ADR 0116) */
+extern int pen_kanal, pen_ster[K1_PENDRIVE_MAKS + 1], pen_tresc[K1_PENDRIVE_MAKS + 1];
 void pliki_wyslij(struct k1_komunikat k, int fd); /* to Pliki's fd 6 */
 void pendrive_nowy_kanal(void);
 void pendrive_sprawdz(void);
-void pendrive_koniec(void);
+void pendrive_koniec(int nr);
+void pisarz_koniec(void);
+int pendrive_kanal(int nr); /* our own channel to the czytnik of stick nr (content for a zone), or -1 */
 void obsluz_pendrive(void);
+void obsluz_czytniki(void);
 
 /* dekoder.c — a picture decoder for Pliki (0.8.0 step 4, ADR 0032), for more clients (0.8.2 step 3: Podgląd, step 4) */
 extern int podglad_kanal;     /* our end of Podgląd's fd 6 (its requests for a dekoder) */
@@ -422,6 +427,9 @@ void pobranie_skarb_koniec(void);                                     /* the cha
 extern int do_skarb; /* our channel to skarbiec for them (owner K1_WL_DO_STREF), -1 until the first */
 int kanal_do_stref(void);                                             /* opened when needed */
 void strefa_do(const struct k1_komunikat *k, int fd);                 /* SKARB_DO_STREFY (the entry's memfd) */
+void strefa_do_z_pendrive(int strefa, int pendrive, int tryb, const struct k1_dok_wpis *wpis); /* a file of a stick */
+void strefa_do_bez_pendrive(int pendrive);                            /* the stick or its czytnik went away */
+void obsluz_pen_tresc(void);
 int strefa_do_czeka(int strefa);                                      /* 1: a file waits to be opened in the zone */
 void strefa_do_odp(int strefa, const struct k1_komunikat *k);         /* STREFA_DO_ODP from the VMM */
 void strefa_do_koniec(int strefa);                                    /* the zone ended */

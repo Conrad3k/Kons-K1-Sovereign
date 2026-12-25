@@ -20,6 +20,7 @@
 #include "k1_log.h"
 #include "k1_memfd.h"
 #include "k1_odbior.h"
+#include "k1_teraz.h"
 #include "k1_uslugi.h"
 #include "muzyka.h"
 
@@ -166,6 +167,16 @@ static void przerwij(int64_t od)
     chce_od = od;
     if (strumien == S_NIC && od >= 0)
         otworz((uint64_t)od);
+}
+
+void graj_stop(void)
+{
+    przerwij(-1);
+    zwolnij();
+    dekoder_przerwij();
+    g_id = 0;
+    g_stan = G_NIC;
+    poz = 0;
 }
 
 void graj(uint32_t id)
@@ -351,8 +362,10 @@ static void strumien_koniec(void)
         poz = (uint64_t)chce_od, chce_od = -1;
 }
 
+/* What the service took moves only the progress bar (granie_zegar); the rest shows at once. */
 static void dzwiek_odbierz(void)
 {
+    int widac = 0;
     for (int i = 0; i < 32 && dzw >= 0; i++) {
         struct k1_komunikat m;
         enum k1_odbior_wynik w = k1_odbierz_komunikat(dzw, K1_UID_DZWIEK, K1_KIER_OD_DZWIEKU, &m, NULL);
@@ -367,22 +380,27 @@ static void dzwiek_odbierz(void)
             if (g_stan == G_GRA)
                 chce_od = (int64_t)poz;
             strumien = S_NIC;
+            widac = 1;
             break;
         }
         if (w != K1_ODB_JEST)
             continue;
         if (m.typ == K1_KOM_DZWIEK_STAN) {
             stan_dzwieku(&m);
+            widac = 1;
         } else if (m.typ == K1_KOM_DZWIEK_ODTWORZONO && strumien != S_NIC) {
             pobrane += (uint32_t)m.a;
             wolne += (uint32_t)m.a;
-            if (m.b)
+            if (m.b) {
                 strumien_koniec();
-            else
+                widac = 1;
+            } else {
                 dopisz();
+            }
         }
     }
-    k1_apl_odswiez(&apl);
+    if (widac)
+        k1_apl_odswiez(&apl);
 }
 
 void granie_nadzorca_dzwiek(int fd)
@@ -410,9 +428,19 @@ void granie_koniec(void)
     przerwij(-1);
 }
 
+/* The progress bar: a frame every CO_ILE_MS while a stream plays, not at every turn of the loop — each frame shown wakes
+ * it, so the window drew without a break (0.30.0). Without a card nothing moves. */
 int granie_zegar(void)
 {
-    return g_stan == G_GRA ? CO_ILE_MS : -1;
+    static double nastepna;
+    double t = k1_teraz();
+    if (g_stan != G_GRA || strumien == S_NIC)
+        return -1;
+    if (t >= nastepna) {
+        nastepna = t + CO_ILE_MS / 1000.0;
+        k1_apl_odswiez(&apl);
+    }
+    return (int)((nastepna - t) * 1000.0) + 1;
 }
 
 void granie_start(void)

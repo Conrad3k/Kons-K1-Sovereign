@@ -227,6 +227,8 @@ Wybór: **Ustawienia → Wygląd → Tapeta** (miniatury z tego samego kodu).
   tuż pod nią jest „Ustaw jako tapetę”). Pusty folder: znak „Warstwy” w odcieniach szarości (64 px, `tekst3` i jego dwa
   rozjaśnienia ku tłu), pod nim „Ten folder jest pusty” (`tekst2`) i przycisk „Nowy folder”, na środku listy; pusty Kosz
   i pusty folder na pendrivie — to samo bez przycisku.
+- Pendrive'y pod Koszem: ikona nośnika, nazwa z pendrive'a, z prawej ikona „Wysuń” (trójkąt nad kreską, 16 px, `tekst2`; w trakcie zapisu
+  przygaszona). NTFS i FAT12 mają przy ścieżce dopisek „NTFS, tylko do odczytu”.
 - Kosz na pulpicie: kafelek jak aplikacje; pusty — kosz z dwoma żebrami, pełny — z kulką papieru w środku.
 - Pliki na pulpicie: kafelek z ikoną typu (folder, tekst, obraz, inny plik), nazwa ucięta „…”, gdy za długa.
 

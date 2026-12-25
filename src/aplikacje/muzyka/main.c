@@ -78,8 +78,6 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
 static int zegar(void)
 {
     int a = granie_zegar(), b = dekoder_zegar();
-    if (a >= 0)
-        k1_apl_odswiez(&apl); /* the progress bar */
     return a < 0 ? b : b < 0 || a < b ? a : b;
 }
 

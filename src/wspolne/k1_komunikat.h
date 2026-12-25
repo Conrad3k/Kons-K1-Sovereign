@@ -54,8 +54,10 @@ enum k1_kanal_kierunek {
     K1_KIER_OD_DZWIEKU = 18,    /* dzwiek → its client */
     K1_KIER_DO_DEKODERA_MUZYKI = 19, /* Muzyka → the music decoder (0.17.5, ADR 0084) */
     K1_KIER_OD_DEKODERA_MUZYKI = 20, /* the music decoder → Muzyka */
+    K1_KIER_DO_PISARZA = 21,    /* Pliki → pisarz (writes onto a USB stick, 0.30.0, ADR 0116) */
+    K1_KIER_OD_PISARZA = 22,    /* pisarz → Pliki */
 };
-#define K1_KIER_MAKS 20
+#define K1_KIER_MAKS 22
 
 enum k1_komunikat_typ {
     /* nadzorca → ekran */
@@ -494,11 +496,12 @@ enum k1_komunikat_typ {
     /* nadzorca → an application (its fd 5) and → gui (its fd 5) */
     K1_KOM_PLIK_OTWORZ = 22,   /* to an application: obiekt=file it was given (DOK_OTWORZ) — open it */
     K1_KOM_POKAZ_APL = 23,     /* to gui: obiekt=0, a=application 1..K1_APL_MAKS — show its window (it was asked to open a file) */
-    /* nadzorca ↔ Pliki (0.8.0 step 3, ADR 0031; Pliki's fd 6): the USB stick */
-    K1_KOM_PENDRIVE = 24,        /* to Pliki: obiekt=0, a=1 a stick (not a K1 one) is plugged in / 0 none */
-    K1_KOM_PENDRIVE_OTWORZ = 25, /* from Pliki: obiekt=0 — start czytnik for the stick (reply: PENDRIVE_KANAL, or
-                                  * PENDRIVE a=0) */
-    K1_KOM_PENDRIVE_KANAL = 26,  /* to Pliki: obiekt=0; + 1 fd: the channel to the new czytnik */
+    /* nadzorca ↔ Pliki (0.8.0 step 3, ADR 0031; Pliki's fd 6): the USB sticks (0.30.0, ADR 0116: up to K1_PENDRIVE_MAKS) */
+    K1_KOM_PENDRIVE = 24,        /* to Pliki: obiekt=stick 1..K1_PENDRIVE_MAKS, a=1 it is plugged in (not a K1 one) / 0 it
+                                  * went, b=its size in MiB (a=0: 0) */
+    K1_KOM_PENDRIVE_OTWORZ = 25, /* from Pliki: obiekt=stick — start czytnik for it, or a channel to the one that runs
+                                  * (reply: PENDRIVE_KANAL, or PENDRIVE a=0) */
+    K1_KOM_PENDRIVE_KANAL = 26,  /* to Pliki: obiekt=stick; + 1 fd: the channel to its czytnik */
     /* nadzorca ↔ Pliki (0.8.0 step 4, ADR 0032; the same fd 6): a decoder for one picture */
     K1_KOM_DEKODER = 27,         /* from Pliki: obiekt=0 — start dekoder (reply: DEKODER_KANAL) */
     K1_KOM_DEKODER_KANAL = 28,   /* to Pliki: obiekt=0; + 1 fd: the channel to the new dekoder */
@@ -508,7 +511,9 @@ enum k1_komunikat_typ {
     K1_KOM_PEN_CZYTAJ = 104,     /* obiekt=file, a=piece 0..K1_DOK_KAWALKI_MAKS-1 (0.8.1 step 4): its name (piece 0) and
                                   * that piece of the content, for DOK_NOWY / DOK_KAWALEK (reply: PEN_PLIK) */
     /* czytnik → Pliki */
-    K1_KOM_PEN_STAN = 105,       /* once at start: obiekt=0, a=12/16/32 the FAT the stick has, or a=0 and b=K1_PEN_BLAD_* */
+    K1_KOM_PEN_STAN = 105,       /* once on a new channel: obiekt=0, a=the file system: 12/16/32 (FAT), K1_WOL_EXFAT,
+                                  * K1_WOL_NTFS and b=length of the stick's label 0..127 (0.30.0; > 0: + 1 memfd of it), or
+                                  * a=0 and b=K1_PEN_BLAD_* */
     K1_KOM_PEN_LISTA = 106,      /* obiekt=folder, a=length 16..K1_PEN_LISTA_MAKS, b=entries 0..K1_PEN_WPISOW, c=1 the
                                   * folder has more, d=its first entry in this list (as asked); + 1 memfd (k1_pendrive.h) */
     K1_KOM_PEN_PLIK = 107,       /* obiekt=file, a=name length (piece 0: 1..127, others: 0), b=bytes of the piece
@@ -975,6 +980,39 @@ enum k1_komunikat_typ {
                                      * ignores it */
     K1_KOM_GEST = 311,              /* ekran → the shell only: three fingers moved together: obiekt=0, a=K1_GEST_GORA (all
                                      * windows), DOL (the desktop), LEWO / PRAWO (the previous / next window), b..e=0 */
+    /* 0.30.0 (ADR 0116): a file of a USB stick opened where it is, without an import */
+    K1_KOM_PENDRIVE_PLIK = 312,     /* Pliki → nadzorca (their fd 6): obiekt=file (czytnik's number), a=stick
+                                     * 1..K1_PENDRIVE_MAKS, b=application 1..K1_APL_MAKS (then c=d=0), or b=0, c=zone
+                                     * 1..K1_STREFY_MAKS, d=K1_PS_TRYB_WYSLIJ / OTWORZ / UPUSC; + 1 memfd: the file's entry
+                                     * (k1_dok_wpis_zapisz) */
+    K1_KOM_PEN_KLIENT = 313,        /* nadzorca → czytnik (its fd 3): a new client: a=application 1..K1_APL_MAKS (0: nadzorca
+                                     * itself, for the zones), obiekt=the file it was given (0: Pliki, nadzorca — the whole
+                                     * stick); + 1 fd: czytnik's end of the channel. Pliki speak PEN_*; the others DOK_SPIS
+                                     * and DOK_CZYTAJ, as to skarbiec */
+    K1_KOM_PEN_KLIENCI = 314,       /* czytnik → nadzorca: obiekt=0, a=clients left 0..K1_PEN_KLIENTOW (after one went), b=how
+                                     * many nadzorca brought so far (one may be on its way: then it is not idle) */
+    K1_KOM_PLIK_PENDRIVE = 315,     /* nadzorca → an application (its fd 5): obiekt=a file of a stick to open, a=stick; + 1 fd:
+                                     * the channel to its czytnik (answers as skarbiec does: DOK_LISTA, DOK_TRESC, DOK_WYNIK) */
+    /* 0.30.0 (ADR 0116 pkt 7, 8): writing onto a stick. Pliki ↔ nadzorca (their fd 6), obiekt=stick 1..K1_PENDRIVE_MAKS */
+    K1_KOM_PENDRIVE_PISZ = 316,     /* Pliki → nadzorca: start a pisarz for it, after a gesture (reply: PENDRIVE_PISARZ) */
+    K1_KOM_PENDRIVE_PISARZ = 317,   /* nadzorca → Pliki: a=1 + 1 fd: the channel to it; a=0: not possible (it writes already,
+                                     * the stick is locked) */
+    K1_KOM_PENDRIVE_WYSUN = 318,    /* Pliki → nadzorca: "Wysuń" — its programs stopped, not shown until it is pulled out
+                                     * (reply: PENDRIVE a=0) */
+    /* Pliki → pisarz, obiekt=0. a way = the places (k1_pen_wpis.polozenie, u64) of the folders entered, from the main one
+     * down; with the memfd: the way, then (FOLDER, PLIK, NAZWA) the time (i64, seconds since 1970, UTC), then the name */
+    K1_KOM_PISZ_FOLDER = 319,       /* a=steps 0..K1_PEN_GLEBOKOSC, b=name length 1..127, c,d=0: a new folder there */
+    K1_KOM_PISZ_PLIK = 320,         /* a=steps, b=name length, c,d=size (k1_kom_u64, ≤ K1_DOK_MAKS_BAJTY): a new file there;
+                                     * its content follows (none: it is made at once) */
+    K1_KOM_PISZ_KAWALEK = 321,      /* a=bytes 1..K1_DOK_KAWALEK, b=piece 0.. (in order); + 1 memfd; a=0: the file is given up
+                                     * (no memfd) */
+    K1_KOM_PISZ_NAZWA = 322,        /* a=steps 1..K1_PEN_GLEBOKOSC+1 (the last one: the entry), b=name length: its new name */
+    K1_KOM_PISZ_USUN = 323,         /* a=steps 1..K1_PEN_GLEBOKOSC+1: the entry deleted, a folder with all it holds */
+    /* pisarz → Pliki, obiekt=0 */
+    K1_KOM_PISZ_STAN = 324,         /* once: a=the file system 16, 32, K1_WOL_EXFAT, or a=0 and b=K1_PEN_BLAD_* */
+    K1_KOM_PISZ_WYNIK = 325,        /* a=request type (PISZ_*), b=0 or K1_PEN_BLAD_*, c,d=the new entry's place (k1_kom_u64),
+                                     * e=1 an entry was made (FOLDER, NAZWA; PLIK and KAWALEK: the file is whole) */
+    K1_KOM_PEN_ZAPOMNIJ = 326,      /* Pliki → czytnik: obiekt=0: the stick was written on, nothing read before is true */
 };
 enum { K1_SZCZYP_START = 1, K1_SZCZYP_ZMIANA = 2, K1_SZCZYP_KONIEC = 3 }; /* as K1_ZD_SZCZYP_* (k1_zdarzenie.h) */
 #define K1_SZCZYP_JEDEN 1000
@@ -993,7 +1031,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_GEST /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_PEN_ZAPOMNIJ /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

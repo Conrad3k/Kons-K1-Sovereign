@@ -4,7 +4,7 @@ Pliki K1 to **jedyny węzeł plików** (ADR 0027): oryginał zawsze leży w Plik
 zawsze po geście użytkownika. Same pliki trzyma skarbiec (`skarbiec.md`). Wspólne zasady aplikacji: `aplikacje.md`.
 
 ## Pliki
-**Układ:** z lewej stałe foldery (Pulpit, Dokumenty, Obrazy, Muzyka, Wideo, Pobrane), Kosz i — gdy jest włożony — Pendrive; w środku
+**Układ:** z lewej stałe foldery (Pulpit, Dokumenty, Obrazy, Muzyka, Wideo, Pobrane), Kosz i włożone pendrive'y pod swoimi nazwami; w środku
 ścieżka i lista (foldery, potem pliki po nazwie); z prawej szczegóły zaznaczonego. Przyciski, które wymagają zaznaczenia, i szczegóły
 pojawiają się dopiero przy zaznaczeniu (tabela `PRZYCISKI`). Mało miejsca (poniżej 10 %) i wynik każdego działania mówi stopka.
 
@@ -16,7 +16,8 @@ pojawiają się dopiero przy zaznaczeniu (tabela `PRZYCISKI`). Mało miejsca (po
   jest w Sklepie, zdanie mówi który.
 - **Menu pod prawym przyciskiem** (`menu.c`, `k1_menu` — to samo co na pulpicie): „Otwórz”, „Otwórz za pomocą ›” (aplikacje K1, programy ze
   Sklepu, „Zawsze otwieraj tą aplikacją”, sesje przeglądarki), „Wyślij do” (kopia do sesji albo aplikacji ze Sklepu), „Zmień nazwę”, „Usuń”; w Koszu
-  „Przywróć” i „Usuń na zawsze”; na pendrivie „Importuj”.
+  „Przywróć” i „Usuń na zawsze”; na pendrivie „Otwórz”, „Otwórz za pomocą ›”, „Wyślij do”, „Importuj”, a gdy da się na nim
+  pisać, też „Zmień nazwę” i „Usuń”. Pliki i foldery K1 mają „Kopiuj na” z nazwą każdego pendrive'a, na którym da się pisać.
 - **Zaznaczanie wielu** (`k1_zaznaczenie`): Ctrl+klik, Shift+klik, Ctrl+A; „Otwórz” i Enter otwierają do 8 plików, każdy w swoim
   programie; pozostałe przyciski i menu działają na wszystkie (`zbiorczo.c`: prośby
   do skarbca po jednej, na końcu jedno zdanie, jak poszło).
@@ -27,33 +28,39 @@ pojawiają się dopiero przy zaznaczeniu (tabela `PRZYCISKI`). Mało miejsca (po
 Decyduje **jedna tabela reguł** źródło × cel w przyborniku (`k1_przeciaganie`, ta sama na pulpicie), a znak przy kursorze mówi, co się
 stanie:
 
-| Skąd | Na folder | Na Kosz | Na sesję przeglądarki |
-|---|---|---|---|
-| z folderu | przeniesienie; z Ctrl kopia plików (`kopia.c`) | do Kosza, z pytaniem przy wielu i pełnym folderze | kopia plików, najwyżej 8, bez folderów (`DOK_DO_STREFY`) |
-| z Kosza | przywrócenie | — | — |
-| z pendrive'a | import (kopia) | odmowa: „możesz tylko skopiować pliki do K1” | — |
+| Skąd | Na folder | Na pendrive | Na Kosz | Na sesję przeglądarki |
+|---|---|---|---|---|
+| z folderu | przeniesienie; z Ctrl kopia plików (`kopia.c`) | kopia plików i folderów (`na_pendrive.c`) | do Kosza, z pytaniem przy wielu i pełnym folderze | kopia plików, najwyżej 8, bez folderów (`DOK_DO_STREFY`) |
+| z Kosza | przywrócenie | — | — | — |
+| z pendrive'a | import (kopia) | — | odmowa: „możesz tylko skopiować pliki do K1” | kopia plików, bez importu (`PENDRIVE_PLIK`) |
 
 Odmowa zawsze ma powód: stały folder, folder w samym sobie, ponad 8 poziomów, pendrive tylko do odczytu, brak miejsca. Zajęta nazwa —
 „Zachowaj oba”, „Pomiń”, „Anuluj”. Między oknami i pulpitem prowadzi ekran (ADR 0052): pulpit mówi gdzie, przenoszą Pliki.
 
-### Pendrive (`pendrive.c`, ADR 0031)
-Miejsce „Pendrive” czyta usługa `czytnik` (`czytnik.md`), tylko do odczytu. „Importuj” i „Importuj wszystkie”: zdjęcia do Obrazów,
-reszta do Dokumentów, albo do folderu, na który upuszczono. Pliki do 4 GB idą kawałkami po 1 MiB prosto z czytnika do skarbca; Pliki
+### Pendrive (`pendrive.c`, `import.c`, `na_pendrive.c`; ADR 0116)
+Każdy włożony pendrive (do czterech) ma swoje miejsce z nazwą, którą nosi, a bez nazwy — z rozmiarem („Pendrive 32 GB”). Czyta go usługa
+`czytnik` (`czytnik.md`), tylko do odczytu: FAT, exFAT i NTFS. **Podwójne kliknięcie otwiera plik wprost** w aplikacji K1 albo w programie
+strefy, bez kopiowania do Plików (`PENDRIVE_PLIK`). „Importuj” i „Importuj wszystkie”: zdjęcia do Obrazów, reszta do Dokumentów, albo do folderu, na który upuszczono. Pliki do 4 GB idą kawałkami po 1 MiB prosto z czytnika do skarbca; Pliki
 ich nie czytają. Folder do 16 384 elementów. Ponowny import pomija plik o tej samej nazwie, rozmiarze i czasie. Wyjęty w trakcie
 pendrive — skarbiec usuwa zapisane kawałki.
+
+**Zapis** (FAT16, FAT32, exFAT; robi go `pisarz`, `pisarz.md`): „Nowy folder” od razu z polem nazwy, „Zmień nazwę”, „Kopiuj na” i
+przeciąganie z K1 (foldery z zawartością), „Usuń” zawsze z pytaniem, bo pendrive nie ma Kosza. Zajęta nazwa dostaje „ (2)”, nic nie jest
+zastępowane. Stopka pokazuje postęp i „Przerwij”. Pendrive tylko do odczytu (NTFS, FAT12) mówi to przy ścieżce i nie ma tych przycisków.
+**„Wysuń”** to ikona przy nazwie pendrive'a; w trakcie zapisu i importu nieaktywna.
 
 ### Kanały
 | fd | Z kim | Co |
 |---|---|---|
 | 4 | skarbiec | `DOK_*`: prawa do wszystkich plików użytkownika i do niczego więcej |
 | 5 | nadzorca, jednokierunkowo | `PLIKI_POKAZ`: a — plik albo folder, b — `K1_PLIKI_*` (Kosz, pole nowej nazwy) |
-| 6 | nadzorca | `PENDRIVE`, `PENDRIVE_OTWORZ` → `PENDRIVE_KANAL` (czytnik, `PEN_*`), `DEKODER` → `DEKODER_KANAL` |
+| 6 | nadzorca | `PENDRIVE`, `PENDRIVE_OTWORZ` → `PENDRIVE_KANAL` (czytnik, `PEN_*`), `PENDRIVE_PISZ` → `PENDRIVE_PISARZ` (pisarz, `PISZ_*`), `PENDRIVE_WYSUN`, `PENDRIVE_PLIK`, `DEKODER` → `DEKODER_KANAL` |
 
 Listę ze skarbca okno sprawdza wpis po wpisie (`k1_dok_lista_czytaj`). Nazwy i treść nigdy nie trafiają do logu; w opisie ekranu wiersz
 listy to „wiersz N”.
 
 Moduły: `main.c` (okno), `wskaznik.c` (mysz i klawisze), `rysuj.c`, `przyciski.c`, `menu.c`, `przeciaganie.c`, `zbiorczo.c`, `kopia.c`,
-`dane.c` (skarbiec i nadzorca), `pendrive.c`, `obrazy.c` (miniatura i tapeta przez `k1_dekodowanie`).
+`dane.c` (skarbiec i nadzorca), `pendrive.c`, `import.c`, `na_pendrive.c`, `obrazy.c` (miniatura i tapeta przez `k1_dekodowanie`).
 
 ## Podgląd
 Zdjęcie w osobnym oknie 960 × 640 (ADR 0037), domyślna aplikacja rodziny „obrazy”: PNG, JPEG, GIF, BMP, WebP. Zdjęcie jest dopasowane do okna,
@@ -62,13 +69,14 @@ nigdy ponad 100 % (piksel zdjęcia na piksel ekranu).
 - **Pasek na dole:** ‹ „3 z 27” › (kolejność jak w Plikach), − +, „Otwórz…”, „Obróć” (tylko widok, pliku nie zmienia), „Ustaw jako
   tapetę”, „Do Kosza”. W lewym górnym rogu nazwa, wymiary, rozmiar, data i pochodzenie.
 - **Klawisze:** ← →, Home, End, + −, 0 (dopasuj), R (obrót), Delete (do Kosza bez pytania, potem następne), Ctrl+O.
-- **Co widzi:** tylko zdjęcia folderów, z których użytkownik coś w nim otworzył (`Z_OBRAZY_FOLDERU`) — odczyt i Kosz.
+- **Co widzi:** tylko zdjęcia folderów, z których użytkownik coś w nim otworzył (`Z_OBRAZY_FOLDERU`) — odczyt i Kosz. Zdjęcie otwarte wprost
+  z pendrive'a (`k1_zrodlo`, ADR 0116): zdjęcia jego folderu na pendrivie, tylko odczyt, „Do Kosza” wyszarzone.
 - **Nie dekoduje sam:** robi to `dekoder` w osobnej klatce (`dekoder.md`), obraz najwyżej 1600 × 1600. Czego nie da się pokazać
   (uszkodzone, ponad 100 Mpx, ponad 128 MB), o tym mówi zdanie.
 - **Płynność** (`skala.c`, `widok.c`): w ruchu widok powstaje z najmniejszej wystarczającej kopii (zdjęcie, połowa, ćwiartka) szybkim
   próbkowaniem, a 0,12 s po ostatnim ruchu raz dokładnym filtrem. Animacja idzie za zegarem, nie za klatkami. Log „ruch: klatek n
   w t ms, najdłuższa x ms, ostra y ms”; pomiar na hoście: `make build/obj/pomiar_podgladu`.
-- **Kanały:** fd 4 — skarbiec (`DOK_SPIS`, `DOK_CZYTAJ`, `DOK_KOSZ`, `DOK_WYBIERZ`), fd 5 — `PLIK_OTWORZ` od nadzorcy, fd 6 — `DEKODER` →
+- **Kanały:** fd 4 — skarbiec (`DOK_SPIS`, `DOK_CZYTAJ`, `DOK_KOSZ`, `DOK_WYBIERZ`), fd 5 — `PLIK_OTWORZ` i `PLIK_PENDRIVE` od nadzorcy, fd 6 — `DEKODER` →
   `DEKODER_KANAL`. Tapeta: `TAPETA_ZDJECIE` do ekranu, memfd od dekodera bez czytania.
 
 Moduły: `main.c` (okno, pasek), `dane.c` (skarbiec), `obraz.c` (dekoder, tapeta), `widok.c`, `kolejnosc.c`, `skala.c` (czyste, z testami).
@@ -80,4 +88,6 @@ Moduły: `main.c` (okno, pasek), `dane.c` (skarbiec), `obraz.c` (dekoder, tapeta
 | `test_podglad` | kolejność, wybór kopii, próbkowanie, wycinek za brzegiem |
 | `test_dokumenty`, `fuzz_dokument` | prawa Plików i Podglądu w skarbcu, lista |
 | `test-m4.sh`, `test-pliki.sh` | foldery, nazwy, Kosz, otwieranie, przeciąganie, pliki po ponownym starcie |
+| `test-pendrive-otwieranie.sh` | trzy pendrive'y naraz (FAT32, exFAT, NTFS), pliki wprost w Notatkach, Podglądzie i Muzyce, wyjęcie w trakcie |
+| `test-pendrive-zapis.sh` | nowy folder, kopiowanie z menu i przeciągnięciem, usuwanie z pytaniem, odmowy, „Wysuń”, wyjęcie w trakcie |
 | `test-pendrive.sh` | import, pominięcia, odmowy, Podgląd od dwukliku do tapety, 20 × „+” i „−” bez czekania |

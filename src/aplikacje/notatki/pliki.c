@@ -59,19 +59,17 @@ static void do_skarbca(int typ, uint32_t obiekt, int32_t a, int32_t b2, int32_t 
         close(fd);
 }
 
-static int nowy_plik(const char *tekst, uint32_t dl, uint32_t nr)
+/* Note `n` as a new file, under its name (n->nazwa). */
+static int nowy_plik(const struct notatka *n)
 {
-    char nazwa[K1_DOK_NAZWA];
-    size_t nl;
+    size_t nl = strlen(n->nazwa), dl = n->dl;
     if (skarb < 0 || n_nowych == OCZEKUJACE)
         return -1;
-    k1_dok_nazwa_z_tekstu(tekst, dl, nazwa);
-    nl = strlen(nazwa);
-    memcpy(bufor, nazwa, nl);
-    memcpy(bufor + nl, tekst, dl);
+    memcpy(bufor, n->nazwa, nl);
+    memcpy(bufor + nl, n->tekst, dl);
     /* "into Dokumenty": skarbiec puts the files of Notatki into its folder Dokumenty › Notatki */
     do_skarbca(K1_KOM_DOK_NOWY, K1_FOLDER_DOKUMENTY, K1_DOK_PLIK, (int32_t)nl, (int32_t)dl, bufor, nl + dl);
-    nowe[n_nowych++] = nr;
+    nowe[n_nowych++] = n->nr;
     return 0;
 }
 
@@ -83,10 +81,11 @@ static void zapisz_notatke(struct notatka *n)
     if (n->id == 0) { /* a new note becomes a file with its first text */
         if (n->tworzona)
             n->do_zapisu = 1;
-        else if (n->dl > 0 && nowy_plik(n->tekst, n->dl, n->nr) == 0) {
-            n->tworzona = 1;
+        else if (n->dl > 0) {
             k1_dok_nazwa_z_tekstu(n->tekst, n->dl, n->auto_n);
-            memcpy(n->nazwa, n->auto_n, sizeof n->nazwa);
+            if (!n->z_pendrive)
+                memcpy(n->nazwa, n->auto_n, sizeof n->nazwa);
+            n->tworzona = nowy_plik(n) == 0;
         }
         return;
     }
@@ -190,7 +189,7 @@ static int nowa_z_listy(const struct k1_dok_wpis *w)
     struct notatka *n;
     if (w->rozmiar > MAKS_TEKST) {
         if (w->id == do_pokazania) {
-            komunikat = T("Ten plik jest za duży dla Notatek (ponad 16 KB).");
+            komunikat = ZA_DUZY;
             do_pokazania = 0;
         }
         return 0;
@@ -287,11 +286,14 @@ static void lista_przyszla(const struct k1_komunikat *k, int fd)
     dopasuj(n);
     b = &nt[biez];
     /* the first list: the empty note of the start goes when there are notes, and the newest one opens */
-    if (pierwsza_lista && n_nt > 1 && nt[0].id == 0 && nt[0].dl == 0 && zmiana == 0) {
-        memmove(&nt[0], &nt[1], (size_t)(n_nt - 1) * sizeof nt[0]);
-        n_nt--;
-        b = &nt[0];
-    }
+    for (int i = 0; i < n_nt && pierwsza_lista && n_nt > 1 && zmiana == 0; i++)
+        if (nt[i].id == 0 && nt[i].dl == 0) {
+            memmove(&nt[i], &nt[i + 1], (size_t)(n_nt - i - 1) * sizeof nt[0]);
+            n_nt--;
+            biez = 0;
+            b = &nt[0];
+            break;
+        }
     uloz_liste();
     if (pierwsza_lista)
         wybierz_indeks(0);
@@ -432,7 +434,8 @@ void nadzorca_odbierz(void)
 {
     for (int n = 0; n < 8; n++) {
         struct k1_komunikat k;
-        enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_NADZORCA, 0, K1_KIER_OD_NADZORCY, &k, NULL);
+        int fd = -1;
+        enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_NADZORCA, 0, K1_KIER_OD_NADZORCY, &k, &fd);
         if (w == K1_ODB_PUSTO)
             break;
         if (w == K1_ODB_KONIEC) {
@@ -442,6 +445,10 @@ void nadzorca_odbierz(void)
         if (w == K1_ODB_JEST && k.typ == K1_KOM_PLIK_OTWORZ) {
             k1_log(TAG, "plik otwarty z Plików albo z pulpitu");
             dany_plik(k.obiekt);
+        } else if (w == K1_ODB_JEST && k.typ == K1_KOM_PLIK_PENDRIVE) {
+            pendrive_plik(k.obiekt, fd);
+        } else if (fd >= 0) {
+            close(fd);
         }
     }
     k1_apl_odswiez(&apl);

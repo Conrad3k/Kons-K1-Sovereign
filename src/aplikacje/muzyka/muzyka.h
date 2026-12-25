@@ -24,6 +24,7 @@
 #define KANAL_NADZORCA 2
 #define KANAL_DEKODER 3
 #define KANAL_DZWIEK 4
+#define KANAL_PENDRIVE 5 /* 0.30.0: the czytnik of the USB stick the track is on */
 
 /* Layout (window coordinates) */
 #define SZER 960
@@ -75,12 +76,15 @@ void biblioteka_blad(uint32_t id, int zly); /* no description; `zly`: playing sh
 void biblioteka_dalej(void);         /* the decoder is free: the next track without a description */
 void biblioteka_czytaj(uint32_t id, uint32_t kawalek); /* DOK_CZYTAJ of a piece (the decoder's file) */
 void wybierz(void);                  /* "Otwórz…": the file picker with music only */
+int z_pendrive(void);                /* the music of a folder of a USB stick is shown (0.30.0) */
+void biblioteka_wroc(void);          /* …back to the library */
 
 /* dekoder.c */
 void dekoder_start(void);
 int dekoder_wolny(void);
 int dekoder_zadaj(const struct utwor *u, int tryb); /* 0, or -1 (busy, too big) */
 void dekoder_przerwij(void);         /* the GRAJ job is no longer wanted */
+void dekoder_od_nowa(void);          /* no job is wanted: the files are read from elsewhere from now on */
 int dekoder_tresc(const struct k1_komunikat *k, int fd); /* DOK_TRESC: 1 when it was its piece */
 int dekoder_wynik(const struct k1_komunikat *k);         /* DOK_WYNIK: 1 when it was about its piece */
 int dekoder_zegar(void);             /* ms until it wants to be called again, -1: never */
@@ -91,6 +95,7 @@ extern int g_stan;
 extern uint32_t g_id;                /* the track played (0: none) */
 void granie_start(void);
 void graj(uint32_t id);              /* this track from its start */
+void graj_stop(void);                /* nothing plays and no track is chosen */
 void graj_pauza(void);               /* play ↔ pause */
 void graj_krok(int krok);            /* the next (+1) / the previous (-1) track of the library */
 void graj_przewin(uint64_t ramka);   /* to this frame (within what is decoded) */

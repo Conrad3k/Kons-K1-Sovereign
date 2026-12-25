@@ -85,7 +85,7 @@ static void t_miejsca(void)
     k1_menu_wielu(&m, K1_MM_KOSZ, 2);
     EXPECT(czynne(&m, K1_MA_PRZYWROC) && czynne(&m, K1_MA_NA_ZAWSZE) && wiersz(&m, K1_MA_USUN) < 0);
     k1_menu_wielu(&m, K1_MM_PENDRIVE, 3);
-    EXPECT(czynne(&m, K1_MA_IMPORTUJ) && m.n == 3);
+    EXPECT(czynne(&m, K1_MA_IMPORTUJ) && czynne(&m, K1_MA_OTWORZ) && m.n == 4);
     k1_menu_pliku(&m, K1_MM_PLIKI, 1, 0, SESJE); /* a folder: into it, no applications */
     EXPECT(czynne(&m, K1_MA_OTWORZ) && wiersz(&m, K1_MA_ZA_POMOCA) < 0 && czynne(&m, K1_MA_NAZWA) && czynne(&m, K1_MA_USUN));
     EXPECT(wiersz(&m, K1_MA_WYSLIJ_DO) < 0); /* a folder does not go to a session */
@@ -94,10 +94,40 @@ static void t_miejsca(void)
     k1_menu_pliku(&m, K1_MM_KOSZ, 0, K1_TYP_TEKST, SESJE); /* Kosz: back, or for good */
     EXPECT(m.n == 3 && czynne(&m, K1_MA_PRZYWROC) && czynne(&m, K1_MA_NA_ZAWSZE) && m.p[2].akcent);
     EXPECT(wiersz(&m, K1_MA_OTWORZ) < 0 && wiersz(&m, K1_MA_USUN) < 0 && wiersz(&m, K1_MA_NAZWA) < 0);
-    k1_menu_pliku(&m, K1_MM_PENDRIVE, 0, K1_TYP_JPEG, SESJE); /* the stick: read only */
-    EXPECT(m.n == 1 && czynne(&m, K1_MA_IMPORTUJ));
+    k1_menu_pliku(&m, K1_MM_PENDRIVE, 0, K1_TYP_JPEG, SESJE); /* a stick: opened there (0.30.0), or taken over */
+    EXPECT(czynne(&m, K1_MA_OTWORZ) && czynne(&m, K1_MA_ZA_POMOCA) && czynne(&m, K1_MA_WYSLIJ_DO) && czynne(&m, K1_MA_IMPORTUJ));
+    EXPECT(wiersz(&m, K1_MA_NAZWA) < 0 && wiersz(&m, K1_MA_USUN) < 0);
     k1_menu_pliku(&m, K1_MM_PENDRIVE, 1, 0, SESJE);
     EXPECT(m.n == 1 && czynne(&m, K1_MA_OTWORZ));
+}
+
+/* 0.30.0 (ADR 0116): a stick K1 writes on, and copies onto it from the menu of K1's own files. */
+static void t_pendrive_zapis(void)
+{
+    struct k1_menu m;
+    char opis[400];
+    for (int folder = 0; folder <= 1; folder++) { /* no Kosz there: "Usuń na zawsze" */
+        k1_menu_pliku(&m, K1_MM_PENDRIVE_ZAPIS, folder, folder ? 0 : K1_TYP_JPEG, SESJE);
+        EXPECT(czynne(&m, K1_MA_NAZWA) && czynne(&m, K1_MA_NA_ZAWSZE) && wiersz(&m, K1_MA_USUN) < 0 &&
+               (wiersz(&m, K1_MA_IMPORTUJ) >= 0) == !folder);
+    }
+    k1_menu_wielu(&m, K1_MM_PENDRIVE_ZAPIS, 20);
+    EXPECT(czynne(&m, K1_MA_IMPORTUJ) && czynne(&m, K1_MA_NA_ZAWSZE) && wiersz(&m, K1_MA_OTWORZ) < 0);
+    k1_menu_pliku(&m, K1_MM_PLIKI, 0, K1_TYP_JPEG, SESJE);
+    k1_menu_na_pendrive(&m, 1, "KINGSTON");
+    k1_menu_na_pendrive(&m, 3, "Łódź 2026");
+    EXPECT(m.n == 8 && wiersz(&m, K1_MA_NA_PENDRIVE) == wiersz(&m, K1_MA_WYSLIJ_DO) + 1 && m.p[3].arg == 1 && m.p[4].arg == 3 &&
+           m.p[5].styl == K1_MS_KRESKA && m.p[6].akcja == K1_MA_NAZWA && strcmp(m.p[3].tekst, "Kopiuj na „KINGSTON”") == 0);
+    k1_menu_opis(&m, 0, 0, opis, sizeof opis); /* a label is the user's text: never in the log */
+    EXPECT(strstr(opis, "KINGSTON") == NULL && strstr(opis, "Kopiuj na Pendrive 1 ") != NULL && strstr(opis, "Kopiuj na Pendrive 3 ") != NULL);
+    k1_menu_wielu(&m, K1_MM_PLIKI, 20); /* only "Usuń" under the title: the copies come under the hairline */
+    k1_menu_na_pendrive(&m, 1, "A");
+    k1_menu_na_pendrive(&m, 2, "B");
+    EXPECT(m.n == 5 && m.p[1].styl == K1_MS_KRESKA && m.p[2].arg == 1 && m.p[3].arg == 2 && m.p[4].akcja == K1_MA_USUN);
+    while (m.n < K1_MENU_MAKS)
+        k1_menu_dodaj(&m, "x", K1_MA_USUN, 0);
+    k1_menu_na_pendrive(&m, 4, "C"); /* a full menu stays as it is */
+    EXPECT(m.n == K1_MENU_MAKS && m.p[2].arg == 1 && m.p[4].akcja == K1_MA_USUN);
 }
 
 /* What a double click opens a type with: the one chosen, else the first that can be offered now. */
@@ -223,7 +253,7 @@ static void t_trafienie(void)
 {
     struct k1_menu m;
     int a[2] = { K1_APL_PODGLAD, K1_APL_NOTATKI };
-    for (int gdzie = K1_MM_PLIKI; gdzie <= K1_MM_PENDRIVE; gdzie++)
+    for (int gdzie = K1_MM_PLIKI; gdzie <= K1_MM_PENDRIVE_ZAPIS; gdzie++)
         for (int folder = 0; folder <= 1; folder++)
             for (int typ = folder ? 0 : 1; typ <= (folder ? 0 : K1_TYPY_MAKS); typ++) {
                 int czynnych = 0;
@@ -336,6 +366,7 @@ int main(void)
     t_zawijanie();
     t_typy();
     t_miejsca();
+    t_pendrive_zapis();
     t_czym_otworzyc();
     t_nazwy();
     t_za_pomoca();

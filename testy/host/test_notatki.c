@@ -3,6 +3,7 @@
  *   L10  a note whose content cannot be read is never shown empty and never saved over its file; read again later;
  *   L11  a note whose file went to Kosz while it was typed in keeps the text (a copy, a new file in Notatki);
  *   L12  more files than the window holds: the newest 256, and a message.
+ *   0.30.0  a text file of a USB stick (the test plays its czytnik): shown, never saved by itself, a new note once changed.
  * Only the check of the sender's UID is left out (on the host every packet comes from the test's own user): this file
  * has its own k1_odbierz_komunikat, otherwise the same as k1_odbior.c. */
 #include <fcntl.h>
@@ -13,6 +14,7 @@
 #include <unistd.h>
 
 #include "k1_kanal.h"
+#include "k1_memfd.h"
 #include "k1_odbior.h"
 #include "k1_test_host.h"
 #include "notatki.h"
@@ -251,6 +253,58 @@ static void test_duzo(void)
     EXPECT(komunikat != NULL && strstr(komunikat, "256") != NULL);
 }
 
+/* 0.30.0 (ADR 0116): a file of a stick — the test is the stick's czytnik at the other end of the channel. */
+static int czytnik(const char *tekst, size_t dl, int zly)
+{
+    static struct k1_dok_wpis w[2];
+    static uint8_t buf[K1_DOK_LISTA_MAKS];
+    struct k1_odebrane o;
+    int p[2], fd;
+    struct k1_komunikat m;
+    EXPECT(k1_kanal_utworz(p) == 0 && fcntl(p[1], F_SETFL, O_NONBLOCK) == 0);
+    pendrive_plik(100, p[0]);
+    EXPECT(k1_kanal_odbierz(p[1], &o) == K1_KANAL_KOMUNIKAT && k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_DO_SKARBCA, &m) == 0 &&
+           m.typ == K1_KOM_DOK_SPIS);
+    memset(w, 0, sizeof w);
+    w[0].id = 100, w[0].rodzaj = K1_DOK_PLIK, w[0].typ = zly ? K1_TYP_JPEG : K1_TYP_TEKST, w[0].rozmiar = dl;
+    w[0].zmieniono = T0, w[0].generacja = 1, w[0].pochodzenie = K1_POCH_PENDRIVE, w[0].tworca = K1_PROFIL_PLIKI, w[0].rodzic = K1_FOLDER_DOKUMENTY;
+    memcpy(w[0].nazwa, "lista.txt", 10);
+    size_t n = k1_dok_lista_zapisz(w, 1, 0, buf);
+    m = k1_komunikat_nowy(K1_KOM_DOK_LISTA, 0, (int32_t)n, 1, 0, 0, 0);
+    EXPECT((fd = k1_memfd_z_danymi("k1-test", buf, n)) >= 0 && k1_kanal_wyslij(p[1], &m, sizeof m, fd) == 0);
+    close(fd);
+    pendrive_odbierz();
+    if (k1_kanal_odbierz(p[1], &o) == K1_KANAL_KOMUNIKAT) {
+        EXPECT(k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_DO_SKARBCA, &m) == 0 && m.typ == K1_KOM_DOK_CZYTAJ && m.obiekt == 100);
+        m = k1_komunikat_nowy(K1_KOM_DOK_TRESC, 100, (int32_t)dl, 0, (int32_t)dl, 0, 0);
+        EXPECT((fd = k1_memfd_z_danymi("k1-test", tekst, dl)) >= 0 && k1_kanal_wyslij(p[1], &m, sizeof m, fd) == 0);
+        close(fd);
+        pendrive_odbierz();
+    }
+    EXPECT(apl.kanaly[KANAL_PENDRIVE].fd < 0); /* the stick is let go, whatever came */
+    close(p[1]);
+    return b->z_pendrive && b->id == 0;
+}
+
+static void test_pendrive(void)
+{
+    static char duzy[MAKS_TEKST + 1];
+    int bylo = n_nt;
+    uint32_t id;
+    EXPECT(czytnik("mleko\nchleb\n", 12, 1) == 0 && n_nt == bylo && komunikat != NULL); /* not a text */
+    memset(duzy, 'a', sizeof duzy);
+    EXPECT(czytnik(duzy, sizeof duzy, 0) == 0 && n_nt == bylo && komunikat != NULL); /* too long for Notatki */
+    EXPECT(czytnik("mleko\nchleb\n", 12, 0) == 1 && n_nt == bylo + 1 && strcmp(b->tekst, "mleko\nchleb\n") == 0);
+    EXPECT(strcmp(b->nazwa, "lista.txt") == 0 && komunikat != NULL);
+    krok();
+    EXPECT(plik_z_trescia("mleko\nchleb\n") == 0 && b->id == 0); /* only looked at: nothing is saved */
+    pisz_w_otwartej("mleko\nchleb\nmasło\n");
+    zapisz();
+    krok();
+    EXPECT((id = plik_z_trescia("mleko\nchleb\nmasło\n")) != 0 && b->id == id && strcmp(dok_wpis(id)->nazwa, "lista.txt") == 0);
+    EXPECT(b->z_pendrive && dok_wpis(id)->pochodzenie == K1_POCH_K1); /* a note of K1 from now on */
+}
+
 int main(void)
 {
     uint32_t x, y;
@@ -262,6 +316,7 @@ int main(void)
         kan[i] = fd;
     }
     EXPECT(dup2(kan[0], FD_SKARBIEC) == FD_SKARBIEC && fcntl(kan[1], F_SETFL, O_NONBLOCK) == 0);
+    apl.kanaly[KANAL_PENDRIVE].fd = -1;
     dok_wczytaj(T0);
     x = plik_notatek("Lista\nmleko\n", T0);
     y = plik_notatek("Plan\n", T0 + 1);
@@ -272,6 +327,7 @@ int main(void)
     EXPECT(n_nt == 2 && notatka(y) != NULL && notatka(y)->wczytana);
     test_odczyt(x);
     test_kosz_w_trakcie(x, y);
+    test_pendrive();
     test_duzo();
     return K1_TEST_KONIEC("test_notatki");
 }

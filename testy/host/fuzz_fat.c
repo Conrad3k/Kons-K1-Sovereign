@@ -57,7 +57,7 @@ static int kazdy(void *ctx, const struct fat_wpis *w)
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    struct fat_nosnik n = { czytaj, NULL, size };
+    struct k1_nosnik n = { czytaj, NULL, size };
     int ile = 0;
     dane = data;
     rozmiar = size;

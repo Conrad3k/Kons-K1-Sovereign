@@ -47,7 +47,7 @@ print(kand[0] if kand else "")
 PY
 )
 [ -n "$NOWA" ] || NOWA=$STARA
-ZMIANY= OPISY= PYTANIE=
+ZMIANY= OPISY= OPISY_EN= PYTANIE= # OPISY_EN: the same lines in English — the first part of the entry (the owner's decision, 2026-12-25)
 if [ "$NOWA" != "$STARA" ] && python3 -I -c 'import sys; a,b=(tuple(map(int,x.split("."))) for x in sys.argv[1:]); sys.exit(0 if b>a else 1)' "$STARA" "$NOWA"; then
     GLOWNA=${NOWA%%.*}
     URL=https://cdn.kernel.org/pub/linux/kernel/v$GLOWNA.x
@@ -76,8 +76,10 @@ if [ "$NOWA" != "$STARA" ] && python3 -I -c 'import sys; a,b=(tuple(map(int,x.sp
         if [ "${NOWA%.*}" != "$LINIA" ]; then
             OPISY="- **Jądro Linux ${NOWA%.*} — nowa linia długoterminowa** ($NOWA; było $STARA). Opcje konfiguracji porównane (scripts/porownaj-jadro.sh): bez nowych pytań.
 <!-- k1: nowa linia jądra -->"
+            OPISY_EN="- **Linux kernel ${NOWA%.*}, a new long-term line** ($NOWA, was $STARA). Its options were compared: no new questions."
         else
             OPISY="- **Jądro Linux $NOWA** — poprawki bezpieczeństwa i błędów (było $STARA)."
+            OPISY_EN="- **Linux kernel $NOWA**: security and bug fixes (was $STARA)."
         fi
     else
         { echo "Robot nie przechodzi sam na jądro Linux $NOWA (nowa linia, było $STARA): porównanie konfiguracji (T19)"
@@ -125,9 +127,13 @@ else
     if [ "$FF" != "$FF_STARY" ]; then
         OPISY="${OPISY:+$OPISY
 }- **Przeglądarka: Firefox ESR $FF** i biblioteki z Debiana 13 — poprawki bezpieczeństwa (pakietów zmienionych: $N)."
+        OPISY_EN="${OPISY_EN:+$OPISY_EN
+}- **Browser: Firefox ESR $FF** and libraries from Debian 13: security fixes (packages changed: $N)."
     else
         OPISY="${OPISY:+$OPISY
 }- **Przeglądarka:** biblioteki z Debiana 13 — poprawki bezpieczeństwa (pakietów zmienionych: $N)."
+        OPISY_EN="${OPISY_EN:+$OPISY_EN
+}- **Browser:** libraries from Debian 13: security fixes (packages changed: $N)."
     fi
 fi
 
@@ -152,6 +158,8 @@ else
     done
     OPISY="${OPISY:+$OPISY
 }- **Aplikacje ze Sklepu:** nowe obrazy dla nowego obrazu bazowego — K1 pobierze je sam, w tle."
+    OPISY_EN="${OPISY_EN:+$OPISY_EN
+}- **Store apps:** new images for the new base image. K1 downloads them in the background."
 fi
 if [ -s "$T/bledy-aplikacji.txt" ]; then
     wyjscie "aplikacje_blad=1"
@@ -172,12 +180,13 @@ fi
 NW=$(sh "$REPO/scripts/nastepna-wersja.sh")
 echo "$NW" > VERSION
 DZIS=$(date -u +%Y-%m-%d)
-python3 -I - CHANGELOG.md "$NW" "$DZIS" "$OPISY" <<'PY'
+python3 -I - CHANGELOG.md "$NW" "$DZIS" "$OPISY" "$OPISY_EN" <<'PY'
 import sys
-p, w, d, opisy = sys.argv[1:5]
+p, w, d, opisy, opisy_en = sys.argv[1:6]
 s = open(p, encoding="utf-8").read()
 i = s.index("\n## [")
-wpis = (f"\n## [{w}] — {d}\n\n<!-- k1: poprawki -->\n**Poprawki** (robot, ADR 0047): nowe wersje tego, co K1 bierze z zewnątrz — bez zmian w kodzie K1.\n\n"
+wpis = (f"\n## [{w}] — {d}\n\n**Fixes** (robot): new versions of what K1 takes from elsewhere. K1's own code is unchanged.\n\n"
+        f"### Changed\n{opisy_en}\n\n### Po polsku\n\n<!-- k1: poprawki -->\n**Poprawki** (robot, ADR 0047): nowe wersje tego, co K1 bierze z zewnątrz — bez zmian w kodzie K1.\n\n"
         f"### Zmienione\n{opisy}\n")
 open(p, "w", encoding="utf-8").write(s[:i] + wpis + s[i:])
 PY

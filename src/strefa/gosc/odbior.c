@@ -208,5 +208,6 @@ void odbior(void)
     }
     loguj("odbiór zły: zmiana pliku, którego K1 nie dał — wynik %u", zmiana(200, 999, "obcy.bin", 0));
     upuszczenie();
+    upuszczenie(); /* 0.30.0: a file of a USB stick, dragged from Pliki without an import */
     schowek_test(); /* 0.11.0 step 5 */
 }

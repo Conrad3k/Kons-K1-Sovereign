@@ -18,8 +18,8 @@
 #      uszkodzony JPEG → „Podgląd niedostępny”; „Ustaw jako tapetę” → ekran rysuje zdjęcie na całym ekranie
 #   4b. (0.8.2 krok 3; maszyna ma 8 GB jak X230) zdjęcia 48 i 100 Mpx (kilka MB: plik idzie do dekodera kawałkami po
 #      1 MiB) → podgląd; nagłówek 101 Mpx → „Zdjęcie ma 101 Mpx — K1 pokazuje do 100 Mpx”; GIF, BMP, WebP → podgląd
-#   5. wyjęcie pendrive'a (device_del): czytnik zatrzymany, miejsce znika; włożenie pendrive'a z NTFS: Pliki mówią,
-#      że K1 go jeszcze nie odczyta
+#   5. wyjęcie pendrive'a (device_del): czytnik zatrzymany, miejsce znika; włożenie pendrive'a z uszkodzonym NTFS: Pliki
+#      mówią, że K1 go nie odczyta (prawdziwy NTFS, exFAT i kilka pendrive'ów naraz — test-pendrive-otwieranie.sh)
 #   5a. (0.8.2 krok 2) pendrive z „małym” FAT32 (mformat -F -c 8, mniej niż 65 525 klastrów — do 0.8.1 „nie FAT”)
 #      i folderem 1100 zdjęć (więcej niż jedna lista czytnika): widać wszystkie (0.10.0 krok 4: kółko przewija listę po
 #      3 wiersze na ząbek, nad miejscami po lewej — nie), „Importuj wszystkie” bierze wszystkie,
@@ -97,7 +97,7 @@ OCZEKIWANE=$(cat "$Z/IMG_0001.JPG" "$Z/IMG_0002.PNG" "$Z/USZKODZONE.JPG" "$Z/Wak
     "$Z/film.avi" "$Z/wideo.mp4" $ZDJ | wc -c)
 ls -l $ZDJ
 rm -rf "$Z"
-# a stick with NTFS (only its signature): K1 cannot read it yet
+# a stick with a damaged NTFS (only its signature): K1 cannot read it
 rm -f "$NTFS"; truncate -s 16M "$NTFS"
 printf 'label: dos\nstart=2048, type=7\n' | sfdisk -q "$NTFS" >/dev/null
 printf '\353R\220NTFS    ' | dd of="$NTFS" bs=512 seek=2048 conv=notrunc status=none
@@ -224,17 +224,17 @@ def importuj(akcja, zapisane, obrazy, duze, bledy=0, pominiete=0, czas=90):
 
 
 # 1. the place, czytnik, the main folder
-sprawdz("nadzorca: pendrive podłączony — Pliki pokazują miejsce „Pendrive”", czekaj(r"K1-PLIKI: pendrive: jest \(miejsce Pendrive\)"))
+sprawdz("nadzorca: pendrive podłączony — Pliki pokazują jego miejsce", czekaj(r"K1-PLIKI: pendrive 1: jest \(miejsce Pendrive\)"))
 zrzut("1-miejsce")
 sprawdz("„Pendrive”: czytnik w klatce (UID 106) dostaje pendrive tylko do odczytu, rozpoznaje FAT32; Pliki: 5 elementów "
         "(DCIM, 4 pliki — bez ukrytego)",
         widok(lambda: klik(*pendrive), "Pendrive", 5, czas=60) and
-        czekaj(r"K1-NADZORCA: pendrive: czytnik dla sd[a-z]+ \(tylko odczyt\), pid \d+, uid 106") and
+        czekaj(r"K1-NADZORCA: pendrive 1: czytnik dla sd[a-z]+ \(tylko odczyt\), pid \d+, uid 106") and
         czekaj(r"K1-CZYTNIK: pendrive: FAT32, klaster 4096 B"))
 zrzut("2-pendrive", gdy=lambda w, h, px: True)
 p = przyciski()
-sprawdz("przyciski pendrive'a bez zaznaczenia: tylko Importuj wszystkie (bez zmiany nazwy i usuwania; 0.10.7 krok 3)",
-        {"Importuj wszystkie"} == set(p), str(p))
+sprawdz("przyciski pendrive'a bez zaznaczenia: tylko Nowy folder (FAT32: da się pisać) i Importuj wszystkie",
+        {"Nowy folder", "Importuj wszystkie"} == set(p), str(p))
 # 2. DCIM › 100K1 → "Importuj wszystkie"
 sprawdz("DCIM (1 folder)", widok(lambda: q.dwuklik(*wiersz(0)), "Pendrive", 1))
 sprawdz("DCIM › 100K1: 9 plików (bez śmieci macOS „._…”)", widok(lambda: q.dwuklik(*wiersz(0)), "Pendrive", 9))
@@ -438,33 +438,33 @@ wm = [t.strip() for t in re.findall(r"([^;:]+?) \d+,\d+", mm.group(1))] if mm el
 w, h, px = zrzut("6c-menu-bez-aplikacji", gdy=lambda w, h, px: True)
 # 0.11.0 step 3: "Otwórz za pomocą" stays enabled for every file — the browser's sessions are in it (ADR 0052)
 sprawdz("menu pliku bez aplikacji: „Otwórz” wyszarzone (nie do kliknięcia); „Otwórz za pomocą” (sesje przeglądarki), "
-        "„Wyślij do”, „Zmień nazwę” i „Usuń”", wm == ["Otwórz za pomocą", "Wyślij do", "Zmień nazwę", "Usuń"], str(wm))
+        "„Wyślij do”, „Kopiuj na” pendrive, „Zmień nazwę” i „Usuń”",
+        wm == ["Otwórz za pomocą", "Wyślij do", "Kopiuj na Pendrive 1", "Zmień nazwę", "Usuń"], str(wm))
 q.pisz("esc")  # closes the menu (a click elsewhere would only close it, too)
 # 5. out and in
-n_b = q.ile(r"K1-PLIKI: pendrive: brak")
+n_b = q.ile(r"K1-PLIKI: pendrive 1: brak")
 widok(lambda: klik(*pendrive), "Pendrive", 5)
 q.monitor("device_del pen")
 sprawdz("wyjęcie pendrive'a: nadzorca zatrzymuje czytnik, Pliki wracają do Dokumentów",
-        czekaj(r"K1-PLIKI: pendrive: brak", od=n_b, czas=60) and czekaj(r"K1-NADZORCA: pendrive: odłączony — zatrzymuję czytnik") and
+        czekaj(r"K1-PLIKI: pendrive 1: brak", od=n_b, czas=60) and czekaj(r"K1-NADZORCA: pendrive 1: odłączony — zatrzymuję czytnik") and
         czekaj(r"K1-NADZORCA: czytnik zakończony sygnałem 9"))
 zrzut("7-wyjety", gdy=lambda w, h, px: True)
-n_j = q.ile(r"K1-PLIKI: pendrive: jest")
+n_j, n_c = q.ile(r"K1-PLIKI: pendrive 1: jest"), q.ile(r"K1-NADZORCA: pendrive 1: czytnik dla")
 q.monitor(f"drive_add 0 if=none,id=ntfs,file={ntfs},format=raw", "device_add usb-storage,id=pen2,drive=ntfs,bus=xhci.0")
-sprawdz("pendrive z NTFS włożony: miejsce „Pendrive” wraca", czekaj(r"K1-PLIKI: pendrive: jest", od=n_j, czas=60))
-n_c = q.ile(r"K1-NADZORCA: pendrive: czytnik dla")
+sprawdz("pendrive z uszkodzonym NTFS włożony: miejsce „Pendrive” wraca", czekaj(r"K1-PLIKI: pendrive 1: jest", od=n_j, czas=60))
 klik(*pendrive)
-sprawdz("NEGATYWNY: NTFS — czytnik odmawia, Pliki mówią, że K1 go jeszcze nie odczyta",
-        czekaj(r"K1-NADZORCA: pendrive: czytnik dla", od=n_c, czas=60) and czekaj(r"K1-CZYTNIK: pendrive: nie FAT") and
-        czekaj(r"K1-PLIKI: pendrive: nie do odczytu"))
+sprawdz("NEGATYWNY: uszkodzony NTFS (sam podpis) — czytnik odmawia, Pliki mówią, że K1 go nie odczyta",
+        czekaj(r"K1-NADZORCA: pendrive 1: czytnik dla", od=n_c, czas=60) and czekaj(r"K1-CZYTNIK: pendrive: (?:nie FAT|system plików uszkodzony)") and
+        czekaj(r"K1-PLIKI: pendrive 1: nie do odczytu"))
 zrzut("8-ntfs", gdy=lambda w, h, px: True)
 # 5a. (0.8.2 step 2) a small FAT32, a folder of 1100 pictures
-n_b = q.ile(r"K1-PLIKI: pendrive: brak")
+n_b = q.ile(r"K1-PLIKI: pendrive 1: brak")
 q.monitor("device_del pen2")
-czekaj(r"K1-PLIKI: pendrive: brak", od=n_b, czas=60)
-n_j = q.ile(r"K1-PLIKI: pendrive: jest")
+czekaj(r"K1-PLIKI: pendrive 1: brak", od=n_b, czas=60)
+n_j = q.ile(r"K1-PLIKI: pendrive 1: jest")
 q.monitor(f"drive_add 0 if=none,id=maly,file={maly},format=raw", "device_add usb-storage,id=pen3,drive=maly,bus=xhci.0")
 sprawdz("pendrive z małym FAT32 (mniej niż 65 525 klastrów; do 0.8.1: „nie FAT”) czytany jako FAT32",
-        czekaj(r"K1-PLIKI: pendrive: jest", od=n_j, czas=60) and widok(lambda: klik(*pendrive), "Pendrive", 1, czas=60) and
+        czekaj(r"K1-PLIKI: pendrive 1: jest", od=n_j, czas=60) and widok(lambda: klik(*pendrive), "Pendrive", 1, czas=60) and
         czekaj(r"K1-CZYTNIK: pendrive: FAT32, klaster 4096 B, 128 MiB"))
 sprawdz("folder 1100 zdjęć: czytnik wysyła dwie listy, Pliki pokazują wszystkie 1100 (do 0.8.1: pierwsze 1024)",
         widok(lambda: q.dwuklik(*wiersz(0)), "Pendrive", 1100, czas=120) and czekaj(r"K1-CZYTNIK: folder: 1100 elementów \(list: 2\)"))

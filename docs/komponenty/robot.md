@@ -14,7 +14,8 @@ i wydania; drugi raz od kroku 4 planu 0.10.9, który zmienił to, co niesie aktu
 | pakiety przeglądarki (Firefox ESR, biblioteki, curl) | Debian 13 (trixie, -updates, -security) | `InRelease` kluczami z `strefy/klucze/` (`scripts/odswiez-strefe.py`) | `strefy/baza.txt` (obraz bazowy stref, od 0.14.0 krok 1 — ADR 0066), `strefy/przegladarka.txt` (warstwa przeglądarki) |
 | pakiety aplikacji ze Sklepu — tylko razem z nowym obrazem bazowym (od 0.25.0, ADR 0094; poprawki bez nowej bazy robi robot aplikacji, niżej) | jw. | jw. (lista `APLIKACJE` w `scripts/odswiez-strefe.py`, każda osobno) | `strefy/<aplikacja>.txt` i nowa wersja aplikacji w `strefy/sklep.txt`; błąd jednej — jej tabela i wersja bez zmian i Issue „robot” z jej nazwą (ADR 0064 pkt 6), reszta idzie dalej; po scaleniu robot woła „Sklep — aplikacje” (`sklep.yml`) |
 
-Przy zmianie robot podbija `VERSION` (tylko PATCH) i dopisuje wpis w `CHANGELOG.md` ze znacznikiem `<!-- k1: poprawki -->`
+Przy zmianie robot podbija `VERSION` (tylko PATCH) i dopisuje wpis w `CHANGELOG.md` — po angielsku, a pod nagłówkiem
+`### Po polsku` to samo po polsku ze znacznikiem `<!-- k1: poprawki -->`
 (K1 pokazuje swoje zdanie „Ta aktualizacja zawiera istotne poprawki dotyczące bezpieczeństwa i jakości.”).
 Od 0.22.0 (ADR 0090, D6) numer jest wspólny dla gałęzi Głównej i Beta: `scripts/robot.sh` bierze następny wolny numer
 w MINOR Głównej z `scripts/nastepna-wersja.sh` (a `k1.yml` odmawia wydania, gdy tag tej wersji jest już na innym commicie).

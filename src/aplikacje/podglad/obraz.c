@@ -21,13 +21,13 @@ enum cel { CEL_WIDOK = 1, CEL_TAPETA = 2 };
 #define BLAD_PLIK (-1) /* larger than dekoder takes (K1_DEK_MAKS_BAJTY): not even asked */
 
 static struct k1_dekodowanie dek;
-static uint32_t zrodlo[BOK * BOK];
+static uint32_t piksele[BOK * BOK];
 static struct stan {
     uint32_t id, gen;
     int blad, mpx;     /* K1_DEK_BLAD_* or BLAD_PLIK when there is no picture (mpx: how large the photo is) */
-    int32_t w, h;      /* in zrodlo */
+    int32_t w, h;      /* in piksele */
     int32_t zw, zh;    /* the photo itself, turned as seen */
-} jest;                /* what zrodlo holds (id 0: nothing) */
+} jest;                /* what piksele hold (id 0: nothing) */
 static char tapeta_tekst[96];
 const char *tapeta_stan;
 
@@ -127,14 +127,14 @@ static void zdekodowane(const struct k1_dek_praca *p, const struct k1_dek_wynik 
         return;
     }
     jest = (struct stan){ p->id, p->gen, w->blad, w->mpx, 0, 0, w->zw, w->zh };
-    if (w->blad == 0 && (w->w > BOK || w->h > BOK || k1_memfd_czytaj(fd, zrodlo, (size_t)w->w * (size_t)w->h * 4) != 0)) {
+    if (w->blad == 0 && (w->w > BOK || w->h > BOK || k1_memfd_czytaj(fd, piksele, (size_t)w->w * (size_t)w->h * 4) != 0)) {
         k1_log(TAG, "obraz: odrzucono obraz od dekodera");
         jest.blad = K1_DEK_BLAD_USZKODZONY;
     } else if (w->blad == 0) {
         jest.w = w->w;
         jest.h = w->h;
     }
-    widok_nowy(jest.blad == 0 ? zrodlo : NULL, jest.w, jest.h);
+    widok_nowy(jest.blad == 0 ? piksele : NULL, jest.w, jest.h);
     if (jest.blad == 0) {
         int32_t ww, wh;
         widok_rozmiar(&ww, &wh);
@@ -171,7 +171,7 @@ void obraz_nadzorca(void)
 void obraz_start(void)
 {
     dek = (struct k1_dekodowanie){ .apl = &apl, .kanal = KANAL_DEKODER, .nadzorca = FD_NADZORCA,
-                                   .skarbiec = apl.kanaly[KANAL_SKARBIEC].fd, .aktualna = aktualna,
+                                   .skarbiec = -1, .zrodlo = &zrodlo, .aktualna = aktualna,
                                    .gotowe = zdekodowane, .fd = -1 };
     apl.kanaly[KANAL_DEKODER].fd = -1;
     apl.kanaly[KANAL_DEKODER].dane = dekoder_odbierz;

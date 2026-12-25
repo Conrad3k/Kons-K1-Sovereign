@@ -8,23 +8,14 @@
 #include "k1_bajty.h"
 #include "k1_fat.h"
 
-#define WPIS 32
-#define ATR_UKRYTY 0x02
-#define ATR_SYSTEMOWY 0x04
-#define ATR_ETYKIETA 0x08
-#define ATR_FOLDER 0x10
-#define ATR_DLUGA 0x0f
-#define USUNIETY 0xe5
 #define KAWALEK (64u << 10)
 
+const uint8_t fat_dluga_miejsca[13] = { 1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30 };
 static uint8_t kawalek[KAWALEK];
 
-/* `n` bytes at `od` from the start of the stick; never beyond its end. */
 static int czytaj(struct fat *f, uint64_t od, void *buf, uint32_t n)
 {
-    if (od > f->n.rozmiar || n > f->n.rozmiar - od)
-        return FAT_BLAD_USZKODZONY;
-    return f->n.czytaj(f->n.ctx, od, buf, n) == 0 ? 0 : FAT_BLAD_ODCZYT;
+    return k1_nosnik_czytaj(&f->n, od, buf, n);
 }
 
 /* ---- finding the file system ---- */
@@ -55,7 +46,7 @@ static int bpb(struct fat *f, uint64_t start)
         !potega2(bps) || !potega2(spc) || spc * bps > FAT_KLASTER_MAKS || res == 0 || nfat < 1 || nfat > 2 ||
         fatsz == 0 || razem == 0)
         return FAT_BLAD_FORMAT;
-    meta = res + (uint64_t)nfat * fatsz + ((uint64_t)korzen * WPIS + bps - 1) / bps;
+    meta = res + (uint64_t)nfat * fatsz + ((uint64_t)korzen * FAT_WPIS + bps - 1) / bps;
     if (meta >= razem)
         return FAT_BLAD_FORMAT;
     klastrow = (uint32_t)((razem - meta) / spc);
@@ -85,61 +76,23 @@ static int bpb(struct fat *f, uint64_t start)
     return 0;
 }
 
-/* GPT (a protective MBR said so): the partitions in its table, the first one with a FAT volume. */
-static int gpt(struct fat *f)
+static int proba(void *ctx, uint64_t start)
 {
-    uint8_t h[512], e[128];
-    uint64_t lba;
-    uint32_t ile, rozm;
-    int r = czytaj(f, 512, h, sizeof h);
-    if (r != 0 || memcmp(h, "EFI PART", 8) != 0)
-        return r == FAT_BLAD_ODCZYT ? r : FAT_BLAD_FORMAT;
-    lba = k1_c64(h + 72);
-    ile = k1_c32(h + 80);
-    rozm = k1_c32(h + 84);
-    if (rozm < 128 || rozm > 1024 || rozm % 8 != 0 || lba < 2 || lba > f->n.rozmiar / 512)
-        return FAT_BLAD_FORMAT;
-    for (uint32_t i = 0; i < ile && i < 128; i++) {
-        static const uint8_t zero[16];
-        uint64_t pierwszy;
-        if ((r = czytaj(f, lba * 512 + (uint64_t)i * rozm, e, sizeof e)) != 0)
-            return r == FAT_BLAD_ODCZYT ? r : FAT_BLAD_FORMAT;
-        pierwszy = k1_c64(e + 32);
-        if (memcmp(e, zero, 16) == 0 || pierwszy == 0 || pierwszy > f->n.rozmiar / 512)
-            continue;
-        if ((r = bpb(f, pierwszy * 512)) != FAT_BLAD_FORMAT)
-            return r;
-    }
-    return FAT_BLAD_FORMAT;
+    return bpb(ctx, start);
 }
 
-int fat_otworz(struct fat *f, const struct fat_nosnik *n)
+int fat_otworz(struct fat *f, const struct k1_nosnik *n)
 {
-    uint8_t b[512];
-    int r, ochronny = 0;
     memset(f, 0, sizeof *f);
     f->n = *n;
-    if (n->rozmiar < 512)
-        return FAT_BLAD_FORMAT;
-    if ((r = bpb(f, 0)) != FAT_BLAD_FORMAT) /* a stick without a partition table ("superfloppy") */
-        return r;
-    if ((r = czytaj(f, 0, b, sizeof b)) != 0)
-        return r;
-    if (b[510] != 0x55 || b[511] != 0xaa)
-        return FAT_BLAD_FORMAT;
-    for (int i = 0; i < 4; i++)
-        ochronny |= b[446 + 16 * i + 4] == 0xee;
-    if (ochronny)
-        return gpt(f);
-    for (int i = 0; i < 4; i++) { /* MBR: the four primary partitions (extended ones: not on sticks) */
-        const uint8_t *e = b + 446 + 16 * i;
-        uint32_t lba = k1_c32(e + 8);
-        if (e[4] == 0 || e[4] == 0x05 || e[4] == 0x0f || e[4] == 0x85 || lba == 0)
-            continue;
-        if ((r = bpb(f, (uint64_t)lba * 512)) != FAT_BLAD_FORMAT)
-            return r;
-    }
-    return FAT_BLAD_FORMAT;
+    return k1_partycje_kazda(n, proba, f);
+}
+
+int fat_otworz_w(struct fat *f, const struct k1_nosnik *n, uint64_t start)
+{
+    memset(f, 0, sizeof *f);
+    f->n = *n;
+    return bpb(f, start);
 }
 
 /* ---- the table of clusters ---- */
@@ -199,21 +152,14 @@ int fat_nastepny(struct fat *f, uint32_t k, uint32_t *nast)
     return nastepny(f, k, nast);
 }
 
-static uint64_t gdzie(const struct fat *f, uint32_t k)
+uint64_t fat_gdzie(const struct fat *f, uint32_t k)
 {
-    return f->start + f->dane_od + (uint64_t)(k - 2) * f->klaster;
+    return f->dane_od + (uint64_t)(k - 2) * f->klaster;
 }
 
 /* ---- folders ---- */
 
-struct dluga {
-    uint16_t z[20 * 13];
-    int czeka;   /* the next part expected (20..1), 0: none */
-    int gotowa;  /* all parts read */
-    uint8_t suma;
-};
-
-static uint8_t suma_krotkiej(const uint8_t *n)
+uint8_t fat_suma_krotkiej(const uint8_t n[11])
 {
     uint8_t s = 0;
     for (int i = 0; i < 11; i++)
@@ -221,10 +167,9 @@ static uint8_t suma_krotkiej(const uint8_t *n)
     return s;
 }
 
-/* A part of a long name: parts come from the last (flag 0x40) down to 1, all with the checksum of the short entry. */
-static void czesc_dlugiej(struct dluga *d, const uint8_t *e)
+/* Parts come from the last (flag 0x40) down to 1, all with the checksum of the short entry. */
+void fat_dluga_czesc(struct fat_dluga *d, const uint8_t e[FAT_WPIS])
 {
-    static const uint8_t poz[13] = { 1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30 };
     int nr = e[0] & 0x1f;
     if (e[0] & 0x40) {
         memset(d->z, 0xff, sizeof d->z);
@@ -237,9 +182,22 @@ static void czesc_dlugiej(struct dluga *d, const uint8_t *e)
         return;
     }
     for (int i = 0; i < 13; i++)
-        d->z[(nr - 1) * 13 + i] = k1_c16(e + poz[i]);
+        d->z[(nr - 1) * 13 + i] = k1_c16(e + fat_dluga_miejsca[i]);
     d->czeka = nr - 1;
     d->gotowa = nr == 1;
+}
+
+void fat_wpis_nazwa(const struct fat_dluga *d, const uint8_t e[FAT_WPIS], char out[K1_DOK_NAZWA])
+{
+    if (d->gotowa && d->suma == fat_suma_krotkiej(e))
+        fat_nazwa_dluga(d->z, 20 * 13, out);
+    else
+        fat_nazwa_krotka(e, e[12], out);
+}
+
+uint32_t fat_wpis_klaster(const struct fat *f, const uint8_t e[FAT_WPIS])
+{
+    return k1_c16(e + 26) | (f->typ == 32 ? (uint32_t)k1_c16(e + 20) << 16 : 0);
 }
 
 /* Days since 1970-01-01 of a date (H. Hinnant's days_from_civil). */
@@ -254,7 +212,7 @@ static int64_t dni(int r, int m, int d)
     return era * 146097 + doe - 719468;
 }
 
-static int64_t czas(uint16_t t, uint16_t d)
+int64_t fat_czas(uint16_t t, uint16_t d)
 {
     int r = 1980 + (d >> 9), m = (d >> 5) & 15, dz = d & 31, g = t >> 11, mi = (t >> 5) & 63, s = (t & 31) * 2;
     if (d == 0 || m < 1 || m > 12 || dz < 1 || g > 23 || mi > 59 || s > 59)
@@ -262,22 +220,58 @@ static int64_t czas(uint16_t t, uint16_t d)
     return dni(r, m, dz) * 86400 + g * 3600 + mi * 60 + s;
 }
 
+void fat_spacer_od(const struct fat *f, struct fat_spacer *s, uint32_t klaster)
+{
+    memset(s, 0, sizeof *s);
+    s->staly = klaster == 0 && f->typ != 32; /* FAT12/16: the root folder has its fixed place */
+    s->klaster = klaster != 0 ? klaster : f->korzen_klaster;
+    s->ostatni = s->klaster;
+}
+
+int fat_spacer_wpis(struct fat *f, struct fat_spacer *s, uint8_t e[FAT_WPIS], uint64_t *polozenie)
+{
+    uint64_t od, blok;
+    int r;
+    if (s->blad == 0 && (s->staly ? s->w >= f->korzen_wpisow * FAT_WPIS : s->klaster == 0))
+        return 0;
+    if (s->wpisow == FAT_FOLDER_MAKS)
+        return 0;
+    if (s->blad != 0 || (!s->staly && !poprawny(f, s->klaster)))
+        return s->blad != 0 ? s->blad : FAT_BLAD_USZKODZONY;
+    od = (s->staly ? f->korzen_od : fat_gdzie(f, s->klaster)) + s->w;
+    blok = od - od % f->sektor;
+    if (!s->blok_jest || s->blok_od != blok) {
+        s->blok_jest = 0;
+        if ((r = czytaj(f, f->start + blok, s->blok, f->sektor)) != 0)
+            return r;
+        s->blok_od = blok;
+        s->blok_jest = 1;
+    }
+    memcpy(e, s->blok + (od - blok), FAT_WPIS);
+    *polozenie = od;
+    s->wpisow++;
+    s->w += FAT_WPIS;
+    if (!s->staly && s->w == f->klaster) {
+        s->w = 0;
+        s->ostatni = s->klaster; /* an error here comes with the next entry: this one is good */
+        s->blad = ++s->krokow > f->klastrow ? FAT_BLAD_USZKODZONY /* a loop */ : nastepny(f, s->ostatni, &s->klaster);
+    }
+    return 1;
+}
+
 /* A short entry `e` at `polozenie` (after its long name, if any) into `w`; 0 when it is to be shown. */
-static int krotki(const struct fat *f, const uint8_t *e, uint64_t polozenie, const struct dluga *d, struct fat_wpis *w)
+static int krotki(const struct fat *f, const uint8_t *e, uint64_t polozenie, const struct fat_dluga *d, struct fat_wpis *w)
 {
     uint8_t atr = e[11];
     memset(w, 0, sizeof *w);
-    if ((atr & (ATR_ETYKIETA | ATR_UKRYTY | ATR_SYSTEMOWY)) || e[0] == '.')
+    if ((atr & (FAT_ATR_ETYKIETA | FAT_ATR_UKRYTY | FAT_ATR_SYSTEMOWY)) || e[0] == '.')
         return -1; /* the label, hidden and system entries, "." and ".." */
     w->polozenie = polozenie;
-    w->folder = (atr & ATR_FOLDER) != 0;
-    w->klaster = k1_c16(e + 26) | (f->typ == 32 ? (uint32_t)k1_c16(e + 20) << 16 : 0);
+    w->folder = (atr & FAT_ATR_FOLDER) != 0;
+    w->klaster = fat_wpis_klaster(f, e);
     w->rozmiar = w->folder ? 0 : k1_c32(e + 28);
-    w->czas = czas(k1_c16(e + 22), k1_c16(e + 24));
-    if (d->gotowa && d->suma == suma_krotkiej(e))
-        fat_nazwa_dluga(d->z, 20 * 13, w->nazwa);
-    else
-        fat_nazwa_krotka(e, e[12], w->nazwa);
+    w->czas = fat_czas(k1_c16(e + 22), k1_c16(e + 24));
+    fat_wpis_nazwa(d, e, w->nazwa);
     if (w->nazwa[0] == '.') /* ".Trashes", "._photo.jpg": hidden on the stick's other systems */
         return -1;
     if ((w->folder || w->rozmiar > 0) && !poprawny(f, w->klaster))
@@ -285,57 +279,63 @@ static int krotki(const struct fat *f, const uint8_t *e, uint64_t polozenie, con
     return 0;
 }
 
-/* The entries of one block (`n` bytes at `od` on the stick). 1 = the end of the folder (or `kazdy` stopped). */
-static int blok(struct fat *f, uint64_t od, uint32_t n, struct dluga *d, uint32_t *wpisow,
-                int (*kazdy)(void *, const struct fat_wpis *), void *ctx)
-{
-    uint8_t b[FAT_SEKTOR_MAKS];
-    for (uint32_t s = 0; s < n; s += f->sektor) {
-        int r = czytaj(f, od + s, b, f->sektor);
-        if (r != 0)
-            return r;
-        for (uint32_t i = 0; i < f->sektor; i += WPIS) {
-            const uint8_t *e = b + i;
-            struct fat_wpis w;
-            if (e[0] == 0 || ++*wpisow > FAT_FOLDER_MAKS)
-                return 1;
-            if (e[0] == USUNIETY) {
-                d->czeka = d->gotowa = 0;
-            } else if ((e[11] & 0x3f) == ATR_DLUGA) {
-                czesc_dlugiej(d, e);
-            } else {
-                int pokaz = krotki(f, e, od + s + i - f->start, d, &w) == 0;
-                d->czeka = d->gotowa = 0;
-                if (pokaz && kazdy(ctx, &w) != 0)
-                    return 1;
-            }
-        }
-    }
-    return 0;
-}
-
 int fat_folder(struct fat *f, uint32_t klaster, int (*kazdy)(void *ctx, const struct fat_wpis *w), void *ctx)
 {
-    struct dluga d;
-    uint32_t wpisow = 0, krokow = 0;
+    struct fat_spacer s;
+    struct fat_dluga d;
+    uint8_t e[FAT_WPIS];
+    uint64_t polozenie;
     int r;
     memset(&d, 0, sizeof d);
-    if (klaster == 0 && f->typ != 32) { /* FAT12/16: the root folder has its fixed place */
-        r = blok(f, f->start + f->korzen_od, f->korzen_wpisow * WPIS, &d, &wpisow, kazdy, ctx);
-        return r < 0 ? r : 0;
+    fat_spacer_od(f, &s, klaster);
+    while ((r = fat_spacer_wpis(f, &s, e, &polozenie)) > 0 && e[0] != 0) {
+        struct fat_wpis w;
+        if (e[0] != FAT_USUNIETY && (e[11] & 0x3f) == FAT_ATR_DLUGA) {
+            fat_dluga_czesc(&d, e);
+            continue;
+        }
+        if (e[0] != FAT_USUNIETY) {
+            if ((e[11] & (FAT_ATR_ETYKIETA | FAT_ATR_FOLDER)) == FAT_ATR_ETYKIETA && !f->etykieta_jest) {
+                memcpy(f->etykieta, e, sizeof f->etykieta);
+                f->etykieta_jest = 1;
+            }
+            if (krotki(f, e, polozenie, &d, &w) == 0 && kazdy(ctx, &w) != 0)
+                return 0;
+        }
+        d.czeka = d.gotowa = 0;
     }
-    if (klaster == 0)
-        klaster = f->korzen_klaster;
-    if (!poprawny(f, klaster))
-        return FAT_BLAD_USZKODZONY;
-    while (klaster != 0) {
-        r = blok(f, gdzie(f, klaster), f->klaster, &d, &wpisow, kazdy, ctx);
-        if (r != 0)
-            return r < 0 ? r : 0;
-        if (++krokow > f->klastrow)
-            return FAT_BLAD_USZKODZONY; /* a loop in the chain */
-        if ((r = nastepny(f, klaster, &klaster)) != 0)
+    return r < 0 ? r : 0;
+}
+
+static int az_etykieta(void *ctx, const struct fat_wpis *w)
+{
+    (void)w;
+    return ((const struct fat *)ctx)->etykieta_jest;
+}
+
+int fat_etykieta(struct fat *f, char out[K1_DOK_NAZWA])
+{
+    uint8_t b[512];
+    int r = 0, n;
+    out[0] = '\0';
+    f->etykieta_jest = 0;
+    if ((r = fat_folder(f, 0, az_etykieta, f)) != 0)
+        return r;
+    if (!f->etykieta_jest) { /* the copy in the boot sector: the formatting program's */
+        int od = f->typ == 32 ? 71 : 43;
+        if ((r = czytaj(f, f->start, b, sizeof b)) != 0)
             return r;
+        if (b[od - 5] != 0x29 || memcmp(b + od, "NO NAME    ", 11) == 0)
+            return 0;
+        memcpy(f->etykieta, b + od, sizeof f->etykieta);
+    }
+    for (n = 11; n > 0 && (f->etykieta[n - 1] == ' ' || f->etykieta[n - 1] == 0); n--)
+        ;
+    if (n > 0) {
+        uint16_t z[11];
+        for (int i = 0; i < n; i++) /* a code page we do not know: "_" */
+            z[i] = f->etykieta[i] >= 0x80 || f->etykieta[i] < 0x20 ? '_' : f->etykieta[i];
+        fat_nazwa_dluga(z, n, out);
     }
     return 0;
 }
@@ -377,7 +377,7 @@ int fat_czytaj_od(struct fat *f, struct fat_kursor *c, uint32_t klaster, uint32_
         uint32_t w_klastrze = zostalo < f->klaster - w ? zostalo : f->klaster - w;
         for (uint32_t o = 0; o < w_klastrze; o += KAWALEK) {
             uint32_t n = w_klastrze - o < KAWALEK ? w_klastrze - o : KAWALEK;
-            if ((r = czytaj(f, gdzie(f, k) + w + o, kawalek, n)) != 0)
+            if ((r = czytaj(f, f->start + fat_gdzie(f, k) + w + o, kawalek, n)) != 0)
                 return r;
             if (pisz(ctx, kawalek, n) != 0)
                 return FAT_BLAD_ODCZYT;

@@ -25,7 +25,7 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | instalacja i aktualizacje | `instalacja.c`, `inst_*.c`, `aktualizacja*.c` | niżej, `instalator.md`, `aktualizacja.md` |
 | tryb ratunkowy i raport | `ratunek.c`, `raport*.c`, `linia_jadra.c` | niżej, `ratunek.md` |
 | język i motyw przed skarbcem, ekran powitalny | `jezyk.c`, `powitanie.c`, `komputer.c` | niżej, `jezyki.md`, `gui.md` |
-| pliki, pendrive, dekodery | `pendrive.c`, `dekoder.c`, `muzyka.c` | niżej, `czytnik.md`, `dekoder.md`, `dekoder_muzyki.md` |
+| pliki, pendrive, dekodery | `pendrive.c`, `dekoder.c`, `muzyka.c` | niżej, `czytnik.md`, `pisarz.md`, `dekoder.md`, `dekoder_muzyki.md` |
 | sieć i Wi-Fi | `siec*.c`, `wifi*.c` | `siec.md` |
 | strefy | `strefy*.c`, `obraz_strefy.c`, `pamiec_stref.c`, `sesje.c` | niżej, `strefa.md`, `raptor-bridge.md` |
 | Sklep | `sklep*.c` | `sklep.md` |
@@ -85,7 +85,8 @@ programem przy każdej budowie. Program testowy (tylko obraz testowy) stoi poza 
 | `siec` | 108 | nadzorca, skarbiec; gniazda, karta i wyniki szukania sieci w komunikatach | `getrandom`, `memfd_create` | 8 MiB | 24 | 64 KiB |
 | `dzwiek` | 111 | nadzorca; węzły karty (`DZWIEK_KARTA`) i kanały klientów (`DZWIEK_KLIENT`) w komunikatach | 15 numerów `ioctl` ALSA (`dzwiek.md`) | 16 MiB | 12 + klienci | 0 |
 | `instalator` (na prośbę) | 105 | sterowanie, źródło, cel (dysk, jego K1-EFI albo okno zapisu) | `pread64`, `pwrite64`, `fdatasync`, `getrandom` | 64 MiB | 16 | 16 KiB |
-| `czytnik` (na prośbę Plików) | 106 | Pliki, pendrive tylko do odczytu | `pread64`, `memfd_create` | 32 MiB | 16 | 17 MiB |
+| `czytnik` (na prośbę Plików, jeden na pendrive, do czterech) | 106 | nadzorca, pendrive tylko do odczytu, klienci od nadzorcy | `pread64`, `memfd_create` | 96 MiB | 24 | 17 MiB |
+| `pisarz` (po geście w Plikach, na jedno zadanie) | 113 | Pliki, pendrive do zapisu (`O_EXCL`) | `pread64`, `pwrite64`, `fdatasync` | 96 MiB | 16 | 0 |
 | `dekoder` (na prośbę Plików, Podglądu) | 107 | klient | `memfd_create` | 1216 MiB, najwyżej 1/6 pamięci komputera | 8 | 17 MiB; `RLIMIT_AS` 1152 MiB, 20 s procesora |
 | `dekoder_muzyki` (na prośbę Muzyki) | 112 | Muzyka | `memfd_create` | 896 MiB | 16 | 16 MiB; `RLIMIT_AS` 832 MiB, 300 s procesora |
 
@@ -200,9 +201,12 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - `SESJA` b = `zacheta_hasla()`: magazyn trwały bez hasła — gui pokazuje „Ustaw hasło” przy pierwszym starcie.
 
 ## Pliki, pendrive, dekodery
-- **Pendrive** (`pendrive.c`, ADR 0031): pierwszy cały dysk USB z nośnikiem bez partycji K1; nadzorca go nie czyta. Na
-  `PENDRIVE_OTWORZ` od Plików: pendrive `O_RDONLY` dla usługi `czytnik` i kanał czytnik ↔ Pliki (`PENDRIVE_KANAL`). Wyjęty →
-  `SIGKILL` czytnika i `PENDRIVE` a = 0.
+- **Pendrive'y** (`pendrive.c`, ADR 0116): do czterech całych dysków USB z nośnikiem bez partycji K1, każdy ze swoim numerem, póki jest
+  włożony; nadzorca ich nie czyta. Na `PENDRIVE_OTWORZ` od Plików: pendrive `O_RDONLY` dla czytnika tego numeru i kanał czytnik ↔ Pliki
+  (`PENDRIVE_KANAL`). Na `PENDRIVE_PLIK`: aplikacja dostaje kanał do czytnika (`PEN_KLIENT`, `PLIK_PENDRIVE`), a strefa — kopię, której
+  bajty nadzorca bierze od czytnika kanałem bez aplikacji (`strefy_do.c`). Ostatni klient odszedł → czytnik się kończy. Wyjęty →
+  `SIGKILL` czytnika i pisarza, `PENDRIVE` a = 0. Na `PENDRIVE_PISZ`: pendrive `O_RDWR | O_EXCL` dla pisarza (`pisarz.md`), jednego naraz;
+  na `PENDRIVE_WYSUN` („Wysuń”): koniec czytnika, a pendrive ukryty do wyjęcia. Prośba w chwili, gdy pisarz się kończy, czeka na jego koniec. Inny pendrive w tym samym gnieździe poznaje po numerze nośnika z jądra (`diskseq`).
 - **Dekoder obrazów** (`dekoder.c`, ADR 0032): na `DEKODER` od Plików albo Podglądu nowy proces w klatce; drugi koniec kanału dostaje
   klient w `DEKODER_KANAL`. Jeden obraz na proces, jeden proces naraz, najwyżej jedna prośba w kolejce na klienta. Pamięć klatki —
   najwyżej 1/6 pamięci komputera, nie mniej niż 384 MiB.

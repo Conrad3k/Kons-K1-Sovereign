@@ -279,13 +279,17 @@ void raport_zasobow(void)
         const struct k1_profil *p = &profile[uslugi[i].profil];
         char sciezka[128];
         long long u = cpu_usec(p->nazwa), pam;
-        int pr = uslugi[i].profil;
+        int pr = uslugi[i].profil, dziala = 0;
+        if (uslugi[i].kolejna != 0)
+            continue; /* one sandbox, one line: the first row of the profile speaks for all */
+        for (size_t j = i; j < N_USLUG; j++)
+            dziala |= uslugi[j].profil == pr && uslugi[j].pid > 0;
         snprintf(sciezka, sizeof sciezka, K1_CGROUP "/%s/memory.current", p->nazwa);
-        pam = uslugi[i].pid > 0 ? cgroup_liczba(sciezka, NULL) : 0;
+        pam = dziala ? cgroup_liczba(sciezka, NULL) : 0;
         k = k1_komunikat_nowy(K1_KOM_ZASOBY_USLUGA, (uint32_t)pr,
-                              uslugi[i].pid > 0 && poprz[pr] > 0 && u >= poprz[pr] && dt > 0.1 ? promile(u - poprz[pr], dt, cpus) : 0,
+                              dziala && poprz[pr] > 0 && u >= poprz[pr] && dt > 0.1 ? promile(u - poprz[pr], dt, cpus) : 0,
                               (int32_t)(pam > 0 ? (pam >> 10 > INT32_MAX ? INT32_MAX : pam >> 10) : 0),
-                              uslugi[i].pid > 0 ? 1 : 0, 0, 0);
+                              dziala, 0, 0);
         poprz[pr] = u;
         k1_kanal_wyslij(zasoby_kanal, &k, sizeof k, -1);
     }

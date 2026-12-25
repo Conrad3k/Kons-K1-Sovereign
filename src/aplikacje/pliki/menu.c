@@ -59,7 +59,7 @@ static void pokaz(int32_t x, int32_t y)
 void menu_otworz(uint32_t wpis_id, int32_t x, int32_t y)
 {
     const struct k1_dok_wpis *w = wpis_tu(wpis_id);
-    enum k1_menu_miejsce gdzie = tu.pendrive ? K1_MM_PENDRIVE : tu.kosz ? K1_MM_KOSZ : K1_MM_PLIKI;
+    enum k1_menu_miejsce gdzie = tu.pendrive ? pen_zapis() ? K1_MM_PENDRIVE_ZAPIS : K1_MM_PENDRIVE : tu.kosz ? K1_MM_KOSZ : K1_MM_PLIKI;
     if (w == NULL)
         return;
     menu_zamknij();
@@ -70,6 +70,9 @@ void menu_otworz(uint32_t wpis_id, int32_t x, int32_t y)
     else
         k1_menu_pliku(&glowne, gdzie, w->rodzaj == K1_DOK_FOLDER, w->rodzaj == K1_DOK_PLIK ? w->typ : 0,
                       (uint32_t)apl.k.ustawienia[K1_UST_PROGRAMY]);
+    for (int nr = 1; nr <= K1_PENDRIVE_MAKS && gdzie == K1_MM_PLIKI; nr++) /* 0.30.0 (ADR 0116) */
+        if (nosniki[nr].jest && nosniki[nr].stan == PEN_GOTOWY && k1_pen_zapisywalny(nosniki[nr].system))
+            k1_menu_na_pendrive(&glowne, nr, pen_nazwa(nr));
     pokaz(x, y);
     loguj(wielu ? "menu kontekstowe (zaznaczonych)" : w->rodzaj == K1_DOK_FOLDER ? "menu kontekstowe (folderu)"
                                                                                 : "menu kontekstowe (pliku)",
@@ -145,6 +148,13 @@ static void wykonaj_poz(const struct k1_menu_poz *p)
     case K1_MA_USUN: usun_zaznaczone(gx, gy); break;
     case K1_MA_PRZYWROC: wykonaj(B_PRZYWROC); break;
     case K1_MA_NA_ZAWSZE: wykonaj(B_NA_ZAWSZE); break;
+    case K1_MA_NA_PENDRIVE:
+        blad = NULL;
+        if (wielu)
+            zapis_kopiuj(zazn.id, zazn.n, p->arg, 0);
+        else
+            zapis_kopiuj(&id, 1, p->arg, 0);
+        break;
     case K1_MA_IMPORTUJ: wykonaj(B_IMPORTUJ); break;
     default: break;
     }
