@@ -2,8 +2,8 @@
  *
  * ekran gives the shell Ctrl+Alt+Del and never a window (ekran zabezpieczenia.c); the shell shows this panel of its own
  * kind (K1_POW_ZABEZPIECZENIA): ekran keeps it above everything, darkens the rest and gives it every key and click while
- * it shows. A menu — "Zablokuj" (only with a password), "Hasło", "Uśpij" (a computer that can sleep), "Uruchom ponownie",
- * "Wyłącz" — and the password's form
+ * it shows. A menu — "Zablokuj" and "Wyloguj" (only with a password: the session waits, the session closes — ADR 0114),
+ * "Hasło", "Uśpij" (a computer that can sleep), "Uruchom ponownie", "Wyłącz" — and the password's form
  * (haslo.c): the only place where K1 asks for its password besides the password screen at the start and after locking.
  * Arrows or Tab choose, Enter confirms, Esc goes back (the form → the menu → the desktop). The window "Ustaw hasło"
  * (ochrona.c) opens it on the form. The tests click by its log line ("ekran zabezpieczeń: …") or by the screen's
@@ -18,12 +18,13 @@
 #include "k1_rysuj.h"
 
 #define ZAB_SZER 480
-#define ZAB_WYS 624 /* the menu with all five rows */
+#define ZAB_WYS 624 /* the menu with five rows; six stand closer */
 #define LEWO 60              /* the content's left edge in the panel */
 #define TRESC (ZAB_SZER - 2 * LEWO)
 #define WIERSZ_Y 200         /* the menu's first row */
 #define WIERSZ_H 52
 #define WIERSZ_KROK 64
+#define WIERSZ_KROK_6 56     /* all six: closer, each lower by as much */
 #define POLE_Y 200           /* the form's first field (its label 8 px above) */
 #define POLE_H 40
 #define POLE_KROK 64
@@ -31,9 +32,9 @@
 
 struct k1_powierzchnia zab;
 enum { Z_MENU, Z_HASLO };
-enum { M_ZABLOKUJ, M_HASLO, M_USPIJ, M_RESTART, M_WYLACZ, M_LICZBA };
-static const char *const WIERSZE[M_LICZBA] = { TS("Zablokuj"), TS("Hasło"), TS("Uśpij"), TS("Uruchom ponownie"), TS("Wyłącz") };
-static const char *const OPISY[M_LICZBA] = { "", TS("ustaw, zmień, wyłącz"), "", "", "" };
+enum { M_ZABLOKUJ, M_WYLOGUJ, M_HASLO, M_USPIJ, M_RESTART, M_WYLACZ, M_LICZBA };
+static const char *const WIERSZE[M_LICZBA] = { TS("Zablokuj"), TS("Wyloguj"), TS("Hasło"), TS("Uśpij"), TS("Uruchom ponownie"), TS("Wyłącz") };
+static const char *const OPISY[M_LICZBA] = { TS("okna zostają"), TS("zamyka okna"), TS("ustaw, zmień, wyłącz"), "", "", "" };
 enum { B_WROC, B_WYLACZ_HASLO, B_ZAPISZ, B_LICZBA };
 static int otwarty, tryb, wybrany = M_HASLO, hover = -1, ostatnie_pola = -1;
 static char pod_menu[120]; /* under the menu: what the form did */
@@ -63,7 +64,7 @@ void zab_utworz(int jak)
 
 static int dostepny(int i)
 {
-    return i == M_ZABLOKUJ ? zablokuj_mozna > 0 : i == M_USPIJ ? uspij_mozna : 1;
+    return i == M_ZABLOKUJ || i == M_WYLOGUJ ? zablokuj_mozna > 0 : i == M_USPIJ ? uspij_mozna : 1;
 }
 
 int zab_otwarty(void)
@@ -112,13 +113,22 @@ static void wybierz_formularz(void)
         haslo_formularz(hasla.wlaczone ? HF_ZMIEN : HF_USTAW);
 }
 
-/* The menu's rows (the ones shown) into p, their numbers into nr; how many. */
-static int wiersze(struct k1_przycisk *p, int *nr)
+static int32_t krok_wiersza(void)
 {
     int n = 0;
     for (int i = 0; i < M_LICZBA; i++)
+        n += dostepny(i);
+    return n > 5 ? WIERSZ_KROK_6 : WIERSZ_KROK;
+}
+
+/* The menu's rows (the ones shown) into p, their numbers into nr; how many. */
+static int wiersze(struct k1_przycisk *p, int *nr)
+{
+    int32_t krok = krok_wiersza(), h = WIERSZ_H - (WIERSZ_KROK - krok);
+    int n = 0;
+    for (int i = 0; i < M_LICZBA; i++)
         if (dostepny(i)) {
-            p[n] = (struct k1_przycisk){ LEWO, WIERSZ_Y + n * WIERSZ_KROK, TRESC, WIERSZ_H, k1_t(WIERSZE[i]), K1_PRZ_CICHY };
+            p[n] = (struct k1_przycisk){ LEWO, WIERSZ_Y + n * krok, TRESC, h, k1_t(WIERSZE[i]), K1_PRZ_CICHY };
             nr[n++] = i;
         }
     return n;
@@ -185,14 +195,14 @@ static void rysuj_wiersze(struct k1_obraz *o, const struct k1_motyw *m)
         k1_zaokraglony(o, (float)p[i].x, (float)p[i].y, (float)p[i].w, (float)p[i].h, 10, k1_kolor(K1_KREM, f ? 34 : 20));
         k1_obrys(o, (float)p[i].x, (float)p[i].y, (float)p[i].w, (float)p[i].h, 10, nr[i] == wybrany ? 2.0f : 1.0f,
                  nr[i] == wybrany ? k1_kolor(K1_TERAKOTA, 255) : k1_kolor(K1_KREM, 40));
-        k1_tekst(o, K1_CZ_TEKST, p[i].x + 20, p[i].y + 32, p[i].etykieta, k1_kolor(K1_KREM, 255), 0);
-        k1_tekst(o, K1_CZ_MALA, p[i].x + p[i].w - 20 - k1_tekst_szer(K1_CZ_MALA, k1_t(OPISY[nr[i]])), p[i].y + 31, k1_t(OPISY[nr[i]]),
+        k1_tekst(o, K1_CZ_TEKST, p[i].x + 20, p[i].y + p[i].h / 2 + 6, p[i].etykieta, k1_kolor(K1_KREM, 255), 0);
+        k1_tekst(o, K1_CZ_MALA, p[i].x + p[i].w - 20 - k1_tekst_szer(K1_CZ_MALA, k1_t(OPISY[nr[i]])), p[i].y + p[i].h / 2 + 5, k1_t(OPISY[nr[i]]),
                  k1_kolor(K1_KREM, 150), 0);
         k1_el(K1_EL_PRZYCISK, p[i].etykieta, p[i].x, p[i].y, p[i].w, p[i].h, nr[i] == wybrany ? K1_EL_WYBRANY : 0);
     }
     (void)m;
     if (pod_menu[0])
-        srodek(o, K1_CZ_MALA_MOCNA, WIERSZ_Y + n * WIERSZ_KROK + 16, pod_menu, k1_kolor(K1_KREM, 220));
+        srodek(o, K1_CZ_MALA_MOCNA, WIERSZ_Y + n * krok_wiersza() + 16, pod_menu, k1_kolor(K1_KREM, 220));
 }
 
 static void rysuj_formularz(struct k1_obraz *o, const struct k1_motyw *m)
@@ -253,9 +263,9 @@ void rysuj_zab(void)
 static void wykonaj(int i)
 {
     /* k1: napis do logu */
-    static const char *const log[M_LICZBA] = { "zablokowanie", "hasło", "usypianie komputera", "ponowne uruchamianie komputera",
+    static const char *const log[M_LICZBA] = { "zablokowanie", "wylogowanie", "hasło", "usypianie komputera", "ponowne uruchamianie komputera",
                                                "wyłączanie komputera" };
-    static const int32_t wylacz[M_LICZBA] = { [M_ZABLOKUJ] = 2, [M_USPIJ] = 3, [M_RESTART] = 1, [M_WYLACZ] = 0 };
+    static const int32_t wylacz[M_LICZBA] = { [M_ZABLOKUJ] = 2, [M_WYLOGUJ] = 4, [M_USPIJ] = 3, [M_RESTART] = 1, [M_WYLACZ] = 0 };
     if (i < 0 || i >= M_LICZBA || !dostepny(i))
         return;
     k1_log(TAG, "ekran zabezpieczeń: %s", log[i]);

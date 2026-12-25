@@ -44,5 +44,5 @@ void sen(void)
     for (uint16_t t = K1_KOM_SEN; t <= K1_KOM_STREFA_POBUDKA; t++)
         for (int kier = 1; kier <= K1_KIER_MAKS; kier++)
             EXPECT(!k1_komunikat_z_deskryptorem(t, (enum k1_kanal_kierunek)kier));
-    EXPECT(ok(K(K1_KOM_WYLACZ, 0, 3, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && zle(K(K1_KOM_WYLACZ, 0, 4, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(ok(K(K1_KOM_WYLACZ, 0, 3, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && zle(K(K1_KOM_WYLACZ, 0, 5, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
 }

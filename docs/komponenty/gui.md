@@ -135,8 +135,8 @@ poprzedniego takiego okna, i gdy żadne inne okno wyboru nie jest otwarte. Inacz
 
 ## Ekran zabezpieczeń (ADR 0061)
 Ctrl+Alt+Del rozpoznaje ekran i daje go tylko powłoce. gui pokazuje powierzchnię `K1_POW_ZABEZPIECZENIA`, którą ekran trzyma nad
-wszystkim i przyciemnia resztę; aplikacja tego skrótu nie dostaje. Wiersze: „Zablokuj” (tylko z hasłem), „Uśpij”
-(gdy komputer umie spać), „Hasło”, „Uruchom ponownie”, „Wyłącz”. Formularz hasła (`haslo.c`) — ustaw, zmień, wyłącz — jest tylko tutaj: hasło idzie w zapieczętowanym memfd prosto do
+wszystkim i przyciemnia resztę; aplikacja tego skrótu nie dostaje. Wiersze: „Zablokuj” i „Wyloguj” (tylko z hasłem), „Hasło”, „Uśpij”
+(gdy komputer umie spać), „Uruchom ponownie”, „Wyłącz”. Formularz hasła (`haslo.c`) — ustaw, zmień, wyłącz — jest tylko tutaj: hasło idzie w zapieczętowanym memfd prosto do
 skarbca (`SKARB_HASLO` przyjmuje tylko od gui), jest od razu czyszczone i nigdy nie trafia do logu.
 
 ## Skala interfejsu (ADR 0089)

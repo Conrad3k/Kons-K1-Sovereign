@@ -1,13 +1,14 @@
-/* K1 nadzorca — the password screen (logowanie): its two channels, and the lock after sleep (0.29.0, ADR 0109). Part of
- * nadzorca (see main.c).
+/* K1 nadzorca — the password screen (logowanie): its two channels, and the lock over a running session (0.29.0, ADR 0109).
+ * Part of nadzorca (see main.c).
  *
  * logowanie runs in two situations. At the start, while the vault waits for its password — there is no desktop yet
- * (skarb.c). And over the running desktop, when the computer goes to sleep with a password set: the session is **locked**
+ * (skarb.c). And over the running desktop, when the computer goes to sleep with a password set, or the user chose
+ * "Zablokuj" (0.30.0, ADR 0114): the session is **locked**
  * — ekran draws nothing but the password screen and gives nobody else a key or a click (BLOKADA), the applications and the
  * zones wait underneath with their windows. skarbiec checks the password (the same limit of attempts as at the start)
  * and says so to nadzorca itself, never through logowanie; only that opens the session. Fail closed: a new ekran is told
  * of the lock before its first client, a new skarbiec is locked anyway, and without logowanie there is only the wallpaper.
- * "Zablokuj" is another thing (ADR 0017): it closes the session and the vault — its key leaves the memory. */
+ * "Wyloguj" is another thing (ADR 0017, 0114): it closes the session and the vault — its key leaves the memory. */
 #include "nadzorca.h"
 
 int haslo_kanal = -1; /* our end of its request channel (its fd 4) */
@@ -56,7 +57,7 @@ void obsluz_haslo(void)
             ratunek_prosba(k.a);
         } else if (w == K1_ODB_JEST && k.typ == K1_KOM_WYLACZ && k.a == 3) {
             sen_prosba("ekran hasła");
-        } else if (w == K1_ODB_JEST && k.typ == K1_KOM_WYLACZ && k.a != 2) {
+        } else if (w == K1_ODB_JEST && k.typ == K1_KOM_WYLACZ && k.a <= 1) {
             wylacz(k.a);
         } else {
             k1_log(TAG, "odrzucono prośbę od ekranu hasła");
@@ -80,7 +81,7 @@ void blokada_zaloz(void)
     if (zablokowane || !blokada_mozliwa() || etap_startu() != E_PULPIT)
         return; /* no password — nothing to ask for; the password screen of the start is there already */
     zablokowane = 1;
-    k1_log(TAG, "blokada: sesja zostaje, po pobudce ekran hasła");
+    k1_log(TAG, "blokada: sesja zostaje, nad nią ekran hasła");
     if (do_ekranu(1) != 0 && ekran()->pid > 0) { /* it cannot be told: a new one gets the lock first */
         ekran()->bez_liczenia = 1;
         kill(ekran()->pid, SIGKILL);

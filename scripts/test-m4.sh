@@ -63,8 +63,6 @@ if tryb == "haslo":
             f"uruchomień ekranu: {t_[:pierwszy].count('K1-NADZORCA: uruchomiono ekran (')}")
     sprawdz("z hasłem: w menu Start jest „Zablokuj” (0.11.5)",
             czekaj(r"K1-GUI: hasło ustawione: Zablokuj dostępne", czas=30))
-    # 0.6.3: Start → Zablokuj (0.11.5; before: Wyloguj): the apps close, the vault locks again, the password screen
-    # comes back.
     u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(.*rozdzielczość (\d+)x(\d+), skala \d+, odświeżanie \d+, język 0\)", czas=10)
     t_ = tekst()
     sprawdz("(ADR 0098) po haśle pulpit rysuje się raz, od razu w zapisanej rozdzielczości — ekran wita go, gdy ją ustawi",
@@ -74,6 +72,10 @@ if tryb == "haslo":
     kt = kursor_teraz()
     if kt:
         kursor[:] = list(kt)
+    # 0.30.0 (ADR 0114): Start → Zablokuj — the session stays under the password screen, nothing starts again
+    procesy = lambda: (q.ile(r"K1-NADZORCA: uruchomiono ekran \("), q.ile(r"K1-GUI: pulpit gotowy: Start"),
+                       q.ile(r"K1-SKARBIEC: magazyn odblokowany"))
+    przed = procesy()
     if g:
         klik(int(g.group(1)), int(g.group(2)))
         m = czekaj(r"menu Start otwarte \(.*; Zablokuj (\d+),(\d+);", czas=20)
@@ -81,30 +83,33 @@ if tryb == "haslo":
             klik(int(m.group(1)), int(m.group(2)))
     sprawdz("NEGATYWNE: Zablokuj nie pokazuje ekranu „Wyłączanie” (0.10.7 krok 6)",
             czekaj(r"K1-NADZORCA: zablokowanie na prośbę", czas=30) and "ekran wyłączania" not in tekst())
-    sprawdz("Start → Zablokuj: magazyn zamknięty, z powrotem ekran hasła",
-            czekaj(r"K1-NADZORCA: zablokowanie na prośbę", czas=30) and
-            czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", od=1, czas=90))
+    sprawdz("Start → Zablokuj: ekran hasła nad działającą sesją",
+            czekaj(r"K1-EKRAN: sesja zablokowana", czas=30) and czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", od=1, czas=90))
     zrzut("haslo-4-zablokowano")
-    # A new desktop, or Ctrl+Alt+Del below reaches the screen before gui is back and nobody opens the security screen.
-    n_p = q.ile(r"K1-GUI: pulpit gotowy")
+    pisz("z", "l", "e", "2", "ret")
+    sprawdz("NEGATYWNE: złe hasło nie otwiera zablokowanej sesji",
+            czekaj(r"K1-LOGOWANIE: złe hasło", od=1, czas=120) and "K1-NADZORCA: blokada zdjęta" not in tekst())
     pisz("t", "a", "j", "n", "e", "1", "ret")
-    sprawdz("po zablokowaniu hasło znów otwiera pulpit",
-            czekaj(r"K1-SKARBIEC: magazyn odblokowany", od=1, czas=120) and
-            czekaj(r"K1-GUI: pulpit gotowy", od=n_p, czas=90))
-    # 0.13.0 step 6: Ctrl+Alt+Del → "Zablokuj" (with a password the menu has it) — the password screen again
-    n_m = q.ile(r"K1-GUI: ekran zabezpieczeń: Zablokuj")
+    sprawdz("dobre hasło odsłania tę samą sesję: ekran, pulpit i magazyn nie startują od nowa",
+            czekaj(r"K1-NADZORCA: blokada zdjęta", czas=120) and czekaj(r"K1-EKRAN: sesja odblokowana", czas=30) and
+            procesy() == przed, f"{przed} → {procesy()}")
+    # 0.13.0 step 6: Ctrl+Alt+Del → "Wyloguj" (with a password the menu has it): the applications close, the vault
+    # forgets its key, the password screen as at the start
+    n_m, n_p = q.ile(r"K1-GUI: ekran zabezpieczeń: Zablokuj"), q.ile(r"K1-GUI: pulpit gotowy")
     monitor("sendkey ctrl-alt-delete")
-    mz = czekaj(r"K1-GUI: ekran zabezpieczeń: Zablokuj (\d+),(\d+); Hasło", od=n_m, czas=30)
-    sprawdz("z hasłem: Ctrl+Alt+Del — ekran zabezpieczeń z „Zablokuj”", mz)
+    mz = czekaj(r"K1-GUI: ekran zabezpieczeń: Zablokuj \d+,\d+; Wyloguj (\d+),(\d+); Hasło", od=n_m, czas=30)
+    sprawdz("z hasłem: Ctrl+Alt+Del — ekran zabezpieczeń z „Zablokuj” i „Wyloguj”", mz)
+    zrzut("haslo-5-zabezpieczenia")
     if mz:
         klik(int(mz.group(1)), int(mz.group(2)))
-    sprawdz("ekran zabezpieczeń → Zablokuj: ekran hasła",
-            czekaj(r"K1-NADZORCA: zablokowanie na prośbę", od=1, czas=30) and
+    sprawdz("ekran zabezpieczeń → Wyloguj: magazyn zamknięty, ekran hasła",
+            czekaj(r"K1-NADZORCA: wylogowanie na prośbę", czas=30) and
             czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", od=2, czas=90))
     pisz("t", "a", "j", "n", "e", "1", "ret")
-    sprawdz("i hasło znów otwiera pulpit", czekaj(r"K1-SKARBIEC: magazyn odblokowany", od=2, czas=120))
+    sprawdz("po wylogowaniu hasło otwiera magazyn i nowy pulpit",
+            czekaj(r"K1-SKARBIEC: magazyn odblokowany", od=1, czas=120) and czekaj(r"K1-GUI: pulpit gotowy", od=n_p, czas=90))
     t_ = tekst()
-    sprawdz("hasło nie trafia do logu", "tajne1" not in t_ and "zle1" not in t_ and "tajne2" not in t_)
+    sprawdz("hasło nie trafia do logu", not any(h in t_ for h in ("tajne1", "zle1", "zle2", "tajne2")))
     sprawdz("brak 'Kernel panic', błędów i zablokowanych wywołań", "Kernel panic" not in t_ and "BŁĄD" not in t_
             and "zabronione wywołanie" not in t_)
     q.koniec(wylacz=False)

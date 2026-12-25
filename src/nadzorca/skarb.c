@@ -40,7 +40,7 @@ enum etap_startu etap_startu(void)
 }
 int skarb_bez_dysku;   /* skarbiec runs without any K1-DANE: keep looking for a late one (0.5.8) */
 char skarb_dane[32];   /* the K1-DANE partition skarbiec has ("in use" for the installer) */
-/* The session can be locked (0.11.5): the vault is open and has a password — "Zablokuj" closes the applications and
+/* The session can be locked (0.11.5): the vault is open and has a password — "Wyloguj" closes the applications and
  * the password screen comes back. Without a password it would only close everything (one account per computer). */
 int blokada_mozliwa(void)
 {
@@ -120,7 +120,7 @@ void szukaj_pozno(void)
 
 /* Ends the session: the desktop and the apps first (quietly, so that they do not see ekran go away),
  * then skarbiec — it forgets the key; the new one reports the vault locked (the password screen) or
- * open (no password: the desktop again). Used for "Zablokuj" and for a late K1-DANE. */
+ * open (no password: the desktop again). Used for "Wyloguj" and for a late K1-DANE. */
 void zamknij_sesje(void)
 {
     for (size_t i = 0; i < N_USLUG; i++)
