@@ -1,6 +1,6 @@
 ---
 name: porzadki-k1
-description: "Porządki w kodzie Kons K1 jednym przemyślanym przejściem — rozplątanie ukrytych i zbędnych powiązań, nadmiaru i wyjątków, z naciskiem na bezpieczeństwo (granice zaufania, klatki, fail closed), przypadki brzegowe i mierzoną optymalizację. Na start pyta właściciela, czy pracować samemu, czy z subagentami (tylko do czytania). Wynik: propozycja planu porządków dla właściciela, potem jej kroki jako osobne PR-y."
+description: "Porządki w kodzie Kons K1 jednym przejściem — rozplątanie ukrytych i zbędnych powiązań, nadmiaru i wyjątków, z naciskiem na bezpieczeństwo (granice zaufania, klatki, fail closed), przypadki brzegowe i mierzoną optymalizację. Na start pyta właściciela, czy pracować samemu, czy z subagentami (tylko do czytania). Wynik: propozycja planu porządków dla właściciela, potem jej kroki jako osobne PR-y."
 disable-model-invocation: true
 argument-hint: "[część albo temat, np. „nadzorca”, „formaty komunikatów” — albo „krok N” zatwierdzonego planu porządków]"
 ---
