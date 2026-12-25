@@ -11,12 +11,10 @@ nie milknie na zajętym komputerze. Beta: nic ponad Główną. Następny temat w
 Data: 2026-12-24.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
+  
+1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
+-----------------------------------------------
 
-
-1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
----------------------------------------------------------
-   
-Do zrobienia przy okazji:
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
     [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
@@ -154,7 +152,7 @@ Uśpienie właściciel potwierdził przed przeniesieniem 0.29.0 BETA i 0.29.8 BE
       nowa, a potem raport na pendrive — log mówi, co obudziło komputer i czy karta pokazała klatkę („obudziło: …”, „obraz wrócił po …”).
 
 
-5. OTWARTE DECYZJE I DZIAŁANIA WŁAŚCICIELA
+5. OTWARTE DECYZJE I DZIAŁANIA
 ------------------------------------
 
 Do decyzji:
