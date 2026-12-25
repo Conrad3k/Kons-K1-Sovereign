@@ -19,6 +19,8 @@ static int od_strefy(const struct k1_komunikat *k)
 {
     if (k->typ == K1_KOM_PELNY_EKRAN)
         return powierzchnia(k->obiekt) && w(k->a, 0, 1) && zera(k, 1);
+    if (k->typ == K1_KOM_OKNO_ZMIANA) /* 0.30.0 */
+        return powierzchnia(k->obiekt) && zera(k, 0);
     if (!powierzchnia(k->obiekt) || !w(k->a, 1, K1_STREFA_BUFORY))
         return 0;
     if (k->typ == K1_KOM_STREFA_OBRAZ)
@@ -189,6 +191,12 @@ static int o_ekranie(const struct k1_komunikat *k)
     }
 }
 
+/* a × b: the picture of a zone's window */
+static int rozmiar_okna(const struct k1_komunikat *k)
+{
+    return w(k->a, K1_OKNO_MIN_SZER, K1_POW_MAKS_BOK) && w(k->b, K1_OKNO_MIN_WYS, K1_POW_MAKS_BOK);
+}
+
 /* Messages of ekran and its clients (ADR 0008); 0 also for a type of another group. */
 int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
@@ -201,6 +209,7 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_POKAZ: case K1_KOM_KLAWISZE_PULPITU: /* 0.28.0 */
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, 1) && zera(k, 1);
     case K1_KOM_STREFA_BUFOR: case K1_KOM_STREFA_OBRAZ: case K1_KOM_PELNY_EKRAN: /* 0.10.11 step 2, 0.11.0 step 1 */
+    case K1_KOM_OKNO_ZMIANA:
         return kier == K1_KIER_DO_EKRANU && od_strefy(k);
     case K1_KOM_PRZESUN:
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, K1_POZ_MIN, K1_POZ_MAKS) &&
@@ -229,7 +238,6 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_TAPETA_ZDJECIE:
         return kier == K1_KIER_DO_EKRANU && k->obiekt == 0 && w(k->a, 1, K1_DEK_MAKS_W) && w(k->b, 1, K1_DEK_MAKS_H) &&
                zera(k, 2);
-
     case K1_KOM_PRZECIAGANIE: case K1_KOM_UPUSZCZANIE_CO: case K1_KOM_PRZECIAGANIE_CEL: case K1_KOM_UPUSZCZANIE:
     case K1_KOM_PRZECIAGANIE_GDZIE: case K1_KOM_PRZECIAGANIE_KONIEC: case K1_KOM_UPUSC_STREFA:
     case K1_KOM_SCHOWEK_USTAW: case K1_KOM_SCHOWEK_DAJ: case K1_KOM_SCHOWEK:
@@ -254,8 +262,10 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) &&
                w(k->a, 0, k->typ == K1_KOM_FOKUS ? 1 : K1_ZASLONIETE) && zera(k, 1);
     case K1_KOM_ROZMIAR:
-        return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, K1_OKNO_MIN_SZER, K1_POW_MAKS_BOK) &&
-               w(k->b, K1_OKNO_MIN_WYS, K1_POW_MAKS_BOK) && w(k->c, K1_ROZMIAR_ZWYKLY, K1_ROZMIAR_PELNY) && zera(k, 3);
+        return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && rozmiar_okna(k) &&
+               w(k->c, K1_ROZMIAR_ZWYKLY, K1_ROZMIAR_PELNY) && zera(k, 3);
+    case K1_KOM_OKNO_SESJI: /* 0.30.0: a size, or none */
+        return kier == K1_KIER_OD_EKRANU && k->obiekt == 0 && (rozmiar_okna(k) || (k->a == 0 && k->b == 0)) && zera(k, 2);
     case K1_KOM_RAMKA:
     case K1_KOM_ZAMKNIJ:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && zera(k, 0);

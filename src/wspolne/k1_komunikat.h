@@ -130,8 +130,10 @@ enum k1_komunikat_typ {
     /* gui / test → nadzorca */
     K1_KOM_URUCHOM = 50,      /* gui: a=aplikacja; Pliki only (0.8.0): b=entry to show (0: none), c=K1_PLIKI_*;
                                * Instalator only (0.28.0): b=1 in the place of the welcome screen's card */
-    K1_KOM_WYLACZ = 51,       /* gui, the password screen: a=0 power off, 1 restart, 2 lock — "Zablokuj", only with a
-                               * password (gui only), 3 sleep — "Uśpij" (0.29.0, ADR 0109) */
+    K1_KOM_WYLACZ = 51,       /* gui, the password screen: a=0 power off, 1 restart, 2 lock — "Zablokuj": the session
+                               * stays under the password screen (0.30.0, ADR 0114), 3 sleep — "Uśpij" (0.29.0, ADR 0109),
+                               * 4 log out — "Wyloguj": the session closes, the vault forgets its key; 2 and 4 only with a
+                               * password and only from gui */
     K1_KOM_TEST_POLACZ = 52,  /* test image only: a=rola, b=aplikacja, c=expected uid → reply + 1 fd */
     K1_KOM_TEST_PROBA = 53,   /* test image only: a=sandbox profile (0: nadzorca's own) → reply when the probe ends */
     K1_KOM_TEST_SKARB = 123,  /* test image only (0.9.0): a=owner (profile 1..K1_PROFIL_MAKS) → TEST_GNIAZDO + 1 fd: a
@@ -958,6 +960,14 @@ enum k1_komunikat_typ {
                                      * card): obiekt=0, a=memory MiB 1..K1_KOMP_MIB_MAKS, b=K1_KOMP_* bits, c=whether the
                                      * card serves fast graphics K1_POSR_KARTA_*, d=disks inside 0..K1_KOMP_DYSKI_MAKS,
                                      * e=the largest of them, GB (10^9) 0..K1_KOMP_GB_MAKS (0 exactly when d=0) */
+    /* 0.30.0 (ADR 0113): the window of a zone opens as its session left it */
+    K1_KOM_OKNO_SESJI = 308,        /* ekran → a zone's VMM (role STREFA), right after its first WITAJ, before the settings:
+                                     * obiekt=0, a=width K1_OKNO_MIN_SZER..K1_POW_MAKS_BOK, b=height K1_OKNO_MIN_WYS..
+                                     * K1_POW_MAKS_BOK of the picture the session's window had (a maximized one: the work
+                                     * area now) — its first surface; a=b=0: none, the VMM chooses; c..e=0 */
+    K1_KOM_OKNO_ZMIANA = 309,       /* a zone's VMM → ekran (role STREFA): obiekt=its window surface, a..e=0 — the next
+                                     * commit shows another picture (the guest's in place of the start screen): ekran lets
+                                     * the old one fade over it */
 };
 /* KOMPUTER b: virtualization is on (without it no zone starts), Secure Boot is on, a TPM 2.0 is there */
 enum { K1_KOMP_WIRTUALIZACJA = 1, K1_KOMP_SECURE_BOOT = 2, K1_KOMP_TPM = 4, K1_KOMP_BITY = 7 };
@@ -971,7 +981,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_KOMPUTER /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_OKNO_ZMIANA /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

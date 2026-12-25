@@ -180,6 +180,7 @@ void aktywuj(int i)
         if (okno_strefy(p)) /* 0.20.10: the zone draws again */
             wyslij(p->kl, k1_komunikat_nowy(K1_KOM_WIDOCZNOSC, p->id, K1_WIDOCZNE, 0, 0, 0, 0));
         p->zaslonieta = 0, p->zaslona_t = 0;
+        animacja_wejscie(i);
     }
     na_wierzch(i);
     ustaw_fokus(i);
@@ -192,6 +193,8 @@ void minimalizuj(int i)
         return;
     if (pelny_jest(p))
         pelny_koniec("minimalizacja");
+    animacja_slad(i, 0);
+    animacja_usun(i);
     uszkodz_pow(p);
     p->zmin = 1;
     if (s.chwyt == i)
@@ -219,6 +222,9 @@ static void usun_pow(int i)
     if (!p->uzyta)
         return;
     opis_pow_koniec(i);
+    if (p->polowa >= 0)
+        animacja_slad(i, 0); /* 0.30.0 (ADR 0113): its last picture fades */
+    animacja_usun(i);
     uszkodz_pow(p);
     if (p->okno != 0 && p->polowa >= 0) {
         k1_log(TAG, "okno %u zamknięte", p->okno);
@@ -472,10 +478,14 @@ static void komunikat(int kl, const struct k1_komunikat *m, int fd)
         { przeciaganie_komunikat(kl, i, m); return; }
     case K1_KOM_SCHOWEK_USTAW: case K1_KOM_SCHOWEK_DAJ:
         { schowek_komunikat(kl, i, m, fd); return; }
-    case K1_KOM_PELNY_EKRAN:
+    case K1_KOM_PELNY_EKRAN: case K1_KOM_OKNO_ZMIANA:
         if (!okno_strefy(&s.p[i]))
-            { odrzuc(kl, "pełny ekran tylko dla okna strefy"); return; }
-        { pelny_prosba(i, m->a); return; }
+            { odrzuc(kl, "pełny ekran i zmiana obrazu tylko dla okna strefy"); return; }
+        if (m->typ == K1_KOM_OKNO_ZMIANA)
+            animacja_slad(i, 1); /* 0.30.0: the start screen fades into the program's window */
+        else
+            pelny_prosba(i, m->a);
+        return;
     default:
         { odrzuc(kl, "nieobsługiwany typ"); return; }
     }

@@ -30,6 +30,8 @@ void k1_zaokraglony(struct k1_obraz *o, float x, float y, float w, float h, floa
 void k1_obrys(struct k1_obraz *o, float x, float y, float w, float h, float r, float g, uint32_t kolor);
 void k1_kolo(struct k1_obraz *o, float cx, float cy, float r, uint32_t kolor);
 void k1_okrag(struct k1_obraz *o, float cx, float cy, float r, float g, uint32_t kolor);
+/* A part of that outline (0.30.0): `ile` of the whole (0..1) from `od` (0: the top, clockwise), its ends round. */
+void k1_luk(struct k1_obraz *o, float cx, float cy, float r, float g, float od, float ile, uint32_t kolor);
 void k1_kreska(struct k1_obraz *o, float x0, float y0, float x1, float y1, float g, uint32_t kolor);
 /* A filled triangle (0.24.0): smooth edges, the same colour in every pixel inside. */
 void k1_trojkat(struct k1_obraz *o, float x0, float y0, float x1, float y1, float x2, float y2, uint32_t kolor);

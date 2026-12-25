@@ -145,10 +145,39 @@ static void wczytaj(void)
             zapis.o[i] = (struct okno_sesji){ 0, 0, 0 };
 }
 
+static struct okno_sesji *sesja_klienta(int kl)
+{
+    int nr = s.kl[kl].apl;
+    return nr >= 1 && nr <= K1_STREFY_MAKS ? &zapis.o[nr - 1] : NULL;
+}
+
 static struct okno_sesji *sesja(const struct pow *p)
 {
-    int nr = s.kl[p->kl].apl;
-    return nr >= 1 && nr <= K1_STREFY_MAKS ? &zapis.o[nr - 1] : NULL;
+    return sesja_klienta(p->kl);
+}
+
+/* The picture of a maximized window in the work area a. */
+static struct prost zmaksymalizowany(struct prost a)
+{
+    int32_t tytul = na_ekran(K1_STREFA_TYTUL), h = a.h - tytul;
+    return (struct prost){ a.x, a.y + tytul, a.w, h < K1_OKNO_MIN_WYS ? K1_OKNO_MIN_WYS : h };
+}
+
+/* 0.30.0 (ADR 0113): with the greeting — the size the session's window had, for the first surface of its VMM. The guest
+ * starts with that screen and the window opens as it was left; before, it opened small and grew after its first frame. */
+void rozmiar_sesji(int kl)
+{
+    const struct okno_sesji *z;
+    struct prost m = { 0, 0, 0, 0 };
+    wczytaj();
+    z = sesja_klienta(kl);
+    if (z != NULL && z->w != 0 && z->maks)
+        m = zmaksymalizowany(obszar_roboczy());
+    else if (z != NULL && z->w != 0)
+        m.w = na_ekran_bok(z->w, K1_OKNO_MIN_SZER), m.h = na_ekran_bok(z->h, K1_OKNO_MIN_WYS);
+    if (m.w > s.W || m.h > s.H - na_ekran(K1_PASEK_GORNY)) /* a smaller screen than then: the zone's own choice */
+        m.w = m.h = 0;
+    wyslij(kl, k1_komunikat_nowy(K1_KOM_OKNO_SESJI, 0, m.w, m.h, 0, 0, 0));
 }
 
 /* ---- the size to the zone ---- */
@@ -179,18 +208,17 @@ static void wyslij_rozmiar(int i, int32_t w, int32_t h)
 static void maksymalizuj(int i)
 {
     struct pow *p = &s.p[i];
-    struct prost a = obszar_roboczy();
-    int32_t w = a.w, h = a.h - na_ekran(K1_STREFA_TYTUL);
+    struct prost a = obszar_roboczy(), m = zmaksymalizowany(a);
     uszkodz_pow(p);
     if (!p->maks)
         p->przed = (struct prost){ p->x, p->y, p->zadany_w ? p->zadany_w : p->w, p->zadany_h ? p->zadany_h : p->h };
     p->maks = 1;
-    p->x = a.x + (a.w - w) / 2;
-    p->y = a.y + na_ekran(K1_STREFA_TYTUL);
+    p->x = m.x;
+    p->y = m.y;
     obszar = a;
     k1_log(TAG, "obszar roboczy %d,%d %dx%d", (int)a.x, (int)a.y, (int)a.w, (int)a.h);
     uszkodz_pow(p);
-    wyslij_rozmiar(i, w, h < K1_OKNO_MIN_WYS ? K1_OKNO_MIN_WYS : h);
+    wyslij_rozmiar(i, m.w, m.h);
 }
 
 static void przywroc(int i)
@@ -237,6 +265,8 @@ void rozmiar_nowe_okno(int i)
     h = na_ekran_bok(z->h, K1_OKNO_MIN_WYS);
     k1_log(TAG, "okno %u: rozmiar sesji %dx%d%s", p->okno, (int)w, (int)h, z->maks ? ", zmaksymalizowane" : "");
     p->przed = (struct prost){ p->x, p->y, w, h };
+    if (w != p->w || h != p->h) /* where it goes when it is restored: as a window of that size opens */
+        miejsce_okna(p, w, h, &p->przed.x, &p->przed.y);
     if (z->maks)
         maksymalizuj(i);
     else if (w != p->w || h != p->h)

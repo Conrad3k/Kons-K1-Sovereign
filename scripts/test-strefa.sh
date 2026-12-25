@@ -61,7 +61,7 @@ if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/neste
 fi
 
 cat > "$K1_BUDOWA/strefa.py" <<'PY'
-import os, re, subprocess, sys
+import math, os, re, subprocess, sys
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
 repo, out, limit, cmdline, znak, emulacja = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4], sys.argv[5], sys.argv[6:]
@@ -537,6 +537,9 @@ sprawdz("„zamknij” na pasku: VMM prosi gościa (vsock), gość się zamyka, 
 ses = czekaj(r"K1-EKRAN: okno \d+: rozmiar sesji (\d+)x(\d+)", od=n_ses, czas=600)
 sprawdz("rozmiar okna zapamiętany dla sesji: następne okno strefy próbnej dostaje ostatni rozmiar (skarbiec)",
         ses and (int(ses.group(1)), int(ses.group(2))) == (w0, h0), ses.group(0) if ses else "brak")
+okna_ = re.findall(r"K1-EKRAN: okno \d+ \(strefa\) (\d+)x(\d+) w", q.tekst())
+sprawdz("(0.30.0) okno sesji otwiera się od razu w tym rozmiarze — pierwsza powierzchnia VMM-a już go ma",
+        ses and okna_ and tuple(map(int, okna_[-1])) == (w0, h0), str(okna_[-2:]))
 sprawdz("LICZNIKI (0.10.1 krok 1): co kilka sekund linia liczników — pamięć gościa, zram, grafika, połączenia; przy końcu "
         "jeszcze raz; nadzorca: szczyt pamięci klatki i zdarzenia jej limitu",
         czekaj(r"K1-STREFA: liczniki: gość — dostępna [1-9]\d* MiB, zram \d+ MiB, zabite 0; pamięć w K1 [1-9]\d* MiB, "
@@ -753,22 +756,23 @@ o2 = czekaj(OKNO_STREFY, od=len(re.findall(OKNO_STREFY, t_[:t_.find("strefa sko�
 nr2, w2, h2, x2, y2 = (int(o2.group(i)) for i in range(1, 6)) if o2 else (0, 0, 0, 0, 0)
 
 
-def odcinek(px):  # where the segment in the zone's colour is on the start screen's bar (-1: not there)
-    by = y2 + h2 // 2 + 24
-    return next((dx for dx in range(-80, 80) if blisko(px(x2 + w2 // 2 + dx, by), PIASEK, 40)), -1)
+def odcinek(px):  # where on the start screen's ring (0..359 degrees from the top) the zone's colour begins (-1: nowhere)
+    jest = [blisko(px(x2 + w2 // 2 + round(45.5 * math.sin(math.radians(k))),
+                      y2 + h2 // 2 - 40 - round(45.5 * math.cos(math.radians(k)))), PIASEK, 60) for k in range(0, 360, 5)]
+    return next((5 * i for i in range(len(jest)) if jest[i] and not jest[i - 1]), -1)
 
 
 def ekran_startu(w, h, px):
-    return o2 and not blisko(px(x2 + w2 // 2, y2 + h2 // 6), TLO_GOSCIA) and odcinek(px) >= -80
+    return o2 and not blisko(px(x2 + w2 // 2, y2 + h2 // 6), TLO_GOSCIA) and odcinek(px) >= 0
 
 
 w, h, px = q.zrzut("10-ekran-startu", gdy=ekran_startu)
 d1 = odcinek(px)
-sprawdz("…obraz gościa jest, a okno pokazuje „Uruchamiam…” z paskiem w kolorze strefy (zrzut strefa-10-ekran-startu)",
+sprawdz("…obraz gościa jest, a okno pokazuje ekran startu z pierścieniem w kolorze strefy (zrzut strefa-10-ekran-startu)",
         ekran_startu(w, h, px) and not re.search(r"K1-STREFA: ekran startu zniknął", q.tekst()), f"odcinek {d1}")
-w, h, px = q.zrzut("11-pasek-w-ruchu", gdy=lambda w, h, px: ekran_startu(w, h, px) and odcinek(px) not in (-1, d1),
+w, h, px = q.zrzut("11-pierscien-w-ruchu", gdy=lambda w, h, px: ekran_startu(w, h, px) and odcinek(px) not in (-1, d1),
                    czas=5)
-sprawdz("…pasek w ruchu: odcinek przesuwa się (dwa zrzuty)", odcinek(px) not in (-1, d1), f"{d1} → {odcinek(px)}")
+sprawdz("…pierścień w ruchu: łuk krąży (dwa zrzuty)", odcinek(px) not in (-1, d1), f"{d1} → {odcinek(px)}")
 sprawdz("…ekran startu znika dopiero przy „etap okno” (8 s po pierwszym obrazie), potem obraz gościa (zrzut strefa-12-okno)",
         czekaj(r"K1-STREFA: gość: okno przeglądarki po", czas=120) and
         czekaj(r"K1-STREFA: ekran startu zniknął: okno programu strefy po [\d.]+ s", czas=30) and

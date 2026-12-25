@@ -291,6 +291,7 @@ int rozmiar_ksztalt(int kraw);              /* the cursor over those edges: K1_K
 void rozmiar_przelacz(int i);               /* maximize / restore window i */
 int rozmiar_tytul(int i);                   /* a press on its title bar: 1 when a double click toggled it */
 void rozmiar_nowe_okno(int i);              /* its first commit: the session's saved size */
+void rozmiar_sesji(int kl);                 /* 0.30.0: that size to the VMM with its greeting (OKNO_SESJI) */
 void rozmiar_start(int i, int kraw);        /* a press on a grip */
 int rozmiar_trwa(void);
 void rozmiar_ruch(void);
@@ -362,6 +363,19 @@ void schowek_wyczysc(void);                 /* K1 powers off */
 /* powierzchnie.c */
 void nowa_pow(int kl, const struct k1_komunikat *m, int fd); /* POWIERZCHNIA: checked, mapped, placed */
 void zatwierdz(int kl, const struct k1_komunikat *m);        /* ZATWIERDZ: the damaged part to compose */
+void miejsce_okna(const struct pow *p, int32_t w, int32_t h, int32_t *x, int32_t *y); /* where a w x h picture opens */
+
+/* animacje.c — windows come and go (0.30.0, ADR 0113) */
+void animacja_wejscie(int i);       /* window i is shown now (new, or back from the bar): it comes up */
+void animacja_slad(int i, int zmiana); /* window i goes, or (zmiana) shows another picture next: the one on the screen fades */
+void animacja_usun(int i);          /* surface i is gone or hidden */
+void animacje_koniec(void);         /* everything stands at once (the screen's mode changes) */
+int animacja_trwa(void);            /* something moves: nothing on the card's layer */
+int animacja_wchodzi(int i);        /* surface i is seen through */
+void animacje_klatka(void);         /* a frame begins */
+void animacja_wejscie_rysuj(int i, const struct prost *r, void (*rysuj)(int i, const struct prost *r));
+void animacja_slad_rysuj(const struct prost *r); /* over the windows and the panels */
+int animacje_czas_ms(void);         /* how soon the loop must come back, -1: nothing moves */
 
 /* wskaznik.c */
 struct k1_zdarzenie;
@@ -397,6 +411,7 @@ void warstwa_start(void);           /* after the output is chosen: atomic, an ov
 int warstwa_pokazuje(int i);        /* surface i's picture (its band) is on the layer now */
 int warstwa_poza(int i, const struct prost *r, struct prost cz[2]); /* the parts of r the scene composes from surface
                                                                      * i's buffer: all of r, or what is outside its band */
+void warstwa_do_sceny(int i);       /* 0.30.0: what the layer shows of surface i, into the scene too */
 void warstwa_zmiana(void);          /* a new frame is needed (a buffer changed while on the layer) */
 void warstwa_zapomnij(struct bufor_strefy *b); /* its framebuffer goes (off the layer first) */
 void warstwa_przed_klatka(void);    /* pokaz: what goes on the layer this frame — damages what leaves it */

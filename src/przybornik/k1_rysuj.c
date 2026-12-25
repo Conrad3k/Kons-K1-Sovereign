@@ -214,6 +214,33 @@ void k1_okrag(struct k1_obraz *o, float cx, float cy, float r, float g, uint32_t
     box(o, cx - r - g / 2, cy - r - g / 2, 2 * r + g, 2 * r + g, r + g / 2, g, kolor);
 }
 
+void k1_luk(struct k1_obraz *o, float cx, float cy, float r, float g, float od, float ile, uint32_t kolor)
+{
+    const float obrot = 6.28318531f;
+    float ax, ay, bx, by;
+    int32_t x0, y0, x1, y1;
+    cx = k1_na_ekran_f(cx), cy = k1_na_ekran_f(cy), r = k1_na_ekran_f(r);
+    if (k1_skala() != 100)
+        g = grubosc(g);
+    ile = ogr(ile, 0.0f, 1.0f);
+    if (ile <= 0 || !k1_rw_ramka(o, cx - r - g, cy - r - g, cx + r + g, cy + r + g, &x0, &y0, &x1, &y1))
+        return;
+    ax = cx + r * sinf(od * obrot), ay = cy - r * cosf(od * obrot); /* its ends */
+    bx = cx + r * sinf((od + ile) * obrot), by = cy - r * cosf((od + ile) * obrot);
+    for (int32_t j = y0; j < y1; j++)
+        for (int32_t i = x0; i < x1; i++) {
+            float dx = (float)i + 0.5f - cx, dy = (float)j + 0.5f - cy, d = fabsf(sqrtf(dx * dx + dy * dy) - r) - g / 2, u;
+            uint32_t c;
+            if (d >= 0.5f)
+                continue;
+            u = atan2f(dx, -dy) / obrot - od;
+            if (u - floorf(u) > ile) /* past an end: its round cap */
+                d = fminf(hypotf(dx + cx - ax, dy + cy - ay), hypotf(dx + cx - bx, dy + cy - by)) - g / 2;
+            if ((c = pokr(d)) != 0)
+                o->px[(size_t)j * o->krok + (size_t)i] = mieszaj(o->px[(size_t)j * o->krok + (size_t)i], kolor, c);
+        }
+}
+
 float k1_rw_sd_kreska(float px, float py, float ax, float ay, float bx, float by)
 {
     float pax = px - ax, pay = py - ay, bax = bx - ax, bay = by - ay;

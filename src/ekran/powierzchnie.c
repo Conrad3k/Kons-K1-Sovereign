@@ -97,6 +97,16 @@ static const char *sprawdz_memfd(int fd, size_t rozmiar)
     return NULL;
 }
 
+/* The place of window p with a picture of w x h: in the middle, cascaded by the window's number. */
+void miejsce_okna(const struct pow *p, int32_t w, int32_t h, int32_t *x, int32_t *y)
+{
+    int32_t nr = (int32_t)((p->okno - 1) % 6), gora = na_ekran(K1_PASEK_GORNY) + (okno_strefy(p) ? strefa_nad() : 0);
+    *x = (s.W - w) / 2 + na_ekran(nr * 28 - 70);
+    *y = gora + (s.H - gora - na_ekran(80) - h) / 2 + na_ekran(nr * 28 - 40); /* a zone's frame: strefy.c */
+    *x = *x < 0 ? 0 : *x;
+    *y = *y < gora + na_ekran(8) ? gora + na_ekran(8) : *y;
+}
+
 /* Where a new surface appears: a panel where the shell says, a window in the middle, cascaded (0.21.0 step 6: the bars
  * and the steps in interface px; at a scale other than 100 % nowa_pow then moves a window up into the work area where it
  * would reach under the bottom bar — at 100 % windows stand as before 0.21, which the reference screenshots hold). */
@@ -112,15 +122,8 @@ static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
         p->x = (s.W - p->w) / 2;
         p->y = (s.H - p->h) / 2;
     } else {
-        int32_t nr = (int32_t)(s.nastepne_okno % 6),
-                gora = na_ekran(K1_PASEK_GORNY) + (okno_strefy(p) ? strefa_nad() : 0);
         p->okno = ++s.nastepne_okno;
-        p->x = (s.W - p->w) / 2 + na_ekran(nr * 28 - 70);
-        p->y = gora + (s.H - gora - na_ekran(80) - p->h) / 2 + na_ekran(nr * 28 - 40); /* a zone's frame: strefy.c */
-        if (p->x < 0)
-            p->x = 0;
-        if (p->y < gora + na_ekran(8))
-            p->y = gora + na_ekran(8);
+        miejsce_okna(p, p->w, p->h, &p->x, &p->y);
     }
 }
 
@@ -253,6 +256,7 @@ void zatwierdz(int kl, const struct k1_komunikat *m)
             na_wierzch(i);
             if (okno_strefy(p))
                 rozmiar_nowe_okno(i); /* 0.10.5 step 4: the size its session had */
+            animacja_wejscie(i); /* 0.30.0 (ADR 0113) */
             /* Focus stealing protection: a new window gets the keyboard only if nothing else has
              * it, the focused window is the client's own, or it is the first window of a client
              * that has just been started (by the user, through the shell). Otherwise it opens
