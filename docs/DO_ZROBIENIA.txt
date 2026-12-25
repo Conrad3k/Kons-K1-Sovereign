@@ -159,8 +159,6 @@ Uśpienie właściciel potwierdził przed przeniesieniem 0.29.0 BETA i 0.29.8 BE
 ------------------------------------
 
 Do decyzji:
-    [!] następna aplikacja w Sklepie (Sklep jest gotowy, ADR 0097): GIMP, VLC albo Signal (Signal — paczka producenta jak
-        Discord). Propozycja asystenta: VLC — mała i od razu otwiera filmy z Plików.
     [!] własna mała łatka jądra na strony ITS zapisywalne i wykonywalne (RYZYKA R126): zamyka ostatnie „W+X” na nowszych
         procesorach Intela, ale przy każdym nowym jądrze trzeba sprawdzić, czy dalej pasuje (robot zatrzyma się, gdy nie).
 
