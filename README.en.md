@@ -1,7 +1,7 @@
 [Polski](README.md) | **English**
 
 # Kons K1 "Sovereign"
-An open-source operating system built on the Linux kernel, under the Apache 2.0 licence. What sets it apart from other systems based on the Linux kernel is its own architecture: third-party applications run in isolated environments, without giving up GPU acceleration.
+An open-source operating system built on the Linux kernel, under the Apache 2.0 licence. What sets it apart from other systems based on the Linux kernel is its own [architecture](docs/ENGLISH/ARCHITECTURE.md): third-party applications run in isolated environments, without giving up GPU acceleration.
 
 K1 is the first release of the Kons system. It is covered by full update support and is currently in active development (more below).
 
@@ -23,7 +23,7 @@ K1 is the first release of the Kons system. It is covered by full update support
 2. Start the computer from the stick. The welcome screen asks for the language and the theme, and then shows the "Your computer" card - what K1 sees in it and whether fast graphics will be available - before you decide to install anything.
 3. Use K1 from the stick or install it on a disk - on the whole disk or beside Windows.
 
-Step-by-step details are in the [manual](docs/INSTRUKCJA.md) (in Polish).
+Step-by-step details are in the [manual](docs/ENGLISH/MANUAL.md).
 
 ## Hardware Requirements
 To run K1, a computer must:
@@ -82,3 +82,13 @@ K1 is currently in a phase of verification, compatibility improvements and audit
 A project of this scale, written by language models, grows astronomically fast, and with it grows the number of potential security vulnerabilities. To counter this, we have worked out an iron rule of tests and audits which, combined with dedicated skills, aim to thoroughly verify every newly added function and feature.
 
 Every function in the code is documented. This makes it quick to understand what is responsible for what, while keeping the growth of technical debt to a minimum. There are also separate sessions in which the number of unnecessary dependencies between functions is reduced.
+
+## Documentation
+
+English documentation is available in [`docs/ENGLISH/`](docs/ENGLISH/):
+
+- [Manual](docs/ENGLISH/MANUAL.md) — running K1 in a virtual machine or on a laptop, installation, updates, Secure Boot, building and tests.
+- [Architecture](docs/ENGLISH/ARCHITECTURE.md) — repository map, build and boot flow, conventions and core mechanisms.
+- [Known Limitations and Risks](docs/ENGLISH/RISKS.md) — what the system does not protect against yet or cannot protect against, current mitigations and plans.
+
+Additional technical documentation (specification, ADRs, component descriptions and glossary) is located in [`docs/`](docs/) (in Polish).
