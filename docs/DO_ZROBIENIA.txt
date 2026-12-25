@@ -16,16 +16,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
 ---------------------------------------------------------
-    [x] 0.29.9 (2026-12-24, przeniesienie 0.29.8 BETA do Głównej na słowo właściciela, po sprawdzeniu: „Działa”; ADR 0090, D4)
-    [x] 0.29.8 BETA (2026-12-24, zgłoszenie właściciela: Zephyrus po uśpieniu się włącza, ale nie ma obrazu): pobudka przy
-        zamkniętej pokrywie i obraz po śnie
-    [x] 0.29.7 BETA (2026-12-24, prośba właściciela): odtwarzanie w sesji
-        po postoju gościa; do tego datagramy rozmów gubione przy pełnym buforze (czerwony test robota, zgłoszenie #153)
-    [x] 0.29.6 (2026-12-24, przeniesienie 0.29.5 BETA do Głównej na słowo właściciela, po sprawdzeniu na laptopach: „wszystko
-        działa”; ADR 0090, D4)
-    [x] 0.29.5 BETA (2026-12-24, prośba właściciela): nadzorca w klatce i przegląd jego bezpieczeństwa (ADR 0112)
-    [x] 0.29.1 (2026-12-24, przeniesienie 0.29.0 BETA do Głównej na słowo właściciela: „Działa perfecto”; ADR 0090, D4)
-    [x] 0.29.0 BETA (2026-12-23, prośby właściciela, ADR 0108–0111). Plan zamknięty — w historii git; co weszło — CHANGELOG.md.
+   
 
 Do zrobienia przy okazji:
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
