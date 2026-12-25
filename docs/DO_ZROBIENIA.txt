@@ -3,8 +3,7 @@ K1 — PLAN I CO DO ZROBIENIA
 
 Jedno miejsce na plan (ADR 0035): mapa drogi, co teraz, co w kolejnych wersjach, otwarte decyzje i działania
 właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżącej wersji — w jej planie (punkt 1).
-Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody — docs/adr/; zamknięte plany — w historii git (plany do
-0.19.0 w poprzednim repozytorium projektu, Conrad3k/Kons-OS).
+Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody — docs/adr/; zamknięte plany — w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
 Stan: 0.29.9 — przeniesienie `0.29.8 BETA` do gałęzi Głównej (ADR 0090, D4): laptop po uśpieniu wraca z obrazem, dźwięk sesji
