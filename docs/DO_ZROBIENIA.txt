@@ -12,6 +12,11 @@ Data: 2026-12-24.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
   
+0. TERAZ: 0.30.0 — gładzik, pendrive, dokumenty i spokojne okna (docs/PLAN-0.30.0.txt)
+-----------------------------------------------
+    [w toku: Claude, gałąź agent/stoic-rubin-i2dypi] kroki 1–8 planu, wydanie do Bety
+
+
 1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
 -----------------------------------------------
 
@@ -64,7 +69,7 @@ Laptop i zasilanie:
         przyciemnianie po bezczynności; pamiętanie jasności między startami (zapis `K1U5` musi zostać czytelny dla Głównej, ADR 0090 Z1)
     [ ] cały ekran sam w 60 Hz na baterii (dziś okna stref, a ekran — wybór w Ustawieniach → Ekran), oszczędzanie panelu na kartach
         AMD (ABM; ADR 0096)
-    [ ] inne klawisze Fn poza głośnością, jasnością i snem; podświetlenie klawiatury ASUS; gesty trzema palcami
+    [ ] inne klawisze Fn poza głośnością, jasnością i snem; podświetlenie klawiatury ASUS
     [ ] MacBooki: gładziki SPI (applespi), Magic Trackpad przez Bluetooth, klawisz Fn i podświetlenie klawiatury, Wi-Fi, kamera
     [ ] gładziki na LPSS starszych Inteli i Atomów; laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie); mikrokod Intela (z robotem)
     [ ] Wi-Fi: Qualcomm ath11k / ath12k i Broadcom (brcmfmac); sieci tylko WPA3 (SAE, 6 GHz), firmowe i uczelniane z loginem

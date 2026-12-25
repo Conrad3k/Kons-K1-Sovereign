@@ -22,7 +22,7 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
 ## Właściciel
 - Pisze po polsku; kod piszą dla niego asystenci. Dokumentacja, PR-y i raporty — po polsku; commity
   i komentarze w kodzie — po angielsku. To, co widzi użytkownik w systemie, jest **w dwóch językach** — niżej „Dwa języki”.
-  Autorem głównym każdego PR jest Conrad3k, znany jako Konrad Wieczorek. Ty, jako agent LLM, jesteś współ-autorem, gdyż to człowiek musi
+  Autorem głównym każdego PR jest Conrad3k, znany jako Konrad Wieczorek. Asystent, jako agent LLM, jest współautorem, gdyż to człowiek musi
   ponosić odpowiedzialność.
 - **README:** właściciel zmienia tylko polski `README.md`; asystent od razu przenosi zmianę do `README.en.md` (ta sama treść
   i kolejność). Gdy się różnią, liczy się polski. Krótka angielska część jest też na końcu `SECURITY`.
