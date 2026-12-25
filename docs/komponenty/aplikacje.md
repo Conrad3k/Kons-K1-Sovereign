@@ -139,9 +139,11 @@ przewija po puszczeniu), z prawej plakietka jakości i „FLAC · 24 bity · 96 
 
 **Plakietki jakości** (jak w Apple Music; tabela `K1_MUZ_JAKOSCI`, `k1_muz_jakosc`): **„Hi-Res Lossless”** — plik
 bezstratny (FLAC, WAV) z co najmniej 24 bitami i częstotliwością ponad 48 kHz (wypełniona kolorem akcentu); **„Lossless”**
-— plik bezstratny z co najmniej 16 bitami (obrys). MP3 i Ogg Vorbis — bez plakietki. Plakietka mówi o pliku: usługa dźwięku
-gra 48 kHz (ADR 0054, 0055), więc plik 96 kHz przechodzi przez filtr dekodera muzyki do 48 kHz, a 24 bity docierają do
-karty w całości, gdy karta je przyjmuje (format F32 pierścienia).
+— plik bezstratny z co najmniej 16 bitami (obrys). MP3 i Ogg Vorbis — bez plakietki. Plakietka mówi o pliku.
+
+**Ponad 48 kHz** (ADR 0118): w słuchawkach na kablu, z płaskim korektorem i wyłączonym Kons Spatial Audio karta gra w częstotliwości pliku,
+najwyżej 192 kHz, bez przeliczania. Gdy gra niżej, przy utworze zamiast „96 kHz” jest „96 → 48 kHz”, a wskazanie jakości mówi czemu: głośniki,
+korektor i dźwięk przestrzenny, karta albo za długi plik (`o_czestotliwosci`, `odtwarzacz.c`). Do 48 kHz nic nie ginie, więc nic nie pisze.
 
 **Biblioteka** to pliki muzyki z folderu **Muzyka** (i folderów w nim) oraz z folderów plików, które użytkownik otworzył
 w Muzyce (prawa w skarbcu: `Z_MUZYKA` — tylko lista i odczyt, `komponenty/skarbiec.md`). Opisy (tagi, długość, jakość)
@@ -154,7 +156,7 @@ otwarte. Utwór, którego dekoder nie umie odczytać, jest wyszarzony, bez plaki
 **Granie.** Kliknięcie utworu (albo nagłówka albumu — jego pierwszy utwór), podwójne kliknięcie pliku muzyki w Plikach
 lub na pulpicie (Muzyka jest domyślną aplikacją rodziny „muzyka”, `K1_OTWIERANIE`), „Otwórz…” (Ctrl+O: okno wyboru pliku
 z samą muzyką). Dekoder w trybie GRAJ daje próbki w częściach (pierwsza 2 s — gra od razu, potem po 30 s); Muzyka kopiuje
-je do swojego pierścienia (F32, 48 kHz) u usługi dźwięku (klient „Muzyka”, `komponenty/dzwiek.md`). Po końcu utworu —
+je do swojego pierścienia (F32, w częstotliwości próbek) u usługi dźwięku (klient „Muzyka”, `komponenty/dzwiek.md`). Po końcu utworu —
 następny w kolejności biblioteki; po ostatnim — pauza na początku. Klawisze: **Spacja** (i klawisz ⏯ klawiatury)
 pauza / dalej, **← / →** 10 s wstecz / naprzód, **Ctrl+← / Ctrl+→** (i ⏮ ⏭ klawiatury) poprzedni / następny (poprzedni
 po 3 s utworu — jego początek), **PageUp / PageDown** lista, **Ctrl+O** „Otwórz…”. Komunikaty nad odtwarzaczem: „Ten plik

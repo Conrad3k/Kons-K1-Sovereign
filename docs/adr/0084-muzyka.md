@@ -1,6 +1,6 @@
 # 0084. Muzyka: aplikacja z biblioteką i dekoder muzyki w klatce
 
-- Status: Przyjęty; wdrożony w 0.17.5
+- Status: Przyjęty; wdrożony w 0.17.5 [korekta: ADR 0118 — p. 5–6: próbki w częstotliwości pliku do 192 kHz]
 - Data: 2026-12-06
 - Dotyczy: SPEC §7 („dekodery”), ADR 0032 (dekoder obrazów — wzór), ADR 0030 (typy plików i aplikacje), ADR 0054
   i 0055 (usługa dźwięku, tor dźwięku 48 kHz), ADR 0037 (Podgląd — prawa w skarbcu dla folderów); prośba właściciela

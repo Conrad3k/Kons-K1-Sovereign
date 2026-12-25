@@ -1,5 +1,5 @@
 /* K1 dzwiek — the clients (split from main.c before the microphone, 0.13.5 step 1): their channels and messages, each
- * one's stream (its sealed ring, counted by us — k1_dzw_pierscien), the volume and mute of K1's outputs and of each
+ * one's stream (strumien.c: its ring, its rate), the volume and mute of K1's outputs and of each
  * zone's session (step 3 of 0.12.0), what the steering clients hear (DZWIEK_STAN, DZWIEK_SESJA, the equalizer's and the
  * scene's state) and the mixing of every stream's period into the sum. Trust boundary: the clients are hostile — every
  * message is checked field by field (k1_odbierz_komunikat with the client's UID), the ring copied before use; a client
@@ -8,8 +8,6 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <string.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include "dzwiek.h"
@@ -28,10 +26,7 @@ struct klient {
     int fd, rodzaj, strefa;   /* strefa: the zone of a client STREFA (1..K1_STREFY_MAKS), else 0 */
     int mik_wolno;            /* 0.13.5: it may hear the microphone — its row says so (a zone: nadzorca, DZWIEK_KLIENT d) */
     uid_t uid;
-    const uint8_t *pierscien; /* mapped read only; NULL: no stream */
-    int format;               /* K1_DZW_FORMAT_* of the ring (0.12.3) */
-    struct k1_dzw_pierscien p;
-    int zamyka;               /* ZAMKNIJ after what was written plays */
+    struct strumien s;        /* what it plays (s.pierscien NULL: nothing) */
     int zerwany;              /* step 3: the card failed while it played — ZAPISANO already on its way is no broken rule */
     uint32_t niezgloszone;    /* taken since the last ODTWORZONO */
     unsigned odrzucone;
@@ -121,14 +116,10 @@ static void sesje_zglos(struct klient *nowy)
 
 static void zamknij_strumien(struct klient *k, int zglos)
 {
-    if (k->pierscien != NULL)
-        munmap((void *)(uintptr_t)k->pierscien, k1_dzw_pierscien_bajty(k->format));
+    strumien_zamknij(&k->s);
     if (zglos && k->fd >= 0)
         wyslij(k, k1_komunikat_nowy(K1_KOM_DZWIEK_ODTWORZONO, 0, (int32_t)k->niezgloszone, 1, 0, 0, 0));
-    k->pierscien = NULL;
-    k->zamyka = 0;
     k->niezgloszone = 0;
-    memset(&k->p, 0, sizeof k->p);
     cisza_od = k1_teraz();
 }
 
@@ -141,39 +132,20 @@ static void usun_klienta(struct klient *k, const char *powod)
     k->fd = -1;
 }
 
-/* DZWIEK_OTWORZ: exactly the ring's size in its format, sealed against shrinking and growing (a shrunk ring would end us
- * with SIGBUS). */
-static int przyjmij_pierscien(struct klient *k, int fd, int format)
+static void otworz(struct klient *k, int fd, int format, int hz)
 {
-    size_t bajty = k1_dzw_pierscien_bajty(format);
-    struct stat st;
-    int pieczecie = fcntl(fd, F_GET_SEALS);
-    void *m;
-    if (k->pierscien != NULL || fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) ||
-        bajty == 0 || (uint64_t)st.st_size != bajty || pieczecie < 0 ||
-        (pieczecie & (F_SEAL_SHRINK | F_SEAL_GROW)) != (F_SEAL_SHRINK | F_SEAL_GROW))
-        return -1;
-    m = mmap(NULL, bajty, PROT_READ, MAP_SHARED, fd, 0);
-    if (m == MAP_FAILED)
-        return -1;
-    k->pierscien = m;
-    k->format = format;
-    memset(&k->p, 0, sizeof k->p);
-    return 0;
-}
-
-static void otworz(struct klient *k, int fd, int format)
-{
-    if (fd < 0 || przyjmij_pierscien(k, fd, format) != 0) {
+    if (fd < 0 || strumien_otworz(&k->s, fd, format, hz) != 0) {
         k->odrzucone++;
         k1_log(TAG, "klient %s: pierścień odrzucony", k1_dzw_klient_nazwa(k->rodzaj));
         wyslij(k, k1_komunikat_nowy(K1_KOM_DZWIEK_ODTWORZONO, 0, 0, 1, 0, 0, 0)); /* no stream: it ended at once */
     } else if (stan_karty != K1_DZW_KARTA_JEST) {
         zamknij_strumien(k, 1); /* no card: the stream ends at once, the client hears it */
     } else {
-        k1_log(TAG, "klient %s: strumień otwarty (%s)", k1_dzw_klient_nazwa(k->rodzaj), k1_dzw_format_nazwa(format));
+        k1_log(TAG, "klient %s: strumień otwarty (%s, %d Hz)", k1_dzw_klient_nazwa(k->rodzaj), k1_dzw_format_nazwa(format), hz);
+        czestotliwosc_dobierz(); /* 0.30.0: before the card wakes */
         if (karta_obudz() != 0 && kodek_awaria("parametry", k1_teraz()) != 0) /* 0.24.2: the stream waits for it */
             kodek_zawiodla("parametry");
+        czestotliwosc_dobierz(); /* refused as it woke: the next one, before anything plays */
     }
 }
 
@@ -184,15 +156,15 @@ static int od_klienta(struct klient *k, const struct k1_komunikat *m, int fd)
     case K1_KOM_DZWIEK_OTWORZ:
         if (m->b == K1_DZW_KIER_SLUCHA) /* 0.13.5: the microphone into its ring */
             return mikrofon_otworz((int)(k - klienci), k->rodzaj, k->strefa, k->mik_wolno, fd, m->a);
-        if (k->pierscien != NULL)
-            return -1; /* one stream per client */
+        if (k->s.pierscien != NULL || (m->c > K1_DZW_CZESTOTLIWOSC && !k1_dzw_klient_wysoka(k->rodzaj)))
+            return -1; /* one stream per client; a rate of its own only with the right */
         k->zerwany = 0;
-        otworz(k, fd, m->a);
+        otworz(k, fd, m->a, m->c != 0 ? m->c : K1_DZW_CZESTOTLIWOSC);
         break;
     case K1_KOM_DZWIEK_ZAPISANO:
-        if (k->pierscien == NULL && k->zerwany)
+        if (k->s.pierscien == NULL && k->zerwany)
             break; /* written before it heard that the card failed and its stream ended */
-        if (k->pierscien == NULL || k->zamyka || k1_dzw_zapisano(&k->p, (uint32_t)m->a) != 0)
+        if (k->s.pierscien == NULL || k->s.zamyka || k1_dzw_zapisano(&k->s.p, (uint32_t)m->a) != 0)
             return -1; /* more than the ring holds, or no stream: the rules broken */
         break;
     case K1_KOM_DZWIEK_ZAMKNIJ:
@@ -200,12 +172,12 @@ static int od_klienta(struct klient *k, const struct k1_komunikat *m, int fd)
             mikrofon_zamknij((int)(k - klienci), 1);
             break;
         }
-        if (k->pierscien == NULL)
+        if (k->s.pierscien == NULL)
             break;
-        if (m->a == K1_DZW_OD_RAZU || k1_dzw_czeka(&k->p) == 0)
+        if (m->a == K1_DZW_OD_RAZU || (k->s.prz == NULL && k1_dzw_czeka(&k->s.p) == 0))
             zamknij_strumien(k, 1);
         else
-            k->zamyka = 1;
+            k->s.zamyka = 1;
         break;
     case K1_KOM_DZWIEK_GLOSNOSC: {
         int w = m->c != K1_DZW_WYJSCIE_BRAK ? m->c : kontrolki_wyjscie();
@@ -244,6 +216,13 @@ static int od_klienta(struct klient *k, const struct k1_komunikat *m, int fd)
             wyjscie_zglos(NULL, m->a - K1_DZW_SCENA_WLASNA, przestrzen_wlasna_stan);
         break;
     }
+    case K1_KOM_DZWIEK_TEST: /* 0.30.0: headphones for a computer without a jack */
+        if (k->rodzaj != K1_DZW_KLIENT_TEST)
+            return -1;
+        kontrolki_test_sluchawki(m->a);
+        k1_log(TAG, "program testowy: słuchawki %s", m->a ? "podłączone" : "odłączone");
+        klienci_stan_wszystkim();
+        break;
     case K1_KOM_DZWIEK_MIKROFON: /* 0.13.5: who may ask what — mikrofon.c */
         return mikrofon_prosba((int)(k - klienci), k->rodzaj, m);
     default:
@@ -310,41 +289,45 @@ void klienci_nowy(const struct k1_komunikat *m, int fd)
 
 
 /* Each stream's period into the sum (its session at its own volume); returns the F32 samples that were not valid. */
-unsigned long klienci_zmieszaj(float *suma)
+unsigned long klienci_zmieszaj(float *suma, uint32_t ramki, int hz, int powod)
 {
-    static uint8_t kopia[K1_DZW_OKRES * K1_DZW_RAMKA_MAKS];
     unsigned long zle = 0;
     for (int i = 0; i < KLIENCI_MAKS; i++) {
         struct klient *k = &klienci[i];
         float wzm = 1.0f;
         uint32_t n;
-        if (k->fd < 0 || k->pierscien == NULL)
+        if (k->fd < 0 || k->s.pierscien == NULL)
             continue;
-        /* copied first: the client may write meanwhile; missing frames are silence */
-        n = k1_dzw_pobierz(&k->p, k->pierscien, k1_dzw_ramka_bajty(k->format), kopia, K1_DZW_OKRES);
-        if (k->strefa != 0) { /* step 3: a session at its own volume */
-            struct sesja *z = &sesje[k->strefa];
-            wzm = k1_dzw_wzmocnienie(z->glosnosc, z->wyciszona);
-            if (n > 0)
-                z->gral = k1_teraz();
-        }
-        zle += k1_dzw_dodaj(suma, kopia, k->format, n, wzm);
+        if (k->strefa != 0) /* step 3: a session at its own volume */
+            wzm = k1_dzw_wzmocnienie(sesje[k->strefa].glosnosc, sesje[k->strefa].wyciszona);
+        n = strumien_okres(&k->s, suma, ramki, hz, wzm, &zle);
+        if (k->strefa != 0 && n > 0)
+            sesje[k->strefa].gral = k1_teraz();
         k->niezgloszone += n;
-        if (k->zamyka && k1_dzw_czeka(&k->p) == 0)
+        if (k->s.dograny)
             zamknij_strumien(k, 1);
         else if (k->niezgloszone >= ZGLOS_CO) {
-            wyslij(k, k1_komunikat_nowy(K1_KOM_DZWIEK_ODTWORZONO, 0, (int32_t)k->niezgloszone, 0, 0, 0, 0));
+            wyslij(k, k1_komunikat_nowy(K1_KOM_DZWIEK_ODTWORZONO, 0, (int32_t)k->niezgloszone, 0, hz,
+                                        k->s.hz > hz ? powod : K1_DZW_HZ_PELNA, 0));
             k->niezgloszone = 0;
         }
     }
     return zle;
 }
 
+int klienci_hz(void)
+{
+    for (int i = 0; i < KLIENCI_MAKS; i++)
+        if (klienci[i].fd >= 0 && klienci[i].s.pierscien != NULL && k1_dzw_klient_wysoka(klienci[i].rodzaj))
+            return klienci[i].s.hz;
+    return 0;
+}
+
 int klienci_strumienie(void)
 {
     int n = 0;
     for (int i = 0; i < KLIENCI_MAKS; i++)
-        n += klienci[i].fd >= 0 && klienci[i].pierscien != NULL;
+        n += klienci[i].fd >= 0 && klienci[i].s.pierscien != NULL;
     return n;
 }
 
@@ -352,7 +335,7 @@ int klienci_strumienie(void)
 void klienci_zerwij(void)
 {
     for (int i = 0; i < KLIENCI_MAKS; i++)
-        if (klienci[i].fd >= 0 && klienci[i].pierscien != NULL) {
+        if (klienci[i].fd >= 0 && klienci[i].s.pierscien != NULL) {
             zamknij_strumien(&klienci[i], 1);
             klienci[i].zerwany = 1;
         }

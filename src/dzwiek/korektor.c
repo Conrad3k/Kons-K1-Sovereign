@@ -64,6 +64,14 @@ int korektor_ustaw(const struct k1_komunikat *m, double t)
     return 1;
 }
 
+int korektor_plaski(int wyjscie)
+{
+    for (int i = 0; i < K1_KOR_PASMA_N; i++)
+        if (pasma[wyjscie][i] != 0)
+            return 0;
+    return 1;
+}
+
 int korektor_zalegle(double t)
 {
     if (zalegly == 0)

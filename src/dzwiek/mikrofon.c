@@ -80,7 +80,7 @@ static void koniec(int i, int powiedz)
     if (s->rodzaj == 0)
         return;
     if (s->pierscien != NULL)
-        munmap(s->pierscien, k1_dzw_pierscien_bajty(s->format));
+        munmap(s->pierscien, k1_dzw_pierscien_bajty(s->format, K1_DZW_CZESTOTLIWOSC));
     if (powiedz)
         klient_wyslij(i, k1_komunikat_nowy(K1_KOM_DZWIEK_NAGRANO, 0, 0, 1, 0, 0, 0));
     k1_log(TAG, "mikrofon: %s nie słucha", k1_dzw_klient_nazwa(s->rodzaj));
@@ -107,7 +107,7 @@ static int nowy(int i, int rodzaj, int strefa, uint8_t *pierscien, int format)
     struct sluchacz *s = &sluchacze[i];
     if (!nagr_jest() || nagr_otworz() != 0) {
         if (pierscien != NULL)
-            munmap(pierscien, k1_dzw_pierscien_bajty(format));
+            munmap(pierscien, k1_dzw_pierscien_bajty(format, K1_DZW_CZESTOTLIWOSC));
         klient_wyslij(i, k1_komunikat_nowy(K1_KOM_DZWIEK_NAGRANO, 0, 0, 1, 0, 0, 0));
         return -1;
     }
@@ -121,7 +121,7 @@ static int nowy(int i, int rodzaj, int strefa, uint8_t *pierscien, int format)
  * would end us with SIGBUS), writable (no write seal). Returns 0, or -1 when the client broke the rules. */
 int mikrofon_otworz(int i, int rodzaj, int strefa, int wolno, int fd, int format)
 {
-    size_t bajty = k1_dzw_pierscien_bajty(format);
+    size_t bajty = k1_dzw_pierscien_bajty(format, K1_DZW_CZESTOTLIWOSC);
     struct stat st;
     int pieczecie = fd >= 0 ? fcntl(fd, F_GET_SEALS) : -1;
     void *m;

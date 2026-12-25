@@ -32,7 +32,7 @@ nie wydaje własnych dźwięków; jedyny to „Odtwórz próbę”).
    TLV_WRITE, POWER, SYNC_PTR (mapowania stron stanu) i LINK. alsa-lib czyta pliki konfiguracji i ładuje wtyczki —
    w klatce bez ścieżek i tak by nie działała.
 3. [korekta: ADR 0055 — liczby zmiennoprzecinkowe w usłudze, ogranicznik, dither, najlepszy format karty, pierścień F32
-   strefy] **Jeden format (T3):** 48 kHz, 16 bitów ze znakiem, stereo; okres 1024 ramek, 4 okresy w buforze karty. Mieszanie
+   strefy; ADR 0118 — muzyka do 192 kHz w słuchawkach] **Jeden format (T3):** 48 kHz, 16 bitów ze znakiem, stereo; okres 1024 ramek, 4 okresy w buforze karty. Mieszanie
    strumieni klientów (suma 32-bitowa, obcięcie do 16 bitów) i **głośność programowa** w usłudze: krzywa sześcienna
    (50 % ≈ −18 dB), wzmocnienie z dokładnością 1/2²⁴ (każdy krok suwaka głośniejszy od poprzedniego). Sprzętowe wyjścia
    kodeka („Master”, „PCM”, „Speaker”, „Headphone”, „Front”, „Line Out”, „Bass Speaker” — po nazwach parsera HDA) usługa

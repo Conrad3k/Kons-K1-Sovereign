@@ -64,8 +64,9 @@ const char *muz_tytul(const struct utwor *u, char *buf, size_t n);
 const char *muz_wykonawca(const struct utwor *u);
 const char *muz_album(const struct utwor *u);
 int muz_ten_sam_album(const struct utwor *a, const struct utwor *b);
-/* "FLAC · 24 bity · 96 kHz" — what the file is (its type, its bits when lossless, its rate) */
-void muz_szczegoly(const struct k1_muz_opis *o, char *t, size_t n);
+/* "FLAC · 24 bity · 96 kHz" — what the file is (its type, its bits when lossless, its rate); a file above 48 kHz the card
+ * plays lower, at `karta` Hz (0: not known): "FLAC · 24 bity · 96 → 48 kHz" */
+void muz_szczegoly(const struct k1_muz_opis *o, uint32_t karta, char *t, size_t n);
 
 /* biblioteka.c */
 void biblioteka_start(void);
@@ -99,12 +100,14 @@ void graj_stop(void);                /* nothing plays and no track is chosen */
 void graj_pauza(void);               /* play ↔ pause */
 void graj_krok(int krok);            /* the next (+1) / the previous (-1) track of the library */
 void graj_przewin(uint64_t ramka);   /* to this frame (within what is decoded) */
+uint32_t graj_hz(void);              /* frames a second of the track played (its samples: 48 kHz or the file's own) */
+uint32_t graj_karta(int *powod);     /* the rate the card plays it at, 0: not known; K1_DZW_HZ_*: why lower than graj_hz */
 uint64_t graj_pozycja(void);         /* the frame heard now */
 uint64_t graj_zdekodowane(void);     /* frames decoded so far */
 uint64_t graj_dlugosc(void);         /* frames in all (the description's length until all are decoded) */
 const struct k1_muz_opis *graj_opis(void); /* of the track played, NULL: none */
 void granie_opis(uint32_t id, const struct k1_muz_opis *o);
-void granie_czesc(uint32_t id, uint32_t ramki, uint32_t nr, int ostatnia, int fd);
+void granie_czesc(uint32_t id, uint32_t ramki, uint32_t nr, int ostatnia, uint32_t w_hz, int fd);
 void granie_blad(uint32_t id, int kod);
 void granie_nadzorca_dzwiek(int fd); /* DZWIEK_KANAL from nadzorca */
 void granie_koniec(void);            /* the window closes */

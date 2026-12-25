@@ -1,6 +1,6 @@
 /* libFuzzer harness: a music file (0.17.5, ADR 0084) — the description from its headers and tags
  * (src/dekoder_muzyki/opis.c, tagi.c), its record written and read back (k1_muzyka.c), and the first seconds decoded by
- * the decoders of src/zewnetrzne/muzyka through biblioteki.c and changed to 48 kHz (przelicz.c). The first byte chooses
+ * the decoders of src/zewnetrzne/muzyka through biblioteki.c and changed to 48 kHz (k1_przelicz.c). The first byte chooses
  * the type; the rest is the file. Must hold: an accepted description reads back the same; the samples are as many as
  * asked at most. */
 #include <stdlib.h>
@@ -8,6 +8,7 @@
 
 #include "dekoder_muzyki.h"
 #include "k1_dokument.h"
+#include "k1_przelicz.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -22,13 +23,13 @@ static void dekoduj(const uint8_t *p, size_t n, int typ)
     float *wyj = NULL;
     size_t miejsce = 0;
     struct muz_zrodlo z;
-    struct muz_przelicz *pr;
+    struct k1_przelicz *pr;
     if (muz_zrodlo_otworz(&z, typ, p, n) != 0)
         return;
-    pr = muz_przelicz_nowe(z.czestotliwosc);
+    pr = k1_przelicz_nowe(z.czestotliwosc, K1_MUZ_CZESTOTLIWOSC);
     for (int i = 0; i < KROKI && pr != NULL; i++) {
         size_t r = muz_zrodlo_czytaj(&z, buf, RAMKI);
-        size_t m = muz_przelicz_maks(pr, r);
+        size_t m = k1_przelicz_maks(pr, r);
         if (r > RAMKI)
             abort();
         if (m > miejsce) {
@@ -38,13 +39,13 @@ static void dekoduj(const uint8_t *p, size_t n, int typ)
             if (wyj == NULL)
                 abort();
         }
-        if (muz_przelicz(pr, r == 0 ? NULL : buf, r, wyj, m) > m)
+        if ((r == 0 ? k1_przelicz_koncz(pr, wyj, m) : k1_przelicz(pr, buf, r, wyj, m)) > m)
             abort();
         if (r == 0)
             break;
     }
     free(wyj);
-    muz_przelicz_koniec(pr);
+    k1_przelicz_usun(pr);
     muz_zrodlo_zamknij(&z);
 }
 

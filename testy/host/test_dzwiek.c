@@ -26,7 +26,7 @@ static int ok(struct k1_komunikat k, enum k1_kanal_kierunek kier)
 static void pierscien(void)
 {
     static int16_t pamiec[K1_DZW_PIERSCIEN * K1_DZW_KANALY], cel[K1_DZW_PIERSCIEN * K1_DZW_KANALY];
-    struct k1_dzw_pierscien p = { 0, 0 };
+    struct k1_dzw_pierscien p = { K1_DZW_PIERSCIEN, 0, 0 };
     for (uint32_t i = 0; i < K1_DZW_PIERSCIEN * K1_DZW_KANALY; i++)
         pamiec[i] = (int16_t)i;
     EXPECT(k1_dzw_zapisano(&p, 0) == -1);                     /* nothing is not a write */
@@ -48,8 +48,8 @@ static void pierscien(void)
     /* 0.12.3: the formats — a frame of F32 is 8 bytes, the copy wraps in whole frames of it */
     EXPECT(k1_dzw_ramka_bajty(K1_DZW_FORMAT_S16) == 4 && k1_dzw_ramka_bajty(K1_DZW_FORMAT_F32) == 8 &&
            k1_dzw_ramka_bajty(2) == 0 && k1_dzw_ramka_bajty(-1) == 0 && k1_dzw_format_nazwa(2) == NULL);
-    EXPECT(k1_dzw_pierscien_bajty(K1_DZW_FORMAT_S16) == K1_DZW_PIERSCIEN_BAJTY &&
-           k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32) == 2 * K1_DZW_PIERSCIEN_BAJTY && k1_dzw_pierscien_bajty(7) == 0);
+    EXPECT(k1_dzw_pierscien_bajty(K1_DZW_FORMAT_S16, 48000) == K1_DZW_PIERSCIEN_BAJTY &&
+           k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32, 48000) == 2 * K1_DZW_PIERSCIEN_BAJTY && k1_dzw_pierscien_bajty(7, 48000) == 0);
     {
         static uint8_t f32[K1_DZW_PIERSCIEN * 8], cel8[K1_DZW_OKRES * 8];
         for (uint32_t i = 0; i < sizeof f32; i++)
@@ -59,6 +59,60 @@ static void pierscien(void)
         EXPECT(cel8[0] == (uint8_t)(K1_DZW_PIERSCIEN - 2) && cel8[15] == (uint8_t)(K1_DZW_PIERSCIEN - 1) &&
                cel8[16] == 0 && cel8[31] == 1);
     }
+}
+
+/* 0.30.0 (ADR 0118): the rates a stream and the card may have — the ring always about a third of a second, the period
+ * about 21 ms, a whole number of periods in a ring; anything else is no rate. */
+static void czestotliwosci(void)
+{
+#define HZ(hz, okres, pierscien) hz,
+    static const int c[] = { K1_DZW_CZESTOTLIWOSCI(HZ) };
+#undef HZ
+    static uint8_t pamiec[K1_DZW_PIERSCIEN_MAKS * 8], cel[16 * 8];
+    struct k1_dzw_pierscien p;
+    uint32_t bity = 0;
+    for (size_t i = 0; i < sizeof c / sizeof c[0]; i++) {
+        uint32_t okres = k1_dzw_okres(c[i]), ramki = k1_dzw_pierscien_ramek(c[i]);
+        EXPECT(k1_dzw_czestotliwosc(c[i]) && okres <= K1_DZW_OKRES_MAKS && ramki <= K1_DZW_PIERSCIEN_MAKS);
+        EXPECT(ramki % okres == 0 && okres * 1000.0 / c[i] > 20 && okres * 1000.0 / c[i] < 24);
+        EXPECT(ramki * 1000.0 / c[i] > 330 && ramki * 1000.0 / c[i] < 380);
+        EXPECT(k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32, c[i]) == (size_t)ramki * 8);
+        EXPECT((bity & k1_dzw_czest_bit(c[i])) == 0 && k1_dzw_czest_bit(c[i]) != 0);
+        bity |= k1_dzw_czest_bit(c[i]);
+        k1_dzw_pierscien_start(&p, c[i]);
+        EXPECT(k1_dzw_zapisano(&p, ramki) == 0 && k1_dzw_zapisano(&p, 1) == -1 && k1_dzw_czeka(&p) == ramki);
+        memcpy(pamiec, &i, sizeof i); /* the copy wraps at this ring's end, not at another's */
+        memcpy(pamiec + (size_t)(ramki - 1) * 8, "koniec..", 8);
+        p.pobrane = ramki - 1, p.zapisane = ramki + 1;
+        EXPECT(k1_dzw_pobierz(&p, pamiec, 8, cel, 16) == 2 && memcmp(cel, "koniec..", 8) == 0 &&
+               memcmp(cel + 8, &i, sizeof i) == 0);
+    }
+    EXPECT(!k1_dzw_czestotliwosc(0) && !k1_dzw_czestotliwosc(44100) && !k1_dzw_czestotliwosc(-48000) &&
+           !k1_dzw_czestotliwosc(384000) && k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32, 44100) == 0 &&
+           k1_dzw_czest_bit(44100) == 0);
+    EXPECT(k1_dzw_klient_wysoka(K1_DZW_KLIENT_MUZYKA) && !k1_dzw_klient_wysoka(K1_DZW_KLIENT_GUI) && !k1_dzw_klient_wysoka(0) &&
+           !k1_dzw_klient_wysoka(K1_DZW_KLIENCI_MAKS + 1));
+}
+
+/* Which rate the card gets, and what Muzyka says about it */
+static void karta_hz(void)
+{
+    const int g = K1_DZW_WYJSCIE_GLOSNIKI, s = K1_DZW_WYJSCIE_SLUCHAWKI;
+    const uint32_t b96 = k1_dzw_czest_bit(96000), b192 = k1_dzw_czest_bit(192000), b88 = k1_dzw_czest_bit(88200);
+    int p;
+    EXPECT(k1_dzw_karta_hz(96000, 48000, s, 0, 0, &p) == 96000 && p == K1_DZW_HZ_PELNA);
+    EXPECT(k1_dzw_karta_hz(192000, 48000, s, 0, 0, &p) == 192000 && p == K1_DZW_HZ_PELNA);
+    EXPECT(k1_dzw_karta_hz(176400, 192000, s, 0, 0, &p) == 176400 && p == K1_DZW_HZ_PELNA);
+    EXPECT(k1_dzw_karta_hz(96000, 48000, g, 0, 0, &p) == 48000 && p == K1_DZW_HZ_GLOSNIKI);
+    EXPECT(k1_dzw_karta_hz(96000, 96000, g, 1, 0, &p) == 48000 && p == K1_DZW_HZ_GLOSNIKI); /* unplugged while it plays */
+    EXPECT(k1_dzw_karta_hz(96000, 48000, s, 1, 0, &p) == 48000 && p == K1_DZW_HZ_EFEKTY);
+    EXPECT(k1_dzw_karta_hz(192000, 48000, s, 0, b192, &p) == 96000 && p == K1_DZW_HZ_KARTA); /* half of it */
+    EXPECT(k1_dzw_karta_hz(192000, 48000, s, 0, b192 | b96, &p) == 48000 && p == K1_DZW_HZ_KARTA);
+    EXPECT(k1_dzw_karta_hz(88200, 48000, s, 0, b88, &p) == 48000 && p == K1_DZW_HZ_KARTA);
+    EXPECT(k1_dzw_karta_hz(48000, 96000, s, 0, 0, &p) == 48000 && p == K1_DZW_HZ_PELNA); /* a new song at 48 kHz */
+    EXPECT(k1_dzw_karta_hz(0, 96000, s, 0, 0, &p) == 96000 && p == K1_DZW_HZ_PELNA); /* between songs: it stays */
+    EXPECT(k1_dzw_karta_hz(0, 96000, s, 0, b96, &p) == 48000 && k1_dzw_karta_hz(0, 96000, g, 0, 0, &p) == 48000 &&
+           p == K1_DZW_HZ_PELNA);
 }
 
 /* Zero crossings in `n` frames of the left channel → the frequency. */
@@ -188,9 +242,17 @@ static void komunikaty(void)
     EXPECT(!ok(K(K1_KOM_DZWIEK_OTWORZ, K1_DZW_FORMAT_MAKS + 1, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
     EXPECT(!ok(K(K1_KOM_DZWIEK_OTWORZ, -1, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
     EXPECT(!ok(K(K1_KOM_DZWIEK_OTWORZ, 0, 0, 1, 0, 0), K1_KIER_DO_DZWIEKU));
-    EXPECT(ok(K(K1_KOM_DZWIEK_ZAPISANO, (int32_t)K1_DZW_PIERSCIEN, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
+    EXPECT(ok(K(K1_KOM_DZWIEK_OTWORZ, K1_DZW_FORMAT_F32, 0, 192000, 0, 0), K1_KIER_DO_DZWIEKU)); /* 0.30.0: its rate */
+    EXPECT(!ok(K(K1_KOM_DZWIEK_OTWORZ, K1_DZW_FORMAT_F32, 0, 44100, 0, 0), K1_KIER_DO_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_OTWORZ, K1_DZW_FORMAT_F32, 0, 96000, 1, 0), K1_KIER_DO_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_OTWORZ, K1_DZW_FORMAT_F32, K1_DZW_KIER_SLUCHA, 96000, 0, 0), K1_KIER_DO_DZWIEKU));
+    EXPECT(ok(K(K1_KOM_DZWIEK_TEST, 1, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_TEST, 2, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_TEST, 1, 1, 0, 0, 0), K1_KIER_DO_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_TEST, 1, 0, 0, 0, 0), K1_KIER_OD_DZWIEKU));
+    EXPECT(ok(K(K1_KOM_DZWIEK_ZAPISANO, (int32_t)K1_DZW_PIERSCIEN_MAKS, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
     EXPECT(!ok(K(K1_KOM_DZWIEK_ZAPISANO, 0, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
-    EXPECT(!ok(K(K1_KOM_DZWIEK_ZAPISANO, (int32_t)K1_DZW_PIERSCIEN + 1, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_ZAPISANO, (int32_t)K1_DZW_PIERSCIEN_MAKS + 1, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
     EXPECT(!ok(K(K1_KOM_DZWIEK_ZAPISANO, -1, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
     EXPECT(ok(K(K1_KOM_DZWIEK_ZAMKNIJ, K1_DZW_OD_RAZU, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
     EXPECT(!ok(K(K1_KOM_DZWIEK_ZAMKNIJ, 2, 0, 0, 0, 0), K1_KIER_DO_DZWIEKU));
@@ -207,7 +269,12 @@ static void komunikaty(void)
     EXPECT(ok(K(K1_KOM_DZWIEK_ODTWORZONO, 0, 1, 0, 0, 0), K1_KIER_OD_DZWIEKU));
     EXPECT(ok(K(K1_KOM_DZWIEK_ODTWORZONO, 4096, 0, 0, 0, 0), K1_KIER_OD_DZWIEKU));
     EXPECT(!ok(K(K1_KOM_DZWIEK_ODTWORZONO, 0, 0, 0, 0, 0), K1_KIER_OD_DZWIEKU)); /* nothing taken, not ended */
-    EXPECT(!ok(K(K1_KOM_DZWIEK_ODTWORZONO, (int32_t)K1_DZW_PIERSCIEN + 1, 0, 0, 0, 0), K1_KIER_OD_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_ODTWORZONO, (int32_t)K1_DZW_PIERSCIEN_MAKS + 1, 0, 0, 0, 0), K1_KIER_OD_DZWIEKU));
+    EXPECT(ok(K(K1_KOM_DZWIEK_ODTWORZONO, 4096, 0, 96000, 0, 0), K1_KIER_OD_DZWIEKU)); /* 0.30.0: the card's rate, why */
+    EXPECT(ok(K(K1_KOM_DZWIEK_ODTWORZONO, 4096, 0, 48000, K1_DZW_HZ_POWOD_MAKS, 0), K1_KIER_OD_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_ODTWORZONO, 4096, 0, 48000, K1_DZW_HZ_POWOD_MAKS + 1, 0), K1_KIER_OD_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_ODTWORZONO, 4096, 0, 0, 1, 0), K1_KIER_OD_DZWIEKU));
+    EXPECT(!ok(K(K1_KOM_DZWIEK_ODTWORZONO, 4096, 0, 44100, 0, 0), K1_KIER_OD_DZWIEKU));
     EXPECT(ok(K(K1_KOM_DZWIEK_KANAL, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(!ok(K(K1_KOM_DZWIEK_KANAL, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(ok(K(K1_KOM_TEST_DZWIEK, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
@@ -396,6 +463,8 @@ static void krok3(void)
 int main(void)
 {
     pierscien();
+    czestotliwosci();
+    karta_hz();
     proba();
     komunikaty();
     klawisze();

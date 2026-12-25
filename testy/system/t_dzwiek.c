@@ -196,7 +196,7 @@ static void scena(int fd)
 static void wrogi_klient(long pid)
 {
     int fd = t_dzw_kanal(0, 0), ring = t_dzw_pierscien(K1_DZW_PIERSCIEN_BAJTY), maly = t_dzw_pierscien(4096), g = 0, r;
-    int f32 = t_dzw_pierscien(k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32));
+    int f32 = t_dzw_pierscien(k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32, K1_DZW_CZESTOTLIWOSC));
     r = fd >= 0 ? stan(fd, 15, &g) : -1;
     check(r == K1_DZW_KARTA_BRAK, "dźwięk: usługa mówi programowi testowemu „brak karty”", "kanał %d, głośność %d", fd, g);
     check(od_razu_koniec(fd, maly, K1_DZW_FORMAT_S16), "NEGATYWNY: pierścień innej wielkości — odrzucony, strumień od razu koniec",
@@ -205,7 +205,7 @@ static void wrogi_klient(long pid)
           "NEGATYWNY: pierścień 16 bitów zgłoszony jako zmiennoprzecinkowy (0.12.3) — za mały, odrzucony", "%u B",
           K1_DZW_PIERSCIEN_BAJTY);
     check(od_razu_koniec(fd, f32, K1_DZW_FORMAT_F32), "dźwięk: pierścień zmiennoprzecinkowy przyjęty; bez karty od razu koniec",
-          "%zu B", k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32));
+          "%zu B", k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32, K1_DZW_CZESTOTLIWOSC));
     check(od_razu_koniec(fd, ring, K1_DZW_FORMAT_S16), "dźwięk: bez karty strumień kończy się od razu (klient o tym wie)", "%u B",
           K1_DZW_PIERSCIEN_BAJTY);
     t_dzw_wyslij(fd, k1_komunikat_nowy(K1_KOM_DZWIEK_GLOSNOSC, 0, 30, 0, 0, 0, 0), -1);
@@ -234,6 +234,31 @@ static void wrogi_klient(long pid)
     close(f32);
 }
 
+/* 0.30.0 (ADR 0118): a rate of its own only for a client whose row lets it (Muzyka), the test's headphones only for us. */
+static void czestotliwosci(long pid)
+{
+    size_t bajty = k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32, 96000);
+    int ring = t_dzw_pierscien(bajty), fd = t_dzw_kanal(K1_DZW_KLIENT_MUZYKA, 0);
+    struct k1_komunikat o = k1_komunikat_nowy(K1_KOM_DZWIEK_OTWORZ, 0, K1_DZW_FORMAT_F32, K1_DZW_KIER_GRA, 96000, 0, 0), k;
+    int koniec = 0;
+    t_dzw_wyslij(fd, o, ring);
+    for (int i = 0; i < 10 && !koniec; i++)
+        koniec = t_dzw_odbierz(fd, &k, 500) == 1 && k.typ == K1_KOM_DZWIEK_ODTWORZONO && k.a == 0 && k.b == 1;
+    check(koniec && !zamkniety(fd, 1), "dźwięk: strumień Muzyki 96 kHz przyjęty; bez karty od razu koniec", "%zu B", bajty);
+    close(fd);
+    fd = t_dzw_kanal(0, 0);
+    t_dzw_wyslij(fd, o, ring);
+    check(fd >= 0 && zamkniety(fd, 5) && find_process("dzwiek") == pid,
+          "NEGATYWNY: strumień 96 kHz od klienta bez prawa do własnej częstotliwości — traci kanał, usługa działa", "pid %ld", pid);
+    close(fd);
+    fd = t_dzw_kanal(K1_DZW_KLIENT_USTAWIENIA, 0);
+    t_dzw_wyslij(fd, k1_komunikat_nowy(K1_KOM_DZWIEK_TEST, 0, 1, 0, 0, 0, 0), -1);
+    check(fd >= 0 && zamkniety(fd, 5) && find_process("dzwiek") == pid,
+          "NEGATYWNY: DZWIEK_TEST nie od programu testowego — klient traci kanał, usługa działa", "pid %ld", pid);
+    close(fd);
+    close(ring);
+}
+
 void t_dzwiek(void)
 {
     static const char *const fd_dzwiek[] = { "/rdzen/jadro/dev/null", "pipe:", "socket:", NULL }; /* no card here */
@@ -248,6 +273,7 @@ void t_dzwiek(void)
         check(!dz && inni == 0, "dźwięk: bez karty nikt nie trzyma węzłów /dev/snd", "usługa %d, inni %d", dz, inni);
     }
     wrogi_klient(pid);
+    czestotliwosci(pid);
     t_mikrofon(); /* 0.13.5 step 1 */
     pid = find_process("dzwiek");
     check(pid > 0 && kill((pid_t)pid, SIGKILL) == 0, "dźwięk: usługa dźwięku zabita (SIGKILL)", "pid %ld", pid);
@@ -393,6 +419,31 @@ static void scena_z_lewej(const struct k1_opis_el *el, int n)
     k1_log(TAG, "dźwięk: scena z lewej — %s", zrobione == 2 ? "ustawiona" : "NIE ustawiona");
     if (fd >= 0)
         close(fd);
+}
+
+/* 0.30.0 (scripts/test-muzyka.sh, the disk "k1-test-opis-muzyki"): QEMU's codec has no jack — headphones "plugged in"
+ * and their scene off, so the card may play at the rate of the file. 1: both told back by the service. */
+int t_dzwiek_sluchawki(void)
+{
+    struct k1_prz_scena s, t;
+    struct k1_komunikat k;
+    int fd = t_dzw_kanal(0, 0), ok = 0, w = 0;
+    k1_prz_scena_gotowa(K1_PRZ_KINO, &s);
+    s.wlaczona = 0;
+    if (fd >= 0 && stan(fd, 5, NULL) >= 0) {
+        wyslij_scene(fd, K1_DZW_WYJSCIE_SLUCHAWKI, &s);
+        for (int i = 0; i < 3 && !ok; i++) /* the first ones: as they were (a new client's) */
+            ok = scena_stan(fd, K1_DZW_WYJSCIE_SLUCHAWKI, &t, 1000) && !t.wlaczona;
+        t_dzw_wyslij(fd, k1_komunikat_nowy(K1_KOM_DZWIEK_TEST, 0, 1, 0, 0, 0, 0), -1);
+        for (int i = 0; i < 20 && w != K1_DZW_WYJSCIE_SLUCHAWKI; i++)
+            if (t_dzw_odbierz(fd, &k, 200) == 1 && k.typ == K1_KOM_DZWIEK_STAN)
+                w = k.d;
+    }
+    ok = ok && w == K1_DZW_WYJSCIE_SLUCHAWKI;
+    k1_log(TAG, "dźwięk: słuchawki bez sceny — %s", ok ? "są" : "NIE udało się");
+    if (fd >= 0)
+        close(fd);
+    return ok;
 }
 
 void t_dzwiek_opis(const struct k1_opis_el *el, int n)

@@ -219,8 +219,8 @@ $(BIN)/dekoder: src/dekoder/main.c $(DEKODER_OBRAZ) src/dekoder/obraz.h $(WUFFS)
 
 # 0.17.5 (ADR 0084): the music decoder — dr_mp3, dr_flac, dr_wav, stb_vorbis (src/zewnetrzne/muzyka, docs/ZALEZNOSCI.md)
 # compiled as they are inside src/dekoder_muzyki/biblioteki.c, as system headers (their own warnings are not ours);
-# opis.c, tagi.c and przelicz.c (pure) are also built on the host (test_muzyka, fuzz_muzyka).
-DEKODER_MUZYKI := $(sort $(wildcard src/dekoder_muzyki/*.c))
+# opis.c, tagi.c (pure) and the shared k1_przelicz.c are also built on the host (test_muzyka, fuzz_muzyka).
+DEKODER_MUZYKI := $(sort $(wildcard src/dekoder_muzyki/*.c)) src/wspolne/k1_przelicz.c
 $(BIN)/dekoder_muzyki: $(DEKODER_MUZYKI) src/dekoder_muzyki/dekoder_muzyki.h $(wildcard src/zewnetrzne/muzyka/*) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -isystem src/zewnetrzne/muzyka -o $@ $(DEKODER_MUZYKI) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
@@ -250,7 +250,7 @@ $(BIN)/posrednik: $(POSREDNIK) $(wildcard src/posrednik/*.h) src/wspolne/k1_posr
 # (test_korektor, fuzz_korektor); Kons Spatial Audio (step 3) in k1_przestrzen.c, k1_prz_licz.c (test_przestrzen,
 # fuzz_przestrzen); its sample "Posłuchaj" (step 4) in k1_prz_proba.c — made by the clients (przybornik), not the service;
 # the microphone (0.13.5 step 1, ADR 0065) in k1_mikrofon.c (test_mikrofon, fuzz_mikrofon)
-DZWIEK := $(sort $(wildcard src/dzwiek/*.c)) src/wspolne/k1_dzwiek.c src/wspolne/k1_dzw_tor.c src/wspolne/k1_korektor.c \
+DZWIEK := $(sort $(wildcard src/dzwiek/*.c)) src/wspolne/k1_przelicz.c src/wspolne/k1_dzwiek.c src/wspolne/k1_dzw_tor.c src/wspolne/k1_korektor.c \
           src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c src/wspolne/k1_mikrofon.c
 $(BIN)/dzwiek: $(DZWIEK) $(wildcard src/dzwiek/*.h) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(DZWIEK) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
@@ -593,7 +593,7 @@ $(OBJ)/test_dekoder: testy/host/test_dekoder.c $(DEKODER_OBRAZ) src/dekoder/obra
 
 # 0.17.5 (ADR 0084): the music decoder's parts on music made once by ffmpeg (testy/host/korpus-muzyka) and WAV the test
 # writes; the decoders of src/zewnetrzne/muzyka as in K1 (warnings of their code: -isystem, as there).
-MUZYKA_HOST := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/dekoder_muzyki/przelicz.c \
+MUZYKA_HOST := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/wspolne/k1_przelicz.c \
 	src/dekoder_muzyki/biblioteki.c src/dekoder_muzyki/graj.c src/wspolne/k1_muzyka.c src/wspolne/k1_memfd.c
 $(OBJ)/test_muzyka: testy/host/test_muzyka.c testy/host/test_muzyka_przelicz.c testy/host/test_muzyka.h $(MUZYKA_HOST) \
 		src/dekoder_muzyki/dekoder_muzyki.h $(wildcard src/zewnetrzne/muzyka/*) testy/host/k1_test_host.h $(NAGL) | $(OBJ)
@@ -1125,7 +1125,7 @@ FUZZ_DL_gpt       := 40000
 FUZZ_ZR_efi_wpis  := src/wspolne/k1_efi_wpis.c
 FUZZ_DL_efi_wpis  := 1024
 # 0.17.5 (ADR 0084): a music file — its description, its record, its first seconds decoded and changed to 48 kHz
-FUZZ_ZR_muzyka    := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/dekoder_muzyki/przelicz.c \
+FUZZ_ZR_muzyka    := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/wspolne/k1_przelicz.c \
                      src/dekoder_muzyki/biblioteki.c src/wspolne/k1_muzyka.c $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_muzyka    := 65536
 FUZZ_ZR_va_strefy := src/strefa/gosc/va/h264.c src/strefa/gosc/va/sprawdz.c src/wspolne/k1_filmy.c

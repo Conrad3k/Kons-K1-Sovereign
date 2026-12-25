@@ -175,7 +175,7 @@ Jednorazowe procesy, które czytają obce formaty w klatce. Opisy: `czytnik.md`,
 | `czytnik/main.c`, `czytnik/znane.c`, `czytnik/klienci.c` | jeden pendrive tylko do odczytu: kanał Plików; wpisy, foldery i treść; aplikacje i strefy, które otwierają z niego plik |
 | `dekoder/main.c`, `dekoder/obraz.c`, `dekoder/wuffs.c`, `dekoder/dokument.c` | plik obrazu → piksele: kanał; rodzaj, obrót, część, skala; dekodery Wuffs; podgląd zapisany w dokumencie |
 | `dekoder_muzyki/main.c`, `dekoder_muzyki/opis.c`, `dekoder_muzyki/tagi.c` | plik muzyki → opis: kanał, nagłówki, tagi |
-| `dekoder_muzyki/graj.c`, `dekoder_muzyki/przelicz.c`, `dekoder_muzyki/biblioteki.c` | plik muzyki → próbki 48 kHz: dekodowanie, zmiana częstotliwości, biblioteki formatów |
+| `dekoder_muzyki/graj.c`, `dekoder_muzyki/biblioteki.c` | plik muzyki → próbki w częściach: dekodowanie, wybór częstotliwości, biblioteki formatów |
 
 ## `src/pisarz/` → `system/pisarz`
 Zapis na pendrive po geście użytkownika. Opis: `docs/komponenty/pisarz.md`.
@@ -313,7 +313,7 @@ Opis: `docs/komponenty/dzwiek.md`.
 
 | Moduł | Co robi |
 |---|---|
-| `main.c`, `klienci.c` | pętla i mieszanie; kanały klientów |
+| `main.c`, `klienci.c`, `strumien.c` | pętla i mieszanie; kanały klientów; strumień jednego klienta w częstotliwości karty |
 | `karta.c`, `kontrolki.c`, `kodek.c` | odtwarzanie; głośność i wyjścia karty; sen karty |
 | `mikrofon.c`, `nagrywanie.c` | kto słyszy mikrofon; nagrywanie z karty |
 | `korektor.c`, `przestrzen.c` | korektor i Kons Spatial Audio w torze dźwięku (ADR 0055) |
@@ -396,7 +396,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_siec.c`, `k1_wifi.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; Wi-Fi; netlink; ramki UDP i plików strefy |
 | `k1_urz_wejscia.c`, `k1_energia.c`, `k1_bat_arch.c`, `k1_pomiar.c` | urządzenie wejścia; plany zasilania; historia baterii; pomiar drogi obrazu |
 | **Dźwięk** | |
-| `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci i pierścienie; tor dźwięku; korektor; mikrofon; opis utworu |
+| `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_przelicz.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci, pierścienie i częstotliwości; tor dźwięku; zmiana częstotliwości; korektor; mikrofon; opis utworu |
 | `k1_przestrzen.c`, `k1_prz_licz.c`, `k1_prz_proba.c` | Kons Spatial Audio: sceny, liczenie, „Posłuchaj” |
 
 Same nagłówki: `k1_bajty.h` (liczby w bajtach), `k1_dekoder.h`, `k1_ikony.h`, `k1_inst_teksty.h`, `k1_io.h`, `k1_siec_pomiar.h`,

@@ -77,7 +77,7 @@ static void nie_wolno(int rodzaj, struct k1_komunikat m, const char *co)
 void t_mikrofon(void)
 {
     struct k1_dzw_mik mik = { -1, -1, -1, -1, -1 };
-    int fd = t_dzw_kanal(0, 0), ring = t_dzw_pierscien(k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32)), ust, jest;
+    int fd = t_dzw_kanal(0, 0), ring = t_dzw_pierscien(k1_dzw_pierscien_bajty(K1_DZW_FORMAT_F32, K1_DZW_CZESTOTLIWOSC)), ust, jest;
     jest = fd >= 0 && stan_mikrofonu(fd, &mik, 15000); /* before the check: its details print mik */
     check(jest && mik.zrodlo == K1_DZW_ZRODLO_BRAK && !mik.slucha_k1,
           "mikrofon: bez karty usługa mówi „brak mikrofonu” (DZWIEK_STAN e)", "źródło %d, poziom %d", mik.zrodlo,

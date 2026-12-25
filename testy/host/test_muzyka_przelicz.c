@@ -1,4 +1,4 @@
-/* K1 — host test of music: the change of rate (przelicz.c) and the tags (tagi.c) (0.17.5, ADR 0084). Part of
+/* K1 — host test of music: the change of rate (k1_przelicz.c) and the tags (tagi.c) (0.17.5, ADR 0084). Part of
  * test_muzyka (test_muzyka.h). The change of rate is measured as sound: a tone in, the same tone out at 48 kHz (its
  * error against the ideal sine), a tone above 24 kHz gone, the number of frames exact. */
 #define K1_TEST_CZESC
@@ -7,44 +7,56 @@
 #include <string.h>
 
 #include "dekoder_muzyki.h"
+#include "k1_dzwiek.h"
+#include "k1_przelicz.h"
 #include "k1_test_host.h"
 #include "test_muzyka.h"
 
-/* `s` seconds of a tone of `hz` at `a` and rate `czest` through przelicz, in uneven blocks; the frames out into *wyj */
-static size_t przez(uint32_t czest, double hz, double a, double s, float **wyj)
+/* `s` seconds of a tone of `hz` at `a` and rate `czest` made `na` Hz, in uneven blocks; the frames out into *wyj */
+static size_t na_hz(uint32_t czest, uint32_t na, double hz, double a, double s, float **wyj)
 {
-    size_t n = (size_t)(s * czest), dalo = 0, od = 0, miejsce = (size_t)(s * 48000) + 64;
+    size_t n = (size_t)(s * czest), dalo = 0, od = 0, miejsce = (size_t)(s * na) + 64;
     float *wej = malloc(n * 2 * sizeof *wej);
-    struct muz_przelicz *p = muz_przelicz_nowe(czest);
+    struct k1_przelicz *p = k1_przelicz_nowe(czest, na);
     *wyj = malloc(miejsce * 2 * sizeof **wyj);
     if (wej == NULL || p == NULL || *wyj == NULL)
         exit(2);
     for (size_t i = 0; i < n; i++)
         wej[2 * i] = wej[2 * i + 1] = (float)(a * sin(2 * M_PI * hz * (double)i / czest));
     while (od < n) {
-        size_t ile = n - od < 777 ? n - od : 777, maks = muz_przelicz_maks(p, ile);
-        size_t d = muz_przelicz(p, wej + od * 2, ile, *wyj + dalo * 2, miejsce - dalo);
+        size_t ile = n - od < 777 ? n - od : 777, maks = k1_przelicz_maks(p, ile);
+        size_t d = k1_przelicz(p, wej + od * 2, ile, *wyj + dalo * 2, miejsce - dalo);
         EXPECT(d <= maks);
         dalo += d;
         od += ile;
     }
-    EXPECT(muz_przelicz_maks(p, 0) <= miejsce - dalo);
-    dalo += muz_przelicz(p, NULL, 0, *wyj + dalo * 2, miejsce - dalo);
-    muz_przelicz_koniec(p);
+    EXPECT(k1_przelicz_maks(p, 0) <= miejsce - dalo);
+    dalo += k1_przelicz_koncz(p, *wyj + dalo * 2, miejsce - dalo);
+    k1_przelicz_usun(p);
     free(wej);
     return dalo;
 }
 
-/* The largest difference from the ideal sine at 48 kHz (and between the channels), away from both ends */
-static double blad(const float *w, size_t n, double hz, double a)
+static size_t przez(uint32_t czest, double hz, double a, double s, float **wyj)
+{
+    return na_hz(czest, 48000, hz, a, s, wyj);
+}
+
+/* The largest difference from the ideal sine at `na` Hz (and between the channels), away from both ends */
+static double blad_przy(const float *w, size_t n, uint32_t na, double hz, double a)
 {
     double m = 0;
     for (size_t k = n / 8; k < n - n / 8; k++) {
-        double e = fabs(w[2 * k] - a * sin(2 * M_PI * hz * (double)k / 48000));
+        double e = fabs(w[2 * k] - a * sin(2 * M_PI * hz * (double)k / na));
         m = e > m ? e : m;
         EXPECT(w[2 * k] == w[2 * k + 1]);
     }
     return m;
+}
+
+static double blad(const float *w, size_t n, double hz, double a)
+{
+    return blad_przy(w, n, 48000, hz, a);
 }
 
 static double szczyt(const float *w, size_t n)
@@ -55,21 +67,77 @@ static double szczyt(const float *w, size_t n)
     return m;
 }
 
+/* 0.30.0 (ADR 0118): what the sound service does — each pair of rates it meets, a period of the card at a time: exactly the
+ * frames k1_przelicz_potrzeba asks for go in and a whole period comes out; the end gives the rest, no frame more. */
+static void okresami(uint32_t z, uint32_t na, size_t okres)
+{
+    size_t n = z / 4, od = 0, dalo = 0, cale = 0, maks = (size_t)(((uint64_t)n * na + z - 1) / z);
+    float *wej = malloc(n * 2 * sizeof *wej), *wyj = malloc((maks + 2 * okres) * 2 * sizeof *wyj);
+    struct k1_przelicz *p = k1_przelicz_nowe(z, na);
+    if (wej == NULL || wyj == NULL || p == NULL)
+        exit(2);
+    for (size_t i = 0; i < n; i++)
+        wej[2 * i] = wej[2 * i + 1] = (float)(0.5 * sin(2 * M_PI * 1000 * (double)i / z));
+    while (od < n) {
+        size_t ile = k1_przelicz_potrzeba(p, okres), d;
+        ile = ile > n - od ? n - od : ile;
+        EXPECT(ile <= K1_DZW_OKRES_MAKS + 1024u); /* the service's buffer (strumien.c) */
+        d = k1_przelicz(p, wej + od * 2, ile, wyj + dalo * 2, okres);
+        od += ile;
+        EXPECT(d == okres || od == n);
+        cale += d == okres;
+        dalo += d;
+    }
+    for (size_t d = okres; d == okres;) { /* the end may take more than one period */
+        d = k1_przelicz_koncz(p, wyj + dalo * 2, okres);
+        dalo += d;
+        EXPECT(dalo <= maks);
+        if (dalo > maks)
+            break;
+    }
+    EXPECT(dalo == maks && cale >= maks / okres - 2 && blad_przy(wyj, dalo, na, 1000, 0.5) < 1e-4);
+    k1_przelicz_usun(p);
+    free(wej);
+    free(wyj);
+}
+
+static void uslugi(void)
+{
+#define HZ(hz, okres, pierscien) { hz, okres },
+    static const struct {
+        uint32_t hz;
+        size_t okres;
+    } c[] = { K1_DZW_CZESTOTLIWOSCI(HZ) };
+#undef HZ
+    float *w;
+    size_t n, ile = sizeof c / sizeof c[0];
+    for (size_t i = 0; i < ile; i++)
+        for (size_t j = 0; j < ile; j++)
+            if (i != j)
+                okresami(c[i].hz, c[j].hz, c[j].okres);
+    n = na_hz(192000, 96000, 40000, 0.5, 0.25, &w); /* half the rate: what 96 kHz can hold stays, */
+    EXPECT(n == 24000 && fabs(szczyt(w, n) - 0.5) < 0.005);
+    free(w);
+    n = na_hz(192000, 96000, 60000, 0.5, 0.25, &w); /* what it cannot goes */
+    EXPECT(n == 24000 && szczyt(w, n) < 0.5e-4);
+    free(w);
+}
+
 void przeliczanie(void)
 {
     float *w, wej[64], wyj[64];
-    struct muz_przelicz *p = muz_przelicz_nowe(48000);
+    struct k1_przelicz *p = k1_przelicz_nowe(48000, 48000);
     size_t n;
     double e;
     /* 48 kHz: the samples as they are */
     for (int i = 0; i < 64; i++)
         wej[i] = (float)i / 64.0f - 0.37f;
-    EXPECT(p != NULL && muz_przelicz(p, wej, 32, wyj, 32) == 32 && memcmp(wej, wyj, sizeof wej) == 0);
-    EXPECT(muz_przelicz(p, NULL, 0, wyj, 32) == 0);
-    muz_przelicz_koniec(p);
-    EXPECT(muz_przelicz_nowe(K1_MUZ_CZEST_MIN - 1) == NULL && muz_przelicz_nowe(K1_MUZ_CZEST_MAKS + 1) == NULL);
-    muz_przelicz_koniec(muz_przelicz_nowe(K1_MUZ_CZEST_MIN));
-    muz_przelicz_koniec(muz_przelicz_nowe(K1_MUZ_CZEST_MAKS));
+    EXPECT(p != NULL && k1_przelicz(p, wej, 32, wyj, 32) == 32 && memcmp(wej, wyj, sizeof wej) == 0);
+    EXPECT(k1_przelicz_koncz(p, wyj, 32) == 0);
+    k1_przelicz_usun(p);
+    EXPECT(k1_przelicz_nowe(K1_MUZ_CZEST_MIN - 1, 48000) == NULL && k1_przelicz_nowe(K1_MUZ_CZEST_MAKS + 1, 48000) == NULL);
+    k1_przelicz_usun(k1_przelicz_nowe(K1_MUZ_CZEST_MIN, 48000));
+    k1_przelicz_usun(k1_przelicz_nowe(K1_MUZ_CZEST_MAKS, 48000));
     /* 44.1 kHz: exactly the frames the length makes (2 s → 96000), a 1 kHz tone as it was */
     n = przez(44100, 1000, 0.5, 2.0, &w);
     e = blad(w, n, 1000, 0.5);
@@ -98,6 +166,7 @@ void przeliczanie(void)
     n = przez(8000, 440, 0.5, 0.25, &w);
     EXPECT(n == 12000);
     free(w);
+    uslugi();
 }
 
 /* ---- tags ---- */

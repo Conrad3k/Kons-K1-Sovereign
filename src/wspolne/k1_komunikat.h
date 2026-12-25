@@ -281,10 +281,12 @@ enum k1_komunikat_typ {
     /* a client → dzwiek (K1_KIER_DO_DZWIEKU): one stream at a time each way (0.13.5: one it plays, one it hears) */
     K1_KOM_DZWIEK_OTWORZ = 7,      /* a=the ring's format K1_DZW_FORMAT_* (0.12.3; 0: S16), b=K1_DZW_KIER_GRA / K1_DZW_KIER_SLUCHA
                                     * (0.13.5: the microphone into the ring — a client with the right, k1_dzw_klient_slucha),
-                                    * c..e=0; + 1 fd: the ring, a memfd of exactly k1_dzw_pierscien_bajty(a) sealed against
-                                    * shrinking and growing — a new stream (refused or no card: ODTWORZONO a=0, b=1; to hear:
-                                    * NAGRANO a=0, b=1) */
-    K1_KOM_DZWIEK_ZAPISANO = 8,    /* a=new frames 1..K1_DZW_PIERSCIEN written after the previous ones (more than the ring
+                                    * c=the stream's rate in Hz, a row of K1_DZW_CZESTOTLIWOSCI, 0: 48000 (0.30.0, ADR 0118;
+                                    * above 48000 only a client with the right, k1_dzw_klient_wysoka; SLUCHA: 0), d=e=0; + 1 fd:
+                                    * the ring, a memfd of exactly k1_dzw_pierscien_bajty(a, c) sealed against shrinking and
+                                    * growing — a new stream (refused or no card: ODTWORZONO a=0, b=1; to hear: NAGRANO a=0,
+                                    * b=1) */
+    K1_KOM_DZWIEK_ZAPISANO = 8,    /* a=new frames 1..K1_DZW_PIERSCIEN_MAKS written after the previous ones (more than the ring
                                     * holds, or no stream: the client loses its channel), b..e=0 */
     K1_KOM_DZWIEK_ZAMKNIJ = 9,     /* a=K1_DZW_PO_ODEGRANIU (the stream ends when what was written played) / K1_DZW_OD_RAZU,
                                     * b=K1_DZW_KIER_* (0.13.5: SLUCHA — it hears no more, a=OD_RAZU), c..e=0 */
@@ -294,6 +296,8 @@ enum k1_komunikat_typ {
                                     * b=1 its security screen is on top (silence to every listener) / 0; SESJA (step 2, a
                                     * steering client): b=a zone 1..K1_STREFY_MAKS, c=1 its microphone muted; TESTOWY (the test
                                     * program only): b=1 a tone in the microphone / 0; the other fields 0 */
+    K1_KOM_DZWIEK_TEST = 329,      /* 0.30.0 (ADR 0118), the test program only (the client TEST): a=1 — the headphones are in
+                                    * the jack (QEMU's codec has none) / 0, b..e=0 */
     K1_KOM_DZWIEK_GLOSNOSC = 41,   /* a steering client only (K1_DZW_KLIENCI): a=the volume of all K1 0..K1_DZW_GLOSNOSC_MAKS,
                                     * b=1 muted / 0, c=of which output K1_DZW_WYJSCIE_* (step 2, D5; BRAK: the one
                                     * playing now), d=0 — or (step 3) d=a zone 1..K1_STREFY_MAKS: the volume and the
@@ -319,8 +323,10 @@ enum k1_komunikat_typ {
                                     * 0..K1_DZW_PIERSCIEN since the last (0: it watches the level only), b=1 it hears no more
                                     * (refused, no microphone, closed; then a=0) / 0, c=the level 0..100 of the last periods
                                     * (k1_dzw_mik_poziom), d=e=0 */
-    K1_KOM_DZWIEK_ODTWORZONO = 43, /* a=frames taken from the client's ring since the last 0..K1_DZW_PIERSCIEN (room for as
-                                    * many new ones), b=1 its stream ended (a may be 0) / 0 (then a ≥ 1), c..e=0 */
+    K1_KOM_DZWIEK_ODTWORZONO = 43, /* a=frames taken from the client's ring since the last 0..K1_DZW_PIERSCIEN_MAKS (room for
+                                    * as many new ones), b=1 its stream ended (a may be 0) / 0 (then a ≥ 1), c=the rate the
+                                    * card plays at (K1_DZW_CZESTOTLIWOSCI), 0 when it does not, d=K1_DZW_HZ_*: why it is not
+                                    * the stream's (0.30.0, ADR 0118; 0 when c is 0), e=0 */
     /* nadzorca → gui (its fd 5) */
     K1_KOM_DZWIEK_SESJA = 46,      /* step 3 (D6: A), to a steering client: a=the zone 1..K1_STREFY_MAKS, b=1 it plays
                                     * (K1_DZW_GRA_S), c=its volume 0..100, d=1 muted, e=its microphone (0.13.5 step 2:
@@ -823,8 +829,9 @@ enum k1_komunikat_typ {
     K1_KOM_DEKM_OPIS = 267,        /* a=K1_MUZ_OPIS_REKORD, b..e=0; + 1 sealed memfd: the description (k1_muz_opis_czytaj).
                                     * OPIS: the answer; GRAJ: first, DEKM_PROBKI follows */
     K1_KOM_DEKM_PROBKI = 268,      /* a part of the samples: a=frames 1..K1_MUZ_CZESC_RAMEK, b=the part 0..K1_MUZ_CZESCI_MAKS-1
-                                    * (in order), c=1 the last one, else 0, d..e=0; + 1 sealed memfd of exactly
-                                    * a × K1_MUZ_RAMKA bytes: 48 kHz, float left, right */
+                                    * (in order), c=1 the last one, else 0, d=their rate, a row of K1_DZW_CZESTOTLIWOSCI (the
+                                    * same for every part; 0.30.0, ADR 0118), e=0; + 1 sealed memfd of exactly
+                                    * a × K1_MUZ_RAMKA bytes: float left, right */
     K1_KOM_DEKM_BLAD = 269,        /* a=K1_MUZ_BLAD_* (< 0): no answer from this file, b..e=0 */
     /* 0.18.1: dzwiek → nadzorca (its fd 3, KANAL_DZWIEKU, K1_KIER_DO_NADZORCY) */
     K1_KOM_DZWIEK_OBUDZ = 270,     /* obiekt=0, a=0 / 1, b..e=0: the service closed the card's PCM nodes (the codec could
@@ -1037,7 +1044,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_PRZECIAGANIE_APL /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_DZWIEK_TEST /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

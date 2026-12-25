@@ -13,12 +13,69 @@
 static const char *const nazwy[K1_DZW_KLIENCI_MAKS + 1] = { K1_DZW_KLIENCI(X_NAZWA) };
 #define X_STERUJE(n, nr, nazwa, steruje, ...) [nr] = steruje,
 static const int sterujacy[K1_DZW_KLIENCI_MAKS + 1] = { K1_DZW_KLIENCI(X_STERUJE) };
-#define X_SLUCHA(n, nr, nazwa, steruje, slucha) [nr] = K1_DZW_SLUCHA_##slucha,
+#define X_SLUCHA(n, nr, nazwa, steruje, slucha, ...) [nr] = K1_DZW_SLUCHA_##slucha,
 static const int slucha_t[K1_DZW_KLIENCI_MAKS + 1] = { K1_DZW_KLIENCI(X_SLUCHA) };
+#define X_WYSOKA(n, nr, nazwa, steruje, slucha, wysoka) [nr] = wysoka,
+static const int wysoka_t[K1_DZW_KLIENCI_MAKS + 1] = { K1_DZW_KLIENCI(X_WYSOKA) };
 #define X_SPR(n, nr, ...) _Static_assert(nr >= 1 && nr <= K1_DZW_KLIENCI_MAKS, #n ": numer klienta poza 1..MAKS");
 K1_DZW_KLIENCI(X_SPR)
-_Static_assert(K1_DZW_PIERSCIEN % K1_DZW_OKRES == 0 && (K1_DZW_PIERSCIEN & (K1_DZW_PIERSCIEN - 1)) == 0,
-               "pierścień: potęga dwójki, wielokrotność okresu");
+#define X_SPR_HZ(hz, okres, pierscien)                                                                                  \
+    _Static_assert(okres <= K1_DZW_OKRES_MAKS && pierscien <= K1_DZW_PIERSCIEN_MAKS && pierscien % okres == 0 &&       \
+                   (pierscien & (pierscien - 1)) == 0, #hz ": pierścień — potęga dwójki, wielokrotność okresu");
+K1_DZW_CZESTOTLIWOSCI(X_SPR_HZ)
+
+#define X_HZ(hz, okres, pierscien) { hz, okres, pierscien },
+static const struct {
+    int hz;
+    uint32_t okres, pierscien;
+} czestotliwosci[] = { K1_DZW_CZESTOTLIWOSCI(X_HZ) };
+#define CZESTOTLIWOSCI ((int)(sizeof czestotliwosci / sizeof czestotliwosci[0]))
+
+static int wiersz_hz(int hz)
+{
+    for (int i = 0; i < CZESTOTLIWOSCI; i++)
+        if (czestotliwosci[i].hz == hz)
+            return i;
+    return -1;
+}
+
+uint32_t k1_dzw_okres(int hz)
+{
+    int i = wiersz_hz(hz);
+    return i >= 0 ? czestotliwosci[i].okres : 0;
+}
+
+uint32_t k1_dzw_pierscien_ramek(int hz)
+{
+    int i = wiersz_hz(hz);
+    return i >= 0 ? czestotliwosci[i].pierscien : 0;
+}
+
+uint32_t k1_dzw_czest_bit(int hz)
+{
+    int i = wiersz_hz(hz);
+    return i >= 0 ? 1u << i : 0;
+}
+
+int k1_dzw_karta_hz(int strumien, int teraz, int wyjscie, int efekty, uint32_t odmowy, int *powod)
+{
+    *powod = K1_DZW_HZ_PELNA;
+    if (wyjscie != K1_DZW_WYJSCIE_SLUCHAWKI || efekty) {
+        if (strumien > K1_DZW_CZESTOTLIWOSC)
+            *powod = wyjscie != K1_DZW_WYJSCIE_SLUCHAWKI ? K1_DZW_HZ_GLOSNIKI : K1_DZW_HZ_EFEKTY;
+        return K1_DZW_CZESTOTLIWOSC;
+    }
+    if (strumien == 0)
+        return odmowy & k1_dzw_czest_bit(teraz) ? K1_DZW_CZESTOTLIWOSC : teraz;
+    for (int i = CZESTOTLIWOSCI - 1; i > 0; i--)
+        if (strumien % czestotliwosci[i].hz == 0 && !(odmowy & 1u << i)) {
+            *powod = czestotliwosci[i].hz == strumien ? K1_DZW_HZ_PELNA : K1_DZW_HZ_KARTA;
+            return czestotliwosci[i].hz;
+        }
+    if (strumien > K1_DZW_CZESTOTLIWOSC)
+        *powod = K1_DZW_HZ_KARTA;
+    return K1_DZW_CZESTOTLIWOSC;
+}
 
 #define X_FORMAT(n, nr, bajty, nazwa) [nr] = { bajty, nazwa },
 static const struct {
@@ -39,9 +96,9 @@ const char *k1_dzw_format_nazwa(int format)
     return format >= 0 && format <= K1_DZW_FORMAT_MAKS ? formaty[format].nazwa : NULL;
 }
 
-size_t k1_dzw_pierscien_bajty(int format)
+size_t k1_dzw_pierscien_bajty(int format, int hz)
 {
-    return (size_t)K1_DZW_PIERSCIEN * k1_dzw_ramka_bajty(format);
+    return (size_t)k1_dzw_pierscien_ramek(hz) * k1_dzw_ramka_bajty(format);
 }
 
 const char *k1_dzw_klient_nazwa(int nr)
@@ -59,11 +116,22 @@ int k1_dzw_klient_slucha(int nr)
     return nr >= 1 && nr <= K1_DZW_KLIENCI_MAKS ? slucha_t[nr] : K1_DZW_SLUCHA_NIE;
 }
 
+int k1_dzw_klient_wysoka(int nr)
+{
+    return nr >= 1 && nr <= K1_DZW_KLIENCI_MAKS ? wysoka_t[nr] : 0;
+}
+
 const char *k1_dzw_zrodlo_nazwa(int zrodlo)
 {
     return zrodlo == K1_DZW_ZRODLO_WBUDOWANY ? TS("Wbudowany")
            : zrodlo == K1_DZW_ZRODLO_SLUCHAWKI ? TS("W słuchawkach")
                                                : "";
+}
+
+void k1_dzw_pierscien_start(struct k1_dzw_pierscien *p, int hz)
+{
+    p->ramki = k1_dzw_pierscien_ramek(hz);
+    p->zapisane = p->pobrane = 0;
 }
 
 uint32_t k1_dzw_czeka(const struct k1_dzw_pierscien *p)
@@ -73,7 +141,7 @@ uint32_t k1_dzw_czeka(const struct k1_dzw_pierscien *p)
 
 int k1_dzw_zapisano(struct k1_dzw_pierscien *p, uint32_t ramki)
 {
-    if (ramki == 0 || ramki > K1_DZW_PIERSCIEN - k1_dzw_czeka(p))
+    if (ramki == 0 || ramki > p->ramki - k1_dzw_czeka(p))
         return -1;
     p->zapisane += ramki;
     return 0;
@@ -81,10 +149,13 @@ int k1_dzw_zapisano(struct k1_dzw_pierscien *p, uint32_t ramki)
 
 uint32_t k1_dzw_pobierz(struct k1_dzw_pierscien *p, const uint8_t *pamiec, uint32_t ramka, uint8_t *cel, uint32_t ile)
 {
-    uint32_t n = k1_dzw_czeka(p), od = p->pobrane % K1_DZW_PIERSCIEN, pierwsze;
+    uint32_t n = k1_dzw_czeka(p), od, pierwsze;
     if (n > ile)
         n = ile;
-    pierwsze = K1_DZW_PIERSCIEN - od < n ? K1_DZW_PIERSCIEN - od : n;
+    if (n == 0)
+        return 0;
+    od = p->pobrane % p->ramki;
+    pierwsze = p->ramki - od < n ? p->ramki - od : n;
     memcpy(cel, pamiec + (size_t)od * ramka, (size_t)pierwsze * ramka);
     memcpy(cel + (size_t)pierwsze * ramka, pamiec, (size_t)(n - pierwsze) * ramka);
     p->pobrane += n;
