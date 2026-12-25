@@ -166,6 +166,7 @@ poprawia się w tym samym PR-ze.
 | `docs/komponenty/szybka-grafika.md`, `raptor-bridge.md` | przewodniki po dwóch największych drogach strefy: grafika i filmy kartą (Mesa → VMM → pośrednik → karta → warstwa ekranu) i sieć (przekaźnik → vsock → łącznik → nadzorca) |
 | `docs/RYZYKA.md`, `docs/ZALEZNOSCI.md`, `docs/WYGLAD.md` | znane braki, obce biblioteki, ustalenia wyglądu |
 | `docs/INSTRUKCJA.md` | instrukcja: maszyna wirtualna, pendrive, instalacja, aktualizacje, Secure Boot, budowa i testy (README pisze opiekun projektu) |
+| `docs/ENGLISH/` | angielskie wersje `ARCHITEKTURA.md`, `INSTRUKCJA.md` i `RYZYKA.md`; zmiana w polskim idzie od razu też do nich, a gdy się różnią, liczy się polski |
 
 ## 1. Na start sesji
 
