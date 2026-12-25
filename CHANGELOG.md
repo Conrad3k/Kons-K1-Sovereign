@@ -1,9 +1,13 @@
-# Historia zmian K1
+# Historia zmian Kons K1
 
 Format: każda wersja ma sekcje **Dodane**, **Zmienione**, **Naprawione**, **Usunięte** (tylko potrzebne); wpis wersji jest
 zarazem opisem jej wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md#wersjonowanie). Tagi wersji
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
+
+
+-----------------------------------------------------------------------------------------------------------------
+
 
 ## [0.29.10] — 2026-12-25
 
