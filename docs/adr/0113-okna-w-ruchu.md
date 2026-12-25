@@ -1,6 +1,6 @@
 # 0113. Okna przychodzą i odchodzą płynnie, sesja otwiera się tak, jak ją zostawiono
 
-- Status: Przyjęty; wdrażany w 0.30.0
+- Status: Przyjęty; wdrożony w 0.30.0
 - Data: 2026-12-25
 - Dotyczy: ADR 0045 (opis ekranu), ADR 0051 (warstwa karty), ADR 0089 (skala), ADR 0110 (kurtyna)
 

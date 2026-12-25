@@ -1,6 +1,6 @@
 # 0118. Muzyka ponad 48 kHz: karta gra w częstotliwości pliku
 
-- Status: Przyjęty; wdrażany w 0.30.0
+- Status: Przyjęty; wdrożony w 0.30.0
 - Data: 2026-12-25
 - Dotyczy: ADR 0054 (p. 3), ADR 0055 (p. 7) i ADR 0084 (p. 5–6) — zmienia je; prośba właściciela z 2026-12-25 („granie ponad 48 kHz bez
   przeliczania”)

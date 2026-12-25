@@ -1,6 +1,6 @@
 # 0116. Pendrive na co dzień: nazwa, kilka naraz, exFAT i NTFS, otwieranie wprost, zapis
 
-- Status: Przyjęty; wdrażany w 0.30.0
+- Status: Przyjęty; wdrożony w 0.30.0
 - Data: 2026-12-25
 - Dotyczy: ADR 0031 (czytnik; zmienia p. 1–3), ADR 0027 (Pliki jako jedyny węzeł), ADR 0052 (pliki do stref), RYZYKA R52
 

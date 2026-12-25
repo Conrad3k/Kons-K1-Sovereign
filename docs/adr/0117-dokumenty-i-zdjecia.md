@@ -1,6 +1,6 @@
 # 0117. Zdjęcia i dokumenty: ostry fragment, podgląd z pliku, stare kodowania, plik upuszczony na okno
 
-- Status: Przyjęty; wdrażany w 0.30.0
+- Status: Przyjęty; wdrożony w 0.30.0
 - Data: 2026-12-25
 - Dotyczy: ADR 0032 (dekoder), 0037 (Podgląd), 0030 (Notatki), 0052 (przeciąganie między oknami)
 
