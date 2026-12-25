@@ -6,7 +6,8 @@
  *      stopped every file of K1 until the next start
  *   4. a zone that is closing gets nothing: it opens again, and the file goes to the new machine
  *   5. a machine that ends by itself under a file: opened again for it, once; closed by the user: the file ends with it
- *   6. the same file to two zones, skarbiec that refuses, skarbiec that is gone: no file waits for ever */
+ *   6. the same file to two zones, skarbiec that refuses, skarbiec that is gone: no file waits for ever
+ *   7. a file of a USB stick (0.30.0, ADR 0116): its content comes from the stick's czytnik; the stick pulled out under it */
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -85,7 +86,22 @@ uint32_t strefa_okno_wybrane(int strefa, int rodzaj) { (void)strefa, (void)rodza
 void strefa_okno_miejsce(uint32_t nr, const struct powiazanie *p) { (void)nr, (void)p; }
 void strefa_okno_koniec(int strefa) { (void)strefa; }
 void strefy_okno_okresowe(void) { }
-int pendrive_kanal(int nr) { (void)nr; return -1; } /* 0.30.0 (ADR 0116): no USB stick here */
+int pen_tresc[K1_PENDRIVE_MAKS + 1] = { [0 ... K1_PENDRIVE_MAKS] = -1 }; /* pendrive.c: the channel to a stick's czytnik */
+static int czytnik = -1, jest_pendrive;                                    /* …the test's end of it */
+int pendrive_kanal(int nr)
+{
+    int p[2];
+    if (nr == 2 && jest_pendrive && pen_tresc[nr] < 0 && k1_kanal_utworz(p) == 0)
+        pen_tresc[nr] = p[0], czytnik = p[1];
+    return pen_tresc[nr];
+}
+void pendrive_koniec(int nr)
+{
+    jest_pendrive = 0;
+    close(pen_tresc[nr]);
+    pen_tresc[nr] = -1;
+    strefa_do_bez_pendrive(nr);
+}
 void pobranie_wynik_skarbca(const struct k1_komunikat *k) { (void)k; }
 void pobranie_skarb_koniec(void) { }
 
@@ -264,6 +280,42 @@ static void dwie_strefy_i_skarbiec(void)
     EXPECT(caly(Z1, 100, 5000));
 }
 
+static void z_pendrive(void)
+{
+    const struct k1_dok_wpis w = { .id = 107, .rodzic = K1_FOLDER_POBRANE, .generacja = 1, .rodzaj = K1_DOK_PLIK, .typ = K1_TYP_PDF,
+                                   .pochodzenie = K1_POCH_PENDRIVE, .tworca = K1_PROFIL_PLIKI, .rozmiar = 8, .nazwa = "umowa.pdf" };
+    const uint8_t d[8] = { 0 };
+    struct k1_komunikat k;
+    int fd;
+    strefa_do_z_pendrive(Z1, 2, K1_PS_TRYB_WYSLIJ, &w); /* NEGATIVE: no such stick */
+    EXPECT(!strefa_do_czeka(Z1) && u_vmm(Z1).typ == 0);
+    jest_pendrive = 1;
+    strefa_do_z_pendrive(Z1, 2, K1_PS_TRYB_WYSLIJ, &w);
+    k = u_vmm(Z1);
+    EXPECT(k.typ == K1_KOM_STREFA_DO_PLIK && k.a == 8);
+    odp(Z1, k.obiekt, K1_PLIK_DALEJ);
+    k = przyszlo(czytnik, K1_KIER_DO_SKARBCA);
+    EXPECT(k.typ == K1_KOM_DOK_CZYTAJ && k.obiekt == 107 && przyszlo(skarb, K1_KIER_DO_SKARBCA).typ == 0); /* the stick is asked, never skarbiec */
+    EXPECT((fd = k1_memfd_z_danymi("t", d, sizeof d)) >= 0);
+    k = k1_komunikat_nowy(K1_KOM_DOK_TRESC, 107, 8, 0, 8, 0, 0);
+    EXPECT(k1_kanal_wyslij(czytnik, &k, sizeof k, fd) == 0);
+    close(fd);
+    obsluz_pen_tresc();
+    k = u_vmm(Z1);
+    EXPECT(k.typ == K1_KOM_STREFA_DO_KAWALEK && k.a == 8);
+    odp(Z1, k.obiekt, K1_PLIK_GOTOWE);
+    strefy_do_okresowe();
+    EXPECT(!strefa_do_czeka(Z1) && pen_tresc[2] == -1); /* no file waits for it: the czytnik is let go */
+    /* pulled out while its file is on the way: only this file ends, one of skarbiec goes on */
+    strefa_do_z_pendrive(Z1, 2, K1_PS_TRYB_WYSLIJ, &w);
+    odp(Z1, u_vmm(Z1).obiekt, K1_PLIK_DALEJ);
+    daj(Z1, 100, 5000, 0);
+    close(czytnik);
+    obsluz_pen_tresc();
+    strefy_do_okresowe();
+    EXPECT(pen_tresc[2] == -1 && caly(Z1, 100, 5000) && !strefa_do_czeka(Z1));
+}
+
 int main(void)
 {
     int p[2];
@@ -274,5 +326,6 @@ int main(void)
     dziala_i_nie_rusza();
     zamykana_i_padla();
     dwie_strefy_i_skarbiec();
+    z_pendrive();
     return K1_TEST_KONIEC("test_strefy_do");
 }
