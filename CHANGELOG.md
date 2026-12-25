@@ -1,4 +1,4 @@
-# Historia zmian K1
+# Historia zmian Kons K1
 
 Since 0.30.0 every entry begins in English; the same in Polish follows under “Po polsku”. An entry is also the description
 of its release on GitHub.
@@ -7,6 +7,9 @@ Format: od 0.30.0 wpis wersji zaczyna się po angielsku, a pod nagłówkiem „P
 **Dodane**, **Zmienione**, **Naprawione**, **Usunięte** (tylko potrzebne); wpis jest zarazem opisem wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md#wersjonowanie). Tagi wersji
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
+
+-----------------------------------------------------------------------------------------------------------------
+
 
 ## [0.30.0] BETA — 2026-12-26
 
