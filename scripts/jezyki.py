@@ -26,7 +26,7 @@ import sys
 KATALOG = "jezyki/angielski"
 # Where the texts for the user are: these directories, and these shared files.
 KATALOGI = ("src/gui", "src/przybornik", "src/logowanie", "src/ekran", "src/aplikacje")
-PLIKI = ("src/wspolne/k1_inst_teksty.h", "src/wspolne/k1_mapa.c", "src/wspolne/k1_korektor.h", "src/wspolne/k1_korektor.c",
+PLIKI = ("src/strefa/ekran_startu.c", "src/wspolne/k1_inst_teksty.h", "src/wspolne/k1_mapa.c", "src/wspolne/k1_korektor.h", "src/wspolne/k1_korektor.c",
          "src/wspolne/k1_przestrzen.h", "src/wspolne/k1_przestrzen.c", "src/wspolne/k1_ogloszenie.h", "src/wspolne/k1_czas.c")
 # Files with a few texts for the user among the names of devices and programs: only the marked ones are looked at.
 TYLKO_OZNACZONE = ("src/wspolne/k1_dzwiek.c", "src/wspolne/k1_uslugi.c")

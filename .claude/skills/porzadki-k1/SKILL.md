@@ -1,6 +1,6 @@
 ---
 name: porzadki-k1
-description: "Porządki w kodzie Kons K1 jednym przemyślanym przejściem — rozplątanie ukrytych i zbędnych powiązań, nadmiaru i wyjątków, z naciskiem na bezpieczeństwo (granice zaufania, klatki, fail closed), przypadki brzegowe i mierzoną optymalizację. Na start pyta właściciela, czy pracować samemu, czy z subagentami (tylko do czytania). Wynik: propozycja planu porządków dla właściciela, potem jej kroki jako osobne PR-y."
+description: "Porządki w kodzie Kons K1 jednym przejściem — rozplątanie ukrytych i zbędnych powiązań, nadmiaru i wyjątków, z naciskiem na bezpieczeństwo (granice zaufania, klatki, fail closed), przypadki brzegowe i mierzoną optymalizację. Na start pyta właściciela, czy pracować samemu, czy z subagentami (tylko do czytania). Wynik: propozycja planu porządków dla właściciela, potem jej kroki jako osobne PR-y."
 disable-model-invocation: true
 argument-hint: "[część albo temat, np. „nadzorca”, „formaty komunikatów” — albo „krok N” zatwierdzonego planu porządków]"
 ---
@@ -25,7 +25,7 @@ Traktuj to jako cel i doprowadź do końca.
 
 ## Stałe zasady
 
-1. **Sposób pracy — zapytaj właściciela na start.** Zanim zaczniesz analizę, zadaj właścicielowi jedno pytanie: pracować
+1. **Sposób pracy — zapytaj właściciela na początku.** Zanim zaczniesz analizę, zadaj właścicielowi jedno pytanie: pracować
    samemu w jednym czacie czy z pomocą subagentów. Podaj przy tym krótko, co proponujesz i dlaczego (ile części systemu
    obejmuje przejście, ile kontekstu zajmie). Do wyboru:
    - **sam** — kontekst oszczędzasz skryptami z dodatku i dziennikiem na dysku;
@@ -185,7 +185,7 @@ Stosuj ją przy każdym problemie i każdej poprawce.
 - **Znaleziona dziura.** Repo jest publiczne, więc najpierw poprawka w osobnym PR-ze, z ogólnym opisem bez przepisu
   na atak. Odwołanie starszych wersji to decyzja właściciela.
 
-## Soczewka 2: przypadki brzegowe
+## Soczewka 2: przypadki brzegowe "Edge Cases"
 
 Przed przebudową każdego fragmentu wypisz w dzienniku jego przypadki brzegowe. Przy każdym wskaż test, który go
 sprawdza: na hoście, fuzzing, negatywny w systemie albo w maszynie wirtualnej.

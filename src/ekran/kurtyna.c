@@ -21,8 +21,8 @@
 #include "ekran.h"
 #include "k1_log.h"
 #include "k1_rysuj.h"
+#include "ruch.h"
 
-#define PELNA 256
 #define WYLANIA_S 0.40   /* the start: the picture comes out of black */
 #define ODSLANIA_S 0.45  /* the curtain goes: the desktop comes through */
 #define ZASLANIA_S 0.30  /* it comes over a picture (the vault said late that it is locked) */
@@ -32,11 +32,6 @@
 #define PULPIT_S 0.12    /* the desktop is there: its last pieces come in this time */
 #define PULPIT_SAM_S 1.5 /* the desktop layer without the two bars (the welcome screen) */
 #define PULPIT_MAKS_S 8.0 /* no desktop so long after the password: the curtain goes anyway */
-
-struct ruch {
-    int od, cel;
-    double t0, czas; /* czas 0: it stands at `cel` */
-};
 
 static struct ruch kurtyna, panel, ciemnosc;
 static struct k1_obraz tlo; /* the curtain's picture; px NULL: none (nothing to draw) */
@@ -53,11 +48,7 @@ static struct {             /* the last picture of a password screen that ended 
 /* --- the movement --- */
 static int teraz(const struct ruch *r)
 {
-    double u = r->czas > 0 ? (k1_teraz() - r->t0) / r->czas : 1;
-    if (u >= 1)
-        return r->cel;
-    u = u < 0 ? 1 : 1 - u;
-    return r->cel - (int)((double)(r->cel - r->od) * u * u * u); /* quick at first, then it settles */
+    return ruch_w(r, k1_teraz());
 }
 
 static void rusz(struct ruch *r, int cel, double czas)
@@ -259,15 +250,6 @@ int kurtyna_bez_kursora(void)
 
 /* --- drawing --- */
 
-/* d + (z - d) * a / 256 in n pixels */
-static void przenik(uint32_t *d, const uint32_t *z, int32_t n, uint32_t a)
-{
-    uint32_t b = PELNA - a;
-    for (int32_t i = 0; i < n; i++)
-        d[i] = ((((d[i] & 0xff00ffu) * b + (z[i] & 0xff00ffu) * a) >> 8) & 0xff00ffu) |
-               ((((d[i] >> 8) & 0xff00ffu) * b + ((z[i] >> 8) & 0xff00ffu) * a) & 0xff00ff00u);
-}
-
 /* The picture px (premultiplied, o.w x o.h at o.x, o.y) with the strength a over the scene inside r. */
 static void naloz_obraz(const uint32_t *px, struct prost o, const struct prost *r, uint32_t a)
 {
@@ -301,7 +283,7 @@ void kurtyna_rysuj(const struct prost *r)
         if (a >= PELNA)
             memcpy(d, z, (size_t)r->w * sizeof *d);
         else
-            przenik(d, z, r->w, (uint32_t)a);
+            ruch_przenik(d, z, r->w, (uint32_t)a);
     }
     if (i >= 0) {
         const struct pow *q = &s.p[i];

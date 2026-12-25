@@ -381,8 +381,8 @@ def przelacznik_okien():
 
 
 def haslo_i_zablokuj():
-    """150 %: a password through the security screen's form, Start → Zablokuj — the password screen at the scale —
-    and back to the desktop, made at the scale from its start."""
+    """150 %: a password through the security screen's form, Start → Zablokuj — the password screen at the scale over the
+    session — and back to it; then "Wyloguj" and the desktop made at the scale from its start."""
     q.monitor("sendkey ctrl-alt-delete")
     q.klik_w("Ekran zabezpieczeń", "Hasło", "przycisk")
     f = q.czekaj_na_element("Ekran zabezpieczeń", "Powtórz nowe hasło", "pole", czas=30)
@@ -396,12 +396,19 @@ def haslo_i_zablokuj():
                                         r"K1-GUI: pulpit gotowy"))
     q.klik_w("Pasek", "Start", "ikona")
     q.klik_w("Menu Start", "Zablokuj", "przycisk")
-    # ekran starts again (its scale is not saved before step 8): the test program asks for it again at once — the
-    # password screen comes at the scale or draws itself again at it
     sprawdz(f"Start → Zablokuj: ekran hasła w {S} %", czekaj(r"K1-NADZORCA: zablokowanie na prośbę", czas=30) and
-            czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", od=n_l, czas=90) and
-            czekaj(rf"K1-LOGOWANIE: ekran hasła (gotowy|w nowym rozmiarze) \(skala {S} %", czas=60))
+            czekaj(rf"K1-LOGOWANIE: ekran hasła gotowy \(skala {S} %", od=n_l, czas=90))
     q.zrzut("haslo")
+    pisz("t", "a", "j", "n", "e", "1", "ret")
+    sprawdz("hasło odsłania tę samą sesję", czekaj(r"K1-NADZORCA: blokada zdjęta", czas=120) and
+            q.ile(r"K1-GUI: pulpit gotowy") == n_p and q.czekaj_na(lambda: q.element("Pasek górny") is not None, czas=30))
+    q.monitor("sendkey ctrl-alt-delete")
+    q.klik_w("Ekran zabezpieczeń", "Wyloguj", "przycisk")
+    # ekran starts again: the test program asks for its scale again at once — the password screen comes at the scale or
+    # draws itself again at it
+    sprawdz(f"ekran zabezpieczeń → Wyloguj: ekran hasła w {S} %", czekaj(r"K1-NADZORCA: wylogowanie na prośbę", czas=30) and
+            czekaj(r"K1-LOGOWANIE: ekran hasła gotowy", od=n_l + 1, czas=90) and
+            czekaj(rf"K1-LOGOWANIE: ekran hasła (gotowy|w nowym rozmiarze) \(skala {S} %", od=n_l + 1, czas=60))
     pisz("t", "a", "j", "n", "e", "1", "ret")
     sprawdz("hasło otwiera pulpit", czekaj(r"K1-SKARBIEC: magazyn odblokowany", od=n_o, czas=120) and
             czekaj(r"K1-GUI: pulpit gotowy", od=n_p, czas=90))

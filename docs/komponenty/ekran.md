@@ -25,7 +25,7 @@ tylko kopiowana i mieszana (bez interpretacji).
 ## Uprawnienia
 UID/GID 101, bez capabilities, `NO_NEW_PRIVS`, seccomp (baza + 23 numery `ioctl` karty z `src/nadzorca/ioctle_karty.h` + `memfd_create` —
 ustawienia i zdjęcie tapety dla skarbca),
-Landlock bez żadnej ścieżki, cgroup `ekran` (216 MiB — z miejscem na zdjęcie na tapetę i na obraz kurtyny; 1 proces). Kartę otwiera nadzorca (to
+Landlock bez żadnej ścieżki, cgroup `ekran` (256 MiB — z miejscem na zdjęcie na tapetę, obraz kurtyny i ślad okna; 1 proces). Kartę otwiera nadzorca (to
 otwarcie jest DRM masterem) i przekazuje jako fd 4. Od 0.14.8 krok 3 (ADR 0077) to **karta ekranu** — przy dwóch kartach
 (zintegrowana i Radeon) ta, do której podłączony jest ekran laptopa (złącze eDP / LVDS / DSI „connected”), nie pierwsza
 z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
@@ -134,6 +134,7 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `STREFA_BUFOR` (0.10.11 krok 2, ADR 0051) | strefa (VMM) → ekran | rola `STREFA`, jej okno | bufor karty przeglądarki: `a` = numer 1…`K1_STREFA_BUFORY` (4), `b`, `c` = szerokość, wysokość, `d` = bajty wiersza (≥ 4·`b`, wielokrotność 4), `e` = początek obrazu w buforze (wielokrotność 4); + dma-buf (w teście memfd silnika testowego pośrednika). Ekran sprawdza rozmiar bufora (`lseek`), mapuje tylko do odczytu część z obrazem; numer zastępuje wcześniejszy bufor o tym numerze |
 | `STREFA_OBRAZ` (0.10.11 krok 2) | strefa (VMM) → ekran | rola `STREFA`, jej okno | okno pokazuje bufor `a` (wysłany wcześniej, nie większy niż okno), `b`…`e` = zmieniony prostokąt (`d` = `e` = 0: całość); `RAMKA` jak po `ZATWIERDZ` |
 | `PELNY_EKRAN` (0.11.0 krok 1, D1) | strefa (VMM) → ekran | rola `STREFA`, jej okno | `a` = 1: gość prosi o **pełny ekran** (F11, film „na cały ekran”), `a` = 0: wyszedł z niego sam (Esc); reszta 0. Ekran zgadza się tylko dla okna z fokusem i tylko w `GEST_S` (10 s) po geście użytkownika w tym oknie (wciśnięcie przycisku albo klawisz, które ekran temu oknu dał); po wejściu gest się zużywa. Odmowa — tylko wpis w logu (strefa nie dostaje odpowiedzi); zgoda — `ROZMIAR` z `c` = `K1_ROZMIAR_PELNY` |
+| `OKNO_ZMIANA` | strefa (VMM) → ekran | rola `STREFA`, jej okno | następne zatwierdzenie pokaże inny obraz (gościa zamiast ekranu startu): ekran zostawia obecny jako ślad, który znika (ADR 0113); `a`…`e` = 0 |
 | `PRZECIAGANIE` (0.11.0 krok 4, ADR 0052) | klient → ekran | Pliki (okno), powłoka (pulpit); tylko powierzchnia, która trzyma wskaźnik z wciśniętym lewym przyciskiem | co jest przeciągane: `a` = źródło `K1_PZ_*`, `b` = ile (1…16 384), `c` = ile z nich folderów, `d` = pierwszy element (numer skarbca; plik z pulpitu), `e` = folder, w którym leżą — żadnych nazw. Ważne do puszczenia przycisku |
 | `UPUSZCZANIE_CO` (0.11.0 krok 4) | ekran → cel | Pliki, pulpit | to samo co `PRZECIAGANIE` (a…e) — zanim kursor z cudzym przeciąganiem pierwszy raz przyjdzie nad tę powierzchnię |
 | `UPUSZCZANIE` (0.11.0 krok 4) | ekran → cel | Pliki, pulpit | kursor z cudzym przeciąganiem nad powierzchnią: `a`, `b` = x, y, `c` = `K1_UP_RUCH` / `WYJSCIE` / `UPUSC` (puszczony), `d` = klawisze `K1_MOD_*` (Ctrl: kopia, D6) |
@@ -174,6 +175,7 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `WIDOCZNOSC` | ekran → strefa (VMM) | — | okno sesji zminimalizowane (`a` = 0), pokazane (1) albo **zasłonięte** (2: cały obraz okna od sekundy leży pod jednym nieprzezroczystym oknem; widać choć kawałek — od razu 1), `obiekt` = jego powierzchnia, reszta 0. VMM mówi gościowi „widoczne 0/1” (vsock, port 1), program startowy strefy daje znać kompozytorowi strefy; ten, póki okna nie widać, nie rysuje i wstrzymuje wywołania ramek (`wl_callback`) — program w strefie (przeglądarka, Discord) nie rysuje klatek, których nikt nie zobaczy. Dźwięk, sieć i reszta pracy programu idą dalej |
 | `ZAMKNIJ` | ekran → aplikacja | — | zamknij to okno — jak przycisk × (0.7.5; Notatki najpierw zapisują) |
 | `ROZMIAR` (0.10.5 krok 4) | ekran → strefa (VMM) | — | nowy rozmiar obrazu okna strefy po geście użytkownika na ramce K1: `a` = szerokość `K1_OKNO_MIN_SZER`…`K1_POW_MAKS_BOK` (do 0.11.0 wielokrotność 8; od 0.11.0 dowolna — tryb gościa z EDID od VMM), `b` = wysokość `K1_OKNO_MIN_WYS`…`K1_POW_MAKS_BOK`, `c` = `K1_ROZMIAR_*`: 0 zwykłe, 1 zmaksymalizowane, 2 pełny ekran (0.11.0: cały ekran, bez ramki K1), reszta 0; strefa odpowiada `POWIERZCHNIA` z `e` = 1 dokładnie w tym rozmiarze. VMM, którego gość jest w pełnym ekranie, a dostaje `c` ≠ 2, mówi gościowi „pelny 0” (K1 zakończył pełny ekran) |
+| `OKNO_SESJI` | ekran → strefa (VMM) | — | zaraz po pierwszym `WITAJ`: `a`, `b` — rozmiar obrazu, jaki miało okno tej sesji (zmaksymalizowane: dzisiejszy obszar roboczy), w pikselach ekranu; oba 0 — nie ma zapisanego albo się nie mieści i VMM wybiera sam; reszta 0 (ADR 0113) |
 | `OKNO` | ekran → powłoka | — | okno aplikacji powstało / zmieniło stan / zniknęło (dolny pasek); okno strefy (0.10.0): `a` = 0, `c` = numer strefy |
 | `USTAWIENIE` | ekran → wszyscy | — | nowa wartość ustawienia (motyw, tapeta, mysz, sekundy, rozdzielczość, czy jest zdjęcie na tapetę, domyślne aplikacje; od 0.21.0 wybór skali `K1_UST_SKALA`, skala obowiązująca `K1_UST_SKALA_EKRANU` — ta tylko od ekranu, tuż przed `WITAJ` — i skala automatyczna `K1_UST_SKALA_AUTO`; od 0.23.0 jasność `K1_UST_JASNOSC` — 0 = ekran bez podświetlenia) |
 | `TRYB` | ekran → Ustawienia | — | jeden z trybów ekranu (rozmiar, Hz, czy zalecany) |
@@ -287,6 +289,17 @@ składa ją nad wszystkim (warstwa 4 — nad pełnym ekranem strefy), resztę ek
 na `#1C1714`), okno strefy nie idzie wtedy na warstwę karty (`warstwa.c`). Póki jest widoczna, dostaje każdy klawisz
 (także modyfikatory nie idą do strefy) i każde kliknięcie (`pod_kursorem`), Alt+Tab nie przełącza. Log: „Ctrl+Alt+Del: do
 powłoki — ekran zabezpieczeń[ (strefa z fokusem: puszczone Ctrl i Alt)]”.
+
+## Okna w ruchu (ADR 0113)
+`animacje.c` rysuje dwa krótkie ruchy nad sceną, którą ekran i tak składa:
+
+| Ruch | Kiedy | Jak |
+|---|---|---|
+| wejście | nowe okno, okno przywrócone z paska | podnosi się o 14 px i nabiera krycia w 0,22 s; rysowane pasami po 64 wiersze nad kopią tego, co pod nim |
+| ślad | okno zamknięte albo zminimalizowane (0,15 s), ekran startu strefy przed jej programem (`OKNO_ZMIANA`, 0,3 s) | ostatni obraz ze sceny znika nad tym, co jest teraz |
+
+Okno stoi od pierwszej chwili na swoim miejscu: kliknięcia i opis ekranu nie znają ruchu. Dopóki coś się rusza, żadne okno nie jest na
+warstwie karty. Bez ruchu: gdy test czyta ekran, pod kurtyną, w ciemności, przy wyłączaniu i gdy użytkownik chwyci okno.
 
 ## Kurtyna (ADR 0110)
 `kurtyna.c` trzyma nad pulpitem tapetę pod nocnym cieniem, dopóki nikt nie podał hasła: przy starcie, gdy magazyn jest zablokowany, i nad

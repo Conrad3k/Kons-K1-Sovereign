@@ -107,6 +107,7 @@ Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
 | `strefa_bufor.c`, `odczyt.c` | obraz okna z bufora karty; szybki odczyt go procesorem |
 | `warstwa.c`, `pas_warstwy.c` | obraz okna na płaszczyźnie karty bez kopii (ADR 0051); która część się nadaje (czyste) |
 | `kurtyna.c`, `sen_ekran.c`, `sen_obraz.c` | tapeta nad pulpitem, póki nie ma hasła, i jej ruch (ADR 0110); obraz gaśnie przed snem i wraca po nim (ADR 0109); reguły „czy obraz już wrócił” (czyste) |
+| `animacje.c` | okna przychodzą i odchodzą: wejście, ślad (ADR 0113); wspólny ruch w czasie: `ruch.h` |
 | `klatki_stref.c` | wstrzymanie klatek okna, którego nie widać, i limit z planu zasilania |
 
 ## `src/grafika/` (linkowane)
@@ -202,7 +203,7 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 | `drzewo.c`, `warstwa_skarb.c` | drzewo skrótów obrazu aplikacji (czyste); warstwa ze skarbca |
 | `dane.c`, `dysk.c` | dysk sesji, która pamięta; jego pamięć kawałków i paczki (czyste) |
 | **Okno** | |
-| `okno.c`, `okno_bufor.c`, `edid.c` | okno u ekranu; obraz z bufora karty; EDID gościa |
+| `okno.c`, `ekran_startu.c`, `okno_bufor.c`, `edid.c` | okno u ekranu; znak aplikacji z pierścieniem, zanim jest jej okno; obraz z bufora karty; EDID gościa |
 | `wejscie.c`, `schowek.c` | klawiatura i wskaźnik; schowek |
 | `gpu.c`, `tlo.c` | virtio-gpu 2D; pamięć gościa pod obrazem |
 | `gpu_most.c`, `gpu_lacze.c`, `gpu_mapy.c` | szybka grafika: polecenia 3D (czyste), wątek mostu i odpowiedzi gościowi, mapowania buforów |

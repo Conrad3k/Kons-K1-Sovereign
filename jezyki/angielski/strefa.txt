@@ -1,0 +1,5 @@
+# Strefy: ekran uruchamiania w oknie sesji.
+"Pierwsze uruchomienie potrzebuje internetu" = "The first start needs the internet"
+"Pobieranie: %d %%" = "Downloading: %d %%"
+"Uruchamianie · %s" = "Starting · %s"
+"Uruchamianie" = "Starting"

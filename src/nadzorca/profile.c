@@ -97,9 +97,10 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
                        .pliki = 48, PIERWSI
 /* ekran: + the wallpaper photo (0.8.0: up to 16 MiB, saved in skarbiec in memfd of 1 MiB); files: its own, a channel of
  * each client and up to K1_STREFA_BUFORY dma-bufs of the card for each zone's window (0.16.5; 0.26.0: with the zones) */
-/* 0.29.0 (ADR 0110): 40 MB more than before for the curtain's own picture (4096×2160 × 4 B), held only while it hangs */
+/* 0.29.0 (ADR 0110): 40 MB for the curtain's own picture (4096×2160 × 4 B), held only while it hangs; 0.30.0 (ADR 0113):
+ * 40 MB for the last picture of a window that goes, held for a fraction of a second */
 #define KLATKA_EKRAN .wywolania = sc_ekran, .n_wywolan = N(sc_ekran), .warunki = wa_ekran, .n_warunkow = N(wa_ekran), \
-                     .pamiec = 216u << 20, .pliki = 80 + K1_STREFY_MAKS * (K1_STREFA_BUFORY + 1), .rozmiar_pliku = 2u << 20, \
+                     .pamiec = 256u << 20, .pliki = 80 + K1_STREFY_MAKS * (K1_STREFA_BUFORY + 1), .rozmiar_pliku = 2u << 20, \
                      PIERWSI
 /* the boot password screen: like the shell, no files; password → skarbiec on fd 6. One full-screen
  * panel: RLIMIT_FSIZE (it limits memfd_create+ftruncate too) fits two halves of 4096×2160 (0.7.5). */

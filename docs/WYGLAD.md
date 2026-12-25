@@ -1,11 +1,11 @@
 # Wygląd K1
 
-Decyzje o wyglądzie podejmuje właściciel; ten plik zapisuje ustalenia i ich realizację.
+Decyzje o wyglądzie podejmuje Conrad3k, opiekun repozytorium i jego właściciel; ten plik zapisuje ustalenia i ich realizację.
 Zrzuty z testów: `build/testy/m4-*.png`, `build/testy/<część>-*.png` (artefakt CI `k1-<wersja>-logi`).
 Podgląd tapety bez QEMU: `make build/obj/podglad_grafiki && build/obj/podglad_grafiki 1920 1080 -1 -1 0 WARIANT > tlo.ppm`
 (PPM → PNG: `python3 -I scripts/ppm-na-png.py tlo.ppm tlo.png`).
 
-## Zasady właściciela
+## Zasady
 - **Styl:** minimalistyczno-ciepły, jak Claude Code i Anthropic; pulpit jak w Windows 11 (pasek na dole, wyśrodkowany). Znak
   „Warstwy” nawiązuje do niezależności i bezpieczeństwa.
 - **Zmianę wyglądu zatwierdza właściciel** na obrazach „przed / po”; zatwierdzony wygląd pilnują zrzuty wzorcowe (`testy/wzorce/`,
@@ -165,6 +165,10 @@ Wybór: **Ustawienia → Wygląd → Tapeta** (miniatury z tego samego kodu).
   zanikają do tła panelu (pas 32 px); z prawej cienki pasek przewijania (3 px, kolor `tekst3`, mocniejszy pod kursorem
   i przy przeciąganiu — można go chwycić). Stopka, od prawej: „Wyłącz”, „Uruchom ponownie”, „Uśpij” (gdy
   komputer umie spać), „Zablokuj” (tylko z hasłem).
+- **Ekran zabezpieczeń:** wiersze co 64 px; gdy są wszystkie sześć („Zablokuj — okna zostają”, „Wyloguj — zamyka okna”,
+  „Hasło”, „Uśpij”, „Uruchom ponownie”, „Wyłącz”), co 56 px i o tyle niższe.
+- **Okna w ruchu** (ADR 0113): okno wchodzi z 14 px niżej i nabiera krycia w 0,22 s, zamykane i minimalizowane znika
+  w 0,15 s, ekran startu przechodzi w okno programu w 0,3 s. Zawsze „szybko na początku, potem osiada”.
 - **Okna:** zaokrąglenie 12, pasek tytułu 44 px w kolorze okna (tytuł Plex Sans Medium 15,
   przyciski minimalizuj i zamknij po prawej), włoskowaty obrys, miękki cień rzucany przez ekran
   (mocniejszy dla aktywnego okna).
@@ -292,10 +296,11 @@ Okno strefy ma ramkę jak każde okno K1 (ADR 0048, 0082):
   w kolorze tekstu, żeby było ją widać na pasku w podobnym kolorze.
 - **Przeglądarka bez własnych przycisków okna** (S28): Firefox w strefie nie rysuje minimalizuj / powiększ / zamknij
   (ustawienie GTK w obrazie strefy) — robi to tylko pasek K1.
-- **Start (S1):** okno w ramce od razu; w środku tło motywu, ikona strefy 40 px (`tekst3`), „Uruchamiam: <tytuł> ·
-  <sesja>…” (Plex Sans 15) i pasek 160 × 4 (`tekst` 24/255), po którym odcinek 48 px w kolorze strefy przesuwa się tam i z
-  powrotem (1,6 s, co 100 ms) — 0.10.2 krok 1, D1 właściciela 2026-11-17: szkic A (inne: kropki, zdanie po 20 s). Do okna
-  programu strefy (przeglądarka: okno Firefoksa), bez procentów — nie wiadomo, ile zostało.
+- **Ekran startu** (0.30.0, ADR 0113): okno w ramce od razu, w rozmiarze, w jakim sesja je zostawiła; tło motywu. Na środku
+  koło 68 px w kolorze strefy z białym znakiem aplikacji, wokół pierścień (promień 46 px, 3 px): tor `tekst` 22/255
+  i łuk w kolorze strefy, ćwierć obwodu, jeden obrót w 1,4 s; przy pobieraniu łuk od góry pokazuje, ile już jest. Pod nim
+  nazwa (Plex Serif 24) i opis (Plex Sans 15, `tekst2`): „Uruchamianie · <sesja>”, „Pobieranie: N %” albo „Pierwsze
+  uruchomienie potrzebuje internetu” (wtedy sam tor). Do okna programu strefy.
 - **Kolory:** strefa próbna — piasek `#A8834A`; sesje przeglądarki (krok 2, ze szkicu): Ogólna — szałwia `#5F8A6A`, Bank —
   łupek `#4A6FA5`, Prywatna — wrzos `#8B6AA8`.
 - **„Nie może ruszyć”** (brak wirtualizacji, pamięci, obrazu): okienko odmowy pulpitu (to samo co przy przeciąganiu

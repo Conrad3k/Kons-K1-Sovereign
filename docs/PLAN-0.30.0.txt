@@ -1,0 +1,22 @@
+K1 0.30.0 — PLAN: GŁADZIK, PENDRIVE, DOKUMENTY I SPOKOJNE OKNA
+===============================================================
+
+Prośba właściciela (2026-12-24, zakres potwierdzony 2026-12-25). Zakres zamrożony; nowe pomysły → „Później” w DO_ZROBIENIA.
+Robota nie wyłączamy: każdy krok jest gotowy dla użytkownika. Kroki idą do `beta` bez zmiany `VERSION`; wersję podnosi krok ostatni.
+
+KROKI
+  [w toku: Claude, gałąź agent/stoic-rubin-i2dypi]
+  1. Okna: animacja otwierania, zamykania i minimalizacji; sesja od razu w swoim rozmiarze; nowy ekran startu (ADR 0113).
+  2. „Zablokuj” zostawia okna, kurtyna opada płynnie; „Wyloguj” zamyka sesję i zapomina klucz (ADR 0114).
+  3. Gładzik: zbliżanie dwoma palcami, bezwładność przewijania, gesty trzema palcami, ustawienia (ADR 0115).
+  4. Pendrive: prawdziwa nazwa, kilka naraz, exFAT i NTFS do odczytu, otwieranie bez importu (ADR 0116).
+  5. Zapis na pendrive (FAT32, exFAT): kopiowanie, nowy folder, usuwanie, „Wysuń” (ADR 0116).
+  6. Podgląd: fragment w pełnej rozdzielczości, zbliżanie; pliki przeciągane na okna Notatek, Podglądu i Muzyki; Notatki:
+     stare kodowania i większe pliki; miniatury dokumentów, które mają podgląd w sobie (ADR 0117).
+  7. Muzyka ponad 48 kHz bez przeliczania (ADR 0118).
+  8. Porządki i wydanie 0.30.0 BETA.
+
+DECYZJE WŁAŚCICIELA
+  D1  „Zablokuj” zostawia okna, jak uśpienie z hasłem.
+  D2  NTFS tylko do odczytu; bez miniatur PDF, Worda i filmów; bez dysków sieciowych (możliwa osobna strefa — „Później”).
+  D3  Lekka animacja otwierania wszystkich aplikacji i nowy komunikat, co się uruchamia.

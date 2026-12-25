@@ -20,8 +20,10 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
   jeden czat = jeden PR, zakres zamrożony). Tu stanu nie powtarzamy.
 
 ## Właściciel
-- Pisze po polsku; kod piszą dla niego asystenci. Dokumentacja, PR-y i raporty — po polsku, prostym językiem; commity
+- Pisze po polsku; kod piszą dla niego asystenci. Dokumentacja, PR-y i raporty — po polsku; commity
   i komentarze w kodzie — po angielsku. To, co widzi użytkownik w systemie, jest **w dwóch językach** — niżej „Dwa języki”.
+  Autorem głównym każdego PR jest Conrad3k, znany jako Konrad Wieczorek. Asystent, jako agent LLM, jest współautorem, gdyż to człowiek musi
+  ponosić odpowiedzialność.
 - **README:** właściciel zmienia tylko polski `README.md`; asystent od razu przenosi zmianę do `README.en.md` (ta sama treść
   i kolejność). Gdy się różnią, liczy się polski. Krótka angielska część jest też na końcu `SECURITY`.
 - Po każdej nowej wersji podaj bezpośredni link do ISO i obrazu USB z wydania:
@@ -99,7 +101,7 @@ robi po scaleniu workflow „Sklep — aplikacje” (`sklep.yml`).
   Disable workflow) z wpisem w `docs/DO_ZROBIENIA.txt` („Tymczasowe”, z terminem).
 - Listy odrzuconych opcji jądra (`jadro/k1-odrzucone.txt`, `jadro/strefa-odrzucone.txt`) zmienia tylko człowiek.
 
-## Praca we dwóch i z innymi asystentami (Claude, Codex, inni)
+## Praca we dwóch i z innymi asystentami 
 - **Jedno zadanie — jeden asystent.** Zanim zaczniesz punkt z `docs/DO_ZROBIENIA.txt`, sprawdź otwarte
   PR-y i oznacz punkt `[w toku: <Asystent>, gałąź …]` (np. `Claude`, `Codex`) w tym samym pierwszym commicie; po scaleniu zmień na `[x]`. Nie ruszaj punktu oznaczonego przez innego asystenta.
 - Własne gałęzie: Claude `claude/…`, Codex `codex/…`, inni asystenci własny prefiks (np. `agent/…`). Sesja na gałęzi Beta (ADR 0090) zaczyna się od `scripts/synchronizuj-bete.sh <gałąź>` (od świeżego `origin/beta` ze scalonym `origin/main`; bez przepisywania historii cudzych gałęzi).
@@ -109,6 +111,7 @@ robi po scaleniu workflow „Sklep — aplikacje” (`sklep.yml`).
   rzeczowo, według konwencji z §9): po zakończeniu pracy i zielonych
   testach scalaj PR do `beta` sam (squash, albo `--merge`, gdy gałąź ma commit scalenia z `origin/main`, z wyraźnym opisem commita; do `main` tylko robot, przeniesienie do Głównej na słowo właściciela albo pilna poprawka na jego wyraźne słowo — ADR 0090). CI na `main` i `beta` tylko buduje i tworzy wydanie, gdy `VERSION` ma nową
   wersję — bez testów (decyzja właściciela 2026-11-17: testy idą na PR-ze, przed scaleniem).
+- Główny autor każdego PR to właściciel, tak jak opisane wyżej.
 
 ## Środowisko i testy
 - Start pracy: `scripts/przygotuj-srodowisko.sh && scripts/zbuduj.sh` (bez KVM ok. 5 min budowy, z jądrem dłużej).

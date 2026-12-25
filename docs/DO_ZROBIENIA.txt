@@ -2,30 +2,24 @@ K1 — PLAN I CO DO ZROBIENIA
 ===========================
 
 Jedno miejsce na plan (ADR 0035): mapa drogi, co teraz, co w kolejnych wersjach, otwarte decyzje i działania
-właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżącej wersji — w jej planie (punkt 1).
-Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody — docs/adr/; zamknięte plany — w historii git (plany do
-0.19.0 w poprzednim repozytorium projektu, Conrad3k/Kons-OS).
+właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżącej wersji robione są w jej planie (punkt 1).
+Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.29.8 BETA — laptop po uśpieniu wraca z obrazem, a zamknięty śpi dalej. Główna: 0.29.6 (nadzorca i PID 1 we własnych klatkach, ADR 0112). Następny temat wybiera właściciel (punkt 5).
+Stan: 0.29.9 — przeniesienie `0.29.8 BETA` do gałęzi Głównej (ADR 0090, D4): laptop po uśpieniu wraca z obrazem, dźwięk sesji
+nie milknie na zajętym komputerze. Beta: nic ponad Główną. Następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-24.
-Oznaczenia:  [!] decyzja albo działanie właściciela   [ ] do zrobienia   [~] częściowo   [x] zrobione
+Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
+  
+0. TERAZ: 0.30.0 — gładzik, pendrive, dokumenty i spokojne okna (docs/PLAN-0.30.0.txt)
+-----------------------------------------------
+    [w toku: Claude, gałąź agent/stoic-rubin-i2dypi] kroki 1–8 planu, wydanie do Bety
 
 
-1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
----------------------------------------------------------
-    [x] 0.29.8 BETA (2026-12-24, zgłoszenie właściciela: Zephyrus po uśpieniu się włącza, ale nie ma obrazu): pobudka przy
-        zamkniętej pokrywie i obraz po śnie; zostaje sprawdzenie na laptopie (punkt 4)
-    [x] 0.29.7 BETA (2026-12-24, prośba właściciela): odtwarzanie w sesji
-        po postoju gościa; do tego datagramy rozmów gubione przy pełnym buforze (czerwony test robota, zgłoszenie #153)
-    [x] 0.29.6 (2026-12-24, przeniesienie 0.29.5 BETA do Głównej na słowo właściciela, po sprawdzeniu na laptopach: „wszystko
-        działa”; ADR 0090, D4)
-    [x] 0.29.5 BETA (2026-12-24, prośba właściciela): nadzorca w klatce i przegląd jego bezpieczeństwa (ADR 0112)
-    [x] 0.29.1 (2026-12-24, przeniesienie 0.29.0 BETA do Głównej na słowo właściciela: „Działa perfecto”; ADR 0090, D4)
-    [x] 0.29.0 BETA (2026-12-23, prośby właściciela, ADR 0108–0111). Plan zamknięty — w historii git; co weszło — CHANGELOG.md.
+1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
+-----------------------------------------------
 
-Do zrobienia przy okazji:
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
     [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
@@ -35,8 +29,8 @@ Do zrobienia przy okazji:
 
 2. MAPA DROGI (ADR 0035)
 ------------------------------------
-    potem    do ustalenia przez właściciela; audyty bezpieczeństwa (punkt 3) → 1.0
-    Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
+    potem:   do ustalenia przez Conrada3k; audyty bezpieczeństwa (punkt 3) → 1.0
+    Laptop:  małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Za nami: 0.8 Pliki, 0.9 Sieć, 0.10 Strefy, 0.11 Pliki ze stref, 0.12 Dźwięk, 0.13 Bezpieczny start, 0.14 Aplikacje i Uniwersalizm,
 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.23 Laptop, 0.24 Zasoby, 0.25 Wersje aplikacji ze
 Sklepu, 0.26 Fundamenty, 0.27 Wydajność, 0.28 Dwa języki, pliki bez pytań i LibreOffice, 0.29 Spokojny
@@ -75,7 +69,7 @@ Laptop i zasilanie:
         przyciemnianie po bezczynności; pamiętanie jasności między startami (zapis `K1U5` musi zostać czytelny dla Głównej, ADR 0090 Z1)
     [ ] cały ekran sam w 60 Hz na baterii (dziś okna stref, a ekran — wybór w Ustawieniach → Ekran), oszczędzanie panelu na kartach
         AMD (ABM; ADR 0096)
-    [ ] inne klawisze Fn poza głośnością, jasnością i snem; podświetlenie klawiatury ASUS; gesty trzema palcami
+    [ ] inne klawisze Fn poza głośnością, jasnością i snem; podświetlenie klawiatury ASUS
     [ ] MacBooki: gładziki SPI (applespi), Magic Trackpad przez Bluetooth, klawisz Fn i podświetlenie klawiatury, Wi-Fi, kamera
     [ ] gładziki na LPSS starszych Inteli i Atomów; laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie); mikrokod Intela (z robotem)
     [ ] Wi-Fi: Qualcomm ath11k / ath12k i Broadcom (brcmfmac); sieci tylko WPA3 (SAE, 6 GHz), firmowe i uczelniane z loginem
@@ -154,24 +148,19 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-Przed przeniesieniem 0.29.0 BETA do Głównej właściciel potwierdził: „Działa perfecto” (2026-12-24). Zostaje to, czego nie widać od razu:
+Uśpienie właściciel potwierdził przed przeniesieniem 0.29.0 BETA i 0.29.8 BETA do Głównej (2026-12-24). Zostaje to, czego nie widać od razu:
   [ ] Noc na baterii: ile procent ubyło (dobrze: do ok. 1 % na godzinę w S0ix, mniej w S3). Ustawienia → Bateria pokazują ostatni
       sen i najgłębszy stan. Gdy ubyło dużo — raport na pendrive.
   [ ] Sen z baterią poniżej 5 %: laptop sam się budzi i wyłącza, zanim bateria padnie.
   [ ] Uśpiony laptop w torbie z zamkniętą pokrywą: nie grzeje się; mysz USB ani sieć go nie budzą.
-0.29.8 BETA — najpierw Zephyrus, potem X230 i IdeaPad:
-  [ ] Zamknięta pokrywa na kilka minut, potem otwarta: obraz wraca sam. Kilka razy, też po godzinie i po nocy.
-  [ ] Uśpienie z menu Start i przyciskiem zasilania, pobudka klawiszem i przyciskiem: obraz wraca.
-  [ ] Gdyby ekran został czarny: jedno naciśnięcie przycisku zasilania w ciągu 10 s włącza go od nowa. Potem raport na pendrive —
-      log mówi, co obudziło komputer i czy karta pokazała klatkę („obudziło: …”, „obraz wrócił po …”).
+  [ ] Obraz po długim śnie (cała noc). Gdyby ekran został czarny: jedno naciśnięcie przycisku zasilania w ciągu 10 s włącza go od
+      nowa, a potem raport na pendrive — log mówi, co obudziło komputer i czy karta pokazała klatkę („obudziło: …”, „obraz wrócił po …”).
 
 
-5. OTWARTE DECYZJE I DZIAŁANIA WŁAŚCICIELA
+5. OTWARTE DECYZJE I DZIAŁANIA
 ------------------------------------
 
 Do decyzji:
-    [!] następna aplikacja w Sklepie (Sklep jest gotowy, ADR 0097): GIMP, VLC albo Signal (Signal — paczka producenta jak
-        Discord). Propozycja asystenta: VLC — mała i od razu otwiera filmy z Plików.
     [!] własna mała łatka jądra na strony ITS zapisywalne i wykonywalne (RYZYKA R126): zamyka ostatnie „W+X” na nowszych
         procesorach Intela, ale przy każdym nowym jądrze trzeba sprawdzić, czy dalej pasuje (robot zatrzyma się, gdy nie).
 
@@ -212,4 +201,4 @@ Ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLA
 
 7. OTWARTE DECYZJE TECHNICZNE (ADR — decyduje asystent, właściciel dostaje krótkie wyjaśnienie)
 ---------------------------------------------------------------------------------------
-    brak otwartych. Podjęte wcześniej: docs/adr/README.md (spis wszystkich decyzji).
+Brak. Podjęte wcześniej: docs/adr/README.md (spis wszystkich decyzji).

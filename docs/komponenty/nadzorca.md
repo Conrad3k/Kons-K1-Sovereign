@@ -173,8 +173,9 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
   jej fd 5 (`PLIK_OTWORZ`; w Plikach `PLIKI_POKAZ`), a gui dostaje `POKAZ_APL`, żeby jej okno wyszło na wierzch; obiekt = 0 to okno
   „Wybór pliku”.
 - **`WYLACZ`** (od gui): najpierw `WYLACZANIE` do ekranu, potem strefy (najwyżej 30 s), co najmniej jeden obieg kropek ekranu
-  „Wyłączanie” (1,5 s), na końcu `SIGTERM` (wyłączenie) albo `SIGINT` (restart) do init. a = 2 — **„Zablokuj”**: aplikacje i pulpit
-  kończą się po cichu, potem skarbiec zapomina klucz i startuje ekran hasła; tylko, gdy magazyn ma hasło (`blokada_mozliwa()`).
+  „Wyłączanie” (1,5 s), na końcu `SIGTERM` (wyłączenie) albo `SIGINT` (restart) do init. a = 2 — **„Zablokuj”**: blokada nad
+  działającą sesją, ta sama co po śnie (`blokada_zaloz()`). a = 4 — **„Wyloguj”**: aplikacje i pulpit kończą się po cichu, potem
+  skarbiec zapomina klucz i startuje ekran hasła (`zamknij_sesje()`). Oba tylko, gdy magazyn ma hasło (`blokada_mozliwa()`; ADR 0114).
 - **Koniec pracy:** init daje `SIGTERM` najpierw nadzorcy (`init.md`, „Wyłączanie”), więc zdąży on zapisać historię baterii
   w działającym jeszcze skarbcu (najwyżej 1,5 s), zanim zatrzyma usługi.
 

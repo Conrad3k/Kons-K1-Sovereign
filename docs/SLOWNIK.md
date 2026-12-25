@@ -54,7 +54,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **usypianie urządzeń** | Jądro wyłącza nieużywane urządzenie w czasie pracy (`CONFIG_PM`, runtime PM) — np. Radeon w laptopie z dwiema kartami, gdy pulpit jest na karcie zintegrowanej. Nie mylić z **uśpieniem** komputera. |
 | **uśpienie** (sen; ADR 0109) | Cały komputer śpi: programy stoją, ekran jest zgaszony, pamięć trzyma okna i sesje. W K1 jeden przycisk: „Uśpij”; to samo robi pokrywa, przycisk zasilania i klawisz uśpienia. Jądro wybiera **S3** (pamięć pod prądem, reszta wyłączona) albo **S0ix** (nowsze laptopy: wszystko pod prądem, ale w najgłębszym spoczynku). |
 | **pobudka** | Koniec snu. **Prawdziwa** — obudził użytkownik; **fałszywa** — coś innego przy zamkniętej pokrywie: K1 śpi dalej z ciemnym ekranem; **z budzika** — K1 sam zagląda do baterii i przy 5 % wyłącza komputer. |
-| **blokada** (sesji; ADR 0109) | Ekran hasła nad działającą sesją, po śnie: okna i strefy czekają pod spodem, nikt poza ekranem hasła nie dostaje klawiszy ani kliknięć. Nie to samo co **zablokowanie** („Zablokuj”), które sesję zamyka. |
+| **blokada** (sesji; ADR 0109, 0114) | Ekran hasła nad działającą sesją, po „Zablokuj” i po śnie z hasłem: okna i strefy czekają pod spodem, nikt poza ekranem hasła nie dostaje klawiszy ani kliknięć. Nie to samo co **wylogowanie**, które sesję zamyka. |
 | **kurtyna** (ADR 0110) | Tapeta pod nocnym cieniem, którą ekran zasłania pulpit, dopóki nie ma hasła: przy starcie i w czasie blokady. Za każdym razem inna; po haśle odsłania gotowy pulpit. |
 | **aktualizacja** | Nowsza wersja K1 zapisana do wolnego miejsca A/B dysku; dane zostają; nowa wersja startuje raz na próbę (nie wystartuje — K1 wraca do poprzedniej). Robi się ją w **Ustawieniach → Aktualizacje**: z pendrive'a z nowszą wersją albo **przez sieć**. **Instalator** tylko instaluje K1 na dysku (i włącza Secure Boot). |
 | **nieudana próba** | Nowa wersja po aktualizacji nie wystartowała, więc GRUB uruchomił poprzednią; K1 mówi to raz okienkiem na pulpicie i w Ustawieniach → Aktualizacje. |
@@ -136,7 +136,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | Pojęcie | Znaczenie |
 |---|---|
 | **skarbiec** (Blob Vault) | Usługa, która jako jedyna czyta i zapisuje K1-DANE; szyfruje wszystko. |
-| **zablokowanie** („Zablokuj”) | Przycisk w menu Start, tylko gdy magazyn ma hasło: aplikacje się zamykają, skarbiec zapomina klucz i wraca ekran hasła. Bez hasła go nie ma — konto jest jedno, więc zostałoby samo zamknięcie aplikacji. Nie „wyloguj”. |
+| **zablokowanie** („Zablokuj”) | Przycisk w menu Start i na ekranie zabezpieczeń, tylko gdy magazyn ma hasło: zakłada **blokadę**, okna zostają (ADR 0114). |
+| **wylogowanie** („Wyloguj”) | Wiersz ekranu zabezpieczeń (Ctrl+Alt+Del), tylko gdy magazyn ma hasło: aplikacje i sesje się zamykają, skarbiec zapomina klucz, jest ekran hasła jak przy starcie (ADR 0114). |
 | **obiekt** | Jedna rzecz zapisana w skarbcu (ustawienia, notatka, plik). Nigdy nie jest programem do uruchomienia. |
 | **właściciel obiektu** | Kto może dany obiekt czytać; aplikacja widzi tylko swoje obiekty (i to, co użytkownik jej wybierze). |
 | **Pliki** | Aplikacja z dokumentami użytkownika i **jedyne przejście** plików między K1 a strefami (ADR 0027). |
@@ -212,9 +213,10 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **opis ekranu** (ADR 0045) | To, co ekran mówi programowi testowemu (tylko w obrazie testowym): okna i panele, a w nich **elementy** — przyciski, wiersze, kafelki, ikony, zakładki — z nazwą i prostokątem. Testy klikają po nazwach. Bez tekstu użytkownika. |
 | **miejsce zmienne** | Część okna, którą K1 rysuje, ale która zmienia się sama: zegar, liczby, wykresy, numer wersji. W opisie ekranu rodzaj „zmienne” (`K1_EL_ZMIENNE`); zrzut wzorcowy jej nie porównuje. |
 | **zrzut wzorcowy** | Zatwierdzony obraz okna albo panelu K1 (`testy/wzorce/<nazwa>.png`); test porównuje z nim wygląd co do piksela. Zmianę wzorca zatwierdza właściciel (obrazy „przed / po”). Nie „zrzut referencyjny” ani „złoty obraz”. |
-| **ekran zabezpieczeń** | To, co pokazuje Ctrl+Alt+Del: przyciemniony ekran, na środku „Zablokuj” (z hasłem), „Hasło”, „Uruchom ponownie”, „Wyłącz”. Rysuje go tylko K1 (pulpit), nad wszystkim — skrótu nie dostaje żadne okno. Jedyne miejsce po starcie, gdzie wpisuje się hasło K1 (ADR 0061). |
+| **ekran zabezpieczeń** | To, co pokazuje Ctrl+Alt+Del: przyciemniony ekran, na środku „Zablokuj” i „Wyloguj” (z hasłem), „Hasło”, „Uruchom ponownie”, „Wyłącz”. Rysuje go tylko K1 (pulpit), nad wszystkim — skrótu nie dostaje żadne okno. Jedyne miejsce po starcie, gdzie wpisuje się hasło K1 (ADR 0061). |
 | **ekran wyłączania** | Plansza „Wyłączanie” (albo „Ponowne uruchamianie”) z trzema kropkami, którą ekran rysuje nad wszystkim od kliknięcia „Wyłącz” do końca. Nie przy zablokowaniu. |
-| **ekran startu** (strefy) | To, co okno strefy pokazuje, zanim program strefy pokaże swoje okno: „Uruchamiam: <tytuł> · <sesja>…” z ruchomym paskiem w kolorze strefy. Rysuje go VMM. |
+| **ekran startu** (strefy) | To, co okno strefy pokazuje, zanim program strefy pokaże swoje okno: znak aplikacji w kole z krążącym pierścieniem, jej nazwa i „Uruchamianie · <sesja>” (albo ile już pobrano). Rysuje go VMM. |
+| **wejście**, **ślad** (okna; ADR 0113) | Dwa krótkie ruchy, które rysuje ekran: okno podnosi się i nabiera krycia, gdy się pojawia; jego ostatni obraz znika, gdy odchodzi. |
 | **zamyka się (w tle)** | Sesja (strefa) po „zamknij”: okna już nie ma, a maszyna jeszcze kończy pracę — przeglądarka zapisuje sesję. W okienku sesji: „zamyka się…”; otwarcie jej teraz czeka, aż maszyna skończy. |
 | **osobna / wspólna strefa** | Jedna aplikacja na maszynę albo kilka drobnych, zaufanych aplikacji w jednej (ADR 0024). Przeglądarka zawsze osobna. |
 | **stała / jednorazowa** | Strefa pamięta dane między uruchomieniami albo zaczyna zawsze od czysta i wszystko zapomina po zamknięciu. |
@@ -377,5 +379,6 @@ mają obok objaśnienie, np. „Skarbiec (data vault)”.
 | słowo „USUŃ” | “DELETE” |
 | uśpienie, „Uśpij” | sleep, “Sleep” |
 | „Zablokuj” | “Lock” |
+| „Wyloguj” | “Log out” |
 | „Twój komputer” | “Your computer” |
 | klucz K1 (karta klucza) | K1's key |

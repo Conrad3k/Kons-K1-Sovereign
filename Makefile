@@ -318,10 +318,10 @@ $(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/touchpad.h
 # 0.10.0 (ADR 0042): the frame of the zones' windows (strefy.c) is drawn with przybornik's shapes, icons and text
 EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/drm.c src/ekran/tryby.c src/ekran/zapis.c \
          src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/strefy_pliki.c src/ekran/opis.c src/ekran/rozmiar.c \
-         src/ekran/wylaczanie.c src/ekran/kurtyna.c src/ekran/sen_ekran.c src/ekran/sen_obraz.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/wspolne/k1_skaluj.c \
+         src/ekran/wylaczanie.c src/ekran/kurtyna.c src/ekran/sen_ekran.c src/ekran/sen_obraz.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/ekran/animacje.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c
 EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
-$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/sen_obraz.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
+$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/ruch.h src/ekran/sen_obraz.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(EKRAN) $(EKRAN_PRZYB) src/grafika/k1_grafika.c src/grafika/k1_skala.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 $(BIN)/logowanie: $(wildcard src/logowanie/*.c src/logowanie/*.h) $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
@@ -352,7 +352,7 @@ $(GEN)/k1_czcionki_dane.c: $(OBJ)/czcionki | $(GEN)
 
 # The English texts (0.28.0): refuses a text of the interface without its English one (scripts/jezyki.py)
 $(GEN)/k1_jezyk_dane.c: scripts/jezyki.py $(wildcard jezyki/angielski/*.txt src/gui/*.[ch] src/przybornik/*.[ch] src/logowanie/*.[ch] \
-                        src/ekran/*.[ch] src/aplikacje/*/*.[ch] src/wspolne/*.[ch]) | $(GEN)
+                        src/ekran/*.[ch] src/aplikacje/*/*.[ch] src/wspolne/*.[ch]) src/strefa/ekran_startu.c | $(GEN)
 	python3 -I scripts/jezyki.py generuj . > $@.tmp && mv $@.tmp $@
 
 TEST_SYS := $(sort $(wildcard testy/system/*.c))
@@ -515,6 +515,10 @@ $(OBJ)/podglad_wylaczania: testy/host/podglad_wylaczania.c src/przybornik/k1_wyl
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wspolne -Isrc/grafika -Isrc/przybornik -I$(GEN) -o $@ testy/host/podglad_wylaczania.c \
 		src/przybornik/k1_wylaczanie.c src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
 		$(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
+
+# 0.30.0 (ADR 0113): the start screen of a session, as its VMM draws it
+$(OBJ)/podglad_startu: testy/host/podglad_startu.c src/strefa/ekran_startu.c src/strefa/ekran_startu.h $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/podglad_startu.c src/strefa/ekran_startu.c $(HOST_PRZYB) -lm
 
 # 0.14.8 step 1 (D2): the Instalator window with the map, as the window draws it (test-wzorce compares it)
 INST_OKNO := src/aplikacje/instalacja/ekrany.c src/aplikacje/instalacja/uklad.c src/aplikacje/instalacja/mapa_dysku.c src/aplikacje/instalacja/obok.c \
@@ -856,7 +860,7 @@ TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy 
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
-	podglad_wylaczania podglad_powitania test_harness test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
+	podglad_wylaczania podglad_powitania podglad_startu test_harness test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
 
 # notatki_w_plikach and magazyn_testowy are not run here: scripts/test-*.sh use them
 testy-host: $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) $(OBJ)/notatki_w_plikach $(OBJ)/magazyn_testowy
@@ -967,6 +971,13 @@ host-podglad_powitania: $(OBJ)/podglad_powitania
 	$(OBJ)/podglad_powitania 0 0 0 0 > /dev/null
 	$(OBJ)/podglad_powitania 2 0 1 0 100 100 1 0 2 > /dev/null
 	$(OBJ)/podglad_powitania 3 1 1 1 60 40 2 > /dev/null
+
+host-podglad_startu: $(OBJ)/podglad_startu
+	$(OBJ)/podglad_startu 1024 640 2 0 100 300 > /dev/null
+	$(OBJ)/podglad_startu 1366 700 7 1 125 900 42 > /dev/null
+	$(OBJ)/podglad_startu 480 360 7 0 150 0 -1 1 1 > /dev/null
+	$(OBJ)/podglad_startu 320 240 3 1 75 5000 > /dev/null
+	@echo "podglad_startu: OK (ASan/UBSan; następna klatka = cała)"
 
 host-podglad_wylaczania: $(OBJ)/podglad_wylaczania
 	$(OBJ)/podglad_wylaczania 1280 800 0 0 > /dev/null

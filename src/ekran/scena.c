@@ -242,6 +242,19 @@ static int pierwsza_w(const int *idx, int n, const struct prost *r)
     return -1;
 }
 
+/* Surface i inside r with all that belongs to it: its shadow, what is darkened under it, a zone's frame, its picture. */
+static void rysuj_pow(int i, const struct prost *r)
+{
+    const struct pow *p = &s.p[i];
+    if (p->rodzaj == K1_POW_OKNO && !pelny_jest(p))
+        cien(p, r);
+    if (p->rodzaj == K1_POW_ZABEZPIECZENIA)
+        zab_zaslona(r); /* 0.13.0 step 6: everything under the security screen darkened */
+    if (okno_strefy(p))
+        strefa_ramka(p, r); /* before the zone's picture: outside it, never covered by it */
+    skladaj_obraz(i, r);
+}
+
 /* The desktop inside r: the wallpaper, the surfaces idx (n, bottom to top), what ekran itself draws over them. */
 static void skomponuj_pulpit(const int *idx, int n, const struct prost *r)
 {
@@ -251,16 +264,12 @@ static void skomponuj_pulpit(const int *idx, int n, const struct prost *r)
                (size_t)r->w * sizeof(uint32_t));
     if (pierwsza >= 0) /* its shadow and frame are outside its picture: outside r */
         skladaj_obraz(idx[pierwsza], r);
-    for (int i = pierwsza + 1; i < n && !logowania(&s.p[idx[i]]); i++) {
-        const struct pow *p = &s.p[idx[i]];
-        if (p->rodzaj == K1_POW_OKNO && !pelny_jest(p))
-            cien(p, r);
-        if (p->rodzaj == K1_POW_ZABEZPIECZENIA)
-            zab_zaslona(r); /* 0.13.0 step 6: everything under the security screen darkened */
-        if (okno_strefy(p))
-            strefa_ramka(p, r); /* before the zone's picture: outside it, never covered by it */
-        skladaj_obraz(idx[i], r);
-    }
+    for (int i = pierwsza + 1; i < n && !logowania(&s.p[idx[i]]); i++)
+        if (animacja_wchodzi(idx[i])) /* 0.30.0 (ADR 0113): it comes up */
+            animacja_wejscie_rysuj(idx[i], r, rysuj_pow);
+        else
+            rysuj_pow(idx[i], r);
+    animacja_slad_rysuj(r); /* the picture of a window that has just gone */
     pelny_rysuj(r); /* 0.11.0 step 1: K1's pill or bar over a window in full screen */
     glosnosc_rysuj(r); /* 0.12.0 step 2: the pill of the volume keys, over the windows and panels */
     przeciaganie_rysuj(r); /* 0.11.0 step 4: the sign of files dragged over a session's window */
@@ -270,6 +279,7 @@ static void skomponuj_pulpit(const int *idx, int n, const struct prost *r)
 static void skomponuj(void)
 {
     int idx[MAKS_POW], n = kolejnosc(idx), i, k;
+    animacje_klatka();
     for (k = 0; k < s.nowe.n; k++) {
         struct prost r = s.nowe.r[k];
         if (!kurtyna_zaslania())

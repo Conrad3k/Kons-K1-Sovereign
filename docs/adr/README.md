@@ -1,10 +1,10 @@
 # Decyzje architektoniczne (ADR)
 
 Każda zmiana architektury i każda korekta specyfikacji (`docs/SPEC.md`) ma tu swój plik
-`NNNN-krotki-opis.md`. Raz przyjętego ADR-u nie zmieniamy treściowo — nowa decyzja to nowy ADR,
+`NNNN-krotki-opis.md`. Raz przyjętego ADR-u nie zmieniamy treściowo. Nowa decyzja to nowy ADR,
 który „zastępuje” stary (status starego: *Zastąpiony przez NNNN*).
 
-Szablon:
+Szablon tworzenia ADR:
 
 ```markdown
 # NNNN. Tytuł
@@ -20,7 +20,7 @@ Problem, fakty (ze źródłami: plik w źródłach jądra, man-page, wynik testu
 Co wybieramy.
 
 ## Konsekwencje
-Co zyskujemy, co tracimy, co trzeba zrobić później. Ograniczenia bezpieczeństwa.
+Co zyskujemy, co tracimy, co trzeba zrobić później. Ograniczenia bezpieczeństwa, bez ukrywania czegokolwiek.
 
 ## Rozważane alternatywy
 Krótko, dlaczego nie.
@@ -140,3 +140,8 @@ Krótko, dlaczego nie.
 | [0110](0110-kurtyna-ekranu-hasla.md) | Kurtyna (0.29.0; prośba właściciela, #113): tło ekranu hasła i jego ruch należą do kompozytora; losowa z pięciu tapet; po haśle czeka na cały pulpit i go odsłania; zablokowana sesja nie jest rysowana i nie dostaje klawiszy | Przyjęty; wdrażany w 0.29.0 |
 | [0111](0111-twoj-komputer.md) | „Twój komputer” (0.29.0; prośba właściciela): krok ekranu powitalnego ze zdaniem o szybkiej grafice (albo wyłączonej wirtualizacji) i spisem tego, co K1 widzi w komputerze, przed decyzją o instalacji | Przyjęty; wdrażany w 0.29.0 |
 | [0112](0112-nadzorca-w-klatce.md) | Nadzorca i PID 1 w klatkach (0.29.5; prośba właściciela): 11 z 41 uprawnień roota, Landlock, lista wywołań jądra pilnowana przy każdej budowie, koniec montowania po starcie; PID 1 zostaje z dwoma uprawnieniami | Przyjęty; wdrażany w 0.29.5 |
+| [0113](0113-okna-w-ruchu.md) | Okna w ruchu (0.30.0; prośba właściciela): lekkie wejście i ślad okna w kompozytorze, okno od razu na swoim miejscu; rozmiar sesji z powitaniem VMM-a — zmaksymalizowana otwiera się zmaksymalizowana; nowy ekran startu z pierścieniem, przechodzi w okno programu | Przyjęty; wdrażany w 0.30.0 |
+| [0114](0114-zablokuj-zostawia-okna.md) | „Zablokuj” zostawia okna, „Wyloguj” zamyka sesję (0.30.0; decyzja właściciela; korekta ADR 0017 i 0061): blokada jak po uśpieniu, kurtyna opada płynnie; zapomnienie klucza magazynu pod „Wyloguj” na ekranie zabezpieczeń | Przyjęty; wdrażany w 0.30.0 |
+
+
+

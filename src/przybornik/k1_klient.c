@@ -158,6 +158,8 @@ int k1_odbierz_fd(struct k1_klient *k, struct k1_powierzchnia **pow, int n, stru
             witaj(k, m);
         else
             od_ekranu(m);
+        if (m->typ == K1_KOM_OKNO_SESJI)
+            k->okno_szer = m->a, k->okno_wys = m->b;
         if (m->typ == K1_KOM_TRYB) {
             k->tryby[m->obiekt].szer = m->a;
             k->tryby[m->obiekt].wys = m->b;

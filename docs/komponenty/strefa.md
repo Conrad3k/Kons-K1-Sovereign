@@ -155,11 +155,13 @@ na ekranie). Każdy inny wiersz od gościa — tylko licznik.
   i mikrofon — w skarbcu (`K1_OB_STREFY`); mówi to pulpitowi, ekranowi i Ustawieniom. Zmiana działa od następnego
   otwarcia. „Wyczyść dane sesji”: skarbiec usuwa wszystkie kawałki (`SKARB_WYCZYSC`). Bez K1-DANE każda sesja zapomina.
 
-## Okno (`okno.c`, `okno_bufor.c`)
-- Klient ekranu z rolą `STREFA`, jedno okno (na start ≤ 1024 × 720 pikseli interfejsu). Ramkę, przyciski i zmianę
+## Okno (`okno.c`, `ekran_startu.c`, `okno_bufor.c`)
+- Klient ekranu z rolą `STREFA`, jedno okno — od razu w rozmiarze, jaki miała sesja (`OKNO_SESJI` z powitaniem), a przy pierwszym
+  otwarciu ≤ 1024 × 720 pikseli interfejsu. Ramkę, przyciski i zmianę
   rozmiaru rysuje i prowadzi tylko ekran (`ekran.md`); strefa nie ma komunikatu, którym zmieniłaby swój rozmiar.
-- **Ekran startu**: „Uruchamiam: <tytuł> · <sesja>…” z ikoną i paskiem, dla aplikacji ze Sklepu też „Pobieram: <tytuł>…
-  N %”. Zostaje do „etap okno”, a u gościa, który nie zapowiedział okna — do pierwszego obrazu; najwyżej 5 min.
+- **Ekran startu** (`ekran_startu.c`, samo rysowanie; podgląd na hoście: `podglad_startu`): znak aplikacji z krążącym pierścieniem,
+  nazwa, „Uruchamianie · <sesja>”; dla aplikacji ze Sklepu też „Pobieranie: N %”. Co klatkę rysuje się tylko pierścień. Przed
+  pierwszym obrazem gościa VMM mówi `OKNO_ZMIANA` i ekran startu płynnie w niego przechodzi. Zostaje do „etap okno”, a u gościa, który nie zapowiedział okna — do pierwszego obrazu; najwyżej 5 min.
 - **Obraz**: 2D — zmienione prostokąty kopiowane do wolnej połówki powierzchni; z szybką grafiką bufor karty idzie do
   ekranu bez kopii (`STREFA_BUFOR` raz, `STREFA_OBRAZ` co klatkę).
 - **Wejście**: klawisze tylko przy fokusie, utrata fokusu puszcza wszystko; przewijanie idzie do okna pod kursorem.
