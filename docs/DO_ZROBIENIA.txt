@@ -17,7 +17,6 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 1. TERAZ — 0.29 w gałęzi Głównej, następny temat do wyboru
 ---------------------------------------------------------
    
-
 Do zrobienia przy okazji:
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
@@ -28,8 +27,8 @@ Do zrobienia przy okazji:
 
 2. MAPA DROGI (ADR 0035)
 ------------------------------------
-    potem    do ustalenia przez właściciela; audyty bezpieczeństwa (punkt 3) → 1.0
-    Laptop   małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
+    potem:   do ustalenia przez właściciela; audyty bezpieczeństwa (punkt 3) → 1.0
+    Laptop:  małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Za nami: 0.8 Pliki, 0.9 Sieć, 0.10 Strefy, 0.11 Pliki ze stref, 0.12 Dźwięk, 0.13 Bezpieczny start, 0.14 Aplikacje i Uniwersalizm,
 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.23 Laptop, 0.24 Zasoby, 0.25 Wersje aplikacji ze
 Sklepu, 0.26 Fundamenty, 0.27 Wydajność, 0.28 Dwa języki, pliki bez pytań i LibreOffice, 0.29 Spokojny
