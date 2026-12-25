@@ -411,11 +411,11 @@ void t_okna_gladzik(void)
     szczyp &= odbierz_typ(a, K1_KOM_SZCZYPANIE, 3000, &m) && m.c == K1_SZCZYP_KONIEC;
     ok &= zdarzenie(we, K1_ZD_GEST, K1_ZD_GEST_DOL, 0, 0, 0);
     for (i = 0; i < 10 && !pasek; i++)
-        pasek = odbierz_typ(a, K1_KOM_WIDOCZNOSC, 1000, &m) && m.obiekt == 1 && m.a == K1_ZMINIMALIZOWANE;
+        pasek = odbierz_typ(a, K1_KOM_FOKUS, 1000, &m) && m.obiekt == 1 && m.a == 0; /* on the bar: no keyboard */
     msleep(500);
     ok &= zdarzenie(we, K1_ZD_GEST, K1_ZD_GEST_DOL, 0, 0, 0);
     for (i = 0; i < 10 && !wraca; i++)
-        wraca = odbierz_typ(a, K1_KOM_WIDOCZNOSC, 1000, &m) && m.obiekt == 1 && m.a != K1_ZMINIMALIZOWANE;
+        wraca = odbierz_typ(a, K1_KOM_FOKUS, 1000, &m) && m.obiekt == 1 && m.a == 1; /* used last: on top again */
     obcy = odbierz_typ(a, K1_KOM_GEST, 500, &m);
     check(ok && nad && rozped > 3 && suma > 1500 && suma <= 2100 && po < 600 && szczyp && pasek && wraca && !obcy,
           "0.30.0: gładzik — przewijanie toczy się po puszczeniu i staje pod palcem, szczypanie trafia do okna pod kursorem, "
