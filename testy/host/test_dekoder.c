@@ -48,11 +48,13 @@ static int blisko(const struct obraz *o, uint32_t x, uint32_t y, int r, int g, i
            abs(kanal(o, x, y, 3) - a) <= tol;
 }
 
+static const struct obraz_czesc CALE = { 0, 0, 0, 0 };
+
 static int przygotuj(const char *nazwa, uint32_t mw, uint32_t mh, struct obraz *o)
 {
     size_t n;
     uint8_t *d = wczytaj(nazwa, &n);
-    int r = obraz_przygotuj(d, n, mw, mh, o);
+    int r = obraz_przygotuj(d, n, mw, mh, CALE, o);
     free(d);
     return r;
 }
@@ -164,7 +166,7 @@ static void t_zle(void)
     EXPECT(przygotuj("uciety.jpg", 100, 100, &o) == K1_DEK_BLAD_USZKODZONY && o.px == NULL);
     EXPECT(przygotuj("zla-suma.png", 100, 100, &o) == K1_DEK_BLAD_USZKODZONY && o.px == NULL);
     EXPECT(przygotuj("tekst.txt", 100, 100, &o) == K1_DEK_BLAD_FORMAT && o.px == NULL);
-    EXPECT(obraz_przygotuj((const uint8_t *)"", 0, 10, 10, &o) == K1_DEK_BLAD_FORMAT);
+    EXPECT(obraz_przygotuj((const uint8_t *)"", 0, 10, 10, CALE, &o) == K1_DEK_BLAD_FORMAT);
     {
         /* EXIF that points outside itself, and one cut off right after the marker */
         static const uint8_t z1[] = { 0xff, 0xd8, 0xff, 0xe1, 0x00, 0x16, 'E', 'x', 'i', 'f', 0, 0, 'I', 'I', 42, 0,
@@ -181,10 +183,69 @@ static void t_zle(void)
             0,   0,   0,  0,
             0,   0,   0,  1,
         };
-        int r = obraz_przygotuj(bmp_rle, sizeof bmp_rle, 16, 16, &o);
+        int r = obraz_przygotuj(bmp_rle, sizeof bmp_rle, 16, 16, CALE, &o);
         EXPECT(r == 0 && o.w == 1 && o.h == 1 && o.px != NULL);
         free(o.px);
     }
+}
+
+/* 0.30.0: a part of the photo is what the whole one has there, however the camera was held. */
+static void t_czesc(void)
+{
+    const struct obraz_czesc cz = { 7, 5, 21, 13 };
+    static const struct obraz_czesc zle[] = { { 0, 0, 1, 0 }, { 60, 0, 1, 1 }, { 50, 0, 11, 5 }, { 0, 30, 5, 11 }, { 0xffffffffu, 0, 2, 2 },
+                                              { 0, 0xffffffffu, 2, 2 }, { 0, 0, 0xffffffffu, 0xffffffffu } };
+    for (int orient = 1; orient <= 8; orient++) {
+        struct obraz calosc, o;
+        char nazwa[24];
+        size_t n;
+        uint8_t *d;
+        int rowne = 1;
+        snprintf(nazwa, sizeof nazwa, "strona%d.jpg", orient);
+        d = wczytaj(nazwa, &n);
+        EXPECT(obraz_orientacja(d, n) == orient);
+        EXPECT(obraz_przygotuj(d, n, 100, 100, CALE, &calosc) == 0 && calosc.w == (orient >= 5 ? 40 : 60));
+        EXPECT(obraz_przygotuj(d, n, 100, 100, cz, &o) == 0 && o.w == cz.w && o.h == cz.h && o.zw == calosc.w && o.zh == calosc.h);
+        for (uint32_t y = 0; y < o.h; y++)
+            rowne &= memcmp(o.px + (size_t)y * o.w, calosc.px + (size_t)(cz.y + y) * calosc.w + cz.x, o.w * sizeof *o.px) == 0;
+        EXPECT(rowne);
+        free(o.px);
+        EXPECT(obraz_przygotuj(d, n, 7, 100, cz, &o) == 0 && o.w == 7 && o.h == 4); /* shrunk with its own proportions */
+        free(o.px);
+        free(calosc.px);
+        for (size_t i = 0; orient == 1 && i < sizeof zle / sizeof zle[0]; i++)
+            EXPECT(obraz_przygotuj(d, n, 100, 100, zle[i], &o) == K1_DEK_BLAD_USZKODZONY && o.px == NULL);
+        free(d);
+    }
+}
+
+/* 0.30.0 (ADR 0117): the preview in a document. */
+static void t_dokumenty(void)
+{
+    static const char *const dobre[] = { "podglad.odt", "podglad-bez-kompresji.odt", "podglad.pptx" };
+    struct obraz o;
+    size_t n;
+    uint8_t *d;
+    for (size_t i = 0; i < sizeof dobre / sizeof dobre[0]; i++)
+        t_polowy(dobre[i]);
+    EXPECT(przygotuj("bez-podgladu.odt", 100, 100, &o) == K1_DEK_BLAD_FORMAT && o.px == NULL);
+    EXPECT(przygotuj("bomba.odt", 100, 100, &o) == K1_DEK_BLAD_FORMAT && o.px == NULL); /* not even unpacked */
+    EXPECT(przygotuj("nie-obraz.odt", 100, 100, &o) == K1_DEK_BLAD_FORMAT && o.px == NULL);
+    EXPECT(przygotuj("zla-suma.odt", 100, 100, &o) == K1_DEK_BLAD_USZKODZONY && o.px == NULL);
+    EXPECT(przygotuj("uciety.odt", 100, 100, &o) == K1_DEK_BLAD_USZKODZONY && o.px == NULL);
+    d = wczytaj("podglad.odt", &n); /* cut anywhere: an error, never a read past the end (ASan) */
+    for (size_t k = 0; k < n; k++) {
+        uint8_t *u = malloc(k > 0 ? k : 1);
+        if (u == NULL)
+            break;
+        memcpy(u, d, k);
+        if (obraz_przygotuj(u, k, 100, 100, CALE, &o) == 0) {
+            EXPECT(0);
+            free(o.px);
+        }
+        free(u);
+    }
+    free(d);
 }
 
 static void t_skaluj(void)
@@ -222,6 +283,8 @@ int main(int argc, char **argv)
     t_polowy("progresywny.jpg");
     t_rodzaje();
     t_obrot();
+    t_czesc();
+    t_dokumenty();
     t_formaty();
     if (getenv("K1_DUZE_ZDJECIA") == NULL || strcmp(getenv("K1_DUZE_ZDJECIA"), "1") == 0)
         t_duze();

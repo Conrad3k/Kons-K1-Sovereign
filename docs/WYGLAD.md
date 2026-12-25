@@ -201,7 +201,7 @@ Wybór: **Ustawienia → Wygląd → Tapeta** (miniatury z tego samego kodu).
   w kolorze akcentu (krycie 13 %) na wierszu albo miejscu z lewej; przeciągane wiersze przygaszone (krycie 43 %).
   Zaznaczenie wielu: tło `zaznaczenie` i pionowa kreska 3 px w kolorze akcentu. Na pulpicie: komórka celu z kremowym
   obrysem 2 px i kremowym tłem 27 %, przy kursorze kafelek pliku z kryciem 70 % i ten sam znak. **Między oknami:** ten sam znak — nad pulpitem (pliki z Plików) rysuje go pulpit, nad Plikami (plik z pulpitu) Pliki z karteczką,
-  nad oknem sesji przeglądarki ekran: zielony „Kopia do sesji „Ogólna”” (albo czerwony z powodem), 16 px w prawo i 24 px
+  nad oknem sesji przeglądarki ekran: zielony „Kopia do sesji „Ogólna”” (albo czerwony z powodem), nad oknem aplikacji K1 ciemny „Otwórz w oknie „Podgląd””, 16 px w prawo i 24 px
   w dół od czubka kursora; z Ctrl „Kopiuj do „…”” (zielony).
 - **Schowek:** zaznaczenie w Notatkach — tło `zaznaczenie` pod zaznaczonym tekstem (wiersz po wierszu,
   przy końcu wiersza 6 px na znak nowego wiersza); tekst wklejony w oknie sesji z innej sesji — na pasku tytułu ramki

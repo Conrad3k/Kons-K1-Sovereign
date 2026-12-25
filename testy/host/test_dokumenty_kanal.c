@@ -506,6 +506,12 @@ void test_dostep(void)
     EXPECT(k1_dok_otwiera(K1_APL_NOTATKI, K1_TYP_TEKST) && !k1_dok_otwiera(K1_APL_NOTATKI, K1_TYP_PNG) &&
            k1_dok_otwiera(K1_APL_PLIKI, K1_TYP_PDF) && !k1_dok_otwiera(K1_APL_WYBOR, K1_TYP_TEKST) &&
            !k1_dok_otwiera(K1_APL_PLIKI, 0) && !k1_dok_otwiera(K1_APL_PLIKI, K1_TYPY_MAKS + 1));
+    /* 0.30.0: what a window takes — every type an application opens, and only these */
+    for (int t = 0; t <= K1_TYPY_MAKS + 1; t++)
+        for (int a = 1; a <= K1_APL_MAKS; a++)
+            EXPECT((k1_dok_maska(t) >> (a - 1) & 1) == (a != K1_APL_PLIKI && k1_dok_otwiera(a, t)) && (k1_dok_maska(t) == 0 || k1_dok_maska(t) < 1 << K1_APL_MAKS));
+    EXPECT(k1_dok_aplikacja(K1_APL_NOTATKI) && k1_dok_aplikacja(K1_APL_PODGLAD) && k1_dok_aplikacja(K1_APL_MUZYKA) &&
+           !k1_dok_aplikacja(K1_APL_PLIKI) && !k1_dok_aplikacja(K1_APL_ZEGAR) && !k1_dok_aplikacja(K1_PROGRAM_STREFY + 1));
     EXPECT(k1_dok_domyslna(K1_TYP_TEKST) == K1_APL_NOTATKI && k1_dok_domyslna(K1_TYP_ZIP) == K1_APL_PLIKI);
     close(kn[0]);
     close(kn[1]);

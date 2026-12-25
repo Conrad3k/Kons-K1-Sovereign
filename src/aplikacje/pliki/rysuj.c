@@ -218,10 +218,10 @@ void rysuj_szczegoly(struct k1_obraz *o, const struct k1_motyw *m)
     }
     if (w == NULL) /* the selection's details are on their way */
         return;
-    if (obraz_rysuj(o, m, w, SZCZEGOLY_X + 16, SCIEZKA_Y + 16) > 0) { /* a picture: the name under it, then the button */
+    if (obraz_rysuj(o, m, w, SZCZEGOLY_X + 16, SCIEZKA_Y + 16) > 0) { /* a picture: the name under it, then its button */
         k1_tekst(o, K1_CZ_TEKST_MOCNA, SZCZEGOLY_X + 16, SCIEZKA_Y + 16 + MIN_H + 26, w->nazwa, k1_kolor(m->tekst, 255),
                  SZCZEGOLY_W - 32); /* one line: "Ustaw jako tapetę" is right under it */
-        y = tu.kosz ? SCIEZKA_Y + 16 + MIN_H + 50 : SZCZEGOLY_TAPETA_Y + PRZYCISK_H + 26;
+        y = tu.kosz || !obraz_pliku(w) ? SCIEZKA_Y + 16 + MIN_H + 50 : SZCZEGOLY_TAPETA_Y + PRZYCISK_H + 26;
     } else {
         k1_ikona(o, ikona_wpisu(w), SZCZEGOLY_X + 16, SCIEZKA_Y + 18, 40, k1_kolor(m->tekst2, 255));
         y = zawiniety(o, K1_CZ_TEKST_MOCNA, SCIEZKA_Y + 88, w->nazwa, k1_kolor(m->tekst, 255)) + 4;

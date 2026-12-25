@@ -62,16 +62,20 @@ zapisano)”.
 (UID 201) — z lewej lista (tytuł to pierwszy niepusty wiersz, ostatnio zmieniona na górze), z prawej tekst z zapisem automatycznym 0,8 s
 po zmianie. „Nowa notatka” (Ctrl+N), „Otwórz…” (Ctrl+O), Ctrl+↑ i ↓ — poprzednia i następna, „Usuń notatkę” z potwierdzeniem.
 Zaznaczanie: Shift ze strzałkami, Home, End i kliknięciem, przeciągnięcie myszą, Ctrl+A.
-- **Każda notatka to plik** (ADR 0030) w Dokumenty › Notatki, do 256 najnowszych po 16 KB. Nazwa pliku idzie za pierwszym wierszem,
+- **Każda notatka to plik** (ADR 0030) w Dokumenty › Notatki, do 256 najnowszych po 1 MB. Nazwa pliku idzie za pierwszym wierszem,
   dopóki użytkownik nie zmieni jej w Plikach. Pusta notatka znika, usunięta idzie do Kosza. Plik tekstowy otwarty z Plików ma „Zamknij
   plik” zamiast „Usuń notatkę”.
 - **Notatki nie gubią tekstu:** notatka, której treści skarbiec nie oddał, jest tylko do odczytu, więc klawisz nie zapisze pustki na
   plik. Gdy plik trafi do Kosza, a w notatce jest niezapisany tekst, powstaje jego kopia. Folder Notatek skarbiec pamięta po numerze.
 - **Plik z pendrive'a** (ADR 0116) Notatki czytają raz i puszczają pendrive. Nic nie zapisują, dopóki użytkownik go nie zmieni; wtedy
   powstaje nowa notatka pod nazwą pliku, a pendrive zostaje, jaki był.
+- **Teksty z dawnych programów** (`k1_tekst_kod`, ADR 0117): Notatki czytają też Windows-1250, ISO 8859-2 i UTF-16. Zapisują zawsze UTF-8;
+  stopka mówi o tym, zanim użytkownik coś zmieni. Samo otwarcie nie zmienia pliku.
+- **Z długiego pliku** lista zna tylko początek (16 KB), a całość jest w pamięci, dopóki plik jest otwarty (`tresc.c`).
 - **Kanały:** fd 4 — skarbiec, tylko własne pliki i te, które dał użytkownik; fd 5 — `PLIK_OTWORZ` i `PLIK_PENDRIVE` od nadzorcy.
 
-Moduły: `main.c` (okno), `spis.c` (lista, nazwy), `pliki.c` (skarbiec), `pendrive.c` (plik z pendrive'a), `tekst.c`, `schowek.c`.
+Moduły: `main.c` (okno), `spis.c` (lista, nazwy), `pliki.c` (skarbiec), `pendrive.c` (plik z pendrive'a), `tresc.c` (tekst w pamięci), `tekst.c`,
+`schowek.c`.
 
 ### Wybór pliku
 (ADR 0030, UID 207) — **okno wyboru pliku K1**. Gdy aplikacja prosi o plik (`DOK_WYBIERZ`), skarbiec uruchamia to okno i mówi, kto prosi

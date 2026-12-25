@@ -363,6 +363,12 @@ void dekoder(void)
            zle(K(K1_KOM_DEK_PIKSELE, 7, 10, 10, 10, 9, 0), OD) && zle(K(K1_KOM_DEK_PIKSELE, 7, 1, 1, 10001, 10000, 0), OD) &&
            zle(K(K1_KOM_DEK_PIKSELE, 7, 1, 1, 1, 1, 1), OD) && zle(K(K1_KOM_DEK_PIKSELE, 7, 1, 1, 1, 1, 0), DO));
     EXPECT(ok(K(K1_KOM_DEK_BLAD, 7, K1_DEK_BLAD_FORMAT, 0, 0, 0, 0), OD) && ok(K(K1_KOM_DEK_BLAD, 7, K1_DEK_BLAD_MIN, 0, 0, 0, 0), OD));
+    /* 0.30.0: only a part of the photo — inside its limits, never empty */
+    EXPECT(ok(K(K1_KOM_DEK_CZESC, 7, 0, 0, 1, 1, 0), DO) && ok(K(K1_KOM_DEK_CZESC, 7, 11999, 7999, 10000, 10000, 0), DO));
+    EXPECT(zle(K(K1_KOM_DEK_CZESC, 7, -1, 0, 1, 1, 0), DO) && zle(K(K1_KOM_DEK_CZESC, 7, 0, -1, 1, 1, 0), DO) &&
+           zle(K(K1_KOM_DEK_CZESC, 7, 0, 0, 0, 1, 0), DO) && zle(K(K1_KOM_DEK_CZESC, 7, 0, 0, 1, 0, 0), DO) &&
+           zle(K(K1_KOM_DEK_CZESC, 7, 0, 0, 10001, 10000, 0), DO) && zle(K(K1_KOM_DEK_CZESC, 7, 0, 0, 1, 1, 1), DO) &&
+           zle(K(K1_KOM_DEK_CZESC, 7, 0, 0, 1, 1, 0), OD) && !k1_komunikat_z_deskryptorem(K1_KOM_DEK_CZESC, DO));
     /* too large: how many Mpx (0.8.2 step 3), only then */
     EXPECT(ok(K(K1_KOM_DEK_BLAD, 7, K1_DEK_BLAD_DUZY, 101, 0, 0, 0), OD) && ok(K(K1_KOM_DEK_BLAD, 7, K1_DEK_BLAD_DUZY, MPX, 0, 0, 0), OD));
     EXPECT(zle(K(K1_KOM_DEK_BLAD, 7, K1_DEK_BLAD_DUZY, 0, 0, 0, 0), OD) && zle(K(K1_KOM_DEK_BLAD, 7, K1_DEK_BLAD_DUZY, MPX + 1, 0, 0, 0), OD) &&

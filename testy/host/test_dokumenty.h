@@ -72,6 +72,7 @@ void test_zapis_w_toku(void);
 void test_podzial(void);
 /* test_dokumenty_typy.c */
 void test_typy(void);
+void test_kodowania(void);
 void test_typy_ponownie(void);
 
 #endif

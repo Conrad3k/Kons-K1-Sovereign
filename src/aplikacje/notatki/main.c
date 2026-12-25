@@ -5,6 +5,7 @@
  * lets it reach only its own files and the ones the user gave it. Contents never go to the log.
  * Sandbox: UID 201, seccomp (base + memfd_create, ftruncate), Landlock without any path.
  * Modules: notatki.h. Documentation: docs/komponenty/aplikacje.md. */
+#include <stdio.h>
 #include <string.h>
 
 #include <linux/input-event-codes.h>
@@ -75,6 +76,8 @@ static int linia_notatki(const struct notatka *n, int nr, char *buf, size_t maks
                 l = k1_utf8_poczatek(n->tekst + d, maks - 1); /* whole characters only */
             memcpy(buf, n->tekst + d, l);
             buf[l] = '\0';
+            for (size_t j = 0; j < l; j++) /* 0.30.0: a tab, the "\r" of a text of Windows */
+                buf[j] = (unsigned char)buf[j] < ' ' ? ' ' : buf[j];
             return 1;
         }
         i = k + 1;
@@ -165,11 +168,31 @@ static int32_t x_anuluj(void)
     return x_usun() - 20 - k1_tekst_szer(K1_CZ_MALA_MOCNA, T("Anuluj"));
 }
 
+/* What the footer says when it asks nothing. */
+static const char *stopka(void)
+{
+    static char kod[128];
+    if (zapis_blad)
+        return T("Nie udało się zapisać notatki");
+    if (komunikat != NULL)
+        return komunikat;
+    if (zmiana > 0)
+        return T("Zapisywanie…");
+    if (b->wczytana && b->kod > K1_KOD_UTF8) { /* 0.30.0 */
+        snprintf(kod, sizeof kod, T("Tekst w kodowaniu %s. Po zmianie zapisze się w UTF-8."), k1_kod_nazwa(b->kod));
+        return kod;
+    }
+    if (skarb < 0)
+        return T("Bez zapisu: brak usługi danych");
+    return tryb == K1_SKARB_TRWALY ? T("Zapisano (zaszyfrowane)")
+                                   : T("Zapisano tylko do wyłączenia komputera (brak partycji K1-DANE)");
+}
+
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     uint32_t i, lk;
     int32_t y;
-    char bufor[MAKS_TEKST + 1];
+    char bufor[4096]; /* more than a line on the screen can show */
     popraw_przewiniecie(0);
     rysuj_liste(o, m);
     uloz(szer_tekstu());
@@ -187,15 +210,14 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
                                    : T("Wczytywanie…"),
                  k1_kolor(m->tekst3, 255), szer_tekstu());
     for (i = pierwsza, y = GORA; i < n_linii && (int32_t)(i - pierwsza) < widoczne(); i++, y += WIERSZ) {
-        uint32_t n = linie[i].do_ - linie[i].od, z0, z1;
+        uint32_t z0, z1;
         if (zaznaczenie(&z0, &z1) && z0 <= linie[i].do_ && z1 >= linie[i].od) { /* 0.11.0 step 5: the selection */
             int32_t xa = x_w_linii(i, z0 > linie[i].od ? z0 : linie[i].od);
             int32_t xb = z1 < linie[i].do_ ? x_w_linii(i, z1) : x_w_linii(i, linie[i].do_) + (z1 > linie[i].do_ ? 6 : 0);
             if (xb > xa)
                 k1_prostokat(o, LEWO + xa, y + 1, xb - xa, 20, k1_kolor(m->zaznaczenie, 255));
         }
-        memcpy(bufor, b->tekst + linie[i].od, n);
-        bufor[n] = '\0';
+        linia_na_ekran(i, bufor, sizeof bufor);
         k1_tekst(o, K1_CZ_TEKST, LEWO, y + 16, bufor, k1_kolor(m->tekst, 255), 0);
         if (i == lk && apl.aktywne)
             k1_prostokat(o, LEWO + x_w_linii(i, kursor), y + 1, 2, 19, k1_kolor(m->akcent, 255));
@@ -208,14 +230,8 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         k1_tekst(o, K1_CZ_MALA_MOCNA, x_usun(), apl.wys - 13, T("Usuń"), k1_kolor(m->akcent_tekst, 255), 0);
         return;
     }
-    k1_tekst(o, K1_CZ_MALA, LEWO, apl.wys - 13,
-             zapis_blad   ? T("Nie udało się zapisać notatki")
-             : komunikat  ? komunikat
-             : zmiana > 0 ? T("Zapisywanie…")
-             : skarb < 0  ? T("Bez zapisu: brak usługi danych")
-             : tryb == K1_SKARB_TRWALY ? T("Zapisano (zaszyfrowane)")
-                          : T("Zapisano tylko do wyłączenia komputera (brak partycji K1-DANE)"),
-             k1_kolor(zapis_blad ? m->akcent_tekst : m->tekst3, 255), x_usun() - LEWO - 16);
+    k1_tekst(o, K1_CZ_MALA, LEWO, apl.wys - 13, stopka(), k1_kolor(zapis_blad ? m->akcent_tekst : m->tekst3, 255),
+             x_usun() - LEWO - 16);
     k1_tekst(o, K1_CZ_MALA_MOCNA, x_usun(), apl.wys - 13, etykieta_usun(), k1_kolor(m->tekst2, 255), 0);
 }
 

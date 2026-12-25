@@ -33,7 +33,7 @@
  * files on the USB stick, a standard folder (the places on the left of Pliki). Where it is dropped: a folder (standard
  * or the user's), Kosz, the USB stick (the place or its folder), the window of a browser session (a copy of files). */
 enum k1_prz_zrodlo { K1_PZ_FOLDER = 1, K1_PZ_PULPIT, K1_PZ_KOSZ, K1_PZ_PENDRIVE, K1_PZ_STALY, K1_PZ_MAKS = K1_PZ_STALY };
-enum k1_prz_cel { K1_PC_FOLDER = 1, K1_PC_KOSZ, K1_PC_PENDRIVE, K1_PC_STREFA, K1_PC_MAKS = K1_PC_STREFA };
+enum k1_prz_cel { K1_PC_FOLDER = 1, K1_PC_KOSZ, K1_PC_PENDRIVE, K1_PC_STREFA, K1_PC_APLIKACJA, K1_PC_MAKS = K1_PC_APLIKACJA };
 #define K1_PRZ_DO_STREFY_MAKS 8         /* files dropped on a session's window at once (0.11.0 step 4) */
 
 enum { K1_DOK_PLIK = 1, K1_DOK_FOLDER = 2 };
@@ -128,6 +128,12 @@ _Static_assert((int)K1_TYPY_MAKS <= K1_TYPY_MIEJSCE, "k1_dokument: more file typ
 static inline int k1_typ_tekstowy(int typ)
 {
     return typ == K1_TYP_TEKST || typ == K1_TYP_CSV || typ == K1_TYP_HTML;
+}
+/* 0.30.0 (ADR 0117): a document that may keep a picture of its first page in itself (dekoder takes it out). */
+static inline int k1_typ_z_podgladem(int typ)
+{
+    return typ == K1_TYP_ODT || typ == K1_TYP_ODS || typ == K1_TYP_ODP || typ == K1_TYP_ODG || typ == K1_TYP_DOCX ||
+           typ == K1_TYP_XLSX || typ == K1_TYP_PPTX;
 }
 
 /* Which applications open which file types (ADR 0030): X(APPLICATION, TYPE), the default one first. A type without a
@@ -279,6 +285,10 @@ int k1_dok_lista_czytaj(const uint8_t *buf, size_t dl, struct k1_dok_wpis *w, in
  * 1 when `program` may be the K1_UST_OTWIERANIE setting of type `typ`: one of the tables for it, or Pliki (every type:
  * "none chosen" — the value of a type nothing opens, and of settings saved by 0.8.0–0.8.1). */
 int k1_dok_otwiera(int program, int typ);
+/* 0.30.0: the applications of K1 (not Pliki) that open type `typ` — bit number-1 each; 1 when `apl` opens any type at all
+ * (its window takes a file dropped on it). */
+int32_t k1_dok_maska(int typ);
+int k1_dok_aplikacja(int apl);
 /* The setting's value for type `typ` when nothing else was chosen: its first row, else Pliki ("none"). */
 int k1_dok_domyslna(int typ);
 /* The programs that open `typ` now (the default first) into `program` (room for K1_PROGRAMOW_MAKS); how many. Pliki is

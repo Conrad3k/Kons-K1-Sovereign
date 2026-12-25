@@ -53,14 +53,14 @@
  *   title, description in the Start menu, icon (K1_IK_<icon>), on the bottom bar and the desktop at the first start —
  *   the owner moves them later, 0.7.5; -1: a window of K1 itself, never in the Start menu, ADR 0030 —,
  *   its channels from nadzorca from fd 4 (fd 3 is its channel to ekran; KANAL_* in src/nadzorca/kanaly.h),
- *   its memory limit in MiB (cgroup; 32 MiB by default — Podgląd 96, Muzyka 64)).
+ *   its memory limit in MiB (cgroup; 32 MiB by default — Podgląd 128, Notatki and Muzyka 64)).
  *   The numbers never change (the profile is the owner of the application's data in skarbiec); a new application
  *   takes the next ones. Applications start on request of gui and are not restarted (the user starts them again). */
 #define K1_APLIKACJE(X)                                                                                         \
     /* 0.20.5: skarbiec keeps the city of its second clock (K1_OB_MIASTO) */                                    \
     X(ZEGAR, 1, 4, 200, "zegar", "K1-ZEGAR", "Zegar", "Godzina i data", ZEGAR, 1, (KANAL_SKARBCA), 32)          \
     X(NOTATKI, 2, 5, 201, "notatki", "K1-NOTATKI", "Notatki", "Twoje notatki, zaszyfrowane", NOTATKI, 1,        \
-      (KANAL_SKARBCA, KANAL_PLIKU), 32)                                                                         \
+      (KANAL_SKARBCA, KANAL_PLIKU), 64)                                                                         \
     X(USTAWIENIA, 3, 6, 202, "ustawienia", "K1-USTAWIENIA", "Ustawienia", "Wygląd, ekran, mysz, bateria, hasło", \
       USTAWIENIA, 1, (KANAL_USTAWIEN, KANAL_SKARBCA, KANAL_DO_SIECI, KANAL_AKTUALIZACJI), 32)                   \
     X(ZASOBY, 4, 7, 203, "zasoby", "K1-ZASOBY", "Zasoby", "Procesor, pamięć, bateria", ZASOBY, 1, (KANAL_ZASOBOW), 32) \
@@ -73,7 +73,7 @@
     X(WYBOR, 8, 14, 207, "wybor", "K1-WYBOR", "Wybór pliku", "Okno, w którym wybierasz plik dla aplikacji", FOLDER, -1, \
       (KANAL_SKARBCA), 32)                                                                                      \
     X(PODGLAD, 9, 17, 208, "podglad", "K1-PODGLAD", "Podgląd", "Zdjęcia i obrazy", OBRAZ, 0,                    \
-      (KANAL_SKARBCA, KANAL_PLIKU, KANAL_DEKODERA), 96)                                                         \
+      (KANAL_SKARBCA, KANAL_PLIKU, KANAL_DEKODERA), 128)                                                        \
     /* 0.14.0 step 2a (ADR 0066 pkt 5; the owner's D1: A — its own window): the applications from the Sklep, install and \
      * remove; what it knows comes from nadzorca (sklep_okno.c) — never a path, never the catalog's bytes */          \
     X(SKLEP, 10, 26, 209, "sklep", "K1-SKLEP", "Sklep", "Aplikacje do zainstalowania", SKLEP, 0, (KANAL_SKLEPU), 32) \

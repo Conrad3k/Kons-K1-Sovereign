@@ -102,6 +102,10 @@ int k1_kom_sprawdz_dekoder(const struct k1_komunikat *k, enum k1_kanal_kierunek 
     case K1_KOM_DEK_KAWALEK:
         return kier == K1_KIER_DO_DEKODERA && w(k->a, 0, (int32_t)(K1_DEK_MAKS_BAJTY / K1_DOK_KAWALEK) - 1) &&
                w(k->b, 1, (int32_t)K1_DOK_KAWALEK) && zera(k, 2);
+    case K1_KOM_DEK_CZESC:
+        return kier == K1_KIER_DO_DEKODERA && w(k->a, 0, (int32_t)K1_DEK_MAKS_PIKSELI) && w(k->b, 0, (int32_t)K1_DEK_MAKS_PIKSELI) &&
+               w(k->c, 1, (int32_t)K1_DEK_MAKS_PIKSELI) && w(k->d, 1, (int32_t)K1_DEK_MAKS_PIKSELI) &&
+               (uint64_t)k->c * (uint64_t)k->d <= K1_DEK_MAKS_PIKSELI && zera(k, 4);
     case K1_KOM_DEK_PIKSELE:
         return kier == K1_KIER_OD_DEKODERA && w(k->a, 1, K1_DEK_MAKS_W) && w(k->b, 1, K1_DEK_MAKS_H) &&
                w(k->c, k->a, (int32_t)K1_DEK_MAKS_PIKSELI) && w(k->d, k->b, (int32_t)K1_DEK_MAKS_PIKSELI) &&

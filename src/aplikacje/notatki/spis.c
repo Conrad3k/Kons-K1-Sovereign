@@ -2,7 +2,6 @@
  * (newest first, a new note on top), opening, a new note, deleting (into Kosz), and the name of a file, which
  * follows the note's first line until the user renames it in Pliki. Contents never go to the log — only counts
  * and lengths (the names: k1_dok_nazwa_z_tekstu). Part of Notatki (notatki.h). */
-#include <stddef.h>
 #include <string.h>
 
 #include "k1_jezyk.h"
@@ -18,10 +17,22 @@ void wybierz_indeks(int i)
 {
     biez = i;
     b = &nt[i];
-    kursor = b->dl;
+    for (int j = 0; j < n_nt; j++) /* 0.30.0: a long file is all here only while it is open */
+        if (j != i)
+            tresc_skroc(&nt[j]);
+    if (b->poczatek)
+        wczytaj_cala(b);
+    kursor = b->dl <= POCZATEK && !b->poczatek ? b->dl : 0; /* on with a note; a long file from its start */
     zaznaczenie_zapomnij();
     pierwsza = 0;
     popraw_przewiniecie(1);
+}
+
+void wyjmij(int i)
+{
+    tresc_wyrzuc(&nt[i]);
+    memmove(&nt[i], &nt[i + 1], (size_t)(n_nt - i - 1) * sizeof nt[0]);
+    n_nt--;
 }
 
 struct notatka *dodaj_notatke(void)
@@ -30,8 +41,8 @@ struct notatka *dodaj_notatke(void)
     if (n_nt >= MAKS_NOTATEK)
         return NULL;
     n = &nt[n_nt++];
-    memset(n, 0, offsetof(struct notatka, tekst));
-    n->tekst[0] = '\0';
+    memset(n, 0, sizeof *n);
+    n->kod = K1_KOD_UTF8;
     n->nr = ++ostatni_nr;
     return n;
 }
@@ -71,8 +82,7 @@ void uloz_liste(void)
 /* Removes note `i` from the window (the file itself is handled by the caller); an empty window gets a new note. */
 static void wyrzuc(int i)
 {
-    memmove(&nt[i], &nt[i + 1], (size_t)(n_nt - i - 1) * sizeof nt[0]);
-    n_nt--;
+    wyjmij(i);
     if (n_nt == 0) {
         struct notatka *n = dodaj_notatke();
         n->wczytana = 1;

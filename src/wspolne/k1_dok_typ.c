@@ -7,23 +7,7 @@
 
 #include "k1_dok_rozp.h"
 #include "k1_dokument.h"
-
-/* Text: UTF-8 without control characters other than tab, line breaks and form feed. A character cut by the
- * end of the sample (when there is more content) does not count against it. */
-static int tekst(const uint8_t *p, size_t n, uint64_t calosc)
-{
-    size_t i = 0;
-    while (i < n) {
-        uint32_t k;
-        size_t d = k1_dok_utf8(p + i, n - i, &k);
-        if (d == 0)
-            return calosc > n && n - i < 4 && (p[i] & 0xc0) == 0xc0;
-        if ((k < 0x20 && k != '\t' && k != '\n' && k != '\r' && k != '\f') || k == 0x7f)
-            return 0;
-        i += d;
-    }
-    return 1;
-}
+#include "k1_tekst_kod.h"
 
 /* BMP: "BM" is too short to tell by, so also the size of the header that follows (one of the versions Windows and
  * OS/2 wrote: 12, 40, 52, 56, 64, 108, 124 bytes). */
@@ -169,5 +153,5 @@ int k1_dok_typ(const uint8_t *p, size_t n, uint64_t calosc)
         return K1_TYP_ARCHIWUM;
     if ((typ = k1_dok_binarny(p, n)) != 0 || (typ = k1_dok_tekstowy(p, n, calosc)) != 0)
         return typ;
-    return tekst(p, n, calosc) ? K1_TYP_TEKST : K1_TYP_INNY;
+    return k1_kod_tekstu(p, n, calosc) != K1_KOD_INNY ? K1_TYP_TEKST : K1_TYP_INNY;
 }

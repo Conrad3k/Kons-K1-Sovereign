@@ -209,7 +209,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **karta aplikacji** | Prawa część okna Sklepu: wszystko o wybranej aplikacji — przycisk, rozmiar, pamięć na start, co po zamknięciu, opis, „Może używać” i „Nigdy nie dostanie” (od 0.24.1). Nie mylić z kartą graficzną ani sieciową. |
 | **Podgląd** | Aplikacja, która pokazuje zdjęcie w osobnym oknie: ← / →, obrót widoku, do Kosza, tapeta (ADR 0037). Panel po prawej w Plikach to **szczegóły**, nie „podgląd” (decyzja D1). |
 | **szczegóły** | Panel po prawej w Plikach: ikona, nazwa, typ, rozmiar, daty, pochodzenie zaznaczonego pliku, początek tekstu albo miniatura zdjęcia. |
-| **miniatura** | Zdjęcie zmniejszone do 200 × 150 w szczegółach w Plikach (od dekodera). |
+| **miniatura** | Zdjęcie zmniejszone do 200 × 150 w szczegółach w Plikach (od dekodera); przy dokumencie — obrazek pierwszej strony, który zapisał w nim jego program (ADR 0117). |
+| **ostry fragment** | Widoczna część mocno powiększonego zdjęcia w jego własnych pikselach: dochodzi w Podglądzie, gdy widok się zatrzyma (ADR 0117). |
 | **zdjęcia folderu** (w Podglądzie) | Zdjęcia (rodzina „obrazy”) folderu, z którego użytkownik otworzył zdjęcie w Podglądzie — tylko je Podgląd widzi (do odczytu i do Kosza), do zamknięcia okna (ADR 0037). |
 | **tapeta ze zdjęcia** (tapeta „Zdjęcie”) | Własne zdjęcie użytkownika jako tapeta: w Plikach i w Podglądzie „Ustaw jako tapetę”; ekran przechowuje je w skarbcu i rysuje „wypełniając” ekran (ADR 0032, 0037). |
 

@@ -15,11 +15,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     struct obraz o;
     uint32_t bok;
+    struct obraz_czesc cz = { 0, 0, 0, 0 };
     int r;
     if (size < 1)
         return 0;
     bok = 1u + data[0] % 64u;
-    r = obraz_przygotuj(data + 1, size - 1, bok, bok, &o);
+    if (data[0] >= 128) /* 0.30.0: a part of it */
+        cz = (struct obraz_czesc){ data[0] % 5u, data[0] % 3u, 1u + data[0] % 7u, 1u + data[0] % 11u };
+    r = obraz_przygotuj(data + 1, size - 1, bok, bok, cz, &o);
     if (r == 0) {
         if (o.px == NULL || o.w == 0 || o.h == 0 || o.w > bok || o.h > bok)
             abort();

@@ -227,6 +227,9 @@ enum k1_komunikat_typ {
                                        * folders 0..b, d=the first entry (0: none; a standard folder
                                        * 1..K1_FOLDERY_MAKS, a user's entry), e=the folder they
                                        * lie in 0..K1_DOK_ID_MAKS — until the button goes up */
+    K1_KOM_PRZECIAGANIE_APL = 328,    /* 0.30.0: right after PRZECIAGANIE, obiekt=the same surface, a=the applications that open
+                                       * what is dragged — bit number-1 of each, 0 when none does (or it is not one file);
+                                       * b..e=0 — ekran shows by it whether an application's window takes the drop */
     K1_KOM_PRZECIAGANIE_CEL = 241,    /* the shell's desktop → ekran: obiekt=its surface, a=0 nothing / K1_PC_FOLDER (b=the
                                        * folder 1..K1_DOK_ID_MAKS) / K1_PC_KOSZ (b=0), c..e=0 — where a drop from Pliki on it
                                        * goes (an answer to UPUSZCZANIE UPUSC); ekran tells Pliki (PRZECIAGANIE_KONIEC) */
@@ -236,7 +239,8 @@ enum k1_komunikat_typ {
     K1_KOM_PRZECIAGANIE_GDZIE = 244,  /* ekran → the source: obiekt=its surface, a=1 the pointer is over another window or
                                        * the desktop (the target draws, not the source) / 0 back over its own, b..e=0 */
     K1_KOM_PRZECIAGANIE_KONIEC = 245, /* ekran → the source: obiekt=its surface, a=K1_PC_FOLDER (b=the folder) / K1_PC_KOSZ
-                                       * (b=0) / K1_PC_STREFA (b=zone 1..K1_STREFY_MAKS), c=K1_MOD_* bits at the drop, d=e=0 —
+                                       * (b=0) / K1_PC_STREFA (b=zone 1..K1_STREFY_MAKS) / K1_PC_APLIKACJA (b=the application of
+                                       * the window 1..K1_APL_MAKS: it opens the file), c=K1_MOD_* bits at the drop, d=e=0 —
                                        * its entries were dropped there: the source does it (Pliki asks, moves, copies) */
     K1_KOM_UPUSC_STREFA = 246,        /* ekran → a zone's VMM: obiekt=its window surface, a,b = x,y in its picture
                                        * 0..K1_PS_POZ_MAKS, c=files 1..K1_PRZ_DO_STREFY_MAKS, d=e=0 — dropped there (the
@@ -528,6 +532,8 @@ enum k1_komunikat_typ {
     K1_KOM_DEK_KAWALEK = 120,    /* obiekt as in DEK_OBRAZ, a=piece 0..K1_DEK_MAKS_BAJTY/K1_DOK_KAWALEK-1 (in order),
                                   * b=its bytes 1..K1_DOK_KAWALEK (all but the last: K1_DOK_KAWALEK); + 1 sealed memfd of b
                                   * bytes */
+    K1_KOM_DEK_CZESC = 327,      /* 0.30.0 (ADR 0117): obiekt as in DEK_OBRAZ, before piece 0: only this part of the photo —
+                                  * a,b = x,y ≥ 0, c,d = w,h ≥ 1, in its own pixels as seen (c × d ≤ K1_DEK_MAKS_PIKSELI) */
     /* dekoder → Pliki */
     K1_KOM_DEK_PIKSELE = 110,    /* a,b = width 1..K1_DEK_MAKS_W, height 1..K1_DEK_MAKS_H; c,d = the photo's own width ≥ a
                                   * and height ≥ b, turned as seen (0.8.2 step 4: Podgląd shows them; c × d ≤
@@ -1031,7 +1037,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_PEN_ZAPOMNIJ /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_PRZECIAGANIE_APL /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

@@ -47,6 +47,12 @@ static const struct regula {
     { K1_PZ_KOSZ, K1_PC_STREFA, K1_PD_ODMOWA, Z_KOSZA, Z_KOSZA_JAK, NULL },
     { K1_PZ_PENDRIVE, K1_PC_STREFA, K1_PD_DO_STREFY, TS("Kopia do sesji"), NULL, NULL }, /* 0.30.0 (ADR 0116) */
     { K1_PZ_STALY, K1_PC_STREFA, K1_PD_ODMOWA, TS("Ten folder jest stały"), STALE, NULL },
+    /* 0.30.0: onto the window of an application of K1 that opens files */
+    { K1_PZ_FOLDER, K1_PC_APLIKACJA, K1_PD_OTWORZ, TS("Otwórz w oknie"), NULL, NULL },
+    { K1_PZ_PULPIT, K1_PC_APLIKACJA, K1_PD_OTWORZ, TS("Otwórz w oknie"), NULL, NULL },
+    { K1_PZ_KOSZ, K1_PC_APLIKACJA, K1_PD_ODMOWA, Z_KOSZA, Z_KOSZA_JAK, NULL },
+    { K1_PZ_PENDRIVE, K1_PC_APLIKACJA, K1_PD_OTWORZ, TS("Otwórz w oknie"), NULL, NULL },
+    { K1_PZ_STALY, K1_PC_APLIKACJA, K1_PD_ODMOWA, TS("Ten folder jest stały"), STALE, NULL },
 };
 
 static void odmowa(struct k1_prz_ocena *o, const char *znak, const char *tekst, const char *opis)
@@ -77,12 +83,27 @@ static void pytanie_kosz(const struct k1_prz_co *c, struct k1_prz_ocena *o)
         snprintf(o->opis, sizeof o->opis, T("Razem z tym, co jest w środku. Kosz usuwa je po %d dniach."), K1_KOSZ_DNI);
 }
 
+/* 0.30.0: an application opens one file, of a type it knows. */
+static void ograniczenia_okna(const struct k1_prz_co *c, struct k1_prz_ocena *o)
+{
+    if (c->folderow > 0)
+        odmowa(o, T("Tylko pliki, bez folderów"), T("Nie możesz: w tym oknie otworzysz tylko plik."), NULL);
+    else if (c->ile > 1)
+        odmowa(o, T("Po jednym pliku"), T("Nie możesz: upuść jeden plik."), NULL);
+    else if (!c->otwiera)
+        odmowa(o, T("To okno nie otwiera takich plików"), T("Nie możesz: to okno nie otwiera takich plików."), NULL);
+}
+
 /* What every allowed action still has to pass: not into itself, not too deep, room for an import or a copy, only files
  * for a copy and a session (0.11.0 step 4). */
 static void ograniczenia(const struct k1_prz_co *c, struct k1_prz_ocena *o)
 {
     char t[sizeof o->tekst];
     int64_t mb = (int64_t)((c->bajty + (1u << 20) - 1) >> 20);
+    if (o->dzialanie == K1_PD_OTWORZ) {
+        ograniczenia_okna(c, o);
+        return;
+    }
     if ((o->dzialanie == K1_PD_KOPIUJ || o->dzialanie == K1_PD_DO_STREFY) && c->folderow > 0) {
         odmowa(o, T("Tylko pliki, bez folderów"), o->dzialanie == K1_PD_KOPIUJ
                    ? T("Nie możesz: kopiować możesz tylko pliki, bez folderów.") : T("Nie możesz: do przeglądarki tylko pliki, bez folderów."), NULL);
@@ -120,12 +141,12 @@ void k1_prz_ocen(const struct k1_prz_co *c, struct k1_prz_ocena *o)
     o->dzialanie = r->dzialanie;
     if (o->dzialanie == K1_PD_PRZENIES && c->kopia) /* D6: A — Ctrl: a copy (also into the folder they lie in) */
         o->dzialanie = K1_PD_KOPIUJ;
-    else if (c->ten_sam && o->dzialanie != K1_PD_DO_STREFY) { /* the folder they lie in already */
+    else if (c->ten_sam && o->dzialanie != K1_PD_DO_STREFY && o->dzialanie != K1_PD_OTWORZ) { /* the folder they lie in already */
         o->dzialanie = K1_PD_NIC;
         return;
     }
-    o->znak = o->dzialanie == K1_PD_PRZENIES || o->dzialanie == K1_PD_KOSZ || o->dzialanie == K1_PD_PRZYWROC ? K1_ZN_PRZENIES
-                                                                                                        : K1_ZN_KOPIUJ;
+    o->znak = o->dzialanie == K1_PD_PRZENIES || o->dzialanie == K1_PD_KOSZ || o->dzialanie == K1_PD_PRZYWROC ||
+              o->dzialanie == K1_PD_OTWORZ ? K1_ZN_PRZENIES : K1_ZN_KOPIUJ;
     if (c->cel_nazwa != NULL)
         snprintf(o->znak_tekst, sizeof o->znak_tekst, "%s „%s”%s", o->dzialanie == K1_PD_KOPIUJ ? T("Kopiuj do") : k1_t(r->znak),
                  c->cel_nazwa, r->opis != NULL ? k1_t(r->opis) : "");

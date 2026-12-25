@@ -70,13 +70,14 @@ void k1_dek_kanal(struct k1_dekodowanie *d, int fd)
 {
     struct k1_komunikat m = k1_komunikat_nowy(K1_KOM_DEK_OBRAZ, d->robi.id, (int32_t)d->robi.dlugosc, d->robi.mw,
                                               d->robi.mh, 0, 0);
+    struct k1_komunikat c = k1_komunikat_nowy(K1_KOM_DEK_CZESC, d->robi.id, d->robi.cx, d->robi.cy, d->robi.cw, d->robi.ch, 0);
     if (d->etap != E_KANAL || fcntl(fd, F_SETFL, O_NONBLOCK) != 0) {
         close(fd);
         return;
     }
     d->fd = fd;
     d->apl->kanaly[d->kanal].fd = fd;
-    if (k1_kanal_wyslij(fd, &m, sizeof m, -1) != 0) {
+    if (k1_kanal_wyslij(fd, &m, sizeof m, -1) != 0 || (d->robi.cw > 0 && k1_kanal_wyslij(fd, &c, sizeof c, -1) != 0)) {
         k1_log(d->apl->tag, "obraz: wysłanie do dekodera nieudane");
         skoncz(d);
         return;

@@ -9,6 +9,7 @@
 #include "k1_dekoder.h"
 #include "k1_dokument.h"
 #include "k1_skaluj.h"
+#include "dokument.h"
 
 int obraz_rodzaj(const uint8_t *d, size_t n)
 {
@@ -96,24 +97,42 @@ static size_t skad(int o, uint32_t x, uint32_t y, uint32_t w, uint32_t h)
     }
 }
 
-int obraz_przygotuj(const uint8_t *dane, size_t n, uint32_t mw, uint32_t mh, struct obraz *wynik)
+/* The part `c` of the picture as seen (pw × ph), in the stored one (w × h, orientation o): the sides swapped and counted
+ * from the other end as skad() does. */
+static struct k1_wycinek w_pliku(int o, struct obraz_czesc c, uint32_t w, uint32_t h)
+{
+    int boki = o >= 5;
+    uint32_t x = boki ? c.y : c.x, y = boki ? c.x : c.y, cw = boki ? c.h : c.w, ch = boki ? c.w : c.h;
+    if (o == 2 || o == 3 || o == 7 || o == 8)
+        x = w - x - cw;
+    if (o == 3 || o == 4 || o == 6 || o == 7)
+        y = h - y - ch;
+    return (struct k1_wycinek){ x, y, cw, ch };
+}
+
+static int z_pliku(const uint8_t *dane, size_t n, uint32_t mw, uint32_t mh, struct obraz_czesc cz, struct obraz *wynik)
 {
     struct obraz o = { 0 }, m = { 0 };
     int orient = obraz_orientacja(dane, n), r = obraz_dekoduj(dane, n, &o), boki = orient >= 5;
-    uint32_t tw, th; /* the target, turned as it will be seen */
-    memset(wynik, 0, sizeof *wynik);
+    uint32_t pw = boki ? o.h : o.w, ph = boki ? o.w : o.h, tw, th; /* the photo and the target, turned as seen */
     if (r != 0) {
         wynik->w = o.w; /* how large it is, when that was the trouble */
         wynik->h = o.h;
         return r;
     }
-    k1_skaluj_zmiesc(boki ? o.h : o.w, boki ? o.w : o.h, mw, mh, &tw, &th);
+    if (cz.w == 0)
+        cz = (struct obraz_czesc){ 0, 0, pw, ph };
+    if (cz.h == 0 || cz.w > pw || cz.x > pw - cz.w || cz.h > ph || cz.y > ph - cz.h) {
+        free(o.px);
+        return K1_DEK_BLAD_USZKODZONY;
+    }
+    k1_skaluj_zmiesc(cz.w, cz.h, mw, mh, &tw, &th);
     m.w = boki ? th : tw; /* the shrunk picture, still as stored */
     m.h = boki ? tw : th;
     m.px = malloc((size_t)m.w * m.h * 4);
     wynik->px = malloc((size_t)tw * th * 4);
     if (m.px == NULL || wynik->px == NULL ||
-        k1_skaluj(o.px, o.w, o.h, o.w, (struct k1_wycinek){ 0, 0, o.w, o.h }, m.px, m.w, m.h, m.w) != 0) {
+        k1_skaluj(o.px, o.w, o.h, o.w, w_pliku(orient, cz, o.w, o.h), m.px, m.w, m.h, m.w) != 0) {
         free(o.px);
         free(m.px);
         free(wynik->px);
@@ -127,7 +146,22 @@ int obraz_przygotuj(const uint8_t *dane, size_t n, uint32_t mw, uint32_t mh, str
     free(m.px);
     wynik->w = tw;
     wynik->h = th;
-    wynik->zw = boki ? o.h : o.w;
-    wynik->zh = boki ? o.w : o.h;
+    wynik->zw = pw;
+    wynik->zh = ph;
     return 0;
+}
+
+int obraz_przygotuj(const uint8_t *dane, size_t n, uint32_t mw, uint32_t mh, struct obraz_czesc cz, struct obraz *wynik)
+{
+    uint8_t *podglad;
+    size_t dl;
+    int r;
+    memset(wynik, 0, sizeof *wynik);
+    if (!k1_typ_z_podgladem(k1_dok_typ(dane, n, n)))
+        return z_pliku(dane, n, mw, mh, cz, wynik);
+    r = dokument_podglad(dane, n, &podglad, &dl);
+    if (r == 0)
+        r = z_pliku(podglad, dl, mw, mh, cz, wynik);
+    free(podglad);
+    return r;
 }

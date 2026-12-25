@@ -45,7 +45,7 @@ CFLAGS_HOST := -std=c11 -O1 -g -D_GNU_SOURCE $(OSTRZEZENIA) -fsanitize=address,u
                -Isrc/przybornik '-DK1_WERSJA="$(WERSJA)"' -DK1_GALAZ_BUDOWY=$(GALAZ_NR)
 
 # The user's files: entries, types, names (k1_dokument.h) — linked by services, Pliki and host tests.
-DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
+DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_tekst_kod.c src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
 WSPOLNE := src/wspolne/k1_log.c src/wspolne/k1_cmdline.c src/wspolne/k1_zdarzenie.c
 # Every program depends on all shared headers: one list to keep, a header change rebuilds a little more.
 NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz VERSION
@@ -213,7 +213,7 @@ $(BIN)/instalator: $(INSTALATOR) $(wildcard src/instalator/*.h) src/wspolne/k1_g
 # 0.8.0 step 4 (ADR 0032): the picture decoder — Wuffs (src/zewnetrzne, docs/ZALEZNOSCI.md) compiled as is inside
 # src/dekoder/wuffs.c; obraz.c and wuffs.c are also built on the host (test_dekoder, fuzz_dekoder).
 WUFFS   := src/zewnetrzne/wuffs/wuffs-v0.4.c
-DEKODER_OBRAZ := src/dekoder/obraz.c src/dekoder/wuffs.c src/wspolne/k1_skaluj.c
+DEKODER_OBRAZ := src/dekoder/obraz.c src/dekoder/dokument.c src/dekoder/wuffs.c src/wspolne/k1_skaluj.c
 $(BIN)/dekoder: src/dekoder/main.c $(DEKODER_OBRAZ) src/dekoder/obraz.h $(WUFFS) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -o $@ src/dekoder/main.c $(DEKODER_OBRAZ) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
@@ -774,10 +774,10 @@ $(OBJ)/test_kalkulator: testy/host/test_kalkulator.c src/aplikacje/kalkulator/li
 
 # 0.8.2 step 4: Podgląd — the order of the pictures (pure functions)
 $(OBJ)/test_podglad: testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c src/aplikacje/podglad/kolejnosc.h $(DOK_C) \
-                     src/aplikacje/podglad/skala.c src/aplikacje/podglad/skala.h \
+                     src/aplikacje/podglad/skala.c src/aplikacje/podglad/skala.h src/aplikacje/podglad/fragment.c src/aplikacje/podglad/fragment.h \
                      $(NAGL) $(JEZYK) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/podglad -o $@ testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c \
-		src/aplikacje/podglad/skala.c $(DOK_C) $(JEZYK)
+		src/aplikacje/podglad/skala.c src/aplikacje/podglad/fragment.c $(DOK_C) $(JEZYK) -lm
 
 # 0.17.5: Muzyka — the order of the library and the details (pure)
 $(OBJ)/test_muzyka_aplikacja: testy/host/test_muzyka_aplikacja.c src/aplikacje/muzyka/kolejnosc.c src/aplikacje/muzyka/muzyka.h \
@@ -826,7 +826,7 @@ $(OBJ)/test_dokumenty: $(wildcard testy/host/test_dokumenty*.c) testy/host/test_
 		$(wildcard testy/host/test_dokumenty*.c) $(DOK_TEST)
 
 # 0.8.1: Notatki's own code (pliki.c, spis.c) against skarbiec's over a socketpair
-NOTATKI_TEST := src/aplikacje/notatki/pliki.c src/aplikacje/notatki/spis.c src/aplikacje/notatki/pendrive.c $(DOK_TEST)
+NOTATKI_TEST := src/aplikacje/notatki/pliki.c src/aplikacje/notatki/spis.c src/aplikacje/notatki/tresc.c src/aplikacje/notatki/pendrive.c $(DOK_TEST)
 $(OBJ)/test_notatki: testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK) $(wildcard src/skarbiec/*.h src/aplikacje/notatki/*.h) $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -DK1_CZAS_BUDOWY=$(CZAS_TESTU) -Isrc/skarbiec -Isrc/aplikacje/notatki \
 		-Isrc/zewnetrzne/monocypher -o $@ testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK)

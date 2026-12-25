@@ -98,13 +98,13 @@ nie podano) jest ostatnią kolumną wiersza `K1_APLIKACJE`. fd 3 to ekran, dalsz
 |---|---|---|
 | `kalkulator` | 205 | nic |
 | `zegar` | 200 | skarbiec (miasto drugiego zegara) |
-| `notatki` | 201 | skarbiec, plik do otwarcia |
+| `notatki` (64 MiB) | 201 | skarbiec, plik do otwarcia |
 | `ustawienia` | 202 | stan od nadzorcy (bateria, energia, aplikacje, głośność), skarbiec, siec (hasło Wi-Fi), aktualizacje |
 | `zasoby` | 203 | liczby od nadzorcy (tylko do odczytu) |
 | `instalacja` (Instalator) | 204 | dyski i postęp |
 | `pliki` | 206 | skarbiec, miejsce do pokazania, pendrive i dekoder |
 | `wybor` (Wybór pliku) | 207 | skarbiec |
-| `podglad` (96 MiB) | 208 | skarbiec, plik do otwarcia, dekoder |
+| `podglad` (128 MiB) | 208 | skarbiec, plik do otwarcia, dekoder |
 | `sklep` | 209 | stan aplikacji i prośby (`KANAL_SKLEPU`) |
 | `muzyka` (64 MiB) | 210 | skarbiec, plik do otwarcia, dekoder muzyki i usługa dźwięku |
 

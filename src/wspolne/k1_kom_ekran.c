@@ -144,6 +144,8 @@ static int miedzy_oknami(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
                w(k->b, 0, K1_STREFY_MAKS) && zera(k, 2);
     case K1_KOM_PRZECIAGANIE:
         return kier == K1_KIER_DO_EKRANU && przeciagane(k);
+    case K1_KOM_PRZECIAGANIE_APL:
+        return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, (1 << K1_APL_MAKS) - 1) && zera(k, 1);
     case K1_KOM_UPUSZCZANIE_CO:
         return kier == K1_KIER_OD_EKRANU && przeciagane(k);
     case K1_KOM_PRZECIAGANIE_CEL:
@@ -158,7 +160,7 @@ static int miedzy_oknami(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_PRZECIAGANIE_KONIEC:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) &&
                ((k->a == K1_PC_FOLDER && w(k->b, 1, K1_DOK_ID_MAKS)) || (k->a == K1_PC_KOSZ && k->b == 0) ||
-                (k->a == K1_PC_STREFA && w(k->b, 1, K1_STREFY_MAKS))) && w(k->c, 0, K1_MOD_MASKA) && zera(k, 3);
+                (k->a == K1_PC_STREFA && w(k->b, 1, K1_STREFY_MAKS)) || (k->a == K1_PC_APLIKACJA && w(k->b, 1, K1_APL_MAKS))) && w(k->c, 0, K1_MOD_MASKA) && zera(k, 3);
     case K1_KOM_UPUSC_STREFA:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, (int32_t)K1_PS_POZ_MAKS) &&
                w(k->b, 0, (int32_t)K1_PS_POZ_MAKS) && w(k->c, 1, K1_PRZ_DO_STREFY_MAKS) && zera(k, 3);
@@ -251,7 +253,7 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
         return kier == K1_KIER_DO_EKRANU && k->obiekt == 0 && w(k->a, 1, K1_DEK_MAKS_W) && w(k->b, 1, K1_DEK_MAKS_H) &&
                zera(k, 2);
     case K1_KOM_PRZECIAGANIE: case K1_KOM_UPUSZCZANIE_CO: case K1_KOM_PRZECIAGANIE_CEL: case K1_KOM_UPUSZCZANIE:
-    case K1_KOM_PRZECIAGANIE_GDZIE: case K1_KOM_PRZECIAGANIE_KONIEC: case K1_KOM_UPUSC_STREFA:
+    case K1_KOM_PRZECIAGANIE_APL: case K1_KOM_PRZECIAGANIE_GDZIE: case K1_KOM_PRZECIAGANIE_KONIEC: case K1_KOM_UPUSC_STREFA:
     case K1_KOM_SCHOWEK_USTAW: case K1_KOM_SCHOWEK_DAJ: case K1_KOM_SCHOWEK:
         return miedzy_oknami(k, kier);
     case K1_KOM_WITAJ:
