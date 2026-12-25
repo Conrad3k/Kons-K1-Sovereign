@@ -64,6 +64,7 @@ Found a bug? Be sure to read "SECURITY".
 | System Version  | Support Status               | Security Updates                 |
 | ------          | ---------------------------- | -------------------------------- |
 | K1              | Active development (<1.0.0)  | Until 31 January 2028 (at least) |
+| Phoenix         | Not yet started              | Not yet defined                  |
 
 ## Updates Are the Foundation of Security
 
