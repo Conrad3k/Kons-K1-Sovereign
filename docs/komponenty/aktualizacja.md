@@ -87,7 +87,8 @@ które go ma (`K1_WYDANIA`, ADR 0085; od 0.20.0 jedno — ADR 0087); niżej „G
    `scripts/pliki-wydania.sh`); jego `k1-ogloszenie2.bin` i `k1-sklep.bin` idą też do `k1-galaz-beta` (`--clobber`) — tam
    pisze tylko budowa `beta`. Po każdym wydaniu straż sprawdza, że „latest” to wydanie Główne (inaczej przywraca je
    i kończy budowę na czerwono). Tag na innym commicie = numer zajęty (wspólny licznik, `scripts/nastepna-wersja.sh`)
-   — czerwone. „Ogłoszenie dnia” podpisuje od nowa pliki najnowszego wydania i `k1-galaz-beta` (flaga gałęzi zostaje).
+   — czerwone; chyba że ten commit jest już w historii gałęzi (`VERSION` przyszła ze scaleniem `main`) — wtedy nie ma nic
+   do wydania. „Ogłoszenie dnia” podpisuje od nowa pliki najnowszego wydania i `k1-galaz-beta` (flaga gałęzi zostaje).
 
 Limity: jedno zadanie naraz (wspólne z aktualizacją z pendrive'a), jedna strefa pobierania. Zadanie trwa najwyżej 40 min —
 potem nadzorca kończy strefę i program zapisujący. curl: tylko `https`, przekierowania tylko na `https`, do 5, odrzuca

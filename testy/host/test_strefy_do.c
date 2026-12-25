@@ -85,6 +85,7 @@ uint32_t strefa_okno_wybrane(int strefa, int rodzaj) { (void)strefa, (void)rodza
 void strefa_okno_miejsce(uint32_t nr, const struct powiazanie *p) { (void)nr, (void)p; }
 void strefa_okno_koniec(int strefa) { (void)strefa; }
 void strefy_okno_okresowe(void) { }
+int pendrive_kanal(int nr) { (void)nr; return -1; } /* 0.30.0 (ADR 0116): no USB stick here */
 void pobranie_wynik_skarbca(const struct k1_komunikat *k) { (void)k; }
 void pobranie_skarb_koniec(void) { }
 
