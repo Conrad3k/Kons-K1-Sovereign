@@ -50,7 +50,7 @@ int main(void)
     z = baza(K1_ZD_RUCH); z.dx = 1; z.dlugosc = 15; EXPECT(zle(z));
     z = baza(K1_ZD_RUCH); z.dx = 1; z.zarezerwowane = 1; EXPECT(zle(z));
     z = baza(0); EXPECT(zle(z));
-    z = baza(5); EXPECT(zle(z));
+    z = baza(K1_ZD_TYP_MAX + 1); EXPECT(zle(z));
     z = baza(255); EXPECT(zle(z));
 
     /* klawisz */
@@ -80,6 +80,31 @@ int main(void)
     z = baza(K1_ZD_PRZEWIJANIE); z.kod = K1_ZD_KOLKO; z.dy = K1_ZD_PRZEWIN_MAX + 1; EXPECT(zle(z));
     z = baza(K1_ZD_PRZEWIJANIE); z.kod = K1_ZD_KOLKO; z.dx = -K1_ZD_PRZEWIN_MAX - 1; EXPECT(zle(z));
     z = baza(K1_ZD_PRZEWIJANIE); z.kod = K1_ZD_KOLKO; z.dy = 1; z.wartosc = 1; EXPECT(zle(z));
+
+    /* 0.30.0: gładzik — ruch w częściach piksela, stuknięcie, palce, szczypanie, gesty */
+    z = baza(K1_ZD_RUCH); z.kod = K1_ZD_TOUCHPAD; z.dx = K1_ZD_RUCH_MAX * K1_ZD_CZESC; EXPECT(ok(z));
+    z = baza(K1_ZD_RUCH); z.kod = K1_ZD_TOUCHPAD; z.dx = K1_ZD_RUCH_MAX * K1_ZD_CZESC + 1; EXPECT(zle(z));
+    z = baza(K1_ZD_PRZYCISK); z.kod = 0x110; z.wartosc = 1; z.dx = K1_ZD_STUKNIECIE; EXPECT(ok(z));
+    z.dx = 2; EXPECT(zle(z));
+    z = baza(K1_ZD_PRZYCISK); z.kod = 0x110; z.dy = 1; EXPECT(zle(z));
+    z = baza(K1_ZD_PALCE); EXPECT(zle(z)); /* puszczone bez prędkości */
+    z.dy = K1_ZD_ROZPED_MAX; EXPECT(ok(z));
+    z.dy = K1_ZD_ROZPED_MAX + 1; EXPECT(zle(z));
+    z = baza(K1_ZD_PALCE); z.wartosc = K1_ZD_PALCE_MAX; EXPECT(ok(z));
+    z.wartosc++; EXPECT(zle(z));
+    z = baza(K1_ZD_PALCE); z.wartosc = 1; z.dx = 1; EXPECT(zle(z));
+    z = baza(K1_ZD_PALCE); z.wartosc = 1; z.kod = 1; EXPECT(zle(z));
+    z = baza(K1_ZD_SZCZYPANIE); z.kod = K1_ZD_SZCZYP_START; z.wartosc = K1_ZD_SKALA_JEDEN; EXPECT(ok(z));
+    z.wartosc++; EXPECT(zle(z));
+    z.kod = K1_ZD_SZCZYP_ZMIANA; EXPECT(ok(z));
+    z.wartosc = K1_ZD_SKALA_MIN - 1; EXPECT(zle(z));
+    z.wartosc = K1_ZD_SKALA_MAX; EXPECT(ok(z));
+    z.wartosc = K1_ZD_SKALA_MAX + 1; EXPECT(zle(z));
+    z = baza(K1_ZD_SZCZYPANIE); z.kod = K1_ZD_SZCZYP_KONIEC + 1; z.wartosc = K1_ZD_SKALA_JEDEN; EXPECT(zle(z));
+    z = baza(K1_ZD_GEST); EXPECT(zle(z));
+    z.kod = K1_ZD_GEST_PRAWO; EXPECT(ok(z));
+    z.dx = 1; EXPECT(zle(z));
+    z = baza(K1_ZD_GEST); z.kod = K1_ZD_GEST_PRAWO + 1; EXPECT(zle(z));
 
     /* długość bufora: za krótki, za długi, NULL */
     z = baza(K1_ZD_RUCH); z.dx = 1;

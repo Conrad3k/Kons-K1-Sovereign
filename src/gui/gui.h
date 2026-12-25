@@ -346,6 +346,10 @@ void sesje_wybierz(int apl); /* opening the browser (item apl): the window of it
 
 /* przelacznik.c (0.10.5 step 6, D11: sketch A) — ekran gives the shell Tab while Alt is held, Esc, Alt's release */
 void przelacznik_klawisz(const struct k1_komunikat *m);
+int przelacznik_otwarty(void);
+void przelacznik_pokaz(void); /* 0.30.0: every window as a tile, until one is clicked (three fingers up) */
+/* gesty.c (0.30.0, ADR 0115): three fingers on the touchpad (K1_GEST_*) */
+void gest_okien(int gest);
 
 /* pamiec.c (0.10.1 step 3, D3: window A) — nadzorca on fd 5 */
 void pamiec_przydzial(const struct k1_komunikat *m); /* STREFA_PRZYDZIAL: a session's share */

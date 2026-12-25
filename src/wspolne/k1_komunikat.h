@@ -968,7 +968,19 @@ enum k1_komunikat_typ {
     K1_KOM_OKNO_ZMIANA = 309,       /* a zone's VMM → ekran (role STREFA): obiekt=its window surface, a..e=0 — the next
                                      * commit shows another picture (the guest's in place of the start screen): ekran lets
                                      * the old one fade over it */
+    /* 0.30.0 (ADR 0115): the fingers on a touchpad */
+    K1_KOM_SZCZYPANIE = 310,        /* ekran → client: two fingers apart or together over its window — zoom at that place:
+                                     * obiekt=surface, a,b = x,y, c=K1_SZCZYP_*, d=the scale since START x K1_SZCZYP_JEDEN
+                                     * (K1_SZCZYP_MIN..K1_SZCZYP_MAKS; at START: JEDEN), e=0. A window that does not zoom
+                                     * ignores it */
+    K1_KOM_GEST = 311,              /* ekran → the shell only: three fingers moved together: obiekt=0, a=K1_GEST_GORA (all
+                                     * windows), DOL (the desktop), LEWO / PRAWO (the previous / next window), b..e=0 */
 };
+enum { K1_SZCZYP_START = 1, K1_SZCZYP_ZMIANA = 2, K1_SZCZYP_KONIEC = 3 }; /* as K1_ZD_SZCZYP_* (k1_zdarzenie.h) */
+#define K1_SZCZYP_JEDEN 1000
+#define K1_SZCZYP_MIN 50
+#define K1_SZCZYP_MAKS 20000
+enum { K1_GEST_GORA = 1, K1_GEST_DOL = 2, K1_GEST_LEWO = 3, K1_GEST_PRAWO = 4 };
 /* KOMPUTER b: virtualization is on (without it no zone starts), Secure Boot is on, a TPM 2.0 is there */
 enum { K1_KOMP_WIRTUALIZACJA = 1, K1_KOMP_SECURE_BOOT = 2, K1_KOMP_TPM = 4, K1_KOMP_BITY = 7 };
 #define K1_KOMP_MIB_MAKS (64 << 20)
@@ -981,7 +993,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_OKNO_ZMIANA /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_GEST /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
@@ -1196,8 +1208,11 @@ enum k1_ustawienie {
     K1_UST_PROGRAMY,     /* 0.28.5 (ADR 0104): the zones that take files now, bit nr - 1 (k1_strefa_z_plikami): the
                           * browser's sessions and the installed applications from the Sklep — the shell sets it
                           * (nadzorca tells it), every client asks k1_dok_czym_otworzyc with it; never saved */
+    K1_UST_GLADZIK,      /* 0.30.0 (ADR 0115): the touchpad: K1_GLADZIK_* — its speed 1..3 and what is switched off */
 };
-#define K1_UST_MAKS K1_UST_PROGRAMY
+#define K1_UST_MAKS K1_UST_GLADZIK
+enum { K1_GLADZIK_PREDKOSC = 3, K1_GLADZIK_BEZ_STUKNIEC = 4, K1_GLADZIK_ODWROTNIE = 8, K1_GLADZIK_BEZ_ROZPEDU = 16,
+       K1_GLADZIK_BEZ_GESTOW = 32, K1_GLADZIK_MASKA = 63, K1_GLADZIK_DOMYSLNY = 2 };
 #define K1_JASNOSC_MIN 5     /* the lowest brightness: never a dark screen */
 #define K1_PODSW_MAKS 1000000 /* the highest backlight level K1 takes (i915: up to 0xffff and more, amdgpu 255) */
 
@@ -1224,6 +1239,7 @@ _Static_assert(K1_TAPETY < K1_TAPETA_ZDJECIE, "k1_komunikat: the photo wallpaper
 #define K1_OB_ROZMIESZCZENIE 1    /* gui (0.7.5): the desktop arrangement — icons and the bottom bar */
 #define K1_OB_GLOSNOSC 2          /* gui (0.12.0 step 2, D5): the volume and the mute of each output (k1_dzwiek.h) */
 #define K1_OB_USTAWIENIA_TYPY 3   /* ekran (0.28.7): the programs of the file types past the 30th (ekran/zapis.c) */
+#define K1_OB_USTAWIENIA_RESZTA 4 /* ekran (0.30.0): the settings added since then (ekran/zapis.c) */
 #define K1_OB_ZDJECIE 9           /* ekran (0.8.0 step 4): the wallpaper photo — its size (ekran/zdjecie.c) */
 #define K1_OB_OKNA_STREF 2        /* ekran (0.10.5 step 4): each session's window size and maximized (ekran/rozmiar.c) */
 #define K1_OB_ZDJECIE_KAWALEK 10  /* ekran: its pixels, 1 MiB per object: 10..10+K1_ZDJECIE_KAWALKI-1 */

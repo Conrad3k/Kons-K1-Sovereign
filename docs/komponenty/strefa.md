@@ -95,7 +95,7 @@ Zasada (ADR 0099): w zwykłej pracy żaden odczyt i żadne powiadomienie nie wyc
 | dysk strefy (blk) | `dane.c`, `dysk.c` | dysk sesji, która pamięta: 2 GiB, odczyt, zapis, `FLUSH`, `DISCARD` (całe kawałki, których gość nie potrzebuje, znikają ze skarbca); sesja, która zapomina, ma 0 sektorów | prośba bez nagłówka, > 4 MiB |
 | konsola | `konsola.c` | wiersze gościa do logu (strefa próbna) albo licznik | — |
 | losowość | `rng.c` | `getrandom` do 4 KiB na prośbę | — |
-| klawiatura, wskaźnik | `wejscie.c` | klawisze, położenie bezwzględne, kółko (`*_HI_RES` — z touchpada bez pełnych ząbków) | — |
+| klawiatura, wskaźnik | `wejscie.c` | klawisze, położenie bezwzględne, kółko (`*_HI_RES` — z touchpada bez pełnych ząbków), szczypanie (`EV_MSC`/`MSC_GESTURE`: faza i skala, ADR 0115) | — |
 | ekran (gpu) | `gpu.c`, `tlo.c`, `edid.c` | 2D: zasoby ≤ 4096 × 4096 (razem ≤ 96 MiB), obraz z pamięci gościa → okno; EDID z trybem dokładnie w rozmiarze okna; z pośrednikiem grafiki także 3D (niżej) | polecenie krótsze niż jego struktura, brak miejsca na odpowiedź, strumień dłuższy niż polecenie |
 | vsock | `vsock.c`, `sterowanie.c`, `polaczenia.c`, `pliki*.c`, `schowek.c`, `udp.c` | port 1 — kanał sterujący, 2 — połączenia przeglądarki, 3 — pliki i schowek, 4 — datagramy rozmów; inny port — RST | zły adres albo typ, przekroczony kredyt, za mały bufor gościa |
 | balon | `balon.c`, `strony.c` | zgłaszanie wolnych stron, cel od nadzorcy, statystyki co 5 s | strona poza pamięcią, lista dłuższa niż 256, złe statystyki |

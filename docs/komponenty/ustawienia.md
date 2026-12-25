@@ -13,7 +13,8 @@ tak trafiają tu przyciski z pulpitu („Ustawienia baterii”, „Korektor”, 
 | Wygląd | `wyglad.c` | ekran |
 | Ekran | `ekran.c` | ekran |
 | Bateria (bez baterii: Zasilanie) | `bateria.c`, `bateria_zasilanie.c` | nadzorca |
-| Mysz, Data i czas | `main.c` | ekran |
+| Mysz | `mysz.c` | ekran |
+| Data i czas | `main.c` | ekran |
 | Hasło | `haslo.c` | skarbiec |
 | Aplikacje | `aplikacje.c`, `aplikacje_sklep.c` | ekran, nadzorca |
 | Miejsce | `miejsce.c` | skarbiec |
@@ -48,6 +49,11 @@ i aplikacje ze Sklepu biorą język przy następnym otwarciu, a motyw — od raz
 - **„Jasność”** (ADR 0092): suwak 5–100 %, `USTAW` `K1_UST_JASNOSC` przy przeciąganiu; ekran bez podświetlenia — zdanie zamiast suwaka.
 - Listę otwartą pierwszą dostaje wskaźnik, kółko i Esc. W teście: `q.wybierz_z_listy("Ustawienia", "Skala", "125 %")`. Log
   „skala: wybrana …, automatyczna … %, obowiązuje … %”, „odświeżanie: wybrane …”, „jasność: N% (suwak)”.
+
+## Mysz
+Szybkość myszy, a pod nią **„Gładzik”**: jego własna szybkość i cztery przełączniki — „Stuknięcie klika”, „Treść idzie za palcami”,
+„Przewijanie z rozpędem”, „Gesty trzema palcami” (wszystkie domyślnie włączone). To jedno ustawienie `K1_UST_GLADZIK` (ADR 0115), działa
+od razu. Część „Gładzik” jest zawsze: ekran nie mówi oknom, czy komputer go ma.
 
 ## Bateria i zasilanie
 - Zakładka **„Stan”**: procent, stan, wykres naładowania od uruchomienia z paskiem „zasilacz podłączony”, najniższy poziom, a pod nim

@@ -1,6 +1,6 @@
 /* K1 Podgląd — the view of the picture (0.8.2 step 4): turned (R, a quarter at a time), fitted to the window (never
  * enlarged above 100 %), zoomed in and out (− +, the owner's wish: levels of the fitted size, each change a short
- * animation) and, when zoomed in, moved by dragging with the mouse. The picture from dekoder is at most BOK × BOK
+ * animation; 0.30.0: the wheel and two fingers of a touchpad, at the pointer) and, when zoomed in, moved by dragging. The picture from dekoder is at most BOK × BOK
  * pixels; zooming in shows those pixels larger (up to 4 × — beyond that only blocks would grow). The file stays as it
  * is. Part of Podgląd (podglad.h).
  *
@@ -23,6 +23,7 @@
 #include "skala.h"
 
 #define ANIMACJA 0.18     /* s: one change of the zoom */
+#define ZABEK 1.25        /* × the zoom: one notch of the wheel */
 #define KLATKA 15         /* ms between frames of it */
 #define ZOSTAJE 0.12      /* s without a move: the exact view */
 #define MAKS_PIKSEL 4.0   /* a pixel of the picture is never shown larger than this many pixels of the screen */
@@ -41,6 +42,11 @@ static int32_t ow, oh;         /* obrocony: the picture turned */
 static double skala = 1;       /* × the fitted size, as shown now */
 static double cel = 1, od = 1, t0 = -1; /* the zoom wanted, where the animation started and when (-1: none) */
 static double cx, cy;          /* the middle of the view, in pixels of obrocony */
+static struct {
+    int jest;
+    double x, y, ex, ey; /* a point of obrocony, and where it stays: screen px from the middle of the area */
+} kotwica;                     /* 0.30.0: zooming at the pointer; none: around the middle of the view */
+static double szczyp_od = 1;   /* the zoom when the fingers of a pinch came down */
 static int32_t ww, wh;         /* the view: widok, ww × wh screen px */
 static double vx, vy, vw, vh;  /* the part of obrocony it shows */
 static int nieaktualny, szybki; /* widok must be computed again; widok was computed the fast way */
@@ -97,6 +103,10 @@ static void geometria(void)
     ww = wh = 0;
     if (zrodlo == NULL)
         return;
+    if (kotwica.jest) {
+        cx = kotwica.x - kotwica.ex / s;
+        cy = kotwica.y - kotwica.ey / s;
+    }
     ww = (int32_t)fmin(floor(ow * s + 0.5), obszar_w());
     wh = (int32_t)fmin(floor(oh * s + 0.5), obszar_h());
     ww = ww < 1 ? 1 : ww;
@@ -153,6 +163,7 @@ void widok_nowy(const uint32_t *px, int32_t w, int32_t h)
     obrot = 0;
     skala = cel = 1;
     t0 = ruch = -1;
+    kotwica.jest = 0;
     if (px != NULL)
         obroc();
     geometria();
@@ -167,6 +178,7 @@ void widok_obroc(void)
     obrot = (obrot + 1) % 4;
     skala = cel = 1; /* a turned picture starts fitted again */
     t0 = ruch = -1;
+    kotwica.jest = 0;
     obroc();
     geometria();
     piksele(0);
@@ -198,10 +210,59 @@ void widok_powieksz(int krok)
     else if (krok < 0)
         for (int i = 0; i < N_POZIOMOW; i++)
             nowy = POZIOMY[i] < cel ? POZIOMY[i] : nowy;
+    kotwica.jest = 0;
     od = skala;
     cel = nowy;
     t0 = k1_teraz();
     ruszyl();
+}
+
+/* The point of the picture at (x, y) of the window stays there while the zoom changes. */
+static void zakotwicz(int32_t x, int32_t y)
+{
+    double s = dopasowanie() * skala;
+    kotwica.jest = 1;
+    kotwica.ex = k1_na_ekran(x) - obszar_x() - obszar_w() / 2.0;
+    kotwica.ey = k1_na_ekran(y) - obszar_y() - obszar_h() / 2.0;
+    kotwica.x = cx + kotwica.ex / s;
+    kotwica.y = cy + kotwica.ey / s;
+}
+
+static double w_granicach(double z) /* from the fitted size to MAKS_PIKSEL */
+{
+    double maks = fmax(1, MAKS_PIKSEL / dopasowanie());
+    return z < 1 ? 1 : z > maks ? maks : z;
+}
+
+void widok_kolko(int32_t x, int32_t y, double zabki)
+{
+    double nowy;
+    if (zrodlo == NULL || (nowy = w_granicach(cel * pow(ZABEK, zabki))) == cel)
+        return;
+    zakotwicz(x, y);
+    od = skala;
+    cel = nowy;
+    t0 = k1_teraz();
+    ruszyl();
+}
+
+void widok_szczypanie(int faza, int32_t x, int32_t y, double razy)
+{
+    if (zrodlo == NULL)
+        return;
+    if (faza == K1_SZCZYP_START) {
+        t0 = -1;
+        szczyp_od = cel = skala;
+        zakotwicz(x, y);
+        return;
+    }
+    skala = cel = w_granicach(szczyp_od * razy);
+    geometria();
+    ruszyl();
+    if (faza == K1_SZCZYP_KONIEC) {
+        kotwica.jest = 0;
+        k1_log(TAG, "szczypanie: powiększenie %d%%", (int)(skala * 100 + 0.5));
+    }
 }
 
 int widok_powiekszony(void)
@@ -214,6 +275,7 @@ void widok_przesun(int32_t dx, int32_t dy)
     double s = dopasowanie() * skala * 100.0 / k1_skala(); /* dx, dy are interface px */
     if (!widok_powiekszony())
         return;
+    kotwica.jest = 0;
     cx -= dx / s;
     cy -= dy / s;
     geometria(); /* only the numbers: the pixels once per frame (widok_rysuj) */

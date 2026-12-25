@@ -477,6 +477,10 @@ int okno_odbierz(void)
                 wejscie_przewin(m.a, m.b, szer, wys, m.c, m.d, m.e);
             pomiar_wejscie();
             break;
+        case K1_KOM_SZCZYPANIE: /* 0.30.0 (ADR 0115): a pinch over the window */
+            if (m.obiekt == OKNO_ID)
+                wejscie_szczypanie(m.a, m.b, szer, wys, m.c, m.d);
+            break;
         case K1_KOM_FOKUS:
             if (m.a == 0)
                 wejscie_pusc();

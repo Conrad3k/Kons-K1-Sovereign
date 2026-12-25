@@ -142,6 +142,4 @@ Krótko, dlaczego nie.
 | [0112](0112-nadzorca-w-klatce.md) | Nadzorca i PID 1 w klatkach (0.29.5; prośba właściciela): 11 z 41 uprawnień roota, Landlock, lista wywołań jądra pilnowana przy każdej budowie, koniec montowania po starcie; PID 1 zostaje z dwoma uprawnieniami | Przyjęty; wdrażany w 0.29.5 |
 | [0113](0113-okna-w-ruchu.md) | Okna w ruchu (0.30.0; prośba właściciela): lekkie wejście i ślad okna w kompozytorze, okno od razu na swoim miejscu; rozmiar sesji z powitaniem VMM-a — zmaksymalizowana otwiera się zmaksymalizowana; nowy ekran startu z pierścieniem, przechodzi w okno programu | Przyjęty; wdrażany w 0.30.0 |
 | [0114](0114-zablokuj-zostawia-okna.md) | „Zablokuj” zostawia okna, „Wyloguj” zamyka sesję (0.30.0; decyzja właściciela; korekta ADR 0017 i 0061): blokada jak po uśpieniu, kurtyna opada płynnie; zapomnienie klucza magazynu pod „Wyloguj” na ekranie zabezpieczeń | Przyjęty; wdrażany w 0.30.0 |
-
-
-
+| [0115](0115-gladzik.md) | Gładzik (0.30.0; prośba właściciela): szczypanie do okna pod kursorem i do programu w strefie, rozpęd przewijania liczony w ekranie, trzy palce zawsze dla pulpitu; jedno ustawienie w osobnym obiekcie skarbca |

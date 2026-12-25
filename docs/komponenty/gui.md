@@ -21,6 +21,7 @@ i okienka otwierają się nad oknami. Okien aplikacji nie widzi — składa je e
 | „Uśpij” i co się stało, gdy komputer nie zasnął | `sen.c` |
 | okienka od K1 | `aktualizacja.c`, `wersja.c`, `ochrona.c` |
 | Alt+Tab, Ctrl+Alt+Del | `przelacznik.c`, `zabezpieczenia.c`, `haslo.c` |
+| trzy palce na gładziku | `gesty.c` |
 
 ## Ekran powitalny (ADR 0101)
 Pierwszy start z pendrive'a albo płyty zaczyna się od karty na środku zamiast pulpitu. Nadzorca mówi o nośniku w `POWITANIE`,
@@ -133,6 +134,15 @@ poprzedniego takiego okna, i gdy żadne inne okno wyboru nie jest otwarte. Inacz
 
 **„Otwórz w…”** to menu programów dla typu pliku, z tej samej tabeli co menu Plików (`k1_menu_za_pomoca`).
 
+## Gesty trzema palcami (ADR 0115)
+Ekran przysyła `GEST`, a `gesty.c` robi resztę zwykłymi prośbami o okna:
+
+| Gest | Skutek |
+|---|---|
+| w górę | wszystkie okna jako kafelki (panel z Alt+Tab, `przelacznik.c`); zostaje, aż któryś się wybierze. Klik obok albo drugi gest zamyka |
+| w dół | wszystkie okna na pasek; jeszcze raz — wracają te same, w tej samej kolejności |
+| w lewo, w prawo | poprzednie i następne okno w kolejności otwierania, w kółko; schowane na pasku są pomijane |
+
 ## Ekran zabezpieczeń (ADR 0061)
 Ctrl+Alt+Del rozpoznaje ekran i daje go tylko powłoce. gui pokazuje powierzchnię `K1_POW_ZABEZPIECZENIA`, którą ekran trzyma nad
 wszystkim i przyciemnia resztę; aplikacja tego skrótu nie dostaje. Wiersze: „Zablokuj” i „Wyloguj” (tylko z hasłem), „Hasło”, „Uśpij”
@@ -161,7 +171,7 @@ cały ekran do 4096 × 2160 w dwóch połowach).
 
 | fd | Z kim | Co |
 |---|---|---|
-| 3 | ekran | `WITAJ`, ustawienia (także język i motyw), `KLAWISZE_PULPITU`, wskaźnik, klawisze (`KLAWISZ`: Super, Alt+Tab, Ctrl+Alt+Del, głośność), `PRZEWIN`, lista okien (`OKNO`); powierzchnie w memfd |
+| 3 | ekran | `WITAJ`, ustawienia (także język i motyw), `KLAWISZE_PULPITU`, wskaźnik, klawisze (`KLAWISZ`: Super, Alt+Tab, Ctrl+Alt+Del, głośność), `PRZEWIN`, `GEST` (tylko powłoka), lista okien (`OKNO`); powierzchnie w memfd |
 | 4 | do nadzorcy | `URUCHOM` (Pliki: z miejscem; Instalator: b = 1 w miejscu ekranu powitalnego), `URUCHOM_STREFE`, `WYLACZ` (0 wyłącz, 1 uruchom ponownie, 2 zablokuj, 3 uśpij), `KOMPUTER` (ekran powitalny pokazuje komputer), `BATERIA_OKIENKO`, `POKAZ_USTAWIENIA`, `STREFA_FOKUS`, `POWITANIE_DYSK`, odpowiedzi okienek |
 | 5 | od nadzorcy, jednokierunkowo | `POWITANIE` (zawsze pierwszy: nośnik, z którego K1 wystartował, czy dane na nim zostają i czy na dysku jest już K1), stan (bateria, sieć, sesje, Sklep, aktualizacje, ochrona, `SEN_STAN`: czy komputer umie spać i jak skończył się ostatni sen), `KOMPUTER` z `ZASOBY_KARTY` i `ZASOBY_SPRZET`, `POKAZ_APL` (okno na wierzch), `DZWIEK_KANAL`, `STREFY_STAN`, `STREFA_NAZWA` |
 | 6 | skarbiec | rozmieszczenie (`K1_OB_ROZMIESZCZENIE`, rekord „K1R3”: pasek i ikony; starsze czyta), głośność, folder Pulpit (`DOK_SPIS`, `DOK_OTWORZ`, `DOK_PRZENIES`, `DOK_KOSZ`, `DOK_OPROZNIJ`), plik dla programu strefy (`DOK_WYBIERZ`, `DOK_DO_STREFY`), hasło |

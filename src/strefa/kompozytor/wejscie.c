@@ -162,6 +162,7 @@ void wejscie_okno_zmiana(void)
 void wejscie_zapomnij(struct powierzchnia *p)
 {
     przeciaganie_powierzchnia_znika(p);
+    gest_zapomnij(p);
     if (pod_kursorem == p) {
         pod_kursorem = NULL;
         palce_koniec(&gest, 0, 1); /* gone with its surface: nothing to tell */
@@ -173,6 +174,7 @@ void wejscie_zapomnij(struct powierzchnia *p)
 void wejscie_klient_koniec(struct klient *k)
 {
     przeciaganie_klient_koniec(k);
+    gest_klient_koniec(k);
     if (pod_kursorem != NULL && pod_kursorem->o->klient == k) {
         pod_kursorem = NULL;
         palce_koniec(&gest, 0, 1);
@@ -263,6 +265,7 @@ static void ruch(void)
     }
     if (p != pod_kursorem) {
         palce_stop(1); /* before the surface the gesture went to leaves */
+        gest_koniec(1);
         s = kolejny_serial();
         KAZDY(wskazniki, pod_kursorem, i, w)
             zdarzenie(w, 1, "uo", s, pod_kursorem->o);
@@ -322,7 +325,7 @@ static void przycisk(int kod, int wartosc)
         return;
     }
     if (wartosc)
-        palce_stop(1);
+        palce_stop(1), gest_koniec(1);
     if (wartosc && !przyciski && !w_wyskakujacym(pod_kursorem))
         xdg_wyskakujace_zamknij();
     przyciski = wartosc ? przyciski | bit : przyciski & ~bit;
@@ -429,6 +432,12 @@ void wejscie_czytaj(unsigned i)
             ruszyl = 1;
         } else if (e[j].type == EV_REL) {
             kolko(e[j].code, e[j].value);
+        } else if (e[j].type == EV_MSC && e[j].code == MSC_GESTURE) {
+            if (ruszyl) /* the pointer first: which program */
+                ruch();
+            ruszyl = 0;
+            palce_stop(1);
+            gest_szczypania(pod_kursorem, e[j].value);
         } else if (e[j].type == EV_SYN) {
             if (ruszyl)
                 ruch();

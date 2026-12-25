@@ -11,7 +11,7 @@
  *
  * Parts: main.c (socket, loop), protokol.c (wire, objects), interfejsy.c (the table of interfaces), powierzchnia.c
  * (surfaces, regions, subsurfaces), zawartosc.c (a surface's picture), pomiar.c (the measurement), bufory.c (wl_shm, pools, buffers), xdg.c (xdg-shell), wejscie.c (seat, pointer,
- * keyboard, evdev), dane.c (the data objects: files dropped from K1, 0.11.0 step 4), otworz.c (the agent's FIFO), palce.c (the fingers' scrolling as one gesture, pure), scena.c (composition), drm.c (the display). */
+ * keyboard, evdev), dane.c (the data objects: files dropped from K1, 0.11.0 step 4), otworz.c (the agent's FIFO), palce.c (the fingers' scrolling as one gesture, pure), gesty.c (a pinch), scena.c (composition), drm.c (the display). */
 #ifndef K1_KOMPOZYTOR_H
 #define K1_KOMPOZYTOR_H
 
@@ -121,7 +121,10 @@ enum { R_BRAK = 0, K1_REGULY(X_R) R_LICZBA };
     X(DEKORACJE, dekoracje, "zxdg_decoration_manager_v1", 1, 1)           \
     X(DEKORACJA, dekoracja, "zxdg_toplevel_decoration_v1", 1, 0)          \
     X(AKTYWACJA, aktywacja, "xdg_activation_v1", 1, 1)                    \
-    X(ZETON, zeton, "xdg_activation_token_v1", 1, 0)
+    X(ZETON, zeton, "xdg_activation_token_v1", 1, 0)                       \
+    X(GESTY, gesty, "zwp_pointer_gestures_v1", 1, 1)                      \
+    X(GEST_PRZESUW, gest_przesuw, "zwp_pointer_gesture_swipe_v1", 1, 0)   \
+    X(GEST_SZCZYP, gest_szczyp, "zwp_pointer_gesture_pinch_v1", 1, 0)
 #define X_IF(n, ...) IF_##n,
 enum { IF_BRAK = 0, K1_INTERFEJSY(X_IF) IF_LICZBA };
 #undef X_IF
@@ -190,6 +193,7 @@ struct klient {
     unsigned fd_wy_n;
     /* every wl_pointer and wl_keyboard of this client gets the events (Firefox has two of each: GTK's and its own) */
     struct obiekt *wskazniki[URZ_KLIENTA], *klawiatury[URZ_KLIENTA];
+    struct obiekt *szczypania[URZ_KLIENTA]; /* 0.30.0: its zwp_pointer_gesture_pinch_v1 objects (gesty.c) */
     struct obiekt *wyjscie; /* the newest wl_output */
     struct obiekt *urz_danych[URZ_KLIENTA]; /* 0.11.0 step 4: its wl_data_device objects (dane.c) */
     struct obiekt serwerowe[SERWEROWE_MAKS]; /* objects we made for it: id SERWEROWE_ID + index */
@@ -360,6 +364,11 @@ int wpis_adres(const char *adres);            /* 0, or -1: too many wait */
 int wpis_czekaj(void);                        /* ms until wpis_krok has a key to give; -1: none */
 void wpis_krok(void);
 struct klient *wejscie_klient_klawiatury(void); /* 0.11.0 step 5: whose window has the keys (NULL: nobody's) */
+/* gesty.c (0.30.0, ADR 0115): a pinch of the touchpad; `wartosc`: what the VMM's pointer device said (phase, scale) */
+void gest_szczypania(struct powierzchnia *pod, int32_t wartosc);
+void gest_koniec(int przerwany);              /* the pointer left the surface, a button went down */
+void gest_zapomnij(const struct powierzchnia *p); /* the surface, the client is gone: nothing to tell */
+void gest_klient_koniec(const struct klient *k);
 int wejscie_przejmij(int32_t *x, int32_t *y); /* 0.21.5: a drag takes the pointer (the left button held); 0, or -1 */
 /* dane.c (0.11.0 step 4): wl_data_device_manager, wl_data_source, wl_data_device, wl_data_offer — files dropped on the
  * window from K1 (an offer of text/uri-list at that point) */

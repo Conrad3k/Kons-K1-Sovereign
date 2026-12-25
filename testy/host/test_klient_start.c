@@ -28,6 +28,8 @@ static int32_t wartosc(int klucz)
         return 3;
     case K1_UST_JEZYK:
         return K1_JEZYK_ANGIELSKI;
+    case K1_UST_GLADZIK: /* the last key: the program waits for it */
+        return K1_GLADZIK_DOMYSLNY;
     case K1_UST_SKALA_EKRANU:
     case K1_UST_SKALA_AUTO:
         return 100;

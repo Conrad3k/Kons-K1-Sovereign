@@ -365,6 +365,18 @@ void nowa_pow(int kl, const struct k1_komunikat *m, int fd); /* POWIERZCHNIA: ch
 void zatwierdz(int kl, const struct k1_komunikat *m);        /* ZATWIERDZ: the damaged part to compose */
 void miejsce_okna(const struct pow *p, int32_t w, int32_t h, int32_t *x, int32_t *y); /* where a w x h picture opens */
 
+/* gladzik.c (0.30.0, ADR 0115): the touchpad as the user set it (K1_UST_GLADZIK) */
+struct k1_zdarzenie;
+float gladzik_predkosc(void);  /* pixels for one unit of its motion */
+int gladzik_klika(void);       /* a tap is a click */
+int gladzik_kierunek(void);    /* 1: the content goes with the fingers, -1: against them */
+void gladzik_przewija(int i);  /* the fingers scroll surface i (-1: none) */
+void gladzik_palce(const struct k1_zdarzenie *z);      /* they touched the pad, or let go while they scrolled */
+void gladzik_szczypanie(const struct k1_zdarzenie *z);
+void gladzik_gest(const struct k1_zdarzenie *z);
+void gladzik_stop(void);       /* the scrolling that runs on ends */
+void gladzik_krok(void);       /* its next step, when it is time */
+int gladzik_czas_ms(void);     /* ms to it, -1: none */
 /* animacje.c — windows come and go (0.30.0, ADR 0113) */
 void animacja_wejscie(int i);       /* window i is shown now (new, or back from the bar): it comes up */
 void animacja_slad(int i, int zmiana); /* window i goes, or (zmiana) shows another picture next: the one on the screen fades */

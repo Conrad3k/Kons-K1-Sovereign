@@ -73,6 +73,10 @@ int ekran_wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk); /* 0.23.0: t
 /* The title of a section (0.10.7 step 1: without a description, the owner's Z2). */
 void naglowek(struct k1_obraz *o, const struct k1_motyw *m, const char *tytul);
 
+/* mysz.c (0.30.0): the mouse and the touchpad */
+void mysz_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
+int mysz_najechanie(int32_t x, int32_t y);
+int mysz_klik(int32_t x, int32_t y);
 /* bateria.c & bateria_zasilanie.c (0.25.12, #123: tabs Stan | Zasilanie, power plans, GPU sleep) */
 int bateria_odbierz(void); /* what nadzorca sent (Sieć's messages too: siec_odbierz); 1 = redraw */
 void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m);

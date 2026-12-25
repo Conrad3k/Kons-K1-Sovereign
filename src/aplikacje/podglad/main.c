@@ -266,14 +266,27 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     }
 }
 
-/* The wheel or two fingers (0.10.0 step 4): a zoomed-in picture moves as if dragged the other way (a notch = 60 px);
- * a fitted one stays (the arrows and the bar change the picture). */
+/* The wheel zooms at the pointer (0.30.0); two fingers move a zoomed-in picture as if dragged the other way (a notch =
+ * 60 px), a fitted one stays (the arrows and the bar change the picture). */
 static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
 {
-    (void)x, (void)y;
+    if (apl.zrodlo_przewijania == K1_PRZEWIN_KOLKO && dy != 0) {
+        if (obraz_gotowy(biezace()))
+            widok_kolko(x, y, -(double)dy / K1_PRZEWIN_ZABEK);
+        k1_apl_odswiez(&apl);
+        return;
+    }
     if (!widok_powiekszony())
         return;
     widok_przesun(-dx / 2, -dy / 2);
+    k1_apl_odswiez(&apl);
+}
+
+static void szczypanie(int faza, int32_t x, int32_t y, int32_t skala)
+{
+    if (!obraz_gotowy(biezace()))
+        return;
+    widok_szczypanie(faza, x, y, (double)skala / K1_SZCZYP_JEDEN);
     k1_apl_odswiez(&apl);
 }
 
@@ -315,6 +328,7 @@ int main(void)
     apl.wskaznik = wskaznik;
     apl.klawisz = klawisz;
     apl.przewin = przewin;
+    apl.szczypanie = szczypanie;
     apl.zegar = widok_zegar;
     uklad();
     dane_start();
