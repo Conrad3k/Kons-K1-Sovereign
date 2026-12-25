@@ -204,7 +204,7 @@ czesci, OKNO, BLOK = [], CZEST // 10, CZEST // 200
 for a, z in k1dzwiek.dzwieki(s):
     t = [[k1dzwiek.ton(s[i:i + OKNO], hz) for hz in (1000, 30000, 36000)] for i in range(a, z - OKNO, CZEST // 2)]
     gra = sum(max(map(abs, s[i:i + BLOK])) > k1dzwiek.PROG for i in range(a, z, BLOK)) * BLOK / CZEST
-    czesci.append([gra] + [sorted(x[k] / max(x[0], 1) for x in t)[len(t) // 2] for k in (1, 2)])
+    czesci.append([gra] + [sorted(x[k] / max(x[0], 1) for x in t)[len(t) // 2] for k in (1, 2)] + [[x[1] / max(x[0], 1) for x in t]])
 nisko = [c for c in czesci if c[1] < 0.01]
 wysoko = [c for c in czesci if c[1] > 0.2]
 dl_n, dl_w = sum(c[0] for c in nisko), sum(c[0] for c in wysoko)
@@ -222,9 +222,13 @@ sprawdz("każda część to ton 1 kHz: albo bez 30 kHz, albo z nimi", len(nisko)
         "; ".join(f"{c[0]:.2f} s" for c in czesci))
 sprawdz("głośniki (48 kHz): oba utwory w całości, 30 kHz nie ma", 21.5 <= dl_n <= 25, f"{dl_n:.2f} s")
 sprawdz("słuchawki (96 kHz): oba utwory w całości, 30 kHz są", 21.5 <= dl_w <= 25, f"{dl_w:.2f} s")
-sprawdz("30 kHz tak głośne jak w plikach (1/2 i 1/4 tonu 1 kHz)",
-        all(abs(c[1] - 0.5) < 0.01 or abs(c[1] - 0.25) < 0.01 for c in wysoko) and len({c[1] > 0.4 for c in wysoko}) == 2,
-        ", ".join(f"{c[1]:.3f}" for c in wysoko))
+# The two tracks follow each other without a pause when the computer keeps up (KVM): one loud part, two levels in it — so by the
+# windows: 1/2 for most of the first track's 20 s, then 1/4 for most of the second's 4 s, hardly any with another level
+okna = [x for c in wysoko for x in c[3]]
+pol, cwierc = ([i for i, x in enumerate(okna) if abs(x - ile) < 0.01] for ile in (0.5, 0.25))
+sprawdz("30 kHz tak głośne jak w plikach: 1/2 tonu 1 kHz w pierwszym utworze, potem 1/4 w drugim",
+        len(pol) >= 34 and len(cwierc) >= 5 and len(okna) - len(pol) - len(cwierc) <= 4 and pol[-1] < cwierc[0],
+        f"okna: {len(pol)} z 1/2, {len(cwierc)} z 1/4, innych {len(okna) - len(pol) - len(cwierc)}")
 sprawdz("60 kHz nie wraca jako 36 kHz", czesci and max(c[2] for c in czesci) < 0.005, f"{max(c[2] for c in czesci):.5f}")
 sys.exit(0 if all(wyniki) else 1)
 PY
