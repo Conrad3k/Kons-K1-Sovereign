@@ -226,6 +226,8 @@ czekaj(r"K1-PLIKI: pendrive 2: brak", od=n + 1, czas=30)
 # 8. pulled out while K1 writes: the first stick
 PRZERWANE = r"K1-PLIKI: zapis na pendrive: koniec \(kopiowanie\) — zrobione \d+, nieudane [1-3]"
 os.system(f"cp --sparse=always '{obr}/fat32.img' '{obr}/fat32-po.img'")  # nothing writes on it now: every job ends with fdatasync
+# As slow as a cheap stick (512 KiB/s): the 3.5 MB take seconds, also with KVM — else the copying can end before the stick is out
+q.monitor("block_set_io_throttle fat 0 0 524288 0 0 0")
 n, m = ile(PRZERWANE), ile(r"K1-NADZORCA: pendrive 1: pisarz")
 upusc("Dokumenty", "Pendrive")
 czekaj(r"K1-NADZORCA: pendrive 1: pisarz", od=m, czas=30)

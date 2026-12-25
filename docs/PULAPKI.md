@@ -171,6 +171,8 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   (`throttling.bps-write`, test-m5f) i sprawdź, że przerwanie trafiło przed końcem; USB bez PS/2:
   `--maszyna ",i8042=off"`. **Wydajności nie widać w TCG** — emulator ignoruje typy pamięci (brak PAT dał na
   X230 zacinający się pulpit).
+  Tak samo pendrive: przed „wyjęty w trakcie” `block_set_io_throttle` w monitorze (`test-pendrive-zapis`). W drugą stronę też:
+  z KVM dwa utwory grają bez przerwy, więc nagranie mierz okno po oknie, a nie jako jeden dźwięk (`test-muzyka`).
 - *GRUB i ekran startowy:* `background_image` rysuje się po wypisaniu czegoś (`echo ""`); `set color_normal=
   black/black` **po** `terminal_output gfxterm`; `quiet` wycisza „EFI stub”; w QEMU fazę GRUB-a widać na
   zrzutach dopiero z `sleep` w kopii `grub.cfg` (`mcopy -i obraz@@1M`).
