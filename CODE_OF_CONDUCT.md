@@ -10,7 +10,7 @@ education, socio-economic status, nationality, personal appearance, race,
 religion, or sexual identity and orientation. 
 
 The Kons family of operating systems aims to deliver a high quality, always free and forever open-source experience to both day-to-day users, 
-as well as those experienced in software development.
+as well as those experienced in software development, free of political or other controversial topics.
 
 ## Our Standards
 
