@@ -7,10 +7,11 @@
  * Two jobs (DEKM_UTWOR b):
  *   OPIS — from the start of a file (at most K1_MUZ_OPIS_BAJTY): its description only — the tags (title, performer,
  *          album, number, year) and what its headers say (the length when they say it); for the library
- *   GRAJ — the whole file: the description, then every sample: 48 kHz, two channels, float interleaved (±1.0 the full
- *          scale: the format F32 of the sound service's rings, k1_dzwiek.h — Muzyka copies them into its ring as they
- *          are). Not S16: the sound service plays 24 bits where the card can (the owner: the quality of sound comes
- *          first), so a file of 24 bits reaches the card whole; a file of 48 kHz — bit for bit
+ *   GRAJ — the whole file: the description, then every sample: two channels, float interleaved (±1.0 the full scale: the
+ *          format F32 of the sound service's rings, k1_dzwiek.h — Muzyka copies them into its ring as they are). Not S16:
+ *          the sound service plays 24 bits where the card can (the owner: the quality of sound comes first), so a file of
+ *          24 bits reaches the card whole. The rate: the file's own when it is a row of K1_DZW_CZESTOTLIWOSCI — bit for
+ *          bit (0.30.0, ADR 0118) — else 48 kHz (k1_muz_czestotliwosc)
  * The description travels in a sealed memfd of K1_MUZ_OPIS_REKORD bytes (k1_muz_opis_zapisz / _czytaj — every field
  * checked by the receiver), the samples in a sealed memfd of exactly frames × K1_MUZ_RAMKA bytes. Tag texts come from a hostile
  * file: valid UTF-8 without control characters (the decoder repairs them, Muzyka checks them again), never in a log. */
@@ -26,10 +27,10 @@
  * more than an application). */
 #define K1_MUZ_MAKS_BAJTY (256u << 20)    /* the file (FLAC of 20 min in 24 bits / 96 kHz: ~200 MB) */
 #define K1_MUZ_MAKS_S 1200                /* the longest track Muzyka plays (20 min); longer: "Utwór jest za długi" */
-#define K1_MUZ_CZESTOTLIWOSC 48000        /* the samples it gives (= K1_DZW_CZESTOTLIWOSC) */
+#define K1_MUZ_CZESTOTLIWOSC 48000        /* the lowest rate of the samples it gives (= K1_DZW_CZESTOTLIWOSC) */
 #define K1_MUZ_RAMKA 8                    /* one frame given: left and right, float each (= K1_DZW_FORMAT_F32) */
 #define K1_MUZ_MAKS_RAMEK ((uint32_t)K1_MUZ_MAKS_S * K1_MUZ_CZESTOTLIWOSC)
-#define K1_MUZ_PROBKI_BAJTY ((uint64_t)K1_MUZ_MAKS_RAMEK * K1_MUZ_RAMKA) /* 460 MB */
+#define K1_MUZ_PROBKI_BAJTY ((uint64_t)K1_MUZ_MAKS_RAMEK * K1_MUZ_RAMKA) /* 460 MB: 20 min of 48 kHz, 10 of 96, 5 of 192 */
 #define K1_MUZ_OPIS_BAJTY (1u << 20)      /* OPIS: the start of a file it reads — the first piece skarbiec gives (= K1_DOK_KAWALEK;
                                            * the tags are at the start) */
 #define K1_MUZ_PAMIEC (768u << 20)        /* the file + the samples + the work of the decoders */
@@ -38,12 +39,16 @@
 #define K1_MUZ_DLUGOSC_MAKS_MS 86400000u  /* the longest length a header may say (OPIS: a day; longer is "unknown") */
 /* GRAJ: the samples come in parts (DEKM_PROBKI), each its own sealed memfd — the first short (Muzyka plays at once),
  * the others longer; the decoder goes on while the track plays (it decodes far faster than it plays) */
-#define K1_MUZ_CZESC_PIERWSZA (2u * K1_MUZ_CZESTOTLIWOSC) /* 2 s */
-#define K1_MUZ_CZESC_RAMEK (30u * K1_MUZ_CZESTOTLIWOSC)   /* 30 s: 11.5 MB */
+#define K1_MUZ_CZESC_PIERWSZA_S 2u                        /* s, at the rate given */
+#define K1_MUZ_CZESC_RAMEK (30u * K1_MUZ_CZESTOTLIWOSC)   /* 30 s of 48 kHz: 11.5 MB (of 192 kHz: 7.5 s) */
 #define K1_MUZ_CZESCI_MAKS (K1_MUZ_MAKS_RAMEK / K1_MUZ_CZESC_RAMEK + 2)
 #define K1_MUZ_KANALY_MAKS 8              /* channels in a file it plays (more than two: the first two) */
 #define K1_MUZ_CZEST_MIN 8000             /* the sample rates of a file it plays */
 #define K1_MUZ_CZEST_MAKS 384000
+/* The rate GRAJ gives a file of `plik` Hz and `ramki` frames (0: unknown) at (0.30.0, ADR 0118): the highest row of
+ * K1_DZW_CZESTOTLIWOSCI the file's rate is a whole multiple of (its own; 352.8 and 384 kHz: half) whose samples fit in
+ * K1_MUZ_PROBKI_BAJTY; else 48 kHz. */
+uint32_t k1_muz_czestotliwosc(uint32_t plik, uint64_t ramki);
 
 /* The jobs (DEKM_UTWOR b) */
 enum { K1_MUZ_TRYB_OPIS = 1, K1_MUZ_TRYB_GRAJ = 2 };
@@ -82,7 +87,7 @@ enum { K1_MUZ_KOD_UTF8 = 0, K1_MUZ_KOD_LATIN1 = 1, K1_MUZ_KOD_UTF16LE = 2, K1_MU
 size_t k1_muz_tekst(const uint8_t *s, size_t n, int kodowanie, char out[K1_MUZ_TEKST]);
 
 /* The quality of a file, as Apple Music shows it (0.17.5, the owner's wish): a badge next to the track — of the file, not
- * of what K1 plays (48 kHz; 24 bits where the card can). X(NAME, number, the badge, the least bits, the least rate
+ * of what the card plays now (Muzyka says it next to the badge: "96 → 48 kHz"). X(NAME, number, the badge, the least bits, the least rate
  * in Hz). The first row a description reaches wins (from the top); none: no badge. Only lossless files have `bity`. */
 #define K1_MUZ_JAKOSCI(X)                                       \
     X(HIRES, 2, "Hi-Res Lossless", 24, 48001)  /* 24 bits and more above 48 kHz (Apple: 88.2..192 kHz) */ \

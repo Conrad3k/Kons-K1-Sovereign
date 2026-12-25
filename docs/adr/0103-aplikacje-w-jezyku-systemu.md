@@ -1,6 +1,6 @@
 # 0103. Aplikacje stref w języku i motywie systemu
 
-- Status: Przyjęty; wdrażany w 0.28.0
+- Status: Przyjęty; wdrożony w 0.28.0
 - Data: 2026-12-22
 - Dotyczy: ADR 0100 (języki), ADR 0043 (przeglądarka), ADR 0064, 0070 i 0094 (Sklep, własne wersje aplikacji), ADR 0090 pkt 3
 

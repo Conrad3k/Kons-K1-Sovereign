@@ -61,10 +61,10 @@ int k1_dzw_ogranicz(struct k1_dzw_ogranicznik *o, float *suma, uint32_t ramki)
 {
     const float atak = 1.01454533f;    /* 2^(1/48): 6 dB per K1_DZW_OGR_ATAK frames */
     const float powrot = 1.00028885f;  /* 2^(1/2400): 6 dB per K1_DZW_OGR_POWROT frames */
-    float g[K1_DZW_OKRES], a = 1.0f, poprz = o->g;
+    float g[K1_DZW_OKRES_MAKS], a = 1.0f, poprz = o->g;
     int bylo = 0;
-    if (ramki > K1_DZW_OKRES)
-        ramki = K1_DZW_OKRES;
+    if (ramki > K1_DZW_OKRES_MAKS)
+        ramki = K1_DZW_OKRES_MAKS;
     for (uint32_t i = ramki; i-- > 0;) { /* backwards: the gain each frame needs, and gently before a loud one */
         float m = bez_znaku(suma[2 * i]) > bez_znaku(suma[2 * i + 1]) ? bez_znaku(suma[2 * i]) : bez_znaku(suma[2 * i + 1]);
         a *= atak;

@@ -6,8 +6,9 @@
  * file's type and the size of the whole file; then the file in pieces, DEKM_KAWALEK, each a sealed memfd as skarbiec gave
  * it) and answers:
  *   OPIS — DEKM_OPIS (the description from the headers and the tags of the first piece) and ends;
- *   GRAJ — DEKM_OPIS (from the whole file), then the samples in parts (DEKM_PROBKI, 48 kHz float stereo, the first
- *          after 2 s of music) and ends after the last — Muzyka plays the first while the others are decoded;
+ *   GRAJ — DEKM_OPIS (from the whole file), then the samples in parts (DEKM_PROBKI, float stereo at the file's own rate
+ *          where K1 plays it, else 48 kHz; the first after 2 s of music) and ends after the last — Muzyka plays the first
+ *          while the others are decoded;
  *   or DEKM_BLAD. Without the next message within 10 s it ends too; a closed channel ends it at once.
  * Trust boundary: the file is hostile (the decoders: dr_mp3, dr_flac, dr_wav, stb_vorbis — biblioteki.c; the tags and
  * headers: our tagi.c, opis.c, pure and fuzzed); Muzyka is trusted. Sandbox (KLATKA_DEKODER_MUZYKI): UID 112, no paths,
@@ -106,15 +107,16 @@ static int wyslij_opis(const struct k1_muz_opis *o)
     return r;
 }
 
-static int wyslij_czesc(int fd, uint32_t ramki, uint32_t nr, int ostatnia)
+static int wyslij_czesc(int fd, uint32_t ramki, uint32_t nr, int ostatnia, uint32_t hz)
 {
-    return wyslij(k1_komunikat_nowy(K1_KOM_DEKM_PROBKI, obiekt, (int32_t)ramki, (int32_t)nr, ostatnia, 0, 0), fd);
+    return wyslij(k1_komunikat_nowy(K1_KOM_DEKM_PROBKI, obiekt, (int32_t)ramki, (int32_t)nr, ostatnia, (int32_t)hz, 0), fd);
 }
 
 /* The job of a file of `typ`: its description (from `dane`, n of `calosc` bytes), then for GRAJ its samples. */
 static int zadanie(int tryb, int typ, const uint8_t *dane, size_t n, uint64_t calosc)
 {
     struct k1_muz_opis o;
+    uint32_t hz = 0;
     int r = muz_opis_pliku(dane, n, calosc, typ, &o);
     if (r != 0)
         return r;
@@ -124,9 +126,9 @@ static int zadanie(int tryb, int typ, const uint8_t *dane, size_t n, uint64_t ca
         k1_log(TAG, "%s: opis (%u Hz, %u s)", k1_typ_nazwa(typ), o.czestotliwosc, o.ms / 1000);
         return 0;
     }
-    r = muz_graj(dane, n, typ, wyslij_czesc);
+    r = muz_graj(dane, n, typ, &hz, wyslij_czesc);
     if (r == 0)
-        k1_log(TAG, "%s: %u Hz, bity: %d → 48 kHz", k1_typ_nazwa(typ), o.czestotliwosc, o.bity);
+        k1_log(TAG, "%s: %u Hz, bity: %d → %u Hz", k1_typ_nazwa(typ), o.czestotliwosc, o.bity, hz);
     return r;
 }
 

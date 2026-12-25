@@ -10,7 +10,7 @@
  *                                               "version<TAB>poprawki"), signed with the release key — format 1 into
  *                                               WYJSCIE (K1 up to 0.12.x), format 2 signed at CZAS into WYJSCIE2
  *                                               (0.13.0, ADR 0056: k1-ogloszenie2.bin)
- *   wydanie odswiez WE CZAS WYJSCIE              0.13.0 ("Ogłoszenie dnia", .github/workflows/ogloszenie.yml): the
+ *   wydanie odswiez WE CZAS WYJSCIE              0.13.0 ("Daily announcement", .github/workflows/ogloszenie.yml): the
  *                                               announcement of format 2 in WE, signed by this very key, signed again
  *                                               at CZAS (never earlier than it was) — nothing else changes
  *   wydanie sklep CZAS WYJSCIE [NR WERSJA MIN_K1 ZGODNOSC LINIA]…
@@ -268,7 +268,7 @@ static int ogloszenie(const char *plik, const char *plik_opisow, const char *cza
     return r;
 }
 
-/* 0.13.0 (ADR 0056, "Ogłoszenie dnia"): the announcement of format 2 signed again at `czas`. Only with the key, only one
+/* 0.13.0 (ADR 0056, "Daily announcement"): the announcement of format 2 signed again at `czas`. Only with the key, only one
  * this key signed: the workflow never signs what it did not make. 0.22.0 (na_bete): an announcement of the Main branch
  * signed again as the Beta branch's — never one that is the Beta's already. */
 static int odswiez(const char *plik, const char *czas, const char *wyjscie, int na_bete)

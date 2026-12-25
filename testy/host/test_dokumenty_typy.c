@@ -2,6 +2,7 @@
  * (src/skarbiec/dok_typy.c). Part of test_dokumenty (test_dokumenty.h). */
 #define K1_TEST_CZESC
 #include "k1_bajty.h"
+#include "k1_tekst_kod.h"
 #include "test_dokumenty.h"
 
 void test_typy(void)
@@ -15,8 +16,51 @@ void test_typy(void)
     EXPECT(k1_dok_typ((const uint8_t *)"", 0, 0) == K1_TYP_TEKST);
     EXPECT(k1_dok_typ((const uint8_t *)"ab\0cd", 5, 5) == K1_TYP_INNY);
     EXPECT(k1_dok_typ((const uint8_t *)"ab\xc5", 3, 10) == K1_TYP_TEKST); /* a letter cut by the sample */
-    EXPECT(k1_dok_typ((const uint8_t *)"ab\xc5", 3, 3) == K1_TYP_INNY);   /* …or by the end of the file */
+    EXPECT(k1_dok_typ((const uint8_t *)"żółw\n\xc5", 9, 9) == K1_TYP_INNY); /* …or by the end of the file */
     EXPECT(k1_dok_typ((const uint8_t *)"\x1b[2J", 4, 4) == K1_TYP_INNY);  /* terminal codes are not text */
+}
+
+/* The text p[0..n) is in `kod` and says `utf8`; cut anywhere it is never read past its end (ASan) nor longer than given. */
+static void kod(const char *p, size_t n, enum k1_kod kod, const char *utf8)
+{
+    char c[256];
+    size_t d;
+    EXPECT(k1_kod_tekstu((const uint8_t *)p, n, n) == kod && k1_dok_typ((const uint8_t *)p, n, n) == K1_TYP_TEKST);
+    d = k1_na_utf8(kod, (const uint8_t *)p, n, c, sizeof c);
+    EXPECT(d == strlen(utf8) && memcmp(c, utf8, d) == 0);
+    EXPECT(k1_na_utf8(kod, (const uint8_t *)p, n, c, d - 1) == SIZE_MAX && k1_na_utf8(kod, (const uint8_t *)p, n, c, d) == d);
+    for (size_t i = 1; i < n; i++) {
+        uint8_t *u = malloc(i);
+        if (u == NULL)
+            break;
+        memcpy(u, p, i);
+        k1_kod_tekstu(u, i, i);
+        EXPECT(k1_na_utf8(kod, u, i, c, sizeof c) <= d);
+        free(u);
+    }
+}
+
+/* 0.30.0: texts in the encodings of old programs. */
+void test_kodowania(void)
+{
+    static const char pangram[] = "Zażółć gęślą jaźń. ZAŻÓŁĆ GĘŚLĄ JAŹŃ\r\n";
+    kod(pangram, sizeof pangram - 1, K1_KOD_UTF8, pangram);
+    kod("\xef\xbb\xbf" "ąb", 6, K1_KOD_UTF8, "ąb"); /* the mark of Notepad goes */
+    kod("Za\xbf\xf3\xb3\xe6 g\xea\x9cl\xb9 ja\x9f\xf1. ZA\xaf\xd3\xa3\xc6 G\xca\x8cL\xa5 JA\x8f\xd1\r\n", 38, K1_KOD_WIN1250, pangram);
+    kod("Za\xbf\xf3\xb3\xe6 g\xea\xb6l\xb1 ja\xbc\xf1. ZA\xaf\xd3\xa3\xc6 G\xca\xa6L\xa1 JA\xac\xd1\r\n", 38, K1_KOD_ISO2, pangram);
+    kod("m\xb9ka", 4, K1_KOD_WIN1250, "mąka");
+    kod("m\xb1ka", 4, K1_KOD_ISO2, "mąka");
+    kod("cena: 5 \x80 \x84x\x94", 13, K1_KOD_WIN1250, "cena: 5 € „x”");
+    kod("cze\xe6", 4, K1_KOD_WIN1250, "czeć"); /* the same letter in both */
+    kod("\xff\xfe" "a\0\x05\x01\x3d\xd8\x00\xde", 10, K1_KOD_UTF16LE, "aą😀");
+    kod("\xfe\xff\0a\x01\x05\xd8\x3d\xde\x00", 10, K1_KOD_UTF16BE, "aą😀");
+    /* not a text K1 reads: a control character, a character Windows-1250 does not have, Cyrillic, halves of a pair */
+    EXPECT(k1_kod_tekstu((const uint8_t *)"m\xb9ka\1", 5, 5) == K1_KOD_INNY && k1_kod_tekstu((const uint8_t *)"cia\x88o tekst", 11, 11) == K1_KOD_INNY);
+    EXPECT(k1_kod_tekstu((const uint8_t *)"\xcf\xf0\xe8\xe2\xe5\xf2, \xec\xe8\xf0", 11, 11) == K1_KOD_INNY);
+    EXPECT(k1_kod_tekstu((const uint8_t *)"\xff\xfe\x3d\xd8" "a\0", 6, 6) == K1_KOD_INNY &&
+           k1_kod_tekstu((const uint8_t *)"\xff\xfe\x01\x00", 4, 4) == K1_KOD_INNY && k1_kod_tekstu((const uint8_t *)"\xff\xfe" "a", 3, 3) == K1_KOD_INNY);
+    EXPECT(k1_kod_tekstu((const uint8_t *)"\xff\xfe" "a", 3, 9) == K1_KOD_UTF16LE); /* cut by the sample */
+    EXPECT(strcmp(k1_kod_nazwa(K1_KOD_WIN1250), "Windows-1250") == 0 && strcmp(k1_kod_nazwa(K1_KOD_ISO2), "ISO 8859-2") == 0);
 }
 
 static uint8_t b[8192];

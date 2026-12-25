@@ -4,6 +4,7 @@
  *   dane.c      skarbiec (fd 4) or a USB stick: the pictures Podgląd may see, Kosz, the file picker; the file to open (fd 5)
  *   obraz.c     the picture shown and the wallpaper — through a dekoder (k1_dekodowanie, fd 6 to nadzorca)
  *   widok.c     the view: turning, fitting, zooming (− +) with a short animation, dragging; fast while it moves
+ *   fragment.c  the part of a large photo in view, in its own pixels (0.30.0; pure functions, host test)
  *   skala.c     the fast way: smaller copies of the picture, bilinear sampling (pure functions, host test, 0.8.5)
  *   kolejnosc.c the order of the pictures (pure functions, host test) */
 #ifndef K1_PODGLAD_H
@@ -13,6 +14,7 @@
 
 #include "k1_aplikacja.h"
 #include "k1_dokument.h"
+#include "fragment.h"
 #include "k1_zrodlo.h"
 
 #define TAG "K1-PODGLAD"
@@ -61,6 +63,7 @@ void obraz_tapeta(const struct k1_dok_wpis *w);
 int obraz_gotowy(const struct k1_dok_wpis *w); /* its picture is decoded and shown */
 int obraz_tresc(const struct k1_komunikat *k, int fd); /* DOK_TRESC: 1 when it was a piece of a picture */
 int obraz_wynik(const struct k1_komunikat *k);         /* DOK_WYNIK: 1 when a piece could not be read */
+int obraz_zegar(void);                        /* the clock of the view; a sharp part asked for when it stands still */
 void obraz_nadzorca(void);                    /* fd 6 can be read: DEKODER_KANAL */
 /* Draws the picture of `w` (or why there is none) centred in the area; the size of the photo into *zw × *zh
  * (0 while unknown). */
@@ -68,7 +71,11 @@ void obraz_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_d
 extern const char *tapeta_stan;               /* how setting the wallpaper goes (NULL: nothing) */
 
 /* widok.c — the view: turned, fitted, zoomed (with a short animation), moved by dragging */
-void widok_nowy(const uint32_t *px, int32_t w, int32_t h); /* the picture from dekoder (NULL: none), fitted, not turned */
+/* The picture from dekoder (NULL: none), fitted, not turned; the photo itself has zdj_w × zdj_h pixels. */
+void widok_nowy(const uint32_t *px, int32_t w, int32_t h, int32_t zdj_w, int32_t zdj_h);
+/* 0.30.0: 1 when the view stands still and the photo has more to show there than the picture: the part, how large at most. */
+int widok_fragment(struct fr_czesc *cz, int32_t *mw, int32_t *mh);
+void widok_ostry(const struct fr_czesc *cz, int32_t w, int32_t h, int fd); /* it came: w × h pixels in the memfd */
 void widok_obroc(void);                       /* R: a quarter turn to the right (the file stays as it is) */
 int widok_mozna(int krok);                    /* whether widok_powieksz(krok) would change anything */
 void widok_powieksz(int krok);                /* +1 / -1 a level in or out, 0 fitted again */

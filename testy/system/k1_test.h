@@ -147,6 +147,7 @@ void t_dzwiek_opis(const struct k1_opis_el *el, int n); /* …the scenario of sc
 /* t_dzwiek.c for t_mikrofon.c (0.13.5): a channel to the service as the test program (`rodzaj` 0) or as a row of
  * K1_DZW_KLIENCI (a zone: `mikrofon` 1 — it may hear), a message to it, the next message from it (1, 0 none, -1 closed),
  * a sealed ring of n bytes */
+int t_dzwiek_sluchawki(void); /* 0.30.0: headphones without their scene (scripts/test-muzyka.sh) */
 int t_dzw_kanal(int rodzaj, int mikrofon);
 void t_dzw_wyslij(int fd, struct k1_komunikat k, int z);
 int t_dzw_odbierz(int fd, struct k1_komunikat *k, int ms);

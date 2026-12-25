@@ -1,6 +1,6 @@
 # 0106. Ekran powitalny także na komputerze, który ma już K1
 
-- Status: Przyjęty; wdrażany w 0.28.5
+- Status: Przyjęty; wdrożony w 0.28.5
 - Data: 2026-12-22
 - Dotyczy: ADR 0101 pkt 4 (kiedy się pokazuje) — korekta; ADR 0018 i 0091 (dane przy starcie z pendrive'a) — uzupełnienie
 

@@ -23,7 +23,7 @@ fi
 # The longest first: with a few at a time the whole set ends soonest that way (the times: the summary at the end). Three
 # share port 8443 (serwer_8443 in wspolne.sh) and stand apart, so they do not wait on each other: test-aktualizacja-siec,
 # test-powrot, test-sklep — the last one far from the end: it takes 5 minutes, alone at the end the other processors idled.
-TESTY="test-aktualizacja-siec test-most test-strefa test-pobrane test-pliki test-m4 test-skala test-powitanie test-jezyk test-wzorce test-powrot test-jasnosc test-sen test-dzwiek test-karta-dzwieku test-muzyka test-pendrive test-pendrive-otwieranie test-pendrive-zapis test-sklep test-m5f test-obok test-ratunek test-wydanie test-m6 test-wifi test-skarbiec test-siec test-m5 test-tpm"
+TESTY="test-aktualizacja-siec test-most test-strefa test-pobrane test-pliki test-m4 test-skala test-powitanie test-jezyk test-wzorce test-powrot test-jasnosc test-sen test-dzwiek test-karta-dzwieku test-muzyka test-pendrive test-pendrive-otwieranie test-pendrive-zapis test-dokumenty test-sklep test-m5f test-obok test-ratunek test-wydanie test-m6 test-wifi test-skarbiec test-siec test-m5 test-tpm"
 [ -z "${K1_TESTY_TYLKO:-}" ] || TESTY=$K1_TESTY_TYLKO
 # How many at once: as many as the processors (each QEMU has 2 of them, zones run nested inside): all 14 at once on
 # the 4 processors of a GitHub runner (0.11.1, PR Kons-OS#207) slowed everything down sevenfold — zones missed their times,

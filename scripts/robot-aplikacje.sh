@@ -27,7 +27,7 @@ for a in $APLIKACJE; do cp "strefy/$a.txt" "$T/$a.txt"; done
 : > "$T/bledy.txt"
 python3 -I scripts/odswiez-strefe.py --tylko-aplikacje --bledy-aplikacji "$T/bledy.txt" >/dev/null
 
-ZMIANY= OPISY=
+ZMIANY= OPISY= OPISY_EN=
 for a in $APLIKACJE; do
     if diff <(pakiety "$T/$a.txt") <(pakiety "strefy/$a.txt") >/dev/null 2>&1; then
         cp "$T/$a.txt" strefy/ # only the snapshot line moved: nothing new
@@ -43,15 +43,22 @@ for a in $APLIKACJE; do
     ZMIANY="${ZMIANY:+$ZMIANY-}$a-$W"
     OPISY="${OPISY:+$OPISY
 }- **$a $W** — biblioteki z Debiana 13: poprawki bezpieczeństwa (pakietów zmienionych: $N)."
+    OPISY_EN="${OPISY_EN:+$OPISY_EN
+}- **$a $W**: security fixes in libraries from Debian 13 (packages changed: $N)."
 done
 
 if [ -s "$T/bledy.txt" ]; then
     wyjscie "aplikacje_blad=1"
-    wyjscie "aplikacje_tytul=Robot aplikacji: tabela nie odświeżona — $(cut -f1 "$T/bledy.txt" | sort -u | paste -sd ',' | sed 's/,/, /g')"
-    { echo "Robot aplikacji (ADR 0094) nie odświeżył tabeli pakietów tych aplikacji ze Sklepu — ich tabele i wersje zostały"
-      echo "bez zmian, reszta poszła dalej:"; echo
+    wyjscie "aplikacje_tytul=Robot Store: a table was not refreshed ($(cut -f1 "$T/bledy.txt" | sort -u | paste -sd ',' | sed 's/,/, /g'))"
+    { echo "The Store robot (ADR 0094) could not refresh the package tables of these apps. Their tables and versions stay as they"
+      echo "were, the rest went on. A table that waits for a new base image (“czeka na nowy obraz bazowy”) is refreshed after the"
+      echo "next release of the K1 robot with a newer base; otherwise look at the roots of the app in \`scripts/odswiez-strefe.py\`"
+      echo "(APLIKACJE) and at its package in Debian 13."; echo
       while IFS=$'\t' read -r a powod; do echo "- \`strefy/$a.txt\`: $powod"; done < "$T/bledy.txt"
-      echo; echo "Co zrobić: „czeka na nowy obraz bazowy” mija samo po wydaniu robota K1 z nowszą bazą; inaczej sprawdzić"
+      echo; echo "### Po polsku"; echo
+      echo "Robot aplikacji (ADR 0094) nie odświeżył tabeli pakietów tych aplikacji ze Sklepu — ich tabele i wersje zostały"
+      echo "bez zmian, reszta poszła dalej (spis wyżej)."
+      echo "Co zrobić: „czeka na nowy obraz bazowy” mija samo po wydaniu robota K1 z nowszą bazą; inaczej sprawdzić"
       echo "korzenie aplikacji w \`scripts/odswiez-strefe.py\` (APLIKACJE) i paczkę w Debianie 13."
     } > build/robot-aplikacje.md
 fi
@@ -60,11 +67,16 @@ if [ -z "$ZMIANY" ]; then
     wyjscie "co=nic"
     exit 0
 fi
+{ echo "Store robot (ADR 0094): new versions of apps, without a new version of K1:"; echo
+  echo "$OPISY_EN"; echo
+  echo "Only package tables and \`strefy/sklep.txt\` changed. After the merge the workflow “Store apps” builds the images and adds"
+  echo "them to the Store catalog (the release k1-sklep); K1 downloads them in the background."
+} > build/robot-aplikacje-opis-en.md
 { echo "Robot aplikacji ze Sklepu (ADR 0094) — nowe wersje aplikacji, bez nowej wersji K1:"; echo
   echo "$OPISY"; echo
-  echo "Zmienione tylko tabele pakietów i \`strefy/sklep.txt\`. Po scaleniu workflow „Sklep — aplikacje” buduje obrazy"
+  echo "Zmienione tylko tabele pakietów i \`strefy/sklep.txt\`. Po scaleniu workflow „Store apps” buduje obrazy"
   echo "i dopisuje je do katalogu Sklepu (wydanie k1-sklep) — K1 pobiera je sam, w tle."
 } > build/robot-aplikacje-opis.md
 wyjscie "co=zmiana"
 wyjscie "galaz=robot/aplikacje-$ZMIANY"
-wyjscie "tytul=Robot aplikacji: $(echo "$OPISY" | sed -n 's/^- \*\*\([^*]*\)\*\*.*/\1/p' | paste -sd ';' | sed 's/;/; /g')"
+wyjscie "tytul=Robot Store: $(echo "$OPISY_EN" | sed -n 's/^- \*\*\([^*]*\)\*\*.*/\1/p' | paste -sd ';' | sed 's/;/; /g')"

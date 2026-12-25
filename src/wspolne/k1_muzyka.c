@@ -7,6 +7,7 @@
 
 #include "k1_bajty.h"
 #include "k1_dokument.h"
+#include "k1_dzwiek.h"
 
 static const uint8_t MAGIA[4] = { 'K', '1', 'M', '1' };
 
@@ -182,6 +183,19 @@ static const struct {
 #define K1_X_MUZ_JAKOSC_W(n, nr, nazwa, bity, czest) { nr, bity, czest, nazwa },
     K1_MUZ_JAKOSCI(K1_X_MUZ_JAKOSC_W)
 };
+
+uint32_t k1_muz_czestotliwosc(uint32_t plik, uint64_t ramki)
+{
+    static const uint32_t hz[] = {
+#define X_HZ(h, ...) h,
+        K1_DZW_CZESTOTLIWOSCI(X_HZ)
+#undef X_HZ
+    };
+    for (size_t i = sizeof hz / sizeof hz[0]; i-- > 1;)
+        if (plik >= hz[i] && plik % hz[i] == 0 && ramki > 0 && ramki / (plik / hz[i]) < K1_MUZ_MAKS_RAMEK)
+            return hz[i];
+    return K1_MUZ_CZESTOTLIWOSC;
+}
 
 int k1_muz_jakosc(const struct k1_muz_opis *o)
 {

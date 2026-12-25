@@ -24,6 +24,7 @@ struct k1_dek_praca {
     uint64_t dlugosc;
     int32_t mw, mh;
     int cel;
+    int32_t cx, cy, cw, ch; /* 0.30.0: only this part of the photo, in its pixels as seen; cw 0: all of it */
 };
 
 /* The answer: blad = 0 and w × h pixels in the sealed memfd given with it (the photo itself has zw × zh, turned as

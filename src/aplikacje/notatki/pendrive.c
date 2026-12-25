@@ -17,7 +17,7 @@
 
 static struct k1_dok_wpis pliki[K1_DOK_MAKS], plik; /* the file being read (id 0: none) */
 static uint8_t lista[K1_DOK_LISTA_MAKS];
-static char tekst[MAKS_TEKST];
+static uint8_t bajty[MAKS_TEKST];
 static uint32_t czeka; /* its number, before its entry is here */
 
 static void koniec(const char *co)
@@ -75,9 +75,9 @@ static void tresc_przyszla(const struct k1_komunikat *k, int fd)
     struct notatka *n;
     if (zmiana > 0)
         zapisz();
-    if (plik.id == 0 || k->obiekt != plik.id || k->a > MAKS_TEKST)
+    if (plik.id == 0 || k->obiekt != plik.id || (uint32_t)k->a > MAKS_TEKST)
         return;
-    if (k1_memfd_czytaj(fd, tekst, (size_t)k->a) != 0) {
+    if (k1_memfd_czytaj(fd, bajty, (size_t)k->a) != 0) {
         koniec(T("Nie udało się odczytać pliku z pendrive'a."));
         return;
     }
@@ -85,9 +85,11 @@ static void tresc_przyszla(const struct k1_komunikat *k, int fd)
         koniec(T("Najwięcej 256 notatek. Usuń którąś, żeby dodać nową"));
         return;
     }
-    memcpy(n->tekst, tekst, (size_t)k->a);
-    n->dl = (uint32_t)k->a;
-    n->tekst[n->dl] = '\0';
+    if (tresc_ustaw(n, bajty, (size_t)k->a, (uint64_t)k->a) != 0) {
+        wyjmij(n_nt - 1);
+        koniec(ZA_DUZY);
+        return;
+    }
     n->wlasna = n->wczytana = n->z_pendrive = 1;
     n->zmieniono = (int64_t)k1_teraz(); /* on top, as a new note */
     memcpy(n->nazwa, plik.nazwa, sizeof n->nazwa);

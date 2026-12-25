@@ -30,6 +30,23 @@ int k1_dok_otwiera(int program, int typ)
     return 0;
 }
 
+int32_t k1_dok_maska(int typ)
+{
+    int32_t m = 0;
+    for (size_t i = 0; i < PAR; i++)
+        if (otwieranie[i].typ == typ && otwieranie[i].program <= K1_APL_MAKS)
+            m |= 1 << (otwieranie[i].program - 1);
+    return m;
+}
+
+int k1_dok_aplikacja(int apl)
+{
+    for (size_t i = 0; i < PAR; i++)
+        if (otwieranie[i].program == apl)
+            return apl <= K1_APL_MAKS;
+    return 0;
+}
+
 int k1_dok_domyslna(int typ)
 {
     for (size_t i = 0; i < PAR; i++)

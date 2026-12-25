@@ -4,32 +4,33 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY); po angielsku: [`README.en.md`](../README.en.md). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.29.9)
+## Co już jest (0.30.0)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
   (K1 dobiera ją do ekranu sam). Pulpit z ikonami, paskiem na dole, menu Start i paskiem na górze: sieć, bateria, jasność, dźwięk, zegar.
 - **Aplikacje K1:** Pliki, Notatki, Podgląd zdjęć (PNG, JPEG, GIF, BMP, WebP), Muzyka (MP3, FLAC, WAV, Ogg Vorbis, także Hi-Res),
   Zegar z drugim miastem świata, Kalkulator, Zasoby, Ustawienia, Sklep, Instalator.
-- **Pliki:** foldery jak w Windows, Kosz, przeciąganie, „Otwórz za pomocą”, import z pendrive'a (FAT, tylko odczyt). Wszystko leży
+- **Pliki:** foldery jak w Windows, Kosz, przeciąganie (także na okna Notatek, Podglądu i Muzyki), „Otwórz za pomocą”. Wszystko leży
   zaszyfrowane na partycji K1-DANE.
+- **Pendrive'y:** do czterech naraz, pod swoimi nazwami. K1 czyta FAT, exFAT i NTFS, otwiera pliki wprost i zapisuje na FAT i exFAT.
 - **Przeglądarka:** Firefox w osobnej mikro-maszynie, sesje Ogólna, Bank i Prywatna. Strony i filmy może rysować karta graficzna
   (Intel od Gen9 do Meteor / Arrow Lake, Radeony zintegrowane i laptopowe). Pobrane pliki trafiają od razu do Plików.
 - **Sklep:** LibreOffice i Discord, każde w swojej mikro-maszynie, z dostępem pokazanym przed instalacją i z własnymi aktualizacjami.
 - **Dźwięk:** głośność każdej sesji osobno, korektor, Kons Spatial Audio, słuchawki przejmują dźwięk same; mikrofon słyszy tylko to,
   czemu użytkownik pozwoli, a K1 pokazuje wtedy znak na pasku.
-- **Laptop:** plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii.
+- **Laptop:** gładzik z powiększaniem dwoma palcami i gestami trzema palcami, plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii.
 - **Bezpieczeństwo:** Secure Boot z kluczem K1, hasło tylko na ekranie zabezpieczeń (Ctrl+Alt+Del) i przy włączaniu, zgoda na nową
   klawiaturę z USB, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
 
 **Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI, USB
 i Bluetooth, kart Wi-Fi Broadcom i nowszych Qualcomm (WCN6855, WCN7850), głośników ze wzmacniaczami Cirrus, hibernacji, usypiania po
-bezczynności, zapisu na zwykły pendrive. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
+bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
 
 ## Uruchom w maszynie wirtualnej
 1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (ok. 27 MB; bez przeglądarki — K1 nie ma
    napędu CD; przeglądarka jest na pendrive'ie i dysku).
-   (Albo Actions → „K1 — budowa i testy” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
+   (Albo Actions → „K1 build and tests” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
 2. **VirtualBox** (zalecany): Nowa maszyna → typ *Other Linux (64-bit)*, bez dysku twardego.
    - Pamięć: **1024 MB**, procesory: **2**.
    - Mysz i klawiatura działają od razu (sprawdzone w VirtualBoxie z EFI). Jeśli kursor się nie
@@ -71,8 +72,8 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    **„Twój komputer”** mówi, co K1 tu widzi — procesor, karty graficzne, pamięć, dyski, Secure Boot i TPM — i czy będzie szybka
    grafika. Potem jest pulpit. Przy
    następnym starcie tego samego pendrive'a K1 już nie pyta; zainstalować go można w każdej chwili Instalatorem z menu Start.
-   Klawiatura, TrackPoint, touchpad (ruch, kliknięcia i przewijanie
-   dwoma palcami) i mysz USB z kółkiem powinny działać. Na górnym pasku przy głośniku — bateria
+   Klawiatura, TrackPoint, gładzik (ruch, kliknięcia, przewijanie i powiększanie
+   dwoma palcami; trzy palce w górę pokazują okna, w dół pulpit, w bok następne okno) i mysz USB z kółkiem powinny działać. Na górnym pasku przy głośniku — bateria
    (procent; błyskawica, gdy podłączysz zasilacz — zmiana widoczna do 15 s; kliknięcie baterii — okienko z czasem
    i poborem mocy). Obok baterii — **słońce**: kliknięcie otwiera okienko „Jasność” z suwakiem; jasność zmienisz też
    w Ustawieniach → Ekran i klawiszami jasności (Fn) — na środku ekranu pokazuje się wtedy na chwilę pigułka ze słońcem.
@@ -204,7 +205,7 @@ w [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 4.
 ## Jak sprawdzić testy bez instalowania niczego
 Każda zmiana w systemie przechodzi pełne testy na GitHubie, zanim trafi do `beta` albo `main`:
 
-1. Zakładka **Pull requests** → zamknięty PR → zakładka **Checks** (albo **Actions** → „K1 — budowa i testy” → przebieg
+1. Zakładka **Pull requests** → zamknięty PR → zakładka **Checks** (albo **Actions** → „K1 build and tests” → przebieg
    z gałęzi PR-a).
 2. Zielony ✔ = system się zbudował i przeszedł wszystkie testy (logi i zrzuty ekranu w artefakcie `k1-<wersja>-logi`).
    Po scaleniu CI już tylko buduje i tworzy wydanie.

@@ -403,6 +403,13 @@ void przeciaganie(void)
     EXPECT(ok(K(K1_KOM_PRZECIAGANIE_KONIEC, 2, K1_PC_FOLDER, K1_DOK_PIERWSZY, 0, 0, 0), od_e));
     EXPECT(zle(K(K1_KOM_PRZECIAGANIE_KONIEC, 2, K1_PC_STREFA, K1_STREFY_MAKS + 1, 0, 0, 0), od_e));
     EXPECT(zle(K(K1_KOM_PRZECIAGANIE_KONIEC, 2, K1_PC_PENDRIVE, 0, 0, 0, 0), od_e));       /* never onto the stick */
+    EXPECT(ok(K(K1_KOM_PRZECIAGANIE_KONIEC, 2, K1_PC_APLIKACJA, K1_APL_PODGLAD, 0, 0, 0), od_e)); /* 0.30.0 */
+    EXPECT(zle(K(K1_KOM_PRZECIAGANIE_KONIEC, 2, K1_PC_APLIKACJA, K1_APL_MAKS + 1, 0, 0, 0), od_e) &&
+           zle(K(K1_KOM_PRZECIAGANIE_KONIEC, 2, K1_PC_APLIKACJA, 0, 0, 0, 0), od_e));
+    EXPECT(ok(K(K1_KOM_PRZECIAGANIE_APL, 1, 0, 0, 0, 0, 0), do_e) && ok(K(K1_KOM_PRZECIAGANIE_APL, 1, (1 << K1_APL_MAKS) - 1, 0, 0, 0, 0), do_e));
+    EXPECT(zle(K(K1_KOM_PRZECIAGANIE_APL, 1, 1 << K1_APL_MAKS, 0, 0, 0, 0), do_e) && zle(K(K1_KOM_PRZECIAGANIE_APL, 1, -1, 0, 0, 0, 0), do_e) &&
+           zle(K(K1_KOM_PRZECIAGANIE_APL, 1, 1, 1, 0, 0, 0), do_e) && zle(K(K1_KOM_PRZECIAGANIE_APL, 0, 1, 0, 0, 0, 0), do_e) &&
+           zle(K(K1_KOM_PRZECIAGANIE_APL, 1, 1, 0, 0, 0, 0), od_e));
     EXPECT(zle(K(K1_KOM_PRZECIAGANIE_KONIEC, 2, K1_PC_KOSZ, 0, 0, 1, 0), od_e));
     EXPECT(ok(K(K1_KOM_UPUSC_STREFA, 1, 0, 0, 1, 0, 0), od_e) && ok(K(K1_KOM_UPUSC_STREFA, 1, 1919, 1079, K1_PRZ_DO_STREFY_MAKS, 0, 0), od_e));
     EXPECT(zle(K(K1_KOM_UPUSC_STREFA, 1, -1, 0, 1, 0, 0), od_e) && zle(K(K1_KOM_UPUSC_STREFA, 1, 0, 0, 0, 0, 0), od_e));

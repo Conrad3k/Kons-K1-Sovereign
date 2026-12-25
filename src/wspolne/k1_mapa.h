@@ -108,7 +108,6 @@ _Static_assert(offsetof(struct k1_mapa_czesc, rodzaj) == 16, "k1_mapa_czesc: rod
 _Static_assert(sizeof(struct k1_mapa_dysk) == 16 + 24 * K1_MAPA_CZESCI, "k1_mapa_dysk: fixed size");
 _Static_assert(offsetof(struct k1_mapa_dysk, sektory) == 8 && offsetof(struct k1_mapa_dysk, c) == 16, "k1_mapa_dysk");
 _Static_assert(offsetof(struct k1_mapa, d) == 8, "k1_mapa: disks at 8");
-#define K1_MAPA_BAJTY sizeof(struct k1_mapa)
 
 /* The question nadzorca asks: `n` disks, each with its sector size and sectors; everything else zero. */
 void k1_mapa_pytanie(struct k1_mapa *m, int n, const uint32_t *sektor, const uint64_t *sektory);

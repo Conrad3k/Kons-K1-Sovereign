@@ -20,10 +20,11 @@ is bass), each higher than the one before (zero crossings); the zone's tone come
 
     python3 -I testy/qemu/k1dzwiek.py PLIK.wav   — exit 0 when all hold"""
 import array
+import math
 import struct
 import sys
 
-CZESTOTLIWOSC = 48000
+CZESTOTLIWOSC = 48000  # of the file; scripts/test-muzyka.sh sets its own (96000)
 PROG = 60          # a sample above this (of 32767) is sound, not silence
 BLOK = 240         # 5 ms
 PRZERWA = 0.25     # a gap shorter than this does not end a sound (an underrun in emulation)
@@ -146,6 +147,15 @@ def korektor_db(hz, pasmo_hz, pol):
 
 def rms(s):
     return (sum(v * v for v in s) / max(len(s), 1)) ** 0.5
+
+
+def ton(s, hz):
+    """The amplitude of the tone `hz` in the samples `s` (Goertzel; a Hann window)"""
+    n = len(s)
+    k, a, b = 2 * math.cos(2 * math.pi * hz / CZESTOTLIWOSC), 0.0, 0.0
+    for i, v in enumerate(s):
+        a, b = v * (0.5 - 0.5 * math.cos(2 * math.pi * i / n)) + k * a - b, a
+    return 4 * math.sqrt(max(a * a + b * b - k * a * b, 0)) / n
 
 
 def czestotliwosc(s):

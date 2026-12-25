@@ -41,10 +41,8 @@ static const int pasma_do[K1_PRZ_PASMA_N] = { K1_PRZ_PASMA(K1_X_PRZ_PASMO_DO) };
 static const uint32_t pasma_kolory[K1_PRZ_PASMA_N] = { K1_PRZ_PASMA(K1_X_PRZ_PASMO_KOLOR) };
 
 #define K1_X_PRZ_NAZWA(n, nazwa, ...) nazwa,
-#define K1_X_PRZ_OPIS(n, nazwa, opis, ...) opis,
-#define K1_X_PRZ_MIEJSCA(n, nazwa, opis, ...) { __VA_ARGS__ },
+#define K1_X_PRZ_MIEJSCA(n, nazwa, ...) { __VA_ARGS__ },
 static const char *const sceny_nazwy[K1_PRZ_SCEN] = { K1_PRZ_SCENY(K1_X_PRZ_NAZWA) };
-static const char *const sceny_opisy[K1_PRZ_SCEN] = { K1_PRZ_SCENY(K1_X_PRZ_OPIS) };
 static const int16_t sceny[K1_PRZ_SCEN][3 * K1_PRZ_PASMA_N] = { K1_PRZ_SCENY(K1_X_PRZ_MIEJSCA) };
 
 /* The early reflections (rule 5: a table): frames after the sound, the ear (0 L, 1 R), the gain — a small room's walls,
@@ -78,11 +76,6 @@ uint32_t k1_prz_pasmo_kolor(int pasmo)
 const char *k1_prz_scena_nazwa(int nr)
 {
     return nr >= 0 && nr < K1_PRZ_SCEN ? sceny_nazwy[nr] : "";
-}
-
-const char *k1_prz_scena_opis(int nr)
-{
-    return nr >= 0 && nr < K1_PRZ_SCEN ? sceny_opisy[nr] : "";
 }
 
 void k1_prz_scena_gotowa(int nr, struct k1_prz_scena *s)

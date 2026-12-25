@@ -1,6 +1,6 @@
-name: Sprzątanie artefaktów
+name: Clean up artifacts
 
-# Codziennie (i ręcznie: Actions → „Sprzątanie artefaktów” → Run workflow, i przy zmianie tego pliku na main) usuwa
+# Codziennie (i ręcznie: Actions → „Clean up artifacts” → Run workflow, i przy zmianie tego pliku na main) usuwa
 # artefakty, które zajmują limit miejsca konta — gdy go zabraknie, CI nie zapisuje logów testów:
 #   - artefakty spoza K1 (nazwy bez „k1-”),
 #   - artefakty K1 (logi testów, obrazy z PR-ów) starsze niż 1 dzień (i tak wygasają po 7).
@@ -20,7 +20,7 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Usuń artefakty spoza K1 i starsze niż 1 dzień
+      - name: Remove artifacts that are not K1's or are older than a day
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -31,8 +31,8 @@ jobs:
                   | select((.name | startswith(\"k1-\") | not) or .created_at < \"$granica\")
                   | \"\(.id) \(.name) \(.size_in_bytes)\"" \
             > stare.txt
-          echo "Do usunięcia: $(wc -l < stare.txt) artefaktów (K1 sprzed $granica)"
+          echo "To remove: $(wc -l < stare.txt) artifacts (K1's from before $granica)"
           while read -r id nazwa rozmiar; do
-            echo "usuwam $nazwa ($((rozmiar / 1048576)) MiB)"
+            echo "removing $nazwa ($((rozmiar / 1048576)) MiB)"
             gh api -X DELETE "repos/$REPO/actions/artifacts/$id"
           done < stare.txt

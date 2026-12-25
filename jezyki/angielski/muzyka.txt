@@ -29,3 +29,8 @@
 "Nic nie gra" = "Nothing is playing"
 "Muzyka z pendrive'a" = "Music from a USB stick"
 "Moja biblioteka" = "My library"
+"Karta gra w częstotliwości pliku, bez przeliczania." = "The sound card plays at the file's own sample rate."
+"Pełną częstotliwość pliku słychać w słuchawkach na kablu." = "Plug in wired headphones to hear the file at its full sample rate."
+"Pełna częstotliwość pliku gra bez korektora i Kons Spatial Audio." = "Turn off the equalizer and Kons Spatial Audio to hear the full sample rate."
+"Karta dźwiękowa nie gra w częstotliwości tego pliku." = "The sound card can't play at this file's sample rate."
+"Plik jest długi albo ma ponad 192 kHz, więc K1 gra go w niższej częstotliwości." = "The file is long or above 192 kHz, so K1 plays it at a lower sample rate."

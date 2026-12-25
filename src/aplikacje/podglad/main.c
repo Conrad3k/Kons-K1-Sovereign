@@ -331,7 +331,7 @@ int main(void)
     apl.klawisz = klawisz;
     apl.przewin = przewin;
     apl.szczypanie = szczypanie;
-    apl.zegar = widok_zegar;
+    apl.zegar = obraz_zegar;
     uklad();
     dane_start();
     obraz_start();

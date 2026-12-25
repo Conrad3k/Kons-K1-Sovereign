@@ -18,7 +18,8 @@ static struct k1_prz_co co(int zrodlo, int cel, int ile)
     c.cel = cel;
     c.ile = ile;
     c.wolne_mb = -1;
-    c.cel_nazwa = cel == K1_PC_FOLDER ? "Obrazy" : cel == K1_PC_STREFA ? "Ogólna" : cel == K1_PC_PENDRIVE ? "KINGSTON" : NULL;
+    c.cel_nazwa = cel == K1_PC_FOLDER ? "Obrazy" : cel == K1_PC_STREFA ? "Ogólna" : cel == K1_PC_PENDRIVE ? "KINGSTON" : cel == K1_PC_APLIKACJA ? "Podgląd" : NULL;
+    c.otwiera = cel == K1_PC_APLIKACJA;
     c.nazwa = "IMG_0001.JPG";
     return c;
 }
@@ -58,6 +59,11 @@ static void t_tabela(void)
         { K1_PZ_KOSZ, K1_PC_STREFA, K1_PD_ODMOWA, K1_ZN_NIE, "Z Kosza możesz tylko przywrócić" },
         { K1_PZ_PENDRIVE, K1_PC_STREFA, K1_PD_DO_STREFY, K1_ZN_KOPIUJ, "Kopia do sesji „Ogólna”" },
         { K1_PZ_STALY, K1_PC_STREFA, K1_PD_ODMOWA, K1_ZN_NIE, "są stałe" },
+        { K1_PZ_FOLDER, K1_PC_APLIKACJA, K1_PD_OTWORZ, K1_ZN_PRZENIES, "Otwórz w oknie „Podgląd”" },
+        { K1_PZ_PULPIT, K1_PC_APLIKACJA, K1_PD_OTWORZ, K1_ZN_PRZENIES, "Otwórz w oknie „Podgląd”" },
+        { K1_PZ_KOSZ, K1_PC_APLIKACJA, K1_PD_ODMOWA, K1_ZN_NIE, "Z Kosza możesz tylko przywrócić" },
+        { K1_PZ_PENDRIVE, K1_PC_APLIKACJA, K1_PD_OTWORZ, K1_ZN_PRZENIES, "Otwórz w oknie „Podgląd”" },
+        { K1_PZ_STALY, K1_PC_APLIKACJA, K1_PD_ODMOWA, K1_ZN_NIE, "są stałe" },
     };
     int sprawdzone = 0;
     for (int z = 1; z <= K1_PZ_MAKS; z++)
@@ -160,6 +166,17 @@ static void t_kopia(void)
     c = co(K1_PZ_FOLDER, K1_PC_STREFA, 1);
     c.ten_sam = 1; /* never "the folder they lie in" */
     EXPECT(ocen(c).dzialanie == K1_PD_DO_STREFY);
+    /* 0.30.0: an application opens one file of a type it knows */
+    c = co(K1_PZ_FOLDER, K1_PC_APLIKACJA, 1);
+    c.kopia = c.ten_sam = 1; /* Ctrl changes nothing */
+    EXPECT(ocen(c).dzialanie == K1_PD_OTWORZ);
+    c.otwiera = 0;
+    o = ocen(c);
+    EXPECT(o.dzialanie == K1_PD_ODMOWA && o.znak == K1_ZN_NIE && strstr(o.znak_tekst, "nie otwiera takich plików") != NULL);
+    c.folderow = 1;
+    EXPECT(strstr(ocen(c).tekst, "tylko plik.") != NULL);
+    c = co(K1_PZ_PENDRIVE, K1_PC_APLIKACJA, 2);
+    EXPECT(ocen(c).dzialanie == K1_PD_ODMOWA && strstr(ocen(c).tekst, "upuść jeden plik") != NULL);
 }
 
 /* D8: one file without a question; more than one, or a folder with something inside (the desktop: any folder). */

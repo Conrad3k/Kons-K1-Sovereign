@@ -30,7 +30,7 @@ uint32_t k1_dzw_dodaj(float *suma, const uint8_t *probki, int format, uint32_t r
 /* The sum × gain (the volume of K1), in place. */
 void k1_dzw_glosnosc(float *suma, uint32_t ramki, float wzm);
 
-/* The limiter: the sum never beyond ±1.0 after it. Where a frame would go beyond, the gain of both channels comes down to
+/* The limiter: the sum never beyond ±1.0 after it (its times in frames: at 96 kHz half as long, at 192 kHz a quarter). Where a frame would go beyond, the gain of both channels comes down to
  * what it needs — gently, starting up to K1_DZW_OGR_ATAK frames before it within the same period (the service has the
  * whole period before it writes the card, so this adds no delay) — and comes back up to 1.0 slowly (6 dB in
  * K1_DZW_OGR_POWROT frames). Below full scale and at the gain 1.0 it changes nothing. */
@@ -40,7 +40,7 @@ struct k1_dzw_ogranicznik {
     float g; /* the gain at the end of the last period (1.0: not limiting) */
 };
 void k1_dzw_ogranicznik_start(struct k1_dzw_ogranicznik *o);
-/* `ramki` ≤ K1_DZW_OKRES. Returns 1 when it lowered anything in this period (the service counts such periods). */
+/* `ramki` ≤ K1_DZW_OKRES_MAKS. Returns 1 when it lowered anything in this period (the service counts such periods). */
 int k1_dzw_ogranicz(struct k1_dzw_ogranicznik *o, float *suma, uint32_t ramki);
 
 /* The card's samples: `bajty` each (2: int16, 3: 24 bits packed, 4: an int32 word, its top `bity` bits used — so HDA

@@ -1,4 +1,4 @@
-# Historia zmian K1
+# Historia zmian Kons K1
 
 Since 0.30.0 every entry begins in English; the same in Polish follows under “Po polsku”. An entry is also the description
 of its release on GitHub.
@@ -7,6 +7,73 @@ Format: od 0.30.0 wpis wersji zaczyna się po angielsku, a pod nagłówkiem „P
 **Dodane**, **Zmienione**, **Naprawione**, **Usunięte** (tylko potrzebne); wpis jest zarazem opisem wydania na GitHubie. Numeracja: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md#wersjonowanie). Tagi wersji
 K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim repozytorium projektu,
 [Conrad3k/Kons-OS](https://github.com/Conrad3k/Kons-OS/blob/main/CHANGELOG.md).
+
+-----------------------------------------------------------------------------------------------------------------
+
+
+## [0.30.0] BETA — 2026-12-26
+
+**Beta release: a touchpad that zooms and swipes, USB sticks that open and save, sharper photos, music above 48 kHz, and calmer windows.**
+
+**Touchpad:** spread or pinch two fingers to zoom a web page, a document in LibreOffice or a photo. Scrolling glides on for a moment after you lift your fingers. Three fingers up show all windows, down the desktop, sideways the next window. **USB sticks** appear under their own names, up to four at once. K1 now reads exFAT and NTFS too, opens files straight from the stick, and saves to FAT and exFAT sticks; NTFS stays read-only. **Lock** no longer closes anything: the password screen slides down like a curtain, and your windows are there when you come back. **Windows** open, close and minimize with a light motion, and the browser starts at its final size right away. **Photos** stay sharp when you zoom in, down to their own pixels. **Notes** opens older Polish texts and files up to 1 MB. **Music** plays files up to 192 kHz without resampling, in wired headphones.
+
+### Added
+- **Touchpad gestures:** pinch to zoom, momentum scrolling and three-finger swipes. Settings → Mouse → Touchpad has a separate speed and a switch for each of them.
+- **USB sticks:** names, up to four at once, exFAT and NTFS. Photos, music and notes open straight from the stick, with the next ones from the same folder. A document or a film opens in its app as a copy.
+- **Saving to USB sticks** (FAT16, FAT32, exFAT): copy from Files, new folder, rename, delete. **Eject** ends the work with the stick.
+- **Dropping a file on a window** of Notes, Viewer or Music opens it there. The label by the pointer says what will happen.
+- **Thumbnails of documents** (ODT, ODS, ODP, ODG, DOCX, XLSX, PPTX) that carry a picture of themselves. Others keep their icon.
+- **Log out** closes all programs and locks the data, as Lock did before.
+- **Music above 48 kHz:** 88.2, 96, 176.4 and 192 kHz files reach the sound card as they are, in wired headphones, with the equalizer flat and Kons Spatial Audio off. When a track plays lower, Music shows, for example, “96 → 48 kHz”; point at it to see why.
+
+### Changed
+- **Lock keeps your windows open.** The password screen slides over the running desktop, without a moment of black.
+- **Opening windows:** a light motion for K1 programs and sessions. A session closed as maximized opens maximized. The screen shown while an app starts is new, and says what is happening.
+- **Zooming in Viewer:** with the mouse wheel or two fingers, at the pointer. The part in view is read again from the file at full resolution.
+- **Notes** opens Windows-1250, ISO 8859-2 and UTF-16 texts and always saves UTF-8. The limit is 1 MB, up from 16 KB.
+
+### Fixed
+- **Sound after a short gap:** when a busy computer left the sound card without data, K1 dropped the next 21 ms of sound. Now it plays them.
+- **Music on battery:** the player redrew its whole window without a break while a track played. Now it does so four times a second.
+
+### Under the hood
+- Decisions: ADR 0113–0118. exFAT and NTFS are read by K1's own code, inside the same sandbox as before; the kernel has no driver for them. Saving is the job of a separate program (`pisarz`), started for one task on one stick, only after your click.
+- Tidying: functions and texts that nothing used any more are gone (reading FAT files, the catalog of the Store, scenes of Kons Spatial Audio).
+- The runs in GitHub Actions and the robots' pull requests and issues are described in English.
+- Nothing in this version is a one-way door: the Main branch can read everything it writes.
+
+### Po polsku
+
+**Wydanie gałęzi Beta: gładzik, który powiększa i przełącza okna, pendrive'y z otwieraniem i zapisem, ostrzejsze zdjęcia, muzyka ponad 48 kHz i spokojniejsze okna.**
+
+**Gładzik:** dwa palce rozsuwane i zsuwane powiększają stronę, dokument w LibreOffice i zdjęcie. Przewijanie toczy się jeszcze chwilę po puszczeniu palców. Trzy palce w górę pokazują wszystkie okna, w dół pulpit, w bok następne okno. **Pendrive'y** widać pod ich nazwami, do czterech naraz. K1 czyta też exFAT i NTFS, otwiera pliki wprost z pendrive'a i zapisuje na FAT i exFAT; NTFS zostaje tylko do odczytu. **„Zablokuj”** niczego już nie zamyka: ekran hasła opada jak kurtyna, a po powrocie okna są tam, gdzie były. **Okna** otwierają się, zamykają i minimalizują lekkim ruchem, a przeglądarka od razu ma swój rozmiar. **Zdjęcia** po powiększeniu są ostre, aż do własnych pikseli. **Notatki** otwierają dawne polskie teksty i pliki do 1 MB. **Muzyka** gra pliki do 192 kHz bez przeliczania, w słuchawkach na kablu.
+
+Opis w K1: Gładzik powiększa dwoma palcami, a trzema przełącza okna. Pendrive ma nazwę, pliki otwierają się z niego wprost, można na nim zapisywać. „Zablokuj” zostawia otwarte okna. Zdjęcia są ostre w powiększeniu, a muzyka gra do 192 kHz w słuchawkach na kablu.
+
+### Dodane
+- **Gesty gładzika:** powiększanie dwoma palcami, rozpęd przewijania i trzy palce. Ustawienia → Mysz → Gładzik mają osobną szybkość i wyłącznik każdego z nich.
+- **Pendrive'y:** nazwy, do czterech naraz, exFAT i NTFS. Zdjęcia, muzyka i notatki otwierają się wprost, razem z następnymi z tego samego folderu. Dokument albo film idzie do swojego programu jako kopia.
+- **Zapis na pendrive** (FAT16, FAT32, exFAT): kopiowanie z Plików, nowy folder, zmiana nazwy, usuwanie. **„Wysuń”** kończy pracę z pendrive'em.
+- **Plik upuszczony na okno** Notatek, Podglądu albo Muzyki otwiera się w nim. Napis przy kursorze mówi, co się stanie.
+- **Miniatury dokumentów** (ODT, ODS, ODP, ODG, DOCX, XLSX, PPTX), które mają w sobie swój obrazek. Pozostałe zachowują ikonę.
+- **„Wyloguj”** zamyka wszystkie programy i blokuje dane, tak jak dotąd „Zablokuj”.
+- **Muzyka ponad 48 kHz:** pliki 88,2, 96, 176,4 i 192 kHz docierają do karty dźwiękowej takie, jakie są, w słuchawkach na kablu, z płaskim korektorem i wyłączonym Kons Spatial Audio. Gdy utwór gra niżej, Muzyka pisze na przykład „96 → 48 kHz”, a po wskazaniu mówi czemu.
+
+### Zmienione
+- **„Zablokuj” zostawia otwarte okna.** Ekran hasła nasuwa się na działający pulpit, bez chwili czerni.
+- **Otwieranie okien:** lekki ruch w programach K1 i sesjach. Sesja zamknięta jako zmaksymalizowana od razu otwiera się zmaksymalizowana. Ekran uruchamiania jest nowy i mówi, co się dzieje.
+- **Powiększanie w Podglądzie:** kółkiem myszy albo dwoma palcami, w miejscu kursora. Widoczną część K1 czyta z pliku jeszcze raz, w pełnej rozdzielczości.
+- **Notatki** otwierają teksty Windows-1250, ISO 8859-2 i UTF-16, a zapisują zawsze UTF-8. Limit to 1 MB zamiast 16 KB.
+
+### Naprawione
+- **Dźwięk po krótkiej przerwie:** gdy zajęty komputer nie dał karcie dźwięku na czas, K1 gubił jego następne 21 ms. Teraz je odtwarza.
+- **Muzyka na baterii:** podczas grania odtwarzacz rysował całe okno od nowa bez przerwy. Teraz robi to cztery razy na sekundę.
+
+### Pod spodem
+- Decyzje: ADR 0113–0118. exFAT i NTFS czyta własny kod K1, w tej samej klatce co dotąd; sterowników w jądrze nie ma. Zapisuje osobny program (`pisarz`), uruchamiany do jednego zadania na jednym pendrivie, dopiero po geście użytkownika.
+- Porządki: zniknęły funkcje i teksty, z których nic już nie korzystało (odczyt FAT, katalog Sklepu, sceny Kons Spatial Audio).
+- Przebiegi w GitHub Actions oraz PR-y i zgłoszenia robotów mają opisy po angielsku.
+- Drzwi w jedną stronę: brak. Gałąź Główna przeczyta wszystko, co ta wersja zapisze.
 
 ## [0.29.10] — 2026-12-25
 

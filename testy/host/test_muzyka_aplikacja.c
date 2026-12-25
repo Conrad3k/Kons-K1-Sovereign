@@ -63,16 +63,25 @@ static void t_szczegoly(void)
     struct k1_muz_opis o;
     memset(&o, 0, sizeof o);
     o.typ = K1_TYP_FLAC, o.bity = 24, o.czestotliwosc = 96000;
-    muz_szczegoly(&o, t, sizeof t);
+    muz_szczegoly(&o, 0, t, sizeof t);
     EXPECT(strcmp(t, "FLAC  ·  24 bity  ·  96 kHz") == 0);
+    muz_szczegoly(&o, 96000, t, sizeof t); /* the card at its rate: the same */
+    EXPECT(strcmp(t, "FLAC  ·  24 bity  ·  96 kHz") == 0);
+    muz_szczegoly(&o, 48000, t, sizeof t); /* 0.30.0: a card that plays it lower */
+    EXPECT(strcmp(t, "FLAC  ·  24 bity  ·  96 → 48 kHz") == 0);
+    o.czestotliwosc = 176400;
+    muz_szczegoly(&o, 88200, t, sizeof t);
+    EXPECT(strcmp(t, "FLAC  ·  24 bity  ·  176,4 → 88,2 kHz") == 0);
     o.bity = 16, o.czestotliwosc = 44100;
-    muz_szczegoly(&o, t, sizeof t);
+    muz_szczegoly(&o, 48000, t, sizeof t); /* up to 48 kHz nothing is lost: only what the file is */
+    EXPECT(strcmp(t, "FLAC  ·  16 bitów  ·  44,1 kHz") == 0);
+    muz_szczegoly(&o, 0, t, sizeof t);
     EXPECT(strcmp(t, "FLAC  ·  16 bitów  ·  44,1 kHz") == 0);
     o.typ = K1_TYP_MP3, o.bity = 0, o.czestotliwosc = 0;
-    muz_szczegoly(&o, t, sizeof t);
+    muz_szczegoly(&o, 0, t, sizeof t);
     EXPECT(strcmp(t, "MP3") == 0);
     o.typ = K1_TYP_VORBIS, o.czestotliwosc = 48000;
-    muz_szczegoly(&o, t, 8); /* cut, not over */
+    muz_szczegoly(&o, 0, t, 8); /* cut, not over */
     EXPECT(strlen(t) == 7);
 }
 

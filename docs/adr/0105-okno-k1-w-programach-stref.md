@@ -1,6 +1,6 @@
 # 0105. Okno plików K1 w programach stref: moduł GTK zamiast portalu
 
-- Status: Przyjęty; wdrażany w 0.28.5
+- Status: Przyjęty; wdrożony w 0.28.5
 - Data: 2026-12-22
 - Dotyczy: ADR 0052 pkt 14 (okno wyboru pliku w Firefoksie), ADR 0104, ADR 0103 pkt 8 (bez portalu D-Bus), ADR 0043 (strefa)
 

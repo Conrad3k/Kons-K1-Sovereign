@@ -1,9 +1,9 @@
-name: Sklep — aplikacje
+name: Store apps
 # 0.25.5: a run the robots asked for, and the daily one, say so; a push keeps GitHub's name (the commit's title).
 run-name: >-
-  ${{ github.event_name == 'schedule' && 'Sklep — codzienne odświeżenie katalogów'
+  ${{ github.event_name == 'schedule' && 'Store: daily refresh of the catalogs'
   || github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && (github.ref_name == 'main'
-  && 'Sklep — katalog po scaleniu robota' || format('Robot Sklepu — sprawdzenie warstw na gałęzi {0}', github.ref_name))
+  && 'Store: catalog after the robot''s merge' || format('Robot Store: check of the layers on branch {0}', github.ref_name))
   || '' }}
 
 # 0.25.0 (ADR 0094). Aplikacje ze Sklepu mają własne wersje (strefy/sklep.txt), niezależne od wydań K1, i własne stałe
@@ -78,17 +78,17 @@ jobs:
       GALAZ: ${{ matrix.galaz }}
       K1_SKLEP: build/sklep
     steps:
-      - name: Pobierz kod
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ matrix.galaz }}
 
-      - name: Narzędzie wydania
+      - name: The release tool
         run: make build/obj/wydanie
 
       # The catalogs as they are now; Beta first takes Main's newer entries of its compatibility (Główna has priority),
       # then the plan: which applications have no entry of their version for this tree's base image
-      - name: Katalogi i plan
+      - name: Catalogs and plan
         id: plan
         run: |
           set -eu
@@ -118,15 +118,15 @@ jobs:
           fi
           DO=$(python3 -I scripts/katalog-sklepu.py plan "$STARY"; python3 -I scripts/katalog-sklepu.py plan "$STARY_EN" en)
           DO=$(echo $DO)
-          echo "### Sklep — $GALAZ: zgodność obrazu bazowego ${Z%"${Z#????????????????}"}…" >> "$GITHUB_STEP_SUMMARY"
-          echo "Do zbudowania: ${DO:-nic}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "### Store, $GALAZ: compatibility of the base image ${Z%"${Z#????????????????}"}…" >> "$GITHUB_STEP_SUMMARY"
+          echo "To build: ${DO:-nothing}" | tee -a "$GITHUB_STEP_SUMMARY"
           { echo "g=$G"; echo "plik=$PLIK"; echo "stary=$STARY"; echo "plik_en=$EN"; echo "stary_en=$STARY_EN"; echo "zgodnosc=$Z"
             [ -z "$DO" ] || echo "budowa=1"; } >> "$GITHUB_OUTPUT"
         env:
           K1_KLUCZ_PODPISU: ${{ (matrix.galaz == 'main' || matrix.galaz == 'beta') && secrets.K1_KLUCZ_PODPISU || '' }}
 
       # The same caches as k1.yml (the same keys): the tools, the downloads, Mesa
-      - name: Klucze pamięci podręcznej
+      - name: Cache keys
         if: steps.plan.outputs.budowa == '1'
         id: klucze
         run: |
@@ -134,7 +134,7 @@ jobs:
           echo "pobrane=k1-pobrane-${{ hashFiles('scripts/wspolne.sh', 'jadro/oprogramowanie-kart.txt', 'strefy/baza.txt', 'strefy/przegladarka.txt', 'src/zewnetrzne/va/zrodla.txt', 'src/zewnetrzne/ffmpeg/zrodla.txt', 'src/zewnetrzne/mesa/zrodla.txt') }}" >> "$GITHUB_OUTPUT"
           echo "mesa=k1-mesa-${{ hashFiles('src/zewnetrzne/mesa/**', 'scripts/zbuduj-mese.sh', 'scripts/wspolne.sh') }}" >> "$GITHUB_OUTPUT"
 
-      - name: Przywróć kopię pakietów (pamięć podręczna)
+      - name: Restore the packages (cache)
         if: steps.plan.outputs.budowa == '1'
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -143,7 +143,7 @@ jobs:
           key: ${{ steps.klucze.outputs.apt }}
           restore-keys: k1-apt-
 
-      - name: Przywróć pobrane pliki (pamięć podręczna)
+      - name: Restore the downloads (cache)
         if: steps.plan.outputs.budowa == '1'
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -154,7 +154,7 @@ jobs:
           key: ${{ steps.klucze.outputs.pobrane }}
           restore-keys: k1-pobrane-
 
-      - name: Przywróć zbudowaną Mesę (pamięć podręczna)
+      - name: Restore the built Mesa (cache)
         if: steps.plan.outputs.budowa == '1'
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -162,21 +162,21 @@ jobs:
           path: build/mesa
           key: ${{ steps.klucze.outputs.mesa }}
 
-      - name: Zainstaluj narzędzia
+      - name: Install the tools
         if: steps.plan.outputs.budowa == '1'
         timeout-minutes: 10
         env:
           K1_APT_ZAPAS: ${{ runner.temp }}/k1-apt-zapas
         run: scripts/przygotuj-srodowisko.sh
 
-      - name: Zbuduj warstwy aplikacji
+      - name: Build the layers of the apps
         if: steps.plan.outputs.budowa == '1'
         timeout-minutes: 75
         run: scripts/zbuduj-aplikacje.sh
 
       # Images first, then the catalog that names them; the catalog always anew (a fresh signature, applications that
       # left K1_STREFY drop out), also when nothing was built
-      - name: Wydanie k1-sklep — obrazy i katalog gałęzi
+      - name: The k1-sklep release, images and the branch catalog
         if: steps.plan.outputs.g != 'sprawdzenie'
         env:
           K1_KLUCZ_PODPISU: ${{ secrets.K1_KLUCZ_PODPISU }}
@@ -188,11 +188,11 @@ jobs:
           Z: ${{ steps.plan.outputs.zgodnosc }}
         run: |
           set -eu
-          [ -n "${K1_KLUCZ_PODPISU:-}" ] || { echo "::error::brak sekretu K1_KLUCZ_PODPISU — K1 nie przyjmie katalogu bez podpisu"; exit 1; }
+          [ -n "${K1_KLUCZ_PODPISU:-}" ] || { echo "::error::the secret K1_KLUCZ_PODPISU is missing: K1 takes no unsigned catalog"; exit 1; }
           if ! gh release view k1-sklep >/dev/null 2>&1; then
             gh release create k1-sklep --target "${GITHUB_SHA}" --prerelease --latest=false \
-              --title "Kons K1 — aplikacje ze Sklepu" \
-              --notes "Stałe miejsce aplikacji ze Sklepu (ADR 0094): katalogi gałęzi (k1-sklep2.bin — Główna, k1-sklep2-beta.bin — Beta) i obrazy aplikacji. Aplikacje mają własne wersje — K1 od 0.25.0 pobiera je sam, w tle."
+              --title "Kons K1: Store apps" \
+              --notes "The fixed place of the Store apps (ADR 0094): the catalogs of the branches (k1-sklep2.bin for Main, k1-sklep2-beta.bin for Beta) and the images of the apps. The apps have versions of their own; K1 from 0.25.0 downloads them in the background."
           fi
           mkdir -p build/wynik
           [ -f build/wynik/strefa-baza.zgodnosc ] || echo "$Z" > build/wynik/strefa-baza.zgodnosc
@@ -203,7 +203,7 @@ jobs:
           while read -r plik nazwa; do
             ln -f "$plik" "$K1_SKLEP/wy/$nazwa"
             gh release upload k1-sklep "$K1_SKLEP/wy/$nazwa" --clobber
-            echo "- obraz $nazwa" >> "$GITHUB_STEP_SUMMARY"
+            echo "- image $nazwa" >> "$GITHUB_STEP_SUMMARY"
           done < "$K1_SKLEP/wyslij.txt"
           for k in "$PLIK" "$PLIK_EN"; do
             gh release upload k1-sklep "$K1_SKLEP/wy/$k" --clobber
@@ -212,39 +212,39 @@ jobs:
 
       # Główna has priority: Beta gets Main's newer entries of the same compatibility of the base image — only when Beta
       # builds its layers the same way (the same scripts/zbuduj-strefe.sh)
-      - name: Wpisy Głównej w katalogu Bety
+      - name: Main's entries in the Beta catalog
         if: steps.plan.outputs.g == 'glowna'
         env:
           K1_KLUCZ_PODPISU: ${{ secrets.K1_KLUCZ_PODPISU }}
           Z: ${{ steps.plan.outputs.zgodnosc }}
         run: |
           set -eu
-          git fetch -q --depth=1 origin beta || { echo "brak gałęzi beta — nic do odbicia"; exit 0; }
+          git fetch -q --depth=1 origin beta || { echo "there is no beta branch: nothing to do"; exit 0; }
           if [ "$(git rev-parse HEAD:scripts/zbuduj-strefe.sh)" != "$(git rev-parse FETCH_HEAD:scripts/zbuduj-strefe.sh)" ]; then
-            echo "Beta buduje warstwy inaczej — jej katalog robi budowa Bety"; exit 0
+            echo "Beta builds its layers another way: its own build makes its catalog"; exit 0
           fi
           mkdir -p "$K1_SKLEP/beta"
           git archive FETCH_HEAD strefy/baza.txt scripts/zgodnosc-bazy.py | tar -x -C "$K1_SKLEP/beta"
           if [ "$(python3 -I "$K1_SKLEP/beta/scripts/zgodnosc-bazy.py")" != "$Z" ]; then
-            echo "Beta ma inną zgodność obrazu bazowego — jej katalog robi budowa Bety"; exit 0
+            echo "Beta has another compatibility of the base image: its own build makes its catalog"; exit 0
           fi
           python3 -I scripts/katalog-sklepu.py odbij "$K1_SKLEP/we/k1-sklep2-beta.bin" "$K1_SKLEP/wy/k1-sklep2.bin" "$Z" \
             "$(date -u +%s)" "$K1_SKLEP/wy/k1-sklep2-beta.bin"
           if [ -f "$K1_SKLEP/wy/k1-sklep2-beta.bin" ]; then
             gh release upload k1-sklep "$K1_SKLEP/wy/k1-sklep2-beta.bin" --clobber
-            echo "- katalog Bety: nowsze wpisy Głównej" >> "$GITHUB_STEP_SUMMARY"
+            echo "- the Beta catalog: Main's newer entries" >> "$GITHUB_STEP_SUMMARY"
           fi
           [ -f "$K1_SKLEP/we/k1-sklep2-beta-en.bin" ] || exit 0 # Beta has no English catalog yet: its own build makes it
           python3 -I scripts/katalog-sklepu.py odbij "$K1_SKLEP/we/k1-sklep2-beta-en.bin" "$K1_SKLEP/wy/k1-sklep2-en.bin" "$Z" \
             "$(date -u +%s)" "$K1_SKLEP/wy/k1-sklep2-beta-en.bin"
           if [ -f "$K1_SKLEP/wy/k1-sklep2-beta-en.bin" ]; then
             gh release upload k1-sklep "$K1_SKLEP/wy/k1-sklep2-beta-en.bin" --clobber
-            echo "- angielski katalog Bety: nowsze wpisy Głównej" >> "$GITHUB_STEP_SUMMARY"
+            echo "- the English Beta catalog: Main's newer entries" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       # An image no catalog names for more than 8 days goes (a catalog is valid 7 days after its signature); the
       # state — since when each image has no entry — in k1-sklep-odstawione.txt of the release
-      - name: Sprzątanie obrazów bez wpisu
+      - name: Remove images without an entry
         if: steps.plan.outputs.g != 'sprawdzenie'
         run: |
           set -eu
@@ -256,17 +256,21 @@ jobs:
             "$S/usun.txt" "$S/k1-sklep-odstawione.txt" "$S"/kat/k1-sklep2*.bin
           while read -r o; do
             gh release delete-asset k1-sklep "$o" -y
-            echo "- usunięty obraz bez wpisu: $o" >> "$GITHUB_STEP_SUMMARY"
+            echo "- removed, no entry: $o" >> "$GITHUB_STEP_SUMMARY"
           done < "$S/usun.txt"
           gh release upload k1-sklep "$S/k1-sklep-odstawione.txt" --clobber
 
       # A branch catalog that did not refresh is fixed like red CI (a check of another branch: its robot reports it)
-      - name: Błąd → Issue
+      - name: Failure → Issue
         if: failure() && (matrix.galaz == 'main' || matrix.galaz == 'beta')
         env:
-          TYTUL: "Sklep: katalog gałęzi ${{ matrix.galaz }} nie odświeżony"
+          TYTUL: "Store: the catalog of ${{ matrix.galaz }} was not refreshed"
           PRZEBIEG: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ "$(gh issue list --state open --label robot --json title --jq "[.[] | select(.title == env.TYTUL)] | length")" = 0 ]; then
-            gh issue create --label robot --title "$TYTUL" --body "Przebieg „Sklep — aplikacje”: $PRZEBIEG. Aplikacje już pobrane w K1 działają dalej; nowe wersje czekają na poprawkę."
+            gh issue create --label robot --title "$TYTUL" --body "The run of “Store apps”: $PRZEBIEG. Apps K1 already has keep working; new versions wait for a fix.
+
+            ### Po polsku
+
+            Przebieg „Store apps”: $PRZEBIEG. Aplikacje już pobrane w K1 działają dalej; nowe wersje czekają na poprawkę."
           fi

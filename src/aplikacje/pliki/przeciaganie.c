@@ -156,6 +156,18 @@ void przec_wcisniecie(int32_t x, int32_t y, int wr, int mj)
     p.ciagnie = 0;
 }
 
+static const struct k1_dok_wpis *przeciagany(int i)
+{
+    return p.zrodlo == K1_PZ_STALY ? NULL : p.zrodlo == K1_PZ_PENDRIVE ? wpis_tu(p.id[i]) : wpis(p.id[i]);
+}
+
+/* 0.30.0: the applications that open the one file dragged (0: none, more files, a folder) — their windows take it. */
+static int32_t otworza(void)
+{
+    const struct k1_dok_wpis *w = p.n == 1 && p.zrodlo != K1_PZ_KOSZ ? przeciagany(0) : NULL;
+    return w != NULL && w->rodzaj == K1_DOK_PLIK ? k1_dok_maska(w->typ) : 0;
+}
+
 static void zacznij(void)
 {
     if (p.wiersz >= 0) {
@@ -182,6 +194,7 @@ static void zacznij(void)
     k1_wyslij(&apl.k, k1_komunikat_nowy(K1_KOM_PRZECIAGANIE, apl.okno.id, p.zrodlo, p.n, przeciagane_foldery(),
                                         p.zrodlo == K1_PZ_FOLDER || p.zrodlo == K1_PZ_KOSZ ? (int32_t)p.glowny : 0,
                                         p.zrodlo == K1_PZ_FOLDER ? (int32_t)tu.folder : 0));
+    k1_wyslij(&apl.k, k1_komunikat_nowy(K1_KOM_PRZECIAGANIE_APL, apl.okno.id, otworza(), 0, 0, 0, 0));
     k1_log(TAG, "przeciąganie: start — %d elementów (%s)", p.n,
            p.zrodlo == K1_PZ_STALY ? "folder stały" : p.zrodlo == K1_PZ_KOSZ ? "Kosz" : p.zrodlo == K1_PZ_PENDRIVE ? "Pendrive" : "folder");
 }
@@ -191,7 +204,7 @@ static int przeciagane_foldery(void)
 {
     int f = 0;
     for (int i = 0; i < p.n; i++) {
-        const struct k1_dok_wpis *w = p.zrodlo == K1_PZ_STALY ? NULL : p.zrodlo == K1_PZ_PENDRIVE ? wpis_tu(p.id[i]) : wpis(p.id[i]);
+        const struct k1_dok_wpis *w = przeciagany(i);
         f += p.zrodlo == K1_PZ_STALY || (w != NULL && w->rodzaj == K1_DOK_FOLDER);
     }
     return f;
@@ -405,7 +418,8 @@ static void bez_celu(void)
 }
 
 /* Dropped outside this window: ekran says where — the desktop's folder or Kosz (the same table and windows as here),
- * or a browser session (a copy of each file: DOK_DO_STREFY "upuść"; the table refused folders before). */
+ * or a browser session (a copy of each file: DOK_DO_STREFY "upuść"; the table refused folders before), or the window of an
+ * application that opens the file (0.30.0). */
 void przec_koniec(int cel, uint32_t b, unsigned mody)
 {
     const char *nazwa;
@@ -424,6 +438,14 @@ void przec_koniec(int cel, uint32_t b, unsigned mody)
                 do_skarbca_z_fd(k1_komunikat_nowy(K1_KOM_DOK_DO_STREFY, w->id, (int32_t)b, K1_PS_TRYB_UPUSC, 0, 0, 0), -1);
         }
         k1_log(TAG, "przeciąganie: %d plików do sesji %u (upuszczone na okno)", n, b);
+        return;
+    }
+    if (cel == K1_PC_APLIKACJA) {
+        if (p.zrodlo == K1_PZ_PENDRIVE && tu.pendrive)
+            pendrive_otworz_plik(p.id[0], (int)b, 0, 0);
+        else if (p.zrodlo == K1_PZ_FOLDER)
+            otworz_plik_w(p.id[0], (int)b);
+        k1_apl_odswiez(&apl);
         return;
     }
     p.kopia = (mody & K1_MOD_CTRL) != 0;

@@ -231,7 +231,7 @@ static void jeden(const struct k1_komunikat *k, int *fd)
         opis(*fd);
     } else if (k->typ == K1_KOM_DEKM_PROBKI && robi.tryb == K1_MUZ_TRYB_GRAJ) {
         odpowiedz = k->c != 0;
-        granie_czesc(robi.id, (uint32_t)k->a, (uint32_t)k->b, k->c, *fd);
+        granie_czesc(robi.id, (uint32_t)k->a, (uint32_t)k->b, k->c, (uint32_t)k->d, *fd);
         *fd = -1; /* granie keeps it */
     } else if (k->typ == K1_KOM_DEKM_BLAD) {
         odpowiedz = 1;

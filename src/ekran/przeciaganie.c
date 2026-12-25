@@ -10,6 +10,9 @@
  *     gets nothing while the pointer is over it; at the drop its VMM hears "dropped n files at (x, y)" (UPUSC_STREFA)
  *     and the source sends the copies (DOK_DO_STREFY "upuść" → skarbiec → nadzorca → VMM → the agent → the compositor's
  *     drag and drop inside the zone).
+ *   - Onto the window of an application of K1 that opens files (0.30.0: Notatki, Podgląd, Muzyka): ekran draws the sign — the
+ *     source said which applications open what it drags (PRZECIAGANIE_APL) — and the source opens the file in it, as
+ *     "Otwórz za pomocą" does; the window itself hears nothing.
  * Ctrl at the drop: a copy instead of a move (D6: A) — the mode bits go with every message. Part of ekran (ekran.h). */
 #include <string.h>
 
@@ -30,9 +33,10 @@ static struct {
     int jest;               /* a drag registered by the client holding the pointer */
     int kl, zr;             /* the source: its client, its surface */
     struct k1_komunikat co; /* what it said (PRZECIAGANIE a..e) */
+    int32_t aplikacje;      /* what opens it (PRZECIAGANIE_APL) */
     int cel;                /* the target under the pointer (-1: none) */
     int poza;               /* the source heard GDZIE 1 */
-    int rysuje;             /* ekran draws the sign (over a session's window) */
+    int rysuje;             /* ekran draws the sign (over a session's or an application's window) */
     struct k1_prz_ocena oc;
     struct prost znak;      /* where it was drawn last */
 } d = { .kl = -1, .zr = -1, .cel = -1 };
@@ -49,6 +53,19 @@ static int przyjmuje(const struct pow *p)
     const struct klient *k = &s.kl[p->kl];
     return (k->rola == K1_ROLA_POWLOKA && p->rodzaj == K1_POW_PULPIT) ||
            (k->rola == K1_ROLA_APLIKACJA && k->apl == K1_APL_PLIKI && p->rodzaj == K1_POW_OKNO);
+}
+
+/* 0.30.0: the window of an application that opens files (Pliki take part themselves). */
+static int okno_aplikacji(const struct pow *p)
+{
+    const struct klient *k = &s.kl[p->kl];
+    return k->rola == K1_ROLA_APLIKACJA && p->rodzaj == K1_POW_OKNO && k1_dok_aplikacja(k->apl);
+}
+
+/* A target that knows nothing of the drag: ekran draws the sign over it, and tells the source of the drop. */
+static int nie_wie(const struct pow *p)
+{
+    return okno_strefy(p) || okno_aplikacji(p);
 }
 
 int przeciaganie_rysuje(void)
@@ -78,7 +95,7 @@ static void znak_uszkodz(void)
 static void zakoncz(void)
 {
     znak_uszkodz();
-    d.jest = 0, d.kl = d.zr = d.cel = -1, d.poza = d.rysuje = 0;
+    d.jest = 0, d.kl = d.zr = d.cel = -1, d.poza = d.rysuje = 0, d.aplikacje = 0;
 }
 
 void przeciaganie_komunikat(int kl, int i, const struct k1_komunikat *m)
@@ -94,6 +111,13 @@ void przeciaganie_komunikat(int kl, int i, const struct k1_komunikat *m)
         k1_log(TAG, "przeciąganie między oknami: %d elementów (rodzaj %d)", (int)m->b, (int)m->a);
         return;
     }
+    if (m->typ == K1_KOM_PRZECIAGANIE_APL) {
+        if (d.jest && d.kl == kl && d.zr == i)
+            d.aplikacje = m->a;
+        else
+            odrzuc(kl, "co otwiera przeciągany plik (bez przeciągania)");
+        return;
+    }
     /* PRZECIAGANIE_CEL: only the desktop asked last, only once, only soon */
     if (kl != czeka.kl || s.p[i].rodzaj != K1_POW_PULPIT || k1_teraz() - czeka.t > CZEKA_S) {
         odrzuc(kl, "cel upuszczenia bez pytania");
@@ -107,14 +131,17 @@ void przeciaganie_komunikat(int kl, int i, const struct k1_komunikat *m)
     }
 }
 
-/* Over a session's window: what the table of dragging says (a copy, or why not) — ekran draws it. */
-static void ocen_strefe(const struct pow *p)
+/* Over a session's or an application's window: what the table of dragging says (a copy, opening it, or why not) — ekran
+ * draws it. */
+static void ocen_okno(const struct pow *p)
 {
     struct k1_prz_co c;
-    const char *sesja = strefa_sesja(p);
+    int apl = s.kl[p->kl].apl, strefa = okno_strefy(p);
+    const char *sesja = strefa ? strefa_sesja(p) : "";
     memset(&c, 0, sizeof c);
-    c.zrodlo = d.co.a, c.cel = K1_PC_STREFA, c.ile = d.co.b, c.folderow = d.co.c, c.w_srodku = -1, c.wolne_mb = -1;
-    c.cel_nazwa = sesja[0] != '\0' ? sesja : k1_t(k1_strefa(s.kl[p->kl].apl)->tytul);
+    c.zrodlo = d.co.a, c.cel = strefa ? K1_PC_STREFA : K1_PC_APLIKACJA, c.ile = d.co.b, c.folderow = d.co.c, c.w_srodku = -1, c.wolne_mb = -1;
+    c.cel_nazwa = !strefa ? k1_t(k1_profil_nazwa(k1_apl_profil(apl))) : sesja[0] != '\0' ? sesja : k1_t(k1_strefa(apl)->tytul);
+    c.otwiera = !strefa && (d.aplikacje >> (apl - 1) & 1);
     k1_prz_ocen(&c, &d.oc);
 }
 
@@ -126,22 +153,22 @@ void przeciaganie_ruch(void)
         return;
     t = pod_kursorem(&ramka);
     wlasny = t >= 0 && s.p[t].kl == d.kl;
-    cel = t >= 0 && !wlasny && ramka == 0 && (przyjmuje(&s.p[t]) || okno_strefy(&s.p[t])) ? t : -1;
+    cel = t >= 0 && !wlasny && ramka == 0 && (przyjmuje(&s.p[t]) || nie_wie(&s.p[t])) ? t : -1;
     if ((!wlasny) != d.poza) {
         d.poza = !wlasny;
         do_pow(d.zr, K1_KOM_PRZECIAGANIE_GDZIE, d.poza, 0, 0, 0, 0);
     }
     if (cel != d.cel) {
-        if (d.cel >= 0 && !okno_strefy(&s.p[d.cel]))
+        if (d.cel >= 0 && !nie_wie(&s.p[d.cel]))
             do_pow(d.cel, K1_KOM_UPUSZCZANIE, s.x - s.p[d.cel].x, s.y - s.p[d.cel].y, K1_UP_WYJSCIE, s.mody, 0);
         d.cel = cel;
-        if (cel >= 0 && !okno_strefy(&s.p[cel]))
+        if (cel >= 0 && !nie_wie(&s.p[cel]))
             do_pow(cel, K1_KOM_UPUSZCZANIE_CO, d.co.a, d.co.b, d.co.c, d.co.d, d.co.e);
     }
     znak_uszkodz();
-    d.rysuje = cel >= 0 && okno_strefy(&s.p[cel]);
+    d.rysuje = cel >= 0 && nie_wie(&s.p[cel]);
     if (d.rysuje) {
-        ocen_strefe(&s.p[cel]);
+        ocen_okno(&s.p[cel]);
         d.znak = (struct prost){ s.x + na_ekran(ZNAK_DX), s.y + na_ekran(ZNAK_DY), na_ekran(ZNAK_SZER), na_ekran(ZNAK_WYS) };
         struct prost z = zasieg();
         uszkodz(z.x, z.y, z.w, z.h);
@@ -161,7 +188,7 @@ void przeciaganie_puszczenie(void)
         return;
     }
     p = &s.p[d.cel];
-    if (!okno_strefy(p)) {
+    if (!nie_wie(p)) {
         do_pow(d.cel, K1_KOM_UPUSZCZANIE, s.x - p->x, s.y - p->y, K1_UP_UPUSC, s.mody, 0);
         if (p->rodzaj == K1_POW_PULPIT) /* the desktop answers where it goes; Pliki does it */
             czeka.kl = p->kl, czeka.zr_kl = d.kl, czeka.zr_id = s.p[d.zr].id, czeka.mody = s.mody, czeka.t = k1_teraz();
@@ -170,8 +197,11 @@ void przeciaganie_puszczenie(void)
         do_pow(d.cel, K1_KOM_UPUSC_STREFA, s.x - p->x, s.y - p->y, d.co.b, 0, 0);
         do_pow(d.zr, K1_KOM_PRZECIAGANIE_KONIEC, K1_PC_STREFA, s.kl[p->kl].apl, s.mody, 0, 0);
         k1_log(TAG, "przeciąganie między oknami: %d plików do strefy %d (okno %u)", (int)d.co.b, s.kl[p->kl].apl, p->okno);
+    } else if (d.oc.dzialanie == K1_PD_OTWORZ) {
+        do_pow(d.zr, K1_KOM_PRZECIAGANIE_KONIEC, K1_PC_APLIKACJA, s.kl[p->kl].apl, s.mody, 0, 0);
+        k1_log(TAG, "przeciąganie między oknami: plik do otwarcia w oknie %u (%s)", p->okno, k1_profil_program(k1_apl_profil(s.kl[p->kl].apl)));
     } else {
-        k1_log(TAG, "przeciąganie między oknami: upuszczono na okno strefy — odmowa");
+        k1_log(TAG, "przeciąganie między oknami: upuszczono na okno %s — odmowa", okno_strefy(p) ? "strefy" : "aplikacji");
     }
     zakoncz();
 }
@@ -200,7 +230,7 @@ static void rysuj_znak(struct k1_obraz *o, int32_t x, int32_t y, const void *dan
     k1_prz_znak_rysuj(o, x, y, &d.oc);
 }
 
-/* The sign at the pointer over a session's window, into the scene inside k (over everything but the pointer). */
+/* The sign at the pointer over a session's or an application's window, into the scene inside k (over everything but the pointer). */
 void przeciaganie_rysuj(const struct prost *k)
 {
     if (przeciaganie_rysuje())

@@ -2,6 +2,8 @@
  * decoder. One of the groups of k1_komunikat_sprawdz (k1_kom_wew.h). */
 #include "k1_kom_wew.h"
 
+#include "k1_dzwiek.h"
+
 /* OPIS reads the first piece skarbiec gives: one DOK_CZYTAJ, never more */
 _Static_assert(K1_MUZ_OPIS_BAJTY == K1_DOK_KAWALEK, "OPIS: one piece");
 
@@ -29,7 +31,8 @@ int k1_kom_sprawdz_muzyka(const struct k1_komunikat *k, enum k1_kanal_kierunek k
         return kier == K1_KIER_OD_DEKODERA_MUZYKI && k->a == K1_MUZ_OPIS_REKORD && zera(k, 1);
     case K1_KOM_DEKM_PROBKI:
         return kier == K1_KIER_OD_DEKODERA_MUZYKI && w(k->a, 1, (int32_t)K1_MUZ_CZESC_RAMEK) &&
-               w(k->b, 0, (int32_t)K1_MUZ_CZESCI_MAKS - 1) && w(k->c, 0, 1) && zera(k, 3);
+               w(k->b, 0, (int32_t)K1_MUZ_CZESCI_MAKS - 1) && w(k->c, 0, 1) && k1_dzw_czestotliwosc(k->d) &&
+               k->e == 0;
     case K1_KOM_DEKM_BLAD:
         return kier == K1_KIER_OD_DEKODERA_MUZYKI && w(k->a, K1_MUZ_BLAD_MIN, K1_MUZ_BLAD_FORMAT) && zera(k, 1);
     default:

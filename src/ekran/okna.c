@@ -474,7 +474,7 @@ static void komunikat(int kl, const struct k1_komunikat *m, int fd)
             { odrzuc(kl, "minimalizacja tylko okien"); return; }
         { minimalizuj(i); return; }
     case K1_KOM_USUN: { usun_pow(i); return; }
-    case K1_KOM_PRZECIAGANIE: case K1_KOM_PRZECIAGANIE_CEL:
+    case K1_KOM_PRZECIAGANIE: case K1_KOM_PRZECIAGANIE_CEL: case K1_KOM_PRZECIAGANIE_APL:
         { przeciaganie_komunikat(kl, i, m); return; }
     case K1_KOM_SCHOWEK_USTAW: case K1_KOM_SCHOWEK_DAJ:
         { schowek_komunikat(kl, i, m, fd); return; }

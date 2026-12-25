@@ -20,8 +20,8 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
   jeden czat = jeden PR, zakres zamrożony). Tu stanu nie powtarzamy.
 
 ## Właściciel
-- Pisze po polsku; kod piszą dla niego asystenci. Dokumentacja, PR-y i raporty — po polsku; commity
-  i komentarze w kodzie — po angielsku. To, co widzi użytkownik w systemie, jest **w dwóch językach** — niżej „Dwa języki”.
+- Pisze po polsku; kod piszą dla niego asystenci. Dokumentacja, treść PR-ów i raporty — po polsku; commity,
+  tytuły PR-ów, opisy w Actions i komentarze w kodzie — po angielsku. To, co widzi użytkownik w systemie, jest **w dwóch językach** — niżej „Dwa języki”.
   Autorem głównym każdego PR jest Conrad3k, znany jako Konrad Wieczorek. Asystent, jako agent LLM, jest współautorem, gdyż to człowiek musi
   ponosić odpowiedzialność.
 - **README:** właściciel zmienia tylko polski `README.md`; asystent od razu przenosi zmianę do `README.en.md` (ta sama treść
@@ -89,8 +89,8 @@ czerwone wydanie; od 0.25.0 tylko razem z nowym obrazem bazowym, z nową wersją
 `CHANGELOG.md`, na gałęziach `robot/…`. Działa w pełnym trybie (scala i wydaje sam). **Robot aplikacji** (ADR 0094,
 `.github/workflows/robot-aplikacje.yml`) raz dziennie daje aplikacjom ze Sklepu nowe wersje bez wydania K1 — zmienia tylko
 `strefy/<aplikacja>.txt` i `strefy/sklep.txt`, w tej samej kolejce i z tą samą etykietą „robot”; katalog Sklepu i obrazy
-robi po scaleniu workflow „Sklep — aplikacje” (`sklep.yml`).
-- Na start pracy sprawdź też otwarte PR-y robota (etykieta „robot”), Issue „robot” i ostatni bieg workflow „Robot”;
+robi po scaleniu workflow „Store apps” (`sklep.yml`).
+- Na start pracy sprawdź też otwarte PR-y robota (etykieta „robot”), Issue „robot” i ostatnie biegi „Robot K1” i „Robot Store”;
   Issue robota naprawiasz jak czerwone CI.
 - Przed scaleniem PR-a, który zmienia `VERSION`: zaktualizuj gałąź z `origin/beta` (dla Bety; `origin/main` dla `main` i robota) tuż przed scaleniem i sprawdź `VERSION` na
   `origin/main` i `origin/beta` — jeśli robot albo Beta zajęły numer, nowa wersja bierze następny wolny, a jej wpis w CHANGELOG idzie nad nowszym wpisem.
@@ -166,6 +166,7 @@ poprawia się w tym samym PR-ze.
 | `docs/komponenty/szybka-grafika.md`, `raptor-bridge.md` | przewodniki po dwóch największych drogach strefy: grafika i filmy kartą (Mesa → VMM → pośrednik → karta → warstwa ekranu) i sieć (przekaźnik → vsock → łącznik → nadzorca) |
 | `docs/RYZYKA.md`, `docs/ZALEZNOSCI.md`, `docs/WYGLAD.md` | znane braki, obce biblioteki, ustalenia wyglądu |
 | `docs/INSTRUKCJA.md` | instrukcja: maszyna wirtualna, pendrive, instalacja, aktualizacje, Secure Boot, budowa i testy (README pisze opiekun projektu) |
+| `docs/ENGLISH/` | angielskie wersje `ARCHITEKTURA.md`, `INSTRUKCJA.md` i `RYZYKA.md`; zmiana w polskim idzie od razu też do nich, a gdy się różnią, liczy się polski |
 
 ## 1. Na start sesji
 
@@ -176,9 +177,9 @@ poprawia się w tym samym PR-ze.
 2. Otwarte PR-y i zgłoszenia (`gh pr list`, `gh issue list`, gdzie działa tylko REST — `gh api repos/Conrad3k/Kons-K1-Sovereign/pulls`, `…/issues`;
    albo MCP `list_pull_requests`, `list_issues`: etykiety `feedback`, `błąd`, `pomysł`).
    Punkt z `DO_ZROBIENIA.txt` oznacz `[w toku: <Asystent>, gałąź …]` w pierwszym commicie; punktów innych asystentów nie ruszaj.
-3. Ostatni run „K1 — budowa i testy” na `main` i `beta` (sama budowa i wydanie) — czerwony naprawiasz najpierw. **Robot**
+3. Ostatni run „K1 build and tests” na `main` i `beta` (sama budowa i wydanie) — czerwony naprawiasz najpierw. **Robot**
    (ADR 0047): otwarte PR-y robota (gałęzie `robot/…`, etykieta „robot”), Issue „robot”, ostatni bieg workflow
-   „Robot K1 — aktualizacja systemu” — Issue robota naprawiasz jak czerwone CI.
+   „Robot K1: system update” — Issue robota naprawiasz jak czerwone CI.
 4. Środowisko: `scripts/przygotuj-srodowisko.sh && scripts/zbuduj.sh` (szybko: `make && make -j4 -O testy-host`).
    Jeśli środowisko nie ma KVM — QEMU działa w emulacji (TCG); pełny komplet testów robi CI na PR-ze (§9).
 
@@ -373,7 +374,7 @@ i gdzie to dopisać (woła go też `sprawdz-czytelnosc.py`); cały przepis przec
 5. Test `scripts/test-<obraz>.sh` (poza kompletem; wzór: `test-discord.sh`, katalog testowy `sklep-test-<obraz>.bin` robi
    budowa), opis w `docs/komponenty/sklep.md`, wygląd w `docs/WYGLAD.md`, słownik; opis w Sklepie w obu językach.
 Potem: nowe wersje pakietów daje robot aplikacji (bez wydania K1); większą wersję podnosi człowiek —
-`wersje-aplikacji.py --nowa <obraz> X.Y.Z` w PR-ze do `beta`, katalog Bety robi „Sklep — aplikacje”. Zmiana po stronie K1
+`wersje-aplikacji.py --nowa <obraz> X.Y.Z` w PR-ze do `beta`, katalog Bety robi „Store apps”. Zmiana po stronie K1
 (VMM, `gosc`, kompozytor, przekaźnik — są w obrazie bazowym i w `system/`) zawsze idzie z wydaniem K1.
 
 **Nowa usługa systemowa** (wzór: `siec`) — jeden wiersz w tabeli:
@@ -539,7 +540,7 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
   `git merge-base --is-ancestor origin/main origin/beta`), konflikt rozstrzygany na rzecz `main` (tabele robota: jądro,
   pakiety stref, aplikacje ze Sklepu — zmiana Bety w nich wraca po nim osobno), dopiero potem PR przeniesienia.
 - **Scalanie** (repozytorium publiczne — scalasz sam po zielonych testach): commit po angielsku → `git push -u origin
-  <gałąź>` → PR po polsku (najpierw co widzi użytkownik, potem technika, `Closes #N`) → **squash z własnym
+  <gałąź>` → PR z angielskim tytułem i polską treścią (najpierw co widzi użytkownik, potem technika, `Closes #N`) → **squash z własnym
   `commit_message`**. Tylko docs: `[skip ci]` w tytule commita scalenia. Zmiana w systemie: **bez**
   „[skip ci]” nigdzie w opisie (domyślny opis skleja commity gałęzi — tak przepadło wydanie 0.5.4).
 - **Autorem commitów asystenta jest właściciel** (decyzja właściciela 2026-12-23): na początku sesji
@@ -548,7 +549,10 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
 - **Konwencje publicznego repozytorium** (od 0.19.1, ADR 0085): historię, PR-y i wydania czyta każdy — piszemy je rzeczowo.
   Commit: po angielsku, temat w trybie rozkazującym do 72 znaków z obszarem (`sklep: keep the image while the vault is
   locked`, `docs: …`, `ci: …`; wydanie: `K1 0.19.1: <streszczenie>`), pusty wiersz, treść — co i dlaczego; bez nazw modeli,
-  numerów czatów i przebiegów prób. PR: po polsku, sekcje „Co się zmienia” (dla użytkownika), „Szczegóły techniczne”,
+  numerów czatów i przebiegów prób. **Actions po angielsku** (decyzja właściciela 2026-12-25, od 0.30.0): nazwy workflow,
+  przebiegów i kroków, podsumowania i komunikaty, a że przebieg PR-a nosi jego tytuł — też tytuł PR-a; robot tak samo
+  (tytuły jego PR-ów, Issue i commitów po angielsku, w treści angielski opis nad polskim; `docs/komponenty/robot.md`).
+  PR: treść po polsku, sekcje „Co się zmienia” (dla użytkownika), „Szczegóły techniczne”,
   „Testy” (co uruchomiono, wynik), `Closes #N`. Opis wydania składa `k1.yml` z wpisu wersji w `CHANGELOG.md` (i tabeli
   plików) — wpis to notatka wydania: co się zmieniło dla użytkownika, potem technika, bez historii prób. **Wpis od 0.30.0:**
   po nagłówku wersji angielski opis (streszczenie i sekcje „Added”, „Changed”, „Fixed”, „Removed”), potem nagłówek
@@ -561,7 +565,7 @@ Konflikt SPEC z Linuksem → najmniejsza bezpieczna korekta, ADR, dopisek w SPEC
 - **Po scaleniu:** na `main` i `beta` CI tylko buduje (bez testów — decyzja właściciela 2026-11-17; testy idą na PR-ze); budowa
   z jądrem od zera ok. 15 min. Padła → `gh run view --log-failed` / `get_job_logs` (`failed_only`) i poprawka (PATCH); przeszła → tag `k1-v<wersja>`
   i wydanie z ISO i obrazem USB (na `beta`: wydanie wstępne „BETA” + aktualizacja `k1-galaz-beta`). Logi testów są na PR-ze: konsola zadania (krok „Logi testów”), podsumowanie, artefakt
-  (1 dzień — potem usuwa go workflow „Sprzątanie artefaktów”), stare przebiegi — ręcznie „Sprzątanie przebiegów” (`docs/komponenty/sprzatanie.md`), aktywowane przez właściciela repo.
+  (1 dzień — potem usuwa go workflow „Clean up artifacts”), stare przebiegi — ręcznie „Clean up runs” (`docs/komponenty/sprzatanie.md`), aktywowane przez właściciela repo.
 
 ## 10. Właściciel i raport
 

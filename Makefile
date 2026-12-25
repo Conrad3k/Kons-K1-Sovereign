@@ -45,7 +45,7 @@ CFLAGS_HOST := -std=c11 -O1 -g -D_GNU_SOURCE $(OSTRZEZENIA) -fsanitize=address,u
                -Isrc/przybornik '-DK1_WERSJA="$(WERSJA)"' -DK1_GALAZ_BUDOWY=$(GALAZ_NR)
 
 # The user's files: entries, types, names (k1_dokument.h) — linked by services, Pliki and host tests.
-DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
+DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_tekst_kod.c src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
 WSPOLNE := src/wspolne/k1_log.c src/wspolne/k1_cmdline.c src/wspolne/k1_zdarzenie.c
 # Every program depends on all shared headers: one list to keep, a header change rebuilds a little more.
 NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz VERSION
@@ -213,14 +213,14 @@ $(BIN)/instalator: $(INSTALATOR) $(wildcard src/instalator/*.h) src/wspolne/k1_g
 # 0.8.0 step 4 (ADR 0032): the picture decoder — Wuffs (src/zewnetrzne, docs/ZALEZNOSCI.md) compiled as is inside
 # src/dekoder/wuffs.c; obraz.c and wuffs.c are also built on the host (test_dekoder, fuzz_dekoder).
 WUFFS   := src/zewnetrzne/wuffs/wuffs-v0.4.c
-DEKODER_OBRAZ := src/dekoder/obraz.c src/dekoder/wuffs.c src/wspolne/k1_skaluj.c
+DEKODER_OBRAZ := src/dekoder/obraz.c src/dekoder/dokument.c src/dekoder/wuffs.c src/wspolne/k1_skaluj.c
 $(BIN)/dekoder: src/dekoder/main.c $(DEKODER_OBRAZ) src/dekoder/obraz.h $(WUFFS) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -o $@ src/dekoder/main.c $(DEKODER_OBRAZ) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # 0.17.5 (ADR 0084): the music decoder — dr_mp3, dr_flac, dr_wav, stb_vorbis (src/zewnetrzne/muzyka, docs/ZALEZNOSCI.md)
 # compiled as they are inside src/dekoder_muzyki/biblioteki.c, as system headers (their own warnings are not ours);
-# opis.c, tagi.c and przelicz.c (pure) are also built on the host (test_muzyka, fuzz_muzyka).
-DEKODER_MUZYKI := $(sort $(wildcard src/dekoder_muzyki/*.c))
+# opis.c, tagi.c (pure) and the shared k1_przelicz.c are also built on the host (test_muzyka, fuzz_muzyka).
+DEKODER_MUZYKI := $(sort $(wildcard src/dekoder_muzyki/*.c)) src/wspolne/k1_przelicz.c
 $(BIN)/dekoder_muzyki: $(DEKODER_MUZYKI) src/dekoder_muzyki/dekoder_muzyki.h $(wildcard src/zewnetrzne/muzyka/*) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -isystem src/zewnetrzne/muzyka -o $@ $(DEKODER_MUZYKI) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
@@ -250,7 +250,7 @@ $(BIN)/posrednik: $(POSREDNIK) $(wildcard src/posrednik/*.h) src/wspolne/k1_posr
 # (test_korektor, fuzz_korektor); Kons Spatial Audio (step 3) in k1_przestrzen.c, k1_prz_licz.c (test_przestrzen,
 # fuzz_przestrzen); its sample "Posłuchaj" (step 4) in k1_prz_proba.c — made by the clients (przybornik), not the service;
 # the microphone (0.13.5 step 1, ADR 0065) in k1_mikrofon.c (test_mikrofon, fuzz_mikrofon)
-DZWIEK := $(sort $(wildcard src/dzwiek/*.c)) src/wspolne/k1_dzwiek.c src/wspolne/k1_dzw_tor.c src/wspolne/k1_korektor.c \
+DZWIEK := $(sort $(wildcard src/dzwiek/*.c)) src/wspolne/k1_przelicz.c src/wspolne/k1_dzwiek.c src/wspolne/k1_dzw_tor.c src/wspolne/k1_korektor.c \
           src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c src/wspolne/k1_mikrofon.c
 $(BIN)/dzwiek: $(DZWIEK) $(wildcard src/dzwiek/*.h) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(DZWIEK) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
@@ -593,7 +593,7 @@ $(OBJ)/test_dekoder: testy/host/test_dekoder.c $(DEKODER_OBRAZ) src/dekoder/obra
 
 # 0.17.5 (ADR 0084): the music decoder's parts on music made once by ffmpeg (testy/host/korpus-muzyka) and WAV the test
 # writes; the decoders of src/zewnetrzne/muzyka as in K1 (warnings of their code: -isystem, as there).
-MUZYKA_HOST := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/dekoder_muzyki/przelicz.c \
+MUZYKA_HOST := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/wspolne/k1_przelicz.c \
 	src/dekoder_muzyki/biblioteki.c src/dekoder_muzyki/graj.c src/wspolne/k1_muzyka.c src/wspolne/k1_memfd.c
 $(OBJ)/test_muzyka: testy/host/test_muzyka.c testy/host/test_muzyka_przelicz.c testy/host/test_muzyka.h $(MUZYKA_HOST) \
 		src/dekoder_muzyki/dekoder_muzyki.h $(wildcard src/zewnetrzne/muzyka/*) testy/host/k1_test_host.h $(NAGL) | $(OBJ)
@@ -774,10 +774,10 @@ $(OBJ)/test_kalkulator: testy/host/test_kalkulator.c src/aplikacje/kalkulator/li
 
 # 0.8.2 step 4: Podgląd — the order of the pictures (pure functions)
 $(OBJ)/test_podglad: testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c src/aplikacje/podglad/kolejnosc.h $(DOK_C) \
-                     src/aplikacje/podglad/skala.c src/aplikacje/podglad/skala.h \
+                     src/aplikacje/podglad/skala.c src/aplikacje/podglad/skala.h src/aplikacje/podglad/fragment.c src/aplikacje/podglad/fragment.h \
                      $(NAGL) $(JEZYK) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/podglad -o $@ testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c \
-		src/aplikacje/podglad/skala.c $(DOK_C) $(JEZYK)
+		src/aplikacje/podglad/skala.c src/aplikacje/podglad/fragment.c $(DOK_C) $(JEZYK) -lm
 
 # 0.17.5: Muzyka — the order of the library and the details (pure)
 $(OBJ)/test_muzyka_aplikacja: testy/host/test_muzyka_aplikacja.c src/aplikacje/muzyka/kolejnosc.c src/aplikacje/muzyka/muzyka.h \
@@ -826,7 +826,7 @@ $(OBJ)/test_dokumenty: $(wildcard testy/host/test_dokumenty*.c) testy/host/test_
 		$(wildcard testy/host/test_dokumenty*.c) $(DOK_TEST)
 
 # 0.8.1: Notatki's own code (pliki.c, spis.c) against skarbiec's over a socketpair
-NOTATKI_TEST := src/aplikacje/notatki/pliki.c src/aplikacje/notatki/spis.c src/aplikacje/notatki/pendrive.c $(DOK_TEST)
+NOTATKI_TEST := src/aplikacje/notatki/pliki.c src/aplikacje/notatki/spis.c src/aplikacje/notatki/tresc.c src/aplikacje/notatki/pendrive.c $(DOK_TEST)
 $(OBJ)/test_notatki: testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK) $(wildcard src/skarbiec/*.h src/aplikacje/notatki/*.h) $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -DK1_CZAS_BUDOWY=$(CZAS_TESTU) -Isrc/skarbiec -Isrc/aplikacje/notatki \
 		-Isrc/zewnetrzne/monocypher -o $@ testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK)
@@ -1125,7 +1125,7 @@ FUZZ_DL_gpt       := 40000
 FUZZ_ZR_efi_wpis  := src/wspolne/k1_efi_wpis.c
 FUZZ_DL_efi_wpis  := 1024
 # 0.17.5 (ADR 0084): a music file — its description, its record, its first seconds decoded and changed to 48 kHz
-FUZZ_ZR_muzyka    := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/dekoder_muzyki/przelicz.c \
+FUZZ_ZR_muzyka    := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/wspolne/k1_przelicz.c \
                      src/dekoder_muzyki/biblioteki.c src/wspolne/k1_muzyka.c $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_muzyka    := 65536
 FUZZ_ZR_va_strefy := src/strefa/gosc/va/h264.c src/strefa/gosc/va/sprawdz.c src/wspolne/k1_filmy.c

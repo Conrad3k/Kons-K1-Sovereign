@@ -227,6 +227,9 @@ enum k1_komunikat_typ {
                                        * folders 0..b, d=the first entry (0: none; a standard folder
                                        * 1..K1_FOLDERY_MAKS, a user's entry), e=the folder they
                                        * lie in 0..K1_DOK_ID_MAKS — until the button goes up */
+    K1_KOM_PRZECIAGANIE_APL = 328,    /* 0.30.0: right after PRZECIAGANIE, obiekt=the same surface, a=the applications that open
+                                       * what is dragged — bit number-1 of each, 0 when none does (or it is not one file);
+                                       * b..e=0 — ekran shows by it whether an application's window takes the drop */
     K1_KOM_PRZECIAGANIE_CEL = 241,    /* the shell's desktop → ekran: obiekt=its surface, a=0 nothing / K1_PC_FOLDER (b=the
                                        * folder 1..K1_DOK_ID_MAKS) / K1_PC_KOSZ (b=0), c..e=0 — where a drop from Pliki on it
                                        * goes (an answer to UPUSZCZANIE UPUSC); ekran tells Pliki (PRZECIAGANIE_KONIEC) */
@@ -236,7 +239,8 @@ enum k1_komunikat_typ {
     K1_KOM_PRZECIAGANIE_GDZIE = 244,  /* ekran → the source: obiekt=its surface, a=1 the pointer is over another window or
                                        * the desktop (the target draws, not the source) / 0 back over its own, b..e=0 */
     K1_KOM_PRZECIAGANIE_KONIEC = 245, /* ekran → the source: obiekt=its surface, a=K1_PC_FOLDER (b=the folder) / K1_PC_KOSZ
-                                       * (b=0) / K1_PC_STREFA (b=zone 1..K1_STREFY_MAKS), c=K1_MOD_* bits at the drop, d=e=0 —
+                                       * (b=0) / K1_PC_STREFA (b=zone 1..K1_STREFY_MAKS) / K1_PC_APLIKACJA (b=the application of
+                                       * the window 1..K1_APL_MAKS: it opens the file), c=K1_MOD_* bits at the drop, d=e=0 —
                                        * its entries were dropped there: the source does it (Pliki asks, moves, copies) */
     K1_KOM_UPUSC_STREFA = 246,        /* ekran → a zone's VMM: obiekt=its window surface, a,b = x,y in its picture
                                        * 0..K1_PS_POZ_MAKS, c=files 1..K1_PRZ_DO_STREFY_MAKS, d=e=0 — dropped there (the
@@ -277,10 +281,12 @@ enum k1_komunikat_typ {
     /* a client → dzwiek (K1_KIER_DO_DZWIEKU): one stream at a time each way (0.13.5: one it plays, one it hears) */
     K1_KOM_DZWIEK_OTWORZ = 7,      /* a=the ring's format K1_DZW_FORMAT_* (0.12.3; 0: S16), b=K1_DZW_KIER_GRA / K1_DZW_KIER_SLUCHA
                                     * (0.13.5: the microphone into the ring — a client with the right, k1_dzw_klient_slucha),
-                                    * c..e=0; + 1 fd: the ring, a memfd of exactly k1_dzw_pierscien_bajty(a) sealed against
-                                    * shrinking and growing — a new stream (refused or no card: ODTWORZONO a=0, b=1; to hear:
-                                    * NAGRANO a=0, b=1) */
-    K1_KOM_DZWIEK_ZAPISANO = 8,    /* a=new frames 1..K1_DZW_PIERSCIEN written after the previous ones (more than the ring
+                                    * c=the stream's rate in Hz, a row of K1_DZW_CZESTOTLIWOSCI, 0: 48000 (0.30.0, ADR 0118;
+                                    * above 48000 only a client with the right, k1_dzw_klient_wysoka; SLUCHA: 0), d=e=0; + 1 fd:
+                                    * the ring, a memfd of exactly k1_dzw_pierscien_bajty(a, c) sealed against shrinking and
+                                    * growing — a new stream (refused or no card: ODTWORZONO a=0, b=1; to hear: NAGRANO a=0,
+                                    * b=1) */
+    K1_KOM_DZWIEK_ZAPISANO = 8,    /* a=new frames 1..K1_DZW_PIERSCIEN_MAKS written after the previous ones (more than the ring
                                     * holds, or no stream: the client loses its channel), b..e=0 */
     K1_KOM_DZWIEK_ZAMKNIJ = 9,     /* a=K1_DZW_PO_ODEGRANIU (the stream ends when what was written played) / K1_DZW_OD_RAZU,
                                     * b=K1_DZW_KIER_* (0.13.5: SLUCHA — it hears no more, a=OD_RAZU), c..e=0 */
@@ -290,6 +296,8 @@ enum k1_komunikat_typ {
                                     * b=1 its security screen is on top (silence to every listener) / 0; SESJA (step 2, a
                                     * steering client): b=a zone 1..K1_STREFY_MAKS, c=1 its microphone muted; TESTOWY (the test
                                     * program only): b=1 a tone in the microphone / 0; the other fields 0 */
+    K1_KOM_DZWIEK_TEST = 329,      /* 0.30.0 (ADR 0118), the test program only (the client TEST): a=1 — the headphones are in
+                                    * the jack (QEMU's codec has none) / 0, b..e=0 */
     K1_KOM_DZWIEK_GLOSNOSC = 41,   /* a steering client only (K1_DZW_KLIENCI): a=the volume of all K1 0..K1_DZW_GLOSNOSC_MAKS,
                                     * b=1 muted / 0, c=of which output K1_DZW_WYJSCIE_* (step 2, D5; BRAK: the one
                                     * playing now), d=0 — or (step 3) d=a zone 1..K1_STREFY_MAKS: the volume and the
@@ -315,8 +323,10 @@ enum k1_komunikat_typ {
                                     * 0..K1_DZW_PIERSCIEN since the last (0: it watches the level only), b=1 it hears no more
                                     * (refused, no microphone, closed; then a=0) / 0, c=the level 0..100 of the last periods
                                     * (k1_dzw_mik_poziom), d=e=0 */
-    K1_KOM_DZWIEK_ODTWORZONO = 43, /* a=frames taken from the client's ring since the last 0..K1_DZW_PIERSCIEN (room for as
-                                    * many new ones), b=1 its stream ended (a may be 0) / 0 (then a ≥ 1), c..e=0 */
+    K1_KOM_DZWIEK_ODTWORZONO = 43, /* a=frames taken from the client's ring since the last 0..K1_DZW_PIERSCIEN_MAKS (room for
+                                    * as many new ones), b=1 its stream ended (a may be 0) / 0 (then a ≥ 1), c=the rate the
+                                    * card plays at (K1_DZW_CZESTOTLIWOSCI), 0 when it does not, d=K1_DZW_HZ_*: why it is not
+                                    * the stream's (0.30.0, ADR 0118; 0 when c is 0), e=0 */
     /* nadzorca → gui (its fd 5) */
     K1_KOM_DZWIEK_SESJA = 46,      /* step 3 (D6: A), to a steering client: a=the zone 1..K1_STREFY_MAKS, b=1 it plays
                                     * (K1_DZW_GRA_S), c=its volume 0..100, d=1 muted, e=its microphone (0.13.5 step 2:
@@ -528,6 +538,8 @@ enum k1_komunikat_typ {
     K1_KOM_DEK_KAWALEK = 120,    /* obiekt as in DEK_OBRAZ, a=piece 0..K1_DEK_MAKS_BAJTY/K1_DOK_KAWALEK-1 (in order),
                                   * b=its bytes 1..K1_DOK_KAWALEK (all but the last: K1_DOK_KAWALEK); + 1 sealed memfd of b
                                   * bytes */
+    K1_KOM_DEK_CZESC = 327,      /* 0.30.0 (ADR 0117): obiekt as in DEK_OBRAZ, before piece 0: only this part of the photo —
+                                  * a,b = x,y ≥ 0, c,d = w,h ≥ 1, in its own pixels as seen (c × d ≤ K1_DEK_MAKS_PIKSELI) */
     /* dekoder → Pliki */
     K1_KOM_DEK_PIKSELE = 110,    /* a,b = width 1..K1_DEK_MAKS_W, height 1..K1_DEK_MAKS_H; c,d = the photo's own width ≥ a
                                   * and height ≥ b, turned as seen (0.8.2 step 4: Podgląd shows them; c × d ≤
@@ -817,8 +829,9 @@ enum k1_komunikat_typ {
     K1_KOM_DEKM_OPIS = 267,        /* a=K1_MUZ_OPIS_REKORD, b..e=0; + 1 sealed memfd: the description (k1_muz_opis_czytaj).
                                     * OPIS: the answer; GRAJ: first, DEKM_PROBKI follows */
     K1_KOM_DEKM_PROBKI = 268,      /* a part of the samples: a=frames 1..K1_MUZ_CZESC_RAMEK, b=the part 0..K1_MUZ_CZESCI_MAKS-1
-                                    * (in order), c=1 the last one, else 0, d..e=0; + 1 sealed memfd of exactly
-                                    * a × K1_MUZ_RAMKA bytes: 48 kHz, float left, right */
+                                    * (in order), c=1 the last one, else 0, d=their rate, a row of K1_DZW_CZESTOTLIWOSCI (the
+                                    * same for every part; 0.30.0, ADR 0118), e=0; + 1 sealed memfd of exactly
+                                    * a × K1_MUZ_RAMKA bytes: float left, right */
     K1_KOM_DEKM_BLAD = 269,        /* a=K1_MUZ_BLAD_* (< 0): no answer from this file, b..e=0 */
     /* 0.18.1: dzwiek → nadzorca (its fd 3, KANAL_DZWIEKU, K1_KIER_DO_NADZORCY) */
     K1_KOM_DZWIEK_OBUDZ = 270,     /* obiekt=0, a=0 / 1, b..e=0: the service closed the card's PCM nodes (the codec could
@@ -1031,7 +1044,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_PEN_ZAPOMNIJ /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_DZWIEK_TEST /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

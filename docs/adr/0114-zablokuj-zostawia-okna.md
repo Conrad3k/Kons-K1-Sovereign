@@ -1,6 +1,6 @@
 # 0114. „Zablokuj” zostawia okna, „Wyloguj” zamyka sesję
 
-- Status: Przyjęty; wdrażany w 0.30.0
+- Status: Przyjęty; wdrożony w 0.30.0
 - Data: 2026-12-25
 - Dotyczy: ADR 0017 (hasło) i ADR 0061 (ekran zabezpieczeń) — korekta, ADR 0109 (uśpienie), ADR 0110 (kurtyna)
 

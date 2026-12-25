@@ -1,25 +1,25 @@
-/* K1 dekoder muzyki — any sample rate → 48 kHz (0.17.5, ADR 0084; the owner: the quality of sound comes first).
+/* K1 — any sample rate → any other (0.17.5, ADR 0084; the owner: the quality of sound comes first; 0.30.0: shared, see
+ * k1_przelicz.h).
  *
- * A polyphase FIR: the ratio 48000/rate in lowest terms L/M (44.1 kHz: 160/147), the filter a windowed sinc (Kaiser,
+ * A polyphase FIR: the ratio out/in in lowest terms L/M (44.1 → 48 kHz: 160/147), the filter a windowed sinc (Kaiser,
  * β = 10: about −100 dB beyond the band), one phase for each of the L positions an output sample can fall on between two
  * input samples — all computed exactly, none interpolated. The edge of the band at 95.5 % of the lower Nyquist
- * frequency, the slope ±4.5 % around it (44.1 kHz in: flat to 20 kHz, silent from 22.05 kHz; 96 kHz in: flat to
+ * frequency, the slope ±4.5 % around it (44.1 kHz in: flat to 20 kHz, silent from 22.05 kHz; 96 → 48 kHz: flat to
  * 21.9 kHz, silent from 24 kHz, as it must be at 48 kHz); the length grows as the band narrows (144 taps going up, 288
- * from 96 kHz, 576 from 192 kHz), so the slope stays the same. Each phase is normalised to a sum of 1 (no change of level, no
- * ripple at DC). Floats in, floats out: nothing rounded, nothing dithered — the sound service quantizes once, for the
- * card. 48 kHz in: no filter at all, the samples as they are. Pure: testy/host/test_muzyka.c, fuzz_muzyka.c. */
+ * for half the rate, 576 for a quarter), so the slope stays the same. Each phase is normalised to a sum of 1 (no change
+ * of level, no ripple at DC). */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "dekoder_muzyki.h"
+#include "k1_przelicz.h"
 
 #define PASMO 0.955        /* the middle of the slope, of the lower Nyquist frequency */
 #define BETA 10.0          /* Kaiser's window */
 #define DLUGOSC_PASMA 144.0 /* taps for the whole band (going up); twice as many for half of it */
-#define FAZY_MAKS 48000u   /* L ≤ 48000 always (L divides 48000) */
+#define FAZY_MAKS 48000u   /* the most phases (a whole table of 48 000 × 144 taps: 27 MB; the service: at most 320) */
 
-struct muz_przelicz {
+struct k1_przelicz {
     uint32_t l, m;   /* out / in, in lowest terms */
     uint32_t t;      /* taps of a phase (even) */
     float *h;        /* l × t: phase f, tap j at h[f * t + j] — for input frame idx − t/2 + 1 + j */
@@ -28,6 +28,7 @@ struct muz_przelicz {
     int64_t baza;    /* the number of wej[0] (negative at the start: the silence before the first frame) */
     uint64_t k;      /* the next output frame */
     uint64_t wejsc;  /* input frames given so far */
+    int koniec;      /* the input ended: the silence after its last frame is there */
 };
 
 static uint32_t nwd(uint32_t a, uint32_t b)
@@ -50,7 +51,7 @@ static double bessel_i0(double x)
     return s;
 }
 
-static int tabela(struct muz_przelicz *p, double pasmo)
+static int tabela(struct k1_przelicz *p, double pasmo)
 {
     double i0b = bessel_i0(BETA), pol = p->t / 2.0;
     p->h = malloc((size_t)p->l * p->t * sizeof *p->h);
@@ -74,7 +75,7 @@ static int tabela(struct muz_przelicz *p, double pasmo)
 }
 
 /* `ile` stereo frames of zeros (n = 0) or of `wej` appended to what is kept: 0, or -1 (no memory). */
-static int dodaj(struct muz_przelicz *p, const float *wej, size_t ile)
+static int dodaj(struct k1_przelicz *p, const float *wej, size_t ile)
 {
     if (p->ile + ile > p->pojemnosc) {
         size_t nowa = (p->ile + ile) * 2;
@@ -91,33 +92,33 @@ static int dodaj(struct muz_przelicz *p, const float *wej, size_t ile)
     return 0;
 }
 
-struct muz_przelicz *muz_przelicz_nowe(uint32_t czestotliwosc)
+struct k1_przelicz *k1_przelicz_nowe(uint32_t z, uint32_t na)
 {
-    struct muz_przelicz *p;
+    struct k1_przelicz *p;
     uint32_t g;
     double pasmo;
-    if (czestotliwosc < K1_MUZ_CZEST_MIN || czestotliwosc > K1_MUZ_CZEST_MAKS)
+    if (z < K1_PRZELICZ_HZ_MIN || z > K1_PRZELICZ_HZ_MAKS || na < K1_PRZELICZ_HZ_MIN || na > K1_PRZELICZ_HZ_MAKS)
         return NULL;
     p = calloc(1, sizeof *p);
     if (p == NULL)
         return NULL;
-    g = nwd(K1_MUZ_CZESTOTLIWOSC, czestotliwosc);
-    p->l = K1_MUZ_CZESTOTLIWOSC / g;
-    p->m = czestotliwosc / g;
+    g = nwd(na, z);
+    p->l = na / g;
+    p->m = z / g;
     if (p->l == 1 && p->m == 1)
-        return p; /* 48 kHz: as they are */
-    /* the band relative to the input's Nyquist frequency: all of it when going up, 48/rate of it when going down */
-    pasmo = PASMO * (czestotliwosc <= K1_MUZ_CZESTOTLIWOSC ? 1.0 : (double)K1_MUZ_CZESTOTLIWOSC / czestotliwosc);
+        return p; /* the same rate: as they are */
+    /* the band relative to the input's Nyquist frequency: all of it when going up, na/z of it when going down */
+    pasmo = PASMO * (z <= na ? 1.0 : (double)na / z);
     p->t = 2 * (uint32_t)ceil(DLUGOSC_PASMA * PASMO / pasmo / 2);
     p->baza = -(int64_t)(p->t / 2);
     if (p->l > FAZY_MAKS || tabela(p, pasmo) != 0 || dodaj(p, NULL, p->t / 2) != 0) { /* the silence before frame 0 */
-        muz_przelicz_koniec(p);
+        k1_przelicz_usun(p);
         return NULL;
     }
     return p;
 }
 
-void muz_przelicz_koniec(struct muz_przelicz *p)
+void k1_przelicz_usun(struct k1_przelicz *p)
 {
     if (p == NULL)
         return;
@@ -126,7 +127,7 @@ void muz_przelicz_koniec(struct muz_przelicz *p)
     free(p);
 }
 
-size_t muz_przelicz_maks(const struct muz_przelicz *p, size_t ile)
+size_t k1_przelicz_maks(const struct k1_przelicz *p, size_t ile)
 {
     if (p->t == 0)
         return ile;
@@ -134,53 +135,85 @@ size_t muz_przelicz_maks(const struct muz_przelicz *p, size_t ile)
     return (size_t)(((p->wejsc + ile) * p->l + p->m - 1) / p->m - p->k) + 1;
 }
 
+typedef float czworka __attribute__((vector_size(16)));
+
+static inline czworka wez(const float *x)
+{
+    czworka c;
+    memcpy(&c, x, sizeof c); /* any alignment */
+    return c;
+}
+
 /* Output frame k from the input kept (its taps all there): one stereo frame into `o`. */
-static void jedna(const struct muz_przelicz *p, uint64_t k, float *o)
+static void jedna(const struct k1_przelicz *p, uint64_t k, float *o)
 {
     uint64_t poz = k * p->m;
     int64_t idx = (int64_t)(poz / p->l);
     const float *h = p->h + (size_t)(poz % p->l) * p->t;
     const float *x = p->wej + (size_t)(idx - (int64_t)p->t / 2 + 1 - p->baza) * 2;
-    float l0 = 0, r0 = 0, l1 = 0, r1 = 0; /* two sums each way: the products do not wait for one another */
-    for (uint32_t j = 0; j < p->t; j += 2) {
-        l0 += h[j] * x[2 * j];
-        r0 += h[j] * x[2 * j + 1];
-        l1 += h[j + 1] * x[2 * j + 2];
-        r1 += h[j + 1] * x[2 * j + 3];
+    czworka s0 = { 0 }, s1 = { 0 }, s2 = { 0 }, s3 = { 0 }; /* left, right, left, right; the sums do not wait for one another */
+    uint32_t j = 0;
+    for (; j + 8 <= p->t; j += 8) {
+        s0 += wez(x + 2 * j) * (czworka){ h[j], h[j], h[j + 1], h[j + 1] };
+        s1 += wez(x + 2 * j + 4) * (czworka){ h[j + 2], h[j + 2], h[j + 3], h[j + 3] };
+        s2 += wez(x + 2 * j + 8) * (czworka){ h[j + 4], h[j + 4], h[j + 5], h[j + 5] };
+        s3 += wez(x + 2 * j + 12) * (czworka){ h[j + 6], h[j + 6], h[j + 7], h[j + 7] };
     }
-    o[0] = l0 + l1, o[1] = r0 + r1;
+    for (; j < p->t; j += 2)
+        s0 += wez(x + 2 * j) * (czworka){ h[j], h[j], h[j + 1], h[j + 1] };
+    s0 += s1 + s2 + s3;
+    o[0] = s0[0] + s0[2], o[1] = s0[1] + s0[3];
 }
 
-size_t muz_przelicz(struct muz_przelicz *p, const float *wej, size_t ile, float *wyj, size_t miejsce)
+/* What is ready into `wyj` (the frames before `granica`, at most `miejsce`), then what no output needs again forgotten. */
+static size_t wydaj(struct k1_przelicz *p, float *wyj, size_t miejsce, uint64_t granica)
 {
     size_t dalo = 0;
-    int koniec = ile == 0;
-    uint64_t wszystkie;
-    if (p->t == 0) { /* 48 kHz */
-        size_t n = ile < miejsce ? ile : miejsce;
-        if (n > 0)
-            memcpy(wyj, wej, n * 2 * sizeof *wej);
-        return n;
-    }
-    p->wejsc += ile;
-    if (dodaj(p, wej, ile) != 0 || (koniec && dodaj(p, NULL, p->t) != 0))
-        return 0;
-    wszystkie = (p->wejsc * p->l + p->m - 1) / p->m; /* the frames the whole input makes, once it ended */
-    while (dalo < miejsce && (!koniec || p->k < wszystkie)) {
+    int64_t potrzebne;
+    while (dalo < miejsce && p->k < granica) {
         int64_t idx = (int64_t)(p->k * p->m / p->l);
         if (idx + (int64_t)p->t / 2 >= p->baza + (int64_t)p->ile)
             break; /* its last tap is not here yet */
         jedna(p, p->k++, wyj + dalo * 2);
         dalo++;
     }
-    { /* forget what no output frame will need again */
-        int64_t potrzebne = (int64_t)(p->k * p->m / p->l) - (int64_t)p->t / 2 + 1;
-        if (potrzebne > p->baza) {
-            size_t z = (size_t)(potrzebne - p->baza) < p->ile ? (size_t)(potrzebne - p->baza) : p->ile;
-            memmove(p->wej, p->wej + z * 2, (p->ile - z) * 2 * sizeof *p->wej);
-            p->ile -= z;
-            p->baza += (int64_t)z;
-        }
+    potrzebne = (int64_t)(p->k * p->m / p->l) - (int64_t)p->t / 2 + 1;
+    if (potrzebne > p->baza) {
+        size_t z = (size_t)(potrzebne - p->baza) < p->ile ? (size_t)(potrzebne - p->baza) : p->ile;
+        memmove(p->wej, p->wej + z * 2, (p->ile - z) * 2 * sizeof *p->wej);
+        p->ile -= z;
+        p->baza += (int64_t)z;
     }
     return dalo;
+}
+
+size_t k1_przelicz(struct k1_przelicz *p, const float *wej, size_t ile, float *wyj, size_t miejsce)
+{
+    if (p->t == 0) { /* the same rate */
+        size_t n = ile < miejsce ? ile : miejsce;
+        if (n > 0)
+            memcpy(wyj, wej, n * 2 * sizeof *wej);
+        return n;
+    }
+    if (ile > 0 && dodaj(p, wej, ile) != 0)
+        return 0;
+    p->wejsc += ile;
+    return wydaj(p, wyj, miejsce, UINT64_MAX);
+}
+
+size_t k1_przelicz_koncz(struct k1_przelicz *p, float *wyj, size_t miejsce)
+{
+    if (p->t == 0 || (!p->koniec && dodaj(p, NULL, p->t) != 0))
+        return 0;
+    p->koniec = 1;
+    return wydaj(p, wyj, miejsce, (p->wejsc * p->l + p->m - 1) / p->m); /* the frames the whole input makes */
+}
+
+size_t k1_przelicz_potrzeba(const struct k1_przelicz *p, size_t n)
+{
+    int64_t ostatnia, jest = p->baza + (int64_t)p->ile;
+    if (p->t == 0 || n == 0)
+        return n;
+    ostatnia = (int64_t)((p->k + n - 1) * p->m / p->l) + (int64_t)p->t / 2; /* the last tap of the last of them */
+    return ostatnia >= jest ? (size_t)(ostatnia - jest + 1) : 0;
 }

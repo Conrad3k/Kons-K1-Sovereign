@@ -1,4 +1,4 @@
-name: Ogłoszenie dnia
+name: Daily announcement
 
 # 0.13.0 krok 1 (ADR 0056, T1; Issue Kons-OS#230). Raz dziennie podpisuje od nowa ogłoszenie najnowszego wydania
 # (k1-ogloszenie2.bin, format 2) z dzisiejszym czasem podpisu — nic innego się w nim nie zmienia (narzedzia/wydanie
@@ -26,20 +26,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Pobierz kod
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Narzędzie wydania
+      - name: The release tool
         run: make build/obj/wydanie
 
-      - name: Podpisz ogłoszenia najnowszego wydania i gałęzi Beta z dzisiejszym czasem
+      - name: Sign the announcements of the newest release and of Beta with today's time
         env:
           GH_TOKEN: ${{ github.token }}
           K1_KLUCZ_PODPISU: ${{ secrets.K1_KLUCZ_PODPISU }}
         run: |
           set -eu
           if [ -z "${K1_KLUCZ_PODPISU:-}" ]; then
-            echo "brak sekretu K1_KLUCZ_PODPISU — bez niego nie ma czego podpisać"; exit 1
+            echo "the secret K1_KLUCZ_PODPISU is missing: nothing can be signed without it"; exit 1
           fi
           mkdir -p build/ogl
           # odswiez RELEASE — the announcement (format 2) and the Sklep catalog of one release, signed again with today's
@@ -47,7 +47,7 @@ jobs:
           odswiez() {
             rm -rf build/ogl/we build/ogl/wy && mkdir -p build/ogl/we build/ogl/wy
             if ! gh release download "$1" -p k1-ogloszenie2.bin -D build/ogl/we; then
-              echo "$1 nie ma k1-ogloszenie2.bin (wydanie sprzed 0.13.0) — nie ma czego odświeżać"; return 0
+              echo "$1 has no k1-ogloszenie2.bin (a release before 0.13.0): nothing to refresh"; return 0
             fi
             build/obj/wydanie odswiez build/ogl/we/k1-ogloszenie2.bin "$(date -u +%s)" build/ogl/wy/k1-ogloszenie2.bin
             gh release upload "$1" build/ogl/wy/k1-ogloszenie2.bin --clobber
@@ -57,7 +57,7 @@ jobs:
               build/obj/wydanie odswiez-sklep build/ogl/we/k1-sklep.bin "$(date -u +%s)" build/ogl/wy/k1-sklep.bin
               gh release upload "$1" build/ogl/wy/k1-sklep.bin --clobber
             fi
-            echo "### Ogłoszenie dnia: $1 podpisane $(date -u '+%Y-%m-%d %H:%M') UTC" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Daily announcement: $1 signed $(date -u '+%Y-%m-%d %H:%M') UTC" >> "$GITHUB_STEP_SUMMARY"
           }
           # the newest release (Główna — releases/latest is never a prerelease, so never a Beta release)
           odswiez "$(gh release view --json tagName -q .tagName)"
@@ -65,5 +65,5 @@ jobs:
           if gh release view k1-galaz-beta >/dev/null 2>&1; then
             odswiez k1-galaz-beta
           else
-            echo "nie ma wydania k1-galaz-beta (gałąź Beta jeszcze nie otwarta) — tylko Główna"
+            echo "there is no k1-galaz-beta release (the Beta branch is not open yet): Main only"
           fi

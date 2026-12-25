@@ -46,6 +46,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     static const uint8_t klucz[32] = { 1, 2, 3 };
     static struct k1_sklep s;
     static uint8_t b[K1_SKLEP_BAJTY_MAKS];
+    uint8_t h[32];
     uint32_t i;
     if (k1_sklep_czytaj(data, size, &s) == 0) {
         if ((s.format == 1 && (s.wersja == 0 || s.n > K1_SKLEP_MAKS1)) ||
@@ -63,7 +64,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             abort(); /* accepted only what builds back the same */
     }
     if (size >= 64)
-        (void)k1_sklep_ta_sama_baza((const char *)data, data); /* 64 hex digits against 32 bytes */
+        (void)k1_sklep_hex((const char *)data, h); /* 64 bytes as hex digits */
     (void)k1_sklep_sprawdz_podpis(data, size, klucz);
     return 0;
 }

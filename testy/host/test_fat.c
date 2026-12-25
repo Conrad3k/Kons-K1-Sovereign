@@ -144,7 +144,7 @@ static int kawalkami(const struct fat_wpis *w, struct fat *f)
 static int wzor(const struct fat_wpis *w, struct fat *f, uint32_t naglowek)
 {
     n_tresc = 0;
-    if (w == NULL || fat_czytaj(f, w->klaster, w->rozmiar, w->rozmiar, do_tresci, NULL) != 0 || n_tresc != w->rozmiar)
+    if (w == NULL || fat_czytaj_od(f, NULL, w->klaster, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) != 0 || n_tresc != w->rozmiar)
         return 0;
     for (uint32_t i = naglowek; i < n_tresc; i++)
         if (tresc[i] != (uint8_t)((i * 31 + 7) % 251))
@@ -169,7 +169,7 @@ static void fat12(const char *kat)
     w = znajdz("Zdjęcie Łódź.txt");
     EXPECT(w != NULL && !w->folder && w->rozmiar == 4 && czas_bliski(w->czas));
     n_tresc = 0;
-    EXPECT(w != NULL && fat_czytaj(&f, w->klaster, w->rozmiar, 100, do_tresci, NULL) == 0 && n_tresc == 4 &&
+    EXPECT(w != NULL && fat_czytaj_od(&f, NULL, w->klaster, w->rozmiar, 0, 100, do_tresci, NULL) == 0 && n_tresc == 4 &&
            memcmp(tresc, "abc\n", 4) == 0);
     EXPECT(wzor(znajdz("KROTKA.TXT"), &f, 0));
     EXPECT(znajdz("UKRYTY.TXT") == NULL);
@@ -179,7 +179,7 @@ static void fat12(const char *kat)
     EXPECT(n_spis == 1 && folder(&f, spis[0].klaster) == 0 && n_spis == 1 && wzor(znajdz("OBRAZ.PNG"), &f, 8));
     /* the start of a file only (czytnik: its type) */
     n_tresc = 0;
-    EXPECT(fat_czytaj(&f, spis[0].klaster, spis[0].rozmiar, 64, do_tresci, NULL) == 0 && n_tresc == 64 &&
+    EXPECT(fat_czytaj_od(&f, NULL, spis[0].klaster, spis[0].rozmiar, 0, 64, do_tresci, NULL) == 0 && n_tresc == 64 &&
            k1_dok_typ(tresc, n_tresc, spis[0].rozmiar) == K1_TYP_PNG);
     /* damaged: the boot sector */
     o.d[11] = 0x01; /* 513 bytes per sector */
@@ -225,10 +225,10 @@ static void fat16(const char *kat)
         f.bufor_jest = 0;
         przed = o.odczytow;
         policzone = 0; /* a file "of 4 GiB" in a loop: at most the whole volume is read, then an error */
-        EXPECT(fat_czytaj(&f, k, 0xffffffffu, 0xffffffffu, licz, NULL) == FAT_BLAD_USZKODZONY &&
+        EXPECT(fat_czytaj_od(&f, NULL, k, 0xffffffffu, 0, 0xffffffffu, licz, NULL) == FAT_BLAD_USZKODZONY &&
                policzone <= (uint64_t)(f.klastrow + 1) * f.klaster);
         n_tresc = 0;
-        EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == 0); /* the size bounds the reading */
+        EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == 0); /* the size bounds the reading */
         EXPECT(o.odczytow - przed < 200000);
         ustaw_fat16(&o, &f, druga, stara);
     }
@@ -236,19 +236,19 @@ static void fat16(const char *kat)
     ustaw_fat16(&o, &f, k, 0xffff);
     f.bufor_jest = 0;
     n_tresc = 0;
-    EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
     /* a free cluster, a bad one, one beyond the volume in the chain */
     ustaw_fat16(&o, &f, k, 0);
     f.bufor_jest = 0;
-    EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
     ustaw_fat16(&o, &f, k, 0xfff7);
     f.bufor_jest = 0;
-    EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
     ustaw_fat16(&o, &f, k, (uint16_t)(f.klastrow + 2));
     f.bufor_jest = 0;
-    EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
-    EXPECT(fat_czytaj(&f, 1, 10, 10, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
-    EXPECT(fat_czytaj(&f, f.klastrow + 2, 10, 10, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, 1, 10, 0, 10, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, f.klastrow + 2, 10, 0, 10, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
     EXPECT(folder(&f, f.klastrow + 2) == FAT_BLAD_USZKODZONY);
     /* the entry of a file pointing beyond the volume: not shown */
     {

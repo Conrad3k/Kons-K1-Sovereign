@@ -99,14 +99,25 @@ static const char *format(int typ)
     }
 }
 
-void muz_szczegoly(const struct k1_muz_opis *o, char *t, size_t n)
+/* "96", "44,1" — in kHz */
+static void w_khz(uint32_t hz, char *t, size_t n)
 {
-    char bity[32] = "", czest[32] = "";
+    if (hz % 1000 == 0)
+        snprintf(t, n, "%u", hz / 1000);
+    else
+        snprintf(t, n, "%u,%u", hz / 1000, hz % 1000 / 100);
+}
+
+void muz_szczegoly(const struct k1_muz_opis *o, uint32_t karta, char *t, size_t n)
+{
+    char bity[32] = "", czest[48] = "", plik[16], gra[16];
     if (o->bity > 0)
         snprintf(bity, sizeof bity, "  ·  %d %s", o->bity, k1_odmiana(o->bity, TS("bit"), TS("bity"), TS("bitów")));
-    if (o->czestotliwosc > 0 && o->czestotliwosc % 1000 == 0)
-        snprintf(czest, sizeof czest, "  ·  %u kHz", o->czestotliwosc / 1000);
+    w_khz(o->czestotliwosc, plik, sizeof plik);
+    w_khz(karta, gra, sizeof gra);
+    if (o->czestotliwosc > K1_MUZ_CZESTOTLIWOSC && karta > 0 && karta < o->czestotliwosc)
+        snprintf(czest, sizeof czest, "  ·  %s → %s kHz", plik, gra);
     else if (o->czestotliwosc > 0)
-        snprintf(czest, sizeof czest, "  ·  %u,%u kHz", o->czestotliwosc / 1000, o->czestotliwosc % 1000 / 100);
+        snprintf(czest, sizeof czest, "  ·  %s kHz", plik);
     snprintf(t, n, "%s%s%s", format(o->typ), bity, czest);
 }

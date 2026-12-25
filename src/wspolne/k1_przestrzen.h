@@ -55,25 +55,20 @@ struct k1_prz_scena {
     struct k1_prz_miejsce pasma[K1_PRZ_PASMA_N];
 };
 
-/* The ready scenes (D5; rule 5: a new one is a row): X(NAME, the name in K1, a short description, then each band's
+/* The ready scenes (D5; rule 5: a new one is a row): X(NAME, the name in K1, then each band's
  * direction, width and distance — Bas, Niski środek, Środek, Góra). "Wyłączony" is a scene switched off. */
 #define K1_PRZ_NATURALNE 0, 60, 20 /* one band of Naturalny: in front, as wide as a normal stereo, near */
 /* Koncert, the start (0.13.0, the owner's choice: "the best one", the bass near — 4 %) */
 #define K1_PRZ_KONCERT_MIEJSCA 0, 60, 4, 0, 100, 70, 0, 90, 70, 0, 100, 70
 #define K1_PRZ_SCENY(X)                                                                                        \
-    X(NATURALNY, TS("Naturalny"), TS("szeroko z przodu, jak dobre głośniki"),                                          \
-      K1_PRZ_NATURALNE, K1_PRZ_NATURALNE, K1_PRZ_NATURALNE, K1_PRZ_NATURALNE)                                  \
-    X(KINO, TS("Kino"), TS("głos i góra z przodu, otoczenie po bokach i z tyłu"),                                      \
-      0, 60, 20, 180, 150, 40, 0, 50, 15, 0, 90, 20)                                                           \
-    X(KONCERT, TS("Koncert"), TS("dalej i szeroko, z łagodnym odbiciem sali"), K1_PRZ_KONCERT_MIEJSCA)               \
-    X(POKOJ, TS("Pokój"), TS("blisko i wąsko, jak głośniki na biurku"),                                                \
-      0, 60, 5, 0, 40, 5, 0, 40, 5, 0, 40, 5)                                                                  \
-    X(GLOS, TS("Głos"), TS("środek blisko i wyraźnie, reszta dalej"),                                                  \
-      0, 60, 50, 0, 70, 50, 0, 30, 0, 0, 70, 50)
+    X(NATURALNY, TS("Naturalny"), K1_PRZ_NATURALNE, K1_PRZ_NATURALNE, K1_PRZ_NATURALNE, K1_PRZ_NATURALNE)       \
+    X(KINO, TS("Kino"), 0, 60, 20, 180, 150, 40, 0, 50, 15, 0, 90, 20)                                          \
+    X(KONCERT, TS("Koncert"), K1_PRZ_KONCERT_MIEJSCA)                                                          \
+    X(POKOJ, TS("Pokój"), 0, 60, 5, 0, 40, 5, 0, 40, 5, 0, 40, 5)                                               \
+    X(GLOS, TS("Głos"), 0, 60, 50, 0, 70, 50, 0, 30, 0, 0, 70, 50)
 #define K1_X_PRZ_SCENA(n, ...) K1_PRZ_##n,
 enum { K1_PRZ_SCENY(K1_X_PRZ_SCENA) K1_PRZ_SCEN };
 const char *k1_prz_scena_nazwa(int nr); /* "" outside 0..K1_PRZ_SCEN-1 */
-const char *k1_prz_scena_opis(int nr);
 void k1_prz_scena_gotowa(int nr, struct k1_prz_scena *s); /* switched on; outside: Naturalny switched off */
 /* The start (0.13.0, the owner's choice; until then Naturalny switched off): Koncert, switched on — what an output plays
  * until gui gives the remembered one. Inline: gui's memory (k1_dzwiek.c, also in nadzorca) needs it. */

@@ -4,6 +4,10 @@
  * pixels; zooming in shows those pixels larger (up to 4 × — beyond that only blocks would grow). The file stays as it
  * is. Part of Podgląd (podglad.h).
  *
+ * A photo larger than that picture (0.30.0, ADR 0117): once the view stands still, the part of the photo in it comes from
+ * dekoder in the photo's own pixels (`ostry`, fragment.h) and takes the place of the enlarged ones; until then, and while
+ * the view leaves it, the picture is there. The limit of 4 × is of the photo's pixels.
+ *
  * Smooth (0.8.5 step 2): zooming and dragging only change the state; the pixels are computed once per frame, when the
  * window is drawn. While the picture moves they come from a smaller copy, bilinearly (skala.c: about 1/8 of the time);
  * ZOSTAJE after the last move the exact filter (k1_skaluj) draws it once more — sharp. The animation follows the clock,
@@ -14,8 +18,12 @@
  * of the screen. */
 #include <math.h>
 #include <string.h>
+#include <sys/mman.h>
 
+#include "fragment.h"
+#include "k1_dekoder.h"
 #include "k1_log.h"
+#include "k1_memfd.h"
 #include "k1_skala.h"
 #include "k1_skaluj.h"
 #include "k1_teraz.h"
@@ -26,9 +34,9 @@
 #define ZABEK 1.25        /* × the zoom: one notch of the wheel */
 #define KLATKA 15         /* ms between frames of it */
 #define ZOSTAJE 0.12      /* s without a move: the exact view */
-#define MAKS_PIKSEL 4.0   /* a pixel of the picture is never shown larger than this many pixels of the screen */
+#define MAKS_PIKSEL 4.0   /* a pixel of the photo is never shown larger than this many pixels of the screen */
 
-static const double POZIOMY[] = { 1, 1.5, 2, 3, 4, 6, 8 }; /* × the fitted size */
+static const double POZIOMY[] = { 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48 }; /* × the fitted size */
 #define N_POZIOMOW (int)(sizeof POZIOMY / sizeof POZIOMY[0])
 
 #define WIDOK_MAKS ((OBSZAR_W * 3 / 2 + 1) * (OBSZAR_H * 3 / 2 + 1)) /* the area in screen px at 150 % at most */
@@ -37,6 +45,7 @@ static uint32_t obrocony[BOK * BOK], polowa[(BOK / 2) * (BOK / 2)], cwierc[(BOK 
 static struct sk_obraz kopie[SK_KOPIE] = { { obrocony, 0, 0 }, { polowa, 0, 0 }, { cwierc, 0, 0 } };
 static const uint32_t *obraz_px; /* the picture as dekoder gave it (NULL: none) */
 static int32_t zw, zh;         /* its size */
+static int32_t pw, ph;         /* the photo itself */
 static int obrot, pelne;       /* quarter turns to the right, 0..3; every pixel opaque */
 static int32_t ow, oh;         /* obrocony: the picture turned */
 static double skala = 1;       /* × the fitted size, as shown now */
@@ -51,6 +60,12 @@ static int32_t ww, wh;         /* the view: widok, ww × wh screen px */
 static double vx, vy, vw, vh;  /* the part of obrocony it shows */
 static int nieaktualny, szybki; /* widok must be computed again; widok was computed the fast way */
 static int przy_skali;         /* the interface scale ww, wh were computed at (another: computed again) */
+static uint32_t ostry[K1_DEK_MAKS_W * K1_DEK_MAKS_H]; /* the part of the photo in view, turned as the picture */
+static struct {
+    struct fr_czesc cz;        /* which part (w 0: none) */
+    struct fr_prost gdzie;     /* in pixels of obrocony */
+    int32_t w, h;              /* in ostry */
+} fr;
 static double ruch = -1;       /* when the view last moved (zoom or drag) */
 static struct {
     unsigned long klatki;
@@ -60,15 +75,10 @@ static struct {
 /* obraz_px turned `obrot` quarters into obrocony, and its smaller copies. */
 static void obroc(void)
 {
-    int32_t x, y;
     ow = obrot % 2 ? zh : zw;
     oh = obrot % 2 ? zw : zh;
-    for (y = 0; y < oh; y++)
-        for (x = 0; x < ow; x++) {
-            int32_t sx = obrot == 0 ? x : obrot == 1 ? y : obrot == 2 ? zw - 1 - x : zw - 1 - y;
-            int32_t sy = obrot == 0 ? y : obrot == 1 ? zh - 1 - x : obrot == 2 ? zh - 1 - y : x;
-            obrocony[y * ow + x] = obraz_px[sy * zw + sx];
-        }
+    fr_obroc(obraz_px, zw, zh, obrot, obrocony);
+    fr.cz.w = 0;
     kopie[0].w = ow;
     kopie[0].h = oh;
     sk_polowa(kopie[0], polowa, &kopie[1].w, &kopie[1].h);
@@ -89,6 +99,12 @@ static double dopasowanie(void)
 {
     double f = fmin((double)obszar_w() / ow, (double)obszar_h() / oh);
     return f < 1 ? f : 1;
+}
+
+/* The largest zoom, screen pixels per pixel of the picture. */
+static double najwiecej(void)
+{
+    return MAKS_PIKSEL * pw / zw;
 }
 
 static double ogranicz(double v, double polowa_, double calosc)
@@ -128,9 +144,32 @@ static void w_skali(void)
         geometria();
 }
 
+/* The view from the sharp part of the photo, when it has all of it (0: it has not). */
+static int z_ostrego(int szybko)
+{
+    double f = fr.cz.w > 0 ? fr.w / fr.gdzie.w : 0, g = fr.cz.w > 0 ? fr.h / fr.gdzie.h : 0;
+    struct k1_wycinek c = { (vx - fr.gdzie.x) * f, (vy - fr.gdzie.y) * g, vw * f, vh * g };
+    if (fr.cz.w == 0 || dopasowanie() * skala < 0.7 * f || c.x < -1 || c.y < -1 || c.x + c.w > fr.w + 1 || c.y + c.h > fr.h + 1)
+        return 0;
+    c.x = fmax(c.x, 0);
+    c.y = fmax(c.y, 0);
+    c.w = fmin(c.w, fr.w - c.x);
+    c.h = fmin(c.h, fr.h - c.y);
+    if (szybko)
+        sk_szybko((struct sk_obraz){ ostry, fr.w, fr.h }, c.x, c.y, c.w, c.h, widok, ww, wh, ww);
+    else if (k1_skaluj(ostry, (uint32_t)fr.w, (uint32_t)fr.h, (uint32_t)fr.w, c, widok, (uint32_t)ww, (uint32_t)wh, (uint32_t)ww) != 0)
+        return 0;
+    return 1;
+}
+
 /* The pixels of the view: fast from a copy while it moves, else exact. */
 static void piksele(int szybko)
 {
+    if (z_ostrego(szybko)) {
+        szybki = szybko;
+        nieaktualny = 0;
+        return;
+    }
     if (szybko) {
         int k = sk_kopia(dopasowanie() * skala);
         double f = (double)kopie[k].w / ow;
@@ -155,11 +194,14 @@ static void ruszyl(void)
     k1_apl_odswiez(&apl);
 }
 
-void widok_nowy(const uint32_t *px, int32_t w, int32_t h)
+void widok_nowy(const uint32_t *px, int32_t w, int32_t h, int32_t zdj_w, int32_t zdj_h)
 {
     obraz_px = px;
     zw = w;
     zh = h;
+    pw = zdj_w;
+    ph = zdj_h;
+    fr.cz.w = 0;
     obrot = 0;
     skala = cel = 1;
     t0 = ruch = -1;
@@ -194,7 +236,7 @@ int widok_mozna(int krok)
     if (krok == 0)
         return cel != 1;
     for (int i = 0; i < N_POZIOMOW; i++)
-        if (POZIOMY[i] > cel && dopasowanie() * POZIOMY[i] <= MAKS_PIKSEL)
+        if (POZIOMY[i] > cel && dopasowanie() * POZIOMY[i] <= najwiecej())
             return 1;
     return 0;
 }
@@ -206,7 +248,7 @@ void widok_powieksz(int krok)
         return;
     if (krok > 0) /* from the level wanted, not the one shown: quick clicks go on from the last one */
         for (int i = N_POZIOMOW - 1; i >= 0; i--)
-            nowy = POZIOMY[i] > cel && dopasowanie() * POZIOMY[i] <= MAKS_PIKSEL ? POZIOMY[i] : nowy;
+            nowy = POZIOMY[i] > cel && dopasowanie() * POZIOMY[i] <= najwiecej() ? POZIOMY[i] : nowy;
     else if (krok < 0)
         for (int i = 0; i < N_POZIOMOW; i++)
             nowy = POZIOMY[i] < cel ? POZIOMY[i] : nowy;
@@ -228,9 +270,9 @@ static void zakotwicz(int32_t x, int32_t y)
     kotwica.y = cy + kotwica.ey / s;
 }
 
-static double w_granicach(double z) /* from the fitted size to MAKS_PIKSEL */
+static double w_granicach(double z) /* from the fitted size to the largest */
 {
-    double maks = fmax(1, MAKS_PIKSEL / dopasowanie());
+    double maks = fmax(1, najwiecej() / dopasowanie());
     return z < 1 ? 1 : z > maks ? maks : z;
 }
 
@@ -358,4 +400,37 @@ int widok_prostokat(int32_t *x, int32_t *y, int32_t *w, int32_t *h)
     *w = k1_punkt_interfejsu(ex + ww) - *x;
     *h = k1_punkt_interfejsu(ey + wh) - *y;
     return obraz_px != NULL && ww > 0 && pelne && *w > 0 && *h > 0;
+}
+
+int widok_fragment(struct fr_czesc *cz, int32_t *mw, int32_t *mh)
+{
+    double s = dopasowanie() * skala, zdj = s * zw / pw; /* screen pixels per pixel: of the picture, of the photo */
+    struct fr_prost v;
+    if (obraz_px == NULL || ww == 0 || pw <= zw || s <= 1 || t0 >= 0 || szybki || nieaktualny)
+        return 0;
+    v = fr_na_zdjecie((struct fr_prost){ vx, vy, vw, vh }, ow, oh, obrot, pw, ph);
+    if (fr_wystarczy(v, zdj, &fr.cz, obrot % 2 ? fr.h : fr.w))
+        return 0;
+    fr_popros(v, zdj, pw, ph, cz, mw, mh);
+    return 1;
+}
+
+void widok_ostry(const struct fr_czesc *cz, int32_t w, int32_t h, int fd)
+{
+    size_t n = (size_t)w * (size_t)h * 4;
+    void *m;
+    if (obraz_px == NULL || w < 1 || h < 1 || w > K1_DEK_MAKS_W || h > K1_DEK_MAKS_H || k1_memfd_sprawdz(fd, n) != 0 ||
+        (m = mmap(NULL, n, PROT_READ, MAP_SHARED, fd, 0)) == MAP_FAILED) {
+        k1_log(TAG, "ostry fragment: odrzucono obraz od dekodera");
+        return;
+    }
+    fr_obroc(m, w, h, obrot, ostry);
+    munmap(m, n);
+    fr.cz = *cz;
+    fr.w = obrot % 2 ? h : w;
+    fr.h = obrot % 2 ? w : h;
+    fr.gdzie = fr_ze_zdjecia((struct fr_prost){ cz->x, cz->y, cz->w, cz->h }, ow, oh, obrot, pw, ph);
+    nieaktualny = 1;
+    k1_log(TAG, "ostry fragment: %dx%d ze zdjęcia %dx%d", (int)w, (int)h, (int)pw, (int)ph);
+    k1_apl_odswiez(&apl);
 }

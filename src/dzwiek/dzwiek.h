@@ -29,10 +29,30 @@ int klienci_czas(int czas);                             /* the poll's timeout fo
 void klienci_sesje(void);                               /* which session plays, to the steering clients */
 void klienci_stan_wszystkim(void);                      /* DZWIEK_STAN to every client */
 int klienci_strumienie(void);                           /* streams open now */
-unsigned long klienci_zmieszaj(float *suma);            /* each stream's period into the sum: bad F32 samples */
+int klienci_hz(void);                                   /* the rate of the stream the card follows (ADR 0118), 0: none */
+/* one period of the card (`ramki` frames at `hz`) of each stream into the sum: bad F32 samples; `powod`: K1_DZW_HZ_* */
+unsigned long klienci_zmieszaj(float *suma, uint32_t ramki, int hz, int powod);
 float klienci_wzmocnienie(int wyjscie);                 /* the volume of K1 on `wyjscie` as a gain */
 void klienci_zerwij(void);                              /* the card failed: every stream ends */
 void klient_wyslij(int i, struct k1_komunikat m);       /* to the client in slot i (0..KLIENCI_MAKS-1), if it is there */
+
+/* strumien.c — one client's stream (0.30.0, ADR 0118): its sealed ring and, where its rate is not the card's, its change of
+ * rate (k1_przelicz.h). The ring is hostile memory: copied before use. */
+struct k1_przelicz;
+struct strumien {
+    const uint8_t *pierscien;  /* mapped read only; NULL: no stream */
+    int format, hz;            /* K1_DZW_FORMAT_*, its rate */
+    struct k1_dzw_pierscien p;
+    int zamyka;                /* ZAMKNIJ after what was written plays */
+    struct k1_przelicz *prz;   /* to `prz_hz`; NULL: none needed yet */
+    int prz_hz;
+    int dograny;               /* zamyka: nothing of it is left */
+};
+int strumien_otworz(struct strumien *s, int fd, int format, int hz); /* 0, or -1: not such a ring (nothing kept) */
+void strumien_zamknij(struct strumien *s);
+/* Its period (`ramki` frames at the card's `hz`) into the sum at the gain `wzm`: the frames taken from the ring; missing
+ * ones are silence. *zle += the F32 samples that were not valid. */
+uint32_t strumien_okres(struct strumien *s, float *suma, uint32_t ramki, int hz, float wzm, unsigned long *zle);
 
 /* nagrywanie.c — the card's recording node (pcmC<k>D<u>c, 0.13.5 step 1, ADR 0065): it records only while someone hears
  * the microphone; 48 kHz, S32_LE or S16_LE, two channels or one, periods of K1_DZW_OKRES frames. */
@@ -59,8 +79,8 @@ int mikrofon_fd(void);                             /* nagr_fd */
 void mikrofon_okres(void);                         /* a period recorded: to every listener */
 int mikrofon_slucha(void);                         /* 0.18.1: someone hears (kodek.c) */
 
-/* karta.c — the playback node (pcmC<k>D<u>p) from nadzorca: 48 kHz, stereo, K1_DZW_OKRESY periods of K1_DZW_OKRES
- * frames; 0.12.3 (ADR 0055, T1): the card's best format of its table — 24 bits (HDA: S32_LE with 24 significant), 20,
+/* karta.c — the playback node (pcmC<k>D<u>p) from nadzorca: stereo, K1_DZW_OKRESY periods of k1_dzw_okres frames at the rate
+ * main.c chooses (48 kHz, or that of Muzyka's track: 0.30.0, ADR 0118); 0.12.3 (ADR 0055, T1): the card's best format of its table — 24 bits (HDA: S32_LE with 24 significant), 20,
  * else 16 as before; plain writes (SNDRV_PCM_IOCTL_WRITEI_FRAMES), no mapped status pages. */
 #define KARTA_PROBKA_MAKS 4 /* bytes of one sample of the card at most (S32_LE) */
 int karta_przyjmij(int fd, int nr, int urzadzenie); /* 0, or -1: not a playback node we can use (fd closed) */
@@ -69,6 +89,9 @@ int karta_obudz(void);                              /* parameters and PREPARE be
 int karta_bajty(void);                              /* bytes of one sample in the format the card took (2, 3, 4) */
 int karta_bity(void);                               /* the bits it really plays (16..24) */
 int karta_zapisz(const uint8_t *ramki);             /* one period in that format: 1 written, 0 no room, -1 the card failed */
+int karta_hz(void);                                 /* its rate now (asleep: the one it will wake with) */
+int karta_ustaw_hz(int hz);                         /* another one (a playing card stops and starts): 0 or -1 */
+uint32_t karta_odmowy(void);                        /* the rates it refused (k1_dzw_czest_bit) */
 void karta_usypiaj(void);                           /* nothing plays: stop and free the card's buffer (T8) */
 int karta_otwarta(void);                            /* 0.18.1: the node is here (not closed by kodek.c) */
 int karta_gra(void);                                /* 0.18.1: it plays (parameters set, not asleep) */
@@ -84,11 +107,13 @@ void kodek_zawiodla(const char *powod); /* 0.24.2: the card cannot play: streams
 void kodek_zagrala(double t);                    /* 0.24.2: the card took a period */
 void kodek_gniazdo(double t);        /* the jacks changed */
 int kodek_czas(int czas, double t);  /* the poll's timeout */
+void czestotliwosc_dobierz(void);    /* main.c: the card at the rate of the streams and the output of now (ADR 0118) */
 unsigned long karta_przerwy(void);                  /* underruns since the start (the log: a number only) */
 
 /* kontrolki.c — the card's controls (controlC<k>): the outputs on, their hardware volume at 0 dB (T3: the volume is the
  * service's own); the card's name for the log; the headphone jacks and their events. */
 void kontrolki_przyjmij(int fd);
+void kontrolki_test_sluchawki(int sa); /* the test program (DZWIEK_TEST): as if headphones were in the jack */
 void kontrolki_sprawdz(void);   /* the card wakes: every value of ours again */
 void kontrolki_zapomnij(void);  /* the card is gone: its node closed (the kernel waits for that) */
 int kontrolki_fd(void);         /* for poll (POLLIN: an event of a control; an error: the card is gone), -1 without a card */
@@ -100,6 +125,7 @@ int kontrolki_wyjscie(void);    /* K1_DZW_WYJSCIE_GLOSNIKI or _SLUCHAWKI */
 void korektor_start(void);                         /* both outputs flat */
 struct k1_komunikat korektor_stan(int wyjscie);   /* DZWIEK_KOREKTOR (its state) of that output */
 int korektor_ustaw(const struct k1_komunikat *m, double t); /* DZWIEK_KOREKTOR: 1 changed, 0 the same, -1 refused */
+int korektor_plaski(int wyjscie);                 /* 1: the bands of that output change nothing (ADR 0118) */
 int korektor_zalegle(double t);                   /* the log's line it owes: ms until it says it, -1 none */
 void korektor_licz(float *suma, uint32_t ramki, int wyjscie); /* one period of the sum, the bands of `wyjscie` */
 void korektor_minuta(void);                       /* the log once a minute: the mean cost of a period (T6) */
@@ -110,6 +136,7 @@ struct k1_komunikat przestrzen_stan(int wyjscie); /* DZWIEK_SCENA (its state) of
 struct k1_komunikat przestrzen_wlasna_stan(int wyjscie); /* step 4: … of its "Własna" (a = wyjscie + SCENA_WLASNA) */
 /* DZWIEK_SCENA: 1 changed (the scene of an output), 2 changed (its "Własna", step 4), 0 the same, -1 refused */
 int przestrzen_ustaw(const struct k1_komunikat *m, double t);
+int przestrzen_gra(int wyjscie);                  /* 1: the scene of that output is on (ADR 0118) */
 int przestrzen_zalegle(double t);                 /* the log's line it owes: ms until it says it, -1 none */
 void przestrzen_licz(float *suma, uint32_t ramki, int wyjscie); /* one period of the sum, the scene of `wyjscie` */
 void przestrzen_minuta(void);                     /* the log once a minute: the mean cost of a period (T6) */

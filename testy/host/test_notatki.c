@@ -3,6 +3,8 @@
  *   L10  a note whose content cannot be read is never shown empty and never saved over its file; read again later;
  *   L11  a note whose file went to Kosz while it was typed in keeps the text (a copy, a new file in Notatki);
  *   L12  more files than the window holds: the newest 256, and a message.
+ *   0.30.0  a text in an old encoding is shown and saved in UTF-8; of a file above 16 KB only the start is here until it is
+ *        opened, and saving it saves all of it;
  *   0.30.0  a text file of a USB stick (the test plays its czytnik): shown, never saved by itself, a new note once changed.
  * Only the check of the sender's UID is left out (on the host every packet comes from the test's own user): this file
  * has its own k1_odbierz_komunikat, otherwise the same as k1_odbior.c. */
@@ -35,6 +37,12 @@ double zmiana;
 void popraw_przewiniecie(int do_biezacej) { (void)do_biezacej; }
 void k1_apl_odswiez(struct k1_apl *a) { (void)a; }
 void zaznaczenie_zapomnij(void) {} /* 0.11.0 step 5 (schowek.c) */
+size_t k1_utf8_poczatek(const char *s, size_t p) /* k1_rysuj.c */
+{
+    while (p > 0 && ((unsigned char)s[p] & 0xc0) == 0x80)
+        p--;
+    return p;
+}
 size_t k1_utf8_znaki(const char *s, size_t n)
 {
     size_t z = 0;
@@ -176,6 +184,7 @@ static uint32_t plik_z_trescia(const char *t)
 
 static void pisz_w_otwartej(const char *t)
 {
+    EXPECT(tresc_miejsce(b, (uint32_t)strlen(t)) == 0);
     b->dl = (uint32_t)strlen(t);
     memcpy(b->tekst, t, b->dl + 1);
     zmiana = 1; /* typed: not saved yet */
@@ -253,6 +262,59 @@ static void test_duzo(void)
     EXPECT(komunikat != NULL && strstr(komunikat, "256") != NULL);
 }
 
+/* 0.30.0: Windows-1250 — as UTF-8 in the window; the file changes only when the text does, and is UTF-8 then. */
+static void test_kodowanie(void)
+{
+    static const char stary[] = "Lista: \xbf\xf3\xb3ty ser, m\xb9ka\r\n";
+    uint32_t id = plik_notatek(stary, T0 + 500);
+    oglos_zmiane();
+    krok();
+    pokaz_plik(id);
+    EXPECT(b->id == id && b->wczytana && b->kod == K1_KOD_WIN1250 && strcmp(b->tekst, "Lista: żółty ser, mąka\r\n") == 0);
+    EXPECT(strcmp(tresc(id), stary) == 0);
+    pisz_w_otwartej("Lista: żółty ser\r\n");
+    zapisz();
+    krok();
+    EXPECT(b->kod == K1_KOD_UTF8 && strcmp(tresc(id), "Lista: żółty ser\r\n") == 0);
+    EXPECT(dok_do_kosza(id, T0) == 0);
+}
+
+/* 0.30.0: a file longer than POCZATEK. */
+static void test_dlugi(void)
+{
+    static char dlugi[200000];
+    uint32_t id, krotki = plik_notatek("Krótka\n", T0 + 600);
+    struct notatka *n;
+    for (size_t i = 0; i < sizeof dlugi - 1; i++)
+        dlugi[i] = i % 50 == 49 ? '\n' : (char)('a' + i % 26);
+    id = plik_notatek(dlugi, T0 + 601);
+    oglos_zmiane();
+    krok();
+    pokaz_plik(krotki);
+    n = notatka(id);
+    EXPECT(n != NULL && !n->wczytana && n->poczatek && n->dl == POCZATEK && memcmp(n->tekst, dlugi, POCZATEK) == 0);
+    pokaz_plik(id);
+    EXPECT(b->id == id && !b->wczytana);
+    zmiana = 1;
+    zapisz(); /* the save timer before the rest is here: nothing is saved */
+    krok();
+    EXPECT(b->wczytana && strcmp(b->tekst, dlugi) == 0 && kursor == 0 && strcmp(tresc(id), dlugi) == 0);
+    dlugi[0] = 'Z';
+    pisz_w_otwartej(dlugi);
+    pokaz_plik(krotki); /* saved when left, and all of it stays here until that save is done */
+    EXPECT((n = notatka(id)) != NULL && n->wczytana && n->zapisywana == 1);
+    krok();
+    EXPECT(strcmp(tresc(id), dlugi) == 0);
+    nowa();
+    n = notatka(id);
+    EXPECT(n != NULL && !n->wczytana && n->dl == POCZATEK && n->tekst[0] == 'Z');
+    pokaz_plik(krotki);
+    EXPECT(dok_do_kosza(id, T0) == 0 && dok_do_kosza(krotki, T0) == 0);
+    oglos_zmiane();
+    krok();
+    EXPECT(notatka(id) == NULL && notatka(krotki) == NULL);
+}
+
 /* 0.30.0 (ADR 0116): a file of a stick — the test is the stick's czytnik at the other end of the channel. */
 static int czytnik(const char *tekst, size_t dl, int zly)
 {
@@ -328,6 +390,8 @@ int main(void)
     test_odczyt(x);
     test_kosz_w_trakcie(x, y);
     test_pendrive();
+    test_kodowanie();
+    test_dlugi();
     test_duzo();
     return K1_TEST_KONIEC("test_notatki");
 }

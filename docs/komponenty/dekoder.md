@@ -1,10 +1,10 @@
-# Komponent: dekoder (obrazy PNG, JPEG, GIF, BMP, WebP)
+# Komponent: dekoder (obrazy PNG, JPEG, GIF, BMP, WebP, podgląd z dokumentu)
 
 | | |
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE (0.8.0 krok 4; 0.8.2 krok 3: duże zdjęcia, GIF, BMP, WebP, plik kawałkami, wielu klientów; krok 4: Podgląd, wymiary zdjęcia w odpowiedzi); PRZETESTOWANE na hoście (`test_dekoder`, `fuzz_dekoder`) i w QEMU (`test-pendrive.sh`: miniatura w Plikach, tapeta, Podgląd, zdjęcia 48 i 100 Mpx — 100 Mpx tylko z KVM, nagłówek 101 Mpx, GIF, BMP, WebP) |
-| **Pliki** | `src/dekoder/main.c` (usługa: jedna prośba, plik kawałkami, jedna odpowiedź), `obraz.{c,h}` (rodzaj pliku, orientacja EXIF, zmniejszanie i obracanie), `wuffs.c` (tabela dekoderów Wuffs); `src/wspolne/k1_dekoder.h` (tabela limitów), `k1_skaluj.{c,h}`, `k1_dokument.{c,h}` (typy plików i ich rodzina — `K1_TYPY`, rozpoznanie `k1_dok_typ`); `src/nadzorca/dekoder.c` (tabela klientów, uruchamianie, pamięć z RAM), `profile.c` (klatka); `src/przybornik/k1_dekodowanie.{c,h}` (strona klienta: prośba, kawałki od skarbca, odpowiedź — jedna dla Plików i Podglądu, 0.8.2 krok 4); `src/aplikacje/pliki/obrazy.c` (Pliki), `src/aplikacje/podglad/obraz.c` (Podgląd); `src/ekran/zdjecie.c` (tapeta) |
-| **Decyzje** | ADR 0032 (z uzupełnieniem 0.8.2), też 0026 p. 3, SPEC §7 „dekodery” |
+| **Pliki** | `src/dekoder/main.c` (usługa: jedna prośba, plik kawałkami, jedna odpowiedź), `obraz.{c,h}` (rodzaj pliku, orientacja EXIF, zmniejszanie i obracanie), `wuffs.c` (tabela dekoderów Wuffs), `dokument.{c,h}` (podgląd zapisany w dokumencie); `src/wspolne/k1_dekoder.h` (tabela limitów), `k1_skaluj.{c,h}`, `k1_dokument.{c,h}` (typy plików i ich rodzina — `K1_TYPY`, rozpoznanie `k1_dok_typ`); `src/nadzorca/dekoder.c` (tabela klientów, uruchamianie, pamięć z RAM), `profile.c` (klatka); `src/przybornik/k1_dekodowanie.{c,h}` (strona klienta: prośba, kawałki od skarbca, odpowiedź — jedna dla Plików i Podglądu, 0.8.2 krok 4); `src/aplikacje/pliki/obrazy.c` (Pliki), `src/aplikacje/podglad/obraz.c` (Podgląd); `src/ekran/zdjecie.c` (tapeta) |
+| **Decyzje** | ADR 0032 (z uzupełnieniem 0.8.2), 0117 (fragment, dokumenty), też 0026 p. 3, SPEC §7 „dekodery” |
 
 ## Cel
 Zamienić plik obrazu na piksele — dla miniatury w Plikach, aplikacji Podgląd (0.8.2 krok 4, ADR 0037) i tapety ze
@@ -13,6 +13,13 @@ zdjęcia — tak, żeby obcy plik nie dotknął niczego poza jednym, krótko ży
 Formaty (rodzina „obrazy” w `K1_TYPY`, dekoder — wiersz w `K1_DEKODERY` w `wuffs.c`): PNG, JPEG (zwykły i progresywny,
 orientacja EXIF), GIF (pierwsza klatka animacji), BMP, WebP (stratny VP8 i bezstratny VP8L, z przezroczystością).
 HEIC (iPhone) — nie: Wuffs go nie ma, a obcego dekodera HEVC do świata natywnego nie bierzemy (`docs/ZALEZNOSCI.md`).
+
+**Podgląd z dokumentu** (`dokument.c`, ADR 0117): programy biurowe zapisują w pliku mały obrazek pierwszej strony. Dla ODT, ODS, ODP, ODG,
+DOCX, XLSX i PPTX (`k1_typ_z_podgladem`) dekoder znajduje w archiwum ZIP jeden z czterech znanych plików, rozpakowuje go (Wuffs, najwyżej
+8 MiB, z sumą CRC-32) i dalej robi to samo co ze zdjęciem. Tekstu dokumentu nie czyta. ZIP64, szyfrowanie i brak obrazka to „nie obraz”.
+
+**Fragment** (`DEK_CZESC`): klient może poprosić o sam prostokąt zdjęcia. Dekoder rozpakowuje całe zdjęcie, a zmniejsza i odsyła tylko tę
+część, więc Podgląd przy dużym powiększeniu ma prawdziwe piksele.
 
 ## Granica zaufania
 Plik jest wrogi. Dekodowanie robi Wuffs (Google; kod generowany z języka, który przy kompilacji dowodzi, że nie ma
@@ -85,6 +92,7 @@ prośba innego klienta czeka na koniec trwającego; po końcu obsługiwany jest 
 | `DEKODER` | Pliki, Podgląd → nadzorca (fd 6) | — (uruchom dekoder) |
 | `DEKODER_KANAL` | nadzorca → klient | + 1 fd: kanał do nowego dekodera |
 | `DEK_OBRAZ` | klient → dekoder | obiekt = numer (odsyłany), a = długość pliku 1 B…128 MiB (`K1_DEK_MAKS_BAJTY`), b, c = największa szerokość ≤ 2560 i wysokość ≤ 1600; bez deskryptora (od 0.8.2; wcześniej + memfd z całym plikiem) |
+| `DEK_CZESC` | klient → dekoder | najwyżej raz, przed kawałkiem 0: obiekt jak w `DEK_OBRAZ`, a, b = lewy górny róg, c, d = szerokość i wysokość części zdjęcia po obrocie z aparatu; część wystająca poza zdjęcie to `DEK_BLAD` |
 | `DEK_KAWALEK` | klient → dekoder | obiekt jak w `DEK_OBRAZ`, a = numer kawałka 0…127 (po kolei), b = jego bajty 1 B…1 MiB (każdy poza ostatnim: 1 MiB); + zapieczętowany memfd b bajtów (0.8.2) |
 | `DEK_PIKSELE` | dekoder → klient | obiekt, a × b = rozmiar obrazu; c × d = wymiary zdjęcia po obrocie (c ≥ a, d ≥ b, c × d ≤ 100 Mpx; 0.8.2 krok 4); + memfd a × b × 4 bajtów |
 | `DEK_BLAD` | dekoder → klient | obiekt, a = `K1_DEK_BLAD_*` (nie obraz, za duży, uszkodzony, brak pamięci), b = liczba Mpx zdjęcia (zaokrąglona w górę, najwyżej 100 000) tylko przy „za duży”, inaczej 0 |
@@ -105,6 +113,8 @@ w pliku i wyniku, czas — nigdy treść ani nazwa.
 |---|---|
 | host `test_dekoder`: obrazy z Pillow (`testy/host/obrazy_dekoder.py`) — PNG, JPEG zwykły i progresywny, paleta, 16 bitów, przezroczystość, odcienie szarości, orientacja EXIF 3/6/8, zmniejszanie z proporcjami; GIF (też animowany: pierwsza klatka), BMP (też z paletą), WebP stratny, bezstratny i z przezroczystością; zdjęcia 48 i 100 Mpx zwykłe i progresywne; każdy typ z rodziny „obrazy” ma dekoder; `k1_skaluj` | jednostkowy |
 | host `test_dekoder`: nagłówek 30000×30000 i 101 Mpx (odmowa z rozmiarem), CMYK progresywny 100 Mpx (za mało pamięci), ucięty JPEG, zła suma PNG, tekst, „BM” w tekście, RIFF bez WEBP, pusty plik, EXIF wskazujący poza siebie | negatywny |
+| host `test_dekoder`: część zdjęcia w każdej orientacji EXIF co do piksela, podgląd z ODT i PPTX; archiwum ucięte, zaszyfrowane, ze złą sumą, długością albo miejscem, bez podglądu | jednostkowy / negatywny |
+| `test-dokumenty.sh` (QEMU): miniatura ODT i PPTX, DOCX bez podglądu, fragment zdjęcia 4800 × 3200 także po obróceniu | funkcjonalny / negatywny |
 | `fuzz_dekoder` (cały plik i rozmiar; korpus `testy/host/korpus-dekoder`: PNG, JPEG, GIF, BMP, WebP) | fuzzing |
 | host `test_komunikat` (`DEKODER*`, `DEK_*` z `DEK_KAWALEK`, `TAPETA_ZDJECIE`, `USTAW` zdjęcia) | jednostkowy / negatywny |
 | w systemie: próba w klatce dekodera (`t_proby`), spis plików rdzenia | negatywny |

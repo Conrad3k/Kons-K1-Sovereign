@@ -1,6 +1,6 @@
 # 0115. Gładzik: szczypanie, rozpęd, trzy palce
 
-- Status: Przyjęty; wdrażany w 0.30.0
+- Status: Przyjęty; wdrożony w 0.30.0
 - Data: 2026-12-25
 - Dotyczy: ADR 0006 (wejście), ADR 0008 (kanały ekranu), ADR 0042 (urządzenia strefy)
 

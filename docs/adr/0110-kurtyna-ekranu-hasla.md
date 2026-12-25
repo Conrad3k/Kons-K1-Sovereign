@@ -1,6 +1,6 @@
 # 0110. Kurtyna: ekran hasła, który płynnie przychodzi i odchodzi
 
-- Status: Przyjęty; wdrażany w 0.29.0
+- Status: Przyjęty; wdrożony w 0.29.0
 - Data: 2026-12-23
 - Dotyczy: ADR 0017 (hasło), ADR 0089 (skala), ADR 0098 (start bez wyścigów), ADR 0109 (uśpienie); #113
 

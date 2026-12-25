@@ -44,7 +44,7 @@ static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
 
 static void skok(int s)
 {
-    uint64_t p = graj_pozycja(), d = (uint64_t)SKOK_S * K1_MUZ_CZESTOTLIWOSC;
+    uint64_t p = graj_pozycja(), d = (uint64_t)SKOK_S * graj_hz();
     if (s < 0)
         graj_przewin(p > d ? p - d : 0);
     else

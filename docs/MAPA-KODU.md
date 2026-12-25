@@ -173,9 +173,9 @@ Jednorazowe procesy, które czytają obce formaty w klatce. Opisy: `czytnik.md`,
 | Moduł | Co robi |
 |---|---|
 | `czytnik/main.c`, `czytnik/znane.c`, `czytnik/klienci.c` | jeden pendrive tylko do odczytu: kanał Plików; wpisy, foldery i treść; aplikacje i strefy, które otwierają z niego plik |
-| `dekoder/main.c`, `dekoder/obraz.c`, `dekoder/wuffs.c` | plik obrazu → piksele: kanał; rodzaj, obrót, skala; dekodery Wuffs |
+| `dekoder/main.c`, `dekoder/obraz.c`, `dekoder/wuffs.c`, `dekoder/dokument.c` | plik obrazu → piksele: kanał; rodzaj, obrót, część, skala; dekodery Wuffs; podgląd zapisany w dokumencie |
 | `dekoder_muzyki/main.c`, `dekoder_muzyki/opis.c`, `dekoder_muzyki/tagi.c` | plik muzyki → opis: kanał, nagłówki, tagi |
-| `dekoder_muzyki/graj.c`, `dekoder_muzyki/przelicz.c`, `dekoder_muzyki/biblioteki.c` | plik muzyki → próbki 48 kHz: dekodowanie, zmiana częstotliwości, biblioteki formatów |
+| `dekoder_muzyki/graj.c`, `dekoder_muzyki/biblioteki.c` | plik muzyki → próbki w częściach: dekodowanie, wybór częstotliwości, biblioteki formatów |
 
 ## `src/pisarz/` → `system/pisarz`
 Zapis na pendrive po geście użytkownika. Opis: `docs/komponenty/pisarz.md`.
@@ -313,7 +313,7 @@ Opis: `docs/komponenty/dzwiek.md`.
 
 | Moduł | Co robi |
 |---|---|
-| `main.c`, `klienci.c` | pętla i mieszanie; kanały klientów |
+| `main.c`, `klienci.c`, `strumien.c` | pętla i mieszanie; kanały klientów; strumień jednego klienta w częstotliwości karty |
 | `karta.c`, `kontrolki.c`, `kodek.c` | odtwarzanie; głośność i wyjścia karty; sen karty |
 | `mikrofon.c`, `nagrywanie.c` | kto słyszy mikrofon; nagrywanie z karty |
 | `korektor.c`, `przestrzen.c` | korektor i Kons Spatial Audio w torze dźwięku (ADR 0055) |
@@ -327,11 +327,11 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 |---|---|
 | **Zegar** `zegar/main.c`, `zegar/drugi.c` | tarcza i data; drugi zegar |
 | **Kalkulator** `kalkulator/main.c`, `kalkulator/liczydlo.c` | okno; liczenie (czyste) |
-| **Notatki** `notatki/main.c`, `notatki/spis.c`, `notatki/pliki.c`, `notatki/pendrive.c`, `notatki/tekst.c`, `notatki/schowek.c` | okno, lista, pliki w skarbcu, plik prosto z pendrive'a, edycja tekstu, zaznaczanie |
+| **Notatki** `notatki/main.c`, `notatki/spis.c`, `notatki/pliki.c`, `notatki/pendrive.c`, `notatki/tresc.c`, `notatki/tekst.c`, `notatki/schowek.c` | okno, lista, pliki w skarbcu, plik prosto z pendrive'a, tekst w pamięci, edycja tekstu, zaznaczanie |
 | **Pliki** `pliki/main.c`, `pliki/rysuj.c`, `pliki/wskaznik.c`, `pliki/przyciski.c`, `pliki/menu.c` | okno, rysowanie, mysz, przyciski, menu |
 | `pliki/dane.c`, `pliki/zbiorczo.c`, `pliki/kopia.c`, `pliki/przeciaganie.c`, `pliki/obrazy.c`, `pliki/pendrive.c`, `pliki/import.c`, `pliki/na_pendrive.c` | lista ze skarbca, działania na wielu, kopiowanie, przeciąganie, miniatury, pendrive'y, import z nich, zapis na nich |
 | **Wybór pliku** `wybor/main.c`, `wybor/dane.c`, `wybor/zapis.c` | okno wyboru; prośba i lista; „Zapisz jako” programu strefy (nazwa i folder) |
-| **Podgląd** `podglad/main.c`, `podglad/widok.c`, `podglad/obraz.c`, `podglad/skala.c`, `podglad/dane.c`, `podglad/kolejnosc.c` | okno, widok, obraz z dekodera, szybkie skalowanie, pliki, kolejność zdjęć |
+| **Podgląd** `podglad/main.c`, `podglad/widok.c`, `podglad/obraz.c`, `podglad/skala.c`, `podglad/fragment.c`, `podglad/dane.c`, `podglad/kolejnosc.c` | okno, widok, obraz z dekodera, szybkie skalowanie, ostry fragment, pliki, kolejność zdjęć |
 | **Muzyka** `muzyka/main.c`, `muzyka/lista.c`, `muzyka/odtwarzacz.c` | okno, biblioteka na ekranie, odtwarzacz |
 | `muzyka/biblioteka.c`, `muzyka/dekoder.c`, `muzyka/granie.c`, `muzyka/kolejnosc.c` | pliki ze skarbca, dekoder muzyki, granie, kolejność i nazwy (czyste) |
 | **Zasoby** `zasoby/main.c`, `zasoby/plakietki.c`, `zasoby/wykres.c`, `zasoby/urzadzenia.c`, `zasoby/modele.c` | okno, plakietki, wykresy, które urządzenia, ich nazwy |
@@ -378,7 +378,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_sen.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; uśpienie i blokada; skarbiec; pendrive i dekoder; pliki stref |
 | `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi |
 | **Pliki i dyski** | |
-| `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
+| `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_tekst_kod.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); kodowanie tekstu; czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
 | `k1_wolumin.c`, `k1_partycje.c`, `k1_fat.c`, `k1_exfat.c`, `k1_ntfs.c`, `k1_ntfs_rekord.c` | system plików pendrive'a, jaki by nie był: jedna droga do niego, partycje MBR i GPT, FAT, exFAT, NTFS i jego rekordy |
 | `k1_zapis.c`, `k1_fat_zapis.c`, `k1_exfat_zapis.c`, `k1_pisak.c` | zapis na pendrivie: jedna droga do niego, FAT16 i FAT32, exFAT, nośnik do pisania ze sprawdzaniem granic |
 | `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | nazwy z pendrive'a, lista folderu; FAT32 partycji K1-EFI |
@@ -396,7 +396,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_siec.c`, `k1_wifi.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; Wi-Fi; netlink; ramki UDP i plików strefy |
 | `k1_urz_wejscia.c`, `k1_energia.c`, `k1_bat_arch.c`, `k1_pomiar.c` | urządzenie wejścia; plany zasilania; historia baterii; pomiar drogi obrazu |
 | **Dźwięk** | |
-| `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci i pierścienie; tor dźwięku; korektor; mikrofon; opis utworu |
+| `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_przelicz.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci, pierścienie i częstotliwości; tor dźwięku; zmiana częstotliwości; korektor; mikrofon; opis utworu |
 | `k1_przestrzen.c`, `k1_prz_licz.c`, `k1_prz_proba.c` | Kons Spatial Audio: sceny, liczenie, „Posłuchaj” |
 
 Same nagłówki: `k1_bajty.h` (liczby w bajtach), `k1_dekoder.h`, `k1_ikony.h`, `k1_inst_teksty.h`, `k1_io.h`, `k1_siec_pomiar.h`,
