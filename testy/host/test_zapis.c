@@ -272,6 +272,13 @@ static void nazwy(uint32_t klaster)
     droga[0] = z.polozenie;
     k1_wolumin_zapomnij(&v);
     EXPECT(znajdz(&f, "zupełnie INNA, znacznie dłuższa nazwa.txt", &w, NULL) == 1);
+    /* the names of Windows' devices: with a "_" */
+    EXPECT(plik(droga, 1, "nul.txt", 5, 6) == 0 && plik(droga, 1, "CON", 5, 6) == 0 && plik(droga, 1, "Com1.tar.gz", 5, 6) == 0);
+    EXPECT(k1_zapis_folder(&z, droga, 1, "aux", CZAS) == 0 && plik(droga, 1, "konto.txt", 5, 6) == 0 && plik(droga, 1, "COM.txt", 5, 6) == 0);
+    k1_wolumin_zapomnij(&v);
+    EXPECT(znajdz(&f, "nul_.txt", NULL, &ile) == 1 && znajdz(&f, "CON_", NULL, NULL) == 1 && znajdz(&f, "Com1_.tar.gz", NULL, NULL) == 1);
+    EXPECT(znajdz(&f, "aux_", NULL, NULL) == 1 && znajdz(&f, "konto.txt", NULL, NULL) == 1 && znajdz(&f, "COM.txt", NULL, NULL) == 1);
+    EXPECT(ile == 13);
     /* refusals: a bad name, an old way, a way through a file, the main folder itself */
     EXPECT(plik(droga, 1, "a/b", 5, 6) == NOSNIK_BLAD_BRAK && plik(droga, 1, "", 5, 6) == NOSNIK_BLAD_BRAK);
     const uint64_t zla[2] = { droga[0] + 32, w.polozenie }, przez_plik[2] = { droga[0], w.polozenie };

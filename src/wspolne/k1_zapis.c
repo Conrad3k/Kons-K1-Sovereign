@@ -2,6 +2,7 @@
 #include "k1_zapis.h"
 
 #include <string.h>
+#include <strings.h>
 
 #include "k1_czas.h"
 #include "k1_ntfs.h"
@@ -144,13 +145,36 @@ static int zajeta(void *ctx, const char *nazwa)
                   : exfat_z_zajeta(&z->u.exfat, &z->droga[z->poziom], nazwa, 0);
 }
 
+/* Every name K1 has is one Windows takes too, but for its devices: "CON", "nul.txt", "COM1"… — a file it could neither open
+ * nor delete. Such a name gets a "_": "nul_.txt". 0, or -1: not a name of K1. */
+static int nazwa_na_nosnik(const char *nazwa, char out[K1_DOK_NAZWA])
+{
+    static const char urzadzenia[][4] = { "CON", "PRN", "AUX", "NUL", "COM", "LPT" };
+    size_t n = strnlen(nazwa, K1_DOK_NAZWA), rdzen = strcspn(nazwa, ".");
+    if (!k1_dok_nazwa_poprawna(nazwa, n))
+        return -1;
+    memcpy(out, nazwa, n + 1);
+    while (rdzen > 0 && nazwa[rdzen - 1] == ' ')
+        rdzen--;
+    for (size_t i = 0; i < sizeof urzadzenia / sizeof *urzadzenia; i++)
+        if (rdzen == (i < 4 ? 3 : 4) && strncasecmp(nazwa, urzadzenia[i], 3) == 0 &&
+            (i < 4 || (nazwa[3] >= '0' && nazwa[3] <= '9'))) {
+            if (n + 1 >= K1_DOK_NAZWA)
+                return -1;
+            memmove(out + rdzen + 1, out + rdzen, n + 1 - rdzen);
+            out[rdzen] = '_';
+        }
+    return 0;
+}
+
 /* The folder found, a free name for `nazwa` in it, the volume marked. */
 static int przygotuj(struct k1_zapis *z, const uint64_t *droga, int n, const char *nazwa, char out[K1_DOK_NAZWA])
 {
+    char moja[K1_DOK_NAZWA];
     int r;
-    if (z->plik.jest || !k1_dok_nazwa_poprawna(nazwa, strnlen(nazwa, K1_DOK_NAZWA)))
+    if (z->plik.jest || nazwa_na_nosnik(nazwa, moja) != 0)
         return NOSNIK_BLAD_BRAK;
-    if ((r = idz(z, droga, n)) != 0 || (r = k1_dok_nazwa_wolna(nazwa, 1000, zajeta, z, out)) != 0)
+    if ((r = idz(z, droga, n)) != 0 || (r = k1_dok_nazwa_wolna(moja, 1000, zajeta, z, out)) != 0)
         return r > 0 ? NOSNIK_BLAD_MIEJSCE : r;
     return zacznij(z);
 }
@@ -275,17 +299,18 @@ void k1_zapis_porzuc(struct k1_zapis *z)
 
 int k1_zapis_nazwij(struct k1_zapis *z, const uint64_t *droga, int n, const char *nazwa)
 {
+    char moja[K1_DOK_NAZWA];
     int r;
-    if (n < 1 || z->plik.jest || !k1_dok_nazwa_poprawna(nazwa, strnlen(nazwa, K1_DOK_NAZWA)))
+    if (n < 1 || z->plik.jest || nazwa_na_nosnik(nazwa, moja) != 0)
         return NOSNIK_BLAD_BRAK;
     if ((r = idz(z, droga, n - 1)) != 0)
         return wynik(z, r);
-    r = fat(z) ? fat_z_zajeta(&z->u.fat, klaster_folderu(z), nazwa, droga[n - 1])
-               : exfat_z_zajeta(&z->u.exfat, &z->droga[z->poziom], nazwa, droga[n - 1]);
+    r = fat(z) ? fat_z_zajeta(&z->u.fat, klaster_folderu(z), moja, droga[n - 1])
+               : exfat_z_zajeta(&z->u.exfat, &z->droga[z->poziom], moja, droga[n - 1]);
     if (r != 0 || (r = zacznij(z)) != 0)
         return r > 0 ? NOSNIK_BLAD_ZAJETA : wynik(z, r);
-    return wynik(z, fat(z) ? fat_z_nazwij(&z->u.fat, klaster_folderu(z), droga[n - 1], nazwa, &z->polozenie)
-                           : exfat_z_nazwij(&z->u.exfat, &z->droga[z->poziom], droga[n - 1], nazwa, &z->polozenie));
+    return wynik(z, fat(z) ? fat_z_nazwij(&z->u.fat, klaster_folderu(z), droga[n - 1], moja, &z->polozenie)
+                           : exfat_z_nazwij(&z->u.exfat, &z->droga[z->poziom], droga[n - 1], moja, &z->polozenie));
 }
 
 int k1_zapis_usun(struct k1_zapis *z, const uint64_t *droga, int n)

@@ -34,7 +34,8 @@ Treść pliku przychodzi w zapieczętowanym memfd prosto ze skarbca; Pliki jej n
    ostatnim bajcie, więc urwany plik nie pojawia się w folderze wcale.
 5. Po zadaniu Pliki mówią czytnikowi `PEN_ZAPOMNIJ` i czytają folder od nowa.
 
-**Co jest na nośniku, nigdy nie jest zastępowane:** zajęta nazwa dostaje „ (2)”, a zmiana nazwy na zajętą to odmowa. Każda operacja kończy się
+**Co jest na nośniku, nigdy nie jest zastępowane:** zajęta nazwa dostaje „ (2)”, a zmiana nazwy na zajętą to odmowa. Nazwa
+zarezerwowana w Windowsie („CON”, „nul.txt”) dostaje „_”, bo Windows nie umiałby takiego pliku otworzyć ani usunąć. Każda operacja kończy się
 `fdatasync`. Na czas zmian wolumin ma znak „w trakcie zmian”, jak robi to Windows; zdejmuje go koniec zadania. Gdy pendrive zawiedzie
 w połowie, znak zostaje i inny komputer zaproponuje sprawdzenie nośnika.
 
