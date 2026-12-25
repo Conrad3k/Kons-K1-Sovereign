@@ -5,7 +5,6 @@ An open-source operating system built on the Linux kernel, under the Apache 2.0 
 
 K1 is the first release of the Kons system. It is covered by full update support and is currently in active development (more below).
 
-*This is a translation. If the two versions ever differ, the Polish one is binding. The documentation in `docs/` and the system's own logs are in Polish.*
 
 ## What K1 Can Do
 
