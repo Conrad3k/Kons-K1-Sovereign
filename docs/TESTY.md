@@ -1,6 +1,6 @@
 # Testy K1
 
-Zasada (SPEC §2.4, §13): status **PRZETESTOWANE** tylko z dowodem — log z portu szeregowego, zrzut ekranu albo wynik
+Zasada (SPEC §2.4, §13): status **PRZETESTOWANE** tylko z dowodem; log z portu szeregowego, zrzut ekranu albo wynik
 testu. Każdy mechanizm bezpieczeństwa ma test negatywny (co ma się NIE udać).
 
 Ten plik opisuje, **co** sprawdza każda warstwa i każdy skrypt — krótko. Każde pojedyncze sprawdzenie wypisuje w teście swój opis
