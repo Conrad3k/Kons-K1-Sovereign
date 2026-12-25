@@ -29,7 +29,7 @@ bezczynności, zapisu na zwykły pendrive. Pełna lista: [`DO_ZROBIENIA.txt`](DO
 ## Uruchom w maszynie wirtualnej
 1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (ok. 27 MB; bez przeglądarki — K1 nie ma
    napędu CD; przeglądarka jest na pendrive'ie i dysku).
-   (Albo Actions → „K1 — budowa i testy” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
+   (Albo Actions → „K1 build and tests” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
 2. **VirtualBox** (zalecany): Nowa maszyna → typ *Other Linux (64-bit)*, bez dysku twardego.
    - Pamięć: **1024 MB**, procesory: **2**.
    - Mysz i klawiatura działają od razu (sprawdzone w VirtualBoxie z EFI). Jeśli kursor się nie
@@ -204,7 +204,7 @@ w [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 4.
 ## Jak sprawdzić testy bez instalowania niczego
 Każda zmiana w systemie przechodzi pełne testy na GitHubie, zanim trafi do `beta` albo `main`:
 
-1. Zakładka **Pull requests** → zamknięty PR → zakładka **Checks** (albo **Actions** → „K1 — budowa i testy” → przebieg
+1. Zakładka **Pull requests** → zamknięty PR → zakładka **Checks** (albo **Actions** → „K1 build and tests” → przebieg
    z gałęzi PR-a).
 2. Zielony ✔ = system się zbudował i przeszedł wszystkie testy (logi i zrzuty ekranu w artefakcie `k1-<wersja>-logi`).
    Po scaleniu CI już tylko buduje i tworzy wydanie.

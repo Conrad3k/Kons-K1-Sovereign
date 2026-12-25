@@ -28,7 +28,7 @@
  * Format 1 (0.14.0–0.24.x, k1-sklep.bin of a release: one base and the release's version in the header, entries of 128
  * bytes — nr, length, line; at most 16): only read and signed again (wydanie odswiez-sklep — the K1 of then still read
  * it; its frozen reader: testy/host/zgodnosc/), never taken by K1 0.25.
- * The workflow "Ogłoszenie dnia" signs both again every day; K1 takes none signed more than K1_OGL_WAZNE before the
+ * The workflow "Daily announcement" signs both again every day; K1 takes none signed more than K1_OGL_WAZNE before the
  * server's time. An image of an accepted catalog may be installed at once (0.14.6, ADR 0074). Pure functions (host test +
  * fuzzing); the signature: k1_sklep_podpis.c. */
 #ifndef K1_SKLEP_H

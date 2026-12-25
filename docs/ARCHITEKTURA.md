@@ -43,7 +43,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `scripts/` | budowa, QEMU, testy, kontrole, robot (niżej) |
 | `docs/` | SPEC, ADR, ten plik, `DO_ZROBIENIA.txt` (plan), plany wersji, TESTY, SLOWNIK, WYGLAD, ZALEZNOSCI, RYZYKA, `INSTRUKCJA.md` (uruchomienie, instalacja, budowa), `komponenty/`; zamknięte plany do 0.19.0 — w poprzednim repozytorium (Conrad3k/Kons-OS) |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/skills/kons-dev/` | zasady dla asystentów (Claude, Codex) i przewodnik po pracy w repo |
-| `.github/workflows/` | `k1.yml` — CI: na PR-ze z etykietą `testy` budowa i pełne testy, na `main` i `beta` sama budowa i wydanie (tag, ISO, obraz USB, ogłoszenie, paczka), gdy `VERSION` ma nową wersję; `sklep.yml` — „Sklep — aplikacje”: warstwy aplikacji i katalog w wydaniu `k1-sklep` (`docs/komponenty/sklep.md`); `ogloszenie.yml` — codzienne odświeżenie ogłoszenia obu gałęzi; `robot.yml` — robot K1, `robot-aplikacje.yml` — robot aplikacji ze Sklepu (`docs/komponenty/robot.md`); `sprzatanie-artefaktow.yml`, `sprzatanie-przebiegow.yml` (`docs/komponenty/sprzatanie.md`) |
+| `.github/workflows/` | `k1.yml` — CI: na PR-ze z etykietą `testy` budowa i pełne testy, na `main` i `beta` sama budowa i wydanie (tag, ISO, obraz USB, ogłoszenie, paczka), gdy `VERSION` ma nową wersję; `sklep.yml` — „Store apps”: warstwy aplikacji i katalog w wydaniu `k1-sklep` (`docs/komponenty/sklep.md`); `ogloszenie.yml` — codzienne odświeżenie ogłoszenia obu gałęzi; `robot.yml` — robot K1, `robot-aplikacje.yml` — robot aplikacji ze Sklepu (`docs/komponenty/robot.md`); `sprzatanie-artefaktow.yml`, `sprzatanie-przebiegow.yml` (`docs/komponenty/sprzatanie.md`) |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | szablony zgłoszeń (Feedback z testu, Błąd, Pomysł) i szablon PR-a z sekcją „Drzwi w jedną stronę” (ADR 0090) |
 | `build/` | wszystko, co powstaje przy budowie (ignorowane przez git) |
 
@@ -63,7 +63,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `zgodnosc-bazy.py` | (ADR 0073) **zgodność bazy**: SHA-256 wydania Debiana i nazw pakietów `strefy/baza.txt` — dla `zbuduj-obraz.sh` (rdzeń `/rdzen/strefy/baza.zgodnosc`, katalogi testów), `zbuduj-aplikacje.sh` i `robot.sh` |
 | `sprawdz-aplikacje.py` | (ADR 0097) **komplet aplikacji** ze Sklepu: mówi, których wierszy i plików brakuje aplikacji z `K1_STREFY` (pakiety, wersja, program, ikona, teksty, test, opis) i gdzie je dopisać; woła go `sprawdz-czytelnosc.py` |
 | `wersje-aplikacji.py` | (ADR 0094) **wersje aplikacji** ze Sklepu — tabela `strefy/sklep.txt` (obraz, wersja, najstarsza wersja K1, suma tabeli pakietów): lista, `--sprawdz` (tabela pakietów nie zmieni się bez nowej wersji — też `sprawdz-czytelnosc` punkt 15), `--nowa OBRAZ [WERSJA]` (robot: PATCH + 1) |
-| `zbuduj-aplikacje.sh` | (ADR 0094) same warstwy aplikacji ze Sklepu dla workflow „Sklep — aplikacje”: nagłówki jądra, musl, programy strefy, Mesa, FFmpeg, `zbuduj-strefe.sh`, zgodność bazy → `build/wynik/k1-sklep-<obraz>.img` + `.img.linia` i `strefa-baza.zgodnosc` (bez jądra i obrazu K1) |
+| `zbuduj-aplikacje.sh` | (ADR 0094) same warstwy aplikacji ze Sklepu dla workflow „Store apps”: nagłówki jądra, musl, programy strefy, Mesa, FFmpeg, `zbuduj-strefe.sh`, zgodność bazy → `build/wynik/k1-sklep-<obraz>.img` + `.img.linia` i `strefa-baza.zgodnosc` (bez jądra i obrazu K1) |
 | `katalog-sklepu.py` | (ADR 0094) katalog Sklepu gałęzi w wydaniu `k1-sklep`: `plan` (aplikacje bez wpisu swojej wersji dla zgodności bazy drzewa), `zloz` (katalog od nowa: nowe wpisy, najwyżej dwie stare zgodności, podpis; wypisuje obrazy do wgrania; z `en` — katalog angielski na podstawie domyślnego), `odbij` (wpisy Głównej w katalogu Bety — bez cofania wersji), `sprzataj` (obrazy bez wpisu od ponad 8 dni); używa `narzedzia/wydanie` (`sklep`, `pokaz-sklep`) |
 | `zbuduj-k1efi.sh` | zamknięte jądro `k1.efi` (linia poleceń z `jadro/cmdline-wydanie` i rdzeń w środku), podpis Secure Boot (ADR 0022); ADR 0059: także `k1-test.efi` z `console=ttyS0` — tylko do kopii testowej wydania |
 | `zbuduj-usb.sh` | obraz na pendrive: K1-EFI w formacie 2 (A/B, grubenv, blok układu) + K1-DANE (ADR 0016, 0022); `--test`: `k1-<wersja>-test-usb.img` z `k1-test.efi` (bez paczki i ogłoszeń) |
@@ -291,7 +291,7 @@ ratunkowym domyślnym; tryb ratunkowy = ten sam `k1.efi`, flaga `k1_tryb=r` w gr
 TPM 2.0 (shim nie zna „k1”); TPM 1.2 (X230) — bez PNP niewidoczny, K1 z niego nie korzysta. Generację podnosi człowiek, tylko
 przy dziurze, która nie może wrócić. **Łańcuch wydań (ADR 0056):** przez sieć K1 czyta `k1-ogloszenie2.bin` (format 2 z czasem podpisu, ważne 7 dni;
 `k1-ogloszenie.bin` format 1 zostaje bajt w bajt dla starszych K1 — zgodność pilnuje zamrożony czytnik w
-`testy/host/zgodnosc/`, nigdy nie zmieniaj formatu 1); workflow „Ogłoszenie dnia” (`ogloszenie.yml`) podpisuje go co dzień
+`testy/host/zgodnosc/`, nigdy nie zmieniaj formatu 1); workflow „Daily announcement” (`ogloszenie.yml`) podpisuje go co dzień
 od nowa; strefa pobierania dokleja **stopkę** z czasem `Date` serwera HTTPS (`k1_stopka.h`) — według niego liczone są
 terminy; pobrana wersja czeka **20 minut** (zwłoka wydania, D1 właściciela) i dopiero ogłoszenie tego samego wydania po
 zwłoce ją potwierdza (znak poczekalni format 2), starsze — wycofuje; „Zainstaluj teraz” w Ustawieniach → Aktualizacje

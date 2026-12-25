@@ -162,7 +162,9 @@ printf '%s\n' "$OUT" | grep -qx 'co=zmiana' && ok || zle "robot aplikacji: nowy 
 NW=$($WA | cut -d' ' -f3)
 [ "$NW" != "$W" ] && ok || zle "robot aplikacji: bez nowej wersji"
 printf '%s\n' "$OUT" | grep -qx "galaz=robot/aplikacje-discord-$NW" && ok || zle "robot aplikacji: gałąź"
-printf '%s\n' "$OUT" | grep -qx "tytul=Robot aplikacji: discord $NW" && ok || zle "robot aplikacji: tytuł"
+printf '%s\n' "$OUT" | grep -qx "tytul=Robot Store: discord $NW" && ok || zle "robot aplikacji: tytuł"
+grep -q "discord $NW.*security fixes" "$D/build/robot-aplikacje-opis-en.md" && grep -q "discord $NW.*poprawki" "$D/build/robot-aplikacje-opis.md" \
+    && ok || zle "robot aplikacji: opis PR-a w obu językach"
 $WA --sprawdz >/dev/null && ok || zle "robot aplikacji: strefy/sklep.txt zgodna z tabelą"
 rowne "$(cat "$D/VERSION")" 0.25.0 "robot aplikacji nie zmienia VERSION"
 cp "$D/strefy/discord.txt" "$T/discord.przed"

@@ -8,6 +8,7 @@
 #   4. scripts/pliki-wydania.sh — Beta bez ogłoszenia formatu 1, k1-galaz-beta tylko ogłoszenie; od 0.25.0 bez katalogu
 #      i obrazów Sklepu (poza katalogiem formatu 1 przeniesionym do wydania Głównego)
 #   5. .github/workflows/k1.yml — tylko budowa beta pisze do k1-galaz-beta; wydanie Bety nigdy „latest”; straż „latest”
+#   6. .github/workflows/*.yml — to, co widać na liście przebiegów w Actions, jest po angielsku
 # Użycie: sh testy/host/test_wydania.sh KATALOG_ROBOCZY (Makefile: host-test_wydania).
 set -eu
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -144,12 +145,12 @@ kroki = k["jobs"]["k1"]["steps"]
 zle = []
 for s in kroki:
     run, war = s.get("run", ""), str(s.get("if", ""))
-    if "k1-galaz-beta" in run and ("upload" in run or "create" in run) and "Straż" not in s["name"]:
+    if "k1-galaz-beta" in run and ("upload" in run or "create" in run) and "Guard" not in s["name"]:
         if "refs/heads/beta" not in war or "refs/heads/main" in war:
             zle.append(f"{s['name']}: pisze do k1-galaz-beta nie tylko z beta")
     if "gh release create \"$TAG\"" in run and '--prerelease --latest=false' not in run:
         zle.append(f"{s['name']}: wydanie Bety może być „latest”")
-if not any("Straż" in s["name"] and "releases/latest" in s.get("run", "") for s in kroki):
+if not any("Guard" in s["name"] and "releases/latest" in s.get("run", "") for s in kroki):
     zle.append("brak straży „latest”")
 if "beta" not in k[True]["push"]["branches"]:
     zle.append("push z beta nie buduje")
@@ -157,6 +158,27 @@ if "refs/heads/beta" not in k["jobs"]["k1"]["env"]["K1_GALAZ"]:
     zle.append("K1_GALAZ nie z gałęzi")
 for z in zle:
     print("  k1.yml:", z)
+sys.exit(1 if zle else 0)
+EOF
+
+# --- 6. what the list of runs in Actions shows is in English (the owner, 2026-12-25): no Polish letters in the names of the
+# workflows, runs, steps and inputs, and none in what a run writes to its summary or as an error, warning or notice ---
+if python3 -I - "$REPO"/.github/workflows/*.yml <<'EOF'; then ok; else zle "opisy w Actions nie po angielsku"; fi
+import re, sys, yaml
+PL = re.compile("[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]")
+zle = []
+for p in sys.argv[1:]:
+    y = yaml.safe_load(open(p, encoding="utf-8"))
+    napisy = [y["name"], y.get("run-name", "")]
+    napisy += [str(w.get("description", "")) for w in ((y[True].get("workflow_dispatch") or {}).get("inputs") or {}).values()]
+    for j in y["jobs"].values():
+        for s in j["steps"]:
+            napisy.append(s.get("name", ""))
+            napisy += [w for w in s.get("run", "").splitlines() if re.search(r"::(error|warning|notice|group)::|gh issue create", w)
+                       or ("GITHUB_STEP_SUMMARY" in w and "grep" not in w)]
+    zle += [f"{p.rsplit('/', 1)[-1]}: {n.strip()[:120]}" for n in napisy if PL.search(n)]
+for z in zle:
+    print("  Actions:", z)
 sys.exit(1 if zle else 0)
 EOF
 

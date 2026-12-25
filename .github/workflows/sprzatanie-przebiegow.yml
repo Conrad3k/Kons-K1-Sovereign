@@ -1,6 +1,6 @@
-name: Sprzątanie przebiegów
+name: Clean up runs
 
-# Tylko ręcznie: Actions → „Sprzątanie przebiegów” → Run workflow. Usuwa przebiegi workflow (wpisy na liście Actions
+# Tylko ręcznie: Actions → „Clean up runs” → Run workflow. Usuwa przebiegi workflow (wpisy na liście Actions
 # razem z ich logami i artefaktami), żeby lista była krótka. Opis: docs/komponenty/sprzatanie.md.
 #   - stare: starsze niż N dni (pole „dni”); zawsze zostaje najnowszy przebieg każdego workflow,
 #   - śmieci (pole „smieci”, domyślnie tak) — w każdym wieku:
@@ -16,26 +16,26 @@ on:
   workflow_dispatch:
     inputs:
       dni:
-        description: "Zostaw przebiegi z ostatnich ilu dni (0 = usuń wszystkie oprócz najnowszego każdego workflow)"
+        description: "Keep the runs of the last how many days (0: remove all but the newest of each workflow)"
         required: true
         default: "30"
       smieci:
-        description: "Usuń też od razu nieudane, anulowane i pominięte (najnowszy nieudany każdej gałęzi zostaje)"
+        description: "Also remove failed, cancelled and skipped ones at once (the newest failed run of each branch stays)"
         type: boolean
         default: true
       workflow:
-        description: "Których przebiegów"
+        description: "Which runs"
         type: choice
-        default: wszystkie
+        default: all
         options:
-          - wszystkie
+          - all
           - k1.yml
           - robot.yml
           - ogloszenie.yml
           - sprzatanie-artefaktow.yml
           - sprzatanie-przebiegow.yml
       tylko_policz:
-        description: "Tylko policz, nic nie usuwaj"
+        description: "Only count, remove nothing"
         type: boolean
         default: false
 
@@ -50,7 +50,7 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Usuń stare i nieudane przebiegi
+      - name: Remove old and failed runs
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -62,13 +62,13 @@ jobs:
         run: |
           set -euo pipefail
           case "$DNI" in
-            ''|*[!0-9]*) echo "::error::Pole „dni” musi być liczbą (np. 30), a jest: $DNI"; exit 1 ;;
+            ''|*[!0-9]*) echo "::error::The field “dni” (days) must be a number, e.g. 30; it is: $DNI"; exit 1 ;;
           esac
-          if [ "$DNI" -gt 3650 ]; then echo "::error::Pole „dni” — najwyżej 3650"; exit 1; fi
+          if [ "$DNI" -gt 3650 ]; then echo "::error::The field “dni” (days): 3650 at most"; exit 1; fi
           granica=$(date -u -d "$DNI days ago" +%Y-%m-%dT%H:%M:%SZ)
           tab=$(printf '\t')
 
-          if [ "$WORKFLOW" = wszystkie ]; then
+          if [ "$WORKFLOW" = all ]; then
             adres="repos/$REPO/actions/runs?per_page=100"
           else
             adres="repos/$REPO/actions/workflows/$WORKFLOW/runs?per_page=100"
@@ -89,19 +89,19 @@ jobs:
                 if (!($1 in wf)) { wf[$1] = 1; nowy_wf = 1 }
                 if (!(($1, $2) in gal)) { gal[$1, $2] = 1; nowy_gal = 1 }
               }
-              if (smieci == "true" && $6 == "skipped") { print $4, $3, "pominięty", $7; next }
-              if (smieci == "true" && pusty) { print $4, $3, "anulowany", $7; next }
-              if (smieci == "true" && nieudany && !nowy_gal) { print $4, $3, "nieudany", $7; next }
-              if (!nowy_wf && $3 < g) print $4, $3, "stary", $7
+              if (smieci == "true" && $6 == "skipped") { print $4, $3, "skipped", $7; next }
+              if (smieci == "true" && pusty) { print $4, $3, "cancelled", $7; next }
+              if (smieci == "true" && nieudany && !nowy_gal) { print $4, $3, "failed", $7; next }
+              if (!nowy_wf && $3 < g) print $4, $3, "old", $7
             }' wszystkie.tsv > stare.tsv
 
           wszystkich=$(wc -l < wszystkie.tsv)
           do_usuniecia=$(wc -l < stare.tsv)
           podzial=$(cut -f3 stare.tsv | sort | uniq -c | awk '{ printf "%s%s: %s", (NR > 1 ? ", " : ""), $2, $1 }')
-          echo "Przebiegów ($WORKFLOW): $wszystkich, do usunięcia: $do_usuniecia (${podzial:-brak})"
+          echo "Runs ($WORKFLOW): $wszystkich, to remove: $do_usuniecia (${podzial:-none})"
           if [ "$TYLKO_POLICZ" = true ]; then
-            echo "Tylko policz: nic nie usuwam."
-            echo "Do usunięcia: **$do_usuniecia** z $wszystkich przebiegów ($WORKFLOW; ${podzial:-brak}). Nic nie usunięto (tylko policz)." >> "$GITHUB_STEP_SUMMARY"
+            echo "Only counting: nothing is removed."
+            echo "To remove: **$do_usuniecia** of $wszystkich runs ($WORKFLOW; ${podzial:-none}). Nothing was removed (only counted)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -109,16 +109,16 @@ jobs:
           while IFS="$tab" read -r id czas powod nazwa; do
             if [ "$usuniete" -ge 900 ]; then break; fi
             if ! gh api -X DELETE "repos/$REPO/actions/runs/$id" < /dev/null > /dev/null; then
-              echo "::warning::Nie udało się usunąć przebiegu $id — GitHub mógł ograniczyć liczbę próśb. Uruchom ponownie za godzinę."
+              echo "::warning::Run $id could not be removed: GitHub may have limited the number of requests. Start it again in an hour."
               break
             fi
             usuniete=$((usuniete + 1))
-            echo "usunięty ($powod): $nazwa ($czas)"
+            echo "removed ($powod): $nazwa ($czas)"
           done < stare.tsv
 
           zostalo=$((do_usuniecia - usuniete))
-          echo "Usunięto $usuniete przebiegów; do usunięcia zostało $zostalo."
-          echo "Usunięto **$usuniete** z $wszystkich przebiegów ($WORKFLOW; ${podzial:-brak}). Do usunięcia zostało: $zostalo." >> "$GITHUB_STEP_SUMMARY"
+          echo "Removed $usuniete runs; $zostalo left to remove."
+          echo "Removed **$usuniete** of $wszystkich runs ($WORKFLOW; ${podzial:-none}). Left to remove: $zostalo." >> "$GITHUB_STEP_SUMMARY"
           if [ "$zostalo" -gt 0 ]; then
-            echo "::notice::Zostało $zostalo przebiegów do usunięcia — uruchom ten workflow ponownie za godzinę."
+            echo "::notice::$zostalo runs are left to remove: start this workflow again in an hour."
           fi

@@ -12,7 +12,7 @@
 # (build/wynik/k1-<wersja>.k1a: miejsce A i pliki startowe) i jej ogłoszenie (build/wynik/k1-ogloszenie.bin: wersja,
 # skrót paczki, opisy wersji z CHANGELOG.md — scripts/opisy-wersji.py), podpisane tym samym kluczem co manifesty.
 # Od 0.13.0 (ADR 0056) dwa ogłoszenia: k1-ogloszenie.bin (format 1 — dla K1 do 0.12.x, nigdy się nie zmienia)
-# i k1-ogloszenie2.bin (format 2 z czasem podpisu — czyta je K1 od 0.13; workflow „Ogłoszenie dnia” podpisuje je co dzień
+# i k1-ogloszenie2.bin (format 2 z czasem podpisu — czyta je K1 od 0.13; workflow „Daily announcement” podpisuje je co dzień
 # od nowa, więc nie ma go w SHA256SUMS: chroni je własny podpis).
 # Wymaga: scripts/zbuduj.sh (jądro, programy, obrazy, k1.efi).
 . "$(dirname "$0")/wspolne.sh"

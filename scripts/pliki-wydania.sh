@@ -11,7 +11,7 @@
 # Od 0.25.0 (ADR 0094) wydanie K1 nie ma katalogu Sklepu ani obrazów aplikacji — mają własne wersje w wydaniu k1-sklep
 # (.github/workflows/sklep.yml). Wyjątek: katalog formatu 1 (k1-sklep.bin) dla K1 do 0.24.x, który czyta go z najnowszego
 # wydania Głównego — zamrożony jak ogłoszenie formatu 1: k1.yml przenosi go z poprzedniego wydania (jest na liście, gdy
-# leży w KATALOGU), „Ogłoszenie dnia” podpisuje go co dzień od nowa.
+# leży w KATALOGU), „Daily announcement” podpisuje go co dzień od nowa.
 set -eu
 if [ "${1:-}" = --galaz-beta ]; then
     printf '%s\n' "${2:-build/wynik}/k1-ogloszenie2.bin"

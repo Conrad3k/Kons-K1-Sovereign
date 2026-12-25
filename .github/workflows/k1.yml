@@ -1,9 +1,10 @@
-name: K1 — budowa i testy
+name: K1 build and tests
 # 0.25.5: a run the robot K1 asked for (workflow_dispatch by GITHUB_TOKEN) says so; every other run keeps GitHub's name
-# (the commit's title, the PR's title) — an empty run-name means "the default".
+# (the commit's title, the PR's title) — an empty run-name means "the default". 0.30.0: every description in Actions is in
+# English (the owner, 2026-12-25), so a PR's title is too.
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && (github.ref_name == 'main'
-  && 'Robot K1 — budowa wydania na Głównej' || format('Robot K1 — testy gałęzi {0}', github.ref_name)) || '' }}
+  && 'Robot K1: release build on Main' || format('Robot K1: tests of branch {0}', github.ref_name)) || '' }}
 
 on:
   push:
@@ -26,7 +27,7 @@ on:
     # asks for the tests on its branch here (testy: true) and, after the merge, for the release build on main.
     inputs:
       testy:
-        description: "Pełne testy (gałąź robota) — jak etykieta „testy” na PR-ze"
+        description: "Full tests (a branch of the robot), as the label “testy” on a PR"
         type: boolean
         default: false
   # Claude cannot call workflow_dispatch (403): it starts a PR build by adding the label "testy".
@@ -54,29 +55,29 @@ jobs:
       # chooses Beta in Ustawienia); the two builds differ only in K1_GALAZ_BUDOWY (the default branch).
       K1_GALAZ: ${{ github.ref == 'refs/heads/beta' && 'beta' || 'glowna' }}
     steps:
-      - name: Pobierz kod
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2  # the tag guard compares VERSION with the commit before (HEAD^)
-      - name: Odczytaj wersję
+      - name: Read the version
         run: echo "K1_WERSJA=$(cat VERSION)" >> "$GITHUB_ENV"
 
-      - name: Włącz KVM, jeśli runner go ma (inaczej QEMU użyje emulacji TCG)
+      - name: Turn on KVM if the runner has it (otherwise QEMU emulates)
         run: |
           if [ -e /dev/kvm ]; then
             echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
             sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           fi
-          ls -l /dev/kvm || echo "brak /dev/kvm"
+          ls -l /dev/kvm || echo "no /dev/kvm"
 
       # A copy of the downloaded packages in the Actions cache (not the artifact quota): when Ubuntu's
       # mirrors do not answer, the tools install from it (scripts/przygotuj-srodowisko.sh, K1_APT_ZAPAS).
       # The key follows the runner image and the package list, so a copy fits the system it goes on.
-      - name: Klucz kopii pakietów
+      - name: Cache key of the packages
         id: klucz-apt
         run: echo "klucz=k1-apt-${ImageOS:-ubuntu}-${ImageVersion:-0}-${{ hashFiles('scripts/przygotuj-srodowisko.sh') }}" >> "$GITHUB_OUTPUT"
 
-      - name: Przywróć kopię pakietów (pamięć podręczna)
+      - name: Restore the packages (cache)
         id: zapas-apt
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -85,13 +86,13 @@ jobs:
           key: ${{ steps.klucz-apt.outputs.klucz }}
           restore-keys: k1-apt-
 
-      - name: Zainstaluj narzędzia
+      - name: Install the tools
         timeout-minutes: 10
         env:
           K1_APT_ZAPAS: ${{ runner.temp }}/k1-apt-zapas
         run: scripts/przygotuj-srodowisko.sh
 
-      - name: Zapisz kopię pakietów (pamięć podręczna)
+      - name: Save the packages (cache)
         if: steps.zapas-apt.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -105,11 +106,11 @@ jobs:
       # the kernel's version and configuration and the scripts that build it. Nothing secret is in it (no modules, no
       # module keys; the Secure Boot key lives in build/gen, not here). Saved by beta too: a PR sees the caches of its
       # target branch, and a kernel changed on beta alone is in none of main's (every PR built it from zero, 17 minutes).
-      - name: Klucz pamięci podręcznej jądra
+      - name: Cache key of the kernel
         id: klucz-jadra
         run: echo "klucz=k1-jadro-${{ hashFiles('jadro/**', 'scripts/wspolne.sh', 'scripts/zbuduj-jadro.sh', 'scripts/oprogramowanie-kart.sh', 'scripts/zbuduj-k1efi.sh', 'scripts/sprawdz-konfiguracje-jadra.sh') }}" >> "$GITHUB_OUTPUT"
 
-      - name: Przywróć zbudowane jądro (tylko PR — wydanie zawsze od zera)
+      - name: Restore the built kernel (PRs only, a release builds it from scratch)
         if: github.event_name == 'pull_request'
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -123,11 +124,11 @@ jobs:
       # packages, the firmware for the test machines) in the Actions cache: each is still checked by its SHA-256 (or
       # signature) at every build, so a copy from the cache is the same file — but a slow server no longer holds the
       # build (runs 83 and 87 of PR Kons-OS#119 waited an hour on git.kernel.org). The key: the tables of what is downloaded.
-      - name: Klucz pamięci podręcznej pobranych plików
+      - name: Cache key of the downloads
         id: klucz-pobranych
         run: echo "klucz=k1-pobrane-${{ hashFiles('scripts/wspolne.sh', 'jadro/oprogramowanie-kart.txt', 'strefy/baza.txt', 'strefy/przegladarka.txt', 'src/zewnetrzne/va/zrodla.txt', 'src/zewnetrzne/ffmpeg/zrodla.txt', 'src/zewnetrzne/mesa/zrodla.txt') }}" >> "$GITHUB_OUTPUT"
 
-      - name: Przywróć pobrane pliki (pamięć podręczna)
+      - name: Restore the downloads (cache)
         id: pobrane
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -140,11 +141,11 @@ jobs:
 
       # 0.10.9 step 6: our Mesa for the browser zone (scripts/zbuduj-mese.sh, about 15 minutes) — as the kernel: PRs restore
       # it, a release builds it from zero. The key: its table of sources and its script.
-      - name: Klucz pamięci podręcznej Mesy
+      - name: Cache key of Mesa
         id: klucz-mesy
         run: echo "klucz=k1-mesa-${{ hashFiles('src/zewnetrzne/mesa/**', 'scripts/zbuduj-mese.sh', 'scripts/wspolne.sh') }}" >> "$GITHUB_OUTPUT"
 
-      - name: Przywróć zbudowaną Mesę (tylko PR — wydanie zawsze od zera)
+      - name: Restore the built Mesa (PRs only, a release builds it from scratch)
         id: mesa
         if: github.event_name == 'pull_request'
         continue-on-error: true
@@ -153,7 +154,7 @@ jobs:
           path: build/mesa
           key: ${{ steps.klucz-mesy.outputs.klucz }}
 
-      - name: Zbuduj jądro, programy, obrazy i ISO
+      - name: Build the kernel, programs, images and ISO
         timeout-minutes: 75
         # M6a (ADR 0021): the signing key (32 bytes, base64) — a secret the owner adds once in
         # Settings → Secrets and variables → Actions. Without it: an unsigned developer build.
@@ -169,7 +170,7 @@ jobs:
             echo "K1_PODPIS=wersja deweloperska (bez podpisu — brak sekretu K1_KLUCZ_PODPISU)" >> "$GITHUB_ENV"
           fi
 
-      - name: Zapisz pobrane pliki (pamięć podręczna)
+      - name: Save the downloads (cache)
         if: steps.pobrane.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -179,7 +180,7 @@ jobs:
             build/strefa-pakiety
           key: ${{ steps.klucz-pobranych.outputs.klucz }}
 
-      - name: Zapisz zbudowaną Mesę
+      - name: Save the built Mesa
         if: steps.mesa.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -187,7 +188,7 @@ jobs:
           path: build/mesa
           key: ${{ steps.klucz-mesy.outputs.klucz }}
 
-      - name: Zapisz zbudowane jądro dla PR-ów (main i beta)
+      - name: Save the built kernel for PRs (main and beta)
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta')
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -199,7 +200,7 @@ jobs:
 
       # 0.10.0: the fuzzers' corpus (inputs that reach new code) is kept between runs in the Actions cache, so each
       # run goes deeper instead of starting from nothing. Only generated test inputs, nothing secret.
-      - name: Przywróć korpus fuzzingu (pamięć podręczna)
+      - name: Restore the fuzzing corpus (cache)
         if: (github.event_name == 'pull_request' || inputs.testy)
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -212,7 +213,7 @@ jobs:
       # (CI run 125: no step limit, the run was stopped by hand with no result).
       # Tests only on a PR (label "testy" — before every merge); main only builds and releases (the owner,
       # 2026-11-17: run 171 of the 0.10.1 release hung in test-strefa although the PR's run 170 had passed).
-      - name: Testy (host + QEMU, także negatywne; M1–M6, start z ISO)
+      - name: Tests (host and QEMU, negative ones too)
         if: github.event_name == 'pull_request' || inputs.testy
         # 60, not 45: since 0.21.0 (test-skala, the 125/150 % pass of test-wzorce) the tests take about 40 minutes.
         timeout-minutes: 60
@@ -221,7 +222,7 @@ jobs:
           mkdir -p build/testy
           K1_FUZZ_CZAS=30 scripts/testy.sh 2>&1 | tee build/testy/wynik.txt
 
-      - name: Zapisz korpus fuzzingu (pamięć podręczna)
+      - name: Save the fuzzing corpus (cache)
         if: always() && (github.event_name == 'pull_request' || inputs.testy)
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -231,34 +232,35 @@ jobs:
 
       # The tests' logs (PR only) are kept in places that do not depend on the artifact quota: the job console and the
       # job summary; and as an artifact.
-      - name: Logi testów — podsumowanie i konsola (zawsze)
+      - name: Test logs, summary and console (always)
         if: always() && (github.event_name == 'pull_request' || inputs.testy)
         run: |
           {
-            echo "## K1 ${K1_WERSJA} — wynik testów"
+            echo "## K1 ${K1_WERSJA}: test results"
+            echo "Each line is one check: OK passed, BŁĄD failed, uwaga is a note. The checks themselves are described in Polish."
             echo '```'
-            grep -a -E '\[(OK|BŁĄD|uwaga)\]|^\[k1\]  |wynik|WYNIK|zaliczone|BŁĄD' build/testy/wynik.txt 2>/dev/null || echo "brak wyniku testów"
+            grep -a -E '\[(OK|BŁĄD|uwaga)\]|^\[k1\]  |wynik|WYNIK|zaliczone|BŁĄD' build/testy/wynik.txt 2>/dev/null || echo "no test results"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           for f in build/testy/*.log; do
             [ -f "$f" ] || continue
-            echo "::group::$f (bez wierszy kursora i pomiarów co 10 s, ostatnie 300)"
+            echo "::group::$f (the last 300 lines, without the pointer and the 10 s measurements)"
             grep -av -E "K1-EKRAN: kursor|K1-EKRAN: pomiar |K1-STREFA: liczniki: " "$f" | tail -n 300
             echo "::endgroup::"
           done
           # once more at the very end: the end of a long log is what one reads first (and all the API returns)
-          echo "=== K1 ${K1_WERSJA}: podsumowanie testów (niezaliczone i wynik) ==="
+          echo "=== K1 ${K1_WERSJA}: test summary (failed checks and the result) ==="
           # with what a failed check printed under it (its lines start with "            |": the last lines of the
           # system, the zone's and nadzorca's counts) — 0.10.0 step 2
           grep -a -E '\[BŁĄD\]|\[uwaga\]|^\[k1\]|Traceback|Error|^            \| ' build/testy/wynik.txt 2>/dev/null |
-            tail -n 260 || echo "brak wyniku testów"
+            tail -n 260 || echo "no test results"
           if grep -aq 'BŁĄD.*fuzzing' build/testy/wynik.txt 2>/dev/null; then
-            echo "=== fuzzing: co znalazł (build/testy/fuzz.log) ==="
+            echo "=== fuzzing: what it found (build/testy/fuzz.log) ==="
             grep -a -E 'ERROR|SUMMARY|crash-|leak-|timeout-|oom-|Test unit written|deadly|BŁĄD|==[0-9]+==' build/testy/fuzz.log |
               tail -n 40
           fi
 
-      - name: Spakuj logi testów (zawsze)
+      - name: Pack the test logs (always)
         if: always() && (github.event_name == 'pull_request' || inputs.testy)
         run: |
           tar -czf "build/k1-${K1_WERSJA}-logi.tar.gz" --ignore-failed-read \
@@ -267,7 +269,7 @@ jobs:
             build/wynik/srodowisko.txt 2>/dev/null || true
           ls -l "build/k1-${K1_WERSJA}-logi.tar.gz" || true
 
-      - name: Oznacz wersję tagiem (jeśli tagu jeszcze nie ma)
+      - name: Tag the version (if it has no tag yet)
         id: tag
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta'
         env:
@@ -276,28 +278,28 @@ jobs:
           TAG="k1-v${K1_WERSJA}"
           G="${GITHUB_REF#refs/heads/}"
           # 0.22.0 step 6: the build's branch must be the one this ref releases (main — Główna, beta — Beta)
-          case "$G:$K1_GALAZ" in main:glowna | beta:beta) ;; *) echo "::error::$G buduje gałąź $K1_GALAZ"; exit 1 ;; esac
+          case "$G:$K1_GALAZ" in main:glowna | beta:beta) ;; *) echo "::error::$G builds the branch $K1_GALAZ"; exit 1 ;; esac
           # S33 (ADR 0047): a tag only for the VERSION that the branch still has — an older build in the queue (the
           # branch moved on) does not tag or release a version a newer commit carries too
           git fetch -q origin "$G"
           if [ "$(git show "origin/$G:VERSION")" != "${K1_WERSJA}" ]; then
-            echo "VERSION na $G to już $(git show "origin/$G:VERSION") — ta budowa nie oznacza ani nie wydaje ${K1_WERSJA}"
+            echo "VERSION on $G is already $(git show "origin/$G:VERSION"): this build does not tag or release ${K1_WERSJA}"
             echo "pomin=1" >> "$GITHUB_OUTPUT"
           elif SHA=$(git ls-remote --tags origin "refs/tags/${TAG}" | cut -f1) && [ -n "$SHA" ]; then
             # 0.22.0 step 6 (ADR 0090 pkt 5): one counter for both branches — a tag on another commit means the number
             # is taken; only a re-run of the same commit (tag already here) or a commit that did not change VERSION
             # (nothing to release) goes on
             if [ "$SHA" = "${GITHUB_SHA}" ]; then
-              echo "Tag ${TAG} już jest na tym commicie (ponowiona budowa) — wydanie dokończę, jeśli go brak"
+              echo "The tag ${TAG} is already on this commit (a repeated build): the release is completed if it is missing"
             elif [ "$(git show HEAD^:VERSION 2>/dev/null)" = "${K1_WERSJA}" ]; then
-              echo "VERSION bez zmian w tym commicie (${K1_WERSJA} już wydana) — nic do wydania"
+              echo "This commit does not change VERSION (${K1_WERSJA} is already released): nothing to release"
               echo "pomin=1" >> "$GITHUB_OUTPUT"
             elif [ "$(gh api "repos/${GITHUB_REPOSITORY}/compare/${SHA}...${GITHUB_SHA}" --jq .status 2>/dev/null)" = ahead ]; then
               # the released commit is in this branch's history: VERSION came with it (beta merged main — a release of robot)
-              echo "VERSION ${K1_WERSJA} przyszła ze scaleniem wydanej już wersji — nic do wydania"
+              echo "VERSION ${K1_WERSJA} came with the merge of a released version: nothing to release"
               echo "pomin=1" >> "$GITHUB_OUTPUT"
             else
-              echo "::error::Tag ${TAG} już jest na innym commicie — numer zajęty (wspólny licznik Głównej i Bety). Weź następny wolny: scripts/nastepna-wersja.sh"
+              echo "::error::The tag ${TAG} is on another commit: the number is taken (one counter for Main and Beta). Take the next free one: scripts/nastepna-wersja.sh"
               exit 1
             fi
           else
@@ -305,14 +307,14 @@ jobs:
             git push origin "${TAG}"
           fi
 
-      - name: Opublikuj obrazy (ISO, USB) jako wydanie (Releases → k1-vX.Y.Z)
+      - name: Publish the images (ISO, USB) as a release (Releases → k1-vX.Y.Z)
         # Wydanie nie zajmuje limitu artefaktów i ma stały adres do pobrania. 0.10.5 krok 2 (ADR 0046): także paczka
         # aktualizacji (k1-X.Y.Z.k1a) i ogłoszenie (k1-ogloszenie.bin) — K1 czyta ogłoszenie najnowszego wydania
         # (releases/latest/download/k1-ogloszenie.bin), dlatego --latest. 0.13.0 (ADR 0056): też k1-ogloszenie2.bin
-        # (format 2 z czasem podpisu — czyta je K1 od 0.13; workflow „Ogłoszenie dnia” podpisuje je co dzień od nowa).
+        # (format 2 z czasem podpisu — czyta je K1 od 0.13; workflow „Daily announcement” podpisuje je co dzień od nowa).
         # 0.25.0 (ADR 0094): bez katalogu Sklepu i obrazów aplikacji — mają własne wersje w wydaniu k1-sklep (sklep.yml);
         # wydanie Główne niesie tylko zamrożony katalog formatu 1 dla K1 do 0.24.x, przeniesiony z poprzedniego wydania
-        # Głównego (jak ogłoszenie formatu 1: nigdy się nie zmienia, „Ogłoszenie dnia” podpisuje go od nowa). Lista
+        # Głównego (jak ogłoszenie formatu 1: nigdy się nie zmienia, „Daily announcement” podpisuje go od nowa). Lista
         # plików: scripts/pliki-wydania.sh, notatki i tytuł:
         # scripts/notatki-wydania.py (0.22.0 krok 6). Wydanie Beta (ADR 0090 pkt 4): tytuł z „BETA”, wydanie wstępne,
         # nigdy „latest” — inaczej trafiłoby do wszystkich laptopów na Głównej.
@@ -327,15 +329,15 @@ jobs:
           TYTUL=$(python3 -I scripts/notatki-wydania.py --tytul "$K1_WERSJA" "$K1_GALAZ")
           if [ "$K1_GALAZ" = beta ]; then GDZIE="--prerelease --latest=false"; else GDZIE="--latest"; fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Wydanie $TAG już istnieje — pomijam"
+            echo "The release $TAG already exists: skipped"
           else
             rm -f build/wynik/k1-sklep.bin
             if [ "$K1_GALAZ" = glowna ]; then
               POPRZ=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null || true)
               if [ -n "$POPRZ" ] && gh release download "$POPRZ" -p k1-sklep.bin -D build/wynik; then
-                echo "katalog Sklepu formatu 1 (K1 do 0.24.x) przeniesiony z $POPRZ"
+                echo "the Store catalog of format 1 (K1 up to 0.24.x) carried over from $POPRZ"
               else
-                echo "::warning::$POPRZ nie ma k1-sklep.bin — K1 do 0.24.x zostaje bez katalogu Sklepu"
+                echo "::warning::$POPRZ has no k1-sklep.bin: K1 up to 0.24.x is left without a Store catalog"
               fi
             fi
             # shellcheck disable=SC2046,SC2086 # one file per line; the flags as separate words
@@ -343,25 +345,25 @@ jobs:
               --notes-file build/notatki-wydania.md
           fi
 
-      - name: Ogłoszenie Bety → k1-galaz-beta (tylko beta)
+      - name: Beta announcement → k1-galaz-beta (beta only)
         # 0.22.0 step 6 (ADR 0090 pkt 7): a prerelease is never "latest", so K1 on Beta reads its announcement from the one
         # fixed prerelease k1-galaz-beta (download/k1-galaz-beta/…). Only a build of beta writes there. Since 0.25.0
-        # (ADR 0094) no catalog of the Sklep: the format-1 one there stays for K1 up to 0.24.x ("Ogłoszenie dnia" signs
+        # (ADR 0094) no catalog of the Sklep: the format-1 one there stays for K1 up to 0.24.x ("Daily announcement" signs
         # it again); K1 from 0.25.0 reads the k1-sklep release.
         if: github.ref == 'refs/heads/beta' && steps.tag.outputs.pomin != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [ "$K1_GALAZ" = beta ] || { echo "::error::k1-galaz-beta tylko z budowy Bety"; exit 1; }
+          [ "$K1_GALAZ" = beta ] || { echo "::error::k1-galaz-beta is written only by a build of Beta"; exit 1; }
           if ! gh release view k1-galaz-beta >/dev/null 2>&1; then
-            O="Stałe miejsce ogłoszenia gałęzi Beta (ADR 0090). Obrazy: wydania „Kons K1 <wersja> BETA”."
+            O="The fixed place of the Beta branch's announcement (ADR 0090). Images: the releases “Kons K1 <version> BETA”."
             gh release create k1-galaz-beta --target "${GITHUB_SHA}" --prerelease --latest=false \
-              --title "Kons K1 — gałąź Beta" --notes "$O"
+              --title "Kons K1: the Beta branch" --notes "$O"
           fi
           # shellcheck disable=SC2046 # one file per line
           gh release upload k1-galaz-beta $(scripts/pliki-wydania.sh --galaz-beta) --clobber
 
-      - name: Straż — „latest” to wydanie Główne
+      - name: Guard, “latest” is a Main release
         # 0.22.0 step 6 (ADR 0090): K1 on Główna reads releases/latest — a Beta release marked "latest" by mistake would
         # go to every laptop. After every release: latest must be a Główna release (no "BETA" in the title, not
         # k1-galaz-beta); otherwise the newest Główna release becomes latest again, the Beta one a prerelease, and the
@@ -372,20 +374,20 @@ jobs:
         run: |
           set -eu
           TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null) || {
-            echo "brak wydania „latest” — nic do sprawdzenia"; exit 0; }
+            echo "no “latest” release: nothing to check"; exit 0; }
           NAZWA=$(gh release view "$TAG" --json name --jq .name)
           case "$TAG:$NAZWA" in
           k1-galaz-beta:* | *" BETA") ;;
-          *) echo "„latest” to $TAG ($NAZWA) — wydanie Główne"; exit 0 ;;
+          *) echo "“latest” is $TAG ($NAZWA), a Main release"; exit 0 ;;
           esac
           GLOWNE=$(gh release list --exclude-pre-releases --exclude-drafts --limit 100 --json tagName,name \
             --jq '[.[] | select(.tagName != "k1-galaz-beta" and (.name | endswith(" BETA") | not))][0].tagName')
           gh release edit "$TAG" --prerelease --latest=false
           [ -z "$GLOWNE" ] || [ "$GLOWNE" = null ] || gh release edit "$GLOWNE" --latest
-          echo "::error::„latest” było wydaniem Bety ($TAG) — przywrócone: ${GLOWNE:-brak wydania Głównego}"
+          echo "::error::“latest” was a Beta release ($TAG); restored: ${GLOWNE:-there is no Main release}"
           exit 1
 
-      - name: Wyślij obrazy jako artefakt (tylko PR — na main i beta obraz jest w wydaniu)
+      - name: Upload the images as an artifact (PRs only, main and beta have a release)
         # Brak miejsca na artefakty (limit konta) nie może blokować wersji — tag jest wyżej.
         if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/beta'
         continue-on-error: true
@@ -406,7 +408,7 @@ jobs:
             !build/wynik/k1-sklep*
           retention-days: 7
 
-      - name: Wyślij logi testów jako artefakt (zawsze na PR-ze; dodatkowo do konsoli)
+      - name: Upload the test logs as an artifact (always on a PR)
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

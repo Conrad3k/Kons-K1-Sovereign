@@ -82,7 +82,11 @@ if [ "$NOWA" != "$STARA" ] && python3 -I -c 'import sys; a,b=(tuple(map(int,x.sp
             OPISY_EN="- **Linux kernel $NOWA**: security and bug fixes (was $STARA)."
         fi
     else
-        { echo "Robot nie przechodzi sam na jądro Linux $NOWA (nowa linia, było $STARA): porównanie konfiguracji (T19)"
+        { echo "The robot does not move to Linux $NOWA by itself (a new line, was $STARA): the comparison of the options (T19) found"
+          echo "some to decide. Each goes into the fragment (\`jadro/k1.config\` / \`jadro/strefa.config\`) or onto the list of rejected"
+          echo "ones (\`jadro/k1-odrzucone.txt\` / \`jadro/strefa-odrzucone.txt\`, with the reason). The next run of the robot goes on."
+          echo; echo "### Po polsku"; echo
+          echo "Robot nie przechodzi sam na jądro Linux $NOWA (nowa linia, było $STARA): porównanie konfiguracji (T19)"
           echo "znalazło opcje do rozstrzygnięcia — każdą do fragmentu (\`jadro/k1.config\` / \`jadro/strefa.config\`) albo"
           echo "do listy odrzuconych (\`jadro/k1-odrzucone.txt\` / \`jadro/strefa-odrzucone.txt\`, z powodem). Następny bieg robota"
           echo "ruszy dalej. Wynik \`scripts/porownaj-jadro.sh\`:"; echo; echo '```'; cat "$T/porownanie"; echo '```'; } > build/robot-pytanie.md
@@ -102,10 +106,13 @@ sys.exit(0 if all(x.get("iseol") for x in ta) and not lt else 1)
 PY
 then
     PYTANIE=linia
-    wyjscie "pytanie_tytul=Robot: linia jądra $LINIA kończy wsparcie — wybór następnej linii"
-    { echo "Linia jądra Linux $LINIA, na której jest K1 ($STARA), kończy wsparcie na kernel.org, a nowszej linii"
+    wyjscie "pytanie_tytul=Robot: the kernel line $LINIA reaches its end of life, the next one is to be chosen"
+    { echo "The Linux line $LINIA K1 is on ($STARA) reaches its end of life on kernel.org, and there is no newer long-term line"
+      echo "yet. The robot does not choose a short line itself (T20): a person or an assistant moves K1 to the newest stable line"
+      echo "as jadro/README.md says (the options compared, the full tests)."; echo; echo "### Po polsku"; echo
+      echo "Linia jądra Linux $LINIA, na której jest K1 ($STARA), kończy wsparcie na kernel.org, a nowszej linii"
       echo "długoterminowej jeszcze nie ma. Robot sam linii krótkiej nie wybiera (T20, plan 0.10.5): przejście na najnowszą"
-      echo "stabilną linię robi człowiek według jadro/README.md (porównanie konfiguracji, pełne testy)."; } > build/robot-pytanie.md
+      echo "stabilną linię robi człowiek albo asystent według jadro/README.md (porównanie konfiguracji, pełne testy)."; } > build/robot-pytanie.md
 fi
 
 # --- (b) the browser's packages: the base image's and the browser layer's tables (0.14.0 step 1) ---
@@ -163,11 +170,15 @@ else
 fi
 if [ -s "$T/bledy-aplikacji.txt" ]; then
     wyjscie "aplikacje_blad=1"
-    wyjscie "aplikacje_tytul=Robot: tabela aplikacji ze Sklepu nie odświeżona — $(cut -f1 "$T/bledy-aplikacji.txt" | paste -sd ',' | sed 's/,/, /g')"
-    { echo "Robot nie odświeżył tabeli pakietów tych aplikacji ze Sklepu (ADR 0064 pkt 6 — reszta wydania idzie dalej, ich tabele"
-      echo "zostały bez zmian):"; echo
+    wyjscie "aplikacje_tytul=Robot: the table of a Store app was not refreshed ($(cut -f1 "$T/bledy-aplikacji.txt" | paste -sd ',' | sed 's/,/, /g'))"
+    { echo "The robot could not refresh the package tables of these Store apps (ADR 0064 pkt 6). The rest of the release goes on,"
+      echo "their tables stay as they were. Look at the roots of the app in \`scripts/odswiez-strefe.py\` (APLIKACJE) and at its"
+      echo "package in Debian 13."; echo
       while IFS=$'\t' read -r a powod; do echo "- \`strefy/$a.txt\`: $powod"; done < "$T/bledy-aplikacji.txt"
-      echo; echo "Co zrobić: sprawdzić korzenie aplikacji w \`scripts/odswiez-strefe.py\` (APLIKACJE) i paczkę w Debianie 13."
+      echo; echo "### Po polsku"; echo
+      echo "Robot nie odświeżył tabeli pakietów tych aplikacji ze Sklepu (ADR 0064 pkt 6 — reszta wydania idzie dalej, ich tabele"
+      echo "zostały bez zmian; spis wyżej)."
+      echo "Co zrobić: sprawdzić korzenie aplikacji w \`scripts/odswiez-strefe.py\` (APLIKACJE) i paczkę w Debianie 13."
     } > build/robot-aplikacje.md
 fi
 
@@ -192,5 +203,6 @@ open(p, "w", encoding="utf-8").write(s[:i] + wpis + s[i:])
 PY
 wyjscie "co=$([ -n "$PYTANIE" ] && echo pytanie-i-zmiana || echo zmiana)"
 wyjscie "galaz=robot/$ZMIANY-$NW"
-wyjscie "tytul=Robot: $(echo "$OPISY" | sed -n 's/^- \*\*\([^*]*\)\*\*.*/\1/p' | paste -sd ';' | sed 's/;/; /g') — K1 $NW"
+# the title of the PR and of the commit on main — also of their runs in Actions: in English (0.30.0)
+wyjscie "tytul=Robot: $(echo "$OPISY_EN" | sed -n 's/^- \*\*\([^*]*\)\*\*.*/\1/p' | sed 's/:$//' | paste -sd ';' | sed 's/;/; /g') (K1 $NW)"
 wyjscie "wersja=$NW"

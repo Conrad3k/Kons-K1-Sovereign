@@ -180,8 +180,8 @@ Ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLA
     odtwarza na stanowisku na hoście (scripts/stanowisko.sh) i poprawia; lista „co sprawdzić” — punkt 4 przy każdym wydaniu;
   - testy idą na PR-ze przed scaleniem; na main i beta CI tylko buduje ISO i obraz USB i tworzy wydanie; testy QEMU
     w CI po kilka naraz (tyle, ile procesorów), nigdy wszystkie;
-  - poprawki jądra i przeglądarki wydaje robot sam, po pełnych testach; zatrzymanie: GitHub → Actions → „Robot K1 —
-    aktualizacja systemu” → Disable workflow (robot aplikacji: „Robot Sklepu — aktualizacja aplikacji”); o instalację K1 zawsze
+  - poprawki jądra i przeglądarki wydaje robot sam, po pełnych testach; zatrzymanie: GitHub → Actions → „Robot K1:
+    system update” → Disable workflow (robot aplikacji: „Robot Store: app updates”); o instalację K1 zawsze
     pyta;
   - obce aplikacje tylko ze Sklepu K1 (bez pendrive'a); każda w swojej strefie, z ikoną w stylu K1, z pamięcią na start
     ustaloną dla niej osobno (Discord 768 MiB); błąd robota przy aplikacji nie zatrzymuje wydań; zamkniętych aplikacji nie

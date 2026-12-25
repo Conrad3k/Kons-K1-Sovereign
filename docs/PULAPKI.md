@@ -259,7 +259,7 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Test zielony, choć nic nie kliknął:* sprawdzenie „kliknięcie nic nie zmienia” przechodzi także wtedy, gdy kliknięcia nie było
   (`test-m4`, wyciszony przełącznik „Szybka grafika”). Dlatego `klik_w` bez elementu to niezaliczone sprawdzenie, a wyciszony element
   klika się jawnie (`wyciszony=True`); przy własnym `cisza(…)` sprawdź najpierw, że to, co miało się nie udać, naprawdę zaszło.
-- *Nowy program strefy, a Sklep się nie buduje:* workflow „Sklep — aplikacje” nie robi pełnego `make`, tylko
+- *Nowy program strefy, a Sklep się nie buduje:* workflow „Store apps” nie robi pełnego `make`, tylko
   `make programy-strefy`. Wszystko, co `scripts/zbuduj-strefe.sh` bierze z budowy, stoi w `PROGRAMY_STREFY` (`Makefile`);
   bez tego wydanie K1 jest dobre, a katalog Sklepu zostaje stary (tak nie wszedł LibreOffice przy 0.28.5). Pilnuje
   `test_aplikacje_sklepu.sh`.
