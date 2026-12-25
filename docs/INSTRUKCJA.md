@@ -22,7 +22,7 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md
 - **Bezpieczeństwo:** Secure Boot z kluczem K1, hasło tylko na ekranie zabezpieczeń (Ctrl+Alt+Del) i przy włączaniu, zgoda na nową
   klawiaturę z USB, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
 
-**Czego jeszcze nie ma:** innych aplikacji w Sklepie, rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI, USB
+**Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI, USB
 i Bluetooth, kart Wi-Fi Broadcom i nowszych Qualcomm (WCN6855, WCN7850), głośników ze wzmacniaczami Cirrus, hibernacji, usypiania po
 bezczynności, zapisu na zwykły pendrive. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
 
