@@ -179,12 +179,6 @@ int k1_sklep_hex(const char *hex, uint8_t b[32])
     return 0;
 }
 
-int k1_sklep_ta_sama_baza(const char *hex, const uint8_t b[32])
-{
-    uint8_t h[32];
-    return k1_sklep_hex(hex, h) == 0 && memcmp(h, b, 32) == 0;
-}
-
 size_t k1_sklep_cel_obrazu(char *t, size_t n, const char *obraz, const struct k1_sklep_wpis *w)
 {
     size_t i, m = strnlen(obraz, 33);

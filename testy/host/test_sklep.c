@@ -74,6 +74,7 @@ static size_t zbuduj(uint8_t *b, size_t maks, const uint8_t *klucz_tajny, const 
 
 static void czytanie(void)
 {
+    uint8_t h[32];
     static uint8_t b[K1_SKLEP_BAJTY_MAKS], c[K1_SKLEP_BAJTY_MAKS];
     struct k1_sklep s;
     size_t n = zbuduj(b, sizeof b, tajny, pub);
@@ -82,7 +83,7 @@ static void czytanie(void)
     EXPECT(k1_sklep_czytaj(b, n, &s) == 0);
     EXPECT(s.format == 1 && s.wersja == 0x000e00 && s.podpisano == 1800000000 && s.n == 2 && s.dl == n - 64 &&
            s.flagi == 0);
-    EXPECT(k1_sklep_ta_sama_baza(BAZA, s.baza) && !k1_sklep_ta_sama_baza(LINIA_A, s.baza));
+    EXPECT(k1_sklep_hex(BAZA, h) == 0 && memcmp(h, s.baza, 32) == 0);
     w = &s.w[0]; /* format 1: no version, the header's base in every entry */
     EXPECT(w->nr == 6 && strcmp(w->linia, LINIA_A) == 0 && w->o.bloki == 768 && w->o.bajty == 3158016 &&
            w->wersja == 0 && w->min_k1 == 0 && memcmp(w->baza, s.baza, 32) == 0);
@@ -309,7 +310,7 @@ static void cel_obrazu(void)
 static void szesnastkowe(void)
 {
     uint8_t b[32];
-    EXPECT(k1_sklep_hex(BAZA, b) == 0 && b[0] == 0x00 && b[1] == 0x11 && b[31] == 0xff && k1_sklep_ta_sama_baza(BAZA, b));
+    EXPECT(k1_sklep_hex(BAZA, b) == 0 && b[0] == 0x00 && b[1] == 0x11 && b[31] == 0xff);
     EXPECT(k1_sklep_hex("00112233445566778899AABBCCDDEEFF00112233445566778899aabbccddeeff", b) != 0 &&
            k1_same_zera(b, 32)); /* NEGATIVE: uppercase */
     EXPECT(k1_sklep_hex("0011", b) != 0 && k1_same_zera(b, 32)); /* NEGATIVE: too short */

@@ -71,11 +71,9 @@ int fat_otworz_w(struct fat *f, const struct k1_nosnik *n, uint64_t start);
  * `kazdy` returns 0 to go on, 1 to stop. 0, or FAT_BLAD_*. */
 int fat_folder(struct fat *f, uint32_t klaster, int (*kazdy)(void *ctx, const struct fat_wpis *w), void *ctx);
 
-/* The first `ile` bytes (at most the file) of the file starting at `klaster` with `rozmiar` bytes, piece after piece
- * (at most 64 KiB each) to `pisz`, which returns 0 or -1. 0, or FAT_BLAD_* (-1 from `pisz`: FAT_BLAD_ODCZYT). */
-int fat_czytaj(struct fat *f, uint32_t klaster, uint32_t rozmiar, uint32_t ile,
-               int (*pisz)(void *ctx, const void *buf, uint32_t n), void *ctx);
-/* The same from byte `od` of the file (0.8.1 step 4: a file in pieces of 1 MiB). `k` remembers where in the chain of
+/* `ile` bytes (at most to the end) from byte `od` of the file starting at `klaster` with `rozmiar` bytes, piece after piece
+ * (at most 64 KiB each) to `pisz`, which returns 0 or -1. 0, or FAT_BLAD_* (-1 from `pisz`: FAT_BLAD_ODCZYT). A file comes
+ * in pieces of 1 MiB (0.8.1 step 4): `k` remembers where in the chain of
  * clusters the reading stopped: the next piece of the same file goes on from there, not from the first cluster
  * (a 4 GB file has a million clusters). `k` may be NULL; a `k` of another file is not used. `od` past the end:
  * nothing is read. */

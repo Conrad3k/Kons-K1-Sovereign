@@ -1,6 +1,6 @@
 # 0112. Nadzorca i PID 1 w klatkach
 
-- Status: Przyjęty; wdrażany w 0.29.5
+- Status: Przyjęty; wdrożony w 0.29.5
 - Data: 2026-12-24
 - Dotyczy: ADR 0007 (klatki usług), ADR 0022 (zmienne UEFI), ADR 0092 (zapis do sysfs), ADR 0097 (listy wywołań pilnowane przy
   budowie); SPEC §7; RYZYKA R23; Kons-OS#234

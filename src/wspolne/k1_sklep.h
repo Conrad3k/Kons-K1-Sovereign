@@ -103,10 +103,6 @@ const struct k1_sklep_wpis *k1_sklep_dla(const struct k1_sklep *s, uint32_t nr, 
 /* The 64 lowercase hex digits `hex` as 32 bytes into `b`: 0, or -1 (then `b` is zeros). */
 int k1_sklep_hex(const char *hex, uint8_t b[32]);
 
-/* 1: the 64 lowercase hex digits `hex` are the 32 bytes `b`. */
-int k1_sklep_ta_sama_baza(const char *hex, const uint8_t b[32]);
-
-
 /* Where the image of entry `w` is, for the row's image name `obraz` (lowercase letters, digits, '-'):
  * "download/k1-sklep/k1-sklep-<obraz>-<16 hex digits>.img" into `t` (n). Its length, or 0 (does not fit, a bad name). */
 size_t k1_sklep_cel_obrazu(char *t, size_t n, const char *obraz, const struct k1_sklep_wpis *w);

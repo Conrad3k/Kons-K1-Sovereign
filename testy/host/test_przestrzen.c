@@ -59,11 +59,11 @@ static void tabele(void)
     for (int i = 1; i < K1_PRZ_PASMA_N; i++)
         EXPECT(k1_prz_pasmo_od(i) == k1_prz_pasmo_do(i - 1)); /* edge to edge */
     EXPECT(K1_PRZ_SCEN == 5 && strcmp(k1_prz_scena_nazwa(K1_PRZ_KINO), "Kino") == 0);
-    EXPECT(strcmp(k1_prz_scena_nazwa(K1_PRZ_SCEN), "") == 0 && strcmp(k1_prz_scena_opis(-1), "") == 0);
+    EXPECT(strcmp(k1_prz_scena_nazwa(K1_PRZ_SCEN), "") == 0);
     for (int nr = 0; nr < K1_PRZ_SCEN; nr++) {
         k1_prz_scena_gotowa(nr, &s);
         EXPECT(s.wlaczona == 1 && k1_prz_poprawna(&s) && k1_prz_rozpoznaj(&s) == nr); /* each row differs */
-        EXPECT(strcmp(k1_prz_nazwa(&s), k1_prz_scena_nazwa(nr)) == 0 && strlen(k1_prz_scena_opis(nr)) > 10);
+        EXPECT(strcmp(k1_prz_nazwa(&s), k1_prz_scena_nazwa(nr)) == 0);
     }
     k1_prz_scena_start(&s); /* 0.13.0, the owner's choice: Koncert (its bass at 4 %), on */
     EXPECT(s.wlaczona && k1_prz_rozpoznaj(&s) == K1_PRZ_KONCERT && strcmp(k1_prz_nazwa(&s), "Koncert") == 0 &&

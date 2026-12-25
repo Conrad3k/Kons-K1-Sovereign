@@ -429,7 +429,7 @@ uint32_t k1_posr_ob_usun(struct k1_posr_obiekty *t, uint32_t res)
     return u;
 }
 
-uint32_t k1_posr_ob_usun_czekajacy_w(struct k1_posr_obiekty *t, uint32_t gosc, uint8_t *gdzie)
+uint32_t k1_posr_ob_usun_czekajacy(struct k1_posr_obiekty *t, uint32_t gosc, uint8_t *gdzie)
 {
     for (uint32_t i = 0; i < K1_POSR_CZEKAJACE_MAKS; i++)
         if (t->czekajace[i].uchwyt != 0 && t->czekajace[i].gosc == gosc) {
@@ -441,9 +441,4 @@ uint32_t k1_posr_ob_usun_czekajacy_w(struct k1_posr_obiekty *t, uint32_t gosc, u
             return u;
         }
     return 0;
-}
-
-uint32_t k1_posr_ob_usun_czekajacy(struct k1_posr_obiekty *t, uint32_t gosc)
-{
-    return k1_posr_ob_usun_czekajacy_w(t, gosc, NULL);
 }

@@ -282,9 +282,8 @@ int k1_posr_ob_dodaj(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, ui
 /* The buffer of blob `blob` of `gosc` becomes resource `res` (the guest's size must agree): 0 or K1_POSR_BLAD_ZASOB. */
 int k1_posr_ob_przypnij(struct k1_posr_obiekty *t, uint32_t gosc, uint32_t blob, uint32_t res, uint64_t rozmiar);
 /* Guest context `gosc` ended: one of its buffers not yet given a resource number goes — its handle (to close), or 0
- * when none is left (call until 0). `_w` also returns which card file holds it in `*gdzie` (if non-NULL). */
-uint32_t k1_posr_ob_usun_czekajacy_w(struct k1_posr_obiekty *t, uint32_t gosc, uint8_t *gdzie);
-uint32_t k1_posr_ob_usun_czekajacy(struct k1_posr_obiekty *t, uint32_t gosc);
+ * when none is left (call until 0). `*gdzie` (if non-NULL): which card file holds it. */
+uint32_t k1_posr_ob_usun_czekajacy(struct k1_posr_obiekty *t, uint32_t gosc, uint8_t *gdzie);
 struct k1_posr_obiekt *k1_posr_ob(struct k1_posr_obiekty *t, uint32_t res); /* NULL: no such resource */
 /* Resource `res` goes: its handle (to close), or 0. */
 uint32_t k1_posr_ob_usun(struct k1_posr_obiekty *t, uint32_t res);

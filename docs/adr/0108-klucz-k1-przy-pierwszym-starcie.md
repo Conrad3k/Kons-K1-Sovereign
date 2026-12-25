@@ -1,6 +1,6 @@
 # 0108. Klucz K1 przy pierwszym starcie z Secure Boot
 
-- Status: Przyjęty; wdrażany w 0.29.0
+- Status: Przyjęty; wdrożony w 0.29.0
 - Data: 2026-12-23
 - Dotyczy: ADR 0021 i 0022 (Secure Boot, klucz K1 w MOK, miejsca A/B), ADR 0058 (menu GRUB-a), ADR 0100 (dwa języki)
 

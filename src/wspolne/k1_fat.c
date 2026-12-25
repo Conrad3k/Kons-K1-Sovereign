@@ -397,9 +397,3 @@ int fat_czytaj_od(struct fat *f, struct fat_kursor *c, uint32_t klaster, uint32_
         nr++;
     }
 }
-
-int fat_czytaj(struct fat *f, uint32_t klaster, uint32_t rozmiar, uint32_t ile,
-               int (*pisz)(void *ctx, const void *buf, uint32_t n), void *ctx)
-{
-    return fat_czytaj_od(f, NULL, klaster, rozmiar, 0, ile, pisz, ctx);
-}

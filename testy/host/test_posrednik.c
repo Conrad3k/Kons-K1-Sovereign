@@ -386,8 +386,8 @@ static void t_obiekty(void)
     EXPECT(k1_posr_ob_usun(&t, 3) == 0);
     /* a guest context ends: its unnamed buffers go (handles to close), the others' stay */
     EXPECT(k1_posr_ob_dodaj(&t, 2, 5, 13, 4096, K1_POSR_MAPA_WC) == 0 && t.pamiec == 8192);
-    EXPECT(k1_posr_ob_usun_czekajacy(&t, 1) == 12 && k1_posr_ob_usun_czekajacy(&t, 1) == 0 && t.pamiec == 4096);
-    EXPECT(k1_posr_ob_przypnij(&t, 2, 5, 4, 4096) == 0 && k1_posr_ob_usun_czekajacy(&t, 2) == 0);
+    EXPECT(k1_posr_ob_usun_czekajacy(&t, 1, NULL) == 12 && k1_posr_ob_usun_czekajacy(&t, 1, NULL) == 0 && t.pamiec == 4096);
+    EXPECT(k1_posr_ob_przypnij(&t, 2, 5, 4, 4096) == 0 && k1_posr_ob_usun_czekajacy(&t, 2, NULL) == 0);
     EXPECT(k1_posr_ob_usun(&t, 4) == 13 && t.pamiec == 0);
     /* T14: the memory of every buffer together */
     EXPECT(k1_posr_ob_moze(&t, 1, 7, K1_POSR_PAMIEC + 1) == K1_POSR_BLAD_PAMIEC);
@@ -416,7 +416,7 @@ static void t_obiekty(void)
         EXPECT(k1_posr_ob_dodaj_w(&t, 2, 2, 22, 4096, K1_POSR_MAPA_WC, 2) == 0);
         EXPECT(k1_posr_ob_przypnij(&t, 2, 1, 5, 4096) == 0 && k1_posr_ob(&t, 5) != NULL &&
                k1_posr_ob(&t, 5)->uchwyt == 21 && k1_posr_ob(&t, 5)->gdzie == 2);
-        EXPECT(k1_posr_ob_usun_czekajacy_w(&t, 2, &gdzie) == 22 && gdzie == 2);
+        EXPECT(k1_posr_ob_usun_czekajacy(&t, 2, &gdzie) == 22 && gdzie == 2);
         EXPECT(k1_posr_ob_usun(&t, 5) == 21 && t.pamiec == 0);
     }
     /* the waiting ones are limited (all guest contexts together) */
