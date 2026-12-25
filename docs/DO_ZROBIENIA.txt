@@ -199,4 +199,4 @@ Ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLA
 
 7. OTWARTE DECYZJE TECHNICZNE (ADR — decyduje asystent, właściciel dostaje krótkie wyjaśnienie)
 ---------------------------------------------------------------------------------------
-    brak otwartych. Podjęte wcześniej: docs/adr/README.md (spis wszystkich decyzji).
+Brak. Podjęte wcześniej: docs/adr/README.md (spis wszystkich decyzji).
