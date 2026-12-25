@@ -167,10 +167,30 @@ static void t_przewijanie(void)
     }
 }
 
+/* 0.30.0: a pinch — only its newest scale waits; its start and end always go, in order. */
+static void t_szczypanie(void)
+{
+    struct zalegle z;
+    int i;
+    zal_wyczysc(&z);
+    dodaj(&z, k1_komunikat_nowy(K1_KOM_SZCZYPANIE, 1, 9, 9, K1_SZCZYP_START, K1_SZCZYP_JEDEN, 0));
+    for (i = 1; i <= 200; i++)
+        dodaj(&z, k1_komunikat_nowy(K1_KOM_SZCZYPANIE, 1, 9, 9, K1_SZCZYP_ZMIANA, 1000 + i, 0));
+    dodaj(&z, k1_komunikat_nowy(K1_KOM_SZCZYPANIE, 1, 9, 9, K1_SZCZYP_KONIEC, 1200, 0));
+    EXPECT(z.n == 3 && nty(&z, 0)->c == K1_SZCZYP_START && nty(&z, 1)->d == 1200 && nty(&z, 2)->c == K1_SZCZYP_KONIEC);
+    dodaj(&z, k1_komunikat_nowy(K1_KOM_SZCZYPANIE, 2, 9, 9, K1_SZCZYP_ZMIANA, 1100, 0)); /* another window's */
+    dodaj(&z, k1_komunikat_nowy(K1_KOM_SZCZYPANIE, 1, 9, 9, K1_SZCZYP_ZMIANA, 1300, 0));
+    EXPECT(z.n == 5 && nty(&z, 3)->d == 1100 && z.porzucone == 0 && z.wazne == 0);
+    while (z.n < ZAL_MAKS)
+        dodaj(&z, klawisz(7, 0));
+    EXPECT(dodaj(&z, klawisz(8, 0)) == 1 && z.porzucone == 1 && z.wazne == 0 && nty(&z, 0)->c == K1_SZCZYP_START);
+}
+
 int main(void)
 {
     t_puste();
     t_przewijanie();
+    t_szczypanie();
     t_scalanie();
     t_kolejnosc();
     t_przepelnienie();

@@ -164,11 +164,13 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `GLOSNOSC_POKAZ` (0.12.0 krok 2, D4: A) | powłoka → ekran | tylko powłoka | po klawiszu głośności: `obiekt` = 0, `a` = głośność 0…100, `b` = 1 wyciszone, `c` = wyjście `K1_DZW_WYJSCIE_*` (BRAK: komputer bez karty — wtedy `a` = `b` = 0). Ekran pokazuje na 1,5 s **pigułkę głośności** (`glosnosc.c`) |
 | `JEZYK` (ADR 0100) | nadzorca → ekran i ekran → nadzorca (kanał sterujący) | nadzorca; ekran | `obiekt` = 0, `a` = język `K1_JEZYK_*`, `b` = motyw (0 jasny, 1 ciemny), reszta 0. Od nadzorcy: co mówi grubenv, liczy się do wczytania ustawień ze skarbca. Do nadzorcy: co obowiązuje — on zapisuje to w grubenv i uruchamia strefy w tym języku |
 | `KLAWISZE_PULPITU` (ADR 0101) | powłoka → ekran | tylko powłoka, jej warstwa pulpitu | `a` = 1: gdy żadne okno nie ma fokusu, klawisze idą do warstwy pulpitu (`KLAWISZ`) zamiast ruszać wskaźnikiem strzałkami; 0: koniec. Tak działa klawiatura na ekranie powitalnym |
-| `USTAW` | Ustawienia → ekran | Ustawienia; język, motyw i jasność także powłoka (ekran powitalny, okienko „Jasność”); klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150; `K1_UST_ODSWIEZANIE` — 0 (największe) albo Hz do `K1_HZ_MAKS`; `K1_UST_JASNOSC` (0.23.0) — 5…100 %, także od powłoki (okienko „Jasność”), odrzucone bez podświetlenia; ekran pisze ją do podświetlenia i nie zapisuje w skarbcu |
+| `USTAW` | Ustawienia → ekran | Ustawienia; język, motyw i jasność także powłoka (ekran powitalny, okienko „Jasność”); klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150; `K1_UST_ODSWIEZANIE` — 0 (największe) albo Hz do `K1_HZ_MAKS`; `K1_UST_GLADZIK` — szybkość 1–3 i wyłączniki `K1_GLADZIK_*`; `K1_UST_JASNOSC` (0.23.0) — 5…100 %, także od powłoki (okienko „Jasność”), odrzucone bez podświetlenia; ekran pisze ją do podświetlenia i nie zapisuje w skarbcu |
 | `TAPETA_ZDJECIE` | Pliki, Podgląd → ekran | tabela nadawców (`zdjecie.c`) | zdjęcie na tapetę (0.8.0): szerokość, wysokość; + memfd z pikselami od dekodera |
 | `WITAJ` | ekran → klient | — | rozmiar ekranu w pikselach ekranu, rola, aplikacja, odświeżanie trybu w Hz (e — EDID strefy, ADR 0088; 0 nieznane; dla strefy najwyżej tyle, ile pozwala plan zasilania — `KLATKI_STREF`, wtedy ponownie po zmianie planu); ponownie po zmianie rozdzielczości i po zmianie skali (0.21.0); zawsze tuż po `USTAWIENIE` `K1_UST_SKALA_EKRANU` |
 | `WSKAZNIK` | ekran → klient | — | mysz nad powierzchnią klienta (0 = poza nią): x, y, ruch / przycisk, który przycisk, e = wciśnięte Shift / Ctrl / Alt / AltGr (`K1_MOD_*`, 0.8.2 krok 6: Ctrl+klik i Shift+klik w Plikach) |
 | `PRZEWIN` | ekran → klient | — | **przewijanie** (0.10.0 krok 4): kółko myszy albo dwa palce na touchpadzie nad powierzchnią — `a`, `b` = x, y; `c`, `d` = w bok i w dół w 1/120 ząbka kółka (`K1_PRZEWIN_ZABEK`; `d` > 0 = dalej w dół, treść jedzie w górę; `c` > 0 = w prawo; najwyżej `K1_PRZEWIN_MAKS`, nie oba 0); `e` = skąd (`K1_PRZEWIN_KOLKO` / `K1_PRZEWIN_TOUCHPAD`). Idzie do okna **pod kursorem**, także bez fokusu (jak w innych systemach); przy wciśniętym przycisku — do okna, które trzyma wskaźnik; nigdy do strefy przez ramkę K1 |
+| `SZCZYPANIE` (ADR 0115) | ekran → klient | — | dwa palce na gładziku rozsuwają się albo zbliżają nad oknem: `a`, `b` = x, y; `c` = `K1_SZCZYP_START`, `ZMIANA` albo `KONIEC`; `d` = skala od początku × `K1_SZCZYP_JEDEN` (`K1_SZCZYP_MIN`…`K1_SZCZYP_MAKS`, na początku dokładnie `JEDEN`); `e` = 0. Od początku do końca dostaje je to samo okno. Okno, które nie powiększa, pomija je |
+| `GEST` (ADR 0115) | ekran → powłoka | — | trzy palce na gładziku: `obiekt` = 0, `a` = `K1_GEST_GORA`, `DOL`, `LEWO` albo `PRAWO`, reszta 0. Tylko do powłoki; nie na ekranie hasła, zabezpieczeń ani w trakcie przeciągania. Pełny ekran strefy najpierw się kończy |
 | `KLAWISZ` | ekran → klient | — | klawisz dla okna z fokusem (kod, w dół / w górę / powtórzenie, modyfikatory); nigdy w logu. Same klawisze Shift, Ctrl, Alt i AltGr idą jako `KLAWISZ` tylko do okna strefy (gość ma własną klawiaturę) — aplikacje K1 czytają je z pola modyfikatorów |
 | `FOKUS` | ekran → klient | — | okno dostało / straciło klawiaturę |
 | `RAMKA` | ekran → klient | — | ostatnie zatwierdzenie jest na ekranie, można rysować drugą połowę |
@@ -301,6 +303,17 @@ powłoki — ekran zabezpieczeń[ (strefa z fokusem: puszczone Ctrl i Alt)]”.
 Okno stoi od pierwszej chwili na swoim miejscu: kliknięcia i opis ekranu nie znają ruchu. Dopóki coś się rusza, żadne okno nie jest na
 warstwie karty. Bez ruchu: gdy test czyta ekran, pod kurtyną, w ciemności, przy wyłączaniu i gdy użytkownik chwyci okno.
 
+## Gładzik (ADR 0115)
+`wejscie` mówi, co robią palce, a `gladzik.c` zamienia to na skutek według ustawienia `K1_UST_GLADZIK`: szybkość wskaźnika (osobna od
+myszy), czy stuknięcie klika, czy treść idzie za palcami, czy przewijanie ma rozpęd i czy działają trzy palce.
+
+- **Rozpęd** (`rozped.c`, czysty): po puszczeniu palców okno dostaje co ok. 8 ms coraz mniejsze `PRZEWIN`, aż do zatrzymania (prędkość
+  spada do 1/e w 0,35 s). Kończy go dotknięcie płyty, klawisz, przycisk, kółko i to, że pod kursorem jest już inne okno.
+- **Szczypanie** idzie do okna, nad którym się zaczęło; ramka okna strefy go nie dostaje.
+- **Trzy palce** — tylko do powłoki (`GEST`).
+
+Ustawienie stoi w obiekcie `K1_OB_USTAWIENIA_RESZTA` („K1R1”: po jednym miejscu na ustawienie, 0 = domyślne), którego starsza K1 nie czyta.
+
 ## Kurtyna (ADR 0110)
 `kurtyna.c` trzyma nad pulpitem tapetę pod nocnym cieniem, dopóki nikt nie podał hasła: przy starcie, gdy magazyn jest zablokowany, i nad
 działającą sesją po śnie (`BLOKADA`). Tapeta jest losowa z pięciu wbudowanych i za każdym razem inna niż poprzednia; jaśniejsze mają głębszy
@@ -404,7 +417,8 @@ do niej wysyła, czeka w ekranie (`zalegle.c`, do 64 komunikatów na klienta) i 
   już nigdy by się nie odświeżyło;
 - ruch wskaźnika zastępuje ruch tuż przed nim (liczy się ostatnie położenie), `USTAWIENIE` — wcześniejsze o tym
   samym kluczu; `PRZEWIN` tuż po `PRZEWIN` tej samej powierzchni i z tego samego źródła **dodaje się** (0.10.0 krok 4:
-  ostatnie położenie, suma do `K1_PRZEWIN_MAKS`), a przy pełnej kolejce przepada jak wciśnięcie;
+  ostatnie położenie, suma do `K1_PRZEWIN_MAKS`), a przy pełnej kolejce przepada jak wciśnięcie; ze zmian skali szczypania
+  czeka tylko ostatnia, jego początek i koniec idą zawsze;
 - wciśnięcia i puszczenia przycisków, klawisze, `FOKUS`, `ZAMKNIJ` — w kolejności nadania;
 - klient, który w ogóle nie odbiera (kolejka pełna): najpierw przepadają najstarsze ruchy i powtórzenia klawisza,
   potem wciśnięcia; `PUSZCZENIE` i puszczony klawisz — dopiero gdy nic innego nie zostało. Log: „klient … nie

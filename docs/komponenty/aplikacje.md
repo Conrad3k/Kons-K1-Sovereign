@@ -40,6 +40,8 @@ użytkownika. To, co zmienia się samo (czas, liczby, wykresy), to `K1_EL_ZMIENN
 Kółko myszy i dwa palce na touchpadzie przesuwają to, co jest **pod kursorem**, także w oknie bez fokusu (`PRZEWIN` →
 `k1_apl.przewin`; ząbek to 3 wiersze, części ząbka się sumują). Przewijają się: listy w Plikach, Wyborze pliku, Muzyce i Sklepie, lista
 i tekst w Notatkach, zdjęcie w Podglądzie, karty w Ustawieniach → Aplikacje. Pozostałe okna mieszczą całą treść.
+Skąd idzie przewijanie, mówi `k1_apl.zrodlo_przewijania`: w Podglądzie kółko powiększa zdjęcie w miejscu kursora, a palce je przesuwają.
+**Szczypanie** (ADR 0115) okno dostaje przez `k1_apl.szczypanie` (faza, miejsce, skala od początku) — ma je Podgląd.
 Dla nowego okna jest **`k1_przewijane`**: przesuwa treść w prostokącie okna, zanika jej brzegi, gdy jest coś dalej, i rysuje cienki pasek
 z miejscem na liście. Gdy wszystko się mieści, nie rysuje nic. Element poza widokiem nie trafia do opisu ekranu (`k1_el_widok`).
 

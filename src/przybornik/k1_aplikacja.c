@@ -117,8 +117,15 @@ static void komunikat(struct k1_apl *a, const struct k1_komunikat *m0)
         break;
     case K1_KOM_PRZEWIN:
         if (m.obiekt == a->okno.id && a->przewin &&
-            k1_trafienie_ramki((uint32_t)a->szer, (uint32_t)a->wys, m.a, m.b) == K1_TR_TRESC)
+            k1_trafienie_ramki((uint32_t)a->szer, (uint32_t)a->wys, m.a, m.b) == K1_TR_TRESC) {
+            a->zrodlo_przewijania = m.e;
             a->przewin(m.a, m.b, m.c, m.d);
+        }
+        break;
+    case K1_KOM_SZCZYPANIE: /* 0.30.0; its end also when the pointer left the content meanwhile */
+        if (m.obiekt == a->okno.id && a->szczypanie &&
+            (m.c != K1_SZCZYP_START || k1_trafienie_ramki((uint32_t)a->szer, (uint32_t)a->wys, m.a, m.b) == K1_TR_TRESC))
+            a->szczypanie(m.c, m.a, m.b, m.d);
         break;
     case K1_KOM_KLAWISZ:
         if (a->wklej != NULL && m.a == KEY_V && m.b == 1 && (m.c & K1_MOD_CTRL) && !(m.c & K1_MOD_ALT))

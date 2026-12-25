@@ -94,6 +94,7 @@ Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
 | `scena.c`, `pomiar.c` | składanie obrazu z uszkodzonych obszarów; ile to trwa |
 | `skala.c` | skala interfejsu na tym ekranie (ADR 0089) |
 | `wskaznik.c` | mysz: kursor, trafienie w okno, chwyt, przeciąganie okien |
+| `gladzik.c`, `rozped.c` | gładzik według Ustawień: szybkość, szczypanie do okna, trzy palce do pulpitu (ADR 0115); rozpęd przewijania (czyste) |
 | `przeciaganie.c`, `schowek.c` | przeciąganie plików między oknami; schowek w pamięci |
 | `zabezpieczenia.c`, `wylaczanie.c` | Ctrl+Alt+Del; ekran „Wyłączanie” |
 | `glosnosc.c`, `jasnosc.c` | pigułka głośności i jasności; podświetlenie |
@@ -126,7 +127,7 @@ Pulpit. Opis: `docs/komponenty/gui.md`.
 | `rozmieszczenie.c`, `zapis.c` | przypięte aplikacje i miejsca ikon; zapis w skarbcu |
 | `pliki.c` | folder Pulpit i Kosz |
 | `pasek_dolny.c`, `pasek_gorny.c`, `menu_start.c`, `kontekst.c` | paski, menu Start, menu pod prawym przyciskiem |
-| `okna.c`, `przelacznik.c` | okna aplikacji i okienka pulpitu; Alt+Tab |
+| `okna.c`, `przelacznik.c`, `gesty.c` | okna aplikacji i okienka pulpitu; Alt+Tab; gesty trzema palcami |
 | `powitanie.c`, `powitanie_rys.c`, `powitanie_komp.c` | ekran powitalny przy starcie z pendrive'a (ADR 0101): kroki i klawisze; układ i rysowanie; „Twój komputer” (ADR 0111) |
 | `sen.c` | „Uśpij” w menu Start i na ekranie zabezpieczeń; co powiedzieć, gdy komputer nie zasnął |
 | `sesje.c`, `sklep.c` | „Którą sesję otworzyć?”; aplikacje ze Sklepu |
@@ -145,7 +146,7 @@ Pulpit. Opis: `docs/komponenty/gui.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c` | klawiatury i myszy (evdev) → zdarzenia dla ekranu |
-| `touchpad.c` | gładzik: ruch, przewijanie dwoma palcami, stuknięcia |
+| `touchpad.c`, `gesty.c` | gładzik: ruch, stuknięcia; dwa palce (przewijanie albo szczypanie) i trzy palce |
 
 # Dane
 
@@ -249,7 +250,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `powierzchnia.c`, `xdg.c`, `pozycjoner.c`, `aktywacja.c`, `zywy.c`, `dekoracje.c` | powierzchnie; okna i menu; miejsce menu; okno na wierzch na prośbę programu; czy program odpowiada; ramkę rysuje K1 |
 | `bufory.c`, `dmabuf.c`, `zawartosc.c` | obraz z pamięci, z karty, jego życie |
 | `scena.c`, `bezposredni.c`, `drm.c`, `pomiar.c` | składanie; bufor programu prosto na wyświetlacz; wyświetlacz; pomiary |
-| `wejscie.c`, `palce.c`, `wpis.c` | klawiatura i mysz; przewijanie palcami (czyste); adres wpisany do przeglądarki |
+| `wejscie.c`, `palce.c`, `gesty.c`, `wpis.c` | klawiatura i mysz; przewijanie palcami (czyste); szczypanie dla programów; adres wpisany do przeglądarki |
 | `dane.c`, `przeciaganie.c`, `schowek.c`, `otworz.c` | wymiana danych, przeciąganie w strefie, schowek, „Otwórz za pomocą” |
 
 ## `src/strefa/przekaznik/`, `src/strefa/agent/`
@@ -332,6 +333,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c`, `sklep/pytania.c` | okno, lista, karta aplikacji, pytania („Usunąć aplikację…?”, „Co ma otwierać…?”) |
 | **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |
 | `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Informacje, Miejsce, Hasło |
+| `ustawienia/mysz.c` | Mysz: szybkość myszy, gładzik |
 | `ustawienia/bateria.c`, `ustawienia/bateria_sen.c`, `ustawienia/bateria_zasilanie.c` | Bateria: Stan, ostatni sen, Zasilanie |
 | `ustawienia/siec.c`, `ustawienia/siec_brak.c`, `ustawienia/wifi.c`, `ustawienia/wifi_haslo.c` | Sieć: karty, karta bez odpowiedzi, Wi-Fi, hasło sieci |
 | `ustawienia/dzwiek.c`, `ustawienia/mikrofon.c`, `ustawienia/korektor.c`, `ustawienia/przestrzen.c`, `ustawienia/scena.c` | Dźwięk: głośność, mikrofon, korektor, Kons Spatial Audio i jego scena |

@@ -70,7 +70,7 @@ static void nowy(int przyciskowy)
     teraz = 100000;
 }
 
-/* Sums of what came out. */
+/* Sums of what came out; the pointer's motion in pixels. */
 static int32_t suma(int typ, int dy)
 {
     int32_t s = 0;
@@ -78,7 +78,7 @@ static int32_t suma(int typ, int dy)
     for (i = 0; i < n_wynikow; i++)
         if (wyniki[i].typ == typ)
             s += dy ? wyniki[i].dy : wyniki[i].dx;
-    return s;
+    return typ == K1_ZD_RUCH ? s / K1_ZD_CZESC : s;
 }
 
 static int ile(int typ)
@@ -164,7 +164,7 @@ static void pad_nowy(int z_dlonmi)
 {
     nowy(1);
     if (z_dlonmi)
-        tp_dlonie(&tp);
+        tp_sloty(&tp, z_dlonmi > 0);
     memset(pad, 0, sizeof pad);
     for (int i = 0; i < TP_SLOTY; i++)
         pad[i].id = -1;
@@ -274,7 +274,134 @@ static void precyzyjny(void)
     ev(EV_ABS, ABS_MT_POSITION_X, 2147483647), syn(12), ev(EV_ABS, ABS_MT_TRACKING_ID, -1), syn(12);
     for (i = 0; i < n_wynikow; i++)
         EXPECT(wyniki[i].typ != K1_ZD_RUCH ||
-               (wyniki[i].dx >= -K1_ZD_RUCH_MAX && wyniki[i].dx <= K1_ZD_RUCH_MAX));
+               (wyniki[i].dx >= -K1_ZD_RUCH_MAX * K1_ZD_CZESC && wyniki[i].dx <= K1_ZD_RUCH_MAX * K1_ZD_CZESC));
+}
+
+/* The events of type `typ` in order, the last one in *ost; how many. */
+static int kolejne(int typ, struct k1_zdarzenie *ost)
+{
+    int n = 0;
+    for (int i = 0; i < n_wynikow; i++)
+        if (wyniki[i].typ == typ)
+            *ost = wyniki[i], n++;
+    return n;
+}
+
+/* Two fingers from (ax, ay), (bx, by) to where they end (units of 1/40 mm) in n frames, on a pad with slots. */
+static void dwa(const int od[4], const int do_[4], int n)
+{
+    int p[4];
+    for (int i = 0; i <= n; i++) {
+        for (int j = 0; j < 4; j++)
+            p[j] = od[j] + (do_[j] - od[j]) * i / n;
+        pad_ramka((struct kontakt[3]){ { 11, p[0], p[1], 0 }, { 12, p[2], p[3], 0 }, BRAK });
+    }
+}
+
+static void puszczone(void)
+{
+    pad_ramka((struct kontakt[3]){ BRAK, BRAK, BRAK });
+}
+
+/* 0.30.0 (ADR 0115): a pinch, on a pad with slots with and without palms */
+static void szczypanie(void)
+{
+    struct k1_zdarzenie z;
+    for (int dlonie = -1; dlonie <= 1; dlonie += 2) {
+        /* 20 mm apart → 60 mm: zoom in, nearly threefold (the threshold takes its 3 mm), no scrolling, no pointer */
+        pad_nowy(dlonie);
+        dwa((int[4]){ 1600, 1200, 2400, 1200 }, (int[4]){ 800, 1200, 3200, 1200 }, 24);
+        EXPECT(n_wynikow > 2 && wyniki[1].typ == K1_ZD_SZCZYPANIE && wyniki[1].kod == K1_ZD_SZCZYP_START);
+        puszczone();
+        EXPECT(kolejne(K1_ZD_SZCZYPANIE, &z) > 5 && z.kod == K1_ZD_SZCZYP_KONIEC && z.wartosc > 2300 && z.wartosc < 3000);
+        EXPECT(ile(K1_ZD_PRZEWIJANIE) == 0 && ile(K1_ZD_RUCH) == 0 && ile(K1_ZD_PRZYCISK) == 0);
+        /* together: zoom out */
+        pad_nowy(dlonie);
+        dwa((int[4]){ 1000, 600, 3000, 1800 }, (int[4]){ 1800, 1100, 2200, 1300 }, 24);
+        puszczone();
+        EXPECT(kolejne(K1_ZD_SZCZYPANIE, &z) > 5 && z.kod == K1_ZD_SZCZYP_KONIEC && z.wartosc > 150 && z.wartosc < 300);
+        /* one finger stays, the other goes away from it: a pinch too */
+        pad_nowy(dlonie);
+        dwa((int[4]){ 1000, 1200, 1800, 1200 }, (int[4]){ 1000, 1200, 2600, 1200 }, 20);
+        puszczone();
+        EXPECT(kolejne(K1_ZD_SZCZYPANIE, &z) > 5 && z.wartosc > 1500 && ile(K1_ZD_PRZEWIJANIE) == 0);
+        /* both up, drifting apart by 4 mm on the way: scrolling, never a pinch */
+        pad_nowy(dlonie);
+        dwa((int[4]){ 1800, 1600, 2200, 1600 }, (int[4]){ 1720, 960, 2280, 960 }, 32);
+        puszczone();
+        EXPECT(ile(K1_ZD_SZCZYPANIE) == 0 && suma(K1_ZD_PRZEWIJANIE, 1) >= 2 * K1_ZD_ZABEK - 30);
+        /* resting, trembling by half a millimetre: nothing */
+        pad_nowy(dlonie);
+        for (int i = 0; i < 40; i++)
+            dwa((int[4]){ 1800, 1600, 2200, 1600 }, (int[4]){ 1790, 1600, 2210, 1595 }, 1);
+        puszczone();
+        EXPECT(ile(K1_ZD_SZCZYPANIE) == 0 && ile(K1_ZD_PRZEWIJANIE) == 0);
+        /* after a pinch one finger stays and moves: the pointer does not jump; from a new touch it moves again */
+        pad_nowy(dlonie);
+        dwa((int[4]){ 1600, 1200, 2400, 1200 }, (int[4]){ 1200, 1200, 2800, 1200 }, 12);
+        for (int i = 0; i < 20; i++)
+            pad_ramka((struct kontakt[3]){ { 11, 1200 + i * 20, 1200, 0 }, BRAK, BRAK });
+        puszczone();
+        EXPECT(ile(K1_ZD_RUCH) == 0);
+        for (int i = 0; i < 20; i++)
+            pad_ramka((struct kontakt[3]){ { 13, 1200 + i * 20, 1200, 0 }, BRAK, BRAK });
+        puszczone();
+        EXPECT(suma(K1_ZD_RUCH, 0) > 30);
+    }
+}
+
+/* Scrolling that ends in motion says how fast; one that rested first does not. Three fingers: a gesture. */
+static void rozped_i_gesty(void)
+{
+    static const struct { int dx, dy, kod; } g[] = { { 0, -40, K1_ZD_GEST_GORA }, { 0, 40, K1_ZD_GEST_DOL },
+                                                     { -40, 0, K1_ZD_GEST_LEWO }, { 40, 3, K1_ZD_GEST_PRAWO } };
+    struct k1_zdarzenie z;
+    memset(&z, 0, sizeof z);
+    /* 32 frames of 12 ms, 0.5 mm each, up: 41.7 mm/s = 625 units a second further down */
+    pad_nowy(1);
+    dwa((int[4]){ 1800, 1600, 2200, 1600 }, (int[4]){ 1800, 960, 2200, 960 }, 32);
+    pad_ramka((struct kontakt[3]){ { 11, 1800, 960, 0 }, BRAK, BRAK }); /* one of them first */
+    EXPECT(kolejne(K1_ZD_PALCE, &z) == 2 && z.wartosc == 0 && z.dy > 560 && z.dy < 690 && z.dx == 0);
+    pad_ramka((struct kontakt[3]){ { 11, 1760, 900, 0 }, BRAK, BRAK });
+    puszczone();
+    EXPECT(ile(K1_ZD_RUCH) == 0 && ile(K1_ZD_PRZYCISK) == 0);
+    /* a new touch says so (ekran stops the scrolling that runs on) */
+    pad_ramka((struct kontakt[3]){ { 14, 1800, 960, 0 }, BRAK, BRAK });
+    EXPECT(kolejne(K1_ZD_PALCE, &z) == 3 && z.wartosc == 1);
+    /* the fingers stop for 100 ms before they go up */
+    pad_nowy(1);
+    dwa((int[4]){ 1800, 1600, 2200, 1600 }, (int[4]){ 1800, 960, 2200, 960 }, 32);
+    teraz += 100;
+    puszczone();
+    EXPECT(kolejne(K1_ZD_PALCE, &z) == 1 && z.wartosc == 2);
+    /* absurdly fast: within the protocol */
+    pad_nowy(1);
+    dwa((int[4]){ 1800, 2400, 2200, 2400 }, (int[4]){ 1800, 0, 2200, 0 }, 4);
+    puszczone();
+    EXPECT(kolejne(K1_ZD_PALCE, &z) == 2 && z.dy > 15000 && z.dy <= K1_ZD_ROZPED_MAX);
+    for (size_t i = 0; i < sizeof g / sizeof g[0]; i++) {
+        pad_nowy(1);
+        for (int j = 0; j <= 20; j++) { /* 20 mm */
+            int x = j * g[i].dx, y = j * g[i].dy;
+            pad_ramka((struct kontakt[3]){ { 21, 1400 + x, 1200 + y, 0 }, { 22, 1900 + x, 1150 + y, 0 }, { 23, 2400 + x, 1200 + y, 0 } });
+        }
+        for (int j = 0; j <= 10; j++) /* two of them stay a little longer and move: no scrolling after a gesture */
+            pad_ramka((struct kontakt[3]){ { 21, 1400, 1200 + j * 40, 0 }, { 22, 1900, 1200 + j * 40, 0 }, BRAK });
+        puszczone();
+        EXPECT(kolejne(K1_ZD_GEST, &z) == 1 && z.kod == g[i].kod);
+        EXPECT(ile(K1_ZD_PRZEWIJANIE) == 0 && ile(K1_ZD_RUCH) == 0 && ile(K1_ZD_PRZYCISK) == 0);
+    }
+    /* sideways goes on: 60 mm = the first one and one more after every 25 mm; three fingers that hardly move: nothing */
+    pad_nowy(1);
+    for (int j = 0; j <= 60; j++)
+        pad_ramka((struct kontakt[3]){ { 21, 100 + j * 40, 1200, 0 }, { 22, 600 + j * 40, 1150, 0 }, { 23, 1100 + j * 40, 1200, 0 } });
+    puszczone();
+    EXPECT(kolejne(K1_ZD_GEST, &z) == 2 && z.kod == K1_ZD_GEST_PRAWO);
+    pad_nowy(1);
+    for (int j = 0; j <= 30; j++)
+        pad_ramka((struct kontakt[3]){ { 21, 1400 + j * 10, 1200, 0 }, { 22, 1900 + j * 10, 1150, 0 }, { 23, 2400 + j * 10, 1200, 0 } });
+    puszczone();
+    EXPECT(ile(K1_ZD_GEST) == 0);
 }
 
 int main(void)
@@ -336,7 +463,7 @@ int main(void)
     EXPECT(suma(K1_ZD_PRZEWIJANIE, 0) == 0);
     EXPECT(ile(K1_ZD_RUCH) == 0 && ile(K1_ZD_PRZYCISK) == 0);
     for (i = 0; i < n_wynikow; i++)
-        EXPECT(wyniki[i].kod == K1_ZD_TOUCHPAD);
+        EXPECT(wyniki[i].typ == K1_ZD_PALCE || wyniki[i].kod == K1_ZD_TOUCHPAD);
     /* two fingers down: back up the page */
     nowy(0);
     for (i = 0; i <= 32; i++)
@@ -401,7 +528,7 @@ int main(void)
     palce(0, 0, 0);
     for (i = 0; i < n_wynikow; i++)
         EXPECT(wyniki[i].typ != K1_ZD_RUCH ||
-               (wyniki[i].dx >= -K1_ZD_RUCH_MAX && wyniki[i].dx <= K1_ZD_RUCH_MAX));
+               (wyniki[i].dx >= -K1_ZD_RUCH_MAX * K1_ZD_CZESC && wyniki[i].dx <= K1_ZD_RUCH_MAX * K1_ZD_CZESC));
     /* a pad without a resolution from its driver still moves */
     {
         struct input_absinfo ax = { .minimum = 1000, .maximum = 5000 }, ay = { .minimum = 1000, .maximum = 4000 };
@@ -412,6 +539,8 @@ int main(void)
     }
     bcm5974();
     precyzyjny();
+    szczypanie();
+    rozped_i_gesty();
     EXPECT(zle_zdarzenia == 0);
     return K1_TEST_KONIEC("test_touchpad");
 }

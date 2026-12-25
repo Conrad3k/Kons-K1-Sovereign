@@ -68,6 +68,8 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return w(wartosc, 0, K1_JEZYK_MAKS);
     case K1_UST_PROGRAMY: /* 0.28.5 */
         return strefy_plikow(wartosc);
+    case K1_UST_GLADZIK: /* 0.30.0 */
+        return w(wartosc, 0, K1_GLADZIK_MASKA) && (wartosc & K1_GLADZIK_PREDKOSC) != 0;
     default: /* the default program of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }
@@ -191,6 +193,16 @@ static int o_ekranie(const struct k1_komunikat *k)
     }
 }
 
+/* 0.30.0 (ADR 0115): the fingers on a touchpad — a pinch over a window, three fingers for the shell */
+static int gladzik(const struct k1_komunikat *k)
+{
+    if (k->typ == K1_KOM_GEST)
+        return k->obiekt == 0 && w(k->a, K1_GEST_GORA, K1_GEST_PRAWO) && zera(k, 1);
+    return powierzchnia(k->obiekt) && w(k->a, -K1_POZ_MAKS, K1_POZ_MAKS) && w(k->b, -K1_POZ_MAKS, K1_POZ_MAKS) &&
+           w(k->c, K1_SZCZYP_START, K1_SZCZYP_KONIEC) && w(k->d, K1_SZCZYP_MIN, K1_SZCZYP_MAKS) &&
+           (k->c != K1_SZCZYP_START || k->d == K1_SZCZYP_JEDEN) && k->e == 0;
+}
+
 /* a × b: the picture of a zone's window */
 static int rozmiar_okna(const struct k1_komunikat *k)
 {
@@ -257,8 +269,7 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_KLAWISZ:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, 1, K1_KLAWISZ_MAKS) && w(k->b, 0, 2) &&
                w(k->c, 0, K1_MOD_MASKA) && zera(k, 3);
-    case K1_KOM_FOKUS:
-    case K1_KOM_WIDOCZNOSC:
+    case K1_KOM_FOKUS: case K1_KOM_WIDOCZNOSC:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) &&
                w(k->a, 0, k->typ == K1_KOM_FOKUS ? 1 : K1_ZASLONIETE) && zera(k, 1);
     case K1_KOM_ROZMIAR:
@@ -266,8 +277,9 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
                w(k->c, K1_ROZMIAR_ZWYKLY, K1_ROZMIAR_PELNY) && zera(k, 3);
     case K1_KOM_OKNO_SESJI: /* 0.30.0: a size, or none */
         return kier == K1_KIER_OD_EKRANU && k->obiekt == 0 && (rozmiar_okna(k) || (k->a == 0 && k->b == 0)) && zera(k, 2);
-    case K1_KOM_RAMKA:
-    case K1_KOM_ZAMKNIJ:
+    case K1_KOM_SZCZYPANIE: case K1_KOM_GEST: /* 0.30.0 */
+        return kier == K1_KIER_OD_EKRANU && gladzik(k);
+    case K1_KOM_RAMKA: case K1_KOM_ZAMKNIJ:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && zera(k, 0);
     case K1_KOM_OKNO:
         return kier == K1_KIER_OD_EKRANU && k->obiekt != 0 && w(k->b, 1, K1_OKNO_STAN_MAKS) &&

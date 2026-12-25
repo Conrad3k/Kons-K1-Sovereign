@@ -68,6 +68,9 @@ void widok_nowy(const uint32_t *px, int32_t w, int32_t h); /* the picture from d
 void widok_obroc(void);                       /* R: a quarter turn to the right (the file stays as it is) */
 int widok_mozna(int krok);                    /* whether widok_powieksz(krok) would change anything */
 void widok_powieksz(int krok);                /* +1 / -1 a level in or out, 0 fitted again */
+/* 0.30.0 (ADR 0115): around the point (x, y) of the window — it stays where it is */
+void widok_kolko(int32_t x, int32_t y, double zabki); /* the wheel: notches, > 0 in */
+void widok_szczypanie(int faza, int32_t x, int32_t y, double razy); /* two fingers: K1_SZCZYP_*, × since the start */
 int widok_powiekszony(void);                  /* larger than fitted: dragging moves it */
 void widok_przesun(int32_t dx, int32_t dy);   /* dragged by dx, dy interface pixels */
 int widok_zegar(void);                        /* the animation: ms to its next frame, -1 none */

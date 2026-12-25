@@ -373,6 +373,59 @@ void t_okna_przewijanie(void)
     close(we);
 }
 
+/* 0.30.0 (ADR 0115): the touchpad's fingers. Scrolling runs on when they let go — the same window, smaller and smaller,
+ * and a finger on the pad stops it; a pinch goes to the window under the pointer; three fingers go to the shell: down
+ * puts the windows on the bar, down again brings them back. NEGATIVE: the window never gets the gesture itself. */
+void t_okna_gladzik(void)
+{
+    struct k1_komunikat m;
+    int a = polacz(K1_ROLA_APLIKACJA, K1_APL_ZEGAR, 0), we = polacz(K1_ROLA_WEJSCIE, 0, 0);
+    int ok, nad = 0, i, W, H, rozped = 0, suma = 0, po = 0, szczyp, obcy, pasek = 0, wraca = 0;
+    if (a < 0 || we < 0 || !odbierz_typ(a, K1_KOM_WITAJ, 5000, &m)) {
+        check(0, "0.30.0: gładzik — rozpęd, szczypanie, trzy palce", "kanały: %d %d", a, we);
+        return;
+    }
+    W = m.a;
+    H = m.b;
+    ok = okno_pelne(a, 1, W, H - 120) && czekaj_na(a, K1_KOM_RAMKA, 1, 10000);
+    for (i = 0; i < 4; i++)
+        ok &= zdarzenie(we, K1_ZD_RUCH, 0, 0, -1000, -1000);
+    for (i = 0; i < 6 && ok && !nad; i++) {
+        ok &= zdarzenie(we, K1_ZD_RUCH, 0, 0, W / 8, H / 8);
+        nad = odbierz_typ(a, K1_KOM_WSKAZNIK, 1000, &m) && m.obiekt == 1 && m.c == K1_WSK_RUCH;
+    }
+    ok &= zdarzenie(we, K1_ZD_PRZEWIJANIE, K1_ZD_TOUCHPAD, 0, 0, K1_ZD_ZABEK);
+    ok &= odbierz_typ(a, K1_KOM_PRZEWIN, 3000, &m) && m.e == K1_PRZEWIN_TOUCHPAD;
+    ok &= zdarzenie(we, K1_ZD_PALCE, 0, 0, 0, 6000); /* they let go at 50 notches a second */
+    while (odbierz_typ(a, K1_KOM_PRZEWIN, 1500, &m) && rozped < 2000)
+        rozped++, suma += m.d;
+    ok &= zdarzenie(we, K1_ZD_PRZEWIJANIE, K1_ZD_TOUCHPAD, 0, 0, K1_ZD_ZABEK) && odbierz_typ(a, K1_KOM_PRZEWIN, 3000, &m);
+    ok &= zdarzenie(we, K1_ZD_PALCE, 0, 0, 0, 6000) && zdarzenie(we, K1_ZD_PALCE, 0, 1, 0, 0); /* a finger comes back */
+    while (odbierz_typ(a, K1_KOM_PRZEWIN, 700, &m) && po < 2000)
+        po += abs(m.d);
+    ok &= zdarzenie(we, K1_ZD_SZCZYPANIE, K1_ZD_SZCZYP_START, K1_ZD_SKALA_JEDEN, 0, 0);
+    szczyp = odbierz_typ(a, K1_KOM_SZCZYPANIE, 3000, &m) && m.obiekt == 1 && m.c == K1_SZCZYP_START && m.a > 0 && m.b > 0;
+    ok &= zdarzenie(we, K1_ZD_SZCZYPANIE, K1_ZD_SZCZYP_ZMIANA, 1500, 0, 0);
+    szczyp &= odbierz_typ(a, K1_KOM_SZCZYPANIE, 3000, &m) && m.c == K1_SZCZYP_ZMIANA && m.d == 1500;
+    ok &= zdarzenie(we, K1_ZD_SZCZYPANIE, K1_ZD_SZCZYP_KONIEC, 1500, 0, 0);
+    szczyp &= odbierz_typ(a, K1_KOM_SZCZYPANIE, 3000, &m) && m.c == K1_SZCZYP_KONIEC;
+    ok &= zdarzenie(we, K1_ZD_GEST, K1_ZD_GEST_DOL, 0, 0, 0);
+    for (i = 0; i < 10 && !pasek; i++)
+        pasek = odbierz_typ(a, K1_KOM_FOKUS, 1000, &m) && m.obiekt == 1 && m.a == 0; /* on the bar: no keyboard */
+    msleep(500);
+    ok &= zdarzenie(we, K1_ZD_GEST, K1_ZD_GEST_DOL, 0, 0, 0);
+    for (i = 0; i < 10 && !wraca; i++)
+        wraca = odbierz_typ(a, K1_KOM_FOKUS, 1000, &m) && m.obiekt == 1 && m.a == 1; /* used last: on top again */
+    obcy = odbierz_typ(a, K1_KOM_GEST, 500, &m);
+    check(ok && nad && rozped > 3 && suma > 1500 && suma <= 2100 && po < 600 && szczyp && pasek && wraca && !obcy,
+          "0.30.0: gładzik — przewijanie toczy się po puszczeniu i staje pod palcem, szczypanie trafia do okna pod kursorem, "
+          "trzy palce w dół chowają i przywracają okna; NEGATYWNY: okno nie dostaje gestu",
+          "wysłanie=%d kursor_nad=%d rozpęd=%d (%d/120 ząbka) po_dotknięciu=%d szczypanie=%d na_pasek=%d wraca=%d gest_w_oknie=%d",
+          ok, nad, rozped, suma, po, szczyp, pasek, wraca, obcy);
+    close(a);
+    close(we);
+}
+
 /* The shell crashes: it comes back, the application windows stay. */
 void t_gui_crash(void)
 {

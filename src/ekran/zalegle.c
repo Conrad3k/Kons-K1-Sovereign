@@ -41,10 +41,16 @@ static int dodaj_przewiniecie(struct k1_komunikat *k, const struct k1_komunikat 
     return 1;
 }
 
+/* 0.30.0: a pinch goes on: its scale is since the start, so only the newest one counts. */
+static int szczypie(const struct k1_komunikat *m)
+{
+    return m->typ == K1_KOM_SZCZYPANIE && m->c == K1_SZCZYP_ZMIANA;
+}
+
 /* 0: may go first (only the latest counts), 1: may go when the queue is full, 2: never on purpose. */
 static int waga(const struct k1_komunikat *m)
 {
-    if (ruch(m) || (m->typ == K1_KOM_KLAWISZ && m->b == 2))
+    if (ruch(m) || szczypie(m) || (m->typ == K1_KOM_KLAWISZ && m->b == 2))
         return 0;
     if ((m->typ == K1_KOM_KLAWISZ && m->b == 1) || m->typ == K1_KOM_PRZEWIN ||
         (m->typ == K1_KOM_WSKAZNIK && (m->c == K1_WSK_WCISNIECIE || m->c == K1_WSK_WYJSCIE)))
@@ -85,7 +91,8 @@ int zal_dodaj(struct zalegle *z, const struct k1_komunikat *m)
             return 0;
         }
     }
-    if (ruch(m) && z->n > 0 && ruch(nty(z, z->n - 1)) && nty(z, z->n - 1)->obiekt == m->obiekt) {
+    if (z->n > 0 && nty(z, z->n - 1)->obiekt == m->obiekt &&
+        ((ruch(m) && ruch(nty(z, z->n - 1))) || (szczypie(m) && szczypie(nty(z, z->n - 1))))) {
         *nty(z, z->n - 1) = *m;
         return 0;
     }
