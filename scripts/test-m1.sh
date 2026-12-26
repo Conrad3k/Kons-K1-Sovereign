@@ -106,7 +106,11 @@ ocen() {
     grep -qF 'zabronione wywołanie systemowe' "$log" && problem="$problem usługa-zatrzymana-przez-seccomp"
     [ "$tryb" != czekaj ] && [ $sam -eq 0 ] && problem="$problem brak-wyłączenia-przed-limitem"
     if [ -z "$problem" ]; then wynik "qemu: $nazwa (${t} s)" 0 ""
-    else wynik "qemu: $nazwa" 1 "$problem; czas ${t} s, QEMU zakończyło się samo: $sam, kod: $kod (log: $log)"; fi
+    else
+        wynik "qemu: $nazwa" 1 "$problem; czas ${t} s, QEMU zakończyło się samo: $sam, kod: $kod (log: $log)"
+        # which checks inside the system failed: CI's console shows only the end of the log
+        grep -aE 'K1-(TEST|PROBA): \[BŁĄD\]' "$log" | head -n 20 | sed 's/^/            | /'
+    fi
 }
 
 echo "[k1] testy na hoście (ASan/UBSan, fuzzing)"

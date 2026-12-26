@@ -263,8 +263,10 @@ static void t_klatka(const char *nazwa, int uid, const char *const *fds)
 
 void t_klatki(void)
 {
+    /* ekran keeps the core's file of spare characters for its clients (0.31.0, ADR 0123); nadzorca sends it after the
+     * start, so a slow machine is checked before it comes, a fast one after */
     static const char *const fd_ekran[] = { "/rdzen/jadro/dev/null", "pipe:", "socket:", "/rdzen/jadro/dev/dri/card",
-                                            "/memfd:", NULL };
+                                            "/memfd:", "/rdzen/czcionki/znaki", NULL };
     static const char *const fd_wejscie[] = { "/rdzen/jadro/dev/null", "pipe:", "socket:", "/rdzen/jadro/dev/input/event",
                                               NULL };
     static const char *const fd_okna[] = { "/rdzen/jadro/dev/null", "pipe:", "socket:", "/memfd:", NULL };
