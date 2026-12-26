@@ -1,5 +1,5 @@
-/* K1 — the signature of the Sklep's catalog (0.14.0 step 2a): the build's tool signs, the writing program checks. The
- * format: k1_sklep.h. */
+/* K1 — the signature of the Sklep's catalog (0.14.0 step 2a): the build's tool signs, the writing program checks, and
+ * nadzorca once more before it reads the catalog (0.31.0, ADR 0122). The format: k1_sklep.h. */
 #ifndef K1_SKLEP_PODPIS_H
 #define K1_SKLEP_PODPIS_H
 
@@ -12,7 +12,7 @@
  * build; s->klucz_id must be the key's id — or zeros — before building). */
 void k1_sklep_podpisz(uint8_t *b, size_t dl, const uint8_t klucz_tajny[64]);
 
-/* 0: `n` bytes are a catalog signed by `klucz_publiczny`; -1 otherwise. */
+/* 0: `n` bytes are a catalog signed by `klucz_publiczny`; -1 otherwise. The signature is checked before the content is read. */
 int k1_sklep_sprawdz_podpis(const uint8_t *b, size_t n, const uint8_t klucz_publiczny[32]);
 
 #endif

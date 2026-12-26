@@ -226,3 +226,10 @@
 "Secure Boot wyłączony" = "Secure Boot off"
 "bez TPM 2.0" = "no TPM 2.0"
 "Ochrona" = "Protection"
+
+# 0.31.0
+"Podłączono nową kartę sieciową" = "New network card connected"
+"Urządzenie z gniazda USB podaje się za kartę sieciową." = "A USB device says it is a network card."
+"Bez Twojej zgody K1 jej nie włączy." = "K1 will not switch it on without your permission."
+"Nie podłączasz teraz karty ani stacji dokującej? Nie" = "Not connecting a card or a dock right now? Don't allow"
+"pozwalaj: mogłaby podsłuchiwać Twoje połączenia." = "it: it could listen in on your connections."

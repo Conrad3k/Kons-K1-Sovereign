@@ -14,6 +14,8 @@
 #      „Zainstaluj od nowa” otwiera Instalator, „Anuluj” wraca; „Otwórz K1” → sesja z magazynem na dysku, z jego językiem
 #      i motywem, bez drugiego powitania.
 #   6. „na-k1-drugi” (ten sam pendrive): NEGATYWNY — nie jest już świeży: od razu K1 z dysku.
+#   7. „plyta” (0.31.0; obraz ISO przez UEFI, pusty dysk, jak w maszynie wirtualnej): powitanie „płyta”, dane tylko w pamięci,
+#      „Zainstaluj K1” nie do wyboru; „Wypróbuj bez instalowania” → pulpit.
 # Same wybrane przebiegi przy pracy nad ekranem: K1_PRZEBIEGI="ekran drugi" scripts/test-powitanie.sh (CI — zawsze wszystkie).
 # Dowody: build/testy/powitanie-*.log, zrzuty build/testy/powitanie-*.png. Wymaga: scripts/zbuduj.sh, sfdisk, mtools.
 . "$(dirname "$0")/wspolne.sh"
@@ -145,6 +147,28 @@ if tryb == "ekran":
     sprawdz("Instalator z menu Start: zwykłe okno (jest „Minimalizuj”)",
             q.czekaj_na_element("Instalator", "Minimalizuj", "przycisk", czas=30))
 
+if tryb == "plyta":
+    p = czekaj(r"K1-GUI: ekran powitalny \((pendrive|płyta), dane (zostają|tylko w pamięci)\)", czas=limit * 0.5)
+    sprawdz("start z ISO: ekran powitalny „płyta”, dane tylko w pamięci", p and p.groups() == ("płyta", "tylko w pamięci"),
+            p and p.group(0) or "brak")
+    sprawdz("nadzorca wie, że K1 wystartował z płyty", czekaj(r"K1-NADZORCA: K1 wystartował z: płyty", czas=10))
+    if not p:
+        q.koniec()
+    czekaj(r"K1-WEJSCIE: gotowe", czas=60)
+    krok("język", 1)
+    pisz("ret")
+    krok("motyw")
+    pisz("ret")
+    krok("komputer")
+    pisz("ret")
+    m = krok("sposób", 2)
+    sprawdz("z płyty: wybrane „Wypróbuj bez instalowania”", m)
+    q.zrzut("1-sposob")
+    pisz("ret")
+    krok("koniec")
+    pisz("ret")
+    sprawdz("po powitaniu pulpit", czekaj(r"K1-GUI: ekran powitalny zakończony", czas=60))
+
 if tryb == "drugi":
     sprawdz("pulpit gotowy", czekaj(r"K1-GUI: pulpit gotowy", czas=limit * 0.5) and
             q.czekaj_na_element("Pasek", "Start", "ikona", czas=60))
@@ -260,7 +284,7 @@ q.czysty_log()
 q.koniec()
 PY
 
-PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku na-k1 na-k1-drugi}
+PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku na-k1 na-k1-drugi plyta}
 przebieg() { # NAZWA [opcje uruchom-qemu.sh]
     n=$1; shift
     case " $PRZEBIEGI " in *" $n "*) ;; *) return 0 ;; esac
@@ -293,6 +317,9 @@ przebieg z-dysku --dysk-uefi "$DYSK" # without the mark disk: it would ask for t
 case " $PRZEBIEGI " in *" na-k1 "*) cp --sparse=always "$USBIMG" "$PEN" ;; esac # a stick that was never used
 przebieg na-k1 --pendrive "$PEN" --qemu "$ZNAKI $SATA"
 przebieg na-k1-drugi --pendrive "$PEN" --qemu "$ZNAKI $SATA"
+truncate -s 0 "$DYSK"; truncate -s 4G "$DYSK" # a new virtual machine: an empty disk and the ISO
+przebieg plyta --iso "$K1_WYNIK/k1-$K1_WERSJA-test.iso" --uefi --qemu "$SATA -drive if=none,id=z4,file=$ZNAK,format=raw,readonly=on
+ -device virtio-blk-pci,drive=z4,serial=k1-test-plyta,addr=0x1d"
 rm -f "$DANE" "$ZNAK" "$PEN" "$DYSK"
 if [ $r -eq 0 ]; then info "ekran powitalny: wszystko zaliczone (zrzuty: $TESTY/powitanie-*.png)"; else echo "[k1] ekran powitalny: BŁĄD (logi: $TESTY/powitanie-*.log)"; fi
 exit $r

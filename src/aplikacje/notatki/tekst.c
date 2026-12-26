@@ -42,7 +42,7 @@ void uloz(int32_t szer)
     static uint32_t nr, wersja;
     static int32_t szer_byla;
     static int skala;
-    uint32_t i = 0, start = 0, spacja = UINT32_MAX;
+    uint32_t i = 0, start = 0, koniec = 0, dalej = 0, byl = 0; /* where the line could end last, and the next one start */
     int32_t w = 0;
     if (n_linii > 0 && nr == b->nr && wersja == wersja_tekstu && szer_byla == szer && skala == k1_skala())
         return;
@@ -57,22 +57,26 @@ void uloz(int32_t szer)
             start = i + (uint32_t)l;
             i = start;
             w = 0;
-            spacja = UINT32_MAX;
+            byl = 0;
             continue;
         }
+        if (byl != 0 && k1_mozna_lamac(byl, kod)) /* 0.31.0: Chinese and Japanese have no spaces */
+            koniec = dalej = i;
         w += krok(kod);
         if (w > szer * 64 && i > start) {
-            uint32_t koniec = spacja != UINT32_MAX && spacja > start ? spacja : i;
+            if (koniec <= start) /* one long word */
+                koniec = dalej = i;
             linie[n_linii].od = start;
             linie[n_linii++].do_ = koniec;
-            start = koniec == spacja ? spacja + 1 : koniec;
+            start = dalej;
             i = start;
             w = 0;
-            spacja = UINT32_MAX;
+            byl = 0;
             continue;
         }
         if (kod == ' ')
-            spacja = i;
+            koniec = i, dalej = i + 1;
+        byl = kod;
         i += (uint32_t)l;
     }
     linie[n_linii].od = start;
@@ -106,17 +110,22 @@ void linia_na_ekran(uint32_t ln, char *c, size_t miejsce)
     c[d] = '\0';
 }
 
-int32_t x_w_linii(uint32_t ln, uint32_t pos)
+/* The width of bytes `i` to `do_`, 1/64 px. */
+static int32_t x_od_do(uint32_t i, uint32_t do_)
 {
-    uint32_t i = linie[ln].od;
     int32_t x = 0;
-    while (i < pos && i < linie[ln].do_) {
+    while (i < do_) {
         uint32_t kod;
         int l = k1_utf8(b->tekst + i, b->dl - i, &kod);
         x += krok(kod);
         i += (uint32_t)l;
     }
-    return (x + 32) / 64;
+    return x;
+}
+
+int32_t x_w_linii(uint32_t ln, uint32_t pos)
+{
+    return (x_od_do(linie[ln].od, pos < linie[ln].do_ ? pos : linie[ln].do_) + 32) / 64;
 }
 
 uint32_t pozycja_w_linii(uint32_t ln, int32_t x)
@@ -124,13 +133,12 @@ uint32_t pozycja_w_linii(uint32_t ln, int32_t x)
     uint32_t i = linie[ln].od;
     int32_t px = 0;
     while (i < linie[ln].do_) {
-        uint32_t kod;
-        int l = k1_utf8(b->tekst + i, b->dl - i, &kod);
-        int32_t a = krok(kod);
+        uint32_t za = (uint32_t)k1_znak_koniec(b->tekst, linie[ln].do_, i); /* whole signs: a click never lands inside one */
+        int32_t a = x_od_do(i, za);
         if ((px + a / 2 + 32) / 64 > x)
             break;
         px += a;
-        i += (uint32_t)l;
+        i = za;
     }
     return i;
 }
@@ -139,15 +147,14 @@ uint32_t poprzedni(uint32_t p)
 {
     if (p > 1 && b->tekst[p - 1] == '\n' && b->tekst[p - 2] == '\r') /* one end of a line */
         return p - 2;
-    return (uint32_t)k1_utf8_poczatek(b->tekst, p - 1);
+    return (uint32_t)k1_znak_poczatek(b->tekst, p);
 }
 
 uint32_t nastepny(uint32_t p)
 {
-    uint32_t kod;
     if (p + 1 < b->dl && b->tekst[p] == '\r' && b->tekst[p + 1] == '\n')
         return p + 2;
-    return p + (uint32_t)k1_utf8(b->tekst + p, b->dl - p, &kod);
+    return (uint32_t)k1_znak_koniec(b->tekst, b->dl, p);
 }
 
 void wstaw(const char *s, uint32_t n)

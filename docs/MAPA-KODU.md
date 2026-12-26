@@ -9,7 +9,7 @@ moduł ma test na hoście (`testy/host/test_<nazwa>.c`).
 
 - Start systemu: `src/initramfs/`, `src/init/`, `src/nadzorca/`
 - Ekran i pulpit: `src/ekran/`, `src/grafika/`, `src/gui/`, `src/logowanie/`, `src/wejscie/`
-- Dane: `src/skarbiec/`, `src/czytnik/`, `src/pisarz/`, `src/dekoder/`, `src/dekoder_muzyki/`, `src/instalator/`
+- Dane: `src/skarbiec/`, `src/czytnik/`, `src/pisarz/`, `src/zwiadowca/`, `src/dekoder/`, `src/dekoder_muzyki/`, `src/instalator/`
 - Strefy: `src/strefa/` z programami w strefie, `src/filmy/`, `src/posrednik/`
 - Sieć i dźwięk: `src/siec/`, `src/dzwiek/`
 - Aplikacje: `src/aplikacje/`, `src/przybornik/`
@@ -45,7 +45,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `uevent.c`, `urzadzenia.c` | zdarzenia jądra; karta graficzna, partycja K1-DANE |
 | `wejscia.c` | klawiatury i myszy; zgoda na nową z USB (ADR 0060) |
 | `sen.c`, `sen_zasady.c`, `sen_zrodla.c`, `przyciski.c` | uśpienie (ADR 0109): przebieg, reguły budzika i pobudki (czyste), kto obudził komputer, przycisk zasilania i pokrywa |
-| `haslo_ekran.c` | ekran hasła: jego kanały i blokada sesji po śnie |
+| `haslo_ekran.c`, `klucz_sen.c` | ekran hasła: jego kanały i blokada sesji po śnie; klucz do danych na czas snu: zapisy przed nim, prośba do skarbca, strefy (ADR 0121) |
 | `dyski.c`, `inst_dyski.c`, `inst_mapa.c` | dyski dla Instalatora; z którego pendrive'a kopiować, kontroler RAID, zmiana listy (ADR 0102); mapa dysków |
 | `karta.c`, `karta_stan.c`, `karta_pomiar.c` | węzeł karty dla dekodera filmów i pośrednika; która karta śpi; obciążenie w Zasobach |
 | `jasnosc.c` | podświetlenie ekranu (ADR 0092) |
@@ -55,9 +55,11 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `zasoby.c`, `zasoby_siec.c` | liczby dla Zasobów: procesor, pamięć, bateria; sieć |
 | **Sieć** | |
 | `siec.c`, `siec_jadro.c`, `siec_stan.c` | karty i adresy (ADR 0039); ustawienia przez rtnetlink; stan dla pulpitu |
-| `siec_zegar.c` | gniazda do serwerów czasu, ustawienie zegara |
-| `wifi.c`, `wifi_nl.c`, `wifi_polacz.c` | radio i sieci wokół (ADR 0041); nl80211; łączenie |
+| `siec_zgoda.c` | zgoda na nową kartę sieciową z USB (ADR 0120) |
+| `siec_zegar.c` | gniazda do serwerów czasu, ustawienie zegara, porównanie z czasem serwera HTTPS |
+| `wifi.c`, `wifi_radio.c`, `wifi_nl.c`, `wifi_polacz.c` | karta i sieci wokół (ADR 0041); radio; nl80211; łączenie |
 | **Start, aktualizacje, ratunek** | |
+| `zwiad.c` | pytania do zwiadowcy: co jest na nośniku (ADR 0122) |
 | `rozruch.c`, `efi.c`, `efi_wpis.c` | miejsca A/B po starcie (ADR 0022); zmienne UEFI; wpis startowy „Kons K1” |
 | `aktualizacja.c`, `aktualizacja_ust.c` | aktualizacje przez sieć (ADR 0046); „Sprawdzaj sam” i gałąź |
 | `instalacja.c`, `inst_okno.c`, `inst_prawa.c`, `inst_zadania.c`, `od_nowa.c` | Instalator: lista dysków i postęp; okno zapisu na dysku z innym systemem; co wolno któremu oknu; prace bez okna; instalacja od nowa |
@@ -69,6 +71,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | **Pomocnicy aplikacji** | |
 | `dekoder.c`, `muzyka.c`, `pendrive.c` | dekoder obrazów, dekoder muzyki i czytnik na prośbę aplikacji |
 | `filmy.c`, `posrednik.c` | dekoder filmów i pośrednik grafiki: pytanie przy starcie, proces na strefę |
+| `laczniki.c` | łączniki sieci stref: proces na prośbę VMM-a (ADR 0124) |
 | **Strefy** | |
 | `strefy.c`, `strefy_zamyk.c`, `strefy_powod.c` | uruchamianie, zamykanie w tle, powód końca |
 | `strefy_ust.c`, `sesje.c` | ustawienia sesji; ich zapis w skarbcu (czyste) |
@@ -159,7 +162,7 @@ Jedyny właściciel K1-DANE. Opis: `docs/komponenty/skarbiec.md`.
 | `magazyn.c`, `naglowek.c`, `odcinki.c`, `spis.c` | format na dysku: funkcje publiczne i indeks; nagłówek i klucz; odcinki; spis obiektów (ADR 0036) |
 | `szyfr.c` | szyfr rekordów wektorowo (AVX2, SSE2), zgodny z Monocypherem (ADR 0099) |
 | `obiekty.c` | obiekty według właściciela i nazwy — na dysku albo w pamięci |
-| `haslo.c` | odblokowanie, zmiana hasła, limit prób |
+| `haslo.c`, `klucz_sen.c` | odblokowanie, zmiana hasła, limit prób; klucz wymazany na czas snu (ADR 0121) |
 | `przerwy.c`, `miejsce.c` | porządkowanie w przerwach; ile jest miejsca i co je zajmuje |
 | `dokumenty.c`, `dok_drzewo.c`, `dok_kosz.c`, `dok_wczytaj.c`, `dok_zapis.c`, `dok_czas.c`, `dok_typy.c` | pliki i foldery: wpisy, drzewo, Kosz, naprawa przy starcie, zapis kawałkami, czas, ponowne rozpoznanie starszych plików |
 | `dok_kanal.c`, `dostep.c` | prośby o pliki i prawa klientów; dostęp do pliku po geście |
@@ -183,6 +186,22 @@ Zapis na pendrive po geście użytkownika. Opis: `docs/komponenty/pisarz.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c` | prośby Plików po jednej: nowy folder, plik kawałkami, nazwa, usuwanie |
+
+## `src/lacznik/` → `system/lacznik`
+Czyta za VMM prośby stron o połączenie i odpowiedzi DNS, jeden proces na strefę. Opis: `docs/komponenty/lacznik.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | kanał do VMM-a: okno z bajtami, gniazdo DNS, pytania |
+| `rozmowa.c` | powitanie, prośba, zgody strefy, nazwy, które czekają na DNS |
+| `protokoly.c` | SOCKS5 i DNS (czyste) |
+
+## `src/zwiadowca/` → `system/zwiadowca`
+Czyta nośniki dla nadzorcy, jeden proces na pytanie. Opis: `docs/komponenty/zwiadowca.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | pytanie z memfd → partycja K1-EFI, tablica partycji albo wpisy startowe → odpowiedź |
 
 ## `src/instalator/` → `system/instalator`
 Zapis K1 na dysk. Opis: `docs/komponenty/instalator.md`, `aktualizacja.md`.
@@ -221,7 +240,7 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 | **Dźwięk, sieć, pliki** | |
 | `dzwiek.c`, `dzwiek_mikrofon.c`, `dzwiek_prosby.c` | karta dźwiękowa gościa: wyjście, mikrofon, polecenia (czyste) |
 | `vsock.c`, `sterowanie.c`, `linia.c`, `sygnal.c` | gniazda gościa; kanał sterujący i jego wiersze; który program padł |
-| `polaczenia.c`, `lacznik.c`, `udp.c` | Raptor Bridge: połączenia, SOCKS5 i DNS (czyste), rozmowy przez UDP |
+| `polaczenia.c`, `lacznik_lacze.c`, `udp.c` | Raptor Bridge: połączenia, pytania do łącznika, rozmowy przez UDP |
 | `pliki.c`, `pliki_do.c`, `pliki_okno.c` | pliki ze strefy i do strefy; okno plików K1 dla programu |
 | `balon.c`, `strony.c` | pamięć oddawana komputerowi |
 
@@ -304,7 +323,7 @@ Opis: `docs/komponenty/siec.md`.
 | `main.c` | pętla, kanał nadzorcy |
 | `dhcp.c`, `klient.c` | adres od routera: pakiety; stany i czasy |
 | `sntp.c`, `czas.c`, `zegar.c` | czas z internetu: pakiety, zgodność źródeł, rundy |
-| `wifi.c`, `lista.c`, `wybor.c` | opisy sieci z powietrza; lista; którą wybrać |
+| `skan.c`, `wifi.c`, `lista.c`, `wybor.c` | odpowiedzi jądra na szukanie sieci; opisy sieci z powietrza; lista; którą wybrać |
 | `polacz.c`, `wpa.c`, `eapol.c` | łączenie z Wi-Fi: przebieg, WPA2, ramki klucza |
 | `pamiec.c`, `skarb.c` | zapamiętane sieci i ich zapis w skarbcu |
 
@@ -353,7 +372,8 @@ Z czego składa się okno K1. Opis: `docs/komponenty/aplikacje.md`.
 | Moduł | Co robi |
 |---|---|
 | `k1_aplikacja.c`, `k1_klient.c`, `k1_okno.c` | pętla aplikacji i jej funkcje zwrotne; kanał do ekranu; okno i powierzchnia |
-| `k1_rysuj.c`, `k1_ikony.c`, `k1_wachlarz.c`, `k1_wycinek.c` | rysowanie i tekst; ikony `K1_IK_*`; ikona Wi-Fi; wycinek z zanikiem brzegów |
+| `k1_rysuj.c`, `k1_ikony.c`, `k1_wachlarz.c`, `k1_wycinek.c` | rysowanie kształtów; ikony `K1_IK_*`; ikona Wi-Fi; wycinek z zanikiem brzegów |
+| `k1_tekst.c`, `k1_znaki.c` | tekst: szerokość, rysowanie, gdzie łamać wiersz i gdzie kończy się znak; zapasowe znaki (ADR 0123): sprawdzenie pliku, szukanie, rysowanie |
 | `k1_lista.c`, `k1_menu.c`, `k1_przewijane.c`, `k1_zaznaczenie.c`, `k1_sciezka.c` | lista rozwijana, menu, przewijana część okna, zaznaczanie wielu i klawisze listy, ścieżka folderu w jednym wierszu |
 | `k1_przeciaganie.c`, `k1_prz_okienko.c` | przeciąganie plików i pytania po upuszczeniu |
 | `k1_klawiatura.c`, `k1_liczba.c`, `k1_data.c` | klawiatura polska; liczby i odmiana słów; daty (w języku systemu) |
@@ -376,12 +396,13 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | **Komunikaty** | |
 | `k1_komunikat.c` | komunikat 32 B: budowa i sprawdzanie; dalej — plik na grupę: |
 | `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_sen.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; uśpienie i blokada; skarbiec; pendrive i dekoder; pliki stref |
-| `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi |
+| `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c`, `k1_kom_lacznik.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi; łącznik |
 | **Pliki i dyski** | |
 | `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_tekst_kod.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); kodowanie tekstu; czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
 | `k1_wolumin.c`, `k1_partycje.c`, `k1_fat.c`, `k1_exfat.c`, `k1_ntfs.c`, `k1_ntfs_rekord.c` | system plików pendrive'a, jaki by nie był: jedna droga do niego, partycje MBR i GPT, FAT, exFAT, NTFS i jego rekordy |
 | `k1_zapis.c`, `k1_fat_zapis.c`, `k1_exfat_zapis.c`, `k1_pisak.c` | zapis na pendrivie: jedna droga do niego, FAT16 i FAT32, exFAT, nośnik do pisania ze sprawdzaniem granic |
 | `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | nazwy z pendrive'a, lista folderu; FAT32 partycji K1-EFI |
+| `k1_zwiad.c` | pytania do zwiadowcy i sprawdzanie jego odpowiedzi |
 | `k1_gpt.c`, `k1_mapa.c`, `k1_okno_zapisu.c`, `k1_verity.c` | tablica GPT; mapa dysków; okno zapisu; dm-verity |
 | **Aktualizacje, start, Sklep** | |
 | `k1_uklad.c`, `k1_efi.c`, `k1_efi_wpis.c`, `k1_manifest.c`, `k1_paczka.c` | miejsca w K1-EFI, co w nich jest, wpis startowy, manifest obrazu, paczka aktualizacji |
@@ -413,7 +434,7 @@ i libdrm (filmy), Mesa i FFmpeg stref, dekodery muzyki. Każda z uzasadnieniem i
 | `jadro/` | konfiguracje jądra K1 i strefy, odrzucone opcje, linie poleceń, pliki kart; `jadro/README.md` |
 | `musl/` | biblioteka C: wersja, klucze, łatki; `musl/README.md` |
 | `strefy/` | tabele pakietów obrazu bazowego, przeglądarki i aplikacji; `sklep.txt` — ich wersje; `strefy/README.md` |
-| `narzedzia/` | programy na komputerze budowy: czcionki, ekran GRUB-a, podpisy, klucz Secure Boot, `wydanie.c` |
+| `narzedzia/` | programy na komputerze budowy: czcionki, zapasowe znaki, ekran GRUB-a, podpisy, klucz Secure Boot, `wydanie.c` |
 | `scripts/` | budowa (`zbuduj*.sh`), testy (`test-*.sh`), sprawdzenia (`sprawdz-*`), roboci, wydania; spis: `docs/ARCHITEKTURA.md` |
 | `testy/host/`, `testy/system/`, `testy/qemu/` | testy na hoście i fuzzing; program testowy w systemie; sterowanie QEMU |
 | `testy/strefa/`, `testy/stanowisko/`, `testy/wzorce/` | programy próbne w strefie; prawdziwe programy na stanowisku; zrzuty wzorcowe |

@@ -2,7 +2,7 @@
  * 12.7.6 the 4-way handshake, 12.7.7 the group key handshake). Pure: frames come in as bytes (eapol.h checks them), the
  * answer is the frame to send and the keys to install (K1_WPA_A_* bits); the service (polacz.c) sends the frame on the
  * EAPOL socket from nadzorca and asks nadzorca to install the keys. Only what WPA2-Personal with CCMP needs: pairwise
- * CCMP, group CCMP or TKIP, no management frame protection. Defences: the replay counter only grows (checked after the
+ * CCMP, group CCMP or TKIP; since 0.31.0 protected management frames (802.11w: their key comes beside the group key). Defences: the replay counter only grows (checked after the
  * MIC); message 3 must carry the security element the router announced (no downgrade) and the nonce of message 1; a key
  * that is already installed is not installed again (a repeated message 3 or group message — KRACK, CVE-2017-13077…).
  * Host test test_wpa (a router written in the test, the whole exchange and its negative cases), fuzzing fuzz_eapol. */
@@ -29,6 +29,7 @@ enum k1_wpa_stan {
 #define K1_WPA_A_KLUCZ_PARY 2  /* install w->tk (16 bytes, CCMP) for the router's address */
 #define K1_WPA_A_KLUCZ_GRUPY 4 /* install w->gtk (w->dl_gtk bytes, cipher w->grupa) as key w->id_gtk, counter w->rsc */
 #define K1_WPA_A_GOTOWE 8      /* the first keys are in: open the port */
+#define K1_WPA_A_KLUCZ_OCHRONY 16 /* 0.31.0: install w->igtk (16 bytes, BIP) as key w->id_igtk, its number w->ipn */
 
 struct k1_wpa {
     enum k1_wpa_stan stan;
@@ -41,15 +42,17 @@ struct k1_wpa {
     uint8_t rsn_ap[K1_WPA_RSN_MAKS]; /* the router's security element from its beacon */
     size_t dl_rsn_ap;
     uint8_t rsn_nasz[K1_WIFI_RSN_NASZ];
+    size_t dl_rsn_nasz;
     int grupa;                  /* K1_WIFI_SZYFR_CCMP / K1_WIFI_SZYFR_TKIP: the group cipher */
+    int pmf;                    /* management frames protected: message 3 must bring their key */
     uint64_t licznik;           /* the last replay counter of a frame with a good MIC */
     int licznik_jest;
     uint64_t licznik_1;         /* message 1 (no MIC): comes back in message 2 */
     int powtorzone_1;           /* message 1 again after our message 2 (the router did not take it) */
     int msg2;                   /* message 2 sent at least once */
     uint8_t tk_jest[16];        /* the keys installed now (not installed again) */
-    uint8_t gtk_jest[32];
-    int tk_zainstalowany, id_gtk_jest;
+    uint8_t gtk_jest[32], igtk_jest[16];
+    int tk_zainstalowany, id_gtk_jest, id_igtk_jest;
     /* the answer */
     uint8_t ramka[K1_EAPOL_MAKS];
     size_t dl_ramki;
@@ -57,11 +60,14 @@ struct k1_wpa {
     size_t dl_gtk;
     int id_gtk;
     uint8_t rsc[6];
+    uint8_t igtk[16], ipn[6];
+    int id_igtk;
 };
 
-/* Connected to router `aa` (we are `spa`): wait for message 1. `rsn_ap`: its security element from the scan. */
+/* Connected to router `aa` (we are `spa`) in mode `tryb` (K1_WIFI_TRYB_WPA2_*): wait for message 1. `rsn_ap`: its
+ * security element from the scan. */
 void k1_wpa_start(struct k1_wpa *w, const uint8_t pmk[32], const uint8_t aa[6], const uint8_t spa[6],
-                  const uint8_t *rsn_ap, size_t dl_rsn_ap, int grupa);
+                  const uint8_t *rsn_ap, size_t dl_rsn_ap, int tryb);
 /* A frame from the router. `los`: 32 fresh random bytes (our nonce when message 1 starts a new exchange).
  * K1_WPA_A_* bits (0: nothing to do), or a K1_EAPOL_* reason (< 0) — the frame is dropped, the state stays. */
 int k1_wpa_odebrano(struct k1_wpa *w, const uint8_t *r, size_t n, const uint8_t los[32]);

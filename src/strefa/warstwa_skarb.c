@@ -83,6 +83,7 @@ static int czytaj_obiekt(uint32_t id, uint8_t *buf, uint32_t dl)
 {
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SKARB_CZYTAJ, id, 0, 0, 0, 0, 0);
     double koniec = k1_teraz() + CZEKAJ_S;
+    int czekal = 0;
     if (k1_kanal_wyslij(FD_WARSTWA, &k, sizeof k, -1) != 0)
         return -1;
     for (;;) {
@@ -90,7 +91,12 @@ static int czytaj_obiekt(uint32_t id, uint8_t *buf, uint32_t dl)
         double zostalo = koniec - k1_teraz();
         enum k1_odbior_wynik w;
         int fd = -1;
-        if (zostalo <= 0 || (poll(&p, 1, (int)(zostalo * 1000.0) + 1) < 0 && errno != EINTR))
+        if (zostalo <= 0) {
+            if (!skarb_dalej(&koniec, &czekal))
+                return -1;
+            continue;
+        }
+        if (skarb_przerwij() || (poll(&p, 1, zostalo > 1 ? 1000 : (int)(zostalo * 1000.0) + 1) < 0 && errno != EINTR))
             return -1;
         while ((w = k1_odbierz_komunikat(FD_WARSTWA, K1_UID_SKARBIEC, K1_KIER_OD_SKARBCA, &k, &fd)) != K1_ODB_PUSTO) {
             int r;

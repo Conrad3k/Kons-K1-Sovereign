@@ -64,6 +64,10 @@ jobs:
     needs: wybor
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    # the signing key: only for main and beta (0.31.0, RYZYKA R91; docs/INSTRUKCJA.md, „Klucz podpisu”)
+    environment:
+      name: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') && 'release-signing' || '' }}
+      deployment: false
     strategy:
       max-parallel: 1
       fail-fast: false
@@ -131,7 +135,7 @@ jobs:
         id: klucze
         run: |
           echo "apt=k1-apt-${ImageOS:-ubuntu}-${ImageVersion:-0}-${{ hashFiles('scripts/przygotuj-srodowisko.sh') }}" >> "$GITHUB_OUTPUT"
-          echo "pobrane=k1-pobrane-${{ hashFiles('scripts/wspolne.sh', 'jadro/oprogramowanie-kart.txt', 'strefy/baza.txt', 'strefy/przegladarka.txt', 'src/zewnetrzne/va/zrodla.txt', 'src/zewnetrzne/ffmpeg/zrodla.txt', 'src/zewnetrzne/mesa/zrodla.txt') }}" >> "$GITHUB_OUTPUT"
+          echo "pobrane=k1-pobrane-${{ hashFiles('scripts/wspolne.sh', 'jadro/oprogramowanie-kart.txt', 'strefy/baza.txt', 'strefy/przegladarka.txt', 'strefy/czcionki.txt', 'src/zewnetrzne/va/zrodla.txt', 'src/zewnetrzne/ffmpeg/zrodla.txt', 'src/zewnetrzne/mesa/zrodla.txt') }}" >> "$GITHUB_OUTPUT"
           echo "mesa=k1-mesa-${{ hashFiles('src/zewnetrzne/mesa/**', 'scripts/zbuduj-mese.sh', 'scripts/wspolne.sh') }}" >> "$GITHUB_OUTPUT"
 
       - name: Restore the packages (cache)

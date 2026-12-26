@@ -62,7 +62,8 @@ enum { K1_SIEC_PRZEWODOWA = 1, K1_SIEC_WIFI = 2, K1_SIEC_INNA = 3 }; /* PCI clas
 /* a PCI card without a network interface (#123, karta_ratunek.c): */
 #define K1_SIEC_KF_RATUNEK 16   /* K1 is starting it again */
 #define K1_SIEC_KF_MILCZY 32    /* it did not answer after that either */
-#define K1_SIEC_KF_WSZYSTKIE 63
+#define K1_SIEC_KF_BEZ_ZGODY 64 /* 0.31.0: a new wired one on USB: waits for the owner's consent, or was refused; off */
+#define K1_SIEC_KF_WSZYSTKIE 127
 /* Details of a wired card with a driver (K1_KOM_SIEC_SZCZEGOLY, SIEC_STEROWNIK, SIEC_ADRESY — Ustawienia → Sieć). */
 #define K1_SIEC_PREDKOSC_MAKS 800000 /* Mb/s: anything above is a driver's error */
 enum { K1_SIEC_DUPLEKS_NIEZNANY = 0, K1_SIEC_DUPLEKS_POL = 1, K1_SIEC_DUPLEKS_PELNY = 2 };

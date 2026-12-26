@@ -26,6 +26,7 @@
 #include "k1_memfd.h"
 #include "k1_teraz.h"
 #include "k1_uslugi.h"
+#include "monocypher.h"
 #include "skarbiec.h"
 #include "szyfr.h"
 #include "zalegle.h"
@@ -39,6 +40,8 @@ _Static_assert(K1_MAG_IO == K1_SKARB_IO && K1_MAG_ARG == K1_SKARB_ARG, "K1_SKARB
 #define FD_DYSK 4
 #define MAKS_KLIENTOW K1_SKARB_NARAZ /* the desktop, its applications, the zones (disk + image channel each) */
 #define GODZINA 3600.0
+#define CISZA_KLUCZA_S 0.15 /* before sleep: nobody asked for this long… */
+#define SPRZATANIE_S 3.0    /* …or somebody never stops: then their requests wait for the password */
 #define PROSBY_NARAZ 16 /* requests of one client before the others get their turn */
 
 struct klient {
@@ -55,6 +58,8 @@ static struct {        /* pieces of a session's disk written or deleted and not 
     int n;
 } paczka;
 static int na_usb; /* K1-DANE is on a USB stick (from nadzorca's SKARB_KLIENT) */
+static double klucz_prosba; /* SKARB_KLUCZ: the key goes once nobody asked for CISZA_KLUCZA_S (0: not asked) */
+static double ostatnia_prosba;
 static struct klient *powieksza; /* the client (Ustawienia) waiting for K1-DANE to grow (0.8.1) */
 
 /* Objects of applications: numbers 1..K1_OB_MAKS, kept under the name "o<number>". */
@@ -162,6 +167,23 @@ static void nowy_klient(const struct k1_komunikat *m, int fd)
     dostep_nowy_klient(kl[i].fd, kl[i].wlasciciel);
 }
 
+/* A message of nadzorca without a descriptor, checked. */
+void sterowanie_wykonaj(const struct k1_komunikat *m)
+{
+    if (klucz_odloz(m))
+        return;
+    if (m->typ == K1_KOM_SKARB_KLUCZ)
+        klucz_prosba = k1_teraz(); /* the loop: once the channels are quiet */
+    else if (m->typ == K1_KOM_POWIEKSZONO)
+        powiekszono(m->a);
+    else if (m->typ == K1_KOM_ZEGAR_PRZESUNIETY)
+        dok_zegar_z_internetu((int64_t)k1_kom_u64(m->a, m->b));
+    else if (m->typ == K1_KOM_SKARB_WYCZYSC) /* 0.10.0 step 5: "Wyczyść dane sesji" */
+        strefy_wyczysc(m->a);
+    else if (m->typ == K1_KOM_SKARB_ZWOLNIJ) /* 0.10.10 step 1: the Instalator installs anew on this disk */
+        ob_zwolnij(FD_DYSK), do_nadzorcy(k1_komunikat_nowy(K1_KOM_SKARB_ZWOLNIONO, 0, 0, 0, 0, 0, 0));
+}
+
 static void obsluz_sterowanie(void)
 {
     for (int n = 0; n < 16; n++) {
@@ -175,23 +197,17 @@ static void obsluz_sterowanie(void)
         if (o.obciete || !o.ma_nadawce || o.uid != 0 ||
             k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_STEROWANIE, &m) != 0 ||
             (m.typ != K1_KOM_SKARB_KLIENT && m.typ != K1_KOM_POWIEKSZONO &&
-             m.typ != K1_KOM_ZEGAR_PRZESUNIETY && m.typ != K1_KOM_SKARB_WYCZYSC && m.typ != K1_KOM_SKARB_ZWOLNIJ) ||
+             m.typ != K1_KOM_SKARB_KLUCZ && m.typ != K1_KOM_ZEGAR_PRZESUNIETY && m.typ != K1_KOM_SKARB_WYCZYSC && m.typ != K1_KOM_SKARB_ZWOLNIJ) ||
             (o.fd >= 0) != k1_komunikat_z_deskryptorem(m.typ, K1_KIER_STEROWANIE)) {
             if (o.fd >= 0)
                 close(o.fd);
             k1_log(TAG, "kanał sterujący: odrzucono komunikat (nadawca uid %d)", o.ma_nadawce ? (int)o.uid : -1);
             continue;
         }
-        if (m.typ == K1_KOM_POWIEKSZONO)
-            powiekszono(m.a);
-        else if (m.typ == K1_KOM_ZEGAR_PRZESUNIETY)
-            dok_zegar_z_internetu((int64_t)k1_kom_u64(m.a, m.b));
-        else if (m.typ == K1_KOM_SKARB_WYCZYSC) /* 0.10.0 step 5: "Wyczyść dane sesji" */
-            strefy_wyczysc(m.a);
-        else if (m.typ == K1_KOM_SKARB_ZWOLNIJ) /* 0.10.10 step 1: the Instalator installs anew on this disk */
-            ob_zwolnij(FD_DYSK), do_nadzorcy(k1_komunikat_nowy(K1_KOM_SKARB_ZWOLNIONO, 0, 0, 0, 0, 0, 0));
-        else
+        if (m.typ == K1_KOM_SKARB_KLIENT)
             nowy_klient(&m, o.fd);
+        else
+            sterowanie_wykonaj(&m);
     }
 }
 
@@ -355,7 +371,8 @@ static int jedna_prosba(struct klient *k)
     else
         zatwierdz_paczke(k);
     wykonaj(k, &m, o.fd);
-    przerwa_trwala(k1_teraz() - t0);
+    ostatnia_prosba = k1_teraz();
+    przerwa_trwala(ostatnia_prosba - t0);
     return 1;
 }
 
@@ -371,10 +388,33 @@ static void obsluz_klienta(struct klient *k)
     przerwa_trwala(k1_teraz() - t0);
 }
 
+/* While the key is gone only the password screen is served; the others' requests wait in their channels. */
+static int obslugiwany(const struct klient *k)
+{
+    return !klucz_spi() || k->wlasciciel == K1_PROFIL_LOGOWANIE;
+}
+
+/* Before sleep: the seconds until the key may go (0: now), or -1 when nobody asked for it. */
+static double klucz_za(void)
+{
+    double t = k1_teraz(), od = ostatnia_prosba > klucz_prosba ? ostatnia_prosba : klucz_prosba, z;
+    if (klucz_prosba <= 0)
+        return -1;
+    z = od + CISZA_KLUCZA_S - t;
+    return z <= 0 || t - klucz_prosba > SPRZATANIE_S ? 0 : z;
+}
+
+static void klucz_na_sen(void)
+{
+    klucz_prosba = 0;
+    crypto_wipe(bufor, sizeof bufor);
+    klucz_zabierz();
+}
+
 int main(void)
 {
     struct pollfd pfd[1 + MAKS_KLIENTOW];
-    double kosz_kontrola, cisza;
+    double kosz_kontrola, cisza, klucz;
     int i, n;
 
     k1_klatka_w_usludze(TAG);
@@ -394,13 +434,16 @@ int main(void)
         pfd[0].fd = FD_STEROWANIE;
         pfd[0].events = POLLIN;
         for (i = 0; i < MAKS_KLIENTOW; i++) {
-            pfd[1 + i].fd = kl[i].fd;
+            pfd[1 + i].fd = obslugiwany(&kl[i]) || kl[i].zal.n > 0 ? kl[i].fd : -1;
             pfd[1 + i].events = kl[i].zal.n > 0 ? POLLOUT : POLLIN; /* replies wait: only when it takes them */
         }
         t = kosz_kontrola - k1_teraz();
         cisza = przerwa_czeka(); /* compaction and the types of older files wait for a quiet moment (przerwy.c) */
         if (cisza >= 0 && t > cisza)
             t = cisza;
+        klucz = klucz_za();
+        if (klucz >= 0 && t > klucz)
+            t = klucz;
         n = poll(pfd, 1 + MAKS_KLIENTOW, t <= 0 ? 0 : (int)(t * 1000) + 1);
         if (n < 0) {
             if (errno == EINTR)
@@ -415,12 +458,15 @@ int main(void)
             if (kl[i].fd >= 0 && pfd[1 + i].revents) {
                 if (kl[i].zal.n > 0)
                     zal_oproznij(&kl[i].zal, kl[i].fd);
-                obsluz_klienta(&kl[i]); /* nothing while replies still wait; a closed channel ends here */
+                if (obslugiwany(&kl[i]))
+                    obsluz_klienta(&kl[i]); /* nothing while replies still wait; a closed channel ends here */
             }
+        if (klucz_za() == 0)
+            klucz_na_sen();
         epoka_sprawdz(); /* 0.13.0 step 2: the first write of this opening, for the TPM */
         if (k1_teraz() >= kosz_kontrola) { /* Kosz: older than 30 days goes for good */
-            kosz_kontrola = k1_teraz() + GODZINA;
-            if (dok_co_godzine())
+            kosz_kontrola = k1_teraz() + (klucz_spi() ? 60 : GODZINA);
+            if (!klucz_spi() && dok_co_godzine())
                 oglos_zmiane();
         }
     }

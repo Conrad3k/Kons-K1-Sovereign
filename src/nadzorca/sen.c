@@ -3,7 +3,8 @@
  * "Uśpij" (the Start menu, Ctrl+Alt+Del, the password screen), the sleep key, the power button or the closed lid
  * (przyciski.c) — each comes here as sen_prosba. Then, step by step:
  *   1. a vault with a password: the session is locked (haslo_ekran.c) — whoever opens the lid sees the password screen;
- *   2. ekran makes the picture dark, switches the display off and says so (at most GASNIE_S);
+ *   2. ekran makes the picture dark, switches the display off and says so (at most GASNIE_S); with a password, skarbiec
+ *      then finishes the writes and wipes the key of the data (0.31.0, klucz_sen.c; at most KLUCZ_S);
  *   3. "mem" into /sys/power/state, through the writable clone of sysfs that energia.c makes for one operation: the
  *      kernel takes the deepest sleep the firmware offers (S3, or S0ix through s2idle), and the write returns when the
  *      computer is awake again — nadzorca, like everything else, slept too;
@@ -24,6 +25,8 @@
 #include "sen_zasady.h"
 
 #define GASNIE_S 4.0        /* ekran's answer: later than this K1 sleeps without it */
+#define ZAPISZA_S 1.0       /* from the lock to the wiped key: the applications save what was typed (Notatki: 0.8 s) */
+#define KLUCZ_S 6.0         /* skarbiec's answer about the key: later than this K1 sleeps without it, and says so */
 #define PROBY 2             /* the kernel refused to sleep: again, this many times */
 #define PONOWNIE_S 2.0      /* …after this long */
 #define KROTKI_SEN_S 60.0   /* shorter: something woke it at once */
@@ -33,10 +36,11 @@
 #define ZAPIS_S 10.0        /* the lid was closed during a write to the disk: asks again after this */
 #define OBRAZ_S 20.0        /* no picture this long after it was asked for: said in the log */
 
-enum { NIE, GASNIE, CZEKA };
+enum { NIE, GASNIE, KLUCZ, CZEKA };
 
 static int stan;
-static double kiedy;        /* GASNIE: the latest time to sleep; CZEKA: the next try */
+static double kiedy;        /* GASNIE, KLUCZ: the latest time to sleep; CZEKA: the next try */
+static double prosba;       /* "Uśpij" (k1_teraz) */
 static double obudzony;     /* the last wake-up (k1_teraz) */
 static int bylo_nie_widac;  /* since it: the button has asked for the picture already */
 static double pokrywa_kiedy; /* the closed lid asks for sleep (again) then; 0: it does not */
@@ -245,7 +249,9 @@ void sen_prosba(const char *powod)
     ten.na_baterii = !z.zasilacz;
     ten.energia = b.energia_mwh, ten.pelna = b.pelna_mwh, ten.procent = b.procent;
     blokada_zaloz();
+    klucz_przed_snem();
     stan = GASNIE;
+    prosba = t;
     pokrywa_kiedy = 0;
     kiedy = t + (do_ekranu(1, 0) == 0 ? GASNIE_S : 0);
 }
@@ -333,6 +339,26 @@ static int uspij(double *s, int *alarm)
     return r == 0;
 }
 
+/* The picture is dark: with the session locked the key of the data goes first. 1: skarbiec was asked, sleep waits for it. */
+static int klucz_najpierw(void)
+{
+    if (stan != GASNIE && !(stan == KLUCZ && blokada_mozliwa() && !blokada_trwa()))
+        return 0;
+    if (blokada_mozliwa()) /* the password came while the picture went dark: locked again */
+        blokada_zaloz(), klucz_przed_snem();
+    if (!klucz_zabierz())
+        return 0;
+    stan = KLUCZ;
+    kiedy = k1_teraz() + KLUCZ_S;
+    return 1;
+}
+
+void sen_klucz(void)
+{
+    if (stan == KLUCZ)
+        kiedy = k1_teraz();
+}
+
 static void spij(void)
 {
     struct sen_pobudka p = { 0, 0, 0 };
@@ -340,6 +366,10 @@ static void spij(void)
     struct sen_bateria z;
     double s = 0, g;
     int spal;
+    if (klucz_najpierw())
+        return;
+    if (stan == KLUCZ && !klucz_spi())
+        k1_log(TAG, "usypiam z kluczem danych w pamięci: skarbiec go nie oddał");
     sen_zrodla_przed();
     spal = uspij(&s, &p.alarm);
     p.przycisk = sen_zrodla_po(kto, sizeof kto);
@@ -415,7 +445,7 @@ void sen_pokrywa(int zamknieta)
     pokrywa_kiedy = 0;
     if (stan == CZEKA) {
         wstan("pokrywa otwarta");
-    } else if (stan == GASNIE && ten.pokrywa) { /* closed and opened at once */
+    } else if ((stan == GASNIE || stan == KLUCZ) && ten.pokrywa) { /* closed and opened at once */
         k1_log(TAG, "uśpienie przerwane: pokrywa otwarta");
         stan = NIE;
         obudzony = k1_teraz();
@@ -443,6 +473,8 @@ void sen_od_ekranu(int co)
 {
     if (co == K1_SEN_EKRAN_ZGASZONY && stan == GASNIE) {
         kiedy = k1_teraz();
+        if (blokada_trwa() && !klucz_spi() && kiedy < prosba + ZAPISZA_S)
+            kiedy = prosba + ZAPISZA_S;
     } else if (co == K1_SEN_EKRAN_KLAWISZ) {
         sen_prosba("klawisz uśpienia"); /* k1: napis do logu */
     } else if (co == K1_SEN_EKRAN_OBRAZ) {

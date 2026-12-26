@@ -48,10 +48,8 @@ int rozruch_to_wydanie(const struct k1_manifest *m)
  * for rozruch.c and ratunek.c (0.13.0 tidy-up). */
 int k1efi_otworz(const char *efi, int zapis, struct k1_efi *e, int *fd)
 {
-    off_t rozm;
     *fd = otworz_urzadzenie(efi, zapis ? O_RDWR | O_EXCL : O_RDONLY);
-    rozm = *fd < 0 ? -1 : lseek(*fd, 0, SEEK_END);
-    if (rozm <= 0 || k1_efi_czytaj(*fd, (uint64_t)rozm, e) != 0 || e->format != 2 || !e->env_ok) {
+    if (*fd < 0 || zwiad_efi(efi, e) != 0 || !e->env_ok) { /* 0.31.0: read by zwiadowca */
         if (*fd >= 0)
             close(*fd);
         *fd = -1;

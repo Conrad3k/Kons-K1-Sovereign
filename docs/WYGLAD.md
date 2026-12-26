@@ -324,17 +324,14 @@ Okno strefy ma ramkę jak każde okno K1 (ADR 0048, 0082):
   Medium 13, `tekst`), w oknie sesji pod nazwą nazwa sesji (Plex Sans 11, `tekst2`) i kropka w kolorze sesji przy ikonie
   (koło 5 px na krążku 7 px w kolorze tła kafelka). Wybrany kafelek: tło `najechanie`, obwódka 2 px w kolorze akcentu,
   zaokrąglenie 12. Bez podglądu treści okien. Kolejność: ostatnio używane najpierw; pierwsze Tab wybiera poprzednie okno.
-- **Sesje — Ustawienia → Przeglądarka:** sekcja przed Informacjami (znak przeglądarki);
-  karta na sesję: `pole`, 480 × 112, zaokrąglenie 10, włoskowaty
-  obrys, co 118 px (w prawym górnym rogu jeden pod drugim, co 24 px, przełączniki „Szybka grafika i filmy”, „Mikrofon” i „Pobrane od
-  razu w Plikach” z napisem Plex Sans 13 po lewej; wyciszony — napis `tekst3`); kropka 6 px w kolorze sesji (22, 23), nazwa Plex Sans Medium 15, pod nią jedno zdanie stanu Plex Sans 13
-  `tekst2`; dolny rząd: ciche „Zmień nazwę” i „Wyczyść dane…” (Plex Sans 13), po prawej przełącznik segmentowy 184 × 28
-  „Pamięta | Zapomina”. Zmiana nazwy: pole 210 × 30 z ramką w kolorze akcentu w miejscu nazwy, w dolnym rzędzie „Zapisz”
-  (akcent) i „Anuluj”. „Wyczyść dane…” pyta w okienku przybornika (to od przeciągania plików): pogrubione „Wyczyścić dane
-  sesji <nazwa>?”, zdanie wyjaśnienia, kreska, „Wyczyść dane” (pogrubione), „Anuluj” — bez czerwieni. Uwagi (bez K1-DANE,
-  bez wirtualizacji) — tylko gdy dotyczą, każda jedna linia nad listą: ikona info 16 px `tekst3` i Plex Sans 13 `tekst2`;
-  bez K1-DANE przełącznik wyciszony (`pole` 130/255 na nim) i bez „Wyczyść dane…”. Wynik czyszczenia pod listą
-  (Plex Sans Medium 13, `tekst2`).
+- **Sesje — Ustawienia → Przeglądarka** (0.31.0, prośba właściciela o więcej miejsca): na górze zakładki sesji (480 × 36, jak przełącznik
+  segmentowy; kropka 5 px w kolorze sesji i nazwa), pod nimi jedna karta `pole` (zaokrąglenie 10, włoskowaty obrys) z ustawieniami wybranej
+  sesji. Wiersz 50 px: tytuł Plex Sans 15, pod nim jedno zdanie Plex Sans 13 `tekst2`, sterowanie po prawej, między wierszami kreska `linia`.
+  Kolejno: „Nazwa sesji” (ciche „Zmień nazwę”; w trakcie pole 224 × 32 z ramką w kolorze akcentu, „Zapisz” i „Anuluj”), „Po zamknięciu”
+  („Pamięta | Zapomina”, 196 × 28), przełączniki „Szybka grafika i filmy”, „Mikrofon”, „Pobrane od razu w Plikach” (klika się cały wiersz)
+  i „Dane sesji” (ciche „Wyczyść dane…”). Zdanie w wierszu mówi też, dlaczego przełącznik jest wyciszony. „Wyczyść dane…” pyta
+  w okienku przybornika: pogrubione „Wyczyścić dane sesji <nazwa>?”, zdanie wyjaśnienia, kreska, „Wyczyść dane” (pogrubione), „Anuluj” — bez
+  czerwieni. Pod kartą najwyżej dwie ciche linie z ikoną info: wyłączona wirtualizacja albo otwarta sesja, i wynik czyszczenia.
 - **Okienko sesji:** kliknięcie
   „Przeglądarki” (menu Start, „Otwórz” w jej menu; w przyszłości też pulpit) pokazuje panel (jak menu: tło motywu
   z przezroczystością panelu, zaokrąglenie 16, cień) na środku ekranu, w 1/3 wysokości: znak przeglądarki 20 px `tekst2`
@@ -477,7 +474,9 @@ Cały wygląd K1 jest opisany w **pikselach interfejsu** — przy 100 % obraz co
   1 px ekranu.
 - **Tekst:** IBM Plex wypalony przy budowie w każdej skali osobno (`narzedzia/czcionki.c`, cztery komplety); odstępy
   liter to odstępy 100 % razy skala — tekst ma w każdej skali tę samą szerokość w pikselach interfejsu (z odstępami
-  zaokrąglanymi osobno „Przeglądarka” nie mieściła się pod ikoną przy 150 %).
+  zaokrąglanymi osobno „Przeglądarka” nie mieściła się pod ikoną przy 150 %). Znaki, których IBM Plex nie ma (pismo chińskie,
+  japońskie, koreańskie, emoji), biorą się z zapasowych znaków: Noto Sans CJK Regular w kolorze tekstu, Noto Color Emoji w swoich kolorach,
+  w wielkości stylu (ADR 0123).
 - **Zdjęcia i obrazy** liczone piksel po pikselu (Podgląd, miniatury, tapety, zdjęcie na tapetę) są w pikselach ekranu —
   ostre w każdej skali.
 - **Własne elementy ekranu** (ramka okna sesji, pigułka głośności, pasek pełnego ekranu, znak przeciągania, zarys i pigułka

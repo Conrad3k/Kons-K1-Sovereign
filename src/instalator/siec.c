@@ -298,6 +298,10 @@ static int przyjmij(const uint8_t *b, ssize_t n, int test, struct k1_ogloszenie 
     }
     k1_log(TAG, "ogłoszenie wydania: %zd B, podpis i format poprawne, podpisane %s", m,
            *teraz > o->podpisano && *teraz - o->podpisano >= 86400u ? "ponad dobę temu" : "w ostatniej dobie");
+    if (https >= K1_HTTPS_CZAS_MIN && https <= K1_HTTPS_CZAS_MAKS) { /* 0.31.0 (RYZYKA R69): nadzorca checks the clock with it */
+        struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_INST_CZAS, 0, k1_kom_niskie(https), k1_kom_wysokie(https), 0, 0, 0);
+        k1_kanal_wyslij(FD_KANAL, &k, sizeof k, -1);
+    }
     *flagi |= K1_SIEC_FL_OGL;
     return 1;
 }

@@ -11,11 +11,15 @@
 #include "pamiec.h"
 #include "wifi.h"
 
+static int ochrona = 1; /* the card can protect management frames */
+
 static int dobry(struct k1_komunikat k, enum k1_kanal_kierunek kier)
 {
     struct k1_komunikat out;
     return k1_komunikat_sprawdz(&k, sizeof k, kier, &out) == 0;
 }
+
+static const uint8_t *dopisz; /* 6 bytes after the capabilities, NULL: none */
 
 /* A description: the name, an RSN element with this group cipher, pairwise suites, AKM suites, capabilities. */
 static int opis(uint8_t grupa, uint8_t para, const uint8_t *akm, int n_akm, uint8_t mozl_rsn, struct k1_wifi_opis *o)
@@ -31,13 +35,15 @@ static int opis(uint8_t grupa, uint8_t para, const uint8_t *akm, int n_akm, uint
     for (i = 0; i < n_akm; i++)
         r[n++] = 0x00, r[n++] = 0x0f, r[n++] = 0xac, r[n++] = akm[i];
     r[n++] = mozl_rsn, r[n++] = 0;
+    for (i = 0; dopisz != NULL && i < 6; i++)
+        r[n++] = dopisz[i];
     ie[7] = (uint8_t)n;
-    return k1_wifi_opis_czytaj(ie, 8 + n, 0x0011, o);
+    return k1_wifi_opis_czytaj(ie, 8 + n, 0x0011, ochrona, o);
 }
 
 static void t_opis(void)
 {
-    static const uint8_t psk[] = { 2 }, psk_sae[] = { 2, 8 }, sae[] = { 8 };
+    static const uint8_t psk[] = { 2 }, psk_sae[] = { 2, 8 }, sae[] = { 8 }, psk_sha256[] = { 6 };
     struct k1_wifi_opis o;
     EXPECT(opis(4, 4, psk, 1, 0, &o) == 0 && o.zabezpieczenie == K1_WIFI_WPA2 && o.grupa == K1_WIFI_SZYFR_CCMP);
     EXPECT(o.dl_ssid == 4 && memcmp(o.ssid, "Dom\xff", 4) == 0 && o.dl == 4 && o.nazwa[3] == '?'); /* raw and shown */
@@ -47,6 +53,24 @@ static void t_opis(void)
     EXPECT(opis(4, 2, psk, 1, 0, &o) == 0 && o.zabezpieczenie == K1_WIFI_INNA && o.grupa == 0); /* TKIP pairwise only */
     EXPECT(opis(4, 4, psk, 1, 0x40, &o) == 0 && o.zabezpieczenie == K1_WIFI_INNA && o.grupa == 0); /* protection required */
     EXPECT(opis(4, 4, psk_sae, 2, 0x40, &o) == 0 && o.zabezpieczenie == K1_WIFI_WPA3 && o.grupa == 0);
+    /* 0.31.0: protected management frames — possible (0x80), required (0xc0), a card without them, a TKIP group */
+    EXPECT(opis(4, 4, psk, 1, 0, &o) == 0 && o.pmf == K1_WIFI_PMF_BRAK);
+    EXPECT(opis(4, 4, psk, 1, 0x80, &o) == 0 && o.grupa == K1_WIFI_SZYFR_CCMP && o.pmf == K1_WIFI_PMF_MOZNA);
+    EXPECT(opis(4, 4, psk_sae, 2, 0xc0, &o) == 0 && o.zabezpieczenie == K1_WIFI_WPA2_WPA3 && o.pmf == K1_WIFI_PMF_WYMAGANA);
+    EXPECT(opis(2, 4, psk, 1, 0x80, &o) == 0 && o.grupa == K1_WIFI_SZYFR_TKIP && o.pmf == K1_WIFI_PMF_BRAK);
+    EXPECT(opis(2, 4, psk, 1, 0xc0, &o) == 0 && o.grupa == 0);
+    EXPECT(opis(4, 4, sae, 1, 0xc0, &o) == 0 && o.zabezpieczenie == K1_WIFI_WPA3 && o.pmf == K1_WIFI_PMF_BRAK);
+    EXPECT(opis(4, 4, psk_sha256, 1, 0x80, &o) == 0 && o.zabezpieczenie == K1_WIFI_INNA); /* a log-in K1 does not have */
+    ochrona = 0;
+    EXPECT(opis(4, 4, psk, 1, 0x80, &o) == 0 && o.grupa == K1_WIFI_SZYFR_CCMP && o.pmf == K1_WIFI_PMF_BRAK);
+    EXPECT(opis(4, 4, psk, 1, 0xc0, &o) == 0 && o.zabezpieczenie == K1_WIFI_INNA && o.grupa == 0);
+    ochrona = 1;
+    dopisz = (const uint8_t *)"\x00\x00\x00\x0f\xac\x06"; /* no PMKID, the cipher of those frames: BIP-CMAC-128 */
+    EXPECT(opis(4, 4, psk, 1, 0x80, &o) == 0 && o.pmf == K1_WIFI_PMF_MOZNA && o.dl_rsn == 2u + 26u);
+    dopisz = (const uint8_t *)"\x00\x00\x00\x0f\xac\x0c"; /* BIP-GMAC-256: not of K1 */
+    EXPECT(opis(4, 4, psk, 1, 0x80, &o) == 0 && o.grupa == K1_WIFI_SZYFR_CCMP && o.pmf == K1_WIFI_PMF_BRAK);
+    EXPECT(opis(4, 4, psk, 1, 0xc0, &o) == 0 && o.grupa == 0);
+    dopisz = NULL;
     EXPECT(opis(4, 4, sae, 1, 0, &o) == 0 && o.zabezpieczenie == K1_WIFI_WPA3 && o.grupa == 0);
     EXPECT(opis(1, 4, psk, 1, 0, &o) == 0 && o.zabezpieczenie == K1_WIFI_INNA); /* WEP-40 group */
     EXPECT(k1_wifi_mozna_polaczyc(K1_WIFI_OTWARTA, 0) && k1_wifi_mozna_polaczyc(K1_WIFI_WPA2_WPA3, K1_WIFI_SZYFR_CCMP));
@@ -114,7 +138,7 @@ static void t_komunikaty(void)
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_POLACZ, 3, 0x0200, 0x0100, 2412, 7, K1_WIFI_TRYB_WPA2_CCMP), DO));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_POLACZ, 3, 0x0101, 0x0100, 2412, 7, 1), DO)); /* group address */
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_POLACZ, 3, 0x0200, 0x0100, 2412, 33, 1), DO));
-    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_POLACZ, 3, 0x0200, 0x0100, 2412, 7, 4), DO));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_POLACZ, 3, 0x0200, 0x0100, 2412, 7, K1_WIFI_TRYB_MAKS + 1), DO));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_POLACZ, 3, 0x0200, 0x0100, 2412, 7, 1), OD));
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ, 3, 1, 0, K1_WIFI_SZYFR_CCMP, 0, 0), DO));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ, 3, 1, 0, K1_WIFI_SZYFR_TKIP, 0, 0), DO)); /* no TKIP pair */
@@ -122,6 +146,10 @@ static void t_komunikaty(void)
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ, 3, 2, 3, K1_WIFI_SZYFR_TKIP, -1, 0xffff), DO));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ, 3, 2, 4, K1_WIFI_SZYFR_CCMP, 0, 0), DO));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ, 3, 2, 1, K1_WIFI_SZYFR_CCMP, 0, 0x10000), DO));
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ, 3, 3, 4, K1_WIFI_SZYFR_BIP, 7, 0), DO)); /* 0.31.0 */
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ, 3, 3, 3, K1_WIFI_SZYFR_BIP, 7, 0), DO));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ, 3, 3, 4, K1_WIFI_SZYFR_CCMP, 7, 0), DO));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ, 3, 2, 1, K1_WIFI_SZYFR_BIP, 7, 0), DO));
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ_CZESC, 1, 1, 2, 3, 0, 0), DO));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_KLUCZ_CZESC, 1, 1, 2, 3, 4, 0), DO));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_WIFI_SSID, 2, 0, 0, 0, 0, 0), DO));

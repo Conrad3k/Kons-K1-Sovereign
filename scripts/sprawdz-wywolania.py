@@ -7,6 +7,9 @@ sprzęcie. Dlatego przy każdej budowie ten skrypt czyta z gotowych programów (
 które wołają jądro, i porównuje ich numery z listami. Błąd: numer w programie spoza listy, numer na liście, którego
 program nie ma, i miejsce, z którego numeru nie da się odczytać.
 
+0.31.0 (ADR 0122): nadzorca nie czyta sam danych, których K1 nie wytworzył — robi to za niego zwiadowca w klatce. Skrypt pilnuje
+też tego: żadna funkcja nadzorcy nie woła czytników z OBCE_DANE.
+
 Użycie: sprawdz-wywolania.py WYPISZ KATALOG   (WYPISZ: build/obj/wypisz_wywolania, KATALOG: z plikami <program>-symbole)"""
 
 import os
@@ -29,6 +32,11 @@ for i in range(8, 16):
     CALE[f"r{i}"] = CALE[f"r{i}d"] = f"r{i}"
     CALE[f"r{i}w"] = CALE[f"r{i}b"] = (f"r{i}", None)
 PO_WYWOLANIU = ("rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11")  # what a function may change
+# the readers of data K1 did not make (0.31.0, ADR 0122) — only zwiadowca, siec and the writing program call them
+OBCE_DANE = {"nadzorca": frozenset(["k1_efi_czytaj", "k1_uklad_czytaj", "k1_grubenv_czytaj", "k1_manifest_czytaj",
+                                    "k1_manifest_sprawdz_podpis",
+                                    "k1_gpt_powieksz", "k1_gpt_czytaj", "k1_efi_wpis_czytaj", "k1_wifi_z_jadra",
+                                    "k1_wifi_opis_czytaj", "k1_wolumin_otworz", "k1_fat_otworz"])}
 NAJWIECEJ = 8  # different constants kept for one register at one place
 
 
@@ -150,6 +158,12 @@ def przeczytaj(plik):
     return wywolania, ioctle, nieznane
 
 
+def obce_dane(plik, czytniki):
+    """The functions of the program that call (or take the address of) one of `czytniki`, besides the readers themselves."""
+    return sorted({f"{nazwa} → {m}" for nazwa, lista in funkcje(plik) if nazwa not in czytniki
+                   for _, _, arg in lista for m in re.findall(r"<([^>+]+)>", arg) if m in czytniki})
+
+
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
@@ -175,6 +189,9 @@ def main():
             print(f"  {program}: ioctl {n:#010x} jest na liście, a program go nie ma (usuń go z listy)")
         zle = len(nieznane) + len(set(ma) - baza - wlasne - poza) + len((wlasne | poza) - set(ma)) + \
             len(set(ioctle) ^ l.get("ioctl", set()))
+        for m in obce_dane(os.path.join(sys.argv[2], program + "-symbole"), OBCE_DANE.get(program, frozenset())):
+            print(f"  {program}: sam czyta obce dane ({m}) — to robota zwiadowcy (ADR 0122)")
+            zle += 1
         bledy += zle
         if not zle:
             print(f"  {program}: OK ({len(wlasne)} wywołań własnych i {len(l.get('ioctl', ()))} ioctl na liście)")

@@ -22,6 +22,17 @@ static int miejsce(uint64_t off, uint64_t n, uint64_t fat)
     return off % 512 == 0 && off >= MIN_OFF && off <= fat && n <= fat - off;
 }
 
+int k1_uklad_dobry(const struct k1_uklad *u, uint64_t partycja)
+{
+    return u->fat_bajty != 0 && u->fat_bajty <= partycja && u->slot_bajty >= K1_SLOT_MIN && u->slot_bajty <= K1_SLOT_MAKS &&
+           u->slot_bajty % K1_SLOT_MIB == 0 && miejsce(u->grubenv_off, K1_GRUBENV_BAJTY, u->fat_bajty) &&
+           miejsce(u->slot_off[0], u->slot_bajty, u->fat_bajty) && miejsce(u->slot_off[1], u->slot_bajty, u->fat_bajty) &&
+           !zachodza(u->slot_off[0], u->slot_bajty, u->slot_off[1], u->slot_bajty) &&
+           !zachodza(u->grubenv_off, K1_GRUBENV_BAJTY, u->slot_off[0], u->slot_bajty) &&
+           !zachodza(u->grubenv_off, K1_GRUBENV_BAJTY, u->slot_off[1], u->slot_bajty) &&
+           !zachodza(K1_UKLAD_OFF, K1_UKLAD_BAJTY, u->grubenv_off, K1_GRUBENV_BAJTY);
+}
+
 int k1_uklad_czytaj(const uint8_t *buf, uint64_t partycja, struct k1_uklad *u)
 {
     uint8_t suma[16];
@@ -40,14 +51,7 @@ int k1_uklad_czytaj(const uint8_t *buf, uint64_t partycja, struct k1_uklad *u)
     u->slot_bajty = k1_c64(buf + 24);
     u->slot_off[0] = k1_c64(buf + 32);
     u->slot_off[1] = k1_c64(buf + 40);
-    if (u->fat_bajty == 0 || u->fat_bajty > partycja || u->slot_bajty < K1_SLOT_MIN ||
-        u->slot_bajty > K1_SLOT_MAKS || u->slot_bajty % K1_SLOT_MIB != 0 ||
-        !miejsce(u->grubenv_off, K1_GRUBENV_BAJTY, u->fat_bajty) || !miejsce(u->slot_off[0], u->slot_bajty, u->fat_bajty) ||
-        !miejsce(u->slot_off[1], u->slot_bajty, u->fat_bajty) ||
-        zachodza(u->slot_off[0], u->slot_bajty, u->slot_off[1], u->slot_bajty) ||
-        zachodza(u->grubenv_off, K1_GRUBENV_BAJTY, u->slot_off[0], u->slot_bajty) ||
-        zachodza(u->grubenv_off, K1_GRUBENV_BAJTY, u->slot_off[1], u->slot_bajty) ||
-        zachodza(K1_UKLAD_OFF, K1_UKLAD_BAJTY, u->grubenv_off, K1_GRUBENV_BAJTY))
+    if (!k1_uklad_dobry(u, partycja))
         goto zle;
     return 0;
 zle:
@@ -92,6 +96,17 @@ static const struct {
 static char *pole(struct k1_grubenv *e, int i)
 {
     return (char *)e + ZMIENNE[i].pole;
+}
+
+int k1_grubenv_dobry(const struct k1_grubenv *e)
+{
+    int i;
+    for (i = 0; i < N_ZMIENNYCH; i++) {
+        char v = *((const char *)e + ZMIENNE[i].pole);
+        if (v != 0 && strchr(ZMIENNE[i].litery, v) == NULL)
+            return 0;
+    }
+    return 1;
 }
 
 int k1_grubenv_czytaj(const uint8_t *buf, struct k1_grubenv *e)

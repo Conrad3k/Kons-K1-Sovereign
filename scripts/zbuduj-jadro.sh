@@ -11,6 +11,13 @@ PLIK=linux-$K1_JADRO_WERSJA.tar.xz
 POBRANE=$K1_BUDOWA/pobrane
 mkdir -p "$POBRANE" "$K1_WYNIK" "$K1_BUDOWA/zrodla"
 
+# 0.31.0 (ADR 0119): K1's patches of the kernel are in the sources — another set of patches: the sources from the archive again
+LATKI_SUMA=$(cat "$K1_REPO"/jadro/latki/*.patch | sha256sum | cut -c1-64)
+if [ -d "$K1_JADRO_ZRODLA" ] && [ "$(cat "$K1_JADRO_ZRODLA/.k1-latki-suma" 2>/dev/null)" != "$LATKI_SUMA" ]; then
+    info "inne łatki jądra — źródła od nowa"
+    rm -rf "$K1_JADRO_ZRODLA"
+fi
+
 if [ ! -d "$K1_JADRO_ZRODLA" ]; then
     if [ ! -f "$POBRANE/$PLIK" ]; then
         info "pobieram $PLIK"
@@ -30,6 +37,8 @@ if [ ! -d "$K1_JADRO_ZRODLA" ]; then
     fi
     info "rozpakowuję źródła"
     tar -C "$K1_BUDOWA/zrodla" -xf "$POBRANE/$PLIK"
+    "$K1_REPO/scripts/latki-jadra.sh" naloz "$K1_JADRO_ZRODLA"
+    echo "$LATKI_SUMA" > "$K1_JADRO_ZRODLA/.k1-latki-suma"
 fi
 
 # 0.25.0: only the UAPI headers (no configuration needed — headers_install is one of the kernel's no-config targets)
@@ -63,22 +72,32 @@ mkdir -p "$K1_JADRO_OBJ"
 make_jadra KCONFIG_ALLCONFIG="$FRAGMENT" allnoconfig >/dev/null
 "$K1_REPO/scripts/sprawdz-konfiguracje-jadra.sh" "$FRAGMENT" "$K1_JADRO_OBJ/.config"
 
-info "kompilacja jądra ($K1_CPU wątków)"
-make_jadra -j"$K1_CPU" bzImage
+# 0.10.0 (ADR 0042): the zone kernel — runs inside a micro machine, started by the VMM strefa; the same sources
+info "jądro strefy: allnoconfig + jadro/strefa.config"
+mkdir -p "$K1_STREFA_OBJ"
+make_jadra_w "$K1_STREFA_OBJ" KCONFIG_ALLCONFIG="$K1_REPO/jadro/strefa.config" allnoconfig >/dev/null
+"$K1_REPO/scripts/sprawdz-konfiguracje-jadra.sh" "$K1_REPO/jadro/strefa.config" "$K1_STREFA_OBJ/.config"
+
+# Both kernels. K1's patches never stop a new Linux (the owner's decision, 2026-12-26, ADR 0119): when a kernel does not
+# build with them, both are built again without them, and robot.yml opens an Issue.
+kompiluj() {
+    info "kompilacja jądra ($K1_CPU wątków)"
+    make_jadra -j"$K1_CPU" bzImage || return 1
+    info "kompilacja jądra strefy ($K1_CPU wątków)"
+    make_jadra_w "$K1_STREFA_OBJ" -j"$K1_CPU" bzImage
+}
+if ! kompiluj; then
+    grep -q "$(printf '\tjest\t')" "$K1_JADRO_ZRODLA/.k1-latki" || blad "jądro się nie buduje"
+    "$K1_REPO/scripts/latki-jadra.sh" zdejmij "$K1_JADRO_ZRODLA"
+    kompiluj
+fi
+cp "$K1_JADRO_ZRODLA/.k1-latki" "$K1_WYNIK/latki-jadra.txt"
 make_jadra headers_install INSTALL_HDR_PATH="$K1_NAGLOWKI" >/dev/null
 [ -x "$K1_JADRO_OBJ/usr/gen_init_cpio" ] || make_jadra usr/gen_init_cpio >/dev/null
 
 cp "$K1_JADRO_OBJ/arch/x86/boot/bzImage" "$K1_WYNIK/bzImage"
 cp "$K1_JADRO_OBJ/.config" "$K1_WYNIK/jadro.config"
 info "gotowe: $K1_WYNIK/bzImage ($(du -k "$K1_WYNIK/bzImage" | cut -f1) KiB)"
-
-# 0.10.0 (ADR 0042): the zone kernel — runs inside a micro machine, started by the VMM strefa; the same sources
-info "jądro strefy: allnoconfig + jadro/strefa.config"
-mkdir -p "$K1_STREFA_OBJ"
-make_jadra_w "$K1_STREFA_OBJ" KCONFIG_ALLCONFIG="$K1_REPO/jadro/strefa.config" allnoconfig >/dev/null
-"$K1_REPO/scripts/sprawdz-konfiguracje-jadra.sh" "$K1_REPO/jadro/strefa.config" "$K1_STREFA_OBJ/.config"
-info "kompilacja jądra strefy ($K1_CPU wątków)"
-make_jadra_w "$K1_STREFA_OBJ" -j"$K1_CPU" bzImage
 cp "$K1_STREFA_OBJ/arch/x86/boot/bzImage" "$K1_WYNIK/strefa-jadro"
 cp "$K1_STREFA_OBJ/.config" "$K1_WYNIK/strefa-jadro.config"
 info "gotowe: $K1_WYNIK/strefa-jadro ($(du -k "$K1_WYNIK/strefa-jadro" | cut -f1) KiB)"

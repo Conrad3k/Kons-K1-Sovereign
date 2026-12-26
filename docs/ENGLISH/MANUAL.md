@@ -78,8 +78,11 @@ GitHub signs K1 releases with a key known only to the repository owner (and GitH
 1. On Windows, open **PowerShell** and run (generates 32 random bytes):
    `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`
 2. Copy the output (44 characters ending in `=`). Store it safely as well (in a password manager) — without it, it is impossible to ship an update that an installed K1 will accept.
-3. GitHub → project repository → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**: Name `K1_KLUCZ_PODPISU`, Secret: the copied string → **Add secret**.
-4. The next release will be signed (release description: “System: podpisane kluczem K1”). Install it **from scratch** or update to it — from then on, the installed K1 will only accept releases signed with this key. The same secret also derives the Secure Boot key — nothing else is needed.
+3. GitHub → project repository → **Settings** → **Environments** → **New environment** → name `release-signing` → **Configure environment** (if it is already on the list, just open it).
+4. **Deployment branches and tags** → **Selected branches and tags** → **Add deployment branch or tag rule** → `main`, then the same for `beta`. From now on only releases get the key, never a PR (ADR 0125).
+5. Below, **Environment secrets** → **Add environment secret**: Name `K1_KLUCZ_PODPISU`, Value: the copied string → **Add secret**.
+6. If the key has been a secret of the whole repository so far: once Main has K1 0.31.0 or newer, remove the old entry (**Settings** → **Secrets and variables** → **Actions** → **Repository secrets** → `K1_KLUCZ_PODPISU` → the bin). To check: **Actions** → **Daily announcement** → **Run workflow** on `main` ends green.
+7. The next release will be signed (release description: “System: podpisane kluczem K1”). Install it **from scratch** or update to it — from then on, the installed K1 will only accept releases signed with this key. The same secret also derives the Secure Boot key — nothing else is needed.
 
 ## Secure Boot With K1's Key
 With Secure Boot enabled, the laptop will only boot a K1 signed with K1's key — a tampered or corrupted system will not start. Computers ship knowing only Microsoft's keys, so K1's key has to be enrolled once. A human at the keyboard must do this; K1 cannot enrol its own key.

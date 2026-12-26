@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | ZAIMPLEMENTOWANE (0.10.0 krok 2, ADR 0043; strefa pobierania — 0.10.5 krok 2, ADR 0046; UDP — 0.14.0 krok 4, ADR 0071); PRZETESTOWANE (0.10.5 krok 5; UDP — 0.14.0 krok 4, `test-most.sh`): na hoście (`test_lacznik`, `fuzz_lacznik`, `fuzz_virtq`, `fuzz_vsock` — cała droga pakietu ze stanem połączeń), w QEMU **w strefie** (`scripts/test-most.sh`: prawdziwe bajty przez cały most do serwera na „routerze”, także w emulacji bez KVM) |
-| **Części** | przekaźnik `src/strefa/przekaznik/main.c` (w strefie; od 0.14.0 krok 3 też HTTP CONNECT — `http.c`; od kroku 4 UDP z karty `k1udp` — `udp.c`, `pakiety.c`) · vsock `src/strefa/vsock.c` · łącznik `src/strefa/lacznik.c` (protokoły, czyste) + `src/strefa/polaczenia.c` (stan połączeń) · nadzorca `src/nadzorca/strefy_siec.c` (zasada D3, gniazda) · reguła D3 `k1_siec_dla_strefy` (`src/wspolne/k1_siec.c`) |
-| **Decyzje** | ADR 0071 (UDP: zgoda „rozmowy”, karta `k1udp`, port UDP VMM-a), ADR 0043 (łącznik w VMM, gniazda tylko u nadzorcy), ADR 0039 (sieć: IPv4, gniazdo otwiera nadzorca), D3 planu 0.10.0 (internet i router, bez reszty sieci domowej), D9 planu 0.10.5 (nazwa) |
+| **Status** | ZAIMPLEMENTOWANE (0.10.0 krok 2, ADR 0043; strefa pobierania — 0.10.5 krok 2, ADR 0046; UDP — 0.14.0 krok 4, ADR 0071); PRZETESTOWANE (0.10.5 krok 5; UDP — 0.14.0 krok 4, `test-most.sh`): na hoście (`test_lacznik`, `test_lacze_lacznika`, `fuzz_lacznik`, `fuzz_virtq`, `fuzz_vsock` — cała droga pakietu ze stanem połączeń), w QEMU **w strefie** (`scripts/test-most.sh`: prawdziwe bajty przez cały most do serwera na „routerze”, także w emulacji bez KVM) |
+| **Części** | przekaźnik `src/strefa/przekaznik/main.c` (w strefie; od 0.14.0 krok 3 też HTTP CONNECT — `http.c`; od kroku 4 UDP z karty `k1udp` — `udp.c`, `pakiety.c`) · vsock `src/strefa/vsock.c` · łącznik `src/lacznik/` (osobny proces: SOCKS5, DNS, zgody — `lacznik.md`) · stan połączeń `src/strefa/polaczenia.c`, `lacznik_lacze.c` · nadzorca `src/nadzorca/strefy_siec.c` (zasada D3, gniazda) · reguła D3 `k1_siec_dla_strefy` (`src/wspolne/k1_siec.c`) |
+| **Decyzje** | ADR 0071 (UDP: zgoda „rozmowy”, karta `k1udp`, port UDP VMM-a), ADR 0124 (łącznik w osobnym procesie), ADR 0043 (gniazda tylko u nadzorcy), ADR 0039 (sieć: IPv4, gniazdo otwiera nadzorca), D3 planu 0.10.0 (internet i router, bez reszty sieci domowej), D9 planu 0.10.5 (nazwa) |
 
 ## W skrócie
 Strefa — mikro-maszyna z przeglądarką, aplikacją ze Sklepu albo z pobieraniem aktualizacji — **nie ma karty sieciowej**.
@@ -23,13 +23,13 @@ drogą — virtio-gpu i pośrednikiem grafiki (`docs/komponenty/szybka-grafika.m
 |---|---|---|---|
 | **przekaźnik** (`src/strefa/przekaznik/`) | w strefie, nasz program statyczny | SOCKS5 na 127.0.0.1:1080, HTTP CONNECT na 1081 (`http.c`), UDP z karty `k1udp` (`udp.c`, `pakiety.c`); jedno połączenie vsock na każde połączenie programu | nie zna sieci, nie rozwiązuje nazw, nie czyta bajtów — tylko je przenosi |
 | **vsock** (`src/strefa/vsock.c`) | VMM strefy (UID 300 + nr) | urządzenie virtio-vsock: pakiety, porty 1–4, kredyt, kolejka odmów | nic poza STREAM; port bez połączenia → RST |
-| **łącznik** (`src/strefa/lacznik.c`, czysty) | VMM | rozbiór SOCKS5 i odpowiedzi DNS, cel według zgód wiersza strefy (`lacznik_cel`) | nie otwiera gniazd |
-| **stan połączeń** (`src/strefa/polaczenia.c`) | VMM | 128 miejsc, stan każdego, dwa bufory po 64 KiB, gniazda od nadzorcy | — |
+| **łącznik** (`src/lacznik/`, `lacznik.md`) | osobny proces strefy (UID 600 + nr) | rozbiór SOCKS5 i odpowiedzi DNS, cel według zgód wiersza strefy (`lacznik_cel`) | nie otwiera gniazd, nie widzi bajtów stron |
+| **stan połączeń** (`src/strefa/polaczenia.c`) | VMM | 128 miejsc, stan każdego, dwa bufory po 64 KiB, gniazda od nadzorcy; pytania do łącznika (`lacznik_lacze.c`) | nie czyta próśb SOCKS5 ani odpowiedzi DNS |
 | **UDP** (`src/strefa/udp.c`) | VMM | przepływy rozmów (32), limity | tylko ze zgodą `ROZMOWY` |
 | **nadzorca** (`src/nadzorca/strefy_siec.c`) | root | zgoda wiersza, reguła D3 (`k1_siec_dla_strefy`, `src/wspolne/k1_siec.c`), limit 400/10 s, `socket()` + `connect()` | jedyny, kto otwiera gniazda sieciowe (ADR 0039) |
 
 **Wątki VMM-a:** pakiety gościa (kolejki virtio-vsock) obsługuje wątek powiadomień (`powiadomienia.c`, `KVM_IOEVENTFD` —
-procesor gościa nie wychodzi z KVM), gniazda i kanał do nadzorcy (fd 7) — główny wątek (`pol_deskryptory`,
+procesor gościa nie wychodzi z KVM), gniazda, kanał do nadzorcy (fd 7) i kanał do łącznika — główny wątek (`pol_deskryptory`,
 `pol_obsluz`); obie strony pod jednym zamkiem `mz.zamek`. Bajty do gościa idą, gdy gość da bufory odbioru (`vsock_wyslij`).
 
 ## Jedno połączenie krok po kroku (stany w `polaczenia.c`)
@@ -37,12 +37,14 @@ procesor gościa nie wychodzi z KVM), gniazda i kanał do nadzorcy (fd 7) — g�
 |---|---|---|
 | `WOLNE` | miejsce czeka; fd −1 | gość: `REQUEST` na port 2 → VMM: `RESPONSE` (z kredytem) → `POWITANIE` |
 | `POWITANIE` | łącznik czeka na powitanie SOCKS5 (wersja 5, metoda „bez hasła”) | odpowiedź „metoda 0” → `PROSBA`; złe bajty → „żadna metoda” (0xFF) i koniec |
-| `PROSBA` | czeka na `CONNECT` z adresem IPv4 albo nazwą | adres → `NADZORCA`; nazwa → `NAZWA`; cel poza zgodami wiersza → SOCKS 2; inne polecenie niż CONNECT → 7, inny typ adresu → 8; koniec |
-| `NAZWA` | pytanie DNS (rekord A) gniazdem UDP od nadzorcy do serwera DNS z DHCP; 2 próby po 2,5 s | adres → `NADZORCA`; brak → SOCKS 4 („brak hosta”), koniec |
+| `PROSBA` | łącznik czeka na `CONNECT` z adresem IPv4 albo nazwą; nazwę sprawdza w DNS (rekord A, gniazdo UDP od nadzorcy do serwera z DHCP; 2 próby po 2,5 s) | adres → `NADZORCA`; nazwy nie ma → SOCKS 4 („brak hosta”); cel poza zgodami wiersza → SOCKS 2; inne polecenie niż CONNECT → 7, inny typ adresu → 8; koniec |
 | `NADZORCA` | `STREFA_POLACZ` (obiekt = numer miejsca) czeka na `STREFA_GNIAZDO` albo `STREFA_ODMOWA` | gniazdo → `LACZENIE`; odmowa → SOCKS 2 (D3, brak zgody), 3 (brak sieci), 1 (limit, błąd); koniec |
 | `LACZENIE` | nieblokujące `connect` u nadzorcy, VMM czeka na `POLLOUT` i `SO_ERROR`, najwyżej 20 s | sukces → SOCKS „0” → `JEST`; serwer odmówił → 5, inny błąd albo cisza przez 20 s → 4; koniec |
 | `JEST` | bajty w obie strony, ile pozwala kredyt i bufory | półzamknięcia, błąd, RST gościa → `KONIEC` / `WOLNE` |
 | `KONIEC` | gość dostał `SHUTDOWN`; bajty od gościa nikt już nie bierze (kredyt wraca) | gość: RST albo `SHUTDOWN` w obie strony → `WOLNE` (gniazdo zamknięte) |
+
+W stanach `POWITANIE` i `PROSBA` VMM nie czyta bajtów gościa: kopiuje je do okna łącznika i czeka na odpowiedź z numerem pytania (ok. 4 µs;
+ADR 0124). Łącznik milczy 12 s, kłamie albo pada → błąd dla połączeń, które na niego czekały, a następne dostaje nowy.
 
 Odpowiedź nadzorcy dla miejsca, które w międzyczasie się zwolniło, jest zamykana (flaga `czeka_nadzorce` trzyma miejsce,
 dopóki nie przyjdzie — numer nie trafi do nowego połączenia za wcześnie).
@@ -62,7 +64,7 @@ z bieżącym kredytem robi się w chwili wysyłki, więc nic nie ginie pod obci�
  │ Firefox / curl            │                     │ vsock.c  — pakiety, kredyt, porty    │          │ strefy_siec.c    │
  │   │ SOCKS5 127.0.0.1:1080 │                     │   │                                  │          │  reguła D3,      │
  │ przekaźnik ──────────────────── vsock, port 2 ──► polaczenia.c — stan każdego połączenia │ fd 7     │  limit 400/10 s, │
- │  (jedno połączenie vsock  │  (virtio-vsock,     │   │  lacznik.c — SOCKS5, DNS (czyste) ├─────────►│  socket()+connect│
+ │  (jedno połączenie vsock  │  (virtio-vsock,     │   │  ⇅ łącznik (osobny proces): cel   ├─────────►│  socket()+connect│
  │   na każde połączenie)    │   kolejki w pamięci │   │                                  │ POLACZ   │                  │
  └───────────────────────────┘   gościa)           │   ◄── gniazdo TCP / UDP (DNS) ──────────────────┤ GNIAZDO / ODMOWA │
                                                    │   bajty ⇄ gniazdo ⇄ internet         │          └──────────────────┘
@@ -76,15 +78,15 @@ z bieżącym kredytem robi się w chwili wysyłki, więc nic nie ginie pod obci�
 2. Przekaźnik otwiera **jedno połączenie vsock** do VMM (port 2) na każde połączenie programu i przepycha bajty w obie strony,
    bez czytania ich. Łączy się bez czekania (od 0.10.5 krok 5).
 3. VMM (`vsock.c`) przyjmuje połączenie w jednym ze 128 miejsc (`polaczenia.c`), każde z kredytem 64 KiB w obie strony.
-4. Łącznik (`lacznik.c`) czyta SOCKS5: tylko CONNECT, adres IPv4 albo nazwa. Nazwę zamienia na adres sam (DNS, rekord A)
-   przez gniazdo UDP od nadzorcy do serwera DNS z DHCP. Co wolno, mówią **zgody wiersza strefy** (od 0.14.0 krok 1, ADR 0066;
+4. Łącznik (osobny proces, `lacznik.md`) czyta SOCKS5: tylko CONNECT, adres IPv4 albo nazwa. Nazwę zamienia na adres sam (DNS,
+   rekord A) przez gniazdo UDP od nadzorcy do serwera DNS z DHCP; gdy serwer milczy, prosi o nowe (inna sieć). Co wolno, mówią **zgody wiersza strefy** (od 0.14.0 krok 1, ADR 0066;
    `lacznik_cel`): `INTERNET` — każda nazwa i adres; `HOSTY` (strefa pobierania) — tylko nazwy z `K1_HOSTY_POBIERANIA` na
    porcie 443 i `pobrane.k1:1` — koniec pary do programu zapisującego (`K1_STREFA_POBRANE`); bez żadnej — nic (SOCKS 2).
 5. VMM prosi nadzorcę (`STREFA_POLACZ` na fd 7) o gniazdo TCP do adresu i portu. Nadzorca sprawdza najpierw zgodę wiersza
    (bez `INTERNET` i `HOSTY` — `K1_STREFA_ODM_ZGODA`, także dla DNS), potem **regułę D3** (internet
    i router — nigdy reszta sieci domowej, pętla zwrotna, adresy specjalne), limit 400 połączeń na 10 s, otwiera gniazdo
    (nieblokujące `connect`) i oddaje deskryptor (`STREFA_GNIAZDO`) albo powód odmowy (`STREFA_ODMOWA`).
-6. Gdy połączenie TCP dojdzie, łącznik odpowiada SOCKS5 „0” i od tej chwili tylko przenosi bajty: od gościa do gniazda
+6. Gdy połączenie TCP dojdzie, VMM odpowiada SOCKS5 „0” i od tej chwili tylko przenosi bajty: od gościa do gniazda
    i od gniazda do gościa, ile pozwala kredyt.
 7. Koniec: serwer kończy wysyłanie → gość dostaje `SHUTDOWN` tylko „wysyłanie” (półzamknięcie — gość może dalej wysyłać);
    błąd gniazda albo odmowa → `SHUTDOWN` w obie strony; gość zamyka → miejsce wolne, gniazdo zamknięte.

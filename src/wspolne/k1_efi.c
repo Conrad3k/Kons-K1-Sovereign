@@ -34,6 +34,21 @@ int k1_efi_czytaj(int fd, uint64_t rozmiar, struct k1_efi *e)
     return -1;
 }
 
+static int slot_dobry(const struct k1_manifest *m, uint64_t miejsce)
+{
+    static const struct k1_manifest zaden;
+    return m->wersja == 0 && m->format == 0 ? memcmp(m, &zaden, sizeof zaden) == 0
+                                            : m->format == K1_MANIFEST_SLOT && k1_manifest_dobry(m) && m->fat_bajty <= miejsce;
+}
+
+int k1_efi_dobre(const struct k1_efi *e, uint64_t rozmiar)
+{
+    return e->format == 2 && k1_uklad_dobry(&e->uklad, rozmiar) && (e->env_ok == 0 || e->env_ok == 1) &&
+           k1_grubenv_dobry(&e->env) && e->dziala == (e->env.slot == 'b' ? 1 : 0) &&
+           slot_dobry(&e->slot[0], k1_slot_man_off(e->uklad.slot_bajty)) &&
+           slot_dobry(&e->slot[1], k1_slot_man_off(e->uklad.slot_bajty));
+}
+
 const struct k1_manifest *k1_efi_dziala(const struct k1_efi *e)
 {
     static const struct k1_manifest zaden;

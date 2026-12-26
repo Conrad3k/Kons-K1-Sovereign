@@ -35,6 +35,7 @@ permissions:
   pull-requests: write # PR robota
   actions: write       # workflow_dispatch k1.yml (T9)
   issues: write        # Issue „robot”, gdy robot nie umie
+  checks: read         # ostrzeżenia budowy o pominiętych łatkach jądra (0.31.0)
 
 concurrency:
   group: robot
@@ -50,6 +51,10 @@ jobs:
   robot:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    # the signing key: only for main and beta (0.31.0, RYZYKA R91; docs/INSTRUKCJA.md, „Klucz podpisu”)
+    environment:
+      name: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') && 'release-signing' || '' }}
+      deployment: false
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -196,6 +201,33 @@ jobs:
           fi
           if gh run watch "$id" --exit-status --interval 60 >/dev/null; then echo "wynik=ok" >> "$GITHUB_OUTPUT"; else echo "wynik=zle" >> "$GITHUB_OUTPUT"; fi
           echo "przebieg=$id" >> "$GITHUB_OUTPUT"
+
+      # 0.31.0 (ADR 0119, the owner's decision): K1's own patches of the kernel (jadro/latki/) never stop a new Linux. One that
+      # does not fit is left out by the build, which says so in an annotation of its job — here it becomes an Issue.
+      - name: Issue when a kernel patch of K1 was left out
+        if: steps.testy.outputs.przebieg != ''
+        continue-on-error: true
+        env:
+          PRZEBIEG: ${{ steps.testy.outputs.przebieg }}
+          TYTUL: "Robot: a kernel patch of K1 was left out"
+        run: |
+          for z in $(gh run view "$PRZEBIEG" --json jobs --jq '.jobs[].databaseId'); do
+            gh api "repos/$GITHUB_REPOSITORY/check-runs/$z/annotations" --jq '.[] | select(.title == "K1 kernel patches") | "- " + .message'
+          done | sort -u > /tmp/latki.txt
+          [ -s /tmp/latki.txt ] || { echo "all the kernel patches of K1 are in"; exit 0; }
+          cat /tmp/latki.txt
+          if [ "$(gh issue list --state open --label robot --json title --jq "[.[] | select(.title == env.TYTUL)] | length")" = 0 ]; then
+            {
+              cat /tmp/latki.txt; echo
+              echo "The release goes on without it: K1 works as before the patch was added (jadro/latki/README.md). A person or an"
+              echo "assistant adapts the patch to the new kernel, or removes it when Linux has the change itself."
+              echo; echo "### Po polsku"; echo
+              echo "Łatka jądra K1 nie weszła do tej budowy (spis wyżej). Wydanie idzie dalej bez niej: K1 działa tak, jak przed jej"
+              echo "dodaniem (jadro/latki/README.md). Człowiek albo asystent dopasowuje łatkę do nowego jądra albo ją usuwa, gdy Linux ma"
+              echo "już tę zmianę."
+            } > /tmp/latki.md
+            gh issue create --label robot --title "$TYTUL" --body-file /tmp/latki.md
+          fi
 
       - name: Red tests → Issue
         if: steps.testy.outputs.wynik == 'zle'

@@ -8,12 +8,20 @@
 
 #include "dok_wew.h"
 #include "k1_bajty.h"
+#include "monocypher.h"
 #include "skarbiec.h"
 
 struct k1_dok_wpis wpisy[K1_DOK_MAKS];
 int n_wpisow;
 uint32_t nastepny = K1_DOK_PIERWSZY;
 static uint8_t kawalek[K1_DOK_KAWALEK];
+uint8_t dok_kopia[K1_DOK_KAWALEK];
+
+void dok_wymaz_tresc(void)
+{
+    crypto_wipe(kawalek, sizeof kawalek);
+    crypto_wipe(dok_kopia, sizeof dok_kopia);
+}
 
 /* A whole content from `z` through a write in progress (dok_zapis.c); *id = the file. */
 static int caly(struct dok_zapis *zp, const struct dok_zrodlo *z, int64_t teraz, uint32_t *id)

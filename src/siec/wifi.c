@@ -43,14 +43,29 @@ static int typ_suity(const uint8_t *s)
     return memcmp(s, oui, 3) == 0 ? s[3] : -1;
 }
 
+/* The end of the RSN element from the capabilities on (d, n bytes) → K1_WIFI_PMF_*: bit 6 — protected management frames
+ * required, bit 7 — possible; the PMKIDs, then the cipher of those frames (none: BIP-CMAC-128, the only one of K1).
+ * -1: required with a cipher K1 does not have. */
+static int ochrona_ramek(const uint8_t *d, size_t n)
+{
+    int wymagana = n >= 2 && (d[0] & 0x40), mozna = n >= 2 && (d[0] & 0x80), bip = 1;
+    if (n >= 4) {
+        size_t p = 4 + 16u * (size_t)le16(d + 2);
+        bip = n < p + 4 || typ_suity(d + p) == 6;
+    }
+    if (mozna && bip)
+        return wymagana ? K1_WIFI_PMF_WYMAGANA : K1_WIFI_PMF_MOZNA;
+    return wymagana ? -1 : K1_WIFI_PMF_BRAK;
+}
+
 /* The RSN element (its data, n bytes) → AKM_* bits, or -1. Optional fields may end it at a field boundary.
- * *grupa: K1_WIFI_SZYFR_* when K1 can log in with a password (0.9.1 step 2): group CCMP or TKIP, CCMP among the pairwise
- * ciphers, management frame protection not required (capabilities bit 6); else 0. */
-static int rsn(const uint8_t *d, size_t n, int *grupa)
+ * o->grupa: K1_WIFI_SZYFR_* when K1 can log in with a password (0.9.1 step 2): group CCMP or TKIP, CCMP among the pairwise
+ * ciphers, the plain PSK among the ways to log in, management frames protected when the router requires it (0.31.0:
+ * o->pmf — with a card that can, never with a TKIP group); else 0. */
+static int rsn(const uint8_t *d, size_t n, int ochrona, struct k1_wifi_opis *o)
 {
     size_t p = 2, ile, i;
-    int bity = 0, g, ccmp = 0;
-    *grupa = 0;
+    int bity = 0, g, ccmp = 0, psk = 0, pmf;
     if (n < 2 || le16(d) != 1)
         return -1;
     if (n == p)
@@ -70,13 +85,20 @@ static int rsn(const uint8_t *d, size_t n, int *grupa)
         return AKM_FIRMA;
     if (n < p + 2 || (ile = le16(d + p)) == 0 || ile > SUITY_MAKS || n < p + 2 + 4 * ile)
         return -1;
-    for (i = 0; i < ile; i++)
+    for (i = 0; i < ile; i++) {
         bity |= akm(d + p + 2 + 4 * i);
+        psk |= typ_suity(d + p + 2 + 4 * i) == 2;
+    }
     p += 2 + 4 * ile;
     if (n != p && n < p + 2)
-        return -1; /* the capabilities are two bytes; what follows them (PMKIDs, the group management cipher) is not used */
-    if (ccmp && (g == 4 || g == 2) && !(n >= p + 2 && (d[p] & 0x40)))
-        *grupa = g == 4 ? K1_WIFI_SZYFR_CCMP : K1_WIFI_SZYFR_TKIP;
+        return -1; /* the capabilities are two bytes */
+    pmf = ochrona_ramek(d + p, n - p);
+    if (!ochrona || g != 4)
+        pmf = pmf == K1_WIFI_PMF_BRAK || pmf == K1_WIFI_PMF_MOZNA ? K1_WIFI_PMF_BRAK : -1;
+    if (ccmp && psk && (g == 4 || g == 2) && pmf >= 0) {
+        o->grupa = g == 4 ? K1_WIFI_SZYFR_CCMP : K1_WIFI_SZYFR_TKIP;
+        o->pmf = pmf;
+    }
     return bity;
 }
 
@@ -89,7 +111,7 @@ static int wpa1(const uint8_t *d, size_t n)
 static int rodzaj(int bity_rsn, int jest_wpa1, uint16_t mozliwosci, int grupa)
 {
     if (bity_rsn >= 0) {
-        if ((bity_rsn & AKM_PSK) && !grupa) /* a password, but ciphers K1 does not use (TKIP only, protection required) */
+        if ((bity_rsn & AKM_PSK) && !grupa) /* a password, but not a way K1 logs in */
             return bity_rsn & AKM_SAE ? K1_WIFI_WPA3 : K1_WIFI_INNA;
         if ((bity_rsn & AKM_PSK) && (bity_rsn & AKM_SAE))
             return K1_WIFI_WPA2_WPA3;
@@ -105,10 +127,10 @@ static int rodzaj(int bity_rsn, int jest_wpa1, uint16_t mozliwosci, int grupa)
     return K1_WIFI_STARA;
 }
 
-int k1_wifi_opis_czytaj(const uint8_t *ie, size_t n, uint16_t mozliwosci, struct k1_wifi_opis *o)
+int k1_wifi_opis_czytaj(const uint8_t *ie, size_t n, uint16_t mozliwosci, int ochrona, struct k1_wifi_opis *o)
 {
     size_t p = 0;
-    int bity = -2, jest_wpa1 = 0, jest_nazwa = 0, grupa = 0;
+    int bity = -2, jest_wpa1 = 0, jest_nazwa = 0;
     memset(o, 0, sizeof *o);
     while (p < n) {
         uint8_t id, dl;
@@ -123,7 +145,7 @@ int k1_wifi_opis_czytaj(const uint8_t *ie, size_t n, uint16_t mozliwosci, struct
             o->dl_ssid = dl;
             jest_nazwa = 1;
         } else if (id == EL_RSN && bity == -2) {
-            if ((bity = rsn(ie + p + 2, dl, &grupa)) < 0)
+            if ((bity = rsn(ie + p + 2, dl, ochrona, o)) < 0)
                 return K1_WIFI_ZLE_RSN;
             o->rsn = ie + p;
             o->dl_rsn = 2u + dl;
@@ -132,10 +154,11 @@ int k1_wifi_opis_czytaj(const uint8_t *ie, size_t n, uint16_t mozliwosci, struct
         }
         p += 2u + dl;
     }
-    o->zabezpieczenie = rodzaj(bity >= 0 ? bity : -1, jest_wpa1, mozliwosci, grupa);
+    o->zabezpieczenie = rodzaj(bity >= 0 ? bity : -1, jest_wpa1, mozliwosci, o->grupa);
     if (bity >= 0 && !(mozliwosci & PRYWATNOSC))
         o->zabezpieczenie = K1_WIFI_INNA; /* RSN without privacy does not add up: not offered */
-    o->grupa = k1_wifi_mozna_polaczyc(o->zabezpieczenie, grupa) && o->zabezpieczenie != K1_WIFI_OTWARTA ? grupa : 0;
+    if (!k1_wifi_mozna_polaczyc(o->zabezpieczenie, o->grupa) || o->zabezpieczenie == K1_WIFI_OTWARTA)
+        o->grupa = o->pmf = 0;
     return 0;
 }
 
@@ -175,13 +198,14 @@ static void cel(struct k1_wifi_cel *c, const struct k1_wifi_rekord *r, const str
     memcpy(c->ssid, o->ssid, sizeof c->ssid);
     c->dl_ssid = o->dl_ssid;
     c->grupa = o->grupa;
+    c->pmf = o->pmf;
     if (o->rsn != NULL && o->dl_rsn <= sizeof c->rsn) {
         memcpy(c->rsn, o->rsn, o->dl_rsn);
         c->dl_rsn = o->dl_rsn;
     }
 }
 
-int k1_wifi_wyniki_czytaj(const uint8_t *buf, size_t n, int rekordy, struct k1_wifi_wynik *w)
+int k1_wifi_wyniki_czytaj(const uint8_t *buf, size_t n, int rekordy, int ochrona, struct k1_wifi_wynik *w)
 {
     struct k1_wifi_siec wszystkie[K1_WIFI_REKORDY_MAKS];
     struct k1_wifi_cel cele[K1_WIFI_REKORDY_MAKS]; /* about 20 KB on the stack */
@@ -204,7 +228,7 @@ int k1_wifi_wyniki_czytaj(const uint8_t *buf, size_t n, int rekordy, struct k1_w
             return -1;
         dbm = r.sygnal_mbm / 100;
         if (r.mhz < K1_WIFI_MHZ_MIN || r.mhz > K1_WIFI_MHZ_MAKS || dbm < K1_WIFI_SYGNAL_MIN || dbm > K1_WIFI_SYGNAL_MAKS ||
-            k1_wifi_opis_czytaj(buf + p, r.dl_ie, r.mozliwosci, &o) != 0) {
+            k1_wifi_opis_czytaj(buf + p, r.dl_ie, r.mozliwosci, ochrona, &o) != 0) {
             w->odrzucone++;
         } else if (o.dl == 0) {
             w->ukryte++;

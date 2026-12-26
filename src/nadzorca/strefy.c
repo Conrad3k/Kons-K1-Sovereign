@@ -249,6 +249,7 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
         if (fd[0] < 0)
             k1_log(TAG, "strefa %d: ekran nie działa", nr);
         fd[4] = strefa_kanal_nowy(nr);
+        klucz_nowa_strefa(nr);
         p = profile[z->profil];
         granica = granica_strefy(z, &p);
         snprintf(u->argument, sizeof u->argument, "%d", nr);

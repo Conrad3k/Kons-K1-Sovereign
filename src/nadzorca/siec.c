@@ -30,6 +30,7 @@ static struct karta {
     int kabel;
     uint32_t id;  /* PCI vendor:device, or USB idVendor:idProduct (usb); 0 unknown */
     int usb;
+    int zgoda;     /* 0.31.0: it may work (siec_zgoda.c: a new one from USB asks first) */
     char slot[32]; /* the device's name in sysfs (PCI: 0000:00:19.0) — siec_stan.c skips it in its PCI list */
     int predkosc, dupleks;                      /* the link: Mb/s (0: none), K1_SIEC_DUPLEKS_* */
     char sterownik[K1_SIEC_STEROWNIK_MAKS + 1]; /* the kernel driver */
@@ -259,13 +260,18 @@ static int czytaj_karte(int kat, const char *nazwa, struct karta *k)
 static void przejrzyj(void)
 {
     struct karta nowe[KART_MAKS];
+    const struct karta *stara;
     int n = 0, i, kat = open(KLASA, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     DIR *d = kat >= 0 ? opendir(KLASA) : NULL;
     struct dirent *e;
     while (d != NULL && n < KART_MAKS && (e = readdir(d)) != NULL) {
         if (e->d_name[0] == '.' || czytaj_karte(kat, e->d_name, &nowe[n]) != 0)
             continue;
-        if (karta_nr(nowe[n].nr) == NULL) {
+        stara = karta_nr(nowe[n].nr);
+        nowe[n].zgoda = !nowe[n].usb || (stara != NULL && stara->zgoda) ||
+                        siec_zgoda(nowe[n].nazwa, nowe[n].id, nowe[n].mac);
+        nowe[n].kabel &= nowe[n].zgoda;
+        if (nowe[n].zgoda && (stara == NULL || !stara->zgoda)) {
             int r = siec_wlacz_karte(nowe[n].nr);
             k1_log(TAG, "sieć: karta przewodowa %s (sterownik %s, %s %04x:%04x)%s", nowe[n].nazwa,
                    nowe[n].sterownik[0] ? nowe[n].sterownik : "?", nowe[n].usb ? "USB" : "PCI", nowe[n].id >> 16,
@@ -277,6 +283,7 @@ static void przejrzyj(void)
         closedir(d);
     if (kat >= 0)
         close(kat);
+    siec_zgoda_koniec_przegladu();
     for (i = 0; i < n_kart; i++) {
         int j, jest = 0;
         for (j = 0; j < n; j++)
@@ -296,7 +303,8 @@ int siec_przewodowe(struct siec_karta *t, int maks)
         t[i].id = karty[i].id;
         t[i].rodzaj = K1_SIEC_PRZEWODOWA;
         t[i].flagi = K1_SIEC_KF_STEROWNIK | (karty[i].usb ? K1_SIEC_KF_USB : 0) | (karty[i].kabel ? K1_SIEC_KF_KABEL : 0) |
-                     (karty[i].kabel && karty[i].nr == aktywna ? K1_SIEC_KF_AKTYWNA : 0);
+                     (karty[i].kabel && karty[i].nr == aktywna ? K1_SIEC_KF_AKTYWNA : 0) |
+                     (karty[i].zgoda ? 0 : K1_SIEC_KF_BEZ_ZGODY);
         snprintf(t[i].slot, sizeof t[i].slot, "%s", karty[i].slot);
         t[i].predkosc = karty[i].predkosc;
         t[i].dupleks = karty[i].dupleks;
@@ -345,6 +353,11 @@ uint32_t siec_karta_sieci(int *flagi)
         return 0;
     *flagi = k->usb ? K1_SPRZET_SIEC_USB : 0;
     return k->id;
+}
+
+int siec_przez_kabel(void)
+{
+    return aktywna != 0 && !aktywna_wifi && z_adresem;
 }
 
 /* The state on the top bar; *od = connected since (k1_teraz), 0 when not connected. */

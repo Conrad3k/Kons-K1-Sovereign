@@ -99,15 +99,16 @@ K1-DANE: „Pliki są tylko w pamięci do wyłączenia komputera”.
 - W logu liczby, rodzaje i położenia — nigdy nazwy sieci ani adresy.
 
 ## Przeglądarka
-- Karta na każdą sesję (`STREFA_NAZWA`, `STREFY_STAN`): kropka w jej kolorze, nazwa, jedno zdanie stanu. „Zmień nazwę” (do 20 bajtów),
-  „Wyczyść dane…” z pytaniem (`STREFA_WYCZYSC`; nieczynne, gdy sesja jest otwarta).
-- Przełączniki: **„Pamięta | Zapomina”** (`STREFA_TRWALOSC`), **„Szybka grafika i filmy”** (`STREFA_GRAFIKA`; domyślnie tylko w Ogólnej)
-  i **„Mikrofon”** (domyślnie wyłączony; Firefox i tak pyta, ADR 0065) działają od następnego otwarcia sesji. **„Pobrane od razu
-  w Plikach”** (ADR 0104, domyślnie włączony) działa od razu; w sesji, która zapomina, jest nieczynny — tam K1 zawsze pyta.
-- Pod listą: czy karta komputera nadaje się do szybkiej grafiki (`POSR_KARTA`) i co rozpakowuje z filmów (`FILMY_KARTA`). Nad listą
-  tylko uwagi, które dotyczą: brak K1-DANE albo wyłączona wirtualizacja.
-- Jeden układ (`uklad()`) dla rysowania, kliknięć i logu. W opisie ekranu „Szybka grafika N”, „Mikrofon N”, „Pobrane N”, N = numer strefy; nazwa
-  sesji to tekst użytkownika i do logu nie trafia.
+- Zakładka na każdą sesję (`STREFA_NAZWA`, `STREFY_STAN`): kropka w jej kolorze i nazwa. Pod zakładkami ustawienia wybranej sesji, każde
+  w swoim wierszu z jednym zdaniem opisu; przełącznik włącza kliknięcie w dowolne miejsce wiersza.
+- „Zmień nazwę” (do 20 bajtów), „Wyczyść dane…” z pytaniem (`STREFA_WYCZYSC`; nieczynne, gdy sesja jest otwarta albo K1 działa bez K1-DANE).
+- **„Pamięta | Zapomina”** (`STREFA_TRWALOSC`), **„Szybka grafika i filmy”** (`STREFA_GRAFIKA`; domyślnie tylko w Ogólnej) i **„Mikrofon”**
+  (domyślnie wyłączony; Firefox i tak pyta, ADR 0065) działają od następnego otwarcia sesji. **„Pobrane od razu w Plikach”** (ADR 0104,
+  domyślnie włączony) działa od razu; w sesji, która zapomina, jest nieczynny — tam K1 zawsze pyta.
+- Wiersz szybkiej grafiki mówi, co umie karta: czy się nadaje (`POSR_KARTA`) i co rozpakowuje z filmów (`FILMY_KARTA`).
+- Pod kartą tylko uwagi, które dotyczą: wyłączona wirtualizacja, otwarta sesja, wynik czyszczenia.
+- Jeden układ (`uklad()`) dla rysowania i kliknięć. W opisie ekranu zakładka to „Sesja N”, przełączniki „Szybka grafika N”, „Mikrofon N”,
+  „Pobrane N”, N = numer strefy; nazwa sesji to tekst użytkownika i ani tam, ani do logu nie trafia.
 
 ## Dźwięk
 Ustawienia są klientem sterującym usługi dźwięku, jak gui (`k1_dzwiek_klient`; kanał `DZWIEK_KANAL`). Każda zmiana idzie od razu do

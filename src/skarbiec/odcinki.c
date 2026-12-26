@@ -98,6 +98,8 @@ int f2_czytaj_meta(struct k1_magazyn *m, uint32_t odc, uint32_t poz, uint32_t ko
 {
     uint8_t ad[36];
     uint32_t bloki;
+    if (m->bez_klucza)
+        return K1_MAG_HASLO;
     if (m->d->czytaj(m->d, f2_blok(m, odc, poz), bufor, 1) != 0)
         return K1_MAG_IO;
     bloki = k1_c32(bufor);
@@ -245,6 +247,8 @@ int f2_krok(struct k1_magazyn *m, uint32_t maks, uint32_t min_zysk)
 {
     uint32_t przeniesione = 0;
     int i, r;
+    if (m->bez_klucza)
+        return K1_MAG_HASLO;
     if (m->ofiara < 0 && (m->ofiara = wybierz_ofiare(m, min_zysk)) < 0)
         return K1_MAG_BRAK;
     for (i = 0; i < m->n_wpisow && przeniesione < maks; i++) {
@@ -330,6 +334,8 @@ int f2_dopisz(struct k1_magazyn *m, uint8_t typ, uint16_t wl, const char nazwa[K
     struct k1_mag_ogniwo *g;
     uint8_t *t = bufor + R2_META;
     int r;
+    if (m->bez_klucza) /* never a record sealed with a wiped key */
+        return K1_MAG_HASLO;
     if (typ == TYP_OBIEKT && !jest_miejsce(m, mag_znajdz(m, wl, nazwa), bloki))
         return K1_MAG_PELNY;
     if ((r = miejsce(m, bloki, typ == TYP_OBIEKT ? 1 : 0)) != K1_MAG_OK)

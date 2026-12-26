@@ -117,12 +117,31 @@ static int wypelnienie(const uint8_t *d, size_t p, size_t n)
     return 1;
 }
 
-int k1_eapol_kde(const uint8_t *d, size_t n, const uint8_t **rsn, size_t *dl_rsn, int *id_grupy, uint8_t *klucz_grupy,
-                 size_t *dl_klucza_grupy)
+/* A key data encapsulation of OUI 00-0F-AC (12.7.2, table 12-9): its data type and `dl` bytes after it. 0, or
+ * K1_EAPOL_ZLE_DANE. */
+static int kde(struct k1_kde *k, uint8_t typ, const uint8_t *d, size_t dl)
 {
-    static const uint8_t gtk[4] = { 0x00, 0x0f, 0xac, 0x01 }; /* OUI 00-0F-AC, data type 1: GTK (table 12-9) */
+    if (typ == 1) { /* GTK: the key id and Tx, a reserved byte, the key */
+        if (k->id_gtk != 0 || (dl != 2 + 16 && dl != 2 + 32) || (d[0] & 3) == 0)
+            return K1_EAPOL_ZLE_DANE;
+        k->id_gtk = d[0] & 3;
+        k->dl_gtk = dl - 2;
+        memcpy(k->gtk, d + 2, k->dl_gtk);
+    } else if (typ == 9) { /* IGTK: the key id (2 bytes, little endian), its packet number, the key */
+        if (k->id_igtk != 0 || dl != 2 + 6 + 16 || (d[0] != 4 && d[0] != 5) || d[1] != 0)
+            return K1_EAPOL_ZLE_DANE;
+        k->id_igtk = d[0];
+        memcpy(k->ipn, d + 2, 6);
+        memcpy(k->igtk, d + 8, 16);
+    }
+    return 0;
+}
+
+int k1_eapol_kde(const uint8_t *d, size_t n, struct k1_kde *k)
+{
+    static const uint8_t oui[3] = { 0x00, 0x0f, 0xac };
     size_t p = 0;
-    int jest_rsn = 0, jest_gtk = 0;
+    memset(k, 0, sizeof *k);
     while (p < n) {
         size_t dl;
         if (d[p] == 0xdd && (n - p < 2 || d[p + 1] == 0)) {
@@ -132,22 +151,14 @@ int k1_eapol_kde(const uint8_t *d, size_t n, const uint8_t **rsn, size_t *dl_rsn
         }
         if (n - p < 2 || (dl = d[p + 1]) > n - p - 2)
             return K1_EAPOL_ZLE_DANE;
-        if (d[p] == 48 && rsn != NULL && !jest_rsn) { /* the first RSN element; a second one is allowed and not used */
-            *rsn = d + p;
-            *dl_rsn = dl + 2;
-            jest_rsn = 1;
-        } else if (d[p] == 0xdd && dl >= 6 && memcmp(d + p + 2, gtk, 4) == 0 && id_grupy != NULL) {
-            size_t dk = dl - 6; /* KeyID and Tx, a reserved byte, the key */
-            if (jest_gtk || (dk != 16 && dk != 32) || (d[p + 6] & 3) == 0)
+        if (d[p] == 48 && k->rsn == NULL) { /* the first RSN element; a second one is allowed and not used */
+            k->rsn = d + p;
+            k->dl_rsn = dl + 2;
+        } else if (d[p] == 0xdd && dl >= 6 && memcmp(d + p + 2, oui, 3) == 0) {
+            if (kde(k, d[p + 5], d + p + 6, dl - 4) != 0)
                 return K1_EAPOL_ZLE_DANE;
-            *id_grupy = d[p + 6] & 3;
-            memcpy(klucz_grupy, d + p + 8, dk);
-            *dl_klucza_grupy = dk;
-            jest_gtk = 1;
         }
         p += 2 + dl;
     }
-    if ((rsn != NULL && !jest_rsn) || (id_grupy != NULL && !jest_gtk))
-        return K1_EAPOL_ZLE_DANE;
-    return 0;
+    return k->id_gtk != 0 ? 0 : K1_EAPOL_ZLE_DANE;
 }

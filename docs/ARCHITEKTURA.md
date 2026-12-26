@@ -29,7 +29,9 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `src/instalator/` | `/rdzen/system/instalator` — program zapisujący: instalacja na dysk (GPT), aktualizacja z pendrive'a i z sieci, pliki startowe (`instalator.md`, `aktualizacja.md`) |
 | `src/siec/` | `/rdzen/system/siec` — DHCP, zegar z internetu, Wi-Fi (opisy sieci, logowanie WPA2, zapamiętane sieci); gniazda i karty — nadzorca (`siec.md`) |
 | `src/dzwiek/` | `/rdzen/system/dzwiek` — jedyny proces z kartą dźwiękową: mieszanie klientów, słuchawki, korektor, Kons Spatial Audio, mikrofon (`dzwiek.md`) |
-| `src/strefa/` | `/rdzen/system/strefa` — VMM jednej strefy (KVM, virtio, okno, łącznik) i `gosc/` — nasze programy w strefie: `/init`, kompozytor Wayland, przekaźnik, pobieranie aktualizacji (`strefa.md`, `strefa-srodek.md`, `strefa-komunikaty.md`, `raptor-bridge.md`, `szybka-grafika.md`) |
+| `src/strefa/` | `/rdzen/system/strefa` — VMM jednej strefy (KVM, virtio, okno, połączenia stron) i `gosc/` — nasze programy w strefie: `/init`, kompozytor Wayland, przekaźnik, pobieranie aktualizacji (`strefa.md`, `strefa-srodek.md`, `strefa-komunikaty.md`, `raptor-bridge.md`, `szybka-grafika.md`) |
+| `src/lacznik/` | `/rdzen/system/lacznik` — czyta za VMM prośby stron o połączenie i odpowiedzi DNS; jeden proces na strefę (`lacznik.md`, ADR 0124) |
+| `src/zwiadowca/` | czyta za nadzorcę to, czego K1 nie wytworzył: partycję K1-EFI, tablicę partycji, wpisy startowe UEFI; jeden proces w klatce na pytanie (`zwiadowca.md`, ADR 0122) |
 | `src/czytnik/`, `src/pisarz/`, `src/dekoder/`, `src/dekoder_muzyki/` | pendrive dla Plików i otwieranych z niego plików (FAT, exFAT, NTFS; tylko odczyt), zapis na pendrive po geście (FAT16, FAT32, exFAT), jeden obraz → piksele i jeden plik muzyki → opis albo próbki F32 48 kHz, w osobnych klatkach (`czytnik.md`, `pisarz.md`, `dekoder.md`, `dekoder_muzyki.md`) |
 | `src/filmy/` | dekoder filmów: film ze strefy → karta graficzna (VA-API, i965) → klatki NV12, jeden na strefę, w klatce (`filmy.md`) |
 | `src/posrednik/` | pośrednik grafiki: prośby mostu native context ze strefy → sprawdzone pole po polu → karta graficzna (i915 albo amdgpu), jeden na strefę, w klatce (`posrednik.md`) |
@@ -37,13 +39,13 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `jadro/` | wersja jądra (`wersja.env`, zmienia ją też robot), fragmenty konfiguracji (`k1.config`, `k1-zamkniete.config`, `strefa.config`), listy opcji świadomie odrzuconych, pliki od producentów kart, klucze PGP (`jadro/README.md`, `docs/komponenty/jadro.md`) |
 | `musl/` | biblioteka C programów K1: wersja i suma, klucz PGP, łatki (`musl/README.md`) |
 | `strefy/` | obrazy stref: tabele pakietów Debiana z sumami — obraz bazowy (`baza.txt`), warstwa przeglądarki (`przegladarka.txt`) i warstwy aplikacji ze Sklepu (`discord.txt`; ADR 0066 — zmienia je też robot), ustawienia Firefoksa, klucze archiwum (`strefy/README.md`) |
-| `narzedzia/` | narzędzia budowy na hoście: czcionki → bitmapy, ekran startowy i karta klucza GRUB-a, podpis manifestów i ogłoszenia wydania, klucz Secure Boot |
+| `narzedzia/` | narzędzia budowy na hoście: czcionki → bitmapy, plik zapasowych znaków, ekran startowy i karta klucza GRUB-a, podpis manifestów i ogłoszenia wydania, klucz Secure Boot |
 | `testy/host/`, `testy/system/`, `testy/qemu/` | testy na hoście i fuzzing; program testowy w systemie (obraz testowy); biblioteka testów QEMU `k1qemu.py` (`docs/TESTY.md`) |
 | `testy/wzorce/`, `testy/stanowisko/`, `testy/acpi/` | zrzuty wzorcowe okien K1 (zmienia je `scripts/przyjmij-wzorce.sh` po „OK” właściciela); stanowisko na hoście (Firefox z kompozytorem strefy); sztuczna bateria dla QEMU |
 | `scripts/` | budowa, QEMU, testy, kontrole, robot (niżej) |
 | `docs/` | SPEC, ADR, ten plik, `DO_ZROBIENIA.txt` (plan), plany wersji, TESTY, SLOWNIK, WYGLAD, ZALEZNOSCI, RYZYKA, `INSTRUKCJA.md` (uruchomienie, instalacja, budowa), `komponenty/`; zamknięte plany do 0.19.0 — w poprzednim repozytorium (Conrad3k/Kons-OS) |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/skills/kons-dev/` | zasady dla asystentów (Claude, Codex) i przewodnik po pracy w repo |
-| `.github/workflows/` | `k1.yml` — CI: na PR-ze z etykietą `testy` budowa i pełne testy, na `main` i `beta` sama budowa i wydanie (tag, ISO, obraz USB, ogłoszenie, paczka), gdy `VERSION` ma nową wersję; `sklep.yml` — „Store apps”: warstwy aplikacji i katalog w wydaniu `k1-sklep` (`docs/komponenty/sklep.md`); `ogloszenie.yml` — codzienne odświeżenie ogłoszenia obu gałęzi; `robot.yml` — robot K1, `robot-aplikacje.yml` — robot aplikacji ze Sklepu (`docs/komponenty/robot.md`); `sprzatanie-artefaktow.yml`, `sprzatanie-przebiegow.yml` (`docs/komponenty/sprzatanie.md`) |
+| `.github/workflows/` | `k1.yml` — CI: na PR-ze z etykietą `testy` budowa i pełne testy, na `main` i `beta` sama budowa i wydanie (tag, ISO, obraz USB, ogłoszenie, paczka), gdy `VERSION` ma nową wersję; `sklep.yml` — „Store apps”: warstwy aplikacji i katalog w wydaniu `k1-sklep` (`docs/komponenty/sklep.md`); `ogloszenie.yml` — codzienne odświeżenie ogłoszenia obu gałęzi; `robot.yml` — robot K1, `robot-aplikacje.yml` — robot aplikacji ze Sklepu (`docs/komponenty/robot.md`); `fuzzing.yml` — co noc fuzzing wszystkich parserów (`docs/TESTY.md`); `sprzatanie-artefaktow.yml`, `sprzatanie-przebiegow.yml` (`docs/komponenty/sprzatanie.md`) |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | szablony zgłoszeń (Feedback z testu, Błąd, Pomysł) i szablon PR-a z sekcją „Drzwi w jedną stronę” (ADR 0090) |
 | `build/` | wszystko, co powstaje przy budowie (ignorowane przez git) |
 
@@ -82,6 +84,8 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `pliki-wydania.sh`, `notatki-wydania.py` | pliki, tytuł i notatki wydania na GitHubie dla `k1.yml` (najpierw po angielsku, niżej po polsku) — Głównego i Beta (tytuł z „BETA”, bez ogłoszenia formatu 1; ogłoszenie i katalog Bety także w `k1-galaz-beta`) |
 | `synchronizuj-bete.sh`, `scal-galezie.py`, `beta-rowna-glownej.sh` | (ADR 0090, D6) start sesji na gałęzi Beta: gałąź robocza od `origin/beta` + scalenie `origin/main` z rozstrzyganiem konfliktów `VERSION` (większy) i `CHANGELOG.md` (kolejność numerów); sprawdzenie dla robota, czy Beta ma jakieś zmiany ponad Główną |
 | `oprogramowanie-kart.sh` | pliki od producentów kart Wi-Fi i baza przepisów radiowych dla jądra (tabela `jadro/oprogramowanie-kart.txt`, sumy SHA-256) |
+| `mikrokod-intela.sh` | mikrokod procesorów Intela dla jądra z pakietu Debiana (tabela `jadro/mikrokod-intela.txt`, wersja i suma w `jadro/wersja.env`; ADR 0119) |
+| `latki-jadra.sh` | nakłada łatki K1 z `jadro/latki/` na źródła jądra; niepasującą pomija i zostawia ostrzeżenie dla robota (ADR 0119) |
 | `uslugi-systemu.sh` | nazwy usług systemu z `K1_SYSTEM` (dla `Makefile` i `zbuduj-obraz.sh` — jedna lista) |
 | `ppm-na-png.py` | podgląd grafiki na hoście: PPM → PNG |
 | `sprawdz-binaria.sh`, `sprawdz-konfiguracje-jadra.sh`, `sprawdz-kspp.sh` | kontrole bezpieczeństwa |
@@ -98,6 +102,7 @@ jadro/wersja.env ──► pobranie + SHA-256 + podpis PGP ──► allnoconfig
                                                        └► allnoconfig + jadro/strefa.config ──► strefa-jadro ──► /rdzen/strefy/jadro
                                                          (sprawdzenie każdej opcji)    └► nagłówki UAPI, gen_init_cpio
 IBM Plex (fonts-ibm-plex) ──► narzedzia/czcionki.c (FreeType, host; style × skale, ADR 0089) ──► build/gen/k1_czcionki_dane.c
+IBM Plex + strefy/czcionki.txt (Noto Sans CJK, Noto Color Emoji) ──► narzedzia/znaki.c (host, ADR 0123) ──► /rdzen/czcionki/znaki
 musl/wersja.env ──► pobranie + SHA-256 + podpis PGP + musl/latki ──► build/musl (libc.a, musl-gcc)
 src/ ──► build/musl/bin/musl-gcc (static-pie, flagi SPEC §11, _FORTIFY_SOURCE=3 z src/zewnetrzne/fortify-headers)
          ──► k1-initramfs, init, nadzorca, usługi z K1_SYSTEM, aplikacje z K1_APLIKACJE, k1-test-systemu
@@ -272,7 +277,7 @@ jądro K1 nie obsługuje napędu CD.
 
 ### Aktualizacje, tryb ratunkowy, TPM, łańcuch wydań, obraz wydania, mapa dysku
 **Aktualizacje (ADR 0021, 0022, 0046):** wydanie ma manifest z podpisem EdDSA (`narzedzia/podpisz.c`, sekret CI
-`K1_KLUCZ_PODPISU`; bez sekretu = wersja deweloperska, `K1_KLUCZ_JEST 0`). K1-EFI (format 2, `k1_uklad.h`):
+`K1_KLUCZ_PODPISU`, dostępny tylko przebiegom z `main` i `beta` — ADR 0125; PR ma klucz na jeden przebieg; bez sekretu = wersja deweloperska, `K1_KLUCZ_JEST 0`). K1-EFI (format 2, `k1_uklad.h`):
 FAT32 1600 MiB, blok układu, grubenv (`k1_slot/k1_nowy/k1_start/k1_proba`), `/k1/a.img` i `/k1/b.img`
 (768 MiB — rozmiar w bloku układu: k1.efi + obraz przeglądarki + manifest
 z identyfikatorem wydania w ostatnim MiB; partycja na dysku 3 GiB z poczekalnią; inny rozmiar dysku i wydania →
@@ -284,6 +289,7 @@ manifestu miejsca A: skrót drzewa plików `k1_fat32`, bez grubenv i miejsc); ak
 nowe obok starych, przełączenie jednym zapisem sektora startowego FAT (`src/instalator/start.c`, ADR 0038).
 **Uśpienie (ADR 0109):** nadzorca (`sen.c`) prosi ekran o ciemność, zapisuje „mem” do `/sys/power/state` i czeka; jądro wybiera S3 albo
 S0ix. Budzik zegara sprzętowego pilnuje baterii, a z hasłem po pobudce sesja jest zablokowana (`nadzorca.md`, `ekran.md`).
+Na czas snu skarbiec wymazuje klucz do danych i odzyskuje go z hasła (ADR 0121, `skarbiec.md`).
 **Tryb ratunkowy (ADR 0058):** `grub.cfg` czeka 1 s na Esc (`sleep --interruptible`), menu na konsoli
 firmware (ASCII — gcdx64 nie ma czcionki dla gfxterm); GRUB liczy starty (`k1_licznik`), dwa bez obrazu → menu z trybem
 ratunkowym domyślnym; tryb ratunkowy = ten sam `k1.efi`, flaga `k1_tryb=r` w grubenv.

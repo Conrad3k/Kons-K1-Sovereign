@@ -27,6 +27,7 @@ struct k1_wifi_opis {
     uint8_t ssid[K1_WIFI_NAZWA_MAKS];  /* the name as it is in the air (any bytes) */
     int dl_ssid;
     int grupa;                         /* WPA2: K1_WIFI_SZYFR_* of the group (CCMP/TKIP); 0: K1 cannot join it with a password */
+    int pmf;                           /* 0.31.0: K1_WIFI_PMF_*: protected management frames with this router */
     const uint8_t *rsn;                /* its security element (inside the description), NULL: none */
     size_t dl_rsn;
 };
@@ -37,16 +38,26 @@ struct k1_wifi_cel {
     int mhz;
     uint8_t ssid[K1_WIFI_NAZWA_MAKS];
     int dl_ssid;
-    int grupa;                          /* as in k1_wifi_opis */
+    int grupa, pmf;                     /* as in k1_wifi_opis */
     uint8_t rsn[257];                   /* the security element as announced (message 3 must carry the same) */
     size_t dl_rsn;
 };
 
 /* The description (information elements, `n` bytes) and the capability field of one access point → *o: 0, or
- * K1_WIFI_ZLY_ELEMENT / K1_WIFI_ZLE_RSN. */
-int k1_wifi_opis_czytaj(const uint8_t *ie, size_t n, uint16_t mozliwosci, struct k1_wifi_opis *o);
+ * K1_WIFI_ZLY_ELEMENT / K1_WIFI_ZLE_RSN. `ochrona`: the computer's card can protect management frames. */
+int k1_wifi_opis_czytaj(const uint8_t *ie, size_t n, uint16_t mozliwosci, int ochrona, struct k1_wifi_opis *o);
 
-/* A whole scan result (the memfd from nadzorca: `rekordy` records in `n` bytes) → the list: one network per name and
+/* The kernel's answers from nadzorca (k1_wifi.h: K1_WIFI_JADRO_*; `odpowiedzi` of them in `n` bytes) → records, at most
+ * K1_WIFI_REKORDY_MAKS; an answer that does not add up, too long or too many: counted in `pominiete`. 0, or -1 when the buffer
+ * itself is not that many answers. `buf` aligned to 4 bytes. */
+struct k1_wifi_rekordy {
+    uint8_t b[K1_WIFI_WYNIKI_MAKS];
+    size_t dl;
+    int n, pominiete;
+};
+int k1_wifi_z_jadra(const uint8_t *buf, size_t n, int odpowiedzi, struct k1_wifi_rekordy *r);
+
+/* A whole scan result (`rekordy` records in `n` bytes) → the list: one network per name and
  * security, the strongest access point, at most K1_WIFI_LISTA_MAKS, strongest first. */
 struct k1_wifi_wynik {
     struct k1_wifi_siec sieci[K1_WIFI_LISTA_MAKS];
@@ -55,7 +66,7 @@ struct k1_wifi_wynik {
     int odrzucone; /* records skipped: a description that does not add up, a field out of range */
     int ukryte;    /* hidden networks (no name): not shown */
 };
-/* 0, or -1 when the buffer itself is not `rekordy` records (nadzorca's format: then nothing is used). */
-int k1_wifi_wyniki_czytaj(const uint8_t *buf, size_t n, int rekordy, struct k1_wifi_wynik *w);
+/* 0, or -1 when the buffer itself is not `rekordy` records (then nothing is used). */
+int k1_wifi_wyniki_czytaj(const uint8_t *buf, size_t n, int rekordy, int ochrona, struct k1_wifi_wynik *w);
 
 #endif

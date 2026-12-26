@@ -7,16 +7,18 @@ Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; 
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
 Stan: 0.30.3 (Główna i Beta) — poprawki z testów przypadków brzegowych, Discord znów aktualizuje się sam (#168).
-Następny temat wybiera właściciel (punkt 5).
+W toku: 0.31.0 BETA (docs/PLAN-0.31.0.txt).
 Data: 2026-12-26.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
   
 0. TERAZ
 -----------------------------------------------
-    [!] pomysły z testów przypadków brzegowych, do decyzji: pismo chińskie, japońskie i koreańskie oraz emoji w Notatkach i
-        w strefach (dziś „?” albo puste ramki); okno powitalne Discorda na środku ekranu; przy 1280 × 800 i 100% duże okna
-        (Zasoby, Muzyka) nadal mogą wejść pod dolny pasek — zmiana wymaga zgody na nowe zrzuty wzorcowe
+    [w toku: Claude, gałąź agent/stoic-rubin-i2dypi] 0.31.0 BETA — zabezpieczenia i drobiazgi z codzienności: docs/PLAN-0.31.0.txt
+
+    [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
+        stary sekret repozytorium usunąć dopiero, gdy 0.31.0 jest na Głównej (ADR 0125)
+    [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
 
 
 1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
@@ -52,12 +54,11 @@ Bezpieczeństwo — audyty przed 1.0 (ADR 0075):
     [ ] Sklep, katalog i obrazy aplikacji, program startowy Discorda, UDP w moście, mikrofon (ADR 0064)
     [ ] fuzzing, testy penetracyjne i izolacji, analiza statyczna, dokumentacja końcowa; „opakowanie” pośrednika grafiki
         (RYZYKA R100: węższe listy, limity czasu pracy karty)
-    [ ] nadzorca: dane z zewnątrz (nl80211, GPT pendrive'a) w usługach w klatkach, potem mniej capabilities (`SYS_ADMIN`; klatka
-        nadzorcy już jest — ADR 0112, Kons-OS#234); łącznik SOCKS5/DNS w osobnym procesie, fuzzing wszystkich urządzeń VMM-a, GPU 3D w osobnym
-        procesie (Kons-OS#232); opcje jądra osiągalne z zewnątrz, radio Wi-Fi wyłączone przy kablu (Kons-OS#231 p. 2, 4);
+    [ ] nadzorca: mniej capabilities (`SYS_ADMIN`; klatka już jest — ADR 0112, obcych danych sam nie czyta — ADR 0122);
+        fuzzing wszystkich urządzeń VMM-a, GPU 3D w osobnym procesie (Kons-OS#232); opcje jądra osiągalne z zewnątrz (Kons-OS#231 p. 2);
         ścieżka klawiszy hasła (wejście → ekran → gui → skarbiec; Kons-OS#236 p. 3); pilne wydanie przy krytycznej poprawce
         Firefoksa, znak „czeka poprawka przeglądarki” (Kons-OS#233); wymiana albo wyłączenie i965 (Kons-OS#237 p. 3); DNS przez
-        HTTPS/TLS w łączniku, Bank i Prywatna bez sieci lokalnej (Kons-OS#238 p. 1, 3); koniec ogłoszenia formatu 1 (ADR 0056 T1)
+        HTTPS/TLS w łączniku (Kons-OS#238 p. 1); koniec ogłoszenia formatu 1 (ADR 0056 T1)
     [ ] kCFI w jądrze K1 (ADR 0062 pkt 2, RYZYKA R11): Clang, który zachowa `KSTACK_ERASE`; najpierw `CFI_PERMISSIVE`
         na X230 i IdeaPadzie z raportem na pendrive, potem pełne kCFI; `UBSAN_LOCAL_BOUNDS` razem z nim
     [ ] „W+X mappings: FAILED” na nowszych procesorach Intela z Enhanced IBRS (RYZYKA R126): łatka ITS jądra zostawia strony

@@ -1,9 +1,9 @@
-/* K1 strefa — the connector's protocols, SOCKS5 and DNS (lacznik.h). Every length is checked against what came;
+/* K1 lacznik — the connector's protocols, SOCKS5 and DNS (protokoly.h). Every length is checked against what came;
  * nothing is assumed about the other side. */
 #include <string.h>
 
 #include "k1_siec.h"
-#include "lacznik.h"
+#include "protokoly.h"
 
 #define WSKAZNIKI_MAKS 16 /* compression pointers followed in one name */
 
@@ -114,14 +114,6 @@ int socks_prosba(const uint8_t *b, size_t n, size_t *zuzyte, struct socks_cel *c
         return -SOCKS_NIE_WOLNO;
     *zuzyte = dl;
     return 1;
-}
-
-void socks_odpowiedz(uint8_t o[10], int kod)
-{
-    memset(o, 0, 10);
-    o[0] = 5;
-    o[1] = (uint8_t)kod;
-    o[3] = 1;
 }
 
 size_t dns_zapytanie(uint8_t *b, size_t maks, uint16_t id, const char *nazwa)
@@ -266,15 +258,4 @@ int lacznik_cel(const struct socks_cel *c, unsigned zgody, int test)
         return test && c->adres != 0 ? CEL_SIEC : CEL_ODMOWA;
     return 0 K1_HOSTY_POBIERANIA(X_HOST) ? CEL_SIEC : CEL_ODMOWA;
 #undef X_HOST
-}
-
-int lacznik_cel_dobry(const char *s)
-{
-    size_t i, n = strnlen(s, LACZNIK_CEL_MAKS + 1);
-    if (n == 0 || n > LACZNIK_CEL_MAKS || s[0] == '/' || strstr(s, "..") != NULL)
-        return 0;
-    for (i = 0; i < n; i++)
-        if (!((s[i] >= 'a' && s[i] <= 'z') || (s[i] >= '0' && s[i] <= '9') || s[i] == '.' || s[i] == '-' || s[i] == '/'))
-            return 0;
-    return 1;
 }

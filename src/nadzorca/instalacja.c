@@ -54,14 +54,9 @@ static uint32_t wersja_partycji(const char *nazwa, int *podpis, struct k1_komuni
 {
     struct k1_efi p;
     const struct k1_manifest *m;
-    int fd = nazwa[0] ? otworz_urzadzenie(nazwa, O_RDONLY) : -1;
-    off_t rozm = fd < 0 ? -1 : lseek(fd, 0, SEEK_END);
-    int ok = rozm > 0 && k1_efi_czytaj(fd, (uint64_t)rozm, &p) == 0;
     *podpis = 0;
     memset(ab, 0, sizeof *ab);
-    if (fd >= 0)
-        close(fd);
-    if (!ok)
+    if (nazwa[0] == '\0' || zwiad_efi(nazwa, &p) != 0)
         return 0;
     m = k1_efi_dziala(&p);
     *podpis = m->wersja != 0 && (m->flagi & K1_MANIFEST_PODPISANY) != 0;
@@ -342,7 +337,8 @@ void obsluz_zapis(void)
             return;
         }
         if (w != K1_ODB_JEST ||
-            (k.typ != K1_KOM_INST_ETAP && k.typ != K1_KOM_INST_GOTOWE && (k.typ != K1_KOM_INST_SIEC || zadanie != ZADANIE_SIEC)) ||
+            (k.typ != K1_KOM_INST_ETAP && k.typ != K1_KOM_INST_GOTOWE &&
+             ((k.typ != K1_KOM_INST_SIEC && k.typ != K1_KOM_INST_CZAS) || zadanie != ZADANIE_SIEC)) ||
             inst_wynik_wyslany) {
             k1_log(TAG, "odrzucono komunikat od instalatora");
             continue;

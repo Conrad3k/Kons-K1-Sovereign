@@ -166,9 +166,15 @@ indziej — ani do repozytorium, ani do rozmowy z asystentem.**
    `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`
 2. Skopiuj wynik (44 znaki, kończy się `=`). Zapisz go też w bezpiecznym miejscu (menedżer haseł) —
    bez niego nie da się wydać aktualizacji, którą przyjmie zainstalowany K1.
-3. GitHub → repozytorium projektu → **Settings** → **Secrets and variables** → **Actions** →
-   **New repository secret**: Name `K1_KLUCZ_PODPISU`, Secret: wklejony wynik → **Add secret**.
-4. Następne wydanie będzie podpisane (opis wydania: „System: podpisane kluczem K1”). Zainstaluj je
+3. GitHub → repozytorium projektu → **Settings** → **Environments** → **New environment** → nazwa `release-signing` → **Configure environment**
+   (gdy już jest na liście, wystarczy ją otworzyć).
+4. **Deployment branches and tags** → **Selected branches and tags** → **Add deployment branch or tag rule** → `main`, potem tak samo `beta`.
+   Od tej chwili klucz dostają tylko wydania, nigdy PR (ADR 0125).
+5. Niżej **Environment secrets** → **Add environment secret**: Name `K1_KLUCZ_PODPISU`, Value: wklejony wynik → **Add secret**.
+6. Jeśli klucz był dotąd sekretem całego repozytorium: gdy na Głównej jest K1 0.31.0 albo nowszy, usuń stary wpis (**Settings** → **Secrets and
+   variables** → **Actions** → **Repository secrets** → `K1_KLUCZ_PODPISU` → kosz). Sprawdzenie: **Actions** → **Daily announcement** → **Run
+   workflow** na `main` kończy się na zielono.
+7. Następne wydanie będzie podpisane (opis wydania: „System: podpisane kluczem K1”). Zainstaluj je
    **od nowa** albo zaktualizuj — od tej chwili zainstalowany K1 przyjmie tylko wersje podpisane tym kluczem.
    Ten sam sekret daje też klucz do Secure Boot — nic więcej nie trzeba.
 

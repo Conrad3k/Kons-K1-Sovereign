@@ -98,6 +98,9 @@ ocen() {
     else
         grep -q 'Kernel panic' "$log" && problem="$problem kernel-panic"
     fi
+    # 0.31.0 (ADR 0119): no page of the kernel is writable and executable — on processors with the ITS fix (some of CI's)
+    # only with K1's patch 0001; when the build left the patch out, the plain kernel is allowed to say so
+    if latka_jadra 0001; then grep -q 'W+X mappings: FAILED' "$log" && problem="$problem strony-W+X"; fi
     grep -qF 'K1-TEST: [BŁĄD]' "$log" && problem="$problem nieudany-test-w-systemie"
     grep -qF 'K1-PROBA: [BŁĄD]' "$log" && problem="$problem nieudana-próba-klatki"
     grep -qF 'zabronione wywołanie systemowe' "$log" && problem="$problem usługa-zatrzymana-przez-seccomp"

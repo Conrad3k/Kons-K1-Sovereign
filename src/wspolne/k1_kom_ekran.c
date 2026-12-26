@@ -228,13 +228,9 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_PRZESUN:
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, K1_POZ_MIN, K1_POZ_MAKS) &&
                w(k->b, K1_POZ_MIN, K1_POZ_MAKS) && zera(k, 2);
-    case K1_KOM_PRZECIAGNIJ:
-    case K1_KOM_MINIMALIZUJ:
-    case K1_KOM_USUN:
+    case K1_KOM_PRZECIAGNIJ: case K1_KOM_MINIMALIZUJ: case K1_KOM_USUN:
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && zera(k, 0);
-    case K1_KOM_AKTYWUJ_OKNO:
-    case K1_KOM_MINIMALIZUJ_OKNO:
-    case K1_KOM_ZAMKNIJ_OKNO:
+    case K1_KOM_AKTYWUJ_OKNO: case K1_KOM_MINIMALIZUJ_OKNO: case K1_KOM_ZAMKNIJ_OKNO:
         return kier == K1_KIER_DO_EKRANU && k->obiekt != 0 && zera(k, 0);
     case K1_KOM_USTAW:
         return ustaw(k, kier);
@@ -281,6 +277,8 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
         return kier == K1_KIER_OD_EKRANU && k->obiekt == 0 && (rozmiar_okna(k) || (k->a == 0 && k->b == 0)) && zera(k, 2);
     case K1_KOM_SZCZYPANIE: case K1_KOM_GEST: /* 0.30.0 */
         return kier == K1_KIER_OD_EKRANU && gladzik(k);
+    case K1_KOM_ZNAKI: /* 0.31.0 (ADR 0123) */
+        return (kier == K1_KIER_STEROWANIE || kier == K1_KIER_OD_EKRANU) && k->obiekt == 0 && zera(k, 0);
     case K1_KOM_RAMKA: case K1_KOM_ZAMKNIJ:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && zera(k, 0);
     case K1_KOM_OKNO:

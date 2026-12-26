@@ -248,6 +248,8 @@ void akt_od_zapisu(const struct k1_komunikat *k)
     } else if (k->typ == K1_KOM_INST_SIEC) {
         stan = *k;
         stan_jest = 1;
+    } else if (k->typ == K1_KOM_INST_CZAS) {
+        siec_zegar_https(k1_kom_u64(k->a, k->b)); /* 0.31.0: the clock against the HTTPS server's (siec_zegar.c) */
     } else if (k->typ == K1_KOM_INST_GOTOWE) {
         r = k->a;
         praca = -1;
