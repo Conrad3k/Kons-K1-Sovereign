@@ -1,6 +1,6 @@
 /* K1 Muzyka — the music decoder (0.17.5, ADR 0084): Muzyka never reads a byte of a music file; a music decoder in its own
  * sandbox does (src/dekoder_muzyki). One job at a time: Muzyka asks nadzorca for a decoder (MUZYKA_DEKODER on fd 6),
- * gets a channel to it (MUZYKA_KANAL), says what it wants (DEKM_UTWOR: OPIS — the first piece, for the library; GRAJ —
+ * gets a channel to it (MUZYKA_KANAL), says what it wants (DEKM_UTWOR: OPIS — the first piece, more when the decoder asks, for the library; GRAJ —
  * the whole file, for playing) and passes on the file's pieces as skarbiec gives them (DOK_CZYTAJ → DOK_TRESC →
  * DEKM_KAWALEK), unread. Back: the description (biblioteka.c, granie.c), the samples in parts (granie.c) or an error.
  * Everything from the decoder is checked (k1_odbierz_komunikat, k1_muz_opis_czytaj; the samples in granie.c).
@@ -203,7 +203,9 @@ int dekoder_wynik(const struct k1_komunikat *k)
     return 1;
 }
 
-static void opis(int fd)
+/* `kawalki`: the decoder needs so many pieces for the whole description — a large cover stands before the rest. What it
+ * read already shows; the same file goes once more, unless something else is to be played. */
+static void opis(int fd, int kawalki)
 {
     uint8_t b[K1_MUZ_OPIS_REKORD];
     struct k1_muz_opis o;
@@ -218,6 +220,10 @@ static void opis(int fd)
         granie_opis(robi.id, &o);
     else
         odpowiedz = 1;
+    if (robi.tryb == K1_MUZ_TRYB_OPIS && kawalki > 0 && (uint64_t)kawalki * K1_DOK_KAWALEK > robi.wysylam && chce.id == 0) {
+        chce = robi; /* started when this decoder has ended (skoncz) */
+        chce.wysylam = (uint64_t)kawalki * K1_DOK_KAWALEK < robi.rozmiar ? (uint64_t)kawalki * K1_DOK_KAWALEK : robi.rozmiar;
+    }
 }
 
 static void jeden(const struct k1_komunikat *k, int *fd)
@@ -228,7 +234,7 @@ static void jeden(const struct k1_komunikat *k, int *fd)
         return;
     }
     if (k->typ == K1_KOM_DEKM_OPIS) {
-        opis(*fd);
+        opis(*fd, k->b);
     } else if (k->typ == K1_KOM_DEKM_PROBKI && robi.tryb == K1_MUZ_TRYB_GRAJ) {
         odpowiedz = k->c != 0;
         granie_czesc(robi.id, (uint32_t)k->a, (uint32_t)k->b, k->c, (uint32_t)k->d, *fd);

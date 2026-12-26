@@ -819,15 +819,16 @@ enum k1_komunikat_typ {
                                     * new music decoder */
     /* Muzyka → the music decoder (K1_KIER_DO_DEKODERA_MUZYKI; once: it ends after the answer; obiekt = Muzyka's number,
      * sent back). The file follows in pieces, as skarbiec gives them (k1_muzyka.h). */
-    K1_KOM_DEKM_UTWOR = 265,       /* a=the bytes that follow 1..K1_MUZ_MAKS_BAJTY (OPIS: the first piece only, ≤
-                                    * K1_MUZ_OPIS_BAJTY), b=K1_MUZ_TRYB_*, c=the file's type (K1_TYP_* of family "muzyka"),
+    K1_KOM_DEKM_UTWOR = 265,       /* a=the bytes that follow 1..K1_MUZ_MAKS_BAJTY (OPIS: the first piece only; asked for
+                                    * more, ≤ K1_MUZ_OPIS_KAWALKI pieces), b=K1_MUZ_TRYB_*, c=the file's type (K1_TYP_* of family "muzyka"),
                                     * d=the size of the whole file a..K1_MUZ_MAKS_BAJTY (GRAJ: = a), e=0; then DEKM_KAWALEK
                                     * 0, 1, … until a bytes came */
     K1_KOM_DEKM_KAWALEK = 266,     /* a=piece 0..K1_MUZ_MAKS_BAJTY/K1_DOK_KAWALEK-1 (in order), b=its bytes 1..K1_DOK_KAWALEK
                                     * (all but the last: K1_DOK_KAWALEK), c..e=0; + 1 sealed memfd of b bytes */
     /* the music decoder → Muzyka (K1_KIER_OD_DEKODERA_MUZYKI) */
-    K1_KOM_DEKM_OPIS = 267,        /* a=K1_MUZ_OPIS_REKORD, b..e=0; + 1 sealed memfd: the description (k1_muz_opis_czytaj).
-                                    * OPIS: the answer; GRAJ: first, DEKM_PROBKI follows */
+    K1_KOM_DEKM_OPIS = 267,        /* a=K1_MUZ_OPIS_REKORD, b=0 or (0.30.2; OPIS only) 2..K1_MUZ_OPIS_KAWALKI: the pieces
+                                    * the whole description takes, c..e=0; + 1 sealed memfd: the description
+                                    * (k1_muz_opis_czytaj). OPIS: the answer; GRAJ: first, DEKM_PROBKI follows */
     K1_KOM_DEKM_PROBKI = 268,      /* a part of the samples: a=frames 1..K1_MUZ_CZESC_RAMEK, b=the part 0..K1_MUZ_CZESCI_MAKS-1
                                     * (in order), c=1 the last one, else 0, d=their rate, a row of K1_DZW_CZESTOTLIWOSCI (the
                                     * same for every part; 0.30.0, ADR 0118), e=0; + 1 sealed memfd of exactly

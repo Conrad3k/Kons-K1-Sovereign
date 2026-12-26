@@ -148,17 +148,23 @@ static void ramki_id3(struct k1_muz_opis *o, char *wa, int wer, int bez_synch, u
     }
 }
 
-size_t muz_id3v2(const uint8_t *p, size_t n, struct k1_muz_opis *o)
+size_t muz_id3v2_dlugosc(const uint8_t *p, size_t n)
 {
-    char wa[K1_MUZ_TEKST] = "";
-    size_t dl, mam, poczatek = 10;
-    uint8_t *b;
-    int wer, fl;
     if (n < 10 || memcmp(p, "ID3", 3) != 0 || p[3] < 2 || p[3] > 4 || p[4] == 0xff ||
         (p[6] | p[7] | p[8] | p[9]) >= 0x80)
         return 0;
+    return 10 + (size_t)synchsafe(p + 6) + (p[3] == 4 && (p[5] & 0x10) ? 10 : 0);
+}
+
+size_t muz_id3v2(const uint8_t *p, size_t n, struct k1_muz_opis *o)
+{
+    char wa[K1_MUZ_TEKST] = "";
+    size_t dl = muz_id3v2_dlugosc(p, n), mam, poczatek = 10;
+    uint8_t *b;
+    int wer, fl;
+    if (dl == 0)
+        return 0;
     wer = p[3], fl = p[5];
-    dl = 10 + (size_t)synchsafe(p + 6) + (wer == 4 && (fl & 0x10) ? 10 : 0);
     mam = (dl < n ? dl : n) - 10;
     if ((wer == 2 && (fl & 0x40)) || mam == 0)
         return dl < n ? dl : n; /* 2.2 compressed: no scheme was ever defined for it */

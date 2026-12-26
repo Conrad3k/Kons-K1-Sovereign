@@ -229,3 +229,36 @@ int muz_opis_pliku(const uint8_t *p, size_t n, uint64_t calosc, int typ, struct 
         memset(o, 0, sizeof *o);
     return r;
 }
+
+#define ZA_OKLADKA 65536u /* what is read past a cover: the tags after it, the first frame of the sound (mp3()) */
+
+/* Where the start of a FLAC file ends that is not all there: past the first block that `n` cuts off; 0: it is there. */
+static uint64_t koniec_flac(const uint8_t *p, size_t n)
+{
+    size_t i = 4;
+    while (n >= 4 && memcmp(p, "fLaC", 4) == 0 && i + 4 <= n) {
+        size_t dl = (size_t)p[i + 1] << 16 | (size_t)p[i + 2] << 8 | p[i + 3];
+        if (dl > n - i - 4)
+            return (uint64_t)i + 4 + dl;
+        if (p[i] & 0x80)
+            return 0;
+        i += 4 + dl;
+    }
+    return i + 4 > n ? i : 0;
+}
+
+int muz_opis_kawalki(const uint8_t *p, size_t n, uint64_t calosc, int typ)
+{
+    uint64_t koniec = 0, kawalki;
+    if (p == NULL || n >= calosc)
+        return 0;
+    if (typ == K1_TYP_FLAC)
+        koniec = koniec_flac(p, n);
+    else if (typ == K1_TYP_MP3)
+        koniec = muz_id3v2_dlugosc(p, n);
+    if (koniec == 0 || (typ == K1_TYP_MP3 && koniec + ZA_OKLADKA <= n))
+        return 0;
+    koniec = koniec + ZA_OKLADKA < calosc ? koniec + ZA_OKLADKA : calosc;
+    kawalki = (koniec + K1_DOK_KAWALEK - 1) / K1_DOK_KAWALEK;
+    return kawalki >= 2 && kawalki <= K1_MUZ_OPIS_KAWALKI && kawalki * K1_DOK_KAWALEK > n ? (int)kawalki : 0;
+}

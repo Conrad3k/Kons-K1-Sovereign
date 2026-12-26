@@ -26,7 +26,9 @@ pliku ani niczego poza kanałem do Muzyki. Do logu trafia tylko typ, częstotliw
 - **OPIS** — z pierwszego kawałka pliku (najwyżej 1 MiB, `K1_MUZ_OPIS_BAJTY` = jeden `DOK_CZYTAJ`): tagi (tytuł,
   wykonawca — gdy go nie ma, wykonawca albumu — album, numer, rok) i to, co mówią nagłówki: częstotliwość, bity (pliki
   bezstratne), kanały, długość (FLAC, WAV, MP3 z nagłówkiem Xing/VBRI — dokładnie; MP3 bez niego — z przepływności;
-  Ogg Vorbis — z nominalnej przepływności). Dla biblioteki: plik po pliku.
+  Ogg Vorbis — z nominalnej przepływności). Dla biblioteki: plik po pliku. Gdy przed tagami albo dźwiękiem stoi duża okładka i
+  wychodzi poza ten kawałek (MP3: tag ID3v2, FLAC: blok), odpowiedź mówi, ile kawałków trzeba (`muz_opis_kawalki`, najwyżej
+  `K1_MUZ_OPIS_KAWALKI` = 17), a Muzyka prosi o opis jeszcze raz, już z nimi; nowy proces, jak zawsze.
 - **GRAJ** — cały plik: opis (z całego pliku: ID3v1 na końcu MP3, długość z próbek), potem próbki w częściach
   (`DEKM_PROBKI`): pierwsza — 2 s (Muzyka gra od razu), dalej po 30 s; dekoder idzie dalej, gdy pierwsza już gra
   (dekoduje dużo szybciej, niż się gra). Koniec po ostatniej części.
@@ -87,9 +89,9 @@ w drodze i czeka na kanał najwyżej 10 s. Ten sam kanał nadzorcy niesie Muzyce
 |---|---|---|
 | `MUZYKA_DEKODER` | Muzyka → nadzorca (fd 6) | wszystkie 0 (uruchom dekoder muzyki) |
 | `MUZYKA_KANAL` | nadzorca → Muzyka | wszystkie 0; + 1 fd: kanał do nowego dekodera muzyki |
-| `DEKM_UTWOR` | Muzyka → dekoder | obiekt = numer pliku (odsyłany), a = bajty, które przyjdą 1…256 MiB (OPIS: najwyżej 1 MiB), b = `K1_MUZ_TRYB_OPIS` / `_GRAJ`, c = typ z rodziny „muzyka”, d = rozmiar całego pliku a…256 MiB (GRAJ: = a), e = 0 |
+| `DEKM_UTWOR` | Muzyka → dekoder | obiekt = numer pliku (odsyłany), a = bajty, które przyjdą 1…256 MiB (OPIS: 1 MiB, na prośbę dekodera do 17 MiB), b = `K1_MUZ_TRYB_OPIS` / `_GRAJ`, c = typ z rodziny „muzyka”, d = rozmiar całego pliku a…256 MiB (GRAJ: = a), e = 0 |
 | `DEKM_KAWALEK` | Muzyka → dekoder | a = numer kawałka 0…255 (po kolei), b = jego bajty 1 B…1 MiB (każdy poza ostatnim: 1 MiB), c…e = 0; + zapieczętowany memfd b bajtów |
-| `DEKM_OPIS` | dekoder → Muzyka | a = 408 (`K1_MUZ_OPIS_REKORD`), b…e = 0; + zapieczętowany memfd: rekord opisu (`k1_muz_opis_zapisz`: „K1M1”, typ, kanały, numer, rok, bity, długość ms, częstotliwość, tytuł, wykonawca, album po 128 B) |
+| `DEKM_OPIS` | dekoder → Muzyka | a = 408 (`K1_MUZ_OPIS_REKORD`), b = 0 albo (OPIS) 2…17: tyle kawałków trzeba na cały opis, c…e = 0; + zapieczętowany memfd: rekord opisu (`k1_muz_opis_zapisz`: „K1M1”, typ, kanały, numer, rok, bity, długość ms, częstotliwość, tytuł, wykonawca, album po 128 B) |
 | `DEKM_PROBKI` | dekoder → Muzyka | a = ramki 1…1 440 000 (30 s), b = numer części (po kolei), c = 1 — ostatnia, d = częstotliwość próbek (wiersz `K1_DZW_CZESTOTLIWOSCI`, ta sama w każdej części), e = 0; + zapieczętowany memfd dokładnie a × 8 B (float lewy, prawy) |
 | `DEKM_BLAD` | dekoder → Muzyka | a = `K1_MUZ_BLAD_*`: −50 nie muzyka, którą K1 zna, −51 uszkodzony albo ucięty, −52 za długi, −53 za mało pamięci; b…e = 0 |
 
@@ -102,9 +104,9 @@ odpowiedzi jak „uszkodzony”. Komunikaty w oknie — `komponenty/aplikacje.md
 ## Testy
 | Test | Rodzaj |
 |---|---|
-| host `test_muzyka`: pliki z korpusu `testy/host/korpus-muzyka` (MP3 44,1 kHz, Ogg Vorbis 48 kHz, FLAC 24 bity / 96 kHz — z tagami) i WAV, które test pisze sam (16 i 24 bity, float, RIFF INFO): opis, tagi, długość, plakietka, rekord opisu w obie strony (też zepsuty), próbki (poziom tonu, liczba ramek), przycinanie | jednostkowy |
+| host `test_muzyka`: pliki z korpusu `testy/host/korpus-muzyka` (MP3 44,1 kHz, Ogg Vorbis 48 kHz, FLAC 24 bity / 96 kHz — z tagami) i WAV, które test pisze sam (16 i 24 bity, float, RIFF INFO), MP3 i FLAC z dużą okładką przed resztą: opis, tagi, długość, plakietka, rekord opisu w obie strony (też zepsuty), próbki (poziom tonu, liczba ramek), przycinanie | jednostkowy |
 | host `test_muzyka` (`test_muzyka_przelicz.c`): przeliczanie 8–384 kHz (ton jak przed, błąd < −80 dB, 30 kHz z 96 kHz znika, dokładna liczba ramek, 48 kHz bit w bit); ID3v2 (UTF-16, Latin-1, UTF-8, ucięty, zła wersja), ID3v1, komentarz Vorbis | jednostkowy / negatywny |
 | `fuzz_muzyka` (plik dowolnego z czterech typów: opis, rekord opisu zapisany i odczytany tak samo, pierwsze sekundy zdekodowane i przeliczone — w granicach podanych przez `k1_przelicz_maks`) | fuzzing |
 | host `test_komunikat` (`MUZYKA_*`, `DEKM_*`: kierunki, zakresy, zera) | jednostkowy / negatywny |
 | w systemie: próba w klatce dekodera muzyki (`t_proby`: zabronione wywołania; 768 MiB się mieści, 896 MiB — błąd przydziału) | negatywny |
-| `test-muzyka.sh` (QEMU): pięć opisów, każdy dekoder kończy się kodem 0; uszkodzony FLAC — `DEKM_BLAD`; tony WAV 24 bity 96 i 192 kHz — w głośnikach 48 kHz, w słuchawkach 96 kHz, w pliku WAV karty ton 1 kHz i (tylko w słuchawkach) 30 kHz | funkcjonalny / negatywny |
+| `test-muzyka.sh` (QEMU): pięć opisów (MP3 z okładką 2,5 MiB przed tagami — drugi raz, z 3 kawałkami), każdy dekoder kończy się kodem 0; uszkodzony FLAC — `DEKM_BLAD`; tony WAV 24 bity 96 i 192 kHz — w głośnikach 48 kHz, w słuchawkach 96 kHz, w pliku WAV karty ton 1 kHz i (tylko w słuchawkach) 30 kHz | funkcjonalny / negatywny |

@@ -189,6 +189,46 @@ static void opisy(void)
     free(b);
 }
 
+/* 0.30.2: a cover of 2.5 MiB before the tags and the sound — the first piece says how many pieces the description takes */
+static void okladka(const char *nazwa, int typ, const char *tytul)
+{
+    enum { OKL = 5 << 19 };
+    struct k1_muz_opis o, cale;
+    size_t n, m, poczatek = typ == K1_TYP_FLAC ? 4 + 4 + 34 : 10;
+    uint8_t *p = wczytaj(nazwa, &n), *b = calloc(1, n + OKL + 10);
+    opis_pliku(nazwa, typ, &cale);
+    memcpy(b, p, poczatek); /* FLAC: the mark and STREAMINFO; MP3: the header of ID3v2 */
+    if (typ == K1_TYP_FLAC) {
+        uint8_t blok[4] = { 6, OKL >> 16 & 0xff, OKL >> 8 & 0xff, OKL & 0xff }; /* PICTURE */
+        memcpy(b + poczatek, blok, 4);
+        m = poczatek + 4 + OKL;
+    } else {
+        size_t tag = (size_t)p[6] << 21 | (size_t)p[7] << 14 | (size_t)p[8] << 7 | p[9], nowy = tag + OKL + 10;
+        for (int i = 0; i < 4; i++) {
+            b[6 + i] = (uint8_t)(nowy >> (21 - 7 * i) & 0x7f);
+            b[14 + i] = (uint8_t)(p[3] == 4 ? OKL >> (21 - 7 * i) & 0x7f : OKL >> (24 - 8 * i) & 0xff);
+        }
+        memcpy(b + 10, "APIC", 4);
+        m = 20 + OKL;
+    }
+    memcpy(b + m, p + poczatek, n - poczatek);
+    m += n - poczatek;
+    EXPECT(muz_opis_pliku(b, K1_MUZ_OPIS_BAJTY, m, typ, &o) == 0 && o.tytul[0] == '\0');
+    EXPECT(muz_opis_kawalki(b, K1_MUZ_OPIS_BAJTY, m, typ) == 3);
+    EXPECT(m < 3 * K1_DOK_KAWALEK && muz_opis_pliku(b, m, m, typ, &o) == 0 && strcmp(o.tytul, tytul) == 0);
+    EXPECT(o.ms == cale.ms && o.czestotliwosc == cale.czestotliwosc && muz_opis_kawalki(b, m, m, typ) == 0);
+    /* a whole file has nothing more; one that says more than K1 reads stays with its first piece */
+    EXPECT(muz_opis_kawalki(p, n, n, typ) == 0 && muz_opis_kawalki(p, n, n + 1, typ) == 0);
+    EXPECT(muz_opis_kawalki(b, 9, m, typ) == 0);
+    if (typ == K1_TYP_MP3) {
+        memset(b + 6, 0x7f, 4); /* 256 MiB of tag */
+        EXPECT(muz_opis_kawalki(b, K1_MUZ_OPIS_BAJTY, (uint64_t)1 << 28, typ) == 0);
+    }
+    EXPECT(muz_opis_kawalki(b, K1_MUZ_OPIS_BAJTY, m, K1_TYP_WAV) == 0);
+    free(b);
+    free(p);
+}
+
 /* ---- the samples ---- */
 
 #define TON 0.0884f /* the tone of the corpus in each channel */
@@ -271,6 +311,8 @@ int main(int argc, char **argv)
     teksty();
     jakosc();
     opisy();
+    okladka("proba.flac", K1_TYP_FLAC, "Próba FLAC");
+    okladka("proba.mp3", K1_TYP_MP3, "Próba MP3");
     dekodowanie();
     przeliczanie();
     tagi();

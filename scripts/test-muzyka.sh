@@ -4,7 +4,7 @@
 # notatki_w_plikach.c, tryb --muzyka) ma w folderze Muzyka pięć utworów: dwa razy ton 1 kHz razem z 30 kHz, których przy
 # 48 kHz zapisać się nie da, w WAV 24 bity z tagami RIFF INFO (Hi-Res Lossless) — 20 s w 96 kHz i 4 s w 192 kHz (tu jeszcze
 # 60 kHz); FLAC 24 bity / 96 kHz i MP3 z korpusu testów na hoście (testy/host/korpus-muzyka) oraz uszkodzony FLAC (nagłówek
-# prawdziwy, dalej śmieci). Skrypt otwiera Muzykę z menu Start (opis ekranu, dysk „k1-test-opis-muzyki”):
+# prawdziwy, dalej śmieci). MP3 dostaje okładkę 2,5 MiB przed tagami (0.30.2). Skrypt otwiera Muzykę z menu Start (opis ekranu, dysk „k1-test-opis-muzyki”):
 # biblioteka — 5 utworów, wszystkie opisane (dekoder po kolei w trybie OPIS), albumy i wiersze w opisie ekranu;
 # NEGATYWNY: uszkodzony plik — komunikat w oknie, dekoder kończy się, Muzyka żyje; ton — „gra: … Hi-Res Lossless”,
 # pauza (Spacja) i „gra dalej”, koniec utworu, sam zaczyna się następny. 0.30.0 (ADR 0118): w głośnikach karta gra 48 kHz;
@@ -42,8 +42,11 @@ q.sprawdz("Muzyka otwarta: kanał do skarbca, do usługi dźwięku",
 b = q.czekaj(r"K1-MUZYKA: biblioteka: 5 utworów \(5 opisanych\)", czas=180)
 q.sprawdz("biblioteka: 5 utworów, wszystkie opisane przez dekoder (OPIS, po kolei)", b,
           " ‖ ".join(re.findall(r"K1-MUZYKA: biblioteka: [^\n]*", q.tekst())[-3:]))
+q.sprawdz("MP3 z okładką 2,5 MiB przed tagami i dźwiękiem: dekoder prosi o 3 kawałki, dostaje je i zna długość",
+          q.ile(r"K1-DEKODER_MUZYKI: Muzyka MP3: opis za dużą okładką — potrzebne kawałki: 3") == 1 and
+          q.ile(r"K1-DEKODER_MUZYKI: Muzyka MP3: opis \(44100 Hz, 1 s\)") == 1)
 q.sprawdz("dekoder muzyki: jeden proces na utwór (5 opisów), każdy kończy się sam (kod 0)",
-          q.ile(r"K1-DEKODER_MUZYKI: Muzyka [^:]+: opis") == 5 and
+          q.ile(r"K1-DEKODER_MUZYKI: Muzyka [^:]+: opis \(") == 5 and
           q.ile(r"K1-NADZORCA: dekoder_muzyki zakończył pracę, kod 0") >= 5 and
           q.ile(r"K1-NADZORCA: dekoder_muzyki zakończył pracę, kod [1-9]") == 0)
 # The order (kolejnosc.c): "Kons K1" (the tones: 1, 2) < "Nieznany wykonawca" (the damaged file) < "Zespół K1" (the corpus)
@@ -167,6 +170,12 @@ naglowek = bytearray(open(os.path.join(d, "proba.flac"), "rb").read()[:42])
 naglowek[4] |= 0x80
 random.seed(17)
 open(os.path.join(d, "uszkodzony.flac"), "wb").write(bytes(naglowek) + bytes(random.randrange(256) for _ in range(60000)))
+# 0.30.2: a cover of 2.5 MiB in the MP3 before its texts and its sound: the first piece of the file is the cover alone
+mp3, OKL = open(os.path.join(d, "proba.mp3"), "rb").read(), 5 << 19
+siedem = lambda v: bytes(v >> 21 - 7 * i & 0x7f for i in range(4))
+tag = sum(b << 21 - 7 * i for i, b in enumerate(mp3[6:10])) + 10 + OKL
+apic = b"APIC" + (siedem(OKL) if mp3[3] == 4 else struct.pack(">I", OKL)) + bytes(2 + OKL)
+open(os.path.join(d, "proba.mp3"), "wb").write(mp3[:6] + siedem(tag) + apic + mp3[10:])
 PY
 DANE=$TESTY/muzyka-dane.img
 rm -f "$DANE.czesc"; truncate -s $((120000 * 512)) "$DANE.czesc"

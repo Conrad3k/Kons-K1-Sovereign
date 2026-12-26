@@ -21,6 +21,7 @@ This release is the result of a night of trying to break K1. The faults found on
 - **Discord after a longer break** ([#168](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/168)): Discord downloaded its new version, started it and quit the old one. K1 took that for the end of the app and closed the session, so the next start began the same update again. Now the session stays open, and the new version starts in it.
 - **WebP pictures:** animated ones (stickers, for example) and lossless ones with a color profile or photo data opened as “damaged”. Now they open; an animation shows its first frame.
 - **Virtual machines with a USB tablet:** virt-manager and some VirtualBox setups give K1 a tablet in place of a mouse, and the pointer did not move. Now it does, and there is no need to capture it.
+- **Songs with a large cover** (over 1 MB, common in hi-res files): Music listed them without a length or a title until you played them. Now both are there at once.
 - **Length of ADPCM WAV recordings:** Music showed a wrong time for them.
 - **Sound at the start of Discord on a slow computer:** Discord waits for its sound server up to 40 seconds, up from 10. Without the server it crashed.
 
@@ -40,6 +41,7 @@ Opis w K1: Discord po dłuższej przerwie znów sam się aktualizuje, zamiast za
 - **Discord po dłuższej przerwie** ([#168](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/168)): Discord pobierał nową wersję, uruchamiał ją i kończył starą. K1 brał to za koniec aplikacji i zamykał sesję, więc następny start zaczynał tę samą aktualizację od nowa. Teraz sesja trwa, a nowa wersja uruchamia się w niej.
 - **Obrazy WebP:** animowane (na przykład naklejki) i bezstratne z profilem kolorów albo danymi zdjęcia otwierały się jako „uszkodzone”. Teraz się otwierają; animacja pokazuje swoją pierwszą klatkę.
 - **Maszyny wirtualne z tabletem USB:** virt-manager i część ustawień VirtualBoksa dają K1 tablet zamiast myszy, a kursor się wtedy nie ruszał. Teraz się rusza i nie trzeba go „łapać”.
+- **Utwory z dużą okładką** (ponad 1 MB, częste w plikach hi-res): Muzyka pokazywała je bez długości albo tytułu, dopóki się ich nie włączyło. Teraz widać je od razu.
 - **Długość nagrań WAV w ADPCM:** Muzyka pokazywała dla nich zły czas.
 - **Dźwięk przy starcie Discorda na wolnym komputerze:** Discord czeka na swój serwer dźwięku do 40 sekund zamiast 10. Bez niego się wywracał.
 
