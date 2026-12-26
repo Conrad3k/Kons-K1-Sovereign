@@ -117,11 +117,11 @@ int wysun_mozna(int nr)
     return nosniki[nr].jest && !nosniki[nr].wysuwany && !zapis_na(nr) && !importuje;
 }
 
-int pen_sciezka(const char **nazwy, int maks)
+int pen_sciezka(const char *nazwy[K1_PEN_GLEBOKOSC + 1])
 {
     int n = 0;
     nazwy[n++] = pen_nazwa(tu.pendrive);
-    for (int i = 0; i < poziom && n < maks; i++)
+    for (int i = 0; i < poziom; i++)
         nazwy[n++] = droga[i].nazwa;
     return n;
 }
@@ -221,8 +221,14 @@ void pendrive_otworz(int nr)
 void pendrive_wejdz(uint32_t id)
 {
     const struct k1_dok_wpis *w = pen_wpis(id);
-    if (w == NULL || w->rodzaj != K1_DOK_FOLDER || poziom == K1_PEN_GLEBOKOSC)
+    static char gleboko[128];
+    if (w == NULL || w->rodzaj != K1_DOK_FOLDER)
         return;
+    if (poziom == K1_PEN_GLEBOKOSC) {
+        snprintf(gleboko, sizeof gleboko, T("K1 otwiera najwyżej %d folderów w folderach."), K1_PEN_GLEBOKOSC);
+        blad = gleboko;
+        return;
+    }
     droga[poziom].id = id;
     droga[poziom].polozenie = pen_polozenie(id);
     memcpy(droga[poziom].nazwa, w->nazwa, sizeof w->nazwa);

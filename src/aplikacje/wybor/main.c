@@ -15,8 +15,10 @@
 
 #include "k1_jezyk.h"
 #include "k1_log.h"
+#include "k1_sciezka.h"
 #include "k1_teraz.h"
 #include "k1_uslugi.h"
+#include "k1_zaznaczenie.h"
 #include "wybor.h"
 
 #define DWUKLIK 0.45
@@ -169,8 +171,7 @@ static void miejsca(struct k1_obraz *o, const struct k1_motyw *m)
 static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
 {
     const char *nazwy[K1_DOK_GLEBOKOSC + 2];
-    char buf[(K1_DOK_GLEBOKOSC + 2) * (K1_DOK_NAZWA + 8)];
-    size_t dl = 0;
+    char buf[K1_SCIEZKA_BAJTY];
     int n = 0;
     uint32_t f = folder;
     while (f != 0 && n < K1_DOK_GLEBOKOSC + 2) {
@@ -178,16 +179,7 @@ static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
         nazwy[n++] = f <= K1_FOLDERY_MAKS ? k1_t(k1_folder_nazwa(f)) : w != NULL ? w->nazwa : "?";
         f = w == NULL ? 0 : w->rodzic;
     }
-    while (n-- > 0) {
-        size_t l = strnlen(nazwy[n], K1_DOK_NAZWA);
-        memcpy(buf + dl, nazwy[n], l);
-        dl += l;
-        if (n > 0) {
-            memcpy(buf + dl, "  \xe2\x80\xba  ", 7); /* › */
-            dl += 7;
-        }
-    }
-    buf[dl] = '\0';
+    k1_sciezka_tekst(nazwy, n, K1_CZ_TEKST_MOCNA, LISTA_W - 44, buf);
     k1_zaokraglony(o, LISTA_X, SCIEZKA_Y, 32, 32, 8, k1_kolor(nad_w_gore && rodzic_tu() ? m->najechanie : m->pole, 255));
     k1_ikona(o, K1_IK_W_GORE, LISTA_X + 6, SCIEZKA_Y + 6, 20, k1_kolor(m->tekst2, rodzic_tu() ? 255 : 70));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, LISTA_X + 44, SCIEZKA_Y + 22, buf, k1_kolor(m->tekst, 255), LISTA_W - 44);
@@ -368,8 +360,10 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
     for (int j = 0; j < n_widok; j++)
         if (wpisy[widok[j]].id == zaznaczony)
             i = j;
-    if (kod == KEY_DOWN || kod == KEY_UP)
-        zaznacz_wiersz(i < 0 ? 0 : i + (kod == KEY_DOWN ? 1 : -1));
+    i = prosba.zapis && (kod == KEY_HOME || kod == KEY_END) ? -1 /* those are the name's */
+                                                            : k1_zazn_wiersz_klawisza(kod, i, n_widok, wierszy_widac());
+    if (i >= 0)
+        zaznacz_wiersz(i);
     else if (kod == KEY_ENTER || kod == KEY_KPENTER)
         prosba.zapis && (w == NULL || w->rodzaj != K1_DOK_FOLDER) ? glowny() : wybierz_zaznaczony();
     else if (kod == KEY_ESC)

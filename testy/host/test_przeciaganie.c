@@ -2,11 +2,13 @@
  * target of the table of rules, the question before Kosz (D8), refusals and their texts, the windows of a question,
  * skarbiec's answers in words, the selection of many (click, Ctrl, Shift, Ctrl+A, a list that changed) and drawing at
  * the edges of an image. ASan/UBSan build. */
+#include <linux/input-event-codes.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "k1_liczba.h"
 #include "k1_przeciaganie.h"
+#include "k1_sciezka.h"
 #include "k1_test_host.h"
 #include "k1_zaznaczenie.h"
 
@@ -303,6 +305,57 @@ static void t_zaznaczenie(void)
     EXPECT(z.n == K1_ZAZN_MAKS && z.id[0] == kol[0] && z.id[K1_ZAZN_MAKS - 1] == kol[K1_ZAZN_MAKS - 1]);
 }
 
+/* 0.30.2: the keys that move along a list. */
+static void t_klawisze(void)
+{
+    static const struct {
+        unsigned kod;
+        int teraz, n, widac, w;
+    } t[] = {
+        { KEY_DOWN, -1, 5, 3, 0 },   { KEY_DOWN, 1, 5, 3, 2 },     { KEY_DOWN, 4, 5, 3, -1 },     { KEY_UP, -1, 5, 3, 0 },
+        { KEY_UP, 0, 5, 3, -1 },     { KEY_UP, 3, 5, 3, 2 },       { KEY_HOME, 4, 5, 3, 0 },      { KEY_END, -1, 5, 3, 4 },
+        { KEY_END, 0, 0, 3, -1 },    { KEY_HOME, -1, 0, 3, -1 },   { KEY_PAGEDOWN, -1, 0, 3, -1 }, { KEY_DOWN, -1, 0, 3, -1 },
+        { KEY_PAGEUP, -1, 0, 3, -1 }, { KEY_PAGEDOWN, 0, 1560, 10, 9 }, { KEY_PAGEDOWN, 1555, 1560, 10, 1559 },
+        { KEY_PAGEUP, 1559, 1560, 10, 1550 }, { KEY_PAGEUP, 4, 1560, 10, 0 }, { KEY_PAGEDOWN, 2, 9, 0, 3 }, { KEY_PAGEUP, 2, 9, 1, 1 },
+        { KEY_A, 2, 9, 3, -1 },
+    };
+    for (size_t i = 0; i < sizeof t / sizeof t[0]; i++)
+        EXPECT(k1_zazn_wiersz_klawisza(t[i].kod, t[i].teraz, t[i].n, t[i].widac) == t[i].w);
+}
+
+/* 0.30.2: a path wider than its place keeps the folder shown and the place it is in. */
+static void t_sciezka(void)
+{
+    static char dluga[33][128];
+    const char *n[33], *trzy[3] = { "Zdjęcia", "Projekt", "Dokumenty" };
+    char s[K1_SCIEZKA_BAJTY];
+    k1_sciezka_tekst(trzy, 3, K1_CZ_TEKST_MOCNA, 1000, s);
+    EXPECT(strcmp(s, "Dokumenty  ›  Projekt  ›  Zdjęcia") == 0);
+    k1_sciezka_tekst(trzy, 1, K1_CZ_TEKST_MOCNA, 10, s);
+    EXPECT(strcmp(s, "Zdjęcia") == 0);
+    k1_sciezka_tekst(trzy, 0, K1_CZ_TEKST_MOCNA, 1000, s);
+    EXPECT(s[0] == '\0');
+    k1_sciezka_tekst(trzy, 3, K1_CZ_TEKST_MOCNA, k1_tekst_szer(K1_CZ_TEKST_MOCNA, "Dokumenty  ›  Projekt  ›  Zdjęcia") - 1, s);
+    EXPECT(strcmp(s, "Dokumenty  ›  …  ›  Zdjęcia") == 0);
+    k1_sciezka_tekst(trzy, 2, K1_CZ_TEKST_MOCNA, 60, s);
+    EXPECT(strcmp(s, "…  ›  Zdjęcia") == 0);
+    for (int i = 0; i < 33; i++) {
+        snprintf(dluga[i], sizeof dluga[i], "poziom%02d", i);
+        n[i] = dluga[i];
+    }
+    for (int szer = 0; szer < 3000; szer += 7) { /* any width: it fits, unless even "…  ›  poziom00" does not */
+        k1_sciezka_tekst(n, 33, K1_CZ_TEKST_MOCNA, szer, s);
+        EXPECT(strlen(s) >= 8 && strcmp(s + strlen(s) - 8, "poziom00") == 0);
+        EXPECT(k1_tekst_szer(K1_CZ_TEKST_MOCNA, s) <= szer || strcmp(s, "…  ›  poziom00") == 0);
+        if (szer > 300)
+            EXPECT(strncmp(s, "poziom32  ›  ", 14) == 0);
+    }
+    for (int i = 0; i < 33; i++) /* names as long as they get: more than the line holds */
+        memset(dluga[i], 'W', 127);
+    k1_sciezka_tekst(n, 33, K1_CZ_TEKST_MOCNA, 100000, s);
+    EXPECT(strlen(s) > 700 && strlen(s) < K1_SCIEZKA_BAJTY);
+}
+
 static void t_rysowanie(void)
 {
     struct k1_obraz o = { calloc(300 * 200, 4), 300, 200, 300 };
@@ -337,6 +390,8 @@ int main(void)
     t_nazwa();
     t_powody();
     t_zaznaczenie();
+    t_klawisze();
+    t_sciezka();
     t_rysowanie();
     return K1_TEST_KONIEC("test_przeciaganie");
 }

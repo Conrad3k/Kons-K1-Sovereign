@@ -223,7 +223,7 @@ void pendrive_w_gore(void);
 void do_czytnika(int nr, int typ, uint32_t obiekt, int32_t a);
 const struct k1_dok_wpis *pen_wpis(uint32_t id);
 uint32_t pen_folder(void);
-int pen_sciezka(const char **nazwy, int maks); /* the stick's name, then the folders entered */
+int pen_sciezka(const char *nazwy[K1_PEN_GLEBOKOSC + 1]); /* the stick's name, then the folders entered */
 const char *pendrive_stopka(void);
 
 /* import.c */

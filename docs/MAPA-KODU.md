@@ -354,7 +354,7 @@ Z czego składa się okno K1. Opis: `docs/komponenty/aplikacje.md`.
 |---|---|
 | `k1_aplikacja.c`, `k1_klient.c`, `k1_okno.c` | pętla aplikacji i jej funkcje zwrotne; kanał do ekranu; okno i powierzchnia |
 | `k1_rysuj.c`, `k1_ikony.c`, `k1_wachlarz.c`, `k1_wycinek.c` | rysowanie i tekst; ikony `K1_IK_*`; ikona Wi-Fi; wycinek z zanikiem brzegów |
-| `k1_lista.c`, `k1_menu.c`, `k1_przewijane.c`, `k1_zaznaczenie.c` | lista rozwijana, menu, przewijana część okna, zaznaczanie wielu |
+| `k1_lista.c`, `k1_menu.c`, `k1_przewijane.c`, `k1_zaznaczenie.c`, `k1_sciezka.c` | lista rozwijana, menu, przewijana część okna, zaznaczanie wielu i klawisze listy, ścieżka folderu w jednym wierszu |
 | `k1_przeciaganie.c`, `k1_prz_okienko.c` | przeciąganie plików i pytania po upuszczeniu |
 | `k1_klawiatura.c`, `k1_liczba.c`, `k1_data.c` | klawiatura polska; liczby i odmiana słów; daty (w języku systemu) |
 | `k1_zrodlo.c`, `k1_dekodowanie.c`, `k1_dzwiek_klient.c` | skąd okno bierze pliki: skarbiec albo pendrive; obraz przez dekoder; klient usługi dźwięku |

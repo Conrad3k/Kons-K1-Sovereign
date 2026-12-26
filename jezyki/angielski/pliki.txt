@@ -5,6 +5,7 @@
 "Folderu, z którego pochodzi, już nie ma. Przywrócono do Dokumentów." = "The folder it came from is gone. Restored to Documents."
 "Taka nazwa już jest w tym folderze." = "This folder already has that name."
 "Tej nazwy nie można użyć." = "This name cannot be used."
+"K1 otwiera najwyżej %d folderów w folderach." = "K1 opens at most %d folders in folders."
 "Tu nie można tego zrobić (za dużo folderów w folderach?)." = "This cannot be done here (too many folders in folders?)."
 "Za dużo plików i folderów." = "Too many files and folders."
 "Brak miejsca na nośniku." = "No space left on the drive."

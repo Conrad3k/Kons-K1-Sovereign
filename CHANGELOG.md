@@ -24,8 +24,12 @@ This release is the result of a night of trying to break K1. The faults found on
 - **Songs with a large cover** (over 1 MB, common in hi-res files): Music listed them without a length or a title until you played them. Now both are there at once.
 - **Computers with a dead clock battery:** they start with a date from years ago, and K1 corrects it from the internet. A browser opened before that kept the old date and refused every secure page. Now open sessions get the right time as well.
 - **Small screens:** at 1280 × 800 with the interface at 125%, and at 800 × 600, Viewer and Music did not open at all. Now they fit between the bars, and so does Files. On screens under 1280 × 800, 1366 × 768 laptops included, a new window no longer opens partly under the bottom bar or past the right edge.
+- **Deep folders in Files:** a folder more than 16 levels down on a USB stick did not open, without a word why. Now Files goes 32 levels down, and a long path always shows the folder you are in.
 - **Length of ADPCM WAV recordings:** Music showed a wrong time for them.
 - **Sound at the start of Discord on a slow computer:** Discord waits for its sound server up to 40 seconds, up from 10. Without the server it crashed.
+
+### Added
+- **Page Up, Page Down, Home and End** move along the list in Files and in the file picker.
 
 ### Under the hood
 - The manual gave the wrong size of the ISO. It is about 55 MB.
@@ -46,8 +50,12 @@ Opis w K1: Discord po dłuższej przerwie znów sam się aktualizuje, zamiast za
 - **Utwory z dużą okładką** (ponad 1 MB, częste w plikach hi-res): Muzyka pokazywała je bez długości albo tytułu, dopóki się ich nie włączyło. Teraz widać je od razu.
 - **Komputery z rozładowaną baterią zegara:** startują z datą sprzed lat, a K1 poprawia ją z internetu. Przeglądarka otwarta wcześniej zostawała ze starą datą i odrzucała każdą bezpieczną stronę. Teraz właściwą godzinę dostają też otwarte sesje.
 - **Małe ekrany:** przy 1280 × 800 i skali 125% oraz przy 800 × 600 Podgląd i Muzyka w ogóle się nie otwierały. Teraz mieszczą się między paskami, a Pliki razem z nimi. Na ekranach mniejszych niż 1280 × 800, także w laptopach 1366 × 768, nowe okno nie otwiera się już częściowo pod dolnym paskiem ani za prawą krawędzią.
+- **Głębokie foldery w Plikach:** folder ponad 16 poziomów w głąb pendrive'a nie otwierał się i nic nie mówiło dlaczego. Teraz Pliki wchodzą 32 poziomy w głąb, a długa ścieżka zawsze pokazuje folder, w którym jesteś.
 - **Długość nagrań WAV w ADPCM:** Muzyka pokazywała dla nich zły czas.
 - **Dźwięk przy starcie Discorda na wolnym komputerze:** Discord czeka na swój serwer dźwięku do 40 sekund zamiast 10. Bez niego się wywracał.
+
+### Dodane
+- **Page Up, Page Down, Home i End** przesuwają się po liście w Plikach i w oknie wyboru pliku.
 
 ### Pod spodem
 - Instrukcja podawała zły rozmiar ISO. Ma ok. 55 MB.
