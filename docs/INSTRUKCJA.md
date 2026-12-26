@@ -44,10 +44,13 @@ bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_
    - Pamięć masowa: napęd optyczny → wybierz pobrany plik ISO. Sieć i dźwięk działają
      na domyślnych kartach VirtualBoksa (także przy typie *Other/Unknown*); można je wyłączyć.
    - Przeglądarki ani aplikacji ze Sklepu z ISO nie ma: ich obrazy leżą obok systemu na pendrive'ie albo dysku, a K1 nie czyta
-     płyt. Wtedy K1 pokaże okienko, że jej tu nie ma. Do przeglądarki trzeba obrazu na pendrive'a (niżej) i wirtualizacji
-     w samej maszynie: System → Procesor → „Enable Nested VT-x/AMD-V” (gdy pole jest szare:
-     `VBoxManage modifyvm "NAZWA MASZYNY" --nested-hw-virt on`). Najpewniej działa na prawdziwym komputerze.
-3. Uruchom. Po kilku sekundach pojawi się pulpit. Z myszą PS/2 kliknij w okno maszyny, żeby ją „złapać”
+     płyt. Wtedy K1 pokaże okienko, że jej tu nie ma.
+   - **Przeglądarka w maszynie wirtualnej** wymaga obrazu na pendrive'a zamiast ISO: rozpakuj `k1-X.Y.Z-usb.img.xz`, zamień
+     go na dysk (`VBoxManage convertfromraw k1-X.Y.Z-usb.img k1.vdi`) i podłącz jako dysk SATA. K1 startuje wtedy po polsku
+     od razu na pulpit, a język zmienisz w Ustawieniach. Włącz też wirtualizację w samej maszynie: System → Procesor →
+     „Enable Nested VT-x/AMD-V” (gdy pole jest szare: `VBoxManage modifyvm "NAZWA MASZYNY" --nested-hw-virt on`).
+     Przeglądarki w samym VirtualBoksie jeszcze nie sprawdziliśmy; najpewniej działa na prawdziwym komputerze.
+3. Uruchom. Po kilku sekundach pojawi się ekran powitalny (najpierw wybór języka), a po nim pulpit. Z myszą PS/2 kliknij w okno maszyny, żeby ją „złapać”
    (prawy Ctrl ją uwalnia). Polskie znaki: prawy Alt + litera (np. prawy Alt + a = ą).
 4. Wyłączenie: znak K1 na dolnym pasku → **Wyłącz**.
 

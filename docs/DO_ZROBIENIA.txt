@@ -90,6 +90,7 @@ Wygląd i okna:
     [ ] zmiana rozmiaru okien aplikacji K1 (Pliki, Notatki, Podgląd), przyciąganie okien do połowy ekranu; przewijanie
         w pozostałych sekcjach Ustawień
     [ ] ekran składający pulpit kartą; klatki na sekundę w Zasobach
+    [ ] obraz USB jako dysk maszyny wirtualnej: ekran powitalny z wyborem języka także tam (dziś K1 widzi zwykły dysk i startuje po polsku)
     [ ] maszyny wirtualne: rozdzielczość za oknem VirtualBoxa (dodatki gościa), VMware niesprawdzony; tablet USB (pozycja bezwzględna)
 
 Języki, Instalator, aktualizacje:
