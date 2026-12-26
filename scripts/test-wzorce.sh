@@ -291,7 +291,7 @@ PY
 # 0.10.7 step 6 (T8): the screen "Wyłączanie" lasts too short in QEMU for a picture (without a zone K1 powers off in a
 # moment) — the same function ekran draws it with (k1_wylaczanie) on the host, 1280 × 800, its still frame
 info "test wzorców: ekran „Wyłączanie” (k1_wylaczanie na hoście)"
-make -C "$K1_REPO" -s "$K1_BUDOWA/obj/podglad_wylaczania" >/dev/null || r=1
+make -C "$K1_REPO" -s BUDOWA="$K1_BUDOWA" "$K1_BUDOWA/obj/podglad_wylaczania" >/dev/null || r=1
 for motyw in jasny ciemny; do
     "$K1_BUDOWA/obj/podglad_wylaczania" 1280 800 "$([ $motyw = ciemny ] && echo 1 || echo 0)" 0 0 \
         > "$TESTY/.wylaczanie-$motyw.ppm" || r=1
@@ -302,7 +302,7 @@ done
 # disk with Windows for it, the host draws it with the window's own code (podglad_instalatora); step 2: where to install
 # K1, K1 beside other systems, K1 away from the disk
 info "test wzorców: Instalator z mapą dysków (na hoście)"
-make -C "$K1_REPO" -s "$K1_BUDOWA/obj/podglad_instalatora" >/dev/null || r=1
+make -C "$K1_REPO" -s BUDOWA="$K1_BUDOWA" "$K1_BUDOWA/obj/podglad_instalatora" >/dev/null || r=1
 for ekran in lista potwierdz gdzie obok usun; do
     for motyw in jasny ciemny; do
         "$K1_BUDOWA/obj/podglad_instalatora" $ekran "$([ $motyw = ciemny ] && echo 1 || echo 0)" \

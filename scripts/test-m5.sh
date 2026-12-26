@@ -7,7 +7,8 @@
 #    podłączenie — system zauważa zmiany, nic się nie zawiesza; (0.13.0 krok 5, ADR 0060, D6: A) mysz z USB po
 #    pulpicie czeka na zgodę: okienko „Podłączono nową mysz” (zrzut m5-zgoda-mysz), „Pozwól” → wejscie z nią;
 #    ta sama mysz ponownie — bez pytania; NEGATYWNE: klawiatura z USB → okienko, „Nie pozwalaj” → wejscie bez niej,
-#    jej klawisze nie przesuwają kursora; po jej odłączeniu pierwsza klawiatura działa dalej,
+#    jej klawisze nie przesuwają kursora; po jej odłączeniu pierwsza klawiatura działa dalej; (0.30.2) tablet USB —
+#    wskaźnik, który maszyny wirtualne dają zamiast myszy: zgoda jak dla myszy, potem kursor od razu tam, gdzie pokazuje,
 # 5. (0.5.8) pendrive z partycją K1-DANE podłączony po starcie → skarbiec i pulpit od nowa; (0.13.0 krok 5, D7: A)
 #    to pierwszy start na trwałym magazynie bez hasła — okienko „Ustaw hasło” (dysk-znak k1-test-haslo: kopia testowa
 #    pokazuje je tylko z nim; zrzut m5-ustaw-haslo), „Ustaw hasło” otwiera ekran zabezpieczeń na „Hasło” (0.13.0
@@ -142,6 +143,27 @@ sprawdz("nic poza tym: brak zgód bez pytania", "dopuszczone bez pytania" not in
 monitor(*["mouse_move 40 20"] * 2)
 x3, y3 = x2 + 80, y1 + 40
 sprawdz(f"mysz działa dalej po podłączaniu → {x3},{y3}", czekaj(rf"K1-EKRAN: kursor {x3},{y3} ", czas=20), str(kursor()))
+
+# 0.30.2: a virtual machine's tablet (QEMU's usb-tablet; virt-manager and VirtualBox give it instead of a mouse): it says where
+# the pointer is. A device that clicks: it waits for "Pozwól" like a mouse
+ew, eh = int(tryb.group(1)), int(tryb.group(2))
+n_o, n_p = ile(OCHRONA % "nowa mysz"), ile(r"K1-NADZORCA: urządzenia USB \(1\): Pozwól")
+monitor("device_add usb-tablet,id=tablet,bus=xhci.0")
+o = czekaj(OCHRONA % "nowa mysz", od=n_o, czas=30)
+q.tablet(ew // 3, eh // 3, ew, eh)
+sprawdz("tablet USB po pulpicie czeka na zgodę jak mysz; bez niej nie rusza kursora",
+        o and q.cisza(rf"K1-EKRAN: kursor {ew // 3},{eh // 3} ", 3), str(kursor()))
+if o:
+    pierwsza_mysz()
+    klik(int(o.group(2)), int(o.group(3)))
+sprawdz("„Pozwól” → wejscie z tabletem", czekaj(r"K1-NADZORCA: urządzenia USB \(1\): Pozwól", od=n_p, czas=30) and
+        czekaj(r"K1-WEJSCIE: urządzenie \d+: tablet \(wskaźnik maszyny wirtualnej\)", czas=30) and urzadzenia(4, czas=30))
+for x, y in ((ew // 3, eh // 3), (ew - 1, eh - 1), (0, 0), (ew // 2, eh // 2 + 7)):
+    q.tablet(x, y, ew, eh)
+    sprawdz(f"tablet: kursor od razu w {x},{y}", czekaj(rf"K1-EKRAN: kursor {x},{y} ", czas=20), str(kursor()))
+monitor("device_del tablet")
+sprawdz("odłączenie tabletu zauważone", czekaj(r"urządzenie wejścia odłączone \(event\d+\)", od=1, czas=30))
+idz(x3, y3)
 w, h, px = q.zrzut("usb", gdy=lambda w, h, px: krem(px(x3 + 3, y3 + 9)))
 sprawdz("zrzut: kursor w miejscu z logu", krem(px(x3 + 3, y3 + 9)), str(px(x3 + 3, y3 + 9)))
 sprawdz("bateria: powłoka dostała stan od nadzorcy (73 %, ładowanie, zasilacz podłączony)",

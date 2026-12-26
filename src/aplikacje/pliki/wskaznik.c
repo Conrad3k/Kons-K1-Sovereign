@@ -305,7 +305,7 @@ static void klawisz_edycji(unsigned kod, unsigned mody)
 
 void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
-    int i = wiersz_zaznaczonego();
+    int skok = k1_zazn_wiersz_klawisza(kod, wiersz_zaznaczonego(), n_widok, wierszy_widac());
     if (wartosc == 0)
         return;
     if (menu_otwarte()) { /* a key closes the menu (Esc: only that) */
@@ -317,8 +317,8 @@ void klawisz(unsigned kod, int wartosc, unsigned mody)
     }
     if (edycja.id != 0) {
         klawisz_edycji(kod, mody);
-    } else if (kod == KEY_DOWN || kod == KEY_UP) {
-        zaznacz_wiersz(i < 0 ? 0 : i + (kod == KEY_DOWN ? 1 : -1));
+    } else if (skok >= 0) {
+        zaznacz_wiersz(skok);
     } else if (kod == KEY_ENTER || kod == KEY_KPENTER) {
         zazn.n > 1 ? otworz_zaznaczone() : otworz(zaznaczony);
     } else if (kod == KEY_BACKSPACE) {

@@ -175,7 +175,8 @@ static const char *argv0(const struct apl_strefy *a, const char *program)
  * 2026-12-13). An ordinary program: no options; Mesa finds the card by itself, or none. One of documents: the files the
  * session was opened for — also when it asks for another start (81: its very first one only makes its profile, and shows
  * its splash screen for that, so a window tells nothing); not after its crash (79: it offers the documents back itself).
- * LibreOffice's own starter does the same (oosplash). */
+ * LibreOffice's own starter does the same (oosplash). One that updated itself and started again (KOD_OD_NOWA_SAM): started
+ * by K1 from the package's launcher, which takes the newest version. */
 static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *program, const char *wersja, char *env[])
 {
     char *argv[APL_PLIKOW + 2] = { (char *)argv0(a, program) };
@@ -189,7 +190,7 @@ static void uruchamiaj(struct sesja *s, const struct apl_strefy *a, const char *
             argv[3] = z_grafika ? "--disable-gpu-sandbox" : "--disable-gpu";
             argv[4] = z_grafika ? "--ignore-gpu-blocklist" : NULL;
         }
-        s->proba = chromium && z_grafika;
+        s->proba = chromium && z_grafika && !s->okno_bylo;
         pid_t pid = sesja_uruchom(program, argv, env, SESJA_UZYTKOWNIK, -1);
         loguj("aplikacja %s uruchomiona (%s%s%s)", a->obraz, a->skad == APL_PACZKA ? "wersja " : "program z warstwy",
               wersja, z_grafika ? ", szybka grafika" : "");
@@ -214,6 +215,7 @@ void aplikacja(int ster, int test)
     char program[300], wersja[APL_WERSJA_MAKS + 1] = "", *env[ENV_MAKS];
     struct sesja s;
     sesja_przygotuj(&s, ster, a->skad == APL_PACZKA); /* PACZKA: the application runs from its home */
+    s.wznowienia = a->skad == APL_PACZKA ? WZNOWIENIA_MAKS : 0; /* 0.30.2 (#168): it updates itself and starts again */
     s.pasek = a->pasek;   /* 0.15.0: its own top bar hidden by the compositor */
     if (a->silnik == APL_DOKUMENTY) { /* 0.28.5: before the agent, which writes to it; "pyta": the frame's X only asks */
         s.dokumenty = 1;

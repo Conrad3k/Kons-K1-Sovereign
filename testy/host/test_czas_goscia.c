@@ -1,6 +1,12 @@
 /* The line "czas S MS" the guest takes K1's time from (src/strefa/gosc/czas.c, ADR 0109). */
 #include "czas.h"
+#include "gosc.h"
 #include "k1_test_host.h"
+
+void loguj(const char *fmt, ...)
+{
+    (void)fmt;
+}
 
 int main(void)
 {

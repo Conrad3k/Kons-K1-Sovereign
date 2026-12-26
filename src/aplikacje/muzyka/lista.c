@@ -15,8 +15,8 @@
 #define LEWY 32
 #define KOL_NR LEWY
 #define KOL_TYTUL 72
-#define KOL_WYKONAWCA 456
-#define KOL_JAKOSC 680
+#define KOL_WYKONAWCA (SZER - 504)
+#define KOL_JAKOSC (SZER - 280)
 #define PRAWY (SZER - 32)
 
 static int32_t przesuniecie, reszta; /* px the list is scrolled by; parts of a notch */
@@ -64,7 +64,7 @@ static void album(struct rys *r, int k, int32_t y)
     if (k > 0)
         k1_prostokat(r->o, LEWY, y + 4, PRAWY - LEWY, 1, k1_kolor(m->linia, 255));
     if (nad == -2 - k)
-        k1_zaokraglony(r->o, LEWY - 12, (float)y + 8, PRAWY - LEWY + 24, ALBUM_H - 10, 8, k1_kolor(m->najechanie, 255));
+        k1_zaokraglony(r->o, LEWY - 12, (float)y + 8, (float)(PRAWY - LEWY + 24), ALBUM_H - 10, 8, k1_kolor(m->najechanie, 255));
     k1_tekst(r->o, K1_CZ_TEKST_MOCNA, LEWY, y + 30, muz_album(u), k1_kolor(m->tekst, 255), PRAWY - LEWY);
     if (u->o.rok > 0)
         snprintf(t, sizeof t, "%s  ·  %d", muz_wykonawca(u), u->o.rok);
@@ -85,7 +85,7 @@ static void utwor_wiersz(struct rys *r, int k, int32_t y)
     uint32_t tekst = gra ? m->akcent_tekst : m->tekst;
     char t[K1_DOK_NAZWA], czas[16], nazwa[16];
     if (gra || nad == k)
-        k1_zaokraglony(r->o, LEWY - 12, (float)y + 2, PRAWY - LEWY + 24, WIERSZ_H - 4, 8,
+        k1_zaokraglony(r->o, LEWY - 12, (float)y + 2, (float)(PRAWY - LEWY + 24), WIERSZ_H - 4, 8,
                        k1_kolor(gra ? m->zaznaczenie : m->najechanie, 255));
     if (gra)
         k1_ikona(r->o, g_stan == G_GRA ? K1_IK_GLOSNIK : K1_IK_GLOSNIK_CICHO, KOL_NR - 2, (float)y + 9, 18,
@@ -159,7 +159,7 @@ static void podsumowanie(char *t, size_t n)
 static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
 {
     static const char *const kolumny[] = { "#", TS("Tytuł"), TS("Wykonawca"), TS("Jakość") };
-    static const int32_t x[] = { KOL_NR, KOL_TYTUL, KOL_WYKONAWCA, KOL_JAKOSC };
+    const int32_t x[] = { KOL_NR, KOL_TYTUL, KOL_WYKONAWCA, KOL_JAKOSC };
     char t[96];
     int32_t w = k1_tekst(o, K1_CZ_TYTUL, LEWY, NAGLOWEK_Y + 42, z_pendrive() ? T("Muzyka z pendrive'a") : T("Biblioteka"),
                         k1_kolor(m->tekst, 255), 0);

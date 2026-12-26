@@ -141,6 +141,22 @@ static void t_formaty(void)
     EXPECT(k1_dok_typ((const uint8_t *)"RIFF\0\0\0\0WAVE", 12, 12) == K1_TYP_WAV);
 }
 
+/* 0.30.2: WebP files that Wuffs alone refuses (webp.c, wuffs.c: miejsce_pracy). */
+static void t_webp(void)
+{
+    struct obraz o;
+    t_polowy("bezstratny-exif.webp");
+    t_polowy("animacja.webp"); /* its first frame; the second is turned upside down */
+    EXPECT(przygotuj("alfa-waski.webp", 100, 100, &o) == 0 && o.w == 60 && o.h == 3);
+    EXPECT(blisko(&o, 4, 1, 0, 0, 0, 0) && blisko(&o, 55, 1, 0, 255, 0, 255));
+    free(o.px);
+    EXPECT(przygotuj("klatka.webp", 100, 100, &o) == 0 && o.w == 100 && o.h == 80 && o.zw == 100 && o.zh == 80);
+    EXPECT(blisko(&o, 9, 40, 0, 0, 0, 0) && blisko(&o, 11, 21, 255, 0, 0, 255) && blisko(&o, 73, 67, 0, 0, 255, 255) &&
+           blisko(&o, 74, 40, 0, 0, 0, 0) && blisko(&o, 40, 68, 0, 0, 0, 0));
+    free(o.px);
+    EXPECT(przygotuj("klatka-poza.webp", 100, 100, &o) == K1_DEK_BLAD_USZKODZONY && o.px == NULL);
+}
+
 /* Photos of 48 Mpx (8000 × 6000) and 100 Mpx (10000 × 10000): plain and progressive, shrunk to the wallpaper. */
 static void t_duze(void)
 {
@@ -286,6 +302,7 @@ int main(int argc, char **argv)
     t_czesc();
     t_dokumenty();
     t_formaty();
+    t_webp();
     if (getenv("K1_DUZE_ZDJECIA") == NULL || strcmp(getenv("K1_DUZE_ZDJECIA"), "1") == 0)
         t_duze();
     t_zle();

@@ -437,8 +437,20 @@ class Maszyna:
     def klawisze(self, *zdarzenia):
         """Keys going down and up one by one, in this order (0.10.5 step 6: Alt held while Tab is pressed twice — HMP's
         sendkey lets every key of a combination go at once): ("alt", 1), ("tab", 1), ("tab", 0), … with QEMU's key names
-        (qcode). Through QMP: the socket next to the monitor's (scripts/uruchom-qemu.sh: <monitor>.qmp). True when QEMU
-        took every one."""
+        (qcode). True when QEMU took every one."""
+        return self._zdarzenia_qmp([{"type": "key", "data": {"down": bool(w), "key": {"type": "qcode", "data": k}}}]
+                                   for k, w in zdarzenia)
+
+    def tablet(self, x, y, w, h):
+        """0.30.2: the pointer of a machine with a USB tablet (usb-tablet) put at (x, y) of a screen of w × h: QEMU takes
+        such a place only through QMP."""
+        def os_(nazwa, v, maks):
+            return {"type": "abs", "data": {"axis": nazwa, "value": (v * 32767 + (maks - 1) // 2) // (maks - 1)}}
+        return self._zdarzenia_qmp([[os_("x", x, w), os_("y", y, h)]])
+
+    def _zdarzenia_qmp(self, zdarzenia):
+        """Input events for QEMU, each a list of what happens at once, through QMP: the socket next to the monitor's
+        (scripts/uruchom-qemu.sh: <monitor>.qmp). True when it took every one."""
         s = socket.socket(socket.AF_UNIX)
         try:
             s.connect(self.mon + ".qmp")
@@ -446,9 +458,7 @@ class Maszyna:
             f = s.makefile("rwb")
             f.readline()  # the greeting
             polecenia = [{"execute": "qmp_capabilities"}] + [
-                {"execute": "input-send-event", "arguments": {"events": [
-                    {"type": "key", "data": {"down": bool(w), "key": {"type": "qcode", "data": k}}}]}}
-                for k, w in zdarzenia]
+                {"execute": "input-send-event", "arguments": {"events": z}} for z in zdarzenia]
             for p in polecenia:
                 f.write(json.dumps(p).encode() + b"\n")
                 f.flush()
@@ -605,6 +615,14 @@ class Maszyna:
             e = teraz
         self.klik(*self.srodek(e))
         return e
+
+    def zamknij(self, okno, czas=60):
+        """The window closed by its ×; True when it is gone and the bottom bar stands still again. The icon of an
+        application that is not pinned leaves the bar, which centres again: a click on another icon right after would
+        land beside it, or on its neighbour (0.30.2: test-dokumenty opened Zegar in place of Notatki)."""
+        self.klik_w(okno, "Zamknij")
+        return self.czekaj_na(lambda: self.element(okno) is None and
+                              not (self.element("Pasek", okno) or {"stan": 0})["stan"], czas=czas)
 
     def _czemu_nie(self, okno, nazwa, rodzaj, wyciszony):
         """Why klik_w had nothing to click, with the names that are there (what to write in the test instead)."""

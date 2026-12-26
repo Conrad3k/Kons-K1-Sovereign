@@ -17,11 +17,16 @@
  * (FLAC, WAV, MP3 with a Xing/VBRI header: exact; MP3 without: from the bit rate; Ogg Vorbis: from the nominal bit rate),
  * the tags. 0, or K1_MUZ_BLAD_FORMAT when its headers are not those of `typ`. */
 int muz_opis_pliku(const uint8_t *p, size_t n, uint64_t calosc, int typ, struct k1_muz_opis *o);
+/* 0.30.2: how many pieces (K1_DOK_KAWALEK) from the start of the file its description takes, when a cover in its first
+ * `n` bytes goes past them (FLAC: a block, MP3: the ID3v2 tag): 2..K1_MUZ_OPIS_KAWALKI, or 0 — nothing more to read. */
+int muz_opis_kawalki(const uint8_t *p, size_t n, uint64_t calosc, int typ);
 
 /* --- tagi.c --- */
 /* An ID3v2 tag at the start of `p`: its whole length (with the header and the footer) and its texts put into `o`
  * (only fields still empty); 0 when there is none. Never more than `n`. */
 size_t muz_id3v2(const uint8_t *p, size_t n, struct k1_muz_opis *o);
+/* The length its header says, whatever `n` (from 10 bytes on); 0 when there is none. */
+size_t muz_id3v2_dlugosc(const uint8_t *p, size_t n);
 /* An ID3v1 tag in the last 128 bytes of `p` (the whole file): its texts into the fields of `o` still empty. */
 void muz_id3v1(const uint8_t *p, size_t n, struct k1_muz_opis *o);
 /* A Vorbis comment (FLAC's VORBIS_COMMENT, the second packet of Ogg Vorbis without its 7 bytes "\x03vorbis"): the

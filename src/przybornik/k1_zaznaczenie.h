@@ -27,5 +27,8 @@ void k1_zazn_wszystko(struct k1_zaznaczenie *z, const uint32_t *kolejnosc, int n
 int k1_zazn_jest(const struct k1_zaznaczenie *z, uint32_t id);
 /* Only entries for which `jest` says 1 stay (the list changed: gone, or shown elsewhere now); how many stay. */
 int k1_zazn_przytnij(struct k1_zaznaczenie *z, int (*jest)(uint32_t id));
+/* The row key `kod` goes to from row `teraz` (-1: none) of `n`, `widac` of them on view at once: ↑ ↓ PgUp PgDn Home
+ * End. -1: not such a key, or nowhere to go. */
+int k1_zazn_wiersz_klawisza(unsigned kod, int teraz, int n, int widac);
 
 #endif

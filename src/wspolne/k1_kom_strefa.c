@@ -141,6 +141,8 @@ int k1_kom_sprawdz_strefa(const struct k1_komunikat *k, enum k1_kanal_kierunek k
     case K1_KOM_STREFA_ZAMYKA:
     case K1_KOM_STREFA_OBRAZ_W_OKNIE:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && zera(k, 0);
+    case K1_KOM_STREFA_ZEGAR: /* 0.30.2 */
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && zera(k, 0);
     case K1_KOM_STREFA_ZAMKNIJ:
         return kier == K1_KIER_OD_NADZORCY && strefa(k->obiekt) && zera(k, 0);
     case K1_KOM_STREFA_FOKUS:

@@ -1,4 +1,4 @@
-/* K1 wejscie — reads keyboards, mice and touchpads (evdev) and forwards events to `ekran`.
+/* K1 wejscie — reads keyboards, mice, touchpads and tablets of virtual machines (evdev) and forwards events to `ekran`.
  *
  * SPEC §7: the input process reads evdev and passes events to the screen process. It knows
  * nothing about the screen; it only translates Linux input events into K1 messages
@@ -8,7 +8,7 @@
  *
  * (ADR 0007): own UID, no capabilities, seccomp (ioctl only of the evdev type), Landlock without
  * any path. The supervisor opens the input devices and passes them as fds 4, 5, ...; devices that
- * are neither a keyboard, a mouse nor a touchpad are closed here (hotplug: nadzorca starts us again).
+ * are none of these are closed here (hotplug: nadzorca starts us again).
  * 0.10.0 step 4: the wheel (REL_WHEEL, REL_HWHEEL, their "hi-res" forms) and touchpads in their own mode
  * (touchpad.c) — K1_ZD_PRZEWIJANIE; each device's name and ids go to the log (S29: which touchpad a laptop has).
  * 0.12.0 step 2: a device with only the volume keys (a laptop's "extra buttons", a USB keyboard's "Consumer Control") is
@@ -39,7 +39,8 @@
 
 /* GLOSNOSC: has the volume keys (0.12.0 step 2); JASNOSC: the brightness keys (0.23.0 — on laptops mostly a device of
  * their own, ACPI's "Video Bus") */
-enum { MYSZ = 1, KLAWIATURA = 2, TOUCHPAD = 4, GLOSNOSC = 8, JASNOSC = 16 };
+enum { MYSZ = 1, KLAWIATURA = 2, TOUCHPAD = 4, GLOSNOSC = 8, JASNOSC = 16,
+       TABLET = 32 }; /* 0.30.2: the "USB tablet" virtual machines give for a mouse: it says where the pointer is */
 #define KLAWISZE (GLOSNOSC | JASNOSC) /* a device of these keys only: nothing else of it passes */
 
 struct urzadzenie {
@@ -48,6 +49,8 @@ struct urzadzenie {
     int32_t kx, ky;  /* the wheel (1/K1_ZD_ZABEK of a notch, K1's direction) until SYN_REPORT */
     int dokladne_x, dokladne_y; /* REL_HWHEEL_HI_RES / REL_WHEEL_HI_RES: the plain ones are ignored */
     struct touchpad tp;
+    struct input_absinfo ax, ay; /* TABLET: its ranges, .value: where it is */
+    int ruszony;                 /* TABLET: it moved since the last SYN_REPORT */
 };
 
 static struct urzadzenie u[MAKS_URZADZEN];
@@ -95,6 +98,26 @@ static void wyslij_ruch(struct urzadzenie *d)
         d->dy -= sy;
         wyslij(&z);
     }
+}
+
+/* A tablet's value as a part of its range: 0..K1_ZD_POLOZENIE_MAX, also for a value outside the range. */
+static int16_t czesc_zakresu(const struct input_absinfo *a)
+{
+    int64_t dl = (int64_t)a->maximum - a->minimum, v = (int64_t)a->value - a->minimum;
+    if (dl <= 0 || v <= 0)
+        return 0;
+    return (int16_t)(v >= dl ? K1_ZD_POLOZENIE_MAX : v * K1_ZD_POLOZENIE_MAX / dl);
+}
+
+static void wyslij_polozenie(struct urzadzenie *d)
+{
+    struct k1_zdarzenie z = { .wersja = K1_ZDARZENIE_WERSJA, .typ = K1_ZD_POLOZENIE, .dlugosc = sizeof z };
+    if (!d->ruszony)
+        return;
+    d->ruszony = 0;
+    z.dx = czesc_zakresu(&d->ax);
+    z.dy = czesc_zakresu(&d->ay);
+    wyslij(&z);
 }
 
 static void wyslij_kolko(struct urzadzenie *d)
@@ -163,7 +186,7 @@ static void obsluz(struct urzadzenie *d, const struct input_event *ev)
             if (ev->value == 1)
                 klawisz_dla_touchpadow(ev);
         } else {
-            return; /* joystick/tablet buttons etc. are not used */
+            return; /* the buttons of a joystick etc. are not used */
         }
         z.kod = ev->code;
         z.wartosc = (int16_t)ev->value;
@@ -177,8 +200,15 @@ static void obsluz(struct urzadzenie *d, const struct input_event *ev)
         else
             kolko(d, ev);
         break;
+    case EV_ABS:
+        if (d->rodzaj & TABLET && (ev->code == ABS_X || ev->code == ABS_Y)) {
+            (ev->code == ABS_X ? &d->ax : &d->ay)->value = ev->value;
+            d->ruszony = 1;
+        }
+        break;
     case EV_SYN:
         if (ev->code == SYN_REPORT) {
+            wyslij_polozenie(d);
             wyslij_ruch(d);
             wyslij_kolko(d);
         }
@@ -226,7 +256,7 @@ static int ma_sloty(int fd, const unsigned long *bezwzgl, const unsigned long *w
     return 1;
 }
 
-/* What the device at fd is (MYSZ | KLAWIATURA, TOUCHPAD; 0: none of them); a touchpad gets its ranges. */
+/* What the device at fd is (MYSZ | KLAWIATURA, TOUCHPAD, TABLET; 0: none of them); a touchpad and a tablet get their ranges. */
 static int rozpoznaj(struct urzadzenie *d, int fd)
 {
     unsigned long typy[EV_MAX / BITY_NA_LONG + 1], klawisze[KEY_MAX / BITY_NA_LONG + 1],
@@ -258,12 +288,18 @@ static int rozpoznaj(struct urzadzenie *d, int fd)
             tp_sloty(&d->tp, dlonie);
         r = TOUCHPAD;
     }
+    /* a tablet: a place and a mouse's button — no finger or pen on it (those of the hand say BTN_TOUCH), no touch screen */
+    if (r == 0 && BIT_JEST(typy, EV_ABS) && BIT_JEST(bezwzgl, ABS_X) && BIT_JEST(bezwzgl, ABS_Y) &&
+        BIT_JEST(klawisze, BTN_LEFT) && !BIT_JEST(klawisze, BTN_TOUCH) && !BIT_JEST(klawisze, BTN_TOOL_FINGER) &&
+        !BIT_JEST(wlasc, INPUT_PROP_DIRECT) && ioctl_k1(fd, EVIOCGABS(ABS_X), &d->ax) == 0 &&
+        ioctl_k1(fd, EVIOCGABS(ABS_Y), &d->ay) == 0)
+        r = TABLET;
     /* volume keys (or, 0.14.8 step 4, the microphone's: hid-asus gives the vendor keys of an ASUS keyboard as a device
      * of their own) */
-    if (r != TOUCHPAD && r != MYSZ && BIT_JEST(typy, EV_KEY) &&
+    if (r != TOUCHPAD && r != MYSZ && r != TABLET && BIT_JEST(typy, EV_KEY) &&
         ((BIT_JEST(klawisze, KEY_VOLUMEUP) && BIT_JEST(klawisze, KEY_VOLUMEDOWN)) || BIT_JEST(klawisze, KEY_MICMUTE)))
         r |= GLOSNOSC;
-    if (r != TOUCHPAD && r != MYSZ && BIT_JEST(typy, EV_KEY) && BIT_JEST(klawisze, KEY_BRIGHTNESSUP) &&
+    if (r != TOUCHPAD && r != MYSZ && r != TABLET && BIT_JEST(typy, EV_KEY) && BIT_JEST(klawisze, KEY_BRIGHTNESSUP) &&
         BIT_JEST(klawisze, KEY_BRIGHTNESSDOWN))
         r |= JASNOSC;
     return r;
@@ -278,6 +314,8 @@ static const char *rodzaj_nazwa(const struct urzadzenie *d)
         return d->tp.przyciskowy ? "touchpad (cały jest przyciskiem, rozróżnia palce)" : "touchpad (rozróżnia palce)";
     if (d->rodzaj == TOUCHPAD)
         return d->tp.przyciskowy ? "touchpad (cały jest przyciskiem)" : "touchpad";
+    if (d->rodzaj == TABLET)
+        return "tablet (wskaźnik maszyny wirtualnej)";
     if (r == 0)
         return d->rodzaj == KLAWISZE ? "klawisze głośności i jasności"
                : g                   ? "klawisze głośności"
@@ -289,7 +327,7 @@ static const char *rodzaj_nazwa(const struct urzadzenie *d)
     return d->dokladne_y ? "mysz (kółko dokładne)" : "mysz";
 }
 
-/* Keeps the passed descriptors (fds 4..) that are keyboards, mice or touchpads; closes the others. */
+/* Keeps the passed descriptors (fds 4..) that are keyboards, mice, touchpads or tablets; closes the others. */
 static void znajdz_urzadzenia(void)
 {
     int fd;

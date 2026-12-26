@@ -31,6 +31,12 @@ ekran daje tuż przed `WITAJ`; gdy się zmieni, `k1_aplikacja` wymienia okno i r
 w pikselach ekranu, a `k1_obraz_szer` i `k1_obraz_wys` dają jego rozmiar w pikselach interfejsu. Zdjęcia i obrazy liczone piksel po
 pikselu (Podgląd, miniatury, tapety) są w pikselach ekranu, więc są ostre w każdej skali.
 
+### Mały ekran
+Aplikacja mówi, jak duże okno chce (`szer`, `wys`), a szkielet (`rozmiar()` w `k1_aplikacja.c`) zmniejsza je, gdy ekran nie ma tyle
+miejsca: przed pierwszym rysowaniem i po zmianie skali. Okno nigdy nie jest szersze niż ekran ani wyższe niż miejsce pod górnym paskiem
+(wyższego ekran by nie przyjął). Pliki, Podgląd i Muzyka mają `elastyczne` = 1: układ liczą z `apl.szer` i `apl.wys`, więc stoją całe
+między paskami. Nowe okno większe niż 760 × 520 też powinno być elastyczne — najmniejszy ekran w skali 125 % ma 1024 × 640 pikseli interfejsu.
+
 ### Opis ekranu dla testów (ADR 0045)
 W obrazie testowym okno ma tabelę elementów (`k1_opis_klient.c`): przyciski, menu, segmenty i ramkę zgłasza przybornik sam. Własne
 elementy aplikacja zgłasza `k1_el(rodzaj, nazwa, x, y, w, h, stan)` tam, gdzie je rysuje — tylko z nazwą K1, nigdy z tekstem

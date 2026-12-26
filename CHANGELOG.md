@@ -11,6 +11,106 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.30.3] — 2026-12-26
+
+**Discord updates itself again, animated WebP pictures open, and K1 fits small screens and more virtual machines.**
+
+This is the newest Beta (0.30.2) on the Main branch, checked on laptops. It is the result of a night of trying to break K1.
+
+### Fixed
+- **Discord after a longer break** ([#168](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/168)): Discord downloaded its new version, started it and quit the old one. K1 took that for the end of the app and closed the session, so the next start began the same update again. Now the session stays open, and the new version starts in it.
+- **WebP pictures:** animated ones (stickers, for example) and lossless ones with a color profile or photo data opened as “damaged”. Now they open; an animation shows its first frame.
+- **Virtual machines with a USB tablet:** virt-manager and some VirtualBox setups give K1 a tablet in place of a mouse, and the pointer did not move. Now it does, and there is no need to capture it.
+- **Small screens:** at 1280 × 800 with the interface at 125%, and at 800 × 600, Viewer and Music did not open at all. Now they fit between the bars, and so does Files. On screens under 1280 × 800, 1366 × 768 laptops included, a new window no longer opens partly under the bottom bar or past the right edge.
+- **Computers with a dead clock battery:** they start with a date from years ago, and K1 corrects it from the internet. A browser opened before that kept the old date and refused every secure page. Now open sessions get the right time as well.
+- **Songs with a large cover** (over 1 MB, common in hi-res files): Music listed them without a length or a title until you played them. Now both are there at once. ADPCM WAV recordings show their real length.
+- **Deep folders in Files:** a folder more than 16 levels down on a USB stick did not open, without a word why. Now Files goes 32 levels down, and a long path always shows the folder you are in.
+- **Sound at the start of Discord on a slow computer:** Discord waits for its sound server up to 40 seconds, up from 10. Without the server it crashed.
+
+### Added
+- **Page Up, Page Down, Home and End** move along the list in Files and in the file picker.
+
+### Under the hood
+- The manual gives the real size of the ISO, about 55 MB.
+- New tests: an app that restarts itself after an update, the tablet of a virtual machine, every K1 window on small screens, and a session whose computer gets its time from the internet late.
+
+### Po polsku
+
+**Discord znów sam się aktualizuje, animowane obrazy WebP się otwierają, a K1 mieści się na małych ekranach i działa w większej liczbie maszyn wirtualnych.**
+
+To najnowsza Beta (0.30.2) na gałęzi Głównej, sprawdzona na laptopach. Jest wynikiem nocy, w której K1 był celowo psuty na różne sposoby.
+
+Opis w K1: Discord po dłuższej przerwie znów sam się aktualizuje, zamiast zamykać się w kółko. Otwierają się animowane obrazy WebP i naklejki. Okna mieszczą się na małych ekranach, a kursor działa też w maszynach wirtualnych, które mają tablet USB zamiast myszy.
+
+### Naprawione
+- **Discord po dłuższej przerwie** ([#168](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/168)): Discord pobierał nową wersję, uruchamiał ją i kończył starą. K1 brał to za koniec aplikacji i zamykał sesję, więc następny start zaczynał tę samą aktualizację od nowa. Teraz sesja trwa, a nowa wersja uruchamia się w niej.
+- **Obrazy WebP:** animowane (na przykład naklejki) i bezstratne z profilem kolorów albo danymi zdjęcia otwierały się jako „uszkodzone”. Teraz się otwierają; animacja pokazuje swoją pierwszą klatkę.
+- **Maszyny wirtualne z tabletem USB:** virt-manager i część ustawień VirtualBoksa dają K1 tablet zamiast myszy, a kursor się wtedy nie ruszał. Teraz się rusza i nie trzeba go „łapać”.
+- **Małe ekrany:** przy 1280 × 800 i skali 125% oraz przy 800 × 600 Podgląd i Muzyka w ogóle się nie otwierały. Teraz mieszczą się między paskami, a Pliki razem z nimi. Na ekranach mniejszych niż 1280 × 800, także w laptopach 1366 × 768, nowe okno nie otwiera się już częściowo pod dolnym paskiem ani za prawą krawędzią.
+- **Komputery z rozładowaną baterią zegara:** startują z datą sprzed lat, a K1 poprawia ją z internetu. Przeglądarka otwarta wcześniej zostawała ze starą datą i odrzucała każdą bezpieczną stronę. Teraz właściwą godzinę dostają też otwarte sesje.
+- **Utwory z dużą okładką** (ponad 1 MB, częste w plikach hi-res): Muzyka pokazywała je bez długości albo tytułu, dopóki się ich nie włączyło. Teraz widać je od razu. Nagrania WAV w ADPCM mają swoją prawdziwą długość.
+- **Głębokie foldery w Plikach:** folder ponad 16 poziomów w głąb pendrive'a nie otwierał się i nic nie mówiło dlaczego. Teraz Pliki wchodzą 32 poziomy w głąb, a długa ścieżka zawsze pokazuje folder, w którym jesteś.
+- **Dźwięk przy starcie Discorda na wolnym komputerze:** Discord czeka na swój serwer dźwięku do 40 sekund zamiast 10. Bez niego się wywracał.
+
+### Dodane
+- **Page Up, Page Down, Home i End** przesuwają się po liście w Plikach i w oknie wyboru pliku.
+
+### Pod spodem
+- Instrukcja podaje prawdziwy rozmiar ISO, ok. 55 MB.
+- Nowe testy: aplikacja, która po aktualizacji uruchamia się od nowa, tablet maszyny wirtualnej, każde okno K1 na małych ekranach i sesja otwarta, zanim komputer poznał godzinę z internetu.
+
+
+## [0.30.2] BETA — 2026-12-26
+
+**Beta release: Discord updates itself again, animated WebP pictures open, and the pointer works in more virtual machines.**
+
+This release is the result of a night of trying to break K1. The faults found on the way are fixed below.
+
+### Fixed
+- **Discord after a longer break** ([#168](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/168)): Discord downloaded its new version, started it and quit the old one. K1 took that for the end of the app and closed the session, so the next start began the same update again. Now the session stays open, and the new version starts in it.
+- **WebP pictures:** animated ones (stickers, for example) and lossless ones with a color profile or photo data opened as “damaged”. Now they open; an animation shows its first frame.
+- **Virtual machines with a USB tablet:** virt-manager and some VirtualBox setups give K1 a tablet in place of a mouse, and the pointer did not move. Now it does, and there is no need to capture it.
+- **Songs with a large cover** (over 1 MB, common in hi-res files): Music listed them without a length or a title until you played them. Now both are there at once.
+- **Computers with a dead clock battery:** they start with a date from years ago, and K1 corrects it from the internet. A browser opened before that kept the old date and refused every secure page. Now open sessions get the right time as well.
+- **Small screens:** at 1280 × 800 with the interface at 125%, and at 800 × 600, Viewer and Music did not open at all. Now they fit between the bars, and so does Files. On screens under 1280 × 800, 1366 × 768 laptops included, a new window no longer opens partly under the bottom bar or past the right edge.
+- **Deep folders in Files:** a folder more than 16 levels down on a USB stick did not open, without a word why. Now Files goes 32 levels down, and a long path always shows the folder you are in.
+- **Length of ADPCM WAV recordings:** Music showed a wrong time for them.
+- **Sound at the start of Discord on a slow computer:** Discord waits for its sound server up to 40 seconds, up from 10. Without the server it crashed.
+
+### Added
+- **Page Up, Page Down, Home and End** move along the list in Files and in the file picker.
+
+### Under the hood
+- The manual gave the wrong size of the ISO. It is about 55 MB.
+- New tests: an app that restarts itself after an update, the tablet of a virtual machine, every K1 window on small screens, and a session whose computer gets its time from the internet late.
+
+### Po polsku
+
+**Wydanie Beta: Discord znów sam się aktualizuje, animowane obrazy WebP się otwierają, a kursor działa w większej liczbie maszyn wirtualnych.**
+
+To wydanie jest wynikiem nocy, w której K1 był celowo psuty na różne sposoby. Znalezione przy tym błędy są naprawione niżej.
+
+Opis w K1: Discord po dłuższej przerwie znów sam się aktualizuje, zamiast zamykać się w kółko. Otwierają się animowane obrazy WebP i naklejki. Kursor działa też w maszynach wirtualnych, które mają tablet USB zamiast myszy.
+
+### Naprawione
+- **Discord po dłuższej przerwie** ([#168](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/168)): Discord pobierał nową wersję, uruchamiał ją i kończył starą. K1 brał to za koniec aplikacji i zamykał sesję, więc następny start zaczynał tę samą aktualizację od nowa. Teraz sesja trwa, a nowa wersja uruchamia się w niej.
+- **Obrazy WebP:** animowane (na przykład naklejki) i bezstratne z profilem kolorów albo danymi zdjęcia otwierały się jako „uszkodzone”. Teraz się otwierają; animacja pokazuje swoją pierwszą klatkę.
+- **Maszyny wirtualne z tabletem USB:** virt-manager i część ustawień VirtualBoksa dają K1 tablet zamiast myszy, a kursor się wtedy nie ruszał. Teraz się rusza i nie trzeba go „łapać”.
+- **Utwory z dużą okładką** (ponad 1 MB, częste w plikach hi-res): Muzyka pokazywała je bez długości albo tytułu, dopóki się ich nie włączyło. Teraz widać je od razu.
+- **Komputery z rozładowaną baterią zegara:** startują z datą sprzed lat, a K1 poprawia ją z internetu. Przeglądarka otwarta wcześniej zostawała ze starą datą i odrzucała każdą bezpieczną stronę. Teraz właściwą godzinę dostają też otwarte sesje.
+- **Małe ekrany:** przy 1280 × 800 i skali 125% oraz przy 800 × 600 Podgląd i Muzyka w ogóle się nie otwierały. Teraz mieszczą się między paskami, a Pliki razem z nimi. Na ekranach mniejszych niż 1280 × 800, także w laptopach 1366 × 768, nowe okno nie otwiera się już częściowo pod dolnym paskiem ani za prawą krawędzią.
+- **Głębokie foldery w Plikach:** folder ponad 16 poziomów w głąb pendrive'a nie otwierał się i nic nie mówiło dlaczego. Teraz Pliki wchodzą 32 poziomy w głąb, a długa ścieżka zawsze pokazuje folder, w którym jesteś.
+- **Długość nagrań WAV w ADPCM:** Muzyka pokazywała dla nich zły czas.
+- **Dźwięk przy starcie Discorda na wolnym komputerze:** Discord czeka na swój serwer dźwięku do 40 sekund zamiast 10. Bez niego się wywracał.
+
+### Dodane
+- **Page Up, Page Down, Home i End** przesuwają się po liście w Plikach i w oknie wyboru pliku.
+
+### Pod spodem
+- Instrukcja podawała zły rozmiar ISO. Ma ok. 55 MB.
+- Nowe testy: aplikacja, która po aktualizacji uruchamia się od nowa, tablet maszyny wirtualnej, każde okno K1 na małych ekranach i sesja otwarta, zanim komputer poznał godzinę z internetu.
+
+
 ## [0.30.1] — 2026-12-26
 
 **A touchpad that zooms and swipes, USB sticks that open and save, sharper photos, music above 48 kHz, and calmer windows.**

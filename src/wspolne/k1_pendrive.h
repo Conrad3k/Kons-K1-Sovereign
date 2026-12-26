@@ -23,7 +23,7 @@
 #define K1_PEN_FOLDER_MAKS 16384 /* entries of one folder Pliki take, list after list (0.8.2 step 2; = K1_DOK_MAKS) */
 #define K1_PEN_LISTA_MAKS (K1_PEN_LISTA_NAGL + K1_PEN_WPISOW * K1_PEN_WPIS_BAJTY)
 #define K1_PEN_ID_MAKS 0x7fffffff
-#define K1_PEN_GLEBOKOSC 16 /* folders inside folders Pliki follows on a stick */
+#define K1_PEN_GLEBOKOSC 32 /* folders inside folders Pliki follows on a stick */
 _Static_assert(32 + K1_DOK_NAZWA == K1_PEN_WPIS_BAJTY, "k1_pendrive: layout");
 _Static_assert(K1_PEN_FOLDER_MAKS == K1_DOK_MAKS && K1_PEN_FOLDER_MAKS % K1_PEN_WPISOW == 0, "k1_pendrive: whole lists");
 

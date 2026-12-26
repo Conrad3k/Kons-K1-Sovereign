@@ -39,6 +39,8 @@ static int poprawne(const struct k1_zdarzenie *z)
                (z->kod != K1_ZD_SZCZYP_START || z->wartosc == K1_ZD_SKALA_JEDEN) && bez_przesuniecia(z);
     case K1_ZD_GEST:
         return w(z->kod, K1_ZD_GEST_GORA, K1_ZD_GEST_PRAWO) && z->wartosc == 0 && bez_przesuniecia(z);
+    case K1_ZD_POLOZENIE: /* 0.30.2; dx, dy <= INT16_MAX as they are */
+        return z->kod == 0 && z->wartosc == 0 && z->dx >= 0 && z->dy >= 0;
     default:
         return 0;
     }

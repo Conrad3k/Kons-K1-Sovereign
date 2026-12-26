@@ -38,6 +38,7 @@ static inline void *k1_wuffs_memset(void *p, int c, size_t n)
 #include "k1_dokument.h"
 #include "dokument.h"
 #include "obraz.h"
+#include "webp.h"
 
 /* The decoders: X(file type K1_TYP_*, Wuffs module). A new format: one line here, one in K1_TYPY (family "obrazy")
  * and its test in k1_dok_typ — and its WUFFS_CONFIG__MODULE__ above. */
@@ -99,12 +100,20 @@ static int miesci_sie(uint64_t n, uint32_t w, uint32_t h, uint64_t praca)
     return n + (uint64_t)w * h * 4 + praca > K1_DEK_PAMIEC ? K1_DEK_BLAD_PAMIEC : 0;
 }
 
+/* The work area of the picture. Wuffs 0.4.0-alpha.12 forgets that a lossy WebP with transparency keeps w × h bytes of it for
+ * the transparency before what its VP8 decoder needs, and then refuses the file ("bad workbuf length"): here they are added
+ * (found 0.30.2; a longer area is allowed, only the part it asks for is used). */
+static uint64_t miejsce_pracy(const struct dekoder *dek, void *d, uint32_t w, uint32_t h)
+{
+    return dek->praca(d) + (dek->typ == K1_TYP_WEBP ? (uint64_t)w * h : 0);
+}
+
 /* Decodes the frame into a new buffer of w × h pixels (transparent black where the file gives nothing). */
 static int klatka(const struct dekoder *dek, void *d, wuffs_base__image_config *ic, wuffs_base__io_buffer *zr,
-                  struct obraz *o)
+                  uint64_t inne, struct obraz *o)
 {
     uint32_t w = wuffs_base__pixel_config__width(&ic->pixcfg), h = wuffs_base__pixel_config__height(&ic->pixcfg);
-    uint64_t praca_dl = dek->praca(d);
+    uint64_t praca_dl = miejsce_pracy(dek, d, w, h);
     uint8_t *praca;
     wuffs_base__pixel_buffer pb;
     int wynik;
@@ -112,7 +121,7 @@ static int klatka(const struct dekoder *dek, void *d, wuffs_base__image_config *
         return K1_DEK_BLAD_USZKODZONY;
     o->w = w; /* also when it is too large: dekoder says how large */
     o->h = h;
-    wynik = miesci_sie(zr->meta.wi, w, h, praca_dl);
+    wynik = miesci_sie(zr->meta.wi + inne, w, h, praca_dl);
     if (wynik != 0)
         return wynik;
     wuffs_base__pixel_config__set(&ic->pixcfg, WUFFS_BASE__PIXEL_FORMAT__BGRA_PREMUL, WUFFS_BASE__PIXEL_SUBSAMPLING__NONE,
@@ -138,7 +147,8 @@ static int klatka(const struct dekoder *dek, void *d, wuffs_base__image_config *
     return wynik;
 }
 
-int obraz_dekoduj(const uint8_t *dane, size_t n, struct obraz *o)
+/* One picture as Wuffs reads it; `inne`: bytes that dekoder holds besides this file. */
+static int z_wuffs(const uint8_t *dane, size_t n, uint64_t inne, struct obraz *o)
 {
     const struct dekoder *dek = dekoder_typu(obraz_rodzaj(dane, n));
     wuffs_base__image_config ic;
@@ -154,9 +164,41 @@ int obraz_dekoduj(const uint8_t *dane, size_t n, struct obraz *o)
         return K1_DEK_BLAD_PAMIEC;
     memset(&ic, 0, sizeof ic);
     if (stan_dobry(dek->konfiguracja(d, &ic, &zr)))
-        wynik = klatka(dek, d, &ic, &zr, o);
+        wynik = klatka(dek, d, &ic, &zr, inne, o);
     free(d);
     return wynik;
+}
+
+/* The frame `k` of an animation smaller than its picture, in its place on it: o as obraz_dekoduj; n: the whole file. */
+static int na_obrazie(const struct webp_klatka *k, size_t n, struct obraz *o)
+{
+    struct obraz f;
+    uint64_t obraz = (uint64_t)k->cw * k->ch;
+    int r;
+    memset(o, 0, sizeof *o);
+    o->w = k->cw, o->h = k->ch;
+    r = miesci_sie(n + k->dl, k->cw, k->ch, 0);
+    if (r != 0 || (r = z_wuffs(k->plik, k->dl, n + obraz * 4, &f)) != 0)
+        return r;
+    if (f.w != k->w || f.h != k->h)
+        r = K1_DEK_BLAD_USZKODZONY;
+    else if ((o->px = calloc((size_t)obraz, 4)) == NULL)
+        r = K1_DEK_BLAD_PAMIEC;
+    for (uint32_t y = 0; r == 0 && y < k->h; y++)
+        memcpy(o->px + (size_t)(k->y + y) * k->cw + k->x, f.px + (size_t)y * k->w, (size_t)k->w * 4);
+    free(f.px);
+    return r;
+}
+
+int obraz_dekoduj(const uint8_t *dane, size_t n, struct obraz *o)
+{
+    struct webp_klatka k;
+    int r;
+    if (!webp_pierwsza_klatka(dane, n, &k))
+        return z_wuffs(dane, n, 0, o);
+    r = k.w == k.cw && k.h == k.ch ? z_wuffs(k.plik, k.dl, n, o) : na_obrazie(&k, n, o);
+    free(k.plik);
+    return r;
 }
 
 /* ---- a file inside an archive (dokument.c) ---- */

@@ -10,6 +10,8 @@ albo inny program, a nie nasz kod. Użycie: python3 -I obrazy_dekoder.py KATALOG
   (0.8.2 krok 3)
   kolory.gif / kolory.bmp / paleta.bmp        jak kolory.png; GIF animowany: pierwsza klatka czerwona
   kolory-stratny.webp / kolory.webp           WebP stratny (VP8) i bezstratny (VP8L), alfa-stratny.webp z alfą
+  alfa-waski.webp, bezstratny-exif.webp       (0.30.2) stratny z alfą 60×3; bezstratny z EXIF; animacja.webp — jak kolory.png
+  klatka.webp / klatka-poza.webp              animacja: klatka 64×48 w punkcie (10, 20) obrazu 100×80; wystająca poza niego
   48mpx.jpg, 48mpx-prog.jpg                   8000×6000 (tryb 48 Mpx w telefonach), zwykły i progresywny
   100mpx.jpg, 100mpx-prog.jpg                 10000×10000 — dokładnie granica
   101mpx.jpg                                  nagłówek 10050×10000 (za duży — dekoder ma powiedzieć ile)
@@ -95,6 +97,31 @@ kolory.convert("P", palette=Image.ADAPTIVE, colors=4).save(f"{OUT}/paleta.bmp")
 kolory.save(f"{OUT}/kolory-stratny.webp", quality=95)
 kolory.save(f"{OUT}/kolory.webp", lossless=True)
 pol((32, 32), (0, 0, 0, 0), (0, 255, 0, 255), "RGBA").save(f"{OUT}/alfa-stratny.webp", quality=95)
+
+# ---- 0.30.2: pliki WebP, których sam Wuffs nie czyta: wąskie z przezroczystością, bezstratne z EXIF, animacje ----
+pol((60, 3), (0, 0, 0, 0), (0, 255, 0, 255), "RGBA").save(f"{OUT}/alfa-waski.webp", quality=95)
+exif = Image.Exif()
+exif[0x0112] = 1
+kolory.save(f"{OUT}/bezstratny-exif.webp", lossless=True, exif=exif.tobytes())
+kolory.save(f"{OUT}/animacja.webp", save_all=True, append_images=[kolory.rotate(180)], duration=100, lossless=True)
+
+
+def le24(v):
+    return struct.pack("<I", v)[:3]
+
+
+def animacja(x, y, klatka, w, h, cw, ch):
+    """Animowany WebP z jedną klatką w × h w punkcie (x, y) obrazu cw × ch."""
+    b = io.BytesIO()
+    klatka.save(b, format="WEBP", lossless=True)
+    c = le24(x // 2) + le24(y // 2) + le24(w - 1) + le24(h - 1) + le24(100) + b"\0" + b.getvalue()[12:]
+    k = b"VP8X" + struct.pack("<I", 10) + b"\2\0\0\0" + le24(cw - 1) + le24(ch - 1)
+    k += b"ANIM" + struct.pack("<IIH", 6, 0, 0) + b"ANMF" + struct.pack("<I", len(c)) + c
+    return b"RIFF" + struct.pack("<I", 4 + len(k)) + b"WEBP" + k
+
+
+zapisz("klatka.webp", animacja(10, 20, kolory, 64, 48, 100, 80))
+zapisz("klatka-poza.webp", animacja(50, 20, kolory, 64, 48, 100, 80))
 
 
 def sof(dane, w, h):

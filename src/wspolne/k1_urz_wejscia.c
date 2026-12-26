@@ -68,6 +68,9 @@ int k1_urz_rodzaj(const struct k1_urz_bity *b)
     if (jest(b->ev, EV_ABS) && jest(b->abs, ABS_X) && jest(b->abs, ABS_Y) && klawisze && jest(b->key, BTN_TOUCH) &&
         jest(b->key, BTN_TOOL_FINGER) && !jest(b->prop, INPUT_PROP_DIRECT))
         return K1_URZ_MYSZ; /* a touchpad (wejscie: TOUCHPAD) */
+    if (jest(b->ev, EV_ABS) && jest(b->abs, ABS_X) && jest(b->abs, ABS_Y) && klawisze && jest(b->key, BTN_LEFT) &&
+        !jest(b->key, BTN_TOUCH) && !jest(b->key, BTN_TOOL_FINGER) && !jest(b->prop, INPUT_PROP_DIRECT))
+        return K1_URZ_MYSZ; /* a virtual machine's tablet (wejscie: TABLET) */
     return K1_URZ_INNE;
 }
 

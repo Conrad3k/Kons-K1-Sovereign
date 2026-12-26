@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.30.1 (Główna i Beta) — gładzik, pendrive'y, dokumenty, muzyka ponad 48 kHz i spokojne okna (ADR 0113–0118).
+Stan: 0.30.3 (Główna i Beta) — poprawki z testów przypadków brzegowych, Discord znów aktualizuje się sam (#168).
 Następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-26.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -14,8 +14,9 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
   
 0. TERAZ
 -----------------------------------------------
-    [w toku: Claude, gałąź agent/stoic-rubin-i2dypi] #168: Discord po dłuższej przerwie nie aktualizuje się, i testy przypadków
-        brzegowych systemu i aplikacji — następna Beta
+    [!] pomysły z testów przypadków brzegowych, do decyzji: pismo chińskie, japońskie i koreańskie oraz emoji w Notatkach i
+        w strefach (dziś „?” albo puste ramki); okno powitalne Discorda na środku ekranu; przy 1280 × 800 i 100% duże okna
+        (Zasoby, Muzyka) nadal mogą wejść pod dolny pasek — zmiana wymaga zgody na nowe zrzuty wzorcowe
 
 
 1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
@@ -24,6 +25,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
     [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
+    [ ] testy QEMU: `Maszyna.dwuklik` czeka 10 s na wpis w logu, który nie przychodzi (ekran zapisuje tylko zmianę) — ruch o
+        1 piksel po kliknięciach wystarczy; testy w CI skrócą się o kilka minut
     [ ] strefa próbna skończyła się sama raz w CI (2026-12-23, `test-most`, „potrójny błąd” po 7 s, KVM; 1 z 12 przebiegów): gdy
         się powtórzy, najpierw zapis rejestrów gościa w logu VMM-a (`src/strefa/kvm.c`)
 
@@ -147,8 +150,7 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.30.0 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej (2026-12-26). Zostaje:
-  [ ] Gładzik (0.30.1, Zephyrus i IdeaPad): szybkość kursora. „Średnio” o ok. 60 % szybciej niż w 0.30.0, „Szybko” o ok. 55 %.
+0.30.0 BETA i 0.30.2 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej (2026-12-26).
 
 Uśpienie właściciel potwierdził przed przeniesieniem 0.29.0 BETA i 0.29.8 BETA do Głównej (2026-12-24). Zostaje to, czego nie widać od razu:
   [ ] Noc na baterii: ile procent ubyło (dobrze: do ok. 1 % na godzinę w S0ix, mniej w S3). Ustawienia → Bateria pokazują ostatni
