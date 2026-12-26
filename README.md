@@ -1,170 +1,170 @@
 <div align="center">
 
-<img src="docs/obrazy/logo.svg" width="88" alt="Znak Kons K1: trzy warstwy papieru w odcieniach terakoty">
+<img src="docs/obrazy/logo.svg" width="88" alt="The Kons K1 mark: three layers of paper in shades of terracotta">
 
 # Kons K1 "Sovereign"
 
-**System operacyjny, który z góry zakłada wyłom i nie dopuszcza do efektu domina.**
+**An operating system that assumes a breach from the outset and does not let it become a domino effect.**
 
-**Polski** &nbsp;|&nbsp; [English](README.en.md)
+**English** &nbsp;|&nbsp; [Polski](README.pl.md)
 
-[![Wydanie](https://img.shields.io/github/v/release/Conrad3k/Kons-K1-Sovereign?style=flat-square&label=wydanie&labelColor=262624&color=B55C3E)](https://github.com/Conrad3k/Kons-K1-Sovereign/releases/latest)
-[![Budowa](https://img.shields.io/github/actions/workflow/status/Conrad3k/Kons-K1-Sovereign/k1.yml?branch=main&style=flat-square&label=budowa&labelColor=262624)](https://github.com/Conrad3k/Kons-K1-Sovereign/actions/workflows/k1.yml)
-[![Licencja Apache 2.0](https://img.shields.io/badge/licencja-Apache_2.0-B55C3E?style=flat-square&labelColor=262624)](LICENSE)
-[![Procesor x86-64](https://img.shields.io/badge/procesor-x86--64-B55C3E?style=flat-square&labelColor=262624)](#wymagania-sprzętowe)
+[![Release](https://img.shields.io/github/v/release/Conrad3k/Kons-K1-Sovereign?style=flat-square&label=release&labelColor=262624&color=B55C3E)](https://github.com/Conrad3k/Kons-K1-Sovereign/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/Conrad3k/Kons-K1-Sovereign/k1.yml?branch=main&style=flat-square&label=build&labelColor=262624)](https://github.com/Conrad3k/Kons-K1-Sovereign/actions/workflows/k1.yml)
+[![Apache 2.0 licence](https://img.shields.io/badge/licence-Apache_2.0-B55C3E?style=flat-square&labelColor=262624)](LICENSE)
+[![x86-64 processor](https://img.shields.io/badge/processor-x86--64-B55C3E?style=flat-square&labelColor=262624)](#hardware-requirements)
 
-[Pobierz](https://github.com/Conrad3k/Kons-K1-Sovereign/releases/latest) &nbsp;·&nbsp;
-[Strona projektu](https://konsos.brndd.net) &nbsp;·&nbsp;
-[Instrukcja](docs/INSTRUKCJA.md) &nbsp;·&nbsp;
-[Architektura](docs/ARCHITEKTURA.md) &nbsp;·&nbsp;
-[Historia zmian](CHANGELOG.md)
+[Download](https://github.com/Conrad3k/Kons-K1-Sovereign/releases/latest) &nbsp;·&nbsp;
+[Project website](https://konsos.brndd.net) &nbsp;·&nbsp;
+[Manual](docs/ENGLISH/MANUAL.md) &nbsp;·&nbsp;
+[Architecture](docs/ENGLISH/ARCHITECTURE.md) &nbsp;·&nbsp;
+[Changelog](CHANGELOG.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/obrazy/pulpit-ciemny.webp">
-  <img src="docs/obrazy/pulpit-jasny.webp" alt="Pulpit Kons K1 z otwartymi oknami Pliki i Notatki">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/obrazy/pulpit-ciemny-en.webp">
+  <img src="docs/obrazy/pulpit-jasny-en.webp" alt="The Kons K1 desktop with the Files and Notes windows open">
 </picture>
 
 </div>
 
 <br>
 
-Stworzony na Jądrze Linuxa System Operacyjny typu "Open-Source", na licencji Apache 2.0. Spośród innych systemów bazujących na jądrze Linuxa wyróżnia się własną [architekturą](docs/ARCHITEKTURA.md), uruchamiając aplikacje trzecie w izolowanych środowiskach, nie rezygnując przy tym z akceleracji GPU.
+An open-source operating system built on the Linux kernel, under the Apache 2.0 licence. What sets it apart from other systems based on the Linux kernel is its own [architecture](docs/ENGLISH/ARCHITECTURE.md): third-party applications run in isolated environments, without giving up GPU acceleration.
 
-K1 to pierwsze wydanie systemu Kons, objęte pełnym wsparciem aktualizacyjnym i będące obecnie w fazie aktywnego rozwoju ([więcej niżej](#wizja-i-rozwój)).
+K1 is the first release of the Kons system. It is covered by full update support and is currently in active development ([more below](#vision-and-development)).
 
-## Co potrafi K1
+## What K1 Can Do
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/obrazy/przegladarka-sesje.webp" alt="Okienko „Którą sesję otworzyć?” z sesjami Ogólna, Bank i Prywatna">
-      <h3>Przeglądarka Firefox w izolacji</h3>
-      Działa we własnej mikro-maszynie wirtualnej, z osobnymi sesjami: Ogólną, Bankową i Prywatną. Strona, która przejmie przeglądarkę, nie widzi plików ani reszty systemu.
+      <img src="docs/obrazy/przegladarka-sesje-en.webp" alt="The window that asks which session to open: General, Bank or Private">
+      <h3>An isolated Firefox browser</h3>
+      It runs in its own virtual micro-machine, with separate sessions: General, Bank and Private. A page that takes over the browser sees neither your files nor the rest of the system.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/obrazy/ekran-zabezpieczen.webp" alt="Ekran zabezpieczeń K1 z przyciskami Hasło, Uśpij, Uruchom ponownie i Wyłącz">
-      <h3>Szyfrowanie danych</h3>
-      Pliki, notatki i ustawienia są zaszyfrowane od pierwszego uruchomienia. Hasło ustawia się wyłącznie na ekranie zabezpieczeń (Ctrl+Alt+Del), którego żadna strona nie podrobi.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/obrazy/dzwiek-przestrzenny.webp" alt="Ustawienia dźwięku ze sceną Kons Spatial Audio">
-      <h3>Dźwięk</h3>
-      Osobna głośność każdej sesji, korektor, dźwięk przestrzenny Kons Spatial Audio oraz mikrofon, który słyszy tylko to, na co pozwoli użytkownik.
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/obrazy/wyglad.webp" alt="Ustawienia wyglądu: motyw, tapety i język">
-      <h3>Dwa języki</h3>
-      Polski i angielski, do wyboru przy pierwszym starcie oraz w Ustawieniach, wraz z jasnym i ciemnym motywem.
+      <img src="docs/obrazy/ekran-zabezpieczen-en.webp" alt="The K1 security screen with the buttons Password, Sleep, Restart and Shut down">
+      <h3>Encrypted data</h3>
+      Files, notes and settings are encrypted from the very first start. The password is set only on the security screen (Ctrl+Alt+Del), which no web page can forge.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>Sklep z aplikacjami</h3>
-      LibreOffice oraz Discord, każda w swojej mikro-maszynie i tylko z dostępem, który Sklep pokazuje przed instalacją.
+      <img src="docs/obrazy/dzwiek-przestrzenny-en.webp" alt="Sound settings with the Kons Spatial Audio scene">
+      <h3>Sound</h3>
+      A separate volume for every session, an equaliser, Kons Spatial Audio, and a microphone heard only by what the user allows.
     </td>
     <td width="50%" valign="top">
-      <h3>Wbudowane aplikacje</h3>
-      Pliki, Notatki, Podgląd zdjęć, Muzyka (także Hi-Res Lossless), Zegar, Kalkulator, Zasoby i Ustawienia.
+      <img src="docs/obrazy/wyglad-en.webp" alt="Appearance settings: theme, wallpapers and language">
+      <h3>Two languages</h3>
+      Polish and English, chosen at the first start and in Settings, along with a light and a dark theme.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>Usypianie</h3>
-      Z menu Start, zamknięciem pokrywy albo przyciskiem zasilania. K1 nic nie robi w tle podczas snu, pilnuje baterii i wyłącza komputer, zanim ta się rozładuje.
+      <h3>A store with applications</h3>
+      LibreOffice and Discord, each in its own micro-machine and only with the access the Store shows before the installation.
     </td>
     <td width="50%" valign="top">
-      <h3>Aktualizacje bez ryzyka</h3>
-      Nowa wersja instaluje się obok starej i startuje na próbę; jeśli coś pójdzie nie tak, wraca poprzednia. Na najgorszy wypadek jest też tryb ratunkowy.
+      <h3>Built-in applications</h3>
+      Files, Notes, Image Viewer, Music (Hi-Res Lossless too), Clock, Calculator, Resources and Settings.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Sleep</h3>
+      From the Start menu, by closing the lid or with the power button. K1 does nothing in the background while it sleeps, watches the battery and shuts the computer down before it runs out.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Updates without risk</h3>
+      A new version is installed beside the old one and starts on trial; if anything goes wrong, the previous one comes back. For the worst case there is also a rescue mode.
     </td>
   </tr>
 </table>
 
-## Jak zacząć
+## Getting Started
 
-1. **Pobierz** obraz USB z zakładki [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) i nagraj go na pendrive (np. programem Rufus).
-2. **Uruchom komputer z pendrive'a.** Ekran powitalny zapyta o język i motyw, a jeszcze przed decyzją o instalacji pokaże kartę „Twój komputer” - co widzi K1 i czy dostępna będzie szybka grafika.
-3. **Używaj K1 z pendrive'a albo zainstaluj go na dysku** - na całym lub obok Windowsa.
+1. **Download** the USB image from [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) and write it to a USB stick (for example with Rufus).
+2. **Start the computer from the stick.** The welcome screen asks for the language and the theme, and then shows the "Your computer" card - what K1 sees in it and whether fast graphics will be available - before you decide to install anything.
+3. **Use K1 from the stick or install it on a disk** - on the whole disk or beside Windows.
 
-Szczegóły krok po kroku znajdziesz w [instrukcji](docs/INSTRUKCJA.md).
+Step-by-step details are in the [manual](docs/ENGLISH/MANUAL.md).
 
-## Wymagania Sprzętowe
+## Hardware Requirements
 
-| Część | Wymaganie |
+| Part | Requirement |
 | --- | --- |
-| **Procesor** | 64-bitowy, w architekturze X86 |
-| **Wirtualizacja** | Uruchomiona w BIOSie (bez tego nie odpali aplikacji trzecich, takich jak przeglądarki) |
-| **Pamięć RAM** | Minimum 2 GB |
-| **Dysk** | Przynajmniej 20 GB miejsca |
-| **Secure Boot** | Zalecane jest wsparcie tej funkcji |
+| **Processor** | 64-bit, x86 |
+| **Virtualisation** | Enabled in the BIOS (without it, third-party applications such as browsers will not start) |
+| **RAM** | At least 2 GB |
+| **Disk** | At least 20 GB of space |
+| **Secure Boot** | Support for it is recommended |
 
-## Wsparcie Akceleracji GPU
+## GPU Acceleration Support
 
-| Karta graficzna | Szybka grafika |
+| Graphics card | Fast graphics |
 | --- | --- |
-| **AMD**, zintegrowane oraz dedykowane | Obsługiwana |
-| **Intel**, zintegrowane z serii Intel HD/UHD Graphics (od szóstej generacji procesorów Core) oraz nowsze, do układów Meteor Lake i Arrow Lake | Obsługiwana |
-| **Starsze karty** | K1 działa normalnie, a strony i aplikacje trzecie rysuje procesor |
-| **Najnowsze układy Intela i karty Arc** | Planowana |
+| **AMD**, integrated and dedicated | Supported |
+| **Intel**, integrated, from the Intel HD/UHD Graphics series (from the sixth generation of Core processors) and newer, up to Meteor Lake and Arrow Lake | Supported |
+| **Older cards** | K1 works normally, while web pages and third-party applications are drawn by the processor |
+| **The newest Intel chips and Arc cards** | Planned |
 
 > [!WARNING]
-> **ISTOTNE:** Akceleracja GPU, zwłaszcza AMD, może zawierać błędy i powodować powstawanie artefaktów obrazu. Jeśli jesteś osobą z epilepsją, przed wydaniem 1.0.0 zalecamy nie używać akceleracji.
+> **IMPORTANT:** GPU acceleration, especially on AMD, may contain bugs and cause visual artefacts. If you have epilepsy, we recommend not using acceleration before the 1.0.0 release.
 
 ## Secure Boot
 
-Secure Boot może pozostać włączony. Podpis kryptograficzny K1 nie jest znany płytom głównym, gdyż nie pochodzi od dużej korporacji, dlatego przy pierwszym uruchomieniu trzeba raz dopisać klucz K1 do listy zaufanych. System sam przez to przeprowadza: najpierw wyświetla ekran z informacją, co się za chwilę pokaże i co wybrać, a następnie otwiera MokManagera, w którym dopisuje się klucz. Przy kolejnych uruchomieniach i aktualizacjach nic już nie trzeba robić.
+Secure Boot can stay on. K1's cryptographic signature is not known to motherboards, as it does not come from a large corporation, so at the first start K1's key has to be added once to the list of trusted ones. The system guides you through it: first it shows a screen saying what is about to appear and what to choose, and then it opens MokManager, where the key is added. Later starts and updates need nothing more.
 
 > [!TIP]
-> Na części nowszych laptopów należy wcześniej włączyć w BIOSie opcję "Allow Microsoft 3rd Party UEFI CA".
+> On some newer laptops the BIOS option "Allow Microsoft 3rd Party UEFI CA" has to be turned on first.
 
-## Kod i Sztuczna Inteligencja
+## Code and Artificial Intelligence
 
-Kod własny systemu został napisany przez następujące modele LLM:
+The system's own code was written by the following LLM models:
 
-| Model | Rola |
+| Model | Role |
 | --- | --- |
-| **Claude Opus 5.5, 5.6** | Odpowiada za cały fundament systemu - Nadzorcę, grafikę i jego wbudowane aplikacje |
-| **Gemini 4 Neon** | Od wersji 0.21.5 pracuje jako drugi główny inżynier systemowy |
+| **Claude Opus 5.5, 5.6** | Responsible for the whole foundation of the system - the Supervisor (Nadzorca), the graphics and its built-in applications |
+| **Gemini 4 Neon** | Working as the second main system engineer since version 0.21.5 |
 
-Każda sesja wykorzystuje autorski skill "Kons-Dev", dzięki któremu rozwój opiera się o sztywne zasady dokumentacji. Od wersji 0.21.5 staramy się również stosować niezależność względem dostawców modeli LLM i wzajemną weryfikację kodu przez obu głównych inżynierów; Claude i Gemini.
+Every session uses our own "Kons-Dev" skill, which keeps development tied to strict documentation rules. Since version 0.21.5 we also aim to be independent of LLM providers and to have both main engineers, Claude and Gemini, verify each other's code.
 
-Projekt jest nadzorowany przez Konrada Wieczorka, legitymizującego się pseudonimem "[Conrad3k](https://github.com/Conrad3k)", który również jest właścicielem i opiekunem systemu Kons.
+The project is supervised by Konrad Wieczorek, known by the pseudonym "[Conrad3k](https://github.com/Conrad3k)", who is also the owner and maintainer of the Kons system.
 
 > [!NOTE]
-> Znalazłeś Błąd? Koniecznie przeczytaj "[SECURITY](SECURITY)".
+> Found a bug? Be sure to read "[SECURITY](SECURITY)".
 
-## Wspierane Wersje
+## Supported Versions
 
-| Wersja Systemu | Status Wsparcia         | Aktualizacje Bezpieczeństwa   |
-| -------------- | ----------------------- | ----------------------------- |
-| **K1**         | Aktywny rozwój (<1.0.0) | Do 31 Stycznia 2028 (minimum) |
-| **Phoenix**    | Nierozpoczęty           | Nieokreślone                  |
+| System Version | Support Status              | Security Updates                 |
+| -------------- | --------------------------- | -------------------------------- |
+| **K1**         | Active development (<1.0.0) | Until 31 January 2028 (at least) |
+| **Phoenix**    | Not yet started             | Not yet defined                  |
 
-## Aktualizacje to Fundament Bezpieczeństwa
+## Updates Are the Foundation of Security
 
-Przeprowadzamy je automatycznie, gdy tylko pojawi się nowe stabilne wydanie zarówno Jądra Linuxa, jak i wbudowanej przeglądarki Firefox - za pomocą robota. Równolegle, K1 jest testowany pod kątem luk w kodzie własnym jak i kolejnych sposobów izolacji wrażliwych danych użytkownika.
+We ship them automatically, by means of a robot, as soon as a new stable release of the Linux kernel or of the built-in Firefox browser appears. In parallel, K1 is tested for vulnerabilities in its own code and for further ways of isolating the user's sensitive data.
 
-Zakończenie wsparcia dla systemu planowane jest na datę nie wcześniejszą niż 31 stycznia 2028. Deklarujemy, że wypełnimy to zobowiązanie, jednakże jeśli wystąpią nieoczekiwane okoliczności, poinformujemy użytkowników zarówno w repozytorium, jak i komunikatem w samym K1.
+The end of support for the system is planned for no earlier than 31 January 2028. We declare that we will meet this commitment; should unexpected circumstances arise, we will inform users both in the repository and with a message in K1 itself.
 
-## Wizja i Rozwój
+## Vision and Development
 
-W ostatnich latach i miesiącach, agenci LLM wykazali ogromny wzrost swych możliwości. Widzimy wszyscy, gdzie może to prowadzić i jak wielkie zagrożenia w przestrzeni cyfrowej mogą pojawić się na horyzoncie. Dlatego też, K1 jest zaprojektowany tak, jak jest; chcemy zbudować system, który w niepewnych czasach zakłada z góry, że gdzieś może dojść do wyłomu, i nie dopuszcza do tego, by przekształcił się on w efekt domina. Decyzja o upublicznieniu całego kodu źródłowego ma podobne pobudki; system rozwijany przez pojedynczą osobę może zdobyć zaufanie jedynie poprzez fizyczne umożliwienie każdemu zlecenie agentowi LLM analizy kodu, linijka po linijce.
+In recent years and months, LLM agents have shown an enormous growth in their capabilities. We can all see where this may lead and how great the threats on the digital horizon may be. That is why K1 is designed the way it is: we want to build a system that, in uncertain times, assumes from the outset that a breach may happen somewhere, and does not let it turn into a domino effect. The decision to publish the whole source code has similar motives: a system developed by a single person can earn trust only by making it physically possible for anyone to have an LLM agent analyse the code, line by line.
 
-K1 znajduje się obecnie w fazie weryfikacji, poprawiania kompatybilności oraz audytów przed wydaniem wersji 1.0.0. Dodawane są też nowe funkcje. Projekt stoi na solidnych fundamentach i jest już po kilku niezależnych audytach, jednakże wciąż nie została jeszcze wdrożona pełna funkcjonalność i kompatybilność, której użytkownik oczekuje od nowoczesnego systemu operacyjnego.
+K1 is currently in a phase of verification, compatibility improvements and audits before the release of version 1.0.0. New features are being added too. The project stands on solid foundations and has already been through several independent audits, but the full functionality and compatibility that a user expects from a modern operating system have not been implemented yet.
 
-## Bezpieczeństwo, Dług Techniczny i Vibe-Coding
+## Security, Technical Debt and Vibe-Coding
 
-Projekt o takiej skali, pisany przez modele językowe rośnie w wielkości astronomicznie szybko, a co za tym idzie, rośnie też ilość potencjalnych luk w zabezpieczeniach. By temu zaradzić, wypracowaliśmy żelazną zasadę testów oraz audytów, które - w połączeniu z dedykowanymi skillami - mają na celu gruntowną weryfikację każdej nowo dodanej funkcji i funkcjonalności.
+A project of this scale, written by language models, grows astronomically fast, and with it grows the number of potential security vulnerabilities. To counter this, we have worked out an iron rule of tests and audits which, combined with dedicated skills, aim to thoroughly verify every newly added function and feature.
 
-Każda funkcja w kodzie posiada dokumentację. To umożliwia szybkie zrozumienie, co odpowiada za co, minimalizując jednocześnie przyrost technicznego długu. Osobno przeprowadzane są też sesje, w których minimalizowana jest ilość zbędnych współzależności funkcji.
+Every function in the code is documented. This makes it quick to understand what is responsible for what, while keeping the growth of technical debt to a minimum. There are also separate sessions in which the number of unnecessary dependencies between functions is reduced.
 
-## Dokumentacja
+## Documentation
 
-| Dokument | Co w nim jest |
+| Document | What it covers |
 | --- | --- |
-| [Instrukcja](docs/INSTRUKCJA.md) | Uruchomienie K1 w maszynie wirtualnej i na laptopie, instalacja, aktualizacje, Secure Boot, budowa i testy |
-| [Architektura](docs/ARCHITEKTURA.md) | Mapa repozytorium, budowa i przebieg startu, konwencje i najważniejsze mechanizmy |
-| [Znane braki i ryzyka](docs/RYZYKA.md) | Przed czym system jeszcze nie chroni albo chronić nie może, obecne zabezpieczenia i plany |
+| [Manual](docs/ENGLISH/MANUAL.md) | Running K1 in a virtual machine or on a laptop, installation, updates, Secure Boot, building and tests |
+| [Architecture](docs/ENGLISH/ARCHITECTURE.md) | Repository map, build and boot flow, conventions and core mechanisms |
+| [Known Limitations and Risks](docs/ENGLISH/RISKS.md) | What the system does not protect against yet or cannot protect against, current mitigations and plans |
 
-Pozostała dokumentacja techniczna (specyfikacja, ADR-y, opisy komponentów i słownik) znajduje się w katalogu [`docs/`](docs/).
+Additional technical documentation (specification, ADRs, component descriptions and glossary) is located in [`docs/`](docs/) (in Polish).

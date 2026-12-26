@@ -1,8 +1,8 @@
 # Kons K1 — instrukcja
 
 Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktualizować, włączyć Secure Boot z kluczem K1,
-zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
-[`SECURITY`](../SECURITY); po angielsku: [`README.en.md`](../README.en.md). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
+zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
+(po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
 ## Co już jest (0.31.1)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG

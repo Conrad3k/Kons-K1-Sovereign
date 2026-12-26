@@ -24,8 +24,9 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
   tytuły PR-ów, opisy w Actions i komentarze w kodzie — po angielsku. To, co widzi użytkownik w systemie, jest **w dwóch językach** — niżej „Dwa języki”.
   Autorem głównym każdego PR jest Conrad3k, znany jako Konrad Wieczorek. Asystent, jako agent LLM, jest współautorem, gdyż to człowiek musi
   ponosić odpowiedzialność.
-- **README:** właściciel zmienia tylko polski `README.md`; asystent od razu przenosi zmianę do `README.en.md` (ta sama treść
-  i kolejność). Gdy się różnią, liczy się polski. Krótka angielska część jest też na końcu `SECURITY`.
+- **README:** domyślne `README.md` jest po angielsku, polskie to `README.pl.md`. Właściciel zmienia tylko polski
+  `README.pl.md`; asystent od razu przenosi zmianę do `README.md` (ta sama treść i kolejność). Gdy się różnią, liczy się
+  polski. Krótka angielska część jest też na końcu `SECURITY`.
 - **Opis każdego wydania zaczyna się po angielsku** (decyzja właściciela 2026-12-25, od 0.30.0; K1 będzie widoczny dla dużo
   szerszej publiczności): na samej górze angielski opis zmian, niżej ten sam opis po polsku. Tak samo wpis wersji w
   `CHANGELOG.md` — układ w §9; pilnuje tego `sprawdz-czytelnosc`.
