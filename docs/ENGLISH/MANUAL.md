@@ -4,9 +4,9 @@
 
 How to run K1 in a virtual machine and on a laptop, install it, update it, turn on Secure Boot with K1's key, build it and test it. Project overview and security policy: [`README.en.md`](../../README.en.md) (Polish: [`README.md`](../../README.md)), [`SECURITY`](../../SECURITY). Roadmap and hardware tests (in Polish): [`DO_ZROBIENIA.txt`](../DO_ZROBIENIA.txt).
 
-## What Is Already Here (0.30.3)
+## What Is Already Here (0.31.0)
 - **Where it runs:** virtual machine, USB stick and laptop disk. Verified laptops: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG Zephyrus G14 (2022). Installer can use the whole disk or free space **beside Windows**; Windows stays untouched.
-- **Language and appearance:** Polish or English, light or dark theme, built-in wallpaper or your own photo, interface scale 75–150% (K1 picks it automatically for the screen). Desktop with icons, bottom taskbar, Start menu and top bar: network, battery, brightness, sound and clock.
+- **Language and appearance:** Polish or English, light or dark theme, built-in wallpaper or your own photo, interface scale 75–150% (K1 picks it automatically for the screen). Chinese, Japanese and Korean text and emoji in K1 windows and on web pages. Desktop with icons, bottom taskbar, Start menu and top bar: network, battery, brightness, sound and clock.
 - **Built-in K1 apps:** Files, Notes, Viewer (PNG, JPEG, GIF, BMP, WebP), Music (MP3, FLAC, WAV, Ogg Vorbis, including Hi-Res), Clock with a second world city, Calculator, Resources, Settings, Store and Installer.
 - **Files:** Windows-style folders, Trash, drag-and-drop (also onto the windows of Notes, Viewer and Music), “Open with”. Everything is stored encrypted on the `K1-DANE` partition.
 - **USB sticks:** up to four at once, under their own names. K1 reads FAT, exFAT and NTFS, opens files straight from the stick and saves to FAT and exFAT.
@@ -14,12 +14,12 @@ How to run K1 in a virtual machine and on a laptop, install it, update it, turn 
 - **Store:** LibreOffice and Discord, each in its own micro-VM, with permissions shown before installation and independent updates.
 - **Sound:** separate volume for every session, equaliser, Kons Spatial Audio, automatic switching to headphones; the microphone is heard only by what the user allows, with an indicator shown on the bar.
 - **Laptop:** a touchpad with two-finger zoom and three-finger gestures, power plans, screen brightness, **sleep** (Start menu, lid, power button) with battery monitoring.
-- **Security:** Secure Boot with K1's key, password entered only on the security screen (Ctrl+Alt+Del) and at startup, explicit consent for a new USB keyboard, signed updates with automatic rollback, rescue mode.
+- **Security:** Secure Boot with K1's key, password entered only on the security screen (Ctrl+Alt+Del) and at startup, explicit consent for a new USB keyboard or network card, the data key out of memory during sleep, signed updates with automatic rollback, rescue mode.
 
 **What is not here yet:** voice calls in web pages (Meet, Teams), webcam, audio over HDMI, USB or Bluetooth, Broadcom and newer Qualcomm Wi-Fi cards (WCN6855, WCN7850), laptop speakers with Cirrus amplifiers, hibernation, automatic sleep on idle, writing to NTFS sticks. Full list (in Polish): [`DO_ZROBIENIA.txt`](../DO_ZROBIENIA.txt), section 3. Visual design (in Polish): [`WYGLAD.md`](../WYGLAD.md).
 
 ## Running in a Virtual Machine
-1. Download the image: **Releases** → latest `k1-vX.Y.Z` → `k1-X.Y.Z.iso` (about 55 MB; without the browser — K1 has no CD driver; the browser is included in the USB and disk images).
+1. Download the image: **Releases** → latest `k1-vX.Y.Z` → `k1-X.Y.Z.iso` (about 64 MB; without the browser — K1 has no CD driver; the browser is included in the USB and disk images).
    (Or Actions → “K1 build and tests” → latest green run → Artifacts → `k1-<version>-obraz`.)
 2. **VirtualBox** (recommended): New machine → type *Other Linux (64-bit)*, without a hard disk.
    - Memory: **1024 MB**, processors: **2**.

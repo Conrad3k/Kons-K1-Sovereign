@@ -11,6 +11,79 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.31.0] BETA — 2026-12-26
+
+**Beta release: K1 is harder to break into, Notes and browser sessions show Chinese, Japanese, Korean and emoji, and Browser settings have room again.**
+
+### Added
+- **Chinese, Japanese, Korean and emoji:** Notes, Files, Viewer and every other K1 window show them, and so do pages in the browser and apps from the Store. Until now you saw empty boxes or question marks. Pictures of flags and combined emoji come in the browser; K1 windows show them as separate signs.
+- **A new USB network card asks first**, the same as a new keyboard does. A stick that only pretends to be storage can no longer become your way to the internet without a word. Cards connected at the start work right away.
+- **The welcome screen also appears when you start K1 from the ISO in a virtual machine.**
+
+### Changed
+- **Settings → Browser** has a tab for each session: General, Bank and Private. Every switch has its own line with a short explanation.
+- **Sleep with a password:** before the computer falls asleep, the key to your data leaves its memory. It comes back when you type the password, so a stolen sleeping laptop does not give your files away. Open windows stay where they were.
+- **Bank, Private and apps from the Store see only the internet**, no longer your router. The General session still opens the router's page.
+- **Wi-Fi rests while the cable works** and comes back a few seconds after you unplug it. If you turn Wi-Fi on yourself, it stays on.
+- **Big windows** (Resources, Music) no longer open partly under the bottom bar at 1280 × 800.
+
+### Fixed
+- **Discord's welcome window** with the logo opens in the middle of the screen, not in the corner.
+- **A session left open while the computer changed networks**, for example from the cable to Wi-Fi, could not find any new page until you closed it. Now it goes on by itself.
+
+### Security
+- **Wi-Fi:** K1 uses protected management frames when the router has them, so a stranger cannot disconnect you with a forged one.
+- **Processor fixes:** K1 brings the newest microcode for home Intel processors itself. Older laptops get fixes their BIOS never will. AMD processors had this before.
+- **The first bytes of every connection and the answers of DNS** are read by a small process of its own, one for each session, without access to the session's memory, disk or window. Pages load as fast as before.
+- **The most trusted part of K1** no longer reads anything K1 did not write, such as partitions of other systems or boot entries. A separate process does it, one for each question.
+- **The clock** from the internet is compared with the time of a secure server, so nobody on the way can move it far.
+- **K1 is silent on the network:** a try to connect to it gets no answer at all.
+- **Release images** no longer have a serial port. A stolen laptop has one way in less.
+
+### Under the hood
+- K1 can carry small kernel patches of its own (two today). A patch never holds back a new kernel: when it does not fit, the build leaves it out and the robot reports it.
+- The key that signs releases is given only to builds of Main and Beta. Test builds of pull requests use a key made for that one run.
+- Every night, each of the 52 parsers in K1 gets five minutes of broken data.
+- The ISO is about 64 MB, 10 MB more, because of the new characters and microcode.
+
+### Po polsku
+
+**Wydanie Beta: K1 trudniej złamać, Notatki i sesje przeglądarki pokazują pismo chińskie, japońskie, koreańskie i emoji, a ustawienia Przeglądarki znów się mieszczą.**
+
+Opis w K1: Notatki, Pliki i strony pokazują pismo chińskie, japońskie i koreańskie oraz emoji. Ustawienia Przeglądarki mają zakładki. Klucz do danych znika z pamięci na czas snu, nowa karta sieciowa z USB pyta o zgodę, a Bank i Prywatna widzą sam internet, bez routera. Do tego dużo zabezpieczeń, których nie widać.
+
+### Dodane
+- **Pismo chińskie, japońskie i koreańskie oraz emoji:** pokazują je Notatki, Pliki, Podgląd i każde inne okno K1, a także strony w przeglądarce i aplikacje ze Sklepu. Dotąd były tam puste kratki albo znaki zapytania. Flagi i emoji złożone z kilku znaków przeglądarka rysuje w całości, a okna K1 jako osobne znaki.
+- **Nowa karta sieciowa z USB najpierw pyta**, tak jak nowa klawiatura. Pendrive, który tylko udaje pendrive, nie stanie się po cichu drogą do internetu. Karty podłączone przy starcie działają od razu.
+- **Ekran powitalny pojawia się też, gdy uruchomisz K1 z ISO w maszynie wirtualnej.**
+
+### Zmienione
+- **Ustawienia → Przeglądarka** mają zakładkę dla każdej sesji: Ogólna, Bank i Prywatna. Każdy przełącznik ma swój wiersz z krótkim wyjaśnieniem.
+- **Uśpienie z hasłem:** zanim komputer zaśnie, klucz do danych znika z pamięci. Wraca, gdy wpiszesz hasło, więc skradziony uśpiony laptop nie odda plików. Otwarte okna zostają na swoich miejscach.
+- **Bank, Prywatna i aplikacje ze Sklepu widzą tylko internet**, a routera już nie. Strona routera otwiera się dalej w sesji Ogólnej.
+- **Wi-Fi odpoczywa, gdy działa kabel**, i wraca kilka sekund po jego wyjęciu. Włączone ręcznie zostaje włączone.
+- **Duże okna** (Zasoby, Muzyka) przy 1280 × 800 nie otwierają się już częściowo pod dolnym paskiem.
+
+### Naprawione
+- **Okno powitalne Discorda** z logo otwiera się na środku ekranu, a nie w rogu.
+- **Sesja otwarta podczas zmiany sieci**, na przykład z kabla na Wi-Fi, nie znajdowała żadnej nowej strony, dopóki się jej nie zamknęło. Teraz działa dalej sama.
+
+### Bezpieczeństwo
+- **Wi-Fi:** gdy router ma ochronę ramek zarządzających, K1 z niej korzysta, więc nikt obcy nie rozłączy Cię podrobioną ramką.
+- **Poprawki procesora:** K1 sam przynosi najnowszy mikrokod domowych procesorów Intela. Starsze laptopy dostają poprawki, których nie dostaną już z BIOS-em. Procesory AMD miały to wcześniej.
+- **Pierwsze bajty każdego połączenia i odpowiedzi DNS** czyta mały osobny proces, jeden na sesję, bez dostępu do jej pamięci, dysku i okna. Strony wczytują się tak samo szybko.
+- **Najbardziej zaufana część K1** nie czyta już niczego, czego K1 nie zapisał, na przykład partycji innych systemów albo wpisów startowych. Robi to osobny proces, nowy na każde pytanie.
+- **Zegar** z internetu jest porównywany z czasem bezpiecznego serwera, więc nikt po drodze nie przestawi go daleko.
+- **K1 milczy w sieci:** próba połączenia się z nim nie dostaje żadnej odpowiedzi.
+- **Obrazy wydań** nie mają już portu szeregowego. Skradziony laptop ma o jedną drogę do środka mniej.
+
+### Pod spodem
+- K1 może mieć własne małe łatki jądra (dziś dwie). Łatka nigdy nie wstrzyma nowego jądra: gdy nie pasuje, budowa ją pomija, a robot to zgłasza.
+- Klucz, który podpisuje wydania, dostają tylko budowy Głównej i Bety. Budowy testowe PR-ów mają klucz na jeden przebieg.
+- Co noc każdy z 52 parserów K1 dostaje pięć minut zepsutych danych.
+- ISO ma ok. 64 MB, o 10 MB więcej, przez nowe znaki i mikrokod.
+
+
 ## [0.30.3] — 2026-12-26
 
 **Discord updates itself again, animated WebP pictures open, and K1 fits small screens and more virtual machines.**

@@ -6,8 +6,8 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.30.3 (Główna i Beta) — poprawki z testów przypadków brzegowych, Discord znów aktualizuje się sam (#168).
-W toku: 0.31.0 BETA (docs/PLAN-0.31.0.txt).
+Stan: 0.31.0 BETA — zabezpieczenia, pismo chińskie, japońskie i koreańskie, emoji, Przeglądarka w Ustawieniach z zakładkami
+(docs/PLAN-0.31.0.txt). Główna: 0.30.3.
 Data: 2026-12-26.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -61,13 +61,11 @@ Bezpieczeństwo — audyty przed 1.0 (ADR 0075):
         HTTPS/TLS w łączniku (Kons-OS#238 p. 1); koniec ogłoszenia formatu 1 (ADR 0056 T1)
     [ ] kCFI w jądrze K1 (ADR 0062 pkt 2, RYZYKA R11): Clang, który zachowa `KSTACK_ERASE`; najpierw `CFI_PERMISSIVE`
         na X230 i IdeaPadzie z raportem na pendrive, potem pełne kCFI; `UBSAN_LOCAL_BOUNDS` razem z nim
-    [ ] „W+X mappings: FAILED” na nowszych procesorach Intela z Enhanced IBRS (RYZYKA R126): łatka ITS jądra zostawia strony
-        z kodem zapisywalne, bo bez modułów `execmem_restore_rox` jest pusta — błąd Linuksa. Przy każdej nowej wersji jądra
-        sprawdzić, czy Linux to naprawił; własna mała łatka — punkt 5
+    [ ] łatki jądra K1 (`jadro/latki/`, ADR 0119): przy każdej nowej linii jądra sprawdzić, czy Linux nie ma już tych zmian u siebie
+    [ ] WPA3 (SAE), szyfrowany DNS (dostawcę wybiera właściciel), CET w programach i jądrze
     [ ] ochrona jądra „piętro niżej” (mały hiperwizor pod jądrem, jak VBS/HVCI, pKVM; ADR 0062 pkt 3) — po 1.0; wymaga przebudowy
         stref (ADR 0042)
     [ ] własny shim podpisany przez Microsoft — start z Secure Boot bez dopisywania klucza (ADR 0108; przy 1.0)
-    [ ] klucz magazynu na czas snu tylko w procesorze albo TPM-ie (dziś zostaje w pamięci; ADR 0109, RYZYKA)
 
 Laptop i zasilanie:
     [ ] usypianie po bezczynności, wybór działania pokrywy i przycisku zasilania, wyłączenie po długim śnie (ADR 0109);
@@ -76,7 +74,7 @@ Laptop i zasilanie:
         AMD (ABM; ADR 0096)
     [ ] inne klawisze Fn poza głośnością, jasnością i snem; podświetlenie klawiatury ASUS
     [ ] MacBooki: gładziki SPI (applespi), Magic Trackpad przez Bluetooth, klawisz Fn i podświetlenie klawiatury, Wi-Fi, kamera
-    [ ] gładziki na LPSS starszych Inteli i Atomów; laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie); mikrokod Intela (z robotem)
+    [ ] gładziki na LPSS starszych Inteli i Atomów; laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie)
     [ ] Wi-Fi: Qualcomm ath11k / ath12k i Broadcom (brcmfmac); sieci tylko WPA3 (SAE, 6 GHz), firmowe i uczelniane z loginem
         (WPA2-Enterprise, eduroam), sieci ukryte; karty na USB; losowy adres karty; logowanie na stronie w sieciach otwartych
     [ ] Bluetooth; IPv6
@@ -153,6 +151,17 @@ Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znika
 
 0.30.0 BETA i 0.30.2 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej (2026-12-26).
 
+0.31.0 BETA:
+  [ ] Przeglądarka: strona po japońsku, chińsku i koreańsku i emoji (np. ja.wikipedia.org); zwykłe strony, filmy i pobieranie bez zmian
+  [ ] Przeglądarka po zmianie sieci: sesja otwarta na kablu, kabel wyjęty, Wi-Fi połączone, następna strona się otwiera
+  [ ] Bank i Prywatna: internet działa, strona routera (np. 192.168.1.1) nie; w sesji Ogólnej otwiera się jak dotąd
+  [ ] Ustawienia → Przeglądarka: trzy zakładki, każdy przełącznik działa na swoją sesję i zostaje po ponownym starcie
+  [ ] Discord: okno powitalne z logo na środku ekranu
+  [ ] kabel i Wi-Fi: po podłączeniu kabla Wi-Fi odpoczywa, po wyjęciu łączy się samo w kilka sekund; Wi-Fi w domu i z telefonu
+  [ ] karta sieciowa z USB (albo telefon jako modem) pyta o zgodę, a po „Pozwól” działa
+  [ ] sen z hasłem i otwartą przeglądarką, muzyką i notatką: po haśle wszystko na swoim miejscu, notatka zapisana
+  [ ] raport na pendrive: „W+X mappings: passed” i wiersz „microcode: … revision …”
+
 Uśpienie właściciel potwierdził przed przeniesieniem 0.29.0 BETA i 0.29.8 BETA do Głównej (2026-12-24). Zostaje to, czego nie widać od razu:
   [ ] Noc na baterii: ile procent ubyło (dobrze: do ok. 1 % na godzinę w S0ix, mniej w S3). Ustawienia → Bateria pokazują ostatni
       sen i najgłębszy stan. Gdy ubyło dużo — raport na pendrive.
@@ -166,8 +175,7 @@ Uśpienie właściciel potwierdził przed przeniesieniem 0.29.0 BETA i 0.29.8 BE
 ------------------------------------
 
 Do decyzji:
-    [!] własna mała łatka jądra na strony ITS zapisywalne i wykonywalne (RYZYKA R126): zamyka ostatnie „W+X” na nowszych
-        procesorach Intela, ale przy każdym nowym jądrze trzeba sprawdzić, czy dalej pasuje (robot zatrzyma się, gdy nie).
+    (nic nie czeka)
 
 Ustalenia właściciela, które obowiązują (szczegóły w ADR-ach i docs/WYGLAD.md):
   - styl: minimalistyczno-ciepły (Claude/Anthropic); pulpit jak w Windows 11, pasek na dole, wyśrodkowany; na górze

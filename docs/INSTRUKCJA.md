@@ -4,11 +4,11 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY); po angielsku: [`README.en.md`](../README.en.md). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.30.3)
+## Co już jest (0.31.0)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
-  (K1 dobiera ją do ekranu sam). Pulpit z ikonami, paskiem na dole, menu Start i paskiem na górze: sieć, bateria, jasność, dźwięk, zegar.
+  (K1 dobiera ją do ekranu sam). Pismo chińskie, japońskie i koreańskie oraz emoji w oknach K1 i na stronach. Pulpit z ikonami, paskiem na dole, menu Start i paskiem na górze: sieć, bateria, jasność, dźwięk, zegar.
 - **Aplikacje K1:** Pliki, Notatki, Podgląd zdjęć (PNG, JPEG, GIF, BMP, WebP), Muzyka (MP3, FLAC, WAV, Ogg Vorbis, także Hi-Res),
   Zegar z drugim miastem świata, Kalkulator, Zasoby, Ustawienia, Sklep, Instalator.
 - **Pliki:** foldery jak w Windows, Kosz, przeciąganie (także na okna Notatek, Podglądu i Muzyki), „Otwórz za pomocą”. Wszystko leży
@@ -21,14 +21,14 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md
   czemu użytkownik pozwoli, a K1 pokazuje wtedy znak na pasku.
 - **Laptop:** gładzik z powiększaniem dwoma palcami i gestami trzema palcami, plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii.
 - **Bezpieczeństwo:** Secure Boot z kluczem K1, hasło tylko na ekranie zabezpieczeń (Ctrl+Alt+Del) i przy włączaniu, zgoda na nową
-  klawiaturę z USB, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
+  klawiaturę i kartę sieciową z USB, klucz do danych poza pamięcią na czas snu, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
 
 **Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI, USB
 i Bluetooth, kart Wi-Fi Broadcom i nowszych Qualcomm (WCN6855, WCN7850), głośników ze wzmacniaczami Cirrus, hibernacji, usypiania po
 bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
 
 ## Uruchom w maszynie wirtualnej
-1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (ok. 55 MB; bez przeglądarki — K1 nie ma
+1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (ok. 64 MB; bez przeglądarki — K1 nie ma
    napędu CD; przeglądarka jest na pendrive'ie i dysku).
    (Albo Actions → „K1 build and tests” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
 2. **VirtualBox** (zalecany): Nowa maszyna → typ *Other Linux (64-bit)*, bez dysku twardego.
