@@ -57,6 +57,9 @@ enum k1_ikona {
     K1_IK_RYSUNEK,           /* 0.28.7: the page with shapes — a drawing (SVG, Visio, CorelDRAW…) */
     K1_IK_SEN,               /* 0.29.0: a crescent moon — "Uśpij" */
     K1_IK_WYSUN,             /* 0.30.0: a triangle over a line — "Wysuń" beside a USB stick */
+    K1_IK_BLUETOOTH,         /* 0.31.5 (ADR 0127): Bluetooth's rune */
+    K1_IK_KLAWIATURA,        /* the devices on its list: a keyboard … */
+    K1_IK_SLUCHAWKI,         /* … headphones (the mouse and the speaker were here) */
 };
 
 #endif

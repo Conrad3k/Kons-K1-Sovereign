@@ -76,6 +76,7 @@ static void otworz_efivarfs(void)
                  K1_UPR(CAP_SYS_PTRACE)   /* /proc/<pid>/fdinfo of the brokers: what the card does (Zasoby) */ |           \
                  K1_UPR(CAP_NET_ADMIN)    /* addresses, routes, Wi-Fi, the radio */ |                                      \
                  K1_UPR(CAP_NET_RAW)      /* the packet sockets for DHCP and EAPOL */ |                                    \
+                 K1_UPR(CAP_NET_BIND_SERVICE) /* listening for keyboards and headphones (Bluetooth: ADR 0127; TCP: Landlock) */ | \
                  K1_UPR(CAP_SYS_TIME)     /* the clock */ |                                                                \
                  K1_UPR(CAP_SYSLOG)       /* the kernel's log for the report */ |                                          \
                  K1_UPR(CAP_SYS_ADMIN)    /* device-mapper, loop, a disk's partitions read again */)

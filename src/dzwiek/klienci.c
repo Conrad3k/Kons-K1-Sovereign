@@ -33,8 +33,8 @@ struct klient {
 };
 
 static struct klient klienci[KLIENCI_MAKS];
-static int glosnosc[K1_DZW_WYJSCIE_MAKS + 1] = { 0, K1_DZW_GLOSNOSC_START, K1_DZW_GLOSNOSC_START };
-static int wyciszone[K1_DZW_WYJSCIE_MAKS + 1];
+static int glosnosc[K1_DZW_WYJSCIE_GRA_MAKS + 1] = { 0, K1_DZW_GLOSNOSC_START, K1_DZW_GLOSNOSC_START, -1 }; /* -1: not yet */
+static int wyciszone[K1_DZW_WYJSCIE_GRA_MAKS + 1];
 double cisza_od;          /* CLOCK_MONOTONIC when the last stream ended */
 static struct sesja {
     int glosnosc, wyciszona; /* the session's own, on top of K1's (step 3) */
@@ -51,8 +51,8 @@ static void wyslij(struct klient *k, struct k1_komunikat m)
 /* e: the microphone (0.13.5) — to a steering client only */
 static struct k1_komunikat stan(const struct klient *k)
 {
-    int jest = stan_karty == K1_DZW_KARTA_JEST, w = kontrolki_wyjscie();
-    return k1_komunikat_nowy(K1_KOM_DZWIEK_STAN, 0, stan_karty, glosnosc[w], wyciszone[w], jest ? w : K1_DZW_WYJSCIE_BRAK,
+    int karta = bezprz_gra() ? K1_DZW_KARTA_JEST : stan_karty, jest = karta == K1_DZW_KARTA_JEST, w = wyjscie_teraz();
+    return k1_komunikat_nowy(K1_KOM_DZWIEK_STAN, 0, karta, glosnosc[w], wyciszone[w], jest ? w : K1_DZW_WYJSCIE_BRAK,
                              k1_dzw_klient_steruje(k->rodzaj) ? mikrofon_pole() : 0);
 }
 
@@ -128,6 +128,7 @@ static void usun_klienta(struct klient *k, const char *powod)
     k1_log(TAG, "klient %s: koniec (%s)", k1_dzw_klient_nazwa(k->rodzaj), powod);
     zamknij_strumien(k, 0);
     mikrofon_zamknij((int)(k - klienci), 0);
+    bezprz_zamknij((int)(k - klienci));
     close(k->fd);
     k->fd = -1;
 }
@@ -138,6 +139,8 @@ static void otworz(struct klient *k, int fd, int format, int hz)
         k->odrzucone++;
         k1_log(TAG, "klient %s: pierścień odrzucony", k1_dzw_klient_nazwa(k->rodzaj));
         wyslij(k, k1_komunikat_nowy(K1_KOM_DZWIEK_ODTWORZONO, 0, 0, 1, 0, 0, 0)); /* no stream: it ended at once */
+    } else if (bezprz_gra()) {
+        k1_log(TAG, "klient %s: strumień otwarty (słuchawki bezprzewodowe)", k1_dzw_klient_nazwa(k->rodzaj));
     } else if (stan_karty != K1_DZW_KARTA_JEST) {
         zamknij_strumien(k, 1); /* no card: the stream ends at once, the client hears it */
     } else {
@@ -149,11 +152,37 @@ static void otworz(struct klient *k, int fd, int format, int hz)
     }
 }
 
+/* DZWIEK_GLOSNOSC: the volume of an output or of one session. 0, or -1: not this client's to set. */
+static int glosnosc_prosba(const struct klient *k, const struct k1_komunikat *m)
+{
+    int w = m->c != K1_DZW_WYJSCIE_BRAK ? m->c : wyjscie_teraz();
+    if (!k1_dzw_klient_steruje(k->rodzaj))
+        return -1;
+    if (m->d != 0) { /* step 3: a session's own (no number of it in the log: only that one changed) */
+        sesje[m->d].glosnosc = m->a;
+        sesje[m->d].wyciszona = m->b;
+        k1_log(TAG, "sesja %d: głośność %d%%%s", m->d, m->a, m->b ? ", wyciszona" : "");
+        sesje_zglos(NULL);
+        return 0;
+    }
+    if (m->a == glosnosc[w] && m->b == wyciszone[w])
+        return 0;
+    k1_log(TAG, "głośność %d%%%s (%s)", m->a, m->b ? ", wyciszone" : "", k1_dzw_wyjscie_nazwa(w));
+    glosnosc[w] = m->a;
+    wyciszone[w] = m->b;
+    klienci_stan_wszystkim();
+    return 0;
+}
+
 /* One valid message of a client. Returns 0, or -1 when it broke the rules (it loses its channel). */
 static int od_klienta(struct klient *k, const struct k1_komunikat *m, int fd)
 {
     switch (m->typ) {
     case K1_KOM_DZWIEK_OTWORZ:
+        if ((m->b == K1_DZW_KIER_WYJSCIE) != (k->rodzaj == K1_DZW_KLIENT_BLUETOOTH))
+            return -1;
+        if (m->b == K1_DZW_KIER_WYJSCIE)
+            return bezprz_otworz((int)(k - klienci), fd, m->a);
         if (m->b == K1_DZW_KIER_SLUCHA) /* 0.13.5: the microphone into its ring */
             return mikrofon_otworz((int)(k - klienci), k->rodzaj, k->strefa, k->mik_wolno, fd, m->a);
         if (k->s.pierscien != NULL || (m->c > K1_DZW_CZESTOTLIWOSC && !k1_dzw_klient_wysoka(k->rodzaj)))
@@ -168,6 +197,10 @@ static int od_klienta(struct klient *k, const struct k1_komunikat *m, int fd)
             return -1; /* more than the ring holds, or no stream: the rules broken */
         break;
     case K1_KOM_DZWIEK_ZAMKNIJ:
+        if (m->b == K1_DZW_KIER_WYJSCIE) {
+            bezprz_zamknij((int)(k - klienci));
+            break;
+        }
         if (m->b == K1_DZW_KIER_SLUCHA) {
             mikrofon_zamknij((int)(k - klienci), 1);
             break;
@@ -179,25 +212,8 @@ static int od_klienta(struct klient *k, const struct k1_komunikat *m, int fd)
         else
             k->s.zamyka = 1;
         break;
-    case K1_KOM_DZWIEK_GLOSNOSC: {
-        int w = m->c != K1_DZW_WYJSCIE_BRAK ? m->c : kontrolki_wyjscie();
-        if (!k1_dzw_klient_steruje(k->rodzaj))
-            return -1;
-        if (m->d != 0) { /* step 3: a session's own (no number of it in the log: only that one changed) */
-            sesje[m->d].glosnosc = m->a;
-            sesje[m->d].wyciszona = m->b;
-            k1_log(TAG, "sesja %d: głośność %d%%%s", m->d, m->a, m->b ? ", wyciszona" : "");
-            sesje_zglos(NULL);
-            break;
-        }
-        if (m->a == glosnosc[w] && m->b == wyciszone[w])
-            break;
-        k1_log(TAG, "głośność %d%%%s (%s)", m->a, m->b ? ", wyciszone" : "", k1_dzw_wyjscie_nazwa(w));
-        glosnosc[w] = m->a;
-        wyciszone[w] = m->b;
-        klienci_stan_wszystkim();
-        break;
-    }
+    case K1_KOM_DZWIEK_GLOSNOSC:
+        return glosnosc_prosba(k, m);
     case K1_KOM_DZWIEK_KOREKTOR: { /* 0.12.3 step 2: the bands of an output */
         int r = k1_dzw_klient_steruje(k->rodzaj) ? korektor_ustaw(m, k1_teraz()) : -1;
         if (r < 0)
@@ -339,6 +355,12 @@ void klienci_zerwij(void)
             zamknij_strumien(&klienci[i], 1);
             klienci[i].zerwany = 1;
         }
+}
+
+void klienci_bezprzewodowe(void)
+{
+    if (glosnosc[K1_DZW_WYJSCIE_BLUETOOTH] < 0)
+        glosnosc[K1_DZW_WYJSCIE_BLUETOOTH] = glosnosc[K1_DZW_WYJSCIE_SLUCHAWKI];
 }
 
 float klienci_wzmocnienie(int wyjscie)

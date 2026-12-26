@@ -170,6 +170,7 @@ static void okresowe(void)
     energia_ust_okresowe();
     energia_wyslij_ustawieniom(t);
     dzwiek_okresowe(t);  /* 0.12.0 step 1: the sound card and the clients' channels */
+    bt_okresowe();       /* 0.31.5: Bluetooth — its sockets and the clients' channels */
     filmy_po_starcie(t); /* 0.10.9 step 2: the question, what the card decodes */
     filmy_wyslij_ustawieniom();
     komputer_okresowe(t); /* 0.29.0 (ADR 0111) */
@@ -251,7 +252,7 @@ int main(void)
             { &akt_kanal, obsluz_aktualizacje }, /* 0.10.5 step 1: Ustawienia → Aktualizacje */
             { &uevent_fd, obsluz_uevent }, { &pen_kanal, obsluz_pendrive }, { &podglad_kanal, obsluz_podglad },
             { &siec_kanal, obsluz_siec }, { &siec_rt, obsluz_rt }, { &wifi_nl, obsluz_wifi_nl },
-            { &ustaw_kanal, obsluz_ustawienia }, /* 0.9.1: Wi-Fi on/off, a look for networks */
+            { &bt_kanal, obsluz_bluetooth }, { &ustaw_kanal, obsluz_ustawienia }, /* 0.31.5 (ADR 0127); 0.9.1: Wi-Fi on/off */
             { &filmy_kanal, obsluz_filmy }, { &posrednik_kanal, obsluz_posrednika }, /* 0.10.9: films, fast graphics by the card */
             { &sterowanie, obsluz_ekran },       /* 0.10.9 step 2 (S3): ekran's picture is on the screen */
             { &pob_skarb, obsluz_pobrania_skarb }, /* 0.11.0 step 2: files from the zones into Pobrane */

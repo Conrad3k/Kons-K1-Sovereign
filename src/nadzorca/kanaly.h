@@ -30,6 +30,8 @@
 /* 0.12.0 step 1: the sound service — the card's nodes, its clients' channels (dzwiek.c); 0.18.1: also its request for
  * the card's PCM nodes again (DZWIEK_OBUDZ — it closes them while nothing plays, so that the codec can sleep) */
 #define KANAL_DZWIEKU { KN_OD, &dzwiek_kanal, dzwiek_nowy_kanal }
+/* 0.31.5 (ADR 0127): the Bluetooth service — the kernel's sockets, /dev/uhid, its clients' channels (bluetooth.c) */
+#define KANAL_BLUETOOTH { KN_OD, &bt_kanal, bt_nowy_kanal }
 /* 0.14.0 step 2a: the Sklep window — the applications' states in, install and remove out (sklep_okno.c) */
 #define KANAL_SKLEPU { KN_OD, &sklep_kanal, sklep_nowy_kanal }
 /* 0.17.5 (ADR 0084): Muzyka — a music decoder on request, the channel to the sound service (muzyka.c, dzwiek.c) */

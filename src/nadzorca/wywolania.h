@@ -6,7 +6,7 @@
  * build — one missing here (it would switch the computer off, perhaps only on a laptop with a card that QEMU does not
  * have) or left here for nothing stops the build. Not here, on purpose: mount, umount2, move_mount, open_tree, fsopen and
  * the rest that mounts, unshare, setns, clone of anything but a thread of a zone's VMM, ptrace, init_module, kexec, bpf,
- * perf_event_open, reboot, mknod, chmod, chown, listen, accept, executable memory (the base). */
+ * perf_event_open, reboot, mknod, chmod, chown, accept, executable memory (the base). */
 #ifndef K1_NADZORCA_WYWOLANIA_H
 #define K1_NADZORCA_WYWOLANIA_H
 
@@ -23,6 +23,7 @@
 #include <linux/netlink.h>
 #include <linux/rtc.h>
 
+#include "k1_bt.h"
 #include "k1_klatka.h"
 
 /* Done before the sandbox closes (main.c: przygotuj, klatka_nadzorcy.c), refused afterwards. */
@@ -43,7 +44,7 @@ static const long sc_nadzorca[] = {
     SYS_open, SYS_openat, SYS_access, SYS_stat, SYS_lstat, SYS_readlink, SYS_readlinkat, SYS_getdents64, SYS_pread64,
     SYS_pwrite64, SYS_fdatasync, SYS_mkdir, SYS_unlinkat, SYS_memfd_create, SYS_ftruncate,
     /* its channels, the sockets it opens for the services and the zones */
-    SYS_bind, SYS_connect, SYS_shutdown, SYS_epoll_create1, SYS_epoll_ctl, SYS_epoll_pwait,
+    SYS_bind, SYS_connect, SYS_listen, SYS_shutdown, SYS_epoll_create1, SYS_epoll_ctl, SYS_epoll_pwait,
     /* the services: a new process and what turns it into one (uslugi.c, k1_klatka.c); its end */
     SYS_fork, SYS_wait4, SYS_kill, SYS_pipe2, SYS_dup, SYS_dup2, SYS_close_range, SYS_umask, SYS_chdir, SYS_prlimit64,
     SYS_sched_setattr, SYS_setgroups, SYS_setresgid, SYS_setresuid, SYS_capget, SYS_landlock_create_ruleset,
@@ -59,8 +60,8 @@ static const struct k1_warunek wa_nadzorca[] = {
     /* sockets: the kernel's channels (uevent, addresses, Wi-Fi), time servers and the zones' connections, DHCP and EAPOL;
      * pairs only of its own channels; options of the socket itself and of netlink — not of IP, TCP or packets */
     K1_ARG(SYS_socket, 0, AF_NETLINK), K1_ARG(SYS_socket, 0, AF_INET), K1_ARG(SYS_socket, 0, AF_PACKET),
-    K1_ARG(SYS_socketpair, 0, AF_UNIX),
-    K1_ARG(SYS_setsockopt, 1, SOL_SOCKET), K1_ARG(SYS_setsockopt, 1, SOL_NETLINK),
+    K1_ARG(SYS_socketpair, 0, AF_UNIX), K1_ARG(SYS_socket, 0, AF_BLUETOOTH), /* 0.31.5: bluetooth.c (listen: only there) */
+    K1_ARG(SYS_setsockopt, 1, SOL_SOCKET), K1_ARG(SYS_setsockopt, 1, SOL_NETLINK), K1_ARG(SYS_setsockopt, 1, K1_BT_SOL_BLUETOOTH),
     /* the kernel's log: only reading it (SYSLOG_ACTION_READ_ALL) */
     K1_ARG(SYS_syslog, 0, 3),
     /* what the child gives up on its way to a service */

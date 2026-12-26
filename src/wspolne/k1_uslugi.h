@@ -39,6 +39,10 @@
     /* 0.12.0 step 1 (ADR 0054): sound — the only process with the sound card; its clients get a channel from nadzorca  \
      * (nadzorca/dzwiek.c) */                                                                                        \
     X(DZWIEK, 24, 111, "dzwiek", "Dźwięk (karta dźwiękowa)", PRZY_STARCIE, BRAK, (KANAL_DZWIEKU))                    \
+    /* 0.31.5 (ADR 0127): Bluetooth — pairing, keyboards and mice, headphones; the kernel's sockets and /dev/uhid from   \
+     * nadzorca (nadzorca/bluetooth.c), the remembered devices with their keys in skarbiec */                         \
+    X(BLUETOOTH, 33, 115, "bluetooth", "Bluetooth (klawiatury, myszy, słuchawki)", PRZY_STARCIE, BRAK,                \
+      (KANAL_BLUETOOTH, KANAL_SKARBCA))                                                                                \
     /* 0.17.5 (ADR 0084): one music file (MP3, FLAC, WAV, Ogg Vorbis) → its description or its samples, then it ends;  \
      * Muzyka asks nadzorca for it (muzyka.c), as Podgląd for the picture decoder */                                  \
     X(DEKODER_MUZYKI, 29, 112, "dekoder_muzyki", "Dekoder muzyki", NA_PROSBE, BRAK, ())                            \
@@ -209,10 +213,10 @@ enum { K1_STREFY_MAKS = 0 K1_STREFY(K1_X_LICZ) }; /* numbered 1..K1_STREFY_MAKS 
 #define K1_STREFY_GRANICA 30
 /* 0.26.0: the channels skarbiec and the sound service serve at once — they grow with the tables, as do the descriptors of
  * their sandboxes (src/nadzorca/profile.c). skarbiec: an application and a zone each has one, a zone from the Sklep also
- * its image's; + ekran, gui, siec, nadzorca, the login screen, two spare. Sound: a zone each; + gui, Ustawienia, Muzyka,
- * the test program, one spare. */
-#define K1_SKARB_NARAZ (7 + K1_APL_MAKS + 2 * K1_STREFY_MAKS)
-#define K1_DZW_NARAZ (5 + K1_STREFY_MAKS)
+ * its image's; + ekran, gui, siec, bluetooth, nadzorca, the login screen, two spare. Sound: a zone each; + gui, Ustawienia,
+ * Muzyka, bluetooth, the test program, one spare. */
+#define K1_SKARB_NARAZ (8 + K1_APL_MAKS + 2 * K1_STREFY_MAKS)
+#define K1_DZW_NARAZ (6 + K1_STREFY_MAKS)
 enum k1_trwalosc { K1_JEDNORAZOWA = 0, K1_STALA = 1 };
 #define K1_STREFA_CEL_MAKS 95 /* 0.10.5: what the download zone downloads, its VMM's argv[4] (src/strefa/linia.h) */
 

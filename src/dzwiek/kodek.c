@@ -45,7 +45,7 @@ static int przespal;            /* 0.25.6: the codec had its first full sleep si
 
 static int potrzebne(void)
 {
-    return klienci_strumienie() > 0 || mikrofon_slucha();
+    return karta_potrzebna() || mikrofon_slucha();
 }
 
 /* Whether the nodes are wanted: someone needs them, or the card failed and may come back. */
@@ -91,7 +91,8 @@ int kodek_awaria(const char *powod, double t)
 static void bez_karty(void)
 {
     stan_karty = K1_DZW_KARTA_BLAD;
-    klienci_zerwij();
+    if (!bezprz_gra()) /* wireless headphones play without it */
+        klienci_zerwij();
     klienci_stan_wszystkim();
     if (karta_otwarta() || nagr_otwarta())
         zamknij("karta przestała grać");
@@ -125,12 +126,12 @@ static int straznik(double t)
     if (gra && !grala)
         zagrala = t;
     grala = gra;
-    if (gra && klienci_strumienie() > 0 && t - zagrala >= KODEK_STOI_S) {
+    if (gra && karta_potrzebna() && t - zagrala >= KODEK_STOI_S) {
         if (kodek_awaria("karta stoi", t) != 0)
             kodek_zawiodla("karta stoi");
         return 1;
     }
-    if (!zamkniete || klienci_strumienie() == 0) {
+    if (!zamkniete || !karta_potrzebna()) {
         czeka_od = -1.0;
         return 0;
     }
@@ -180,11 +181,11 @@ void kodek_karta(double t)
     prosba_od = -1.0;
     czeka_od = -1.0;
     kontrolki_sprawdz();
-    if (!przespal && klienci_strumienie() > 0) { /* 0.25.6: a stream already waits — the codec sleeps first */
+    if (!przespal && karta_potrzebna()) { /* 0.25.6: a stream already waits — the codec sleeps first */
         zamknij("pierwszy sen kodeka");
         return;
     }
-    if (klienci_strumienie() > 0 && karta_obudz() != 0 && kodek_awaria("parametry po obudzeniu", t) != 0)
+    if (karta_potrzebna() && karta_obudz() != 0 && kodek_awaria("parametry po obudzeniu", t) != 0)
         kodek_zawiodla("parametry po obudzeniu");
 }
 
@@ -216,10 +217,10 @@ int kodek_czas(int czas, double t)
 {
     if (gniazdo_zalegle > 0)
         czas = na_ms(czas, gniazdo_zalegle - t);
-    if (karta_gra() && klienci_strumienie() > 0)
+    if (karta_gra() && karta_potrzebna())
         return na_ms(czas, zagrala + KODEK_STOI_S - t); /* 0.24.2: the guard looks at a playing card */
     if (!zamkniete || !chce())
         return czas;
     czas = na_ms(czas, prosba_od >= 0 ? prosba_od + ponow() - t : 0);
-    return czeka_od >= 0 && klienci_strumienie() > 0 ? na_ms(czas, czeka_od + KODEK_CZEKA_S - t) : czas;
+    return czeka_od >= 0 && karta_potrzebna() ? na_ms(czas, czeka_od + KODEK_CZEKA_S - t) : czas;
 }
