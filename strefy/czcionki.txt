@@ -1,0 +1,6 @@
+# Pakiety Debiana 13 z czcionkami stref i K1 (0.31.0, ADR 0123). Nie edytuj ręcznie:
+# python3 -I scripts/odswiez-strefe.py. Budowa: scripts/zbuduj-strefe.sh (suma każdego pliku).
+# migawka 20261226T104509Z (zapasowe źródło: snapshot.debian.org/archive/<archiwum>/20261226T104509Z/)
+# pakiet wersja archiwum sha256 plik
+fonts-noto-cjk 1:20240730+repack1-1 debian f5dc28a754e17327d99f0a612134d92c8dd6187314ae967cb77f25df60860139 pool/main/f/fonts-noto-cjk/fonts-noto-cjk_20240730+repack1-1_all.deb
+fonts-noto-color-emoji 2.051-0+deb13u1 debian 03141cd51c0e9ff8ad858fcf2d8234f8a00ae4d7a0872df43a71519359c54e8c pool/main/f/fonts-noto-color-emoji/fonts-noto-color-emoji_2.051-0+deb13u1_all.deb

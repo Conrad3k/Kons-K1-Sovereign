@@ -108,7 +108,6 @@ int dok_zapis_z_kopia(struct dok_zapis *z)
 /* The next piece of the old content into the copy (all of them: `wszystkie`). */
 static int kopiuj(struct dok_zapis *z, int wszystkie)
 {
-    static uint8_t b[K1_DOK_KAWALEK];
     int i = indeks(z->id), r;
     char n[K1_MAG_NAZWA];
     uint32_t dl;
@@ -118,12 +117,12 @@ static int kopiuj(struct dok_zapis *z, int wszystkie)
         return K1_DOK_BLAD_BRAK;
     while (z->skopiowane < kawalkow(wpisy[i].rozmiar)) {
         nazwa_kawalka(z->id, wpisy[i].generacja, z->skopiowane, n);
-        if ((r = ob_czytaj(WL, n, b, sizeof b, &dl)) != K1_MAG_OK)
+        if ((r = ob_czytaj(WL, n, dok_kopia, sizeof dok_kopia, &dl)) != K1_MAG_OK)
             return r;
         if (!dok_miejsce_na(dl))
             return K1_DOK_BLAD_BRAK_MIEJSCA;
         nazwa_kawalka(z->kopia, 1, z->skopiowane, n);
-        if ((r = ob_zapisz(WL, n, b, dl)) != K1_MAG_OK)
+        if ((r = ob_zapisz(WL, n, dok_kopia, dl)) != K1_MAG_OK)
             return r;
         z->skopiowane++;
         if (!wszystkie)

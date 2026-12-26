@@ -19,13 +19,13 @@ osobne jądro dla przeglądarki (0.10, strefy).
 ## Wejścia i wyjścia
 - Wejście: linia poleceń — testy (`jadro/cmdline`: `console=ttyS0 panic=-1 oops=panic k1.rdzen=/dev/vda
   mac80211_hwsim.radios=0 video.brightness_switch_enabled=0`), wydanie (`jadro/cmdline-wydanie`, wbudowana w `k1.efi`:
-  `console=ttynull panic=60 oops=panic k1.rdzen=wbudowany video.brightness_switch_enabled=0`), initramfs, urządzenie blokowe
+  `console=ttynull 8250.nr_uarts=0 panic=60 oops=panic k1.rdzen=wbudowany video.brightness_switch_enabled=0`), initramfs, urządzenie blokowe
   z obrazem rdzenia, wywołania systemowe procesów.
 - `video.brightness_switch_enabled=0` (0.23.0, ADR 0092): sterownik ACPI „video” przy klawiszach jasności tylko zgłasza klawisz
   (urządzenie wejścia „Video Bus”), sam jasności nie zmienia — zmienia ją ekran K1 (inaczej każdy klawisz zmieniałby jasność
   dwa razy, a późniejsza zmiana jądra nadpisywałaby wybór K1).
 - Wyjście: konsola na porcie szeregowym `ttyS0` tylko w testach (`bzImage`, `k1-test.efi`); wydanie od 0.13.0 krok 4
-  (ADR 0059) — `ttynull` (`NULL_TTY`: `/dev/console` jest, ale pisze donikąd); ekran paniki (`DRM_PANIC`, niżej).
+  (ADR 0059) — `ttynull` (`NULL_TTY`: `/dev/console` jest, ale pisze donikąd) i żadnego portu (`8250.nr_uarts=0`, ADR 0119); ekran paniki (`DRM_PANIC`, niżej).
 - `panic=-1` (testy) — po panic natychmiastowy restart (w QEMU z `-no-reboot` = koniec maszyny); `panic=60` (wydanie) —
   ekran paniki zostaje minutę, potem restart; `oops=panic` — każdy „oops” jądra kończy się panic (stan jądra po oopsie
   jest niepewny).
@@ -70,6 +70,14 @@ lockdown, Yama, brak `IA32_EMULATION`, `LEGACY_TIOCSTI`, `LDISC_AUTOLOAD`, `BINF
 
 Wymuszone przez architekturę mimo naszego wyboru: `PERF_EVENTS` (x86 `select PERF_EVENTS`) —
 `perf_event_paranoid=2`, a od 0.3 seccomp usług.
+
+## Łatki K1 i mikrokod (ADR 0119)
+- **Łatki** (`jadro/latki/`, nakłada `scripts/latki-jadra.sh` na oba jądra): strony z kodem łatki ITS tylko do odczytu (RYZYKA R126)
+  i cisza zamiast TCP RST na zamkniętych portach (R67). Łatka, która nie pasuje do nowego jądra albo psuje jego budowę, jest pomijana,
+  a robot zakłada Issue. Spis nałożonych: `build/wynik/latki-jadra.txt`; zasady: `jadro/latki/README.md`.
+- **Mikrokod Intela** (`jadro/mikrokod-intela.txt`, wyjmuje `scripts/mikrokod-intela.sh` z pakietu Debiana): pliki `intel-ucode/…`
+  wbudowane przez `EXTRA_FIRMWARE`, jądro wgrywa swój przed startem pierwszego programu i po śnie. Mikrokod AMD jest wśród plików
+  linux-firmware (`jadro/oprogramowanie-kart.txt`).
 
 ## Uprawnienia, urządzenia
 - Sterowniki: PCI, ACPI (wyłączanie zasilania), virtio-blk, 8250 (port szeregowy), IOMMU, EFI stub;
@@ -347,6 +355,9 @@ i nowszych zasila łącze kodeka HDMI — analogowy działa i bez niego). Kodeki
 0.18.1 zasypia 1 s po zamknięciu ostatniego węzła PCM (`SND_HDA_POWER_SAVE_DEFAULT=1`; `PM` jest od 0.14.8 krok 3) — węzły
 zamyka usługa dźwięku po 5 s ciszy i przy zmianie w gnieździe, a jądro po obudzeniu ustawia kodek od nowa (Zephyrus G14
 2022, ALC289: tor słuchawek włącza tylko wtedy — `docs/komponenty/dzwiek.md`, „Uśpienie kodeka”).
+Maszyny wirtualne: `SND_INTEL8X0` (AC'97, z niego `SND_AC97_CODEC`) — VirtualBox daje tę kartę domyślnie maszynom „Linux”
+(kodek AD1980) i „Other” (STAC9700). Sieć VirtualBoksa: `E1000` („Linux”) i `PCNET32` („Other”). Oba sterowniki rusza tylko karta o ich identyfikatorze
+PCI; pilnuje ich `test-powitanie.sh`, przebieg `plyta`.
 Od 0.14.8 krok 3 (ADR 0077) **kodek HDMI kart AMD** (`SND_HDA_CODEC_HDMI` + `_HDMI_ATI`) — tylko po to, żeby Radeon mógł
 zasnąć: wyjście dźwięku HDMI karty to osobna funkcja PCI, od której karta zależy (`quirk_gpu_hda`), a dopiero sterownik
 kodeka HDMI AMD pozwala jej zasnąć (`auto_runtime_pm`). Dźwięku przez HDMI K1 nie wybiera. **Kodek HDMI Intela**

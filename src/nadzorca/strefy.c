@@ -90,7 +90,9 @@ static int otworz(const struct k1_strefa_opis *z, int *fd)
     fd[1] = open(DEV "/kvm", O_RDWR | O_CLOEXEC);
     if (fd[1] < 0) {
         k1_log(TAG, "strefa %d: brak wirtualizacji (/dev/kvm: %s) — włącz ją w BIOS-ie", z->nr, strerror(errno));
-        return K1_STREFA_BEZ_WIRTUALIZACJI;
+        /* 0.31.0: started from the ISO there is no image either, so switching virtualization on would change nothing */
+        fd[3] = obraz_strefy_otworz(z->baza[0] ? z->baza : z->obraz);
+        return fd[3] < 0 ? K1_STREFA_BRAK_OBRAZU : K1_STREFA_BEZ_WIRTUALIZACJI;
     }
     fd[2] = open(STREFY "/jadro", O_RDONLY | O_CLOEXEC);
     fd[3] = obraz_strefy_otworz(z->baza[0] ? z->baza : z->obraz); /* 0.10.9 step 4: from the slot of this build */
@@ -249,6 +251,7 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
         if (fd[0] < 0)
             k1_log(TAG, "strefa %d: ekran nie działa", nr);
         fd[4] = strefa_kanal_nowy(nr);
+        klucz_nowa_strefa(nr);
         p = profile[z->profil];
         granica = granica_strefy(z, &p);
         snprintf(u->argument, sizeof u->argument, "%d", nr);

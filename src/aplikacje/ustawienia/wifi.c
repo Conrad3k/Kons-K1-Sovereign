@@ -151,7 +151,8 @@ static void napis(struct k1_obraz *o, const struct k1_motyw *m, const char *a, c
 static void loguj(void)
 {
     /* k1: napis do logu */
-    static const char *const stany[] = { "brak karty", "wyłączone przełącznikiem w komputerze", "wyłączone", "włączone" };
+    static const char *const stany[] = { "brak karty", "wyłączone przełącznikiem w komputerze", "wyłączone", "włączone",
+                                         "odpoczywa" };
     char log[sizeof zalogowane], rodzaje[3 * K1_WIFI_LISTA_MAKS + 1] = "";
     int32_t px, py;
     int i, haslo = 0, otwarte = 0, inne = 0;
@@ -201,6 +202,9 @@ void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_
               T("Przesuń przełącznik radia w obudowie (albo użyj klawisza Fn), a Wi-Fi wróci."));
     } else if (wf.stan == K1_WIFI_WYLACZONE) {
         napis(o, m, T("Wi-Fi wyłączone."), T("Włącz je przełącznikiem obok zakładek."));
+    } else if (wf.stan == K1_WIFI_ODPOCZYWA) {
+        napis(o, m, T("Wi-Fi odpoczywa, bo działa kabel."),
+              T("Włączy się samo, gdy odłączysz kabel. Możesz też włączyć je teraz."));
     } else if (wf.n == 0) {
         napis(o, m, wf.szukam ? T("Szukam sieci…") : T("Nie znaleziono sieci w pobliżu."), "");
     } else {

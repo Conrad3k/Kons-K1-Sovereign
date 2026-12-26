@@ -30,6 +30,8 @@
     X(INSTALATOR, 10, 105, "instalator", "Instalator (zapis dysku)", NA_PROSBE, BRAK, ()) /* Writes the disk */    \
     X(CZYTNIK, 15, 106, "czytnik", "Czytnik pendrive'a", NA_PROSBE, BRAK, ()) /* 0.8.0: a USB stick, read only */       \
     X(PISARZ, 31, 113, "pisarz", "Zapis na pendrive", NA_PROSBE, BRAK, ()) /* 0.30.0: onto a USB stick, after a gesture */ \
+    /* 0.31.0 (ADR 0122): reads for nadzorca what K1 did not make — a K1-EFI, a partition table, boot entries; one question */ \
+    X(ZWIADOWCA, 32, 114, "zwiadowca", "Zwiadowca (czyta nośniki dla nadzorcy)", NA_PROSBE, BRAK, ())                \
     X(DEKODER, 16, 107, "dekoder", "Dekoder obrazów", NA_PROSBE, BRAK, ())    /* 0.8.0: one picture, then it ends */ \
     /* 0.9.0 (ADR 0039): the address from the router (DHCP) for the card with a cable; nadzorca sets it */          \
     /* 0.9.1 (ADR 0041): + Wi-Fi — the networks around, logging in with a password; the remembered networks in skarbiec */ \
@@ -86,13 +88,14 @@
  * `zgody`). Only the row decides: an image (from the release or, from step 2, from the Sklep) never brings permissions.
  * X(NAME, bit, the words after "Ma dostęp do: " in the Sklep (step 2)) */
 #define K1_ZGODY(X)                                                                                                     \
-    X(INTERNET, 0, "internetu")       /* connections through Raptor Bridge (D3: the internet and the router) */      \
+    X(INTERNET, 0, "internetu")       /* connections through Raptor Bridge (D3: the internet) */                     \
     X(HOSTY, 1, "serwerów wydań K1")  /* only the hosts of K1_HOSTY_POBIERANIA (the download zone, 0.10.5) */        \
     X(GLOSNIKI, 2, "głośników")       /* a client of the sound service (0.12.0 step 3) */                            \
     X(MIKROFON, 3, "mikrofonu")       /* may hear the microphone — with the session's switch on (0.13.5, ADR 0065) */ \
     X(ROZMOWY, 4, "rozmów głosowych") /* UDP through Raptor Bridge (0.14.0 step 4, ADR 0071: voice calls; D3 as INTERNET) */ \
     X(PLIKI, 5, "plików, które jej dasz") /* 0.28.5 (ADR 0104): takes files from Pliki after the user's gesture, gives \
-                                           * them back (ADR 0052) */
+                                           * them back (ADR 0052) */                                              \
+    X(ROUTER, 6, "strony ustawień routera") /* 0.31.0 (RYZYKA R85): D3's "and the router" — only the ordinary session */
 #define K1_X_ZGODA(n, bit, ...) K1_ZGODA_##n = 1u << (bit),
 enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
 
@@ -135,11 +138,11 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
 #define K1_STREFA_PROCESORY_MAKS 254
 #define K1_STREFY(X)                                                                                                    \
     X(PROBNA, 1, 19, 300, "probna", "Strefa próbna", "", 128, 1, 0xA8834A, STALA, EKRAN, 1, "", 1, 0,                \
-      "ze strefy próbnej", "", K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI, \
-      WYDANIE, "", 0)                                                                                           \
+      "ze strefy próbnej", "", K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI | \
+      K1_ZGODA_ROUTER, WYDANIE, "", 0)                                                                                           \
     X(OGOLNA, 2, 20, 301, "przegladarka", "Przeglądarka", "Ogólna", 1536, 8, 0x5F8A6A, STALA,                           \
       PRZEGLADARKA, 0, "Strony internetowe", 1, 1, "z przeglądarki", "baza",                 \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI, WYDANIE, "", 0)               \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_ROUTER, WYDANIE, "", 0)               \
     X(BANK, 3, 21, 302, "przegladarka", "Przeglądarka", "Bank", 1536, 8, 0x4A6FA5, STALA,                               \
       PRZEGLADARKA, 0, "", 1, 0, "z przeglądarki", "baza",                             \
       K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI, WYDANIE, "", 0)                                                                                           \
@@ -164,16 +167,20 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
  * 0.10.9 step 5 (ADR 0049 pkt 7): the graphics broker of each zone — the same way: UID K1_UID_POSREDNIK_STREF + the
  * number, profile K1_PROFIL_POSREDNIK + the number (KLATKA_POSREDNIK, cgroup posrednik-<nr>), program posrednik.
  * The UIDs in hundreds: 1xx the services, 2xx the applications, 3xx the zones' VMMs, 4xx their film decoders, 5xx their
- * brokers (0.26.0, ADR 0097: a hundred each, so that no zone's number reaches the next group; k1_uslugi.c checks it). */
+ * brokers (0.26.0, ADR 0097: a hundred each, so that no zone's number reaches the next group; k1_uslugi.c checks it).
+ * 0.31.0 (ADR 0124): the connector of each zone — 6xx, profile K1_PROFIL_LACZNIK + the number (KLATKA_LACZNIK, cgroup
+ * lacznik-<nr>), program lacznik; nadzorca starts it when the zone's VMM asks (laczniki.c). */
 #define K1_UID_FILMY_STREF 400
 #define K1_UID_POSREDNIK_STREF 500
+#define K1_UID_LACZNIK_STREF 600
 #define K1_X_UID_S(n, profil, uid, ...) K1_UID_##n = uid,
 #define K1_X_UID_A(n, apl, profil, uid, ...) K1_UID_##n = uid,
 #define K1_X_UID_Z(n, nr, profil, uid, ...) K1_UID_STREFA_##n = uid,
 #define K1_X_UID_F(n, nr, ...) K1_UID_FILMY_##n = K1_UID_FILMY_STREF + nr,
 #define K1_X_UID_P(n, nr, ...) K1_UID_POSREDNIK_##n = K1_UID_POSREDNIK_STREF + nr,
+#define K1_X_UID_L(n, nr, ...) K1_UID_LACZNIK_##n = K1_UID_LACZNIK_STREF + nr,
 enum k1_uid { K1_SYSTEM(K1_X_UID_S) K1_APLIKACJE(K1_X_UID_A) K1_STREFY(K1_X_UID_Z) K1_STREFY(K1_X_UID_F)
-                  K1_STREFY(K1_X_UID_P) };
+                  K1_STREFY(K1_X_UID_P) K1_STREFY(K1_X_UID_L) };
 
 /* Roles of clients of the screen process (who is on the other end of a channel). */
 enum k1_rola {
@@ -207,7 +214,7 @@ enum { K1_STREFY_MAKS = 0 K1_STREFY(K1_X_LICZ) }; /* numbered 1..K1_STREFY_MAKS 
 #define K1_SKARB_NARAZ (7 + K1_APL_MAKS + 2 * K1_STREFY_MAKS)
 #define K1_DZW_NARAZ (5 + K1_STREFY_MAKS)
 enum k1_trwalosc { K1_JEDNORAZOWA = 0, K1_STALA = 1 };
-#define K1_STREFA_CEL_MAKS 95 /* 0.10.5: what the download zone downloads, its VMM's argv[4] (src/strefa/lacznik.h) */
+#define K1_STREFA_CEL_MAKS 95 /* 0.10.5: what the download zone downloads, its VMM's argv[4] (src/strefa/linia.h) */
 
 /* A zone's row as a structure (k1_strefa). */
 struct k1_strefa_opis {
@@ -234,6 +241,13 @@ enum k1_zrodlo_obrazu { K1_OBRAZ_WYDANIE = 0, K1_OBRAZ_SKLEP = 1 };
 static inline int k1_strefa_moze(const struct k1_strefa_opis *z, unsigned zgoda)
 {
     return z != (const struct k1_strefa_opis *)0 && (z->zgody & zgoda) != 0;
+}
+/* 0.31.0 (ADR 0120): the router's own pages — only with K1_ZGODA_ROUTER; on the test copy of K1 also what fetches from the
+ * test server, which stands at the router's address (QEMU): the download zone and the Sklep's applications. */
+static inline int k1_strefa_do_routera(const struct k1_strefa_opis *z, int kopia_testowa)
+{
+    return k1_strefa_moze(z, K1_ZGODA_ROUTER) ||
+           (kopia_testowa && z != (const struct k1_strefa_opis *)0 && (!z->okno || z->zrodlo == K1_OBRAZ_SKLEP));
 }
 /* 1: zone `nr`'s image comes from the Sklep (0.14.0 step 1b; inline: the checks of messages link no table). */
 #define K1_X_ZE_SKLEPU(n_, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, kolor_, trwalosc_, ikona_, \
@@ -267,20 +281,23 @@ int k1_zgody_slowa(int nr, const char **slowa, int maks);
 const struct k1_strefa_opis *k1_strefa_profilu(int profil);
 
 /* Sandbox profiles the supervisor knows (also used for test probes in the test image): the rows' own numbers without a
- * gap, then FILMY and the zones' film decoders, then POSREDNIK and the zones' brokers (0.26.0: counted, not written). */
+ * gap, then FILMY and the zones' film decoders, then POSREDNIK and the zones' brokers (0.26.0: counted, not written), then the
+ * zones' connectors (0.31.0). */
 enum { K1_PROFIL_NASTEPNY = 1 - 2 K1_SYSTEM(K1_X_LICZ) K1_APLIKACJE(K1_X_LICZ) K1_STREFY(K1_X_LICZ) }; /* the number of a
                                                                 * new row; − 2: FILMY and POSREDNIK, which come after it */
 #define K1_PROFIL_FILMY_NR (0 + K1_PROFIL_NASTEPNY)
 #define K1_PROFIL_POSREDNIK_NR (K1_PROFIL_FILMY_NR + K1_STREFY_MAKS + 1)
+#define K1_PROFIL_LACZNIK (K1_PROFIL_POSREDNIK_NR + K1_STREFY_MAKS) /* + the zone's number: its connector (no row of its own) */
 #define K1_X_PROFIL_S(n, profil, ...) K1_PROFIL_##n = profil,
 #define K1_X_PROFIL_A(n, apl, profil, ...) K1_PROFIL_##n = profil,
 #define K1_X_PROFIL_Z(n, nr, profil, ...) K1_PROFIL_STREFA_##n = profil,
 #define K1_X_PROFIL_F(n, nr, ...) K1_PROFIL_FILMY_##n = K1_PROFIL_FILMY + nr, /* 0.10.9 step 2: the zone's film decoder */
 #define K1_X_PROFIL_P(n, nr, ...) K1_PROFIL_POSREDNIK_##n = K1_PROFIL_POSREDNIK + nr, /* 0.10.9 step 5: its broker */
+#define K1_X_PROFIL_L(n, nr, ...) K1_PROFIL_LACZNIK_##n = K1_PROFIL_LACZNIK + nr, /* 0.31.0: its connector */
 enum k1_profil_nr { K1_SYSTEM(K1_X_PROFIL_S) K1_APLIKACJE(K1_X_PROFIL_A) K1_STREFY(K1_X_PROFIL_Z) K1_STREFY(K1_X_PROFIL_F)
-                        K1_STREFY(K1_X_PROFIL_P) };
+                        K1_STREFY(K1_X_PROFIL_P) K1_STREFY(K1_X_PROFIL_L) };
 enum { K1_PROFIL_MAKS = 0 K1_SYSTEM(K1_X_LICZ) K1_APLIKACJE(K1_X_LICZ) K1_STREFY(K1_X_LICZ) K1_STREFY(K1_X_LICZ)
-                           K1_STREFY(K1_X_LICZ) }; /* 1..MAKS */
+                           K1_STREFY(K1_X_LICZ) K1_STREFY(K1_X_LICZ) }; /* 1..MAKS */
 /* The zone whose film decoder has profile `p` (1..K1_STREFY_MAKS), or 0. */
 static inline int k1_profil_filmow(int p)
 {
@@ -290,6 +307,11 @@ static inline int k1_profil_filmow(int p)
 static inline int k1_profil_posrednika(int p)
 {
     return p > K1_PROFIL_POSREDNIK && p <= K1_PROFIL_POSREDNIK + K1_STREFY_MAKS ? p - K1_PROFIL_POSREDNIK : 0;
+}
+/* The zone whose connector has profile `p` (1..K1_STREFY_MAKS), or 0 (0.31.0). */
+static inline int k1_profil_lacznika(int p)
+{
+    return p > K1_PROFIL_LACZNIK && p <= K1_PROFIL_LACZNIK + K1_STREFY_MAKS ? p - K1_PROFIL_LACZNIK : 0;
 }
 
 /* A profile's program name ("zegar") and the name Zasoby shows for it; NULL outside 1..K1_PROFIL_MAKS. */

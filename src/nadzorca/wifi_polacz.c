@@ -113,7 +113,8 @@ static void polacz(const struct k1_komunikat *k)
     } else {
         p.stan = 1;
         p.od = k1_teraz();
-        k1_log(TAG, "wifi: łączę z siecią (%s, %d MHz)", p.tryb == K1_WIFI_TRYB_OTWARTA ? "otwarta" : "WPA2", k->c);
+        k1_log(TAG, "wifi: łączę z siecią (%s, %d MHz)", p.tryb == K1_WIFI_TRYB_OTWARTA ? "otwarta" :
+               p.tryb == K1_WIFI_TRYB_WPA2_PMF ? "WPA2 z ochroną ramek" : "WPA2", k->c);
         k1_siec_mac_do_pol(mac, &a, &b);
         if (fd >= 0) { /* the EAPOL socket in a message of its own (a type carries a descriptor always or never) */
             struct k1_komunikat e = k1_komunikat_nowy(K1_KOM_SIEC_WIFI_EAPOL, (uint32_t)p.nr, 0, 0, 0, 0, 0);
@@ -132,16 +133,16 @@ static void polacz(const struct k1_komunikat *k)
 static void wpisz_klucz(const struct k1_komunikat *k)
 {
     uint8_t rsc[6];
-    int r, i, dl = k->a == 1 || k->c == K1_WIFI_SZYFR_CCMP ? 16 : 32;
+    int r, i, dl = k->c == K1_WIFI_SZYFR_TKIP ? 32 : 16;
     for (i = 0; i < 4; i++)
         rsc[i] = (uint8_t)((uint32_t)k->d >> (8 * i));
     rsc[4] = (uint8_t)k->e;
     rsc[5] = (uint8_t)(k->e >> 8);
-    if (p.stan < 2 || p.tryb == K1_WIFI_TRYB_OTWARTA || klucz_ma != 3)
+    if (p.stan < 2 || p.tryb == K1_WIFI_TRYB_OTWARTA || klucz_ma != 3 || (k->a == 3 && p.tryb != K1_WIFI_TRYB_WPA2_PMF))
         r = K1_SIEC_BLAD_KARTA;
     else if ((r = wifi_nl_klucz(p.nr, k->a == 1 ? p.bssid : NULL, k->b, k->c, klucz, (size_t)dl, k->a == 1 ? NULL : rsc)) !=
              0)
-        k1_log(TAG, "wifi: klucz %s: %s", k->a == 1 ? "pary" : "grupy", strerror(-r));
+        k1_log(TAG, "wifi: klucz %s: %s", k->a == 1 ? "pary" : k->a == 2 ? "grupy" : "ochrony ramek", strerror(-r));
     k1_wymaz(klucz, sizeof klucz);
     klucz_ma = 0;
     do_sieci(K1_WIFI_Z_KLUCZ, r == 0 ? 0 : r == K1_SIEC_BLAD_KARTA ? r : K1_SIEC_BLAD_JADRO, 0, 0, -1);
@@ -197,6 +198,11 @@ void wifi_polacz_od_sieci(const struct k1_komunikat *k)
 
 void wifi_polacz_zdarzenia(const struct wifi_zdarzenia *z)
 {
+    static double nastepny_wpis;
+    if (z->podrobione > 0 && k1_teraz() >= nastepny_wpis) {
+        k1_log(TAG, "wifi: podrobiona ramka rozłączenia odrzucona — połączenie trwa");
+        nastepny_wpis = k1_teraz() + 60.0;
+    }
     if (p.stan == 1 && z->polaczenie == 0) {
         p.stan = p.tryb == K1_WIFI_TRYB_OTWARTA ? 3 : 2;
         k1_log(TAG, "wifi: połączono z punktem dostępu%s", p.stan == 2 ? " — logowanie hasłem" : " (sieć otwarta)");

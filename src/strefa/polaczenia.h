@@ -40,7 +40,7 @@ void pol_wyczysc(void);                              /* every place free (the gu
 void vsock_wyslij(void);                             /* vsock.c: what waits, into the guest's receive buffers */
 
 /* the main loop (main.c) */
-int pol_deskryptory(struct pollfd *p, int maks);     /* fills p: nadzorca, DNS, one per connection, one per UDP flow
+int pol_deskryptory(struct pollfd *p, int maks);     /* fills p: nadzorca, the connector, one per connection, one per UDP flow
                                                       * (0.14.0 step 4); their number */
 void pol_obsluz(const struct pollfd *p, int n);
 void pol_podsumowanie(void);                         /* counts in the log, at the end */

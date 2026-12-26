@@ -27,6 +27,7 @@
 #include "k1_log.h"
 #include "k1_odbior.h"
 #include "k1_uslugi.h"
+#include "k1_znaki_rys.h"
 
 #define FD_KARTA 4
 #define POWITANIE_S 2.0 /* a new client waits for the saved settings at most this long (powitaj_nowych) */
@@ -60,6 +61,32 @@ void zglos_jezyk(void)
 static int32_t odswiezanie(void)
 {
     return s.tryb.vrefresh <= K1_HZ_MAKS ? (int32_t)s.tryb.vrefresh : 0;
+}
+
+/* 0.31.0 (ADR 0123): the file of spare characters from nadzorca — ours for the frames of windows, then every client's that
+ * draws with przybornik. A client whose channel is full (it has just been made) goes without: '?' for such a character. */
+static int znaki = -1;
+
+static void znaki_od_nadzorcy(int fd)
+{
+    if (k1_znaki_z_fd(fd) != 0) {
+        k1_log(TAG, "zapasowe znaki: plik nie do użycia");
+        close(fd);
+        return;
+    }
+    if (znaki >= 0)
+        close(znaki);
+    znaki = fd;
+}
+
+static void znaki_daj(int kl)
+{
+    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_ZNAKI, 0, 0, 0, 0, 0, 0);
+    int rola = s.kl[kl].rola;
+    if (znaki < 0 || (rola != K1_ROLA_APLIKACJA && rola != K1_ROLA_POWLOKA && rola != K1_ROLA_LOGOWANIE))
+        return;
+    if (k1_kanal_wyslij(s.kl[kl].fd, &k, sizeof k, znaki) != 0)
+        k1_log(TAG, "zapasowe znaki dla klienta: %s", strerror(errno));
 }
 
 void witaj(int kl)
@@ -120,6 +147,7 @@ static void powitaj(int kl)
 {
     int i;
     s.kl[kl].niepowitany = 0;
+    znaki_daj(kl);
     witaj(kl);
     if (s.kl[kl].rola == K1_ROLA_STREFA)
         rozmiar_sesji(kl); /* 0.30.0: its first surface in the size its session had */
@@ -176,6 +204,10 @@ static int odbierz_sterowanie(void)
     }
     if (k.typ == K1_KOM_PODSWIETLENIE) { /* 0.23.0 (ADR 0092): the backlight's file, ours from now on */
         jasnosc_podswietlenie(&k, fd);
+        return 1;
+    }
+    if (k.typ == K1_KOM_ZNAKI) {
+        znaki_od_nadzorcy(fd);
         return 1;
     }
     if (zdarzenie_sterowania(&k))

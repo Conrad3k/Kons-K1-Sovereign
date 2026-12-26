@@ -7,7 +7,7 @@
 #include <string.h>
 
 #include "k1_siec.h"
-#include "lacznik.h"
+#include "protokoly.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 

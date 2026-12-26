@@ -42,7 +42,18 @@ void ochrona(void)
     EXPECT(zle(K(K1_KOM_OCHRONA, 0, K1_OCHR_NORMALNIE, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     /* 0.13.0 step 5 (ADR 0060): the question about USB devices out, the owner's answer in */
     EXPECT(ok(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB, K1_URZ_KLAWIATURA, 1, 1, 0), K1_KIER_OD_NADZORCY));
-    EXPECT(ok(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB, K1_URZ_MAKS, 32, K1_OCHR_PYTANIE_MAKS, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(ok(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB, K1_URZ_KARTA_SIECI - 1, 32, K1_OCHR_PYTANIE_MAKS, 0), K1_KIER_OD_NADZORCY));
+    /* 0.31.0 (ADR 0120): the time of the HTTPS server, 2020..2100 */
+    EXPECT(ok(K(K1_KOM_INST_CZAS, 0, (int32_t)K1_HTTPS_CZAS_MIN, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) &&
+           ok(K(K1_KOM_INST_CZAS, 0, (int32_t)K1_HTTPS_CZAS_MAKS, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_CZAS, 0, (int32_t)K1_HTTPS_CZAS_MIN - 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) &&
+           zle(K(K1_KOM_INST_CZAS, 0, (int32_t)(K1_HTTPS_CZAS_MAKS + 1), 0, 0, 0, 0), K1_KIER_DO_NADZORCY) &&
+           zle(K(K1_KOM_INST_CZAS, 0, (int32_t)K1_HTTPS_CZAS_MIN, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_CZAS, 0, (int32_t)K1_HTTPS_CZAS_MIN, 0, 1, 0, 0), K1_KIER_DO_NADZORCY) &&
+           zle(K(K1_KOM_INST_CZAS, 0, (int32_t)K1_HTTPS_CZAS_MIN, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    /* 0.31.0 (ADR 0120): a network card is a question of its own, never together with a keyboard or a mouse */
+    EXPECT(ok(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB, K1_URZ_KARTA_SIECI, 1, 7, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB, K1_URZ_KARTA_SIECI | K1_URZ_MYSZ, 2, 7, 0), K1_KIER_OD_NADZORCY));
     EXPECT(ok(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB, 0, 0, 7, 0), K1_KIER_OD_NADZORCY)); /* nothing waits any more */
     EXPECT(zle(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB, K1_URZ_MYSZ, 0, 7, 0), K1_KIER_OD_NADZORCY)); /* c = 0: b = 0 */
     EXPECT(zle(K(K1_KOM_OCHRONA, 0, K1_OCHR_USB, 0, 1, 7, 0), K1_KIER_OD_NADZORCY)); /* something waits: what */

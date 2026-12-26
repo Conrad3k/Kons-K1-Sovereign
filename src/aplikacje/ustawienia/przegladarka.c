@@ -1,26 +1,12 @@
-/* K1 Ustawienia — Przeglądarka (0.10.0 step 5, ADR 0020 p. 2; D2): the browser's sessions, each its own zone — its
- * colour and name, whether it remembers (logins, bookmarks, history: its disk in skarbiec) or forgets everything when
- * closed, its new name, "Wyczyść dane…" (asked in a window); and whether the computer has virtualization. nadzorca
- * keeps the choices (fd 4: STREFY_STAN, STREFA_NAZWA in; STREFA_TRWALOSC, STREFA_NAZWA, STREFA_WYCZYSC out) and a
- * change works from the session's next start. Without K1-DANE (the data only in memory) no session remembers: one
- * quiet line above the list says so and the switch is muted.
- * Look (0.10.1 step 4, the owner's D5: sketch A): a card per session, like the cards of Sieć. uklad() is the only
- * place that says where things are — drawing, clicks and the log line all take it from there (S17: before, a card's
- * description ran into the next session and Zapisz/Anuluj were moved in two places).
- * 0.10.9 step 2 (ADR 0049): one line under the list said what the graphics card decodes (FILMY_KARTA) — gone again with
- * films with the card (the owner's decision 2026-11-20: not in 0.10.9, „może” later; FILMY_KARTA only logged). Step 5:
- * a line — whether the card serves fast graphics (POSR_KARTA: nadzorca's question to the graphics broker). Step 6 (the owner's D5, D9 „A”): on
- * each card a switch „Szybka grafika” (the owner: films with the card come in a later version; STREFY_GRAFIKA in, STREFA_GRAFIKA out; from the session's next start) —
- * muted where the card cannot (the line under the list says why).
- * 0.13.2 step 4 (ADR 0063, plan D1 „A” — as the owner's D9 „A” of 0.10.9): films by the card go with that switch, so it is
- * „Szybka grafika i filmy” again, and the line about films is back under the one about fast graphics (FILMY_KARTA): what
- * the card decodes — used only where fast graphics works (ADR 0063 pkt 5: without it Firefox never asks the card).
- * 0.13.5 step 2 (ADR 0065, the owner's D1: A): under it the switch "Mikrofon" — the session's pages may hear the microphone
- * (off by default in every session; STREFA_GRAFIKA b = K1_PRZEL_MIKROFON out, STREFY_GRAFIKA c in; from its next start);
- * the browser asks the page too.
- * 0.28.5 (ADR 0104): the third switch, "Pobrane od razu w Plikach" (K1_PRZEL_POBRANE, STREFY_GRAFIKA d) — what the session
- * downloads is in Pliki without a question; muted in a session that forgets: there K1 asks each time.
- * The names are the user's text: never in the log. Part of Ustawienia (ustawienia.h). */
+/* K1 Ustawienia — Przeglądarka: the browser's sessions, each its own zone (ADR 0020 p. 2). Since 0.31.0 a tab per session on
+ * top (its colour and name) and under it the chosen session's settings, a row each: its name, whether it remembers (logins,
+ * bookmarks, history: its disk in skarbiec) or forgets everything when closed, fast graphics and films by the card
+ * (ADR 0049, 0063: from what POSR_KARTA and FILMY_KARTA say; muted where the card cannot), the microphone (ADR 0065),
+ * downloads straight in Pliki (ADR 0104; muted in a session that forgets: there K1 asks each time) and "Wyczyść dane…"
+ * (asked in a window). nadzorca keeps the choices (fd 4: STREFY_STAN, STREFA_NAZWA, STREFY_GRAFIKA in; STREFA_TRWALOSC,
+ * STREFA_NAZWA, STREFA_WYCZYSC, STREFA_GRAFIKA out); a change works from the session's next start.
+ * uklad() is the only place that says where things are — drawing, clicks and the log line all take it from there.
+ * The names are the user's text: never in the log nor in the screen's description. Part of Ustawienia (ustawienia.h). */
 #include <linux/input-event-codes.h>
 #include <stdio.h>
 #include <string.h>
@@ -30,35 +16,37 @@
 #include "k1_klawiatura.h"
 #include "k1_filmy.h"
 #include "k1_log.h"
+#include "k1_maszyna.h"
 #include "k1_menu.h"
 #include "k1_uslugi.h"
 #include "ustawienia.h"
 
-#define KARTA_H 112   /* three switches on the right */
-#define KARTA_KROK 118
-#define UWAGA_H 20 /* a quiet line above the list: no K1-DANE, no virtualization */
-#define SEG_PW 184 /* "Pamięta | Zapomina" */
+#define KARTA_Y (seg_y() + 36) /* under the tabs */
+#define WIERSZ_H 50
+#define ZAKL_Y (seg_y() - 12)
+#define ZAKL_H 36
+#define UWAGA_H 20 /* the quiet lines under the card */
+#define SEG_PW 196 /* "Pamięta | Zapomina" */
 #define SEG_PH 28
-#define PRZ_H 26
-#define POLE_W 210
-#define PRZEL_W 36 /* the switch of fast graphics (k1_przelacznik) */
+#define PRZ_H 28
+#define POLE_W 224
+#define PRZEL_W 36 /* a switch (k1_przelacznik) */
 #define PRZEL_H 20
-#define GRAFIKA_NAPIS T("Szybka grafika i filmy")
-#define MIKROFON_NAPIS T("Mikrofon")
 
 static struct {
     int znane;
     int32_t pamietaja, wirtualizacja, dysk, dzialaja, grafika, mikrofon, pobrane; /* STREFY_GRAFIKA a, c, d */
     char nazwy[K1_STREFY_MAKS + 1][K1_STREFA_NAZWA_MAKS + 1];
 } pr;
+static int wybrana;           /* the tab: a session's zone number, 0: the first one */
 static int edytowana, pytana; /* the session being renamed; the one "Wyczyść dane…" asks about */
 static char nowa[K1_STREFA_NAZWA_MAKS + 1];
 static size_t dl_nowej;
 static char wiadomosc[120];
 static int najechany = -1; /* a row of the question */
-static int najechany_p = -1; /* 0.10.7 step 2: the button under the pointer: card * P_LICZBA + P_* */
+static int najechany_p = -1; /* the button under the pointer (P_*), a tab: P_LICZBA + its place */
 static struct k1_komunikat filmy; /* the last FILMY_KARTA (typ 0: not yet) */
-static struct k1_komunikat grafika; /* the last POSR_KARTA (typ 0: not yet) — 0.10.9 step 5 */
+static struct k1_komunikat grafika; /* the last POSR_KARTA (typ 0: not yet) */
 
 static void do_nadzorcy(struct k1_komunikat k)
 {
@@ -108,6 +96,16 @@ static int sesje(int *nr)
     return n;
 }
 
+/* The session shown: the tab chosen, or the first one; 0: none. */
+static int pokazana(void)
+{
+    int nr[K1_STREFY_MAKS], n = sesje(nr);
+    for (int i = 0; i < n; i++)
+        if (nr[i] == wybrana)
+            return wybrana;
+    return n > 0 ? nr[0] : 0;
+}
+
 static int pamieta(int nr)
 {
     return (pr.pamietaja >> (nr - 1)) & 1;
@@ -138,117 +136,145 @@ static int karta_umie(void) /* the switch works only where the card serves fast 
     return grafika.typ != 0 && grafika.a == K1_POSR_KARTA_UMIE;
 }
 
-/* The quiet lines above the list (only when they apply). */
-static int uwagi(const char **t)
+/* A row of the card, in their order. */
+enum { W_NAZWA, W_PAMIEC, W_GRAFIKA, W_MIKROFON, W_POBRANE, W_DANE, W_LICZBA };
+/* Where everything of the section is (P_*): the only layout. A switch takes a click anywhere in its row (w_wierszu). */
+enum { P_KARTA, P_NAZWA, P_POLE, P_ZAPISZ, P_ANULUJ, P_SEGMENT, P_GRAFIKA, P_MIKROFON, P_POBRANE, P_WYCZYSC, P_LICZBA };
+static void uklad(struct k1_przycisk p[P_LICZBA])
 {
-    int n = 0;
-    if (pr.znane && !pr.dysk)
-        t[n++] = T("K1 działa bez dysku danych. Każda sesja zapomni po zamknięciu.");
-    if (pr.znane && !pr.wirtualizacja)
-        t[n++] = T("Wirtualizacja wyłączona, sesje nie ruszą. Włącz ją w BIOS-ie.");
-    return n;
+    const int32_t w = apl.szer - TRESC_X - 24, prawy = TRESC_X + w - 16, y = KARTA_Y;
+    const int32_t prz = (WIERSZ_H - PRZ_H) / 2, przel = (WIERSZ_H - PRZEL_H) / 2;
+    p[P_KARTA] = (struct k1_przycisk){ TRESC_X, y, w, W_LICZBA * WIERSZ_H, NULL, K1_PRZ_ZWYKLY };
+    p[P_NAZWA] = (struct k1_przycisk){ prawy - 112, y + prz, 112, PRZ_H, T("Zmień nazwę"), K1_PRZ_NA_KARCIE };
+    p[P_POLE] = (struct k1_przycisk){ TRESC_X + 12, y + prz - 2, POLE_W, PRZ_H + 4, NULL, K1_PRZ_ZWYKLY };
+    p[P_ZAPISZ] = (struct k1_przycisk){ prawy - 188, y + prz, 90, PRZ_H, T("Zapisz"), K1_PRZ_GLOWNY };
+    p[P_ANULUJ] = (struct k1_przycisk){ prawy - 90, y + prz, 90, PRZ_H, T("Anuluj"), K1_PRZ_ZWYKLY };
+    p[P_SEGMENT] = (struct k1_przycisk){ prawy - SEG_PW, y + W_PAMIEC * WIERSZ_H + prz, SEG_PW, SEG_PH, NULL, K1_PRZ_ZWYKLY };
+    for (int i = 0; i < 3; i++) /* W_GRAFIKA … W_POBRANE as P_GRAFIKA … P_POBRANE */
+        p[P_GRAFIKA + i] = (struct k1_przycisk){ prawy - PRZEL_W, y + (W_GRAFIKA + i) * WIERSZ_H + przel, PRZEL_W, PRZEL_H,
+                                                 NULL, K1_PRZ_ZWYKLY };
+    p[P_WYCZYSC] = (struct k1_przycisk){ prawy - 120, y + W_DANE * WIERSZ_H + prz, 120, PRZ_H, T("Wyczyść dane…"),
+                                         K1_PRZ_NA_KARCIE };
 }
 
-/* Where everything of card i is (P_*): the only layout of the section. */
-enum { P_KARTA, P_SEGMENT, P_NAZWA, P_WYCZYSC, P_POLE, P_ZAPISZ, P_ANULUJ, P_GRAFIKA, P_MIKROFON, P_POBRANE, P_LICZBA };
-static void uklad(int i, struct k1_przycisk p[P_LICZBA])
+/* Tab i of n: a third of the row of tabs with three sessions. */
+static struct k1_przycisk zakladka(int i, int n)
 {
-    const char *t[2];
-    int32_t w = apl.szer - TRESC_X - 24, y = seg_y() - 12 + uwagi(t) * UWAGA_H + i * KARTA_KROK, d = y + 80;
-    p[P_KARTA] = (struct k1_przycisk){ TRESC_X, y, w, KARTA_H, NULL, K1_PRZ_ZWYKLY };
-    p[P_SEGMENT] = (struct k1_przycisk){ TRESC_X + w - 16 - SEG_PW, d - 2, SEG_PW, SEG_PH, NULL, K1_PRZ_ZWYKLY };
-    p[P_NAZWA] = (struct k1_przycisk){ TRESC_X + 28, d, 96, PRZ_H, T("Zmień nazwę"), K1_PRZ_NA_KARCIE };
-    p[P_WYCZYSC] = (struct k1_przycisk){ TRESC_X + 126, d, 108, PRZ_H, T("Wyczyść dane…"), K1_PRZ_NA_KARCIE };
-    p[P_POLE] = (struct k1_przycisk){ TRESC_X + 32, y + 8, POLE_W, 30, NULL, K1_PRZ_ZWYKLY };
-    p[P_ZAPISZ] = (struct k1_przycisk){ TRESC_X + 32, d, 90, PRZ_H, T("Zapisz"), K1_PRZ_GLOWNY };
-    p[P_ANULUJ] = (struct k1_przycisk){ TRESC_X + 128, d, 90, PRZ_H, T("Anuluj"), K1_PRZ_ZWYKLY };
-    /* 0.10.9 step 6: the switch in the card's upper right corner, its label to the left (the click takes both) */
-    p[P_GRAFIKA] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 6, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
-    /* 0.13.5 step 2 (D1: A): the switch "Mikrofon" under it */
-    p[P_MIKROFON] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 30, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
-    p[P_POBRANE] = (struct k1_przycisk){ TRESC_X + w - 16 - PRZEL_W, y + 54, PRZEL_W, PRZEL_H, NULL, K1_PRZ_ZWYKLY };
+    const int32_t w = (apl.szer - TRESC_X - 24 - 8) / n;
+    return (struct k1_przycisk){ TRESC_X + 4 + i * w, ZAKL_Y + 4, w, ZAKL_H - 8, NULL, K1_PRZ_ZWYKLY };
 }
 
-/* The y of the line under the list (the result of "Wyczyść dane"). */
-static int32_t pod_lista(int n)
+/* The tabs look as k1_segment, with the session's colour before its name; in the description "Sesja 2", never the name. */
+static void zakladki(struct k1_obraz *o, const struct k1_motyw *m, const int *nr, int n)
 {
-    struct k1_przycisk p[P_LICZBA];
-    uklad(n, p);
-    return p[P_KARTA].y + 8;
+    k1_zaokraglony(o, TRESC_X, (float)ZAKL_Y, (float)(apl.szer - TRESC_X - 24), ZAKL_H, 10, k1_kolor(m->zaznaczenie, 255));
+    for (int i = 0; i < n; i++) {
+        const struct k1_przycisk z = zakladka(i, n);
+        const int ta = nr[i] == pokazana();
+        const enum k1_cz cz = ta ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST;
+        int32_t tw = k1_tekst_szer(cz, nazwa(nr[i])), x;
+        char el[24];
+        tw = tw > z.w - 40 ? z.w - 40 : tw;
+        x = z.x + (z.w - tw - 18) / 2;
+        if (ta || najechany_p == P_LICZBA + i)
+            k1_zaokraglony(o, (float)z.x, (float)z.y, (float)z.w, (float)z.h, 6, k1_kolor(ta ? m->pole : m->najechanie, 255));
+        if (ta)
+            k1_obrys(o, (float)z.x, (float)z.y, (float)z.w, (float)z.h, 6, 1.0f, k1_kolor(m->tekst, 20));
+        k1_kolo(o, (float)x + 5, (float)z.y + (float)z.h / 2, 5, k1_kolor(k1_strefa(nr[i])->kolor, 255));
+        k1_tekst(o, cz, x + 18, z.y + z.h / 2 + 5, nazwa(nr[i]), k1_kolor(ta ? m->tekst : m->tekst2, 255), tw + 2);
+        snprintf(el, sizeof el, "Sesja %d", nr[i]); /* k1: opis ekranu */
+        k1_el(K1_EL_ZAKLADKA, el, z.x, z.y, z.w, z.h, ta ? K1_EL_WYBRANY : 0);
+    }
 }
 
-static const char *stan(int nr)
+/* Row w: its title, a quiet line under it, a rule above (not over the first one); `wolne`: the width of its control. */
+static void wiersz(struct k1_obraz *o, const struct k1_motyw *m, int w, const char *tytul, const char *opis, int32_t wolne)
 {
-    if (!pr.dysk)
-        return T("Zapomina wszystko po zamknięciu.");
-    if (dziala(nr))
-        return T("Otwarta teraz. Zmiana zadziała od następnego otwarcia.");
-    return pamieta(nr) ? T("Pamięta zalogowania, zakładki i historię.") : T("Zapomina wszystko po zamknięciu.");
+    const int32_t y = KARTA_Y + w * WIERSZ_H, szer = apl.szer - TRESC_X - 24 - 32 - wolne - 12;
+    if (w > 0)
+        k1_prostokat(o, TRESC_X + 16, y, apl.szer - TRESC_X - 24 - 32, 1, k1_kolor(m->linia, 255));
+    k1_tekst(o, K1_CZ_TEKST, TRESC_X + 16, y + 21, tytul, k1_kolor(m->tekst, 255), szer);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X + 16, y + 39, opis, k1_kolor(m->tekst2, 255), szer);
 }
 
-static void karta(struct k1_obraz *o, const struct k1_motyw *m, int i, int nr)
+static void przelacznik(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_przycisk *g, const char *el, int nr,
+                        int wlaczony, int dostepny)
+{
+    char t[40];
+    k1_przelacznik(o, m, g->x, g->y, dostepny && wlaczony, !dostepny);
+    snprintf(t, sizeof t, "%s %d", el, nr);
+    k1_el(K1_EL_PRZYCISK, t, g->x, g->y, g->w, g->h,
+          (dostepny && wlaczony ? K1_EL_WYBRANY : 0) | (dostepny ? 0 : K1_EL_NIEDOSTEPNY));
+}
+
+/* What the card of this computer does for the sessions (ADR 0049 pkt 7, 0063): the line of "Szybka grafika i filmy". */
+static void linia_grafiki(char *t, size_t n)
+{
+    char k[48];
+    if (grafika.typ == 0 || grafika.a == K1_POSR_KARTA_SPRAWDZA)
+        snprintf(t, n, T("Sprawdzam, czy karta graficzna obsługuje szybką grafikę…"));
+    else if (grafika.a == K1_POSR_KARTA_BLAD)
+        snprintf(t, n, T("Pośrednik grafiki nie ruszył (kod %d), rysuje procesor."), (int)grafika.b);
+    else if (grafika.a == K1_POSR_KARTA_NIE)
+        snprintf(t, n, T("Karta tego komputera nie oddziela pracy stref."));
+    else if (grafika.a != K1_POSR_KARTA_UMIE)
+        snprintf(t, n, T("Ten komputer nie obsługuje szybkiej grafiki."));
+    else if (filmy.typ != 0 && filmy.b == K1_FILMY_KARTA_UMIE && k1_filmy_nazwy(filmy.a, k, sizeof k) > 0)
+        snprintf(t, n, T("Karta graficzna rysuje strony i rozpakowuje filmy: %s."), k);
+    else
+        snprintf(t, n, T("Strony rysuje karta graficzna zamiast procesora."));
+}
+
+static void karta(struct k1_obraz *o, const struct k1_motyw *m, int nr)
 {
     static const char *const etykiety[] = { TS("Pamięta"), TS("Zapomina") };
     struct k1_przycisk p[P_LICZBA];
-    const struct k1_przycisk *k = &p[P_KARTA], *s = &p[P_SEGMENT];
-    uklad(i, p);
+    const struct k1_przycisk *k = &p[P_KARTA], *s = &p[P_SEGMENT], *f = &p[P_POLE];
+    const int stala = pr.dysk && pamieta(nr);
+    char t[160];
+    uklad(p);
     k1_zaokraglony(o, (float)k->x, (float)k->y, (float)k->w, (float)k->h, 10, k1_kolor(m->pole, 255));
     k1_obrys(o, (float)k->x, (float)k->y, (float)k->w, (float)k->h, 10, 1.0f, k1_kolor(m->tekst, 20));
-    k1_kolo(o, (float)k->x + 22, (float)k->y + 23, 6, k1_kolor(k1_strefa(nr)->kolor, 255));
     if (edytowana == nr) {
-        const struct k1_przycisk *f = &p[P_POLE];
         k1_zaokraglony(o, (float)f->x, (float)f->y, (float)f->w, (float)f->h, 8, k1_kolor(m->tlo, 255));
         k1_obrys(o, (float)f->x, (float)f->y, (float)f->w, (float)f->h, 8, 1.5f, k1_kolor(m->akcent, 255));
         k1_tekst(o, K1_CZ_TEKST_MOCNA, f->x + 10, f->y + 21, nowa, k1_kolor(m->tekst, 255), f->w - 20);
         k1_przycisk(o, m, &p[P_ZAPISZ], K1_CZ_MALA_MOCNA, 0, dl_nowej > 0);
         k1_przycisk(o, m, &p[P_ANULUJ], K1_CZ_MALA, 0, 1);
     } else {
-        k1_tekst(o, K1_CZ_TEKST_MOCNA, k->x + 38, k->y + 28, nazwa(nr), k1_kolor(m->tekst, 255), k->w - 260);
-        k1_tekst(o, K1_CZ_MALA, k->x + 38, k->y + 50, stan(nr), k1_kolor(m->tekst2, 255), k->w - 170);
-        k1_przycisk(o, m, &p[P_NAZWA], K1_CZ_MALA, najechany_p == i * P_LICZBA + P_NAZWA, 1);
-        if (pr.dysk) /* without K1-DANE a session keeps nothing to clear */
-            k1_przycisk(o, m, &p[P_WYCZYSC], K1_CZ_MALA, najechany_p == i * P_LICZBA + P_WYCZYSC, !dziala(nr));
+        wiersz(o, m, W_NAZWA, T("Nazwa sesji"), nazwa(nr), p[P_NAZWA].w);
+        k1_przycisk(o, m, &p[P_NAZWA], K1_CZ_MALA, najechany_p == P_NAZWA, 1);
     }
-    /* k1: opis ekranu */
-    przelacznik_rysuj(o, m, &p[P_GRAFIKA], GRAFIKA_NAPIS, "Szybka grafika", nr, z_grafika(nr), karta_umie());
-    przelacznik_rysuj(o, m, &p[P_MIKROFON], MIKROFON_NAPIS, "Mikrofon", nr, z_mikrofonem(nr), 1); /* k1: opis ekranu */
-    przelacznik_rysuj(o, m, &p[P_POBRANE], POBRANE_NAPIS, "Pobrane", nr, od_razu(nr), pamieta(nr)); /* k1: opis ekranu */
-    k1_segment(o, m, s->x, s->y, s->w, s->h, etykiety, 2, pr.dysk && pamieta(nr) ? 0 : 1, -1);
+    wiersz(o, m, W_PAMIEC, T("Po zamknięciu"),
+           !pr.dysk ? T("K1 działa bez dysku danych.")
+           : stala  ? T("Zalogowania, zakładki i historia zostają.")
+                    : T("Wszystko z tej sesji znika."), s->w);
+    k1_segment(o, m, s->x, s->y, s->w, s->h, etykiety, 2, stala ? 0 : 1, -1);
     if (!pr.dysk) /* muted: nothing to choose */
         k1_zaokraglony(o, (float)s->x, (float)s->y, (float)s->w, (float)s->h, 8, k1_kolor(m->pole, 130));
+    linia_grafiki(t, sizeof t);
+    wiersz(o, m, W_GRAFIKA, T("Szybka grafika i filmy"), t, PRZEL_W);
+    przelacznik(o, m, &p[P_GRAFIKA], "Szybka grafika", nr, z_grafika(nr), karta_umie()); /* k1: opis ekranu */
+    wiersz(o, m, W_MIKROFON, T("Mikrofon"), T("Strony tej sesji mogą o niego poprosić."), PRZEL_W);
+    przelacznik(o, m, &p[P_MIKROFON], "Mikrofon", nr, z_mikrofonem(nr), 1); /* k1: opis ekranu */
+    wiersz(o, m, W_POBRANE, POBRANE_NAPIS,
+           pamieta(nr) ? T("Pliki trafiają do folderu Pobrane bez pytania.") : T("Ta sesja zapomina, więc K1 pyta o każdy plik."),
+           PRZEL_W);
+    przelacznik(o, m, &p[P_POBRANE], "Pobrane", nr, od_razu(nr), pamieta(nr)); /* k1: opis ekranu */
+    wiersz(o, m, W_DANE, T("Dane sesji"),
+           dziala(nr) && pr.dysk ? T("Najpierw zamknij okno tej sesji.") : T("Usuwa zalogowania, zakładki i historię."), p[P_WYCZYSC].w);
+    k1_przycisk(o, m, &p[P_WYCZYSC], K1_CZ_MALA, najechany_p == P_WYCZYSC, pr.dysk && !dziala(nr)); /* no K1-DANE: nothing kept */
 }
 
-/* The line about fast graphics (0.10.9 step 5): whether the card can keep the zones' work apart (ADR 0049 pkt 7). */
-static void linia_grafiki(char *t, size_t n)
+/* Quiet line nr `i` under the card. */
+static void uwaga(struct k1_obraz *o, const struct k1_motyw *m, int i, const char *t)
 {
-    if (grafika.typ == 0 || grafika.a == K1_POSR_KARTA_SPRAWDZA)
-        snprintf(t, n, T("Sprawdzam, czy karta graficzna obsługuje szybką grafikę…"));
-    else if (grafika.a == K1_POSR_KARTA_UMIE)
-        snprintf(t, n, T("Karta graficzna tego komputera obsługuje szybką grafikę."));
-    else if (grafika.a == K1_POSR_KARTA_BLAD)
-        snprintf(t, n, T("Pośrednik grafiki nie uruchomił się (kod %d). Strony rysuje procesor."), (int)grafika.b);
-    else if (grafika.a == K1_POSR_KARTA_NIE)
-        snprintf(t, n, T("Ten komputer nie obsługuje szybkiej grafiki: karta nie oddziela pracy stref."));
-    else
-        snprintf(t, n, T("Ten komputer nie obsługuje szybkiej grafiki."));
+    const int32_t y = KARTA_Y + W_LICZBA * WIERSZ_H + 10 + i * UWAGA_H;
+    k1_ikona(o, K1_IK_INFO, TRESC_X, (float)y, 16, k1_kolor(m->tekst3, 255));
+    k1_tekst(o, K1_CZ_MALA, TRESC_X + 22, y + 13, t, k1_kolor(m->tekst2, 255), apl.szer - TRESC_X - 46);
 }
 
-/* The line about films (0.13.2 step 4): what the card decodes (FILMY_KARTA: b the state, a the codecs' bits) — with
- * the card only in a session with fast graphics. */
-static void linia_filmow(char *t, size_t n)
-{
-    char k[48];
-    if (filmy.typ == 0 || filmy.b == K1_FILMY_KARTA_SPRAWDZA)
-        snprintf(t, n, T("Sprawdzam, czy karta graficzna rozpakowuje filmy…"));
-    else if (filmy.b != K1_FILMY_KARTA_UMIE || k1_filmy_nazwy(filmy.a, k, sizeof k) == 0)
-        snprintf(t, n, T("Ten komputer nie rozpakowuje filmów kartą graficzną."));
-    else if (grafika.typ != 0 && grafika.a == K1_POSR_KARTA_UMIE)
-        snprintf(t, n, T("Karta graficzna rozpakowuje filmy: %s."), k);
-    else /* X230: the card decodes, but Firefox uses it only when it draws with the card (ADR 0063 pkt 5) */
-        snprintf(t, n, T("Bez szybkiej grafiki filmy rozpakowuje procesor."));
-}
-
-/* "Wyczyść dane…": the question in a window of przybornik (the one of dragging files), in the middle of the list. */
+/* "Wyczyść dane…": the question in a window of przybornik (the one of dragging files), in the middle of the card. */
 enum { PY_WYCZYSC = 1, PY_ANULUJ };
 static void pytanie(struct k1_menu *q, int32_t *x, int32_t *y)
 {
@@ -261,40 +287,28 @@ static void pytanie(struct k1_menu *q, int32_t *x, int32_t *y)
     k1_menu_dodaj(q, T("Wyczyść dane"), PY_WYCZYSC, 0)->mocna = 1;
     k1_menu_dodaj(q, T("Anuluj"), PY_ANULUJ, 0);
     *x = TRESC_X + (apl.szer - TRESC_X - 24 - K1_MENU_SZER_PYTANIE) / 2;
-    *y = seg_y() + 16;
+    *y = KARTA_Y + 40;
 }
 
 void przegladarka_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    int nr[K1_STREFY_MAKS], n = sesje(nr), u;
-    const char *t[2];
+    int nr[K1_STREFY_MAKS], n = sesje(nr), ta = pokazana(), u = 0;
     naglowek(o, m, T("Przeglądarka"));
-    u = uwagi(t);
-    for (int i = 0; i < u; i++) {
-        k1_ikona(o, K1_IK_INFO, TRESC_X, (float)(seg_y() - 18 + i * UWAGA_H), 16, k1_kolor(m->tekst3, 255));
-        k1_tekst(o, K1_CZ_MALA, TRESC_X + 22, seg_y() - 5 + i * UWAGA_H, t[i], k1_kolor(m->tekst2, 255),
-                 apl.szer - TRESC_X - 46);
-    }
-    for (int i = 0; i < n; i++)
-        karta(o, m, i, nr[i]);
-    if (n == 0)
+    if (n == 0) {
         k1_tekst(o, K1_CZ_TEKST, TRESC_X, seg_y() + 16, pr.znane ? T("Ta wersja K1 nie ma przeglądarki.") : T("Czekam na K1…"),
                  k1_kolor(m->tekst2, 255), 0);
-    if (n > 0) { /* 0.10.9 step 5: fast graphics — a quiet line like those above the list; 0.13.2 step 4: films under it */
-        char f[128];
-        for (int i = 0; i + u + (wiadomosc[0] != 0) < 2; i++) { /* the window has room for two lines */
-            if (i == 0)
-                linia_grafiki(f, sizeof f);
-            else
-                linia_filmow(f, sizeof f);
-            k1_ikona(o, K1_IK_INFO, TRESC_X, (float)(pod_lista(n) - 1 + i * UWAGA_H), 16, k1_kolor(m->tekst3, 255));
-            k1_tekst(o, K1_CZ_MALA, TRESC_X + 22, pod_lista(n) + 12 + i * UWAGA_H, f, k1_kolor(m->tekst2, 255),
-                     apl.szer - TRESC_X - 46);
-        }
+        return;
     }
+    zakladki(o, m, nr, n);
+    karta(o, m, ta);
+    if (pr.znane && !pr.wirtualizacja)
+        uwaga(o, m, u++, k1_maszyna_wirtualna()
+                             ? T("Sesje nie ruszą: włącz wirtualizację w ustawieniach maszyny.")
+                             : T("Wirtualizacja wyłączona, sesje nie ruszą. Włącz ją w BIOS-ie."));
+    else if (dziala(ta))
+        uwaga(o, m, u++, T("Sesja jest otwarta. Zmiany zadziałają od następnego otwarcia."));
     if (wiadomosc[0])
-        k1_tekst(o, K1_CZ_MALA_MOCNA, TRESC_X, pod_lista(n) + 12 + (n > 0 && u == 0 ? UWAGA_H : 0), wiadomosc,
-                 k1_kolor(m->tekst2, 255), apl.szer - TRESC_X - 24);
+        uwaga(o, m, u, wiadomosc);
     if (pytana) {
         struct k1_menu q;
         int32_t x, y;
@@ -365,12 +379,18 @@ static void przelacz(int z, int ktory, int32_t *bity, const char *log)
     *bity = g ? *bity | 1 << (z - 1) : *bity & ~(1 << (z - 1));
 }
 
-/* A click on card i (zone z): 1 = handled. */
-static int klik_karty(int i, int z, int32_t x, int32_t y)
+/* A click anywhere in row w of the card. */
+static int w_wierszu(int w, int32_t x, int32_t y)
+{
+    return x >= TRESC_X && x < apl.szer - 24 && y >= KARTA_Y + w * WIERSZ_H && y < KARTA_Y + (w + 1) * WIERSZ_H;
+}
+
+/* A click on the card of session z: 1 = handled. */
+static int klik_karty(int z, int32_t x, int32_t y)
 {
     struct k1_przycisk p[P_LICZBA];
     int s;
-    uklad(i, p);
+    uklad(p);
     if (edytowana == z) {
         if (k1_przycisk_pod(&p[P_ZAPISZ], 1, x, y) == 0 && dl_nowej > 0)
             return zapisz_nazwe(), 1;
@@ -382,18 +402,19 @@ static int klik_karty(int i, int z, int32_t x, int32_t y)
         memcpy(nowa, nazwa(z), dl_nowej);
         nowa[dl_nowej] = '\0';
         return 1;
-    } else if (pr.dysk && !dziala(z) && k1_przycisk_pod(&p[P_WYCZYSC], 1, x, y) == 0) {
+    }
+    if (pr.dysk && !dziala(z) && k1_przycisk_pod(&p[P_WYCZYSC], 1, x, y) == 0) {
         pytana = z, najechany = -1;
         wiadomosc[0] = '\0';
         k1_apl_odswiez(&apl);
         loguj_pytanie();
         return 1;
     }
-    if (karta_umie() && przelacznik_pod(&p[P_GRAFIKA], GRAFIKA_NAPIS, x, y))
+    if (karta_umie() && w_wierszu(W_GRAFIKA, x, y))
         return przelacz(z, K1_PRZEL_GRAFIKA, &pr.grafika, "szybka grafika"), 1; /* k1: napis do logu */
-    if (przelacznik_pod(&p[P_MIKROFON], MIKROFON_NAPIS, x, y))
+    if (w_wierszu(W_MIKROFON, x, y))
         return przelacz(z, K1_PRZEL_MIKROFON, &pr.mikrofon, "mikrofon"), 1; /* k1: napis do logu */
-    if (pamieta(z) && przelacznik_pod(&p[P_POBRANE], POBRANE_NAPIS, x, y))
+    if (pamieta(z) && w_wierszu(W_POBRANE, x, y))
         return przelacz(z, K1_PRZEL_POBRANE, &pr.pobrane, "pobrane od razu w Plikach"), 1; /* k1: napis do logu */
     if ((s = k1_segment_trafienie(p[P_SEGMENT].x, p[P_SEGMENT].y, SEG_PW, SEG_PH, 2, x, y)) >= 0 && pr.dysk) {
         int t = s == 0 ? K1_STALA : K1_JEDNORAZOWA;
@@ -405,33 +426,51 @@ static int klik_karty(int i, int z, int32_t x, int32_t y)
     return 0;
 }
 
-int przegladarka_klik(int32_t x, int32_t y)
+/* The tab under (x, y): its place, or -1. */
+static int zakladka_pod(int n, int32_t x, int32_t y)
 {
-    int nr[K1_STREFY_MAKS], n = sesje(nr);
-    if (pytana)
-        return klik_pytania(x, y);
-    for (int i = 0; i < n; i++)
-        if (klik_karty(i, nr[i], x, y))
-            return k1_apl_odswiez(&apl), 1;
-    return 0;
-}
-
-/* The card's quiet button under (x, y): card * P_LICZBA + P_NAZWA or P_WYCZYSC, or -1. */
-static int przycisk_pod(int32_t x, int32_t y)
-{
-    int nr[K1_STREFY_MAKS], n = sesje(nr);
-    struct k1_przycisk p[P_LICZBA];
     for (int i = 0; i < n; i++) {
-        uklad(i, p);
-        if (k1_przycisk_pod(&p[P_NAZWA], 1, x, y) == 0)
-            return i * P_LICZBA + P_NAZWA;
-        if (pr.dysk && !dziala(nr[i]) && k1_przycisk_pod(&p[P_WYCZYSC], 1, x, y) == 0)
-            return i * P_LICZBA + P_WYCZYSC;
+        const struct k1_przycisk z = zakladka(i, n);
+        if (k1_przycisk_pod(&z, 1, x, y) == 0)
+            return i;
     }
     return -1;
 }
 
-/* The pointer over the question (its row lights up) or over a card's button; 1 = redraw. */
+int przegladarka_klik(int32_t x, int32_t y)
+{
+    int nr[K1_STREFY_MAKS], n = sesje(nr), i;
+    if (pytana)
+        return klik_pytania(x, y);
+    if (n == 0)
+        return 0;
+    if ((i = zakladka_pod(n, x, y)) >= 0) {
+        edytowana = 0; /* a name half typed goes, as with Anuluj */
+        wiadomosc[0] = '\0';
+        wybrana = nr[i];
+        k1_log(TAG, "przeglądarka: zakładka sesji %d", wybrana);
+    } else if (!klik_karty(pokazana(), x, y)) {
+        return 0;
+    }
+    return k1_apl_odswiez(&apl), 1;
+}
+
+/* What lights up under (x, y): P_NAZWA, P_WYCZYSC, a tab not chosen (P_LICZBA + its place), or -1. */
+static int pod_wskaznikiem(int32_t x, int32_t y)
+{
+    int nr[K1_STREFY_MAKS], n = sesje(nr), i;
+    struct k1_przycisk p[P_LICZBA];
+    uklad(p);
+    if (n == 0)
+        return -1;
+    if ((i = zakladka_pod(n, x, y)) >= 0)
+        return nr[i] == pokazana() ? -1 : P_LICZBA + i;
+    if (edytowana == 0 && k1_przycisk_pod(&p[P_NAZWA], 1, x, y) == 0)
+        return P_NAZWA;
+    return pr.dysk && !dziala(pokazana()) && k1_przycisk_pod(&p[P_WYCZYSC], 1, x, y) == 0 ? P_WYCZYSC : -1;
+}
+
+/* The pointer over the question (its row lights up), a tab or a button of the card; 1 = redraw. */
 int przegladarka_najechanie(int32_t x, int32_t y)
 {
     struct k1_menu q;
@@ -441,7 +480,7 @@ int przegladarka_najechanie(int32_t x, int32_t y)
         pytanie(&q, &qx, &qy);
         w = x < 0 ? -1 : k1_menu_pod(&q, x - qx, y - qy);
     }
-    int b = pytana || edytowana || x < 0 ? -1 : przycisk_pod(x, y);
+    int b = pytana || x < 0 ? -1 : pod_wskaznikiem(x, y);
     if (w == najechany && b == najechany_p)
         return 0;
     najechany = w;
@@ -474,22 +513,16 @@ void przegladarka_zamknij(void)
     wiadomosc[0] = '\0';
 }
 
-/* The tests click by this line (never the names: the user's text); the cards' places check that none runs into the
- * next one (test-m4). */
+/* For the tests (never the names: the user's text); the tabs, buttons and switches are in the screen's description. */
 void przegladarka_loguj(void)
 {
     int nr[K1_STREFY_MAKS], n = sesje(nr);
     char buf[400];
     size_t d = 0;
     for (int i = 0; i < n && d < sizeof buf - 80; i++) {
-        struct k1_przycisk p[P_LICZBA];
-        uklad(i, p);
         /* k1: napis do logu */
-        d += (size_t)snprintf(buf + d, sizeof buf - d,
-                              "%s%d %s, karta %d,%d %dx%d, grafika %d, mikrofon %d, pobrane %d", i ? "; " : "", nr[i],
-                              pamieta(nr[i]) ? "pamięta" : "zapomina", p[P_KARTA].x, p[P_KARTA].y, p[P_KARTA].w,
-                              p[P_KARTA].h, z_grafika(nr[i]), z_mikrofonem(nr[i]),
-                              od_razu(nr[i])); /* the buttons: the description */
+        d += (size_t)snprintf(buf + d, sizeof buf - d, "%s%d %s, grafika %d, mikrofon %d, pobrane %d", i ? "; " : "", nr[i],
+                              pamieta(nr[i]) ? "pamięta" : "zapomina", z_grafika(nr[i]), z_mikrofonem(nr[i]), od_razu(nr[i]));
     }
     k1_log(TAG,
            "przeglądarka: sesje %d (dane na dysku %d, wirtualizacja %d, karta a filmy: stan %d, kodeki 0x%x, kod %d, "
@@ -498,7 +531,7 @@ void przegladarka_loguj(void)
            grafika.typ ? (int)grafika.a : -1, (int)grafika.b, n ? buf : "brak");
 }
 
-/* 0.11.0 step 5: Ctrl+V into a session's new name */
+/* Ctrl+V into a session's new name */
 int przegladarka_wklej(const char *t, size_t n)
 {
     if (edytowana == 0)

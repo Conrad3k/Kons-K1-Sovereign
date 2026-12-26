@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pliki od producentów kart Wi-Fi i baza przepisów radiowych dla jądra K1 (0.9.1, ADR 0041; decyzja D3).
+# Pliki od producentów kart Wi-Fi, baza przepisów radiowych i mikrokod Intela dla jądra K1 (0.9.1, ADR 0041; decyzja D3).
 # Czyta jadro/oprogramowanie-kart.txt (nazwa, ścieżka w linux-firmware, SHA-256), pobiera każdy plik raz do
 # build/pobrane/pliki-kart/<wersja>/, sprawdza sumę i składa katalog build/pliki-kart/ (EXTRA_FIRMWARE_DIR) oraz fragment
 # konfiguracji jądra build/pliki-kart.config (CONFIG_EXTRA_FIRMWARE, CONFIG_EXTRA_FIRMWARE_DIR). Zła suma = przerwanie.
@@ -74,6 +74,10 @@ tar -C "$KATALOG" -xJf "$POBRANE/$ARCH" --strip-components=1 \
     "wireless-regdb-$K1_REGDB_WERSJA/regulatory.db" "wireless-regdb-$K1_REGDB_WERSJA/regulatory.db.p7s"
 touch -d "@$SOURCE_DATE_EPOCH" "$KATALOG/regulatory.db" "$KATALOG/regulatory.db.p7s"
 NAZWY="${NAZWY# } regulatory.db regulatory.db.p7s"
+
+# 0.31.0 (ADR 0119): Intel's microcode — from Debian's package, not in linux-firmware
+"$K1_REPO/scripts/mikrokod-intela.sh"
+NAZWY="$NAZWY $(cat "$K1_BUDOWA/mikrokod-intela.lista")"
 
 printf 'CONFIG_EXTRA_FIRMWARE="%s"\nCONFIG_EXTRA_FIRMWARE_DIR="%s"\n' "$NAZWY" "$KATALOG" >"$FRAGMENT"
 info "pliki od producentów kart: $n z linux-firmware $K1_PLIKI_KART_WERSJA + wireless-regdb $K1_REGDB_WERSJA ($(du -sk "$KATALOG" | cut -f1) KiB)"

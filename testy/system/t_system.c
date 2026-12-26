@@ -361,7 +361,7 @@ void t_init_unkillable(void)
           "pid 1 = %s", comm);
 }
 
-static char *inventory[64]; /* 0.14.0 step 1b: 33 files in the test core */
+static char *inventory[80]; /* 0.14.0 step 1b: 33 files in the test core */
 static size_t inventory_n;
 static int setuid_found;
 
@@ -384,8 +384,9 @@ static size_t oczekiwane_pliki(char (*p)[64], size_t maks)
 {
     static const char *const stale[] = { "/rdzen/init", "/rdzen/system/nadzorca", "/rdzen/system/wydanie",
                                          "/rdzen/system/test-systemu", "/rdzen/system/skrypt-testowy",
-                                         "/rdzen/system/strefa", "/rdzen/strefy/jadro", "/rdzen/strefy/dysk.img",
-                                         "/rdzen/strefy/baza.zgodnosc" /* 0.14.4, ADR 0073 */ };
+                                         "/rdzen/system/strefa", "/rdzen/system/lacznik", "/rdzen/strefy/jadro", "/rdzen/strefy/dysk.img",
+                                         "/rdzen/strefy/baza.zgodnosc" /* 0.14.4, ADR 0073 */,
+                                         "/rdzen/czcionki/znaki" /* 0.31.0, ADR 0123 */ };
     size_t n = 0, i;
     for (i = 0; i < sizeof stale / sizeof stale[0] && n < maks; i++)
         snprintf(p[n++], sizeof p[0], "%s", stale[i]);
@@ -417,10 +418,10 @@ static size_t oczekiwane_pliki(char (*p)[64], size_t maks)
 
 void t_inventory(void)
 {
-    static char spis[64][64];
-    char joined[1536] = "", oczekiwane[1536] = "";
-    const char *o[64];
-    size_t i, n = oczekiwane_pliki(spis, 64);
+    static char spis[80][64];
+    char joined[2560] = "", oczekiwane[2560] = "";
+    const char *o[80];
+    size_t i, n = oczekiwane_pliki(spis, 80);
     nftw("/rdzen", inventory_cb, 16, FTW_PHYS | FTW_MOUNT);
     qsort(inventory, inventory_n, sizeof inventory[0], cmp_str);
     for (i = 0; i < inventory_n; i++) {

@@ -14,8 +14,6 @@
 /* The shell's panels at 100 % (the bars, the Start menu, the window switcher, the popovers: about 0.8 Mpx of interface
  * px whatever the screen) fit in this many pixels. */
 #define PANELE_PX (1280u * 800u)
-#define WZORCE_W 1280 /* the screen of the reference screenshots at 100 %: on a smaller one a new window is moved into */
-#define WZORCE_H 800  /* the work area (0.30.2: at 1366 × 768 the bottom bar covered the player of Muzyka) */
 
 /* The memory a client's surfaces (each double-buffered) may take: two full screens; the password screen one. The shell
  * has its desktop layer (the screen) and its panels, of a size of their own in interface px: room for them as on a
@@ -109,10 +107,9 @@ void miejsce_okna(const struct pow *p, int32_t w, int32_t h, int32_t *x, int32_t
     *y = *y < gora + na_ekran(8) ? gora + na_ekran(8) : *y;
 }
 
-/* Where a new surface appears: a panel where the shell says, a window in the middle, cascaded (0.21.0 step 6: the bars
- * and the steps in interface px; at a scale other than 100 % and on a small screen nowa_pow then moves a window into the
- * work area where it would reach under the bottom bar or past the edge — at 100 % from 1280 × 800 windows stand as before
- * 0.21, which the reference screenshots hold). */
+/* Where a new surface appears: a panel where the shell says, a window in the middle, cascaded; nowa_pow then moves the window
+ * into the work area where it would reach under the bottom bar or past the edge (since 0.31.0 on every screen: at 1280 × 800
+ * the bar covered the player of Muzyka and the last rows of Zasoby). */
 static void polozenie_nowej(struct pow *p, const struct k1_komunikat *m)
 {
     if (p->rodzaj == K1_POW_PANEL || p->rodzaj == K1_POW_ZABEZPIECZENIA) {
@@ -213,7 +210,7 @@ void nowa_pow(int kl, const struct k1_komunikat *m, int fd)
     p->z = ++s.z_licznik;
     p->srodek = p->rodzaj == K1_POW_OKNO && m->d == K1_POW_SRODEK;
     polozenie_nowej(p, m);
-    if (p->rodzaj == K1_POW_OKNO && !p->srodek && (s.ust[K1_UST_SKALA_EKRANU] != 100 || s.W < WZORCE_W || s.H < WZORCE_H))
+    if (p->rodzaj == K1_POW_OKNO && !p->srodek)
         rozmiar_dopasuj(wolny);
 }
 

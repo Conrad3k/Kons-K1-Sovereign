@@ -9,6 +9,7 @@
 
 #include "k1_ram_dysk.h"
 #include "k1_test_host.h"
+#include "magazyn_wew.h"
 
 static struct k1_magazyn m;
 static uint8_t wynik[K1_MAG_MAKS_DANYCH], dane[K1_MAG_MAKS_DANYCH];
@@ -110,6 +111,36 @@ static void test_podstawy(struct k1_mag_dysk *d)
            k1_mag_sprawdz_haslo(&m, "kocham-k1") == K1_MAG_HASLO && k1_mag_zmien_haslo(&m, "Nowe") == K1_MAG_OK);
     k1_mag_zamknij(&m);
     EXPECT(k1_mag_otworz(&m, d, "Nowe") == K1_MAG_OK && k1_mag_czytaj(&m, 5, "notatka", t, sizeof t, &dl) == K1_MAG_OK);
+
+    /* 0.31.0 (ADR 0121): the key of an open vault goes for the time of sleep: nothing is read or written without it, a wrong
+     * password does not bring it back, the right one does — and everything goes on */
+    {
+        uint8_t klucz[32], zero[32] = { 0 };
+        uint64_t generacja = m.generacja;
+        memcpy(klucz, m.klucz, sizeof klucz);
+        EXPECT(k1_mag_przywroc_klucz(&m, "Nowe") == K1_MAG_ARG); /* it is there */
+        k1_mag_paczka(&m);
+        EXPECT(k1_mag_zapomnij_klucz(&m) == K1_MAG_ARG && k1_mag_paczka_koniec(&m) == K1_MAG_OK); /* writes under way */
+        EXPECT(k1_mag_zapomnij_klucz(&m) == K1_MAG_OK && memcmp(m.klucz, zero, 32) == 0);
+        EXPECT(!zawiera((const uint8_t *)&m, sizeof m, "z haslem") && !zawiera(mag_bufor, sizeof mag_bufor, "z haslem"));
+        EXPECT(k1_mag_czytaj(&m, 5, "notatka", t, sizeof t, &dl) == K1_MAG_HASLO &&
+               k1_mag_zapisz(&m, 5, "notatka", "x", 1) == K1_MAG_HASLO && k1_mag_usun(&m, 5, "notatka") == K1_MAG_HASLO &&
+               k1_mag_kompaktuj_krok(&m, 100) == K1_MAG_HASLO && k1_mag_zmien_haslo(&m, "Inne") == K1_MAG_HASLO &&
+               k1_mag_sprawdz_haslo(&m, "Nowe") == K1_MAG_HASLO && k1_mag_powieksz(&m, d->bajty + (4u << 20)) == K1_MAG_HASLO);
+        EXPECT(m.generacja == generacja); /* and nothing went to the disk */
+        d->bajty -= 4u << 20;
+        EXPECT(k1_mag_przywroc_klucz(&m, "nowe") == K1_MAG_HASLO && k1_mag_przywroc_klucz(&m, NULL) == K1_MAG_HASLO &&
+               memcmp(m.klucz, zero, 32) == 0 && k1_mag_czytaj(&m, 5, "notatka", t, sizeof t, &dl) == K1_MAG_HASLO);
+        EXPECT(k1_mag_przywroc_klucz(&m, "Nowe") == K1_MAG_OK && memcmp(m.klucz, klucz, 32) == 0);
+        EXPECT(k1_mag_czytaj(&m, 5, "notatka", t, sizeof t, &dl) == K1_MAG_OK && dl == 8 && !memcmp(t, "z haslem", 8) &&
+               k1_mag_zapisz(&m, 5, "notatka", "po snie", 7) == K1_MAG_OK);
+        k1_mag_zamknij(&m);
+        EXPECT(k1_mag_otworz(&m, d, "Nowe") == K1_MAG_OK && k1_mag_czytaj(&m, 5, "notatka", t, sizeof t, &dl) == K1_MAG_OK && dl == 7);
+        k1_mag_zamknij(&m);
+        dysk(d, 1024); /* without a password there is nothing to take the key from: it stays */
+        EXPECT(k1_mag_utworz(&m, d, NULL, 64) == K1_MAG_OK && k1_mag_zapomnij_klucz(&m) == K1_MAG_ARG &&
+               k1_mag_zapisz(&m, 5, "a", "b", 1) == K1_MAG_OK);
+    }
 
     /* too small for segments: nothing written */
     dysk(d, 200);

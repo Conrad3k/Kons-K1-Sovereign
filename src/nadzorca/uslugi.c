@@ -41,6 +41,12 @@ struct usluga uslugi[] = {
       .profil = K1_PROFIL_POSREDNIK + nr_, .kiedy = START_NA_PROSBE, .rola = K1_ROLA_BRAK, .log = -1 },
     K1_STREFY(X_P)
 #undef X_P
+/* 0.31.0 (ADR 0124): the connector of each zone — started when its VMM asks (laczniki.c), never again by itself */
+#define X_L(n, nr_, ...)                                                                                              \
+    { .nazwa = "lacznik-" #nr_, .program = "/rdzen/system/lacznik", .tag = "K1-LACZNIK", .profil = K1_PROFIL_LACZNIK + nr_, \
+      .kiedy = START_NA_PROSBE, .rola = K1_ROLA_BRAK, .log = -1 },
+    K1_STREFY(X_L)
+#undef X_L
 /* 0.30.0 (ADR 0116): czytnik has a row for each further stick — one profile and UID, started by pendrive.c */
 #define X_C(nr) { .nazwa = "czytnik-" #nr, .program = "/rdzen/system/czytnik", .tag = "K1-CZYTNIK", \
                   .profil = K1_PROFIL_CZYTNIK, .kolejna = (nr) - 1, .kiedy = START_NA_PROSBE, .rola = K1_ROLA_BRAK, .log = -1 },
@@ -372,6 +378,7 @@ static void start_ekran(struct usluga *u, const struct k1_profil *p)
         blokada_dla_ekranu(); /* 0.29.0: before its first client */
         energia_dla_ekranu(1);
         jezyk_dla_ekranu(); /* 0.28.0 (ADR 0100) */
+        znaki_dla_ekranu(); /* 0.31.0 (ADR 0123) */
     } else {
         close(para[1]);
         u->nastepny = k1_teraz() + 1.0; /* try again (0.8.6) */
@@ -393,7 +400,7 @@ static void start_z_kanalami(struct usluga *u, const struct k1_profil *p)
      * when it is. Without word from skarbiec for 20 s after boot: the desktop. */
     if (u->profil == K1_PROFIL_LOGOWANIE && etap_startu() != E_HASLO && !blokada_trwa())
         return; /* not scheduled: started when skarbiec reports a locked vault, or by the lock before sleep */
-    if (u->profil == K1_PROFIL_GUI && etap_startu() != E_PULPIT) {
+    if (u->profil == K1_PROFIL_GUI && (etap_startu() != E_PULPIT || klucz_spi())) { /* it reads its layout from skarbiec */
         poczekaj(u, 0.5);
         return;
     }
@@ -476,6 +483,7 @@ static void po_koncu(const struct usluga *u, int status)
         strefa_kanal_koniec(k1_strefa_profilu(u->profil)->nr);
         filmy_strefa_koniec(k1_strefa_profilu(u->profil)->nr); /* 0.10.9 step 2: its film decoder ends with it */
         posrednik_strefa_koniec(k1_strefa_profilu(u->profil)->nr); /* step 5: its graphics broker too */
+        lacznik_strefa_koniec(k1_strefa_profilu(u->profil)->nr);   /* 0.31.0: and its connector */
         strefa_koniec(k1_strefa_profilu(u->profil)->nr, status, u->bez_liczenia || atoi(u->argument2) != 0);
     }
     if (u->profil == K1_PROFIL_DEKODER)
@@ -486,6 +494,8 @@ static void po_koncu(const struct usluga *u, int status)
         filmy_koniec(u, status);
     if (u->profil == K1_PROFIL_POSREDNIK || k1_profil_posrednika(u->profil))
         posrednik_koniec(u, status);
+    if (k1_profil_lacznika(u->profil))
+        lacznik_koniec(k1_profil_lacznika(u->profil), status);
     if (u->profil == K1_PROFIL_SKARBIEC) {
         if (skarb_ster >= 0)
             close(skarb_ster);

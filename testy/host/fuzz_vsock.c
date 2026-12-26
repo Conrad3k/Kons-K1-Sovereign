@@ -1,8 +1,10 @@
 /* libFuzzer harness for Raptor Bridge's path of a packet with its connections' state (0.10.5 step 5, S35): vsock.c,
- * polaczenia.c and lacznik.c together, as the VMM runs them — the guest's packets on the transmit queue (any header:
+ * polaczenia.c and lacznik_lacze.c together, as the VMM runs them — the guest's packets on the transmit queue (any header:
  * ports that collide, every kind, lengths, credit, addresses), its receive buffers, nadzorca's answers (a socket — one
  * end of a socket pair standing for the TCP connection — or a refusal) and the socket's events (the server's bytes, its
- * end); 0.14.0 step 4: also the UDP port (udp.c) — the zone's frames, sockets of its flows (a datagram socket pair). The input is a list of steps. What must hold: no memory error; every packet the VMM gives the guest is a whole
+ * end); 0.14.0 step 4: also the UDP port (udp.c) — the zone's frames, sockets of its flows (a datagram socket pair).
+ * 0.31.0 (ADR 0124): the zone's connector is here too, the real one (src/lacznik/rozmowa.c) — and a hostile one: steps that make
+ * any answer its channel lets through, and its end. The input is a list of steps. What must hold: no memory error; every packet the VMM gives the guest is a whole
  * header from host 2 to guest 3 inside one buffer, never more bytes than the buffer; places in use never more than
  * K1_STREFA_POLACZENIA_MAKS. A hostile packet may end the machine (koniec): the input ends there. */
 #include <poll.h>
@@ -10,6 +12,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -17,8 +20,11 @@
 #include <linux/virtio_vsock.h>
 
 #include "k1_kanal.h"
+#include "k1_lacznik.h"
 #include "k1_log.h"
 #include "k1_odbior.h"
+#include "../lacznik/rozmowa.h"
+#include "lacznik_lacze.h"
 #include "okno.h"
 #include "polaczenia.h"
 #include "rysowanie.h"
@@ -67,6 +73,7 @@ uint32_t gpu_lacze_filmy(void) { return 0; }     /* 0.25.5: STREFA_KARTA after e
 uint32_t filmy_lacze_klatki(void) { return 0; }
 void balon_cel(uint32_t mib) { (void)mib; }
 void dzwiek_kanal(int fd) { (void)fd; } /* 0.12.0 step 3: the channel to the sound service (dzwiek.c) */
+void dane_klucz(int bez) { (void)bez; } /* 0.31.0: the vault without its key during sleep (dane.c) */
 void filmy_od_nadzorcy(int fd, int powod) { (void)fd, (void)powod; } /* 0.13.2 step 3: the film decoder's channel (filmy_lacze.c) */
 void balon_stan(struct balon_stan *s) { memset(s, 0, sizeof *s); }
 void k1_log(const char *tag, const char *fmt, ...) { (void)tag, (void)fmt; }
@@ -80,12 +87,55 @@ static uint32_t pliki[16]; /* 0.11.0 step 2: files the VMM told of (STREFA_PLIK,
 static int n_plikow;
 static int serwer[K1_STREFA_POLACZENIA_MAKS + K1_STREFA_UDP_MAKS + 2], n_serwer; /* our ends of the socket pairs */
 
+/* the connector: what it said and the VMM has not read yet; the last question */
+static struct k1_komunikat odl[256];
+static int n_odl, lacznik_koniec_kanalu;
+static const uint8_t *okno_lacznika;
+static struct k1_komunikat pytanie;
+
+void rozmowa_odpowiedz(const struct k1_komunikat *k)
+{
+    struct k1_komunikat o;
+    if (k1_komunikat_sprawdz(k, sizeof *k, K1_KIER_OD_LACZNIKA, &o) != 0) /* every answer of the connector must pass */
+        abort();
+    if (n_odl < (int)(sizeof odl / sizeof odl[0]))
+        odl[n_odl++] = o;
+}
+
+/* The VMM to the connector: every message must pass; the real one takes it at once. */
+static int do_lacznika(const void *buf, int fd)
+{
+    static uint8_t b[K1_LACZNIK_BAJTY];
+    struct k1_komunikat k;
+    if (k1_komunikat_sprawdz(buf, sizeof k, K1_KIER_DO_LACZNIKA, &k) != 0 ||
+        k1_komunikat_ma_deskryptor(&k, K1_KIER_DO_LACZNIKA) != (fd >= 0))
+        abort();
+    if (k.typ == K1_KOM_LACZNIK_OKNO) {
+        void *m = mmap(NULL, K1_LACZNIK_OKNO, PROT_READ, MAP_SHARED, fd, 0);
+        if (m == MAP_FAILED)
+            abort();
+        if (okno_lacznika != NULL)
+            munmap((void *)(uintptr_t)okno_lacznika, K1_LACZNIK_OKNO);
+        okno_lacznika = m, lacznik_koniec_kanalu = 0, n_odl = 0;
+    } else if (k.typ == K1_KOM_LACZNIK_DNS) {
+        rozmowa_dns(dup(fd));
+    } else if (k.typ == K1_KOM_LACZNIK_BEZ_DNS) {
+        rozmowa_dns(-1);
+    } else {
+        pytanie = k;
+        memcpy(b, okno_lacznika + (size_t)(k.obiekt - 1) * K1_LACZNIK_BAJTY, (size_t)k.b);
+        rozmowa_bajty(k.obiekt, k.a, k.c, b, (size_t)k.b);
+    }
+    return 0;
+}
+
 int k1_kanal_wyslij(int gniazdo, const void *buf, size_t len, int fd_przekaz)
 {
     struct k1_komunikat k;
-    (void)gniazdo, (void)fd_przekaz;
     if (len != sizeof k)
         abort();
+    if (gniazdo != FD_NADZORCA)
+        return do_lacznika(buf, fd_przekaz);
     memcpy(&k, buf, sizeof k);
     if (k.typ == K1_KOM_STREFA_POLACZ && n_prosb < 64)
         prosby_c[n_prosb] = k.c, prosby[n_prosb++] = k.obiekt;
@@ -99,7 +149,14 @@ int k1_kanal_wyslij(int gniazdo, const void *buf, size_t len, int fd_przekaz)
 enum k1_odbior_wynik k1_odbierz_komunikat(int gniazdo, uid_t uid, enum k1_kanal_kierunek kier, struct k1_komunikat *k,
                                           int *fd)
 {
-    (void)gniazdo, (void)uid, (void)kier;
+    (void)gniazdo, (void)uid;
+    if (kier == K1_KIER_OD_LACZNIKA) {
+        if (n_odl == 0)
+            return lacznik_koniec_kanalu ? K1_ODB_KONIEC : K1_ODB_PUSTO;
+        *k = odl[0];
+        memmove(odl, odl + 1, (size_t)--n_odl * sizeof odl[0]);
+        return K1_ODB_JEST;
+    }
     if (odp_obiekt < 0)
         return K1_ODB_PUSTO;
     *k = k1_komunikat_nowy(odp_typ, (uint32_t)odp_obiekt, odp_typ == K1_KOM_STREFA_PLIK_ODP ? odp_a :
@@ -232,13 +289,32 @@ static void obsluz(void)
     int n, i;
     n = pol_deskryptory(p, (int)(sizeof p / sizeof p[0]));
     p[0].revents = odp_obiekt >= 0 ? POLLIN : 0;
-    p[1].revents = 0;
+    p[1].revents = n_odl > 0 || lacznik_koniec_kanalu ? POLLIN : 0; /* the connector */
     if (poll(p + 2, (nfds_t)(n - 2), 0) < 0)
         return;
     for (i = 0; i < n; i++)
         if (p[i].fd < 0)
             p[i].revents = 0;
     pol_obsluz(p, n);
+}
+
+/* A hostile connector: any answer that its channel lets through, about the last question or another connection; its end. */
+static size_t zly_lacznik(const uint8_t *d, size_t n)
+{
+    struct k1_komunikat k, o;
+    if (n < 6)
+        return n;
+    if (d[0] == 0xFF)
+        lacznik_koniec_kanalu = 1;
+    k = k1_komunikat_nowy(K1_KOM_LACZNIK_ODP, d[0] & 0x80 ? (d[0] & 0x7F) + 1u : pytanie.obiekt,
+                          d[1] & 0x80 ? pytanie.a - (d[1] & 0x7F) : pytanie.a, d[2] % (K1_LACZ_MAKS + 2),
+                          d[3] * 3, (int32_t)(d[4] * 0x01010101u), d[5]);
+    if (d[2] == 0xFE)
+        k = k1_komunikat_nowy(K1_KOM_LACZNIK_POTRZEBA, 0, d[3] & 1, 0, 0, 0, 0);
+    if (k1_komunikat_sprawdz(&k, sizeof k, K1_KIER_OD_LACZNIKA, &o) == 0 && n_odl < (int)(sizeof odl / sizeof odl[0]))
+        odl[n_odl++] = k;
+    obsluz();
+    return 6;
 }
 
 /* The server's side as the input says (its bytes, its end), then the main thread's turn. */
@@ -265,6 +341,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     memset(&u, 0, sizeof u);
     mz.opis = &opis;
     mz.tryb = 0;
+    rozmowa_start(opis.zgody, 0);
     skonczona = 0, tx_idx = 0, rx_dane = 0, n_prosb = 0, odp_obiekt = -1;
     u.ops = &vsock_ops, u.pamiec = &m;
     vsock_ops.reset(&u);
@@ -278,6 +355,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             odpowiedz(k);
         else if (k < 0xE0 && i < size)
             gniazda(data[i++]);
+        else if (k < 0xF0)
+            i += zly_lacznik(data + i, size - i);
         else if (k == 0xFF)
             vsock_ops.reset(&u), kolejki(); /* the guest resets the device */
         if (!skonczona) {
@@ -294,6 +373,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         obsluz();
     }
     vsock_ops.reset(&u); /* every place free, every socket closed */
+    lacznik_zly("koniec wejścia"); /* …and the connector gone: the next input starts one */
+    n_odl = 0, lacznik_koniec_kanalu = 0;
+    rozmowa_dns(-1);
+    n_odl = 0;
     if (odp_fd >= 0)
         close(odp_fd);
     odp_fd = -1;

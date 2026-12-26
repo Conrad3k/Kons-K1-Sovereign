@@ -23,6 +23,7 @@
 extern struct k1_dok_wpis wpisy[K1_DOK_MAKS];
 extern int n_wpisow;
 extern uint32_t nastepny;
+extern uint8_t dok_kopia[K1_DOK_KAWALEK]; /* a piece of the old content being copied (dok_zapis.c) */
 
 /* dokumenty.c: objects */
 void nazwa_wpisu(uint32_t id, char out[K1_MAG_NAZWA]);

@@ -47,6 +47,14 @@ int32_t k1_tekst_szer(enum k1_cz cz, const char *utf8);
 /* The advance of one character in 1/64 interface px ('?' for one the font lacks): for a program that lays out text
  * itself (Notatki's word wrap). */
 int32_t k1_znak_krok(enum k1_cz cz, uint32_t kod);
+/* 0.31.0 (ADR 0123): the end of the whole sign that starts at byte `p` of UTF-8 `s` (n bytes), and the start of the one that
+ * ends at `p`: a letter with its marks, an emoji with its look, skin colour and the emoji joined to it — one step of a cursor,
+ * one Backspace. */
+size_t k1_znak_koniec(const char *s, size_t n, size_t p);
+size_t k1_znak_poczatek(const char *s, size_t p);
+/* Whether a line may end between characters `a` and `b` that have no space between them: next to an ideograph or kana, but
+ * never before a closing sign or after an opening one. */
+int k1_mozna_lamac(uint32_t a, uint32_t b);
 /* Decodes one UTF-8 code point at s (at most `n` bytes); returns its length (>= 1), *kod = U+FFFD
  * for invalid input. */
 int k1_utf8(const char *s, uint32_t n, uint32_t *kod);

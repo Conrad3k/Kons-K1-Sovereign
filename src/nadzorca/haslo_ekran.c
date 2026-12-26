@@ -100,6 +100,7 @@ void blokada_dla_ekranu(void)
 void blokada_zdejmij(const char *powod)
 {
     struct usluga *l = usluga_profilu(K1_PROFIL_LOGOWANIE);
+    klucz_wrocil();
     if (!zablokowane)
         return;
     zablokowane = 0;

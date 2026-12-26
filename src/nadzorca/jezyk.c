@@ -9,6 +9,8 @@
 
 #include "k1_jezyk.h"
 
+#define ZNAKI "/rdzen/czcionki/znaki" /* scripts/zbuduj-strefe.sh */
+
 static int jezyk = K1_JEZYK_POLSKI, motyw; /* in force: grubenv's, then what ekran says */
 
 int jezyk_systemu(void)
@@ -38,6 +40,18 @@ void jezyk_dla_ekranu(void)
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_JEZYK, 0, jezyk, motyw, 0, 0, 0);
     if (do_ekranu_fd() >= 0 && k1_kanal_wyslij(do_ekranu_fd(), &k, sizeof k, -1) != 0)
         k1_log(TAG, "język do ekranu: %s", strerror(errno));
+}
+
+/* 0.31.0 (ADR 0123): the file of spare characters of the core — ekran hands it on to its clients. Without it a character no
+ * font has is '?', nothing worse. */
+void znaki_dla_ekranu(void)
+{
+    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_ZNAKI, 0, 0, 0, 0, 0, 0);
+    int fd = open(ZNAKI, O_RDONLY | O_CLOEXEC);
+    if (fd < 0 || do_ekranu_fd() < 0 || k1_kanal_wyslij(do_ekranu_fd(), &k, sizeof k, fd) != 0)
+        k1_log(TAG, "zapasowe znaki do ekranu: %s", strerror(errno));
+    if (fd >= 0)
+        close(fd);
 }
 
 /* ekran: the vault or the user set another language or theme (obsluz_ekran). */

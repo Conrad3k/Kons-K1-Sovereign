@@ -14,6 +14,10 @@
 #      „Zainstaluj od nowa” otwiera Instalator, „Anuluj” wraca; „Otwórz K1” → sesja z magazynem na dysku, z jego językiem
 #      i motywem, bez drugiego powitania.
 #   6. „na-k1-drugi” (ten sam pendrive): NEGATYWNY — nie jest już świeży: od razu K1 z dysku.
+#   7. „plyta” (0.31.0; obraz ISO przez UEFI, pusty dysk, jak w maszynie wirtualnej): powitanie „płyta”, dane tylko w pamięci,
+#      „Zainstaluj K1” nie do wyboru; „Wypróbuj bez instalowania” → pulpit. Karty jak w VirtualBoksie dla typu „Other”
+#      (sieć PCnet, dźwięk AC'97, bez wirtualizacji): adres z DHCP, próba dźwięku w pliku WAV, a przeglądarka mówi, że nie ma
+#      jej na płycie (nie radzi o BIOS-ie).
 # Same wybrane przebiegi przy pracy nad ekranem: K1_PRZEBIEGI="ekran drugi" scripts/test-powitanie.sh (CI — zawsze wszystkie).
 # Dowody: build/testy/powitanie-*.log, zrzuty build/testy/powitanie-*.png. Wymaga: scripts/zbuduj.sh, sfdisk, mtools.
 . "$(dirname "$0")/wspolne.sh"
@@ -33,13 +37,14 @@ cp --sparse=always "$USBIMG" "$PEN"
 truncate -s 4G "$DYSK"
 
 cat > "$K1_BUDOWA/powitanie.py" <<'PY'
-import os, re, sys
+import array, os, re, sys
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
 tryb, log, mon, out, limit = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5])
 q = Maszyna(log, mon, out, limit, f"powitanie-{tryb}")
 czekaj, sprawdz, pisz = q.czekaj, q.sprawdz, q.pisz
 KARTA_W, KARTA_H = 640, 520  # PW_KARTA_W, PW_KARTA_H (src/gui/powitanie.h) = okno Instalatora
+PROBA_OD_DOLU = 30  # the middle of „Odtwórz próbę” above the bottom of the window „Dźwięk” (src/gui/dzwiek.c)
 
 
 def krok(nazwa, wybrane=None, od=0, czas=60):
@@ -144,6 +149,63 @@ if tryb == "ekran":
     czekaj(r"K1-EKRAN: okno \d+ \(instalacja\)", od=n, czas=60)
     sprawdz("Instalator z menu Start: zwykłe okno (jest „Minimalizuj”)",
             q.czekaj_na_element("Instalator", "Minimalizuj", "przycisk", czas=30))
+
+if tryb == "plyta":
+    p = czekaj(r"K1-GUI: ekran powitalny \((pendrive|płyta), dane (zostają|tylko w pamięci)\)", czas=limit * 0.5)
+    sprawdz("start z ISO: ekran powitalny „płyta”, dane tylko w pamięci", p and p.groups() == ("płyta", "tylko w pamięci"),
+            p and p.group(0) or "brak")
+    sprawdz("nadzorca wie, że K1 wystartował z płyty", czekaj(r"K1-NADZORCA: K1 wystartował z: płyty", czas=10))
+    if not p:
+        q.koniec()
+    czekaj(r"K1-WEJSCIE: gotowe", czas=60)
+    krok("język", 1)
+    pisz("ret")
+    krok("motyw")
+    pisz("ret")
+    krok("komputer")
+    sprawdz("„Twój komputer”: z płyty nie ma przeglądarki (nie „wirtualizacja wyłączona”)",
+            czekaj(r"K1-GUI: powitanie: ten komputer: werdykt 4,", czas=20))  # PW_W_PLYTA (src/gui/powitanie.h)
+    q.zrzut("0-komputer")
+    pisz("ret")
+    m = krok("sposób", 2)
+    sprawdz("z płyty: wybrane „Wypróbuj bez instalowania”", m)
+    q.zrzut("1-sposob")
+    pisz("ret")
+    krok("koniec")
+    pisz("ret")
+    sprawdz("po powitaniu pulpit", czekaj(r"K1-GUI: ekran powitalny zakończony", czas=60))
+    sprawdz("sieć VirtualBoksa („Other”): karta PCnet działa",
+            czekaj(r"K1-NADZORCA: sieć: karta przewodowa eth0 \(sterownik pcnet32, PCI 1022:2000\) włączona", czas=30))
+    sprawdz("…i ma adres od routera", czekaj(r"K1-NADZORCA: sieć: połączono \(eth0, adres od routera", czas=60))
+    sprawdz("dźwięk VirtualBoksa: karta AC'97, wyjścia włączone",
+            czekaj(r"K1-DZWIEK: karta \d+, urządzenie \d+: odtwarzanie „Intel 82801AA", czas=30) and
+            czekaj(r"K1-DZWIEK: kontrolki karty: [1-9]\d* z \d+ ustawione", czas=30))
+    # a release's image: no description of the screen — the places from the log
+    n = q.ile(r"K1-GUI: próba: zagrana")
+    g = czekaj(r"K1-GUI: pulpit gotowy: .*dźwięk (\d+),(\d+) ", czas=30)
+    q.klik(int(g.group(1)), int(g.group(2)))
+    o = czekaj(r"K1-GUI: okienko paska: Dźwięk w (\d+),(\d+) \((\d+)x(\d+)\)", czas=30)
+    x, y, w, h = (int(v) for v in o.groups())
+    q.klik(x + w // 2, y + h - PROBA_OD_DOLU)  # „Odtwórz próbę”: the last row
+    sprawdz("próba dźwięku zagrana", czekaj(r"K1-GUI: próba: zagrana", od=n, czas=60))
+    q.zrzut("2-dzwiek")
+
+    def glosno():  # QEMU writes the samples as they are played (its header only at the end)
+        with open(f"{out}/powitanie-plyta.wav", "rb") as f:
+            d = f.read()[44:]
+        return max(array.array("h", d[:len(d) // 2 * 2]), default=0)
+    # K1_DZW_PROBA_SZCZYT = 11000 at 100 %, 50 % is an eighth: 1375; QEMU's AC'97 takes some off (its PCM control at 0 dB
+    # is not its loudest) — at least half of it
+    sprawdz("…i słychać ją w pliku WAV", q.czekaj_na(lambda: glosno() > 1375 // 2, czas=30), f"szczyt {glosno()}")
+    pisz("esc")
+    ik = czekaj(r"K1-GUI: ikony na pulpicie .*Przeglądarka (\d+),(\d+)", czas=10)
+    q.dwuklik(int(ik.group(1)), int(ik.group(2)))
+    kaf = czekaj(r"K1-GUI: okienko \(sesje\): sesja 2 (\d+),(\d+)", czas=30)
+    if kaf:
+        q.klik(int(kaf.group(1)), int(kaf.group(2)))
+    sprawdz("NEGATYWNY: przeglądarka z płyty — okienko mówi, że jej tu nie ma (powód 3), a nie „włącz wirtualizację”",
+            kaf and czekaj(r"K1-GUI: strefa 2 nie ruszyła \(powód 3\): okienko", czas=30))
+    q.zrzut("3-bez-przegladarki")
 
 if tryb == "drugi":
     sprawdz("pulpit gotowy", czekaj(r"K1-GUI: pulpit gotowy", czas=limit * 0.5) and
@@ -260,7 +322,7 @@ q.czysty_log()
 q.koniec()
 PY
 
-PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku na-k1 na-k1-drugi}
+PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku na-k1 na-k1-drugi plyta}
 przebieg() { # NAZWA [opcje uruchom-qemu.sh]
     n=$1; shift
     case " $PRZEBIEGI " in *" $n "*) ;; *) return 0 ;; esac
@@ -293,6 +355,10 @@ przebieg z-dysku --dysk-uefi "$DYSK" # without the mark disk: it would ask for t
 case " $PRZEBIEGI " in *" na-k1 "*) cp --sparse=always "$USBIMG" "$PEN" ;; esac # a stick that was never used
 przebieg na-k1 --pendrive "$PEN" --qemu "$ZNAKI $SATA"
 przebieg na-k1-drugi --pendrive "$PEN" --qemu "$ZNAKI $SATA"
+truncate -s 0 "$DYSK"; truncate -s 4G "$DYSK" # a new virtual machine: an empty disk and the ISO
+przebieg plyta --iso "$K1_WYNIK/k1-$K1_WERSJA-test.iso" --uefi --bez-wirtualizacji --qemu "$SATA
+ -drive if=none,id=z4,file=$ZNAK,format=raw,readonly=on -device virtio-blk-pci,drive=z4,serial=k1-test-plyta,addr=0x1d
+ -netdev user,id=siec -device pcnet,netdev=siec -audiodev wav,id=a,path=$TESTY/powitanie-plyta.wav -device AC97,audiodev=a"
 rm -f "$DANE" "$ZNAK" "$PEN" "$DYSK"
 if [ $r -eq 0 ]; then info "ekran powitalny: wszystko zaliczone (zrzuty: $TESTY/powitanie-*.png)"; else echo "[k1] ekran powitalny: BŁĄD (logi: $TESTY/powitanie-*.log)"; fi
 exit $r

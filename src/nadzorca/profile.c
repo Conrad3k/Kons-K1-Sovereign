@@ -19,6 +19,9 @@ static const long sc_skarbiec[] = { SYS_pread64, SYS_pwrite64, SYS_fdatasync, SY
 static const long sc_czytnik[] = { SYS_pread64, SYS_memfd_create };
 /* pisarz (0.30.0, ADR 0116): writes onto the stick we open for it after a gesture; it hands nothing over. */
 static const long sc_pisarz[] = { SYS_pread64, SYS_pwrite64, SYS_fdatasync };
+/* zwiadowca (0.31.0, ADR 0122): reads the partition or the disk it gets (open for reading only) and writes its answer into
+ * nadzorca's memfd. */
+static const long sc_zwiadowca[] = { SYS_pread64, SYS_pwrite64 };
 /* dekoder (0.8.0 step 4, ADR 0032): reads the file and hands the picture over in sealed memfd — nothing else. */
 static const long sc_dekoder[] = { SYS_memfd_create };
 /* gui and applications: shared memory for their surfaces, nothing else. */
@@ -30,6 +33,9 @@ static const long sc_instalator[] = { SYS_pread64, SYS_pwrite64, SYS_fdatasync, 
  * change the filter on this one (SO_LOCK_FILTER), nor set an address (nadzorca does, on its request). */
 static const long sc_siec[] = { SYS_getrandom, SYS_memfd_create }; /* 0.9.1: memfd for its data in skarbiec */
 
+/* lacznik (0.31.0, ADR 0124): randomness for the numbers of its DNS questions; it reads and writes the two sockets it gets (the
+ * base) and maps the VMM's window — no socket, connect, memfd or open. */
+static const long sc_lacznik[] = { SYS_getrandom };
 /* filmy (0.10.9 step 2, ADR 0049 pkt 3): the card through the ioctls of i965 on its render node, the only device it gets
  * (wa_filmy: ioctle_karty.h); getuid/geteuid — libva compares them before it reads its environment (va.c). Its window from
  * the client (mmap, base). No open, no memfd, no socket. */
@@ -135,6 +141,10 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
  * device has no such limit (see skarbiec). Descriptors: its channel, the stick, a piece. */
 #define KLATKA_PISARZ .wywolania = sc_pisarz, .n_wywolan = N(sc_pisarz), .pamiec = 96u << 20, .pliki = 16, \
                       .rozmiar_pliku = 0
+/* zwiadowca: one question, its answer (at most 34 KiB: RLIMIT_FSIZE 64 KiB) and tables of the same size; 4 MiB; 5 s of processor
+ * time (it takes milliseconds); descriptors: its log, the memfd, the source */
+#define KLATKA_ZWIADOWCA .wywolania = sc_zwiadowca, .n_wywolan = N(sc_zwiadowca), .pamiec = 4u << 20, .pliki = 8, \
+                         .rozmiar_pliku = 64u << 10, .czas_cpu = 5
 /* the picture decoder (SPEC §7; limits: k1_dekoder.h, 0.8.2 step 3): the file, the pixels of a photo of up to 100 Mpx
  * and the work area of a progressive JPEG (100 Mpx: 0.8 GiB measured) fit in K1_DEK_PAMIEC; RLIMIT_AS above it, so
  * that a picture too large for it fails as "no memory" (malloc) and not as a killed process; cgroup a little more
@@ -188,6 +198,12 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
                          .pamiec = K1_POSR_PAMIEC + K1_POSR_ZAPAS, .pliki = 4096,                                      \
                          .rozmiar_pliku = 0, PIERWSI
 
+/* a zone's connector (0.31.0, ADR 0124): the window with the first bytes of the zone's connections (read only, 64 KiB), the names
+ * it looks up (40 KiB); descriptors: its log, the channel to the VMM, the DNS socket and the one that replaces it; it writes no file.
+ * Each new connection of a page waits for it: the priority of the VMM's own threads. */
+#define KLATKA_LACZNIK .wywolania = sc_lacznik, .n_wywolan = N(sc_lacznik), .pamiec = 8u << 20, .pliki = 12, \
+                       .rozmiar_pliku = 0, .pierwszenstwo = PIERWSZENSTWO_STREFY
+
 const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
 #define X_S(n, profil_, uid_, program_, ...) [K1_PROFIL_##n] = { .nazwa = program_, .uid = uid_, KLATKA_##n },
     K1_SYSTEM(X_S)
@@ -235,4 +251,9 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
                                     .oom = OOM_TLO },
     K1_STREFY(X_P)
 #undef X_P
+    /* 0.31.0 (ADR 0124): the connector of each zone — its own UID and cgroup */
+#define X_L(n, nr_, ...) [K1_PROFIL_LACZNIK + nr_] = { .nazwa = "lacznik-" #nr_, .uid = K1_UID_LACZNIK_STREF + nr_, \
+                                                       KLATKA_LACZNIK, .oom = OOM_TLO },
+    K1_STREFY(X_L)
+#undef X_L
 };

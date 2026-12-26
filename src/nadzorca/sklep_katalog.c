@@ -4,8 +4,8 @@
  *   - a check: the download zone downloads releases/download/k1-sklep/k1-sklep2.bin (0.25.0, ADR 0094: the prerelease
  *     of the Sklep, apart from K1's releases; on the Beta branch …/k1-sklep2-beta.bin, in English …-en.bin) into one end of a socket pair, the
  *     writing program in mode SKLEP (instalacja.c, inst_sklep) reads the other end, checks the signature and the
- *     freshness by the HTTPS server's time and gives us a memfd: that time and the catalog's bytes. nadzorca reads them
- *     with the same parser (fail closed) — never what the signature check did not pass;
+ *     freshness by the HTTPS server's time and gives us a memfd: that time and the catalog's bytes. nadzorca checks
+ *     the signature itself (0.31.0, ADR 0122), then reads them with the same parser (fail closed);
  *   - when: once after K1 has a network (PO_SIECI s), then every CO_ILE s; when the Sklep window opens and the last check
  *     is older than SWIEZY s. An image the accepted catalog names may be installed at once (0.14.6, ADR 0074: the waiting
  *     of K1's releases, ADR 0056, is not for the Sklep's images — they run in their zones);
@@ -26,8 +26,10 @@
 #include <sys/socket.h>
 
 #include "k1_jezyk.h"
+#include "k1_klucz.h"
 #include "k1_manifest.h"
 #include "k1_sklep.h"
+#include "k1_sklep_podpis.h"
 #include "k1_wydania.h"
 
 #define PO_SIECI 60.0
@@ -203,6 +205,7 @@ static int przyjmij(void)
     ssize_t n = pread(wynik_mem, b, sizeof b, 0);
     struct k1_sklep s;
     if (n < 8 + (ssize_t)K1_SKLEP_NAGLOWEK + 64 || n > 8 + (ssize_t)K1_SKLEP_BAJTY_MAKS ||
+        (K1_KLUCZ_JEST && k1_sklep_sprawdz_podpis(b + 8, (size_t)n - 8, k1_klucz_publiczny) != 0) ||
         k1_sklep_czytaj(b + 8, (size_t)n - 8, &s) != 0 || s.format != 2)
         return -1;
     kat = s;

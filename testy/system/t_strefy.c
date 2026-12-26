@@ -142,8 +142,10 @@ void t_strefa_klatka(void)
     static const char *const fds[] = { "/rdzen/jadro/dev/null", "pipe:", "socket:", "/rdzen/jadro/dev/kvm",
                                        "/rdzen/strefy/jadro", "/rdzen/strefy/probna.img", "/rdzen/strefy/dysk.img",
                                        "/memfd:", "anon_inode:", NULL }; /* dysk.img: the zone remembers (step 5) */
+    /* 0.31.0 (ADR 0124): its connector — the channel to the VMM; the DNS socket only once a name was asked for */
+    static const char *const fds_lacznika[] = { "/rdzen/jadro/dev/null", "pipe:", "socket:", NULL };
     const struct k1_strefa_opis *z = k1_strefa(K1_STREFA_PROBNA);
-    long pid;
+    long pid, lacznik;
     int i;
     if (absent(DEV "/kvm"))
         return;
@@ -153,11 +155,17 @@ void t_strefa_klatka(void)
     msleep(3000); /* its processor thread is up */
     /* + watchman, disk, notifications, bridge, a layer from skarbiec (0.14.0 step 1b), KVM; the readers of its images */
     t_klatka_grupy("strefa", "strefa-1", z->procesory + 6 + K1_STREFA_WATKI_OBRAZU, z->uid, fds);
-    pid = find_process("strefa");
+    t_klatka_grupy("lacznik", "lacznik-1", 0, K1_UID_LACZNIK_PROBNA, fds_lacznika);
+    pid = find_process("strefa"), lacznik = find_process("lacznik");
+    check(lacznik > 0 && kill((pid_t)lacznik, SIGSEGV) == 0 && (msleep(1500), find_process("lacznik") <= 0) &&
+              find_process("strefa") == pid,
+          "NEGATYWNY: awaria łącznika sieci nie kończy strefy (nowy ruszy przy następnym połączeniu)", "lacznik=%ld strefa=%ld",
+          lacznik, pid);
     check(pid > 0 && kill((pid_t)pid, SIGKILL) == 0, "strefa: VMM strefy próbnej działał w klatce", "pid %ld", pid);
     for (i = 0; i < 100 && find_process("strefa") > 0; i++)
         msleep(100);
     msleep(500);
+    check(find_process("lacznik") <= 0, "strefa: łącznik sieci kończy się razem z VMM-em", "lacznik=%ld", find_process("lacznik"));
     check(find_process("strefa") <= 0 && kill(getppid(), 0) == 0,
           "NEGATYWNY: zabity VMM strefy kończy tylko ją (bez ponownego startu), nadzorca żyje", "strefa=%ld",
           find_process("strefa"));

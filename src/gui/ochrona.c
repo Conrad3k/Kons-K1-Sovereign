@@ -4,7 +4,7 @@
  *  - "Dane na dysku są starsze niż ostatnio" (step 2): the vault is older than the TPM remembers (flag COFNIETE) — "To moje
  *    dane" (OCHRONA MOJE_DANE to nadzorca), "Później" closes it (asked again next start).
  *  - "Podłączono nową klawiaturę / mysz / nowe urządzenie USB" (step 5, ADR 0060, D6: A): an input device from USB waits
- *    for the owner (OCHRONA USB: what it is, how many, the question's number) — "Pozwól" / "Nie pozwalaj" (OCHRONA
+ *    for the owner (OCHRONA USB — 0.31.0: also a network card: what it is, how many, the question's number) — "Pozwól" / "Nie pozwalaj" (OCHRONA
  *    USB_ZGODA with that number); a newer question replaces it, c = 0 (nothing waits any more) closes it.
  *  - "Ustaw hasło" (step 5, D7: A): the first start on a lasting vault without a password (SESJA b, the arrangement read as
  *    the first start) — "Ustaw hasło" opens the security screen on the password's form (0.13.0 step 6; step 5:
@@ -23,7 +23,7 @@
 #define PRZ_Y (WYS - 48)
 _Static_assert(SZER <= KONT_SZER && WYS <= KONT_WYS, "okienko w panelu");
 
-enum { O_STARSZA, O_COFNIETE, O_USB_KLAWIATURA, O_USB_MYSZ, O_USB_INNE, O_HASLO, O_N };
+enum { O_STARSZA, O_COFNIETE, O_USB_KLAWIATURA, O_USB_MYSZ, O_USB_INNE, O_USB_SIEC, O_HASLO, O_N };
 enum { A_NIC, A_AKTUALIZACJE, A_MOJE_DANE, A_POZWOL, A_NIE_POZWALAJ, A_USTAW_HASLO };
 
 /* linie: the text (up to two lines), male: under it, smaller; przyciski/akcje: [0] the main one at the right, [1] the other */
@@ -51,6 +51,10 @@ static const struct {
       { TS("Urządzenie z gniazda USB ma klawisze albo przyciski."), TS("Bez Twojej zgody K1 nie przyjmie od niego nic.") },
       { TS("Nie podłączasz teraz niczego takiego? Nie pozwalaj."), NULL },
       { TS("Pozwól"), TS("Nie pozwalaj") }, "nowe urządzenie", { A_POZWOL, A_NIE_POZWALAJ } }, /* k1: napis do logu */
+    { TS("Podłączono nową kartę sieciową"),
+      { TS("Urządzenie z gniazda USB podaje się za kartę sieciową."), TS("Bez Twojej zgody K1 jej nie włączy.") },
+      { TS("Nie podłączasz teraz karty ani stacji dokującej? Nie"), TS("pozwalaj: mogłaby podsłuchiwać Twoje połączenia.") },
+      { TS("Pozwól"), TS("Nie pozwalaj") }, "nowa karta sieciowa", { A_POZWOL, A_NIE_POZWALAJ } }, /* k1: napis do logu */
     { TS("Ustaw hasło"),
       { TS("Twoje pliki nie mają hasła. Bez niego każdy, kto weźmie"), TS("ten komputer albo pendrive, przeczyta Twoje pliki.") },
       { TS("Hasło ustawisz też później: Ctrl+Alt+Del, potem „Hasło”."), NULL },
@@ -163,7 +167,7 @@ static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL, 1 }
 
 static void pokaz(int r)
 {
-    if (powitanie_trwa() && (r < O_USB_KLAWIATURA || r > O_USB_INNE)) { /* 0.28.0: after the welcome screen */
+    if (powitanie_trwa() && (r < O_USB_KLAWIATURA || r > O_USB_SIEC)) { /* 0.28.0: after the welcome screen */
         czeka |= 1 << r;
         return;
     }
@@ -178,7 +182,7 @@ static void pokaz(int r)
 /* Whether a row of the USB question is on screen. */
 static int pokazuje_usb(void)
 {
-    return kontekst_pokazuje(&okienko) && rodzaj >= O_USB_KLAWIATURA && rodzaj <= O_USB_INNE;
+    return kontekst_pokazuje(&okienko) && rodzaj >= O_USB_KLAWIATURA && rodzaj <= O_USB_SIEC;
 }
 
 /* OCHRONA from nadzorca: STAN — the TPM's windows, each once per gui (nadzorca sends the state again when it changes);
@@ -195,7 +199,8 @@ void ochrona_stan(const struct k1_komunikat *m)
         if (pokazuje_usb() && usb_pytanie == m->d)
             return; /* the same question again (nadzorca repeats it): on screen already */
         usb_pytanie = m->d;
-        pokaz(m->b & K1_URZ_KLAWIATURA ? O_USB_KLAWIATURA : m->b & K1_URZ_MYSZ ? O_USB_MYSZ : O_USB_INNE);
+        pokaz(m->b & K1_URZ_KLAWIATURA ? O_USB_KLAWIATURA : m->b & K1_URZ_MYSZ ? O_USB_MYSZ :
+              m->b & K1_URZ_KARTA_SIECI ? O_USB_SIEC : O_USB_INNE);
         return;
     }
     r = m->c & K1_OCHR_FL_STARSZA ? O_STARSZA : m->c & K1_OCHR_FL_COFNIETE ? O_COFNIETE : -1;

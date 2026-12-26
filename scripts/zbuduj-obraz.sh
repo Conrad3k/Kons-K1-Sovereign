@@ -57,7 +57,7 @@ przygotuj_rdzen() { # $1 = katalog docelowy
     rm -rf "$1"; mkdir -p "$1/jadro/dev" "$1/jadro/proc" "$1/jadro/sys" "$1/system" "$1/aplikacje" "$1/strefy"
     install -m 0555 "$K1_BUDOWA/bin/init" "$1/init"
     uslugi=$(sh "$K1_REPO/scripts/uslugi-systemu.sh") || blad "spis usług systemu (K1_SYSTEM)"
-    for p in nadzorca strefa $uslugi; do install -m 0555 "$K1_BUDOWA/bin/$p" "$1/system/$p"; done
+    for p in nadzorca strefa lacznik $uslugi; do install -m 0555 "$K1_BUDOWA/bin/$p" "$1/system/$p"; done
     # 0.10.0 (ADR 0042 T5): the zone kernel — data for the VMM (read, never executed by K1); since 0.10.9 step 4 (ADR 0050)
     # only the browser image's line (root hash, sizes): the image itself lies in the system slot, nadzorca finds it;
     # since 0.14.0 step 1 (ADR 0066) the lines of the base image and of the browser's layer
@@ -65,6 +65,7 @@ przygotuj_rdzen() { # $1 = katalog docelowy
     for n in $K1_OBRAZY_STREF; do install -m 0444 "$K1_WYNIK/strefa-$n.skrot" "$1/strefy/$n.skrot"; done # 0.14.0 step 1
     install -m 0444 "$K1_WYNIK/strefa-baza.zgodnosc" "$1/strefy/baza.zgodnosc" # ADR 0073: what the Sklep's images need
     cp --sparse=always "$K1_WYNIK/strefa-dysk.img" "$1/strefy/dysk.img" && chmod 0444 "$1/strefy/dysk.img"
+    install -d -m 0755 "$1/czcionki" && install -m 0444 "$K1_WYNIK/znaki" "$1/czcionki/znaki" # 0.31.0 (ADR 0123)
     # Built-in native applications; signed application images come with M10 (/aplikacje).
     for d in "$K1_REPO"/src/aplikacje/*/; do p=$(basename "$d"); install -m 0555 "$K1_BUDOWA/bin/$p" "$1/aplikacje/$p"; done
     chmod 0755 "$1" "$1/jadro" "$1/jadro/dev" "$1/jadro/proc" "$1/jadro/sys" "$1/system" "$1/aplikacje" "$1/strefy"

@@ -35,7 +35,7 @@
 #define BEZ_PLIKU 22 /* curl --fail: the server answered with an HTTP error — the next source */
 #define ZRODLO(a) a,
 #define UZYTKOWNIK 1000
-#define POBRANE "pobrane.k1" /* LACZNIK_POBRANE (src/strefa/lacznik.h) */
+#define POBRANE "pobrane.k1" /* LACZNIK_POBRANE (src/lacznik/protokoly.h) */
 #define DATA "/tmp/k1-data"     /* the header "Date" curl wrote (0.13.0) */
 
 int pobieranie_cel(char *cel, size_t n)

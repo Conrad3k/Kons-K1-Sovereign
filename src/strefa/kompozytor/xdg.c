@@ -126,7 +126,7 @@ void xdg_wyskakujace_zamknij(void)
  * where the application shows no bar of its own. 0: every other zone. */
 static int32_t ukryj(const struct xdg_pow *x)
 {
-    return x->okno == 1 && x->rodzic == NULL && !x->pelny ? xdg_pasek : 0;
+    return x->okno == 1 && x->rodzic == NULL && !x->pelny && !x->stala ? xdg_pasek : 0;
 }
 
 /* Where the window geometry starts on the display: a dialog centred, but its top-left corner always on the display —
@@ -136,8 +136,8 @@ static void umiesc(struct xdg_pow *x)
 {
     int32_t gw = x->gw > 0 ? x->gw : x->pow->szer, gh = x->gh > 0 ? x->gh : x->pow->wys;
     if (x->okno == 1 && x->rodzic == NULL) {
-        x->x = 0;
-        x->y = -ukryj(x);
+        x->x = x->stala && gw < ekran.szer ? (ekran.szer - gw) / 2 : 0;
+        x->y = x->stala && gh < ekran.wys ? (ekran.wys - gh) / 2 : -ukryj(x);
     } else if (x->okno == 1) {
         x->x = gw < ekran.szer ? (ekran.szer - gw) / 2 : 0;
         x->y = gh < ekran.wys ? (ekran.wys - gh) / 3 : 0;
@@ -161,11 +161,15 @@ static void dopasuj(struct xdg_pow *x)
 }
 
 /* The configure of a main window (a toplevel without a parent): the whole display, maximized — or full screen when it
- * asked (0.10.5 step 4, T14: the zone's display is all it ever gets; K1's bars and frame stay), active. */
+ * asked (0.10.5 step 4, T14: the zone's display is all it ever gets; K1's bars and frame stay), active. One of a single
+ * size (0.31.0) keeps it and stands in the middle: Discord's welcome window was in the display's corner. */
 static void konfiguruj_glowne(struct xdg_pow *x)
 {
     uint32_t stany[2] = { x->pelny ? STAN_PELNY : STAN_ZMAKSYMALIZOWANE, STAN_AKTYWNE };
-    zdarzenie(x->rola, 0, "iia", ekran.szer, ekran.wys + ukryj(x), stany, (uint32_t)sizeof stany);
+    if (x->stala)
+        zdarzenie(x->rola, 0, "iia", 0, 0, stany + 1, (uint32_t)sizeof stany[0]);
+    else
+        zdarzenie(x->rola, 0, "iia", ekran.szer, ekran.wys + ukryj(x), stany, (uint32_t)sizeof stany);
     zdarzenie(x->o, 0, "u", kolejny_serial());
 }
 
@@ -184,13 +188,26 @@ static void przypomnij_rozmiar(struct xdg_pow *x)
     konfiguruj_glowne(x);
 }
 
+/* The least and the greatest size are the state of a commit: whether the main window has one size now. When it no longer
+ * has (the same window goes on as the application's), it takes the whole display. */
+static void sprawdz_stala(struct xdg_pow *x)
+{
+    int byla = x->stala;
+    x->stala = x->okno == 1 && x->rodzic == NULL && !x->pelny && x->najm_w > 0 && x->najm_h > 0 && x->najm_w == x->najw_w &&
+               x->najm_h == x->najw_h;
+    if (byla && !x->stala && x->zmapowana)
+        konfiguruj_glowne(x);
+}
+
 void xdg_nowy_rozmiar(void)
 {
     unsigned i;
     for (i = 0; i < n_okien; i++)
-        if (okna[i]->okno == 1 && okna[i]->rodzic == NULL && okna[i]->rola != NULL)
+        if (okna[i]->okno == 1 && okna[i]->rodzic == NULL && okna[i]->rola != NULL) {
             konfiguruj_glowne(okna[i]);
-        else if (okna[i]->okno == 1) {
+            if (okna[i]->stala)
+                umiesc(okna[i]);
+        } else if (okna[i]->okno == 1) {
             umiesc(okna[i]); /* a dialog: in the middle of the new display, fitting it */
             dopasuj(okna[i]);
         }
@@ -202,14 +219,16 @@ void xdg_po_zatwierdzeniu(struct powierzchnia *p)
     struct xdg_pow *x = p->xdg;
     if (x == NULL || x->rola == NULL)
         return;
+    sprawdz_stala(x);
     if (!x->skonfigurowana && x->okno != 0 && !x->zmapowana && p->obraz == NULL) {
-        uint32_t s = kolejny_serial();
+        uint32_t s, aktywne = STAN_AKTYWNE;
+        if (x->okno == 1 && x->rodzic == NULL) {
+            konfiguruj_glowne(x);
+            return;
+        }
+        s = kolejny_serial();
         if (x->okno == 1) {
-            uint32_t stany[2] = { STAN_ZMAKSYMALIZOWANE, STAN_AKTYWNE };
-            if (x->rodzic == NULL)
-                zdarzenie(x->rola, 0, "iia", ekran.szer, ekran.wys + ukryj(x), stany, (uint32_t)sizeof stany);
-            else
-                zdarzenie(x->rola, 0, "iia", 0, 0, stany + 1, (uint32_t)sizeof stany[0]);
+            zdarzenie(x->rola, 0, "iia", 0, 0, &aktywne, (uint32_t)sizeof aktywne);
         } else {
             zdarzenie(x->rola, 0, "iiii", x->x - (x->rodzic != NULL ? x->rodzic->x : 0),
                       x->y - (x->rodzic != NULL ? x->rodzic->y : 0), x->gw, x->gh);
@@ -457,6 +476,23 @@ static void t_bez_pelnego(struct klient *k, struct obiekt *o, union arg *a)
     pelny(o, 0);
 }
 
+/* set_max_size, set_min_size (0.31.0): a window of one size is asked for nothing else (sprawdz_stala). */
+static void t_najwieksze(struct klient *k, struct obiekt *o, union arg *a)
+{
+    struct xdg_pow *x = o->dane;
+    (void)k;
+    if (x != NULL)
+        x->najw_w = a[0].i, x->najw_h = a[1].i;
+}
+
+static void t_najmniejsze(struct klient *k, struct obiekt *o, union arg *a)
+{
+    struct xdg_pow *x = o->dane;
+    (void)k;
+    if (x != NULL)
+        x->najm_w = a[0].i, x->najm_h = a[1].i;
+}
+
 static void w_chwyt(struct klient *k, struct obiekt *o, union arg *a)
 {
     struct xdg_pow *x = o->dane;
@@ -484,7 +520,7 @@ static const struct zadanie z_xs[] = { { "destroy", "", nic, 1 }, { "get_topleve
 static const struct zadanie z_t[] = {
     { "destroy", "", nic, 1 },          { "set_parent", "?o", t_rodzic, 0 },   { "set_title", "s", t_napis, 0 },
     { "set_app_id", "s", t_program, 0 }, { "show_window_menu", "ouii", t_seat, 0 }, { "move", "ou", t_seat, 0 },
-    { "resize", "ouu", t_seat, 0 },     { "set_max_size", "ii", nic, 0 },     { "set_min_size", "ii", nic, 0 },
+    { "resize", "ouu", t_seat, 0 },     { "set_max_size", "ii", t_najwieksze, 0 }, { "set_min_size", "ii", t_najmniejsze, 0 },
     { "set_maximized", "", nic, 0 },    { "unset_maximized", "", nic, 0 },    { "set_fullscreen", "?o", t_pelny, 0 },
     { "unset_fullscreen", "", t_bez_pelnego, 0 }, { "set_minimized", "", nic, 0 },
 };

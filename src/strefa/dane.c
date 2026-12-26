@@ -40,6 +40,8 @@ static struct {
     unsigned gen;            /* resets of the device (a chain taken before one is not given back) */
     struct mmio_urz *u;
     double do_kiedy;         /* the end: skarbiec's answers no later than this */
+    int bez_klucza;          /* skarbiec's key is gone (sleep, the password screen after it): its answers come later */
+    int zapisz_teraz;        /* …and what waits here should be saved before it goes */
     int skarb_padl;          /* the channel to skarbiec closed: logged once */
 } dn = { .budzik = -1 };
 
@@ -48,11 +50,29 @@ static struct vq_lancuch lancuchy[VQ_MAKS];
 
 /* ---- the source of the pieces: skarbiec, and the empty disk ---- */
 
+int skarb_przerwij(void)
+{
+    return mz.prosba_nadzorcy && __atomic_load_n(&dn.bez_klucza, __ATOMIC_ACQUIRE);
+}
+
+int skarb_dalej(double *koniec, int *czekal)
+{
+    int spi = __atomic_load_n(&dn.bez_klucza, __ATOMIC_ACQUIRE);
+    if (skarb_przerwij())
+        return 0;
+    if (!spi && !*czekal)
+        return 0;
+    *czekal = spi;
+    *koniec = k1_teraz() + CZEKAJ_S;
+    return 1;
+}
+
 /* skarbiec's next answer to a request of type `typ`, its object in *id: 1 = DANE (a piece in the memfd *fd),
  * 0 = WYNIK (*wynik), -1: none in time, or the channel closed. */
 static int odpowiedz(int typ, uint32_t *id, int *fd, int *wynik)
 {
     double koniec = k1_teraz() + CZEKAJ_S;
+    int czekal = 0;
     if (dn.do_kiedy > 0 && dn.do_kiedy < koniec)
         koniec = dn.do_kiedy;
     for (;;) {
@@ -65,8 +85,9 @@ static int odpowiedz(int typ, uint32_t *id, int *fd, int *wynik)
                 k1_log(TAG, "dysk strefy: kanał do skarbca zamknięty — zapis i odczyt niemożliwe");
             return -1;
         }
-        if (w == K1_ODB_PUSTO &&
-            (zostalo <= 0 || (poll(&p, 1, (int)(zostalo * 1000.0) + 1) < 0 && errno != EINTR)))
+        if (w == K1_ODB_PUSTO && (skarb_przerwij() || (zostalo <= 0 && (dn.do_kiedy > 0 || !skarb_dalej(&koniec, &czekal)))))
+            return -1;
+        if (w == K1_ODB_PUSTO && zostalo > 0 && poll(&p, 1, zostalo > 1 ? 1000 : (int)(zostalo * 1000.0) + 1) < 0 && errno != EINTR)
             return -1;
         if (w != K1_ODB_JEST)
             continue;
@@ -233,6 +254,9 @@ static void *watek(void *arg)
         uint64_t v;
         if (poll(&p, 1, 1000) > 0 && read(dn.budzik, &v, sizeof v) < 0)
             mz.nieznane++;
+        if (__atomic_exchange_n(&dn.zapisz_teraz, 0, __ATOMIC_ACQ_REL) && dn.jest)
+            k1_log(TAG, "dysk strefy: przed snem kawałki do zapisu %d%s", dysk_brudne(&dn.d),
+                   dysk_oproznij(&dn.d) == 0 ? "" : " — nie wszystkie zapisane");
         while (!dn.koniec && obsluz() > 0)
             ;
     }
@@ -244,6 +268,13 @@ static void obudz_watek(void)
     uint64_t jeden = 1;
     if (write(dn.budzik, &jeden, sizeof jeden) < 0)
         mz.nieznane++;
+}
+
+void dane_klucz(int bez_klucza)
+{
+    __atomic_store_n(&dn.bez_klucza, bez_klucza, __ATOMIC_RELEASE);
+    if (bez_klucza)
+        __atomic_store_n(&dn.zapisz_teraz, 1, __ATOMIC_RELEASE), obudz_watek();
 }
 
 static int powiadom(struct mmio_urz *u, int k, const char **powod)

@@ -16,7 +16,6 @@
 
 #include "k1_komunikat.h"
 #include "k1_uslugi.h"
-#include "lacznik.h"
 #include "mmio.h"
 #include "start.h"
 
@@ -110,7 +109,7 @@ struct maszyna {
     volatile double petla_t;             /* the main thread's last step (stroz.c) and its name */
     const char *volatile petla_krok;
     const char *volatile zamek_kto;      /* who holds mz.zamek (a constant name), NULL: nobody */
-    char pobierz[LACZNIK_CEL_MAKS + 1];  /* 0.10.5 step 2: the download zone — what it downloads (argv[4], checked) */
+    char pobierz[K1_STREFA_CEL_MAKS + 1];  /* 0.10.5 step 2: the download zone — what it downloads (argv[4], checked) */
     int skala;                           /* 0.21.0 step 7: ekran's scale at the start, % (okno_polacz); 0 no window */
 };
 extern struct maszyna mz;
@@ -213,6 +212,12 @@ void balon_cel(uint32_t mib);                /* K1 wants mib MiB in the balloon 
 int balon_pracuje(void);                     /* 1 while balloon target != actual */
 void balon_krok(double staty_co_s);          /* requests fresh guest stats every staty_co_s seconds */
 void balon_stan(struct balon_stan *s);       /* current memory and balloon state */
+/* 0.31.0 (ADR 0121): nadzorca's STREFA_KLUCZ — the vault's key goes for the time of sleep (the disk is saved at once) or is
+ * back. An answer of skarbiec is late (*koniec passed): 1 — wait on (*koniec moved): its key is gone, or came back while we
+ * waited (*czekal: 0 at the start); 0 — it does not answer, or K1 powers off without the key. */
+void dane_klucz(int bez_klucza);
+int skarb_dalej(double *koniec, int *czekal);
+int skarb_przerwij(void); /* 1: K1 powers off and the key is gone — no answer will come */
 int dane_start(void);   /* dane.c: the disk (fd 8, 9 — or none) and its thread; 0, or -1 */
 void dane_koniec(void); /* its thread ends, the dirty pieces are saved (at most 20 s), the numbers to the log */
 extern const struct mmio_ops blk_ops, konsola_ops, rng_ops, klawiatura_ops, mysz_ops, gpu_ops, vsock_ops, dane_ops,

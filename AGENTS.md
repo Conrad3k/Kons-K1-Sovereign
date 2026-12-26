@@ -83,7 +83,7 @@ Jak pisać: przepis „Tekst w dwóch językach” (§6) i `docs/komponenty/jezy
 
 ## Robot aktualizacji (ADR 0047)
 Trzeci „asystent”: `.github/workflows/robot.yml` (opis: `docs/komponenty/robot.md`). Raz dziennie wydaje sam wersje PATCH
-z poprawionym jądrem Linux i pakietami przeglądarki — zmienia tylko `jadro/wersja.env`, `strefy/baza.txt`, `strefy/przegladarka.txt`,
+z poprawionym jądrem Linux, mikrokodem Intela i pakietami przeglądarki — zmienia tylko `jadro/wersja.env`, `strefy/baza.txt`, `strefy/przegladarka.txt`,
 tabele aplikacji ze Sklepu (`strefy/<aplikacja>.txt`, od 0.14.0 krok 2b — ADR 0066 pkt 6; błąd przy aplikacji to Issue, nie
 czerwone wydanie; od 0.25.0 tylko razem z nowym obrazem bazowym, z nową wersją aplikacji w `strefy/sklep.txt`), `VERSION`,
 `CHANGELOG.md`, na gałęziach `robot/…`. Działa w pełnym trybie (scala i wydaje sam). **Robot aplikacji** (ADR 0094,
@@ -102,7 +102,8 @@ robi po scaleniu workflow „Store apps” (`sklep.yml`).
 - MINOR (nowy temat) i kroki planów robią ludzie; ręczna zmiana jądra albo pakietów strefy — tylko w kroku planu albo gdy
   robot nie umie (Issue „robot”), nigdy równolegle z otwartym PR-em robota. Na czas dużych prac robota wyłącza się (Actions →
   Disable workflow) z wpisem w `docs/DO_ZROBIENIA.txt` („Tymczasowe”, z terminem).
-- Listy odrzuconych opcji jądra (`jadro/k1-odrzucone.txt`, `jadro/strefa-odrzucone.txt`) zmienia tylko człowiek.
+- Listy odrzuconych opcji jądra (`jadro/k1-odrzucone.txt`, `jadro/strefa-odrzucone.txt`) i łatki jądra (`jadro/latki/`, ADR 0119) zmienia tylko człowiek;
+  łatka nigdy nie wstrzymuje robota — niepasującą budowa pomija, a robot zakłada Issue.
 
 ## Praca we dwóch i z innymi asystentami 
 - **Jedno zadanie — jeden asystent.** Zanim zaczniesz punkt z `docs/DO_ZROBIENIA.txt`, sprawdź otwarte
@@ -163,7 +164,7 @@ poprawia się w tym samym PR-ze.
 | `docs/TESTY.md` | warstwy testów, `k1qemu.py`, jak uruchamiać |
 | `docs/komponenty/jezyki.md` | **dwa języki**: jak działają, jak napisać tekst, jaki angielski, co pilnuje kompletu |
 | `docs/komponenty/*.md` | każda usługa: cel, granica zaufania, uprawnienia, kanały, testy |
-| `docs/komponenty/szybka-grafika.md`, `raptor-bridge.md` | przewodniki po dwóch największych drogach strefy: grafika i filmy kartą (Mesa → VMM → pośrednik → karta → warstwa ekranu) i sieć (przekaźnik → vsock → łącznik → nadzorca) |
+| `docs/komponenty/szybka-grafika.md`, `raptor-bridge.md` | przewodniki po dwóch największych drogach strefy: grafika i filmy kartą (Mesa → VMM → pośrednik → karta → warstwa ekranu) i sieć (przekaźnik → vsock → VMM z łącznikiem → nadzorca) |
 | `docs/RYZYKA.md`, `docs/ZALEZNOSCI.md`, `docs/WYGLAD.md` | znane braki, obce biblioteki, ustalenia wyglądu |
 | `docs/INSTRUKCJA.md` | instrukcja: maszyna wirtualna, pendrive, instalacja, aktualizacje, Secure Boot, budowa i testy (README pisze opiekun projektu) |
 | `docs/ENGLISH/` | angielskie wersje `ARCHITEKTURA.md`, `INSTRUKCJA.md` i `RYZYKA.md`; zmiana w polskim idzie od razu też do nich, a gdy się różnią, liczy się polski |
@@ -201,6 +202,8 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
      skarbiec (103) → ekran (101) → wejscie (100) → gui (102) albo logowanie (104, gdy jest hasło)
      aplikacje (200+) na prośbę gui; instalator (105) na prośbę okna Instalatora; czytnik (106) na prośbę Plików, pisarz (113) po geście w Plikach (zapis na pendrive, ADR 0116), dekoder (107) na prośbę Plików i Podglądu;
        dekoder_muzyki (112) na prośbę Muzyki (ADR 0084: jeden plik muzyki → opis albo próbki F32 48 kHz)
+     zwiadowca (114) na pytanie nadzorcy, jeden proces na pytanie: co jest na partycji K1-EFI, w tablicy partycji i we wpisach UEFI
+       (ADR 0122: nadzorca sam nie czyta danych, których K1 nie wytworzył)
      siec (108) przy starcie: adres od routera (DHCP) dla karty z kablem, adres ustawia nadzorca (ADR 0039); potem
        zegar z internetu (kilka serwerów, większość zgodna), zegar ustawia nadzorca; Wi-Fi (ADR 0041): kartę, radio
        (rfkill) i szukanie sieci (nl80211) obsługuje nadzorca, opisy sieci z powietrza czyta siec w klatce
@@ -210,6 +213,8 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
        i915, prośby ze strefy pole po polu, klatki NV12 w oknie; ADR 0049, 0063)
      posrednik (110: pytanie przy starcie, czy karta obsługuje szybką grafikę → Ustawienia; 500 + nr: pośrednik grafiki
        strefy nr — most native context, prośby ze strefy pole po polu, bufory jako dma-buf dla VMM-a; ADR 0049 pkt 7)
+     lacznik (600 + nr strefy, na prośbę VMM-a; ADR 0124): czyta prośby stron o połączenie i odpowiedzi DNS, oddaje VMM-owi
+       adres i port; bajty stron idą dalej przez VMM
      logowanie (104) także po uśpieniu z hasłem: ekran hasła nad sesją, która czeka pod spodem (ADR 0109, 0110)
      strefa (300+, na prośbę gui; ADR 0042): VMM jednej mikro-maszyny KVM — /dev/kvm, jądro i obraz strefy od
        nadzorcy, jądro strefy (jadro/strefa.config) startuje bez firmware, urządzenia virtio-mmio, okno w ramce ekranu
@@ -256,12 +261,14 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/logowanie/` | `system/logowanie` | ekran hasła przy starcie, ekran ratunkowy | `logowanie.md`, `ratunek.md` |
 | `src/skarbiec/` | `system/skarbiec` | jedyny właściciel K1-DANE: szyfrowany magazyn, pliki, foldery, Kosz, dyski stref, obrazy aplikacji | `skarbiec.md` |
 | `src/instalator/` | `system/instalator` | zapis K1 na dysk (GPT), pliki startowe, aktualizacje z pendrive'a i przez sieć, mapa dysków, raport na pendrive | `instalator.md`, `aktualizacja.md` |
-| `src/strefa/` | `system/strefa` + obraz strefy | VMM KVM (virtio: dysk, wejście, GPU 2D/3D, dźwięk, vsock, balon; łącznik sieci) i programy w strefie: `gosc/`, `kompozytor/`, `przekaznik/`, `agent/`, `gosc/va/` | `strefa.md` (VMM), `strefa-srodek.md` (programy w strefie), `strefa-komunikaty.md`, `szybka-grafika.md`, `raptor-bridge.md` |
+| `src/strefa/` | `system/strefa` + obraz strefy | VMM KVM (virtio: dysk, wejście, GPU 2D/3D, dźwięk, vsock, balon; połączenia stron) i programy w strefie: `gosc/`, `kompozytor/`, `przekaznik/`, `agent/`, `gosc/va/` | `strefa.md` (VMM), `strefa-srodek.md` (programy w strefie), `strefa-komunikaty.md`, `szybka-grafika.md`, `raptor-bridge.md` |
+| `src/lacznik/` | `system/lacznik` | czyta za VMM prośby stron o połączenie i odpowiedzi DNS; jeden proces na strefę | `lacznik.md`, `raptor-bridge.md` |
 | `src/siec/` | `system/siec` | DHCP, zegar z internetu, Wi-Fi WPA2 (gniazda i karty otwiera nadzorca) | `siec.md` |
 | `src/filmy/` | `system/filmy` | dekoder filmów kartą Intela (VA-API) dla stref | `filmy.md` |
 | `src/posrednik/` | `system/posrednik` | pośrednik grafiki: native context i915 i amdgpu dla stref | `posrednik.md` |
 | `src/dzwiek/` | `system/dzwiek` | jedyny proces z kartą dźwiękową: mieszanie, głośność, mikrofon, korektor, dźwięk przestrzenny | `dzwiek.md` |
 | `src/czytnik/`, `src/pisarz/` | `system/czytnik`, `system/pisarz` | pendrive: odczyt (FAT, exFAT, NTFS); zapis po geście użytkownika (FAT16, FAT32, exFAT) | `czytnik.md`, `pisarz.md` |
+| `src/zwiadowca/` | `system/zwiadowca` | czyta za nadzorcę K1-EFI, tablice partycji i wpisy UEFI; jeden proces na pytanie | `zwiadowca.md` |
 | `src/dekoder/`, `src/dekoder_muzyki/` | `system/dekoder…` | jednorazowe procesy: obraz → piksele, plik muzyki → opis albo próbki | `dekoder.md`, `dekoder_muzyki.md` |
 | `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Muzyka, Sklep | `aplikacje.md` (wspólne i małe okna), `ustawienia.md`, `zasoby.md`, `pliki.md`, `sklep.md` |
 | `jezyki/` | tabela w każdym programie | angielskie teksty dla użytkownika (`scripts/jezyki.py`) | `jezyki.md` |
@@ -463,7 +470,7 @@ QEMU podaje w EDID ok. 100 ppi, więc w testach automat daje 100 %; inną skalę
   w strefie — Enter w Firefoksie, przewijanie): najwyżej **1–2 próby** wyjaśnienia (log, jeden przebieg z diagnostyką).
   Potem nie szukaj dalej kolejnymi przebiegami CI — **oddaj test właścicielowi**: link do obrazu USB z artefaktu PR-a
   (`k1-<wersja>-obraz`, przebieg CI) i krótka lista „co kliknąć, co powinno się stać”; właściciel uruchamia go
-  z pendrive'a na X230 / IdeaPadzie. Działa na sprzęcie → test w CI omija to zachowanie, z notatką w skrypcie i w
+  z pendrive'a na X230 / IdeaPadzie (Secure Boot wyłączony: PR ma klucz na jeden przebieg, ADR 0125). Działa na sprzęcie → test w CI omija to zachowanie, z notatką w skrypcie i w
   `docs/TESTY.md` (wzór: dawny `test-przegladarka.sh` bez Entera — przebiegi 95–103 PR-a Kons-OS#119, cały dzień szukania;
   testu przeglądarki w CI nie ma wcale — decyzja właściciela 2026-11-17, niżej §9).
 

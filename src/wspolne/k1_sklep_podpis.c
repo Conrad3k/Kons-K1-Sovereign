@@ -20,10 +20,12 @@ int k1_sklep_sprawdz_podpis(const uint8_t *b, size_t n, const uint8_t klucz_publ
 {
     struct k1_sklep s;
     uint8_t id[8];
-    if (k1_sklep_czytaj(b, n, &s) != 0)
+    /* 0.31.0 (ADR 0122): the signature first — nothing of the content is read before the key says it is K1's */
+    if (n < K1_SKLEP_NAGLOWEK + 64 || n > K1_SKLEP_BAJTY_MAKS ||
+        crypto_eddsa_check(b + n - 64, klucz_publiczny, b, n - 64) != 0 || k1_sklep_czytaj(b, n, &s) != 0)
         return -1;
     k1_klucz_id(klucz_publiczny, id);
     if (memcmp(id, s.klucz_id, 8) != 0) /* public data: no constant-time compare needed */
         return -1;
-    return crypto_eddsa_check(b + s.dl, klucz_publiczny, b, s.dl) == 0 ? 0 : -1;
+    return s.dl == n - 64 ? 0 : -1;
 }

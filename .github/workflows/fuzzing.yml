@@ -1,0 +1,127 @@
+name: Nightly fuzzing
+run-name: ${{ github.event_name == 'schedule' && 'Nightly fuzzing of every parser' || '' }}
+
+# 0.31.0: co noc każdy parser K1 (lista FUZZ w Makefile) dostaje 5 minut losowych i celowo psutych danych
+# (libFuzzer, ASan, UBSan) — dziesięć razy więcej niż na PR-ze, na zebranym korpusie. Kod: gałąź Beta (ma wszystko, co
+# Główna, i to, co dopiero powstaje); gdy jej nie ma — main. Znaleziony błąd to Issue z etykietą „robot”: naprawia się go
+# jak czerwone CI. Niczego nie wydaje i nie zmienia w kodzie. Logika: scripts/fuzzing-nocny.sh, opis: docs/TESTY.md.
+
+on:
+  schedule:
+    - cron: "11 22 * * *" # 22:11 UTC, raz dziennie, daleko od robotów (02:41, 05:07) i ogłoszenia (04:23)
+  workflow_dispatch:
+    inputs:
+      sekundy:
+        description: "Seconds for each parser"
+        type: string
+        default: "300"
+
+permissions:
+  contents: read
+  issues: write # Issue, gdy parser się zepsuł
+
+concurrency:
+  group: fuzzing
+  cancel-in-progress: false
+
+jobs:
+  fuzzing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SEKUNDY: ${{ inputs.sekundy || '300' }}
+    steps:
+      - name: Which branch
+        id: galaz
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != schedule ]; then echo "ref=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          elif gh api "repos/$GITHUB_REPOSITORY/branches/beta" >/dev/null 2>&1; then echo "ref=beta" >> "$GITHUB_OUTPUT"
+          else echo "ref=main" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.galaz.outputs.ref }}
+          persist-credentials: false
+
+      - name: Restore the packages (cache)
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/k1-apt-zapas
+          key: k1-apt-fuzzing
+          restore-keys: k1-apt-
+
+      - name: Install the tools
+        timeout-minutes: 10
+        env:
+          K1_APT_ZAPAS: ${{ runner.temp }}/k1-apt-zapas
+        run: scripts/przygotuj-srodowisko.sh
+
+      # The same corpus as the tests of a PR (k1.yml): a PR starts from what the night has found, and the other way round
+      - name: Restore the fuzzing corpus (cache)
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/fuzz-korpus-*
+          key: k1-fuzz-${{ github.run_id }}
+          restore-keys: k1-fuzz-
+
+      - name: Fuzz every parser
+        id: fuzz
+        run: |
+          set -o pipefail
+          mkdir -p build
+          scripts/fuzzing-nocny.sh "$SEKUNDY" 2>&1 | tee build/fuzzing.log
+
+      - name: Save the fuzzing corpus (cache)
+        if: always() && steps.fuzz.outcome != 'skipped'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/fuzz-korpus-*
+          key: k1-fuzz-${{ github.run_id }}
+
+      - name: Summary
+        if: always() && steps.fuzz.outcome != 'skipped'
+        run: |
+          {
+            echo "## Nightly fuzzing, branch ${{ steps.galaz.outputs.ref }}, $SEKUNDY s for each parser"
+            echo '```'
+            grep -a -E '\[(OK|BŁĄD)\]|^\[k1\]' build/fuzzing.log || echo "no results"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Everything that is needed to repeat a finding: the report of the sanitizer and the input itself (base64)
+      - name: What broke (the report and the input)
+        if: failure() && steps.fuzz.outcome == 'failure'
+        run: |
+          while read -r p; do
+            echo "::group::$p"
+            grep -a -E 'ERROR|SUMMARY|runtime error|^ *#[0-9]+ |Test unit|ALARM' "build/fuzz-nocny/$p.log" | head -n 60
+            for f in build/fuzz-wyniki/"$p"-*; do
+              [ -f "$f" ] || continue
+              echo "--- ${f##*/} ($(stat -c %s "$f") bytes)"
+              if [ "$(stat -c %s "$f")" -le 65536 ]; then base64 -w 0 "$f"; echo; fi
+            done
+            echo "::endgroup::"
+          done < build/fuzz-nocny/znalezione.txt
+
+      - name: A finding → Issue
+        if: failure() && github.event_name == 'schedule'
+        env:
+          PRZEBIEG: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TYTUL: "Nightly fuzzing: a parser needs a fix"
+        run: |
+          co=$(tr '\n' ' ' < build/fuzz-nocny/znalezione.txt 2>/dev/null || true)
+          # one open Issue at a time: the night repeats what is not fixed yet
+          if [ "$(gh issue list -R "$GITHUB_REPOSITORY" --state open --label robot --json title --jq "[.[] | select(.title == env.TYTUL)] | length")" = 0 ]; then
+            gh label create robot -R "$GITHUB_REPOSITORY" --color 8D8A84 --description "Update robot (ADR 0047)" 2>/dev/null || true
+            gh issue create -R "$GITHUB_REPOSITORY" --label robot --title "$TYTUL" \
+              --body "Parsers: ${co:-none, the run did not finish}. The run: $PRZEBIEG (the step “What broke” has the report and the input). A person or an assistant fixes it with an ordinary PR; the input goes to testy/host/korpus-<name>.
+
+          ### Po polsku
+
+          Parsery: ${co:-żaden, przebieg się nie skończył}. Przebieg: $PRZEBIEG (krok „What broke” ma raport i wejście). Poprawkę robi człowiek albo asystent zwykłym PR-em; wejście trafia do testy/host/korpus-<nazwa>."
+          fi

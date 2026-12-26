@@ -14,7 +14,7 @@ static int stan(const struct k1_komunikat *k)
 
 int k1_kom_sprawdz_sen(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
-    if (k->typ < K1_KOM_SEN || k->typ > K1_KOM_STREFA_POBUDKA || k->obiekt != 0)
+    if (k->obiekt != 0)
         return 0;
     switch (k->typ) {
     case K1_KOM_SEN:
@@ -25,7 +25,13 @@ int k1_kom_sprawdz_sen(const struct k1_komunikat *k, enum k1_kanal_kierunek kier
         return ((kier == K1_KIER_STEROWANIE && w(k->a, 0, 1)) || (kier == K1_KIER_DO_NADZORCY && k->a == 0)) && zera(k, 1);
     case K1_KOM_SEN_STAN:
         return kier == K1_KIER_OD_NADZORCY && stan(k);
-    default: /* K1_KOM_STREFA_POBUDKA */
+    case K1_KOM_SKARB_KLUCZ:
+        return ((kier == K1_KIER_STEROWANIE && k->a == 1) || (kier == K1_KIER_DO_NADZORCY && w(k->a, 0, 1))) && zera(k, 1);
+    case K1_KOM_STREFA_KLUCZ:
+        return kier == K1_KIER_OD_NADZORCY && w(k->a, 0, 1) && zera(k, 1);
+    case K1_KOM_STREFA_POBUDKA:
         return kier == K1_KIER_OD_NADZORCY && w(k->a, 1, K1_SEN_MAKS_S) && zera(k, 1);
+    default:
+        return 0;
     }
 }

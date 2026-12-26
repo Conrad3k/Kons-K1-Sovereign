@@ -9,8 +9,10 @@
 #include "k1_kanal.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
+#include "k1_maszyna.h"
 #include "k1_przeciaganie.h"
 #include "k1_teraz.h"
+#include "powitanie.h"
 
 static struct okno okna[32];
 static double uruchamiane[POZYCJE_MAKS + 1]; /* when it was started (k1_teraz); 0 = not starting */
@@ -275,15 +277,22 @@ void strefa_stan(const struct k1_komunikat *m)
                                    "ponownie. Twoje dane zostają."),
     };
     int apl = POZYCJA_STREFY(m->a), koniec = m->b >= K1_STREFA_KONIEC_OD;
+    const char *powod = k1_t(powody[m->b]);
     struct k1_menu okno;
     char t[96], n[64];
     uruchamiane[apl] = 0;
     snprintf(t, sizeof t, "%s %s", nazwa_pozycji(apl, n, sizeof n), koniec ? T("zamknęła się") : T("nie może ruszyć"));
     k1_menu_zacznij(&okno, K1_MENU_SZER_PYTANIE);
     k1_menu_tekst(&okno, t)->mocna = 1;
-    k1_menu_tekst(&okno, m->b == K1_STREFA_BRAK_OBRAZU && k1_strefa(m->a)->zrodlo == K1_OBRAZ_SKLEP
-                             ? T("Ta aplikacja nie jest zainstalowana. Zainstaluj ją ponownie.")
-                             : k1_t(powody[m->b]));
+    if (m->b == K1_STREFA_BRAK_OBRAZU && k1_strefa(m->a)->zrodlo == K1_OBRAZ_SKLEP)
+        powod = T("Ta aplikacja nie jest zainstalowana. Zainstaluj ją ponownie.");
+    else if (m->b == K1_STREFA_BRAK_OBRAZU && powitanie_z_plyty())
+        powod = T("K1 uruchomiony z płyty (ISO) jej nie ma. Jest w obrazie na pendrive'a (plik „-usb.img.xz”) i w K1 "
+                  "zainstalowanym na dysku.");
+    else if (m->b == K1_STREFA_BEZ_WIRTUALIZACJI && k1_maszyna_wirtualna())
+        powod = T("K1 działa w maszynie wirtualnej, która nie daje mu wirtualizacji. Włącz ją w ustawieniach tej maszyny. "
+                  "VirtualBox: System → Procesor → „Enable Nested VT-x/AMD-V”.");
+    k1_menu_tekst(&okno, powod);
     k1_menu_kreska(&okno);
     k1_menu_dodaj(&okno, T("Rozumiem"), K1_PO_OK, 0)->mocna = 1;
     k1_log(TAG, "strefa %d %s (powód %d): okienko", (int)m->a, koniec ? "zamknęła się" : "nie ruszyła", (int)m->b);

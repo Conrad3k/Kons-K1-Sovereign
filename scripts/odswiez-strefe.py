@@ -11,6 +11,10 @@
 #   … --tylko-aplikacje [--bledy-aplikacji PLIK]     — (robot aplikacji, 0.25.0, ADR 0094) same tabele aplikacji ze
 #                                                      Sklepu, na pakietach obrazu bazowego z strefy/baza.txt (tabeli
 #                                                      bazy i przeglądarki nie rusza; aplikacje mają własne wersje)
+#   … --mikrokod                                     — (robot, 0.31.0, ADR 0119) nowszy pakiet intel-microcode → wiersze
+#                                                      K1_MIKROKOD_* w jadro/wersja.env; tabel stref nie rusza
+#   … --czcionki                                     — (człowiek, 0.31.0, ADR 0123) strefy/czcionki.txt: czcionki pisma
+#                                                      chińskiego, japońskiego i koreańskiego oraz emoji
 #
 # Łańcuch zaufania: InRelease każdej gałęzi sprawdza gpgv kluczami Debiana 13 z repo (strefy/klucze/debian-trixie.gpg,
 # skąd są — strefy/README.md); spis pakietów (Packages.xz) — sumą SHA-256 z podpisanego InRelease; każdy pakiet — sumą
@@ -61,6 +65,10 @@ APLIKACJE = [("discord", ["libnss3", "libxss1", "libxtst6", "libnotify4", "libpu
                               "hunspell-en-gb", "hunspell-en-us", "hyphen-pl", "mythes-pl", "fonts-liberation",
                               "fonts-crosextra-carlito", "fonts-crosextra-caladea", "locales-all"],
               "warstwy LibreOffice na obrazie bazowym (0.28.5, ADR 0104, 0105)")]
+# 0.31.0 (ADR 0123): czcionki — znaki chińskie, japońskie i koreańskie oraz emoji: dla obrazu bazowego stref i dla pliku
+# zapasowych znaków K1 (scripts/zbuduj-strefe.sh). Osobna tabela (strefy/czcionki.txt): to dane, od których nie zależy żadna
+# aplikacja, więc nie zmieniają zgodności obrazu bazowego (ADR 0073). Odświeża ją człowiek (--czcionki), nie robot.
+CZCIONKI = ["fonts-noto-cjk", "fonts-noto-color-emoji"]
 # 0.28.0 (ADR 0103): korzenie osobnej wersji angielskiej — {obraz: [pakiety]}, tylko gdy aplikacja nie ma obu języków
 # w sobie (np. pakiet językowy w Debianie); jej tabela to strefy/<obraz>-en.txt. Discord ma wszystkie języki w sobie.
 APLIKACJE_EN = {}
@@ -103,19 +111,19 @@ def podpisane(dane):
         return open(wy, encoding="utf-8").read()
 
 
-def spis(adres, galaz):
+def spis(adres, galaz, czesc="main"):
     tresc = podpisane(pobierz(f"{adres}/dists/{galaz}/InRelease"))
     sekcja = tresc.split("\nSHA256:\n", 1)[1]
     for w in sekcja.splitlines():
         if not w.startswith(" "):
             break
         suma, rozmiar, nazwa = w.split()
-        if nazwa == "main/binary-amd64/Packages.xz":
-            dane = pobierz(f"{adres}/dists/{galaz}/main/binary-amd64/Packages.xz")
+        if nazwa == f"{czesc}/binary-amd64/Packages.xz":
+            dane = pobierz(f"{adres}/dists/{galaz}/{czesc}/binary-amd64/Packages.xz")
             if hashlib.sha256(dane).hexdigest() != suma or len(dane) != int(rozmiar):
                 sys.exit(f"{galaz}: Packages.xz niezgodny z InRelease")
             return lzma.decompress(dane).decode("utf-8")
-    sys.exit(f"{galaz}: brak main/binary-amd64/Packages.xz w InRelease")
+    sys.exit(f"{galaz}: brak {czesc}/binary-amd64/Packages.xz w InRelease")
 
 
 def wpisy(tekst, archiwum):
@@ -200,10 +208,45 @@ def tabele_aplikacji():
             yield f"{nazwa}-en", nazwa, APLIKACJE_EN[nazwa], f"{opis} (po angielsku)"
 
 
+def mikrokod():
+    """The newest intel-microcode of Debian 13 into jadro/wersja.env (scripts/mikrokod-intela.sh takes it from there)."""
+    najnowszy = None
+    for archiwum, adres, galaz in GALEZIE:
+        for p in wpisy(spis(adres, galaz, "non-free-firmware"), archiwum):
+            if p["Package"] == "intel-microcode" and (najnowszy is None or
+                                                      spelnia(p["Version"], ">>", najnowszy["Version"])):
+                najnowszy = p | {"_adres": adres}
+    if najnowszy is None:
+        sys.exit("intel-microcode: nie ma go w Debianie 13")
+    plik = os.path.join(REPO, "jadro", "wersja.env")
+    tekst = open(plik, encoding="utf-8").read()
+    stara = re.search(r"^K1_MIKROKOD_WERSJA=(.*)$", tekst, re.M)[1]
+    if not spelnia(najnowszy["Version"], ">>", stara):
+        print(f"mikrokod Intela: {stara} — bez zmian")
+        return
+    for nazwa, wartosc in (("WERSJA", najnowszy["Version"]), ("SHA256", najnowszy["SHA256"]),
+                           ("URL", najnowszy["_adres"]), ("PLIK", najnowszy["Filename"]),
+                           ("MIGAWKA", f"{najnowszy['_archiwum']}/{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}")):
+        if not re.fullmatch(r"[A-Za-z0-9.+~:/_-]+", wartosc):  # the file is read by the shell
+            sys.exit(f"intel-microcode: dziwna wartość pola {nazwa}")
+        tekst = re.sub(rf"^K1_MIKROKOD_{nazwa}=.*$", lambda _: f"K1_MIKROKOD_{nazwa}={wartosc}", tekst, count=1, flags=re.M)
+    with open(plik, "w", encoding="utf-8") as t:
+        t.write(tekst)
+    print(f"mikrokod Intela: {stara} → {najnowszy['Version']}")
+
+
 def main():
+    if sys.argv[1:] == ["--mikrokod"]:
+        mikrokod()
+        return
     if sys.argv[1:] == ["--aplikacje"]:
         for tabela, _, _, _ in tabele_aplikacji():
             print(tabela)
+        return
+    if sys.argv[1:] == ["--czcionki"]:
+        pakiety = {p["Package"]: p for archiwum, adres, galaz in GALEZIE for p in wpisy(spis(adres, galaz), archiwum)}
+        zapisz("czcionki", "z czcionkami stref i K1 (0.31.0, ADR 0123)", rozwiaz(pakiety, CZCIONKI, {}),
+               time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()))
         return
     argumenty = sys.argv[1:]
     tylko_aplikacje = "--tylko-aplikacje" in argumenty
@@ -211,7 +254,7 @@ def main():
         argumenty.remove("--tylko-aplikacje")
     bledy = argumenty[1] if argumenty[:1] == ["--bledy-aplikacji"] and len(argumenty) == 2 else None
     if argumenty and bledy is None:
-        sys.exit("użycie: odswiez-strefe.py [--tylko-aplikacje] [--bledy-aplikacji PLIK] | --aplikacje")
+        sys.exit("użycie: odswiez-strefe.py [--tylko-aplikacje] [--bledy-aplikacji PLIK] | --aplikacje | --mikrokod | --czcionki")
     pakiety = {}
     for archiwum, adres, galaz in GALEZIE:
         for p in wpisy(spis(adres, galaz), archiwum):

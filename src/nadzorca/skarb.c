@@ -208,6 +208,10 @@ void obsluz_skarbiec(void)
             blokada_zdejmij("poprawne hasło");
             continue;
         }
+        if (w == K1_ODB_JEST && k.typ == K1_KOM_SKARB_KLUCZ) { /* 0.31.0: the key of the data before sleep */
+            klucz_od_skarbca(k.a);
+            continue;
+        }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_SKARB_EPOKA) { /* 0.13.0 step 2: the vault's generation (tpm.c) */
             tpm_epoka(&k);
             continue;

@@ -48,7 +48,7 @@ static int czytaj_haslo(int fd, size_t dl, char *h)
     return 0;
 }
 
-/* The vault is open and has a password: is it this one? Then nadzorca opens the session that was locked over it. */
+/* The vault is open and has a password: is it this one (after sleep: does it give the key back)? Then nadzorca opens the session that was locked over it. */
 static int odblokuj_sesje(int fd, size_t dl)
 {
     char h[K1_HASLO_MAKS + 1];
@@ -57,7 +57,7 @@ static int odblokuj_sesje(int fd, size_t dl)
         return K1_MAG_HASLO;
     if (czytaj_haslo(fd, dl, h) != 0)
         return K1_MAG_ARG;
-    r = k1_mag_sprawdz_haslo(&mag, h);
+    r = klucz_spi() ? klucz_przywroc(h, sterowanie_wykonaj) : k1_mag_sprawdz_haslo(&mag, h);
     crypto_wipe(h, sizeof h);
     if (r == K1_MAG_OK) {
         zle_proby = 0;

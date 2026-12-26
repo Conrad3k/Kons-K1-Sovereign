@@ -1,6 +1,7 @@
 /* K1 strefa — the guest's lines with numbers (linia.h). Part of the VMM. */
 #include <string.h>
 
+#include "k1_uslugi.h"
 #include "linia.h"
 
 int linia_liczby(const char *l, const char *slowo, uint32_t *w, int n, uint32_t maks)
@@ -27,4 +28,15 @@ int linia_liczby(const char *l, const char *slowo, uint32_t *w, int n, uint32_t 
         w[i] = (uint32_t)v;
     }
     return *l == '\0';
+}
+
+int linia_cel_dobry(const char *s)
+{
+    size_t i, n = strnlen(s, K1_STREFA_CEL_MAKS + 1);
+    if (n == 0 || n > K1_STREFA_CEL_MAKS || s[0] == '/' || strstr(s, "..") != NULL)
+        return 0;
+    for (i = 0; i < n; i++)
+        if (!((s[i] >= 'a' && s[i] <= 'z') || (s[i] >= '0' && s[i] <= '9') || s[i] == '.' || s[i] == '-' || s[i] == '/'))
+            return 0;
+    return 1;
 }
