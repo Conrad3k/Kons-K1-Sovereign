@@ -117,7 +117,7 @@ nie podano) jest ostatnią kolumną wiersza `K1_APLIKACJE`. fd 3 to ekran, dalsz
 |---|---|---|---|---|
 | `strefa` — VMM (ADR 0042) | 3xx, z wiersza `K1_STREFY` | ekran, `/dev/kvm`, jądro, obraz; dalsze — `strefa.md`, „Uprawnienia” | `ioctl` typu KVM (0xAE), `memfd_create`, `ftruncate`, `eventfd2`, `futex`, `getrandom`, `pread64`, `shutdown`, `clone` tylko `CLONE_THREAD`, `getsockopt` tylko `SO_ERROR`, `fallocate` tylko dziura; `pids.max` 1 + procesory + 6 + 4 | gościa + 184 MiB, z szybką grafiką też pamięć karty |
 | `filmy` (ADR 0049) | 109; 400 + nr strefy | klient, węzeł render i915; dma-buf przy klatce | `getuid`, `geteuid`, 21 numerów `ioctl` karty | 608 MiB |
-| `posrednik` (ADR 0049 pkt 7) | 110; 500 + nr strefy | klient, węzeł render (amdgpu: jeszcze raz dla każdego kontekstu gościa) | 33 numery `ioctl` karty | 896 MiB; u strefy ćwierć pamięci komputera (768 MiB–4 GiB) + 128 MiB |
+| `posrednik` (ADR 0049 pkt 7) | 110; 500 + nr strefy | klient, węzeł render (amdgpu: jeszcze raz dla każdego kontekstu gościa) | `ioctl` rodziny swojej karty (i915 21, amdgpu 15, silnik testowy 3) | 896 MiB; u strefy ćwierć pamięci komputera (768 MiB–4 GiB) + 128 MiB |
 | `lacznik` (ADR 0124) | 600 + nr strefy | VMM strefy, gniazdo do serwera DNS | `getrandom` | 8 MiB |
 
 `filmy` i `posrednik` z UID 109 i 110 to pytania przy starcie: co karta umie. Numery `ioctl` karty: `src/nadzorca/ioctle_karty.h`.

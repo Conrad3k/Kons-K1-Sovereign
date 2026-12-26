@@ -143,7 +143,7 @@ _Static_assert(K1_ODCZYT_MAKS == K1_POW_MAKS_BOK, "a row of a zone's buffer fits
 static void synchronizuj(const struct bufor_strefy *b, uint64_t flagi)
 {
     struct dma_buf_sync z = { .flags = flagi | DMA_BUF_SYNC_READ };
-    if (s.amdgpu) {
+    if (s.karta->odczyt == K1_ODCZYT_PLOT) {
         struct pollfd c = { .fd = b->fd, .events = POLLIN };
         if (flagi == DMA_BUF_SYNC_START)
             (void)poll(&c, 1, CZEKAJ_MS);
@@ -167,7 +167,7 @@ void strefa_bufor_skladaj(const struct pow *p, const struct bufor_strefy *b, con
     for (y = r.y; y < r.y + r.h; y++) {
         const uint32_t *z = (const uint32_t *)(const void *)(b->mapa + b->przes + (size_t)(y - p->y) * (size_t)b->krok) +
                             (r.x - p->x);
-        odczyt_wiersza(s.scena.px + (size_t)y * s.scena.krok + (size_t)r.x, z, r.w, s.amdgpu);
+        odczyt_wiersza(s.scena.px + (size_t)y * s.scena.krok + (size_t)r.x, z, r.w, s.karta->odczyt == K1_ODCZYT_PLOT);
     }
     synchronizuj(b, DMA_BUF_SYNC_END);
     pomiar_bufor(t1 - t0, k1_pomiar_teraz_us() - t1);

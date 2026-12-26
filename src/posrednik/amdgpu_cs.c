@@ -1,4 +1,4 @@
-/* K1 posrednik — a submission to an amdgpu card (CS_SUBMIT; 0.14.8 step 5, ADR 0079; the checks: k1_posr_amd.c). As
+/* K1 posrednik — a submission to an amdgpu card (CS_SUBMIT; 0.14.8 step 5, ADR 0079; the checks: k1_posr_amdgpu.c). As
  * virglrenderer's amdgpu_ccmd_cs_submit (the pattern): the chunks are built anew in our memory — the IBs and the
  * dependencies copied, the buffers' list and the user fence with the buffers' handles in the guest context's own file,
  * and an out-fence K1 asks for itself (a syncobj of that file, exported as a sync_file for plot.c — the timeline
@@ -17,18 +17,13 @@
 #include <drm/amdgpu_drm.h>
 #include <drm/drm.h>
 
+#include "amdgpu.h"
 #include "k1_log.h"
-#include "posrednik.h"
 
 static struct drm_amdgpu_bo_list_entry bo[K1_POSR_EXEC_BUFORY_MAKS];
 static struct drm_amdgpu_cs_chunk_ib ib[K1_POSR_AMD_IB_MAKS];
 static struct drm_amdgpu_cs_chunk_dep zal[K1_POSR_AMD_ZALEZNOSCI_MAKS];
 static uint32_t trwale[K1_POSR_GOSCIE + 1][K1_POSR_AMD_PIERSCIEN_MAKS + 1]; /* the out-fences' syncobjs (0: none yet) */
-
-static int plik(uint32_t g)
-{
-    return FD_KARTA_GOSCIA(g);
-}
 
 /* The buffers' list in g's file: 0, or −EINVAL (a resource g cannot have). */
 static int32_t lista(uint32_t g, const uint8_t *c, uint32_t dl, struct drm_amdgpu_bo_list_in *l)
@@ -99,7 +94,7 @@ static int czekaj_na_plot(uint32_t g, uint32_t uchwyt)
     if (clock_gettime(CLOCK_MONOTONIC, &t) != 0)
         return -1;
     w.timeout_nsec = (int64_t)t.tv_sec * 1000000000 + t.tv_nsec + (int64_t)CZEKAJ_S * 1000000000;
-    return karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_WAIT, &w) == 0 ? 0 : -1;
+    return posr_ioctl(g, DRM_IOCTL_SYNCOBJ_WAIT, &w) == 0 ? 0 : -1;
 }
 
 /* The syncobj of g's timeline r (made the first time), 0: none (no memory, a timeline out of range). */
@@ -108,7 +103,7 @@ static uint32_t trwaly(uint32_t g, uint32_t r)
     struct drm_syncobj_create so = { 0 };
     if (g < 1 || g > K1_POSR_GOSCIE || r > K1_POSR_AMD_PIERSCIEN_MAKS)
         return 0;
-    if (trwale[g][r] == 0 && karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_CREATE, &so) == 0)
+    if (trwale[g][r] == 0 && posr_ioctl(g, DRM_IOCTL_SYNCOBJ_CREATE, &so) == 0)
         trwale[g][r] = so.handle;
     return trwale[g][r];
 }
@@ -118,7 +113,7 @@ void amd_cs_gosc_koniec(uint32_t g)
     for (uint32_t r = 0; g >= 1 && g <= K1_POSR_GOSCIE && r <= K1_POSR_AMD_PIERSCIEN_MAKS; r++)
         if (trwale[g][r] != 0) {
             struct drm_syncobj_destroy sd = { .handle = trwale[g][r] };
-            karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_DESTROY, &sd);
+            posr_ioctl(g, DRM_IOCTL_SYNCOBJ_DESTROY, &sd);
             trwale[g][r] = 0;
         }
 }
@@ -138,10 +133,10 @@ static int32_t zglos(uint32_t g, const struct k1_posr_amd_cs_submit *s, struct d
     kaw[n].chunk_id = AMDGPU_CHUNK_ID_SYNCOBJ_OUT, kaw[n].length_dw = sizeof sem / 4;
     kaw[n].chunk_data = (uintptr_t)&sem, wsk[n] = (uintptr_t)&kaw[n];
     cs.in.ctx_id = s->ctx_id, cs.in.num_chunks = n + 1, cs.in.chunks = (uintptr_t)wsk;
-    ret = -karta_ioctl_fd(plik(g), DRM_IOCTL_AMDGPU_CS, &cs);
+    ret = -posr_ioctl(g, DRM_IOCTL_AMDGPU_CS, &cs);
     if (ret == 0) {
         sf.handle = so, sf.flags = DRM_SYNCOBJ_HANDLE_TO_FD_FLAGS_EXPORT_SYNC_FILE, sf.fd = -1;
-        if (karta_ioctl_fd(plik(g), DRM_IOCTL_SYNCOBJ_HANDLE_TO_FD, &sf) == 0 && sf.fd >= 0) {
+        if (posr_ioctl(g, DRM_IOCTL_SYNCOBJ_HANDLE_TO_FD, &sf) == 0 && sf.fd >= 0) {
             plot_nowy(g, s->ring_idx, sf.fd, s->ctx_id);
         } else { /* 0.16.5 (the GPU report): no sync_file (no fd left) — the batch is waited for here, so that its
                   * fence is never answered before the card finished it (an older fence of the timeline would be) */
@@ -154,6 +149,16 @@ static int32_t zglos(uint32_t g, const struct k1_posr_amd_cs_submit *s, struct d
         }
     }
     return ret;
+}
+
+/* The kind of work of an IB by its engine (AMDGPU_HW_IP_*, only those K1_POSR_AMD_IP_DOZWOLONE lets through). VCN's
+ * decoding goes to VCN_DEC up to VCN 3 (Radeon 680M, RX 6700S) and to the shared queue VCN_ENC from VCN 4 — both films. */
+static enum posr_praca rodzaj_pracy(uint32_t ip_type)
+{
+    return ip_type == AMDGPU_HW_IP_COMPUTE ? POSR_PRACA_OBLICZENIA
+           : ip_type == AMDGPU_HW_IP_DMA   ? POSR_PRACA_KOPIOWANIE
+           : ip_type == AMDGPU_HW_IP_GFX   ? POSR_PRACA_GRAFIKA
+                                           : POSR_PRACA_FILMY;
 }
 
 int32_t amd_zgloszenie(uint32_t g, const uint8_t *p)
@@ -172,7 +177,7 @@ int32_t amd_zgloszenie(uint32_t g, const uint8_t *p)
     ret = n < 0 ? n : zglos(g, &s, kaw, wsk, (uint32_t)n);
     for (int i = 0; ret == 0 && i < n; i++) /* 0.24.4: each IB by its engine, for the log (praca.c) */
         if (kaw[i].chunk_id == AMDGPU_CHUNK_ID_IB)
-            praca_amd(((const struct drm_amdgpu_cs_chunk_ib *)(uintptr_t)kaw[i].chunk_data)->ip_type);
+            praca_dodaj(rodzaj_pracy(((const struct drm_amdgpu_cs_chunk_ib *)(uintptr_t)kaw[i].chunk_data)->ip_type));
     if (ret == -ECANCELED && amd_winny(g, s.ctx_id))
         zawieszona = 1; /* T15, S39: this zone's context hung the card */
     if (ret != 0)

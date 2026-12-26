@@ -234,6 +234,7 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 | `wejscie.c`, `schowek.c` | klawiatura i wskaźnik; schowek |
 | `gpu.c`, `tlo.c` | virtio-gpu 2D; pamięć gościa pod obrazem |
 | `gpu_most.c`, `gpu_lacze.c`, `gpu_mapy.c` | szybka grafika: polecenia 3D (czyste), wątek mostu i odpowiedzi gościowi, mapowania buforów |
+| `gpu_capset.c` | co strefa wie o karcie: zbiór możliwości dla Mesy, część każdej rodziny (czyste) |
 | `gpu_kanal.c`, `gpu_potok.c` | kanał do pośrednika: prośby bez czekania na wynik, wyniki po kolei; miejsca strumieni w oknie (czyste) |
 | `gpu_filmy.c`, `filmy_lacze.c` | filmy kartą: kontekst filmów, łącze z dekoderem |
 | `rysowanie.c`, `pomiar.c` | czy sesja nie rysuje mimo wszystko procesorem (czyste); pomiary |
@@ -297,10 +298,15 @@ Opis: `docs/komponenty/posrednik.md`, `szybka-grafika.md`.
 
 | Moduł | Co robi |
 |---|---|
-| `main.c`, `wysylka.c` | kanał, okno, bufory dla VMM-a; kolejka do klienta |
-| `karta.c` | czy karta oddziela strefy; jej rodzina |
-| `prosby.c` | prośby i915 |
-| `amd.c`, `amd_cs.c` | prośby amdgpu; paczki pracy |
+| **Wspólne dla każdej karty** | |
+| `main.c`, `wysylka.c` | kanał i okno; kolejka do klienta |
+| `karta.c`, `rodziny.c` | wywołania karty i która to rodzina; tabela rodzin z mostem |
+| `prosby.c` | strumień próśb: kopia, sprawdzenie, wykonanie, odpowiedź |
+| `zasoby.c` | pamięć wspólna i bufory strefy; koniec programu strefy |
+| **Rodziny kart** (plik nazwany jak sterownik) | |
+| `i915.c` | Intel: czy karta oddziela strefy, prośby |
+| `amdgpu.c`, `amdgpu_cs.c` | AMD: prośby; paczki pracy |
+| **Praca karty** | |
 | `plot.c`, `praca.c` | koniec pracy karty i zawieszenie; ile pracy zlecono |
 | `testowy.c` | silnik testowy bez karty |
 
@@ -410,8 +416,9 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_sklep.c`, `k1_sklep_podpis.c`, `k1_obraz_strefy.c` | katalog Sklepu i podpis; obraz strefy poza rdzeniem |
 | `k1_tpm.c`, `k1_sha1.c`, `k1_sha256.c`, `k1_aes.c` | ramki TPM; skróty i AES dla WPA2 |
 | **Karta graficzna i ekran** | |
-| `k1_karty.c`, `k1_karta_pomiar.c` | rodziny kart i wybór; liczby dla Zasobów |
-| `k1_posrednik.c`, `k1_posr_amd.c`, `k1_filmy.c` | sprawdzanie próśb: i915, amdgpu, filmy |
+| `k1_rodziny_kart.c` | wszystko, co K1 wie o sterowniku karty — jedna tabela |
+| `k1_karty.c`, `k1_karta_pomiar.c` | która karta rysuje strefom; liczby dla Zasobów |
+| `k1_posrednik.c`, `k1_posr_i915.c`, `k1_posr_amdgpu.c`, `k1_filmy.c` | sprawdzanie próśb: część wspólna, i915, amdgpu; filmy |
 | `k1_skala_auto.c`, `k1_skaluj.c`, `k1_ramka.c`, `k1_jasnosc.c`, `k1_opis.c`, `k1_schowek.c` | skala automatyczna; zmiana wielkości obrazu; kolor ramki; jasność; opis ekranu; tekst schowka |
 | **Sieć, wejście, energia** | |
 | `k1_siec.c`, `k1_wifi.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; Wi-Fi; netlink; ramki UDP i plików strefy |

@@ -17,6 +17,7 @@
 #define N(t) ((unsigned)(sizeof(t) / sizeof((t)[0])))
 
 extern const struct k1_profil profile[K1_PROFIL_MAKS + 1]; /* src/nadzorca/profile.c */
+void klatka_posrednika(struct k1_profil *p, int rodzina);
 
 /* The filter's answer for one call; *kroki: how many instructions it took. */
 static uint32_t uruchom(const struct k1_filtr *f, const struct seccomp_data *d, unsigned *kroki)
@@ -110,7 +111,28 @@ static void karty(void)
                                          DRM_IOCTL_MODE_GETRESOURCES, DRM_IOCTL_MODE_SETCRTC, DMA_BUF_IOCTL_SYNC };
     lista_karty(wa_ekran, N(wa_ekran), nie_ekran, N(nie_ekran));
     lista_karty(wa_filmy, N(wa_filmy), nie_filmy, N(nie_filmy));
+    /* a family's broker cannot make a call of another family (0.31.5): what the profile's list has only for the others */
+    static const uint32_t nie_i915[] = { DRM_IOCTL_AMDGPU_CS, DRM_IOCTL_AMDGPU_GEM_VA, DRM_IOCTL_SYNCOBJ_CREATE,
+                                         DRM_IOCTL_PRIME_FD_TO_HANDLE };
+    static const uint32_t nie_amd[] = { DRM_IOCTL_I915_GEM_EXECBUFFER2_WR, DRM_IOCTL_I915_GEM_CREATE_EXT,
+                                        DRM_IOCTL_I915_REG_READ };
     lista_karty(wa_posrednik, N(wa_posrednik), nie_posr, N(nie_posr));
+    lista_karty(wa_posrednik_I915, N(wa_posrednik_I915), nie_i915, N(nie_i915));
+    lista_karty(wa_posrednik_AMDGPU, N(wa_posrednik_AMDGPU), nie_amd, N(nie_amd));
+    lista_karty(wa_posrednik_wspolne, N(wa_posrednik_wspolne), nie_i915, N(nie_i915));
+    for (int r = 0; r <= K1_POSR_RODZINA_MAKS + 1; r++) { /* klatka_posrednika: every list is part of the profile's one */
+        struct k1_profil p = profile[K1_PROFIL_POSREDNIK];
+        EXPECT(p.warunki != NULL && p.n_warunkow == N(wa_posrednik));
+        klatka_posrednika(&p, r);
+        EXPECT(p.n_warunkow >= N(wa_posrednik_wspolne) &&
+               (k1_rodzina_kart(r)->most ? p.n_warunkow > N(wa_posrednik_wspolne) : p.n_warunkow == N(wa_posrednik_wspolne)));
+        for (unsigned i = 0; i < p.n_warunkow; i++) {
+            unsigned j = 0;
+            while (j < N(wa_posrednik) && wa_posrednik[j].wartosc != p.warunki[i].wartosc)
+                j++;
+            EXPECT(j < N(wa_posrednik));
+        }
+    }
 }
 
 /* A type and exact numbers together, a condition on another call, a call of the profile's own list. */

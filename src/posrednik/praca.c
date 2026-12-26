@@ -7,25 +7,18 @@
 #include <string.h>
 #include <time.h>
 
-#include <drm/amdgpu_drm.h>
-
 #include "k1_log.h"
 #include "posrednik.h"
 
 #define PRACA_CO_S 10
 
-/* The kinds of work, one row each: its name in the log. AMD: the engine of each IB (AMDGPU_HW_IP_*, only those
- * K1_POSR_AMD_IP_DOZWOLONE lets through); VCN's decoding goes to VCN_DEC up to VCN 3 (Radeon 680M, RX 6700S) and to the
- * shared queue VCN_ENC from VCN 4 — both are films. i915: every batch is drawing (iris). */
-static const struct {
-    const char *nazwa;
-    uint32_t ip_amd;
-    uint32_t ip_amd_drugi; /* a second ip_type of the same kind (~0u: none) */
-} rodzaje[POSR_PRACA_RODZAJE] = {
-    [POSR_PRACA_GRAFIKA] = { "grafika", AMDGPU_HW_IP_GFX, ~0u },
-    [POSR_PRACA_OBLICZENIA] = { "obliczenia", AMDGPU_HW_IP_COMPUTE, ~0u },
-    [POSR_PRACA_KOPIOWANIE] = { "kopiowanie", AMDGPU_HW_IP_DMA, ~0u },
-    [POSR_PRACA_FILMY] = { "filmy", AMDGPU_HW_IP_VCN_DEC, AMDGPU_HW_IP_VCN_ENC },
+/* The kinds of work in the log. The family says which one a submission is (i915: every batch is drawing — iris;
+ * amdgpu_cs.c: by the engine of each IB). */
+static const char *const rodzaje[POSR_PRACA_RODZAJE] = {
+    [POSR_PRACA_GRAFIKA] = "grafika",
+    [POSR_PRACA_OBLICZENIA] = "obliczenia",
+    [POSR_PRACA_KOPIOWANIE] = "kopiowanie",
+    [POSR_PRACA_FILMY] = "filmy",
 };
 
 static unsigned long okres[POSR_PRACA_RODZAJE], razem[POSR_PRACA_RODZAJE];
@@ -43,7 +36,7 @@ static void wypisz(const char *kiedy, const unsigned long *n)
     int p = 0;
     for (int i = 0; i < POSR_PRACA_RODZAJE && p >= 0 && (size_t)p < sizeof b; i++)
         if (n[i] != 0)
-            p += snprintf(b + p, sizeof b - (size_t)p, "%s%s %lu", p > 0 ? ", " : "", rodzaje[i].nazwa, n[i]);
+            p += snprintf(b + p, sizeof b - (size_t)p, "%s%s %lu", p > 0 ? ", " : "", rodzaje[i], n[i]);
     if (p > 0)
         k1_log(TAG, "praca karty %s (zgłoszeń): %s", kiedy, b);
 }
@@ -67,15 +60,6 @@ void praca_dodaj(enum posr_praca r)
         memset(okres, 0, sizeof okres);
         okres_od = t;
     }
-}
-
-void praca_amd(uint32_t ip_type)
-{
-    for (int i = 0; i < POSR_PRACA_RODZAJE; i++)
-        if (rodzaje[i].ip_amd == ip_type || rodzaje[i].ip_amd_drugi == ip_type) {
-            praca_dodaj((enum posr_praca)i);
-            return;
-        }
 }
 
 void praca_koniec(void)

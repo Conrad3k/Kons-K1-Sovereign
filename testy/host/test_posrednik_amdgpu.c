@@ -1,4 +1,4 @@
-/* K1 — host test: the requests of the graphics broker for an amdgpu card (src/wspolne/k1_posr_amd.c; 0.14.8 step 5,
+/* K1 — host test: the requests of the graphics broker for an amdgpu card (src/wspolne/k1_posr_amdgpu.c; 0.14.8 step 5,
  * ADR 0079). A request as Mesa's radeonsi (amdgpu-virtio) writes it passes; every field outside what K1 lets through
  * (unlisted queries — sensors, VBIOS —, VM_ALWAYS_VALID and encrypted buffers, the guest's syncobjs, SECURE and video
  * engines, priorities above normal, pages not whole), every length that does not add up and every reply that would not
@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "k1_posr_amd.h"
+#include "k1_posr_amdgpu.h"
 #include "k1_test_host.h"
 
 #define MIEJSCE (4096u - 88u) /* the replies' area of a shared memory of 4 KiB (amdvgpu_shmem: 88 bytes) */
@@ -105,7 +105,7 @@ static void t_zapytania(void)
     }
     zapytanie(K1_POSR_AMD_INFO_TIMESTAMP, 0);
     EXPECT(spr() == K1_POSR_BLAD_POLE);
-    zapytanie(K1_POSR_AMD_INFO_TIMESTAMP, K1_POSR_QUERY_MAKS + 1);
+    zapytanie(K1_POSR_AMD_INFO_TIMESTAMP, K1_POSR_AMD_QUERY_MAKS + 1);
     EXPECT(spr() == K1_POSR_BLAD_POLE);
     zapytanie(K1_POSR_AMD_INFO_HW_IP_INFO, 56);
     pole32(32, 9), pole32(36, 0); /* VPE, instance 0 */
@@ -414,5 +414,5 @@ int main(void)
     t_cs();
     t_reszta();
     t_adres32();
-    return K1_TEST_KONIEC("test_posrednik_amd");
+    return K1_TEST_KONIEC("test_posrednik_amdgpu");
 }

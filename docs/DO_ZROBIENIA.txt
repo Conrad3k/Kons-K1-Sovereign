@@ -6,18 +6,17 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.31.0 BETA — zabezpieczenia, pismo chińskie, japońskie i koreańskie, emoji, Przeglądarka w Ustawieniach z zakładkami
-(docs/PLAN-0.31.0.txt). Główna: 0.30.3.
+Stan: 0.31.1 (Główna i Beta) — zabezpieczenia, pismo chińskie, japońskie i koreańskie, emoji, Przeglądarka w Ustawieniach z zakładkami.
+Następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-26.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
   
 0. TERAZ
 -----------------------------------------------
-    [x] 0.31.0 BETA — zabezpieczenia i drobiazgi z codzienności: docs/PLAN-0.31.0.txt
-
+    [ ] 0.31.5 (Beta): rodziny kart graficznych w jednej tabeli (ADR 0126) i Bluetooth [w toku: Claude, gałąź agent/peaceful-albattani-46tih4]
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
-        stary sekret repozytorium usunąć dopiero, gdy 0.31.0 jest na Głównej (ADR 0125)
+        stary sekret repozytorium usunąć dopiero potem (ADR 0125)
     [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
 
 
@@ -136,7 +135,9 @@ Grafika i filmy:
         PRIME (pełna moc RX 6700S, wybór karty w Ustawieniach); bufory kafelkowe i DCC; test mostu amdgpu z prawdziwą
         Mesą; pierścień w pamięci wspólnej zamiast komunikatów między VMM-em a pośrednikiem (po pomiarze potoku próśb na
         sprzęcie, ADR 0099); rezerwa GTT dla buforów bez miejsca w VRAM; pomijanie kopii tapety
-    [ ] karty Intela ze sterownikiem xe (Lunar Lake i nowsze), Arc, NVIDIA; karty AMD stacjonarne
+    [ ] karty Intela ze sterownikiem xe (Lunar Lake i nowsze), Arc, NVIDIA (nouveau): miejsce w K1 jest gotowe (ADR 0126; praca:
+        `scripts/sprawdz-karty.py --plan xe`), brakuje mostu „native context” w Mesie — sprawdzać przy nowych wydaniach Mesy;
+        karty AMD stacjonarne
 
 Dźwięk:
     [ ] HDMI, karty, słuchawki i mikrofony USB, Bluetooth; głośniki ze wzmacniaczami Cirrus (CS35L41, ASUS 2023+); mikrofon cyfrowy
@@ -150,17 +151,7 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.30.0 BETA i 0.30.2 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej (2026-12-26).
-
-0.31.0 BETA:
-  [ ] Przeglądarka: strona po japońsku, chińsku i koreańsku i emoji (np. ja.wikipedia.org); zwykłe strony, filmy i pobieranie bez zmian
-  [ ] Przeglądarka po zmianie sieci: sesja otwarta na kablu, kabel wyjęty, Wi-Fi połączone, następna strona się otwiera
-  [ ] Bank i Prywatna: internet działa, strona routera (np. 192.168.1.1) nie; w sesji Ogólnej otwiera się jak dotąd
-  [ ] Ustawienia → Przeglądarka: trzy zakładki, każdy przełącznik działa na swoją sesję i zostaje po ponownym starcie
-  [ ] Discord: okno powitalne z logo na środku ekranu
-  [ ] kabel i Wi-Fi: po podłączeniu kabla Wi-Fi odpoczywa, po wyjęciu łączy się samo w kilka sekund; Wi-Fi w domu i z telefonu
-  [ ] karta sieciowa z USB (albo telefon jako modem) pyta o zgodę, a po „Pozwól” działa
-  [ ] sen z hasłem i otwartą przeglądarką, muzyką i notatką: po haśle wszystko na swoim miejscu, notatka zapisana
+0.30.0 BETA, 0.30.2 BETA i 0.31.0 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej (2026-12-26). Zostaje:
   [ ] VirtualBox, nowa maszyna z ISO bez zmieniania kart: ekran powitalny z wyborem języka, sieć, dźwięk próby; Przeglądarka mówi, że
       nie ma jej na płycie. Do sprawdzenia przy okazji: obraz USB jako dysk maszyny z „Enable Nested VT-x/AMD-V” i przeglądarka w niej
   [ ] raport na pendrive: „W+X mappings: passed” i wiersz „microcode: … revision …”

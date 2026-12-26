@@ -41,7 +41,9 @@
      (scripts/sprawdz-aplikacje.py mówi, czego brakuje i gdzie to dopisać);
  17. (0.26.0) każdy moduł src/**/*.c (bez src/zewnetrzne/) jest w docs/MAPA-KODU.md, w rozdziale swojego katalogu;
  18. (0.28.0, ADR 0100) każdy tekst dla użytkownika ma angielską parę i żaden nie stoi poza T/TS/TK (scripts/jezyki.py sprawdz;
-     przepis: docs/komponenty/jezyki.md).
+     przepis: docs/komponenty/jezyki.md);
+ 19. (0.31.5, ADR 0126) każda rodzina kart graficznych z mostem jest kompletna, a o sterowniku karty wie tylko tabela
+     K1_RODZINY_KART i pliki rodziny (scripts/sprawdz-karty.py mówi, czego brakuje i gdzie to dopisać).
 
 Użycie: python3 -I scripts/sprawdz-czytelnosc.py [KATALOG_REPO]. Kod wyjścia 0 = wszystko w porządku.
 """
@@ -434,6 +436,14 @@ def sprawdz_aplikacje_sklepu(repo, bledy):
         bledy.extend([l.strip() for l in w.stdout.splitlines() if l] or ["sprawdz-aplikacje.py — " + w.stderr.strip()])
 
 
+def sprawdz_karty(repo, bledy):
+    """0.31.5 (ADR 0126): every family of graphics cards with a bridge has all its parts, and nobody else knows of it."""
+    w = subprocess.run([sys.executable, "-I", os.path.join(repo, "scripts", "sprawdz-karty.py"), repo],
+                       capture_output=True, text=True)
+    if w.returncode != 0:
+        bledy.extend([l.strip() for l in w.stdout.splitlines() if l] or ["sprawdz-karty.py — " + w.stderr.strip()])
+
+
 def sprawdz_jezyki(repo, bledy):
     """0.28.0 (ADR 0100): every text for the user in both languages."""
     w = subprocess.run([sys.executable, "-I", os.path.join(repo, "scripts", "jezyki.py"), "sprawdz", repo],
@@ -556,6 +566,7 @@ def main():
     sprawdz_opisy_wersji(repo, bledy)
     sprawdz_wersje_aplikacji(repo, bledy)
     sprawdz_aplikacje_sklepu(repo, bledy)
+    sprawdz_karty(repo, bledy)
     sprawdz_jezyki(repo, bledy)
     sprawdz_mape_kodu(repo, bledy)
     sprawdz_uruchamialne(repo, bledy)

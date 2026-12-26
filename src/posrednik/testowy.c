@@ -37,8 +37,9 @@ static int getparam(struct drm_i915_getparam *g)
     return 0;
 }
 
-static int testowy_ioctl(unsigned long nr, void *arg)
+static int testowy_ioctl(int fd, unsigned long nr, void *arg)
 {
+    (void)fd;
     switch (nr) {
     case DRM_IOCTL_VERSION: {
         struct drm_version *v = arg;

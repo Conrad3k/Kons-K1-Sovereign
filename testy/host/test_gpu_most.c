@@ -84,7 +84,7 @@ static void t_capset(void)
     EXPECT(wykonaj(&i, sizeof i) == 0 && typ() == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
     EXPECT(wykonaj(&c, sizeof c) == 0 && dl == 24 + 592 && typ() == VIRTIO_GPU_RESP_OK_CAPSET);
     memcpy(&caps, odp + 24, sizeof caps);
-    EXPECT(caps.context_type == MOST_KONTEKST_I915 && caps.u.intel.pci_device_id == 0x1916 &&
+    EXPECT(caps.context_type == 3 /* VIRTGPU_DRM_CONTEXT_I915 */ && caps.u.intel.pci_device_id == 0x1916 &&
            caps.u.intel.pci_revision_id == 7 && caps.version_major == 1 && caps.version_minor == 6);
     c.capset_id = 1; /* virgl: not offered */
     EXPECT(wykonaj(&c, sizeof c) == 0 && typ() == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
@@ -99,11 +99,13 @@ static void t_capset_amd(void)
     struct virtio_gpu_get_capset c = { .hdr = { .type = VIRTIO_GPU_CMD_GET_CAPSET }, .capset_id = VIRTIO_GPU_CAPSET_DRM };
     uint8_t surowe[592];
     uint32_t v;
-    most_amd(&m, 0xffff8000u);
+    static const struct most_karta amd = { K1_POSR_RODZINA_AMDGPU, 0x73bf, 0xc1, 0x034000, { (int32_t)0xffff8000u } };
+    static const struct most_karta obca = { K1_POSR_RODZINA_NOUVEAU, 0x2560, 0xa1, 0x010400, { 0 } };
+    most_start(&m, &f_lacze, &amd);
     EXPECT(wykonaj(&c, sizeof c) == 0 && dl == 24 + 592 && typ() == VIRTIO_GPU_RESP_OK_CAPSET);
     memcpy(surowe, odp + 24, sizeof surowe);
     memcpy(&v, surowe + 16, 4);
-    EXPECT(v == MOST_KONTEKST_AMDGPU);
+    EXPECT(v == 2 /* VIRTGPU_DRM_CONTEXT_AMDGPU */);
     memcpy(&v, surowe + 24, 4);
     EXPECT(v == 0xffff8000u);
     memcpy(&v, surowe + 28, 4);
@@ -112,7 +114,11 @@ static void t_capset_amd(void)
     for (int i = 32; i < 464; i++)
         EXPECT(surowe[i] == 0);
     memcpy(&v, surowe + 4, 4);
-    EXPECT(v == 3); /* the driver's version stays (most_start): amdgpu 3.27 */
+    EXPECT(v == 3);
+    memcpy(&v, surowe + 8, 4);
+    EXPECT(v == 64); /* amdgpu 3.64 */
+    most_capset(&m.caps, &obca); /* a family without a bridge: no context type of Mesa, nothing of its part */
+    EXPECT(m.caps.context_type == 0 && m.caps.version_minor == 4 && m.caps.u.intel.pci_device_id == 0);
 }
 
 static void t_konteksty(void)
@@ -341,7 +347,7 @@ static void t_filmy(void)
     struct k1_kf_polecenie p = { K1_KF_OTWORZ, 1, K1_KODEK_H264_GLOWNY, 1920, 1088, 20, 1, 0 };
     uint32_t n;
     memset(&f, 0, sizeof f);
-    most_start(&m, &f_lacze, 0x1916, 7, 0x010600);
+    most_start(&m, &f_lacze, &hd520);
     EXPECT(most_capsety(&m) == 1); /* the card decodes nothing (yet): no capset of films, no film context */
     EXPECT(wykonaj(&i, sizeof i) == 0 && typ() == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
     EXPECT(wykonaj(&c, sizeof c) == 0 && typ() == VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER);
@@ -424,7 +430,7 @@ int main(void)
 {
     t_filmy();
     memset(&f, 0, sizeof f);
-    most_start(&m, &f_lacze, 0x1916, 7, 0x010600);
+    most_start(&m, &f_lacze, &hd520);
     t_capset();
     t_konteksty();
     t_zasoby();
@@ -433,7 +439,7 @@ int main(void)
     t_submit();
     t_koniec();
     memset(&f, 0, sizeof f);
-    most_start(&m, &f_lacze, 0x73bf, 0xc1, 0x031b00);
+    most_start(&m, &f_lacze, &hd520);
     t_capset_amd();
     return K1_TEST_KONIEC("test_gpu_most");
 }

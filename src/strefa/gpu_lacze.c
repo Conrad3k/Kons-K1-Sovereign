@@ -2,7 +2,7 @@
  * pkt 4, 7; plan T12, S40, S44). A session with fast graphics on gets the channel to its broker on fd 10 (nadzorca:
  * strefy.c); without it, or when the broker says the card cannot keep the zones apart, virtio-gpu stays 2D.
  *  - At the start: the broker's POSR_UMIE (the card's family, PCI id, revision, the driver's version; amdgpu: then
- *    POSR_AMD with the upper bits of its 32-bit addresses — 0.14.8 step 5 — the capset DRM for the
+ *    POSR_CECHY with its family's numbers — the capset DRM for the
  *    guest's Mesa), the window (a memfd of K1_POSR_OKNO bytes, sealed against shrinking and growing) → POSR_OKNO.
  *  - The control queue is this file's thread's: the broker answers in milliseconds and a fence waits for the card, so KVM
  *    only wakes it (gpu.c). Each chain: a 2D command under mz.zamek (gpu.c), a 3D one without it (gpu_most.c: checked
@@ -292,8 +292,17 @@ static void *watek(void *arg)
 
 int gpu_lacze_jest(void) { return gl.jest; }
 uint32_t gpu_lacze_filmy(void) { return gl.jest ? __atomic_load_n(&gl.filmy, __ATOMIC_RELAXED) : 0; }
-int gpu_lacze_amd(void) { return gl.jest && gl.amd; }
 uint32_t gpu_lacze_capsety(void) { return gl.jest ? most_capsety(&gl.m) : 0; }
+
+enum k1_droga_filmow gpu_lacze_droga_filmow(void)
+{
+    if (!gl.jest)
+        return K1_DROGA_PROCESOR;
+    if (most_capsety(&gl.m) == 2) /* K1's film decoder answered for this card */
+        return K1_DROGA_DEKODER;
+    return gl.rodzina->filmy == K1_DROGA_MOST ? K1_DROGA_MOST : K1_DROGA_PROCESOR;
+}
+
 int gpu_lacze_zasob(uint32_t id) { return gl.jest && most_zasob_jest(&gl.m, id); }
 
 /* 0.25.1 (rysowanie.c, sterowanie.c): what the VMM knows of the card — the guest's contexts are this file's thread's,
@@ -352,9 +361,9 @@ int gpu_lacze_okno(const struct mmio_urz *u, uint32_t id, uint64_t *baza, uint64
     return 0;
 }
 
-/* 0.14.8 step 5 (ADR 0079): an amdgpu card — the broker's second word, POSR_AMD (the upper 32 bits of the card's
- * 32-bit addresses, for the capset); 0, or -1: it did not come. */
-static int slowo_amd(uint32_t *adres32)
+/* The broker's second word when the card's family has numbers of its own for the capset (POSR_CECHY — amdgpu: the upper
+ * 32 bits of its 32-bit addresses); 0, or -1: it did not come. */
+static int cechy_karty(struct most_karta *karta)
 {
     struct k1_komunikat k;
     int fd = -1, r = 0;
@@ -363,9 +372,9 @@ static int slowo_amd(uint32_t *adres32)
         r = gpu_odbierz(&k, &fd, 200);
     if (fd >= 0)
         close(fd);
-    if (r <= 0 || k.typ != K1_KOM_POSR_AMD)
+    if (r <= 0 || k.typ != K1_KOM_POSR_CECHY || (int)k.obiekt != karta->rodzina)
         return -1;
-    *adres32 = (uint32_t)k.a;
+    memcpy(karta->cechy, (int32_t[]){ k.a, k.b, k.c, k.d, k.e }, sizeof karta->cechy);
     return 0;
 }
 
@@ -378,7 +387,8 @@ int gpu_lacze_start(void)
     double do_kiedy = k1_teraz() + CZEKAJ_S;
     struct k1_filmy_zbior filmy;
     struct stat st;
-    uint32_t adres32 = 0;
+    struct most_karta karta = { 0 };
+    const struct k1_rodzina_kart *rodzina;
     if (fstat(FD_POSREDNIK, &st) != 0 || !S_ISSOCK(st.st_mode))
         return 0; /* the session draws with the processor (main.c calls this before it opens a descriptor itself) */
     gl.wlaczona = 1;
@@ -392,8 +402,10 @@ int gpu_lacze_start(void)
                r <= 0 ? "nie odpowiedział" : "mówi, że karta nie oddziela stref");
         return 0;
     }
-    if (k.b == K1_POSR_RODZINA_AMDGPU && slowo_amd(&adres32) != 0) {
-        k1_log(TAG, "szybka grafika: pośrednik grafiki nie podał adresów karty AMD — strefa rysuje procesorem");
+    karta = (struct most_karta){ .rodzina = k.b, .pci = (uint32_t)k.c, .rewizja = (uint32_t)k.d, .wersja = (uint32_t)k.e };
+    rodzina = k1_rodzina_kart(karta.rodzina);
+    if (rodzina->cechy > 0 && cechy_karty(&karta) != 0) {
+        k1_log(TAG, "szybka grafika: pośrednik grafiki nie podał cech karty %s — strefa rysuje procesorem", rodzina->producent);
         return 0;
     }
     gl.l = gpu_kanal_lacze;
@@ -410,9 +422,7 @@ int gpu_lacze_start(void)
         return gl.budzik < 0 ? -1 : 0;
     }
     close(okno);
-    most_start(&gl.m, &gl.l, (uint32_t)k.c, (uint32_t)k.d, (uint32_t)k.e);
-    if (k.b == K1_POSR_RODZINA_AMDGPU)
-        most_amd(&gl.m, adres32);
+    most_start(&gl.m, &gl.l, &karta);
     gl.m.okno_baza = most_okno_baza(strefa_koniec_pamieci()); /* 0.11.3: above a large guest's memory */
     if (gpu_okno_rezerwuj(gl.m.okno_baza, MOST_OKNO_DL) != 0) { /* 0.20.11 (ADR 0088, O1); in KVM: kvm.c */
         k1_log(TAG, "szybka grafika: rezerwa okna buforów karty nieudana (%s) — strefa rysuje procesorem", strerror(errno));
@@ -422,10 +432,10 @@ int gpu_lacze_start(void)
         most_filmy(&gl.m, &filmy);
     if (pthread_create(&gl.watek, NULL, watek, NULL) != 0)
         return -1;
-    gl.amd = k.b == K1_POSR_RODZINA_AMDGPU;
+    gl.rodzina = rodzina;
     gl.jest = 1;
     k1_log(TAG, "szybka grafika: most do karty %s 0x%04x (rewizja %d) — virtio-gpu z kontekstami DRM",
-           k.b == K1_POSR_RODZINA_AMDGPU ? "AMD" : "Intel", (unsigned)k.c, k.d);
+           rodzina->producent, karta.pci, (int)karta.rewizja);
     return 0;
 }
 

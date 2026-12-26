@@ -47,7 +47,7 @@ static unsigned probka(int i, uint32_t *px)
     int strumien = 0;
     if (b != NULL && b->mapa != NULL) {
         obraz = b->mapa + b->przes, w = b->w < p->w ? b->w : p->w, h = b->h, krok = b->krok;
-        strumien = s.amdgpu;
+        strumien = s.karta->odczyt == K1_ODCZYT_PLOT;
     } else if (b == NULL && p->polowa >= 0 && p->mem != NULL) {
         obraz = (const uint8_t *)(p->mem + (size_t)p->polowa * (size_t)p->w * (size_t)p->h);
         w = p->w, h = p->h, krok = p->w * 4;

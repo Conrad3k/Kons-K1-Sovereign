@@ -766,7 +766,8 @@ enum k1_komunikat_typ {
     K1_KOM_POSR_UMIE = 213,        /* first, once: obiekt=0, a=K1_POSR_KARTA_BRAK/NIE/UMIE, b=K1_POSR_NIE_* (NIE),
                                     * K1_POSR_RODZINA_* (UMIE; 0.14.8 step 5), else 0, c=the card's PCI id 1..0xffff,
                                     * d=its revision 0..255, e=the driver's version major << 16 | minor << 8 | patch
-                                    * (c..e: UMIE only; else 0). With K1_POSR_RODZINA_AMDGPU POSR_AMD follows at once. */
+                                    * (c..e: UMIE only; else 0). A family with numbers of its own (the
+                                    * column `words` of K1_RODZINY_KART): POSR_CECHY follows at once. */
     K1_KOM_POSR_WYNIK = 214,       /* obiekt=as the request, a=the request's type (POSR_OKNO..POSR_ZWOLNIJ, GOSC_KONIEC), b=0
                                     * or K1_POSR_BLAD_*, c=PROSBY: the requests done 0..K1_POSR_PROSBY_BAJTY/16 (else 0),
                                     * d=PROSBY: draw submissions executed 0..K1_POSR_PROSBY_BAJTY/16 (else 0), e=PROSBY:
@@ -814,9 +815,10 @@ enum k1_komunikat_typ {
     K1_KOM_TEST_OKNO = 261,        /* obiekt=0, all 0 → TEST_GNIAZDO + 1 fd: a write window over the NVMe disk of the
                                     * in-system test (serial "k1test"): LBA 1..2047 and 8192..12287 linear, the rest error
                                     * (nadzorca inst_okno.c; the device goes when the fd closes) */
-    /* 0.14.8 step 5 (ADR 0079): posrednik → its client, right after POSR_UMIE of an amdgpu card */
-    K1_KOM_POSR_AMD = 262,         /* obiekt=0, a=the upper 32 bits of the card's 32-bit addresses (libdrm address32_hi —
-                                    * the capset DRM of the zone's radeonsi; any value), b..e=0 */
+    /* 0.14.8 step 5 (ADR 0079), every family since 0.31.5 (ADR 0126): posrednik → its client, right after POSR_UMIE */
+    K1_KOM_POSR_CECHY = 262,       /* obiekt=the family K1_POSR_RODZINA_*, a..e=its numbers for the capset DRM of the zone's
+                                    * Mesa, as many as its row says (any value; the rest 0). amdgpu: a=the upper 32 bits
+                                    * of the card's 32-bit addresses (libdrm address32_hi) */
     /* 0.17.5 (ADR 0084): Muzyka ↔ nadzorca (its fd 6, KANAL_MUZYKI; the channel to dzwiek comes on it as DZWIEK_KANAL) */
     K1_KOM_MUZYKA_DEKODER = 263,   /* Muzyka → nadzorca (K1_KIER_DO_NADZORCY): obiekt=0, all 0 — start a music decoder */
     K1_KOM_MUZYKA_KANAL = 264,     /* nadzorca → Muzyka (K1_KIER_OD_NADZORCY): obiekt=0, all 0; + 1 fd: the channel to the

@@ -14,6 +14,7 @@
 
 #include <linux/virtio_gpu.h>
 
+#include "k1_rodziny_kart.h"
 #include "k1_komunikat.h"
 #include "k1_uslugi.h"
 #include "mmio.h"
@@ -177,7 +178,7 @@ int gpu_jest_2d(uint32_t typ, uint32_t id);
 int gpu_lacze_start(void);      /* 0 (with or without a broker), -1: the machine cannot start */
 int gpu_lacze_jest(void);       /* the device offers 3D (the broker said the card can) */
 uint32_t gpu_lacze_capsety(void); /* 0.13.2 step 3: its capsets — 0, 1 (DRM) or 2 (+ K1_FILMY) */
-int gpu_lacze_amd(void);       /* 0.24.0 (#68): the 3D card is AMD's — the guest decodes films on it (radeonsi VA) */
+enum k1_droga_filmow gpu_lacze_droga_filmow(void); /* how the guest's films reach the card (its word k1.filmy=N) */
 struct rysowanie_karta;
 int gpu_lacze_karta(struct rysowanie_karta *k); /* 0.25.1: the bridge, the broker's end, the guest's card contexts;
                                                 * 0: fast graphics is off */

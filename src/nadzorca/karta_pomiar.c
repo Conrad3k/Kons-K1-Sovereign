@@ -29,13 +29,14 @@
 
 #include "k1_energia.h"
 #include "k1_karta_pomiar.h"
+#include "k1_rodziny_kart.h"
 
 /* One graphics card Zasoby show (0.24.2: each measured on its own). */
 static struct karta_z {
     int nr;           /* N of drm/cardN; -1: on the PCI bus only */
-    char sciezka[64]; /* SYS "/class/drm/cardN" of an i915 or amdgpu card (what can be measured), "" another */
+    char sciezka[64]; /* SYS "/class/drm/cardN" of a card that can be measured (K1_POMIAR_*), "" another */
     int fd;           /* that directory, open; -1 none */
-    int amd;          /* it is an amdgpu card */
+    const struct k1_rodzina_kart *rodzina; /* its driver's row of K1_RODZINY_KART (how it is measured) */
     uint16_t producent, urzadzenie;
     uint8_t rewizja;
     uint64_t rc6_0; /* i915: the card's sleep at the last report, ms */
@@ -103,7 +104,7 @@ static struct karta_z *dodaj_z(const char *kat, int nr)
     struct karta_z *z = &karty[n_kart];
     if (n_kart >= K1_ZASOBY_KARTY_MAKS || v <= 0 || d < 0)
         return NULL;
-    *z = (struct karta_z){ .nr = nr, .fd = -1, .producent = (uint16_t)v, .urzadzenie = (uint16_t)d,
+    *z = (struct karta_z){ .nr = nr, .fd = -1, .rodzina = k1_rodzina_kart(0), .producent = (uint16_t)v, .urzadzenie = (uint16_t)d,
                            .rewizja = r >= 0 ? (uint8_t)r : 0 };
     n_kart++;
     return z;
@@ -120,8 +121,8 @@ static void dodaj(int nr)
     karta_slot(nr, z->pdev, sizeof z->pdev);
     snprintf(s, sizeof s, "%s/driver", kat);
     koniec_linku(s, sterownik, sizeof sterownik);
-    z->amd = strcmp(sterownik, "amdgpu") == 0;
-    if (z->amd || strcmp(sterownik, "i915") == 0) {
+    z->rodzina = k1_rodzina_sterownika(sterownik);
+    if (z->rodzina->pomiar != K1_POMIAR_BRAK) {
         snprintf(z->sciezka, sizeof z->sciezka, SYS "/class/drm/card%d", nr);
         z->fd = open(z->sciezka, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     }
@@ -163,12 +164,13 @@ static void loguj_liste(void)
 {
     for (int i = 0; i < n_kart; i++) {
         const struct karta_z *z = &karty[i];
-        char wezel[16] = "PCI";
+        char wezel[16] = "PCI", opis[40] = "";
         if (z->nr >= 0)
             snprintf(wezel, sizeof wezel, "card%d", z->nr);
+        if (z->rodzina->nr != 0 || z->nr < 0)
+            snprintf(opis, sizeof opis, " (%s)", z->nr < 0 ? "bez węzła drm" : z->rodzina->sterownik);
         k1_log(TAG, "zasoby: karta graficzna %d — %s %04x:%04x rew. %02x%s", i, wezel, (unsigned)z->producent,
-               (unsigned)z->urzadzenie, (unsigned)z->rewizja,
-               z->sciezka[0] ? (z->amd ? " (amdgpu)" : " (i915)") : z->nr < 0 ? " (bez węzła drm)" : "");
+               (unsigned)z->urzadzenie, (unsigned)z->rewizja, opis);
     }
     k1_log(TAG, "zasoby: kart graficznych %d; pobór mocy karty: %s", n_kart, rapl[0] ? "RAPL uncore" : "nieznany (brak RAPL)");
 }
@@ -205,7 +207,7 @@ void karta_pomiar_odswiez(void)
     for (int i = 0; i < n_kart; i++)
         for (int j = 0; j < n_starych; j++)
             if (karty[i].pdev[0] && strcmp(karty[i].pdev, stare[j].pdev) == 0 && karty[i].nr == stare[j].nr &&
-                karty[i].amd == stare[j].amd && (karty[i].fd >= 0) == (stare[j].fd >= 0)) {
+                karty[i].rodzina == stare[j].rodzina && (karty[i].fd >= 0) == (stare[j].fd >= 0)) {
                 int fd = karty[i].fd;
                 karty[i] = stare[j]; /* the counters of the last report go on; its file too */
                 stare[j].fd = fd;
@@ -226,6 +228,15 @@ int karta_pomiar_ile(void)
 {
     znajdz();
     return n_kart;
+}
+
+int karta_pomiar_znany_producent(void)
+{
+    znajdz();
+    for (int i = 0; i < n_kart; i++)
+        if (k1_producent_kart(karty[i].producent))
+            return 1;
+    return 0;
 }
 
 int karta_pomiar_stan(int i)
@@ -348,7 +359,7 @@ static void zmierz(struct karta_z *z, double t, int32_t *obciazenie, int32_t *ak
     uint64_t rc6 = 0, akt = UINT64_MAX, rp0 = UINT64_MAX;
     int ma_rc6 = 0;
     *obciazenie = -1;
-    if (z->amd) {
+    if (z->rodzina->pomiar == K1_POMIAR_PRACA) {
         static struct k1_karta_praca p;
         int ma = z->pdev[0] && praca(z->pdev, &p) == 0;
         int32_t z_pracy = ma && z->jest_praca && t - z->t0 <= PRACA_MAKS_S ? k1_karta_obciazenie_pracy(&z->praca, &p, t - z->t0) : -1;
