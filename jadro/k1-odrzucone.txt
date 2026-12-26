@@ -83,7 +83,6 @@ CONFIG_NET_VENDOR_AGERE  pierwsze wypełnienie: allnoconfig — K1 tego nie uży
 CONFIG_NET_VENDOR_ALACRITECH  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_NET_VENDOR_ALTEON  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_NET_VENDOR_AMAZON  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
-CONFIG_NET_VENDOR_AMD  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_NET_VENDOR_AQUANTIA  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_NET_VENDOR_ARC  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_NET_VENDOR_ASIX  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)

@@ -16,6 +16,7 @@
 #include "k1_klawiatura.h"
 #include "k1_filmy.h"
 #include "k1_log.h"
+#include "k1_maszyna.h"
 #include "k1_menu.h"
 #include "k1_uslugi.h"
 #include "ustawienia.h"
@@ -301,7 +302,9 @@ void przegladarka_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     zakladki(o, m, nr, n);
     karta(o, m, ta);
     if (pr.znane && !pr.wirtualizacja)
-        uwaga(o, m, u++, T("Wirtualizacja wyłączona, sesje nie ruszą. Włącz ją w BIOS-ie."));
+        uwaga(o, m, u++, k1_maszyna_wirtualna()
+                             ? T("Sesje nie ruszą: włącz wirtualizację w ustawieniach maszyny.")
+                             : T("Wirtualizacja wyłączona, sesje nie ruszą. Włącz ją w BIOS-ie."));
     else if (dziala(ta))
         uwaga(o, m, u++, T("Sesja jest otwarta. Zmiany zadziałają od następnego otwarcia."));
     if (wiadomosc[0])

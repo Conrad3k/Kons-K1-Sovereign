@@ -283,6 +283,7 @@
 "Najpierw zamknij okno tej sesji." = "Close this session's window first."
 "Usuwa zalogowania, zakładki i historię." = "Deletes sign-ins, bookmarks and history."
 "Sesja jest otwarta. Zmiany zadziałają od następnego otwarcia." = "The session is open. Changes take effect the next time you open it."
+"Sesje nie ruszą: włącz wirtualizację w ustawieniach maszyny." = "Sessions cannot start: turn on virtualization in the settings of the machine."
 "Wirtualizacja wyłączona, sesje nie ruszą. Włącz ją w BIOS-ie." = "Virtualization is off, sessions cannot start. Turn it on in the BIOS."
 "Wyczyść dane…" = "Clear data…"
 "Sprawdzam, czy karta graficzna obsługuje szybką grafikę…" = "Checking whether the graphics card supports fast graphics…"

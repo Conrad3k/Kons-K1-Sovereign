@@ -355,6 +355,9 @@ i nowszych zasila łącze kodeka HDMI — analogowy działa i bez niego). Kodeki
 0.18.1 zasypia 1 s po zamknięciu ostatniego węzła PCM (`SND_HDA_POWER_SAVE_DEFAULT=1`; `PM` jest od 0.14.8 krok 3) — węzły
 zamyka usługa dźwięku po 5 s ciszy i przy zmianie w gnieździe, a jądro po obudzeniu ustawia kodek od nowa (Zephyrus G14
 2022, ALC289: tor słuchawek włącza tylko wtedy — `docs/komponenty/dzwiek.md`, „Uśpienie kodeka”).
+Maszyny wirtualne: `SND_INTEL8X0` (AC'97, z niego `SND_AC97_CODEC`) — VirtualBox daje tę kartę domyślnie maszynom „Linux”
+(kodek AD1980) i „Other” (STAC9700). Sieć VirtualBoksa: `E1000` („Linux”) i `PCNET32` („Other”). Oba sterowniki rusza tylko karta o ich identyfikatorze
+PCI; pilnuje ich `test-powitanie.sh`, przebieg `plyta`.
 Od 0.14.8 krok 3 (ADR 0077) **kodek HDMI kart AMD** (`SND_HDA_CODEC_HDMI` + `_HDMI_ATI`) — tylko po to, żeby Radeon mógł
 zasnąć: wyjście dźwięku HDMI karty to osobna funkcja PCI, od której karta zależy (`quirk_gpu_hda`), a dopiero sterownik
 kodeka HDMI AMD pozwala jej zasnąć (`auto_runtime_pm`). Dźwięku przez HDMI K1 nie wybiera. **Kodek HDMI Intela**

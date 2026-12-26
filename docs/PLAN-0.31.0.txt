@@ -24,7 +24,9 @@ Zakres zamrożony (decyzje właściciela 2026-12-26). Całość idzie jako jedno
 [x] 8. CI: fuzzing wszystkich parserów co noc, klucz podpisu tylko dla `main` i `beta` (ADR 0125; R91, R132).
 [x] 9. Ustawienia → Przeglądarka: nowy układ z zakładkami.
 [x] 10. Ekran powitalny także przy pierwszym starcie z ISO w maszynie wirtualnej.
-[ ] 11. Porządki, pełne testy, prawdziwy Discord na stanowisku, wydanie 0.31.0 BETA.
+[x] 11. K1 w VirtualBoksie (komentarz z YouTube, właściciel 2026-12-26: „dodaj poprawki do tej bety”): sieć PCnet, dźwięk AC'97,
+        rada o wirtualizacji dla maszyny wirtualnej, a z płyty ISO — że nie ma na niej przeglądarki.
+[ ] 12. Porządki, pełne testy, prawdziwy Discord na stanowisku, wydanie 0.31.0 BETA.
 
 2. NIE TERAZ
 ------------

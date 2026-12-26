@@ -40,6 +40,11 @@ int powitanie_trwa(void)
     return trwa;
 }
 
+int powitanie_z_plyty(void)
+{
+    return w.nosnik == K1_POWIT_PLYTA;
+}
+
 /* The first message on nadzorca's channel (it was sent before gui started). */
 void powitanie_start(void)
 {
@@ -50,10 +55,11 @@ void powitanie_start(void)
         k1_log(TAG, "powitanie: nie wiadomo, z czego wystartował K1 — zwykły pulpit");
         return;
     }
+    w.nosnik = m.a;
+    w.komputer.z_plyty = m.a == K1_POWIT_PLYTA;
     if (m.a == K1_POWIT_NIE || !rozm_pierwszy_start)
         return;
     trwa = 1;
-    w.nosnik = m.a;
     w.trwale = m.b;
     w.na_dysku = m.c;
     w.krok = w.poprzedni = PW_KROK_JEZYK;
@@ -309,7 +315,8 @@ static void elementy(void)
               w.wybor[w.krok] == i ? K1_EL_WYBRANY : 0);
     }
     if (w.krok == PW_KROK_KOMPUTER) { /* what the computer is differs between the computers of the tests */
-        static const char *const nazwy[] = { "Sprawdzam", "Szybka grafika", "Bez szybkiej grafiki", "Bez wirtualizacji" };
+        static const char *const nazwy[] = { "Sprawdzam", "Szybka grafika", "Bez szybkiej grafiki", "Bez wirtualizacji",
+                                             "Bez przeglądarki" };
         pw_karta(k.szer_ekranu, k.wys_ekranu, 0, &x, &y, &kw, &kh); /* k1: opis ekranu */
         k1_el(K1_EL_ZMIENNE, nazwy[pw_komputer_werdykt(&w.komputer)], x, y, 2 * kw + 16, 264, 0);
     }

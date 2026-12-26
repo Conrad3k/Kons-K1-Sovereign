@@ -41,10 +41,12 @@ bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_
      **Ustawienia → Ekran** (tam też wielkość interfejsu — „Skala”; w maszynie wirtualnej K1 dobiera zwykle 100 %). Gdyby przy VMSVGA obraz w ogóle się nie pojawił, zmień kontroler na
      **VBoxSVGA** — wtedy K1 użyje obrazu z firmware (z EFI tylko 1024×768; większy:
      `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "NAZWA MASZYNY" VBoxInternal2/EfiGraphicsResolution 1920x1080`).
-   - Pamięć masowa: napęd optyczny → wybierz pobrany plik ISO. Sieć można wyłączyć. Dźwięk: kontroler „Intel HD
-     Audio” (K1 gra przez niego; bez karty okienko „Dźwięk” pisze, że komputer jej nie ma).
-   - Przeglądarki z ISO nie ma (jej obraz leży obok systemu na pendrive'ie albo dysku, a K1 nie czyta płyt) —
-     K1 pokaże okienko, że przeglądarka nie może ruszyć.
+   - Pamięć masowa: napęd optyczny → wybierz pobrany plik ISO. Sieć i dźwięk działają
+     na domyślnych kartach VirtualBoksa (także przy typie *Other/Unknown*); można je wyłączyć.
+   - Przeglądarki ani aplikacji ze Sklepu z ISO nie ma: ich obrazy leżą obok systemu na pendrive'ie albo dysku, a K1 nie czyta
+     płyt. Wtedy K1 pokaże okienko, że jej tu nie ma. Do przeglądarki trzeba obrazu na pendrive'a (niżej) i wirtualizacji
+     w samej maszynie: System → Procesor → „Enable Nested VT-x/AMD-V” (gdy pole jest szare:
+     `VBoxManage modifyvm "NAZWA MASZYNY" --nested-hw-virt on`). Najpewniej działa na prawdziwym komputerze.
 3. Uruchom. Po kilku sekundach pojawi się pulpit. Z myszą PS/2 kliknij w okno maszyny, żeby ją „złapać”
    (prawy Ctrl ją uwalnia). Polskie znaki: prawy Alt + litera (np. prawy Alt + a = ą).
 4. Wyłączenie: znak K1 na dolnym pasku → **Wyłącz**.

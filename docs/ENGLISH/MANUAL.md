@@ -27,8 +27,8 @@ How to run K1 in a virtual machine and on a laptop, install it, update it, turn 
    - “Enable EFI” can be either on or off.
    - Display: graphics controller **VMSVGA**, video memory **64 MB or more** (higher resolutions need more video memory). Choose the resolution inside K1 under **Settings → Display** (interface size — “Scale” — is there too; in a VM K1 normally picks 100%). If VMSVGA shows no picture at all, switch the controller to **VBoxSVGA** — K1 will then use the firmware framebuffer (under EFI this defaults to 1024×768; for a larger mode, run:
      `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "VM NAME" VBoxInternal2/EfiGraphicsResolution 1920x1080`).
-   - Storage: optical drive → select the downloaded ISO file. Networking may be turned off. Audio: controller “Intel HD Audio” (K1 plays through it; without a sound card the “Sound” pop-up reports that the computer has none).
-   - The browser is not available from the ISO (its image sits beside the system on a USB stick or disk, and K1 does not read optical discs) — K1 shows a message saying the browser cannot start.
+   - Storage: optical drive → select the downloaded ISO file. Network and sound work with VirtualBox's default cards (also with the type *Other/Unknown*); both may be turned off.
+   - The browser and the apps from the Store are not on the ISO: their images sit beside the system on a USB stick or disk, and K1 does not read optical discs. K1 then shows a message that it is not here. The browser needs the image for a USB stick (below) and virtualization in the machine itself: System → Processor → “Enable Nested VT-x/AMD-V” (when the box is grey: `VBoxManage modifyvm "VM NAME" --nested-hw-virt on`). A real computer is the surest way.
 3. Start the VM. The desktop appears after a few seconds. With a PS/2 mouse, click inside the VM window to capture it (Right Ctrl releases it). Polish diacritics: Right Alt + letter (e.g. Right Alt + a = ą).
 4. Shutting down: K1 icon on the bottom taskbar → **Shut down**.
 

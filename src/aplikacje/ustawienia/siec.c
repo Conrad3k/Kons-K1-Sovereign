@@ -21,6 +21,7 @@
     X(0, 0x8086, 0x1503, "Intel 82579V")                              \
     X(0, 0x8086, 0x10d3, "Intel 82574L")          /* QEMU e1000e */   \
     X(0, 0x8086, 0x100e, "Intel PRO/1000 MT")     /* VirtualBox, QEMU e1000 */ \
+    X(0, 0x1022, 0x2000, "AMD PCnet-FAST III")    /* VirtualBox "Other", QEMU pcnet */ \
     X(0, 0x8086, 0x0082, "Intel Centrino Advanced-N 6205")            \
     X(0, 0x8086, 0x0085, "Intel Centrino Advanced-N 6205")            \
     X(0, 0x8086, 0x088e, "Intel Centrino Advanced-N 6235")            \

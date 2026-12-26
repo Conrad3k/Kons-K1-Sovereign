@@ -3,13 +3,14 @@
  * nadzorca (komputer.c; checked by the receiver) → struct pw_komputer → pixels. The names of the cards are the tables of
  * Zasoby (modele.c), the processor's is its own.
  *
- * On top what matters most, in one sentence: virtualization that is off (then no browser and no application from the
- * Sklep starts), else fast graphics — yes, no, not known yet. Under it the computer, a line for each part. */
+ * On top what matters most, in one sentence: a start from the ISO (no browser on it) or virtualization that is off (then
+ * no browser and no application from the Sklep starts), else fast graphics — yes, no, not known yet. Under it the computer, a line for each part. */
 #include <stdio.h>
 #include <string.h>
 
 #include "k1_jezyk.h"
 #include "k1_liczba.h"
+#include "k1_maszyna.h"
 #include "modele.h"
 #include "powitanie.h"
 
@@ -37,6 +38,7 @@ void pw_komputer_dane(struct pw_komputer *k, const struct k1_komunikat *m)
 int pw_komputer_werdykt(const struct pw_komputer *k)
 {
     return !k->znany                               ? PW_W_SPRAWDZAM
+           : k->z_plyty                            ? PW_W_PLYTA
            : !(k->bity & K1_KOMP_WIRTUALIZACJA)    ? PW_W_WIRTUALIZACJA
            : k->grafika == K1_POSR_KARTA_SPRAWDZA  ? PW_W_SPRAWDZAM
            : k->grafika == K1_POSR_KARTA_UMIE      ? PW_W_TAK
@@ -51,16 +53,21 @@ static void werdykt(struct k1_obraz *o, const struct k1_motyw *m, const struct p
         [PW_W_NIE] = { TS("Szybka grafika: nie"), TS("K1 działa tu normalnie, ale strony i filmy rysuje procesor. Będą wolniejsze.") },
         [PW_W_WIRTUALIZACJA] = { TS("Wirtualizacja jest wyłączona"),
                                  TS("Przeglądarka i aplikacje ze Sklepu się nie uruchomią. Włącz ją w BIOS-ie.") },
+        [PW_W_PLYTA] = { TS("K1 z płyty nie ma przeglądarki"),
+                         TS("Jest w obrazie na pendrive'a i w K1 zainstalowanym na dysku.") },
     };
     int jaki = pw_komputer_werdykt(k), tak = jaki == PW_W_TAK;
+    const char *opis = jaki == PW_W_WIRTUALIZACJA && k1_maszyna_wirtualna()
+                           ? T("Przeglądarka i aplikacje nie ruszą. Włącz ją w ustawieniach maszyny.")
+                           : k1_t(teksty[jaki][1]);
     float fx = (float)x, fy = (float)y;
     k1_zaokraglony(o, fx, fy, (float)w, WERDYKT_H, 14, k1_kolor(m->pole, 255));
     k1_obrys(o, fx, fy, (float)w, WERDYKT_H, 14, 1, k1_kolor(tak ? m->akcent : m->tekst, tak ? 255 : 26));
     k1_zaokraglony(o, fx + 12, fy + 12, 44, 44, 12, k1_kolor(tak ? m->akcent : m->tekst, tak ? 34 : 16));
-    k1_ikona(o, jaki == PW_W_WIRTUALIZACJA ? K1_IK_INFO : K1_IK_KARTA, fx + 22, fy + 22, 24,
+    k1_ikona(o, jaki >= PW_W_WIRTUALIZACJA ? K1_IK_INFO : K1_IK_KARTA, fx + 22, fy + 22, 24,
              k1_kolor(tak ? m->akcent_tekst : m->tekst2, 255));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, x + 72, y + 30, k1_t(teksty[jaki][0]), k1_kolor(m->tekst, 255), w - 88);
-    k1_tekst(o, K1_CZ_MALA, x + 72, y + 50, k1_t(teksty[jaki][1]), k1_kolor(m->tekst2, 255), w - 88);
+    k1_tekst(o, K1_CZ_MALA, x + 72, y + 50, opis, k1_kolor(m->tekst2, 255), w - 88);
 }
 
 /* "512 GB", "1 TB", "2 dyski, największy 1,8 TB" */

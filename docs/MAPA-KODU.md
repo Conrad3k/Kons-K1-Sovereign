@@ -420,8 +420,8 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_przelicz.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci, pierścienie i częstotliwości; tor dźwięku; zmiana częstotliwości; korektor; mikrofon; opis utworu |
 | `k1_przestrzen.c`, `k1_prz_licz.c`, `k1_prz_proba.c` | Kons Spatial Audio: sceny, liczenie, „Posłuchaj” |
 
-Same nagłówki: `k1_bajty.h` (liczby w bajtach), `k1_dekoder.h`, `k1_ikony.h`, `k1_inst_teksty.h`, `k1_io.h`, `k1_siec_pomiar.h`,
-`k1_teraz.h`, `k1_wydania.h` (skąd wydania), `k1_wymaz.h` (wymazanie sekretu).
+Same nagłówki: `k1_bajty.h` (liczby w bajtach), `k1_dekoder.h`, `k1_ikony.h`, `k1_inst_teksty.h`, `k1_io.h`, `k1_maszyna.h` (czy to maszyna wirtualna),
+`k1_siec_pomiar.h`, `k1_teraz.h`, `k1_wydania.h` (skąd wydania), `k1_wymaz.h` (wymazanie sekretu).
 
 ## `src/zewnetrzne/`
 Jedyne obce biblioteki: Monocypher (skarbiec, podpisy), Wuffs (obrazy, gzip), fortify-headers (każdy program), libva z i965

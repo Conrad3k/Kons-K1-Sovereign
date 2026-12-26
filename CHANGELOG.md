@@ -18,13 +18,15 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 ### Added
 - **Chinese, Japanese, Korean and emoji:** Notes, Files, Viewer and every other K1 window show them, and so do pages in the browser and apps from the Store. Until now you saw empty boxes or question marks. Pictures of flags and combined emoji come in the browser; K1 windows show them as separate signs.
 - **A new USB network card asks first**, the same as a new keyboard does. A stick that only pretends to be storage can no longer become your way to the internet without a word. Cards connected at the start work right away.
-- **The welcome screen also appears when you start K1 from the ISO in a virtual machine.**
+- **The welcome screen also appears when you start K1 from the ISO in a virtual machine**, so you choose your language there right away.
+- **VirtualBox:** sound works with the card every new machine gets, and so does the network in machines of the type “Other”.
 
 ### Changed
 - **Settings → Browser** has a tab for each session: General, Bank and Private. Every switch has its own line with a short explanation.
 - **Sleep with a password:** before the computer falls asleep, the key to your data leaves its memory. It comes back when you type the password, so a stolen sleeping laptop does not give your files away. Open windows stay where they were.
 - **Bank, Private and apps from the Store see only the internet**, no longer your router. The General session still opens the router's page.
 - **Wi-Fi rests while the cable works** and comes back a few seconds after you unplug it. If you turn Wi-Fi on yourself, it stays on.
+- **A browser that cannot start says why.** From the ISO: the browser is not on it, you need the USB image or an installed K1. In a virtual machine: where to turn virtualization on, instead of advice about the BIOS.
 - **Big windows** (Resources, Music) no longer open partly under the bottom bar at 1280 × 800.
 
 ### Fixed
@@ -56,13 +58,15 @@ Opis w K1: Notatki, Pliki i strony pokazują pismo chińskie, japońskie i korea
 ### Dodane
 - **Pismo chińskie, japońskie i koreańskie oraz emoji:** pokazują je Notatki, Pliki, Podgląd i każde inne okno K1, a także strony w przeglądarce i aplikacje ze Sklepu. Dotąd były tam puste kratki albo znaki zapytania. Flagi i emoji złożone z kilku znaków przeglądarka rysuje w całości, a okna K1 jako osobne znaki.
 - **Nowa karta sieciowa z USB najpierw pyta**, tak jak nowa klawiatura. Pendrive, który tylko udaje pendrive, nie stanie się po cichu drogą do internetu. Karty podłączone przy starcie działają od razu.
-- **Ekran powitalny pojawia się też, gdy uruchomisz K1 z ISO w maszynie wirtualnej.**
+- **Ekran powitalny pojawia się też, gdy uruchomisz K1 z ISO w maszynie wirtualnej**, więc język wybierasz tam od razu.
+- **VirtualBox:** dźwięk działa na karcie, którą dostaje każda nowa maszyna, a w maszynach typu „Other” działa też sieć.
 
 ### Zmienione
 - **Ustawienia → Przeglądarka** mają zakładkę dla każdej sesji: Ogólna, Bank i Prywatna. Każdy przełącznik ma swój wiersz z krótkim wyjaśnieniem.
 - **Uśpienie z hasłem:** zanim komputer zaśnie, klucz do danych znika z pamięci. Wraca, gdy wpiszesz hasło, więc skradziony uśpiony laptop nie odda plików. Otwarte okna zostają na swoich miejscach.
 - **Bank, Prywatna i aplikacje ze Sklepu widzą tylko internet**, a routera już nie. Strona routera otwiera się dalej w sesji Ogólnej.
 - **Wi-Fi odpoczywa, gdy działa kabel**, i wraca kilka sekund po jego wyjęciu. Włączone ręcznie zostaje włączone.
+- **Przeglądarka, która nie może ruszyć, mówi dlaczego.** Z ISO: nie ma jej na płycie, potrzebny jest obraz na pendrive'a albo zainstalowany K1. W maszynie wirtualnej: gdzie włączyć wirtualizację, zamiast rady o BIOS-ie.
 - **Duże okna** (Zasoby, Muzyka) przy 1280 × 800 nie otwierają się już częściowo pod dolnym paskiem.
 
 ### Naprawione

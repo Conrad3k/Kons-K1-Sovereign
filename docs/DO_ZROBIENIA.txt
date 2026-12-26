@@ -160,6 +160,8 @@ Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znika
   [ ] kabel i Wi-Fi: po podłączeniu kabla Wi-Fi odpoczywa, po wyjęciu łączy się samo w kilka sekund; Wi-Fi w domu i z telefonu
   [ ] karta sieciowa z USB (albo telefon jako modem) pyta o zgodę, a po „Pozwól” działa
   [ ] sen z hasłem i otwartą przeglądarką, muzyką i notatką: po haśle wszystko na swoim miejscu, notatka zapisana
+  [ ] VirtualBox, nowa maszyna z ISO bez zmieniania kart: ekran powitalny z wyborem języka, sieć, dźwięk próby; Przeglądarka mówi, że
+      nie ma jej na płycie. Do sprawdzenia przy okazji: obraz USB jako dysk maszyny z „Enable Nested VT-x/AMD-V” i przeglądarka w niej
   [ ] raport na pendrive: „W+X mappings: passed” i wiersz „microcode: … revision …”
 
 Uśpienie właściciel potwierdził przed przeniesieniem 0.29.0 BETA i 0.29.8 BETA do Głównej (2026-12-24). Zostaje to, czego nie widać od razu:
