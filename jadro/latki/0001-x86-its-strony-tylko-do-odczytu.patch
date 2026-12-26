@@ -1,0 +1,21 @@
+Subject: x86/its: make the thunk pages read-only without the ROX cache (K1, RYZYKA R126)
+
+its_pages_protect() relies on execmem_restore_rox(), which is an empty stub without CONFIG_ARCH_HAS_EXECMEM_ROX. That
+option needs modules, which K1 does not have, so on processors with the ITS mitigation (Intel 8th to 11th generation)
+the pages with the thunks stay writable and executable ("x86/mm: Checked W+X mappings: FAILED").
+
+Test: scripts/test-wydanie.sh starts the kernel with indirect_target_selection=force and reads the check of W+X.
+K1 without this patch works as before it: see jadro/latki/README.md.
+---
+--- a/arch/x86/kernel/alternative.c
++++ b/arch/x86/kernel/alternative.c
+@@ -169,6 +169,9 @@
+ 	for (int i = 0; i < pages->num; i++) {
+ 		void *page = pages->pages[i];
+ 		execmem_restore_rox(page, PAGE_SIZE);
++		/* K1: without the ROX cache (no modules) the call above does nothing */
++		if (!IS_ENABLED(CONFIG_ARCH_HAS_EXECMEM_ROX))
++			set_memory_rox((unsigned long)page, 1);
+ 	}
+ }
+ 

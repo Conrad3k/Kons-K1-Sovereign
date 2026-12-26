@@ -15,7 +15,8 @@
 #include "usluga.h"
 #include "wifi.h"
 
-static uint8_t bufor[K1_WIFI_WYNIKI_MAKS];
+static _Alignas(4) uint8_t bufor[K1_WIFI_JADRO_MAKS];
+static struct k1_wifi_rekordy punkty;
 static struct k1_wifi_wynik wynik;
 static int karta_listy; /* the card of the last result, 0: none yet */
 static int zapisane_n = -1, zapisane_odrzucone = -1, zapisane_ukryte = -1;
@@ -86,15 +87,18 @@ void wifi_wyniki(const struct k1_komunikat *k, int fd)
     int r = fd >= 0 ? k1_memfd_czytaj(fd, bufor, (size_t)k->b) : -1;
     if (fd >= 0)
         close(fd);
-    if (r != 0 || k1_wifi_wyniki_czytaj(bufor, (size_t)k->b, k->a, &wynik) != 0) {
+    if (r != 0 || k1_wifi_z_jadra(bufor, (size_t)k->b, k->a, &punkty) != 0 ||
+        k1_wifi_wyniki_czytaj(punkty.b, punkty.dl, punkty.n, k->c, &wynik) != 0) {
         k1_log(TAG, "wyniki szukania sieci Wi-Fi w złym formacie — pominięte");
         return;
     }
     karta_listy = (int)k->obiekt;
     lista_wyslij();
     if (wynik.n != zapisane_n || wynik.odrzucone != zapisane_odrzucone || wynik.ukryte != zapisane_ukryte) {
-        k1_log(TAG, "sieci Wi-Fi w pobliżu: %d (punktów dostępu %d, ukryte %d, odrzucone opisy %d)", wynik.n, k->a,
+        k1_log(TAG, "sieci Wi-Fi w pobliżu: %d (punktów dostępu %d, ukryte %d, odrzucone opisy %d)", wynik.n, punkty.n,
                wynik.ukryte, wynik.odrzucone);
+        if (punkty.pominiete > 0)
+            k1_log(TAG, "pominięte punkty dostępu: %d (za długi opis albo za dużo)", punkty.pominiete);
         zapisane_n = wynik.n;
         zapisane_odrzucone = wynik.odrzucone;
         zapisane_ukryte = wynik.ukryte;

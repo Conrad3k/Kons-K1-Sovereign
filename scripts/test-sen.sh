@@ -12,10 +12,13 @@
 # Baterii i pracy karty po śnie QEMU nie ma: reguły sprawdzają test_sen_zasady i test_sen_obraz, resztę właściciel na laptopach.
 # scripts/test-sen.sh [scenariusz…] — tylko wybrane.
 # Dowody: build/testy/sen-*.log, zrzuty build/testy/sen-*.png. Wymaga: scripts/zbuduj.sh.
+#      0.31.0 (ADR 0121): w pamięci uśpionego komputera (zrzut całej, QEMU pmemsave) nie ma klucza danych, w działającym jest
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
 CZAS=${K1_TEST_CZAS:-300}
 mkdir -p "$TESTY"; rm -f "$TESTY"/sen-*
+make -C "$K1_REPO" -s BUDOWA="$K1_BUDOWA" "$K1_BUDOWA/obj/klucz_magazynu" >/dev/null || blad "make klucz_magazynu"
+export K1_KLUCZ_MAGAZYNU=$K1_BUDOWA/obj/klucz_magazynu
 r=0
 DANE=$TESTY/sen-dane.img ZNAK=$TESTY/sen-znak.img
 dd if=/dev/zero of="$DANE" bs=1M count=16 status=none
@@ -38,7 +41,7 @@ scenariusz() { # $1 = its name, the rest: options of uruchom-qemu.sh
 }
 
 cat > "$K1_BUDOWA/sen.py" <<'PY'
-import os, re, sys, time
+import mmap, os, re, subprocess, sys, time
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
 log, mon, out, limit, tryb = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), sys.argv[5]
@@ -53,7 +56,30 @@ jasno = lambda w, h, px: max(max(px(x, y)) for x in range(5, w, w // 9) for y in
 obudzony = [0.0]
 
 
-def sen(jak, powod, zasnij, s3=True):
+def klucz_danych(haslo):
+    """The master key of the vault on the disk image, taken with its password (testy/host/klucz_magazynu.c)."""
+    with open(f"{out}/sen-dane.img", "rb") as d, open(f"{out}/sen-magazyn.bin", "wb") as c:
+        d.seek(2048 * 512)
+        c.write(d.read(30000 * 512))
+    r_ = subprocess.run([os.environ["K1_KLUCZ_MAGAZYNU"], f"{out}/sen-magazyn.bin", haslo], capture_output=True, text=True)
+    return bytes.fromhex(r_.stdout.strip()) if r_.returncode == 0 else b""
+
+
+def w_pamieci(igla):
+    """How many times the bytes are in the machine's memory now (all of it, as a thief with the frozen chips would read it)."""
+    plik = f"{out}/sen-pamiec.bin"
+    mib = int(re.search(r"size: (\d+)", q.monitor_tekst("info memory_size_summary").replace("base memory:", "size:")).group(1)) >> 20
+    q.monitor(f'pmemsave 0 {mib << 20} "{plik}"')
+    q.czekaj_na(lambda: os.path.exists(plik) and os.path.getsize(plik) == mib << 20, czas=60)
+    with open(plik, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+        n, i = 0, m.find(igla)
+        while i >= 0:
+            n, i = n + 1, m.find(igla, i + 1)
+    os.unlink(plik)
+    return n
+
+
+def sen(jak, powod, zasnij, s3=True, we_snie=None):
     """`zasnij` puts the computer to sleep; it sleeps 3 s, then it is woken up. How many sleeps nadzorca logged."""
     # PO_POBUDCE_S: the button that woke it up is not a new wish to sleep; NIE_WIDAC_S: the power button asks for the picture
     time.sleep(max(0, obudzony[0] + (10.5 if powod == "przycisk zasilania" else 1.8) - time.time()))
@@ -65,6 +91,8 @@ def sen(jak, powod, zasnij, s3=True):
             czekaj(N + rf"usypiam \({'S3' if s3 else 's2idle'}, bez budzika\)", od=n, czas=20))
     if s3:
         sprawdz(f"{jak}: komputer śpi (QEMU: suspended)", q.czekaj_na(spi, czas=60))
+        if we_snie:
+            we_snie()
         time.sleep(3)  # the length of the sleep itself
         q.monitor("system_wakeup")
     else:
@@ -125,8 +153,22 @@ if tryb == "nazwy":
     p_ = [e["nazwa"] for e in m["elementy"] if e["rodzaj"] == "przycisk"][::-1] if m else []
     sprawdz("z hasłem: cztery przyciski w menu Start", p_ == ["Zablokuj", "Uśpij", "Uruchom ponownie", "Wyłącz"], str(p_))
     q.zrzut("menu-start")
+    # 0.31.0 (ADR 0121): the key of the data is in the memory of a working computer, not of a sleeping one
+    klucz = klucz_danych("tajne1")
+    jest = w_pamieci(klucz) if klucz else -1
+    sprawdz("klucz danych K1 da się znaleźć w pamięci działającego komputera (sprawdzenie szukania)", jest >= 1, str(jest))
+    q.klik_w("Pasek", "Notatki", "ikona")  # the window has the focus again
+    q.klik_w("Pasek", "Notatki", "ikona")
+    q.czekaj_na_element("Notatki", czas=20)
+    otworz_start()
     znaki = ile(r"K1-NOTATKI: ")
-    sen("z hasłem: Start → Uśpij", "menu Start", lambda: q.klik_w("Menu Start", "Uśpij", "przycisk"))
+    wynik = []
+    sen("z hasłem: Start → Uśpij", "menu Start", lambda: q.klik_w("Menu Start", "Uśpij", "przycisk"),
+        we_snie=lambda: wynik.append(w_pamieci(klucz) if klucz else -1))
+    sprawdz("przed snem skarbiec kończy pracę i wymazuje klucz danych",
+            czekaj(r"K1-SKARBIEC: klucz danych wymazany z pamięci na czas snu", czas=5) and
+            0 < tekst().find("K1-NADZORCA: sen: klucz danych wymazany") < tekst().rfind("K1-NADZORCA: usypiam"))
+    sprawdz("NEGATYWNE: w całej pamięci uśpionego komputera nie ma klucza danych", wynik == [0], str(wynik))
     sprawdz("z hasłem: po pobudce ekran hasła, sesja zablokowana", czekaj(E + r"sesja zablokowana", czas=5) and
             q.czekaj_na_element("Ekran hasła", czas=60))
     sprawdz("NEGATYWNE: opis ekranu nie zna okien pod ekranem hasła", q.element("Notatki") is None and
@@ -139,11 +181,12 @@ if tryb == "nazwy":
             q.cisza(r"K1-GUI: ekran zabezpieczeń otwarty", 3) and
             (ile(E + r"Ctrl\+Alt\+Del"), ile(r"menu Start otwarte")) == przed)
     q.pisz("z", "l", "e", "1", "ret")
-    sprawdz("NEGATYWNE: złe hasło nie otwiera sesji", czekaj(r"K1-LOGOWANIE: złe hasło", czas=120) and
-            ile(N + r"blokada zdjęta") == 0 and q.element("Notatki") is None)
+    sprawdz("NEGATYWNE: złe hasło nie otwiera sesji i nie oddaje klucza", czekaj(r"K1-LOGOWANIE: złe hasło", czas=120) and
+            ile(r"K1-SKARBIEC: klucz danych wrócił") == 0 and ile(N + r"blokada zdjęta") == 0 and q.element("Notatki") is None)
     q.pisz("t", "a", "j", "n", "e", "1", "ret")
     sprawdz("dobre hasło: ta sama sesja wraca", czekaj(N + r"blokada zdjęta", czas=120) and
             q.czekaj_na_element("Notatki", czas=30) and q.czekaj_na(lambda: q.element("Ekran hasła") is None, czas=20))
+    sprawdz("po haśle klucz danych wrócił", ile(r"K1-SKARBIEC: klucz danych wrócił po haśle") == 1)
     sprawdz("sesja nie zaczęła się od nowa: jeden pulpit, jedne Notatki, żaden znak hasła w nich",
             ile(r"K1-GUI: pulpit gotowy: Start") == 1 and ile(N + r"uruchomiono notatki") == 1 and
             ile(r"K1-NOTATKI: ") == znaki, f"wiersze Notatek: {znaki} → {ile(r'K1-NOTATKI: ')}")

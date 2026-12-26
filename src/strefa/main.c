@@ -7,7 +7,7 @@
  *   argv[6] = "1": a file from Pliki waits to be opened in it (0.28.7: the guest's program starts with it),
  *   argv[4] = the session's name as the user set it (0.10.2 step 1: the start screen says it; none: the row's); the
  *   download zone (0.10.5 step 2, ADR 0046: a row without a window) — what it downloads, e.g. "latest/download/
- *   k1-ogloszenie2.bin" (lacznik_cel_dobry; 0.13.0), and fd 3 is not a channel to ekran,
+ *   k1-ogloszenie2.bin" (linia_cel_dobry; 0.13.0), and fd 3 is not a channel to ekran,
  *   fd 3 = the channel to ekran (role STREFA), fd 4 = /dev/kvm, fd 5 = the zone kernel, fd 6 = the zone image,
  *   fd 7 = the channel to nadzorca for the browser's connections (polaczenia.c; 0.10.0 step 2, ADR 0043 T9),
  *   fd 8, 9 = a zone that remembers: a channel to skarbiec and its empty disk (dane.c; 0.10.0 step 5) — or neither,
@@ -35,6 +35,8 @@
 #include "k1_komunikat.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
+#include "lacznik_lacze.h"
+#include "linia.h"
 #include "okno.h"
 #include "pliki.h"
 #include "polaczenia.h"
@@ -250,6 +252,8 @@ static void petla(void)
             czas = schowek_czeka_ms(); /* 0.11.0 step 5: keys held for the clipboard go on time */
         if (dzwiek_czas_ms() >= 0 && dzwiek_czas_ms() < czas)
             czas = dzwiek_czas_ms(); /* 0.12.0 step 3: the sound card's own clock (no sound service) */
+        if (lacznik_czas_ms() >= 0 && lacznik_czas_ms() < czas)
+            czas = lacznik_czas_ms(); /* 0.31.0: the connector before still ends */
         petla_krok("deskryptory połączeń");
         n = 3 + pol_deskryptory(p + 3, 2 + K1_STREFA_POLACZENIA_MAKS + K1_STREFA_UDP_MAKS);
         petla_krok("poll");
@@ -318,7 +322,7 @@ int main(int argc, char **argv)
         mz.pamiec_mib = kvm_pamiec_w_granicach(mz.pamiec_mib);
     }
     /* 0.10.5 step 2 (ADR 0046): the download zone — argv[4] is what it downloads (a path K1 made from a version) */
-    if (!mz.opis->okno && (argc <= 4 || !lacznik_cel_dobry(argv[4])))
+    if (!mz.opis->okno && (argc <= 4 || !linia_cel_dobry(argv[4])))
         k1_koniec(TAG, "strefa pobierania bez poprawnego celu");
     if (!mz.opis->okno)
         snprintf(mz.pobierz, sizeof mz.pobierz, "%s", argv[4]);
@@ -341,6 +345,8 @@ int main(int argc, char **argv)
     if (mz.opis->okno)
         okno_sesja(argc > 4 ? argv[4] : NULL);
     okno_start();
+    if (mz.opis->zgody & (K1_ZGODA_INTERNET | K1_ZGODA_HOSTY))
+        lacznik_potrzebny(); /* 0.31.0 (ADR 0124): ready before the first page; no processor runs yet, no lock */
     if (powiadomienia_start() != 0 || kvm_uruchom() != 0 || stroz_start() != 0)
         k1_koniec(TAG, "nie można uruchomić procesorów");
     k1_log(TAG, "strefa %d (%s): maszyna działa — %u MiB, procesory %d, urządzenia %d (%.1f s)", nr, mz.opis->tytul,

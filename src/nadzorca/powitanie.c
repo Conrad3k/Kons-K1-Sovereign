@@ -8,46 +8,30 @@
  * of the disk's vault; it says that there is a K1 here, and "Użyj K1 z tego komputera" closes the session and opens it
  * again on the disk's vault, as every later start of the stick does.
  * Never on the test copy (its tests click the desktop at once), unless the test asks with the disk-mark
- * "k1-test-powitanie". */
+ * "k1-test-powitanie" (as a stick) or "k1-test-plyta" (what it really started from). */
 #include "nadzorca.h"
 
 #define ZNAK_TESTU "k1-test-powitanie"
-#define ISO_ETYKIETA (16 * 2048 + 40) /* ISO 9660: the volume's name in the first descriptor, 32 characters with spaces */
+#define ZNAK_PLYTY "k1-test-plyta"
 
-/* A disc of K1 in a drive (scripts/zbuduj-iso.sh names the volume "K1"). */
-static int plyta_k1(void)
-{
-    for (int i = 0; i < 4; i++) {
-        char p[32], b[4];
-        int fd, tak;
-        snprintf(p, sizeof p, DEV "/sr%d", i);
-        fd = open(p, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
-        if (fd < 0)
-            continue;
-        tak = pread(fd, b, sizeof b, ISO_ETYKIETA) == (ssize_t)sizeof b && memcmp(b, "K1  ", sizeof b) == 0;
-        close(fd);
-        if (tak)
-            return 1;
-    }
-    return 0;
-}
-
-/* K1_POWIT_*: a stick; the disc only when no medium with this very K1 is there at all (a disc left in the drive of a
- * computer with K1 on its disk is not what it started from). */
+/* K1_POWIT_*: a stick; else a medium with this very K1; else the disc — K1 has no driver of CD drives (jadro/k1.config), so
+ * the ISO (a virtual machine) is what is left: the system runs, and neither its K1-EFI nor the disk the firmware started
+ * from is anywhere. */
 static int nosnik_startu(void)
 {
     struct k1_efi e;
     const char *nazwa;
+    char dysk[32];
     if (start_z_pendrive())
         return K1_POWIT_PENDRIVE;
-    return ratunek_nosnik(0, &e, &nazwa) < 0 && plyta_k1() ? K1_POWIT_PLYTA : K1_POWIT_NIE;
+    return ratunek_nosnik(0, &e, &nazwa) < 0 && efi_dysk_startu(dysk) < 0 ? K1_POWIT_PLYTA : K1_POWIT_NIE;
 }
 
 static int k1_na_dysku; /* this start is the stick's first one and the disk's vault is closed */
 
 static int wolno(void)
 {
-    return !kopia_testowa() || dysk_ze_znakiem(ZNAK_TESTU);
+    return !kopia_testowa() || dysk_ze_znakiem(ZNAK_TESTU) || dysk_ze_znakiem(ZNAK_PLYTY);
 }
 
 /* skarbiec's first start, one K1-DANE on the computer's disk and one on a stick, `usb` (urzadzenia.c). */
@@ -85,7 +69,7 @@ void powitanie_nowy_gui(void)
         nosnik = nosnik_startu();
         k1_log(TAG, "K1 wystartował z: %s", nosnik == K1_POWIT_PENDRIVE ? "pendrive'a" : nosnik == K1_POWIT_PLYTA ? "płyty"
                                                                                                                    : "dysku");
-        if (kopia_testowa())
+        if (kopia_testowa() && !dysk_ze_znakiem(ZNAK_PLYTY))
             nosnik = wolno() ? K1_POWIT_PENDRIVE : K1_POWIT_NIE;
     }
     if (start_z_pendrive() && dane_na_dysku()) /* the computer's own K1, also when its desktop was never changed */

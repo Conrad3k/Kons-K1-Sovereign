@@ -4,7 +4,7 @@
  * start, before skarbiec gets the partition: if K1-DANE is on a USB stick, is still empty (its first MiB is zeros —
  * skarbiec has never formatted it, so nothing can be lost) and the stick has at least 16 MiB more after it, we write
  * a new partition table with K1-DANE up to the end of the stick (k1_gpt_powieksz: the table read back is checked —
- * header, CRCs, K1-DANE where the kernel says it is and the last partition) and tell the kernel the new size
+ * header, CRCs, K1-DANE where the kernel says it is and the last partition; since 0.31.0 zwiadowca reads and makes it, ADR 0122) and tell the kernel the new size
  * (BLKPG_RESIZE_PARTITION). Order on the stick: the new backup copy at its end, then the primary entries and header,
  * then the protective MBR — a power loss in between leaves one valid copy. A stick with data in K1-DANE is not touched
  * at start; since 0.8.1 (step 3, ADR 0033) it grows when the user asks in Ustawienia → Informacje ("Użyj całego
@@ -16,13 +16,12 @@
 #include <linux/blkpg.h>
 #include <sys/ioctl.h>
 
-#include "k1_gpt.h"
-#include "k1_bajty.h"
+#include "k1_zwiad.h"
 
 #define PUSTE (1u << 20) /* "empty" for skarbiec too (magazyn.c PUSTE_BAJTY) */
 #define ZAPAS_MIN (16u << 11) /* in 512-byte units: less after K1-DANE is not worth a new table */
 
-static uint8_t mbr[4096], glowny[4096], zapasowy[4096], wpisy[K1_GPT_WPISY_BAJTY], zera[K1_GPT_WPISY_BAJTY];
+static uint8_t zera[K1_GPT_WPISY_BAJTY];
 
 static int pusta(int fd)
 {
@@ -57,32 +56,29 @@ static int pisz(int fd, const void *b, size_t n, uint64_t lba, uint32_t sektor)
 static int zapisz(int d, const struct k1_czesc *c, uint64_t sektory)
 {
     uint32_t s = (uint32_t)c->sektor, ws = K1_GPT_WPISY_BAJTY / s;
-    uint64_t koniec, stary_zapasowy;
+    const struct k1_zwiad_tablica *t = zwiad_tablica(c->dysk, s, sektory, c->od_512 * 512 / s);
     struct blkpg_partition p;
     struct blkpg_ioctl_arg a;
-    int r;
-    if (k1_czytaj_calosc(d, mbr, s, 0) != 0 || k1_czytaj_calosc(d, glowny, s, s) != 0 ||
-        k1_czytaj_calosc(d, wpisy, sizeof wpisy, 2ull * s) != 0)
+    if (t == NULL)
         return K1_SKARB_IO;
-    stary_zapasowy = k1_c64(glowny + 32);
-    r = k1_gpt_powieksz(s, sektory, c->od_512 * 512 / s, mbr, glowny, zapasowy, wpisy, &koniec);
-    if (r != 0) {
-        k1_log(TAG, "K1-DANE: %s", r > 0 ? "pendrive nie ma więcej miejsca" : "tablica partycji inna niż K1 — bez zmian");
+    if (t->g.wynik != 0) {
+        k1_log(TAG, "K1-DANE: %s", t->g.wynik > 0 ? "pendrive nie ma więcej miejsca"
+                                                  : "tablica partycji nieczytelna albo inna niż K1 — bez zmian");
         return K1_SKARB_ARG;
     }
-    if (pisz(d, wpisy, sizeof wpisy, sektory - 1 - ws, s) != 0 || pisz(d, zapasowy, s, sektory - 1, s) != 0 ||
-        fdatasync(d) != 0 || pisz(d, wpisy, sizeof wpisy, 2, s) != 0 || pisz(d, glowny, s, 1, s) != 0 || fdatasync(d) != 0 ||
-        pisz(d, mbr, s, 0, s) != 0)
+    if (pisz(d, t->wpisy, sizeof t->wpisy, sektory - 1 - ws, s) != 0 || pisz(d, t->zapasowy, s, sektory - 1, s) != 0 ||
+        fdatasync(d) != 0 || pisz(d, t->wpisy, sizeof t->wpisy, 2, s) != 0 || pisz(d, t->glowny, s, 1, s) != 0 ||
+        fdatasync(d) != 0 || pisz(d, t->mbr, s, 0, s) != 0)
         return K1_SKARB_IO;
-    if (stary_zapasowy > 2 + ws && stary_zapasowy < sektory - 1 - ws) /* the old backup copy, now inside K1-DANE */
-        if (pisz(d, zera, s, stary_zapasowy, s) != 0 || pisz(d, zera, sizeof zera, stary_zapasowy - ws, s) != 0)
+    if (t->stary_zapasowy > 2 + ws && t->stary_zapasowy < sektory - 1 - ws) /* the old backup copy, now inside K1-DANE */
+        if (pisz(d, zera, s, t->stary_zapasowy, s) != 0 || pisz(d, zera, sizeof zera, t->stary_zapasowy - ws, s) != 0)
             k1_log(TAG, "K1-DANE: starej kopii tablicy nie udało się wyczyścić");
     if (fdatasync(d) != 0)
         return K1_SKARB_IO;
     memset(&p, 0, sizeof p);
     p.pno = c->numer;
     p.start = (long long)(c->od_512 * 512);
-    p.length = (long long)((koniec + 1) * s - c->od_512 * 512);
+    p.length = (long long)((t->koniec + 1) * s - c->od_512 * 512);
     a = (struct blkpg_ioctl_arg){ .op = BLKPG_RESIZE_PARTITION, .datalen = (int)sizeof p, .data = &p };
     if (ioctl(d, BLKPG, &a) != 0) {
         k1_log(TAG, "K1-DANE: jądro nie przyjęło nowego rozmiaru: %s", strerror(errno));

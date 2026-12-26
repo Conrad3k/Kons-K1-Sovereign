@@ -203,3 +203,8 @@ int k1_gpt_powieksz(uint32_t sektor, uint64_t sektory, uint64_t dane_od, uint8_t
     *nowy_koniec = koniec;
     return 0;
 }
+
+uint64_t k1_gpt_drugi(const uint8_t *naglowek)
+{
+    return k1_c64(naglowek + 32);
+}

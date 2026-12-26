@@ -27,6 +27,7 @@
 #include "k1_odbior.h"
 #include "k1_bat_arch.h"
 #include "k1_efi.h"
+#include "k1_efi_wpis.h"
 #include "k1_io.h"
 #include "k1_memfd.h"
 #include "k1_skarb_klient.h"
@@ -108,7 +109,7 @@ struct usluga {
 
 /* uslugi[]: the system services (K1_SYSTEM), the applications, the VMMs of the zones (K1_STREFY, 0.10.0), the zones'
  * film decoders (0.10.9 step 2) and graphics brokers (step 5) */
-#define N_USLUG (0 K1_SYSTEM(K1_X_LICZ) + K1_APL_MAKS + 3 * K1_STREFY_MAKS + (K1_PENDRIVE_MAKS - 1)) /* + further czytniki */
+#define N_USLUG (0 K1_SYSTEM(K1_X_LICZ) + K1_APL_MAKS + 4 * K1_STREFY_MAKS + (K1_PENDRIVE_MAKS - 1)) /* + further czytniki */
 struct usluga *usluga_profilu(int profil);
 
 #define BATERIA_CO 15.0     /* s between reads (ACPI: the embedded controller) */
@@ -149,7 +150,16 @@ void blokada_zaloz(void);      /* before sleep, when the vault has a password */
 void blokada_zdejmij(const char *powod);
 void blokada_dla_ekranu(void); /* ekran has just started */
 
+/* klucz_sen.c (0.31.0, ADR 0121): the key of the data leaves the memory for the time of sleep (with a password) */
+int klucz_spi(void);           /* 1: it is gone — skarbiec answers nobody but the password screen */
+void klucz_przed_snem(void);   /* the session is locked, sleep comes: the history and the zones' disks are saved */
+int klucz_zabierz(void);       /* skarbiec was asked to wipe it (then sen_klucz); 0: nothing to wait for */
+void klucz_od_skarbca(int nie_ma); /* its answer (SKARB_KLUCZ) */
+void klucz_wrocil(void);       /* the right password */
+void klucz_nowa_strefa(int nr); /* a zone started meanwhile is told */
+
 /* sen.c (0.29.0, ADR 0109): sleep */
+void sen_klucz(void);          /* skarbiec answered about the key: the computer may sleep */
 void sen_prosba(const char *powod); /* log words; refused when this computer cannot sleep now */
 void sen_pokrywa(int zamknieta); /* the lid was closed / opened (przyciski.c) */
 void sen_przycisk(int zasilania); /* the power button, or the sleep button (0) */
@@ -179,6 +189,18 @@ void karta_bez_monitora(int profil, int status); /* a service ended: ekran with 
 int otworz_partycje_danych(int *ile);
 int dane_z_pendrive(int stan); /* 0.22.4: the disk's K1-DANE failed on a start from a stick — use the stick's */
 void dane_z_dysku(void);       /* the end of the stick's first start (powitanie.c): the disk's K1-DANE again */
+/* zwiad.c — what K1 did not make, read by zwiadowca in its cage (0.31.0, ADR 0122); every answer checked field by field */
+struct k1_zwiad_tablica;
+struct zwiad_wpis { /* a boot entry of the firmware: `plik` its name in efivarfs, `nr` its number; dobry: 1 read, in `w` */
+    char plik[64];
+    int nr, dobry;
+    struct k1_efi_wpis w;
+};
+int zwiad_efi(const char *nazwa, struct k1_efi *e); /* partition `nazwa` (sysfs): 0 a K1-EFI, -1 not one (or no answer) */
+/* The table of `dysk` with K1-DANE (which starts at sector `od`) to its end, ready to write; its g.wynik as k1_gpt_powieksz.
+ * NULL: no answer. */
+const struct k1_zwiad_tablica *zwiad_tablica(const char *dysk, uint32_t sektor, uint64_t sektory, uint64_t od);
+int zwiad_wpisy(struct zwiad_wpis *w, int n); /* reads the `n` named entries: 0 or -1 */
 int dane_puste(const char *dev); /* powieksz.c: 1 K1-DANE `dev` was never used (its first MiB is zeros) */
 int otworz_dane(int *ile); /* powieksz.c: the same, K1-DANE first grown to the end of a USB stick when still empty */
 int zapas_danych_mib(void);    /* powieksz.c: MiB the stick has after K1-DANE (0: not a stick, under 16 MiB) */
@@ -201,6 +223,8 @@ int wejscia_czekamy(void); /* 1: no input device yet, at most WEJSCIA_CZEKAJ_S *
 void sprawdz_nowe_wejscia(void);
 void wejscia_zgoda(int pozwol, int32_t nr_pytania); /* gui's OCHRONA USB_ZGODA */
 void wejscia_nowy_gui(void);
+int wejscia_po_pulpicie(void);        /* 0.31.0: the first desktop was on screen: new USB devices ask */
+void wejscia_pytanie_zmienione(void); /* siec_zgoda.c: what waits for the owner's consent changed */
 void wejscia_okresowe(void); /* OCHRONA USB to gui when what waits changed */
 
 /* skarb.c */
@@ -478,6 +502,12 @@ struct siec_karta {
     int prefiks;
 };
 int siec_przewodowe(struct siec_karta *t, int maks); /* the wired cards nadzorca uses */
+/* siec_zgoda.c — a new network card from USB asks first (0.31.0) */
+int siec_zgoda(const char *nazwa, uint32_t id, const uint8_t mac[6]); /* 1: it may work */
+void siec_zgoda_koniec_przegladu(void);
+int siec_zgoda_czeka(void);           /* how many wait */
+void siec_zgoda_odpowiedz(int pozwol);
+int siec_przez_kabel(void);                          /* 0.31.0: 1 when a cable works (it has an address) */
 int siec_stan(double *od);                           /* K1_SIEC_*; *od: connected since (k1_teraz) or 0 */
 int siec_lacze(int *wifi); /* 0.24.0 (Zasoby): Mb/s of the link K1 is connected through: 0 none, -1 unknown */
 uint32_t siec_karta_sieci(int *flagi); /* 0.24.1 (Zasoby): vendor:device of K1's network card, 0 none */
@@ -502,14 +532,16 @@ extern int wifi_nl;           /* the kernel's notices of the "scan" group (main.
 int wifi_nl_otworz(void);
 int wifi_nl_stacja(int nr);   /* 1: a Wi-Fi card that joins networks */
 int wifi_nl_szukaj(int nr);
+int wifi_nl_ochrona(int nr);  /* 0.31.0: 1 when the card can protect management frames */
 int wifi_nl_predkosc(int nr); /* 0.24.0 (Zasoby): Mb/s of the link to the joined network, -1 unknown */
 struct wifi_zdarzenia {
     int koniec_szukania; /* the look finished (or was aborted) */
     int polaczenie;      /* joining ended: 0 joined, the router's status code > 0; -1 no notice */
     int rozlaczenie;     /* the connection ended: its reason code; -1 no notice */
+    int podrobione;      /* 0.31.0: frames "disconnected" without the network's key, dropped by the kernel */
 };
 void wifi_nl_zdarzenia(int nr, struct wifi_zdarzenia *z);
-int wifi_nl_wyniki(int nr, uint8_t *buf, size_t maks, int *rekordy, size_t *dl, int *pominiete);
+int wifi_nl_wyniki(int nr, uint8_t *buf, size_t maks, int *odpowiedzi, size_t *dl, int *pominiete);
 int wifi_nl_polacz(int nr, const uint8_t bssid[6], int mhz, const uint8_t *ssid, size_t n, int tryb);
 int wifi_nl_klucz(int nr, const uint8_t *bssid, int id, int szyfr, const uint8_t *klucz, size_t n, const uint8_t *rsc);
 int wifi_nl_otworz_port(int nr, const uint8_t bssid[6]);
@@ -523,7 +555,12 @@ int wifi_poziom_sieci(int i);           /* bars 1..4 of network i of the list, 0
 int wifi_indeks_polaczenia(void);       /* the connected network in the list (siec says), -1 */
 void wifi_nazwa_polaczenia(uint8_t *t); /* 0.20.7: K1_WIFI_NAZWA_MAKS bytes: the network joined or connected to; 0s: none */
 void wifi_szukaj_wkrotce(void);         /* look for networks now (the connection ended) */
-void wifi_przelacz(int wlacz);          /* the radio on / off (soft rfkill) */
+void wifi_przelacz(int wlacz);          /* the radio on / off: the person's choice */
+/* wifi_radio.c — rfkill (0.31.0: from wifi.c); rfkill: the name of the card's switch, "" none */
+#define K1_RFKILL_MAKS 24
+int wifi_radio_stan(const char *rfkill); /* K1_WIFI_PRZELACZNIK, _WYLACZONE, _WLACZONE */
+void wifi_radio_znajdz(int kat, const char *nazwa, char rfkill[K1_RFKILL_MAKS]);
+void wifi_radio_ustaw(const char *rfkill, int wlacz, int wszystkie);
 void siec_po_snie(double s);            /* 0.29.0: K1 slept s seconds (sen.c) */
 void siec_zmiana(void);                 /* siec.c: look at the cards (and their address) at the next pass */
 /* wifi_polacz.c — joining a network on siec's request (0.9.1 step 2, ADR 0041 T3) */
@@ -539,6 +576,7 @@ int siec_kanal_ustawien(void);          /* KN_SIEC: a channel from Ustawienia st
 extern double siec_zegar_od;                       /* the clock set (or found right) at (k1_teraz), 0: not yet */
 int siec_gniazdo_czasu(uint32_t serwer, int *fd);  /* a UDP socket connected to serwer:123 */
 int siec_ustaw_zegar(const struct k1_komunikat *k); /* SIEC_ZEGAR, checked by k1_kom_siec.c */
+void siec_zegar_https(uint64_t czas);              /* 0.31.0: the time of the HTTPS server, INST_CZAS */
 /* siec_jadro.c — the kernel's network settings (rtnetlink): 0, or -errno */
 int siec_wlacz_karte(int nr);                                /* switch card `nr` (ifindex) on */
 int siec_adres_karty(int nr, uint32_t a, int pre, int dodaj); /* add / take away address a (host order) of /pre */
@@ -598,6 +636,11 @@ int filmy_sprawdza(void);               /* 0.25.6: the answer at boot is not the
 void filmy_pytaj_teraz(void);           /* 0.25.6: a session waits — the question goes now */
 void filmy_karta_zmiana(void);          /* 0.25.12 (#123): retry if an i915 render node appeared later */
 
+/* laczniki.c — the zones' connectors (0.31.0, ADR 0124) */
+int lacznik_dla_vmm(int nr);  /* its VMM asks (STREFA_POLACZ c=K1_STREFA_LACZNIK): the client's end, -1 (it cannot start), -2
+                               * (the one before still ends: ask again) */
+void lacznik_koniec(int nr, int status);
+void lacznik_strefa_koniec(int nr);
 /* posrednik.c — the graphics broker (0.10.9 step 5, ADR 0049 pkt 7): the render node of the i915 card for it */
 extern int posrednik_kanal;          /* our end of the question's channel (can the card serve fast graphics) */
 void posrednik_po_starcie(double t); /* every loop: the question once, after the desktop */
@@ -727,6 +770,7 @@ void energia_dla_ekranu(int od_nowa); /* KLATKI_STREF to ekran */
 int jezyk_systemu(void);                             /* K1_JEZYK_* in force: the zones start in it */
 void jezyk_z_env(const struct k1_grubenv *e);        /* ratunek.c: the medium K1 started from */
 void jezyk_dla_ekranu(void);                         /* uslugi.c: ekran started */
+void znaki_dla_ekranu(void);                         /* …and the spare characters for every program with a window (ADR 0123) */
 void jezyk_od_ekranu(const struct k1_komunikat *k);  /* rozruch.c: JEZYK from ekran */
 int nosniki_zapisz_env(void (*zmien)(struct k1_grubenv *e)); /* ratunek.c: grubenv of the media K1 started from; 1: written */
 void energia_nowy_kanal_ustawien(void);
@@ -785,6 +829,7 @@ void powitanie_instalator(int w_powitaniu); /* before the Instalator starts: in 
 void ustawienia_nowy_kanal(void);
 void wyslij_ustawieniom(void);
 void bateria_archiwum(double t);
+void bateria_archiwum_zapisz(void);
 void bateria_archiwum_koniec(void);
 void raport_zasobow(void);
 long long pamiec_uzyta(const struct sysinfo *si); /* bytes used: all but free and the page cache K1 can drop */

@@ -2,9 +2,9 @@
  *
  * Only nadzorca (root) talks to nl80211: a look for networks needs CAP_NET_ADMIN (net/wireless/nl80211.c:
  * GENL_UNS_ADMIN_PERM). Two sockets: one for requests (an answer at a time, k1_nl.h) and one that hears the kernel's
- * "scan" group (a look finished or aborted) — the main loop watches it. What the card heard is copied here as the kernel
- * gives it — the description from the air (information elements) as raw bytes into records (struct k1_wifi_rekord), never
- * read here: the service siec reads it in its sandbox. 0.9.1 step 2: joining a network (CONNECT, NEW_KEY, SET_STATION,
+ * "scan" group (a look finished or aborted) — the main loop watches it. What the card heard goes to the
+ * service siec as the kernel's answers came, unread (0.31.0, ADR 0122): siec takes them apart in its sandbox, the
+ * descriptions from the air too (src/siec/skan.c, wifi.c). 0.9.1 step 2: joining a network (CONNECT, NEW_KEY, SET_STATION,
  * DISCONNECT — all CAP_NET_ADMIN) and the kernel's "mlme" notices (joined, failed, left). */
 #include "nadzorca.h"
 
@@ -18,6 +18,7 @@
 /* include/linux/ieee80211.h (not in the UAPI headers): the suite selectors of IEEE 802.11-2020 tables 9-149, 9-151 */
 #define WLAN_CIPHER_SUITE_TKIP 0x000FAC02u
 #define WLAN_CIPHER_SUITE_CCMP 0x000FAC04u
+#define WLAN_CIPHER_SUITE_AES_CMAC 0x000FAC06u /* BIP-CMAC-128: protected management frames */
 #define WLAN_AKM_SUITE_PSK 0x000FAC02u
 
 int wifi_nl = -1;          /* the "scan" group: the kernel's notices (main.c) */
@@ -72,6 +73,35 @@ int wifi_nl_stacja(int nr)
     return k1_nl_wyslij(prosby, &w, typ_odp, &typ, 2000) == 0 && typ == NL80211_IFTYPE_STATION;
 }
 
+static void szyfry_odp(void *ctx, uint8_t polecenie, const void *atr, size_t dl)
+{
+    const struct nlattr *t[NL80211_ATTR_CIPHER_SUITES + 1];
+    const uint8_t *s;
+    size_t i;
+    (void)polecenie;
+    if (k1_nl_atrybuty(atr, dl, t, NL80211_ATTR_CIPHER_SUITES) != 0 || t[NL80211_ATTR_CIPHER_SUITES] == NULL)
+        return;
+    s = k1_nl_dane(t[NL80211_ATTR_CIPHER_SUITES]);
+    for (i = 0; i + 4 <= k1_nl_dl(t[NL80211_ATTR_CIPHER_SUITES]); i += 4) {
+        uint32_t szyfr;
+        memcpy(&szyfr, s + i, 4);
+        *(int *)ctx |= szyfr == WLAN_CIPHER_SUITE_AES_CMAC;
+    }
+}
+
+/* 0.31.0: 1 when card `nr` can protect management frames (its ciphers have BIP-CMAC-128; mac80211 lists it only for a
+ * driver that says MFP_CAPABLE). */
+int wifi_nl_ochrona(int nr)
+{
+    struct k1_nl_wiad w;
+    int jest = 0;
+    if (prosby < 0)
+        return 0;
+    k1_nl_nowa(&w, rodzina, NL80211_CMD_GET_WIPHY, 0);
+    k1_nl_atr32(&w, NL80211_ATTR_IFINDEX, (uint32_t)nr);
+    return k1_nl_wyslij(prosby, &w, szyfry_odp, &jest, 2000) == 0 && jest;
+}
+
 /* Starts a look for networks on card `nr` (active: one empty name = every network answers): 0, or -errno. */
 int wifi_nl_szukaj(int nr)
 {
@@ -98,6 +128,8 @@ static void zdarzenie(int nr, uint8_t polecenie, const void *atr, size_t dl, str
         z->koniec_szukania = 1;
     else if (polecenie == NL80211_CMD_CONNECT) /* the status of the router; a timeout comes as a failure (1) */
         z->polaczenie = t[NL80211_ATTR_STATUS_CODE] != NULL ? k1_nl_u16(t[NL80211_ATTR_STATUS_CODE]) : 1;
+    else if (polecenie == NL80211_CMD_UNPROT_DEAUTHENTICATE || polecenie == NL80211_CMD_UNPROT_DISASSOCIATE)
+        z->podrobione++; /* 0.31.0: "you are disconnected" without the network's key: the kernel dropped it */
     else if (polecenie == NL80211_CMD_DISCONNECT)
         z->rozlaczenie = t[NL80211_ATTR_REASON_CODE] != NULL ? k1_nl_u16(t[NL80211_ATTR_REASON_CODE]) : 0;
 }
@@ -108,7 +140,7 @@ void wifi_nl_zdarzenia(int nr, struct wifi_zdarzenia *z)
 {
     char buf[8192];
     int i;
-    z->koniec_szukania = 0;
+    z->koniec_szukania = z->podrobione = 0;
     z->polaczenie = z->rozlaczenie = -1;
     for (i = 0; i < 32 && wifi_nl >= 0; i++) {
         struct sockaddr_nl od;
@@ -132,7 +164,9 @@ void wifi_nl_zdarzenia(int nr, struct wifi_zdarzenia *z)
 }
 
 /* Join network `ssid` (n bytes, from the air — copied, never read) through router `bssid` on `mhz`: open, or WPA2
- * (tryb: K1_WIFI_TRYB_*) with our security element and the port closed until the keys are in. 0, or -errno. */
+ * (tryb: K1_WIFI_TRYB_*) with our security element and the port closed until the keys are in; with protected management
+ * frames when siec asks (0.31.0 — "required" towards the kernel: the router offers them, siec read it in its description,
+ * so a connection without them is refused). 0, or -errno. */
 int wifi_nl_polacz(int nr, const uint8_t bssid[6], int mhz, const uint8_t *ssid, size_t n, int tryb)
 {
     struct k1_nl_wiad w;
@@ -147,21 +181,23 @@ int wifi_nl_polacz(int nr, const uint8_t bssid[6], int mhz, const uint8_t *ssid,
     if (tryb != K1_WIFI_TRYB_OTWARTA) {
         uint8_t rsn[K1_WIFI_RSN_NASZ];
         uint32_t para = WLAN_CIPHER_SUITE_CCMP, akm = WLAN_AKM_SUITE_PSK;
-        int grupa = tryb == K1_WIFI_TRYB_WPA2_TKIP ? K1_WIFI_SZYFR_TKIP : K1_WIFI_SZYFR_CCMP;
-        k1_wifi_rsn_nasz(grupa, rsn);
+        size_t dl_rsn = k1_wifi_rsn_nasz(tryb, rsn);
+        if (tryb == K1_WIFI_TRYB_WPA2_PMF)
+            k1_nl_atr32(&w, NL80211_ATTR_USE_MFP, NL80211_MFP_REQUIRED);
         k1_nl_atr(&w, NL80211_ATTR_PRIVACY, NULL, 0);
         k1_nl_atr32(&w, NL80211_ATTR_WPA_VERSIONS, NL80211_WPA_VERSION_2);
         k1_nl_atr(&w, NL80211_ATTR_CIPHER_SUITES_PAIRWISE, &para, sizeof para);
         k1_nl_atr32(&w, NL80211_ATTR_CIPHER_SUITE_GROUP,
-                    grupa == K1_WIFI_SZYFR_TKIP ? WLAN_CIPHER_SUITE_TKIP : WLAN_CIPHER_SUITE_CCMP);
+                    tryb == K1_WIFI_TRYB_WPA2_TKIP ? WLAN_CIPHER_SUITE_TKIP : WLAN_CIPHER_SUITE_CCMP);
         k1_nl_atr(&w, NL80211_ATTR_AKM_SUITES, &akm, sizeof akm);
         k1_nl_atr(&w, NL80211_ATTR_CONTROL_PORT, NULL, 0);
-        k1_nl_atr(&w, NL80211_ATTR_IE, rsn, sizeof rsn);
+        k1_nl_atr(&w, NL80211_ATTR_IE, rsn, dl_rsn);
     }
     return k1_nl_wyslij(prosby, &w, NULL, NULL, 2000);
 }
 
-/* A key of the connection (bssid != NULL: pairwise, id 0; else group key `id`, its receive counter rsc[6]). */
+/* A key of the connection (bssid != NULL: pairwise, id 0; else group key `id`, its receive counter rsc[6]; id 4, 5 with
+ * K1_WIFI_SZYFR_BIP: the key of protected management frames). */
 int wifi_nl_klucz(int nr, const uint8_t *bssid, int id, int szyfr, const uint8_t *klucz, size_t n, const uint8_t *rsc)
 {
     struct k1_nl_wiad w;
@@ -177,7 +213,9 @@ int wifi_nl_klucz(int nr, const uint8_t *bssid, int id, int szyfr, const uint8_t
     z = k1_nl_zagniezdz(&w, NL80211_ATTR_KEY);
     k1_nl_atr(&w, NL80211_KEY_DATA, klucz, n);
     k1_nl_atr(&w, NL80211_KEY_IDX, &i, 1);
-    k1_nl_atr32(&w, NL80211_KEY_CIPHER, szyfr == K1_WIFI_SZYFR_TKIP ? WLAN_CIPHER_SUITE_TKIP : WLAN_CIPHER_SUITE_CCMP);
+    k1_nl_atr32(&w, NL80211_KEY_CIPHER, szyfr == K1_WIFI_SZYFR_TKIP  ? WLAN_CIPHER_SUITE_TKIP
+                                        : szyfr == K1_WIFI_SZYFR_BIP ? WLAN_CIPHER_SUITE_AES_CMAC
+                                                                     : WLAN_CIPHER_SUITE_CCMP);
     if (rsc != NULL)
         k1_nl_atr(&w, NL80211_KEY_SEQ, rsc, 6);
     k1_nl_koniec(&w, z);
@@ -216,43 +254,29 @@ int wifi_nl_rozlacz(int nr)
 struct wyniki_ctx {
     uint8_t *buf;
     size_t maks, dl;
-    int rekordy, pominiete;
+    int n, pominiete;
 };
 
-/* One access point of the dump → a record: the kernel's numbers and the description from the air, copied as it is. */
+/* One answer of the dump (an access point): copied as the kernel gave it, unread (k1_wifi.h: K1_WIFI_JADRO_*). */
 static void wyniki_odp(void *c, uint8_t polecenie, const void *atr, size_t dl)
 {
     struct wyniki_ctx *x = c;
-    const struct nlattr *t[NL80211_ATTR_BSS + 1], *b[NL80211_BSS_MAX + 1], *ie;
-    struct k1_wifi_rekord r;
+    uint32_t d = (uint32_t)dl;
+    size_t calosc = sizeof d + k1_wifi_wyrownaj(dl);
     (void)polecenie;
-    if (k1_nl_atrybuty(atr, dl, t, NL80211_ATTR_BSS) != 0 || t[NL80211_ATTR_BSS] == NULL ||
-        k1_nl_atrybuty(k1_nl_dane(t[NL80211_ATTR_BSS]), k1_nl_dl(t[NL80211_ATTR_BSS]), b, NL80211_BSS_MAX) != 0 ||
-        b[NL80211_BSS_BSSID] == NULL || k1_nl_dl(b[NL80211_BSS_BSSID]) != 6 || b[NL80211_BSS_FREQUENCY] == NULL) {
+    if (x->n >= K1_WIFI_JADRO_ODP || calosc > x->maks - x->dl) {
         x->pominiete++;
         return;
     }
-    ie = b[NL80211_BSS_INFORMATION_ELEMENTS];
-    memset(&r, 0, sizeof r);
-    memcpy(r.bssid, k1_nl_dane(b[NL80211_BSS_BSSID]), 6);
-    r.dl_ie = ie != NULL && k1_nl_dl(ie) <= K1_WIFI_IE_MAKS ? (uint16_t)k1_nl_dl(ie) : 0;
-    r.sygnal_mbm = b[NL80211_BSS_SIGNAL_MBM] != NULL ? (int32_t)k1_nl_u32(b[NL80211_BSS_SIGNAL_MBM]) : -10000;
-    r.mhz = k1_nl_u32(b[NL80211_BSS_FREQUENCY]);
-    r.mozliwosci = k1_nl_u16(b[NL80211_BSS_CAPABILITY]);
-    if ((ie != NULL && k1_nl_dl(ie) > K1_WIFI_IE_MAKS) || x->rekordy >= K1_WIFI_REKORDY_MAKS ||
-        x->maks - x->dl < sizeof r + r.dl_ie) {
-        x->pominiete++;
-        return;
-    }
-    memcpy(x->buf + x->dl, &r, sizeof r);
-    if (r.dl_ie > 0)
-        memcpy(x->buf + x->dl + sizeof r, k1_nl_dane(ie), r.dl_ie);
-    x->dl += sizeof r + r.dl_ie;
-    x->rekordy++;
+    memset(x->buf + x->dl, 0, calosc);
+    memcpy(x->buf + x->dl, &d, sizeof d);
+    memcpy(x->buf + x->dl + sizeof d, atr, dl);
+    x->dl += calosc;
+    x->n++;
 }
 
-/* What card `nr` heard (the kernel keeps it for about half a minute) → records in buf: 0, or -errno. */
-int wifi_nl_wyniki(int nr, uint8_t *buf, size_t maks, int *rekordy, size_t *dl, int *pominiete)
+/* What card `nr` heard (the kernel keeps it for about half a minute) → its answers in buf: 0, or -errno. */
+int wifi_nl_wyniki(int nr, uint8_t *buf, size_t maks, int *odpowiedzi, size_t *dl, int *pominiete)
 {
     struct k1_nl_wiad w;
     struct wyniki_ctx x = { buf, maks, 0, 0, 0 };
@@ -262,7 +286,7 @@ int wifi_nl_wyniki(int nr, uint8_t *buf, size_t maks, int *rekordy, size_t *dl, 
     k1_nl_nowa(&w, rodzina, NL80211_CMD_GET_SCAN, NLM_F_DUMP);
     k1_nl_atr32(&w, NL80211_ATTR_IFINDEX, (uint32_t)nr);
     r = k1_nl_wyslij(prosby, &w, wyniki_odp, &x, 2000);
-    *rekordy = x.rekordy;
+    *odpowiedzi = x.n;
     *dl = x.dl;
     *pominiete = x.pominiete;
     return r;

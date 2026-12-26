@@ -27,7 +27,7 @@ działa najwyżej 7 dni (termin ważności); czas do terminów — z nagłówka 
 | nadzorca | `src/nadzorca/aktualizacja.c`, `aktualizacja_ust.c` | kiedy sprawdzać, strefa i program zapisujący, stan dla okien, „Sprawdzaj sam” i gałąź w skarbcu |
 | strefa pobierania | wiersz `POBIERANIE` w `K1_STREFY` (bez okna), `src/strefa/gosc/pobieranie.c` | curl przez przekaźnik; bajty do K1 połączeniem `pobrane.k1` |
 | źródła wydań | `src/wspolne/k1_wydania.h` (`K1_WYDANIA`) | jedyne miejsce adresu repozytorium w kodzie: od 0.20.0 tylko `Kons-K1-Sovereign` (ADR 0087; w 0.19.x stare `Kons-OS` było drugie — ADR 0085) |
-| łącznik | `src/strefa/lacznik.c` (`lacznik_cel`, `K1_HOSTY_POBIERANIA`) | strefa pobierania łączy się tylko z hostami wydań GitHuba |
+| łącznik | `src/lacznik/protokoly.c` (`lacznik_cel`, `K1_HOSTY_POBIERANIA`) | strefa pobierania łączy się tylko z hostami wydań GitHuba |
 | Ustawienia | `src/aplikacje/ustawienia/aktualizacje_siec.c`, `aktualizacje_galaz.c` | stan, „Sprawdź teraz”, „Sprawdzaj sam”, opis, „Zainstaluj…”, „Zainstaluj teraz” (0.14.6), „Wróć…”, lista „Gałąź aktualizacji” z pytaniem o Betę i zdaniem D3 (0.22.0) |
 | gui | `src/gui/aktualizacja.c` | okienko „Jest nowa wersja K1” (z „BETA” dla wersji Beta — 0.22.0), kropka przy Start |
 

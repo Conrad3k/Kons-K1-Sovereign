@@ -1,0 +1,21 @@
+Subject: tcp: no reset for a segment that belongs to no socket (K1, RYZYKA R67)
+
+Nothing in K1 listens for connections. A reset for every attempt only tells the network that there is a computer at the
+address. The loopback device is left as it is: programs in a zone find out at once that a local port is closed.
+
+Test: scripts/test-siec.sh (silence for a SYN to every port).
+K1 without this patch works as before it: see jadro/latki/README.md.
+---
+--- a/net/ipv4/tcp_ipv4.c
++++ b/net/ipv4/tcp_ipv4.c
+@@ -775,6 +775,10 @@
+ 	if (th->rst)
+ 		return;
+ 
++	/* K1: no socket, no answer to the network (the loopback still gets one) */
++	if (!sk && !(skb->dev->flags & IFF_LOOPBACK))
++		return;
++
+ 	/* If sk not NULL, it means we did a successful lookup and incoming
+ 	 * route had to be correct. prequeue might have dropped our dst.
+ 	 */

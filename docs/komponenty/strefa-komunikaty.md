@@ -4,7 +4,7 @@ Komunikaty między VMM-em strefy a resztą K1 oraz te, które mówią o strefach
 pole po polu przez odbiorcę (`src/wspolne/k1_kom_strefa.c` i sąsiednie pliki kanałów; `test_komunikat`, `fuzz_komunikat`).
 Kanały VMM-a: fd 3 — ekran, fd 7 — nadzorca, fd 8 — skarbiec. Bufory karty (`STREFA_BUFOR`, `STREFA_OBRAZ`) i widoczność
 okna (`WIDOCZNOSC`) opisuje [`ekran.md`](ekran.md), pośrednika grafiki (`POSR_*`) — [`posrednik.md`](posrednik.md), dekodera filmów
-(`FILMY_*`) — [`filmy.md`](filmy.md).
+(`FILMY_*`) — [`filmy.md`](filmy.md), łącznika (`LACZNIK_*`) — [`lacznik.md`](lacznik.md).
 
 ## Okno i ekran
 | Komunikat | Kierunek | Pola |
@@ -26,6 +26,7 @@ okna (`WIDOCZNOSC`) opisuje [`ekran.md`](ekran.md), pośrednika grafiki (`POSR_*
 | `STREFA_ZAMYKA` | VMM → nadzorca (fd 7) | obiekt 0, reszta 0 — użytkownik zamknął strefę: okna już nie ma, maszyna kończy się w tle |
 | `STREFA_ZAMKNIJ` | nadzorca → VMM (fd 7) | obiekt = strefa, reszta 0 — zamknij się jak po „zamknij” na pasku (K1 się wyłącza albo uruchamia ponownie: nadzorca czeka na strefy) |
 | `STREFA_POBUDKA` | nadzorca → VMM (fd 7) | obiekt 0, `a` = ile sekund komputer spał, reszta 0 — zegar gościa stał: VMM mówi agentowi, która jest godzina (ADR 0109) |
+| `STREFA_KLUCZ` | nadzorca → VMM (fd 7) | obiekt 0, `a` = 1: skarbiec zaraz wymaże klucz (sen z hasłem) — VMM zapisuje dysk strefy i od tej chwili czeka na odpowiedzi skarbca bez limitu; 0: klucz wrócił; reszta 0 (ADR 0121) |
 | `STREFA_ZEGAR` | nadzorca → VMM (fd 7) | obiekt 0, reszta 0 — zegar K1 został właśnie ustawiony z internetu: VMM mówi agentowi, która jest godzina, tak samo jak po `STREFA_POBUDKA` |
 | `STREFA_NAZWA` | nadzorca → gui, Ustawienia, ekran; Ustawienia → nadzorca (nowa nazwa) | obiekt = strefa, `a`…`e` = nazwa sesji, 20 bajtów UTF-8 dopełnione zerami (`k1_strefa_nazwa_dobra`: bez znaków sterujących, niewidocznych i zmieniających kierunek, bez spacji na brzegach); nigdy w logu |
 | `STREFA_TRWALOSC` | Ustawienia → nadzorca | obiekt = strefa, `a` = `K1_STALA` / `K1_JEDNORAZOWA` (od następnego otwarcia), reszta 0 |
@@ -36,9 +37,9 @@ okna (`WIDOCZNOSC`) opisuje [`ekran.md`](ekran.md), pośrednika grafiki (`POSR_*
 ## Sieć i dźwięk
 | Komunikat | Kierunek | Pola |
 |---|---|---|
-| `STREFA_POLACZ` | VMM → nadzorca (fd 7) | obiekt = połączenie 1…128; TCP: a = adres IPv4 (`k1_siec_serwer_dobry`), b = port 1…65535, c = `K1_STREFA_TCP`; DNS: a = b = 0, c = `K1_STREFA_DNS`; d = e = 0; dekoder filmów strefy: obiekt = 0, a = b = 0, c = `K1_STREFA_FILMY`; przepływ UDP: obiekt = 1…`K1_STREFA_UDP_MAKS` (32), a = adres IPv4, b = port 1…65535, c = `K1_STREFA_UDP` |
-| `STREFA_GNIAZDO` | nadzorca → VMM (+ 1 deskryptor) | obiekt = połączenie, a = `K1_STREFA_TCP` (gniazdo TCP w trakcie łączenia) / `K1_STREFA_DNS` (gniazdo UDP do serwera DNS, port 53) / `K1_STREFA_FILMY` (obiekt 0: kanał do dekodera filmów strefy) / `K1_STREFA_UDP` (gniazdo UDP połączone z adresem przepływu), reszta 0 |
-| `STREFA_ODMOWA` | nadzorca → VMM | obiekt = połączenie (0: dekoder filmów), a = `K1_STREFA_ODM_*` (adres poza D3, brak sieci albo DNS, limit, błąd gniazda, `ZGODA` — wiersz strefy nie daje jej sieci), b = o co prosił VMM (c prośby: `K1_STREFA_TCP` … `K1_STREFA_UDP`; dekoder filmów: obiekt 0 i b = `K1_STREFA_FILMY`), reszta 0 |
+| `STREFA_POLACZ` | VMM → nadzorca (fd 7) | połączenia — obiekt = połączenie 1…128: TCP: a = adres IPv4 (`k1_siec_serwer_dobry`), b = port 1…65535, c = `K1_STREFA_TCP`; bajty pobrane przez strefę pobierania: a = b = 0, c = `K1_STREFA_POBRANE`; przepływ UDP: obiekt = 1…`K1_STREFA_UDP_MAKS` (32), a = adres IPv4, b = port, c = `K1_STREFA_UDP`; dla całej strefy — obiekt = a = b = 0: c = `K1_STREFA_DNS` (gniazdo do serwera DNS), `K1_STREFA_FILMY` (dekoder filmów), `K1_STREFA_LACZNIK` (łącznik, ADR 0124); d = e = 0 |
+| `STREFA_GNIAZDO` | nadzorca → VMM (+ 1 deskryptor) | obiekt jak w prośbie, a = o co prosił VMM (c prośby): gniazdo TCP w trakcie łączenia, gniazdo UDP do serwera DNS (port 53) albo z adresem przepływu, koniec pary do programu zapisującego, kanał do dekodera filmów albo łącznika strefy; reszta 0 |
+| `STREFA_ODMOWA` | nadzorca → VMM | obiekt jak w prośbie, a = `K1_STREFA_ODM_*` (adres poza D3, brak sieci albo DNS, limit, błąd, `ZGODA` — wiersz strefy nie daje jej sieci), b = o co prosił VMM (c prośby), reszta 0; `LIMIT` przy procesie strefy: poprzedni jeszcze się kończy — VMM pyta znowu |
 | `DZWIEK_KANAL` | nadzorca → VMM (fd 7, + 1 deskryptor) | wszystko 0 — kanał do usługi dźwięku (klient `STREFA` z numerem strefy; od nowa po restarcie usługi); tylko strefy z oknem (`dzwiek.md`) |
 
 ## Pamięć

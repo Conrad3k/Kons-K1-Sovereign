@@ -74,12 +74,8 @@ static int ustaw(const char *nazwa, const struct k1_obraz_strefy *o, const char 
 static int z_k1_efi(const char *nazwa, const struct k1_obraz_strefy *o, const char *czesc, int *fd)
 {
     struct k1_efi e;
-    int urz = otworz_urzadzenie(czesc, O_RDONLY), kolejnosc[2] = { 0, 1 };
-    off_t rozm = urz < 0 ? -1 : lseek(urz, 0, SEEK_END);
-    int ok = rozm > 0 && k1_efi_czytaj(urz, (uint64_t)rozm, &e) == 0 && e.format == 2;
-    if (urz >= 0)
-        close(urz);
-    if (!ok)
+    int kolejnosc[2] = { 0, 1 };
+    if (zwiad_efi(czesc, &e) != 0)
         return 0;
     if (k1_slot_nr(e.env.start) == 1) /* the slot GRUB started this time first */
         kolejnosc[0] = 1, kolejnosc[1] = 0;

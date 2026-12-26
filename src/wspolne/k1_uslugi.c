@@ -13,10 +13,11 @@
 #define X_Z(n, nr, profil, uid, obraz, tytul, ...) [profil] = { "strefa", tytul },
 #define X_F(n, nr, ...) [K1_PROFIL_FILMY + nr] = { "filmy", TS("Dekoder filmów") },
 #define X_P(n, nr, ...) [K1_PROFIL_POSREDNIK + nr] = { "posrednik", TS("Pośrednik grafiki") },
+#define X_L(n, nr, ...) [K1_PROFIL_LACZNIK + nr] = { "lacznik", TS("Łącznik sieci") },
 static const struct {
     const char *program, *nazwa;
 } profile[K1_PROFIL_MAKS + 1] = { K1_SYSTEM(X_S) K1_APLIKACJE(X_A) K1_STREFY(X_Z) K1_STREFY(X_F)
-                                                  K1_STREFY(X_P) };
+                                                  K1_STREFY(X_P) K1_STREFY(X_L) };
 
 #define X_APL(n, apl, profil, ...) [apl] = profil,
 static const int profil_apl[K1_APL_MAKS + 1] = { K1_APLIKACJE(X_APL) };
@@ -49,9 +50,9 @@ K1_APLIKACJE(X_PRZED_A)
 K1_STREFY(X_PRZED_Z)
 _Static_assert((0 K1_SYSTEM(X_SUMA_S) K1_APLIKACJE(X_SUMA_A) K1_STREFY(X_SUMA_Z)) - K1_PROFIL_FILMY - K1_PROFIL_POSREDNIK ==
                    K1_PROFIL_NASTEPNY * (K1_PROFIL_NASTEPNY - 1) / 2, "profile wierszy: każdy numer raz, bez przerw");
-/* the zones' film decoders come right after the profile of FILMY, then POSREDNIK and the zones' graphics brokers — at the
- * end of the numbers (0.10.9 steps 2 and 5) */
-_Static_assert(K1_PROFIL_POSREDNIK + K1_STREFY_MAKS == K1_PROFIL_MAKS, "profile pośredników grafiki: na końcu numerów");
+/* the zones' film decoders come right after the profile of FILMY, then POSREDNIK and the zones' graphics brokers (0.10.9 steps 2
+ * and 5), then the zones' connectors (0.31.0) — at the end of the numbers */
+_Static_assert(K1_PROFIL_LACZNIK + K1_STREFY_MAKS == K1_PROFIL_MAKS, "profile łączników: na końcu numerów");
 /* a hundred UIDs for each group (k1_uslugi.h) */
 #define X_UID_S(n, profil, uid, ...) _Static_assert(uid >= 100 && uid < 200, #n ": UID usługi 100..199");
 #define X_UID_A(n, apl, profil, uid, ...) _Static_assert(uid >= 200 && uid < 300, #n ": UID aplikacji 200..299");
@@ -61,6 +62,7 @@ K1_APLIKACJE(X_UID_A)
 K1_STREFY(X_UID_Z)
 _Static_assert(K1_STREFY_MAKS <= K1_STREFY_GRANICA, "za dużo stref: zbiór stref to bity jednego int32 (k1_uslugi.h)");
 _Static_assert(K1_UID_FILMY_STREF + K1_STREFY_MAKS < K1_UID_POSREDNIK_STREF, "UID dekoderów filmów: 401..499");
+_Static_assert(K1_UID_POSREDNIK_STREF + K1_STREFY_MAKS < K1_UID_LACZNIK_STREF, "UID pośredników grafiki: 501..599");
 _Static_assert(K1_WL_POBRANIA > K1_PROFIL_MAKS && K1_WL_POBRANIA != K1_WL_DOKUMENTY && K1_WL_DO_STREF > K1_WL_POBRANIA,
                "K1_WL_POBRANIA, K1_WL_DO_STREF: poza profilami");
 _Static_assert(K1_WL_SYSTEM > K1_PROFIL_MAKS, "właściciel K1_WL_SYSTEM musi być poza numerami profili");

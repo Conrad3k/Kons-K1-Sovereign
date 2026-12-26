@@ -1,11 +1,28 @@
 /* K1 — host test of the service protocol: the language (0.28.0, ADR 0100) — the setting K1_UST_JEZYK (Ustawienia and the
  * shell → ekran, ekran → everyone) and K1_KOM_JEZYK, the language and the theme between ekran and nadzorca (grubenv);
  * the welcome screen (ADR 0101): POWITANIE, KLAWISZE_PULPITU, the Instalator in its place (URUCHOM b, POWIERZCHNIA d);
- * its list of disks (ADR 0102: INST_LISTA e, INST_ZMIANA); src/wspolne/k1_kom_ekran.c, k1_kom_nadzorca.c. Part of test_komunikat (test_komunikat.h). */
+ * its list of disks (ADR 0102: INST_LISTA e, INST_ZMIANA); K1_KOM_ZNAKI, the spare characters (ADR 0123); src/wspolne/k1_kom_ekran.c, k1_kom_nadzorca.c. Part of test_komunikat (test_komunikat.h). */
 #define K1_TEST_CZESC
 #include "k1_jezyk.h"
 #include "k1_posrednik.h"
 #include "test_komunikat.h"
+
+/* The spare characters: nadzorca → ekran → its clients, always with the file and with no field set. */
+static void znaki(void)
+{
+    static const int dobre[] = { K1_KIER_STEROWANIE, K1_KIER_OD_EKRANU };
+    for (size_t i = 0; i < sizeof dobre / sizeof dobre[0]; i++) {
+        enum k1_kanal_kierunek kier = (enum k1_kanal_kierunek)dobre[i];
+        EXPECT(ok(K(K1_KOM_ZNAKI, 0, 0, 0, 0, 0, 0), kier));
+        EXPECT(k1_komunikat_z_deskryptorem(K1_KOM_ZNAKI, kier));
+        EXPECT(zle(K(K1_KOM_ZNAKI, 1, 0, 0, 0, 0, 0), kier));
+        EXPECT(zle(K(K1_KOM_ZNAKI, 0, 1, 0, 0, 0, 0), kier));
+        EXPECT(zle(K(K1_KOM_ZNAKI, 0, 0, 0, 0, 0, 1), kier));
+    }
+    EXPECT(zle(K(K1_KOM_ZNAKI, 0, 0, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
+    EXPECT(zle(K(K1_KOM_ZNAKI, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(!k1_komunikat_z_deskryptorem(K1_KOM_ZNAKI, K1_KIER_DO_EKRANU));
+}
 
 static void powitanie(void)
 {
@@ -92,5 +109,6 @@ void jezyk(void)
     EXPECT(zle(K(K1_KOM_JEZYK, 0, 0, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_JEZYK, 0, 0, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
     EXPECT(zle(K(K1_KOM_JEZYK, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    znaki();
     powitanie();
 }

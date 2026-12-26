@@ -1,17 +1,18 @@
 /* K1 in-system test — the test access points that let a computer join (0.9.1 step 2, ADR 0041 T5: "the test access
  * point, part 2"). Root, outside any sandbox, on the simulated cards of scripts/test-wifi.sh.
  *
- * In mac80211 the side of an access point that answers a station is a program (hostapd), not the kernel; this is a
- * small one for two networks of t_wifi.c: "K1-TEST" (WPA2, password HASLO) and "Kawiarnia" (open). It answers the
- * station's authentication and association (nl80211: REGISTER_FRAME, FRAME, NEW_STATION), runs the router's side of
- * the 4-way handshake (IEEE 802.11-2020 12.7.6 — frames built here byte by byte, not with src/siec/; the cryptography of
- * k1_sha1/k1_aes is checked by test vectors on the host), installs the keys (NEW_KEY, SET_KEY) and lets the station's
- * data through (SET_STATION authorized), and gives it an address (a small DHCP server: OFFER, ACK). The address from
- * the router reaching K1 is the proof that data flows encrypted both ways (the station's request — its pairwise key;
+ * In mac80211 the side of an access point that answers a station is a program (hostapd), not the kernel; this is a small one
+ * for two networks of t_wifi.c: "K1-TEST" (WPA2, password HASLO) and "Kawiarnia" (open). It answers the station's
+ * authentication and association (nl80211: REGISTER_FRAME, FRAME, NEW_STATION), runs the router's side of the 4-way handshake
+ * (IEEE 802.11-2020 12.7.6 — frames built here byte by byte, not with src/siec/; the cryptography of k1_sha1/k1_aes is checked
+ * by test vectors on the host), installs the keys (NEW_KEY, SET_KEY) and lets the station's data through (SET_STATION
+ * authorized), and gives it an address (a small DHCP server: OFFER, ACK). The address from the router reaching K1 is the proof that data flows encrypted both ways (the station's request — its pairwise key;
  * our broadcast answer — the group key). A wrong password: message 2 with a bad MIC → message 1 again, after
  * PROBY_1 of them the station is sent away (reason 15, as hostapd). Negative: right after the association a frame too
  * short for its header, and before the real message 3 a forged one (bad MIC) — siec must refuse both and go on.
- * Nothing here logs a name of a network. */
+ * 0.31.0 (RYZYKA R74): "K1-TEST" offers protected management frames (802.11w); a station that takes them gets their key
+ * (IGTK, 12.7.2) in message 3, and a few seconds after the log-in a forged frame "you are disconnected" goes out in this
+ * router's name, without the key — from a monitor card, as an attacker would send it. K1 must stay connected. No names in the log. */
 #include "k1_test.h"
 
 #include <arpa/inet.h>
@@ -34,6 +35,7 @@
 #define AP_MAKS 2
 #define PROBY_1 4          /* message 1 at most this many times */
 #define ODSTEP_1 2.0       /* s between them (TCG is slow) */
+#define PODROBIONA_PO 4.0  /* s after the log-in: the forged frame */
 
 struct ap {
     int nr, j, wpa2, eapol, dhcp, podsiec;
@@ -45,14 +47,15 @@ struct ap {
         uint8_t mac[6], rsn[64], anonce[32], kck[16], kek[16], tk[16];
         size_t dl_rsn;
         uint64_t licznik;
-        int proby;
-        double nastepny;
+        int proby, pmf;
+        double nastepny, podrobiona;
     } s;
 };
 static struct ap ap[AP_MAKS];
 static int n_ap, mgmt = -1, prosby = -1;
 static uint16_t rodzina;
-static uint8_t gtk[16];
+static uint8_t gtk[16], igtk[16];
+static int nasluch = -1; /* the monitor card's packet socket: frames as they are */
 
 static void be(uint8_t *p, uint64_t v, int n)
 {
@@ -116,7 +119,8 @@ int ap_dodaj(int nr, const char *nazwa, const uint8_t mac[6], int j, const uint8
         return -ENOSPC;
     if (mgmt < 0 && ((mgmt = k1_nl_otworz()) < 0 || (prosby = k1_nl_otworz()) < 0 ||
                      k1_nl_rodzina(prosby, "nl80211", &rodzina, NULL, NULL) != 0 ||
-                     getrandom(gtk, sizeof gtk, 0) != (ssize_t)sizeof gtk))
+                     getrandom(gtk, sizeof gtk, 0) != (ssize_t)sizeof gtk ||
+                     getrandom(igtk, sizeof igtk, 0) != (ssize_t)sizeof igtk))
         return -EIO;
     memset(a, 0, sizeof *a);
     a->nr = nr;
@@ -180,15 +184,19 @@ static int odpowiedz(const struct ap *a, uint16_t fc, const uint8_t *cialo, size
 static int stacja(const struct ap *a, int cmd, const uint8_t *stawki, size_t n_st, int autoryzuj)
 {
     struct k1_nl_wiad w;
-    uint16_t aid = 1, nasluch = 10;
+    uint16_t aid = 1, co_ile = 10;
     struct nl80211_sta_flag_update f = { .mask = 1u << NL80211_STA_FLAG_AUTHORIZED,
                                          .set = autoryzuj ? 1u << NL80211_STA_FLAG_AUTHORIZED : 0 };
+    if (cmd == NL80211_CMD_NEW_STATION && a->s.pmf) {
+        f.mask |= 1u << NL80211_STA_FLAG_MFP;
+        f.set |= 1u << NL80211_STA_FLAG_MFP;
+    }
     k1_nl_nowa(&w, rodzina, (uint8_t)cmd, 0);
     k1_nl_atr32(&w, NL80211_ATTR_IFINDEX, (uint32_t)a->nr);
     k1_nl_atr(&w, NL80211_ATTR_MAC, a->s.mac, 6);
     if (cmd == NL80211_CMD_NEW_STATION) {
         k1_nl_atr(&w, NL80211_ATTR_STA_AID, &aid, 2);
-        k1_nl_atr(&w, NL80211_ATTR_STA_LISTEN_INTERVAL, &nasluch, 2);
+        k1_nl_atr(&w, NL80211_ATTR_STA_LISTEN_INTERVAL, &co_ile, 2);
         k1_nl_atr(&w, NL80211_ATTR_STA_SUPPORTED_RATES, stawki, n_st);
     }
     if (cmd != NL80211_CMD_DEL_STATION)
@@ -222,6 +230,7 @@ static void skojarz(struct ap *a, const uint8_t *f, size_t n, int ponownie)
         }
         p += 2u + f[p + 1];
     }
+    a->s.pmf = a->s.dl_rsn >= 22 && (a->s.rsn[20] & 0x80) != 0;
     odp[0] = (uint8_t)(0x01 | (a->wpa2 ? 0x10 : 0));
     odp[2] = (uint8_t)((a->wpa2 && a->s.dl_rsn == 0) || n_st == 0 ? 1 : 0); /* status: refused without RSN / rates */
     odp[4] = 0x01;
@@ -236,7 +245,8 @@ static void skojarz(struct ap *a, const uint8_t *f, size_t n, int ponownie)
     odpowiedz(a, ponownie ? 0x0030 : 0x0010, odp, 8u + odp[7]);
     if (odp[2] != 0)
         return;
-    k1_log(TAG, "punkt dostępu testowy: sieć %d — stacja połączona%s", a->j + 1, a->wpa2 ? ", logowanie WPA2" : "");
+    k1_log(TAG, "punkt dostępu testowy: sieć %d — stacja połączona%s", a->j + 1,
+           !a->wpa2 ? "" : a->s.pmf ? ", logowanie WPA2 z ochroną ramek" : ", logowanie WPA2");
     if (a->wpa2) {
         static const uint8_t krotka[20] = { 2, 3, 0, 95, 2 }; /* negative: an EAPOL-Key frame shorter than its header */
         struct sockaddr_ll l = { .sll_family = AF_PACKET, .sll_protocol = htons(ETH_P_PAE), .sll_ifindex = a->nr,
@@ -345,21 +355,27 @@ static int mic_dobry(const struct ap *a, const uint8_t *f, size_t n)
 static void klucze(const struct ap *a)
 {
     struct k1_nl_wiad w;
-    uint8_t idx[2] = { 0, 1 };
+    uint8_t idx[5] = { 0, 1, 1, 4, 4 };
     int i;
-    for (i = 0; i < 3; i++) { /* the station's pairwise key, the group key, the group key as the default */
+    /* the station's pairwise key, the group key, the group key as the default; the key of protected frames, the default */
+    for (i = 0; i < (a->s.pmf ? 5 : 3); i++) {
         size_t z;
-        k1_nl_nowa(&w, rodzina, i < 2 ? NL80211_CMD_NEW_KEY : NL80211_CMD_SET_KEY, 0);
+        k1_nl_nowa(&w, rodzina, i == 2 || i == 4 ? NL80211_CMD_SET_KEY : NL80211_CMD_NEW_KEY, 0);
         k1_nl_atr32(&w, NL80211_ATTR_IFINDEX, (uint32_t)a->nr);
         if (i == 0)
             k1_nl_atr(&w, NL80211_ATTR_MAC, a->s.mac, 6);
         z = k1_nl_zagniezdz(&w, NL80211_ATTR_KEY);
-        k1_nl_atr(&w, NL80211_KEY_IDX, &idx[i == 0 ? 0 : 1], 1);
-        if (i < 2) {
-            k1_nl_atr(&w, NL80211_KEY_DATA, i == 0 ? a->s.tk : gtk, 16);
-            k1_nl_atr32(&w, NL80211_KEY_CIPHER, 0x000FAC04u);
+        k1_nl_atr(&w, NL80211_KEY_IDX, &idx[i], 1);
+        if (i == 2 || i == 4) {
+            k1_nl_atr(&w, i == 2 ? NL80211_KEY_DEFAULT : NL80211_KEY_DEFAULT_MGMT, NULL, 0);
+            if (i == 2) { /* for broadcasts only (as hostapd): a station that comes back gets its message 1 unencrypted */
+                size_t t = k1_nl_zagniezdz(&w, NL80211_KEY_DEFAULT_TYPES);
+                k1_nl_atr(&w, NL80211_KEY_DEFAULT_TYPE_MULTICAST, NULL, 0);
+                k1_nl_koniec(&w, t);
+            }
         } else {
-            k1_nl_atr(&w, NL80211_KEY_DEFAULT, NULL, 0);
+            k1_nl_atr(&w, NL80211_KEY_DATA, i == 0 ? a->s.tk : i == 1 ? gtk : igtk, 16);
+            k1_nl_atr32(&w, NL80211_KEY_CIPHER, i == 3 ? 0x000FAC06u : 0x000FAC04u);
         }
         k1_nl_koniec(&w, z);
         if (k1_nl_wyslij(prosby, &w, NULL, NULL, 2000) != 0)
@@ -370,7 +386,7 @@ static void klucze(const struct ap *a)
 /* Message 2: our keys from both nonces; the MIC proves the station has the password. Then message 3. */
 static void wiadomosc_2(struct ap *a, const uint8_t *f, size_t n)
 {
-    uint8_t b[76], ptk[48], d[128], z[136];
+    uint8_t b[76], ptk[48], d[160], z[168];
     size_t dl = 0, dd = (size_t)(f[97] << 8 | f[98]);
     int adr = memcmp(a->mac, a->s.mac, 6) < 0, non = memcmp(a->s.anonce, f + 17, 32) < 0;
     memcpy(b, adr ? a->mac : a->s.mac, 6);
@@ -394,9 +410,16 @@ static void wiadomosc_2(struct ap *a, const uint8_t *f, size_t n)
     memcpy(d + dl, "\xdd\x16\x00\x0f\xac\x01\x01\x00", 8);
     memcpy(d + dl + 8, gtk, 16);
     dl += 24;
-    d[dl++] = 0xdd;
-    while (dl % 8 != 0)
-        d[dl++] = 0;
+    if (a->s.pmf) { /* the key of protected management frames: id 4, its counter 0 */
+        memcpy(d + dl, "\xdd\x1c\x00\x0f\xac\x09\x04\x00\0\0\0\0\0\0", 14);
+        memcpy(d + dl + 14, igtk, 16);
+        dl += 30;
+    }
+    if (dl % 8 != 0) {
+        d[dl++] = 0xdd;
+        while (dl % 8 != 0)
+            d[dl++] = 0;
+    }
     k1_aes_zawin(a->s.kek, d, dl, z);
     if (a->s.proby == 1) { /* negative: a forged message 3 (bad MIC) first — the station must refuse it and live on */
         uint8_t zly_kck[16];
@@ -434,13 +457,62 @@ static void odbierz_eapol(struct ap *a)
             klucze(a);
             stacja(a, NL80211_CMD_SET_STATION, NULL, 0, 1);
             a->s.stan = 3;
+            a->s.podrobiona = a->s.pmf ? k1_teraz() + PODROBIONA_PO : 0;
             k1_log(TAG, "punkt dostępu testowy: sieć %d — logowanie WPA2 udane, klucze wpisane", a->j + 1);
         }
     }
 }
 
+/* A monitor card on the first access point's radio: what is written to its socket goes out as it is. Its interface. */
+static int karta_nasluchu(int nr)
+{
+    struct k1_nl_wiad w;
+    int r;
+    k1_nl_nowa(&w, rodzina, NL80211_CMD_NEW_INTERFACE, 0);
+    k1_nl_atr32(&w, NL80211_ATTR_IFINDEX, (uint32_t)nr);
+    k1_nl_atr(&w, NL80211_ATTR_IFNAME, "k1podsluch", 11);
+    k1_nl_atr32(&w, NL80211_ATTR_IFTYPE, NL80211_IFTYPE_MONITOR);
+    if ((r = k1_nl_wyslij(prosby, &w, NULL, NULL, 2000)) != 0)
+        return r;
+    nr = (int)if_nametoindex("k1podsluch");
+    return nr > 0 && (r = karta_wlacz(nr, 1)) == 0 ? nr : r != 0 ? r : -ENODEV;
+}
+
+/* A forged deauthentication: from the router's address to the station, without any key (reason 7). */
+static void podrobione_rozlaczenie(struct ap *a)
+{
+    uint8_t f[8 + 26] = { 0, 0, 8 }; /* radiotap: version 0, 8 bytes, no fields */
+    struct sockaddr_ll l;
+    int r;
+    a->s.podrobiona = 0;
+    if (nasluch < 0) {
+        if ((r = karta_nasluchu(a->nr)) < 0) {
+            k1_log(TAG, "punkt dostępu testowy: karta nasłuchu: %s", strerror(-r));
+            return;
+        }
+        memset(&l, 0, sizeof l);
+        l.sll_family = AF_PACKET;
+        l.sll_protocol = htons(ETH_P_ALL);
+        l.sll_ifindex = r;
+        nasluch = socket(AF_PACKET, SOCK_RAW | SOCK_CLOEXEC | SOCK_NONBLOCK, htons(ETH_P_ALL));
+        if (nasluch < 0 || bind(nasluch, (struct sockaddr *)&l, sizeof l) != 0) {
+            k1_log(TAG, "punkt dostępu testowy: gniazdo nasłuchu: %s", strerror(errno));
+            return;
+        }
+    }
+    f[8] = 0xc0;
+    memcpy(f + 8 + 4, a->s.mac, 6);
+    memcpy(f + 8 + 10, a->mac, 6);
+    memcpy(f + 8 + 16, a->mac, 6);
+    f[8 + 24] = 7;
+    r = send(nasluch, f, sizeof f, 0) == (ssize_t)sizeof f;
+    k1_log(TAG, "punkt dostępu testowy: sieć %d — podrobiona ramka rozłączenia %s", a->j + 1, r ? "wysłana" : strerror(errno));
+}
+
 static void czas_ap(struct ap *a, double t)
 {
+    if (a->s.stan == 3 && a->s.podrobiona > 0 && t >= a->s.podrobiona)
+        podrobione_rozlaczenie(a);
     if (a->s.stan == 1 && t >= a->s.nastepny) {
         if (a->s.proby >= PROBY_1) {
             wyrzuc(a, 15, "brak dobrej wiadomości 2 — złe hasło");

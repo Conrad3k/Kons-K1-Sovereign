@@ -136,7 +136,7 @@ NTP_OD_1900 = 2208988800
 
 
 def ntp_z_ramki(r):
-    """A question of K1 to a time server (UDP → 123): {serwer, port, znacznik (the transmit timestamp), bajt0} or None."""
+    """A question of K1 to a time server (UDP → 123): {mac (where the frame goes), serwer, port, znacznik (the transmit timestamp), bajt0} or None."""
     if len(r) < 42 or struct.unpack("!H", r[12:14])[0] != ETH_IP or r[23] != 17:
         return None
     l4 = 14 + (r[14] & 15) * 4
@@ -144,7 +144,7 @@ def ntp_z_ramki(r):
     d = r[l4 + 8:]
     if cp != 123 or len(d) < 48:
         return None
-    return {"serwer": r[30:34], "port": zp, "znacznik": d[40:48], "bajt0": d[0], "dlugosc": len(d)}
+    return {"mac": r[0:6], "serwer": r[30:34], "port": zp, "znacznik": d[40:48], "bajt0": d[0], "dlugosc": len(d)}
 
 
 def ntp(pytanie, czas, znacznik=None, warstwa=2, skok=0):

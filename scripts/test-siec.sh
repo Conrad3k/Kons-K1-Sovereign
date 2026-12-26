@@ -6,8 +6,8 @@
 #      TCP 1–1024 i popularne wyższe, datagramy UDP: od K1 przychodzą tylko jego zapytania DHCP
 #   3. router odpowiada — najpierw złymi pakietami DHCP (za krótki, obca transakcja, złe opcje, zła suma, adres 127.0.0.1):
 #      odrzucone, usługa działa dalej; potem dobrze: OFFER → REQUEST → ACK → nadzorca ustawia adres („połączono”)
-#   4. z adresem (T3 w ADR 0039): ARP tylko o własny adres; ping, ICMP, UDP — cisza; SYN na każdy port → tylko TCP RST
-#      (żadnego SYN-ACK: nic nie nasłuchuje); SYN spoza sieci → RST przez router (trasa domyślna)
+#   4. z adresem (T3 w ADR 0039): ARP tylko o własny adres; ping, ICMP, UDP i SYN na każdy port — cisza (ADR 0119; jądro
+#      bez łatki 0002 odpowiada RST); trasa domyślna: pytania do serwerów czasu idą przez router (p. 7)
 #   5. odnowienie dzierżawy (30 s): REQUEST prosto do routera, ACK — „dzierżawa odnowiona”
 #   6. kabel wyjęty (monitor QEMU set_link) → „kabel odłączony”, bez adresu; włożony → znów adres
 #   Widać to (0.9.0 krok 7): ikona sieci na górnym pasku w stanach „łączę”, „połączono”, „kabel odłączony”; Ustawienia →
@@ -204,7 +204,9 @@ sprawdz("Ustawienia → Sieć: kafelek „Intel 82574L — Połączono”, szcze
 t_ = q.tekst()
 sprawdz("Ustawienia → Sieć: w logu bez adresu (adres widać tylko w oknie)", "10.0.2.15" not in t_ and "10.0.2.2" not in t_)
 
-# --- 4. with the address: ARP for our address only, RST for every SYN, nothing else ---
+# --- 4. with the address: ARP for our address only, silence for every SYN (K1's patch of the kernel, ADR 0119) ---
+# Without the patch (left out by the build: jadro/latki/README.md) the plain kernel answers every SYN with a RST.
+CISZA_TCP = os.environ.get("K1_LATKA_TCP") == "1"
 t0 = time.time()
 siec.wyslij_wszystkie(skan())
 
@@ -216,10 +218,10 @@ def bez_rst():
 
 
 for _ in range(3):  # a frame can get lost in a burst of a thousand: like a scanner, ask the silent ports again
-    if q.czekaj_na(lambda: not bez_rst(), 20):
+    if q.czekaj_na(lambda: not bez_rst(), 5 if CISZA_TCP else 20):
         break
     siec.wyslij_wszystkie([s.tcp_syn(p) for p in bez_rst()])
-q.czekaj_na(lambda: not bez_rst(), 30)
+q.czekaj_na(lambda: not CISZA_TCP and not bez_rst(), 5 if CISZA_TCP else 30)
 q.czekaj_na(lambda: False, 3)  # whatever comes late
 rodzaje = {}
 for r in od_k1(t0):
@@ -227,16 +229,24 @@ for r in od_k1(t0):
 arp = [r for r in od_k1(t0) if rodzaj(r) == "arp-odpowiedz"]
 sprawdz(f"z adresem: ARP tylko o własny adres (od K1: {rodzaje})",
         len(arp) == 2 and all(r[28:32] == s.IP_K1 and r[22:28] == s.MAC_K1 for r in arp))
-sprawdz(f"z adresem: SYN na {len(TCP)} portów → każdy odpowiada TCP RST ({rodzaje.get('rst', 0)}), żadnego SYN-ACK (nic nie "
-        "nasłuchuje)", not bez_rst() and "syn-ack" not in rodzaje and "tcp" not in rodzaje, f"bez RST: {bez_rst()[:20]}")
+if CISZA_TCP:
+    sprawdz(f"z adresem: SYN na {len(TCP)} portów, każdy cztery razy → cisza (bez RST i SYN-ACK)",
+            not {"rst", "syn-ack", "tcp"} & set(rodzaje), str(rodzaje))
+else:
+    print("[k1] jądro bez łatki 0002 — zamknięte porty odpowiadają RST jak w zwykłym Linuksie")
+    sprawdz(f"z adresem: SYN na {len(TCP)} portów → każdy odpowiada TCP RST ({rodzaje.get('rst', 0)}), żadnego SYN-ACK (nic nie "
+            "nasłuchuje)", not bez_rst() and "syn-ack" not in rodzaje and "tcp" not in rodzaje, f"bez RST: {bez_rst()[:20]}")
 sprawdz("z adresem: ping, ICMP, UDP — cisza (jądro nie wysyła ICMP: ani „echo”, ani „port niedostępny”)",
         "icmp" not in rodzaje and "inne" not in rodzaje)
 t0 = time.time()
 siec.wyslij(s.tcp_syn(443, ip_nad=bytes([93, 184, 216, 34])))
-q.czekaj_na(lambda: [r for r in od_k1(t0) if rodzaj(r) == "rst"], 20)
+q.czekaj_na(lambda: [r for r in od_k1(t0) if rodzaj(r) == "rst"], 5 if CISZA_TCP else 20)
 rst = [r for r in od_k1(t0) if rodzaj(r) == "rst"]
-sprawdz("trasa domyślna: SYN spoza sieci → RST przez router (MAC routera)",
-        rst and rst[0][0:6] == s.MAC_SIEC and rst[0][30:34] == bytes([93, 184, 216, 34]))
+if CISZA_TCP:
+    sprawdz("z adresem: SYN spoza sieci → cisza", not rst)
+else:
+    sprawdz("trasa domyślna: SYN spoza sieci → RST przez router (MAC routera)",
+            rst and rst[0][0:6] == s.MAC_SIEC and rst[0][30:34] == bytes([93, 184, 216, 34]))
 
 # --- 5. renewing the lease (30 s: T1 = 15 s) ---
 sprawdz("odnowienie dzierżawy: REQUEST prosto do routera (od adresu K1), ACK — „dzierżawa odnowiona (30 s)”",
@@ -260,6 +270,8 @@ sprawdz(f"czas: K1 pytał serwery czasu — router (opcja DHCP 42) i stałe adre
         {bytes(m_["serwer"]) for m_ in p} >= {s.IP_SIEC, bytes([216, 239, 35, 0]), bytes([162, 159, 200, 1])} and
         all(m_["bajt0"] == 0x23 and m_["dlugosc"] == 48 and m_["port"] not in (123, 68) for m_ in p) and
         len({m_["znacznik"] for m_ in p}) == len(p))
+sprawdz("trasa domyślna: pytania do serwerów czasu spoza sieci idą przez router (MAC routera)",
+        all(m_["mac"] == s.MAC_SIEC for m_ in p if bytes(m_["serwer"]) != s.IP_SIEC))
 sprawdz("czas: serwery milczą → „żadnej dobrej odpowiedzi”, zegar bez zmian",
         "K1-SIEC: czas: żadnej dobrej odpowiedzi od serwerów czasu — zegar bez zmian" in q.tekst() and
         "zegar ustawiony z internetu" not in q.tekst())
@@ -373,6 +385,8 @@ fi
 
 echo "[k1] test sieci (0.9.0): karta, z zewnątrz nic nie odpowiada, adres od routera (DHCP), kabel"
 r=0
+latka_jadra 0002 && K1_LATKA_TCP=1 || K1_LATKA_TCP=0
+export K1_LATKA_TCP
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/siec.py" "$K1_REPO" "$TESTY" "$CZAS" || r=1
 echo "[k1] test sieci: zegar ustawiony z internetu przy otwartej strefie"
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/siec-strefa.py" "$K1_REPO" "$TESTY" 1500 "$K1_WYNIK/rdzen-test.squashfs" $EMULACJA || r=1

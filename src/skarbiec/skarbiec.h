@@ -9,6 +9,7 @@
  *   dostep.c      a file for an application after a gesture: "Otwórz za pomocą", the file picker (ADR 0030)
  *   miejsce.c     the room for files, K1-DANE to the end of its USB stick (0.8.1 step 3, ADR 0033)
  *   przerwy.c     work between requests: compaction in steps (0.8.2, ADR 0036)
+ *   klucz_sen.c   the key wiped while the computer sleeps, back with the password (0.31.0, ADR 0121)
  *   strefy.c      the disks of the zones that remember: who may name their pieces, room, deleting (0.10.0 step 5)
  *   zalegle.c     replies a client's full channel did not take yet: they wait and go in order (0.9.0, zalegle.h)
  *
@@ -73,7 +74,16 @@ void do_klienta(int fd, struct k1_komunikat m, int przekaz);
 void do_nadzorcy(struct k1_komunikat m); /* main.c: a message on the control channel */
 void do_nadzorcy_z(struct k1_komunikat m, int fd); /* …with a descriptor */
 
+/* klucz_sen.c (0.31.0, ADR 0121): the key of the data leaves the memory while the computer sleeps */
+int klucz_spi(void);           /* 1: it is gone — only the password screen is served */
+void klucz_zabierz(void);      /* SKARB_KLUCZ, once the channels are quiet: wiped (with a password), nadzorca told */
+int klucz_odloz(const struct k1_komunikat *m); /* a message of nadzorca without a descriptor: 1 — it waits for the key */
+int klucz_przywroc(const char *haslo, void (*wykonaj)(const struct k1_komunikat *m)); /* K1_MAG_*; what waited is done */
+void sterowanie_wykonaj(const struct k1_komunikat *m); /* main.c: a checked message of nadzorca without a descriptor */
+
 /* dok_kanal.c */
+void dok_wymaz_bufory(void); /* the plaintext of files left in our buffers (klucz_sen.c)… */
+void dok_wymaz_tresc(void);  /* …those of dokumenty.c and dok_zapis.c */
 /* A K1_KOM_DOK_* request of a client (owner `wl`) on channel `fd`; `fd_in` = attached memfd or -1 (closed here).
  * Returns 1 when files changed (the caller tells every client allowed to list them). */
 int dok_obsluz(int fd, int wl, const struct k1_komunikat *m, int fd_in);

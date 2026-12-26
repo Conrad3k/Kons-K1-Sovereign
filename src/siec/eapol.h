@@ -62,10 +62,18 @@ int k1_eapol_mic_dobry(const uint8_t *r, size_t n, const uint8_t kck[16]);
 size_t k1_eapol_buduj(uint8_t *r, size_t maks, uint16_t info, uint64_t licznik, const uint8_t *nonce,
                       const uint8_t *dane, size_t dl_danych, const uint8_t kck[16]);
 
-/* The unwrapped key data (n bytes) → the router's RSN element (*rsn, *dl_rsn: the whole element) and the group key
- * (GTK KDE: its key id 1..3, the key 16 or 32 bytes); NULL: not looked for. 0, or K1_EAPOL_ZLE_DANE (an element
- * longer than what is left, no group key when asked for, a second one, padding that is not zeros). */
-int k1_eapol_kde(const uint8_t *d, size_t n, const uint8_t **rsn, size_t *dl_rsn, int *id_grupy, uint8_t *klucz_grupy,
-                 size_t *dl_klucza_grupy);
+/* What the unwrapped key data holds. */
+struct k1_kde {
+    const uint8_t *rsn; /* the router's security element, whole (inside the key data); NULL: none */
+    size_t dl_rsn;
+    int id_gtk;         /* the group key (GTK KDE): its id 1..3 (0: none), 16 or 32 bytes */
+    uint8_t gtk[32];
+    size_t dl_gtk;
+    int id_igtk;        /* 0.31.0: the key of protected management frames (IGTK KDE): its id 4 or 5 (0: none) */
+    uint8_t igtk[16], ipn[6];
+};
+/* The unwrapped key data (n bytes) → *k: 0, or K1_EAPOL_ZLE_DANE (an element longer than what is left, no group key, a
+ * second one, a key of a wrong length or id, padding that is not zeros). Which of the others must be there: the caller. */
+int k1_eapol_kde(const uint8_t *d, size_t n, struct k1_kde *k);
 
 #endif

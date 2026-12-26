@@ -17,9 +17,11 @@ LISTA=$K1_BUDOWA/k1efi.lista
 { cat "$K1_BUDOWA/initramfs.lista"; printf 'file /rdzen.squashfs %s 0400 0 0\n' "$K1_WYNIK/rdzen.squashfs"; } > "$LISTA"
 # 0.13.0 step 4 (ADR 0059): the release's line (jadro/cmdline-wydanie: console=ttynull — nothing on the serial port) plus
 # noinitrd (see jadro/k1-zamkniete.config); the test copy k1-test.efi (only in the tests' ISO and USB images, never
-# released) adds console=ttyS0 panic=-1 at the end — the later ones win: the log on the serial port, no wait on a panic.
+# released) adds 8250.nr_uarts=4 console=ttyS0 panic=-1 at the end — the later ones win: the log on the serial port, no
+# wait on a panic. The release has no serial port at all (8250.nr_uarts=0, 0.31.0, ADR 0119: the driver finds none).
 LINIA="$(cat "$K1_REPO/jadro/cmdline-wydanie") k1.rdzen_skrot=$(cat "$K1_WYNIK/rdzen.squashfs.skrot") noinitrd quiet loglevel=7"
 case " $LINIA " in *" console=ttyS"*) blad "jadro/cmdline-wydanie: wydanie bez konsoli na porcie szeregowym (ADR 0059)" ;; esac
+case " $LINIA " in *" 8250.nr_uarts=0 "*) ;; *) blad "jadro/cmdline-wydanie: wydanie bez portów szeregowych (8250.nr_uarts=0, ADR 0119)" ;; esac
 # SBAT (0.13.0 step 2, ADR 0057): the generation of K1 — the same number nadzorca keeps in the TPM
 GENERACJA=$(sed -n 's/^#define K1_GENERACJA \([0-9][0-9]*\)$/\1/p' "$K1_REPO/src/wspolne/k1_tpm.h")
 [ -n "$GENERACJA" ] || blad "brak K1_GENERACJA w src/wspolne/k1_tpm.h"
@@ -53,7 +55,7 @@ zamkniete() {
     podpisz_efi "$2.niepodpisany" "$2"
 }
 # the test copy first: the kernel's build directory ends with the release's configuration (the CI cache keeps it)
-zamkniete "$LINIA console=ttyS0 panic=-1" "$K1_WYNIK/k1-test.efi"
+zamkniete "$LINIA 8250.nr_uarts=4 console=ttyS0 panic=-1" "$K1_WYNIK/k1-test.efi"
 zamkniete "$LINIA" "$K1_WYNIK/k1.efi"
 # 0.29.0 (ADR 0108): the probe GRUB uses to see whether Secure Boot knows K1's key (grub_klucz, wspolne.sh)
 python3 -I "$K1_REPO/narzedzia/probka_klucza.py" "$K1_WYNIK/klucz.efi.niepodpisany"

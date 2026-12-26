@@ -44,6 +44,14 @@ void sen(void)
     EXPECT(zle(K(K1_KOM_STREFA_ZEGAR, 0, 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_STREFA_ZEGAR, 3, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) &&
            zle(K(K1_KOM_STREFA_ZEGAR, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && zle(K(K1_KOM_STREFA_ZEGAR, 0, 0, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
     /* none of them brings a descriptor; "Uśpij" from the Start menu and the password screen */
+    /* 0.31.0 (ADR 0121): the key of the data during sleep */
+    EXPECT(ok(K(K1_KOM_SKARB_KLUCZ, 0, 1, 0, 0, 0, 0), K1_KIER_STEROWANIE) && zle(K(K1_KOM_SKARB_KLUCZ, 0, 0, 0, 0, 0, 0), K1_KIER_STEROWANIE));
+    EXPECT(ok(K(K1_KOM_SKARB_KLUCZ, 0, 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && ok(K(K1_KOM_SKARB_KLUCZ, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SKARB_KLUCZ, 0, 2, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && zle(K(K1_KOM_SKARB_KLUCZ, 1, 1, 0, 0, 0, 0), K1_KIER_STEROWANIE) &&
+           zle(K(K1_KOM_SKARB_KLUCZ, 0, 1, 0, 0, 0, 1), K1_KIER_STEROWANIE) && zle(K(K1_KOM_SKARB_KLUCZ, 0, 1, 0, 0, 0, 0), K1_KIER_DO_SKARBCA));
+    EXPECT(ok(K(K1_KOM_STREFA_KLUCZ, 0, 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) && ok(K(K1_KOM_STREFA_KLUCZ, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_STREFA_KLUCZ, 0, 2, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_STREFA_KLUCZ, 0, 1, 1, 0, 0, 0), K1_KIER_OD_NADZORCY) &&
+           zle(K(K1_KOM_STREFA_KLUCZ, 0, 1, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
     for (uint16_t t = K1_KOM_SEN; t <= K1_KOM_STREFA_POBUDKA; t++)
         for (int kier = 1; kier <= K1_KIER_MAKS; kier++)
             EXPECT(!k1_komunikat_z_deskryptorem(t, (enum k1_kanal_kierunek)kier));

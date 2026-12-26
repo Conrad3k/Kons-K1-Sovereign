@@ -114,10 +114,9 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   pasy wokół wnętrza (obwódka, zarys — bez kopiowania obrazu okna). Położenia poza elementami są w pikselach ekranu:
   `na_ekran(v)`, `na_ekranie(…)`, `strefa_nad()` (pasek tytułu z obwódką), `strefa_obszar()`; obszar roboczy liczy
   `K1_PASEK_GORNY` i `K1_PANEL_MARGINES` w skali (`rozmiar.c`). Kursor powstaje w skali przy starcie i przy każdej nowej
-  skali (`kursor_przygotuj`, `s.kursor_wym`). Okno aplikacji K1 po zmianie skali, nowe okno w skali innej niż
-  100 % i nowe okno na ekranie mniejszym niż 1280 × 800 (`WZORCE_W`, `WZORCE_H`) stają w obszarze roboczym (`rozmiar_dopasuj`: dół nad
-  dolnym paskiem, prawa krawędź na ekranie, góra pod górnym — gdy okno jest wyższe, wygrywa góra; przy 100 % na większym ekranie okna
-  stoją w kaskadzie na środku — wzorzec Zasobów 1280 × 800 ma dolny pasek nad oknem); okna sesji —
+  skali (`kursor_przygotuj`, `s.kursor_wym`). Nowe okno i okno aplikacji K1 po zmianie
+  skali stają w obszarze roboczym (`rozmiar_dopasuj`: dół nad dolnym paskiem, prawa krawędź na ekranie, góra pod górnym — gdy okno
+  jest wyższe, wygrywa góra; okno, które się mieści, stoi w kaskadzie na środku); okna sesji —
   przy następnym sprawdzeniu obszaru (zmaksymalizowane od nowa na cały obszar). Zapamiętany rozmiar okna sesji jest w pikselach interfejsu (tę samą sesję otwartą przy innej skali
   ekran przelicza na piksele ekranu; najmniejszy rozmiar — `K1_OKNO_MIN_*` w najmniejszej skali, żeby żaden zapis nie
   wypadł poza zakres). Pierwszy rozmiar okna strefy (VMM, `okno.c`) też bierze skalę: odstęp od brzegów ekranu i górna
@@ -165,6 +164,7 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `KLATKI_STREF` (ADR 0096) | nadzorca → ekran (kanał sterujący) | tylko nadzorca | ile klatek na sekundę najwyżej pokazują okna stref według planu zasilania: `obiekt` = 0, `a` = `K1_KLATKI_MIN` (30)…`K1_HZ_MAKS` albo 0 (tyle, ile ekran), reszta 0. Ekran nie pomija klatek sam — wysyła strefom nowe `WITAJ` z niższym odświeżaniem (`klatki_stref.c`) |
 | `GLOSNOSC_POKAZ` (0.12.0 krok 2, D4: A) | powłoka → ekran | tylko powłoka | po klawiszu głośności: `obiekt` = 0, `a` = głośność 0…100, `b` = 1 wyciszone, `c` = wyjście `K1_DZW_WYJSCIE_*` (BRAK: komputer bez karty — wtedy `a` = `b` = 0). Ekran pokazuje na 1,5 s **pigułkę głośności** (`glosnosc.c`) |
 | `JEZYK` (ADR 0100) | nadzorca → ekran i ekran → nadzorca (kanał sterujący) | nadzorca; ekran | `obiekt` = 0, `a` = język `K1_JEZYK_*`, `b` = motyw (0 jasny, 1 ciemny), reszta 0. Od nadzorcy: co mówi grubenv, liczy się do wczytania ustawień ze skarbca. Do nadzorcy: co obowiązuje — on zapisuje to w grubenv i uruchamia strefy w tym języku |
+| `ZNAKI` (ADR 0123) | nadzorca → ekran (kanał sterujący) i ekran → klient z oknem K1 | nadzorca; ekran | wszystkie pola 0; + plik zapasowych znaków `/rdzen/czcionki/znaki`, otwarty tylko do odczytu. Klient dostaje go tuż przed pierwszym `WITAJ`, mapuje tylko do odczytu i sprawdza (`k1_znaki_z_fd`); VMM strefy i wejście go nie dostają |
 | `KLAWISZE_PULPITU` (ADR 0101) | powłoka → ekran | tylko powłoka, jej warstwa pulpitu | `a` = 1: gdy żadne okno nie ma fokusu, klawisze idą do warstwy pulpitu (`KLAWISZ`) zamiast ruszać wskaźnikiem strzałkami; 0: koniec. Tak działa klawiatura na ekranie powitalnym |
 | `USTAW` | Ustawienia → ekran | Ustawienia; język, motyw i jasność także powłoka (ekran powitalny, okienko „Jasność”); klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150; `K1_UST_ODSWIEZANIE` — 0 (największe) albo Hz do `K1_HZ_MAKS`; `K1_UST_GLADZIK` — szybkość 1–3 i wyłączniki `K1_GLADZIK_*`; `K1_UST_JASNOSC` (0.23.0) — 5…100 %, także od powłoki (okienko „Jasność”), odrzucone bez podświetlenia; ekran pisze ją do podświetlenia i nie zapisuje w skarbcu |
 | `TAPETA_ZDJECIE` | Pliki, Podgląd → ekran | tabela nadawców (`zdjecie.c`) | zdjęcie na tapetę (0.8.0): szerokość, wysokość; + memfd z pikselami od dekodera |

@@ -1,8 +1,8 @@
 /* K1 — AES-128 (FIPS 197) and its key wrap (RFC 3394), only for Wi-Fi (0.9.1 step 2, ADR 0041 T4): the router sends
  * the group key of the network wrapped with a key of the connection (EAPOL-Key, descriptor version 2). The data itself
- * is encrypted by the kernel or the card (CCMP), not here. Small and plain (tables, not constant time: the keys it
- * handles live for one connection, and nothing else runs with them in the sandbox of siec). Checked with FIPS 197 and
- * RFC 3394 vectors (testy/host/test_krypto.c). Pure functions. */
+ * is encrypted by the kernel or the card (CCMP), not here. Constant time (0.31.0): no tables, no branch that depends on a key
+ * or on the data. Checked with FIPS 197 and RFC 3394 vectors and against a second AES with tables
+ * (testy/host/test_krypto.c). Pure functions. */
 #ifndef K1_AES_H
 #define K1_AES_H
 

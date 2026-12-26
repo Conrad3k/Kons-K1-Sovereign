@@ -250,6 +250,7 @@
 # --- Usługi (Zasoby): nazwa części zostaje polska, wyjaśnienie po angielsku
 "Dekoder filmów" = "Dekoder filmów (video decoder)"
 "Pośrednik grafiki" = "Pośrednik (graphics broker)"
+"Łącznik sieci" = "Network connector"
 "Skarbiec (dane)" = "Skarbiec (data vault)"
 "Ekran (kompozytor okien)" = "Ekran (window compositor)"
 "Wejście (klawiatura, mysz)" = "Wejście (keyboard, mouse)"
@@ -258,6 +259,7 @@
 "Instalator (zapis dysku)" = "Instalator (disk writer)"
 "Czytnik pendrive'a" = "Czytnik (USB stick reader)"
 "Zapis na pendrive" = "Pisarz (writing to a USB stick)"
+"Zwiadowca (czyta nośniki dla nadzorcy)" = "Zwiadowca (reads media for Nadzorca)"
 "Dekoder obrazów" = "Dekoder (image decoder)"
 "Sieć (adres od routera, Wi-Fi)" = "Sieć (router address, Wi-Fi)"
 "Dźwięk (karta dźwiękowa)" = "Dźwięk (sound card)"
@@ -390,3 +392,6 @@
 "Tokio" = "Tokyo"
 "Sydney" = "Sydney"
 "Auckland" = "Auckland"
+
+# 0.31.0
+"strony ustawień routera" = "your router's settings page"

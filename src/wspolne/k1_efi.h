@@ -1,5 +1,5 @@
-/* K1 — what a K1-EFI partition holds, read from its device (0.7.1): one reader for nadzorca (the disk list,
- * confirming a started slot) and the installer (which slot to write, which version runs). The format is in
+/* K1 — what a K1-EFI partition holds, read from its device (0.7.1): one reader for zwiadowca (0.31.0:
+ * it reads for nadzorca — the disk list, confirming a started slot) and the installer (which slot to write, which version runs). The format is in
  * k1_uklad.h (layout block, grubenv, slots) and k1_manifest.h (the slot manifests). A K1-EFI of K1 older than
  * 0.7.0 (no layout block) is not recognised (0.9.0: the manifest of K1 0.6.2–0.6.3 is no longer read). */
 #ifndef K1_EFI_H
@@ -22,6 +22,10 @@ struct k1_efi {
 /* Reads the partition behind `fd` (`rozmiar` bytes). 0 when it holds a layout block (format 2), -1 when not or
  * on an I/O error. */
 int k1_efi_czytaj(int fd, uint64_t rozmiar, struct k1_efi *e);
+
+/* 1: every field of `e` is what k1_efi_czytaj gives for a partition of `rozmiar` bytes with a layout block — nadzorca checks what
+ * zwiadowca read for it (k1_zwiad.h). */
+int k1_efi_dobre(const struct k1_efi *e, uint64_t rozmiar);
 
 /* The manifest of what the partition runs: that of the slot GRUB starts (all zeros when there is none: wersja 0). */
 const struct k1_manifest *k1_efi_dziala(const struct k1_efi *e);

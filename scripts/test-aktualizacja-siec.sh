@@ -178,6 +178,12 @@ pt = czekaj(r"K1-INSTALATOR: (\S+): wydanie wciąż jest najnowsze (\d+) min po 
 sprawdz("koniec zwłoki: K1 sprawdza jeszcze raz, wydanie wciąż jest (czas ze stopki strefy: serwer 25 min później)",
         pt and pt.group(1) == wersja and int(pt.group(2)) >= 20 and
         "koniec zwłoki wydania — sprawdzam" in q.tekst(), pt.group(0) if pt else "brak")
+# 0.31.0 (RYZYKA R69): the clock against the HTTPS server's: the first announcement agrees, the one after the waiting is
+# 25 minutes later — K1 takes the server's time
+sprawdz("zegar K1 zgodny z czasem serwera HTTPS przy pierwszym ogłoszeniu",
+        czekaj(r"K1-NADZORCA: zegar zgodny z czasem serwera HTTPS", czas=10))
+sprawdz("serwer HTTPS 25 minut dalej: K1 bierze jego czas",
+        czekaj(r"K1-NADZORCA: zegar nie zgadza się z czasem serwera HTTPS \(\+1[45]\d\d s\) — biorę czas serwera HTTPS", czas=10))
 b = czekaj(r"K1-GUI: okienko \(jest nowa wersja\): Zainstaluj (\d+),(\d+); Później (\d+),(\d+)", czas=120)
 sprawdz("okienko „Jest nowa wersja K1” na pulpicie — dopiero po zwłoce (NEGATYWNE: nie wcześniej)", b and pt and
         q.tekst().find("okienko (jest nowa wersja)") > q.tekst().find("wydanie wciąż jest najnowsze"))

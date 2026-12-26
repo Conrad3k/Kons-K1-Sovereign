@@ -12,7 +12,7 @@
 | `magazyn.c`, `naglowek.c`, `odcinki.c`, `spis.c` | format na dysku |
 | `szyfr.c` | XChaCha20-Poly1305 w AVX2 albo SSE2, bajt w bajt jak Monocypher |
 | `przerwy.c`, `miejsce.c` | porządkowanie w przerwach; miejsce na pliki |
-| `haslo.c`, `epoka.c` | hasło; stan magazynu dla TPM |
+| `haslo.c`, `klucz_sen.c`, `epoka.c` | hasło; klucz wymazany na czas snu; stan magazynu dla TPM |
 | `dokumenty.c`, `dok_*.c`, `dostep.c` | pliki, foldery, Kosz, prawa klientów |
 | `strefy.c` | dyski sesji i obrazy aplikacji ze Sklepu |
 
@@ -52,10 +52,15 @@ UID 103, klatka: baza + `pread64`, `pwrite64`, `fdatasync` (partycja i memfd —
 | siec | zapamiętane sieci Wi-Fi |
 | nadzorca | historia baterii, sesje, aktualizacje, plan zasilania; pliki ze stref; obrazy aplikacji |
 | VMM strefy | dysk swojej sesji; czyta obraz swojej aplikacji |
-| ekran hasła | tylko odblokowanie (`SKARB_ODBLOKUJ`): przy starcie otwiera magazyn; po śnie, gdy magazyn jest otwarty, tylko sprawdza hasło — z tym samym limitem prób — i mówi nadzorcy `BLOKADA` a = 0 (ADR 0109) |
+| ekran hasła | tylko odblokowanie (`SKARB_ODBLOKUJ`): przy starcie otwiera magazyn, po śnie oddaje mu klucz, nad sesją zablokowaną „Zablokuj” tylko sprawdza hasło — zawsze z tym samym limitem prób; potem nadzorca dostaje `BLOKADA` a = 0 (ADR 0109, 0121) |
 
 **Hasło** (ADR 0017): magazyn z hasłem jest zablokowany, póki ekran hasła go nie otworzy; do tej pory każda prośba dostaje „złe
 hasło”. Zmienia je tylko pulpit (ekran zabezpieczeń). Od trzeciej złej próby rosnąca przerwa: 5 s … 5 min.
+
+**Klucz na czas snu** (`klucz_sen.c`, ADR 0121): na `SKARB_KLUCZ` od nadzorcy skarbiec obsługuje to, co już czeka w kanałach (aż ucichną na 0,15 s,
+najwyżej 3 s), wymazuje klucz i bufory z treścią i odpowiada `SKARB_KLUCZ` a = 1 (a = 0: magazyn bez hasła, klucz zostaje). Do dobrego hasła
+odpowiada tylko ekranowi hasła: prośby innych czekają w ich kanałach, prośby nadzorcy (zegar, powiększenie) w skarbcu, a kompaktowanie i Kosz stoją.
+Odczyt i zapis bez klucza odmawia sam magazyn, więc żaden rekord nie powstanie z pustym kluczem.
 
 W logu są numery obiektów, rozmiary i wyniki — nigdy treść ani nazwy.
 

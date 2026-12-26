@@ -27,8 +27,9 @@ enum k1_wifi_stan {
     K1_WIFI_PRZELACZNIK = 1, /* the radio is off by the switch in the computer (hard rfkill) */
     K1_WIFI_WYLACZONE = 2,   /* off in Ustawienia (soft rfkill) */
     K1_WIFI_WLACZONE = 3,
+    K1_WIFI_ODPOCZYWA = 4,   /* 0.31.0: off by K1 while a cable works (soft rfkill) */
 };
-#define K1_WIFI_STAN_MAKS 3
+#define K1_WIFI_STAN_MAKS 4
 
 /* How a network is protected (SIEC_WIFI_SIEC b). */
 enum k1_wifi_zabezpieczenie {
@@ -43,13 +44,26 @@ enum k1_wifi_zabezpieczenie {
 #define K1_WIFI_ZABEZP_MAKS 7
 
 /* Joining a network (0.9.1 step 2): the ciphers of a connection, how siec asks nadzorca to join (SIEC_WIFI_POLACZ e). */
-enum { K1_WIFI_SZYFR_CCMP = 1, K1_WIFI_SZYFR_TKIP = 2 }; /* TKIP only as the group cipher of an older router */
-enum { K1_WIFI_TRYB_OTWARTA = 1, K1_WIFI_TRYB_WPA2_CCMP = 2, K1_WIFI_TRYB_WPA2_TKIP = 3 }; /* the latter two: the group */
-#define K1_WIFI_TRYB_MAKS 3
-/* Our security element (RSN, 22 bytes): version 1, the group cipher of the router, pairwise CCMP, AKM PSK, capabilities
- * 0 — in the association request (nadzorca) and in message 2 (siec); the router compares them. */
-#define K1_WIFI_RSN_NASZ 22
-void k1_wifi_rsn_nasz(int grupa, uint8_t wynik[K1_WIFI_RSN_NASZ]);
+enum {
+    K1_WIFI_SZYFR_CCMP = 1,
+    K1_WIFI_SZYFR_TKIP = 2, /* only as the group cipher of an older router */
+    K1_WIFI_SZYFR_BIP = 3,  /* 0.31.0: BIP-CMAC-128 — the group key of protected management frames */
+};
+enum {
+    K1_WIFI_TRYB_OTWARTA = 1,
+    K1_WIFI_TRYB_WPA2_CCMP = 2, /* this and the next one: the group cipher */
+    K1_WIFI_TRYB_WPA2_TKIP = 3,
+    K1_WIFI_TRYB_WPA2_PMF = 4,  /* 0.31.0: group CCMP and protected management frames (802.11w): nobody without the key
+                                 * can send "you are disconnected" in the router's name */
+};
+#define K1_WIFI_TRYB_MAKS 4
+/* Protected management frames as the router offers them, for a card that can (k1_wifi_cel.pmf). */
+enum { K1_WIFI_PMF_BRAK = 0, K1_WIFI_PMF_MOZNA = 1, K1_WIFI_PMF_WYMAGANA = 2 };
+/* Our security element (RSN): version 1, the group cipher of the router, pairwise CCMP, AKM PSK, capabilities 0 — 22
+ * bytes; in K1_WIFI_TRYB_WPA2_PMF the capability "management frames protected", no PMKID and the cipher BIP-CMAC-128 —
+ * 28 bytes. In the association request (nadzorca) and in message 2 (siec); the router compares them. Its length. */
+#define K1_WIFI_RSN_NASZ 28
+size_t k1_wifi_rsn_nasz(int tryb, uint8_t wynik[K1_WIFI_RSN_NASZ]);
 
 /* The connection as the person sees it (SIEC_WIFI_LISTA c, WIFI_POLACZENIE a). */
 enum k1_wifi_polaczenie {
@@ -83,7 +97,13 @@ int k1_wifi_nazwa_czysta(const uint8_t *ssid, size_t n, uint8_t wynik[K1_WIFI_NA
 void k1_wifi_nazwa_do_pol(const uint8_t t[K1_WIFI_NAZWA_MAKS], int czesc, int32_t p[5]);
 void k1_wifi_nazwa_z_pol(const int32_t p[5], int czesc, uint8_t t[K1_WIFI_NAZWA_MAKS]);
 
-/* One access point in the scan result (the memfd of SIEC_WIFI_WYNIKI): this header, then `dl_ie` bytes of its
+/* A scan result on its way from the kernel (the memfd of SIEC_WIFI_WYNIKI; 0.31.0, ADR 0122): nl80211's answers as they came,
+ * unread by nadzorca — for each its attributes' length (u32, native), the attributes, zeros up to 4 bytes. */
+#define K1_WIFI_JADRO_ODP 1024          /* answers (access points) at most… */
+#define K1_WIFI_JADRO_MAKS (256u << 10) /* …and bytes: the rest is left out */
+static inline size_t k1_wifi_wyrownaj(size_t n) { return (n + 3) & ~(size_t)3; }
+
+/* One access point as siec takes it out of them (src/siec/skan.c): this header, then `dl_ie` bytes of its
  * description exactly as the kernel gave them; the next record follows. Fixed layout, native byte order. */
 struct k1_wifi_rekord {
     uint8_t bssid[6];

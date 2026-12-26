@@ -1,14 +1,14 @@
-/* K1 strefa — the browser's connections (0.10.0 step 2, ADR 0043 T9): the connector. Each vsock connection the
- * guest opens to port POL_PORT (its relay, src/strefa/przekaznik) speaks SOCKS5 (lacznik.c): we look the name up in
- * DNS (a UDP socket from nadzorca to the router's DNS server), ask nadzorca for a TCP socket to the address (it checks
- * D3 and opens it), then pass bytes both ways. The vsock side (credit, packets, the guest's memory) is in vsock.c;
- * this file keeps each connection's state and its two buffers. Under mz.zamek: called from the processor threads
- * (the guest's packets) and from the main thread (sockets, nadzorca). Counts only in the log (invariant 8). */
+/* K1 strefa — the browser's connections (0.10.0 step 2, ADR 0043 T9). Each vsock connection the guest opens to port POL_PORT
+ * (its relay, src/strefa/przekaznik) speaks SOCKS5 first. What it says is hostile, so the VMM does not read it: the first bytes go
+ * to the zone's connector (lacznik_lacze.c; 0.31.0, ADR 0124), a process of its own, which answers with an address and a port (it
+ * also asks the DNS server). Then we ask nadzorca for a TCP socket to the address (it checks D3 and opens it) and pass bytes both
+ * ways — here, not through that process. The vsock side (credit, packets, the guest's memory) is in vsock.c; this file keeps each
+ * connection's state and its two buffers. Under mz.zamek: called from the processor threads (the guest's packets) and from the
+ * main thread (sockets, nadzorca, the connector). Counts only in the log (invariant 8). */
 #include <errno.h>
 #include <poll.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/random.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
@@ -17,21 +17,24 @@
 
 #include "k1_kanal.h"
 #include "k1_komunikat.h"
+#include "k1_lacznik.h"
 #include "k1_log.h"
 #include "k1_odbior.h"
+#include "k1_socks.h"
 #include "k1_teraz.h"
-#include "lacznik.h"
+#include "lacznik_lacze.h"
 #include "pliki.h"
 #include "filmy_lacze.h"
 #include "polaczenia.h"
 #include "udp.h"
 
-#define DNS_CZEKAJ 2.5 /* s before asking again; twice, then the name is not found */
+/* s for the connector to answer: it gives a name up by itself after 5 s, so silence means that it does not work */
+#define LACZNIK_S 12.0
 /* s for a server to answer (0.26.0, R95): the kernel alone tries for over two minutes, and a page with many addresses
  * that never answer would hold every place of the zone; the relay tells the program "host unreachable". */
 #define LACZENIE_S 20.0
 
-enum stan { WOLNE = 0, POWITANIE, PROSBA, NAZWA, NADZORCA, LACZENIE, JEST, KONIEC };
+enum stan { WOLNE = 0, POWITANIE, PROSBA, NADZORCA, LACZENIE, JEST, KONIEC };
 
 struct polaczenie {
     int stan;
@@ -45,13 +48,11 @@ struct polaczenie {
     size_t n_do;
     int tcp_koniec, gosc_koniec;    /* EOF from the socket / the guest sends no more */
     int tcp_blad;                   /* the socket ended with an error, or K1 closed it: the guest may not send either */
-    struct socks_cel cel;
-    uint16_t dns_id;
-    int dns_proby;
-    double czeka_od;                /* NAZWA: when the name was asked; LACZENIE: when the connecting began */
+    int32_t pytanie;                /* POWITANIE, PROSBA: the question the connector has not answered yet (0: none) */
+    size_t pytane;                  /* the bytes of `od` it was asked about (with pytanie 0: it said it needs more) */
+    double czeka_od;                /* when the connector was asked; LACZENIE: when the connecting began */
 };
 static struct polaczenie pol[K1_STREFA_POLACZENIA_MAKS];
-static int dns_fd = -1, dns_prosba;   /* the DNS socket; asked for and not yet answered */
 static unsigned long l_polaczen, l_odmow, l_nazw, l_bez_miejsca, l_ten_sam_port, l_poza_lista, l_bez_socks;
 static unsigned szczyt; /* the most slots taken at once */
 
@@ -180,8 +181,39 @@ struct pol_kredyt *pol_kredyt(int n)
     return &pol[n - 1].kr;
 }
 
-static void nazwa_szukaj(struct polaczenie *p);
-static void socks(struct polaczenie *p);
+/* Before the socket: "no" to the greeting has its own words. */
+static void odmow(struct polaczenie *p, int kod_socks)
+{
+    static const uint8_t nie[2] = { 5, 0xFF };
+    if (p->stan == POWITANIE)
+        dla_goscia(p, nie, 2);
+    zamknij(p, p->stan == POWITANIE ? -1 : kod_socks);
+}
+
+/* What the guest sent so far, to the connector — unless it still thinks, or knows all of it already. */
+static void zapytaj(struct polaczenie *p)
+{
+    if ((p->stan != POWITANIE && p->stan != PROSBA) || p->pytanie != 0 || p->n_od <= p->pytane)
+        return;
+    p->pytanie = lacznik_zapytaj(numer(p), p->stan == PROSBA ? K1_LACZ_ETAP_PROSBA : K1_LACZ_ETAP_POWITANIE, p->od, p->n_od);
+    if (p->pytanie < 0) {
+        p->pytanie = 0;
+        odmow(p, SOCKS_BLAD);
+    } else if (p->pytanie > 0) {
+        p->pytane = p->n_od < K1_LACZNIK_BAJTY ? p->n_od : K1_LACZNIK_BAJTY;
+        p->czeka_od = k1_teraz();
+    }
+}
+
+/* SOCKS5 not finished and the guest sends no more: nothing can come of it — closed (0.10.5 step 5: a client that connected to
+ * the relay and went away held its place until the zone ended). */
+static void bez_konca(struct polaczenie *p)
+{
+    if ((p->stan == POWITANIE || p->stan == PROSBA) && p->gosc_koniec && p->pytanie == 0 && p->n_od <= p->pytane) {
+        l_bez_socks++;
+        zamknij(p, -1);
+    }
+}
 
 /* Writes what the guest sent to the socket (connected); the rest waits for POLLOUT. */
 static void do_gniazda(struct polaczenie *p)
@@ -211,7 +243,7 @@ int pol_od_goscia(int n, const void *b, size_t dl)
     p->n_od += dl;
     p->kr.odebrane += (uint32_t)dl;
     if (p->stan == POWITANIE || p->stan == PROSBA)
-        socks(p);
+        zapytaj(p);
     else if (p->stan == JEST)
         do_gniazda(p);
     else if (p->stan == KONIEC) { /* nobody takes it: drop, give the credit back */
@@ -229,13 +261,7 @@ void pol_gosc_konczy(int n, int calkiem)
         zwolnij(p); /* an answer of nadzorca still to come: the slot waits for it (czeka_nadzorce) */
         return;
     }
-    if (p->stan == POWITANIE || p->stan == PROSBA) { /* SOCKS5 not finished and it sends no more: nothing can come of
-                                                       * it — closed (0.10.5 step 5: a client that connected to the
-                                                       * relay and went away held its place until the zone ended) */
-        l_bez_socks++;
-        zamknij(p, -1);
-        return;
-    }
+    bez_konca(p);
     do_gniazda(p);
 }
 
@@ -257,109 +283,80 @@ int pol_stan_dla_vsock(int n, int *koniec)
     return p->n_do > 0;
 }
 
-/* The SOCKS5 greeting and request from what the guest sent. */
-static void socks(struct polaczenie *p)
+/* --- the connector's answers (lacznik_lacze.c, main thread) --- */
+/* Can this be an answer at this point (k1_kom_lacznik.c checked its fields)? */
+static int pasuje(const struct polaczenie *p, const struct k1_komunikat *k)
 {
-    size_t z = 0;
-    int w;
-    if (p->stan == POWITANIE) {
-        w = socks_powitanie(p->od, p->n_od, &z);
-        if (w == 0)
-            return;
-        if (w < 0) {
-            static const uint8_t nie[2] = { 5, 0xFF };
-            dla_goscia(p, nie, 2);
-            zamknij(p, -1);
-            return;
-        }
-        static const uint8_t tak[2] = { 5, 0 };
-        dla_goscia(p, tak, 2);
+    if ((size_t)k->c > p->pytane)
+        return 0;
+    if (k->b == K1_LACZ_WIECEJ)
+        return p->pytane < K1_LACZNIK_BAJTY; /* no greeting and no request is that long */
+    return (p->stan == POWITANIE) == (k->b == K1_LACZ_POWITANIE || k->b == K1_LACZ_ZLE_POWITANIE);
+}
+
+static void popros_o_gniazdo(struct polaczenie *p, uint32_t adres, uint16_t port, int co)
+{
+    p->stan = NADZORCA;
+    p->czeka_nadzorce = 1;
+    do_nadzorcy(numer(p), adres, port, co);
+}
+
+void pol_lacznik_odp(const struct k1_komunikat *k)
+{
+    static const uint8_t tak[2] = { 5, 0 };
+    struct polaczenie *p = nr(k->obiekt);
+    size_t z = (size_t)k->c;
+    if (p == NULL || p->pytanie == 0 || p->pytanie != k->a)
+        return; /* about a connection that is gone */
+    p->pytanie = 0;
+    if (!pasuje(p, k)) {
+        odmow(p, SOCKS_BLAD);
+        return;
+    }
+    l_nazw += k->b == K1_LACZ_NAZWA || (k->b == K1_LACZ_ODMOWA && (k->e == SOCKS_BRAK_HOSTA || k->e == SOCKS_BRAK_SIECI));
+    l_poza_lista += k->b == K1_LACZ_POZA_LISTA;
+    switch (k->b) {
+    case K1_LACZ_WIECEJ:
+        zapytaj(p); /* more came meanwhile? */
+        bez_konca(p);
+        return;
+    case K1_LACZ_POWITANIE:
+        dla_goscia(p, tak, sizeof tak);
         p->stan = PROSBA;
-    } else {
-        w = socks_prosba(p->od, p->n_od, &z, &p->cel);
-        if (w == 0)
-            return;
-        if (w < 0) {
-            zamknij(p, -w);
-            return;
-        }
-        w = lacznik_cel(&p->cel, mz.opis->zgody, mz.tryb == K1_STREFA_TRYB_AKTUALIZACJA);
-        if (w == CEL_ODMOWA) { /* the download zone, a host not on its list (0.10.5); a zone without the network (0.14.0) */
-            l_poza_lista++;
-            zamknij(p, SOCKS_NIE_WOLNO);
-            return;
-        }
-        if (w == CEL_POBRANE) {
-            p->stan = NADZORCA;
-            p->czeka_nadzorce = 1;
-            do_nadzorcy(numer(p), 0, 0, K1_STREFA_POBRANE);
-        } else if (p->cel.adres != 0) {
-            p->stan = NADZORCA;
-            p->czeka_nadzorce = 1;
-            do_nadzorcy(numer(p), p->cel.adres, p->cel.port, K1_STREFA_TCP);
-        } else {
-            p->stan = NAZWA;
-            nazwa_szukaj(p);
-        }
+        break;
+    case K1_LACZ_ADRES:
+    case K1_LACZ_NAZWA:
+        popros_o_gniazdo(p, (uint32_t)k->d, (uint16_t)k->e, K1_STREFA_TCP);
+        break;
+    case K1_LACZ_POBRANE:
+        popros_o_gniazdo(p, 0, 0, K1_STREFA_POBRANE);
+        break;
+    default: /* ZLE_POWITANIE, ODMOWA, POZA_LISTA (0.10.5: a host not on the download zone's list) */
+        odmow(p, k->b == K1_LACZ_ODMOWA ? k->e : SOCKS_NIE_WOLNO);
+        return;
     }
     memmove(p->od, p->od + z, p->n_od - z);
     p->n_od -= z;
     p->kr.przekazane += (uint32_t)z;
-    if (p->stan == PROSBA && p->n_od > 0)
-        socks(p);
+    p->pytane = 0;
+    zapytaj(p);
+    bez_konca(p);
 }
 
-/* --- DNS --- */
-static void nazwa_pytaj(struct polaczenie *p)
+void pol_lacznik_jest(void)
 {
-    uint8_t b[NAZWA_MAKS + 32];
-    size_t n;
-    if (getrandom(&p->dns_id, sizeof p->dns_id, 0) != (ssize_t)sizeof p->dns_id)
-        p->dns_id = (uint16_t)(p->dns_id * 31u + 7u);
-    n = dns_zapytanie(b, sizeof b, p->dns_id, p->cel.nazwa);
-    p->czeka_od = k1_teraz();
-    p->dns_proby++;
-    if (n == 0 || write(dns_fd, b, n) != (ssize_t)n) {
-        if (n == 0)
-            zamknij(p, SOCKS_BLAD);
-    }
+    for (int i = 0; i < K1_STREFA_POLACZENIA_MAKS; i++)
+        zapytaj(&pol[i]);
 }
 
-static void nazwa_szukaj(struct polaczenie *p)
+void pol_lacznik_brak(int odmowa)
 {
-    l_nazw++;
-    if (dns_fd >= 0) {
-        nazwa_pytaj(p);
-    } else if (!dns_prosba) {
-        dns_prosba = 1;
-        p->czeka_nadzorce = 1;
-        do_nadzorcy(numer(p), 0, 0, K1_STREFA_DNS);
-    }
-}
-
-static void dns_odbierz(void)
-{
-    uint8_t b[1500];
-    ssize_t n = read(dns_fd, b, sizeof b);
-    int i;
-    if (n <= 0)
-        return;
-    for (i = 0; i < K1_STREFA_POLACZENIA_MAKS; i++) {
+    for (int i = 0; i < K1_STREFA_POLACZENIA_MAKS; i++) {
         struct polaczenie *p = &pol[i];
-        int w;
-        if (p->stan != NAZWA || p->dns_proby == 0)
-            continue;
-        w = dns_odpowiedz(b, (size_t)n, p->dns_id, p->cel.nazwa, &p->cel.adres);
-        if (w < 0)
-            continue;
-        if (w == 0) {
-            zamknij(p, SOCKS_BRAK_HOSTA);
-        } else {
-            p->stan = NADZORCA;
-            p->czeka_nadzorce = 1;
-            do_nadzorcy(numer(p), p->cel.adres, p->cel.port, K1_STREFA_TCP);
+        if ((p->stan == POWITANIE || p->stan == PROSBA) && (p->pytanie != 0 || (odmowa && p->n_od > p->pytane))) {
+            p->pytanie = 0;
+            odmow(p, SOCKS_BLAD);
         }
-        return;
     }
 }
 
@@ -399,10 +396,15 @@ static int nie_polaczenie(const struct k1_komunikat *k, int *fd)
         dzwiek_kanal(*fd);
     else if (udp_od_nadzorcy(k, fd)) /* 0.14.0 step 4: a socket of a UDP flow (udp.c) */
         ;
-    else if (k->obiekt == 0 && (k->typ == K1_KOM_STREFA_GNIAZDO || k->typ == K1_KOM_STREFA_ODMOWA))
+    else if (k->obiekt == 0 && (k->typ == K1_KOM_STREFA_GNIAZDO ? k->a : k->typ == K1_KOM_STREFA_ODMOWA ? k->b : -1) ==
+                                   K1_STREFA_FILMY)
         filmy_od_nadzorcy(k->typ == K1_KOM_STREFA_GNIAZDO ? *fd : -1, k->a); /* 0.13.2 step 3: the film decoder */
+    else if (k->obiekt == 0 && (k->typ == K1_KOM_STREFA_GNIAZDO || k->typ == K1_KOM_STREFA_ODMOWA))
+        lacznik_od_nadzorcy(k, *fd); /* 0.31.0: the connector, its DNS socket */
     else if (k->typ == K1_KOM_STREFA_POBUDKA || k->typ == K1_KOM_STREFA_ZEGAR)
         czas_do_goscia(0);
+    else if (k->typ == K1_KOM_STREFA_KLUCZ) /* 0.31.0: skarbiec without its key during sleep (dane.c) */
+        dane_klucz(k->a);
     else if (k->typ == K1_KOM_STREFA_ZAMKNIJ) /* 0.10.2 step 1: K1 powers off (main.c closes) */
         mz.prosba_nadzorcy = 1;
     else
@@ -434,26 +436,15 @@ static void od_nadzorcy(void)
             continue;
         }
         p->czeka_nadzorce = 0;
-        if (k.typ == K1_KOM_STREFA_GNIAZDO && k.a == K1_STREFA_DNS) {
-            dns_fd = fd, dns_prosba = 0;
-            for (int j = 0; j < K1_STREFA_POLACZENIA_MAKS; j++)
-                if (pol[j].stan == NAZWA && pol[j].dns_proby == 0)
-                    nazwa_pytaj(&pol[j]);
-        } else if (k.typ == K1_KOM_STREFA_GNIAZDO && p->stan == NADZORCA) {
+        if (k.typ == K1_KOM_STREFA_GNIAZDO && p->stan == NADZORCA) {
             p->fd = fd, p->stan = LACZENIE, p->czeka_od = k1_teraz();
         } else if (k.typ == K1_KOM_STREFA_ODMOWA) {
             static const int kod[K1_STREFA_ODM_MAKS + 1] = { SOCKS_BLAD, SOCKS_NIE_WOLNO, SOCKS_BRAK_SIECI, SOCKS_BLAD,
                                                              SOCKS_BLAD, SOCKS_NIE_WOLNO /* ZGODA, 0.14.0 */ };
             if (fd >= 0)
                 close(fd);
-            if (dns_prosba && p->stan != NADZORCA) { /* the DNS socket was refused: every name waiting fails */
-                dns_prosba = 0;
-                for (int j = 0; j < K1_STREFA_POLACZENIA_MAKS; j++)
-                    if (pol[j].stan == NAZWA)
-                        zamknij(&pol[j], SOCKS_BRAK_SIECI);
-            } else if (p->stan == NADZORCA) {
+            if (p->stan == NADZORCA)
                 zamknij(p, kod[k.a <= K1_STREFA_ODM_MAKS ? k.a : 0]);
-            }
         } else if (fd >= 0) {
             close(fd); /* a late answer for a connection the guest already closed */
         }
@@ -468,7 +459,7 @@ int pol_deskryptory(struct pollfd *p, int maks)
     int n = 0, i;
     zamek_wez("połączenia: deskryptory");
     p[n++] = (struct pollfd){ FD_NADZORCA, POLLIN, 0 };
-    p[n++] = (struct pollfd){ dns_fd, POLLIN, 0 };
+    p[n++] = (struct pollfd){ lacznik_fd(), POLLIN, 0 };
     for (i = 0; i < K1_STREFA_POLACZENIA_MAKS && n < maks; i++) {
         struct polaczenie *c = &pol[i];
         short z = 0;
@@ -517,14 +508,15 @@ void pol_obsluz(const struct pollfd *p, int n)
     zamek_wez("połączenia: gniazda");
     if (p[0].revents & (POLLIN | POLLHUP))
         od_nadzorcy();
-    if (dns_fd >= 0 && (p[1].revents & (POLLIN | POLLERR)))
-        dns_odbierz(); /* an error (ICMP "port unreachable") is read too: left there, poll would wake at once forever */
+    if (p[1].fd >= 0 && p[1].fd == lacznik_fd() && (p[1].revents & (POLLIN | POLLHUP | POLLERR)))
+        lacznik_odbierz();
+    lacznik_czas();
     for (i = 0; i < K1_STREFA_POLACZENIA_MAKS && i + 2 < n; i++) {
         struct polaczenie *c = &pol[i];
         if (p[i + 2].fd >= 0 && p[i + 2].revents)
             gniazdo(c, p[i + 2].revents);
-        if (c->stan == NAZWA && c->dns_proby > 0 && t - c->czeka_od > DNS_CZEKAJ)
-            c->dns_proby < 2 ? nazwa_pytaj(c) : zamknij(c, SOCKS_BRAK_HOSTA);
+        if (c->pytanie != 0 && t - c->czeka_od > LACZNIK_S)
+            lacznik_zly("nie odpowiada");
         if (c->stan == LACZENIE && t - c->czeka_od > LACZENIE_S)
             zamknij(c, SOCKS_BRAK_HOSTA);
     }

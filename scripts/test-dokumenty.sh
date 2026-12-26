@@ -4,7 +4,8 @@
 #   1. import: zdjęcie 4800 × 3200, dokumenty biurowe, teksty w starych kodowaniach
 #   2. Pliki: miniatura z podglądu zapisanego w dokumencie (ODT — PNG, PPTX — JPEG); NEGATYWNY: DOCX bez podglądu ma ikonę,
 #      „Ustaw jako tapetę” tylko przy zdjęciu
-#   3. Notatki: Windows-1250, UTF-16 i tekst 300 KB — polskie litery, stopka mówi o kodowaniu, zmiana zapisuje się w UTF-8
+#   3. Notatki: Windows-1250, UTF-16 i tekst 300 KB — polskie litery, stopka mówi o kodowaniu, zmiana zapisuje się w UTF-8;
+#      pismo japońskie, chińskie, koreańskie i kolorowe emoji (0.31.0, ADR 0123)
 #   4. Podgląd: powiększone zdjęcie pokazuje własne piksele (pasy co jeden piksel, których obraz na całe okno już nie ma),
 #      także po obróceniu
 #   5. przeciąganie z listy Plików na okno: tekst na Notatki, zdjęcie na Podgląd; NEGATYWNE: zdjęcie na Notatki, dwa pliki naraz
@@ -65,6 +66,7 @@ office("Umowa.docx", "wordprocessingml.document", "word/document.xml", None)
 tekst = "Zażółć gęślą jaźń\r\n\tz tabulatorem\r\nŻółw, „cudzysłów” – koniec\r\n"
 open(f"{p}/Aneks.txt", "wb").write(tekst.encode("cp1250"))
 open(f"{p}/Bilans.txt", "wb").write(tekst.encode("utf-16"))
+open(f"{p}/Znaki.txt", "wb").write("日本語のノート 中文笔记 한국어 메모\nрусский ελληνικά\n😀🎉🚀🍓😀🎉🚀🍓\n".encode())
 open(f"{p}/Cennik.txt", "wb").write(b"".join(b"Pozycja %d: opis towaru i jego cena\n" % i for i in range(8000)))
 PY
 DLUGI=$(stat -c %s "$OBR/pliki/Cennik.txt")
@@ -137,16 +139,16 @@ if not sprawdz("pulpit gotowy, opis ekranu", czekaj(r"K1-GUI: pulpit gotowy", cz
                q.czekaj_na_element("Pasek", "Start", czas=120)):
     q.koniec()
 
-# 1. rows on the stick, by name: Aneks.txt, Bilans.txt, Cennik.txt, Raport.odt, Slajdy.pptx, Umowa.docx, Widok.png
+# 1. rows on the stick, by name: Aneks.txt, Bilans.txt, Cennik.txt, Raport.odt, Slajdy.pptx, Umowa.docx, Widok.png, Znaki.txt
 z_menu("Pliki")
 sprawdz("Pliki otwarte, pendrive na miejscu", q.czekaj_na_element("Pliki", "Pendrive", czas=60) and
         czekaj(r"K1-PLIKI: pendrive 1: czytnik gotowy", czas=60))
-sprawdz("pendrive: 7 plików", widok(lambda: q.klik_w("Pliki", "Pendrive"), "Pendrive", 7))
-sprawdz("import: 7 plików, zdjęcie do Obrazów",
-        nowy(r"K1-PLIKI: import: koniec — zapisane 7 \(do Obrazów 1\)", lambda: q.klik_w("Pliki", "Importuj wszystkie"), 180))
+sprawdz("pendrive: 8 plików", widok(lambda: q.klik_w("Pliki", "Pendrive"), "Pendrive", 8))
+sprawdz("import: 8 plików, zdjęcie do Obrazów",
+        nowy(r"K1-PLIKI: import: koniec — zapisane 8 \(do Obrazów 1\)", lambda: q.klik_w("Pliki", "Importuj wszystkie"), 180))
 
 # 2. previews kept in documents
-sprawdz("Dokumenty: 6 plików", widok(lambda: q.klik_w("Pliki", "Dokumenty"), "Dokumenty", 6))
+sprawdz("Dokumenty: 7 plików", widok(lambda: q.klik_w("Pliki", "Dokumenty"), "Dokumenty", 7))
 MIN = r"K1-PLIKI: miniatura: (\d+)x(\d+)"
 m = nowy(MIN, lambda: q.klik_w("Pliki", "wiersz 4"))
 sprawdz("ODT: podgląd z dokumentu, strona pionowa, przez dekoder w klatce", m and int(m.group(1)) < int(m.group(2)), m and m.group(0))
@@ -178,6 +180,26 @@ n = ile(r"K1-NOTATKI: zapisano notatkę")
 q.pisz("y", "ret")
 sprawdz("zmiana długiego tekstu zapisuje się cała", (m := czekaj(r"K1-NOTATKI: zapisano notatkę \((\d+) znaków\)", od=n, czas=60)) and
         int(m.group(1)) > int(dlugi) - 1000, m and m.group(0))
+
+
+def kolorowe(w, h, px):
+    """Yellow and red pixels of emoji in the window of Notatki (its own colours are greys and one terracotta)."""
+    o = q.element("Notatki")
+    if not o:
+        return 0
+    zolte = czerwone = 0
+    for y in range(o["y"] + 40, min(o["y"] + o["h"], h)):
+        for x in range(o["x"], min(o["x"] + o["w"], w)):
+            r, g, b = px(x, y)
+            zolte += r > 230 and g > 170 and b < 110
+            czerwone += r > 200 and g < 70 and b < 90
+    return min(zolte, czerwone)
+
+
+q.klik_w("Pasek", "Pliki")
+m = nowy(OTW, lambda: dwuklik_w(7))
+sprawdz("tekst z emoji → Notatki: kolorowe znaki na ekranie",
+        m and (ile_px := kolorowe(*q.zrzut("znaki", gdy=lambda w, h, px: kolorowe(w, h, px) > 20, czas=30))) > 20, m and m.group(0))
 
 
 # 4. the photo's own pixels
@@ -259,7 +281,7 @@ q.zamknij("Podgląd")
 na_wierzch("Notatki")
 przesun_okno("Notatki", 280, 150)
 na_wierzch("Pliki")
-sprawdz("Dokumenty: 6 plików", widok(lambda: q.klik_w("Pliki", "Dokumenty"), "Dokumenty", 6))
+sprawdz("Dokumenty: 7 plików", widok(lambda: q.klik_w("Pliki", "Dokumenty"), "Dokumenty", 7))
 m = nowy(OTW, lambda: upusc(1, "Notatki"), 60)
 sprawdz("tekst upuszczony na okno Notatek: otwiera się w nim", m and czekaj(UP % "notatki", czas=30), m and m.group(0))
 na_wierzch("Pliki")
@@ -276,7 +298,7 @@ sprawdz("NEGATYWNY: zdjęcie na okno Notatek — odmowa przy kursorze, nic się 
 # 6.
 t = q.tekst()
 sprawdz("nazwy i treść plików nie trafiają do logu",
-        not re.search(r"Aneks|Bilans|Cennik|Raport|Slajdy|Umowa|Widok\.png|Pozycja|gęślą|cudzysłów", t))
+        not re.search(r"Aneks|Bilans|Cennik|Raport|Slajdy|Umowa|Widok\.png|Znaki\.txt|日本|Pozycja|gęślą|cudzysłów", t))
 q.czysty_log()
 q.koniec()
 PY

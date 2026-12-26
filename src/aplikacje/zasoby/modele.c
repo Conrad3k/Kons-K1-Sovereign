@@ -21,6 +21,7 @@
 #define K1_MODELE(X)                                                                                                    \
     X(0x1234, 0x1111, "QEMU Standard VGA")                                                                            \
     X(0x1af4, 0x1050, "Virtio GPU")                                                                                   \
+    X(0x1022, 0x2000, "AMD PCnet-FAST III")                                                                           \
     X(0x8086, 0x100e, "Intel 82540EM Gigabit Ethernet")                                                               \
     X(0x8086, 0x10d3, "Intel 82574L Gigabit Ethernet")                                                                \
     X(0x8086, 0x1502, "Intel 82579LM Gigabit Ethernet")                                                               \

@@ -16,6 +16,8 @@
 #   7. „K1-TEST” (WPA2): złe hasło → router nie przyjmuje wiadomości 2, „Złe hasło. Spróbuj jeszcze raz”
 #   8. dobre hasło → logowanie WPA2, klucze po obu stronach, adres od routera (dane płyną zaszyfrowane), „Połączono”;
 #      ramka EAPOL za krótka i podrobiona wiadomość 3 (zły MIC) od routera testowego — odrzucone, siec działa dalej;
+#      0.31.0: ramki zarządzające chronione (802.11w): podrobiona ramka „rozłączono” od obcego nadajnika nic nie zmienia;
+#      drugi start: nowa karta sieciowa z USB pyta o zgodę, przy działającym kablu radio odpoczywa i wraca po jego wyjęciu;
 #      0.20.7: okienko „Sieć” pod ikoną Wi-Fi pokazuje nazwę połączonej sieci (w logu tylko jej długość)
 #   9. „Kawiarnia” → „Zapomnij tę sieć”
 #  10. ponowny start z tym samym dyskiem (K1-DANE): K1 łączy się sam z zapamiętaną „K1-TEST”
@@ -205,6 +207,16 @@ sprawdz("dobre hasło: logowanie WPA2 (wymiana czterech wiadomości), klucze po 
         ok and L and L.group(8) == str(rzad(WPA2)[0]))
 q.zrzut("8-polaczono")
 
+# 0.31.0 (RYZYKA R74): protected management frames — a forged "you are disconnected" changes nothing
+PODR = r"K1-TEST: punkt dostępu testowy: sieć 1 — podrobiona ramka rozłączenia wysłana"
+ODRZ = r"K1-NADZORCA: wifi: podrobiona ramka rozłączenia odrzucona — połączenie trwa"
+ok = ok and czekaj(r"K1-TEST: punkt dostępu testowy: sieć 1 — stacja połączona, logowanie WPA2 z ochroną ramek", czas=10) \
+    and czekaj(PODR, czas=60) and czekaj(ODRZ, czas=30)
+n = q.ile(r"K1-SIEC: wifi: połączenie z siecią skończone")
+ok = ok and q.cisza(r"K1-SIEC: wifi: połączenie z siecią skończone|K1-NADZORCA: wifi: rozłączono", 6)
+sprawdz("ochrona ramek (802.11w): obca ramka „rozłączono” wysłana w imieniu routera bez klucza sieci — jądro ją odrzuca, "
+        "K1 zostaje połączony", ok)
+
 # 0.20.7: the popover "Sieć" under the Wi-Fi icon names the network it is connected to (the log: its length only)
 iw = czekaj(r"K1-GUI: sieć: Wi-Fi połączono, kreski [1-4] \(ikona w (\d+),(\d+)\)", czas=10)
 OKS = r"K1-GUI: okienko paska: Sieć w (\d+),(\d+) \((\d+)x(\d+)\)"
@@ -239,7 +251,8 @@ qemu.wait()
 # ---- the second start with the same K1-DANE: the remembered network by itself ----
 log2, mon2 = f"{out}/wifi-2.log", f"{out}/wifi-2.sock"
 qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/build/wynik/rdzen-test.squashfs",
-                         "--cmdline", cmdline, "--log", log2, "--monitor", mon2, "--czas", str(int(limit)), "--qemu", DYSK])
+                         "--cmdline", cmdline, "--log", log2, "--monitor", mon2, "--czas", str(int(limit)), "--qemu",
+                         DYSK + " -device qemu-xhci,id=xhci -netdev user,id=kabel"])
 q2 = Maszyna(log2, mon2, out, limit, "wifi-2")
 q2.wyniki = q.wyniki
 sprawdz = q2.sprawdz
@@ -250,6 +263,31 @@ sprawdz("ponowny start: zapamiętana sieć wczytana ze skarbca, K1 łączy się 
         q2.czekaj(r"K1-SIEC: połączono: adres od routera ustawiony", czas=180) and
         q2.czekaj(r"K1-GUI: sieć: Wi-Fi połączono, kreski [1-4]", czas=60))
 q2.zrzut("9-sam-po-starcie")
+
+# 0.31.0 (RYZYKA R66, R70): a network card from USB asks first; with it (a cable, an address) the Wi-Fi radio rests, and it
+# is back — with the remembered network — as soon as the card is out
+czekaj2 = q2.czekaj
+q2.cisza(r"K1-NADZORCA: sieć: (nowa karta|karta przewodowa)", 32)  # a card of K1's first 30 s was in the computer: no question
+q2.monitor("device_add usb-net,id=kabel,netdev=kabel,mac=52:54:00:31:00:01,bus=xhci.0")
+pyt = czekaj2(r"K1-GUI: okienko \(nowa karta sieciowa\): Pozwól (\d+),(\d+); Nie pozwalaj (\d+),(\d+)", czas=60)
+sprawdz("nowa karta sieciowa z USB: czeka wyłączona na zgodę, okienko na pulpicie", pyt and
+        czekaj2(r"K1-NADZORCA: sieć: nowa karta sieciowa USB \(\w+\) czeka na zgodę", czas=10) and
+        "sieć: karta przewodowa" not in q2.tekst())
+if pyt:
+    q2.zrzut("10-zgoda-karta")
+    q2.cisza(r"K1-NADZORCA: sieć: nowe karty USB", 1)  # a click in the window's first moments decides nothing
+    q2.klik(int(pyt.group(1)), int(pyt.group(2)))
+sprawdz("„Pozwól”: karta włączona, adres przez kabel, Wi-Fi oddaje mu pierwszeństwo",
+        czekaj2(r"K1-NADZORCA: sieć: karta przewodowa \w+ \(sterownik cdc_ether, USB [0-9a-f:]+\) włączona", czas=60) and
+        czekaj2(r"K1-GUI: sieć: połączono", czas=120))
+sprawdz("działa kabel: radio Wi-Fi odpoczywa", czekaj2(r"K1-NADZORCA: wifi: działa kabel — radio odpoczywa", czas=60) and
+        czekaj2(r"K1-NADZORCA: wifi: radio odpoczywa \(działa kabel\) \(wlan0\)", czas=20))
+n = q2.ile(r"K1-TEST: punkt dostępu testowy: sieć 1 — logowanie WPA2 udane"), q2.ile(r"K1-GUI: sieć: Wi-Fi połączono")
+q2.monitor("device_del kabel")
+sprawdz("karta wyjęta: radio wraca od razu, a zapamiętana sieć łączy się sama",
+        czekaj2(r"K1-NADZORCA: wifi: kabel nie działa — radio wraca", czas=30) and
+        czekaj2(r"K1-TEST: punkt dostępu testowy: sieć 1 — logowanie WPA2 udane", od=n[0], czas=240) and
+        czekaj2(r"K1-GUI: sieć: Wi-Fi połączono", od=n[1], czas=120))
 t_ = q2.tekst()
 sprawdz("po ponownym starcie: w logu nie ma hasła ani nazw sieci; brak zablokowanych wywołań",
         "haslo-testowe" not in t_ and "Kawiarnia" not in t_ and "zabronione wywołanie" not in t_ and "BŁĄD" not in t_)

@@ -11,6 +11,7 @@ i wydania; drugi raz od kroku 4 planu 0.10.9, który zmienił to, co niesie aktu
 |---|---|---|---|
 | jądro Linux — ta sama linia | `www.kernel.org/releases.json` (stable, longterm) | `sha256sums.asc` podpisany kluczem z `jadro/klucze/` | `jadro/wersja.env` |
 | jądro — nowsza linia długoterminowa | jw., `longterm`, po 7 dniach spokoju | jw. + `scripts/porownaj-jadro.sh` (T19) | `jadro/wersja.env` |
+| mikrokod procesorów Intela (ADR 0119) | Debian 13, pakiet `intel-microcode` | jak pakiety niżej (`odswiez-strefe.py --mikrokod`); błąd nie wstrzymuje jądra | `K1_MIKROKOD_*` w `jadro/wersja.env` |
 | pakiety przeglądarki (Firefox ESR, biblioteki, curl) | Debian 13 (trixie, -updates, -security) | `InRelease` kluczami z `strefy/klucze/` (`scripts/odswiez-strefe.py`) | `strefy/baza.txt` (obraz bazowy stref, od 0.14.0 krok 1 — ADR 0066), `strefy/przegladarka.txt` (warstwa przeglądarki) |
 | pakiety aplikacji ze Sklepu — tylko razem z nowym obrazem bazowym (od 0.25.0, ADR 0094; poprawki bez nowej bazy robi robot aplikacji, niżej) | jw. | jw. (lista `APLIKACJE` w `scripts/odswiez-strefe.py`, każda osobno) | `strefy/<aplikacja>.txt` i nowa wersja aplikacji w `strefy/sklep.txt`; błąd jednej — jej tabela i wersja bez zmian i Issue „robot” z jej nazwą (ADR 0064 pkt 6), reszta idzie dalej; po scaleniu robot woła „Store apps” (`sklep.yml`) |
 
@@ -23,6 +24,9 @@ Robot wydaje tylko do `main` i niczego nie scala do `beta`; jeden wyjątek po wy
 ma starszą wersję i nie wprowadza zmian poza `VERSION` i `CHANGELOG.md` (`scripts/beta-rowna-glownej.sh`, np. po otwarciu
 Bety, przeniesieniu albo wyrzuceniu), workflow czeka na wydanie `k1-v<wersja>`, przepisuje jego ogłoszenie i katalog Sklepu
 na flagę Beta (`narzedzia/wydanie na-bete`) i wgrywa je do `k1-galaz-beta`.
+
+**Łatki jądra K1** (`jadro/latki/`, ADR 0119) nigdy nie wstrzymują nowego jądra: niepasującą budowa pomija i zostawia ostrzeżenie „K1 kernel
+patches”, a robot po zielonych testach zakłada z niego Issue „Robot: a kernel patch of K1 was left out”. Wydanie idzie dalej bez niej.
 
 ## Robot aplikacji ze Sklepu (0.25.0, ADR 0094)
 Drugi workflow, `.github/workflows/robot-aplikacje.yml` („Robot Store: app updates”, raz dziennie o 05:07 UTC), robi

@@ -28,9 +28,10 @@ struct pw_komputer {
     int32_t pamiec_mib, bity, grafika;  /* K1_KOMP_*, K1_POSR_KARTA_* */
     int32_t dyski, dysk_gb;             /* the disks inside, the largest one */
     int n_kart, wifi;
+    int z_plyty;                        /* K1 started from the ISO: no images of zones, whatever the computer can */
     char procesor[64], karta[K1_ZASOBY_KARTY_MAKS][64], siec[64]; /* "" unknown */
 };
-enum { PW_W_SPRAWDZAM, PW_W_TAK, PW_W_NIE, PW_W_WIRTUALIZACJA }; /* what the step says first */
+enum { PW_W_SPRAWDZAM, PW_W_TAK, PW_W_NIE, PW_W_WIRTUALIZACJA, PW_W_PLYTA }; /* what the step says first */
 
 struct pw_widok {
     int krok;
@@ -65,6 +66,7 @@ int pw_komputer_werdykt(const struct pw_komputer *k);                     /* PW_
 void pw_komputer_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct pw_komputer *k, int32_t x, int32_t y, int32_t w);
 
 /* powitanie.c */
+int powitanie_z_plyty(void);   /* K1 started from the ISO (a virtual machine): it has no images of zones */
 int powitanie_trwa(void);      /* the welcome screen shows: no bars, no icons, no other window of gui */
 void powitanie_start(void);    /* before the panels: what nadzorca says of the medium K1 started from */
 void powitanie_ukryj_panele(void); /* after the panels were made: only the desktop layer shows */

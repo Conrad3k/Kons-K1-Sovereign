@@ -21,7 +21,6 @@
 #include <linux/fs.h>
 
 #include "dyski.h"
-#include "k1_efi_wpis.h"
 #include "k1_io.h"
 
 /* Partition `czesc` (a sysfs name) as the HD node names it, from the kernel. 0 or -1. */
@@ -77,31 +76,50 @@ static int istnieje(const uint8_t guid[16])
     return czesc_guid(guid, nazwa) != 0; /* unknown: kept */
 }
 
+#define WPISOW 256 /* the entries K1 looks at (more: K1 leaves them alone) */
+static struct zwiad_wpis wpisy[WPISOW];
+
+/* Every entry Boot#### into `wpisy`, read by zwiadowca (0.31.0: other systems write them too); `zajete` (NULL: not wanted)
+ * — a bit for each number in use. How many, or -1. */
+static int wpisy_czytaj(uint8_t *zajete)
+{
+    struct dirent *de;
+    DIR *d = efi_lista();
+    int n = 0, nr;
+    if (d == NULL)
+        return -1;
+    while ((de = readdir(d)) != NULL) {
+        if ((nr = k1_efi_numer(de->d_name)) < 0)
+            continue;
+        if (zajete != NULL)
+            zajete[nr / 8] |= (uint8_t)(1u << (nr % 8));
+        if (n == WPISOW)
+            continue;
+        wpisy[n].nr = nr;
+        snprintf(wpisy[n++].plik, sizeof wpisy[0].plik, "%.63s", de->d_name);
+    }
+    closedir(d);
+    return zwiad_wpisy(wpisy, n) == 0 ? n : -1;
+}
+
 /* The number for partition `p`'s entry (*jest: it is already there), -1 none free. */
 static int numer(const struct k1_efi_hd *p, int *jest)
 {
     static uint8_t zajete[65536 / 8];
-    uint8_t b[K1_EFI_WPIS_MAKS];
-    struct k1_efi_wpis w;
-    struct dirent *de;
-    DIR *d = efi_lista();
-    int nasz = -1, stary = -1, nr, i;
+    int nasz = -1, stary = -1, n, i;
     memset(zajete, 0, sizeof zajete);
-    while (d != NULL && (de = readdir(d)) != NULL) {
-        ssize_t n;
-        if ((nr = k1_efi_numer(de->d_name)) < 0)
+    if ((n = wpisy_czytaj(zajete)) < 0)
+        return -1;
+    for (i = 0; i < n; i++) {
+        const struct k1_efi_wpis *w = &wpisy[i].w;
+        int nr = wpisy[i].nr;
+        if (!wpisy[i].dobry)
             continue;
-        zajete[nr / 8] |= (uint8_t)(1u << (nr % 8));
-        if ((n = efi_czytaj(de->d_name, b, sizeof b)) <= 0 || k1_efi_wpis_czytaj(b, (size_t)n, &w) != 0)
-            continue;
-        if (k1_efi_wpis_nasz(&w, p->guid) && (nasz < 0 || nr < nasz))
+        if (k1_efi_wpis_nasz(w, p->guid) && (nasz < 0 || nr < nasz))
             nasz = nr;
-        else if (strcmp(w.opis, K1_EFI_OPIS) == 0 && w.hd && !istnieje(w.partycja.guid) && (stary < 0 || nr < stary))
+        else if (strcmp(w->opis, K1_EFI_OPIS) == 0 && w->hd && !istnieje(w->partycja.guid) && (stary < 0 || nr < stary))
             stary = nr;
     }
-    if (d == NULL)
-        return -1;
-    closedir(d);
     *jest = nasz >= 0;
     if (nasz >= 0 || stary >= 0)
         return nasz >= 0 ? nasz : stary;
@@ -221,29 +239,21 @@ static void kolejnosc_bez(int nr)
 
 int efi_wpis_usun(const char *dysk, const uint8_t guid[16])
 {
-    uint8_t b[K1_EFI_WPIS_MAKS];
-    struct k1_efi_wpis w;
-    struct dirent *de;
-    DIR *d;
-    int usuniete = 0, nr;
+    int usuniete = 0, n, i;
     snprintf(usuniety, sizeof usuniety, "%s", dysk);
     czytaj_tablice(dysk); /* the kernel forgets K1's partitions (an error: they stay until the next start) */
     if (guid == NULL || efi_katalog < 0)
         return 0;
-    d = efi_lista();
-    while (d != NULL && (de = readdir(d)) != NULL) {
-        ssize_t n;
-        if ((nr = k1_efi_numer(de->d_name)) < 0 || (n = efi_czytaj(de->d_name, b, sizeof b)) <= 0 ||
-            k1_efi_wpis_czytaj(b, (size_t)n, &w) != 0 || !k1_efi_wpis_nasz(&w, guid))
+    n = wpisy_czytaj(NULL);
+    for (i = 0; i < n; i++) {
+        if (!wpisy[i].dobry || !k1_efi_wpis_nasz(&wpisy[i].w, guid))
             continue;
-        kolejnosc_bez(nr);
-        if (unlinkat(efi_katalog, de->d_name, 0) == 0)
+        kolejnosc_bez(wpisy[i].nr);
+        if (unlinkat(efi_katalog, wpisy[i].plik, 0) == 0)
             usuniete++;
         else
-            k1_log(TAG, "wpis startowy: Boot%04X zostaje (%s)", (unsigned)nr, strerror(errno));
+            k1_log(TAG, "wpis startowy: Boot%04X zostaje (%s)", (unsigned)wpisy[i].nr, strerror(errno));
     }
-    if (d != NULL)
-        closedir(d);
     k1_log(TAG, "wpis startowy: usunięte wpisy „Kons K1” tego dysku: %d", usuniete);
     return usuniete;
 }
@@ -251,18 +261,18 @@ int efi_wpis_usun(const char *dysk, const uint8_t guid[16])
 /* The entry this start came from (BootCurrent), read once: it does not change. NULL: none, or not readable. */
 static const struct k1_efi_wpis *wpis_startu(void)
 {
-    static struct k1_efi_wpis w;
+    static struct zwiad_wpis w;
     static int znany; /* 1 read, -1 there is none */
-    uint8_t b[K1_EFI_WPIS_MAKS];
-    char nazwa[64];
-    ssize_t n = -1;
-    if (znany == 0 && efi_katalog >= 0 && efi_czytaj("BootCurrent-" GLOBALNA, b, sizeof b) == 2) {
-        snprintf(nazwa, sizeof nazwa, "Boot%04X-" GLOBALNA, (unsigned)(b[0] | b[1] << 8));
-        n = efi_czytaj(nazwa, b, sizeof b);
+    uint8_t b[2];
+    if (znany == 0) {
+        znany = -1;
+        if (efi_katalog >= 0 && efi_czytaj("BootCurrent-" GLOBALNA, b, sizeof b) == 2) {
+            snprintf(w.plik, sizeof w.plik, "Boot%04X-" GLOBALNA, (unsigned)(b[0] | b[1] << 8));
+            if (zwiad_wpisy(&w, 1) == 0 && w.dobry)
+                znany = 1;
+        }
     }
-    if (znany == 0)
-        znany = n > 0 && k1_efi_wpis_czytaj(b, (size_t)n, &w) == 0 ? 1 : -1;
-    return znany > 0 ? &w : NULL;
+    return znany > 0 ? &w.w : NULL;
 }
 
 int efi_dysk_startu(char dysk[32])

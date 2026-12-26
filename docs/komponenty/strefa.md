@@ -5,7 +5,7 @@
 | **Status** | ZAIMPLEMENTOWANE i PRZETESTOWANE: na hoście (testy i fuzzing niżej), w systemie (`t_kvm`, `t_strefa_klatka`, `t_proby`, `t_skarb_strefy`), w QEMU (`scripts/test-strefa.sh`, `test-most.sh`, `test-pobrane.sh`, `test-sklep.sh`, `test-discord.sh`, `test-dzwiek.sh`) i na laptopach właściciela (przeglądarka, Discord). Pomiary wydajności — tylko na sprzęcie (`docs/DO_ZROBIENIA.txt`, punkt 4) |
 | **Kod** | `src/strefa/*.c` — VMM (program `system/strefa`); programy w środku strefy: `src/strefa/gosc/`, `kompozytor/`, `przekaznik/`, `agent/` — opis w [`strefa-srodek.md`](strefa-srodek.md); strona nadzorcy: `strefy*.c`, `sesje.c`, `pamiec_stref.c`, `obraz_strefy.c`, `sklep*.c`; ramka okna: `src/ekran/strefy.c`; tabela stref `K1_STREFY` (`src/wspolne/k1_uslugi.h`); jądro strefy `jadro/strefa.config` |
 | **Komunikaty** | [`strefa-komunikaty.md`](strefa-komunikaty.md) — każdy komunikat między VMM-em, nadzorcą, ekranem, pulpitem i skarbcem |
-| **Decyzje** | ADR 0020 (kierunek), 0042 (VMM), 0043 (przeglądarka i łącznik), 0044 (pamięć), 0049 i 0088 (szybka grafika), 0050 i 0066 (obrazy), 0052 (pliki), 0063 i 0093 (filmy), 0070, 0071 i 0094 (aplikacje ze Sklepu), 0096 (klatki), 0097 (dysk, przerwania, programy z warstwy) |
+| **Decyzje** | ADR 0020 (kierunek), 0042 (VMM), 0043 (przeglądarka), 0124 (łącznik w osobnym procesie), 0044 (pamięć), 0049 i 0088 (szybka grafika), 0050 i 0066 (obrazy), 0052 (pliki), 0063 i 0093 (filmy), 0070, 0071 i 0094 (aplikacje ze Sklepu), 0096 (klatki), 0097 (dysk, przerwania, programy z warstwy) |
 | **Przewodniki** | [`szybka-grafika.md`](szybka-grafika.md) (cała droga obrazu i filmów kartą), [`raptor-bridge.md`](raptor-bridge.md) (cała droga sieci), [`sklep.md`](sklep.md) (aplikacje ze Sklepu) |
 
 ## Cel
@@ -206,7 +206,7 @@ Cała droga, wybór karty i awarie: [`szybka-grafika.md`](szybka-grafika.md). Tu
 
 ## Strefa pobierania (ADR 0046)
 Jedyny wiersz bez okna: fd 3 to `/dev/null`, a gość nie widzi ekranu, klawiatury ani wskaźnika. Dostaje w argumencie, co
-pobrać (`lacznik_cel_dobry`: a–z, 0–9, `.`, `-`, `/`, bez `..`), pobiera to curl-em i oddaje przez gniazdo
+pobrać (`linia_cel_dobry`: a–z, 0–9, `.`, `-`, `/`, bez `..`), pobiera to curl-em i oddaje przez gniazdo
 `K1_STREFA_POBRANE` programowi zapisującemu, ze **stopką** z czasem serwera (`k1_stopka.h`). Łącznik tej strefy wpuszcza
 tylko nazwy z `K1_HOSTY_POBIERANIA` na porcie 443. Cała droga: [`aktualizacja.md`](aktualizacja.md).
 
@@ -221,7 +221,7 @@ tylko nazwy z `K1_HOSTY_POBIERANIA` na porcie 443. Cała droga: [`aktualizacja.m
 | `test_tlo`, `test_edid`, `test_sygnal`, `test_sesje`, `test_obraz_strefy` | obraz z pamięci gościa, EDID, wiersz sygnału, format sesji, linia i miejsce obrazu |
 | `test_gpu_most`, `fuzz_gpu_most`, `test_rysowanie` | polecenia 3D i filmów, mapowania; czym rysuje sesja |
 | `test_virtio_dzwiek`, `fuzz_virtio_dzwiek` | prośby karty dźwiękowej gościa |
-| `test_lacznik`, `fuzz_lacznik`, `fuzz_vsock` | SOCKS5, DNS, cała droga pakietu (`raptor-bridge.md`) |
+| `test_lacznik`, `test_lacze_lacznika`, `fuzz_lacznik`, `fuzz_vsock` | SOCKS5, DNS, cała droga pakietu (`raptor-bridge.md`) |
 | `test_pliki_strefy`, `fuzz_pliki_strefy` | ramki portu plików |
 | `test_komunikat` | komunikaty stref pole po polu |
 | `t_kvm`, `t_strefa_klatka`, `t_proby`, `t_skarb_strefy` (w systemie) | `/dev/kvm` tylko dla roota, klatka VMM-a (deskryptory, wątki, pamięć), zabronione wywołania, dysk jednej sesji niewidoczny dla innej |

@@ -78,6 +78,16 @@ static int inst_c(const struct k1_komunikat *k)
                                                                      : k->c == 0;
 }
 
+/* What the network update found: INST_SIEC — versions and flags; INST_CZAS (0.31.0) — the HTTPS server's time. */
+static int inst_siec(const struct k1_komunikat *k)
+{
+    uint64_t t = k1_kom_u64(k->a, k->b);
+    if (k->typ == K1_KOM_INST_CZAS)
+        return k->obiekt == 0 && t >= K1_HTTPS_CZAS_MIN && t <= K1_HTTPS_CZAS_MAKS && zera(k, 2);
+    return k->obiekt == 0 && w(k->a, 1, K1_INST_WERSJA - 1) && w(k->b, 0, K1_INST_WERSJA - 1) &&
+           w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, 0, K1_SIEC_FL_MAKS) && w(k->e, 0, K1_INST_WERSJA - 1);
+}
+
 /* INST_START: a disk from the list; 0.13.0 step 4: the report — no disk; 0.14.8 step 2: OBOK — where (MiB) and the
  * switch of D1, USUN. */
 static int inst_start(const struct k1_komunikat *k)
@@ -133,7 +143,8 @@ static int ochrona(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
         return w(k->b, 0, K1_INST_WERSJA - 1) && w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, K1_RAP_NIC, K1_RAP_MAKS) &&
                (k->d == K1_RAP_ZAPISANY ? w(k->e, 0, 9) : k->d == K1_RAP_BLAD ? w(k->e, K1_INST_BLAD_MIN, -1) : k->e == 0);
     if (kier == K1_KIER_OD_NADZORCY && k->a == K1_OCHR_USB)
-        return w(k->c, 0, 32) && (k->c == 0 ? k->b == 0 : w(k->b, 1, K1_URZ_MAKS)) && w(k->d, 0, K1_OCHR_PYTANIE_MAKS) &&
+        return w(k->c, 0, 32) && (k->c == 0 ? k->b == 0 : (w(k->b, 1, K1_URZ_MAKS) &&
+                (!(k->b & K1_URZ_KARTA_SIECI) || k->b == K1_URZ_KARTA_SIECI))) && w(k->d, 0, K1_OCHR_PYTANIE_MAKS) &&
                k->e == 0;
     if (kier == K1_KIER_OD_NADZORCY)
         return k->a == K1_OCHR_STAN && w(k->b, K1_TPM_BRAK, K1_TPM_ZAJETY) && w(k->c, 0, K1_OCHR_FL_MAKS) &&
@@ -210,9 +221,8 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
     case K1_KOM_AKT_PROSBA:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 1, K1_AKT_P_MAKS) && zera(k, 1);
     case K1_KOM_INST_SIEC:
-        return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 1, K1_INST_WERSJA - 1) &&
-               w(k->b, 0, K1_INST_WERSJA - 1) && w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, 0, K1_SIEC_FL_MAKS) &&
-               w(k->e, 0, K1_INST_WERSJA - 1);
+    case K1_KOM_INST_CZAS:
+        return kier == K1_KIER_DO_NADZORCY && inst_siec(k);
     case K1_KOM_INST_DYSKI:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && zera(k, 0);
     case K1_KOM_INST_START:
