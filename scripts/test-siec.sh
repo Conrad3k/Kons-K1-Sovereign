@@ -207,7 +207,19 @@ sprawdz("Ustawienia → Sieć: w logu bez adresu (adres widać tylko w oknie)", 
 # --- 4. with the address: ARP for our address only, RST for every SYN, nothing else ---
 t0 = time.time()
 siec.wyslij_wszystkie(skan())
-q.czekaj_na(lambda: sum(1 for r in od_k1(t0) if rodzaj(r) == "rst") >= len(TCP), 90)
+
+
+def bez_rst():
+    """The ports of TCP that no RST came from yet (a RST's source port: bytes 34–35 of the frame)."""
+    byly = {struct.unpack("!H", r[34:36])[0] for r in od_k1(t0) if rodzaj(r) == "rst"}
+    return [p for p in TCP if p not in byly]
+
+
+for _ in range(3):  # a frame can get lost in a burst of a thousand: like a scanner, ask the silent ports again
+    if q.czekaj_na(lambda: not bez_rst(), 20):
+        break
+    siec.wyslij_wszystkie([s.tcp_syn(p) for p in bez_rst()])
+q.czekaj_na(lambda: not bez_rst(), 30)
 q.czekaj_na(lambda: False, 3)  # whatever comes late
 rodzaje = {}
 for r in od_k1(t0):
@@ -215,8 +227,8 @@ for r in od_k1(t0):
 arp = [r for r in od_k1(t0) if rodzaj(r) == "arp-odpowiedz"]
 sprawdz(f"z adresem: ARP tylko o własny adres (od K1: {rodzaje})",
         len(arp) == 2 and all(r[28:32] == s.IP_K1 and r[22:28] == s.MAC_K1 for r in arp))
-sprawdz(f"z adresem: SYN na {len(TCP)} portów → {rodzaje.get('rst', 0)} × TCP RST, żadnego SYN-ACK (nic nie nasłuchuje)",
-        rodzaje.get("rst", 0) == len(TCP) and "syn-ack" not in rodzaje and "tcp" not in rodzaje)
+sprawdz(f"z adresem: SYN na {len(TCP)} portów → każdy odpowiada TCP RST ({rodzaje.get('rst', 0)}), żadnego SYN-ACK (nic nie "
+        "nasłuchuje)", not bez_rst() and "syn-ack" not in rodzaje and "tcp" not in rodzaje, f"bez RST: {bez_rst()[:20]}")
 sprawdz("z adresem: ping, ICMP, UDP — cisza (jądro nie wysyła ICMP: ani „echo”, ani „port niedostępny”)",
         "icmp" not in rodzaje and "inne" not in rodzaje)
 t0 = time.time()

@@ -616,6 +616,14 @@ class Maszyna:
         self.klik(*self.srodek(e))
         return e
 
+    def zamknij(self, okno, czas=60):
+        """The window closed by its ×; True when it is gone and the bottom bar stands still again. The icon of an
+        application that is not pinned leaves the bar, which centres again: a click on another icon right after would
+        land beside it, or on its neighbour (0.30.2: test-dokumenty opened Zegar in place of Notatki)."""
+        self.klik_w(okno, "Zamknij")
+        return self.czekaj_na(lambda: self.element(okno) is None and
+                              not (self.element("Pasek", okno) or {"stan": 0})["stan"], czas=czas)
+
     def _czemu_nie(self, okno, nazwa, rodzaj, wyciszony):
         """Why klik_w had nothing to click, with the names that are there (what to write in the test instead)."""
         o = self.element(okno)

@@ -255,7 +255,7 @@ sprawdz("zdjęcie upuszczone na okno Podglądu: otwiera się w nim",
         czekaj(r"K1-PLIKI: plik otwierany w aplikacji Podgląd", od=1, czas=30))
 przesun_okno("Podgląd", -280, -20)  # in front since the drop; its "Zamknij" was past the edge of the screen
 q.czekaj_na_element("Podgląd", "Zamknij")
-q.klik_w("Podgląd", "Zamknij")
+q.zamknij("Podgląd")
 na_wierzch("Notatki")
 przesun_okno("Notatki", 280, 150)
 na_wierzch("Pliki")

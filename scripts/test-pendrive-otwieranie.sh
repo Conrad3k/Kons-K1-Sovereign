@@ -88,10 +88,6 @@ def z_menu(nazwa):
     q.klik_w("Menu Start", nazwa)
 
 
-def zamknij(okno):
-    q.klik_w(okno, "Zamknij")
-
-
 def na_wierzch(okno):
     """The window under others: a click on the bar brings it to the top."""
     q.klik_w("Pasek", okno)
@@ -129,7 +125,7 @@ sprawdz("NEGATYWNY: samo obejrzenie pliku niczego nie zapisuje", q.cisza(ZAP, 4)
 n = ile(ZAP)
 q.pisz("x")
 sprawdz("zmiana zapisuje się jako nowa notatka w K1", czekaj(ZAP, od=n, czas=60))
-zamknij("Notatki")
+q.zamknij("Notatki")
 
 # 3. NTFS: Duzo, Skompresowane, Wakacje, druga nazwa.bin, duzy.bin, dziurawy.bin, kawalki.bin, pusty.txt, w rekordzie.txt,
 # Zdjęcie Łódź.txt
@@ -138,7 +134,7 @@ q.zrzut("ntfs", gdy=lambda w, h, px: True)
 n = ile(OTW)
 dwuklik_w(9)
 sprawdz("tekst z NTFS → Notatki (7 B, treść w samym rekordzie pliku)", (m := czekaj(OTW, od=n, czas=60)) and m.group(1) == "7")
-zamknij("Notatki")
+q.zamknij("Notatki")
 
 # 4. FAT32: a picture
 sprawdz("FAT32: 2 foldery", widok(lambda: q.klik_w("Pliki", "Pendrive"), "Pendrive", 2))
@@ -169,7 +165,7 @@ q.zrzut("muzyka", gdy=lambda w, h, px: True)
 q.klik_w("Muzyka", "Moja biblioteka")
 sprawdz("„Moja biblioteka”: z powrotem muzyka z Plików (pusto)", czekaj(r"K1-MUZYKA: z pendrive'a do biblioteki", czas=30) and
         q.czekaj_na(lambda: not q.element("Muzyka", "Moja biblioteka"), czas=30))
-zamknij("Muzyka")
+q.zamknij("Muzyka")
 
 # 6. pulled out while Podgląd shows its picture
 n = ile(r"K1-PLIKI: pendrive 1: brak")
@@ -180,7 +176,7 @@ sprawdz("wyjęty w trakcie: czytnik zatrzymany, miejsce znika, Podgląd mówi o 
         q.czekaj_na(lambda: not q.element("Pliki", "Pendrive"), czas=30) and q.element("Podgląd", "Zamknij"))
 na_wierzch("Podgląd")
 q.zrzut("wyjety", gdy=lambda w, h, px: True)
-zamknij("Podgląd")
+q.zamknij("Podgląd")
 sprawdz("pozostałe pendrive'y działają dalej", widok(lambda: q.klik_w("Pliki", "Pendrive 3"), "Pendrive", 10) and
         widok(lambda: q.klik_w("Pliki", "Pendrive 2"), "Pendrive", 6))
 
