@@ -1,6 +1,6 @@
 /* K1 — the picture decoder (0.8.0 step 4, ADR 0032): limits and results shared by dekoder, nadzorca, Pliki and ekran.
  *
- * dekoder turns one picture file (PNG, JPEG, GIF — its first frame, BMP, WebP; the types of family "obrazy" in
+ * dekoder turns one picture file (PNG, JPEG, BMP, GIF and WebP — of an animation its first frame; the types of family "obrazy" in
  * K1_TYPY) into pixels and ends (a new process for every picture). The file comes in pieces of K1_DOK_KAWALEK, as
  * skarbiec gives them (0.8.2 step 3). It gives at most K1_DEK_MAKS_W × K1_DEK_MAKS_H pixels (the wallpaper), shrunk
  * with the photo's proportions and turned as the camera says (EXIF orientation), as 32-bit premultiplied 0xAARRGGBB,

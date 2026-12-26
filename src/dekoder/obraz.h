@@ -27,7 +27,7 @@ int obraz_czytelny(int typ);
 int obraz_orientacja(const uint8_t *dane, size_t n);
 
 /* Decodes the whole file into *o at its own size: 0 or K1_DEK_BLAD_* (then o->px is NULL; after
- * K1_DEK_BLAD_DUZY and K1_DEK_BLAD_PAMIEC o->w × o->h is the size in the file). GIF: the first frame. */
+ * K1_DEK_BLAD_DUZY and K1_DEK_BLAD_PAMIEC o->w × o->h is the size in the file). GIF and animated WebP: the first frame. */
 int obraz_dekoduj(const uint8_t *dane, size_t n, struct obraz *o);
 
 /* The whole job of dekoder: decode (a document: the preview it keeps — dokument.h), turn as EXIF says, take the part wanted

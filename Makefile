@@ -213,7 +213,7 @@ $(BIN)/instalator: $(INSTALATOR) $(wildcard src/instalator/*.h) src/wspolne/k1_g
 # 0.8.0 step 4 (ADR 0032): the picture decoder — Wuffs (src/zewnetrzne, docs/ZALEZNOSCI.md) compiled as is inside
 # src/dekoder/wuffs.c; obraz.c and wuffs.c are also built on the host (test_dekoder, fuzz_dekoder).
 WUFFS   := src/zewnetrzne/wuffs/wuffs-v0.4.c
-DEKODER_OBRAZ := src/dekoder/obraz.c src/dekoder/dokument.c src/dekoder/wuffs.c src/wspolne/k1_skaluj.c
+DEKODER_OBRAZ := src/dekoder/obraz.c src/dekoder/dokument.c src/dekoder/webp.c src/dekoder/wuffs.c src/wspolne/k1_skaluj.c
 $(BIN)/dekoder: src/dekoder/main.c $(DEKODER_OBRAZ) src/dekoder/obraz.h $(WUFFS) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -o $@ src/dekoder/main.c $(DEKODER_OBRAZ) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
