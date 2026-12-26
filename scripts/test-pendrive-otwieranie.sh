@@ -141,7 +141,8 @@ sprawdz("FAT32: 2 foldery", widok(lambda: q.klik_w("Pliki", "Pendrive"), "Pendri
 sprawdz("Album: 3 pliki", widok(lambda: dwuklik_w(1), "Pendrive", 3))
 n = ile(r"K1-NADZORCA: pendrive 1: aplikacja")
 dwuklik_w(1)
-sprawdz("NEGATYWNY: film bez aplikacji zostaje w Plikach", q.cisza(r"K1-NADZORCA: pendrive 1: aplikacja", 3))
+sprawdz("NEGATYWNY: film bez aplikacji zostaje w Plikach", czekaj(r"K1-PLIKI: plik bez aplikacji \(typ \d+\)", czas=60) and
+        q.cisza(r"K1-NADZORCA: pendrive 1: aplikacja", 3))
 dwuklik_w(2)
 sprawdz("zdjęcie z pendrive'a → Podgląd, bez importu: zdjęcie 1 z 2, dekoder w klatce",
         czekaj(r"K1-NADZORCA: pendrive 1: aplikacja \d+ otwiera plik bez importu", od=n, czas=60) and
