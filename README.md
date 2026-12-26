@@ -91,7 +91,7 @@ Szczegóły krok po kroku znajdziesz w [instrukcji](docs/INSTRUKCJA.md).
 
 ## Wymagania Sprzętowe
 
-| Część | By odpalić K1, komputer musi mieć |
+| Część | Wymaganie |
 | --- | --- |
 | **Procesor** | 64-bitowy, w architekturze X86 |
 | **Wirtualizacja** | Uruchomiona w BIOSie (bez tego nie odpali aplikacji trzecich, takich jak przeglądarki) |
@@ -109,7 +109,7 @@ Szczegóły krok po kroku znajdziesz w [instrukcji](docs/INSTRUKCJA.md).
 | **Najnowsze układy Intela i karty Arc** | Planowana |
 
 > [!WARNING]
-> Akceleracja GPU, zwłaszcza AMD, może zawierać błędy i powodować powstawanie artefaktów obrazu. Jeśli jesteś osobą z epilepsją, przed wydaniem 1.0.0 zalecamy nie używać akceleracji.
+> **ISTOTNE:** Akceleracja GPU, zwłaszcza AMD, może zawierać błędy i powodować powstawanie artefaktów obrazu. Jeśli jesteś osobą z epilepsją, przed wydaniem 1.0.0 zalecamy nie używać akceleracji.
 
 ## Secure Boot
 

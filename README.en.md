@@ -91,7 +91,7 @@ Step-by-step details are in the [manual](docs/ENGLISH/MANUAL.md).
 
 ## Hardware Requirements
 
-| Part | To run K1, a computer must have |
+| Part | Requirement |
 | --- | --- |
 | **Processor** | 64-bit, x86 |
 | **Virtualisation** | Enabled in the BIOS (without it, third-party applications such as browsers will not start) |
@@ -109,7 +109,7 @@ Step-by-step details are in the [manual](docs/ENGLISH/MANUAL.md).
 | **The newest Intel chips and Arc cards** | Planned |
 
 > [!WARNING]
-> GPU acceleration, especially on AMD, may contain bugs and cause visual artefacts. If you have epilepsy, we recommend not using acceleration before the 1.0.0 release.
+> **IMPORTANT:** GPU acceleration, especially on AMD, may contain bugs and cause visual artefacts. If you have epilepsy, we recommend not using acceleration before the 1.0.0 release.
 
 ## Secure Boot
 
