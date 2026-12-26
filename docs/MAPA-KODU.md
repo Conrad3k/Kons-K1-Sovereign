@@ -93,7 +93,7 @@ Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
 | `okna.c`, `powierzchnie.c` | klienci i okna, sprawdzone komunikaty; powierzchnie (memfd) klientów |
 | `scena.c`, `pomiar.c` | składanie obrazu z uszkodzonych obszarów; ile to trwa |
 | `skala.c` | skala interfejsu na tym ekranie (ADR 0089) |
-| `wskaznik.c` | mysz: kursor, trafienie w okno, chwyt, przeciąganie okien |
+| `wskaznik.c` | mysz: kursor (szybkości myszy i gładzika: `predkosc.h`), trafienie w okno, chwyt, przeciąganie okien |
 | `gladzik.c`, `rozped.c` | gładzik według Ustawień: szybkość, szczypanie do okna, trzy palce do pulpitu (ADR 0115); rozpęd przewijania (czyste) |
 | `przeciaganie.c`, `schowek.c` | przeciąganie plików między oknami; schowek w pamięci |
 | `zabezpieczenia.c`, `wylaczanie.c` | Ctrl+Alt+Del; ekran „Wyłączanie” |

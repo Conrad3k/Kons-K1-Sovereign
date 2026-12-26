@@ -308,7 +308,7 @@ warstwie karty. Bez ruchu: gdy test czyta ekran, pod kurtyną, w ciemności, prz
 
 ## Gładzik (ADR 0115)
 `wejscie` mówi, co robią palce, a `gladzik.c` zamienia to na skutek według ustawienia `K1_UST_GLADZIK`: szybkość wskaźnika (osobna od
-myszy), czy stuknięcie klika, czy treść idzie za palcami, czy przewijanie ma rozpęd i czy działają trzy palce.
+myszy; `predkosc.h`), czy stuknięcie klika, czy treść idzie za palcami, czy przewijanie ma rozpęd i czy działają trzy palce.
 
 - **Rozpęd** (`rozped.c`, czysty): po puszczeniu palców okno dostaje co ok. 8 ms coraz mniejsze `PRZEWIN`, aż do zatrzymania (prędkość
   spada do 1/e w 0,35 s). Kończy go dotknięcie płyty, klawisz, przycisk, kółko i to, że pod kursorem jest już inne okno.
@@ -316,6 +316,7 @@ myszy), czy stuknięcie klika, czy treść idzie za palcami, czy przewijanie ma 
 - **Trzy palce** — tylko do powłoki (`GEST`).
 
 Ustawienie stoi w obiekcie `K1_OB_USTAWIENIA_RESZTA` („K1R1”: po jednym miejscu na ustawienie, 0 = domyślne), którego starsza K1 nie czyta.
+Magazyn bez tego obiektu pochodzi z K1 sprzed 0.30.0, gdzie jedna szybkość była dla myszy i gładzika. Gładzik bierze z niego szybkość myszy.
 
 ## Kurtyna (ADR 0110)
 `kurtyna.c` trzyma nad pulpitem tapetę pod nocnym cieniem, dopóki nikt nie podał hasła: przy starcie, gdy magazyn jest zablokowany, i nad

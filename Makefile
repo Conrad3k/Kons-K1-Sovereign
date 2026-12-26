@@ -328,7 +328,7 @@ EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzch
          src/ekran/wylaczanie.c src/ekran/kurtyna.c src/ekran/sen_ekran.c src/ekran/sen_obraz.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/ekran/animacje.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c
 EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
-$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/ruch.h src/ekran/sen_obraz.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/rozped.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
+$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/ruch.h src/ekran/sen_obraz.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/rozped.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h src/ekran/predkosc.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(EKRAN) $(EKRAN_PRZYB) src/grafika/k1_grafika.c src/grafika/k1_skala.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 $(BIN)/logowanie: $(wildcard src/logowanie/*.c src/logowanie/*.h) $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
@@ -805,6 +805,8 @@ $(OBJ)/test_pas_warstwy: testy/host/test_pas_warstwy.c src/ekran/pas_warstwy.c s
 
 $(OBJ)/test_rozped: testy/host/test_rozped.c src/ekran/rozped.c src/ekran/rozped.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_rozped.c src/ekran/rozped.c
+$(OBJ)/test_predkosc: testy/host/test_predkosc.c src/ekran/predkosc.h $(KOMUNIKAT) $(DOK_C) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_predkosc.c $(KOMUNIKAT) $(DOK_C)
 $(OBJ)/test_zalegle: testy/host/test_zalegle.c src/ekran/zalegle.c src/ekran/zalegle.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_zalegle.c src/ekran/zalegle.c $(KOMUNIKAT) $(DOK_C)
 
@@ -870,7 +872,7 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
 TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_udp_port test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
-	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
+	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_predkosc test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_pasek_strefy test_klient_start test_menu test_lista \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \

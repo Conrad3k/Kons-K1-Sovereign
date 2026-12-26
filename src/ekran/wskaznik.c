@@ -9,6 +9,7 @@
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_zdarzenie.h"
+#include "predkosc.h"
 
 /* ---- input routing ---- */
 
@@ -370,11 +371,9 @@ static void przewin(const struct k1_zdarzenie *z)
 
 void zastosuj(const struct k1_zdarzenie *z)
 {
-    static const float predkosc[] = { 1.0f, 0.5f, 1.0f, 2.0f };
     switch (z->typ) {
     case K1_ZD_RUCH: {
-        float k = z->kod == K1_ZD_TOUCHPAD ? gladzik_predkosc()
-                  : predkosc[s.ust[K1_UST_MYSZ] >= 1 && s.ust[K1_UST_MYSZ] <= 3 ? s.ust[K1_UST_MYSZ] : 2];
+        float k = z->kod == K1_ZD_TOUCHPAD ? gladzik_predkosc() : predkosc_myszy(s.ust[K1_UST_MYSZ]);
         int32_t dx, dy;
         s.ruchy++;
         s.rx += (float)z->dx * k;

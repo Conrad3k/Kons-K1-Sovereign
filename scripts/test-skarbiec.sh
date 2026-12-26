@@ -6,7 +6,8 @@
 #      skarbiec mówi, że go nie otwiera (uruchom raz z 0.9.1), dane tylko w pamięci, pulpit startuje; na hoście: partycja
 #      nietknięta (ta sama suma). Do 0.9.1 tu były „dziennik” (format 1 z długim dziennikiem) i „przejście” (format 1 → 2)
 #   2. „wersje”: K1-DANE 190 MiB, jeden obiekt zapisany 20 000 razy (78 MiB starych wersji) → magazyn otwiera się od razu
-#      (format 2 czyta spis i ogon, nie dane), pulpit startuje; na hoście: ostatnia wersja obiektu
+#      (format 2 czyta spis i ogon, nie dane), pulpit startuje; ustawienia z K1 0.29 bez wpisu gładzika → jego szybkość jak
+#      myszy; na hoście: ostatnia wersja obiektu
 #   3. „pełny”: K1-DANE 64 MiB w formacie 2, zajęta prawie do końca (6 MiB wolne) → Pliki: „Nowy folder” odrzucony (brak
 #      miejsca na pliki, wynik −28), a ustawienie systemu (Ustawienia → Wygląd: ciemny motyw) się zapisuje
 #   4. (0.8.1 krok 3, ADR 0033) „powiększenie”: ta sama pełna K1-DANE na pendrivie USB o 512 MiB większym → Ustawienia →
@@ -97,6 +98,10 @@ elif tryb == "wersje":
     m = czekaj(r"K1-SKARBIEC: magazyn otwarty: (\d+) obiektów \(format 2, ([\d.]+) s\)")
     sprawdz("20 000 wersji jednego obiektu (78 MiB starych): magazyn otwiera się od razu (spis i ogon, nie dane)",
             m and float(m.group(2)) < 5.0, m.group(0) if m else "brak")
+    u = czekaj(r"K1-EKRAN: ustawienia wczytane ze skarbca \(tapeta \d+, motyw \d, mysz (\d),")
+    sprawdz("ustawienia zapisane przez K1 0.29 (mysz „Szybko”): gładzik też jest szybki (0.30.1)",
+            u and u.group(1) == "3" and czekaj(r"K1-EKRAN: gładzik bez swojego zapisu: szybkość jak mysz \(3\)"),
+            u.group(0) if u else "brak")
 elif tryb == "dokonczenie":
     sprawdz("tablica powiększona, magazyn nie (przerwa prądu): skarbiec bierze całą partycję przy starcie",
             (m := czekaj(r"K1-SKARBIEC: magazyn powiększony do całej partycji K1-DANE \(dokończenie po starcie\): miejsce na dane 58 → (\d+) MiB"))

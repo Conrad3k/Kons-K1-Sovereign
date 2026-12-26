@@ -24,6 +24,7 @@
 #include "k1_odbior.h"
 #include "k1_skarb_klient.h"
 #include "k1_uslugi.h"
+#include "predkosc.h"
 
 #define FD_SKARBIEC 5
 #define MAGIA "K1U5"   /* 0.21.0 step 8: K1U4 and the interface scale chosen */
@@ -57,7 +58,8 @@ struct zapis_typow {
 _Static_assert(sizeof(struct zapis_typow) == 260, "zapis typów: unexpected size");
 
 /* 0.30.0: K1_OB_USTAWIENIA_RESZTA — the settings added since then, one place each, the same way: an older K1 knows
- * nothing of it, a place that is 0 or not allowed leaves the default (K1_UST_GLADZIK is never 0). */
+ * nothing of it, a place that is 0 or not allowed leaves the default (K1_UST_GLADZIK is never 0; without its place the
+ * touchpad has the speed chosen for the mouse, as before 0.30.0 — predkosc.h). */
 #define MAGIA_RESZTY "K1R1"
 struct zapis_reszty {
     char magia[4];
@@ -102,6 +104,10 @@ static void reszta_wczytaj(int ust[K1_UST_MAKS + 1])
     if (k1_skarb_czytaj(skarb, K1_OB_USTAWIENIA_RESZTA, &r, sizeof r, 1500, &tryb) == (int)sizeof r &&
         memcmp(r.magia, MAGIA_RESZTY, 4) == 0 && k1_ustawienie_poprawne(K1_UST_GLADZIK, r.wartosci[0]))
         ust[K1_UST_GLADZIK] = r.wartosci[0];
+    else {
+        ust[K1_UST_GLADZIK] = gladzik_jak_mysz(ust[K1_UST_MYSZ]);
+        k1_log(TAG, "gładzik bez swojego zapisu: szybkość jak mysz (%d)", ust[K1_UST_GLADZIK] & K1_GLADZIK_PREDKOSC);
+    }
 }
 
 static void reszta_zapisz(void)
@@ -141,13 +147,13 @@ static int odczytaj(const struct zapis *z, int n, int ust[K1_UST_MAKS + 1])
         ust[K1_UST_ODSWIEZANIE] = z->odswiezanie;
     typy_do_ustawien(z->otwieranie, 0, TYPY_ZAPIS, ust);
     typy_wczytaj(ust);
-    reszta_wczytaj(ust);
     if (k1_ustawienie_poprawne(K1_UST_MOTYW, z->motyw))
         ust[K1_UST_MOTYW] = z->motyw;
     if (k1_ustawienie_poprawne(K1_UST_SEKUNDY, z->sekundy))
         ust[K1_UST_SEKUNDY] = z->sekundy;
     if (k1_ustawienie_poprawne(K1_UST_MYSZ, z->mysz))
         ust[K1_UST_MYSZ] = z->mysz;
+    reszta_wczytaj(ust); /* after the mouse */
     if (k1_ustawienie_poprawne(K1_UST_TAPETA, z->tapeta))
         ust[K1_UST_TAPETA] = z->tapeta;
     if (z->szer >= K1_TRYB_MIN_SZER && z->szer <= K1_POW_MAKS_BOK && z->wys >= K1_TRYB_MIN_WYS && z->wys <= K1_POW_MAKS_BOK) {

@@ -1,6 +1,7 @@
 /* K1 — test helper (0.8.1 step 2, ADR 0034; format 2: ADR 0036 — format 1 is gone since 0.10.0): a K1-DANE partition
  * with a vault that is hard for skarbiec — many old versions of one object, or almost full (objects of an owner no
- * program has, until `zostaw` MiB of the room are free). scripts/test-skarbiec.sh boots K1 with it and then checks it
+ * program has, until `zostaw` MiB of the room are free). With versions also the settings as K1 0.29 saved them (K1U5, the
+ * mouse fast), without the touchpad's object of 0.30.0. scripts/test-skarbiec.sh boots K1 with it and then checks it
  * with --sprawdz: every object of that owner as it was written. Uses skarbiec's own format code.
  *   magazyn_testowy PARTITION_FILE VERSIONS LEAVE_MIB   (the file must exist, all zeros; LEAVE_MIB 0: no filling)
  *   magazyn_testowy --sprawdz PARTITION_FILE VERSIONS   (exit 0: the objects as written) */
@@ -14,6 +15,7 @@
 #include "magazyn.h"
 
 #define OBCY 900 /* an owner no K1 program has */
+#define EKRAN 2  /* K1_PROFIL_EKRAN; its settings are object 1, "o1" */
 
 static struct k1_magazyn mag;
 static uint8_t mib[1u << 20], wynik[1u << 20];
@@ -29,6 +31,15 @@ static void wypelnij(long i)
 {
     for (size_t k = 0; k < sizeof mib; k++)
         mib[k] = (uint8_t)(i * 131 + (long)k * 7 + (long)(k >> 12));
+}
+
+/* K1U5 (src/ekran/zapis.c): theme, seconds, mouse, wallpaper; every other place 0 — the default. */
+static int ustawienia_029(void)
+{
+    int32_t z[40] = { 0 };
+    memcpy(z, "K1U5", 4);
+    z[3] = 3;
+    return k1_mag_zapisz(&mag, EKRAN, "o1", z, sizeof z);
 }
 
 static int otworz(struct k1_mag_dysk *d, const char *plik)
@@ -54,6 +65,8 @@ static int utworz(const char *plik, long wersji, long zostaw)
     }
     for (i = 0; i < wersji && r == K1_MAG_OK; i++)
         r = k1_mag_zapisz(&mag, OBCY, "wersje", &i, sizeof i);
+    if (wersji > 0 && r == K1_MAG_OK)
+        r = ustawienia_029();
     for (i = 0; zostaw > 0 && r == K1_MAG_OK && k1_mag_wolne(&mag) > ((uint64_t)zostaw << 20) + sizeof mib; i++) {
         snprintf(n, sizeof n, "z%ld", i);
         wypelnij(i);

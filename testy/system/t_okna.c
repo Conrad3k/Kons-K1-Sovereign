@@ -373,14 +373,14 @@ void t_okna_przewijanie(void)
     close(we);
 }
 
-/* 0.30.0 (ADR 0115): the touchpad's fingers. Scrolling runs on when they let go — the same window, smaller and smaller,
+/* 0.30.0 (ADR 0115): the touchpad's fingers. The pointer goes with the pad's own speed (0.30.1: medium). Scrolling runs on when they let go — the same window, smaller and smaller,
  * and a finger on the pad stops it; a pinch goes to the window under the pointer; three fingers go to the shell: down
  * puts the windows on the bar, down again brings them back. NEGATIVE: the window never gets the gesture itself. */
 void t_okna_gladzik(void)
 {
     struct k1_komunikat m;
     int a = polacz(K1_ROLA_APLIKACJA, K1_APL_ZEGAR, 0), we = polacz(K1_ROLA_WEJSCIE, 0, 0);
-    int ok, nad = 0, i, W, H, rozped = 0, suma = 0, po = 0, szczyp, obcy, pasek = 0, wraca = 0;
+    int ok, nad = 0, i, W, H, x = 0, ruch = 0, rozped = 0, suma = 0, po = 0, szczyp, obcy, pasek = 0, wraca = 0;
     if (a < 0 || we < 0 || !odbierz_typ(a, K1_KOM_WITAJ, 5000, &m)) {
         check(0, "0.30.0: gładzik — rozpęd, szczypanie, trzy palce", "kanały: %d %d", a, we);
         return;
@@ -393,7 +393,10 @@ void t_okna_gladzik(void)
     for (i = 0; i < 6 && ok && !nad; i++) {
         ok &= zdarzenie(we, K1_ZD_RUCH, 0, 0, W / 8, H / 8);
         nad = odbierz_typ(a, K1_KOM_WSKAZNIK, 1000, &m) && m.obiekt == 1 && m.c == K1_WSK_RUCH;
+        x = m.a;
     }
+    ok &= zdarzenie(we, K1_ZD_RUCH, K1_ZD_TOUCHPAD, 0, 100 * K1_ZD_CZESC, 0); /* 100 px of the finger × 1.6 */
+    ruch = odbierz_typ(a, K1_KOM_WSKAZNIK, 3000, &m) && m.c == K1_WSK_RUCH ? m.a - x : -1;
     ok &= zdarzenie(we, K1_ZD_PRZEWIJANIE, K1_ZD_TOUCHPAD, 0, 0, K1_ZD_ZABEK);
     ok &= odbierz_typ(a, K1_KOM_PRZEWIN, 3000, &m) && m.e == K1_PRZEWIN_TOUCHPAD;
     ok &= zdarzenie(we, K1_ZD_PALCE, 0, 0, 0, 6000); /* they let go at 50 notches a second */
@@ -417,11 +420,11 @@ void t_okna_gladzik(void)
     for (i = 0; i < 10 && !wraca; i++)
         wraca = odbierz_typ(a, K1_KOM_FOKUS, 1000, &m) && m.obiekt == 1 && m.a == 1; /* used last: on top again */
     obcy = odbierz_typ(a, K1_KOM_GEST, 500, &m);
-    check(ok && nad && rozped > 3 && suma > 1500 && suma <= 2100 && po < 600 && szczyp && pasek && wraca && !obcy,
-          "0.30.0: gładzik — przewijanie toczy się po puszczeniu i staje pod palcem, szczypanie trafia do okna pod kursorem, "
+    check(ok && nad && abs(ruch - 160) <= 1 && rozped > 3 && suma > 1500 && suma <= 2100 && po < 600 && szczyp && pasek && wraca && !obcy,
+          "0.30.0: gładzik — kursor z jego szybkością, przewijanie toczy się po puszczeniu i staje pod palcem, szczypanie trafia do okna pod kursorem, "
           "trzy palce w dół chowają i przywracają okna; NEGATYWNY: okno nie dostaje gestu",
-          "wysłanie=%d kursor_nad=%d rozpęd=%d (%d/120 ząbka) po_dotknięciu=%d szczypanie=%d na_pasek=%d wraca=%d gest_w_oknie=%d",
-          ok, nad, rozped, suma, po, szczyp, pasek, wraca, obcy);
+          "wysłanie=%d kursor_nad=%d ruch=%d rozpęd=%d (%d/120 ząbka) po_dotknięciu=%d szczypanie=%d na_pasek=%d wraca=%d gest_w_oknie=%d",
+          ok, nad, ruch, rozped, suma, po, szczyp, pasek, wraca, obcy);
     close(a);
     close(we);
 }
