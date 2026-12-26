@@ -79,6 +79,16 @@ static void do_skarbca(int64_t skok)
         k1_log(TAG, "zegar przesunięty — wiadomość do skarbca: %s", strerror(errno));
 }
 
+/* 0.30.2: a zone opened before the clock was right (a computer with a dead clock battery) has the old hour of its own: no
+ * certificate would be valid in its browser. Its VMM tells the guest the time now. */
+static void do_stref(void)
+{
+    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_STREFA_ZEGAR, 0, 0, 0, 0, 0, 0);
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++)
+        if (strefa_kanal[nr] >= 0 && k1_kanal_wyslij(strefa_kanal[nr], &k, sizeof k, -1) != 0)
+            k1_log(TAG, "nowy zegar — wiadomość do strefy %d: %s", nr, strerror(errno));
+}
+
 int siec_ustaw_zegar(const struct k1_komunikat *k)
 {
     struct timespec nowy = { .tv_sec = (time_t)k1_kom_u64(k->a, k->b), .tv_nsec = k->c }, przed;
@@ -105,5 +115,6 @@ int siec_ustaw_zegar(const struct k1_komunikat *k)
     zegar_sprzetowy(nowy.tv_sec);
     k1_log(TAG, "zegar ustawiony z internetu (przesunięcie %+.0f s, zgodnych źródeł %d)", skok, k->d);
     do_skarbca((int64_t)(skok >= 0 ? skok + 0.5 : skok - 0.5));
+    do_stref();
     return 0;
 }

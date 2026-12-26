@@ -124,7 +124,8 @@ które poda router (opcja DHCP 42, najwyżej 2), i stałe adresy dwóch firm na 
 4. nadzorca (`src/nadzorca/siec_zegar.c`): czas nie sprzed budowy tego K1 (`K1_CZAS_BUDOWY`) i najwyżej raz na minutę,
    inaczej `SIEC_WYNIK` z `K1_SIEC_BLAD_CZAS` (siec spróbuje później). Różnica < 1 s — „zegar zgodny”. Inaczej
    `clock_settime` (CAP_SYS_TIME), zegar sprzętowy (`/dev/rtc0`, `RTC_SET_TIME`, UTC — następny start ma dobrą godzinę
-   bez sieci) i `ZEGAR_PRZESUNIETY` do skarbca (Kosz zachowuje wiek plików). Log: „zegar ustawiony z internetu
+   bez sieci), `ZEGAR_PRZESUNIETY` do skarbca (Kosz zachowuje wiek plików) i `STREFA_ZEGAR` do każdej otwartej strefy
+   (gość ustawia swój zegar — `strefa-srodek.md`, „Zegar gościa”). Log: „zegar ustawiony z internetu
    (przesunięcie +N s, zgodnych źródeł n)”. Adresów serwerów nie ma w logu.
 
 | Typ | Kierunek | Pola |

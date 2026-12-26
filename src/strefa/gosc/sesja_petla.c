@@ -35,18 +35,6 @@ static uint64_t teraz_ms(void)
     return (uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u;
 }
 
-static void czas_od_k1(const char *b)
-{
-    struct timespec t, bylo;
-    if (!czas_z_linii(b, &t))
-        return;
-    clock_gettime(CLOCK_REALTIME, &bylo);
-    if (clock_settime(CLOCK_REALTIME, &t) == 0)
-        loguj("zegar po śnie komputera: przestawiony o %lld s", (long long)(t.tv_sec - bylo.tv_sec));
-    else
-        loguj("zegar po śnie komputera: %s", strerror(errno));
-}
-
 static void do_vmm(int ster, const char *l)
 {
     if (ster >= 0 && write(ster, l, strlen(l)) != (ssize_t)strlen(l))

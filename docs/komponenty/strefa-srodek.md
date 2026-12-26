@@ -54,8 +54,11 @@ Sesje Ogólna, Bank i Prywatna to osobne maszyny z tym samym obrazem.
   kompozytor nie ma `wp_fractional_scale_v1`.
 
 ## Zegar gościa (`czas.c`)
-Gdy komputer śpi, zegar maszyny strefy stoi. Po pobudce VMM (`STREFA_POBUDKA`) wysyła agentowi wiersz „czas S MS” — chwilę według zegara K1 —
-a program startowy sprawdza go (`czas_z_linii`) i ustawia zegar gościa. Bez tego strony z certyfikatami i sesje logowania liczyłyby czas od nowa.
+Gość bierze godzinę od K1 przy starcie i dalej liczy czas sam. Rozchodzi się z K1 w dwóch miejscach: gdy komputer śpi (zegar maszyny strefy
+stoi) i gdy K1 poprawi swój zegar z internetu przy otwartej strefie (komputer z rozładowaną baterią BIOS-u startuje z datą sprzed lat). Po pobudce
+(`STREFA_POBUDKA`) i po ustawieniu zegara (`STREFA_ZEGAR`) VMM wysyła agentowi wiersz „czas S MS” — chwilę według zegara K1 — a program startowy
+sprawdza go (`czas_z_linii`) i ustawia zegar gościa. Gość, który dopiero startuje, czyta wiersz z opóźnieniem, więc VMM powtarza go przy pierwszym oknie.
+Bez tego przeglądarka odrzucałaby certyfikat każdej strony.
 
 ## Aplikacja ze Sklepu (`aplikacja.c`, tabela w `aplikacja.h`)
 VMM podaje `k1.aplikacja=<obraz>`, a wiersz `K1_APL_STREFY` mówi resztę (ADR 0097):

@@ -1027,6 +1027,9 @@ enum k1_komunikat_typ {
     K1_KOM_PISZ_WYNIK = 325,        /* a=request type (PISZ_*), b=0 or K1_PEN_BLAD_*, c,d=the new entry's place (k1_kom_u64),
                                      * e=1 an entry was made (FOLDER, NAZWA; PLIK and KAWALEK: the file is whole) */
     K1_KOM_PEN_ZAPOMNIJ = 326,      /* Pliki → czytnik: obiekt=0: the stick was written on, nothing read before is true */
+    /* 327..329 stand with their own channels above */
+    K1_KOM_STREFA_ZEGAR = 330,      /* 0.30.2: nadzorca → VMM (fd 7): obiekt=0, a..e=0 — K1's clock was set from the internet:
+                                     * the guest's own clock is set to it (as after STREFA_POBUDKA) */
 };
 enum { K1_SZCZYP_START = 1, K1_SZCZYP_ZMIANA = 2, K1_SZCZYP_KONIEC = 3 }; /* as K1_ZD_SZCZYP_* (k1_zdarzenie.h) */
 #define K1_SZCZYP_JEDEN 1000
@@ -1045,7 +1048,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_DZWIEK_TEST /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_STREFA_ZEGAR /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
