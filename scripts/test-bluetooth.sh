@@ -40,6 +40,9 @@ def pasek(polaczone, od=0, czas=60):
     return czekaj(rf"K1-GUI: bluetooth: włączony, połączone {polaczone} ", od=od, czas=czas)
 
 
+KONIEC_RUCHU = r"K1-TEST: bluetooth: mysz próbna: koniec ruchu"
+
+
 def przelaczony(okno, tak):
     return q.czekaj_na(lambda: bool((q.element(okno, "Włącz Bluetooth") or {}).get("stan", 0) & 1) == tak, czas=60)
 
@@ -108,6 +111,7 @@ if start == 1:
     n = len(re.findall(r"K1-EKRAN: kursor", q.tekst()))
     sprawdz("ruch myszy Bluetooth przesuwa wskaźnik", czekaj(r"K1-TEST: bluetooth: mysz próbna: ruch", czas=60) and
             q.czekaj_na(lambda: q.kursor_teraz() not in (None, k0), czas=20), f"{k0} → {q.kursor_teraz()}")
+    czekaj(KONIEC_RUCHU, czas=60)
     q.czekaj_na(lambda: q.kursor_teraz() == k0, czas=20)
     q.kursor[:] = q.kursor_teraz() or q.kursor
     q.zrzut_okna("4-mysz", US)
@@ -160,6 +164,7 @@ if start == 1:
     q.zrzut("9-wylaczony", gdy=lambda w, h, px: True)
     q.klik_w(OK, "Włącz Bluetooth")
     sprawdz("i włącza", przelaczony(OK, True) and czekaj(r"K1-BLUETOOTH: Bluetooth włączony", czas=60))
+    czekaj(KONIEC_RUCHU, od=1, czas=60)  # the mouse is back too and moves the pointer: no click before it stops
     zamknij_okienko()
     q.klik_w(US, "Wygląd", "zakladka")
     q.klik_w(US, "Ciemny", "zakladka")
@@ -179,6 +184,7 @@ else:
     sprawdz("słuchawki: K1 łączy je sam", czekaj(r"K1-DZWIEK: wyjście: słuchawki bezprzewodowe", czas=90) and pasek(3))
     sprawdz("żadnego parowania od nowa", ile(r"K1-BLUETOOTH: parowanie") == 0 and ile(r"klucz ZŁY") == 0)
     q.czekaj_na(lambda: ile(r"klawiatura próbna: klawisz Windows") >= 2 and q.element("Menu Start") is None, czas=60)
+    czekaj(KONIEC_RUCHU, czas=60)
     proba("po ponownym starcie")
     okienko()
     q.klik_w(OK, "Ustawienia Bluetooth")

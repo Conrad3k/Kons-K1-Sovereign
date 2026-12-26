@@ -230,6 +230,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   serwer, a dysk z gotową instalacją można podać w `K1_LIBREOFFICE_DYSK`.
 - *Dwa procesory w QEMU w emulacji i maszyna strefy w środku:* co jakiś czas jeden z nich staje na dobre, a z nim cały K1.
   Testy ze strefą bez KVM (`uruchom-qemu.sh --emulacja`) dają więc maszynie jeden procesor; z KVM zostają dwa.
+- *Więcej plików producentów w jądrze = mniej pamięci w maszynie testowej:* leżą w jądrze przez cały czas, a `test-strefa` potrzebuje
+  górnej granicy sesji ponad jej pamięcią na start („granica 128 MiB” w logu = maszyna za mała). Po dodaniu plików maszyna w `test-strefa`,
+  `test-skala` i `test-siec` dostaje tyle MiB więcej, o ile urosło jądro (linia `Memory:` w logu), a `test-strefa` puszcza się od nowa.
+- *Próbna mysz Bluetooth rusza wskaźnikiem po każdym połączeniu* (`t_bt_le.c`): test klika dopiero po „koniec ruchu” w logu.
 - *Pamięć kontenera (16 GB):* maszyna z `test-pendrive.sh` ma 8 GB (zdjęcie 48 Mpx) i razem z testem strefy potrafi zostać zabita
   („Killed process … qemu-system”), a skrypt czeka wtedy do końca limitu. Taki test puszcza się osobno.
 - *`tar` w kontenerze Claude Code* zapisuje dowiązania, które wychodzą poza rozpakowywany katalog, jako zwykłe pliki (np. ustawienia

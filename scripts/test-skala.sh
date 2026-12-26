@@ -510,7 +510,7 @@ skala() {
 # 150 %: 1920×1200 (QEMU's VGA: its preferred mode, memory for two buffers), every application and the stick; the test
 # zone (0.21.0 step 6) wants K1's memory of test-strefa and, on a runner with KVM but without nested virtualization,
 # the emulated one
-OPCJE="--pamiec 1088"
+OPCJE="--pamiec 1112"
 if [ -w /dev/kvm ]; then
     grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested ||
         OPCJE="$OPCJE --emulacja"

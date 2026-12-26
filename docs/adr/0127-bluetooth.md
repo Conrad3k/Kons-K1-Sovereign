@@ -45,5 +45,5 @@ nie ma `listen`, a `accept4` ma tylko `bluetooth` (`test_filtr`).
 
 ## Skutki
 - Nowy profil danych 33 i komunikaty 341–353. Starsze K1 nie zna obiektu profilu 33 i go nie rusza, więc powrót do Głównej jest możliwy.
-- Jądro rośnie o podsystem Bluetooth i pliki kart. Kod czytający radio przed parowaniem (HCI, L2CAP, SMP) jest w jądrze: R144.
+- Jądro rośnie o podsystem Bluetooth i pliki kart; zajmuje przez to ok. 23 MiB pamięci więcej, na każdym komputerze. Kod czytający radio przed parowaniem (HCI, L2CAP, SMP) jest w jądrze: R144.
 - Test udaje kartę przez `hci_vhci`; sterownik jest tylko w jądrze testów (`jadro/k1-zamkniete.config`). Prawdziwe karty sprawdza właściciel.

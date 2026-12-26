@@ -184,6 +184,8 @@ void bt_le_czas(double t)
         k1_log(TAG, "bluetooth: mysz próbna: ruch");
     m.krok++;
     m.ruch = m.krok == 10 ? t + 3 : m.krok < 20 ? t + 0.05 : 0;
-    if (m.krok == 20)
+    if (m.krok == 20) {
         bt_do_k1(BT_MYSZ, 4, (const uint8_t *)"\x1B\x0C\0\x40", 4); /* 64 % */
+        k1_log(TAG, "bluetooth: mysz próbna: koniec ruchu");
+    }
 }
