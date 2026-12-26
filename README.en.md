@@ -1,69 +1,145 @@
-[Polski](README.md) | **English**
+<div align="center">
+
+<img src="docs/obrazy/logo.svg" width="88" alt="The Kons K1 mark: three layers of paper in shades of terracotta">
 
 # Kons K1 "Sovereign"
+
+**An operating system that assumes a breach from the outset and does not let it become a domino effect.**
+
+[Polski](README.md) &nbsp;|&nbsp; **English**
+
+[![Release](https://img.shields.io/github/v/release/Conrad3k/Kons-K1-Sovereign?style=flat-square&label=release&labelColor=262624&color=B55C3E)](https://github.com/Conrad3k/Kons-K1-Sovereign/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/Conrad3k/Kons-K1-Sovereign/k1.yml?branch=main&style=flat-square&label=build&labelColor=262624)](https://github.com/Conrad3k/Kons-K1-Sovereign/actions/workflows/k1.yml)
+[![Apache 2.0 licence](https://img.shields.io/badge/licence-Apache_2.0-B55C3E?style=flat-square&labelColor=262624)](LICENSE)
+[![x86-64 processor](https://img.shields.io/badge/processor-x86--64-B55C3E?style=flat-square&labelColor=262624)](#hardware-requirements)
+
+[Download](https://github.com/Conrad3k/Kons-K1-Sovereign/releases/latest) &nbsp;·&nbsp;
+[Project website](https://konsos.brndd.net) &nbsp;·&nbsp;
+[Manual](docs/ENGLISH/MANUAL.md) &nbsp;·&nbsp;
+[Architecture](docs/ENGLISH/ARCHITECTURE.md) &nbsp;·&nbsp;
+[Changelog](CHANGELOG.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/obrazy/pulpit-ciemny-en.webp">
+  <img src="docs/obrazy/pulpit-jasny-en.webp" alt="The Kons K1 desktop with the Files and Notes windows open">
+</picture>
+
+</div>
+
+<br>
+
 An open-source operating system built on the Linux kernel, under the Apache 2.0 licence. What sets it apart from other systems based on the Linux kernel is its own [architecture](docs/ENGLISH/ARCHITECTURE.md): third-party applications run in isolated environments, without giving up GPU acceleration.
 
-K1 is the first release of the Kons system. It is covered by full update support and is currently in active development (more below).
-
+K1 is the first release of the Kons system. It is covered by full update support and is currently in active development ([more below](#vision-and-development)).
 
 ## What K1 Can Do
 
-- **An isolated Firefox browser** - it runs in its own virtual micro-machine, with separate sessions: General, Bank and Private. A page that takes over the browser sees neither your files nor the rest of the system.
-- **A store with applications** - LibreOffice and Discord, each in its own micro-machine and only with the access the Store shows before the installation.
-- **Built-in applications** - Files, Notes, Image Viewer, Music (Hi-Res Lossless too), Clock, Calculator, Resources and Settings.
-- **Encrypted data** - files, notes and settings are encrypted from the very first start. The password is set only on the security screen (Ctrl+Alt+Del), which no web page can forge.
-- **Sleep** - from the Start menu, by closing the lid or with the power button. K1 does nothing in the background while it sleeps, watches the battery and shuts the computer down before it runs out.
-- **Sound** - a separate volume for every session, an equaliser, Kons Spatial Audio, and a microphone heard only by what the user allows.
-- **Two languages** - Polish and English, chosen at the first start and in Settings, along with a light and a dark theme.
-- **Updates without risk** - a new version is installed beside the old one and starts on trial; if anything goes wrong, the previous one comes back. For the worst case there is also a rescue mode.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/obrazy/przegladarka-sesje-en.webp" alt="The window that asks which session to open: General, Bank or Private">
+      <h3>An isolated Firefox browser</h3>
+      It runs in its own virtual micro-machine, with separate sessions: General, Bank and Private. A page that takes over the browser sees neither your files nor the rest of the system.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/obrazy/ekran-zabezpieczen-en.webp" alt="The K1 security screen with the buttons Password, Sleep, Restart and Shut down">
+      <h3>Encrypted data</h3>
+      Files, notes and settings are encrypted from the very first start. The password is set only on the security screen (Ctrl+Alt+Del), which no web page can forge.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/obrazy/dzwiek-przestrzenny-en.webp" alt="Sound settings with the Kons Spatial Audio scene">
+      <h3>Sound</h3>
+      A separate volume for every session, an equaliser, Kons Spatial Audio, and a microphone heard only by what the user allows.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/obrazy/wyglad-en.webp" alt="Appearance settings: theme, wallpapers and language">
+      <h3>Two languages</h3>
+      Polish and English, chosen at the first start and in Settings, along with a light and a dark theme.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>A store with applications</h3>
+      LibreOffice and Discord, each in its own micro-machine and only with the access the Store shows before the installation.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Built-in applications</h3>
+      Files, Notes, Image Viewer, Music (Hi-Res Lossless too), Clock, Calculator, Resources and Settings.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Sleep</h3>
+      From the Start menu, by closing the lid or with the power button. K1 does nothing in the background while it sleeps, watches the battery and shuts the computer down before it runs out.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Updates without risk</h3>
+      A new version is installed beside the old one and starts on trial; if anything goes wrong, the previous one comes back. For the worst case there is also a rescue mode.
+    </td>
+  </tr>
+</table>
 
 ## Getting Started
 
-1. Download the USB image from [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) and write it to a USB stick (for example with Rufus).
-2. Start the computer from the stick. The welcome screen asks for the language and the theme, and then shows the "Your computer" card - what K1 sees in it and whether fast graphics will be available - before you decide to install anything.
-3. Use K1 from the stick or install it on a disk - on the whole disk or beside Windows.
+1. **Download** the USB image from [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) and write it to a USB stick (for example with Rufus).
+2. **Start the computer from the stick.** The welcome screen asks for the language and the theme, and then shows the "Your computer" card - what K1 sees in it and whether fast graphics will be available - before you decide to install anything.
+3. **Use K1 from the stick or install it on a disk** - on the whole disk or beside Windows.
 
 Step-by-step details are in the [manual](docs/ENGLISH/MANUAL.md).
 
 ## Hardware Requirements
-To run K1, a computer must:
 
-- Have a 64-bit x86 processor.
-- Have virtualisation enabled in the BIOS (without it, third-party applications such as browsers will not start).
-- Have at least 2 GB of RAM.
-- Have at least 20 GB of disk space.
-- Secure Boot support is recommended.
+| Part | Requirement |
+| --- | --- |
+| **Processor** | 64-bit, x86 |
+| **Virtualisation** | Enabled in the BIOS (without it, third-party applications such as browsers will not start) |
+| **RAM** | At least 2 GB |
+| **Disk** | At least 20 GB of space |
+| **Secure Boot** | Support for it is recommended |
 
 ## GPU Acceleration Support
 
-The system currently supports integrated and dedicated AMD cards, as well as integrated Intel cards from the Intel HD/UHD Graphics series (from the sixth generation of Core processors) and newer ones, up to Meteor Lake and Arrow Lake. On older cards K1 works normally, while web pages and third-party applications are drawn by the processor. Support for the newest Intel chips and Arc cards is planned.
+| Graphics card | Fast graphics |
+| --- | --- |
+| **AMD**, integrated and dedicated | Supported |
+| **Intel**, integrated, from the Intel HD/UHD Graphics series (from the sixth generation of Core processors) and newer, up to Meteor Lake and Arrow Lake | Supported |
+| **Older cards** | K1 works normally, while web pages and third-party applications are drawn by the processor |
+| **The newest Intel chips and Arc cards** | Planned |
 
-IMPORTANT: GPU acceleration, especially on AMD, may contain bugs and cause visual artefacts. If you have epilepsy, we recommend not using acceleration before the 1.0.0 release.
+> [!WARNING]
+> **IMPORTANT:** GPU acceleration, especially on AMD, may contain bugs and cause visual artefacts. If you have epilepsy, we recommend not using acceleration before the 1.0.0 release.
 
 ## Secure Boot
 
 Secure Boot can stay on. K1's cryptographic signature is not known to motherboards, as it does not come from a large corporation, so at the first start K1's key has to be added once to the list of trusted ones. The system guides you through it: first it shows a screen saying what is about to appear and what to choose, and then it opens MokManager, where the key is added. Later starts and updates need nothing more.
 
-On some newer laptops the BIOS option "Allow Microsoft 3rd Party UEFI CA" has to be turned on first.
+> [!TIP]
+> On some newer laptops the BIOS option "Allow Microsoft 3rd Party UEFI CA" has to be turned on first.
 
 ## Code and Artificial Intelligence
+
 The system's own code was written by the following LLM models:
 
-- Claude Opus 5.5, 5.6 - Responsible for the whole foundation of the system - the Supervisor (Nadzorca), the graphics and its built-in applications.
-- Gemini 4 Neon - Working as the second main system engineer since version 0.21.5.
+| Model | Role |
+| --- | --- |
+| **Claude Opus 5.5, 5.6** | Responsible for the whole foundation of the system - the Supervisor (Nadzorca), the graphics and its built-in applications |
+| **Gemini 4 Neon** | Working as the second main system engineer since version 0.21.5 |
 
 Every session uses our own "Kons-Dev" skill, which keeps development tied to strict documentation rules. Since version 0.21.5 we also aim to be independent of LLM providers and to have both main engineers, Claude and Gemini, verify each other's code.
 
-The project is supervised by Konrad Wieczorek, known by the pseudonym "Conrad3k", who is also the owner and maintainer of the Kons system.
+The project is supervised by Konrad Wieczorek, known by the pseudonym "[Conrad3k](https://github.com/Conrad3k)", who is also the owner and maintainer of the Kons system.
 
-Found a bug? Be sure to read "SECURITY".
+> [!NOTE]
+> Found a bug? Be sure to read "[SECURITY](SECURITY)".
 
 ## Supported Versions
 
-| System Version  | Support Status               | Security Updates                 |
-| ------          | ---------------------------- | -------------------------------- |
-| K1              | Active development (<1.0.0)  | Until 31 January 2028 (at least) |
-| Phoenix         | Not yet started              | Not yet defined                  |
+| System Version | Support Status              | Security Updates                 |
+| -------------- | --------------------------- | -------------------------------- |
+| **K1**         | Active development (<1.0.0) | Until 31 January 2028 (at least) |
+| **Phoenix**    | Not yet started             | Not yet defined                  |
 
 ## Updates Are the Foundation of Security
 
@@ -85,10 +161,10 @@ Every function in the code is documented. This makes it quick to understand what
 
 ## Documentation
 
-English documentation is available in [`docs/ENGLISH/`](docs/ENGLISH/):
-
-- [Manual](docs/ENGLISH/MANUAL.md) — running K1 in a virtual machine or on a laptop, installation, updates, Secure Boot, building and tests.
-- [Architecture](docs/ENGLISH/ARCHITECTURE.md) — repository map, build and boot flow, conventions and core mechanisms.
-- [Known Limitations and Risks](docs/ENGLISH/RISKS.md) — what the system does not protect against yet or cannot protect against, current mitigations and plans.
+| Document | What it covers |
+| --- | --- |
+| [Manual](docs/ENGLISH/MANUAL.md) | Running K1 in a virtual machine or on a laptop, installation, updates, Secure Boot, building and tests |
+| [Architecture](docs/ENGLISH/ARCHITECTURE.md) | Repository map, build and boot flow, conventions and core mechanisms |
+| [Known Limitations and Risks](docs/ENGLISH/RISKS.md) | What the system does not protect against yet or cannot protect against, current mitigations and plans |
 
 Additional technical documentation (specification, ADRs, component descriptions and glossary) is located in [`docs/`](docs/) (in Polish).
