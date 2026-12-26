@@ -14,7 +14,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
   
 0. TERAZ
 -----------------------------------------------
-    [w toku: Claude, gałąź agent/stoic-rubin-i2dypi] 0.31.0 BETA — zabezpieczenia i drobiazgi z codzienności: docs/PLAN-0.31.0.txt
+    [x] 0.31.0 BETA — zabezpieczenia i drobiazgi z codzienności: docs/PLAN-0.31.0.txt
 
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
         stary sekret repozytorium usunąć dopiero, gdy 0.31.0 jest na Głównej (ADR 0125)

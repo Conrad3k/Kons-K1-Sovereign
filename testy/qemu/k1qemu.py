@@ -380,11 +380,19 @@ class Maszyna:
 
     def dwuklik(self, x, y):
         """Double click at (x, y): both clicks in one batch of monitor commands (ekran confirms a button at
-        most twice a second, so two klik() calls would be too far apart for a double click)."""
+        most twice a second, so two klik() calls would be too far apart for a double click). Then one pixel to the side:
+        after two whole clicks nothing differs from ekran's last cursor line, so it writes no new one — the line of the
+        step, which came after the clicks, says that they are there. The step goes separately (QEMU's PS/2 queue holds
+        four events); a slow machine gets it only with the next event, so one of no length, as in idz()."""
         trafil = self.idz(x, y)
-        n = self.ile(PRZYCISK + "puszczony")
+        k, stop = self.kursor_teraz() or (x, y), self.ile(KONIEC_MASZYNY)
+        obok, koniec = (k[0] + 1, k[1]), time.time() + 10
         self.monitor("mouse_button 1", "mouse_button 0", "mouse_button 1", "mouse_button 0")
-        self.czekaj(PRZYCISK + "puszczony", od=n, czas=10)
+        self.monitor("mouse_move 1 0")
+        self.kursor[:] = obok
+        while not self.czekaj_na(lambda: self.kursor_teraz() == obok or self.ile(KONIEC_MASZYNY) > stop, czas=0.6) and \
+                time.time() < koniec:
+            self.monitor("mouse_move 0 0")
         return trafil
 
     def prawy_klik(self, x, y):
