@@ -200,7 +200,7 @@ Components start in parallel, and the kernel adds devices whenever it detects th
 | version confirmation (`rozruch.c`) | 15 s of desktop or password screen since the first frame | timer | — | after two starts without a frame, GRUB menu |
 
 ## Conventions
-- **Language:** system UI supports Polish and English; primary documentation and PRs are in Polish (with English translations in `docs/ENGLISH/` and `README.en.md`); code identifiers follow the Polish glossary, while code comments and commit messages are in English.
+- **Language:** system UI supports Polish and English; the default `README.md` is in English (Polish: `README.pl.md`), while primary documentation and PRs are in Polish (with English translations in `docs/ENGLISH/`); code identifiers follow the Polish glossary, while code comments and commit messages are in English.
 - **C code:** small modules, explicit length limits, every error checked, no `strcpy/strcat/sprintf` (only bounded `snprintf`/`strncat`). Flags in `Makefile` are changed only via ADR.
 - **Log prefixes:** `K1-INITRAMFS:`, `K1:` (init), `K1-NADZORCA:`, `K1-KLATKA:`, then `K1-<NAME>:` for every service (`K1-SKARBIEC:`, `K1-EKRAN:`, `K1-GUI:`…) and application (tag from `K1_APLIKACJE`, e.g. `K1-PLIKI:`), `K1-TEST:`, `K1-PROBA:`; PID 1 fatal errors use `BŁĄD KRYTYCZNY:` (`k1_awaria` — shutdown), service errors use `BŁĄD:` (`k1_koniec` — exit with code 1).
 - **Service channels:** the channel from `nadzorca` is always fd 3. Messages have a fixed size, version, type, length, reserved field = 0, and the receiver validates every field (SPEC §12).
