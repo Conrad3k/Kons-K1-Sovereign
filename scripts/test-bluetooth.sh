@@ -74,7 +74,7 @@ def proba(opis):
 def czysto():
     t = q.tekst()
     sprawdz("w logu nie ma nazw urządzeń, ich adresów ani numeru parowania",
-            not any(x in t for x in ("Klawiatura próbna", "Słuchawki próbne", "Mysz próbna", "Obcy telefon", "428317",
+            not any(x in t for x in ("Orion", "Zenit Phone", "428317",
                                      "00:22:33", "C4:22:33", "c4:22:33")))
     sprawdz("brak zablokowanych wywołań, odrzuconych komunikatów i restartu usługi",
             not re.search(r"zabronione wywołanie|odrzucono|w złym formacie|bluetooth zakończył|dzwiek zakończył|Kernel panic", t))

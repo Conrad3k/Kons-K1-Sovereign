@@ -91,7 +91,7 @@ K1-DANE: „Pliki są tylko w pamięci do wyłączenia komputera”.
 Sekcja jest na liście tylko z kartą Bluetooth. Kanał do usługi `bluetooth` przychodzi od nadzorcy (`BT_KANAL`), po jej restarcie nowy (klient: `k1_bt_klient.c`).
 - **Przełącznik** (`BT_USTAW`), „Twoje urządzenia” („Połącz”, „Rozłącz”, „Zapomnij”) i „W pobliżu” („Sparuj”) z listy `BT_URZADZENIE`.
 - **Szukanie** trwa, póki sekcja jest na ekranie; wyjście z niej je kończy.
-- **Pytanie parowania** (`bluetooth_kod.c`): numer do porównania („Tak, sparuj”, „Nie paruj”) albo do wpisania na klawiaturze. W logu jest
+- **Pytanie parowania** (`bluetooth_kod.c`): numer do porównania („Tak, sparuj”, „Nie”) albo do wpisania na klawiaturze. W logu jest
   tylko rodzaj pytania i odpowiedź, nigdy numer ani nazwa.
 
 ## Sieć

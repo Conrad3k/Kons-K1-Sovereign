@@ -10,7 +10,8 @@
 const uint8_t bt_karta_adres[6] = { 0x01, 0x00, 0x00, 0x31, 0x4B, 0x00 };
 const uint8_t bt_adresy[BT_URZADZENIA][6] = { { 0x01, 0x55, 0x44, 0x33, 0x22, 0x00 }, { 0x02, 0x55, 0x44, 0x33, 0x22, 0x00 },
                                               { 0x03, 0x55, 0x44, 0x33, 0x22, 0x00 }, { 0x04, 0x55, 0x44, 0x33, 0x22, 0xC4 } };
-const char *const bt_nazwy[BT_URZADZENIA] = { "Klawiatura próbna", "Słuchawki próbne", "Obcy telefon", "Mysz próbna" };
+/* As their makers would name them: no Polish letters, or test-jezyk.sh takes them for K1's own Polish text. */
+const char *const bt_nazwy[BT_URZADZENIA] = { "Orion Keys 38", "Orion Phones 70", "Zenit Phone", "Orion Mouse 51" };
 static const uint8_t klasy[BT_URZADZENIA][3] = { { 0x40, 0x05, 0x00 }, { 0x04, 0x04, 0x24 }, { 0x0C, 0x02, 0x5A }, { 0 } };
 #define NUMER 428317u /* what the pairing shows */
 static const struct {
