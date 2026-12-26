@@ -11,6 +11,7 @@
 #include "ekran.h"
 #include "k1_log.h"
 #include "k1_zdarzenie.h"
+#include "predkosc.h"
 #include "rozped.h"
 
 #define ROZPED_KROK 0.007  /* s between steps, about 125 a second — as often as a pad's own frames */
@@ -44,8 +45,7 @@ static int jest(const struct cel *c)
 
 float gladzik_predkosc(void)
 {
-    static const float p[] = { 1.0f, 0.6f, 1.0f, 1.6f }; /* K1_GLADZIK_PREDKOSC: slow, medium, fast */
-    return p[s.ust[K1_UST_GLADZIK] & K1_GLADZIK_PREDKOSC] / (float)K1_ZD_CZESC;
+    return predkosc_gladzika(s.ust[K1_UST_GLADZIK]) / (float)K1_ZD_CZESC;
 }
 
 int gladzik_klika(void)

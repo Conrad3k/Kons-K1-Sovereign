@@ -53,7 +53,8 @@ i aplikacje ze Sklepu biorą język przy następnym otwarciu, a motyw — od raz
 ## Mysz
 Szybkość myszy, a pod nią **„Gładzik”**: jego własna szybkość i cztery przełączniki — „Stuknięcie klika”, „Treść idzie za palcami”,
 „Przewijanie z rozpędem”, „Gesty trzema palcami” (wszystkie domyślnie włączone). To jedno ustawienie `K1_UST_GLADZIK` (ADR 0115), działa
-od razu. Część „Gładzik” jest zawsze: ekran nie mówi oknom, czy komputer go ma.
+od razu. „Wolno”, „Średnio” i „Szybko” mnożą ruch palca przez 0,8, 1,6 i 2,5 (ruch myszy: przez 0,5, 1 i 2; `predkosc.h` w ekranie).
+Część „Gładzik” jest zawsze: ekran nie mówi oknom, czy komputer go ma.
 
 ## Bateria i zasilanie
 - Zakładka **„Stan”**: procent, stan, wykres naładowania od uruchomienia z paskiem „zasilacz podłączony”, najniższy poziom, a pod nim
