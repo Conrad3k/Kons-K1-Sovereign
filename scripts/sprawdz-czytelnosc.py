@@ -11,7 +11,7 @@
      (nazwa w `…`, z przedrostkiem K1_KOM_ albo bez);
   4. każde rozwiązanie tymczasowe (`k1: tymczasowe — usunąć w …`) ma wpis w docs/DO_ZROBIENIA.txt;
   5. każdy ADR (docs/adr/NNNN-*.md) jest w spisie docs/adr/README.md (ADR 0035);
-  6. każda ścieżka docs/… wymieniona w żywych dokumentach (AGENTS.md, CLAUDE.md, README.md, docs/*.md,
+  6. każda ścieżka docs/… wymieniona w żywych dokumentach (AGENTS.md, CLAUDE.md, README.md, README.pl.md, docs/*.md,
      docs/*.txt, docs/komponenty/, skill kons-dev) istnieje — bez docs/adr/ i CHANGELOG.md
      (historia) i bez wzorów (`<wersja>`, `*`, `NNNN`);
   7. (0.10.2, ADR 0045) opis ekranu tylko dla testów: rolę `K1_ROLA_TEST` i pytanie `K1_KOM_OPIS_PYTANIE` zna tylko
@@ -320,7 +320,7 @@ def sciezki_docs(tekst):
 
 
 def zywe_dokumenty(repo):
-    for p in ("AGENTS.md", "CLAUDE.md", "README.md", ".claude/skills/kons-dev/SKILL.md"):
+    for p in ("AGENTS.md", "CLAUDE.md", "README.md", "README.pl.md", ".claude/skills/kons-dev/SKILL.md"):
         yield p
     for kat in ("docs", "docs/komponenty"):
         for p in sorted(os.listdir(os.path.join(repo, kat))):

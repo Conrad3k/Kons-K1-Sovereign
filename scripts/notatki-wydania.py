@@ -45,7 +45,7 @@ def po_angielsku(opis, w, galaz, podpis, repo):
     print(f"| `k1-{w}.k1a`, `k1-ogloszenie*.bin` | the update K1 downloads by itself (Store apps have their own versions "
           "in the `k1-sklep` release) |")
     print("| `SHA256SUMS`, `*.sha256` | SHA-256 checksums |\n")
-    print(f"System: {PODPISY_EN.get(podpis, podpis)}. More: [README]({repo}/blob/k1-v{w}/README.en.md), "
+    print(f"System: {PODPISY_EN.get(podpis, podpis)}. More: [README]({repo}/blob/k1-v{w}/README.md), "
           f"[CHANGELOG.md]({repo}/blob/k1-v{w}/CHANGELOG.md).")
 
 
