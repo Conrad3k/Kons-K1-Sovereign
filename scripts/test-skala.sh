@@ -11,7 +11,8 @@
 # strefa próbna (program testowy uruchamia ją, gdy Kalkulator wraca na ekran) — pierwsze okno VMM w skali, ramka K1 (pasek
 # tytułu 60 px, obwódka 5 px), przyciski na pasku, zmiana rozmiaru za róg z zarysem i rozmiarem, maksymalizacja do
 # obszaru roboczego pasków w skali, podwójne kliknięcie, „zamknij”; strefy w skali (krok 7): gość dostaje skalę przy
-# starcie (k1.skala w linii jądra strefy — Firefox i Discord biorą ją z niej). Dowody: build/testy/skala-*.log, zrzuty okien build/testy/skala-<skala>-*.png (do obejrzenia
+# starcie (k1.skala w linii jądra strefy — Firefox i Discord biorą ją z niej). Mały ekran (0.30.2): 1280×800 w 125 %
+# i 800×600 — każde okno K1 się otwiera, mieści się na ekranie, a jego elementy w nim. Dowody: build/testy/skala-*.log, zrzuty okien build/testy/skala-<skala>-*.png (do obejrzenia
 # — wzorców w skali nie ma; okna w 100 % pilnuje test-wzorce.sh). Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
@@ -20,7 +21,7 @@ mkdir -p "$TESTY"; rm -f "$TESTY"/skala-*
 export LC_ALL=C.UTF-8 MTOOLS_SKIP_CHECK=1
 r=0
 
-# uruchom SKALA [opcje QEMU] — QEMU w tle; log i gniazdo: $TESTY/skala-SKALA.{log,sock}
+# uruchom PRZEBIEG [opcje QEMU] — QEMU w tle; log i gniazdo: $TESTY/skala-PRZEBIEG.{log,sock}
 uruchom() {
     n=$1; shift
     rm -f "$TESTY/skala-$n.log" "$TESTY/skala-$n.sock"
@@ -28,9 +29,9 @@ uruchom() {
         --obraz "$K1_WYNIK/rdzen-test.squashfs" $OPCJE --qemu "$*" &
     QPID=$!
 }
-sprawdz() { # SKALA — scenariusz w Pythonie (niżej) na działającej maszynie
+sprawdz() { # PRZEBIEG SKALA — scenariusz w Pythonie (niżej) na działającej maszynie
     K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/skala.py" "$TESTY/skala-$1.log" "$TESTY/skala-$1.sock" "$TESTY" \
-        "$CZAS" "$1" || r=1
+        "$CZAS" "$2" "$1" || r=1
     zamknij_qemu "$TESTY/skala-$1.sock" $QPID
 }
 
@@ -38,8 +39,9 @@ cat > "$K1_BUDOWA/skala.py" <<'PY'
 import os, sys
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
-log, mon, out, limit, S = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), int(sys.argv[5])
-q = Maszyna(log, mon, out, limit, f"skala-{S}")
+log, mon, out, limit, S, PRZEBIEG = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
+MALY = "x" in PRZEBIEG  # a small screen (0.30.2): the run is named after its size
+q = Maszyna(log, mon, out, limit, f"skala-{PRZEBIEG}")
 czekaj, sprawdz, pisz = q.czekaj, q.sprawdz, q.pisz
 na_ekran = lambda v: (2 * v * S + 100) // 200  # k1_na_ekran: round(v · S / 100), halves up
 # QEMU has no battery: S_BATERIA is shown as "Zasilanie" with power plans (test-wzorce)
@@ -419,12 +421,35 @@ def haslo_i_zablokuj():
     sprawdz("hasło nie trafia do logu", "tajne1" not in q.tekst())
 
 
-kalkulator()
-powloka()
-zamknij_zabezpieczenia()
-notatki()
-ustawienia()
-if S == 150:
+def maly_ekran():
+    """0.30.2: a screen smaller than the windows want — each opens, whole on the screen, with every element of it inside;
+    those laid out from their size (Pliki, Podgląd, Muzyka) stand between the bars."""
+    for tytul, program, z_paska in [("Pliki", "pliki", True), ("Podgląd", "podglad", False), ("Notatki", "notatki", True),
+                                    ("Ustawienia", "ustawienia", True)] + APLIKACJE:
+        g = otworz(tytul, program, z_paska)
+        if g:
+            x, y, w, h = g
+            e = q.element(tytul) or {"elementy": []}
+            poza = [i["nazwa"] for i in e["elementy"] if i["x"] < x or i["y"] < y or i["x"] + i["w"] > x + w or i["y"] + i["h"] > y + h]
+            sprawdz(f"{tytul}: wszystkie elementy ({len(e['elementy'])}) w oknie", e["elementy"] and not poza, str(poza))
+            if tytul in ("Pliki", "Podgląd", "Muzyka"):
+                sprawdz(f"{tytul}: okno między paskami", y >= na_ekran(32) and y + h <= H - na_ekran(64), str(g))
+            q.zrzut_okna(program, tytul)
+        zamknij(tytul, z_paska)
+
+
+if S != 100:
+    kalkulator()
+if MALY:
+    maly_ekran()
+else:
+    powloka()
+    zamknij_zabezpieczenia()
+    notatki()
+    ustawienia()
+if MALY:
+    pass
+elif S == 150:
     przelacznik_okien()
     pozostale()
     pliki_i_podglad()
@@ -465,19 +490,21 @@ printf 'label: dos\nstart=2048, size=253952, type=c\n' | sfdisk -q "$PEN" >/dev/
 dd if="$TESTY/skala-czesc.img" of="$PEN" bs=512 seek=2048 conv=notrunc status=none
 rm -rf "$Z" "$TESTY/skala-czesc.img"
 
-# skala SZERxWYS [dysk dodatkowy] — a run: its own empty data disk (GPT, „K1-DANE”) and the disk-mark of the scale
+# skala PRZEBIEG SKALA SZERxWYS [dysk dodatkowy] — a run: its own empty data disk (GPT, „K1-DANE”) and the disk-mark of
+# the scale (100: only of the screen's description)
 skala() {
-    s=$1 tryb=$2; shift 2
-    DANE=$TESTY/skala-$s-dane.img ZNAK=$TESTY/skala-$s-znak.img
+    p=$1 s=$2 tryb=$3; shift 3
+    DANE=$TESTY/skala-$p-dane.img ZNAK=$TESTY/skala-$p-znak.img znak=k1-test-opis
+    [ "$s" = 100 ] || znak=k1-test-opis-s$s
     dd if=/dev/zero of="$DANE" bs=1M count=16 status=none
     printf 'label: gpt\nstart=2048, size=30000, name="K1-DANE"\n' | sfdisk -q "$DANE" >/dev/null
     dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
     echo "[k1] test skali: $s % na ekranie $tryb"
-    uruchom "$s" -drive if=none,id=dane,file="$DANE",format=raw -device ide-hd,drive=dane,bus=ide.0 \
+    uruchom "$p" -drive if=none,id=dane,file="$DANE",format=raw -device ide-hd,drive=dane,bus=ide.0 \
         -drive if=none,id=znak,file="$ZNAK",format=raw,readonly=on \
-        -device virtio-blk-pci,drive=znak,serial=k1-test-opis-s"$s",addr=0x1e \
+        -device virtio-blk-pci,drive=znak,serial="$znak",addr=0x1e \
         -global VGA.xres="${tryb%x*}" -global VGA.yres="${tryb#*x}" -global VGA.vgamem_mb=64 "$@"
-    sprawdz "$s"
+    sprawdz "$p" "$s"
     rm -f "$DANE" "$ZNAK"
 }
 # 150 %: 1920×1200 (QEMU's VGA: its preferred mode, memory for two buffers), every application and the stick; the test
@@ -488,12 +515,15 @@ if [ -w /dev/kvm ]; then
     grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested ||
         OPCJE="$OPCJE --emulacja"
 fi
-skala 150 1920x1200 -device qemu-xhci,id=xhci -drive if=none,id=pendrive,file="$PEN",format=raw \
+skala 150 150 1920x1200 -device qemu-xhci,id=xhci -drive if=none,id=pendrive,file="$PEN",format=raw \
     -device usb-storage,id=pen,bus=xhci.0,drive=pendrive
 # 125 % (the 4 px grid on 5 screen px) and 75 % (on 3): Ustawienia, Notatki, Pliki
 OPCJE=
-skala 125 1920x1080
-skala 75 1280x800
+skala 125 125 1920x1080
+skala 75 75 1280x800
+# small screens: 1024 × 640 px of interface (the smallest at 125 %) and 800 × 600
+skala 1280x800 125 1280x800
+skala 800x600 100 800x600
 rm -f "$PEN"
 if [ $r -eq 0 ]; then info "skala: wszystko zaliczone (zrzuty: $TESTY/skala-*.png)"; else echo "[k1] skala: BŁĄD (logi: $TESTY/skala-*.log)"; fi
 exit $r

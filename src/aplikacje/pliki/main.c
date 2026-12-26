@@ -358,8 +358,9 @@ int main(void)
 {
     apl.tag = TAG;
     apl.numer = K1_APL_PLIKI;
-    apl.szer = SZER;
-    apl.wys = WYS;
+    apl.szer = OKNO_SZER;
+    apl.wys = OKNO_WYS;
+    apl.elastyczne = 1;
     apl.rysuj = rysuj;
     apl.wskaznik = wskaznik;
     apl.klawisz = klawisz;

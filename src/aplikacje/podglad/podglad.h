@@ -29,8 +29,10 @@
 
 /* Layout (window coordinates; sketch C chosen by the owner, docs/WYGLAD.md): the picture on the whole window, a floating
  * bar at the bottom, the name and details on a label at the top left */
-#define SZER 960
-#define WYS 640
+#define OKNO_SZER 960                         /* the window wanted; on a small screen it is smaller (k1_apl: elastyczne) */
+#define OKNO_WYS 640
+#define SZER apl.szer
+#define WYS apl.wys
 #define OBSZAR_X 1                            /* where the picture may be: never enlarged above 100 % */
 #define OBSZAR_Y K1_OKNO_TYTUL
 #define OBSZAR_W (SZER - 2)

@@ -22,12 +22,13 @@ This release is the result of a night of trying to break K1. The faults found on
 - **WebP pictures:** animated ones (stickers, for example) and lossless ones with a color profile or photo data opened as “damaged”. Now they open; an animation shows its first frame.
 - **Virtual machines with a USB tablet:** virt-manager and some VirtualBox setups give K1 a tablet in place of a mouse, and the pointer did not move. Now it does, and there is no need to capture it.
 - **Songs with a large cover** (over 1 MB, common in hi-res files): Music listed them without a length or a title until you played them. Now both are there at once.
+- **Small screens:** at 1280 × 800 with the interface at 125%, and at 800 × 600, Viewer and Music did not open at all. Now they fit between the bars, and so does Files.
 - **Length of ADPCM WAV recordings:** Music showed a wrong time for them.
 - **Sound at the start of Discord on a slow computer:** Discord waits for its sound server up to 40 seconds, up from 10. Without the server it crashed.
 
 ### Under the hood
 - The manual gave the wrong size of the ISO. It is about 55 MB.
-- New tests: an app that restarts itself after an update, and the tablet of a virtual machine.
+- New tests: an app that restarts itself after an update, the tablet of a virtual machine, and every K1 window on small screens.
 
 ### Po polsku
 
@@ -42,12 +43,13 @@ Opis w K1: Discord po dłuższej przerwie znów sam się aktualizuje, zamiast za
 - **Obrazy WebP:** animowane (na przykład naklejki) i bezstratne z profilem kolorów albo danymi zdjęcia otwierały się jako „uszkodzone”. Teraz się otwierają; animacja pokazuje swoją pierwszą klatkę.
 - **Maszyny wirtualne z tabletem USB:** virt-manager i część ustawień VirtualBoksa dają K1 tablet zamiast myszy, a kursor się wtedy nie ruszał. Teraz się rusza i nie trzeba go „łapać”.
 - **Utwory z dużą okładką** (ponad 1 MB, częste w plikach hi-res): Muzyka pokazywała je bez długości albo tytułu, dopóki się ich nie włączyło. Teraz widać je od razu.
+- **Małe ekrany:** przy 1280 × 800 i skali 125% oraz przy 800 × 600 Podgląd i Muzyka w ogóle się nie otwierały. Teraz mieszczą się między paskami, a Pliki razem z nimi.
 - **Długość nagrań WAV w ADPCM:** Muzyka pokazywała dla nich zły czas.
 - **Dźwięk przy starcie Discorda na wolnym komputerze:** Discord czeka na swój serwer dźwięku do 40 sekund zamiast 10. Bez niego się wywracał.
 
 ### Pod spodem
 - Instrukcja podawała zły rozmiar ISO. Ma ok. 55 MB.
-- Nowe testy: aplikacja, która po aktualizacji uruchamia się od nowa, i tablet maszyny wirtualnej.
+- Nowe testy: aplikacja, która po aktualizacji uruchamia się od nowa, tablet maszyny wirtualnej i każde okno K1 na małych ekranach.
 
 
 ## [0.30.1] — 2026-12-26

@@ -36,8 +36,9 @@
 _Static_assert(KANAL_PISARZ < K1_APL_KANALY, "Pliki: more channels than the window reads");
 
 /* Layout (window coordinates) */
-#define SZER 920
-#define WYS 560
+#define OKNO_SZER 920                  /* the window wanted; on a small screen it is smaller (k1_apl: elastyczne) */
+#define OKNO_WYS 560
+#define SZER apl.szer
 #define BOK 196                        /* the places on the left */
 #define NAV_Y (K1_OKNO_TYTUL + 10)
 #define NAV_WIERSZ 34

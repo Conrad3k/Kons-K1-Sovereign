@@ -20,6 +20,8 @@
 #include "k1_schowek.h"
 #include "k1_uslugi.h"
 
+#define ODSTEP_OKNA 8 /* a window between the bars: the gap under the top one (ekran: miejsce_okna) */
+
 void k1_apl_odswiez(struct k1_apl *a)
 {
     a->okno.brudna = 1;
@@ -154,6 +156,19 @@ static void komunikat(struct k1_apl *a, const struct k1_komunikat *m0)
     }
 }
 
+/* 0.30.2: the window on this screen, in interface px: never wider than it, never taller than ekran takes a window (under
+ * the top bar); one whose content follows its size stands whole between the bars. */
+static void rozmiar(struct k1_apl *a)
+{
+    int32_t pod = a->k.wys_ekranu - K1_PASEK_GORNY, miejsce = pod - K1_PASEK_DOLNY - ODSTEP_OKNA;
+    while (pod > 0 && k1_na_ekran(pod) > a->k.wys_px - k1_na_ekran(K1_PASEK_GORNY)) /* interface px round up */
+        pod--;
+    a->szer = a->chce_szer < a->k.szer_ekranu ? a->chce_szer : a->k.szer_ekranu;
+    a->wys = a->chce_wys < pod ? a->chce_wys : pod;
+    if (a->elastyczne && a->wys > miejsce)
+        a->wys = miejsce;
+}
+
 void k1_apl_uruchom(struct k1_apl *a)
 {
     struct k1_powierzchnia *pow[1] = { &a->okno };
@@ -168,6 +183,8 @@ void k1_apl_uruchom(struct k1_apl *a)
     k1_klient_start(&a->k, a->tag);
     if (a->w_powitaniu)
         k1_ramka_przyciski(K1_RAMKA_ZAMKNIJ);
+    a->chce_szer = a->szer, a->chce_wys = a->wys;
+    rozmiar(a);
     k1_pow_utworz(&a->k, &a->okno, 1, a->szer, a->wys, K1_POW_OKNO, a->w_powitaniu ? K1_POW_SRODEK : 0, 0);
     rysuj(a);
     k1_log(a->tag, "okno gotowe (%dx%d, skala %d %%)", (int)a->szer, (int)a->wys, k1_skala());
@@ -202,6 +219,7 @@ void k1_apl_uruchom(struct k1_apl *a)
         }
         if (a->k.nowa_skala) { /* 0.21.0 step 3 (ADR 0089): the window again, in its size at the new scale */
             a->k.nowa_skala = 0;
+            rozmiar(a);
             k1_pow_zamien(&a->k, &a->okno, a->szer, a->wys);
             k1_log(a->tag, "okno w skali %d %% (%dx%d px)", k1_skala(), (int)a->okno.szer_px, (int)a->okno.wys_px);
         }
