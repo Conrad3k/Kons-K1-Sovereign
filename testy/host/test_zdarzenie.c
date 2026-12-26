@@ -106,6 +106,14 @@ int main(void)
     z.dx = 1; EXPECT(zle(z));
     z = baza(K1_ZD_GEST); z.kod = K1_ZD_GEST_PRAWO + 1; EXPECT(zle(z));
 
+    /* 0.30.2: położenie wskaźnika (tablet maszyny wirtualnej) */
+    z = baza(K1_ZD_POLOZENIE); EXPECT(ok(z)); /* lewy górny róg */
+    z.dx = z.dy = K1_ZD_POLOZENIE_MAX; EXPECT(ok(z));
+    z.dy = -1; EXPECT(zle(z));
+    z = baza(K1_ZD_POLOZENIE); z.dx = -1; EXPECT(zle(z));
+    z = baza(K1_ZD_POLOZENIE); z.kod = K1_ZD_TOUCHPAD; EXPECT(zle(z));
+    z = baza(K1_ZD_POLOZENIE); z.wartosc = 1; EXPECT(zle(z));
+
     /* długość bufora: za krótki, za długi, NULL */
     z = baza(K1_ZD_RUCH); z.dx = 1;
     EXPECT(k1_zdarzenie_sprawdz(&z, sizeof z - 1, &out) == -1);

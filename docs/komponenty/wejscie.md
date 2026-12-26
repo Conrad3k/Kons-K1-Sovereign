@@ -66,7 +66,7 @@ nadzorca i przekazuje jako fd 4, 5, … — wejscie samo niczego nie otwiera.
 
 ## Wejścia i wyjścia
 - Wejście: deskryptory 4… od nadzorcy (`event0..31`) — zostają urządzenia z klawiszami liter
-  (klawiatura), osiami REL_X/REL_Y (mysz) albo touchpady, przejmowane na wyłączność (`EVIOCGRAB`); inne są zamykane.
+  (klawiatura), osiami REL_X/REL_Y (mysz), touchpady albo tablety maszyn wirtualnych, przejmowane na wyłączność (`EVIOCGRAB`); inne są zamykane.
   Od 0.12.0 krok 2 zostaje też urządzenie z samymi **klawiszami głośności** (`KEY_VOLUMEUP` i `KEY_VOLUMEDOWN`, np.
   „extra buttons” laptopa albo „Consumer Control” klawiatury USB) — z niego idą dalej tylko klawisze głośności i wyciszenia.
   Log mówi, które urządzenie je ma („klawiatura (z klawiszami głośności)”, „klawisze głośności”) — nigdy wciśnięcia.
@@ -84,6 +84,10 @@ nadzorca i przekazuje jako fd 4, 5, … — wejscie samo niczego nie otwiera.
   `kod` = `K1_ZD_TOUCHPAD` i jednostkę 1/`K1_ZD_CZESC` piksela, a stuknięcie jest zaznaczone (`K1_ZD_STUKNIECIE`): szybkość i to, czy
   stuknięcie klika, wybiera ekran. Gdy ekran nie nadąża — zdarzenia są pomijane
   i liczone (nie blokuje się). Zamknięcie kanału przez ekran → koniec (nadzorca uruchomi ponownie).
+  **Tablet maszyny wirtualnej** (0.30.2; „USB tablet” w QEMU, virt-manager i VirtualBoxie) zamiast ruchu podaje miejsce na ekranie:
+  osie ABS_X/ABS_Y i przycisk myszy, bez palca, pióra i ekranu dotykowego. `K1_ZD_POLOZENIE` niesie je jako część szerokości i wysokości
+  ekranu (0..`K1_ZD_POLOZENIE_MAX`), więc kursor K1 stoi pod kursorem komputera, na którym działa maszyna, niezależnie od szybkości myszy.
+  Nadzorca rozpoznaje tablet tak samo (`k1_urz_wejscia.c`): podłączony po pulpicie czeka na zgodę jak mysz.
 - Log: wykryte urządzenia, liczba pominiętych zdarzeń. **Nigdy kody klawiszy.**
 
 ## Zależności
@@ -108,6 +112,6 @@ zdarzeniu jądra); od 0.13.0 krok 5 (ADR 0060) urządzenie z USB podłączone po
 „Pozwól” w okienku pulpitu — do tego czasu nadzorca go nie otwiera, więc `wejscie` nic od niego nie czyta (zgoda:
 `docs/komponenty/nadzorca.md`);
 odłączone urządzenie `wejscie` przestaje czytać (log „urządzenie odłączone”). Od 0.5.2 klawiatury
-i myszy USB (HID generic) — te same zdarzenia evdev co PS/2. Brak: pozycji bezwzględnej (tablet USB), gładzików SPI (nowsze MacBooki) i na I2C starszych Inteli (Haswell,
+i myszy USB (HID generic) — te same zdarzenia evdev co PS/2. Brak: tabletów graficznych z piórem i ekranów dotykowych, gładzików SPI (nowsze MacBooki) i na I2C starszych Inteli (Haswell,
 Broadwell, Atom — ADR 0078), przewijania trackpointem (środkowy przycisk + ruch);
 układ klawiatury liczy przybornik (0.4).

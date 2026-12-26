@@ -29,9 +29,12 @@ enum k1_zdarzenie_typ {
                            * a second, in the directions of PRZEWIJANIE (|d| <= K1_ZD_ROZPED_MAX, not both 0) */
     K1_ZD_SZCZYPANIE = 6, /* two fingers apart or together: kod = K1_ZD_SZCZYP_*, wartosc = their distance now to the one
                            * at the start, x K1_ZD_SKALA_JEDEN (K1_ZD_SKALA_MIN..K1_ZD_SKALA_MAX; at START: JEDEN) */
-    K1_ZD_GEST = 7        /* three or four fingers moved together: kod = K1_ZD_GEST_* */
+    K1_ZD_GEST = 7,       /* three or four fingers moved together: kod = K1_ZD_GEST_* */
+    K1_ZD_POLOZENIE = 8   /* 0.30.2: where the pointer is, not how it moved (the tablet of a virtual machine): kod = wartosc = 0,
+                           * dx, dy = 0..K1_ZD_POLOZENIE_MAX, from the left (top) edge of the screen to the right (bottom) one */
 };
-#define K1_ZD_TYP_MAX K1_ZD_GEST
+#define K1_ZD_TYP_MAX K1_ZD_POLOZENIE
+#define K1_ZD_POLOZENIE_MAX 32767
 
 #define K1_ZD_RUCH_MAX 1024
 #define K1_ZD_ZABEK 120          /* one notch of a wheel (REL_WHEEL_HI_RES uses the same unit) */
