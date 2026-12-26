@@ -173,7 +173,7 @@ Jednorazowe procesy, które czytają obce formaty w klatce. Opisy: `czytnik.md`,
 | Moduł | Co robi |
 |---|---|
 | `czytnik/main.c`, `czytnik/znane.c`, `czytnik/klienci.c` | jeden pendrive tylko do odczytu: kanał Plików; wpisy, foldery i treść; aplikacje i strefy, które otwierają z niego plik |
-| `dekoder/main.c`, `dekoder/obraz.c`, `dekoder/wuffs.c`, `dekoder/dokument.c` | plik obrazu → piksele: kanał; rodzaj, obrót, część, skala; dekodery Wuffs; podgląd zapisany w dokumencie |
+| `dekoder/main.c`, `dekoder/obraz.c`, `dekoder/wuffs.c`, `dekoder/webp.c`, `dekoder/dokument.c` | plik obrazu → piksele: kanał; rodzaj, obrót, część, skala; dekodery Wuffs; obraz z rozszerzonego WebP; podgląd zapisany w dokumencie |
 | `dekoder_muzyki/main.c`, `dekoder_muzyki/opis.c`, `dekoder_muzyki/tagi.c` | plik muzyki → opis: kanał, nagłówki, tagi |
 | `dekoder_muzyki/graj.c`, `dekoder_muzyki/biblioteki.c` | plik muzyki → próbki w częściach: dekodowanie, wybór częstotliwości, biblioteki formatów |
 
@@ -231,7 +231,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c` | start maszyny, wybór trybu, koniec |
-| `sesja.c`, `sesja_petla.c`, `przegladarka.c`, `przegladarka_env.c` | sesja z oknem: przygotowanie i pętla; Firefox; jego zmienne środowiska |
+| `sesja.c`, `sesja_petla.c`, `od_nowa.c`, `przegladarka.c`, `przegladarka_env.c` | sesja z oknem: przygotowanie i pętla; program, który po aktualizacji uruchomił się sam od nowa; Firefox; jego zmienne środowiska |
 | `jezyk.c`, `motyw.c`, `czas.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103); zegar gościa od K1 po śnie komputera |
 | `aplikacja.c`, `aplikacja_pliki.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); pliki z Plików dla programu dokumentów; paczka producenta, jej rozpakowanie |
 | `warstwa.c`, `dysk.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; pamięć i zram |

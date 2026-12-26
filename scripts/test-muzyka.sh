@@ -128,7 +128,7 @@ q.czysty_log()
 q.koniec()
 PY
 
-[ -x "$K1_BUDOWA/obj/notatki_w_plikach" ] || make -C "$K1_REPO" -s "$K1_BUDOWA/obj/notatki_w_plikach" >/dev/null
+[ -x "$K1_BUDOWA/obj/notatki_w_plikach" ] || make -C "$K1_REPO" -s BUDOWA="$K1_BUDOWA" "$K1_BUDOWA/obj/notatki_w_plikach" >/dev/null
 UTWORY=$TESTY/muzyka-utwory
 rm -rf "$UTWORY"; mkdir -p "$UTWORY"
 cp "$K1_REPO/testy/host/korpus-muzyka/proba.flac" "$K1_REPO/testy/host/korpus-muzyka/proba.mp3" "$UTWORY/"
