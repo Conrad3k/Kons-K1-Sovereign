@@ -14,8 +14,11 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
   
 0. TERAZ
 -----------------------------------------------
-    [w toku: Claude, gałąź agent/stoic-rubin-i2dypi] #168: Discord po dłuższej przerwie nie aktualizuje się, i testy przypadków
-        brzegowych systemu i aplikacji — następna Beta
+    [!] 0.30.2 (Beta): właściciel sprawdza na laptopach poprawki z testów przypadków brzegowych i #168 (Discord po dłuższej
+        przerwie), potem wspólnie wybieramy, co idzie do Głównej
+    [!] pomysły z tych testów, do decyzji: pismo chińskie, japońskie i koreańskie oraz emoji w Notatkach i w strefach (dziś „?”
+        albo puste ramki); okno powitalne Discorda na środku ekranu; przy 1280 × 800 i 100% duże okna (Zasoby, Muzyka) nadal
+        mogą wejść pod dolny pasek — zmiana wymaga zgody na nowe zrzuty wzorcowe
 
 
 1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
@@ -24,6 +27,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
     [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
+    [ ] testy QEMU: `Maszyna.dwuklik` czeka 10 s na wpis w logu, który nie przychodzi (ekran zapisuje tylko zmianę) — ruch o
+        1 piksel po kliknięciach wystarczy; testy w CI skrócą się o kilka minut
     [ ] strefa próbna skończyła się sama raz w CI (2026-12-23, `test-most`, „potrójny błąd” po 7 s, KVM; 1 z 12 przebiegów): gdy
         się powtórzy, najpierw zapis rejestrów gościa w logu VMM-a (`src/strefa/kvm.c`)
 
