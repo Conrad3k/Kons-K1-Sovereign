@@ -17,6 +17,11 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **punkt dostępu** | Urządzenie, które ogłasza sieć Wi-Fi (router, hotspot). W testach: **punkt dostępu testowy** — udawana karta Wi-Fi (`mac80211_hwsim`), na której program testowy ogłasza sieć (`testy/system/t_wifi.c`). |
 | **siła sygnału** (kreski) | 1–4 kreski z mocy sygnału w dBm (progi −55, −67, −75 — jedna tabela w `k1_wifi.c`); ikona „Wachlarz”: wypełniona część wachlarza. |
 | **przełącznik radia** | Włącza i wyłącza Wi-Fi: w Ustawieniach (programowo) albo w obudowie komputera (np. X230 — wtedy K1 tylko to pokazuje). Jądro nazywa to rfkill. |
+| **Bluetooth** | Łączność bez kabla z urządzeniami obok komputera: klawiaturą, myszą, słuchawkami, głośnikiem. Prowadzi ją usługa `bluetooth` (ADR 0127). |
+| **parowanie** | Poznanie nowego urządzenia Bluetooth: użytkownik wskazuje je w Ustawieniach, a komputer i urządzenie ustalają klucz. Dopiero z kluczem urządzenie jest **sparowane** i łączy się samo. |
+| **numer parowania** | Sześć cyfr, które K1 pokazuje przy parowaniu: do porównania z urządzeniem albo do wpisania na jego klawiaturze. |
+| **urządzenie w pobliżu** | Urządzenie Bluetooth, które się ogłasza, a K1 umie go użyć; pokazuje się na liście, gdy otwarta jest sekcja Bluetooth. |
+| **słuchawki bezprzewodowe** | Słuchawki albo głośnik Bluetooth jako wyjście dźwięku K1, z własną głośnością (kodek SBC). |
 | **hasło sieci** | Hasło sieci Wi-Fi z hasłem (WPA2): 8–63 znaki (albo 64 cyfry szesnastkowe). Wpisane raz w Ustawieniach idzie prosto do usługi siec, która liczy z niego **klucz sieci** (PBKDF2) i hasło zapomina; hasło nigdy nie jest pokazywane z powrotem ani zapisywane. |
 | **klucz sieci** | To, co K1 pamięta zamiast hasła sieci Wi-Fi: 32 bajty liczone z hasła i nazwy sieci (PBKDF2-SHA1, 4096 powtórzeń); z nim K1 loguje się do sieci (wymiana czterech wiadomości) bez znajomości hasła. |
 | **zapamiętana sieć** | Sieć Wi-Fi, która raz przyjęła hasło (otwarta — połączenie): K1 pamięta jej nazwę i klucz sieci w skarbcu (dane usługi siec) i łączy się z nią sam — przy starcie i po utracie zasięgu, z najsilniejszą w zasięgu. „Zapomnij tę sieć” w Ustawieniach ją usuwa (D4). Najwyżej 16. |
@@ -378,6 +383,7 @@ mają obok objaśnienie, np. „Skarbiec (data vault)”.
 | Po polsku | Po angielsku |
 |---|---|
 | Pliki, Kosz, Dokumenty, Pobrane, Pulpit | Files, Trash, Documents, Downloads, Desktop |
+| parowanie, Sparuj, Zapomnij, urządzenia w pobliżu | pairing, Pair, Forget, nearby devices |
 | Zegar, Notatki, Kalkulator, Muzyka, Podgląd, Wybór pliku | Clock, Notes, Calculator, Music, Viewer, File picker |
 | Ustawienia, Zasoby, Instalator, Sklep, Przeglądarka | Settings, Resources, Installer, Store, Browser |
 | sesja (Ogólna, Bank, Prywatna) | session (General, Bank, Private) |

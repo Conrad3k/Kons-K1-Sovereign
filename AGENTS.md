@@ -210,6 +210,8 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
        (rfkill) i szukanie sieci (nl80211) obsługuje nadzorca, opisy sieci z powietrza czyta siec w klatce
      dzwiek (111, przy starcie; ADR 0054): jedyny proces z kartą dźwiękową (węzły /dev/snd od nadzorcy), miesza
        dźwięk klientów (gui, Ustawienia, VMM stref z oknem) z ich pierścieni, głośność K1 i każdej sesji, słuchawki, mikrofon
+     bluetooth (115, przy starcie; ADR 0127): klawiatury, myszy, słuchawki i głośniki bez kabla; gniazda i węzły klawiatur
+       otwiera nadzorca, dane z powietrza czyta usługa w klatce, klucze trzyma w skarbcu
      filmy (109: pytanie przy starcie, co karta rozpakowuje → Ustawienia; 400 + nr: dekoder filmów strefy nr — węzeł render
        i915, prośby ze strefy pole po polu, klatki NV12 w oknie; ADR 0049, 0063)
      posrednik (110: pytanie przy starcie, czy karta obsługuje szybką grafikę → Ustawienia; 500 + nr: pośrednik grafiki
@@ -268,6 +270,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/filmy/` | `system/filmy` | dekoder filmów kartą Intela (VA-API) dla stref | `filmy.md` |
 | `src/posrednik/` | `system/posrednik` | pośrednik grafiki: native context i915 i amdgpu dla stref | `posrednik.md` |
 | `src/dzwiek/` | `system/dzwiek` | jedyny proces z kartą dźwiękową: mieszanie, głośność, mikrofon, korektor, dźwięk przestrzenny | `dzwiek.md` |
+| `src/bluetooth/` | `system/bluetooth` | parowanie i urządzenia Bluetooth: klawiatury, myszy, dźwięk SBC do słuchawek | `bluetooth.md` |
 | `src/czytnik/`, `src/pisarz/` | `system/czytnik`, `system/pisarz` | pendrive: odczyt (FAT, exFAT, NTFS); zapis po geście użytkownika (FAT16, FAT32, exFAT) | `czytnik.md`, `pisarz.md` |
 | `src/zwiadowca/` | `system/zwiadowca` | czyta za nadzorcę K1-EFI, tablice partycji i wpisy UEFI; jeden proces na pytanie | `zwiadowca.md` |
 | `src/dekoder/`, `src/dekoder_muzyki/` | `system/dekoder…` | jednorazowe procesy: obraz → piksele, plik muzyki → opis albo próbki | `dekoder.md`, `dekoder_muzyki.md` |

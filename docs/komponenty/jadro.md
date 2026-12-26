@@ -222,7 +222,7 @@ K1 nie otwiera (`TB_SECURITY_USER` czeka na zgodę, której nikt nie daje), wię
 
 **Usypianie urządzeń (`PM`, runtime PM).** Nieużywane urządzenie zasypia w czasie pracy. Globalny sysfs jest tylko do odczytu, ale nadzorca (`src/nadzorca/energia.c`) włącza przy starcie
 `power/control=auto` przez prywatne podmontowanie sysfs dla wybranych klas PCI (NVMe, SATA, kontrolery USB, sieć, dźwięk,
-I2C, SMBus, czytnik kart), a pół minuty później dla urządzeń USB, do których K1 nie ma sterownika (kamera, Bluetooth —
+I2C, SMBus, czytnik kart), a pół minuty później dla urządzeń USB, do których K1 nie ma sterownika (np. kamera —
 `energia_usb.c`), dzięki czemu urządzenia przechodzą w D3 oprócz domyślnego usypiania sterowników (amdgpu — druga karta
 w BOCO, i915 — karta zintegrowana, USB — wolne koncentratory). `VGA_SWITCHEROO` (usypianie starszych
 laptopów z ATPX) wymaga `FB` — nie ma go; nowsze laptopy go nie potrzebują.

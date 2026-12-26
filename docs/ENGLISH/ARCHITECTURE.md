@@ -28,6 +28,7 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 | `src/instalator/` | `/rdzen/system/instalator` — disk writer: installation to disk (GPT), updates from a USB stick and over the network, boot files (`instalator.md`, `aktualizacja.md`) |
 | `src/siec/` | `/rdzen/system/siec` — DHCP, clock from the internet, Wi-Fi (network descriptors, WPA2 authentication, remembered networks); sockets and cards are opened by `nadzorca` (`siec.md`) |
 | `src/dzwiek/` | `/rdzen/system/dzwiek` — the only process with the sound card: client mixing, headphones, equaliser, Kons Spatial Audio, microphone (`dzwiek.md`) |
+| `src/bluetooth/` | `/rdzen/system/bluetooth` — wireless keyboards, mice, headphones and speakers: pairing, devices, SBC audio (`bluetooth.md`) |
 | `src/strefa/` | `/rdzen/system/strefa` — VMM for a single zone (KVM, virtio, window, the pages' connections) and `gosc/` — our programs inside the zone: `/init`, Wayland compositor, relay (`przekaznik`), update downloader (`strefa.md`, `strefa-srodek.md`, `strefa-komunikaty.md`, `raptor-bridge.md`, `szybka-grafika.md`) |
 | `src/lacznik/` | `/rdzen/system/lacznik` — reads for the VMM what a page's connection asks for and the DNS answers; one process per zone (`lacznik.md`, ADR 0124) |
 | `src/zwiadowca/` | reads for `nadzorca` what K1 did not create: the K1-EFI partition, the partition table, UEFI boot entries; one sandboxed process per question (`zwiadowca.md`, ADR 0122) |
@@ -162,6 +163,7 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, virtio disk = rdzen.squashfs) — 
           │   report to USB stick is written by instalator (105)]
           ├─ siec (108) at startup: address from router, clock from internet, Wi-Fi
           ├─ dzwiek (111) at startup: the only process with the sound card, client mixing, headphones, microphone (ADR 0054, 0065)
+          ├─ bluetooth (115) at startup: waits for an adapter, pairs and connects devices, sockets opened by nadzorca (ADR 0127)
           ├─ on request from gui: apps from K1_APLIKACJE (UID 200+); zones (300+, VMM — browser and Store apps);
           │  instalator (105) on request from Installer or Settings → Updates (also after downloading a network update);
           │  czytnik (106, one per USB stick) on request from Files; dekoder (107, single image) on request from Files or Viewer;
