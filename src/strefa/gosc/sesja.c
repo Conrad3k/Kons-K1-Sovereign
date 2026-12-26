@@ -194,7 +194,7 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
     s->ster = ster;
     s->komp = s->agent = -1;
     s->pasek = 0;
-    s->proba = s->bez_okna = s->ponownie = s->od_nowa = 0;
+    s->proba = s->bez_okna = s->okno_bylo = s->wznowienia = s->ponownie = s->od_nowa = 0;
     s->pliki = -1;
     s->dokumenty = 0;
     s->okno[0] = s->okno[1] = -1;

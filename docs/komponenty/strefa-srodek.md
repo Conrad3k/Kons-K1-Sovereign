@@ -21,7 +21,8 @@ sterownikiem filmów, który jest biblioteką na glibc strefy.
    użytkownika idzie pierwszy — przy braku pamięci kończy się karta przeglądarki, nie przeglądarka.
 4. Przekaźnik, agent, kompozytor, potem program sesji jako użytkownik 1000.
 5. Pętla: zbiera zakończone procesy, przekazuje wiersze kompozytora do VMM-a i VMM-a do kompozytora (sygnały), co 5 s wysyła
-   liczniki. Koniec programu = koniec maszyny, z powodem („koniec …”, „kto …”).
+   liczniki. Koniec programu = koniec maszyny, z powodem („koniec …”, „kto …”). Wyjątek: aplikacja, która po swojej aktualizacji
+   uruchomiła się sama od nowa (niżej, „Aplikacja aktualizuje się sama”).
 
 **Zamykanie** („zamknij” od VMM-a): kompozytor wysyła każdemu oknu `xdg_toplevel.close`, a program kończy się sam i zapisuje
 swoje dane. SIGTERM dopiero po czasie z tabeli (przeglądarka 15 s, aplikacje — kolumna `zamknij_ms`), koniec 5 s później,
@@ -75,8 +76,14 @@ VMM podaje `k1.aplikacja=<obraz>`, a wiersz `K1_APL_STREFY` mówi resztę (ADR 0
   wersja jest pobierana (ekran startu pokazuje procent), sprawdzana w całości i dopiero potem zapisywana i podmieniana.
   Bez odpowiedzi albo ze złą paczką — wersja z dysku; bez wersji na dysku — „potrzebuje internetu” i pytanie co 10 s.
 - **Dźwięk** (`pulse.c`): aplikacja, której warstwa ma serwer PulseAudio, dostaje go na karcie strefy; gdy wyjście karty nie
-  wystartuje — ciche zastępcze, bo program bez żadnego wyjścia się wywraca.
-- **Szybka grafika** (silnik `CHROMIUM`): gdy okno się nie pokaże, program startuje drugi raz bez niej („grafika bez”).
+  wystartuje — ciche zastępcze, bo program bez żadnego wyjścia się wywraca. Z tego samego powodu program czeka na serwer do 40 s.
+- **Aplikacja aktualizuje się sama** (`od_nowa.c`, tylko `PACZKA`): Discord pobiera nową wersję, uruchamia ją jako osobny proces (własna
+  sesja, bez argumentów) i kończy się kodem 0. Sesja wtedy trwa: `gosc` szuka nowego procesu głównego (rodzic 1, użytkownik sesji,
+  plik wykonywalny w domu sesji, bez `--type=` innego niż `relauncher`), kończy go i uruchamia program jeszcze raz sam, z
+  argumentami K1 (Wayland, język, karta), których tamten nie ma. Program, który robi tak cztery razy z rzędu w odstępach krótszych niż
+  minuta, zostaje przy swoim ostatnim procesie. Kod inny niż 0, brak nowego procesu albo zamykanie sesji = koniec, jak zwykle.
+- **Szybka grafika** (silnik `CHROMIUM`): gdy okno się nie pokaże, program startuje drugi raz bez niej („grafika bez”). Po pierwszym
+  oknie sesji żaden start nie jest już próbą.
 - **Rozmowy** (`rozmowy.c`, zgoda `ROZMOWY`): karta `k1udp` (TUN), której datagramy przekaźnik oddaje VMM-owi; TCP obok
   przekaźnika kończy się odmową.
 - **Discord**: warstwa ma tylko biblioteki (`strefy/discord.txt`). Paczka to program uruchamiający i instalator, który sam

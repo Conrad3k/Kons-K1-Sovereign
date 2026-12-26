@@ -15,7 +15,10 @@
 #   4. NEGATYWNE: przekierowanie na obcy host — odrzucone, zostaje 1.0.1 (kod 41)
 #   5. paczka 1.0.2 — pobrana, start, HTTP CONNECT przez przekaźnik i Raptor Bridge (kod 42)
 #   6. bez odpowiedzi producenta — wersja z dysku 1.0.2 (kod 42)
-#   7. (0.14.0 krok 4, ADR 0071, D5) Ustawienia → Aplikacje (opis ekranu, dysk „k1-test-opis”): karta Discorda ma
+#   7. (0.30.2, #168) paczka 1.0.4 — program uruchamia sam siebie od nowa (osobna sesja, bez argumentów) i kończy się kodem 0,
+#      jak Discord po swojej aktualizacji: sesja trwa, K1 uruchamia go ponownie z argumentami (kod 45)
+#   8. NEGATYWNE: paczka 1.0.5 robi to za każdym razem — po kilku startach K1 zostawia jej własny proces (kod 46)
+#   9. (0.14.0 krok 4, ADR 0071, D5) Ustawienia → Aplikacje (opis ekranu, dysk „k1-test-opis”): karta Discorda ma
 #      przełącznik „Mikrofon”, włączony po instalacji; kliknięcie go wyłącza (nadzorca zapamiętuje)
 #   + w logu K1 żadnego adresu serwera (niezmiennik 8), K1 żyje.
 # Poza pełnym kompletem (scripts/testy.sh, CI): test aplikacji ze Sklepu uruchamia czat, który nad nią pracuje (decyzja
@@ -30,7 +33,7 @@ CMDLINE="$(cat "$K1_REPO/jadro/cmdline")"
 OBRAZ=$K1_WYNIK/k1-sklep-discord.img
 KATALOG=$K1_WYNIK/sklep-test-discord.bin
 for f in "$OBRAZ" "$OBRAZ.linia" "$KATALOG" "$K1_WYNIK/rdzen-test.squashfs" "$K1_WYNIK/strefa-baza.img" \
-    "$K1_BUDOWA/obj/discord-probny-1" "$K1_BUDOWA/obj/discord-probny-2"; do
+    "$K1_BUDOWA/obj/discord-probny-1" "$K1_BUDOWA/obj/discord-probny-2" "$K1_BUDOWA/obj/discord-probny-3" "$K1_BUDOWA/obj/discord-probny-4"; do
     [ -f "$f" ] || blad "brak $f — najpierw scripts/zbuduj.sh"
 done
 command -v openssl >/dev/null || blad "brak openssl (certyfikat serwera testowego)"
@@ -51,9 +54,9 @@ cat > "$K1_BUDOWA/discord.py" <<'PY'
 import http.server, io, os, re, ssl, subprocess, sys, tarfile, threading
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
-repo, out, limit, cmdline, znak, dane_img, obraz, katalog, wersja, probny1, probny2, galaz = sys.argv[1:13]
+repo, out, limit, cmdline, znak, dane_img, obraz, katalog, wersja, probny, galaz = sys.argv[1:12]
 limit = float(limit)
-emulacja = sys.argv[13:]
+emulacja = sys.argv[12:]
 KATALOG = open(katalog, "rb").read()
 OBRAZ = open(obraz, "rb").read()
 # 0.25.0 (ADR 0094): the catalog of the branch and the image (by its root hash) in the one prerelease "k1-sklep"
@@ -78,14 +81,17 @@ def paczka(program, zla=False):  # Discord.tar.gz as Discord makes it (GNU tar):
     return b.getvalue()
 
 
-P1, P2, ZLA = paczka(probny1), paczka(probny2), paczka(probny2, zla=True)
+PACZKI = {"1.0.1": paczka(probny + "1"), "1.0.2": paczka(probny + "2"), "1.0.3": paczka(probny + "2", zla=True),
+          "1.0.4": paczka(probny + "3"), "1.0.5": paczka(probny + "4")}
 # what discord.com answers at each question for the newest package (None: 404 — no answer), and the packages
 ODP = ["404", "1.0.1",            # start 1: no answer, then (its question again 10 s later) 1.0.1
        "1.0.1",                   # start 2: the same
        "1.0.3",                   # start 3: a bad package (a version as any other — its file breaks the rules)
        "obcy",                    # start 4: a redirection to a host outside the row's
        "1.0.2",                   # start 5: a good one
-       "404"]                     # start 6: no answer
+       "404",                     # start 6: no answer
+       "1.0.4",                   # start 7: a program that starts itself again once
+       "1.0.5"]                   # start 8: … every time
 dane = {"pytania": 0, "katalogi": 0, "paczki": [], "obrazy": 0}
 
 
@@ -121,7 +127,7 @@ class Serwer(http.server.BaseHTTPRequestHandler):
         m = re.fullmatch(r"/discord/([0-9.]+)/Discord\.tar\.gz", self.path)
         if m:
             dane["paczki"].append(m.group(1))
-            return self.odpowiedz(200, {"1.0.1": P1, "1.0.2": P2, "1.0.3": ZLA}.get(m.group(1), b"x"))
+            return self.odpowiedz(200, PACZKI.get(m.group(1), b"x"))
         self.odpowiedz(404)
 
 
@@ -185,8 +191,14 @@ sprawdz("start 5: nowa wersja 1.0.2 pobrana; HTTP CONNECT przez przekaźnik stre
         start(5, 42) and q.ile(r"K1-GOSC: aplikacja: wersja 1\.0\.2 gotowa") == 1 and q.ile(KOD.format(43)) == 0)
 sprawdz("start 6: bez odpowiedzi producenta — wersja z dysku 1.0.2",
         start(6, 42) and q.ile(r"K1-GOSC: aplikacja: bez odpowiedzi producenta — wersja z dysku 1\.0\.2") == 1)
-sprawdz("serwer: warstwa raz, paczki 1.0.1, 1.0.3 (zła) i 1.0.2 (nic z obcego hosta)",
-        dane["obrazy"] == 1 and dane["paczki"] == ["1.0.1", "1.0.3", "1.0.2"], f"{dane}")
+SAM = r"K1-GOSC: program sesji uruchomił się od nowa \(aktualizacja\) — sesja trwa"
+sprawdz("start 7 (#168): program po swojej aktualizacji uruchomił się sam od nowa — sesja trwa, K1 uruchamia go z argumentami",
+        start(7, 45) and q.ile(SAM) == 1 and q.ile(r"K1-GOSC: aplikacja discord uruchomiona \(wersja 1\.0\.4\)") == 2)
+sprawdz("NEGATYWNE: start 8 — program, który robi to zawsze: po trzech startach zostaje jego własny proces, sesja się kończy",
+        start(8, 46) and q.ile(SAM) == 4 and q.ile(r"K1-GOSC: aplikacja discord uruchomiona \(wersja 1\.0\.5\)") == 4 and
+        q.ile(r"K1-GOSC: program sesji znów uruchomił się od nowa — zostaje jego własny proces") == 1)
+sprawdz("serwer: warstwa raz, paczki 1.0.1, 1.0.3 (zła), 1.0.2, 1.0.4 i 1.0.5 (nic z obcego hosta)",
+        dane["obrazy"] == 1 and dane["paczki"] == ["1.0.1", "1.0.3", "1.0.2", "1.0.4", "1.0.5"], f"{dane}")
 # 0.14.0 step 4 (ADR 0071, the owner's D5): Discord's card in Ustawienia → Aplikacje (by names)
 czekaj(r"K1-TEST: discord: koniec scenariusza", czas=600)
 # from the taskbar, not Menu Start: with Discord installed the menu's list (12 rows) opens scrolled to its end, and its
@@ -217,6 +229,6 @@ PY
 echo "[k1] test programu startowego Discorda (0.14.0 krok 3): paczka od producenta, wersje, złe paczki, HTTP CONNECT"
 r=0
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/discord.py" "$K1_REPO" "$TESTY" "$CZAS" "$CMDLINE" "$ZNAK" "$DANE" \
-    "$OBRAZ" "$KATALOG" "$K1_WERSJA" "$K1_BUDOWA/obj/discord-probny-1" "$K1_BUDOWA/obj/discord-probny-2" "$K1_GALAZ" $EMULACJA || r=1
+    "$OBRAZ" "$KATALOG" "$K1_WERSJA" "$K1_BUDOWA/obj/discord-probny-" "$K1_GALAZ" $EMULACJA || r=1
 if [ $r -eq 0 ]; then info "discord: wszystko zaliczone"; else echo "[k1] discord: BŁĄD (log: $TESTY/discord.log)"; fi
 exit $r

@@ -200,6 +200,12 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   `gtk-theme` kończy Firefoksa przy starcie („Settings schema … does not contain a key”). Nasz mały schemat ma oba klucze
   (`strefy/przegladarka/k1-motyw.gschema.xml`) i widzi go tylko Firefox (`GSETTINGS_SCHEMA_DIR`): w obrazie bazowym kończył Discorda
   zaraz po starcie, bo Chromium czyta z niego `toolkit-accessibility`. Wykryło to stanowisko z prawdziwym Discordem.
+- *Discord po aktualizacji to inny proces:* stara wersja uruchamia nową odłączoną (`setsid`, bez argumentów) i kończy się kodem 0, a
+  zmiany modułów i ustawień idą przez `--type=relauncher` Electrona. Dla pętli sesji wyglądało to jak koniec programu, więc K1 zamykał
+  sesję w chwili, gdy nowa wersja startowała (#168). Widać to tylko z wersją starszą niż najnowsza: świeża instalacja nic nie aktualizuje.
+- *Zagnieżdżona emulacja (strefa w QEMU bez KVM) gubi się w przerwaniach:* emulator dostarcza czasem gościowi przerwanie zegara przy
+  wyłączonych przerwaniach. Gdy trafi to w `update_vsyscall`, jądro strefy kręci się w `ktime_get` bez końca: strefa stoi, licznik
+  „gość — brak”. Prawdziwy procesor tak nie robi; w logu nie ma błędu, pomaga nowy przebieg.
 - *„Adwaita-dark” nie jest wbudowana w GTK 3 Debiana:* wbudowana jest „Adwaita” z ciemnym wariantem, a nazwa motywu szuka katalogu
   w `usr/share/themes`. Dlatego warstwa przeglądarki ma własny plik, który tylko włącza ciemny arkusz z samego GTK
   (`strefy/przegladarka/adwaita-dark.css`). Bez niego nazwa dochodzi do Firefoksa, a okno zostaje jasne. Scenariusz `motyw.py`.

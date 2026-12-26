@@ -21,9 +21,11 @@
 #include "aplikacja.h"
 #include "czas.h"
 #include "gosc.h"
+#include "od_nowa.h"
 
 #define PILNUJ_PIERWSZY_MS 2000u
 #define PILNUJ_MS 5000u
+#define WZNOWIENIE_MS 60000u
 #define ZAMYKANIE_RESZTA_MS 5000 /* after SIGTERM: the end */
 
 static uint64_t teraz_ms(void)
@@ -83,14 +85,41 @@ struct petla {
     int okno;                           /* 0.20.17: the compositor said "okno" (the program's first window) */
     uint64_t okno_od, od;               /* ms: when it did; the loop's start */
     uint64_t nast_pilnuj;               /* ms: next periodic OOM / memory counters check */
+    uint64_t start;                     /* ms: the program's start */
 };
+
+/* 0.30.2 (#168): the program quit normally and left a new main process of itself (od_nowa.c) — an application that
+ * updated itself and started again. 1: the session goes on — K1 starts the program (aplikacja.c). One that does it
+ * WZNOWIENIA_MAKS times in a row, each within WZNOWIENIE_MS, does not live under K1's hand: the last new process stays. */
+static int uruchomil_sie_od_nowa(struct petla *p, int st)
+{
+    pid_t nowy;
+    if (p->s->wznowienia == 0 || p->zamyka || !WIFEXITED(st) || WEXITSTATUS(st) != 0 || (nowy = od_nowa_szukaj()) <= 0)
+        return 0;
+    if (teraz_ms() - p->start > WZNOWIENIE_MS)
+        p->s->wznowienia = WZNOWIENIA_MAKS;
+    if (--p->s->wznowienia == 0) {
+        loguj("program sesji znów uruchomił się od nowa — zostaje jego własny proces");
+        p->glowny = nowy;
+        pamiec_chron(nowy);
+        return 1;
+    }
+    loguj("program sesji uruchomił się od nowa (aktualizacja) — sesja trwa, K1 uruchamia go ponownie");
+    kill(-p->glowny, SIGKILL); /* what is left of the old one */
+    od_nowa_zakoncz(nowy);
+    p->s->ponownie = KOD_OD_NOWA_SAM;
+    p->koniec = 1;
+    return 1;
+}
 
 static void sprzataj(struct petla *p, int ster)
 {
     pid_t q;
     int st;
     while ((q = waitpid(-1, &st, WNOHANG)) > 0)
-        if (q == p->glowny && p->s->proba && !p->okno && !p->zamyka) { /* 0.20.17 (#19): only the try ended */
+        if (q == p->glowny && uruchomil_sie_od_nowa(p, st)) {
+            continue;
+        } else if (q == p->glowny && p->s->proba && !p->okno && !p->zamyka) { /* 0.20.17 (#19): only the try ended */
             kill(-q, SIGKILL); /* what is left of its group (the GPU process of a Chromium) */
             loguj("program sesji zakończony przed pierwszym oknem (%d) — próba z szybką grafiką nieudana",
                   WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st));
@@ -143,7 +172,7 @@ static void od_kompozytora(struct petla *p, int ster)
     b[n] = '\0';
     for (l = strtok_r(b, "\n", &z); l != NULL; l = strtok_r(NULL, "\n", &z))
         if (strcmp(l, "okno") == 0)
-            p->okno = 1, p->okno_od = teraz_ms(), do_vmm(ster, "etap okno\n");
+            p->okno = p->s->okno_bylo = 1, p->okno_od = teraz_ms(), do_vmm(ster, "etap okno\n");
         else if (strcmp(l, "wisi") == 0) /* 0.28.5: asked to close, it does not answer */
             do_vmm(ster, "nie odpowiada\n");
         else if (strncmp(l, "regula ", 7) == 0)
@@ -266,7 +295,7 @@ static int czekaj_ms(const struct petla *p, int zamknij_okna_ms, int sfd)
 void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
 {
     uint64_t start = teraz_ms();
-    struct petla p = { s, glowny, 0, 0, pamiec_zabite(), 0, 0, 0, -1, 0, 0, 0, start, start + PILNUJ_PIERWSZY_MS };
+    struct petla p = { s, glowny, 0, 0, pamiec_zabite(), 0, 0, 0, -1, 0, 0, 0, start, start + PILNUJ_PIERWSZY_MS, start };
     sigset_t maska, stara;
     int sfd;
     p.zabite_od = p.zabite;
