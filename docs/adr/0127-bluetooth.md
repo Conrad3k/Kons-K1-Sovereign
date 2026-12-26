@@ -16,7 +16,7 @@ Zwykle czyta je w Linuksie jądro razem z demonem z pełnymi prawami. K1 ma ten 
 2. **Usługa nie otwiera gniazd.** Robi to nadzorca: sterowanie kartą, trzy gniazda nasłuchu (klawiatura: 17 i 19, dźwięk: 25) i połączenie na
    prośbę, tylko z tymi kanałami i z listą usług (`k1_bt_psm_dobry`). Szyfrowanie ustawia nadzorca, zanim odda gniazdo: bez klucza z parowania
    nikt nie dojdzie do klawiatury ani dźwięku. Usługa nie ma `socket`, `bind`, `connect` ani `setsockopt`.
-3. **Klawiatura i mysz przez `/dev/uhid`.** Węzeł daje nadzorca, najwyżej cztery naraz. Opis urządzenia (HID) sprawdza usługa, zanim odda go jądru:
+3. **Klawiatura i mysz przez `/dev/uhid`.** Węzeł daje nadzorca, a usługa prosi najwyżej o cztery naraz. Opis urządzenia (HID) sprawdza usługa, zanim odda go jądru:
    przechodzi tylko klawiatura, mysz i klawisze multimediów. Dalej to zwykłe urządzenie wejścia dla `wejscie`.
 4. **Paruje tylko człowiek.** Klucz zostaje wyłącznie urządzeniu wskazanemu w Ustawieniach, w czasie parowania. Karta nie jest widoczna dla obcych
    i nie przyjmuje parowania z zewnątrz. Numer do porównania albo wpisania rysuje okno K1. Okienko na pasku może tylko włączyć radio, połączyć
@@ -29,6 +29,8 @@ Zwykle czyta je w Linuksie jądro razem z demonem z pełnymi prawami. K1 ma ten 
 ## Co to zmienia w klatce nadzorcy (ADR 0112)
 Nadzorca dostaje `CAP_NET_BIND_SERVICE`: jądro wymaga jej do nasłuchu na kanałach poniżej 4097. K1 nie ma w sieci żadnego nasłuchu, a rodziny
 i rodzaje gniazd dalej ogranicza filtr. Dochodzi `listen`; `accept4` ma tylko klatka usługi, a w filtrze nadzorcy jest dlatego, że dzieci po nim dziedziczą.
+Cena: przejęty nadzorca mógłby słuchać na przypadkowym porcie TCP (wybranego portu dalej nie zajmie, pilnuje tego Landlock). Żadna usługa
+nie ma `listen`, a `accept4` ma tylko `bluetooth` (`test_filtr`).
 
 ## Odrzucone
 - **BlueZ** (demon Linuksa): D-Bus, biblioteki współdzielone i ponad sto tysięcy wierszy — nie pasuje do świata natywnego.

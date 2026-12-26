@@ -174,7 +174,7 @@ static void nadzorcy_wywolania(void)
         { "perf_event_open", SYS_perf_event_open, 0, 0, 0 }, { "reboot", SYS_reboot, 0, 0, 0 },
         { "capset", SYS_capset, 0, 0, 0 }, { "keyctl", SYS_keyctl, 0, 0, 0 }, { "mknod", SYS_mknod, 0, 0, 0 },
         { "chmod", SYS_chmod, 0, 0, 0 }, { "chown", SYS_chown, 0, 0, 0 }, { "rename", SYS_rename, 0, 0, 0 },
-        { "listen", SYS_listen, -1, 0, 0 }, { "accept4", SYS_accept4, -1, 0, 0 }, { "execveat", SYS_execveat, -1, 0, 0 },
+        { "execveat", SYS_execveat, -1, 0, 0 }, /* listen, accept4: for Bluetooth (ADR 0127); of the services — test_filtr */
         { "io_uring_setup", SYS_io_uring_setup, 0, 0, 0 }, { "userfaultfd", SYS_userfaultfd, 0, 0, 0 },
         { "socket AF_UNIX", SYS_socket, AF_UNIX, SOCK_STREAM, 0 }, { "socket AF_INET6", SYS_socket, AF_INET6, SOCK_DGRAM, 0 },
         { "log jądra: kasowanie", SYS_syslog, 5, 0, 0 }, { "prctl PR_SET_SECCOMP", SYS_prctl, PR_SET_SECCOMP, 1, 0 },
