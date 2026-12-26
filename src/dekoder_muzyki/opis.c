@@ -9,9 +9,9 @@
 #include "k1_bajty.h"
 #include "k1_dokument.h"
 
-static uint32_t ms_z(uint64_t ramki, uint32_t czestotliwosc)
+static uint32_t ms_z(uint64_t ile, uint64_t na_sekunde)
 {
-    uint64_t ms = czestotliwosc == 0 ? 0 : ramki * 1000 / czestotliwosc;
+    uint64_t ms = na_sekunde == 0 ? 0 : ile * 1000 / na_sekunde;
     return ms <= K1_MUZ_DLUGOSC_MAKS_MS ? (uint32_t)ms : 0;
 }
 
@@ -53,7 +53,8 @@ static int flac(const uint8_t *p, size_t n, struct k1_muz_opis *o)
 
 /* --- WAV --- */
 
-static void wav_fmt(const uint8_t *b, size_t dl, struct k1_muz_opis *o, uint32_t *ramka)
+/* *na_sekunde: the bytes of a second of its sound. */
+static void wav_fmt(const uint8_t *b, size_t dl, struct k1_muz_opis *o, uint64_t *na_sekunde)
 {
     uint16_t format = k1_c16(b), bity = k1_c16(b + 14);
     if (dl < 16)
@@ -64,7 +65,8 @@ static void wav_fmt(const uint8_t *b, size_t dl, struct k1_muz_opis *o, uint32_t
             bity = k1_c16(b + 18);
     }
     dzwiek(o, k1_c16(b + 2), k1_c32(b + 4));
-    *ramka = k1_c16(b + 12);
+    /* ADPCM (2: Microsoft's, 17: IMA) comes in blocks of many frames: only the file itself says how many bytes a second */
+    *na_sekunde = format == 2 || format == 17 ? k1_c32(b + 8) : (uint64_t)k1_c16(b + 12) * o->czestotliwosc;
     /* lossless: integers (PCM) of 8..32 bits, or floats (32 bits) — anything else (ADPCM, A-law, µ-law) is not */
     o->bity = (format == 1 && bity >= 8 && bity <= 32) || (format == 3 && bity == 32) ? bity : 0;
 }
@@ -72,20 +74,19 @@ static void wav_fmt(const uint8_t *b, size_t dl, struct k1_muz_opis *o, uint32_t
 static int wav(const uint8_t *p, size_t n, uint64_t calosc, struct k1_muz_opis *o)
 {
     size_t i = 12;
-    uint32_t ramka = 0;
+    uint64_t na_sekunde = 0;
     if (n < 12 || memcmp(p, "RIFF", 4) != 0 || memcmp(p + 8, "WAVE", 4) != 0)
         return K1_MUZ_BLAD_FORMAT;
     while (i + 8 <= n) {
         size_t dl = k1_c32(p + i + 4), jest = dl < n - i - 8 ? dl : n - i - 8;
         const uint8_t *b = p + i + 8;
         if (memcmp(p + i, "fmt ", 4) == 0) {
-            wav_fmt(b, jest, o, &ramka);
+            wav_fmt(b, jest, o, &na_sekunde);
         } else if (memcmp(p + i, "data", 4) == 0) {
             uint64_t dane = calosc - (i + 8) < dl ? calosc - (i + 8) : dl; /* a stream's WAV: its size 0 or too large */
             if (dane == 0)
                 dane = calosc - (i + 8);
-            if (ramka != 0)
-                o->ms = ms_z(dane / ramka, o->czestotliwosc);
+            o->ms = ms_z(dane, na_sekunde);
         } else if (memcmp(p + i, "LIST", 4) == 0 && jest >= 4 && memcmp(b, "INFO", 4) == 0) {
             muz_riff_info(b + 4, jest - 4, o);
         } else if (memcmp(p + i, "id3 ", 4) == 0 || memcmp(p + i, "ID3 ", 4) == 0) {

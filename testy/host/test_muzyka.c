@@ -184,6 +184,8 @@ static void opisy(void)
     EXPECT(muz_opis_pliku(b, n, n, K1_TYP_WAV, &o) == 0 && o.bity == 32 && o.ms == 100);
     EXPECT(muz_opis_pliku(b, n, n, K1_TYP_FLAC, &o) == K1_MUZ_BLAD_FORMAT); /* not its headers */
     EXPECT(muz_opis_pliku(b, 10, n, K1_TYP_WAV, &o) != 0 || o.ms == 0);     /* cut off: no length from nothing */
+    z16(b + 20, 2), z16(b + 32, 1024), z16(b + 34, 4), z32(b + 28, 19200 * 8); /* ADPCM: blocks of 1024 B of many frames */
+    EXPECT(muz_opis_pliku(b, n, n, K1_TYP_WAV, &o) == 0 && o.bity == 0 && o.ms == 250); /* 38400 B at 153600 B a second */
     free(b);
 }
 
