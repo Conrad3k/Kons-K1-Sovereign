@@ -1,6 +1,6 @@
 # 0111. „Twój komputer” przed instalacją
 
-- Status: Przyjęty; wdrażany w 0.29.0
+- Status: Przyjęty; wdrożony w 0.29.0
 - Data: 2026-12-23
 - Dotyczy: ADR 0101 i 0106 (ekran powitalny), ADR 0049 i 0079 (szybka grafika), ADR 0102 (ocena dysków)
 

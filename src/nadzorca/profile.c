@@ -17,6 +17,8 @@ static const long sc_skarbiec[] = { SYS_pread64, SYS_pwrite64, SYS_fdatasync, SY
                                     SYS_sysinfo };
 /* czytnik (0.8.0 step 3, ADR 0031): reads the stick we open for it (read only), hands files over in sealed memfd. */
 static const long sc_czytnik[] = { SYS_pread64, SYS_memfd_create };
+/* pisarz (0.30.0, ADR 0116): writes onto the stick we open for it after a gesture; it hands nothing over. */
+static const long sc_pisarz[] = { SYS_pread64, SYS_pwrite64, SYS_fdatasync };
 /* dekoder (0.8.0 step 4, ADR 0032): reads the file and hands the picture over in sealed memfd — nothing else. */
 static const long sc_dekoder[] = { SYS_memfd_create };
 /* gui and applications: shared memory for their surfaces, nothing else. */
@@ -97,9 +99,10 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
                        .pliki = 48, PIERWSI
 /* ekran: + the wallpaper photo (0.8.0: up to 16 MiB, saved in skarbiec in memfd of 1 MiB); files: its own, a channel of
  * each client and up to K1_STREFA_BUFORY dma-bufs of the card for each zone's window (0.16.5; 0.26.0: with the zones) */
-/* 0.29.0 (ADR 0110): 40 MB more than before for the curtain's own picture (4096×2160 × 4 B), held only while it hangs */
+/* 0.29.0 (ADR 0110): 40 MB for the curtain's own picture (4096×2160 × 4 B), held only while it hangs; 0.30.0 (ADR 0113):
+ * 40 MB for the last picture of a window that goes, held for a fraction of a second */
 #define KLATKA_EKRAN .wywolania = sc_ekran, .n_wywolan = N(sc_ekran), .warunki = wa_ekran, .n_warunkow = N(wa_ekran), \
-                     .pamiec = 216u << 20, .pliki = 80 + K1_STREFY_MAKS * (K1_STREFA_BUFORY + 1), .rozmiar_pliku = 2u << 20, \
+                     .pamiec = 256u << 20, .pliki = 80 + K1_STREFY_MAKS * (K1_STREFA_BUFORY + 1), .rozmiar_pliku = 2u << 20, \
                      PIERWSI
 /* the boot password screen: like the shell, no files; password → skarbiec on fd 6. One full-screen
  * panel: RLIMIT_FSIZE (it limits memfd_create+ftruncate too) fits two halves of 4096×2160 (0.7.5). */
@@ -123,9 +126,15 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
 #define KLATKA_INSTALATOR .wywolania = sc_instalator, .n_wywolan = N(sc_instalator), .pamiec = 64u << 20, .pliki = 16, \
                           .rozmiar_pliku = 16u << 10
 /* the USB stick reader: no window, no paths, the stick read only; RLIMIT_FSIZE: since 0.8.1 one piece of 1 MiB + its
- * name (the limit of 0.8.0, one file of 16 MiB, kept: ADR 0034 supplement) */
-#define KLATKA_CZYTNIK .wywolania = sc_czytnik, .n_wywolan = N(sc_czytnik), .pamiec = 32u << 20, .pliki = 16, \
+ * name (the limit of 0.8.0, one file of 16 MiB, kept: ADR 0034 supplement); memory for the readers of all the sticks
+ * (0.30.0: K1_PENDRIVE_MAKS processes, up to 16 MiB each with the entries of two large folders, and the pieces on the way) */
+#define KLATKA_CZYTNIK .wywolania = sc_czytnik, .n_wywolan = N(sc_czytnik), .pamiec = 96u << 20, .pliki = 24, \
                        .rozmiar_pliku = 17u << 20
+/* the stick writer: its state and tables about 2 MiB, a piece of 1 MiB; the rest of its memory is what waits in the kernel on
+ * its way to a slow stick (dirty pages of the block device are charged here). RLIMIT_FSIZE 0: it grows no file, and a block
+ * device has no such limit (see skarbiec). Descriptors: its channel, the stick, a piece. */
+#define KLATKA_PISARZ .wywolania = sc_pisarz, .n_wywolan = N(sc_pisarz), .pamiec = 96u << 20, .pliki = 16, \
+                      .rozmiar_pliku = 0
 /* the picture decoder (SPEC §7; limits: k1_dekoder.h, 0.8.2 step 3): the file, the pixels of a photo of up to 100 Mpx
  * and the work area of a progressive JPEG (100 Mpx: 0.8 GiB measured) fit in K1_DEK_PAMIEC; RLIMIT_AS above it, so
  * that a picture too large for it fails as "no memory" (malloc) and not as a killed process; cgroup a little more

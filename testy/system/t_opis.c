@@ -191,7 +191,8 @@ static void strefa_w_skali(int n)
 int t_opis_scenariusz(void)
 {
     static struct k1_opis_el ostatni[K1_OPIS_EKRAN_MAKS];
-    int fd = -1, n_ost = -1, i, dzwiek = znak_dysku("k1-test-opis-dzwieku"), skala = skala_z_dysku(), od_razu = 0;
+    int fd = -1, n_ost = -1, i, dzwiek = znak_dysku("k1-test-opis-dzwieku"), skala = skala_z_dysku(), od_razu = 0,
+        sluchawki = znak_dysku("k1-test-opis-muzyki");
     unsigned nr = 0;
     for (i = 0; i < 600 && find_process("gui") <= 0; i++)
         msleep(100);
@@ -214,6 +215,8 @@ int t_opis_scenariusz(void)
             loguj(++nr, n);
             if (dzwiek)
                 t_dzwiek_opis(el, n); /* 0.12.0 step 1: scripts/test-dzwiek.sh — the service killed on cue */
+            if (sluchawki && jest(n, K1_EL_OKNO, "Kalkulator")) /* 0.30.0: scripts/test-muzyka.sh */
+                sluchawki = !t_dzwiek_sluchawki();
             if (skala && skala_testowa(n, skala, od_razu))
                 skala = od_razu = 0;
             else if (!skala && skala_z_dysku() == 150)

@@ -1,4 +1,5 @@
-/* K1 Pliki — the buttons of the place shown (Nowy folder, and with a selection Otwórz, Zmień nazwę, Usuń; in Kosz:
+/* K1 Pliki — the buttons of the place shown (Nowy folder, and with a selection Otwórz, Zmień nazwę, Usuń; on a stick: Nowy
+ * folder, Importuj wszystkie, and with a selection Otwórz, Importuj, Usuń; in Kosz:
  * Opróżnij Kosz, and with a selection Przywróć, Usuń na zawsze; a question „Tak, usuń” / „Anuluj”) and what they do.
  * Part of Pliki (pliki.h). */
 #include <string.h>
@@ -13,27 +14,35 @@ int rodzaje[PRZYCISKI_MAKS]; /* what the buttons of przyciski() do, in order */
 /* Where a button is shown: a folder of the user's, Kosz, the stick, the question "for good?" in the footer. */
 enum gdzie { W_FOLDERZE, W_KOSZU, NA_PENDRIVIE, PRZY_PYTANIU };
 
-/* 0.10.7 step 3 (D4, T4): one row per button, in the order drawn. `zawsze` = shown without a selection; the others
- * come after them when something is selected, so the ones always there never move. */
+/* When a button is shown: always, only with something selected, only with nothing selected (0.30.0). */
+enum kiedy { ZAWSZE, Z_ZAZNACZENIEM, BEZ_ZAZNACZENIA };
+
+/* 0.10.7 step 3 (D4, T4): one row per button, in the order drawn. The ones that need a selection come after those always
+ * there, so these never move. `zapis`: only on a stick K1 can write on. */
 static const struct {
     int rodzaj;
     enum gdzie gdzie;
-    int zawsze;
+    enum kiedy kiedy;
+    int zapis;
     const char *etykieta;
     int32_t szer;
     enum k1_styl_przycisku styl;
 } PRZYCISKI[] = {
-    { B_NOWY, W_FOLDERZE, 1, TS("Nowy folder"), 116, K1_PRZ_ZWYKLY },
-    { B_OTWORZ, W_FOLDERZE, 0, TS("Otwórz"), 84, K1_PRZ_ZWYKLY },
-    { B_NAZWA, W_FOLDERZE, 0, TS("Zmień nazwę"), 116, K1_PRZ_ZWYKLY },
-    { B_USUN, W_FOLDERZE, 0, TS("Usuń"), 76, K1_PRZ_ZWYKLY },
-    { B_OPROZNIJ, W_KOSZU, 1, TS("Opróżnij Kosz"), 128, K1_PRZ_ZWYKLY },
-    { B_PRZYWROC, W_KOSZU, 0, TS("Przywróć"), 92, K1_PRZ_ZWYKLY },
-    { B_NA_ZAWSZE, W_KOSZU, 0, TS("Usuń na zawsze"), 132, K1_PRZ_ZWYKLY },
-    { B_IMPORTUJ_WSZ, NA_PENDRIVIE, 1, TS("Importuj wszystkie"), 160, K1_PRZ_ZWYKLY },
-    { B_IMPORTUJ, NA_PENDRIVIE, 0, TS("Importuj"), 100, K1_PRZ_GLOWNY },
-    { B_TAK, PRZY_PYTANIU, 1, TS("Tak, usuń"), 96, K1_PRZ_GLOWNY },
-    { B_ANULUJ, PRZY_PYTANIU, 1, TS("Anuluj"), 84, K1_PRZ_ZWYKLY },
+    { B_NOWY, W_FOLDERZE, ZAWSZE, 0, TS("Nowy folder"), 116, K1_PRZ_ZWYKLY },
+    { B_OTWORZ, W_FOLDERZE, Z_ZAZNACZENIEM, 0, TS("Otwórz"), 84, K1_PRZ_ZWYKLY },
+    { B_NAZWA, W_FOLDERZE, Z_ZAZNACZENIEM, 0, TS("Zmień nazwę"), 116, K1_PRZ_ZWYKLY },
+    { B_USUN, W_FOLDERZE, Z_ZAZNACZENIEM, 0, TS("Usuń"), 76, K1_PRZ_ZWYKLY },
+    { B_OPROZNIJ, W_KOSZU, ZAWSZE, 0, TS("Opróżnij Kosz"), 128, K1_PRZ_ZWYKLY },
+    { B_PRZYWROC, W_KOSZU, Z_ZAZNACZENIEM, 0, TS("Przywróć"), 92, K1_PRZ_ZWYKLY },
+    { B_NA_ZAWSZE, W_KOSZU, Z_ZAZNACZENIEM, 0, TS("Usuń na zawsze"), 132, K1_PRZ_ZWYKLY },
+    /* 0.30.0 (ADR 0116): opened without an import; a stick K1 can write on also takes a new folder and lets go of files */
+    { B_NOWY, NA_PENDRIVIE, ZAWSZE, 1, TS("Nowy folder"), 116, K1_PRZ_ZWYKLY },
+    { B_IMPORTUJ_WSZ, NA_PENDRIVIE, BEZ_ZAZNACZENIA, 0, TS("Importuj wszystkie"), 160, K1_PRZ_ZWYKLY },
+    { B_OTWORZ, NA_PENDRIVIE, Z_ZAZNACZENIEM, 0, TS("Otwórz"), 84, K1_PRZ_ZWYKLY },
+    { B_IMPORTUJ, NA_PENDRIVIE, Z_ZAZNACZENIEM, 0, TS("Importuj"), 100, K1_PRZ_GLOWNY },
+    { B_NA_ZAWSZE, NA_PENDRIVIE, Z_ZAZNACZENIEM, 1, TS("Usuń"), 76, K1_PRZ_ZWYKLY }, /* no Kosz there: it asks */
+    { B_TAK, PRZY_PYTANIU, ZAWSZE, 0, TS("Tak, usuń"), 96, K1_PRZ_GLOWNY },
+    { B_ANULUJ, PRZY_PYTANIU, ZAWSZE, 0, TS("Anuluj"), 84, K1_PRZ_ZWYKLY },
 };
 #define N_PRZYCISKOW (int)(sizeof PRZYCISKI / sizeof PRZYCISKI[0])
 
@@ -43,7 +52,8 @@ int przyciski(struct k1_przycisk *p)
     int n = 0;
     int32_t x = LISTA_X;
     for (int i = 0; i < N_PRZYCISKOW && n < PRZYCISKI_MAKS; i++) {
-        if (PRZYCISKI[i].gdzie != tutaj || (!PRZYCISKI[i].zawsze && zazn.n == 0))
+        if (PRZYCISKI[i].gdzie != tutaj || (PRZYCISKI[i].kiedy == Z_ZAZNACZENIEM && zazn.n == 0) ||
+            (PRZYCISKI[i].kiedy == BEZ_ZAZNACZENIA && zazn.n > 0) || (PRZYCISKI[i].zapis && !pen_zapis()))
             continue;
         rodzaje[n] = PRZYCISKI[i].rodzaj;
         p[n++] = (struct k1_przycisk){ x, PRZYCISKI_Y, PRZYCISKI[i].szer, PRZYCISK_H, k1_t(PRZYCISKI[i].etykieta),
@@ -70,25 +80,25 @@ int dostepny(int r)
     switch (r) {
     case B_OTWORZ:
     case B_NAZWA: /* one entry */
-        return zaznaczony != 0 && zazn.n == 1 && edycja.id == 0;
+        return zaznaczony != 0 && zazn.n == 1 && edycja.id == 0 && !(r == B_NAZWA && tu.pendrive && zapis_trwa());
     case B_USUN:
     case B_PRZYWROC:
     case B_NA_ZAWSZE: /* every entry selected (0.8.2 step 6), one action at a time */
-        return zazn.n > 0 && edycja.id == 0 && !zbiorczo_trwa();
+        return zazn.n > 0 && edycja.id == 0 && !zbiorczo_trwa() && !(tu.pendrive && zapis_trwa());
     case B_OPROZNIJ:
         return w_koszu > 0 && !zbiorczo_trwa();
     case B_IMPORTUJ:
-        for (int i = 0; i < zazn.n && !importuje; i++)
+        for (int i = 0; i < zazn.n && !importuje && !zapis_trwa(); i++)
             if (pen_wpis(zazn.id[i]) != NULL && pen_wpis(zazn.id[i])->rodzaj == K1_DOK_PLIK)
                 return 1;
         return 0;
     case B_IMPORTUJ_WSZ: /* the whole folder: once all its lists are here (0.8.2) */
-        for (int i = 0; i < n_widok && !importuje && !pen_laduje; i++)
+        for (int i = 0; i < n_widok && !importuje && !pen_laduje && !zapis_trwa(); i++)
             if (wiersz_wpisu(i)->rodzaj == K1_DOK_PLIK)
                 return 1;
         return 0;
     case B_NOWY:
-        return !importuje; /* its result would mix with the import's (one DOK_NOWY at a time) */
+        return !importuje && !(tu.pendrive && zapis_trwa()); /* its result would mix with the import's (one DOK_NOWY at a time) */
     default:
         return 1;
     }
@@ -104,6 +114,10 @@ void otworz_plik_w(uint32_t id, int a)
         do_sesji(id, k1_program_strefy(a), K1_PS_TRYB_OTWORZ);
         return;
     }
+    if (tu.pendrive) { /* where it is (0.30.0, ADR 0116) */
+        pendrive_otworz_plik(id, a, 0, 0);
+        return;
+    }
     k1_log(TAG, "plik otwierany w aplikacji %s", k1_profil_nazwa(k1_apl_profil(a)));
     do_skarbca(K1_KOM_DOK_OTWORZ, id, a);
 }
@@ -116,13 +130,17 @@ void do_sesji(uint32_t id, int strefa, int otworz)
     if (id == 0)
         return;
     k1_log(TAG, "plik do sesji %d (%s)", strefa, otworz == K1_PS_TRYB_OTWORZ ? "otwórz" : "wyślij");
+    if (tu.pendrive) {
+        pendrive_otworz_plik(id, 0, strefa, otworz);
+        return;
+    }
     do_skarbca_z_fd(m, -1);
 }
 
 void zacznij_edycje(void)
 {
-    const struct k1_dok_wpis *w = wpis(zaznaczony);
-    if (w == NULL || tu.kosz || tu.pendrive)
+    const struct k1_dok_wpis *w = wpis_tu(zaznaczony);
+    if (w == NULL || tu.kosz || (tu.pendrive && (!pen_zapis() || zapis_trwa())))
         return;
     edycja.id = w->id;
     edycja.dl = strlen(w->nazwa);
@@ -162,7 +180,9 @@ void wykonaj(int r)
     case B_NA_ZAWSZE: pytanie = PYT_USUN; break;
     case B_OPROZNIJ: pytanie = PYT_OPROZNIJ; break;
     case B_TAK:
-        if (pytanie == PYT_USUN)
+        if (pytanie == PYT_USUN && tu.pendrive)
+            zapis_usun(zazn.id, zazn.n);
+        else if (pytanie == PYT_USUN)
             zbiorczo(K1_KOM_DOK_USUN, zazn.id, zazn.n, 0, 0);
         else
             do_skarbca(K1_KOM_DOK_OPROZNIJ, 0, 0);

@@ -19,7 +19,7 @@ int klatki_stref_lita(int i, struct prost *o)
     const struct pow *p = &s.p[i];
     const struct bufor_strefy *b = strefa_bufor(i);
     int32_t rogi = na_ekran(ROGI);
-    if (!widac(p) || p->rodzaj != K1_POW_OKNO)
+    if (!widac(p) || p->rodzaj != K1_POW_OKNO || animacja_wchodzi(i)) /* 0.30.0: seen through while it comes in */
         return 0;
     *o = (struct prost){ p->x, p->y, p->w, p->h };
     if (okno_strefy(p)) /* the picture is opaque; a buffer smaller than the window (a new size coming) does not fill it */

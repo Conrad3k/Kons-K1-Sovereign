@@ -25,6 +25,7 @@ struct k1_klient {
     int32_t szer_ekranu, wys_ekranu; /* interface px (the whole screen covered) */
     int32_t szer_px, wys_px;         /* screen px, as in WITAJ */
     int32_t hz_ekranu; /* 0.20.11: the screen's refresh (WITAJ e; 0 unknown) */
+    int32_t okno_szer, okno_wys; /* 0.30.0: a zone's window — the size its session had, screen px (OKNO_SESJI; 0: none) */
     int rola, aplikacja;
     int ustawienia[K1_UST_MAKS + 1];
     const char *tag;

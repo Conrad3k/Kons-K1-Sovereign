@@ -22,6 +22,7 @@
 static struct k1_dok_wpis wpisy[K1_DOK_MAKS];
 static uint8_t lista[K1_DOK_LISTA_MAKS];
 static char bufor[K1_DOK_NAZWA + MAKS_TEKST];
+static uint8_t bajty[MAKS_TEKST]; /* a content on its way from skarbiec to its note */
 static uint32_t ukryte[MAKS_NOTATEK]; /* files given to Notatki that the user closed here */
 static int n_ukrytych, czeka_tresci, wczytane_zalogowane, pierwsza_lista = 1;
 static uint32_t do_pokazania; /* a file just given to us: shown once its content is here */
@@ -59,19 +60,18 @@ static void do_skarbca(int typ, uint32_t obiekt, int32_t a, int32_t b2, int32_t 
         close(fd);
 }
 
-static int nowy_plik(const char *tekst, uint32_t dl, uint32_t nr)
+/* Note `n` as a new file, under its name (n->nazwa). */
+static int nowy_plik(const struct notatka *n)
 {
-    char nazwa[K1_DOK_NAZWA];
-    size_t nl;
+    size_t nl = strlen(n->nazwa), dl = n->dl;
     if (skarb < 0 || n_nowych == OCZEKUJACE)
         return -1;
-    k1_dok_nazwa_z_tekstu(tekst, dl, nazwa);
-    nl = strlen(nazwa);
-    memcpy(bufor, nazwa, nl);
-    memcpy(bufor + nl, tekst, dl);
+    memcpy(bufor, n->nazwa, nl);
+    if (dl > 0)
+        memcpy(bufor + nl, n->tekst, dl);
     /* "into Dokumenty": skarbiec puts the files of Notatki into its folder Dokumenty › Notatki */
     do_skarbca(K1_KOM_DOK_NOWY, K1_FOLDER_DOKUMENTY, K1_DOK_PLIK, (int32_t)nl, (int32_t)dl, bufor, nl + dl);
-    nowe[n_nowych++] = nr;
+    nowe[n_nowych++] = n->nr;
     return 0;
 }
 
@@ -80,17 +80,20 @@ static void zapisz_notatke(struct notatka *n)
     char nowa_n[K1_DOK_NAZWA];
     if (skarb < 0 || !n->wczytana)
         return;
+    if (n->kod != K1_KOD_INNY)
+        n->kod = K1_KOD_UTF8; /* what is saved */
     if (n->id == 0) { /* a new note becomes a file with its first text */
         if (n->tworzona)
             n->do_zapisu = 1;
-        else if (n->dl > 0 && nowy_plik(n->tekst, n->dl, n->nr) == 0) {
-            n->tworzona = 1;
+        else if (n->dl > 0) {
             k1_dok_nazwa_z_tekstu(n->tekst, n->dl, n->auto_n);
-            memcpy(n->nazwa, n->auto_n, sizeof n->nazwa);
+            if (!n->z_pendrive)
+                memcpy(n->nazwa, n->auto_n, sizeof n->nazwa);
+            n->tworzona = nowy_plik(n) == 0;
         }
         return;
     }
-    do_skarbca(K1_KOM_DOK_ZAPISZ, n->id, (int32_t)n->dl, 0, 0, n->tekst, n->dl);
+    do_skarbca(K1_KOM_DOK_ZAPISZ, n->id, (int32_t)n->dl, 0, 0, n->dl > 0 ? n->tekst : "", n->dl);
     n->zapisywana++;
     k1_dok_nazwa_z_tekstu(n->tekst, n->dl, nowa_n);
     if (n->wlasna && strcmp(nowa_n, n->auto_n) != 0 && k1_dok_nazwa_pasuje(n->nazwa, n->auto_n)) { /* the name follows */
@@ -145,7 +148,7 @@ static void dany_plik(uint32_t id)
         if (ukryte[i] != id)
             ukryte[j++] = ukryte[i];
     n_ukrytych = j;
-    if (notatka_pliku(id) != NULL && notatka_pliku(id)->wczytana) {
+    if (notatka_pliku(id) != NULL && (notatka_pliku(id)->wczytana || notatka_pliku(id)->poczatek)) {
         pokaz_plik(id);
         return;
     }
@@ -176,12 +179,25 @@ static int ukryty(uint32_t id)
     return 0;
 }
 
-/* A file in the list we do not have yet: its note, its content asked for. */
-static void czytaj_tresc(struct notatka *n)
+/* The content of a note asked for: all of it, or (a long file that is not open) its start. */
+static void czytaj_tresc(struct notatka *n, int cala)
 {
     n->blad_odczytu = 0;
     czeka_tresci++;
-    do_skarbca(K1_KOM_DOK_CZYTAJ, n->id, MAKS_TEKST, 0, 0, NULL, 0);
+    do_skarbca(K1_KOM_DOK_CZYTAJ, n->id, (int32_t)(cala ? MAKS_TEKST : POCZATEK), 0, 0, NULL, 0);
+}
+
+void wczytaj_cala(struct notatka *n)
+{
+    czytaj_tresc(n, 1);
+}
+
+static void za_duzy(uint32_t id)
+{
+    if (id == do_pokazania) {
+        komunikat = ZA_DUZY;
+        do_pokazania = 0;
+    }
 }
 
 /* 0, or -1 when there is no room for one more note. */
@@ -189,10 +205,7 @@ static int nowa_z_listy(const struct k1_dok_wpis *w)
 {
     struct notatka *n;
     if (w->rozmiar > MAKS_TEKST) {
-        if (w->id == do_pokazania) {
-            komunikat = T("Ten plik jest za duży dla Notatek (ponad 16 KB).");
-            do_pokazania = 0;
-        }
+        za_duzy(w->id);
         return 0;
     }
     if ((n = dodaj_notatke()) == NULL)
@@ -201,7 +214,7 @@ static int nowa_z_listy(const struct k1_dok_wpis *w)
     n->wlasna = w->tworca == K1_PROFIL_NOTATKI;
     n->wczytana = w->rozmiar == 0;
     if (!n->wczytana)
-        czeka_tresci++, do_skarbca(K1_KOM_DOK_CZYTAJ, w->id, MAKS_TEKST, 0, 0, NULL, 0);
+        czytaj_tresc(n, w->rozmiar <= POCZATEK);
     return 0;
 }
 
@@ -228,8 +241,7 @@ static void dopasuj(int n)
             jest = wpisy[j].id == nt[i].id;
         if (!jest && n_nt > 1 && !zostaje_bez_pliku(&nt[i])) {
             int byla_otwarta = biez == i;
-            memmove(&nt[i], &nt[i + 1], (size_t)(n_nt - i - 1) * sizeof nt[0]);
-            n_nt--;
+            wyjmij(i);
             if (byla_otwarta) /* another note opens: its cursor, selection and scroll (audit 0.16.0, B5) */
                 wybierz_indeks(0);
             else {
@@ -250,7 +262,7 @@ static void dopasuj(int n)
             memcpy(e->nazwa, wpisy[j].nazwa, sizeof e->nazwa);
             e->zmieniono = wpisy[j].zmieniono;
             if (e->blad_odczytu) /* it could not be read: once more, at every change */
-                czytaj_tresc(e);
+                czytaj_tresc(e, e == b || wpisy[j].rozmiar <= POCZATEK);
         }
     }
     if (brak_miejsca && komunikat == NULL)
@@ -287,11 +299,13 @@ static void lista_przyszla(const struct k1_komunikat *k, int fd)
     dopasuj(n);
     b = &nt[biez];
     /* the first list: the empty note of the start goes when there are notes, and the newest one opens */
-    if (pierwsza_lista && n_nt > 1 && nt[0].id == 0 && nt[0].dl == 0 && zmiana == 0) {
-        memmove(&nt[0], &nt[1], (size_t)(n_nt - 1) * sizeof nt[0]);
-        n_nt--;
-        b = &nt[0];
-    }
+    for (int i = 0; i < n_nt && pierwsza_lista && n_nt > 1 && zmiana == 0; i++)
+        if (nt[i].id == 0 && nt[i].dl == 0) {
+            wyjmij(i);
+            biez = 0;
+            b = &nt[0];
+            break;
+        }
     uloz_liste();
     if (pierwsza_lista)
         wybierz_indeks(0);
@@ -303,20 +317,32 @@ static void lista_przyszla(const struct k1_komunikat *k, int fd)
 static void tresc_przyszla(const struct k1_komunikat *k, int fd)
 {
     struct notatka *n = notatka_pliku(k->obiekt);
-    if (n == NULL || n->wczytana || fd < 0 || (size_t)k->a > MAKS_TEKST || k1_memfd_czytaj(fd, n->tekst, (size_t)k->a) != 0)
+    if (n == NULL || n->wczytana || fd < 0 || (size_t)k->a > MAKS_TEKST || k1_memfd_czytaj(fd, bajty, (size_t)k->a) != 0)
         return;
-    n->dl = (uint32_t)k->a;
-    n->tekst[n->dl] = '\0';
-    n->wczytana = 1;
-    k1_dok_nazwa_z_tekstu(n->tekst, n->dl, n->auto_n);
-    if (n == b)
-        kursor = n->dl;
     czeka_tresci--;
+    if (tresc_ustaw(n, bajty, (size_t)k->a, k1_kom_u64(k->c, k->d)) != 0) {
+        za_duzy(n->id); /* longer than a note once it is UTF-8 (or no memory): not shown, the file stays as it is */
+        n->blad_odczytu = 1;
+        zaloguj_wczytane();
+        return;
+    }
+    if (n->wczytana) {
+        k1_dok_nazwa_z_tekstu(n->tekst, n->dl, n->auto_n);
+        if (n == b)
+            kursor = n->dl <= POCZATEK ? n->dl : 0;
+        if (n->kod != K1_KOD_UTF8)
+            k1_log(TAG, "tekst w kodowaniu %s", n->kod == K1_KOD_INNY ? "nieznanym" : k1_kod_nazwa(n->kod));
+    } else if (n == b) {
+        wczytaj_cala(n);
+    }
     zaloguj_wczytane();
-    if (k->obiekt == do_pokazania) {
-        do_pokazania = 0;
+    if (k->obiekt == do_pokazania) { /* a long file: opened now, all of it is on its way */
+        int cala = n->wczytana;
         pokaz_plik(k->obiekt);
-        k1_log(TAG, "otwarto plik (%u B)", n->dl);
+        if (cala) {
+            do_pokazania = 0;
+            k1_log(TAG, "otwarto plik (%u B)", b->dl);
+        }
     }
 }
 
@@ -432,7 +458,8 @@ void nadzorca_odbierz(void)
 {
     for (int n = 0; n < 8; n++) {
         struct k1_komunikat k;
-        enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_NADZORCA, 0, K1_KIER_OD_NADZORCY, &k, NULL);
+        int fd = -1;
+        enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_NADZORCA, 0, K1_KIER_OD_NADZORCY, &k, &fd);
         if (w == K1_ODB_PUSTO)
             break;
         if (w == K1_ODB_KONIEC) {
@@ -442,6 +469,10 @@ void nadzorca_odbierz(void)
         if (w == K1_ODB_JEST && k.typ == K1_KOM_PLIK_OTWORZ) {
             k1_log(TAG, "plik otwarty z Plików albo z pulpitu");
             dany_plik(k.obiekt);
+        } else if (w == K1_ODB_JEST && k.typ == K1_KOM_PLIK_PENDRIVE) {
+            pendrive_plik(k.obiekt, fd);
+        } else if (fd >= 0) {
+            close(fd);
         }
     }
     k1_apl_odswiez(&apl);

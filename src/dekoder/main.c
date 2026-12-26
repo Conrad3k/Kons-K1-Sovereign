@@ -1,4 +1,5 @@
-/* K1 dekoder — turns one picture file (PNG, JPEG, GIF, BMP, WebP) into pixels for a client (0.8.0 step 4, ADR 0032;
+/* K1 dekoder — turns one picture file (PNG, JPEG, GIF, BMP, WebP), or the preview a document keeps in itself (dokument.h),
+ * into pixels for a client (0.8.0 step 4, ADR 0032;
  * SPEC §7 "decoders"; clients and pieces: 0.8.2 step 3).
  *
  * A one-time process: nadzorca starts it on request of a client (its table in nadzorca/dekoder.c: Pliki), with fd 3 = a
@@ -62,8 +63,9 @@ static int odbierz(struct k1_komunikat *k, int *fd)
     return 0;
 }
 
-/* The file of n bytes, piece after piece, into *dane: 0, or K1_DEK_BLAD_* (logged). */
-static int plik(uint32_t obiekt, size_t n, uint8_t **dane)
+/* The file of n bytes, piece after piece, into *dane; before the first one the part of the photo wanted, if not all of it, into
+ * *cz: 0, or K1_DEK_BLAD_* (logged). */
+static int plik(uint32_t obiekt, size_t n, uint8_t **dane, struct obraz_czesc *cz)
 {
     size_t mam = 0;
     *dane = malloc(n);
@@ -75,6 +77,10 @@ static int plik(uint32_t obiekt, size_t n, uint8_t **dane)
         size_t ile = n - mam < K1_DOK_KAWALEK ? n - mam : K1_DOK_KAWALEK;
         if (!odbierz(&k, &fd))
             return K1_DEK_BLAD_USZKODZONY;
+        if (k.typ == K1_KOM_DEK_CZESC && k.obiekt == obiekt && mam == 0 && cz->w == 0) {
+            *cz = (struct obraz_czesc){ (uint32_t)k.a, (uint32_t)k.b, (uint32_t)k.c, (uint32_t)k.d };
+            continue;
+        }
         ok = k.typ == K1_KOM_DEK_KAWALEK && k.obiekt == obiekt && (size_t)k.a == mam / K1_DOK_KAWALEK &&
              (size_t)k.b == ile && fd >= 0 && k1_memfd_czytaj(fd, *dane + mam, ile) == 0;
         if (fd >= 0)
@@ -105,6 +111,7 @@ int main(int argc, char **argv)
 {
     struct k1_komunikat k;
     struct obraz o = { NULL, 0, 0, 0, 0 };
+    struct obraz_czesc cz = { 0, 0, 0, 0 };
     uint8_t *dane = NULL;
     double t0;
     int fd, r, typ = 0;
@@ -116,10 +123,10 @@ int main(int argc, char **argv)
         return 0;
     }
     t0 = k1_teraz();
-    r = plik(k.obiekt, (size_t)k.a, &dane);
+    r = plik(k.obiekt, (size_t)k.a, &dane, &cz);
     if (r == 0) {
-        typ = obraz_rodzaj(dane, (size_t)k.a);
-        r = obraz_przygotuj(dane, (size_t)k.a, (uint32_t)k.b, (uint32_t)k.c, &o);
+        typ = k1_dok_typ(dane, (size_t)k.a, (size_t)k.a);
+        r = obraz_przygotuj(dane, (size_t)k.a, (uint32_t)k.b, (uint32_t)k.c, cz, &o);
     }
     free(dane);
     if (r != 0) {
@@ -135,7 +142,7 @@ int main(int argc, char **argv)
         return 1;
     }
     wyslij(k1_komunikat_nowy(K1_KOM_DEK_PIKSELE, k.obiekt, (int32_t)o.w, (int32_t)o.h, (int32_t)o.zw, (int32_t)o.zh, 0), fd);
-    k1_log(TAG, "%s → %ux%u (%.1f s)", k1_typ_nazwa(typ), o.w, o.h, k1_teraz() - t0);
+    k1_log(TAG, "%s → %ux%u%s (%.1f s)", k1_typ_nazwa(typ), o.w, o.h, cz.w > 0 ? " (część)" : "", k1_teraz() - t0);
     close(fd);
     free(o.px);
     return 0;

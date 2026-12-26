@@ -66,8 +66,10 @@ static void nastepny(void)
 void kopia_start(const uint32_t *id, int n, uint32_t folder)
 {
     const struct k1_dok_wpis *f = folder > K1_FOLDERY_MAKS ? wpis(folder) : NULL;
-    if (k.trwa || importuje || n < 1)
+    if (k.trwa || importuje || zapis_trwa() || n < 1) {
+        blad = n < 1 ? NULL : T("Poczekaj, aż skończy się kopiowanie.");
         return;
+    }
     memset(&k, 0, sizeof k);
     k.n = n < K1_DOK_MAKS ? n : K1_DOK_MAKS;
     k.folder = folder;

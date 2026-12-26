@@ -71,7 +71,7 @@ dithera.
    Firefox gra przez alsa-lib z jej konfiguracją domyślną; który format wybierze (`plug` przepuści FLOAT, `dmix` miesza
    w S32, gdy karta go ma) — NIEPEWNE, pokaże log na stanowisku i na sprzęcie. W obu wypadkach nie przelicza już do 16
    bitów.
-7. **Częstotliwość: 48 kHz w całym torze (T5).** 44,1 kHz przelicza Firefox (jego jakość — NIEPEWNE, bez preferencji
+7. [korekta: ADR 0118 — muzyka do 192 kHz w słuchawkach] **Częstotliwość: 48 kHz w całym torze (T5).** 44,1 kHz przelicza Firefox (jego jakość — NIEPEWNE, bez preferencji
    do zmiany w `k1.js`); 96/192 kHz — bez korzyści słyszalnej, większy koszt na X230 → „Później”.
 8. **Opóźnienie (krok 1h).** Transfer wraca do gościa, gdy usługa zabrała jego ramki do okresu (ADR 0054 pkt 15), więc
    zegar przeglądarki nie widzi zapasu VMM-a (do 8192 ramek, ok. 170 ms) — ten zapas nie przesuwa obrazu względem

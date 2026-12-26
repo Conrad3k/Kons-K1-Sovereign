@@ -153,17 +153,33 @@ static void wskaznik(int rodzaj, int przycisk, int32_t x, int32_t y)
 /* k1: opis ekranu */
 static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, "Przełącznik okien", 0 };
 
+int przelacznik_otwarty(void)
+{
+    return kontekst_pokazuje(&okienko);
+}
+
+static void otworz(int ktory)
+{
+    wybrany = ktory;
+    hover = -1;
+    pokaz_menu(0);
+    kontekst_wlasne(&okienko, 0, (k.szer_ekranu - szer()) / 2, (k.wys_ekranu - wys()) / 2 - 20);
+}
+
+void przelacznik_pokaz(void)
+{
+    if ((n = okna_ostatnio_uzyte(lista, PRZEL_MAKS)) > 0)
+        otworz(0);
+}
+
 void przelacznik_klawisz(const struct k1_komunikat *m)
 {
-    int otwarty = kontekst_pokazuje(&okienko), wstecz = (m->c & K1_MOD_SHIFT) != 0;
+    int otwarty = przelacznik_otwarty(), wstecz = (m->c & K1_MOD_SHIFT) != 0;
     char b[48];
     if (m->a == KEY_TAB && m->b != 0 && !otwarty) {
         if ((n = okna_ostatnio_uzyte(lista, PRZEL_MAKS)) < 2)
             return; /* one window or none: nothing to switch to */
-        wybrany = wstecz ? n - 1 : 1;
-        hover = -1;
-        pokaz_menu(0);
-        kontekst_wlasne(&okienko, 0, (k.szer_ekranu - szer()) / 2, (k.wys_ekranu - wys()) / 2 - 20);
+        otworz(wstecz ? n - 1 : 1);
     } else if (m->a == KEY_TAB && m->b != 0) {
         wybrany = (wybrany + (wstecz ? n - 1 : 1)) % n;
         kontekst.brudna = 1;

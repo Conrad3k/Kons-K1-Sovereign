@@ -5,7 +5,8 @@
 #                                                                       „wersja<TAB>poprawki” (od najnowszej, do 8)
 #   python3 -I scripts/opisy-wersji.py --nowa-linia CHANGELOG.md WERSJA → kod 0, gdy wpis WERSJI ma znacznik nowej
 #                                                                       linii jądra
-#   python3 -I scripts/opisy-wersji.py --sprawdz CHANGELOG.md          → kod 0, gdy każdy wpis od 0.10.5 ma opis
+#   python3 -I scripts/opisy-wersji.py --sprawdz CHANGELOG.md          → kod 0, gdy każdy wpis od 0.10.5 ma opis,
+#                                                                       a od 0.30.0 zaczyna się po angielsku (decyzja właściciela 2026-12-25)
 #   python3 -I scripts/opisy-wersji.py --galaz glowna|beta CHANGELOG.md WERSJA → jak pierwsze, dla ogłoszenia tej
 #                                                                       gałęzi (domyślnie glowna)
 #
@@ -20,6 +21,8 @@
 import re, sys
 
 OD = (0, 10, 5)  # wcześniejsze wpisy nie mają opisu w K1
+OD_ANG = (0, 30, 0)  # od tej wersji wpis zaczyna się od angielskiego opisu, polski jest pod nagłówkiem PO_POLSKU
+PO_POLSKU = "### Po polsku"
 MAKS = 8
 
 
@@ -49,6 +52,18 @@ def opis(tresc):
     return ("opis", " ".join(m.group(1).split()))
 
 
+def angielski_zly(tresc):
+    """Why the entry does not begin with its English part (decyzja właściciela 2026-12-25), or None."""
+    czesci = re.split(rf"^{PO_POLSKU}[ \t]*$", tresc, flags=re.M)
+    if len(czesci) != 2:
+        return f"bez jednego nagłówka „{PO_POLSKU}” między opisem angielskim a polskim"
+    if not re.search(r"[A-Za-z]{2}", czesci[0]):
+        return f"bez angielskiego opisu nad „{PO_POLSKU}”"
+    if re.search("[ąćęłńśźżĄĆĘŁŃŚŹŻ]", re.sub(r"`[^`\n]*`|„[^”\n]*”", "", czesci[0])):
+        return f"polski tekst nad „{PO_POLSKU}” (najpierw angielski)"
+    return None if re.search(r"\w{2}", czesci[1]) else f"bez polskiego opisu pod „{PO_POLSKU}”"
+
+
 # The characters K1 can show in a description (k1_ogl_tekst_dobry, src/wspolne/k1_ogloszenie.c: ZNAKI and the ASCII
 # letters and digits) — the release build refuses any other (0.23.0: "→" stopped the build of Beta)
 ZNAKI = set(" .,:;!?()-\"'/%+ĄąĆćĘęŁłŃńÓóŚśŹźŻż·–—…„”")
@@ -76,6 +91,8 @@ def main(a):
                 zle.append(f"CHANGELOG.md: wpis {'.'.join(map(str, w))} bez „Opis w K1:” (ani znacznika robota)")
             elif o[0] == "opis" and tekst_zly(o[1]):
                 zle.append(f"CHANGELOG.md: wpis {'.'.join(map(str, w))}: „Opis w K1:” — {tekst_zly(o[1])}")
+            if w >= OD_ANG and angielski_zly(t):
+                zle.append(f"CHANGELOG.md: wpis {'.'.join(map(str, w))} {angielski_zly(t)}")
         for z in zle:
             print(z)
         return 1 if zle else 0

@@ -154,6 +154,9 @@ static const struct prym ik_pobrane[] = { { P_KRESKA, 12, 4, 12, 14.5f, 0 },    
 static const struct prym ik_w_gore[] = { { P_KRESKA, 12, 19, 12, 5.5f, 0 }, { P_KRESKA, 6.5f, 11, 12, 5.5f, 0 },
                                          { P_KRESKA, 12, 5.5f, 17.5f, 11, 0 } };
 
+static const struct prym ik_wysun[] = { { P_KRESKA, 5, 14, 12, 5.5f, 0 }, { P_KRESKA, 12, 5.5f, 19, 14, 0 },
+                                        { P_KRESKA, 5, 14, 19, 14, 0 }, { P_KRESKA, 5, 18.5f, 19, 18.5f, 0 } };
+
 /* 0.13.5 step 1 (D2: A): the microphone — its head, its holder, its stand; muted: crossed out */
 #define MIKROFON                                                                                                    \
     { P_PROST, 9, 3.5f, 6, 11, 3 }, { P_LUK, 12, 11, 6.5f, 90, 270 }, { P_KRESKA, 12, 17.5f, 12, 20.5f, 0 },          \
@@ -323,6 +326,7 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_KOSZ_PELNY] = IK(ik_kosz_pelny), [K1_IK_MUZYKA] = IK(ik_muzyka),
         [K1_IK_WIDEO] = IK(ik_wideo),       [K1_IK_POBRANE] = IK(ik_pobrane),
         [K1_IK_W_GORE] = IK(ik_w_gore),     [K1_IK_SIEC] = IK(ik_siec),
+        [K1_IK_WYSUN] = IK(ik_wysun),
         [K1_IK_SIEC_BEZ_KABLA] = IK(ik_siec_bez), [K1_IK_WIFI] = IK(ik_wifi),
         [K1_IK_PRZEGLADARKA] = IK(ik_przegladarka), [K1_IK_AKTUALIZACJE] = IK(ik_aktualizacje),
         [K1_IK_KARTA] = IK(ik_karta),       [K1_IK_DOKUMENT] = IK(ik_dokument),

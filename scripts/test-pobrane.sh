@@ -19,6 +19,8 @@
 #   5. (0.11.0 krok 4) PRZECIĄGANIE NA OKNO STREFY: plik z pulpitu (program testowy kładzie go w Pulpicie) przeciągnięty
 #      myszą na okno strefy próbnej — przy kursorze znak K1 „Kopia do sesji…” (zrzut), strefa nic nie dostaje, póki kursor
 #      tylko jest nad oknem (NEGATYWNE); po puszczeniu: UPUSC w punkcie puszczenia i kopia bajt w bajt w trybie upuszczenia
+#   5b. (0.30.0, ADR 0116) PLIK Z PENDRIVE'A NA OKNO STREFY: z listy Plików, bez importu — bajty idą czytnik → nadzorca →
+#      VMM; w Plikach nic nie przybywa
 #   6. (0.11.0 krok 5) SCHOWEK: bez Ctrl+V strefa nic nie dostaje; kopia strefy bez gestu — K1 odmawia; Notatki: tekst,
 #      Ctrl+A, Ctrl+C → Ctrl+V w oknie strefy: strefa dostaje dokładnie ten tekst (klawisz czeka na jej potwierdzenie);
 #      kopia ze strefy → Ctrl+V w Notatkach; NEGATYWNE: zalew 20 kopii, znak sterujący, długość ponad 1 MiB (port zamknięty)
@@ -36,13 +38,24 @@ if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/neste
     EMULACJA=
 fi
 
+# 0.30.0: a stick with one file, its bytes as the zone checks them (odbior_wzor in src/strefa/gosc/odbior.c)
+PEN=$TESTY/pobrane-pendrive.img
+python3 -I - "$TESTY/pobrane-z-pendrive.bin" <<'PY'
+import sys
+open(sys.argv[1], "wb").write(bytes((i * 13 + 5) & 255 for i in range(1500000)))
+PY
+truncate -s 16M "$PEN"
+MTOOLS_SKIP_CHECK=1 mformat -i "$PEN" -v PENDRIVE :: && mcopy -i "$PEN" "$TESTY/pobrane-z-pendrive.bin" ::/z-pendrive.bin ||
+    blad "mtools (pendrive)"
+
 cat > "$K1_BUDOWA/pobrane.py" <<'PY'
 import os, re, subprocess, sys
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
 repo, out, limit, cmdline, znak, emulacja = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4], sys.argv[5], sys.argv[6:]
 ZNAK = (f"-drive if=none,id=znak,file={znak},format=raw,readonly=on -device virtio-blk-pci,drive=znak,"
-        f"serial=k1-test-pobranych,addr=0x1e")
+        f"serial=k1-test-pobranych,addr=0x1e -device qemu-xhci,id=xhci -drive if=none,id=pen,format=raw,readonly=on,"
+        f"file={out}/pobrane-pendrive.img -device usb-storage,bus=xhci.0,drive=pen")
 log, mon = f"{out}/pobrane.log", f"{out}/pobrane.sock"
 for f in (log, mon):
     if os.path.exists(f):
@@ -172,6 +185,30 @@ if sprawdz("ikona pliku na pulpicie i okno strefy na ekranie", ikony and okna, f
             czekaj(r"K1-GOSC: odbiór: plik \d+ z K1 \(2500 B, zgodny\), upuszczony", czas=300) and
             czekaj(r"K1-GOSC: odbiór: upuszczone pliki zgodne: 1, z trybem upuszczenia: 1", czas=60))
 
+# 5b. 0.30.0: a file of a USB stick, from the list of Pliki onto the zone's window, without an import
+n_w = q.ile(r"K1-PLIKI: widok: Pendrive, 1 elementów")
+pl = None
+ik = re.search(r"(?:^|; )Pliki (\d+),(\d+)", (re.findall(IKONY, q.tekst()) or [""])[-1])
+if ik:
+    q.dwuklik(int(ik.group(1)), int(ik.group(2)))
+    pl = czekaj(r"K1-EKRAN: okno \d+ \(pliki\) (\d+)x(\d+) w (\d+),(\d+)", czas=60)
+uk = czekaj(r"K1-PLIKI: układ: .*wiersze od (\d+),(\d+) co \d+; .*Pendrive (\d+),(\d+)", czas=60)
+if sprawdz("Pliki otwarte, pendrive podłączony", pl and uk and czekaj(r"K1-PLIKI: pendrive 1: czytnik gotowy, ma nazwę", czas=60)):
+    pw, ph, ox, oy = (int(v) for v in pl.groups())
+    rx, ry, dx, dy = (int(v) for v in uk.groups())
+    q.klik(ox + dx, oy + dy)
+    sprawdz("plik na pendrivie w Plikach", czekaj(r"K1-PLIKI: widok: Pendrive, 1 elementów", od=n_w, czas=60))
+    q.przeciagnij(ox + rx, oy + ry, ox + pw + 40, oy + ph // 2, krokow=6)
+    sprawdz("plik z pendrive'a upuszczony na okno strefy: nadzorca bierze go od czytnika, bez importu",
+            czekaj(r"K1-EKRAN: przeciąganie między oknami: 1 plików do strefy 1 ", od=1, czas=30) and
+            czekaj(r"K1-NADZORCA: plik \d+ z pendrive'a do strefy 1", czas=60))
+    sprawdz("gość: plik z pendrive'a bajt w bajt (1,5 MB), w trybie upuszczenia",
+            czekaj(r"K1-GOSC: odbiór: plik \d+ z K1 \(1500000 B, zgodny\), upuszczony", czas=300) and
+            czekaj(r"K1-GOSC: odbiór: upuszczone pliki zgodne: 1, z trybem upuszczenia: 1", od=1, czas=60))
+    sprawdz("w Plikach nic nie przybyło: żadnego importu", q.ile(r"K1-PLIKI: import:") == 0)
+    q.klik(ox + pw - 8 - 14, oy + 22)  # × of Pliki
+    czekaj(r"K1-PLIKI: okno zamknięte przez użytkownika", czas=30)
+
 # 6. step 5: the clipboard — Notatki and the zone
 sprawdz("schowek: bez Ctrl+V strefa nic nie dostaje; kopia bez gestu — ekran odmawia",
         czekaj(r"K1-GOSC: schowek: bez Ctrl\+V nic nie przyszło", czas=300) and
@@ -224,7 +261,7 @@ sprawdz("K1 działa dalej: nadzorca, ekran i pulpit bez awarii; bez zabronionych
         "Kernel panic" not in t_)
 k1 = "\n".join(l for l in t_.splitlines() if re.match(r"\s*K1-(NADZORCA|STREFA|GUI|SKARBIEC|EKRAN)", l))
 sprawdz("w logu K1 żadnej nazwy pliku ze strefy (niezmiennik 8)",
-        not re.search(r"raport|zostaw\.bin|pusty\.txt|plik_\.pdf|zalew\.bin|duzy\.iso|przerwany\.bin|do-strefy|obcy\.bin|upusc\.bin|k1 test|tekst-ze-strefy", k1))
+        not re.search(r"raport|zostaw\.bin|pusty\.txt|plik_\.pdf|zalew\.bin|duzy\.iso|przerwany\.bin|do-strefy|obcy\.bin|upusc\.bin|z-pendrive|k1 test|tekst-ze-strefy", k1))
 q.monitor("quit")
 qemu.wait()
 q.koniec(wylacz=False)

@@ -36,6 +36,7 @@ static inline void *k1_wuffs_memset(void *p, int c, size_t n)
 
 #include "k1_dekoder.h"
 #include "k1_dokument.h"
+#include "dokument.h"
 #include "obraz.h"
 
 /* The decoders: X(file type K1_TYP_*, Wuffs module). A new format: one line here, one in K1_TYPY (family "obrazy")
@@ -156,4 +157,29 @@ int obraz_dekoduj(const uint8_t *dane, size_t n, struct obraz *o)
         wynik = klatka(dek, d, &ic, &zr, o);
     free(d);
     return wynik;
+}
+
+/* ---- a file inside an archive (dokument.c) ---- */
+
+int wuffs_rozpakuj(const uint8_t *z, size_t zn, uint8_t *c, size_t cn)
+{
+    wuffs_deflate__decoder *d = wuffs_deflate__decoder__alloc();
+    wuffs_base__io_buffer zr = wuffs_base__ptr_u8__reader((uint8_t *)(uintptr_t)z, zn, true);
+    wuffs_base__io_buffer cel = wuffs_base__ptr_u8__writer(c, cn);
+    uint8_t praca[WUFFS_DEFLATE__DECODER_WORKBUF_LEN_MAX_INCL_WORST_CASE];
+    int dobrze;
+    if (d == NULL)
+        return K1_DEK_BLAD_PAMIEC;
+    dobrze = stan_dobry(wuffs_deflate__decoder__transform_io(d, &cel, &zr, wuffs_base__make_slice_u8(praca, sizeof praca))) &&
+             cel.meta.wi == cn;
+    free(d);
+    return dobrze ? 0 : K1_DEK_BLAD_USZKODZONY;
+}
+
+uint32_t wuffs_crc32(const uint8_t *d, size_t n)
+{
+    wuffs_crc32__ieee_hasher h;
+    if (!stan_dobry(wuffs_crc32__ieee_hasher__initialize(&h, sizeof h, WUFFS_VERSION, WUFFS_INITIALIZE__DEFAULT_OPTIONS)))
+        return 0;
+    return wuffs_crc32__ieee_hasher__update_u32(&h, wuffs_base__make_slice_u8((uint8_t *)(uintptr_t)d, n));
 }

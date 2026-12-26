@@ -33,7 +33,14 @@ int miejsce_pod(int32_t x, int32_t y)
         return (y - NAV_Y) / NAV_WIERSZ;
     if (y >= KOSZ_Y && y < KOSZ_Y + NAV_WIERSZ)
         return K1_FOLDERY_MAKS;
-    return pen_jest && y >= KOSZ_Y + NAV_WIERSZ && y < KOSZ_Y + 2 * NAV_WIERSZ ? K1_FOLDERY_MAKS + 1 : -1;
+    return y >= KOSZ_Y + NAV_WIERSZ && y < KOSZ_Y + (1 + pen_ile()) * NAV_WIERSZ
+               ? K1_FOLDERY_MAKS + (y - KOSZ_Y) / NAV_WIERSZ : -1;
+}
+
+int wysun_pod(int32_t x, int32_t y)
+{
+    int mj = miejsce_pod(x, y);
+    return mj > K1_FOLDERY_MAKS && x >= WYSUN_X && x < WYSUN_X + WYSUN_W ? pen_nr(mj - K1_FOLDERY_MAKS - 1) : 0;
 }
 
 int wiersz_pod(int32_t x, int32_t y)
@@ -61,9 +68,8 @@ void otworz(uint32_t id)
     int a;
     if (w == NULL || tu.kosz)
         return;
-    if (tu.pendrive) { /* a folder on the stick: in; a file: only "Importuj" takes it */
-        if (w->rodzaj == K1_DOK_FOLDER)
-            pendrive_wejdz(id);
+    if (w->rodzaj == K1_DOK_FOLDER && tu.pendrive) {
+        pendrive_wejdz(id);
         return;
     }
     if (w->rodzaj == K1_DOK_FOLDER) {
@@ -87,7 +93,7 @@ void otworz_zaznaczone(void)
     static char nic[96];
     int otwarte = 0, jeden[K1_RODZINY_MAKS + 1] = { 0 };
     const struct k1_dok_wpis *bez = NULL; /* a file nothing opens */
-    if (tu.kosz || tu.pendrive || zazn.n > K1_MENU_OTWORZ_NARAZ)
+    if (tu.kosz || zazn.n > K1_MENU_OTWORZ_NARAZ)
         return;
     for (int i = 0; i < zazn.n; i++) {
         const struct k1_dok_wpis *w = wpis_tu(zazn.id[i]);
@@ -205,8 +211,8 @@ void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
 
 void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
 {
-    struct k1_przycisk p[PRZYCISKI_MAKS], tp, pp;
-    int n = przyciski(p), mj = -1, pr = -1, wr = -1, wg = 0, nt = 0, np = 0;
+    struct k1_przycisk p[PRZYCISKI_MAKS], tp, pp, zp;
+    int n = przyciski(p), mj = -1, pr = -1, wr = -1, wg = 0, nt = 0, np = 0, nw = 0, nz = 0;
     if (menu_wskaznik(rodzaj, x, y, przycisk))
         return;
     if (rodzaj == K1_WSK_RUCH && przec_ruch(x, y))
@@ -220,10 +226,14 @@ void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         wg = x >= LISTA_X && x < LISTA_X + 32 && y >= SCIEZKA_Y && y < SCIEZKA_Y + 32;
         nt = szczegoly_widac() && obraz_przycisk(&tp) && k1_przycisk_pod(&tp, 1, x, y) == 0;
         np = przycisk_pustego(&pp) && k1_przycisk_pod(&pp, 1, x, y) == 0;
+        nw = wysun_pod(x, y);
+        nz = zapis_przycisk(&zp) && k1_przycisk_pod(&zp, 1, x, y) == 0;
     }
-    if (mj != nad_miejscem || pr != nad_przyciskiem || wr != najechany || wg != nad_w_gore || nt != nad_tapeta ||
+    if (nw != nad_wysun || nz != nad_przerwij || mj != nad_miejscem || pr != nad_przyciskiem || wr != najechany || wg != nad_w_gore || nt != nad_tapeta ||
         np != nad_pustym) {
         nad_pustym = np;
+        nad_wysun = nw;
+        nad_przerwij = nz;
         nad_miejscem = mj;
         nad_przyciskiem = pr;
         najechany = wr;
@@ -231,7 +241,7 @@ void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         nad_tapeta = nt;
         k1_apl_odswiez(&apl);
     }
-    if (rodzaj == K1_WSK_WCISNIECIE && przycisk == K1_PRZYCISK_LEWY)
+    if (rodzaj == K1_WSK_WCISNIECIE && przycisk == K1_PRZYCISK_LEWY && nw == 0)
         przec_wcisniecie(x, y, wr, mj); /* maybe the start of dragging (przeciaganie.c) */
     if (rodzaj == K1_WSK_WCISNIECIE && przycisk == K1_PRZYCISK_PRAWY && wr >= 0 && edycja.id == 0) {
         uint32_t id = wiersz_wpisu(wr)->id;
@@ -250,8 +260,12 @@ void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         return;
     if (edycja.id != 0 && !(wr >= 0 && wiersz_wpisu(wr)->id == edycja.id))
         skoncz_edycje(1); /* a click elsewhere keeps the new name, as in Windows */
-    if (mj > K1_FOLDERY_MAKS)
-        pendrive_otworz();
+    if (nz)
+        zapis_anuluj();
+    else if (nw != 0)
+        pendrive_wysun(nw);
+    else if (mj > K1_FOLDERY_MAKS)
+        pendrive_otworz(pen_nr(mj - K1_FOLDERY_MAKS - 1));
     else if (mj >= 0)
         przejdz(mj == K1_FOLDERY_MAKS ? (struct miejsce){ 0, 1, 0 } : (struct miejsce){ (uint32_t)mj + 1, 0, 0 });
     else if (pr >= 0)
@@ -313,11 +327,10 @@ void klawisz(unsigned kod, int wartosc, unsigned mody)
         k1_zazn_wszystko(&zazn, kolejnosc_widoku(), n_widok);
         zaznaczony = zazn.n == 0 ? 0 : k1_zazn_jest(&zazn, zaznaczony) ? zaznaczony : zazn.id[0];
         k1_log(TAG, "zaznaczone: %d", zazn.n);
-    } else if (tu.pendrive) { /* the stick is read only: no renaming, no Kosz */
     } else if (kod == KEY_F2) {
         zacznij_edycje();
-    } else if (kod == KEY_DELETE) {
-        wykonaj(tu.kosz ? B_NA_ZAWSZE : B_USUN);
+    } else if (kod == KEY_DELETE && (!tu.pendrive || pen_zapis())) {
+        wykonaj(tu.kosz || tu.pendrive ? B_NA_ZAWSZE : B_USUN); /* a stick has no Kosz: the question */
     } else if (kod == KEY_ESC) {
         pytanie = PYT_BRAK;
     }

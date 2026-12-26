@@ -9,7 +9,7 @@ moduł ma test na hoście (`testy/host/test_<nazwa>.c`).
 
 - Start systemu: `src/initramfs/`, `src/init/`, `src/nadzorca/`
 - Ekran i pulpit: `src/ekran/`, `src/grafika/`, `src/gui/`, `src/logowanie/`, `src/wejscie/`
-- Dane: `src/skarbiec/`, `src/czytnik/`, `src/dekoder/`, `src/dekoder_muzyki/`, `src/instalator/`
+- Dane: `src/skarbiec/`, `src/czytnik/`, `src/pisarz/`, `src/dekoder/`, `src/dekoder_muzyki/`, `src/instalator/`
 - Strefy: `src/strefa/` z programami w strefie, `src/filmy/`, `src/posrednik/`
 - Sieć i dźwięk: `src/siec/`, `src/dzwiek/`
 - Aplikacje: `src/aplikacje/`, `src/przybornik/`
@@ -93,7 +93,8 @@ Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
 | `okna.c`, `powierzchnie.c` | klienci i okna, sprawdzone komunikaty; powierzchnie (memfd) klientów |
 | `scena.c`, `pomiar.c` | składanie obrazu z uszkodzonych obszarów; ile to trwa |
 | `skala.c` | skala interfejsu na tym ekranie (ADR 0089) |
-| `wskaznik.c` | mysz: kursor, trafienie w okno, chwyt, przeciąganie okien |
+| `wskaznik.c` | mysz: kursor (szybkości myszy i gładzika: `predkosc.h`), trafienie w okno, chwyt, przeciąganie okien |
+| `gladzik.c`, `rozped.c` | gładzik według Ustawień: szybkość, szczypanie do okna, trzy palce do pulpitu (ADR 0115); rozpęd przewijania (czyste) |
 | `przeciaganie.c`, `schowek.c` | przeciąganie plików między oknami; schowek w pamięci |
 | `zabezpieczenia.c`, `wylaczanie.c` | Ctrl+Alt+Del; ekran „Wyłączanie” |
 | `glosnosc.c`, `jasnosc.c` | pigułka głośności i jasności; podświetlenie |
@@ -107,6 +108,7 @@ Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
 | `strefa_bufor.c`, `odczyt.c` | obraz okna z bufora karty; szybki odczyt go procesorem |
 | `warstwa.c`, `pas_warstwy.c` | obraz okna na płaszczyźnie karty bez kopii (ADR 0051); która część się nadaje (czyste) |
 | `kurtyna.c`, `sen_ekran.c`, `sen_obraz.c` | tapeta nad pulpitem, póki nie ma hasła, i jej ruch (ADR 0110); obraz gaśnie przed snem i wraca po nim (ADR 0109); reguły „czy obraz już wrócił” (czyste) |
+| `animacje.c` | okna przychodzą i odchodzą: wejście, ślad (ADR 0113); wspólny ruch w czasie: `ruch.h` |
 | `klatki_stref.c` | wstrzymanie klatek okna, którego nie widać, i limit z planu zasilania |
 
 ## `src/grafika/` (linkowane)
@@ -125,7 +127,7 @@ Pulpit. Opis: `docs/komponenty/gui.md`.
 | `rozmieszczenie.c`, `zapis.c` | przypięte aplikacje i miejsca ikon; zapis w skarbcu |
 | `pliki.c` | folder Pulpit i Kosz |
 | `pasek_dolny.c`, `pasek_gorny.c`, `menu_start.c`, `kontekst.c` | paski, menu Start, menu pod prawym przyciskiem |
-| `okna.c`, `przelacznik.c` | okna aplikacji i okienka pulpitu; Alt+Tab |
+| `okna.c`, `przelacznik.c`, `gesty.c` | okna aplikacji i okienka pulpitu; Alt+Tab; gesty trzema palcami |
 | `powitanie.c`, `powitanie_rys.c`, `powitanie_komp.c` | ekran powitalny przy starcie z pendrive'a (ADR 0101): kroki i klawisze; układ i rysowanie; „Twój komputer” (ADR 0111) |
 | `sen.c` | „Uśpij” w menu Start i na ekranie zabezpieczeń; co powiedzieć, gdy komputer nie zasnął |
 | `sesje.c`, `sklep.c` | „Którą sesję otworzyć?”; aplikacje ze Sklepu |
@@ -144,7 +146,7 @@ Pulpit. Opis: `docs/komponenty/gui.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c` | klawiatury i myszy (evdev) → zdarzenia dla ekranu |
-| `touchpad.c` | gładzik: ruch, przewijanie dwoma palcami, stuknięcia |
+| `touchpad.c`, `gesty.c` | gładzik: ruch, stuknięcia; dwa palce (przewijanie albo szczypanie) i trzy palce |
 
 # Dane
 
@@ -170,10 +172,17 @@ Jednorazowe procesy, które czytają obce formaty w klatce. Opisy: `czytnik.md`,
 
 | Moduł | Co robi |
 |---|---|
-| `czytnik/main.c` | pendrive dla Plików: FAT tylko do odczytu |
-| `dekoder/main.c`, `dekoder/obraz.c`, `dekoder/wuffs.c` | plik obrazu → piksele: kanał; rodzaj, obrót, skala; dekodery Wuffs |
+| `czytnik/main.c`, `czytnik/znane.c`, `czytnik/klienci.c` | jeden pendrive tylko do odczytu: kanał Plików; wpisy, foldery i treść; aplikacje i strefy, które otwierają z niego plik |
+| `dekoder/main.c`, `dekoder/obraz.c`, `dekoder/wuffs.c`, `dekoder/dokument.c` | plik obrazu → piksele: kanał; rodzaj, obrót, część, skala; dekodery Wuffs; podgląd zapisany w dokumencie |
 | `dekoder_muzyki/main.c`, `dekoder_muzyki/opis.c`, `dekoder_muzyki/tagi.c` | plik muzyki → opis: kanał, nagłówki, tagi |
-| `dekoder_muzyki/graj.c`, `dekoder_muzyki/przelicz.c`, `dekoder_muzyki/biblioteki.c` | plik muzyki → próbki 48 kHz: dekodowanie, zmiana częstotliwości, biblioteki formatów |
+| `dekoder_muzyki/graj.c`, `dekoder_muzyki/biblioteki.c` | plik muzyki → próbki w częściach: dekodowanie, wybór częstotliwości, biblioteki formatów |
+
+## `src/pisarz/` → `system/pisarz`
+Zapis na pendrive po geście użytkownika. Opis: `docs/komponenty/pisarz.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | prośby Plików po jednej: nowy folder, plik kawałkami, nazwa, usuwanie |
 
 ## `src/instalator/` → `system/instalator`
 Zapis K1 na dysk. Opis: `docs/komponenty/instalator.md`, `aktualizacja.md`.
@@ -202,7 +211,7 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 | `drzewo.c`, `warstwa_skarb.c` | drzewo skrótów obrazu aplikacji (czyste); warstwa ze skarbca |
 | `dane.c`, `dysk.c` | dysk sesji, która pamięta; jego pamięć kawałków i paczki (czyste) |
 | **Okno** | |
-| `okno.c`, `okno_bufor.c`, `edid.c` | okno u ekranu; obraz z bufora karty; EDID gościa |
+| `okno.c`, `ekran_startu.c`, `okno_bufor.c`, `edid.c` | okno u ekranu; znak aplikacji z pierścieniem, zanim jest jej okno; obraz z bufora karty; EDID gościa |
 | `wejscie.c`, `schowek.c` | klawiatura i wskaźnik; schowek |
 | `gpu.c`, `tlo.c` | virtio-gpu 2D; pamięć gościa pod obrazem |
 | `gpu_most.c`, `gpu_lacze.c`, `gpu_mapy.c` | szybka grafika: polecenia 3D (czyste), wątek mostu i odpowiedzi gościowi, mapowania buforów |
@@ -248,7 +257,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `powierzchnia.c`, `xdg.c`, `pozycjoner.c`, `aktywacja.c`, `zywy.c`, `dekoracje.c` | powierzchnie; okna i menu; miejsce menu; okno na wierzch na prośbę programu; czy program odpowiada; ramkę rysuje K1 |
 | `bufory.c`, `dmabuf.c`, `zawartosc.c` | obraz z pamięci, z karty, jego życie |
 | `scena.c`, `bezposredni.c`, `drm.c`, `pomiar.c` | składanie; bufor programu prosto na wyświetlacz; wyświetlacz; pomiary |
-| `wejscie.c`, `palce.c`, `wpis.c` | klawiatura i mysz; przewijanie palcami (czyste); adres wpisany do przeglądarki |
+| `wejscie.c`, `palce.c`, `gesty.c`, `wpis.c` | klawiatura i mysz; przewijanie palcami (czyste); szczypanie dla programów; adres wpisany do przeglądarki |
 | `dane.c`, `przeciaganie.c`, `schowek.c`, `otworz.c` | wymiana danych, przeciąganie w strefie, schowek, „Otwórz za pomocą” |
 
 ## `src/strefa/przekaznik/`, `src/strefa/agent/`
@@ -304,7 +313,7 @@ Opis: `docs/komponenty/dzwiek.md`.
 
 | Moduł | Co robi |
 |---|---|
-| `main.c`, `klienci.c` | pętla i mieszanie; kanały klientów |
+| `main.c`, `klienci.c`, `strumien.c` | pętla i mieszanie; kanały klientów; strumień jednego klienta w częstotliwości karty |
 | `karta.c`, `kontrolki.c`, `kodek.c` | odtwarzanie; głośność i wyjścia karty; sen karty |
 | `mikrofon.c`, `nagrywanie.c` | kto słyszy mikrofon; nagrywanie z karty |
 | `korektor.c`, `przestrzen.c` | korektor i Kons Spatial Audio w torze dźwięku (ADR 0055) |
@@ -318,11 +327,11 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 |---|---|
 | **Zegar** `zegar/main.c`, `zegar/drugi.c` | tarcza i data; drugi zegar |
 | **Kalkulator** `kalkulator/main.c`, `kalkulator/liczydlo.c` | okno; liczenie (czyste) |
-| **Notatki** `notatki/main.c`, `notatki/spis.c`, `notatki/pliki.c`, `notatki/tekst.c`, `notatki/schowek.c` | okno, lista, pliki w skarbcu, edycja tekstu, zaznaczanie |
+| **Notatki** `notatki/main.c`, `notatki/spis.c`, `notatki/pliki.c`, `notatki/pendrive.c`, `notatki/tresc.c`, `notatki/tekst.c`, `notatki/schowek.c` | okno, lista, pliki w skarbcu, plik prosto z pendrive'a, tekst w pamięci, edycja tekstu, zaznaczanie |
 | **Pliki** `pliki/main.c`, `pliki/rysuj.c`, `pliki/wskaznik.c`, `pliki/przyciski.c`, `pliki/menu.c` | okno, rysowanie, mysz, przyciski, menu |
-| `pliki/dane.c`, `pliki/zbiorczo.c`, `pliki/kopia.c`, `pliki/przeciaganie.c`, `pliki/obrazy.c`, `pliki/pendrive.c` | lista ze skarbca, działania na wielu, kopiowanie, przeciąganie, miniatury, pendrive |
+| `pliki/dane.c`, `pliki/zbiorczo.c`, `pliki/kopia.c`, `pliki/przeciaganie.c`, `pliki/obrazy.c`, `pliki/pendrive.c`, `pliki/import.c`, `pliki/na_pendrive.c` | lista ze skarbca, działania na wielu, kopiowanie, przeciąganie, miniatury, pendrive'y, import z nich, zapis na nich |
 | **Wybór pliku** `wybor/main.c`, `wybor/dane.c`, `wybor/zapis.c` | okno wyboru; prośba i lista; „Zapisz jako” programu strefy (nazwa i folder) |
-| **Podgląd** `podglad/main.c`, `podglad/widok.c`, `podglad/obraz.c`, `podglad/skala.c`, `podglad/dane.c`, `podglad/kolejnosc.c` | okno, widok, obraz z dekodera, szybkie skalowanie, pliki, kolejność zdjęć |
+| **Podgląd** `podglad/main.c`, `podglad/widok.c`, `podglad/obraz.c`, `podglad/skala.c`, `podglad/fragment.c`, `podglad/dane.c`, `podglad/kolejnosc.c` | okno, widok, obraz z dekodera, szybkie skalowanie, ostry fragment, pliki, kolejność zdjęć |
 | **Muzyka** `muzyka/main.c`, `muzyka/lista.c`, `muzyka/odtwarzacz.c` | okno, biblioteka na ekranie, odtwarzacz |
 | `muzyka/biblioteka.c`, `muzyka/dekoder.c`, `muzyka/granie.c`, `muzyka/kolejnosc.c` | pliki ze skarbca, dekoder muzyki, granie, kolejność i nazwy (czyste) |
 | **Zasoby** `zasoby/main.c`, `zasoby/plakietki.c`, `zasoby/wykres.c`, `zasoby/urzadzenia.c`, `zasoby/modele.c` | okno, plakietki, wykresy, które urządzenia, ich nazwy |
@@ -331,6 +340,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c`, `sklep/pytania.c` | okno, lista, karta aplikacji, pytania („Usunąć aplikację…?”, „Co ma otwierać…?”) |
 | **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |
 | `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Informacje, Miejsce, Hasło |
+| `ustawienia/mysz.c` | Mysz: szybkość myszy, gładzik |
 | `ustawienia/bateria.c`, `ustawienia/bateria_sen.c`, `ustawienia/bateria_zasilanie.c` | Bateria: Stan, ostatni sen, Zasilanie |
 | `ustawienia/siec.c`, `ustawienia/siec_brak.c`, `ustawienia/wifi.c`, `ustawienia/wifi_haslo.c` | Sieć: karty, karta bez odpowiedzi, Wi-Fi, hasło sieci |
 | `ustawienia/dzwiek.c`, `ustawienia/mikrofon.c`, `ustawienia/korektor.c`, `ustawienia/przestrzen.c`, `ustawienia/scena.c` | Dźwięk: głośność, mikrofon, korektor, Kons Spatial Audio i jego scena |
@@ -347,7 +357,7 @@ Z czego składa się okno K1. Opis: `docs/komponenty/aplikacje.md`.
 | `k1_lista.c`, `k1_menu.c`, `k1_przewijane.c`, `k1_zaznaczenie.c` | lista rozwijana, menu, przewijana część okna, zaznaczanie wielu |
 | `k1_przeciaganie.c`, `k1_prz_okienko.c` | przeciąganie plików i pytania po upuszczeniu |
 | `k1_klawiatura.c`, `k1_liczba.c`, `k1_data.c` | klawiatura polska; liczby i odmiana słów; daty (w języku systemu) |
-| `k1_dekodowanie.c`, `k1_dzwiek_klient.c` | obraz przez dekoder; klient usługi dźwięku |
+| `k1_zrodlo.c`, `k1_dekodowanie.c`, `k1_dzwiek_klient.c` | skąd okno bierze pliki: skarbiec albo pendrive; obraz przez dekoder; klient usługi dźwięku |
 | `k1_opis_klient.c`, `k1_raport_opis.c`, `k1_wylaczanie.c` | elementy dla opisu ekranu; wynik raportu słowami; ekran „Wyłączanie” |
 
 # Wspólne
@@ -368,8 +378,10 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_sen.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; uśpienie i blokada; skarbiec; pendrive i dekoder; pliki stref |
 | `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi |
 | **Pliki i dyski** | |
-| `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
-| `k1_fat.c`, `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | FAT pendrive'a, nazwy z niego, lista folderu; FAT32 partycji K1-EFI |
+| `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_tekst_kod.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); kodowanie tekstu; czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
+| `k1_wolumin.c`, `k1_partycje.c`, `k1_fat.c`, `k1_exfat.c`, `k1_ntfs.c`, `k1_ntfs_rekord.c` | system plików pendrive'a, jaki by nie był: jedna droga do niego, partycje MBR i GPT, FAT, exFAT, NTFS i jego rekordy |
+| `k1_zapis.c`, `k1_fat_zapis.c`, `k1_exfat_zapis.c`, `k1_pisak.c` | zapis na pendrivie: jedna droga do niego, FAT16 i FAT32, exFAT, nośnik do pisania ze sprawdzaniem granic |
+| `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | nazwy z pendrive'a, lista folderu; FAT32 partycji K1-EFI |
 | `k1_gpt.c`, `k1_mapa.c`, `k1_okno_zapisu.c`, `k1_verity.c` | tablica GPT; mapa dysków; okno zapisu; dm-verity |
 | **Aktualizacje, start, Sklep** | |
 | `k1_uklad.c`, `k1_efi.c`, `k1_efi_wpis.c`, `k1_manifest.c`, `k1_paczka.c` | miejsca w K1-EFI, co w nich jest, wpis startowy, manifest obrazu, paczka aktualizacji |
@@ -384,7 +396,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_siec.c`, `k1_wifi.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; Wi-Fi; netlink; ramki UDP i plików strefy |
 | `k1_urz_wejscia.c`, `k1_energia.c`, `k1_bat_arch.c`, `k1_pomiar.c` | urządzenie wejścia; plany zasilania; historia baterii; pomiar drogi obrazu |
 | **Dźwięk** | |
-| `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci i pierścienie; tor dźwięku; korektor; mikrofon; opis utworu |
+| `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_przelicz.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci, pierścienie i częstotliwości; tor dźwięku; zmiana częstotliwości; korektor; mikrofon; opis utworu |
 | `k1_przestrzen.c`, `k1_prz_licz.c`, `k1_prz_proba.c` | Kons Spatial Audio: sceny, liczenie, „Posłuchaj” |
 
 Same nagłówki: `k1_bajty.h` (liczby w bajtach), `k1_dekoder.h`, `k1_ikony.h`, `k1_inst_teksty.h`, `k1_io.h`, `k1_siec_pomiar.h`,

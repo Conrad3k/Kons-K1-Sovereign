@@ -1,6 +1,6 @@
 # 0101. Ekran powitalny przy starcie z pendrive'a
 
-- Status: Przyjęty; wdrażany w 0.28.0
+- Status: Przyjęty; wdrożony w 0.28.0
 - Data: 2026-12-22
 - Dotyczy: #114; ADR 0100 (języki), ADR 0091 (start z pendrive'a), ADR 0018 (Instalator)
 

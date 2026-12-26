@@ -40,6 +40,8 @@ użytkownika. To, co zmienia się samo (czas, liczby, wykresy), to `K1_EL_ZMIENN
 Kółko myszy i dwa palce na touchpadzie przesuwają to, co jest **pod kursorem**, także w oknie bez fokusu (`PRZEWIN` →
 `k1_apl.przewin`; ząbek to 3 wiersze, części ząbka się sumują). Przewijają się: listy w Plikach, Wyborze pliku, Muzyce i Sklepie, lista
 i tekst w Notatkach, zdjęcie w Podglądzie, karty w Ustawieniach → Aplikacje. Pozostałe okna mieszczą całą treść.
+Skąd idzie przewijanie, mówi `k1_apl.zrodlo_przewijania`: w Podglądzie kółko powiększa zdjęcie w miejscu kursora, a palce je przesuwają.
+**Szczypanie** (ADR 0115) okno dostaje przez `k1_apl.szczypanie` (faza, miejsce, skala od początku) — ma je Podgląd.
 Dla nowego okna jest **`k1_przewijane`**: przesuwa treść w prostokącie okna, zanika jej brzegi, gdy jest coś dalej, i rysuje cienki pasek
 z miejscem na liście. Gdy wszystko się mieści, nie rysuje nic. Element poza widokiem nie trafia do opisu ekranu (`k1_el_widok`).
 
@@ -60,14 +62,20 @@ zapisano)”.
 (UID 201) — z lewej lista (tytuł to pierwszy niepusty wiersz, ostatnio zmieniona na górze), z prawej tekst z zapisem automatycznym 0,8 s
 po zmianie. „Nowa notatka” (Ctrl+N), „Otwórz…” (Ctrl+O), Ctrl+↑ i ↓ — poprzednia i następna, „Usuń notatkę” z potwierdzeniem.
 Zaznaczanie: Shift ze strzałkami, Home, End i kliknięciem, przeciągnięcie myszą, Ctrl+A.
-- **Każda notatka to plik** (ADR 0030) w Dokumenty › Notatki, do 256 najnowszych po 16 KB. Nazwa pliku idzie za pierwszym wierszem,
+- **Każda notatka to plik** (ADR 0030) w Dokumenty › Notatki, do 256 najnowszych po 1 MB. Nazwa pliku idzie za pierwszym wierszem,
   dopóki użytkownik nie zmieni jej w Plikach. Pusta notatka znika, usunięta idzie do Kosza. Plik tekstowy otwarty z Plików ma „Zamknij
   plik” zamiast „Usuń notatkę”.
 - **Notatki nie gubią tekstu:** notatka, której treści skarbiec nie oddał, jest tylko do odczytu, więc klawisz nie zapisze pustki na
   plik. Gdy plik trafi do Kosza, a w notatce jest niezapisany tekst, powstaje jego kopia. Folder Notatek skarbiec pamięta po numerze.
-- **Kanały:** fd 4 — skarbiec, tylko własne pliki i te, które dał użytkownik; fd 5 — `PLIK_OTWORZ` od nadzorcy.
+- **Plik z pendrive'a** (ADR 0116) Notatki czytają raz i puszczają pendrive. Nic nie zapisują, dopóki użytkownik go nie zmieni; wtedy
+  powstaje nowa notatka pod nazwą pliku, a pendrive zostaje, jaki był.
+- **Teksty z dawnych programów** (`k1_tekst_kod`, ADR 0117): Notatki czytają też Windows-1250, ISO 8859-2 i UTF-16. Zapisują zawsze UTF-8;
+  stopka mówi o tym, zanim użytkownik coś zmieni. Samo otwarcie nie zmienia pliku.
+- **Z długiego pliku** lista zna tylko początek (16 KB), a całość jest w pamięci, dopóki plik jest otwarty (`tresc.c`).
+- **Kanały:** fd 4 — skarbiec, tylko własne pliki i te, które dał użytkownik; fd 5 — `PLIK_OTWORZ` i `PLIK_PENDRIVE` od nadzorcy.
 
-Moduły: `main.c` (okno), `spis.c` (lista, nazwy), `pliki.c` (skarbiec), `tekst.c`, `schowek.c`.
+Moduły: `main.c` (okno), `spis.c` (lista, nazwy), `pliki.c` (skarbiec), `pendrive.c` (plik z pendrive'a), `tresc.c` (tekst w pamięci), `tekst.c`,
+`schowek.c`.
 
 ### Wybór pliku
 (ADR 0030, UID 207) — **okno wyboru pliku K1**. Gdy aplikacja prosi o plik (`DOK_WYBIERZ`), skarbiec uruchamia to okno i mówi, kto prosi
@@ -131,19 +139,24 @@ przewija po puszczeniu), z prawej plakietka jakości i „FLAC · 24 bity · 96 
 
 **Plakietki jakości** (jak w Apple Music; tabela `K1_MUZ_JAKOSCI`, `k1_muz_jakosc`): **„Hi-Res Lossless”** — plik
 bezstratny (FLAC, WAV) z co najmniej 24 bitami i częstotliwością ponad 48 kHz (wypełniona kolorem akcentu); **„Lossless”**
-— plik bezstratny z co najmniej 16 bitami (obrys). MP3 i Ogg Vorbis — bez plakietki. Plakietka mówi o pliku: usługa dźwięku
-gra 48 kHz (ADR 0054, 0055), więc plik 96 kHz przechodzi przez filtr dekodera muzyki do 48 kHz, a 24 bity docierają do
-karty w całości, gdy karta je przyjmuje (format F32 pierścienia).
+— plik bezstratny z co najmniej 16 bitami (obrys). MP3 i Ogg Vorbis — bez plakietki. Plakietka mówi o pliku.
+
+**Ponad 48 kHz** (ADR 0118): w słuchawkach na kablu, z płaskim korektorem i wyłączonym Kons Spatial Audio karta gra w częstotliwości pliku,
+najwyżej 192 kHz, bez przeliczania. Gdy gra niżej, przy utworze zamiast „96 kHz” jest „96 → 48 kHz”, a wskazanie jakości mówi czemu: głośniki,
+korektor i dźwięk przestrzenny, karta albo za długi plik (`o_czestotliwosci`, `odtwarzacz.c`). Do 48 kHz nic nie ginie, więc nic nie pisze.
 
 **Biblioteka** to pliki muzyki z folderu **Muzyka** (i folderów w nim) oraz z folderów plików, które użytkownik otworzył
 w Muzyce (prawa w skarbcu: `Z_MUZYKA` — tylko lista i odczyt, `komponenty/skarbiec.md`). Opisy (tagi, długość, jakość)
 daje dekoder muzyki w trybie OPIS, plik po pliku, z pierwszego kawałka pliku (1 MiB); trzymane tylko, póki okno jest
 otwarte. Utwór, którego dekoder nie umie odczytać, jest wyszarzony, bez plakietki, z „–” zamiast czasu.
 
+**Muzyka z pendrive'a** (ADR 0116): utwór otwarty wprost z pendrive'a zastępuje w oknie bibliotekę utworami ze swojego folderu, a przycisk
+„Moja biblioteka” wraca do Plików. Źródło jest zawsze jedno (`k1_zrodlo` w przyborniku, tak samo w Podglądzie): skarbiec albo czytnik.
+
 **Granie.** Kliknięcie utworu (albo nagłówka albumu — jego pierwszy utwór), podwójne kliknięcie pliku muzyki w Plikach
 lub na pulpicie (Muzyka jest domyślną aplikacją rodziny „muzyka”, `K1_OTWIERANIE`), „Otwórz…” (Ctrl+O: okno wyboru pliku
 z samą muzyką). Dekoder w trybie GRAJ daje próbki w częściach (pierwsza 2 s — gra od razu, potem po 30 s); Muzyka kopiuje
-je do swojego pierścienia (F32, 48 kHz) u usługi dźwięku (klient „Muzyka”, `komponenty/dzwiek.md`). Po końcu utworu —
+je do swojego pierścienia (F32, w częstotliwości próbek) u usługi dźwięku (klient „Muzyka”, `komponenty/dzwiek.md`). Po końcu utworu —
 następny w kolejności biblioteki; po ostatnim — pauza na początku. Klawisze: **Spacja** (i klawisz ⏯ klawiatury)
 pauza / dalej, **← / →** 10 s wstecz / naprzód, **Ctrl+← / Ctrl+→** (i ⏮ ⏭ klawiatury) poprzedni / następny (poprzedni
 po 3 s utworu — jego początek), **PageUp / PageDown** lista, **Ctrl+O** „Otwórz…”. Komunikaty nad odtwarzaczem: „Ten plik
@@ -161,7 +174,7 @@ przewijanie, następny), `kolejnosc.c` (kolejność i nazwy zastępcze — czyst
 „album N”, „utwór N” (numer w kolejności — nigdy tytuł), „Otwórz…”, „Poprzedni”, „Odtwórz” / „Wstrzymaj”, „Następny”;
 podsumowanie, postęp, utwór i jakość — miejsca zmienne.
 
-Kanały: fd 4 — skarbiec (`DOK_SPIS`, `DOK_LISTA` tylko z muzyką, `DOK_CZYTAJ`, `DOK_WYBIERZ`), fd 5 — `PLIK_OTWORZ` od nadzorcy, fd 6 —
+Kanały: fd 4 — skarbiec (`DOK_SPIS`, `DOK_LISTA` tylko z muzyką, `DOK_CZYTAJ`, `DOK_WYBIERZ`), fd 5 — `PLIK_OTWORZ` i `PLIK_PENDRIVE` od nadzorcy, fd 6 —
 `MUZYKA_DEKODER` → `MUZYKA_KANAL` (nowy dekoder: `DEKM_*`) i `DZWIEK_KANAL` (klient „Muzyka” usługi dźwięku).
 
 ## Granica zaufania
@@ -175,7 +188,7 @@ aplikacja sprawdza pole po polu, a nadawcę po UID.
 | w systemie: `t_klatki`, `t_proby` | klatka każdej aplikacji z tabeli i zabronione działania w niej; zabita aplikacja nie wraca sama |
 | `test-m4.sh` | Notatki (polskie znaki, zapis, dwie notatki po ponownym starcie), Zegar z drugim miastem, Ustawienia (motyw, tapeta, skala, rozdzielczość), Zasoby, Pliki |
 | `test-m5.sh` | Ustawienia → Bateria z historią |
-| `test-pliki.sh`, `test-pendrive.sh` | pliki, okno wyboru, przeciąganie, import, Podgląd |
+| `test-pliki.sh`, `test-pendrive.sh`, `test-pendrive-otwieranie.sh` | pliki, okno wyboru, przeciąganie, import, Podgląd |
 | `test-muzyka.sh` | biblioteka, uszkodzony FLAC, ton WAV z plakietką „Hi-Res Lossless”, pauza |
 | `test-sklep.sh` | okno Sklepu, instalacja, karty w Ustawieniach |
 | `test-wzorce.sh`, `test-skala.sh` | wygląd każdego okna co do piksela; okna w 125 i 150 % |

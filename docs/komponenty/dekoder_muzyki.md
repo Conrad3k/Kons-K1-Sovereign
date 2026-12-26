@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | ZAIMPLEMENTOWANE (0.17.5); PRZETESTOWANE na hoście (`test_muzyka`, `fuzz_muzyka`, `test_komunikat`), w systemie (próba w klatce, limit pamięci) i w QEMU (`test-muzyka.sh`: opisy czterech utworów, uszkodzony FLAC, ton WAV 24 bity / 96 kHz z karty QEMU) |
-| **Pliki** | `src/dekoder_muzyki/main.c` (usługa: jedna prośba, plik kawałkami, odpowiedź), `opis.c` (opis z nagłówków: długość, częstotliwość, bity, kanały), `tagi.c` (ID3v2, ID3v1, komentarz Vorbis, RIFF INFO), `biblioteki.c` (dekodery z `src/zewnetrzne/muzyka`), `przelicz.c` (dowolna częstotliwość → 48 kHz), `graj.c` (cały plik → części próbek); `src/wspolne/k1_muzyka.{c,h}` (limity, rekord opisu, plakietki jakości), `k1_kom_muzyka.c` (sprawdzanie komunikatów); `src/nadzorca/muzyka.c` (uruchamianie), `profile.c` (klatka); klient — `src/aplikacje/muzyka/dekoder.c` |
+| **Status** | ZAIMPLEMENTOWANE (0.17.5); PRZETESTOWANE na hoście (`test_muzyka`, `fuzz_muzyka`, `test_komunikat`), w systemie (próba w klatce, limit pamięci) i w QEMU (`test-muzyka.sh`: opisy pięciu utworów, uszkodzony FLAC, ton WAV 24 bity / 96 kHz z karty QEMU) |
+| **Pliki** | `src/dekoder_muzyki/main.c` (usługa: jedna prośba, plik kawałkami, odpowiedź), `opis.c` (opis z nagłówków: długość, częstotliwość, bity, kanały), `tagi.c` (ID3v2, ID3v1, komentarz Vorbis, RIFF INFO), `biblioteki.c` (dekodery z `src/zewnetrzne/muzyka`), `src/wspolne/k1_przelicz.c` (dowolna częstotliwość → 48 kHz), `graj.c` (cały plik → części próbek); `src/wspolne/k1_muzyka.{c,h}` (limity, rekord opisu, plakietki jakości), `k1_kom_muzyka.c` (sprawdzanie komunikatów); `src/nadzorca/muzyka.c` (uruchamianie), `profile.c` (klatka); klient — `src/aplikacje/muzyka/dekoder.c` |
 | **Decyzje** | ADR 0084; wzór — dekoder obrazów (ADR 0032), SPEC §7 „dekodery” |
 
 ## Cel
@@ -31,15 +31,17 @@ pliku ani niczego poza kanałem do Muzyki. Do logu trafia tylko typ, częstotliw
   (`DEKM_PROBKI`): pierwsza — 2 s (Muzyka gra od razu), dalej po 30 s; dekoder idzie dalej, gdy pierwsza już gra
   (dekoduje dużo szybciej, niż się gra). Koniec po ostatniej części.
 
-## Próbki: 48 kHz, F32, bez zaokrągleń
-Usługa dźwięku gra 48 kHz (ADR 0054, tor dźwięku ADR 0055) i przyjmuje pierścień F32 (`K1_DZW_FORMAT_F32`). Dekoder daje
+## Próbki: F32, w częstotliwości pliku, bez zaokrągleń
+Usługa dźwięku przyjmuje od Muzyki pierścień F32 (`K1_DZW_FORMAT_F32`) w jednej z częstotliwości `K1_DZW_CZESTOTLIWOSCI` (ADR 0118). Dekoder daje
 dokładnie to: dwa kanały float, przeplatane (±1,0 — pełna skala); mono — ten sam w obu, więcej kanałów — dwa pierwsze.
-- **48 kHz** — próbki takie, jak w pliku, bit w bit (przeliczenie z 24 bitów do float jest dokładne).
-- **Inna częstotliwość** (8–384 kHz) — `przelicz.c`: filtr wielofazowy z oknem Kaisera (ok. −100 dB poza pasmem),
-  dokładny stosunek 48000 / częstotliwość w najmniejszych liczbach, każda faza policzona (nigdy interpolowana), bez
+- **48, 88,2, 96, 176,4 i 192 kHz** — próbki takie, jak w pliku, bit w bit (przeliczenie z 24 bitów do float jest dokładne). Całość musi
+  zmieścić się w pamięci na próbki (`K1_MUZ_MAKS_RAMEK`): 20 minut przy 48 kHz, 10 minut przy 96 kHz, 5 minut przy 192 kHz. Dłuższy utwór
+  schodzi do niższej częstotliwości tej samej rodziny, na końcu do 48 kHz (`k1_muz_czestotliwosc`); tak samo plik 352,8 albo 384 kHz.
+- **Inna częstotliwość** (8–384 kHz, w tym 44,1 kHz) — 48 kHz przez `src/wspolne/k1_przelicz.c`: filtr wielofazowy z oknem Kaisera
+  (ok. −100 dB poza pasmem), dokładny stosunek częstotliwości w najmniejszych liczbach, każda faza policzona (nigdy interpolowana), bez
   zaokrągleń i bez ditheru (usługa dźwięku kwantyzuje raz, dla karty). Pomiar (`test_muzyka`): ton 1 kHz 44,1 → 48 kHz —
   błąd 1,1·10⁻⁶ pełnej skali; ton 30 kHz z pliku 96 kHz (nie może istnieć przy 48 kHz) zostaje na 1,2·10⁻⁶; liczba ramek
-  dokładnie taka, jaką daje długość.
+  dokładnie taka, jaką daje długość. Tego samego filtra używa usługa dźwięku, gdy karta gra w innej częstotliwości niż strumień.
 - Próbki poza ±1,0 (np. MP3 ze zbyt głośnym materiałem) dekoder przycina sam przed wysłaniem; NaN → 0.
 - Plik 24 bity: dociera do karty w 24 bitach, gdy karta je przyjmuje (usługa dźwięku wybiera najlepszy format karty).
 
@@ -88,7 +90,7 @@ w drodze i czeka na kanał najwyżej 10 s. Ten sam kanał nadzorcy niesie Muzyce
 | `DEKM_UTWOR` | Muzyka → dekoder | obiekt = numer pliku (odsyłany), a = bajty, które przyjdą 1…256 MiB (OPIS: najwyżej 1 MiB), b = `K1_MUZ_TRYB_OPIS` / `_GRAJ`, c = typ z rodziny „muzyka”, d = rozmiar całego pliku a…256 MiB (GRAJ: = a), e = 0 |
 | `DEKM_KAWALEK` | Muzyka → dekoder | a = numer kawałka 0…255 (po kolei), b = jego bajty 1 B…1 MiB (każdy poza ostatnim: 1 MiB), c…e = 0; + zapieczętowany memfd b bajtów |
 | `DEKM_OPIS` | dekoder → Muzyka | a = 408 (`K1_MUZ_OPIS_REKORD`), b…e = 0; + zapieczętowany memfd: rekord opisu (`k1_muz_opis_zapisz`: „K1M1”, typ, kanały, numer, rok, bity, długość ms, częstotliwość, tytuł, wykonawca, album po 128 B) |
-| `DEKM_PROBKI` | dekoder → Muzyka | a = ramki 1…1 440 000 (30 s), b = numer części (po kolei), c = 1 — ostatnia, d, e = 0; + zapieczętowany memfd dokładnie a × 8 B (48 kHz, float lewy, prawy) |
+| `DEKM_PROBKI` | dekoder → Muzyka | a = ramki 1…1 440 000 (30 s), b = numer części (po kolei), c = 1 — ostatnia, d = częstotliwość próbek (wiersz `K1_DZW_CZESTOTLIWOSCI`, ta sama w każdej części), e = 0; + zapieczętowany memfd dokładnie a × 8 B (float lewy, prawy) |
 | `DEKM_BLAD` | dekoder → Muzyka | a = `K1_MUZ_BLAD_*`: −50 nie muzyka, którą K1 zna, −51 uszkodzony albo ucięty, −52 za długi, −53 za mało pamięci; b…e = 0 |
 
 ## Obsługa błędów
@@ -102,7 +104,7 @@ odpowiedzi jak „uszkodzony”. Komunikaty w oknie — `komponenty/aplikacje.md
 |---|---|
 | host `test_muzyka`: pliki z korpusu `testy/host/korpus-muzyka` (MP3 44,1 kHz, Ogg Vorbis 48 kHz, FLAC 24 bity / 96 kHz — z tagami) i WAV, które test pisze sam (16 i 24 bity, float, RIFF INFO): opis, tagi, długość, plakietka, rekord opisu w obie strony (też zepsuty), próbki (poziom tonu, liczba ramek), przycinanie | jednostkowy |
 | host `test_muzyka` (`test_muzyka_przelicz.c`): przeliczanie 8–384 kHz (ton jak przed, błąd < −80 dB, 30 kHz z 96 kHz znika, dokładna liczba ramek, 48 kHz bit w bit); ID3v2 (UTF-16, Latin-1, UTF-8, ucięty, zła wersja), ID3v1, komentarz Vorbis | jednostkowy / negatywny |
-| `fuzz_muzyka` (plik dowolnego z czterech typów: opis, rekord opisu zapisany i odczytany tak samo, pierwsze sekundy zdekodowane i przeliczone — w granicach podanych przez `muz_przelicz_maks`) | fuzzing |
+| `fuzz_muzyka` (plik dowolnego z czterech typów: opis, rekord opisu zapisany i odczytany tak samo, pierwsze sekundy zdekodowane i przeliczone — w granicach podanych przez `k1_przelicz_maks`) | fuzzing |
 | host `test_komunikat` (`MUZYKA_*`, `DEKM_*`: kierunki, zakresy, zera) | jednostkowy / negatywny |
 | w systemie: próba w klatce dekodera muzyki (`t_proby`: zabronione wywołania; 768 MiB się mieści, 896 MiB — błąd przydziału) | negatywny |
-| `test-muzyka.sh` (QEMU): cztery opisy, każdy dekoder kończy się kodem 0; uszkodzony FLAC — `DEKM_BLAD`; ton WAV 24 bity / 96 kHz → 48 kHz, w pliku WAV karty ton 1 kHz | funkcjonalny / negatywny |
+| `test-muzyka.sh` (QEMU): pięć opisów, każdy dekoder kończy się kodem 0; uszkodzony FLAC — `DEKM_BLAD`; tony WAV 24 bity 96 i 192 kHz — w głośnikach 48 kHz, w słuchawkach 96 kHz, w pliku WAV karty ton 1 kHz i (tylko w słuchawkach) 30 kHz | funkcjonalny / negatywny |

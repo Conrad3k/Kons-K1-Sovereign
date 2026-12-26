@@ -35,6 +35,7 @@ static void od_ekranu(struct k1_komunikat *m)
         break;
     case K1_KOM_WSKAZNIK:
     case K1_KOM_PRZEWIN:
+    case K1_KOM_SZCZYPANIE:
     case K1_KOM_UPUSZCZANIE:
         m->a = k1_punkt_interfejsu(m->a);
         m->b = k1_punkt_interfejsu(m->b);
@@ -158,6 +159,8 @@ int k1_odbierz_fd(struct k1_klient *k, struct k1_powierzchnia **pow, int n, stru
             witaj(k, m);
         else
             od_ekranu(m);
+        if (m->typ == K1_KOM_OKNO_SESJI)
+            k->okno_szer = m->a, k->okno_wys = m->b;
         if (m->typ == K1_KOM_TRYB) {
             k->tryby[m->obiekt].szer = m->a;
             k->tryby[m->obiekt].wys = m->b;
@@ -184,6 +187,7 @@ void k1_klient_start(struct k1_klient *k, const char *tag)
     k->fd = K1_FD_EKRAN;
     k->tag = tag;
     k->ustawienia[K1_UST_MYSZ] = 2;
+    k->ustawienia[K1_UST_GLADZIK] = K1_GLADZIK_DOMYSLNY;
     if (fcntl(k->fd, F_SETFL, O_NONBLOCK) != 0)
         k1_koniec(tag, "brak kanału do ekranu (fd %d)", k->fd);
     for (i = 0; i < 1000 && !ustawiony; i++) {

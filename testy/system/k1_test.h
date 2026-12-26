@@ -105,6 +105,7 @@ void t_okna_ipc(void);
 void t_okna_ochrona(void);
 void t_okna_zalegle(void);
 void t_okna_przewijanie(void);
+void t_okna_gladzik(void); /* 0.30.0: the touchpad (ADR 0115) */
 void t_okna_rozmiar(void); /* 0.10.5 step 4: a zone does not resize its window itself */
 void t_skarb_zalegle(void);
 void t_skarb_strefy(void); /* 0.10.0 step 5: the disks of the zones in skarbiec */
@@ -146,6 +147,7 @@ void t_dzwiek_opis(const struct k1_opis_el *el, int n); /* …the scenario of sc
 /* t_dzwiek.c for t_mikrofon.c (0.13.5): a channel to the service as the test program (`rodzaj` 0) or as a row of
  * K1_DZW_KLIENCI (a zone: `mikrofon` 1 — it may hear), a message to it, the next message from it (1, 0 none, -1 closed),
  * a sealed ring of n bytes */
+int t_dzwiek_sluchawki(void); /* 0.30.0: headphones without their scene (scripts/test-muzyka.sh) */
 int t_dzw_kanal(int rodzaj, int mikrofon);
 void t_dzw_wyslij(int fd, struct k1_komunikat k, int z);
 int t_dzw_odbierz(int fd, struct k1_komunikat *k, int ms);

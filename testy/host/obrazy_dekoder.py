@@ -14,11 +14,16 @@ albo inny program, a nie nasz kod. Użycie: python3 -I obrazy_dekoder.py KATALOG
   100mpx.jpg, 100mpx-prog.jpg                 10000×10000 — dokładnie granica
   101mpx.jpg                                  nagłówek 10050×10000 (za duży — dekoder ma powiedzieć ile)
   cmyk-prog.jpg                               nagłówek 10000×10000 CMYK progresywny: nie mieści się w pamięci dekodera
+  (0.30.0, ADR 0117)
+  strona1.jpg … strona8.jpg                   60×40, w każdym punkcie inny kolor, EXIF orientacja 1–8: wycinek zdjęcia
+  podglad.odt, podglad-bez-kompresji.odt      dokument z podglądem kolory.png; podglad.pptx — z kolory.jpg
+  bez-podgladu.odt, zla-suma.odt, uciety.odt  dokument bez podglądu, ze złą sumą, ucięty; bomba.odt — „podgląd” 64 MB
 """
 import io
 import os
 import struct
 import sys
+import zipfile
 import zlib
 
 from PIL import Image
@@ -52,6 +57,14 @@ for o in (3, 6, 8):
     exif = Image.Exif()
     exif[0x0112] = o
     im.save(f"{OUT}/obrot{o}.jpg", quality=95, exif=exif.tobytes())
+
+
+for o in range(1, 9):
+    im = Image.new("RGB", (60, 40))
+    im.putdata([(x * 4, y * 6, 128) for y in range(40) for x in range(60)])
+    exif = Image.Exif()
+    exif[0x0112] = o
+    im.save(f"{OUT}/strona{o}.jpg", quality=95, exif=exif.tobytes())
 
 
 def kawalek(typ, dane):
@@ -114,3 +127,34 @@ if os.environ.get("K1_DUZE_ZDJECIA", "1") == "1":
         im.save(f"{OUT}/{nazwa}.jpg", quality=90)
         im.save(f"{OUT}/{nazwa}-prog.jpg", quality=90, progressive=True)
         del im
+
+
+# ---- 0.30.0 (ADR 0117): the preview a document keeps ----
+def dokument(nazwa, podglad, rodzaj=zipfile.ZIP_DEFLATED, office=False):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w", rodzaj) as z:
+        if office:
+            z.writestr("[Content_Types].xml", '<?xml version="1.0"?><Types><Override ContentType="application/vnd.openxmlformats-'
+                       'officedocument.presentationml.presentation.main+xml" PartName="/ppt/presentation.xml"/></Types>')
+            z.writestr("_rels/.rels", "<Relationships/>")
+            z.writestr("ppt/presentation.xml", "<p/>")
+        else:
+            z.writestr(zipfile.ZipInfo("mimetype"), "application/vnd.oasis.opendocument.text", zipfile.ZIP_STORED)
+            z.writestr("content.xml", "<office:document-content/>" * 50)
+        if podglad is not None:
+            z.writestr(*podglad)
+    zapisz(nazwa, b.getvalue())
+    return bytearray(b.getvalue())
+
+
+kolory_png = open(f"{OUT}/kolory.png", "rb").read()
+odt = dokument("podglad.odt", ("Thumbnails/thumbnail.png", kolory_png))
+dokument("podglad-bez-kompresji.odt", ("Thumbnails/thumbnail.png", kolory_png), zipfile.ZIP_STORED)
+dokument("podglad.pptx", ("docProps/thumbnail.jpeg", jpg), office=True)
+dokument("bez-podgladu.odt", None)
+dokument("bomba.odt", ("Thumbnails/thumbnail.png", bytes(64 << 20)))
+dokument("nie-obraz.odt", ("Thumbnails/thumbnail.png", b"to nie jest obraz"))
+i = odt.rindex(b"PK\x01\x02")  # the preview is the last entry
+zapisz("uciety.odt", bytes(odt[: i + 20]))
+odt[i + 16] ^= 0xFF
+zapisz("zla-suma.odt", bytes(odt))

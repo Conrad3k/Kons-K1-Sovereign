@@ -1,6 +1,6 @@
 # 0104. Pliki bez pytań: zapis w oryginale, pobrane od razu, programy stref przy każdym pliku
 
-- Status: Przyjęty; wdrażany w 0.28.5
+- Status: Przyjęty; wdrożony w 0.28.5
 - Data: 2026-12-22
 - Dotyczy: ADR 0027 pkt 2 i 5 (zgoda, „Otwórz w…”) — korekta; ADR 0052 pkt 3 i 10 (okienko pobrania, zapis zmian) — korekta;
   ADR 0030 (otwieranie plików), ADR 0029 (pliki w skarbcu), ADR 0066 i 0094 (Sklep)

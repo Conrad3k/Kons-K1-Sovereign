@@ -19,6 +19,8 @@ static int od_strefy(const struct k1_komunikat *k)
 {
     if (k->typ == K1_KOM_PELNY_EKRAN)
         return powierzchnia(k->obiekt) && w(k->a, 0, 1) && zera(k, 1);
+    if (k->typ == K1_KOM_OKNO_ZMIANA) /* 0.30.0 */
+        return powierzchnia(k->obiekt) && zera(k, 0);
     if (!powierzchnia(k->obiekt) || !w(k->a, 1, K1_STREFA_BUFORY))
         return 0;
     if (k->typ == K1_KOM_STREFA_OBRAZ)
@@ -66,6 +68,8 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return w(wartosc, 0, K1_JEZYK_MAKS);
     case K1_UST_PROGRAMY: /* 0.28.5 */
         return strefy_plikow(wartosc);
+    case K1_UST_GLADZIK: /* 0.30.0 */
+        return w(wartosc, 0, K1_GLADZIK_MASKA) && (wartosc & K1_GLADZIK_PREDKOSC) != 0;
     default: /* the default program of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }
@@ -140,6 +144,8 @@ static int miedzy_oknami(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
                w(k->b, 0, K1_STREFY_MAKS) && zera(k, 2);
     case K1_KOM_PRZECIAGANIE:
         return kier == K1_KIER_DO_EKRANU && przeciagane(k);
+    case K1_KOM_PRZECIAGANIE_APL:
+        return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, (1 << K1_APL_MAKS) - 1) && zera(k, 1);
     case K1_KOM_UPUSZCZANIE_CO:
         return kier == K1_KIER_OD_EKRANU && przeciagane(k);
     case K1_KOM_PRZECIAGANIE_CEL:
@@ -154,7 +160,7 @@ static int miedzy_oknami(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_PRZECIAGANIE_KONIEC:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) &&
                ((k->a == K1_PC_FOLDER && w(k->b, 1, K1_DOK_ID_MAKS)) || (k->a == K1_PC_KOSZ && k->b == 0) ||
-                (k->a == K1_PC_STREFA && w(k->b, 1, K1_STREFY_MAKS))) && w(k->c, 0, K1_MOD_MASKA) && zera(k, 3);
+                (k->a == K1_PC_STREFA && w(k->b, 1, K1_STREFY_MAKS)) || (k->a == K1_PC_APLIKACJA && w(k->b, 1, K1_APL_MAKS))) && w(k->c, 0, K1_MOD_MASKA) && zera(k, 3);
     case K1_KOM_UPUSC_STREFA:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, (int32_t)K1_PS_POZ_MAKS) &&
                w(k->b, 0, (int32_t)K1_PS_POZ_MAKS) && w(k->c, 1, K1_PRZ_DO_STREFY_MAKS) && zera(k, 3);
@@ -189,6 +195,22 @@ static int o_ekranie(const struct k1_komunikat *k)
     }
 }
 
+/* 0.30.0 (ADR 0115): the fingers on a touchpad — a pinch over a window, three fingers for the shell */
+static int gladzik(const struct k1_komunikat *k)
+{
+    if (k->typ == K1_KOM_GEST)
+        return k->obiekt == 0 && w(k->a, K1_GEST_GORA, K1_GEST_PRAWO) && zera(k, 1);
+    return powierzchnia(k->obiekt) && w(k->a, -K1_POZ_MAKS, K1_POZ_MAKS) && w(k->b, -K1_POZ_MAKS, K1_POZ_MAKS) &&
+           w(k->c, K1_SZCZYP_START, K1_SZCZYP_KONIEC) && w(k->d, K1_SZCZYP_MIN, K1_SZCZYP_MAKS) &&
+           (k->c != K1_SZCZYP_START || k->d == K1_SZCZYP_JEDEN) && k->e == 0;
+}
+
+/* a × b: the picture of a zone's window */
+static int rozmiar_okna(const struct k1_komunikat *k)
+{
+    return w(k->a, K1_OKNO_MIN_SZER, K1_POW_MAKS_BOK) && w(k->b, K1_OKNO_MIN_WYS, K1_POW_MAKS_BOK);
+}
+
 /* Messages of ekran and its clients (ADR 0008); 0 also for a type of another group. */
 int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
@@ -201,6 +223,7 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_POKAZ: case K1_KOM_KLAWISZE_PULPITU: /* 0.28.0 */
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, 0, 1) && zera(k, 1);
     case K1_KOM_STREFA_BUFOR: case K1_KOM_STREFA_OBRAZ: case K1_KOM_PELNY_EKRAN: /* 0.10.11 step 2, 0.11.0 step 1 */
+    case K1_KOM_OKNO_ZMIANA:
         return kier == K1_KIER_DO_EKRANU && od_strefy(k);
     case K1_KOM_PRZESUN:
         return kier == K1_KIER_DO_EKRANU && powierzchnia(k->obiekt) && w(k->a, K1_POZ_MIN, K1_POZ_MAKS) &&
@@ -229,9 +252,8 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_TAPETA_ZDJECIE:
         return kier == K1_KIER_DO_EKRANU && k->obiekt == 0 && w(k->a, 1, K1_DEK_MAKS_W) && w(k->b, 1, K1_DEK_MAKS_H) &&
                zera(k, 2);
-
     case K1_KOM_PRZECIAGANIE: case K1_KOM_UPUSZCZANIE_CO: case K1_KOM_PRZECIAGANIE_CEL: case K1_KOM_UPUSZCZANIE:
-    case K1_KOM_PRZECIAGANIE_GDZIE: case K1_KOM_PRZECIAGANIE_KONIEC: case K1_KOM_UPUSC_STREFA:
+    case K1_KOM_PRZECIAGANIE_APL: case K1_KOM_PRZECIAGANIE_GDZIE: case K1_KOM_PRZECIAGANIE_KONIEC: case K1_KOM_UPUSC_STREFA:
     case K1_KOM_SCHOWEK_USTAW: case K1_KOM_SCHOWEK_DAJ: case K1_KOM_SCHOWEK:
         return miedzy_oknami(k, kier);
     case K1_KOM_WITAJ:
@@ -249,15 +271,17 @@ int k1_kom_sprawdz_ekran(const struct k1_komunikat *k, enum k1_kanal_kierunek ki
     case K1_KOM_KLAWISZ:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, 1, K1_KLAWISZ_MAKS) && w(k->b, 0, 2) &&
                w(k->c, 0, K1_MOD_MASKA) && zera(k, 3);
-    case K1_KOM_FOKUS:
-    case K1_KOM_WIDOCZNOSC:
+    case K1_KOM_FOKUS: case K1_KOM_WIDOCZNOSC:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) &&
                w(k->a, 0, k->typ == K1_KOM_FOKUS ? 1 : K1_ZASLONIETE) && zera(k, 1);
     case K1_KOM_ROZMIAR:
-        return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && w(k->a, K1_OKNO_MIN_SZER, K1_POW_MAKS_BOK) &&
-               w(k->b, K1_OKNO_MIN_WYS, K1_POW_MAKS_BOK) && w(k->c, K1_ROZMIAR_ZWYKLY, K1_ROZMIAR_PELNY) && zera(k, 3);
-    case K1_KOM_RAMKA:
-    case K1_KOM_ZAMKNIJ:
+        return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && rozmiar_okna(k) &&
+               w(k->c, K1_ROZMIAR_ZWYKLY, K1_ROZMIAR_PELNY) && zera(k, 3);
+    case K1_KOM_OKNO_SESJI: /* 0.30.0: a size, or none */
+        return kier == K1_KIER_OD_EKRANU && k->obiekt == 0 && (rozmiar_okna(k) || (k->a == 0 && k->b == 0)) && zera(k, 2);
+    case K1_KOM_SZCZYPANIE: case K1_KOM_GEST: /* 0.30.0 */
+        return kier == K1_KIER_OD_EKRANU && gladzik(k);
+    case K1_KOM_RAMKA: case K1_KOM_ZAMKNIJ:
         return kier == K1_KIER_OD_EKRANU && powierzchnia(k->obiekt) && zera(k, 0);
     case K1_KOM_OKNO:
         return kier == K1_KIER_OD_EKRANU && k->obiekt != 0 && w(k->b, 1, K1_OKNO_STAN_MAKS) &&

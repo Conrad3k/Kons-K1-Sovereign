@@ -8,8 +8,9 @@
  * write the number of new frames (DZWIEK_ZAPISANO). The service never takes an index or a position from the client: it
  * counts the frames itself (struct k1_dzw_pierscien) and refuses more than the ring holds. It COPIES the frames out of the
  * ring before it mixes them (the client may change the ring at any time: then it only plays other noise). Samples are just
- * numbers: never in a log. 48 kHz, two channels interleaved, native order; since 0.12.3 (ADR 0055) a ring carries one of
- * the formats of K1_DZW_FORMATY (DZWIEK_OTWORZ a) and the service computes in floats (k1_dzw_tor.h). */
+ * numbers: never in a log. Two channels interleaved, native order; a ring carries one of the formats of K1_DZW_FORMATY
+ * (DZWIEK_OTWORZ a) and the service computes in floats (k1_dzw_tor.h, ADR 0055). 48 kHz — or, for a client whose row allows
+ * it (Muzyka), another rate of K1_DZW_CZESTOTLIWOSCI (0.30.0, ADR 0118). */
 #ifndef K1_DZWIEK_H
 #define K1_DZWIEK_H
 
@@ -23,9 +24,29 @@
 #define K1_DZW_KANALY 2
 #define K1_DZW_RAMKA_BAJTY 4                /* one frame of S16: left and right, int16 each */
 #define K1_DZW_RAMKA_MAKS 8                 /* the largest frame of K1_DZW_FORMATY (F32) */
-#define K1_DZW_PIERSCIEN 16384u             /* frames in a client's ring (0.34 s), in every format */
+#define K1_DZW_PIERSCIEN 16384u             /* frames in a client's ring at 48 kHz (0.34 s), in every format */
 #define K1_DZW_PIERSCIEN_BAJTY (K1_DZW_PIERSCIEN * K1_DZW_RAMKA_BAJTY) /* a ring of S16 */
 #define K1_DZW_OKRES 1024u                  /* the service mixes and writes the card by periods (21 ms) */
+/* The rates of a stream and of the card (0.30.0, ADR 0118; rule 5: a new one is a row), from the lowest. X(Hz, frames of a
+ * period, frames of a ring): a period is always 21–23 ms, a ring 0.34–0.37 s. Every other rate of a file the music
+ * decoder makes one of these. */
+#define K1_DZW_CZESTOTLIWOSCI(X)                      \
+    X(48000, K1_DZW_OKRES, K1_DZW_PIERSCIEN)          \
+    X(88200, 2048u, 32768u)                           \
+    X(96000, 2048u, 32768u)                           \
+    X(176400, 4096u, 65536u)                          \
+    X(192000, 4096u, 65536u)
+#define K1_DZW_OKRES_MAKS 4096u
+#define K1_DZW_PIERSCIEN_MAKS 65536u
+/* 1: a rate of the table. Inline: the checking of messages (in every program) uses it. */
+static inline int k1_dzw_czestotliwosc(int32_t hz)
+{
+#define K1_X_DZW_HZ(h, ...) || hz == h
+    return 0 K1_DZW_CZESTOTLIWOSCI(K1_X_DZW_HZ);
+#undef K1_X_DZW_HZ
+}
+uint32_t k1_dzw_okres(int hz);            /* frames of a period at it; 0 outside the table */
+uint32_t k1_dzw_pierscien_ramek(int hz);  /* frames of a client's ring at it; 0 outside */
 #define K1_DZW_OKRESY 4u                    /* periods in the card's buffer (85 ms ahead at most) */
 #define K1_DZW_GLOSNOSC_MAKS 100            /* the volume 0..100 % */
 #define K1_DZW_GLOSNOSC_START 50            /* until a steering client says otherwise (gui: the remembered one, D5) */
@@ -39,16 +60,16 @@
 
 /* Who may be a client of the sound service — one table (rule 5; step 3 adds the zones).
  * X(NAME, number 1.., name in the log, 1: may steer — set the volume and the mute of all K1, may hear the microphone —
- * K1_DZW_SLUCHA_*: 0.13.5, ADR 0065). */
+ * K1_DZW_SLUCHA_*: 0.13.5, ADR 0065, 1: its stream may have a rate above 48 kHz and the card follows it — ADR 0118). */
 #define K1_DZW_KLIENCI(X)                                                                                     \
-    X(GUI, 1, "pulpit", 1, NIE)            /* the popover "Dźwięk": the volume, the mute, "Odtwórz próbę"; 0.13.5:    \
+    X(GUI, 1, "pulpit", 1, NIE, 0)         /* the popover "Dźwięk": the volume, the mute, "Odtwórz próbę"; 0.13.5:    \
                                             * the microphone's sign and its mute — never its sound */              \
-    X(TEST, 2, "program testowy", 1, PROBKI) /* the test image only (TEST_DZWIEK) */                            \
-    X(USTAWIENIA, 3, "Ustawienia", 1, POZIOM) /* step 2: Ustawienia → Dźwięk (DZWIEK_KANAL on its fd 4); 0.13.5:  \
+    X(TEST, 2, "program testowy", 1, PROBKI, 0) /* the test image only (TEST_DZWIEK) */                            \
+    X(USTAWIENIA, 3, "Ustawienia", 1, POZIOM, 0) /* step 2: Ustawienia → Dźwięk (DZWIEK_KANAL on its fd 4); 0.13.5:  \
                                                * "Powiedz coś" — the level only, never a sample */               \
-    X(STREFA, 4, "strefa", 0, PROBKI)      /* step 3: a zone's VMM, for its guest (virtio-snd; DZWIEK_KANAL on fd 7); \
+    X(STREFA, 4, "strefa", 0, PROBKI, 0)   /* step 3: a zone's VMM, for its guest (virtio-snd; DZWIEK_KANAL on fd 7); \
                                             * 0.13.5 step 2: hears only when nadzorca says so (DZWIEK_KLIENT d) */ \
-    X(MUZYKA, 5, "Muzyka", 0, NIE)         /* 0.17.5 (ADR 0084): the tracks it plays, F32 (DZWIEK_KANAL on its fd 6) */
+    X(MUZYKA, 5, "Muzyka", 0, NIE, 1)      /* 0.17.5 (ADR 0084): the tracks it plays, F32 (DZWIEK_KANAL on its fd 6) */
 /* 0.13.5: what a client may hear of the microphone — nothing, the level (a bar that moves), the samples (its ring) */
 enum { K1_DZW_SLUCHA_NIE = 0, K1_DZW_SLUCHA_POZIOM = 1, K1_DZW_SLUCHA_PROBKI = 2 };
 #define K1_X_DZW_KLIENT(n, nr, ...) K1_DZW_KLIENT_##n = nr,
@@ -58,6 +79,7 @@ enum { K1_DZW_KLIENCI_MAKS = 0 K1_DZW_KLIENCI(K1_X_DZW_LICZ) }; /* numbered 1..M
 const char *k1_dzw_klient_nazwa(int nr); /* NULL outside 1..MAKS */
 int k1_dzw_klient_steruje(int nr);        /* 1: may steer (0 outside 1..MAKS) */
 int k1_dzw_klient_slucha(int nr);         /* K1_DZW_SLUCHA_* (NIE outside 1..MAKS) */
+int k1_dzw_klient_wysoka(int nr);         /* 1: a stream above 48 kHz (0 outside 1..MAKS) */
 
 /* The formats of a client's ring (0.12.3 step 1, ADR 0055; rule 5: a new one is a row) — DZWIEK_OTWORZ a.
  * X(NAME, number, bytes of a frame, name in the log). */
@@ -69,7 +91,7 @@ enum k1_dzw_format { K1_DZW_FORMATY(K1_X_DZW_FORMAT) };
 #define K1_DZW_FORMAT_MAKS 1
 uint32_t k1_dzw_ramka_bajty(int format);   /* bytes of one frame; 0 outside 0..MAKS */
 const char *k1_dzw_format_nazwa(int format); /* NULL outside 0..MAKS */
-size_t k1_dzw_pierscien_bajty(int format); /* K1_DZW_PIERSCIEN frames of it; 0 outside */
+size_t k1_dzw_pierscien_bajty(int format, int hz); /* a ring of it at that rate; 0 outside either table */
 
 /* DZWIEK_KARTA a: which node of the card comes with it (0.13.5: its recording node, the microphone) */
 enum { K1_DZW_WEZEL_ODTWARZANIE = 1, K1_DZW_WEZEL_KONTROLKI = 2, K1_DZW_WEZEL_NAGRYWANIE = 3 };
@@ -138,15 +160,29 @@ const char *k1_dzw_wyjscie_nazwa(int wyjscie); /* "Głośniki", "Słuchawki"; ""
 /* DZWIEK_ZAMKNIJ a */
 enum { K1_DZW_PO_ODEGRANIU = 0, K1_DZW_OD_RAZU = 1 };
 
-/* The service's count of a client's ring: frames written (the client's word) and taken (its own), modulo 2^32. */
+/* The rate the card runs at (0.30.0, ADR 0118). The card follows the stream of a client that may have a rate of its own
+ * (Muzyka) — sample for sample, nothing resampled — only where nothing would spoil or refuse it: in the headphones (the
+ * amplifiers of a laptop's speakers may take 48 kHz only — cs35l41), with the equalizer flat and the scene off (they
+ * compute at 48 kHz), at a rate the card takes. Otherwise 48 kHz, or half the stream's rate when the card refuses only
+ * the whole. Without such a stream the card stays as it is until it sleeps: every other stream is resampled to it.
+ * `strumien`: the stream's rate, 0 none open; `teraz`: the card's; `odmowy`: a bit per row of K1_DZW_CZESTOTLIWOSCI the
+ * card refused. `*powod`: why the card is below the stream's rate (DZWIEK_ODTWORZONO d). */
+enum { K1_DZW_HZ_PELNA = 0, K1_DZW_HZ_GLOSNIKI = 1, K1_DZW_HZ_EFEKTY = 2, K1_DZW_HZ_KARTA = 3 };
+#define K1_DZW_HZ_POWOD_MAKS 3
+int k1_dzw_karta_hz(int strumien, int teraz, int wyjscie, int efekty, uint32_t odmowy, int *powod);
+uint32_t k1_dzw_czest_bit(int hz); /* the row's bit; 0 outside the table */
+
+/* The service's count of a client's ring: its frames, the frames written (the client's word) and taken (its own), modulo
+ * 2^32. */
 struct k1_dzw_pierscien {
-    uint32_t zapisane, pobrane;
+    uint32_t ramki, zapisane, pobrane;
 };
+void k1_dzw_pierscien_start(struct k1_dzw_pierscien *p, int hz); /* an empty ring at that rate */
 /* The client wrote `ramki` more: 0, or -1 when that is more than the ring holds now (the client broke the rules). */
 int k1_dzw_zapisano(struct k1_dzw_pierscien *p, uint32_t ramki);
-/* Frames waiting to be taken (0..K1_DZW_PIERSCIEN). */
+/* Frames waiting to be taken (0..the ring's). */
 uint32_t k1_dzw_czeka(const struct k1_dzw_pierscien *p);
-/* Copies up to `ile` waiting frames of `ramka` bytes each out of the ring `pamiec` (K1_DZW_PIERSCIEN frames) into `cel`
+/* Copies up to `ile` waiting frames of `ramka` bytes each out of the ring `pamiec` (p->ramki frames) into `cel`
  * and counts them taken; returns how many. The copy wraps at the ring's end. */
 uint32_t k1_dzw_pobierz(struct k1_dzw_pierscien *p, const uint8_t *pamiec, uint32_t ramka, uint8_t *cel, uint32_t ile);
 

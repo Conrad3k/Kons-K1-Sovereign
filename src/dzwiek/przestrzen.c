@@ -86,6 +86,11 @@ int przestrzen_ustaw(const struct k1_komunikat *m, double t)
     return 1;
 }
 
+int przestrzen_gra(int wyjscie)
+{
+    return sceny[wyjscie].wlaczona != 0;
+}
+
 int przestrzen_zalegle(double t)
 {
     if (zalegly == 0)

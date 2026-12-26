@@ -7,7 +7,9 @@
  * both (a notch when the parts make one); from a touchpad only the 1/120 parts. 0.10.1 step 5: a touchpad's frame is
  * marked — BTN_TOOL_FINGER down and up again in it — so the zone's compositor tells the fingers from a wheel for sure
  * (a precise wheel too sends parts with no notch) and ends their gesture when they stop (kompozytor/palce.c).
- * Scrolling goes to the window under the pointer, like K1's. */
+ * Scrolling goes to the window under the pointer, like K1's. 0.30.0 (ADR 0115): a pinch of two fingers — EV_MSC /
+ * MSC_GESTURE, its phase and its scale in one value (gest_szczypania in kompozytor/gesty.c reads it back): Linux passes
+ * these events on as they are and never drops one as a repetition. */
 #include <string.h>
 
 #include <linux/input-event-codes.h>
@@ -75,6 +77,9 @@ static void wypelnij(const struct wejscie *w, struct virtio_input_config *c)
         } else if (w->subsel == EV_ABS && !w->klawiatura) {
             bit(c->u.bitmap, ABS_X);
             bit(c->u.bitmap, ABS_Y);
+            c->size = 1;
+        } else if (w->subsel == EV_MSC && !w->klawiatura) {
+            bit(c->u.bitmap, MSC_GESTURE);
             c->size = 1;
         } else if (w->subsel == EV_REL && !w->klawiatura) {
             bit(c->u.bitmap, REL_HWHEEL);
@@ -224,6 +229,14 @@ void wejscie_przewin(int32_t x, int32_t y, uint32_t w, uint32_t h, int32_t dx, i
     if (zrodlo == K1_PRZEWIN_TOUCHPAD)
         zdarzenie(&mysz, EV_KEY, BTN_TOOL_FINGER, 0);
     mysz.przewiniecia++;
+    synchronizuj(&mysz);
+}
+
+void wejscie_szczypanie(int32_t x, int32_t y, uint32_t w, uint32_t h, int faza, int32_t skala)
+{
+    if (faza == K1_SZCZYP_START)
+        wejscie_wskaznik(x, y, w, h, K1_WSK_RUCH, K1_PRZYCISK_BRAK); /* where: the program under it zooms */
+    zdarzenie(&mysz, EV_MSC, MSC_GESTURE, faza << 16 | (skala & 0xffff));
     synchronizuj(&mysz);
 }
 

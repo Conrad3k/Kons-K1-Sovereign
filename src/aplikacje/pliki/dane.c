@@ -11,6 +11,7 @@
 #include "k1_log.h"
 #include "k1_memfd.h"
 #include "k1_odbior.h"
+#include "k1_tekst_kod.h"
 #include "k1_uslugi.h"
 #include "pliki.h"
 
@@ -112,16 +113,24 @@ void nowy_folder(void)
     size_t dl = strlen(n);
     if (tu.kosz)
         return;
+    if (tu.pendrive) { /* 0.30.0 (ADR 0116) */
+        zapis_folder();
+        return;
+    }
     wyslij_z_danymi(k1_komunikat_nowy(K1_KOM_DOK_NOWY, tu.folder, K1_DOK_FOLDER, (int32_t)dl, 0, 0, 0), n, dl);
 }
 
 void zmien_nazwe(uint32_t id, const char *t, size_t dl)
 {
-    const struct k1_dok_wpis *w = wpis(id);
+    const struct k1_dok_wpis *w = wpis_tu(id);
     if (w == NULL || (strlen(w->nazwa) == dl && memcmp(w->nazwa, t, dl) == 0))
         return;
     if (!k1_dok_nazwa_poprawna(t, dl)) {
         blad = dl == 0 ? T("Nazwa nie może być pusta.") : T("Nazwa nie może zawierać znaków \\ / : * ? \" < > | ani kończyć się kropką.");
+        return;
+    }
+    if (tu.pendrive) {
+        zapis_nazwij(id, t);
         return;
     }
     wyslij_z_danymi(k1_komunikat_nowy(K1_KOM_DOK_NAZWA, id, (int32_t)dl, 0, 0, 0, 0), t, dl);
@@ -146,8 +155,7 @@ void przywroc(uint32_t id)
 void szczegoly_zadaj(uint32_t id)
 {
     const struct k1_dok_wpis *w = wpis(id);
-    if (obraz_pliku(w))
-        obraz_miniatura(id); /* a picture: through a dekoder (obrazy.c) */
+    obraz_miniatura(id); /* a picture, a document's preview: through a dekoder (obrazy.c) */
     if (w == NULL || tu.pendrive || !k1_typ_tekstowy(w->typ) || id == poczatek_id)
         return;
     poczatek_id = id;
@@ -209,7 +217,7 @@ static void lista_przyszla(const struct k1_komunikat *k, int fd)
         tu.folder = K1_FOLDER_DOKUMENTY; /* the folder shown is gone, or went to Kosz */
     if (zaznaczony != 0 && wpis_tu(zaznaczony) == NULL)
         zaznaczony = 0;
-    if (edycja.id != 0 && wpis(edycja.id) == NULL)
+    if (edycja.id != 0 && wpis_tu(edycja.id) == NULL)
         edycja.id = 0;
     if (poczatek_id != 0 && (wpis(poczatek_id) == NULL || wpis(poczatek_id)->generacja != poczatek_gen))
         poczatek_id = 0; /* the content changed */
@@ -238,11 +246,19 @@ static void lista_przyszla(const struct k1_komunikat *k, int fd)
 
 static void tresc_przyszla(const struct k1_komunikat *k, int fd)
 {
-    if (kopia_tresc(k, fd) || obraz_tresc(k, fd)) /* 0.11.0 step 4: a piece of a file being copied */
+    static uint8_t bajty[K1_DOK_POCZATEK];
+    size_t dl = (size_t)k->a;
+    if (zapis_tresc(k, fd) || kopia_tresc(k, fd) || obraz_tresc(k, fd)) /* 0.11.0 step 4: a piece of a file being copied */
         return;
-    if (k->obiekt != poczatek_id || k->a > (int32_t)K1_DOK_POCZATEK || k1_memfd_czytaj(fd, poczatek, (size_t)k->a) != 0)
+    if (k->obiekt != poczatek_id || k->a > (int32_t)K1_DOK_POCZATEK || k1_memfd_czytaj(fd, bajty, dl) != 0)
         return;
-    poczatek_dl = (uint32_t)k->a;
+    /* 0.30.0: an old encoding of Windows as well; as UTF-8 it is longer, so perhaps only half of it fits — still more
+     * than the details have room for */
+    if ((dl = k1_na_utf8(k1_kod_tekstu(bajty, dl, k1_kom_u64(k->c, k->d)), bajty, dl, poczatek, K1_DOK_POCZATEK)) == SIZE_MAX &&
+        (dl = k1_na_utf8(k1_kod_tekstu(bajty, K1_DOK_POCZATEK / 4, K1_DOK_POCZATEK), bajty, K1_DOK_POCZATEK / 4, poczatek,
+                         K1_DOK_POCZATEK)) == SIZE_MAX)
+        dl = 0;
+    poczatek_dl = (uint32_t)dl;
     poczatek[poczatek_dl] = '\0';
 }
 
@@ -251,7 +267,7 @@ static void wynik(const struct k1_komunikat *k)
 {
     if (k->a == K1_KOM_DOK_SPIS) /* no list (the vault locked…): the next change asks again */
         spis_przyszedl();
-    if (kopia_wynik(k) || pendrive_wynik_skarbca(k) || obraz_wynik(k) || zbiorczo_wynik(k))
+    if (zapis_wynik_skarbca(k) || kopia_wynik(k) || pendrive_wynik_skarbca(k) || obraz_wynik(k) || zbiorczo_wynik(k))
         return;
     if (k->b == 0) {
         if (k->a == K1_KOM_DOK_NOWY && k->c != 0)

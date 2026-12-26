@@ -1,7 +1,7 @@
 /* K1 dekoder muzyki — the parts of the music decoder (0.17.5, ADR 0084). main.c: the channel and the job; opis.c: the
  * description from a file's headers; tagi.c: the tags (ID3v2, ID3v1, Vorbis comments, RIFF INFO); biblioteki.c: the
- * decoders (dr_mp3, dr_flac, dr_wav, stb_vorbis — src/zewnetrzne/muzyka); przelicz.c: any sample rate → 48 kHz float
- * stereo; graj.c: the whole file → the samples in a memfd. opis.c, tagi.c and przelicz.c are pure: host tests
+ * decoders (dr_mp3, dr_flac, dr_wav, stb_vorbis — src/zewnetrzne/muzyka); graj.c: the whole file → the samples in memfds,
+ * through k1_przelicz.h where the file's rate is not one K1 plays. opis.c and tagi.c are pure: host tests
  * (testy/host/test_muzyka.c) and fuzzing (fuzz_muzyka.c) build them. */
 #ifndef K1_DEKODER_MUZYKI_H
 #define K1_DEKODER_MUZYKI_H
@@ -33,19 +33,6 @@ void muz_riff_info(const uint8_t *p, size_t n, struct k1_muz_opis *o);
 int muz_liczba(const char *t);
 int muz_rok(const char *t);
 
-/* --- przelicz.c --- */
-/* Samples of any rate (K1_MUZ_CZEST_MIN..K1_MUZ_CZEST_MAKS), two channels of float (±1.0 the full scale), made 48 kHz:
- * a polyphase windowed sinc (Kaiser, about −100 dB beyond the band; the exact ratio 48000/rate in lowest terms — every
- * phase computed, never an interpolated one). Floats out: no rounding, no dither (the sound service quantizes once, for
- * the card). 48 kHz: the samples as they are, bit for bit. */
-struct muz_przelicz;
-struct muz_przelicz *muz_przelicz_nowe(uint32_t czestotliwosc);
-void muz_przelicz_koniec(struct muz_przelicz *p);
-/* `ile` frames of `wej` in; what came out into `wyj` (room for `miejsce` frames, at least muz_przelicz_maks(p, ile)):
- * its frames. `ile` = 0: the end — what is still inside comes out (the frames the whole input makes, no more). */
-size_t muz_przelicz(struct muz_przelicz *p, const float *wej, size_t ile, float *wyj, size_t miejsce);
-size_t muz_przelicz_maks(const struct muz_przelicz *p, size_t ile);
-
 /* --- biblioteki.c --- */
 /* One decoder over a whole file in memory: its channels, rate, bits (0: not integers — MP3, Vorbis) and frames (0:
  * unknown before the end). */
@@ -61,8 +48,9 @@ size_t muz_zrodlo_czytaj(struct muz_zrodlo *z, float *buf, size_t ile);
 void muz_zrodlo_zamknij(struct muz_zrodlo *z);
 
 /* --- graj.c --- */
-/* The whole file → its samples, part after part, each given to `wyslij` (a sealed memfd of `ramki` frames, part `nr`,
- * `ostatnia`; it closes nothing; 0, or -1: stop). 0, or K1_MUZ_BLAD_* (no part was the last). */
-int muz_graj(const uint8_t *p, size_t n, int typ, int (*wyslij)(int fd, uint32_t ramki, uint32_t nr, int ostatnia));
+/* The whole file → its samples at `*hz` (k1_muz_czestotliwosc), part after part, each given to `wyslij` (a sealed memfd of
+ * `ramki` frames, part `nr`, `ostatnia`; it closes nothing; 0, or -1: stop). 0, or K1_MUZ_BLAD_* (no part was the last). */
+typedef int muz_wyslij_fn(int fd, uint32_t ramki, uint32_t nr, int ostatnia, uint32_t hz);
+int muz_graj(const uint8_t *p, size_t n, int typ, uint32_t *hz, muz_wyslij_fn *wyslij);
 
 #endif

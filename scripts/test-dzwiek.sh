@@ -351,7 +351,7 @@ q.sprawdz("strefa próbna gra ton przez kartę virtio-snd swojego VMM-a (kanał 
           q.czekaj(r"K1-TEST: dźwięk: strefa próbna gra ton — uruchomiona", czas=120) and
           q.czekaj(r"K1-STREFA: dźwięk: kanał do usługi dźwięku", czas=240) and
           q.czekaj(r"K1-GOSC: dźwięk: gram ton 480 Hz", czas=240) and
-          q.czekaj(r"K1-DZWIEK: klient strefa: strumień otwarty \(zmiennoprzecinkowy\)", czas=120))
+          q.czekaj(r"K1-DZWIEK: klient strefa: strumień otwarty \(zmiennoprzecinkowy, 48000 Hz\)", czas=120))
 q.sprawdz("0.12.3: gość gra w 32 bitach (S32) — karta virtio-snd je przyjmuje, VMM daje usłudze liczby zmiennoprzecinkowe",
           q.czekaj(r"K1-STREFA: dźwięk: gość gra w formacie S32", czas=60))
 q.sprawdz("sesja gra: głośnik na pasku okna strefy (opis ekranu: „Wycisz sesję”), ekran wie od pulpitu",

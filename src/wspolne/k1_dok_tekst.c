@@ -1,6 +1,6 @@
 /* K1 — the formats written as text told by their content (0.28.7): HTML, SVG and the XML of office programs by the name of
  * the first element, CSV by its even columns, DIF, SYLK, DXF and EPS by their first line. The text may be in any
- * one-byte or UTF-8 encoding (a CSV from a Polish bank is often Windows-1250, which Notatki do not read). Untrusted
+ * one-byte or UTF-8 encoding (a CSV from a Polish bank is often Windows-1250). Untrusted
  * bytes: nothing is read past `n` (fuzz_dokument.c). See k1_dok_rozp.h. */
 #include "k1_dok_rozp.h"
 #include "k1_dokument.h"

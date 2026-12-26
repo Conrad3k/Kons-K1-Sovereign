@@ -28,7 +28,7 @@
  * Format 1 (0.14.0–0.24.x, k1-sklep.bin of a release: one base and the release's version in the header, entries of 128
  * bytes — nr, length, line; at most 16): only read and signed again (wydanie odswiez-sklep — the K1 of then still read
  * it; its frozen reader: testy/host/zgodnosc/), never taken by K1 0.25.
- * The workflow "Ogłoszenie dnia" signs both again every day; K1 takes none signed more than K1_OGL_WAZNE before the
+ * The workflow "Daily announcement" signs both again every day; K1 takes none signed more than K1_OGL_WAZNE before the
  * server's time. An image of an accepted catalog may be installed at once (0.14.6, ADR 0074). Pure functions (host test +
  * fuzzing); the signature: k1_sklep_podpis.c. */
 #ifndef K1_SKLEP_H
@@ -102,10 +102,6 @@ const struct k1_sklep_wpis *k1_sklep_dla(const struct k1_sklep *s, uint32_t nr, 
 
 /* The 64 lowercase hex digits `hex` as 32 bytes into `b`: 0, or -1 (then `b` is zeros). */
 int k1_sklep_hex(const char *hex, uint8_t b[32]);
-
-/* 1: the 64 lowercase hex digits `hex` are the 32 bytes `b`. */
-int k1_sklep_ta_sama_baza(const char *hex, const uint8_t b[32]);
-
 
 /* Where the image of entry `w` is, for the row's image name `obraz` (lowercase letters, digits, '-'):
  * "download/k1-sklep/k1-sklep-<obraz>-<16 hex digits>.img" into `t` (n). Its length, or 0 (does not fit, a bad name). */

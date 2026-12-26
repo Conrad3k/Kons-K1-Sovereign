@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "k1_dokument.h"
+#include "k1_tekst_kod.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -18,15 +19,23 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     uint32_t kosz;
     char nazwa[K1_DOK_NAZWA];
-    int n = k1_dok_lista_czytaj(data, size, w, K1_DOK_MAKS, &kosz), i;
+    int n = k1_dok_lista_czytaj(data, size, w, K1_DOK_MAKS, &kosz);
     (void)k1_dok_nazwa_poprawna((const char *)data, size);
     k1_dok_nazwa_popraw((const char *)data, size, nazwa);
     if (nazwa[0] != '\0' && !k1_dok_nazwa_poprawna(nazwa, strlen(nazwa)))
         abort();
     (void)k1_dok_typ(data, size, size + (size & 1));
+    for (int kod = K1_KOD_UTF8; kod <= K1_KOD_ISO2 && size <= sizeof b; kod++) { /* 0.30.0: always UTF-8 without a NUL of its own */
+        size_t miejsce = size > 0 ? data[0] * 64u : 0, dl = k1_na_utf8((enum k1_kod)kod, data, size, (char *)b, miejsce), i = 0, d = 1;
+        uint32_t k;
+        for (; dl != SIZE_MAX && i < dl && d > 0; i += d)
+            d = k1_dok_utf8(b + i, dl - i, &k);
+        if (dl != SIZE_MAX && (dl > miejsce || i != dl))
+            abort();
+    }
     if (n < 0)
         return 0;
-    for (i = 0; i < n; i++)
+    for (int i = 0; i < n; i++)
         if (!k1_dok_nazwa_poprawna(w[i].nazwa, strlen(w[i].nazwa)) || w[i].rozmiar > K1_DOK_MAKS_BAJTY ||
             (w[i].rodzaj != K1_DOK_PLIK && w[i].rodzaj != K1_DOK_FOLDER))
             abort();

@@ -319,6 +319,7 @@ int main(void)
     test_nazwy();
     test_nazwa_z_tekstu();
     test_typy();
+    test_kodowania();
     test_wpis();
     test_tresc();
     test_foldery();

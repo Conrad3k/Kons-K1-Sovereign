@@ -44,7 +44,7 @@ static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
 
 static void skok(int s)
 {
-    uint64_t p = graj_pozycja(), d = (uint64_t)SKOK_S * K1_MUZ_CZESTOTLIWOSC;
+    uint64_t p = graj_pozycja(), d = (uint64_t)SKOK_S * graj_hz();
     if (s < 0)
         graj_przewin(p > d ? p - d : 0);
     else
@@ -78,8 +78,6 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
 static int zegar(void)
 {
     int a = granie_zegar(), b = dekoder_zegar();
-    if (a >= 0)
-        k1_apl_odswiez(&apl); /* the progress bar */
     return a < 0 ? b : b < 0 || a < b ? a : b;
 }
 

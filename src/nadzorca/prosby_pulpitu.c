@@ -78,10 +78,13 @@ void obsluz_gui(void)
             }
         } else if (k.a == 3) {
             sen_prosba("menu Start");
-        } else if (k.a == 2 && !blokada_mozliwa()) {
-            k1_log(TAG, "zablokowanie odrzucone: magazyn danych bez hasła");
-        } else if (k.a == 2) {
-            k1_log(TAG, "zablokowanie na prośbę pulpitu: zamykam aplikacje i magazyn danych");
+        } else if ((k.a == 2 || k.a == 4) && !blokada_mozliwa()) {
+            k1_log(TAG, "%s odrzucone: magazyn danych bez hasła", k.a == 2 ? "zablokowanie" : "wylogowanie");
+        } else if (k.a == 2) { /* 0.30.0 (ADR 0114): the windows wait under the password screen, as after sleep */
+            k1_log(TAG, "zablokowanie na prośbę pulpitu: okna zostają");
+            blokada_zaloz();
+        } else if (k.a == 4) {
+            k1_log(TAG, "wylogowanie na prośbę pulpitu: zamykam aplikacje i magazyn danych");
             zamknij_sesje();
             return; /* our channel to gui closes with it */
         } else {

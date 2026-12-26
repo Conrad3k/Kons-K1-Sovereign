@@ -1,19 +1,38 @@
-/* K1 — checking messages of the helpers of Pliki and Podgląd: the USB stick (czytnik, ADR 0031) and the picture
+/* K1 — checking messages of the helpers of Pliki and Podgląd: the USB stick (czytnik, ADR 0031; pisarz, ADR 0116) and the picture
  * decoder (dekoder, ADR 0032) (the split: k1_kom_wew.h). */
 #include "k1_kom_wew.h"
+#include "k1_pliki_strefy.h"
 
-/* The USB stick: nadzorca ↔ Pliki, Pliki ↔ czytnik (0.8.0 step 3, ADR 0031); 0 also for a type of another group. */
+/* The USB sticks: nadzorca ↔ Pliki, Pliki ↔ czytnik (0.8.0 step 3, ADR 0031), a file opened from one (0.30.0, ADR 0116); 0 also for a type of another group. */
 int k1_kom_sprawdz_pendrive(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
     const int32_t maks = (int32_t)K1_DOK_KAWALEK;
-    int pen_wpis = k->obiekt <= K1_PEN_ID_MAKS;
+    int pen_wpis = k->obiekt == 0 || (k->obiekt >= K1_DOK_PIERWSZY && k->obiekt <= K1_PEN_ID_MAKS);
+    int nosnik = k->obiekt >= 1 && k->obiekt <= K1_PENDRIVE_MAKS;
     switch (k->typ) {
     case K1_KOM_PENDRIVE:
-        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, 1) && zera(k, 1);
+        return kier == K1_KIER_OD_NADZORCY && nosnik && w(k->a, 0, 1) && (k->a ? k->b >= 0 : k->b == 0) && zera(k, 2);
     case K1_KOM_PENDRIVE_OTWORZ:
+    case K1_KOM_PENDRIVE_PISZ:
+    case K1_KOM_PENDRIVE_WYSUN:
+        return kier == K1_KIER_DO_NADZORCY && nosnik && zera(k, 0);
     case K1_KOM_PENDRIVE_KANAL:
-        return kier == (k->typ == K1_KOM_PENDRIVE_OTWORZ ? K1_KIER_DO_NADZORCY : K1_KIER_OD_NADZORCY) && k->obiekt == 0 &&
-               zera(k, 0);
+        return kier == K1_KIER_OD_NADZORCY && nosnik && zera(k, 0);
+    case K1_KOM_PENDRIVE_PISARZ:
+        return kier == K1_KIER_OD_NADZORCY && nosnik && w(k->a, 0, 1) && zera(k, 1);
+    case K1_KOM_PEN_ZAPOMNIJ:
+        return kier == K1_KIER_DO_CZYTNIKA && k->obiekt == 0 && zera(k, 0);
+    case K1_KOM_PENDRIVE_PLIK:
+        return kier == K1_KIER_DO_NADZORCY && pen_wpis && k->obiekt != 0 && w(k->a, 1, K1_PENDRIVE_MAKS) && k->e == 0 &&
+               (k->b != 0 ? w(k->b, 1, K1_APL_MAKS) && zera(k, 2)
+                          : w(k->c, 1, K1_STREFY_MAKS) && w(k->d, K1_PS_TRYB_WYSLIJ, K1_PS_TRYB_UPUSC));
+    case K1_KOM_PEN_KLIENT:
+        return kier == K1_KIER_OD_NADZORCY && pen_wpis && w(k->a, 0, K1_APL_MAKS) &&
+               (k->a == 0 || k->a == K1_APL_PLIKI) == (k->obiekt == 0) && zera(k, 1);
+    case K1_KOM_PEN_KLIENCI:
+        return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_PEN_KLIENTOW) && k->b >= 1 && zera(k, 2);
+    case K1_KOM_PLIK_PENDRIVE:
+        return kier == K1_KIER_OD_NADZORCY && pen_wpis && k->obiekt != 0 && w(k->a, 1, K1_PENDRIVE_MAKS) && zera(k, 1);
     case K1_KOM_PEN_SPIS:
         return kier == K1_KIER_DO_CZYTNIKA && pen_wpis && w(k->a, 0, K1_PEN_FOLDER_MAKS - 1) && zera(k, 1);
     case K1_KOM_PEN_CZYTAJ:
@@ -21,7 +40,9 @@ int k1_kom_sprawdz_pendrive(const struct k1_komunikat *k, enum k1_kanal_kierunek
                zera(k, 1);
     case K1_KOM_PEN_STAN:
         return kier == K1_KIER_OD_CZYTNIKA && k->obiekt == 0 &&
-               ((k->a == 12 || k->a == 16 || k->a == 32) ? k->b == 0 : k->a == 0 && w(k->b, K1_PEN_BLAD_MIN, -1)) &&
+               ((k->a == 12 || k->a == 16 || k->a == 32 || k->a == K1_WOL_EXFAT || k->a == K1_WOL_NTFS)
+                    ? w(k->b, 0, K1_DOK_NAZWA - 1)
+                    : k->a == 0 && w(k->b, K1_PEN_BLAD_MIN, -1)) &&
                zera(k, 2);
     case K1_KOM_PEN_LISTA:
         return kier == K1_KIER_OD_CZYTNIKA && pen_wpis && w(k->b, 0, K1_PEN_WPISOW) &&
@@ -40,6 +61,34 @@ int k1_kom_sprawdz_pendrive(const struct k1_komunikat *k, enum k1_kanal_kierunek
     }
 }
 
+/* Writing onto a stick: Pliki ↔ pisarz (0.30.0, ADR 0116 pkt 7); 0 also for a type of another group. */
+int k1_kom_sprawdz_pisarz(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
+{
+    int zadanie = kier == K1_KIER_DO_PISARZA && k->obiekt == 0, nazwa = w(k->b, 1, K1_DOK_NAZWA - 1);
+    switch (k->typ) {
+    case K1_KOM_PISZ_FOLDER:
+        return zadanie && w(k->a, 0, K1_PEN_GLEBOKOSC) && nazwa && zera(k, 2);
+    case K1_KOM_PISZ_PLIK:
+        return zadanie && w(k->a, 0, K1_PEN_GLEBOKOSC) && nazwa && rozmiar_pliku(k->c, k->d, 0) && k->e == 0;
+    case K1_KOM_PISZ_KAWALEK:
+        return zadanie && (k->a == 0 ? k->b == 0 : w(k->a, 1, (int32_t)K1_DOK_KAWALEK) && w(k->b, 0, (int32_t)K1_DOK_KAWALKI_MAKS - 1)) &&
+               zera(k, 2);
+    case K1_KOM_PISZ_NAZWA:
+        return zadanie && w(k->a, 1, K1_PEN_GLEBOKOSC + 1) && nazwa && zera(k, 2);
+    case K1_KOM_PISZ_USUN:
+        return zadanie && w(k->a, 1, K1_PEN_GLEBOKOSC + 1) && zera(k, 1);
+    case K1_KOM_PISZ_STAN:
+        return kier == K1_KIER_OD_PISARZA && k->obiekt == 0 && zera(k, 2) &&
+               (k1_pen_zapisywalny(k->a) ? k->b == 0 : k->a == 0 && w(k->b, K1_PEN_BLAD_MIN, -1));
+    case K1_KOM_PISZ_WYNIK:
+        return kier == K1_KIER_OD_PISARZA && k->obiekt == 0 && w(k->a, K1_KOM_PISZ_FOLDER, K1_KOM_PISZ_USUN) &&
+               w(k->b, K1_PEN_BLAD_MIN, 0) && w(k->e, 0, k->b == 0 && k->a != K1_KOM_PISZ_USUN) &&
+               (k->e == 1 || (k->c == 0 && k->d == 0));
+    default:
+        return 0;
+    }
+}
+
 /* The picture decoder: nadzorca ↔ Pliki, Pliki ↔ dekoder (0.8.0 step 4, ADR 0032); 0 also for a type of another group. */
 int k1_kom_sprawdz_dekoder(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
 {
@@ -53,6 +102,10 @@ int k1_kom_sprawdz_dekoder(const struct k1_komunikat *k, enum k1_kanal_kierunek 
     case K1_KOM_DEK_KAWALEK:
         return kier == K1_KIER_DO_DEKODERA && w(k->a, 0, (int32_t)(K1_DEK_MAKS_BAJTY / K1_DOK_KAWALEK) - 1) &&
                w(k->b, 1, (int32_t)K1_DOK_KAWALEK) && zera(k, 2);
+    case K1_KOM_DEK_CZESC:
+        return kier == K1_KIER_DO_DEKODERA && w(k->a, 0, (int32_t)K1_DEK_MAKS_PIKSELI) && w(k->b, 0, (int32_t)K1_DEK_MAKS_PIKSELI) &&
+               w(k->c, 1, (int32_t)K1_DEK_MAKS_PIKSELI) && w(k->d, 1, (int32_t)K1_DEK_MAKS_PIKSELI) &&
+               (uint64_t)k->c * (uint64_t)k->d <= K1_DEK_MAKS_PIKSELI && zera(k, 4);
     case K1_KOM_DEK_PIKSELE:
         return kier == K1_KIER_OD_DEKODERA && w(k->a, 1, K1_DEK_MAKS_W) && w(k->b, 1, K1_DEK_MAKS_H) &&
                w(k->c, k->a, (int32_t)K1_DEK_MAKS_PIKSELI) && w(k->d, k->b, (int32_t)K1_DEK_MAKS_PIKSELI) &&

@@ -1,6 +1,6 @@
 # 0109. Uśpienie komputera
 
-- Status: Przyjęty; wdrażany w 0.29.0
+- Status: Przyjęty; wdrożony w 0.29.0
 - Data: 2026-12-23 (korekta 2026-12-24, 0.29.8: pkt 7 i 10)
 - Dotyczy: ADR 0014 (bateria), ADR 0017 (hasło), ADR 0061 (ekran zabezpieczeń), ADR 0096 (plany zasilania); SPEC §4, §7
 

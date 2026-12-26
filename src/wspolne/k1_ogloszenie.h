@@ -18,7 +18,7 @@
  *
  * Two files in every release since 0.13.0 (ADR 0056, T1): k1-ogloszenie.bin — format 1, for K1 up to 0.12.x (its reader
  * refuses anything else, so it never changes), and k1-ogloszenie2.bin — format 2, the only one K1 0.13+ asks for: the
- * same fields and the time it was signed. The workflow "Ogłoszenie dnia" signs that file again every day with a fresh
+ * same fields and the time it was signed. The workflow "Daily announcement" signs that file again every day with a fresh
  * time (narzedzia/wydanie odswiez); K1 takes no announcement signed more than K1_OGL_WAZNE ago ("Nie mogę sprawdzić, czy
  * masz najnowszą wersję") — an old one shown to K1 by the network cannot hold it on an old version for longer. */
 #ifndef K1_OGLOSZENIE_H

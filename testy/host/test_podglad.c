@@ -1,7 +1,10 @@
 /* Host tests of Podgląd (0.8.2 step 4): the order of the pictures (src/aplikacje/podglad/kolejnosc.c) — the pictures of
  * one folder in the order of Pliki, ← / → around, the picture after the one put in Kosz, "3 z 27". ASan/UBSan build. */
+#include <math.h>
 #include <string.h>
 
+#include "fragment.h"
+#include "k1_dekoder.h"
 #include "k1_test_host.h"
 #include "kolejnosc.h"
 #include "skala.h"
@@ -86,10 +89,55 @@ static void t_skala(void)
     EXPECT(!sk_nieprzezroczysty(o));
 }
 
+static int bliskie(struct fr_prost a, struct fr_prost b)
+{
+    return fabs(a.x - b.x) < 1e-6 && fabs(a.y - b.y) < 1e-6 && fabs(a.w - b.w) < 1e-6 && fabs(a.h - b.h) < 1e-6;
+}
+
+/* 0.30.0 (ADR 0117): the part of a large photo in view — the same place in every turn, within what dekoder gives. */
+static void t_fragment(void)
+{
+    static uint32_t z[6 * 4], c[6 * 4], f[2 * 3], fc[2 * 3];
+    const struct fr_czesc cz = { 1, 1, 2, 3 }; /* of the photo 6 × 4 */
+    for (int i = 0; i < 6 * 4; i++)
+        z[i] = (uint32_t)i;
+    for (int y = 0; y < cz.h; y++)
+        for (int x = 0; x < cz.w; x++)
+            f[y * cz.w + x] = z[(cz.y + y) * 6 + cz.x + x];
+    for (int obrot = 0; obrot < 4; obrot++) {
+        int32_t ow = obrot % 2 ? 4 : 6, oh = obrot % 2 ? 6 : 4;
+        struct fr_prost p = { cz.x, cz.y, cz.w, cz.h }, t = fr_ze_zdjecia(p, ow, oh, obrot, 6, 4);
+        int rowne = 1;
+        fr_obroc(z, 6, 4, obrot, c);
+        fr_obroc(f, cz.w, cz.h, obrot, fc);
+        for (int y = 0; y < (int)t.h; y++) /* the part turned lies where the turned photo has it */
+            for (int x = 0; x < (int)t.w; x++)
+                rowne &= fc[y * (int)t.w + x] == c[((int)t.y + y) * ow + (int)t.x + x];
+        EXPECT(rowne && (int)(t.w * t.h) == 6);
+        EXPECT(bliskie(fr_na_zdjecie(t, ow, oh, obrot, 6, 4), p));
+        /* and in a smaller picture of the photo: half of it */
+        EXPECT(bliskie(fr_na_zdjecie((struct fr_prost){ t.x / 2, t.y / 2, t.w / 2, t.h / 2 }, ow / 2, oh / 2, obrot, 6, 4), p));
+    }
+    for (int i = 0; i < 400; i++) { /* views of a photo of 100 Mpx, from a third of its pixels to 4 × */
+        double s = 0.3 + i * 0.01, sz = 1437 / s, wy = 885 / s;
+        struct fr_prost v = { (12000 - sz) * (i % 21) / 20.0, (8300 - wy) * (i % 13) / 12.0, sz, wy };
+        struct fr_czesc k;
+        int32_t mw, mh;
+        fr_popros(v, s, 12000, 8300, &k, &mw, &mh);
+        EXPECT(k.x >= 0 && k.y >= 0 && k.w > 0 && k.h > 0 && k.x + k.w <= 12000 && k.y + k.h <= 8300);
+        EXPECT(mw >= 1 && mh >= 1 && mw <= K1_DEK_MAKS_W && mh <= K1_DEK_MAKS_H && mw <= k.w && mh <= k.h);
+        EXPECT(fr_wystarczy(v, s, &k, mw));
+        EXPECT(!fr_wystarczy((struct fr_prost){ v.x + 2 * sz, v.y, sz, wy }, s, &k, mw)); /* moved away: asked again */
+        EXPECT(s > 0.8 || !fr_wystarczy(v, s * 1.2, &k, mw));                             /* closer: more to see */
+    }
+    EXPECT(!fr_wystarczy((struct fr_prost){ 0, 0, 1, 1 }, 1, &(struct fr_czesc){ 0, 0, 0, 0 }, 0));
+}
+
 int main(void)
 {
     t_kolejnosc();
     t_kroki();
     t_skala();
+    t_fragment();
     return K1_TEST_KONIEC("test_podglad");
 }

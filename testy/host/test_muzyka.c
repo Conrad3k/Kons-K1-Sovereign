@@ -1,6 +1,6 @@
 /* K1 — host test of music (0.17.5, ADR 0084): the description record (k1_muzyka.c), the tags and headers of the music
  * decoder (src/dekoder_muzyki: tagi.c, opis.c), its decoders and parts (biblioteki.c, graj.c) and the change of rate
- * (przelicz.c), under ASan/UBSan. Files: testy/host/korpus-muzyka (made once with ffmpeg: a 1 kHz tone at 1/8 of the
+ * (k1_przelicz.c), under ASan/UBSan. Files: testy/host/korpus-muzyka (made once with ffmpeg: a 1 kHz tone at 1/8 of the
  * full scale, −3 dB in each channel — ffmpeg's mono to stereo: 0.0884 — with tags — MP3 44.1 kHz, Ogg Vorbis 48 kHz, FLAC 24 bits / 96 kHz) and WAV files this test writes itself
  * (16 and 24 bits, float). The sound is checked as sound: the length to the frame, the level of the tone, nothing above
  * 24 kHz left after 96 → 48 kHz, nothing lost below 20 kHz, 48 kHz bit for bit. Usage: test_muzyka KATALOG */
@@ -12,6 +12,7 @@
 
 #include "dekoder_muzyki.h"
 #include "k1_dokument.h"
+#include "k1_dzwiek.h"
 #include "k1_test_host.h"
 #include "test_muzyka.h"
 
@@ -193,10 +194,13 @@ static void opisy(void)
 static float *zebrane;
 static size_t n_zebranych, czesci;
 static int ostatnia_byla;
+static uint32_t zebrane_hz;
 
-static int zbierz(int fd, uint32_t ramki, uint32_t nr, int ostatnia)
+static int zbierz(int fd, uint32_t ramki, uint32_t nr, int ostatnia, uint32_t hz)
 {
     size_t b = (size_t)ramki * K1_MUZ_RAMKA;
+    EXPECT(k1_dzw_czestotliwosc((int)hz) && (nr == 0 || hz == zebrane_hz)); /* one rate for the whole file */
+    zebrane_hz = hz;
     EXPECT(nr == czesci && !ostatnia_byla && ramki >= 1 && ramki <= K1_MUZ_CZESC_RAMEK);
     zebrane = realloc(zebrane, (n_zebranych + ramki) * K1_MUZ_RAMKA);
     EXPECT(zebrane != NULL && pread(fd, zebrane + n_zebranych * 2, b, 0) == (ssize_t)b);
@@ -206,12 +210,13 @@ static int zbierz(int fd, uint32_t ramki, uint32_t nr, int ostatnia)
     return 0;
 }
 
-/* Decodes `p`: the frames at 48 kHz; *szczyt — the largest sample in the middle (away from the filter's start) */
+/* Decodes `p`: the frames at zebrane_hz; *szczyt — the largest sample in the middle (away from the filter's start) */
 static size_t zdekoduj(const uint8_t *p, size_t n, int typ, float *szczyt)
 {
+    uint32_t hz = 0;
     n_zebranych = czesci = 0;
     ostatnia_byla = 0;
-    EXPECT(muz_graj(p, n, typ, zbierz) == 0 && ostatnia_byla);
+    EXPECT(muz_graj(p, n, typ, &hz, zbierz) == 0 && hz == zebrane_hz && ostatnia_byla);
     *szczyt = 0;
     for (size_t i = n_zebranych / 4 * 2; i < n_zebranych / 4 * 6; i++)
         *szczyt = fabsf(zebrane[i]) > *szczyt ? fabsf(zebrane[i]) : *szczyt;
@@ -223,8 +228,9 @@ static void dekodowanie(void)
     uint8_t *b = malloc(4 << 20), *p;
     float s;
     size_t n;
-    p = wczytaj("proba.flac", &n); /* 0.25 s of 96 kHz: exactly 12000 frames at 48 kHz */
-    EXPECT(zdekoduj(p, n, K1_TYP_FLAC, &s) == 12000 && fabsf(s - TON) < 0.0005f);
+    uint32_t hz;
+    p = wczytaj("proba.flac", &n); /* 0.25 s of 96 kHz: at its own rate (0.30.0) */
+    EXPECT(zdekoduj(p, n, K1_TYP_FLAC, &s) == 24000 && zebrane_hz == 96000 && fabsf(s - TON) < 0.0005f);
     free(p);
     p = wczytaj("proba.ogg", &n);
     EXPECT(zdekoduj(p, n, K1_TYP_VORBIS, &s) == 48000 && fabsf(s - TON) < 0.01f);
@@ -236,10 +242,19 @@ static void dekodowanie(void)
     EXPECT(zdekoduj(b, n, K1_TYP_WAV, &s) == 144000 && czesci == 2 && fabsf(s - 0.5f) < 0.001f);
     n = wav(b, 32, 1, 48000, 4800, 1000, 0.5); /* 48 kHz float: bit for bit */
     EXPECT(zdekoduj(b, n, K1_TYP_WAV, &s) == 4800 && memcmp(zebrane, b + n - 4800 * 8, 4800 * 8) == 0);
+    n = wav(b, 32, 1, 192000, 19200, 1000, 0.5); /* 0.30.0: so is every rate K1 plays, */
+    EXPECT(zdekoduj(b, n, K1_TYP_WAV, &s) == 19200 && zebrane_hz == 192000 &&
+           memcmp(zebrane, b + n - 19200 * 8, 19200 * 8) == 0);
+    n = wav(b, 32, 1, 88200, 200000, 1000, 0.5); /* the first part 2 s of its rate, */
+    EXPECT(zdekoduj(b, n, K1_TYP_WAV, &s) == 200000 && zebrane_hz == 88200 && czesci == 2);
+    n = wav(b, 32, 1, 384000, 38400, 1000, 0.5); /* 384 kHz: half, */
+    EXPECT(zdekoduj(b, n, K1_TYP_WAV, &s) == 19200 && zebrane_hz == 192000 && fabsf(s - 0.5f) < 0.001f);
+    n = wav(b, 32, 1, 64000, 6400, 1000, 0.5); /* a rate that is not K1's: 48 kHz */
+    EXPECT(zdekoduj(b, n, K1_TYP_WAV, &s) == 4800 && zebrane_hz == 48000);
     n = wav(b, 32, 1, 48000, 4800, 1000, 1.5); /* above the full scale: held at it */
     EXPECT(zdekoduj(b, n, K1_TYP_WAV, &s) == 4800 && s == 1.0f);
-    EXPECT(muz_graj(b, 60, K1_TYP_WAV, zbierz) != 0); /* cut off before its samples */
-    EXPECT(muz_graj((const uint8_t *)"fLaC", 4, K1_TYP_FLAC, zbierz) == K1_MUZ_BLAD_FORMAT);
+    EXPECT(muz_graj(b, 60, K1_TYP_WAV, &hz, zbierz) != 0); /* cut off before its samples */
+    EXPECT(muz_graj((const uint8_t *)"fLaC", 4, K1_TYP_FLAC, &hz, zbierz) == K1_MUZ_BLAD_FORMAT);
     free(b);
 }
 

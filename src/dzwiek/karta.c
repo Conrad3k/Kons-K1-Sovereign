@@ -17,6 +17,8 @@
 #include "k1_log.h"
 
 static int pcm = -1, spi = 1, wybrany = -1, bity_karty = 16;
+static int hz = K1_DZW_CZESTOTLIWOSC; /* the rate it plays at, or will when it wakes (0.30.0, ADR 0118) */
+static uint32_t odmowy;               /* the rates it refused (k1_dzw_czest_bit): not asked for again */
 static int znana; /* 0.18.1: a playback node came once — closed by kodek.c, it comes again on request */
 static unsigned long przerwy;
 
@@ -43,7 +45,15 @@ int karta_bity(void)
     return bity_karty;
 }
 
+int karta_hz(void)
+{
+    return hz;
+}
 
+uint32_t karta_odmowy(void)
+{
+    return odmowy;
+}
 
 int karta_fd(void)
 {
@@ -106,8 +116,8 @@ static int hw_parametry(int f, unsigned *msbits)
     maska(&p, SNDRV_PCM_HW_PARAM_FORMAT, formaty[f].format);
     maska(&p, SNDRV_PCM_HW_PARAM_SUBFORMAT, formaty[f].podformat);
     przedzial(&p, SNDRV_PCM_HW_PARAM_CHANNELS, K1_DZW_KANALY, K1_DZW_KANALY);
-    przedzial(&p, SNDRV_PCM_HW_PARAM_RATE, K1_DZW_CZESTOTLIWOSC, K1_DZW_CZESTOTLIWOSC);
-    przedzial(&p, SNDRV_PCM_HW_PARAM_PERIOD_SIZE, K1_DZW_OKRES, K1_DZW_OKRES);
+    przedzial(&p, SNDRV_PCM_HW_PARAM_RATE, (unsigned)hz, (unsigned)hz);
+    przedzial(&p, SNDRV_PCM_HW_PARAM_PERIOD_SIZE, k1_dzw_okres(hz), k1_dzw_okres(hz));
     przedzial(&p, SNDRV_PCM_HW_PARAM_PERIODS, K1_DZW_OKRESY, K1_DZW_OKRESY);
     if (ioctl(pcm, (int)SNDRV_PCM_IOCTL_HW_PARAMS, &p) != 0)
         return -1;
@@ -115,14 +125,29 @@ static int hw_parametry(int f, unsigned *msbits)
     return 0;
 }
 
-/* The first format of the table the card takes; the log says it when it differs from the last time. */
+/* The row of `formaty` the card takes at the rate of now — FORMATY: none. */
+static int format_karty(unsigned *msbits)
+{
+    int f = 0;
+    while (f < FORMATY && hw_parametry(f, msbits) != 0)
+        f++;
+    return f;
+}
+
+/* The first format of the table the card takes; the log says it when it differs from the last time. A rate above 48 kHz
+ * the card does not take is no failure: it plays at 48 kHz, and main.c never asks for that one again. */
 static int parametry(void)
 {
+    static int bylo_hz = K1_DZW_CZESTOTLIWOSC;
     struct snd_pcm_sw_params s;
     unsigned msbits = 0;
-    int f = 0, bylo = wybrany, bity;
-    while (f < FORMATY && hw_parametry(f, &msbits) != 0)
-        f++;
+    int f = format_karty(&msbits), bylo = wybrany, bity;
+    if (f == FORMATY && hz != K1_DZW_CZESTOTLIWOSC) {
+        k1_log(TAG, "karta nie gra w %d Hz: %s", hz, strerror(errno));
+        odmowy |= k1_dzw_czest_bit(hz);
+        hz = K1_DZW_CZESTOTLIWOSC;
+        f = format_karty(&msbits);
+    }
     if (f == FORMATY) {
         k1_log(TAG, "karta nie przyjęła formatu 48 kHz, stereo (24, 20 ani 16 bitów): %s", strerror(errno));
         return -1;
@@ -133,10 +158,13 @@ static int parametry(void)
     if (bylo != f) /* 24 bity, 16 / 20 bitów */
         k1_log(TAG, "karta gra %d %s (%d bajty na próbkę)", bity_karty, bity_karty % 10 >= 2 && bity_karty % 10 <= 4 ?
                "bity" : "bitów", formaty[f].bajty);
+    if (bylo_hz != hz)
+        k1_log(TAG, "karta gra w %d Hz", hz);
+    bylo_hz = hz;
     memset(&s, 0, sizeof s);
-    s.avail_min = K1_DZW_OKRES;
-    s.start_threshold = 2 * K1_DZW_OKRES; /* it starts when two periods wait */
-    s.stop_threshold = K1_DZW_OKRES * K1_DZW_OKRESY;
+    s.avail_min = k1_dzw_okres(hz);
+    s.start_threshold = 2 * k1_dzw_okres(hz); /* it starts when two periods wait */
+    s.stop_threshold = k1_dzw_okres(hz) * K1_DZW_OKRESY;
     s.proto = SNDRV_PCM_VERSION;
     if (ioctl(pcm, (int)SNDRV_PCM_IOCTL_SW_PARAMS, &s) != 0) {
         k1_log(TAG, "SW_PARAMS: %s", strerror(errno));
@@ -177,22 +205,36 @@ int karta_obudz(void)
     return 0;
 }
 
+/* A playing card stops (what waits in its buffer, 85 ms at most, is lost) and starts at the new rate. */
+int karta_ustaw_hz(int nowa)
+{
+    int grala = karta_gra();
+    if (nowa == hz)
+        return 0;
+    karta_usypiaj();
+    hz = nowa;
+    return grala ? karta_obudz() : 0;
+}
+
 int karta_zapisz(const uint8_t *ramki)
 {
     struct snd_xferi x;
     memset(&x, 0, sizeof x);
     x.buf = (void *)(uintptr_t)ramki;
-    x.frames = K1_DZW_OKRES;
+    x.frames = k1_dzw_okres(hz);
     if (pcm < 0 || spi)
         return -1;
-    if (ioctl(pcm, (int)SNDRV_PCM_IOCTL_WRITEI_FRAMES, &x) == 0)
-        return x.result == (snd_pcm_sframes_t)K1_DZW_OKRES ? 1 : 0; /* a part: the rest of the period is lost, rare */
-    if (errno == EAGAIN)
-        return 0;
-    if (errno == EPIPE || errno == ESTRPIPE) { /* an underrun: nothing came in time — prepare and go on; 0.29.0: the
-                                                * computer slept (the stream was suspended): the same */
-        przerwy++;
-        return ioctl(pcm, (int)SNDRV_PCM_IOCTL_PREPARE) == 0 ? 0 : -1;
+    for (int raz = 0; ; raz++) {
+        if (ioctl(pcm, (int)SNDRV_PCM_IOCTL_WRITEI_FRAMES, &x) == 0)
+            return x.result == (snd_pcm_sframes_t)x.frames ? 1 : 0; /* a part: the rest of the period is lost, rare */
+        if (errno == EAGAIN || (raz > 0 && (errno == EPIPE || errno == ESTRPIPE)))
+            return 0;
+        if (errno != EPIPE && errno != ESTRPIPE)
+            break;
+        przerwy++; /* an underrun: nothing came in time — prepare, then this same period (0.30.0: until then it was
+                    * lost); 0.29.0: the computer slept (the stream was suspended): the same */
+        if (ioctl(pcm, (int)SNDRV_PCM_IOCTL_PREPARE) != 0)
+            return -1;
     }
     k1_log(TAG, "zapis do karty: %s", strerror(errno));
     return -1;

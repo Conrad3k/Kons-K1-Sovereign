@@ -171,6 +171,8 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   (`throttling.bps-write`, test-m5f) i sprawdź, że przerwanie trafiło przed końcem; USB bez PS/2:
   `--maszyna ",i8042=off"`. **Wydajności nie widać w TCG** — emulator ignoruje typy pamięci (brak PAT dał na
   X230 zacinający się pulpit).
+  Tak samo pendrive: przed „wyjęty w trakcie” `block_set_io_throttle` w monitorze (`test-pendrive-zapis`). W drugą stronę też:
+  z KVM dwa utwory grają bez przerwy, więc nagranie mierz okno po oknie, a nie jako jeden dźwięk (`test-muzyka`).
 - *GRUB i ekran startowy:* `background_image` rysuje się po wypisaniu czegoś (`echo ""`); `set color_normal=
   black/black` **po** `terminal_output gfxterm`; `quiet` wycisza „EFI stub”; w QEMU fazę GRUB-a widać na
   zrzutach dopiero z `sleep` w kopii `grub.cfg` (`mcopy -i obraz@@1M`).
@@ -259,7 +261,7 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Test zielony, choć nic nie kliknął:* sprawdzenie „kliknięcie nic nie zmienia” przechodzi także wtedy, gdy kliknięcia nie było
   (`test-m4`, wyciszony przełącznik „Szybka grafika”). Dlatego `klik_w` bez elementu to niezaliczone sprawdzenie, a wyciszony element
   klika się jawnie (`wyciszony=True`); przy własnym `cisza(…)` sprawdź najpierw, że to, co miało się nie udać, naprawdę zaszło.
-- *Nowy program strefy, a Sklep się nie buduje:* workflow „Sklep — aplikacje” nie robi pełnego `make`, tylko
+- *Nowy program strefy, a Sklep się nie buduje:* workflow „Store apps” nie robi pełnego `make`, tylko
   `make programy-strefy`. Wszystko, co `scripts/zbuduj-strefe.sh` bierze z budowy, stoi w `PROGRAMY_STREFY` (`Makefile`);
   bez tego wydanie K1 jest dobre, a katalog Sklepu zostaje stary (tak nie wszedł LibreOffice przy 0.28.5). Pilnuje
   `test_aplikacje_sklepu.sh`.

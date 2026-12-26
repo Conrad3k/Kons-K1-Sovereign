@@ -41,6 +41,7 @@ static struct {
 } gniazda[GNIAZDA_MAKS];
 static unsigned n_gniazd;
 static int sluchawki, mikrofon;           /* something is in a headphone jack; in a microphone jack (0.13.5) */
+static int test_sluchawki;                /* the test program said so (QEMU's codec has no jacks) */
 
 /* The outputs: "<name> Playback Switch" / "<name> Playback Volume" (sound/hda/codecs/generic.c, the vmaster "Master"). */
 static const char *const wyjscia[] = { "Master", "PCM", "Speaker", "Headphone", "Front", "Line Out", "Bass Speaker" };
@@ -177,7 +178,12 @@ int kontrolki_fd(void)
 
 int kontrolki_wyjscie(void)
 {
-    return sluchawki ? K1_DZW_WYJSCIE_SLUCHAWKI : K1_DZW_WYJSCIE_GLOSNIKI;
+    return sluchawki || test_sluchawki ? K1_DZW_WYJSCIE_SLUCHAWKI : K1_DZW_WYJSCIE_GLOSNIKI;
+}
+
+void kontrolki_test_sluchawki(int sa)
+{
+    test_sluchawki = sa;
 }
 
 int kontrolki_zrodlo(void)

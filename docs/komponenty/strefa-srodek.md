@@ -99,6 +99,7 @@ w logu, więc wiadomo, czego dotyczył błąd.
 | `xdg.c`, `pozycjoner.c`, `aktywacja.c`, `dekoracje.c` | okna: pierwsze na cały wyświetlacz (za duże słyszy swój rozmiar jeszcze kilka razy), dialogi na środku i nigdy poza górną krawędzią, menu z pozycjonerem, ukryty pasek aplikacji (`K1_UKRYJ_PASEK`); ramkę rysuje K1 (`zxdg_decoration_manager_v1` — zawsze po stronie serwera); program może pokazać inne swoje okno (`xdg_activation_v1`), np. drugi dokument LibreOffice — tylko wewnątrz strefy, okno strefy w K1 się nie rusza |
 | `scena.c`, `drm.c`, `pomiar.c` | rysowanie tylko zmienionej części, wyświetlacz gościa (`gosc/kms.c`), pomiar drogi obrazu |
 | `wejscie.c`, `palce.c` | klawiatura, mysz, kółko; gest palców na touchpadzie kończy się `axis_stop` |
+| `gesty.c` | szczypanie dla programów: `zwp_pointer_gestures_v1` w wersji 1 (ADR 0115); obiekt „swipe” powstaje, ale nic nie dostaje — trzy palce są dla pulpitu K1 |
 | `dane.c`, `przeciaganie.c`, `schowek.c` | pliki upuszczone z K1, przeciąganie w strefie (karty, odnośniki), schowek |
 | `otworz.c`, `wpis.c` | „Otwórz w…”: adres pliku z „Z K1” wpisany w nową kartę |
 

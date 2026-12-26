@@ -21,8 +21,8 @@ działa najwyżej 7 dni (termin ważności); czas do terminów — z nagłówka 
 | ogłoszenie wydania | `src/wspolne/k1_ogloszenie.{h,c}`, `k1_ogloszenie_podpis.c` | format (do 8 KiB): wersja, skrót paczki, opisy wersji, podpis; zasady tekstu (T18); od 0.13.0 format 2 z czasem podpisu (`k1-ogloszenie2.bin`), świeże 7 dni (`k1_ogl_swieze`); od 0.22.0 flaga gałęzi Beta `K1_OGL_BETA` (tylko format 2, ADR 0090) |
 | paczka, poczekalnia | `src/wspolne/k1_paczka.{h,c}` | nagłówek paczki, przód i tył K1-EFI, znak poczekalni (od 0.13.0 format 2: widziane, potwierdzone; `k1_pocz_zwloka`) |
 | stopka strefy pobierania | `src/wspolne/k1_stopka.{h,c}` | 0.13.0: 16 B za każdym całym plikiem — czas z nagłówka `Date`; `k1_data_http` |
-| narzędzie wydania | `narzedzia/wydanie.c`, `scripts/opisy-wersji.py` | paczka i oba ogłoszenia przy budowie (`scripts/zbuduj-usb.sh`; `--galaz beta` — ogłoszenie i katalog gałęzi Beta, bez formatu 1); `odswiez` — „Ogłoszenie dnia” (flaga gałęzi zostaje); `na-bete` — ogłoszenie albo katalog wydania Głównego podpisane od nowa jako gałęzi Beta (ADR 0090 pkt 8, 11) |
-| „Ogłoszenie dnia” | `.github/workflows/ogloszenie.yml` | 0.13.0: co dzień `k1-ogloszenie2.bin` najnowszego wydania podpisane od nowa (`docs/komponenty/robot.md`); od 0.14.0 krok 2a także katalog Sklepu `k1-sklep.bin` (`wydanie odswiez-sklep`, `docs/komponenty/sklep.md`) |
+| narzędzie wydania | `narzedzia/wydanie.c`, `scripts/opisy-wersji.py` | paczka i oba ogłoszenia przy budowie (`scripts/zbuduj-usb.sh`; `--galaz beta` — ogłoszenie i katalog gałęzi Beta, bez formatu 1); `odswiez` — „Daily announcement” (flaga gałęzi zostaje); `na-bete` — ogłoszenie albo katalog wydania Głównego podpisane od nowa jako gałęzi Beta (ADR 0090 pkt 8, 11) |
+| „Daily announcement” | `.github/workflows/ogloszenie.yml` | 0.13.0: co dzień `k1-ogloszenie2.bin` najnowszego wydania podpisane od nowa (`docs/komponenty/robot.md`); od 0.14.0 krok 2a także katalog Sklepu `k1-sklep.bin` (`wydanie odswiez-sklep`, `docs/komponenty/sklep.md`) |
 | program zapisujący | `src/instalator/siec.c`, `siec_instaluj.c` | tryby `STAN`, `POBIERZ`, `ZAINSTALUJ`, `WROC` (`docs/komponenty/instalator.md`); od 0.22.0 przyjmuje tylko ogłoszenie i katalog Sklepu gałęzi, której słucha K1 (`K1_INST_SIEC_BETA` w c), wersję z drugiej gałęzi usuwa z poczekalni |
 | nadzorca | `src/nadzorca/aktualizacja.c`, `aktualizacja_ust.c` | kiedy sprawdzać, strefa i program zapisujący, stan dla okien, „Sprawdzaj sam” i gałąź w skarbcu |
 | strefa pobierania | wiersz `POBIERANIE` w `K1_STREFY` (bez okna), `src/strefa/gosc/pobieranie.c` | curl przez przekaźnik; bajty do K1 połączeniem `pobrane.k1` |
@@ -87,7 +87,8 @@ które go ma (`K1_WYDANIA`, ADR 0085; od 0.20.0 jedno — ADR 0087); niżej „G
    `scripts/pliki-wydania.sh`); jego `k1-ogloszenie2.bin` i `k1-sklep.bin` idą też do `k1-galaz-beta` (`--clobber`) — tam
    pisze tylko budowa `beta`. Po każdym wydaniu straż sprawdza, że „latest” to wydanie Główne (inaczej przywraca je
    i kończy budowę na czerwono). Tag na innym commicie = numer zajęty (wspólny licznik, `scripts/nastepna-wersja.sh`)
-   — czerwone. „Ogłoszenie dnia” podpisuje od nowa pliki najnowszego wydania i `k1-galaz-beta` (flaga gałęzi zostaje).
+   — czerwone; chyba że ten commit jest już w historii gałęzi (`VERSION` przyszła ze scaleniem `main`) — wtedy nie ma nic
+   do wydania. „Daily announcement” podpisuje od nowa pliki najnowszego wydania i `k1-galaz-beta` (flaga gałęzi zostaje).
 
 Limity: jedno zadanie naraz (wspólne z aktualizacją z pendrive'a), jedna strefa pobierania. Zadanie trwa najwyżej 40 min —
 potem nadzorca kończy strefę i program zapisujący. curl: tylko `https`, przekierowania tylko na `https`, do 5, odrzuca
@@ -146,7 +147,7 @@ format (zwykłe przeniesienie, nic go jeszcze nie pisze), dopiero potem Beta zac
      Głównej bez utraty danych (Z1). Odrzucone zmiany zostają w historii git i zamkniętych PR-ach.
 3. **Pojedyncza zła Beta (Z3)** — bez wyrzucania całej gałęzi:
    - jeśli wydanie jest jeszcze w 20-minutowej zwłoce: usunąć je na GitHubie (Releases → wydanie → Delete) i uruchomić
-     „Ogłoszenie dnia” (albo wgrać poprzednie ogłoszenie Bety do `k1-galaz-beta`) — laptopy usuną pobraną paczkę z poczekalni;
+     „Daily announcement” (albo wgrać poprzednie ogłoszenie Bety do `k1-galaz-beta`) — laptopy usuną pobraną paczkę z poczekalni;
    - cofnąć wadliwy commit (`git revert`) w PR-ze do `beta`, podbić `VERSION` kolejnym numerem z `scripts/nastepna-wersja.sh`,
      przejść pełne testy (`testy`) i wydać poprawioną Betę.
 4. **Pilna poprawka na Głównej (D5)** — tylko na wyraźne słowo właściciela (np. krytyczna awaria u wszystkich):

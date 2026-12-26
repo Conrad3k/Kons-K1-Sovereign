@@ -9,7 +9,9 @@
  * BEZ_STREFY_S. What K1 sent stays bound to the session (zone, K1's number → the file) until the zone
  * ends: its changed version (strefy_pliki.c: STREFA_PLIK with d = that number) goes back into the original — opening it
  * there was the consent (0.28.5, ADR 0104). A place the user picked in "Zapisz jako" of the zone's program is bound the
- * same way (ADR 0105, strefy_okno.c), only nothing is sent. The log: numbers only. */
+ * same way (ADR 0105, strefy_okno.c), only nothing is sent. A file opened on a USB stick (0.30.0, ADR 0116) goes the same
+ * way, only its content comes from the stick's czytnik and its changed version is saved as a new file in Pobrane (the stick
+ * is not written). The log: numbers only. */
 #include "nadzorca.h"
 
 #include "k1_memfd.h"
@@ -21,6 +23,7 @@
 static struct powiazanie powiazania[POWIAZAN];
 static struct wysylka {
     int strefa, otworz;
+    int pendrive;        /* the stick the file is on (its content from there), 0: in skarbiec */
     uint32_t nr, id;
     uint64_t rozmiar;
     uint32_t kawalek;    /* the next piece to read */
@@ -126,6 +129,35 @@ void strefa_do_zapis(const struct k1_komunikat *k, int fd)
     strefa_okno_miejsce(nr, powiaz(k->a, 0, k->obiekt, 0, 0, nazwa));
 }
 
+/* The user gave zone `strefa` file `wpis` (powiaz: just done for it) — from skarbiec or from a USB stick. */
+static void do_kolejki(int strefa, int tryb, int pendrive, const struct k1_dok_wpis *wpis)
+{
+    kol[n_kol++] = (struct wysylka){ .strefa = strefa, .otworz = tryb, .pendrive = pendrive, .nr = nastepny_nr, .id = wpis->id,
+                                     .rozmiar = wpis->rozmiar };
+    k1_log(TAG, "plik %u%s do strefy %d (nr %u, %llu B)%s", wpis->id, pendrive ? " z pendrive'a" : "", strefa, nastepny_nr,
+           (unsigned long long)wpis->rozmiar,
+           tryb == K1_PS_TRYB_OTWORZ ? " — otworzyć" : tryb == K1_PS_TRYB_UPUSC ? " — upuszczony na okno" :
+           tryb == K1_PS_TRYB_OKNO ? " — dla programu" : "");
+    if (tryb == K1_PS_TRYB_OTWORZ && bateria_kanal >= 0) { /* its window, when it has one */
+        struct k1_komunikat p = k1_komunikat_nowy(K1_KOM_STREFA_POKAZ, (uint32_t)strefa, 0, 0, 0, 0, 0);
+        k1_kanal_wyslij(bateria_kanal, &p, sizeof p, -1);
+    }
+    if (!strefa_otwarta(strefa) || zamyka_sie(strefa))
+        strefa_uruchom(strefa, 0, 0); /* D4: A — a closed session is opened for it, a closing one when it ended */
+    strefy_do_okresowe();
+}
+
+/* PENDRIVE_PLIK (pendrive.c). Bound as a file that is not in Pliki yet: what the program saves makes it there. */
+void strefa_do_z_pendrive(int strefa, int pendrive, int tryb, const struct k1_dok_wpis *wpis)
+{
+    if (n_kol == KOLEJKA || pendrive_kanal(pendrive) < 0) {
+        k1_log(TAG, "plik z pendrive'a do strefy %d odrzucony (%s)", strefa, n_kol == KOLEJKA ? "za dużo czeka" : "nie ma czytnika");
+        return;
+    }
+    powiaz(strefa, 0, K1_FOLDER_POBRANE, 0, wpis->typ, wpis->nazwa);
+    do_kolejki(strefa, tryb, pendrive, wpis);
+}
+
 /* SKARB_DO_STREFY: the user gave zone k->a the file (its entry in the memfd). */
 void strefa_do(const struct k1_komunikat *k, int fd)
 {
@@ -147,17 +179,7 @@ void strefa_do(const struct k1_komunikat *k, int fd)
         return;
     }
     powiaz(strefa, wpis.id, wpis.rodzic, wpis.generacja, wpis.typ, wpis.nazwa);
-    kol[n_kol++] = (struct wysylka){ .strefa = strefa, .otworz = k->b, .nr = nastepny_nr, .id = wpis.id, .rozmiar = wpis.rozmiar };
-    k1_log(TAG, "plik %u do strefy %d (nr %u, %llu B)%s", wpis.id, strefa, nastepny_nr, (unsigned long long)wpis.rozmiar,
-           k->b == K1_PS_TRYB_OTWORZ ? " — otworzyć" : k->b == K1_PS_TRYB_UPUSC ? " — upuszczony na okno" :
-           k->b == K1_PS_TRYB_OKNO ? " — dla programu" : "");
-    if (k->b == K1_PS_TRYB_OTWORZ && bateria_kanal >= 0) { /* its window, when it has one */
-        struct k1_komunikat p = k1_komunikat_nowy(K1_KOM_STREFA_POKAZ, (uint32_t)strefa, 0, 0, 0, 0, 0);
-        k1_kanal_wyslij(bateria_kanal, &p, sizeof p, -1);
-    }
-    if (!strefa_otwarta(strefa) || zamyka_sie(strefa))
-        strefa_uruchom(strefa, 0, 0); /* D4: A — a closed session is opened for it, a closing one when it ended */
-    strefy_do_okresowe();
+    do_kolejki(strefa, k->b, 0, &wpis);
 }
 
 static void koniec_pliku(struct wysylka *w, const char *jak)
@@ -174,27 +196,30 @@ void strefa_do_odp(int strefa, const struct k1_komunikat *k)
 {
     struct wysylka *w = pierwszy(strefa);
     struct k1_komunikat c;
+    int zrodlo;
     if (w == NULL || !w->wyslana || w->nr != k->obiekt)
         return;
     if (k->a == K1_PLIK_GOTOWE) {
         koniec_pliku(w, k->b == 0 ? "w strefie" : "nieodebrany");
         return;
     }
-    if (w->czyta || (uint64_t)w->kawalek * K1_DOK_KAWALEK >= w->rozmiar || kanal_do_stref() < 0)
+    zrodlo = w->pendrive ? pendrive_kanal(w->pendrive) : kanal_do_stref();
+    if (w->czyta || (uint64_t)w->kawalek * K1_DOK_KAWALEK >= w->rozmiar || zrodlo < 0)
         return;
     c = k1_komunikat_nowy(K1_KOM_DOK_CZYTAJ, w->id, (int32_t)K1_DOK_KAWALEK, (int32_t)w->kawalek, 0, 0, 0);
-    if (k1_kanal_wyslij(do_skarb, &c, sizeof c, -1) == 0)
+    if (k1_kanal_wyslij(zrodlo, &c, sizeof c, -1) == 0)
         w->czyta = 1;
 }
 
 /* DOK_TRESC (or DOK_WYNIK of a DOK_CZYTAJ: refused) for a file being sent. The same file may go to two zones at once: its
- * piece goes to the one that asked for that piece (two that asked for the same one get it one after the other). */
-static void strefa_do_tresc(const struct k1_komunikat *k, int fd)
+ * piece goes to the one that asked for that piece (two that asked for the same one get it one after the other).
+ * `pendrive`: the stick it came from, 0: skarbiec. */
+static void strefa_do_tresc(int pendrive, const struct k1_komunikat *k, int fd)
 {
     struct wysylka *w = NULL;
     int tresc = k->typ == K1_KOM_DOK_TRESC && fd >= 0 && k->a > 0, pasuje = 0;
     for (int i = 0; i < n_kol && !pasuje; i++)
-        if (kol[i].czyta && kol[i].id == k->obiekt) {
+        if (kol[i].czyta && kol[i].pendrive == pendrive && kol[i].id == k->obiekt) {
             pasuje = tresc && k->b == (int32_t)kol[i].kawalek;
             w = pasuje || w == NULL ? &kol[i] : w;
         }
@@ -251,7 +276,7 @@ void obsluz_do_skarb(void)
         int fd = -1;
         enum k1_odbior_wynik w = k1_odbierz_komunikat(do_skarb, K1_UID_SKARBIEC, K1_KIER_OD_SKARBCA, &k, &fd);
         if (w == K1_ODB_JEST && (k.typ == K1_KOM_DOK_TRESC || (k.typ == K1_KOM_DOK_WYNIK && k.a == K1_KOM_DOK_CZYTAJ)))
-            strefa_do_tresc(&k, fd);
+            strefa_do_tresc(0, &k, fd);
         else if (w == K1_ODB_JEST && k.typ == K1_KOM_DOK_WYNIK)
             pobranie_wynik_skarbca(&k); /* strefy_pliki.c: a changed version */
         if (fd >= 0)
@@ -262,10 +287,51 @@ void obsluz_do_skarb(void)
             close(do_skarb);
             do_skarb = -1;
             for (int j = n_kol - 1; j >= 0; j--)
-                if (kol[j].czyta)
+                if (kol[j].czyta && !kol[j].pendrive)
                     koniec_pliku(&kol[j], "skarbiec skończył się");
             pobranie_skarb_koniec(); /* strefy_pliki.c */
             return;
+        }
+    }
+}
+
+/* Content of files on the USB sticks, from their czytniki. */
+void obsluz_pen_tresc(void)
+{
+    for (int nr = 1; nr <= K1_PENDRIVE_MAKS; nr++)
+        for (int i = 0; i < 16 && pen_tresc[nr] >= 0; i++) {
+            struct k1_komunikat k;
+            int fd = -1;
+            enum k1_odbior_wynik w = k1_odbierz_komunikat(pen_tresc[nr], K1_UID_CZYTNIK, K1_KIER_OD_SKARBCA, &k, &fd);
+            if (w == K1_ODB_JEST && (k.typ == K1_KOM_DOK_TRESC || k.typ == K1_KOM_DOK_WYNIK))
+                strefa_do_tresc(nr, &k, fd);
+            if (fd >= 0)
+                close(fd);
+            if (w == K1_ODB_PUSTO)
+                break;
+            if (w == K1_ODB_KONIEC)
+                pendrive_koniec(nr);
+        }
+}
+
+/* Stick `pendrive` or its czytnik went away: the files on their way from it end. */
+void strefa_do_bez_pendrive(int pendrive)
+{
+    for (int i = n_kol - 1; i >= 0; i--)
+        if (i < n_kol && kol[i].pendrive == pendrive)
+            koniec_pliku(&kol[i], "pendrive odłączony");
+}
+
+/* Our channel to a czytnik is closed when no file waits for it: a czytnik without clients is stopped. */
+static void zwolnij_pendrive(void)
+{
+    for (int nr = 1; nr <= K1_PENDRIVE_MAKS; nr++) {
+        int i;
+        for (i = 0; i < n_kol && kol[i].pendrive != nr; i++)
+            ;
+        if (i == n_kol && pen_tresc[nr] >= 0) {
+            close(pen_tresc[nr]);
+            pen_tresc[nr] = -1;
         }
     }
 }
@@ -291,4 +357,5 @@ void strefy_do_okresowe(void)
         }
         zacznij(w);
     }
+    zwolnij_pendrive();
 }

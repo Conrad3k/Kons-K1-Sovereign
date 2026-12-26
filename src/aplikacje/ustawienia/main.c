@@ -125,7 +125,6 @@ static void skarbiec_dane(void)
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     static const char *const motywy[] = { TS("Jasny"), TS("Ciemny") };
-    static const char *const predkosci[] = { TS("Wolno"), TS("Średnio"), TS("Szybko") };
     static const char *const tak_nie[] = { TS("Bez sekund"), TS("Z sekundami") };
     char zegar[96];
     int i;
@@ -160,8 +159,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         bateria_rysuj(o, m);
         break;
     case S_MYSZ:
-        naglowek(o, m, T("Mysz"));
-        k1_segment(o, m, TRESC_X, seg_y(), SEG_W + 60, SEG_H, predkosci, 3, apl.k.ustawienia[K1_UST_MYSZ] - 1, hover_seg);
+        mysz_rysuj(o, m);
         break;
     case S_CZAS:
         naglowek(o, m, T("Data i czas"));
@@ -250,8 +248,8 @@ void ustawienia_miejsce(int miejsce)
 
 static int segmenty(int32_t *w)
 {
-    *w = sekcja == S_MYSZ ? SEG_W + 60 : (sekcja == S_CZAS ? SEG_W + 40 : SEG_W);
-    return sekcja == S_MYSZ ? 3 : (sekcja == S_WYGLAD || sekcja == S_CZAS ? 2 : 0);
+    *w = sekcja == S_CZAS ? SEG_W + 40 : SEG_W;
+    return sekcja == S_WYGLAD || sekcja == S_CZAS ? 2 : 0;
 }
 
 /* 0.21.0 step 8: the wheel scrolls an open list of Ekran or Bateria */
@@ -310,6 +308,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         k1_apl_odswiez(&apl);
     if (sekcja == S_INFO && informacje_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
         k1_apl_odswiez(&apl);
+    if (sekcja == S_MYSZ && mysz_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
+        k1_apl_odswiez(&apl);
     if (wyglad_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
         k1_apl_odswiez(&apl);
     if (ekran_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
@@ -339,15 +339,16 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         return;
     if (sekcja == S_BATERIA && nav < 0 && bateria_klik(x, y))
         return;
+    if (sekcja == S_MYSZ && nav < 0 && mysz_klik(x, y))
+        return;
     if (nav >= 0) {
         ustawienia_pokaz(nav);
     } else if (wyglad_klik(x, y)) {
         return;
     } else if (seg >= 0) {
-        int klucz = sekcja == S_WYGLAD ? K1_UST_MOTYW : (sekcja == S_MYSZ ? K1_UST_MYSZ : K1_UST_SEKUNDY);
-        int wartosc = sekcja == S_MYSZ ? seg + 1 : seg;
-        k1_log(TAG, "zmiana ustawienia %d → %d", klucz, wartosc);
-        k1_wyslij(&apl.k, k1_komunikat_nowy(K1_KOM_USTAW, 0, klucz, wartosc, 0, 0, 0));
+        int klucz = sekcja == S_WYGLAD ? K1_UST_MOTYW : K1_UST_SEKUNDY;
+        k1_log(TAG, "zmiana ustawienia %d → %d", klucz, seg);
+        k1_wyslij(&apl.k, k1_komunikat_nowy(K1_KOM_USTAW, 0, klucz, seg, 0, 0, 0));
     }
 }
 

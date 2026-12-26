@@ -1,5 +1,6 @@
 /* K1 Pliki — pictures (0.8.0 step 4, ADR 0032; pieces and more formats: 0.8.2 step 3): the thumbnail of a picture file
- * in the details (the types of family "obrazy": PNG, JPEG, GIF, BMP, WebP) and "Ustaw jako tapetę".
+ * in the details (the types of family "obrazy": PNG, JPEG, GIF, BMP, WebP) and "Ustaw jako tapetę"; of a document of an office
+ * program the preview it keeps in itself (0.30.0, ADR 0117) — without one there is its icon, as before.
  *
  * Pliki never decode a picture themselves: a dekoder does, through k1_dekodowanie (przybornik, shared with Podgląd
  * since 0.8.2 step 4): the dekoder from nadzorca on fd 6, the file piece by piece from skarbiec, passed on unread. The
@@ -47,11 +48,18 @@ int obraz_pliku(const struct k1_dok_wpis *w)
            k1_typ_rodzina(w->typ) == K1_RODZINA_OBRAZY;
 }
 
+/* 0.30.0: a file with something to show in the details — a picture, or a document that may keep a preview. */
+static int z_miniatura(const struct k1_dok_wpis *w)
+{
+    return obraz_pliku(w) || (w != NULL && !tu.pendrive && w->rodzaj == K1_DOK_PLIK && w->rozmiar > 0 &&
+                              w->rozmiar <= K1_DEK_MAKS_BAJTY && k1_typ_z_podgladem(w->typ));
+}
+
 /* The file is still a picture of ours with the content it had when it was asked for. */
 static int aktualna(struct k1_dek_praca *p)
 {
     const struct k1_dok_wpis *w = wpis(p->id);
-    if (w == NULL || w->generacja != p->gen || !obraz_pliku(w))
+    if (w == NULL || w->generacja != p->gen || !(p->cel == CEL_TAPETA ? obraz_pliku(w) : z_miniatura(w)))
         return 0;
     p->dlugosc = w->rozmiar;
     return 1;
@@ -60,7 +68,7 @@ static int aktualna(struct k1_dek_praca *p)
 static void zadaj(const struct k1_dok_wpis *w, enum cel cel)
 {
     struct k1_dek_praca p = { w->id, w->generacja, w->rozmiar, cel == CEL_TAPETA ? K1_DEK_MAKS_W : min_w(),
-                              cel == CEL_TAPETA ? K1_DEK_MAKS_H : min_h(), cel };
+                              cel == CEL_TAPETA ? K1_DEK_MAKS_H : min_h(), cel, 0, 0, 0, 0 };
     k1_dek_zadaj(&dek, &p);
 }
 
@@ -68,7 +76,7 @@ void obraz_miniatura(uint32_t id)
 {
     const struct k1_dok_wpis *w = wpis(id);
     const struct k1_dek_praca *robi = k1_dek_robi(&dek), *czeka = k1_dek_czeka(&dek);
-    if (!obraz_pliku(w) || (min.id == id && min.gen == w->generacja && min.mw == min_w() && min.mh == min_h()) ||
+    if (!z_miniatura(w) || (min.id == id && min.gen == w->generacja && min.mw == min_w() && min.mh == min_h()) ||
         (robi != NULL && robi->id == id && robi->cel == CEL_MINIATURA))
         return;
     if (czeka == NULL || czeka->cel == CEL_MINIATURA) /* a wallpaper asked for is not dropped for a thumbnail */
@@ -170,10 +178,12 @@ int32_t obraz_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k
     const char *t = NULL, *t2 = NULL;
     char ile[48], gran[48];
     int ten = min.id == w->id && min.gen == w->generacja && min.mw == min_w() && min.mh == min_h();
-    if (!obraz_pliku(w))
+    if (!z_miniatura(w))
         return 0;
     if (!ten && min.id == w->id)
         obraz_miniatura(w->id); /* a new scale: the thumbnail again, in the new size */
+    if (!obraz_pliku(w) && (!ten || min.blad != 0)) /* a document without a preview (or none yet): its icon */
+        return 0;
     k1_zaokraglony(o, (float)x, (float)y, MIN_W, MIN_H, 8, k1_kolor(m->tekst, 12));
     if (ten && min.blad == 0) /* in screen px, centred in the box */
         k1_naloz_sprite(o, miniatura, min.w, min.h, k1_na_ekran(x) + (min_w() - (int32_t)min.w) / 2,

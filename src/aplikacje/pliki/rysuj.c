@@ -99,7 +99,7 @@ static void pusto(struct k1_obraz *o, const struct k1_motyw *m)
 void rysuj_liste(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int i, w = wierszy_widac();
-    int gotowa = tu.pendrive ? pen_stan == PEN_GOTOWY : gotowe;
+    int gotowa = tu.pendrive ? pen_stan() == PEN_GOTOWY : gotowe;
     k1_tekst(o, K1_CZ_MALA, LISTA_X + 40, NAGL_Y, T("Nazwa"), k1_kolor(m->tekst3, 255), 0);
     k1_tekst(o, K1_CZ_MALA, KOL_DATA, NAGL_Y, tu.kosz ? T("Usunięto") : T("Zmieniono"), k1_kolor(m->tekst3, 255), 0);
     k1_tekst(o, K1_CZ_MALA, KOL_ROZM + 64 - k1_tekst_szer(K1_CZ_MALA, T("Rozmiar")), NAGL_Y, T("Rozmiar"), k1_kolor(m->tekst3, 255), 0);
@@ -218,10 +218,10 @@ void rysuj_szczegoly(struct k1_obraz *o, const struct k1_motyw *m)
     }
     if (w == NULL) /* the selection's details are on their way */
         return;
-    if (obraz_rysuj(o, m, w, SZCZEGOLY_X + 16, SCIEZKA_Y + 16) > 0) { /* a picture: the name under it, then the button */
+    if (obraz_rysuj(o, m, w, SZCZEGOLY_X + 16, SCIEZKA_Y + 16) > 0) { /* a picture: the name under it, then its button */
         k1_tekst(o, K1_CZ_TEKST_MOCNA, SZCZEGOLY_X + 16, SCIEZKA_Y + 16 + MIN_H + 26, w->nazwa, k1_kolor(m->tekst, 255),
                  SZCZEGOLY_W - 32); /* one line: "Ustaw jako tapetę" is right under it */
-        y = tu.kosz ? SCIEZKA_Y + 16 + MIN_H + 50 : SZCZEGOLY_TAPETA_Y + PRZYCISK_H + 26;
+        y = tu.kosz || !obraz_pliku(w) ? SCIEZKA_Y + 16 + MIN_H + 50 : SZCZEGOLY_TAPETA_Y + PRZYCISK_H + 26;
     } else {
         k1_ikona(o, ikona_wpisu(w), SZCZEGOLY_X + 16, SCIEZKA_Y + 18, 40, k1_kolor(m->tekst2, 255));
         y = zawiniety(o, K1_CZ_TEKST_MOCNA, SCIEZKA_Y + 88, w->nazwa, k1_kolor(m->tekst, 255)) + 4;
@@ -252,6 +252,7 @@ void rysuj_stopke(struct k1_obraz *o, const struct k1_motyw *m)
 {
     const char *inny = NULL; /* the stick, the wallpaper */
     char buf[96];
+    struct k1_przycisk pz;
     int32_t y = apl.wys - 16;
     if (pytanie != PYT_BRAK) {
         if (pytanie == PYT_USUN && zazn.n > 1)
@@ -263,12 +264,15 @@ void rysuj_stopke(struct k1_obraz *o, const struct k1_motyw *m)
         k1_tekst(o, K1_CZ_TEKST_MOCNA, LISTA_X, y, buf, k1_kolor(m->akcent_tekst, 255), 0);
         return;
     }
-    if (blad == NULL && tu.pendrive)
+    if (blad == NULL && zapis_trwa()) /* 0.30.0: a copy onto a stick, wherever Pliki are now */
+        inny = zapis_stopka();
+    else if (blad == NULL && tu.pendrive)
         inny = pendrive_stopka();
     else if (blad == NULL && tapeta_stan != NULL)
         inny = tapeta_stan;
     if (blad != NULL || inny != NULL) {
-        k1_tekst(o, K1_CZ_MALA_MOCNA, LISTA_X, y, blad != NULL ? blad : inny, k1_kolor(m->akcent_tekst, 255), LISTA_W);
+        k1_tekst(o, K1_CZ_MALA_MOCNA, LISTA_X, y, blad != NULL ? blad : inny, k1_kolor(m->akcent_tekst, 255),
+                 LISTA_W - (zapis_przycisk(&pz) ? pz.w + 12 : 0));
         return;
     }
     if (!gotowe) {
@@ -279,6 +283,10 @@ void rysuj_stopke(struct k1_obraz *o, const struct k1_motyw *m)
         snprintf(buf, sizeof buf, T("%d %s · zaznaczone %d"), n_widok, k1_odmiana(n_widok, TS("element"), TS("elementy"), TS("elementów")), zazn.n);
     else
         snprintf(buf, sizeof buf, "%d %s", n_widok, k1_odmiana(n_widok, TS("element"), TS("elementy"), TS("elementów")));
+    if (tu.pendrive && !pen_zapis()) { /* NTFS: why there is no "Nowy folder" here */
+        size_t d = strlen(buf);
+        snprintf(buf + d, sizeof buf - d, T(" · %s, tylko do odczytu"), k1_pen_system(nosniki[tu.pendrive].system));
+    }
     int32_t x = LISTA_X + k1_tekst(o, K1_CZ_MALA, LISTA_X, y, buf, k1_kolor(m->tekst3, 255), 0) + 24;
     if (malo_miejsca() && !tu.pendrive) { /* 0.8.1 step 3: Ustawienia → Informacje has the details */
         int32_t zostalo = miejsce_calosc - miejsce_zajete;

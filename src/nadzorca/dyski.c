@@ -203,32 +203,58 @@ static int ma_partycje_k1(const char *sys, const char *dysk)
     return jest || d == NULL;
 }
 
-int k1_pendrive_znajdz(const char *sys, char out[32])
+static int wczesniejszy(const void *a, const void *b)
 {
-    char katalog[256], najlepszy[32] = "";
+    return strcmp(((const struct k1_pendrive *)a)->nazwa, ((const struct k1_pendrive *)b)->nazwa);
+}
+
+int k1_pendrive_spis(const char *sys, struct k1_pendrive *w, int maks)
+{
+    char katalog[256];
+    struct k1_pendrive jeden;
     DIR *d;
     struct dirent *de;
+    int n = 0;
     snprintf(katalog, sizeof katalog, "%s/class/block", sys);
     d = opendir(katalog);
     while (d != NULL && (de = readdir(d)) != NULL) {
         char sciezka[600];
-        unsigned long long sektory;
-        const char *n = de->d_name;
-        if (!dobra_nazwa(n) || strncmp(n, "sd", 2) != 0 || !k1_dysk_na_usb(sys, n))
+        unsigned long long sektory, kolejny = 0;
+        const char *nazwa = de->d_name;
+        if (!dobra_nazwa(nazwa) || strncmp(nazwa, "sd", 2) != 0 || !k1_dysk_na_usb(sys, nazwa))
             continue;
-        snprintf(sciezka, sizeof sciezka, "%s/%s/partition", katalog, n);
+        snprintf(sciezka, sizeof sciezka, "%s/%s/partition", katalog, nazwa);
         if (access(sciezka, F_OK) == 0)
             continue; /* a partition: czytnik gets the whole stick and reads its table itself */
-        snprintf(sciezka, sizeof sciezka, "%s/%s/size", katalog, n);
-        if (liczba(sciezka, &sektory) != 0 || sektory == 0 || ma_partycje_k1(sys, n))
+        snprintf(sciezka, sizeof sciezka, "%s/%s/size", katalog, nazwa);
+        if (liczba(sciezka, &sektory) != 0 || sektory == 0 || ma_partycje_k1(sys, nazwa))
             continue; /* a card reader without a card; a K1 stick */
-        if (najlepszy[0] == '\0' || strcmp(n, najlepszy) < 0)
-            snprintf(najlepszy, sizeof najlepszy, "%.31s", n);
+        snprintf(sciezka, sizeof sciezka, "%s/%s/diskseq", katalog, nazwa);
+        if (liczba(sciezka, &kolejny) != 0)
+            kolejny = 0;
+        jeden = (struct k1_pendrive){ "", sektory * 512, kolejny };
+        snprintf(jeden.nazwa, sizeof jeden.nazwa, "%.31s", nazwa);
+        if (n < maks)
+            w[n++] = jeden;
+        else if (maks > 0 && wczesniejszy(&jeden, &w[maks - 1]) < 0)
+            w[maks - 1] = jeden; /* readdir has no order: the first ones by name stay */
+        else
+            continue;
+        qsort(w, (size_t)n, sizeof *w, wczesniejszy);
     }
     if (d != NULL)
         closedir(d);
-    memcpy(out, najlepszy, sizeof najlepszy);
-    return najlepszy[0] != '\0';
+    return n;
+}
+
+int k1_pendrive_znajdz(const char *sys, char out[32])
+{
+    struct k1_pendrive p;
+    int n = k1_pendrive_spis(sys, &p, 1);
+    memset(out, 0, 32);
+    if (n > 0)
+        memcpy(out, p.nazwa, sizeof p.nazwa);
+    return n > 0;
 }
 
 int k1_czesc_opis(const char *sys, const char *czesc, struct k1_czesc *c)

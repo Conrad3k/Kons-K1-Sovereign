@@ -41,9 +41,15 @@ struct usluga uslugi[] = {
       .profil = K1_PROFIL_POSREDNIK + nr_, .kiedy = START_NA_PROSBE, .rola = K1_ROLA_BRAK, .log = -1 },
     K1_STREFY(X_P)
 #undef X_P
+/* 0.30.0 (ADR 0116): czytnik has a row for each further stick — one profile and UID, started by pendrive.c */
+#define X_C(nr) { .nazwa = "czytnik-" #nr, .program = "/rdzen/system/czytnik", .tag = "K1-CZYTNIK", \
+                  .profil = K1_PROFIL_CZYTNIK, .kolejna = (nr) - 1, .kiedy = START_NA_PROSBE, .rola = K1_ROLA_BRAK, .log = -1 },
+    X_C(2) X_C(3) X_C(4)
+#undef X_C
 };
+_Static_assert(K1_PENDRIVE_MAKS == 4, "uslugi[]: a row of czytnik for each stick");
 
-struct usluga *usluga_profilu(int profil)
+struct usluga *usluga_profilu(int profil) /* the first one (czytnik: of stick 1) */
 {
     size_t i;
     for (i = 0; i < N_USLUG; i++)
@@ -463,7 +469,9 @@ static void po_koncu(const struct usluga *u, int status)
         inst_koniec();
     karta_bez_monitora(u->profil, status); /* 0.22.6: ekran without a monitor → another card next time */
     if (u->profil == K1_PROFIL_CZYTNIK)
-        pendrive_koniec();
+        pendrive_koniec(u->kolejna + 1);
+    if (u->profil == K1_PROFIL_PISARZ)
+        pisarz_koniec();
     if (k1_strefa_profilu(u->profil) != NULL) { /* 0.10.0 step 2: a zone's channel; step 3: why it ended */
         strefa_kanal_koniec(k1_strefa_profilu(u->profil)->nr);
         filmy_strefa_koniec(k1_strefa_profilu(u->profil)->nr); /* 0.10.9 step 2: its film decoder ends with it */

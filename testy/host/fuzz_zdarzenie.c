@@ -26,9 +26,16 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             abort();
         return 0;
     }
-    if (z.dx < -K1_ZD_RUCH_MAX || z.dx > K1_ZD_RUCH_MAX || z.dy < -K1_ZD_RUCH_MAX || z.dy > K1_ZD_RUCH_MAX)
+    if (z.typ < K1_ZD_KLAWISZ || z.typ > K1_ZD_TYP_MAX)
         abort();
-    if (z.typ != K1_ZD_KLAWISZ && z.typ != K1_ZD_RUCH && z.typ != K1_ZD_PRZYCISK)
+    if (z.typ == K1_ZD_SZCZYPANIE && (z.wartosc < K1_ZD_SKALA_MIN || z.wartosc > K1_ZD_SKALA_MAX))
+        abort(); /* the receivers divide by it */
+    if (z.typ == K1_ZD_PALCE)
+        return 0;
+    if (z.typ != K1_ZD_RUCH && (z.dx < 0 || z.dx > 1 || z.dy != 0))
+        abort();
+    if (z.dx < -K1_ZD_RUCH_MAX * K1_ZD_CZESC || z.dx > K1_ZD_RUCH_MAX * K1_ZD_CZESC ||
+        z.dy < -K1_ZD_RUCH_MAX * K1_ZD_CZESC || z.dy > K1_ZD_RUCH_MAX * K1_ZD_CZESC)
         abort();
     return 0;
 }

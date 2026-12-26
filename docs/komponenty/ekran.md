@@ -25,7 +25,7 @@ tylko kopiowana i mieszana (bez interpretacji).
 ## Uprawnienia
 UID/GID 101, bez capabilities, `NO_NEW_PRIVS`, seccomp (baza + 23 numery `ioctl` karty z `src/nadzorca/ioctle_karty.h` + `memfd_create` —
 ustawienia i zdjęcie tapety dla skarbca),
-Landlock bez żadnej ścieżki, cgroup `ekran` (216 MiB — z miejscem na zdjęcie na tapetę i na obraz kurtyny; 1 proces). Kartę otwiera nadzorca (to
+Landlock bez żadnej ścieżki, cgroup `ekran` (256 MiB — z miejscem na zdjęcie na tapetę, obraz kurtyny i ślad okna; 1 proces). Kartę otwiera nadzorca (to
 otwarcie jest DRM masterem) i przekazuje jako fd 4. Od 0.14.8 krok 3 (ADR 0077) to **karta ekranu** — przy dwóch kartach
 (zintegrowana i Radeon) ta, do której podłączony jest ekran laptopa (złącze eDP / LVDS / DSI „connected”), nie pierwsza
 z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
@@ -134,12 +134,14 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `STREFA_BUFOR` (0.10.11 krok 2, ADR 0051) | strefa (VMM) → ekran | rola `STREFA`, jej okno | bufor karty przeglądarki: `a` = numer 1…`K1_STREFA_BUFORY` (4), `b`, `c` = szerokość, wysokość, `d` = bajty wiersza (≥ 4·`b`, wielokrotność 4), `e` = początek obrazu w buforze (wielokrotność 4); + dma-buf (w teście memfd silnika testowego pośrednika). Ekran sprawdza rozmiar bufora (`lseek`), mapuje tylko do odczytu część z obrazem; numer zastępuje wcześniejszy bufor o tym numerze |
 | `STREFA_OBRAZ` (0.10.11 krok 2) | strefa (VMM) → ekran | rola `STREFA`, jej okno | okno pokazuje bufor `a` (wysłany wcześniej, nie większy niż okno), `b`…`e` = zmieniony prostokąt (`d` = `e` = 0: całość); `RAMKA` jak po `ZATWIERDZ` |
 | `PELNY_EKRAN` (0.11.0 krok 1, D1) | strefa (VMM) → ekran | rola `STREFA`, jej okno | `a` = 1: gość prosi o **pełny ekran** (F11, film „na cały ekran”), `a` = 0: wyszedł z niego sam (Esc); reszta 0. Ekran zgadza się tylko dla okna z fokusem i tylko w `GEST_S` (10 s) po geście użytkownika w tym oknie (wciśnięcie przycisku albo klawisz, które ekran temu oknu dał); po wejściu gest się zużywa. Odmowa — tylko wpis w logu (strefa nie dostaje odpowiedzi); zgoda — `ROZMIAR` z `c` = `K1_ROZMIAR_PELNY` |
+| `OKNO_ZMIANA` | strefa (VMM) → ekran | rola `STREFA`, jej okno | następne zatwierdzenie pokaże inny obraz (gościa zamiast ekranu startu): ekran zostawia obecny jako ślad, który znika (ADR 0113); `a`…`e` = 0 |
 | `PRZECIAGANIE` (0.11.0 krok 4, ADR 0052) | klient → ekran | Pliki (okno), powłoka (pulpit); tylko powierzchnia, która trzyma wskaźnik z wciśniętym lewym przyciskiem | co jest przeciągane: `a` = źródło `K1_PZ_*`, `b` = ile (1…16 384), `c` = ile z nich folderów, `d` = pierwszy element (numer skarbca; plik z pulpitu), `e` = folder, w którym leżą — żadnych nazw. Ważne do puszczenia przycisku |
+| `PRZECIAGANIE_APL` (ADR 0117) | klient → ekran | źródło, zaraz po `PRZECIAGANIE` | `a` = które aplikacje K1 otwierają przeciągany plik: bit numeru aplikacji − 1 (0: żadna albo więcej niż jeden plik), reszta 0 |
 | `UPUSZCZANIE_CO` (0.11.0 krok 4) | ekran → cel | Pliki, pulpit | to samo co `PRZECIAGANIE` (a…e) — zanim kursor z cudzym przeciąganiem pierwszy raz przyjdzie nad tę powierzchnię |
 | `UPUSZCZANIE` (0.11.0 krok 4) | ekran → cel | Pliki, pulpit | kursor z cudzym przeciąganiem nad powierzchnią: `a`, `b` = x, y, `c` = `K1_UP_RUCH` / `WYJSCIE` / `UPUSC` (puszczony), `d` = klawisze `K1_MOD_*` (Ctrl: kopia, D6) |
 | `PRZECIAGANIE_CEL` (0.11.0 krok 4) | pulpit → ekran | powłoka; tylko odpowiedź na `UPUSZCZANIE UPUSC`, raz, w ciągu 2 s | gdzie trafia upuszczenie z Plików: `a` = `K1_PC_FOLDER` (`b` = folder: Pulpit albo folder na pulpicie) / `K1_PC_KOSZ` / 0 (nic). Ekran przekazuje to Plikom (`PRZECIAGANIE_KONIEC`) |
 | `PRZECIAGANIE_GDZIE` (0.11.0 krok 4) | ekran → źródło | Pliki, pulpit | `a` = 1: kursor jest nad innym oknem albo pulpitem (tam rysuje się znak — źródło chowa swoją kartę), 0: wrócił nad źródło |
-| `PRZECIAGANIE_KONIEC` (0.11.0 krok 4) | ekran → źródło | Pliki, pulpit | upuszczone gdzie indziej: `a` = `K1_PC_FOLDER` / `K1_PC_KOSZ` (`b` = folder) albo `K1_PC_STREFA` (`b` = numer strefy), `c` = klawisze przy puszczeniu; robi to źródło (Pliki pytają, przenoszą, kopiują; do strefy — `DOK_DO_STREFY` „upuść”) |
+| `PRZECIAGANIE_KONIEC` (0.11.0 krok 4) | ekran → źródło | Pliki, pulpit | upuszczone gdzie indziej: `a` = `K1_PC_FOLDER` / `K1_PC_KOSZ` (`b` = folder) albo `K1_PC_STREFA` (`b` = numer strefy), albo `K1_PC_APLIKACJA` (`b` = numer aplikacji, w której plik ma się otworzyć), `c` = klawisze przy puszczeniu; robi to źródło (Pliki pytają, przenoszą, kopiują; do strefy — `DOK_DO_STREFY` „upuść”) |
 | `UPUSC_STREFA` (0.11.0 krok 4) | ekran → strefa (VMM) | ekran | upuszczono pliki na okno strefy: `a`, `b` = punkt w obrazie strefy, `c` = ile plików (1…8); kopie przychodzą potem przez nadzorcę. Póki kursor tylko jest nad oknem, strefa nic nie dostaje |
 | `SCHOWEK_USTAW` (0.11.0 krok 5, ADR 0052, D5: A) | klient → ekran | klient okna z fokusem, tylko do 2 s (strefa: 10 s) po klawiszu albo wciśnięciu użytkownika w tym oknie | skopiowano: `a` = bajty 1…1 MiB, reszta 0; + memfd z pieczęciami z tekstem (UTF-8 bez NUL i znaków sterujących — `k1_schowek_dobry`). Ekran trzyma tekst w pamięci (nigdy w skarbcu ani w logu) i skąd jest (K1 albo numer strefy); kopia bez gestu albo zły tekst — odrzucone |
 | `SCHOWEK_DAJ` (0.11.0 krok 5) | aplikacja → ekran | aplikacja okna z fokusem, do 2 s po geście (Ctrl+V, „Wklej”) | prośba o tekst schowka; odpowiedź `SCHOWEK` (pusty schowek: nic). Strefa nigdy nie pyta |
@@ -163,17 +165,20 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `GLOSNOSC_POKAZ` (0.12.0 krok 2, D4: A) | powłoka → ekran | tylko powłoka | po klawiszu głośności: `obiekt` = 0, `a` = głośność 0…100, `b` = 1 wyciszone, `c` = wyjście `K1_DZW_WYJSCIE_*` (BRAK: komputer bez karty — wtedy `a` = `b` = 0). Ekran pokazuje na 1,5 s **pigułkę głośności** (`glosnosc.c`) |
 | `JEZYK` (ADR 0100) | nadzorca → ekran i ekran → nadzorca (kanał sterujący) | nadzorca; ekran | `obiekt` = 0, `a` = język `K1_JEZYK_*`, `b` = motyw (0 jasny, 1 ciemny), reszta 0. Od nadzorcy: co mówi grubenv, liczy się do wczytania ustawień ze skarbca. Do nadzorcy: co obowiązuje — on zapisuje to w grubenv i uruchamia strefy w tym języku |
 | `KLAWISZE_PULPITU` (ADR 0101) | powłoka → ekran | tylko powłoka, jej warstwa pulpitu | `a` = 1: gdy żadne okno nie ma fokusu, klawisze idą do warstwy pulpitu (`KLAWISZ`) zamiast ruszać wskaźnikiem strzałkami; 0: koniec. Tak działa klawiatura na ekranie powitalnym |
-| `USTAW` | Ustawienia → ekran | Ustawienia; język, motyw i jasność także powłoka (ekran powitalny, okienko „Jasność”); klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150; `K1_UST_ODSWIEZANIE` — 0 (największe) albo Hz do `K1_HZ_MAKS`; `K1_UST_JASNOSC` (0.23.0) — 5…100 %, także od powłoki (okienko „Jasność”), odrzucone bez podświetlenia; ekran pisze ją do podświetlenia i nie zapisuje w skarbcu |
+| `USTAW` | Ustawienia → ekran | Ustawienia; język, motyw i jasność także powłoka (ekran powitalny, okienko „Jasność”); klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150; `K1_UST_ODSWIEZANIE` — 0 (największe) albo Hz do `K1_HZ_MAKS`; `K1_UST_GLADZIK` — szybkość 1–3 i wyłączniki `K1_GLADZIK_*`; `K1_UST_JASNOSC` (0.23.0) — 5…100 %, także od powłoki (okienko „Jasność”), odrzucone bez podświetlenia; ekran pisze ją do podświetlenia i nie zapisuje w skarbcu |
 | `TAPETA_ZDJECIE` | Pliki, Podgląd → ekran | tabela nadawców (`zdjecie.c`) | zdjęcie na tapetę (0.8.0): szerokość, wysokość; + memfd z pikselami od dekodera |
 | `WITAJ` | ekran → klient | — | rozmiar ekranu w pikselach ekranu, rola, aplikacja, odświeżanie trybu w Hz (e — EDID strefy, ADR 0088; 0 nieznane; dla strefy najwyżej tyle, ile pozwala plan zasilania — `KLATKI_STREF`, wtedy ponownie po zmianie planu); ponownie po zmianie rozdzielczości i po zmianie skali (0.21.0); zawsze tuż po `USTAWIENIE` `K1_UST_SKALA_EKRANU` |
 | `WSKAZNIK` | ekran → klient | — | mysz nad powierzchnią klienta (0 = poza nią): x, y, ruch / przycisk, który przycisk, e = wciśnięte Shift / Ctrl / Alt / AltGr (`K1_MOD_*`, 0.8.2 krok 6: Ctrl+klik i Shift+klik w Plikach) |
 | `PRZEWIN` | ekran → klient | — | **przewijanie** (0.10.0 krok 4): kółko myszy albo dwa palce na touchpadzie nad powierzchnią — `a`, `b` = x, y; `c`, `d` = w bok i w dół w 1/120 ząbka kółka (`K1_PRZEWIN_ZABEK`; `d` > 0 = dalej w dół, treść jedzie w górę; `c` > 0 = w prawo; najwyżej `K1_PRZEWIN_MAKS`, nie oba 0); `e` = skąd (`K1_PRZEWIN_KOLKO` / `K1_PRZEWIN_TOUCHPAD`). Idzie do okna **pod kursorem**, także bez fokusu (jak w innych systemach); przy wciśniętym przycisku — do okna, które trzyma wskaźnik; nigdy do strefy przez ramkę K1 |
+| `SZCZYPANIE` (ADR 0115) | ekran → klient | — | dwa palce na gładziku rozsuwają się albo zbliżają nad oknem: `a`, `b` = x, y; `c` = `K1_SZCZYP_START`, `ZMIANA` albo `KONIEC`; `d` = skala od początku × `K1_SZCZYP_JEDEN` (`K1_SZCZYP_MIN`…`K1_SZCZYP_MAKS`, na początku dokładnie `JEDEN`); `e` = 0. Od początku do końca dostaje je to samo okno. Okno, które nie powiększa, pomija je |
+| `GEST` (ADR 0115) | ekran → powłoka | — | trzy palce na gładziku: `obiekt` = 0, `a` = `K1_GEST_GORA`, `DOL`, `LEWO` albo `PRAWO`, reszta 0. Tylko do powłoki; nie na ekranie hasła, zabezpieczeń ani w trakcie przeciągania. Pełny ekran strefy najpierw się kończy |
 | `KLAWISZ` | ekran → klient | — | klawisz dla okna z fokusem (kod, w dół / w górę / powtórzenie, modyfikatory); nigdy w logu. Same klawisze Shift, Ctrl, Alt i AltGr idą jako `KLAWISZ` tylko do okna strefy (gość ma własną klawiaturę) — aplikacje K1 czytają je z pola modyfikatorów |
 | `FOKUS` | ekran → klient | — | okno dostało / straciło klawiaturę |
 | `RAMKA` | ekran → klient | — | ostatnie zatwierdzenie jest na ekranie, można rysować drugą połowę |
 | `WIDOCZNOSC` | ekran → strefa (VMM) | — | okno sesji zminimalizowane (`a` = 0), pokazane (1) albo **zasłonięte** (2: cały obraz okna od sekundy leży pod jednym nieprzezroczystym oknem; widać choć kawałek — od razu 1), `obiekt` = jego powierzchnia, reszta 0. VMM mówi gościowi „widoczne 0/1” (vsock, port 1), program startowy strefy daje znać kompozytorowi strefy; ten, póki okna nie widać, nie rysuje i wstrzymuje wywołania ramek (`wl_callback`) — program w strefie (przeglądarka, Discord) nie rysuje klatek, których nikt nie zobaczy. Dźwięk, sieć i reszta pracy programu idą dalej |
 | `ZAMKNIJ` | ekran → aplikacja | — | zamknij to okno — jak przycisk × (0.7.5; Notatki najpierw zapisują) |
 | `ROZMIAR` (0.10.5 krok 4) | ekran → strefa (VMM) | — | nowy rozmiar obrazu okna strefy po geście użytkownika na ramce K1: `a` = szerokość `K1_OKNO_MIN_SZER`…`K1_POW_MAKS_BOK` (do 0.11.0 wielokrotność 8; od 0.11.0 dowolna — tryb gościa z EDID od VMM), `b` = wysokość `K1_OKNO_MIN_WYS`…`K1_POW_MAKS_BOK`, `c` = `K1_ROZMIAR_*`: 0 zwykłe, 1 zmaksymalizowane, 2 pełny ekran (0.11.0: cały ekran, bez ramki K1), reszta 0; strefa odpowiada `POWIERZCHNIA` z `e` = 1 dokładnie w tym rozmiarze. VMM, którego gość jest w pełnym ekranie, a dostaje `c` ≠ 2, mówi gościowi „pelny 0” (K1 zakończył pełny ekran) |
+| `OKNO_SESJI` | ekran → strefa (VMM) | — | zaraz po pierwszym `WITAJ`: `a`, `b` — rozmiar obrazu, jaki miało okno tej sesji (zmaksymalizowane: dzisiejszy obszar roboczy), w pikselach ekranu; oba 0 — nie ma zapisanego albo się nie mieści i VMM wybiera sam; reszta 0 (ADR 0113) |
 | `OKNO` | ekran → powłoka | — | okno aplikacji powstało / zmieniło stan / zniknęło (dolny pasek); okno strefy (0.10.0): `a` = 0, `c` = numer strefy |
 | `USTAWIENIE` | ekran → wszyscy | — | nowa wartość ustawienia (motyw, tapeta, mysz, sekundy, rozdzielczość, czy jest zdjęcie na tapetę, domyślne aplikacje; od 0.21.0 wybór skali `K1_UST_SKALA`, skala obowiązująca `K1_UST_SKALA_EKRANU` — ta tylko od ekranu, tuż przed `WITAJ` — i skala automatyczna `K1_UST_SKALA_AUTO`; od 0.23.0 jasność `K1_UST_JASNOSC` — 0 = ekran bez podświetlenia) |
 | `TRYB` | ekran → Ustawienia | — | jeden z trybów ekranu (rozmiar, Hz, czy zalecany) |
@@ -265,7 +270,9 @@ oknem sesji przeglądarki:** znak przy kursorze rysuje ekran — z tabeli przeci
 „Ogólna””, albo dlaczego nie: foldery, Kosz, pendrive, więcej niż 8 plików); warstwa karty jest wtedy wyłączona, strefa
 nic nie dostaje. Po puszczeniu VMM dostaje `UPUSC_STREFA` (punkt w obrazie, liczba plików), a źródło `PRZECIAGANIE_KONIEC`
 z numerem strefy — kopie idą drogą z kroku 3 (`DOK_DO_STREFY` z trybem „upuść”). Ctrl przy puszczeniu: kopia zamiast
-przeniesienia (D6) — klawisze idą w każdym komunikacie. Źródło i cel nigdy nie rozmawiają ze sobą. Log: `przeciąganie między
+przeniesienia (D6) — klawisze idą w każdym komunikacie. **Nad oknem aplikacji K1** (ADR 0117) znak też rysuje ekran: „Otwórz w oknie
+„Podgląd””, gdy źródło powiedziało, że ta aplikacja otwiera plik (`PRZECIAGANIE_APL`), albo powód odmowy; po puszczeniu źródło dostaje
+`PRZECIAGANIE_KONIEC` z numerem aplikacji i samo otwiera w niej plik. Źródło i cel nigdy nie rozmawiają ze sobą. Log: `przeciąganie między
 oknami: N elementów (rodzaj R)`, `upuszczono na pulpit (folder|Kosz)`, `upuszczono na Pliki`, `N plików do strefy S (okno W)`.
 
 **Schowek (0.11.0 krok 5, ADR 0052 T8, D5 właściciela: A — `schowek.c`).** Jeden tekst (UTF-8, do 1 MiB), tylko w pamięci
@@ -287,6 +294,29 @@ składa ją nad wszystkim (warstwa 4 — nad pełnym ekranem strefy), resztę ek
 na `#1C1714`), okno strefy nie idzie wtedy na warstwę karty (`warstwa.c`). Póki jest widoczna, dostaje każdy klawisz
 (także modyfikatory nie idą do strefy) i każde kliknięcie (`pod_kursorem`), Alt+Tab nie przełącza. Log: „Ctrl+Alt+Del: do
 powłoki — ekran zabezpieczeń[ (strefa z fokusem: puszczone Ctrl i Alt)]”.
+
+## Okna w ruchu (ADR 0113)
+`animacje.c` rysuje dwa krótkie ruchy nad sceną, którą ekran i tak składa:
+
+| Ruch | Kiedy | Jak |
+|---|---|---|
+| wejście | nowe okno, okno przywrócone z paska | podnosi się o 14 px i nabiera krycia w 0,22 s; rysowane pasami po 64 wiersze nad kopią tego, co pod nim |
+| ślad | okno zamknięte albo zminimalizowane (0,15 s), ekran startu strefy przed jej programem (`OKNO_ZMIANA`, 0,3 s) | ostatni obraz ze sceny znika nad tym, co jest teraz |
+
+Okno stoi od pierwszej chwili na swoim miejscu: kliknięcia i opis ekranu nie znają ruchu. Dopóki coś się rusza, żadne okno nie jest na
+warstwie karty. Bez ruchu: gdy test czyta ekran, pod kurtyną, w ciemności, przy wyłączaniu i gdy użytkownik chwyci okno.
+
+## Gładzik (ADR 0115)
+`wejscie` mówi, co robią palce, a `gladzik.c` zamienia to na skutek według ustawienia `K1_UST_GLADZIK`: szybkość wskaźnika (osobna od
+myszy; `predkosc.h`), czy stuknięcie klika, czy treść idzie za palcami, czy przewijanie ma rozpęd i czy działają trzy palce.
+
+- **Rozpęd** (`rozped.c`, czysty): po puszczeniu palców okno dostaje co ok. 8 ms coraz mniejsze `PRZEWIN`, aż do zatrzymania (prędkość
+  spada do 1/e w 0,35 s). Kończy go dotknięcie płyty, klawisz, przycisk, kółko i to, że pod kursorem jest już inne okno.
+- **Szczypanie** idzie do okna, nad którym się zaczęło; ramka okna strefy go nie dostaje.
+- **Trzy palce** — tylko do powłoki (`GEST`).
+
+Ustawienie stoi w obiekcie `K1_OB_USTAWIENIA_RESZTA` („K1R1”: po jednym miejscu na ustawienie, 0 = domyślne), którego starsza K1 nie czyta.
+Magazyn bez tego obiektu pochodzi z K1 sprzed 0.30.0, gdzie jedna szybkość była dla myszy i gładzika. Gładzik bierze z niego szybkość myszy.
 
 ## Kurtyna (ADR 0110)
 `kurtyna.c` trzyma nad pulpitem tapetę pod nocnym cieniem, dopóki nikt nie podał hasła: przy starcie, gdy magazyn jest zablokowany, i nad
@@ -391,7 +421,8 @@ do niej wysyła, czeka w ekranie (`zalegle.c`, do 64 komunikatów na klienta) i 
   już nigdy by się nie odświeżyło;
 - ruch wskaźnika zastępuje ruch tuż przed nim (liczy się ostatnie położenie), `USTAWIENIE` — wcześniejsze o tym
   samym kluczu; `PRZEWIN` tuż po `PRZEWIN` tej samej powierzchni i z tego samego źródła **dodaje się** (0.10.0 krok 4:
-  ostatnie położenie, suma do `K1_PRZEWIN_MAKS`), a przy pełnej kolejce przepada jak wciśnięcie;
+  ostatnie położenie, suma do `K1_PRZEWIN_MAKS`), a przy pełnej kolejce przepada jak wciśnięcie; ze zmian skali szczypania
+  czeka tylko ostatnia, jego początek i koniec idą zawsze;
 - wciśnięcia i puszczenia przycisków, klawisze, `FOKUS`, `ZAMKNIJ` — w kolejności nadania;
 - klient, który w ogóle nie odbiera (kolejka pełna): najpierw przepadają najstarsze ruchy i powtórzenia klawisza,
   potem wciśnięcia; `PUSZCZENIE` i puszczony klawisz — dopiero gdy nic innego nie zostało. Log: „klient … nie

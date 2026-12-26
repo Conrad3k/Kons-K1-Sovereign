@@ -9,6 +9,7 @@
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_zdarzenie.h"
+#include "predkosc.h"
 
 /* ---- input routing ---- */
 
@@ -357,20 +358,22 @@ static void strzalki(const struct k1_zdarzenie *z)
 static void przewin(const struct k1_zdarzenie *z)
 {
     int ramka = 0, cel = s.chwyt >= 0 ? s.chwyt : pod_kursorem(&ramka);
+    int kierunek = z->kod == K1_ZD_TOUCHPAD ? gladzik_kierunek() : 1;
     struct pow *p;
+    gladzik_stop();
     if (cel < 0 || ramka != 0)
         return;
     p = &s.p[cel];
     s.przewiniecia++;
-    wyslij(p->kl, k1_komunikat_nowy(K1_KOM_PRZEWIN, p->id, s.x - p->x, s.y - p->y, z->dx, z->dy, z->kod));
+    gladzik_przewija(z->kod == K1_ZD_TOUCHPAD ? cel : -1); /* 0.30.0: this one, when the fingers let go */
+    wyslij(p->kl, k1_komunikat_nowy(K1_KOM_PRZEWIN, p->id, s.x - p->x, s.y - p->y, z->dx * kierunek, z->dy * kierunek, z->kod));
 }
 
 void zastosuj(const struct k1_zdarzenie *z)
 {
-    static const float predkosc[] = { 1.0f, 0.5f, 1.0f, 2.0f };
     switch (z->typ) {
     case K1_ZD_RUCH: {
-        float k = predkosc[s.ust[K1_UST_MYSZ] >= 1 && s.ust[K1_UST_MYSZ] <= 3 ? s.ust[K1_UST_MYSZ] : 2];
+        float k = z->kod == K1_ZD_TOUCHPAD ? gladzik_predkosc() : predkosc_myszy(s.ust[K1_UST_MYSZ]);
         int32_t dx, dy;
         s.ruchy++;
         s.rx += (float)z->dx * k;
@@ -389,12 +392,26 @@ void zastosuj(const struct k1_zdarzenie *z)
     }
     case K1_ZD_KLAWISZ:
         s.klawisze++;
+        if (z->wartosc == 1)
+            gladzik_stop();
         klawisz(z);
         break;
     case K1_ZD_PRZEWIJANIE:
         przewin(z);
         break;
+    case K1_ZD_PALCE: /* 0.30.0 (ADR 0115): the touchpad's fingers — gladzik.c */
+        gladzik_palce(z);
+        break;
+    case K1_ZD_SZCZYPANIE:
+        gladzik_szczypanie(z);
+        break;
+    case K1_ZD_GEST:
+        gladzik_gest(z);
+        break;
     case K1_ZD_PRZYCISK:
+        if (z->dx == K1_ZD_STUKNIECIE && !gladzik_klika())
+            break;
+        gladzik_stop();
         s.ruchy++;
         if (z->kod == BTN_LEFT)
             przycisk(K1_PRZYCISK_LEWY, z->wartosc != 0);

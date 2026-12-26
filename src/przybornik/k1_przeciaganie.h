@@ -4,7 +4,8 @@
  * while dragging (the sign at the pointer) and once more when the files are dropped (the action, or the window with
  * the question); skarbiec's answer (K1_DOK_BLAD_*) is put in the same words (k1_prz_powod). Between windows (0.11.0
  * step 4, ADR 0052): ekran leads it (src/ekran/przeciaganie.c) — Pliki onto the desktop and back, and onto a browser
- * session's window (a copy, K1_PC_STREFA); with Ctrl a copy instead of a move (the owner's D6: A).
+ * session's window (a copy, K1_PC_STREFA), and onto the window of Notatki, Podgląd or Muzyka, which opens the file (0.30.0,
+ * K1_PC_APLIKACJA); with Ctrl a copy instead of a move (the owner's D6: A).
  *
  * Also here: the drawing of what is dragged (a card with the name and a count, the sign under it); the window of a
  * question (the look of the menu, k1_menu) — k1_prz_okienko.c (ekran draws signs, never menus). Pure functions, no
@@ -30,6 +31,8 @@ enum k1_prz_dzialanie {
     K1_PD_ODMOWA,   /* not allowed: the text says why */
     K1_PD_KOPIUJ,   /* 0.11.0 step 4 (D6: A): with Ctrl — a copy of the files into the folder (Pliki: kopia.c) */
     K1_PD_DO_STREFY, /* a copy of the files to a browser session (DOK_DO_STREFY "upuść") */
+    K1_PD_OTWORZ,      /* 0.30.0: the file opened in the application whose window it was dropped on */
+    K1_PD_NA_PENDRIVE, /* 0.30.0 (ADR 0116): a copy of the files and folders onto the stick */
 };
 enum k1_prz_znak { K1_ZN_BRAK = 0, K1_ZN_PRZENIES, K1_ZN_KOPIUJ, K1_ZN_NIE }; /* the sign at the pointer */
 
@@ -44,14 +47,16 @@ struct k1_prz_co {
     int za_gleboko;        /* folders inside folders would be more than K1_DOK_GLEBOKOSC */
     uint64_t bajty;        /* an import: the size of the files */
     int64_t wolne_mb;      /* an import: the room for files left, MiB (-1: unknown) */
-    const char *cel_nazwa; /* the target's name ("Obrazy"); NULL for Kosz and the stick */
+    int otwiera;           /* the target is an application's window: it opens this type */
+    int tylko_odczyt;      /* the target is a stick K1 only reads (NTFS) */
+    const char *cel_nazwa; /* the target's name ("Obrazy", "KINGSTON"); NULL for Kosz */
     const char *nazwa;     /* the name of the first entry dragged (a question about one) */
     int kopia;             /* 0.11.0 step 4 (D6: A): Ctrl held — a copy instead of a move */
 };
 
 struct k1_prz_ocena {
     int dzialanie, pytaj, znak; /* K1_PD_*, 1: ask first (D8), K1_ZN_* */
-    char znak_tekst[96];        /* the sign: "Przenieś do „Obrazy”", "Do Kosza", "Pendrive jest tylko do odczytu" */
+    char znak_tekst[96];        /* the sign: "Przenieś do „Obrazy”", "Do Kosza", "Ten pendrive jest tylko do odczytu" */
     char tekst[256];            /* the question, or the whole refusal ("Nie możesz: …") */
     char opis[160];             /* small text under it (may be empty) */
 };

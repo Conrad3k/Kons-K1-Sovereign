@@ -12,9 +12,10 @@ i wydania; drugi raz od kroku 4 planu 0.10.9, który zmienił to, co niesie aktu
 | jądro Linux — ta sama linia | `www.kernel.org/releases.json` (stable, longterm) | `sha256sums.asc` podpisany kluczem z `jadro/klucze/` | `jadro/wersja.env` |
 | jądro — nowsza linia długoterminowa | jw., `longterm`, po 7 dniach spokoju | jw. + `scripts/porownaj-jadro.sh` (T19) | `jadro/wersja.env` |
 | pakiety przeglądarki (Firefox ESR, biblioteki, curl) | Debian 13 (trixie, -updates, -security) | `InRelease` kluczami z `strefy/klucze/` (`scripts/odswiez-strefe.py`) | `strefy/baza.txt` (obraz bazowy stref, od 0.14.0 krok 1 — ADR 0066), `strefy/przegladarka.txt` (warstwa przeglądarki) |
-| pakiety aplikacji ze Sklepu — tylko razem z nowym obrazem bazowym (od 0.25.0, ADR 0094; poprawki bez nowej bazy robi robot aplikacji, niżej) | jw. | jw. (lista `APLIKACJE` w `scripts/odswiez-strefe.py`, każda osobno) | `strefy/<aplikacja>.txt` i nowa wersja aplikacji w `strefy/sklep.txt`; błąd jednej — jej tabela i wersja bez zmian i Issue „robot” z jej nazwą (ADR 0064 pkt 6), reszta idzie dalej; po scaleniu robot woła „Sklep — aplikacje” (`sklep.yml`) |
+| pakiety aplikacji ze Sklepu — tylko razem z nowym obrazem bazowym (od 0.25.0, ADR 0094; poprawki bez nowej bazy robi robot aplikacji, niżej) | jw. | jw. (lista `APLIKACJE` w `scripts/odswiez-strefe.py`, każda osobno) | `strefy/<aplikacja>.txt` i nowa wersja aplikacji w `strefy/sklep.txt`; błąd jednej — jej tabela i wersja bez zmian i Issue „robot” z jej nazwą (ADR 0064 pkt 6), reszta idzie dalej; po scaleniu robot woła „Store apps” (`sklep.yml`) |
 
-Przy zmianie robot podbija `VERSION` (tylko PATCH) i dopisuje wpis w `CHANGELOG.md` ze znacznikiem `<!-- k1: poprawki -->`
+Przy zmianie robot podbija `VERSION` (tylko PATCH) i dopisuje wpis w `CHANGELOG.md` — po angielsku, a pod nagłówkiem
+`### Po polsku` to samo po polsku ze znacznikiem `<!-- k1: poprawki -->`
 (K1 pokazuje swoje zdanie „Ta aktualizacja zawiera istotne poprawki dotyczące bezpieczeństwa i jakości.”).
 Od 0.22.0 (ADR 0090, D6) numer jest wspólny dla gałęzi Głównej i Beta: `scripts/robot.sh` bierze następny wolny numer
 w MINOR Głównej z `scripts/nastepna-wersja.sh` (a `k1.yml` odmawia wydania, gdy tag tej wersji jest już na innym commicie).
@@ -24,27 +25,29 @@ Bety, przeniesieniu albo wyrzuceniu), workflow czeka na wydanie `k1-v<wersja>`, 
 na flagę Beta (`narzedzia/wydanie na-bete`) i wgrywa je do `k1-galaz-beta`.
 
 ## Robot aplikacji ze Sklepu (0.25.0, ADR 0094)
-Drugi workflow, `.github/workflows/robot-aplikacje.yml` („Robot Sklepu — aktualizacja aplikacji”, raz dziennie o 05:07 UTC), robi
+Drugi workflow, `.github/workflows/robot-aplikacje.yml` („Robot Store: app updates”, raz dziennie o 05:07 UTC), robi
 poprawki aplikacji ze Sklepu **bez nowej wersji K1**: `scripts/robot-aplikacje.sh` odświeża tabele pakietów aplikacji na
 obrazie bazowym, który K1 już ma (`odswiez-strefe.py --tylko-aplikacje`; pakiet, który chce nowszej wersji pakietu bazy,
 niż ma baza, czeka na nowy obraz bazowy robota K1 — Issue), a zmieniona tabela (nie sam wiersz migawki) dostaje nową
 wersję aplikacji (`wersje-aplikacji.py --nowa`, PATCH + 1). Dalej jak robot K1: gałąź `robot/aplikacje-<aplikacja>-<wersja>`,
-PR z etykietą „robot”, sprawdzenie — „Sklep — aplikacje” na gałęzi robota (warstwa się buduje: sumy, podpis Debiana),
-scalenie do `main`, gdy `main` się w tym czasie nie zmienił, i „Sklep — aplikacje” na `main` (obraz i wpis w katalogu
+PR z etykietą „robot”, sprawdzenie — „Store apps” na gałęzi robota (warstwa się buduje: sumy, podpis Debiana),
+scalenie do `main`, gdy `main` się w tym czasie nie zmienił, i „Store apps” na `main` (obraz i wpis w katalogu
 Sklepu — K1 pobiera go sam, w tle). Tabelę angielskiej wersji aplikacji
 (`strefy/<aplikacja>-en.txt`, gdy ją ma) odświeża razem z polską. Zmienia tylko `strefy/<aplikacja>*.txt` i `strefy/sklep.txt`; `VERSION`
 i `CHANGELOG.md` — nigdy. Obaj roboci są w jednej kolejce (`concurrency: robot`) i robią najwyżej jeden PR naraz; robot
-aplikacji czeka też, gdy otwarty PR człowieka zmienia tabele stref. Ręcznie: Actions → „Robot Sklepu — aktualizacja aplikacji” →
+aplikacji czeka też, gdy otwarty PR człowieka zmienia tabele stref. Ręcznie: Actions → „Robot Store: app updates” →
 Run workflow (`proba` — PR i sprawdzenie, bez scalania). Zatrzymanie — tak samo jak robota K1 (niżej).
 
-## Nazwy przebiegów w Actions (0.25.5)
-Właściciel chce od razu widzieć, który robot ruszył. Każdy workflow robotów ma `run-name`:
-- „Robot K1 — aktualizacja systemu (jądro i przeglądarka)” — `robot.yml` (z dopiskiem „— próba” przy `proba`);
-- „Robot Sklepu — aktualizacja aplikacji” — `robot-aplikacje.yml` (też z „— próba”);
-- przebiegi, które roboci uruchamiają sami (`workflow_dispatch` od `github-actions[bot]`): w `k1.yml` „Robot K1 — testy
-  gałęzi robot/…” i „Robot K1 — budowa wydania na Głównej”, w `sklep.yml` „Robot Sklepu — sprawdzenie warstw na gałęzi …”
-  i „Sklep — katalog po scaleniu robota”; codzienny bieg `sklep.yml` — „Sklep — codzienne odświeżenie katalogów”.
-Przebiegi ludzi (push, PR, ręczne) zostają przy nazwie, którą daje GitHub (tytuł commita albo PR-a).
+## Nazwy i opisy w Actions
+Listę przebiegów czyta każdy, więc wszystko, co w niej widać (nazwy workflow i przebiegów, kroki, podsumowania, komunikaty),
+jest po angielsku. Od razu widać też, który robot ruszył — każdy workflow robotów ma `run-name`:
+- „Robot K1: system update (kernel and browser)” — `robot.yml` (z dopiskiem „, trial” przy `proba`);
+- „Robot Store: app updates” — `robot-aplikacje.yml` (też z „, trial”);
+- przebiegi, które roboci uruchamiają sami (`workflow_dispatch` od `github-actions[bot]`): w `k1.yml` „Robot K1: tests
+  of branch robot/…” i „Robot K1: release build on Main”, w `sklep.yml` „Robot Store: check of the layers on branch …”
+  i „Store: catalog after the robot's merge”; codzienny bieg `sklep.yml` — „Store: daily refresh of the catalogs”.
+Przebiegi ludzi (push, PR, ręczne) zostają przy nazwie, którą daje GitHub: tytuł commita albo PR-a — dlatego tytuł PR-a jest
+po angielsku. PR-y, Issue i commity robotów mają angielski tytuł, a w treści angielski opis nad polskim (`### Po polsku`).
 
 ## Czego nie rusza
 - **Pliki:** wszystko poza `jadro/wersja.env`, tabelami pakietów stref (`strefy/<nazwa>.txt`: baza, przeglądarka, aplikacje ze
@@ -60,13 +63,13 @@ Przebiegi ludzi (push, PR, ręczne) zostają przy nazwie, którą daje GitHub (t
 ## Kiedy prosi człowieka (Issue z etykietą „robot”)
 - **Tabela aplikacji ze Sklepu nie odświeżona (0.14.0 krok 2b; od 0.25.0 też robot aplikacji):** np. pakiet zniknął
   z Debiana albo chce nowszej bazy — tytuł z nazwą aplikacji, treść z powodem (`build/robot-aplikacje.md`); jądro,
-  przeglądarka i inne aplikacje idą w tym samym biegu dalej. Katalog gałęzi nie odświeżony („Sklep — aplikacje” czerwony
-  na `main` albo `beta`) — Issue „Sklep: katalog gałęzi … nie odświeżony”.
+  przeglądarka i inne aplikacje idą w tym samym biegu dalej. Katalog gałęzi nie odświeżony („Store apps” czerwony
+  na `main` albo `beta`) — Issue „Store: the catalog of … was not refreshed”.
 - **Nowa linia jądra z pytaniami o konfigurację:** lista opcji z opisem z Kconfig. Każdą rozstrzyga człowiek: do fragmentu
   albo do `jadro/*-odrzucone.txt` z powodem. Następny bieg robota rusza dalej.
 - **Koniec krótkiej linii jądra (T20, 0.10.5 krok 7):** K1 może stać na linii „stable”, która nie jest długoterminowa (od
   0.10.5: 7.3). Jej poprawki robot robi sam; gdy linia kończy wsparcie, a nowszej długoterminowej nie ma, robot nie wybiera
-  sam następnej krótkiej linii — Issue „Robot: linia jądra X kończy wsparcie — wybór następnej linii” (jedno otwarte naraz;
+  sam następnej krótkiej linii — Issue „Robot: the kernel line X reaches its end of life, the next one is to be chosen” (jedno otwarte naraz;
   przejście robi człowiek według `jadro/README.md`). Pojawi się długoterminowa nie starsza od obecnej — robot przechodzi na
   nią sam (7 dni spokoju, porównanie konfiguracji).
 - **Czerwone testy:** PR robota zostaje otwarty — zmianę robi asystent zwykłym PR-em.
@@ -79,9 +82,9 @@ Bez niego bieg kończy się błędem „GitHub Actions is not permitted to creat
 przebieg nie skończył się” (tak było 2026-11-24 i 2026-11-25: Issue Kons-OS#216, Kons-OS#217). Włącza je właściciel, raz.
 
 ## Jak zatrzymać
-- **Przeprowadzka (ADR 0085):** robot, „Ogłoszenie dnia” i sprzątanie artefaktów działają od 0.19.1 w tym repozytorium;
+- **Przeprowadzka (ADR 0085):** robot, „Daily announcement” i sprzątanie artefaktów działają od 0.19.1 w tym repozytorium;
   w poprzednim (`Kons-OS`) od 0.19.0 nie mają harmonogramu.
-- **Zawsze:** GitHub → Actions → „Robot K1 — aktualizacja systemu” → ⋯ → **Disable workflow**. Włączenie — to samo
+- **Zawsze:** GitHub → Actions → „Robot K1: system update” → ⋯ → **Disable workflow**. Włączenie — to samo
   miejsce.
 - **Na czas dużych prac** (np. ręczna zmiana jądra w kroku planu): wyłącz workflow i dopisz to w `docs/DO_ZROBIENIA.txt`
   („Tymczasowe”, z terminem), żeby robot nie został wyłączony na zawsze.
@@ -91,11 +94,11 @@ przebieg nie skończył się” (tak było 2026-11-24 i 2026-11-25: Issue Kons-O
 - **Zwłoka wydania:** wydanie robota — jak każde — laptop zainstaluje najwcześniej 20 minut po pobraniu i tylko wtedy,
   gdy wciąż jest na GitHubie. Obce wydanie (przejęte konto albo CI) właściciel zatrzymuje, **usuwając je** na GitHubie
   (Releases → wydanie → Delete) w te 20 minut — laptopy, które je pobrały, usuną je z poczekalni.
-- **„Ogłoszenie dnia”** (`.github/workflows/ogloszenie.yml`, 04:23 UTC): podpisuje `k1-ogloszenie2.bin` najnowszego
+- **„Daily announcement”** (`.github/workflows/ogloszenie.yml`, 04:23 UTC): podpisuje `k1-ogloszenie2.bin` najnowszego
   wydania od nowa z dzisiejszym czasem (`narzedzia/wydanie odswiez` — tylko ogłoszenie tego klucza, nigdy wstecz).
   K1 nie bierze ogłoszenia podpisanego ponad 7 dni temu. Nie działa ponad 7 dni (np. GitHub wyłączył zaplanowane
-  workflow po 60 dniach bez zmian w repo: Actions → „Ogłoszenie dnia” → Enable workflow) — laptopy mówią „Nie mogę
-  sprawdzić, czy masz najnowszą wersję” i nic nie pobierają. Ręcznie: Actions → „Ogłoszenie dnia” → Run workflow.
+  workflow po 60 dniach bez zmian w repo: Actions → „Daily announcement” → Enable workflow) — laptopy mówią „Nie mogę
+  sprawdzić, czy masz najnowszą wersję” i nic nie pobierają. Ręcznie: Actions → „Daily announcement” → Run workflow.
 - **Akcje GitHuba przypięte pełnym skrótem commita** (`uses: actions/…@<skrót> # vX.Y.Z`) w `k1.yml`, `robot.yml`,
   `ogloszenie.yml`. Nowsze proponuje Dependabot raz w miesiącu (`.github/dependabot.yml`) — PR scala człowiek po
   zielonych testach; robot ich nie zmienia (zmiana workflow jest poza jego plikami).
@@ -117,7 +120,7 @@ Robot zawsze działa tylko na `main` (Głównej) i nigdy nie scala zmian do `bet
   przeniesienie albo pilna poprawka (otwarty PR zmienia `VERSION`, jądro lub pakiety stref), robot sam czeka.
 
 ## Jak przetestować
-- **Ręcznie:** Actions → „Robot K1 — aktualizacja systemu” → Run workflow (`proba` = tak, `start` = gałąź startowa —
+- **Ręcznie:** Actions → „Robot K1: system update” → Run workflow (`proba` = tak, `start` = gałąź startowa —
   np. z celowo starszym jądrem w `jadro/wersja.env`).
 - **Lokalnie, bez GitHuba:** `scripts/robot.sh` w kopii repo — wypisze `co=…` i zmieni pliki.
 - **Porównanie konfiguracji:**

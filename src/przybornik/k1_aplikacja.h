@@ -7,7 +7,7 @@
 #include "k1_klient.h"
 #include "k1_okno.h"
 
-#define K1_APL_KANALY 5
+#define K1_APL_KANALY 9
 
 struct k1_apl {
     const char *tag;
@@ -23,6 +23,10 @@ struct k1_apl {
     /* 0.10.0 step 4: the wheel or two fingers over the content (x, y as above), also when the window has no focus;
      * dx, dy in 1/K1_PRZEWIN_ZABEK of a notch, dy > 0: further down (k1_przewin_wiersze: rows). NULL: nothing scrolls */
     void (*przewin)(int32_t x, int32_t y, int32_t dx, int32_t dy);
+    int zrodlo_przewijania; /* 0.30.0, during przewin: K1_PRZEWIN_KOLKO or K1_PRZEWIN_TOUCHPAD */
+    /* 0.30.0 (ADR 0115): two fingers of a touchpad apart or together over the content: K1_SZCZYP_*, the scale since the
+     * start × K1_SZCZYP_JEDEN; NULL: the window does not zoom */
+    void (*szczypanie)(int faza, int32_t x, int32_t y, int32_t skala);
     /* called once every loop; returns the time in ms until it wants to be called again (-1: no timer) */
     int (*zegar)(void);
     /* 0.11.0 step 5: the clipboard — Ctrl+V (or k1_apl_wklej) asks ekran, the text comes here (valid UTF-8, 1..1 MiB,

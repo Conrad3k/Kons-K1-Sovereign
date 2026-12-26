@@ -14,6 +14,8 @@
 #include "k1_rysuj.h"
 #include "k1_skala.h"
 #include "k1_pomiar.h"
+#include "ekran_startu.h"
+#include "k1_jezyk.h"
 #include "okno.h"
 #include "pliki.h"
 #include "pomiar.h"
@@ -24,15 +26,11 @@
 #define OKNO_MIN_W 320
 #define OKNO_MIN_H 240
 #define OKNO_ID 1
-/* The start screen (0.10.2 step 1, the owner's D1: sketch A): "Uruchamiam: <title> · <session>…" and a bar with a
- * segment in the zone's colour moving to and fro — until the guest's program shows its window ("etap okno", T1); a
- * guest that never said "etap start" (the test zone, future zones): until its first picture. Never longer than
- * START_MAKS_S, then the guest's picture. Drawn by the main thread every ANIM_MS. */
+/* The start screen (ekran_startu.c) — until the guest's program shows its window ("etap okno", T1); a guest that never
+ * said "etap start" (the test zone, future zones): until its first picture. Never longer than START_MAKS_S, then the
+ * guest's picture. Drawn by the main thread every ANIM_MS, only its ring again. */
 #define START_MAKS_S 300.0
-#define ANIM_MS 100
-#define PASEK_W 160
-#define ODCINEK_W 48
-#define OKRES_MS 1600u
+#define ANIM_MS 16
 
 struct prost {
     uint32_t x0, y0, x1, y1; /* empty when x1 <= x0 */
@@ -50,6 +48,7 @@ static void obraz_w_oknie(void)
 {
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_STREFA_OBRAZ_W_OKNIE, 0, 0, 0, 0, 0, 0);
     obraz_gosc = 1;
+    k1_wyslij(&kl, k1_komunikat_nowy(K1_KOM_OKNO_ZMIANA, OKNO_ID, 0, 0, 0, 0, 0)); /* 0.30.0: the start screen fades into it */
     if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) != 0)
         mz.nieznane++;
 }
@@ -123,58 +122,30 @@ int okno_niewidoczne(void)
     return niewidoczne || schowane;
 }
 
-/* The start screen in the colours of the theme; `faza` 0..1: where the segment is on the bar. Each frame draws all of
- * it (both halves of the surface stay whole); after the first two only the bar goes to ekran. 0.21.0 step 7 (ADR 0089):
- * drawn in interface px at ekran's scale, as ekran draws its own elements (src/ekran/skala.c) — this process's scale
- * only while it draws; the surface and the rectangle committed to ekran stay screen px. */
-static void rysuj_start(float faza)
+/* The next frame of the start screen; the first two (both halves of the surface) whole, then only the ring. */
+static void rysuj_start(void)
 {
-    const struct k1_motyw *m = k1_motyw(kl.ustawienia[K1_UST_MOTYW]);
     struct k1_obraz *o = k1_pow_rysuj(&okno);
-    int32_t sw = k1_na_interfejs_w((int32_t)szer, skala), sh = k1_na_interfejs_w((int32_t)wys, skala), x0, y0;
-    float bx = (float)sw / 2 - PASEK_W / 2, by = (float)sh / 2 + 22;
-    char t[128];
-    int32_t tw;
+    struct ekran_startu e = {
+        .ciemny = kl.ustawienia[K1_UST_MOTYW], .ikona = mz.opis->ikona, .kolor = mz.opis->kolor, .tytul = k1_t(mz.opis->tytul),
+        .sesja = k1_t_nazwa(sesja, mz.opis->sesja), .pobieranie = pobieranie, .bez_sieci = bez_sieci, .t = k1_teraz() - mz.start_t, .skala = skala,
+    };
+    int32_t zm[4];
     if (o == NULL)
         return;
-    k1_skala_ustaw(skala);
-    k1_wyczysc(o, k1_kolor(m->tlo, 255));
-    if (bez_sieci)
-        snprintf(t, sizeof t, "%s potrzebuje internetu przy pierwszym uruchomieniu", mz.opis->tytul);
-    else if (pobieranie >= 0)
-        snprintf(t, sizeof t, "Pobieram: %s… %d %%", mz.opis->tytul, pobieranie);
-    else if (sesja[0])
-        snprintf(t, sizeof t, "Uruchamiam: %s · %s…", mz.opis->tytul, sesja);
-    else
-        snprintf(t, sizeof t, "Uruchamiam: %s…", mz.opis->tytul);
-    tw = k1_tekst_szer(K1_CZ_TEKST, t);
-    k1_ikona(o, (enum k1_ikona)mz.opis->ikona, (float)sw / 2 - 20, (float)sh / 2 - 70, 40, k1_kolor(m->tekst3, 255));
-    k1_tekst(o, K1_CZ_TEKST, (sw - tw) / 2, sh / 2 + 4, t, k1_kolor(m->tekst, 255), 0);
-    k1_zaokraglony(o, bx, by, PASEK_W, 4, 2, k1_kolor(m->tekst, 24));
-    if (pobieranie >= 0 && !bez_sieci) /* the part downloaded */
-        k1_zaokraglony(o, bx, by, (float)PASEK_W * (float)pobieranie / 100.0f, 4, 2, k1_kolor(mz.opis->kolor, 255));
-    else if (!bez_sieci)
-        k1_zaokraglony(o, bx + faza * (PASEK_W - ODCINEK_W), by, ODCINEK_W, 4, 2, k1_kolor(mz.opis->kolor, 255));
-    k1_skala_ustaw(100);
-    x0 = k1_na_ekran_w((int32_t)bx - 2, skala);
-    y0 = k1_na_ekran_w((int32_t)by - 2, skala);
-    if (anim_n++ < 2)
-        k1_pow_zatwierdz(&kl, &okno);
-    else
-        k1_pow_zatwierdz_obszar(&kl, &okno, x0, y0, k1_na_ekran_w((int32_t)bx + PASEK_W + 2, skala) - x0,
-                                k1_na_ekran_w((int32_t)by + 6, skala) - y0);
+    ekran_startu_rysuj(o, &e, anim_n < 2, zm);
+    anim_n += anim_n < 2;
+    k1_pow_zatwierdz_obszar(&kl, &okno, zm[0], zm[1], zm[2], zm[3]);
 }
 
-/* The next frame of the start screen, when its time came: the segment to and fro once in OKRES_MS. */
+/* …when its time came, unless nothing on it moves. */
 static void animuj(void)
 {
     double t = k1_teraz();
-    unsigned ms;
-    if ((t - anim_t) * 1000.0 < ANIM_MS)
+    if ((t - anim_t) * 1000.0 < ANIM_MS || (anim_n >= 2 && bez_sieci))
         return;
     anim_t = t;
-    ms = (unsigned)((t - mz.start_t) * 1000.0) % OKRES_MS;
-    rysuj_start((float)(ms < OKRES_MS / 2 ? ms : OKRES_MS - ms) / (float)(OKRES_MS / 2));
+    rysuj_start();
 }
 
 /* The start screen stays (under mz.zamek): no picture of the guest yet, or its program said it will show a window and
@@ -227,7 +198,7 @@ void okno_pobieranie(int procent)
 
 int okno_czas_ms(void)
 {
-    return kl.fd >= 0 && !schowane && !obraz_gosc ? ANIM_MS : -1;
+    return kl.fd >= 0 && !schowane && !niewidoczne && !obraz_gosc ? ANIM_MS : -1;
 }
 
 void okno_sesja(const char *nazwa)
@@ -273,11 +244,10 @@ int okno_polacz(void)
     return skala;
 }
 
-void okno_start(void)
+/* The first window of a session: with margins on the screen, never larger than OKNO_MAKS_*. */
+static void pierwszy_rozmiar(int32_t *szerokosc, int32_t *wysokosc)
 {
     int32_t w, h;
-    if (kl.fd < 0)
-        return;
     /* 0.21.0 step 6: the margins and the largest first size are interface px (ADR 0089) — the bars, the frame and the
      * windows grow with ekran's scale */
     w = kl.szer_ekranu - k1_na_ekran_w(160, skala);
@@ -286,11 +256,22 @@ void okno_start(void)
      * the IdeaPad's 1366 × 768): 40 px less of the margin for the bars */
     h = kl.wys_ekranu - k1_na_ekran_w(K1_PASEK_GORNY + K1_STREFA_TYTUL + 120, skala);
     h = h < k1_na_ekran_w(OKNO_MAKS_H, skala) ? h : k1_na_ekran_w(OKNO_MAKS_H, skala);
-    szer = (uint32_t)(w < OKNO_MIN_W ? OKNO_MIN_W : w); /* 0.11.0 step 1: any size — the guest's mode from the EDID */
-    wys = (uint32_t)(h < OKNO_MIN_H ? OKNO_MIN_H : h);
-    k1_pow_utworz(&kl, &okno, OKNO_ID, (int32_t)szer, (int32_t)wys, K1_POW_OKNO, 0, 0);
+    *szerokosc = w < OKNO_MIN_W ? OKNO_MIN_W : w; /* 0.11.0 step 1: any size — the guest's mode from the EDID */
+    *wysokosc = h < OKNO_MIN_H ? OKNO_MIN_H : h;
+}
+
+void okno_start(void)
+{
+    int32_t w = kl.okno_szer, h = kl.okno_wys; /* 0.30.0: as its session left it (OKNO_SESJI) */
+    if (kl.fd < 0)
+        return;
+    if (w == 0)
+        pierwszy_rozmiar(&w, &h);
+    szer = (uint32_t)w;
+    wys = (uint32_t)h;
+    k1_pow_utworz(&kl, &okno, OKNO_ID, w, h, K1_POW_OKNO, 0, 0);
     anim_t = k1_teraz();
-    rysuj_start(0);
+    rysuj_start();
 }
 
 /* Copies rectangle r of the guest's picture (w × h, any size) into image o (the window), opaque. */
@@ -495,6 +476,10 @@ int okno_odbierz(void)
             if (m.obiekt == OKNO_ID)
                 wejscie_przewin(m.a, m.b, szer, wys, m.c, m.d, m.e);
             pomiar_wejscie();
+            break;
+        case K1_KOM_SZCZYPANIE: /* 0.30.0 (ADR 0115): a pinch over the window */
+            if (m.obiekt == OKNO_ID)
+                wejscie_szczypanie(m.a, m.b, szer, wys, m.c, m.d);
             break;
         case K1_KOM_FOKUS:
             if (m.a == 0)

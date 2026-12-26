@@ -70,7 +70,7 @@ printf '0.11.0\topis\tPliki ze stref: kopia zostaje w Plikach.\n0.10.9\tpoprawki
 "$OBJ/wydanie" ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 "$OUT/ogloszenie1.bin" "$OUT/ogloszenie.bin" >/dev/null
 K1_KLUCZ_PODPISU=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI= "$OBJ/wydanie" ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 \
     "$Z/obcy1.bin" "$OUT/obcy.bin" >/dev/null
-# 0.13.0 (ADR 0056): "Ogłoszenie dnia" — the same announcement signed again 6 days later; NEGATIVE: earlier, another key's
+# 0.13.0 (ADR 0056): "Daily announcement" — the same announcement signed again 6 days later; NEGATIVE: earlier, another key's
 "$OBJ/wydanie" odswiez "$OUT/ogloszenie.bin" $((1795000000 + 6 * 86400)) "$OUT/odswiezone.bin" >/dev/null
 nie() { if "$@" 2>/dev/null; then echo "obrazy_paczki: przyjęte, a nie powinno: $*" >&2; exit 1; fi; }
 nie "$OBJ/wydanie" odswiez "$OUT/ogloszenie.bin" 1794900000 "$Z/x.bin"
@@ -78,7 +78,7 @@ nie "$OBJ/wydanie" odswiez "$OUT/obcy.bin" $((1795000000 + 86400)) "$Z/x.bin"
 nie "$OBJ/wydanie" odswiez "$OUT/ogloszenie1.bin" $((1795000000 + 86400)) "$Z/x.bin"
 nie env K1_KLUCZ_PODPISU= "$OBJ/wydanie" odswiez "$OUT/ogloszenie.bin" $((1795000000 + 86400)) "$Z/x.bin"
 # 0.22.0 step 3 (ADR 0090 pkt 8): the Beta branch. The Main branch's announcement signed again as the Beta's is the same,
-# byte for byte, as one built for the Beta (no format 1 then); "Ogłoszenie dnia" keeps the flag
+# byte for byte, as one built for the Beta (no format 1 then); "Daily announcement" keeps the flag
 flaga() { od -An -tu4 -j "$2" -N4 "$1" | tr -d ' '; } # flaga PLIK PRZESUNIĘCIE — the flags (u32)
 "$OBJ/wydanie" na-bete "$OUT/ogloszenie.bin" 1795000000 "$OUT/beta.bin" >/dev/null
 "$OBJ/wydanie" --galaz beta ogloszenie "$OUT/paczka.k1a" "$Z/opisy" 1795000000 - "$Z/beta2.bin" >/dev/null

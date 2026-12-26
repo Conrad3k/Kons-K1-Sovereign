@@ -121,6 +121,8 @@ static void powitaj(int kl)
     int i;
     s.kl[kl].niepowitany = 0;
     witaj(kl);
+    if (s.kl[kl].rola == K1_ROLA_STREFA)
+        rozmiar_sesji(kl); /* 0.30.0: its first surface in the size its session had */
     if (s.kl[kl].rola == K1_ROLA_APLIKACJA && s.kl[kl].apl == K1_APL_USTAWIENIA) /* the modes to choose from */
         for (i = 0; i < s.n_trybow; i++)
             wyslij(kl, k1_komunikat_nowy(K1_KOM_TRYB, (uint32_t)i + 1, s.tryby[i].hdisplay, s.tryby[i].vdisplay,
@@ -258,6 +260,7 @@ static void przestaw_tryb(void)
     if (przygotuj_tlo() != 0)
         k1_koniec(TAG, "brak pamięci na tło %dx%d", (int)s.W, (int)s.H);
     kurtyna_nowy_rozmiar();
+    animacje_koniec();
     s.x = s.x >= s.W ? s.W - 1 : s.x;
     s.y = s.y >= s.H ? s.H - 1 : s.y;
     for (i = 0; i < MAKS_POW; i++) {
@@ -299,6 +302,7 @@ static void start(void)
     s.ust[K1_UST_MOTYW] = 0;
     s.ust[K1_UST_SEKUNDY] = 0;
     s.ust[K1_UST_MYSZ] = 2;
+    s.ust[K1_UST_GLADZIK] = K1_GLADZIK_DOMYSLNY;
     s.ust[K1_UST_SKALA_EKRANU] = 100; /* 0.21.0 (ADR 0089): skala.c — skala_start after the saved settings */
     for (i = 1; i <= K1_TYPY_MAKS; i++) /* the default application of every file type (ADR 0030) */
         s.ust[K1_UST_OTWIERANIE + i - 1] = k1_dok_domyslna(i);
@@ -414,6 +418,8 @@ static int czas_czekania(void)
     }
     skroc(&czekaj, sen_ekran_czas_ms());   /* 0.29.8: the picture after sleep has not come */
     skroc(&czekaj, kurtyna_czas_ms());     /* 0.29.0: the password screen comes or goes, the picture darkens */
+    skroc(&czekaj, animacje_czas_ms());    /* 0.30.0: a window comes or goes */
+    skroc(&czekaj, gladzik_czas_ms());     /* 0.30.0: scrolling runs on after the fingers let go */
     skroc(&czekaj, wylaczanie_czas_ms());  /* 0.10.7 step 6: the dots of the screen "Wyłączanie" move */
     skroc(&czekaj, pelny_czas_ms());       /* 0.11.0 step 1: the pill over the full screen goes */
     skroc(&czekaj, schowek_czas_ms());     /* step 5: "Wklejono z: …" on a zone's frame goes */
@@ -467,6 +473,7 @@ int main(void)
         powitanie_ms = powitaj_nowych();
         rozmiar_sprawdz(); /* 0.10.5 step 4: a new work area — maximized zone windows follow it */
         sen_ekran_krok();
+        gladzik_krok();
         if (s.zmiana && !s.flip_w_toku && !sen_ekran_zgaszony() && (!s.brak_flip || k1_teraz() - s.ost_klatka >= 1.0 / 60.0)) {
             s.zmiana = 0;
             s.ost_klatka = k1_teraz();

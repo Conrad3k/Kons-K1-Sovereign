@@ -11,7 +11,7 @@
  *  - WRÓĆ: slot B with 0.10.8 → grubenv "try B once"; NEGATIVE: slot B changed — refused.
  * 0.13.0 (ADR 0056; the owner's D1: A): every stream from the zone with its footer (the server's time); the announcement
  * of format 2 only — format 1 refused; one signed 8 days before the server's time: too old (K1_SIEC_FL_OGL_STARE), the
- * same signed again 6 days later ("Ogłoszenie dnia"): fresh; NEGATIVE: no footer — taken as nothing; a package without
+ * same signed again 6 days later ("Daily announcement"): fresh; NEGATIVE: no footer — taken as nothing; a package without
  * its footer — refused; a downloaded version waits (K1_SIEC_FL_ZWLOKA, "Zainstaluj" refused) until an announcement
  * still names it 20 minutes after it was seen; an announcement of an older version withdraws it (the release deleted).
  * 0.22.0 step 3 (ADR 0090): K1 listens to the Main branch — NEGATIVE: the announcement of the Beta branch (beta.bin) is

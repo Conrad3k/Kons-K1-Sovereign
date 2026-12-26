@@ -54,7 +54,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **usypianie urządzeń** | Jądro wyłącza nieużywane urządzenie w czasie pracy (`CONFIG_PM`, runtime PM) — np. Radeon w laptopie z dwiema kartami, gdy pulpit jest na karcie zintegrowanej. Nie mylić z **uśpieniem** komputera. |
 | **uśpienie** (sen; ADR 0109) | Cały komputer śpi: programy stoją, ekran jest zgaszony, pamięć trzyma okna i sesje. W K1 jeden przycisk: „Uśpij”; to samo robi pokrywa, przycisk zasilania i klawisz uśpienia. Jądro wybiera **S3** (pamięć pod prądem, reszta wyłączona) albo **S0ix** (nowsze laptopy: wszystko pod prądem, ale w najgłębszym spoczynku). |
 | **pobudka** | Koniec snu. **Prawdziwa** — obudził użytkownik; **fałszywa** — coś innego przy zamkniętej pokrywie: K1 śpi dalej z ciemnym ekranem; **z budzika** — K1 sam zagląda do baterii i przy 5 % wyłącza komputer. |
-| **blokada** (sesji; ADR 0109) | Ekran hasła nad działającą sesją, po śnie: okna i strefy czekają pod spodem, nikt poza ekranem hasła nie dostaje klawiszy ani kliknięć. Nie to samo co **zablokowanie** („Zablokuj”), które sesję zamyka. |
+| **blokada** (sesji; ADR 0109, 0114) | Ekran hasła nad działającą sesją, po „Zablokuj” i po śnie z hasłem: okna i strefy czekają pod spodem, nikt poza ekranem hasła nie dostaje klawiszy ani kliknięć. Nie to samo co **wylogowanie**, które sesję zamyka. |
 | **kurtyna** (ADR 0110) | Tapeta pod nocnym cieniem, którą ekran zasłania pulpit, dopóki nie ma hasła: przy starcie i w czasie blokady. Za każdym razem inna; po haśle odsłania gotowy pulpit. |
 | **aktualizacja** | Nowsza wersja K1 zapisana do wolnego miejsca A/B dysku; dane zostają; nowa wersja startuje raz na próbę (nie wystartuje — K1 wraca do poprzedniej). Robi się ją w **Ustawieniach → Aktualizacje**: z pendrive'a z nowszą wersją albo **przez sieć**. **Instalator** tylko instaluje K1 na dysku (i włącza Secure Boot). |
 | **nieudana próba** | Nowa wersja po aktualizacji nie wystartowała, więc GRUB uruchomił poprzednią; K1 mówi to raz okienkiem na pulpicie i w Ustawieniach → Aktualizacje. |
@@ -123,7 +123,10 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **przeciągnąć** | Chwycić lewym przyciskiem zaznaczone pliki (albo ikonę) i przesunąć je myszą; przy kursorze karteczka z nazwą i liczbą oraz **znak** — co się stanie po upuszczeniu („Przenieś do…”, „Do Kosza”, „Kopiuj do… (import)”, „Nie można…”). |
 | **przewijanie** | Przesuwanie treści okna kółkiem myszy albo dwoma palcami na touchpadzie — zawsze okna **pod kursorem**, także bez fokusu. Jednostka: 1/120 **ząbka** kółka (`K1_PRZEWIN_ZABEK`); ząbek = 3 wiersze listy (`k1_przewin_wiersze`). Kółko — kierunek klasyczny, dwa palce — **naturalny** (treść jedzie za palcami, decyzja D8). Komunikat `PRZEWIN`, zdarzenie `K1_ZD_PRZEWIJANIE`. Przewija się też lista menu Start (ząbek = 1 wiersz; ma **pasek przewijania** — cienka kreska z boku listy, którą można chwycić). |
 | **gest palców** | Jedno przewijanie dwoma palcami w oknie strefy — od pierwszego ruchu palców do ich zatrzymania. Kompozytor strefy kończy go zdarzeniem `axis_stop` po 200 ms bez ruchu palców albo od razu przed kółkiem, kliknięciem i zmianą okna pod kursorem (`src/strefa/kompozytor/palce.c`); ramkę palców oznacza VMM (`BTN_TOOL_FINGER`). |
-| **touchpad** | Płytka dotykowa laptopa. K1 czyta palce sam (`src/wejscie/touchpad.c`): jeden palec — kursor, dwa — przewijanie, **stuknięcie** — kliknięcie (jeden palec lewy, dwa prawy, trzy środkowy); touchpad, który cały jest przyciskiem: prawy dolny róg albo dwa palce = prawy przycisk. |
+| **touchpad** | Płytka dotykowa laptopa. K1 czyta palce sam (`src/wejscie/touchpad.c`): jeden palec — kursor, dwa — przewijanie, **stuknięcie** — kliknięcie (jeden palec lewy, dwa prawy, trzy środkowy); touchpad, który cały jest przyciskiem: prawy dolny róg albo dwa palce = prawy przycisk. Użytkownik czyta „gładzik” (ang. touchpad). |
+| **szczypanie** | Dwa palce na gładziku rozsuwane albo zbliżane: powiększanie i pomniejszanie w miejscu kursora — zdjęcie w Podglądzie, strona w przeglądarce (`SZCZYPANIE`, ADR 0115; ang. pinch). |
+| **rozpęd** (przewijania) | Przewijanie, które toczy się jeszcze chwilę po puszczeniu gładzika, coraz wolniej; liczy go ekran (`src/ekran/rozped.c`, ADR 0115; ang. momentum). |
+| **gest trzema palcami** | Trzy palce przesunięte razem po gładziku: w górę — wszystkie okna, w dół — pulpit, w bok — następne okno. Zawsze dla pulpitu, nigdy dla okna (`GEST`, ADR 0115). |
 | **upuścić** | Puścić przeciągane pliki nad celem (folder, Kosz, pendrive). Co się stanie, mówi jedna **tabela reguł przeciągania** (źródło, cel — `k1_przeciaganie` w przyborniku, ta sama w Plikach i na pulpicie). Między oknami — **przeciąganie między oknami**. |
 | **okienko** | Mały panel w wyglądzie menu kontekstowego z pytaniem („Przenieść 12 elementów do Kosza?”) albo odmową („Nie możesz: …”) i wierszami odpowiedzi; pokazuje się w miejscu upuszczenia. |
 | **rozmieszczenie pulpitu** | Które aplikacje są przypięte i w jakiej kolejności oraz gdzie leżą ikony; zapisane w skarbcu jako obiekt pulpitu. (Nie mylić z blokiem układu K1-EFI.) |
@@ -136,7 +139,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | Pojęcie | Znaczenie |
 |---|---|
 | **skarbiec** (Blob Vault) | Usługa, która jako jedyna czyta i zapisuje K1-DANE; szyfruje wszystko. |
-| **zablokowanie** („Zablokuj”) | Przycisk w menu Start, tylko gdy magazyn ma hasło: aplikacje się zamykają, skarbiec zapomina klucz i wraca ekran hasła. Bez hasła go nie ma — konto jest jedno, więc zostałoby samo zamknięcie aplikacji. Nie „wyloguj”. |
+| **zablokowanie** („Zablokuj”) | Przycisk w menu Start i na ekranie zabezpieczeń, tylko gdy magazyn ma hasło: zakłada **blokadę**, okna zostają (ADR 0114). |
+| **wylogowanie** („Wyloguj”) | Wiersz ekranu zabezpieczeń (Ctrl+Alt+Del), tylko gdy magazyn ma hasło: aplikacje i sesje się zamykają, skarbiec zapomina klucz, jest ekran hasła jak przy starcie (ADR 0114). |
 | **obiekt** | Jedna rzecz zapisana w skarbcu (ustawienia, notatka, plik). Nigdy nie jest programem do uruchomienia. |
 | **właściciel obiektu** | Kto może dany obiekt czytać; aplikacja widzi tylko swoje obiekty (i to, co użytkownik jej wybierze). |
 | **Pliki** | Aplikacja z dokumentami użytkownika i **jedyne przejście** plików między K1 a strefami (ADR 0027). |
@@ -170,7 +174,11 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **dostęp do pliku** | Prawo aplikacji do jednego pliku, dane przez skarbiec po geście użytkownika („Otwórz za pomocą”, podwójne kliknięcie, okno wyboru pliku); trwa, dopóki aplikacja działa. |
 | **drugi zegar** | Karta w Zegarze pod tarczą: godzina w mieście wybranym przez użytkownika (0.20.5), tylko informacja — czas K1 zostaje polski. Miasta: tabela `K1_MIASTA` (odstęp od UTC i reguła czasu letniego). Nie mówimy „strefa czasowa” — **strefa** to mikro-maszyna. |
 | **gest zgody** | Działanie użytkownika w miejscu rysowanym przez K1 (Pobierz, wybór pliku, „Otwórz za pomocą”, przeciągnięcie) — jest zgodą na przeniesienie pliku. |
-| **czytnik** | Usługa K1, która czyta pendrive z innego komputera (FAT) dla Plików — w klatce, tylko do odczytu; jedyna część K1, która czyta obcy system plików (ADR 0031). |
+| **czytnik** | Usługa K1, która czyta jeden pendrive (FAT, exFAT, NTFS) dla Plików i dla aplikacji, w których użytkownik otworzył plik — w klatce, tylko do odczytu (ADR 0031, 0116). |
+| **pisarz** | Usługa K1, która zapisuje na pendrivie (FAT16, FAT32, exFAT) to, o co użytkownik poprosił w Plikach; startuje po geście, na jedno zadanie, w klatce (ADR 0116). |
+| **wysunąć** | „Wysuń” przy nazwie pendrive'a: K1 kończy jego czytnik, chowa go i mówi, że można go wyjąć (ADR 0116). |
+| **otworzyć wprost** | Otworzyć plik z pendrive'a bez importu: aplikacja K1 czyta go od czytnika, strefa dostaje kopię; w Plikach nic nie przybywa (ADR 0116). |
+| **nazwa pendrive'a** | Etykieta zapisana na pendrivie; bez niej K1 pokazuje rozmiar („Pendrive 32 GB”). |
 | **import** | Przeniesienie pliku z pendrive'a do Plików na wyraźny wybór użytkownika („Importuj”); oryginał zostaje na pendrivie, kopia dostaje pochodzenie „z pendrive'a”. |
 | **ponowny import** | „Importuj” pliku, który już jest w Obrazach / Dokumentach z pendrive'a z tą samą nazwą, rozmiarem i czasem — K1 go pomija i mówi „Pominięto n — już zaimportowane” (decyzja D3). |
 | **zasady nazw** | Co może być nazwą pliku lub folderu w K1 (`k1_nazwy.c`): 1–127 bajtów, bez `\ / : * ? " < > |`, znaków niewidocznych i zmieniających kierunek, bez spacji (każdej szerokości) na brzegach i kropki na końcu, litera ze znakiem diakrytycznym jako jedna litera. Te same w skarbcu i czytniku. |
@@ -201,7 +209,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **karta aplikacji** | Prawa część okna Sklepu: wszystko o wybranej aplikacji — przycisk, rozmiar, pamięć na start, co po zamknięciu, opis, „Może używać” i „Nigdy nie dostanie” (od 0.24.1). Nie mylić z kartą graficzną ani sieciową. |
 | **Podgląd** | Aplikacja, która pokazuje zdjęcie w osobnym oknie: ← / →, obrót widoku, do Kosza, tapeta (ADR 0037). Panel po prawej w Plikach to **szczegóły**, nie „podgląd” (decyzja D1). |
 | **szczegóły** | Panel po prawej w Plikach: ikona, nazwa, typ, rozmiar, daty, pochodzenie zaznaczonego pliku, początek tekstu albo miniatura zdjęcia. |
-| **miniatura** | Zdjęcie zmniejszone do 200 × 150 w szczegółach w Plikach (od dekodera). |
+| **miniatura** | Zdjęcie zmniejszone do 200 × 150 w szczegółach w Plikach (od dekodera); przy dokumencie — obrazek pierwszej strony, który zapisał w nim jego program (ADR 0117). |
+| **ostry fragment** | Widoczna część mocno powiększonego zdjęcia w jego własnych pikselach: dochodzi w Podglądzie, gdy widok się zatrzyma (ADR 0117). |
 | **zdjęcia folderu** (w Podglądzie) | Zdjęcia (rodzina „obrazy”) folderu, z którego użytkownik otworzył zdjęcie w Podglądzie — tylko je Podgląd widzi (do odczytu i do Kosza), do zamknięcia okna (ADR 0037). |
 | **tapeta ze zdjęcia** (tapeta „Zdjęcie”) | Własne zdjęcie użytkownika jako tapeta: w Plikach i w Podglądzie „Ustaw jako tapetę”; ekran przechowuje je w skarbcu i rysuje „wypełniając” ekran (ADR 0032, 0037). |
 
@@ -212,9 +221,10 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **opis ekranu** (ADR 0045) | To, co ekran mówi programowi testowemu (tylko w obrazie testowym): okna i panele, a w nich **elementy** — przyciski, wiersze, kafelki, ikony, zakładki — z nazwą i prostokątem. Testy klikają po nazwach. Bez tekstu użytkownika. |
 | **miejsce zmienne** | Część okna, którą K1 rysuje, ale która zmienia się sama: zegar, liczby, wykresy, numer wersji. W opisie ekranu rodzaj „zmienne” (`K1_EL_ZMIENNE`); zrzut wzorcowy jej nie porównuje. |
 | **zrzut wzorcowy** | Zatwierdzony obraz okna albo panelu K1 (`testy/wzorce/<nazwa>.png`); test porównuje z nim wygląd co do piksela. Zmianę wzorca zatwierdza właściciel (obrazy „przed / po”). Nie „zrzut referencyjny” ani „złoty obraz”. |
-| **ekran zabezpieczeń** | To, co pokazuje Ctrl+Alt+Del: przyciemniony ekran, na środku „Zablokuj” (z hasłem), „Hasło”, „Uruchom ponownie”, „Wyłącz”. Rysuje go tylko K1 (pulpit), nad wszystkim — skrótu nie dostaje żadne okno. Jedyne miejsce po starcie, gdzie wpisuje się hasło K1 (ADR 0061). |
+| **ekran zabezpieczeń** | To, co pokazuje Ctrl+Alt+Del: przyciemniony ekran, na środku „Zablokuj” i „Wyloguj” (z hasłem), „Hasło”, „Uruchom ponownie”, „Wyłącz”. Rysuje go tylko K1 (pulpit), nad wszystkim — skrótu nie dostaje żadne okno. Jedyne miejsce po starcie, gdzie wpisuje się hasło K1 (ADR 0061). |
 | **ekran wyłączania** | Plansza „Wyłączanie” (albo „Ponowne uruchamianie”) z trzema kropkami, którą ekran rysuje nad wszystkim od kliknięcia „Wyłącz” do końca. Nie przy zablokowaniu. |
-| **ekran startu** (strefy) | To, co okno strefy pokazuje, zanim program strefy pokaże swoje okno: „Uruchamiam: <tytuł> · <sesja>…” z ruchomym paskiem w kolorze strefy. Rysuje go VMM. |
+| **ekran startu** (strefy) | To, co okno strefy pokazuje, zanim program strefy pokaże swoje okno: znak aplikacji w kole z krążącym pierścieniem, jej nazwa i „Uruchamianie · <sesja>” (albo ile już pobrano). Rysuje go VMM. |
+| **wejście**, **ślad** (okna; ADR 0113) | Dwa krótkie ruchy, które rysuje ekran: okno podnosi się i nabiera krycia, gdy się pojawia; jego ostatni obraz znika, gdy odchodzi. |
 | **zamyka się (w tle)** | Sesja (strefa) po „zamknij”: okna już nie ma, a maszyna jeszcze kończy pracę — przeglądarka zapisuje sesję. W okienku sesji: „zamyka się…”; otwarcie jej teraz czeka, aż maszyna skończy. |
 | **osobna / wspólna strefa** | Jedna aplikacja na maszynę albo kilka drobnych, zaufanych aplikacji w jednej (ADR 0024). Przeglądarka zawsze osobna. |
 | **stała / jednorazowa** | Strefa pamięta dane między uruchomieniami albo zaczyna zawsze od czysta i wszystko zapomina po zamknięciu. |
@@ -248,7 +258,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **miejsce obrazu** | Jedno z dwóch miejsc na obraz aplikacji ze Sklepu w skarbcu (`k1_ob_obrazu(m, i)`): kawałki i linia obrazu. Jak miejsca A/B wydania K1 — jedno z obrazem, z którym aplikacja startuje, drugie na **nowy obraz**. |
 | **katalog Sklepu** (ADR 0064, 0066 pkt 5, 0094) | Podpisany kluczem wydań plik jednej gałęzi aktualizacji w **wydaniu `k1-sklep`** (od 0.25.0, format 2: `k1-sklep2.bin` — Główna, `k1-sklep2-beta.bin` — Beta): dla każdej aplikacji ze Sklepu i **zgodności bazy** jej **wersja aplikacji**, najstarsza wersja K1, na której działa, i **linia obrazu**; ważny 7 dni od podpisu. Nie nadaje zgód — te są w wierszu aplikacji w K1. Do 0.24.x — `k1-sklep.bin` (format 1) w każdym wydaniu K1; od 0.25.0 zamrożony, tylko dla starszych K1. |
 | **wersja aplikacji** (ADR 0094) | Własny numer X.Y.Z aplikacji ze Sklepu (`strefy/sklep.txt`), niezależny od wersji K1: nowa wersja aplikacji trafia do katalogu Sklepu bez nowego wydania K1. Podnosi ją robot aplikacji (PATCH) albo człowiek (`scripts/wersje-aplikacji.py --nowa`). Nie mylić z wersją K1 (`VERSION`). |
-| **wydanie `k1-sklep`** (ADR 0094) | Stałe wydanie wstępne na GitHubie (nigdy „latest”) z katalogami Sklepu obu gałęzi i obrazami aplikacji (`k1-sklep-<obraz>-<16 cyfr skrótu głównego>.img`). Pisze do niego tylko workflow „Sklep — aplikacje” (`sklep.yml`). |
+| **wydanie `k1-sklep`** (ADR 0094) | Stałe wydanie wstępne na GitHubie (nigdy „latest”) z katalogami Sklepu obu gałęzi i obrazami aplikacji (`k1-sklep-<obraz>-<16 cyfr skrótu głównego>.img`). Pisze do niego tylko workflow „Store apps” (`sklep.yml`). |
 | **spis zainstalowanych** | Odczyt **linii obrazu** każdej aplikacji ze Sklepu ze skarbca raz po starcie (nadzorca `sklep.c`) — skąd K1 wie, co jest zainstalowane (menu Start, pasek, okno Sklepu, linia dla VMM-a). |
 | **program aplikacji** (ADR 0097) | Co uruchamia strefa aplikacji ze Sklepu: wiersz `K1_APL_STREFY` (`src/strefa/gosc/aplikacja.h`). **Program z warstwy** (`WARSTWA`) jest z pakietów Debiana w **warstwie aplikacji**; **program z paczki** (`PACZKA`) strefa pobiera od producenta, bo jego plików nie rozpowszechniamy (Discord). |
 | **silnik aplikacji** (ADR 0097) | Jak uruchomić program aplikacji: `CHROMIUM` — z argumentami Chromium (Wayland, karta) i próbą szybkiej grafiki, `ZWYKLY` — bez argumentów. |
@@ -300,6 +310,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **Posłuchaj** (scena) | Druga próba K1: cichy szum po kolei w każdym paśmie (Bas, Niski środek, Środek, Góra), który przechodzi przez scenę — słychać, skąd gra każde pasmo. Gra na wyjściu, które gra teraz. |
 | **zwrotnica** | Filtr, który dzieli dźwięk na pasma sceny (przy 120, 500 i 4000 Hz) tak, że razem dają z powrotem ten sam dźwięk. |
 | **przezroczystość** | Jeden strumień 16 bitów przy głośności 100 % (bez korektora i sceny) dochodzi do karty 16-bitowej bez żadnej zmiany, próbka w próbkę. |
+| **częstotliwość karty** (ADR 0118) | Ile próbek na sekundę gra karta dźwiękowa: zwykle 48 kHz, a przy muzyce w słuchawkach tyle, ile ma plik (do 192 kHz). Po angielsku: „sample rate”. |
 | **format karty** | Liczba bitów, którą karta dźwiękowa naprawdę gra (24, 20 albo 16); usługa dźwięku wybiera najlepszy, który karta przyjmie, i pisze go w logu („karta gra 24 bity”). |
 | **okienko paska** | Małe okienko pod ikoną górnego paska, otwierane jej kliknięciem — „Dźwięk”, bateria: **okienko baterii** (procent, stan, czas, pobór mocy), od 0.23.0 słońce: **okienko jasności** (suwak i procent) i od 0.18.0 sieć: **okienko sieci** (Wi-Fi albo kabel, stan, sygnał albo czas połączenia, „Ustawienia sieci”). Otwarte najwyżej jedno; zamyka je drugie kliknięcie albo kliknięcie obok. Ikony stanu na pasku stoją w **pigułce** (zaokrąglone tło za siecią, baterią i dźwiękiem). |
 | **kompozytor** (strefy) | Nasz program w strefie przeglądarki (`src/strefa/kompozytor`): serwer Wayland, który pokazuje okna przeglądarki na wyświetlaczu gościa i podaje im klawiaturę i mysz. |
@@ -377,5 +388,6 @@ mają obok objaśnienie, np. „Skarbiec (data vault)”.
 | słowo „USUŃ” | “DELETE” |
 | uśpienie, „Uśpij” | sleep, “Sleep” |
 | „Zablokuj” | “Lock” |
+| „Wyloguj” | “Log out” |
 | „Twój komputer” | “Your computer” |
 | klucz K1 (karta klucza) | K1's key |

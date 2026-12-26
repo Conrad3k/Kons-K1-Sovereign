@@ -55,7 +55,7 @@ static struct obraz wczytaj(const char *kat, const char *nazwa)
 
 static int otworz(struct fat *f, struct obraz *o)
 {
-    struct fat_nosnik n = { czytaj, o, o->n };
+    struct k1_nosnik n = { czytaj, o, o->n };
     return fat_otworz(f, &n);
 }
 
@@ -144,7 +144,7 @@ static int kawalkami(const struct fat_wpis *w, struct fat *f)
 static int wzor(const struct fat_wpis *w, struct fat *f, uint32_t naglowek)
 {
     n_tresc = 0;
-    if (w == NULL || fat_czytaj(f, w->klaster, w->rozmiar, w->rozmiar, do_tresci, NULL) != 0 || n_tresc != w->rozmiar)
+    if (w == NULL || fat_czytaj_od(f, NULL, w->klaster, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) != 0 || n_tresc != w->rozmiar)
         return 0;
     for (uint32_t i = naglowek; i < n_tresc; i++)
         if (tresc[i] != (uint8_t)((i * 31 + 7) % 251))
@@ -169,7 +169,7 @@ static void fat12(const char *kat)
     w = znajdz("Zdjęcie Łódź.txt");
     EXPECT(w != NULL && !w->folder && w->rozmiar == 4 && czas_bliski(w->czas));
     n_tresc = 0;
-    EXPECT(w != NULL && fat_czytaj(&f, w->klaster, w->rozmiar, 100, do_tresci, NULL) == 0 && n_tresc == 4 &&
+    EXPECT(w != NULL && fat_czytaj_od(&f, NULL, w->klaster, w->rozmiar, 0, 100, do_tresci, NULL) == 0 && n_tresc == 4 &&
            memcmp(tresc, "abc\n", 4) == 0);
     EXPECT(wzor(znajdz("KROTKA.TXT"), &f, 0));
     EXPECT(znajdz("UKRYTY.TXT") == NULL);
@@ -179,7 +179,7 @@ static void fat12(const char *kat)
     EXPECT(n_spis == 1 && folder(&f, spis[0].klaster) == 0 && n_spis == 1 && wzor(znajdz("OBRAZ.PNG"), &f, 8));
     /* the start of a file only (czytnik: its type) */
     n_tresc = 0;
-    EXPECT(fat_czytaj(&f, spis[0].klaster, spis[0].rozmiar, 64, do_tresci, NULL) == 0 && n_tresc == 64 &&
+    EXPECT(fat_czytaj_od(&f, NULL, spis[0].klaster, spis[0].rozmiar, 0, 64, do_tresci, NULL) == 0 && n_tresc == 64 &&
            k1_dok_typ(tresc, n_tresc, spis[0].rozmiar) == K1_TYP_PNG);
     /* damaged: the boot sector */
     o.d[11] = 0x01; /* 513 bytes per sector */
@@ -225,10 +225,10 @@ static void fat16(const char *kat)
         f.bufor_jest = 0;
         przed = o.odczytow;
         policzone = 0; /* a file "of 4 GiB" in a loop: at most the whole volume is read, then an error */
-        EXPECT(fat_czytaj(&f, k, 0xffffffffu, 0xffffffffu, licz, NULL) == FAT_BLAD_USZKODZONY &&
+        EXPECT(fat_czytaj_od(&f, NULL, k, 0xffffffffu, 0, 0xffffffffu, licz, NULL) == FAT_BLAD_USZKODZONY &&
                policzone <= (uint64_t)(f.klastrow + 1) * f.klaster);
         n_tresc = 0;
-        EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == 0); /* the size bounds the reading */
+        EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == 0); /* the size bounds the reading */
         EXPECT(o.odczytow - przed < 200000);
         ustaw_fat16(&o, &f, druga, stara);
     }
@@ -236,19 +236,19 @@ static void fat16(const char *kat)
     ustaw_fat16(&o, &f, k, 0xffff);
     f.bufor_jest = 0;
     n_tresc = 0;
-    EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
     /* a free cluster, a bad one, one beyond the volume in the chain */
     ustaw_fat16(&o, &f, k, 0);
     f.bufor_jest = 0;
-    EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
     ustaw_fat16(&o, &f, k, 0xfff7);
     f.bufor_jest = 0;
-    EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
     ustaw_fat16(&o, &f, k, (uint16_t)(f.klastrow + 2));
     f.bufor_jest = 0;
-    EXPECT(fat_czytaj(&f, k, w->rozmiar, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
-    EXPECT(fat_czytaj(&f, 1, 10, 10, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
-    EXPECT(fat_czytaj(&f, f.klastrow + 2, 10, 10, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, k, w->rozmiar, 0, w->rozmiar, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, 1, 10, 0, 10, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
+    EXPECT(fat_czytaj_od(&f, NULL, f.klastrow + 2, 10, 0, 10, do_tresci, NULL) == FAT_BLAD_USZKODZONY);
     EXPECT(folder(&f, f.klastrow + 2) == FAT_BLAD_USZKODZONY);
     /* the entry of a file pointing beyond the volume: not shown */
     {
@@ -390,25 +390,27 @@ static void lista(void)
     static struct k1_pen_wpis w[3];
     static struct k1_dok_wpis d[K1_PEN_WPISOW];
     static uint8_t buf[K1_PEN_LISTA_MAKS + 8];
+    uint64_t gdzie[3] = { 0, 0, 0 };
     size_t dl;
     int wiecej = -1;
-    w[0] = (struct k1_pen_wpis){ 5, K1_DOK_FOLDER, 0, 0, 0, "DCIM" };
-    w[1] = (struct k1_pen_wpis){ 9, K1_DOK_PLIK, K1_TYP_JPEG, 3000000, 1700000000, "Łódź.jpg" };
-    w[2] = (struct k1_pen_wpis){ 12, K1_DOK_PLIK, K1_TYP_INNY, 0xffffffffu, 0, "film.mp4" };
-    dl = k1_pen_lista_zapisz(w, 3, 7, 1, buf);
+    w[0] = (struct k1_pen_wpis){ 105, K1_DOK_FOLDER, 0, 0, 0, 11, "DCIM" };
+    w[1] = (struct k1_pen_wpis){ 109, K1_DOK_PLIK, K1_TYP_JPEG, 3000000, 1700000000, 0x1234567890ull, "Łódź.jpg" };
+    w[2] = (struct k1_pen_wpis){ 112, K1_DOK_PLIK, K1_TYP_INNY, 0x1ffffffffull, 0, 12, "film.mp4" };
+    dl = k1_pen_lista_zapisz(w, 3, 107, 1, buf);
     EXPECT(dl == K1_PEN_LISTA_NAGL + 3 * K1_PEN_WPIS_BAJTY);
-    EXPECT(k1_pen_lista_czytaj(buf, dl, 7, d, K1_PEN_WPISOW, &wiecej) == 3 && wiecej == 1);
-    EXPECT(d[1].id == 9 && d[1].rodzic == 7 && d[1].typ == K1_TYP_JPEG && d[1].rozmiar == 3000000 &&
+    EXPECT(k1_pen_lista_czytaj(buf, dl, 107, d, gdzie, K1_PEN_WPISOW, &wiecej) == 3 && wiecej == 1 &&
+           gdzie[0] == 11 && gdzie[1] == 0x1234567890ull && d[2].rozmiar == 0x1ffffffffull);
+    EXPECT(d[1].id == 109 && d[1].rodzic == 107 && d[1].typ == K1_TYP_JPEG && d[1].rozmiar == 3000000 &&
            d[1].zmieniono == 1700000000 && d[1].pochodzenie == K1_POCH_PENDRIVE && strcmp(d[1].nazwa, "Łódź.jpg") == 0);
-    EXPECT(k1_pen_lista_czytaj(buf, dl, 8, d, K1_PEN_WPISOW, &wiecej) == -1);     /* another folder's list */
-    EXPECT(k1_pen_lista_czytaj(buf, dl - 1, 7, d, K1_PEN_WPISOW, &wiecej) == -1); /* length */
-    EXPECT(k1_pen_lista_czytaj(buf, dl, 7, d, 2, &wiecej) == -1);                 /* room */
-    EXPECT(k1_pen_lista_czytaj(buf, 8, 7, d, K1_PEN_WPISOW, &wiecej) == -1);
+    EXPECT(k1_pen_lista_czytaj(buf, dl, 108, d, NULL, K1_PEN_WPISOW, &wiecej) == -1);     /* another folder's list */
+    EXPECT(k1_pen_lista_czytaj(buf, dl - 1, 107, d, NULL, K1_PEN_WPISOW, &wiecej) == -1); /* length */
+    EXPECT(k1_pen_lista_czytaj(buf, dl, 107, d, NULL, 2, &wiecej) == -1);                 /* room */
+    EXPECT(k1_pen_lista_czytaj(buf, 8, 107, d, NULL, K1_PEN_WPISOW, &wiecej) == -1);
 #define ZLE(pole, wartosc)                                                                                        \
     do {                                                                                                          \
         uint8_t kopia = buf[pole];                                                                                \
         buf[pole] = (uint8_t)(wartosc);                                                                           \
-        EXPECT(k1_pen_lista_czytaj(buf, dl, 7, d, K1_PEN_WPISOW, &wiecej) == -1);                                 \
+        EXPECT(k1_pen_lista_czytaj(buf, dl, 107, d, NULL, K1_PEN_WPISOW, &wiecej) == -1);                                 \
         buf[pole] = kopia;                                                                                        \
     } while (0)
     ZLE(0, 'X');                                                    /* magic */
@@ -418,16 +420,16 @@ static void lista(void)
     ZLE(K1_PEN_LISTA_NAGL + K1_PEN_WPIS_BAJTY + 5, 0);              /* a file without one */
     ZLE(K1_PEN_LISTA_NAGL + K1_PEN_WPIS_BAJTY + 5, K1_TYPY_MAKS + 1);
     ZLE(K1_PEN_LISTA_NAGL + 6, 1);                                  /* padding */
-    ZLE(K1_PEN_LISTA_NAGL + 2 * K1_PEN_WPIS_BAJTY + 12, 1);         /* size over 4 GiB */
+    ZLE(K1_PEN_LISTA_NAGL + 2 * K1_PEN_WPIS_BAJTY + 15, 0x80);      /* size over INT64_MAX */
     ZLE(K1_PEN_LISTA_NAGL + 2 * K1_PEN_WPIS_BAJTY + 23, 0x80);      /* negative time */
-    ZLE(K1_PEN_LISTA_NAGL + 24, '/');                               /* a name a K1 file cannot have */
-    ZLE(K1_PEN_LISTA_NAGL + 24, 0);                                 /* empty name */
-    ZLE(K1_PEN_LISTA_NAGL + 24 + 6, 'x');                           /* bytes after the NUL */
-    ZLE(K1_PEN_LISTA_NAGL + K1_PEN_WPIS_BAJTY, 5);                  /* the same id twice */
-    ZLE(K1_PEN_LISTA_NAGL, 7);                                      /* the folder itself */
-    ZLE(K1_PEN_LISTA_NAGL, 0);                                      /* id 0 */
+    ZLE(K1_PEN_LISTA_NAGL + 32, '/');                               /* a name a K1 file cannot have */
+    ZLE(K1_PEN_LISTA_NAGL + 32, 0);                                 /* empty name */
+    ZLE(K1_PEN_LISTA_NAGL + 32 + 6, 'x');                           /* bytes after the NUL */
+    ZLE(K1_PEN_LISTA_NAGL + K1_PEN_WPIS_BAJTY, 105);                 /* the same id twice */
+    ZLE(K1_PEN_LISTA_NAGL, 107);                                     /* the folder itself */
+    ZLE(K1_PEN_LISTA_NAGL, 99);                                     /* a number of the standard folders */
     ZLE(K1_PEN_LISTA_NAGL + 3, 0x80);                               /* id over K1_PEN_ID_MAKS */
-    EXPECT(k1_pen_lista_czytaj(buf, k1_pen_lista_zapisz(w, 0, 0, 0, buf), 0, d, K1_PEN_WPISOW, &wiecej) == 0 && wiecej == 0);
+    EXPECT(k1_pen_lista_czytaj(buf, k1_pen_lista_zapisz(w, 0, 0, 0, buf), 0, d, NULL, K1_PEN_WPISOW, &wiecej) == 0 && wiecej == 0);
 }
 
 int main(int argc, char **argv)

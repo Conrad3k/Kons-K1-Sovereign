@@ -113,6 +113,15 @@ void dekoder_przerwij(void)
     }
 }
 
+void dekoder_od_nowa(void)
+{
+    odpowiedz = 1; /* not a failure */
+    zamknij();
+    chce.id = robi.id = 0;
+    czytany_id = 0; /* the answer of the other source is dropped before it comes here (k1_zrodlo) */
+    odlozone = 0;
+}
+
 static void czytaj(void)
 {
     czytany_id = robi.id;
@@ -222,7 +231,7 @@ static void jeden(const struct k1_komunikat *k, int *fd)
         opis(*fd);
     } else if (k->typ == K1_KOM_DEKM_PROBKI && robi.tryb == K1_MUZ_TRYB_GRAJ) {
         odpowiedz = k->c != 0;
-        granie_czesc(robi.id, (uint32_t)k->a, (uint32_t)k->b, k->c, *fd);
+        granie_czesc(robi.id, (uint32_t)k->a, (uint32_t)k->b, k->c, (uint32_t)k->d, *fd);
         *fd = -1; /* granie keeps it */
     } else if (k->typ == K1_KOM_DEKM_BLAD) {
         odpowiedz = 1;

@@ -21,8 +21,8 @@
 
 static int32_t przesuniecie, reszta; /* px the list is scrolled by; parts of a notch */
 static int nad = -1;                 /* the row under the pointer (an index of kolejnosc; album: -2 - index) */
-static int nad_otworz;
-static struct k1_przycisk otworz_b;
+static int nad_otworz, nad_wroc;
+static struct k1_przycisk otworz_b, wroc_b; /* wroc_b: from a USB stick back to the library (0.30.0) */
 
 /* The rows: for each track (k) its album's heading first when the album changes. Calls `f` for each row with its top
  * (list coordinates) and returns the height of them all. */
@@ -161,7 +161,8 @@ static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
     static const char *const kolumny[] = { "#", TS("Tytuł"), TS("Wykonawca"), TS("Jakość") };
     static const int32_t x[] = { KOL_NR, KOL_TYTUL, KOL_WYKONAWCA, KOL_JAKOSC };
     char t[96];
-    int32_t w = k1_tekst(o, K1_CZ_TYTUL, LEWY, NAGLOWEK_Y + 42, T("Biblioteka"), k1_kolor(m->tekst, 255), 0);
+    int32_t w = k1_tekst(o, K1_CZ_TYTUL, LEWY, NAGLOWEK_Y + 42, z_pendrive() ? T("Muzyka z pendrive'a") : T("Biblioteka"),
+                        k1_kolor(m->tekst, 255), 0);
     if (n_utworow > 0) {
         podsumowanie(t, sizeof t);
         k1_tekst(o, K1_CZ_MALA, LEWY + w + 16, NAGLOWEK_Y + 41, t, k1_kolor(m->tekst2, 255), 0);
@@ -176,6 +177,13 @@ static void naglowek(struct k1_obraz *o, const struct k1_motyw *m)
                                      T("Otwórz…"), K1_PRZ_ZWYKLY };
     otworz_b.w = PRAWY - otworz_b.x;
     k1_przycisk(o, m, &otworz_b, K1_CZ_MALA_MOCNA, nad_otworz, apl.kanaly[KANAL_SKARBIEC].fd >= 0);
+    wroc_b = (struct k1_przycisk){ 0, 0, 0, 0, "", K1_PRZ_ZWYKLY };
+    if (!z_pendrive())
+        return;
+    wroc_b = (struct k1_przycisk){ 0, NAGLOWEK_Y + 16, k1_tekst_szer(K1_CZ_MALA_MOCNA, T("Moja biblioteka")) + 32, 36,
+                                   T("Moja biblioteka"), K1_PRZ_ZWYKLY };
+    wroc_b.x = otworz_b.x - 8 - wroc_b.w;
+    k1_przycisk(o, m, &wroc_b, K1_CZ_MALA_MOCNA, nad_wroc, 1);
 }
 
 void lista_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
@@ -207,22 +215,26 @@ int lista_wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
 {
     struct trafienie t = { y - LISTA_Y + przesuniecie, -1 };
     int o = rodzaj != K1_WSK_WYJSCIE && k1_przycisk_pod(&otworz_b, 1, x, y) == 0;
+    int wr = rodzaj != K1_WSK_WYJSCIE && z_pendrive() && k1_przycisk_pod(&wroc_b, 1, x, y) == 0;
     if (rodzaj != K1_WSK_WYJSCIE && y >= LISTA_Y && y < ODTW_Y && x >= LEWY - 12 && x < PRAWY + 12)
         wiersze(traf, &t);
-    if (t.k != nad || o != nad_otworz) {
+    if (t.k != nad || o != nad_otworz || wr != nad_wroc) {
         nad = t.k;
+        nad_wroc = wr;
         nad_otworz = o;
         k1_apl_odswiez(&apl);
     }
     if (rodzaj != K1_WSK_PUSZCZENIE || przycisk != K1_PRZYCISK_LEWY)
-        return o || t.k != -1;
+        return o || wr || t.k != -1;
     if (o)
         wybierz();
+    else if (wr)
+        biblioteka_wroc();
     else if (t.k >= 0)
         graj(utwory[kolejnosc[t.k]].id);
     else if (t.k <= -2)
         graj(utwory[kolejnosc[-2 - t.k]].id);
-    return o || t.k != -1;
+    return o || wr || t.k != -1;
 }
 
 void lista_przewin(int32_t dy)

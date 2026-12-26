@@ -206,21 +206,24 @@ static void loguj(size_t n, int fd, const char *rodzaj)
     k1_log(TAG, "urządzenie %zu: %s „%s” (%04x:%04x:%04x)", n, rodzaj, nazwa, id.bustype, id.vendor, id.product);
 }
 
-/* A touchpad that marks palms (hid-multitouch, 0.14.8 step 4): slots with their own positions in the same ranges as
- * ABS_X/ABS_Y (the kernel copies them for a pointer — input_mt_init_slots) and a tool type up to MT_TOOL_PALM. */
-static int znaczy_dlonie(int fd, const unsigned long *bezwzgl, const unsigned long *wlasc, const struct input_absinfo *ax,
-                         const struct input_absinfo *ay)
+/* A touchpad that tells its contacts apart: slots with their own positions in the same ranges as ABS_X/ABS_Y (the kernel
+ * copies them for a pointer — input_mt_init_slots). `dlonie`: and it marks palms (hid-multitouch, 0.14.8 step 4) — a tool
+ * type up to MT_TOOL_PALM. A "semi" one knows only the box around two fingers: no slots for us. */
+static int ma_sloty(int fd, const unsigned long *bezwzgl, const unsigned long *wlasc, const struct input_absinfo *ax,
+                    const struct input_absinfo *ay, int *dlonie)
 {
     struct input_absinfo nx, ny, narz;
-    if (!BIT_JEST(bezwzgl, ABS_MT_SLOT) || !BIT_JEST(bezwzgl, ABS_MT_TRACKING_ID) || !BIT_JEST(bezwzgl, ABS_MT_TOOL_TYPE) ||
+    *dlonie = 0;
+    if (!BIT_JEST(bezwzgl, ABS_MT_SLOT) || !BIT_JEST(bezwzgl, ABS_MT_TRACKING_ID) ||
         !BIT_JEST(bezwzgl, ABS_MT_POSITION_X) || !BIT_JEST(bezwzgl, ABS_MT_POSITION_Y) ||
         BIT_JEST(wlasc, INPUT_PROP_SEMI_MT))
         return 0;
     if (ioctl_k1(fd, EVIOCGABS(ABS_MT_POSITION_X), &nx) < 0 || ioctl_k1(fd, EVIOCGABS(ABS_MT_POSITION_Y), &ny) < 0 ||
-        ioctl_k1(fd, EVIOCGABS(ABS_MT_TOOL_TYPE), &narz) < 0)
+        nx.minimum != ax->minimum || nx.maximum != ax->maximum || ny.minimum != ay->minimum || ny.maximum != ay->maximum)
         return 0;
-    return narz.maximum >= MT_TOOL_PALM && nx.minimum == ax->minimum && nx.maximum == ax->maximum &&
-           ny.minimum == ay->minimum && ny.maximum == ay->maximum;
+    *dlonie = BIT_JEST(bezwzgl, ABS_MT_TOOL_TYPE) && ioctl_k1(fd, EVIOCGABS(ABS_MT_TOOL_TYPE), &narz) >= 0 &&
+              narz.maximum >= MT_TOOL_PALM;
+    return 1;
 }
 
 /* What the device at fd is (MYSZ | KLAWIATURA, TOUCHPAD; 0: none of them); a touchpad gets its ranges. */
@@ -229,7 +232,7 @@ static int rozpoznaj(struct urzadzenie *d, int fd)
     unsigned long typy[EV_MAX / BITY_NA_LONG + 1], klawisze[KEY_MAX / BITY_NA_LONG + 1],
         wzgledne[REL_MAX / BITY_NA_LONG + 1], bezwzgl[ABS_MAX / BITY_NA_LONG + 1], wlasc[INPUT_PROP_MAX / BITY_NA_LONG + 1];
     struct input_absinfo ax, ay;
-    int r = 0;
+    int r = 0, dlonie;
     memset(typy, 0, sizeof typy);
     memset(klawisze, 0, sizeof klawisze);
     memset(wzgledne, 0, sizeof wzgledne);
@@ -251,8 +254,8 @@ static int rozpoznaj(struct urzadzenie *d, int fd)
         BIT_JEST(klawisze, BTN_TOUCH) && BIT_JEST(klawisze, BTN_TOOL_FINGER) && !BIT_JEST(wlasc, INPUT_PROP_DIRECT) &&
         ioctl_k1(fd, EVIOCGABS(ABS_X), &ax) == 0 && ioctl_k1(fd, EVIOCGABS(ABS_Y), &ay) == 0) {
         tp_start(&d->tp, &ax, &ay, BIT_JEST(wlasc, INPUT_PROP_BUTTONPAD) != 0);
-        if (znaczy_dlonie(fd, bezwzgl, wlasc, &ax, &ay))
-            tp_dlonie(&d->tp);
+        if (ma_sloty(fd, bezwzgl, wlasc, &ax, &ay, &dlonie))
+            tp_sloty(&d->tp, dlonie);
         r = TOUCHPAD;
     }
     /* volume keys (or, 0.14.8 step 4, the microphone's: hid-asus gives the vendor keys of an ASUS keyboard as a device
@@ -271,6 +274,8 @@ static const char *rodzaj_nazwa(const struct urzadzenie *d)
     int r = d->rodzaj & ~KLAWISZE, g = (d->rodzaj & GLOSNOSC) != 0;
     if (d->rodzaj == TOUCHPAD && d->tp.dlonie)
         return d->tp.przyciskowy ? "touchpad (cały jest przyciskiem, rozpoznaje dłoń)" : "touchpad (rozpoznaje dłoń)";
+    if (d->rodzaj == TOUCHPAD && d->tp.sa_sloty)
+        return d->tp.przyciskowy ? "touchpad (cały jest przyciskiem, rozróżnia palce)" : "touchpad (rozróżnia palce)";
     if (d->rodzaj == TOUCHPAD)
         return d->tp.przyciskowy ? "touchpad (cały jest przyciskiem)" : "touchpad";
     if (r == 0)

@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "k1_aplikacja.h"
+#include "k1_zrodlo.h"
 #include "k1_komunikat.h"
 
 /* What is wanted: file `id` with content generation `gen`, `dlugosc` bytes, at most `mw` × `mh` pixels; `cel` is the
@@ -23,6 +24,7 @@ struct k1_dek_praca {
     uint64_t dlugosc;
     int32_t mw, mh;
     int cel;
+    int32_t cx, cy, cw, ch; /* 0.30.0: only this part of the photo, in its pixels as seen; cw 0: all of it */
 };
 
 /* The answer: blad = 0 and w × h pixels in the sealed memfd given with it (the photo itself has zw × zh, turned as
@@ -38,6 +40,7 @@ struct k1_dekodowanie {
     int kanal;     /* the entry of apl->kanaly[] for the channel to dekoder (its function calls k1_dek_odbierz) */
     int nadzorca;  /* where K1_KOM_DEKODER goes */
     int skarbiec;  /* where DOK_CZYTAJ goes (-1: none) */
+    struct k1_zrodlo *zrodlo; /* …or, in a window that also reads USB sticks (0.30.0): through this (NULL: skarbiec) */
     /* 1 when the work is still wanted as it is (the file unchanged); may correct p->dlugosc. NULL: always. */
     int (*aktualna)(struct k1_dek_praca *p);
     /* the answer for `p`; `fd` (the pixels, or -1) is closed after it returns */

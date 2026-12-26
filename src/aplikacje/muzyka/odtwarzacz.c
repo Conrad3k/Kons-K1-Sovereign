@@ -2,10 +2,12 @@
  * performer and album), in the middle ⏮ ⏯ ⏭ and the progress bar (what is decoded already shows lighter; a click or a
  * drag moves to that place — within what is decoded), on the right the quality badge of the file and what it is
  * ("FLAC · 24 bity · 96 kHz"). The badge — the owner's wish, as Apple Music shows it: "Lossless" (lossless, 16 bits and
- * more), "Hi-Res Lossless" (24 bits and more above 48 kHz; K1_MUZ_JAKOSCI) — says what the file is, the details too.
+ * more), "Hi-Res Lossless" (24 bits and more above 48 kHz; K1_MUZ_JAKOSCI) — says what the file is, the details too; a file
+ * above 48 kHz the card plays lower: "96 → 48 kHz" (0.30.0, ADR 0118), and why, over the player, while the pointer is there.
  * A message (an error of the track, no sound card) floats above the player. Part of Muzyka (muzyka.h). */
 #include <stdio.h>
 
+#include "k1_dzwiek.h"
 #include "k1_jezyk.h"
 #include "k1_opis_klient.h"
 #include "muzyka.h"
@@ -18,7 +20,10 @@
 #define POSTEP_W 360
 #define POSTEP_Y (ODTW_Y + 80)
 
-enum { B_POPRZEDNI, B_GRAJ, B_NASTEPNY, B_POSTEP, N_B };
+#define JAKOSC_X (SZER - 24 - 220)       /* the badge and the details on the right */
+#define JAKOSC_W 220
+
+enum { B_POPRZEDNI, B_GRAJ, B_NASTEPNY, B_POSTEP, B_JAKOSC, N_B };
 static int nad = -1, wcisniety = -1;
 static int ciagnie;      /* the progress bar is held */
 static int32_t ciagnie_x;
@@ -85,6 +90,7 @@ static int dostepny(int b)
 {
     switch (b) {
     case B_GRAJ: return n_utworow > 0 && g_stan != G_LADUJE;
+    case B_JAKOSC: return 0; /* nothing to press: it only says how the track plays */
     case B_POSTEP: return (g_stan == G_GRA || g_stan == G_PAUZA) && graj_dlugosc() > 0;
     default: return g_id != 0 && pozycja_utworu(g_id) >= 0;
     }
@@ -113,11 +119,11 @@ static void postep(struct k1_obraz *o, const struct k1_motyw *m)
         if (nad == B_POSTEP || ciagnie)
             k1_kolo(o, POSTEP_X + POSTEP_W * p, POSTEP_Y, 6, k1_kolor(m->akcent, 255));
     }
-    k1_muz_czas((uint32_t)(poz / (K1_MUZ_CZESTOTLIWOSC / 1000)), t, sizeof t);
+    k1_muz_czas((uint32_t)(poz * 1000 / graj_hz()), t, sizeof t);
     if (g_id == 0 || dl == 0)
         snprintf(t, sizeof t, "0:00");
     k1_tekst(o, K1_CZ_MALA, POSTEP_X - 14 - k1_tekst_szer(K1_CZ_MALA, t), POSTEP_Y + 5, t, k1_kolor(m->tekst2, 255), 0);
-    k1_muz_czas((uint32_t)(dl / (K1_MUZ_CZESTOTLIWOSC / 1000)), t, sizeof t);
+    k1_muz_czas((uint32_t)(dl * 1000 / graj_hz()), t, sizeof t);
     if (g_id == 0 || dl == 0)
         snprintf(t, sizeof t, "0:00");
     k1_tekst(o, K1_CZ_MALA, POSTEP_X + POSTEP_W + 14, POSTEP_Y + 5, t, k1_kolor(m->tekst2, 255), 0);
@@ -144,25 +150,46 @@ static void utwor_grany(struct k1_obraz *o, const struct k1_motyw *m)
         op = &u->o;
     if (op != NULL) {
         int j = k1_muz_jakosc(op);
-        int32_t w = odznaka_szer(j, 0), prawy = SZER - 24;
-        muz_szczegoly(op, linia, sizeof linia);
+        int32_t w = odznaka_szer(j, 0), prawy = JAKOSC_X + JAKOSC_W;
+        int powod;
+        muz_szczegoly(op, graj_karta(&powod), linia, sizeof linia);
         if (w > 0)
             odznaka(o, m, prawy - w, ODTW_Y + 24, j, 0);
         k1_tekst(o, K1_CZ_MALA, prawy - k1_tekst_szer(K1_CZ_MALA, linia), ODTW_Y + 70, linia, k1_kolor(m->tekst2, 255), 0);
-        k1_el(K1_EL_ZMIENNE, "jakość", prawy - 220, ODTW_Y + 22, 220, 54, 0);
+        k1_el(K1_EL_ZMIENNE, "jakość", JAKOSC_X, ODTW_Y + 22, JAKOSC_W, 54, 0);
+    }
+}
+
+/* How a file above 48 kHz plays now, in a sentence (the pointer over the quality); NULL: nothing to say. */
+static const char *o_czestotliwosci(void)
+{
+    const struct k1_muz_opis *op = graj_opis();
+    int powod;
+    uint32_t gra = graj_karta(&powod);
+    if (op == NULL || op->czestotliwosc <= K1_MUZ_CZESTOTLIWOSC || gra == 0)
+        return NULL;
+    if (gra == op->czestotliwosc)
+        return T("Karta gra w częstotliwości pliku, bez przeliczania.");
+    switch (powod) {
+    case K1_DZW_HZ_GLOSNIKI: return T("Pełną częstotliwość pliku słychać w słuchawkach na kablu.");
+    case K1_DZW_HZ_EFEKTY: return T("Pełna częstotliwość pliku gra bez korektora i Kons Spatial Audio.");
+    case K1_DZW_HZ_KARTA: return T("Karta dźwiękowa nie gra w częstotliwości tego pliku.");
+    default: return T("Plik jest długi albo ma ponad 192 kHz, więc K1 gra go w niższej częstotliwości.");
     }
 }
 
 static void wiadomosc(struct k1_obraz *o, const struct k1_motyw *m)
 {
+    const char *opis = nad == B_JAKOSC ? o_czestotliwosci() : NULL, *tekst = opis != NULL ? opis : komunikat;
     int32_t w;
-    if (komunikat == NULL)
+    if (tekst == NULL)
         return;
-    w = k1_tekst_szer(K1_CZ_MALA, komunikat) + 32;
+    w = k1_tekst_szer(K1_CZ_MALA, tekst) + 32;
     k1_cien(o, (float)(SZER - w) / 2, ODTW_Y - 48, (float)w, 32, 16, 2, 8, 40);
     k1_zaokraglony(o, (float)(SZER - w) / 2, ODTW_Y - 48, (float)w, 32, 16, k1_kolor(m->pole, 255));
     k1_obrys(o, (float)(SZER - w) / 2, ODTW_Y - 48, (float)w, 32, 16, 1.0f, k1_kolor(m->linia, 255));
-    k1_tekst(o, K1_CZ_MALA, (SZER - w) / 2 + 16, ODTW_Y - 27, komunikat, k1_kolor(m->akcent_tekst, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, (SZER - w) / 2 + 16, ODTW_Y - 27, tekst,
+             k1_kolor(opis != NULL ? m->tekst : m->akcent_tekst, 255), 0);
 }
 
 void odtwarzacz_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
@@ -187,6 +214,8 @@ static int pod(int32_t x, int32_t y)
     }
     if (x >= POSTEP_X - 8 && x < POSTEP_X + POSTEP_W + 8 && y >= POSTEP_Y - 10 && y < POSTEP_Y + 10)
         return B_POSTEP;
+    if (x >= JAKOSC_X && x < JAKOSC_X + JAKOSC_W && y >= ODTW_Y + 16 && y < ODTW_Y + 80)
+        return B_JAKOSC;
     return -1;
 }
 

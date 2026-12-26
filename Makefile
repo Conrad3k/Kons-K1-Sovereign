@@ -45,7 +45,7 @@ CFLAGS_HOST := -std=c11 -O1 -g -D_GNU_SOURCE $(OSTRZEZENIA) -fsanitize=address,u
                -Isrc/przybornik '-DK1_WERSJA="$(WERSJA)"' -DK1_GALAZ_BUDOWY=$(GALAZ_NR)
 
 # The user's files: entries, types, names (k1_dokument.h) — linked by services, Pliki and host tests.
-DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
+DOK_C   := src/wspolne/k1_dokument.c $(wildcard src/wspolne/k1_dok_*.c) src/wspolne/k1_tekst_kod.c src/wspolne/k1_otwieranie.c src/wspolne/k1_nazwy.c
 WSPOLNE := src/wspolne/k1_log.c src/wspolne/k1_cmdline.c src/wspolne/k1_zdarzenie.c
 # Every program depends on all shared headers: one list to keep, a header change rebuilds a little more.
 NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz VERSION
@@ -74,12 +74,12 @@ JEZYK   := src/wspolne/k1_jezyk.c $(GEN)/k1_jezyk_dane.c
 # GUI toolkit (M4): drawing, fonts (generated at build time), time, keyboard, client, windows.
 PRZYB   := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_wachlarz.c src/przybornik/k1_liczba.c src/wspolne/k1_czas.c src/przybornik/k1_klawiatura.c \
            src/przybornik/k1_okno.c src/przybornik/k1_klient.c src/przybornik/k1_opis_klient.c src/przybornik/k1_aplikacja.c \
-           src/przybornik/k1_dekodowanie.c src/przybornik/k1_menu.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_prz_okienko.c \
+           src/przybornik/k1_dekodowanie.c src/przybornik/k1_zrodlo.c src/przybornik/k1_menu.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_prz_okienko.c \
            src/przybornik/k1_zaznaczenie.c src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/przybornik/k1_lista.c src/przybornik/k1_raport_opis.c src/przybornik/k1_dzwiek_klient.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c \
            src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c src/wspolne/k1_prz_proba.c src/wspolne/k1_skaluj.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
            src/przybornik/k1_data.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
 # Host: without the sandbox, the app skeleton and what uses it (they need our kernel's headers).
-HOST_PRZYB := $(filter-out src/przybornik/k1_aplikacja.c src/przybornik/k1_dekodowanie.c src/przybornik/k1_dzwiek_klient.c,$(PRZYB)) $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c \
+HOST_PRZYB := $(filter-out src/przybornik/k1_aplikacja.c src/przybornik/k1_dekodowanie.c src/przybornik/k1_zrodlo.c src/przybornik/k1_dzwiek_klient.c,$(PRZYB)) $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c \
               src/wspolne/k1_log.c src/wspolne/k1_uslugi.c src/wspolne/k1_memfd.c
 NAGL_P  := $(wildcard src/przybornik/*.h) src/grafika/k1_grafika.h src/grafika/k1_czcionka.h src/grafika/k1_skala.h VERSION
 # Native applications: every directory src/aplikacje/<program> (its line in k1_uslugi.h K1_APLIKACJE names it).
@@ -201,7 +201,10 @@ $(OBJ)/nadzorca-symbole: $(NADZORCA) $(wildcard src/nadzorca/*.h) $(OBRAZ_STREFY
 # 0.9.0 step 3 (ADR 0038): start.c — the boot files swapped beside the old ones (host test: test_start)
 INSTALATOR := $(sort $(wildcard src/instalator/*.c))
 # 0.13.0 step 3 (ADR 0058): the rescue mode's report onto a USB stick (raport.c) uses the shared FAT reader
-CZYTNIK_FAT := src/wspolne/k1_fat.c src/wspolne/k1_fat_nazwy.c
+# 0.30.0 (ADR 0116): every file system czytnik reads (k1_wolumin.c over FAT, exFAT, NTFS; host test: test_wolumin)
+CZYTNIK_FAT := src/wspolne/k1_fat.c src/wspolne/k1_fat_nazwy.c src/wspolne/k1_partycje.c
+WOLUMIN     := src/wspolne/k1_wolumin.c src/wspolne/k1_exfat.c src/wspolne/k1_ntfs.c src/wspolne/k1_ntfs_rekord.c src/wspolne/k1_czas.c $(CZYTNIK_FAT)
+ZAPIS       := src/wspolne/k1_zapis.c src/wspolne/k1_fat_zapis.c src/wspolne/k1_exfat_zapis.c src/wspolne/k1_pisak.c $(WOLUMIN)
 $(BIN)/instalator: $(INSTALATOR) $(wildcard src/instalator/*.h) src/wspolne/k1_gpt.c $(EFI) $(FAT32) $(PACZKA) $(CZYTNIK_FAT) $(GEN)/k1_klucz.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/monocypher -I$(GEN) -o $@ $(INSTALATOR) src/wspolne/k1_gpt.c \
 		$(EFI) $(FAT32) $(PACZKA) $(CZYTNIK_FAT) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
@@ -210,14 +213,14 @@ $(BIN)/instalator: $(INSTALATOR) $(wildcard src/instalator/*.h) src/wspolne/k1_g
 # 0.8.0 step 4 (ADR 0032): the picture decoder — Wuffs (src/zewnetrzne, docs/ZALEZNOSCI.md) compiled as is inside
 # src/dekoder/wuffs.c; obraz.c and wuffs.c are also built on the host (test_dekoder, fuzz_dekoder).
 WUFFS   := src/zewnetrzne/wuffs/wuffs-v0.4.c
-DEKODER_OBRAZ := src/dekoder/obraz.c src/dekoder/wuffs.c src/wspolne/k1_skaluj.c
+DEKODER_OBRAZ := src/dekoder/obraz.c src/dekoder/dokument.c src/dekoder/wuffs.c src/wspolne/k1_skaluj.c
 $(BIN)/dekoder: src/dekoder/main.c $(DEKODER_OBRAZ) src/dekoder/obraz.h $(WUFFS) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -o $@ src/dekoder/main.c $(DEKODER_OBRAZ) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # 0.17.5 (ADR 0084): the music decoder — dr_mp3, dr_flac, dr_wav, stb_vorbis (src/zewnetrzne/muzyka, docs/ZALEZNOSCI.md)
 # compiled as they are inside src/dekoder_muzyki/biblioteki.c, as system headers (their own warnings are not ours);
-# opis.c, tagi.c and przelicz.c (pure) are also built on the host (test_muzyka, fuzz_muzyka).
-DEKODER_MUZYKI := $(sort $(wildcard src/dekoder_muzyki/*.c))
+# opis.c, tagi.c (pure) and the shared k1_przelicz.c are also built on the host (test_muzyka, fuzz_muzyka).
+DEKODER_MUZYKI := $(sort $(wildcard src/dekoder_muzyki/*.c)) src/wspolne/k1_przelicz.c
 $(BIN)/dekoder_muzyki: $(DEKODER_MUZYKI) src/dekoder_muzyki/dekoder_muzyki.h $(wildcard src/zewnetrzne/muzyka/*) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -isystem src/zewnetrzne/muzyka -o $@ $(DEKODER_MUZYKI) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
@@ -247,14 +250,18 @@ $(BIN)/posrednik: $(POSREDNIK) $(wildcard src/posrednik/*.h) src/wspolne/k1_posr
 # (test_korektor, fuzz_korektor); Kons Spatial Audio (step 3) in k1_przestrzen.c, k1_prz_licz.c (test_przestrzen,
 # fuzz_przestrzen); its sample "Posłuchaj" (step 4) in k1_prz_proba.c — made by the clients (przybornik), not the service;
 # the microphone (0.13.5 step 1, ADR 0065) in k1_mikrofon.c (test_mikrofon, fuzz_mikrofon)
-DZWIEK := $(sort $(wildcard src/dzwiek/*.c)) src/wspolne/k1_dzwiek.c src/wspolne/k1_dzw_tor.c src/wspolne/k1_korektor.c \
+DZWIEK := $(sort $(wildcard src/dzwiek/*.c)) src/wspolne/k1_przelicz.c src/wspolne/k1_dzwiek.c src/wspolne/k1_dzw_tor.c src/wspolne/k1_korektor.c \
           src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c src/wspolne/k1_mikrofon.c
 $(BIN)/dzwiek: $(DZWIEK) $(wildcard src/dzwiek/*.h) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(DZWIEK) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
+PISARZ := $(sort $(wildcard src/pisarz/*.c))
+$(BIN)/pisarz: $(PISARZ) $(ZAPIS) src/wspolne/k1_pendrive.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -o $@ $(PISARZ) $(ZAPIS) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+
 CZYTNIK := $(sort $(wildcard src/czytnik/*.c))
-$(BIN)/czytnik: $(CZYTNIK) $(CZYTNIK_FAT) src/wspolne/k1_czas.c src/wspolne/k1_indeks.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -o $@ $(CZYTNIK) $(CZYTNIK_FAT) src/wspolne/k1_czas.c src/wspolne/k1_indeks.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+$(BIN)/czytnik: $(CZYTNIK) $(WOLUMIN) src/wspolne/k1_indeks.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -o $@ $(CZYTNIK) $(WOLUMIN) src/wspolne/k1_indeks.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # skarbiec in modules (0.8.0): main.c (loop, channels), obiekty, haslo, dokumenty, dok_kanal + the format — skarbiec.h
 SKARBIEC := $(filter-out $(MAGAZYN_C),$(sort $(wildcard src/skarbiec/*.c))) $(MAGAZYN)
@@ -312,16 +319,16 @@ $(MODUL_PLIKOW_SO): $(MODUL_PLIKOW) src/strefa/modul/gtk.h src/strefa/modul/modu
 	    -fstack-protector-strong -fstack-clash-protection -ffile-prefix-map=$(CURDIR)=. -Isrc/strefa -shared -o $@ \
 	    $(MODUL_PLIKOW) -Wl,-z,relro,-z,now,-z,noexecstack,-z,defs -Wl,--build-id=sha1 -s
 
-$(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/touchpad.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -o $@ src/wejscie/main.c src/wejscie/touchpad.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+$(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/gesty.c src/wejscie/touchpad.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -o $@ src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/gesty.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # 0.10.0 (ADR 0042): the frame of the zones' windows (strefy.c) is drawn with przybornik's shapes, icons and text
-EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/drm.c src/ekran/tryby.c src/ekran/zapis.c \
+EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/gladzik.c src/ekran/rozped.c src/ekran/drm.c src/ekran/tryby.c src/ekran/zapis.c \
          src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/strefy_pliki.c src/ekran/opis.c src/ekran/rozmiar.c \
-         src/ekran/wylaczanie.c src/ekran/kurtyna.c src/ekran/sen_ekran.c src/ekran/sen_obraz.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/wspolne/k1_skaluj.c \
+         src/ekran/wylaczanie.c src/ekran/kurtyna.c src/ekran/sen_ekran.c src/ekran/sen_obraz.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/ekran/animacje.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c
 EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
-$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/sen_obraz.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
+$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/ruch.h src/ekran/sen_obraz.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/rozped.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h src/ekran/predkosc.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(EKRAN) $(EKRAN_PRZYB) src/grafika/k1_grafika.c src/grafika/k1_skala.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 $(BIN)/logowanie: $(wildcard src/logowanie/*.c src/logowanie/*.h) $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
@@ -352,7 +359,7 @@ $(GEN)/k1_czcionki_dane.c: $(OBJ)/czcionki | $(GEN)
 
 # The English texts (0.28.0): refuses a text of the interface without its English one (scripts/jezyki.py)
 $(GEN)/k1_jezyk_dane.c: scripts/jezyki.py $(wildcard jezyki/angielski/*.txt src/gui/*.[ch] src/przybornik/*.[ch] src/logowanie/*.[ch] \
-                        src/ekran/*.[ch] src/aplikacje/*/*.[ch] src/wspolne/*.[ch]) | $(GEN)
+                        src/ekran/*.[ch] src/aplikacje/*/*.[ch] src/wspolne/*.[ch]) src/strefa/ekran_startu.c | $(GEN)
 	python3 -I scripts/jezyki.py generuj . > $@.tmp && mv $@.tmp $@
 
 TEST_SYS := $(sort $(wildcard testy/system/*.c))
@@ -473,12 +480,12 @@ $(OBJ)/test_powod_strefy: testy/host/test_powod_strefy.c src/nadzorca/strefy_pow
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_powod_strefy.c src/nadzorca/strefy_powod.c
 $(OBJ)/test_sesje: testy/host/test_sesje.c src/nadzorca/sesje.c src/nadzorca/sesje.h $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_sesje.c src/nadzorca/sesje.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_uslugi.c
-$(OBJ)/test_touchpad: testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejscie/touchpad.h src/wspolne/k1_zdarzenie.c \
+$(OBJ)/test_touchpad: testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejscie/gesty.c src/wejscie/touchpad.h src/wspolne/k1_zdarzenie.c \
 	src/wspolne/k1_zdarzenie.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wejscie -o $@ testy/host/test_touchpad.c src/wejscie/touchpad.c src/wspolne/k1_zdarzenie.c
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wejscie -o $@ testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejscie/gesty.c src/wspolne/k1_zdarzenie.c -lm
 
-$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
+$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_gladzik.c testy/host/test_komunikat_pisarz.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_gladzik.c testy/host/test_komunikat_pisarz.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
 
 $(OBJ)/test_pomiar: testy/host/test_pomiar.c src/wspolne/k1_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_pomiar.c src/wspolne/k1_pomiar.c
@@ -515,6 +522,10 @@ $(OBJ)/podglad_wylaczania: testy/host/podglad_wylaczania.c src/przybornik/k1_wyl
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wspolne -Isrc/grafika -Isrc/przybornik -I$(GEN) -o $@ testy/host/podglad_wylaczania.c \
 		src/przybornik/k1_wylaczanie.c src/przybornik/k1_rysuj.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
 		$(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
+
+# 0.30.0 (ADR 0113): the start screen of a session, as its VMM draws it
+$(OBJ)/podglad_startu: testy/host/podglad_startu.c src/strefa/ekran_startu.c src/strefa/ekran_startu.h $(HOST_PRZYB) $(NAGL_P) $(NAGL) | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/podglad_startu.c src/strefa/ekran_startu.c $(HOST_PRZYB) -lm
 
 # 0.14.8 step 1 (D2): the Instalator window with the map, as the window draws it (test-wzorce compares it)
 INST_OKNO := src/aplikacje/instalacja/ekrany.c src/aplikacje/instalacja/uklad.c src/aplikacje/instalacja/mapa_dysku.c src/aplikacje/instalacja/obok.c \
@@ -582,7 +593,7 @@ $(OBJ)/test_dekoder: testy/host/test_dekoder.c $(DEKODER_OBRAZ) src/dekoder/obra
 
 # 0.17.5 (ADR 0084): the music decoder's parts on music made once by ffmpeg (testy/host/korpus-muzyka) and WAV the test
 # writes; the decoders of src/zewnetrzne/muzyka as in K1 (warnings of their code: -isystem, as there).
-MUZYKA_HOST := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/dekoder_muzyki/przelicz.c \
+MUZYKA_HOST := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/wspolne/k1_przelicz.c \
 	src/dekoder_muzyki/biblioteki.c src/dekoder_muzyki/graj.c src/wspolne/k1_muzyka.c src/wspolne/k1_memfd.c
 $(OBJ)/test_muzyka: testy/host/test_muzyka.c testy/host/test_muzyka_przelicz.c testy/host/test_muzyka.h $(MUZYKA_HOST) \
 		src/dekoder_muzyki/dekoder_muzyki.h $(wildcard src/zewnetrzne/muzyka/*) testy/host/k1_test_host.h $(NAGL) | $(OBJ)
@@ -590,6 +601,13 @@ $(OBJ)/test_muzyka: testy/host/test_muzyka.c testy/host/test_muzyka_przelicz.c t
 		testy/host/test_muzyka_przelicz.c $(MUZYKA_HOST) $(DOK_C) src/wspolne/k1_uslugi.c -lm
 
 # 0.8.0 step 3: FAT reader on images made by mtools/sfdisk (testy/host/obrazy_fat.sh), and the list format
+# 0.30.0 (ADR 0116): the common reader on images other programs made (testy/host/obrazy-pendrive)
+# 0.30.0 (ADR 0116): what writes onto a stick (pisarz, the host test test_zapis, fuzz_zapis)
+$(OBJ)/test_zapis: testy/host/test_zapis.c $(ZAPIS) src/wspolne/k1_pendrive.c $(DOK_C) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_zapis.c $(ZAPIS) src/wspolne/k1_pendrive.c $(DOK_C)
+$(OBJ)/test_wolumin: testy/host/test_wolumin.c $(WOLUMIN) src/wspolne/k1_pendrive.c $(DOK_C) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_wolumin.c $(WOLUMIN) src/wspolne/k1_pendrive.c $(DOK_C)
+
 $(OBJ)/test_fat: testy/host/test_fat.c $(CZYTNIK_FAT) src/wspolne/k1_pendrive.c $(DOK_C) $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_fat.c $(CZYTNIK_FAT) src/wspolne/k1_pendrive.c \
 		$(DOK_C) src/wspolne/k1_uslugi.c
@@ -756,10 +774,10 @@ $(OBJ)/test_kalkulator: testy/host/test_kalkulator.c src/aplikacje/kalkulator/li
 
 # 0.8.2 step 4: Podgląd — the order of the pictures (pure functions)
 $(OBJ)/test_podglad: testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c src/aplikacje/podglad/kolejnosc.h $(DOK_C) \
-                     src/aplikacje/podglad/skala.c src/aplikacje/podglad/skala.h \
+                     src/aplikacje/podglad/skala.c src/aplikacje/podglad/skala.h src/aplikacje/podglad/fragment.c src/aplikacje/podglad/fragment.h \
                      $(NAGL) $(JEZYK) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/podglad -o $@ testy/host/test_podglad.c src/aplikacje/podglad/kolejnosc.c \
-		src/aplikacje/podglad/skala.c $(DOK_C) $(JEZYK)
+		src/aplikacje/podglad/skala.c src/aplikacje/podglad/fragment.c $(DOK_C) $(JEZYK) -lm
 
 # 0.17.5: Muzyka — the order of the library and the details (pure)
 $(OBJ)/test_muzyka_aplikacja: testy/host/test_muzyka_aplikacja.c src/aplikacje/muzyka/kolejnosc.c src/aplikacje/muzyka/muzyka.h \
@@ -785,6 +803,10 @@ $(OBJ)/test_rysowanie: testy/host/test_rysowanie.c src/strefa/rysowanie.c src/st
 $(OBJ)/test_pas_warstwy: testy/host/test_pas_warstwy.c src/ekran/pas_warstwy.c src/ekran/pas_warstwy.h src/ekran/prost.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_pas_warstwy.c src/ekran/pas_warstwy.c
 
+$(OBJ)/test_rozped: testy/host/test_rozped.c src/ekran/rozped.c src/ekran/rozped.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_rozped.c src/ekran/rozped.c
+$(OBJ)/test_predkosc: testy/host/test_predkosc.c src/ekran/predkosc.h $(KOMUNIKAT) $(DOK_C) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_predkosc.c $(KOMUNIKAT) $(DOK_C)
 $(OBJ)/test_zalegle: testy/host/test_zalegle.c src/ekran/zalegle.c src/ekran/zalegle.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_zalegle.c src/ekran/zalegle.c $(KOMUNIKAT) $(DOK_C)
 
@@ -806,7 +828,7 @@ $(OBJ)/test_dokumenty: $(wildcard testy/host/test_dokumenty*.c) testy/host/test_
 		$(wildcard testy/host/test_dokumenty*.c) $(DOK_TEST)
 
 # 0.8.1: Notatki's own code (pliki.c, spis.c) against skarbiec's over a socketpair
-NOTATKI_TEST := src/aplikacje/notatki/pliki.c src/aplikacje/notatki/spis.c $(DOK_TEST)
+NOTATKI_TEST := src/aplikacje/notatki/pliki.c src/aplikacje/notatki/spis.c src/aplikacje/notatki/tresc.c src/aplikacje/notatki/pendrive.c $(DOK_TEST)
 $(OBJ)/test_notatki: testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK) $(wildcard src/skarbiec/*.h src/aplikacje/notatki/*.h) $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -DK1_CZAS_BUDOWY=$(CZAS_TESTU) -Isrc/skarbiec -Isrc/aplikacje/notatki \
 		-Isrc/zewnetrzne/monocypher -o $@ testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK)
@@ -850,13 +872,13 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
 TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_udp_port test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
-	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
+	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_predkosc test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_pasek_strefy test_klient_start test_menu test_lista \
 	test_przeciaganie test_lacznik test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
-TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_raport test_start test_uklad test_instalator podglad_grafiki \
-	podglad_wylaczania podglad_powitania test_harness test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
+TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_wolumin test_zapis test_raport test_start test_uklad test_instalator podglad_grafiki \
+	podglad_wylaczania podglad_powitania podglad_startu test_harness test_wydania test_synchronizacja test_katalog_sklepu test_aplikacje_sklepu
 
 # notatki_w_plikach and magazyn_testowy are not run here: scripts/test-*.sh use them
 testy-host: $(TESTY_HOST:%=host-%) $(TESTY_HOST_PLIKI:%=host-%) $(OBJ)/notatki_w_plikach $(OBJ)/magazyn_testowy
@@ -931,6 +953,14 @@ host-test_efi_wpis: $(OBJ)/test_efi_wpis
 host-test_drzewo: $(OBJ)/test_drzewo
 	sh testy/host/obrazy_drzewa.sh $(OBJ)/drzewa && $(OBJ)/test_drzewo $(OBJ)/drzewa && rm -rf $(OBJ)/drzewa
 
+host-test_wolumin: $(OBJ)/test_wolumin
+	mkdir -p $(OBJ)/wolumin && xz -dc testy/host/obrazy-pendrive/exfat.img.xz > $(OBJ)/wolumin/exfat.img && \
+		xz -dc testy/host/obrazy-pendrive/ntfs.img.xz > $(OBJ)/wolumin/ntfs.img && $(OBJ)/test_wolumin $(OBJ)/wolumin && rm -rf $(OBJ)/wolumin
+
+host-test_zapis: $(OBJ)/test_zapis
+	sh testy/host/obrazy_zapis.sh $(OBJ)/zapis && $(OBJ)/test_zapis $(OBJ)/zapis && sh testy/host/obrazy_zapis.sh $(OBJ)/zapis sprawdz && \
+		rm -rf $(OBJ)/zapis
+
 host-test_fat: $(OBJ)/test_fat
 	sh testy/host/obrazy_fat.sh $(OBJ)/fat && $(OBJ)/test_fat $(OBJ)/fat && rm -rf $(OBJ)/fat
 
@@ -968,6 +998,13 @@ host-podglad_powitania: $(OBJ)/podglad_powitania
 	$(OBJ)/podglad_powitania 2 0 1 0 100 100 1 0 2 > /dev/null
 	$(OBJ)/podglad_powitania 3 1 1 1 60 40 2 > /dev/null
 
+host-podglad_startu: $(OBJ)/podglad_startu
+	$(OBJ)/podglad_startu 1024 640 2 0 100 300 > /dev/null
+	$(OBJ)/podglad_startu 1366 700 7 1 125 900 42 > /dev/null
+	$(OBJ)/podglad_startu 480 360 7 0 150 0 -1 1 1 > /dev/null
+	$(OBJ)/podglad_startu 320 240 3 1 75 5000 > /dev/null
+	@echo "podglad_startu: OK (ASan/UBSan; następna klatka = cała)"
+
 host-podglad_wylaczania: $(OBJ)/podglad_wylaczania
 	$(OBJ)/podglad_wylaczania 1280 800 0 0 > /dev/null
 	$(OBJ)/podglad_wylaczania 1366 768 1 1 700 > /dev/null
@@ -986,7 +1023,7 @@ host-podglad_grafiki: $(OBJ)/podglad_grafiki
 # inputs up to FUZZ_DL_<name> bytes. A new one: its .c file and these two lines.
 FUZZ := cmdline zdarzenie komunikat magazyn uevent bat_arch manifest uklad rozmieszczenie dokument fat pendrive dekoder fat32 dhcp sntp wifi eapol virtq \
         lacznik balon opis ogloszenie paczka vsock filmy posrednik posrednik_amd gpu_most pliki_strefy schowek dzwiek mikrofon virtio_dzwiek korektor przestrzen stopka tpm raport \
-        va_strefy drzewo sklep rozpakuj przekaznik_http udp_strefy pakiety gpt efi_wpis muzyka
+        va_strefy drzewo sklep rozpakuj przekaznik_http udp_strefy pakiety gpt efi_wpis muzyka wolumin zapis
 FUZZ_ZR_cmdline   := src/wspolne/k1_cmdline.c
 FUZZ_DL_cmdline   := 8192
 FUZZ_ZR_zdarzenie := src/wspolne/k1_zdarzenie.c
@@ -1023,6 +1060,10 @@ FUZZ_ZR_dokument  := $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_dokument  := 1200
 FUZZ_ZR_fat       := $(CZYTNIK_FAT) $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_fat       := 65536
+FUZZ_ZR_wolumin   := $(WOLUMIN) $(DOK_C) src/wspolne/k1_uslugi.c
+FUZZ_DL_wolumin   := 65536
+FUZZ_ZR_zapis     := $(ZAPIS) src/wspolne/k1_pendrive.c $(DOK_C)
+FUZZ_DL_zapis     := 70000
 FUZZ_ZR_pendrive  := src/wspolne/k1_pendrive.c $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_pendrive  := 1000
 FUZZ_ZR_dekoder   := $(DEKODER_OBRAZ) $(DOK_C) src/wspolne/k1_uslugi.c
@@ -1086,7 +1127,7 @@ FUZZ_DL_gpt       := 40000
 FUZZ_ZR_efi_wpis  := src/wspolne/k1_efi_wpis.c
 FUZZ_DL_efi_wpis  := 1024
 # 0.17.5 (ADR 0084): a music file — its description, its record, its first seconds decoded and changed to 48 kHz
-FUZZ_ZR_muzyka    := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/dekoder_muzyki/przelicz.c \
+FUZZ_ZR_muzyka    := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/wspolne/k1_przelicz.c \
                      src/dekoder_muzyki/biblioteki.c src/wspolne/k1_muzyka.c $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_muzyka    := 65536
 FUZZ_ZR_va_strefy := src/strefa/gosc/va/h264.c src/strefa/gosc/va/sprawdz.c src/wspolne/k1_filmy.c

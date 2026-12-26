@@ -3,6 +3,7 @@
  * written as a letter + a mark (NFD, as macOS writes them) are one letter in K1 (NFC): "a" + U+0328 is "ą", so two
  * names that look the same are the same name. Comparing names: A-Z, Latin-1 and Latin Extended-A capitals equal to
  * small letters, as Windows does. */
+#include <stdio.h>
 #include <string.h>
 
 #include "k1_dokument.h"
@@ -261,6 +262,31 @@ int k1_dok_nazwy_rowne(const char *a, const char *b)
         j += db;
     }
     return i == na && j == nb;
+}
+
+/* A long name is cut before " (n)": its base, or all of it when the "extension" is longer than K1_DOK_KONCOWKA (0.8.2
+ * step 2, L8: a base never shrinks to nothing — "a.<125 × x>" got no free name before). */
+int k1_dok_nazwa_wolna(const char *nazwa, int maks, int (*zajeta)(void *ctx, const char *nazwa), void *ctx, char out[K1_DOK_NAZWA])
+{
+    const char *kropka = strrchr(nazwa, '.');
+    size_t n = strlen(nazwa), baza = n;
+    int r;
+    if (kropka != NULL && kropka != nazwa && n - (size_t)(kropka - nazwa) <= K1_DOK_KONCOWKA)
+        baza = (size_t)(kropka - nazwa);
+    snprintf(out, K1_DOK_NAZWA, "%s", nazwa);
+    for (int i = 2; (r = zajeta(ctx, out)) > 0; i++) {
+        char dop[16];
+        size_t d, b = baza;
+        if (i > maks)
+            return 1;
+        d = (size_t)snprintf(dop, sizeof dop, " (%d)", i);
+        while (b > 1 && b + d + (n - baza) >= K1_DOK_NAZWA)
+            b--;
+        while (b > 1 && ((unsigned char)nazwa[b] & 0xc0) == 0x80) /* never cut a letter in half */
+            b--;
+        snprintf(out, K1_DOK_NAZWA, "%.*s%s%s", (int)b, nazwa, dop, nazwa + baza);
+    }
+    return r < 0 ? r : k1_dok_nazwa_poprawna(out, strlen(out)) ? 0 : 1;
 }
 
 /* ---- a name from a text (Notatki) ---- */

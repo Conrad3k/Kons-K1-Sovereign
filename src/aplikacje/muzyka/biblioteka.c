@@ -3,22 +3,20 @@
  * Muzyka sees only what skarbiec lets it (its row in the table of rights, dok_kanal.c): the music files of the folder
  * Muzyka and of every folder in it — that is the library — and the music the user opened in it (a double click in Pliki
  * or on the desktop: PLIK_OTWORZ on fd 5; "Otwórz…": the file picker), with the music of their folders, until it closes.
- * Read only. What a track is (its tags, its length, its quality) Muzyka learns from a music decoder (dekoder.c): one
+ * Read only. A track on a USB stick (0.30.0, ADR 0116: PLIK_PENDRIVE) comes from the stick's czytnik with the music of its
+ * folder, shown instead of the library until the user goes back to it (przybornik k1_zrodlo). What a track is (its tags, its length, its quality) Muzyka learns from a music decoder (dekoder.c): one
  * track after another, the first piece of each (OPIS), while nothing else needs the decoder; kept while the window is
  * open, and asked again when the file changed. Names and tags never reach the log — only counts. Part of Muzyka
  * (muzyka.h). */
-#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "k1_jezyk.h"
-#include "k1_kanal.h"
 #include "k1_liczba.h"
 #include "k1_log.h"
-#include "k1_memfd.h"
 #include "k1_odbior.h"
 #include "k1_uslugi.h"
+#include "k1_zrodlo.h"
 #include "muzyka.h"
 
 #define ULOZ_CO 64 /* the order made again after this many descriptions (and once all are there) */
@@ -27,10 +25,14 @@ struct utwor utwory[K1_DOK_MAKS];
 int n_utworow;
 int kolejnosc[K1_DOK_MAKS];
 const char *komunikat;
-static int skarb = -1;
-static uint8_t lista[K1_DOK_LISTA_MAKS];
 static uint32_t do_otwarcia;       /* a file from nadzorca or the file picker: played once the list has it */
-static int spis_czeka, spis_znowu, nowych_opisow, zgloszono = -1;
+static int nowych_opisow, zgloszono = -1;
+static int do_biblioteki;          /* the user goes back from a stick (else it was pulled out) */
+
+static void jeden(const struct k1_komunikat *k, int fd);
+static void inne_zrodlo(int pendrive);
+static struct k1_zrodlo zrodlo = { .apl = &apl, .kanal_skarbca = KANAL_SKARBIEC, .kanal_pendrive = KANAL_PENDRIVE,
+                                   .jeden = jeden, .zmiana = inne_zrodlo };
 
 struct utwor *utwor(uint32_t id)
 {
@@ -48,26 +50,32 @@ int pozycja_utworu(uint32_t id)
     return -1;
 }
 
-static void do_skarbca(int typ, uint32_t obiekt, int32_t a, int32_t b)
-{
-    struct k1_komunikat m = k1_komunikat_nowy((enum k1_komunikat_typ)typ, obiekt, a, b, 0, 0, 0);
-    if (skarb >= 0)
-        k1_kanal_wyslij(skarb, &m, sizeof m, -1);
-}
-
 void biblioteka_czytaj(uint32_t id, uint32_t kawalek)
 {
-    do_skarbca(K1_KOM_DOK_CZYTAJ, id, (int32_t)K1_DOK_KAWALEK, (int32_t)kawalek);
+    k1_zrodlo_wyslij(&zrodlo, K1_KOM_DOK_CZYTAJ, id, (int32_t)K1_DOK_KAWALEK, (int32_t)kawalek);
 }
 
-static void spis_zadaj(void)
+/* The music is read from skarbiec or a USB stick from now on: nothing of the other one goes on (their numbers repeat). */
+static void inne_zrodlo(int pendrive)
 {
-    if (spis_czeka) {
-        spis_znowu = 1;
-        return;
-    }
-    spis_czeka = 1;
-    do_skarbca(K1_KOM_DOK_SPIS, 0, 0, 0);
+    graj_stop();
+    dekoder_od_nowa();
+    n_utworow = 0;
+    komunikat = pendrive || do_biblioteki ? NULL : T("Pendrive odłączony.");
+    do_biblioteki = 0;
+    k1_zrodlo_spis(&zrodlo);
+}
+
+int z_pendrive(void)
+{
+    return zrodlo.na_pendrivie;
+}
+
+void biblioteka_wroc(void)
+{
+    k1_log(TAG, "z pendrive'a do biblioteki");
+    do_biblioteki = 1;
+    k1_zrodlo_do_skarbca(&zrodlo);
 }
 
 /* "biblioteka: 12 utworów (12 opisanych)" — once for each state (the tests wait for it) */
@@ -176,13 +184,9 @@ static void otworz(void)
 static void lista_przyszla(const struct k1_komunikat *k, int fd)
 {
     static struct k1_dok_wpis nowe[K1_DOK_MAKS];
-    uint32_t kosz;
-    int n;
-    if (k1_memfd_czytaj(fd, lista, (size_t)k->a) != 0 ||
-        (n = k1_dok_lista_czytaj(lista, (size_t)k->a, nowe, K1_DOK_MAKS, &kosz)) < 0) {
-        k1_log(TAG, "odrzucono listę plików ze skarbca");
+    int n = k1_zrodlo_lista(&zrodlo, k, fd, nowe, K1_DOK_MAKS);
+    if (n < 0)
         return;
-    }
     nowa_lista(nowe, n);
     if (do_otwarcia != 0)
         otworz();
@@ -214,47 +218,24 @@ static void jeden(const struct k1_komunikat *k, int fd)
         wynik(k);
         break;
     case K1_KOM_DOK_ZMIANA:
-        spis_zadaj();
+        k1_zrodlo_spis(&zrodlo);
         break;
     case K1_KOM_DOK_WYBRANY: /* the user picked a track (0: cancelled) — Muzyka may read it now */
         k1_log(TAG, "okno wyboru pliku: %s", k->obiekt != 0 ? "utwór wybrany" : "anulowano");
         if (k->obiekt != 0) {
+            komunikat = NULL;
             do_otwarcia = k->obiekt;
-            spis_zadaj();
+            k1_zrodlo_spis(&zrodlo);
         }
         break;
     default:
         break;
     }
-    if (k->typ == K1_KOM_DOK_LISTA || (k->typ == K1_KOM_DOK_WYNIK && k->a == K1_KOM_DOK_SPIS)) {
-        spis_czeka = 0;
-        if (spis_znowu) {
-            spis_znowu = 0;
-            spis_zadaj();
-        }
-    }
 }
 
-static void skarbiec_odbierz(void)
+static void zrodlo_odbierz(void)
 {
-    for (int n = 0; n < 32; n++) {
-        struct k1_komunikat k;
-        int fd = -1;
-        enum k1_odbior_wynik w = k1_odbierz_komunikat(skarb, K1_UID_SKARBIEC, K1_KIER_OD_SKARBCA, &k, &fd);
-        if (w == K1_ODB_PUSTO)
-            break;
-        if (w == K1_ODB_KONIEC) {
-            k1_log(TAG, "skarbiec zamknął kanał");
-            skarb = -1;
-            apl.kanaly[KANAL_SKARBIEC].fd = -1;
-            break;
-        }
-        if (w == K1_ODB_JEST)
-            jeden(&k, fd);
-        if (fd >= 0)
-            close(fd);
-    }
-    k1_apl_odswiez(&apl);
+    k1_zrodlo_odbierz(&zrodlo);
 }
 
 /* fd 5: a file the user opened in Muzyka (skarbiec gave it to us already). */
@@ -262,18 +243,20 @@ static void plik_odbierz(void)
 {
     for (int n = 0; n < 8; n++) {
         struct k1_komunikat k;
-        enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_PLIK, 0, K1_KIER_OD_NADZORCY, &k, NULL);
+        uint32_t id;
+        int fd = -1;
+        enum k1_odbior_wynik w = k1_odbierz_komunikat(FD_PLIK, 0, K1_KIER_OD_NADZORCY, &k, &fd);
         if (w == K1_ODB_PUSTO)
             break;
         if (w == K1_ODB_KONIEC) {
             apl.kanaly[KANAL_PLIK].fd = -1;
             break;
         }
-        if (w != K1_ODB_JEST || k.typ != K1_KOM_PLIK_OTWORZ)
+        if (w != K1_ODB_JEST || (id = k1_zrodlo_plik(&zrodlo, &k, fd)) == 0)
             continue;
-        k1_log(TAG, "plik do otwarcia od nadzorcy");
-        do_otwarcia = k.obiekt;
-        spis_zadaj();
+        komunikat = NULL;
+        do_otwarcia = id;
+        k1_zrodlo_spis(&zrodlo);
     }
     k1_apl_odswiez(&apl);
 }
@@ -281,20 +264,16 @@ static void plik_odbierz(void)
 void wybierz(void)
 {
     k1_log(TAG, "Otwórz…: okno wyboru pliku (muzyka)");
-    do_skarbca(K1_KOM_DOK_WYBIERZ, 0, 0, K1_RODZINA_MUZYKA);
+    k1_zrodlo_wyslij(&zrodlo, K1_KOM_DOK_WYBIERZ, 0, 0, K1_RODZINA_MUZYKA);
 }
 
 void biblioteka_start(void)
 {
-    apl.kanaly[KANAL_SKARBIEC].fd = FD_SKARBIEC;
-    apl.kanaly[KANAL_SKARBIEC].dane = skarbiec_odbierz;
+    apl.kanaly[KANAL_SKARBIEC].dane = apl.kanaly[KANAL_PENDRIVE].dane = zrodlo_odbierz;
     apl.kanaly[KANAL_PLIK].fd = FD_PLIK;
     apl.kanaly[KANAL_PLIK].dane = plik_odbierz;
-    if (fcntl(FD_SKARBIEC, F_GETFD) < 0) {
+    if (k1_zrodlo_start(&zrodlo, FD_SKARBIEC) != 0)
         k1_log(TAG, "brak kanału do skarbca — muzyka niedostępna");
-        apl.kanaly[KANAL_SKARBIEC].fd = -1;
-        return;
-    }
-    skarb = FD_SKARBIEC;
-    spis_zadaj();
+    else
+        k1_zrodlo_spis(&zrodlo);
 }

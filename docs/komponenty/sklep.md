@@ -103,7 +103,7 @@ Aplikacja bez takich plików (Discord) instaluje się od razu.
   (raz także bez „Sprawdzaj sam” — użytkownik właśnie o to poprosił). Dalej idzie zwykła droga: próba przy następnym otwarciu
   i powrót, gdyby nowy obraz się nie uruchomił. Ustawienia i dane aplikacji zostają.
 
-**Kto go robi** — workflow „Sklep — aplikacje” (`sklep.yml`) po każdym wypchnięciu na `main` i `beta`, na prośbę robotów
+**Kto go robi** — workflow „Store apps” (`sklep.yml`) po każdym wypchnięciu na `main` i `beta`, na prośbę robotów
 i raz dziennie:
 1. `scripts/katalog-sklepu.py plan` — które aplikacje nie mają w katalogu gałęzi wpisu swojej wersji; Beta najpierw bierze
    nowsze wpisy Głównej (`odbij`; jej wersja się nie cofa);

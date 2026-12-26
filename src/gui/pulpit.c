@@ -324,14 +324,15 @@ static int wcisk_zaczete; /* ekran heard of this drag (PRZECIAGANIE) */
 /* 0.11.0 step 4: a file of Pulpit may leave the desktop — ekran leads it (Pliki, a browser session). */
 static void przeciaganie_zacznij(void)
 {
-    int folder = 0;
+    int folder = 0, typ;
     uint32_t id = (uint32_t)rozm_plik(wcisk.klucz);
     miedzy.poza = 0, miedzy.koniec = 0;
     if (id == 0)
         return;
-    plik_typ(wcisk.klucz, &folder);
+    typ = plik_typ(wcisk.klucz, &folder);
     k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_PRZECIAGANIE, pulpit.id, K1_PZ_PULPIT, 1, folder != 0, (int32_t)id,
                                     K1_FOLDER_PULPIT));
+    k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_PRZECIAGANIE_APL, pulpit.id, folder ? 0 : k1_dok_maska(typ), 0, 0, 0, 0));
 }
 
 static void ruch(int32_t x, int32_t y)
@@ -499,9 +500,14 @@ void pulpit_gdzie(int poza)
 
 void pulpit_koniec(int cel, uint32_t b)
 {
-    if (miedzy.koniec <= 0 || k1_teraz() - miedzy.koniec > KONIEC_S || cel != K1_PC_STREFA)
+    if (miedzy.koniec <= 0 || k1_teraz() - miedzy.koniec > KONIEC_S ||
+        (cel != K1_PC_STREFA && cel != K1_PC_APLIKACJA))
         return;
     miedzy.koniec = 0;
+    if (cel == K1_PC_APLIKACJA) { /* 0.30.0: dropped on the window of an application */
+        plik_otworz_w(miedzy.klucz, (int)b);
+        return;
+    }
     plik_do_sesji(miedzy.klucz, (int)b, K1_PS_TRYB_UPUSC);
 }
 

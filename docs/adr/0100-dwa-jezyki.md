@@ -1,6 +1,6 @@
 # 0100. Dwa języki: polski w kodzie, angielski w tabeli obok
 
-- Status: Przyjęty; wdrażany w 0.28.0
+- Status: Przyjęty; wdrożony w 0.28.0
 - Data: 2026-12-22
 - Dotyczy: ADR 0015 (ustawienia w skarbcu), ADR 0022 i 0058 (grubenv), ADR 0045 (opis ekranu dla testów)
 

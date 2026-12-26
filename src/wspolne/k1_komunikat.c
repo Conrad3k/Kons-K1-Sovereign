@@ -28,7 +28,7 @@ static int sprawdz_typ(const struct k1_komunikat *k, enum k1_kanal_kierunek kier
 {
     return k1_kom_sprawdz_sterowanie(k, kier) || k1_kom_sprawdz_skarb(k, kier) || k1_kom_sprawdz_dok(k, kier) ||
            k1_kom_sprawdz_ekran(k, kier) || k1_kom_sprawdz_nadzorca(k, kier) || k1_kom_sprawdz_pendrive(k, kier) ||
-           k1_kom_sprawdz_dekoder(k, kier) || k1_kom_sprawdz_siec(k, kier) || k1_kom_sprawdz_wifi(k, kier) ||
+           k1_kom_sprawdz_pisarz(k, kier) || k1_kom_sprawdz_dekoder(k, kier) || k1_kom_sprawdz_siec(k, kier) || k1_kom_sprawdz_wifi(k, kier) ||
            k1_kom_sprawdz_strefa(k, kier) || k1_kom_sprawdz_filmy(k, kier) ||
            k1_kom_sprawdz_posrednik(k, kier) || k1_kom_sprawdz_pobrane(k, kier) || k1_kom_sprawdz_dzwiek(k, kier) ||
            k1_kom_sprawdz_muzyka(k, kier) || k1_kom_sprawdz_sen(k, kier);
@@ -89,7 +89,12 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
             kierunek == K1_KIER_OD_NADZORCY) ||
            ((typ == K1_KOM_POBRANIE || typ == K1_KOM_OKNO_PLIKOW) &&
             kierunek == K1_KIER_OD_NADZORCY) || /* step 2: the name of a file from a zone */
-           ((typ == K1_KOM_PEN_LISTA || typ == K1_KOM_PEN_PLIK) && kierunek == K1_KIER_OD_CZYTNIKA) ||
+           ((typ == K1_KOM_PEN_LISTA || typ == K1_KOM_PEN_PLIK || typ == K1_KOM_PEN_STAN) && kierunek == K1_KIER_OD_CZYTNIKA) ||
+           (typ == K1_KOM_PENDRIVE_PLIK && kierunek == K1_KIER_DO_NADZORCY) || /* 0.30.0: a file opened from a stick */
+           ((typ == K1_KOM_PEN_KLIENT || typ == K1_KOM_PLIK_PENDRIVE || typ == K1_KOM_PENDRIVE_PISARZ) &&
+            kierunek == K1_KIER_OD_NADZORCY) ||
+           ((typ == K1_KOM_PISZ_FOLDER || typ == K1_KOM_PISZ_PLIK || typ == K1_KOM_PISZ_KAWALEK || typ == K1_KOM_PISZ_NAZWA ||
+             typ == K1_KOM_PISZ_USUN) && kierunek == K1_KIER_DO_PISARZA) ||
            ((typ == K1_KOM_SIEC_KABEL || typ == K1_KOM_SIEC_GNIAZDO || typ == K1_KOM_SIEC_WIFI_WYNIKI ||
              typ == K1_KOM_SIEC_WIFI_EAPOL || typ == K1_KOM_SIEC_USTAWIENIA || /* 0.9.1 step 2: EAPOL, Ustawienia */
              typ == K1_KOM_STREFA_GNIAZDO) && /* 0.10.0 step 2: a socket for a zone's connection */
@@ -98,13 +103,17 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
 
 int k1_komunikat_ma_deskryptor(const struct k1_komunikat *k, enum k1_kanal_kierunek kierunek)
 {
-    int32_t nazwa = 1; /* its length, bytes; the other types: by the type alone */
+    int32_t nazwa = 1; /* its length, bytes (0: no memfd); the other types: by the type alone */
     if (k->typ == K1_KOM_DOK_WYBIERZ)
         nazwa = k->d;
     else if (k->typ == K1_KOM_DOK_WYBRANO)
         nazwa = k->a;
     else if (k->typ == K1_KOM_DOK_PROSBA)
         nazwa = k->e;
+    else if (k->typ == K1_KOM_PENDRIVE_PISARZ || k->typ == K1_KOM_PISZ_KAWALEK)
+        nazwa = k->a;
+    else if (k->typ == K1_KOM_PEN_STAN)
+        nazwa = k->a != 0 ? k->b : 0;
     else if (k->typ == K1_KOM_STREFA_OKNO || k->typ == K1_KOM_OKNO_PLIKOW)
         nazwa = k->b;
     else if (k->typ == K1_KOM_STREFA_OKNO_ODP)

@@ -12,6 +12,11 @@ struct obraz {
     uint32_t zw, zh; /* obraz_przygotuj: the photo's own size, turned as seen (0.8.2 step 4: Podgląd shows it) */
 };
 
+/* A part of the photo, in its own pixels as seen (turned as EXIF says); w 0: all of it. */
+struct obraz_czesc {
+    uint32_t x, y, w, h;
+};
+
 /* What the file is by its first bytes (k1_dok_typ): a type of family "obrazy" dekoder reads (K1_TYP_*), or 0. */
 int obraz_rodzaj(const uint8_t *dane, size_t n);
 
@@ -25,8 +30,9 @@ int obraz_orientacja(const uint8_t *dane, size_t n);
  * K1_DEK_BLAD_DUZY and K1_DEK_BLAD_PAMIEC o->w × o->h is the size in the file). GIF: the first frame. */
 int obraz_dekoduj(const uint8_t *dane, size_t n, struct obraz *o);
 
-/* The whole job of dekoder: decode, turn as EXIF says and shrink (never enlarge) to fit in mw × mh with the
- * photo's proportions. 0 or K1_DEK_BLAD_* (then wynik->w × wynik->h as after obraz_dekoduj). */
-int obraz_przygotuj(const uint8_t *dane, size_t n, uint32_t mw, uint32_t mh, struct obraz *wynik);
+/* The whole job of dekoder: decode (a document: the preview it keeps — dokument.h), turn as EXIF says, take the part wanted
+ * and shrink it (never enlarge) to fit in mw × mh with its proportions. 0 or K1_DEK_BLAD_* (then wynik->w × wynik->h as
+ * after obraz_dekoduj; a part that is not all inside the photo: K1_DEK_BLAD_USZKODZONY). */
+int obraz_przygotuj(const uint8_t *dane, size_t n, uint32_t mw, uint32_t mh, struct obraz_czesc czesc, struct obraz *wynik);
 
 #endif

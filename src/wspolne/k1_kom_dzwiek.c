@@ -49,10 +49,13 @@ static int mikrofon(const struct k1_komunikat *k)
 static int do_dzwieku(const struct k1_komunikat *k)
 {
     switch (k->typ) {
-    case K1_KOM_DZWIEK_OTWORZ: /* a: the ring's format (0.12.3); b: plays / hears (0.13.5) */
-        return w(k->a, 0, K1_DZW_FORMAT_MAKS) && w(k->b, K1_DZW_KIER_GRA, K1_DZW_KIER_SLUCHA) && zera(k, 2);
+    case K1_KOM_DZWIEK_OTWORZ: /* a: the ring's format (0.12.3); b: plays / hears (0.13.5); c: the rate (0.30.0) */
+        return w(k->a, 0, K1_DZW_FORMAT_MAKS) && w(k->b, K1_DZW_KIER_GRA, K1_DZW_KIER_SLUCHA) &&
+               (k->c == 0 || (k->b == K1_DZW_KIER_GRA && k1_dzw_czestotliwosc(k->c))) && zera(k, 3);
     case K1_KOM_DZWIEK_ZAPISANO:
-        return w(k->a, 1, (int32_t)K1_DZW_PIERSCIEN) && zera(k, 1);
+        return w(k->a, 1, (int32_t)K1_DZW_PIERSCIEN_MAKS) && zera(k, 1);
+    case K1_KOM_DZWIEK_TEST:
+        return w(k->a, 0, 1) && zera(k, 1);
     case K1_KOM_DZWIEK_ZAMKNIJ: /* the microphone stops at once: nothing of it waits to be played */
         return w(k->a, K1_DZW_PO_ODEGRANIU, K1_DZW_OD_RAZU) && w(k->b, K1_DZW_KIER_GRA, K1_DZW_KIER_SLUCHA) &&
                (k->b == K1_DZW_KIER_GRA || k->a == K1_DZW_OD_RAZU) && zera(k, 2);
@@ -82,8 +85,9 @@ static int od_dzwieku(const struct k1_komunikat *k)
     }
     case K1_KOM_DZWIEK_NAGRANO: /* 0.13.5: nothing new when it hears no more */
         return w(k->a, 0, k->b ? 0 : (int32_t)K1_DZW_PIERSCIEN) && w(k->b, 0, 1) && w(k->c, 0, 100) && zera(k, 3);
-    case K1_KOM_DZWIEK_ODTWORZONO: /* nothing taken only when the stream ends */
-        return w(k->a, k->b ? 0 : 1, (int32_t)K1_DZW_PIERSCIEN) && w(k->b, 0, 1) && zera(k, 2);
+    case K1_KOM_DZWIEK_ODTWORZONO: /* nothing taken only when the stream ends; c, d: how the card plays it (0.30.0) */
+        return w(k->a, k->b ? 0 : 1, (int32_t)K1_DZW_PIERSCIEN_MAKS) && w(k->b, 0, 1) &&
+               (k->c == 0 ? k->d == 0 : k1_dzw_czestotliwosc(k->c) && w(k->d, 0, K1_DZW_HZ_POWOD_MAKS)) && k->e == 0;
     case K1_KOM_DZWIEK_SESJA: /* step 3; e: its microphone (0.13.5 step 2) */
         return w(k->a, 1, K1_STREFY_MAKS) && w(k->b, 0, 1) && w(k->c, 0, K1_DZW_GLOSNOSC_MAKS) && w(k->d, 0, 1) &&
                w(k->e, 0, K1_DZW_SES_SLUCHA | K1_DZW_SES_MIK_WYCISZONY);
@@ -130,6 +134,7 @@ int k1_kom_sprawdz_dzwiek(const struct k1_komunikat *k, enum k1_kanal_kierunek k
     case K1_KOM_DZWIEK_ZAMKNIJ:
     case K1_KOM_DZWIEK_GLOSNOSC:
     case K1_KOM_DZWIEK_MIKROFON:
+    case K1_KOM_DZWIEK_TEST:
         return kier == K1_KIER_DO_DZWIEKU && do_dzwieku(k);
     case K1_KOM_DZWIEK_STAN:
     case K1_KOM_DZWIEK_ODTWORZONO:

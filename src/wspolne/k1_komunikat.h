@@ -54,8 +54,10 @@ enum k1_kanal_kierunek {
     K1_KIER_OD_DZWIEKU = 18,    /* dzwiek → its client */
     K1_KIER_DO_DEKODERA_MUZYKI = 19, /* Muzyka → the music decoder (0.17.5, ADR 0084) */
     K1_KIER_OD_DEKODERA_MUZYKI = 20, /* the music decoder → Muzyka */
+    K1_KIER_DO_PISARZA = 21,    /* Pliki → pisarz (writes onto a USB stick, 0.30.0, ADR 0116) */
+    K1_KIER_OD_PISARZA = 22,    /* pisarz → Pliki */
 };
-#define K1_KIER_MAKS 20
+#define K1_KIER_MAKS 22
 
 enum k1_komunikat_typ {
     /* nadzorca → ekran */
@@ -130,8 +132,10 @@ enum k1_komunikat_typ {
     /* gui / test → nadzorca */
     K1_KOM_URUCHOM = 50,      /* gui: a=aplikacja; Pliki only (0.8.0): b=entry to show (0: none), c=K1_PLIKI_*;
                                * Instalator only (0.28.0): b=1 in the place of the welcome screen's card */
-    K1_KOM_WYLACZ = 51,       /* gui, the password screen: a=0 power off, 1 restart, 2 lock — "Zablokuj", only with a
-                               * password (gui only), 3 sleep — "Uśpij" (0.29.0, ADR 0109) */
+    K1_KOM_WYLACZ = 51,       /* gui, the password screen: a=0 power off, 1 restart, 2 lock — "Zablokuj": the session
+                               * stays under the password screen (0.30.0, ADR 0114), 3 sleep — "Uśpij" (0.29.0, ADR 0109),
+                               * 4 log out — "Wyloguj": the session closes, the vault forgets its key; 2 and 4 only with a
+                               * password and only from gui */
     K1_KOM_TEST_POLACZ = 52,  /* test image only: a=rola, b=aplikacja, c=expected uid → reply + 1 fd */
     K1_KOM_TEST_PROBA = 53,   /* test image only: a=sandbox profile (0: nadzorca's own) → reply when the probe ends */
     K1_KOM_TEST_SKARB = 123,  /* test image only (0.9.0): a=owner (profile 1..K1_PROFIL_MAKS) → TEST_GNIAZDO + 1 fd: a
@@ -223,6 +227,9 @@ enum k1_komunikat_typ {
                                        * folders 0..b, d=the first entry (0: none; a standard folder
                                        * 1..K1_FOLDERY_MAKS, a user's entry), e=the folder they
                                        * lie in 0..K1_DOK_ID_MAKS — until the button goes up */
+    K1_KOM_PRZECIAGANIE_APL = 328,    /* 0.30.0: right after PRZECIAGANIE, obiekt=the same surface, a=the applications that open
+                                       * what is dragged — bit number-1 of each, 0 when none does (or it is not one file);
+                                       * b..e=0 — ekran shows by it whether an application's window takes the drop */
     K1_KOM_PRZECIAGANIE_CEL = 241,    /* the shell's desktop → ekran: obiekt=its surface, a=0 nothing / K1_PC_FOLDER (b=the
                                        * folder 1..K1_DOK_ID_MAKS) / K1_PC_KOSZ (b=0), c..e=0 — where a drop from Pliki on it
                                        * goes (an answer to UPUSZCZANIE UPUSC); ekran tells Pliki (PRZECIAGANIE_KONIEC) */
@@ -232,7 +239,8 @@ enum k1_komunikat_typ {
     K1_KOM_PRZECIAGANIE_GDZIE = 244,  /* ekran → the source: obiekt=its surface, a=1 the pointer is over another window or
                                        * the desktop (the target draws, not the source) / 0 back over its own, b..e=0 */
     K1_KOM_PRZECIAGANIE_KONIEC = 245, /* ekran → the source: obiekt=its surface, a=K1_PC_FOLDER (b=the folder) / K1_PC_KOSZ
-                                       * (b=0) / K1_PC_STREFA (b=zone 1..K1_STREFY_MAKS), c=K1_MOD_* bits at the drop, d=e=0 —
+                                       * (b=0) / K1_PC_STREFA (b=zone 1..K1_STREFY_MAKS) / K1_PC_APLIKACJA (b=the application of
+                                       * the window 1..K1_APL_MAKS: it opens the file), c=K1_MOD_* bits at the drop, d=e=0 —
                                        * its entries were dropped there: the source does it (Pliki asks, moves, copies) */
     K1_KOM_UPUSC_STREFA = 246,        /* ekran → a zone's VMM: obiekt=its window surface, a,b = x,y in its picture
                                        * 0..K1_PS_POZ_MAKS, c=files 1..K1_PRZ_DO_STREFY_MAKS, d=e=0 — dropped there (the
@@ -273,10 +281,12 @@ enum k1_komunikat_typ {
     /* a client → dzwiek (K1_KIER_DO_DZWIEKU): one stream at a time each way (0.13.5: one it plays, one it hears) */
     K1_KOM_DZWIEK_OTWORZ = 7,      /* a=the ring's format K1_DZW_FORMAT_* (0.12.3; 0: S16), b=K1_DZW_KIER_GRA / K1_DZW_KIER_SLUCHA
                                     * (0.13.5: the microphone into the ring — a client with the right, k1_dzw_klient_slucha),
-                                    * c..e=0; + 1 fd: the ring, a memfd of exactly k1_dzw_pierscien_bajty(a) sealed against
-                                    * shrinking and growing — a new stream (refused or no card: ODTWORZONO a=0, b=1; to hear:
-                                    * NAGRANO a=0, b=1) */
-    K1_KOM_DZWIEK_ZAPISANO = 8,    /* a=new frames 1..K1_DZW_PIERSCIEN written after the previous ones (more than the ring
+                                    * c=the stream's rate in Hz, a row of K1_DZW_CZESTOTLIWOSCI, 0: 48000 (0.30.0, ADR 0118;
+                                    * above 48000 only a client with the right, k1_dzw_klient_wysoka; SLUCHA: 0), d=e=0; + 1 fd:
+                                    * the ring, a memfd of exactly k1_dzw_pierscien_bajty(a, c) sealed against shrinking and
+                                    * growing — a new stream (refused or no card: ODTWORZONO a=0, b=1; to hear: NAGRANO a=0,
+                                    * b=1) */
+    K1_KOM_DZWIEK_ZAPISANO = 8,    /* a=new frames 1..K1_DZW_PIERSCIEN_MAKS written after the previous ones (more than the ring
                                     * holds, or no stream: the client loses its channel), b..e=0 */
     K1_KOM_DZWIEK_ZAMKNIJ = 9,     /* a=K1_DZW_PO_ODEGRANIU (the stream ends when what was written played) / K1_DZW_OD_RAZU,
                                     * b=K1_DZW_KIER_* (0.13.5: SLUCHA — it hears no more, a=OD_RAZU), c..e=0 */
@@ -286,6 +296,8 @@ enum k1_komunikat_typ {
                                     * b=1 its security screen is on top (silence to every listener) / 0; SESJA (step 2, a
                                     * steering client): b=a zone 1..K1_STREFY_MAKS, c=1 its microphone muted; TESTOWY (the test
                                     * program only): b=1 a tone in the microphone / 0; the other fields 0 */
+    K1_KOM_DZWIEK_TEST = 329,      /* 0.30.0 (ADR 0118), the test program only (the client TEST): a=1 — the headphones are in
+                                    * the jack (QEMU's codec has none) / 0, b..e=0 */
     K1_KOM_DZWIEK_GLOSNOSC = 41,   /* a steering client only (K1_DZW_KLIENCI): a=the volume of all K1 0..K1_DZW_GLOSNOSC_MAKS,
                                     * b=1 muted / 0, c=of which output K1_DZW_WYJSCIE_* (step 2, D5; BRAK: the one
                                     * playing now), d=0 — or (step 3) d=a zone 1..K1_STREFY_MAKS: the volume and the
@@ -311,8 +323,10 @@ enum k1_komunikat_typ {
                                     * 0..K1_DZW_PIERSCIEN since the last (0: it watches the level only), b=1 it hears no more
                                     * (refused, no microphone, closed; then a=0) / 0, c=the level 0..100 of the last periods
                                     * (k1_dzw_mik_poziom), d=e=0 */
-    K1_KOM_DZWIEK_ODTWORZONO = 43, /* a=frames taken from the client's ring since the last 0..K1_DZW_PIERSCIEN (room for as
-                                    * many new ones), b=1 its stream ended (a may be 0) / 0 (then a ≥ 1), c..e=0 */
+    K1_KOM_DZWIEK_ODTWORZONO = 43, /* a=frames taken from the client's ring since the last 0..K1_DZW_PIERSCIEN_MAKS (room for
+                                    * as many new ones), b=1 its stream ended (a may be 0) / 0 (then a ≥ 1), c=the rate the
+                                    * card plays at (K1_DZW_CZESTOTLIWOSCI), 0 when it does not, d=K1_DZW_HZ_*: why it is not
+                                    * the stream's (0.30.0, ADR 0118; 0 when c is 0), e=0 */
     /* nadzorca → gui (its fd 5) */
     K1_KOM_DZWIEK_SESJA = 46,      /* step 3 (D6: A), to a steering client: a=the zone 1..K1_STREFY_MAKS, b=1 it plays
                                     * (K1_DZW_GRA_S), c=its volume 0..100, d=1 muted, e=its microphone (0.13.5 step 2:
@@ -492,11 +506,12 @@ enum k1_komunikat_typ {
     /* nadzorca → an application (its fd 5) and → gui (its fd 5) */
     K1_KOM_PLIK_OTWORZ = 22,   /* to an application: obiekt=file it was given (DOK_OTWORZ) — open it */
     K1_KOM_POKAZ_APL = 23,     /* to gui: obiekt=0, a=application 1..K1_APL_MAKS — show its window (it was asked to open a file) */
-    /* nadzorca ↔ Pliki (0.8.0 step 3, ADR 0031; Pliki's fd 6): the USB stick */
-    K1_KOM_PENDRIVE = 24,        /* to Pliki: obiekt=0, a=1 a stick (not a K1 one) is plugged in / 0 none */
-    K1_KOM_PENDRIVE_OTWORZ = 25, /* from Pliki: obiekt=0 — start czytnik for the stick (reply: PENDRIVE_KANAL, or
-                                  * PENDRIVE a=0) */
-    K1_KOM_PENDRIVE_KANAL = 26,  /* to Pliki: obiekt=0; + 1 fd: the channel to the new czytnik */
+    /* nadzorca ↔ Pliki (0.8.0 step 3, ADR 0031; Pliki's fd 6): the USB sticks (0.30.0, ADR 0116: up to K1_PENDRIVE_MAKS) */
+    K1_KOM_PENDRIVE = 24,        /* to Pliki: obiekt=stick 1..K1_PENDRIVE_MAKS, a=1 it is plugged in (not a K1 one) / 0 it
+                                  * went, b=its size in MiB (a=0: 0) */
+    K1_KOM_PENDRIVE_OTWORZ = 25, /* from Pliki: obiekt=stick — start czytnik for it, or a channel to the one that runs
+                                  * (reply: PENDRIVE_KANAL, or PENDRIVE a=0) */
+    K1_KOM_PENDRIVE_KANAL = 26,  /* to Pliki: obiekt=stick; + 1 fd: the channel to its czytnik */
     /* nadzorca ↔ Pliki (0.8.0 step 4, ADR 0032; the same fd 6): a decoder for one picture */
     K1_KOM_DEKODER = 27,         /* from Pliki: obiekt=0 — start dekoder (reply: DEKODER_KANAL) */
     K1_KOM_DEKODER_KANAL = 28,   /* to Pliki: obiekt=0; + 1 fd: the channel to the new dekoder */
@@ -506,7 +521,9 @@ enum k1_komunikat_typ {
     K1_KOM_PEN_CZYTAJ = 104,     /* obiekt=file, a=piece 0..K1_DOK_KAWALKI_MAKS-1 (0.8.1 step 4): its name (piece 0) and
                                   * that piece of the content, for DOK_NOWY / DOK_KAWALEK (reply: PEN_PLIK) */
     /* czytnik → Pliki */
-    K1_KOM_PEN_STAN = 105,       /* once at start: obiekt=0, a=12/16/32 the FAT the stick has, or a=0 and b=K1_PEN_BLAD_* */
+    K1_KOM_PEN_STAN = 105,       /* once on a new channel: obiekt=0, a=the file system: 12/16/32 (FAT), K1_WOL_EXFAT,
+                                  * K1_WOL_NTFS and b=length of the stick's label 0..127 (0.30.0; > 0: + 1 memfd of it), or
+                                  * a=0 and b=K1_PEN_BLAD_* */
     K1_KOM_PEN_LISTA = 106,      /* obiekt=folder, a=length 16..K1_PEN_LISTA_MAKS, b=entries 0..K1_PEN_WPISOW, c=1 the
                                   * folder has more, d=its first entry in this list (as asked); + 1 memfd (k1_pendrive.h) */
     K1_KOM_PEN_PLIK = 107,       /* obiekt=file, a=name length (piece 0: 1..127, others: 0), b=bytes of the piece
@@ -521,6 +538,8 @@ enum k1_komunikat_typ {
     K1_KOM_DEK_KAWALEK = 120,    /* obiekt as in DEK_OBRAZ, a=piece 0..K1_DEK_MAKS_BAJTY/K1_DOK_KAWALEK-1 (in order),
                                   * b=its bytes 1..K1_DOK_KAWALEK (all but the last: K1_DOK_KAWALEK); + 1 sealed memfd of b
                                   * bytes */
+    K1_KOM_DEK_CZESC = 327,      /* 0.30.0 (ADR 0117): obiekt as in DEK_OBRAZ, before piece 0: only this part of the photo —
+                                  * a,b = x,y ≥ 0, c,d = w,h ≥ 1, in its own pixels as seen (c × d ≤ K1_DEK_MAKS_PIKSELI) */
     /* dekoder → Pliki */
     K1_KOM_DEK_PIKSELE = 110,    /* a,b = width 1..K1_DEK_MAKS_W, height 1..K1_DEK_MAKS_H; c,d = the photo's own width ≥ a
                                   * and height ≥ b, turned as seen (0.8.2 step 4: Podgląd shows them; c × d ≤
@@ -810,8 +829,9 @@ enum k1_komunikat_typ {
     K1_KOM_DEKM_OPIS = 267,        /* a=K1_MUZ_OPIS_REKORD, b..e=0; + 1 sealed memfd: the description (k1_muz_opis_czytaj).
                                     * OPIS: the answer; GRAJ: first, DEKM_PROBKI follows */
     K1_KOM_DEKM_PROBKI = 268,      /* a part of the samples: a=frames 1..K1_MUZ_CZESC_RAMEK, b=the part 0..K1_MUZ_CZESCI_MAKS-1
-                                    * (in order), c=1 the last one, else 0, d..e=0; + 1 sealed memfd of exactly
-                                    * a × K1_MUZ_RAMKA bytes: 48 kHz, float left, right */
+                                    * (in order), c=1 the last one, else 0, d=their rate, a row of K1_DZW_CZESTOTLIWOSCI (the
+                                    * same for every part; 0.30.0, ADR 0118), e=0; + 1 sealed memfd of exactly
+                                    * a × K1_MUZ_RAMKA bytes: float left, right */
     K1_KOM_DEKM_BLAD = 269,        /* a=K1_MUZ_BLAD_* (< 0): no answer from this file, b..e=0 */
     /* 0.18.1: dzwiek → nadzorca (its fd 3, KANAL_DZWIEKU, K1_KIER_DO_NADZORCY) */
     K1_KOM_DZWIEK_OBUDZ = 270,     /* obiekt=0, a=0 / 1, b..e=0: the service closed the card's PCM nodes (the codec could
@@ -958,7 +978,60 @@ enum k1_komunikat_typ {
                                      * card): obiekt=0, a=memory MiB 1..K1_KOMP_MIB_MAKS, b=K1_KOMP_* bits, c=whether the
                                      * card serves fast graphics K1_POSR_KARTA_*, d=disks inside 0..K1_KOMP_DYSKI_MAKS,
                                      * e=the largest of them, GB (10^9) 0..K1_KOMP_GB_MAKS (0 exactly when d=0) */
+    /* 0.30.0 (ADR 0113): the window of a zone opens as its session left it */
+    K1_KOM_OKNO_SESJI = 308,        /* ekran → a zone's VMM (role STREFA), right after its first WITAJ, before the settings:
+                                     * obiekt=0, a=width K1_OKNO_MIN_SZER..K1_POW_MAKS_BOK, b=height K1_OKNO_MIN_WYS..
+                                     * K1_POW_MAKS_BOK of the picture the session's window had (a maximized one: the work
+                                     * area now) — its first surface; a=b=0: none, the VMM chooses; c..e=0 */
+    K1_KOM_OKNO_ZMIANA = 309,       /* a zone's VMM → ekran (role STREFA): obiekt=its window surface, a..e=0 — the next
+                                     * commit shows another picture (the guest's in place of the start screen): ekran lets
+                                     * the old one fade over it */
+    /* 0.30.0 (ADR 0115): the fingers on a touchpad */
+    K1_KOM_SZCZYPANIE = 310,        /* ekran → client: two fingers apart or together over its window — zoom at that place:
+                                     * obiekt=surface, a,b = x,y, c=K1_SZCZYP_*, d=the scale since START x K1_SZCZYP_JEDEN
+                                     * (K1_SZCZYP_MIN..K1_SZCZYP_MAKS; at START: JEDEN), e=0. A window that does not zoom
+                                     * ignores it */
+    K1_KOM_GEST = 311,              /* ekran → the shell only: three fingers moved together: obiekt=0, a=K1_GEST_GORA (all
+                                     * windows), DOL (the desktop), LEWO / PRAWO (the previous / next window), b..e=0 */
+    /* 0.30.0 (ADR 0116): a file of a USB stick opened where it is, without an import */
+    K1_KOM_PENDRIVE_PLIK = 312,     /* Pliki → nadzorca (their fd 6): obiekt=file (czytnik's number), a=stick
+                                     * 1..K1_PENDRIVE_MAKS, b=application 1..K1_APL_MAKS (then c=d=0), or b=0, c=zone
+                                     * 1..K1_STREFY_MAKS, d=K1_PS_TRYB_WYSLIJ / OTWORZ / UPUSC; + 1 memfd: the file's entry
+                                     * (k1_dok_wpis_zapisz) */
+    K1_KOM_PEN_KLIENT = 313,        /* nadzorca → czytnik (its fd 3): a new client: a=application 1..K1_APL_MAKS (0: nadzorca
+                                     * itself, for the zones), obiekt=the file it was given (0: Pliki, nadzorca — the whole
+                                     * stick); + 1 fd: czytnik's end of the channel. Pliki speak PEN_*; the others DOK_SPIS
+                                     * and DOK_CZYTAJ, as to skarbiec */
+    K1_KOM_PEN_KLIENCI = 314,       /* czytnik → nadzorca: obiekt=0, a=clients left 0..K1_PEN_KLIENTOW (after one went), b=how
+                                     * many nadzorca brought so far (one may be on its way: then it is not idle) */
+    K1_KOM_PLIK_PENDRIVE = 315,     /* nadzorca → an application (its fd 5): obiekt=a file of a stick to open, a=stick; + 1 fd:
+                                     * the channel to its czytnik (answers as skarbiec does: DOK_LISTA, DOK_TRESC, DOK_WYNIK) */
+    /* 0.30.0 (ADR 0116 pkt 7, 8): writing onto a stick. Pliki ↔ nadzorca (their fd 6), obiekt=stick 1..K1_PENDRIVE_MAKS */
+    K1_KOM_PENDRIVE_PISZ = 316,     /* Pliki → nadzorca: start a pisarz for it, after a gesture (reply: PENDRIVE_PISARZ) */
+    K1_KOM_PENDRIVE_PISARZ = 317,   /* nadzorca → Pliki: a=1 + 1 fd: the channel to it; a=0: not possible (it writes already,
+                                     * the stick is locked) */
+    K1_KOM_PENDRIVE_WYSUN = 318,    /* Pliki → nadzorca: "Wysuń" — its programs stopped, not shown until it is pulled out
+                                     * (reply: PENDRIVE a=0) */
+    /* Pliki → pisarz, obiekt=0. a way = the places (k1_pen_wpis.polozenie, u64) of the folders entered, from the main one
+     * down; with the memfd: the way, then (FOLDER, PLIK, NAZWA) the time (i64, seconds since 1970, UTC), then the name */
+    K1_KOM_PISZ_FOLDER = 319,       /* a=steps 0..K1_PEN_GLEBOKOSC, b=name length 1..127, c,d=0: a new folder there */
+    K1_KOM_PISZ_PLIK = 320,         /* a=steps, b=name length, c,d=size (k1_kom_u64, ≤ K1_DOK_MAKS_BAJTY): a new file there;
+                                     * its content follows (none: it is made at once) */
+    K1_KOM_PISZ_KAWALEK = 321,      /* a=bytes 1..K1_DOK_KAWALEK, b=piece 0.. (in order); + 1 memfd; a=0: the file is given up
+                                     * (no memfd) */
+    K1_KOM_PISZ_NAZWA = 322,        /* a=steps 1..K1_PEN_GLEBOKOSC+1 (the last one: the entry), b=name length: its new name */
+    K1_KOM_PISZ_USUN = 323,         /* a=steps 1..K1_PEN_GLEBOKOSC+1: the entry deleted, a folder with all it holds */
+    /* pisarz → Pliki, obiekt=0 */
+    K1_KOM_PISZ_STAN = 324,         /* once: a=the file system 16, 32, K1_WOL_EXFAT, or a=0 and b=K1_PEN_BLAD_* */
+    K1_KOM_PISZ_WYNIK = 325,        /* a=request type (PISZ_*), b=0 or K1_PEN_BLAD_*, c,d=the new entry's place (k1_kom_u64),
+                                     * e=1 an entry was made (FOLDER, NAZWA; PLIK and KAWALEK: the file is whole) */
+    K1_KOM_PEN_ZAPOMNIJ = 326,      /* Pliki → czytnik: obiekt=0: the stick was written on, nothing read before is true */
 };
+enum { K1_SZCZYP_START = 1, K1_SZCZYP_ZMIANA = 2, K1_SZCZYP_KONIEC = 3 }; /* as K1_ZD_SZCZYP_* (k1_zdarzenie.h) */
+#define K1_SZCZYP_JEDEN 1000
+#define K1_SZCZYP_MIN 50
+#define K1_SZCZYP_MAKS 20000
+enum { K1_GEST_GORA = 1, K1_GEST_DOL = 2, K1_GEST_LEWO = 3, K1_GEST_PRAWO = 4 };
 /* KOMPUTER b: virtualization is on (without it no zone starts), Secure Boot is on, a TPM 2.0 is there */
 enum { K1_KOMP_WIRTUALIZACJA = 1, K1_KOMP_SECURE_BOOT = 2, K1_KOMP_TPM = 4, K1_KOMP_BITY = 7 };
 #define K1_KOMP_MIB_MAKS (64 << 20)
@@ -971,7 +1044,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_KOMPUTER /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_DZWIEK_TEST /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
@@ -1186,8 +1259,11 @@ enum k1_ustawienie {
     K1_UST_PROGRAMY,     /* 0.28.5 (ADR 0104): the zones that take files now, bit nr - 1 (k1_strefa_z_plikami): the
                           * browser's sessions and the installed applications from the Sklep — the shell sets it
                           * (nadzorca tells it), every client asks k1_dok_czym_otworzyc with it; never saved */
+    K1_UST_GLADZIK,      /* 0.30.0 (ADR 0115): the touchpad: K1_GLADZIK_* — its speed 1..3 and what is switched off */
 };
-#define K1_UST_MAKS K1_UST_PROGRAMY
+#define K1_UST_MAKS K1_UST_GLADZIK
+enum { K1_GLADZIK_PREDKOSC = 3, K1_GLADZIK_BEZ_STUKNIEC = 4, K1_GLADZIK_ODWROTNIE = 8, K1_GLADZIK_BEZ_ROZPEDU = 16,
+       K1_GLADZIK_BEZ_GESTOW = 32, K1_GLADZIK_MASKA = 63, K1_GLADZIK_DOMYSLNY = 2 };
 #define K1_JASNOSC_MIN 5     /* the lowest brightness: never a dark screen */
 #define K1_PODSW_MAKS 1000000 /* the highest backlight level K1 takes (i915: up to 0xffff and more, amdgpu 255) */
 
@@ -1214,6 +1290,7 @@ _Static_assert(K1_TAPETY < K1_TAPETA_ZDJECIE, "k1_komunikat: the photo wallpaper
 #define K1_OB_ROZMIESZCZENIE 1    /* gui (0.7.5): the desktop arrangement — icons and the bottom bar */
 #define K1_OB_GLOSNOSC 2          /* gui (0.12.0 step 2, D5): the volume and the mute of each output (k1_dzwiek.h) */
 #define K1_OB_USTAWIENIA_TYPY 3   /* ekran (0.28.7): the programs of the file types past the 30th (ekran/zapis.c) */
+#define K1_OB_USTAWIENIA_RESZTA 4 /* ekran (0.30.0): the settings added since then (ekran/zapis.c) */
 #define K1_OB_ZDJECIE 9           /* ekran (0.8.0 step 4): the wallpaper photo — its size (ekran/zdjecie.c) */
 #define K1_OB_OKNA_STREF 2        /* ekran (0.10.5 step 4): each session's window size and maximized (ekran/rozmiar.c) */
 #define K1_OB_ZDJECIE_KAWALEK 10  /* ekran: its pixels, 1 MiB per object: 10..10+K1_ZDJECIE_KAWALKI-1 */

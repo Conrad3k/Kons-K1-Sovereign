@@ -1,6 +1,6 @@
 # 0102. Instalator mówi, co da się zrobić z każdym dyskiem
 
-- Status: Przyjęty; wdrażany w 0.28.0
+- Status: Przyjęty; wdrożony w 0.28.0
 - Data: 2026-12-22
 - Dotyczy: ADR 0018 (Instalator), ADR 0072 (mapa dysku), ADR 0076 (instalacja obok), ADR 0081 (własna partycja), ADR 0101
 

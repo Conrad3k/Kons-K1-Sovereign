@@ -16,7 +16,9 @@
  * Step 2: the system equalizer of each output on the sum, before the volume (korektor.c; DZWIEK_KOREKTOR from a steering
  * client, the same message back to them all as its state). Step 3: Kons Spatial Audio — the scene of each output after the equalizer
  * (przestrzen.c; DZWIEK_SCENA in the same way). 0.13.5 (ADR 0065): the microphone — the card's recording node
- * (nagrywanie.c) while someone hears it, its listeners (mikrofon.c: a ring of samples, or the level only).
+ * (nagrywanie.c) while someone hears it, its listeners (mikrofon.c: a ring of samples, or the level only). 0.30.0
+ * (ADR 0118): the card follows the rate of Muzyka's track in the headphones (czestotliwosc_dobierz); a stream at another
+ * rate than the card's is resampled (strumien.c).
  * Trust boundary: the clients are hostile (from step 3 a zone's VMM speaks for the guest): every message checked field by
  * field (k1_komunikat_sprawdz, sender UID), the frames counted by the service (k1_dzw_zapisano), the ring copied before
  * use. Sandbox: UID 111, no paths, seccomp: the base + the ALSA ioctls it uses (KLATKA_DZWIEK). The log: numbers and the
@@ -93,20 +95,43 @@ static void od_nadzorcy(void)
     }
 }
 
-/* One period of every stream, mixed, through the equalizer and the scene, at K1's volume, limited, in the card's format,
- * to the card. */
+static int powod_hz; /* K1_DZW_HZ_*: why the card is below the rate of Muzyka's track */
+
+/* 0.30.0 (ADR 0118): the card at the rate of the stream it follows, where the output and the effects of now let it
+ * (k1_dzw_karta_hz) — each time something of it may have changed. A rate the card refused leaves it at 48 kHz: asked
+ * again at once, half of the stream's rate may be one it takes. */
+void czestotliwosc_dobierz(void)
+{
+    int w = kontrolki_wyjscie(), efekty = !korektor_plaski(w) || przestrzen_gra(w);
+    for (int i = 0; i < 3; i++) {
+        int hz = k1_dzw_karta_hz(klienci_hz(), karta_hz(), w, efekty, karta_odmowy(), &powod_hz);
+        if (hz == karta_hz())
+            return;
+        if (karta_ustaw_hz(hz) != 0) {
+            if (kodek_awaria("częstotliwość", k1_teraz()) != 0)
+                kodek_zawiodla("częstotliwość");
+            return;
+        }
+    }
+}
+
+/* One period of every stream, mixed, through the equalizer and the scene (at 48 kHz: above it they are off), at K1's
+ * volume, limited, in the card's format, to the card. */
 static void okres(void)
 {
-    static float suma[K1_DZW_OKRES * K1_DZW_KANALY];
-    static uint8_t wyj[K1_DZW_OKRES * K1_DZW_KANALY * KARTA_PROBKA_MAKS];
-    int w = kontrolki_wyjscie(), r;
-    memset(suma, 0, sizeof suma);
-    zle_probki += klienci_zmieszaj(suma);
-    korektor_licz(suma, K1_DZW_OKRES, w);
-    przestrzen_licz(suma, K1_DZW_OKRES, w);
-    k1_dzw_glosnosc(suma, K1_DZW_OKRES, klienci_wzmocnienie(w));
-    ograniczone += (unsigned long)k1_dzw_ogranicz(&ogranicznik, suma, K1_DZW_OKRES);
-    k1_dzw_na_karte(wyj, suma, K1_DZW_OKRES, karta_bajty(), karta_bity(), &dither);
+    static float suma[K1_DZW_OKRES_MAKS * K1_DZW_KANALY];
+    static uint8_t wyj[K1_DZW_OKRES_MAKS * K1_DZW_KANALY * KARTA_PROBKA_MAKS];
+    int w = kontrolki_wyjscie(), hz = karta_hz(), r;
+    uint32_t ramki = k1_dzw_okres(hz);
+    memset(suma, 0, (size_t)ramki * K1_DZW_KANALY * sizeof *suma);
+    zle_probki += klienci_zmieszaj(suma, ramki, hz, powod_hz);
+    if (hz == K1_DZW_CZESTOTLIWOSC) {
+        korektor_licz(suma, ramki, w);
+        przestrzen_licz(suma, ramki, w);
+    }
+    k1_dzw_glosnosc(suma, ramki, klienci_wzmocnienie(w));
+    ograniczone += (unsigned long)k1_dzw_ogranicz(&ogranicznik, suma, ramki);
+    k1_dzw_na_karte(wyj, suma, ramki, karta_bajty(), karta_bity(), &dither);
     r = karta_zapisz(wyj);
     if (r >= 0)
         kodek_zagrala(k1_teraz());
@@ -141,6 +166,7 @@ static void graj(int miejsce)
         return;
     if (klienci_strumienie() == 0 && k1_teraz() - cisza_od >= K1_DZW_CISZA_S) {
         karta_usypiaj();
+        karta_ustaw_hz(K1_DZW_CZESTOTLIWOSC); /* whoever wakes it next: 48 kHz, unless it is Muzyka again */
         k1_log(TAG, "cisza: karta uśpiona (przerwy w dźwięku: %lu, ogranicznik w okresach: %lu, złe próbki: %lu)",
                karta_przerwy(), ograniczone, zle_probki);
         gralo = 0;
@@ -165,7 +191,7 @@ int main(void)
     k1_dzw_dither_start(&dither);
     korektor_start();
     przestrzen_start();
-    k1_log(TAG, "gotowa (48 kHz, stereo, liczy w liczbach zmiennoprzecinkowych; głośność %d%%)",
+    k1_log(TAG, "gotowa (48 kHz, muzyka do 192 kHz, stereo, liczy w liczbach zmiennoprzecinkowych; głośność %d%%)",
            K1_DZW_GLOSNOSC_START);
     for (;;) {
         struct pollfd pfd[4 + KLIENCI_MAKS];
@@ -201,6 +227,7 @@ int main(void)
         klienci_obsluz(&pfd[3]);
         if (pfd[3 + KLIENCI_MAKS].revents & (POLLIN | POLLERR))
             mikrofon_okres();
+        czestotliwosc_dobierz();
         if (kfd >= 0)
             graj((pfd[1].revents & (POLLOUT | POLLERR)) != 0);
         kodek_okresowe(k1_teraz());
