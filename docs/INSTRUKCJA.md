@@ -1,10 +1,10 @@
 # Kons K1 — instrukcja
 
 Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktualizować, włączyć Secure Boot z kluczem K1,
-zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
-[`SECURITY`](../SECURITY); po angielsku: [`README.en.md`](../README.en.md). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
+zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
+(po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.31.1)
+## Co już jest (0.31.5)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
@@ -19,12 +19,13 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md
 - **Sklep:** LibreOffice i Discord, każde w swojej mikro-maszynie, z dostępem pokazanym przed instalacją i z własnymi aktualizacjami.
 - **Dźwięk:** głośność każdej sesji osobno, korektor, Kons Spatial Audio, słuchawki przejmują dźwięk same; mikrofon słyszy tylko to,
   czemu użytkownik pozwoli, a K1 pokazuje wtedy znak na pasku.
+- **Bluetooth:** klawiatury, myszy, słuchawki i głośniki; znak na górnym pasku, parowanie w Ustawienia → Bluetooth.
 - **Laptop:** gładzik z powiększaniem dwoma palcami i gestami trzema palcami, plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii.
 - **Bezpieczeństwo:** Secure Boot z kluczem K1, hasło tylko na ekranie zabezpieczeń (Ctrl+Alt+Del) i przy włączaniu, zgoda na nową
   klawiaturę i kartę sieciową z USB, klucz do danych poza pamięcią na czas snu, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
 
 **Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI, USB
-i Bluetooth, kart Wi-Fi Broadcom i nowszych Qualcomm (WCN6855, WCN7850), głośników ze wzmacniaczami Cirrus, hibernacji, usypiania po
+i mikrofonu słuchawek Bluetooth, kart Wi-Fi Broadcom i nowszych Qualcomm (WCN6855, WCN7850), głośników ze wzmacniaczami Cirrus, hibernacji, usypiania po
 bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
 
 ## Uruchom w maszynie wirtualnej

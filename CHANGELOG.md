@@ -11,6 +11,52 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.31.5] — 2026-12-26
+
+**Bluetooth: wireless keyboards, mice, headphones and speakers work in K1.**
+
+### Added
+- **Bluetooth:** a keyboard, a mouse, headphones or a speaker connects without a cable. The sign on the top bar opens a small window with a switch and your devices: click one to connect or disconnect it, and see its battery when it tells it.
+- **Settings → Bluetooth** finds devices nearby, pairs them and forgets them. A keyboard gets a number to type, headphones with a button a number to compare. Paired devices connect by themselves after the next start.
+- **Sound moves to the headphones** as soon as they connect, with their own volume, and returns to the computer when they disconnect.
+- **Drivers and firmware** for the Bluetooth cards of most laptops: Intel, Qualcomm (IdeaPad 110), Realtek and MediaTek (Zephyrus G14). Without a Bluetooth card nothing new shows up.
+
+### Changed
+- **Fast graphics on a card K1 knows but cannot use yet** (new Intel cards with the `xe` driver, NVIDIA): Settings now say so instead of “no card”. In a laptop with two cards K1 asks the second one when the first cannot keep sessions apart.
+
+### Not yet
+- The microphone and the buttons of Bluetooth headphones, and a Bluetooth keyboard on the password screen: its key lies in your locked data, so type the password on the laptop's own keyboard.
+- Fast graphics on NVIDIA and on Intel's `xe`: K1 has the place for them ready, the drivers themselves are not there.
+
+### Under the hood
+- The kernel only runs the radio. Everything a device says is read by a service of its own, in a sandbox that cannot open a connection, see your files or hear the microphone. Only the device you point at in Settings can pair; names, addresses and pairing numbers never reach the log (ADR 0127).
+- Everything K1 knows about a family of graphics cards is in one table, and a script lists what a new family still lacks (ADR 0126).
+- A new test plays a whole Bluetooth card with a keyboard, a mouse and headphones around it.
+
+### Po polsku
+
+**Bluetooth: w K1 działają klawiatury, myszy, słuchawki i głośniki bez kabla.**
+
+Opis w K1: Bluetooth. Klawiatury, myszy, słuchawki i głośniki łączą się bez kabla. Znak na górnym pasku pokazuje urządzenia i włącza radio, a parowanie jest w Ustawieniach. Dźwięk sam przechodzi do słuchawek i wraca po ich rozłączeniu.
+
+### Dodane
+- **Bluetooth:** klawiatura, mysz, słuchawki albo głośnik łączą się bez kabla. Znak na górnym pasku otwiera okienko z przełącznikiem i sparowanymi urządzeniami: kliknięcie łączy albo rozłącza, a obok widać baterię, gdy urządzenie ją podaje.
+- **Ustawienia → Bluetooth** znajduje urządzenia w pobliżu, paruje je i zapomina. Klawiatura dostaje numer do wpisania, słuchawki z przyciskiem numer do porównania. Po następnym starcie sparowane urządzenia łączą się same.
+- **Dźwięk przechodzi do słuchawek**, gdy tylko się połączą, z własną głośnością, i wraca do komputera, gdy się rozłączą.
+- **Sterowniki i pliki od producentów** dla kart Bluetooth większości laptopów: Intel, Qualcomm (IdeaPad 110), Realtek i MediaTek (Zephyrus G14). Bez karty Bluetooth nic nowego się nie pojawia.
+
+### Zmienione
+- **Szybka grafika na karcie, którą K1 zna, ale jeszcze nie umie użyć** (nowe karty Intela ze sterownikiem `xe`, NVIDIA): Ustawienia mówią to wprost zamiast „brak karty”. W laptopie z dwiema kartami K1 pyta drugą, gdy pierwsza nie potrafi oddzielić sesji.
+
+### Jeszcze nie
+- Mikrofon i przyciski słuchawek Bluetooth oraz klawiatura Bluetooth na ekranie hasła: jej klucz leży w zamkniętych danych, więc hasło wpisz na klawiaturze laptopa.
+- Szybka grafika na NVIDII i na `xe` Intela: K1 ma na nie gotowe miejsce, samych sterowników jeszcze nie ma.
+
+### Technika
+- Jądro prowadzi tylko radio. Wszystko, co mówi urządzenie, czyta osobna usługa w klatce, która nie otworzy połączenia, nie widzi plików i nie słyszy mikrofonu. Paruje się tylko urządzenie wskazane w Ustawieniach; nazwy, adresy i numery parowania nigdy nie trafiają do logu (ADR 0127).
+- Wszystko, co K1 wie o rodzinie kart graficznych, jest w jednej tabeli, a skrypt wypisuje, czego brakuje nowej rodzinie (ADR 0126).
+- Nowy test udaje całą kartę Bluetooth, a wokół niej klawiaturę, mysz i słuchawki.
+
 ## [0.31.1] — 2026-12-26
 
 **K1 is harder to break into, Notes and browser sessions show Chinese, Japanese, Korean and emoji, and Browser settings have room again.**

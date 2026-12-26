@@ -620,8 +620,18 @@ void dzwiek_nowe_ustawienia(void);
 void dzwiek_nowa_muzyka(void); /* 0.17.5: a new Muzyka (KANAL_MUZYKI): its channel again */
 void dzwiek_strefa_koniec(int nr); /* step 3: zone nr's channel ended — its next VMM gets a channel again */ /* 0.12.0 step 2: new Ustawienia (KANAL_USTAWIEN): its channel again */
 int dzwiek_dla_testu(int rodzaj, int mikrofon); /* TEST_DZWIEK: the test program's channel (0.13.5: as a row), or -1 */
+int dzwiek_dla_bluetooth(void); /* 0.31.5: the channel of bluetooth to the sound service (headphones), or -1 */
 void dzwiek_okresowe(double t);
 void obsluz_dzwiek(void); /* the service's DZWIEK_OBUDZ — the card's PCM nodes again */
+/* bluetooth.c — Bluetooth (0.31.5, ADR 0127): the kernel's sockets and /dev/uhid for the service, its clients' channels */
+extern int bt_kanal;
+void bt_nowy_kanal(void); /* KANAL_BLUETOOTH: a new service — its sockets and clients again */
+void bt_nowy_gui(void);
+void bt_nowe_ustawienia(void);
+int bt_dla_testu(int rodzaj); /* TEST_BLUETOOTH: the test program's channel (as itself: 0, or as a row), or -1 */
+void bt_nowy_dzwiek(void);    /* a new sound service: bluetooth's channel to it again */
+void bt_okresowe(void);
+void obsluz_bluetooth(void);  /* the service's requests: a connection, a node of /dev/uhid, the radio */
 /* dzwiek_karta.c (ADR 0098): the card for the service — when it is ready, its nodes, the codec's sleep */
 void dzwiek_karta_nowa_usluga(void);
 void dzwiek_karta_prosba(int po_snie);

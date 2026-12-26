@@ -410,6 +410,15 @@ Okno strefy ma ramkę jak każde okno K1 (ADR 0048, 0082):
 - Zakładka „Karty sieciowe”: kafelki z 0.9.0 bez zmian; kafelek karty Wi-Fi, której K1 używa: „Wi-Fi · radio włączone”,
   plakietka „Włączone” (kropka w akcencie) albo „Wyłączone”.
 
+## Bluetooth (0.31.5, ADR 0127)
+Wygląd idzie za ustalonym wyglądem Sieci i Wi-Fi; bez karty Bluetooth nie ma ani znaku, ani sekcji.
+- **Znak na górnym pasku:** runa Bluetooth obok ikony Sieci. Pełny kolor, gdy coś jest połączone; przygaszony, gdy nic; przekreślony, gdy
+  radio jest wyłączone; z terakotową kropką, gdy K1 paruje albo łączy.
+- **Okienko „Bluetooth”:** tytuł z przełącznikiem radia, pod kreską zapamiętane urządzenia (ikona rodzaju, nazwa, stan i bateria; kliknięcie
+  łączy albo rozłącza), na dole „Ustawienia Bluetooth”.
+- **Ustawienia → Bluetooth:** przełącznik, „Twoje urządzenia” z „Połącz”, „Rozłącz” i „Zapomnij”, „W pobliżu” z „Sparuj”. Pytanie parowania
+  to okienko nad sekcją: numer dużymi cyframi i „Tak, sparuj” / „Nie”, a przy klawiaturze numer do wpisania z kreską pod każdą cyfrą i „Przerwij”.
+
 ## Aktualizacje
 - **Ustawienia → Aktualizacje:** w bocznej liście przed „Informacje”, ikona strzałki w kółku (`K1_IK_AKTUALIZACJE`)
   — **w dół**, tak samo w kafelku, okienkach i przy pobieraniu.

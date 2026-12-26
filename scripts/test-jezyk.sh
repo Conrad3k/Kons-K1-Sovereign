@@ -4,7 +4,7 @@
 #   1. przy otwartych oknach (Zegar, Kalkulator, Podgląd) właściciel wybiera English w Ustawieniach → Wygląd: każde okno
 #      i paski od razu po angielsku, nadzorca zapisuje język na partycji startowej (gdy jest);
 #   2. przegląd po angielsku: paski, menu Start, menu pulpitu, okienka, każda aplikacja K1 i każda jej zakładka (też
-#      zakładki w środku sekcji Ustawień), okno wyboru pliku, menu w Plikach, ekran zabezpieczeń — zrzut każdego widoku
+#      zakładki w środku sekcji Ustawień; Bluetooth z udawaną kartą), okno wyboru pliku, menu w Plikach, ekran zabezpieczeń — zrzut każdego widoku
 #      (build/testy/jezyk-*.png) do obejrzenia;
 #   3. w trybie testowym każdy program zapisuje do logu tekst narysowany po polsku na angielskim ekranie (K1-JEZYK) — nie
 #      może być żadnego poza wierszem „Język / Language” (jest w obu językach naraz; że w ogóle się pojawia, dowodzi, że
@@ -75,6 +75,24 @@ def przejdz(okno, krotko):
             widok(f"{krotko}-{nr}-{nr2}", okno)
 
 
+def bluetooth():
+    """0.31.5: devices nearby (the pretend adapter), the question of a pairing, the popover under the sign."""
+    q.klik_w("Ustawienia", "Bluetooth", "zakladka")
+    sprawdz("Bluetooth: urządzenia w pobliżu", q.czekaj_na_element("Ustawienia", "Urządzenie 3", czas=120))
+    widok("bluetooth", "Ustawienia")
+    q.klik_w("Ustawienia", "Urządzenie 3")
+    if sprawdz("Bluetooth: pytanie parowania", q.czekaj_na_element("Ustawienia", "Nie paruj", czas=60)):
+        widok("bluetooth-pytanie", "Ustawienia")
+        q.klik_w("Ustawienia", "Tak, sparuj")
+        sprawdz("Bluetooth: sparowane", czekaj(r"K1-GUI: bluetooth: włączony, połączone 1 ", czas=90))
+        widok("bluetooth-sparowane", "Ustawienia")
+    q.klik_w("Pasek górny", "Bluetooth")
+    if sprawdz("okienko „Bluetooth”", q.czekaj_na_element("Okienko paska", "Ustawienia Bluetooth", czas=30)):
+        widok("okienko-bluetooth", "Okienko paska")
+    q.klik_w("Pasek górny", "Bluetooth")
+    q.czekaj_na(lambda: q.element("Okienko paska") is None, czas=30)
+
+
 if not q.sprawdz("pulpit gotowy (po polsku)", q.czekaj(r"K1-GUI: pulpit gotowy", czas=limit * 0.5)
                  and q.czekaj_na_element("Pasek", "Start", czas=120)):
     q.koniec()
@@ -92,6 +110,7 @@ sprawdz("sprawdzanie działa: wiersz „Język / Language” zapisany w logu",
 widok("okno-podglad", "Podgląd")
 widok("okno-kalkulator", "Kalkulator")
 przejdz("Ustawienia", "ustawienia")
+bluetooth()
 zamknij("Ustawienia")
 zamknij("Kalkulator")
 
@@ -178,6 +197,9 @@ ZNAK=$TESTY/jezyk-znak.img
 dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
 DYSKI="-drive if=none,id=dane,file=$DANE,format=raw -device ide-hd,drive=dane,bus=ide.0"
 DYSKI="$DYSKI -drive if=none,id=znak,file=$ZNAK,format=raw,readonly=on -device virtio-blk-pci,drive=znak,serial=k1-test-opis,addr=0x1e"
+ZNAK_BT=$TESTY/jezyk-znak-bt.img # the pretend Bluetooth adapter (testy/system/t_bt_karta.c)
+cp "$ZNAK" "$ZNAK_BT"
+DYSKI="$DYSKI -drive if=none,id=bt,file=$ZNAK_BT,format=raw,readonly=on -device virtio-blk-pci,drive=bt,serial=k1-test-bluetooth,addr=0x1d"
 KARTA="-audiodev none,id=dz -device ich9-intel-hda,id=hda -device hda-output,audiodev=dz,bus=hda.0 -device hda-micro,audiodev=dz,bus=hda.0"
 "$K1_REPO/scripts/uruchom-qemu.sh" --log "$TESTY/jezyk.log" --monitor "$TESTY/jezyk.sock" --czas "$CZAS" \
     --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "$DYSKI $KARTA" &

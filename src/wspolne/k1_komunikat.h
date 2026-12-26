@@ -58,8 +58,10 @@ enum k1_kanal_kierunek {
     K1_KIER_OD_PISARZA = 22,    /* pisarz → Pliki */
     K1_KIER_DO_LACZNIKA = 23,   /* a zone's VMM → its connector (0.31.0, ADR 0124; k1_lacznik.h) */
     K1_KIER_OD_LACZNIKA = 24,   /* the connector → the VMM */
+    K1_KIER_DO_BLUETOOTH = 25,  /* gui, Ustawienia, the test program → bluetooth (0.31.5, ADR 0127) */
+    K1_KIER_OD_BLUETOOTH = 26,  /* bluetooth → its client */
 };
-#define K1_KIER_MAKS 24
+#define K1_KIER_MAKS 26
 
 enum k1_komunikat_typ {
     /* nadzorca → ekran */
@@ -282,7 +284,8 @@ enum k1_komunikat_typ {
     K1_KOM_DZWIEK_BEZ_KARTY = 6,   /* all 0: 5 s after the start there is no card with a playback device */
     /* a client → dzwiek (K1_KIER_DO_DZWIEKU): one stream at a time each way (0.13.5: one it plays, one it hears) */
     K1_KOM_DZWIEK_OTWORZ = 7,      /* a=the ring's format K1_DZW_FORMAT_* (0.12.3; 0: S16), b=K1_DZW_KIER_GRA / K1_DZW_KIER_SLUCHA
-                                    * (0.13.5: the microphone into the ring — a client with the right, k1_dzw_klient_slucha),
+                                    * (0.13.5: the microphone into the ring — a client with the right, k1_dzw_klient_slucha) /
+                                    * K1_DZW_KIER_WYJSCIE (0.31.5: what K1 plays, into the ring of the Bluetooth service only),
                                     * c=the stream's rate in Hz, a row of K1_DZW_CZESTOTLIWOSCI, 0: 48000 (0.30.0, ADR 0118;
                                     * above 48000 only a client with the right, k1_dzw_klient_wysoka; SLUCHA: 0), d=e=0; + 1 fd:
                                     * the ring, a memfd of exactly k1_dzw_pierscien_bajty(a, c) sealed against shrinking and
@@ -1060,6 +1063,32 @@ enum k1_komunikat_typ {
                                      * d=the address and e=the port (ADRES, NAZWA), or e=the SOCKS5 code (ODMOWA) */
     K1_KOM_LACZNIK_POTRZEBA = 340,  /* obiekt=0: a socket to the DNS server, please; a=1 a new one (the old one does not
                                      * answer: K1 is on another network now), 0 the first; b..e=0 */
+    /* 0.31.5 (ADR 0127): Bluetooth (k1_bt.h, k1_kom_bluetooth.c). An address: two fields (k1_bt_adres_do_pol).
+     * nadzorca → bluetooth (its fd 3, K1_KIER_OD_NADZORCY) */
+    K1_KOM_BT_GNIAZDO = 341,        /* obiekt=the number of the request (POLACZENIE, HID) or 0, a=K1_BT_GN_* what comes, b=the PSM
+                                     * (NASLUCH, POLACZENIE; else 0), c..e=0; + 1 fd: the socket or the node /dev/uhid */
+    K1_KOM_BT_ODMOWA = 342,         /* obiekt=the number of the request, a=K1_BT_GN_POLACZENIE or _HID, b=errno 1.., c..e=0 */
+    K1_KOM_BT_KLIENT = 343,         /* obiekt=0, a=the client K1_BT_KLIENT_*, b=its UID, c..e=0; + 1 fd: the service's end */
+    /* bluetooth → nadzorca (K1_KIER_DO_NADZORCY) */
+    K1_KOM_BT_PROSBA = 344,         /* obiekt=the number of the request 1..K1_BT_PROSBA_MAKS, a=K1_BT_GN_POLACZENIE (b=the PSM,
+                                     * c, d=the address) or K1_BT_GN_HID, K1_BT_GN_RADIO (b..d=0), e=0 */
+    /* nadzorca → gui (fd 5), Ustawienia (fd 4): K1_KIER_OD_NADZORCY */
+    K1_KOM_BT_KANAL = 345,          /* all 0; + 1 fd: the client's end of its channel to bluetooth (again after the service
+                                     * restarts) */
+    /* bluetooth → its client (K1_KIER_OD_BLUETOOTH); the list whole each time: STAN, then URZADZENIE and NAZWA of each */
+    K1_KOM_BT_STAN = 346,           /* obiekt=0, a=K1_BT_* the radio, b=1 it looks around, c=devices on the list
+                                     * 0..K1_BT_LISTA_MAKS, d=connected now 0..c, e=0 */
+    K1_KOM_BT_URZADZENIE = 347,     /* obiekt=its place on the list, a, b=its address, c=K1_BT_R_*, d=K1_BT_U_* bits | the
+                                     * result K1_BT_W_* << 8, e=its battery 0..100 or -1 */
+    K1_KOM_BT_NAZWA = 348,          /* obiekt=its place * 2 + part 0/1, a..e=the name as WIFI_NAZWA's (part 1: d, e=0) */
+    K1_KOM_BT_PYTANIE = 349,        /* obiekt=the number of the question 1.., a, b=the address, c=K1_BT_P_*, d=the code
+                                     * 0..K1_BT_KOD_MAKS, e=digits typed so far (WPISZ) 0..6, else 0 */
+    /* a client → bluetooth (K1_KIER_DO_BLUETOOTH) */
+    K1_KOM_BT_USTAW = 350,          /* obiekt=0, a=K1_BT_CO_*, b=0 / 1, c..e=0 */
+    K1_KOM_BT_DZIALAJ = 351,        /* obiekt=0, a, b=the address, c=K1_BT_D_*, d, e=0 */
+    K1_KOM_BT_ODPOWIEDZ = 352,      /* obiekt=the number of the question, a=1 yes / 0 no, b..e=0 */
+    K1_KOM_TEST_BLUETOOTH = 353,    /* the test program → nadzorca: a=0 → TEST_GNIAZDO + 1 fd: a channel to bluetooth as the
+                                     * client TEST; a = another row K1_BT_KLIENT_* to be (what the service refuses it) */
 };
 #define K1_HTTPS_CZAS_MIN 1577836800u /* 2020-01-01 */
 #define K1_HTTPS_CZAS_MAKS 4102444800u /* 2100-01-01 */
@@ -1080,7 +1109,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_LACZNIK_POTRZEBA /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_TEST_BLUETOOTH /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
@@ -1531,7 +1560,8 @@ enum { K1_BOK_ZAMKNIETE = 0, K1_BOK_OTWARTE = 1, K1_BOK_USTAWIENIA = 2 }; /* K1_
  * the updates' rows of their own messages; 0.18.0 the network's popover). X(NAME, number 1.., the name in the log). */
 #define K1_UST_MIEJSCA(X)                                                                                \
     X(KOREKTOR, 1, "Dźwięk → Korektor") X(BATERIA, 2, "Bateria") X(AKTUALIZACJE, 3, "Aktualizacje")          \
-    X(PRZESTRZEN, 4, "Dźwięk → Kons Spatial Audio") X(SIEC, 5, "Sieć")
+    X(PRZESTRZEN, 4, "Dźwięk → Kons Spatial Audio") X(SIEC, 5, "Sieć")               \
+    X(BLUETOOTH, 6, "Bluetooth")
 #define K1_X_UST_MIEJSCE(n, nr, ...) K1_UST_MIEJSCE_##n = nr,
 enum { K1_UST_MIEJSCA(K1_X_UST_MIEJSCE) };
 #define K1_X_UST_LICZ(...) +1

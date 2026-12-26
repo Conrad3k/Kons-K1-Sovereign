@@ -29,6 +29,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `src/instalator/` | `/rdzen/system/instalator` — program zapisujący: instalacja na dysk (GPT), aktualizacja z pendrive'a i z sieci, pliki startowe (`instalator.md`, `aktualizacja.md`) |
 | `src/siec/` | `/rdzen/system/siec` — DHCP, zegar z internetu, Wi-Fi (opisy sieci, logowanie WPA2, zapamiętane sieci); gniazda i karty — nadzorca (`siec.md`) |
 | `src/dzwiek/` | `/rdzen/system/dzwiek` — jedyny proces z kartą dźwiękową: mieszanie klientów, słuchawki, korektor, Kons Spatial Audio, mikrofon (`dzwiek.md`) |
+| `src/bluetooth/` | `/rdzen/system/bluetooth` — klawiatury, myszy, słuchawki i głośniki bez kabla: parowanie, urządzenia, dźwięk SBC (`bluetooth.md`) |
 | `src/strefa/` | `/rdzen/system/strefa` — VMM jednej strefy (KVM, virtio, okno, połączenia stron) i `gosc/` — nasze programy w strefie: `/init`, kompozytor Wayland, przekaźnik, pobieranie aktualizacji (`strefa.md`, `strefa-srodek.md`, `strefa-komunikaty.md`, `raptor-bridge.md`, `szybka-grafika.md`) |
 | `src/lacznik/` | `/rdzen/system/lacznik` — czyta za VMM prośby stron o połączenie i odpowiedzi DNS; jeden proces na strefę (`lacznik.md`, ADR 0124) |
 | `src/zwiadowca/` | czyta za nadzorcę to, czego K1 nie wytworzył: partycję K1-EFI, tablicę partycji, wpisy startowe UEFI; jeden proces w klatce na pytanie (`zwiadowca.md`, ADR 0122) |
@@ -168,6 +169,7 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, dysk virtio = rdzen.squashfs) — 
           │   raport na pendrive pisze instalator (105)]
           ├─ siec (108) przy starcie: adres od routera, zegar z internetu, Wi-Fi
           ├─ dzwiek (111) przy starcie: jedyny proces z kartą dźwiękową, mieszanie klientów, słuchawki, mikrofon (ADR 0054, 0065)
+          ├─ bluetooth (115) przy starcie: czeka na kartę, paruje i łączy urządzenia, gniazda otwiera nadzorca (ADR 0127)
           ├─ na prośbę gui: aplikacje z K1_APLIKACJE (UID 200+); strefy (300+, VMM — przeglądarka i aplikacje ze Sklepu);
           │  instalator (105) na prośbę okna Instalatora albo Ustawień → Aktualizacje (też po pobraniu wersji z sieci);
           │  czytnik (106, jeden na pendrive) na prośbę Plików; dekoder (107, jeden obraz) na prośbę Plików albo Podglądu;

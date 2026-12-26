@@ -69,6 +69,12 @@ struct k1_dzw_polaczenie *dzwiek_pol(void)
     return &dz;
 }
 
+/* Whose equalizer and scene play now */
+static int efekty(void)
+{
+    return k1_dzw_wyjscie_efektow(dz.wyjscie);
+}
+
 static int32_t lista_wys(void)
 {
     return n_listy > 0 ? 34 + WIERSZ * n_listy : 0;
@@ -227,7 +233,7 @@ static void zapamietaj_korektor(void)
 static void zapamietaj(int wlasna)
 {
     int w = dz.wyjscie;
-    if (dz.karta != K1_DZW_KARTA_JEST || w == K1_DZW_WYJSCIE_BRAK)
+    if (dz.karta != K1_DZW_KARTA_JEST || w == K1_DZW_WYJSCIE_BRAK || w > K1_DZW_WYJSCIE_MAKS) /* wireless: not remembered */
         return;
     zgodne |= wlasna;
     if (!zgodne) {
@@ -369,7 +375,7 @@ static void wiersz_do_ustawien(struct k1_obraz *o, const struct k1_motyw *m, int
 /* 0.12.3 step 2 (D1: A): "Korektor" and the name of the setting of the output playing now, an arrow — to Ustawienia */
 static void korektor_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    wiersz_do_ustawien(o, m, KOR_Y, hover == C_KOREKTOR, k1_t(k1_kor_nazwa(dz.korektor[dz.wyjscie])));
+    wiersz_do_ustawien(o, m, KOR_Y, hover == C_KOREKTOR, k1_t(k1_kor_nazwa(dz.korektor[efekty()])));
     k1_tekst(o, K1_CZ_MALA, MARG + P, KOR_Y + 23, T("Korektor"), k1_kolor(m->tekst2, 255), 0);
     k1_el(K1_EL_PRZYCISK, "Korektor", MARG + 8, KOR_Y, DZWIEK_OKIENKO_SZER - 16, KOR_H, 0);
 }
@@ -377,7 +383,7 @@ static void korektor_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 /* Step 4: the switch of Kons Spatial Audio (the output playing now) and its scene's name, an arrow — to Ustawienia */
 static void przestrzen_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    const struct k1_prz_scena *s = &dz.scena[dz.wyjscie];
+    const struct k1_prz_scena *s = &dz.scena[efekty()];
     wiersz_do_ustawien(o, m, PRZ_Y, hover == C_PRZESTRZEN, s->wlaczona ? k1_t(k1_prz_nazwa(s)) : T("Wyłączony"));
     k1_przelacznik(o, m, MARG + P, PRZ_Y + 8, s->wlaczona, 0);
     k1_el(K1_EL_PRZYCISK, "Kons Spatial Audio", MARG + P - 4, PRZ_Y + 4, 44, 28, s->wlaczona ? K1_EL_WYBRANY : 0);
@@ -420,9 +426,9 @@ void dzwiek_okienko(struct k1_obraz *o, const struct k1_motyw *m)
 /* Step 4: the switch of the row "Kons Spatial Audio" — the scene of the output playing now on or off (its places stay) */
 static void przestrzen_przelacz(void)
 {
-    struct k1_prz_scena s = dz.scena[dz.wyjscie];
+    struct k1_prz_scena s = dz.scena[efekty()];
     s.wlaczona = !s.wlaczona;
-    k1_dzwk_scena(&dz, dz.wyjscie, &s);
+    k1_dzwk_scena(&dz, efekty(), &s);
     k1_log(TAG, "okienko dźwięku: Kons Spatial Audio %s (%s)", s.wlaczona ? "włączony" : "wyłączony",
            k1_dzw_wyjscie_nazwa(dz.wyjscie));
 }

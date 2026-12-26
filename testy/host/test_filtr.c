@@ -193,6 +193,8 @@ static void brzegi(void)
     NIE_WOLNO(&f, SYS_execveat, 0, 0, 0);
 }
 
+/* 0.31.5 (ADR 0127): listen and accept4 are there since Bluetooth — nadzorca opens the three listening channels, the service in
+ * its sandbox takes what comes to them; accept4 by a filter's sum only. */
 /* 0.29.5 (ADR 0112): the filter of nadzorca, which every process it starts inherits. A call of a service that it refused
  * would end that service on the computer that needs it — so each call and each condition of every profile is tried. */
 static void suma(void)
@@ -204,7 +206,7 @@ static void suma(void)
                                   SYS_process_vm_readv, SYS_process_vm_writev, SYS_init_module, SYS_finit_module,
                                   SYS_delete_module, SYS_kexec_load, SYS_kexec_file_load, SYS_bpf, SYS_perf_event_open,
                                   SYS_reboot, SYS_mknod, SYS_mknodat, SYS_chmod, SYS_fchmodat, SYS_chown, SYS_fchownat,
-                                  SYS_link, SYS_symlink, SYS_rename, SYS_listen, SYS_accept, SYS_accept4, SYS_capset,
+                                  SYS_link, SYS_symlink, SYS_rename, SYS_accept, SYS_capset,
                                   SYS_keyctl, SYS_add_key, SYS_userfaultfd, SYS_io_uring_setup, SYS_iopl, SYS_ioperm,
                                   SYS_swapon, SYS_execveat, SYS_personality, SYS_open_by_handle_at, SYS_clone3 };
     const struct seccomp_data kvm = { .nr = SYS_ioctl, .arch = AUDIT_ARCH_X86_64, .args = { 5, 0xae80 } }; /* KVM_RUN */
@@ -230,6 +232,9 @@ static void suma(void)
         WOLNO(&f, sc_nadzorca[i], 0, 0, 0);
     for (unsigned i = 0; i < N(nigdy); i++)
         NIE_WOLNO(&f, nigdy[i], 0, 0, 0);
+    for (unsigned i = 0; i <= K1_PROFIL_MAKS; i++) /* no service opens a door of its own, one takes what comes to nadzorca's */
+        for (unsigned j = 0; j < profile[i].n_wywolan; j++)
+            EXPECT(profile[i].wywolania[j] != SYS_listen && (profile[i].wywolania[j] != SYS_accept4 || i == K1_PROFIL_BLUETOOTH));
     /* absolute whatever the profiles say */
     NIE_WOLNO(&f, SYS_mmap, 0, 4096, PROT_READ | PROT_EXEC);
     NIE_WOLNO(&f, SYS_mprotect, 0, 4096, PROT_EXEC);

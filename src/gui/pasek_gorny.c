@@ -58,6 +58,8 @@ static int z_deskryptorem(const struct k1_komunikat *m, int fd)
         prosba_komunikat(m, fd); /* 0.28.5: a program of a zone opens or saves a file (pliki_prosba.c) */
     else if (m->typ == K1_KOM_DZWIEK_KANAL && fd >= 0)
         dzwiek_kanal_nowy(fd); /* 0.12.0 step 1: the channel to the sound service (dzwiek.c) */
+    else if (m->typ == K1_KOM_BT_KANAL && fd >= 0)
+        bluetooth_kanal_nowy(fd); /* 0.31.5: the channel to the Bluetooth service (bluetooth.c) */
     else
         return 0;
     return 1;
@@ -177,11 +179,12 @@ _Static_assert(DZWIEK_OKIENKO_SZER <= OKIENKO_PASKA_SZER, "okienko paska w powie
 _Static_assert(MIKROFON_OKIENKO_SZER <= OKIENKO_PASKA_SZER, "okienko mikrofonu w powierzchni");
 _Static_assert(SIEC_OKIENKO_SZER <= OKIENKO_PASKA_SZER && SIEC_OKIENKO_WYS <= OKIENKO_PASKA_WYS,
                "okienko sieci w powierzchni");
+_Static_assert(BLUETOOTH_OKIENKO_SZER <= OKIENKO_PASKA_SZER, "okienko Bluetooth w powierzchni");
 _Static_assert(JASNOSC_OKIENKO_SZER <= OKIENKO_PASKA_SZER && JASNOSC_OKIENKO_WYS <= OKIENKO_PASKA_WYS,
                "okienko jasności w powierzchni");
 
 /* The popovers of the bar: one surface (P_OKIENKO_PASKA) the size of the largest, under the icon that opens it. */
-enum { OK_DZWIEK = 0, OK_BATERIA, OK_MIKROFON, OK_SIEC, OK_JASNOSC, OK_N };
+enum { OK_DZWIEK = 0, OK_BATERIA, OK_MIKROFON, OK_SIEC, OK_JASNOSC, OK_BLUETOOTH, OK_N };
 /* k1: opis ekranu */
 static const struct {
     const char *nazwa;
@@ -200,16 +203,19 @@ static const struct {
                   siec_okienko_wskaznik }, /* 0.18.0: the network's popover, the battery's shape */
     [OK_JASNOSC] = { "Jasność", JASNOSC_OKIENKO_SZER, JASNOSC_OKIENKO_WYS, jasnosc_okienko, jasnosc_okienko_otwarte,
                      jasnosc_okienko_wskaznik }, /* 0.23.0: the screen's brightness */
+    [OK_BLUETOOTH] = { "Bluetooth", BLUETOOTH_OKIENKO_SZER, 0, bluetooth_okienko, bluetooth_okienko_otwarte,
+                       bluetooth_okienko_wskaznik }, /* 0.31.5: its height — bluetooth_okienko_wys */
 };
 _Static_assert(BATERIA_OKIENKO_SZER <= OKIENKO_PASKA_SZER && BATERIA_OKIENKO_WYS <= OKIENKO_PASKA_WYS,
                "okienko baterii w powierzchni");
 static int32_t powierzchnia_wys = OKIENKO_PASKA_WYS; /* the surface's height now: it grows for a longer popover */
 
 /* The popover's height now: the sound's grows with the list "Grają teraz" (0.12.0 step 3), the microphone's with who
- * hears it (0.13.5). */
+ * hears it (0.13.5), Bluetooth's with the paired devices (0.31.5). */
 static int32_t wys_okienka(int nr)
 {
-    return nr == OK_DZWIEK ? dzwiek_okienko_wys() : nr == OK_MIKROFON ? mikrofon_okienko_wys() : okienka[nr].wys;
+    return nr == OK_DZWIEK ? dzwiek_okienko_wys() : nr == OK_MIKROFON ? mikrofon_okienko_wys() :
+           nr == OK_BLUETOOTH ? bluetooth_okienko_wys() : okienka[nr].wys;
 }
 
 /* The surface as high as the popover: made anew (hidden) when the popover would not fit — never smaller than at the
@@ -226,7 +232,7 @@ static void dopasuj_powierzchnie(int32_t wys)
 
 /* The elements at the right of the bar, left to right, in one pill — 0.13.5 (D2: A): the microphone's sign first, in a
  * pill of its own left of it, only while anything hears the microphone. */
-enum { EL_MIKROFON = 0, EL_SIEC, EL_BATERIA, EL_JASNOSC, EL_DZWIEK, EL_N };
+enum { EL_MIKROFON = 0, EL_SIEC, EL_BLUETOOTH, EL_BATERIA, EL_JASNOSC, EL_DZWIEK, EL_N };
 /* k1: opis ekranu */
 static const struct {
     const char *nazwa;     /* in the screen's description */
@@ -236,6 +242,7 @@ static const struct {
 } elementy[EL_N] = {
     [EL_MIKROFON] = { "Mikrofon", OK_MIKROFON, mikrofon_szer, mikrofon_na_pasku },
     [EL_SIEC] = { "Sieć", OK_SIEC, siec_szer, siec_na_pasku }, /* 0.18.0: its popover (siec.c) */
+    [EL_BLUETOOTH] = { "Bluetooth", OK_BLUETOOTH, bluetooth_szer, bluetooth_na_pasku }, /* 0.31.5: only with an adapter */
     [EL_BATERIA] = { "Bateria", OK_BATERIA, bateria_szer, bateria_na_pasku }, /* 0.11.8 step 3: its popover */
     [EL_JASNOSC] = { "Jasność", OK_JASNOSC, jasnosc_szer, jasnosc_na_pasku }, /* 0.23.0: only with a backlight */
     [EL_DZWIEK] = { "Dźwięk", OK_DZWIEK, szer_dzwieku, dzwiek_na_pasku },
@@ -393,7 +400,7 @@ void wskaznik_gora(const struct k1_komunikat *m)
 void okienko_paska_wysokosc(void)
 {
     int32_t stara = powierzchnia_wys;
-    if (okienko_otwarte != OK_DZWIEK && okienko_otwarte != OK_MIKROFON)
+    if (okienko_otwarte != OK_DZWIEK && okienko_otwarte != OK_MIKROFON && okienko_otwarte != OK_BLUETOOTH)
         return;
     dopasuj_powierzchnie(wys_okienka(okienko_otwarte));
     rysuj_okienko_paska();

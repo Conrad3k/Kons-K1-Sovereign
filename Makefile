@@ -56,7 +56,8 @@ KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k
              src/wspolne/k1_kom_nadzorca.c src/wspolne/k1_kom_pliki.c src/wspolne/k1_kom_siec.c src/wspolne/k1_siec.c \
              src/wspolne/k1_kom_wifi.c src/wspolne/k1_wifi.c src/wspolne/k1_kom_strefa.c src/wspolne/k1_opis.c \
              src/wspolne/k1_kom_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_kom_posrednik.c src/wspolne/k1_posrednik.c src/wspolne/k1_rodziny_kart.c src/wspolne/k1_kom_pobrane.c src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c \
-             src/wspolne/k1_kom_dzwiek.c src/wspolne/k1_kom_muzyka.c src/wspolne/k1_kom_sen.c src/wspolne/k1_kom_lacznik.c
+             src/wspolne/k1_kom_dzwiek.c src/wspolne/k1_kom_muzyka.c src/wspolne/k1_kom_sen.c src/wspolne/k1_kom_lacznik.c \
+             src/wspolne/k1_kom_bluetooth.c src/wspolne/k1_bt.c
 # 0.29.5 (ADR 0112): what a process gives up for good — the services' sandbox, nadzorca's and PID 1's
 KLATKA  := src/wspolne/k1_uprawnienia.c src/wspolne/k1_filtr.c
 # Services (M3): protocol, channels, sandbox.
@@ -77,11 +78,11 @@ JEZYK   := src/wspolne/k1_jezyk.c $(GEN)/k1_jezyk_dane.c
 PRZYB   := src/przybornik/k1_rysuj.c src/przybornik/k1_tekst.c src/przybornik/k1_znaki.c src/przybornik/k1_ikony.c src/przybornik/k1_wachlarz.c src/przybornik/k1_liczba.c src/wspolne/k1_czas.c src/przybornik/k1_klawiatura.c \
            src/przybornik/k1_okno.c src/przybornik/k1_klient.c src/przybornik/k1_opis_klient.c src/przybornik/k1_aplikacja.c \
            src/przybornik/k1_dekodowanie.c src/przybornik/k1_zrodlo.c src/przybornik/k1_menu.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_prz_okienko.c \
-           src/przybornik/k1_zaznaczenie.c src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/przybornik/k1_sciezka.c src/przybornik/k1_lista.c src/przybornik/k1_raport_opis.c src/przybornik/k1_dzwiek_klient.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c \
+           src/przybornik/k1_zaznaczenie.c src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/przybornik/k1_sciezka.c src/przybornik/k1_lista.c src/przybornik/k1_raport_opis.c src/przybornik/k1_dzwiek_klient.c src/przybornik/k1_bt_klient.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c \
            src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c src/wspolne/k1_prz_proba.c src/wspolne/k1_skaluj.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
            src/przybornik/k1_data.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
 # Host: without the sandbox, the app skeleton and what uses it (they need our kernel's headers).
-HOST_PRZYB := $(filter-out src/przybornik/k1_aplikacja.c src/przybornik/k1_dekodowanie.c src/przybornik/k1_zrodlo.c src/przybornik/k1_dzwiek_klient.c,$(PRZYB)) $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c \
+HOST_PRZYB := $(filter-out src/przybornik/k1_aplikacja.c src/przybornik/k1_dekodowanie.c src/przybornik/k1_zrodlo.c src/przybornik/k1_dzwiek_klient.c src/przybornik/k1_bt_klient.c,$(PRZYB)) $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c \
               src/wspolne/k1_log.c src/wspolne/k1_uslugi.c src/wspolne/k1_memfd.c
 NAGL_P  := $(wildcard src/przybornik/*.h) src/grafika/k1_znaki.h src/grafika/k1_grafika.h src/grafika/k1_czcionka.h src/grafika/k1_skala.h VERSION
 # Native applications: every directory src/aplikacje/<program> (its line in k1_uslugi.h K1_APLIKACJE names it).
@@ -280,6 +281,12 @@ SIEC := $(sort $(wildcard src/siec/*.c))
 $(BIN)/siec: $(SIEC) $(wildcard src/siec/*.h) src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_nl.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(SIEC) src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_nl.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
+# 0.31.5 (ADR 0127): Bluetooth — keyboards, mice, headphones; the formats are pure functions (host tests: test_bluetooth_*,
+# fuzzing: fuzz_bluetooth)
+BLUETOOTH := $(sort $(wildcard src/bluetooth/*.c))
+$(BIN)/bluetooth: $(BLUETOOTH) $(wildcard src/bluetooth/*.h) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -o $@ $(BLUETOOTH) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+
 # 0.10.0 step 1 (ADR 0042): the VMM of a zone — one process per micro machine (host tests: test_virtio, test_strefa_start;
 # fuzzing: fuzz_virtq), its window drawn with a part of przybornik; gosc — /init of the test zone's image (it runs inside
 # the machine, not in K1; our flags all the same)
@@ -379,7 +386,7 @@ $(GEN)/k1_jezyk_dane.c: scripts/jezyki.py $(wildcard jezyki/angielski/*.txt src/
 	python3 -I scripts/jezyki.py generuj . > $@.tmp && mv $@.tmp $@
 
 TEST_SYS := $(sort $(wildcard testy/system/*.c))
-$(BIN)/k1-test-systemu: $(TEST_SYS) testy/system/k1_test.h src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+$(BIN)/k1-test-systemu: $(TEST_SYS) testy/system/k1_test.h testy/system/t_bt.h testy/udawane_hid.h src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(TEST_SYS) src/wspolne/k1_nl.c src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 $(BIN) $(OBJ) $(GEN):
@@ -742,6 +749,11 @@ $(OBJ)/test_balon: testy/host/test_balon.c src/strefa/strony.c src/strefa/strony
 $(OBJ)/test_strefa_start: testy/host/test_strefa_start.c src/strefa/start.c $(wildcard src/strefa/*.h) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/test_strefa_start.c src/strefa/start.c
 
+# 0.31.5 (ADR 0127): the formats of the Bluetooth service, each pure
+BT_FORMATY := $(addprefix src/bluetooth/,mgmt.c eir.c pamiec.c sdp.c hid_opis.c hogp.c avdtp.c sbc.c)
+$(OBJ)/test_bluetooth_formaty $(OBJ)/test_bluetooth_hid $(OBJ)/test_bluetooth_dzwiek: $(OBJ)/%: testy/host/%.c $(BT_FORMATY) $(wildcard src/bluetooth/*.h) $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h testy/udawane_hid.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/bluetooth -o $@ $< $(BT_FORMATY) $(KOMUNIKAT) $(DOK_C) -lm
+
 $(OBJ)/test_wifi: testy/host/test_wifi.c src/siec/wifi.c src/siec/skan.c src/wspolne/k1_nl.c src/siec/wifi.h $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/siec -o $@ testy/host/test_wifi.c src/siec/wifi.c src/siec/skan.c src/wspolne/k1_nl.c $(KOMUNIKAT) $(DOK_C)
 
@@ -911,7 +923,7 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
 TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_udp_port test_pakiety test_rozpakuj test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
-	test_strefa_start test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_predkosc test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
+	test_strefa_start test_bluetooth_formaty test_bluetooth_hid test_bluetooth_dzwiek test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_predkosc test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_znaki test_pasek_strefy test_klient_start test_menu test_lista \
 	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_od_nowa test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
@@ -1062,11 +1074,14 @@ host-podglad_grafiki: $(OBJ)/podglad_grafiki
 	@echo "podglad_grafiki: OK (ASan/UBSan, rozmiary 1280x800, 13x7, 1x1)"
 
 # Fuzzing (libFuzzer): one program per parser of untrusted bytes, testy/host/fuzz_<name>.c with the sources
-# in FUZZ_ZR_<name>; its corpus in build/fuzz-korpus-<name> (plus testy/host/korpus-<name> when there is one),
+# in FUZZ_ZR_<name> (FUZZ_I_<name>: where its headers are first, when a name repeats); its corpus in build/fuzz-korpus-<name> (plus testy/host/korpus-<name> when there is one),
 # inputs up to FUZZ_DL_<name> bytes. A new one: its .c file and these two lines.
 FUZZ := cmdline zdarzenie komunikat magazyn uevent bat_arch manifest uklad rozmieszczenie dokument fat pendrive dekoder fat32 dhcp sntp wifi eapol virtq \
         lacznik balon opis ogloszenie paczka vsock filmy posrednik_i915 posrednik_amdgpu gpu_most pliki_strefy schowek dzwiek mikrofon virtio_dzwiek korektor przestrzen stopka tpm raport \
-        va_strefy drzewo sklep rozpakuj przekaznik_http udp_strefy pakiety gpt efi_wpis muzyka wolumin zapis zwiad
+        va_strefy drzewo sklep rozpakuj przekaznik_http udp_strefy pakiety gpt efi_wpis muzyka wolumin zapis zwiad bluetooth
+FUZZ_ZR_bluetooth := $(BT_FORMATY) src/wspolne/k1_wifi.c
+FUZZ_DL_bluetooth := 6000
+FUZZ_I_bluetooth  := -Isrc/bluetooth
 FUZZ_ZR_cmdline   := src/wspolne/k1_cmdline.c
 FUZZ_DL_cmdline   := 8192
 FUZZ_ZR_zdarzenie := src/wspolne/k1_zdarzenie.c
@@ -1181,8 +1196,8 @@ FUZZ_FLAGI := -std=c11 -O1 -g -D_GNU_SOURCE -fsanitize=fuzzer,address,undefined 
               -Isrc/wspolne -Isrc/grafika -Isrc/przybornik -Isrc/nadzorca -Isrc/skarbiec -Isrc/gui -Isrc/czytnik -Isrc/dekoder -Isrc/instalator -Isrc/siec -Isrc/strefa -Isrc/strefa/gosc/va -Isrc/strefa/gosc -Isrc/strefa/przekaznik -Isrc/lacznik -Isrc/zewnetrzne/monocypher \
               -Isrc/zewnetrzne/wuffs -Isrc/dekoder_muzyki -isystem src/zewnetrzne/muzyka
 
-$(OBJ)/fuzz_%: testy/host/fuzz_%.c $$(FUZZ_ZR_$$*) $(NAGL) $(wildcard src/nadzorca/*.h src/skarbiec/*.h src/gui/*.h src/czytnik/*.h src/dekoder/*.h src/siec/*.h src/strefa/*.h src/lacznik/*.h) | $(OBJ)
-	$(CC_FUZZ) $(FUZZ_FLAGI) -o $@ $< $(FUZZ_ZR_$*)
+$(OBJ)/fuzz_%: testy/host/fuzz_%.c $$(FUZZ_ZR_$$*) $(NAGL) $(wildcard src/nadzorca/*.h src/skarbiec/*.h src/gui/*.h src/czytnik/*.h src/dekoder/*.h src/siec/*.h src/strefa/*.h src/lacznik/*.h src/bluetooth/*.h) | $(OBJ)
+	$(CC_FUZZ) $(FUZZ_I_$*) $(FUZZ_FLAGI) -o $@ $< $(FUZZ_ZR_$*)
 
 # One target per fuzzer (0.8.6): `make -j… fuzz` runs them side by side — one after another they took most of the
 # time of the host tests (13 × FUZZ_CZAS). `make -O` keeps the output of each one together.

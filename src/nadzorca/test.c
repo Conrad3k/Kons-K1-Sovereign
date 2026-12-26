@@ -33,10 +33,35 @@ static int proba_nadzorcy(void)
     return 0;
 }
 
+/* The test program in the place of a client: 1 and the channel for it (*fd, -1: none), 0: the message asks for something else. */
+static int kanal_dla_testu(const struct k1_komunikat *k, int *fd)
+{
+    switch (k->typ) {
+    case K1_KOM_TEST_FILMY: /* 0.10.9 steps 2 and 5: a zone's VMM (b=1: the test decoder / engine — no card) */
+        *fd = filmy_dla_strefy(k->a, k->b);
+        return 1;
+    case K1_KOM_TEST_POSREDNIK:
+        *fd = posrednik_dla_strefy(k->a, k->b);
+        return 1;
+    case K1_KOM_TEST_OKNO: /* 0.14.8 step 2: the kernel refuses a write outside the write window */
+        *fd = inst_okno_test();
+        return 1;
+    case K1_KOM_TEST_DZWIEK: /* 0.12.0 step 1: a client of the sound service */
+        *fd = dzwiek_dla_testu(k->a, k->b);
+        return 1;
+    case K1_KOM_TEST_BLUETOOTH: /* 0.31.5: …and of Bluetooth */
+        *fd = bt_dla_testu(k->a);
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 void obsluz_test(void)
 {
     struct k1_komunikat k;
     enum k1_odbior_wynik w = k1_odbierz_komunikat(test_kanal, 0, K1_KIER_DO_NADZORCY, &k, NULL);
+    int fd = -1;
 
     if (w == K1_ODB_PUSTO)
         return;
@@ -50,26 +75,14 @@ void obsluz_test(void)
         return;
     }
     if (k.typ == K1_KOM_TEST_POLACZ || k.typ == K1_KOM_TEST_SKARB) {
-        int fd = k.typ == K1_KOM_TEST_POLACZ ? kanal_do_ekranu(k.a, k.b, k.c) : kanal_do_skarbca(k.a, 0);
+        fd = k.typ == K1_KOM_TEST_POLACZ ? kanal_do_ekranu(k.a, k.b, k.c) : kanal_do_skarbca(k.a, 0);
         if (fd < 0) {
             odpowiedz_testowi(-1, -1);
         } else {
             odpowiedz_testowi(0, fd);
             close(fd);
         }
-    } else if (k.typ == K1_KOM_TEST_FILMY || k.typ == K1_KOM_TEST_POSREDNIK) {
-        /* 0.10.9 steps 2 and 5: the test program as the zone's VMM (b=1: the test decoder / engine — no card) */
-        int fd = k.typ == K1_KOM_TEST_FILMY ? filmy_dla_strefy(k.a, k.b) : posrednik_dla_strefy(k.a, k.b);
-        odpowiedz_testowi(-1, fd);
-        if (fd >= 0)
-            close(fd);
-    } else if (k.typ == K1_KOM_TEST_OKNO) { /* 0.14.8 step 2: the kernel refuses a write outside the write window */
-        int fd = inst_okno_test();
-        odpowiedz_testowi(-1, fd);
-        if (fd >= 0)
-            close(fd);
-    } else if (k.typ == K1_KOM_TEST_DZWIEK) { /* 0.12.0 step 1: the test program as a client of the sound service */
-        int fd = dzwiek_dla_testu(k.a, k.b);
+    } else if (kanal_dla_testu(&k, &fd)) {
         odpowiedz_testowi(-1, fd);
         if (fd >= 0)
             close(fd);

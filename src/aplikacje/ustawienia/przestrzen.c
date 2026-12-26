@@ -57,7 +57,7 @@ static struct k1_przycisk przycisk_posluchaj(void)
 static struct scena_widok widok(const struct k1_dzw_polaczenie *dz)
 {
     struct scena_widok w = { SC_X, SC_Y, edytowane == K1_DZW_WYJSCIE_GLOSNIKI, dz->scena[edytowane].wlaczona, wybrane,
-                             hover_pasmo, dz->wyjscie == edytowane ? grajace : -1 };
+                             hover_pasmo, k1_dzw_wyjscie_efektow(dz->wyjscie) == edytowane ? grajace : -1 };
     return w;
 }
 
@@ -157,7 +157,7 @@ void przestrzen_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct
     const struct k1_prz_scena *s = &dz->scena[edytowane];
     struct scena_widok w = widok(dz);
     struct k1_przycisk p = przycisk_posluchaj();
-    int teraz = kafel_teraz(s), mozna = dz->wyjscie == edytowane && !dz->gra;
+    int teraz = kafel_teraz(s), mozna = k1_dzw_wyjscie_efektow(dz->wyjscie) == edytowane && !dz->gra;
     k1_segment(o, m, TRESC_X, WYJ_Y, WYJ_W, WYJ_H, wyjscia, 2, edytowane - K1_DZW_WYJSCIE_GLOSNIKI,
                hover >= P_WYJ && hover < P_WYJ + 2 ? hover - P_WYJ : -1);
     k1_przelacznik(o, m, WL_X, WYJ_Y + 6, s->wlaczona, 0);
@@ -168,7 +168,7 @@ void przestrzen_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct
     for (int i = 0; i < KAFLE; i++)
         kafel(o, m, i, i == teraz, s->wlaczona, i < K1_PRZ_SCEN || wlasna_jest(dz));
     pasma(o, m, s, w.grajace);
-    if (dz->wyjscie != edytowane) /* "Posłuchaj" plays on the output playing now */
+    if (k1_dzw_wyjscie_efektow(dz->wyjscie) != edytowane) /* "Posłuchaj" plays on the output playing now */
         p.etykieta = edytowane == K1_DZW_WYJSCIE_SLUCHAWKI ? T("Podłącz słuchawki") : T("Odłącz słuchawki");
     k1_przycisk(o, m, &p, K1_CZ_TEKST, hover == P_POSLUCHAJ && mozna, mozna);
     info(o, m, s);
@@ -226,7 +226,7 @@ static void klik(struct k1_dzw_polaczenie *dz, int c)
         return;
     }
     if (c == P_POSLUCHAJ) {
-        if (dz->wyjscie == edytowane && k1_dzwk_proba(dz, K1_DZWK_SCENA_PROBA) == 0)
+        if (k1_dzw_wyjscie_efektow(dz->wyjscie) == edytowane && k1_dzwk_proba(dz, K1_DZWK_SCENA_PROBA) == 0)
             grajace = -1;
         return;
     }
@@ -327,7 +327,7 @@ int przestrzen_gra(const struct k1_dzw_polaczenie *dz)
 void przestrzen_pokazany(const struct k1_dzw_polaczenie *dz)
 {
     hover = wcisniete = hover_pasmo = ciagniete = -1;
-    if (dz->wyjscie != K1_DZW_WYJSCIE_BRAK)
-        edytowane = dz->wyjscie; /* the output playing now first */
+    if (k1_dzw_wyjscie_efektow(dz->wyjscie) != K1_DZW_WYJSCIE_BRAK)
+        edytowane = k1_dzw_wyjscie_efektow(dz->wyjscie); /* the output playing now first */
     loguj(dz);
 }

@@ -194,6 +194,18 @@ void jasnosc_okienko(struct k1_obraz *o, const struct k1_motyw *m);
 void jasnosc_okienko_wskaznik(const struct k1_komunikat *m);
 void jasnosc_okienko_otwarte(int tak);
 
+/* bluetooth.c (0.31.5, ADR 0127) — the rune on the bar (only with an adapter) and its popover: the switch, the paired devices */
+#define BLUETOOTH_OKIENKO_SZER 288
+int bluetooth_fd(void);            /* the channel to the service, for poll (-1) */
+void bluetooth_kanal_nowy(int fd); /* BT_KANAL from nadzorca (fd 5): the caller closes `fd` */
+void bluetooth_odbierz(void);
+int32_t bluetooth_szer(void);      /* its cell on the bar; 0: no adapter */
+void bluetooth_na_pasku(struct k1_obraz *o, int32_t x, uint32_t krem);
+int32_t bluetooth_okienko_wys(void);
+void bluetooth_okienko_otwarte(int tak);
+void bluetooth_okienko(struct k1_obraz *o, const struct k1_motyw *m);
+void bluetooth_okienko_wskaznik(const struct k1_komunikat *m);
+
 /* siec.c (0.18.0: split from pasek_gorny.c) — the network's icon on the bar and its popover "Sieć" (the battery's shape:
  * kind, state, signal or time connected, the button "Ustawienia sieci") */
 #define SIEC_KOMORKA 32 /* the cell of an icon in the bar's pill */

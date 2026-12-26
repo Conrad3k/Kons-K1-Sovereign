@@ -1,4 +1,4 @@
-# Pliki od producentów kart Wi-Fi i kart graficznych wbudowane w jądro K1 (decyzja D3 planu 0.9.1, ADR 0041; karta
+# Pliki od producentów kart Wi-Fi, Bluetooth i kart graficznych wbudowane w jądro K1 (decyzja D3 planu 0.9.1, ADR 0041; karta
 # graficzna: 0.10.9 krok 2, ADR 0049) — jedna tabela.
 # Z niej scripts/oprogramowanie-kart.sh pobiera pliki z linux-firmware (wersja i adres: jadro/wersja.env), sprawdza
 # sumy i składa EXTRA_FIRMWARE dla jądra; podpis K1 obejmuje je razem z jądrem (k1.efi). Kodu tych plików nie widać —
@@ -491,6 +491,116 @@ amdgpu/psp_14_0_5_ta.bin                     amdgpu/psp_14_0_5_ta.bin           
 amdgpu/psp_14_0_5_toc.bin                    amdgpu/psp_14_0_5_toc.bin                            3f9c34ea742e3f7b71860a99113edbe95104a40cf80ca1f44dd5c7edb1a61242
 amdgpu/sdma_6_1_3.bin                        amdgpu/sdma_6_1_3.bin                                8c651f32cbf030b6239ecc44f01bc9f5d5a193f333e21f2103736aff33227361
 amdgpu/vpe_6_1_3.bin                         amdgpu/vpe_6_1_3.bin                                 e4545e48016f8cce1d41aef39e00d81c3c11a72a14f0ca4e0bd1a18f43b84bb9
+
+# Intel, Bluetooth kart z tabeli Wi-Fi wyżej (0.31.5, ADR 0127; sterownik btintel: drivers/bluetooth/btintel.c — nazwa z numeru
+# układu i jego wersji): 7265 (hw-37.8), 8260 (11), 8265 (12), 9560 (17), 9260 (18), AX201 (19), AX200 (20), AX210 (0041),
+# AX211 (0040, 0180, 1040), BE200 (0291), BE201 (0093 — Arrow Lake, 0190 na PCIe — Lunar Lake). Układ 19 ma jeden plik
+# pod dziesięcioma nazwami — sterownik prosi o nazwę swojej wersji.
+intel/ibt-hw-37.8.10-fw-1.10.2.27.d.bseq     intel/ibt-hw-37.8.10-fw-1.10.2.27.d.bseq             c5a52ca5ef578669cf3696096541f2608ba12af792dccf32a9accaa806964f94
+intel/ibt-hw-37.8.10-fw-1.10.3.11.e.bseq     intel/ibt-hw-37.8.10-fw-1.10.3.11.e.bseq             25c925605ebb06751719a17543f4421f7dc26c5f4074abce0ec6fbe67feeb8e1
+intel/ibt-hw-37.8.10-fw-22.50.19.14.f.bseq   intel/ibt-hw-37.8.10-fw-22.50.19.14.f.bseq           4a95c20b26d159452c56ef888a18c6e08f9b71611d2cd66d02c6e2725767de61
+intel/ibt-hw-37.8.bseq                       intel/ibt-hw-37.8.bseq                               d2b42d7456fdb70cead060b4e169135f4872339a3335db5734a6f0f1626aaf43
+intel/ibt-11-5.sfi                           intel/ibt-11-5.sfi                                   62e0ffb26d8f04adb5b9a2838ec7c60840bdabb38c024a98b905b991ed08e000
+intel/ibt-11-5.ddc                           intel/ibt-11-5.ddc                                   9e57302abc15ac991b71350705c4b5060f69c7111813bc5034704f6edea30872
+intel/ibt-12-16.sfi                          intel/ibt-12-16.sfi                                  75b8b8cc10abd616a96066bce9ce62be80ebc293d6a4e9a0a11c3ecc5d3ca373
+intel/ibt-12-16.ddc                          intel/ibt-12-16.ddc                                  3ca252ad20e8f76d6d906536bf9e5abe6654c657183584a48e90a0dcf40ac4d5
+intel/ibt-17-0-1.sfi                         intel/ibt-17-0-1.sfi                                 43f033a45d3e594ca135eba95774d7e15ab7f5f868eecc20e14724cb9200a4cd
+intel/ibt-17-0-1.ddc                         intel/ibt-17-0-1.ddc                                 a251dac7382530032a8e74460edc5e22212437f70c5f57be101fb19e637aa5a8
+intel/ibt-17-16-1.sfi                        intel/ibt-17-16-1.sfi                                a0604a0685a322e0ab2c3bd019bf862498c7b2b440ca6f515e0c8d7f849ac517
+intel/ibt-17-16-1.ddc                        intel/ibt-17-16-1.ddc                                fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-18-0-1.sfi                         intel/ibt-18-0-1.sfi                                 43f033a45d3e594ca135eba95774d7e15ab7f5f868eecc20e14724cb9200a4cd
+intel/ibt-18-0-1.ddc                         intel/ibt-18-0-1.ddc                                 a251dac7382530032a8e74460edc5e22212437f70c5f57be101fb19e637aa5a8
+intel/ibt-18-16-1.sfi                        intel/ibt-18-16-1.sfi                                a0604a0685a322e0ab2c3bd019bf862498c7b2b440ca6f515e0c8d7f849ac517
+intel/ibt-18-16-1.ddc                        intel/ibt-18-16-1.ddc                                fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-0-4.sfi                         intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-0-4.ddc                         intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-20-0-3.sfi                         intel/ibt-20-0-3.sfi                                 fd51628c307a1b03fbd7156f0d2a7f5af67b7202d4f358f5d4d807911982c3cc
+intel/ibt-20-0-3.ddc                         intel/ibt-20-0-3.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-20-1-3.sfi                         intel/ibt-20-1-3.sfi                                 fd51628c307a1b03fbd7156f0d2a7f5af67b7202d4f358f5d4d807911982c3cc
+intel/ibt-20-1-3.ddc                         intel/ibt-20-1-3.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-20-1-4.sfi                         intel/ibt-20-1-4.sfi                                 00e29ce24fc8f312309f9df0282345c8c1e6d0745245ed3a8dfe1de0a4b20289
+intel/ibt-20-1-4.ddc                         intel/ibt-20-1-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-0-0.sfi                         intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-0-0.ddc                         intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-0-1.sfi                         intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-0-1.ddc                         intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-0-3.sfi                         intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-0-3.ddc                         intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-16-4.sfi                        intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-16-4.ddc                        intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-32-0.sfi                        intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-32-0.ddc                        intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-32-1.sfi                        intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-32-1.ddc                        intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-32-4.sfi                        intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-32-4.ddc                        intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-240-1.sfi                       intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-240-1.ddc                       intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-19-240-4.sfi                       intel/ibt-19-0-4.sfi                                 2e6a2027b9eeb3aa94255f10752bb828077739104b8be6769c7500322edddfd6
+intel/ibt-19-240-4.ddc                       intel/ibt-19-0-4.ddc                                 fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-0041-0041.sfi                      intel/ibt-0041-0041.sfi                              2e5f11ecc302e10dba51e9e07babef1b6d5c2a2359c695f1a23836552271d906
+intel/ibt-0041-0041.ddc                      intel/ibt-0041-0041.ddc                              fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-0040-0041.sfi                      intel/ibt-0040-0041.sfi                              f14d059858623283f9e1bca3c9f5c5edc272cf538959d8f194327e3a9af5a75a
+intel/ibt-0040-0041.ddc                      intel/ibt-0040-0041.ddc                              fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-1040-0041.sfi                      intel/ibt-1040-0041.sfi                              f14d059858623283f9e1bca3c9f5c5edc272cf538959d8f194327e3a9af5a75a
+intel/ibt-1040-0041.ddc                      intel/ibt-1040-0041.ddc                              fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-0180-0041.sfi                      intel/ibt-0180-0041.sfi                              0e925583b92c63915fb38246d2ef312a0c3152f18a97a3ab914fda0555848fc7
+intel/ibt-0180-0041.ddc                      intel/ibt-0180-0041.ddc                              fe272982577efdc289cfe3e8bedafca607c0b7d6c9df1aab1880e22ef930d077
+intel/ibt-0291-0291.sfi                      intel/ibt-0291-0291.sfi                              ab04144f4b05dbd7baa2e3b0def81b87e27652accc35193582468f570f606018
+intel/ibt-0291-0291.ddc                      intel/ibt-0291-0291.ddc                              e0fb10fe29f60607d6507ced3f697492d9611f62c4765feaee59c4bd4101d3e7
+intel/ibt-0093-0291.sfi                      intel/ibt-0093-0291.sfi                              2b4671c49992845877541e0d780bff77ea6f6a02134b5503d1b4531367397f0f
+intel/ibt-0093-0291.ddc                      intel/ibt-0093-0291.ddc                              e0fb10fe29f60607d6507ced3f697492d9611f62c4765feaee59c4bd4101d3e7
+intel/ibt-0190-0291-pci.sfi                  intel/ibt-0190-0291-pci.sfi                          092fa5f1ce509abe9bd3eda167a4f93d5404f937554d007cac682554523222a1
+intel/ibt-0190-0291-pci.ddc                  intel/ibt-0190-0291-pci.ddc                          e0fb10fe29f60607d6507ced3f697492d9611f62c4765feaee59c4bd4101d3e7
+intel/ibt-0190-0291-iml.sfi                  intel/ibt-0190-0291-iml.sfi                          26e8d157cc0a0839668cef25bc222c8c5d9d4f2915301dcb53cfe8105cd24858
+
+# Qualcomm Atheros, Bluetooth (btusb): QCA9377 (200, 201 — m.in. IdeaPad 110), QCA6174 (300, 302): łatka i ustawienia układu
+qca/rampatch_usb_00000200.bin                qca/rampatch_usb_00000200.bin                        7551fc3a01fe46514d4da265095aabf07371cf17418a9f238e51b0fc4e83cfc5
+qca/nvm_usb_00000200.bin                     qca/nvm_usb_00000200.bin                             50cddc73c1a7c90bb3338941785d46088374b2aebf5dd1679c23145e39ad5087
+qca/rampatch_usb_00000201.bin                qca/rampatch_usb_00000201.bin                        7551fc3a01fe46514d4da265095aabf07371cf17418a9f238e51b0fc4e83cfc5
+qca/nvm_usb_00000201.bin                     qca/nvm_usb_00000201.bin                             50cddc73c1a7c90bb3338941785d46088374b2aebf5dd1679c23145e39ad5087
+qca/rampatch_usb_00000300.bin                qca/rampatch_usb_00000300.bin                        b1c6f20bfd5ab8b3d775ee62d10f9dfb8febc758e7cbef3bd1f0ecd54bac8809
+qca/nvm_usb_00000300.bin                     qca/nvm_usb_00000300.bin                             3fcf140df721257b4eebaec882a16ae2e26c36bc58cd93d7f2e9dc183dbad2f7
+qca/rampatch_usb_00000302.bin                qca/rampatch_usb_00000302.bin                        f0d15f6d7c4ce17270c951287222699c0909bea9028ecb84d2e8be6fa364691e
+qca/nvm_usb_00000302.bin                     qca/nvm_usb_00000302.bin                             9ee2cff5bd51523b65c941b72ecf05a8b5e7b9e280c79fa08c70ade7205088a5
+
+# Realtek, Bluetooth (btrtl): kart Wi-Fi z tabeli wyżej (8822B, 8822C, 8821C, 8821A, 8723B, 8723D, 8852A/B/BT/C, 8851B, 8922A)
+# i nadajników na USB (8761B, 8761C); config — ustawienia układu, jeden plik pod wieloma nazwami
+rtl_bt/rtl8822b_fw.bin                       rtl_bt/rtl8822b_fw.bin                               eecef2c3b2ff03c3a41292a93a25eca6f4ec38eb4a7491a3651b530be89a04fc
+rtl_bt/rtl8822b_config.bin                   rtl_bt/rtl8822b_config.bin                           ea082136d5285655372e3805cd50d961bd7d42085c6fc1058a115a7e844df9c1
+rtl_bt/rtl8821c_fw.bin                       rtl_bt/rtl8821c_fw.bin                               dfe7ef772d078ec09490c02190a32fcd40b3eaf3b040049d8930eb80e6d5743c
+rtl_bt/rtl8821c_config.bin                   rtl_bt/rtl8821c_config.bin                           292717b0610ce920f66b734c299d349ea59a4c4400044078d8fc65625f17e382
+rtl_bt/rtl8922au_fw.bin                      rtl_bt/rtl8922au_fw.bin                              112290ca9dc3985034f572594812f0deb8530dd031686461b55cac43a1c35a79
+rtl_bt/rtl8922au_config.bin                  rtl_bt/rtl8922au_config.bin                          6c28a3f07c6a30ed208c4b64862a23f02b7d93543ea980edd24df16bab45095f
+rtl_bt/rtl8761bu_fw.bin                      rtl_bt/rtl8761bu_fw.bin                              1d7a9597349ad89344fa16c1913d3e39e9a12e966e417ca16871bc79bbe59edb
+rtl_bt/rtl8761bu_config.bin                  rtl_bt/rtl8761bu_config.bin                          6c28a3f07c6a30ed208c4b64862a23f02b7d93543ea980edd24df16bab45095f
+rtl_bt/rtl8761cu_fw.bin                      rtl_bt/rtl8761cu_fw.bin                              525bfa5ab9a3ed74b788f9ac494467c522a436c1bc5290ebcb05c7f920533c09
+rtl_bt/rtl8761cu_config.bin                  rtl_bt/rtl8761cu_config.bin                          3142c2732470e4edcdb68edf58cc505b581e38d56b3ec09c64eddcb1d5099507
+rtl_bt/rtl8822cu_fw.bin                      rtl_bt/rtl8822cu_fw.bin                              bb8b1221b62749baebfa3e60271d6d90b1db5e3a480e3255be82c9fb58fe9577
+rtl_bt/rtl8822cu_config.bin                  rtl_bt/rtl8761bu_config.bin                          6c28a3f07c6a30ed208c4b64862a23f02b7d93543ea980edd24df16bab45095f
+rtl_bt/rtl8852au_fw.bin                      rtl_bt/rtl8852au_fw.bin                              fb52f72e986d4c96dbf7263650d3766abcbcf10c0a4f23a065ba2c388b19c125
+rtl_bt/rtl8852au_config.bin                  rtl_bt/rtl8761bu_config.bin                          6c28a3f07c6a30ed208c4b64862a23f02b7d93543ea980edd24df16bab45095f
+rtl_bt/rtl8852bu_fw.bin                      rtl_bt/rtl8852bu_fw.bin                              c2b0d34a4ff8a8ea136993f0dc4ba657522d84231b4094c2a53cda39afc91c57
+rtl_bt/rtl8852bu_config.bin                  rtl_bt/rtl8761bu_config.bin                          6c28a3f07c6a30ed208c4b64862a23f02b7d93543ea980edd24df16bab45095f
+rtl_bt/rtl8852cu_fw.bin                      rtl_bt/rtl8852cu_fw.bin                              9b8b27741a914c1cecc1ab9837194236890522101a57ba1898eb55f8d538dae0
+rtl_bt/rtl8852cu_config.bin                  rtl_bt/rtl8761bu_config.bin                          6c28a3f07c6a30ed208c4b64862a23f02b7d93543ea980edd24df16bab45095f
+rtl_bt/rtl8851bu_fw.bin                      rtl_bt/rtl8851bu_fw.bin                              7fcf88c00b2548a5ff157102a35722db5e4be655dab1ce8d9bddb6df85f88f24
+rtl_bt/rtl8851bu_config.bin                  rtl_bt/rtl8761bu_config.bin                          6c28a3f07c6a30ed208c4b64862a23f02b7d93543ea980edd24df16bab45095f
+rtl_bt/rtl8852btu_fw.bin                     rtl_bt/rtl8852btu_fw.bin                             bd162fd3b70e805cf7a8098f22f4ddf5d89da58fafff97d87da1a1e2e0cbeb80
+rtl_bt/rtl8852btu_config.bin                 rtl_bt/rtl8761bu_config.bin                          6c28a3f07c6a30ed208c4b64862a23f02b7d93543ea980edd24df16bab45095f
+rtl_bt/rtl8852cu_fw_v2.bin                   rtl_bt/rtl8852cu_fw_v2.bin                           d1314df53b8f4282f9db57a727ba77c180bc6fd05bf2c306e960326a4ef48660
+rtl_bt/rtl8723d_fw.bin                       rtl_bt/rtl8723d_fw.bin                               6b70723b2db9b658cd9535fe36f1494b4494699e1ad07920c9356f8bd90d9263
+rtl_bt/rtl8723d_config.bin                   rtl_bt/rtl8821c_config.bin                           292717b0610ce920f66b734c299d349ea59a4c4400044078d8fc65625f17e382
+rtl_bt/rtl8821a_fw.bin                       rtl_bt/rtl8821a_fw.bin                               3ed5077f8f02ff2b06be257691dc72061efac976cd2dc174057833624c820b9d
+rtl_bt/rtl8821a_config.bin                   rtl_bt/rtl8821c_config.bin                           292717b0610ce920f66b734c299d349ea59a4c4400044078d8fc65625f17e382
+rtl_bt/rtl8723b_fw.bin                       rtl_bt/rtl8723b_fw.bin                               c9c8a9f6ebd90b7449a7e4d38ee39952dc7cc47d6c1d054e42cfbb5e4d818853
+rtl_bt/rtl8723b_config.bin                   rtl_bt/rtl8723bs_config.bin                          a6319ce368257b45820fcf11f8821b6eea7ddcc649f59a282498bf7a33210103
+
+# MediaTek, Bluetooth (btmtk): MT7921 (7961), MT7922 (m.in. Zephyrus G14), MT7902, MT7925
+mediatek/BT_RAM_CODE_MT7961_1_2_hdr.bin      mediatek/BT_RAM_CODE_MT7961_1_2_hdr.bin              7a440a0f7404c73a2f03d8cc0475ac9f7fdc931b494dce37705e7d578153dbae
+mediatek/BT_RAM_CODE_MT7922_1_1_hdr.bin      mediatek/BT_RAM_CODE_MT7922_1_1_hdr.bin              299942dbec7d34af030670ea59f9f7b4fd5c64e738b9e0157d76f4dd3beb190f
+mediatek/BT_RAM_CODE_MT7902_1_1_hdr.bin      mediatek/BT_RAM_CODE_MT7902_1_1_hdr.bin              4f53b5e02fbd933172e18caf952bda410a877eaad00561781528cb4aff58dc38
+mediatek/mt7925/BT_RAM_CODE_MT7925_1_1_hdr.bin mediatek/mt7925/BT_RAM_CODE_MT7925_1_1_hdr.bin       be7c18e37221e277baaef853be3a0ba930138ee879f336ff7b185e79ab09a5c9
 
 # Mikrokod procesorów AMD (0.14.8 krok 3, ADR 0077, T8): jądro wgrywa go samo przy starcie z plików wbudowanych
 # (arch/x86/kernel/cpu/microcode/amd.c: get_builtin_microcode — amd-ucode/microcode_amd_fam<rodzina>h.bin) — poprawki

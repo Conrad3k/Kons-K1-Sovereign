@@ -28,6 +28,7 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | język i motyw przed skarbcem, ekran powitalny | `jezyk.c`, `powitanie.c`, `komputer.c` | niżej, `jezyki.md`, `gui.md` |
 | pliki, pendrive, dekodery | `pendrive.c`, `dekoder.c`, `muzyka.c` | niżej, `czytnik.md`, `pisarz.md`, `dekoder.md`, `dekoder_muzyki.md` |
 | sieć i Wi-Fi | `siec*.c`, `wifi*.c` | `siec.md` |
+| Bluetooth | `bluetooth.c` | `bluetooth.md` |
 | strefy | `strefy*.c`, `obraz_strefy.c`, `pamiec_stref.c`, `sesje.c` | niżej, `strefa.md`, `raptor-bridge.md` |
 | Sklep | `sklep*.c` | `sklep.md` |
 | karta graficzna stref, filmy | `karta.c`, `posrednik.c`, `filmy.c` | `posrednik.md`, `filmy.md` |
@@ -86,6 +87,7 @@ programem przy każdej budowie. Program testowy (tylko obraz testowy) stoi poza 
 | `logowanie` (zamiast gui, gdy jest hasło) | 104 | jak gui, ale prośby tylko `WYLACZ` | jw. | 96 MiB | 32 | 72 MiB |
 | `siec` | 108 | nadzorca, skarbiec; gniazda, karta i wyniki szukania sieci w komunikatach | `getrandom`, `memfd_create` | 8 MiB | 24 | 64 KiB |
 | `dzwiek` | 111 | nadzorca; węzły karty (`DZWIEK_KARTA`) i kanały klientów (`DZWIEK_KLIENT`) w komunikatach | 15 numerów `ioctl` ALSA (`dzwiek.md`) | 16 MiB | 12 + klienci | 0 |
+| `bluetooth` (ADR 0127) | 115 | nadzorca, skarbiec; gniazda, węzły klawiatur (`BT_GNIAZDO`) i kanały klientów (`BT_KLIENT`) w komunikatach | `accept4`, `getrandom`, `memfd_create`, `ftruncate`, `getsockopt` (dwa pytania) | 16 MiB | 48 | 128 KiB |
 | `instalator` (na prośbę) | 105 | sterowanie, źródło, cel (dysk, jego K1-EFI albo okno zapisu) | `pread64`, `pwrite64`, `fdatasync`, `getrandom` | 64 MiB | 16 | 16 KiB |
 | `czytnik` (na prośbę Plików, jeden na pendrive, do czterech) | 106 | nadzorca, pendrive tylko do odczytu, klienci od nadzorcy | `pread64`, `memfd_create` | 96 MiB | 24 | 17 MiB |
 | `pisarz` (po geście w Plikach, na jedno zadanie) | 113 | Pliki, pendrive do zapisu (`O_EXCL`) | `pread64`, `pwrite64`, `fdatasync` | 96 MiB | 16 | 0 |

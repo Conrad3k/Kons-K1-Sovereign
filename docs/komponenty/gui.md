@@ -15,7 +15,7 @@ i okienka otwierają się nad oknami. Okien aplikacji nie widzi — składa je e
 | start, pętla, ułożenie paneli, lista okien | `main.c`, `okna.c` |
 | ikony na pulpicie, rozmieszczenie | `pulpit.c`, `pulpit_siatka.c`, `pulpit_zazn.c`, `pliki.c`, `rozmieszczenie.c` (reguły, bez rysowania), `zapis.c` (skarbiec) |
 | paski i menu | `pasek_dolny.c`, `pasek_gorny.c`, `menu_start.c`, `kontekst.c` (menu pod prawym przyciskiem i okienka) |
-| okienka górnego paska | `siec.c`, `bateria.c`, `jasnosc.c`, `dzwiek.c`, `mikrofon.c` |
+| okienka górnego paska | `siec.c`, `bluetooth.c`, `bateria.c`, `jasnosc.c`, `dzwiek.c`, `mikrofon.c` |
 | sesje i aplikacje w strefach | `sesje.c`, `sklep.c`, `pamiec.c`, `pobranie.c` |
 | ekran powitalny przy starcie z pendrive'a | `powitanie.c`, `powitanie_rys.c` i `powitanie_komp.c` (układ i rysowanie, bez kanałów) |
 | „Uśpij” i co się stało, gdy komputer nie zasnął | `sen.c` |
@@ -71,6 +71,7 @@ rozmieszczenia ikon.
 | Okienko | Co pokazuje | Skąd |
 |---|---|---|
 | Sieć | stan, nazwa sieci Wi-Fi albo rodzaj, sygnał albo czas połączenia, „Ustawienia sieci”; adresu nie pokazuje | `SIEC_STAN`, `SIEC_NAZWA` |
+| Bluetooth (tylko z kartą) | przełącznik radia, zapamiętane urządzenia z baterią; kliknięcie łączy albo rozłącza; „Ustawienia Bluetooth” (parowanie jest tam) | `BT_STAN`, `BT_URZADZENIE`, `BT_NAZWA` |
 | Bateria (tylko na laptopie) | procent, stan, czas do pustej albo pełnej, pobór mocy, „Ustawienia baterii” | `BATERIA`, `BATERIA_POMIAR`; otwarte (`BATERIA_OKIENKO`) — odczyt co 2 s |
 | Jasność (gdy ekran ma podświetlenie) | suwak 5–100 % | `K1_UST_JASNOSC` od ekranu i do niego (ADR 0092) |
 | Dźwięk | wyjście, „Wycisz”, głośność, „Odtwórz próbę”, Korektor, Kons Spatial Audio, „Grają teraz” | usługa dźwięku |

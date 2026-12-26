@@ -28,6 +28,7 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 | `src/instalator/` | `/rdzen/system/instalator` — disk writer: installation to disk (GPT), updates from a USB stick and over the network, boot files (`instalator.md`, `aktualizacja.md`) |
 | `src/siec/` | `/rdzen/system/siec` — DHCP, clock from the internet, Wi-Fi (network descriptors, WPA2 authentication, remembered networks); sockets and cards are opened by `nadzorca` (`siec.md`) |
 | `src/dzwiek/` | `/rdzen/system/dzwiek` — the only process with the sound card: client mixing, headphones, equaliser, Kons Spatial Audio, microphone (`dzwiek.md`) |
+| `src/bluetooth/` | `/rdzen/system/bluetooth` — wireless keyboards, mice, headphones and speakers: pairing, devices, SBC audio (`bluetooth.md`) |
 | `src/strefa/` | `/rdzen/system/strefa` — VMM for a single zone (KVM, virtio, window, the pages' connections) and `gosc/` — our programs inside the zone: `/init`, Wayland compositor, relay (`przekaznik`), update downloader (`strefa.md`, `strefa-srodek.md`, `strefa-komunikaty.md`, `raptor-bridge.md`, `szybka-grafika.md`) |
 | `src/lacznik/` | `/rdzen/system/lacznik` — reads for the VMM what a page's connection asks for and the DNS answers; one process per zone (`lacznik.md`, ADR 0124) |
 | `src/zwiadowca/` | reads for `nadzorca` what K1 did not create: the K1-EFI partition, the partition table, UEFI boot entries; one sandboxed process per question (`zwiadowca.md`, ADR 0122) |
@@ -162,6 +163,7 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, virtio disk = rdzen.squashfs) — 
           │   report to USB stick is written by instalator (105)]
           ├─ siec (108) at startup: address from router, clock from internet, Wi-Fi
           ├─ dzwiek (111) at startup: the only process with the sound card, client mixing, headphones, microphone (ADR 0054, 0065)
+          ├─ bluetooth (115) at startup: waits for an adapter, pairs and connects devices, sockets opened by nadzorca (ADR 0127)
           ├─ on request from gui: apps from K1_APLIKACJE (UID 200+); zones (300+, VMM — browser and Store apps);
           │  instalator (105) on request from Installer or Settings → Updates (also after downloading a network update);
           │  czytnik (106, one per USB stick) on request from Files; dekoder (107, single image) on request from Files or Viewer;
@@ -201,7 +203,7 @@ Components start in parallel, and the kernel adds devices whenever it detects th
 | version confirmation (`rozruch.c`) | 15 s of desktop or password screen since the first frame | timer | — | after two starts without a frame, GRUB menu |
 
 ## Conventions
-- **Language:** system UI supports Polish and English; primary documentation and PRs are in Polish (with English translations in `docs/ENGLISH/` and `README.en.md`); code identifiers follow the Polish glossary, while code comments and commit messages are in English.
+- **Language:** system UI supports Polish and English; the default `README.md` is in English (Polish: `README.pl.md`), while primary documentation and PRs are in Polish (with English translations in `docs/ENGLISH/`); code identifiers follow the Polish glossary, while code comments and commit messages are in English.
 - **C code:** small modules, explicit length limits, every error checked, no `strcpy/strcat/sprintf` (only bounded `snprintf`/`strncat`). Flags in `Makefile` are changed only via ADR.
 - **Log prefixes:** `K1-INITRAMFS:`, `K1:` (init), `K1-NADZORCA:`, `K1-KLATKA:`, then `K1-<NAME>:` for every service (`K1-SKARBIEC:`, `K1-EKRAN:`, `K1-GUI:`…) and application (tag from `K1_APLIKACJE`, e.g. `K1-PLIKI:`), `K1-TEST:`, `K1-PROBA:`; PID 1 fatal errors use `BŁĄD KRYTYCZNY:` (`k1_awaria` — shutdown), service errors use `BŁĄD:` (`k1_koniec` — exit with code 1).
 - **Service channels:** the channel from `nadzorca` is always fd 3. Messages have a fixed size, version, type, length, reserved field = 0, and the receiver validates every field (SPEC §12).
