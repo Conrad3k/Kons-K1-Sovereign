@@ -15,6 +15,7 @@
 #include <linux/input.h>
 #include <linux/vm_sockets.h>
 
+#include "czas.h"
 #include "gosc.h"
 #include "most.h"
 
@@ -182,12 +183,12 @@ static void petla(int ster, const int *wej, int n)
         if (s.f11)
             klawisz_f11(ster, &s);
         if (ster >= 0 && (p[n].revents & (POLLIN | POLLHUP))) {
-            char b[64];
+            char b[128];
             ssize_t r = read(ster, b, sizeof b - 1);
             if (r > 0 && (b[r] = '\0', strstr(b, "pelny 0") != NULL))
                 pelny_od_k1(ster, &s);
             if (r > 0)
-                widocznosc_od_k1(b); /* 0.20.10: the test zone only logs it (test-strefa) */
+                widocznosc_od_k1(b), czas_od_k1(b); /* 0.20.10, 0.30.2: the test zone (test-strefa, test-siec) */
             if (r <= 0 || strstr(b, "zamknij") != NULL) {
                 loguj("zamykam (prośba VMM)");
                 if (r > 0 && write(ster, "zamykam\n", 8) != 8)

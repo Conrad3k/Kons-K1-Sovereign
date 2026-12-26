@@ -1,4 +1,5 @@
 /* K1 przybornik — the selection of many entries (k1_zaznaczenie.h). */
+#include <linux/input-event-codes.h>
 #include <string.h>
 
 #include "k1_zaznaczenie.h"
@@ -84,4 +85,19 @@ int k1_zazn_przytnij(struct k1_zaznaczenie *z, int (*jest)(uint32_t id))
     if (z->kotwica != 0 && !jest(z->kotwica))
         z->kotwica = 0;
     return j;
+}
+
+int k1_zazn_wiersz_klawisza(unsigned kod, int teraz, int n, int widac)
+{
+    int w, strona = widac > 1 ? widac - 1 : 1; /* a page keeps one row of the one before */
+    switch (kod) {
+    case KEY_DOWN: w = teraz + 1; break;
+    case KEY_UP: w = teraz < 0 ? 0 : teraz - 1; break;
+    case KEY_PAGEDOWN: w = teraz < 0 ? 0 : teraz + strona < n ? teraz + strona : n - 1; break;
+    case KEY_PAGEUP: w = teraz > strona ? teraz - strona : 0; break;
+    case KEY_HOME: w = 0; break;
+    case KEY_END: w = n - 1; break;
+    default: return -1;
+    }
+    return w >= 0 && w < n ? w : -1;
 }

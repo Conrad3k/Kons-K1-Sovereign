@@ -16,8 +16,8 @@
 #define PRZYCISKI_Y (ODTW_Y + 38)
 #define KROK 60                           /* from ⏯ to ⏮ and ⏭ */
 #define GRAJ_R 22
-#define POSTEP_X (SRODEK - 180)
-#define POSTEP_W 360
+#define POSTEP_X (SRODEK - POSTEP_W / 2)
+#define POSTEP_W (SZER - 600)
 #define POSTEP_Y (ODTW_Y + 80)
 
 #define JAKOSC_X (SZER - 24 - 220)       /* the badge and the details on the right */
@@ -65,7 +65,7 @@ static void znak_kroku(struct k1_obraz *o, float cx, float cy, int naprzod, uint
 
 static void przycisk(struct k1_obraz *o, const struct k1_motyw *m, int b, int jest)
 {
-    float cx = (float)(SRODEK + (b - B_GRAJ) * KROK), cy = PRZYCISKI_Y;
+    float cx = (float)(SRODEK + (b - B_GRAJ) * KROK), cy = (float)PRZYCISKI_Y;
     uint32_t a = jest ? 255 : 90;
     if (b == B_GRAJ) {
         k1_kolo(o, cx, cy, GRAJ_R, k1_kolor(m->akcent, jest ? (nad == b ? 230 : 255) : 90));
@@ -109,15 +109,16 @@ static void postep(struct k1_obraz *o, const struct k1_motyw *m)
 {
     uint64_t dl = graj_dlugosc(), poz = ciagnie ? ramka_z_x(ciagnie_x) : graj_pozycja();
     float z = dl > 0 ? (float)((double)graj_zdekodowane() / (double)dl) : 0, p = dl > 0 ? (float)((double)poz / (double)dl) : 0;
+    float x = (float)POSTEP_X, y = (float)POSTEP_Y, w = (float)POSTEP_W;
     char t[16];
     z = z > 1 ? 1 : z;
     p = p > 1 ? 1 : p;
-    k1_zaokraglony(o, POSTEP_X, POSTEP_Y - 2, POSTEP_W, 4, 2, k1_kolor(m->linia, 255));
+    k1_zaokraglony(o, x, y - 2, w, 4, 2, k1_kolor(m->linia, 255));
     if (dl > 0) {
-        k1_zaokraglony(o, POSTEP_X, POSTEP_Y - 2, POSTEP_W * z, 4, 2, k1_kolor(m->tekst3, 110));
-        k1_zaokraglony(o, POSTEP_X, POSTEP_Y - 2, POSTEP_W * p, 4, 2, k1_kolor(m->akcent, 255));
+        k1_zaokraglony(o, x, y - 2, w * z, 4, 2, k1_kolor(m->tekst3, 110));
+        k1_zaokraglony(o, x, y - 2, w * p, 4, 2, k1_kolor(m->akcent, 255));
         if (nad == B_POSTEP || ciagnie)
-            k1_kolo(o, POSTEP_X + POSTEP_W * p, POSTEP_Y, 6, k1_kolor(m->akcent, 255));
+            k1_kolo(o, x + w * p, y, 6, k1_kolor(m->akcent, 255));
     }
     k1_muz_czas((uint32_t)(poz * 1000 / graj_hz()), t, sizeof t);
     if (g_id == 0 || dl == 0)
@@ -185,9 +186,9 @@ static void wiadomosc(struct k1_obraz *o, const struct k1_motyw *m)
     if (tekst == NULL)
         return;
     w = k1_tekst_szer(K1_CZ_MALA, tekst) + 32;
-    k1_cien(o, (float)(SZER - w) / 2, ODTW_Y - 48, (float)w, 32, 16, 2, 8, 40);
-    k1_zaokraglony(o, (float)(SZER - w) / 2, ODTW_Y - 48, (float)w, 32, 16, k1_kolor(m->pole, 255));
-    k1_obrys(o, (float)(SZER - w) / 2, ODTW_Y - 48, (float)w, 32, 16, 1.0f, k1_kolor(m->linia, 255));
+    k1_cien(o, (float)(SZER - w) / 2, (float)(ODTW_Y - 48), (float)w, 32, 16, 2, 8, 40);
+    k1_zaokraglony(o, (float)(SZER - w) / 2, (float)(ODTW_Y - 48), (float)w, 32, 16, k1_kolor(m->pole, 255));
+    k1_obrys(o, (float)(SZER - w) / 2, (float)(ODTW_Y - 48), (float)w, 32, 16, 1.0f, k1_kolor(m->linia, 255));
     k1_tekst(o, K1_CZ_MALA, (SZER - w) / 2 + 16, ODTW_Y - 27, tekst,
              k1_kolor(opis != NULL ? m->tekst : m->akcent_tekst, 255), 0);
 }
@@ -196,7 +197,7 @@ void odtwarzacz_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     wiadomosc(o, m);
     /* the player: a field under the list, the window's rounded corners at the bottom */
-    k1_zaokraglony(o, 1, ODTW_Y, SZER - 2, ODTW_H - 1, K1_OKNO_PROMIEN - 1, k1_kolor(m->pole, 255));
+    k1_zaokraglony(o, 1, (float)ODTW_Y, (float)(SZER - 2), ODTW_H - 1, K1_OKNO_PROMIEN - 1, k1_kolor(m->pole, 255));
     k1_prostokat(o, 1, ODTW_Y, SZER - 2, ODTW_H / 2, k1_kolor(m->pole, 255));
     k1_prostokat(o, 1, ODTW_Y, SZER - 2, 1, k1_kolor(m->linia, 255));
     for (int b = B_POPRZEDNI; b <= B_NASTEPNY; b++)

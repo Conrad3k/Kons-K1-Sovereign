@@ -588,7 +588,7 @@ PY
 
 echo "[k1] test Pliki, krok 2 (ADR 0030): notatki w plikach, okno wyboru pliku, „Otwórz za pomocą”, domyślna aplikacja"
 STARE=$TESTY/pliki-stare.img
-[ -x "$K1_BUDOWA/obj/notatki_w_plikach" ] || make -C "$K1_REPO" -s "$K1_BUDOWA/obj/notatki_w_plikach" >/dev/null
+[ -x "$K1_BUDOWA/obj/notatki_w_plikach" ] || make -C "$K1_REPO" -s BUDOWA="$K1_BUDOWA" "$K1_BUDOWA/obj/notatki_w_plikach" >/dev/null
 rm -f "$STARE.czesc"; truncate -s $((30000 * 512)) "$STARE.czesc"
 "$K1_BUDOWA/obj/notatki_w_plikach" "$STARE.czesc" "Najnowsza" "Lista: zakupy?
 mleko" "Zażółć K1" >/dev/null || r=1

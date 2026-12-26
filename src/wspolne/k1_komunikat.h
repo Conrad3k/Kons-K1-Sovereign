@@ -819,15 +819,16 @@ enum k1_komunikat_typ {
                                     * new music decoder */
     /* Muzyka → the music decoder (K1_KIER_DO_DEKODERA_MUZYKI; once: it ends after the answer; obiekt = Muzyka's number,
      * sent back). The file follows in pieces, as skarbiec gives them (k1_muzyka.h). */
-    K1_KOM_DEKM_UTWOR = 265,       /* a=the bytes that follow 1..K1_MUZ_MAKS_BAJTY (OPIS: the first piece only, ≤
-                                    * K1_MUZ_OPIS_BAJTY), b=K1_MUZ_TRYB_*, c=the file's type (K1_TYP_* of family "muzyka"),
+    K1_KOM_DEKM_UTWOR = 265,       /* a=the bytes that follow 1..K1_MUZ_MAKS_BAJTY (OPIS: the first piece only; asked for
+                                    * more, ≤ K1_MUZ_OPIS_KAWALKI pieces), b=K1_MUZ_TRYB_*, c=the file's type (K1_TYP_* of family "muzyka"),
                                     * d=the size of the whole file a..K1_MUZ_MAKS_BAJTY (GRAJ: = a), e=0; then DEKM_KAWALEK
                                     * 0, 1, … until a bytes came */
     K1_KOM_DEKM_KAWALEK = 266,     /* a=piece 0..K1_MUZ_MAKS_BAJTY/K1_DOK_KAWALEK-1 (in order), b=its bytes 1..K1_DOK_KAWALEK
                                     * (all but the last: K1_DOK_KAWALEK), c..e=0; + 1 sealed memfd of b bytes */
     /* the music decoder → Muzyka (K1_KIER_OD_DEKODERA_MUZYKI) */
-    K1_KOM_DEKM_OPIS = 267,        /* a=K1_MUZ_OPIS_REKORD, b..e=0; + 1 sealed memfd: the description (k1_muz_opis_czytaj).
-                                    * OPIS: the answer; GRAJ: first, DEKM_PROBKI follows */
+    K1_KOM_DEKM_OPIS = 267,        /* a=K1_MUZ_OPIS_REKORD, b=0 or (0.30.2; OPIS only) 2..K1_MUZ_OPIS_KAWALKI: the pieces
+                                    * the whole description takes, c..e=0; + 1 sealed memfd: the description
+                                    * (k1_muz_opis_czytaj). OPIS: the answer; GRAJ: first, DEKM_PROBKI follows */
     K1_KOM_DEKM_PROBKI = 268,      /* a part of the samples: a=frames 1..K1_MUZ_CZESC_RAMEK, b=the part 0..K1_MUZ_CZESCI_MAKS-1
                                     * (in order), c=1 the last one, else 0, d=their rate, a row of K1_DZW_CZESTOTLIWOSCI (the
                                     * same for every part; 0.30.0, ADR 0118), e=0; + 1 sealed memfd of exactly
@@ -1026,6 +1027,9 @@ enum k1_komunikat_typ {
     K1_KOM_PISZ_WYNIK = 325,        /* a=request type (PISZ_*), b=0 or K1_PEN_BLAD_*, c,d=the new entry's place (k1_kom_u64),
                                      * e=1 an entry was made (FOLDER, NAZWA; PLIK and KAWALEK: the file is whole) */
     K1_KOM_PEN_ZAPOMNIJ = 326,      /* Pliki → czytnik: obiekt=0: the stick was written on, nothing read before is true */
+    /* 327..329 stand with their own channels above */
+    K1_KOM_STREFA_ZEGAR = 330,      /* 0.30.2: nadzorca → VMM (fd 7): obiekt=0, a..e=0 — K1's clock was set from the internet:
+                                     * the guest's own clock is set to it (as after STREFA_POBUDKA) */
 };
 enum { K1_SZCZYP_START = 1, K1_SZCZYP_ZMIANA = 2, K1_SZCZYP_KONIEC = 3 }; /* as K1_ZD_SZCZYP_* (k1_zdarzenie.h) */
 #define K1_SZCZYP_JEDEN 1000
@@ -1044,7 +1048,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_DZWIEK_TEST /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_STREFA_ZEGAR /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

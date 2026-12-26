@@ -26,6 +26,7 @@ okna (`WIDOCZNOSC`) opisuje [`ekran.md`](ekran.md), pośrednika grafiki (`POSR_*
 | `STREFA_ZAMYKA` | VMM → nadzorca (fd 7) | obiekt 0, reszta 0 — użytkownik zamknął strefę: okna już nie ma, maszyna kończy się w tle |
 | `STREFA_ZAMKNIJ` | nadzorca → VMM (fd 7) | obiekt = strefa, reszta 0 — zamknij się jak po „zamknij” na pasku (K1 się wyłącza albo uruchamia ponownie: nadzorca czeka na strefy) |
 | `STREFA_POBUDKA` | nadzorca → VMM (fd 7) | obiekt 0, `a` = ile sekund komputer spał, reszta 0 — zegar gościa stał: VMM mówi agentowi, która jest godzina (ADR 0109) |
+| `STREFA_ZEGAR` | nadzorca → VMM (fd 7) | obiekt 0, reszta 0 — zegar K1 został właśnie ustawiony z internetu: VMM mówi agentowi, która jest godzina, tak samo jak po `STREFA_POBUDKA` |
 | `STREFA_NAZWA` | nadzorca → gui, Ustawienia, ekran; Ustawienia → nadzorca (nowa nazwa) | obiekt = strefa, `a`…`e` = nazwa sesji, 20 bajtów UTF-8 dopełnione zerami (`k1_strefa_nazwa_dobra`: bez znaków sterujących, niewidocznych i zmieniających kierunek, bez spacji na brzegach); nigdy w logu |
 | `STREFA_TRWALOSC` | Ustawienia → nadzorca | obiekt = strefa, `a` = `K1_STALA` / `K1_JEDNORAZOWA` (od następnego otwarcia), reszta 0 |
 | `STREFA_WYCZYSC` | Ustawienia → nadzorca; program testowy → nadzorca | obiekt = strefa, reszta 0 — „Wyczyść dane sesji” |

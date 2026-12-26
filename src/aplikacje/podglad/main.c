@@ -40,6 +40,7 @@ static struct {
 static int32_t pasek_x, pasek_w;
 
 static int w_jezyku; /* 0.28.0: the widths are of the texts in this language */
+static int32_t w_szer, w_wys; /* 0.30.2: the bar is laid out for a window of this size */
 
 static void uklad(void)
 {
@@ -53,6 +54,7 @@ static void uklad(void)
     pasek_x = (SZER - suma) / 2;
     x = pasek_x + 8;
     w_jezyku = k1_jezyk();
+    w_szer = SZER, w_wys = WYS;
     przyciski[B_POPRZEDNIE] = (struct k1_przycisk){ x, PASEK_Y, STRZALKA_W, PASEK_H, "", K1_PRZ_CICHY };
     x += STRZALKA_W + LICZNIK_W;
     przyciski[B_NASTEPNE] = (struct k1_przycisk){ x, PASEK_Y, STRZALKA_W, PASEK_H, "", K1_PRZ_CICHY };
@@ -64,6 +66,13 @@ static void uklad(void)
         przyciski[B_OTWORZ + i] = (struct k1_przycisk){ x, PASEK_Y, w[i], PASEK_H, k1_t(etykiety[i]), K1_PRZ_CICHY };
         x += w[i];
     }
+    /* the tests click by this line: the centres of the buttons and of the picture */
+    k1_log(TAG, "układ: poprzednie %d,%d następne %d,%d otwórz %d,%d obróć %d,%d tapeta %d,%d kosz %d,%d zdjęcie %d,%d "
+                "mniej %d,%d więcej %d,%d",
+#define SRODEK(b) przyciski[b].x + przyciski[b].w / 2, przyciski[b].y + przyciski[b].h / 2
+           SRODEK(B_POPRZEDNIE), SRODEK(B_NASTEPNE), SRODEK(B_OTWORZ), SRODEK(B_OBROC), SRODEK(B_TAPETA), SRODEK(B_KOSZ),
+           OBSZAR_X + OBSZAR_W / 2, OBSZAR_Y + OBSZAR_H / 2, SRODEK(B_MNIEJ), SRODEK(B_WIECEJ));
+#undef SRODEK
 }
 
 static int dostepny(int b)
@@ -164,14 +173,14 @@ static void pasek(struct k1_obraz *o, const struct k1_motyw *m)
     static const char *const okragle[] = { "Poprzednie zdjęcie", "Następne zdjęcie", "Pomniejsz", "Powiększ" };
     char t[24];
     const struct k1_przycisk *l = &przyciski[B_POPRZEDNIE], *p = &przyciski[B_NASTEPNE];
-    k1_zaokraglony(o, (float)pasek_x, PASEK_Y, (float)pasek_w, PASEK_H, PASEK_H / 2.0f, k1_kolor(PIGULKA, 215));
+    k1_zaokraglony(o, (float)pasek_x, (float)PASEK_Y, (float)pasek_w, PASEK_H, PASEK_H / 2.0f, k1_kolor(PIGULKA, 215));
     for (int i = 0; i < N_PRZYCISKOW; i++) {
         const struct k1_przycisk *b = &przyciski[i];
         int okragly = i <= B_WIECEJ, jest = dostepny(i);
         uint32_t a = jest ? 235 : 90;
         k1_el(K1_EL_PRZYCISK, okragly ? okragle[i] : b->etykieta, b->x, b->y, b->w, b->h, jest ? 0 : K1_EL_NIEDOSTEPNY);
         if (okragly) {
-            float cx = (float)b->x + (float)b->w / 2, cy = PASEK_Y + PASEK_H / 2.0f;
+            float cx = (float)b->x + (float)b->w / 2, cy = (float)PASEK_Y + PASEK_H / 2.0f;
             k1_kolo(o, cx, cy, 15, k1_kolor(BIALY, nad == i && jest ? 50 : 28));
             if (i <= B_NASTEPNE)
                 szewron(o, cx, cy, i == B_POPRZEDNIE, k1_kolor(BIALY, a));
@@ -180,7 +189,7 @@ static void pasek(struct k1_obraz *o, const struct k1_motyw *m)
             continue;
         }
         if (nad == i && jest)
-            k1_zaokraglony(o, (float)b->x + 2, PASEK_Y + 6, (float)b->w - 4, PASEK_H - 12, 16, k1_kolor(BIALY, 28));
+            k1_zaokraglony(o, (float)b->x + 2, (float)(PASEK_Y + 6), (float)b->w - 4, PASEK_H - 12, 16, k1_kolor(BIALY, 28));
         k1_tekst(o, K1_CZ_MALA_MOCNA, b->x + 14, PASEK_Y + 27, b->etykieta,
                  k1_kolor(i == B_KOSZ ? K1_TERAKOTA_JASNA : BIALY, a), 0);
     }
@@ -211,7 +220,7 @@ static void tlo(struct k1_obraz *o, const struct k1_dok_wpis *w)
         k1_prostokat(o, x + pw, y, SZER - 1 - x - pw, ph, c);
         k1_prostokat(o, 1, y + ph, SZER - 2, dol - y - ph, c);
     }
-    k1_zaokraglony(o, 1, (float)dol - K1_OKNO_PROMIEN, SZER - 2, WYS - 1 - dol + K1_OKNO_PROMIEN, K1_OKNO_PROMIEN - 1, c);
+    k1_zaokraglony(o, 1, (float)dol - K1_OKNO_PROMIEN, (float)(SZER - 2), (float)(WYS - 1 - dol + K1_OKNO_PROMIEN), K1_OKNO_PROMIEN - 1, c);
     k1_prostokat(o, 1, dol - K1_OKNO_PROMIEN, SZER - 2, K1_OKNO_PROMIEN, c);
 }
 
@@ -220,7 +229,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     const struct k1_dok_wpis *w = biezace();
     char t[K1_DOK_NAZWA + 160];
     int32_t zw, zh, sx = OBSZAR_X + OBSZAR_W / 2, sy = OBSZAR_Y + OBSZAR_H / 2;
-    if (w_jezyku != k1_jezyk())
+    if (w_jezyku != k1_jezyk() || w_szer != SZER || w_wys != WYS)
         uklad();
     tlo(o, w);
     obraz_rysuj(o, m, w, &zw, &zh);
@@ -324,8 +333,9 @@ int main(void)
 {
     apl.tag = TAG;
     apl.numer = K1_APL_PODGLAD;
-    apl.szer = SZER;
-    apl.wys = WYS;
+    apl.szer = OKNO_SZER;
+    apl.wys = OKNO_WYS;
+    apl.elastyczne = 1;
     apl.rysuj = rysuj;
     apl.wskaznik = wskaznik;
     apl.klawisz = klawisz;
@@ -337,12 +347,5 @@ int main(void)
     obraz_start();
     apl.kanaly[KANAL_NADZORCA].fd = FD_NADZORCA;
     apl.kanaly[KANAL_NADZORCA].dane = obraz_nadzorca;
-    /* the tests click by this line: the centres of the buttons and of the picture */
-    k1_log(TAG, "układ: poprzednie %d,%d następne %d,%d otwórz %d,%d obróć %d,%d tapeta %d,%d kosz %d,%d zdjęcie %d,%d "
-                "mniej %d,%d więcej %d,%d",
-#define SRODEK(b) przyciski[b].x + przyciski[b].w / 2, przyciski[b].y + przyciski[b].h / 2
-           SRODEK(B_POPRZEDNIE), SRODEK(B_NASTEPNE), SRODEK(B_OTWORZ), SRODEK(B_OBROC), SRODEK(B_TAPETA), SRODEK(B_KOSZ),
-           OBSZAR_X + OBSZAR_W / 2, OBSZAR_Y + OBSZAR_H / 2, SRODEK(B_MNIEJ), SRODEK(B_WIECEJ));
-#undef SRODEK
     k1_apl_uruchom(&apl);
 }

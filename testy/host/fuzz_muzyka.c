@@ -65,6 +65,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         if (k1_muz_opis_czytaj(rek, sizeof rek, &w) != 0 || memcmp(&o, &w, sizeof o) != 0)
             abort();
     }
+    if (size > 1) { /* the first piece of a larger file: 0, or more pieces than there were (0.30.2) */
+        uint64_t calosc = (uint64_t)(size - 1) << (data[0] >> 3 & 15);
+        int k = muz_opis_kawalki(p, size - 1, calosc, typ);
+        if (k != 0 && (k < 2 || k > K1_MUZ_OPIS_KAWALKI || (uint64_t)k * K1_DOK_KAWALEK <= size - 1))
+            abort();
+    }
     if (k1_muz_opis_czytaj(p, size - 1, &w) == 0) { /* any bytes as a record: accepted means written back the same */
         k1_muz_opis_zapisz(&w, rek);
         if (size - 1 != sizeof rek || memcmp(rek, p, sizeof rek) != 0)

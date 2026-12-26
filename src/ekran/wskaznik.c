@@ -331,6 +331,15 @@ static void klawisz(const struct k1_zdarzenie *z)
         strzalki(z);
 }
 
+/* The pointer moved: it stays on the screen, the surface under it hears about it. */
+static void po_ruchu(void)
+{
+    s.x = s.x < 0 ? 0 : (s.x >= s.W ? s.W - 1 : s.x);
+    s.y = s.y < 0 ? 0 : (s.y >= s.H ? s.H - 1 : s.y);
+    s.zmiana = 1;
+    ruch_wskaznika();
+}
+
 /* No focused window: the arrows move the pointer (keyboard-only fallback). */
 static void strzalki(const struct k1_zdarzenie *z)
 {
@@ -346,10 +355,7 @@ static void strzalki(const struct k1_zdarzenie *z)
         s.y += KROK_STRZALEK;
     else
         return;
-    s.x = s.x < 0 ? 0 : (s.x >= s.W ? s.W - 1 : s.x);
-    s.y = s.y < 0 ? 0 : (s.y >= s.H ? s.H - 1 : s.y);
-    s.zmiana = 1;
-    ruch_wskaznika();
+    po_ruchu();
 }
 
 /* The wheel or two fingers on a touchpad (0.10.0 step 4): to the surface under the pointer — any window, not only the
@@ -384,12 +390,16 @@ void zastosuj(const struct k1_zdarzenie *z)
         s.ry -= (float)dy;
         s.x += dx;
         s.y += dy;
-        s.x = s.x < 0 ? 0 : (s.x >= s.W ? s.W - 1 : s.x);
-        s.y = s.y < 0 ? 0 : (s.y >= s.H ? s.H - 1 : s.y);
-        s.zmiana = 1;
-        ruch_wskaznika();
+        po_ruchu();
         break;
     }
+    case K1_ZD_POLOZENIE: /* 0.30.2: a virtual machine's tablet — its pointer is where the one outside is, at any speed set */
+        s.ruchy++;
+        s.rx = s.ry = 0;
+        s.x = (z->dx * (s.W - 1) + K1_ZD_POLOZENIE_MAX / 2) / K1_ZD_POLOZENIE_MAX;
+        s.y = (z->dy * (s.H - 1) + K1_ZD_POLOZENIE_MAX / 2) / K1_ZD_POLOZENIE_MAX;
+        po_ruchu();
+        break;
     case K1_ZD_KLAWISZ:
         s.klawisze++;
         if (z->wartosc == 1)

@@ -9,7 +9,7 @@
 
 /* What a device is — the bits of OCHRONA USB b (k1_komunikat.h) */
 #define K1_URZ_KLAWIATURA 1 /* letters and the space bar: it can type */
-#define K1_URZ_MYSZ 2       /* a mouse or a touchpad: it can point and click */
+#define K1_URZ_MYSZ 2       /* a mouse, a touchpad or a tablet: it can point and click */
 #define K1_URZ_INNE 4       /* other keys or buttons (volume keys, a remote) */
 #define K1_URZ_MAKS 7
 

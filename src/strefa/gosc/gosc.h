@@ -44,7 +44,9 @@ struct sesja {
     int proba;               /* 0.20.17 (#19): a try with fast graphics — the program that ends (or shows nothing for
                               * SESJA_PROBA_MS) before its first window ends only this try: bez_okna 1, the VMM hears
                               * nothing of its end */
-    int bez_okna;
+    int bez_okna, okno_bylo; /* okno_bylo: the session has had a window — no more tries */
+    int wznowienia;          /* 0.30.2 (#168): how many times the program may still start itself again (od_nowa.c) — one
+                              * that installs itself in the home; 0: its end is the session's end */
     int pliki;               /* 0.28.5: the FIFO of K1's files for the program (aplikacja_pliki.c); -1: none */
     int dokumenty;           /* 0.28.5: a program of documents — asked before its window closes ("pyta", "popros"), and may
                               * be started again: ponownie — the exit code it asked for that with, od_nowa 1 from then on */
@@ -55,6 +57,8 @@ struct sesja {
  * and a setting that needs it, and after its own crash handler saved the documents (the new process offers them back) */
 #define KOD_OD_NOWA 81
 #define KOD_OD_NOWA_AWARIA 79
+#define KOD_OD_NOWA_SAM 256 /* no exit code: it started itself, K1 starts it with its own arguments */
+#define WZNOWIENIA_MAKS 4
 #ifndef SESJA_OTWORZ /* the host test has its own */
 #define SESJA_OTWORZ "/run/k1/otworz"   /* 0.11.0 step 3: the compositor's FIFO (kompozytor/otworz.c) */
 #endif

@@ -30,7 +30,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         abort();
     if (z.typ == K1_ZD_SZCZYPANIE && (z.wartosc < K1_ZD_SKALA_MIN || z.wartosc > K1_ZD_SKALA_MAX))
         abort(); /* the receivers divide by it */
-    if (z.typ == K1_ZD_PALCE)
+    if (z.typ == K1_ZD_POLOZENIE && (z.dx < 0 || z.dy < 0))
+        abort(); /* a place on the screen */
+    if (z.typ == K1_ZD_PALCE || z.typ == K1_ZD_POLOZENIE)
         return 0;
     if (z.typ != K1_ZD_RUCH && (z.dx < 0 || z.dx > 1 || z.dy != 0))
         abort();

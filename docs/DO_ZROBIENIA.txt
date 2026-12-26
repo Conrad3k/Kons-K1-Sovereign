@@ -6,15 +6,19 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.30.0 BETA — gładzik, pendrive'y, dokumenty, muzyka ponad 48 kHz i spokojne okna (ADR 0113–0118). Główna: 0.29.10. Po
-sprawdzeniu na laptopach (punkt 4) właściciel decyduje o przeniesieniu do Głównej i wybiera następny temat (punkt 5).
+Stan: 0.30.2 (Beta) — poprawki z testów przypadków brzegowych, Discord znów aktualizuje się sam (#168); Główna: 0.30.1.
+Co z tej Bety przechodzi do Głównej i następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-26.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
   
 0. TERAZ
 -----------------------------------------------
-    Nic w toku. 0.30.0 BETA czeka na sprawdzenie na laptopach (punkt 4).
+    [!] 0.30.2 (Beta): właściciel sprawdza na laptopach poprawki z testów przypadków brzegowych i #168 (Discord po dłuższej
+        przerwie), potem wspólnie wybieramy, co idzie do Głównej
+    [!] pomysły z tych testów, do decyzji: pismo chińskie, japońskie i koreańskie oraz emoji w Notatkach i w strefach (dziś „?”
+        albo puste ramki); okno powitalne Discorda na środku ekranu; przy 1280 × 800 i 100% duże okna (Zasoby, Muzyka) nadal
+        mogą wejść pod dolny pasek — zmiana wymaga zgody na nowe zrzuty wzorcowe
 
 
 1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
@@ -23,6 +27,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
     [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
+    [ ] testy QEMU: `Maszyna.dwuklik` czeka 10 s na wpis w logu, który nie przychodzi (ekran zapisuje tylko zmianę) — ruch o
+        1 piksel po kliknięciach wystarczy; testy w CI skrócą się o kilka minut
     [ ] strefa próbna skończyła się sama raz w CI (2026-12-23, `test-most`, „potrójny błąd” po 7 s, KVM; 1 z 12 przebiegów): gdy
         się powtórzy, najpierw zapis rejestrów gościa w logu VMM-a (`src/strefa/kvm.c`)
 
@@ -34,7 +40,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 Za nami: 0.8 Pliki, 0.9 Sieć, 0.10 Strefy, 0.11 Pliki ze stref, 0.12 Dźwięk, 0.13 Bezpieczny start, 0.14 Aplikacje i Uniwersalizm,
 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.23 Laptop, 0.24 Zasoby, 0.25 Wersje aplikacji ze
 Sklepu, 0.26 Fundamenty, 0.27 Wydajność, 0.28 Dwa języki, pliki bez pytań i LibreOffice, 0.29 Spokojny
-start i sen, 0.30 Gładzik, pendrive'y i dokumenty (Beta) — szczegóły w CHANGELOG.md.
+start i sen, 0.30 Gładzik, pendrive'y i dokumenty — szczegóły w CHANGELOG.md.
 Wersje: MINOR (0.28, 0.29…) = nowy temat z mapy; PATCH (0.29.1…) = kolejne kroki i poprawki w temacie. Wersje PATCH
 z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 0047), a K1 na dysku pobiera każde wydanie sam
 (ADR 0046) — pendrive tylko do nowych instalacji.
@@ -146,16 +152,8 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.30.0 BETA — najpierw to:
-  [ ] Gładzik (Zephyrus i IdeaPad): powiększanie dwoma palcami w przeglądarce, LibreOffice i Podglądzie; rozpęd przewijania i to, czy
-      zatrzymuje go dotknięcie; trzy palce w górę, w dół i w bok; ustawienia w Ustawienia → Mysz → Gładzik.
-  [ ] „Zablokuj”: kurtyna bez czerni, po haśle te same okna; „Wyloguj” zamyka programy.
-  [ ] Przeglądarka i LibreOffice zamknięte jako zmaksymalizowane otwierają się od razu zmaksymalizowane, bez skoku; nowy ekran startu.
-  [ ] Pendrive'y: nazwy, dwa naraz, exFAT i NTFS z Windowsa; otwarcie zdjęcia, utworu i dokumentu wprost; kopiowanie na pendrive,
-      „Wysuń”, a potem odczyt tych plików w Windowsie. NTFS ma odmówić zapisu.
-  [ ] Zdjęcie z aparatu (12 Mpx i więcej) powiększone w Podglądzie: po chwili ostre. Stary tekst w Notatkach ma polskie litery.
-  [ ] Muzyka 96 i 192 kHz w słuchawkach na kablu, z wyłączonym Kons Spatial Audio dla słuchawek: przy jakości „96 kHz” bez strzałki.
-      Podłączenie słuchawek w trakcie utworu: najwyżej krótka przerwa.
+0.30.0 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej (2026-12-26). Zostaje:
+  [ ] Gładzik (0.30.1, Zephyrus i IdeaPad): szybkość kursora. „Średnio” o ok. 60 % szybciej niż w 0.30.0, „Szybko” o ok. 55 %.
 
 Uśpienie właściciel potwierdził przed przeniesieniem 0.29.0 BETA i 0.29.8 BETA do Głównej (2026-12-24). Zostaje to, czego nie widać od razu:
   [ ] Noc na baterii: ile procent ubyło (dobrze: do ok. 1 % na godzinę w S0ix, mniej w S3). Ustawienia → Bateria pokazują ostatni

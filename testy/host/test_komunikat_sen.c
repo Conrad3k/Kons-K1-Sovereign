@@ -40,6 +40,9 @@ void sen(void)
            ok(K(K1_KOM_STREFA_POBUDKA, 0, K1_SEN_MAKS_S, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(zle(K(K1_KOM_STREFA_POBUDKA, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_STREFA_POBUDKA, 0, -5, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(zle(K(K1_KOM_STREFA_POBUDKA, 0, 5, 1, 0, 0, 0), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_STREFA_POBUDKA, 0, 5, 0, 0, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(ok(K(K1_KOM_STREFA_ZEGAR, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY)); /* 0.30.2: K1's clock was set */
+    EXPECT(zle(K(K1_KOM_STREFA_ZEGAR, 0, 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) && zle(K(K1_KOM_STREFA_ZEGAR, 3, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY) &&
+           zle(K(K1_KOM_STREFA_ZEGAR, 0, 0, 0, 0, 0, 0), K1_KIER_DO_NADZORCY) && zle(K(K1_KOM_STREFA_ZEGAR, 0, 0, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
     /* none of them brings a descriptor; "Uśpij" from the Start menu and the password screen */
     for (uint16_t t = K1_KOM_SEN; t <= K1_KOM_STREFA_POBUDKA; t++)
         for (int kier = 1; kier <= K1_KIER_MAKS; kier++)

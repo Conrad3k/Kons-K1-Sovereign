@@ -26,6 +26,7 @@
 #define WYJSCIE "/dev/snd/pcmC0D0p"
 #define WEJSCIE "/dev/snd/pcmC0D0c"
 #define KARTA_CZEKAJ_MS 3000
+#define GOTOWY_MS 40000
 #define STARTY 3
 
 enum { W_KARTA = 1, W_CISZA_BLAD = 2, W_CISZA_BRAK = 3 }; /* the output: "dzwiek W …" */
@@ -106,11 +107,12 @@ static pid_t pulse_start(int karta, int mik)
     return sesja_uruchom(PULSE_BIN, argv, env_pa, SESJA_UZYTKOWNIK, -1);
 }
 
-/* 1: its socket is there; -1: it ended (reaped here); 0: still starting after 10 s (slow under emulation — not a
- * failure: a second server would only fight it for the card). */
+/* 1: its socket is there; -1: it ended (reaped here); 0: still starting after GOTOWY_MS — not a failure (a second server
+ * would only fight it for the card), but the program would start without a sound server, and Discord crashes then: a slow
+ * computer gets the time it needs (0.30.2; before, 10 s). */
 static int pulse_gotowy(pid_t pid)
 {
-    for (int i = 0; i < 200; i++) {
+    for (int i = 0; i < GOTOWY_MS / 50; i++) {
         int st;
         if (access(PULSE_GNIAZDO, F_OK) == 0)
             return 1;

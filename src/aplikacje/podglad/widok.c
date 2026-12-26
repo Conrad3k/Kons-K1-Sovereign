@@ -39,7 +39,7 @@
 static const double POZIOMY[] = { 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48 }; /* × the fitted size */
 #define N_POZIOMOW (int)(sizeof POZIOMY / sizeof POZIOMY[0])
 
-#define WIDOK_MAKS ((OBSZAR_W * 3 / 2 + 1) * (OBSZAR_H * 3 / 2 + 1)) /* the area in screen px at 150 % at most */
+#define WIDOK_MAKS ((OKNO_SZER * 3 / 2) * (OKNO_WYS * 3 / 2)) /* the area in screen px at 150 % at most: less than the window */
 
 static uint32_t obrocony[BOK * BOK], polowa[(BOK / 2) * (BOK / 2)], cwierc[(BOK / 4) * (BOK / 4)], widok[WIDOK_MAKS];
 static struct sk_obraz kopie[SK_KOPIE] = { { obrocony, 0, 0 }, { polowa, 0, 0 }, { cwierc, 0, 0 } };

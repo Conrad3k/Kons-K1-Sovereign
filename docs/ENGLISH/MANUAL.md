@@ -4,7 +4,7 @@
 
 How to run K1 in a virtual machine and on a laptop, install it, update it, turn on Secure Boot with K1's key, build it and test it. Project overview and security policy: [`README.en.md`](../../README.en.md) (Polish: [`README.md`](../../README.md)), [`SECURITY`](../../SECURITY). Roadmap and hardware tests (in Polish): [`DO_ZROBIENIA.txt`](../DO_ZROBIENIA.txt).
 
-## What Is Already Here (0.30.0)
+## What Is Already Here (0.30.2)
 - **Where it runs:** virtual machine, USB stick and laptop disk. Verified laptops: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG Zephyrus G14 (2022). Installer can use the whole disk or free space **beside Windows**; Windows stays untouched.
 - **Language and appearance:** Polish or English, light or dark theme, built-in wallpaper or your own photo, interface scale 75–150% (K1 picks it automatically for the screen). Desktop with icons, bottom taskbar, Start menu and top bar: network, battery, brightness, sound and clock.
 - **Built-in K1 apps:** Files, Notes, Viewer (PNG, JPEG, GIF, BMP, WebP), Music (MP3, FLAC, WAV, Ogg Vorbis, including Hi-Res), Clock with a second world city, Calculator, Resources, Settings, Store and Installer.
@@ -19,17 +19,17 @@ How to run K1 in a virtual machine and on a laptop, install it, update it, turn 
 **What is not here yet:** voice calls in web pages (Meet, Teams), webcam, audio over HDMI, USB or Bluetooth, Broadcom and newer Qualcomm Wi-Fi cards (WCN6855, WCN7850), laptop speakers with Cirrus amplifiers, hibernation, automatic sleep on idle, writing to NTFS sticks. Full list (in Polish): [`DO_ZROBIENIA.txt`](../DO_ZROBIENIA.txt), section 3. Visual design (in Polish): [`WYGLAD.md`](../WYGLAD.md).
 
 ## Running in a Virtual Machine
-1. Download the image: **Releases** → latest `k1-vX.Y.Z` → `k1-X.Y.Z.iso` (about 27 MB; without the browser — K1 has no CD driver; the browser is included in the USB and disk images).
+1. Download the image: **Releases** → latest `k1-vX.Y.Z` → `k1-X.Y.Z.iso` (about 55 MB; without the browser — K1 has no CD driver; the browser is included in the USB and disk images).
    (Or Actions → “K1 build and tests” → latest green run → Artifacts → `k1-<version>-obraz`.)
 2. **VirtualBox** (recommended): New machine → type *Other Linux (64-bit)*, without a hard disk.
    - Memory: **1024 MB**, processors: **2**.
-   - Mouse and keyboard work out of the box (verified in VirtualBox with EFI). If the cursor does not move: System → Motherboard → Pointing Device: **PS/2 Mouse**.
+   - Mouse and keyboard work out of the box. The pointing device may be a PS/2 mouse or a USB tablet (System → Motherboard); with the tablet there is no need to capture the pointer.
    - “Enable EFI” can be either on or off.
    - Display: graphics controller **VMSVGA**, video memory **64 MB or more** (higher resolutions need more video memory). Choose the resolution inside K1 under **Settings → Display** (interface size — “Scale” — is there too; in a VM K1 normally picks 100%). If VMSVGA shows no picture at all, switch the controller to **VBoxSVGA** — K1 will then use the firmware framebuffer (under EFI this defaults to 1024×768; for a larger mode, run:
      `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "VM NAME" VBoxInternal2/EfiGraphicsResolution 1920x1080`).
    - Storage: optical drive → select the downloaded ISO file. Networking may be turned off. Audio: controller “Intel HD Audio” (K1 plays through it; without a sound card the “Sound” pop-up reports that the computer has none).
    - The browser is not available from the ISO (its image sits beside the system on a USB stick or disk, and K1 does not read optical discs) — K1 shows a message saying the browser cannot start.
-3. Start the VM. The desktop appears after a few seconds. Click inside the VM window to capture the mouse (Right Ctrl releases it). Polish diacritics: Right Alt + letter (e.g. Right Alt + a = ą).
+3. Start the VM. The desktop appears after a few seconds. With a PS/2 mouse, click inside the VM window to capture it (Right Ctrl releases it). Polish diacritics: Right Alt + letter (e.g. Right Alt + a = ą).
 4. Shutting down: K1 icon on the bottom taskbar → **Shut down**.
 
 K1 also runs in VMware (UEFI or BIOS) and QEMU/virt-manager (`std` or `virtio` graphics card; not `vmware` — the VMware driver does not work with QEMU's virtual card); Hyper-V is not yet supported.

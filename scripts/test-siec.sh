@@ -18,7 +18,9 @@
 #      warstwa 0, alarm) → odrzucone; serwery się nie zgadzają → bez zmian; zgodny czas sprzed wydania K1 → nadzorca
 #      odmawia; dobry czas → nadzorca ustawia zegar i zegar sprzętowy, skarbiec przesuwa czas Kosza o tyle samo
 #   W logu nie ma adresu (niezmiennik 8).
-# Dowody: build/testy/siec.log (log K1), build/testy/siec-ramki.txt (ramki od K1). Wymaga: scripts/zbuduj.sh.
+#   8. (0.30.2, druga maszyna: obraz testowy, dysk-znak „k1-test-opis-s150”, też z zegarem z 2001 r.) strefa próbna otwarta,
+#      zanim zegar się poprawi: po ustawieniu zegara z internetu gość przestawia swój o tyle samo
+# Dowody: build/testy/siec.log, siec-strefa.log (logi K1), build/testy/siec-ramki.txt (ramki od K1). Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
 CZAS=${K1_TEST_CZAS:-600}
@@ -205,7 +207,19 @@ sprawdz("Ustawienia → Sieć: w logu bez adresu (adres widać tylko w oknie)", 
 # --- 4. with the address: ARP for our address only, RST for every SYN, nothing else ---
 t0 = time.time()
 siec.wyslij_wszystkie(skan())
-q.czekaj_na(lambda: sum(1 for r in od_k1(t0) if rodzaj(r) == "rst") >= len(TCP), 90)
+
+
+def bez_rst():
+    """The ports of TCP that no RST came from yet (a RST's source port: bytes 34–35 of the frame)."""
+    byly = {struct.unpack("!H", r[34:36])[0] for r in od_k1(t0) if rodzaj(r) == "rst"}
+    return [p for p in TCP if p not in byly]
+
+
+for _ in range(3):  # a frame can get lost in a burst of a thousand: like a scanner, ask the silent ports again
+    if q.czekaj_na(lambda: not bez_rst(), 20):
+        break
+    siec.wyslij_wszystkie([s.tcp_syn(p) for p in bez_rst()])
+q.czekaj_na(lambda: not bez_rst(), 30)
 q.czekaj_na(lambda: False, 3)  # whatever comes late
 rodzaje = {}
 for r in od_k1(t0):
@@ -213,8 +227,8 @@ for r in od_k1(t0):
 arp = [r for r in od_k1(t0) if rodzaj(r) == "arp-odpowiedz"]
 sprawdz(f"z adresem: ARP tylko o własny adres (od K1: {rodzaje})",
         len(arp) == 2 and all(r[28:32] == s.IP_K1 and r[22:28] == s.MAC_K1 for r in arp))
-sprawdz(f"z adresem: SYN na {len(TCP)} portów → {rodzaje.get('rst', 0)} × TCP RST, żadnego SYN-ACK (nic nie nasłuchuje)",
-        rodzaje.get("rst", 0) == len(TCP) and "syn-ack" not in rodzaje and "tcp" not in rodzaje)
+sprawdz(f"z adresem: SYN na {len(TCP)} portów → każdy odpowiada TCP RST ({rodzaje.get('rst', 0)}), żadnego SYN-ACK (nic nie "
+        "nasłuchuje)", not bez_rst() and "syn-ack" not in rodzaje and "tcp" not in rodzaje, f"bez RST: {bez_rst()[:20]}")
 sprawdz("z adresem: ping, ICMP, UDP — cisza (jądro nie wysyła ICMP: ani „echo”, ani „port niedostępny”)",
         "icmp" not in rodzaje and "inne" not in rodzaje)
 t0 = time.time()
@@ -308,8 +322,60 @@ siec.zamknij()
 q.koniec(wylacz=False)
 PY
 
+cat > "$K1_BUDOWA/siec-strefa.py" <<'PY'
+import os, subprocess, sys
+sys.path.insert(0, os.environ["K1_TESTY_PY"])
+from k1qemu import Maszyna
+import k1siec as s
+repo, out, limit, obraz = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]
+log, mon, znak = f"{out}/siec-strefa.log", f"{out}/siec-strefa.sock", f"{out}/siec-znak.img"
+with open(znak, "wb") as f:
+    f.truncate(1 << 20)
+siec = s.SiecTestowa(out)
+router = s.Router(siec, dzierzawa=600)
+qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--log", log, "--monitor", mon, "--czas", str(int(limit)),
+                         "--obraz", obraz, "--pamiec", "1088"] + sys.argv[5:] +
+                        ["--qemu", siec.qemu("e1000e") + f" -rtc base=2001-01-01T12:00:00 -drive if=none,id=znak,file={znak},"
+                         "format=raw,readonly=on -device virtio-blk-pci,drive=znak,serial=k1-test-opis-s150,addr=0x1e"])
+q = Maszyna(log, mon, out, limit, "siec-strefa")
+czekaj, sprawdz = q.czekaj, q.sprawdz
+router.wlaczony = True
+sprawdz("pulpit, adres od routera, serwery czasu milczą",
+        czekaj(r"K1-GUI: pulpit gotowy", czas=240) and czekaj(r"K1-NADZORCA: sieć: połączono", czas=90) and
+        q.czekaj_na_element("Pasek", "Kalkulator", czas=60))
+q.klik_w("Pasek", "Kalkulator", "ikona")  # the cues for the test program (t_opis.c): the scale, then the zone
+w = czekaj(r"K1-KALKULATOR: okno w skali \d+ % \((\d+)x\d+ px\)", czas=60)  # it comes again in its new size: only then
+q.czekaj_na(lambda: w and (q.element("Kalkulator") or {}).get("w") == int(w.group(1)), czas=60)  # its × stands still
+q.klik_w("Kalkulator", "Zamknij", "przycisk")
+sprawdz("Kalkulator w skali, zamknięty", q.czekaj_na(lambda: q.element("Kalkulator") is None, czas=60))
+q.klik_w("Pasek", "Kalkulator", "ikona")
+sprawdz("strefa próbna otwarta, gdy K1 ma datę z 2001 r.",
+        czekaj(r"K1-TEST: skala: strefa próbna — uruchomiona", czas=90) and czekaj(r"K1-GOSC: gotowa: .*sterujący jest", czas=600) and
+        "zegar ustawiony z internetu" not in q.tekst())
+router.czas = "dobry"
+z = czekaj(r"K1-NADZORCA: zegar ustawiony z internetu \(przesunięcie \+(\d+) s", czas=400)
+g = czekaj(r"K1-GOSC: zegar od K1: przestawiony o (\d+) s", czas=90)
+sprawdz("zegar ustawiony z internetu: gość otwartej strefy przestawia swój o tyle samo (do 30 s różnicy)",
+        z and g and abs(int(z.group(1)) - int(g.group(1))) <= 30, f"{z and z.group(0)}; {g and g.group(0)}")
+t_ = q.tekst()
+sprawdz("brak 'Kernel panic', zablokowanych wywołań i odrzuconych komunikatów",
+        "Kernel panic" not in t_ and "zabronione wywołanie" not in t_ and "odrzucono" not in t_)
+q.monitor("quit")
+qemu.wait()
+siec.zamknij()
+q.koniec(wylacz=False)
+PY
+
+EMULACJA=--emulacja # without KVM or without nested virtualization: an emulated processor for the zone (as test-most.sh)
+if [ -w /dev/kvm ] && grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested; then
+    EMULACJA=
+fi
+
 echo "[k1] test sieci (0.9.0): karta, z zewnątrz nic nie odpowiada, adres od routera (DHCP), kabel"
 r=0
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/siec.py" "$K1_REPO" "$TESTY" "$CZAS" || r=1
+echo "[k1] test sieci: zegar ustawiony z internetu przy otwartej strefie"
+K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/siec-strefa.py" "$K1_REPO" "$TESTY" 1500 "$K1_WYNIK/rdzen-test.squashfs" $EMULACJA || r=1
+rm -f "$TESTY/siec-znak.img"
 if [ $r -eq 0 ]; then info "sieć: wszystko zaliczone"; else echo "[k1] sieć: BŁĄD (log: $TESTY/siec.log, ramki: $TESTY/siec-ramki.txt)"; fi
 exit $r

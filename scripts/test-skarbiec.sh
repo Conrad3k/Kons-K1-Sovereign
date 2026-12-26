@@ -183,7 +183,7 @@ q.koniec(wylacz=False)
 PY
 
 echo "[k1] test skarbca (0.8.1 krok 2, 3; 0.10.0): magazyn formatu 1, wiele wersji, prawie pełny dysk danych, powiększenie"
-make -C "$K1_REPO" -s "$K1_BUDOWA/obj/magazyn_testowy" >/dev/null
+make -C "$K1_REPO" -s BUDOWA="$K1_BUDOWA" "$K1_BUDOWA/obj/magazyn_testowy" >/dev/null
 # 1. a vault of format 1: its two header copies ("K1SKARB1", version 1) and some data after them, as 0.8.1 left it
 ST=$TESTY/skarbiec-stary.img
 rm -f "$ST"; truncate -s $(( (131072 + 4096) * 512 )) "$ST"

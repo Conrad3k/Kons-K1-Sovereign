@@ -200,6 +200,7 @@ void wejscie_pusc(void);                             /* focus lost: every held k
 void vsock_zamknij(void);                            /* vsock.c: "close" to the guest */
 void vsock_linia(const char *l);                     /* vsock.c: a line to the guest's control channel ("…\n") */
 int vsock_linia_cicha(const char *l);                /* 0.20.17: the same, -1 without a word in the log (each frame) */
+void czas_do_goscia(int okno);                       /* polaczenia.c: K1's time; okno: with the first window, if owed */
 void vsock_podsumowanie(void);                       /* vsock.c: the last counters' line (0.10.1 step 1) */
 void vsock_liczniki(void);                           /* vsock.c: the counters' line every 5 s (main thread, under the lock) */
 /* balon.c (0.10.1 step 2, ADR 0044): the guest's memory as K1 sees it, for nadzorca (STREFA_PAMIEC) and the log */

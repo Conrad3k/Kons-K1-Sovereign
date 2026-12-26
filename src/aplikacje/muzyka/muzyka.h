@@ -27,8 +27,10 @@
 #define KANAL_PENDRIVE 5 /* 0.30.0: the czytnik of the USB stick the track is on */
 
 /* Layout (window coordinates) */
-#define SZER 960
-#define WYS 640
+#define OKNO_SZER 960                     /* the window wanted; on a small screen it is smaller (k1_apl: elastyczne) */
+#define OKNO_WYS 640
+#define SZER apl.szer
+#define WYS apl.wys
 #define NAGLOWEK_Y K1_OKNO_TYTUL          /* "Biblioteka", the count, "Otwórz…" */
 #define KOLUMNY_Y (NAGLOWEK_Y + 64)       /* the names of the columns */
 #define LISTA_Y (KOLUMNY_Y + 28)          /* the list */

@@ -19,6 +19,7 @@
 #include "k1_log.h"
 #include "k1_menu.h"
 #include "k1_opis_klient.h"
+#include "k1_sciezka.h"
 #include "k1_uslugi.h"
 #include "pliki.h"
 
@@ -217,9 +218,8 @@ void w_gore(void)
 /* "Dokumenty  ›  Projekt  ›  Zdjęcia": the names from the standard folder down. */
 static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
 {
-    const char *nazwy[K1_DOK_GLEBOKOSC + 2];
-    char buf[(K1_DOK_GLEBOKOSC + 2) * (K1_DOK_NAZWA + 8)];
-    size_t dl = 0;
+    const char *nazwy[K1_PEN_GLEBOKOSC + 1];
+    char buf[K1_SCIEZKA_BAJTY];
     int n = 0;
     uint32_t f = tu.folder;
     int32_t x = LISTA_X + 44;
@@ -227,7 +227,7 @@ static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
         nazwy[n++] = T("Kosz");
     if (tu.pendrive) { /* "KINGSTON  ›  DCIM  ›  100K1" (pen_sciezka gives them from the top) */
         const char *z[K1_PEN_GLEBOKOSC + 1];
-        int k = pen_sciezka(z, K1_DOK_GLEBOKOSC + 2);
+        int k = pen_sciezka(z);
         while (k > 0)
             nazwy[n++] = z[--k];
     }
@@ -236,16 +236,7 @@ static void sciezka(struct k1_obraz *o, const struct k1_motyw *m)
         nazwy[n++] = f <= K1_FOLDERY_MAKS ? k1_t(k1_folder_nazwa(f)) : w != NULL ? w->nazwa : "?";
         f = w == NULL ? 0 : w->rodzic;
     }
-    while (n-- > 0) {
-        size_t l = strnlen(nazwy[n], K1_DOK_NAZWA);
-        memcpy(buf + dl, nazwy[n], l);
-        dl += l;
-        if (n > 0) {
-            memcpy(buf + dl, "  \xe2\x80\xba  ", 7); /* › */
-            dl += 7;
-        }
-    }
-    buf[dl] = '\0';
+    k1_sciezka_tekst(nazwy, n, K1_CZ_TEKST_MOCNA, LISTA_X + LISTA_W - x, buf);
     k1_zaokraglony(o, LISTA_X, SCIEZKA_Y, 32, 32, 8, k1_kolor(nad_w_gore && w_gore_mozna() ? m->najechanie : m->pole, 255));
     k1_ikona(o, K1_IK_W_GORE, LISTA_X + 6, SCIEZKA_Y + 6, 20, k1_kolor(m->tekst2, w_gore_mozna() ? 255 : 70));
     k1_tekst(o, K1_CZ_TEKST_MOCNA, x, SCIEZKA_Y + 22, buf, k1_kolor(m->tekst, 255), LISTA_X + LISTA_W - x);
@@ -358,8 +349,9 @@ int main(void)
 {
     apl.tag = TAG;
     apl.numer = K1_APL_PLIKI;
-    apl.szer = SZER;
-    apl.wys = WYS;
+    apl.szer = OKNO_SZER;
+    apl.wys = OKNO_WYS;
+    apl.elastyczne = 1;
     apl.rysuj = rysuj;
     apl.wskaznik = wskaznik;
     apl.klawisz = klawisz;

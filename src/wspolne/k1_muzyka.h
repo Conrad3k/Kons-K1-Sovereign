@@ -5,8 +5,9 @@
  * "muzyka" in K1_TYPY) into what Muzyka needs and ends (a new process for every file, as the picture decoder, ADR 0032).
  * Muzyka never reads a byte of a music file itself: it passes the pieces skarbiec gives it on to the decoder unread.
  * Two jobs (DEKM_UTWOR b):
- *   OPIS — from the start of a file (at most K1_MUZ_OPIS_BAJTY): its description only — the tags (title, performer,
- *          album, number, year) and what its headers say (the length when they say it); for the library
+ *   OPIS — from the start of a file (K1_MUZ_OPIS_BAJTY): its description only — the tags (title, performer, album,
+ *          number, year) and what its headers say (the length when they say it); for the library. A large cover may stand
+ *          before the rest: the answer then says how many pieces it takes, and Muzyka asks once more with them (0.30.2)
  *   GRAJ — the whole file: the description, then every sample: two channels, float interleaved (±1.0 the full scale: the
  *          format F32 of the sound service's rings, k1_dzwiek.h — Muzyka copies them into its ring as they are). Not S16:
  *          the sound service plays 24 bits where the card can (the owner: the quality of sound comes first), so a file of
@@ -33,6 +34,8 @@
 #define K1_MUZ_PROBKI_BAJTY ((uint64_t)K1_MUZ_MAKS_RAMEK * K1_MUZ_RAMKA) /* 460 MB: 20 min of 48 kHz, 10 of 96, 5 of 192 */
 #define K1_MUZ_OPIS_BAJTY (1u << 20)      /* OPIS: the start of a file it reads — the first piece skarbiec gives (= K1_DOK_KAWALEK;
                                            * the tags are at the start) */
+#define K1_MUZ_OPIS_KAWALKI 17            /* …and at most, for a file with a cover before its tags or its sound: the largest
+                                           * block of FLAC is 16 MiB; a larger start stays described by its first piece */
 #define K1_MUZ_PAMIEC (768u << 20)        /* the file + the samples + the work of the decoders */
 #define K1_MUZ_ZAPAS (64u << 20)          /* code, stacks, the memfd it gives */
 #define K1_MUZ_CZAS_CPU 300               /* s of processor time (20 min of 192 kHz: ~60 s on an X230 — the filter) */

@@ -188,7 +188,7 @@ static void szczegoly_wielu(struct k1_obraz *o, const struct k1_motyw *m)
         folderow += w != NULL && w->rodzaj == K1_DOK_FOLDER;
         bajty += w != NULL && w->rodzaj == K1_DOK_PLIK ? w->rozmiar : 0;
     }
-    k1_ikona(o, K1_IK_PLIK, SZCZEGOLY_X + 16, SCIEZKA_Y + 18, 40, k1_kolor(m->tekst2, 255));
+    k1_ikona(o, K1_IK_PLIK, (float)(SZCZEGOLY_X + 16), SCIEZKA_Y + 18, 40, k1_kolor(m->tekst2, 255));
     snprintf(buf, sizeof buf, T("Zaznaczone: %d"), zazn.n);
     k1_tekst(o, K1_CZ_TEKST_MOCNA, SZCZEGOLY_X + 16, SCIEZKA_Y + 88, buf, k1_kolor(m->tekst, 255), SZCZEGOLY_W - 32);
     y += 24;
@@ -211,7 +211,7 @@ void rysuj_szczegoly(struct k1_obraz *o, const struct k1_motyw *m)
     const struct k1_dok_wpis *w = zaznaczony ? wpis_tu(zaznaczony) : NULL;
     char buf[64];
     int32_t y = SCIEZKA_Y + 112;
-    k1_zaokraglony(o, SZCZEGOLY_X, SCIEZKA_Y, SZCZEGOLY_W, (float)(apl.wys - SCIEZKA_Y - 12), 10, k1_kolor(m->pole, 255));
+    k1_zaokraglony(o, (float)SZCZEGOLY_X, SCIEZKA_Y, SZCZEGOLY_W, (float)(apl.wys - SCIEZKA_Y - 12), 10, k1_kolor(m->pole, 255));
     if (zazn.n > 1) {
         szczegoly_wielu(o, m);
         return;
@@ -223,7 +223,7 @@ void rysuj_szczegoly(struct k1_obraz *o, const struct k1_motyw *m)
                  SZCZEGOLY_W - 32); /* one line: "Ustaw jako tapetę" is right under it */
         y = tu.kosz || !obraz_pliku(w) ? SCIEZKA_Y + 16 + MIN_H + 50 : SZCZEGOLY_TAPETA_Y + PRZYCISK_H + 26;
     } else {
-        k1_ikona(o, ikona_wpisu(w), SZCZEGOLY_X + 16, SCIEZKA_Y + 18, 40, k1_kolor(m->tekst2, 255));
+        k1_ikona(o, ikona_wpisu(w), (float)(SZCZEGOLY_X + 16), SCIEZKA_Y + 18, 40, k1_kolor(m->tekst2, 255));
         y = zawiniety(o, K1_CZ_TEKST_MOCNA, SCIEZKA_Y + 88, w->nazwa, k1_kolor(m->tekst, 255)) + 4;
     }
     cecha(o, m, &y, T("Typ"), w->rodzaj == K1_DOK_FOLDER ? T("Folder") : k1_t(k1_typ_nazwa(w->typ)));

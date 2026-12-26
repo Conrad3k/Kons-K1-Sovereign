@@ -179,7 +179,7 @@ void okno_etap(int etap)
     if (etap == OKNO_ETAP_START)
         czeka_okna = 1;
     else if (etap == OKNO_ETAP_OKNO)
-        okno_gosc = 1, motyw_do_goscia();
+        okno_gosc = 1, motyw_do_goscia(), czas_do_goscia(1);
     else if (etap == OKNO_ETAP_BEZ_SIECI)
         bez_sieci = 1;
     anim_n = 0; /* new text: whole frames again */

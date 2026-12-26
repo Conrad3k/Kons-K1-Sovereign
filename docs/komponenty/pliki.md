@@ -22,7 +22,7 @@ pojawiają się dopiero przy zaznaczeniu (tabela `PRZYCISKI`). Mało miejsca (po
 - **Zaznaczanie wielu** (`k1_zaznaczenie`): Ctrl+klik, Shift+klik, Ctrl+A; „Otwórz” i Enter otwierają do 8 plików, każdy w swoim
   programie; pozostałe przyciski i menu działają na wszystkie (`zbiorczo.c`: prośby
   do skarbca po jednej, na końcu jedno zdanie, jak poszło).
-- **Klawisze:** Enter, Backspace (w górę), F2, Delete, strzałki, Esc.
+- **Klawisze:** Enter, Backspace (w górę), F2, Delete, strzałki, Page Up, Page Down, Home, End, Esc.
 - **Przywrócony plik**, którego folder jest w Koszu albo już nie istnieje, trafia do Dokumentów, a stopka to mówi.
 
 ### Przeciąganie (`przeciaganie.c`)
@@ -45,7 +45,7 @@ Odmowa zawsze ma powód: stały folder, folder w samym sobie, ponad 8 poziomów,
 Każdy włożony pendrive (do czterech) ma swoje miejsce z nazwą, którą nosi, a bez nazwy — z rozmiarem („Pendrive 32 GB”). Czyta go usługa
 `czytnik` (`czytnik.md`), tylko do odczytu: FAT, exFAT i NTFS. **Podwójne kliknięcie otwiera plik wprost** w aplikacji K1 albo w programie
 strefy, bez kopiowania do Plików (`PENDRIVE_PLIK`). „Importuj” i „Importuj wszystkie”: zdjęcia do Obrazów, reszta do Dokumentów, albo do folderu, na który upuszczono. Pliki do 4 GB idą kawałkami po 1 MiB prosto z czytnika do skarbca; Pliki
-ich nie czytają. Folder do 16 384 elementów. Ponowny import pomija plik o tej samej nazwie, rozmiarze i czasie. Wyjęty w trakcie
+ich nie czytają. Folder do 16 384 elementów, do 32 folderów w głąb (głębiej — zdanie w stopce). Ponowny import pomija plik o tej samej nazwie, rozmiarze i czasie. Wyjęty w trakcie
 pendrive — skarbiec usuwa zapisane kawałki.
 
 **Zapis** (FAT16, FAT32, exFAT; robi go `pisarz`, `pisarz.md`): „Nowy folder” od razu z polem nazwy, „Zmień nazwę”, „Kopiuj na” i

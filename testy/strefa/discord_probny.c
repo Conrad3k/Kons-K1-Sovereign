@@ -2,8 +2,12 @@
  * Discord/discord in its "Discord.tar.gz"; gosc/aplikacja.c in the zone unpacks it and runs it as Discord. It tells the
  * test what it found by its exit code (the VMM logs it): whether it got the arguments and the proxy the launcher gives
  * Discord, which version it is (WERSJA, from the build), and — version 2 — whether HTTP CONNECT through the zone's relay
- * (127.0.0.1:1081, przekaznik/http.c) reaches the test server through K1's lacznik. Static, built like gosc. */
+ * (127.0.0.1:1081, przekaznik/http.c) reaches the test server through K1's lacznik. Versions 3 and 4 start themselves
+ * again as a Discord that updated itself (0.30.2, #168): a process of its own session with no arguments, and the first one
+ * quits with 0. Version 3 does it once (45: K1 started it again with its arguments), version 4 every time (46: after a
+ * few such starts K1 left the program its own process). Static, built like gosc. */
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <netinet/in.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,7 +16,7 @@
 #include <unistd.h>
 
 #ifndef WERSJA
-#error "WERSJA (1 or 2) from the build"
+#error "WERSJA (1 to 4) from the build"
 #endif
 
 static int przez_przekaznik(void)
@@ -50,16 +54,53 @@ static int pulseaudio_dziala(void)
     return ok;
 }
 
+#if WERSJA >= 3
+extern char **environ;
+/* As Discord does it: the new process is running before this one ends (the pipe closes at its execve). */
+static int od_nowa(void)
+{
+    static char *const nic[] = { "discord", NULL };
+    int p[2];
+    char b;
+    if (pipe2(p, O_CLOEXEC) != 0)
+        return 47;
+    if (fork() == 0) {
+        setsid();
+        execve("/proc/self/exe", nic, environ);
+        _exit(47);
+    }
+    close(p[1]);
+    return read(p[0], &b, 1) == 0 ? 0 : 47;
+}
+
+static int juz_byl(void) /* the first start of version 3 leaves a file in the session's home */
+{
+    int fd = open("/home/k1/.config/discord/od-nowa", O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    if (fd >= 0)
+        close(fd);
+    return fd < 0;
+}
+#endif
+
 int main(int argc, char **argv)
 {
     const char *p = getenv("HTTPS_PROXY");
     int wayland = 0;
+#if WERSJA >= 3
+    if (argc == 1) { /* the process it started: K1 ends it, or leaves it as the session's program */
+        sleep(5);
+        return 46;
+    }
+#endif
     for (int i = 1; i < argc; i++)
         wayland |= strcmp(argv[i], "--ozone-platform=wayland") == 0;
     if (!wayland || p == NULL || strcmp(p, "http://127.0.0.1:1081") != 0)
         return 40; /* not started as Discord */
     if (!pulseaudio_dziala())
         return 44; /* PulseAudio server not ready or not reachable */
+#if WERSJA >= 3
+    return WERSJA == 3 && juz_byl() ? 45 : od_nowa();
+#endif
     if (WERSJA == 1)
         return 41;
     return przez_przekaznik() ? 42 : 43;

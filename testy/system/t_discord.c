@@ -11,6 +11,7 @@
 #define APL K1_STREFA_DISCORD
 #define INSTALACJA_S 1500
 #define KATALOG_S 1800
+#define STARTY 8
 
 static void instaluj(void)
 {
@@ -45,7 +46,7 @@ int t_discord_scenariusz(void)
         msleep(100);
     k1_log(TAG, "discord: tryb testu Discorda, sieć %s", jest_adres() ? "jest" : "BRAK");
     instaluj();
-    for (i = 1; i <= 6; i++)
+    for (i = 1; i <= STARTY; i++)
         uruchom(i);
     k1_log(TAG, "discord: koniec scenariusza");
     return t_opis_scenariusz(); /* 0.14.0 step 4: the screen's description — the script clicks Ustawienia by names */

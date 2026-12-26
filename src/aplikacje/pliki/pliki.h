@@ -36,8 +36,9 @@
 _Static_assert(KANAL_PISARZ < K1_APL_KANALY, "Pliki: more channels than the window reads");
 
 /* Layout (window coordinates) */
-#define SZER 920
-#define WYS 560
+#define OKNO_SZER 920                  /* the window wanted; on a small screen it is smaller (k1_apl: elastyczne) */
+#define OKNO_WYS 560
+#define SZER apl.szer
 #define BOK 196                        /* the places on the left */
 #define NAV_Y (K1_OKNO_TYTUL + 10)
 #define NAV_WIERSZ 34
@@ -222,7 +223,7 @@ void pendrive_w_gore(void);
 void do_czytnika(int nr, int typ, uint32_t obiekt, int32_t a);
 const struct k1_dok_wpis *pen_wpis(uint32_t id);
 uint32_t pen_folder(void);
-int pen_sciezka(const char **nazwy, int maks); /* the stick's name, then the folders entered */
+int pen_sciezka(const char *nazwy[K1_PEN_GLEBOKOSC + 1]); /* the stick's name, then the folders entered */
 const char *pendrive_stopka(void);
 
 /* import.c */

@@ -12,8 +12,11 @@ static const struct k1_urz_bity KLAWIATURA = { "120013\n", "1000000000007 ff9f20
                                                "0\n", "0\n", "0\n", "0\n" };
 /* QEMU "usb-mouse": ev 17 (SYN KEY REL MSC), BTN_LEFT..BTN_MIDDLE at 0x110, rel X Y WHEEL */
 static const struct k1_urz_bity MYSZ = { "17\n", "70000 0 0 0 0\n", "103\n", "0\n", "0\n", "0\n" };
-/* QEMU "usb-tablet": absolute pointer without fingers — not a mouse nor a touchpad for K1 (wejscie does not keep it) */
+/* QEMU "usb-tablet": absolute pointer without fingers (0.30.2: wejscie keeps it) */
 static const struct k1_urz_bity TABLET = { "1f\n", "70000 0 0 0 0\n", "100\n", "3\n", "0\n", "0\n" };
+/* a drawing tablet with a pen: BTN_TOOL_PEN, BTN_TOUCH, BTN_STYLUS and a mouse's buttons; a gamepad: BTN_SOUTH…, two sticks */
+static const struct k1_urz_bity PIORO = { "1b\n", "c01 70000 0 0 0 0\n", "0\n", "1000003\n", "1\n", "0\n" };
+static const struct k1_urz_bity PAD_GIER = { "20000b\n", "7cdb000000000000 0 0 0 0\n", "0\n", "3003f\n", "0\n", "0\n" };
 /* a touchpad (SynPS/2): ABS_X, ABS_Y, BTN_TOUCH (0x14a), BTN_TOOL_FINGER (0x145), INPUT_PROP_POINTER */
 static const struct k1_urz_bity TOUCHPAD = { "b\n", "e520 10000 0 0 0 0\n", "0\n", "660800011000003\n", "5\n", "0\n" };
 /* 0.14.8 step 4: a "precision" pad on I2C (hid-multitouch): ev 1b (SYN KEY ABS MSC), BTN_LEFT, BTN_TOOL_FINGER…QUINTTAP,
@@ -84,7 +87,8 @@ static void rodzaje(void)
     EXPECT(k1_urz_rodzaj(&MYSZ) == K1_URZ_MYSZ);
     EXPECT(k1_urz_rodzaj(&TOUCHPAD) == K1_URZ_MYSZ);
     EXPECT(k1_urz_rodzaj(&PRECYZYJNY) == K1_URZ_MYSZ);
-    EXPECT(k1_urz_rodzaj(&TABLET) == K1_URZ_INNE);
+    EXPECT(k1_urz_rodzaj(&TABLET) == K1_URZ_MYSZ);
+    EXPECT(k1_urz_rodzaj(&PIORO) == K1_URZ_INNE && k1_urz_rodzaj(&PAD_GIER) == K1_URZ_INNE); /* wejscie does not keep them */
     EXPECT(k1_urz_rodzaj(&EKRAN_DOTYK) == K1_URZ_INNE);
     EXPECT(k1_urz_rodzaj(&ZASILANIE) == K1_URZ_INNE);
     /* a keyboard that also moves the pointer (a BadUSB "mouse"): a keyboard for the question */

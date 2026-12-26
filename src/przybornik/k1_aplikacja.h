@@ -12,7 +12,11 @@
 struct k1_apl {
     const char *tag;
     int numer;          /* K1_APL_* (k1_uslugi.h): the title comes from the list of applications */
+    /* the window: the application says how large it wants it; the skeleton cuts it where the screen has no such room
+     * (0.30.2), before the first drawing and after a new scale */
     int32_t szer, wys;
+    int elastyczne;     /* 0.30.2: 1: the content is laid out from szer and wys, so the window may be made to stand between
+                         * the bars; 0: only as low as ekran takes a window, what does not fit is not seen */
     int w_powitaniu;    /* 0.28.0 (ADR 0101): 1: in the place of the welcome screen's card — centred, never moved, no
                          * "minimise" (URUCHOM b, the argument "powitanie") */
     /* content: draw below the title bar (the frame is already drawn) */
@@ -43,6 +47,7 @@ struct k1_apl {
         void (*dane)(void);
     } kanaly[K1_APL_KANALY];
     /* set by the skeleton */
+    int32_t chce_szer, chce_wys; /* szer and wys as the application said */
     const char *tytul;
     struct k1_klient k;
     struct k1_powierzchnia okno;

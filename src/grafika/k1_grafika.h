@@ -44,6 +44,7 @@ static inline int32_t k1_obraz_wys(const struct k1_obraz *o) { return k1_na_inte
 
 /* The shell's top bar: gui draws it this tall, ekran keeps windows below it. */
 #define K1_PASEK_GORNY 32
+#define K1_PASEK_DOLNY 64 /* the bottom bar with the gap under it (gui.h: DOK_WYS + DOK_DOL) */
 
 /* Wallpaper `wariant` (0..K1_TAPETY-1, docs/WYGLAD.md) for the whole image. Deterministic (same size
  * and variant → same pixels). */
