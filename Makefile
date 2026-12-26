@@ -155,8 +155,9 @@ FORCE:
 
 # 0.22.0 step 3: the build's branch as a file replaced only when K1_GALAZ changed — every program depends on it (NAGL), so
 # a build for the other branch in the same build directory compiles everything again with its K1_GALAZ_BUDOWY
+# (the shell's number in the temporary name: scripts/fuzzing-nocny.sh runs several makes at once)
 $(GEN)/galaz: FORCE | $(GEN)
-	echo $(GALAZ) > $@.tmp && { cmp -s $@.tmp $@ && rm -f $@.tmp || mv $@.tmp $@; }
+	echo $(GALAZ) > $@.$$$$ && { cmp -s $@.$$$$ $@ && rm -f $@.$$$$ || mv $@.$$$$ $@; }
 
 # M6d (ADR 0022): the Secure Boot key derived from the same seed (narzedzia/klucz_sb.py) — the private key for
 # scripts/zbuduj-k1efi.sh (deleted there after signing), the certificate for nadzorca (MOK enrolment). The

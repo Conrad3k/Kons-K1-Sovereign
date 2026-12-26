@@ -26,6 +26,9 @@ czytnikach byłby od razu błędem VMM-a. Właściciel poprosił o osobny proces
 Runda VMM → łącznik → VMM z prawdziwym kodem obu stron: mediana 4,3 µs, 99 % poniżej 8 µs. Nowe połączenie to dwie rundy, samo zapytanie DNS
 trwa milisekundy. Po połączeniu łącznik nie bierze udziału.
 
+`test-most.sh` na tym samym komputerze (emulacja), dwa przebiegi z łącznikiem w VMM-ie i dwa z osobnym: jedno połączenie 3,2–3,5 i 3,6–3,7 MiB/s,
+echo 2,6–2,7 i 2,6–3,2 MiB/s, 48 połączeń naraz 2,4–2,7 i 2,3–2,4 MiB/s. Różnice mieszczą się w rozrzucie przebiegów.
+
 ## Odrzucone
 - Cały ruch przez osobny proces: każdy bajt kopiowany dwa razy więcej i dwa przełączenia procesów na porcję.
 - Jeden łącznik dla wszystkich stref: przejęty przez jedną sesję widziałby, z czym łączą się pozostałe.

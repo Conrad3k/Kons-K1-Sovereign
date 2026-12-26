@@ -45,6 +45,7 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 - The key that signs releases is given only to builds of Main and Beta. Test builds of pull requests use a key made for that one run.
 - Every night, each of the 52 parsers in K1 gets five minutes of broken data.
 - The ISO is about 64 MB, 10 MB more, because of the new characters and microcode.
+- Tidying up: drawing text has a module of its own, the zone's VMM lost two parsers, and a search of the whole code found no unused functions.
 
 ### Po polsku
 
@@ -82,6 +83,7 @@ Opis w K1: Notatki, Pliki i strony pokazują pismo chińskie, japońskie i korea
 - Klucz, który podpisuje wydania, dostają tylko budowy Głównej i Bety. Budowy testowe PR-ów mają klucz na jeden przebieg.
 - Co noc każdy z 52 parserów K1 dostaje pięć minut zepsutych danych.
 - ISO ma ok. 64 MB, o 10 MB więcej, przez nowe znaki i mikrokod.
+- Porządki: rysowanie tekstu ma własny moduł, z VMM-a strefy zniknęły dwa parsery, a przegląd całego kodu nie znalazł nieużywanych funkcji.
 
 
 ## [0.30.3] — 2026-12-26
