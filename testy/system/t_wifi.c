@@ -36,7 +36,7 @@ static const struct {
 #define N_SIECI (int)(sizeof sieci / sizeof sieci[0])
 
 /* An rtnetlink request (a card up or down): 0, or -errno. */
-static int karta_wlacz(int nr, int wlacz)
+int karta_wlacz(int nr, int wlacz)
 {
     struct {
         struct nlmsghdr n;
@@ -122,7 +122,7 @@ static size_t rsn(uint8_t *b, size_t p, int rodzaj)
         r[n++] = 0xac;
         r[n++] = (uint8_t)akm[i];
     }
-    r[n++] = 0;
+    r[n++] = rodzaj == WPA2 ? 0x80 : 0; /* 0.31.0: "K1-TEST" offers protected management frames */
     r[n++] = 0;
     return el(b, p, 48, r, n);
 }

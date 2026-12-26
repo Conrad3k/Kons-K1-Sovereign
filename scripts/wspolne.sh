@@ -78,6 +78,10 @@ make_jadra_w() {
         make -s -C "$K1_JADRO_ZRODLA" O="$obj" ARCH=x86_64 KCFLAGS=-frandom-seed=k1-"$K1_JADRO_WERSJA" "$@"
 }
 
+# latka_jadra NUMER — 0, gdy jądro tej budowy ma tę łatkę K1 (jadro/latki/, 0.31.0, ADR 0119): test tego, co łatka daje,
+# bez niej sprawdza zachowanie zwykłego jądra — pominięta łatka nie zatrzymuje aktualizacji jądra.
+latka_jadra() { grep -Eq "^$1$(printf '\t')(jest|w-linuksie)$(printf '\t')" "$K1_WYNIK/latki-jadra.txt" 2>/dev/null; }
+
 # The start of every K1 grub.cfg (ISO and stick): no menu, the graphics mode, the boot screen settings.
 grub_poczatek() {
     start=$K1_BUDOWA/gen/start

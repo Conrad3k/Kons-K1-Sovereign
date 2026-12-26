@@ -111,6 +111,7 @@ info "pakiety stref ($(cat "$K1_REPO/strefy/baza.txt" "$K1_REPO/strefy/przeglada
 mkdir -p "$PAKIETY"
 pobierz "$K1_REPO/strefy/baza.txt"
 pobierz "$K1_REPO/strefy/przegladarka.txt"
+pobierz "$K1_REPO/strefy/czcionki.txt"
 for a in $APLIKACJE; do pobierz "$K1_REPO/strefy/$a.txt"; done
 
 info "drzewo obrazu bazowego"
@@ -132,6 +133,19 @@ w_strefie "$LIB/glib-2.0/glib-compile-schemas" "$B/usr/share/glib-2.0/schemas"
 mkdir -p "$B/etc/ssl/certs"
 find "$B/usr/share/ca-certificates/mozilla" -name '*.crt' | LC_ALL=C sort | xargs cat > "$B/etc/ssl/certs/ca-certificates.crt"
 [ -s "$B/etc/ssl/certs/ca-certificates.crt" ] || blad "brak zaufanych certyfikatów (ca-certificates)"
+# 0.31.0 (ADR 0123): the characters of Chinese, Japanese and Korean, and emoji. One weight of the letters without serifs (20 of
+# the package's 90 MiB): a program draws its bold from it. From the same files: the spare characters of K1's own programs
+CZ=$K1_BUDOWA/strefa-czcionki
+rozpakuj "$K1_REPO/strefy/czcionki.txt" "$CZ"
+CJK=usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc EMOJI=usr/share/fonts/truetype/noto/NotoColorEmoji.ttf
+USTAW_CJK=usr/share/fontconfig/conf.avail/70-fonts-noto-cjk.conf
+for f in "$CJK" "$EMOJI"; do [ -s "$CZ/$f" ] || blad "brak czcionki $f"; install -D -m 0444 "$CZ/$f" "$B/$f"; done
+install -m 0444 "$CZ/$USTAW_CJK" "$B/etc/fonts/conf.d/" || blad "brak ustawień czcionki"
+make -s -C "$K1_REPO" BUDOWA="$K1_BUDOWA" "$K1_BUDOWA/obj/znaki"
+rm -f "$K1_WYNIK/znaki"
+"$K1_BUDOWA/obj/znaki" "${K1_CZCIONKI:-/usr/share/fonts/truetype/ibm-plex}" "$CZ/$CJK" "$CZ/$EMOJI" > "$K1_WYNIK/znaki.nowe" ||
+    blad "plik zapasowych znaków"
+mv "$K1_WYNIK/znaki.nowe" "$K1_WYNIK/znaki"
 # Ours — /warstwa and /korzen: where gosc mounts an application's layer and the two together (0.14.0 step 1)
 mkdir -p "$B/usr/lib/k1" "$B/usr/share/k1" "$B/etc/gtk-3.0" "$B/dev" "$B/proc" "$B/sys" "$B/tmp" "$B/run" "$B/home" \
     "$B/warstwa" "$B/korzen"

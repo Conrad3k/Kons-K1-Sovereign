@@ -56,8 +56,10 @@ enum k1_kanal_kierunek {
     K1_KIER_OD_DEKODERA_MUZYKI = 20, /* the music decoder → Muzyka */
     K1_KIER_DO_PISARZA = 21,    /* Pliki → pisarz (writes onto a USB stick, 0.30.0, ADR 0116) */
     K1_KIER_OD_PISARZA = 22,    /* pisarz → Pliki */
+    K1_KIER_DO_LACZNIKA = 23,   /* a zone's VMM → its connector (0.31.0, ADR 0124; k1_lacznik.h) */
+    K1_KIER_OD_LACZNIKA = 24,   /* the connector → the VMM */
 };
-#define K1_KIER_MAKS 22
+#define K1_KIER_MAKS 24
 
 enum k1_komunikat_typ {
     /* nadzorca → ekran */
@@ -589,9 +591,10 @@ enum k1_komunikat_typ {
                                      * 2..K1_SIEC_ZRODLA_MAKS; answer: SIEC_WYNIK (b: K1_SIEC_BLAD_CZAS — out of bounds or
                                      * too often) */
     /* Wi-Fi (0.9.1 step 1, ADR 0041; k1_wifi.h). nadzorca ↔ siec: the networks around */
-    K1_KOM_SIEC_WIFI_WYNIKI = 138, /* to siec: obiekt=the Wi-Fi card (1..K1_SIEC_KARTA_MAKS), a=records 0..K1_WIFI_REKORDY_MAKS,
-                                    * b=bytes 0..K1_WIFI_WYNIKI_MAKS; + 1 sealed memfd of b bytes (struct k1_wifi_rekord,
-                                    * each followed by its description from the air) */
+    K1_KOM_SIEC_WIFI_WYNIKI = 138, /* to siec: obiekt=the Wi-Fi card (1..K1_SIEC_KARTA_MAKS), a=answers 0..K1_WIFI_JADRO_ODP,
+                                    * b=bytes 0..K1_WIFI_JADRO_MAKS; + 1 sealed memfd of b bytes (the kernel's answers as
+                                    * they came, 0.31.0: k1_wifi.h); c=1: the card can protect management
+                                    * frames (0.31.0) */
     K1_KOM_SIEC_WIFI_SIEC = 139,   /* from siec: network obiekt=0..K1_WIFI_LISTA_MAKS-1 of the next list: a=bars 1..4
                                     * (k1_wifi_poziom of c), b=K1_WIFI_* security, c=dBm, d=MHz, e=name length 1..32 */
     K1_KOM_SIEC_WIFI_NAZWA = 140,  /* from siec: obiekt=network*2+part (k1_wifi_nazwa_do_pol): part 0 a..e, part 1 a..c
@@ -612,12 +615,13 @@ enum k1_komunikat_typ {
                                     * bytes 0..19, part 1 a..c = 20..31, d=e=0) — for the next SIEC_WIFI_POLACZ */
     K1_KOM_SIEC_WIFI_POLACZ = 148, /* join: a,b=the router's address (k1_siec_mac_do_pol; k1_siec_mac_dobry), c=MHz
                                     * K1_WIFI_MHZ_MIN..MAKS, d=name length 1..32 (the SSID parts before),
-                                    * e=K1_WIFI_TRYB_* (open, or WPA2 with the group cipher) */
+                                    * e=K1_WIFI_TRYB_* (open, WPA2 with the group cipher, WPA2 with protected frames) */
     K1_KOM_SIEC_WIFI_ROZLACZ = 149, /* leave the network (all 0) */
     K1_KOM_SIEC_WIFI_KLUCZ_CZESC = 150, /* obiekt=part 0/1 of the next key (like SSID: 20 + 12 bytes) — a secret: never
                                          * in a log, wiped after use */
     K1_KOM_SIEC_WIFI_KLUCZ = 151,  /* install the key of the parts: a=1 pairwise (b=0, c=CCMP) / 2 group (b=key id 1..3,
-                                    * c=K1_WIFI_SZYFR_*), d,e = its receive counter (RSC bytes 0..3 and 4..5, little
+                                    * c=K1_WIFI_SZYFR_CCMP/TKIP) / 3 of protected management frames (b=4..5,
+                                    * c=K1_WIFI_SZYFR_BIP), d,e = its receive counter (bytes 0..3 and 4..5, little
                                     * endian; pairwise: 0) */
     K1_KOM_SIEC_WIFI_OTWORZ = 152, /* the keys are in: let data through (all 0) */
     K1_KOM_SIEC_WIFI_RADIO_USTAW = 155, /* at start, what the person chose before (remembered by siec): a=0 radio off */
@@ -646,20 +650,20 @@ enum k1_komunikat_typ {
     /* 0.10.0 step 2 (ADR 0043 T9): the browser's connections — the zone's VMM ↔ nadzorca (VMM's fd 7; the sender's UID
      * is the zone's) */
     K1_KOM_STREFA_POLACZ = 165,   /* from the VMM: obiekt=its connection 1..K1_STREFA_POLACZENIA_MAKS; TCP: a=IPv4 address
-                                   * (k1_siec_serwer_dobry), b=port 1..65535, c=K1_STREFA_TCP; the DNS server: a=b=0,
-                                   * c=K1_STREFA_DNS; 0.10.5: the download zone's way to the writing program: a=b=0,
-                                   * c=K1_STREFA_POBRANE; 0.13.2 step 3 (ADR 0063 pkt 4): the zone's film decoder:
-                                   * obiekt=0, a=b=0, c=K1_STREFA_FILMY; 0.14.0 step 4 (ADR 0071): a UDP socket for the
-                                   * zone's flow obiekt=1..K1_STREFA_UDP_MAKS: a=IPv4 address (k1_siec_serwer_dobry),
-                                   * b=port 1..65535, c=K1_STREFA_UDP; d=e=0 */
-    K1_KOM_STREFA_GNIAZDO = 166,  /* to the VMM: obiekt=the connection (FILMY: 0), a=K1_STREFA_TCP/DNS/POBRANE/FILMY,
-                                   * b..e=0; + 1 fd: a TCP socket connecting (non-blocking), a UDP socket connected to the
-                                   * DNS server, port 53, (POBRANE) a stream socket to the writing program, or (FILMY) the
-                                   * client's end of the channel to the zone's film decoder (it speaks FILMY_*), or
-                                   * (UDP, 0.14.0 step 4) a UDP socket connected to the address and port asked */
-    K1_KOM_STREFA_ODMOWA = 167,   /* to the VMM: obiekt=the connection (0: the film decoder), a=K1_STREFA_ODM_* why not,
-                                   * b=what was asked (POLACZ c: K1_STREFA_TCP..K1_STREFA_UDP — 0.14.0 step 4: a UDP flow
-                                   * and a connection may have the same number), c..e=0 (no fd) */
+                                   * (k1_siec_serwer_dobry), b=port 1..65535, c=K1_STREFA_TCP; 0.10.5: the download zone's
+                                   * way to the writing program: a=b=0, c=K1_STREFA_POBRANE; 0.14.0 step 4 (ADR 0071): a UDP
+                                   * socket for the zone's flow obiekt=1..K1_STREFA_UDP_MAKS: a=IPv4 address
+                                   * (k1_siec_serwer_dobry), b=port 1..65535, c=K1_STREFA_UDP. Of the zone, not of a
+                                   * connection — obiekt=a=b=0: c=K1_STREFA_DNS a socket to the DNS server (0.31.0: for its
+                                   * connector), K1_STREFA_FILMY its film decoder (0.13.2 step 3, ADR 0063 pkt 4),
+                                   * K1_STREFA_LACZNIK its connector (0.31.0, ADR 0124); d=e=0 */
+    K1_KOM_STREFA_GNIAZDO = 166,  /* to the VMM: obiekt=as asked, a=what was asked (POLACZ c), b..e=0; + 1 fd: a TCP socket
+                                   * connecting (non-blocking), a UDP socket connected to the DNS server, port 53, (POBRANE)
+                                   * a stream socket to the writing program, (FILMY, LACZNIK) the client's end of the channel
+                                   * to that process (it speaks FILMY_*, LACZNIK_*), or (UDP) a UDP socket connected to the
+                                   * address and port asked */
+    K1_KOM_STREFA_ODMOWA = 167,   /* to the VMM: obiekt=as asked, a=K1_STREFA_ODM_* why not, b=what was asked (POLACZ c —
+                                   * 0.14.0 step 4: a UDP flow and a connection may have the same number), c..e=0 (no fd) */
     /* 0.10.1 step 2 (ADR 0044 T3): the zone's memory and its balloon — on the same channel (VMM's fd 7) */
     K1_KOM_STREFA_PAMIEC = 175,   /* from the VMM, at most once a second: obiekt=0, a=the guest's memory K1 holds now (MiB),
                                    * b=available in the guest by its own statistics (-1: none yet), c=in the balloon,
@@ -1030,7 +1034,33 @@ enum k1_komunikat_typ {
     /* 327..329 stand with their own channels above */
     K1_KOM_STREFA_ZEGAR = 330,      /* 0.30.2: nadzorca → VMM (fd 7): obiekt=0, a..e=0 — K1's clock was set from the internet:
                                      * the guest's own clock is set to it (as after STREFA_POBUDKA) */
+    K1_KOM_INST_CZAS = 331,         /* 0.31.0 (RYZYKA R69): writing program → nadzorca: obiekt=0, a,b=the time of the HTTPS server
+                                     * that gave a good announcement (k1_kom_u64: seconds, K1_HTTPS_CZAS_MIN..MAKS), c..e=0 */
+    /* 0.31.0 (ADR 0121): the key of the data is not in the memory of a sleeping computer (k1_kom_sen.c) */
+    K1_KOM_SKARB_KLUCZ = 332,       /* nadzorca → skarbiec (its control channel): obiekt=0, a=1 — the session is locked and K1
+                                     * goes to sleep: finish the writes, wipe the key; skarbiec → nadzorca: a=1 it is gone
+                                     * until the password (then BLOKADA says it is back), 0 it stays (no password); b..e=0 */
+    K1_KOM_STREFA_KLUCZ = 333,      /* nadzorca → VMM (fd 7): obiekt=0, a=1 the vault's key goes: save the disk now, and wait
+                                     * with every request as long as it takes; 0 it is back; b..e=0 */
+    K1_KOM_ZNAKI = 334,             /* 0.31.0 (ADR 0123): nadzorca → ekran (its control channel, once per start of ekran) and
+                                     * ekran → an application, the shell, the password screen (right before WITAJ): obiekt=0,
+                                     * a..e=0; + the file of spare characters (k1_znaki.h), read only — not a memfd */
+    /* 0.31.0 (ADR 0124): the zone's connector in its own process (k1_lacznik.h, k1_kom_lacznik.c). The VMM → lacznik */
+    K1_KOM_LACZNIK_OKNO = 335,      /* once, first: obiekt=0, a..e=0; + the window: a memfd of K1_LACZNIK_OKNO bytes that cannot
+                                     * shrink or grow; connection n's bytes stand in its n-th place */
+    K1_KOM_LACZNIK_DNS = 336,       /* obiekt=0, a..e=0; + a UDP socket connected to the DNS server (the answer to POTRZEBA) */
+    K1_KOM_LACZNIK_BEZ_DNS = 337,   /* obiekt=0, a..e=0: there is none (K1 has no network) — every name that waits fails */
+    K1_KOM_LACZNIK_BAJTY = 338,     /* obiekt=connection, a=the question's number 1..INT32_MAX, b=bytes in its place
+                                     * 1..K1_LACZNIK_BAJTY, c=0 the greeting, 1 the request; d=e=0. A new question for a
+                                     * connection takes the place of the one before */
+    /* lacznik → the VMM */
+    K1_KOM_LACZNIK_ODP = 339,       /* obiekt=connection, a=the question's number, b=K1_LACZ_* (what they say), c=bytes used up,
+                                     * d=the address and e=the port (ADRES, NAZWA), or e=the SOCKS5 code (ODMOWA) */
+    K1_KOM_LACZNIK_POTRZEBA = 340,  /* obiekt=0: a socket to the DNS server, please; a=1 a new one (the old one does not
+                                     * answer: K1 is on another network now), 0 the first; b..e=0 */
 };
+#define K1_HTTPS_CZAS_MIN 1577836800u /* 2020-01-01 */
+#define K1_HTTPS_CZAS_MAKS 4102444800u /* 2100-01-01 */
 enum { K1_SZCZYP_START = 1, K1_SZCZYP_ZMIANA = 2, K1_SZCZYP_KONIEC = 3 }; /* as K1_ZD_SZCZYP_* (k1_zdarzenie.h) */
 #define K1_SZCZYP_JEDEN 1000
 #define K1_SZCZYP_MIN 50
@@ -1048,7 +1078,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_STREFA_ZEGAR /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_LACZNIK_POTRZEBA /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
@@ -1208,7 +1238,8 @@ enum { K1_STREFA_TRYB_APLIKACJA = 28 };
 enum { K1_STREFA_TCP = 0, K1_STREFA_DNS = 1, K1_STREFA_POBRANE = 2 /* 0.10.5: the download zone's bytes to K1 */,
        K1_STREFA_FILMY = 3 /* 0.13.2 step 3: the channel to the zone's film decoder (every type number of k1_komunikat
                             * is taken — ADR 0063 pkt 4) */,
-       K1_STREFA_UDP = 4 /* 0.14.0 step 4 (ADR 0071): a UDP flow of a zone with K1_ZGODA_ROZMOWY */ };
+       K1_STREFA_UDP = 4 /* 0.14.0 step 4 (ADR 0071): a UDP flow of a zone with K1_ZGODA_ROZMOWY */,
+       K1_STREFA_LACZNIK = 5 /* 0.31.0 (ADR 0124): the channel to the zone's connector (src/lacznik) */ };
 #define K1_STREFA_UDP_MAKS 32 /* UDP flows of one zone at once (src/strefa/udp.c; a voice call needs one or two) */
 enum { K1_STREFA_ODM_ADRES = 1,  /* not allowed (D3: the home network) */
        K1_STREFA_ODM_SIEC = 2,   /* K1 has no network (or no DNS server from the router) */

@@ -5,6 +5,8 @@
 #       tylko gdy ROBOT_NOWA_LINIA=1 (robot.yml: 7 dni spokoju po ostatnim wydaniu robota) i gdy porównanie konfiguracji
 #       (scripts/porownaj-jadro.sh, T19) nie ma pytań; suma z sha256sums.asc, którego podpis sprawdza gpg kluczami
 #       z jadro/klucze/ (T8) → jadro/wersja.env;
+#   (a2) mikrokod Intela (0.31.0, ADR 0119): scripts/odswiez-strefe.py --mikrokod (podpis InRelease Debiana) → wiersze
+#       K1_MIKROKOD_* w jadro/wersja.env; mikrokod AMD przychodzi z linux-firmware i zmienia go człowiek;
 #   (b) przeglądarka: scripts/odswiez-strefe.py (podpis InRelease Debiana) → strefy/baza.txt (obraz bazowy stref, od
 #       0.14.0 krok 1) i strefy/przegladarka.txt (warstwa przeglądarki);
 #   (c) coś nowego → VERSION +1 PATCH, wpis w CHANGELOG.md ze znacznikiem robota (K1 pokazuje swoje stałe zdanie, D13).
@@ -113,6 +115,24 @@ then
       echo "Linia jądra Linux $LINIA, na której jest K1 ($STARA), kończy wsparcie na kernel.org, a nowszej linii"
       echo "długoterminowej jeszcze nie ma. Robot sam linii krótkiej nie wybiera (T20, plan 0.10.5): przejście na najnowszą"
       echo "stabilną linię robi człowiek albo asystent według jadro/README.md (porównanie konfiguracji, pełne testy)."; } > build/robot-pytanie.md
+fi
+
+# --- (a2) Intel's microcode (0.31.0, ADR 0119): Debian's package intel-microcode; an error here never holds the kernel ---
+MIKROKOD=$(. jadro/wersja.env; echo "${K1_MIKROKOD_WERSJA:-}")
+if [ -n "$MIKROKOD" ]; then
+    if python3 -I scripts/odswiez-strefe.py --mikrokod; then
+        NOWY_MIKROKOD=$(. jadro/wersja.env; echo "$K1_MIKROKOD_WERSJA")
+        if [ "$NOWY_MIKROKOD" != "$MIKROKOD" ]; then
+            ZMIANY="${ZMIANY:+$ZMIANY-}mikrokod"
+            DATA=$(echo "$NOWY_MIKROKOD" | sed -n 's/^[0-9]*\.\([0-9]\{4\}\)\([0-9]\{2\}\)\([0-9]\{2\}\).*/\1-\2-\3/p')
+            OPISY="${OPISY:+$OPISY
+}- **Mikrokod procesorów Intela** (${DATA:-$NOWY_MIKROKOD}) — poprawki błędów i luk w samym procesorze, bez czekania na BIOS."
+            OPISY_EN="${OPISY_EN:+$OPISY_EN
+}- **Intel processor microcode** (${DATA:-$NOWY_MIKROKOD}): fixes for errors and holes in the processor itself, without waiting for the BIOS."
+        fi
+    else
+        echo "::warning title=Intel microcode::the package intel-microcode could not be checked in Debian 13, K1 keeps $MIKROKOD"
+    fi
 fi
 
 # --- (b) the browser's packages: the base image's and the browser layer's tables (0.14.0 step 1) ---

@@ -65,6 +65,8 @@ uint64_t mag_bloki_dysku(const struct k1_mag_dysk *d)
 int zapisz_naglowek(struct k1_magazyn *m)
 {
     uint8_t *b = bufor;
+    if (m->bez_klucza)
+        return K1_MAG_HASLO;
     m->generacja++;
     naglowek_zbuduj(m, b);
     if (m->d->zapisz(m->d, m->generacja % 2, b, 1) != 0 || m->d->synchronizuj(m->d) != 0)
@@ -423,6 +425,7 @@ void k1_mag_zamknij(struct k1_magazyn *m)
 {
     crypto_wipe(m->klucz, sizeof m->klucz);
     crypto_wipe(bufor, sizeof bufor);
+    m->bez_klucza = 0;
     m->n_wpisow = 0;
     m->zywe = 0;
     if (m->idx.s != NULL)

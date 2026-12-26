@@ -617,43 +617,51 @@ l = czekaj(r"przyciski od (\d+),(\d+) \(szer\. (\d+), wys\. (\d+)\); tapety od (
 sprawdz("Ustawienia: uruchomione z dolnego paska", u and l)
 
 
-def ust_przegladarka(ux, uy, ciemny_):
-    """Ustawienia → Przeglądarka (0.10.1 step 4, D5: sketch A): a card per session, none runs into the next one — the
-    row of pixels between two cards is the window's background all along, inside a card under its buttons the card's
-    field (S17: before, a session's description was drawn over the next one); then back to Wygląd."""
+def ust_przegladarka(ciemny_):
+    """Ustawienia → Przeglądarka (0.31.0): a tab per session, under it the chosen session's settings, a row each — the
+    controls one under another, inside the window, none over the next one; then back to Wygląd."""
     n_ = q.ile(r"K1-USTAWIENIA: przeglądarka: sesje")
     q.klik_w("Ustawienia", "Przeglądarka", "zakladka")  # 0.10.2 step 2: the section by its name
     l_ = czekaj(r"K1-USTAWIENIA: przeglądarka: sesje (\d+) \(.*?\): (.*)", od=n_, czas=30)
-    karty = [tuple(int(v) for v in k) for k in re.findall(r"karta (\d+),(\d+) (\d+)x(\d+)", l_.group(2))] if l_ else []
-    tlo, pole = ((0x26, 0x25, 0x23), (0x30, 0x2F, 0x2C)) if ciemny_ else ((0xFA, 0xF9, 0xF6), (0xFF, 0xFF, 0xFF))
-    def dobre(px):
-        for i, (x, y, w_, h_) in enumerate(karty):
-            if not blisko(px(ux + x + 12, uy + y + h_ - 4), pole, 3):
-                return False
-            if i + 1 < len(karty) and not all(blisko(px(ux + xx, uy + y + h_ + 4), tlo, 3) for xx in range(x, x + w_, 4)):
-                return False
-        return len(karty) == 3 and all(karty[i + 1][1] >= karty[i][1] + karty[i][3] + 4 for i in range(2))
-    w, h, px = zrzut(f"5c-przegladarka-{'ciemny' if ciemny_ else 'jasny'}", gdy=lambda w, h, px: dobre(px))
-    sprawdz(f"Ustawienia → Przeglądarka ({'ciemny' if ciemny_ else 'jasny'} motyw): trzy karty sesji, opis nie wchodzi "
-            "na następną (zrzut)", dobre(px), l_.group(0)[:300] if l_ else "brak linii")
+    motyw_ = "ciemny" if ciemny_ else "jasny"
+
+    def sterowanie(nr):
+        """The controls of session nr from top to bottom, or [] when one is missing."""
+        e_ = [q.element("Ustawienia", n) for n in ("Zmień nazwę", "Pamięta", f"Szybka grafika {nr}", f"Mikrofon {nr}",
+                                                   f"Pobrane {nr}", "Wyczyść dane…")]
+        return e_ if all(e_) else []
+
+    okno_ = q.czekaj_na_element("Ustawienia", czas=20)
+    zakl = [q.czekaj_na_element("Ustawienia", f"Sesja {nr}", "zakladka", czas=20) for nr in (2, 3, 4)]
+    q.czekaj_na(lambda: sterowanie(2), czas=20)
+    st_ = sterowanie(2)
+    sprawdz(f"Ustawienia → Przeglądarka ({motyw_} motyw): trzy zakładki sesji, wybrana Ogólna, jej ustawienia jedno pod "
+            "drugim i w oknie",
+            all(zakl) and [z["stan"] & 1 for z in zakl] == [1, 0, 0] and len(st_) == 6 and
+            all(st_[i + 1]["y"] >= st_[i]["y"] + st_[i]["h"] + 8 for i in range(5)) and okno_ is not None and
+            st_[5]["y"] + st_[5]["h"] <= okno_["y"] + okno_["h"] - 40, f"{zakl} {st_}"[:400])
+    zrzut(f"5c-przegladarka-{motyw_}")
     # 0.10.9 step 2 (ADR 0049): QEMU has no Intel card — Ustawienia hear that the computer does not decode films with its
-    # card (state 1 = K1_FILMY_KARTA_BRAK; nadzorca knows it at once, without a decoder). The line about it is not drawn
-    # since step 6 (films with the card not in 0.10.9 — the owner's decision): only the log says it
+    # card (state 1 = K1_FILMY_KARTA_BRAK; nadzorca knows it at once, without a decoder)
     sprawdz("Ustawienia → Przeglądarka: bez karty Intela stan „nie rozpakowuje filmów kartą graficzną” (w logu)",
             l_ is not None and "karta a filmy: stan 1," in l_.group(0), l_.group(0)[:200] if l_ else "brak linii")
-    # 0.10.9 step 5 (ADR 0049 pkt 7): …and the second line, no fast graphics (state 1 = K1_POSR_KARTA_BRAK)
-    sprawdz("Ustawienia → Przeglądarka: bez karty Intela linia „nie obsługuje szybkiej grafiki”",
+    # 0.10.9 step 5 (ADR 0049 pkt 7): no fast graphics (state 1 = K1_POSR_KARTA_BRAK)
+    sprawdz("Ustawienia → Przeglądarka: bez karty Intela „nie obsługuje szybkiej grafiki”",
             l_ is not None and "szybka grafika: stan 1," in l_.group(0), l_.group(0)[:240] if l_ else "brak linii")
-    # 0.10.9 step 6 (D5, D9 „A”): the switch „Szybka grafika” on each card — Ogólna (zone 2) on by default, Bank
+    # 0.10.9 step 6 (D5, D9 „A”): the switch „Szybka grafika” of each session — Ogólna (zone 2) on by default, Bank
     # (3) and Prywatna (4) off; muted here (no Intel card), so a click changes nothing
-    g_ = dict(re.findall(r"(\d) \w+, karta [^;]*?grafika (\d)", l_.group(2))) if l_ else {}
-    sprawdz("Ustawienia → Przeglądarka: przełącznik „Szybka grafika” przy każdej sesji — domyślnie tylko Ogólna; "
-            "bez karty wyciszony", g_ == {"2": "1", "3": "0", "4": "0"} and
-            q.czekaj_na_element("Ustawienia", "Szybka grafika 3", czas=10), str(g_))
+    g_ = dict(re.findall(r"(\d) \w+, grafika (\d)", l_.group(2))) if l_ else {}
+    sprawdz("Ustawienia → Przeglądarka: przełącznik „Szybka grafika” każdej sesji — domyślnie tylko Ogólna",
+            g_ == {"2": "1", "3": "0", "4": "0"}, str(g_))
+    q.klik_w("Ustawienia", "Sesja 3", "zakladka")
+    sprawdz("zakładka „Bank” pokazuje ustawienia tej sesji, bez ustawień Ogólnej",
+            q.czekaj(r"K1-USTAWIENIA: przeglądarka: zakładka sesji 3", czas=20) and
+            q.czekaj_na(lambda: sterowanie(3) and q.element("Ustawienia", "Mikrofon 2") is None, czas=20))
     q.klik_w("Ustawienia", "Szybka grafika 3", "przycisk", wyciszony=True)
     sprawdz("NEGATYWNY: wyciszony przełącznik (karta nie obsługuje szybkiej grafiki) — kliknięcie nic nie zmienia",
             q.cisza(r"K1-USTAWIENIA: przeglądarka: sesja 3 — szybka grafika", 5) and
             q.cisza(r"K1-NADZORCA: strefa 3: szybka grafika", 2))
+    q.klik_w("Ustawienia", "Sesja 2", "zakladka")
     q.klik_w("Ustawienia", "Wygląd", "zakladka")
 
 
@@ -739,7 +747,7 @@ if u and l:
 if u and l:
     uid_, ux, uy = int(u.group(1)), int(u.group(4)), int(u.group(5))
     bx, by, bw, bh, tx, ty, tk = (int(l.group(i)) for i in range(1, 8))
-    ust_przegladarka(ux, uy, False)
+    ust_przegladarka(False)
     q.klik_w("Ustawienia", "Ciemny", "zakladka")  # the theme's segment by its label
     sprawdz("ciemny motyw: ekran przyjmuje ustawienie tylko od Ustawień", czekaj(r"K1-EKRAN: ustawienie 1=1"))
     w, h, px = zrzut("5-ciemny", gdy=lambda w, h, px: ciemny(px(ux + 600, uy + 400)))
@@ -758,7 +766,7 @@ if u and l:
     w, h, px = zrzut("6-tapeta", gdy=lambda w, h, px: px(12, H - 12)[2] > px(12, H - 12)[0])
     c = px(12, H - 12)
     sprawdz("zrzut: nowa tapeta (fiolet/niebieski w rogu)", c[2] > c[0], str(c))
-    ust_przegladarka(ux, uy, True)
+    ust_przegladarka(True)
     # Ustawienia → Zasilanie (ADR 0096, #123): no battery in QEMU — the plan and the graphics cards, no "Stan"
     q.klik_w("Ustawienia", "Zasilanie", "zakladka")
     sprawdz("Ustawienia → Zasilanie: plan automatyczny, bez baterii w mocy „Zrównoważony”, karta graficzna QEMU znana",

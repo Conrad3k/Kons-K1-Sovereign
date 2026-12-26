@@ -60,7 +60,8 @@ int proba(const char *profil)
      * windows come from their clients — 0.10.9 steps 2 and 5) and the sound service (its clients' rings come from them —
      * 0.12.0 step 1) (nadzorca/profile.c); siec since 0.9.1 step 2 (the remembered Wi-Fi networks it writes for skarbiec) */
     int okna = strstr(profil, "wejscie") == NULL && strstr(profil, "instalator") == NULL && strstr(profil, "filmy") == NULL &&
-               strstr(profil, "posrednik") == NULL && strstr(profil, "dzwiek") == NULL && strstr(profil, "pisarz") == NULL;
+               strstr(profil, "posrednik") == NULL && strstr(profil, "dzwiek") == NULL && strstr(profil, "pisarz") == NULL &&
+               strstr(profil, "zwiadowca") == NULL && strstr(profil, "lacznik") == NULL;
 
     memset(&sa, 0, sizeof sa);
     sa.sa_sigaction = proba_sigsys;

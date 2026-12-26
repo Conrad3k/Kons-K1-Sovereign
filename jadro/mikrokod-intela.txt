@@ -1,0 +1,70 @@
+# Mikrokod procesorów Intela wbudowany w jądro K1 (0.31.0, ADR 0119, RYZYKA R79): poprawki luk w procesorze bez czekania na BIOS.
+# Intel nie daje go do linux-firmware — bierzemy pakiet Debiana 13 intel-microcode (wersja i suma: jadro/wersja.env,
+# nowsze daje robot; licencja: jadro/LICENCJA-mikrokod-intela.txt). scripts/mikrokod-intela.sh wyjmuje z niego te pliki, jądro wgrywa
+# swój przy każdym starcie i po śnie. Tylko procesory laptopów i komputerów domowych z wirtualizacją (strefy); serwerowe
+# (Xeon) to dodatkowe 15 MiB. Mikrokod AMD: jadro/oprogramowanie-kart.txt.
+# Kolumny: plik (rodzina-model-stepping, szesnastkowo — nazwę szuka jądro) | procesory.
+06-2a-07 Sandy Bridge (2011)
+06-3a-09 Ivy Bridge (2012; ThinkPad X230)
+06-3c-03 Haswell (2013)
+06-45-01 Haswell-U
+06-46-01 Haswell-H z Iris Pro
+06-3d-04 Broadwell-U, Y (2015)
+06-47-01 Broadwell-H
+06-4e-03 Skylake-U, Y (2015; IdeaPad 110)
+06-5e-03 Skylake-H, S
+06-8e-09 Kaby Lake-U, Y, Amber Lake (2016)
+06-8e-0a Kaby Lake-R, Coffee Lake-U (2017)
+06-8e-0b Whiskey Lake-U (2018)
+06-8e-0c Whiskey Lake-U, Comet Lake-U (2019)
+06-9e-09 Kaby Lake-H, S (2017)
+06-9e-0a Coffee Lake-H, S (2018)
+06-9e-0b Coffee Lake-S
+06-9e-0c Coffee Lake-H, S (2019)
+06-9e-0d Coffee Lake-H, S (2019)
+06-66-03 Cannon Lake-U (2018)
+06-7e-05 Ice Lake-U, Y (2019)
+06-a5-02 Comet Lake-H (2020)
+06-a5-03 Comet Lake-S
+06-a5-05 Comet Lake-S
+06-a6-00 Comet Lake-U
+06-a6-01 Comet Lake-U
+06-a7-01 Rocket Lake-S (2021)
+06-8a-01 Lakefield (2020)
+06-8c-01 Tiger Lake-U (2020)
+06-8c-02 Tiger Lake-U, H35 (2021)
+06-8d-01 Tiger Lake-H (2021)
+06-97-02 Alder Lake-S, HX (2021)
+06-97-05 Alder Lake-S
+06-9a-03 Alder Lake-H, P (2022)
+06-9a-04 Alder Lake-U (2022)
+06-b7-01 Raptor Lake-S, HX (2022)
+06-b7-04 Raptor Lake-S
+06-ba-02 Raptor Lake-H, P (2023)
+06-ba-03 Raptor Lake-U
+06-ba-08 Raptor Lake-H, U
+06-bf-02 Raptor Lake-S, HX
+06-bf-05 Raptor Lake-S
+06-bf-06 Raptor Lake-S
+06-bf-07 Raptor Lake-S
+06-aa-04 Meteor Lake (2023)
+06-b5-00 Arrow Lake-U (2025)
+06-c5-02 Arrow Lake-H (2025)
+06-c6-02 Arrow Lake-S, HX (2024)
+06-c6-04 Arrow Lake-S
+06-bd-01 Lunar Lake (2024)
+06-cc-01 Panther Lake (2026)
+06-cc-02 Panther Lake-H
+06-cc-03 Panther Lake
+06-d5-00 Wildcat Lake (2026)
+06-d5-01 Wildcat Lake
+06-37-08 Bay Trail (2013)
+06-37-09 Bay Trail
+06-4c-03 Cherry Trail, Braswell (2015)
+06-4c-04 Cherry Trail, Braswell
+06-5c-09 Apollo Lake (2016)
+06-5c-0a Apollo Lake
+06-7a-01 Gemini Lake (2017)
+06-7a-08 Gemini Lake Refresh (2019)
+06-9c-00 Jasper Lake (2021)
+06-be-00 Alder Lake-N, Twin Lake (2023)

@@ -9,6 +9,7 @@
 #include "k1_komunikat.h"
 #include "k1_siec.h"
 #include "k1_test_host.h"
+#include "k1_uslugi.h"
 #include "klient.h"
 
 #define IP(a, b, c, d) ((uint32_t)(a) << 24 | (uint32_t)(b) << 16 | (uint32_t)(c) << 8 | (uint32_t)(d))
@@ -237,6 +238,11 @@ static void t_stan(void)
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_STAN, 0, K1_SIEC_BEZ_KABLA, 1, 0, -1, 0), OD));
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, (int32_t)0x808610d3, P, ST | KA | AK, 0, 0), OD));
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 7, 0x168c0042, K1_SIEC_WIFI, 0, 0, 0), OD));
+    /* 0.31.0 (ADR 0120): a card waiting for the consent is a wired one on USB, and off */
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, P, ST | K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, P, ST | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, P, ST | AK | K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, K1_SIEC_WIFI, ST | K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, K1_SIEC_LISTA_MAKS, 0x168c0042, K1_SIEC_WIFI, 0, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, 0x168c0042, K1_SIEC_WIFI, KA, 0, 0), OD)); /* Wi-Fi with a cable */
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, 0x10ec8136, P, KA, 0, 0), OD));         /* no driver */
@@ -493,8 +499,23 @@ static void t_klient(void)
     EXPECT(k.xid != xid && k.xid != 0);
 }
 
+/* 0.31.0 (ADR 0120, R85): whose pages may open the router's own — the ordinary session, never Bank, Prywatna or an
+ * application; on the test copy also the zones that fetch from the test server at the router's address, still not those two */
+static void test_router(void)
+{
+    for (int nr = 1; nr <= K1_STREFY_MAKS; nr++) {
+        const struct k1_strefa_opis *z = k1_strefa(nr);
+        int sesja = nr == K1_STREFA_OGOLNA || nr == K1_STREFA_PROBNA;
+        int przegladarka = nr == K1_STREFA_BANK || nr == K1_STREFA_PRYWATNA;
+        EXPECT(k1_strefa_do_routera(z, 0) == sesja);
+        EXPECT(k1_strefa_do_routera(z, 1) == !przegladarka);
+    }
+    EXPECT(!k1_strefa_do_routera(NULL, 0) && !k1_strefa_do_routera(NULL, 1));
+}
+
 int main(void)
 {
+    test_router();
     t_adresy();
     t_komunikaty();
     t_stan();

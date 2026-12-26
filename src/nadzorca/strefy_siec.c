@@ -1,7 +1,7 @@
 /* K1 nadzorca — the zones' connections (0.10.0 step 2, ADR 0043 T9). A zone has no network card: its VMM asks here
- * (STREFA_POLACZ on its fd 7) for a TCP connection to an address and port, or for a UDP socket to the DNS server the
- * router gave; we check the address against the network K1 has (k1_siec_dla_strefy, the owner's decision D3: the
- * internet and the router, not the rest of the home network), keep a limit, open the socket and give its descriptor
+ * (STREFA_POLACZ on its fd 7) for a TCP connection to an address and port, for the process that reads what its connections ask for
+ * (0.31.0: laczniki.c), or for a UDP socket to the DNS server the router gave; we check the address against the network K1 has (k1_siec_dla_strefy, the owner's decision D3: the
+ * internet and — with K1_ZGODA_ROUTER, 0.31.0: only the ordinary session — the router, never the rest of the home network), keep a limit, open the socket and give its descriptor
  * (STREFA_GNIAZDO) — or say why not (STREFA_ODMOWA). A zone whose row has no network permission (0.14.0 step 1, ADR 0066:
  * neither K1_ZGODA_INTERNET nor _HOSTY) gets no socket at all, whatever its VMM asks. 0.14.0 step 4 (ADR 0071): a UDP
  * socket for one flow of the zone (voice calls), connected to its address and port — only with K1_ZGODA_ROZMOWY, the
@@ -72,6 +72,10 @@ static int gniazdo(int nr, const struct k1_komunikat *k, int *fd)
         *fd = filmy_dla_vmm(nr);
         return *fd >= 0 ? 0 : *fd == -2 ? K1_STREFA_ODM_LIMIT : K1_STREFA_ODM_BLAD; /* LIMIT: still ending, ask again */
     }
+    if (k->c == K1_STREFA_LACZNIK) { /* 0.31.0 (ADR 0124): the process that reads what its connections ask for (laczniki.c) */
+        *fd = lacznik_dla_vmm(nr);
+        return *fd >= 0 ? 0 : *fd == -2 ? K1_STREFA_ODM_LIMIT : K1_STREFA_ODM_BLAD;
+    }
     if (k->c == K1_STREFA_POBRANE) { /* 0.10.5 step 2b: the download zone's end to the writing program, once */
         *fd = k1_strefa(nr)->okno ? -1 : akt_gniazdo();
         if (*fd < 0 && !k1_strefa(nr)->okno) /* 0.14.0 step 1b: or an application's image (sklep.c) */
@@ -83,6 +87,8 @@ static int gniazdo(int nr, const struct k1_komunikat *k, int *fd)
         return K1_STREFA_ODM_ZGODA;
     if (!siec_dla_stref(&nasz, &prefiks, &router, &dns) || (k->c == K1_STREFA_DNS && dns == 0))
         return K1_STREFA_ODM_SIEC;
+    if (!k1_strefa_do_routera(k1_strefa(nr), kopia_testowa()))
+        router = 0; /* 0.31.0 (RYZYKA R85): for this zone the router is one more address of the home network */
     if ((k->c == K1_STREFA_TCP || k->c == K1_STREFA_UDP) && !k1_siec_dla_strefy((uint32_t)k->a, nasz, prefiks, router))
         return K1_STREFA_ODM_ADRES;
     if (t - licznik[nr].okno_od >= OKNO_S) {
@@ -110,7 +116,7 @@ static void obsluz(int nr)
     int i;
     for (i = 0; i < 16 && strefa_kanal[nr] >= 0; i++) {
         struct k1_komunikat k, o;
-        int fd = -1, powod;
+        int fd = -1, powod, proces;
         int z_fd = -1;
         enum k1_odbior_wynik w = k1_odbierz_komunikat(strefa_kanal[nr], (uid_t)z->uid, K1_KIER_DO_NADZORCY, &k, &z_fd);
         if (w == K1_ODB_JEST && (k.typ == K1_KOM_STREFA_PLIK || k.typ == K1_KOM_STREFA_PLIK_KAWALEK ||
@@ -161,11 +167,12 @@ static void obsluz(int nr)
             k1_log(TAG, "strefa %d: odrzucono prośbę VMM", nr);
             continue;
         }
-        licznik[nr].wszystkie += k.c != K1_STREFA_FILMY; /* the film decoder (0.13.2) is not a connection */
+        proces = k.c == K1_STREFA_FILMY || k.c == K1_STREFA_LACZNIK; /* a process of the zone, not a connection */
+        licznik[nr].wszystkie += !proces;
         licznik[nr].udp += k.c == K1_STREFA_UDP;
         powod = gniazdo(nr, &k, &fd);
         if (powod != 0) {
-            if (k.c != K1_STREFA_FILMY && licznik[nr].odmowy++ == 0)
+            if (!proces && licznik[nr].odmowy++ == 0)
                 k1_log(TAG, "strefa %d: pierwsza odmowa połączenia (powód %d)", nr, powod);
             if (k.c == K1_STREFA_UDP && licznik[nr].odmowy_udp++ == 0) /* 0.20.5: a call's own, not lost among TCP */
                 k1_log(TAG, "strefa %d: pierwsza odmowa UDP (powód %d)", nr, powod);

@@ -8,5 +8,8 @@
 
 /* 1: `l` is `slowo` and n numbers (into w[0..n-1]); 0: anything else (w then undefined). */
 int linia_liczby(const char *l, const char *slowo, uint32_t *w, int n, uint32_t maks);
+/* What the download zone downloads, as nadzorca gives it (argv[4]; ADR 0046): 1..K1_STREFA_CEL_MAKS bytes of a-z, 0-9, ".", "-",
+ * "/", no "..", not starting with "/". */
+int linia_cel_dobry(const char *s);
 
 #endif

@@ -35,6 +35,14 @@ void k1_klucz_id(const uint8_t klucz_publiczny[32], uint8_t id[8])
     crypto_blake2b(id, 8, klucz_publiczny, 32);
 }
 
+int k1_manifest_dobry(const struct k1_manifest *m)
+{
+    return (m->format == K1_MANIFEST_SLOT || m->format == K1_MANIFEST_START) && m->wersja <= 0xffffffu &&
+           (m->flagi & ~K1_MANIFEST_PODPISANY) == 0 && m->fat_bajty != 0 &&
+           m->fat_bajty <= (m->format == K1_MANIFEST_SLOT ? k1_slot_man_off(K1_SLOT_MAKS) : K1_MANIFEST_EFI_MAKS) &&
+           m->tekst[sizeof m->tekst - 1] == '\0' && k1_wersja_z_tekstu(m->tekst) == (int32_t)m->wersja;
+}
+
 int k1_manifest_czytaj(const uint8_t *buf, struct k1_manifest *m)
 {
     size_t i;
@@ -45,11 +53,8 @@ int k1_manifest_czytaj(const uint8_t *buf, struct k1_manifest *m)
     m->wersja = k1_c32(buf + 8);
     m->flagi = k1_c32(buf + 12);
     m->fat_bajty = (uint64_t)k1_c32(buf + 16) | (uint64_t)k1_c32(buf + 20) << 32;
-    if (m->wersja > 0xffffffu || (m->flagi & ~K1_MANIFEST_PODPISANY) != 0 || m->fat_bajty == 0 ||
-        m->fat_bajty > (m->format == K1_MANIFEST_SLOT ? k1_slot_man_off(K1_SLOT_MAKS) : K1_MANIFEST_EFI_MAKS))
-        goto zle;
     memcpy(m->tekst, buf + 24, sizeof m->tekst);
-    if (m->tekst[sizeof m->tekst - 1] != '\0' || k1_wersja_z_tekstu(m->tekst) != (int32_t)m->wersja)
+    if (!k1_manifest_dobry(m))
         goto zle;
     memcpy(m->skrot, buf + 48, 32);
     memcpy(m->klucz_id, buf + 80, 8);

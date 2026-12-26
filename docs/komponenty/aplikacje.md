@@ -77,6 +77,8 @@ Zaznaczanie: Shift ze strzałkami, Home, End i kliknięciem, przeciągnięcie my
   powstaje nowa notatka pod nazwą pliku, a pendrive zostaje, jaki był.
 - **Teksty z dawnych programów** (`k1_tekst_kod`, ADR 0117): Notatki czytają też Windows-1250, ISO 8859-2 i UTF-16. Zapisują zawsze UTF-8;
   stopka mówi o tym, zanim użytkownik coś zmieni. Samo otwarcie nie zmienia pliku.
+- **Pismo chińskie, japońskie, koreańskie i emoji** (ADR 0123): Notatki je pokazują, wiersz łamią między znakami, a kursor i Backspace
+  traktują znak złożony z kilku (litera z ogonkiem, emoji z odcieniem) jak jeden.
 - **Z długiego pliku** lista zna tylko początek (16 KB), a całość jest w pamięci, dopóki plik jest otwarty (`tresc.c`).
 - **Kanały:** fd 4 — skarbiec, tylko własne pliki i te, które dał użytkownik; fd 5 — `PLIK_OTWORZ` i `PLIK_PENDRIVE` od nadzorcy.
 

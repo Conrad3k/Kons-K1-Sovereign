@@ -332,6 +332,8 @@ struct xdg_pow {
     int32_t prosba_w, prosba_h; /* 0.11.4: the size a dialog larger than the display was asked to take (xdg.c) */
     int przypomnienia;          /* 0.28.5: times a main window larger than the display heard its size again (xdg.c) */
     uint32_t przypomnienie_ms;
+    int32_t najm_w, najm_h, najw_w, najw_h; /* 0.31.0: the least and the greatest size it can have (0: any) */
+    int stala;                  /* 0.31.0: a main window of one size (Discord's welcome window), as of its last commit */
 };
 void wm_pozycjoner(struct klient *k, struct obiekt *o, union arg *a);     /* pozycjoner.c: create_positioner */
 void wyskakujace_umiesc(struct xdg_pow *x, const struct pozycjoner *p); /* …and the place of a popup */

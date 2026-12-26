@@ -129,13 +129,20 @@ int k1_wifi_pola_dobre(int32_t poziom, int32_t zabezpieczenie, int32_t dbm, int3
            mhz >= K1_WIFI_MHZ_MIN && mhz <= K1_WIFI_MHZ_MAKS && dl >= 1 && dl <= K1_WIFI_NAZWA_MAKS;
 }
 
-void k1_wifi_rsn_nasz(int grupa, uint8_t wynik[K1_WIFI_RSN_NASZ])
+size_t k1_wifi_rsn_nasz(int tryb, uint8_t wynik[K1_WIFI_RSN_NASZ])
 {
     static const uint8_t wzor[K1_WIFI_RSN_NASZ] = { 48, 20, 1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 4,
-                                                    1, 0, 0x00, 0x0f, 0xac, 2, 0, 0 };
+                                                    1, 0, 0x00, 0x0f, 0xac, 2, 0, 0, 0, 0, 0x00, 0x0f, 0xac, 6 };
     memcpy(wynik, wzor, sizeof wzor);
-    if (grupa == K1_WIFI_SZYFR_TKIP)
+    if (tryb == K1_WIFI_TRYB_WPA2_TKIP)
         wynik[7] = 2;
+    if (tryb == K1_WIFI_TRYB_WPA2_PMF) {
+        wynik[1] = 26;
+        wynik[20] = 0x80; /* capabilities bit 7: MFPC (IEEE 802.11-2020 9.4.2.24.4) */
+        return 28;
+    }
+    memset(wynik + 22, 0, 6);
+    return 22;
 }
 
 void k1_wifi_haslo_do_pol(const char t[K1_WIFI_HASLO_MAKS], int czesc, int32_t p[5])

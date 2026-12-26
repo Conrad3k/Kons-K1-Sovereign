@@ -248,6 +248,17 @@ void sprawdz_nowe_wejscia(void)
         }
 }
 
+/* 0.31.0: the first desktop was on screen; and: a network card came, or went, that waits as well (siec_zgoda.c). */
+int wejscia_po_pulpicie(void)
+{
+    return po_pulpicie;
+}
+
+void wejscia_pytanie_zmienione(void)
+{
+    pytanie = (pytanie + 1) & K1_OCHR_PYTANIE_MAKS;
+}
+
 /* gui's answer (OCHRONA USB_ZGODA b, c): for the question it showed — a newer one means a device came or went since,
  * and gui shows that one. */
 void wejscia_zgoda(int pozwol, int32_t nr_pytania)
@@ -267,6 +278,10 @@ void wejscia_zgoda(int pozwol, int32_t nr_pytania)
         pierwszy = pierwszy < 0 ? i : pierwszy;
     }
     pytanie = (pytanie + 1) & K1_OCHR_PYTANIE_MAKS;
+    if (ile == 0) { /* 0.31.0: the question was about a network card (asked when no other device waits) */
+        siec_zgoda_odpowiedz(pozwol);
+        return;
+    }
     k1_log(TAG, "urządzenia USB (%d): %s", ile, pozwol ? "Pozwól — dostają dostęp" : "Nie pozwalaj — bez dostępu");
     if (pozwol && pierwszy >= 0 && u->pid > 0 && !u->wylaczona)
         restart_wejscia(u, pierwszy);
@@ -290,6 +305,8 @@ void wejscia_okresowe(void)
             rodzaj |= w[i].rodzaj;
             ile++;
         }
+    if (ile == 0 && (ile = siec_zgoda_czeka()) > 0) /* 0.31.0: then the network cards */
+        rodzaj = K1_URZ_KARTA_SIECI;
     /* asked already: again after a while while a device still waits — the window may have closed without an answer
      * (a click beside it, Ctrl+Alt+Del; audit 0.16.0, B3); gui does not show it twice */
     if (wyslane_pytanie == pytanie && (ile == 0 || k1_teraz() - wyslano < 30.0))

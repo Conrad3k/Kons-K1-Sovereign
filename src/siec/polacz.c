@@ -5,7 +5,9 @@
  * its own failed attempt, PROBA_RECZNA after the person's). How: siec asks nadzorca to join (SIEC_WIFI_SSID, SIEC_WIFI_POLACZ); for WPA2 it gets a packet socket
  * for the EAPOL frames and logs in itself (wpa.c — every frame checked there), then asks nadzorca to install the keys
  * (SIEC_WIFI_KLUCZ_CZESC, SIEC_WIFI_KLUCZ) and to let data through (SIEC_WIFI_OTWORZ). A network that took its password
- * is remembered (pamiec.c, skarb.c). Wrong password: the router did not answer our message 2 with message 3 before it
+ * is remembered (pamiec.c, skarb.c). 0.31.0 (RYZYKA R74): with protected management frames (802.11w) whenever the router and
+ * the card have them; a router that says it has them and then refuses is tried once more without them — its address is
+ * kept until power off —, except one that requires them. Wrong password: the router did not answer our message 2 with message 3 before it
  * left us or the time ran out (W13). No name of a network, no password and no key ever goes to the log. */
 #include <errno.h>
 #include <string.h>
@@ -41,11 +43,13 @@ static struct {
     uint8_t pmk[32];
     int nowa;            /* remember it when it takes the password */
     int reczna;          /* the person chose it (Ustawienia), not K1 by itself */
+    int tryb;            /* K1_WIFI_TRYB_* of this attempt */
     int eapol;           /* the EAPOL socket from nadzorca, -1 */
     double termin;
     double wstrzymaj_do; /* no network by itself before this (after a failed attempt) */
     struct k1_wpa wpa;
 } c = { .eapol = -1 };
+static uint8_t bez_ochrony[6]; /* the last router that refused protected management frames it offered */
 static unsigned odrzucone; /* EAPOL frames refused since the last log line */
 static int ostatni_powod;
 static double nastepny_wpis;
@@ -83,13 +87,37 @@ int polacz_stan(int *karta, int *zabezpieczenie, uint8_t nazwa[K1_WIFI_NAZWA_MAK
     return c.stan;
 }
 
+/* The attempt itself (c: the card, the network, how, its key): the requests to nadzorca. */
+static void popros(void)
+{
+    int32_t p[5];
+    int czesc;
+    c.tryb = c.zabezpieczenie == K1_WIFI_OTWARTA      ? K1_WIFI_TRYB_OTWARTA
+             : c.cel.grupa == K1_WIFI_SZYFR_TKIP ? K1_WIFI_TRYB_WPA2_TKIP
+             : c.cel.pmf == K1_WIFI_PMF_WYMAGANA ||
+                     (c.cel.pmf == K1_WIFI_PMF_MOZNA && memcmp(bez_ochrony, c.cel.bssid, 6) != 0)
+                 ? K1_WIFI_TRYB_WPA2_PMF
+                 : K1_WIFI_TRYB_WPA2_CCMP;
+    for (czesc = 0; czesc < 2; czesc++) {
+        memset(p, 0, sizeof p);
+        memcpy(p, c.cel.ssid + 20 * czesc, czesc == 0 ? 20 : 12);
+        do_nadzorcy_k(K1_KOM_SIEC_WIFI_SSID, (uint32_t)czesc, p);
+    }
+    k1_siec_mac_do_pol(c.cel.bssid, &p[0], &p[1]);
+    p[2] = c.cel.mhz;
+    p[3] = c.cel.dl_ssid;
+    p[4] = c.tryb;
+    do_nadzorcy_k(K1_KOM_SIEC_WIFI_POLACZ, (uint32_t)c.karta, p);
+    c.faza = 1;
+    c.termin = k1_teraz() + LACZENIE_MAKS;
+    k1_log(TAG, "wifi: łączę z siecią (%s%s%s)", c.tryb == K1_WIFI_TRYB_OTWARTA ? "otwarta" : "WPA2",
+           c.tryb == K1_WIFI_TRYB_WPA2_PMF ? " z ochroną ramek" : "", c.nowa ? ", nowe hasło" : "");
+}
 
 /* Join network `s` of the list of card `karta` (cel: how) with network key `pmk` (NULL: an open network). */
 void polacz_start(int karta, const struct k1_wifi_siec *s, const struct k1_wifi_cel *cel, const uint8_t *pmk, int nowa,
                   int reczna)
 {
-    int32_t p[5];
-    int czesc;
     sprzatnij(); /* the network K1 is in now: nadzorca leaves it itself before joining this one */
     c.reczna = reczna;
     c.karta = karta;
@@ -100,20 +128,7 @@ void polacz_start(int karta, const struct k1_wifi_siec *s, const struct k1_wifi_
     if (pmk != NULL)
         memcpy(c.pmk, pmk, 32);
     c.nowa = nowa;
-    for (czesc = 0; czesc < 2; czesc++) {
-        memset(p, 0, sizeof p);
-        memcpy(p, cel->ssid + 20 * czesc, czesc == 0 ? 20 : 12);
-        do_nadzorcy_k(K1_KOM_SIEC_WIFI_SSID, (uint32_t)czesc, p);
-    }
-    k1_siec_mac_do_pol(cel->bssid, &p[0], &p[1]);
-    p[2] = cel->mhz;
-    p[3] = cel->dl_ssid;
-    p[4] = pmk == NULL ? K1_WIFI_TRYB_OTWARTA : cel->grupa == K1_WIFI_SZYFR_TKIP ? K1_WIFI_TRYB_WPA2_TKIP
-                                                                                 : K1_WIFI_TRYB_WPA2_CCMP;
-    do_nadzorcy_k(K1_KOM_SIEC_WIFI_POLACZ, (uint32_t)karta, p);
-    c.faza = 1;
-    c.termin = k1_teraz() + LACZENIE_MAKS;
-    k1_log(TAG, "wifi: łączę z siecią (%s%s)", pmk == NULL ? "otwarta" : "WPA2", nowa ? ", nowe hasło" : "");
+    popros();
     stan(K1_WIFI_P_LACZE);
 }
 
@@ -132,24 +147,39 @@ static void zapamietaj(void)
     c.nowa = 0;
 }
 
-/* Joining ended without a connection: why, for Ustawienia. */
+/* Joining ended without a connection: why, for Ustawienia. A router that only offers protected management frames gets one
+ * more attempt without them first — not after a new password it did not take: that is what failed. */
 static void nieudane(void)
 {
     int zle = c.wpa.msg2 && c.wpa.stan != K1_WPA_GOTOWE;
+    if (c.faza < 4 && c.tryb == K1_WIFI_TRYB_WPA2_PMF && c.cel.pmf == K1_WIFI_PMF_MOZNA && !(zle && c.nowa)) {
+        k1_log(TAG, "wifi: router nie połączył z ochroną ramek — jeszcze raz bez niej");
+        memcpy(bez_ochrony, c.cel.bssid, 6);
+        if (c.eapol >= 0)
+            close(c.eapol);
+        c.eapol = -1;
+        k1_wpa_stop(&c.wpa);
+        popros();
+        return;
+    }
     k1_log(TAG, "wifi: %s", zle ? "sieć nie przyjęła hasła" : "nie udało się połączyć");
     sprzatnij();
     c.wstrzymaj_do = k1_teraz() + (c.reczna ? PROBA_RECZNA : PROBA_SAMA);
     stan(zle ? K1_WIFI_P_ZLE_HASLO : K1_WIFI_P_NIEUDANE);
 }
 
-static void klucz_do_nadzorcy(int para)
+/* The key `ktory` (SIEC_WIFI_KLUCZ a): 1 of the pair, 2 of the group, 3 of protected management frames. */
+static void klucz_do_nadzorcy(int ktory)
 {
+    const uint8_t *licz = ktory == 3 ? c.wpa.ipn : c.wpa.rsc;
     int32_t p[5];
     uint8_t k[32];
     int czesc;
     memset(k, 0, sizeof k);
-    if (para) {
+    if (ktory == 1) {
         memcpy(k, c.wpa.tk, 16);
+    } else if (ktory == 3) {
+        memcpy(k, c.wpa.igtk, 16);
     } else if (c.wpa.grupa == K1_WIFI_SZYFR_TKIP) { /* the router's Tx/Rx Michael keys are our Rx/Tx (wpa_supplicant) */
         memcpy(k, c.wpa.gtk, 16);
         memcpy(k + 16, c.wpa.gtk + 24, 8);
@@ -164,12 +194,12 @@ static void klucz_do_nadzorcy(int para)
     }
     k1_wymaz(k, sizeof k);
     k1_wymaz(p, sizeof p);
-    p[0] = para ? 1 : 2;
-    p[1] = para ? 0 : c.wpa.id_gtk;
-    p[2] = para ? K1_WIFI_SZYFR_CCMP : c.wpa.grupa;
-    p[3] = para ? 0 : (int32_t)((uint32_t)c.wpa.rsc[0] | (uint32_t)c.wpa.rsc[1] << 8 | (uint32_t)c.wpa.rsc[2] << 16 |
-                                (uint32_t)c.wpa.rsc[3] << 24);
-    p[4] = para ? 0 : c.wpa.rsc[4] | c.wpa.rsc[5] << 8;
+    p[0] = ktory;
+    p[1] = ktory == 1 ? 0 : ktory == 2 ? c.wpa.id_gtk : c.wpa.id_igtk;
+    p[2] = ktory == 1 ? K1_WIFI_SZYFR_CCMP : ktory == 2 ? c.wpa.grupa : K1_WIFI_SZYFR_BIP;
+    p[3] = ktory == 1 ? 0 : (int32_t)((uint32_t)licz[0] | (uint32_t)licz[1] << 8 | (uint32_t)licz[2] << 16 |
+                                      (uint32_t)licz[3] << 24);
+    p[4] = ktory == 1 ? 0 : licz[4] | licz[5] << 8;
     do_nadzorcy_k(K1_KOM_SIEC_WIFI_KLUCZ, (uint32_t)c.karta, p);
 }
 
@@ -202,7 +232,9 @@ static void ramka(const uint8_t *r, size_t n)
     if (a & K1_WPA_A_KLUCZ_PARY)
         klucz_do_nadzorcy(1);
     if (a & K1_WPA_A_KLUCZ_GRUPY)
-        klucz_do_nadzorcy(0);
+        klucz_do_nadzorcy(2);
+    if (a & K1_WPA_A_KLUCZ_OCHRONY)
+        klucz_do_nadzorcy(3);
     if (a & K1_WPA_A_GOTOWE) {
         int32_t z[5] = { 0 };
         k1_log(TAG, "wifi: hasło przyjęte — klucze do jądra");
@@ -221,7 +253,7 @@ static void zdarzenie(const struct k1_komunikat *k)
         k1_siec_mac_z_pol(k->c, k->d, mac);
         c.faza = 2;
         if (c.zabezpieczenie != K1_WIFI_OTWARTA)
-            k1_wpa_start(&c.wpa, c.pmk, c.cel.bssid, mac, c.cel.rsn, c.cel.dl_rsn, c.cel.grupa);
+            k1_wpa_start(&c.wpa, c.pmk, c.cel.bssid, mac, c.cel.rsn, c.cel.dl_rsn, c.tryb);
         return;
     }
     if (k->a == K1_WIFI_Z_SKOJARZONO && c.faza == 2) {

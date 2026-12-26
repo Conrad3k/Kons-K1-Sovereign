@@ -47,7 +47,8 @@ static int polaczenie(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
     case K1_KOM_SIEC_WIFI_KLUCZ:
         return kier == K1_KIER_DO_NADZORCY && karta(k->obiekt) &&
                ((k->a == 1 && k->b == 0 && k->c == K1_WIFI_SZYFR_CCMP && zera(k, 3)) ||
-                (k->a == 2 && w(k->b, 1, 3) && w(k->c, K1_WIFI_SZYFR_CCMP, K1_WIFI_SZYFR_TKIP) && w(k->e, 0, 0xFFFF)));
+                (k->a == 2 && w(k->b, 1, 3) && w(k->c, K1_WIFI_SZYFR_CCMP, K1_WIFI_SZYFR_TKIP) && w(k->e, 0, 0xFFFF)) ||
+                (k->a == 3 && w(k->b, 4, 5) && k->c == K1_WIFI_SZYFR_BIP && w(k->e, 0, 0xFFFF)));
     case K1_KOM_SIEC_WIFI_RADIO_USTAW:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && k->a == 0 && zera(k, 1);
     case K1_KOM_SIEC_WIFI_ZDARZENIE:
@@ -99,8 +100,8 @@ int k1_kom_sprawdz_wifi(const struct k1_komunikat *k, enum k1_kanal_kierunek kie
     switch (k->typ) {
     case K1_KOM_SIEC_WIFI_WYNIKI:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt >= 1 && k->obiekt <= K1_SIEC_KARTA_MAKS &&
-               w(k->a, 0, K1_WIFI_REKORDY_MAKS) && w(k->b, 0, (int32_t)K1_WIFI_WYNIKI_MAKS) &&
-               (k->a > 0 || k->b == 0) && zera(k, 2);
+               w(k->a, 0, K1_WIFI_JADRO_ODP) && w(k->b, 0, (int32_t)K1_WIFI_JADRO_MAKS) &&
+               (k->a > 0 || k->b == 0) && w(k->c, 0, 1) && zera(k, 3);
     case K1_KOM_SIEC_WIFI_SIEC:
         return kier == K1_KIER_DO_NADZORCY && siec(k);
     case K1_KOM_WIFI_SIEC:

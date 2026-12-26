@@ -273,6 +273,7 @@ cat > "$T/rob/jadro/wersja.env" <<'EOF'
 K1_JADRO_WERSJA=7.3.5
 K1_JADRO_SHA256=0000000000000000000000000000000000000000000000000000000000000000
 K1_JADRO_URL=https://example.invalid
+K1_MIKROKOD_WERSJA=3.20260925.1~deb13u1
 EOF
 printf 'pkg1 1.0\n' > "$T/rob/strefy/baza.txt"
 printf 'firefox-esr 140.1\n' > "$T/rob/strefy/przegladarka.txt"
@@ -287,6 +288,14 @@ cat > "$T/rob/scripts/odswiez-strefe.py" <<'EOF'
 import os, sys
 if "--aplikacje" in sys.argv:
     print("discord")
+    sys.exit(0)
+if "--mikrokod" in sys.argv: # ROBOT_TEST_MIKROKOD: a newer package, or an error of its source
+    m = os.environ.get("ROBOT_TEST_MIKROKOD", "")
+    if m == "blad":
+        sys.exit("Debian")
+    if m:
+        s = open("jadro/wersja.env").read()
+        open("jadro/wersja.env", "w").write(s.replace("3.20260925.1~deb13u1", m))
     sys.exit(0)
 open("strefy/przegladarka.txt", "w").write("firefox-esr 140.2\n")
 open("strefy/discord.txt", "w").write("libnss3 3.111\n")
@@ -308,6 +317,16 @@ grep -q '^## \[0.22.3\] — ' "$T/rob/CHANGELOG.md" && ok || zle "robot.sh: wpis
 # 0.25.0 (ADR 0094): the same compatibility of the base — the application's table and version stay (its own robot)
 rowne "$(cat "$T/rob/strefy/discord.txt")" "libnss3 3.110" "robot.sh: tabela aplikacji bez nowej zgodności bez zmian"
 rowne "$(cut -d' ' -f2 "$T/rob/strefy/sklep.txt")" 1.0.0 "robot.sh: wersja aplikacji bez nowej zgodności bez zmian"
+# 0.31.0 (ADR 0119): a newer microcode of Intel in the entry; an error of its source holds nothing
+r checkout -q -- VERSION CHANGELOG.md strefy/przegladarka.txt
+OUT=$(ROBOT_TEST_MIKROKOD=3.20270210.1 ROBOT_RELEASES_URL="file://$T/releases.json" bash "$T/rob/scripts/robot.sh")
+grep -q '^- \*\*Intel processor microcode\*\* (2027-02-10)' "$T/rob/CHANGELOG.md" &&
+    grep -q '^- \*\*Mikrokod procesorów Intela\*\* (2027-02-10)' "$T/rob/CHANGELOG.md" && ok || zle "robot.sh: mikrokod w obu językach wpisu"
+printf '%s\n' "$OUT" | grep -q '^galaz=robot/mikrokod-przegladarka-' && ok || zle "robot.sh: gałąź z mikrokodem"
+r checkout -q -- VERSION CHANGELOG.md strefy/przegladarka.txt jadro/wersja.env
+OUT=$(ROBOT_TEST_MIKROKOD=blad ROBOT_RELEASES_URL="file://$T/releases.json" bash "$T/rob/scripts/robot.sh" 2>/dev/null)
+printf '%s\n' "$OUT" | grep -qx 'co=zmiana' && printf '%s\n' "$OUT" | grep -q '^::warning title=Intel microcode' && ok ||
+    zle "robot.sh: błąd źródła mikrokodu nie zatrzymuje reszty"
 # a new compatibility: the table follows the base and the application gets a new version
 r checkout -q -- VERSION CHANGELOG.md strefy/przegladarka.txt
 OUT=$(ROBOT_TEST_BAZA=1 ROBOT_RELEASES_URL="file://$T/releases.json" bash "$T/rob/scripts/robot.sh")

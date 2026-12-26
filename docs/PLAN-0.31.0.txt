@@ -1,0 +1,33 @@
+K1 0.31.0 BETA — ZABEZPIECZENIA I DROBIAZGI Z CODZIENNOŚCI
+==========================================================
+Zakres zamrożony (decyzje właściciela 2026-12-26). Całość idzie jako jedno wydanie do gałęzi Beta. Stan: docs/DO_ZROBIENIA.txt.
+
+0. ZASADY
+---------
+- Łatki jądra K1 nie mogą zatrzymać robota: jądro z poprawkami jest ważniejsze niż nasza łatka (ADR 0119).
+- Robot działa dalej na `main`; Beta dociąga `main` przed scaleniem.
+- Wzorce okien zmieniają się dopiero po „OK” właściciela na arkusz „przed / po”.
+
+1. KROKI
+--------
+[x] 1. Plan, ADR-y, opisy.
+[x] 2. Jądro: łatki K1 (strony ITS, cisza na zamkniętych portach), mikrokod Intela, wydanie bez portu szeregowego
+       (ADR 0119; RYZYKA R10, R67, R79, R126).
+[x] 3. Sieć: ochrona ramek Wi-Fi, radio odpoczywa przy kablu, zgoda na nową kartę sieciową z USB, router tylko dla zwykłej
+       sesji, zegar porównany z serwerem HTTPS, AES w stałym czasie (ADR 0120; R66, R69, R70, R74, R75, R85).
+[x] 4. Klucz do danych znika z pamięci na czas snu, gdy jest hasło (R142).
+[x] 5. Nadzorca nie czyta sam obcych danych (R23).
+[x] 6. Pismo chińskie, japońskie i koreańskie oraz emoji w Notatkach i strefach; okno powitalne Discorda na środku; duże okna
+       nie wchodzą pod dolny pasek na małych ekranach.
+[x] 7. Łącznik sieci stref w osobnym procesie (ADR 0124; R84). Pomiar: ok. 4 µs na pytanie, dwa pytania na nowe połączenie, bajty stron
+       idą jak dotąd — zostaje w tej wersji.
+[x] 8. CI: fuzzing wszystkich parserów co noc, klucz podpisu tylko dla `main` i `beta` (ADR 0125; R91, R132).
+[x] 9. Ustawienia → Przeglądarka: nowy układ z zakładkami.
+[x] 10. Ekran powitalny także przy pierwszym starcie z ISO w maszynie wirtualnej.
+[x] 11. K1 w VirtualBoksie (komentarz z YouTube, właściciel 2026-12-26: „dodaj poprawki do tej bety”): sieć PCnet, dźwięk AC'97,
+        rada o wirtualizacji dla maszyny wirtualnej, a z płyty ISO — że nie ma na niej przeglądarki.
+[ ] 12. Porządki, pełne testy, prawdziwy Discord na stanowisku, wydanie 0.31.0 BETA.
+
+2. NIE TERAZ
+------------
+WPA3 (SAE), DNS przez HTTPS (dostawcę wybiera właściciel), CET i kCFI w jądrze i programach.

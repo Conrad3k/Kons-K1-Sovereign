@@ -4,11 +4,11 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md`](../README.md),
 [`SECURITY`](../SECURITY); po angielsku: [`README.en.md`](../README.en.md). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.30.2)
+## Co już jest (0.31.0)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
-  (K1 dobiera ją do ekranu sam). Pulpit z ikonami, paskiem na dole, menu Start i paskiem na górze: sieć, bateria, jasność, dźwięk, zegar.
+  (K1 dobiera ją do ekranu sam). Pismo chińskie, japońskie i koreańskie oraz emoji w oknach K1 i na stronach. Pulpit z ikonami, paskiem na dole, menu Start i paskiem na górze: sieć, bateria, jasność, dźwięk, zegar.
 - **Aplikacje K1:** Pliki, Notatki, Podgląd zdjęć (PNG, JPEG, GIF, BMP, WebP), Muzyka (MP3, FLAC, WAV, Ogg Vorbis, także Hi-Res),
   Zegar z drugim miastem świata, Kalkulator, Zasoby, Ustawienia, Sklep, Instalator.
 - **Pliki:** foldery jak w Windows, Kosz, przeciąganie (także na okna Notatek, Podglądu i Muzyki), „Otwórz za pomocą”. Wszystko leży
@@ -21,14 +21,14 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.md
   czemu użytkownik pozwoli, a K1 pokazuje wtedy znak na pasku.
 - **Laptop:** gładzik z powiększaniem dwoma palcami i gestami trzema palcami, plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii.
 - **Bezpieczeństwo:** Secure Boot z kluczem K1, hasło tylko na ekranie zabezpieczeń (Ctrl+Alt+Del) i przy włączaniu, zgoda na nową
-  klawiaturę z USB, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
+  klawiaturę i kartę sieciową z USB, klucz do danych poza pamięcią na czas snu, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
 
 **Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI, USB
 i Bluetooth, kart Wi-Fi Broadcom i nowszych Qualcomm (WCN6855, WCN7850), głośników ze wzmacniaczami Cirrus, hibernacji, usypiania po
 bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
 
 ## Uruchom w maszynie wirtualnej
-1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (ok. 55 MB; bez przeglądarki — K1 nie ma
+1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (ok. 64 MB; bez przeglądarki — K1 nie ma
    napędu CD; przeglądarka jest na pendrive'ie i dysku).
    (Albo Actions → „K1 build and tests” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
 2. **VirtualBox** (zalecany): Nowa maszyna → typ *Other Linux (64-bit)*, bez dysku twardego.
@@ -41,10 +41,12 @@ bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_
      **Ustawienia → Ekran** (tam też wielkość interfejsu — „Skala”; w maszynie wirtualnej K1 dobiera zwykle 100 %). Gdyby przy VMSVGA obraz w ogóle się nie pojawił, zmień kontroler na
      **VBoxSVGA** — wtedy K1 użyje obrazu z firmware (z EFI tylko 1024×768; większy:
      `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "NAZWA MASZYNY" VBoxInternal2/EfiGraphicsResolution 1920x1080`).
-   - Pamięć masowa: napęd optyczny → wybierz pobrany plik ISO. Sieć można wyłączyć. Dźwięk: kontroler „Intel HD
-     Audio” (K1 gra przez niego; bez karty okienko „Dźwięk” pisze, że komputer jej nie ma).
-   - Przeglądarki z ISO nie ma (jej obraz leży obok systemu na pendrive'ie albo dysku, a K1 nie czyta płyt) —
-     K1 pokaże okienko, że przeglądarka nie może ruszyć.
+   - Pamięć masowa: napęd optyczny → wybierz pobrany plik ISO. Sieć i dźwięk działają
+     na domyślnych kartach VirtualBoksa (także przy typie *Other/Unknown*); można je wyłączyć.
+   - Przeglądarki ani aplikacji ze Sklepu z ISO nie ma: ich obrazy leżą obok systemu na pendrive'ie albo dysku, a K1 nie czyta
+     płyt. Wtedy K1 pokaże okienko, że jej tu nie ma. Do przeglądarki trzeba obrazu na pendrive'a (niżej) i wirtualizacji
+     w samej maszynie: System → Procesor → „Enable Nested VT-x/AMD-V” (gdy pole jest szare:
+     `VBoxManage modifyvm "NAZWA MASZYNY" --nested-hw-virt on`). Najpewniej działa na prawdziwym komputerze.
 3. Uruchom. Po kilku sekundach pojawi się pulpit. Z myszą PS/2 kliknij w okno maszyny, żeby ją „złapać”
    (prawy Ctrl ją uwalnia). Polskie znaki: prawy Alt + litera (np. prawy Alt + a = ą).
 4. Wyłączenie: znak K1 na dolnym pasku → **Wyłącz**.
@@ -166,9 +168,15 @@ indziej — ani do repozytorium, ani do rozmowy z asystentem.**
    `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`
 2. Skopiuj wynik (44 znaki, kończy się `=`). Zapisz go też w bezpiecznym miejscu (menedżer haseł) —
    bez niego nie da się wydać aktualizacji, którą przyjmie zainstalowany K1.
-3. GitHub → repozytorium projektu → **Settings** → **Secrets and variables** → **Actions** →
-   **New repository secret**: Name `K1_KLUCZ_PODPISU`, Secret: wklejony wynik → **Add secret**.
-4. Następne wydanie będzie podpisane (opis wydania: „System: podpisane kluczem K1”). Zainstaluj je
+3. GitHub → repozytorium projektu → **Settings** → **Environments** → **New environment** → nazwa `release-signing` → **Configure environment**
+   (gdy już jest na liście, wystarczy ją otworzyć).
+4. **Deployment branches and tags** → **Selected branches and tags** → **Add deployment branch or tag rule** → `main`, potem tak samo `beta`.
+   Od tej chwili klucz dostają tylko wydania, nigdy PR (ADR 0125).
+5. Niżej **Environment secrets** → **Add environment secret**: Name `K1_KLUCZ_PODPISU`, Value: wklejony wynik → **Add secret**.
+6. Jeśli klucz był dotąd sekretem całego repozytorium: gdy na Głównej jest K1 0.31.0 albo nowszy, usuń stary wpis (**Settings** → **Secrets and
+   variables** → **Actions** → **Repository secrets** → `K1_KLUCZ_PODPISU` → kosz). Sprawdzenie: **Actions** → **Daily announcement** → **Run
+   workflow** na `main` kończy się na zielono.
+7. Następne wydanie będzie podpisane (opis wydania: „System: podpisane kluczem K1”). Zainstaluj je
    **od nowa** albo zaktualizuj — od tej chwili zainstalowany K1 przyjmie tylko wersje podpisane tym kluczem.
    Ten sam sekret daje też klucz do Secure Boot — nic więcej nie trzeba.
 

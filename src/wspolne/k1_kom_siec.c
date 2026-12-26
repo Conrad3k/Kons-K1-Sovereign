@@ -59,6 +59,8 @@ int k1_kom_sprawdz_siec(const struct k1_komunikat *k, enum k1_kanal_kierunek kie
                 (k->b == K1_SIEC_WIFI && (k->c & K1_SIEC_KF_STEROWNIK))) &&
                (!(k->c & (K1_SIEC_KF_RATUNEK | K1_SIEC_KF_MILCZY)) || /* not a card in use, one of the two */
                 !(k->c & (K1_SIEC_KF_AKTYWNA | K1_SIEC_KF_USB | K1_SIEC_KF_KABEL))) &&
+               (!(k->c & K1_SIEC_KF_BEZ_ZGODY) || /* 0.31.0: wired, on USB, with a driver — and off */
+                (k->b == K1_SIEC_PRZEWODOWA && k->c == (K1_SIEC_KF_BEZ_ZGODY | K1_SIEC_KF_USB | K1_SIEC_KF_STEROWNIK))) &&
                (k->c & (K1_SIEC_KF_RATUNEK | K1_SIEC_KF_MILCZY)) != (K1_SIEC_KF_RATUNEK | K1_SIEC_KF_MILCZY) && zera(k, 3);
     case K1_KOM_SIEC_SZCZEGOLY:
         k1_siec_mac_z_pol(k->c, k->d, mac);

@@ -12,6 +12,7 @@
 #include "k1_log.h"
 #include "k1_memfd.h"
 #include "k1_uslugi.h"
+#include "monocypher.h"
 #include "skarbiec.h"
 
 enum {
@@ -62,6 +63,13 @@ static const struct prawa {
 static uint8_t lista[K1_DOK_LISTA_MAKS];
 static struct k1_dok_wpis wybrane[K1_DOK_MAKS];
 static uint8_t kawalek[K1_DOK_KAWALEK];
+
+void dok_wymaz_bufory(void)
+{
+    crypto_wipe(lista, sizeof lista);
+    crypto_wipe(kawalek, sizeof kawalek);
+    dok_wymaz_tresc();
+}
 
 /* A write in progress of each client channel (0.8.1 step 4): at most one; a closed channel abandons it. */
 #define KANALOW 16

@@ -75,6 +75,7 @@ struct k1_magazyn {
     struct k1_mag_dysk *d;
     uint32_t format;            /* 2 (0: closed) */
     uint8_t klucz[32], uuid[16];
+    int bez_klucza;             /* 0.31.0: the key was wiped for the time of sleep — nothing is read or written */
     uint64_t generacja;
     uint64_t na_dysku;          /* 0.13.0 step 2: the last generation of the header written and synced (epoka.c) */
     uint32_t haslo, argon_kib, argon_przejscia;
@@ -136,6 +137,12 @@ int k1_mag_paczka_koniec(struct k1_magazyn *m);
 int k1_mag_zmien_haslo(struct k1_magazyn *m, const char *nowe);
 /* Checks `haslo` (NULL = no password) against the open vault without changing anything (Argon2id). */
 int k1_mag_sprawdz_haslo(struct k1_magazyn *m, const char *haslo);
+
+/* 0.31.0 (ADR 0121): the computer goes to sleep — the master key of an open vault with a password leaves the memory
+ * (K1_MAG_ARG: no password, or writes not committed); until k1_mag_przywroc_klucz takes it out of the header's wrapped key
+ * again with the right password, reading and writing fail with K1_MAG_HASLO. The index (names, places) stays. */
+int k1_mag_zapomnij_klucz(struct k1_magazyn *m);
+int k1_mag_przywroc_klucz(struct k1_magazyn *m, const char *haslo);
 
 /* Compaction (ADR 0036): the live objects of the segment with the least of them move to the head, and the segment is
  * free again; worth doing when fewer than `rezerwa` + 2 segments are free and one would give a quarter of a segment

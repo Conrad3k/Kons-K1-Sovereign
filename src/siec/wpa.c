@@ -9,7 +9,7 @@
 #define WERSJA_2 2u
 
 void k1_wpa_start(struct k1_wpa *w, const uint8_t pmk[32], const uint8_t aa[6], const uint8_t spa[6],
-                  const uint8_t *rsn_ap, size_t dl_rsn_ap, int grupa)
+                  const uint8_t *rsn_ap, size_t dl_rsn_ap, int tryb)
 {
     k1_wpa_stop(w);
     memcpy(w->pmk, pmk, 32);
@@ -17,8 +17,9 @@ void k1_wpa_start(struct k1_wpa *w, const uint8_t pmk[32], const uint8_t aa[6], 
     memcpy(w->spa, spa, 6);
     w->dl_rsn_ap = dl_rsn_ap <= sizeof w->rsn_ap ? dl_rsn_ap : 0;
     memcpy(w->rsn_ap, rsn_ap, w->dl_rsn_ap);
-    w->grupa = grupa;
-    k1_wifi_rsn_nasz(grupa, w->rsn_nasz);
+    w->grupa = tryb == K1_WIFI_TRYB_WPA2_TKIP ? K1_WIFI_SZYFR_TKIP : K1_WIFI_SZYFR_CCMP;
+    w->pmf = tryb == K1_WIFI_TRYB_WPA2_PMF;
+    w->dl_rsn_nasz = k1_wifi_rsn_nasz(tryb, w->rsn_nasz);
     w->stan = K1_WPA_CZEKAM;
 }
 
@@ -60,7 +61,7 @@ static int wiadomosc_1(struct k1_wpa *w, const struct k1_eapol *e, const uint8_t
     w->licznik_1 = e->licznik;
     klucze_polaczenia(w, e->nonce);
     w->dl_ramki = k1_eapol_buduj(w->ramka, sizeof w->ramka, WERSJA_2 | K1_KI_PARY | K1_KI_MIC, e->licznik, w->snonce,
-                                 w->rsn_nasz, sizeof w->rsn_nasz, w->kck_t);
+                                 w->rsn_nasz, w->dl_rsn_nasz, w->kck_t);
     if (w->stan != K1_WPA_GOTOWE)
         w->stan = K1_WPA_PO_2;
     w->msg2 = 1;
@@ -110,13 +111,35 @@ static int klucz_grupy(struct k1_wpa *w, int id, const uint8_t *gtk, size_t dl, 
     return K1_WPA_A_KLUCZ_GRUPY;
 }
 
+/* 0.31.0: the key of protected management frames beside the group key; new → K1_WPA_A_KLUCZ_OCHRONY. */
+static int klucz_ochrony(struct k1_wpa *w, const struct k1_kde *k)
+{
+    if (!w->pmf || k->id_igtk == 0)
+        return 0;
+    memcpy(w->igtk, k->igtk, 16);
+    memcpy(w->ipn, k->ipn, 6);
+    w->id_igtk = k->id_igtk;
+    if (w->id_igtk_jest == k->id_igtk && memcmp(w->igtk_jest, k->igtk, 16) == 0)
+        return 0; /* already installed: never again, as the group key */
+    memcpy(w->igtk_jest, k->igtk, 16);
+    w->id_igtk_jest = k->id_igtk;
+    return K1_WPA_A_KLUCZ_OCHRONY;
+}
+
+/* Both keys of the network from the key data (message 3, group message 1): K1_WPA_A_* bits, or a reason. */
+static int klucze_sieci(struct k1_wpa *w, const struct k1_kde *k, const uint8_t rsc[8])
+{
+    int r = klucz_grupy(w, k->id_gtk, k->gtk, k->dl_gtk, rsc);
+    return r < 0 ? r : r | klucz_ochrony(w, k);
+}
+
 /* Message 3 (12.7.6.4): the router proves it knows the PMK, gives the group key; our answer is message 4. */
 static int wiadomosc_3(struct k1_wpa *w, const uint8_t *r, size_t n, const struct k1_eapol *e)
 {
-    uint8_t d[K1_EAPOL_DANE_MAKS], gtk[32];
-    const uint8_t *rsn = NULL;
-    size_t dl = 0, dl_rsn = 0, dl_gtk = 0;
-    int id = 0, wynik, akcje = K1_WPA_A_WYSLIJ, nowy;
+    uint8_t d[K1_EAPOL_DANE_MAKS];
+    struct k1_kde k;
+    size_t dl = 0;
+    int wynik, akcje = K1_WPA_A_WYSLIJ, nowy;
     if (w->stan != K1_WPA_PO_2 && w->stan != K1_WPA_GOTOWE)
         return K1_EAPOL_POZA_KOLEJNOSCIA;
     if (e->dl_klucza != 16)
@@ -129,13 +152,15 @@ static int wiadomosc_3(struct k1_wpa *w, const uint8_t *r, size_t n, const struc
         return wynik;
     w->licznik = e->licznik; /* a good MIC: the counter counts from here */
     w->licznik_jest = 1;
-    wynik = k1_eapol_kde(d, dl, &rsn, &dl_rsn, &id, gtk, &dl_gtk);
-    if (wynik == 0 && (dl_rsn != w->dl_rsn_ap || memcmp(rsn, w->rsn_ap, dl_rsn) != 0))
+    wynik = k1_eapol_kde(d, dl, &k);
+    if (wynik == 0 && (k.rsn == NULL || (w->pmf && k.id_igtk == 0)))
+        wynik = K1_EAPOL_ZLE_DANE; /* the element, and with protected management frames their key, must be there */
+    if (wynik == 0 && (k.dl_rsn != w->dl_rsn_ap || memcmp(k.rsn, w->rsn_ap, k.dl_rsn) != 0))
         wynik = K1_EAPOL_ZLE_RSN;
-    if (wynik == 0 && (wynik = klucz_grupy(w, id, gtk, dl_gtk, e->rsc)) >= 0)
+    if (wynik == 0 && (wynik = klucze_sieci(w, &k, e->rsc)) >= 0)
         akcje |= wynik;
     k1_wymaz(d, sizeof d);
-    k1_wymaz(gtk, sizeof gtk);
+    k1_wymaz(&k, sizeof k);
     if (wynik < 0)
         return wynik;
     if (nowy)
@@ -156,19 +181,20 @@ static int wiadomosc_3(struct k1_wpa *w, const uint8_t *r, size_t n, const struc
 /* Group message 1 (12.7.7.2): a new group key; our answer is group message 2. */
 static int grupa_1(struct k1_wpa *w, const uint8_t *r, size_t n, const struct k1_eapol *e)
 {
-    uint8_t d[K1_EAPOL_DANE_MAKS], gtk[32];
-    size_t dl = 0, dl_gtk = 0;
-    int id = 0, wynik;
+    uint8_t d[K1_EAPOL_DANE_MAKS];
+    struct k1_kde k;
+    size_t dl = 0;
+    int wynik;
     if (w->stan != K1_WPA_GOTOWE)
         return K1_EAPOL_POZA_KOLEJNOSCIA;
     if ((wynik = sprawdz_i_rozwin(w, r, n, e, w->kck, w->kek, d, &dl)) != 0)
         return wynik;
     w->licznik = e->licznik;
-    wynik = k1_eapol_kde(d, dl, NULL, NULL, &id, gtk, &dl_gtk);
+    wynik = k1_eapol_kde(d, dl, &k);
     if (wynik == 0)
-        wynik = klucz_grupy(w, id, gtk, dl_gtk, e->rsc);
+        wynik = klucze_sieci(w, &k, e->rsc);
     k1_wymaz(d, sizeof d);
-    k1_wymaz(gtk, sizeof gtk);
+    k1_wymaz(&k, sizeof k);
     if (wynik < 0)
         return wynik;
     w->dl_ramki = k1_eapol_buduj(w->ramka, sizeof w->ramka, WERSJA_2 | K1_KI_MIC | K1_KI_BEZPIECZNY, e->licznik, NULL,

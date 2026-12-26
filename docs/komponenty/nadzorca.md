@@ -18,7 +18,8 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | Sprawa | Moduły | Więcej |
 |---|---|---|
 | pętla, usługi, klatki, logi, prośby pulpitu | `main.c`, `uslugi.c`, `profile.c`, `logi.c`, `prosby_pulpitu.c`, `dziecko.c` | niżej |
-| uśpienie, przyciski, blokada sesji | `sen.c`, `sen_zasady.c`, `sen_zrodla.c`, `przyciski.c`, `haslo_ekran.c` | niżej, `logowanie.md`, `ekran.md` |
+| uśpienie, przyciski, blokada sesji | `sen.c`, `sen_zasady.c`, `sen_zrodla.c`, `przyciski.c`, `haslo_ekran.c`, `klucz_sen.c` | niżej, `logowanie.md`, `ekran.md` |
+| dane, których K1 nie wytworzył | `zwiad.c` (pyta zwiadowcę) | `zwiadowca.md` |
 | urządzenia i zdarzenia jądra | `urzadzenia.c`, `wejscia.c`, `uevent.c`, `dyski.c` | niżej |
 | skarbiec i etapy startu | `skarb.c`, `powieksz.c`, `od_nowa.c` | niżej, `skarbiec.md` |
 | rozruch A/B, Secure Boot, TPM | `rozruch.c`, `efi.c`, `efi_wpis.c`, `tpm.c` | niżej, `instalator.md` |
@@ -30,6 +31,7 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | strefy | `strefy*.c`, `obraz_strefy.c`, `pamiec_stref.c`, `sesje.c` | niżej, `strefa.md`, `raptor-bridge.md` |
 | Sklep | `sklep*.c` | `sklep.md` |
 | karta graficzna stref, filmy | `karta.c`, `posrednik.c`, `filmy.c` | `posrednik.md`, `filmy.md` |
+| łączniki sieci stref | `laczniki.c` | `lacznik.md` |
 | dźwięk, jasność | `dzwiek.c`, `dzwiek_karta.c`, `jasnosc.c` | `dzwiek.md`, `ekran.md` |
 | bateria, energia, Zasoby | `bateria.c`, `energia*.c`, `karta_stan.c`, `karta_pomiar.c`, `zasoby*.c` | niżej |
 | kanał testowy | `test.c` | niżej |
@@ -87,6 +89,7 @@ programem przy każdej budowie. Program testowy (tylko obraz testowy) stoi poza 
 | `instalator` (na prośbę) | 105 | sterowanie, źródło, cel (dysk, jego K1-EFI albo okno zapisu) | `pread64`, `pwrite64`, `fdatasync`, `getrandom` | 64 MiB | 16 | 16 KiB |
 | `czytnik` (na prośbę Plików, jeden na pendrive, do czterech) | 106 | nadzorca, pendrive tylko do odczytu, klienci od nadzorcy | `pread64`, `memfd_create` | 96 MiB | 24 | 17 MiB |
 | `pisarz` (po geście w Plikach, na jedno zadanie) | 113 | Pliki, pendrive do zapisu (`O_EXCL`) | `pread64`, `pwrite64`, `fdatasync` | 96 MiB | 16 | 0 |
+| `zwiadowca` (jedno pytanie nadzorcy, jeden proces) | 114 | pytanie i odpowiedź (memfd), nośnik tylko do odczytu | `pread64` | 4 MiB | 8 | 64 KiB; 5 s procesora |
 | `dekoder` (na prośbę Plików, Podglądu) | 107 | klient | `memfd_create` | 1216 MiB, najwyżej 1/6 pamięci komputera | 8 | 17 MiB; `RLIMIT_AS` 1152 MiB, 20 s procesora |
 | `dekoder_muzyki` (na prośbę Muzyki) | 112 | Muzyka | `memfd_create` | 896 MiB | 16 | 16 MiB; `RLIMIT_AS` 832 MiB, 300 s procesora |
 
@@ -115,6 +118,7 @@ nie podano) jest ostatnią kolumną wiersza `K1_APLIKACJE`. fd 3 to ekran, dalsz
 | `strefa` — VMM (ADR 0042) | 3xx, z wiersza `K1_STREFY` | ekran, `/dev/kvm`, jądro, obraz; dalsze — `strefa.md`, „Uprawnienia” | `ioctl` typu KVM (0xAE), `memfd_create`, `ftruncate`, `eventfd2`, `futex`, `getrandom`, `pread64`, `shutdown`, `clone` tylko `CLONE_THREAD`, `getsockopt` tylko `SO_ERROR`, `fallocate` tylko dziura; `pids.max` 1 + procesory + 6 + 4 | gościa + 184 MiB, z szybką grafiką też pamięć karty |
 | `filmy` (ADR 0049) | 109; 400 + nr strefy | klient, węzeł render i915; dma-buf przy klatce | `getuid`, `geteuid`, 21 numerów `ioctl` karty | 608 MiB |
 | `posrednik` (ADR 0049 pkt 7) | 110; 500 + nr strefy | klient, węzeł render (amdgpu: jeszcze raz dla każdego kontekstu gościa) | 33 numery `ioctl` karty | 896 MiB; u strefy ćwierć pamięci komputera (768 MiB–4 GiB) + 128 MiB |
+| `lacznik` (ADR 0124) | 600 + nr strefy | VMM strefy, gniazdo do serwera DNS | `getrandom` | 8 MiB |
 
 `filmy` i `posrednik` z UID 109 i 110 to pytania przy starcie: co karta umie. Numery `ioctl` karty: `src/nadzorca/ioctle_karty.h`.
 
@@ -296,9 +300,12 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - `jezyk.c`: kopia języka i motywu jest w grubenv nośnika startu (`k1_jezyk=p|a`, `k1_motyw=j|c`), bo ekran hasła, ekran ratunkowy
   i pierwszy start po instalacji są przed skarbcem. Nadzorca czyta ją przy starcie, daje ekranowi (`JEZYK`) po każdym jego starcie
   i zapisuje, gdy ekran powie, że obowiązuje coś innego (najwyżej jeden zapis naraz, tylko 1024 B grubenv).
+- Razem z językiem ekran dostaje plik zapasowych znaków z rdzenia (`ZNAKI`, ADR 0123).
 - Strefa dostaje język i motyw przy starcie (`strefy.c`); zmiana języka każe Sklepowi sprawdzić katalog tego języka (`sklep.md`).
 - `powitanie.c`: `POWITANIE` do gui jako pierwszy komunikat — nośnik startu (`K1_POWIT_*`) i czy dane na nim zostają. W obrazie
-  testowym zawsze „dysk”, chyba że jest dysk-znak `k1-test-powitanie`. `URUCHOM` Instalatora z b = 1 — okno w miejscu karty.
+  testowym zawsze „dysk”, chyba że jest dysk-znak `k1-test-powitanie` (wtedy „pendrive”) albo `k1-test-plyta` (wtedy prawdziwy
+  nośnik). Płytę (ISO w maszynie wirtualnej) nadzorca poznaje po tym, że system działa, a jego nośnika nigdzie nie ma: jądro K1 nie
+  ma sterownika napędów CD. `URUCHOM` Instalatora z b = 1 — okno w miejscu karty.
 - **Pierwszy start pendrive'a na komputerze z K1** (ADR 0106): gdy partycja danych pendrive'a jest jeszcze pusta, a na dysku jest
   jedna K1-DANE, skarbiec dostaje tę z pendrive'a, a `POWITANIE` ma c = 1. `POWITANIE_DYSK` od pulpitu zamyka sesję i otwiera ją
   z partycją na dysku.
@@ -315,7 +322,9 @@ i zamknięta pokrywa (`przyciski.c`: urządzenia ACPI, które nie mają żadnego
 z powodem w logu, gdy K1 się wyłącza, zapisuje dysk (instalacja, aktualizacja) albo jądro nie umie spać; pokrywa — także, gdy jest inny monitor.
 
 **Przebieg (`sen.c`):**
-1. magazyn ma hasło → blokada sesji (`haslo_ekran.c`: `BLOKADA` a = 1 do ekranu, start `logowanie`);
+1. magazyn ma hasło → blokada sesji (`haslo_ekran.c`: `BLOKADA` a = 1 do ekranu, start `logowanie`); strefy zapisują dysk (`STREFA_KLUCZ` a = 1),
+   a gdy ekran zgaśnie i minie 1 s — skarbiec kończy zapisy i wymazuje klucz do danych (`klucz_sen.c`: `SKARB_KLUCZ` tam i z powrotem, najwyżej
+   6 s; ADR 0121). Klucz wraca z hasłem (`BLOKADA` od skarbca), wtedy strefy dostają `STREFA_KLUCZ` a = 0;
 2. `SEN` a = 1 → ekran gasi obraz i odpowiada `SEN_EKRAN` a = 1 (najwyżej 4 s czekania); pokrywa otwarta w tej chwili przerywa uśpienie, o które poprosiła;
 3. budzik zegara sprzętowego (`/dev/rtc0`) i `mem` do `/sys/power/state`; jądro wybiera S3 albo S0ix. Odmowa → jeszcze raz po 2 s, potem ekran wraca
    z wiadomością „Komputer nie zasnął”, a w logu jest krok i urządzenie, które odmówiło (`suspend_stats`);

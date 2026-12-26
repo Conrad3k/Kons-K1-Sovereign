@@ -200,21 +200,57 @@ int owin(struct k1_magazyn *m, const char *haslo)
 
 /* ---- the password of an open vault ---- */
 
-int k1_mag_sprawdz_haslo(struct k1_magazyn *m, const char *haslo)
+/* The master key out of the wrapped one: K1_MAG_OK, K1_MAG_HASLO for another password. */
+static int odwin(const struct k1_magazyn *m, const char *haslo, uint8_t klucz[32])
 {
-    uint8_t kek[32], ad[44], klucz[32];
-    int r, ok;
+    uint8_t kek[32], ad[44];
+    int r;
     if ((haslo != NULL) != (m->haslo != 0))
         return K1_MAG_HASLO;
     r = klucz_owijajacy(haslo, m->uuid, m->sol, m->argon_kib, m->argon_przejscia, kek);
     if (r != K1_MAG_OK)
         return r;
     ad_owiniecia(m->uuid, m->sol, m->haslo ? FLAGA_HASLO : 0, m->argon_kib, m->argon_przejscia, ad);
-    ok = crypto_aead_unlock(klucz, m->owiniety + 24, kek, m->owiniety, ad, sizeof ad, m->owiniety + 40, 32) == 0 &&
-         crypto_verify32(klucz, m->klucz) == 0;
+    if (crypto_aead_unlock(klucz, m->owiniety + 24, kek, m->owiniety, ad, sizeof ad, m->owiniety + 40, 32) != 0)
+        r = K1_MAG_HASLO;
     crypto_wipe(kek, sizeof kek);
+    return r;
+}
+
+int k1_mag_sprawdz_haslo(struct k1_magazyn *m, const char *haslo)
+{
+    uint8_t klucz[32] = { 0 };
+    int r;
+    if (m->bez_klucza)
+        return K1_MAG_HASLO;
+    r = odwin(m, haslo, klucz);
+    if (r == K1_MAG_OK && crypto_verify32(klucz, m->klucz) != 0)
+        r = K1_MAG_HASLO;
     crypto_wipe(klucz, sizeof klucz);
-    return ok ? K1_MAG_OK : K1_MAG_HASLO;
+    return r;
+}
+
+int k1_mag_zapomnij_klucz(struct k1_magazyn *m)
+{
+    if (m->format == 0 || !m->haslo || m->paczka || m->do_zatwierdzenia)
+        return K1_MAG_ARG;
+    crypto_wipe(m->klucz, sizeof m->klucz);
+    crypto_wipe(mag_bufor, sizeof mag_bufor);
+    m->bez_klucza = 1;
+    return K1_MAG_OK;
+}
+
+int k1_mag_przywroc_klucz(struct k1_magazyn *m, const char *haslo)
+{
+    int r;
+    if (!m->bez_klucza)
+        return K1_MAG_ARG;
+    r = odwin(m, haslo, m->klucz);
+    if (r == K1_MAG_OK)
+        m->bez_klucza = 0;
+    else
+        crypto_wipe(m->klucz, sizeof m->klucz);
+    return r;
 }
 
 int k1_mag_zmien_haslo(struct k1_magazyn *m, const char *nowe)
@@ -222,6 +258,8 @@ int k1_mag_zmien_haslo(struct k1_magazyn *m, const char *nowe)
     uint8_t sol[16], owiniety[OWINIETY_DL];
     uint32_t haslo = m->haslo;
     int r;
+    if (m->bez_klucza)
+        return K1_MAG_HASLO;
     memcpy(sol, m->sol, sizeof sol);
     memcpy(owiniety, m->owiniety, sizeof owiniety);
     r = owin(m, nowe);

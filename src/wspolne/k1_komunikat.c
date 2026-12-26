@@ -31,7 +31,7 @@ static int sprawdz_typ(const struct k1_komunikat *k, enum k1_kanal_kierunek kier
            k1_kom_sprawdz_pisarz(k, kier) || k1_kom_sprawdz_dekoder(k, kier) || k1_kom_sprawdz_siec(k, kier) || k1_kom_sprawdz_wifi(k, kier) ||
            k1_kom_sprawdz_strefa(k, kier) || k1_kom_sprawdz_filmy(k, kier) ||
            k1_kom_sprawdz_posrednik(k, kier) || k1_kom_sprawdz_pobrane(k, kier) || k1_kom_sprawdz_dzwiek(k, kier) ||
-           k1_kom_sprawdz_muzyka(k, kier) || k1_kom_sprawdz_sen(k, kier);
+           k1_kom_sprawdz_muzyka(k, kier) || k1_kom_sprawdz_sen(k, kier) || k1_kom_sprawdz_lacznik(k, kier);
 }
 
 int k1_komunikat_sprawdz(const void *buf, size_t len, enum k1_kanal_kierunek kierunek, struct k1_komunikat *out)
@@ -50,7 +50,8 @@ int k1_komunikat_sprawdz(const void *buf, size_t len, enum k1_kanal_kierunek kie
 
 int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
 {
-    return ((typ == K1_KOM_KLIENT || typ == K1_KOM_PODSWIETLENIE) && kierunek == K1_KIER_STEROWANIE) ||
+    return ((typ == K1_KOM_KLIENT || typ == K1_KOM_PODSWIETLENIE || typ == K1_KOM_ZNAKI) && kierunek == K1_KIER_STEROWANIE) ||
+           (typ == K1_KOM_ZNAKI && kierunek == K1_KIER_OD_EKRANU) || /* 0.31.0 */
            (typ == K1_KOM_POWIERZCHNIA && kierunek == K1_KIER_DO_EKRANU) ||
            (typ == K1_KOM_TEST_GNIAZDO && kierunek == K1_KIER_OD_NADZORCY) ||
            (typ == K1_KOM_SKARB_KLIENT && kierunek == K1_KIER_STEROWANIE) ||
@@ -78,6 +79,7 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
            (typ == K1_KOM_FILMY_OKNO && kierunek == K1_KIER_DO_FILMOW) || /* 0.10.9 step 2: the decoder's window */
            ((typ == K1_KOM_POSR_OKNO || typ == K1_KOM_POSR_WSPOLNA) && kierunek == K1_KIER_DO_POSREDNIKA) ||
            (typ == K1_KOM_POSR_DMABUF && kierunek == K1_KIER_OD_POSREDNIKA) || /* …and a buffer for the VMM */
+           ((typ == K1_KOM_LACZNIK_OKNO || typ == K1_KOM_LACZNIK_DNS) && kierunek == K1_KIER_DO_LACZNIKA) || /* 0.31.0 */
            (typ == K1_KOM_DEK_PIKSELE && kierunek == K1_KIER_OD_DEKODERA) ||
            ((typ == K1_KOM_DZWIEK_KARTA || typ == K1_KOM_DZWIEK_KLIENT) && kierunek == K1_KIER_STEROWANIE) ||
            (typ == K1_KOM_DZWIEK_OTWORZ && kierunek == K1_KIER_DO_DZWIEKU) ||  /* …the ring of a stream */

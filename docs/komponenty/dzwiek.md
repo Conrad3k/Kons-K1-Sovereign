@@ -21,7 +21,7 @@ Klienci są wrodzy (od kroku 3 VMM strefy mówi w imieniu gościa). Usługa:
   bierze żadnego indeksu ani pozycji — liczy sama;
 - klient, który łamie zasady albo wysyła 16 złych komunikatów, traci kanał; zalew czeka na swoją kolej (najwyżej 32
   komunikaty klienta na obieg pętli) — inni klienci i karta są obsługiwani dalej.
-Sterownik HD Audio w jądrze jest w zasięgu tylko usługi (RYZYKA R107). W logu tylko liczby i nazwy karty i kodeka (z jądra),
+Sterownik karty w jądrze (HD Audio, a w maszynach wirtualnych AC'97) jest w zasięgu tylko usługi (RYZYKA R107). W logu tylko liczby i nazwy karty i kodeka (z jądra),
 nigdy próbki.
 
 ## Uprawnienia

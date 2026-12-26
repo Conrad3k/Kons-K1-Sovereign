@@ -1,12 +1,13 @@
 /* K1 — host test of the zones' connector (0.10.0 step 2, ADR 0043 T9): SOCKS5 as the browser speaks it and what we
- * refuse (src/strefa/lacznik.c), DNS questions and hostile answers, the owner's D3 rule (k1_siec_dla_strefy) and the
+ * refuse (src/lacznik/protokoly.c), DNS questions and hostile answers, the owner's D3 rule (k1_siec_dla_strefy) and the
  * messages between nadzorca and a zone's VMM (k1_kom_strefa.c). Answers are built here byte by byte. */
 #include <string.h>
 
 #include "k1_komunikat.h"
 #include "k1_siec.h"
 #include "k1_test_host.h"
-#include "lacznik.h"
+#include "linia.h"
+#include "protokoly.h"
 
 #define IP(a, b, c, d) ((uint32_t)(a) << 24 | (uint32_t)(b) << 16 | (uint32_t)(c) << 8 | (uint32_t)(d))
 
@@ -152,8 +153,8 @@ static void t_komunikaty(void)
 {
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 1, (int32_t)IP(93, 184, 216, 34), 443, K1_STREFA_TCP, 0, 0),
                  K1_KIER_DO_NADZORCY));
-    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, K1_STREFA_POLACZENIA_MAKS, 0, 0, K1_STREFA_DNS, 0, 0),
-                 K1_KIER_DO_NADZORCY));
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 0, 0, 0, K1_STREFA_DNS, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 1, 0, 0, K1_STREFA_DNS, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 0, (int32_t)IP(1, 2, 3, 4), 443, 0, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, K1_STREFA_POLACZENIA_MAKS + 1, (int32_t)IP(1, 2, 3, 4), 443, 0,
                                     0, 0), K1_KIER_DO_NADZORCY));
@@ -166,16 +167,23 @@ static void t_komunikaty(void)
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 1, (int32_t)IP(1, 2, 3, 4), 80, 2, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 1, (int32_t)IP(1, 2, 3, 4), 80, 0, 1, 0), K1_KIER_DO_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 1, (int32_t)IP(1, 2, 3, 4), 80, 0, 0, 0), K1_KIER_OD_NADZORCY));
-    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 3, K1_STREFA_DNS, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 0, K1_STREFA_DNS, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 3, K1_STREFA_DNS, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 3, K1_STREFA_POBRANE, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 3, K1_STREFA_FILMY, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
-    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 3, K1_STREFA_UDP + 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 3, K1_STREFA_LACZNIK + 1, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     /* 0.13.2 step 3 (ADR 0063 pkt 4): the zone's film decoder — obiekt 0, nothing else; the answers with obiekt 0 */
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 0, 0, 0, K1_STREFA_FILMY, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 1, 0, 0, K1_STREFA_FILMY, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 0, 1, 0, K1_STREFA_FILMY, 0, 0), K1_KIER_DO_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 0, 0, 0, K1_STREFA_FILMY, 1, 0), K1_KIER_DO_NADZORCY));
-    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 0, 0, 0, K1_STREFA_DNS, 0, 0), K1_KIER_DO_NADZORCY));
+    /* 0.31.0 (ADR 0124): …and its connector, the same way */
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 0, 0, 0, K1_STREFA_LACZNIK, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 2, 0, 0, K1_STREFA_LACZNIK, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 0, 0, 7, K1_STREFA_LACZNIK, 0, 0), K1_KIER_DO_NADZORCY));
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 0, K1_STREFA_LACZNIK, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_ODMOWA, 0, K1_STREFA_ODM_LIMIT, K1_STREFA_LACZNIK, 0, 0, 0),
+                 K1_KIER_OD_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_POLACZ, 0, 0, 0, K1_STREFA_FILMY, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 0, K1_STREFA_FILMY, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 0, K1_STREFA_TCP, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
@@ -206,7 +214,7 @@ static void t_komunikaty(void)
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_GNIAZDO, 5, K1_STREFA_UDP, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_STREFA_ODMOWA, 5, K1_STREFA_ODM_ZGODA, K1_STREFA_UDP, 0, 0, 0),
                  K1_KIER_OD_NADZORCY));
-    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_ODMOWA, 5, K1_STREFA_ODM_ZGODA, K1_STREFA_UDP + 1, 0, 0, 0),
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_ODMOWA, 5, K1_STREFA_ODM_ZGODA, K1_STREFA_LACZNIK + 1, 0, 0, 0),
                   K1_KIER_OD_NADZORCY));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_STREFA_ODMOWA, 5, K1_STREFA_ODM_ZGODA, K1_STREFA_UDP, 1, 0, 0),
                   K1_KIER_OD_NADZORCY));
@@ -255,22 +263,22 @@ static void t_pobieranie(void)
     c.port = 8443;
     EXPECT(lacznik_cel(&c, K1_ZGODA_HOSTY, 0) == CEL_ODMOWA); /* NEGATIVE: an address given as numbers */
     EXPECT(lacznik_cel(&c, K1_ZGODA_HOSTY, 1) == CEL_SIEC);   /* …in the test of updates only */
-    EXPECT(lacznik_cel_dobry("latest/download/k1-ogloszenie.bin"));
-    EXPECT(lacznik_cel_dobry("latest/download/k1-ogloszenie2.bin")); /* 0.13.0 (ADR 0056) */
-    EXPECT(lacznik_cel_dobry("download/k1-v0.10.6/k1-0.10.6.k1a"));
-    EXPECT(!lacznik_cel_dobry(""));
-    EXPECT(!lacznik_cel_dobry("/etc/passwd"));
-    EXPECT(!lacznik_cel_dobry("download/../../x"));
-    EXPECT(!lacznik_cel_dobry("download/a b"));
-    EXPECT(!lacznik_cel_dobry("download/a?b=1"));
-    EXPECT(!lacznik_cel_dobry("Download/A"));
+    EXPECT(linia_cel_dobry("latest/download/k1-ogloszenie.bin"));
+    EXPECT(linia_cel_dobry("latest/download/k1-ogloszenie2.bin")); /* 0.13.0 (ADR 0056) */
+    EXPECT(linia_cel_dobry("download/k1-v0.10.6/k1-0.10.6.k1a"));
+    EXPECT(!linia_cel_dobry(""));
+    EXPECT(!linia_cel_dobry("/etc/passwd"));
+    EXPECT(!linia_cel_dobry("download/../../x"));
+    EXPECT(!linia_cel_dobry("download/a b"));
+    EXPECT(!linia_cel_dobry("download/a?b=1"));
+    EXPECT(!linia_cel_dobry("Download/A"));
     {
-        char d[LACZNIK_CEL_MAKS + 2];
+        char d[K1_STREFA_CEL_MAKS + 2];
         memset(d, 'a', sizeof d - 1);
         d[sizeof d - 1] = '\0';
-        EXPECT(!lacznik_cel_dobry(d));
-        d[LACZNIK_CEL_MAKS] = '\0';
-        EXPECT(lacznik_cel_dobry(d));
+        EXPECT(!linia_cel_dobry(d));
+        d[K1_STREFA_CEL_MAKS] = '\0';
+        EXPECT(linia_cel_dobry(d));
     }
 }
 

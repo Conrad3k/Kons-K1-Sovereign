@@ -1,5 +1,6 @@
 /* K1 — generic netlink (0.9.1, ADR 0041): requests to the kernel's nl80211 (Wi-Fi) and mac80211_hwsim (the tests) and
- * their answers. Used only by root processes: nadzorca and the test program — every sandbox has socket() forbidden.
+ * their answers. The socket: only in root processes, nadzorca and the test program
+ * — every sandbox has socket() forbidden; siec reads with the functions for attributes what nadzorca passes on to it (0.31.0).
  * A request is built in struct k1_nl_wiad (header, generic header, attributes; nested ones with k1_nl_zagniezdz);
  * k1_nl_wyslij sends it and calls `odp` for every answer until the kernel's acknowledgement or the end of a dump.
  * Attributes of an answer: k1_nl_atrybuty (every length checked — what the kernel sends is not trusted blindly). */

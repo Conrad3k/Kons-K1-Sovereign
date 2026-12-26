@@ -15,11 +15,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     static const uint8_t aa[6] = { 2, 0, 0, 0, 1, 0 }, spa[6] = { 2, 0, 0, 0, 0, 0 }, rsn[] = { 48, 2, 1, 0 };
     static struct k1_wpa w;
-    uint8_t pmk[32], los[32], m1[128], *p, g[32], kck[16] = { 0 };
-    const uint8_t *r = NULL;
-    size_t dl_r = 0, dl_g = 0;
+    uint8_t pmk[32], los[32], m1[128], *p, kck[16] = { 0 };
     struct k1_eapol e;
-    int wynik, id = 0;
+    struct k1_kde k;
+    int wynik;
     if (size < 1)
         return 0;
     p = malloc(size); /* its own buffer: ASan sees every read past its end */
@@ -28,7 +27,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     memcpy(p, data, size);
     memset(pmk, 0x42, sizeof pmk);
     memset(los, 0x24, sizeof los);
-    k1_wpa_start(&w, pmk, aa, spa, rsn, sizeof rsn, p[0] & 1 ? K1_WIFI_SZYFR_TKIP : K1_WIFI_SZYFR_CCMP);
+    k1_wpa_start(&w, pmk, aa, spa, rsn, sizeof rsn, K1_WIFI_TRYB_WPA2_CCMP + (p[0] & 4 ? 2 : p[0] & 1));
     if (p[0] & 2) { /* a real message 1 first */
         size_t n = k1_eapol_buduj(m1, sizeof m1, 0x008a, 1, los, NULL, 0, kck);
         m1[7] = 0;
@@ -37,15 +36,18 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             abort();
     }
     wynik = k1_wpa_odebrano(&w, p + 1, size - 1, los);
-    if (wynik < K1_EAPOL_POWOD_MIN || wynik > 15 || (wynik < 0 && w.dl_ramki != 0))
+    if (wynik < K1_EAPOL_POWOD_MIN || wynik > 31 || (wynik < 0 && w.dl_ramki != 0))
         abort();
     if (wynik > 0 && (wynik & K1_WPA_A_WYSLIJ) && (w.dl_ramki == 0 || w.dl_ramki > sizeof w.ramka ||
                                        k1_eapol_czytaj(w.ramka, w.dl_ramki, &e) != 0))
         abort();
     if (wynik > 0 && (wynik & K1_WPA_A_KLUCZ_GRUPY) && (w.id_gtk < 1 || w.id_gtk > 3 || (w.dl_gtk != 16 && w.dl_gtk != 32)))
         abort();
-    if (k1_eapol_kde(p + 1, size - 1, &r, &dl_r, &id, g, &dl_g) == 0 &&
-        (r < p + 1 || r + dl_r > p + size || id < 1 || id > 3 || (dl_g != 16 && dl_g != 32)))
+    if (wynik > 0 && (wynik & K1_WPA_A_KLUCZ_OCHRONY) && (!w.pmf || w.id_igtk < 4 || w.id_igtk > 5))
+        abort();
+    if (k1_eapol_kde(p + 1, size - 1, &k) == 0 &&
+        ((k.rsn != NULL && (k.rsn < p + 1 || k.rsn + k.dl_rsn > p + size)) || k.id_gtk < 1 || k.id_gtk > 3 ||
+         (k.dl_gtk != 16 && k.dl_gtk != 32) || (k.id_igtk != 0 && k.id_igtk != 4 && k.id_igtk != 5)))
         abort();
     k1_wpa_stop(&w);
     free(p);

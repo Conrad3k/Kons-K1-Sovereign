@@ -21,6 +21,7 @@
     X(0, 0x8086, 0x1503, "Intel 82579V")                              \
     X(0, 0x8086, 0x10d3, "Intel 82574L")          /* QEMU e1000e */   \
     X(0, 0x8086, 0x100e, "Intel PRO/1000 MT")     /* VirtualBox, QEMU e1000 */ \
+    X(0, 0x1022, 0x2000, "AMD PCnet-FAST III")    /* VirtualBox "Other", QEMU pcnet */ \
     X(0, 0x8086, 0x0082, "Intel Centrino Advanced-N 6205")            \
     X(0, 0x8086, 0x0085, "Intel Centrino Advanced-N 6205")            \
     X(0, 0x8086, 0x088e, "Intel Centrino Advanced-N 6235")            \
@@ -140,6 +141,9 @@ static void opis(int i, const struct k1_motyw *m, char *buf, size_t n, const cha
                                                                : T("Wyłącz komputer, odłącz zasilacz i włącz K1 jeszcze raz"));
         *pig = T("Nie odpowiada");
         *kropka = m->akcent;
+    } else if (f & K1_SIEC_KF_BEZ_ZGODY) { /* 0.31.0 */
+        snprintf(buf, n, "%s", T("Nowa karta z USB, której nie pozwolono działać (do wyłączenia komputera)"));
+        *pig = T("Bez zgody");
     } else if (karty[i].rodzaj == K1_SIEC_PRZEWODOWA && (f & K1_SIEC_KF_STEROWNIK)) {
         if ((f & K1_SIEC_KF_AKTYWNA) && s.stan == K1_SIEC_POLACZONO) {
             godzina(s.od, g, sizeof g);
@@ -165,6 +169,7 @@ static void opis(int i, const struct k1_motyw *m, char *buf, size_t n, const cha
         int r = wifi_stan_radia();
         snprintf(buf, n, "Wi-Fi · %s", r == K1_WIFI_WLACZONE    ? T("radio włączone")
                                        : r == K1_WIFI_WYLACZONE ? T("radio wyłączone w zakładce Wi-Fi")
+                                       : r == K1_WIFI_ODPOCZYWA ? T("radio odpoczywa, bo działa kabel")
                                                                 : T("radio wyłączone przełącznikiem w komputerze"));
         *pig = r == K1_WIFI_WLACZONE ? T("Włączone") : T("Wyłączone");
         *kropka = r == K1_WIFI_WLACZONE ? m->akcent : m->tekst3;

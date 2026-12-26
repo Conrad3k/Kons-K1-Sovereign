@@ -50,6 +50,9 @@ static inline void k1_wersja_tekst(uint32_t w, char *buf, size_t n)
 /* Parses 512 bytes (format only, no signature check). 0 or -1. */
 int k1_manifest_czytaj(const uint8_t *buf, struct k1_manifest *m);
 
+/* 1: the fields of a parsed manifest keep the rules above (its text names its version; no signature check). */
+int k1_manifest_dobry(const struct k1_manifest *m);
+
 /* Builds the 512 bytes (m->format: 2 or 3); with `klucz_tajny` (64 bytes, crypto_eddsa_key_pair) the manifest is signed. */
 void k1_manifest_zbuduj(struct k1_manifest *m, const uint8_t *klucz_tajny, const uint8_t *klucz_publiczny,
                         uint8_t *buf);

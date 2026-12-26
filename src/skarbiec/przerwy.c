@@ -60,7 +60,7 @@ static void koniec_pracy(void)
 double przerwa_czeka(void)
 {
     int k;
-    if (!trwaly)
+    if (!trwaly || klucz_spi())
         return -1;
     k = kompaktowanie_wstrzymane ? 0 : k1_mag_kompaktowac(&mag);
     if (k == 0)

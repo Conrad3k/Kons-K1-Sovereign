@@ -132,14 +132,14 @@ static int deskryptory_ok(long pid, const char *const *dozwolone, char *zle, siz
 }
 
 /* ADR 0099: the ordinary scheduling class for all; the picture, input, sound, the desktop and a zone's two helpers first
- * (nice -10, a slice of 1 ms), a zone's VMM -4 with the threads of its processors at 0, everything else 0. One more
+ * (nice -10, a slice of 1 ms), a zone's VMM -4 with the threads of its processors at 0, its connector -4, everything else 0. One more
  * thread of the VMM is at 0: KVM's own worker, which the kernel makes from the processor's thread at its first KVM_RUN
  * (kvm_mmu_start_lpage_recovery: "kvm-nx-lpage-recovery"). */
 static void t_pierwszenstwo(const char *nazwa, long pid)
 {
     static const char *const pierwsi[] = { "ekran", "wejscie", "gui", "dzwiek", "filmy", "posrednik" };
     struct sched_attr a = { 0 };
-    int nice = strcmp(nazwa, "strefa") == 0 ? -4 : 0, zwykle = 0, r;
+    int vmm = strcmp(nazwa, "strefa") == 0, nice = vmm || strcmp(nazwa, "lacznik") == 0 ? -4 : 0, zwykle = 0, r;
     char p[64];
     DIR *d;
     struct dirent *de;
@@ -157,7 +157,7 @@ static void t_pierwszenstwo(const char *nazwa, long pid)
         closedir(d);
     check(r == 0 && a.sched_policy == SCHED_OTHER && a.sched_nice == nice &&
               (nice != -10 || a.sched_runtime == 1000000u) &&
-              (nice != -4 || zwykle == (int)k1_strefa(K1_STREFA_PROBNA)->procesory + 1),
+              (!vmm || zwykle == (int)k1_strefa(K1_STREFA_PROBNA)->procesory + 1),
           "pierwszeństwo procesora: obraz, wejście i dźwięk przed programami, procesory strefy jak programy",
           "%s: nice %d (ma być %d), odcinek %llu µs, wątki z nice 0: %d", nazwa, (int)a.sched_nice, nice,
           (unsigned long long)a.sched_runtime / 1000u, zwykle);
@@ -263,8 +263,10 @@ static void t_klatka(const char *nazwa, int uid, const char *const *fds)
 
 void t_klatki(void)
 {
+    /* ekran keeps the core's file of spare characters for its clients (0.31.0, ADR 0123); nadzorca sends it after the
+     * start, so a slow machine is checked before it comes, a fast one after */
     static const char *const fd_ekran[] = { "/rdzen/jadro/dev/null", "pipe:", "socket:", "/rdzen/jadro/dev/dri/card",
-                                            "/memfd:", NULL };
+                                            "/memfd:", "/rdzen/czcionki/znaki", NULL };
     static const char *const fd_wejscie[] = { "/rdzen/jadro/dev/null", "pipe:", "socket:", "/rdzen/jadro/dev/input/event",
                                               NULL };
     static const char *const fd_okna[] = { "/rdzen/jadro/dev/null", "pipe:", "socket:", "/memfd:", NULL };

@@ -70,7 +70,11 @@ static size_t ramka(uint8_t *f, uint16_t info, uint16_t dl_klucza, uint64_t licz
     return n;
 }
 
-/* Key data of message 3 / group message 1: [the RSN element], the GTK KDE, padding to a multiple of 8, wrapped. */
+static int id_ochrony; /* 0.31.0: 4 or 5: the key data also has the key of protected management frames (IGTK KDE) */
+static uint8_t igtk[16];
+
+/* Key data of message 3 / group message 1: [the RSN element], the GTK KDE, [the IGTK KDE], padding to a multiple of 8,
+ * wrapped. */
 static size_t dane_klucza(const struct router *r, const uint8_t *rsn, size_t dl_rsn, int id, uint8_t *wynik)
 {
     uint8_t d[128];
@@ -89,6 +93,15 @@ static size_t dane_klucza(const struct router *r, const uint8_t *rsn, size_t dl_
     d[n++] = 0;
     memcpy(d + n, r->gtk, r->dl_gtk);
     n += r->dl_gtk;
+    if (id_ochrony != 0) {
+        static const uint8_t pocz[6] = { 0xdd, 28, 0x00, 0x0f, 0xac, 9 };
+        memcpy(d + n, pocz, 6);
+        d[n + 6] = (uint8_t)id_ochrony;
+        d[n + 7] = 0;
+        memcpy(d + n + 8, "\x07\0\0\0\0\0", 6);
+        memcpy(d + n + 14, igtk, 16);
+        n += 30;
+    }
     if (n % 8 != 0 || n < 16) {
         d[n++] = 0xdd;
         while (n % 8 != 0 || n < 16)
@@ -106,6 +119,8 @@ static uint16_t info_z(const uint8_t *f)
     return (uint16_t)(f[5] << 8 | f[6]);
 }
 
+static int tryb = K1_WIFI_TRYB_WPA2_CCMP;
+
 /* A wpa started and taken to message 2 (one router, one password). Returns message 2's MIC check by the router. */
 static int do_wiadomosci_2(struct k1_wpa *w, struct router *r, const char *haslo_stacji)
 {
@@ -119,13 +134,13 @@ static int do_wiadomosci_2(struct k1_wpa *w, struct router *r, const char *haslo
     r->dl_gtk = 16;
     r->licznik = 1;
     k1_wpa_klucz_sieci(haslo_stacji, strlen(haslo_stacji), (const uint8_t *)"K1-TEST", 7, pmk_stacji);
-    k1_wpa_start(w, pmk_stacji, AA, SPA, RSN_AP, sizeof RSN_AP, K1_WIFI_SZYFR_CCMP);
+    k1_wpa_start(w, pmk_stacji, AA, SPA, RSN_AP, sizeof RSN_AP, tryb);
     n = ramka(f, M1, 16, r->licznik, r->anonce, NULL, NULL, 0, NULL);
     EXPECT(k1_wpa_odebrano(w, f, n, los) == K1_WPA_A_WYSLIJ);
-    EXPECT(w->stan == K1_WPA_PO_2 && w->dl_ramki == 99 + K1_WIFI_RSN_NASZ);
+    EXPECT(w->stan == K1_WPA_PO_2 && w->dl_ramki == 99u + (tryb == K1_WIFI_TRYB_WPA2_PMF ? 28 : 22));
     EXPECT(info_z(w->ramka) == 0x010a); /* version 2, pairwise, MIC */
     EXPECT(memcmp(w->ramka + 17, los, 32) == 0 && w->ramka[16] == 1); /* our nonce, the router's counter */
-    EXPECT(memcmp(w->ramka + 99, w->rsn_nasz, K1_WIFI_RSN_NASZ) == 0 && w->ramka[99] == 48);
+    EXPECT(memcmp(w->ramka + 99, w->rsn_nasz, w->dl_rsn_nasz) == 0 && w->ramka[99] == 48);
     ptk(r, los);
     return k1_eapol_mic_dobry(w->ramka, w->dl_ramki, r->kck);
 }
@@ -260,24 +275,67 @@ static void t_negatywne(void)
     EXPECT(k1_wpa_odebrano(&w, f, n, los) == K1_EAPOL_POZA_KOLEJNOSCIA);
 }
 
+/* 0.31.0 (RYZYKA R74): protected management frames — our element says so, message 3 must bring their key, the same key is
+ * never installed twice, a new one comes with a group message; without them the key is not taken. */
+static void t_ochrona(void)
+{
+    struct k1_wpa w;
+    struct router r;
+    uint8_t f[600], d[160], los[32];
+    size_t n, dd;
+    memset(los, 0x33, 32);
+    memset(igtk, 0x91, 16);
+    tryb = K1_WIFI_TRYB_WPA2_PMF;
+    EXPECT(do_wiadomosci_2(&w, &r, "haslo-testowe"));
+    EXPECT(w.ramka[99 + 1] == 26 && w.ramka[99 + 20] == 0x80 && memcmp(w.ramka + 99 + 22, "\0\0\x00\x0f\xac\x06", 6) == 0);
+    dd = dane_klucza(&r, RSN_AP, sizeof RSN_AP, 1, d); /* a router that forgot the key: refused */
+    n = ramka(f, M3, 16, ++r.licznik, r.anonce, RSC, d, dd, r.kck);
+    EXPECT(k1_wpa_odebrano(&w, f, n, los) == K1_EAPOL_ZLE_DANE && w.stan == K1_WPA_PO_2);
+    id_ochrony = 4;
+    dd = dane_klucza(&r, RSN_AP, sizeof RSN_AP, 1, d);
+    n = ramka(f, M3, 16, ++r.licznik, r.anonce, RSC, d, dd, r.kck);
+    EXPECT(k1_wpa_odebrano(&w, f, n, los) == (K1_WPA_A_WYSLIJ | K1_WPA_A_KLUCZ_PARY | K1_WPA_A_KLUCZ_GRUPY |
+                                              K1_WPA_A_GOTOWE | K1_WPA_A_KLUCZ_OCHRONY));
+    EXPECT(w.id_igtk == 4 && memcmp(w.igtk, igtk, 16) == 0 && w.ipn[0] == 7);
+    n = ramka(f, M3, 16, ++r.licznik, r.anonce, RSC, d, dd, r.kck); /* again: nothing installed again */
+    EXPECT(k1_wpa_odebrano(&w, f, n, los) == K1_WPA_A_WYSLIJ);
+    id_ochrony = 5;
+    memset(igtk, 0x92, 16);
+    memset(r.gtk, 0x48, 16);
+    dd = dane_klucza(&r, NULL, 0, 2, d);
+    n = ramka(f, G1, 0, ++r.licznik, NULL, RSC, d, dd, r.kck);
+    EXPECT(k1_wpa_odebrano(&w, f, n, los) == (K1_WPA_A_WYSLIJ | K1_WPA_A_KLUCZ_GRUPY | K1_WPA_A_KLUCZ_OCHRONY));
+    EXPECT(w.id_igtk == 5 && w.igtk[0] == 0x92);
+    id_ochrony = 6; /* a key id that is not of these frames */
+    dd = dane_klucza(&r, NULL, 0, 2, d);
+    n = ramka(f, G1, 0, ++r.licznik, NULL, RSC, d, dd, r.kck);
+    EXPECT(k1_wpa_odebrano(&w, f, n, los) == K1_EAPOL_ZLE_DANE);
+    tryb = K1_WIFI_TRYB_WPA2_CCMP; /* not asked for: the key is passed over */
+    id_ochrony = 4;
+    EXPECT(do_wiadomosci_2(&w, &r, "haslo-testowe"));
+    dd = dane_klucza(&r, RSN_AP, sizeof RSN_AP, 1, d);
+    n = ramka(f, M3, 16, ++r.licznik, r.anonce, RSC, d, dd, r.kck);
+    EXPECT(k1_wpa_odebrano(&w, f, n, los) == (K1_WPA_A_WYSLIJ | K1_WPA_A_KLUCZ_PARY | K1_WPA_A_KLUCZ_GRUPY | K1_WPA_A_GOTOWE));
+    id_ochrony = 0;
+    k1_wpa_stop(&w);
+}
+
 static void t_kde_i_haslo(void)
 {
-    const uint8_t *rsn = NULL;
-    size_t dl_rsn = 0, dl_g = 0;
-    int id = 0;
-    uint8_t g[32], pmk[32];
+    struct k1_kde k;
+    uint8_t pmk[32];
     uint8_t d1[] = { 48, 2, 1, 0, 0xdd, 22, 0, 0x0f, 0xac, 1, 1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
                      0xdd, 0, 0, 0 };
-    EXPECT(k1_eapol_kde(d1, sizeof d1, &rsn, &dl_rsn, &id, g, &dl_g) == 0 && dl_rsn == 4 && id == 1 && dl_g == 16 &&
-           g[15] == 16);
+    EXPECT(k1_eapol_kde(d1, sizeof d1, &k) == 0 && k.dl_rsn == 4 && k.id_gtk == 1 && k.dl_gtk == 16 && k.gtk[15] == 16 &&
+           k.id_igtk == 0);
     d1[sizeof d1 - 1] = 1; /* padding that is not zeros */
-    EXPECT(k1_eapol_kde(d1, sizeof d1, &rsn, &dl_rsn, &id, g, &dl_g) == K1_EAPOL_ZLE_DANE);
+    EXPECT(k1_eapol_kde(d1, sizeof d1, &k) == K1_EAPOL_ZLE_DANE);
     d1[sizeof d1 - 1] = 0;
     d1[5] = 40; /* longer than what is left */
-    EXPECT(k1_eapol_kde(d1, sizeof d1, &rsn, &dl_rsn, &id, g, &dl_g) == K1_EAPOL_ZLE_DANE);
+    EXPECT(k1_eapol_kde(d1, sizeof d1, &k) == K1_EAPOL_ZLE_DANE);
     d1[5] = 22;
-    EXPECT(k1_eapol_kde(d1, 4, &rsn, &dl_rsn, &id, g, &dl_g) == K1_EAPOL_ZLE_DANE); /* no group key */
-    EXPECT(k1_eapol_kde(d1 + 4, sizeof d1 - 4, &rsn, &dl_rsn, NULL, NULL, NULL) == K1_EAPOL_ZLE_DANE); /* no RSN */
+    EXPECT(k1_eapol_kde(d1, 4, &k) == K1_EAPOL_ZLE_DANE); /* no group key */
+    EXPECT(k1_eapol_kde(d1 + 4, sizeof d1 - 4, &k) == 0 && k.rsn == NULL); /* no RSN: the caller says whether it must be there */
     EXPECT(k1_wpa_klucz_sieci("1234567", 7, (const uint8_t *)"x", 1, pmk) == -1);
     EXPECT(k1_wpa_klucz_sieci("haslo\ttestowe", 13, (const uint8_t *)"x", 1, pmk) == -1);
     EXPECT(k1_wpa_klucz_sieci("haslo-testowe", 13, (const uint8_t *)"x", 0, pmk) == -1);
@@ -294,6 +352,7 @@ int main(void)
     t_wymiana();
     t_negatywne();
     t_tptk();
+    t_ochrona();
     t_kde_i_haslo();
     return K1_TEST_KONIEC("test_wpa");
 }

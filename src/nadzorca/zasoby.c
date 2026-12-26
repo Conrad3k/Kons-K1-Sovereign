@@ -424,13 +424,18 @@ void bateria_archiwum(double t)
     }
 }
 
+void bateria_archiwum_zapisz(void) /* before sleep: skarbiec will not write until the password (klucz_sen.c) */
+{
+    arch_zapisz();
+}
+
 /* Before power off: this boot's history once more, and a moment for skarbiec to write it. init stops us first and
  * alone, so skarbiec still runs. */
 void bateria_archiwum_koniec(void)
 {
     struct pollfd p;
     double koniec = k1_teraz() + 1.5;
-    if (arch_kanal < 0 || arch_stan != 2 || bat_hist.n == 0)
+    if (arch_kanal < 0 || arch_stan != 2 || bat_hist.n == 0 || klucz_spi())
         return;
     arch_zapisz();
     p.fd = arch_kanal;

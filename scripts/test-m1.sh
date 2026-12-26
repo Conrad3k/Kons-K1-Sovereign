@@ -98,12 +98,19 @@ ocen() {
     else
         grep -q 'Kernel panic' "$log" && problem="$problem kernel-panic"
     fi
+    # 0.31.0 (ADR 0119): no page of the kernel is writable and executable — on processors with the ITS fix (some of CI's)
+    # only with K1's patch 0001; when the build left the patch out, the plain kernel is allowed to say so
+    if latka_jadra 0001; then grep -q 'W+X mappings: FAILED' "$log" && problem="$problem strony-W+X"; fi
     grep -qF 'K1-TEST: [BŁĄD]' "$log" && problem="$problem nieudany-test-w-systemie"
     grep -qF 'K1-PROBA: [BŁĄD]' "$log" && problem="$problem nieudana-próba-klatki"
     grep -qF 'zabronione wywołanie systemowe' "$log" && problem="$problem usługa-zatrzymana-przez-seccomp"
     [ "$tryb" != czekaj ] && [ $sam -eq 0 ] && problem="$problem brak-wyłączenia-przed-limitem"
     if [ -z "$problem" ]; then wynik "qemu: $nazwa (${t} s)" 0 ""
-    else wynik "qemu: $nazwa" 1 "$problem; czas ${t} s, QEMU zakończyło się samo: $sam, kod: $kod (log: $log)"; fi
+    else
+        wynik "qemu: $nazwa" 1 "$problem; czas ${t} s, QEMU zakończyło się samo: $sam, kod: $kod (log: $log)"
+        # which checks inside the system failed: CI's console shows only the end of the log
+        grep -aE 'K1-(TEST|PROBA): \[BŁĄD\]' "$log" | head -n 20 | sed 's/^/            | /'
+    fi
 }
 
 echo "[k1] testy na hoście (ASan/UBSan, fuzzing)"

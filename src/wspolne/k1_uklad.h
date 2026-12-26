@@ -49,6 +49,8 @@ struct k1_uklad {
  * sector (512 B) aligned, beyond the first 64 KiB, the slots a whole number of MiB from K1_SLOT_MIN to K1_SLOT_MAKS and
  * nothing overlapping. 0 or -1. */
 int k1_uklad_czytaj(const uint8_t *buf, uint64_t partycja, struct k1_uklad *u);
+/* The same rules for a block already parsed: 1 or 0. */
+int k1_uklad_dobry(const struct k1_uklad *u, uint64_t partycja);
 void k1_uklad_zbuduj(const struct k1_uklad *u, uint8_t *buf);
 
 struct k1_grubenv {
@@ -64,6 +66,8 @@ struct k1_grubenv {
 /* Parses 1024 bytes. Other variables are allowed but ignored; ours (K1_GRUBENV_ZMIENNE: the name and the letters it may
  * hold) must be empty or one of their letters. 0 or -1. Missing variables are 0. */
 int k1_grubenv_czytaj(const uint8_t *buf, struct k1_grubenv *e);
+/* 1: every variable of `e` is 0 or one of its letters. */
+int k1_grubenv_dobry(const struct k1_grubenv *e);
 /* The same bytes GRUB's save_env writes for these values (variables in this order). */
 void k1_grubenv_zbuduj(const struct k1_grubenv *e, uint8_t *buf);
 

@@ -13,6 +13,7 @@
 #include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
+#include "k1_znaki_rys.h"
 
 #ifndef MFD_NOEXEC_SEAL
 #define MFD_NOEXEC_SEAL 0x0008U
@@ -142,9 +143,15 @@ int k1_odbierz_fd(struct k1_klient *k, struct k1_powierzchnia **pow, int n, stru
             k1_koniec(k->tag, "ekran zamknął kanał");
         if (o.obciete || k1_komunikat_sprawdz(o.dane, o.dlugosc, K1_KIER_OD_EKRANU, m) != 0 ||
             (o.fd >= 0) != k1_komunikat_z_deskryptorem((enum k1_komunikat_typ)m->typ, K1_KIER_OD_EKRANU) ||
-            (o.fd >= 0 && fd == NULL)) {
+            (o.fd >= 0 && fd == NULL && m->typ != K1_KOM_ZNAKI)) {
             if (o.fd >= 0)
                 close(o.fd); /* not trusting ekran blindly either; a text of the clipboard nobody here takes */
+            continue;
+        }
+        if (m->typ == K1_KOM_ZNAKI) { /* 0.31.0 (ADR 0123): for the text of this program from now on; nothing for the program */
+            if (k1_znaki_z_fd(o.fd) != 0)
+                k1_log(k->tag, "zapasowe znaki: plik nie do użycia");
+            close(o.fd);
             continue;
         }
         if (o.fd >= 0)

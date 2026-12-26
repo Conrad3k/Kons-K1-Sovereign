@@ -8,7 +8,8 @@
 #    pulpicie czeka na zgodę: okienko „Podłączono nową mysz” (zrzut m5-zgoda-mysz), „Pozwól” → wejscie z nią;
 #    ta sama mysz ponownie — bez pytania; NEGATYWNE: klawiatura z USB → okienko, „Nie pozwalaj” → wejscie bez niej,
 #    jej klawisze nie przesuwają kursora; po jej odłączeniu pierwsza klawiatura działa dalej; (0.30.2) tablet USB —
-#    wskaźnik, który maszyny wirtualne dają zamiast myszy: zgoda jak dla myszy, potem kursor od razu tam, gdzie pokazuje,
+#    wskaźnik, który maszyny wirtualne dają zamiast myszy: zgoda jak dla myszy, potem kursor od razu tam, gdzie pokazuje;
+#    (0.31.0) karta sieciowa z USB: pytanie, „Nie pozwalaj” — wyłączona, także po ponownym podłączeniu,
 # 5. (0.5.8) pendrive z partycją K1-DANE podłączony po starcie → skarbiec i pulpit od nowa; (0.13.0 krok 5, D7: A)
 #    to pierwszy start na trwałym magazynie bez hasła — okienko „Ustaw hasło” (dysk-znak k1-test-haslo: kopia testowa
 #    pokazuje je tylko z nim; zrzut m5-ustaw-haslo), „Ustaw hasło” otwiera ekran zabezpieczeń na „Hasło” (0.13.0
@@ -163,6 +164,26 @@ for x, y in ((ew // 3, eh // 3), (ew - 1, eh - 1), (0, 0), (ew // 2, eh // 2 + 7
     sprawdz(f"tablet: kursor od razu w {x},{y}", czekaj(rf"K1-EKRAN: kursor {x},{y} ", czas=20), str(kursor()))
 monitor("device_del tablet")
 sprawdz("odłączenie tabletu zauważone", czekaj(r"urządzenie wejścia odłączone \(event\d+\)", od=1, czas=30))
+
+# 0.31.0 (RYZYKA R66): a "stick" that says it is a network card — refused: off, and not asked again when plugged in again;
+# another one asks. "Pozwól" is in test-wifi.sh
+SIEC_CZEKA = r"K1-NADZORCA: sieć: nowa karta sieciowa USB \(\w+\) czeka na zgodę"
+monitor("device_add usb-net,id=siec2,bus=xhci.0,mac=52:54:00:31:00:02")
+o = czekaj(OCHRONA % "nowa karta sieciowa", czas=60)
+sprawdz("nowa karta sieciowa z USB czeka na zgodę: okienko, karta wyłączona", o and czekaj(SIEC_CZEKA, czas=10) and
+        "sieć: karta przewodowa" not in tekst())
+if o:
+    q.zrzut("zgoda-karta")
+    q.cisza(r"K1-NADZORCA: sieć: nowe karty USB", 1)
+    klik(int(o.group(5)), int(o.group(6)))
+sprawdz("„Nie pozwalaj” → karta zostaje wyłączona",
+        czekaj(r"K1-NADZORCA: sieć: nowe karty USB \(1\): Nie pozwalaj", czas=30) and q.cisza(r"sieć: karta przewodowa", 5))
+monitor("device_del siec2")
+czekaj(r"K1-NADZORCA: sieć: karta \w+ zniknęła", czas=30)
+monitor("device_add usb-net,id=siec3,bus=xhci.0,mac=52:54:00:31:00:02")
+sprawdz("NEGATYWNE: ta sama karta jeszcze raz — bez pytania i dalej wyłączona",
+        q.cisza(SIEC_CZEKA + r"|sieć: karta przewodowa", 14) and ile(OCHRONA % "nowa karta sieciowa") == 1)
+monitor("device_del siec3")
 idz(x3, y3)
 w, h, px = q.zrzut("usb", gdy=lambda w, h, px: krem(px(x3 + 3, y3 + 9)))
 sprawdz("zrzut: kursor w miejscu z logu", krem(px(x3 + 3, y3 + 9)), str(px(x3 + 3, y3 + 9)))

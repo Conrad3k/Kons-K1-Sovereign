@@ -1,6 +1,7 @@
 /* K1 nadzorca — Wi-Fi (0.9.1 step 1, ADR 0041): the Wi-Fi card, its radio and the networks around. Part of nadzorca.
  *
  * Like the cable (siec.c, ADR 0039): nadzorca does what needs privileges, the service siec reads what comes from the air.
+ * The radio is in wifi_radio.c; while a cable works it rests (odpoczynek).
  * The card: the first Wi-Fi card (sysfs class/net/<card>/phy80211) that joins networks (nl80211: a station) — one card at
  * a time; switched on unless its radio is off. The radio (rfkill of its phy): off by the switch in the computer (hard,
  * only read) or in Ustawienia (soft — set here through /dev/rfkill on WIFI_WLACZ). Every minute, and when Ustawienia asks (WIFI_SZUKAJ),
@@ -11,7 +12,6 @@
 #include "nadzorca.h"
 
 #include <net/if.h>
-#include <linux/rfkill.h>
 
 #include "k1_memfd.h"
 #include "k1_wifi.h"
@@ -20,6 +20,7 @@
 #define SZUKAJ_CO 60.0       /* s: a look for networks while Wi-Fi is on */
 #define SZUKAJ_NA_PROSBE 10.0 /* s: Ustawienia's WIFI_SZUKAJ at most this often */
 #define SZUKANIE_MAKS 15.0   /* s: no notice from the kernel — the results anyway */
+#define KABEL_PEWNY 5.0      /* s: a cable that has worked this long lets the radio rest */
 
 static struct {
     int nr; /* ifindex, 0: none */
@@ -28,16 +29,19 @@ static struct {
     int usb;
     char slot[32];
     int stan;    /* K1_WIFI_* */
-    char rfkill[24]; /* "rfkill3" under phy80211, "" none */
+    char rfkill[K1_RFKILL_MAKS]; /* "rfkill3" under phy80211, "" none */
+    int ochrona;     /* 0.31.0: it can protect management frames */
 } karta;
 static int szukam;                 /* a look in progress */
 static int na_prosbe;              /* 0.15.0: the next look was asked by Ustawienia (also while connected) */
 static double szukam_od, nastepne, ostatnia_prosba;
 static struct k1_wifi_siec lista[K1_WIFI_LISTA_MAKS], nowa[K1_WIFI_LISTA_MAKS];
 static int n_listy, nowa_ma[K1_WIFI_LISTA_MAKS]; /* bits: 1 the network, 2 name part 0, 4 name part 1 */
+static int odpoczywa, mimo_kabla; /* the radio is off because a cable works; on in spite of it */
+static double kabel_od;           /* the cable works since, 0: it does not */
 static int ust_nowe = 1; /* Ustawienia have not got the state and the list yet */
 static int polaczenie, indeks = -1, zapamietane; /* 0.9.1 step 2: from SIEC_WIFI_LISTA c, d, e */
-static uint8_t wyniki[K1_WIFI_WYNIKI_MAKS];
+static uint8_t wyniki[K1_WIFI_JADRO_MAKS];
 
 int wifi_stan(void)
 {
@@ -72,61 +76,6 @@ int wifi_karta_mac(uint8_t mac[6])
 void wifi_szukaj_wkrotce(void)
 {
     nastepne = 0;
-}
-
-/* 1 when file `plik` of a radio switch (directory `kat`, sysfs) says "1". */
-static int przelacznik(const char *kat, const char *plik)
-{
-    char p[128], v[8];
-    snprintf(p, sizeof p, "%s/%s", kat, plik);
-    return k1_czytaj_plik(AT_FDCWD, p, v, sizeof v) > 0 && v[0] == '1';
-}
-
-/* The radio of the card: K1_WIFI_PRZELACZNIK / WYLACZONE / WLACZONE from its own rfkill (none: on) and from the
- * laptop's (#123: a key or a switch of the case has one of its own — "asus-wlan" — that is no phy's). */
-static int radio(void)
-{
-    char s[96], v[24];
-    int twardy = 0, miekki = 0;
-    DIR *d = opendir(SYS "/class/rfkill");
-    struct dirent *e;
-    while (d != NULL && (e = readdir(d)) != NULL) {
-        if (strncmp(e->d_name, "rfkill", 6) != 0 || strlen(e->d_name) >= sizeof karta.rfkill)
-            continue;
-        if (strcmp(e->d_name, karta.rfkill) != 0) {
-            snprintf(s, sizeof s, SYS "/class/rfkill/%s/type", e->d_name);
-            if (k1_czytaj_plik(AT_FDCWD, s, v, sizeof v) <= 0 || strncmp(v, "wlan", 4) != 0)
-                continue;
-            snprintf(s, sizeof s, SYS "/class/rfkill/%s/name", e->d_name);
-            if (k1_czytaj_plik(AT_FDCWD, s, v, sizeof v) <= 0 || strncmp(v, "phy", 3) == 0)
-                continue; /* another Wi-Fi card's */
-        }
-        snprintf(s, sizeof s, SYS "/class/rfkill/%s", e->d_name);
-        twardy |= przelacznik(s, "hard");
-        miekki |= przelacznik(s, "soft");
-    }
-    if (d != NULL)
-        closedir(d);
-    return twardy ? K1_WIFI_PRZELACZNIK : miekki ? K1_WIFI_WYLACZONE : K1_WIFI_WLACZONE;
-}
-
-static void znajdz_rfkill(int kat)
-{
-    char p[64];
-    int fd;
-    DIR *d;
-    struct dirent *e;
-    karta.rfkill[0] = '\0';
-    snprintf(p, sizeof p, "%s/phy80211", karta.nazwa);
-    fd = openat(kat, p, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-    d = fd >= 0 ? fdopendir(fd) : NULL;
-    while (d != NULL && (e = readdir(d)) != NULL)
-        if (strncmp(e->d_name, "rfkill", 6) == 0 && strlen(e->d_name) < sizeof karta.rfkill)
-            snprintf(karta.rfkill, sizeof karta.rfkill, "%s", e->d_name);
-    if (d != NULL)
-        closedir(d);
-    else if (fd >= 0)
-        close(fd);
 }
 
 /* The first Wi-Fi station card in class/net: its ifindex and name, or 0. */
@@ -187,6 +136,30 @@ void wifi_nazwa_polaczenia(uint8_t *t)
         memcpy(t, lista[indeks].nazwa, K1_WIFI_NAZWA_MAKS);
 }
 
+/* 0.31.0 (RYZYKA R70): while K1 is connected with a cable, the radio rests — nobody in the street can reach the drivers of
+ * the Wi-Fi card. Not a choice of the person: siec does not remember it, and the radio is back as soon as the cable is
+ * out. On again in Ustawienia: it stays on until the cable is out. */
+static void odpoczynek(void)
+{
+    int kabel = siec_przez_kabel();
+    double t = k1_teraz();
+    if (!kabel)
+        kabel_od = 0, mimo_kabla = 0;
+    else if (kabel_od == 0)
+        kabel_od = t;
+    if (karta.nr == 0 || karta.rfkill[0] == '\0')
+        return;
+    if (odpoczywa && !kabel) {
+        odpoczywa = 0;
+        k1_log(TAG, "wifi: kabel nie działa — radio wraca");
+        wifi_radio_ustaw(karta.rfkill, 1, 0);
+    } else if (!odpoczywa && kabel && !mimo_kabla && karta.stan == K1_WIFI_WLACZONE && t - kabel_od >= KABEL_PEWNY) {
+        odpoczywa = 1;
+        k1_log(TAG, "wifi: działa kabel — radio odpoczywa");
+        wifi_radio_ustaw(karta.rfkill, 0, 0);
+    }
+}
+
 /* The Wi-Fi card now (called with siec's look at the cards: a kernel message or every 10 s). */
 void wifi_przejrzyj(void)
 {
@@ -205,20 +178,27 @@ void wifi_przejrzyj(void)
         wifi_polacz_koniec(0);
         memset(&karta, 0, sizeof karta);
         szukam = 0;
+        odpoczywa = 0;
         zmiana_listy(0);
         if (nr != 0) {
             karta.nr = nr;
             snprintf(karta.nazwa, sizeof karta.nazwa, "%s", nazwa);
             siec_identyfikuj(kat, nazwa, &karta.id, &karta.usb, karta.slot, sizeof karta.slot);
-            znajdz_rfkill(kat);
+            wifi_radio_znajdz(kat, nazwa, karta.rfkill);
             karta.stan = -1;
-            k1_log(TAG, "wifi: karta Wi-Fi %s (%s %04x:%04x)", nazwa, karta.id == 0 ? "wirtualna" : karta.usb ? "USB" : "PCI",
-                   karta.id >> 16, karta.id & 0xffff);
+            karta.ochrona = wifi_nl_ochrona(nr);
+            k1_log(TAG, "wifi: karta Wi-Fi %s (%s %04x:%04x)%s", nazwa,
+                   karta.id == 0 ? "wirtualna" : karta.usb ? "USB" : "PCI", karta.id >> 16, karta.id & 0xffff,
+                   karta.ochrona ? "" : " — bez ochrony ramek");
         }
     }
-    if (karta.nr != 0 && (stan = radio()) != karta.stan) {
+    odpoczynek();
+    stan = wifi_radio_stan(karta.rfkill);
+    if (odpoczywa && stan == K1_WIFI_WYLACZONE)
+        stan = K1_WIFI_ODPOCZYWA;
+    if (karta.nr != 0 && stan != karta.stan) {
         static const char *const opis[] = { "", "wyłączone przełącznikiem w komputerze", "wyłączone w Ustawieniach",
-                                            "włączone" };
+                                            "włączone", "odpoczywa (działa kabel)" };
         karta.stan = stan;
         k1_log(TAG, "wifi: radio %s (%s)", opis[stan], karta.nazwa);
         if (stan == K1_WIFI_WLACZONE) {
@@ -238,26 +218,24 @@ void wifi_przejrzyj(void)
 /* The look finished (or took too long): what the card heard → siec. */
 static void wyniki_do_sieci(void)
 {
-    int rekordy = 0, pominiete = 0, r, fd;
+    int odpowiedzi = 0, pominiete = 0, r, fd;
     size_t dl = 0;
     struct k1_komunikat k;
     szukam = 0;
     ust_nowe = 1;
-    r = wifi_nl_wyniki(karta.nr, wyniki, sizeof wyniki, &rekordy, &dl, &pominiete);
+    r = wifi_nl_wyniki(karta.nr, wyniki, sizeof wyniki, &odpowiedzi, &dl, &pominiete);
     if (r != 0) {
         k1_log(TAG, "wifi: wyniki szukania: %s", strerror(-r));
         return;
     }
     if (siec_kanal < 0 || (fd = k1_memfd_z_danymi("k1-wifi", wyniki, dl)) < 0)
         return;
-    k = k1_komunikat_nowy(K1_KOM_SIEC_WIFI_WYNIKI, (uint32_t)karta.nr, rekordy, (int32_t)dl, 0, 0, 0);
-    if (rekordy == 0)
-        k.b = 0;
+    k = k1_komunikat_nowy(K1_KOM_SIEC_WIFI_WYNIKI, (uint32_t)karta.nr, odpowiedzi, (int32_t)dl, karta.ochrona, 0, 0);
     if (k1_kanal_wyslij(siec_kanal, &k, sizeof k, fd) != 0)
         k1_log(TAG, "wifi: kanał do usługi sieci: %s", strerror(errno));
     close(fd);
     if (pominiete > 0)
-        k1_log(TAG, "wifi: pominięte punkty dostępu: %d (za długi opis albo za dużo)", pominiete);
+        k1_log(TAG, "wifi: pominięte punkty dostępu: %d (za dużo naraz)", pominiete);
 }
 
 void wifi_czas(double t)
@@ -386,27 +364,14 @@ int wifi_wyslij(void)
     return 0;
 }
 
-/* The radio on or off through /dev/rfkill (sysfs is read only in K1; net/rfkill/core.c: rfkill_fop_write). Off: the soft
- * switch of the card's phy (its number from sysfs, RFKILL_OP_CHANGE). On: every Wi-Fi switch of the computer
- * (RFKILL_OP_CHANGE_ALL) — the laptop's own may have been left off by another system. */
+/* The switch in Ustawienia. On also while a cable works: the person's own choice stands until the cable is out. */
 void wifi_przelacz(int wlacz)
 {
-    struct rfkill_event e = { .op = wlacz ? RFKILL_OP_CHANGE_ALL : RFKILL_OP_CHANGE, .type = RFKILL_TYPE_WLAN, .soft = !wlacz };
-    char p[96], v[16];
-    int fd = -1;
-    long nr = -1;
-    if (karta.nr == 0 || karta.stan == K1_WIFI_PRZELACZNIK || (!wlacz && karta.rfkill[0] == '\0'))
+    if (karta.nr == 0 || karta.stan == K1_WIFI_PRZELACZNIK)
         return;
-    snprintf(p, sizeof p, SYS "/class/rfkill/%s/index", karta.rfkill);
-    if (!wlacz && k1_czytaj_plik(AT_FDCWD, p, v, sizeof v) > 0)
-        nr = strtol(v, NULL, 10);
-    e.idx = wlacz ? 0 : (uint32_t)nr;
-    if (wlacz || nr >= 0)
-        fd = open(DEV "/rfkill", O_WRONLY | O_CLOEXEC);
-    if (fd < 0 || write(fd, &e, sizeof e) != (ssize_t)sizeof e)
-        k1_log(TAG, "wifi: przełączenie radia: %s", !wlacz && nr < 0 ? "brak numeru przełącznika" : strerror(errno));
-    if (fd >= 0)
-        close(fd);
+    mimo_kabla = wlacz;
+    odpoczywa = 0;
+    wifi_radio_ustaw(karta.rfkill, wlacz, 1);
     wifi_przejrzyj();
 }
 
