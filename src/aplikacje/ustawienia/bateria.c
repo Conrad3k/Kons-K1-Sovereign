@@ -119,6 +119,11 @@ int bateria_odbierz(void)
             close(fd);
             continue;
         }
+        if (w == K1_ODB_JEST && k.typ == K1_KOM_BT_KANAL && fd >= 0) { /* 0.31.5: Bluetooth (bluetooth.c) */
+            bluetooth_kanal(fd);
+            close(fd);
+            continue;
+        }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_USTAWIENIA_MIEJSCE) { /* a row of a popover of gui ("Ustawienia baterii",
                                                                        * "Korektor") */
             ustawienia_miejsce(k.a);

@@ -395,3 +395,21 @@
 
 # 0.31.0
 "strony ustawień routera" = "your router's settings page"
+# Bluetooth (0.31.5): przybornik k1_bt_klient — pasek i Ustawienia
+"Rozłącz" = "Disconnect"
+"Klawiatura" = "Keyboard"
+"Głośnik" = "Speaker"
+"Telefon" = "Phone"
+"Komputer" = "Computer"
+"Nie znaleziono karty Bluetooth" = "No Bluetooth adapter found"
+"Włączam…" = "Turning on…"
+"Włączony, nic nie jest połączone" = "On, nothing is connected"
+"Wyłączony przełącznikiem w komputerze" = "Turned off with the computer's switch"
+"Karta Bluetooth nie odpowiada" = "The Bluetooth adapter does not respond"
+"Połączone urządzenia: %d" = "Connected devices: %d"
+"Nie odpowiada. Włącz je i przysuń bliżej." = "No answer. Turn it on and move it closer."
+"Zły kod. Spróbuj jeszcze raz." = "Wrong code. Try again."
+"Urządzenie odmówiło." = "The device refused."
+"K1 nie obsługuje jeszcze tego urządzenia." = "K1 does not support this device yet."
+"Nie udało się. Spróbuj jeszcze raz." = "That did not work. Try again."
+"Bluetooth (klawiatury, myszy, słuchawki)" = "Bluetooth (keyboards, mice, headphones)"

@@ -161,6 +161,19 @@ static const struct prym ik_wysun[] = { { P_KRESKA, 5, 14, 12, 5.5f, 0 }, { P_KR
 #define MIKROFON                                                                                                    \
     { P_PROST, 9, 3.5f, 6, 11, 3 }, { P_LUK, 12, 11, 6.5f, 90, 270 }, { P_KRESKA, 12, 17.5f, 12, 20.5f, 0 },          \
         { P_KRESKA, 8.5f, 20.5f, 15.5f, 20.5f, 0 }
+/* 0.31.5 (ADR 0127): Bluetooth's rune — one line with two bends; a keyboard — two rows of keys and the space bar; headphones */
+static const struct prym ik_bluetooth[] = {
+    { P_KRESKA, 6.5f, 7.5f, 17, 16, 0 }, { P_KRESKA, 17, 16, 12, 20.5f, 0 }, { P_KRESKA, 12, 20.5f, 12, 3.5f, 0 },
+    { P_KRESKA, 12, 3.5f, 17, 8, 0 },    { P_KRESKA, 17, 8, 6.5f, 16.5f, 0 },
+};
+static const struct prym ik_klawiatura[] = {
+    { P_PROST, 3, 6, 18, 12, 2.5f },     { P_KRESKA, 6.8f, 9.8f, 7, 9.8f, 0 },   { P_KRESKA, 10.3f, 9.8f, 10.5f, 9.8f, 0 },
+    { P_KRESKA, 13.7f, 9.8f, 13.9f, 9.8f, 0 }, { P_KRESKA, 17, 9.8f, 17.2f, 9.8f, 0 }, { P_KRESKA, 8, 14.2f, 16, 14.2f, 0 },
+};
+static const struct prym ik_sluchawki[] = {
+    { P_LUK, 12, 12, 7.5f, 270, 450 }, { P_KRESKA, 4.5f, 12, 4.5f, 14, 0 },
+    { P_KRESKA, 19.5f, 12, 19.5f, 14, 0 }, { P_PROST, 4.5f, 13.5f, 3.5f, 6.5f, 1.5f }, { P_PROST, 16, 13.5f, 3.5f, 6.5f, 1.5f },
+};
 static const struct prym ik_mikrofon[] = { MIKROFON };
 static const struct prym ik_mikrofon_wyciszony[] = { MIKROFON, { P_KRESKA, 4.5f, 3.5f, 19.5f, 20.5f, 0 } };
 
@@ -336,7 +349,8 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_MIKROFON] = IK(ik_mikrofon),   [K1_IK_MIKROFON_WYCISZONY] = IK(ik_mikrofon_wyciszony),
         [K1_IK_SKLEP] = IK(ik_sklep),       [K1_IK_DISCORD] = IK(ik_discord),
         [K1_IK_LIBREOFFICE] = IK(ik_libreoffice),
-        [K1_IK_JASNOSC] = IK(ik_jasnosc),
+        [K1_IK_JASNOSC] = IK(ik_jasnosc),   [K1_IK_BLUETOOTH] = IK(ik_bluetooth),
+        [K1_IK_KLAWIATURA] = IK(ik_klawiatura), [K1_IK_SLUCHAWKI] = IK(ik_sluchawki),
     };
     float s, g = 1.6f;
     int32_t x0, y0, x1, y1, i, j;

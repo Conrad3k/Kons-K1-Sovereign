@@ -218,6 +218,6 @@ void korektor_pokazany(const struct k1_dzw_polaczenie *dz)
 {
     hover = wcisniete = -1;
     if (dz->wyjscie != K1_DZW_WYJSCIE_BRAK)
-        edytowane = dz->wyjscie; /* the output playing now first */
+        edytowane = k1_dzw_wyjscie_efektow(dz->wyjscie); /* the output playing now first */
     loguj(dz);
 }

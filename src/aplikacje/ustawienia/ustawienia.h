@@ -7,8 +7,8 @@
  * wifi.c (Sieć → Wi-Fi: the radio and the networks around — 0.9.1), wifi_haslo.c (joining one: 0.9.1 step 2),
  * przegladarka.c (Przeglądarka: the browser's sessions, 0.10.0 step 5),
  * aktualizacje.c (Aktualizacje: the version, A/B, the update from a stick — 0.10.5 step 1), dzwiek.c (Dźwięk: the output, the
- * volume, the sample — 0.12.0 step 2), korektor.c (Dźwięk → Korektor — 0.12.3 step 2), informacje.c (Informacje: the
- * system). */
+ * volume, the sample — 0.12.0 step 2), korektor.c (Dźwięk → Korektor — 0.12.3 step 2), bluetooth.c (Bluetooth, only with an
+ * adapter — 0.31.5), informacje.c (Informacje: the system). */
 #ifndef K1_USTAWIENIA_H
 #define K1_USTAWIENIA_H
 
@@ -29,8 +29,8 @@
 #define SEG_H 36
 
 enum { S_WYGLAD, S_EKRAN, S_BATERIA, S_MYSZ, S_CZAS, S_HASLO, S_APLIKACJE, S_MIEJSCE, S_SIEC, S_PRZEGLADARKA,
-       S_AKTUALIZACJE, S_DZWIEK, S_INFO, S_LICZBA }; /* the tests click by these numbers: a new section goes before
-                                                     * Informacje */
+       S_AKTUALIZACJE, S_DZWIEK, S_INFO, S_BLUETOOTH, S_LICZBA }; /* the tests click by these numbers: a new one goes at the end;
+                                                                   * the order on the list — na_liscie (main.c) */
 
 extern struct k1_apl apl;
 extern int sekcja;
@@ -230,6 +230,25 @@ int przestrzen_wskaznik(struct k1_dzw_polaczenie *dz, int rodzaj, int32_t x, int
 int przestrzen_klawisz(struct k1_dzw_polaczenie *dz, unsigned kod, int wartosc, unsigned mody);  /* 1 = redraw */
 int przestrzen_gra(const struct k1_dzw_polaczenie *dz); /* "Posłuchaj" moved to another band: 1 = redraw */
 void przestrzen_pokazany(const struct k1_dzw_polaczenie *dz); /* the tab opened: the output playing now, its log line */
+
+/* bluetooth.c (0.31.5, ADR 0127): a client of the Bluetooth service (its channel: kanaly[4]) */
+struct k1_btk;
+extern struct k1_btk bt;
+void bluetooth_kanal(int fd);     /* BT_KANAL from nadzorca (fd 4): the caller closes `fd` */
+void bluetooth_dane(void);        /* what the service said */
+int bluetooth_jest(void);         /* 1: an adapter — the section is on the list */
+void bluetooth_pokazany(int tak); /* the section was opened / left: the service looks around only then */
+void bluetooth_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
+int bluetooth_najechanie(int32_t x, int32_t y); /* x < 0: nowhere; 1 = redraw */
+int bluetooth_klik(int32_t x, int32_t y);       /* 1 = handled */
+int bluetooth_przewin(int32_t x, int32_t y, int32_t d); /* 1 = moved */
+/* bluetooth_kod.c: the question of a pairing, over the section (takes the pointer and Esc) */
+void bluetooth_kod_nowe(void);
+void bluetooth_kod_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
+int bluetooth_kod_otwarte(void);
+int bluetooth_kod_najechanie(int32_t x, int32_t y);
+int bluetooth_kod_klik(int32_t x, int32_t y);
+int bluetooth_kod_zamknij(void); /* 1 = a question refused */
 
 /* informacje.c */
 void informacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
