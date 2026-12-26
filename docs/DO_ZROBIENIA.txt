@@ -6,8 +6,8 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.30.1 (Główna i Beta) — gładzik, pendrive'y, dokumenty, muzyka ponad 48 kHz i spokojne okna (ADR 0113–0118).
-Następny temat wybiera właściciel (punkt 5).
+Stan: 0.30.2 (Beta) — poprawki z testów przypadków brzegowych, Discord znów aktualizuje się sam (#168); Główna: 0.30.1.
+Co z tej Bety przechodzi do Głównej i następny temat wybiera właściciel (punkt 5).
 Data: 2026-12-26.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
