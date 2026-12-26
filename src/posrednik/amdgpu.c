@@ -1,7 +1,7 @@
-/* K1 posrednik — the family amdgpu (0.14.8 step 5, ADR 0079; the rules and the layouts: k1_posr_amd.h, the checks:
- * k1_posr_amd.c). The pattern: virglrenderer's amdgpu bridge (src/drm/amdgpu/amdgpu_renderer.c, version 1.3.0) — but
+/* K1 posrednik — the family amdgpu (0.14.8 step 5, ADR 0079; the rules and the layouts: k1_posr_amdgpu.h, the checks:
+ * k1_posr_amdgpu.c). The pattern: virglrenderer's amdgpu bridge (src/drm/amdgpu/amdgpu_renderer.c, version 1.3.0) — but
  * every argument the kernel reads is built here from checked fields, no pointer of the guest is ever used, and K1 lets
- * through less (k1_posr_amd.h).
+ * through less (k1_posr_amdgpu.h).
  * Files: each guest context g has its own file of the card (FD_KARTA_GOSCIA(g) from nadzorca): its own address space and
  * its own contexts of the card — radeonsi gives the card's addresses itself, per process. Every buffer stays directly in
  * its creator guest context's file (o->gdzie = g, avoiding cross-file PRIME export/import on creation) and is promoted
@@ -19,7 +19,7 @@
 #include <drm/drm.h>
 
 #include "k1_log.h"
-#include "posrednik.h"
+#include "amdgpu.h"
 
 /* The protocol's layouts are the kernel's (amdgpu_drm.h, Linux 7.3) — the checks read one, the card gets the other. */
 _Static_assert(sizeof(struct drm_amdgpu_info) == sizeof(struct k1_posr_amd_info), "drm_amdgpu_info");
@@ -42,11 +42,10 @@ _Static_assert(AMDGPU_HW_IP_VPE == K1_POSR_AMD_HW_IP_MAKS &&
                    AMDGPU_CHUNK_ID_DEPENDENCIES == K1_POSR_AMD_CHUNK_ZALEZNOSCI &&
                    AMDGPU_CHUNK_ID_BO_HANDLES == K1_POSR_AMD_CHUNK_BO && AMDGPU_IB_FLAGS_SECURE == 1 << 5 &&
                    AMDGPU_CTX_PRIORITY_VERY_LOW == K1_POSR_AMD_PRIORYTET_MIN,
-               "k1_posr_amd.h: wartości z amdgpu_drm.h");
+               "k1_posr_amdgpu.h: wartości z amdgpu_drm.h");
 
 #define DRM_MINOR_MIN 40 /* amdgpu 3.40 (Linux 5.12): what radeonsi and the bridge need — syncobjs, QUERY_STATE2, MAX_IBS */
 
-static uint32_t adres32;
 /* The card's handle of each resource in each guest context's file (0: none yet) — closed with the resource or the
  * guest context. 16384 × 9 × 4 bytes; untouched pages cost nothing. */
 static uint32_t uchwyty[K1_POSR_ZASOBY_MAKS][K1_POSR_GOSCIE + 1];
@@ -56,16 +55,11 @@ static struct {
     uint32_t id;
 } konteksty[K1_POSR_KONTEKSTY_MAKS];
 
-static int amd_ioctl(uint32_t g, unsigned long nr, void *arg)
-{
-    return karta_ioctl_fd(g == 0 ? FD_KARTA : FD_KARTA_GOSCIA(g), nr, arg);
-}
-
 static void zamknij(uint32_t g, uint32_t uchwyt)
 {
     struct drm_gem_close z = { .handle = uchwyt };
     if (uchwyt != 0)
-        amd_ioctl(g, DRM_IOCTL_GEM_CLOSE, &z);
+        posr_ioctl(g, DRM_IOCTL_GEM_CLOSE, &z);
 }
 
 /* The buffer of `uchwyt` in file `z` as a handle in file `do_` (the same buffer: a dma-buf of the same card) — 0: not. */
@@ -73,10 +67,10 @@ static uint32_t przenies(uint32_t z, uint32_t uchwyt, uint32_t do_)
 {
     struct drm_prime_handle p = { .handle = uchwyt, .flags = DRM_CLOEXEC | DRM_RDWR, .fd = -1 };
     struct drm_prime_handle q = { 0 };
-    if (amd_ioctl(z, DRM_IOCTL_PRIME_HANDLE_TO_FD, &p) != 0 || p.fd < 0)
+    if (posr_ioctl(z, DRM_IOCTL_PRIME_HANDLE_TO_FD, &p) != 0 || p.fd < 0)
         return 0;
     q.fd = p.fd;
-    if (amd_ioctl(do_, DRM_IOCTL_PRIME_FD_TO_HANDLE, &q) != 0)
+    if (posr_ioctl(do_, DRM_IOCTL_PRIME_FD_TO_HANDLE, &q) != 0)
         q.handle = 0;
     close(p.fd);
     return q.handle;
@@ -128,37 +122,21 @@ void amd_blad_asynchroniczny(uint32_t g, const char *co, int blad)
 static int zapytaj(uint32_t query, void *wynik, uint32_t rozmiar)
 {
     struct drm_amdgpu_info i = { .return_pointer = (uintptr_t)wynik, .return_size = rozmiar, .query = query };
-    return amd_ioctl(0, DRM_IOCTL_AMDGPU_INFO, &i);
+    return posr_ioctl(0, DRM_IOCTL_AMDGPU_INFO, &i);
 }
 
-int amd_karta(int *powod, int *pci, int *rewizja)
+static int karta(struct posr_karta *k)
 {
     struct drm_amdgpu_info_device d = { 0 };
-    struct drm_version v = { 0 };
     uint32_t dziala = 0;
-    if (amd_ioctl(0, DRM_IOCTL_VERSION, &v) != 0 || v.version_major != 3 || v.version_minor < DRM_MINOR_MIN ||
+    if (k->wersja >> 16 != 3 || (k->wersja >> 8 & 0xff) < DRM_MINOR_MIN ||
         zapytaj(AMDGPU_INFO_ACCEL_WORKING, &dziala, sizeof dziala) != 0 || dziala == 0 ||
         zapytaj(AMDGPU_INFO_DEV_INFO, &d, sizeof d) != 0 || (d.device_id & 0xffff) == 0)
-        return *powod = K1_POSR_NIE_WERSJA, K1_POSR_KARTA_NIE;
-    *pci = (int)(d.device_id & 0xffff);
-    *rewizja = (int)(d.pci_rev & 0xff);
-    adres32 = k1_posr_amd_adres32(d.virtual_address_max, d.high_va_offset, d.high_va_max);
-    return K1_POSR_KARTA_UMIE;
-}
-
-uint32_t amd_adres32(void)
-{
-    return adres32;
-}
-
-int amd_pliki(void)
-{
-    for (uint32_t g = 1; g <= K1_POSR_GOSCIE; g++) {
-        struct drm_version v = { 0 };
-        if (amd_ioctl(g, DRM_IOCTL_VERSION, &v) != 0)
-            return 0;
-    }
-    return 1;
+        return K1_POSR_NIE_WERSJA;
+    k->pci = (int)(d.device_id & 0xffff);
+    k->rewizja = (int)(d.pci_rev & 0xff);
+    k->cechy[0] = (int32_t)k1_posr_amd_adres32(d.virtual_address_max, d.high_va_offset, d.high_va_max);
+    return 0;
 }
 
 /* --- The requests ---------------------------------------------------------------------------------------------- */
@@ -172,7 +150,7 @@ static int32_t zapytanie(uint32_t g, const uint8_t *p, const struct k1_posr_pros
         memset((uint8_t *)&i + offsetof(struct k1_posr_amd_info, arg), 0, sizeof q.info.arg);
     i.return_pointer = (uintptr_t)(posr_odp + 8); /* ours: the reply's payload (ok->odp = 8 + return_size) */
     (void)ok;
-    return -amd_ioctl(g, DRM_IOCTL_AMDGPU_INFO, &i);
+    return -posr_ioctl(g, DRM_IOCTL_AMDGPU_INFO, &i);
 }
 
 /* GEM_NEW: kept in g's own card file (zero PRIME export/import on creation); promoted to the home file lazily if
@@ -190,7 +168,7 @@ static int nowy_bufor(uint32_t g, const uint8_t *p)
         return amd_blad_asynchroniczny(g, "bufor ponad limit K1", w), w;
     c.in.bo_size = n.alloc_size, c.in.alignment = n.phys_alignment, c.in.domains = n.preferred_heap;
     c.in.domain_flags = n.flags;
-    if ((w = amd_ioctl(g, DRM_IOCTL_AMDGPU_GEM_CREATE, &c)) != 0)
+    if ((w = posr_ioctl(g, DRM_IOCTL_AMDGPU_GEM_CREATE, &c)) != 0)
         return amd_blad_asynchroniczny(g, "nowy bufor", w), K1_POSR_BLAD_KARTA;
     /* the processor's view (virglrenderer: enable_cache_wc): write-combined, but a GTT buffer without USWC cached */
     mapa = n.preferred_heap == AMDGPU_GEM_DOMAIN_GTT && !(n.flags & AMDGPU_GEM_CREATE_CPU_GTT_USWC) ? K1_POSR_MAPA_CACHED
@@ -215,7 +193,7 @@ static int32_t mapowanie(uint32_t g, const uint8_t *p)
         return -EINVAL;
     a.operation = v.op, a.flags = (uint32_t)v.flags;
     a.va_address = v.va, a.offset_in_bo = v.offset, a.map_size = v.vm_map_size;
-    ret = -amd_ioctl(g, DRM_IOCTL_AMDGPU_GEM_VA, &a);
+    ret = -posr_ioctl(g, DRM_IOCTL_AMDGPU_GEM_VA, &a);
     if (ret != 0 && (v.op == AMDGPU_VA_OP_UNMAP || v.op == AMDGPU_VA_OP_CLEAR)) {
         if (++bledy_strefy <= 10 || bledy_strefy % 100 == 0) /* 0.24.2: nothing mapped there — nothing the zone lost */
             k1_log(TAG, "gość %u: odmapowanie — błąd %d, bez skutku dla strefy (razem: %lu)", g, (int)-ret, bledy_strefy);
@@ -236,7 +214,7 @@ static int32_t metadane(uint32_t g, const uint8_t *p)
     d.op = AMDGPU_GEM_METADATA_OP_SET_METADATA;
     d.data.flags = m.flags, d.data.tiling_info = m.tiling_info, d.data.data_size_bytes = m.size_metadata;
     memcpy(d.data.data, p + sizeof m, m.size_metadata); /* checked: ≤ 256 bytes, inside the request */
-    return -amd_ioctl(g, DRM_IOCTL_AMDGPU_GEM_METADATA, &d);
+    return -posr_ioctl(g, DRM_IOCTL_AMDGPU_GEM_METADATA, &d);
 }
 
 /* BO_QUERY_INFO (libdrm's amdgpu_bo_query_info): how the buffer was made and its metadata, in the reply's layout. */
@@ -253,9 +231,9 @@ static int32_t o_buforze(uint32_t g, const uint8_t *p)
         return -EINVAL;
     op.op = AMDGPU_GEM_OP_GET_GEM_CREATE_INFO, op.value = (uintptr_t)&c;
     d.op = AMDGPU_GEM_METADATA_OP_GET_METADATA;
-    ret = -amd_ioctl(g, DRM_IOCTL_AMDGPU_GEM_OP, &op);
+    ret = -posr_ioctl(g, DRM_IOCTL_AMDGPU_GEM_OP, &op);
     if (ret == 0)
-        ret = -amd_ioctl(g, DRM_IOCTL_AMDGPU_GEM_METADATA, &d);
+        ret = -posr_ioctl(g, DRM_IOCTL_AMDGPU_GEM_METADATA, &d);
     if (ret != 0)
         return ret;
     n = d.data.data_size_bytes < sizeof d.data.data ? d.data.data_size_bytes : (uint32_t)sizeof d.data.data;
@@ -283,7 +261,7 @@ static int32_t usun_kontekst(uint32_t i)
     union drm_amdgpu_ctx c = { 0 };
     int32_t ret;
     c.in.op = AMDGPU_CTX_OP_FREE_CTX, c.in.ctx_id = konteksty[i].id;
-    ret = -amd_ioctl(konteksty[i].gosc, DRM_IOCTL_AMDGPU_CTX, &c);
+    ret = -posr_ioctl(konteksty[i].gosc, DRM_IOCTL_AMDGPU_CTX, &c);
     konteksty[i].gosc = 0, konteksty[i].id = 0;
     return ret;
 }
@@ -303,7 +281,7 @@ static int32_t kontekst(uint32_t g, const uint8_t *p)
     if (i < 0)
         return -ENOSPC;
     c.in.op = AMDGPU_CTX_OP_ALLOC_CTX, c.in.priority = k.priority_id;
-    if (amd_ioctl(g, DRM_IOCTL_AMDGPU_CTX, &c) != 0)
+    if (posr_ioctl(g, DRM_IOCTL_AMDGPU_CTX, &c) != 0)
         return -EINVAL;
     konteksty[i].gosc = (uint8_t)g, konteksty[i].id = c.out.alloc.ctx_id;
     memcpy(posr_odp + 8, &c.out.alloc.ctx_id, 4);
@@ -314,7 +292,7 @@ int amd_winny(uint32_t g, uint32_t ctx)
 {
     union drm_amdgpu_ctx c = { 0 };
     c.in.op = AMDGPU_CTX_OP_QUERY_STATE2, c.in.ctx_id = ctx;
-    return amd_ioctl(g, DRM_IOCTL_AMDGPU_CTX, &c) == 0 && (c.out.state.flags & AMDGPU_CTX_QUERY2_FLAGS_GUILTY) != 0;
+    return posr_ioctl(g, DRM_IOCTL_AMDGPU_CTX, &c) == 0 && (c.out.state.flags & AMDGPU_CTX_QUERY2_FLAGS_GUILTY) != 0;
 }
 
 /* Requests the kernel refused (−errno in the reply) — counted and logged: the guest only sees the number. */
@@ -399,5 +377,15 @@ static void zawieszony(uint32_t g, uint32_t ctx)
     amd_blad_asynchroniczny(g, "kontekst zawiesił kartę", (int)ctx);
 }
 
-const struct rodzina rodzina_amd = { "amdgpu", sizeof(struct k1_posr_amd_wspolna), k1_posr_amd_sprawdz, wykonaj,
-                                     odmowa, gosc_koniec, zwolnij, amd_winny, zawieszony };
+const struct rodzina rodzina_AMDGPU = {
+    .nr = K1_POSR_RODZINA_AMDGPU,
+    .naglowek = sizeof(struct k1_posr_amd_wspolna),
+    .karta = karta,
+    .sprawdz = k1_posr_amd_sprawdz,
+    .wykonaj = wykonaj,
+    .odmowa = odmowa,
+    .gosc_koniec = gosc_koniec,
+    .zwolnij = zwolnij,
+    .winny = amd_winny,
+    .zawieszony = zawieszony,
+};

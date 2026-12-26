@@ -2,22 +2,25 @@
 
 | | |
 |---|---|
-| **Status** | ZAIMPLEMENTOWANE: karty Intela (i915) i AMD (amdgpu). PRZETESTOWANE na hoście (`test_posrednik`, `test_posrednik_amd`, `test_plot`, `test_karty`, fuzzing), w systemie (`t_posrednik`) i z wnętrza strefy próbnej (`test-strefa.sh`, tryby 16 i 17) — z silnikiem testowym, bo QEMU nie udaje karty Intela ani Radeona. Prawdziwą kartę sprawdza właściciel (IdeaPad, Zephyrus) |
+| **Status** | ZAIMPLEMENTOWANE: karty Intela (i915) i AMD (amdgpu). PRZETESTOWANE na hoście (`test_rodziny_kart` — cały pośrednik z udawaną kartą każdej rodziny, `test_posrednik`, `test_posrednik_i915`, `test_posrednik_amdgpu`, `test_plot`, `test_karty`, fuzzing), w systemie (`t_posrednik`) i z wnętrza strefy próbnej (`test-strefa.sh`, tryby 16 i 17) — z silnikiem testowym, bo QEMU nie udaje karty Intela ani Radeona. Prawdziwą kartę sprawdza właściciel (IdeaPad, Zephyrus) |
 | **Przewodnik po całości** | [`szybka-grafika.md`](szybka-grafika.md) — od Firefoksa w strefie do płaszczyzny ekranu |
-| **Decyzje** | ADR 0049 (most native context), 0079 (karty AMD), 0080 (która karta), 0088 (mapowania, płoty), 0093 (filmy na Radeonie), 0097 (lista wywołań karty) |
+| **Decyzje** | ADR 0049 (most native context), 0079 (karty AMD), 0080 (która karta), 0088 (mapowania, płoty), 0093 (filmy na Radeonie), 0097 (lista wywołań karty), 0126 (rodziny kart) |
 
 | Plik | Co robi |
 |---|---|
-| `src/posrednik/main.c` | kanał, okno strumienia, pamięć wspólna, bufory dla VMM-a |
-| `prosby.c` | prośby i915: kopia, sprawdzenie, wykonanie, odpowiedzi |
-| `amd.c`, `amd_cs.c` | prośby amdgpu; paczki pracy i ich płoty |
+| `src/posrednik/main.c` | kanał i okno strumienia |
+| `prosby.c` | strumień próśb: kopia, sprawdzenie, wykonanie, odpowiedzi, odmowy — ten sam dla każdej karty |
+| `zasoby.c` | co strefa trzyma na karcie: pamięć wspólna, bufory dla VMM-a, koniec programu strefy |
+| `rodziny.c` | tabela rodzin kart z mostem (`K1_RODZINY_KART`) |
+| `i915.c`; `amdgpu.c`, `amdgpu_cs.c` | rodzina karty: czy karta oddziela strefy, wykonanie jej próśb |
 | `plot.c` | kiedy karta skończyła paczkę; zawieszenie |
 | `wysylka.c` | kolejka do klienta |
-| `karta.c` | czy karta oddziela strefy; rodzina karty |
+| `karta.c` | wywołania karty; która to rodzina |
 | `praca.c` | ile pracy poszło do karty, według jej silnika |
 | `testowy.c` | silnik testowy — bez karty |
-| `src/wspolne/k1_posrednik.{h,c}`, `k1_posr_amd.{h,c}` | formaty próśb i sprawdzanie pole po polu (czyste) |
-| `src/wspolne/k1_karty.{h,c}` | rodziny kart i reguła wyboru |
+| `src/wspolne/k1_posrednik.{h,c}` | wspólne: nagłówek prośby, tabela buforów, limity (czyste) |
+| `src/wspolne/k1_posr_i915.{h,c}`, `k1_posr_amdgpu.{h,c}` | formaty próśb rodziny i sprawdzanie pole po polu (czyste) |
+| `src/wspolne/k1_rodziny_kart.{h,c}`, `k1_karty.{h,c}` | tabela rodzin kart; reguła wyboru karty |
 | `src/nadzorca/posrednik.c`, `karta.c`, `ioctle_karty.h` | pytanie przy starcie, pośrednik strefy, węzeł karty, klatka |
 
 ## Cel
@@ -33,7 +36,7 @@ Klient (VMM strefy — w nim działa obcy kod przeglądarki i sterownika karty g
   w każdej chwili); do pamięci wspólnej mostu tylko pisze (odpowiedź buduje u siebie i przepisuje co najwyżej tyle
   bajtów, ile gość tam przewidział);
 - sprawdza każdą prośbę (`k1_posr_sprawdz`): nagłówek (długość, wyrównanie, miejsce odpowiedzi), rodzaj z tabeli
-  `K1_POSR_PROSBY`, każde pole w zakresie, a **żadnego wskaźnika gościa nie używa** — każdy wskaźnik, który czyta
+  rodziny (`K1_POSR_I915_PROSBY`, `K1_POSR_AMD_PROSBY`), każde pole w zakresie, a **żadnego wskaźnika gościa nie używa** — każdy wskaźnik, który czyta
   jądro, buduje sam z pól, które przeszły sprawdzenie (łańcuchy rozszerzeń od nowa, numery zasobów gościa → uchwyty
   karty, a uchwyty nigdy nie wracają do gościa);
 - przepuszcza **mniej niż virglrenderer** (wzór, nie biblioteka — T11): bez relokacji (iris używa tylko przypiętych
@@ -60,22 +63,22 @@ nie ma (do następnego otwarcia sesji — T15).
 | pytanie przy starcie (wiersz `POSREDNIK`) | 110 | `posrednik`: 768 MiB (`K1_POSR_PAMIEC`) + 128 MiB (`K1_POSR_ZAPAS`), 1 proces, `RLIMIT_FSIZE` 0, 4096 deskryptorów | 3 — kanał do nadzorcy, 4 — węzeł render karty |
 | pośrednik strefy *nr* | 500 + *nr* | `posrednik-<nr>`: limit pamięci karty strefy (`k1_posr_pamiec`: ćwierć pamięci komputera, 768 MiB–4 GiB) + 128 MiB, reszta jak wyżej | 3 — kanał do klienta, 4 — węzeł render (silnik testowy: jego „pamięć karty”), amdgpu: 5–20 — ten sam węzeł jeszcze raz dla każdego z 16 kontekstów gościa; potem okno, pamięć wspólna, płoty |
 
-Oba: brak ścieżek (Landlock), 0 capabilities, seccomp z samą bazą i **33 numerami `ioctl`** karty, których kod naprawdę
-używa (`wa_posrednik` w `src/nadzorca/ioctle_karty.h`; przy każdej budowie porównuje je z programem
-`scripts/sprawdz-ioctle.py`). Pośrednik nie ma `open`, `memfd_create` ani `socket`: okno i pamięć wspólną daje mu klient,
+Oba: brak ścieżek (Landlock), 0 capabilities, seccomp z samą bazą i numerami `ioctl` **rodziny swojej karty**
+(i915: 21, amdgpu: 15, silnik testowy: 3 wspólne; `klatka_posrednika`, listy w `src/nadzorca/ioctle_karty.h` — porównują je
+z kodem `scripts/sprawdz-karty.py` i `scripts/sprawdz-ioctle.py`). Pośrednik nie ma `open`, `memfd_create` ani `socket`: okno i pamięć wspólną daje mu klient,
 bufor dla VMM-a to dma-buf z karty (`PRIME_HANDLE_TO_FD`).
 
-Węzeł render otwiera tylko nadzorca (`karta.c`) i daje go wyłącznie dekoderowi filmów (karty i915) i pośrednikowi (i915
-albo amdgpu) — nigdy ekranowi, aplikacji ani VMM-owi (`AGENTS.md` §4 p. 7).
+Węzeł render otwiera tylko nadzorca (`karta.c`) i daje go wyłącznie dekoderowi filmów i pośrednikowi (karty według
+`K1_RODZINY_KART`) — nigdy ekranowi, aplikacji ani VMM-owi (`AGENTS.md` §4 p. 7).
 
-## Prośby mostu — jedna tabela (`K1_POSR_PROSBY`, `k1_posrednik.h`)
+## Prośby mostu i915 (`K1_POSR_I915_PROSBY`, `k1_posr_i915.h`)
 Układ każdej prośby jest bajt w bajt ten z virglrenderera 1.3.0 (jego pliki i915_proto.h i drm_hw.h, katalog drm), bo
-pisze je Mesa w strefie; `_Static_assert` pilnuje rozmiarów i przesunięć, a `src/posrednik/prosby.c` — zgodności
+pisze je Mesa w strefie; `_Static_assert` pilnuje rozmiarów i przesunięć, a `src/posrednik/i915.c` — zgodności
 z układami jądra (`i915_drm.h`).
 
 | Prośba | Co robi | Co K1 sprawdza (poza nagłówkiem) | Odpowiedź |
 |---|---|---|---|
-| `IOCTL` | jeden z prostych ioctl z tabeli `K1_POSR_IOCTLE` | numer z tabeli, długość argumentu = jego rozmiar; pola: zegar karty (jedyny rejestr), tiling ≤ Y, domeny CPU/GTT/WC, `flags` i `pad` struktur jądra = 0 (`pad` prośby mostu — nieczytany, niżej), parametry kontekstu z listy (rozmiar 0, priorytet −1023…0), przestrzeń adresów bez rozszerzeń; numer zasobu gościa → uchwyt karty | `ret` (+ argument, gdy jądro go zapisuje) |
+| `IOCTL` | jeden z prostych ioctl z tabeli `K1_POSR_I915_IOCTLE` | numer z tabeli, długość argumentu = jego rozmiar; pola: zegar karty (jedyny rejestr), tiling ≤ Y, domeny CPU/GTT/WC, `flags` i `pad` struktur jądra = 0 (`pad` prośby mostu — nieczytany, niżej), parametry kontekstu z listy (rozmiar 0, priorytet −1023…0), przestrzeń adresów bez rozszerzeń; numer zasobu gościa → uchwyt karty | `ret` (+ argument, gdy jądro go zapisuje) |
 | `GETPARAM` | parametr karty | numer 1…59 | `ret`, wartość (wersja mapowania GTT ≥ 5 → 4, jak virglrenderer) |
 | `QUERY` | zapytanie o kartę (topologia, silniki, regiony pamięci…) | rodzaj z listy (bez liczników wydajności), `flags` = 0 (podplastry: silnik rysowania), ≤ 64 KiB | `ret`, długość, dane |
 | `GEM_CREATE` | bufor nazwany numerem blob gościa | rozmiar 1 B…512 MiB, blob ≥ 1, pamięć strefy (T14) | — |
@@ -157,8 +160,8 @@ Komunikat, który nie przejdzie sprawdzenia, jest odrzucany bez odpowiedzi (licz
 | `POSR_ZWOLNIJ` | klient → posrednik | obiekt = zasób |
 | `POSR_PLOT` | klient → posrednik | obiekt = oś 0…64, a, b = numer płotu, c = kontekst gościa (jego osie) |
 | `POSR_GOSC_KONIEC` | klient → posrednik | obiekt = kontekst gościa, reszta 0 — proces strefy zamknął kartę (odpowiedź `POSR_WYNIK`) |
-| `POSR_UMIE` | posrednik → klient | a = `K1_POSR_KARTA_BRAK`/`NIE`/`UMIE`, b = powód (`K1_POSR_NIE_*`, tylko NIE) albo rodzina karty (`K1_POSR_RODZINA_I915` 1 / `_AMDGPU` 2, tylko UMIE), c = numer karty PCI, d = rewizja, e = wersja sterownika (c–e tylko UMIE) |
-| `POSR_AMD` | posrednik → klient | tylko amdgpu, zaraz po `POSR_UMIE`: a = górne 32 bity adresów 32-bitowych karty (`address32_hi` do capsetu), reszta 0 |
+| `POSR_UMIE` | posrednik → klient | a = `K1_POSR_KARTA_BRAK`/`NIE`/`UMIE`, b = powód (`K1_POSR_NIE_*`, tylko NIE) albo rodzina karty (numer wiersza `K1_RODZINY_KART` z mostem, tylko UMIE), c = numer karty PCI, d = rewizja, e = wersja sterownika (c–e tylko UMIE) |
+| `POSR_CECHY` | posrednik → klient | liczby, których Mesa strefy potrzebuje od rodziny karty, zaraz po `POSR_UMIE`, gdy rodzina je ma: obiekt = rodzina, a–e = jej liczby (amdgpu: a = `address32_hi`, górne 32 bity adresów 32-bitowych karty; reszta 0) |
 | `POSR_WYNIK` | posrednik → klient | obiekt = zasób albo 0, a = typ prośby, b = 0 albo `K1_POSR_BLAD_*`, c = ile próśb zrobiono (`POSR_PROSBY`), d = ile zgłoszeń rysowania (bez filmów) trafiło do karty, e = ile zgłoszeń filmów (VCN) — d i e tylko dla `POSR_PROSBY`, inaczej 0; VMM sumuje je dla Zasobów (`STREFA_KARTA`) |
 | `POSR_DMABUF` | posrednik → klient | obiekt = zasób, a = `K1_POSR_MAPA_*`, b, c = rozmiar; + dma-buf |
 | `POSR_PLOT_GOTOWY` | posrednik → klient | obiekt = oś, a, b = numer płotu, c = kontekst gościa |
@@ -177,7 +180,7 @@ buforów — więc pośrednik dostaje węzeł 17 razy: fd 4 (plik domowy) i fd 5
 i zostaje w pliku kontekstu, który go utworzył (`o->gdzie`), bez eksportu i importu; do pliku domowego przechodzi dopiero,
 gdy użyje go inny kontekst albo twórca zamknie kartę. Bez tych plików — `K1_POSR_NIE_PLIKI`.
 
-**Prośby (`k1_posr_amd.h`, układ bajt w bajt z virglrenderera 1.3.0 `amdgpu_virtio_proto.h` = Mesa 26.2.6):**
+**Prośby (`k1_posr_amdgpu.h`, układ bajt w bajt z virglrenderera 1.3.0 `amdgpu_virtio_proto.h` = Mesa 26.2.6):**
 
 | Prośba | Co robi | Co K1 sprawdza (poza nagłówkiem) | Odpowiedź |
 |---|---|---|---|
@@ -192,7 +195,7 @@ gdy użyje go inny kontekst albo twórca zamknie kartę. Bez tych plików — `K
 Kolejki użytkownika (prośby 8–10, `AMD_USERQ`) — odmowa. Odmowa jądra wraca w `ret` i trafia do logu (same liczby). Przy
 prośbach bez odpowiedzi rośnie `async_error`: radeonsi traktuje kontekst jak utracony i robi nowy, a log mówi „gość G: <co> —
 błąd E, strefa widzi reset karty” (dziesięć pierwszych, potem co setny). Zawieszenie: `CS` z `ECANCELED` i stan kontekstu
-„winny” (`AMDGPU_CTX_OP_QUERY_STATE2`). VMM podaje gościowi capset 592 B z `context_type` 2 (`most_amd`).
+„winny” (`AMDGPU_CTX_OP_QUERY_STATE2`). VMM podaje gościowi capset 592 B z `context_type` 2 (`czesc_AMDGPU`).
 
 ## Silnik testowy
 QEMU nie udaje karty Intela ani Radeona, więc całą drogę poza samą kartą testuje `testowy.c`: odpowiada jak karta Skylake, która
@@ -209,11 +212,13 @@ każdego IB). Póki strefa coś zleca, co 10 s wiersz `praca karty w ostatnich N
 ## Testy
 | Test | Rodzaj |
 |---|---|
-| host `test_posrednik`: każda prośba, jak pisze ją Mesa, przechodzi; każde pole poza listą (relokacje, płoty gościa, wskaźniki w rozszerzeniach, ioctl i parametry spoza listy, inny rejestr, zapytania o wydajność, `BANNABLE` 0, nieznane klasy silników), złe długości, odpowiedź, która się nie mieści — odmowa; „PAT” po „regionach” przyjęty, „PAT” bez nich, z indeksem ponad 4, z polami zarezerwowanymi albo ucięty — odmowa; odczyt `PROTECTED_CONTENT` kontekstu przyjęty, ustawienie — odmowa; każdy ucięty kawałek prośby odrzucony bez czytania poza nim; prośby ze śmieciami tam, gdzie Mesa ich nie ustawia (`pad` mostu, wartość `GETPARAM`), przechodzą; tabela buforów (blob, zasób, rozmiar, pamięć strefy, limit czekających); komunikaty `POSR_*`, `TEST_POSREDNIK` | jednostkowy / negatywny |
-| `fuzz_posrednik` (strumień próśb + rozmiar miejsca na odpowiedzi) | fuzzing |
+| host `test_rodziny_kart`: kontrakt rodziny — prawdziwy kod pośrednika z udawaną kartą (`karta_falszywa.h`), ta sama droga dla każdej rodziny z mostem: kontekst, bufor, zasób, paczka pracy z płotem, bufor wspólny dwóch programów, odmowa jądra i K1, zawieszenie, koniec programu; na końcu na karcie nic nie zostaje; każde wywołanie jest na liście klatki tej rodziny | jednostkowy / negatywny |
+| host `test_posrednik`: tabela buforów i limit pamięci strefy, komunikaty kanału | jednostkowy / negatywny |
+| host `test_posrednik_i915`: każda prośba, jak pisze ją Mesa, przechodzi; każde pole poza listą (relokacje, płoty gościa, wskaźniki w rozszerzeniach, ioctl i parametry spoza listy, inny rejestr, zapytania o wydajność, `BANNABLE` 0, nieznane klasy silników), złe długości, odpowiedź, która się nie mieści — odmowa; „PAT” po „regionach” przyjęty, „PAT” bez nich, z indeksem ponad 4, z polami zarezerwowanymi albo ucięty — odmowa; odczyt `PROTECTED_CONTENT` kontekstu przyjęty, ustawienie — odmowa; każdy ucięty kawałek prośby odrzucony bez czytania poza nim; prośby ze śmieciami tam, gdzie Mesa ich nie ustawia (`pad` mostu, wartość `GETPARAM`), przechodzą; tabela buforów (blob, zasób, rozmiar, pamięć strefy, limit czekających); komunikaty `POSR_*`, `TEST_POSREDNIK` | jednostkowy / negatywny |
+| `fuzz_posrednik_i915` (strumień próśb i915 + rozmiar miejsca na odpowiedzi) | fuzzing |
 | host `test_plot`: płoty prawdziwego `plot.c` (płot = rura): odpowiedzi jednej osi w kolejności pytań, choć późniejsza paczka skończyła pierwsza; pytanie bez paczki czeka za poprzednimi; osie gości osobno; płot przeniesiony, nie skopiowany, zamknięty po odpowiedzi; zastąpiony płot zamknięty; koniec gościa odpowiada wszystkim; zawieszenie; 257 pytań przy 256 miejscach — czeka na najstarszy, nie kończy się | jednostkowy / negatywny |
-| host `test_posrednik_amd`: każda prośba amdgpu, jak pisze ją Mesa (radeonsi), przechodzi; zapytania spoza listy, flagi bufora spoza listy (`VM_ALWAYS_VALID`, `ENCRYPTED`), domena OA z inną, adresy poza stronami, PRT z buforem, kawałki paczki poza prośbą, nieznane kawałki, za dużo IB i zależności (razem), metadane za długie, priorytet ponad normalny, kolejki użytkownika (8–10), druga lista buforów, pół wpisu listy — odmowa; pusta lista buforów przyjęta; każdy ucięty kawałek prośby odrzucony; `address32_hi` jak libdrm | jednostkowy / negatywny |
-| `fuzz_posrednik_amd` (strumień próśb amdgpu + rozmiar miejsca na odpowiedzi) | fuzzing |
+| host `test_posrednik_amdgpu`: każda prośba amdgpu, jak pisze ją Mesa (radeonsi), przechodzi; zapytania spoza listy, flagi bufora spoza listy (`VM_ALWAYS_VALID`, `ENCRYPTED`), domena OA z inną, adresy poza stronami, PRT z buforem, kawałki paczki poza prośbą, nieznane kawałki, za dużo IB i zależności (razem), metadane za długie, priorytet ponad normalny, kolejki użytkownika (8–10), druga lista buforów, pół wpisu listy — odmowa; pusta lista buforów przyjęta; każdy ucięty kawałek prośby odrzucony; `address32_hi` jak libdrm | jednostkowy / negatywny |
+| `fuzz_posrednik_amdgpu` (strumień próśb amdgpu + rozmiar miejsca na odpowiedzi) | fuzzing |
 | host `test_karty`: karta szybkiej grafiki — Radeon przed kartą w procesorze i przed Intelem, nieznany sterownik nigdy | jednostkowy |
 | w systemie `t_posrednik` (QEMU): bez karty Intela nadzorca nie daje pośrednika z kartą; silnik testowy strefy próbnej: `POSR_UMIE`, klatka (UID 501, cgroup `posrednik-1`, seccomp, tylko przekazane deskryptory), okno złej wielkości odrzucone, strumień trzech próśb z odpowiedziami w pamięci wspólnej, bufor → zasób, paczka pracy, płot; relokacje, ioctl spoza listy, płot gościa, wskaźnik w rozszerzeniu, ucięty strumień — odrzucone; nieznany zasób w paczce → `EINVAL` dla gościa; komunikaty poza zakresem — odrzucone, pośrednik żyje; odrzucona prośba gościa dostaje odmowę (`EINVAL`), nie ciszę; bufory ponad limit — odmowa; „zawieszenie karty” kończy pośrednika, kontekst zablokowany, ekran i nadzorca żyją | funkcjonalny / negatywny |
 | w systemie `t_proby`: próby w klatkach `posrednik` i `posrednik-1`…`posrednik-5` | negatywny |

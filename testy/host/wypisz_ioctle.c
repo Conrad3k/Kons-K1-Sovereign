@@ -11,8 +11,8 @@
 
 int main(void)
 {
-#define X(n, nr, kier, rozmiar, uchwyt) (uint32_t) K1_POSR_IOCTL_##n,
-    static const uint32_t wspolne[] = { K1_POSR_IOCTLE(X) };
+#define X(n, nr, kier, rozmiar, uchwyt) (uint32_t) K1_POSR_I915_IOCTL_##n,
+    static const uint32_t wspolne[] = { K1_POSR_I915_IOCTLE(X) };
 #undef X
     WYPISZ("ekran", wa_ekran);
     WYPISZ("filmy", wa_filmy);

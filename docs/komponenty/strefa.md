@@ -174,7 +174,7 @@ na ekranie). Każdy inny wiersz od gościa — tylko licznik.
 ## Szybka grafika i filmy kartą — strona VMM-a
 Cała droga, wybór karty i awarie: [`szybka-grafika.md`](szybka-grafika.md). Tu — co robi VMM.
 - **Start** (`gpu_lacze.c`): sesja z przełącznikiem dostaje na fd 10 kanał do swojego pośrednika (`posrednik.md`). Po jego
-  pierwszym słowie (`POSR_UMIE`, na Radeonie jeszcze `POSR_AMD`) VMM daje mu okno strumieni (memfd 4 MiB z pieczęciami)
+  pierwszym słowie (`POSR_UMIE`, na Radeonie jeszcze `POSR_CECHY`) VMM daje mu okno strumieni (memfd 4 MiB z pieczęciami)
   i dopiero wtedy pokazuje gościowi kartę 3D: cechy `VIRGL`, `RESOURCE_BLOB`, `CONTEXT_INIT`, zbiór możliwości `DRM`,
   kolejkę 512 miejsc i obszar 5 GiB na bufory karty (od 32 GiB adresów gościa albo nad jego pamięcią). Pośrednik mówi
   „nie” albo milczy 10 s — strefa rysuje procesorem.

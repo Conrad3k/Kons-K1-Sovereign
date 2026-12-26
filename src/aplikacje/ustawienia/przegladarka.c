@@ -215,6 +215,8 @@ static void linia_grafiki(char *t, size_t n)
         snprintf(t, n, T("Sprawdzam, czy karta graficzna obsługuje szybką grafikę…"));
     else if (grafika.a == K1_POSR_KARTA_BLAD)
         snprintf(t, n, T("Pośrednik grafiki nie ruszył (kod %d), rysuje procesor."), (int)grafika.b);
+    else if (grafika.a == K1_POSR_KARTA_NIE && grafika.b == K1_POSR_NIE_MOST)
+        snprintf(t, n, T("Szybka grafika na tej karcie jeszcze nie działa, rysuje procesor."));
     else if (grafika.a == K1_POSR_KARTA_NIE)
         snprintf(t, n, T("Karta tego komputera nie oddziela pracy stref."));
     else if (grafika.a != K1_POSR_KARTA_UMIE)

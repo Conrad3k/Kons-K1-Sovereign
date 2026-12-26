@@ -288,6 +288,7 @@
 "Wyczyść dane…" = "Clear data…"
 "Sprawdzam, czy karta graficzna obsługuje szybką grafikę…" = "Checking whether the graphics card supports fast graphics…"
 "Pośrednik grafiki nie ruszył (kod %d), rysuje procesor." = "The graphics broker did not start (code %d)."
+"Szybka grafika na tej karcie jeszcze nie działa, rysuje procesor." = "Fast graphics does not work on this card yet, the processor draws."
 "Karta tego komputera nie oddziela pracy stref." = "This computer's card does not separate the zones' work."
 "Ten komputer nie obsługuje szybkiej grafiki." = "This computer does not support fast graphics."
 "Wyczyścić dane sesji %s?" = "Clear the data of the session %s?"

@@ -450,7 +450,7 @@ potem działa kolejka w ekranie.
   karty przeglądarki (`STREFA_BUFOR`, `STREFA_OBRAZ`). Gdy co najmniej połowę wierszy obrazu widać w jednym kawałku (**pas
   warstwy**, `pas_warstwy.c`: nad pasem nic — okno z cieniem, panel poza marginesem cienia dolnego paska `K1_PANEL_MARGINES`,
   menu, obrys zmiany rozmiaru, „Wyłączanie”; obraz w poziomie cały na ekranie; wiersze poza pasem składa procesor) i karta ma
-  nakładkę (i915, amdgpu — tabela `STEROWNIKI_WARSTWY`, ADR 0080) — **warstwa karty**: nakładka pokazuje bufor bez kopii,
+  nakładkę (kolumna w `K1_RODZINY_KART`, ADR 0080, 0126) — **warstwa karty**: nakładka pokazuje bufor bez kopii,
   kursor na płaszczyźnie kursora, jedno zatwierdzenie atomowe na klatkę ze zdarzeniem wymiany; zmaksymalizowane okno zajmuje
   100 % pasa warstwy, a gdy płaszczyzna główna pulpitu się nie zmieniła, zatwierdzenie wymienia wyłącznie płaszczyznę nakładki
   bez kopiowania bufora głównego (`warstwa_moze_bez_glownej`). Nowy bufor najpierw próbą `TEST_ONLY`, odmowa = składanie.

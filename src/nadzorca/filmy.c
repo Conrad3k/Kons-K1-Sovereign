@@ -63,7 +63,7 @@ void filmy_po_starcie(double t)
         ustaw(K1_FILMY_KARTA_BRAK, 0, 0);
         return;
     }
-    filmy_kanal = karta_uruchom(usluga_profilu(K1_PROFIL_FILMY), 0, 0, fd);
+    filmy_kanal = karta_uruchom(usluga_profilu(K1_PROFIL_FILMY), 0, 0, fd, 0);
     close(fd);
     if (filmy_kanal < 0)
         ustaw(K1_FILMY_KARTA_BLAD, 0, 0);
@@ -157,7 +157,7 @@ int filmy_dla_strefy(int nr, int test)
             close(fd);
         return -1;
     }
-    klient = karta_uruchom(u, nr, test, fd);
+    klient = karta_uruchom(u, nr, test, fd, 0);
     if (fd >= 0)
         close(fd);
     return klient;

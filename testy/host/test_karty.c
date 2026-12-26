@@ -7,7 +7,7 @@
 #include <string.h>
 
 #include "k1_karty.h"
-#include "k1_posrednik.h"
+#include "k1_rodziny_kart.h"
 #include "k1_test_host.h"
 
 static void t_zlacza(void)
@@ -169,12 +169,9 @@ static void t_grafika(void)
     struct k1_wezel_grafiki obca_i_intel[] = { { 128, 0, 8ull << 30, 0 }, { 130, 1, 0, 0 } };
     /* two equal cards: the lower number */
     struct k1_wezel_grafiki rowne[] = { { 130, 2, 1ull << 30, 0 }, { 129, 2, 1ull << 30, 0 } };
-    EXPECT(k1_rodzina_sterownika("i915") == K1_POSR_RODZINA_I915);
-    EXPECT(k1_rodzina_sterownika("amdgpu") == K1_POSR_RODZINA_AMDGPU);
-    EXPECT(k1_rodzina_sterownika("radeon") == 0);
-    EXPECT(k1_rodzina_sterownika("xe") == 0);
-    EXPECT(k1_rodzina_sterownika("") == 0);
-    EXPECT(k1_rodzina_sterownika(NULL) == 0);
+    /* a driver K1 knows but has no bridge for (xe, nouveau) is never chosen, even with the screen on it */
+    struct k1_wezel_grafiki bez_mostu[] = { { 128, K1_POSR_RODZINA_XE, 0, 1 }, { 129, K1_POSR_RODZINA_NOUVEAU, 8ull << 30, 0 } };
+    struct k1_wezel_grafiki nvidia_i_intel[] = { { 128, K1_POSR_RODZINA_NOUVEAU, 8ull << 30, 1 }, { 129, K1_POSR_RODZINA_I915, 0, 0 } };
     EXPECT(k1_karta_grafiki(zephyrus, 2) == 0);
     EXPECT(k1_karta_grafiki(zephyrus_mux, 2) == 1);
     EXPECT(k1_karta_grafiki(zephyrus_bez, 2) == 1);
@@ -186,10 +183,8 @@ static void t_grafika(void)
     EXPECT(k1_karta_grafiki(obca_i_intel, 2) == 1);
     EXPECT(k1_karta_grafiki(rowne, 2) == 1);
     EXPECT(k1_karta_grafiki(NULL, 3) == -1 && k1_karta_grafiki(intel, 0) == -1);
-    /* the driver of a family and back (0.25.0: the log of each zone's card) */
-    EXPECT(k1_rodzina_sterownika(k1_sterownik_rodziny(K1_POSR_RODZINA_AMDGPU)) == K1_POSR_RODZINA_AMDGPU);
-    EXPECT(k1_rodzina_sterownika(k1_sterownik_rodziny(K1_POSR_RODZINA_I915)) == K1_POSR_RODZINA_I915);
-    EXPECT(k1_rodzina_sterownika(k1_sterownik_rodziny(0)) == 0);
+    EXPECT(k1_karta_grafiki(bez_mostu, 2) == -1);
+    EXPECT(k1_karta_grafiki(nvidia_i_intel, 2) == 1);
 }
 
 int main(void)

@@ -1,10 +1,11 @@
 /* K1 nadzorca — the graphics broker (0.10.9 step 5, ADR 0049 pkt 2, 7; plan T11, T14, T15, S44). The render node of the
- * card (karta.c: the stronger card of a family it knows — i915 or amdgpu, 0.14.8 step 5, ADR 0079) goes only to it —
- * never to ekran, an application or a VMM. A zone's broker on amdgpu gets it once more for each guest context (fd 5..20:
- * radeonsi allocates the card's addresses itself, so each guest context needs an address space of its own).
+ * card (karta.c: of a family it serves — K1_RODZINY_KART) goes only to it — never to ekran, an application or a VMM. A
+ * zone's broker of a family that gives out the card's addresses itself (NA_GOSCIA: amdgpu) gets it once more for each
+ * guest context (fd 5..20: each needs an address space of its own), and its sandbox lets through its family's ioctls only.
  *  - The question at boot: a few seconds after the desktop, one broker (row POSREDNIK, UID 110) says whether the card
- *    can keep the zones apart (fast graphics possible) and ends; Ustawienia → Przeglądarka show it (POSR_KARTA). Ended
- *    without an answer: BLAD with its code.
+ *    can keep the zones apart (fast graphics possible) and ends; Ustawienia → Przeglądarka show it (POSR_KARTA). A card that
+ *    cannot is passed over and the next one asked (0.31.5: a laptop with two); none left: the first one's reason. No card
+ *    to ask, but one of a maker K1 knows: K1_POSR_NIE_MOST. Ended without an answer: BLAD with its code.
  *  - The broker of a zone (its row's profile K1_PROFIL_POSREDNIK_<ZONE>, its own UID and cgroup): started with the
  *    zone's VMM, which gets its channel (step 6, only with the switch on); it ends with the VMM (posrednik_strefa_koniec)
  *    or when its channel closes, and is never started again by itself: a crash or a hang (K1_POSR_KONIEC_ZAWIESZENIE)
@@ -21,6 +22,7 @@ static struct {
 } karta = { K1_POSR_KARTA_SPRAWDZA, 0 };
 static int zapytano, wezel_sprawdzony, wyslano = -1;
 static int wezel_pytania = -1; /* 0.25.0: the render node the question at boot was about */
+static int pierwszy_powod;     /* why the first card asked cannot (K1_POSR_NIE_*), 0: none said so */
 static double kiedy;           /* when the question goes (0: not yet set — it waits for the desktop) */
 
 static void zamknij(const int *k, int n)
@@ -39,7 +41,7 @@ static int ta_sama_karta(int wezel, int rodzina, int strefa)
     int ekranu = karta_ekranu_nr >= 0 && karta_nr_dla_render(wezel) == karta_ekranu_nr;
     if (strefa == 0) {
         wezel_pytania = wezel;
-        k1_log(TAG, "szybka grafika: pytanie o renderD%d (%s%s)", wezel, k1_sterownik_rodziny(rodzina),
+        k1_log(TAG, "szybka grafika: pytanie o renderD%d (%s%s)", wezel, k1_rodzina_kart(rodzina)->sterownik,
                ekranu ? ", karta ekranu" : ", nie karta ekranu");
         return 0;
     }
@@ -50,19 +52,19 @@ static int ta_sama_karta(int wezel, int rodzina, int strefa)
         ustaw(K1_POSR_KARTA_SPRAWDZA, 0);
         return -1;
     }
-    k1_log(TAG, "strefa %d: szybka grafika na renderD%d (%s%s)", strefa, wezel, k1_sterownik_rodziny(rodzina),
+    k1_log(TAG, "strefa %d: szybka grafika na renderD%d (%s%s)", strefa, wezel, k1_rodzina_kart(rodzina)->sterownik,
            ekranu ? ", karta ekranu — obraz bez kopii przez PCIe" : ", nie karta ekranu");
     return 0;
 }
 
-/* The render node(s) of the broker's card into k: one, and on amdgpu for a zone's broker one more per guest context.
- * How many, or -1: no card. */
-static int pliki_karty(int *k, int strefa)
+/* The render node(s) of the broker's card into k: one, and for a zone's broker of a family with a file per guest context
+ * one more for each; *rodzina: its family. How many, or -1: no card. */
+static int pliki_karty(int *k, int strefa, int *rodzina)
 {
-    int rodzina = 0, wezel = karta_grafiki(&rodzina), n;
-    if (wezel < 0 || ta_sama_karta(wezel, rodzina, strefa) != 0)
+    int wezel = karta_grafiki(rodzina), n;
+    if (wezel < 0 || ta_sama_karta(wezel, *rodzina, strefa) != 0)
         return -1;
-    n = rodzina == K1_POSR_RODZINA_AMDGPU && strefa > 0 ? 1 + K1_POSR_GOSCIE : 1;
+    n = k1_rodzina_kart(*rodzina)->pliki_na_goscia && strefa > 0 ? 1 + K1_POSR_GOSCIE : 1;
     for (int i = 0; i < n; i++)
         if ((k[i] = karta_otworz(wezel)) < 0) {
             zamknij(k, i);
@@ -80,6 +82,13 @@ static void ustaw(int stan, int kod)
     posrednik_wyslij_ustawieniom();
 }
 
+/* No card (left) to ask: the reason of the first one that said no, a card K1 cannot serve yet, or none. */
+static void ustaw_bez_karty(void)
+{
+    int powod = pierwszy_powod != 0 ? pierwszy_powod : karta_bez_mostu() ? K1_POSR_NIE_MOST : 0;
+    ustaw(powod != 0 ? K1_POSR_KARTA_NIE : K1_POSR_KARTA_BRAK, powod);
+}
+
 /* Every loop: the question once, 4 s after the desktop started (a second after the film decoder's: one at a time; sooner
  * when a session waits for it — posrednik_pytaj_teraz — but never while the film decoder's runs). */
 void posrednik_po_starcie(double t)
@@ -92,7 +101,7 @@ void posrednik_po_starcie(double t)
         wezel_sprawdzony = 1;
         if (karta_grafiki(&rodzina) < 0) {
             zapytano = 1;
-            ustaw(K1_POSR_KARTA_BRAK, 0);
+            ustaw_bez_karty();
             return;
         }
     }
@@ -102,14 +111,14 @@ void posrednik_po_starcie(double t)
         kiedy = t + 4.0;
         return;
     }
-    if (t < kiedy || filmy_kanal >= 0)
-        return;
+    if (t < kiedy || filmy_kanal >= 0 || usluga_profilu(K1_PROFIL_POSREDNIK)->pid > 0)
+        return; /* one at a time; the broker that answered about the first card has not ended yet */
     zapytano = 1;
-    if (pliki_karty(&fd, 0) != 1) {
-        ustaw(K1_POSR_KARTA_BRAK, 0);
+    if (pliki_karty(&fd, 0, &rodzina) != 1) {
+        ustaw_bez_karty();
         return;
     }
-    posrednik_kanal = karta_uruchom(usluga_profilu(K1_PROFIL_POSREDNIK), 0, 0, fd);
+    posrednik_kanal = karta_uruchom(usluga_profilu(K1_PROFIL_POSREDNIK), 0, 0, fd, rodzina);
     close(fd);
     if (posrednik_kanal < 0)
         ustaw(K1_POSR_KARTA_BLAD, 0);
@@ -122,11 +131,12 @@ void posrednik_pytaj_teraz(void)
         kiedy = 1e-9; /* set and past: the next loop asks (after the film decoder's question) */
 }
 
-/* 0.25.12 (#123): a DRM device appeared after boot (e.g. second GPU finished probing); retry if earlier answer was BRAK. */
+/* 0.25.12 (#123): a DRM device appeared after boot (e.g. second GPU finished probing); retry if no card was fit before. */
 void posrednik_karta_zmiana(void)
 {
     int rodzina;
-    if (karta.stan == K1_POSR_KARTA_BRAK && posrednik_kanal < 0 && karta_grafiki(&rodzina) >= 0) {
+    if ((karta.stan == K1_POSR_KARTA_BRAK || karta.stan == K1_POSR_KARTA_NIE) && posrednik_kanal < 0 &&
+        karta_grafiki(&rodzina) >= 0) {
         zapytano = 0;
         wezel_sprawdzony = 0;
         kiedy = 0;
@@ -162,6 +172,21 @@ int posrednik_stary(int nr)
     return 1;
 }
 
+/* The card asked cannot keep the zones apart (`powod`): it is passed over — 1 when another card is left to ask. */
+static int nastepna_karta(int powod)
+{
+    int rodzina = 0, wezel;
+    if (pierwszy_powod == 0)
+        pierwszy_powod = powod;
+    karta_odmowila(wezel_pytania);
+    if ((wezel = karta_grafiki(&rodzina)) < 0)
+        return 0;
+    k1_log(TAG, "szybka grafika: karta renderD%d nie oddziela stref (powód %d) — pytam o następną, renderD%d (%s)",
+           wezel_pytania, powod, wezel, k1_rodzina_kart(rodzina)->sterownik);
+    zapytano = 0;
+    return 1;
+}
+
 /* The answer to the question (POSR_UMIE); the broker ends by itself right after. */
 void obsluz_posrednika(void)
 {
@@ -169,9 +194,12 @@ void obsluz_posrednika(void)
     enum k1_odbior_wynik w = k1_odbierz_komunikat(posrednik_kanal, K1_UID_POSREDNIK, K1_KIER_OD_POSREDNIKA, &k, NULL);
     if (w == K1_ODB_PUSTO)
         return;
-    if (w == K1_ODB_JEST && k.typ == K1_KOM_POSR_UMIE)
-        ustaw(k.a, k.b);
-    else if (w != K1_ODB_KONIEC)
+    if (w == K1_ODB_JEST && k.typ == K1_KOM_POSR_UMIE) {
+        if (k.a != K1_POSR_KARTA_NIE || !nastepna_karta(k.b))
+            ustaw(k.a, k.a == K1_POSR_KARTA_NIE ? pierwszy_powod : k.b);
+        else
+            w = K1_ODB_KONIEC; /* the question goes again, about the next card */
+    } else if (w != K1_ODB_KONIEC)
         k1_log(TAG, "pośrednik grafiki: odrzucono komunikat");
     if (w != K1_ODB_KONIEC && karta.stan == K1_POSR_KARTA_SPRAWDZA)
         return;
@@ -184,7 +212,7 @@ void posrednik_koniec(const struct usluga *u, int status)
 {
     int kod = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
     int nr = k1_profil_posrednika(u->profil);
-    if (u->profil == K1_PROFIL_POSREDNIK && karta.stan == K1_POSR_KARTA_SPRAWDZA)
+    if (u->profil == K1_PROFIL_POSREDNIK && karta.stan == K1_POSR_KARTA_SPRAWDZA && zapytano)
         ustaw(K1_POSR_KARTA_BLAD, kod);
     else if (nr != 0)
         k1_log(TAG, "pośrednik grafiki strefy %d zakończył się (kod %d): %s", nr, kod,
@@ -258,17 +286,17 @@ uint32_t posrednik_limit_mib(void)
 int posrednik_dla_strefy(int nr, int test)
 {
     struct usluga *u = karta_usluga_strefy(K1_PROFIL_POSREDNIK, nr);
-    int k[1 + K1_POSR_GOSCIE], n, klient;
+    int k[1 + K1_POSR_GOSCIE], n, klient, rodzina = 0;
     stary_zebrany(u, nr);
     if (test)
         k[0] = pamiec_testowa(), n = k[0] >= 0;
     else
-        n = karta.stan == K1_POSR_KARTA_UMIE ? pliki_karty(k, nr) : -1;
+        n = karta.stan == K1_POSR_KARTA_UMIE ? pliki_karty(k, nr, &rodzina) : -1;
     if (u == NULL || (!test && (n < 1 || karta.stan != K1_POSR_KARTA_UMIE))) {
         zamknij(k, n);
         return -1;
     }
-    klient = karta_uruchom_pliki(u, nr, test, k, n, test ? 0 : posrednik_limit_mib()); /* 0.20.0 (G2) */
+    klient = karta_uruchom_pliki(u, nr, test, k, n, rodzina, test ? 0 : posrednik_limit_mib()); /* 0.20.0 (G2) */
     zamknij(k, n);
     return klient;
 }

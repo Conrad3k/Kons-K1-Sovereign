@@ -55,7 +55,7 @@ NAGL    := $(wildcard src/wspolne/*.h) $(GEN)/galaz VERSION
 KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k1_kom_skarb.c \
              src/wspolne/k1_kom_nadzorca.c src/wspolne/k1_kom_pliki.c src/wspolne/k1_kom_siec.c src/wspolne/k1_siec.c \
              src/wspolne/k1_kom_wifi.c src/wspolne/k1_wifi.c src/wspolne/k1_kom_strefa.c src/wspolne/k1_opis.c \
-             src/wspolne/k1_kom_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_kom_posrednik.c src/wspolne/k1_posrednik.c src/wspolne/k1_kom_pobrane.c src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c \
+             src/wspolne/k1_kom_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_kom_posrednik.c src/wspolne/k1_posrednik.c src/wspolne/k1_rodziny_kart.c src/wspolne/k1_kom_pobrane.c src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c \
              src/wspolne/k1_kom_dzwiek.c src/wspolne/k1_kom_muzyka.c src/wspolne/k1_kom_sen.c src/wspolne/k1_kom_lacznik.c
 # 0.29.5 (ADR 0112): what a process gives up for good — the services' sandbox, nadzorca's and PID 1's
 KLATKA  := src/wspolne/k1_uprawnienia.c src/wspolne/k1_filtr.c
@@ -242,9 +242,10 @@ $(BIN)/filmy: $(FILMY) $(wildcard src/filmy/*.h) src/filmy/obce.txt $(VA)/gotowe
 # 0.10.9 step 5 (ADR 0049 pkt 7): the graphics broker — our code only (virglrenderer's i915 bridge is the pattern, not a
 # library); the kernel's i915 layouts from the UAPI headers (build/naglowki)
 POSREDNIK := $(sort $(wildcard src/posrednik/*.c))
-# 0.14.8 step 5 (ADR 0079): the family amdgpu — its requests' checks in src/wspolne/k1_posr_amd.c
-$(BIN)/posrednik: $(POSREDNIK) $(wildcard src/posrednik/*.h) src/wspolne/k1_posr_amd.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -o $@ $(POSREDNIK) src/wspolne/k1_posr_amd.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+# the checks of each family's requests (0.31.5, ADR 0126: src/wspolne/k1_posr_<driver>.c — a new one needs nothing here)
+POSR_RODZINY := $(sort $(wildcard src/wspolne/k1_posr_*.c))
+$(BIN)/posrednik: $(POSREDNIK) $(wildcard src/posrednik/*.h) $(POSR_RODZINY) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -o $@ $(POSREDNIK) $(POSR_RODZINY) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # 0.12.0 step 1 (ADR 0054): the sound service — ALSA without alsa-lib (sound/asound.h from build/naglowki); a client's ring
 # in src/wspolne/k1_dzwiek.c, the path (mixing, the volume, the limiter, the dither; 0.12.3, ADR 0055) in k1_dzw_tor.c
@@ -477,8 +478,8 @@ $(OBJ)/test_posrednik: testy/host/test_posrednik.c $(KOMUNIKAT) $(NAGL) testy/ho
 # 0.16.5 (the GPU report K2, S3): the broker's fences — in order per timeline, moved, never ending the broker
 # 0.26.0 (ADR 0097): the seccomp filters of the sandbox, run by an interpreter; the graphics card's ioctls of each service
 # 0.29.5 (ADR 0112): and nadzorca's filter with every profile in it (src/nadzorca/profile.c)
-$(OBJ)/test_filtr: testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/profile.c $(wildcard src/nadzorca/*.h) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/nadzorca -o $@ testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/profile.c
+$(OBJ)/test_filtr: testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/profile.c src/wspolne/k1_rodziny_kart.c $(wildcard src/nadzorca/*.h) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/nadzorca -o $@ testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/profile.c src/wspolne/k1_rodziny_kart.c
 # the same lists as numbers: scripts/sprawdz-ioctle.py compares them with the built programs (scripts/zbuduj-obraz.sh)
 $(OBJ)/wypisz_ioctle: testy/host/wypisz_ioctle.c src/nadzorca/ioctle_karty.h $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/nadzorca -o $@ testy/host/wypisz_ioctle.c
@@ -490,9 +491,14 @@ $(OBJ)/wypisz_wywolania: testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c sr
 	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -o $@ testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c
 $(OBJ)/test_plot: testy/host/test_plot.c src/posrednik/plot.c src/posrednik/posrednik.h $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_plot.c src/posrednik/plot.c $(KOMUNIKAT) $(DOK_C)
-# 0.14.8 step 5 (ADR 0079): the requests of the family amdgpu
-$(OBJ)/test_posrednik_amd: testy/host/test_posrednik_amd.c src/wspolne/k1_posr_amd.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_posrednik_amd.c src/wspolne/k1_posr_amd.c
+# the requests of each family of cards: testy/host/test_posrednik_<driver>.c with src/wspolne/k1_posr_<driver>.c
+$(OBJ)/test_posrednik_%: testy/host/test_posrednik_%.c src/wspolne/k1_posr_%.c src/wspolne/k1_posrednik.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_posrednik_$*.c src/wspolne/k1_posr_$*.c src/wspolne/k1_posrednik.c
+# 0.31.5 (ADR 0126): the table of the families of cards, and the contract every family of the broker keeps — the broker's own
+# files with a fake card (the kernel's layouts: build/naglowki; glibc's ioctl takes an unsigned long, musl's an int)
+TEST_RODZIN := $(filter-out src/posrednik/main.c src/posrednik/testowy.c src/posrednik/wysylka.c,$(POSREDNIK)) $(POSR_RODZINY)
+$(OBJ)/test_rodziny_kart: testy/host/test_rodziny_kart.c $(wildcard testy/host/karta_*.h) $(TEST_RODZIN) $(wildcard src/posrednik/*.h) $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Wno-sign-conversion -isystem $(NAGLOWKI) -Isrc/posrednik -o $@ testy/host/test_rodziny_kart.c $(TEST_RODZIN) $(WSPOLNE) $(KOMUNIKAT) $(DOK_C)
 
 $(OBJ)/test_powod_strefy: testy/host/test_powod_strefy.c src/nadzorca/strefy_powod.c src/nadzorca/strefy_powod.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_powod_strefy.c src/nadzorca/strefy_powod.c
@@ -520,8 +526,8 @@ $(OBJ)/test_modele: testy/host/test_modele.c src/aplikacje/zasoby/modele.c src/a
                     $(wildcard src/zewnetrzne/karty/*) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/aplikacje/zasoby -o $@ testy/host/test_modele.c src/aplikacje/zasoby/modele.c $(JEZYK)
 
-$(OBJ)/test_karty: testy/host/test_karty.c src/wspolne/k1_karty.c src/wspolne/k1_karty.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_karty.c src/wspolne/k1_karty.c
+$(OBJ)/test_karty: testy/host/test_karty.c src/wspolne/k1_karty.c src/wspolne/k1_karty.h src/wspolne/k1_rodziny_kart.c src/wspolne/k1_rodziny_kart.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_karty.c src/wspolne/k1_karty.c src/wspolne/k1_rodziny_kart.c
 $(OBJ)/test_karta_pomiar: testy/host/test_karta_pomiar.c src/wspolne/k1_karta_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_karta_pomiar.c src/wspolne/k1_karta_pomiar.c
 $(OBJ)/test_siec_pomiar: testy/host/test_siec_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
@@ -680,9 +686,10 @@ $(OBJ)/test_gpu_potok: testy/host/test_gpu_potok.c src/strefa/gpu_potok.c src/st
 # 0.10.9 step 6: the bridge of fast graphics in the VMM (fuzzing: fuzz_gpu_most)
 # 0.13.2 step 3: with the film context (gpu_filmy.c; k1_kf_sprawdz from k1_filmy.c)
 $(OBJ)/test_gpu_most: testy/host/test_gpu_most.c testy/host/gpu_most_falszywy.h src/strefa/gpu_most.c src/strefa/gpu_most.h \
+	src/strefa/gpu_capset.c src/strefa/gpu_capset.h src/wspolne/k1_rodziny_kart.c \
 	src/strefa/gpu_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_filmy.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/test_gpu_most.c src/strefa/gpu_most.c src/strefa/gpu_filmy.c \
-	    src/wspolne/k1_filmy.c
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/test_gpu_most.c src/strefa/gpu_most.c src/strefa/gpu_capset.c \
+	    src/strefa/gpu_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_rodziny_kart.c
 # 0.12.0 step 3: the guest's sound card (virtio-snd) — its control requests and transfers (pure)
 $(OBJ)/test_blk: testy/host/test_blk.c src/strefa/blk_prosba.c src/strefa/blk_prosba.h src/strefa/virtq.c src/strefa/virtq.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa -o $@ testy/host/test_blk.c src/strefa/blk_prosba.c src/strefa/virtq.c
@@ -908,7 +915,7 @@ TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy 
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_znaki test_pasek_strefy test_klient_start test_menu test_lista \
 	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_od_nowa test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
-	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_amd test_plot test_ramka test_energia test_tryby
+	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_i915 test_posrednik_amdgpu test_rodziny_kart test_plot test_ramka test_energia test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis test_zwiad podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_wolumin test_zapis test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania podglad_powitania podglad_startu test_harness test_wydania test_synchronizacja test_latki_jadra test_katalog_sklepu test_aplikacje_sklepu
 
@@ -1058,7 +1065,7 @@ host-podglad_grafiki: $(OBJ)/podglad_grafiki
 # in FUZZ_ZR_<name>; its corpus in build/fuzz-korpus-<name> (plus testy/host/korpus-<name> when there is one),
 # inputs up to FUZZ_DL_<name> bytes. A new one: its .c file and these two lines.
 FUZZ := cmdline zdarzenie komunikat magazyn uevent bat_arch manifest uklad rozmieszczenie dokument fat pendrive dekoder fat32 dhcp sntp wifi eapol virtq \
-        lacznik balon opis ogloszenie paczka vsock filmy posrednik posrednik_amd gpu_most pliki_strefy schowek dzwiek mikrofon virtio_dzwiek korektor przestrzen stopka tpm raport \
+        lacznik balon opis ogloszenie paczka vsock filmy posrednik_i915 posrednik_amdgpu gpu_most pliki_strefy schowek dzwiek mikrofon virtio_dzwiek korektor przestrzen stopka tpm raport \
         va_strefy drzewo sklep rozpakuj przekaznik_http udp_strefy pakiety gpt efi_wpis muzyka wolumin zapis zwiad
 FUZZ_ZR_cmdline   := src/wspolne/k1_cmdline.c
 FUZZ_DL_cmdline   := 8192
@@ -1127,11 +1134,11 @@ FUZZ_DL_vsock     := 20000
 FUZZ_DL_balon     := 1100
 FUZZ_ZR_filmy     := src/wspolne/k1_filmy.c
 FUZZ_DL_filmy     := 4500
-FUZZ_ZR_posrednik := src/wspolne/k1_posrednik.c
-FUZZ_DL_posrednik := 4200
-FUZZ_ZR_posrednik_amd := src/wspolne/k1_posr_amd.c
-FUZZ_DL_posrednik_amd := 4200
-FUZZ_ZR_gpu_most  := src/strefa/gpu_most.c src/strefa/gpu_filmy.c src/wspolne/k1_filmy.c
+FUZZ_ZR_posrednik_i915 := src/wspolne/k1_posr_i915.c src/wspolne/k1_posrednik.c
+FUZZ_DL_posrednik_i915 := 4200
+FUZZ_ZR_posrednik_amdgpu := src/wspolne/k1_posr_amdgpu.c src/wspolne/k1_posrednik.c
+FUZZ_DL_posrednik_amdgpu := 4200
+FUZZ_ZR_gpu_most  := src/strefa/gpu_most.c src/strefa/gpu_capset.c src/strefa/gpu_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_rodziny_kart.c
 FUZZ_ZR_pliki_strefy := src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c
 FUZZ_DL_pliki_strefy := 200000
 FUZZ_ZR_schowek   := src/wspolne/k1_schowek.c

@@ -13,6 +13,7 @@
 #include "k1_czcionka.h"
 #include "k1_grafika.h"
 #include "k1_komunikat.h"
+#include "k1_rodziny_kart.h"
 #include "k1_teraz.h"
 #include "k1_uslugi.h"
 #include "pas_warstwy.h"
@@ -125,7 +126,7 @@ struct stan {
     int przedni, flip_w_toku, brak_flip;
     uint32_t flip_nr;     /* the flips of this mode set (flip_dane): an event of an earlier one is nobody's */
     int wlasny;           /* the laptop's own display (eDP, LVDS, DSI; a virtual machine's): under the lid */
-    int amdgpu; /* 0.18.1: the card is amdgpu — a zone's buffer is waited for with poll, never DMA_BUF_IOCTL_SYNC */
+    const struct k1_rodzina_kart *karta; /* the card's row of K1_RODZINY_KART: its layer, how a zone's buffer is read */
     int32_t W, H;
     struct k1_obraz tlo, scena;
     struct obszar nowe;   /* scene areas to recompose */

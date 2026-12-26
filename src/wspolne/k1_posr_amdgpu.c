@@ -1,8 +1,8 @@
 /* K1 — the checks of the requests of the graphics broker for an amdgpu card (0.14.8 step 5, ADR 0079; the rules and the
- * layouts: k1_posr_amd.h). Pure: no card — test_posrednik_amd and fuzz_posrednik_amd run it on the host (ASan/UBSan).
+ * layouts: k1_posr_amdgpu.h). Pure: no card — test_posrednik_amdgpu and fuzz_posrednik_amdgpu run it on the host (ASan/UBSan).
  * Every field is read with memcpy out of the broker's copy of the stream (no alignment assumed: Mesa packs the chunks
  * of a submission one after another). */
-#include "k1_posr_amd.h"
+#include "k1_posr_amdgpu.h"
 
 #include <string.h>
 
@@ -25,9 +25,7 @@ _Static_assert(sizeof(struct k1_posr_amd_ib) == 32 && sizeof(struct k1_posr_amd_
     _Static_assert(nr >= 1 && nr <= K1_POSR_AMD_PROSBY_MAKS, #n ": numer poza 1..MAKS");
 K1_POSR_AMD_PROSBY(X_SPR)
 #undef X_SPR
-static const struct {
-    uint32_t stala, zmienna, odp;
-} wiersze[K1_POSR_AMD_PROSBY_MAKS + 1] = {
+static const struct k1_posr_wiersz wiersze[K1_POSR_AMD_PROSBY_MAKS + 1] = {
 #define X_W(n, nr, stala_, zmienna_, odp_) [nr] = { stala_, zmienna_, odp_ },
     K1_POSR_AMD_PROSBY(X_W)
 #undef X_W
@@ -35,18 +33,6 @@ static const struct {
 _Static_assert(sizeof(struct k1_posr_amd_query_info) == 48 && sizeof(struct k1_posr_amd_gem_new) == 56 &&
                    sizeof(struct k1_posr_amd_va_op) == 64 && sizeof(struct k1_posr_amd_set_metadata) == 40,
                "K1_POSR_AMD_PROSBY: części stałe próśb");
-
-static uint32_t u32(const uint8_t *p, size_t o)
-{
-    uint32_t v;
-    memcpy(&v, p + o, sizeof v);
-    return v;
-}
-
-static int res_dobry(uint32_t r)
-{
-    return r >= 1 && r < K1_POSR_ZASOBY_MAKS;
-}
 
 static int potega2(uint64_t v)
 {
@@ -83,7 +69,7 @@ static int sprawdz_query(const uint8_t *p, struct k1_posr_prosba_ok *ok)
     memcpy(&q, p, sizeof q);
     if (!zapytanie_znane(q.info.query))
         return K1_POSR_BLAD_PROSBA;
-    if (q.info.return_size < 1 || q.info.return_size > K1_POSR_QUERY_MAKS)
+    if (q.info.return_size < 1 || q.info.return_size > K1_POSR_AMD_QUERY_MAKS)
         return K1_POSR_BLAD_POLE;
     switch (q.info.query) {
     case K1_POSR_AMD_INFO_HW_IP_INFO:
@@ -132,7 +118,7 @@ static int sprawdz_va(const uint8_t *p)
     memcpy(&v, p, sizeof v);
     if (v.flags2 & ~(uint64_t)K1_POSR_AMD_VA_RZADKI)
         return K1_POSR_BLAD_POLE;
-    if (v.flags2 ? v.res_id != 0 : !res_dobry(v.res_id))
+    if (v.flags2 ? v.res_id != 0 : !k1_posr_res_dobry(v.res_id))
         return K1_POSR_BLAD_ZASOB;
     return OK(v.op >= K1_POSR_AMD_VA_MAP && v.op <= K1_POSR_AMD_VA_REPLACE &&
               (v.flags & ~(uint64_t)K1_POSR_AMD_VA_FLAGI) == 0 && v.va % K1_POSR_AMD_STRONA == 0 &&
@@ -164,9 +150,9 @@ static int sprawdz_kawalek(uint16_t id, const uint8_t *c, uint32_t dl, struct il
         if (dl / sizeof(struct k1_posr_amd_bo) > K1_POSR_EXEC_BUFORY_MAKS)
             return K1_POSR_BLAD_LIMIT;
         for (uint32_t o = 0; o < dl; o += sizeof(struct k1_posr_amd_bo)) {
-            if (!res_dobry(u32(c, o)))
+            if (!k1_posr_res_dobry(k1_posr_u32(c, o)))
                 return K1_POSR_BLAD_ZASOB;
-            if (u32(c, o + 4) > K1_POSR_AMD_BO_PRIORYTET_MAKS)
+            if (k1_posr_u32(c, o + 4) > K1_POSR_AMD_BO_PRIORYTET_MAKS)
                 return K1_POSR_BLAD_POLE;
         }
         return 0;
@@ -175,7 +161,7 @@ static int sprawdz_kawalek(uint16_t id, const uint8_t *c, uint32_t dl, struct il
             return K1_POSR_BLAD_FORMAT;
         if (++n->plot > 1) /* 0.20.0 (the GPU report, G4): the broker keeps one user fence per submission */
             return K1_POSR_BLAD_POLE;
-        return !res_dobry(u32(c, 0)) ? K1_POSR_BLAD_ZASOB : OK(u32(c, 4) % 8 == 0);
+        return !k1_posr_res_dobry(k1_posr_u32(c, 0)) ? K1_POSR_BLAD_ZASOB : OK(k1_posr_u32(c, 4) % 8 == 0);
     case K1_POSR_AMD_CHUNK_ZALEZNOSCI:
         if (dl == 0 || dl % sizeof(struct k1_posr_amd_zaleznosc) != 0)
             return K1_POSR_BLAD_FORMAT;
@@ -183,7 +169,7 @@ static int sprawdz_kawalek(uint16_t id, const uint8_t *c, uint32_t dl, struct il
         if (n->zal > K1_POSR_AMD_ZALEZNOSCI_MAKS)
             return K1_POSR_BLAD_LIMIT;
         for (uint32_t o = 0; o < dl; o += sizeof(struct k1_posr_amd_zaleznosc))
-            if (u32(c, o) > K1_POSR_AMD_HW_IP_MAKS || u32(c, o + 4) > K1_POSR_AMD_INSTANCJA_MAKS || u32(c, o + 8) >= 32)
+            if (k1_posr_u32(c, o) > K1_POSR_AMD_HW_IP_MAKS || k1_posr_u32(c, o + 4) > K1_POSR_AMD_INSTANCJA_MAKS || k1_posr_u32(c, o + 8) >= 32)
                 return K1_POSR_BLAD_POLE;
         return 0; /* the context and the sequence number: the kernel looks them up in this file's contexts only */
     default: /* the guest's syncobjs (4, 5, 7, 8 — pointers into its kernel) and everything else: never */
@@ -225,7 +211,7 @@ static int sprawdz_metadane(const uint8_t *p, uint32_t len)
 {
     struct k1_posr_amd_set_metadata m;
     memcpy(&m, p, sizeof m);
-    if (!res_dobry(m.res_id))
+    if (!k1_posr_res_dobry(m.res_id))
         return K1_POSR_BLAD_ZASOB;
     if (m.size_metadata > K1_POSR_AMD_METADANE_MAKS || m.size_metadata % 4 != 0)
         return K1_POSR_BLAD_POLE;
@@ -257,7 +243,7 @@ static int sprawdz_pola(uint32_t cmd, const uint8_t *p, uint32_t len, struct k1_
     case K1_POSR_AMD_SET_METADATA:
         return sprawdz_metadane(p, len);
     case K1_POSR_AMD_BO_QUERY_INFO:
-        return !res_dobry(u32(p, 16)) ? K1_POSR_BLAD_ZASOB : OK(u32(p, 20) == 0);
+        return !k1_posr_res_dobry(k1_posr_u32(p, 16)) ? K1_POSR_BLAD_ZASOB : OK(k1_posr_u32(p, 20) == 0);
     default: /* CREATE_CTX */
         return sprawdz_ctx(p);
     }
@@ -265,25 +251,7 @@ static int sprawdz_pola(uint32_t cmd, const uint8_t *p, uint32_t len, struct k1_
 
 int k1_posr_amd_sprawdz(const uint8_t *p, size_t n, uint32_t odp_miejsce, struct k1_posr_prosba_ok *ok)
 {
-    struct k1_posr_naglowek h;
-    int r;
-    memset(ok, 0, sizeof *ok);
-    if (n < sizeof h)
-        return K1_POSR_BLAD_FORMAT;
-    memcpy(&h, p, sizeof h);
-    if (h.len < sizeof h || h.len > n || h.len % 4 != 0 || h.rsp_off % 4 != 0)
-        return K1_POSR_BLAD_FORMAT;
-    if (h.cmd < 1 || h.cmd > K1_POSR_AMD_PROSBY_MAKS)
-        return K1_POSR_BLAD_PROSBA;
-    if (wiersze[h.cmd].zmienna ? h.len < wiersze[h.cmd].stala : h.len != wiersze[h.cmd].stala)
-        return K1_POSR_BLAD_FORMAT;
-    *ok = (struct k1_posr_prosba_ok){ h.cmd, h.len, h.seqno, h.rsp_off, wiersze[h.cmd].odp, 0, 0 };
-    r = sprawdz_pola(h.cmd, p, h.len, ok);
-    if (r != 0)
-        return r;
-    if (ok->odp != 0 && (h.rsp_off > odp_miejsce || ok->odp > odp_miejsce - h.rsp_off))
-        return K1_POSR_BLAD_FORMAT;
-    return 0;
+    return k1_posr_sprawdz(wiersze, K1_POSR_AMD_PROSBY_MAKS, sprawdz_pola, p, n, odp_miejsce, ok);
 }
 
 uint32_t k1_posr_amd_adres32(uint64_t va_max, uint64_t high_va_offset, uint64_t high_va_max)

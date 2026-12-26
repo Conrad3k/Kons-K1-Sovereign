@@ -117,6 +117,9 @@ struct usluga *usluga_profilu(int profil);
 #define BATERIA_PROBKA 30   /* s between history samples (doubles when the history is compacted) */
 /* profile.c */
 extern const struct k1_profil profile[K1_PROFIL_MAKS + 1];
+/* 0.31.5: the sandbox of a graphics broker lets through the ioctls of its card's family alone (K1_POSR_RODZINA_*; 0: the
+ * common ones — the test engine). In profile[] stands every family's: what nadzorca's own sandbox leaves its children. */
+void klatka_posrednika(struct k1_profil *p, int rodzina);
 
 /* uslugi.c */
 extern struct usluga uslugi[N_USLUG];
@@ -585,19 +588,26 @@ int siec_trasa(int nr, uint32_t router);                     /* the default rout
 /* skarb.c: the start is confirmed — skarbiec may move its vault to format 2 (0.8.2, ADR 0036) */
 
 /* karta.c — the services of the graphics card (0.10.9): the film decoder and the graphics broker */
-int karta_render(void); /* the render node of the i915 driver (read-write; the film decoder), or -1 */
+/* The render node (read-write) of the card K1's film decoder serves (K1_DROGA_DEKODER in K1_RODZINY_KART), or -1. */
+int karta_render(void);
 /* 0.14.8 step 5 (ADR 0079): the card of the graphics broker — N of its renderD<N> and *rodzina (K1_POSR_RODZINA_*), -1:
  * none; karta_otworz: renderD<N> read-write, or -1. */
 int karta_grafiki(int *rodzina);
+/* 0.31.5: the card of renderD<nr> said it cannot (its broker's answer NIE): karta_grafiki takes the next one; -1: every
+ * card may be asked again (a new one came). */
+void karta_odmowila(int nr);
+int karta_bez_mostu(void); /* 1: a graphics card of a maker K1 knows is there, but none its broker could serve */
 int karta_nr_dla_render(int nr); /* 0.15.5: N of drm/cardN of the card of renderD<nr>, -1: none */
 int karta_otworz(int nr);
 /* Starts `u` (argument: the zone, 0 for the question at boot; test: the test engine, test image only) with fd 3 = a new
  * channel, fd 4 = the render node `karta_fd` or /dev/null. Returns our end of the channel (the client's), or -1.
- * karta_uruchom_pliki: fd 4 .. 3 + n = karty[0..n-1] (n at most 1 + K1_POSR_GOSCIE; -1 in it: /dev/null). */
-int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd);
+ * karta_uruchom_pliki: fd 4 .. 3 + n = karty[0..n-1] (n at most 1 + K1_POSR_GOSCIE; -1 in it: /dev/null); rodzina: the
+ * card's family — a broker's sandbox lets through its ioctls alone (0: the test engine; the film decoder: no matter). */
+int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd, int rodzina);
 /* pamiec_mib (0.20.0, the GPU report G2): the broker's limit for the zone's card buffers, its third argument (its
  * sandbox's memory grows by as much); 0: none (the profile's K1_POSR_PAMIEC). */
-int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n, uint32_t pamiec_mib);
+int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n, int rodzina,
+                        uint32_t pamiec_mib);
 int32_t karta_pamiec_mib(const struct usluga *u);     /* its cgroup's memory, MiB; 0 when it does not run */
 struct usluga *karta_usluga_strefy(int baza, int nr); /* the service of zone nr: profile baza + nr, or NULL */
 
@@ -668,6 +678,7 @@ void strefa_karta(int nr, const struct k1_komunikat *k);    /* STREFA_KARTA from
 void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby; 0.24.2: also ZASOBY_KARTY, _INNA */
 void karta_pomiar_odswiez(void); /* #123: a graphics card came or went */
 int karta_pomiar_ile(void);
+int karta_pomiar_znany_producent(void); /* 1: a card of a maker of K1_RODZINY_KART among them */
 struct k1_komunikat karta_pomiar_opis(int i); /* ZASOBY_KARTY of card i */
 int karta_pomiar_stan(int i); /* K1_KARTA_STAN_* of card i */
 int karta_pomiar_dla_ustawien(int kanal, int od_nowa); /* ZASOBY_KARTY and ZASOBY_KARTA_STAN, what changed; -1: full */
