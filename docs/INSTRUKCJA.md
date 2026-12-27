@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
 (po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.32.3)
+## Co już jest (0.32.4)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
@@ -20,7 +20,7 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl
 - **Dźwięk:** głośność każdej sesji osobno, korektor, Kons Spatial Audio, słuchawki przejmują dźwięk same; mikrofon słyszy tylko to,
   czemu użytkownik pozwoli, a K1 pokazuje wtedy znak na pasku.
 - **Bluetooth:** klawiatury, myszy, słuchawki i głośniki; znak na górnym pasku, parowanie w Ustawienia → Bluetooth.
-- **Powiadomienia:** nowa wersja K1 i strony z Przeglądarki w prawym górnym rogu; lista pod dzwonkiem, „Nie przeszkadzać”, wybór źródeł w
+- **Powiadomienia:** nowa wersja K1, strony z Przeglądarki i Discord w prawym górnym rogu; lista pod dzwonkiem, „Nie przeszkadzać”, wybór źródeł w
   Ustawienia → Powiadomienia.
 - **Sieć:** kabel, Wi-Fi (Intel, Qualcomm Atheros, MediaTek, Realtek, Ralink; także karty na USB) i internet z telefonu z Androidem po kablu USB.
 - **Laptop:** gładzik z powiększaniem dwoma palcami i gestami trzema palcami, plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii.
