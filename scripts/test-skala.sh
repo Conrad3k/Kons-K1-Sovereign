@@ -46,8 +46,8 @@ czekaj, sprawdz, pisz = q.czekaj, q.sprawdz, q.pisz
 na_ekran = lambda v: (2 * v * S + 100) // 200  # k1_na_ekran: round(v · S / 100), halves up
 # QEMU has no battery: S_BATERIA is shown as "Zasilanie" with power plans (test-wzorce)
 SEKCJE = {"Wygląd": "wyglad", "Ekran": "ekran", "Zasilanie": "zasilanie", "Mysz": "mysz", "Data i czas": "czas",
-          "Hasło": "haslo", "Aplikacje": "aplikacje", "Miejsce": "miejsce", "Sieć": "siec", "Przeglądarka": "przegladarka",
-          "Aktualizacje": "aktualizacje", "Dźwięk": "dzwiek", "Informacje": "informacje"}
+          "Hasło": "haslo", "Powiadomienia": "powiadomienia", "Aplikacje": "aplikacje", "Miejsce": "miejsce", "Sieć": "siec",
+          "Przeglądarka": "przegladarka", "Aktualizacje": "aktualizacje", "Dźwięk": "dzwiek", "Informacje": "informacje"}
 # K1_APLIKACJE: title, program, on the bottom bar (else from the Start menu)
 APLIKACJE = [("Zegar", "zegar", True), ("Zasoby", "zasoby", True), ("Instalator", "instalacja", False),
              ("Sklep", "sklep", False), ("Muzyka", "muzyka", False)]
@@ -510,7 +510,7 @@ skala() {
 # 150 %: 1920×1200 (QEMU's VGA: its preferred mode, memory for two buffers), every application and the stick; the test
 # zone (0.21.0 step 6) wants K1's memory of test-strefa and, on a runner with KVM but without nested virtualization,
 # the emulated one
-OPCJE="--pamiec 1088"
+OPCJE="--pamiec 1112"
 if [ -w /dev/kvm ]; then
     grep -qsE '^(1|Y)$' /sys/module/kvm_intel/parameters/nested /sys/module/kvm_amd/parameters/nested ||
         OPCJE="$OPCJE --emulacja"

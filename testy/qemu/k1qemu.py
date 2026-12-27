@@ -40,6 +40,7 @@ OKRESOWE = re.compile(r"K1-EKRAN: pomiar |K1-STREFA: liczniki: ")
 # its echo "" before the boot screen), and the kernel's first message after it starts a line, it is not cut into one.
 WTRACENIE = re.compile(rb"(?<=[^\n\r])(?:\[\s*\d+\.\d+\][^\n]*\n)+")
 # The machine stops or restarts: nothing more will come, waiting longer only wastes time.
+NOWA_WERSJA = r"K1-GUI: powiadomienie \(nowa wersja\): "  # its pill and card (gui/pigulki.c)
 KONIEC_MASZYNY = r"Kernel panic|reboot: Power down|reboot: Restarting"
 # A program that ended by its own fault (a wrong address, a failed check of _FORTIFY_SOURCE): the kernel's line, also in the
 # middle of one of ours — so read from the log as it is. The test program does it on purpose (test-m1: SIGILL).
@@ -380,11 +381,19 @@ class Maszyna:
 
     def dwuklik(self, x, y):
         """Double click at (x, y): both clicks in one batch of monitor commands (ekran confirms a button at
-        most twice a second, so two klik() calls would be too far apart for a double click)."""
+        most twice a second, so two klik() calls would be too far apart for a double click). Then one pixel to the side:
+        after two whole clicks nothing differs from ekran's last cursor line, so it writes no new one — the line of the
+        step, which came after the clicks, says that they are there. The step goes separately (QEMU's PS/2 queue holds
+        four events); a slow machine gets it only with the next event, so one of no length, as in idz()."""
         trafil = self.idz(x, y)
-        n = self.ile(PRZYCISK + "puszczony")
+        k, stop = self.kursor_teraz() or (x, y), self.ile(KONIEC_MASZYNY)
+        obok, koniec = (k[0] + 1, k[1]), time.time() + 10
         self.monitor("mouse_button 1", "mouse_button 0", "mouse_button 1", "mouse_button 0")
-        self.czekaj(PRZYCISK + "puszczony", od=n, czas=10)
+        self.monitor("mouse_move 1 0")
+        self.kursor[:] = obok
+        while not self.czekaj_na(lambda: self.kursor_teraz() == obok or self.ile(KONIEC_MASZYNY) > stop, czas=0.6) and \
+                time.time() < koniec:
+            self.monitor("mouse_move 0 0")
         return trafil
 
     def prawy_klik(self, x, y):
@@ -637,6 +646,18 @@ class Maszyna:
         return "nie ma takiego elementu; są: " + ", ".join(x["nazwa"] for x in o["elementy"])
 
     # ---- 0.10.2 step 3: reference screenshots (k1wzorce.py) ----
+
+    def karta_nowej_wersji(self, czas=120):
+        """0.32.0: K1's notification "Jest nowa wersja K1" (from gui's log, without the description of the screen): waits
+        for its pill, puts the pointer on it; the card's (Zainstaluj, Później) as points, or None. The card stays while the
+        pointer is on it."""
+        n = self.ile(NOWA_WERSJA + "karta")
+        m = self.czekaj(NOWA_WERSJA + r"pigułka w (\d+),(\d+)", czas=czas)
+        if m is None:
+            return None
+        self.idz(int(m.group(1)), int(m.group(2)))
+        m = self.czekaj(NOWA_WERSJA + r"karta — Zainstaluj (\d+),(\d+); Później (\d+),(\d+)", od=n, czas=20)
+        return m and ((int(m.group(1)), int(m.group(2))), (int(m.group(3)), int(m.group(4))))
 
     def wiersz_sekcji(self, nr):
         """0.10.7 step 2: the row of Ustawienia's section `nr` (S_* in src/aplikacje/ustawienia/ustawienia.h) on its list,

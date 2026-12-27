@@ -117,6 +117,9 @@ struct usluga *usluga_profilu(int profil);
 #define BATERIA_PROBKA 30   /* s between history samples (doubles when the history is compacted) */
 /* profile.c */
 extern const struct k1_profil profile[K1_PROFIL_MAKS + 1];
+/* 0.31.5: the sandbox of a graphics broker lets through the ioctls of its card's family alone (K1_POSR_RODZINA_*; 0: the
+ * common ones — the test engine). In profile[] stands every family's: what nadzorca's own sandbox leaves its children. */
+void klatka_posrednika(struct k1_profil *p, int rodzina);
 
 /* uslugi.c */
 extern struct usluga uslugi[N_USLUG];
@@ -476,6 +479,10 @@ uint32_t strefa_okno_wybrane(int strefa, int rodzaj);                 /* its req
 void strefa_okno_miejsce(uint32_t nr, const struct powiazanie *p);    /* where its program saves */
 void strefa_okno_koniec(int strefa);                                  /* the zone ended */
 void strefy_okno_okresowe(void);
+/* strefy_powiad.c — the notifications of a zone's programs (0.32.0, ADR 0128) */
+void strefa_powiad(int strefa, const struct k1_komunikat *k, int fd); /* STREFA_POWIAD from the VMM (the text's memfd) */
+void strefa_powiad_odp(const struct k1_komunikat *k);                 /* POWIADOMIENIE_ODP from gui */
+void strefa_powiad_koniec(int strefa);                                /* the zone ended */
 #define X_OBSLUZ_STREFE(n, nr, ...) void obsluz_strefe_##n(void);
 K1_STREFY(X_OBSLUZ_STREFE)
 #undef X_OBSLUZ_STREFE
@@ -585,19 +592,26 @@ int siec_trasa(int nr, uint32_t router);                     /* the default rout
 /* skarb.c: the start is confirmed — skarbiec may move its vault to format 2 (0.8.2, ADR 0036) */
 
 /* karta.c — the services of the graphics card (0.10.9): the film decoder and the graphics broker */
-int karta_render(void); /* the render node of the i915 driver (read-write; the film decoder), or -1 */
+/* The render node (read-write) of the card K1's film decoder serves (K1_DROGA_DEKODER in K1_RODZINY_KART), or -1. */
+int karta_render(void);
 /* 0.14.8 step 5 (ADR 0079): the card of the graphics broker — N of its renderD<N> and *rodzina (K1_POSR_RODZINA_*), -1:
  * none; karta_otworz: renderD<N> read-write, or -1. */
 int karta_grafiki(int *rodzina);
+/* 0.31.5: the card of renderD<nr> said it cannot (its broker's answer NIE): karta_grafiki takes the next one; -1: every
+ * card may be asked again (a new one came). */
+void karta_odmowila(int nr);
+int karta_bez_mostu(void); /* 1: a graphics card of a maker K1 knows is there, but none its broker could serve */
 int karta_nr_dla_render(int nr); /* 0.15.5: N of drm/cardN of the card of renderD<nr>, -1: none */
 int karta_otworz(int nr);
 /* Starts `u` (argument: the zone, 0 for the question at boot; test: the test engine, test image only) with fd 3 = a new
  * channel, fd 4 = the render node `karta_fd` or /dev/null. Returns our end of the channel (the client's), or -1.
- * karta_uruchom_pliki: fd 4 .. 3 + n = karty[0..n-1] (n at most 1 + K1_POSR_GOSCIE; -1 in it: /dev/null). */
-int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd);
+ * karta_uruchom_pliki: fd 4 .. 3 + n = karty[0..n-1] (n at most 1 + K1_POSR_GOSCIE; -1 in it: /dev/null); rodzina: the
+ * card's family — a broker's sandbox lets through its ioctls alone (0: the test engine; the film decoder: no matter). */
+int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd, int rodzina);
 /* pamiec_mib (0.20.0, the GPU report G2): the broker's limit for the zone's card buffers, its third argument (its
  * sandbox's memory grows by as much); 0: none (the profile's K1_POSR_PAMIEC). */
-int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n, uint32_t pamiec_mib);
+int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n, int rodzina,
+                        uint32_t pamiec_mib);
 int32_t karta_pamiec_mib(const struct usluga *u);     /* its cgroup's memory, MiB; 0 when it does not run */
 struct usluga *karta_usluga_strefy(int baza, int nr); /* the service of zone nr: profile baza + nr, or NULL */
 
@@ -610,8 +624,18 @@ void dzwiek_nowe_ustawienia(void);
 void dzwiek_nowa_muzyka(void); /* 0.17.5: a new Muzyka (KANAL_MUZYKI): its channel again */
 void dzwiek_strefa_koniec(int nr); /* step 3: zone nr's channel ended — its next VMM gets a channel again */ /* 0.12.0 step 2: new Ustawienia (KANAL_USTAWIEN): its channel again */
 int dzwiek_dla_testu(int rodzaj, int mikrofon); /* TEST_DZWIEK: the test program's channel (0.13.5: as a row), or -1 */
+int dzwiek_dla_bluetooth(void); /* 0.31.5: the channel of bluetooth to the sound service (headphones), or -1 */
 void dzwiek_okresowe(double t);
 void obsluz_dzwiek(void); /* the service's DZWIEK_OBUDZ — the card's PCM nodes again */
+/* bluetooth.c — Bluetooth (0.31.5, ADR 0127): the kernel's sockets and /dev/uhid for the service, its clients' channels */
+extern int bt_kanal;
+void bt_nowy_kanal(void); /* KANAL_BLUETOOTH: a new service — its sockets and clients again */
+void bt_nowy_gui(void);
+void bt_nowe_ustawienia(void);
+int bt_dla_testu(int rodzaj); /* TEST_BLUETOOTH: the test program's channel (as itself: 0, or as a row), or -1 */
+void bt_nowy_dzwiek(void);    /* a new sound service: bluetooth's channel to it again */
+void bt_okresowe(void);
+void obsluz_bluetooth(void);  /* the service's requests: a connection, a node of /dev/uhid, the radio */
 /* dzwiek_karta.c (ADR 0098): the card for the service — when it is ready, its nodes, the codec's sleep */
 void dzwiek_karta_nowa_usluga(void);
 void dzwiek_karta_prosba(int po_snie);
@@ -668,6 +692,7 @@ void strefa_karta(int nr, const struct k1_komunikat *k);    /* STREFA_KARTA from
 void raport_karty(int kanal); /* karta_pomiar.c (0.10.10 step 2): ZASOBY_KARTA to Zasoby; 0.24.2: also ZASOBY_KARTY, _INNA */
 void karta_pomiar_odswiez(void); /* #123: a graphics card came or went */
 int karta_pomiar_ile(void);
+int karta_pomiar_znany_producent(void); /* 1: a card of a maker of K1_RODZINY_KART among them */
 struct k1_komunikat karta_pomiar_opis(int i); /* ZASOBY_KARTY of card i */
 int karta_pomiar_stan(int i); /* K1_KARTA_STAN_* of card i */
 int karta_pomiar_dla_ustawien(int kanal, int od_nowa); /* ZASOBY_KARTY and ZASOBY_KARTA_STAN, what changed; -1: full */

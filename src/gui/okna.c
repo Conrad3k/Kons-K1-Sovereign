@@ -111,8 +111,10 @@ void zmiana_okna(const struct k1_komunikat *m)
     if (i < N_OKIEN) {
         if (m->b == K1_OKNO_ZAMKNIETE) {
             okna[i].id = 0;
-            if (strefa_pozycji(okna[i].apl) != 0)
+            if (strefa_pozycji(okna[i].apl) != 0) {
                 okno_pliki_koniec(strefa_pozycji(okna[i].apl));
+                powiad_koniec_sesji(strefa_pozycji(okna[i].apl));
+            }
         } else if ((okna[i].stan = m->b) == K1_OKNO_AKTYWNE)
             okna[i].uzyte = ++uzycia; /* the order of Alt+Tab (przelacznik.c) */
     } else if (m->b != K1_OKNO_ZAMKNIETE && wolny < N_OKIEN) {

@@ -12,6 +12,7 @@
 
 #include "karta.h"
 #include "k1_log.h"
+#include "k1_rodziny_kart.h"
 
 VADisplay karta_dpy;
 struct karta_film karta_filmy[K1_FILMY_FILMOW_MAKS + 1];
@@ -35,15 +36,17 @@ static void komunikat_va(void *kontekst, const char *napis)
         k1_log(TAG, "libva zgłasza błąd (%u)", ile);
 }
 
-/* The render node is the i915 driver's (nadzorca opens only that one; /dev/null: no card). */
-static int to_i915(void)
+/* The render node of a card whose films this decoder knows (K1_RODZINY_KART: K1_DROGA_DEKODER — nadzorca opens only that
+ * one; /dev/null: no card). */
+static int znana_karta(void)
 {
-    char nazwa[8] = "";
+    char nazwa[16] = "";
     struct drm_version v;
     memset(&v, 0, sizeof v);
     v.name = nazwa;
     v.name_len = sizeof nazwa - 1;
-    return ioctl(FD_KARTA, (int)DRM_IOCTL_VERSION, &v) == 0 && strcmp(nazwa, "i915") == 0;
+    return ioctl(FD_KARTA, (int)DRM_IOCTL_VERSION, &v) == 0 &&
+           k1_rodzina_sterownika(nazwa)->filmy == K1_DROGA_DEKODER;
 }
 
 static int dekoduje(VAProfile p)
@@ -83,7 +86,7 @@ static int start(int32_t *bity, uint32_t *w, uint32_t *h, int *kod)
     int maj, min, n = 0;
     VAStatus s;
     *bity = 0, *w = *h = 0, *kod = 0;
-    if (!to_i915() || (karta_dpy = vaGetDisplayDRM(FD_KARTA)) == NULL)
+    if (!znana_karta() || (karta_dpy = vaGetDisplayDRM(FD_KARTA)) == NULL)
         return K1_FILMY_KARTA_BRAK;
     vaSetErrorCallback(karta_dpy, komunikat_va, NULL);
     vaSetInfoCallback(karta_dpy, NULL, NULL);

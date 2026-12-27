@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE; PRZETESTOWANE na hoście i w QEMU z silnikiem testowym (CI nie ma karty Intela ani Radeona); prawdziwe karty sprawdza właściciel (IdeaPad — Intel, Zephyrus — Radeon; X230 szybkiej grafiki nie ma) |
 | **Czym jest ten dokument** | przewodnik po całości: od programu w strefie do płaszczyzny ekranu. Szczegóły każdej części: [`posrednik.md`](posrednik.md) (pośrednik grafiki), [`strefa.md`](strefa.md) (urządzenie w VMM-ie), [`strefa-srodek.md`](strefa-srodek.md) (Mesa, kompozytor, sterownik filmów), [`filmy.md`](filmy.md) (dekoder filmów), [`ekran.md`](ekran.md) (warstwa karty) |
-| **Decyzje** | ADR 0049 (most native context, dekoder filmów, pośrednik), ADR 0051 (bufor karty jako obraz okna, warstwa karty), ADR 0063 (filmy kartą w strefie), ADR 0079 (karty AMD), ADR 0080 (karta ekranu dla stref, węzeł render dla programu sesji, warstwa na amdgpu), ADR 0088 (mapowania, płoty, rytm klatek), ADR 0093 (filmy kartą AMD, przegląd całej drogi), ADR 0097 (lista wywołań karty) |
+| **Decyzje** | ADR 0049 (most native context, dekoder filmów, pośrednik), ADR 0051 (bufor karty jako obraz okna, warstwa karty), ADR 0063 (filmy kartą w strefie), ADR 0079 (karty AMD), ADR 0080 (karta ekranu dla stref, węzeł render dla programu sesji, warstwa na amdgpu), ADR 0088 (mapowania, płoty, rytm klatek), ADR 0093 (filmy kartą AMD, przegląd całej drogi), ADR 0097 (lista wywołań karty), ADR 0126 (rodziny kart w jednej tabeli) |
 | **Ryzyka** | `docs/RYZYKA.md` R100 (i915 w zasięgu strefy), R128 (amdgpu w zasięgu strefy), R135 (silniki wideo Radeona) |
 
 ## Po co i dlaczego tak
@@ -34,7 +34,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
             ▼
          kolejka virtio-gpu  ───────────►  gpu.c / gpu_most.c (sprawdza polecenia 3D)
                                            gpu_lacze.c, gpu_kanal.c (potok, fd 10)  ── POSR_* ──► main.c, prosby.c ──► ioctl DRM
-                                           gpu_mapy.c (bufory karty jako pamięć KVM,  ◄── dma-buf ──  (amd.c, amd_cs.c)
+                                           gpu_mapy.c (bufory karty jako pamięć KVM,  ◄── dma-buf ──  (i915.c / amdgpu.c)    
                                                       nigdy wykonywalnie)          ◄── POSR_PLOT_GOTOWY ── plot.c (sync_file)
  kompozytor strefy (Wayland)
    dmabuf.c ← bufor karty od Firefoksa
@@ -75,8 +75,8 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 
 ### 2. VMM strefy: urządzenie virtio-gpu z mostem
 - **Start** (`src/strefa/gpu_lacze.c`): VMM dostaje od nadzorcy kanał do pośrednika na **fd 10**. Pierwsze słowo
-  pośrednika `POSR_UMIE` (rodzina karty, numer karty PCI, rewizja, wersja sterownika; amdgpu — zaraz potem `POSR_AMD`
-  z `address32_hi`). Dopiero wtedy urządzenie ogłasza cechy `VIRGL`, `RESOURCE_BLOB`, `CONTEXT_INIT`, zbiór możliwości
+  pośrednika `POSR_UMIE` (rodzina karty, numer karty PCI, rewizja, wersja sterownika), a gdy rodzina ma własne liczby dla
+  Mesy — zaraz potem `POSR_CECHY` (amdgpu: `address32_hi`). Capset składa z nich `gpu_capset.c`. Dopiero wtedy urządzenie ogłasza cechy `VIRGL`, `RESOURCE_BLOB`, `CONTEXT_INIT`, zbiór możliwości
   DRM (capset 6, 592 bajty jak `virgl_renderer_capset_drm`) i **okno karty**: 5 GiB adresów gościa od 32 GiB albo tuż nad
   jego pamięcią (`most_okno_baza`) — 4 GiB na bufory (`K1_POSR_PAMIEC_MAKS`) i 1 GiB na pamięci wspólne. Pośrednik mówi
   „nie” albo milczy 10 s — urządzenie zostaje 2D, a strefa rysuje procesorem.
@@ -109,16 +109,15 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 
 ### 3. Pośrednik grafiki (`src/posrednik/`, opis: `docs/komponenty/posrednik.md`)
 - Jeden na strefę, UID 500 + numer strefy, własna cgroup; uruchamiany razem z VMM-em sesji z włączonym przełącznikiem,
-  kończy się z nim. Bez `open`, `memfd_create`, `socket`; seccomp: tylko 33 numery `ioctl`, których używa jego kod. Węzeł
-  render otwiera mu nadzorca.
+  kończy się z nim. Bez `open`, `memfd_create`, `socket`; seccomp: tylko numery `ioctl` rodziny jego karty
+  i trzy wspólne. Węzeł render otwiera mu nadzorca.
 - Strumień próśb z okna (memfd 4 MiB z pieczęciami, `K1_POSR_OKNO`) **najpierw kopiuje**, potem sprawdza
-  (`k1_posr_sprawdz`, tabela `K1_POSR_PROSBY`, `src/wspolne/k1_posrednik.c`; amdgpu — `src/wspolne/k1_posr_amd.c`),
-  potem wykonuje. Żadnego wskaźnika gościa nie używa: każdy wskaźnik dla jądra buduje sam z pól, które przeszły sprawdzenie.
+  (`k1_posr_sprawdz` — nagłówek, wspólny; pola — `src/wspolne/k1_posr_<sterownik>.c`), potem wykonuje. Żadnego wskaźnika gościa nie używa: każdy wskaźnik dla jądra buduje sam z pól, które przeszły sprawdzenie.
 - Przepuszcza mniej niż virglrenderer: bez relokacji, płotów i wskaźników gościa, `SECURE`, liczników wydajności,
   parametrów spoza listy; kontekst zawsze do zablokowania (`BANNABLE`). Odmowa K1 wraca do gościa jak odmowa jądra
   (`EINVAL`) — Mesa czeka na każdą prośbę z odpowiedzią, więc cisza zawiesiłaby program.
-- Rodziny kart — tabela `struct rodzina` (`posrednik.h`): i915 w `prosby.c`, amdgpu w `amd.c` + `amd_cs.c` (każdy
-  kontekst gościa z własnym plikiem węzła render — fd 5–20 — czyli własną przestrzenią adresów karty). W `amd.c`
+- Rodzina karty — `struct rodzina` (`posrednik.h`), plik nazwany jak sterownik: `i915.c`, `amdgpu.c` + `amdgpu_cs.c` (każdy
+  kontekst gościa z własnym plikiem węzła render — fd 5–20 — czyli własną przestrzenią adresów karty). W `amdgpu.c`
   nowy bufor (`GEM_NEW`) powstaje od razu na pliku kontekstu gościa — bez podwójnego eksportu/importu PRIME;
   eksport dma-buf odbywa się leniwie dopiero na żądanie `POSR_BUFOR` (bufor do mapowania albo skanowania).
 - **Płoty** (`plot.c`): każda paczka pracy daje sync_file; pośrednik trzyma ostatni na każdej osi, odpowiada
@@ -132,8 +131,10 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 
 ### 4. Nadzorca: która karta, kto dostaje węzeł
 - **Pytanie przy starcie** (`src/nadzorca/posrednik.c`): kilka sekund po pulpicie nadzorca uruchamia pośrednika bez
-  strefy (UID 110), ten sprawdza kartę (`src/posrednik/karta.c`: pełne PPGTT, izolacja kontekstów, przypięte adresy,
-  płoty wyjścia) i kończy się z odpowiedzią „umie / nie umie”. Wynik idzie do Ustawień (`POSR_KARTA`). Sesja otwierana
+  strefy (UID 110), ten sprawdza kartę (rodzina: `karta` — na Intelu pełne PPGTT, izolacja kontekstów, przypięte adresy,
+  płoty wyjścia) i kończy się z odpowiedzią „umie / nie umie”. Po „nie umie” nadzorca pyta następną kartę laptopa, a gdy
+  żadnej nie ma — zostaje powód pierwszej. Karta znanego producenta, dla której nie ma mostu, to powód `K1_POSR_NIE_MOST`.
+  Wynik idzie do Ustawień (`POSR_KARTA`). Sesja otwierana
   przed odpowiedzią czeka na nią do 10 s (pytanie idzie wtedy od razu) — nie dostaje „bez karty” na całe życie.
 - **Wybór karty** (`src/nadzorca/karta.c`, czysta reguła `k1_karta_grafiki` w `src/wspolne/k1_karty.c`, tabela
   `K1_RODZINY_KART`; ADR 0080): najpierw karta, do której podłączony jest ekran — jej bufor trafia na warstwę karty bez
@@ -146,7 +147,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   doszła później), pyta od nowa zamiast dawać sesji niesprawdzoną kartę.
 - **Druga karta wyłączona** (`CONFIG_HOTPLUG_PCI_PCIE`, `docs/komponenty/jadro.md`): nieużywany Radeon
   RX 6700S zasypia w BOCO (wyłączone zasilanie, log jądra „Using BOCO for runtime pm”), a nie tylko w BACO.
-- **Kto ma węzeł render** (niezmiennik 7): tylko dekoder filmów (tylko i915) i pośrednik grafiki — nigdy ekran,
+- **Kto ma węzeł render** (niezmiennik 7): tylko dekoder filmów (karty z `K1_DROGA_DEKODER`) i pośrednik grafiki — nigdy ekran,
   aplikacja ani VMM. Węzeł `card` (obraz, DRM master) ma tylko `ekran`.
 - **Pamięć** (`src/nadzorca/strefy_balon.c`): VMM z pośrednikiem dostaje limit większy o pamięć karty strefy (zmapowane
   bufory liczą się do jego cgroup), rozdzielacz dolicza pamięć pośrednika do strefy; przy braku pamięci jądro zabija
@@ -158,7 +159,7 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
 - `src/ekran/strefa_bufor.c`: bufor tylko od VMM-a tej strefy (rola `STREFA`), rozmiar i położenie obrazu sprawdzone
   (`lseek` na dma-buf), mapowany tylko do odczytu i tylko część z obrazem.
 - `src/ekran/warstwa.c` (**warstwa karty**): obraz okna strefy idzie na osobną płaszczyznę karty — bez żadnej kopii.
-  Sterowniki z warstwą — tabela `STEROWNIKI_WARSTWY` (i915, amdgpu). Nowy bufor na warstwie najpierw próbą (`TEST_ONLY`);
+  Które sterowniki ją mają — kolumna w `K1_RODZINY_KART`. Nowy bufor na warstwie najpierw próbą (`TEST_ONLY`);
   bufor, którego karta nie przyjmie, składa procesor; zatwierdzenie odrzucone w biegu wyłącza warstwę na dobre (log raz).
   Okno na warstwie karty dostaje `K1_KOM_RAMKA` dopiero po zakończeniu atomowego przełączenia płaszczyzn
   (`DRM_EVENT_FLIP_COMPLETE`, `ramki_po_flipie`).
@@ -188,8 +189,34 @@ biblioteką) jest virglrenderer 1.3.0: układ próśb jest bajt w bajt jego, bo 
   (`radeonsi_drv_video.so`, `-Dgallium-va=enabled`; H.264, H.265, VP9, AV1) wysyła paczki pracy na silniki wideo karty
   (VCN) **tym samym mostem native context** co rysowanie — pośrednik przepuszcza w kawałku IB silniki z tabeli
   `K1_POSR_AMD_IP_DOZWOLONE` (GFX, obliczenia, SDMA, `VCN_DEC`, `VCN_ENC`; nigdy UVD/VCE z adresami fizycznymi). VMM daje
-  gościowi `k1.filmy=2` (`gpu_lacze_amd`), przeglądarka — `LIBVA_DRIVER_NAME=radeonsi`.
+  gościowi `k1.filmy=2` (`gpu_lacze_droga_filmow`), przeglądarka — `LIBVA_DRIVER_NAME=radeonsi`.
 - Nowsze karty Intela (od ok. 10. generacji) — filmy procesorem (i965 ich nie zna; ADR 0093 U2, „Później”).
+
+## Rodziny kart
+Wszystko, co K1 wie o karcie, stoi w jednym wierszu tabeli `K1_RODZINY_KART` (`src/wspolne/k1_rodziny_kart.h`, ADR 0126).
+Reszta systemu pyta tabelę i nie zna nazw sterowników (pilnuje `scripts/sprawdz-karty.py`).
+
+| Sterownik | Karty | Most | Filmy | Uwagi |
+|---|---|---|---|---|
+| `i915` | Intel od ok. 9. generacji (Skylake) do Meteor / Arrow Lake | jest | dekoder filmów K1 (i965, do ok. 9. generacji), nowsze procesorem | jeden plik karty na strefę; starsze (X230) nie oddzielają stref |
+| `amdgpu` | Radeon od GCN 3, także w procesorach Ryzen | jest | silniki wideo karty przez most | osobny plik karty na każdy program strefy; bufory czytane bez `DMA_BUF_IOCTL_SYNC` |
+| `xe` | Intel od Lunar Lake, Arc Battlemage | nie ma — brak w Mesie | procesor | sterownika nie ma w jądrze K1 |
+| `nouveau` | NVIDIA | nie ma — brak w Mesie | procesor | sterownika nie ma w jądrze K1 |
+
+### Jak dodać nową rodzinę kart
+**Nowa karta rodziny z mostem** nie wymaga zmian w kodzie: zna ją sterownik jądra i Mesa. Potrzebuje najwyżej plików producenta
+(`jadro/oprogramowanie-kart.txt`) i nazwy w Zasobach (`src/aplikacje/zasoby/modele.c`).
+
+**Nowy sterownik:** `python3 -I scripts/sprawdz-karty.py --plan <sterownik>` wypisuje, czego brakuje i gdzie to dopisać. Po kolei:
+1. Most musi istnieć w Mesie (typ `VIRTGPU_DRM_CONTEXT_*`, sterownik „virtio”) — sprawdzić w źródłach i włączyć w `scripts/zbuduj-mese.sh`.
+2. Sterownik jądra w `jadro/k1.config` i pliki producenta.
+3. Format próśb i ich sprawdzanie: `src/wspolne/k1_posr_<sterownik>.{h,c}` (układ bajt w bajt z virglrenderera, `_Static_assert`, białe
+   listy) — tabela próśb i funkcja pól dla `k1_posr_sprawdz`; test i fuzzing.
+4. Plik rodziny `src/posrednik/<sterownik>.c` z `struct rodzina` (czego się od niej oczekuje, mówi komentarz w `posrednik.h`).
+5. Lista wywołań `K1_IOCTLE_POSR_<NAZWA>` (`src/nadzorca/ioctle_karty.h`) i część capsetu `czesc_<NAZWA>` (`src/strefa/gpu_capset.c`).
+6. Prośby rodziny i jej udawana karta w teście kontraktu (`testy/host/test_rodziny_kart.c`, `karta_falszywa.h`).
+7. `BEZ` → `MOST` w wierszu tabeli. Bez którejkolwiek części program się nie zbuduje albo skrypt zgłosi brak.
+8. ADR i ryzyko w `docs/RYZYKA.md` (nowy sterownik w zasięgu strefy); punkt „do sprawdzenia na sprzęcie” w `docs/DO_ZROBIENIA.txt`.
 
 ## Przełącznik i ustawienia
 - **„Szybka grafika i filmy”** — przy każdej sesji przeglądarki (Ustawienia → Przeglądarka, `przegladarka.c`) i każdej
@@ -251,21 +278,10 @@ Każde sprawdzone w źródłach jądra 7.x, Mesy 26.2.6 i virglrenderera 1.3.0:
 - „opakowanie” (R100): limit czasu pracy karty na strefę,
   czyszczenie przestrzeni adresów po kontekście gościa (amdgpu), długi fuzzing.
 
-## Jak dodać nową rodzinę kart
-1. Wiersz w `K1_RODZINY_KART` (`src/wspolne/k1_karty.h`) — nazwa sterownika jądra i siła; test `test_karty`.
-2. Format próśb rodziny w `src/wspolne/k1_posr_<rodzina>.{h,c}` (układ bajt w bajt z virglrenderera, `_Static_assert`),
-   sprawdzanie pole po polu z białymi listami, test `testy/host/test_posrednik_<rodzina>.c`, fuzzing (lista `FUZZ`).
-3. Wiersz `struct rodzina` w pośredniku (`posrednik.h`) i plik `src/posrednik/<rodzina>.c`: sprawdzenie, czy karta
-   oddziela konteksty (inaczej „nie umie”), wykonanie próśb, płoty; numery `ioctl` rodziny w `src/nadzorca/ioctle_karty.h`.
-4. Capset dla gościa w `gpu_most.c` (jak `most_amd`), sterownik Mesy w `scripts/zbuduj-mese.sh`.
-5. Sterownik w `STEROWNIKI_WARSTWY` (`src/ekran/warstwa.c`), jeśli jego płaszczyzny przyjmują dma-buf.
-6. ADR (zmienia zasięg strefy w jądrze), wiersz w `docs/RYZYKA.md`, opcje jądra (`jadro/k1.config`), pliki od producenta
-   (`jadro/oprogramowanie-kart.txt`), punkt „do sprawdzenia na sprzęcie” w `docs/DO_ZROBIENIA.txt`.
-
 ## Testy
 | Gdzie | Co |
 |---|---|
-| host | `test_posrednik`, `test_posrednik_amd`, `test_plot`, `test_karty`, `test_gpu_most`, `test_filmy`, `test_va_strefy`, `test_tlo`, `test_edid`; fuzzing `fuzz_posrednik`, `fuzz_posrednik_amd`, `fuzz_gpu_most`, `fuzz_filmy`, `fuzz_va_strefy` |
+| host | `test_rodziny_kart`, `test_posrednik`, `test_posrednik_i915`, `test_posrednik_amdgpu`, `test_plot`, `test_karty`, `test_gpu_most`, `test_filmy`, `test_va_strefy`, `test_tlo`, `test_edid`; fuzzing `fuzz_posrednik_i915`, `fuzz_posrednik_amdgpu`, `fuzz_gpu_most`, `fuzz_filmy`, `fuzz_va_strefy` |
 | w systemie (QEMU) | `t_posrednik` (silnik testowy: klatka, prośby, złośliwe prośby, pamięć, zawieszenie), `t_proby` (klatki `posrednik-N`) |
 | QEMU z zewnątrz | `scripts/test-strefa.sh` — strefa próbna w trybach 16 i 17 (most z silnikiem testowym, bufor jako obraz okna, węzeł render dla użytkownika 1000); `scripts/test-m4.sh` — linia w Ustawieniach |
 | sprzęt | właściciel: `docs/DO_ZROBIENIA.txt`, punkt 4 (IdeaPad, Zephyrus; X230 — bez szybkiej grafiki) |

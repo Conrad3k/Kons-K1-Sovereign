@@ -1,6 +1,7 @@
 /* K1 nadzorca — sandbox profiles of the services (ADR 0007). Part of nadzorca (see main.c). */
 #include "nadzorca.h"
 #include "ioctle_karty.h"
+#include "k1_bt.h"
 
 #include <linux/falloc.h>
 #include <sound/asound.h>
@@ -41,10 +42,19 @@ static const long sc_lacznik[] = { SYS_getrandom };
  * the client (mmap, base). No open, no memfd, no socket. */
 static const long sc_filmy[] = { SYS_getuid, SYS_geteuid };
 /* posrednik (0.10.9 step 5, ADR 0049 pkt 7): the card through the ioctls its requests become, on its render nodes
- * (wa_posrednik: ioctle_karty.h). Its window and the shared memory from the client (mmap, base), the copies of fences
+ * (ioctle_karty.h: in the table every family's; a broker runs with its card's — klatka_posrednika). Its window and the shared memory from the client (mmap, base), the copies of fences
  * (fcntl F_DUPFD_CLOEXEC, base), the dma-buf for the VMM (sendmsg, base). Nothing beyond the base: no open, no memfd, no
  * socket. */
 static const long sc_posrednik[] = { 0 };
+
+/* bluetooth (0.31.5, ADR 0127): a device that opens a channel to K1 by itself (accept4 on the listening sockets from
+ * nadzorca) and where it calls from; whether a connection stands and how large its packets are (getsockopt: SO_ERROR and
+ * L2CAP_OPTIONS only); randomness for the codes a user types on an old keyboard; memfd for its data in skarbiec and for the
+ * ring dzwiek fills (ftruncate). No socket,
+ * bind, connect or setsockopt: it cannot open a channel nadzorca did not agree to, nor lower the security of one. */
+static const long sc_bluetooth[] = { SYS_accept4, SYS_getrandom, SYS_memfd_create, SYS_ftruncate };
+static const struct k1_warunek wa_bluetooth[] = { { SYS_getsockopt, 2, 0xffffffffu, SO_ERROR },
+                                                   { SYS_getsockopt, 2, 0xffffffffu, K1_BT_L2CAP_OPTIONS } };
 
 /* dzwiek (0.12.0 step 1, ADR 0054 T2): the card through the ALSA ioctls it uses, each by its number — on the playback
  * node: its name, the format, the start values, prepare, write frames, stop and free its buffer; on the controls: the
@@ -179,6 +189,13 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
 #define KLATKA_DZWIEK .wywolania = sc_dzwiek, .warunki = wa_dzwiek, .n_warunkow = N(wa_dzwiek), .pamiec = 16u << 20, \
                       .pliki = 12 + K1_DZW_NARAZ, .rozmiar_pliku = 0, PIERWSI
 
+/* bluetooth (0.31.5): its log, the two channels, the control of the adapter, the listening sockets, a control and a data channel
+ * of each device it can serve at once, /dev/uhid nodes, the clients, the sound's ring, a memfd — 48; state in tens of
+ * kilobytes, the descriptors of the remembered keyboards and mice (4 KiB each), the encoder; 16 MiB. RLIMIT_FSIZE: the
+ * remembered devices for skarbiec (pamiec.h). Sound goes through it: PIERWSI. */
+#define KLATKA_BLUETOOTH .wywolania = sc_bluetooth, .n_wywolan = N(sc_bluetooth), .warunki = wa_bluetooth, \
+                         .n_warunkow = N(wa_bluetooth), .pamiec = 16u << 20, .pliki = 48, .rozmiar_pliku = 128u << 10, PIERWSI
+
 /* the film decoder (k1_filmy.h, T8): the card's buffers up to K1_FILMY_PAMIEC (counted in its cgroup: i915 charges them
  * to the process that fills them, mm/shmem.c — S26) + 96 MiB: the code with i965 and libva, the window (25 MiB), its copy
  * of a request (9 MiB), the driver's own buffers. RLIMIT_FSIZE 0: it grows no file. */
@@ -193,7 +210,7 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
  * file. Files (0.16.5, the GPU report S3; 0.20.0, G3: 4096, before 1024) — K1_POSR_GOSCIE render nodes of
  * the guest contexts (amdgpu, 0.14.8 step 5), the last fence of each timeline (K1_POSR_GOSCIE × K1_POSR_PIERSCIENIE at
  * most), K1_POSR_PLOTY_MAKS fences waited for and the dma-bufs waiting in its queue to the VMM; without a fd left an
- * amdgpu batch is waited for in place (amd_cs.c), i915 refuses the batch. */
+ * amdgpu batch is waited for in place (amdgpu_cs.c), i915 refuses the batch. */
 #define KLATKA_POSREDNIK .wywolania = sc_posrednik, .warunki = wa_posrednik, .n_warunkow = N(wa_posrednik), \
                          .pamiec = K1_POSR_PAMIEC + K1_POSR_ZAPAS, .pliki = 4096,                                      \
                          .rozmiar_pliku = 0, PIERWSI
@@ -257,3 +274,10 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
     K1_STREFY(X_L)
 #undef X_L
 };
+
+void klatka_posrednika(struct k1_profil *p, int rodzina)
+{
+    const struct k1_lista_rodziny *l = &K1_LISTY_RODZIN[rodzina >= 1 && rodzina <= K1_POSR_RODZINA_MAKS ? rodzina : 0];
+    p->warunki = l->w;
+    p->n_warunkow = l->n;
+}

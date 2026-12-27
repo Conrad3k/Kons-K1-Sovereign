@@ -177,7 +177,7 @@ z firmware), `DRM_AMDGPU_USERPTR` (jak w i915), `HSA_AMD` (obliczenia, `/dev/kfd
 Węzeł card dostaje tylko ekran (karta ekranu — niżej), węzła render karty AMD nikt (szybka grafika na Radeonie — krok 5
 planu 0.14.8). Pliki od producenta: wiersze w `jadro/oprogramowanie-kart.txt` (361 plików, 57,3 MiB; bzImage 15,5 →
 23,9 MB, `k1.efi` 23,2 → 32,2 MB). Pliki leżą w pamięci jądra przez cały czas pracy — na każdym komputerze: jądro zajmuje o ok. 70 MiB więcej pamięci (CI,
-QEMU 1 GiB: kod +8 MiB, `.rodata` +62 MiB; RYZYKA R125).
+QEMU 1 GiB: kod +8 MiB, `.rodata` +62 MiB; RYZYKA R125). Pliki kart Bluetooth (ADR 0127) zajmują tak samo kolejne ok. 23 MiB.
 
 **Reguła z kodu sterownika:** od Vegi / Ravena (gfx9) amdgpu prosi o pliki w `amdgpu_device_ip_early_init`, przed
 przejęciem obrazu (`aperture_remove_conflicting_pci_devices`) — karta bez swoich plików zostaje na obrazie z firmware.
@@ -222,7 +222,7 @@ K1 nie otwiera (`TB_SECURITY_USER` czeka na zgodę, której nikt nie daje), wię
 
 **Usypianie urządzeń (`PM`, runtime PM).** Nieużywane urządzenie zasypia w czasie pracy. Globalny sysfs jest tylko do odczytu, ale nadzorca (`src/nadzorca/energia.c`) włącza przy starcie
 `power/control=auto` przez prywatne podmontowanie sysfs dla wybranych klas PCI (NVMe, SATA, kontrolery USB, sieć, dźwięk,
-I2C, SMBus, czytnik kart), a pół minuty później dla urządzeń USB, do których K1 nie ma sterownika (kamera, Bluetooth —
+I2C, SMBus, czytnik kart), a pół minuty później dla urządzeń USB, do których K1 nie ma sterownika (np. kamera —
 `energia_usb.c`), dzięki czemu urządzenia przechodzą w D3 oprócz domyślnego usypiania sterowników (amdgpu — druga karta
 w BOCO, i915 — karta zintegrowana, USB — wolne koncentratory). `VGA_SWITCHEROO` (usypianie starszych
 laptopów z ATPX) wymaga `FB` — nie ma go; nowsze laptopy go nie potrzebują.

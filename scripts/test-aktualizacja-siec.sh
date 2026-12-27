@@ -8,7 +8,7 @@
 #   1. po starcie pulpitu: program zapisujący czyta dysk (działa 0.0.1, nic nie czeka, poprzedniej nie ma)
 #   2. 30 s po sieci K1 sam sprawdza („Sprawdzaj sam” domyślnie włączone): strefa pobierania (bez okna), curl przez
 #      przekaźnik i łącznik (tylko adres serwera testowego), ogłoszenie przyjęte — jest nowsza wersja
-#   3. paczka do poczekalni (druga strefa pobierania), potem okienko „Jest nowa wersja K1” na pulpicie (zrzut)
+#   3. paczka do poczekalni (druga strefa pobierania), potem powiadomienie „Jest nowa wersja K1” (zrzut karty)
 #   4. „Zainstaluj” → program zapisujący: pliki startowe, system do miejsca B, k1_nowy → ponowne uruchomienie
 #   5. dysk po wszystkim: grubenv „spróbuj B”, w miejscu B manifest wersji tej budowy, znak poczekalni wyczyszczony
 #   6. NEGATYWNE: serwer podaje paczkę ze zmienionym bajtem — odrzucona, nic nie czeka, okienka nie ma, K1 żyje
@@ -19,11 +19,11 @@
 #      opis ekranu (dysk „k1-test-opis”) — test klika po nazwach
 # 0.13.0 (ADR 0056; D1: A, T1): K1 czyta k1-ogloszenie2.bin (format 2 z czasem podpisu), strefa dokleja stopkę z czasem
 #   z nagłówka Date serwera. Serwer testowy przesuwa swój Date: po podaniu paczki o 25 min naprzód — zwłoka wydania
-#   (20 min) mija bez czekania: K1 sprawdza jeszcze raz (w teście po 20 s), wydanie wciąż jest — dopiero wtedy okienko
+#   (20 min) mija bez czekania: K1 sprawdza jeszcze raz (w teście po 20 s), wydanie wciąż jest — dopiero wtedy powiadomienie
 #   „Jest nowa wersja K1” (nie wcześniej); w przebiegu 3 najpierw Date o 8 dni naprzód — „ogłoszenie za stare”
 #   (Ustawienia: „Nie mogę sprawdzić, czy masz najnowszą wersję”), potem bez przesunięcia „Sprawdź teraz” — najnowsza.
 # 0.14.6 (ADR 0074): przebieg 4 — znów działa 0.0.1, serwer nie przesuwa Date (zwłoka trwa); Ustawienia → Aktualizacje
-#   pokazują „zwłoka wydania” z przyciskiem „Zainstaluj teraz” (okienka na pulpicie nie ma — NEGATYWNE); klik: program
+#   pokazują „zwłoka wydania” z przyciskiem „Zainstaluj teraz” (powiadomienia nie ma — NEGATYWNE); klik: program
 #   zapisujący zapisuje nową wersję do miejsca B bez reszty zwłoki, K1 uruchamia się ponownie.
 # 0.20.0 (ADR 0087): serwer udaje jedno repozytorium (/k1/) — jedno źródło wydań; K1 nie pyta o nic poza nim (NEGATYWNE).
 # 0.22.0 krok 5 (ADR 0090, D7): przebieg 5 — ta sama wersja na dysku, ekran 1920 × 1200, zrzuty wzorcowe widoku
@@ -184,12 +184,12 @@ sprawdz("zegar K1 zgodny z czasem serwera HTTPS przy pierwszym ogłoszeniu",
         czekaj(r"K1-NADZORCA: zegar zgodny z czasem serwera HTTPS", czas=10))
 sprawdz("serwer HTTPS 25 minut dalej: K1 bierze jego czas",
         czekaj(r"K1-NADZORCA: zegar nie zgadza się z czasem serwera HTTPS \(\+1[45]\d\d s\) — biorę czas serwera HTTPS", czas=10))
-b = czekaj(r"K1-GUI: okienko \(jest nowa wersja\): Zainstaluj (\d+),(\d+); Później (\d+),(\d+)", czas=120)
-sprawdz("okienko „Jest nowa wersja K1” na pulpicie — dopiero po zwłoce (NEGATYWNE: nie wcześniej)", b and pt and
-        q.tekst().find("okienko (jest nowa wersja)") > q.tekst().find("wydanie wciąż jest najnowsze"))
+b = q.karta_nowej_wersji()
+sprawdz("powiadomienie „Jest nowa wersja K1”: pigułka, pod kursorem karta — dopiero po zwłoce (NEGATYWNE: nie wcześniej)",
+        b and pt and q.tekst().find("powiadomienie (nowa wersja)") > q.tekst().find("wydanie wciąż jest najnowsze"))
 if b:
-    q.zrzut("2-okienko")
-    q.klik(int(b.group(1)), int(b.group(2)))
+    q.zrzut("2-karta")
+    q.klik(*b[0])
 sprawdz("„Zainstaluj”: program zapisujący zapisuje nową wersję do miejsca B",
         czekaj(r"K1-INSTALATOR: gotowe: \S+ w miejscu b — wystartuje na próbę", czas=600))
 sprawdz("po zapisie K1 uruchamia się ponownie", czekaj(r"K1-NADZORCA: aktualizacja: nowa wersja zapisana — uruchamiam ponownie",
@@ -220,7 +220,7 @@ dane["zla"] = True
 q2 = uruchom("2")
 q2.sprawdz("NEGATYWNE: paczka ze zmienionym bajtem odrzucona", q2.czekaj(
     r"K1-INSTALATOR: pobieranie: skrót paczki albo systemu niezgodny z podpisanym — odrzucona", czas=1800))
-q2.sprawdz("NEGATYWNE: nic nie czeka, okienka nie ma", q2.cisza(r"okienko \(jest nowa wersja\)", 30) and
+q2.sprawdz("NEGATYWNE: nic nie czeka, powiadomienia nie ma", q2.cisza(r"powiadomienie \(nowa wersja\)", 30) and
            "czeka w poczekalni" not in q2.tekst())
 q2.czysty_log()
 q.wyniki += q2.wyniki
@@ -296,8 +296,8 @@ q4.sprawdz("Ustawienia → Aktualizacje: „zwłoka wydania” z przyciskiem „
            q4.czekaj(r"K1-USTAWIENIA: aktualizacje: sieć — zwłoka wydania .*przycisk \d+,\d+", czas=60) and
            q4.czekaj_na_element("Ustawienia", "Zainstaluj teraz", "przycisk", czas=30) is not None)
 q4.zrzut("4-zainstaluj-teraz")
-q4.sprawdz("NEGATYWNE: K1 sam nie proponuje wersji w zwłoce (okienka na pulpicie nie ma)",
-           "okienko (jest nowa wersja)" not in q4.tekst())
+q4.sprawdz("NEGATYWNE: K1 sam nie proponuje wersji w zwłoce (powiadomienia nie ma)",
+           "powiadomienie (nowa wersja)" not in q4.tekst())
 # In the test the release is checked again at once (POTWIERDZ_TEST), so the view flips between "sprawdzam" (no button)
 # and "zwłoka wydania"; a click in the "sprawdzam" moment hits nothing (CI, PR Kons-OS#314) — click again until nadzorca has it.
 for _ in range(5):

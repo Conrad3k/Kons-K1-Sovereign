@@ -27,7 +27,7 @@ Zgoda, której wiersz nie daje, nie istnieje — nie doda jej ani VMM, ani goś�
 grafiki, pakiety vsock, wiersze konsoli — jest sprawdzane pole po polu. Coś, co robi tylko zepsuty albo wrogi sterownik,
 kończy tę maszynę z powodem w logu (`K1-STREFA: strefa N: koniec — <powód>`), nigdy K1. Ekran i nadzorca są zaufane.
 
-Czego z gościa nie ma w logu K1 (niezmiennik 8): treści, nazw plików i sesji, adresów, kodów klawiszy. Zostaje:
+Czego z gościa nie ma w logu K1 (niezmiennik 8): treści (także powiadomień), nazw plików i sesji, adresów, kodów klawiszy. Zostaje:
 - **konsola** — wiersze tylko strefy próbnej (oczyszczone, najwyżej 3000); w innych strefach liczba bajtów i, raz na
   rodzaj, nazwa ciężkiego błędu jądra gościa z naszej tabeli (`konsola.c`: panika, brak pamięci, zawieszony procesor,
   BUG, padnięty program);
@@ -174,7 +174,7 @@ na ekranie). Każdy inny wiersz od gościa — tylko licznik.
 ## Szybka grafika i filmy kartą — strona VMM-a
 Cała droga, wybór karty i awarie: [`szybka-grafika.md`](szybka-grafika.md). Tu — co robi VMM.
 - **Start** (`gpu_lacze.c`): sesja z przełącznikiem dostaje na fd 10 kanał do swojego pośrednika (`posrednik.md`). Po jego
-  pierwszym słowie (`POSR_UMIE`, na Radeonie jeszcze `POSR_AMD`) VMM daje mu okno strumieni (memfd 4 MiB z pieczęciami)
+  pierwszym słowie (`POSR_UMIE`, na Radeonie jeszcze `POSR_CECHY`) VMM daje mu okno strumieni (memfd 4 MiB z pieczęciami)
   i dopiero wtedy pokazuje gościowi kartę 3D: cechy `VIRGL`, `RESOURCE_BLOB`, `CONTEXT_INIT`, zbiór możliwości `DRM`,
   kolejkę 512 miejsc i obszar 5 GiB na bufory karty (od 32 GiB adresów gościa albo nad jego pamięcią). Pośrednik mówi
   „nie” albo milczy 10 s — strefa rysuje procesorem.

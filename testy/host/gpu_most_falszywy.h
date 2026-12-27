@@ -107,6 +107,8 @@ static void f_filmy_koniec(void *ja, uint32_t k)
     (void)ja;
     f.filmy_konce++, f.filmy_k = k;
 }
+/* the card of the tests: HD 520 (IdeaPad 110-15ISK) */
+static const struct most_karta hd520 = { K1_POSR_RODZINA_I915, 0x1916, 7, 0x010600, { 0 } };
 static const struct most_lacze f_lacze = { NULL, f_prosby, f_wspolna, f_blob, f_bufor, f_zwolnij, f_koniec,
                                            f_zamknij, f_mapuj, f_odmapuj, f_obraz, f_obraz_koniec, f_filmy_wspolna,
                                            f_filmy, f_filmy_koniec };

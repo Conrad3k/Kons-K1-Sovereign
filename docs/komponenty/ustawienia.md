@@ -16,9 +16,11 @@ tak trafiają tu przyciski z pulpitu („Ustawienia baterii”, „Korektor”, 
 | Mysz | `mysz.c` | ekran |
 | Data i czas | `main.c` | ekran |
 | Hasło | `haslo.c` | skarbiec |
+| Powiadomienia | `powiadomienia.c` | ekran |
 | Aplikacje | `aplikacje.c`, `aplikacje_sklep.c` | ekran, nadzorca |
 | Miejsce | `miejsce.c` | skarbiec |
 | Sieć | `siec.c`, `siec_brak.c`, `wifi.c`, `wifi_haslo.c` | nadzorca, siec |
+| Bluetooth (tylko z kartą) | `bluetooth.c`, `bluetooth_kod.c` | bluetooth |
 | Przeglądarka | `przegladarka.c` | nadzorca |
 | Dźwięk | `dzwiek.c`, `mikrofon.c`, `korektor.c`, `przestrzen.c`, `scena.c` | usługa dźwięku |
 | Aktualizacje | `aktualizacje.c`, `aktualizacje_siec.c`, `aktualizacje_galaz.c` | nadzorca |
@@ -69,6 +71,11 @@ Część „Gładzik” jest zawsze: ekran nie mówi oknom, czy komputer go ma.
 Tylko stan („Hasło przy włączaniu: włączone / wyłączone”) i podpowiedź „naciśnij Ctrl+Alt+Del i wybierz „Hasło””. Formularz jest na
 ekranie zabezpieczeń (ADR 0061): okno aplikacji nigdy nie prosi o hasło K1.
 
+## Powiadomienia
+Przełącznik wszystkich powiadomień (bez nich znika też dzwonek), „Nie przeszkadzać” (to samo co w okienku dzwonka) i lista, co może je
+pokazywać: nowa wersja K1 i każda strefa ze zgodą `K1_ZGODA_POWIADOMIENIA`. Sesje Bank i Prywatna są na start wyłączone, bo treść widać na
+ekranie. Zapis: `K1_UST_POWIADOMIENIA` i `K1_UST_POWIAD_STREFY` w ustawieniach ekranu; słucha ich gui (`gui.md`, „Powiadomienia”).
+
 ## Aplikacje
 - **Otwieranie plików:** każdy typ pliku i jego domyślny program; typy jednej rodziny w jednym wierszu, z najczęstszymi formatami pod nazwą.
   Wiersz, który otwierają co najmniej dwa programy, ma listę rozwijaną; gdy program jest dopiero w Sklepie, wiersz to mówi. Wybór
@@ -85,6 +92,13 @@ Kosz, „Strefy” (dyski sesji, które pamiętają), „System”. Suma częśc
 plików z 16 384. Same liczby od skarbca (`SKARB_INFO` → `SKARB_MIEJSCE`, `SKARB_PODZIAL` → `SKARB_CZESC`), odświeżane co 3 s.
 Na pendrivie K1 z wolnym miejscem — **„Użyj całego pendrive'a na dane”**: kliknięcie to zgoda, `SKARB_POWIEKSZ` (ADR 0033). Bez
 K1-DANE: „Pliki są tylko w pamięci do wyłączenia komputera”.
+
+## Bluetooth
+Sekcja jest na liście tylko z kartą Bluetooth. Kanał do usługi `bluetooth` przychodzi od nadzorcy (`BT_KANAL`), po jej restarcie nowy (klient: `k1_bt_klient.c`).
+- **Przełącznik** (`BT_USTAW`), „Twoje urządzenia” („Połącz”, „Rozłącz”, „Zapomnij”) i „W pobliżu” („Sparuj”) z listy `BT_URZADZENIE`.
+- **Szukanie** trwa, póki sekcja jest na ekranie; wyjście z niej je kończy.
+- **Pytanie parowania** (`bluetooth_kod.c`): numer do porównania („Tak, sparuj”, „Nie”) albo do wpisania na klawiaturze. W logu jest
+  tylko rodzaj pytania i odpowiedź, nigdy numer ani nazwa.
 
 ## Sieć
 - **„Wi-Fi”:** przełącznik radia (`WIFI_WLACZ`) i lista sieci w pobliżu (siła sygnału, nazwa, kłódka; najwyżej 6), szukanie przy

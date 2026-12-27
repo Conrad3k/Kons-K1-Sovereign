@@ -59,5 +59,7 @@ int k1_kom_sprawdz_dzwiek(const struct k1_komunikat *k, enum k1_kanal_kierunek k
 int k1_kom_sprawdz_muzyka(const struct k1_komunikat *k, enum k1_kanal_kierunek kier);     /* k1_kom_muzyka.c */
 int k1_kom_sprawdz_sen(const struct k1_komunikat *k, enum k1_kanal_kierunek kier);        /* k1_kom_sen.c */
 int k1_kom_sprawdz_lacznik(const struct k1_komunikat *k, enum k1_kanal_kierunek kier);    /* k1_kom_lacznik.c */
+int k1_kom_sprawdz_bluetooth(const struct k1_komunikat *k, enum k1_kanal_kierunek kier);  /* k1_kom_bluetooth.c */
+int k1_kom_sprawdz_powiad(const struct k1_komunikat *k, enum k1_kanal_kierunek kier);     /* k1_kom_powiad.c */
 
 #endif

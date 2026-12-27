@@ -390,6 +390,8 @@ static int nie_polaczenie(const struct k1_komunikat *k, int *fd)
         pliki_do_plik(k, *fd), vsock_wyslij();
     else if (k->typ == K1_KOM_STREFA_OKNO_ODP) /* 0.28.5: a program's window of files (pliki_okno.c) */
         okno_odp(k, *fd), vsock_wyslij();
+    else if (k->typ == K1_KOM_STREFA_POWIAD_ODP) /* 0.32.0 (pliki_powiad.c) */
+        powiad_odp(k), vsock_wyslij();
     else if (k->typ == K1_KOM_STREFA_DO_KAWALEK)
         pliki_do_kawalek(k, *fd), vsock_wyslij();
     else if (k->typ == K1_KOM_DZWIEK_KANAL && *fd >= 0) /* 0.12.0 step 3: sound (dzwiek.c) */

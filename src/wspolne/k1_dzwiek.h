@@ -69,7 +69,9 @@ uint32_t k1_dzw_pierscien_ramek(int hz);  /* frames of a client's ring at it; 0 
                                                * "Powiedz coś" — the level only, never a sample */               \
     X(STREFA, 4, "strefa", 0, PROBKI, 0)   /* step 3: a zone's VMM, for its guest (virtio-snd; DZWIEK_KANAL on fd 7); \
                                             * 0.13.5 step 2: hears only when nadzorca says so (DZWIEK_KLIENT d) */ \
-    X(MUZYKA, 5, "Muzyka", 0, NIE, 1)      /* 0.17.5 (ADR 0084): the tracks it plays, F32 (DZWIEK_KANAL on its fd 6) */
+    X(MUZYKA, 5, "Muzyka", 0, NIE, 1)      /* 0.17.5 (ADR 0084): the tracks it plays, F32 (DZWIEK_KANAL on its fd 6) */ \
+    X(BLUETOOTH, 6, "Bluetooth", 0, NIE, 0) /* ADR 0127: takes the finished sound for wireless headphones (OTWORZ b =   \
+                                            * WYJSCIE), plays nothing itself */
 /* 0.13.5: what a client may hear of the microphone — nothing, the level (a bar that moves), the samples (its ring) */
 enum { K1_DZW_SLUCHA_NIE = 0, K1_DZW_SLUCHA_POZIOM = 1, K1_DZW_SLUCHA_PROBKI = 2 };
 #define K1_X_DZW_KLIENT(n, nr, ...) K1_DZW_KLIENT_##n = nr,
@@ -96,8 +98,9 @@ size_t k1_dzw_pierscien_bajty(int format, int hz); /* a ring of it at that rate;
 /* DZWIEK_KARTA a: which node of the card comes with it (0.13.5: its recording node, the microphone) */
 enum { K1_DZW_WEZEL_ODTWARZANIE = 1, K1_DZW_WEZEL_KONTROLKI = 2, K1_DZW_WEZEL_NAGRYWANIE = 3 };
 #define K1_DZW_WEZEL_MAKS 3
-/* DZWIEK_OTWORZ b, DZWIEK_ZAMKNIJ b (0.13.5): the stream a client plays, or the one it hears (the microphone) */
-enum { K1_DZW_KIER_GRA = 0, K1_DZW_KIER_SLUCHA = 1 };
+/* DZWIEK_OTWORZ b, DZWIEK_ZAMKNIJ b (0.13.5): the stream a client plays, or the one it hears (the microphone); the client
+ * BLUETOOTH only: the ring takes the sound of K1 — wireless headphones are the output while it is open (ADR 0127) */
+enum { K1_DZW_KIER_GRA = 0, K1_DZW_KIER_SLUCHA = 1, K1_DZW_KIER_WYJSCIE = 2 };
 /* DZWIEK_MIKROFON a (0.13.5 step 1, ADR 0065): what the client asks — see k1_komunikat.h */
 enum { K1_DZW_MIK_USTAW = 1, K1_DZW_MIK_POZIOM = 2, K1_DZW_MIK_WSTRZYMAJ = 3, K1_DZW_MIK_SESJA = 4, K1_DZW_MIK_TESTOWY = 5 };
 #define K1_DZW_MIK_MAKS 5
@@ -144,13 +147,20 @@ enum {
 /* DZWIEK_STAN d: where the sound goes — the headphones when the card says something is in their jack (step 2; the kernel
  * mutes the speakers by itself). Each output has a volume and a mute of its own (D5). DZWIEK_GLOSNOSC c: of which (BRAK:
  * the one playing now). */
-enum { K1_DZW_WYJSCIE_BRAK = 0, K1_DZW_WYJSCIE_GLOSNIKI = 1, K1_DZW_WYJSCIE_SLUCHAWKI = 2 };
-#define K1_DZW_WYJSCIE_MAKS 2
+enum { K1_DZW_WYJSCIE_BRAK = 0, K1_DZW_WYJSCIE_GLOSNIKI = 1, K1_DZW_WYJSCIE_SLUCHAWKI = 2, K1_DZW_WYJSCIE_BLUETOOTH = 3 };
+#define K1_DZW_WYJSCIE_MAKS 2     /* the card's: each with an equalizer, a scene and a remembered volume of its own */
+#define K1_DZW_WYJSCIE_GRA_MAKS 3 /* every one that may play */
+/* Wireless headphones and speakers (ADR 0127) play with the equalizer and the scene of the headphones; the volume is their
+ * own, not remembered (it starts as the headphones'). */
+static inline int k1_dzw_wyjscie_efektow(int wyjscie)
+{
+    return wyjscie == K1_DZW_WYJSCIE_BLUETOOTH ? K1_DZW_WYJSCIE_SLUCHAWKI : wyjscie;
+}
 /* 0.12.3 step 4 (the owner's D6: A — one "Własna"): DZWIEK_SCENA and its STAN with a = an output + this are that output's
  * "Własna" — the places of the last scene moved by hand, kept by the service for its steering clients (gui remembers it,
  * Ustawienia brings it back), never played; b = 1 there is one, 0 none yet. */
 #define K1_DZW_SCENA_WLASNA 16
-const char *k1_dzw_wyjscie_nazwa(int wyjscie); /* "Głośniki", "Słuchawki"; "" for BRAK */
+const char *k1_dzw_wyjscie_nazwa(int wyjscie); /* "Głośniki", "Słuchawki", "Bluetooth"; "" for BRAK */
 /* Step 3 (D6: A): a session plays while its stream was given frames in the last K1_DZW_GRA_S seconds (silence a page
  * writes counts too — as a browser's tab "plays"); each session has a volume (0..100, start 100) and a mute of its own,
  * on top of the volume of K1. DZWIEK_SESJA tells the steering clients; DZWIEK_GLOSNOSC d = the zone sets them. */

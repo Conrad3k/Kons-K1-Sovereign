@@ -32,7 +32,7 @@ struct czeka {
 
 struct gpu_lacze_stan {
     int jest;              /* the broker said UMIE: the device offers 3D */
-    int amd;               /* 0.24.0 (#68): the card is AMD's (its video engines decode films in the zone) */
+    const struct k1_rodzina_kart *rodzina; /* the card's row of K1_RODZINY_KART */
     int budzik;            /* eventfd: the queue was notified, or the end */
     int padl_w_logu;       /* the broker's end is in the log */
     int wlaczona;          /* 0.25.1: the session's fast graphics is on (fd 10 is the broker's channel) */

@@ -20,6 +20,7 @@ void dzwiek_nowy_kanal(void)
     dzwiek_karta_nowa_usluga();
     gui_wyslano = ustawienia_wyslano = muzyka_wyslano = 0;
     memset(strefa_wyslano, 0, sizeof strefa_wyslano);
+    bt_nowy_dzwiek();
 }
 
 /* Zone nr's channel ended (strefy_siec.c): its next VMM gets a channel of its own. */
@@ -92,6 +93,12 @@ int dzwiek_dla_testu(int rodzaj, int mikrofon)
 {
     int strefa = rodzaj == K1_DZW_KLIENT_STREFA;
     return kanal_klienta(rodzaj ? rodzaj : K1_DZW_KLIENT_TEST, 0, strefa, strefa ? mikrofon : 0);
+}
+
+/* 0.31.5 (ADR 0127): bluetooth plays what the service mixes in the headphones it is connected to. */
+int dzwiek_dla_bluetooth(void)
+{
+    return kanal_klienta(K1_DZW_KLIENT_BLUETOOTH, K1_UID_BLUETOOTH, 0, 0);
 }
 
 /* A client's channel in DZWIEK_KANAL on `kanal` (ours to it): 1 when sent (or the client is not there to get one). A

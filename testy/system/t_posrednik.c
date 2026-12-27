@@ -6,7 +6,7 @@
  * the broker lives — the memory limit of a zone's buffers, and a "hang" of the card that ends the broker. */
 #include "k1_test.h"
 
-#include "k1_posrednik.h"
+#include "k1_posr_i915.h"
 
 static int kanal = -1;
 static uint8_t *okno, *wsp;
@@ -94,18 +94,18 @@ static int strumien(int *zrobione) /* guest context 1 (step 6: each process of t
 static uint32_t odp32(uint32_t o) /* the replies' area of the shared memory */
 {
     uint32_t v;
-    memcpy(&v, wsp + sizeof(struct k1_posr_wspolna) + o, 4);
+    memcpy(&v, wsp + sizeof(struct k1_posr_i915_wspolna) + o, 4);
     return v;
 }
 
 static void exec(uint32_t res, uint32_t batch_len, uint32_t rsp_off)
 {
-    prosba(K1_POSR_EXECBUFFER, 48 + 56, rsp_off);
+    prosba(K1_POSR_I915_EXECBUFFER, 48 + 56, rsp_off);
     pole64(16, 1), pole32(32, 1), pole32(40, batch_len);
     pole32(48, res), pole64(48 + 24, 0x100000), pole64(48 + 32, 1u << 4 | 1u << 3);
     dalej();
-    memset(wsp + sizeof(struct k1_posr_wspolna) + rsp_off, 0, 8);
-    memcpy(wsp + sizeof(struct k1_posr_wspolna) + rsp_off, &(uint32_t){ 8 }, 4); /* the guest's place: 8 bytes */
+    memset(wsp + sizeof(struct k1_posr_i915_wspolna) + rsp_off, 0, 8);
+    memcpy(wsp + sizeof(struct k1_posr_i915_wspolna) + rsp_off, &(uint32_t){ 8 }, 4); /* the guest's place: 8 bytes */
 }
 
 /* The window, the shared memory, a stream with replies, a buffer, a batch and its fence. */
@@ -128,9 +128,9 @@ static void droga(void)
     }
     /* GETPARAM (chipset), GEM_CREATE (blob 1, 64 KiB), a context — the replies at 0 and 16 */
     memcpy(wsp + 16, &(uint32_t){ 16 }, 4), memcpy(wsp + 32, &(uint32_t){ 16 }, 4);
-    prosba(K1_POSR_GETPARAM, 24, 0), pole32(16, 4), dalej();
-    prosba(K1_POSR_GEM_CREATE, 32, 0), pole64(16, 65536), pole32(24, 1), dalej();
-    prosba(K1_POSR_KONTEKST, 24, 16), dalej();
+    prosba(K1_POSR_I915_GETPARAM, 24, 0), pole32(16, 4), dalej();
+    prosba(K1_POSR_I915_GEM_CREATE, 32, 0), pole64(16, 65536), pole32(24, 1), dalej();
+    prosba(K1_POSR_I915_KONTEKST, 24, 16), dalej();
     r = strumien(&n); /* the details are read before check() (the order of its arguments is not fixed — Kons-OS#182) */
     memcpy(&seqno, wsp, 4);
     check(r == 0 && n == 3 && odp32(0) == 16 && odp32(12) == 0x1916 && odp32(16 + 8) == 0 && odp32(16 + 12) >= 1 &&
@@ -168,7 +168,7 @@ static void potok(void)
     for (uint32_t i = 0; i < NARAZ; i++) {
         memset(wsp + 16 + 16 * i, 0, 16), memcpy(wsp + 16 + 16 * i, &(uint32_t){ 16 }, 4);
         dl = i * co;
-        prosba(i == 5 ? 4096u : K1_POSR_GETPARAM, 24, 16 * i), pole32(16, 4); /* the sixth: no such request */
+        prosba(i == 5 ? 4096u : K1_POSR_I915_GETPARAM, 24, 16 * i), pole32(16, 4); /* the sixth: no such request */
     }
     for (uint32_t i = 0; i < NARAZ; i++)
         wyslij(k1_komunikat_nowy(K1_KOM_POSR_PROSBY, 1, 24, i == NARAZ - 1 ? 1 : 0, i == NARAZ - 1 ? 99 : 0, 0,
@@ -198,8 +198,8 @@ static void wrogie(void)
     check(r == K1_POSR_BLAD_POLE && n == 0, "NEGATYWNY: paczka z relokacjami — odrzucona", "wynik %d", r);
     /* a good request, then an ioctl not in the list: the first is done, the second answered with a refusal (0.15.7:
      * EINVAL in its reply and its seqno — not silence, for which Mesa would wait for ever) */
-    prosba(K1_POSR_GETPARAM, 24, 0), pole32(16, 4), dalej();
-    prosba(K1_POSR_IOCTL, 24 + 16, 0), pole32(16, 0xc0106440u), dalej();
+    prosba(K1_POSR_I915_GETPARAM, 24, 0), pole32(16, 4), dalej();
+    prosba(K1_POSR_I915_IOCTL, 24 + 16, 0), pole32(16, 0xc0106440u), dalej();
     r = strumien(&n);
     memcpy(&seqno, wsp, 4);
     check(r == K1_POSR_BLAD_PROSBA && n == 1 && odp32(4) == 22 && seqno == seq,
@@ -210,11 +210,11 @@ static void wrogie(void)
     memcpy(okno + 16, &(uint64_t){ 1u << 16 | 1 }, 8);
     r = strumien(&n);
     check(r == K1_POSR_BLAD_POLE, "NEGATYWNY: płot gościa (I915_EXEC_FENCE_IN) — odrzucony", "wynik %d", r);
-    prosba(K1_POSR_IOCTL, 24 + 16, 0), pole32(16, K1_POSR_IOCTL_GEM_VM_CREATE), pole64(24, 0x1000), dalej();
+    prosba(K1_POSR_I915_IOCTL, 24 + 16, 0), pole32(16, K1_POSR_I915_IOCTL_GEM_VM_CREATE), pole64(24, 0x1000), dalej();
     r = strumien(&n);
     check(r == K1_POSR_BLAD_POLE, "NEGATYWNY: wskaźnik gościa w rozszerzeniu (GEM_VM_CREATE) — odrzucony", "wynik %d", r);
     /* a stream cut in the middle of a request */
-    prosba(K1_POSR_GETPARAM, 24, 0), pole32(16, 4), dalej();
+    prosba(K1_POSR_I915_GETPARAM, 24, 0), pole32(16, 4), dalej();
     dl -= 4;
     r = strumien(&n);
     check(r == K1_POSR_BLAD_FORMAT, "NEGATYWNY: strumień ucięty w środku prośby — odrzucony", "wynik %d", r);
@@ -243,9 +243,9 @@ static void pamiec(void)
     int n = -1, r1, r2;
     if (okno == NULL)
         return;
-    prosba(K1_POSR_GEM_CREATE, 32, 0), pole64(16, K1_POSR_BUFOR_MAKS), pole32(24, 10), dalej();
+    prosba(K1_POSR_I915_GEM_CREATE, 32, 0), pole64(16, K1_POSR_BUFOR_MAKS), pole32(24, 10), dalej();
     r1 = strumien(&n);
-    prosba(K1_POSR_GEM_CREATE, 32, 0), pole64(16, K1_POSR_BUFOR_MAKS), pole32(24, 11), dalej();
+    prosba(K1_POSR_I915_GEM_CREATE, 32, 0), pole64(16, K1_POSR_BUFOR_MAKS), pole32(24, 11), dalej();
     r2 = strumien(&n);
     check(r1 == 0 && r2 == K1_POSR_BLAD_PAMIEC, "NEGATYWNY: bufory strefy ponad K1_POSR_PAMIEC — odmowa przed kartą (T14)",
           "pierwszy %d, drugi %d", r1, r2);
@@ -264,8 +264,8 @@ static void drugi_gosc(void)
     }
     r1 = wynik(k1_komunikat_nowy(K1_KOM_POSR_WSPOLNA, 2, 4096, 0, 0, 0, 0), fd);
     memcpy(w2 + 16, &(uint32_t){ 16 }, 4);
-    prosba(K1_POSR_GETPARAM, 24, 0), pole32(16, 4), dalej();
-    prosba(K1_POSR_GEM_CREATE, 32, 0), pole64(16, 4096), pole32(24, 1), dalej(); /* blob 1 — context 1 has one too */
+    prosba(K1_POSR_I915_GETPARAM, 24, 0), pole32(16, 4), dalej();
+    prosba(K1_POSR_I915_GEM_CREATE, 32, 0), pole64(16, 4096), pole32(24, 1), dalej(); /* blob 1 — context 1 has one too */
     r2 = strumien_g(2, &n);
     memcpy(&v, w2 + 16 + 12, 4);
     r3 = wynik(k1_komunikat_nowy(K1_KOM_POSR_GOSC_KONIEC, 2, 0, 0, 0, 0, 0), -1);
@@ -283,7 +283,7 @@ static void zawieszenie(void)
     int r, i;
     if (okno == NULL)
         return;
-    prosba(K1_POSR_KONTEKST, 24, 16), dalej();
+    prosba(K1_POSR_I915_KONTEKST, 24, 16), dalej();
     (void)strumien(NULL);
     (void)wynik(k1_komunikat_nowy(K1_KOM_POSR_BLOB, 8, 10, (int32_t)K1_POSR_BUFOR_MAKS, 0, 1, 0), -1); /* pamiec() */
     exec(8, K1_POSR_TEST_ZAWIESZENIE, 32);

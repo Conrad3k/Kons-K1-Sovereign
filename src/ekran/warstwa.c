@@ -7,9 +7,10 @@
  * no difference but the smoothness. Frames go to the card in one atomic commit (the desktop's buffer, the layer, the
  * cursor) with a page flip event, as the plain page flip; a commit the card refuses — that buffer composed (0.20.0;
  * before: the layer off for good), ODRZUCONE_MAKS in a row — the layer off for good. ekran only shows a finished buffer: no work for the card (niezmiennik 7 unchanged).
- * 0.15.5 (audit of fast graphics, #4; ADR 0080): the drivers with the layer are a table — i915 and amdgpu (Radeon: the
- * zones draw on the card of the screen, so the buffer is the screen card's own). Without the layer ekran reads every
- * frame of the window with the processor — from a Radeon's memory that is the slowest way there is.
+ * 0.15.5 (audit of fast graphics, #4; ADR 0080): which drivers get the layer says the table of the families of cards
+ * (K1_RODZINY_KART: warstwa; a card it does not know — composed). On a Radeon the zones draw on the card of the screen, so
+ * the buffer is the screen card's own. Without the layer ekran reads every frame of the window with the processor — from a
+ * Radeon's memory that is the slowest way there is.
  * 0.25.0 (the band of the layer, pas_warstwy.c): what covers only some rows of the picture — the bottom panel's margin
  * over a maximized window, a menu — no longer keeps the window off the layer: the plane shows the longest run of rows
  * nothing touches (at least half of the picture) and only the other rows are composed by the processor. Until then a
@@ -27,9 +28,6 @@
 #define PLASZCZYZNY_MAKS 32
 #define KURSOR_BOK 64 /* the cursor plane's buffer (every i915 and amdgpu takes 64 × 64) */
 #define ODRZUCONE_MAKS 8 /* refused commits in a row before the layer is off for good (0.20.0) */
-
-/* The drivers whose card gets the layer: one row each (a card the table does not know — composed, as before). */
-static const char *const STEROWNIKI_WARSTWY[] = { "i915", "amdgpu" };
 
 enum { P_FB, P_CRTC, P_SX, P_SY, P_SW, P_SH, P_CX, P_CY, P_CW, P_CH, P_ILE };
 /* k1: bez tłumaczenia */
@@ -146,25 +144,13 @@ static void kursor_bufor(void)
     w.kursor_fb = f.fb_id, w.kursor_uchwyt = d.handle, w.kursor_px = p;
 }
 
-static int sterownik_z_warstwa(const char *nazwa)
-{
-    for (unsigned i = 0; i < sizeof STEROWNIKI_WARSTWY / sizeof STEROWNIKI_WARSTWY[0]; i++)
-        if (strcmp(nazwa, STEROWNIKI_WARSTWY[i]) == 0)
-            return 1;
-    return 0;
-}
-
 void warstwa_start(void)
 {
     struct drm_set_client_cap c = { DRM_CLIENT_CAP_ATOMIC, 1 }; /* first: the planes' FB_ID, CRTC_ID… are atomic-only
                                                                  * properties (drm_mode_object_get_properties) */
-    struct drm_version v = { 0 };
     struct drm_mode_get_plane_res r = { 0 };
     uint32_t id[PLASZCZYZNY_MAKS], bit;
-    char nazwa[16] = { 0 };
-    v.name_len = sizeof nazwa - 1, v.name = nazwa;
-    if (s.brak_flip || drm(s.fd, DRM_IOCTL_VERSION, &v) != 0 || !sterownik_z_warstwa(nazwa) ||
-        drm(s.fd, DRM_IOCTL_SET_CLIENT_CAP, &c) != 0)
+    if (s.brak_flip || !s.karta->warstwa || drm(s.fd, DRM_IOCTL_SET_CLIENT_CAP, &c) != 0)
         return;
     if ((bit = bit_crtc()) == 0 || drm(s.fd, DRM_IOCTL_MODE_GETPLANERESOURCES, &r) != 0 ||
         r.count_planes > PLASZCZYZNY_MAKS || (r.plane_id_ptr = wsk(id), drm(s.fd, DRM_IOCTL_MODE_GETPLANERESOURCES, &r)) != 0)
@@ -190,7 +176,7 @@ void warstwa_start(void)
     if (w.pl[W_KURSOR].id != 0)
         kursor_bufor();
     w.jest = 1;
-    k1_log(TAG, "warstwa karty (%s): płaszczyzna %u dla obrazu okna strefy, kursor %s", nazwa, w.pl[W_NAKLADKA].id,
+    k1_log(TAG, "warstwa karty (%s): płaszczyzna %u dla obrazu okna strefy, kursor %s", s.karta->sterownik, w.pl[W_NAKLADKA].id,
            w.pl[W_KURSOR].id ? "na własnej płaszczyźnie" : "bez własnej płaszczyzny");
 }
 

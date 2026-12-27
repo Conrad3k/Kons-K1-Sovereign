@@ -25,16 +25,30 @@ static const struct {
     { TS("Data i czas"), K1_IK_ZEGAR }, { TS("Hasło"), K1_IK_KLODKA }, { TS("Aplikacje"), K1_IK_FOLDER }, { TS("Miejsce"), K1_IK_DYSK },
     { TS("Sieć"), K1_IK_WIFI },      { TS("Przeglądarka"), K1_IK_PRZEGLADARKA }, { TS("Aktualizacje"), K1_IK_AKTUALIZACJE },
     { TS("Dźwięk"), K1_IK_GLOSNIK }, { TS("Informacje"), K1_IK_INFO },
+    { "Bluetooth", K1_IK_BLUETOOTH }, /* k1: bez tłumaczenia — nazwa techniki */
+    { TS("Powiadomienia"), K1_IK_DZWONEK },
 };
 
-/* The sections on the list, in the order of S_* (T2: the numbers stay); a row is a place on this list. Without a battery
- * Bateria is called "Zasilanie" and has the power plans only (#123). How many; their numbers in `l`. */
+/* The sections on the list, in the order of S_* (T2: the numbers stay), but Powiadomienia after Hasło (0.32.0) and
+ * Bluetooth right after Sieć — only on a computer with an adapter (0.31.5); a row is a place on this list. Without a battery Bateria is called "Zasilanie" and has
+ * the power plans only (#123). How many; their numbers in `l`. */
 static int na_liscie(int *l)
 {
     int n = 0;
-    for (int s = 0; s < S_LICZBA; s++)
+    for (int s = 0; s < S_BLUETOOTH; s++) {
         l[n++] = s;
+        if (s == S_HASLO)
+            l[n++] = S_POWIADOMIENIA;
+        if (s == S_SIEC && (bluetooth_jest() || sekcja == S_BLUETOOTH))
+            l[n++] = S_BLUETOOTH;
+    }
     return n;
+}
+
+/* A row's height with `n` of them: fourteen and fifteen fit the window when they stand closer. */
+static int32_t nav_wiersz(int n)
+{
+    return n > 14 ? NAV_WIERSZ - 6 : n > 13 ? NAV_WIERSZ - 4 : NAV_WIERSZ;
 }
 
 static const char *sekcja_nazwa(int s)
@@ -66,7 +80,7 @@ static void loguj_liste(void)
         int32_t tx, ty, tk;
         wyglad_uklad(&tx, &ty, &tk);
         k1_log(TAG, "układ: sekcje od 100,%d co %d; przyciski od %d,%d (szer. %d, wys. %d); tapety od %d,%d co %d",
-               NAV_Y + 16, NAV_WIERSZ, TRESC_X, seg_y(), SEG_W, SEG_H, tx, ty, tk);
+               NAV_Y + 16, nav_wiersz(n), TRESC_X, seg_y(), SEG_W, SEG_H, tx, ty, tk);
     }
     zalogowana = znak;
 }
@@ -86,6 +100,8 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
         k1_apl_odswiez(&apl);
     else if (sekcja == S_AKTUALIZACJE && kod == KEY_ESC && wartosc == 1 && aktualizacje_zamknij())
         k1_apl_odswiez(&apl);
+    else if (sekcja == S_BLUETOOTH && kod == KEY_ESC && wartosc == 1)
+        (void)bluetooth_kod_zamknij(); /* 0.31.5: the question of a pairing — no */
     else if (sekcja == S_SIEC)
         wifi_haslo_klawisz(kod, wartosc, mody); /* 0.9.1 step 2: the password of a Wi-Fi network */
     else if (sekcja == S_PRZEGLADARKA)
@@ -122,29 +138,34 @@ static void skarbiec_dane(void)
     k1_apl_odswiez(&apl); /* Hasło and Informacje show what skarbiec said */
 }
 
+static void lista_rysuj(struct k1_obraz *o, const struct k1_motyw *m) /* the sections, on the left */
+{
+    int l[S_LICZBA], n = na_liscie(l), r, i;
+    const int32_t krok = nav_wiersz(n);
+    for (r = 0; r < n; r++) {
+        int32_t y = NAV_Y + r * krok;
+        const char *nazwa;
+        i = l[r];
+        nazwa = sekcja_nazwa(i);
+        if (i == sekcja)
+            k1_zaokraglony(o, 8, (float)y, BOK - 16, (float)krok - 4, 8, k1_kolor(m->zaznaczenie, 255));
+        else if (i == hover_nav)
+            k1_zaokraglony(o, 8, (float)y, BOK - 16, (float)krok - 4, 8, k1_kolor(m->najechanie, 255));
+        k1_ikona(o, sekcja_ikona(i), 18, (float)(y + (krok - 4 - 18) / 2), 18, k1_kolor(i == sekcja ? m->tekst : m->tekst2, 255));
+        k1_tekst(o, i == sekcja ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + krok / 2 + 3, nazwa,
+                 k1_kolor(i == sekcja ? m->tekst : m->tekst2, 255), 0);
+        k1_el(K1_EL_ZAKLADKA, nazwa, 8, y, BOK - 16, krok - 4, i == sekcja ? K1_EL_WYBRANY : 0);
+    }
+}
+
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     static const char *const motywy[] = { TS("Jasny"), TS("Ciemny") };
     static const char *const tak_nie[] = { TS("Bez sekund"), TS("Z sekundami") };
     char zegar[96];
-    int i;
 
     k1_prostokat(o, BOK, K1_OKNO_TYTUL, 1, apl.wys - K1_OKNO_TYTUL - 12, k1_kolor(m->tekst, 20));
-    int l[S_LICZBA], n = na_liscie(l), r;
-    for (r = 0; r < n; r++) {
-        int32_t y = NAV_Y + r * NAV_WIERSZ;
-        const char *nazwa;
-        i = l[r];
-        nazwa = sekcja_nazwa(i);
-        if (i == sekcja)
-            k1_zaokraglony(o, 8, (float)y, BOK - 16, NAV_WIERSZ - 4, 8, k1_kolor(m->zaznaczenie, 255));
-        else if (i == hover_nav)
-            k1_zaokraglony(o, 8, (float)y, BOK - 16, NAV_WIERSZ - 4, 8, k1_kolor(m->najechanie, 255));
-        k1_ikona(o, sekcja_ikona(i), 18, (float)y + 7, 18, k1_kolor(i == sekcja ? m->tekst : m->tekst2, 255));
-        k1_tekst(o, i == sekcja ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST, 46, y + 21, nazwa,
-                 k1_kolor(i == sekcja ? m->tekst : m->tekst2, 255), 0);
-        k1_el(K1_EL_ZAKLADKA, nazwa, 8, y, BOK - 16, NAV_WIERSZ - 4, i == sekcja ? K1_EL_WYBRANY : 0);
-    }
+    lista_rysuj(o, m);
     switch (sekcja) {
     case S_WYGLAD:
         naglowek(o, m, T("Wygląd"));
@@ -191,6 +212,12 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     case S_DZWIEK:
         dzwiek_rysuj(o, m);
         break;
+    case S_BLUETOOTH:
+        bluetooth_rysuj(o, m);
+        break;
+    case S_POWIADOMIENIA:
+        powiad_rysuj(o, m);
+        break;
     default:
         informacje_rysuj(o, m);
         break;
@@ -207,7 +234,9 @@ void ustawienia_pokaz(int s)
         aplikacje_od_gory();
         aktualizacje_zamknij();
         bateria_zamknij();
+        (void)bluetooth_kod_zamknij();
     }
+    bluetooth_pokazany(s == S_BLUETOOTH);
     if (s != S_DZWIEK)
         dzwiek_ukryty(); /* 0.13.5: the microphone's test stops */
     sekcja = s;
@@ -244,6 +273,8 @@ void ustawienia_miejsce(int miejsce)
         ustawienia_pokaz(S_AKTUALIZACJE);
     else if (miejsce == K1_UST_MIEJSCE_SIEC) /* 0.18.0: "Ustawienia sieci" in gui */
         ustawienia_pokaz(S_SIEC);
+    else if (miejsce == K1_UST_MIEJSCE_BLUETOOTH) /* 0.31.5: "Ustawienia Bluetooth" in gui */
+        ustawienia_pokaz(S_BLUETOOTH);
 }
 
 static int segmenty(int32_t *w)
@@ -260,6 +291,8 @@ static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
     (void)dx;
     if (sekcja == S_APLIKACJE && (sklep_ust_przewin(x, y, dy) || aplikacje_przesun(x, y, dy))) /* cards, kinds of files */
         k1_apl_odswiez(&apl);
+    if (bluetooth_przewin(x, y, dy))
+        k1_apl_odswiez(&apl);
     if (wiersze != 0 && (ekran_przewin(x, y, wiersze) || bateria_przewin(x, y, wiersze) || aplikacje_przewin(x, y, wiersze)))
         k1_apl_odswiez(&apl);
 }
@@ -271,7 +304,8 @@ static int nakladka(int rodzaj, int32_t x, int32_t y, int przycisk)
         int (*otwarta)(void), (*najechanie)(int32_t, int32_t), (*klik)(int32_t, int32_t);
     } listy[] = { { ekran_otwarta, ekran_najechanie, ekran_klik }, { bateria_otwarta, bateria_najechanie, bateria_klik },
                   { aktualizacje_otwarta, aktualizacje_najechanie, aktualizacje_klik },
-                  { aplikacje_otwarta, aplikacje_najechanie, aplikacje_klik } };
+                  { aplikacje_otwarta, aplikacje_najechanie, aplikacje_klik },
+                  { bluetooth_kod_otwarte, bluetooth_kod_najechanie, bluetooth_kod_klik } };
     for (size_t i = 0; i < sizeof listy / sizeof listy[0]; i++) {
         if (!listy[i].otwarta())
             continue;
@@ -291,8 +325,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     int l[S_LICZBA], nl = na_liscie(l);
     if (nakladka(rodzaj, x, y, przycisk))
         return;
-    if (rodzaj != K1_WSK_WYJSCIE && x >= 8 && x < BOK - 8 && y >= NAV_Y && y < NAV_Y + nl * NAV_WIERSZ)
-        nav = l[(y - NAV_Y) / NAV_WIERSZ];
+    if (rodzaj != K1_WSK_WYJSCIE && x >= 8 && x < BOK - 8 && y >= NAV_Y && y < NAV_Y + nl * nav_wiersz(nl))
+        nav = l[(y - NAV_Y) / nav_wiersz(nl)];
     seg = rodzaj == K1_WSK_WYJSCIE ? -1 : k1_segment_trafienie(TRESC_X, seg_y(), w, SEG_H, n, x, y);
     if (sekcja == S_DZWIEK && dzwiek_wskaznik(rodzaj, nav < 0 ? x : -1, y, przycisk))
         k1_apl_odswiez(&apl);
@@ -308,7 +342,11 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         k1_apl_odswiez(&apl);
     if (sekcja == S_INFO && informacje_najechanie(rodzaj == K1_WSK_WYJSCIE ? -1 : x, y))
         k1_apl_odswiez(&apl);
+    if (sekcja == S_BLUETOOTH && bluetooth_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
+        k1_apl_odswiez(&apl);
     if (sekcja == S_MYSZ && mysz_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
+        k1_apl_odswiez(&apl);
+    if (sekcja == S_POWIADOMIENIA && powiad_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
         k1_apl_odswiez(&apl);
     if (wyglad_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
         k1_apl_odswiez(&apl);
@@ -341,6 +379,10 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         return;
     if (sekcja == S_MYSZ && nav < 0 && mysz_klik(x, y))
         return;
+    if (sekcja == S_BLUETOOTH && nav < 0 && bluetooth_klik(x, y))
+        return;
+    if (sekcja == S_POWIADOMIENIA && nav < 0 && powiad_klik(x, y))
+        return;
     if (nav >= 0) {
         ustawienia_pokaz(nav);
     } else if (wyglad_klik(x, y)) {
@@ -372,6 +414,8 @@ int main(void)
     apl.kanaly[2].dane = aktualizacje_dane;
     apl.kanaly[3].fd = -1; /* 0.12.0 step 2: the sound service (its channel comes later from nadzorca) */
     apl.kanaly[3].dane = dzwiek_dane;
+    apl.kanaly[4].fd = -1; /* 0.31.5: the Bluetooth service, the same way */
+    apl.kanaly[4].dane = bluetooth_dane;
     wyglad_start();
     k1_apl_uruchom(&apl);
 }

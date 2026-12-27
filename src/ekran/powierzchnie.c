@@ -12,8 +12,8 @@
 #include "k1_log.h"
 
 /* The shell's panels at 100 % (the bars, the Start menu, the window switcher, the popovers: about 0.8 Mpx of interface
- * px whatever the screen) fit in this many pixels. */
-#define PANELE_PX (1280u * 800u)
+ * px whatever the screen; 0.32.0: and three notifications) fit in this many pixels. */
+#define PANELE_PX (1280u * 800u + 400u * 512u)
 
 /* The memory a client's surfaces (each double-buffered) may take: two full screens; the password screen one. The shell
  * has its desktop layer (the screen) and its panels, of a size of their own in interface px: room for them as on a

@@ -17,6 +17,7 @@
 #define N(t) ((unsigned)(sizeof(t) / sizeof((t)[0])))
 
 extern const struct k1_profil profile[K1_PROFIL_MAKS + 1]; /* src/nadzorca/profile.c */
+void klatka_posrednika(struct k1_profil *p, int rodzina);
 
 /* The filter's answer for one call; *kroki: how many instructions it took. */
 static uint32_t uruchom(const struct k1_filtr *f, const struct seccomp_data *d, unsigned *kroki)
@@ -110,7 +111,28 @@ static void karty(void)
                                          DRM_IOCTL_MODE_GETRESOURCES, DRM_IOCTL_MODE_SETCRTC, DMA_BUF_IOCTL_SYNC };
     lista_karty(wa_ekran, N(wa_ekran), nie_ekran, N(nie_ekran));
     lista_karty(wa_filmy, N(wa_filmy), nie_filmy, N(nie_filmy));
+    /* a family's broker cannot make a call of another family (0.31.5): what the profile's list has only for the others */
+    static const uint32_t nie_i915[] = { DRM_IOCTL_AMDGPU_CS, DRM_IOCTL_AMDGPU_GEM_VA, DRM_IOCTL_SYNCOBJ_CREATE,
+                                         DRM_IOCTL_PRIME_FD_TO_HANDLE };
+    static const uint32_t nie_amd[] = { DRM_IOCTL_I915_GEM_EXECBUFFER2_WR, DRM_IOCTL_I915_GEM_CREATE_EXT,
+                                        DRM_IOCTL_I915_REG_READ };
     lista_karty(wa_posrednik, N(wa_posrednik), nie_posr, N(nie_posr));
+    lista_karty(wa_posrednik_I915, N(wa_posrednik_I915), nie_i915, N(nie_i915));
+    lista_karty(wa_posrednik_AMDGPU, N(wa_posrednik_AMDGPU), nie_amd, N(nie_amd));
+    lista_karty(wa_posrednik_wspolne, N(wa_posrednik_wspolne), nie_i915, N(nie_i915));
+    for (int r = 0; r <= K1_POSR_RODZINA_MAKS + 1; r++) { /* klatka_posrednika: every list is part of the profile's one */
+        struct k1_profil p = profile[K1_PROFIL_POSREDNIK];
+        EXPECT(p.warunki != NULL && p.n_warunkow == N(wa_posrednik));
+        klatka_posrednika(&p, r);
+        EXPECT(p.n_warunkow >= N(wa_posrednik_wspolne) &&
+               (k1_rodzina_kart(r)->most ? p.n_warunkow > N(wa_posrednik_wspolne) : p.n_warunkow == N(wa_posrednik_wspolne)));
+        for (unsigned i = 0; i < p.n_warunkow; i++) {
+            unsigned j = 0;
+            while (j < N(wa_posrednik) && wa_posrednik[j].wartosc != p.warunki[i].wartosc)
+                j++;
+            EXPECT(j < N(wa_posrednik));
+        }
+    }
 }
 
 /* A type and exact numbers together, a condition on another call, a call of the profile's own list. */
@@ -171,6 +193,8 @@ static void brzegi(void)
     NIE_WOLNO(&f, SYS_execveat, 0, 0, 0);
 }
 
+/* 0.31.5 (ADR 0127): listen and accept4 are there since Bluetooth — nadzorca opens the three listening channels, the service in
+ * its sandbox takes what comes to them; accept4 by a filter's sum only. */
 /* 0.29.5 (ADR 0112): the filter of nadzorca, which every process it starts inherits. A call of a service that it refused
  * would end that service on the computer that needs it — so each call and each condition of every profile is tried. */
 static void suma(void)
@@ -182,7 +206,7 @@ static void suma(void)
                                   SYS_process_vm_readv, SYS_process_vm_writev, SYS_init_module, SYS_finit_module,
                                   SYS_delete_module, SYS_kexec_load, SYS_kexec_file_load, SYS_bpf, SYS_perf_event_open,
                                   SYS_reboot, SYS_mknod, SYS_mknodat, SYS_chmod, SYS_fchmodat, SYS_chown, SYS_fchownat,
-                                  SYS_link, SYS_symlink, SYS_rename, SYS_listen, SYS_accept, SYS_accept4, SYS_capset,
+                                  SYS_link, SYS_symlink, SYS_rename, SYS_accept, SYS_capset,
                                   SYS_keyctl, SYS_add_key, SYS_userfaultfd, SYS_io_uring_setup, SYS_iopl, SYS_ioperm,
                                   SYS_swapon, SYS_execveat, SYS_personality, SYS_open_by_handle_at, SYS_clone3 };
     const struct seccomp_data kvm = { .nr = SYS_ioctl, .arch = AUDIT_ARCH_X86_64, .args = { 5, 0xae80 } }; /* KVM_RUN */
@@ -208,6 +232,9 @@ static void suma(void)
         WOLNO(&f, sc_nadzorca[i], 0, 0, 0);
     for (unsigned i = 0; i < N(nigdy); i++)
         NIE_WOLNO(&f, nigdy[i], 0, 0, 0);
+    for (unsigned i = 0; i <= K1_PROFIL_MAKS; i++) /* no service opens a door of its own, one takes what comes to nadzorca's */
+        for (unsigned j = 0; j < profile[i].n_wywolan; j++)
+            EXPECT(profile[i].wywolania[j] != SYS_listen && (profile[i].wywolania[j] != SYS_accept4 || i == K1_PROFIL_BLUETOOTH));
     /* absolute whatever the profiles say */
     NIE_WOLNO(&f, SYS_mmap, 0, 4096, PROT_READ | PROT_EXEC);
     NIE_WOLNO(&f, SYS_mprotect, 0, 4096, PROT_EXEC);

@@ -60,5 +60,7 @@ void jezyk(void);
 void zasoby_siec(void);
 /* test_komunikat_sen.c (0.29.0) */
 void sen(void);
+/* test_komunikat_powiad.c (0.32.0) */
+void powiad(void);
 
 #endif

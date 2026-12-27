@@ -50,19 +50,20 @@ static int do_dzwieku(const struct k1_komunikat *k)
 {
     switch (k->typ) {
     case K1_KOM_DZWIEK_OTWORZ: /* a: the ring's format (0.12.3); b: plays / hears (0.13.5); c: the rate (0.30.0) */
-        return w(k->a, 0, K1_DZW_FORMAT_MAKS) && w(k->b, K1_DZW_KIER_GRA, K1_DZW_KIER_SLUCHA) &&
+        return w(k->a, 0, K1_DZW_FORMAT_MAKS) && w(k->b, K1_DZW_KIER_GRA, K1_DZW_KIER_WYJSCIE) &&
+               (k->b != K1_DZW_KIER_WYJSCIE || k->a == K1_DZW_FORMAT_F32) &&
                (k->c == 0 || (k->b == K1_DZW_KIER_GRA && k1_dzw_czestotliwosc(k->c))) && zera(k, 3);
     case K1_KOM_DZWIEK_ZAPISANO:
         return w(k->a, 1, (int32_t)K1_DZW_PIERSCIEN_MAKS) && zera(k, 1);
     case K1_KOM_DZWIEK_TEST:
         return w(k->a, 0, 1) && zera(k, 1);
     case K1_KOM_DZWIEK_ZAMKNIJ: /* the microphone stops at once: nothing of it waits to be played */
-        return w(k->a, K1_DZW_PO_ODEGRANIU, K1_DZW_OD_RAZU) && w(k->b, K1_DZW_KIER_GRA, K1_DZW_KIER_SLUCHA) &&
+        return w(k->a, K1_DZW_PO_ODEGRANIU, K1_DZW_OD_RAZU) && w(k->b, K1_DZW_KIER_GRA, K1_DZW_KIER_WYJSCIE) &&
                (k->b == K1_DZW_KIER_GRA || k->a == K1_DZW_OD_RAZU) && zera(k, 2);
     case K1_KOM_DZWIEK_MIKROFON:
         return mikrofon(k);
     case K1_KOM_DZWIEK_GLOSNOSC: /* d: a session (step 3) — then not an output */
-        return w(k->a, 0, K1_DZW_GLOSNOSC_MAKS) && w(k->b, 0, 1) && w(k->c, K1_DZW_WYJSCIE_BRAK, K1_DZW_WYJSCIE_MAKS) &&
+        return w(k->a, 0, K1_DZW_GLOSNOSC_MAKS) && w(k->b, 0, 1) && w(k->c, K1_DZW_WYJSCIE_BRAK, K1_DZW_WYJSCIE_GRA_MAKS) &&
                w(k->d, 0, K1_STREFY_MAKS) && (k->d == 0 || k->c == K1_DZW_WYJSCIE_BRAK) && k->e == 0;
     case K1_KOM_DZWIEK_KOREKTOR:
         return korektor(k);
@@ -79,7 +80,7 @@ static int od_dzwieku(const struct k1_komunikat *k)
     case K1_KOM_DZWIEK_STAN: { /* the output only with the card; e: the microphone (0.13.5) */
         struct k1_dzw_mik mik;
         return w(k->a, K1_DZW_KARTA_SZUKA, K1_DZW_KARTA_MAKS) && w(k->b, 0, K1_DZW_GLOSNOSC_MAKS) && w(k->c, 0, 1) &&
-               (k->a == K1_DZW_KARTA_JEST ? w(k->d, K1_DZW_WYJSCIE_GLOSNIKI, K1_DZW_WYJSCIE_MAKS)
+               (k->a == K1_DZW_KARTA_JEST ? w(k->d, K1_DZW_WYJSCIE_GLOSNIKI, K1_DZW_WYJSCIE_GRA_MAKS)
                                           : k->d == K1_DZW_WYJSCIE_BRAK) &&
                k1_dzw_mik_z_pola(k->e, &mik) == 0;
     }

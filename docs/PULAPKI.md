@@ -218,6 +218,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   ładowania, a pliku z argumentu jeszcze nie otwiera: drugi start musi dostać ten sam plik (tylko kod 79, po awarii, idzie bez niego).
   Stanowisko ma profil od pierwszego przebiegu i tego nie pokaże — sprawdzaj na nowym. Fokus po oknie startowym oddaje mu moduł K1
   (`src/strefa/modul/fokus.c`): bez tego pierwsze klawisze przepadają.
+- *Bezczynna strefa w emulacji zasypia na dobre:* gubi przerwanie swojego zegara i nic jej już nie budzi (procesor gościa stoi
+  w `kvm_vcpu_block`). Program próbny w strefie czeka więc na zdarzenia od K1, nie na `sleep`, a skrypt na końcu porusza kursorem nad jej
+  oknem — każde zdarzenie z zewnątrz ją budzi (`test-powiadomienia`).
 - *Dwie maszyny stref naraz w emulacji* (np. LibreOffice i strefa, która pyta o katalog Sklepu) stają na wiele minut. Kolejne przebiegi
   `test-libreoffice.sh` z `K1_LIBREOFFICE_DYSK` idą więc bez Sklepu i bez sieci. Obraz w `build/wynik` musi być skończony, zanim ruszy QEMU:
   złapany w połowie budowy daje „obraz strefy … jest zmieniony albo uszkodzony”.
@@ -230,6 +233,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   serwer, a dysk z gotową instalacją można podać w `K1_LIBREOFFICE_DYSK`.
 - *Dwa procesory w QEMU w emulacji i maszyna strefy w środku:* co jakiś czas jeden z nich staje na dobre, a z nim cały K1.
   Testy ze strefą bez KVM (`uruchom-qemu.sh --emulacja`) dają więc maszynie jeden procesor; z KVM zostają dwa.
+- *Więcej plików producentów w jądrze = mniej pamięci w maszynie testowej:* leżą w jądrze przez cały czas, a `test-strefa` potrzebuje
+  górnej granicy sesji ponad jej pamięcią na start („granica 128 MiB” w logu = maszyna za mała). Po dodaniu plików maszyna w `test-strefa`,
+  `test-skala` i `test-siec` dostaje tyle MiB więcej, o ile urosło jądro (linia `Memory:` w logu), a `test-strefa` puszcza się od nowa.
+- *Próbna mysz Bluetooth rusza wskaźnikiem po każdym połączeniu* (`t_bt_le.c`): test klika dopiero po „koniec ruchu” w logu.
 - *Pamięć kontenera (16 GB):* maszyna z `test-pendrive.sh` ma 8 GB (zdjęcie 48 Mpx) i razem z testem strefy potrafi zostać zabita
   („Killed process … qemu-system”), a skrypt czeka wtedy do końca limitu. Taki test puszcza się osobno.
 - *`tar` w kontenerze Claude Code* zapisuje dowiązania, które wychodzą poza rozpakowywany katalog, jako zwykłe pliki (np. ustawienia
@@ -261,6 +268,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   w logu, zanim ruszy initramfs. 66 takich samych startów w emulacji i poprzednie przebiegi CI były dobre, przyczyna jest
   nieznana. `test-m1` startuje wtedy scenariusz drugi raz z `[uwaga]` i zostawia dowody: `<nazwa>.stoi.log` i stan procesorów
   `<nazwa>.stoi.log.stan` (`testy/qemu/k1start.py`). Druga taka uwaga w CI to nie przypadek: szukaj przyczyny w tych plikach.
+- *Firefox mówi „umiem”, a nie umie:* póki proces dekoderów nie ruszył, `MediaSource.isTypeSupported` odpowiada „tak” na wszystko.
+  Strona wybiera wtedy dźwięk AAC, a błąd przychodzi dopiero przy odtwarzaniu (#179). W teście pytaj po chwili i sprawdzaj, czy
+  naprawdę gra (`testy/stanowisko/na_zywo.py`).
 - *Kliknięcie obok „Start”:* pasek środkuje się, gdy dochodzi na niego okno, więc miejsce odczytane przed ruchem kursora bywa stare
   (`test-jezyk`, 28 px obok). `klik_w` sprawdza je po dojściu kursora; dlatego klika się `klik_w("Pasek", "Start")`, a nie
   `klik(*srodek(czekaj_na_element(…)))`.

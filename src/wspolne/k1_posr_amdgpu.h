@@ -19,7 +19,7 @@
  * K1_POSR_GOSCIE times — fd 4 "home", fd 4 + n for guest context n): radeonsi allocates the card's addresses itself,
  * per process, as in virglrenderer (one file per virgl context). Every buffer is also imported into the home file, so
  * a resource outlives the process that made it (as with i915 — the zone's until POSR_ZWOLNIJ).
- * Every structure has a fixed layout (_Static_assert in k1_posr_amd.c; src/posrednik/amd.c checks the kernel's ones
+ * Every structure has a fixed layout (_Static_assert in k1_posr_amdgpu.c; src/posrednik/amdgpu.c checks the kernel's ones
  * against amdgpu_drm.h) and is read with memcpy. */
 #ifndef K1_POSR_AMD_H
 #define K1_POSR_AMD_H
@@ -117,7 +117,7 @@ struct k1_posr_amd_bo {          /* drm_amdgpu_bo_list_entry (bo_handle: the gue
     uint32_t bo_handle, bo_priority;
 };
 
-/* --- What K1 lets through (amdgpu_drm.h, Linux 7.3 — src/posrednik/amd.c checks the numbers) --------------------- */
+/* --- What K1 lets through (amdgpu_drm.h, Linux 7.3 — src/posrednik/amdgpu.c checks the numbers) --------------------- */
 /* The queries of QUERY_INFO radeonsi makes (ac_linux_drm.c, ac_gpu_info.c, the winsys): X(name, number). */
 #define K1_POSR_AMD_ZAPYTANIA(X)                                                                          \
     X(ACCEL_WORKING, 0x00) X(HW_IP_INFO, 0x02) X(HW_IP_COUNT, 0x03) X(TIMESTAMP, 0x05) X(FW_VERSION, 0x0e) \
@@ -132,6 +132,7 @@ enum {
     K1_POSR_AMD_MMR_MAKS = 128,       /* read_mmr_reg.count (the kernel's own limit; the registers — its allow list) */
     K1_POSR_AMD_FW_MAKS = 0x1c,       /* query_fw.fw_type: AMDGPU_INFO_FW_VCE .. _VPE */
     K1_POSR_AMD_INSTANCJA_MAKS = 15,  /* ip_instance, query_fw.index (the kernel checks the real ones) */
+    K1_POSR_AMD_QUERY_MAKS = 64 << 10, /* one query's reply */
     K1_POSR_AMD_SKRZYNIA_MAKS = 1,    /* video_cap.type: DECODE, ENCODE */
 
     K1_POSR_AMD_DOMENY = 0x2 | 0x4,   /* AMDGPU_GEM_DOMAIN_GTT | _VRAM */
@@ -173,7 +174,7 @@ enum {
 /* Does query q read the union of drm_amdgpu_info (its arguments)? Elsewhere the broker passes zeros. 1 / 0. */
 int k1_posr_amd_argumenty(uint32_t q);
 
-/* The check of one request (the header and every field that needs no state): the same contract as k1_posr_sprawdz. */
+/* The check of one request (the header and every field that needs no state): the same contract as k1_posr_i915_sprawdz. */
 int k1_posr_amd_sprawdz(const uint8_t *p, size_t n, uint32_t odp_miejsce, struct k1_posr_prosba_ok *ok);
 
 /* The capset DRM for a guest of an amdgpu card (Mesa's virgl_renderer_capset_drm built with ENABLE_DRM_AMDGPU — the

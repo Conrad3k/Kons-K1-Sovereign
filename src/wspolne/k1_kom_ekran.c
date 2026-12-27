@@ -70,6 +70,10 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return strefy_plikow(wartosc);
     case K1_UST_GLADZIK: /* 0.30.0 */
         return w(wartosc, 0, K1_GLADZIK_MASKA) && (wartosc & K1_GLADZIK_PREDKOSC) != 0;
+    case K1_UST_POWIADOMIENIA: /* 0.32.0 */
+        return w(wartosc, 0, K1_POWIAD_MASKA);
+    case K1_UST_POWIAD_STREFY:
+        return (wartosc & ~K1_STREFY_Z_POWIADOMIENIAMI) == 0;
     default: /* the default program of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }
@@ -94,7 +98,7 @@ static int dzwiek(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
         return 0;
     if (k->typ == K1_KOM_STREFA_DZWIEK) /* d, e: it hears the microphone, its microphone muted (0.13.5 step 2) */
         return w(k->a, 1, K1_STREFY_MAKS) && w(k->b, 0, 1) && w(k->c, 0, 1) && w(k->d, 0, 1) && w(k->e, 0, 1);
-    return w(k->a, 0, K1_DZW_GLOSNOSC_MAKS) && w(k->b, 0, 1) && w(k->c, K1_DZW_WYJSCIE_BRAK, K1_DZW_WYJSCIE_MAKS) &&
+    return w(k->a, 0, K1_DZW_GLOSNOSC_MAKS) && w(k->b, 0, 1) && w(k->c, K1_DZW_WYJSCIE_BRAK, K1_DZW_WYJSCIE_GRA_MAKS) &&
            (k->c != K1_DZW_WYJSCIE_BRAK || (k->a == 0 && k->b == 0)) && zera(k, 3);
 }
 

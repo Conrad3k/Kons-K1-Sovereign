@@ -58,8 +58,10 @@ enum k1_kanal_kierunek {
     K1_KIER_OD_PISARZA = 22,    /* pisarz → Pliki */
     K1_KIER_DO_LACZNIKA = 23,   /* a zone's VMM → its connector (0.31.0, ADR 0124; k1_lacznik.h) */
     K1_KIER_OD_LACZNIKA = 24,   /* the connector → the VMM */
+    K1_KIER_DO_BLUETOOTH = 25,  /* gui, Ustawienia, the test program → bluetooth (0.31.5, ADR 0127) */
+    K1_KIER_OD_BLUETOOTH = 26,  /* bluetooth → its client */
 };
-#define K1_KIER_MAKS 24
+#define K1_KIER_MAKS 26
 
 enum k1_komunikat_typ {
     /* nadzorca → ekran */
@@ -282,7 +284,8 @@ enum k1_komunikat_typ {
     K1_KOM_DZWIEK_BEZ_KARTY = 6,   /* all 0: 5 s after the start there is no card with a playback device */
     /* a client → dzwiek (K1_KIER_DO_DZWIEKU): one stream at a time each way (0.13.5: one it plays, one it hears) */
     K1_KOM_DZWIEK_OTWORZ = 7,      /* a=the ring's format K1_DZW_FORMAT_* (0.12.3; 0: S16), b=K1_DZW_KIER_GRA / K1_DZW_KIER_SLUCHA
-                                    * (0.13.5: the microphone into the ring — a client with the right, k1_dzw_klient_slucha),
+                                    * (0.13.5: the microphone into the ring — a client with the right, k1_dzw_klient_slucha) /
+                                    * K1_DZW_KIER_WYJSCIE (0.31.5: what K1 plays, into the ring of the Bluetooth service only),
                                     * c=the stream's rate in Hz, a row of K1_DZW_CZESTOTLIWOSCI, 0: 48000 (0.30.0, ADR 0118;
                                     * above 48000 only a client with the right, k1_dzw_klient_wysoka; SLUCHA: 0), d=e=0; + 1 fd:
                                     * the ring, a memfd of exactly k1_dzw_pierscien_bajty(a, c) sealed against shrinking and
@@ -766,7 +769,8 @@ enum k1_komunikat_typ {
     K1_KOM_POSR_UMIE = 213,        /* first, once: obiekt=0, a=K1_POSR_KARTA_BRAK/NIE/UMIE, b=K1_POSR_NIE_* (NIE),
                                     * K1_POSR_RODZINA_* (UMIE; 0.14.8 step 5), else 0, c=the card's PCI id 1..0xffff,
                                     * d=its revision 0..255, e=the driver's version major << 16 | minor << 8 | patch
-                                    * (c..e: UMIE only; else 0). With K1_POSR_RODZINA_AMDGPU POSR_AMD follows at once. */
+                                    * (c..e: UMIE only; else 0). A family with numbers of its own (the
+                                    * column `words` of K1_RODZINY_KART): POSR_CECHY follows at once. */
     K1_KOM_POSR_WYNIK = 214,       /* obiekt=as the request, a=the request's type (POSR_OKNO..POSR_ZWOLNIJ, GOSC_KONIEC), b=0
                                     * or K1_POSR_BLAD_*, c=PROSBY: the requests done 0..K1_POSR_PROSBY_BAJTY/16 (else 0),
                                     * d=PROSBY: draw submissions executed 0..K1_POSR_PROSBY_BAJTY/16 (else 0), e=PROSBY:
@@ -814,9 +818,10 @@ enum k1_komunikat_typ {
     K1_KOM_TEST_OKNO = 261,        /* obiekt=0, all 0 → TEST_GNIAZDO + 1 fd: a write window over the NVMe disk of the
                                     * in-system test (serial "k1test"): LBA 1..2047 and 8192..12287 linear, the rest error
                                     * (nadzorca inst_okno.c; the device goes when the fd closes) */
-    /* 0.14.8 step 5 (ADR 0079): posrednik → its client, right after POSR_UMIE of an amdgpu card */
-    K1_KOM_POSR_AMD = 262,         /* obiekt=0, a=the upper 32 bits of the card's 32-bit addresses (libdrm address32_hi —
-                                    * the capset DRM of the zone's radeonsi; any value), b..e=0 */
+    /* 0.14.8 step 5 (ADR 0079), every family since 0.31.5 (ADR 0126): posrednik → its client, right after POSR_UMIE */
+    K1_KOM_POSR_CECHY = 262,       /* obiekt=the family K1_POSR_RODZINA_*, a..e=its numbers for the capset DRM of the zone's
+                                    * Mesa, as many as its row says (any value; the rest 0). amdgpu: a=the upper 32 bits
+                                    * of the card's 32-bit addresses (libdrm address32_hi) */
     /* 0.17.5 (ADR 0084): Muzyka ↔ nadzorca (its fd 6, KANAL_MUZYKI; the channel to dzwiek comes on it as DZWIEK_KANAL) */
     K1_KOM_MUZYKA_DEKODER = 263,   /* Muzyka → nadzorca (K1_KIER_DO_NADZORCY): obiekt=0, all 0 — start a music decoder */
     K1_KOM_MUZYKA_KANAL = 264,     /* nadzorca → Muzyka (K1_KIER_OD_NADZORCY): obiekt=0, all 0; + 1 fd: the channel to the
@@ -1058,6 +1063,40 @@ enum k1_komunikat_typ {
                                      * d=the address and e=the port (ADRES, NAZWA), or e=the SOCKS5 code (ODMOWA) */
     K1_KOM_LACZNIK_POTRZEBA = 340,  /* obiekt=0: a socket to the DNS server, please; a=1 a new one (the old one does not
                                      * answer: K1 is on another network now), 0 the first; b..e=0 */
+    /* 0.31.5 (ADR 0127): Bluetooth (k1_bt.h, k1_kom_bluetooth.c). An address: two fields (k1_bt_adres_do_pol).
+     * nadzorca → bluetooth (its fd 3, K1_KIER_OD_NADZORCY) */
+    K1_KOM_BT_GNIAZDO = 341,        /* obiekt=the number of the request (POLACZENIE, HID) or 0, a=K1_BT_GN_* what comes, b=the PSM
+                                     * (NASLUCH, POLACZENIE; else 0), c..e=0; + 1 fd: the socket or the node /dev/uhid */
+    K1_KOM_BT_ODMOWA = 342,         /* obiekt=the number of the request, a=K1_BT_GN_POLACZENIE or _HID, b=errno 1.., c..e=0 */
+    K1_KOM_BT_KLIENT = 343,         /* obiekt=0, a=the client K1_BT_KLIENT_*, b=its UID, c..e=0; + 1 fd: the service's end */
+    /* bluetooth → nadzorca (K1_KIER_DO_NADZORCY) */
+    K1_KOM_BT_PROSBA = 344,         /* obiekt=the number of the request 1..K1_BT_PROSBA_MAKS, a=K1_BT_GN_POLACZENIE (b=the PSM,
+                                     * c, d=the address) or K1_BT_GN_HID, K1_BT_GN_RADIO (b..d=0), e=0 */
+    /* nadzorca → gui (fd 5), Ustawienia (fd 4): K1_KIER_OD_NADZORCY */
+    K1_KOM_BT_KANAL = 345,          /* all 0; + 1 fd: the client's end of its channel to bluetooth (again after the service
+                                     * restarts) */
+    /* bluetooth → its client (K1_KIER_OD_BLUETOOTH); the list whole each time: STAN, then URZADZENIE and NAZWA of each */
+    K1_KOM_BT_STAN = 346,           /* obiekt=0, a=K1_BT_* the radio, b=1 it looks around, c=devices on the list
+                                     * 0..K1_BT_LISTA_MAKS, d=connected now 0..c, e=0 */
+    K1_KOM_BT_URZADZENIE = 347,     /* obiekt=its place on the list, a, b=its address, c=K1_BT_R_*, d=K1_BT_U_* bits | the
+                                     * result K1_BT_W_* << 8, e=its battery 0..100 or -1 */
+    K1_KOM_BT_NAZWA = 348,          /* obiekt=its place * 2 + part 0/1, a..e=the name as WIFI_NAZWA's (part 1: d, e=0) */
+    K1_KOM_BT_PYTANIE = 349,        /* obiekt=the number of the question 1.., a, b=the address, c=K1_BT_P_*, d=the code
+                                     * 0..K1_BT_KOD_MAKS, e=digits typed so far (WPISZ) 0..6, else 0 */
+    /* a client → bluetooth (K1_KIER_DO_BLUETOOTH) */
+    K1_KOM_BT_USTAW = 350,          /* obiekt=0, a=K1_BT_CO_*, b=0 / 1, c..e=0 */
+    K1_KOM_BT_DZIALAJ = 351,        /* obiekt=0, a, b=the address, c=K1_BT_D_*, d, e=0 */
+    K1_KOM_BT_ODPOWIEDZ = 352,      /* obiekt=the number of the question, a=1 yes / 0 no, b..e=0 */
+    K1_KOM_TEST_BLUETOOTH = 353,    /* the test program → nadzorca: a=0 → TEST_GNIAZDO + 1 fd: a channel to bluetooth as the
+                                     * client TEST; a = another row K1_BT_KLIENT_* to be (what the service refuses it) */
+    /* 0.32.0 (ADR 0128): the notifications of a zone's program (k1_powiad.h, k1_kom_powiad.c) */
+    K1_KOM_STREFA_POWIAD = 354,     /* VMM → nadzorca (fd 7): obiekt=the zone's number of it 1..K1_PS_NR_MAKS, a=the length of
+                                     * its text K1_POWIAD_MIN..K1_POWIAD_MAKS and a sealed memfd with it; a=0, no fd: the
+                                     * program took it back; b..e=0 */
+    K1_KOM_POWIADOMIENIE = 355,     /* nadzorca → gui (fd 5): obiekt=the zone, a=its number of it, b=the length and the memfd
+                                     * as STREFA_POWIAD's a; b=0: taken back; c..e=0 */
+    K1_KOM_POWIADOMIENIE_ODP = 356, /* gui → nadzorca: obiekt=the zone, a=its number of it, b=K1_POWIAD_ZAMKNIETE, _KLIK */
+    K1_KOM_STREFA_POWIAD_ODP = 357, /* nadzorca → VMM (fd 7): obiekt=the number, a=K1_POWIAD_ZAMKNIETE, _KLIK; b..e=0 */
 };
 #define K1_HTTPS_CZAS_MIN 1577836800u /* 2020-01-01 */
 #define K1_HTTPS_CZAS_MAKS 4102444800u /* 2100-01-01 */
@@ -1078,7 +1117,7 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_LACZNIK_POTRZEBA /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_STREFA_POWIAD_ODP /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
@@ -1098,7 +1137,7 @@ enum k1_wifi_zdarzenie {
 #define K1_WYLACZANIE_OBIEG 1.5                  /* K1_KOM_WYLACZANIE: seconds for one round of the dots */
 
 /* Surfaces */
-#define K1_POW_MAKS 8         /* surfaces per client */
+#define K1_POW_MAKS 9         /* surfaces per client */
 #define K1_POW_MAKS_BOK 4096  /* max width/height of one surface */
 #define K1_POZ_MIN (-4096)    /* panel position range */
 #define K1_POZ_MAKS 8192
@@ -1226,7 +1265,9 @@ enum { K1_STREFA_TRYB_MIKROFON = 25, K1_STREFA_TRYB_MIKROFON_BEZ = 26 };
 enum { K1_STREFA_TRYB_SKLEP = 27 };
 /* 0.14.0 step 3 (ADR 0070): an application's starting program asks the test server, not its maker (gosc/aplikacja.c) */
 enum { K1_STREFA_TRYB_APLIKACJA = 28 };
-#define K1_STREFA_TRYB_MAKS 28
+/* 0.32.0 (ADR 0128): notifications of the test zone, honest then hostile (gosc/powiad_proba.c) */
+enum { K1_STREFA_TRYB_POWIAD = 29 };
+#define K1_STREFA_TRYB_MAKS 29
 /* 0.10.5 step 4 (D8): the smallest picture of a zone's window the user can drag it to */
 #define K1_OKNO_MIN_SZER 640
 #define K1_OKNO_MIN_WYS 480
@@ -1254,8 +1295,6 @@ enum { K1_STREFA_WYCZ_OK = 0, K1_STREFA_WYCZ_DZIALA = 1 /* it runs: close it fir
 /* A session's name: 1..K1_STREFA_NAZWA_MAKS bytes of UTF-8 then zeros; no control or invisible characters, none
  * that turn the text's direction, no space at either end. 1: good. */
 int k1_strefa_nazwa_dobra(const char n[K1_STREFA_NAZWA_MAKS]);
-/* `dl` bytes of UTF-8 without control, invisible or direction-turning characters (names; 0.10.2: k1_opis.c). */
-int k1_napis_dobry(const char *n, size_t dl);
 /* The number in KLIENT b and WITAJ d: an application (role APLIKACJA) or a zone (role STREFA). */
 #define K1_KLIENT_NR_MAKS ((int)K1_APL_MAKS > (int)K1_STREFY_MAKS ? (int)K1_APL_MAKS : (int)K1_STREFY_MAKS)
 
@@ -1295,8 +1334,14 @@ enum k1_ustawienie {
                           * browser's sessions and the installed applications from the Sklep — the shell sets it
                           * (nadzorca tells it), every client asks k1_dok_czym_otworzyc with it; never saved */
     K1_UST_GLADZIK,      /* 0.30.0 (ADR 0115): the touchpad: K1_GLADZIK_* — its speed 1..3 and what is switched off */
+    K1_UST_POWIADOMIENIA, /* 0.32.0 (ADR 0128): the notifications, K1_POWIAD_* — 0 as at first; Ustawienia and the shell */
+    K1_UST_POWIAD_STREFY, /* 0.32.0: the zones, bit nr - 1, whose switch is not as at first (k1_powiad_strefy) — Ustawienia */
 };
-#define K1_UST_MAKS K1_UST_GLADZIK
+#define K1_UST_MAKS K1_UST_POWIAD_STREFY
+enum { K1_POWIAD_WYL = 1,        /* none at all */
+       K1_POWIAD_CISZA = 2,      /* "Nie przeszkadzać": they wait under the bell */
+       K1_POWIAD_BEZ_WERSJI = 4, /* none of a new version of K1 */
+       K1_POWIAD_MASKA = 7 };
 enum { K1_GLADZIK_PREDKOSC = 3, K1_GLADZIK_BEZ_STUKNIEC = 4, K1_GLADZIK_ODWROTNIE = 8, K1_GLADZIK_BEZ_ROZPEDU = 16,
        K1_GLADZIK_BEZ_GESTOW = 32, K1_GLADZIK_MASKA = 63, K1_GLADZIK_DOMYSLNY = 2 };
 #define K1_JASNOSC_MIN 5     /* the lowest brightness: never a dark screen */
@@ -1529,7 +1574,8 @@ enum { K1_BOK_ZAMKNIETE = 0, K1_BOK_OTWARTE = 1, K1_BOK_USTAWIENIA = 2 }; /* K1_
  * the updates' rows of their own messages; 0.18.0 the network's popover). X(NAME, number 1.., the name in the log). */
 #define K1_UST_MIEJSCA(X)                                                                                \
     X(KOREKTOR, 1, "Dźwięk → Korektor") X(BATERIA, 2, "Bateria") X(AKTUALIZACJE, 3, "Aktualizacje")          \
-    X(PRZESTRZEN, 4, "Dźwięk → Kons Spatial Audio") X(SIEC, 5, "Sieć")
+    X(PRZESTRZEN, 4, "Dźwięk → Kons Spatial Audio") X(SIEC, 5, "Sieć")               \
+    X(BLUETOOTH, 6, "Bluetooth")
 #define K1_X_UST_MIEJSCE(n, nr, ...) K1_UST_MIEJSCE_##n = nr,
 enum { K1_UST_MIEJSCA(K1_X_UST_MIEJSCE) };
 #define K1_X_UST_LICZ(...) +1

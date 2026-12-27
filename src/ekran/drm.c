@@ -43,6 +43,7 @@ void sprawdz_sterownik(void)
 {
     char nazwa[32];
     struct drm_version v;
+    s.karta = k1_rodzina_kart(0); /* until the driver says its name */
     memset(nazwa, 0, sizeof nazwa);
     memset(&v, 0, sizeof v);
     v.name_len = sizeof nazwa - 1;
@@ -52,7 +53,7 @@ void sprawdz_sterownik(void)
         return;
     }
     nazwa[sizeof nazwa - 1] = '\0';
-    s.amdgpu = strcmp(nazwa, "amdgpu") == 0;
+    s.karta = k1_rodzina_sterownika(nazwa);
     if (strcmp(nazwa, "simpledrm") == 0) {
         s.brak_flip = 1;
         k1_log(TAG, "sterownik simpledrm: jeden bufor, do karty tylko zmienione obszary");

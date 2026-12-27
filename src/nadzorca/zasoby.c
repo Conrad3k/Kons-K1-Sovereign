@@ -87,6 +87,7 @@ void bateria_nowy_kanal(void)
     siec_stan_nowy_kanal_gui();
     sesje_nowy_kanal(0);
     dzwiek_nowy_gui(); /* 0.12.0 step 1: its channel to the sound service */
+    bt_nowy_gui();     /* 0.31.5: …and to Bluetooth */
     tpm_nowy_gui();    /* 0.13.0 step 2: OCHRONA */
     wejscia_nowy_gui(); /* 0.13.0 step 5: OCHRONA USB */
     akt_nowy_gui();
@@ -111,6 +112,7 @@ void ustawienia_nowy_kanal(void)
     energia_nowy_kanal_ustawien(); /* 0.25.12 (#123): power plan and GPU sleep status */
     sen_nowe_ustawienia(); /* 0.29.0: the last sleep */
     dzwiek_nowe_ustawienia(); /* 0.12.0 step 2: Ustawienia → Dźwięk, its channel to the sound service */
+    bt_nowe_ustawienia();     /* 0.31.5: Ustawienia → Bluetooth */
 }
 
 /* gui's top bar: the state when it changed (the first time after gui started: always). Also on this

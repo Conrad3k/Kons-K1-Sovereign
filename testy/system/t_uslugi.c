@@ -247,7 +247,8 @@ void t_klatki_roota(void)
 #define U(cap) (UINT64_C(1) << (cap))
     int r;
     t_klatka_roota("nadzorca", (long)getppid(), U(CAP_SETUID) | U(CAP_SETGID) | U(CAP_SETPCAP) | U(CAP_SYS_NICE) |
-                   U(CAP_KILL) | U(CAP_SYS_PTRACE) | U(CAP_NET_ADMIN) | U(CAP_NET_RAW) | U(CAP_SYS_TIME) | U(CAP_SYSLOG) |
+                   U(CAP_KILL) | U(CAP_SYS_PTRACE) | U(CAP_NET_ADMIN) | U(CAP_NET_RAW) |
+                   U(CAP_NET_BIND_SERVICE) | U(CAP_SYS_TIME) | U(CAP_SYSLOG) |
                    U(CAP_SYS_ADMIN), "1");
     t_klatka_roota("init", 1, U(CAP_KILL) | U(CAP_SYS_BOOT), "2");
 #undef U

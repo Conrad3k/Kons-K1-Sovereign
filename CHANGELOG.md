@@ -11,6 +11,174 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.1] — 2026-12-27
+
+**Bluetooth and notifications on the Main branch: wireless keyboards, mice and headphones, and a bell for what is new.**
+
+This is the newest Beta (0.32.0, with 0.31.5) on the Main branch, checked on laptops.
+
+### Added
+- **Bluetooth:** a keyboard, a mouse, headphones or a speaker connects without a cable. The sign on the top bar opens a small window with a switch and your devices: click one to connect or disconnect it, and see its battery when it tells it.
+- **Settings → Bluetooth** finds devices nearby, pairs them and forgets them. A keyboard gets a number to type, headphones with a button a number to compare. Paired devices connect by themselves after the next start.
+- **Sound moves to the headphones** as soon as they connect, with their own volume, and returns to the computer when they disconnect.
+- **Notifications** show as a small pill at the top right. Point at it and it opens into a card with the text. It goes away after 8 seconds, but waits while the pointer is on it. A click takes you to the window it came from.
+- **Pages in the Browser** can notify you when you allow them to in Firefox. K1 itself says which session a notification is from, in its own words and with the session's colour, so a page cannot pose as someone else.
+- **The bell on the top bar** keeps the ones you have not closed. **Do not disturb** sends them there without showing them, and **Clear** empties the list. **Settings → Notifications** chooses what may show them; the Bank and Private sessions start switched off.
+- **Drivers and firmware** for the Bluetooth cards of most laptops: Intel, Qualcomm (IdeaPad 110), Realtek and MediaTek (Zephyrus G14). Without a Bluetooth card nothing new shows up.
+
+### Changed
+- **“A new version of K1 is here”** is now a notification with “Install” and “Later”. It no longer covers the middle of the desktop.
+- Nothing shows above a full-screen film or the password screen: it waits under the bell.
+- **Fast graphics on a card K1 knows but cannot use yet** (new Intel cards with the `xe` driver, NVIDIA): Settings now say so instead of “no card”. In a laptop with two cards K1 asks the second one when the first cannot keep sessions apart.
+
+### Fixed
+- **Live broadcasts on YouTube** ended with an error. Their sound is AAC, and K1 could not decode it; now it can (#179).
+
+### Not yet
+- The microphone and the buttons of Bluetooth headphones, and a Bluetooth keyboard on the password screen: its key lies in your locked data, so type the password on the laptop's own keyboard.
+- A page can notify you only while its session is open, and Firefox does not tell K1 which page it was. Discord and other apps from the Store cannot notify you yet.
+- Fast graphics on NVIDIA and on Intel's `xe`: K1 has the place for them ready, the drivers themselves are not there.
+
+### Under the hood
+- The kernel only runs the Bluetooth radio. Everything a device says is read by a service of its own, in a sandbox that cannot open a connection, see your files or hear the microphone. Names, addresses and pairing numbers never reach the log (ADR 0127).
+- For a notification the zone hands over a title and a text, nothing more. The zone's machine, the supervisor and the desktop each check them, and the text stays in the desktop's memory only (ADR 0128).
+- Everything K1 knows about a family of graphics cards is in one table, and a script lists what a new family still lacks (ADR 0126).
+
+### Po polsku
+
+**Bluetooth i powiadomienia na gałęzi Głównej: klawiatury, myszy i słuchawki bez kabla oraz dzwonek, pod którym czeka to, co nowe.**
+
+To najnowsza Beta (0.32.0, a z nią 0.31.5) na gałęzi Głównej, sprawdzona na laptopach.
+
+Opis w K1: Bluetooth i powiadomienia. Klawiatury, myszy, słuchawki i głośniki łączą się bez kabla. Nowa wersja K1 i strony z Przeglądarki odzywają się w prawym górnym rogu, a lista czeka pod dzwonkiem. Transmisje na żywo z YouTube znów grają.
+
+### Dodane
+- **Bluetooth:** klawiatura, mysz, słuchawki albo głośnik łączą się bez kabla. Znak na górnym pasku otwiera okienko z przełącznikiem i sparowanymi urządzeniami: kliknięcie łączy albo rozłącza, a obok widać baterię, gdy urządzenie ją podaje.
+- **Ustawienia → Bluetooth** znajduje urządzenia w pobliżu, paruje je i zapomina. Klawiatura dostaje numer do wpisania, słuchawki z przyciskiem numer do porównania. Po następnym starcie sparowane urządzenia łączą się same.
+- **Dźwięk przechodzi do słuchawek**, gdy tylko się połączą, z własną głośnością, i wraca do komputera, gdy się rozłączą.
+- **Powiadomienia** pokazują się jako mała pigułka w prawym górnym rogu. Pod kursorem rozwija się w kartę z treścią. Znika po 8 sekundach, ale czeka, póki jest na niej kursor. Kliknięcie prowadzi do okna, z którego przyszło.
+- **Strony w Przeglądarce** mogą się odezwać, gdy pozwolisz im na to w Firefoksie. Z której sesji jest powiadomienie, mówi samo K1, własnymi słowami i kolorem sesji, więc strona nie poda się za kogoś innego.
+- **Dzwonek na górnym pasku** trzyma te, których nie zamknięto. **Nie przeszkadzać** odsyła je tam bez pokazywania, a **Wyczyść** opróżnia listę. **Ustawienia → Powiadomienia** wybierają, co może je pokazywać; sesje Bank i Prywatna są na start wyłączone.
+- **Sterowniki i pliki od producentów** dla kart Bluetooth większości laptopów: Intel, Qualcomm (IdeaPad 110), Realtek i MediaTek (Zephyrus G14). Bez karty Bluetooth nic nowego się nie pojawia.
+
+### Zmienione
+- **„Jest nowa wersja K1”** to teraz powiadomienie z „Zainstaluj” i „Później”. Nie zasłania już środka pulpitu.
+- Nic nie pokazuje się nad filmem na pełnym ekranie ani nad ekranem hasła: czeka pod dzwonkiem.
+- **Szybka grafika na karcie, którą K1 zna, ale jeszcze nie umie użyć** (nowe karty Intela ze sterownikiem `xe`, NVIDIA): Ustawienia mówią to wprost zamiast „brak karty”. W laptopie z dwiema kartami K1 pyta drugą, gdy pierwsza nie potrafi oddzielić sesji.
+
+### Naprawione
+- **Transmisje na żywo z YouTube** kończyły się błędem. Ich dźwięk to AAC, którego K1 nie umiał odczytać; teraz umie (#179).
+
+### Jeszcze nie
+- Mikrofon i przyciski słuchawek Bluetooth oraz klawiatura Bluetooth na ekranie hasła: jej klucz leży w zamkniętych danych, więc hasło wpisz na klawiaturze laptopa.
+- Strona odzywa się tylko wtedy, gdy jej sesja jest otwarta, a Firefox nie mówi K1, która to strona. Discord i inne aplikacje ze Sklepu jeszcze nie mają powiadomień.
+- Szybka grafika na NVIDII i na `xe` Intela: K1 ma na nie gotowe miejsce, samych sterowników jeszcze nie ma.
+
+### Technika
+- Jądro prowadzi tylko radio Bluetooth. Wszystko, co mówi urządzenie, czyta osobna usługa w klatce, która nie otworzy połączenia, nie widzi plików i nie słyszy mikrofonu. Nazwy, adresy i numery parowania nigdy nie trafiają do logu (ADR 0127).
+- Strefa podaje do powiadomienia tytuł i treść, nic więcej. Sprawdzają je maszyna strefy, nadzorca i pulpit, a treść jest tylko w pamięci pulpitu (ADR 0128).
+- Wszystko, co K1 wie o rodzinie kart graficznych, jest w jednej tabeli, a skrypt wypisuje, czego brakuje nowej rodzinie (ADR 0126).
+
+## [0.32.0] — 2026-12-27
+
+**Notifications: a new version of K1 and pages in the Browser speak up at the top right. Live broadcasts on YouTube play again.**
+
+### Added
+- **Notifications** show as a small pill at the top right. Point at it and it opens into a card with the text. It goes away after 8 seconds, but waits while the pointer is on it. A click takes you to the window it came from.
+- **Pages in the Browser** can notify you when you allow them to in Firefox. K1 itself says which session a notification is from, in its own words and with the session's colour, so a page cannot pose as someone else.
+- **The bell on the top bar** keeps the ones you have not closed; a dot says there is something new. **Do not disturb** sends them there without showing them, and **Clear** empties the list.
+- **Settings → Notifications** chooses what may show them. The Bank and Private sessions start switched off.
+
+### Changed
+- **“A new version of K1 is here”** is now a notification too, with “Install” and “Later”. It no longer covers the middle of the desktop.
+- Nothing shows above a full-screen film or the password screen: it waits under the bell.
+
+### Fixed
+- **Live broadcasts on YouTube** ended with an error. Their sound is AAC, and K1 could not decode it; now it can (#179).
+
+### Not yet
+- A page can notify you only while its session is open, and Firefox does not tell K1 which page it was.
+- Notifications from Discord and other apps from the Store.
+
+### Under the hood
+- The zone hands over a title and a text, nothing more. The zone's machine, the supervisor and the desktop each check them, there is a limit on how many may come, and the text stays in the desktop's memory only: never on the disk, never in the log (ADR 0128).
+- Firefox finds a small `libnotify` written for K1 instead of the usual service with D-Bus.
+- Tidying up: the window about a new version is gone together with its code, and checking a text from outside lives in one place for names, the description of the screen and notifications.
+
+### Po polsku
+
+**Powiadomienia: nowa wersja K1 i strony z Przeglądarki odzywają się w prawym górnym rogu. Transmisje na żywo z YouTube znów grają.**
+
+Opis w K1: Powiadomienia. Nowa wersja K1 i strony z Przeglądarki odzywają się w prawym górnym rogu, a lista czeka pod dzwonkiem. Ustawienia, sekcja Powiadomienia, wybierają, co może je pokazywać. Transmisje na żywo z YouTube znów grają.
+
+### Dodane
+- **Powiadomienia** pokazują się jako mała pigułka w prawym górnym rogu. Pod kursorem rozwija się w kartę z treścią. Znika po 8 sekundach, ale czeka, póki jest na niej kursor. Kliknięcie prowadzi do okna, z którego przyszło.
+- **Strony w Przeglądarce** mogą się odezwać, gdy pozwolisz im na to w Firefoksie. Z której sesji jest powiadomienie, mówi samo K1, własnymi słowami i kolorem sesji, więc strona nie poda się za kogoś innego.
+- **Dzwonek na górnym pasku** trzyma te, których nie zamknięto; kropka mówi, że jest coś nowego. **Nie przeszkadzać** odsyła je tam bez pokazywania, a **Wyczyść** opróżnia listę.
+- **Ustawienia → Powiadomienia** wybierają, co może je pokazywać. Sesje Bank i Prywatna są na start wyłączone.
+
+### Zmienione
+- **„Jest nowa wersja K1”** to teraz też powiadomienie, z „Zainstaluj” i „Później”. Nie zasłania już środka pulpitu.
+- Nic nie pokazuje się nad filmem na pełnym ekranie ani nad ekranem hasła: czeka pod dzwonkiem.
+
+### Naprawione
+- **Transmisje na żywo z YouTube** kończyły się błędem. Ich dźwięk to AAC, którego K1 nie umiał odczytać; teraz umie (#179).
+
+### Jeszcze nie
+- Strona odzywa się tylko wtedy, gdy jej sesja jest otwarta, a Firefox nie mówi K1, która to strona.
+- Powiadomienia z Discorda i innych aplikacji ze Sklepu.
+
+### Technika
+- Strefa podaje tytuł i treść, nic więcej. Sprawdza je maszyna strefy, nadzorca i pulpit, liczba ma limit, a treść zostaje tylko w pamięci pulpitu: nigdy na dysku ani w logu (ADR 0128).
+- Firefox znajduje małą bibliotekę `libnotify` napisaną dla K1 zamiast zwykłej usługi z D-Bus.
+- Porządki: okienko o nowej wersji zniknęło razem ze swoim kodem, a tekst z zewnątrz sprawdza jedno miejsce — dla nazw, opisu ekranu i powiadomień.
+
+## [0.31.5] — 2026-12-26
+
+**Bluetooth: wireless keyboards, mice, headphones and speakers work in K1.**
+
+### Added
+- **Bluetooth:** a keyboard, a mouse, headphones or a speaker connects without a cable. The sign on the top bar opens a small window with a switch and your devices: click one to connect or disconnect it, and see its battery when it tells it.
+- **Settings → Bluetooth** finds devices nearby, pairs them and forgets them. A keyboard gets a number to type, headphones with a button a number to compare. Paired devices connect by themselves after the next start.
+- **Sound moves to the headphones** as soon as they connect, with their own volume, and returns to the computer when they disconnect.
+- **Drivers and firmware** for the Bluetooth cards of most laptops: Intel, Qualcomm (IdeaPad 110), Realtek and MediaTek (Zephyrus G14). Without a Bluetooth card nothing new shows up.
+
+### Changed
+- **Fast graphics on a card K1 knows but cannot use yet** (new Intel cards with the `xe` driver, NVIDIA): Settings now say so instead of “no card”. In a laptop with two cards K1 asks the second one when the first cannot keep sessions apart.
+
+### Not yet
+- The microphone and the buttons of Bluetooth headphones, and a Bluetooth keyboard on the password screen: its key lies in your locked data, so type the password on the laptop's own keyboard.
+- Fast graphics on NVIDIA and on Intel's `xe`: K1 has the place for them ready, the drivers themselves are not there.
+
+### Under the hood
+- The kernel only runs the radio. Everything a device says is read by a service of its own, in a sandbox that cannot open a connection, see your files or hear the microphone. Only the device you point at in Settings can pair; names, addresses and pairing numbers never reach the log (ADR 0127).
+- Everything K1 knows about a family of graphics cards is in one table, and a script lists what a new family still lacks (ADR 0126).
+- A new test plays a whole Bluetooth card with a keyboard, a mouse and headphones around it.
+
+### Po polsku
+
+**Bluetooth: w K1 działają klawiatury, myszy, słuchawki i głośniki bez kabla.**
+
+Opis w K1: Bluetooth. Klawiatury, myszy, słuchawki i głośniki łączą się bez kabla. Znak na górnym pasku pokazuje urządzenia i włącza radio, a parowanie jest w Ustawieniach. Dźwięk sam przechodzi do słuchawek i wraca po ich rozłączeniu.
+
+### Dodane
+- **Bluetooth:** klawiatura, mysz, słuchawki albo głośnik łączą się bez kabla. Znak na górnym pasku otwiera okienko z przełącznikiem i sparowanymi urządzeniami: kliknięcie łączy albo rozłącza, a obok widać baterię, gdy urządzenie ją podaje.
+- **Ustawienia → Bluetooth** znajduje urządzenia w pobliżu, paruje je i zapomina. Klawiatura dostaje numer do wpisania, słuchawki z przyciskiem numer do porównania. Po następnym starcie sparowane urządzenia łączą się same.
+- **Dźwięk przechodzi do słuchawek**, gdy tylko się połączą, z własną głośnością, i wraca do komputera, gdy się rozłączą.
+- **Sterowniki i pliki od producentów** dla kart Bluetooth większości laptopów: Intel, Qualcomm (IdeaPad 110), Realtek i MediaTek (Zephyrus G14). Bez karty Bluetooth nic nowego się nie pojawia.
+
+### Zmienione
+- **Szybka grafika na karcie, którą K1 zna, ale jeszcze nie umie użyć** (nowe karty Intela ze sterownikiem `xe`, NVIDIA): Ustawienia mówią to wprost zamiast „brak karty”. W laptopie z dwiema kartami K1 pyta drugą, gdy pierwsza nie potrafi oddzielić sesji.
+
+### Jeszcze nie
+- Mikrofon i przyciski słuchawek Bluetooth oraz klawiatura Bluetooth na ekranie hasła: jej klucz leży w zamkniętych danych, więc hasło wpisz na klawiaturze laptopa.
+- Szybka grafika na NVIDII i na `xe` Intela: K1 ma na nie gotowe miejsce, samych sterowników jeszcze nie ma.
+
+### Technika
+- Jądro prowadzi tylko radio. Wszystko, co mówi urządzenie, czyta osobna usługa w klatce, która nie otworzy połączenia, nie widzi plików i nie słyszy mikrofonu. Paruje się tylko urządzenie wskazane w Ustawieniach; nazwy, adresy i numery parowania nigdy nie trafiają do logu (ADR 0127).
+- Wszystko, co K1 wie o rodzinie kart graficznych, jest w jednej tabeli, a skrypt wypisuje, czego brakuje nowej rodzinie (ADR 0126).
+- Nowy test udaje całą kartę Bluetooth, a wokół niej klawiaturę, mysz i słuchawki.
+
 ## [0.31.1] — 2026-12-26
 
 **K1 is harder to break into, Notes and browser sessions show Chinese, Japanese, Korean and emoji, and Browser settings have room again.**

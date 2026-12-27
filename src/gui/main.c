@@ -30,7 +30,9 @@
 
 struct k1_klient k;
 struct k1_powierzchnia gora, dok, menu, okienko_paska, pulpit, kontekst;
-static struct k1_powierzchnia *wszystkie[] = { &gora, &dok, &menu, &okienko_paska, &pulpit, &kontekst, &zab, &wiadomosc };
+static struct k1_powierzchnia *wszystkie[] = { &gora, &dok, &menu, &okienko_paska, &pulpit, &kontekst, &zab, &wiadomosc, &pigulki };
+#define WSZYSTKICH ((int)(sizeof wszystkie / sizeof wszystkie[0]))
+_Static_assert(WSZYSTKICH == K1_POW_MAKS, "every surface of the shell hears that its frame was shown");
 int32_t dok_x, dok_y, menu_x, menu_y;
 struct rozmieszczenie rozm;
 
@@ -100,6 +102,8 @@ static void odswiez(void)
         rysuj_zab();
     if (wiadomosc.brudna)
         rysuj_wiadomosc();
+    if (pigulki.brudna)
+        rysuj_pigulki();
 }
 
 /* The surfaces of the panels, hidden but the bars: at the start, and every one again at a new scale (ADR 0089: a
@@ -109,11 +113,9 @@ static void panele_utworz(void)
     k1_pow_utworz(&k, &gora, P_GORA, k.szer_ekranu, K1_PASEK_GORNY, K1_POW_PANEL, 0, 0);
     k1_pow_utworz(&k, &dok, P_DOK, DOK_SZER + 2 * MARG, DOK_WYS + 2 * MARG, K1_POW_PANEL, dok_x, dok_y);
     k1_pow_utworz(&k, &menu, P_MENU, MENU_SZER + 2 * MARG, MENU_WYS + 2 * MARG, K1_POW_PANEL, menu_x, menu_y);
-    k1_pow_utworz(&k, &okienko_paska, P_OKIENKO_PASKA, OKIENKO_PASKA_SZER + 2 * MARG, OKIENKO_PASKA_WYS + 2 * MARG,
-                  K1_POW_PANEL, 0, 0); /* moved under its icon when it opens */
+    okienko_paska_utworz(); /* moved under its icon when it opens */
     k1_pow_utworz(&k, &kontekst, P_KONTEKST, KONT_SZER + 2 * MARG, KONT_WYS + 2 * MARG, K1_POW_PANEL, 0, 0);
     k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_MENU, 0, 0, 0, 0, 0));
-    k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_OKIENKO_PASKA, 0, 0, 0, 0, 0));
     k1_wyslij(&k, k1_komunikat_nowy(K1_KOM_POKAZ, P_KONTEKST, 0, 0, 0, 0, 0));
 }
 
@@ -159,8 +161,10 @@ static void uloz(int pierwszy)
     }
     if (powitanie_trwa()) /* 0.28.0 (ADR 0101): only the welcome screen until its end */
         powitanie_ukryj_panele();
-    if (!pierwszy)
+    if (!pierwszy) {
+        pigulki_od_nowa();
         rysuj_wszystko();
+    }
     dok_zmiana();
     odswiez();
     dok_gotowy();
@@ -207,12 +211,23 @@ static void wskaznik(const struct k1_komunikat *m)
     case P_WIADOMOSC: /* 0.28.5: "Zapisano w Pobranych" */
         wskaznik_wiadomosc(m);
         break;
+    case P_POWIADOMIENIA: /* 0.32.0 */
+        wskaznik_pigulki(m);
+        break;
     case P_ZABEZPIECZENIA: /* 0.13.0 step 6: ekran gives it every click while it shows */
         wskaznik_zab(m);
         break;
     default:
         break;
     }
+}
+
+static void przewin(const struct k1_komunikat *m)
+{
+    if (m->obiekt == P_MENU)
+        przewin_menu(m);
+    else if (m->obiekt == P_OKIENKO_PASKA) /* 0.32.0: the list under the bell */
+        dzwonek_przewin(m);
 }
 
 static void komunikat(struct k1_komunikat *m)
@@ -226,9 +241,8 @@ static void komunikat(struct k1_komunikat *m)
         if (m->obiekt == P_PULPIT)
             pulpit_upuszczanie(m);
         break;
-    case K1_KOM_PRZEWIN: /* 0.11.8 step 1: the wheel or two fingers over the Start menu */
-        if (m->obiekt == P_MENU)
-            przewin_menu(m);
+    case K1_KOM_PRZEWIN: /* the wheel or two fingers */
+        przewin(m);
         break;
     case K1_KOM_PRZECIAGANIE_GDZIE:
         if (m->obiekt == P_PULPIT)
@@ -284,6 +298,7 @@ static void komunikat(struct k1_komunikat *m)
         else
             rysuj_wszystko();
         powitanie_ustawienie(m->a);
+        powiad_ustawienie(m->a);
         break;
     case K1_KOM_WITAJ:
         if (k.nowy_rozmiar) {
@@ -310,8 +325,9 @@ int main(void)
     pliki_start(); /* the files of the Pulpit folder join the icons when skarbiec answers */
 
     for (;;) {
-        struct pollfd p[4] = { { k.fd, POLLIN, 0 }, { bat_kanal ? FD_BATERIA : -1, POLLIN, 0 }, { skarb_fd, POLLIN, 0 },
-                               { dzwiek_fd(), POLLIN, 0 } }; /* 0.12.0 step 1: the sound service */
+        struct pollfd p[5] = { { k.fd, POLLIN, 0 }, { bat_kanal ? FD_BATERIA : -1, POLLIN, 0 }, { skarb_fd, POLLIN, 0 },
+                               { dzwiek_fd(), POLLIN, 0 }, /* 0.12.0 step 1: the sound service */
+                               { bluetooth_fd(), POLLIN, 0 } }; /* 0.31.5: the Bluetooth service */
         struct timespec t;
         int64_t krok;
         int czekaj, dz_ms;
@@ -329,7 +345,10 @@ int main(void)
         dz_ms = wiadomosc_czas_ms(k1_teraz()); /* 0.28.5 */
         if (dz_ms >= 0 && dz_ms < czekaj)
             czekaj = dz_ms;
-        if (poll(p, 4, czekaj) < 0 && errno != EINTR)
+        dz_ms = pigulki_czas_ms(k1_teraz()); /* 0.32.0 */
+        if (dz_ms >= 0 && dz_ms < czekaj)
+            czekaj = dz_ms;
+        if (poll(p, 5, czekaj) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll: %s", strerror(errno));
         if (p[1].revents != 0)
             odbierz_od_nadzorcy();
@@ -337,7 +356,9 @@ int main(void)
             odbierz_skarbiec();
         if (p[3].revents != 0)
             dzwiek_odbierz();
-        while (k1_odbierz(&k, wszystkie, 8, &m))
+        if (p[4].revents != 0)
+            bluetooth_odbierz();
+        while (k1_odbierz(&k, wszystkie, WSZYSTKICH, &m))
             komunikat(&m);
         clock_gettime(CLOCK_REALTIME, &t);
         krok = k.ustawienia[K1_UST_SEKUNDY] ? (int64_t)t.tv_sec : (int64_t)(t.tv_sec / 60);

@@ -165,7 +165,7 @@ int plot_deskryptory(struct pollfd *p, int maks)
 static int sprawdz_winny(uint32_t g, short revents)
 {
     double t;
-    if ((revents & (POLLERR | POLLHUP | POLLNVAL)) || strcmp(rodzina->nazwa, "test") == 0)
+    if ((revents & (POLLERR | POLLHUP | POLLNVAL)) || rodzina->nr == 0) /* 0: the family of test_plot */
         return 1;
     t = k1_teraz();
     if (winny_t[g] != 0 && t - winny_t[g] < WINNY_CO_S)

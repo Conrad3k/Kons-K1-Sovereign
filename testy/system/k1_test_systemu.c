@@ -12,6 +12,7 @@
  * program is started by nadzorca in the sandbox of that service and tries forbidden things (`--proba-nadzorcy`: in
  * nadzorca's own). It is made before nadzorca closes its sandbox, so nothing of that applies to it. */
 #include "k1_test.h"
+#include "t_bt.h"
 
 int main(int argc, char **argv)
 {
@@ -43,6 +44,10 @@ int main(int argc, char **argv)
         return t_tpm_scenariusz(1);
     if (znak_dysku("k1-test-tpm")) /* …its other starts: a write (it looks from outside) */
         return t_tpm_scenariusz(0);
+    if (znak_dysku("k1-test-bluetooth") && fork() == 0) /* 0.31.5: a pretend adapter beside the screen's description */
+        bt_karta(znak_dysku("k1-test-bluetooth-2"));        /* (test-bluetooth.sh; "-2": its second start) */
+    if (znak_dysku("k1-test-powiad")) /* 0.32.0: notifications of the test zone (test-powiadomienia.sh) */
+        t_powiad_start();
     if (tryb_opisu()) /* 0.10.2 step 2: the screen's description for scripts/test-m4.sh, not the checks */
         return t_opis_scenariusz();
     if (znak_dysku("k1-test-aktualizacji")) /* 0.10.5 step 2b: scripts/test-aktualizacja-siec.sh looks from outside; */

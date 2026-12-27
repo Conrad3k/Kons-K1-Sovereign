@@ -33,6 +33,7 @@ int klienci_hz(void);                                   /* the rate of the strea
 /* one period of the card (`ramki` frames at `hz`) of each stream into the sum: bad F32 samples; `powod`: K1_DZW_HZ_* */
 unsigned long klienci_zmieszaj(float *suma, uint32_t ramki, int hz, int powod);
 float klienci_wzmocnienie(int wyjscie);                 /* the volume of K1 on `wyjscie` as a gain */
+void klienci_bezprzewodowe(void);                       /* wireless headphones came: their volume, the first time */
 void klienci_zerwij(void);                              /* the card failed: every stream ends */
 void klient_wyslij(int i, struct k1_komunikat m);       /* to the client in slot i (0..KLIENCI_MAKS-1), if it is there */
 
@@ -119,7 +120,19 @@ void kontrolki_zapomnij(void);  /* the card is gone: its node closed (the kernel
 int kontrolki_fd(void);         /* for poll (POLLIN: an event of a control; an error: the card is gone), -1 without a card */
 int kontrolki_zdarzenia(void);  /* the events read, the jacks read again: 1 when the output or the microphone changed */
 int kontrolki_zrodlo(void);      /* 0.13.5: K1_DZW_ZRODLO_WBUDOWANY or _SLUCHAWKI (an outside microphone in its jack) */
-int kontrolki_wyjscie(void);    /* K1_DZW_WYJSCIE_GLOSNIKI or _SLUCHAWKI */
+int kontrolki_wyjscie(void);    /* K1_DZW_WYJSCIE_GLOSNIKI or _SLUCHAWKI: the card's own */
+
+/* bezprzewodowe.c — wireless headphones and speakers (ADR 0127): while the client BLUETOOTH has its ring open, the sound of K1
+ * goes there, by the clock, and the card rests. */
+int bezprz_otworz(int i, int fd, int format); /* DZWIEK_OTWORZ WYJSCIE of the client in slot i: 0, or -1 (rules broken) */
+void bezprz_zamknij(int i);                   /* it ended (or its channel): the card plays on */
+int bezprz_gra(void);                         /* 1: they are the output */
+int bezprz_czas(int czas, double t);          /* the poll's timeout */
+void bezprz_okresowe(double t);               /* the periods due now */
+int wyjscie_teraz(void);                      /* K1_DZW_WYJSCIE_*: where the sound goes */
+int karta_potrzebna(void);                    /* streams for the card to play */
+/* main.c: a period of every stream, mixed, with the effects and the volume of `w`, limited (±1.0) */
+void policz_okres(float *suma, uint32_t ramki, int hz, int w);
 
 /* korektor.c — the system equalizer (0.12.3 step 2, ADR 0055): ten bands of each output, on the sum before K1's volume. */
 void korektor_start(void);                         /* both outputs flat */

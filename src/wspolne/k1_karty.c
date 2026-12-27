@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "k1_posrednik.h"
+#include "k1_rodziny_kart.h"
 
 /* screen_info in boot_params (include/uapi/linux/screen_info.h, at the start of struct boot_params). */
 #define SI_TYP 0x0f            /* orig_video_isVGA */
@@ -129,37 +129,11 @@ int k1_mikrofon_dzwieku(const struct k1_wezel_dzwieku *nagr, int n, const struct
     return sam >= 0 ? sam : tej;
 }
 
-static const struct {
-    int rodzina, sila;
-    const char *sterownik;
-} K1_RODZINY[] = {
-#define RODZINA(n, s, sila_) { K1_POSR_RODZINA_##n, sila_, s },
-    K1_RODZINY_KART(RODZINA)
-#undef RODZINA
-};
-
-int k1_rodzina_sterownika(const char *nazwa)
-{
-    for (unsigned i = 0; nazwa != NULL && i < sizeof K1_RODZINY / sizeof K1_RODZINY[0]; i++)
-        if (strcmp(nazwa, K1_RODZINY[i].sterownik) == 0)
-            return K1_RODZINY[i].rodzina;
-    return 0;
-}
-
-const char *k1_sterownik_rodziny(int rodzina)
-{
-    for (unsigned i = 0; i < sizeof K1_RODZINY / sizeof K1_RODZINY[0]; i++)
-        if (K1_RODZINY[i].rodzina == rodzina)
-            return K1_RODZINY[i].sterownik;
-    return "?";
-}
-
+/* 0: a card the broker does not serve */
 static int sila(int rodzina)
 {
-    for (unsigned i = 0; i < sizeof K1_RODZINY / sizeof K1_RODZINY[0]; i++)
-        if (K1_RODZINY[i].rodzina == rodzina)
-            return K1_RODZINY[i].sila;
-    return 0;
+    const struct k1_rodzina_kart *r = k1_rodzina_kart(rodzina);
+    return r->most ? r->sila : 0;
 }
 
 static int lepsza(const struct k1_wezel_grafiki *a, const struct k1_wezel_grafiki *b)

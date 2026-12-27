@@ -17,6 +17,11 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **punkt dostępu** | Urządzenie, które ogłasza sieć Wi-Fi (router, hotspot). W testach: **punkt dostępu testowy** — udawana karta Wi-Fi (`mac80211_hwsim`), na której program testowy ogłasza sieć (`testy/system/t_wifi.c`). |
 | **siła sygnału** (kreski) | 1–4 kreski z mocy sygnału w dBm (progi −55, −67, −75 — jedna tabela w `k1_wifi.c`); ikona „Wachlarz”: wypełniona część wachlarza. |
 | **przełącznik radia** | Włącza i wyłącza Wi-Fi: w Ustawieniach (programowo) albo w obudowie komputera (np. X230 — wtedy K1 tylko to pokazuje). Jądro nazywa to rfkill. |
+| **Bluetooth** | Łączność bez kabla z urządzeniami obok komputera: klawiaturą, myszą, słuchawkami, głośnikiem. Prowadzi ją usługa `bluetooth` (ADR 0127). |
+| **parowanie** | Poznanie nowego urządzenia Bluetooth: użytkownik wskazuje je w Ustawieniach, a komputer i urządzenie ustalają klucz. Dopiero z kluczem urządzenie jest **sparowane** i łączy się samo. |
+| **numer parowania** | Sześć cyfr, które K1 pokazuje przy parowaniu: do porównania z urządzeniem albo do wpisania na jego klawiaturze. |
+| **urządzenie w pobliżu** | Urządzenie Bluetooth, które się ogłasza, a K1 umie go użyć; pokazuje się na liście, gdy otwarta jest sekcja Bluetooth. |
+| **słuchawki bezprzewodowe** | Słuchawki albo głośnik Bluetooth jako wyjście dźwięku K1, z własną głośnością (kodek SBC). |
 | **hasło sieci** | Hasło sieci Wi-Fi z hasłem (WPA2): 8–63 znaki (albo 64 cyfry szesnastkowe). Wpisane raz w Ustawieniach idzie prosto do usługi siec, która liczy z niego **klucz sieci** (PBKDF2) i hasło zapomina; hasło nigdy nie jest pokazywane z powrotem ani zapisywane. |
 | **klucz sieci** | To, co K1 pamięta zamiast hasła sieci Wi-Fi: 32 bajty liczone z hasła i nazwy sieci (PBKDF2-SHA1, 4096 powtórzeń); z nim K1 loguje się do sieci (wymiana czterech wiadomości) bez znajomości hasła. |
 | **zapamiętana sieć** | Sieć Wi-Fi, która raz przyjęła hasło (otwarta — połączenie): K1 pamięta jej nazwę i klucz sieci w skarbcu (dane usługi siec) i łączy się z nią sam — przy starcie i po utracie zasięgu, z najsilniejszą w zasięgu. „Zapomnij tę sieć” w Ustawieniach ją usuwa (D4). Najwyżej 16. |
@@ -200,7 +205,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **pośrednik grafiki** | Usługa `posrednik` (ADR 0049 pkt 7): strona K1 mostu native context — jeden na strefę, w klatce, z węzłem render karty; każdą prośbę sprawdza pole po polu, liczy pamięć buforów strefy, zawieszenie karty kończy szybką grafikę tej strefy. |
 | **powód rysowania procesorem** | Dlaczego sesja z włączoną **szybką grafiką** i tak rysuje procesorem — kod 1–5 w okienku „<nazwa> rysuje procesorem”: 1 pośrednik grafiki się zakończył, 2 program w strefie nie otworzył karty, 3 przestał z niej korzystać (np. przeglądarka po błędzie karty), 4 ma kartę, a obraz wypełnia sam, 5 pośrednik nie dał mostu przy starcie. K1 rozpoznaje to po obrazach okien z pamięci zamiast z karty (od 0.25.1, `src/strefa/rysowanie.c`), raz w życiu strefy. |
 | **praca karty** | Liczba zgłoszeń, które strefa dała karcie graficznej, według jej silnika: grafika, obliczenia, kopiowanie, filmy (0.24.4, `src/posrednik/praca.c`). Pośrednik grafiki zapisuje ją w logu co 10 s, póki strefa coś zleca — po niej na sprzęcie widać, czy strony rysuje i filmy rozpakowuje karta, czy procesor. |
-| **rodzina karty** | Sterownik karty graficznej, którego prośby zna pośrednik grafiki: **i915** (Intel) albo **amdgpu** (AMD) — wiersz w `K1_RODZINY_KART` (`k1_karty.h`) z siłą; strefa dostaje kartę ekranu, gdy zna jej rodzinę (od 0.15.5, ADR 0080), inaczej mocniejszą (`k1_karta_grafiki`: rodzina, potem własna pamięć karty). Nie mylić z „rodziną typów” plików (ADR 0079). |
+| **rodzina karty** | Karty graficzne jednego sterownika jądra — wiersz w `K1_RODZINY_KART` (`k1_rodziny_kart.h`, ADR 0126) ze wszystkim, co K1 o nich wie. Z **mostem** (szybka grafika działa): i915 (Intel), amdgpu (AMD); jeszcze bez niego: xe (nowsze karty Intela), nouveau (NVIDIA); strefa dostaje kartę ekranu, gdy zna jej rodzinę (od 0.15.5, ADR 0080), inaczej mocniejszą (`k1_karta_grafiki`: rodzina, potem własna pamięć karty). Nie mylić z „rodziną typów” plików (ADR 0079). |
 | **kontekst filmów** (ADR 0063) | Drugi rodzaj kontekstu virtio-gpu w strefie z szybką grafiką — własny zbiór możliwości K1 (`K1_FILMY`); proces strefy, który gra film (sterownik VA strefy), wysyła nim polecenia K1 (otwórz film, klatka, pobierz klatkę do bufora karty strefy, zamknij), a VMM przekazuje je dekoderowi filmów swojej strefy. |
 | **sterownik VA strefy** (ADR 0063) | Nasz sterownik VA-API w obrazie strefy (`virtio_gpu_drv_video.so`, `src/strefa/gosc/va/`) — tłumaczy wywołania VA Firefoksa na polecenia kontekstu filmów; powierzchnia to bufor karty strefy; tylko H.264. |
 | **kontekst gościa** | Jeden proces strefy, który otworzył kartę (Firefox: test GL, proces GPU) — po stronie gościa osobny kontekst virtio-gpu z capsetem DRM; VMM numeruje je 1…8, każdy ma u pośrednika grafiki swoją pamięć wspólną, numery blobów i osie płotów. |
@@ -342,6 +347,10 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **przycisk „Pliki”** (ADR 0104) | Przycisk na środku paska okna strefy; rysuje go ekran K1. Mówi „Pliki”, „Zapisano w Plikach” albo „1 plik do zapisania”. |
 | **panel „Pliki w tym oknie”** (ADR 0104) | Panel pod przyciskiem „Pliki”: pliki tego okna i „Otwórz plik z Plików…”. Rysuje go pulpit. |
 | **krótka wiadomość** | Kartka pulpitu na dole po prawej, sama znika po 8 s („… w Pobranych” z „Otwórz w…” i „Pokaż”). O nic nie pyta — inaczej niż okienko. |
+| **powiadomienie** (ADR 0128) | Wiadomość, która przychodzi sama: nowa wersja K1 albo strona z Przeglądarki. Rysuje je K1 w prawym górnym rogu; strefa podaje tylko tytuł i treść. Nie mylić z **krótką wiadomością** (odpowiedź na to, co użytkownik właśnie zrobił) ani z **powiadomieniem kolejki**. |
+| **pigułka powiadomienia**, **karta** | Powiadomienie na ekranie: wąska pigułka z tytułem, która pod kursorem rozwija się w kartę z treścią i przyciskami. |
+| **dzwonek** | Ikona na górnym pasku z listą powiadomień, których nikt nie zamknął; terakotowa kropka — jest coś nowego. |
+| **Nie przeszkadzać** | Powiadomienia nie pokazują się na ekranie, tylko czekają pod dzwonkiem. |
 | **okno plików K1** (ADR 0105) | Okno „Wybór pliku” otwarte zamiast okna „Otwórz” albo „Zapisz jako” programu w strefie. Program dostaje tylko to, co użytkownik w nim wybrał. |
 | **moduł plików** (ADR 0105) | `libk1-pliki.so` w obrazie bazowym (`src/strefa/modul`): biblioteka, którą ładują programy GTK sesji; zamienia ich okno plików na okno plików K1. |
 | **przekaźnik** | Nasz program w strefie (`src/strefa/przekaznik`): przyjmuje połączenia przeglądarki (SOCKS5 na 127.0.0.1:1080) i każde przekazuje do VMM przez vsock. Nic nie czyta. |
@@ -378,6 +387,8 @@ mają obok objaśnienie, np. „Skarbiec (data vault)”.
 | Po polsku | Po angielsku |
 |---|---|
 | Pliki, Kosz, Dokumenty, Pobrane, Pulpit | Files, Trash, Documents, Downloads, Desktop |
+| parowanie, Sparuj, Zapomnij, urządzenia w pobliżu | pairing, Pair, Forget, nearby devices |
+| powiadomienia, „Nie przeszkadzać”, Wyczyść | notifications, “Do not disturb”, Clear |
 | Zegar, Notatki, Kalkulator, Muzyka, Podgląd, Wybór pliku | Clock, Notes, Calculator, Music, Viewer, File picker |
 | Ustawienia, Zasoby, Instalator, Sklep, Przeglądarka | Settings, Resources, Installer, Store, Browser |
 | sesja (Ogólna, Bank, Prywatna) | session (General, Bank, Private) |

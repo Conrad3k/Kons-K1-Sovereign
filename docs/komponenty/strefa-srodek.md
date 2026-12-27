@@ -46,7 +46,7 @@ VMM podaje przy starcie `k1.jezyk=pl|en` i `k1.motyw=jasny|ciemny`. Bez nich —
 Sesje Ogólna, Bank i Prywatna to osobne maszyny z tym samym obrazem.
 - **Obraz**: pakiety Debiana z tabel `strefy/baza.txt` i `strefy/przegladarka.txt` (wersje i sumy; odświeża robot),
   rozpakowane bez skryptów pakietów i bez powłoki; do tego nasze programy, Mesa (`scripts/zbuduj-mese.sh`) i FFmpeg
-  z samym H.264 (`scripts/zbuduj-ffmpeg.sh`).
+  z filmami H.264 i dźwiękiem AAC (`scripts/zbuduj-ffmpeg.sh`) — tego Firefox na Linuksie sam nie ma, a transmisje na żywo mają dźwięk tylko w AAC.
 - **Ustawienia Firefoksa**: stałe w `strefy/przegladarka/k1.js` i `policies.json` (przekaźnik jako jedyna droga, bez
   pytania o zamykanie kart, bez podglądu kart pod kursorem); zależne od sesji `gosc` pisze przy każdym
   starcie do `user.js`: język, folder pobranych, rysowanie kartą, filmy kartą, skala K1 (`layout.css.devPixelsPerPx`).
@@ -149,6 +149,16 @@ połączenie; maszyna żyje. Każdy plik przechodzi za zgodą użytkownika w okn
   kopia w strefie — tekst do 1 MiB, najwyżej raz na 0,2 s, i ekran bierze go tylko po geście w oknie. Strefa nie ma schowka,
   który strona mogłaby odczytać później.
 
+- **Powiadomienia programów** (`powiadomienia.c`, ADR 0128): słucha na gnieździe `/run/k1/powiadomienia`, które zakłada `gosc`. Z tekstu
+  programu robi tekst K1 (jeden wiersz, bez znaków niewidocznych, przycięty), nadaje numer i wysyła ramkę `POWIAD`. Kliknięcie albo
+  zamknięcie wraca do programu, który powiadomienie pokazał.
+
+## Powiadomienia Firefoksa (`powiad/`, ADR 0128)
+`libnotify.so.4` w warstwie Przeglądarki to nasza biblioteka: ma te funkcje libnotify, o które pyta Firefox, a zamiast rozmowy przez
+D-Bus wysyła tytuł i treść agentowi. Obrazka, dźwięku i przycisków strony nie przekazuje. Nagłówków GLib nie potrzebuje: funkcji szuka
+w programie, który ją załadował. Bez gniazda agenta mówi „nie ma powiadomień” i Firefox radzi sobie sam. To wygoda, nie zabezpieczenie:
+K1 nie wierzy niczemu, co stąd przychodzi.
+
 ## Moduł plików w programach GTK (`modul/`, ADR 0105)
 `libk1-pliki.so` w obrazie bazowym; ładuje go każdy program GTK sesji (`GTK_MODULES`). Gdy program pokazuje okno „Otwórz” albo
 „Zapisz jako” (`GtkFileChooserDialog`, `GtkFileChooserNative`), moduł nie dopuszcza go na ekran, pyta agenta przez gniazdo
@@ -184,6 +194,7 @@ testowy (`URUCHOM_STREFE` b → `k1.tryb=N`; `enum` w `gosc.h`):
 | 21, 22, 25, 26 | dźwięk: ton, złośliwy; mikrofon i jego brak | `test-dzwiek.sh` |
 | 23, 24 | filmy kartą — uczciwie i złośliwie | `test-strefa.sh` |
 | 27, 28 | aplikacja próbna ze Sklepu; program aplikacji z serwerem testowym | `test-sklep.sh`, `test-discord.sh` |
+| 29 | powiadomienia: rozmowa prowadzona kliknięciami, potem złe ramki i zalew | `test-powiadomienia.sh` |
 
 W trybach złośliwych gość steruje urządzeniem sam, przez `/dev/mem`, z pominięciem swojego jądra.
 
@@ -192,6 +203,7 @@ W trybach złośliwych gość steruje urządzeniem sam, przez `/dev/mem`, z pomi
 |---|---|
 | `test_rozpakuj`, `fuzz_rozpakuj` | paczka producenta: `..`, dowiązania, urządzenia, zła suma, ucięta, powtórzenia — nic nie zostaje zapisane |
 | `test_agent_foldery`, `test_palce` | co agent zgłasza i kiedy; gest palców |
+| `test_libnotify` | nasza `libnotify` na prawdziwym GObject: pokazanie, kliknięcie, zamknięcie, koniec agenta, brak gniazda |
 | `test_va_strefy`, `fuzz_va_strefy` | sterownik filmów przeciw udawanemu K1 |
 | `test_aplikacje_sklepu.sh` | nowy wiersz aplikacji: budowa i komplet |
 | stanowisko (`scripts/stanowisko.sh`, `testy/stanowisko/`) | prawdziwy Firefox, Electron i Discord w kompozytorze strefy na hoście — ręcznie (`docs/TESTY.md`) |

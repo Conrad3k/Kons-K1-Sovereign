@@ -237,7 +237,7 @@ Typy i pola: `k1_komunikat.h` (sekcja „0.12.0 step 1”), sprawdzanie: `k1_kom
 | `DZWIEK_KLIENT` | nadzorca → usługa (+ fd) | a = wiersz `K1_DZW_KLIENCI`, b = UID klienta, c = strefa (tylko klient `STREFA`, krok 3), d = 1 może słuchać mikrofonu (0.13.5 krok 2: tylko `STREFA` z przełącznikiem „Mikrofon”) |
 | `DZWIEK_BEZ_KARTY` | nadzorca → usługa | wszystko 0 |
 | `DZWIEK_OBUDZ` | usługa → nadzorca | a = 0 od razu / 1 dopiero gdy kodek zasnął, reszta 0: usługa zamknęła węzły PCM (uśpienie kodeka) i potrzebuje ich znowu — nadzorca wysyła jeszcze raz `DZWIEK_KARTA` ODTWARZANIE i NAGRYWANIE tej samej karty (nigdy kontrolek); inny komunikat — odrzucony, log „odrzucono prośbę usługi” |
-| `DZWIEK_OTWORZ` | klient → usługa (+ fd pierścienia) | a = format pierścienia `K1_DZW_FORMAT_*` (0.12.3: 0 S16, 1 F32), b = `K1_DZW_KIER_GRA` / `SLUCHA` (0.13.5: mikrofon do pierścienia), c = częstotliwość strumienia, który gra (wiersz `K1_DZW_CZESTOTLIWOSCI`; 0 — 48 kHz; ponad 48 kHz tylko klient z prawem `wysoka` — Muzyka, inny traci kanał), reszta 0 |
+| `DZWIEK_OTWORZ` | klient → usługa (+ fd pierścienia) | a = format pierścienia `K1_DZW_FORMAT_*` (0.12.3: 0 S16, 1 F32), b = `K1_DZW_KIER_GRA` / `SLUCHA` (mikrofon do pierścienia) / `WYJSCIE` (tylko usługa `bluetooth`: gotowy dźwięk K1 do pierścienia), c = częstotliwość strumienia, który gra (wiersz `K1_DZW_CZESTOTLIWOSCI`; 0 — 48 kHz; ponad 48 kHz tylko klient z prawem `wysoka` — Muzyka, inny traci kanał), reszta 0 |
 | `DZWIEK_ZAPISANO` | klient → usługa | a = nowe ramki 1…65536 (najwyżej tyle, ile ma wolnego jego pierścień: 16384 przy 48 kHz, 65536 przy 192 kHz) |
 | `DZWIEK_TEST` | program testowy → usługa | a = 1 słuchawki „w gnieździe” / 0 — dla karty bez gniazda (QEMU); od innego klienta — traci kanał |
 | `DZWIEK_ZAMKNIJ` | klient → usługa | a = 0 po odegraniu / 1 od razu, b = kierunek (0.13.5: SŁUCHA — tylko a = 1) |
@@ -249,7 +249,7 @@ Typy i pola: `k1_komunikat.h` (sekcja „0.12.0 step 1”), sprawdzanie: `k1_kom
 | `DZWIEK_SCENA` (0.12.3 krok 3) | klient sterujący → usługa | a = wyjście (Głośniki / Słuchawki), b = 1 Kons Spatial Audio włączone / 0, c = kierunki czterech pasm, d = ich szerokości (bajt na pasmo w krokach 2°: −90…90 i 0…90), e = ich odległości (bajt 0…100) — `k1_prz_do_pol` |
 | `DZWIEK_SCENA` od usługi (0.12.3 krok 3; do 0.13.5 osobny typ `SCENA_STAN`) | usługa → klient sterujący | te same pola — stan; nowemu klientowi obu wyjść, potem po każdej zmianie |
 | `DZWIEK_SCENA` z a = wyjście + 16 (0.12.3 krok 4) | w obie strony | „Własna” wyjścia (`K1_DZW_SCENA_WLASNA`): b = 1 jest, 0 jeszcze nie ma, c–e jak w scenie; usługa ją trzyma i mówi, nie gra |
-| `DZWIEK_STAN` | usługa → klient | a = karta (SZUKA, BRAK, JEST, BLAD), b = głośność, c = wyciszone (wyjścia, które gra), d = wyjście (tylko z kartą: Głośniki albo — krok 2 — Słuchawki), e = mikrofon (0.13.5, `k1_dzw_mik_pole`: źródło, poziom, wyciszony, wstrzymany, K1 słucha; tylko klientom sterującym, innym 0) |
+| `DZWIEK_STAN` | usługa → klient | a = karta (SZUKA, BRAK, JEST, BLAD), b = głośność, c = wyciszone (wyjścia, które gra), d = wyjście (Głośniki, Słuchawki albo słuchawki bezprzewodowe), e = mikrofon (0.13.5, `k1_dzw_mik_pole`: źródło, poziom, wyciszony, wstrzymany, K1 słucha; tylko klientom sterującym, innym 0) |
 | `DZWIEK_NAGRANO` (0.13.5) | usługa → słuchacz mikrofonu | a = nowe ramki w jego pierścieniu 0…16384 (0: słucha tylko poziomu), b = 1 już nie słucha (odmowa, brak mikrofonu, koniec; wtedy a = 0), c = poziom 0…100 ostatnich okresów |
 | `DZWIEK_ODTWORZONO` | usługa → klient | a = ramki zabrane 0…65536, b = 1 strumień się skończył (wtedy a może być 0), c = częstotliwość karty (0: nie podana), d = czemu niższa niż strumienia: `K1_DZW_HZ_*` (0 nie jest niższa, 1 głośniki, 2 korektor albo scena, 3 karta odmówiła) |
 | `DZWIEK_KANAL` | nadzorca → gui (fd 5), Ustawienia (fd 4; krok 2), VMM strefy z oknem (fd 7; krok 3) (+ fd) | wszystko 0 |
@@ -280,6 +280,14 @@ Klawisze głośności ekran daje tylko powłoce; gui zmienia głośność wyjśc
 pigułkę głośności (D4: A — `ekran.md`). Ustawienia → Dźwięk (`ustawienia.md`) i okienko gui to dwaj klienci sterujący
 z tym samym kodem (`src/przybornik/k1_dzwiek_klient.c`). Głośność po włączeniu (D5: A) — taka jak przy wyłączaniu: gui
 zapisuje ją w skarbcu (`gui.md`) i daje każdej nowej usłudze.
+
+## Słuchawki bezprzewodowe (ADR 0127)
+Usługa `bluetooth` jest klientem usługi dźwięku (`K1_DZW_KLIENT_BLUETOOTH`) i otwiera pierścień z kierunkiem „wyjście” (`DZWIEK_OTWORZ` b =
+`K1_DZW_KIER_WYJSCIE`, zawsze F32, 48 kHz). Od tej chwili to ona jest wyjściem K1 (`K1_DZW_WYJSCIE_BLUETOOTH`):
+- `bezprzewodowe.c` miesza okres po okresie według zegara (nie ma karty, która by o nie prosiła) i mówi o nowych ramkach w `DZWIEK_NAGRANO`;
+- korektor i scena są te od słuchawek, głośność własna (zaczyna od głośności słuchawek);
+- karta dźwiękowa się zamyka, a po `DZWIEK_ZAMKNIJ` albo końcu usługi `bluetooth` strumienie grają na niej dalej;
+- gdy nic nie gra, nie ma okresów, więc radio odpoczywa. Mikrofonu usługa `bluetooth` nie dostaje nigdy.
 
 ## Testy
 - Na hoście: `test_dzwiek` (pierścień: pełny, zawinięcie, liczniki przez 2³²; mieszanie 16 strumieni bez przepełnienia,

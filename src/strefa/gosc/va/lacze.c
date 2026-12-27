@@ -25,7 +25,7 @@
 #define CAPSET_DRM 6u       /* VIRTGPU_DRM_CAPSET_DRM */
 #define KONTEKST_I915 3u    /* VIRTGPU_DRM_CONTEXT_I915 */
 #define WSPOLNA_DRM 0x4000u /* Mesa's SHMEM_SZ */
-#define GEM_CREATE 4u       /* K1_POSR_PROSBY: GEM_CREATE (vdrm), 32 bytes */
+#define GEM_CREATE 4u       /* K1_POSR_I915_PROSBY: GEM_CREATE (vdrm), 32 bytes */
 #define CZEKAJ_MS 10000
 
 static int io(int fd, unsigned long nr, void *arg)

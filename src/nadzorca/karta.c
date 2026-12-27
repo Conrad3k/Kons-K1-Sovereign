@@ -1,12 +1,12 @@
 /* K1 nadzorca — the services of the graphics card (0.10.9, ADR 0049 pkt 2): what the film decoder (filmy.c, step 2) and
  * the graphics broker (posrednik.c, step 5) share. The render node of the card is opened here and given only to them —
- * never to ekran (it keeps the card node, DRM master), an application or a VMM — and only a render node of the i915
- * driver for the film decoder (another card, a virtual machine: "no card", nothing starts). The graphics broker gets the
- * render node of a card whose family it knows (0.14.8 step 5, ADR 0079: i915 or amdgpu — k1_karta_grafiki; 0.15.5,
- * ADR 0080: the card of the screen first, then the stronger one):
- * on amdgpu once more for each guest context. Each of them runs once at boot (the question: what the card can do) and
- * once per zone (its own profile, UID and cgroup: the zone's row + the service's base profile), with fd 3 = a new
- * channel to its client, fd 4 (and on) = the render node(s) or /dev/null. */
+ * never to ekran (it keeps the card node, DRM master), an application or a VMM. Which card: K1_RODZINY_KART
+ * (k1_rodziny_kart.h) — the film decoder the one whose films it decodes, the broker one whose family it serves
+ * (k1_karta_grafiki; ADR 0080: the card of the screen first, then the stronger one; 0.31.5: a card that said it cannot
+ * is passed over). Another card, a virtual machine: "no card", nothing starts.
+ * Each of them runs once at boot (the question: what the card can do) and once per zone (its own profile, UID and cgroup:
+ * the zone's row + the service's base profile), with fd 3 = a new channel to its client, fd 4 = the render node or
+ * /dev/null (a zone's broker of a family with a file per guest context: fd 5 and on the same node again). */
 #include "nadzorca.h"
 
 #include <libgen.h>
@@ -15,6 +15,8 @@
 
 #define WEZEL_PIERWSZY 128 /* renderD128 */
 #define WEZLY 8            /* the render nodes K1 looks at: renderD128..135 */
+
+static unsigned odmowily; /* bit i: the card of renderD<128 + i> said it cannot keep the zones apart (karta_odmowila) */
 
 /* The name of renderD<nr>'s driver into s; 0, or -1: no such node. */
 static int sterownik(int nr, char *s, size_t dl)
@@ -89,7 +91,7 @@ int karta_render(void)
 {
     char s[64];
     for (int i = WEZEL_PIERWSZY; i < WEZEL_PIERWSZY + WEZLY; i++)
-        if (sterownik(i, s, sizeof s) == 0 && k1_rodzina_sterownika(s) == K1_POSR_RODZINA_I915)
+        if (sterownik(i, s, sizeof s) == 0 && k1_rodzina_sterownika(s)->filmy == K1_DROGA_DEKODER)
             return karta_otworz(i);
     return -1;
 }
@@ -100,8 +102,8 @@ int karta_grafiki(int *rodzina)
     char s[64];
     int n = 0, j;
     for (int i = WEZEL_PIERWSZY; i < WEZEL_PIERWSZY + WEZLY; i++)
-        if (sterownik(i, s, sizeof s) == 0) {
-            w[n].nr = i, w[n].rodzina = k1_rodzina_sterownika(s), w[n].vram = pamiec(i), w[n].ekranu = ekranu(i);
+        if (sterownik(i, s, sizeof s) == 0 && !(odmowily & 1u << (i - WEZEL_PIERWSZY))) {
+            w[n].nr = i, w[n].rodzina = k1_rodzina_sterownika(s)->nr, w[n].vram = pamiec(i), w[n].ekranu = ekranu(i);
             n++;
         }
     j = k1_karta_grafiki(w, n);
@@ -111,7 +113,24 @@ int karta_grafiki(int *rodzina)
     return w[j].nr;
 }
 
-int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n, uint32_t pamiec_mib)
+void karta_odmowila(int nr)
+{
+    if (nr < 0)
+        odmowily = 0;
+    else if (nr >= WEZEL_PIERWSZY && nr < WEZEL_PIERWSZY + WEZLY)
+        odmowily |= 1u << (nr - WEZEL_PIERWSZY);
+}
+
+int karta_bez_mostu(void)
+{
+    char s[64];
+    for (int i = WEZEL_PIERWSZY; i < WEZEL_PIERWSZY + WEZLY; i++) /* its driver is here, a bridge not yet */
+        if (sterownik(i, s, sizeof s) == 0 && k1_rodzina_sterownika(s)->nr != 0 && !k1_rodzina_sterownika(s)->most)
+            return 1;
+    return odmowily == 0 && karta_pomiar_znany_producent(); /* no driver at all: the card is on the PCI bus alone */
+}
+
+int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty, int n, int rodzina, uint32_t pamiec_mib)
 {
     int para[2], tak = 1, fds[2 + K1_POSR_GOSCIE];
     struct k1_profil p;
@@ -126,6 +145,8 @@ int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty
      * step 3 the film decoder too) the test engine for the test zone's VMM (its client: the zone's UID) */
     snprintf(u->argument2, sizeof u->argument2, "%s", test == 2 ? "s" : test ? "t" : "k");
     p = profile[u->profil];
+    if (u->profil == K1_PROFIL_POSREDNIK || k1_profil_posrednika(u->profil) != 0)
+        klatka_posrednika(&p, rodzina);
     u->argument3[0] = '\0';
     if (pamiec_mib != 0) { /* 0.20.0 (G2): the zone's card memory as the computer allows (k1_posr_pamiec) */
         snprintf(u->argument3, sizeof u->argument3, "%u", pamiec_mib);
@@ -142,9 +163,9 @@ int karta_uruchom_pliki(struct usluga *u, int strefa, int test, const int *karty
     return para[1];
 }
 
-int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd)
+int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd, int rodzina)
 {
-    return karta_uruchom_pliki(u, strefa, test, &karta_fd, 1, 0);
+    return karta_uruchom_pliki(u, strefa, test, &karta_fd, 1, rodzina, 0);
 }
 
 int32_t karta_pamiec_mib(const struct usluga *u)

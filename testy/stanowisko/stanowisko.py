@@ -110,6 +110,12 @@ if os.path.basename(scenariusz) == "okno_plikow.py" or os.environ.get("K1_OKNO_P
     sl.listen(4)
     sh("chown", "1000:1000", f"{ROOT}/run/k1/okno-plikow")
     env_p["GTK_MODULES"] = "/usr/lib/k1/libk1-pliki.so"
+if os.path.basename(scenariusz) == "powiadomienia.py":  # 0.32.0: gosc's socket of the notifications; the scenario is the agent
+    import socket
+    sp = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    sp.bind(f"{ROOT}/run/k1/powiadomienia")
+    sp.listen(4)
+    sh("chown", "1000:1000", f"{ROOT}/run/k1/powiadomienia")
 ELECTRON = os.environ.get("K1_ELECTRON")  # 0.14.0 step 3 (T8): Electron (Discord's engine) instead of Firefox
 if ELECTRON:
     # Electron from its release on GitHub and a tiny application (testy/stanowisko/electron/) — what Discord draws with;

@@ -201,6 +201,7 @@ const char *k1_dzw_wyjscie_nazwa(int wyjscie)
 {
     return wyjscie == K1_DZW_WYJSCIE_SLUCHAWKI ? TS("Słuchawki")
            : wyjscie == K1_DZW_WYJSCIE_GLOSNIKI ? TS("Głośniki")
+           : wyjscie == K1_DZW_WYJSCIE_BLUETOOTH ? "Bluetooth"
                                                 : "";
 }
 

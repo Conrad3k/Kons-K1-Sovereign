@@ -47,6 +47,14 @@ void okno_do_goscia(void);                                /* vsock: room in the 
 void okno_rozlacz(void);                                  /* the agent went */
 void okno_obsluz(void);                                   /* main thread: what waits for nadzorca */
 
+/* pliki_powiad.c — the notifications of the zone's programs (0.32.0, ADR 0128); under mz.zamek */
+int powiad_ramka(const struct k1_ps_ramka *r);            /* POWIAD, POWIAD_KONIEC from the agent; -1: against the rules */
+void powiad_odp(const struct k1_komunikat *k);            /* STREFA_POWIAD_ODP from nadzorca */
+void powiad_do_goscia(void);                              /* vsock: room in the stream — POWIAD_ODP */
+void powiad_rozlacz(void);                                /* the agent went */
+void powiad_obsluz(void);                                 /* main thread: what waits for nadzorca */
+void powiad_podsumowanie(void);
+
 /* schowek.c (0.11.0 step 5, ADR 0052 T8): the clipboard and the zone, on the files port; under mz.zamek */
 void schowek_od_ekranu(const struct k1_komunikat *m, int fd); /* SCHOWEK: K1's text for the Ctrl+V coming */
 int schowek_klawisz(int kod, int wartosc);  /* 1: the key waits until the guest has the text */

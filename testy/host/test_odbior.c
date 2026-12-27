@@ -19,7 +19,7 @@ static int otwarte(int fd)
     return fcntl(fd, F_GETFD) >= 0;
 }
 
-/* K1's window of files, each message without a name and with one of 5 bytes. */
+/* K1's window of files, a zone's notification: each message without a name (a text) and with one of 5 bytes. */
 static void okno_plikow(int od, int doo, uid_t ja)
 {
     static const struct {
@@ -39,6 +39,8 @@ static void okno_plikow(int od, int doo, uid_t ja)
           K1_KIER_OD_NADZORCY },
         { KOM(K1_KOM_STREFA_OKNO_ODP, 1, K1_OKNO_ANULOWANE, 0, 0, 0, 0),
           KOM(K1_KOM_STREFA_OKNO_ODP, 1, K1_OKNO_MIEJSCE, 1, 5, 0, 0), K1_KIER_OD_NADZORCY },
+        { KOM(K1_KOM_STREFA_POWIAD, 1, 0, 0, 0, 0, 0), KOM(K1_KOM_STREFA_POWIAD, 1, 5, 0, 0, 0, 0), K1_KIER_DO_NADZORCY },
+        { KOM(K1_KOM_POWIADOMIENIE, 2, 1, 0, 0, 0, 0), KOM(K1_KOM_POWIADOMIENIE, 2, 1, 5, 0, 0, 0), K1_KIER_OD_NADZORCY },
 #undef KOM
     };
     int plik = open("/dev/null", O_RDONLY), fd;

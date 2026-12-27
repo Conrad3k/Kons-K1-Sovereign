@@ -103,6 +103,8 @@ static int powod_hz; /* K1_DZW_HZ_*: why the card is below the rate of Muzyka's 
 void czestotliwosc_dobierz(void)
 {
     int w = kontrolki_wyjscie(), efekty = !korektor_plaski(w) || przestrzen_gra(w);
+    if (bezprz_gra()) /* the card rests */
+        return;
     for (int i = 0; i < 3; i++) {
         int hz = k1_dzw_karta_hz(klienci_hz(), karta_hz(), w, efekty, karta_odmowy(), &powod_hz);
         if (hz == karta_hz())
@@ -116,21 +118,28 @@ void czestotliwosc_dobierz(void)
 }
 
 /* One period of every stream, mixed, through the equalizer and the scene (at 48 kHz: above it they are off), at K1's
- * volume, limited, in the card's format, to the card. */
+ * volume, limited. */
+void policz_okres(float *suma, uint32_t ramki, int hz, int w)
+{
+    int e = k1_dzw_wyjscie_efektow(w);
+    memset(suma, 0, (size_t)ramki * K1_DZW_KANALY * sizeof *suma);
+    zle_probki += klienci_zmieszaj(suma, ramki, hz, w == K1_DZW_WYJSCIE_BLUETOOTH ? K1_DZW_HZ_GLOSNIKI : powod_hz);
+    if (hz == K1_DZW_CZESTOTLIWOSC) {
+        korektor_licz(suma, ramki, e);
+        przestrzen_licz(suma, ramki, e);
+    }
+    k1_dzw_glosnosc(suma, ramki, klienci_wzmocnienie(w));
+    ograniczone += (unsigned long)k1_dzw_ogranicz(&ogranicznik, suma, ramki);
+}
+
+/* One period in the card's format, to the card. */
 static void okres(void)
 {
     static float suma[K1_DZW_OKRES_MAKS * K1_DZW_KANALY];
     static uint8_t wyj[K1_DZW_OKRES_MAKS * K1_DZW_KANALY * KARTA_PROBKA_MAKS];
-    int w = kontrolki_wyjscie(), hz = karta_hz(), r;
+    int hz = karta_hz(), r;
     uint32_t ramki = k1_dzw_okres(hz);
-    memset(suma, 0, (size_t)ramki * K1_DZW_KANALY * sizeof *suma);
-    zle_probki += klienci_zmieszaj(suma, ramki, hz, powod_hz);
-    if (hz == K1_DZW_CZESTOTLIWOSC) {
-        korektor_licz(suma, ramki, w);
-        przestrzen_licz(suma, ramki, w);
-    }
-    k1_dzw_glosnosc(suma, ramki, klienci_wzmocnienie(w));
-    ograniczone += (unsigned long)k1_dzw_ogranicz(&ogranicznik, suma, ramki);
+    policz_okres(suma, ramki, hz, kontrolki_wyjscie());
     k1_dzw_na_karte(wyj, suma, ramki, karta_bajty(), karta_bity(), &dither);
     r = karta_zapisz(wyj);
     if (r >= 0)
@@ -164,6 +173,11 @@ static void graj(int miejsce)
     static int gralo;
     if (karta_fd() < 0)
         return;
+    if (bezprz_gra()) { /* the sound went to the wireless headphones */
+        karta_usypiaj();
+        gralo = 0;
+        return;
+    }
     if (klienci_strumienie() == 0 && k1_teraz() - cisza_od >= K1_DZW_CISZA_S) {
         karta_usypiaj();
         karta_ustaw_hz(K1_DZW_CZESTOTLIWOSC); /* whoever wakes it next: 48 kHz, unless it is Muzyka again */
@@ -206,6 +220,7 @@ int main(void)
             czas = 250; /* the silence after the last stream: look whether it is time to sleep */
         czas = klienci_czas(czas);
         czas = kodek_czas(czas, k1_teraz());
+        czas = bezprz_czas(czas, k1_teraz());
         for (int j = 0; j < 2; j++) { /* 0.12.3 steps 2–3: the last change of the bands, of a scene, said within 0.5 s */
             int zal = j == 0 ? korektor_zalegle(k1_teraz()) : przestrzen_zalegle(k1_teraz());
             if (zal >= 0 && (czas < 0 || czas > zal))
@@ -219,7 +234,7 @@ int main(void)
             kodek_zniknela(k1_teraz());
             kontrolki_zapomnij();
         } else if ((pfd[2].revents & POLLIN) && kontrolki_zdarzenia()) {
-            k1_log(TAG, "wyjście: %s, mikrofon: %s", k1_dzw_wyjscie_nazwa(kontrolki_wyjscie()),
+            k1_log(TAG, "wyjście karty: %s, mikrofon: %s", k1_dzw_wyjscie_nazwa(kontrolki_wyjscie()),
                    k1_dzw_zrodlo_nazwa(kontrolki_zrodlo()));
             kodek_gniazdo(k1_teraz()); /* 0.18.1: the kernel sets the codec up for it when it wakes */
             klienci_stan_wszystkim();
@@ -230,6 +245,7 @@ int main(void)
         czestotliwosc_dobierz();
         if (kfd >= 0)
             graj((pfd[1].revents & (POLLOUT | POLLERR)) != 0);
+        bezprz_okresowe(k1_teraz());
         kodek_okresowe(k1_teraz());
         klienci_sesje();
     }

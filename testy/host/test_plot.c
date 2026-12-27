@@ -59,7 +59,7 @@ static void zawieszony(uint32_t g, uint32_t ctx)
     zawieszone++;
 }
 
-static const struct rodzina testowa = { .nazwa = "test", .winny = winny, .zawieszony = zawieszony };
+static const struct rodzina testowa = { .winny = winny, .zawieszony = zawieszony };
 const struct rodzina *rodzina = &testowa;
 
 void k1_log(const char *tag, const char *fmt, ...)
