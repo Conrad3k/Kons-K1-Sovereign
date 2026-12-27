@@ -141,7 +141,7 @@ z plikiem uruchamia nadzorca (`SKARB_URUCHOM`).
 ## Dyski sesji i obrazy aplikacji (`strefy.c`)
 | | Dysk sesji, która pamięta | Obraz aplikacji ze Sklepu |
 |---|---|---|
-| obiekt | `K1_OB_DYSK + i`, po 64 KiB (dysk 2 GiB) | `K1_OB_OBRAZ + i`, po 1 MiB (do 1 GiB); `K1_OB_OBRAZ_SKROT` — linia obrazu |
+| obiekt | `K1_OB_DYSK + i`, po 64 KiB (dysk do 4 GiB) | `K1_OB_OBRAZ + i`, po 1 MiB (do 1 GiB); `K1_OB_OBRAZ_SKROT` — linia obrazu |
 | właściciel | profil strefy | profil strefy |
 | czyta | VMM tej strefy | VMM tej strefy |
 | pisze, usuwa | VMM tej strefy | tylko kanał obrazu nadzorcy (`SKARB_KLIENT` e = `K1_SKARB_KL_OBRAZ`) |

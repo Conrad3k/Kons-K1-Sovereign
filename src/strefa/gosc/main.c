@@ -231,10 +231,10 @@ static void tryb_jednorazowy(int t)
             wylacz();
         }
     }
-    if (t == TRYB_DYSK) { /* the test zone: the counter on its disk, then the end */
+    if (t == TRYB_DYSK || t == TRYB_DYSK_ROSNIE) { /* the test zone: the counter on its disk, then the end */
         if (dysk_montuj("/dane", 0) == 0) {
             dysk_licznik("/dane");
-            dysk_proba_zwalniania("/dane");
+            t == TRYB_DYSK ? dysk_proba_zwalniania("/dane") : dysk_proba_rosniecia("/dane");
             dysk_odmontuj("/dane");
         }
         wylacz();

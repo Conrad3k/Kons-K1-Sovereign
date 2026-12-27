@@ -208,6 +208,10 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
 - *Discord po aktualizacji to inny proces:* stara wersja uruchamia nową odłączoną (`setsid`, bez argumentów) i kończy się kodem 0, a
   zmiany modułów i ustawień idą przez `--type=relauncher` Electrona. Dla pętli sesji wyglądało to jak koniec programu, więc K1 zamykał
   sesję w chwili, gdy nowa wersja startowała (#168). Widać to tylko z wersją starszą niż najnowsza: świeża instalacja nic nie aktualizuje.
+- *„Update failed — retrying in … sec” w Discordzie:* ten sam napis znaczy brak miejsca na dysku sesji i brak sieci. Powód stoi w
+  `~/.config/discord/logs/Discord_updater_rCURRENT.log` („StorageFull” albo „error decoding response body”). Aktualizacja kładzie całą nową
+  wersję (564 MiB) obok starej: przy 600 MiB wolnego przechodzi, przy 400 MiB nie (#191, ADR 0131). Na stanowisku starszą wersję daje własny
+  pośrednik, który na pytanie `updates.discord.com/distributions/app/manifests/latest` odpowiada manifestem z paczek starszej wersji.
 - *Zagnieżdżona emulacja (strefa w QEMU bez KVM) gubi się w przerwaniach:* emulator dostarcza czasem gościowi przerwanie zegara przy
   wyłączonych przerwaniach. Gdy trafi to w `update_vsyscall`, jądro strefy kręci się w `ktime_get` bez końca: strefa stoi, licznik
   „gość — brak”. Prawdziwy procesor tak nie robi; w logu nie ma błędu, pomaga nowy przebieg.

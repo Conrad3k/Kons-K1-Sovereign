@@ -1,7 +1,8 @@
 /* K1 strefa — virtio-blk (virtio 1.2, section 5.2) for the disk of a zone that remembers (0.10.0 step 5, ADR 0042 T11):
  * the guest's second disk (/dev/vdb), written and read through the cache of dysk.c; its pieces live in skarbiec as
  * objects of the zone's owner (fd 8 from nadzorca: a channel to skarbiec, the zone's profile the owner), a piece never
- * written comes from the zone's empty disk (fd 9: /rdzen/strefy/dysk.img, read only). A zone that forgets (or one
+ * written comes from the zone's empty disk (fd 9: /rdzen/strefy/dysk.img, read only), one behind its end is zeros: the
+ * disk is bigger than the file system on it, which grows when the guest needs it (ADR 0131). A zone that forgets (or one
  * started without them: no K1-DANE) gets neither: the disk has 0 sectors and the guest keeps its data in memory.
  *
  * Skarbiec answers in milliseconds to seconds (a USB stick, its compaction), so the requests are done by a thread of
@@ -34,6 +35,7 @@
 static struct {
     int jest;                /* the zone remembers: fd 8 and 9 are there */
     struct dysk d;
+    uint32_t wzor;           /* pieces of the empty disk */
     int budzik;              /* eventfd: the queue was notified, or the end */
     pthread_t watek;
     volatile int koniec;
@@ -122,6 +124,10 @@ static int wczytaj(void *ctx, uint32_t nr, uint8_t *buf)
     }
     if (wynik != K1_SKARB_BRAK) /* a locked or failing vault: never the empty disk instead of the data */
         return -1;
+    if (nr >= dn.wzor) {
+        memset(buf, 0, DYSK_KAWALEK);
+        return 1;
+    }
     return pread(FD_WZOR, buf, DYSK_KAWALEK, (off_t)nr * DYSK_KAWALEK) == (ssize_t)DYSK_KAWALEK ? 1 : -1;
 }
 
@@ -333,14 +339,15 @@ int dane_start(void)
     dn.budzik = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     if (dn.budzik < 0)
         return -1;
-    if (jest && dysk_start(&dn.d, (uint32_t)((uint64_t)rozmiar / DYSK_KAWALEK), z) != 0)
+    if (jest && dysk_start(&dn.d, K1_STREFA_DYSK_KAWALKI, z) != 0)
         return -1;
+    dn.wzor = jest ? (uint32_t)((uint64_t)rozmiar / DYSK_KAWALEK) : 0;
     dn.jest = jest;
     if (pthread_create(&dn.watek, NULL, watek, NULL) != 0)
         return -1;
     k1_log(TAG, "dysk strefy: %s", jest ? "pamięta (dane w skarbcu)" : "brak — strefa zapomina po zamknięciu");
     if (jest)
-        k1_log(TAG, "dysk strefy: %u kawałków po %u KiB", dn.d.kawalki, DYSK_KAWALEK >> 10);
+        k1_log(TAG, "dysk strefy: %u kawałków po %u KiB, pusty dysk %u", dn.d.kawalki, DYSK_KAWALEK >> 10, dn.wzor);
     return 0;
 }
 

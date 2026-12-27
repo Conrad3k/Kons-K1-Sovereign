@@ -133,6 +133,8 @@ int main(void)
     for (size_t i = 0; i < bajty; i++) /* the empty disk: not zeros, so that a piece read from it is checked */
         zrodlo[i] = wzorzec[i] = (uint8_t)(i * 2654435761u >> 13);
     EXPECT(dysk_start(&d, 0, z) == -1 && dysk_start(&d, K1_STREFA_DYSK_KAWALKI + 1, z) == -1);
+    EXPECT(dysk_start(&d, K1_STREFA_DYSK_KAWALKI, z) == 0 && d.sektory == 8u << 20); /* 4 GiB (ADR 0131) */
+    dysk_koniec(&d);
     EXPECT(dysk_start(&d, KAWALKI, z) == 0 && d.sektory == (uint64_t)bajty / DYSK_SEKTOR);
 
     /* random requests (1..2048 sectors) over 64 MiB with a cache of 16 MiB: what is read is always what was written */
