@@ -1096,7 +1096,7 @@ host-podglad_grafiki: $(OBJ)/podglad_grafiki
 	@echo "podglad_grafiki: OK (ASan/UBSan, rozmiary 1280x800, 13x7, 1x1)"
 
 # Fuzzing (libFuzzer): one program per parser of untrusted bytes, testy/host/fuzz_<name>.c with the sources
-# in FUZZ_ZR_<name> (FUZZ_I_<name>: where its headers are first, when a name repeats); its corpus in build/fuzz-korpus-<name> (plus testy/host/korpus-<name> when there is one),
+# in FUZZ_ZR_<name> (FUZZ_I_<name>: its own flags, e.g. where its headers are first, when a name repeats); its corpus in build/fuzz-korpus-<name> (plus testy/host/korpus-<name> when there is one),
 # inputs up to FUZZ_DL_<name> bytes. A new one: its .c file and these two lines.
 FUZZ := cmdline zdarzenie komunikat magazyn uevent bat_arch manifest uklad rozmieszczenie dokument fat pendrive dekoder fat32 dhcp sntp wifi eapol virtq \
         lacznik balon opis ogloszenie paczka vsock filmy posrednik_i915 posrednik_amdgpu gpu_most pliki_strefy schowek powiad dzwiek mikrofon virtio_dzwiek korektor przestrzen stopka tpm raport \
@@ -1146,6 +1146,7 @@ FUZZ_ZR_zapis     := $(ZAPIS) src/wspolne/k1_pendrive.c $(DOK_C)
 FUZZ_DL_zapis     := 70000
 FUZZ_ZR_pendrive  := src/wspolne/k1_pendrive.c $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_pendrive  := 1000
+FUZZ_I_dekoder    := -DK1_DEK_MAKS_MPX=4
 FUZZ_ZR_dekoder   := $(DEKODER_OBRAZ) $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_dekoder   := 20000
 FUZZ_ZR_fat32     := $(FAT32) src/instalator/start.c src/wspolne/k1_log.c $(MONOCYPHER)

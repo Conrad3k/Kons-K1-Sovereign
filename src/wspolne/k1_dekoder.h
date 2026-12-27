@@ -16,7 +16,9 @@
  * coefficients) must fit in K1_DEK_PAMIEC together, or dekoder refuses before taking any of it. nadzorca makes the
  * sandbox (profile.c) from the same numbers and lowers them on a computer with little memory (dekoder.c). */
 #define K1_DEK_MAKS_BAJTY (128u << 20)      /* the file (a photo of 100 Mpx is 20–60 MB) */
+#ifndef K1_DEK_MAKS_MPX /* the fuzzer has a smaller one (Makefile): an input of 100 Mpx is no error, only slow under ASan */
 #define K1_DEK_MAKS_MPX 100                 /* a photo larger than this (in the file) is not decoded */
+#endif
 #define K1_DEK_MAKS_PIKSELI (K1_DEK_MAKS_MPX * 1000000u)
 #define K1_DEK_PAMIEC (1024u << 20)         /* the file + pixels + work area (100 Mpx progressive: 0.85 GiB) */
 #define K1_DEK_ZAPAS (128u << 20)           /* code, stacks, the decoder itself and the picture it gives */

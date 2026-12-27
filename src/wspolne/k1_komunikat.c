@@ -37,12 +37,14 @@ static int sprawdz_typ(const struct k1_komunikat *k, enum k1_kanal_kierunek kier
 
 int k1_komunikat_sprawdz(const void *buf, size_t len, enum k1_kanal_kierunek kierunek, struct k1_komunikat *out)
 {
-    struct k1_komunikat k;
+    struct k1_komunikat k = { 0 };
+    int dobry = buf != NULL && len == sizeof k;
 
+    if (dobry)
+        memcpy(&k, buf, sizeof k); /* before `out` is cleared: it may be the same place */
     memset(out, 0, sizeof *out);
-    if (buf == NULL || len != sizeof k)
+    if (!dobry)
         return -1;
-    memcpy(&k, buf, sizeof k);
     if (k.wersja != K1_KOMUNIKAT_WERSJA || k.dlugosc != sizeof k || k.zarezerwowane != 0 || !sprawdz_typ(&k, kierunek))
         return -1;
     *out = k;
