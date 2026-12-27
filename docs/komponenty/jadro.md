@@ -322,19 +322,41 @@ wybierają `GPIOLIB`):
 | Intel Meteor Lake, Arrow Lake | `PINCTRL_METEORLAKE` |
 | Intel Lunar Lake, Panther Lake | `PINCTRL_INTEL_PLATFORM` |
 
-Bez: Haswell, Broadwell i Atomów Bay / Cherry Trail (LPSS w ACPI — `X86_INTEL_LPSS`), `I2C_CHARDEV` i `HIDRAW` (żaden
-proces nie mówi do I2C ani HID wprost), gładzików SPI.
+| Intel Haswell, Broadwell | `PINCTRL_LYNXPOINT` |
+| Intel Bay Trail, Cherry Trail (Atom) | `PINCTRL_BAYTRAIL`, `PINCTRL_CHERRYVIEW` |
+
+W Haswellu, Broadwellu i Atomach kontroler I2C jest urządzeniem ACPI (`X86_INTEL_LPSS`), a w Atomach dzieli go z procesorem
+układ zasilania (`I2C_DESIGNWARE_BAYTRAIL`). Bez: `I2C_CHARDEV` i `HIDRAW` (żaden proces nie mówi do I2C ani HID wprost), gładzików SPI.
+
+### Sterowniki laptopów i starszego sprzętu (ADR 0129)
+Każdy rejestruje się tylko na swoim sprzęcie (ACPI, WMI albo DMI), a powód stoi przy opcji w `jadro/k1.config`.
+
+| Co | Opcje | Co to daje w K1 |
+|---|---|---|
+| Lenovo | `THINKPAD_ACPI` (bez ALSA, wideo i odpytywania klawiszy), `IDEAPAD_LAPTOP`, `LENOVO_WMI_GAMEZONE` | profil pracy laptopa, klawisze Fn (uśpienie, wyciszenie mikrofonu), wyłącznik radia |
+| HP, Dell, Alienware | `HP_WMI`; `DELL_SMBIOS` tylko przez WMI, `DELL_WMI`, `DELL_LAPTOP`, `DELL_PC`, `ALIENWARE_WMI` | jak wyżej. Bez `DCDBAS` i `DELL_SMBIOS_SMM`: K1 nie wysyła poleceń do SMM |
+| Acer, MSI, Samsung, Huawei, LG, Fujitsu | `ACER_WMI`, `MSI_WMI`, `SAMSUNG_GALAXYBOOK`, `HUAWEI_WMI`, `LG_LAPTOP`, `FUJITSU_LAPTOP` | profil tam, gdzie jest, i klawisze Fn |
+| klawisze Intela | `INTEL_HID_EVENT`, `INTEL_VBTN` | klawisze Fn i przycisk zasilania laptopów, które zgłaszają je przez „Intel HID events” |
+| jasność | `NVIDIA_WMI_EC_BACKLIGHT`, `APPLE_GMUX` | podświetlenie sterowane przez kontroler laptopa z kartą NVIDIA i w MacBookach z dwiema kartami |
+| ACPI | `ACPI_SBS`, `ACPI_I2C_OPREGION`, `ACPI_REV_OVERRIDE_POSSIBLE`, `ATA_ACPI` | bateria na SMBus (starsze MacBooki), tablice, które mówią przez I2C, poprawki dla konkretnych modeli |
+| procesor | `X86_ACPI_CPUFREQ` | zegar i turbo procesorów, których nie obsługuje `intel_pstate` ani `amd_pstate` (starsze AMD, Core 2) |
+| dyski | `VMD`, `MMC` z `MMC_BLOCK`, `MMC_SDHCI_PCI`, `MMC_SDHCI_ACPI`, `MMC_RICOH_MMC`, `MISC_RTSX_PCI`, `MISC_RTSX_USB` | dysk NVMe za Intel VMD (Tiger Lake i nowsze), eMMC tanich laptopów, czytniki kart SD |
+| gładziki PS/2 | `MOUSE_PS2_FOCALTECH`, `_CYPRESS`, `_BYD`, `_SENTELIC` | palce zamiast zwykłej myszy |
+| kabel | `AQTION` | karty 2,5–10 Gb/s Aquantia (Marvell) |
+
+`ASUS_WMI` jest niżej, przy dźwięku i DMI. Sterowniki platformy zapisują ustawienia tylko przez sysfs, a do niego pisze wyłącznie nadzorca.
 
 ### Wi-Fi (0.9.1, ADR 0041)
 `WIRELESS`, `CFG80211` (bez `CFG80211_WEXT` i CRDA), `MAC80211` z minstrelem (bez mesh), `RFKILL` (bez `RFKILL_INPUT`),
 sterowniki kart PCIe: Intel iwlwifi (DVM, MVM; od 0.14.8 krok 4 MLD — Wi-Fi 7: BE200, BE201), Qualcomm Atheros ath9k
 (z `ATH9K_PCOEM`) i ath10k, Realtek rtlwifi (8723BE, 8821AE), rtw88 (8822CE, 8822BE, 8821CE, 8723DE), rtw89 (8852BE; od
 0.14.8 krok 4 także 8852AE, 8852CE, 8851BE, 8852BE-VT, 8922AE), MediaTek MT7921E (MT7921; od 0.14.8 krok 4 z plikami
-MT7922 — Zephyrus — i MT7902) i MT7925E (od 0.14.8 krok 4). Bez ath11k / ath12k (MHI, QRTR, QMI — ADR 0078, „Później”)
+MT7922 — Zephyrus — i MT7902) i MT7925E (od 0.14.8 krok 4). Starsze karty (ADR 0129): Ralink `RT2800PCI` (z RT3290, RT53xx), Broadcom `BRCMSMAC`
+(BCM4313, 43224, 43225), Realtek `RTL8188EE`, `RTL8192CE`, `RTL8192EE`, `RTL8723AE`. Bez ath11k / ath12k (MHI, QRTR, QMI — ADR 0078, „Później”)
 i brcmfmac; `MAC80211_HWSIM` do testów
 — od 0.13.0 krok 4 (Kons-OS#234 p. 3, ADR 0059) tylko w jądrze testów `bzImage` (`mac80211_hwsim.radios=0` w `jadro/cmdline`);
 `k1.efi` go nie ma (`jadro/k1-zamkniete.config`). **Pliki od producentów** kart są wbudowane (`EXTRA_FIRMWARE`, tabela
-`jadro/oprogramowanie-kart.txt`, 32 pliki z linux-firmware 20261019, 27 MB) — `scripts/zbuduj-jadro.sh` dokłada
+`jadro/oprogramowanie-kart.txt`, z linux-firmware 20261019) — `scripts/zbuduj-jadro.sh` dokłada
 `CONFIG_EXTRA_FIRMWARE` i `CONFIG_EXTRA_FIRMWARE_DIR` do fragmentu (`build/jadro-fragment.config`), więc sprawdzenie
 konfiguracji obejmuje i je. **Baza przepisów radiowych** (`regulatory.db` z wireless-regdb 2026.09.03) wbudowana
 i sprawdzana podpisem (`CFG80211_REQUIRE_SIGNED_REGDB`, `CFG80211_USE_KERNEL_REGDB_KEYS` — „default y” za pytaniem
@@ -351,7 +373,7 @@ Point, kodek Realtek albo Conexant — do potwierdzenia; QEMU: `ich9-intel-hda` 
 i nowszych zasila łącze kodeka HDMI — analogowy działa i bez niego). Kodeki Realteka i Conexanta wybierają klasę LED
 (dioda wyciszenia), więc `INPUT_LEDS` wprost wyłączone. Wprost wyłączone opcje „default y” (żeby robot nie miał pytań —
 `scripts/porownaj-jadro.sh`: 0): OSS, timery ALSA, `/proc/asound`, stare ioctl, karty z `sound/drivers`, USB, FireWire,
-`sound/x86`, ASoC (SOF/AVS/SST), sekwencer, hwdep, „beep”, łatki kodeka, pozostałe rodziny Realteka. Kodek analogowy od
+`sound/x86`, ASoC (SOF/AVS/SST), sekwencer, hwdep, „beep”, łatki kodeka, pozostałe rodziny Realteka (`ALC260`, `ALC262`, `ALC268`, `ALC680`, `ALC861`). Kodek analogowy od
 0.18.1 zasypia 1 s po zamknięciu ostatniego węzła PCM (`SND_HDA_POWER_SAVE_DEFAULT=1`; `PM` jest od 0.14.8 krok 3) — węzły
 zamyka usługa dźwięku po 5 s ciszy i przy zmianie w gnieździe, a jądro po obudzeniu ustawia kodek od nowa (Zephyrus G14
 2022, ALC289: tor słuchawek włącza tylko wtedy — `docs/komponenty/dzwiek.md`, „Uśpienie kodeka”).
@@ -370,7 +392,9 @@ kontroler HD Audio AMD zna `SND_HDA_INTEL`, kodeki Realtek ALC2xx z laptopów AS
 Zephyrus G14 2022: PCI 1022:15e2): `SND_SOC`, `SND_SOC_AMD_ACP6x` i `SND_SOC_AMD_YC_MACH` (wybierają `SND_SOC_DMIC`,
 `SND_SOC_ACPI`, `SND_AMD_ACP_CONFIG`) — osobna karta „acp6x” z samym węzłem nagrywania (S32_LE, 48 kHz, 2 kanały);
 karta rejestruje się tylko, gdy ACPI albo tabela DMI sterownika mówi, że mikrofon jest. Inne części ASoC (SOF, AVS, SST,
-pozostałe ACP) zostają wyłączone.
+pozostałe ACP) zostają wyłączone. To samo dla mikrofonów Ryzenów 4000–5000 (`SND_SOC_AMD_RENOIR`) i 7040–8040 (`SND_SOC_AMD_PS`; ADR 0129).
+**Kodeki innych producentów** (ADR 0129), bo laptop z kodekiem bez sterownika gra najwyżej przez część ogólną, bez poprawek dla modelu: Realtek
+`ALC662` i `ALC882`, `SIGMATEL` (IDT — starsze HP i Delle), `CIRRUS` z `CS420X`, `CS421X` i `CS8409` (MacBooki, Delle), `SENARYTECH`, `VIA`, `CMEDIA`.
 Węzły `/dev/snd` otwiera tylko nadzorca i daje tylko usłudze dźwięku (`docs/komponenty/dzwiek.md`).
 
 DMI (0.14.8 krok 1, ADR 0072): `DMI` i `DMIID` — model komputera z firmware w `/sys/class/dmi/id` (producent, model, płyta,

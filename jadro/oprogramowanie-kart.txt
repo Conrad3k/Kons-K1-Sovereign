@@ -62,6 +62,21 @@ rtw89/rtw8851b_fw-1.bin                      rtw89/rtw8851b_fw-1.bin            
 rtw89/rtw8852bt_fw.bin                       rtw89/rtw8852bt_fw.bin                               b75914312181a2cd8a15fe65024d218e875324de9231ce2071e31513bffbffa3
 rtw89/rtw8922a_fw-4.bin                      rtw89/rtw8922a_fw-4.bin                              d11927f593c82879bd0437435475d7915a60932374747984b3dc906a23009dea
 
+# Starsze karty Realtek (ADR 0129): RTL8188EE, RTL8192CE i 8188CE (trzy wersje układu), RTL8192EE, RTL8723AE (dwie wersje układu)
+rtlwifi/rtl8188efw.bin                       rtlwifi/rtl8188efw.bin                               ca778610db58042c395141918b319c76df10a83dbd0aa9b3db6a9bb01c477cce
+rtlwifi/rtl8192cfw.bin                       rtlwifi/rtl8192cfw.bin                               1f4fae583e47e28b208a955a55e187e07ec44a0efcf0e0d357a7462d1f135618
+rtlwifi/rtl8192cfwU.bin                      rtlwifi/rtl8192cfwU.bin                              2d6ad600581c5792d2de9c2bd31617563dbbe50f2ba709acf35ea36158586f01
+rtlwifi/rtl8192cfwU_B.bin                    rtlwifi/rtl8192cfwU_B.bin                            a5a32fcb5c9876b63472aafaab4b6ec37104f23c48becb52e0b57c7a326d755b
+rtlwifi/rtl8192eefw.bin                      rtlwifi/rtl8192eu_nic.bin                            b15bc955fba2fc3abc093affe62c9f7284a0b84d4f13f8ce55366488dc9aad8b
+rtlwifi/rtl8723fw.bin                        rtlwifi/rtl8723fw.bin                                9b6d8f2546834b69abc675fe4450e5d92f6ecbeaa22619d9047b8e5f27909d4e
+rtlwifi/rtl8723fw_B.bin                      rtlwifi/rtl8723fw_B.bin                              a8d1b37e7585445f599de24f4b655b194857e2c836f450798be04f67b3898305
+
+# Ralink rt2800pci — RT2860…RT5390 i RT3290; Broadcom brcmsmac — BCM4313, BCM43224, BCM43225 (ADR 0129)
+rt2860.bin                                   rt2860.bin                                           67d5e8b32293cc2f31f67ebb112d4dabf1e23019a11c517036ba42cb48e4159c
+rt3290.bin                                   rt3290.bin                                           9e8e2b0228dac355af7002048d4706b562979d208b11389bcf6ac28f83f676c2
+brcm/bcm43xx-0.fw                            brcm/bcm43xx-0.fw                                    24668c702e723d2b1caebda047ee975ce16d7edf23788bc447dc12bcaf246b0f
+brcm/bcm43xx_hdr-0.fw                        brcm/bcm43xx_hdr-0.fw                                4aaa2ba62983d64b65f351908c59062a8a7c99100d190904c0e780d7c30f0dd0
+
 # MediaTek MT7921E (MT7921; od 0.14.8 krok 4 także MT7922 — ASUS ROG Zephyrus — i MT7902) i MT7925E (MT7925, Wi-Fi 7)
 mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin   mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin           a276c06c2b772adb50b86639d33c82824ff4c21d617feb78caea74c040b873f6
 mediatek/WIFI_RAM_CODE_MT7961_1.bin          mediatek/WIFI_RAM_CODE_MT7961_1.bin                  b94217a951518a9c14095765f367bc5dd7698f2dc033941d6f18fc2ebd6a2ab9
