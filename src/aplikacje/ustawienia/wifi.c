@@ -177,7 +177,7 @@ static void loguj(void)
 }
 
 /* The Wi-Fi tab (siec.c draws the tabs). `karta_bez_obslugi`: the name of a Wi-Fi card K1 cannot start, or NULL. */
-void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_bez_obslugi)
+void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_bez_obslugi, int bez_zgody)
 {
     int32_t px, py, szer = apl.szer - TRESC_X - 24, y = WIFI_LISTA_Y;
     int i;
@@ -192,7 +192,10 @@ void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_
         k1_przelacznik(o, m, px, py, wf.stan == K1_WIFI_WLACZONE, wf.stan == K1_WIFI_PRZELACZNIK);
     }
     loguj();
-    if (wf.stan == K1_WIFI_BRAK && karta_bez_obslugi != NULL) {
+    if (wf.stan == K1_WIFI_BRAK && karta_bez_obslugi != NULL && bez_zgody) { /* 0.32.3 */
+        snprintf(buf, sizeof buf, T("%s: bez Twojej zgody jest wyłączona."), karta_bez_obslugi);
+        napis(o, m, buf, T("Kliknij „Pozwól” w pytaniu o nową kartę. Po odmowie: uruchom ponownie komputer z podłączoną kartą."));
+    } else if (wf.stan == K1_WIFI_BRAK && karta_bez_obslugi != NULL) {
         snprintf(buf, sizeof buf, T("%s: K1 nie potrafi jej jeszcze uruchomić."), karta_bez_obslugi);
         napis(o, m, buf, T("Podaj jej identyfikator (zakładka „Karty sieciowe”), dopiszemy ją w kolejnej wersji K1."));
     } else if (wf.stan == K1_WIFI_BRAK) {

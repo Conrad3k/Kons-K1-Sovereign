@@ -118,8 +118,8 @@ Wymuszone przez architekturę mimo naszego wyboru: `PERF_EVENTS` (x86 `select PE
   Realtek (`R8169`, `8139CP`, `8139TOO`), Broadcom (`TIGON3`), Qualcomm Atheros (`ALX`, `ATL1C`, `ATL1E`, `ATL1`),
   Marvell (`SKY2`, `SKGE`), NVIDIA (`FORCEDETH`), JMicron (`JME`), VIA (`VIA_RHINE`), maszyny wirtualne (`VIRTIO_NET`,
   `VMXNET3`), przejściówki USB (`USB_RTL8152`, `USB_NET_AX8817X`, `USB_NET_AX88179_178A`, `USB_NET_CDCETHER`,
-  `USB_NET_CDC_NCM`). `IGC` wymaga `ETHTOOL_NETLINK`; `IGB` wybiera `I2C`; `R8169` wybiera `FW_LOADER` (K1 nie ma
-  plików od producenta — karta działa bez nich). Nie dają się wyłączyć (`def_bool`): `NET_DEVMEM`, `NET_SELFTESTS`.
+  `USB_NET_CDC_NCM`). `IGC` wymaga `ETHTOOL_NETLINK`; `IGB` wybiera `I2C`; `R8169` wybiera `FW_LOADER` (poprawki
+  układu od Realteka są wbudowane — `rtl_nic/*`, ADR 0130; karta działa i bez nich). Nie dają się wyłączyć (`def_bool`): `NET_DEVMEM`, `NET_SELFTESTS`.
   Jądro: bzImage 5,0 → 6,3 MiB, `k1.efi` 7,1 → 8,4 MiB. ICMP i ARP ograniczają sysctl w init (`init.md`).
   Brak VT, IPv6.
 
@@ -172,21 +172,24 @@ i Mesy 26.2.6 oraz testy na hoście i w CI.
 
 ### Karty graficzne i procesory AMD (0.14.8 krok 3, ADR 0077)
 `DRM_AMDGPU` z Display Core (`DRM_AMD_DC`, `DRM_AMD_DC_DCE` — wprost, „domyślnie tak”): przejmuje obraz od simpledrm jak
-i915. Wyłączone wprost: `DRM_AMDGPU_SI`, `_CIK` (GCN 1 i 2 — w jądrze domyślnie sterownik radeon, którego K1 nie ma: obraz
-z firmware), `DRM_AMDGPU_USERPTR` (jak w i915), `HSA_AMD` (obliczenia, `/dev/kfd`), `DRM_AMD_ISP` (kamera w procesorze).
+i915. Z `DRM_AMDGPU_SI`, `_CIK` i `DRM_AMD_DC_SI` obsługuje też karty GCN 1 i 2 (ADR 0130; szybkiej grafiki tam nie ma — `posrednik.md`).
+Wyłączone wprost: `DRM_AMDGPU_USERPTR` (jak w i915), `HSA_AMD` (obliczenia, `/dev/kfd`), `DRM_AMD_ISP` (kamera w procesorze).
 Węzeł card dostaje tylko ekran (karta ekranu — niżej), węzła render karty AMD nikt (szybka grafika na Radeonie — krok 5
-planu 0.14.8). Pliki od producenta: wiersze w `jadro/oprogramowanie-kart.txt` (361 plików, 57,3 MiB; bzImage 15,5 →
-23,9 MB, `k1.efi` 23,2 → 32,2 MB). Pliki leżą w pamięci jądra przez cały czas pracy — na każdym komputerze: jądro zajmuje o ok. 70 MiB więcej pamięci (CI,
-QEMU 1 GiB: kod +8 MiB, `.rodata` +62 MiB; RYZYKA R125). Pliki kart Bluetooth (ADR 0127) zajmują tak samo kolejne ok. 23 MiB.
+planu 0.14.8). Pliki od producenta: wiersze w `jadro/oprogramowanie-kart.txt` (463 pliki, 62 MiB). Pliki leżą w pamięci jądra przez cały czas pracy — na każdym komputerze: jądro zajmuje o ok. 70 MiB więcej pamięci (CI,
+QEMU 1 GiB: kod +8 MiB, `.rodata` +62 MiB; RYZYKA R125). Pliki kart Bluetooth (ADR 0127) zajmują tak samo kolejne ok. 23 MiB, a pliki
+starszych kart i kart na USB (ADR 0130) ok. 14 MiB.
 
 **Reguła z kodu sterownika:** od Vegi / Ravena (gfx9) amdgpu prosi o pliki w `amdgpu_device_ip_early_init`, przed
 przejęciem obrazu (`aperture_remove_conflicting_pci_devices`) — karta bez swoich plików zostaje na obrazie z firmware.
-GCN 3 i 4 (VI) proszą o część plików dopiero po przejęciu — brak pliku gasi ekran, więc dla nich w tabeli jest wszystko,
+GCN 1–4 proszą o część plików dopiero po przejęciu — brak pliku gasi ekran, więc dla nich w tabeli jest wszystko,
 także rzadkie odmiany („kicker”, `_k_`, `_2`). **Niesprawdzone na sprzęcie** — QEMU nie udaje kart AMD.
 
 | Generacja (lata) | Przykłady | Rodzina | Pliki |
 |---|---|---|---|
-| GCN 1 i 2 — Southern / Sea Islands (2012–2015) | Radeon HD 7000, R7/R9 200, Kaveri, Kabini | radeon | brak — obraz z firmware |
+| Southern Islands (2012–2013) | Radeon HD 7700–7900, HD 8000M, R7 240–265, R9 270–280 | GCN 1 (SI) | `tahiti_*`, `pitcairn_*`, `verde_*`, `oland_*`, `hainan_*`, `banks_*`, `si58_mc` |
+| Sea Islands (2013–2015) | HD 7790, R7 260, R9 290/390; procesory Kaveri, Kabini, Beema, Mullins | GCN 2 (CIK) | `bonaire_*`, `hawaii_*`, `kaveri_*`, `kabini_*`, `mullins_*` |
+| Topaz (2014–2017) | druga karta laptopów: R5/R7 M260–M440 | GCN 3 (VI) | `topaz_*` |
+| Karty sprzed 2012 (HD 6000 i starsze) | — | sterownik radeon, którego K1 nie ma | brak — obraz z firmware |
 | Carrizo, Bristol Ridge, Stoney Ridge (2015–2019) | A4–FX z kartą | GCN 3 (VI) | `carrizo_*`, `stoney_*` (wszystkie) |
 | Tonga, Fiji, Polaris 10/11/12, VegaM (2014–2018) | R9 285/380, Fury, RX 460–580, 530/540, Pro 455 w MacBooku | GCN 3–4 (VI) | `tonga_*`, `fiji_*`, `polaris1x_*`, `vegam_*` (wszystkie, z odmianami) |
 | Raven Ridge, Picasso, Raven2 (2018–2020) | Ryzen 2000, 3000 z kartą Vega, Athlon 3000 | gfx9 | `raven_*`, `picasso_*`, `raven2_*` |
@@ -340,9 +343,15 @@ Każdy rejestruje się tylko na swoim sprzęcie (ACPI, WMI albo DMI), a powód s
 | jasność | `NVIDIA_WMI_EC_BACKLIGHT`, `APPLE_GMUX` | podświetlenie sterowane przez kontroler laptopa z kartą NVIDIA i w MacBookach z dwiema kartami |
 | ACPI | `ACPI_SBS`, `ACPI_I2C_OPREGION`, `ACPI_REV_OVERRIDE_POSSIBLE`, `ATA_ACPI` | bateria na SMBus (starsze MacBooki), tablice, które mówią przez I2C, poprawki dla konkretnych modeli |
 | procesor | `X86_ACPI_CPUFREQ` | zegar i turbo procesorów, których nie obsługuje `intel_pstate` ani `amd_pstate` (starsze AMD, Core 2) |
+| starsze dyski (ADR 0130) | `ATA_SFF`, `ATA_BMDMA`, `ATA_PIIX`, `PATA_ATIIXP` | dysk za kontrolerem IDE: komputery Intela ok. 2006–2012 z SATA w trybie „IDE” w BIOS-ie, płyty AMD |
 | dyski | `VMD`, `MMC` z `MMC_BLOCK`, `MMC_SDHCI_PCI`, `MMC_SDHCI_ACPI`, `MMC_RICOH_MMC`, `MISC_RTSX_PCI`, `MISC_RTSX_USB` | dysk NVMe za Intel VMD (Tiger Lake i nowsze), eMMC tanich laptopów, czytniki kart SD |
 | gładziki PS/2 | `MOUSE_PS2_FOCALTECH`, `_CYPRESS`, `_BYD`, `_SENTELIC` | palce zamiast zwykłej myszy |
 | kabel | `AQTION` | karty 2,5–10 Gb/s Aquantia (Marvell) |
+| Sony, Eee PC, Xiaomi, Redmi (ADR 0130) | `SONY_LAPTOP`, `EEEPC_WMI`, `XIAOMI_WMI`, `REDMI_WMI` | klawisze Fn, u Sony i w Eee PC też jasność i radio |
+| klawiatury Apple (ADR 0130) | `HID_APPLE` | klawisz Fn i klawisze specjalne, także w MacBookach z klawiaturą na USB |
+| USB 1.1 (ADR 0130) | `USB_UHCI_HCD` | mysz i klawiatura w komputerach Intela i VIA sprzed ok. 2010 r. |
+| przejściówki USB–Ethernet (ADR 0130) | `USB_LAN78XX`, `USB_NET_SMSC75XX`, `_SMSC95XX`, `_AQC111`, `_DM9601`, `_SR9700`, `_SR9800`, `_MCS7830`, `_CH9200` | tanie i starsze przejściówki, 2,5 i 5 Gb/s |
+| telefon z Androidem (ADR 0130) | `USB_NET_RNDIS_HOST` | internet z telefonu po kablu USB, za zgodą (`siec.md`) |
 
 `ASUS_WMI` jest niżej, przy dźwięku i DMI. Sterowniki platformy zapisują ustawienia tylko przez sysfs, a do niego pisze wyłącznie nadzorca.
 
@@ -352,7 +361,10 @@ sterowniki kart PCIe: Intel iwlwifi (DVM, MVM; od 0.14.8 krok 4 MLD — Wi-Fi 7:
 (z `ATH9K_PCOEM`) i ath10k, Realtek rtlwifi (8723BE, 8821AE), rtw88 (8822CE, 8822BE, 8821CE, 8723DE), rtw89 (8852BE; od
 0.14.8 krok 4 także 8852AE, 8852CE, 8851BE, 8852BE-VT, 8922AE), MediaTek MT7921E (MT7921; od 0.14.8 krok 4 z plikami
 MT7922 — Zephyrus — i MT7902) i MT7925E (od 0.14.8 krok 4). Starsze karty (ADR 0129): Ralink `RT2800PCI` (z RT3290, RT53xx), Broadcom `BRCMSMAC`
-(BCM4313, 43224, 43225), Realtek `RTL8188EE`, `RTL8192CE`, `RTL8192EE`, `RTL8723AE`. Bez ath11k / ath12k (MHI, QRTR, QMI — ADR 0078, „Później”)
+(BCM4313, 43224, 43225), Realtek `RTL8188EE`, `RTL8192CE`, `RTL8192EE`, `RTL8723AE`; ADR 0130: `ATH5K`, `RTL8192SE`, `RTL8192DE`,
+MediaTek `MT76x0E`, `MT76x2E`, `MT7615E`, Realtek 8821AE–8814AE w rtw88. **Karty na USB** (ADR 0130; za zgodą): Atheros `ATH9K_HTC`, Ralink
+`RT2800USB`, MediaTek `MT7601U`, `MT76x0U`, `MT76x2U`, `MT7921U`, `MT7925U`, Realtek `RTL8XXXU` i rtw88 (8821AU, 8812AU, 8814AU, 8821CU, 8822BU, 8822CU,
+8723DU), rtw89 (8851BU, 8852AU, 8852BU, 8852CU, 8922AU). Bez ath11k / ath12k (MHI, QRTR, QMI — ADR 0078, „Później”)
 i brcmfmac; `MAC80211_HWSIM` do testów
 — od 0.13.0 krok 4 (Kons-OS#234 p. 3, ADR 0059) tylko w jądrze testów `bzImage` (`mac80211_hwsim.radios=0` w `jadro/cmdline`);
 `k1.efi` go nie ma (`jadro/k1-zamkniete.config`). **Pliki od producentów** kart są wbudowane (`EXTRA_FIRMWARE`, tabela

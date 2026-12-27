@@ -33,7 +33,10 @@ def otworz_z_menu(nazwa):
     if not q.czekaj_na_element("Menu Start", "Wyłącz", czas=30):
         return False
     q.klik_w("Menu Start", nazwa, "wiersz")
-    return q.czekaj_na_element(nazwa, czas=120) is not None
+    jest = q.czekaj_na_element(nazwa, czas=120) is not None
+    # its icon is on the bar as open: until then the bar may still centre again under the next click
+    q.czekaj_na(lambda: (q.element("Pasek", nazwa) or {"stan": 0})["stan"], czas=30)
+    return jest
 
 
 def zamknij(nazwa):

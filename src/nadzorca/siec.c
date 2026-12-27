@@ -283,7 +283,6 @@ static void przejrzyj(void)
         closedir(d);
     if (kat >= 0)
         close(kat);
-    siec_zgoda_koniec_przegladu();
     for (i = 0; i < n_kart; i++) {
         int j, jest = 0;
         for (j = 0; j < n; j++)
@@ -445,6 +444,7 @@ void siec_sprawdz(double t)
     nastepne = t + SPRAWDZ_CO;
     sprawdz_karty();
     wifi_przejrzyj(); /* 0.9.1: the Wi-Fi card (wifi.c) */
+    siec_zgoda_koniec_przegladu(); /* both kinds were seen */
     siec_stan_karty(); /* after the card siec has may have changed */
 }
 

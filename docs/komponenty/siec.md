@@ -50,11 +50,22 @@ Adresu nie ma w żadnym logu (niezmiennik 8) — tylko „połączono”, maska 
    `SIEC_ROZLACZONO`; siec zamyka gniazdo i zapomina dzierżawę. Nowy kanał (siec uruchomiona ponownie) — to samo, potem
    znów `SIEC_KABEL`.
 
-**Nowa karta z USB** (ADR 0120, RYZYKA R66, `siec_zgoda.c`): karta USB, która pojawi się po pierwszym pulpicie i po pierwszych 30 s
+**Nowa karta z USB** (ADR 0120, 0130, RYZYKA R66, `siec_zgoda.c`): karta USB — przewodowa, Wi-Fi albo telefon — która pojawi się po pierwszym pulpicie i po pierwszych 30 s
 pracy K1, zostaje wyłączona, a pulpit pyta „Podłączono nową kartę sieciową” (`OCHRONA` `USB` z bitem `K1_URZ_KARTA_SIECI`; jedno
 pytanie naraz, po pytaniach o klawiatury i myszy). „Pozwól” ją włącza, „Nie pozwalaj” zostawia wyłączoną do wyłączenia komputera,
 także po ponownym podłączeniu. K1 poznaje kartę po identyfikatorze i adresie MAC. W Ustawieniach taka karta ma napis „Bez zgody”
 (`K1_SIEC_KF_BEZ_ZGODY`).
+
+**Karty na USB** (ADR 0130):
+- **Która karta Wi-Fi** (`wifi_karty.c`, wybór w `k1_wifi_wybor`): jedna naraz — karta z USB ze zgodą przed wbudowaną. Gdy przychodzi albo znika,
+  K1 wyłącza poprzednią, włącza nową i szuka sieci od nowa. Karta bez zgody nie jest włączana, więc jej radio milczy.
+- **„Płyta ze sterownikami”** (`siec_usb.c`): karta, która zgłasza się najpierw jako napęd CD ze sterownikami dla Windowsa. Nadzorca zna cztery takie
+  identyfikatory (`k1_usb_plyta`: Realtek 0bda:1a2b i 0bda:a192, MediaTek 0e8d:2870, Ralink 148f:2878) i wysyła dwie stałe komendy SCSI,
+  „zezwól na wyjęcie” i „wysuń”, raz na włożenie. Odpowiedzi nie czyta. Karta wraca pod innym numerem i pyta o zgodę jak każda.
+- **Karta bez sterownika** (`k1_usb_siec_bez_sterownika`): urządzenie, które mówi o sobie jak o karcie sieciowej (klasa albo nazwa produktu), a żaden
+  sterownik go nie wziął — na liście z identyfikatorem i „Brak sterownika”. Nazwa produktu służy tylko do rozpoznania; nie trafia do okna ani do logu.
+- **Telefon z Androidem** (sterownik `rndis_host`): po włączeniu w telefonie „Tethering przez USB” to nowa karta przewodowa, w Ustawieniach „Telefon: internet
+  przez USB”. iPhone używa innego protokołu, którego K1 nie ma.
 
 ## Komunikaty
 | Typ | Kierunek | Pola |
@@ -258,11 +269,9 @@ wymaga. Bez karty, która to umie, sieć wymagająca ochrony jest na liście jak
 | `WIFI_POLACZENIE` | nadzorca → Ustawienia | obiekt = 0, a = `K1_WIFI_P_*` (0 brak, 1 łączę, 2 połączono, 3 złe hasło, 4 nieudane), b = sieć 0–15 albo −1, c = zapamiętane (bit na sieć) — zaraz po `WIFI_STAN` |
 
 ## Karty a pliki od producenta
-Karty przewodowe z listy (ADR 0039, T6) działają bez plików od producenta. Realtek r8169 (np. IdeaPad 110-15ISK) prosi
-o plik z łatką (`rtl_nic/…`): K1 go nie ma (w jądrze są tylko pliki kart Wi-Fi z `jadro/oprogramowanie-kart.txt`, bez
-`/lib/firmware`), sterownik pracuje bez niego (`firmware_request_nowarn` — brak pliku to nie błąd). Czy połączenie na
-IdeaPadzie jest stabilne — test właściciela. Karty Wi-Fi bez pliku nie działają wcale — ich pliki są wbudowane w jądro
-(ADR 0041, T1).
+Karty przewodowe z listy (ADR 0039, T6) działają bez plików od producenta. Karty Realteka (r8169, przejściówki r8152) dostają
+poprawki układu od producenta (`rtl_nic/…` w `jadro/oprogramowanie-kart.txt`, ADR 0130) — bez nich działają, ale nowsze gubią łącze.
+Karty Wi-Fi bez pliku nie działają wcale — ich pliki są wbudowane w jądro (ADR 0041, T1); `/lib/firmware` w K1 nie ma.
 
 ## Testy
 | Test | Rodzaj |

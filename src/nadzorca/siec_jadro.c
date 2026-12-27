@@ -63,15 +63,25 @@ static void prosba_nowa(struct prosba *p, uint16_t typ, uint16_t flagi, size_t d
     p->n.nlmsg_len = (uint32_t)NLMSG_LENGTH(dl);
 }
 
-int siec_wlacz_karte(int nr)
+static int przelacz_karte(int nr, unsigned flagi)
 {
     struct prosba p;
     prosba_nowa(&p, RTM_NEWLINK, 0, sizeof p.u.link);
     p.u.link.ifi_family = AF_UNSPEC;
     p.u.link.ifi_index = nr;
-    p.u.link.ifi_flags = IFF_UP;
+    p.u.link.ifi_flags = flagi;
     p.u.link.ifi_change = IFF_UP;
     return wyslij_prosbe(&p);
+}
+
+int siec_wlacz_karte(int nr)
+{
+    return przelacz_karte(nr, IFF_UP);
+}
+
+int siec_wylacz_karte(int nr)
+{
+    return przelacz_karte(nr, 0);
 }
 
 /* Adds (RTM_NEWADDR) or takes away (RTM_DELADDR) address `a` (host order) of /`pre` on card `nr`. */

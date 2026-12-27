@@ -437,8 +437,11 @@ void obsluz_uevent(void)
             uevent_drm = 1;
         else if (u.rodzaj == K1_UE_SIEC || u.rodzaj == K1_UE_RFKILL)
             uevent_siec = 1;
-        else if (u.rodzaj == K1_UE_USB && u.akcja == K1_UE_DODANE)
-            energia_usb_nowe();
+        else if (u.rodzaj == K1_UE_USB && (u.akcja == K1_UE_DODANE || u.akcja == K1_UE_USUNIETE)) {
+            uevent_siec = 1; /* 0.32.3: a network card without a driver has no event of its own (siec_usb.c) */
+            if (u.akcja == K1_UE_DODANE)
+                energia_usb_nowe();
+        }
         else if (u.rodzaj == K1_UE_PODSWIETLENIE && u.akcja == K1_UE_DODANE)
             uevent_podswietlenie = 1;
     }

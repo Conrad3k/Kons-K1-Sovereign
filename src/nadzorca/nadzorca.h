@@ -509,6 +509,7 @@ struct siec_karta {
     int prefiks;
 };
 int siec_przewodowe(struct siec_karta *t, int maks); /* the wired cards nadzorca uses */
+int siec_usb_karty(struct siec_karta *t, int maks);  /* siec_usb.c: USB cards without a driver; a "driver CD" switched */
 /* siec_zgoda.c — a new network card from USB asks first (0.31.0) */
 int siec_zgoda(const char *nazwa, uint32_t id, const uint8_t mac[6]); /* 1: it may work */
 void siec_zgoda_koniec_przegladu(void);
@@ -530,7 +531,9 @@ int wifi_stan(void);          /* K1_WIFI_* (k1_wifi.h) */
 void wifi_przejrzyj(void);    /* the Wi-Fi card and its radio now (with siec_sprawdz's look at the cards) */
 void wifi_czas(double t);     /* a look for networks when due */
 void wifi_od_sieci(const struct k1_komunikat *k); /* SIEC_WIFI_SIEC, _NAZWA, _LISTA from siec */
-int wifi_karty(struct siec_karta *t); /* the Wi-Fi card for the list of cards: 1, or 0 none */
+/* wifi_karty.c — which Wi-Fi card K1 uses (0.32.3) */
+int wifi_karta_wybrana(int kat, char *nazwa);   /* a look at all of them: its ifindex and name, 0 none */
+int wifi_karty(struct siec_karta *t, int maks); /* the Wi-Fi cards with a driver, for the list: how many */
 int wifi_wyslij(void);        /* WIFI_STAN and the list to Ustawienia when changed: 0, -1 the channel is full */
 void wifi_nowy_kanal_ustawien(void);
 void obsluz_ustawienia(void); /* Ustawienia's requests: WIFI_WLACZ, WIFI_SZUKAJ */
@@ -586,6 +589,7 @@ int siec_ustaw_zegar(const struct k1_komunikat *k); /* SIEC_ZEGAR, checked by k1
 void siec_zegar_https(uint64_t czas);              /* 0.31.0: the time of the HTTPS server, INST_CZAS */
 /* siec_jadro.c — the kernel's network settings (rtnetlink): 0, or -errno */
 int siec_wlacz_karte(int nr);                                /* switch card `nr` (ifindex) on */
+int siec_wylacz_karte(int nr);                               /* 0.32.3: off — its radio is silent */
 int siec_adres_karty(int nr, uint32_t a, int pre, int dodaj); /* add / take away address a (host order) of /pre */
 int siec_trasa(int nr, uint32_t router);                     /* the default route through `router` on card nr */
 

@@ -155,7 +155,8 @@ enum k1_posr_nie { /* why not (POSR_UMIE b with NIE) — one check each, in this
     K1_POSR_NIE_SOFTPIN = 4,  /* I915_PARAM_HAS_EXEC_SOFTPIN 0 (iris needs pinned addresses) */
     K1_POSR_NIE_PLOTY = 5,    /* I915_PARAM_HAS_EXEC_FENCE 0 (no out-fence) */
     K1_POSR_NIE_PLIKI = 6,    /* a family with a file per guest context (NA_GOSCIA): a zone's broker without all of them */
-    K1_POSR_NIE_MOST = 7,     /* 0.31.5, nadzorca only: a card K1 knows by its driver, but its bridge does not exist yet */
+    K1_POSR_NIE_MOST = 7,     /* 0.31.5: a card K1 knows by its driver, but its bridge does not exist yet (nadzorca says it);
+                               * 0.32.3: a Radeon older than GCN 3 (the broker says it) */
 };
 #define K1_POSR_NIE_MAKS 7
 /* The test engine (src/posrednik/testowy.c — test image only): a batch of this length "hangs the card". */

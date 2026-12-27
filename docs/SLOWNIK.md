@@ -11,6 +11,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 |---|---|
 | **jądro** | Jądro Linux z naszą minimalną konfiguracją (`jadro/k1.config`). Jedyna rzecz, którą bierzemy z Linuksa. |
 | **karta sieciowa** | Urządzenie, przez które K1 łączy się z siecią — kablem (Ethernet) albo bez kabla (Wi-Fi). Sterownik zawsze z jądra (ADR 0039, 0041). Jądro nazywa ją „interfejsem sieciowym” (`eth0`, `wlan0`). |
+| **płyta ze sterownikami** (ADR 0130) | Karta Wi-Fi na USB, która zaraz po włożeniu udaje napęd CD ze sterownikami dla Windowsa. K1 „wysuwa” tę płytę i karta zgłasza się jako karta sieciowa. |
 | **dłoń** (na touchpadzie) | Kontakt, który touchpad „precision” (gładzik na I2C, Windows) sam oznacza jako dłoń, a nie palec (`MT_TOOL_PALM`). K1 go pomija: nie rusza wskaźnikiem, nie przewija, nie klika (0.14.8 krok 4, ADR 0078; `src/wejscie/touchpad.c`). Touchpad = gładzik — w kodzie „touchpad”. |
 | **Wi-Fi** | Łączność bez kabla przez radio: karta Wi-Fi rozmawia z **punktem dostępu** (router domowy, sieć w kawiarni). W K1 jedna karta Wi-Fi naraz; kabel ma pierwszeństwo (ADR 0041). |
 | **sieć Wi-Fi** | To, co widać na liście w Ustawienia → Sieć → Wi-Fi: nazwa (z powietrza, pokazana po oczyszczeniu — „?” zamiast znaków sterujących i złych bajtów), siła sygnału i zabezpieczenie (z hasłem — kłódka; niezabezpieczona; logowanie loginem; stare zabezpieczenie). Jedna pozycja na nazwę, najsilniejsze pierwsze, najwyżej 16. |
