@@ -61,7 +61,7 @@ static void opis_planu(char *a, size_t na, char *b, size_t nb)
         snprintf(b, nb, T("Plan „Oszczędzanie energii” ogranicza okna sesji do 60 klatek na sekundę."));
     } else if (p == K1_PLAN_OSZCZEDNY) {
         snprintf(a, na, "%s%s.",
-                 fl & K1_ENERGIA_FL_TURBO ? T("Procesor nie przyspiesza ponad zwykłą prędkość")
+                 fl & K1_ENERGIA_FL_TURBO ? T("Procesor nie przyspiesza do pełnej prędkości")
                  : proc                   ? T("Procesor oszczędza prąd")
                                           : T("Laptop pracuje cicho"),
                  proc && (fl & K1_ENERGIA_FL_PROFIL) ? T(", laptop pracuje ciszej") : "");

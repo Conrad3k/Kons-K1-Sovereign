@@ -513,7 +513,7 @@ enum k1_komunikat_typ {
     K1_KOM_POKAZ_APL = 23,     /* to gui: obiekt=0, a=application 1..K1_APL_MAKS — show its window (it was asked to open a file) */
     /* nadzorca ↔ Pliki (0.8.0 step 3, ADR 0031; Pliki's fd 6): the USB sticks (0.30.0, ADR 0116: up to K1_PENDRIVE_MAKS) */
     K1_KOM_PENDRIVE = 24,        /* to Pliki: obiekt=stick 1..K1_PENDRIVE_MAKS, a=1 it is plugged in (not a K1 one) / 0 it
-                                  * went, b=its size in MiB (a=0: 0) */
+                                  * went, b=its size in MiB (a=0: 0), c=1 it is an SD card (0.32.2; a=0: 0) */
     K1_KOM_PENDRIVE_OTWORZ = 25, /* from Pliki: obiekt=stick — start czytnik for it, or a channel to the one that runs
                                   * (reply: PENDRIVE_KANAL, or PENDRIVE a=0) */
     K1_KOM_PENDRIVE_KANAL = 26,  /* to Pliki: obiekt=stick; + 1 fd: the channel to its czytnik */

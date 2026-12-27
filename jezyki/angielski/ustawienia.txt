@@ -123,7 +123,7 @@
 "Zrównoważony" = "Balanced"
 "Ten komputer nie daje sterować procesorem ani wentylatorami." = "This computer does not let K1 control the processor or the fans."
 "Plan „Oszczędzanie energii” ogranicza okna sesji do 60 klatek na sekundę." = "“Power saver” limits session windows to 60 frames per second."
-"Procesor nie przyspiesza ponad zwykłą prędkość" = "The processor does not go above its normal speed"
+"Procesor nie przyspiesza do pełnej prędkości" = "The processor does not go up to its full speed"
 "Procesor oszczędza prąd" = "The processor saves power"
 "Laptop pracuje cicho" = "The laptop runs quietly"
 ", laptop pracuje ciszej" = ", the laptop runs quieter"

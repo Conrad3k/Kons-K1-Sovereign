@@ -49,7 +49,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `dyski.c`, `inst_dyski.c`, `inst_mapa.c` | dyski dla Instalatora; z którego pendrive'a kopiować, kontroler RAID, zmiana listy (ADR 0102); mapa dysków |
 | `karta.c`, `karta_stan.c`, `karta_pomiar.c` | węzeł karty dla dekodera filmów i pośrednika; która karta śpi; obciążenie w Zasobach |
 | `jasnosc.c` | podświetlenie ekranu (ADR 0092) |
-| `bateria.c`, `energia.c`, `energia_usb.c`, `energia_ust.c` | bateria; plany zasilania (ADR 0096), sen urządzeń USB, zapis planu |
+| `bateria.c`, `energia.c`, `energia_plan.c`, `energia_usb.c`, `energia_ust.c` | bateria; plany zasilania (ADR 0096), jeden plan na tym komputerze (ADR 0129), sen urządzeń USB, zapis planu |
 | `bluetooth.c` | gniazda Bluetooth, węzły klawiatur i kanały klientów usługi `bluetooth` (ADR 0127) |
 | `dzwiek.c`, `dzwiek_karta.c` | kanały klientów usługi dźwięku; karta dla niej: kiedy gotowa, jej węzły, sen kodeka (ADR 0098) |
 | `karta_ratunek.c` | karta sieciowa albo dźwiękowa, która nie odpowiada: sterownik od nowa, zejście z magistrali |

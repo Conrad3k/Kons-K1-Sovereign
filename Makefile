@@ -929,6 +929,9 @@ $(OBJ)/test_opis: testy/host/test_opis.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_op
 $(OBJ)/test_indeks: testy/host/test_indeks.c src/wspolne/k1_indeks.c src/wspolne/k1_indeks.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_indeks.c src/wspolne/k1_indeks.c
 # 0.25.10 (#45): power management rules (PCI runtime PM allow-list, CPU EPP)
+$(OBJ)/test_energia_plan: testy/host/test_energia_plan.c src/nadzorca/energia_plan.c src/nadzorca/nadzorca.h src/wspolne/k1_energia.c src/wspolne/k1_energia.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_energia_plan.c src/nadzorca/energia_plan.c src/wspolne/k1_energia.c
+
 $(OBJ)/test_energia: testy/host/test_energia.c src/wspolne/k1_energia.c src/wspolne/k1_energia.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_energia.c src/wspolne/k1_energia.c
 
@@ -949,7 +952,7 @@ TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy 
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_znaki test_pasek_strefy test_klient_start test_menu test_lista \
 	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_od_nowa test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_powiad test_powiad_lista test_strefa_powiad test_libnotify test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
-	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_i915 test_posrednik_amdgpu test_rodziny_kart test_plot test_ramka test_energia test_tryby
+	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_i915 test_posrednik_amdgpu test_rodziny_kart test_plot test_ramka test_energia test_energia_plan test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis test_zwiad podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_wolumin test_zapis test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania podglad_powitania podglad_startu test_harness test_wydania test_synchronizacja test_latki_jadra test_katalog_sklepu test_aplikacje_sklepu
 

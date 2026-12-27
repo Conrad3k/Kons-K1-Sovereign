@@ -154,9 +154,9 @@ int start_z_pendrive(void)
     struct k1_efi e;
     int i, r, usb = 0;
     if (efi_dysk_startu(dysk) == 0)
-        return k1_dysk_na_usb(SYS, dysk);
+        return k1_dysk_wymienny(SYS, dysk);
     for (i = 0; (r = ratunek_nosnik(i, &e, &nazwa)) >= 0; i++) {
-        if (!k1_dysk_na_usb(SYS, nazwa))
+        if (!k1_dysk_wymienny(SYS, nazwa))
             return 0;
         usb = 1;
     }
@@ -187,7 +187,7 @@ static int zbierz_dane(char (*wew)[32], int *wewn, char usb[32], int *usbn)
         if (strcspn(p, "\n") >= 32 || strchr(p, '/') != NULL)
             continue;
         snprintf(dev, sizeof dev, "%.*s", (int)strcspn(p, "\n"), p);
-        if (!k1_dysk_na_usb(SYS, dev)) {
+        if (!k1_dysk_wymienny(SYS, dev)) {
             if (*wewn < K1_DYSKI_MAKS)
                 snprintf(wew[(*wewn)++], 32, "%s", dev);
         } else if ((*usbn)++ == 0) {
@@ -207,7 +207,7 @@ int dane_z_pendrive(int stan)
 {
     char wew[K1_DYSKI_MAKS][32], usb[32];
     int wewn, usbn;
-    if (dane_pendrive || stan != K1_SKARB_RAM || skarb_dane[0] == '\0' || k1_dysk_na_usb(SYS, skarb_dane))
+    if (dane_pendrive || stan != K1_SKARB_RAM || skarb_dane[0] == '\0' || k1_dysk_wymienny(SYS, skarb_dane))
         return 0;
     if (zbierz_dane(wew, &wewn, usb, &usbn) < 2 || usbn != 1 || !start_z_pendrive())
         return 0;
@@ -224,7 +224,7 @@ void dane_z_dysku(void)
 
 int dane_na_dysku(void)
 {
-    return skarb_dane[0] != '\0' && !k1_dysk_na_usb(SYS, skarb_dane);
+    return skarb_dane[0] != '\0' && !k1_dysk_wymienny(SYS, skarb_dane);
 }
 
 /* The data partition: a block device partition named "K1-DANE" (GPT, sysfs PARTNAME —

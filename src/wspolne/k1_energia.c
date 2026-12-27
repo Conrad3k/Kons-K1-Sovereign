@@ -9,12 +9,12 @@
 /* One row per plan (ADR 0096). OSZCZEDNY keeps schedutil: the governor "powersave" pins a processor without HWP to its
  * lowest clock, so the same work takes longer with the screen and memory on. */
 static const struct k1_plan_nastawy nastawy[] = {
-    [K1_PLAN_OSZCZEDNY] = { "power", "schedutil", { "low-power", "quiet" }, 0, 60 },
-    [K1_PLAN_ZROWNOWAZONY] = { "balance_performance", "schedutil", { "balanced", "balanced" }, 1, 0 },
+    [K1_PLAN_OSZCZEDNY] = { "power", "schedutil", { "low-power", "quiet", "cool" }, 0, 60 },
+    [K1_PLAN_ZROWNOWAZONY] = { "balance_performance", "schedutil", { "balanced" }, 1, 0 },
     [K1_PLAN_WYDAJNOSC] = { "performance", "performance", { "performance", "balanced-performance" }, 1, 0 },
 };
 /* ZROWNOWAZONY chosen by hand on battery: turbo and all frames stay, the processor is a little calmer. */
-static const struct k1_plan_nastawy zrownowazony_bateria = { "balance_power", "schedutil", { "balanced", "balanced" }, 1, 0 };
+static const struct k1_plan_nastawy zrownowazony_bateria = { "balance_power", "schedutil", { "balanced" }, 1, 0 };
 
 int k1_plan_skuteczny(int plan, int bateria_obecna, int zasilacz)
 {
@@ -49,6 +49,19 @@ int k1_energia_na_liscie(const char *lista, const char *slowo)
     return 0;
 }
 
+const char *k1_energia_governor(const char *lista, const char *chciany, int epp)
+{
+    int sam = !k1_energia_na_liscie(lista, "schedutil") && k1_energia_na_liscie(lista, "powersave"); /* the driver picks */
+    if (sam && (epp || !k1_energia_na_liscie(lista, chciany)))
+        return "powersave";
+    return k1_energia_na_liscie(lista, chciany) ? chciany : NULL;
+}
+
+int k1_energia_za_wolny(long baza_khz)
+{
+    return baza_khz > 0 && baza_khz < K1_ENERGIA_BAZA_KHZ;
+}
+
 int k1_energia_czytaj_klase(const char *tekst, uint32_t *klasa)
 {
     char *kon;
@@ -67,10 +80,12 @@ int k1_energia_pci_auto(uint32_t klasa)
     if (klasa == 0 || klasa > 0xffffffu)
         return 0;
     switch (klasa >> 8) {
+    case 0x0104u: /* the same controller in RAID mode, Intel VMD */
     case 0x0106u: /* SATA AHCI */
     case 0x0108u: /* NVMe */
     case 0x0200u: /* Ethernet */
     case 0x0280u: /* Wi-Fi: its driver forbids sleep where it must (mt7921e); without a driver — no power, a fresh start */
+    case 0x0401u: /* HD Audio with a signal processor (Intel laptops with a digital microphone) */
     case 0x0403u: /* HD Audio: its driver knows the boards that must not sleep */
     case 0x0480u: /* AMD's audio coprocessor */
     case 0x0805u: /* SD host controller */

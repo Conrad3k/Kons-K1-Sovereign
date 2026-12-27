@@ -58,8 +58,8 @@ int pen_stan(void)
     return nosniki[tu.pendrive].stan;
 }
 
-/* Its label, or — as a stick without one is called after its size — "Pendrive 32 GB": the size on its case (a power of
- * two of 10^9 bytes, a few per cent more than there is), any other rounded. */
+/* Its label, or — as a stick without one is called after its size — "Pendrive 32 GB", "Karta SD 32 GB": the size
+ * on its case (a power of two of 10^9 bytes, a few per cent more than there is), any other rounded. */
 const char *pen_nazwa(int nr)
 {
     static char buf[64];
@@ -70,9 +70,10 @@ const char *pen_nazwa(int nr)
         if (mb * 10 >= p * 9000 && mb * 50 <= p * 51000)
             gb = p;
     if (nosniki[nr].mib <= 0)
-        snprintf(buf, sizeof buf, "%s", T("Pendrive"));
+        snprintf(buf, sizeof buf, "%s", nosniki[nr].karta_sd ? T("Karta SD") : T("Pendrive"));
     else
-        snprintf(buf, sizeof buf, T("Pendrive %d %s"), (int)(mb >= 900 ? gb : mb), mb >= 900 ? "GB" : "MB");
+        snprintf(buf, sizeof buf, nosniki[nr].karta_sd ? T("Karta SD %d %s") : T("Pendrive %d %s"),
+                 (int)(mb >= 900 ? gb : mb), mb >= 900 ? "GB" : "MB");
     return buf;
 }
 
@@ -433,6 +434,7 @@ static void nadzorca_pendrive(void)
             break;
         }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_PENDRIVE) {
+            nosniki[k.obiekt].karta_sd = k.c;
             stan_nosnika((int)k.obiekt, k.a, k.b);
         } else if (w == K1_ODB_JEST && k.typ == K1_KOM_PENDRIVE_KANAL && nosniki[k.obiekt].fd < 0 &&
                    fcntl(fd, F_SETFL, O_NONBLOCK) == 0) {

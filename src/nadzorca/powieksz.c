@@ -92,7 +92,7 @@ static int zapisz(int d, const struct k1_czesc *c, uint64_t sektory)
 /* K1-DANE skarbiec has, on a USB stick with at least 16 MiB after it: its description in *c. 1 or 0. */
 static int da_sie(struct k1_czesc *c)
 {
-    return skarb_dane[0] != '\0' && k1_dysk_na_usb(SYS, skarb_dane) && k1_czesc_opis(SYS, skarb_dane, c) == 0 &&
+    return skarb_dane[0] != '\0' && k1_dysk_wymienny(SYS, skarb_dane) && k1_czesc_opis(SYS, skarb_dane, c) == 0 &&
            c->dysk_512 - c->od_512 - c->dl_512 >= ZAPAS_MIN;
 }
 

@@ -278,7 +278,8 @@ void pendrive(void)
     EXPECT(ok(K(K1_KOM_PENDRIVE, 1, 1, 30517, 0, 0, 0), ON) && ok(K(K1_KOM_PENDRIVE, K1_PENDRIVE_MAKS, 0, 0, 0, 0, 0), ON));
     EXPECT(zle(K(K1_KOM_PENDRIVE, 0, 1, 1, 0, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE, K1_PENDRIVE_MAKS + 1, 1, 1, 0, 0, 0), ON) &&
            zle(K(K1_KOM_PENDRIVE, 1, 2, 0, 0, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE, 1, 1, -1, 0, 0, 0), ON) &&
-           zle(K(K1_KOM_PENDRIVE, 1, 0, 5, 0, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE, 1, 1, 0, 0, 0, 0), DN));
+           zle(K(K1_KOM_PENDRIVE, 1, 1, 5, 2, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE, 1, 0, 0, 1, 0, 0), ON) &&
+           ok(K(K1_KOM_PENDRIVE, 2, 1, 30436, 1, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE, 1, 0, 5, 0, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE, 1, 1, 0, 0, 0, 0), DN));
     EXPECT(ok(K(K1_KOM_PENDRIVE_OTWORZ, 2, 0, 0, 0, 0, 0), DN) && zle(K(K1_KOM_PENDRIVE_OTWORZ, 0, 0, 0, 0, 0, 0), DN) &&
            zle(K(K1_KOM_PENDRIVE_OTWORZ, 1, 1, 0, 0, 0, 0), DN) && zle(K(K1_KOM_PENDRIVE_OTWORZ, 1, 0, 0, 0, 0, 0), ON));
     EXPECT(ok(K(K1_KOM_PENDRIVE_KANAL, 4, 0, 0, 0, 0, 0), ON) && zle(K(K1_KOM_PENDRIVE_KANAL, 5, 0, 0, 0, 0, 0), ON) &&

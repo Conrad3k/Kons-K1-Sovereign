@@ -4,8 +4,8 @@
  * here, through its own writable clone of the mount (sysfs_zapis: klatka_nadzorcy.c).
  *  - energia_start(): at boot, power/control = "auto" for the PCI devices that may sleep while idle (k1_energia_pci_auto).
  *  - The plan (chosen in Ustawienia, kept in skarbiec — energia_ust.c) is one row of k1_plan_nastawy(): the processor's
- *    preference, turbo, the laptop's profile and how many frames per second the zones' windows get (ekran). It is set
- *    again when the plan changes and when the charger comes or goes.
+ *    preference, turbo, the laptop's profile (energia_plan.c) and how many frames per second the zones' windows get
+ *    (ekran). It is set again when the plan changes and when the charger comes or goes.
  *  - The second graphics card: may it sleep (karta_stan.c).
  * Part of nadzorca. */
 #include "nadzorca.h"
@@ -14,7 +14,6 @@
 
 #define PCI_URZADZENIA SYS "/bus/pci/devices"
 #define CPU_KATALOG SYS "/devices/system/cpu"
-#define CPU_ZAPIS "devices/system/cpu" /* the same place under the writable clone */
 
 static int plan = K1_PLAN_AUTO, gpu_sen = K1_GPU_SEN_AUTO; /* chosen in Ustawienia */
 static int bat_obecna, bat_zasilacz = 1, zasilanie_znane;
@@ -42,72 +41,6 @@ int energia_czytaj_sys(const char *sciezka, char *b, size_t n)
     ssize_t r = k1_czytaj_plik(AT_FDCWD, sciezka, b, n - 1);
     b[r > 0 ? r : 0] = '\0';
     return r > 0 ? 0 : -1;
-}
-
-static int jest_cpu_numer(const char *nazwa)
-{
-    if (strncmp(nazwa, "cpu", 3) != 0 || nazwa[3] < '0' || nazwa[3] > '9' || strlen(nazwa) > 16)
-        return 0;
-    for (const char *p = nazwa + 3; *p != '\0'; p++)
-        if (*p < '0' || *p > '9')
-            return 0;
-    return 1;
-}
-
-/* One processor: its EPP (the driver takes it only under the governor "powersave", which there is not the slow one), or
- * the governor when the processor has no EPP. 1 when set. */
-static int zastosuj_watek(const char *cpu, const struct k1_plan_nastawy *n)
-{
-    char p[160], b[128];
-    snprintf(p, sizeof p, CPU_KATALOG "/%s/cpufreq/energy_performance_preference", cpu);
-    if (energia_czytaj_sys(p, b, sizeof b) == 0) {
-        snprintf(p, sizeof p, CPU_KATALOG "/%s/cpufreq/scaling_governor", cpu);
-        if (energia_czytaj_sys(p, b, sizeof b) == 0 && !k1_energia_na_liscie(b, "powersave")) {
-            snprintf(p, sizeof p, CPU_ZAPIS "/%s/cpufreq/scaling_governor", cpu);
-            energia_zapisz_sys(p, "powersave");
-        }
-        snprintf(p, sizeof p, CPU_ZAPIS "/%s/cpufreq/energy_performance_preference", cpu);
-        return energia_zapisz_sys(p, n->epp) == 0;
-    }
-    snprintf(p, sizeof p, CPU_KATALOG "/%s/cpufreq/scaling_available_governors", cpu);
-    if (energia_czytaj_sys(p, b, sizeof b) != 0 || !k1_energia_na_liscie(b, n->governor))
-        return 0;
-    snprintf(p, sizeof p, CPU_ZAPIS "/%s/cpufreq/scaling_governor", cpu);
-    return energia_zapisz_sys(p, n->governor) == 0;
-}
-
-static int zastosuj_procesor(const struct k1_plan_nastawy *n)
-{
-    DIR *d = opendir(CPU_KATALOG);
-    struct dirent *de;
-    int ile = 0;
-    while (d != NULL && (de = readdir(d)) != NULL)
-        if (jest_cpu_numer(de->d_name))
-            ile += zastosuj_watek(de->d_name, n);
-    if (d != NULL)
-        closedir(d);
-    return ile;
-}
-
-/* Turbo on or off: Intel's driver says "no_turbo", the others "boost". 1 when this computer has either and it is set. */
-static int zastosuj_turbo(int turbo)
-{
-    if (access(CPU_KATALOG "/intel_pstate/no_turbo", F_OK) == 0)
-        return energia_zapisz_sys(CPU_ZAPIS "/intel_pstate/no_turbo", turbo ? "0" : "1") == 0;
-    return energia_zapisz_sys(CPU_ZAPIS "/cpufreq/boost", turbo ? "1" : "0") == 0;
-}
-
-/* The laptop's own profile (fans, power limits — ACPI platform_profile: ASUS, ThinkPads since 2018 …); the one set or
- * "" when the laptop has none. */
-static const char *zastosuj_profil(const struct k1_plan_nastawy *n)
-{
-    char wybor[128];
-    if (energia_czytaj_sys(SYS "/firmware/acpi/platform_profile_choices", wybor, sizeof wybor) != 0)
-        return "";
-    for (size_t i = 0; i < N(n->profil); i++)
-        if (k1_energia_na_liscie(wybor, n->profil[i]))
-            return energia_zapisz_sys("firmware/acpi/platform_profile", n->profil[i]) == 0 ? n->profil[i] : "";
-    return "";
 }
 
 /* How many frames per second the zones' windows get, to ekran — when the plan changes it and when ekran starts. */
@@ -142,20 +75,19 @@ const char *energia_opis(void)
 
 static void zastosuj(const char *powod)
 {
+    static const char *const turbo[] = { [K1_TURBO_BRAK] = "bez wpływu", [K1_TURBO_WL] = "włączone",
+                                         [K1_TURBO_WYL] = "wyłączone", [K1_TURBO_OGRANICZONE] = "do 2,4 GHz" };
     const struct k1_plan_nastawy *n = k1_plan_nastawy(plan, bat_obecna, bat_zasilacz);
-    int ile, turbo;
-    const char *profil;
+    struct energia_wynik w;
     energia_dla_ekranu(0);
     if (sysfs_zapis < 0)
         return;
-    ile = zastosuj_procesor(n);
-    turbo = zastosuj_turbo(n->turbo);
-    profil = zastosuj_profil(n);
+    energia_plan_ustaw(SYS, n, &w);
     karta_sen_zastosuj(gpu_sen);
     ust_nastepny = 0;
     k1_log(TAG, "energia: plan %s → %s (%s): procesor %d wątków, turbo %s, profil laptopa %s, strefy %s", nazwa_planu(plan),
-           nazwa_planu(k1_plan_skuteczny(plan, bat_obecna, bat_zasilacz)), powod, ile,
-           !turbo ? "bez wpływu" : n->turbo ? "włączone" : "wyłączone", profil[0] ? profil : "brak",
+           nazwa_planu(k1_plan_skuteczny(plan, bat_obecna, bat_zasilacz)), powod, w.watki,
+           turbo[w.turbo], w.profil[0] ? w.profil : "brak",
            n->klatki ? "najwyżej 60 klatek/s" : "bez limitu klatek");
 }
 
