@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE: karty Intela (i915) i AMD (amdgpu). PRZETESTOWANE na hoście (`test_rodziny_kart` — cały pośrednik z udawaną kartą każdej rodziny, `test_posrednik`, `test_posrednik_i915`, `test_posrednik_amdgpu`, `test_plot`, `test_karty`, fuzzing), w systemie (`t_posrednik`) i z wnętrza strefy próbnej (`test-strefa.sh`, tryby 16 i 17) — z silnikiem testowym, bo QEMU nie udaje karty Intela ani Radeona. Prawdziwą kartę sprawdza właściciel (IdeaPad, Zephyrus) |
 | **Przewodnik po całości** | [`szybka-grafika.md`](szybka-grafika.md) — od Firefoksa w strefie do płaszczyzny ekranu |
-| **Decyzje** | ADR 0049 (most native context), 0079 (karty AMD), 0080 (która karta), 0088 (mapowania, płoty), 0093 (filmy na Radeonie), 0097 (lista wywołań karty), 0126 (rodziny kart) |
+| **Decyzje** | ADR 0049 (most native context), 0079 (karty AMD), 0080 (która karta), 0088 (mapowania, płoty), 0093 (filmy na Radeonie), 0097 (lista wywołań karty), 0126 (rodziny kart), 0130 (Radeony GCN 1 i 2) |
 
 | Plik | Co robi |
 |---|---|
@@ -174,6 +174,9 @@ Komunikat, który nie przejdzie sprawdzenia, jest odrzucany bez odpowiedzi (licz
 kontekstu gościa, zwolnienie zasobu, winny kontekst. Okno, tabela buforów, dma-bufy i płoty są wspólne.
 
 **Która karta** (`k1_karta_grafiki`): karta ekranu, potem silniejsza rodzina, więcej własnej pamięci, niższy numer.
+
+**Tylko od GCN 3.** Karty rodzin sprzed `AMDGPU_FAMILY_VI` (GCN 1 i 2, ADR 0130) dostają `K1_POSR_NIE_MOST`: formatu ich paczek pracy pośrednik nie
+sprawdza. Pulpit działa na nich zwykle, a Ustawienia mówią, że szybkiej grafiki na tej karcie nie ma.
 
 **Izolacja.** amdgpu daje każdemu otwarciu węzła render osobną przestrzeń adresów karty, a radeonsi sam wybiera adresy
 buforów — więc pośrednik dostaje węzeł 17 razy: fd 4 (plik domowy) i fd 5–20, po jednym na kontekst gościa. Bufor powstaje

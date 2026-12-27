@@ -11,6 +11,240 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.5] — 2026-12-27
+
+**K1 runs on many more computers, Discord updates again and shows its messages: everything from the last three Betas, now on the Main branch.**
+
+This is the newest Beta (0.32.4, with 0.32.2 and 0.32.3) on the Main branch, checked on laptops.
+
+### Added
+- **Notifications from Discord**, in the same place as those of the browser: a pill at the top right, the whole message under the pointer, the list under the bell, and a click brings Discord to the front. They show while Discord is open, also minimised. Settings → Notifications has a switch for it.
+- **USB Wi-Fi cards** from Atheros, Ralink, MediaTek and Realtek. K1 asks before it uses a new one, and prefers it to the built-in card. The common ones that first pretend to be a CD with Windows drivers are switched over by themselves.
+- **Internet from an Android phone** over a USB cable: turn on USB tethering in the phone, connect it, click “Allow”.
+- **Built-in Wi-Fi that never started:** Intel 7260, 3160, 3168, the first 7265 and cards from before 2011, older Atheros, MediaTek and Realtek cards, and also Ralink and some Broadcom ones.
+- **SD cards** in a laptop's reader show in Files like a USB stick: open, copy both ways, eject. The installer never offers them as a disk.
+- **Disks K1 could not see before:** eMMC memory of inexpensive laptops, NVMe disks behind Intel VMD and disks behind older IDE controllers.
+- **Laptop drivers** for Lenovo, HP, Dell, Acer, MSI, Samsung, Huawei, LG, Fujitsu, Sony, Eee PC, Xiaomi and Redmi: their Fn keys reach K1, and on many of them the power plan also sets the laptop's own mode (fans, power limits).
+- **The sleep key** (Fn+F4 on a ThinkPad, Fn+F11 on a ROG Zephyrus) puts the computer to sleep.
+- **Radeon HD 7000, R7 and R9 200 and processors like Kaveri and Kabini:** full screen resolution, brightness and sleep.
+- **More older hardware:** sound chips from seven more makers, microphones of Ryzen laptops, touchpads of older Intel laptops, mice and keyboards on USB 1.1, Apple keyboards, Aquantia network cards and more USB network adapters.
+- **The Store says where its apps come from:** K1's public repository on GitHub. Each app also says whether its code is open: LibreOffice is open source, Discord is not.
+
+### Changed
+- **The disk of an app grows by itself** when it runs out of room, from 2 GB up to 4 GB. The same goes for every session that remembers its data, the browser too. A bigger disk takes no more of your computer than what is really stored on it.
+- **Saving power on thin laptops:** many of their processors run at 1–2 GHz without turbo, and the saving plan made them crawl. There K1 now keeps turbo and stops at 2.4 GHz.
+- **Settings → Network** also lists a USB card K1 has no driver for, with its identifier. **Settings → Apps** lists everything an app may use.
+
+### Fixed
+- **Discord repeating “Update failed — retrying”** ([#191](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/191)): the new version no longer fit on a disk that had filled up over time. Now the disk grows and the update goes through. Nothing is lost and you stay signed in.
+- The Balanced plan could not leave High performance on some older processors.
+- A laptop that does not report its charger saved power even while charging. K1 now asks the battery, and knows USB-C chargers.
+- When Intel RST hides the only disk, the installer says so and tells you what to change in the BIOS, also where it did not recognise this before.
+- Realtek wired cards get the maker's fixes; without them the 2.5 Gb/s ones could lose the connection.
+
+### Good to know
+- An older K1 cannot open a disk that has grown: after going back to 0.32.3 or earlier the app starts as if it were new. Its data waits untouched for a newer K1.
+- K1 was tried on three laptops. The drivers for other hardware come straight from Linux, so reports from people who have it are welcome.
+
+### Not yet
+- Internet from an iPhone over a cable, new Qualcomm and most Broadcom Wi-Fi cards, sound of the newest Intel laptops, speakers with Cirrus or TI amplifiers, NVIDIA cards. Fast graphics in the browser does not work yet on the Radeons listed above.
+
+### Under the hood
+- What a power plan sets lives in one file and is tested against pretended computers (ADR 0129). The kernel grew by about 3 MB and takes about 14 MB more memory (ADR 0130).
+- The zone sees a 4 GB disk; its file system starts at 2 GB and takes the next one when less than 1 GB is free, or 256 MB for programs that do not install themselves. The format of the vault is the same (ADR 0131).
+- Discord gets K1's own `libnotify`, the one the browser already uses (ADR 0128).
+- New QEMU tests read and write an SD card, plug in a phone, a card pretending to be a CD and a card without a driver, start K1 on a computer with an IDE disk and USB 1.1, and fill the disk of a zone until it grows.
+
+### Po polsku
+
+**K1 działa na dużo większej liczbie komputerów, a Discord znów się aktualizuje i pokazuje wiadomości: wszystko z trzech ostatnich Bet, teraz na gałęzi Głównej.**
+
+To najnowsza Beta (0.32.4, a z nią 0.32.2 i 0.32.3) na gałęzi Głównej, sprawdzona na laptopach.
+
+Opis w K1: K1 działa na większej liczbie komputerów: karty Wi-Fi na USB, internet z telefonu z Androidem, karty SD, więcej dysków, laptopów i starszych kart. Discord znów się aktualizuje, a jego wiadomości widać w prawym górnym rogu.
+
+### Dodane
+- **Powiadomienia z Discorda**, tam gdzie te z przeglądarki: pigułka w prawym górnym rogu, cała wiadomość pod kursorem, lista pod dzwonkiem, a kliknięcie pokazuje okno Discorda. Pokazują się, gdy Discord jest otwarty, także zminimalizowany. Przełącznik jest w Ustawienia → Powiadomienia.
+- **Karty Wi-Fi na USB** firm Atheros, Ralink, MediaTek i Realtek. K1 pyta, zanim użyje nowej, i woli ją od wbudowanej. Popularne karty, które najpierw udają płytę ze sterownikami dla Windowsa, przełącza sam.
+- **Internet z telefonu z Androidem** po kablu USB: w telefonie „Tethering przez USB”, kabel, w K1 „Pozwól”.
+- **Wbudowane Wi-Fi, które dotąd nie ruszało:** Intel 7260, 3160, 3168, pierwsze 7265 i karty sprzed 2011, starsze karty Atheros, MediaTek i Realtek, a także Ralink i część kart Broadcom.
+- **Karty SD** w czytniku laptopa są w Plikach jak pendrive: otwieranie, kopiowanie w obie strony, „Wysuń”. Instalator nigdy nie proponuje ich jako dysku.
+- **Dyski, których K1 dotąd nie widział:** pamięć eMMC tanich laptopów, dyski NVMe za Intel VMD i dyski za starszymi kontrolerami IDE.
+- **Sterowniki laptopów** Lenovo, HP, Dell, Acer, MSI, Samsung, Huawei, LG, Fujitsu, Sony, Eee PC, Xiaomi i Redmi: klawisze Fn docierają do K1, a na wielu z nich plan zasilania ustawia też własny tryb laptopa (wentylatory, limity mocy).
+- **Klawisz uśpienia** (Fn+F4 w ThinkPadzie, Fn+F11 w ROG Zephyrusie) usypia komputer.
+- **Radeony HD 7000, R7 i R9 200 oraz procesory takie jak Kaveri i Kabini:** pełna rozdzielczość, jasność i sen.
+- **Więcej starszego sprzętu:** układy dźwiękowe siedmiu kolejnych producentów, mikrofony laptopów z Ryzenem, gładziki starszych laptopów z Intelem, myszy i klawiatury na USB 1.1, klawiatury Apple, karty sieciowe Aquantia i więcej przejściówek sieciowych na USB.
+- **Sklep mówi, skąd są aplikacje:** z publicznego repozytorium K1 na GitHubie. Przy każdej widać też, czy jej kod jest otwarty: LibreOffice jest open source, Discord nie.
+
+### Zmienione
+- **Dysk aplikacji rośnie sam**, gdy kończy się na nim miejsce, z 2 GB najwyżej do 4 GB. Tak samo rośnie każda sesja, która pamięta dane, także w przeglądarce. Większy dysk zajmuje na komputerze tylko tyle, ile naprawdę na nim zapisano.
+- **Oszczędzanie na cienkich laptopach:** wiele ich procesorów ma bez turbo 1–2 GHz i plan oszczędny bardzo je spowalniał. Teraz K1 zostawia tam turbo i zatrzymuje się na 2,4 GHz.
+- **Ustawienia → Sieć** pokazują też kartę USB, do której K1 nie ma sterownika, z jej identyfikatorem. **Ustawienia → Aplikacje** pokazują wszystko, do czego aplikacja ma dostęp.
+
+### Naprawione
+- **Discord powtarzający „Update failed — retrying”** ([#191](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/191)): nowa wersja nie mieściła się na dysku, który z czasem się zapełnił. Teraz dysk rośnie i aktualizacja przechodzi. Nic nie ginie i nie trzeba się logować od nowa.
+- Plan Zrównoważony na części starszych procesorów nie umiał wyjść z Wysokiej wydajności.
+- Laptop, który nie mówi o zasilaczu, oszczędzał energię także przy ładowaniu. Teraz K1 pyta baterię, a do tego zna ładowarki USB-C.
+- Gdy Intel RST ukrywa jedyny dysk, Instalator mówi o tym i podpowiada, co zmienić w BIOS-ie, także tam, gdzie dotąd tego nie rozpoznawał.
+- Karty przewodowe Realteka dostają poprawki producenta; bez nich te 2,5 Gb/s mogły gubić połączenie.
+
+### Warto wiedzieć
+- Starsze K1 nie otworzy dysku, który urósł: po powrocie do 0.32.3 albo starszej aplikacja startuje jak nowa. Jej dane czekają nietknięte na nowsze K1.
+- K1 był sprawdzany na trzech laptopach. Sterowniki innego sprzętu są prosto z Linuksa, więc głosy osób, które go mają, bardzo pomogą.
+
+### Jeszcze nie
+- Internet z iPhone'a po kablu, nowe karty Wi-Fi Qualcomma i większość kart Broadcoma, dźwięk najnowszych laptopów z Intelem, głośniki ze wzmacniaczami Cirrus albo TI, karty NVIDIA. Szybka grafika w przeglądarce nie działa jeszcze na wymienionych wyżej Radeonach.
+
+### Technika
+- To, co ustawia plan zasilania, jest w jednym pliku i ma test na udawanych komputerach (ADR 0129). Jądro urosło o ok. 3 MB i zajmuje ok. 14 MB pamięci więcej (ADR 0130).
+- Strefa widzi dysk 4 GB; system plików zaczyna od 2 GB i bierze następny, gdy wolne jest mniej niż 1 GB, a dla programów, które nie instalują się same, 256 MB. Format skarbca się nie zmienia (ADR 0131).
+- Discord dostaje własną `libnotify` K1, tę samą co Przeglądarka (ADR 0128).
+- Nowe testy w QEMU czytają i zapisują kartę SD, wkładają telefon, kartę udającą płytę i kartę bez sterownika, uruchamiają K1 na komputerze z dyskiem IDE i USB 1.1 oraz zapełniają dysk strefy, aż urośnie.
+
+## [0.32.4] — 2026-12-27
+
+**Discord updates again, and its messages show at the top right: the disk of an app now grows when it runs out of room.**
+
+### Added
+- **Notifications from Discord**, in the same place as those of the browser: a pill at the top right, the whole message under the pointer, the list under the bell, and a click brings Discord to the front. They show while Discord is open, also minimised. Settings → Notifications has a switch for it; in Discord itself you choose which messages it tells you about.
+
+### Fixed
+- **Discord repeating “Update failed — retrying”** ([#191](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/191)): every app had a disk of exactly 2 GB. An update puts the whole new version, over 500 MB, beside the old one, and on a disk that had filled up over time it no longer fit. Now the disk grows by itself, before the app starts and while it runs, up to 4 GB. Nothing is lost and you stay signed in.
+- **Settings → Apps** lists everything an app may use. Discord's list was cut after the second line.
+
+### Changed
+- Every session that remembers its data can grow the same way, the browser too. A bigger disk takes no more of your computer than what is really stored on it.
+
+### Good to know
+- An older K1 cannot open a disk that has grown: after going back to 0.32.3 or earlier the app starts as if it were new. Its data waits untouched for a newer K1.
+
+### Under the hood
+- The zone sees a 4 GB disk, its file system starts at 2 GB and takes the next one when less than 1 GB is free (256 MB for programs that do not install themselves). The format of the vault is the same (ADR 0131). A new test fills the disk of the test zone and reads a file from behind its old end after a restart.
+- Discord gets K1's own `libnotify`, the one the browser already uses, with the three functions Electron asks for besides (ADR 0128).
+
+### Po polsku
+
+**Discord znów się aktualizuje, a jego wiadomości widać w prawym górnym rogu: dysk aplikacji rośnie, gdy kończy się na nim miejsce.**
+
+Opis w K1: Powiadomienia z Discorda w prawym górnym rogu. Discord znów się aktualizuje, zamiast powtarzać „Update failed”: dysk aplikacji rośnie, gdy kończy się miejsce.
+
+### Dodane
+- **Powiadomienia z Discorda**, tam gdzie te z przeglądarki: pigułka w prawym górnym rogu, cała wiadomość pod kursorem, lista pod dzwonkiem, a kliknięcie pokazuje okno Discorda. Pokazują się, gdy Discord jest otwarty, także zminimalizowany. Przełącznik jest w Ustawienia → Powiadomienia, a o czym Discord ma mówić, wybiera się w nim samym.
+
+### Naprawione
+- **Discord powtarzający „Update failed — retrying”** ([#191](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/191)): każda aplikacja miała dysk równo 2 GB. Aktualizacja kładzie całą nową wersję, ponad 500 MB, obok starej, a na dysku, który z czasem się zapełnił, już się nie mieściła. Teraz dysk rośnie sam, przed startem aplikacji i w trakcie, najwyżej do 4 GB. Nic nie ginie i nie trzeba się logować od nowa.
+- **Ustawienia → Aplikacje** pokazują wszystko, do czego aplikacja ma dostęp. Lista Discorda urywała się po drugim wierszu.
+
+### Zmienione
+- Tak samo rośnie każda sesja, która pamięta dane, także w przeglądarce. Większy dysk zajmuje na komputerze tylko tyle, ile naprawdę na nim zapisano.
+
+### Warto wiedzieć
+- Starsze K1 nie otworzy dysku, który urósł: po powrocie do 0.32.3 albo starszej aplikacja startuje jak nowa. Jej dane czekają nietknięte na nowsze K1.
+
+### Technika
+- Strefa widzi dysk 4 GB, system plików zaczyna od 2 GB i bierze następny, gdy wolne jest mniej niż 1 GB (256 MB dla programów, które nie instalują się same). Format skarbca się nie zmienia (ADR 0131). Nowy test zapełnia dysk strefy próbnej i po ponownym otwarciu czyta plik zza jego dawnego końca.
+- Discord dostaje własną `libnotify` K1, tę samą co Przeglądarka, z trzema funkcjami, o które pyta dodatkowo Electron (ADR 0128).
+
+## [0.32.3] — 2026-12-27
+
+**More computers get online: USB Wi-Fi cards, the internet of an Android phone, and the Intel Wi-Fi of many laptops from 2013–2016. Older disks and Radeons too.**
+
+### Added
+- **USB Wi-Fi cards** from Atheros, Ralink, MediaTek and Realtek. K1 asks before it uses a new one, and prefers it to the built-in card. The common ones that first pretend to be a CD with Windows drivers are switched over by themselves.
+- **Internet from an Android phone** over a USB cable: turn on USB tethering in the phone, connect it, click “Allow”.
+- **Intel Wi-Fi 7260, 3160, 3168, the first 7265 and cards from before 2011:** K1 knew these cards but did not carry their files, so Wi-Fi never started. Now it does. The same goes for older Atheros, MediaTek and Realtek cards.
+- **Radeon HD 7000, R7 and R9 200 and processors like Kaveri and Kabini:** full screen resolution, brightness and sleep. Fast graphics in the browser does not work on them yet, and Settings say so.
+- **Older computers:** disks behind IDE controllers, mice and keyboards on USB 1.1, the keys of Sony, Eee PC, Xiaomi and Redmi laptops, Apple keyboards, more USB network adapters.
+
+### Changed
+- **Settings → Network** also lists a USB card K1 has no driver for, with its identifier, instead of showing nothing.
+- Realtek wired cards get the maker's fixes; without them the 2.5 Gb/s ones could lose the connection.
+
+### Not yet
+- Internet from an iPhone over a cable, new Qualcomm and most Broadcom Wi-Fi cards, sound of the newest Intel laptops, NVIDIA cards. The new drivers come straight from Linux; K1 was not tried on this hardware yet, so reports from people who have it are welcome.
+
+### Under the hood
+- The kernel grew by about 3 MB and takes about 14 MB more memory (ADR 0130). A new QEMU test plugs in a phone, a card pretending to be a CD and a card without a driver, and starts K1 on a computer with an IDE disk and USB 1.1.
+
+### Po polsku
+
+**Więcej komputerów z internetem: karty Wi-Fi na USB, internet z telefonu z Androidem i Wi-Fi Intela w wielu laptopach z lat 2013–2016. Do tego starsze dyski i Radeony.**
+
+Opis w K1: Internet na większej liczbie komputerów: karty Wi-Fi na USB, telefon z Androidem po kablu i Wi-Fi Intela w wielu laptopach z lat 2013–2016. Także starsze dyski i Radeony.
+
+### Dodane
+- **Karty Wi-Fi na USB** firm Atheros, Ralink, MediaTek i Realtek. K1 pyta, zanim użyje nowej, i woli ją od wbudowanej. Popularne karty, które najpierw udają płytę ze sterownikami dla Windowsa, przełącza sam.
+- **Internet z telefonu z Androidem** po kablu USB: w telefonie „Tethering przez USB”, kabel, w K1 „Pozwól”.
+- **Wi-Fi Intel 7260, 3160, 3168, pierwsze 7265 i karty sprzed 2011:** K1 znał te karty, ale nie miał ich plików, więc Wi-Fi nie ruszało. Teraz rusza. Tak samo starsze karty Atheros, MediaTek i Realtek.
+- **Radeony HD 7000, R7 i R9 200 oraz procesory takie jak Kaveri i Kabini:** pełna rozdzielczość, jasność i sen. Szybka grafika w przeglądarce jeszcze na nich nie działa i Ustawienia to mówią.
+- **Starsze komputery:** dyski za kontrolerami IDE, myszy i klawiatury na USB 1.1, klawisze laptopów Sony, Eee PC, Xiaomi i Redmi, klawiatury Apple, więcej przejściówek sieciowych na USB.
+
+### Zmienione
+- **Ustawienia → Sieć** pokazują też kartę USB, do której K1 nie ma sterownika, z jej identyfikatorem. Dotąd nie było tam nic.
+- Karty przewodowe Realteka dostają poprawki producenta; bez nich te 2,5 Gb/s mogły gubić połączenie.
+
+### Jeszcze nie
+- Internet z iPhone'a po kablu, nowe karty Wi-Fi Qualcomm i większość Broadcom, dźwięk najnowszych laptopów Intela, karty NVIDIA. Nowe sterowniki są prosto z Linuksa; na tym sprzęcie K1 nie był jeszcze sprawdzony, więc głosy osób, które go mają, bardzo pomogą.
+
+### Technika
+- Jądro urosło o ok. 3 MB i zajmuje ok. 14 MB pamięci więcej (ADR 0130). Nowy test w QEMU wkłada telefon, kartę udającą płytę i kartę bez sterownika oraz uruchamia K1 na komputerze z dyskiem IDE i USB 1.1.
+
+## [0.32.2] — 2026-12-27
+
+**K1 gets along with more computers: power plans, batteries, the keys of many laptops, SD cards, older Wi-Fi and sound cards.**
+
+### Added
+- **SD cards** in a laptop's reader show in Files like a USB stick: open, copy both ways, eject. The installer never offers them as a disk.
+- **Disks K1 could not see before:** eMMC memory of inexpensive laptops and NVMe disks behind Intel VMD.
+- **Laptop drivers** for Lenovo, HP, Dell, Acer, MSI, Samsung, Huawei, LG and Fujitsu: the power plan now also sets their own mode (fans, power limits), and their Fn keys reach K1.
+- **The sleep key** (Fn+F4 on a ThinkPad, Fn+F11 on a ROG Zephyrus) puts the computer to sleep.
+- **The Store says where its apps come from:** K1's public repository on GitHub. Each app also says whether its code is open: LibreOffice is open source, Discord is not.
+- **Older hardware:** Wi-Fi cards from Ralink, some from Broadcom and more from Realtek, sound chips from seven more makers, microphones of Ryzen laptops, touchpads of older Intel laptops, Aquantia network cards.
+
+### Changed
+- **Saving power on thin laptops:** many of their processors run at 1–2 GHz without turbo, and the saving plan made them crawl. There K1 now keeps turbo and stops at 2.4 GHz.
+
+### Fixed
+- The Balanced plan could not leave High performance on some older processors.
+- A laptop that does not report its charger saved power even while charging. K1 now asks the battery, and knows USB-C chargers.
+- When Intel RST hides the only disk, the installer says so and tells you what to change in the BIOS, also where it did not recognise this before.
+
+### Not yet
+- New Qualcomm and most Broadcom Wi-Fi cards, sound of the newest Intel laptops, speakers with Cirrus or TI amplifiers, NVIDIA cards. K1 was tried on three laptops; the drivers for the others come straight from Linux and wait for someone who has them.
+
+### Under the hood
+- What a plan sets lives in one file and is tested on the host against pretended computers (ADR 0129). A new QEMU test reads and writes an SD card.
+- Two findings of the nightly fuzzing are closed (#184): a message checked in place was refused by the test program, and a 34-megapixel input was only slow.
+
+### Po polsku
+
+**K1 dogaduje się z większą liczbą komputerów: plany zasilania, baterie, klawisze wielu laptopów, karty SD, starsze karty Wi-Fi i dźwiękowe.**
+
+Opis w K1: K1 działa na większej liczbie komputerów. Plany zasilania znają laptopy Lenovo, HP, Dell, Acer, MSI i innych, klawisz uśpienia usypia, a karty SD są w Plikach jak pendrive. Doszły dyski eMMC i dyski za Intel VMD oraz starsze karty Wi-Fi i dźwiękowe.
+
+### Dodane
+- **Karty SD** w czytniku laptopa są w Plikach jak pendrive: otwieranie, kopiowanie w obie strony, „Wysuń”. Instalator nigdy nie proponuje ich jako dysku.
+- **Dyski, których K1 dotąd nie widział:** pamięć eMMC tanich laptopów i dyski NVMe za Intel VMD.
+- **Sterowniki laptopów** Lenovo, HP, Dell, Acer, MSI, Samsung, Huawei, LG i Fujitsu: plan zasilania ustawia też ich własny tryb (wentylatory, limity mocy), a klawisze Fn docierają do K1.
+- **Klawisz uśpienia** (Fn+F4 w ThinkPadzie, Fn+F11 w ROG Zephyrusie) usypia komputer.
+- **Sklep mówi, skąd są aplikacje:** z publicznego repozytorium K1 na GitHubie. Przy każdej widać też, czy jej kod jest otwarty: LibreOffice jest open source, Discord nie.
+- **Starszy sprzęt:** karty Wi-Fi Ralink, część kart Broadcom i więcej kart Realtek, układy dźwiękowe siedmiu kolejnych producentów, mikrofony laptopów z Ryzenem, gładziki starszych laptopów z Intelem, karty sieciowe Aquantia.
+
+### Zmienione
+- **Oszczędzanie na cienkich laptopach:** wiele ich procesorów ma bez turbo 1–2 GHz i plan oszczędny bardzo je spowalniał. Teraz K1 zostawia tam turbo i zatrzymuje się na 2,4 GHz.
+
+### Naprawione
+- Plan Zrównoważony na części starszych procesorów nie umiał wyjść z Wysokiej wydajności.
+- Laptop, który nie mówi o zasilaczu, oszczędzał energię także przy ładowaniu. Teraz K1 pyta baterię, a do tego zna ładowarki USB-C.
+- Gdy Intel RST ukrywa jedyny dysk, Instalator mówi o tym i podpowiada, co zmienić w BIOS-ie, także tam, gdzie dotąd tego nie rozpoznawał.
+
+### Jeszcze nie
+- Nowe karty Wi-Fi Qualcomma i większość kart Broadcoma, dźwięk najnowszych laptopów z Intelem, głośniki ze wzmacniaczami Cirrus albo TI, karty NVIDIA. K1 był sprawdzany na trzech laptopach; sterowniki pozostałych są prosto z Linuksa i czekają na kogoś, kto takie ma.
+
+### Technika
+- To, co ustawia plan, jest w jednym pliku i ma test na hoście na udawanych komputerach (ADR 0129). Nowy test w QEMU czyta i zapisuje kartę SD.
+- Dwa znaleziska nocnego fuzzingu są zamknięte (#184): komunikat sprawdzany w miejscu odrzucał sam program testowy, a obraz 34 Mpx był tylko powolny.
+
 ## [0.32.1] — 2026-12-27
 
 **Bluetooth and notifications on the Main branch: wireless keyboards, mice and headphones, and a bell for what is new.**

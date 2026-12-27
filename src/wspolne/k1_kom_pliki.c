@@ -11,7 +11,8 @@ int k1_kom_sprawdz_pendrive(const struct k1_komunikat *k, enum k1_kanal_kierunek
     int nosnik = k->obiekt >= 1 && k->obiekt <= K1_PENDRIVE_MAKS;
     switch (k->typ) {
     case K1_KOM_PENDRIVE:
-        return kier == K1_KIER_OD_NADZORCY && nosnik && w(k->a, 0, 1) && (k->a ? k->b >= 0 : k->b == 0) && zera(k, 2);
+        return kier == K1_KIER_OD_NADZORCY && nosnik && w(k->a, 0, 1) && (k->a ? k->b >= 0 : k->b == 0) &&
+               w(k->c, 0, k->a) && zera(k, 3);
     case K1_KOM_PENDRIVE_OTWORZ:
     case K1_KOM_PENDRIVE_PISZ:
     case K1_KOM_PENDRIVE_WYSUN:

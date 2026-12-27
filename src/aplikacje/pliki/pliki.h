@@ -194,7 +194,7 @@ enum { PEN_ZAMKNIETY = 1, PEN_CZEKA = 2, PEN_GOTOWY = 3 }; /* a stick's `stan`; 
 /* A stick by its number (from 1): plugged in (a place on the left), its size, the channel to its czytnik (-1: none), its
  * file system (PEN_STAN a) and its label ("": none). [0]: nothing. */
 extern struct nosnik {
-    int jest, fd, stan, system, wysuwany;
+    int jest, fd, stan, system, wysuwany, karta_sd;
     int32_t mib;
     char nazwa[K1_DOK_NAZWA];
 } nosniki[K1_PENDRIVE_MAKS + 1];
@@ -203,7 +203,7 @@ extern int n_pen, pen_laduje;      /* pen_laduje: the next list of the folder is
 int pen_ile(void);                 /* places of the sticks on the left */
 int pen_nr(int i);                 /* the stick of the i-th of them (from 0); 0: none */
 int pen_stan(void);                /* of the stick shown */
-const char *pen_nazwa(int nr);     /* its label, or "Pendrive 32 GB" */
+const char *pen_nazwa(int nr);     /* its label, or "Pendrive 32 GB", "Karta SD 32 GB" */
 void pendrive_start(void);
 void pendrive_otworz(int nr);      /* the place clicked */
 int pen_zapis(void);               /* K1 can write on the stick shown (not NTFS) */

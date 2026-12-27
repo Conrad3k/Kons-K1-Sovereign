@@ -133,7 +133,7 @@ int siec_brak_klik(int32_t x, int32_t y); /* the button: 1 = handled */
 void wifi_odbierz(const struct k1_komunikat *k); /* WIFI_STAN, WIFI_SIEC, WIFI_NAZWA (bateria_odbierz) */
 int wifi_jest(void);                             /* 1: a Wi-Fi card K1 uses */
 int wifi_stan_radia(void);                       /* K1_WIFI_*, -1 not known yet */
-void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_bez_obslugi);
+void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_bez_obslugi, int bez_zgody);
 int wifi_klik(int32_t x, int32_t y);             /* the switch: 1 = handled */
 void wifi_pokazane(void);                        /* the list is shown: ask nadzorca to look for networks */
 /* what wifi.c and wifi_haslo.c share (0.9.1 step 2) */
@@ -292,6 +292,7 @@ void sklep_ust_odbierz(const struct k1_komunikat *k); /* SKLEP_STAN, SKLEP_WERSJ
 void przelacznik_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_przycisk *g, const char *napis,
                        const char *nazwa, int nr, int wlaczony, int dostepny);
 int przelacznik_pod(const struct k1_przycisk *g, const char *napis, int32_t x, int32_t y);
+int sklep_ust_jest(int nr);   /* 1: the application of zone nr is installed */
 int sklep_ust_zakladki(void); /* 1: one is installed — the tabs "Ze Sklepu | Otwieranie plików" */
 int sklep_ust_pliki(void);    /* 1: the default applications of file types are shown (no tabs, or that tab) */
 void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m);

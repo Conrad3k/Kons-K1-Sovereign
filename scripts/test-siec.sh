@@ -346,7 +346,7 @@ with open(znak, "wb") as f:
 siec = s.SiecTestowa(out)
 router = s.Router(siec, dzierzawa=600)
 qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--log", log, "--monitor", mon, "--czas", str(int(limit)),
-                         "--obraz", obraz, "--pamiec", "1112"] + sys.argv[5:] +
+                         "--obraz", obraz, "--pamiec", "1128"] + sys.argv[5:] +
                         ["--qemu", siec.qemu("e1000e") + f" -rtc base=2001-01-01T12:00:00 -drive if=none,id=znak,file={znak},"
                          "format=raw,readonly=on -device virtio-blk-pci,drive=znak,serial=k1-test-opis-s150,addr=0x1e"])
 q = Maszyna(log, mon, out, limit, "siec-strefa")

@@ -6,15 +6,14 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.1 (Główna i Beta) — Bluetooth i powiadomienia.
-Następny temat: do ustalenia przez właściciela.
+Stan: 0.32.5 (Główna i Beta) — więcej sprzętu, dysk aplikacji rośnie, powiadomienia z Discorda.
+Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
 Data: 2026-12-27.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
   
 0. TERAZ
 -----------------------------------------------
-    [~] zgłoszenie #179: transmisje na żywo z YouTube — brakowało dźwięku AAC; poprawka w 0.32.0, właściciel sprawdza na Zephyrusie
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
     [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
@@ -73,9 +72,13 @@ Laptop i zasilanie:
         AMD (ABM; ADR 0096)
     [ ] inne klawisze Fn poza głośnością, jasnością i snem; podświetlenie klawiatury ASUS
     [ ] MacBooki: gładziki SPI (applespi), Magic Trackpad przez Bluetooth, klawisz Fn i podświetlenie klawiatury, Wi-Fi, kamera
-    [ ] gładziki na LPSS starszych Inteli i Atomów; laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie)
-    [ ] Wi-Fi: Qualcomm ath11k / ath12k i Broadcom (brcmfmac); sieci tylko WPA3 (SAE, 6 GHz), firmowe i uczelniane z loginem
-        (WPA2-Enterprise, eduroam), sieci ukryte; karty na USB; losowy adres karty; logowanie na stronie w sieciach otwartych
+    [ ] laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie)
+    [ ] zgodność ze sprzętem dalej (ADR 0129; każdy punkt to osobny krok z plikami producenta i testem na sprzęcie): dźwięk przez SOF
+        (nowsze Intele z mikrofonem na DSP), wzmacniacze Cirrus i TI (TAS2781), AMD PMF (profil pracy nowszych Ryzenów),
+        Radeony sprzed 2012 (sterownik radeon; dziś obraz z firmware) i szybka grafika na GCN 1–2, gładziki przez SMBus, Toshiba i stare Samsungi,
+        Surface, Hyper-V, internet z iPhone'a po USB i z modemów komórkowych, napędy CD i DVD z nagrywaniem (życzenie właściciela), stan ładowarki USB-C (UCSI), wentylatory i próg ładowania baterii w Ustawieniach
+    [ ] Wi-Fi: Qualcomm ath11k / ath12k i Broadcom (brcmfmac — nowsze MacBooki); sieci tylko WPA3 (SAE, 6 GHz), firmowe i uczelniane z loginem
+        (WPA2-Enterprise, eduroam), sieci ukryte; losowy adres karty; logowanie na stronie w sieciach otwartych
     [ ] Bluetooth: mikrofon słuchawek (HFP), ich przyciski (AVRCP), klawiatura na ekranie hasła, AR3011/AR3012; IPv6
     [ ] K1 na stare laptopy 32-bit / BIOS jako boczna wersja, po 1.0 (Kons-OS#99)
 
@@ -102,6 +105,8 @@ Języki, Instalator, aktualizacje:
 
 Pliki i dokumenty:
     [ ] rozpakowywanie ZIP w Plikach (w osobnym procesie, jak dekoder) i „Spakuj”
+    [ ] napędy CD i DVD, także na USB: płyty w Plikach jak pendrive, odtwarzanie płyt audio w Muzyce i nagrywanie płyt (właściciel,
+        2026-12-27); jądro nie ma dziś sterownika napędu, więc przy okazji Przeglądarka z ISO (niżej, „Strefy i przeglądarka”)
     [ ] zapis na pendrive'y NTFS; przenoszenie plików między folderami pendrive'a; dyski w sieci lokalnej (SMB) — w osobnej strefie
     [ ] „Nowy dokument / arkusz / prezentacja” w Plikach i na pulpicie, gdy LibreOffice jest zainstalowany; motyw K1
         w LibreOffice przy otwartym oknie
@@ -151,7 +156,16 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA i 0.32.0 BETA (z nią 0.31.5 BETA) właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
+Sprzęt, którego dotyczą 0.32.2 i 0.32.3 — do sprawdzenia przy okazji (QEMU go nie udaje):
+  [ ] telefon z Androidem kablem, w telefonie „Tethering przez USB”: okienko „Podłączono nową kartę sieciową”, „Pozwól” — strona się otwiera, a Ustawienia →
+      Sieć → Karty sieciowe mówią „Telefon: internet przez USB”
+  [ ] karta Wi-Fi na USB: okienko ze zgodą, lista sieci, połączenie; po wyjęciu wraca karta wbudowana. Gdy na liście kart jest
+      „Brak sterownika” — zdjęcie z identyfikatorem
+  [ ] ktoś z komputerem sprzed 2015 (np. Celeron J1800): Wi-Fi i internet z telefonu
+  [ ] karta SD w czytniku X230 i IdeaPada: „Karta SD” w Plikach, kopia w obie strony, „Wysuń”
+  [ ] raport na pendrive — dział „Energia” mówi, ile wątków procesora, jakie turbo i profil laptopa ustawił plan
+
+0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA, 0.32.0 BETA (z nią 0.31.5 BETA) i 0.32.4 BETA (z nią 0.32.2 i 0.32.3 BETA) właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
   [ ] VirtualBox, nowa maszyna z ISO bez zmieniania kart: ekran powitalny z wyborem języka, sieć, dźwięk próby; Przeglądarka mówi, że
       nie ma jej na płycie. Do sprawdzenia przy okazji: obraz USB jako dysk maszyny z „Enable Nested VT-x/AMD-V” i przeglądarka w niej
   [ ] raport na pendrive: „W+X mappings: passed” i wiersz „microcode: … revision …”

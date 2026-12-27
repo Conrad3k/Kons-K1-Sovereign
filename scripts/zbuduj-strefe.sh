@@ -154,6 +154,9 @@ mkdir -p "$B/usr/lib/k1" "$B/usr/share/k1" "$B/etc/gtk-3.0" "$B/dev" "$B/proc" "
 install -m 0555 "$K1_BUDOWA/bin/gosc" "$B/init"
 install -m 0555 "$K1_BUDOWA/bin/kompozytor" "$K1_BUDOWA/bin/przekaznik" "$K1_BUDOWA/bin/agent" "$B/usr/lib/k1/" # 0.11.0: agent
 install -m 0444 "$MODUL" "$B/usr/lib/k1/" # 0.28.5 (ADR 0105): K1's window of files in the programs that use GTK
+# 0.32.4 (ADR 0128): K1's libnotify — what a program tells the user goes to K1. In K1's own folder: Discord's layer has
+# Debian's under the usual name, so gosc/aplikacja.c shows Discord this folder first
+install -m 0444 "$POWIAD" "$B/usr/lib/k1/libnotify.so.4"
 install -m 0444 "$K1_REPO/strefy/klawiatura-pl.xkb" "$B/usr/share/k1/klawiatura.xkb"
 install -m 0444 "$K1_REPO/strefy/przegladarka/gtk-settings.ini" "$B/etc/gtk-3.0/settings.ini" # S28: no window buttons
 printf 'root:x:0:0::/:/nonexistent\nk1:x:1000:1000::/home/k1:/nonexistent\n' > "$B/etc/passwd"
@@ -193,9 +196,7 @@ w_strefie "$LIB/glib-2.0/glib-compile-schemas" "$W/usr/share/k1/schematy"
 install -m 0444 "$K1_REPO/strefy/przegladarka/adwaita-dark.css" "$W/usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css"
 # 0.13.2 step 2 (ADR 0063 pkt 7): our FFmpeg — H.264 and AAC (Firefox's built-in ffvpx has neither)
 nasze_biblioteki "$K1_BUDOWA/ffmpeg/inst" "$WLIB"
-# 0.32.0 (ADR 0128): K1's libnotify — what Firefox tells the user goes to K1. Only here: an application from the Sklep has
-# the real one from its own packages
-install -m 0444 "$POWIAD" "$WLIB/libnotify.so.4"
+ln -s ../k1/libnotify.so.4 "$WLIB/libnotify.so.4" # 0.32.0 (ADR 0128): Firefox finds K1's libnotify under the usual name
 # warstwa_dobra KATALOG NAZWA — the layer lies over the base: what the base's lists were made from it must not change,
 # and no file in both (0.14.0 step 3: for the browser and every application from the Sklep)
 warstwa_dobra() {

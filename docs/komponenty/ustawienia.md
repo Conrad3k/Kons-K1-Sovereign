@@ -73,7 +73,7 @@ ekranie zabezpieczeń (ADR 0061): okno aplikacji nigdy nie prosi o hasło K1.
 
 ## Powiadomienia
 Przełącznik wszystkich powiadomień (bez nich znika też dzwonek), „Nie przeszkadzać” (to samo co w okienku dzwonka) i lista, co może je
-pokazywać: nowa wersja K1 i każda strefa ze zgodą `K1_ZGODA_POWIADOMIENIA`. Sesje Bank i Prywatna są na start wyłączone, bo treść widać na
+pokazywać: nowa wersja K1 i każda strefa ze zgodą `K1_ZGODA_POWIADOMIENIA` (aplikacja ze Sklepu — gdy jest zainstalowana). Sesje Bank i Prywatna są na start wyłączone, bo treść widać na
 ekranie. Zapis: `K1_UST_POWIADOMIENIA` i `K1_UST_POWIAD_STREFY` w ustawieniach ekranu; słucha ich gui (`gui.md`, „Powiadomienia”).
 
 ## Aplikacje
@@ -106,7 +106,8 @@ Sekcja jest na liście tylko z kartą Bluetooth. Kanał do usługi `bluetooth` p
   czerwona ramka i „Złe hasło. Spróbuj jeszcze raz.”. Esc zamyka wiersz, wyjście z sekcji czyści wpisane hasło.
 - **Hasło idzie prosto do usługi siec** (fd 6, `KANAL_DO_SIECI`: `WIFI_HASLO`, `WIFI_WYBRANA`, `WIFI_POLACZ`, `WIFI_ZAPOMNIJ`), nie
   przez nadzorcę. Stan wraca w `WIFI_POLACZENIE`.
-- **„Karty sieciowe”:** kafelek na każdą kartę (nazwa z tabeli `K1_KARTY_SIECIOWE` albo rodzaj i identyfikator, plakietka stanu),
+- **„Karty sieciowe”:** kafelek na każdą kartę (nazwa z tabeli `K1_KARTY_SIECIOWE` albo rodzaj i identyfikator, plakietka stanu; telefon to
+  „Telefon: internet przez USB”, karta USB bez sterownika — „Brak sterownika”, druga karta Wi-Fi — „Nieużywana”),
   pod nimi szczegóły karty przewodowej: sterownik, łącze, MAC, adres z maską i routerem.
 - **Karta, która nie odpowiada, albo jej brak** (`siec_brak.c`): zamiast listy sieci zdanie, co pomaga, i „Uruchom kartę ponownie”
   (`SIEC_SZUKAJ`; robi to nadzorca — `siec.md`).

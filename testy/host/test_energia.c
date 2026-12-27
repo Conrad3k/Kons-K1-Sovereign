@@ -31,7 +31,9 @@ static void t_pci_auto(void)
     EXPECT(k1_energia_pci_auto(0x010802u) == 1);
     EXPECT(k1_energia_pci_auto(0x020000u) == 1);
     EXPECT(k1_energia_pci_auto(0x028000u) == 1);
+    EXPECT(k1_energia_pci_auto(0x010400u) == 1); /* the same controller in RAID mode, VMD */
     EXPECT(k1_energia_pci_auto(0x040300u) == 1);
+    EXPECT(k1_energia_pci_auto(0x040100u) == 1); /* HD Audio with a signal processor */
     EXPECT(k1_energia_pci_auto(0x048000u) == 1);
     EXPECT(k1_energia_pci_auto(0x080501u) == 1);
     EXPECT(k1_energia_pci_auto(0x0c0330u) == 1);
@@ -82,6 +84,25 @@ static void t_plany(void)
     n = k1_plan_nastawy(K1_PLAN_WYDAJNOSC, 1, 0);
     EXPECT(strcmp(n->epp, "performance") == 0 && strcmp(n->governor, "performance") == 0 && n->turbo && n->klatki == 0);
     EXPECT(k1_plan_nastawy(99, 1, 1) == k1_plan_nastawy(K1_PLAN_ZROWNOWAZONY, 1, 1)); /* never NULL */
+}
+
+/* ADR 0129: the governor out of the driver's own list */
+static void t_governor(void)
+{
+    const char *sam = "performance powersave\n", *jadro = "powersave performance schedutil\n", *g;
+    /* the driver picks the clock and takes a preference: always its dynamic governor */
+    EXPECT((g = k1_energia_governor(sam, "schedutil", 1)) != NULL && strcmp(g, "powersave") == 0);
+    EXPECT((g = k1_energia_governor(sam, "performance", 1)) != NULL && strcmp(g, "powersave") == 0);
+    EXPECT((g = k1_energia_governor(sam, "performance", 0)) != NULL && strcmp(g, "performance") == 0);
+    EXPECT((g = k1_energia_governor(sam, "schedutil", 0)) != NULL && strcmp(g, "powersave") == 0);
+    /* the kernel picks it: never "powersave" */
+    EXPECT((g = k1_energia_governor(jadro, "schedutil", 0)) != NULL && strcmp(g, "schedutil") == 0);
+    EXPECT((g = k1_energia_governor(jadro, "schedutil", 1)) != NULL && strcmp(g, "schedutil") == 0);
+    EXPECT((g = k1_energia_governor(jadro, "performance", 0)) != NULL && strcmp(g, "performance") == 0);
+    EXPECT(k1_energia_governor("", "schedutil", 0) == NULL && k1_energia_governor("performance\n", "schedutil", 0) == NULL);
+    /* the base clock: too slow to live without turbo */
+    EXPECT(k1_energia_za_wolny(1300000) && k1_energia_za_wolny(1999999) && !k1_energia_za_wolny(2000000));
+    EXPECT(!k1_energia_za_wolny(0) && !k1_energia_za_wolny(-1));
 }
 
 static void t_lista(void)
@@ -137,6 +158,7 @@ int main(void)
     t_pci_auto();
     t_usb_auto();
     t_plany();
+    t_governor();
     t_lista();
     t_karta();
     t_zapis();

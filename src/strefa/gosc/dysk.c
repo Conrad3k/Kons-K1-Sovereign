@@ -22,7 +22,7 @@
 
 int dysk_montuj(const char *gdzie, int wykonywalny)
 {
-    uint64_t bajty = 0;
+    uint64_t bajty = 0, caly, wolne;
     char dysk[32] = "";
     int fd = dysk_o_id("k1-strefa-dane", dysk, sizeof dysk) ? open(dysk, O_RDONLY | O_CLOEXEC) : -1;
     if (fd < 0 || ioctl(fd, (int)BLKGETSIZE64, &bajty) != 0)
@@ -39,7 +39,9 @@ int dysk_montuj(const char *gdzie, int wykonywalny)
         loguj("dysk: montowanie nieudane (%s) — dane tylko w pamięci", strerror(errno));
         return -1;
     }
-    loguj("dysk: %llu MiB, zamontowany", (unsigned long long)(bajty >> 20));
+    if (dysk_wolne(gdzie, &caly, &wolne) == 0)
+        loguj("dysk: %llu MiB z %llu, wolne %llu MiB, zamontowany", (unsigned long long)caly,
+              (unsigned long long)(bajty >> 20), (unsigned long long)wolne);
     return 0;
 }
 
@@ -104,9 +106,10 @@ void dysk_proba_zwalniania(const char *gdzie)
     loguj("dysk: zapisane i usunięte %d MiB, wolne miejsce oddane: %s", i, bajty > 0 ? "tak" : "nie");
 }
 
-/* A session: a process of its own gives the free space back (R87) — DYSK_ZWALNIAJ_S after the start, when the program is
- * up and the disk quiet, then every hour. It ends with the session (sesja_koniec kills everything first). */
-void dysk_zwalniaj(const char *gdzie)
+/* A session: a process of its own looks after the disk's room every DYSK_PILNUJ_S (dysk_rosnie.c) and gives the free
+ * space back (R87) — DYSK_ZWALNIAJ_S after the start, when the program is up and the disk quiet, then every hour. It ends
+ * with the session (sesja_koniec kills everything first). */
+void dysk_pilnuj(const char *gdzie, unsigned zapas)
 {
     pid_t p = fork();
     if (p != 0) {
@@ -116,9 +119,14 @@ void dysk_zwalniaj(const char *gdzie)
     }
     (void)syscall(SYS_close_range, 3u, ~0u, 0u); /* nothing of the session but the log */
     setpriority(PRIO_PROCESS, 0, 19);
-    for (unsigned s = DYSK_ZWALNIAJ_S;; s = 3600) {
+    for (unsigned t = DYSK_PILNUJ_S, kiedy = DYSK_ZWALNIAJ_S;; t += DYSK_PILNUJ_S) {
         long long bajty;
-        sleep(s);
+        sleep(DYSK_PILNUJ_S);
+        if (zapas > 0 && dysk_powieksz(gdzie, zapas) < 0)
+            zapas = 0; /* once is enough: the reason is in the log */
+        if (t < kiedy)
+            continue;
+        kiedy = t + 3600;
         bajty = zwolnij_wolne(gdzie);
         loguj("dysk: wolne miejsce oddane: %lld MiB", bajty >= 0 ? bajty >> 20 : -1);
         if (bajty < 0)

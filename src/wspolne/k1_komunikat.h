@@ -513,7 +513,7 @@ enum k1_komunikat_typ {
     K1_KOM_POKAZ_APL = 23,     /* to gui: obiekt=0, a=application 1..K1_APL_MAKS — show its window (it was asked to open a file) */
     /* nadzorca ↔ Pliki (0.8.0 step 3, ADR 0031; Pliki's fd 6): the USB sticks (0.30.0, ADR 0116: up to K1_PENDRIVE_MAKS) */
     K1_KOM_PENDRIVE = 24,        /* to Pliki: obiekt=stick 1..K1_PENDRIVE_MAKS, a=1 it is plugged in (not a K1 one) / 0 it
-                                  * went, b=its size in MiB (a=0: 0) */
+                                  * went, b=its size in MiB (a=0: 0), c=1 it is an SD card (0.32.2; a=0: 0) */
     K1_KOM_PENDRIVE_OTWORZ = 25, /* from Pliki: obiekt=stick — start czytnik for it, or a channel to the one that runs
                                   * (reply: PENDRIVE_KANAL, or PENDRIVE a=0) */
     K1_KOM_PENDRIVE_KANAL = 26,  /* to Pliki: obiekt=stick; + 1 fd: the channel to its czytnik */
@@ -1267,7 +1267,9 @@ enum { K1_STREFA_TRYB_SKLEP = 27 };
 enum { K1_STREFA_TRYB_APLIKACJA = 28 };
 /* 0.32.0 (ADR 0128): notifications of the test zone, honest then hostile (gosc/powiad_proba.c) */
 enum { K1_STREFA_TRYB_POWIAD = 29 };
-#define K1_STREFA_TRYB_MAKS 29
+/* 0.32.4 (ADR 0131): as TRYB_DYSK, its full disk grows past 2 GiB; the next run reads what is there */
+enum { K1_STREFA_TRYB_DYSK_ROSNIE = 30 };
+#define K1_STREFA_TRYB_MAKS 30
 /* 0.10.5 step 4 (D8): the smallest picture of a zone's window the user can drag it to */
 #define K1_OKNO_MIN_SZER 640
 #define K1_OKNO_MIN_WYS 480
@@ -1377,10 +1379,12 @@ _Static_assert(K1_TAPETY < K1_TAPETA_ZDJECIE, "k1_komunikat: the photo wallpaper
 #define K1_ZDJECIE_KAWALKI 12     /* 2560 × 1600 × 3 bytes */
 /* 0.10.0 step 5 (T11): the disk of a zone that remembers — pieces of K1_STREFA_DYSK_KAWALEK, piece i is object
  * K1_OB_DYSK + i of the zone's owner (the profile of its row of K1_STREFY); only a zone's VMM may use them (skarbiec
- * checks the owner). A piece never written is read from the zone's empty disk (/rdzen/strefy/dysk.img). */
+ * checks the owner). A piece never written is read from the zone's empty disk (/rdzen/strefy/dysk.img: 2 GiB), one behind
+ * its end is zeros. 0.32.4 (ADR 0131): 4 GiB, 2 GiB before — the guest's file system starts at 2 GiB and grows when little
+ * is free (gosc/dysk_rosnie.c); the pieces are all the numbers there are below K1_OB_OBRAZ. */
 #define K1_OB_DYSK 65536u
 #define K1_STREFA_DYSK_KAWALEK (64u << 10)
-#define K1_STREFA_DYSK_KAWALKI 32768u /* 2 GiB */
+#define K1_STREFA_DYSK_KAWALKI 65536u /* 4 GiB */
 /* 0.14.0 step 1b (ADR 0066 pkt 4, T4): the image of an application from the Sklep — the bytes of its layer (data, then
  * its hash tree: as an image of the A/B slot) in pieces of K1_OBRAZ_KAWALEK, piece i is object K1_OB_OBRAZ + i of the
  * zone's owner (the profile of its row); then object K1_OB_OBRAZ_SKROT: the line of the image (k1_obraz_strefy.h) that
@@ -1391,6 +1395,7 @@ _Static_assert(K1_TAPETY < K1_TAPETA_ZDJECIE, "k1_komunikat: the photo wallpaper
 #define K1_OBRAZ_KAWALEK (1u << 20) /* = K1_SKARB_MAKS */
 #define K1_OBRAZ_KAWALKI 1024u /* 1 GiB: K1_OBRAZ_STREFY_MAKS */
 #define K1_OB_OBRAZ_SKROT (K1_OB_OBRAZ + K1_OBRAZ_KAWALKI)
+_Static_assert(K1_OB_DYSK + K1_STREFA_DYSK_KAWALKI <= K1_OB_OBRAZ, "kawałki dysku strefy a obrazy aplikacji");
 /* 0.14.0 step 2b (ADR 0066 pkt 6): two places for an application's image — the one it runs and a new one downloaded in
  * the background, which replaces it only after its first good start. Place m holds the objects
  * k1_ob_obrazu(m, i): pieces i < K1_OBRAZ_KAWALKI, then its line (i = K1_OBRAZ_KAWALKI; place 0's line is

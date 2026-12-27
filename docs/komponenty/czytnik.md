@@ -26,8 +26,9 @@ przekazują dalej bez czytania.
 | 106 | `pread64`, `memfd_create` | brak ścieżek | 96 MiB, 1 proces; `RLIMIT_FSIZE` 17 MiB (memfd to najwyżej kawałek 1 MiB i nazwa) | fd 3: nadzorca (kanały klientów), fd 4: cały pendrive tylko do odczytu; potem kanały klientów, do sześciu (`K1_PEN_KLIENTOW`) |
 
 ## Przebieg
-1. Po każdym zdarzeniu dysku (i co 10 s) nadzorca szuka pendrive'ów: całe dyski USB z nośnikiem, bez partycji `K1-EFI` i `K1-DANE`
-   (`k1_pendrive_spis`, sysfs), do czterech. Każdy dostaje numer 1–4 na czas włożenia: `PENDRIVE` obiekt = numer, b = rozmiar.
+1. Po każdym zdarzeniu dysku (i co 10 s) nadzorca szuka pendrive'ów: całe dyski USB i karty SD z nośnikiem, bez partycji `K1-EFI` i `K1-DANE`
+   (`k1_pendrive_spis`, sysfs), do czterech. Każdy dostaje numer 1–4 na czas włożenia: `PENDRIVE` obiekt = numer, b = rozmiar, c = 1 karta SD
+   (Pliki piszą wtedy „Karta SD 32 GB”, ADR 0129).
 2. Pliki proszą o kanał (`PENDRIVE_OTWORZ`), gdy tylko widzą pendrive — bez tego nie znają jego nazwy. Nadzorca otwiera pendrive
    `O_RDONLY`, uruchamia czytnik tego numeru, daje mu kanał Plików (`PEN_KLIENT`), a drugi koniec Plikom (`PENDRIVE_KANAL`).
 3. Czytnik szuka systemu plików: na początku nośnika, potem w partycjach MBR (4 główne) albo GPT (do 128). Wysyła `PEN_STAN`:

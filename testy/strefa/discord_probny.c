@@ -2,18 +2,23 @@
  * Discord/discord in its "Discord.tar.gz"; gosc/aplikacja.c in the zone unpacks it and runs it as Discord. It tells the
  * test what it found by its exit code (the VMM logs it): whether it got the arguments and the proxy the launcher gives
  * Discord, which version it is (WERSJA, from the build), and — version 2 — whether HTTP CONNECT through the zone's relay
- * (127.0.0.1:1081, przekaznik/http.c) reaches the test server through K1's lacznik. Versions 3 and 4 start themselves
+ * (127.0.0.1:1081, przekaznik/http.c) reaches the test server through K1's lacznik, and (0.32.4) whether K1 takes its
+ * notification (49: it finds no K1's libnotify first, 48: K1 refused it). Versions 3 and 4 start themselves
  * again as a Discord that updated itself (0.30.2, #168): a process of its own session with no arguments, and the first one
  * quits with 0. Version 3 does it once (45: K1 started it again with its arguments), version 4 every time (46: after a
  * few such starts K1 left the program its own process). Static, built like gosc. */
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <poll.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
+
+#include "powiad_gniazdo.h"
 
 #ifndef WERSJA
 #error "WERSJA (1 to 4) from the build"
@@ -53,6 +58,27 @@ static int pulseaudio_dziala(void)
     close(fd);
     return ok;
 }
+
+#if WERSJA == 2
+/* What Discord's libnotify says to the agent, said here: the program is static. K1 answers one it does not take at once. */
+static int powiadomienie(void)
+{
+    static const char tekst[] = "Ola\0Hej! Gramy dzisiaj o ósmej?";
+    const char *l = getenv("LD_LIBRARY_PATH");
+    struct sockaddr_un a = { .sun_family = AF_UNIX, .sun_path = POWIAD_GNIAZDO };
+    struct pollfd p = { .events = POLLIN };
+    char b[POWIAD_G_NAGLOWEK + sizeof tekst - 1] = { POWIAD_G_NOWE };
+    uint32_t id = 1;
+    if (l == NULL || strcmp(l, "/usr/lib/k1") != 0 || access("/usr/lib/k1/libnotify.so.4", R_OK) != 0)
+        return 49;
+    memcpy(b + 1, &id, sizeof id);
+    memcpy(b + POWIAD_G_NAGLOWEK, tekst, sizeof tekst - 1);
+    p.fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+    if (p.fd < 0 || connect(p.fd, (struct sockaddr *)&a, sizeof a) != 0 || write(p.fd, b, sizeof b) != (ssize_t)sizeof b)
+        return 48;
+    return poll(&p, 1, 4000) == 0 ? 0 : 48;
+}
+#endif
 
 #if WERSJA >= 3
 extern char **environ;
@@ -100,6 +126,11 @@ int main(int argc, char **argv)
         return 44; /* PulseAudio server not ready or not reachable */
 #if WERSJA >= 3
     return WERSJA == 3 && juz_byl() ? 45 : od_nowa();
+#endif
+#if WERSJA == 2
+    int zle = powiadomienie();
+    if (zle)
+        return zle;
 #endif
     if (WERSJA == 1)
         return 41;

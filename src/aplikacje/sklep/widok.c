@@ -125,7 +125,7 @@ static void lista(struct k1_obraz *okno, const struct k1_motyw *m)
     k1_przewijane_koniec(okno, m, p);
 }
 
-/* What the catalog's state says, at the bottom of the list (or nothing). */
+/* What the catalog's state says, under the list (or nothing). */
 static const char *o_katalogu(void)
 {
     if (!siec && katalog != K1_SKLEP_KAT_DOBRY)
@@ -139,7 +139,7 @@ static const char *o_katalogu(void)
 static void stopka(struct k1_obraz *o, const struct k1_motyw *m)
 {
     const char *t = o_katalogu();
-    int32_t x = LEWA_X + 4, y = apl.wys - 24;
+    int32_t x = LEWA_X + 4, y = STOPKA_Y;
     if (!t[0])
         return;
     if (!siec) {
@@ -186,6 +186,11 @@ void widok_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
              LISTA_W - 4);
     lista(o, m);
     stopka(o, m);
+    /* 0.32.2 (the owner 2026-12-27: "żeby po prostu użytkownicy wiedzieli") — true of every row: the layers are files of
+     * the repository's release (sklep_katalog.c); the application's own code: the word beside its version (karta.c) */
+    zawiniety(o, K1_CZ_MALA, LEWA_X + 4, ZRODLO_Y, LISTA_W - 4,
+              T("Aplikacje pochodzą z publicznego repozytorium K1 na GitHubie. K1 i Sklep są open source."),
+              k1_kolor(m->tekst3, 255));
     if (wybrana >= 1 && wybrana <= K1_STREFY_MAKS && stany[wybrana].znany && stany[wybrana].stan != K1_SKLEP_BRAK)
         karta_rysuj(o, m);
     else

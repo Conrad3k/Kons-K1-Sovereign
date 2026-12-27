@@ -25,7 +25,7 @@ radiowych `regulatory.db` z podpisem `.p7s` (wireless-regdb, archiwum z sumą): 
 wbudowanym w źródła (`CFG80211_REQUIRE_SIGNED_REGDB`, `USE_KERNEL_REGDB_KEYS`; wybierają kod podpisów PKCS#7 —
 odstępstwo w `docs/komponenty/jadro.md`). Bez CRDA (program pomocniczy) i bez starego interfejsu `wireless extensions`.
 
-**T2 — rodziny kart.** PCIe w laptopach: Intel iwlwifi (DVM: X230 — 6205/6235/6300/2200/2230; MVM: 7265 … AX210/AX211;
+**T2 — rodziny kart.** [korekta: ADR 0129 — część kart Broadcom; ADR 0130 — karty na USB] PCIe w laptopach: Intel iwlwifi (DVM: X230 — 6205/6235/6300/2200/2230; MVM: 7265 … AX210/AX211;
 bez Wi-Fi 7 — IWLMLD), Qualcomm Atheros ath9k (bez pliku) i ath10k (QCA9377, QCA6174), Realtek (rtlwifi 8723BE/8821AE,
 rtw88 8822CE/8822BE/8821CE/8723DE, rtw89 8852BE), MediaTek MT7921E. Numer API pliku Intela = jedyny, który przyjmuje jądro
 6.18 (`iwlwifi/cfg/*.c`, `iwl-drv.c`: przecięcie zakresów MAC i RF). Razem 32 pliki, 27 MB. Bez kart Wi-Fi na USB

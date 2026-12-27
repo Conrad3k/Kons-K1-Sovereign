@@ -3,8 +3,16 @@
 #define K1_TEST_CZESC
 #include "test_komunikat.h"
 
+/* A message checked where it lies: read and written in the same place (fuzz_vsock did, and every one was refused — #184). */
+static void w_miejscu(void)
+{
+    struct k1_komunikat k = K(K1_KOM_SEN, 0, 1, 0, 0, 0, 0), m = k;
+    EXPECT(k1_komunikat_sprawdz(&m, sizeof m, K1_KIER_STEROWANIE, &m) == 0 && memcmp(&m, &k, sizeof k) == 0);
+}
+
 void sen(void)
 {
+    w_miejscu();
     /* the picture off and on: only nadzorca, on ekran's control channel */
     EXPECT(ok(K(K1_KOM_SEN, 0, 1, 0, 0, 0, 0), K1_KIER_STEROWANIE) && ok(K(K1_KOM_SEN, 0, 0, 0, 0, 0, 0), K1_KIER_STEROWANIE));
     EXPECT(zle(K(K1_KOM_SEN, 0, 2, 0, 0, 0, 0), K1_KIER_STEROWANIE) && zle(K(K1_KOM_SEN, 1, 1, 0, 0, 0, 0), K1_KIER_STEROWANIE));

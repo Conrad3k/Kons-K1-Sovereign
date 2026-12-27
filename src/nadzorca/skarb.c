@@ -66,7 +66,7 @@ int zacheta_hasla(void)
 static int kanal(int wlasciciel, int uid, int e)
 {
     int para[2], tak = 1;
-    int usb = skarb_dane[0] != '\0' && k1_dysk_na_usb(SYS, skarb_dane);
+    int usb = skarb_dane[0] != '\0' && k1_dysk_wymienny(SYS, skarb_dane);
     struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_SKARB_KLIENT, 0, wlasciciel, uid, usb, usb ? zapas_danych_mib() : 0,
                                               e);
     if (skarb_ster < 0 || skarbiec()->pid <= 0)

@@ -226,7 +226,7 @@ static void dyski(void)
     EXPECT(strcmp(w.d[1].nazwa, "sda") == 0 && w.d[1].rodzaj == K1_DYSK_SATA && w.d[1].sektor == 512);
     EXPECT(w.d[1].bajty == 625142448ull * 512 && strcmp(w.d[1].efi, "sda1") == 0 && strcmp(w.d[1].dane, "sda2") == 0);
     EXPECT(strcmp(w.zrodlo, "sdb1") == 0 && w.zrodel == 1);
-    EXPECT(k1_dysk_na_usb(sys, "sdb2") && !k1_dysk_na_usb(sys, "sda2"));
+    EXPECT(k1_dysk_wymienny(sys, "sdb2") && !k1_dysk_wymienny(sys, "sda2"));
     /* a second K1 stick: no source (which one would we copy?) */
     blok("pci0/usb3/3-1/3-1:1.0/host7/target7:0:0/7:0:0:0/block/sdc", "sdc1", "98304\n", "K1-EFI");
     EXPECT(k1_dyski_skanuj(sys, &w) == 0 && w.zrodlo[0] == 0 && w.zrodel == 2 &&
@@ -267,6 +267,28 @@ static void dyski(void)
         EXPECT(k1_pendrive_spis(sys, s, 3) == 2 && strcmp(s[0].nazwa, "sdd") == 0 && strcmp(s[1].nazwa, "sdf") == 0);
         EXPECT(s[0].bajty == 15000000ull * 512 && s[0].kolejny == 17 && s[1].kolejny == 0);
         EXPECT(k1_pendrive_spis(sys, s, 1) == 1 && strcmp(s[0].nazwa, "sdd") == 0 && k1_pendrive_spis(sys, s, 0) == 0);
+    }
+    /* 0.32.2 (ADR 0129): eMMC is a disk of the computer, an SD card is a medium like a stick */
+    {
+        struct k1_pendrive s[4];
+        char p[600];
+        plik("devices/pci0/mmc_host/mmc0/mmc0:0001/type", "MMC\n");
+        blok("pci0/mmc_host/mmc0/mmc0:0001/block", "mmcblk0", "122142720\n", NULL);
+        blok("pci0/mmc_host/mmc0/mmc0:0001/block/mmcblk0", "mmcblk0p1", "1048576\n", "K1-EFI");
+        blok("pci0/mmc_host/mmc0/mmc0:0001/block/mmcblk0", "mmcblk0boot0", "8192\n", NULL);
+        plik("devices/pci0/mmc_host/mmc1/mmc1:aaaa/type", "SD\n");
+        blok("pci0/mmc_host/mmc1/mmc1:aaaa/block", "mmcblk1", "62333952\n", NULL);
+        blok("pci0/mmc_host/mmc1/mmc1:aaaa/block/mmcblk1", "mmcblk1p1", "62325760\n", "Aparat");
+        snprintf(p, sizeof p, "%s/devices/pci0/mmc_host/mmc0/mmc0:0001/block/mmcblk0/device", baza);
+        EXPECT(symlink("../../../mmc0:0001", p) == 0);
+        snprintf(p, sizeof p, "%s/devices/pci0/mmc_host/mmc1/mmc1:aaaa/block/mmcblk1/device", baza);
+        EXPECT(symlink("../../../mmc1:aaaa", p) == 0);
+        EXPECT(k1_dysk_wymienny(sys, "mmcblk1") && k1_dysk_wymienny(sys, "mmcblk1p1"));
+        EXPECT(!k1_dysk_wymienny(sys, "mmcblk0") && !k1_dysk_wymienny(sys, "mmcblk0p1") && !k1_dysk_wymienny(sys, "mmcblk7"));
+        EXPECT(k1_dyski_skanuj(sys, &w) == 0 && w.n == 3 && strcmp(w.d[0].nazwa, "mmcblk0") == 0);
+        EXPECT(w.d[0].rodzaj == K1_DYSK_INNY && strcmp(w.d[0].efi, "mmcblk0p1") == 0 && w.d[0].dane[0] == 0);
+        EXPECT(k1_pendrive_spis(sys, s, 4) == 3 && strcmp(s[0].nazwa, "mmcblk1") == 0 && strcmp(s[1].nazwa, "sdd") == 0);
+        EXPECT(s[0].bajty == 62333952ull * 512);
     }
     /* 0.8.0 step 5: K1-DANE of the K1 stick as sysfs describes it (start, size, number, its disk) */
     {

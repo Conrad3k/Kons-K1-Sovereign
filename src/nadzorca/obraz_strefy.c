@@ -139,7 +139,7 @@ static int znajdz(const char *nazwa, const struct k1_obraz_strefy *o)
             }
             snprintf(sciezka, sizeof sciezka, SYS "/class/block/%s/uevent", n);
             if (k1_czytaj_plik(AT_FDCWD, sciezka, buf, sizeof buf) < 0 || strstr(buf, "\nPARTNAME=K1-EFI\n") == NULL ||
-                k1_dysk_na_usb(SYS, n) != (przebieg == 1))
+                k1_dysk_wymienny(SYS, n) != (przebieg == 1))
                 continue;
             if (z_k1_efi(nazwa, o, n, &fd))
                 break;

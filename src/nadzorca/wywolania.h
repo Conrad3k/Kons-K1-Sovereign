@@ -22,6 +22,7 @@
 #include <linux/loop.h>
 #include <linux/netlink.h>
 #include <linux/rtc.h>
+#include <linux/usbdevice_fs.h>
 
 #include "k1_bt.h"
 #include "k1_klatka.h"
@@ -73,6 +74,8 @@ static const struct k1_warunek wa_nadzorca[] = {
     /* the clock's hardware and its alarm (siec_zegar.c, sen.c), the lid (przyciski.c) */
     K1_IOCTL_N(RTC_RD_TIME), K1_IOCTL_N(RTC_SET_TIME), K1_IOCTL_N(RTC_WKALM_SET), K1_IOCTL_N(EVIOCGBIT(EV_SW, sizeof(long))),
     K1_IOCTL_N(EVIOCGSW(sizeof(long))),
+    /* a USB Wi-Fi card that says it is a CD of drivers: "eject" (siec_usb.c, ADR 0130) */
+    K1_IOCTL_N(USBDEVFS_DISCONNECT_CLAIM), K1_IOCTL_N(USBDEVFS_BULK),
 };
 
 #endif

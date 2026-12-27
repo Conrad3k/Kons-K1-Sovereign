@@ -137,17 +137,21 @@ static void uprawnienia(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     kolumna(o, m, TX + kol + 24, y, kol, T("Nigdy nie dostanie"), nigdy, 3, 0);
 }
 
-/* "wersja 1.0.2" beside the name (0.25.0, ADR 0094: each application has its own version) — the installed one, else the
- * one in the catalog; nothing while nadzorca has not said (no catalog). */
+/* "wersja 1.0.2 · open source" beside the name (0.25.0, ADR 0094: each application has its own version) — the installed
+ * one, else the one in the catalog; while nadzorca has not said (no catalog) — only the word about the code (0.32.2):
+ * from Debian's packages (its "main": free software only) — open; the maker's own package — only when Debian has not got
+ * the program and nobody but the maker may give it out (ADR 0070) — closed. */
 static void wersja(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y)
 {
     const struct sklep_wersje *v = &wersje[wybrana];
     uint32_t w = v->zainstalowana ? v->zainstalowana : v->w_katalogu;
-    char t[32], liczba[16];
-    if (w == 0 || x >= TX + TW)
+    const char *kod = k1_strefa(wybrana)->paczka_mib ? T("zamknięty kod") : T("open source");
+    char t[80], liczba[16], nr[32];
+    if (x >= TX + TW)
         return;
     k1_wersja_tekst(w, liczba, sizeof liczba);
-    snprintf(t, sizeof t, T("wersja %s"), liczba);
+    snprintf(nr, sizeof nr, T("wersja %s"), liczba);
+    snprintf(t, sizeof t, "%s%s%s", w ? nr : "", w ? " · " : "", kod);
     k1_tekst(o, K1_CZ_MALA, x, y, t, k1_kolor(m->tekst3, 255), TX + TW - x);
     k1_el(K1_EL_ZMIENNE, "Wersja aplikacji", x, y - 16, TX + TW - x, 20, 0);
 }

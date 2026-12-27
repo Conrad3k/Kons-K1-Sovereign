@@ -49,7 +49,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `dyski.c`, `inst_dyski.c`, `inst_mapa.c` | dyski dla Instalatora; z którego pendrive'a kopiować, kontroler RAID, zmiana listy (ADR 0102); mapa dysków |
 | `karta.c`, `karta_stan.c`, `karta_pomiar.c` | węzeł karty dla dekodera filmów i pośrednika; która karta śpi; obciążenie w Zasobach |
 | `jasnosc.c` | podświetlenie ekranu (ADR 0092) |
-| `bateria.c`, `energia.c`, `energia_usb.c`, `energia_ust.c` | bateria; plany zasilania (ADR 0096), sen urządzeń USB, zapis planu |
+| `bateria.c`, `energia.c`, `energia_plan.c`, `energia_usb.c`, `energia_ust.c` | bateria; plany zasilania (ADR 0096), jeden plan na tym komputerze (ADR 0129), sen urządzeń USB, zapis planu |
 | `bluetooth.c` | gniazda Bluetooth, węzły klawiatur i kanały klientów usługi `bluetooth` (ADR 0127) |
 | `dzwiek.c`, `dzwiek_karta.c` | kanały klientów usługi dźwięku; karta dla niej: kiedy gotowa, jej węzły, sen kodeka (ADR 0098) |
 | `karta_ratunek.c` | karta sieciowa albo dźwiękowa, która nie odpowiada: sterownik od nowa, zejście z magistrali |
@@ -57,8 +57,9 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | **Sieć** | |
 | `siec.c`, `siec_jadro.c`, `siec_stan.c` | karty i adresy (ADR 0039); ustawienia przez rtnetlink; stan dla pulpitu |
 | `siec_zgoda.c` | zgoda na nową kartę sieciową z USB (ADR 0120) |
+| `siec_usb.c` | karty USB bez sterownika na liście; „płyta ze sterownikami” wysunięta (ADR 0130) |
 | `siec_zegar.c` | gniazda do serwerów czasu, ustawienie zegara, porównanie z czasem serwera HTTPS |
-| `wifi.c`, `wifi_radio.c`, `wifi_nl.c`, `wifi_polacz.c` | karta i sieci wokół (ADR 0041); radio; nl80211; łączenie |
+| `wifi.c`, `wifi_karty.c`, `wifi_radio.c`, `wifi_nl.c`, `wifi_polacz.c` | karta i sieci wokół (ADR 0041); która karta Wi-Fi i zgoda na nią (ADR 0130); radio; nl80211; łączenie |
 | **Start, aktualizacje, ratunek** | |
 | `zwiad.c` | pytania do zwiadowcy: co jest na nośniku (ADR 0122) |
 | `rozruch.c`, `efi.c`, `efi_wpis.c` | miejsca A/B po starcie (ADR 0022); zmienne UEFI; wpis startowy „Kons K1” |
@@ -257,7 +258,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `sesja.c`, `sesja_petla.c`, `od_nowa.c`, `przegladarka.c`, `przegladarka_env.c` | sesja z oknem: przygotowanie i pętla; program, który po aktualizacji uruchomił się sam od nowa; Firefox; jego zmienne środowiska |
 | `jezyk.c`, `motyw.c`, `czas.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103); zegar gościa od K1 po śnie komputera |
 | `aplikacja.c`, `aplikacja_pliki.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); pliki z Plików dla programu dokumentów; paczka producenta, jej rozpakowanie |
-| `warstwa.c`, `dysk.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; pamięć i zram |
+| `warstwa.c`, `dysk.c`, `dysk_rosnie.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; jego powiększanie, gdy brakuje miejsca; pamięć i zram |
 | `kms.c`, `pulse.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku aplikacji; karta rozmów |
 | `pobieranie.c` | strefa pobierania: aktualizacje i Sklep |
 | **Strefa próbna** | |
@@ -296,10 +297,10 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `main.c`, `gtk.c` | okno „Otwórz” / „Zapisz jako” programu GTK → okno K1 (ADR 0105); sprawdzenie i podmiana funkcji GTK |
 | `fokus.c` | klawiatura dla strony, gdy znika okno startowe LibreOffice |
 
-## `src/strefa/powiad/` → `libnotify.so.4` w warstwie Przeglądarki
+## `src/strefa/powiad/` → `libnotify.so.4` w obrazie bazowym
 | Moduł | Co robi |
 |---|---|
-| `main.c` | funkcje libnotify, o które pyta Firefox; powiadomienie idzie do agenta (ADR 0128) |
+| `main.c` | funkcje libnotify, o które pytają Firefox i Discord; powiadomienie idzie do agenta (ADR 0128) |
 | `glib.c` | potrzebne funkcje GLib, szukane w programie, który bibliotekę załadował |
 
 ## `src/posrednik/` → `system/posrednik`
@@ -450,7 +451,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_posrednik.c`, `k1_posr_i915.c`, `k1_posr_amdgpu.c`, `k1_filmy.c` | sprawdzanie próśb: część wspólna, i915, amdgpu; filmy |
 | `k1_skala_auto.c`, `k1_skaluj.c`, `k1_ramka.c`, `k1_jasnosc.c`, `k1_opis.c`, `k1_schowek.c`, `k1_powiad.c`, `k1_napis.c` | skala automatyczna; zmiana wielkości obrazu; kolor ramki; jasność; opis ekranu; tekst schowka; tekst powiadomienia; napis z zewnątrz, który K1 pokazuje |
 | **Sieć, wejście, energia** | |
-| `k1_siec.c`, `k1_wifi.c`, `k1_bt.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; Wi-Fi; klienci usługi `bluetooth` i słowa logu; netlink; ramki UDP i plików strefy |
+| `k1_siec.c`, `k1_usb_siec.c`, `k1_wifi.c`, `k1_bt.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; karty sieciowe na USB (bez sterownika, „płyta”, wybór karty Wi-Fi); Wi-Fi; klienci usługi `bluetooth` i słowa logu; netlink; ramki UDP i plików strefy |
 | `k1_urz_wejscia.c`, `k1_energia.c`, `k1_bat_arch.c`, `k1_pomiar.c` | urządzenie wejścia; plany zasilania; historia baterii; pomiar drogi obrazu |
 | **Dźwięk** | |
 | `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_przelicz.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci, pierścienie i częstotliwości; tor dźwięku; zmiana częstotliwości; korektor; mikrofon; opis utworu |

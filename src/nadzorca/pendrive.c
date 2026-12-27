@@ -44,11 +44,12 @@ static void pokaz(int nr)
 {
     int jest = pen[nr].dysk.nazwa[0] != '\0' && !pen[nr].wysuniety;
     uint64_t mib = jest ? pen[nr].dysk.bajty >> 20 : 0; /* one that went has no size: Pliki refuse the message otherwise */
+    int sd = jest && strncmp(pen[nr].dysk.nazwa, "mmcblk", 6) == 0;
     if (pen_kanal < 0 || (!jest && !pen[nr].wyslany))
         return;
-    pliki_wyslij(k1_komunikat_nowy(K1_KOM_PENDRIVE, (uint32_t)nr, jest, mib > INT32_MAX ? INT32_MAX : (int32_t)mib, 0, 0, 0), -1);
+    pliki_wyslij(k1_komunikat_nowy(K1_KOM_PENDRIVE, (uint32_t)nr, jest, mib > INT32_MAX ? INT32_MAX : (int32_t)mib, sd, 0, 0), -1);
     pen[nr].wyslany = jest;
-    k1_log(TAG, "pendrive %d: %s", nr, jest ? "podłączony (Pliki pokazują go)" : "brak");
+    k1_log(TAG, "pendrive %d%s: %s", nr, sd ? " (karta SD)" : "", jest ? "podłączony (Pliki pokazują go)" : "brak");
 }
 
 void pendrive_nowy_kanal(void)

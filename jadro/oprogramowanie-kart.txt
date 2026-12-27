@@ -33,6 +33,18 @@ iwlwifi-so-a0-gf-a0.pnvm                     intel/iwlwifi/iwlwifi-so-a0-gf-a0.p
 iwlwifi-ma-b0-gf-a0-89.ucode                 intel/iwlwifi/iwlwifi-ma-b0-gf-a0-89.ucode           83c358a33c66bd41f753ee8e0e4fff5c9741694a397ac13a61e851e6bcf5dd6b
 iwlwifi-ma-b0-gf-a0.pnvm                     intel/iwlwifi/iwlwifi-ma-b0-gf-a0.pnvm               65ccc7ed05c0ecb3ea0374b607ecacfdc693df4e5cbf825a4c91f71ce8fa9b7b
 
+# Intel iwlwifi, starsze karty (ADR 0130) — MVM: 7260 i 3160 (Haswell, Bay Trail i Broadwell: laptopy i małe komputery 2013–2015), 7265 (wersje
+# sprzed „D”), 3168 (tanie laptopy 2016–2018); DVM: 1000 i 100 (2010–2011), 105 i 135 (tanie laptopy 2012–2013), 5100 / 5300 (2008–2010)
+iwlwifi-7260-17.ucode                        intel/iwlwifi/iwlwifi-7260-17.ucode                  5d81a6003df0228a497ad27f916ba2c979614b4c439b0f45a5f2873dc0607fe8
+iwlwifi-3160-17.ucode                        intel/iwlwifi/iwlwifi-3160-17.ucode                  0e893c1ed74c3186047508e93442b2d71a07dd5fac00d9dbdb68f34407d7be14
+iwlwifi-7265-17.ucode                        intel/iwlwifi/iwlwifi-7265-17.ucode                  91f699308f102a9ed90217d813bfdb355464ece958a4f8ac96bba5e9d77fe870
+iwlwifi-3168-29.ucode                        intel/iwlwifi/iwlwifi-3168-29.ucode                  3afae7bf4bb5fbb83a895ec7ad097b9fd20b7d8794f405c2823cbea5284e65c3
+iwlwifi-1000-5.ucode                         intel/iwlwifi/iwlwifi-1000-5.ucode                   8e5fae67b9b84d90fd806fb907707af0ede479351848547fbe8cdf1d74005f2b
+iwlwifi-100-5.ucode                          intel/iwlwifi/iwlwifi-100-5.ucode                    cba50730d97bf3bebfc8b66c47f2eb20d1a26472beccbc47171d1ff01586f240
+iwlwifi-105-6.ucode                          intel/iwlwifi/iwlwifi-105-6.ucode                    1cb5c90756de33f044ebf82e0a9295f73534577d6b011be3b79df98412880487
+iwlwifi-135-6.ucode                          intel/iwlwifi/iwlwifi-135-6.ucode                    db87dd4a4307bf5b553de80dd135598319fc6c8133dac8cc8d1673e9c27f5ee1
+iwlwifi-5000-5.ucode                         intel/iwlwifi/iwlwifi-5000-5.ucode                   da259ae4b436f4d166aad2139f23694c2737e25288095140a1809d60fe676247
+
 # Intel iwlwifi MLD — Wi-Fi 7 (0.14.8 krok 4, ADR 0078): BE200 (gl, karta M.2 — też w laptopach AMD), BE201 w Meteor / Arrow Lake
 # (bz) i w Lunar Lake (sc). Numer „cNNN” = najwyższy, o który prosi jądro 7.3 (cfg/bz.c, cfg/sc.c: *_UCODE_CORE_MAX).
 iwlwifi-gl-c0-fm-c0-c107.ucode               intel/iwlwifi/iwlwifi-gl-c0-fm-c0-c107.ucode         cb33a383c65f3bc3bb19db319f50eedcae07c2ea2e53bfb4c88173d0b51144ed
@@ -46,6 +58,10 @@ ath10k/QCA9377/hw1.0/firmware-6.bin          ath10k/QCA9377/hw1.0/firmware-6.bin
 ath10k/QCA9377/hw1.0/board-2.bin             ath10k/QCA9377/hw1.0/board-2.bin                     0fdcc7838f478da81704de88f7b33e28862110c6d5decf7818543f8e37e6cd98
 ath10k/QCA6174/hw3.0/firmware-6.bin          ath10k/QCA6174/hw3.0/firmware-6.bin                  04d3bad5efa3f9fbe3ba53fd3e25fa9b0585ed227eea8111303b4e08861f979d
 ath10k/QCA6174/hw3.0/board-2.bin             ath10k/QCA6174/hw3.0/board-2.bin                     66e83dde1c9af535df1fcd17c72971a96a263357300e921b358d35a353227d60
+
+# Qualcomm Atheros ath9k_htc — karty na USB (ADR 0130): AR9271 (TP-Link TL-WN722N v1 i podobne), AR7010
+ath9k_htc/htc_9271-1.4.0.fw                  ath9k_htc/htc_9271-1.4.0.fw                          78f7d592a95b419a02fde7440f30c606fc31a871cf0ce150ced40d4857173eb0
+ath9k_htc/htc_7010-1.4.0.fw                  ath9k_htc/htc_7010-1.4.0.fw                          737850aaf66ca13f82e0f5ca5e758f606f840c2f23c291350ab916bbf88e6f75
 
 # Realtek — rtw88: 8822CE, 8822BE, 8821CE, 8723DE; rtlwifi: RTL8723BE, RTL8821AE; rtw89: 8852BE, od 0.14.8 krok 4 także 8852AE,
 # 8852CE, 8851BE, 8852BE-VT (8852bt) i 8922AE (Wi-Fi 7); numer „-N” = najwyższy format, o który prosi jądro 7.3 (*_FW_FORMAT_MAX)
@@ -62,6 +78,55 @@ rtw89/rtw8851b_fw-1.bin                      rtw89/rtw8851b_fw-1.bin            
 rtw89/rtw8852bt_fw.bin                       rtw89/rtw8852bt_fw.bin                               b75914312181a2cd8a15fe65024d218e875324de9231ce2071e31513bffbffa3
 rtw89/rtw8922a_fw-4.bin                      rtw89/rtw8922a_fw-4.bin                              d11927f593c82879bd0437435475d7915a60932374747984b3dc906a23009dea
 
+# Starsze karty Realtek (ADR 0129): RTL8188EE, RTL8192CE i 8188CE (trzy wersje układu), RTL8192EE, RTL8723AE (dwie wersje układu)
+rtlwifi/rtl8188efw.bin                       rtlwifi/rtl8188efw.bin                               ca778610db58042c395141918b319c76df10a83dbd0aa9b3db6a9bb01c477cce
+rtlwifi/rtl8192cfw.bin                       rtlwifi/rtl8192cfw.bin                               1f4fae583e47e28b208a955a55e187e07ec44a0efcf0e0d357a7462d1f135618
+rtlwifi/rtl8192cfwU.bin                      rtlwifi/rtl8192cfwU.bin                              2d6ad600581c5792d2de9c2bd31617563dbbe50f2ba709acf35ea36158586f01
+rtlwifi/rtl8192cfwU_B.bin                    rtlwifi/rtl8192cfwU_B.bin                            a5a32fcb5c9876b63472aafaab4b6ec37104f23c48becb52e0b57c7a326d755b
+rtlwifi/rtl8192eefw.bin                      rtlwifi/rtl8192eu_nic.bin                            b15bc955fba2fc3abc093affe62c9f7284a0b84d4f13f8ce55366488dc9aad8b
+rtlwifi/rtl8723fw.bin                        rtlwifi/rtl8723fw.bin                                9b6d8f2546834b69abc675fe4450e5d92f6ecbeaa22619d9047b8e5f27909d4e
+rtlwifi/rtl8723fw_B.bin                      rtlwifi/rtl8723fw_B.bin                              a8d1b37e7585445f599de24f4b655b194857e2c836f450798be04f67b3898305
+
+# Realtek — reszta (ADR 0130): RTL8192SE i 8192DE na PCIe; karty na USB — rtl8xxxu (8188CU / 8192CU w trzech wersjach układu, 8188EU, 8188FU,
+# 8192EU, 8192FU, 8188GU / 8710BU w dwóch, 8723AU w trzech, 8723BU), rtw88 (8821AU / 8811AU, 8812AU, 8814AU). Pozostałe karty na USB biorą
+# pliki swoich odmian PCIe z wierszy wyżej
+rtlwifi/rtl8192sefw.bin                      rtlwifi/rtl8192sefw.bin                              a24d1c61251321b94943f8bd65b4110658cc4c94e61e2e643946d6e5008e4c5b
+rtlwifi/rtl8192defw.bin                      rtlwifi/rtl8192defw.bin                              618a5c9fbf96d60a9340abd740d75224ba47cd08dd4fbed05aae47a082155e78
+rtlwifi/rtl8192cufw_A.bin                    rtlwifi/rtl8192cufw_A.bin                            32846065b017c8b1d2d448e8c0ea2f5e741424809be49f2c6a6261339cd0b0cf
+rtlwifi/rtl8192cufw_B.bin                    rtlwifi/rtl8192cufw_B.bin                            479e5e6732b0e07cfcab4cc190b8c30465c0b7f8c0ed22d742bedd4412cbcf2a
+rtlwifi/rtl8192cufw_TMSC.bin                 rtlwifi/rtl8192cufw_TMSC.bin                         c083f2db36ef33d0ffffc979aba1d40f55fa9dc38dce50f26e0108a21c080286
+rtlwifi/rtl8188eufw.bin                      rtlwifi/rtl8188eufw.bin                              2ff74315287529dec2e50eb57d6e0c97d2116f28ae166773ccdf93b6360000c4
+rtlwifi/rtl8188fufw.bin                      rtlwifi/rtl8188fufw.bin                              e6189d6d7032b83f0ed4284629c43db66262449a866f33fd329e611239f62e1f
+rtlwifi/rtl8192eu_nic.bin                    rtlwifi/rtl8192eu_nic.bin                            b15bc955fba2fc3abc093affe62c9f7284a0b84d4f13f8ce55366488dc9aad8b
+rtlwifi/rtl8192fufw.bin                      rtlwifi/rtl8192fufw.bin                              3001f8b50176ede76d0cde20c7c7ff84ebe12331049e65e1a1a768b1d45b74de
+rtlwifi/rtl8710bufw_SMIC.bin                 rtlwifi/rtl8710bufw_SMIC.bin                         5601323d5840f81aae228545ef6a7285afefcc0979c286a296e3ec731d67177d
+rtlwifi/rtl8710bufw_UMC.bin                  rtlwifi/rtl8710bufw_UMC.bin                          ca3701b33c715136d818fd7fc95ef851c30f2fd9d5e265781094c7234fc7da01
+rtlwifi/rtl8723aufw_A.bin                    rtlwifi/rtl8723aufw_A.bin                            d63e39f41dd726b3a833e64fea44696c7b74ad595d31dcaae509b17d247f125c
+rtlwifi/rtl8723aufw_B.bin                    rtlwifi/rtl8723aufw_B.bin                            850374b96076ab4b854ee9dc42ef57f9bd6b24493b74ba6b609c690d17f1c552
+rtlwifi/rtl8723aufw_B_NoBT.bin               rtlwifi/rtl8723aufw_B_NoBT.bin                       a24af5491dbfa3937633049fc66576ed478dec60e7676263f00a2ce9dd22c25b
+rtlwifi/rtl8723bu_nic.bin                    rtlwifi/rtl8723bu_nic.bin                            a52b5a7be4841b4b2839eddf5122b3300a3610866abe4bb3c3c9e444c8ab7969
+rtw88/rtw8821a_fw.bin                        rtw88/rtw8821a_fw.bin                                4693ece655044d96f81bd3f3e8db14dc352b493219c4fd0a75788a6fbd9eac3c
+rtw88/rtw8812a_fw.bin                        rtw88/rtw8812a_fw.bin                                abdcca4e8bf76ebfba23d433de310ffefebd0ff9d01990639d4cd9602b32b71a
+rtw88/rtw8814a_fw.bin                        rtw88/rtw8814a_fw.bin                                aa6bf9d62b2d2d8a37254fd6d917ba2839888cdedc21850d4481874cb1d3d7cb
+
+# Ralink rt2800pci — RT2860…RT5390 i RT3290; Broadcom brcmsmac — BCM4313, BCM43224, BCM43225 (ADR 0129)
+rt2860.bin                                   rt2860.bin                                           67d5e8b32293cc2f31f67ebb112d4dabf1e23019a11c517036ba42cb48e4159c
+rt3290.bin                                   rt3290.bin                                           9e8e2b0228dac355af7002048d4706b562979d208b11389bcf6ac28f83f676c2
+brcm/bcm43xx-0.fw                            brcm/bcm43xx-0.fw                                    24668c702e723d2b1caebda047ee975ce16d7edf23788bc447dc12bcaf246b0f
+brcm/bcm43xx_hdr-0.fw                        brcm/bcm43xx_hdr-0.fw                                4aaa2ba62983d64b65f351908c59062a8a7c99100d190904c0e780d7c30f0dd0
+
+# Ralink rt2800usb — wszystkie karty RT27xx…RT55xx na USB; MediaTek, starsze (ADR 0130): MT7601U, MT7610U i MT7612U na USB (MT7612 ma jeden
+# plik dla obu), MT7610E / 7630E, MT7650E, MT7612E / 7662E i MT7663E na PCIe
+rt2870.bin                                   rt2870.bin                                           251b8918391eac6415d60dca239e415aad0177e885376f2a17782e64fcbbe317
+mt7601u.bin                                  mediatek/mt7601u.bin                                 4511b1d840e22aea2bf5fdca419c91c0d94cbfb291b9ac4f8be6d9100d1a7046
+mediatek/mt7610u.bin                         mediatek/mt7610u.bin                                 5a4268e9021bb587426ba624b425f1e660bfc82cd63b36ad3ce6fb9ce6751760
+mediatek/mt7610e.bin                         mediatek/mt7610e.bin                                 538d08c08f8fb5aa05cacf34e49aeb307e8b2dc094407fc655fbf3580c893953
+mediatek/mt7650e.bin                         mediatek/mt7650e.bin                                 7eecb7cd7637aed35d8f0e6b898a06d6e0b901e3b4e1d8ef3dae537a832efed2
+mt7662_rom_patch.bin                         mediatek/mt7662_rom_patch.bin                        6f0e871268f6e4d99196d90d89bcc09fe493d010366260a2cfcaa5dd66095f8c
+mt7662.bin                                   mediatek/mt7662.bin                                  f7e52492f58088cae50e51a54cca68e4abc5b74f7d0b6b731dbb4c04465a94b6
+mediatek/mt7663pr2h.bin                      mediatek/mt7663pr2h.bin                              534f2152f9b0f48dfcec9c1727b0bab9a3727a655d76d5ec818cc39a55602336
+mediatek/mt7663_n9_v3.bin                    mediatek/mt7663_n9_v3.bin                            d8b8488f37f65e41ded9a911950afb000d236b36e5aa94ad9650ad0c3a86fd45
+
 # MediaTek MT7921E (MT7921; od 0.14.8 krok 4 także MT7922 — ASUS ROG Zephyrus — i MT7902) i MT7925E (MT7925, Wi-Fi 7)
 mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin   mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin           a276c06c2b772adb50b86639d33c82824ff4c21d617feb78caea74c040b873f6
 mediatek/WIFI_RAM_CODE_MT7961_1.bin          mediatek/WIFI_RAM_CODE_MT7961_1.bin                  b94217a951518a9c14095765f367bc5dd7698f2dc033941d6f18fc2ebd6a2ab9
@@ -71,6 +136,45 @@ mediatek/WIFI_MT7902_patch_mcu_1_1_hdr.bin   mediatek/WIFI_MT7902_patch_mcu_1_1_
 mediatek/WIFI_RAM_CODE_MT7902_1.bin          mediatek/WIFI_RAM_CODE_MT7902_1.bin                  b5958ac72c71fb8405e080f52d378d02b484812b9f1010c8843727056bbfc998
 mediatek/mt7925/WIFI_MT7925_PATCH_MCU_1_1_hdr.bin mediatek/mt7925/WIFI_MT7925_PATCH_MCU_1_1_hdr.bin 8eb46014d2a6b4124472eee7476d995008a6f40b1daffef87eb42f30d98699e1
 mediatek/mt7925/WIFI_RAM_CODE_MT7925_1_1.bin mediatek/mt7925/WIFI_RAM_CODE_MT7925_1_1.bin         23ff53b4bb639b30481e2e06bb1688569ad1ba971b897936db539882abfbd120
+
+# Realtek — karty przewodowe (ADR 0130): poprawki układów RTL810x, 8168, 8125 / 8126 / 8127 (sterownik r8169) i przejściówek USB RTL815x (r8152).
+# Karta działa i bez nich, ale z błędami układu — np. RTL8125 gubi łącze 2,5 Gb/s. Razem 150 KB; RTL8157 i 8159 nie mają pliku w tym wydaniu
+rtl_nic/rtl8105e-1.fw                        rtl_nic/rtl8105e-1.fw                                03f7ee92f1a7c1723ac7a7447ae006930c9bb07e1d77c3d12bc70cc0d855bb00
+rtl_nic/rtl8106e-1.fw                        rtl_nic/rtl8106e-1.fw                                b249074519d87ff8bde17185894333c993f25f747f221305cf69a5d7b4519674
+rtl_nic/rtl8106e-2.fw                        rtl_nic/rtl8106e-2.fw                                ba4f7ed4bac4768810ba8a6c118457f5912f61a0380aa4fb322093caf52de0ef
+rtl_nic/rtl8107e-2.fw                        rtl_nic/rtl8107e-2.fw                                edc3a14a76852c411c4af5514dae5d55be37873f56a7563f80db7a76f2dc1ba7
+rtl_nic/rtl8125a-3.fw                        rtl_nic/rtl8125a-3.fw                                3f6c328af0ceff5969c729edf0f535e8bb2a9b9e05d15b6be3199a3e6d421b99
+rtl_nic/rtl8125b-2.fw                        rtl_nic/rtl8125b-2.fw                                529bf1c25c97ff52b401090d00ff89cc22351012336e5a0c9662728a3ee909ef
+rtl_nic/rtl8125bp-2.fw                       rtl_nic/rtl8125bp-2.fw                               70010caccdb0d87461f26d77a15f86615dc970549126cf17db01a7f43baf5287
+rtl_nic/rtl8125cp-1.fw                       rtl_nic/rtl8125cp-1.fw                               22d01a77f530d0bb95818b2aac138a55e656eab303380b6c75c8b7e46275c412
+rtl_nic/rtl8125d-1.fw                        rtl_nic/rtl8125d-1.fw                                bc3c82939f02df2f58a17e7354096375001a80a5c1ca3f459c555d5a7d42bf1b
+rtl_nic/rtl8125d-2.fw                        rtl_nic/rtl8125d-2.fw                                c1cb0d358ca985b0d45584612143fd93613d567064702e265bfb370e99c90e35
+rtl_nic/rtl8125k-1.fw                        rtl_nic/rtl8125k-1.fw                                3764d236c0e0dce55ac0570923c66d86e984509487b5740a75ec62f9242fd234
+rtl_nic/rtl8126a-2.fw                        rtl_nic/rtl8126a-2.fw                                2ffa201aa7dec5e3726e268a10342b175ae8de4fa9f39f535bbbbf5cb8245879
+rtl_nic/rtl8126a-3.fw                        rtl_nic/rtl8126a-3.fw                                18ffaf3b873d217bf780503a80f04fe2b03c088ba2d0c2a3d626145cb8e53b26
+rtl_nic/rtl8127a-1.fw                        rtl_nic/rtl8127a-1.fw                                6cddd9249565e7c7b900391fdadd356ac06de9b509cd68c5de0842ba90db30e0
+rtl_nic/rtl8153a-2.fw                        rtl_nic/rtl8153a-2.fw                                7d4f422ec0e8141576c1b486fe6b7c6ce8ec9ea1f650815fd4058878c038366d
+rtl_nic/rtl8153a-3.fw                        rtl_nic/rtl8153a-3.fw                                c7099a1b0fc80e02ff7276aacbb08b5771e2f5c763fb76a7a8df3a89d58d8208
+rtl_nic/rtl8153a-4.fw                        rtl_nic/rtl8153a-4.fw                                99a05414fc0ae3b99a453d73b5cae90bfa6d371320f78011fc58cb03a33e2a09
+rtl_nic/rtl8153b-2.fw                        rtl_nic/rtl8153b-2.fw                                137c9c752e8648ecfcf3b74ffc7d675c098145c222e2969721e6257af31716bc
+rtl_nic/rtl8153c-1.fw                        rtl_nic/rtl8153c-1.fw                                bbe5f74bd2625b71c9a70e0588472ef670b5eeb65f83b1202cd25b3381720a3f
+rtl_nic/rtl8156a-2.fw                        rtl_nic/rtl8156a-2.fw                                7b50f4a307bde7b3f384935537c4d9705457fa42613eb0003ffbc4e19461a1e0
+rtl_nic/rtl8156b-2.fw                        rtl_nic/rtl8156b-2.fw                                5a3b21e27305876af8eac4b9bd11a821487b338e4ac1b58b8be8d23467d3f91f
+rtl_nic/rtl8168d-1.fw                        rtl_nic/rtl8168d-1.fw                                ded779f55b3fc5bb8576b2d2b6c724581c72160b3c2f88e33b42dc6c2c4e70b0
+rtl_nic/rtl8168d-2.fw                        rtl_nic/rtl8168d-2.fw                                35dd68c01a7b24f6e554bd2c0b9cf57cf962a826651f66e75ffcea37cf2c3bb9
+rtl_nic/rtl8168e-1.fw                        rtl_nic/rtl8168e-1.fw                                c38d6818a99336c8e43883bbc136f9fab3b1b470ec0e86c61bf5dac617fe94bd
+rtl_nic/rtl8168e-2.fw                        rtl_nic/rtl8168e-2.fw                                0a489929b270df1533645a75d55ff357fd66e42057aa4e198ab738930de39386
+rtl_nic/rtl8168e-3.fw                        rtl_nic/rtl8168e-3.fw                                1287fdd82ff2f60d75c9970c108b49cfd11456ad3fe29c9666b8539a35777dbf
+rtl_nic/rtl8168f-1.fw                        rtl_nic/rtl8168f-1.fw                                ed3794c651d38b807168c7c49431bb8036922b16766588c520a20287f277615d
+rtl_nic/rtl8168f-2.fw                        rtl_nic/rtl8168f-2.fw                                5586b2093502f7dec762f23091fa90d6d8731e7d873509072ce2eae23ab8ee99
+rtl_nic/rtl8168fp-3.fw                       rtl_nic/rtl8168fp-3.fw                               c526c06aa0ab8d9b57ba2b730bb1e40a1c3513f8591e238dceb2e0f45210ed27
+rtl_nic/rtl8168g-2.fw                        rtl_nic/rtl8168g-2.fw                                f878ec719f78e0b104bc73362a9862611858bec893f58a1b3b289a0a57d71d25
+rtl_nic/rtl8168g-3.fw                        rtl_nic/rtl8168g-3.fw                                e4d5e62b0a5a097af34c7aa3c55f634fd5be2c232e02c6b983ebd7e699cb27e9
+rtl_nic/rtl8168h-2.fw                        rtl_nic/rtl8168h-2.fw                                0b4beab008e308f28296c13188ee23edfeff7d865e398a7ade170495c8cec7e6
+rtl_nic/rtl8402-1.fw                         rtl_nic/rtl8402-1.fw                                 a14adee93b7c7ecc738137d910334761ecf9c64d3addeccbd024a2f902f7f808
+rtl_nic/rtl8411-1.fw                         rtl_nic/rtl8411-1.fw                                 e66a3183787c80987e1e36c9f7d4b2c3cd5d976640b83f462702f914febc4b38
+rtl_nic/rtl8411-2.fw                         rtl_nic/rtl8411-2.fw                                 80dbdacba4d5dfee46b6c2b4e433f6f2eeb756d29ad46bf2362ba20c8ec594b1
+rtl_nic/rtl9151a-1.fw                        rtl_nic/rtl9151a-1.fw                                b18901d05fd533567163151420828f59bf3d23574a4db8a0e889e22b878225e0
 
 # Intel i915 — karty zintegrowane (0.10.9 krok 2, S10; od 0.10.11 krok 3 także nowsze — ADR 0051, uzupełnienie; tabela
 # generacji: docs/komponenty/jadro.md). Nazwy z drivers/gpu/drm/i915 jądra 7.3: display/intel_dmc.c (dmc_firmware_default)
@@ -97,12 +201,116 @@ i915/adlp_guc_70.bin                         i915/adlp_guc_70.bin               
 i915/tgl_guc_70.bin                          i915/tgl_guc_70.bin                                  2f1f57a1b23d186f2592318d1e07a1365968932841ccb3e7177c516ba006e2f6
 i915/mtl_guc_70.bin                          i915/mtl_guc_70.bin                                  7794f0b6abe5fcd9c6f47035dafe2199f30a6e7d230bd5a53fbf8005a60e5911
 
-# AMD amdgpu — karty zintegrowane w procesorach (od Carrizo, 2015) i osobne Radeony laptopów (0.14.8 krok 3, ADR 0077; tabela
+# AMD amdgpu — karty zintegrowane w procesorach (od Kabini, 2013) i osobne Radeony laptopów (0.14.8 krok 3, ADR 0077; tabela
 # generacji: docs/komponenty/jadro.md). Każda generacja ma WSZYSTKIE pliki, o które prosi jej sterownik (MODULE_FIRMWARE
 # i definicje FIRMWARE_* w drivers/gpu/drm/amd jądra 7.3 — także rzadkie odmiany „kicker” i „k_”); brak pliku od Vegi /
-# Ravena = obraz z firmware, ale w GCN 3 i 4 (VI) brak pliku w środku startu karty gasi ekran. Bez: kart tylko do
+# Ravena = obraz z firmware, ale w GCN 1–4 (SI, CIK, VI) brak pliku w środku startu karty gasi ekran. Bez: nowszych kart tylko do
 # komputerów stacjonarnych (Navi 21, 31, 32, Vega 10/12/20, RX 9000 — tam obraz z firmware) i Van Gogh (Steam Deck).
-# Nazwa w jądrze = ścieżka w linux-firmware (amdgpu/…). Razem ok. 57 MiB (w pamięci jądra przez cały czas pracy).
+# Nazwa w jądrze = ścieżka w linux-firmware (amdgpu/…). Razem ok. 61 MiB (w pamięci jądra przez cały czas pracy).
+# GCN 1 i 2 (ADR 0130; wszystkie pliki, o które prosi sterownik — jak w GCN 3 i 4 brak pliku gasi ekran).
+# Tahiti — Radeon HD 7950 / 7970, R9 280 (karta osobna, 2012)
+amdgpu/tahiti_ce.bin                         amdgpu/tahiti_ce.bin                                 04027c3a7c875aaf581ca438ae5ff93ec90002e0e057dc107e7b47048331ee3c
+amdgpu/tahiti_mc.bin                         amdgpu/tahiti_mc.bin                                 d33b357cce7af8eabea0fa22197131e7a337fd4201a8cff96ad288cd882af533
+amdgpu/tahiti_me.bin                         amdgpu/tahiti_me.bin                                 87617358bb876187786c422c3456fef1d072e6532382ecace0847259045131cb
+amdgpu/tahiti_pfp.bin                        amdgpu/tahiti_pfp.bin                                aabdb871219fe135cb125c4e38adababdd27a02519324f5534abc00f46b24b5b
+amdgpu/tahiti_rlc.bin                        amdgpu/tahiti_rlc.bin                                46da3468097bb48a24ba47d0cc883695752d8e4f1d333c8a8bdb6e339894bac3
+amdgpu/tahiti_smc.bin                        amdgpu/tahiti_smc.bin                                6fa1ebd7df9eabfe5764e3f4f1791bfb87a0c9ba970698680bf276b71e5cfa51
+amdgpu/tahiti_uvd.bin                        amdgpu/tahiti_uvd.bin                                d10f2a580ad40f44aa5c76c41e9cc3639d2d96f940a57c45e2af1bd7a67c1e7f
+# Pitcairn, Curaçao — Radeon HD 7850 / 7870, R7 265, R9 270, laptopowe HD 7970M / 8970M (karta osobna, 2012)
+amdgpu/pitcairn_ce.bin                       amdgpu/pitcairn_ce.bin                               04027c3a7c875aaf581ca438ae5ff93ec90002e0e057dc107e7b47048331ee3c
+amdgpu/pitcairn_k_smc.bin                    amdgpu/pitcairn_k_smc.bin                            7a5a05c16936d9918759a51ec2caed0db65de64e5957efb6dcb32a2bbefaeebe
+amdgpu/pitcairn_mc.bin                       amdgpu/pitcairn_mc.bin                               620ba6469d8c0fe6948733d1a7743d8b96585bcb98d8ee118adaed45e9aa46f9
+amdgpu/pitcairn_me.bin                       amdgpu/pitcairn_me.bin                               87617358bb876187786c422c3456fef1d072e6532382ecace0847259045131cb
+amdgpu/pitcairn_pfp.bin                      amdgpu/pitcairn_pfp.bin                              aabdb871219fe135cb125c4e38adababdd27a02519324f5534abc00f46b24b5b
+amdgpu/pitcairn_rlc.bin                      amdgpu/pitcairn_rlc.bin                              929f722b65558862b24569f1397ba1f9db2ef301b66440533ebed0a2195ee92c
+amdgpu/pitcairn_smc.bin                      amdgpu/pitcairn_smc.bin                              c0b51d6622328248cbd32fdd44f7037ec9e31dd77cbf91d28f74dac705d9b3cd
+amdgpu/pitcairn_uvd.bin                      amdgpu/pitcairn_uvd.bin                              f3e166c905343b5cc04663354f492aededf0c99d32dd39e7ff18d5b88d4d96e5
+# Cape Verde — Radeon HD 7730–7770, laptopowe HD 7700M / 8800M, R7 M260X (karta osobna, 2012)
+amdgpu/verde_ce.bin                          amdgpu/verde_ce.bin                                  04027c3a7c875aaf581ca438ae5ff93ec90002e0e057dc107e7b47048331ee3c
+amdgpu/verde_k_smc.bin                       amdgpu/verde_k_smc.bin                               48bab82eaad44d35f02c63d284056c2c0f8b9cfef9c98cc13df360f0cdd05a8f
+amdgpu/verde_mc.bin                          amdgpu/verde_mc.bin                                  879c3e9460b7d278258bd5e3cd99fba53be81d4f5cc2556e7eb5efc29f236313
+amdgpu/verde_me.bin                          amdgpu/verde_me.bin                                  7bcda47e186e575668e51a6fd02c086ad122f7d79e69f3b57a109b11fb11e073
+amdgpu/verde_pfp.bin                         amdgpu/verde_pfp.bin                                 a76ae8ae9e7c32118247a23fdc53086f1c91026dca87b732d39893b33873158e
+amdgpu/verde_rlc.bin                         amdgpu/verde_rlc.bin                                 50c69aef44d0047e49b124937edd001d5828b3fa3e00aceebc78af48a5760fa0
+amdgpu/verde_smc.bin                         amdgpu/verde_smc.bin                                 80cdfc6f4adbc91727aea014c5f8d7a8a421aedbf9cc49652735fb4dd5c41109
+amdgpu/verde_uvd.bin                         amdgpu/verde_uvd.bin                                 4f6dc67613c6ed73e8b32727a39d7d00e2b60a51348cdeb74e842b69791b3432
+# Oland — Radeon R5 / R7 240, laptopowe HD 8600M / 8700M, R5 i R7 M2xx (karta osobna, 2013)
+amdgpu/oland_ce.bin                          amdgpu/oland_ce.bin                                  04027c3a7c875aaf581ca438ae5ff93ec90002e0e057dc107e7b47048331ee3c
+amdgpu/oland_k_smc.bin                       amdgpu/oland_k_smc.bin                               4f2a8d297f5e2628af679f2d9fc967bfd0dbe7549dc8d865fce300de154adfb7
+amdgpu/oland_mc.bin                          amdgpu/oland_mc.bin                                  c7ea90b96507193d7cdfcda50145ea69f67bb38804664bfd4490e790f483002a
+amdgpu/oland_me.bin                          amdgpu/oland_me.bin                                  87617358bb876187786c422c3456fef1d072e6532382ecace0847259045131cb
+amdgpu/oland_pfp.bin                         amdgpu/oland_pfp.bin                                 1beadbc0b81464c8a85b9e2d981fb83f03ec11c365034332a978b94a6785148f
+amdgpu/oland_rlc.bin                         amdgpu/oland_rlc.bin                                 012b8e872a0d6dbd718d5fcba462ba088ac39289dd6b8b66cce886698ff9314b
+amdgpu/oland_smc.bin                         amdgpu/oland_smc.bin                                 e235555bbb2440a55fd321c7d3400971561b82cf4ba831da7c30225a31c02eed
+amdgpu/oland_uvd.bin                         amdgpu/oland_uvd.bin                                 f3e166c905343b5cc04663354f492aededf0c99d32dd39e7ff18d5b88d4d96e5
+# Hainan — laptopowe Radeony HD 8500M, R5 M230 / M330 bez własnego obrazu (karta osobna obok Intela, 2013–2016); „banks” — jego odmiana
+amdgpu/hainan_ce.bin                         amdgpu/hainan_ce.bin                                 04027c3a7c875aaf581ca438ae5ff93ec90002e0e057dc107e7b47048331ee3c
+amdgpu/hainan_k_smc.bin                      amdgpu/hainan_k_smc.bin                              e50e10e4b21152b325ad9df47ea820333e133903285cfcbfcfc52a3499a5a44b
+amdgpu/hainan_mc.bin                         amdgpu/hainan_mc.bin                                 569273128c7c7d0d6422d95279155ddd9edb2b2aec02af52aa159ba400509c5a
+amdgpu/hainan_me.bin                         amdgpu/hainan_me.bin                                 87617358bb876187786c422c3456fef1d072e6532382ecace0847259045131cb
+amdgpu/hainan_pfp.bin                        amdgpu/hainan_pfp.bin                                5bbb13eb48f3c87751e607958cd286ce2c9758c461cbe63a28e2f4e498a10789
+amdgpu/hainan_rlc.bin                        amdgpu/hainan_rlc.bin                                c7044ddb5dbc132966e570337939c2fed4c8458b246c1b79b3c8bd7424955859
+amdgpu/hainan_smc.bin                        amdgpu/hainan_smc.bin                                dcaa1baa473ee6b2b9f07c6e416fbd486624c200cc398de6a98eb4756be8f352
+amdgpu/banks_k_2_smc.bin                     amdgpu/banks_k_2_smc.bin                             bcdaef2cbec1b21d8d83d6e03d245ccee7fd3052b4a0ab88601b4dad392991dd
+# pamięć GDDR5 pewnego rodzaju w kartach GCN 1
+amdgpu/si58_mc.bin                           amdgpu/si58_mc.bin                                   5c97da8a26fd772be3a0f4dd7c244074e55b41d18cf4fff2d4a96640070fec9b
+# Bonaire — Radeon HD 7790, R7 260, laptopowe HD 8770M / 8870M (karta osobna, 2013)
+amdgpu/bonaire_ce.bin                        amdgpu/bonaire_ce.bin                                d776b5e6867d2c9588fe64aa34045f5bbf699c3275acbce1fcd4fa7c3fcaf6c2
+amdgpu/bonaire_k_smc.bin                     amdgpu/bonaire_k_smc.bin                             05f9770e850182a554f2ca383b380b43be036a9573ea31d256d424204e64bf5c
+amdgpu/bonaire_mc.bin                        amdgpu/bonaire_mc.bin                                a2d2dfe6e7cea4be2186c5a0ba84392fe3df7709b3058da8d8ca41ca49b0814a
+amdgpu/bonaire_me.bin                        amdgpu/bonaire_me.bin                                206aafa0549bdb4f47c6dc53ec040056ea109ba9e8a8c472c9e8a4d2a2cfe959
+amdgpu/bonaire_mec.bin                       amdgpu/bonaire_mec.bin                               83347869ce7981552f33cae2e68969371a2942368f09433588e10ff8a518dc7b
+amdgpu/bonaire_pfp.bin                       amdgpu/bonaire_pfp.bin                               829c5148945eb3a46e1f9a5aa64f813f0ace11b1a82f90993c6a3f3ee458f7ca
+amdgpu/bonaire_rlc.bin                       amdgpu/bonaire_rlc.bin                               2f6d653e9be6063072d29c553988e41c2be3aad7a0dfdc892f8c637f5608ba81
+amdgpu/bonaire_sdma.bin                      amdgpu/bonaire_sdma.bin                              638602157d38a25e584e81710c9c3a36731c52599d92e010b77dd53890dc662a
+amdgpu/bonaire_sdma1.bin                     amdgpu/bonaire_sdma1.bin                             8bb8fc3280153dbc9dc545d3ec046fa38361be5acf7e6f956aa0fd57196c84b8
+amdgpu/bonaire_smc.bin                       amdgpu/bonaire_smc.bin                               80291f6bff0a72e097a5e1f74bca1844be3123957ee9662cd53cbfb5aca4903e
+amdgpu/bonaire_uvd.bin                       amdgpu/bonaire_uvd.bin                               30eed8d680321bdc6213409a4a882442049b2a559eadb9ee2554d53b0cfb96c9
+amdgpu/bonaire_vce.bin                       amdgpu/bonaire_vce.bin                               fb768657d70c8674c1c48a284e5299ab2877ac2420957ea4b36c75f7f5997869
+# Hawaii — Radeon R9 290 / 390 (karta osobna, 2013)
+amdgpu/hawaii_ce.bin                         amdgpu/hawaii_ce.bin                                 173ff0d1633fa0e0a22e0b7e92780b4ec9bb0a72346f0c0ccd8ffe899078763a
+amdgpu/hawaii_k_smc.bin                      amdgpu/hawaii_k_smc.bin                              13e0ca77d40f44e1c8940e8337ad9a71dd93342ecf7a122073c21dd6d3afb7fc
+amdgpu/hawaii_mc.bin                         amdgpu/hawaii_mc.bin                                 96bff75bd1e3c232461c20a1c0317634974908f808114a177333fc303d2885b5
+amdgpu/hawaii_me.bin                         amdgpu/hawaii_me.bin                                 fef325182b041b97fd9b1cb92b0d8556b6d399a83fc74f1d1114b4e3f590eb8d
+amdgpu/hawaii_mec.bin                        amdgpu/hawaii_mec.bin                                50fbc59d7474bb2a7b8901fa5cab4046f2c4e727aaea62bb754c0e296cdb1d13
+amdgpu/hawaii_pfp.bin                        amdgpu/hawaii_pfp.bin                                d0194b0a8856b57c8464bb09214fe8f66ea28ba8d979359b30efb50579d62447
+amdgpu/hawaii_rlc.bin                        amdgpu/hawaii_rlc.bin                                ab3b064e173667e1a58f4d200102f10e4aebddf7e4e003cde1e79657301910a7
+amdgpu/hawaii_sdma.bin                       amdgpu/hawaii_sdma.bin                               638602157d38a25e584e81710c9c3a36731c52599d92e010b77dd53890dc662a
+amdgpu/hawaii_sdma1.bin                      amdgpu/hawaii_sdma1.bin                              8bb8fc3280153dbc9dc545d3ec046fa38361be5acf7e6f956aa0fd57196c84b8
+amdgpu/hawaii_smc.bin                        amdgpu/hawaii_smc.bin                                a281f69e608fe0492458164380729655d86abd34280fe9d1cd35f07f7fb57236
+amdgpu/hawaii_uvd.bin                        amdgpu/hawaii_uvd.bin                                30eed8d680321bdc6213409a4a882442049b2a559eadb9ee2554d53b0cfb96c9
+amdgpu/hawaii_vce.bin                        amdgpu/hawaii_vce.bin                                fb768657d70c8674c1c48a284e5299ab2877ac2420957ea4b36c75f7f5997869
+# Kaveri — procesory AMD A6–A10 7000 (2014)
+amdgpu/kaveri_ce.bin                         amdgpu/kaveri_ce.bin                                 938d3f602ce9029ac6188bda2eea036c3b68572a50ff407374e6e43b0865f374
+amdgpu/kaveri_me.bin                         amdgpu/kaveri_me.bin                                 bf462933ee4a6412b20c41f5bdf9ce1240c31ee691b3206348d00a6d024189d2
+amdgpu/kaveri_mec.bin                        amdgpu/kaveri_mec.bin                                e86d5846f8433bc682b7dbdf2a4563ec1c527e223ca77460ef15294507b9ba32
+amdgpu/kaveri_mec2.bin                       amdgpu/kaveri_mec2.bin                               f3250bc60e0ff24a80830ebda428fc781d641395e5977d84588694d803cd993a
+amdgpu/kaveri_pfp.bin                        amdgpu/kaveri_pfp.bin                                ec115b371676408ba4eaadb63381b066469ab85a11f1b96eb29782334c702017
+amdgpu/kaveri_rlc.bin                        amdgpu/kaveri_rlc.bin                                17eb4bfc2fca9b61bb01a8e4b8ffac06146f08fdc8182105ecbda0c24ae128a1
+amdgpu/kaveri_sdma.bin                       amdgpu/kaveri_sdma.bin                               638602157d38a25e584e81710c9c3a36731c52599d92e010b77dd53890dc662a
+amdgpu/kaveri_sdma1.bin                      amdgpu/kaveri_sdma1.bin                              8bb8fc3280153dbc9dc545d3ec046fa38361be5acf7e6f956aa0fd57196c84b8
+amdgpu/kaveri_uvd.bin                        amdgpu/kaveri_uvd.bin                                30eed8d680321bdc6213409a4a882442049b2a559eadb9ee2554d53b0cfb96c9
+amdgpu/kaveri_vce.bin                        amdgpu/kaveri_vce.bin                                fb768657d70c8674c1c48a284e5299ab2877ac2420957ea4b36c75f7f5997869
+# Kabini — procesory AMD E1, E2, A4 i A6 5000 (tanie laptopy 2013–2014)
+amdgpu/kabini_ce.bin                         amdgpu/kabini_ce.bin                                 938d3f602ce9029ac6188bda2eea036c3b68572a50ff407374e6e43b0865f374
+amdgpu/kabini_me.bin                         amdgpu/kabini_me.bin                                 bf462933ee4a6412b20c41f5bdf9ce1240c31ee691b3206348d00a6d024189d2
+amdgpu/kabini_mec.bin                        amdgpu/kabini_mec.bin                                aeffabb7bdd3d4dfe9f26f3f7dc5ac5d0eb34d435c978fca1a924ed45bb584b0
+amdgpu/kabini_pfp.bin                        amdgpu/kabini_pfp.bin                                11e6b126b1528374ee5d763edbf13b4966a35169e9ac8028f735e617cbf4211f
+amdgpu/kabini_rlc.bin                        amdgpu/kabini_rlc.bin                                e7a72f8987b43f83b03ba26ea343990b31bce829ace043be22f00a0375a811fe
+amdgpu/kabini_sdma.bin                       amdgpu/kabini_sdma.bin                               638602157d38a25e584e81710c9c3a36731c52599d92e010b77dd53890dc662a
+amdgpu/kabini_sdma1.bin                      amdgpu/kabini_sdma1.bin                              8bb8fc3280153dbc9dc545d3ec046fa38361be5acf7e6f956aa0fd57196c84b8
+amdgpu/kabini_uvd.bin                        amdgpu/kabini_uvd.bin                                30eed8d680321bdc6213409a4a882442049b2a559eadb9ee2554d53b0cfb96c9
+amdgpu/kabini_vce.bin                        amdgpu/kabini_vce.bin                                fb768657d70c8674c1c48a284e5299ab2877ac2420957ea4b36c75f7f5997869
+# Mullins, Beema — procesory AMD E1, E2, A4–A8 6000 i 7000 (tanie laptopy 2014–2016)
+amdgpu/mullins_ce.bin                        amdgpu/mullins_ce.bin                                938d3f602ce9029ac6188bda2eea036c3b68572a50ff407374e6e43b0865f374
+amdgpu/mullins_me.bin                        amdgpu/mullins_me.bin                                bf462933ee4a6412b20c41f5bdf9ce1240c31ee691b3206348d00a6d024189d2
+amdgpu/mullins_mec.bin                       amdgpu/mullins_mec.bin                               aeffabb7bdd3d4dfe9f26f3f7dc5ac5d0eb34d435c978fca1a924ed45bb584b0
+amdgpu/mullins_pfp.bin                       amdgpu/mullins_pfp.bin                               11e6b126b1528374ee5d763edbf13b4966a35169e9ac8028f735e617cbf4211f
+amdgpu/mullins_rlc.bin                       amdgpu/mullins_rlc.bin                               21e4d2973b8388864fb489a3c7cbbc55a13b787b884027ff79bb4cd71ed86ce1
+amdgpu/mullins_sdma.bin                      amdgpu/mullins_sdma.bin                              638602157d38a25e584e81710c9c3a36731c52599d92e010b77dd53890dc662a
+amdgpu/mullins_sdma1.bin                     amdgpu/mullins_sdma1.bin                             8bb8fc3280153dbc9dc545d3ec046fa38361be5acf7e6f956aa0fd57196c84b8
+amdgpu/mullins_uvd.bin                       amdgpu/mullins_uvd.bin                               30eed8d680321bdc6213409a4a882442049b2a559eadb9ee2554d53b0cfb96c9
+amdgpu/mullins_vce.bin                       amdgpu/mullins_vce.bin                               fb768657d70c8674c1c48a284e5299ab2877ac2420957ea4b36c75f7f5997869
 # Carrizo, Bristol Ridge — procesory AMD A6–FX z kartą (2015–2016)
 amdgpu/carrizo_ce.bin                        amdgpu/carrizo_ce.bin                                332db9aa5d5cd3c20c464036713d68fc7ed0a4d57fad0db5f8c0843c10398e99
 amdgpu/carrizo_me.bin                        amdgpu/carrizo_me.bin                                adb926ea4fc46a329d198ea690d8d5e98eb55d7511985561047566b6f80d7a9e
@@ -123,6 +331,18 @@ amdgpu/stoney_rlc.bin                        amdgpu/stoney_rlc.bin              
 amdgpu/stoney_sdma.bin                       amdgpu/stoney_sdma.bin                               c23d03726ffdfb1fe253cfbfe36ab82ce5e69bede0d6c4157de71edb967a5fbb
 amdgpu/stoney_uvd.bin                        amdgpu/stoney_uvd.bin                                f7474c77bd185b6c2df3c7d24cb656e8e0edb24f1e296cb09447e3e41501a498
 amdgpu/stoney_vce.bin                        amdgpu/stoney_vce.bin                                e763aa4f281bc7b2f8b435bb95601e691cc1a7737c10aaa27e59a9b15e94cfdb
+# Topaz (Iceland) — laptopowe Radeony R5 M255, R7 M260 / M265, M340–M360, R5 M430 bez własnego obrazu (karta osobna obok Intela,
+# 2014–2017; ADR 0130): z plikami sterownik ją uruchamia i usypia, bez nich pobierała prąd przez cały czas
+amdgpu/topaz_ce.bin                          amdgpu/topaz_ce.bin                                  39b60959b08623bb085735174360a5f870c55f30bf52f19c89f7f7ccedab348d
+amdgpu/topaz_k_smc.bin                       amdgpu/topaz_k_smc.bin                               46c1332f49582860c7cb64482c357eba48f7c804998d4bfd045f7e5e4001a429
+amdgpu/topaz_mc.bin                          amdgpu/topaz_mc.bin                                  236df987bcad6f9f8b09e0bd95c7b9c6a257640c01b936177b1dcf22dacdfb02
+amdgpu/topaz_me.bin                          amdgpu/topaz_me.bin                                  420ef37021ee1ffb3e4e410c4b6f537ff39895e13775e5ca1171e1bdf9dcf236
+amdgpu/topaz_mec.bin                         amdgpu/topaz_mec.bin                                 f4545925999f6d75793b84843c8708aa7a247d7e78b6174f70386e6a588c4cca
+amdgpu/topaz_pfp.bin                         amdgpu/topaz_pfp.bin                                 d46247c24064b78443974799e934d01c880818c362788886e734ebca271b4fd3
+amdgpu/topaz_rlc.bin                         amdgpu/topaz_rlc.bin                                 8553ce7b6d172d77a872112607355b95ca921b2d1751f7b93f6f498144eabfba
+amdgpu/topaz_sdma.bin                        amdgpu/topaz_sdma.bin                                1480cfdd6ce7c28ece8c56f0b393f451276dcd1e341d9849e7eb5a5fc1b396e6
+amdgpu/topaz_sdma1.bin                       amdgpu/topaz_sdma1.bin                               a19f95eadb7656ff5b046c3c64c477d618a63435e7de5895114aece20cbdb8a2
+amdgpu/topaz_smc.bin                         amdgpu/topaz_smc.bin                                 753b8b9fdaf0b0e1d1468122fc4fb7ea30ce69c42dfe39b017d249584bde095c
 # Tonga — Radeon R9 285/380, M390X (karta osobna)
 amdgpu/tonga_ce.bin                          amdgpu/tonga_ce.bin                                  b4af0f8d8d3600f4b91b3e7e3021f7fa77eb539bbf6346d4e07d0b47311f6bf7
 amdgpu/tonga_k_smc.bin                       amdgpu/tonga_k_smc.bin                               9669b9e40d794dc4360c0a3d562cef715695b398a29d518378202183fc89b5b8
@@ -553,6 +773,13 @@ intel/ibt-0093-0291.ddc                      intel/ibt-0093-0291.ddc            
 intel/ibt-0190-0291-pci.sfi                  intel/ibt-0190-0291-pci.sfi                          092fa5f1ce509abe9bd3eda167a4f93d5404f937554d007cac682554523222a1
 intel/ibt-0190-0291-pci.ddc                  intel/ibt-0190-0291-pci.ddc                          e0fb10fe29f60607d6507ced3f697492d9611f62c4765feaee59c4bd4101d3e7
 intel/ibt-0190-0291-iml.sfi                  intel/ibt-0190-0291-iml.sfi                          26e8d157cc0a0839668cef25bc222c8c5d9d4f2915301dcb53cfe8105cd24858
+
+# Intel, Bluetooth kart 7260 (ADR 0130; hw-37.7)
+intel/ibt-hw-37.7.10-fw-1.0.1.2d.d.bseq      intel/ibt-hw-37.7.10-fw-1.0.1.2d.d.bseq              8f9c63fec0e007cc46962fb7b337b40d6096e24e7bd3d23e292078d414306d53
+intel/ibt-hw-37.7.10-fw-1.0.2.3.d.bseq       intel/ibt-hw-37.7.10-fw-1.0.2.3.d.bseq               c8c35356321afec51f1f557997e53bbe38368797ebd72b23db33ee1bf073de44
+intel/ibt-hw-37.7.10-fw-1.80.1.2d.d.bseq     intel/ibt-hw-37.7.10-fw-1.80.1.2d.d.bseq             6b613734e16ca3fd1d5bfeab9ce46f0ac4dde5c1fd0eba91df597b5194360c60
+intel/ibt-hw-37.7.10-fw-1.80.2.3.d.bseq      intel/ibt-hw-37.7.10-fw-1.80.2.3.d.bseq              566f46e1531eac3aacde0213a0800f95952eee059d4af1354a3ab2d14df000d6
+intel/ibt-hw-37.7.bseq                       intel/ibt-hw-37.7.bseq                               780d14612487192db81c36a22b088d57ff4a2faad8e2cc1b11560647b1aab57d
 
 # Qualcomm Atheros, Bluetooth (btusb): QCA9377 (200, 201 — m.in. IdeaPad 110), QCA6174 (300, 302): łatka i ustawienia układu
 qca/rampatch_usb_00000200.bin                qca/rampatch_usb_00000200.bin                        7551fc3a01fe46514d4da265095aabf07371cf17418a9f238e51b0fc4e83cfc5

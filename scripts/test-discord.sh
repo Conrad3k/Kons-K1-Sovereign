@@ -189,6 +189,9 @@ sprawdz("NEGATYWNE: start 4 — przekierowanie na obcy host odrzucone, zostaje 1
         start(4, 41) and q.ile(r"K1-GOSC: aplikacja: odpowiedź z nieznanego adresu — odrzucona") == 1)
 sprawdz("start 5: nowa wersja 1.0.2 pobrana; HTTP CONNECT przez przekaźnik strefy i łącznik K1 dochodzi do serwera",
         start(5, 42) and q.ile(r"K1-GOSC: aplikacja: wersja 1\.0\.2 gotowa") == 1 and q.ile(KOD.format(43)) == 0)
+sprawdz("…jej powiadomienie (0.32.4, ADR 0128) widać: biblioteka K1 pierwsza, zgoda z wiersza Discorda, pigułka",
+        q.ile(KOD.format(48)) == 0 and q.ile(KOD.format(49)) == 0 and q.ile(r"K1-NADZORCA: strefa 7: pierwsze powiadomienie") >= 1 and
+        q.ile(r"K1-GUI: powiadomienie: sesja 7 — pigułka, na liście 1") >= 1)
 sprawdz("start 6: bez odpowiedzi producenta — wersja z dysku 1.0.2",
         start(6, 42) and q.ile(r"K1-GOSC: aplikacja: bez odpowiedzi producenta — wersja z dysku 1\.0\.2") == 1)
 SAM = r"K1-GOSC: program sesji uruchomił się od nowa \(aktualizacja\) — sesja trwa"
@@ -216,7 +219,15 @@ q.klik_w("Ustawienia", "Mikrofon 7")
 sprawdz("…kliknięcie go wyłącza — nadzorca zapamiętuje (od następnego otwarcia), przełącznik wyłączony",
         czekaj(r"K1-NADZORCA: strefa 7: mikrofon wyłączony \(od następnego otwarcia\)", czas=60) and
         q.czekaj_na(lambda: ((q.element("Ustawienia", "Mikrofon 7") or {"stan": 1})["stan"] & 1) == 0, 60))
+q.klik_w("Ustawienia", "Powiadomienia", "zakladka", czas=60)
+m = q.czekaj_na_element("Ustawienia", "Sesja 7", czas=60)
+sprawdz("Ustawienia → Powiadomienia: wiersz Discorda, włączony od razu", m is not None and m["stan"] & 1 == 1, str(m))
+q.zrzut("discord-powiadomienia")
+q.klik_w("Pasek górny", "Powiadomienia", czas=60)
+q.czekaj_na_element("Okienko paska", "Powiadomienie 1", czas=30)
+q.zrzut("discord-dzwonek")
 t = q.tekst()
+sprawdz("treści powiadomienia nie ma w logu", "ósmej" not in t)
 sprawdz("K1 żyje: bez paniki jądra, zabronionych wywołań i awarii usług", "Kernel panic" not in t and
         "zabronione wywołanie" not in t and "K1-TEST: discord: koniec scenariusza" in t)
 sprawdz("w logu K1 żadnego adresu serwera (niezmiennik 8)", "10.0.2.2" not in t and "obcy.example" not in t and

@@ -36,7 +36,7 @@ file /init $K1_BUDOWA/bin/k1-initramfs 0500 0 0
 LISTA
 "$GEN_CPIO" -t "$SOURCE_DATE_EPOCH" "$K1_BUDOWA/initramfs.lista" > "$K1_WYNIK/initramfs.cpio"
 
-# 0.10.0 step 5 (T11): the empty disk of a zone that remembers — ext4 of 2 GiB (K1_STREFA_DYSK_KAWALKI pieces of 64 KiB),
+# 0.10.0 step 5 (T11): the empty disk of a zone that remembers — ext4 of 2 GiB (it grows in the zone: gosc/dysk_rosnie.c),
 # made here so that no zone needs mkfs; reproducible: a fixed UUID and hash seed, the time from SOURCE_DATE_EPOCH, no
 # mke2fs.conf of the build computer (every feature named), inode tables and the journal written now (zeros).
 pusty_dysk_strefy() { # $1 = plik wynikowy

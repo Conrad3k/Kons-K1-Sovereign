@@ -11,6 +11,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 |---|---|
 | **jądro** | Jądro Linux z naszą minimalną konfiguracją (`jadro/k1.config`). Jedyna rzecz, którą bierzemy z Linuksa. |
 | **karta sieciowa** | Urządzenie, przez które K1 łączy się z siecią — kablem (Ethernet) albo bez kabla (Wi-Fi). Sterownik zawsze z jądra (ADR 0039, 0041). Jądro nazywa ją „interfejsem sieciowym” (`eth0`, `wlan0`). |
+| **płyta ze sterownikami** (ADR 0130) | Karta Wi-Fi na USB, która zaraz po włożeniu udaje napęd CD ze sterownikami dla Windowsa. K1 „wysuwa” tę płytę i karta zgłasza się jako karta sieciowa. |
 | **dłoń** (na touchpadzie) | Kontakt, który touchpad „precision” (gładzik na I2C, Windows) sam oznacza jako dłoń, a nie palec (`MT_TOOL_PALM`). K1 go pomija: nie rusza wskaźnikiem, nie przewija, nie klika (0.14.8 krok 4, ADR 0078; `src/wejscie/touchpad.c`). Touchpad = gładzik — w kodzie „touchpad”. |
 | **Wi-Fi** | Łączność bez kabla przez radio: karta Wi-Fi rozmawia z **punktem dostępu** (router domowy, sieć w kawiarni). W K1 jedna karta Wi-Fi naraz; kabel ma pierwszeństwo (ADR 0041). |
 | **sieć Wi-Fi** | To, co widać na liście w Ustawienia → Sieć → Wi-Fi: nazwa (z powietrza, pokazana po oczyszczeniu — „?” zamiast znaków sterujących i złych bajtów), siła sygnału i zabezpieczenie (z hasłem — kłódka; niezabezpieczona; logowanie loginem; stare zabezpieczenie). Jedna pozycja na nazwę, najsilniejsze pierwsze, najwyżej 16. |
@@ -184,7 +185,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **dostęp do pliku** | Prawo aplikacji do jednego pliku, dane przez skarbiec po geście użytkownika („Otwórz za pomocą”, podwójne kliknięcie, okno wyboru pliku); trwa, dopóki aplikacja działa. |
 | **drugi zegar** | Karta w Zegarze pod tarczą: godzina w mieście wybranym przez użytkownika (0.20.5), tylko informacja — czas K1 zostaje polski. Miasta: tabela `K1_MIASTA` (odstęp od UTC i reguła czasu letniego). Nie mówimy „strefa czasowa” — **strefa** to mikro-maszyna. |
 | **gest zgody** | Działanie użytkownika w miejscu rysowanym przez K1 (Pobierz, wybór pliku, „Otwórz za pomocą”, przeciągnięcie) — jest zgodą na przeniesienie pliku. |
-| **czytnik** | Usługa K1, która czyta jeden pendrive (FAT, exFAT, NTFS) dla Plików i dla aplikacji, w których użytkownik otworzył plik — w klatce, tylko do odczytu (ADR 0031, 0116). |
+| **karta SD** | Nośnik w czytniku laptopa. Dla K1 to samo co pendrive: miejsce w Plikach, czytnik, zapis, „Wysuń”; Instalator jej nie proponuje. Pamięć **eMMC**, wlutowana w tanie laptopy, ma w jądrze taką samą nazwę, ale jest dyskiem komputera (ADR 0129). |
+| **czytnik** | Usługa K1, która czyta jeden pendrive albo kartę SD (FAT, exFAT, NTFS) dla Plików i dla aplikacji, w których użytkownik otworzył plik — w klatce, tylko do odczytu (ADR 0031, 0116). |
 | **pisarz** | Usługa K1, która zapisuje na pendrivie (FAT16, FAT32, exFAT) to, o co użytkownik poprosił w Plikach; startuje po geście, na jedno zadanie, w klatce (ADR 0116). |
 | **zwiadowca** | Usługa K1, która czyta za nadzorcę to, czego K1 nie wytworzył: partycję K1-EFI, tablicę partycji, wpisy startowe UEFI; w klatce, jeden proces na jedno pytanie (ADR 0122). |
 | **wysunąć** | „Wysuń” przy nazwie pendrive'a: K1 kończy jego czytnik, chowa go i mówi, że można go wyjąć (ADR 0116). |
@@ -283,7 +285,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **stanowisko** | Narzędzie testowe na komputerze budowy, bez maszyny wirtualnej: kompozytor strefy z ekranem w pamięci i prawdziwy Firefox z obrazu strefy w chroot (`scripts/stanowisko.sh`, `testy/stanowisko/`). Do szukania błędów przeglądarki w strefie; nie wchodzi do pełnego kompletu testów. |
 | **urządzenie virtio** | Udawane urządzenie maszyny (dysk, konsola, losowość, klawiatura, wskaźnik, ekran, vsock), przez które gość rozmawia z VMM kolejkami w swojej pamięci. |
 | **sesja przeglądarki** | Osobna strefa przeglądarki z własnym kolorem ramki: „Ogólna”, „Bank”, „Prywatna” (D2; wiersze `K1_STREFY`); nazwę można zmienić w Ustawieniach → Przeglądarka. Sesja **pamięta** (stała strefa: zalogowania, zakładki, historia zostają na jej dysku strefy) albo **zapomina** (jednorazowa: wszystko znika po zamknięciu). Domyślnie Ogólna i Bank pamiętają, Prywatna zapomina; zmiana działa od następnego otwarcia. |
-| **dysk strefy** | Drugi dysk gościa (`/dev/vdb`, 2 GiB) sesji, która pamięta; leży w skarbcu w kawałkach po 64 KiB (obiekty strefy, ADR 0042 T11). Nie mylić z **obrazem strefy** (tylko do odczytu, wspólny). |
+| **dysk strefy** | Drugi dysk gościa (`/dev/vdb`) sesji, która pamięta: 2 GiB, a gdy brakuje miejsca — do 4 GiB (ADR 0131); leży w skarbcu w kawałkach po 64 KiB (obiekty strefy, ADR 0042 T11). Nie mylić z **obrazem strefy** (tylko do odczytu, wspólny). |
 | **pusty dysk strefy** | `/rdzen/strefy/dysk.img` — system plików ext4 zrobiony przy budowie K1; kawałek dysku strefy, którego sesja jeszcze nie zapisała, czyta się stąd. |
 | **dane sesji** | Wszystko na dysku strefy jednej sesji. „Wyczyść dane sesji” (Ustawienia → Przeglądarka) usuwa je ze skarbca — następne otwarcie zaczyna od pustego dysku. W Ustawieniach → Miejsce: część „Strefy”. |
 | **Przeglądarka** | Pozycja menu Start: Firefox ESR z Debiana w strefie (ADR 0043); kliknięcie pyta, którą sesję otworzyć (**okienko sesji**); także ikona przypięta do dolnego paska i na pulpicie (jedna na wszystkie sesje, klucz `ROZM_STREFA` + numer strefy z linią menu). Nie mylić z przyszłą **Przeglądarką K1** (ADR 0025: okno rysuje K1, silnik WPE). |
@@ -347,7 +349,7 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **przycisk „Pliki”** (ADR 0104) | Przycisk na środku paska okna strefy; rysuje go ekran K1. Mówi „Pliki”, „Zapisano w Plikach” albo „1 plik do zapisania”. |
 | **panel „Pliki w tym oknie”** (ADR 0104) | Panel pod przyciskiem „Pliki”: pliki tego okna i „Otwórz plik z Plików…”. Rysuje go pulpit. |
 | **krótka wiadomość** | Kartka pulpitu na dole po prawej, sama znika po 8 s („… w Pobranych” z „Otwórz w…” i „Pokaż”). O nic nie pyta — inaczej niż okienko. |
-| **powiadomienie** (ADR 0128) | Wiadomość, która przychodzi sama: nowa wersja K1 albo strona z Przeglądarki. Rysuje je K1 w prawym górnym rogu; strefa podaje tylko tytuł i treść. Nie mylić z **krótką wiadomością** (odpowiedź na to, co użytkownik właśnie zrobił) ani z **powiadomieniem kolejki**. |
+| **powiadomienie** (ADR 0128) | Wiadomość, która przychodzi sama: nowa wersja K1, strona z Przeglądarki albo Discord. Rysuje je K1 w prawym górnym rogu; strefa podaje tylko tytuł i treść. Nie mylić z **krótką wiadomością** (odpowiedź na to, co użytkownik właśnie zrobił) ani z **powiadomieniem kolejki**. |
 | **pigułka powiadomienia**, **karta** | Powiadomienie na ekranie: wąska pigułka z tytułem, która pod kursorem rozwija się w kartę z treścią i przyciskami. |
 | **dzwonek** | Ikona na górnym pasku z listą powiadomień, których nikt nie zamknął; terakotowa kropka — jest coś nowego. |
 | **Nie przeszkadzać** | Powiadomienia nie pokazują się na ekranie, tylko czekają pod dzwonkiem. |

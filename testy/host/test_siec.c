@@ -242,7 +242,12 @@ static void t_stan(void)
     EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, P, ST | K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, P, ST | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, P, ST | AK | K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
-    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, K1_SIEC_WIFI, ST | K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, K1_SIEC_WIFI, ST | K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, K1_SIEC_WIFI, ST | AK | K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0525a4a2, K1_SIEC_INNA, ST | K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
+    /* 0.32.3: a USB card no driver took */
+    EXPECT(dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0bdac811, K1_SIEC_WIFI, K1_SIEC_KF_USB, 0, 0), OD));
+    EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 1, 0x0bdac811, K1_SIEC_WIFI, K1_SIEC_KF_USB | K1_SIEC_KF_BEZ_ZGODY, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, K1_SIEC_LISTA_MAKS, 0x168c0042, K1_SIEC_WIFI, 0, 0, 0), OD));
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, 0x168c0042, K1_SIEC_WIFI, KA, 0, 0), OD)); /* Wi-Fi with a cable */
     EXPECT(!dobry(k1_komunikat_nowy(K1_KOM_SIEC_KARTA, 0, 0x10ec8136, P, KA, 0, 0), OD));         /* no driver */

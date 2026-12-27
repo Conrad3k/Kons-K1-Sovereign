@@ -69,11 +69,11 @@ ZNAK = (f"-drive if=none,id=znak,file={znak},format=raw,readonly=on -device virt
         f"addr=0x1e -drive if=none,id=dane,file={znak.replace('-znak', '-dane')},format=raw -device ide-hd,drive=dane,bus=ide.0")
 log, mon = f"{out}/strefa.log", f"{out}/strefa.sock"
 # 1 GiB as K1 saw it before 0.14.8 step 3: the AMD card files (ADR 0077) take ~70 MiB of the kernel's memory and the
-# Bluetooth ones (0.31.5) ~23 MiB, so +88 MiB keeps the balloon's limit above its start (BALON) and K1 below its reserve
-# (ROZDZIELACZ)
+# Bluetooth ones (0.31.5) ~23 MiB, those of older and USB cards (0.32.3) ~14 MiB, so +104 MiB keeps the balloon's limit
+# above its start (BALON) and K1 below its reserve (ROZDZIELACZ)
 qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/build/wynik/rdzen-test.squashfs",
                          "--cmdline", cmdline, "--log", log, "--monitor", mon, "--czas", str(int(limit)),
-                         "--pamiec", "1112", "--qemu", ZNAK] + emulacja)
+                         "--pamiec", "1128", "--qemu", ZNAK] + emulacja)
 q = Maszyna(log, mon, out, limit, "strefa")
 czekaj, sprawdz = q.czekaj, q.sprawdz
 PIASEK = (0xA8, 0x83, 0x4A)   # K1_STREFY: the test zone's colour (0.17.0, ADR 0082: only the dot before the session)
@@ -619,6 +619,15 @@ zwolnione = [int(m) for m in re.findall(r"dysk strefy: kawałki wczytane \d+, za
 sprawdz("ZWALNIANIE MIEJSCA (ADR 0099): plik 8 MiB zapisany i usunięty w strefie — jego kawałki wracają do skarbca",
         "K1-GOSC: dysk: zapisane i usunięte 8 MiB, wolne miejsce oddane: tak" in q.tekst() and max(zwolnione, default=0) >= 100,
         str(zwolnione))
+sprawdz("DYSK ROŚNIE (0.32.4, ADR 0131): pełny dysk strefy powiększa się o 1 GiB, a plik za dawnym końcem daje się zapisać",
+        czekaj(r"K1-GOSC: dysk: próba rośnięcia: dysk pełny, wolne 0 MiB", czas=240) and
+        czekaj(r"K1-GOSC: dysk: mało miejsca — powiększony do 3 GiB, wolne \d{3,4} MiB", czas=120) and
+        czekaj(r"K1-GOSC: dysk: próba rośnięcia: powiększony: tak, plik 4 MiB zapisany: tak", czas=120),
+        "; ".join(re.findall(r"K1-GOSC: dysk: (?:próba|mało|powiększ)[^\n]*", q.tekst())))
+sprawdz("…ponowne otwarcie: większy dysk wraca ze skarbca, plik zza dawnego końca bez zmian",
+        czekaj(r"K1-GOSC: dysk: próba rośnięcia: plik zza dawnego końca czytany: tak, dysk (?:29|30)\d\d MiB", czas=300) and
+        czekaj(r"K1-TEST: strefy: strefa skończyła się \(tryb 30\)", od=1, czas=120))
+z = re.findall(r"K1-STREFA: dysk strefy: kawałki wczytane (\d+), zapisane (\d+), zwolnione \d+, błędy (\d+)", q.tekst())
 sprawdz("dysk strefy bez błędów zapisu i odczytu", z and all(b == "0" for _, _, b in z), str(z))
 # 0.10.9 step 6: fast graphics — the test zone's VMM gets a graphics broker with the test engine (QEMU has no Intel
 # card); the guest speaks to it as Mesa's iris with intel-virtio does (gosc/grafika.c)

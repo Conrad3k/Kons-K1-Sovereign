@@ -156,18 +156,36 @@ int main(void)
     /* only capacity; full */
     nowy(k, sizeof k);
     zasilacz(k, "BAT0", "type", "Battery", "status", "Full", "capacity", "100", NULL);
-    EXPECT(jest(k, 1, 100, K1_BAT_PELNA, 0));
+    EXPECT(jest(k, 1, 100, K1_BAT_PELNA, 1)); /* no adapter in sysfs: a full battery says there is one (ADR 0129) */
     EXPECT(k1_bateria_odczytaj(k, &b) == 0 && b.zasilacz_jest == 0);
     /* not charging (charge threshold), percent from capacity */
     nowy(k, sizeof k);
     zasilacz(k, "BAT0", "type", "Battery", "status", "Not charging", "capacity", "80", NULL);
-    EXPECT(jest(k, 1, 80, K1_BAT_NIE_LADUJE, 0));
+    EXPECT(jest(k, 1, 80, K1_BAT_NIE_LADUJE, 1));
+    /* the same laptop on battery; with an adapter that says "offline" the battery's state is no proof (it lags) */
+    nowy(k, sizeof k);
+    zasilacz(k, "BAT0", "type", "Battery", "status", "Discharging", "capacity", "80", NULL);
+    EXPECT(jest(k, 1, 80, K1_BAT_ROZLADOWANIE, 0));
+    nowy(k, sizeof k);
+    zasilacz(k, "AC", "type", "Mains", "online", "0", NULL);
+    zasilacz(k, "BAT0", "type", "Battery", "status", "Full", "capacity", "100", NULL);
+    EXPECT(jest(k, 1, 100, K1_BAT_PELNA, 0));
+    /* a charger on USB-C; one that belongs to a device plugged in is not the computer's */
+    nowy(k, sizeof k);
+    zasilacz(k, "ucsi-1", "type", "USB", "online", "0", NULL);
+    zasilacz(k, "ucsi-2", "type", "USB", "scope", "System", "online", "1", NULL);
+    zasilacz(k, "BAT0", "type", "Battery", "status", "Discharging", "capacity", "50", NULL);
+    EXPECT(jest(k, 1, 50, K1_BAT_ROZLADOWANIE, 1));
+    nowy(k, sizeof k);
+    zasilacz(k, "pad", "type", "USB", "scope", "Device", "online", "1", NULL);
+    zasilacz(k, "BAT0", "type", "Battery", "status", "Discharging", "capacity", "50", NULL);
+    EXPECT(jest(k, 1, 50, K1_BAT_ROZLADOWANIE, 0) && k1_bateria_odczytaj(k, &b) == 0 && b.zasilacz_jest == 0);
 
     /* two batteries (X230 + slice battery): weighted by size, one charging wins */
     nowy(k, sizeof k);
     zasilacz(k, "BAT0", "type", "Battery", "status", "Discharging", "energy_now", "10", "energy_full", "20", NULL);
     zasilacz(k, "BAT1", "type", "Battery", "status", "Charging", "energy_now", "30", "energy_full", "40", NULL);
-    EXPECT(jest(k, 1, 67, K1_BAT_LADOWANIE, 0));
+    EXPECT(jest(k, 1, 67, K1_BAT_LADOWANIE, 1));
 
     /* removed battery (present 0) and a mouse battery (scope Device) are ignored */
     nowy(k, sizeof k);
@@ -192,7 +210,7 @@ int main(void)
     zasilacz(k, "BAT0", "type", "Battery", "status", "Charging and also something much longer than the buffer",
              "capacity", "", NULL);
     zasilacz(k, "X", "type", "BatteryBatteryBatteryBatteryBatteryBattery", NULL);
-    EXPECT(jest(k, 1, -1, K1_BAT_NIEZNANY, 0));
+    EXPECT(jest(k, 1, -1, K1_BAT_NIEZNANY, 1));
     /* entry without "type" and a plain file instead of a directory */
     nowy(k, sizeof k);
     zasilacz(k, "pusty", NULL);

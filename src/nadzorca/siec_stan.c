@@ -2,9 +2,9 @@
  * its fd 5; 0.20.7: and SIEC_NAZWA — the name of the Wi-Fi network for its popover) and the list of network cards for
  * Ustawienia → Sieć (SIEC_STAN, then SIEC_KARTA 0..n-1 on its fd 4).
  *
- * The list: the wired cards nadzorca uses (siec.c), then every other PCI network device (class 02) — also the ones the
- * kernel of K1 has no driver for (so that the person can read its identifier) and those that do not answer (#123:
- * karta_ratunek.c). Only numbers travel: identifiers, kinds, flags; the names are a table in Ustawienia. Nothing from the network itself.
+ * The list: the wired cards nadzorca uses (siec.c), the Wi-Fi ones (wifi_karty.c), then every other PCI network device
+ * (class 02) — also the ones the kernel of K1 has no driver for (so that the person can read its identifier) and those that
+ * do not answer (#123: karta_ratunek.c) — and the USB ones without a driver (siec_usb.c). Only numbers travel: identifiers, kinds, flags; the names are a table in Ustawienia. Nothing from the network itself.
  * Part of nadzorca (see main.c). */
 #include "nadzorca.h"
 #include "k1_wifi.h"
@@ -71,8 +71,7 @@ void siec_stan_karty(void)
     memcpy(stara, lista, sizeof lista);
     memset(lista, 0, sizeof lista); /* compared byte by byte: nothing left from before */
     n_listy = siec_przewodowe(lista, K1_SIEC_LISTA_MAKS);
-    if (n_listy < K1_SIEC_LISTA_MAKS)
-        n_listy += wifi_karty(&lista[n_listy]); /* 0.9.1: the Wi-Fi card K1 uses */
+    n_listy += wifi_karty(&lista[n_listy], K1_SIEC_LISTA_MAKS - n_listy);
     while (d != NULL && n_listy < K1_SIEC_LISTA_MAKS && (e = readdir(d)) != NULL) {
         if (e->d_name[0] == '.' || na_liscie(e->d_name, n_listy))
             continue;
@@ -84,6 +83,7 @@ void siec_stan_karty(void)
         closedir(d);
     if (kat >= 0)
         close(kat);
+    n_listy += siec_usb_karty(&lista[n_listy], K1_SIEC_LISTA_MAKS - n_listy);
     if (n_listy != n_stara || memcmp(stara, lista, sizeof lista[0] * (size_t)n_listy) != 0)
         lista_nowa = 1;
 }

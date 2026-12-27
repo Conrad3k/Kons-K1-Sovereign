@@ -128,7 +128,19 @@ int dysk_montuj(const char *gdzie, int wykonywalny); /* 0: mounted (wykonywalny:
 void dysk_odmontuj(const char *gdzie);  /* synced and unmounted */
 int dysk_licznik(const char *gdzie);    /* the test zone: the counter of starts on the disk, +1; logged */
 #define DYSK_ZWALNIAJ_S 90             /* the first time the free space goes back to K1 after the start */
-void dysk_zwalniaj(const char *gdzie); /* a session: the space of deleted files back to K1-DANE (FITRIM), in a process */
+#define DYSK_PILNUJ_S 30               /* how often the free space is looked at */
+/* a session, in a process of its own: a disk with less than `zapas` MiB free grows, the space of deleted files goes back
+ * to K1-DANE (FITRIM) */
+void dysk_pilnuj(const char *gdzie, unsigned zapas);
+/* dysk_rosnie.c (0.32.4, ADR 0131): MiB that stay free — a program that installs itself in its home puts the whole next
+ * version beside the old one (Discord: over 500 MiB); any other keeps only its data there */
+#define DYSK_ZAPAS_PROGRAMU 1024u
+#define DYSK_ZAPAS 256u
+int dysk_wolne(const char *gdzie, uint64_t *caly, uint64_t *wolne); /* MiB; 0, or -1 */
+int dysk_powieksz(const char *gdzie, unsigned zapas); /* 1: it grew, 0: no need or no more room for it, -1: failed (logged) */
+/* pure: the GiB to grow to, so that `zapas` MiB are free, or as far as the device goes; 0: stay (all sizes in MiB) */
+unsigned dysk_docelowy(uint64_t urzadzenie, uint64_t jest, uint64_t wolne, unsigned zapas);
+void dysk_proba_rosniecia(const char *gdzie); /* TRYB_DYSK_ROSNIE: a full disk grows; the next run reads what is there */
 void dysk_proba_zwalniania(const char *gdzie); /* the test zone: a big file written, deleted, its space given back */
 void dysk_zamkniecie(const char *gdzie); /* the test zone, when it closes: "zamkniecie" on the disk, synced; logged */
 
@@ -152,7 +164,8 @@ enum { TRYB_ZWYKLY = 0, TRYB_ZLY_ADRES = 1, TRYB_PETLA = 2, TRYB_DLUGOSC = 3, TR
        TRYB_MIKROFON = 25, TRYB_MIKROFON_BEZ = 26 /* 0.13.5 step 2: the microphone / NEGATIVE: none (mikrofon.c) */,
        TRYB_SKLEP = 27 /* 0.14.0 step 1b: the test application from the Sklep (sklep.c) */,
        TRYB_APLIKACJA = 28 /* 0.14.0 step 3: an application's starting program with the test server (aplikacja.c) */,
-       TRYB_POWIAD = 29 /* 0.32.0: notifications, honest then hostile (powiad_proba.c) */ };
+       TRYB_POWIAD = 29 /* 0.32.0: notifications, honest then hostile (powiad_proba.c) */,
+       TRYB_DYSK_ROSNIE = 30 /* 0.32.4: as TRYB_DYSK, its full disk grows (dysk_rosnie.c) */ };
 #define OKNO_PO_S 8
 #define ZAMYKANIE_S 6
 int zlosliwy(int tryb);                 /* returns only when the VMM did not stop the machine */

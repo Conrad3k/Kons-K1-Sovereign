@@ -73,11 +73,13 @@ nadzorca i przekazuje jako fd 4, 5, … — wejscie samo niczego nie otwiera.
   Ekran daje te klawisze tylko powłoce (`ekran.md`, „Pigułka głośności”). Od 0.14.8 krok 4 także **wyciszenie
   mikrofonu** (`KEY_MICMUTE`): przechodzi z takiego urządzenia, a urządzenie z samym tym klawiszem też zostaje (hid-asus
   podaje klawisze producenta klawiatury ASUS jako osobne urządzenie). X230 i IdeaPad: klawisze głośności idą
-  przez klawiaturę (atkbd) — do sprawdzenia w logu na sprzęcie; sterowników platformy (thinkpad_acpi, ideapad-laptop)
-  jądro K1 nie ma.
+  przez klawiaturę (atkbd).
   Od 0.23.0 (ADR 0092) tak samo **klawisze jasności** (`KEY_BRIGHTNESSUP` i `KEY_BRIGHTNESSDOWN` — np. „Video Bus”
   sterownika ACPI video): urządzenie z samymi klawiszami głośności i jasności zostaje, przechodzą z niego tylko te klawisze
   (log: „klawisze jasności”, „klawisze głośności i jasności”); ekran daje je tylko sobie (`ekran.md`, „Jasność ekranu”).
+  I tak samo **klawisze uśpienia i zasilania** (`KEY_SLEEP`, `KEY_SUSPEND`, `KEY_POWER`; ADR 0129) ze sterownika laptopa — Fn+F4 ThinkPada przychodzi
+  z „ThinkPad Extra Buttons”, w innych laptopach z „Intel HID events” albo „Dell WMI hotkeys” (log: „klawisze głośności i uśpienia”). Ekran zamienia je na
+  prośbę o sen. Przycisk zasilania z ACPI czyta tylko nadzorca (ADR 0109).
 - Wyjście: fd 3 — kanał `SOCK_SEQPACKET` do ekranu (ekran sprawdza, że nadawca ma UID 100):
   `K1_ZD_KLAWISZ`, `K1_ZD_RUCH`, `K1_ZD_PRZYCISK`, `K1_ZD_PRZEWIJANIE` (0.10.0: `kod` = źródło, `dx`, `dy` w 1/120
   ząbka, |d| ≤ `K1_ZD_PRZEWIN_MAX`, nie oba 0), `K1_ZD_PALCE`, `K1_ZD_SZCZYPANIE`, `K1_ZD_GEST` (ADR 0115). Ruch z gładzika ma

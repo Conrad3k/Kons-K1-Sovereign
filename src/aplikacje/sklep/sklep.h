@@ -36,7 +36,9 @@ extern int najechany;         /* the button or the tile under the pointer (widok
 #define LEWA_X 24
 #define LISTA_Y (KARTA_Y + 68)
 #define LISTA_W 220
-#define LISTA_WYS (apl.wys - LISTA_Y - 48) /* above the line about the catalog; more applications: it scrolls */
+#define ZRODLO_Y (apl.wys - 24 - 2 * LINIA)      /* 0.32.2: where the applications come from — three lines at the bottom */
+#define STOPKA_Y (ZRODLO_Y - 28)                 /* the line about the catalog, above it */
+#define LISTA_WYS (STOPKA_Y - 24 - LISTA_Y)      /* above both; more applications: it scrolls */
 #define WIERSZ_H 60
 #define WIERSZ_ODST 6
 #define KARTA_X (LEWA_X + LISTA_W + 20)

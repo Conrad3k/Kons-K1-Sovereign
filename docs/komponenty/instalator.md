@@ -26,7 +26,7 @@ a dysk musi mieć ten sam rozmiar; zapis naraz najwyżej jeden (drugie okno: `K1
 | `instalator` | 105 | `pread64`, `pwrite64`, `fdatasync`, `getrandom` | brak ścieżek | 64 MiB, 1 proces, pliki do 16 KiB (memfd ogłoszenia) | fd 4: K1-EFI pendrive'a (odczyt) albo potok ze strefy pobierania (0.10.5), fd 5: cały dysk (instalacja) albo jego K1-EFI (aktualizacja), a przy instalacji obok innego systemu i „Usuń K1” — tylko urządzenie okna zapisu `k1-okno` (0.14.8), fd 6: memfd ogłoszenia (aktualizacja przez sieć) |
 
 ## Przebieg
-1. Okno → `INST_DYSKI`; nadzorca skanuje sysfs (`dyski.c`: dyski nie-USB ≥ 1 GiB, sektor 512/4096;
+1. Okno → `INST_DYSKI`; nadzorca skanuje sysfs (`dyski.c`: dyski komputera — bez USB i kart SD — ≥ 1 GiB, sektor 512/4096;
    partycje „K1-EFI”/„K1-DANE”; źródło = „K1-EFI” na USB, z której K1 wystartował) → `INST_DYSK` × n + `INST_LISTA`. Od 0.14.4 (krok 1 planu 0.14.8,
    ADR 0072) przed listą dla okna Instalatora nadzorca prosi program zapisujący o **mapę dysków** (niżej) i za każdym
    `INST_DYSK` wysyła `INST_MAPA` (a = tabela `K1_MAPA_*`, b = liczba części, c = flagi: `KOPIA` — jedna kopia tabeli
