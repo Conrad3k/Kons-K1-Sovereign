@@ -802,6 +802,14 @@ void energia_nowy_kanal_ustawien(void);
 void energia_wyslij_ustawieniom(double t);
 int energia_gpu_sen(void);
 const char *energia_opis(void);
+/* energia_plan.c — one row of the plan on this computer; `sys`: where sysfs is */
+enum { K1_TURBO_BRAK, K1_TURBO_WL, K1_TURBO_WYL, K1_TURBO_OGRANICZONE /* on, but only to K1_ENERGIA_GORA_KHZ */ };
+struct energia_wynik {
+    int watki, turbo;   /* the processors set, K1_TURBO_* */
+    const char *profil; /* the laptop's profile, "" none */
+};
+struct k1_plan_nastawy;
+void energia_plan_ustaw(const char *sys, const struct k1_plan_nastawy *n, struct energia_wynik *w);
 /* raport_energia.c — the report's part "Energia" and its samples of the power draw */
 void energia_probka(double t, const struct k1_bateria *b);
 size_t raport_energia(char *b, size_t n, size_t p);

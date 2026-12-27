@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
 (po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.32.0)
+## Co już jest (0.32.2)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
@@ -13,7 +13,7 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl
   Zegar z drugim miastem świata, Kalkulator, Zasoby, Ustawienia, Sklep, Instalator.
 - **Pliki:** foldery jak w Windows, Kosz, przeciąganie (także na okna Notatek, Podglądu i Muzyki), „Otwórz za pomocą”. Wszystko leży
   zaszyfrowane na partycji K1-DANE.
-- **Pendrive'y:** do czterech naraz, pod swoimi nazwami. K1 czyta FAT, exFAT i NTFS, otwiera pliki wprost i zapisuje na FAT i exFAT.
+- **Pendrive'y i karty SD:** do czterech naraz, pod swoimi nazwami. K1 czyta FAT, exFAT i NTFS, otwiera pliki wprost i zapisuje na FAT i exFAT.
 - **Przeglądarka:** Firefox w osobnej mikro-maszynie, sesje Ogólna, Bank i Prywatna. Strony i filmy może rysować karta graficzna
   (Intel od Gen9 do Meteor / Arrow Lake, Radeony zintegrowane i laptopowe). Pobrane pliki trafiają od razu do Plików.
 - **Sklep:** LibreOffice i Discord, każde w swojej mikro-maszynie, z dostępem pokazanym przed instalacją i z własnymi aktualizacjami.
@@ -27,7 +27,7 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl
   klawiaturę i kartę sieciową z USB, klucz do danych poza pamięcią na czas snu, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
 
 **Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI, USB
-i mikrofonu słuchawek Bluetooth, kart Wi-Fi Broadcom i nowszych Qualcomm (WCN6855, WCN7850), głośników ze wzmacniaczami Cirrus, hibernacji, usypiania po
+i mikrofonu słuchawek Bluetooth, większości kart Wi-Fi Broadcom i nowszych Qualcomm (WCN6855, WCN7850), głośników ze wzmacniaczami Cirrus, hibernacji, usypiania po
 bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
 
 ## Uruchom w maszynie wirtualnej

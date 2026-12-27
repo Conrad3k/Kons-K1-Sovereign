@@ -9,7 +9,7 @@
 #define K1_ZRODLA_MAKS 4
 
 struct k1_dysk {
-    char nazwa[32];       /* sda, nvme0n1, vda */
+    char nazwa[32];       /* sda, nvme0n1, mmcblk0, vda */
     uint64_t bajty;
     int sektor;           /* logical sector size: 512 or 4096 (others are skipped) */
     int rodzaj;           /* K1_DYSK_* */
@@ -17,7 +17,7 @@ struct k1_dysk {
 };
 
 struct k1_dyski {
-    struct k1_dysk d[K1_DYSKI_MAKS]; /* internal disks (not USB), at least 1 GiB, in name order */
+    struct k1_dysk d[K1_DYSKI_MAKS]; /* the computer's disks (nothing removable), at least 1 GiB, in name order */
     int n;
     char zrodlo[32];      /* "K1-EFI" on a USB stick: the system the installer copies ("" none or two) */
     int zrodel;           /* how many K1 sticks (K1-EFI on USB) there are: 0, 1, 2+ */
@@ -31,7 +31,7 @@ int k1_dyski_skanuj(const char *sys, struct k1_dyski *w);
  * differs when one of them came, went or was divided anew (0.28.0, ADR 0102). */
 uint64_t k1_dyski_znak(const char *sys);
 
-/* The USB sticks K1 shows in Pliki (ADR 0031, 0116): whole USB disks with media in them and no K1 partition (K1-EFI,
+/* The USB sticks and SD cards K1 shows in Pliki (ADR 0031, 0116): whole disks with media in them and no K1 partition (K1-EFI,
  * K1-DANE: the stick K1 runs from or keeps its data on is never offered), in the order of their names. `kolejny`: the
  * kernel's number of this medium (0 when it does not say) — another stick under the same name has another one. */
 struct k1_pendrive {
@@ -52,7 +52,9 @@ struct k1_czesc {
 };
 int k1_czesc_opis(const char *sys, const char *czesc, struct k1_czesc *c);
 
-/* Whether block device `nazwa` hangs off a USB bus (its sysfs path goes through ".../usbN/..."). */
-int k1_dysk_na_usb(const char *sys, const char *nazwa);
+/* Whether block device `nazwa` (a disk or a partition) is a medium the user takes out: it hangs off a USB bus (its sysfs
+ * path goes through ".../usbN/...") or it is an SD card in the reader of a laptop (ADR 0129). The flash memory soldered in
+ * cheap laptops (eMMC) has the same kind of name, mmcblk0, and is a disk of the computer. */
+int k1_dysk_wymienny(const char *sys, const char *nazwa);
 
 #endif

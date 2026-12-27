@@ -929,6 +929,9 @@ $(OBJ)/test_opis: testy/host/test_opis.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_op
 $(OBJ)/test_indeks: testy/host/test_indeks.c src/wspolne/k1_indeks.c src/wspolne/k1_indeks.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_indeks.c src/wspolne/k1_indeks.c
 # 0.25.10 (#45): power management rules (PCI runtime PM allow-list, CPU EPP)
+$(OBJ)/test_energia_plan: testy/host/test_energia_plan.c src/nadzorca/energia_plan.c src/nadzorca/nadzorca.h src/wspolne/k1_energia.c src/wspolne/k1_energia.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_energia_plan.c src/nadzorca/energia_plan.c src/wspolne/k1_energia.c
+
 $(OBJ)/test_energia: testy/host/test_energia.c src/wspolne/k1_energia.c src/wspolne/k1_energia.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_energia.c src/wspolne/k1_energia.c
 
@@ -949,7 +952,7 @@ TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy 
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_znaki test_pasek_strefy test_klient_start test_menu test_lista \
 	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_od_nowa test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_powiad test_powiad_lista test_strefa_powiad test_libnotify test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
-	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_i915 test_posrednik_amdgpu test_rodziny_kart test_plot test_ramka test_energia test_tryby
+	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_karty test_modele test_posrednik_i915 test_posrednik_amdgpu test_rodziny_kart test_plot test_ramka test_energia test_energia_plan test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis test_zwiad podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_wolumin test_zapis test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania podglad_powitania podglad_startu test_harness test_wydania test_synchronizacja test_latki_jadra test_katalog_sklepu test_aplikacje_sklepu
 
@@ -1096,7 +1099,7 @@ host-podglad_grafiki: $(OBJ)/podglad_grafiki
 	@echo "podglad_grafiki: OK (ASan/UBSan, rozmiary 1280x800, 13x7, 1x1)"
 
 # Fuzzing (libFuzzer): one program per parser of untrusted bytes, testy/host/fuzz_<name>.c with the sources
-# in FUZZ_ZR_<name> (FUZZ_I_<name>: where its headers are first, when a name repeats); its corpus in build/fuzz-korpus-<name> (plus testy/host/korpus-<name> when there is one),
+# in FUZZ_ZR_<name> (FUZZ_I_<name>: its own flags, e.g. where its headers are first, when a name repeats); its corpus in build/fuzz-korpus-<name> (plus testy/host/korpus-<name> when there is one),
 # inputs up to FUZZ_DL_<name> bytes. A new one: its .c file and these two lines.
 FUZZ := cmdline zdarzenie komunikat magazyn uevent bat_arch manifest uklad rozmieszczenie dokument fat pendrive dekoder fat32 dhcp sntp wifi eapol virtq \
         lacznik balon opis ogloszenie paczka vsock filmy posrednik_i915 posrednik_amdgpu gpu_most pliki_strefy schowek powiad dzwiek mikrofon virtio_dzwiek korektor przestrzen stopka tpm raport \
@@ -1146,6 +1149,7 @@ FUZZ_ZR_zapis     := $(ZAPIS) src/wspolne/k1_pendrive.c $(DOK_C)
 FUZZ_DL_zapis     := 70000
 FUZZ_ZR_pendrive  := src/wspolne/k1_pendrive.c $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_pendrive  := 1000
+FUZZ_I_dekoder    := -DK1_DEK_MAKS_MPX=4
 FUZZ_ZR_dekoder   := $(DEKODER_OBRAZ) $(DOK_C) src/wspolne/k1_uslugi.c
 FUZZ_DL_dekoder   := 20000
 FUZZ_ZR_fat32     := $(FAT32) src/instalator/start.c src/wspolne/k1_log.c $(MONOCYPHER)

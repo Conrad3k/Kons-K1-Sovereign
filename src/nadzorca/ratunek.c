@@ -35,7 +35,7 @@ static void tylko_nosnik_startu(void)
     for (i = 0; i < n_nosnikow; i++) {
         struct k1_czesc c;
         tak[i] = wiemy ? k1_czesc_opis(SYS, nosniki[i], &c) == 0 && strcmp(c.dysk, dysk) == 0
-                       : efi_start_usb() && k1_dysk_na_usb(SYS, nosniki[i]);
+                       : efi_start_usb() && k1_dysk_wymienny(SYS, nosniki[i]);
         n += tak[i];
     }
     if (n == 0 || n == n_nosnikow)
@@ -96,7 +96,7 @@ static int nosnik_w_drodze(void)
     if (!efi_start_usb())
         return n_nosnikow == 0 && czekaj_na_dane(od_startu_systemu());
     for (i = 0; i < n_nosnikow; i++)
-        if (k1_dysk_na_usb(SYS, nosniki[i]))
+        if (k1_dysk_wymienny(SYS, nosniki[i]))
             return 0;
     return 1;
 }

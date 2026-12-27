@@ -258,7 +258,8 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - **Dwa okna, jeden program zapisujący.** Co wolno któremu oknu, rozstrzyga czysta `inst_dozwolone` (`inst_prawa.c`): Instalator —
   instalacja, usunięcie K1, klucz Secure Boot; Ustawienia — aktualizacja i raport na pendrive. Prośba w trakcie zapisu →
   `INST_WYNIK` z `K1_INST_BLAD_TRWA`. `OTWORZ_AKTUALIZACJE` otwiera Ustawienia we właściwym miejscu (`USTAWIENIA_MIEJSCE`).
-- Lista dysków z sysfs (`dyski.c`); z którego pendrive'a kopiować, kontroler RAID bez dysków i `INST_ZMIANA` do okna, gdy dysk albo
+- Lista dysków z sysfs (`dyski.c`): SATA, NVMe, wirtualne i eMMC. Dyski na USB i karty SD to nośniki, które się wyjmuje (`k1_dysk_wymienny`,
+  ADR 0129): nie da się na nich instalować, za to mogą być źródłem, miejscem K1-DANE i pendrive'em w Plikach. Z którego pendrive'a kopiować, kontroler RAID bez dysków i `INST_ZMIANA` do okna, gdy dysk albo
   pendrive przyszedł albo zniknął — `inst_dyski.c` (ADR 0102). Nadzorca otwiera źródło (K1-EFI pendrive'a, odczyt) i cel (`O_EXCL`) i daje je programowi
   `instalator` na fd 4 i 5; postęp i wynik przekazuje oknu.
 - **Mapa dysków** (`inst_mapa.c`, ADR 0072): cudzych tablic partycji nadzorca nie czyta — robi to program zapisujący w trybie
@@ -368,6 +369,8 @@ przed pierwszym klientem; koniec skarbca zostawia sesję zablokowaną.
   `k1_bateria_kierunek` poprawia tylko stan niepewny i tylko, gdy jest zasilacz w sysfs: odłączony — na baterii; ładunek wzrósł
   o ponad 2,5 % od najniższego odczytu — ładowanie (10 min od ostatniego wzrostu); spadł o tyle — na baterii; inaczej „nie ładuje”.
   Stanu, który jądro mówi wprost, K1 nie zmienia.
+- **Zasilacz** to `type` = Mains albo USB (ładowarka USB-C; bez tych, które należą do podłączonego urządzenia). Gdy komputer nie pokazuje żadnego,
+  a bateria się ładuje, jest pełna albo wstrzymana na progu, K1 uznaje, że jest prąd (ADR 0129) — inaczej plan automatyczny oszczędzałby zawsze.
 - **Historia:** próbka co 30 s, do 1440; po zapełnieniu pary się łączą, więc wykres zawsze obejmuje cały czas od startu. Archiwum
   w skarbcu (`K1_OB_BATERIA`, format `k1_bat_arch.h`): zapis co 5 min i przy wyłączaniu, do Ustawień próbki idą w `BATERIA_HIST`, a archiwum jako
   zapieczętowany memfd (`BATERIA_ARCH`).
@@ -395,12 +398,16 @@ Gdy okno Zasobów działa, dostaje co sekundę (kanał jednokierunkowy: nadzorca
   raportu. Każde takie pytanie odsuwa sen karty o 5 s.
 
 ## Plany zasilania (ADR 0096)
-`energia.c` ustawia przez zapisywalną kopię sysfs (`sysfs_zapis`, ADR 0092, 0112) jeden wiersz tabeli `k1_plan_nastawy()`
-(`src/wspolne/k1_energia.c`): preferencję procesora (EPP, a bez niej governor), turbo (`intel_pstate/no_turbo` albo
+`energia.c` wybiera wiersz tabeli `k1_plan_nastawy()` (`src/wspolne/k1_energia.c`), a `energia_plan.c` ustawia go przez zapisywalną
+kopię sysfs (`sysfs_zapis`, ADR 0092, 0112): preferencję procesora (EPP) i governor, turbo (`intel_pstate/no_turbo` albo
 `cpufreq/boost`), profil laptopa (`firmware/acpi/platform_profile`: pierwszy z wiersza, który laptop zna) i — komunikatem
 `KLATKI_STREF` do ekranu — ile klatek na sekundę dostają okna stref. Robi to po pierwszym odczycie baterii, po zmianie zasilacza
 i po wyborze w Ustawieniach; log „energia: plan automatyczny → oszczędzanie energii (bateria): procesor 16 wątków, turbo
 wyłączone, profil laptopa quiet, strefy najwyżej 60 klatek/s”. Czego komputer nie ma, tego plan nie rusza.
+- **Governor z listy sterownika** (`k1_energia_governor`, ADR 0129): gdzie zegar dobiera sam procesor (lista bez schedutil), dynamiczny jest
+  „powersave”; gdzie dobiera go jądro — „schedutil”, a „powersave” trzymałby tam najniższy zegar, więc K1 go nie wybiera.
+- **Wolny bez turbo** (`k1_energia_za_wolny`): po wyłączeniu turbo `cpuinfo_max_freq` to zegar bazowy. Poniżej 2 GHz (cienkie laptopy) turbo wraca,
+  a zegar staje na 2,4 GHz (`scaling_max_freq`; w logu „turbo do 2,4 GHz”). Następny plan zdejmuje to ograniczenie.
 - **Wybór** (`energia_ust.c`): obiekt `K1_OB_ENERGIA` (6) właściciela `K1_WL_SYSTEM`, „K1E1” + plan + usypianie drugiej
   karty; zły albo z nieznanym numerem — domyślny. Bez trwałych danych wybór obowiązuje do wyłączenia.
 - **Usypianie w spoczynku:** przy starcie `power/control` = `auto` dla wybranych klas PCI (`k1_energia_pci_auto`), pół

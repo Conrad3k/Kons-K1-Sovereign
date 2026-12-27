@@ -17,6 +17,8 @@
 " Nie udało się: %d. %s" = " Failed: %d. %s"
 "Pendrive" = "USB stick"
 "Pendrive %d %s" = "USB stick %d %s"
+"Karta SD" = "SD card"
+"Karta SD %d %s" = "SD card %d %s"
 "K1 otwiera pliki do 4 GB." = "K1 opens files up to 4 GB."
 "Zdjęcie ma %d Mpx." = "The picture has %d Mpx."
 "K1 pokazuje do %d Mpx" = "K1 shows up to %d Mpx"

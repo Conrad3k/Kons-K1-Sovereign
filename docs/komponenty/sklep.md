@@ -149,8 +149,11 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
   posprzątać (`k1_sklep_miejsca`, czyste).
 
 ## Okno Sklepu i Ustawienia → Aplikacje
-- **Okno Sklepu:** karta każdej aplikacji (znak, nazwa, „wersja X.Y.Z”, opis, zgody, stan i przycisk). Lista przewija się
+- **Okno Sklepu:** karta każdej aplikacji (znak, nazwa, „wersja X.Y.Z”, „open source” albo „zamknięty kod”, opis, zgody, stan i przycisk). Lista przewija się
   kółkiem i dwoma palcami, gdy się nie mieści (`src/przybornik/k1_przewijane.h`).
+- **Skąd są aplikacje:** na dole okna stoi „Aplikacje pochodzą z publicznego repozytorium K1 na GitHubie. K1 i Sklep są open source.”
+  Tak jest z każdą warstwą: to plik wydania `k1-sklep`. O kodzie samej aplikacji mówi słowo przy jej wersji: pakiety Debiana
+  (dział `main`) to „open source”, a paczka producenta (`paczka_mib` ≠ 0, np. Discord) to „zamknięty kod”.
 - **Ustawienia → Aplikacje → „Ze Sklepu”** (gdy jest choć jedna): „Zajmuje ok. N MB”, „Ma dostęp do: …” (zgody z wiersza,
   tylko do odczytu), „Pamięta | Zapomina” (dysk aplikacji), „Szybka grafika i filmy” (tylko gdy karta to umie), „Mikrofon”
   (tylko wiersz ze zgodą; włączony po instalacji), „Pobrane od razu w Plikach”

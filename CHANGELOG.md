@@ -11,6 +11,130 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.2] — 2026-12-27
+
+**K1 gets along with more computers: power plans, batteries, the keys of many laptops, SD cards, older Wi-Fi and sound cards.**
+
+### Added
+- **SD cards** in a laptop's reader show in Files like a USB stick: open, copy both ways, eject. The installer never offers them as a disk.
+- **Disks K1 could not see before:** eMMC memory of inexpensive laptops and NVMe disks behind Intel VMD.
+- **Laptop drivers** for Lenovo, HP, Dell, Acer, MSI, Samsung, Huawei, LG and Fujitsu: the power plan now also sets their own mode (fans, power limits), and their Fn keys reach K1.
+- **The sleep key** (Fn+F4 on a ThinkPad, Fn+F11 on a ROG Zephyrus) puts the computer to sleep.
+- **The Store says where its apps come from:** K1's public repository on GitHub. Each app also says whether its code is open: LibreOffice is open source, Discord is not.
+- **Older hardware:** Wi-Fi cards from Ralink, some from Broadcom and more from Realtek, sound chips from seven more makers, microphones of Ryzen laptops, touchpads of older Intel laptops, Aquantia network cards.
+
+### Changed
+- **Saving power on thin laptops:** many of their processors run at 1–2 GHz without turbo, and the saving plan made them crawl. There K1 now keeps turbo and stops at 2.4 GHz.
+
+### Fixed
+- The Balanced plan could not leave High performance on some older processors.
+- A laptop that does not report its charger saved power even while charging. K1 now asks the battery, and knows USB-C chargers.
+- When Intel RST hides the only disk, the installer says so and tells you what to change in the BIOS, also where it did not recognise this before.
+
+### Not yet
+- New Qualcomm and most Broadcom Wi-Fi cards, sound of the newest Intel laptops, speakers with Cirrus or TI amplifiers, NVIDIA cards. K1 was tried on three laptops; the drivers for the others come straight from Linux and wait for someone who has them.
+
+### Under the hood
+- What a plan sets lives in one file and is tested on the host against pretended computers (ADR 0129). A new QEMU test reads and writes an SD card.
+- Two findings of the nightly fuzzing are closed (#184): a message checked in place was refused by the test program, and a 34-megapixel input was only slow.
+
+### Po polsku
+
+**K1 dogaduje się z większą liczbą komputerów: plany zasilania, baterie, klawisze wielu laptopów, karty SD, starsze karty Wi-Fi i dźwiękowe.**
+
+Opis w K1: K1 działa na większej liczbie komputerów. Plany zasilania znają laptopy Lenovo, HP, Dell, Acer, MSI i innych, klawisz uśpienia usypia, a karty SD są w Plikach jak pendrive. Doszły dyski eMMC i dyski za Intel VMD oraz starsze karty Wi-Fi i dźwiękowe.
+
+### Dodane
+- **Karty SD** w czytniku laptopa są w Plikach jak pendrive: otwieranie, kopiowanie w obie strony, „Wysuń”. Instalator nigdy nie proponuje ich jako dysku.
+- **Dyski, których K1 dotąd nie widział:** pamięć eMMC tanich laptopów i dyski NVMe za Intel VMD.
+- **Sterowniki laptopów** Lenovo, HP, Dell, Acer, MSI, Samsung, Huawei, LG i Fujitsu: plan zasilania ustawia też ich własny tryb (wentylatory, limity mocy), a klawisze Fn docierają do K1.
+- **Klawisz uśpienia** (Fn+F4 w ThinkPadzie, Fn+F11 w ROG Zephyrusie) usypia komputer.
+- **Sklep mówi, skąd są aplikacje:** z publicznego repozytorium K1 na GitHubie. Przy każdej widać też, czy jej kod jest otwarty: LibreOffice jest open source, Discord nie.
+- **Starszy sprzęt:** karty Wi-Fi Ralink, część kart Broadcom i więcej kart Realtek, układy dźwiękowe siedmiu kolejnych producentów, mikrofony laptopów z Ryzenem, gładziki starszych laptopów z Intelem, karty sieciowe Aquantia.
+
+### Zmienione
+- **Oszczędzanie na cienkich laptopach:** wiele ich procesorów ma bez turbo 1–2 GHz i plan oszczędny bardzo je spowalniał. Teraz K1 zostawia tam turbo i zatrzymuje się na 2,4 GHz.
+
+### Naprawione
+- Plan Zrównoważony na części starszych procesorów nie umiał wyjść z Wysokiej wydajności.
+- Laptop, który nie mówi o zasilaczu, oszczędzał energię także przy ładowaniu. Teraz K1 pyta baterię, a do tego zna ładowarki USB-C.
+- Gdy Intel RST ukrywa jedyny dysk, Instalator mówi o tym i podpowiada, co zmienić w BIOS-ie, także tam, gdzie dotąd tego nie rozpoznawał.
+
+### Jeszcze nie
+- Nowe karty Wi-Fi Qualcomma i większość kart Broadcoma, dźwięk najnowszych laptopów z Intelem, głośniki ze wzmacniaczami Cirrus albo TI, karty NVIDIA. K1 był sprawdzany na trzech laptopach; sterowniki pozostałych są prosto z Linuksa i czekają na kogoś, kto takie ma.
+
+### Technika
+- To, co ustawia plan, jest w jednym pliku i ma test na hoście na udawanych komputerach (ADR 0129). Nowy test w QEMU czyta i zapisuje kartę SD.
+- Dwa znaleziska nocnego fuzzingu są zamknięte (#184): komunikat sprawdzany w miejscu odrzucał sam program testowy, a obraz 34 Mpx był tylko powolny.
+
+## [0.32.1] — 2026-12-27
+
+**Bluetooth and notifications on the Main branch: wireless keyboards, mice and headphones, and a bell for what is new.**
+
+This is the newest Beta (0.32.0, with 0.31.5) on the Main branch, checked on laptops.
+
+### Added
+- **Bluetooth:** a keyboard, a mouse, headphones or a speaker connects without a cable. The sign on the top bar opens a small window with a switch and your devices: click one to connect or disconnect it, and see its battery when it tells it.
+- **Settings → Bluetooth** finds devices nearby, pairs them and forgets them. A keyboard gets a number to type, headphones with a button a number to compare. Paired devices connect by themselves after the next start.
+- **Sound moves to the headphones** as soon as they connect, with their own volume, and returns to the computer when they disconnect.
+- **Notifications** show as a small pill at the top right. Point at it and it opens into a card with the text. It goes away after 8 seconds, but waits while the pointer is on it. A click takes you to the window it came from.
+- **Pages in the Browser** can notify you when you allow them to in Firefox. K1 itself says which session a notification is from, in its own words and with the session's colour, so a page cannot pose as someone else.
+- **The bell on the top bar** keeps the ones you have not closed. **Do not disturb** sends them there without showing them, and **Clear** empties the list. **Settings → Notifications** chooses what may show them; the Bank and Private sessions start switched off.
+- **Drivers and firmware** for the Bluetooth cards of most laptops: Intel, Qualcomm (IdeaPad 110), Realtek and MediaTek (Zephyrus G14). Without a Bluetooth card nothing new shows up.
+
+### Changed
+- **“A new version of K1 is here”** is now a notification with “Install” and “Later”. It no longer covers the middle of the desktop.
+- Nothing shows above a full-screen film or the password screen: it waits under the bell.
+- **Fast graphics on a card K1 knows but cannot use yet** (new Intel cards with the `xe` driver, NVIDIA): Settings now say so instead of “no card”. In a laptop with two cards K1 asks the second one when the first cannot keep sessions apart.
+
+### Fixed
+- **Live broadcasts on YouTube** ended with an error. Their sound is AAC, and K1 could not decode it; now it can (#179).
+
+### Not yet
+- The microphone and the buttons of Bluetooth headphones, and a Bluetooth keyboard on the password screen: its key lies in your locked data, so type the password on the laptop's own keyboard.
+- A page can notify you only while its session is open, and Firefox does not tell K1 which page it was. Discord and other apps from the Store cannot notify you yet.
+- Fast graphics on NVIDIA and on Intel's `xe`: K1 has the place for them ready, the drivers themselves are not there.
+
+### Under the hood
+- The kernel only runs the Bluetooth radio. Everything a device says is read by a service of its own, in a sandbox that cannot open a connection, see your files or hear the microphone. Names, addresses and pairing numbers never reach the log (ADR 0127).
+- For a notification the zone hands over a title and a text, nothing more. The zone's machine, the supervisor and the desktop each check them, and the text stays in the desktop's memory only (ADR 0128).
+- Everything K1 knows about a family of graphics cards is in one table, and a script lists what a new family still lacks (ADR 0126).
+
+### Po polsku
+
+**Bluetooth i powiadomienia na gałęzi Głównej: klawiatury, myszy i słuchawki bez kabla oraz dzwonek, pod którym czeka to, co nowe.**
+
+To najnowsza Beta (0.32.0, a z nią 0.31.5) na gałęzi Głównej, sprawdzona na laptopach.
+
+Opis w K1: Bluetooth i powiadomienia. Klawiatury, myszy, słuchawki i głośniki łączą się bez kabla. Nowa wersja K1 i strony z Przeglądarki odzywają się w prawym górnym rogu, a lista czeka pod dzwonkiem. Transmisje na żywo z YouTube znów grają.
+
+### Dodane
+- **Bluetooth:** klawiatura, mysz, słuchawki albo głośnik łączą się bez kabla. Znak na górnym pasku otwiera okienko z przełącznikiem i sparowanymi urządzeniami: kliknięcie łączy albo rozłącza, a obok widać baterię, gdy urządzenie ją podaje.
+- **Ustawienia → Bluetooth** znajduje urządzenia w pobliżu, paruje je i zapomina. Klawiatura dostaje numer do wpisania, słuchawki z przyciskiem numer do porównania. Po następnym starcie sparowane urządzenia łączą się same.
+- **Dźwięk przechodzi do słuchawek**, gdy tylko się połączą, z własną głośnością, i wraca do komputera, gdy się rozłączą.
+- **Powiadomienia** pokazują się jako mała pigułka w prawym górnym rogu. Pod kursorem rozwija się w kartę z treścią. Znika po 8 sekundach, ale czeka, póki jest na niej kursor. Kliknięcie prowadzi do okna, z którego przyszło.
+- **Strony w Przeglądarce** mogą się odezwać, gdy pozwolisz im na to w Firefoksie. Z której sesji jest powiadomienie, mówi samo K1, własnymi słowami i kolorem sesji, więc strona nie poda się za kogoś innego.
+- **Dzwonek na górnym pasku** trzyma te, których nie zamknięto. **Nie przeszkadzać** odsyła je tam bez pokazywania, a **Wyczyść** opróżnia listę. **Ustawienia → Powiadomienia** wybierają, co może je pokazywać; sesje Bank i Prywatna są na start wyłączone.
+- **Sterowniki i pliki od producentów** dla kart Bluetooth większości laptopów: Intel, Qualcomm (IdeaPad 110), Realtek i MediaTek (Zephyrus G14). Bez karty Bluetooth nic nowego się nie pojawia.
+
+### Zmienione
+- **„Jest nowa wersja K1”** to teraz powiadomienie z „Zainstaluj” i „Później”. Nie zasłania już środka pulpitu.
+- Nic nie pokazuje się nad filmem na pełnym ekranie ani nad ekranem hasła: czeka pod dzwonkiem.
+- **Szybka grafika na karcie, którą K1 zna, ale jeszcze nie umie użyć** (nowe karty Intela ze sterownikiem `xe`, NVIDIA): Ustawienia mówią to wprost zamiast „brak karty”. W laptopie z dwiema kartami K1 pyta drugą, gdy pierwsza nie potrafi oddzielić sesji.
+
+### Naprawione
+- **Transmisje na żywo z YouTube** kończyły się błędem. Ich dźwięk to AAC, którego K1 nie umiał odczytać; teraz umie (#179).
+
+### Jeszcze nie
+- Mikrofon i przyciski słuchawek Bluetooth oraz klawiatura Bluetooth na ekranie hasła: jej klucz leży w zamkniętych danych, więc hasło wpisz na klawiaturze laptopa.
+- Strona odzywa się tylko wtedy, gdy jej sesja jest otwarta, a Firefox nie mówi K1, która to strona. Discord i inne aplikacje ze Sklepu jeszcze nie mają powiadomień.
+- Szybka grafika na NVIDII i na `xe` Intela: K1 ma na nie gotowe miejsce, samych sterowników jeszcze nie ma.
+
+### Technika
+- Jądro prowadzi tylko radio Bluetooth. Wszystko, co mówi urządzenie, czyta osobna usługa w klatce, która nie otworzy połączenia, nie widzi plików i nie słyszy mikrofonu. Nazwy, adresy i numery parowania nigdy nie trafiają do logu (ADR 0127).
+- Strefa podaje do powiadomienia tytuł i treść, nic więcej. Sprawdzają je maszyna strefy, nadzorca i pulpit, a treść jest tylko w pamięci pulpitu (ADR 0128).
+- Wszystko, co K1 wie o rodzinie kart graficznych, jest w jednej tabeli, a skrypt wypisuje, czego brakuje nowej rodzinie (ADR 0126).
+
 ## [0.32.0] — 2026-12-27
 
 **Notifications: a new version of K1 and pages in the Browser speak up at the top right. Live broadcasts on YouTube play again.**

@@ -157,7 +157,7 @@ static void dodaj_baterie(int fd, struct zbior *z)
     }
 }
 
-/* One entry of the power_supply directory: the mains adapter or a battery; anything else is ignored. */
+/* One entry of the power_supply directory: an adapter or a battery; anything else is ignored. */
 static void wpis(int katalog, const char *nazwa, struct zbior *z, struct k1_bateria *b)
 {
     char typ[32], s[32];
@@ -166,12 +166,12 @@ static void wpis(int katalog, const char *nazwa, struct zbior *z, struct k1_bate
     if (fd < 0)
         return;
     if (czytaj(fd, "type", typ, sizeof typ) == 0) {
-        if (strcmp(typ, "Mains") == 0) {
+        int obcy = czytaj(fd, "scope", s, sizeof s) == 0 && strcmp(s, "Device") == 0;
+        if (strcmp(typ, "Mains") == 0 || (strcmp(typ, "USB") == 0 && !obcy)) { /* USB: a charger on USB-C */
             b->zasilacz_jest = 1;
             if (liczba(fd, "online") == 1)
                 b->zasilacz = 1;
-        } else if (strcmp(typ, "Battery") == 0 && !(czytaj(fd, "scope", s, sizeof s) == 0 && strcmp(s, "Device") == 0) &&
-                   liczba(fd, "present") != 0) {
+        } else if (strcmp(typ, "Battery") == 0 && !obcy && liczba(fd, "present") != 0) {
             dodaj_baterie(fd, z);
         }
     }
@@ -212,6 +212,10 @@ static void podsumuj(const struct zbior *z, struct k1_bateria *b)
         b->stan = K1_BAT_PELNA;
     else if (z->nie_laduje > 0)
         b->stan = K1_BAT_NIE_LADUJE;
+    /* A laptop that shows no adapter at all (ADR 0129): a battery that is charging, full or held at its limit is on mains.
+     * Taken for "on battery", such a laptop would save power for ever. */
+    if (!b->zasilacz_jest && b->stan != K1_BAT_NIEZNANY && b->stan != K1_BAT_ROZLADOWANIE)
+        b->zasilacz = 1;
 }
 
 int k1_bateria_odczytaj(const char *katalog, struct k1_bateria *b)

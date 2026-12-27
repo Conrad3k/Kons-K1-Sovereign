@@ -557,8 +557,9 @@ Zainstalowana aplikacja pojawia się **w menu Start i na dolnym pasku** (da się
 - **Okno** 760 × 520. Z lewej (x = 24) „Sklep” (Serif 24) i „Każda aplikacja w swojej strefie” (Sans 13 `tekst3`), od 68 px pod
   nimi **lista**: wiersze 220 × 60 co 66 px — ikona w kole 36 px, nazwa Medium 15, stan Sans 13 (`tekst3`;
   „Zainstalowana” w `akcent_tekst`); wybrany wiersz jak wybrana plakietka Zasobów (tło `pole`, obwódka, kreska akcentu
-  z lewej), pod kursorem — `najechanie`. U dołu stan katalogu (bez internetu — z ikoną sieci). Z prawej **karta**
-  (od x = 264 do 24 px od prawej, zaokrąglenie 14, tło `pole`, obwódka): ikona 60 px, nazwa Serif 24, wiersz z menu Start;
+  z lewej), pod kursorem — `najechanie`. Pod listą stan katalogu (bez internetu — z ikoną sieci), a na samym dole trzy
+  wiersze Sans 13 `tekst3`: skąd są aplikacje („…z publicznego repozytorium K1 na GitHubie. K1 i Sklep są open source.”). Z prawej **karta**
+  (od x = 264 do 24 px od prawej, zaokrąglenie 14, tło `pole`, obwódka): ikona 60 px, nazwa Serif 24, obok „wersja X.Y.Z · open source” (albo „· zamknięty kod”; Sans 13 `tekst3`), wiersz z menu Start;
   przycisk 140 × 36 zawsze w tym samym miejscu (pasek pobierania 200 px z „Pobieram… N %”), zdanie pod nim; trzy pola
   faktów (tło `tlo`, zaokrąglenie 10, wys. 48: nazwa Sans 13 `tekst3`, wartość Medium 13); opis zawijany; dwie kolumny
   „Może używać” (✓ akcent) i „Nigdy nie dostanie” (✕ `tekst3`). Pusty Sklep: znak Sklepu w kole `tlo` 72 px, tytuł i dwa

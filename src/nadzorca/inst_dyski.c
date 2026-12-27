@@ -1,8 +1,8 @@
 /* K1 nadzorca — what the Instalator's list of disks needs besides sysfs (0.28.0, ADR 0102). Part of nadzorca (see main.c).
  *  - two K1 sticks at once: the one to copy is a stick with this very release (the same system on both is the same
  *    copy); only when neither has it the window asks to unplug one;
- *  - no disk at all, but a storage controller in RAID mode (Intel RST or VMD: the disk hides behind it): the window says
- *    what to change in the firmware's settings;
+ *  - no disk at all, but a storage controller in RAID mode (Intel RST: the disk hides behind it; ADR 0129: the kernel also
+ *    counts the NVMe disks it sees hidden behind a SATA controller): the window says what to change in the firmware's settings;
  *  - a disk or a stick plugged in or taken away: the window asks for the list again (INST_ZMIANA). */
 #include "nadzorca.h"
 
@@ -44,8 +44,12 @@ int inst_kontroler_raid(void)
     int jest = 0;
     while (d != NULL && !jest && (de = readdir(d)) != NULL) {
         char p[128], b[16];
+        if (de->d_name[0] == '.')
+            continue;
         snprintf(p, sizeof p, SYS "/bus/pci/devices/%.40s/class", de->d_name);
-        jest = de->d_name[0] != '.' && k1_czytaj_plik(AT_FDCWD, p, b, sizeof b) > 0 && strtoul(b, NULL, 16) >> 8 == KLASA_RAID;
+        jest = k1_czytaj_plik(AT_FDCWD, p, b, sizeof b) > 0 && strtoul(b, NULL, 16) >> 8 == KLASA_RAID;
+        snprintf(p, sizeof p, SYS "/bus/pci/devices/%.40s/remapped_nvme", de->d_name);
+        jest |= k1_czytaj_plik(AT_FDCWD, p, b, sizeof b) > 0 && strtoul(b, NULL, 10) > 0;
     }
     if (d != NULL)
         closedir(d);

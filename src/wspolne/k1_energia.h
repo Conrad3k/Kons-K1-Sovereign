@@ -62,7 +62,7 @@ enum k1_karta_powod {
 struct k1_plan_nastawy {
     const char *epp;       /* energy_performance_preference (Intel HWP, AMD CPPC) */
     const char *governor;  /* a processor without it: scaling_governor (e.g. ThinkPad X230) */
-    const char *profil[2]; /* ACPI platform_profile */
+    const char *profil[3]; /* ACPI platform_profile; NULL: no more words */
     int turbo;             /* clocks above the base one */
     int klatki;            /* frames per second a zone's window gets at most; 0: as many as the screen shows */
 };
@@ -72,6 +72,19 @@ const struct k1_plan_nastawy *k1_plan_nastawy(int plan, int bateria_obecna, int 
 
 /* K1_PLAN_AUTO (and an unknown one) → the plan in force, 1..K1_PLAN_MAKS. */
 int k1_plan_skuteczny(int plan, int bateria_obecna, int zasilacz);
+
+/* The governor to set, out of the driver's list (scaling_available_governors), for a plan that wants `chciany`; NULL: leave
+ * it. `epp`: the processor takes a preference too. A driver that picks the clock itself (Intel HWP, amd-pstate-epp) knows
+ * only "performance" and "powersave" — there the second one is the normal, dynamic one, and the only one that takes a
+ * preference. Where the kernel picks the clock (a list with schedutil) "powersave" would pin it to the lowest. */
+const char *k1_energia_governor(const char *lista, const char *chciany, int epp);
+
+/* A processor for thin laptops (Intel U and Y, Atom) has a base clock of 0.8–1.8 GHz: without turbo it would crawl. When
+ * the highest clock without turbo, `baza_khz`, is below K1_ENERGIA_BAZA_KHZ, the plan that wants no turbo leaves it on and
+ * stops every processor at K1_ENERGIA_GORA_KHZ instead. 1: do that; an unknown clock (<= 0): 0. */
+#define K1_ENERGIA_BAZA_KHZ 2000000
+#define K1_ENERGIA_GORA_KHZ 2400000
+int k1_energia_za_wolny(long baza_khz);
 
 /* 1 when `slowo` is one of the words of a sysfs list ("quiet balanced performance\n"). */
 int k1_energia_na_liscie(const char *lista, const char *slowo);

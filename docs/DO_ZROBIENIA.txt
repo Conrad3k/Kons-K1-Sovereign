@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.0 (Beta) — powiadomienia; Główna: 0.31.1.
+Stan: 0.32.2 (Beta) — zgodność z większą liczbą komputerów; Główna: 0.32.1 (Bluetooth i powiadomienia).
 Następny temat: do ustalenia przez właściciela.
 Data: 2026-12-27.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -14,8 +14,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
   
 0. TERAZ
 -----------------------------------------------
-    [x] 0.32.0 (Beta): powiadomienia w prawym górnym rogu, pod dzwonkiem i w Ustawieniach: nowa wersja K1 i strony z Przeglądarki (ADR 0128)
-    [ ] gdy właściciel sprawdzi Betę na laptopach i da słowo: jedno wydanie na Główną z najnowszej Bety (Bluetooth, rodziny kart, powiadomienia; decyzja właściciela 2026-12-26)
+    [x] 0.32.2 (Beta): przegląd zgodności — plany zasilania, bateria, klawisze i sterowniki laptopów, karty SD i eMMC, starsze karty Wi-Fi i kodeki (ADR 0129)
+    [ ] gdy właściciel sprawdzi 0.32.2 na laptopach i da słowo: przeniesienie na Główną
     [~] zgłoszenie #179: transmisje na żywo z YouTube — brakowało dźwięku AAC; poprawka w 0.32.0, właściciel sprawdza na Zephyrusie
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
@@ -75,8 +75,12 @@ Laptop i zasilanie:
         AMD (ABM; ADR 0096)
     [ ] inne klawisze Fn poza głośnością, jasnością i snem; podświetlenie klawiatury ASUS
     [ ] MacBooki: gładziki SPI (applespi), Magic Trackpad przez Bluetooth, klawisz Fn i podświetlenie klawiatury, Wi-Fi, kamera
-    [ ] gładziki na LPSS starszych Inteli i Atomów; laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie)
-    [ ] Wi-Fi: Qualcomm ath11k / ath12k i Broadcom (brcmfmac); sieci tylko WPA3 (SAE, 6 GHz), firmowe i uczelniane z loginem
+    [ ] laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie)
+    [ ] zgodność ze sprzętem dalej (ADR 0129; każdy punkt to osobny krok z plikami producenta i testem na sprzęcie): dźwięk przez SOF
+        (nowsze Intele z mikrofonem na DSP), wzmacniacze Cirrus i TI (TAS2781), AMD PMF (profil pracy nowszych Ryzenów), stare
+        Radeony GCN 1–2 (dziś obraz z firmware), gładziki przez SMBus, Toshiba, Sony i stare Samsungi, Surface, Hyper-V, internet z telefonu
+        po USB (RNDIS), stan ładowarki USB-C (UCSI), wentylatory i próg ładowania baterii w Ustawieniach
+    [ ] Wi-Fi: Qualcomm ath11k / ath12k i Broadcom (brcmfmac — nowsze MacBooki); sieci tylko WPA3 (SAE, 6 GHz), firmowe i uczelniane z loginem
         (WPA2-Enterprise, eduroam), sieci ukryte; karty na USB; losowy adres karty; logowanie na stronie w sieciach otwartych
     [ ] Bluetooth: mikrofon słuchawek (HFP), ich przyciski (AVRCP), klawiatura na ekranie hasła, AR3011/AR3012; IPv6
     [ ] K1 na stare laptopy 32-bit / BIOS jako boczna wersja, po 1.0 (Kons-OS#99)
@@ -104,6 +108,8 @@ Języki, Instalator, aktualizacje:
 
 Pliki i dokumenty:
     [ ] rozpakowywanie ZIP w Plikach (w osobnym procesie, jak dekoder) i „Spakuj”
+    [ ] napędy CD i DVD, także na USB: płyty w Plikach jak pendrive, odtwarzanie płyt audio w Muzyce i nagrywanie płyt (właściciel,
+        2026-12-27); jądro nie ma dziś sterownika napędu, więc przy okazji Przeglądarka z ISO (niżej, „Strefy i przeglądarka”)
     [ ] zapis na pendrive'y NTFS; przenoszenie plików między folderami pendrive'a; dyski w sieci lokalnej (SMB) — w osobnej strefie
     [ ] „Nowy dokument / arkusz / prezentacja” w Plikach i na pulpicie, gdy LibreOffice jest zainstalowany; motyw K1
         w LibreOffice przy otwartym oknie
@@ -153,21 +159,16 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.32.0 BETA — powiadomienia i transmisje na żywo:
-  [ ] Przeglądarka, sesja Ogólna: strona, która pyta o powiadomienia (np. poczta albo komunikator w przeglądarce) — zgoda w Firefoksie, potem
-      pigułka w prawym górnym rogu, karta pod kursorem, kliknięcie wraca do okna sesji; druga karta albo inne okno na wierzchu
-  [ ] „Nie przeszkadzać” i wyłączenie sesji w Ustawienia → Powiadomienia; film na pełnym ekranie — nic się na nim nie pokazuje
-  [ ] nowa wersja K1: przy następnej Becie pigułka „Jest nowa wersja K1”, „Zainstaluj” i „Później”
-  [ ] Zephyrus, Szybka grafika: transmisja na żywo z YouTube rusza i gra z dźwiękiem (#179)
+0.32.2 BETA — zgodność (żadnego z trzech laptopów nie powinna zepsuć; QEMU nie ma sterowników laptopów):
+  [ ] X230: Fn+F4 usypia; głośność, wyciszenie mikrofonu i jasność działają jak dotąd; przełącznik radia z boku; karta SD w czytniku —
+      „Karta SD” w Plikach, kopia w obie strony, „Wysuń”; gładzik i czerwony wodzik
+  [ ] IdeaPad: klawisze Fn (jasność, głośność, radio, gładzik) jak dotąd, Wi-Fi włącza się samo; karta SD w czytniku
+  [ ] Zephyrus: Fn+F11 usypia (dotąd bez działania); plan zasilania i wentylatory jak w 0.32.0
+  [ ] Sklep: na dole okna skąd są aplikacje, przy wersji „open source” (LibreOffice) i „zamknięty kod” (Discord)
+  [ ] wszystkie: Ustawienia → Bateria → Zasilanie, każdy plan po kolei na baterii i z zasilaczem; raport na pendrive — dział „Energia” mówi,
+      ile wątków procesora, jakie turbo i profil laptopa ustawił plan; start nie jest wyraźnie dłuższy
 
-0.31.5 BETA — Bluetooth i rodziny kart (QEMU nie ma ani prawdziwej karty Bluetooth, ani karty graficznej):
-  [ ] IdeaPad (Qualcomm) i Zephyrus (MediaTek): znak Bluetooth na górnym pasku, mysz, klawiatura i słuchawki — parowanie, ponowny
-      start (łączą się same), „Rozłącz”, „Zapomnij”. X230: czy jego karta w ogóle się pokazuje i czy klawisz radia ją wyłącza
-  [ ] słuchawki: film z YouTube w sesji (obraz zgodny z dźwiękiem), pół godziny muzyki bez przerw, także przy pobieraniu przez Wi-Fi
-  [ ] uśpienie i pobudka z połączoną myszą i słuchawkami; mysz bez ruchu przez kwadrans (śpi i wraca)
-  [ ] szybka grafika i filmy na IdeaPadzie i Zephyrusie działają jak w 0.31.1 (Ustawienia → Przeglądarka)
-
-0.30.0 BETA, 0.30.2 BETA i 0.31.0 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej (2026-12-26). Zostaje:
+0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA i 0.32.0 BETA (z nią 0.31.5 BETA) właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
   [ ] VirtualBox, nowa maszyna z ISO bez zmieniania kart: ekran powitalny z wyborem języka, sieć, dźwięk próby; Przeglądarka mówi, że
       nie ma jej na płycie. Do sprawdzenia przy okazji: obraz USB jako dysk maszyny z „Enable Nested VT-x/AMD-V” i przeglądarka w niej
   [ ] raport na pendrive: „W+X mappings: passed” i wiersz „microcode: … revision …”

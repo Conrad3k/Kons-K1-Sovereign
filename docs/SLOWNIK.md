@@ -184,7 +184,8 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **dostęp do pliku** | Prawo aplikacji do jednego pliku, dane przez skarbiec po geście użytkownika („Otwórz za pomocą”, podwójne kliknięcie, okno wyboru pliku); trwa, dopóki aplikacja działa. |
 | **drugi zegar** | Karta w Zegarze pod tarczą: godzina w mieście wybranym przez użytkownika (0.20.5), tylko informacja — czas K1 zostaje polski. Miasta: tabela `K1_MIASTA` (odstęp od UTC i reguła czasu letniego). Nie mówimy „strefa czasowa” — **strefa** to mikro-maszyna. |
 | **gest zgody** | Działanie użytkownika w miejscu rysowanym przez K1 (Pobierz, wybór pliku, „Otwórz za pomocą”, przeciągnięcie) — jest zgodą na przeniesienie pliku. |
-| **czytnik** | Usługa K1, która czyta jeden pendrive (FAT, exFAT, NTFS) dla Plików i dla aplikacji, w których użytkownik otworzył plik — w klatce, tylko do odczytu (ADR 0031, 0116). |
+| **karta SD** | Nośnik w czytniku laptopa. Dla K1 to samo co pendrive: miejsce w Plikach, czytnik, zapis, „Wysuń”; Instalator jej nie proponuje. Pamięć **eMMC**, wlutowana w tanie laptopy, ma w jądrze taką samą nazwę, ale jest dyskiem komputera (ADR 0129). |
+| **czytnik** | Usługa K1, która czyta jeden pendrive albo kartę SD (FAT, exFAT, NTFS) dla Plików i dla aplikacji, w których użytkownik otworzył plik — w klatce, tylko do odczytu (ADR 0031, 0116). |
 | **pisarz** | Usługa K1, która zapisuje na pendrivie (FAT16, FAT32, exFAT) to, o co użytkownik poprosił w Plikach; startuje po geście, na jedno zadanie, w klatce (ADR 0116). |
 | **zwiadowca** | Usługa K1, która czyta za nadzorcę to, czego K1 nie wytworzył: partycję K1-EFI, tablicę partycji, wpisy startowe UEFI; w klatce, jeden proces na jedno pytanie (ADR 0122). |
 | **wysunąć** | „Wysuń” przy nazwie pendrive'a: K1 kończy jego czytnik, chowa go i mówi, że można go wyjąć (ADR 0116). |

@@ -31,7 +31,22 @@ static int dobra_nazwa(const char *n)
     return 1;
 }
 
-int k1_dysk_na_usb(const char *sys, const char *nazwa)
+/* An SD card, whole or its partition: the kernel says what kind of card "mmcblk0" is — "SD", or "MMC" for eMMC. */
+static int karta_sd(const char *sys, const char *nazwa)
+{
+    char p[320], b[16];
+    if (strncmp(nazwa, "mmcblk", 6) != 0)
+        return 0;
+    snprintf(p, sizeof p, "%s/class/block/%s/device/type", sys, nazwa);
+    if (k1_czytaj_plik(AT_FDCWD, p, b, sizeof b) <= 0) {
+        snprintf(p, sizeof p, "%s/class/block/%s/../device/type", sys, nazwa); /* a partition: its disk is above it */
+        if (k1_czytaj_plik(AT_FDCWD, p, b, sizeof b) <= 0)
+            return 0;
+    }
+    return strncmp(b, "SD", 2) == 0;
+}
+
+int k1_dysk_wymienny(const char *sys, const char *nazwa)
 {
     char sciezka[320], cel[512];
     ssize_t n;
@@ -40,7 +55,7 @@ int k1_dysk_na_usb(const char *sys, const char *nazwa)
     if (n <= 0)
         return 0;
     cel[n] = '\0';
-    return strstr(cel, "/usb") != NULL;
+    return strstr(cel, "/usb") != NULL || karta_sd(sys, nazwa);
 }
 
 /* The disk a partition belongs to: the directory above it in its sysfs path. */
@@ -101,7 +116,7 @@ int k1_dyski_skanuj(const char *sys, struct k1_dyski *w)
         if (nie_dysk(n))
             continue;
         snprintf(sciezka, sizeof sciezka, "%s/%s/partition", katalog, n);
-        if (access(sciezka, F_OK) == 0 || k1_dysk_na_usb(sys, n))
+        if (access(sciezka, F_OK) == 0 || k1_dysk_wymienny(sys, n))
             continue;
         snprintf(sciezka, sizeof sciezka, "%s/%s/size", katalog, n);
         if (liczba(sciezka, &sektory) != 0 || sektory * 512ull < (1ull << 30))
@@ -132,7 +147,7 @@ int k1_dyski_skanuj(const char *sys, struct k1_dyski *w)
         dane = strstr(buf, "\nPARTNAME=K1-DANE\n") != NULL;
         if (!efi && !dane)
             continue;
-        if (efi && k1_dysk_na_usb(sys, de->d_name)) {
+        if (efi && k1_dysk_wymienny(sys, de->d_name)) {
             if (zrodel < K1_ZRODLA_MAKS)
                 snprintf(w->zrodla[zrodel], sizeof w->zrodla[0], "%.31s", de->d_name);
             zrodel++;
@@ -221,7 +236,8 @@ int k1_pendrive_spis(const char *sys, struct k1_pendrive *w, int maks)
         char sciezka[600];
         unsigned long long sektory, kolejny = 0;
         const char *nazwa = de->d_name;
-        if (!dobra_nazwa(nazwa) || strncmp(nazwa, "sd", 2) != 0 || !k1_dysk_na_usb(sys, nazwa))
+        if (!dobra_nazwa(nazwa) || (strncmp(nazwa, "sd", 2) != 0 && strncmp(nazwa, "mmcblk", 6) != 0) ||
+            !k1_dysk_wymienny(sys, nazwa))
             continue;
         snprintf(sciezka, sizeof sciezka, "%s/%s/partition", katalog, nazwa);
         if (access(sciezka, F_OK) == 0)
