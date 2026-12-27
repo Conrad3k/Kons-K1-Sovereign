@@ -62,7 +62,7 @@ K1 to pierwsze wydanie systemu Kons, objęte pełnym wsparciem aktualizacyjnym i
   <tr>
     <td width="50%" valign="top">
       <h3>Sklep z aplikacjami</h3>
-      LibreOffice oraz Discord, każda w swojej mikro-maszynie i tylko z dostępem, który Sklep pokazuje przed instalacją.
+      LibreOffice, Discord oraz Spotify, każda w swojej mikro-maszynie i tylko z dostępem, który Sklep pokazuje przed instalacją.
     </td>
     <td width="50%" valign="top">
       <h3>Wbudowane aplikacje</h3>
