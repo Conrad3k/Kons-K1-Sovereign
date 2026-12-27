@@ -159,10 +159,10 @@ APL = r"K1-GOSC: aplikacja: "
 
 def start(n, kod, *wzory):  # start n ended with `kod`, and each of the patterns is in the log
     s = czekaj(rf"K1-TEST: spotify: start {n} skończony", czas=limit * 0.15)
-    t = q.tekst()
-    if s is None:
+    od = re.search(rf"K1-TEST: spotify: start {n}$", q.tekst(), re.M)
+    if s is None or od is None:
         return False
-    t = t[t.index(f"K1-TEST: spotify: start {n}\n") if f"K1-TEST: spotify: start {n}\n" in t else 0:]
+    t = q.tekst()[od.start():]
     return all(re.search(w, t) for w in (rf"program strefy zakończony \(kod {kod}\)",) + wzory)
 
 
