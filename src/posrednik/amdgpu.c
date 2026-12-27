@@ -133,6 +133,8 @@ static int karta(struct posr_karta *k)
         zapytaj(AMDGPU_INFO_ACCEL_WORKING, &dziala, sizeof dziala) != 0 || dziala == 0 ||
         zapytaj(AMDGPU_INFO_DEV_INFO, &d, sizeof d) != 0 || (d.device_id & 0xffff) == 0)
         return K1_POSR_NIE_WERSJA;
+    if (d.family < AMDGPU_FAMILY_VI) /* 0.32.3 (ADR 0130): GCN 1 and 2 show K1's desktop; the bridge was never tried on them */
+        return K1_POSR_NIE_MOST;
     k->pci = (int)(d.device_id & 0xffff);
     k->rewizja = (int)(d.pci_rev & 0xff);
     k->cechy[0] = (int32_t)k1_posr_amd_adres32(d.virtual_address_max, d.high_va_offset, d.high_va_max);

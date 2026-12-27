@@ -240,6 +240,23 @@ static void odpowiedz_karty(int nr)
     EXPECT(posr_karta(1).stan == K1_POSR_KARTA_UMIE);
 }
 
+/* 0.32.3 (ADR 0130): Radeons before GCN 3 show the desktop, but no zone draws with them. */
+static void stare_radeony(void)
+{
+    static const uint32_t bez[] = { AMDGPU_FAMILY_SI, AMDGPU_FAMILY_CI, AMDGPU_FAMILY_KV }, z[] = { AMDGPU_FAMILY_VI, AMDGPU_FAMILY_CZ };
+    nowa_karta(K1_POSR_RODZINA_AMDGPU);
+    for (size_t i = 0; i < sizeof bez / sizeof bez[0]; i++) {
+        struct posr_karta k;
+        kf.generacja = bez[i];
+        k = posr_karta(1);
+        EXPECT(k.stan == K1_POSR_KARTA_NIE && k.powod == K1_POSR_NIE_MOST);
+    }
+    for (size_t i = 0; i < sizeof z / sizeof z[0]; i++) {
+        kf.generacja = z[i];
+        EXPECT(posr_karta(1).stan == K1_POSR_KARTA_UMIE);
+    }
+}
+
 static void przebieg(int nr)
 {
     uint32_t c1, c2;
@@ -338,6 +355,7 @@ int main(void)
 {
     tabela();
     karty_bez_mostu();
+    stare_radeony();
     for (int nr = 1; nr <= K1_POSR_RODZINA_MAKS; nr++)
         if (posr_rodziny[nr] != NULL)
             przebieg(nr);

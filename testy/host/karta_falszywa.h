@@ -35,6 +35,7 @@ static struct karta_falszywa {
     uint32_t buforow;               /* how many ever */
     unsigned wywolania, spoza_listy, zle_uchwyty, zgloszenia;
     int cecha;                      /* i915: the parameter that says no (0: none) */
+    uint32_t generacja;             /* amdgpu: AMDGPU_FAMILY_* (0: Ryzen 6000) */
 } kf;
 
 static uint32_t kf_wolny8(uint8_t *t)
@@ -181,6 +182,7 @@ static int kf_amd_info(struct drm_amdgpu_info *i)
     static struct drm_amdgpu_info_device d = { .device_id = 0x1681, .pci_rev = 0xc8, .high_va_offset = 0xffff800000000000ull,
                                                .high_va_max = 0xffffffffffe00000ull, .virtual_address_max = 0x7fffffe00000ull };
     void *cel = (void *)(uintptr_t)i->return_pointer;
+    d.family = kf.generacja != 0 ? kf.generacja : AMDGPU_FAMILY_YC;
     memset(cel, 0, i->return_size);
     if (i->query == AMDGPU_INFO_ACCEL_WORKING)
         *(uint32_t *)cel = 1;
