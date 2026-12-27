@@ -11,6 +11,60 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.0] — 2026-12-27
+
+**Notifications: a new version of K1 and pages in the Browser speak up at the top right. Live broadcasts on YouTube play again.**
+
+### Added
+- **Notifications** show as a small pill at the top right. Point at it and it opens into a card with the text. It goes away after 8 seconds, but waits while the pointer is on it. A click takes you to the window it came from.
+- **Pages in the Browser** can notify you when you allow them to in Firefox. K1 itself says which session a notification is from, in its own words and with the session's colour, so a page cannot pose as someone else.
+- **The bell on the top bar** keeps the ones you have not closed; a dot says there is something new. **Do not disturb** sends them there without showing them, and **Clear** empties the list.
+- **Settings → Notifications** chooses what may show them. The Bank and Private sessions start switched off.
+
+### Changed
+- **“A new version of K1 is here”** is now a notification too, with “Install” and “Later”. It no longer covers the middle of the desktop.
+- Nothing shows above a full-screen film or the password screen: it waits under the bell.
+
+### Fixed
+- **Live broadcasts on YouTube** ended with an error. Their sound is AAC, and K1 could not decode it; now it can (#179).
+
+### Not yet
+- A page can notify you only while its session is open, and Firefox does not tell K1 which page it was.
+- Notifications from Discord and other apps from the Store.
+
+### Under the hood
+- The zone hands over a title and a text, nothing more. The zone's machine, the supervisor and the desktop each check them, there is a limit on how many may come, and the text stays in the desktop's memory only: never on the disk, never in the log (ADR 0128).
+- Firefox finds a small `libnotify` written for K1 instead of the usual service with D-Bus.
+- Tidying up: the window about a new version is gone together with its code, and checking a text from outside lives in one place for names, the description of the screen and notifications.
+
+### Po polsku
+
+**Powiadomienia: nowa wersja K1 i strony z Przeglądarki odzywają się w prawym górnym rogu. Transmisje na żywo z YouTube znów grają.**
+
+Opis w K1: Powiadomienia. Nowa wersja K1 i strony z Przeglądarki odzywają się w prawym górnym rogu, a lista czeka pod dzwonkiem. Ustawienia, sekcja Powiadomienia, wybierają, co może je pokazywać. Transmisje na żywo z YouTube znów grają.
+
+### Dodane
+- **Powiadomienia** pokazują się jako mała pigułka w prawym górnym rogu. Pod kursorem rozwija się w kartę z treścią. Znika po 8 sekundach, ale czeka, póki jest na niej kursor. Kliknięcie prowadzi do okna, z którego przyszło.
+- **Strony w Przeglądarce** mogą się odezwać, gdy pozwolisz im na to w Firefoksie. Z której sesji jest powiadomienie, mówi samo K1, własnymi słowami i kolorem sesji, więc strona nie poda się za kogoś innego.
+- **Dzwonek na górnym pasku** trzyma te, których nie zamknięto; kropka mówi, że jest coś nowego. **Nie przeszkadzać** odsyła je tam bez pokazywania, a **Wyczyść** opróżnia listę.
+- **Ustawienia → Powiadomienia** wybierają, co może je pokazywać. Sesje Bank i Prywatna są na start wyłączone.
+
+### Zmienione
+- **„Jest nowa wersja K1”** to teraz też powiadomienie, z „Zainstaluj” i „Później”. Nie zasłania już środka pulpitu.
+- Nic nie pokazuje się nad filmem na pełnym ekranie ani nad ekranem hasła: czeka pod dzwonkiem.
+
+### Naprawione
+- **Transmisje na żywo z YouTube** kończyły się błędem. Ich dźwięk to AAC, którego K1 nie umiał odczytać; teraz umie (#179).
+
+### Jeszcze nie
+- Strona odzywa się tylko wtedy, gdy jej sesja jest otwarta, a Firefox nie mówi K1, która to strona.
+- Powiadomienia z Discorda i innych aplikacji ze Sklepu.
+
+### Technika
+- Strefa podaje tytuł i treść, nic więcej. Sprawdza je maszyna strefy, nadzorca i pulpit, liczba ma limit, a treść zostaje tylko w pamięci pulpitu: nigdy na dysku ani w logu (ADR 0128).
+- Firefox znajduje małą bibliotekę `libnotify` napisaną dla K1 zamiast zwykłej usługi z D-Bus.
+- Porządki: okienko o nowej wersji zniknęło razem ze swoim kodem, a tekst z zewnątrz sprawdza jedno miejsce — dla nazw, opisu ekranu i powiadomień.
+
 ## [0.31.5] — 2026-12-26
 
 **Bluetooth: wireless keyboards, mice, headphones and speakers work in K1.**
