@@ -11,6 +11,7 @@
 #   5. ponowny start z tym samym dyskiem danych: klawiatura łączy się sama, mysz i słuchawki łączy K1 — zapamiętanymi
 #      kluczami, bez parowania; „Zapomnij”
 #   6. nazw urządzeń i numerów parowania nie ma w żadnym logu
+# Wygląd okienka i sekcji (jasny i ciemny) pilnują zrzuty wzorcowe testy/wzorce/bluetooth-*.png (D3).
 # Dowody: build/testy/bluetooth.log i bluetooth-2.log, zrzuty build/testy/bluetooth-*.png. Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
@@ -30,6 +31,7 @@ log, mon, out, limit, start = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.a
 q = Maszyna(log, mon, out, limit, "bluetooth" if start == 1 else "bluetooth-2")
 czekaj, sprawdz, ile = q.czekaj, q.sprawdz, q.ile
 OK, US = "Okienko paska", "Ustawienia"
+PASEK = [(0, 0, 332, 12)]  # the top of a popover's picture: the bar (the clock)
 KLAWIATURA, SLUCHAWKI, TELEFON, MYSZ = 0, 1, 2, 3  # testy/system/t_bt.h
 MA = r"K1-USTAWIENIA: bluetooth: włączony; urządzeń {} \(sparowane {}, połączone {}\)"
 SUMA = r"K1-TEST: bluetooth: słuchawki próbne: \w+: pakietów (\d+), ramek (\d+), głośnych (\d+), zgubionych (\d+), złych (\d+), w (\d+) ms"
@@ -144,12 +146,12 @@ if start == 1:
     sprawdz("słuchawki sparowane, K1 łączy się z nimi i kieruje do nich dźwięk", czekaj(r"K1-BLUETOOTH: sparowane \(razem 3\)", czas=60) and
             czekaj(r"K1-BLUETOOTH: słuchawki gotowe \(SBC", czas=60) and
             czekaj(r"K1-DZWIEK: wyjście: słuchawki bezprzewodowe", czas=60) and pasek(3))
-    q.zrzut_okna("7-wszystkie", US)
+    q.wzorzec("bluetooth-ustawienia-jasny", US)
     proba("po parowaniu")
 
     n = ile(r"K1-DZWIEK: wyjście: karta"), ile(r"K1-DZWIEK: wyjście: słuchawki bezprzewodowe"), ile(r"K1-GUI: bluetooth: włączony, połączone 3 ")
     sprawdz("okienko pod znakiem: trzy urządzenia", okienko() and q.czekaj_na_element(OK, "Urządzenie 3", czas=30))
-    q.zrzut_okna("8-okienko", OK)
+    q.wzorzec("bluetooth-okienko-jasny", OK, pomin=PASEK)
     q.klik_w(OK, "Urządzenie 3")
     sprawdz("kliknięcie rozłącza słuchawki, dźwięk wraca do komputera", czekaj(r"K1-DZWIEK: wyjście: karta", od=n[0], czas=60) and
             czekaj(r"K1-TEST: bluetooth: rozłączone urządzenie próbne 1", czas=60) and pasek(2))
@@ -172,7 +174,7 @@ if start == 1:
     q.czekaj_na_element(US, "Urządzenie 3", czas=60)
     q.zrzut_okna("10-ciemny", US)
     okienko()
-    q.zrzut_okna("11-okienko-ciemne", OK)
+    q.wzorzec("bluetooth-okienko-ciemny", OK, pomin=PASEK)
     zamknij_okienko()
 else:
     sprawdz("zapamiętane urządzenia wczytane ze skarbca", czekaj(r"K1-BLUETOOTH: zapamiętane urządzenia: 3", czas=60))
@@ -200,6 +202,8 @@ PY
 SPRZET="-drive if=none,id=dane,file=$DANE,format=raw -device ide-hd,drive=dane,bus=ide.0"
 SPRZET="$SPRZET -drive if=none,id=opis,file=$TESTY/bluetooth-opis.img,format=raw,readonly=on -device virtio-blk-pci,drive=opis,serial=k1-test-opis,addr=0x1e"
 SPRZET="$SPRZET -audiodev none,id=dz -device ich9-intel-hda,id=hda -device hda-output,audiodev=dz,bus=hda.0"
+# One date (as in test-wzorce.sh): the bar's date moves its icons, and the popover with the wallpaper behind it moves along
+SPRZET="$SPRZET -rtc base=2026-12-26T10:00:00"
 przebieg() { # $1 — the log's name, $2 — the marker disk of the test program, $3 — which start
     cp "$TESTY/bluetooth-opis.img" "$TESTY/$1-znak.img"
     "$K1_REPO/scripts/uruchom-qemu.sh" --log "$TESTY/$1.log" --monitor "$TESTY/$1.sock" --czas "$CZAS" --obraz "$K1_WYNIK/rdzen-test.squashfs" \

@@ -7,13 +7,16 @@ Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; 
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
 Stan: 0.31.5 (Beta) — Bluetooth, rodziny kart graficznych w jednej tabeli; Główna: 0.31.1.
-Następny temat wybiera właściciel (punkt 5).
+Następny temat: powiadomienia (0.32.0).
 Data: 2026-12-26.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
   
 0. TERAZ
 -----------------------------------------------
+    [ ] 0.32.0 (Beta): powiadomienia (decyzja właściciela 2026-12-26) w prawym górnym rogu i sekcja w Ustawieniach. Na początek proste:
+        nowa wersja K1, potem powiadomienia stron z Przeglądarki. Najpierw szkice do wyboru [w toku: Claude, gałąź agent/peaceful-albattani-46tih4]
+    [ ] po powiadomieniach: jedno wydanie na Główną z najnowszej Bety (Bluetooth, rodziny kart, powiadomienia; decyzja właściciela 2026-12-26)
     [ ] zgłoszenie #179: transmisje na żywo z YouTube nie działają z szybką grafiką (Zephyrus, 0.31.1)
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
@@ -34,6 +37,7 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 
 2. MAPA DROGI (ADR 0035)
 ------------------------------------
+    0.32     Powiadomienia
     potem:   do ustalenia przez Conrada3k; audyty bezpieczeństwa (punkt 3) → 1.0
     Laptop:  małe kroki po zgłoszeniach właściciela, w dowolnej wersji jako PATCH
 Za nami: 0.8 Pliki, 0.9 Sieć, 0.10 Strefy, 0.11 Pliki ze stref, 0.12 Dźwięk, 0.13 Bezpieczny start, 0.14 Aplikacje i Uniwersalizm,
