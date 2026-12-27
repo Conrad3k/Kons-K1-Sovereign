@@ -212,7 +212,7 @@ static void zalew(void)
 
 static void pobranie_zle(void)
 {
-    static const uint8_t zla[12] = { 9, 0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 0 };
+    static const uint8_t zla[12] = { 99, 0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 0 };
     uint32_t w;
     if (polacz() == 0 && zglos_z_bajtami(1, "a.bin", 100, 50) == 0)
         zamknieta("bajty bez zgody");

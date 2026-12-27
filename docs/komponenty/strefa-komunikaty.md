@@ -91,6 +91,17 @@ Jedna prośba naraz na strefę. Wybrany plik idzie zwykłą drogą „Pliki z K1
 | `SKARB_ZAPIS_STREFY` | skarbiec → nadzorca (kanał sterujący, + memfd) | obiekt = folder, a = strefa, b = długość nazwy 1…127, reszta 0; memfd: nazwa — kanał nadzorcy `K1_WL_DO_STREF` może teraz założyć tam plik |
 | `STREFA_OKNO_ODP` | nadzorca → VMM (fd 7, + memfd, gdy miejsce) | obiekt = prośba, a = `K1_OKNO_ANULOWANE` / `K1_OKNO_ODMOWA` (b = c = 0) albo `K1_OKNO_MIEJSCE`: b = numer pliku u K1 (jak `STREFA_DO_PLIK`), c = długość nazwy, reszta 0; memfd: nazwa |
 
+## Powiadomienia programów strefy (ADR 0128)
+Treść jedzie zawsze w zapieczętowanym memfd: tytuł, bajt zerowy, tekst (`src/wspolne/k1_powiad.h`). Każdy odbiorca sprawdza ją od nowa. Numer
+nadaje agent strefy, 1…`K1_PS_NR_MAKS`.
+
+| Komunikat | Kierunek | Pola |
+|---|---|---|
+| `STREFA_POWIAD` | VMM → nadzorca (fd 7, + memfd, gdy a > 0) | obiekt = numer powiadomienia, a = bajty tekstu `K1_POWIAD_MIN`…`K1_POWIAD_MAKS` albo 0 (program je wycofał), reszta 0 |
+| `POWIADOMIENIE` | nadzorca → gui (fd 5, + memfd jak wyżej) | obiekt = strefa, a = numer, b = bajty tekstu albo 0 (wycofane), reszta 0 — po zgodzie z wiersza strefy, sprawdzeniu tekstu i limicie |
+| `POWIADOMIENIE_ODP` | gui → nadzorca (fd 4) | obiekt = strefa, a = numer, b = `K1_POWIAD_ZAMKNIETE` / `K1_POWIAD_KLIK`, reszta 0 |
+| `STREFA_POWIAD_ODP` | nadzorca → VMM (fd 7) | obiekt = numer, a = `K1_POWIAD_ZAMKNIETE` / `K1_POWIAD_KLIK`, reszta 0 — także od razu, gdy K1 go nie bierze |
+
 ## Dysk sesji w skarbcu
 | Komunikat | Kierunek | Pola |
 |---|---|---|

@@ -428,17 +428,32 @@ Wygląd idzie za ustalonym wyglądem Sieci i Wi-Fi; bez karty Bluetooth nie ma a
   podpisu „wersja deweloperska”). Pod kafelkiem jedno zdanie (Medium 15; nieudana próba —
   `akcent_tekst`), jedna–dwie małe linie (`tekst2`) i najwyżej jeden przycisk: główny (terakota) dla „Zaktualizuj K1 na
   dysku do X” i „Uruchom ponownie”, zwykły dla „Rozumiem” i „Sprawdź jeszcze raz”. Postęp: pasek 8 px jak w Instalatorze.
-- **Okno Ustawień 720 × 520**: dwanaście sekcji w bocznej liście (od y = 52 co 36 px).
-- **Okienko „Nowa wersja K1 nie uruchomiła się”** (pulpit, S5): jak okienko „Jest nowa wersja” —
+- **Okno Ustawień 720 × 520**: sekcje w bocznej liście od y = 52, co 36 px, a gdy jest ich 14 albo 15 — co 32 albo 30 px.
+- **Okienko „Nowa wersja K1 nie uruchomiła się”** (pulpit, S5) —
   440 × 196 na panelu menu kontekstowego, ikona aktualizacji w `akcent_tekst`, tytuł Medium 15, zdanie, dwie małe linie,
   kreska, „Pokaż w Ustawieniach” (cichy) i „Rozumiem” (główny).
 - **Instalator:** przy dysku z K1 karta `pole` 92 px — ikona aktualizacji, „Aktualizacja jest teraz w Ustawieniach.”, mała
   linia i link „Otwórz Ustawienia → Aktualizacje” (Medium 13, `akcent_tekst`); „Zainstaluj od nowa” zwykłym przyciskiem.
-- Na krok 2 (już wybrane): okienko „Jest nowa wersja K1” na środku ekranu (opis wersji: D13), „Później” (cichy) i
-  „Zainstaluj” (główny); kropka w kolorze akcentu przy przycisku Start, dopóki wersja czeka, i wiersz w menu Start.
+- „Jest nowa wersja K1” to powiadomienie (niżej); do tego kropka w kolorze akcentu przy przycisku Start, dopóki wersja czeka, i
+  wiersz w menu Start.
+
+## Powiadomienia (ADR 0128; szkic C „z pigułką”)
+- **Pigułka:** prawy górny róg, 12 px od krawędzi, 8 px pod górnym paskiem; wysokość 34, zaokrąglenie do końca, tło panelu z cieniem. W środku
+  ikona 16 px (źródło), kropka w kolorze sesji, tytuł (mała, pogrubiona) — najdłuższa ma 360 px i kończy się „…”. Odstęp 10 px, najwyżej
+  trzy, najnowsza najniżej.
+- **Karta** (pod kursorem, 360 px, w miejscu pigułki): wiersz „ikona · kropka · Przeglądarka · Ogólna”, po prawej czas i ×; tytuł Medium 15; do
+  dwóch wierszy treści w drugim kolorze tekstu. Nowa wersja K1: numer z opisem, „Komputer uruchomi się ponownie (ok. 30 s).”, „Później”
+  (cichy) i „Zainstaluj” (terakota).
+- **Czas:** 8 s na ekranie, 4 s po zejściu kursora; pod kursorem stoi. Bez animacji.
+- **Dzwonek** na górnym pasku, ostatni z ikon przed datą: terakotowa kropka, gdy jest coś nowego; przygaszony i przekreślony przy „Nie przeszkadzać”.
+  Okienko: tytuł szeryfowy, „Wyczyść” w kolorze akcentu, karty 76 px od najnowszej (× pod kursorem w miejscu czasu), pusto — „Brak
+  powiadomień”, na dole „Nie przeszkadzać” z przełącznikiem.
+- **Ustawienia → Powiadomienia:** przełącznik wszystkich przy tytule, „Nie przeszkadzać”, pod nagłówkiem „Co może je pokazywać” wiersze 46 px z
+  ikoną, kropką sesji, jednym zdaniem i przełącznikiem.
+- „Zapisano w Pobranych” zostaje na dole po prawej: to odpowiedź na to, co użytkownik właśnie zrobił.
 
 ## Okienko pobranego pliku
-- Na środku ekranu, w stylu okienka „Jest nowa wersja K1” (panel 440 × 212, cień, obrys): kropka w kolorze sesji i
+- Na środku ekranu, panel 440 × 212, cień, obrys: kropka w kolorze sesji i
   „Przeglądarka · Ogólna pobrała plik” (pogrubione), nazwa pliku, rozmiar (mała, drugi kolor tekstu), „Zapisać go
   w Plikach → Pobrane?”, linia, przyciski „Zostaw w przeglądarce” (cichy) i „Zapisz w Pobranych” (główny, terakota).
   Plik za duży (> 4 GB): „Jest za duży dla Plików (najwyżej 4 GB).” / „Plik zostaje w przeglądarce.”, tylko „OK”.

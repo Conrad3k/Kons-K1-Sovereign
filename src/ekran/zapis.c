@@ -59,13 +59,15 @@ _Static_assert(sizeof(struct zapis_typow) == 260, "zapis typów: unexpected size
 
 /* 0.30.0: K1_OB_USTAWIENIA_RESZTA — the settings added since then, one place each, the same way: an older K1 knows
  * nothing of it, a place that is 0 or not allowed leaves the default (K1_UST_GLADZIK is never 0; without its place the
- * touchpad has the speed chosen for the mouse, as before 0.30.0 — predkosc.h). */
+ * touchpad has the speed chosen for the mouse, as before 0.30.0 — predkosc.h; the default of the others is 0). */
 #define MAGIA_RESZTY "K1R1"
 struct zapis_reszty {
     char magia[4];
-    int32_t wartosci[15]; /* [0] K1_UST_GLADZIK */
+    int32_t wartosci[15];
 };
 _Static_assert(sizeof(struct zapis_reszty) == 64, "zapis reszty ustawień: unexpected size");
+static const int klucze_reszty[] = { K1_UST_GLADZIK, K1_UST_POWIADOMIENIA, K1_UST_POWIAD_STREFY }; /* whose place is which */
+#define N_RESZTY ((int)(sizeof klucze_reszty / sizeof klucze_reszty[0]))
 
 /* K1U5 and K1U4 are read (0.21.0: K1U4 has no scale — "automatic"; saved again as K1U5 at the next change). 0.11.0: the
  * older K1U1–K1U3 went — every vault opened once with 0.10.x was saved again as K1U4; older settings, never opened
@@ -102,9 +104,11 @@ static void reszta_wczytaj(int ust[K1_UST_MAKS + 1])
     struct zapis_reszty r;
     int tryb;
     if (k1_skarb_czytaj(skarb, K1_OB_USTAWIENIA_RESZTA, &r, sizeof r, 1500, &tryb) == (int)sizeof r &&
-        memcmp(r.magia, MAGIA_RESZTY, 4) == 0 && k1_ustawienie_poprawne(K1_UST_GLADZIK, r.wartosci[0]))
-        ust[K1_UST_GLADZIK] = r.wartosci[0];
-    else {
+        memcmp(r.magia, MAGIA_RESZTY, 4) == 0 && k1_ustawienie_poprawne(K1_UST_GLADZIK, r.wartosci[0])) {
+        for (int i = 0; i < N_RESZTY; i++)
+            if (k1_ustawienie_poprawne(klucze_reszty[i], r.wartosci[i]))
+                ust[klucze_reszty[i]] = r.wartosci[i];
+    } else {
         ust[K1_UST_GLADZIK] = gladzik_jak_mysz(ust[K1_UST_MYSZ]);
         k1_log(TAG, "gładzik bez swojego zapisu: szybkość jak mysz (%d)", ust[K1_UST_GLADZIK] & K1_GLADZIK_PREDKOSC);
     }
@@ -115,9 +119,10 @@ static void reszta_zapisz(void)
     struct zapis_reszty r;
     memset(&r, 0, sizeof r);
     memcpy(r.magia, MAGIA_RESZTY, 4);
-    r.wartosci[0] = s.ust[K1_UST_GLADZIK];
+    for (int i = 0; i < N_RESZTY; i++)
+        r.wartosci[i] = s.ust[klucze_reszty[i]];
     if (k1_skarb_zapisz(skarb, K1_OB_USTAWIENIA_RESZTA, &r, sizeof r) != 0)
-        k1_log(TAG, "zapis ustawień gładzika nieudany");
+        k1_log(TAG, "zapis reszty ustawień nieudany");
 }
 
 static void typy_zapisz(void)

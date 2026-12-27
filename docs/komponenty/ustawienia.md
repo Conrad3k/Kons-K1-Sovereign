@@ -16,6 +16,7 @@ tak trafiają tu przyciski z pulpitu („Ustawienia baterii”, „Korektor”, 
 | Mysz | `mysz.c` | ekran |
 | Data i czas | `main.c` | ekran |
 | Hasło | `haslo.c` | skarbiec |
+| Powiadomienia | `powiadomienia.c` | ekran |
 | Aplikacje | `aplikacje.c`, `aplikacje_sklep.c` | ekran, nadzorca |
 | Miejsce | `miejsce.c` | skarbiec |
 | Sieć | `siec.c`, `siec_brak.c`, `wifi.c`, `wifi_haslo.c` | nadzorca, siec |
@@ -69,6 +70,11 @@ Część „Gładzik” jest zawsze: ekran nie mówi oknom, czy komputer go ma.
 ## Hasło
 Tylko stan („Hasło przy włączaniu: włączone / wyłączone”) i podpowiedź „naciśnij Ctrl+Alt+Del i wybierz „Hasło””. Formularz jest na
 ekranie zabezpieczeń (ADR 0061): okno aplikacji nigdy nie prosi o hasło K1.
+
+## Powiadomienia
+Przełącznik wszystkich powiadomień (bez nich znika też dzwonek), „Nie przeszkadzać” (to samo co w okienku dzwonka) i lista, co może je
+pokazywać: nowa wersja K1 i każda strefa ze zgodą `K1_ZGODA_POWIADOMIENIA`. Sesje Bank i Prywatna są na start wyłączone, bo treść widać na
+ekranie. Zapis: `K1_UST_POWIADOMIENIA` i `K1_UST_POWIAD_STREFY` w ustawieniach ekranu; słucha ich gui (`gui.md`, „Powiadomienia”).
 
 ## Aplikacje
 - **Otwieranie plików:** każdy typ pliku i jego domyślny program; typy jednej rodziny w jednym wierszu, z najczęstszymi formatami pod nazwą.

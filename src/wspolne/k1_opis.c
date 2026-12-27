@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "k1_komunikat.h"
+#include "k1_napis.h"
 
 int k1_opis_nazwa_dobra(const char *n, size_t maks)
 {

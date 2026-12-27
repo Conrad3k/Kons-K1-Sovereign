@@ -59,6 +59,13 @@ uint32_t okno_dotyczy(uint32_t nr, const char *nazwa); /* nr when it is the file
 void okno_zapisany(uint32_t nr, int dobrze);    /* K1 has its last version (or not) */
 void okno_sprzatnij(void);                      /* the session ends: the places K1 has the files of go */
 
+/* powiadomienia.c — the notifications of the zone's programs (0.32.0, ADR 0128) */
+#define AGENT_POWIAD_FD 5 /* the listening socket (powiad_gniazdo.h) and the programs */
+void powiad_start(int gniazdo); /* -1: none */
+void powiad_pollfd(struct pollfd p[AGENT_POWIAD_FD]);
+void powiad_zdarzenia(const struct pollfd p[AGENT_POWIAD_FD]);
+void powiad_ramka(const struct k1_ps_ramka *r); /* POWIAD_ODP from the VMM */
+
 /* schowek.c — the clipboard (0.11.0 step 5, ADR 0052 T8): the compositor's copies to K1, K1's text for a Ctrl+V */
 void schowek_start(const char *fifo); /* the compositor's FIFO to us ("kopia", "wklejone") */
 int schowek_fd(void);                 /* -1: not open yet */

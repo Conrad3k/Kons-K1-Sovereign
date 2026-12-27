@@ -40,6 +40,7 @@ OKRESOWE = re.compile(r"K1-EKRAN: pomiar |K1-STREFA: liczniki: ")
 # its echo "" before the boot screen), and the kernel's first message after it starts a line, it is not cut into one.
 WTRACENIE = re.compile(rb"(?<=[^\n\r])(?:\[\s*\d+\.\d+\][^\n]*\n)+")
 # The machine stops or restarts: nothing more will come, waiting longer only wastes time.
+NOWA_WERSJA = r"K1-GUI: powiadomienie \(nowa wersja\): "  # its pill and card (gui/pigulki.c)
 KONIEC_MASZYNY = r"Kernel panic|reboot: Power down|reboot: Restarting"
 # A program that ended by its own fault (a wrong address, a failed check of _FORTIFY_SOURCE): the kernel's line, also in the
 # middle of one of ours — so read from the log as it is. The test program does it on purpose (test-m1: SIGILL).
@@ -645,6 +646,18 @@ class Maszyna:
         return "nie ma takiego elementu; są: " + ", ".join(x["nazwa"] for x in o["elementy"])
 
     # ---- 0.10.2 step 3: reference screenshots (k1wzorce.py) ----
+
+    def karta_nowej_wersji(self, czas=120):
+        """0.32.0: K1's notification "Jest nowa wersja K1" (from gui's log, without the description of the screen): waits
+        for its pill, puts the pointer on it; the card's (Zainstaluj, Później) as points, or None. The card stays while the
+        pointer is on it."""
+        n = self.ile(NOWA_WERSJA + "karta")
+        m = self.czekaj(NOWA_WERSJA + r"pigułka w (\d+),(\d+)", czas=czas)
+        if m is None:
+            return None
+        self.idz(int(m.group(1)), int(m.group(2)))
+        m = self.czekaj(NOWA_WERSJA + r"karta — Zainstaluj (\d+),(\d+); Później (\d+),(\d+)", od=n, czas=20)
+        return m and ((int(m.group(1)), int(m.group(2))), (int(m.group(3)), int(m.group(4))))
 
     def wiersz_sekcji(self, nr):
         """0.10.7 step 2: the row of Ustawienia's section `nr` (S_* in src/aplikacje/ustawienia/ustawienia.h) on its list,

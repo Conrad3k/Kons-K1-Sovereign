@@ -310,11 +310,11 @@ q1.sprawdz("faza 1 (aktualizacja powrotu): ogłoszenie Bety i paczka z kodem Gł
            "/download/k1-galaz-beta/k1-ogloszenie2.bin" in dane["zapytania"] and
            q1.czekaj(rf"K1-INSTALATOR: gotowe: {re.escape(wersja)} czeka w poczekalni", czas=1200) and
            q1.czekaj(rf"K1-INSTALATOR: {re.escape(wersja)}: wydanie wciąż jest najnowsze", czas=900))
-ok_w = q1.czekaj(r"K1-GUI: okienko \(jest nowa wersja\): Zainstaluj (\d+),(\d+); Później (\d+),(\d+)", czas=120)
-q1.sprawdz("faza 1 (aktualizacja powrotu): okienko „Jest nowa wersja K1” i instalacja do miejsca B", ok_w is not None)
+ok_w = q1.karta_nowej_wersji()
+q1.sprawdz("faza 1 (aktualizacja powrotu): powiadomienie „Jest nowa wersja K1” i instalacja do miejsca B", ok_w is not None)
 if ok_w:
-    q1.zrzut("1-okienko")
-    q1.klik(int(ok_w.group(1)), int(ok_w.group(2)))
+    q1.zrzut("1-karta")
+    q1.klik(*ok_w[0])
 q1.sprawdz("faza 1 (aktualizacja powrotu): zapis do miejsca B i ponowne uruchomienie",
            q1.czekaj(rf"K1-INSTALATOR: gotowe: {re.escape(wersja)} w miejscu b — wystartuje na próbę", czas=600) and
            q1.czekaj(r"K1-NADZORCA: aktualizacja: nowa wersja zapisana — uruchamiam ponownie", czas=60))

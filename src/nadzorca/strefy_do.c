@@ -266,6 +266,7 @@ void strefa_do_koniec(int strefa)
         if (powiazania[i].strefa == strefa && !w_kolejce(&powiazania[i]))
             powiazania[i].strefa = 0;
     strefa_okno_koniec(strefa);
+    strefa_powiad_koniec(strefa);
 }
 
 /* skarbiec's answers on our channel: content for a zone (DOK_TRESC), results of a changed version's writing. */

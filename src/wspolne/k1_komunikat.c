@@ -32,7 +32,7 @@ static int sprawdz_typ(const struct k1_komunikat *k, enum k1_kanal_kierunek kier
            k1_kom_sprawdz_strefa(k, kier) || k1_kom_sprawdz_filmy(k, kier) ||
            k1_kom_sprawdz_posrednik(k, kier) || k1_kom_sprawdz_pobrane(k, kier) || k1_kom_sprawdz_dzwiek(k, kier) ||
            k1_kom_sprawdz_muzyka(k, kier) || k1_kom_sprawdz_sen(k, kier) || k1_kom_sprawdz_lacznik(k, kier) ||
-           k1_kom_sprawdz_bluetooth(k, kier);
+           k1_kom_sprawdz_bluetooth(k, kier) || k1_kom_sprawdz_powiad(k, kier);
 }
 
 int k1_komunikat_sprawdz(const void *buf, size_t len, enum k1_kanal_kierunek kierunek, struct k1_komunikat *out)
@@ -88,11 +88,11 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
            (typ == K1_KOM_DZWIEK_OTWORZ && kierunek == K1_KIER_DO_DZWIEKU) ||  /* …the ring of a stream */
            (typ == K1_KOM_DZWIEK_KANAL && kierunek == K1_KIER_OD_NADZORCY) ||  /* …gui's channel to dzwiek */
            ((typ == K1_KOM_STREFA_PLIK || typ == K1_KOM_STREFA_PLIK_KAWALEK || typ == K1_KOM_SKARB_DO_STREFY ||
-             typ == K1_KOM_STREFA_OKNO || typ == K1_KOM_SKARB_ZAPIS_STREFY) &&
+             typ == K1_KOM_STREFA_OKNO || typ == K1_KOM_SKARB_ZAPIS_STREFY || typ == K1_KOM_STREFA_POWIAD) &&
             kierunek == K1_KIER_DO_NADZORCY) || /* 0.11.0 steps 2, 3 */
            ((typ == K1_KOM_STREFA_DO_PLIK || typ == K1_KOM_STREFA_DO_KAWALEK || typ == K1_KOM_STREFA_OKNO_ODP) &&
             kierunek == K1_KIER_OD_NADZORCY) ||
-           ((typ == K1_KOM_POBRANIE || typ == K1_KOM_OKNO_PLIKOW) &&
+           ((typ == K1_KOM_POBRANIE || typ == K1_KOM_OKNO_PLIKOW || typ == K1_KOM_POWIADOMIENIE) &&
             kierunek == K1_KIER_OD_NADZORCY) || /* step 2: the name of a file from a zone */
            ((typ == K1_KOM_PEN_LISTA || typ == K1_KOM_PEN_PLIK || typ == K1_KOM_PEN_STAN) && kierunek == K1_KIER_OD_CZYTNIKA) ||
            (typ == K1_KOM_PENDRIVE_PLIK && kierunek == K1_KIER_DO_NADZORCY) || /* 0.30.0: a file opened from a stick */
@@ -119,7 +119,9 @@ int k1_komunikat_ma_deskryptor(const struct k1_komunikat *k, enum k1_kanal_kieru
         nazwa = k->a;
     else if (k->typ == K1_KOM_PEN_STAN)
         nazwa = k->a != 0 ? k->b : 0;
-    else if (k->typ == K1_KOM_STREFA_OKNO || k->typ == K1_KOM_OKNO_PLIKOW)
+    else if (k->typ == K1_KOM_STREFA_POWIAD)
+        nazwa = k->a;
+    else if (k->typ == K1_KOM_STREFA_OKNO || k->typ == K1_KOM_OKNO_PLIKOW || k->typ == K1_KOM_POWIADOMIENIE)
         nazwa = k->b;
     else if (k->typ == K1_KOM_STREFA_OKNO_ODP)
         nazwa = k->c;

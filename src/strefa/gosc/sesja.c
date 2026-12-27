@@ -32,6 +32,7 @@
 
 #include "k1_skala.h"
 #include "okno_gniazdo.h"
+#include "powiad_gniazdo.h"
 
 #include "gosc.h"
 
@@ -133,11 +134,22 @@ static void id_maszyny(void)
 
 pid_t sesja_uruchom(const char *program, char *const argv[], char *const env[], uid_t uid, int fd3)
 {
+    const int fd[2] = { fd3, -1 };
+    return sesja_uruchom_z(program, argv, env, uid, fd);
+}
+
+pid_t sesja_uruchom_z(const char *program, char *const argv[], char *const env[], uid_t uid, const int fd[2])
+{
     pid_t p = fork();
     if (p == 0) {
         setpgid(0, 0); /* 0.20.17: its own group — a failed try ends with all its children (sesja_petla) */
-        if (fd3 >= 0 && (fd3 == 3 ? fcntl(3, F_SETFD, 0) : dup2(fd3, 3) - 3) != 0) /* dup2 onto itself keeps CLOEXEC */
-            _exit(126);
+        int k[2] = { -1, -1 }; /* out of the way of 3 and 4 first; dup2 clears CLOEXEC */
+        for (int i = 0; i < 2; i++)
+            if (fd[i] >= 0 && (k[i] = fcntl(fd[i], F_DUPFD_CLOEXEC, 10)) < 0)
+                _exit(126);
+        for (int i = 0; i < 2; i++)
+            if (k[i] >= 0 && dup2(k[i], 3 + i) != 3 + i)
+                _exit(126);
         if (uid != 0 && (setgroups(0, NULL) != 0 || setgid(uid) != 0 || setuid(uid) != 0))
             _exit(126);
         execve(program, argv, env);
@@ -231,18 +243,19 @@ static void czekaj_na_gniazdo(void)
     }
 }
 
-/* 0.28.5 (ADR 0105): the socket on which a program asks for K1's window of files (src/strefa/modul/); the agent listens.
- * -1: none, and the program shows its own window. */
-static int gniazdo_okna(void)
+/* A socket on which the session's programs talk to the agent, which listens: K1's window of files (0.28.5, ADR 0105:
+ * src/strefa/modul/), notifications (0.32.0, ADR 0128: src/strefa/powiad/). -1: none — the program does without. */
+static int gniazdo_agenta(const char *sciezka)
 {
-    struct sockaddr_un a = { .sun_family = AF_UNIX, .sun_path = OKNO_GNIAZDO };
+    struct sockaddr_un a = { .sun_family = AF_UNIX };
     int fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
-    if (fd < 0 || bind(fd, (struct sockaddr *)&a, sizeof a) != 0 || chown(OKNO_GNIAZDO, SESJA_UZYTKOWNIK, 0) != 0 ||
-        chmod(OKNO_GNIAZDO, 0600) != 0 || listen(fd, 4) != 0) {
-        loguj("okno plików: %s", strerror(errno));
+    snprintf(a.sun_path, sizeof a.sun_path, "%s", sciezka);
+    if (fd < 0 || bind(fd, (struct sockaddr *)&a, sizeof a) != 0 || chown(sciezka, SESJA_UZYTKOWNIK, 0) != 0 ||
+        chmod(sciezka, 0600) != 0 || listen(fd, 4) != 0) {
+        loguj("%s: %s", sciezka, strerror(errno));
         if (fd >= 0)
             close(fd);
-        unlink(OKNO_GNIAZDO);
+        unlink(sciezka);
         return -1;
     }
     return fd;
@@ -254,19 +267,22 @@ void sesja_kompozytor(struct sesja *s)
     char pasek[32], *env_komp[] = { "PATH=/usr/bin", NULL, NULL, NULL };
     char *a_komp[] = { "kompozytor", NULL }, *a_prze[] = { "przekaznik", NULL, NULL };
     char *a_agent[] = { "agent", sesja_folder(SESJA_POBRANE), sesja_folder(SESJA_Z_K1), SESJA_OTWORZ, SCHOWEK,
-                        s->pliki >= 0 ? SESJA_OTWORZ_PROGRAM : "-", NULL, NULL };
+                        s->pliki >= 0 ? SESJA_OTWORZ_PROGRAM : "-", "-", "-", NULL };
     int karta = rozmowy_karta(); /* 0.14.0 step 4: voice calls — the card k1udp for the relay */
-    int okno = gniazdo_okna();
+    const int gniazda[2] = { gniazdo_agenta(OKNO_GNIAZDO), gniazdo_agenta(POWIAD_GNIAZDO) };
     if (karta >= 0)
         a_prze[1] = "udp";
     sesja_uruchom(PRZEKAZNIK, a_prze, env_k1, SESJA_UZYTKOWNIK, karta);
     if (karta >= 0)
         close(karta);
-    if (okno >= 0)
+    if (gniazda[0] >= 0)
         a_agent[6] = "okno";
-    s->agent = sesja_uruchom(AGENT, a_agent, env_k1, SESJA_UZYTKOWNIK, okno); /* 0.11.0 step 2: finished downloads to K1 */
-    if (okno >= 0)
-        close(okno);
+    if (gniazda[1] >= 0)
+        a_agent[7] = "powiadomienia";
+    s->agent = sesja_uruchom_z(AGENT, a_agent, env_k1, SESJA_UZYTKOWNIK, gniazda); /* 0.11.0 step 2: finished downloads to K1 */
+    for (int i = 0; i < 2; i++)
+        if (gniazda[i] >= 0)
+            close(gniazda[i]);
     if (pipe2(s->okno, O_CLOEXEC | O_NONBLOCK) != 0)
         s->okno[0] = s->okno[1] = -1;
     if (s->grafika)

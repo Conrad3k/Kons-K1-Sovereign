@@ -479,6 +479,10 @@ uint32_t strefa_okno_wybrane(int strefa, int rodzaj);                 /* its req
 void strefa_okno_miejsce(uint32_t nr, const struct powiazanie *p);    /* where its program saves */
 void strefa_okno_koniec(int strefa);                                  /* the zone ended */
 void strefy_okno_okresowe(void);
+/* strefy_powiad.c — the notifications of a zone's programs (0.32.0, ADR 0128) */
+void strefa_powiad(int strefa, const struct k1_komunikat *k, int fd); /* STREFA_POWIAD from the VMM (the text's memfd) */
+void strefa_powiad_odp(const struct k1_komunikat *k);                 /* POWIADOMIENIE_ODP from gui */
+void strefa_powiad_koniec(int strefa);                                /* the zone ended */
 #define X_OBSLUZ_STREFE(n, nr, ...) void obsluz_strefe_##n(void);
 K1_STREFY(X_OBSLUZ_STREFE)
 #undef X_OBSLUZ_STREFE

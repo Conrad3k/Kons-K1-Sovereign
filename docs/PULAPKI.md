@@ -218,6 +218,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   ładowania, a pliku z argumentu jeszcze nie otwiera: drugi start musi dostać ten sam plik (tylko kod 79, po awarii, idzie bez niego).
   Stanowisko ma profil od pierwszego przebiegu i tego nie pokaże — sprawdzaj na nowym. Fokus po oknie startowym oddaje mu moduł K1
   (`src/strefa/modul/fokus.c`): bez tego pierwsze klawisze przepadają.
+- *Bezczynna strefa w emulacji zasypia na dobre:* gubi przerwanie swojego zegara i nic jej już nie budzi (procesor gościa stoi
+  w `kvm_vcpu_block`). Program próbny w strefie czeka więc na zdarzenia od K1, nie na `sleep`, a skrypt na końcu porusza kursorem nad jej
+  oknem — każde zdarzenie z zewnątrz ją budzi (`test-powiadomienia`).
 - *Dwie maszyny stref naraz w emulacji* (np. LibreOffice i strefa, która pyta o katalog Sklepu) stają na wiele minut. Kolejne przebiegi
   `test-libreoffice.sh` z `K1_LIBREOFFICE_DYSK` idą więc bez Sklepu i bez sieci. Obraz w `build/wynik` musi być skończony, zanim ruszy QEMU:
   złapany w połowie budowy daje „obraz strefy … jest zmieniony albo uszkodzony”.
@@ -265,6 +268,9 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   w logu, zanim ruszy initramfs. 66 takich samych startów w emulacji i poprzednie przebiegi CI były dobre, przyczyna jest
   nieznana. `test-m1` startuje wtedy scenariusz drugi raz z `[uwaga]` i zostawia dowody: `<nazwa>.stoi.log` i stan procesorów
   `<nazwa>.stoi.log.stan` (`testy/qemu/k1start.py`). Druga taka uwaga w CI to nie przypadek: szukaj przyczyny w tych plikach.
+- *Firefox mówi „umiem”, a nie umie:* póki proces dekoderów nie ruszył, `MediaSource.isTypeSupported` odpowiada „tak” na wszystko.
+  Strona wybiera wtedy dźwięk AAC, a błąd przychodzi dopiero przy odtwarzaniu (#179). W teście pytaj po chwili i sprawdzaj, czy
+  naprawdę gra (`testy/stanowisko/na_zywo.py`).
 - *Kliknięcie obok „Start”:* pasek środkuje się, gdy dochodzi na niego okno, więc miejsce odczytane przed ruchem kursora bywa stare
   (`test-jezyk`, 28 px obok). `klik_w` sprawdza je po dojściu kursora; dlatego klika się `klik_w("Pasek", "Start")`, a nie
   `klik(*srodek(czekaj_na_element(…)))`.

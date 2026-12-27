@@ -81,7 +81,7 @@ void przegladarka_odbierz(const struct k1_komunikat *k)
 }
 
 /* The session's name as the user sees it: their own, or K1's in the language in force ("General"). */
-static const char *nazwa(int nr)
+const char *przegladarka_nazwa(int nr)
 {
     return k1_t_nazwa(pr.nazwy[nr], k1_strefa(nr)->sesja);
 }
@@ -172,7 +172,7 @@ static void zakladki(struct k1_obraz *o, const struct k1_motyw *m, const int *nr
         const struct k1_przycisk z = zakladka(i, n);
         const int ta = nr[i] == pokazana();
         const enum k1_cz cz = ta ? K1_CZ_TEKST_MOCNA : K1_CZ_TEKST;
-        int32_t tw = k1_tekst_szer(cz, nazwa(nr[i])), x;
+        int32_t tw = k1_tekst_szer(cz, przegladarka_nazwa(nr[i])), x;
         char el[24];
         tw = tw > z.w - 40 ? z.w - 40 : tw;
         x = z.x + (z.w - tw - 18) / 2;
@@ -181,7 +181,7 @@ static void zakladki(struct k1_obraz *o, const struct k1_motyw *m, const int *nr
         if (ta)
             k1_obrys(o, (float)z.x, (float)z.y, (float)z.w, (float)z.h, 6, 1.0f, k1_kolor(m->tekst, 20));
         k1_kolo(o, (float)x + 5, (float)z.y + (float)z.h / 2, 5, k1_kolor(k1_strefa(nr[i])->kolor, 255));
-        k1_tekst(o, cz, x + 18, z.y + z.h / 2 + 5, nazwa(nr[i]), k1_kolor(ta ? m->tekst : m->tekst2, 255), tw + 2);
+        k1_tekst(o, cz, x + 18, z.y + z.h / 2 + 5, przegladarka_nazwa(nr[i]), k1_kolor(ta ? m->tekst : m->tekst2, 255), tw + 2);
         snprintf(el, sizeof el, "Sesja %d", nr[i]); /* k1: opis ekranu */
         k1_el(K1_EL_ZAKLADKA, el, z.x, z.y, z.w, z.h, ta ? K1_EL_WYBRANY : 0);
     }
@@ -244,7 +244,7 @@ static void karta(struct k1_obraz *o, const struct k1_motyw *m, int nr)
         k1_przycisk(o, m, &p[P_ZAPISZ], K1_CZ_MALA_MOCNA, 0, dl_nowej > 0);
         k1_przycisk(o, m, &p[P_ANULUJ], K1_CZ_MALA, 0, 1);
     } else {
-        wiersz(o, m, W_NAZWA, T("Nazwa sesji"), nazwa(nr), p[P_NAZWA].w);
+        wiersz(o, m, W_NAZWA, T("Nazwa sesji"), przegladarka_nazwa(nr), p[P_NAZWA].w);
         k1_przycisk(o, m, &p[P_NAZWA], K1_CZ_MALA, najechany_p == P_NAZWA, 1);
     }
     wiersz(o, m, W_PAMIEC, T("Po zamknięciu"),
@@ -281,7 +281,7 @@ enum { PY_WYCZYSC = 1, PY_ANULUJ };
 static void pytanie(struct k1_menu *q, int32_t *x, int32_t *y)
 {
     char t[96];
-    snprintf(t, sizeof t, T("Wyczyścić dane sesji %s?"), nazwa(pytana));
+    snprintf(t, sizeof t, T("Wyczyścić dane sesji %s?"), przegladarka_nazwa(pytana));
     k1_menu_zacznij(q, K1_MENU_SZER_PYTANIE);
     k1_menu_tekst(q, t)->mocna = 1;
     k1_menu_tekst(q, T("Zalogowania, zakładki i historia tej sesji znikną. Inne sesje zostają bez zmian."));
@@ -400,8 +400,8 @@ static int klik_karty(int z, int32_t x, int32_t y)
             return edytowana = 0, 1;
     } else if (k1_przycisk_pod(&p[P_NAZWA], 1, x, y) == 0) {
         edytowana = z;
-        dl_nowej = strnlen(nazwa(z), K1_STREFA_NAZWA_MAKS);
-        memcpy(nowa, nazwa(z), dl_nowej);
+        dl_nowej = strnlen(przegladarka_nazwa(z), K1_STREFA_NAZWA_MAKS);
+        memcpy(nowa, przegladarka_nazwa(z), dl_nowej);
         nowa[dl_nowej] = '\0';
         return 1;
     }

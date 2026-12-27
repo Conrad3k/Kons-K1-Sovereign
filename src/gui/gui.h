@@ -11,6 +11,7 @@
  *   pobranie.c        a file from a zone: saved at once, or the window that asks (0.11.0; ADR 0104)
  *   pliki_okna.c      the panel of the button "Pliki" on a zone's window (0.28.5), "Otwórz w…"
  *   wiadomosc.c       the short message at the bottom right: "Zapisano w Pobranych" (0.28.5)
+ *   powiadomienia.c   the notifications: the list; pigulki.c — on the screen, dzwonek.c — the bell and its popover (0.32.0)
  *   kontekst.c        the menu under the right mouse button (desktop, icon, bottom bar, Start menu)
  *   sesje.c           "Którą sesję otworzyć?" when the browser opens (0.10.1 step 4), on the panel of kontekst.c
  *   przelacznik.c     the window switcher, Alt+Tab (0.10.5 step 6), on the panel of kontekst.c
@@ -48,6 +49,7 @@
 #define P_KONTEKST 6  /* the right-click menu, above every other panel (created last) */
 #define P_ZABEZPIECZENIA 7 /* the security screen (K1_POW_ZABEZPIECZENIA; 0.13.0 step 6): ekran keeps it above all */
 #define P_WIADOMOSC 8 /* the short message (0.28.5): only while it shows */
+#define P_POWIADOMIENIA 9 /* the notifications at the top right (0.32.0): only while one shows */
 
 #define MARG K1_PANEL_MARGINES /* shadow margin inside panel surfaces (k1_okno.h: ekran's work area too) */
 
@@ -128,6 +130,7 @@ int sesja_zamyka_sie(int nr);     /* zone nr is closing in the background (STREF
 /* The name of item `apl` (an application, or a zone: "Przeglądarka · Bank") into `buf`. */
 const char *nazwa_pozycji(int apl, char *buf, size_t n);
 void wskaznik_gora(const struct k1_komunikat *m);
+void okienko_paska_utworz(void);  /* its surface, hidden: at the start and at a new scale */
 void okienko_paska_zamknij(void); /* the popover under an icon of the bar, if one is open (0.11.8 step 2) */
 int32_t dzwiek_srodek(void);       /* the middle of the sound icon on the bar (the tests' log) */
 /* dzwiek.c — 0.12.0 step 1 (ADR 0054; D2: B): the speaker on the bar, the popover "Dźwięk", the channel to dzwiek */
@@ -162,8 +165,8 @@ void mikrofon_okienko(struct k1_obraz *o, const struct k1_motyw *m);
 void mikrofon_okienko_wskaznik(const struct k1_komunikat *m);
 void mikrofon_okienko_otwarte(int tak);
 void okienko_mikrofonu_zamknij(void);       /* pasek_gorny.c: when the sign goes */
-#define OKIENKO_PASKA_SZER 300     /* the largest popover of the bar: the surface's size (the sound's width, */
-#define OKIENKO_PASKA_WYS 202      /* the battery's height — bateria.c) */
+#define OKIENKO_PASKA_SZER 300     /* the surface of the bar's popovers at the start (the sound's width, */
+#define OKIENKO_PASKA_WYS 202      /* the battery's height — bateria.c); a larger one makes it anew */
 void wskaznik_okienka_paska(const struct k1_komunikat *m);
 /* sen.c — sleep (0.29.0, ADR 0109) */
 extern int uspij_mozna;                         /* 1: this computer can sleep (SEN_STAN) — "Uśpij" is offered */
@@ -205,6 +208,27 @@ int32_t bluetooth_okienko_wys(void);
 void bluetooth_okienko_otwarte(int tak);
 void bluetooth_okienko(struct k1_obraz *o, const struct k1_motyw *m);
 void bluetooth_okienko_wskaznik(const struct k1_komunikat *m);
+
+/* the notifications (0.32.0, ADR 0128): powiadomienia.h has what their modules share */
+extern struct k1_powierzchnia pigulki;
+void powiad_komunikat(const struct k1_komunikat *m, int fd); /* POWIADOMIENIE from nadzorca (fd 5) */
+void powiad_wersja(int jest);          /* aktualizacja.c: a new version of K1 waits, or none any more */
+void powiad_koniec_sesji(int nr);      /* okna.c: the window of zone nr closed or opened */
+void powiad_ustawienie(int klucz);     /* a setting changed */
+void rysuj_pigulki(void);
+void wskaznik_pigulki(const struct k1_komunikat *m);
+int pigulki_czas_ms(double teraz);     /* takes away what is over; ms until the next end, -1: nothing waits */
+void pigulki_od_nowa(void);            /* the screen or the scale changed */
+void pigulki_zaslon(int tak);          /* a popover of the bar opened, or closed */
+#define DZWONEK_OKIENKO_SZER 360
+int32_t dzwonek_szer(void);            /* the bell's cell on the bar; 0: notifications are off */
+void dzwonek_na_pasku(struct k1_obraz *o, int32_t x, uint32_t krem);
+int32_t dzwonek_okienko_wys(void);
+void dzwonek_zmiana(void);             /* the list changed while its popover may be open */
+void dzwonek_okienko(struct k1_obraz *o, const struct k1_motyw *m);
+void dzwonek_okienko_wskaznik(const struct k1_komunikat *m);
+void dzwonek_okienko_otwarte(int tak);
+void dzwonek_przewin(const struct k1_komunikat *m); /* the wheel over the bar's popover */
 
 /* siec.c (0.18.0: split from pasek_gorny.c) — the network's icon on the bar and its popover "Sieć" (the battery's shape:
  * kind, state, signal or time connected, the button "Ustawienia sieci") */
@@ -399,9 +423,11 @@ void haslo_formularz(int f);           /* HF_*: a new form, what was typed wiped
 void haslo_wyslij(void);
 int haslo_wynik(const struct k1_komunikat *w); /* 1: the password was changed */
 int haslo_klawisz(unsigned kod, int wartosc, unsigned mody); /* 1: taken */
-/* aktualizacja.c (0.10.5 step 2b): AKT_STAN, AKT_OPIS — the window "Jest nowa wersja K1", the dot at Start */
+/* aktualizacja.c (0.10.5 step 2b): AKT_STAN, AKT_OPIS — the notification "Jest nowa wersja K1", the dot at Start */
 void akt_komunikat(const struct k1_komunikat *m, int fd);
 int akt_czeka(void); /* 1: a new version waits for "Zainstaluj" */
+void akt_opis(char *wersja, size_t nw, char *opis, size_t no); /* "K1 0.32.0", "0.32.0: what is new" */
+void akt_zainstaluj(void);
 
 /* pobranie.c (0.11.0 step 2, ADR 0052, D2: A) — nadzorca on fd 5: a file from a session, the window that asks */
 void pobranie_komunikat(const struct k1_komunikat *m, int fd); /* POBRANIE (with the name's memfd), POBRANIE_WYNIK */

@@ -85,6 +85,7 @@ int strefa_otwarta(int nr) { return dziala[nr]; }
 uint32_t strefa_okno_wybrane(int strefa, int rodzaj) { (void)strefa, (void)rodzaj; return 0; }
 void strefa_okno_miejsce(uint32_t nr, const struct powiazanie *p) { (void)nr, (void)p; }
 void strefa_okno_koniec(int strefa) { (void)strefa; }
+void strefa_powiad_koniec(int strefa) { (void)strefa; }
 void strefy_okno_okresowe(void) { }
 int pen_tresc[K1_PENDRIVE_MAKS + 1] = { [0 ... K1_PENDRIVE_MAKS] = -1 }; /* pendrive.c: the channel to a stick's czytnik */
 static int czytnik = -1, jest_pendrive;                                    /* …the test's end of it */

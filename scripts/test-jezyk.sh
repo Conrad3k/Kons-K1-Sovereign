@@ -133,6 +133,11 @@ if sprawdz("okienko „Dźwięk”", q.czekaj_na_element("Okienko paska", czas=3
     widok("okienko-dzwieku", "Okienko paska")
 q.klik_w("Pasek górny", "Dźwięk", "przycisk")
 q.czekaj_na(lambda: q.element("Okienko paska") is None, czas=30)
+q.klik_w("Pasek górny", "Powiadomienia", "przycisk")
+if sprawdz("okienko „Powiadomienia”", q.czekaj_na_element("Okienko paska", "Nie przeszkadzać", czas=30)):
+    widok("okienko-powiadomien", "Okienko paska")
+q.klik_w("Pasek górny", "Powiadomienia", "przycisk")
+q.czekaj_na(lambda: q.element("Okienko paska") is None, czas=30)
 q.klik_w("Pasek", "Start", "ikona")
 if sprawdz("menu Start", q.czekaj_na_element("Menu Start", "Wyłącz", czas=30)):
     widok("menu-start", "Menu Start")

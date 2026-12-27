@@ -70,6 +70,10 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return strefy_plikow(wartosc);
     case K1_UST_GLADZIK: /* 0.30.0 */
         return w(wartosc, 0, K1_GLADZIK_MASKA) && (wartosc & K1_GLADZIK_PREDKOSC) != 0;
+    case K1_UST_POWIADOMIENIA: /* 0.32.0 */
+        return w(wartosc, 0, K1_POWIAD_MASKA);
+    case K1_UST_POWIAD_STREFY:
+        return (wartosc & ~K1_STREFY_Z_POWIADOMIENIAMI) == 0;
     default: /* the default program of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }
