@@ -176,7 +176,8 @@ i915. Z `DRM_AMDGPU_SI`, `_CIK` i `DRM_AMD_DC_SI` obsługuje też karty GCN 1 i 
 Wyłączone wprost: `DRM_AMDGPU_USERPTR` (jak w i915), `HSA_AMD` (obliczenia, `/dev/kfd`), `DRM_AMD_ISP` (kamera w procesorze).
 Węzeł card dostaje tylko ekran (karta ekranu — niżej), węzła render karty AMD nikt (szybka grafika na Radeonie — krok 5
 planu 0.14.8). Pliki od producenta: wiersze w `jadro/oprogramowanie-kart.txt` (463 pliki, 62 MiB). Pliki leżą w pamięci jądra przez cały czas pracy — na każdym komputerze: jądro zajmuje o ok. 70 MiB więcej pamięci (CI,
-QEMU 1 GiB: kod +8 MiB, `.rodata` +62 MiB; RYZYKA R125). Pliki kart Bluetooth (ADR 0127) zajmują tak samo kolejne ok. 23 MiB.
+QEMU 1 GiB: kod +8 MiB, `.rodata` +62 MiB; RYZYKA R125). Pliki kart Bluetooth (ADR 0127) zajmują tak samo kolejne ok. 23 MiB, a pliki
+starszych kart i kart na USB (ADR 0130) ok. 14 MiB.
 
 **Reguła z kodu sterownika:** od Vegi / Ravena (gfx9) amdgpu prosi o pliki w `amdgpu_device_ip_early_init`, przed
 przejęciem obrazu (`aperture_remove_conflicting_pci_devices`) — karta bez swoich plików zostaje na obrazie z firmware.

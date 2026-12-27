@@ -37,7 +37,7 @@ komputerów jest więcej:
   (64 bity, UEFI albo BIOS). Bez kart sprzed 802.11n na USB, sterownika radeon (karty sprzed 2012), ath11k, ath12k, `brcmfmac`, modemów komórkowych.
 
 ## Skutki
-- `bzImage` rośnie z 42,6 do 45,7 MB; pliki producentów leżą w pamięci na każdym komputerze (R125).
+- `bzImage` rośnie z 42,6 do 45,7 MB, a jądro zajmuje ok. 14 MiB pamięci więcej na każdym komputerze: pliki producentów leżą w niej cały czas (R125).
 - Karta Wi-Fi z USB to nowe wejście dla ramek z powietrza i dla udawanych urządzeń (R66, R70): zgoda, jedna karta naraz i radio wyłączone przy kablu.
 - W QEMU sprawdzone: telefon (RNDIS), „płyta ze sterownikami”, karta bez sterownika, dysk IDE i USB 1.1 (`test-zgodnosc.sh`), a wybór i zgoda także na
   hoście (`test_usb_siec`, `test_siec`). Prawdziwych kart Wi-Fi na USB i starych Radeonów QEMU nie udaje — czekają na kogoś, kto je ma.

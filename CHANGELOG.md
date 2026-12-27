@@ -30,7 +30,7 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 - Internet from an iPhone over a cable, new Qualcomm and most Broadcom Wi-Fi cards, sound of the newest Intel laptops, NVIDIA cards. The new drivers come straight from Linux; K1 was not tried on this hardware yet, so reports from people who have it are welcome.
 
 ### Under the hood
-- The kernel grew by about 3 MB (ADR 0130). A new QEMU test plugs in a phone, a card pretending to be a CD and a card without a driver, and starts K1 on a computer with an IDE disk and USB 1.1.
+- The kernel grew by about 3 MB and takes about 14 MB more memory (ADR 0130). A new QEMU test plugs in a phone, a card pretending to be a CD and a card without a driver, and starts K1 on a computer with an IDE disk and USB 1.1.
 
 ### Po polsku
 
@@ -53,7 +53,7 @@ Opis w K1: Internet na większej liczbie komputerów: karty Wi-Fi na USB, telefo
 - Internet z iPhone'a po kablu, nowe karty Wi-Fi Qualcomm i większość Broadcom, dźwięk najnowszych laptopów Intela, karty NVIDIA. Nowe sterowniki są prosto z Linuksa; na tym sprzęcie K1 nie był jeszcze sprawdzony, więc głosy osób, które go mają, bardzo pomogą.
 
 ### Technika
-- Jądro urosło o ok. 3 MB (ADR 0130). Nowy test w QEMU wkłada telefon, kartę udającą płytę i kartę bez sterownika oraz uruchamia K1 na komputerze z dyskiem IDE i USB 1.1.
+- Jądro urosło o ok. 3 MB i zajmuje ok. 14 MB pamięci więcej (ADR 0130). Nowy test w QEMU wkłada telefon, kartę udającą płytę i kartę bez sterownika oraz uruchamia K1 na komputerze z dyskiem IDE i USB 1.1.
 
 ## [0.32.2] — 2026-12-27
 
