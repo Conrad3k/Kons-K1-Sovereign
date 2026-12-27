@@ -418,5 +418,5 @@
 "Gdy aktualizacja jest pobrana i czeka" = "When an update is downloaded and waiting"
 "Strony, którym na to pozwolisz w Przeglądarce" = "Pages you allow to in the Browser"
 "Wyłączone na start: treść widać na ekranie" = "Off at first: the text shows on the screen"
-"K1 zawsze pokazuje, z której sesji jest powiadomienie." = "K1 always shows which session a notification is from."
-"Treści nie zapisuje ani na dysku, ani w dzienniku." = "The text is never written to disk or to the log."
+"Gdy ta aplikacja jest otwarta" = "While this app is open"
+"K1 zawsze pokazuje, skąd jest powiadomienie, a treści nigdzie nie zapisuje." = "K1 always shows where a notification is from and never saves its text."

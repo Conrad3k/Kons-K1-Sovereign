@@ -1,8 +1,8 @@
-/* K1 libnotify (libnotify.so.4 of the browser's zone; 0.32.0, ADR 0128) — runs INSIDE the zone, in the program itself. The
- * desktop library for notifications speaks D-Bus to a server; a zone has neither. This one has the same functions, as
- * many as Firefox looks up (nsAlertsIconListener), and says a notification to the zone's agent instead (powiad_gniazdo.h):
+/* K1 libnotify (libnotify.so.4 of a zone; 0.32.0, ADR 0128) — runs INSIDE the zone, in the program itself. The desktop
+ * library for notifications speaks D-Bus to a server; a zone has neither. This one has the same functions, as many as
+ * Firefox (nsAlertsIconListener) and Electron (0.32.4: Discord; without any one of them it takes none) look up, and says a notification to the zone's agent instead (powiad_gniazdo.h):
  * its title and its text, nothing of its picture, its sound or its buttons. The user's click comes back as the action
- * "default", the end as the signal "closed" — what Firefox waits for. Without the agent's socket notify_init says no, and
+ * "default", the end as the signal "closed" — what both wait for. Without the agent's socket notify_init says no, and
  * the program does what it does on a desktop without notifications.
  * K1 believes nothing the zone says: this library is a convenience, not a guard. All calls come from the program's main
  * thread, as with the real one. */
@@ -130,13 +130,16 @@ int notify_init(const char *aplikacja);
 int notify_is_initted(void);
 void notify_uninit(void);
 void *notify_get_server_caps(void);
+int notify_get_server_info(char **nazwa, char **autor, char **wersja, char **protokol);
 GType notify_notification_get_type(void);
 void *notify_notification_new(const char *tytul, const char *tresc, const char *ikona);
 int notify_notification_update(void *n, const char *tytul, const char *tresc, const char *ikona);
 int notify_notification_show(void *n, void **blad);
 int notify_notification_close(void *n, void **blad);
 void notify_notification_set_timeout(void *n, int ms);
+void notify_notification_set_urgency(void *n, int waga);
 void notify_notification_set_icon_from_pixbuf(void *n, void *obraz);
+void notify_notification_set_image_from_pixbuf(void *n, void *obraz);
 void notify_notification_set_hint(void *n, const char *klucz, void *wartosc);
 void notify_notification_add_action(void *n, const char *akcja, const char *napis, Akcja a, void *dane, void (*zwolnij)(void *));
 const char *notify_notification_get_activation_token(void *n);
@@ -184,6 +187,17 @@ void *notify_get_server_caps(void) /* a GList of strings, the caller's: a text u
         l = g.g_list_prepend(l, g.g_strdup("actions"));
     }
     return l;
+}
+
+/* Who shows them: strings of the caller, each only if it asks for it. */
+int notify_get_server_info(char **nazwa, char **autor, char **wersja, char **protokol)
+{
+    char **co[] = { nazwa, autor, wersja, protokol };
+    static const char *const tekst[] = { "K1", "K1", "1", "1.2" };
+    for (int i = 0; gotowe && i < 4; i++)
+        if (co[i] != NULL)
+            *co[i] = g.g_strdup(tekst[i]);
+    return gotowe;
 }
 
 static void zwolnij_dane(void *v)
@@ -283,13 +297,23 @@ void notify_notification_set_hint(void *n, const char *klucz, void *wartosc) /* 
         g.g_variant_unref(g.g_variant_ref_sink(wartosc));
 }
 
-/* K1 says how long it shows, and shows no pictures of the zone. */
+/* K1 says how long it shows and what matters more, and shows no pictures of the zone. */
 void notify_notification_set_timeout(void *n, int ms)
 {
     (void)n, (void)ms;
 }
 
+void notify_notification_set_urgency(void *n, int waga)
+{
+    (void)n, (void)waga;
+}
+
 void notify_notification_set_icon_from_pixbuf(void *n, void *obraz)
+{
+    (void)n, (void)obraz;
+}
+
+void notify_notification_set_image_from_pixbuf(void *n, void *obraz)
 {
     (void)n, (void)obraz;
 }

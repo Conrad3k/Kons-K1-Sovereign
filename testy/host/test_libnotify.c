@@ -1,5 +1,5 @@
 /* K1 — host test: K1's libnotify (src/strefa/powiad/) and the zone's agent (src/strefa/agent/powiadomienia.c) over a real
- * socket, with the GLib of this computer (the zone's Firefox brings its own): the calls Firefox makes, what the agent
+ * socket, with the GLib of this computer (the zone's Firefox brings its own): the calls Firefox and Electron make, what the agent
  * tells K1 (the frames), the click and the end back in the program — and the agent or the port gone. */
 #include <dlfcn.h>
 #include <poll.h>
@@ -18,6 +18,9 @@
 int notify_init(const char *aplikacja);
 int notify_is_initted(void);
 void *notify_get_server_caps(void);
+int notify_get_server_info(char **nazwa, char **autor, char **wersja, char **protokol);
+void notify_notification_set_urgency(void *n, int waga);
+void notify_notification_set_image_from_pixbuf(void *n, void *obraz);
 void *notify_notification_new(const char *tytul, const char *tresc, const char *ikona);
 int notify_notification_show(void *n, void **blad);
 int notify_notification_close(void *n, void **blad);
@@ -139,6 +142,27 @@ static void zwykle(void)
     oddaj(a);
 }
 
+/* What Electron does besides (Discord, 0.32.4): who shows them, how much it matters, a picture. */
+static void electron(void)
+{
+    char *kto[4] = { NULL };
+    void *n = nowe("Discord", "Ola: Hej!");
+    int byly = n_ramek;
+    EXPECT(notify_get_server_info(&kto[0], &kto[1], NULL, &kto[3]) == 1 && strcmp(kto[0], "K1") == 0 && kto[1] != NULL &&
+           strcmp(kto[3], "1.2") == 0);
+    for (int i = 0; i < 4; i++)
+        zwolnij_glib(kto[i]);
+    notify_notification_set_urgency(n, 2);
+    notify_notification_set_image_from_pixbuf(n, &byly); /* never looked at */
+    EXPECT(notify_notification_show(n, NULL) == 1);
+    obroc();
+    EXPECT(n_ramek == byly + 1 && strcmp(teksty[byly].tytul, "Discord") == 0 && strcmp(teksty[byly].tresc, "Ola: Hej!") == 0);
+    EXPECT(notify_notification_close(n, NULL) == 1);
+    obroc();
+    oddaj(n);
+    n_ramek = 5, klikniec = 1, koncow = 3; /* as after zwykle() */
+}
+
 static void trudne(void)
 {
     static char d[9000];
@@ -210,6 +234,7 @@ int main(void)
     ZNAJDZ(zwolnij_blad, "g_error_free")
     unlink(POWIAD_GNIAZDO);
     EXPECT(notify_init("Firefox") == 0 && !notify_is_initted()); /* no agent: the program shows its own */
+    EXPECT(notify_get_server_info(NULL, NULL, NULL, NULL) == 0);
     EXPECT(bind(s, (struct sockaddr *)&adr, sizeof adr) == 0 && listen(s, 4) == 0);
     powiad_start(s);
     EXPECT(notify_init("Firefox") == 1 && notify_is_initted() && notify_init("Firefox") == 1);
@@ -217,6 +242,7 @@ int main(void)
     EXPECT(l != NULL && strcmp(l->dane, "actions") == 0 && l->nast != NULL && strcmp(l->nast->dane, "body") == 0);
     zwolnij_liste(l, zwolnij_glib); /* the caller's, as Firefox does it */
     zwykle();
+    electron();
     trudne();
     return K1_TEST_KONIEC("test_libnotify");
 }

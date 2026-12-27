@@ -163,7 +163,7 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
       1, "Aplikacja ze Sklepu do testów", 1, 0, "z aplikacji próbnej", "baza", K1_ZGODA_PLIKI, SKLEP, "Strefa próbna jako aplikacja ze Sklepu (tylko testy)", 0) \
     X(DISCORD, 7, 27, 306, "discord", "Discord", "", 768, 4, 0x5865F2, STALA, DISCORD, 0,                               \
       "Czat i serwery", 1, 1, "z Discorda", "baza",                                     \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI, SKLEP,       \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI | K1_ZGODA_POWIADOMIENIA, SKLEP, \
       "Czat i serwery Discorda. Przy pierwszym uruchomieniu K1 pobiera Discorda od jego twórców (ok. 100 MB), potem każdą nową wersję.", 100) \
     X(LIBREOFFICE, 8, 30, 307, "libreoffice", "LibreOffice", "", 1024, 4, 0x18A303, STALA, LIBREOFFICE, 0,              \
       "Dokumenty, arkusze, prezentacje", 1, 0, "z LibreOffice", "baza", K1_ZGODA_PLIKI, SKLEP,                       \
@@ -281,7 +281,8 @@ static inline int k1_strefa_z_plikami(int nr)
                                log_, menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, opis_, paczka_)          \
     | (((zgody_) & K1_ZGODA_POWIADOMIENIA) != 0 ? (int32_t)(1u << ((nr_) - 1)) : 0)
 #define K1_STREFY_Z_POWIADOMIENIAMI (0 K1_STREFY(K1_X_Z_POWIADOMIENIAMI))
-#define K1_STREFY_POWIAD_OD_RAZU ((int32_t)(1u << (K1_STREFA_PROBNA - 1) | 1u << (K1_STREFA_OGOLNA - 1)))
+#define K1_STREFY_POWIAD_OD_RAZU \
+    ((int32_t)(1u << (K1_STREFA_PROBNA - 1) | 1u << (K1_STREFA_OGOLNA - 1) | 1u << (K1_STREFA_DISCORD - 1)))
 static inline int32_t k1_powiad_strefy(int32_t przestawione)
 {
     return (K1_STREFY_POWIAD_OD_RAZU ^ przestawione) & K1_STREFY_Z_POWIADOMIENIAMI;

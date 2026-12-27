@@ -1,5 +1,6 @@
 /* K1 Ustawienia — Powiadomienia (0.32.0, ADR 0128): the switch of all of them, "Nie przeszkadzać", and what may show one: a
- * new version of K1, each zone whose program may (K1_STREFY_Z_POWIADOMIENIAMI — the browser's sessions). Two settings of
+ * new version of K1, each zone whose program may (K1_STREFY_Z_POWIADOMIENIAMI — the browser's sessions; an application from
+ * the Sklep, 0.32.4, while it is installed: "Ma dostęp do" on its card says it before). Two settings of
  * ekran (K1_UST_POWIADOMIENIA, K1_UST_POWIAD_STREFY) that gui obeys (gui/powiadomienia.c). Bank and Prywatna wait for the
  * user's switch: whoever looks at the screen reads what a page says there. Part of Ustawienia (ustawienia.h). */
 #include <stdio.h>
@@ -24,12 +25,17 @@ static int32_t ust(void)
     return apl.k.ustawienia[K1_UST_POWIADOMIENIA];
 }
 
+static int ze_sklepu(int nr)
+{
+    return k1_strefa(nr)->zrodlo == K1_OBRAZ_SKLEP;
+}
+
 /* The zones on the list, in their order (without the test zone); how many. */
 static int zrodla(int nr[K1_STREFY_MAKS])
 {
     int n = 0;
     for (int i = 1; i <= K1_STREFY_MAKS; i++)
-        if (i != K1_STREFA_PROBNA && (K1_STREFY_Z_POWIADOMIENIAMI >> (i - 1) & 1))
+        if (i != K1_STREFA_PROBNA && (K1_STREFY_Z_POWIADOMIENIAMI >> (i - 1) & 1) && (!ze_sklepu(i) || sklep_ust_jest(i)))
             nr[n++] = i;
     return n;
 }
@@ -80,17 +86,20 @@ void powiad_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     for (int i = 0; i < n; i++) {
         const struct k1_strefa_opis *z = k1_strefa(nr[i]);
         int moze = (strefy >> (nr[i] - 1)) & 1, od_razu = (K1_STREFY_POWIAD_OD_RAZU >> (nr[i] - 1)) & 1;
+        const char *opis = ze_sklepu(nr[i]) ? T("Gdy ta aplikacja jest otwarta")
+                           : moze || od_razu ? T("Strony, którym na to pozwolisz w Przeglądarce")
+                                             : T("Wyłączone na start: treść widać na ekranie");
         char t[96], el[24];
-        snprintf(t, sizeof t, "%s · %s", k1_t(z->tytul), przegladarka_nazwa(nr[i]));
+        if (ze_sklepu(nr[i]))
+            snprintf(t, sizeof t, "%s", k1_t(z->tytul));
+        else
+            snprintf(t, sizeof t, "%s · %s", k1_t(z->tytul), przegladarka_nazwa(nr[i]));
         snprintf(el, sizeof el, "Sesja %d", nr[i]); /* k1: opis ekranu — never the user's name for it */
-        w = (struct wiersz){ y += KROK, K1_IK_PRZEGLADARKA, z->kolor, t,
-                             moze || od_razu ? T("Strony, którym na to pozwolisz w Przeglądarce")
-                                             : T("Wyłączone na start: treść widać na ekranie"), el, moze };
+        w = (struct wiersz){ y += KROK, (enum k1_ikona)z->ikona, z->kolor, t, opis, el, moze };
         wiersz(o, m, &w, hover == R_STREFA + nr[i]);
     }
-    y += KROK + 26;
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, y, T("K1 zawsze pokazuje, z której sesji jest powiadomienie."), k1_kolor(m->tekst3, 255), W);
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + 18, T("Treści nie zapisuje ani na dysku, ani w dzienniku."), k1_kolor(m->tekst3, 255), W);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, y + KROK + 20, T("K1 zawsze pokazuje, skąd jest powiadomienie, a treści nigdzie nie zapisuje."),
+             k1_kolor(m->tekst3, 255), W);
 }
 
 static int pod(int32_t x, int32_t y)
