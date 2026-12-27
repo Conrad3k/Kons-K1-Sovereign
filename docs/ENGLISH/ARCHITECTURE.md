@@ -6,8 +6,8 @@ Specification (what and why): [`SPEC.md`](../SPEC.md). Decisions: [`adr/`](../ad
 This file describes the **current state**: repository map, build and boot flow, and conventions.
 
 ## In One Sentence
-K1 = Linux kernel (our own minimal configuration) + our initramfs, init, supervisor (`nadzorca`), graphics and input services, desktop and applications — all written in C (statically linked with musl), with every service in its own sandbox.
-It runs from a USB stick and from a laptop disk, in virtual machines (ISO) and in QEMU tests. There is no Linux distribution, shell or shared libraries. Third-party applications (such as the browser) run in zones — micro-virtual machines with their own kernel.
+K1 = Linux kernel (our own minimal configuration) + our initramfs, init, supervisor (`nadzorca`), graphics and input services, desktop and applications, all written in C (statically linked with musl), with every service in its own sandbox.
+It runs from a USB stick and from a laptop disk, in virtual machines (ISO) and in QEMU tests. There is no Linux distribution, shell or shared libraries. Third-party applications (such as the browser) run in zones; micro-virtual machines with their own kernel.
 
 ## Repository Map
 
