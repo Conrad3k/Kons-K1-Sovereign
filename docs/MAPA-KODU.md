@@ -79,6 +79,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `strefy_siec.c` | połączenia stref na zewnątrz, także UDP (ADR 0043) |
 | `strefy_balon.c`, `pamiec_stref.c` | pamięć stref i całego komputera (ADR 0044) |
 | `strefy_pliki.c`, `strefy_do.c`, `strefy_okno.c` | plik ze strefy do Plików; plik z Plików do strefy (ADR 0052); okno plików K1 dla programu strefy (ADR 0105) |
+| `strefy_powiad.c` | powiadomienia programów stref: zgoda, sprawdzenie tekstu, limit (ADR 0128) |
 | `obraz_strefy.c` | obrazy stref z miejsca A/B |
 | **Sklep** | |
 | `sklep_katalog.c` | katalog: kiedy, skąd, stan aplikacji |
@@ -137,7 +138,8 @@ Pulpit. Opis: `docs/komponenty/gui.md`.
 | `sesje.c`, `sklep.c` | „Którą sesję otworzyć?”; aplikacje ze Sklepu |
 | `pobranie.c`, `pliki_okna.c`, `pliki_prosba.c`, `wiadomosc.c` | plik ze strefy: od razu albo okienko; panel „Pliki w tym oknie” i „Otwórz w…”; okno plików dla programu strefy; krótka wiadomość po zapisie |
 | `siec.c`, `bluetooth.c`, `bateria.c`, `dzwiek.c`, `mikrofon.c`, `jasnosc.c` | ikony i okienka górnego paska |
-| `pamiec.c`, `ochrona.c`, `wersja.c`, `aktualizacja.c` | „Mało pamięci”; okienka ochrony; „Nowa wersja się nie uruchomiła”; „Jest nowa wersja” |
+| `powiadomienia.c`, `powiad_lista.c`, `pigulki.c`, `dzwonek.c` | powiadomienia (ADR 0128): skąd, co wolno i co po kliknięciu; lista bez rysowania; pigułki i karta na ekranie; dzwonek i jego okienko |
+| `pamiec.c`, `ochrona.c`, `wersja.c`, `aktualizacja.c` | „Mało pamięci”; okienka ochrony; „Nowa wersja się nie uruchomiła”; nowa wersja czeka (kropka przy Start, tekst powiadomienia) |
 | `zabezpieczenia.c`, `haslo.c` | ekran zabezpieczeń i hasło K1 (ADR 0061) |
 
 ## `src/logowanie/` → `system/logowanie`
@@ -243,7 +245,7 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 | `dzwiek.c`, `dzwiek_mikrofon.c`, `dzwiek_prosby.c` | karta dźwiękowa gościa: wyjście, mikrofon, polecenia (czyste) |
 | `vsock.c`, `sterowanie.c`, `linia.c`, `sygnal.c` | gniazda gościa; kanał sterujący i jego wiersze; który program padł |
 | `polaczenia.c`, `lacznik_lacze.c`, `udp.c` | Raptor Bridge: połączenia, pytania do łącznika, rozmowy przez UDP |
-| `pliki.c`, `pliki_do.c`, `pliki_okno.c` | pliki ze strefy i do strefy; okno plików K1 dla programu |
+| `pliki.c`, `pliki_do.c`, `pliki_okno.c`, `pliki_powiad.c` | pliki ze strefy i do strefy; okno plików K1 dla programu; powiadomienia programów |
 | `balon.c`, `strony.c` | pamięć oddawana komputerowi |
 
 ## `src/strefa/gosc/` → `/init` strefy
@@ -261,7 +263,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | **Strefa próbna** | |
 | `obraz.c`, `grafika.c`, `filmy.c`, `dzwiek.c`, `mikrofon.c` | wzór na ekranie, szybka grafika, filmy, ton, mikrofon |
 | `most.c`, `most_fazy.c`, `most_udp.c` | próby Raptor Bridge |
-| `sklep.c`, `pobrane.c`, `odbior.c` | aplikacja próbna; pliki ze strefy i do strefy |
+| `sklep.c`, `pobrane.c`, `odbior.c`, `powiad_proba.c` | aplikacja próbna; pliki ze strefy i do strefy; powiadomienia strefy próbnej |
 | `zlosliwy.c` | złośliwy gość dla testów negatywnych |
 
 ## `src/strefa/gosc/va/` — sterownik filmów w strefie (Intel)
@@ -286,13 +288,19 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 |---|---|
 | `przekaznik/main.c`, `przekaznik/http.c` | sieć programów strefy → vsock; HTTP CONNECT → SOCKS5 (czyste) |
 | `przekaznik/udp.c`, `przekaznik/pakiety.c` | rozmowy przez UDP; pakiety karty `k1udp` (czyste) |
-| `agent/main.c`, `agent/foldery.c`, `agent/odbior.c`, `agent/okno.c`, `agent/schowek.c` | pobrane pliki → K1; które foldery; pliki od K1; okno plików K1 dla programu; schowek |
+| `agent/main.c`, `agent/foldery.c`, `agent/odbior.c`, `agent/okno.c`, `agent/schowek.c`, `agent/powiadomienia.c` | pobrane pliki → K1; które foldery; pliki od K1; okno plików K1 dla programu; schowek; powiadomienia programów |
 
 ## `src/strefa/modul/` → `libk1-pliki.so` obrazu bazowego
 | Moduł | Co robi |
 |---|---|
 | `main.c`, `gtk.c` | okno „Otwórz” / „Zapisz jako” programu GTK → okno K1 (ADR 0105); sprawdzenie i podmiana funkcji GTK |
 | `fokus.c` | klawiatura dla strony, gdy znika okno startowe LibreOffice |
+
+## `src/strefa/powiad/` → `libnotify.so.4` w warstwie Przeglądarki
+| Moduł | Co robi |
+|---|---|
+| `main.c` | funkcje libnotify, o które pyta Firefox; powiadomienie idzie do agenta (ADR 0128) |
+| `glib.c` | potrzebne funkcje GLib, szukane w programie, który bibliotekę załadował |
 
 ## `src/posrednik/` → `system/posrednik`
 Opis: `docs/komponenty/posrednik.md`, `szybka-grafika.md`.
@@ -388,6 +396,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | `ustawienia/bateria.c`, `ustawienia/bateria_sen.c`, `ustawienia/bateria_zasilanie.c` | Bateria: Stan, ostatni sen, Zasilanie |
 | `ustawienia/siec.c`, `ustawienia/siec_brak.c`, `ustawienia/wifi.c`, `ustawienia/wifi_haslo.c` | Sieć: karty, karta bez odpowiedzi, Wi-Fi, hasło sieci |
 | `ustawienia/bluetooth.c`, `ustawienia/bluetooth_kod.c` | Bluetooth: przełącznik i urządzenia; pytanie parowania |
+| `ustawienia/powiadomienia.c` | Powiadomienia: przełącznik wszystkich, „Nie przeszkadzać”, źródła |
 | `ustawienia/dzwiek.c`, `ustawienia/mikrofon.c`, `ustawienia/korektor.c`, `ustawienia/przestrzen.c`, `ustawienia/scena.c` | Dźwięk: głośność, mikrofon, korektor, Kons Spatial Audio i jego scena |
 | `ustawienia/przegladarka.c`, `ustawienia/aplikacje.c`, `ustawienia/aplikacje_sklep.c` | Przeglądarka; Aplikacje: otwieranie plików, „Ze Sklepu” |
 | `ustawienia/aktualizacje.c`, `ustawienia/aktualizacje_siec.c`, `ustawienia/aktualizacje_galaz.c` | Aktualizacje: wersje, przez sieć, gałąź |
@@ -422,7 +431,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | **Komunikaty** | |
 | `k1_komunikat.c` | komunikat 32 B: budowa i sprawdzanie; dalej — plik na grupę: |
 | `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_sen.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; uśpienie i blokada; skarbiec; pendrive i dekoder; pliki stref |
-| `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c`, `k1_kom_bluetooth.c`, `k1_kom_lacznik.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi; Bluetooth; łącznik |
+| `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c`, `k1_kom_bluetooth.c`, `k1_kom_lacznik.c`, `k1_kom_powiad.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi; Bluetooth; łącznik; powiadomienia |
 | **Pliki i dyski** | |
 | `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_tekst_kod.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); kodowanie tekstu; czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
 | `k1_wolumin.c`, `k1_partycje.c`, `k1_fat.c`, `k1_exfat.c`, `k1_ntfs.c`, `k1_ntfs_rekord.c` | system plików pendrive'a, jaki by nie był: jedna droga do niego, partycje MBR i GPT, FAT, exFAT, NTFS i jego rekordy |
@@ -439,7 +448,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_rodziny_kart.c` | wszystko, co K1 wie o sterowniku karty — jedna tabela |
 | `k1_karty.c`, `k1_karta_pomiar.c` | która karta rysuje strefom; liczby dla Zasobów |
 | `k1_posrednik.c`, `k1_posr_i915.c`, `k1_posr_amdgpu.c`, `k1_filmy.c` | sprawdzanie próśb: część wspólna, i915, amdgpu; filmy |
-| `k1_skala_auto.c`, `k1_skaluj.c`, `k1_ramka.c`, `k1_jasnosc.c`, `k1_opis.c`, `k1_schowek.c` | skala automatyczna; zmiana wielkości obrazu; kolor ramki; jasność; opis ekranu; tekst schowka |
+| `k1_skala_auto.c`, `k1_skaluj.c`, `k1_ramka.c`, `k1_jasnosc.c`, `k1_opis.c`, `k1_schowek.c`, `k1_powiad.c`, `k1_napis.c` | skala automatyczna; zmiana wielkości obrazu; kolor ramki; jasność; opis ekranu; tekst schowka; tekst powiadomienia; napis z zewnątrz, który K1 pokazuje |
 | **Sieć, wejście, energia** | |
 | `k1_siec.c`, `k1_wifi.c`, `k1_bt.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; Wi-Fi; klienci usługi `bluetooth` i słowa logu; netlink; ramki UDP i plików strefy |
 | `k1_urz_wejscia.c`, `k1_energia.c`, `k1_bat_arch.c`, `k1_pomiar.c` | urządzenie wejścia; plany zasilania; historia baterii; pomiar drogi obrazu |

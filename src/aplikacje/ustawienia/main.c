@@ -26,26 +26,29 @@ static const struct {
     { TS("Sieć"), K1_IK_WIFI },      { TS("Przeglądarka"), K1_IK_PRZEGLADARKA }, { TS("Aktualizacje"), K1_IK_AKTUALIZACJE },
     { TS("Dźwięk"), K1_IK_GLOSNIK }, { TS("Informacje"), K1_IK_INFO },
     { "Bluetooth", K1_IK_BLUETOOTH }, /* k1: bez tłumaczenia — nazwa techniki */
+    { TS("Powiadomienia"), K1_IK_DZWONEK },
 };
 
-/* The sections on the list, in the order of S_* (T2: the numbers stay), but Bluetooth right after Sieć — and only on a
- * computer with an adapter (0.31.5); a row is a place on this list. Without a battery Bateria is called "Zasilanie" and has
+/* The sections on the list, in the order of S_* (T2: the numbers stay), but Powiadomienia after Hasło (0.32.0) and
+ * Bluetooth right after Sieć — only on a computer with an adapter (0.31.5); a row is a place on this list. Without a battery Bateria is called "Zasilanie" and has
  * the power plans only (#123). How many; their numbers in `l`. */
 static int na_liscie(int *l)
 {
     int n = 0;
     for (int s = 0; s < S_BLUETOOTH; s++) {
         l[n++] = s;
+        if (s == S_HASLO)
+            l[n++] = S_POWIADOMIENIA;
         if (s == S_SIEC && (bluetooth_jest() || sekcja == S_BLUETOOTH))
             l[n++] = S_BLUETOOTH;
     }
     return n;
 }
 
-/* A row's height with `n` of them: fourteen fit the window when they stand a little closer. */
+/* A row's height with `n` of them: fourteen and fifteen fit the window when they stand closer. */
 static int32_t nav_wiersz(int n)
 {
-    return n > 13 ? NAV_WIERSZ - 4 : NAV_WIERSZ;
+    return n > 14 ? NAV_WIERSZ - 6 : n > 13 ? NAV_WIERSZ - 4 : NAV_WIERSZ;
 }
 
 static const char *sekcja_nazwa(int s)
@@ -135,15 +138,9 @@ static void skarbiec_dane(void)
     k1_apl_odswiez(&apl); /* Hasło and Informacje show what skarbiec said */
 }
 
-static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
+static void lista_rysuj(struct k1_obraz *o, const struct k1_motyw *m) /* the sections, on the left */
 {
-    static const char *const motywy[] = { TS("Jasny"), TS("Ciemny") };
-    static const char *const tak_nie[] = { TS("Bez sekund"), TS("Z sekundami") };
-    char zegar[96];
-    int i;
-
-    k1_prostokat(o, BOK, K1_OKNO_TYTUL, 1, apl.wys - K1_OKNO_TYTUL - 12, k1_kolor(m->tekst, 20));
-    int l[S_LICZBA], n = na_liscie(l), r;
+    int l[S_LICZBA], n = na_liscie(l), r, i;
     const int32_t krok = nav_wiersz(n);
     for (r = 0; r < n; r++) {
         int32_t y = NAV_Y + r * krok;
@@ -159,6 +156,16 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
                  k1_kolor(i == sekcja ? m->tekst : m->tekst2, 255), 0);
         k1_el(K1_EL_ZAKLADKA, nazwa, 8, y, BOK - 16, krok - 4, i == sekcja ? K1_EL_WYBRANY : 0);
     }
+}
+
+static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
+{
+    static const char *const motywy[] = { TS("Jasny"), TS("Ciemny") };
+    static const char *const tak_nie[] = { TS("Bez sekund"), TS("Z sekundami") };
+    char zegar[96];
+
+    k1_prostokat(o, BOK, K1_OKNO_TYTUL, 1, apl.wys - K1_OKNO_TYTUL - 12, k1_kolor(m->tekst, 20));
+    lista_rysuj(o, m);
     switch (sekcja) {
     case S_WYGLAD:
         naglowek(o, m, T("Wygląd"));
@@ -207,6 +214,9 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         break;
     case S_BLUETOOTH:
         bluetooth_rysuj(o, m);
+        break;
+    case S_POWIADOMIENIA:
+        powiad_rysuj(o, m);
         break;
     default:
         informacje_rysuj(o, m);
@@ -336,6 +346,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         k1_apl_odswiez(&apl);
     if (sekcja == S_MYSZ && mysz_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
         k1_apl_odswiez(&apl);
+    if (sekcja == S_POWIADOMIENIA && powiad_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
+        k1_apl_odswiez(&apl);
     if (wyglad_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
         k1_apl_odswiez(&apl);
     if (ekran_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
@@ -368,6 +380,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     if (sekcja == S_MYSZ && nav < 0 && mysz_klik(x, y))
         return;
     if (sekcja == S_BLUETOOTH && nav < 0 && bluetooth_klik(x, y))
+        return;
+    if (sekcja == S_POWIADOMIENIA && nav < 0 && powiad_klik(x, y))
         return;
     if (nav >= 0) {
         ustawienia_pokaz(nav);

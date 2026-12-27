@@ -290,6 +290,7 @@
 "serwerów wydań K1" = "K1's release servers"
 "głośników" = "the speakers"
 "mikrofonu" = "the microphone"
+"powiadomień" = "notifications"
 "rozmów głosowych" = "voice calls"
 "plików, które jej dasz" = "files you give it"
 "Strefa próbna" = "Test zone"

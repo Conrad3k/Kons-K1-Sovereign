@@ -82,7 +82,7 @@ static void powierzchnie(void)
     EXPECT(ok(K(K1_KOM_POWIERZCHNIA, 1, 640, 480, K1_POW_OKNO, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(ok(K(K1_KOM_POWIERZCHNIA, 8, 1, 1, K1_POW_PANEL, -4096, 8192), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_POWIERZCHNIA, 0, 640, 480, K1_POW_OKNO, 0, 0), K1_KIER_DO_EKRANU));
-    EXPECT(zle(K(K1_KOM_POWIERZCHNIA, 9, 640, 480, K1_POW_OKNO, 0, 0), K1_KIER_DO_EKRANU));
+    EXPECT(zle(K(K1_KOM_POWIERZCHNIA, K1_POW_MAKS + 1, 640, 480, K1_POW_OKNO, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_POWIERZCHNIA, 1, 0, 480, K1_POW_OKNO, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_POWIERZCHNIA, 1, 4097, 480, K1_POW_OKNO, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_POWIERZCHNIA, 1, 640, -1, K1_POW_OKNO, 0, 0), K1_KIER_DO_EKRANU));
@@ -99,7 +99,7 @@ static void powierzchnie(void)
     EXPECT(zle(K(K1_KOM_ZAMKNIJ_OKNO, 7, 1, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_ZAMKNIJ_OKNO, 7, 0, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
     EXPECT(ok(K(K1_KOM_ZAMKNIJ, 1, 0, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
-    EXPECT(zle(K(K1_KOM_ZAMKNIJ, 9, 0, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_ZAMKNIJ, K1_POW_MAKS + 1, 0, 0, 0, 0, 0), K1_KIER_OD_EKRANU));
     EXPECT(zle(K(K1_KOM_ZAMKNIJ, 1, 0, 0, 0, 0, 0), K1_KIER_DO_EKRANU));
     EXPECT(zle(K(K1_KOM_POWIERZCHNIA, 1, 640, 480, K1_POW_OKNO, 5, 0), K1_KIER_DO_EKRANU)); /* windows: no position */
     EXPECT(zle(K(K1_KOM_POWIERZCHNIA, 1, 640, 480, K1_POW_PANEL, 9000, 0), K1_KIER_DO_EKRANU));
@@ -147,7 +147,7 @@ static void od_ekranu(void)
 {
     EXPECT(ok(K(K1_KOM_WITAJ, 0, 1280, 800, K1_ROLA_POWLOKA, 0, 0), K1_KIER_OD_EKRANU));
     EXPECT(ok(K(K1_KOM_WSKAZNIK, 0, -5, 900, K1_WSK_WCISNIECIE, K1_PRZYCISK_LEWY, 0), K1_KIER_OD_EKRANU));
-    EXPECT(zle(K(K1_KOM_WSKAZNIK, 9, 0, 0, K1_WSK_RUCH, 0, 0), K1_KIER_OD_EKRANU));
+    EXPECT(zle(K(K1_KOM_WSKAZNIK, K1_POW_MAKS + 1, 0, 0, K1_WSK_RUCH, 0, 0), K1_KIER_OD_EKRANU));
     EXPECT(zle(K(K1_KOM_WSKAZNIK, 1, 0, 0, 5, 0, 0), K1_KIER_OD_EKRANU));
     /* 0.8.2 step 6: the modifier keys held at a click */
     EXPECT(ok(K(K1_KOM_WSKAZNIK, 1, 0, 0, K1_WSK_PUSZCZENIE, K1_PRZYCISK_LEWY, K1_MOD_CTRL | K1_MOD_SHIFT), K1_KIER_OD_EKRANU));
@@ -589,7 +589,7 @@ int main(void)
     pendrive();
     dekoder();
     raport(), mapa();
-    muzyka(), skala(), jasnosc(), gladzik(), pisarz(), jezyk(), zasoby_siec(), sen();
+    muzyka(), skala(), jasnosc(), gladzik(), pisarz(), jezyk(), zasoby_siec(), sen(), powiad();
     ochrona();
     stan_magazynu();
     kanal();

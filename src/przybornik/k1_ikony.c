@@ -175,6 +175,11 @@ static const struct prym ik_sluchawki[] = {
     { P_KRESKA, 19.5f, 12, 19.5f, 14, 0 }, { P_PROST, 4.5f, 13.5f, 3.5f, 6.5f, 1.5f }, { P_PROST, 16, 13.5f, 3.5f, 6.5f, 1.5f },
 };
 static const struct prym ik_mikrofon[] = { MIKROFON };
+#define DZWONEK { P_LUK, 12, 10, 5.5f, -90, 90 }, { P_KRESKA, 6.5f, 10, 6.5f, 13.2f, 0 }, { P_KRESKA, 17.5f, 10, 17.5f, 13.2f, 0 }, \
+                { P_KRESKA, 6.5f, 13.2f, 4.8f, 16.6f, 0 }, { P_KRESKA, 17.5f, 13.2f, 19.2f, 16.6f, 0 }, \
+                { P_KRESKA, 4.8f, 16.6f, 19.2f, 16.6f, 0 }, { P_LUK, 12, 17.8f, 2.4f, 101, 259 }
+static const struct prym ik_dzwonek[] = { DZWONEK };
+static const struct prym ik_dzwonek_cisza[] = { DZWONEK, { P_KRESKA, 4.5f, 3.5f, 19.5f, 20.5f, 0 } };
 static const struct prym ik_mikrofon_wyciszony[] = { MIKROFON, { P_KRESKA, 4.5f, 3.5f, 19.5f, 20.5f, 0 } };
 
 /* 0.14.4 (the owner 2026-12-03: "its real icon, 1:1"): Discord's own mark — the outline and its eyes, flattened from the
@@ -351,6 +356,7 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_LIBREOFFICE] = IK(ik_libreoffice),
         [K1_IK_JASNOSC] = IK(ik_jasnosc),   [K1_IK_BLUETOOTH] = IK(ik_bluetooth),
         [K1_IK_KLAWIATURA] = IK(ik_klawiatura), [K1_IK_SLUCHAWKI] = IK(ik_sluchawki),
+        [K1_IK_DZWONEK] = IK(ik_dzwonek),   [K1_IK_DZWONEK_CISZA] = IK(ik_dzwonek_cisza),
     };
     float s, g = 1.6f;
     int32_t x0, y0, x1, y1, i, j;

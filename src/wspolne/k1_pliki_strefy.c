@@ -26,6 +26,9 @@ static const struct {
     /* 0.28.5: a program's window of files */
     { K1_PS_OKNO, 1, K1_PS_U_NAZWA, K1_OKNO_ZAPISZ, 0, 0, 0, 0 }, { K1_PS_MIEJSCE, 0, K1_PS_U_NAZWA, 0, 0, 0, 0, 0 },
     { K1_PS_OKNO_KONIEC, 0, K1_PS_U_WYNIK, K1_OKNO_ODMOWA, 0, 0, 0, 0 },
+    /* 0.32.0: the notifications (the VMM checks the text: k1_powiad_czytaj) */
+    { K1_PS_POWIAD, 1, K1_PS_U_BAJTY, 0, 0, 0, 0, 0 },   { K1_PS_POWIAD_KONIEC, 1, K1_PS_U_NR, 0, 0, 0, 0, 0 },
+    { K1_PS_POWIAD_ODP, 0, K1_PS_U_WYNIK, K1_POWIAD_KLIK, 0, 0, 0, 0 },
 };
 
 /* The size, dodatek and the name's length of a K1_PS_U_NAZWA frame of row w. */

@@ -19,7 +19,8 @@ i okienka otwierają się nad oknami. Okien aplikacji nie widzi — składa je e
 | sesje i aplikacje w strefach | `sesje.c`, `sklep.c`, `pamiec.c`, `pobranie.c` |
 | ekran powitalny przy starcie z pendrive'a | `powitanie.c`, `powitanie_rys.c` i `powitanie_komp.c` (układ i rysowanie, bez kanałów) |
 | „Uśpij” i co się stało, gdy komputer nie zasnął | `sen.c` |
-| okienka od K1 | `aktualizacja.c`, `wersja.c`, `ochrona.c` |
+| powiadomienia | `powiadomienia.c`, `powiad_lista.c` (lista, bez rysowania), `pigulki.c`, `dzwonek.c`, `aktualizacja.c` (nowa wersja K1) |
+| okienka od K1 | `wersja.c`, `ochrona.c` |
 | Alt+Tab, Ctrl+Alt+Del | `przelacznik.c`, `zabezpieczenia.c`, `haslo.c` |
 | trzy palce na gładziku | `gesty.c` |
 
@@ -76,6 +77,7 @@ rozmieszczenia ikon.
 | Jasność (gdy ekran ma podświetlenie) | suwak 5–100 % | `K1_UST_JASNOSC` od ekranu i do niego (ADR 0092) |
 | Dźwięk | wyjście, „Wycisz”, głośność, „Odtwórz próbę”, Korektor, Kons Spatial Audio, „Grają teraz” | usługa dźwięku |
 | Mikrofon (tylko gdy ktoś słucha) | źródło, kto słucha, „Wycisz mikrofon” | usługa dźwięku |
+| Powiadomienia (dzwonek; znika, gdy są wyłączone) | lista niezamkniętych, od najnowszego; „Wyczyść”, „Nie przeszkadzać”; kropka na dzwonku, gdy jest coś nowego | `powiadomienia.c`, `K1_UST_POWIADOMIENIA` |
 
 - „Ustawienia…”, „Korektor” i „Kons Spatial Audio” to `POKAZ_USTAWIENIA` z miejscem z `K1_UST_MIEJSCA`.
 - **Dźwięk:** gui jest klientem sterującym usługi (`k1_dzwiek_klient`, kanał `DZWIEK_KANAL`) i **pamięta jej ustawienia** w skarbcu
@@ -84,6 +86,19 @@ rozmieszczenia ikon.
 - **Klawisze** głośności i wyciszenia mikrofonu ekran daje tylko powłoce; pigułkę na ekranie pokazuje `GLOSNOSC_POKAZ`.
 - **Sesje, które grają albo słuchają** (`DZWIEK_SESJA`), idą do ekranu w `STREFA_DZWIEK` (znak na pasku okna); kliknięcie znaku wraca
   jako `STREFA_WYCISZ`. Otwarty ekran zabezpieczeń wstrzymuje mikrofon dla wszystkich (`WSTRZYMAJ`).
+
+## Powiadomienia (ADR 0128)
+Źródła są dwa: K1 (nowa wersja czeka — `AKT_STAN`, `AKT_OPIS`) i programy stref ze zgodą (`POWIADOMIENIE`, dziś sesje Przeglądarki).
+- **Pigułka** (`pigulki.c`) stoi w prawym górnym rogu pod paskiem: ikona, kropka sesji, tytuł. Pod kursorem rozwija się w **kartę**: skąd i kiedy,
+  tytuł, dwa wiersze treści, ×; przy nowej wersji K1 także „Później” i „Zainstaluj”. Znika po 8 s, a po zejściu kursora po 4 s. Naraz są
+  najwyżej trzy, najnowsza najniżej. Póki kursor stoi na którejś, nic się nie przesuwa ani nie znika.
+- **Kliknięcie** otwiera to, o czym mowa: okno sesji na wierzch i `POWIADOMIENIE_ODP` dla strony albo Ustawienia → Aktualizacje.
+- **Dzwonek** (`dzwonek.c`) trzyma wszystkie niezamknięte: najwyżej 24, z jednej strefy 12. Gdy brakuje miejsca, wypada najstarsze tej strefy.
+- **Co wolno pokazać**: `K1_UST_POWIADOMIENIA` (wyłączone, „Nie przeszkadzać”, bez nowej wersji) i `K1_UST_POWIAD_STREFY` (które sesje). Sesje Bank i
+  Prywatna zaczynają od wyłączonych (`K1_STREFY_POWIAD_OD_RAZU`).
+- **Tylko pod dzwonkiem** — bez pigułki — zostaje to, co przyszło przy „Nie przeszkadzać”, przy pełnym ekranie sesji i pod ekranem hasła.
+- **Treść** jest wyłącznie w pamięci gui. W logu i opisie ekranu są numery („Powiadomienie 1”, „Na liście 2”). Koniec sesji, która zapomina,
+  zabiera jej powiadomienia; po innej zostają na liście, ale strona już o kliknięciu nie usłyszy.
 
 ## Sesje przeglądarki i aplikacje ze Sklepu
 - **Przeglądarka** to jedna pozycja na pasku, pulpicie i w menu Start (`POZYCJA_MENU_STREFY`), a każde okno sesji — osobna na pasku
@@ -104,7 +119,6 @@ Wszystkie rysuje panel menu kontekstowego (`kontekst.c`; okienko innego modułu 
 | „Mało pamięci” | `MALO_PAMIECI` i `STREFA_PRZYDZIAL` | „Zamknij” przy sesji albo „Później” |
 | „<sesja> pobrała plik” | `POBRANIE`, gdy K1 ma zapytać (niżej) | `POBRANIE_DECYZJA`: „Zapisz w Pobranych”, „Zapisz i otwórz w…”, „Zostaw w przeglądarce” albo „Zostaw w programie”. Kliknięcie obok nie zamyka |
 | „<sesja> · nie zapisano pliku” | `POBRANIE_WYNIK` z błędem | „OK”; okienko mówi, dlaczego |
-| „Jest nowa wersja K1” | `AKT_STAN`, `AKT_OPIS`; do tego kropka przy Start | „Zainstaluj” (`AKT_PROSBA`) albo „Później” |
 | „Nowa wersja K1 nie uruchomiła się” | `AB_NIEUDANA` | „Pokaż w Ustawieniach” (`OTWORZ_AKTUALIZACJE`) albo „Rozumiem” |
 | „Ta wersja K1 jest za stara”, „Dane na dysku są starsze niż ostatnio” | `OCHRONA` (TPM, ADR 0057) | „Pokaż w Ustawieniach”; „To moje dane” |
 | „Podłączono nową klawiaturę / mysz” | `OCHRONA` a = `K1_OCHR_USB` (ADR 0060) | „Pozwól” / „Nie pozwalaj” |
@@ -183,7 +197,7 @@ Rozmieszczenie jest czytane przy starcie (≤ 1,5 s; błąd — domyślne) i zap
 Zamknięty kanał do ekranu → koniec, nadzorca uruchomi ponownie. Po awarii okna aplikacji zostają, a nowa powłoka dostaje ich listę.
 
 ## Powierzchnia ataku
-Komunikaty 32 B od ekranu, nadzorcy, skarbca i usługi dźwięku; rozmieszczenie i lista plików ze skarbca (parsery z fuzzingiem). Przejęta
+Komunikaty 32 B od ekranu, nadzorcy, skarbca i usługi dźwięku; tekst powiadomienia ze strefy (`k1_powiad_czytaj`, `fuzz_powiad`); rozmieszczenie i lista plików ze skarbca (parsery z fuzzingiem). Przejęta
 powłoka może przestawiać, minimalizować i prosić o zamknięcie okien, uruchamiać aplikacje, wyłączyć komputer, poznać nazwy plików z
 folderu Pulpit, przenieść je do Kosza albo folderu Pulpitu i opróżnić Kosz. Nie czyta treści ani innych folderów (RYZYKA R27, R48).
 
@@ -193,6 +207,8 @@ folderu Pulpit, przenieść je do Kosza albo folderu Pulpitu i opróżnić Kosz.
 | `test-m4.sh` | menu Start, paski, okienka, uruchamianie, minimalizacja, Alt+Tab, przypinanie i przeciąganie ikon, rozmieszczenie po ponownym starcie, Kosz i pliki na pulpicie, ekran zabezpieczeń i hasło |
 | `test-powitanie.sh`, `podglad_powitania` | ekran powitalny: kroki, klawiatura, Instalator w miejscu karty, drugi start bez niego (negatywny) |
 | `test-jezyk.sh` | pulpit i okna po angielsku, zmiana języka przy otwartych oknach, żadnego polskiego tekstu (negatywny) |
+| `test-powiadomienia.sh` | pigułki, karta, dzwonek, „Nie przeszkadzać”, przełączniki; zła treść i zalew ze strefy (negatywny) |
+| `test_powiad_lista`, `test_powiad`, `fuzz_powiad` | kolejność, limity i czas na liście; tekst dobry i zły |
 | `test-m5.sh` | okienko baterii z liczbami z tablicy ACPI, zgoda na urządzenie USB, „Ustaw hasło” |
 | `test-dzwiek.sh`, `test-jasnosc.sh`, `test-siec.sh`, `test-wifi.sh` | okienka górnego paska |
 | `test-strefa.sh`, `test-sklep.sh`, `test-pliki.sh` | okienka stref, aplikacja ze Sklepu na pasku, przeciąganie plików |

@@ -36,7 +36,7 @@ void obsluz_gui(void)
         if (w != K1_ODB_JEST ||
             (k.typ != K1_KOM_URUCHOM && k.typ != K1_KOM_WYLACZ && k.typ != K1_KOM_URUCHOM_STREFE &&
              k.typ != K1_KOM_STREFA_FOKUS && k.typ != K1_KOM_OTWORZ_AKTUALIZACJE && k.typ != K1_KOM_POBRANIE_DECYZJA &&
-             k.typ != K1_KOM_OKNO_PLIKOW_ODP && k.typ != K1_KOM_POWITANIE_DYSK && k.typ != K1_KOM_KOMPUTER &&
+             k.typ != K1_KOM_OKNO_PLIKOW_ODP && k.typ != K1_KOM_POWIADOMIENIE_ODP && k.typ != K1_KOM_POWITANIE_DYSK && k.typ != K1_KOM_KOMPUTER &&
              k.typ != K1_KOM_BATERIA_OKIENKO && k.typ != K1_KOM_POKAZ_USTAWIENIA && /* 0.11.8, 0.12.3: popovers */
              (k.typ != K1_KOM_OCHRONA || (k.a != K1_OCHR_MOJE_DANE && k.a != K1_OCHR_USB_ZGODA)) && /* 0.13.0 steps 2, 5 */
              (k.typ != K1_KOM_AKT_PROSBA || k.a != K1_AKT_P_ZAINSTALUJ)) || /* 0.10.5 step 2b: the window's button */
@@ -56,6 +56,8 @@ void obsluz_gui(void)
             pobranie_decyzja(&k);
         } else if (k.typ == K1_KOM_OKNO_PLIKOW_ODP) { /* 0.28.5: no file for a zone's program (strefy_okno.c) */
             strefa_okno_odp(&k);
+        } else if (k.typ == K1_KOM_POWIADOMIENIE_ODP) { /* 0.32.0: a notification clicked or closed (strefy_powiad.c) */
+            strefa_powiad_odp(&k);
         } else if (k.typ == K1_KOM_POWITANIE_DYSK) { /* 0.28.5: "Użyj K1 z tego komputera" */
             powitanie_dysk();
         } else if (k.typ == K1_KOM_KOMPUTER) { /* 0.29.0: "Twój komputer" of the welcome screen */

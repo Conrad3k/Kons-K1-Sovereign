@@ -54,7 +54,7 @@ pref("trailhead.firstrun.didSeeAboutWelcome", true);
 pref("datareporting.policy.firstRunURL", "");
 pref("browser.uitour.enabled", false);
 // Tryb rysowania i dekodowania filmów ustawia user.js profilu przy każdym starcie (src/strefa/gosc/przegladarka.c).
-// Filmy H.264 (0.13.2 krok 2, ADR 0063 pkt 7): Firefox rozpakowuje je naszym FFmpeg z obrazu strefy (libavcodec.so.61) —
+// Filmy H.264 i dźwięk AAC (ADR 0063 pkt 7): Firefox rozpakowuje je naszym FFmpeg z obrazu strefy (libavcodec.so.61) —
 // procesorem; media.ffmpeg.enabled jest na Linuksie domyślnie włączone. Kartą (VA-API) — tylko w sesji z filmami kartą
 // (krok 4: user.js od gosc).
 // Pamięć strefy (0.10.0 krok 3, S26): „dysk” przeglądarki w strefie to pamięć (katalog domowy na tmpfs), więc pamięć

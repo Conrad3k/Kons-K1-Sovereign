@@ -134,7 +134,7 @@ static void do_strefy(void)
     EXPECT(n == 16 && czytaj_po(1, b, n, 16, &o) == 1 && o.typ == K1_PS_ODEBRANY && o.wynik == 1);
     k1_z32(b + 12, 2);
     EXPECT(czytaj_po(1, b, n, n, &o) == -1); /* ODEBRANY: 0 or 1 */
-    EXPECT(k1_ps_uklad(K1_PS_PLIK, 0) == K1_PS_U_NAZWA && k1_ps_uklad(K1_PS_PLIK, 1) == K1_PS_U_NR /* BRAK */ && k1_ps_uklad(9, 1) == 0 &&
+    EXPECT(k1_ps_uklad(K1_PS_PLIK, 0) == K1_PS_U_NAZWA && k1_ps_uklad(K1_PS_PLIK, 1) == K1_PS_U_NR /* BRAK */ && k1_ps_uklad(11, 1) == 0 &&
            k1_ps_uklad(K1_PS_ODEBRANY, 1) == K1_PS_U_WYNIK && k1_ps_uklad(K1_PS_BAJTY, 0) == K1_PS_U_BAJTY);
 }
 
@@ -229,8 +229,26 @@ static void okno_plikow(void)
     EXPECT(czytaj_po(0, b, n, n, &o) == -1);
 }
 
+/* 0.32.0 (ADR 0128): a notification — its text, the end of it from either side */
+static void powiadomienie(void)
+{
+    struct k1_ps_ramka r = { .typ = K1_PS_POWIAD, .nr = 5, .dane = (const uint8_t *)"a\0b", .dl = 3 }, o;
+    size_t n = k1_ps_zapisz(&r, 1, b, sizeof b);
+    EXPECT(n > 0 && czytaj_po(1, b, n, 3, &o) == 1 && o.typ == K1_PS_POWIAD && o.nr == 5 && o.dl == 3 && memcmp(o.dane, "a\0b", 3) == 0);
+    EXPECT(czytaj_po(0, b, n, n, &o) == -1); /* K1 never says one to a zone */
+    r = (struct k1_ps_ramka){ .typ = K1_PS_POWIAD_KONIEC, .nr = 5 };
+    n = k1_ps_zapisz(&r, 1, b, sizeof b);
+    EXPECT(n > 0 && czytaj_po(1, b, n, 1, &o) == 1 && o.typ == K1_PS_POWIAD_KONIEC && o.nr == 5);
+    r = (struct k1_ps_ramka){ .typ = K1_PS_POWIAD_ODP, .nr = 5, .wynik = K1_POWIAD_KLIK };
+    n = k1_ps_zapisz(&r, 0, b, sizeof b);
+    EXPECT(n == 16 && czytaj_po(0, b, n, 5, &o) == 1 && o.typ == K1_PS_POWIAD_ODP && o.wynik == K1_POWIAD_KLIK);
+    k1_z32(b + 12, K1_POWIAD_KLIK + 1);
+    EXPECT(czytaj_po(0, b, n, n, &o) == -1);
+}
+
 int main(void)
 {
+    powiadomienie();
     okno_plikow();
     zgloszenie();
     bajty();

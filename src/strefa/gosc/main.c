@@ -260,6 +260,12 @@ static void tryb_jednorazowy(int t)
         pobrane(t == TRYB_POBRANIE_ZLE);
         wylacz();
     }
+    if (t == TRYB_POWIAD) { /* 0.32.0: notifications — only a zone with a window may show them */
+        if (obraz_start() == 0)
+            obraz_rysuj(0, 0, -1, -1);
+        powiad_proba();
+        wylacz();
+    }
     if (t == TRYB_ODBIOR) { /* 0.11.0 step 3: files from K1 */
         odbior();
         wylacz();

@@ -347,6 +347,10 @@ Definicje mówią, jak jest dziś — bez wersji, w której coś weszło, i bez 
 | **przycisk „Pliki”** (ADR 0104) | Przycisk na środku paska okna strefy; rysuje go ekran K1. Mówi „Pliki”, „Zapisano w Plikach” albo „1 plik do zapisania”. |
 | **panel „Pliki w tym oknie”** (ADR 0104) | Panel pod przyciskiem „Pliki”: pliki tego okna i „Otwórz plik z Plików…”. Rysuje go pulpit. |
 | **krótka wiadomość** | Kartka pulpitu na dole po prawej, sama znika po 8 s („… w Pobranych” z „Otwórz w…” i „Pokaż”). O nic nie pyta — inaczej niż okienko. |
+| **powiadomienie** (ADR 0128) | Wiadomość, która przychodzi sama: nowa wersja K1 albo strona z Przeglądarki. Rysuje je K1 w prawym górnym rogu; strefa podaje tylko tytuł i treść. Nie mylić z **krótką wiadomością** (odpowiedź na to, co użytkownik właśnie zrobił) ani z **powiadomieniem kolejki**. |
+| **pigułka powiadomienia**, **karta** | Powiadomienie na ekranie: wąska pigułka z tytułem, która pod kursorem rozwija się w kartę z treścią i przyciskami. |
+| **dzwonek** | Ikona na górnym pasku z listą powiadomień, których nikt nie zamknął; terakotowa kropka — jest coś nowego. |
+| **Nie przeszkadzać** | Powiadomienia nie pokazują się na ekranie, tylko czekają pod dzwonkiem. |
 | **okno plików K1** (ADR 0105) | Okno „Wybór pliku” otwarte zamiast okna „Otwórz” albo „Zapisz jako” programu w strefie. Program dostaje tylko to, co użytkownik w nim wybrał. |
 | **moduł plików** (ADR 0105) | `libk1-pliki.so` w obrazie bazowym (`src/strefa/modul`): biblioteka, którą ładują programy GTK sesji; zamienia ich okno plików na okno plików K1. |
 | **przekaźnik** | Nasz program w strefie (`src/strefa/przekaznik`): przyjmuje połączenia przeglądarki (SOCKS5 na 127.0.0.1:1080) i każde przekazuje do VMM przez vsock. Nic nie czyta. |
@@ -384,6 +388,7 @@ mają obok objaśnienie, np. „Skarbiec (data vault)”.
 |---|---|
 | Pliki, Kosz, Dokumenty, Pobrane, Pulpit | Files, Trash, Documents, Downloads, Desktop |
 | parowanie, Sparuj, Zapomnij, urządzenia w pobliżu | pairing, Pair, Forget, nearby devices |
+| powiadomienia, „Nie przeszkadzać”, Wyczyść | notifications, “Do not disturb”, Clear |
 | Zegar, Notatki, Kalkulator, Muzyka, Podgląd, Wybór pliku | Clock, Notes, Calculator, Music, Viewer, File picker |
 | Ustawienia, Zasoby, Instalator, Sklep, Przeglądarka | Settings, Resources, Installer, Store, Browser |
 | sesja (Ogólna, Bank, Prywatna) | session (General, Bank, Private) |

@@ -18,8 +18,8 @@
 #   - bez dokumentacji, podręczników, tłumaczeń poza polskim, raportów awarii Firefoksa;
 #   - ten sam plik nie może być w bazie i w warstwie (budowa przerywa);
 #   - od 0.10.9 krok 6 nasza Mesa (build/mesa — scripts/zbuduj-mese.sh: iris z intel-virtio, EGL, GBM; szybka grafika);
-#   - od 0.13.2 krok 2 nasz FFmpeg (build/ffmpeg — scripts/zbuduj-ffmpeg.sh: libavcodec i libavutil, tylko H.264 i VA-API;
-#     filmy H.264 — bez niego Firefox ich nie grał; libva2 i libva-drm2 z tabeli bazy);
+#   - od 0.13.2 krok 2 nasz FFmpeg (build/ffmpeg — scripts/zbuduj-ffmpeg.sh: libavcodec i libavutil, tylko H.264, AAC i VA-API;
+#     bez niego Firefox nie gra filmów H.264 ani dźwięku AAC; libva2 i libva-drm2 z tabeli bazy);
 #   - od 0.13.2 krok 4 nasz sterownik VA strefy (build/strefa-va — make: virtio_gpu_drv_video.so; filmy kartą, ADR 0063).
 # Powtarzalnie: stała kolejność i czas plików (SOURCE_DATE_EPOCH), właściciel root.
 . "$(dirname "$0")/wspolne.sh"
@@ -35,6 +35,8 @@ VA=$K1_BUDOWA/strefa-va/virtio_gpu_drv_video.so
 [ -f "$VA" ] || blad "brak sterownika VA strefy — najpierw make"
 MODUL=$K1_BUDOWA/strefa-modul/libk1-pliki.so
 [ -f "$MODUL" ] || blad "brak modułu GTK strefy — najpierw make"
+POWIAD=$K1_BUDOWA/strefa-powiad/libnotify.so.4
+[ -f "$POWIAD" ] || blad "brak biblioteki powiadomień strefy — najpierw make"
 
 # pobierz TABELA — every package of the table in build/strefa-pakiety, checked by its sum
 pobierz() {
@@ -189,8 +191,11 @@ install -m 0444 "$K1_REPO/strefy/przegladarka/k1-motyw.gschema.xml" "$W/usr/shar
 w_strefie "$LIB/glib-2.0/glib-compile-schemas" "$W/usr/share/k1/schematy"
 [ -s "$W/usr/share/k1/schematy/gschemas.compiled" ] || blad "brak skompilowanego schematu motywu"
 install -m 0444 "$K1_REPO/strefy/przegladarka/adwaita-dark.css" "$W/usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css"
-# 0.13.2 step 2 (ADR 0063 pkt 7): our FFmpeg — H.264 (Firefox's built-in ffvpx has VP8, VP9 and AV1 only)
+# 0.13.2 step 2 (ADR 0063 pkt 7): our FFmpeg — H.264 and AAC (Firefox's built-in ffvpx has neither)
 nasze_biblioteki "$K1_BUDOWA/ffmpeg/inst" "$WLIB"
+# 0.32.0 (ADR 0128): K1's libnotify — what Firefox tells the user goes to K1. Only here: an application from the Sklep has
+# the real one from its own packages
+install -m 0444 "$POWIAD" "$WLIB/libnotify.so.4"
 # warstwa_dobra KATALOG NAZWA — the layer lies over the base: what the base's lists were made from it must not change,
 # and no file in both (0.14.0 step 3: for the browser and every application from the Sklep)
 warstwa_dobra() {

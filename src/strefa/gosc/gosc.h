@@ -71,6 +71,7 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny); /* "etap start
 void sesja_kompozytor(struct sesja *s); /* the relay, the agent, the compositor (waits for its socket) */
 int widocznosc_od_k1(const char *b); /* 0.20.10: "widoczne 0/1" from the VMM in b — 0/1 (logged), -1 none */
 pid_t sesja_uruchom(const char *program, char *const argv[], char *const env[], uid_t uid, int fd3); /* fd3 -1: none */
+pid_t sesja_uruchom_z(const char *program, char *const argv[], char *const env[], uid_t uid, const int fd[2]); /* on 3, 4 */
 void sesja_dzwiek_dla_uzytkownika(void); /* the card's nodes (/dev/snd) for user 1000 — again when they came late */
 int sesja_katalog(const char *sciezka); /* a folder of the user (0700): 0, -1 (logged) */
 int sesja_z_linii(const char *opcja);   /* 1: `opcja` (" k1.grafika=1") is on the kernel's command line */
@@ -150,7 +151,8 @@ enum { TRYB_ZWYKLY = 0, TRYB_ZLY_ADRES = 1, TRYB_PETLA = 2, TRYB_DLUGOSC = 3, TR
        TRYB_FILMY = 23, TRYB_FILMY_ZLE = 24 /* 0.13.2 step 3: the film context, honest / hostile (filmy.c) */,
        TRYB_MIKROFON = 25, TRYB_MIKROFON_BEZ = 26 /* 0.13.5 step 2: the microphone / NEGATIVE: none (mikrofon.c) */,
        TRYB_SKLEP = 27 /* 0.14.0 step 1b: the test application from the Sklep (sklep.c) */,
-       TRYB_APLIKACJA = 28 /* 0.14.0 step 3: an application's starting program with the test server (aplikacja.c) */ };
+       TRYB_APLIKACJA = 28 /* 0.14.0 step 3: an application's starting program with the test server (aplikacja.c) */,
+       TRYB_POWIAD = 29 /* 0.32.0: notifications, honest then hostile (powiad_proba.c) */ };
 #define OKNO_PO_S 8
 #define ZAMYKANIE_S 6
 int zlosliwy(int tryb);                 /* returns only when the VMM did not stop the machine */
@@ -164,6 +166,7 @@ void mikrofon(int bez);                 /* TRYB_MIKROFON*: record / no input (mi
 void sklep_proba(void);                 /* TRYB_SKLEP: the test application's layer, network, sound (sklep.c, 0.14.0) */
 void pobrane(int zle);                  /* TRYB_POBRANIE*: the files port (pobrane.c), then the end */
 uint8_t pobrane_wzor(uint64_t i);       /* byte i of the honest file's pattern */
+void powiad_proba(void);                /* TRYB_POWIAD (powiad_proba.c), then the end */
 void odbior(void);                      /* TRYB_ODBIOR (odbior.c), then the end */
 void pamiec_proba(void);                /* TRYB_PAMIEC: takes and frees memory (pamiec.c), then ends */
 void pamiec_podreczna(void);            /* TRYB_ROZDZIELACZ: the disk read into the page cache (0.10.1 step 3) */

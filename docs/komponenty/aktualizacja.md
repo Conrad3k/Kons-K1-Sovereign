@@ -29,7 +29,7 @@ działa najwyżej 7 dni (termin ważności); czas do terminów — z nagłówka 
 | źródła wydań | `src/wspolne/k1_wydania.h` (`K1_WYDANIA`) | jedyne miejsce adresu repozytorium w kodzie: od 0.20.0 tylko `Kons-K1-Sovereign` (ADR 0087; w 0.19.x stare `Kons-OS` było drugie — ADR 0085) |
 | łącznik | `src/lacznik/protokoly.c` (`lacznik_cel`, `K1_HOSTY_POBIERANIA`) | strefa pobierania łączy się tylko z hostami wydań GitHuba |
 | Ustawienia | `src/aplikacje/ustawienia/aktualizacje_siec.c`, `aktualizacje_galaz.c` | stan, „Sprawdź teraz”, „Sprawdzaj sam”, opis, „Zainstaluj…”, „Zainstaluj teraz” (0.14.6), „Wróć…”, lista „Gałąź aktualizacji” z pytaniem o Betę i zdaniem D3 (0.22.0) |
-| gui | `src/gui/aktualizacja.c` | okienko „Jest nowa wersja K1” (z „BETA” dla wersji Beta — 0.22.0), kropka przy Start |
+| gui | `src/gui/aktualizacja.c`, `powiadomienia.c` | powiadomienie „Jest nowa wersja K1” (z „BETA” dla wersji Beta), kropka przy Start |
 
 ## Droga danych
 Każdy plik (ogłoszenie, paczka, katalog Sklepu, obraz aplikacji) strefa pobierania bierze z pierwszego **źródła wydań**,
@@ -60,10 +60,10 @@ które go ma (`K1_WYDANIA`, ADR 0085; od 0.20.0 jedno — ADR 0087); niżej „G
 3b. **„Zainstaluj teraz”** (0.14.6, ADR 0074): w zwłoce Ustawienia mają przycisk „Zainstaluj teraz” — wybór użytkownika.
    `AKT_PROSBA` a = `ZAINSTALUJ_TERAZ` (tylko Ustawienia) → tryb `ZAINSTALUJ` z `K1_INST_SIEC_TERAZ` w c: program
    zapisujący przyjmuje wersję jeszcze niepotwierdzoną; skrót paczki, podpisy i próba A/B — jak przy „Zainstaluj”.
-   Okienko gui i „Zainstaluj” bez tego przycisku — dalej dopiero po zwłoce.
-4. **Pytanie:** gui pokazuje okienko „Jest nowa wersja K1” — raz na start pulpitu i po pobraniu — z najnowszym opisem.
-   Kropka przy Start świeci, dopóki wersja czeka. Ustawienia pokazują pełny opis.
-5. **„Zainstaluj”** (Ustawienia albo okienko): tryb `ZAINSTALUJ`, potem ponowne uruchomienie. Nowa wersja startuje na
+   Powiadomienie i „Zainstaluj” bez tego przycisku — dalej dopiero po zwłoce.
+4. **Pytanie:** gui pokazuje powiadomienie „Jest nowa wersja K1” (ADR 0128) — raz na start pulpitu i po pobraniu — z najnowszym opisem.
+   „Później” zostawia je pod dzwonkiem. Kropka przy Start świeci, dopóki wersja czeka. Ustawienia pokazują pełny opis.
+5. **„Zainstaluj”** (Ustawienia albo powiadomienie): tryb `ZAINSTALUJ`, potem ponowne uruchomienie. Nowa wersja startuje na
    próbę, potwierdza ją `rozruch.c` — jak po aktualizacji z pendrive'a.
 6. **„Wróć do poprzedniej wersji”** (D7; tylko Ustawienia, z pytaniem): tryb `WROC`, potem ponowne uruchomienie.
    Wersji, z której wrócono, K1 nie proponuje znowu — dopiero następną (program zapisujący porównuje z wolnym miejscem).

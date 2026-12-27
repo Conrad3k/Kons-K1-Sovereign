@@ -42,6 +42,7 @@ void pliki_odp(const struct k1_komunikat *k) { (void)k; }
 void pliki_do_plik(const struct k1_komunikat *k, int fd) { (void)k, (void)fd; }
 void pliki_do_kawalek(const struct k1_komunikat *k, int fd) { (void)k, (void)fd; }
 void okno_odp(const struct k1_komunikat *k, int fd) { (void)k, (void)fd; }
+void powiad_odp(const struct k1_komunikat *k) { (void)k; }
 void pliki_obsluz(void) {}
 void dzwiek_kanal(int fd) { (void)fd; }
 void dane_klucz(int bez) { (void)bez; }

@@ -6,6 +6,8 @@
 #ifndef K1_USLUGI_H
 #define K1_USLUGI_H
 
+#include <stdint.h>
+
 /* The system services: one line each — everything else follows from it: UIDs and profiles, the services nadzorca
  * starts and restarts, their channels, Zasoby, the image contents, the tests (0.9.0 step 1). The sandbox of each service
  * (its system calls and limits, with the reason for each) is KLATKA_<NAME> in src/nadzorca/profile.c — the build
@@ -99,7 +101,8 @@
     X(ROZMOWY, 4, "rozmów głosowych") /* UDP through Raptor Bridge (0.14.0 step 4, ADR 0071: voice calls; D3 as INTERNET) */ \
     X(PLIKI, 5, "plików, które jej dasz") /* 0.28.5 (ADR 0104): takes files from Pliki after the user's gesture, gives \
                                            * them back (ADR 0052) */                                              \
-    X(ROUTER, 6, "strony ustawień routera") /* 0.31.0 (RYZYKA R85): D3's "and the router" — only the ordinary session */
+    X(ROUTER, 6, "strony ustawień routera") /* 0.31.0 (RYZYKA R85): D3's "and the router" — only the ordinary session */ \
+    X(POWIADOMIENIA, 7, "powiadomień") /* 0.32.0 (ADR 0128): its program may notify — while its switch is on */
 #define K1_X_ZGODA(n, bit, ...) K1_ZGODA_##n = 1u << (bit),
 enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
 
@@ -143,16 +146,17 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
 #define K1_STREFY(X)                                                                                                    \
     X(PROBNA, 1, 19, 300, "probna", "Strefa próbna", "", 128, 1, 0xA8834A, STALA, EKRAN, 1, "", 1, 0,                \
       "ze strefy próbnej", "", K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI | \
-      K1_ZGODA_ROUTER, WYDANIE, "", 0)                                                                                           \
+      K1_ZGODA_ROUTER | K1_ZGODA_POWIADOMIENIA, WYDANIE, "", 0)                                                          \
     X(OGOLNA, 2, 20, 301, "przegladarka", "Przeglądarka", "Ogólna", 1536, 8, 0x5F8A6A, STALA,                           \
       PRZEGLADARKA, 0, "Strony internetowe", 1, 1, "z przeglądarki", "baza",                 \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_ROUTER, WYDANIE, "", 0)               \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_ROUTER | K1_ZGODA_POWIADOMIENIA, \
+      WYDANIE, "", 0)                                                                                                   \
     X(BANK, 3, 21, 302, "przegladarka", "Przeglądarka", "Bank", 1536, 8, 0x4A6FA5, STALA,                               \
       PRZEGLADARKA, 0, "", 1, 0, "z przeglądarki", "baza",                             \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI, WYDANIE, "", 0)                                                                                           \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_POWIADOMIENIA, WYDANIE, "", 0) \
     X(PRYWATNA, 4, 22, 303, "przegladarka", "Przeglądarka", "Prywatna", 1536, 8, 0x8B6AA8,                              \
       JEDNORAZOWA, PRZEGLADARKA, 0, "", 1, 0, "z przeglądarki", "baza",                                         \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI, WYDANIE, "", 0)               \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_POWIADOMIENIA, WYDANIE, "", 0) \
     X(POBIERANIE, 5, 23, 304, "", "Pobieranie aktualizacji", "", 384, 1, 0x8D8A84, JEDNORAZOWA, AKTUALIZACJE, 0, "", \
       0, 0, "ze strefy pobierania", "baza", K1_ZGODA_HOSTY, WYDANIE, "", 0)                                     \
     X(APLIKACJA_PROBNA, 6, 25, 305, "aplikacja-probna", "Aplikacja próbna", "", 128, 1, 0x6A8D8A, JEDNORAZOWA, EKRAN, \
@@ -269,6 +273,18 @@ static inline int k1_strefa_ze_sklepu(int nr)
 static inline int k1_strefa_z_plikami(int nr)
 {
     return 0 K1_STREFY(K1_X_Z_PLIKAMI);
+}
+/* 0.32.0 (ADR 0128): the zones (bit nr - 1) whose program may notify, by their rows; those whose notifications show from the
+ * start — the others (Bank, Prywatna: whoever looks at the screen reads them; a new row) wait for the user's switch —; and
+ * those that show now, with the switches the user moved (K1_UST_POWIAD_STREFY). */
+#define K1_X_Z_POWIADOMIENIAMI(n_, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, kolor_, trwalosc_, ikona_, \
+                               log_, menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, opis_, paczka_)          \
+    | (((zgody_) & K1_ZGODA_POWIADOMIENIA) != 0 ? (int32_t)(1u << ((nr_) - 1)) : 0)
+#define K1_STREFY_Z_POWIADOMIENIAMI (0 K1_STREFY(K1_X_Z_POWIADOMIENIAMI))
+#define K1_STREFY_POWIAD_OD_RAZU ((int32_t)(1u << (K1_STREFA_PROBNA - 1) | 1u << (K1_STREFA_OGOLNA - 1)))
+static inline int32_t k1_powiad_strefy(int32_t przestawione)
+{
+    return (K1_STREFY_POWIAD_OD_RAZU ^ przestawione) & K1_STREFY_Z_POWIADOMIENIAMI;
 }
 /* 1: `profil` is the profile of a zone's VMM (the owner of its disk in skarbiec, 0.10.0 step 5). */
 #define K1_X_PROFIL_STREFY(n, nr, profil, ...) || p == (profil)

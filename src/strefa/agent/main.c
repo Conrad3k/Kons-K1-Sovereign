@@ -285,6 +285,12 @@ static void od_vmm(void)
             okno_ramka(&r);
             continue;
         }
+        if (w > 0 && r.typ == K1_PS_POWIAD_ODP) { /* 0.32.0 */
+            powiad_ramka(&r);
+            if (vs < 0)
+                return;
+            continue;
+        }
         for (int i = 0; w > 0 && i < PLIKOW; i++)
             if (pl[i].stan == 2 && pl[i].nr == r.nr) {
                 if (r.typ == K1_PS_WYSLIJ) {
@@ -335,6 +341,7 @@ int main(int argc, char **argv)
         return 1;
     }
     okno_start(argv[2], argc > 6 && strcmp(argv[6], "okno") == 0 ? 3 : -1); /* before foldery: what it moves is not told */
+    powiad_start(argc > 7 && strcmp(argv[7], "powiadomienia") == 0 ? 4 : -1); /* 0.32.0 */
     if (foldery_start(argv[1], argv[2]) != 0) {
         loguj("foldery: %s", strerror(errno));
         return 1;
@@ -343,7 +350,7 @@ int main(int argc, char **argv)
         schowek_start(argv[4]); /* 0.11.0 step 5: the compositor's FIFO to us */
     loguj("gotowy");
     for (;;) {
-        struct pollfd p[5] = { { foldery_fd(), POLLIN, 0 }, { -1, POLLIN, 0 }, { schowek_fd(), POLLIN, 0 } };
+        struct pollfd p[5 + AGENT_POWIAD_FD] = { { foldery_fd(), POLLIN, 0 }, { -1, POLLIN, 0 }, { schowek_fd(), POLLIN, 0 } };
         int czas;
         if (koniec_sesji && !jeszcze_zmiany())
             return 0;
@@ -355,7 +362,8 @@ int main(int argc, char **argv)
         if (vs < 0 || p[2].fd < 0 || koniec_sesji)
             czas = krocej(czas, koniec_sesji ? 200 : 2000);
         okno_pollfd(&p[3]);
-        if (poll(p, 5, czas) < 0) {
+        powiad_pollfd(&p[5]);
+        if (poll(p, 5 + AGENT_POWIAD_FD, czas) < 0) {
             if (errno != EINTR)
                 return 1;
             continue;
@@ -368,5 +376,6 @@ int main(int argc, char **argv)
         if (p[2].fd >= 0 && (p[2].revents & POLLIN))
             schowek_czytaj();
         okno_zdarzenia(&p[3]);
+        powiad_zdarzenia(&p[5]);
     }
 }

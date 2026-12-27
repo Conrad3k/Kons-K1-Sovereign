@@ -27,7 +27,7 @@ Zgoda, której wiersz nie daje, nie istnieje — nie doda jej ani VMM, ani goś�
 grafiki, pakiety vsock, wiersze konsoli — jest sprawdzane pole po polu. Coś, co robi tylko zepsuty albo wrogi sterownik,
 kończy tę maszynę z powodem w logu (`K1-STREFA: strefa N: koniec — <powód>`), nigdy K1. Ekran i nadzorca są zaufane.
 
-Czego z gościa nie ma w logu K1 (niezmiennik 8): treści, nazw plików i sesji, adresów, kodów klawiszy. Zostaje:
+Czego z gościa nie ma w logu K1 (niezmiennik 8): treści (także powiadomień), nazw plików i sesji, adresów, kodów klawiszy. Zostaje:
 - **konsola** — wiersze tylko strefy próbnej (oczyszczone, najwyżej 3000); w innych strefach liczba bajtów i, raz na
   rodzaj, nazwa ciężkiego błędu jądra gościa z naszej tabeli (`konsola.c`: panika, brak pamięci, zawieszony procesor,
   BUG, padnięty program);

@@ -8,7 +8,7 @@
  * przegladarka.c (Przeglądarka: the browser's sessions, 0.10.0 step 5),
  * aktualizacje.c (Aktualizacje: the version, A/B, the update from a stick — 0.10.5 step 1), dzwiek.c (Dźwięk: the output, the
  * volume, the sample — 0.12.0 step 2), korektor.c (Dźwięk → Korektor — 0.12.3 step 2), bluetooth.c (Bluetooth, only with an
- * adapter — 0.31.5), informacje.c (Informacje: the system). */
+ * adapter — 0.31.5), powiadomienia.c (Powiadomienia — 0.32.0), informacje.c (Informacje: the system). */
 #ifndef K1_USTAWIENIA_H
 #define K1_USTAWIENIA_H
 
@@ -29,7 +29,7 @@
 #define SEG_H 36
 
 enum { S_WYGLAD, S_EKRAN, S_BATERIA, S_MYSZ, S_CZAS, S_HASLO, S_APLIKACJE, S_MIEJSCE, S_SIEC, S_PRZEGLADARKA,
-       S_AKTUALIZACJE, S_DZWIEK, S_INFO, S_BLUETOOTH, S_LICZBA }; /* the tests click by these numbers: a new one goes at the end;
+       S_AKTUALIZACJE, S_DZWIEK, S_INFO, S_BLUETOOTH, S_POWIADOMIENIA, S_LICZBA }; /* the tests click by these numbers: a new one goes at the end;
                                                                    * the order on the list — na_liscie (main.c) */
 
 extern struct k1_apl apl;
@@ -249,6 +249,13 @@ int bluetooth_kod_otwarte(void);
 int bluetooth_kod_najechanie(int32_t x, int32_t y);
 int bluetooth_kod_klik(int32_t x, int32_t y);
 int bluetooth_kod_zamknij(void); /* 1 = a question refused */
+
+const char *przegladarka_nazwa(int nr); /* the session's name as the user sees it */
+
+/* powiadomienia.c (0.32.0, ADR 0128): which notifications show */
+void powiad_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
+int powiad_najechanie(int32_t x, int32_t y); /* x < 0: nowhere; 1 = redraw */
+int powiad_klik(int32_t x, int32_t y);       /* 1 = handled */
 
 /* informacje.c */
 void informacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m);

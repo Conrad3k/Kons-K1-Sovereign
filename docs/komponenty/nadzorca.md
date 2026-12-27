@@ -248,6 +248,10 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - **Okno plików dla programu strefy** (`strefy_okno.c`, ADR 0105) — `STREFA_OKNO` do pulpitu (`OKNO_PLIKOW`), z powrotem odmowa albo
   wybór użytkownika od skarbca: plik (`SKARB_DO_STREFY`) albo miejsce (`SKARB_ZAPIS_STREFY`, `STREFA_OKNO_ODP`). Miejsce to
   powiązanie jak przy pliku danym strefie, tylko jeszcze bez pliku: zakłada go pierwszy zapis.
+- **Powiadomienia programów stref** (`strefy_powiad.c`, ADR 0128) — `STREFA_POWIAD` do pulpitu (`POWIADOMIENIE`), gdy wiersz strefy ma zgodę
+  (`K1_ZGODA_POWIADOMIENIA`), tekst przechodzi `k1_powiad_czytaj` i mieści się w limicie: 8 naraz, potem jedno na 2 s. Tekst nadzorca
+  przepisuje do własnego memfd. Kliknięcie albo zamknięcie wraca (`POWIADOMIENIE_ODP` → `STREFA_POWIAD_ODP`); czego nie weźmie, od razu ma
+  odpowiedź „zamknięte”. W logu tylko liczby.
 - **Zamykanie w tle** (`strefy_zamyk.c`): `STREFA_ZAMYKA` od VMM; prośba o taką strefę otwiera ją, gdy stara maszyna skończy.
 
 ## Instalator i aktualizacje

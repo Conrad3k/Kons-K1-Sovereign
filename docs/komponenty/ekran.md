@@ -57,7 +57,8 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   (skala „automatycznie”), zapisany jako `K1U5` przy następnej zmianie. Wybrane odświeżanie (`K1_UST_ODSWIEZANIE`) stoi
   w ostatnim z 32 miejsc na typy plików, więc rozmiar `K1U5` jest ten sam: wersja K1 bez wyboru odświeżania to miejsce pomija.
   Język (`K1_UST_JEZYK`) stoi tak samo w przedostatnim. Wybór programu dla typów ponad 30 to osobny obiekt
-  `K1_OB_USTAWIENIA_TYPY` („K1T1”), którego starsza wersja K1 nie czyta (ADR 0107).
+  `K1_OB_USTAWIENIA_TYPY` („K1T1”), którego starsza wersja K1 nie czyta (ADR 0107). Gładzik i powiadomienia (`K1_UST_POWIADOMIENIA`,
+  `K1_UST_POWIAD_STREFY`) stoją w obiekcie „reszta ustawień” z miejscem na 15 wartości (`zapis.c`); puste miejsce znaczy „domyślnie”.
 - Język i motyw przed otwarciem skarbca (ADR 0100): nadzorca mówi w `JEZYK`, co jest w grubenv nośnika startu — tak ekran hasła jest
   od razu we właściwym języku. Gdy skarbiec odda ustawienia, liczą się one, a ekran zgłasza nadzorcy każdą zmianę (`zglos_jezyk`).
 - Zdjęcie na tapetę (0.8.0, ADR 0032, `src/ekran/zdjecie.c`): przyjmuje je tylko od aplikacji z tabeli nadawców —
@@ -102,7 +103,7 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   W kroku 3 skalę stosują aplikacje (rola `APLIKACJA`), od kroku 5 też powłoka (`POWLOKA`) i ekran hasła
   (`LOGOWANIE`) — gui tworzy wtedy wszystkie panele od nowa; aplikacje w strefach — krok 7. Pamięć powierzchni powłoki
   (`budzet_klienta`, `powierzchnie.c`; od kroku 8): ekran (warstwa pulpitu) i panele — tyle, ile na ekranie co najmniej
-  1280 × 800, razy kwadrat skali (dwa ekrany jak u aplikacji nie mieściły paneli przy 125 % na 1280 × 800 ani przy
+  1280 × 800 z trzema powiadomieniami, razy kwadrat skali (dwa ekrany jak u aplikacji nie mieściły paneli przy 125 % na 1280 × 800 ani przy
   zmianie na 1024 × 768 razem ze skalą — ostatni panel był odrzucany). Powierzchnia klienta w skali
   nigdy nie jest większa niż ekran (przybornik przycina ją do trybu).
   **Własne elementy ekranu w skali** (0.21.0 krok 6, `skala.c`): ramka okna strefy (pasek tytułu, obwódka, przyciski,
@@ -125,7 +126,7 @@ z brzegu (`k1_karta_ekranu`, `src/wspolne/k1_karty.c`).
   odrzucone komunikaty (z powodem, ≤ 8 na klienta), stan kursora ≤ 2×/s. **Bez kodów klawiszy.**
 
 ## Komunikaty (kanały klientów, `k1_komunikat` 32 B, ADR 0008)
-Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`…`e` jak w `k1_komunikat.h`.
+Pola: `obiekt` = numer powierzchni klienta 1…`K1_POW_MAKS` (o ile nie podano inaczej), `a`…`e` jak w `k1_komunikat.h`.
 
 | Komunikat | Kierunek | Kto może | Znaczenie |
 |---|---|---|---|
@@ -166,7 +167,7 @@ Pola: `obiekt` = numer powierzchni klienta 1…8 (o ile nie podano inaczej), `a`
 | `JEZYK` (ADR 0100) | nadzorca → ekran i ekran → nadzorca (kanał sterujący) | nadzorca; ekran | `obiekt` = 0, `a` = język `K1_JEZYK_*`, `b` = motyw (0 jasny, 1 ciemny), reszta 0. Od nadzorcy: co mówi grubenv, liczy się do wczytania ustawień ze skarbca. Do nadzorcy: co obowiązuje — on zapisuje to w grubenv i uruchamia strefy w tym języku |
 | `ZNAKI` (ADR 0123) | nadzorca → ekran (kanał sterujący) i ekran → klient z oknem K1 | nadzorca; ekran | wszystkie pola 0; + plik zapasowych znaków `/rdzen/czcionki/znaki`, otwarty tylko do odczytu. Klient dostaje go tuż przed pierwszym `WITAJ`, mapuje tylko do odczytu i sprawdza (`k1_znaki_z_fd`); VMM strefy i wejście go nie dostają |
 | `KLAWISZE_PULPITU` (ADR 0101) | powłoka → ekran | tylko powłoka, jej warstwa pulpitu | `a` = 1: gdy żadne okno nie ma fokusu, klawisze idą do warstwy pulpitu (`KLAWISZ`) zamiast ruszać wskaźnikiem strzałkami; 0: koniec. Tak działa klawiatura na ekranie powitalnym |
-| `USTAW` | Ustawienia → ekran | Ustawienia; język, motyw i jasność także powłoka (ekran powitalny, okienko „Jasność”); klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150; `K1_UST_ODSWIEZANIE` — 0 (największe) albo Hz do `K1_HZ_MAKS`; `K1_UST_GLADZIK` — szybkość 1–3 i wyłączniki `K1_GLADZIK_*`; `K1_UST_JASNOSC` (0.23.0) — 5…100 %, także od powłoki (okienko „Jasność”), odrzucone bez podświetlenia; ekran pisze ją do podświetlenia i nie zapisuje w skarbcu |
+| `USTAW` | Ustawienia → ekran | Ustawienia; język, motyw, jasność i „Nie przeszkadzać” także powłoka (ekran powitalny, okienka „Jasność” i „Powiadomienia”); klucze `K1_UST_OTWIERANIE` + typ także Pliki i powłoka (0.8.2, „Zawsze otwieraj tą aplikacją”; `ustawia()` w `okna.c`) | klucz `K1_UST_*` i wartość (sprawdzana); nie `K1_UST_ZDJECIE`, `K1_UST_OPIS`, `K1_UST_SKALA_EKRANU` ani `K1_UST_SKALA_AUTO` (o sobie mówi tylko ekran); `K1_UST_SKALA` — 0 (automatycznie) albo 75/100/125/150; `K1_UST_ODSWIEZANIE` — 0 (największe) albo Hz do `K1_HZ_MAKS`; `K1_UST_GLADZIK` — szybkość 1–3 i wyłączniki `K1_GLADZIK_*`; `K1_UST_JASNOSC` (0.23.0) — 5…100 %, także od powłoki (okienko „Jasność”), odrzucone bez podświetlenia; ekran pisze ją do podświetlenia i nie zapisuje w skarbcu |
 | `TAPETA_ZDJECIE` | Pliki, Podgląd → ekran | tabela nadawców (`zdjecie.c`) | zdjęcie na tapetę (0.8.0): szerokość, wysokość; + memfd z pikselami od dekodera |
 | `WITAJ` | ekran → klient | — | rozmiar ekranu w pikselach ekranu, rola, aplikacja, odświeżanie trybu w Hz (e — EDID strefy, ADR 0088; 0 nieznane; dla strefy najwyżej tyle, ile pozwala plan zasilania — `KLATKI_STREF`, wtedy ponownie po zmianie planu); ponownie po zmianie rozdzielczości i po zmianie skali (0.21.0); zawsze tuż po `USTAWIENIE` `K1_UST_SKALA_EKRANU` |
 | `WSKAZNIK` | ekran → klient | — | mysz nad powierzchnią klienta (0 = poza nią): x, y, ruch / przycisk, który przycisk, e = wciśnięte Shift / Ctrl / Alt / AltGr (`K1_MOD_*`, 0.8.2 krok 6: Ctrl+klik i Shift+klik w Plikach) |
