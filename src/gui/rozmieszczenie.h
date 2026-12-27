@@ -7,7 +7,9 @@
  * Saved in skarbiec as object K1_OB_ROZMIESZCZENIE of gui (owner = its profile), little-endian bytes:
  *   "K1R3", n_pasek, n_pasek × key u32, n_ikon, n_ikon × (key u32, column, row)
  * (0.8.0 wrote "K1R2" with one byte per application on the bar, 0.7.5 "K1R1" with one byte per key everywhere — both
- * still read). Read back field by field: a wrong byte drops the whole object (the defaults are used). */
+ * still read). Read back field by field: a wrong byte drops the whole object (the defaults are used). The one exception
+ * (0.32.6): an application or a zone this K1 does not have is skipped and the rest stays — a newer K1 saved it (Beta, then
+ * back to Main: ADR 0090), and an application from the Sklep is pinned when it is installed. */
 #ifndef K1_ROZMIESZCZENIE_H
 #define K1_ROZMIESZCZENIE_H
 
@@ -27,6 +29,8 @@
 #define ROZM_PLIK 0x40000000u /* + the entry number (K1_DOK_PIERWSZY..K1_DOK_ID_MAKS) */
 #define ROZM_PASEK_MAKS (K1_APL_MAKS + K1_STREFY_MAKS)
 #define ROZM_BAJTY_MAKS (4 + 1 + 4 * ROZM_PASEK_MAKS + 1 + 6 * ROZM_IKON_MAKS)
+#define ROZM_NUMER_MAKS 255 /* the numbers applications and zones may ever have */
+#define ROZM_CZYTANE_MAKS (4 + 1 + 4 * 255 + 1 + 6 * ROZM_IKON_MAKS) /* a newer K1 may pin more than this one knows */
 
 /* What a key is: an application, a zone with a Start-menu line, Kosz, a file (or folder) — 0 for anything else. */
 int rozm_aplikacja(uint32_t klucz);
@@ -87,7 +91,8 @@ void rozm_uloz(struct rozmieszczenie *r, int wierszy);
  * where they were; how many moved. */
 int rozm_dopasuj(struct rozmieszczenie *r, int kolumn, int wierszy);
 
-/* Bytes to save (at most ROZM_BAJTY_MAKS); reading checks everything: 0, or -1 with `r` unchanged. */
+/* Bytes to save (at most ROZM_BAJTY_MAKS); reading (at most ROZM_CZYTANE_MAKS) checks everything: how many entries it
+ * skipped (applications and zones this K1 does not have; the next save leaves them out), or -1 with `r` unchanged. */
 size_t rozm_zapisz(const struct rozmieszczenie *r, uint8_t *buf, size_t n);
 int rozm_czytaj(const uint8_t *buf, size_t n, struct rozmieszczenie *r);
 

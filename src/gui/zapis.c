@@ -15,8 +15,8 @@ int rozm_pierwszy_start;
 
 void rozm_wczytaj(void)
 {
-    uint8_t buf[ROZM_BAJTY_MAKS + 1];
-    int domyslne[K1_APL_MAKS + 1] = { 0 }, a, n = -1, tryb = -1;
+    uint8_t buf[ROZM_CZYTANE_MAKS + 1];
+    int domyslne[K1_APL_MAKS + 1] = { 0 }, a, n = -1, tryb = -1, pominiete;
     for (a = 1; a <= K1_APL_MAKS; a++)
         domyslne[a] = aplikacje[a].domyslna;
     if (fcntl(FD_SKARBIEC, F_GETFD) == 0 && fcntl(FD_SKARBIEC, F_SETFL, O_NONBLOCK) == 0) {
@@ -28,8 +28,10 @@ void rozm_wczytaj(void)
             skarb_fd = -1;
         }
     }
-    if (n > 0 && rozm_czytaj(buf, (size_t)n, &rozm) == 0) {
+    if (n > 0 && (pominiete = rozm_czytaj(buf, (size_t)n, &rozm)) >= 0) {
         k1_log(TAG, "rozmieszczenie pulpitu wczytane (na pasku: %d, na pulpicie: %d)", rozm.n_pasek, rozm.n_ikon);
+        if (pominiete > 0)
+            k1_log(TAG, "rozmieszczenie pulpitu: pominięte wpisy aplikacji, których ta K1 nie ma: %d", pominiete);
     } else {
         if (n > 0)
             k1_log(TAG, "rozmieszczenie pulpitu nieczytelne (%d B) — domyślne", n);

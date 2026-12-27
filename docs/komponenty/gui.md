@@ -192,6 +192,9 @@ cały ekran do 4096 × 2160 w dwóch połowach).
 | 6 | skarbiec | rozmieszczenie (`K1_OB_ROZMIESZCZENIE`, rekord „K1R3”: pasek i ikony; starsze czyta), głośność, folder Pulpit (`DOK_SPIS`, `DOK_OTWORZ`, `DOK_PRZENIES`, `DOK_KOSZ`, `DOK_OPROZNIJ`), plik dla programu strefy (`DOK_WYBIERZ`, `DOK_DO_STREFY`), hasło |
 
 Rozmieszczenie jest czytane przy starcie (≤ 1,5 s; błąd — domyślne) i zapisywane po każdej zmianie. Bez skarbca działa do końca gui.
+Wpis aplikacji albo strefy, której ta K1 nie ma (zapisała go nowsza K1, np. Beta przed powrotem do Głównej), jest pomijany,
+a reszta paska i pulpitu zostaje. Najbliższy zapis już go nie zawiera, więc po powrocie do nowszej K1 taką aplikację przypina się
+na nowo. Każdy inny błąd w zapisie, także w pomijanym wpisie, daje rozmieszczenie domyślne.
 
 ## Obsługa błędów
 Zamknięty kanał do ekranu → koniec, nadzorca uruchomi ponownie. Po awarii okna aplikacji zostają, a nowa powłoka dostaje ich listę.
@@ -214,5 +217,5 @@ folderu Pulpit, przenieść je do Kosza albo folderu Pulpitu i opróżnić Kosz.
 | `test-strefa.sh`, `test-sklep.sh`, `test-pliki.sh` | okienka stref, aplikacja ze Sklepu na pasku, przeciąganie plików |
 | `test-wzorce.sh`, `test-skala.sh` | wygląd co do piksela, pulpit w innych skalach |
 | w systemie | klatka, zabronione działania (negatywny), awaria gui — okna zostają, cudza warstwa pulpitu odrzucona |
-| `test_rozmieszczenie`, `fuzz_rozmieszczenie` | reguły pulpitu, uszkodzony zapis |
+| `test_rozmieszczenie`, `fuzz_rozmieszczenie` | reguły pulpitu, uszkodzony zapis, wpisy aplikacji z innej K1 |
 | `test_dokumenty` | pulpit przenosi tylko pliki Pulpitu (negatywny) |

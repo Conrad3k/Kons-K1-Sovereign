@@ -3,6 +3,7 @@
  * step 6: Przeglądarka (a zone with a Start-menu line) on the bar and the desktop, the format "K1R3". */
 #include <string.h>
 
+#include "k1_bajty.h"
 #include "k1_test_host.h"
 #include "rozmieszczenie.h"
 
@@ -196,9 +197,6 @@ static void test_zapis(void)
     memcpy(z + 9, z + 5, 4); /* the same application twice on the bar */
     EXPECT(rozm_czytaj(z, n, &w) == -1);
     memcpy(z, b, n);
-    z[29] = K1_STREFA_BANK; /* a session (no Start-menu line) on the bar */
-    EXPECT(rozm_czytaj(z, n, &w) == -1);
-    memcpy(z, b, n);
     z[29] = 0x00, z[30] = 0x10; /* Kosz on the bar */
     EXPECT(rozm_czytaj(z, n, &w) == -1);
     memcpy(z, b, n);
@@ -208,17 +206,63 @@ static void test_zapis(void)
     z[49] = ROZM_KOMORKA_MAKS + 1; /* a row out of range */
     EXPECT(rozm_czytaj(z, n, &w) == -1);
     memcpy(z, b, n);
-    z[44] = K1_APL_MAKS + 1; /* an unknown application */
-    EXPECT(rozm_czytaj(z, n, &w) == -1);
-    memcpy(z, b, n);
     z[44] = 0x80, z[45] = 0x80; /* a key that is nothing */
     EXPECT(rozm_czytaj(z, n, &w) == -1);
     memcpy(z, b, n);
-    z[4] = ROZM_PASEK_MAKS + 1; /* more on the bar than there can be */
+    z[4] = ROZM_PASEK_MAKS + 1; /* more on the bar than its bytes hold */
     EXPECT(rozm_czytaj(z, n, &w) == -1);
     memcpy(z, b, n);
     memcpy(z, "K1R4", 4);
     EXPECT(rozm_czytaj(z, n, &w) == -1);
+}
+
+/* 0.32.6: another K1 saved it, with applications this one does not have — those entries are skipped, the rest stays in
+ * its order and its cells. The same damage as before still drops everything, in the skipped entries too. */
+static void test_nieznane(void)
+{
+    static const uint32_t obce[] = { ROZM_STREFA + K1_STREFY_MAKS + 1, ROZM_STREFA + ROZM_NUMER_MAKS, K1_APL_MAKS + 1,
+                                     ROZM_STREFA + K1_STREFA_BANK /* no Start-menu line */ };
+    static const uint32_t zle[] = { 0, ROZM_STREFA, ROZM_NUMER_MAKS + 1, ROZM_STREFA + ROZM_NUMER_MAKS + 1, ROZM_KOSZ,
+                                    ROZM_PLIK + 150, 0xffffffffu };
+    static uint8_t b[ROZM_CZYTANE_MAKS + 6];
+    struct rozmieszczenie r, w;
+    size_t n, i;
+    uint8_t *ik;
+    rozm_domyslne(&r, domyslne, 7);
+    rozm_przenies_ikone(&r, K1_APL_NOTATKI, 7, 3);
+    n = rozm_zapisz(&r, b, ROZM_BAJTY_MAKS);
+    ik = b + 5 + 4 * NP + 1; /* its icons: Kosz, Zegar, Notatki, … */
+    for (i = 0; i < sizeof obce / sizeof obce[0]; i++) {
+        uint8_t z[ROZM_BAJTY_MAKS];
+        memcpy(z, b, n);
+        k1_z32(z + 5 + 4, obce[i]); /* in place of Notatki on the bar */
+        EXPECT(rozm_czytaj(z, n, &w) == 1 && w.n_pasek == NP - 1 && w.n_ikon == NP + 1 && w.pasek[0] == K1_APL_ZEGAR &&
+               w.pasek[1] == r.pasek[2] && rozm_w_komorce(&w, 7, 3) == K1_APL_NOTATKI);
+        k1_z32(z + (ik - b) + 2 * 6, obce[i]); /* and on the desktop */
+        EXPECT(rozm_czytaj(z, n, &w) == 2 && w.n_ikon == NP && rozm_w_komorce(&w, 7, 3) == 0 &&
+               rozm_w_komorce(&w, 0, 0) == ROZM_KOSZ && rozm_w_komorce(&w, 1, 0) == PRZEGLADARKA);
+        EXPECT(rozm_zapisz(&w, z, sizeof z) == n - 4 - 6 && rozm_czytaj(z, n - 4 - 6, &w) == 0); /* saved without them */
+    }
+    for (i = 0; i < sizeof zle / sizeof zle[0]; i++) { /* the key of nothing, Kosz or a file on the bar */
+        k1_z32(b + 5 + 4, zle[i]);
+        EXPECT(rozm_czytaj(b, n, &w) == -1);
+    }
+    k1_z32(b + 5 + 4, obce[0]);
+    k1_z32(b + 5 + 8, obce[0]); /* the same unknown one twice */
+    EXPECT(rozm_czytaj(b, n, &w) == -1);
+    n = rozm_zapisz(&r, b, ROZM_BAJTY_MAKS);
+    k1_z32(ik + 2 * 6, obce[0]);
+    memcpy(ik + 2 * 6 + 4, ik + 6 + 4, 2); /* an unknown one in Zegar's cell */
+    EXPECT(rozm_czytaj(b, n, &w) == -1);
+    ik[2 * 6 + 4] = ROZM_KOMORKA_MAKS + 1; /* …and outside the grid */
+    EXPECT(rozm_czytaj(b, n, &w) == -1);
+    /* a much newer K1: more applications on the bar than this one has at all, as many as the byte counts */
+    memcpy(b, "K1R3", 4), b[4] = 255;
+    for (i = 0; i < 255; i++)
+        k1_z32(b + 5 + 4 * i, i < 254 ? ROZM_STREFA + 2 + (uint32_t)i : K1_APL_ZEGAR); /* zones 2..255, then Zegar */
+    b[5 + 4 * 255] = 0;
+    EXPECT(rozm_czytaj(b, 5 + 4 * 255 + 1, &w) >= 255 - K1_STREFY_MAKS && w.pasek[w.n_pasek - 1] == K1_APL_ZEGAR &&
+           rozm_na_pasku(&w, ROZM_STREFA + K1_STREFA_DISCORD) >= 0 && w.n_ikon == 0);
 }
 
 /* What 0.7.5 saved ("K1R1", one byte per key) and 0.8.0–0.10.4 ("K1R2", one byte per application on the bar) still
@@ -317,6 +361,7 @@ int main(void)
     test_nowy_folder();
     test_mniejszy_ekran();
     test_zapis();
+    test_nieznane();
     test_stary_zapis();
     test_za_duzo();
     test_grupa();

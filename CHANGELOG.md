@@ -24,6 +24,9 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 - **Updates of apps always find room.** Every time you open Spotify, K1 looks for a newer version and puts it beside the old one; the app's disk grows from 2 GB up to 4 GB for that. If even that is not enough, the old version makes room, but only after the whole new one has been downloaded and checked. A broken download never costs you the app you have. The same now holds for Discord.
 - **Packages of Discord and Spotify go straight to the disk** instead of the memory, so a download no longer takes hundreds of megabytes of RAM.
 
+### Fixed
+- **The bar and the desktop keep their layout when you go back to an older K1.** Until now one pinned app that the older version does not know, such as a new one from the Store, brought back the default layout. From this version on only that app is missing. Versions before this one still show the default layout.
+
 ### Good to know
 - The button “Log in” on Spotify's screen only says that a browser is opening; Spotify's micro-machine has none. The code beside it keeps working.
 - Spotify is not open source; the Store says so on its card.
@@ -47,6 +50,9 @@ Opis w K1: Spotify w Sklepie: muzyka i podcasty we własnym oknie. Zalogujesz si
 ### Zmienione
 - **Aktualizacje aplikacji zawsze znajdą miejsce.** Przy każdym otwarciu Spotify K1 sprawdza, czy jest nowsza wersja, i kładzie ją obok starej; dysk aplikacji rośnie po to od 2 do 4 GB. Gdy i to nie wystarczy, stara wersja robi miejsce, ale dopiero wtedy, gdy cała nowa jest pobrana i sprawdzona. Zepsute pobieranie nigdy nie zabierze działającej aplikacji. Od teraz tak samo jest z Discordem.
 - **Paczki Discorda i Spotify trafiają od razu na dysk**, a nie do pamięci, więc pobieranie nie zajmuje już setek megabajtów RAM-u.
+
+### Naprawione
+- **Pasek i pulpit zachowują układ po powrocie do starszej K1.** Dotąd wystarczyła jedna przypięta aplikacja, której starsza wersja nie zna, np. nowa ze Sklepu, a wracał układ domyślny. Od tej wersji brakuje tylko tej aplikacji. Wersje sprzed tej dalej pokazują układ domyślny.
 
 ### Warto wiedzieć
 - Przycisk „Zaloguj się” na ekranie Spotify mówi tylko, że otwiera przeglądarkę, a mikro-maszyna Spotify jej nie ma. Kod obok dalej działa.
