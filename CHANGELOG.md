@@ -11,6 +11,50 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.3] — 2026-12-27
+
+**More computers get online: USB Wi-Fi cards, the internet of an Android phone, and the Intel Wi-Fi of many laptops from 2013–2016. Older disks and Radeons too.**
+
+### Added
+- **USB Wi-Fi cards** from Atheros, Ralink, MediaTek and Realtek. K1 asks before it uses a new one, and prefers it to the built-in card. The common ones that first pretend to be a CD with Windows drivers are switched over by themselves.
+- **Internet from an Android phone** over a USB cable: turn on USB tethering in the phone, connect it, click “Allow”.
+- **Intel Wi-Fi 7260, 3160, 3168, the first 7265 and cards from before 2011:** K1 knew these cards but did not carry their files, so Wi-Fi never started. Now it does. The same goes for older Atheros, MediaTek and Realtek cards.
+- **Radeon HD 7000, R7 and R9 200 and processors like Kaveri and Kabini:** full screen resolution, brightness and sleep. Fast graphics in the browser does not work on them yet, and Settings say so.
+- **Older computers:** disks behind IDE controllers, mice and keyboards on USB 1.1, the keys of Sony, Eee PC, Xiaomi and Redmi laptops, Apple keyboards, more USB network adapters.
+
+### Changed
+- **Settings → Network** also lists a USB card K1 has no driver for, with its identifier, instead of showing nothing.
+- Realtek wired cards get the maker's fixes; without them the 2.5 Gb/s ones could lose the connection.
+
+### Not yet
+- Internet from an iPhone over a cable, new Qualcomm and most Broadcom Wi-Fi cards, sound of the newest Intel laptops, NVIDIA cards. The new drivers come straight from Linux; K1 was not tried on this hardware yet, so reports from people who have it are welcome.
+
+### Under the hood
+- The kernel grew by about 3 MB (ADR 0130). A new QEMU test plugs in a phone, a card pretending to be a CD and a card without a driver, and starts K1 on a computer with an IDE disk and USB 1.1.
+
+### Po polsku
+
+**Więcej komputerów z internetem: karty Wi-Fi na USB, internet z telefonu z Androidem i Wi-Fi Intela w wielu laptopach z lat 2013–2016. Do tego starsze dyski i Radeony.**
+
+Opis w K1: Internet na większej liczbie komputerów: karty Wi-Fi na USB, telefon z Androidem po kablu i Wi-Fi Intela w wielu laptopach z lat 2013–2016. Także starsze dyski i Radeony.
+
+### Dodane
+- **Karty Wi-Fi na USB** firm Atheros, Ralink, MediaTek i Realtek. K1 pyta, zanim użyje nowej, i woli ją od wbudowanej. Popularne karty, które najpierw udają płytę ze sterownikami dla Windowsa, przełącza sam.
+- **Internet z telefonu z Androidem** po kablu USB: w telefonie „Tethering przez USB”, kabel, w K1 „Pozwól”.
+- **Wi-Fi Intel 7260, 3160, 3168, pierwsze 7265 i karty sprzed 2011:** K1 znał te karty, ale nie miał ich plików, więc Wi-Fi nie ruszało. Teraz rusza. Tak samo starsze karty Atheros, MediaTek i Realtek.
+- **Radeony HD 7000, R7 i R9 200 oraz procesory takie jak Kaveri i Kabini:** pełna rozdzielczość, jasność i sen. Szybka grafika w przeglądarce jeszcze na nich nie działa i Ustawienia to mówią.
+- **Starsze komputery:** dyski za kontrolerami IDE, myszy i klawiatury na USB 1.1, klawisze laptopów Sony, Eee PC, Xiaomi i Redmi, klawiatury Apple, więcej przejściówek sieciowych na USB.
+
+### Zmienione
+- **Ustawienia → Sieć** pokazują też kartę USB, do której K1 nie ma sterownika, z jej identyfikatorem. Dotąd nie było tam nic.
+- Karty przewodowe Realteka dostają poprawki producenta; bez nich te 2,5 Gb/s mogły gubić połączenie.
+
+### Jeszcze nie
+- Internet z iPhone'a po kablu, nowe karty Wi-Fi Qualcomm i większość Broadcom, dźwięk najnowszych laptopów Intela, karty NVIDIA. Nowe sterowniki są prosto z Linuksa; na tym sprzęcie K1 nie był jeszcze sprawdzony, więc głosy osób, które go mają, bardzo pomogą.
+
+### Technika
+- Jądro urosło o ok. 3 MB (ADR 0130). Nowy test w QEMU wkłada telefon, kartę udającą płytę i kartę bez sterownika oraz uruchamia K1 na komputerze z dyskiem IDE i USB 1.1.
+
 ## [0.32.2] — 2026-12-27
 
 **K1 gets along with more computers: power plans, batteries, the keys of many laptops, SD cards, older Wi-Fi and sound cards.**

@@ -6,8 +6,8 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.2 (Beta) — zgodność z większą liczbą komputerów; Główna: 0.32.1 (Bluetooth i powiadomienia).
-Następny temat: do ustalenia przez właściciela.
+Stan: 0.32.3 (Beta) — zgodność z większą liczbą komputerów; Główna: 0.32.1 (Bluetooth i powiadomienia).
+Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
 Data: 2026-12-27.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -15,8 +15,8 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 0. TERAZ
 -----------------------------------------------
     [x] 0.32.2 (Beta): przegląd zgodności — plany zasilania, bateria, klawisze i sterowniki laptopów, karty SD i eMMC, starsze karty Wi-Fi i kodeki (ADR 0129)
-    [ ] gdy właściciel sprawdzi 0.32.2 na laptopach i da słowo: przeniesienie na Główną
-    [~] zgłoszenie #179: transmisje na żywo z YouTube — brakowało dźwięku AAC; poprawka w 0.32.0, właściciel sprawdza na Zephyrusie
+    [x] 0.32.3 (Beta): karty Wi-Fi na USB, internet z telefonu z Androidem, brakujące pliki kart Intela, starsze dyski, Radeony i laptopy (ADR 0130)
+    [ ] gdy właściciel sprawdzi 0.32.3 na laptopach i da słowo: przeniesienie na Główną (z nią 0.32.2)
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
     [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
@@ -77,11 +77,11 @@ Laptop i zasilanie:
     [ ] MacBooki: gładziki SPI (applespi), Magic Trackpad przez Bluetooth, klawisz Fn i podświetlenie klawiatury, Wi-Fi, kamera
     [ ] laptopy z ATPX (Radeon przed ok. 2019 nie zaśnie)
     [ ] zgodność ze sprzętem dalej (ADR 0129; każdy punkt to osobny krok z plikami producenta i testem na sprzęcie): dźwięk przez SOF
-        (nowsze Intele z mikrofonem na DSP), wzmacniacze Cirrus i TI (TAS2781), AMD PMF (profil pracy nowszych Ryzenów), stare
-        Radeony GCN 1–2 (dziś obraz z firmware), gładziki przez SMBus, Toshiba, Sony i stare Samsungi, Surface, Hyper-V, internet z telefonu
-        po USB (RNDIS), stan ładowarki USB-C (UCSI), wentylatory i próg ładowania baterii w Ustawieniach
+        (nowsze Intele z mikrofonem na DSP), wzmacniacze Cirrus i TI (TAS2781), AMD PMF (profil pracy nowszych Ryzenów),
+        Radeony sprzed 2012 (sterownik radeon; dziś obraz z firmware) i szybka grafika na GCN 1–2, gładziki przez SMBus, Toshiba i stare Samsungi,
+        Surface, Hyper-V, internet z iPhone'a po USB i z modemów komórkowych, napędy CD i DVD z nagrywaniem (życzenie właściciela), stan ładowarki USB-C (UCSI), wentylatory i próg ładowania baterii w Ustawieniach
     [ ] Wi-Fi: Qualcomm ath11k / ath12k i Broadcom (brcmfmac — nowsze MacBooki); sieci tylko WPA3 (SAE, 6 GHz), firmowe i uczelniane z loginem
-        (WPA2-Enterprise, eduroam), sieci ukryte; karty na USB; losowy adres karty; logowanie na stronie w sieciach otwartych
+        (WPA2-Enterprise, eduroam), sieci ukryte; losowy adres karty; logowanie na stronie w sieciach otwartych
     [ ] Bluetooth: mikrofon słuchawek (HFP), ich przyciski (AVRCP), klawiatura na ekranie hasła, AR3011/AR3012; IPv6
     [ ] K1 na stare laptopy 32-bit / BIOS jako boczna wersja, po 1.0 (Kons-OS#99)
 
@@ -158,6 +158,14 @@ Dźwięk:
 -----------------------------------------------------------------------------------------------------------
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
+
+0.32.3 BETA — karty na USB i starszy sprzęt (prawdziwych kart Wi-Fi na USB i starych Radeonów QEMU nie udaje):
+  [ ] telefon z Androidem kablem, w telefonie „Tethering przez USB”: okienko „Podłączono nową kartę sieciową”, „Pozwól” — strona się otwiera, a Ustawienia →
+      Sieć → Karty sieciowe mówią „Telefon: internet przez USB”
+  [ ] karta Wi-Fi na USB, jeśli jest pod ręką: okienko ze zgodą, lista sieci, połączenie; po wyjęciu wraca karta wbudowana. Gdy na liście kart jest
+      „Brak sterownika” — zdjęcie z identyfikatorem
+  [ ] wszystkie laptopy: Wi-Fi, obraz i start jak w 0.32.2; Zephyrus — druga karta dalej śpi (Zasoby)
+  [ ] ktoś z komputerem sprzed 2015 (np. Celeron J1800): Wi-Fi i internet z telefonu
 
 0.32.2 BETA — zgodność (żadnego z trzech laptopów nie powinna zepsuć; QEMU nie ma sterowników laptopów):
   [ ] X230: Fn+F4 usypia; głośność, wyciszenie mikrofonu i jasność działają jak dotąd; przełącznik radia z boku; karta SD w czytniku —
