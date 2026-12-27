@@ -103,7 +103,10 @@ static const char *nazwa_z_tabeli(uint32_t id, int usb)
 static void nazwa(int i, char *buf, size_t n)
 {
     const char *t = nazwa_z_tabeli(karty[i].id, karty[i].flagi & K1_SIEC_KF_USB);
-    const char *rodzaj = karty[i].flagi & K1_SIEC_KF_USB ? T("Przejściówka USB–Ethernet")
+    const int usb = (karty[i].flagi & K1_SIEC_KF_USB) != 0;
+    const char *rodzaj = usb && karty[i].rodzaj == K1_SIEC_WIFI  ? T("Karta Wi-Fi USB")
+                         : strcmp(karty[i].sterownik, "rndis_host") == 0 ? T("Telefon: internet przez USB") /* 0.32.3 */
+                         : usb                                   ? T("Przejściówka USB–Ethernet")
                          : karty[i].rodzaj == K1_SIEC_PRZEWODOWA ? T("Karta przewodowa")
                          : karty[i].rodzaj == K1_SIEC_WIFI       ? T("Karta Wi-Fi")
                                                                  : T("Karta sieciowa");
@@ -162,7 +165,7 @@ static void opis(int i, const struct k1_motyw *m, char *buf, size_t n, const cha
             *pig = T("Brak kabla");
         }
     } else if (karty[i].rodzaj == K1_SIEC_PRZEWODOWA) {
-        snprintf(buf, n, T("K1 nie ma jeszcze jej sterownika (identyfikator %s)"), id);
+        snprintf(buf, n, "%s", T("Kabel · K1 jeszcze jej nie obsługuje"));
         *pig = T("Brak sterownika");
         *kropka = m->akcent;
     } else if (karty[i].rodzaj == K1_SIEC_WIFI && (f & K1_SIEC_KF_AKTYWNA)) { /* 0.9.1: the card K1 uses */
@@ -173,9 +176,11 @@ static void opis(int i, const struct k1_motyw *m, char *buf, size_t n, const cha
                                                                 : T("radio wyłączone przełącznikiem w komputerze"));
         *pig = r == K1_WIFI_WLACZONE ? T("Włączone") : T("Wyłączone");
         *kropka = r == K1_WIFI_WLACZONE ? m->akcent : m->tekst3;
+    } else if (karty[i].rodzaj == K1_SIEC_WIFI && (f & K1_SIEC_KF_STEROWNIK) && wifi_jest()) { /* 0.32.3: a card on USB is in */
+        snprintf(buf, n, "%s", T("Wi-Fi · K1 używa jednej karty Wi-Fi naraz"));
+        *pig = T("Nieużywana");
     } else if (karty[i].rodzaj == K1_SIEC_WIFI) {
-        snprintf(buf, n, T("Wi-Fi: K1 nie potrafi jej jeszcze uruchomić%s%s"), znana ? "" : T(" · identyfikator "),
-                 znana ? "" : id);
+        snprintf(buf, n, "%s", T("Wi-Fi · K1 jeszcze jej nie obsługuje")); /* an unknown card has its identifier in the name */
         *pig = f & K1_SIEC_KF_STEROWNIK ? T("Nieobsługiwana") : T("Brak sterownika");
     } else {
         snprintf(buf, n, T("Karta sieciowa innego rodzaju (identyfikator %s)"), id);
@@ -358,7 +363,7 @@ void siec_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         if (b >= 0 && !wifi_jest())
             brak_pokazany = siec_brak_rysuj(o, m, n, karty[b].flagi, nazwa_z_tabeli(karty[b].id, 0) != NULL);
         if (!brak_pokazany)
-            wifi_rysuj(o, m, b >= 0 ? n : NULL);
+            wifi_rysuj(o, m, b >= 0 ? n : NULL, b >= 0 && (karty[b].flagi & K1_SIEC_KF_BEZ_ZGODY) != 0);
     } else {
         karty_rysuj(o, m);
     } /* 0.10.0 step 2: no more "Aplikacje nie mają jeszcze dostępu do internetu." — the browser has it */

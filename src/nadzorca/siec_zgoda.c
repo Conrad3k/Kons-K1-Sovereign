@@ -4,7 +4,8 @@
  * A "pendrive" that says it is a network card with a cable in would become K1's way to the internet: it could listen to
  * every connection and answer for the router. So a card on USB that appears after the desktop showed for the first time
  * waits: siec.c does not switch it on (nothing goes out or in) until the owner clicks "Pozwól" in gui's window — the same
- * question as for a keyboard (OCHRONA USB, asked by wejscia.c: one question at a time). At once: cards that are not on USB,
+ * question as for a keyboard (OCHRONA USB, asked by wejscia.c: one question at a time). The same for a Wi-Fi card on USB
+ * (0.32.3, ADR 0130; wifi_karty.c does not choose it before). At once: cards that are not on USB,
  * USB ones there before the first desktop or in the first moments of K1 (a dock's card can take a while), and the same card
  * again (its ids and its address) once allowed since the start. "Nie pozwalaj" — off, also when plugged in again, until
  * power off. Never in the log: the address of a card. */
@@ -21,7 +22,7 @@ static struct {
 } znane[ZNANE_MAKS];
 static int n_znanych;
 
-/* 1: card `nazwa` (USB) may work; 0: it waits, or was refused. Called for each USB card at each look (siec.c). */
+/* 1: card `nazwa` (USB) may work; 0: it waits, or was refused. Called for each USB card at each look (siec.c, wifi_karty.c). */
 int siec_zgoda(const char *nazwa, uint32_t id, const uint8_t mac[6])
 {
     int i;

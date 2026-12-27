@@ -133,7 +133,7 @@ int siec_brak_klik(int32_t x, int32_t y); /* the button: 1 = handled */
 void wifi_odbierz(const struct k1_komunikat *k); /* WIFI_STAN, WIFI_SIEC, WIFI_NAZWA (bateria_odbierz) */
 int wifi_jest(void);                             /* 1: a Wi-Fi card K1 uses */
 int wifi_stan_radia(void);                       /* K1_WIFI_*, -1 not known yet */
-void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_bez_obslugi);
+void wifi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const char *karta_bez_obslugi, int bez_zgody);
 int wifi_klik(int32_t x, int32_t y);             /* the switch: 1 = handled */
 void wifi_pokazane(void);                        /* the list is shown: ask nadzorca to look for networks */
 /* what wifi.c and wifi_haslo.c share (0.9.1 step 2) */

@@ -2,8 +2,7 @@
  *
  * Like the cable (siec.c, ADR 0039): nadzorca does what needs privileges, the service siec reads what comes from the air.
  * The radio is in wifi_radio.c; while a cable works it rests (odpoczynek).
- * The card: the first Wi-Fi card (sysfs class/net/<card>/phy80211) that joins networks (nl80211: a station) — one card at
- * a time; switched on unless its radio is off. The radio (rfkill of its phy): off by the switch in the computer (hard,
+ * The card: one at a time, of those that join networks (which one: wifi_karty.c); switched on unless its radio is off. The radio (rfkill of its phy): off by the switch in the computer (hard,
  * only read) or in Ustawienia (soft — set here through /dev/rfkill on WIFI_WLACZ). Every minute, and when Ustawienia asks (WIFI_SZUKAJ),
  * the card looks for networks (wifi_nl.c) — 0.15.0: every minute only while not connected; a connected card looks only
  * when Ustawienia asks (a look leaves the network's channel for a while: a call — Discord — stalled every minute); what it heard goes to siec as records in a sealed memfd (SIEC_WIFI_WYNIKI);
@@ -27,7 +26,6 @@ static struct {
     char nazwa[IFNAMSIZ];
     uint32_t id;
     int usb;
-    char slot[32];
     int stan;    /* K1_WIFI_* */
     char rfkill[K1_RFKILL_MAKS]; /* "rfkill3" under phy80211, "" none */
     int ochrona;     /* 0.31.0: it can protect management frames */
@@ -76,33 +74,6 @@ int wifi_karta_mac(uint8_t mac[6])
 void wifi_szukaj_wkrotce(void)
 {
     nastepne = 0;
-}
-
-/* The first Wi-Fi station card in class/net: its ifindex and name, or 0. */
-static int pierwsza_karta(int kat, char *nazwa)
-{
-    DIR *d = opendir(KLASA);
-    struct dirent *e;
-    int najlepsza = 0;
-    while (d != NULL && (e = readdir(d)) != NULL) {
-        char p[64], v[32];
-        struct stat st;
-        long nr;
-        if (e->d_name[0] == '.' || strlen(e->d_name) >= IFNAMSIZ)
-            continue;
-        snprintf(p, sizeof p, "%s/phy80211", e->d_name);
-        if (fstatat(kat, p, &st, 0) != 0)
-            continue;
-        snprintf(p, sizeof p, "%s/ifindex", e->d_name);
-        if (k1_czytaj_plik(kat, p, v, sizeof v) < 0 || (nr = strtol(v, NULL, 10)) <= 0 || nr > K1_SIEC_KARTA_MAKS ||
-            (najlepsza != 0 && nr >= najlepsza) || !wifi_nl_stacja((int)nr))
-            continue;
-        najlepsza = (int)nr;
-        snprintf(nazwa, IFNAMSIZ, "%s", e->d_name);
-    }
-    if (d != NULL)
-        closedir(d);
-    return najlepsza;
 }
 
 static void zmiana_listy(int n)
@@ -163,7 +134,7 @@ static void odpoczynek(void)
 /* The Wi-Fi card now (called with siec's look at the cards: a kernel message or every 10 s). */
 void wifi_przejrzyj(void)
 {
-    char nazwa[IFNAMSIZ] = "";
+    char nazwa[IFNAMSIZ] = "", slot[32];
     int kat = open(KLASA, O_RDONLY | O_DIRECTORY | O_CLOEXEC), nr, stan;
     if (kat < 0)
         return;
@@ -171,10 +142,10 @@ void wifi_przejrzyj(void)
         close(kat);
         return;
     }
-    nr = pierwsza_karta(kat, nazwa);
+    nr = wifi_karta_wybrana(kat, nazwa);
     if (nr != karta.nr) {
-        if (karta.nr != 0)
-            k1_log(TAG, "wifi: karta %s zniknęła", karta.nazwa);
+        if (karta.nr != 0) /* gone, or a card on USB took over (0.32.3): the old one off, its radio silent */
+            k1_log(TAG, "wifi: karta %s %s", karta.nazwa, siec_wylacz_karte(karta.nr) == 0 ? "wyłączona, jest inna" : "zniknęła");
         wifi_polacz_koniec(0);
         memset(&karta, 0, sizeof karta);
         szukam = 0;
@@ -183,7 +154,7 @@ void wifi_przejrzyj(void)
         if (nr != 0) {
             karta.nr = nr;
             snprintf(karta.nazwa, sizeof karta.nazwa, "%s", nazwa);
-            siec_identyfikuj(kat, nazwa, &karta.id, &karta.usb, karta.slot, sizeof karta.slot);
+            siec_identyfikuj(kat, nazwa, &karta.id, &karta.usb, slot, sizeof slot);
             wifi_radio_znajdz(kat, nazwa, karta.rfkill);
             karta.stan = -1;
             karta.ochrona = wifi_nl_ochrona(nr);
@@ -312,19 +283,6 @@ void wifi_od_sieci(const struct k1_komunikat *k)
     }
     memset(nowa, 0, sizeof nowa);
     memset(nowa_ma, 0, sizeof nowa_ma);
-}
-
-/* The Wi-Fi card for the list of cards in Ustawienia → Sieć (siec_stan.c): 1 when there is one. */
-int wifi_karty(struct siec_karta *t)
-{
-    if (karta.nr == 0)
-        return 0;
-    memset(t, 0, sizeof *t);
-    t->id = karta.id;
-    t->rodzaj = K1_SIEC_WIFI;
-    t->flagi = K1_SIEC_KF_STEROWNIK | K1_SIEC_KF_AKTYWNA | (karta.usb ? K1_SIEC_KF_USB : 0);
-    snprintf(t->slot, sizeof t->slot, "%s", karta.slot);
-    return 1;
 }
 
 void wifi_nowy_kanal_ustawien(void)

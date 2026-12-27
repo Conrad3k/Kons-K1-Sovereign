@@ -106,7 +106,8 @@ Sekcja jest na liście tylko z kartą Bluetooth. Kanał do usługi `bluetooth` p
   czerwona ramka i „Złe hasło. Spróbuj jeszcze raz.”. Esc zamyka wiersz, wyjście z sekcji czyści wpisane hasło.
 - **Hasło idzie prosto do usługi siec** (fd 6, `KANAL_DO_SIECI`: `WIFI_HASLO`, `WIFI_WYBRANA`, `WIFI_POLACZ`, `WIFI_ZAPOMNIJ`), nie
   przez nadzorcę. Stan wraca w `WIFI_POLACZENIE`.
-- **„Karty sieciowe”:** kafelek na każdą kartę (nazwa z tabeli `K1_KARTY_SIECIOWE` albo rodzaj i identyfikator, plakietka stanu),
+- **„Karty sieciowe”:** kafelek na każdą kartę (nazwa z tabeli `K1_KARTY_SIECIOWE` albo rodzaj i identyfikator, plakietka stanu; telefon to
+  „Telefon: internet przez USB”, karta USB bez sterownika — „Brak sterownika”, druga karta Wi-Fi — „Nieużywana”),
   pod nimi szczegóły karty przewodowej: sterownik, łącze, MAC, adres z maską i routerem.
 - **Karta, która nie odpowiada, albo jej brak** (`siec_brak.c`): zamiast listy sieci zdanie, co pomaga, i „Uruchom kartę ponownie”
   (`SIEC_SZUKAJ`; robi to nadzorca — `siec.md`).
