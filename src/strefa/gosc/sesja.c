@@ -215,9 +215,10 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
     katalog_tmpfs("/tmp", "mode=1777", 0);
     katalog_tmpfs("/run", "mode=0755", 0);
     s->dysk = dysk_montuj("/home", wykonywalny) == 0; /* a session that remembers (dysk.c); else in memory */
-    if (s->dysk)
-        dysk_zwalniaj("/home");
-    else
+    if (s->dysk) {
+        unsigned zapas = wykonywalny ? DYSK_ZAPAS_PROGRAMU : DYSK_ZAPAS;
+        dysk_pilnuj("/home", dysk_powieksz("/home", zapas) < 0 ? 0 : zapas);
+    } else
         katalog_tmpfs("/home", "mode=0755", 0);
     katalog_tmpfs("/dev/shm", "mode=1777", 0);
     /* XDG_RUNTIME_DIR of the program: root's, so only the compositor makes its socket there. */

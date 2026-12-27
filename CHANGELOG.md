@@ -11,6 +11,50 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.4] — 2026-12-27
+
+**Discord updates again, and its messages show at the top right: the disk of an app now grows when it runs out of room.**
+
+### Added
+- **Notifications from Discord**, in the same place as those of the browser: a pill at the top right, the whole message under the pointer, the list under the bell, and a click brings Discord to the front. They show while Discord is open, also minimised. Settings → Notifications has a switch for it; in Discord itself you choose which messages it tells you about.
+
+### Fixed
+- **Discord repeating “Update failed — retrying”** ([#191](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/191)): every app had a disk of exactly 2 GB. An update puts the whole new version, over 500 MB, beside the old one, and on a disk that had filled up over time it no longer fit. Now the disk grows by itself, before the app starts and while it runs, up to 4 GB. Nothing is lost and you stay signed in.
+- **Settings → Apps** lists everything an app may use. Discord's list was cut after the second line.
+
+### Changed
+- Every session that remembers its data can grow the same way, the browser too. A bigger disk takes no more of your computer than what is really stored on it.
+
+### Good to know
+- An older K1 cannot open a disk that has grown: after going back to 0.32.3 or earlier the app starts as if it were new. Its data waits untouched for a newer K1.
+
+### Under the hood
+- The zone sees a 4 GB disk, its file system starts at 2 GB and takes the next one when less than 1 GB is free (256 MB for programs that do not install themselves). The format of the vault is the same (ADR 0131). A new test fills the disk of the test zone and reads a file from behind its old end after a restart.
+- Discord gets K1's own `libnotify`, the one the browser already uses, with the three functions Electron asks for besides (ADR 0128).
+
+### Po polsku
+
+**Discord znów się aktualizuje, a jego wiadomości widać w prawym górnym rogu: dysk aplikacji rośnie, gdy kończy się na nim miejsce.**
+
+Opis w K1: Powiadomienia z Discorda w prawym górnym rogu. Discord znów się aktualizuje, zamiast powtarzać „Update failed”: dysk aplikacji rośnie, gdy kończy się miejsce.
+
+### Dodane
+- **Powiadomienia z Discorda**, tam gdzie te z przeglądarki: pigułka w prawym górnym rogu, cała wiadomość pod kursorem, lista pod dzwonkiem, a kliknięcie pokazuje okno Discorda. Pokazują się, gdy Discord jest otwarty, także zminimalizowany. Przełącznik jest w Ustawienia → Powiadomienia, a o czym Discord ma mówić, wybiera się w nim samym.
+
+### Naprawione
+- **Discord powtarzający „Update failed — retrying”** ([#191](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/191)): każda aplikacja miała dysk równo 2 GB. Aktualizacja kładzie całą nową wersję, ponad 500 MB, obok starej, a na dysku, który z czasem się zapełnił, już się nie mieściła. Teraz dysk rośnie sam, przed startem aplikacji i w trakcie, najwyżej do 4 GB. Nic nie ginie i nie trzeba się logować od nowa.
+- **Ustawienia → Aplikacje** pokazują wszystko, do czego aplikacja ma dostęp. Lista Discorda urywała się po drugim wierszu.
+
+### Zmienione
+- Tak samo rośnie każda sesja, która pamięta dane, także w przeglądarce. Większy dysk zajmuje na komputerze tylko tyle, ile naprawdę na nim zapisano.
+
+### Warto wiedzieć
+- Starsze K1 nie otworzy dysku, który urósł: po powrocie do 0.32.3 albo starszej aplikacja startuje jak nowa. Jej dane czekają nietknięte na nowsze K1.
+
+### Technika
+- Strefa widzi dysk 4 GB, system plików zaczyna od 2 GB i bierze następny, gdy wolne jest mniej niż 1 GB (256 MB dla programów, które nie instalują się same). Format skarbca się nie zmienia (ADR 0131). Nowy test zapełnia dysk strefy próbnej i po ponownym otwarciu czyta plik zza jego dawnego końca.
+- Discord dostaje własną `libnotify` K1, tę samą co Przeglądarka, z trzema funkcjami, o które pyta dodatkowo Electron (ADR 0128).
+
 ## [0.32.3] — 2026-12-27
 
 **More computers get online: USB Wi-Fi cards, the internet of an Android phone, and the Intel Wi-Fi of many laptops from 2013–2016. Older disks and Radeons too.**

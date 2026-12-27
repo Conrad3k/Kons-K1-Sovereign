@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.3 (Beta) — zgodność z większą liczbą komputerów; Główna: 0.32.1 (Bluetooth i powiadomienia).
+Stan: 0.32.4 (Beta) — Discord znów się aktualizuje i ma powiadomienia, dysk aplikacji rośnie; Główna: 0.32.1 (Bluetooth i powiadomienia).
 Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
 Data: 2026-12-27.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -16,7 +16,9 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
 -----------------------------------------------
     [x] 0.32.2 (Beta): przegląd zgodności — plany zasilania, bateria, klawisze i sterowniki laptopów, karty SD i eMMC, starsze karty Wi-Fi i kodeki (ADR 0129)
     [x] 0.32.3 (Beta): karty Wi-Fi na USB, internet z telefonu z Androidem, brakujące pliki kart Intela, starsze dyski, Radeony i laptopy (ADR 0130)
-    [ ] gdy właściciel sprawdzi 0.32.3 na laptopach i da słowo: przeniesienie na Główną (z nią 0.32.2)
+    [x] 0.32.4 (Beta): dysk aplikacji rośnie, gdy brakuje miejsca — Discord z „Update failed” (#191, ADR 0131); powiadomienia z Discorda (ADR 0128)
+    [ ] gdy właściciel sprawdzi 0.32.4 na laptopach i da słowo: przeniesienie na Główną (z nią 0.32.2 i 0.32.3). Do tego czasu Główna nie otworzy
+        dysku, który urósł w Becie (ADR 0131 pkt 5)
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
     [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
@@ -158,6 +160,12 @@ Dźwięk:
 -----------------------------------------------------------------------------------------------------------
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
+
+0.32.4 BETA — dysk aplikacji rośnie (zgłoszenie #191 zamyka się dopiero, gdy Discord ruszy na Zephyrusie):
+  [ ] Zephyrus: Discord BEZ wcześniejszego usuwania danych — aktualizacja przechodzi, konto dalej zalogowane; drugi start już bez aktualizacji
+  [ ] Discord zminimalizowany, ktoś przysyła wiadomość: pigułka w prawym górnym rogu, pod kursorem treść, kliknięcie pokazuje okno Discorda;
+      Ustawienia → Powiadomienia mają wiersz „Discord”, wyłączony — nic się nie pokazuje
+  [ ] przeglądarka i LibreOffice jak dotąd: karty, logowania i pliki na miejscu, powiadomienia ze stron też
 
 0.32.3 BETA — karty na USB i starszy sprzęt (prawdziwych kart Wi-Fi na USB i starych Radeonów QEMU nie udaje):
   [ ] telefon z Androidem kablem, w telefonie „Tethering przez USB”: okienko „Podłączono nową kartę sieciową”, „Pozwól” — strona się otwiera, a Ustawienia →

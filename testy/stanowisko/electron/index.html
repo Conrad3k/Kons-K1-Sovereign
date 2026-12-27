@@ -3,8 +3,19 @@
 <div style="height:32px;background:#1e1f22;-webkit-app-region:drag">K1 — próba Electrona</div>
 <input id="t" style="margin:40px;width:400px;font-size:18px" autofocus>
 <div id="k" style="margin:40px;height:200px;background:#5865f2">kliknij</div>
+<div id="p" style="margin:40px;height:100px;background:#5a8a5a">powiadomienie</div>
 <script>
-let n = 0;
+let n = 0, ile = 0;
 document.getElementById("k").onclick = () => { document.title = "klik " + (++n); };
 document.getElementById("t").oninput = (e) => { document.title = "tekst " + e.target.value; };
+const obraz = document.createElement("canvas");
+obraz.width = obraz.height = 64;
+obraz.getContext("2d").fillRect(8, 8, 48, 48);
+document.getElementById("p").onclick = () => { // Discord: a picture of the author, the channel's tag, silent (it has its own sound)
+  const nr = ++ile, p = new Notification("Ola " + nr, { body: "Hej! <b>Gramy</b> o ósmej?", icon: obraz.toDataURL(), tag: "kanal", silent: true });
+  p.onshow = () => { document.title = "widac " + nr; };
+  p.onclick = () => { document.title = "powiad klik " + nr; };
+  p.onclose = () => { document.title = "koniec " + nr; };
+  p.onerror = () => { document.title = "blad " + nr; };
+};
 </script></body></html>

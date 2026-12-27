@@ -23,9 +23,10 @@
 #include "k1_uslugi.h"
 #include "ustawienia.h"
 
-#define KARTA_H 148   /* the size, two lines of what it may use; three switches on the right (0.28.5) */
-#define KARTA_KROK 154
-#define OPIS_W 210    /* the left column under the title: beside the switches */
+#define KARTA_H 166   /* the size, OPIS_WIERSZY of what it may use; three switches on the right (0.28.5) */
+#define KARTA_KROK 172
+#define OPIS_W 218    /* the left column under the title: beside the switches */
+#define OPIS_WIERSZY 3 /* all of Discord's permissions, in both languages (0.32.4) */
 #define KARTY_Y (SIEC_Y - 4)
 #define KARTY_WYS (apl.wys - KARTY_Y - 48) /* above the line at the bottom; more applications: the cards scroll */
 #define SEG_PW 184 /* "Pamięta | Zapomina" */
@@ -77,6 +78,11 @@ static int zainstalowane(int *nr)
     return n;
 }
 
+int sklep_ust_jest(int nr)
+{
+    return sa.zainstalowana[nr];
+}
+
 int sklep_ust_zakladki(void)
 {
     int nr[K1_STREFY_MAKS];
@@ -111,7 +117,7 @@ static struct k1_przewijane *karty(int n)
 enum { P_KARTA, P_SEGMENT, P_USUN, P_GRAFIKA, P_POBRANE, P_MIKROFON, P_DANE, P_TAK, P_NIE, P_LICZBA };
 static void uklad(int32_t y, struct k1_przycisk p[P_LICZBA])
 {
-    int32_t w = apl.szer - TRESC_X - 24, d = y + 114;
+    int32_t w = apl.szer - TRESC_X - 24, d = y + KARTA_H - 34;
     p[P_KARTA] = (struct k1_przycisk){ TRESC_X, y, w, KARTA_H, NULL, K1_PRZ_ZWYKLY };
     p[P_SEGMENT] = (struct k1_przycisk){ TRESC_X + w - 16 - SEG_PW, d - 2, SEG_PW, SEG_PH, NULL, K1_PRZ_ZWYKLY };
     p[P_USUN] = (struct k1_przycisk){ TRESC_X + 28, d, 80, PRZ_H, T("Usuń…"), K1_PRZ_NA_KARCIE };
@@ -166,7 +172,7 @@ struct akapit {
 static void linia_opisu(const char *t, int nr, void *kontekst)
 {
     const struct akapit *a = kontekst;
-    if (nr < 2)
+    if (nr < OPIS_WIERSZY)
         k1_tekst(a->o, K1_CZ_MALA, a->x, a->y + nr * 18, t, a->kolor, OPIS_W);
 }
 

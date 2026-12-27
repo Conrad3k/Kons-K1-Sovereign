@@ -449,7 +449,7 @@ Wygląd idzie za ustalonym wyglądem Sieci i Wi-Fi; bez karty Bluetooth nie ma a
   Okienko: tytuł szeryfowy, „Wyczyść” w kolorze akcentu, karty 76 px od najnowszej (× pod kursorem w miejscu czasu), pusto — „Brak
   powiadomień”, na dole „Nie przeszkadzać” z przełącznikiem.
 - **Ustawienia → Powiadomienia:** przełącznik wszystkich przy tytule, „Nie przeszkadzać”, pod nagłówkiem „Co może je pokazywać” wiersze 46 px z
-  ikoną, kropką sesji, jednym zdaniem i przełącznikiem.
+  ikoną, kropką sesji, jednym zdaniem i przełącznikiem; aplikacja ze Sklepu — własny znak i nazwa, tylko gdy jest zainstalowana.
 - „Zapisano w Pobranych” zostaje na dole po prawej: to odpowiedź na to, co użytkownik właśnie zrobił.
 
 ## Okienko pobranego pliku

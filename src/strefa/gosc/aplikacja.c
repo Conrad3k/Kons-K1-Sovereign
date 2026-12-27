@@ -142,12 +142,14 @@ static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS
         "http_proxy=http://127.0.0.1:1081", "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost" };
     static char *const z_pulse[] = { "PULSE_SERVER=unix:" PULSE_GNIAZDO, "PULSE_AUTOSPAWN=no" };
     size_t n = sizeof wspolne / sizeof wspolne[0];
-    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 8 <= ENV_MAKS, "miejsce na środowisko programu");
+    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 9 <= ENV_MAKS, "miejsce na środowisko programu");
     memcpy(env, wspolne, sizeof wspolne);
     env[n++] = sesja_angielski() ? "LANGUAGE=en" : "LANGUAGE=pl"; /* 0.28.0 (ADR 0103): K1's language */
     env[n++] = a->silnik != APL_DOKUMENTY ? "LANG=C.UTF-8" : sesja_angielski() ? "LANG=en_GB.UTF-8" : "LANG=pl_PL.UTF-8";
-    if (a->silnik == APL_CHROMIUM)
+    if (a->silnik == APL_CHROMIUM) {
         env[n++] = "ELECTRON_OZONE_PLATFORM_HINT=wayland";
+        env[n++] = "LD_LIBRARY_PATH=/usr/lib/k1"; /* 0.32.4: K1's libnotify, before Debian's in the application's layer */
+    }
     if (a->silnik == APL_DOKUMENTY) { /* its window by GTK, in K1's theme at the start (strefy/libreoffice/) */
         int ciemny = sesja_z_linii(" k1.motyw=ciemny");
         env[n++] = "SAL_USE_VCLPLUGIN=gtk3";

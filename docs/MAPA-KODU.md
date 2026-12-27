@@ -258,7 +258,7 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `sesja.c`, `sesja_petla.c`, `od_nowa.c`, `przegladarka.c`, `przegladarka_env.c` | sesja z oknem: przygotowanie i pętla; program, który po aktualizacji uruchomił się sam od nowa; Firefox; jego zmienne środowiska |
 | `jezyk.c`, `motyw.c`, `czas.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103); zegar gościa od K1 po śnie komputera |
 | `aplikacja.c`, `aplikacja_pliki.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); pliki z Plików dla programu dokumentów; paczka producenta, jej rozpakowanie |
-| `warstwa.c`, `dysk.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; pamięć i zram |
+| `warstwa.c`, `dysk.c`, `dysk_rosnie.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; jego powiększanie, gdy brakuje miejsca; pamięć i zram |
 | `kms.c`, `pulse.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku aplikacji; karta rozmów |
 | `pobieranie.c` | strefa pobierania: aktualizacje i Sklep |
 | **Strefa próbna** | |
@@ -297,10 +297,10 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `main.c`, `gtk.c` | okno „Otwórz” / „Zapisz jako” programu GTK → okno K1 (ADR 0105); sprawdzenie i podmiana funkcji GTK |
 | `fokus.c` | klawiatura dla strony, gdy znika okno startowe LibreOffice |
 
-## `src/strefa/powiad/` → `libnotify.so.4` w warstwie Przeglądarki
+## `src/strefa/powiad/` → `libnotify.so.4` w obrazie bazowym
 | Moduł | Co robi |
 |---|---|
-| `main.c` | funkcje libnotify, o które pyta Firefox; powiadomienie idzie do agenta (ADR 0128) |
+| `main.c` | funkcje libnotify, o które pytają Firefox i Discord; powiadomienie idzie do agenta (ADR 0128) |
 | `glib.c` | potrzebne funkcje GLib, szukane w programie, który bibliotekę załadował |
 
 ## `src/posrednik/` → `system/posrednik`

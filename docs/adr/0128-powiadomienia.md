@@ -1,6 +1,6 @@
 # 0128. Powiadomienia: rysuje je K1, strefa daje tylko tekst
 
-- Status: Przyjęty; wdrożony w 0.32.0
+- Status: Przyjęty; wdrożony w 0.32.0; uzupełnienie (Discord) w 0.32.4
 - Data: 2026-12-27
 - Dotyczy: ADR 0024 (ramka strefy), 0042 (strefy), 0046 (aktualizacje przez sieć), 0052 (port plików), 0097 (zgody w wierszu strefy); RYZYKA R147,
   R148; prośba właściciela, wybrany „szkic C z pigułką”
@@ -37,9 +37,19 @@ się nad wszystkimi oknami K1. Trzeba więc rozstrzygnąć, kto je rysuje, co st
 ## Ograniczenia
 - Strona odzywa się tylko wtedy, gdy jej sesja jest otwarta: K1 nie trzyma w tle żadnej strefy.
 - Powiadomienie nie mówi, z której jest strony, bo Firefox tego nie podaje; K1 pokazuje sesję.
-- Aplikacje ze Sklepu (Discord) nie mają jeszcze zgody ani drogi; miejsce na nie jest w tej samej tabeli.
 
 ## Skutki
 - Komunikaty 354–357 i dwie ramki portu plików w każdą stronę. Dwa nowe ustawienia ekranu; starsze K1 ich nie zna i bierze domyślne, więc powrót do
   Głównej jest możliwy.
 - Test udaje przeglądarkę strefą próbną (`test-powiadomienia.sh`), a prawdziwy Firefox rozmawia z naszą biblioteką na stanowisku.
+
+## Uzupełnienie (0.32.4): Discord
+Prośba właściciela 2026-12-27.
+- **Ta sama droga, nic nowego w K1.** Discord (Electron) szuka `libnotify.so.4` jak Firefox, tylko pyta o więcej funkcji, a bez którejkolwiek nie
+  pokazuje nic. Nasza biblioteka ma je teraz wszystkie; obrazek, ważność i czas pokazywania dalej pomija.
+- **Nasza biblioteka leży w obrazie bazowym** (`/usr/lib/k1`), a `gosc` pokazuje Discordowi ten folder pierwszy (`LD_LIBRARY_PATH`): w warstwie Discorda pod
+  zwykłą nazwą jest biblioteka z Debiana, która bez D-Bus nic nie zrobi. Firefox trafia do naszej dowiązaniem ze swojej warstwy.
+- **Włączone od razu**, inaczej niż Bank i Prywatna: kto instaluje komunikator, chce wiedzieć o wiadomości, a Discord ma własny wybór, o czym mówi i czy
+  pokazuje treść. Przełącznik jest w Ustawienia → Powiadomienia, gdy Discord jest zainstalowany.
+- **Tylko gdy jest otwarty** (także zminimalizowany). Strefy w tle K1 nadal nie trzyma.
+- Starsza K1 (0.32.0–0.32.3) nie zna przełącznika Discorda: gdy użytkownik go ruszył, bierze domyślne przełączniki sesji.

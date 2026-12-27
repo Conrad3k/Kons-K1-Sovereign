@@ -336,6 +336,8 @@ int t_strefy_scenariusz(void)
         zapytaj(k1_komunikat_nowy(K1_KOM_STREFA_WYCZYSC, K1_STREFA_PROBNA, 0, 0, 0, 0, 0), NULL, 10);
         msleep(2000);
         strefa_raz(K1_STREFA_TRYB_DYSK, 240); /* after "Wyczyść dane sesji": 1 */
+        for (i = 0; i < 2; i++) /* 0.32.4 (ADR 0131): the full disk grows; what is behind its old end is read again */
+            strefa_raz(K1_STREFA_TRYB_DYSK_ROSNIE, 240);
         strefa_raz(K1_STREFA_TRYB_GRAFIKA, 300);     /* 0.10.9 step 6: the bridge of fast graphics (test engine) */
         strefa_raz(K1_STREFA_TRYB_GRAFIKA_ZLA, 400); /* …and a guest hostile to it */
         strefa_raz(K1_STREFA_TRYB_FILMY, 300);       /* 0.13.2 step 3: the film context (test decoder, test engine) */

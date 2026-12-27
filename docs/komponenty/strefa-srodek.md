@@ -16,7 +16,9 @@ sterownikiem filmów, który jest biblioteką na glibc strefy.
 1. `warstwa.c`: warstwa aplikacji na obrazie bazowym, overlayfs tylko do odczytu.
 2. tmpfs na `/tmp`, `/run`, `/dev/shm`; dom użytkownika 1000 na dysku sesji (`dysk.c`: `/dev/vdb`, ext4 z dziennikiem) albo,
    gdy sesja zapomina, w pamięci; nowy `machine-id`; pętla zwrotna; węzły karty graficznej i dźwiękowej dla użytkownika.
-   Osobny proces oddaje K1 miejsce po usuniętych plikach (`FITRIM`): 90 s po starcie i co godzinę.
+   Dysk, na którym jest mało wolnego — mniej niż 1 GiB, gdy program sam się w nim instaluje, inaczej mniej niż 256 MiB — rośnie
+   o 1 GiB, najwyżej do 4 GiB (`dysk_rosnie.c`, ADR 0131): przed startem programu i w trakcie, sprawdzany co 30 s. Ten sam osobny
+   proces oddaje K1 miejsce po usuniętych plikach (`FITRIM`): 90 s po starcie i co godzinę.
 3. Pamięć (`pamiec.c`): zram wielkości pamięci gościa jako wymiana; główny proces programu chroniony, każdy inny proces
    użytkownika idzie pierwszy — przy braku pamięci kończy się karta przeglądarki, nie przeglądarka.
 4. Przekaźnik, agent, kompozytor, potem program sesji jako użytkownik 1000.
@@ -153,11 +155,12 @@ połączenie; maszyna żyje. Każdy plik przechodzi za zgodą użytkownika w okn
   programu robi tekst K1 (jeden wiersz, bez znaków niewidocznych, przycięty), nadaje numer i wysyła ramkę `POWIAD`. Kliknięcie albo
   zamknięcie wraca do programu, który powiadomienie pokazał.
 
-## Powiadomienia Firefoksa (`powiad/`, ADR 0128)
-`libnotify.so.4` w warstwie Przeglądarki to nasza biblioteka: ma te funkcje libnotify, o które pyta Firefox, a zamiast rozmowy przez
-D-Bus wysyła tytuł i treść agentowi. Obrazka, dźwięku i przycisków strony nie przekazuje. Nagłówków GLib nie potrzebuje: funkcji szuka
-w programie, który ją załadował. Bez gniazda agenta mówi „nie ma powiadomień” i Firefox radzi sobie sam. To wygoda, nie zabezpieczenie:
-K1 nie wierzy niczemu, co stąd przychodzi.
+## Powiadomienia Firefoksa i Discorda (`powiad/`, ADR 0128)
+`/usr/lib/k1/libnotify.so.4` w obrazie bazowym to nasza biblioteka: ma te funkcje libnotify, o które pytają Firefox i Electron, a zamiast rozmowy
+przez D-Bus wysyła tytuł i treść agentowi. Obrazka, dźwięku i przycisków strony nie przekazuje. Nagłówków GLib nie potrzebuje: funkcji szuka
+w programie, który ją załadował. Bez gniazda agenta mówi „nie ma powiadomień” i program radzi sobie sam. Firefox trafia do niej dowiązaniem w
+warstwie Przeglądarki; Discordowi `gosc` podaje ten folder w `LD_LIBRARY_PATH`, bo w jego warstwie leży biblioteka z Debiana. To wygoda, nie
+zabezpieczenie: K1 nie wierzy niczemu, co stąd przychodzi.
 
 ## Moduł plików w programach GTK (`modul/`, ADR 0105)
 `libk1-pliki.so` w obrazie bazowym; ładuje go każdy program GTK sesji (`GTK_MODULES`). Gdy program pokazuje okno „Otwórz” albo

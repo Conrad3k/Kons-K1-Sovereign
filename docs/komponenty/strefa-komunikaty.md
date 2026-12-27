@@ -105,6 +105,6 @@ nadaje agent strefy, 1…`K1_PS_NR_MAKS`.
 ## Dysk sesji w skarbcu
 | Komunikat | Kierunek | Pola |
 |---|---|---|
-| `SKARB_CZYTAJ`, `SKARB_ZAPISZ`, `SKARB_USUN`, `SKARB_DANE`, `SKARB_WYNIK` (dysk strefy) | VMM ↔ skarbiec (fd 8) | obiekt = `K1_OB_DYSK` + kawałek (0…32 767), zapis i dane — najwyżej 64 KiB; VMM wysyła do 16 zapisów naraz, a skarbiec zatwierdza razem te, które zastał w kanale (`skarbiec.md`); brak kawałka: `WYNIK` b = `K1_SKARB_BRAK` (VMM czyta wtedy pusty dysk) |
+| `SKARB_CZYTAJ`, `SKARB_ZAPISZ`, `SKARB_USUN`, `SKARB_DANE`, `SKARB_WYNIK` (dysk strefy) | VMM ↔ skarbiec (fd 8) | obiekt = `K1_OB_DYSK` + kawałek (0…65 535), zapis i dane — najwyżej 64 KiB; VMM wysyła do 16 zapisów naraz, a skarbiec zatwierdza razem te, które zastał w kanale (`skarbiec.md`); brak kawałka: `WYNIK` b = `K1_SKARB_BRAK` (VMM czyta wtedy pusty dysk) |
 | `SKARB_WYCZYSC` | nadzorca → skarbiec (kanał sterujący) | `a` = właściciel — profil strefy (inny — odrzucony), reszta 0 |
 | `SKARB_WYCZYSZCZONO` | skarbiec → nadzorca | `a` = ten właściciel, `b` = 0 albo `K1_MAG_*`, `c` = usunięte kawałki, reszta 0 |

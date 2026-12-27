@@ -110,7 +110,7 @@ if os.path.basename(scenariusz) == "okno_plikow.py" or os.environ.get("K1_OKNO_P
     sl.listen(4)
     sh("chown", "1000:1000", f"{ROOT}/run/k1/okno-plikow")
     env_p["GTK_MODULES"] = "/usr/lib/k1/libk1-pliki.so"
-if os.path.basename(scenariusz) == "powiadomienia.py":  # 0.32.0: gosc's socket of the notifications; the scenario is the agent
+if os.path.basename(scenariusz) in ("powiadomienia.py", "electron_powiad.py"):  # 0.32.0: gosc's socket of the notifications; the scenario is the agent
     import socket
     sp = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
     sp.bind(f"{ROOT}/run/k1/powiadomienia")
@@ -127,7 +127,7 @@ if ELECTRON:
     sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.config")
     env_e = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_CONFIG_HOME": "/home/k1/.config", "XDG_RUNTIME_DIR": "/run/k1",
              "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "ELECTRON_OZONE_PLATFORM_HINT": "wayland",
-             "LANG": "C.UTF-8", "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client"}
+             "LANG": "C.UTF-8", "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client", "LD_LIBRARY_PATH": "/usr/lib/k1"}
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/electron/electron", "--no-sandbox",
                            "--ozone-platform=wayland", "--disable-gpu", "/tmp/app"], stdout=log_f, stderr=log_f, env=env_e)
 elif os.environ.get("K1_DISCORD"):

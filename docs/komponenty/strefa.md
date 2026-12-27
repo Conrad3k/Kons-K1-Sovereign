@@ -92,7 +92,7 @@ Zasada (ADR 0099): w zwykłej pracy żaden odczyt i żadne powiadomienie nie wyc
 |---|---|---|---|
 | obraz, warstwa (blk, tylko odczyt) | `blk.c` | obraz bazowy i warstwa aplikacji: `BLK_SIZE` 4 KiB, cztery wątki, jeden odczyt na prośbę gościa (w częściach do 1 MiB), z pominięciem pamięci podręcznej K1 (`O_DIRECT`) — blok jest w pamięci raz, u gościa | zapis, odczyt > 4 MiB, prośba bez nagłówka |
 | warstwa ze Sklepu (blk) | `warstwa_skarb.c`, `drzewo.c` | to samo urządzenie, ale kawałki ze skarbca, każdy blok sprawdzony drzewem skrótów | jak obraz; blok niezgodny z drzewem (`KONIEC_OBRAZ`) |
-| dysk strefy (blk) | `dane.c`, `dysk.c` | dysk sesji, która pamięta: 2 GiB, odczyt, zapis, `FLUSH`, `DISCARD` (całe kawałki, których gość nie potrzebuje, znikają ze skarbca); sesja, która zapomina, ma 0 sektorów | prośba bez nagłówka, > 4 MiB |
+| dysk strefy (blk) | `dane.c`, `dysk.c` | dysk sesji, która pamięta: 4 GiB, z czego system plików zajmuje na początku 2 GiB; odczyt, zapis, `FLUSH`, `DISCARD` (całe kawałki, których gość nie potrzebuje, znikają ze skarbca); sesja, która zapomina, ma 0 sektorów | prośba bez nagłówka, > 4 MiB |
 | konsola | `konsola.c` | wiersze gościa do logu (strefa próbna) albo licznik | — |
 | losowość | `rng.c` | `getrandom` do 4 KiB na prośbę | — |
 | klawiatura, wskaźnik | `wejscie.c` | klawisze, położenie bezwzględne, kółko (`*_HI_RES` — z touchpada bez pełnych ząbków), szczypanie (`EV_MSC`/`MSC_GESTURE`: faza i skala, ADR 0115) | — |
@@ -145,7 +145,10 @@ na ekranie). Każdy inny wiersz od gościa — tylko licznik.
 ## Dysk sesji, która pamięta (ADR 0042 T11, 0097 pkt 8)
 - **Gdzie leży**: w skarbcu, w kawałkach po 64 KiB właściciela = profil strefy (`K1_OB_DYSK` + numer), szyfrowany jak
   wszystko inne. Kawałek jeszcze niezapisany VMM czyta z pustego dysku `/rdzen/strefy/dysk.img` (ext4 zrobiony przy
-  budowie). Sesje nie widzą swoich dysków, a dysk nigdy nie bierze rezerwy, którą pliki zostawiają systemowi.
+  budowie, 2 GiB), a za jego końcem to zera. Sesje nie widzą swoich dysków, a dysk nigdy nie bierze rezerwy, którą pliki
+  zostawiają systemowi.
+- **Rośnie sam** (ADR 0131): gdy wolnego jest mało, strefa powiększa system plików o 1 GiB, najwyżej do 4 GiB
+  (`strefa-srodek.md`). W skarbcu zajmują miejsce tylko zapisane kawałki.
 - **Pamięć podręczna** (`dysk.c`, czysta — `test_dysk_strefy`): 256 kawałków (16 MiB). Zapisany kawałek czeka do `FLUSH`
   gościa albo do chwili, gdy zabraknie miejsca. Do skarbca idą **paczkami po 16**; skarbiec dopisuje je i zatwierdza raz
   (`skarbiec.md`). Gość słyszy „zapisane”, gdy wszystko jest na nośniku.

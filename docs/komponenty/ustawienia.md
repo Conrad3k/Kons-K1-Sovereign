@@ -73,7 +73,7 @@ ekranie zabezpieczeń (ADR 0061): okno aplikacji nigdy nie prosi o hasło K1.
 
 ## Powiadomienia
 Przełącznik wszystkich powiadomień (bez nich znika też dzwonek), „Nie przeszkadzać” (to samo co w okienku dzwonka) i lista, co może je
-pokazywać: nowa wersja K1 i każda strefa ze zgodą `K1_ZGODA_POWIADOMIENIA`. Sesje Bank i Prywatna są na start wyłączone, bo treść widać na
+pokazywać: nowa wersja K1 i każda strefa ze zgodą `K1_ZGODA_POWIADOMIENIA` (aplikacja ze Sklepu — gdy jest zainstalowana). Sesje Bank i Prywatna są na start wyłączone, bo treść widać na
 ekranie. Zapis: `K1_UST_POWIADOMIENIA` i `K1_UST_POWIAD_STREFY` w ustawieniach ekranu; słucha ich gui (`gui.md`, „Powiadomienia”).
 
 ## Aplikacje

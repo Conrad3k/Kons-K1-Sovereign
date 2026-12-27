@@ -292,6 +292,7 @@ void sklep_ust_odbierz(const struct k1_komunikat *k); /* SKLEP_STAN, SKLEP_WERSJ
 void przelacznik_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct k1_przycisk *g, const char *napis,
                        const char *nazwa, int nr, int wlaczony, int dostepny);
 int przelacznik_pod(const struct k1_przycisk *g, const char *napis, int32_t x, int32_t y);
+int sklep_ust_jest(int nr);   /* 1: the application of zone nr is installed */
 int sklep_ust_zakladki(void); /* 1: one is installed — the tabs "Ze Sklepu | Otwieranie plików" */
 int sklep_ust_pliki(void);    /* 1: the default applications of file types are shown (no tabs, or that tab) */
 void sklep_ust_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
