@@ -258,8 +258,44 @@ static const float libreoffice_punkty[][2] = {
 };
 static const int libreoffice_wielokaty[] = { 18, 21, 5 };
 
+/* 0.32.6: Spotify's own mark — its three waves, flattened the same way from the published monochrome path (simple-icons,
+ * "Spotify"); its green circle is K1's circle of the application. Not 20 units across as the others: placed so that in
+ * that circle (k1_ikona_w_kole) the waves lie exactly where they do in the mark. */
+static const float spotify_punkty[][2] = {
+    { 19.14f, 19.69f }, { 18.88f, 19.85f }, { 18.59f, 19.92f }, { 18.33f, 19.90f }, { 18.11f, 19.82f },
+    { 17.43f, 19.43f }, { 16.55f, 18.98f }, { 15.94f, 18.71f }, { 15.00f, 18.36f }, { 14.36f, 18.17f },
+    { 13.37f, 17.92f }, { 12.69f, 17.79f }, { 11.65f, 17.65f }, { 10.94f, 17.59f }, { 9.84f, 17.55f },
+    { 7.95f, 17.61f }, { 5.98f, 17.84f }, { 3.67f, 18.28f }, { 3.37f, 18.22f }, { 3.11f, 18.08f }, { 2.87f, 17.83f },
+    { 2.72f, 17.52f }, { 2.68f, 17.27f }, { 2.72f, 17.01f }, { 2.84f, 16.77f }, { 3.04f, 16.54f }, { 3.23f, 16.41f },
+    { 3.44f, 16.32f }, { 4.35f, 16.13f }, { 5.68f, 15.90f }, { 6.56f, 15.78f }, { 8.27f, 15.63f }, { 9.52f, 15.60f },
+    { 10.33f, 15.61f }, { 11.92f, 15.73f }, { 13.45f, 15.96f }, { 14.92f, 16.31f }, { 16.33f, 16.78f },
+    { 17.68f, 17.37f }, { 19.08f, 18.14f }, { 19.29f, 18.33f }, { 19.43f, 18.56f }, { 19.49f, 18.86f },
+    { 19.46f, 19.14f }, { 19.36f, 19.44f }, { 21.01f, 15.34f }, { 20.68f, 15.54f }, { 20.32f, 15.63f },
+    { 20.00f, 15.62f }, { 19.73f, 15.52f }, { 18.93f, 15.06f }, { 17.88f, 14.54f }, { 17.15f, 14.23f },
+    { 16.00f, 13.81f }, { 15.21f, 13.58f }, { 13.99f, 13.28f }, { 13.17f, 13.11f }, { 11.91f, 12.93f },
+    { 10.64f, 12.82f }, { 9.79f, 12.78f }, { 8.52f, 12.79f }, { 7.69f, 12.84f }, { 6.45f, 12.98f }, { 5.63f, 13.11f },
+    { 4.84f, 13.28f }, { 3.63f, 13.61f }, { 3.34f, 13.64f }, { 2.92f, 13.57f }, { 2.58f, 13.40f }, { 2.32f, 13.14f },
+    { 2.16f, 12.80f }, { 2.12f, 12.46f }, { 2.17f, 12.08f }, { 2.33f, 11.74f }, { 2.54f, 11.49f }, { 2.74f, 11.36f },
+    { 2.91f, 11.29f }, { 4.30f, 10.93f }, { 5.21f, 10.74f }, { 6.13f, 10.60f }, { 8.01f, 10.42f }, { 9.91f, 10.39f },
+    { 10.87f, 10.43f }, { 12.29f, 10.56f }, { 14.16f, 10.86f }, { 15.99f, 11.30f }, { 17.74f, 11.88f },
+    { 18.59f, 12.22f }, { 19.41f, 12.59f }, { 20.20f, 13.00f }, { 21.00f, 13.46f }, { 21.24f, 13.68f },
+    { 21.41f, 13.99f }, { 21.48f, 14.35f }, { 21.43f, 14.73f }, { 21.28f, 15.04f }, { 20.65f, 10.12f },
+    { 19.81f, 9.73f }, { 18.93f, 9.37f }, { 17.54f, 8.91f }, { 16.58f, 8.65f }, { 15.11f, 8.33f }, { 14.10f, 8.16f },
+    { 12.58f, 7.97f }, { 11.56f, 7.89f }, { 10.05f, 7.84f }, { 9.05f, 7.84f }, { 7.59f, 7.90f }, { 6.19f, 8.04f },
+    { 4.87f, 8.24f }, { 4.04f, 8.41f }, { 2.70f, 8.76f }, { 2.40f, 8.78f }, { 2.12f, 8.74f }, { 1.70f, 8.57f },
+    { 1.52f, 8.44f }, { 1.32f, 8.25f }, { 1.16f, 8.02f }, { 1.06f, 7.81f }, { 0.98f, 7.40f }, { 1.03f, 6.94f },
+    { 1.11f, 6.73f }, { 1.25f, 6.49f }, { 1.43f, 6.27f }, { 1.60f, 6.13f }, { 2.00f, 5.92f }, { 3.34f, 5.57f },
+    { 5.28f, 5.23f }, { 7.37f, 5.01f }, { 9.01f, 4.94f }, { 11.25f, 4.98f }, { 12.96f, 5.10f }, { 14.09f, 5.23f },
+    { 15.22f, 5.41f }, { 16.90f, 5.74f }, { 17.99f, 6.02f }, { 19.05f, 6.34f }, { 20.59f, 6.91f }, { 22.05f, 7.58f },
+    { 23.01f, 8.11f }, { 23.29f, 8.34f }, { 23.44f, 8.52f }, { 23.58f, 8.78f }, { 23.66f, 9.00f }, { 23.71f, 9.29f },
+    { 23.70f, 9.59f }, { 23.66f, 9.82f }, { 23.55f, 10.11f }, { 23.46f, 10.24f }, { 23.26f, 10.42f },
+    { 23.03f, 10.57f }, { 22.77f, 10.68f }, { 22.49f, 10.74f }, { 21.95f, 10.74f }, { 21.66f, 10.66f },
+    { 21.44f, 10.56f },
+};
+static const int spotify_wielokaty[] = { 45, 51, 60 };
+
 /* The brand marks (filled, the even-odd rule) — a row each; P_ZNAK's a is the row's number. */
-enum { ZNAK_DISCORD, ZNAK_FIREFOX, ZNAK_LIBREOFFICE };
+enum { ZNAK_DISCORD, ZNAK_FIREFOX, ZNAK_LIBREOFFICE, ZNAK_SPOTIFY };
 #define ZNAK(p, w) { p, w, sizeof w / sizeof w[0] }
 static const struct znak {
     const float (*punkty)[2];
@@ -267,9 +303,11 @@ static const struct znak {
     size_t n;
 } znaki[] = { [ZNAK_DISCORD] = ZNAK(discord_punkty, discord_wielokaty),
               [ZNAK_FIREFOX] = ZNAK(firefox_punkty, firefox_wielokaty),
-              [ZNAK_LIBREOFFICE] = ZNAK(libreoffice_punkty, libreoffice_wielokaty) };
+              [ZNAK_LIBREOFFICE] = ZNAK(libreoffice_punkty, libreoffice_wielokaty),
+              [ZNAK_SPOTIFY] = ZNAK(spotify_punkty, spotify_wielokaty) };
 static const struct prym ik_discord[] = { { P_ZNAK, ZNAK_DISCORD, 0, 0, 0, 0 } };
 static const struct prym ik_libreoffice[] = { { P_ZNAK, ZNAK_LIBREOFFICE, 0, 0, 0, 0 } };
+static const struct prym ik_spotify[] = { { P_ZNAK, ZNAK_SPOTIFY, 0, 0, 0, 0 } };
 static const struct prym ik_przegladarka[] = { { P_ZNAK, ZNAK_FIREFOX, 0, 0, 0, 0 } };
 
 /* The signed distance to a brand mark: negative inside (an odd number of its edges to the left). */
@@ -353,7 +391,7 @@ void k1_ikona(struct k1_obraz *o, enum k1_ikona ik, float x, float y, float rozm
         [K1_IK_GLOSNIK_CICHO] = IK(ik_glosnik_cicho), [K1_IK_GLOSNIK_WYCISZONY] = IK(ik_glosnik_wyciszony),
         [K1_IK_MIKROFON] = IK(ik_mikrofon),   [K1_IK_MIKROFON_WYCISZONY] = IK(ik_mikrofon_wyciszony),
         [K1_IK_SKLEP] = IK(ik_sklep),       [K1_IK_DISCORD] = IK(ik_discord),
-        [K1_IK_LIBREOFFICE] = IK(ik_libreoffice),
+        [K1_IK_LIBREOFFICE] = IK(ik_libreoffice), [K1_IK_SPOTIFY] = IK(ik_spotify),
         [K1_IK_JASNOSC] = IK(ik_jasnosc),   [K1_IK_BLUETOOTH] = IK(ik_bluetooth),
         [K1_IK_KLAWIATURA] = IK(ik_klawiatura), [K1_IK_SLUCHAWKI] = IK(ik_sluchawki),
         [K1_IK_DZWONEK] = IK(ik_dzwonek),   [K1_IK_DZWONEK_CISZA] = IK(ik_dzwonek_cisza),

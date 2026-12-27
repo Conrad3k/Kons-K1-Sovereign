@@ -8,6 +8,9 @@
 #include "k1_test_host.h"
 #include "sesje.h"
 
+/* The zones with settings: Ogólna, Bank, Prywatna, the test application, Discord, LibreOffice, Spotify */
+#define WPISOW 7
+
 int main(void)
 {
     static struct sesja s[K1_STREFY_MAKS + 1], r[K1_STREFY_MAKS + 1];
@@ -31,9 +34,9 @@ int main(void)
            !sesja_jest(K1_STREFA_POBIERANIE));
     s[K1_STREFA_APLIKACJA_PROBNA].trwalosc = K1_STALA, s[K1_STREFA_APLIKACJA_PROBNA].grafika = 1;
     n = sesje_zapisz(s, b, sizeof b);
-    EXPECT(n == 8 + 6 * SESJE_WPIS && k1_c32(b + 4) == 6 && memcmp(b, "K1Z2", 4) == 0); /* 0.14.0 step 3: + Discord, 0.28.5: + LibreOffice */
+    EXPECT(n == 8 + WPISOW * SESJE_WPIS && k1_c32(b + 4) == WPISOW && memcmp(b, "K1Z2", 4) == 0);
     sesje_domyslne(r);
-    EXPECT(sesje_czytaj(b, n, r) == 6 && memcmp(r, s, sizeof r) == 0 && r[K1_STREFA_OGOLNA].mikrofon &&
+    EXPECT(sesje_czytaj(b, n, r) == WPISOW && memcmp(r, s, sizeof r) == 0 && r[K1_STREFA_OGOLNA].mikrofon &&
            k1_c32(b + 8 + 8) == (SESJA_MIKROFON | SESJA_POBRANE_PYTAJ) && r[K1_STREFA_OGOLNA].pytaj && !r[K1_STREFA_BANK].pytaj && r[K1_STREFA_APLIKACJA_PROBNA].trwalosc == K1_STALA &&
            r[K1_STREFA_APLIKACJA_PROBNA].nazwa[0] == '\0');
     /* a bad field keeps its default; a zone of a later version and the test zone are skipped */
@@ -41,13 +44,13 @@ int main(void)
     k1_z32(b + 8 + SESJE_WPIS + 8, 9);            /* …and a switch K1 does not know (8): the switches keep the defaults */
     memcpy(b + 8 + 2 * SESJE_WPIS + 12, " x", 2); /* Prywatna: a name with a space in front */
     sesje_domyslne(r);
-    EXPECT(sesje_czytaj(b, n, r) == 6 && r[K1_STREFA_BANK].trwalosc == K1_STALA && r[K1_STREFA_BANK].grafika == 0 &&
+    EXPECT(sesje_czytaj(b, n, r) == WPISOW && r[K1_STREFA_BANK].trwalosc == K1_STALA && r[K1_STREFA_BANK].grafika == 0 &&
            r[K1_STREFA_OGOLNA].grafika == 0 && strcmp(r[K1_STREFA_BANK].nazwa, "Urz\xc4\x99" "dy") == 0 &&
            strcmp(r[K1_STREFA_PRYWATNA].nazwa, "Prywatna") == 0);
     k1_z32(b + 8, K1_STREFY_MAKS + 1);            /* Ogólna's entry: a zone K1 does not know */
     k1_z32(b + 8 + SESJE_WPIS, K1_STREFA_PROBNA); /* the test zone: no session */
     sesje_domyslne(r);
-    EXPECT(sesje_czytaj(b, n, r) == 4 && r[K1_STREFA_PROBNA].nazwa[0] == '\0' &&
+    EXPECT(sesje_czytaj(b, n, r) == WPISOW - 2 && r[K1_STREFA_PROBNA].nazwa[0] == '\0' &&
            strcmp(r[K1_STREFA_OGOLNA].nazwa, "Ogólna") == 0);
     /* the old format (K1Z1, until 0.10.7): read, the switches keep the defaults */
     {

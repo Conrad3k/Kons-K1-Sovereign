@@ -11,6 +11,148 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.6] — 2026-12-27
+
+**Spotify comes to the Store: your music and podcasts in a window of their own, with sign-in from your phone.**
+
+### Added
+- **Spotify** in the Store. On its first start K1 downloads it from Spotify itself (about 180 MB) and shows the progress. It runs in its own micro-machine: it may use the internet and the speakers, and sees neither your files nor your microphone.
+- **Sign in with your phone:** scan the code on Spotify's first screen. Nothing to type.
+- Spotify speaks the language of K1, Polish or English, and closing its window ends it.
+
+### Changed
+- **Updates of apps always find room.** Every time you open Spotify, K1 looks for a newer version and puts it beside the old one; the app's disk grows from 2 GB up to 4 GB for that. If even that is not enough, the old version makes room, but only after the whole new one has been downloaded and checked. A broken download never costs you the app you have. The same now holds for Discord.
+- **Packages of Discord and Spotify go straight to the disk** instead of the memory, so a download no longer takes hundreds of megabytes of RAM.
+
+### Fixed
+- **The bar and the desktop keep their layout when you go back to an older K1.** Until now one pinned app that the older version does not know, such as a new one from the Store, brought back the default layout. From this version on only that app is missing. Versions before this one still show the default layout.
+
+### Good to know
+- The button “Log in” on Spotify's screen only says that a browser is opening; Spotify's micro-machine has none. The code beside it keeps working.
+- Spotify is not open source; the Store says so on its card.
+
+### Under the hood
+- K1 reads the package list of Spotify's own Debian repository, takes the newest version and checks its size and SHA-256. From the package it takes only the program's folder; installation scripts are never read or run (ADR 0132).
+- Spotify opens no window without a D-Bus session bus, so its layer has one. It exists only in Spotify's micro-machine; no other app gets it.
+- The reader of packages works in pieces of 64 KB and goes through a package twice: first it checks everything, then it writes. New host tests and fuzzing cover the list and the `.deb` format, and `scripts/test-spotify.sh` fills the disk to its end and updates the app on it.
+
+### Po polsku
+
+**Spotify jest w Sklepie: muzyka i podcasty we własnym oknie, z logowaniem telefonem.**
+
+Opis w K1: Spotify w Sklepie: muzyka i podcasty we własnym oknie. Zalogujesz się telefonem, skanując kod z ekranu. Aktualizacje Spotify i Discorda zawsze znajdą miejsce na dysku.
+
+### Dodane
+- **Spotify** w Sklepie. Przy pierwszym uruchomieniu K1 pobiera go od samego Spotify (ok. 180 MB) i pokazuje postęp. Działa we własnej mikro-maszynie: ma dostęp do internetu i głośników, a nie widzi plików w K1 ani mikrofonu.
+- **Logowanie telefonem:** zeskanuj kod z pierwszego ekranu Spotify. Niczego nie wpisujesz.
+- Spotify mówi w języku K1, po polsku albo po angielsku, a zamknięcie okna kończy program.
+
+### Zmienione
+- **Aktualizacje aplikacji zawsze znajdą miejsce.** Przy każdym otwarciu Spotify K1 sprawdza, czy jest nowsza wersja, i kładzie ją obok starej; dysk aplikacji rośnie po to od 2 do 4 GB. Gdy i to nie wystarczy, stara wersja robi miejsce, ale dopiero wtedy, gdy cała nowa jest pobrana i sprawdzona. Zepsute pobieranie nigdy nie zabierze działającej aplikacji. Od teraz tak samo jest z Discordem.
+- **Paczki Discorda i Spotify trafiają od razu na dysk**, a nie do pamięci, więc pobieranie nie zajmuje już setek megabajtów RAM-u.
+
+### Naprawione
+- **Pasek i pulpit zachowują układ po powrocie do starszej K1.** Dotąd wystarczyła jedna przypięta aplikacja, której starsza wersja nie zna, np. nowa ze Sklepu, a wracał układ domyślny. Od tej wersji brakuje tylko tej aplikacji. Wersje sprzed tej dalej pokazują układ domyślny.
+
+### Warto wiedzieć
+- Przycisk „Zaloguj się” na ekranie Spotify mówi tylko, że otwiera przeglądarkę, a mikro-maszyna Spotify jej nie ma. Kod obok dalej działa.
+- Spotify ma zamknięty kod; mówi o tym jego karta w Sklepie.
+
+### Technika
+- K1 czyta spis pakietów z repozytorium Spotify dla Debiana, bierze najnowszą wersję i sprawdza jej rozmiar i SHA-256. Z pakietu bierze tylko folder programu; skryptów instalacyjnych nikt nie czyta ani nie uruchamia (ADR 0132).
+- Bez szyny sesji D-Bus Spotify nie otwiera okna, więc jego warstwa ją ma. Istnieje tylko w mikro-maszynie Spotify; inne aplikacje jej nie dostają.
+- Czytnik paczek pracuje kawałkami po 64 KB i przechodzi paczkę dwa razy: najpierw wszystko sprawdza, potem zapisuje. Nowe testy na hoście i fuzzing obejmują spis i format `.deb`, a `scripts/test-spotify.sh` zapełnia dysk do końca i aktualizuje na nim aplikację.
+
+## [0.32.5] — 2026-12-27
+
+**K1 runs on many more computers, Discord updates again and shows its messages: everything from the last three Betas, now on the Main branch.**
+
+This is the newest Beta (0.32.4, with 0.32.2 and 0.32.3) on the Main branch, checked on laptops.
+
+### Added
+- **Notifications from Discord**, in the same place as those of the browser: a pill at the top right, the whole message under the pointer, the list under the bell, and a click brings Discord to the front. They show while Discord is open, also minimised. Settings → Notifications has a switch for it.
+- **USB Wi-Fi cards** from Atheros, Ralink, MediaTek and Realtek. K1 asks before it uses a new one, and prefers it to the built-in card. The common ones that first pretend to be a CD with Windows drivers are switched over by themselves.
+- **Internet from an Android phone** over a USB cable: turn on USB tethering in the phone, connect it, click “Allow”.
+- **Built-in Wi-Fi that never started:** Intel 7260, 3160, 3168, the first 7265 and cards from before 2011, older Atheros, MediaTek and Realtek cards, and also Ralink and some Broadcom ones.
+- **SD cards** in a laptop's reader show in Files like a USB stick: open, copy both ways, eject. The installer never offers them as a disk.
+- **Disks K1 could not see before:** eMMC memory of inexpensive laptops, NVMe disks behind Intel VMD and disks behind older IDE controllers.
+- **Laptop drivers** for Lenovo, HP, Dell, Acer, MSI, Samsung, Huawei, LG, Fujitsu, Sony, Eee PC, Xiaomi and Redmi: their Fn keys reach K1, and on many of them the power plan also sets the laptop's own mode (fans, power limits).
+- **The sleep key** (Fn+F4 on a ThinkPad, Fn+F11 on a ROG Zephyrus) puts the computer to sleep.
+- **Radeon HD 7000, R7 and R9 200 and processors like Kaveri and Kabini:** full screen resolution, brightness and sleep.
+- **More older hardware:** sound chips from seven more makers, microphones of Ryzen laptops, touchpads of older Intel laptops, mice and keyboards on USB 1.1, Apple keyboards, Aquantia network cards and more USB network adapters.
+- **The Store says where its apps come from:** K1's public repository on GitHub. Each app also says whether its code is open: LibreOffice is open source, Discord is not.
+
+### Changed
+- **The disk of an app grows by itself** when it runs out of room, from 2 GB up to 4 GB. The same goes for every session that remembers its data, the browser too. A bigger disk takes no more of your computer than what is really stored on it.
+- **Saving power on thin laptops:** many of their processors run at 1–2 GHz without turbo, and the saving plan made them crawl. There K1 now keeps turbo and stops at 2.4 GHz.
+- **Settings → Network** also lists a USB card K1 has no driver for, with its identifier. **Settings → Apps** lists everything an app may use.
+
+### Fixed
+- **Discord repeating “Update failed — retrying”** ([#191](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/191)): the new version no longer fit on a disk that had filled up over time. Now the disk grows and the update goes through. Nothing is lost and you stay signed in.
+- The Balanced plan could not leave High performance on some older processors.
+- A laptop that does not report its charger saved power even while charging. K1 now asks the battery, and knows USB-C chargers.
+- When Intel RST hides the only disk, the installer says so and tells you what to change in the BIOS, also where it did not recognise this before.
+- Realtek wired cards get the maker's fixes; without them the 2.5 Gb/s ones could lose the connection.
+
+### Good to know
+- An older K1 cannot open a disk that has grown: after going back to 0.32.3 or earlier the app starts as if it were new. Its data waits untouched for a newer K1.
+- K1 was tried on three laptops. The drivers for other hardware come straight from Linux, so reports from people who have it are welcome.
+
+### Not yet
+- Internet from an iPhone over a cable, new Qualcomm and most Broadcom Wi-Fi cards, sound of the newest Intel laptops, speakers with Cirrus or TI amplifiers, NVIDIA cards. Fast graphics in the browser does not work yet on the Radeons listed above.
+
+### Under the hood
+- What a power plan sets lives in one file and is tested against pretended computers (ADR 0129). The kernel grew by about 3 MB and takes about 14 MB more memory (ADR 0130).
+- The zone sees a 4 GB disk; its file system starts at 2 GB and takes the next one when less than 1 GB is free, or 256 MB for programs that do not install themselves. The format of the vault is the same (ADR 0131).
+- Discord gets K1's own `libnotify`, the one the browser already uses (ADR 0128).
+- New QEMU tests read and write an SD card, plug in a phone, a card pretending to be a CD and a card without a driver, start K1 on a computer with an IDE disk and USB 1.1, and fill the disk of a zone until it grows.
+
+### Po polsku
+
+**K1 działa na dużo większej liczbie komputerów, a Discord znów się aktualizuje i pokazuje wiadomości: wszystko z trzech ostatnich Bet, teraz na gałęzi Głównej.**
+
+To najnowsza Beta (0.32.4, a z nią 0.32.2 i 0.32.3) na gałęzi Głównej, sprawdzona na laptopach.
+
+Opis w K1: K1 działa na większej liczbie komputerów: karty Wi-Fi na USB, internet z telefonu z Androidem, karty SD, więcej dysków, laptopów i starszych kart. Discord znów się aktualizuje, a jego wiadomości widać w prawym górnym rogu.
+
+### Dodane
+- **Powiadomienia z Discorda**, tam gdzie te z przeglądarki: pigułka w prawym górnym rogu, cała wiadomość pod kursorem, lista pod dzwonkiem, a kliknięcie pokazuje okno Discorda. Pokazują się, gdy Discord jest otwarty, także zminimalizowany. Przełącznik jest w Ustawienia → Powiadomienia.
+- **Karty Wi-Fi na USB** firm Atheros, Ralink, MediaTek i Realtek. K1 pyta, zanim użyje nowej, i woli ją od wbudowanej. Popularne karty, które najpierw udają płytę ze sterownikami dla Windowsa, przełącza sam.
+- **Internet z telefonu z Androidem** po kablu USB: w telefonie „Tethering przez USB”, kabel, w K1 „Pozwól”.
+- **Wbudowane Wi-Fi, które dotąd nie ruszało:** Intel 7260, 3160, 3168, pierwsze 7265 i karty sprzed 2011, starsze karty Atheros, MediaTek i Realtek, a także Ralink i część kart Broadcom.
+- **Karty SD** w czytniku laptopa są w Plikach jak pendrive: otwieranie, kopiowanie w obie strony, „Wysuń”. Instalator nigdy nie proponuje ich jako dysku.
+- **Dyski, których K1 dotąd nie widział:** pamięć eMMC tanich laptopów, dyski NVMe za Intel VMD i dyski za starszymi kontrolerami IDE.
+- **Sterowniki laptopów** Lenovo, HP, Dell, Acer, MSI, Samsung, Huawei, LG, Fujitsu, Sony, Eee PC, Xiaomi i Redmi: klawisze Fn docierają do K1, a na wielu z nich plan zasilania ustawia też własny tryb laptopa (wentylatory, limity mocy).
+- **Klawisz uśpienia** (Fn+F4 w ThinkPadzie, Fn+F11 w ROG Zephyrusie) usypia komputer.
+- **Radeony HD 7000, R7 i R9 200 oraz procesory takie jak Kaveri i Kabini:** pełna rozdzielczość, jasność i sen.
+- **Więcej starszego sprzętu:** układy dźwiękowe siedmiu kolejnych producentów, mikrofony laptopów z Ryzenem, gładziki starszych laptopów z Intelem, myszy i klawiatury na USB 1.1, klawiatury Apple, karty sieciowe Aquantia i więcej przejściówek sieciowych na USB.
+- **Sklep mówi, skąd są aplikacje:** z publicznego repozytorium K1 na GitHubie. Przy każdej widać też, czy jej kod jest otwarty: LibreOffice jest open source, Discord nie.
+
+### Zmienione
+- **Dysk aplikacji rośnie sam**, gdy kończy się na nim miejsce, z 2 GB najwyżej do 4 GB. Tak samo rośnie każda sesja, która pamięta dane, także w przeglądarce. Większy dysk zajmuje na komputerze tylko tyle, ile naprawdę na nim zapisano.
+- **Oszczędzanie na cienkich laptopach:** wiele ich procesorów ma bez turbo 1–2 GHz i plan oszczędny bardzo je spowalniał. Teraz K1 zostawia tam turbo i zatrzymuje się na 2,4 GHz.
+- **Ustawienia → Sieć** pokazują też kartę USB, do której K1 nie ma sterownika, z jej identyfikatorem. **Ustawienia → Aplikacje** pokazują wszystko, do czego aplikacja ma dostęp.
+
+### Naprawione
+- **Discord powtarzający „Update failed — retrying”** ([#191](https://github.com/Conrad3k/Kons-K1-Sovereign/issues/191)): nowa wersja nie mieściła się na dysku, który z czasem się zapełnił. Teraz dysk rośnie i aktualizacja przechodzi. Nic nie ginie i nie trzeba się logować od nowa.
+- Plan Zrównoważony na części starszych procesorów nie umiał wyjść z Wysokiej wydajności.
+- Laptop, który nie mówi o zasilaczu, oszczędzał energię także przy ładowaniu. Teraz K1 pyta baterię, a do tego zna ładowarki USB-C.
+- Gdy Intel RST ukrywa jedyny dysk, Instalator mówi o tym i podpowiada, co zmienić w BIOS-ie, także tam, gdzie dotąd tego nie rozpoznawał.
+- Karty przewodowe Realteka dostają poprawki producenta; bez nich te 2,5 Gb/s mogły gubić połączenie.
+
+### Warto wiedzieć
+- Starsze K1 nie otworzy dysku, który urósł: po powrocie do 0.32.3 albo starszej aplikacja startuje jak nowa. Jej dane czekają nietknięte na nowsze K1.
+- K1 był sprawdzany na trzech laptopach. Sterowniki innego sprzętu są prosto z Linuksa, więc głosy osób, które go mają, bardzo pomogą.
+
+### Jeszcze nie
+- Internet z iPhone'a po kablu, nowe karty Wi-Fi Qualcomma i większość kart Broadcoma, dźwięk najnowszych laptopów z Intelem, głośniki ze wzmacniaczami Cirrus albo TI, karty NVIDIA. Szybka grafika w przeglądarce nie działa jeszcze na wymienionych wyżej Radeonach.
+
+### Technika
+- To, co ustawia plan zasilania, jest w jednym pliku i ma test na udawanych komputerach (ADR 0129). Jądro urosło o ok. 3 MB i zajmuje ok. 14 MB pamięci więcej (ADR 0130).
+- Strefa widzi dysk 4 GB; system plików zaczyna od 2 GB i bierze następny, gdy wolne jest mniej niż 1 GB, a dla programów, które nie instalują się same, 256 MB. Format skarbca się nie zmienia (ADR 0131).
+- Discord dostaje własną `libnotify` K1, tę samą co Przeglądarka (ADR 0128).
+- Nowe testy w QEMU czytają i zapisują kartę SD, wkładają telefon, kartę udającą płytę i kartę bez sterownika, uruchamiają K1 na komputerze z dyskiem IDE i USB 1.1 oraz zapełniają dysk strefy, aż urośnie.
+
 ## [0.32.4] — 2026-12-27
 
 **Discord updates again, and its messages show at the top right: the disk of an app now grows when it runs out of room.**

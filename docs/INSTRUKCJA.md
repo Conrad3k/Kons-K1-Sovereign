@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
 (po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.32.4)
+## Co już jest (0.32.6)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
@@ -16,7 +16,7 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl
 - **Pendrive'y i karty SD:** do czterech naraz, pod swoimi nazwami. K1 czyta FAT, exFAT i NTFS, otwiera pliki wprost i zapisuje na FAT i exFAT.
 - **Przeglądarka:** Firefox w osobnej mikro-maszynie, sesje Ogólna, Bank i Prywatna. Strony i filmy może rysować karta graficzna
   (Intel od Gen9 do Meteor / Arrow Lake, Radeony zintegrowane i laptopowe). Pobrane pliki trafiają od razu do Plików.
-- **Sklep:** LibreOffice i Discord, każde w swojej mikro-maszynie, z dostępem pokazanym przed instalacją i z własnymi aktualizacjami.
+- **Sklep:** LibreOffice, Discord i Spotify, każde w swojej mikro-maszynie, z dostępem pokazanym przed instalacją i z własnymi aktualizacjami.
 - **Dźwięk:** głośność każdej sesji osobno, korektor, Kons Spatial Audio, słuchawki przejmują dźwięk same; mikrofon słyszy tylko to,
   czemu użytkownik pozwoli, a K1 pokazuje wtedy znak na pasku.
 - **Bluetooth:** klawiatury, myszy, słuchawki i głośniki; znak na górnym pasku, parowanie w Ustawienia → Bluetooth.

@@ -76,9 +76,13 @@ VMM podaje `k1.aplikacja=<obraz>`, a wiersz `K1_APL_STREFY` mówi resztę (ADR 0
 | pasek | wysokość własnego paska aplikacji, który K1 ukrywa |
 
 - **Program z warstwy**: nic się nie pobiera; nowe wersje przychodzą z obrazem od robota aplikacji.
-- **Paczka producenta** (`aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c`; tabela `K1_APL_PACZKI`: adres, hosty, plik, katalog):
-  curl przez przekaźnik pyta o najnowszą wersję; każde przekierowanie musi prowadzić po https do hosta z wiersza. Nowa
-  wersja jest pobierana (ekran startu pokazuje procent), sprawdzana w całości i dopiero potem zapisywana i podmieniana.
+- **Paczka producenta** (`aplikacja_zrodlo.c`, `aplikacja_paczka.c`; tabela `K1_APL_PACZKI`: źródło, adres, hosty, nazwa, folder, limity):
+  curl przez przekaźnik pyta o najnowszą wersję. `PRZEKIEROWANIE` (Discord): każde przekierowanie musi prowadzić po https do hosta
+  z wiersza. `SPIS_APT` (Spotify): spis `Packages` repozytorium producenta (`aplikacja_spis.c`) podaje wersję, plik, rozmiar i SHA-256.
+  Nowa wersja jest pobierana (ekran startu pokazuje procent) do pliku bez nazwy na dysku sesji, a czytnik (`rozpakuj.c`, `gzip.c`,
+  `rozpakuj_deb.c`) przechodzi ją dwa razy, po 64 KiB: najpierw sprawdza całą, potem zapisuje. Paczki nie ma w pamięci strefy.
+- **Miejsce na dwie wersje:** nowa wersja leży obok starej, póki się nie zapisze. Dysk w tym celu rośnie (`dysk_rosnie.c`); gdy już nie może,
+  stara znika przed zapisem nowej, ale dopiero po sprawdzeniu całej paczki.
   Bez odpowiedzi albo ze złą paczką — wersja z dysku; bez wersji na dysku — „potrzebuje internetu” i pytanie co 10 s.
 - **Dźwięk** (`pulse.c`): aplikacja, której warstwa ma serwer PulseAudio, dostaje go na karcie strefy; gdy wyjście karty nie
   wystartuje — ciche zastępcze, bo program bez żadnego wyjścia się wywraca. Z tego samego powodu program czeka na serwer do 40 s.
@@ -91,6 +95,9 @@ VMM podaje `k1.aplikacja=<obraz>`, a wiersz `K1_APL_STREFY` mówi resztę (ADR 0
   oknie sesji żaden start nie jest już próbą.
 - **Rozmowy** (`rozmowy.c`, zgoda `ROZMOWY`): karta `k1udp` (TUN), której datagramy przekaźnik oddaje VMM-owi; TCP obok
   przekaźnika kończy się odmową.
+- **Szyna sesji** (`szyna.c`): aplikacja, której warstwa ma `dbus-daemon` (tylko Spotify), dostaje szynę D-Bus. Zna ją tylko ta sesja, a szyna nie
+  uruchamia żadnych programów na życzenie. Spotify pyta ją o swoją nazwę, zanim otworzy okno; bez szyny czekałby bez końca.
+- **Spotify**: paczka to cały program (`usr/share/spotify` z pakietu `.deb`); sam się nie aktualizuje. Własnego paska nie ma.
 - **Discord**: warstwa ma tylko biblioteki (`strefy/discord.txt`). Paczka to program uruchamiający i instalator, który sam
   pobiera aplikację (ok. 100 MB) z `updates.discord.com` do domu sesji. Pasek 32 px jest ukryty.
 - **Aplikacja próbna** (tylko testy): `testy/strefa/okno_probne.c` w warstwie — małe okno na Waylandzie, które reaguje na
@@ -196,7 +203,7 @@ testowy (`URUCHOM_STREFE` b → `k1.tryb=N`; `enum` w `gosc.h`):
 | 18–20 | pliki: pobranie, złośliwe pobranie, odbiór i zmiany | `test-pobrane.sh` |
 | 21, 22, 25, 26 | dźwięk: ton, złośliwy; mikrofon i jego brak | `test-dzwiek.sh` |
 | 23, 24 | filmy kartą — uczciwie i złośliwie | `test-strefa.sh` |
-| 27, 28 | aplikacja próbna ze Sklepu; program aplikacji z serwerem testowym | `test-sklep.sh`, `test-discord.sh` |
+| 27, 28 | aplikacja próbna ze Sklepu; program aplikacji z serwerem testowym | `test-sklep.sh`, `test-discord.sh`, `test-spotify.sh` |
 | 29 | powiadomienia: rozmowa prowadzona kliknięciami, potem złe ramki i zalew | `test-powiadomienia.sh` |
 
 W trybach złośliwych gość steruje urządzeniem sam, przez `/dev/mem`, z pominięciem swojego jądra.
@@ -204,9 +211,10 @@ W trybach złośliwych gość steruje urządzeniem sam, przez `/dev/mem`, z pomi
 ## Testy
 | Test | Co sprawdza |
 |---|---|
-| `test_rozpakuj`, `fuzz_rozpakuj` | paczka producenta: `..`, dowiązania, urządzenia, zła suma, ucięta, powtórzenia — nic nie zostaje zapisane |
+| `test_aplikacja_spis`, `fuzz_aplikacja_spis` | spis repozytorium producenta: porządek wersji Debiana, adres i suma pakietu; NEGATYWNE: ścieżki poza repozytorium, ucięte i podwójne pola |
+| `test_rozpakuj`, `fuzz_rozpakuj` | paczka producenta (`.tar.gz`, `.deb`): `..`, dowiązania, urządzenia, zła suma, ucięta, powtórzenia — nic nie zostaje zapisane |
 | `test_agent_foldery`, `test_palce` | co agent zgłasza i kiedy; gest palców |
 | `test_libnotify` | nasza `libnotify` na prawdziwym GObject: pokazanie, kliknięcie, zamknięcie, koniec agenta, brak gniazda |
 | `test_va_strefy`, `fuzz_va_strefy` | sterownik filmów przeciw udawanemu K1 |
 | `test_aplikacje_sklepu.sh` | nowy wiersz aplikacji: budowa i komplet |
-| stanowisko (`scripts/stanowisko.sh`, `testy/stanowisko/`) | prawdziwy Firefox, Electron i Discord w kompozytorze strefy na hoście — ręcznie (`docs/TESTY.md`) |
+| stanowisko (`scripts/stanowisko.sh`, `testy/stanowisko/`) | prawdziwy Firefox, Electron, Discord i Spotify w kompozytorze strefy na hoście — ręcznie (`docs/TESTY.md`) |

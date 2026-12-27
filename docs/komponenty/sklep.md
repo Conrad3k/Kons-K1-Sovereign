@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE; PRZETESTOWANE: `scripts/test-sklep.sh`, `test_sklep`, `fuzz_sklep`, `test_katalog_sklepu`, `test_aplikacje_sklepu`, `test_komunikat`, `test_sesje` |
-| **Decyzje** | ADR 0064 (aplikacje ze Sklepu), 0066 (obraz w skarbcu, katalog, aktualizacje w tle), 0070 (Discord), 0073 (zgodność bazy), 0074 (bez zwłoki), 0094 (własne wersje aplikacji), 0097 (gotowość na nowe aplikacje), 0103 (wersje językowe) |
+| **Decyzje** | ADR 0064 (aplikacje ze Sklepu), 0066 (obraz w skarbcu, katalog, aktualizacje w tle), 0070 (Discord), 0073 (zgodność bazy), 0074 (bez zwłoki), 0094 (własne wersje aplikacji), 0097 (gotowość na nowe aplikacje), 0103 (wersje językowe), 0132 (Spotify) |
 
 | Kod | Co robi |
 |---|---|
@@ -38,7 +38,8 @@ Przepis krok po kroku: `AGENTS.md`, §6 „Nowa aplikacja ze Sklepu”. Każda c
 - `WARSTWA` — z pakietów Debiana w warstwie aplikacji: podana jest jego cała ścieżka w obrazie, w strefie nic się nie
   pobiera, a katalog domowy jest `noexec`. Wzór: aplikacja próbna (`testy/strefa/okno_probne.c`).
 - `PACZKA` — od producenta, gdy Debian programu nie ma, a jego plików nie wolno nam rozpowszechniać: strefa pobiera paczkę
-  sama z adresu w `K1_APL_PACZKI` (tylko HTTPS, tylko hosty producenta). Wzór: Discord.
+  sama z adresu w `K1_APL_PACZKI` (tylko HTTPS, tylko hosty producenta): z przekierowania na najnowszą paczkę (wzór: Discord)
+  albo ze spisu jego repozytorium dla Debiana (wzór: Spotify).
 
 **Silnik**: `CHROMIUM` — start z argumentami Chromium (Wayland, karta) i próbą szybkiej grafiki; `DOKUMENTY` — program, który
 otwiera pliki z Plików (LibreOffice, niżej); `ZWYKLY` — bez argumentów.
@@ -66,11 +67,21 @@ Teksty, arkusze i prezentacje; pliki trzyma K1 (ADR 0104, 0105). Zgoda tylko na 
 - **Suma w `sklep.txt`** liczy się z tabeli pakietów. Zmiana samych plików w `strefy/libreoffice/` jej nie zmienia, więc trzeba
   podnieść wersję ręcznie (`scripts/wersje-aplikacji.py --nowa libreoffice X.Y.Z`).
 
+## Spotify (strefa 9, `PACZKA`)
+Muzyka i podcasty (ADR 0132). Zgody: internet i głośniki — bez mikrofonu, plików i powiadomień.
+- **Warstwa:** `strefy/spotify.txt` — biblioteki z Debiana, serwer dźwięku i szyna sesji (`dbus-daemon`), bez której okno Spotify się nie otwiera.
+- **Program** pobiera strefa z `repository.spotify.com`: spis pakietów podaje najnowszą wersję, rozmiar i SHA-256, a K1 bierze z pakietu `.deb`
+  tylko folder `usr/share/spotify`. Pierwsze pobranie to ok. 180 MB, na dysku ok. 390 MB. O nową wersję strefa pyta przy każdym otwarciu.
+- **Logowanie:** kodem QR z telefonu. Przycisk „Zaloguj się” mówi tylko „Przekierowanie do przeglądarki”: strefa jej nie ma. Kod obok działa dalej.
+- **Ustawienia K1** (raz, przy pierwszym starcie): zamknięcie okna kończy program, muzyka w pamięci podręcznej zajmuje do 1 GiB.
+- **Miejsce:** dysk sesji rośnie od 2 do 4 GiB, a 1 GiB czeka na następną wersję (ADR 0131).
+- **Test:** `scripts/test-spotify.sh` z programem próbnym; prawdziwy Spotify — `testy/stanowisko/spotify.py` (`docs/TESTY.md`).
+
 ## Pytanie przed instalacją (ADR 0107)
 Aplikacja, która otwiera pliki otwierane dziś przez inny program, po „Zainstaluj” pyta: „Co ma otwierać LibreOffice?”
 (`src/aplikacje/sklep/pytania.c`). Wiersz to rodzaj plików z polem wyboru i dopiskiem „teraz: Przeglądarka · Ogólna”; zaznaczone jest tylko to,
 co użytkownik wybrał wcześniej. „Zainstaluj” zapisuje wybór w ustawieniach otwierania i zaczyna pobieranie, „Anuluj” nie zmienia nic.
-Aplikacja bez takich plików (Discord) instaluje się od razu.
+Aplikacja bez takich plików (Discord, Spotify) instaluje się od razu.
 
 ## Katalog Sklepu (format 2, `k1_sklep.h`)
 - **Gdzie:** stałe wydanie wstępne `k1-sklep`: `k1-sklep2.bin` (Główna), `k1-sklep2-beta.bin` (Beta, flaga
@@ -153,7 +164,7 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
   kółkiem i dwoma palcami, gdy się nie mieści (`src/przybornik/k1_przewijane.h`).
 - **Skąd są aplikacje:** na dole okna stoi „Aplikacje pochodzą z publicznego repozytorium K1 na GitHubie. K1 i Sklep są open source.”
   Tak jest z każdą warstwą: to plik wydania `k1-sklep`. O kodzie samej aplikacji mówi słowo przy jej wersji: pakiety Debiana
-  (dział `main`) to „open source”, a paczka producenta (`paczka_mib` ≠ 0, np. Discord) to „zamknięty kod”.
+  (dział `main`) to „open source”, a paczka producenta (`paczka_mib` ≠ 0: Discord, Spotify) to „zamknięty kod”.
 - **Ustawienia → Aplikacje → „Ze Sklepu”** (gdy jest choć jedna): „Zajmuje ok. N MB”, „Ma dostęp do: …” (zgody z wiersza,
   tylko do odczytu), „Pamięta | Zapomina” (dysk aplikacji), „Szybka grafika i filmy” (tylko gdy karta to umie), „Mikrofon”
   (tylko wiersz ze zgodą; włączony po instalacji), „Pobrane od razu w Plikach”
@@ -186,9 +197,11 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
 | host `test_sklep`, `fuzz_sklep` | format 2 i odczyt formatu 1, wybór wpisu, adres obrazu, miejsca po przerwanej pracy, spis z zablokowanego skarbca; NEGATYWNE: zmieniony bajt, inny klucz, bez podpisu, zła kolejność i powtórzenia stref, zła linia, wersja 0, za dużo wpisów, bajty za końcem |
 | host `test_katalog_sklepu` | `katalog-sklepu.py` na prawdziwym narzędziu `wydanie`: nowa wersja, nowa zgodność, odbicie Głównej w Becie, katalog angielski, sprzątanie; `robot-aplikacje.sh`: sama migawka, nowe pakiety, błąd aplikacji |
 | host `test_aplikacje_sklepu` | przepis z `AGENTS.md` na kopii repozytorium: każdy brak ma swój komunikat; na końcu komplet |
-| host `test_paczka`, `fuzz_paczka` | czytnik paczki producenta: tar i gzip, ścieżki poza katalogiem, dowiązania, urwane archiwum |
+| host `test_rozpakuj`, `fuzz_rozpakuj` | czytnik paczki producenta: tar, gzip i `.deb`, ścieżki poza katalogiem, dowiązania, urwane archiwum |
+| host `test_aplikacja_spis`, `fuzz_aplikacja_spis` | spis repozytorium producenta: najnowsza wersja w porządku Debiana, adres pakietu; NEGATYWNE: zła suma, ścieżka z `..`, ucięty wpis |
 | przy budowie | numery i UID-y stref, dekoderów i pośredników bez powtórzeń (`k1_uslugi.c`) |
 | QEMU `scripts/test-sklep.sh` | katalog z serwera testowego (NEGATYWNE: zepsuty, wpis nieznanej strefy, brak katalogu angielskiego), instalacja, okno programu z warstwy i kliknięcie w nie, aktualizacja w tle, zmiana języka K1 — katalog i obraz angielski, powrót do polskiego; NEGATYWNE: nowy obraz ze złym drzewem — powrót do starego; usunięcie z danymi, Ustawienia po nazwach |
 | QEMU `scripts/test-discord.sh` (poza kompletem) | droga `PACZKA` z serwera testowego; prawdziwy Discord — stanowisko (`docs/TESTY.md`) |
+| QEMU `scripts/test-spotify.sh` (poza kompletem) | ta sama droga ze spisu repozytorium: wersje, zła suma i zły pakiet, pełny dysk sesji i nowa wersja na nim, szyna sesji |
 | QEMU `scripts/test-libreoffice.sh` (poza kompletem) | prawdziwy LibreOffice z budowy: instalacja ze Sklepu, okno zapisu K1, Ctrl+S w oryginale, dwuklik w dokument, jedna wersja sprzed otwarcia w Koszu; NEGATYWNE: nazwy pliku nie ma w logu |
 | stanowisko `libreoffice.py`, `okno_plikow.py`, `dokumenty.py` | to samo okno bez maszyny, w kilka minut (`docs/TESTY.md`) |

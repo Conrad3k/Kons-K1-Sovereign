@@ -54,12 +54,18 @@ OBRAZY = [("baza", ["libc-bin", "curl", "ca-certificates", "libdrm2", "libelf1t6
 # wymaga libpulse.so.0. 0.20.15 (#15): pulseaudio — discord_voice.node i Chromium wykrywają mikrofon i wyjście dźwięku
 # przez serwer PulseAudio; gosc uruchamia go tylko z modułami ALSA (wyjście, a wejście wyłącznie przy włączonym
 # mikrofonie), gniazdem lokalnym w /run/k1/pulse/native i usypianiem bezczynnego urządzenia (timeout=1).
+# Spotify (0.32.6, ADR 0132): to, czego program i jego libcef.so potrzebują spoza bazy (`readelf -d` na 1.3.4) i co wymienia
+# jego pakiet .deb — bez xdg-utils (skrypty powłoki) i libgbm1 (daje ją nasza Mesa); libpulse0 z serwerem jak u Discorda.
+# Samego Spotify w warstwie nie ma — paczkę producenta pobiera program startowy w strefie.
 # LibreOffice (0.28.5): Writer, Calc, Impress i Math w wersji GTK (ADR 0105: okna plików zastępuje moduł K1), polski
 # interfejs (angielski ma w sobie), słowniki polski i angielski oraz czcionki o wymiarach czcionek Worda (Liberation —
 # Arial i Times New Roman, Carlito — Calibri, Caladea — Cambria), żeby cudzy dokument miał ten sam układ stron. locales-all
 # — język, miary i format strony bierze z ustawień języka systemu; z pakietu zostają dwa (strefy/libreoffice/warstwa.sh).
 APLIKACJE = [("discord", ["libnss3", "libxss1", "libxtst6", "libnotify4", "libpulse0", "pulseaudio"],
               "warstwy Discorda na obrazie bazowym — biblioteki bez samego Discorda (0.14.0 krok 3, ADR 0070)"),
+             ("spotify", ["libnss3", "libayatana-appindicator3-1", "libxss1", "libxtst6", "libpulse0", "pulseaudio",
+                          "dbus-daemon"],  # without a session bus its window never opens (gosc/szyna.c)
+              "warstwy Spotify na obrazie bazowym — biblioteki bez samego Spotify (0.32.6, ADR 0132)"),
              ("libreoffice", ["libreoffice-core", "libreoffice-writer", "libreoffice-calc", "libreoffice-impress",
                               "libreoffice-math", "libreoffice-gtk3", "libreoffice-l10n-pl", "hunspell-pl",
                               "hunspell-en-gb", "hunspell-en-us", "hyphen-pl", "mythes-pl", "fonts-liberation",
@@ -74,8 +80,9 @@ CZCIONKI = ["fonts-noto-cjk", "fonts-noto-color-emoji"]
 APLIKACJE_EN = {}
 # Pakiety pomijane tylko dla wybranych aplikacji ze Sklepu (opcjonalne moduły pulseaudio, których K1 nie ładuje:
 # GStreamer/RTP, WebRTC AEC, korektor FFTW, SM/ICE dla X11 — sprawdzone `readelf -d` na binariach i użytych modułach).
-POMIN_APL = {"discord": {"libgstreamer1.0-0", "libgstreamer-plugins-base1.0-0", "libwebrtc-audio-processing-1-3",
-                         "libfftw3-single3", "libice6", "libsm6"},
+POMIN_PULSE = {"libgstreamer1.0-0", "libgstreamer-plugins-base1.0-0", "libwebrtc-audio-processing-1-3",
+               "libfftw3-single3", "libice6", "libsm6"}
+POMIN_APL = {"discord": POMIN_PULSE, "spotify": POMIN_PULSE,
              # 0.28.5: the build without a window; the locale and language lists (the zone has C.UTF-8 and LANGUAGE), the
              # programs of GnuPG (signing documents — its library stays, LibreOffice links it) and Debian's scripts
              "libreoffice": {"libreoffice-core-nogui", "locales", "libc-l10n", "iso-codes", "gnupg", "gnupg-l10n", "gpg",
@@ -148,7 +155,7 @@ def spelnia(wersja, op, wymagana):
 def rozwiaz(pakiety, korzenie, juz, pomin=()):
     """The packages `korzenie` need, without those `juz` (an image below) has. A dependency `juz` gives must be met
     by its version there (0.25.0, ADR 0094): a layer never needs a newer image below than the one it is built on."""
-    pomin = POMIN | set(pomin)
+    pomin = (POMIN | set(pomin)) - set(korzenie)  # 0.32.6: what an application names itself, it gets (dbus-daemon)
     dostarcza = {}
     for n, p in pakiety.items():
         for d in p.get("Provides", "").split(","):

@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.4 (Beta) — Discord znów się aktualizuje i ma powiadomienia, dysk aplikacji rośnie; Główna: 0.32.1 (Bluetooth i powiadomienia).
+Stan: 0.32.6 (Beta), 0.32.5 (Główna) — Spotify w Sklepie, aktualizacje aplikacji zawsze znajdują miejsce.
 Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
 Data: 2026-12-27.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -14,11 +14,6 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
   
 0. TERAZ
 -----------------------------------------------
-    [x] 0.32.2 (Beta): przegląd zgodności — plany zasilania, bateria, klawisze i sterowniki laptopów, karty SD i eMMC, starsze karty Wi-Fi i kodeki (ADR 0129)
-    [x] 0.32.3 (Beta): karty Wi-Fi na USB, internet z telefonu z Androidem, brakujące pliki kart Intela, starsze dyski, Radeony i laptopy (ADR 0130)
-    [x] 0.32.4 (Beta): dysk aplikacji rośnie, gdy brakuje miejsca — Discord z „Update failed” (#191, ADR 0131); powiadomienia z Discorda (ADR 0128)
-    [ ] gdy właściciel sprawdzi 0.32.4 na laptopach i da słowo: przeniesienie na Główną (z nią 0.32.2 i 0.32.3). Do tego czasu Główna nie otworzy
-        dysku, który urósł w Becie (ADR 0131 pkt 5)
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
     [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
@@ -86,6 +81,10 @@ Laptop i zasilanie:
         (WPA2-Enterprise, eduroam), sieci ukryte; losowy adres karty; logowanie na stronie w sieciach otwartych
     [ ] Bluetooth: mikrofon słuchawek (HFP), ich przyciski (AVRCP), klawiatura na ekranie hasła, AR3011/AR3012; IPv6
     [ ] K1 na stare laptopy 32-bit / BIOS jako boczna wersja, po 1.0 (Kons-OS#99)
+
+Aplikacje ze Sklepu:
+    [ ] linki z aplikacji otwierane w Przeglądarce K1 (Spotify: „Zaloguj się”; Discord: linki z rozmów) — za zgodą użytkownika, bez
+        drogi z powrotem do strefy
 
 Wygląd i okna:
     [ ] skale ponad 150 % i kroki drobniejsze niż 25 % (4K na małym ekranie); skala w strefie bez ponownego otwarcia
@@ -161,30 +160,23 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.32.4 BETA — dysk aplikacji rośnie (zgłoszenie #191 zamyka się dopiero, gdy Discord ruszy na Zephyrusie):
-  [ ] Zephyrus: Discord BEZ wcześniejszego usuwania danych — aktualizacja przechodzi, konto dalej zalogowane; drugi start już bez aktualizacji
-  [ ] Discord zminimalizowany, ktoś przysyła wiadomość: pigułka w prawym górnym rogu, pod kursorem treść, kliknięcie pokazuje okno Discorda;
-      Ustawienia → Powiadomienia mają wiersz „Discord”, wyłączony — nic się nie pokazuje
-  [ ] przeglądarka i LibreOffice jak dotąd: karty, logowania i pliki na miejscu, powiadomienia ze stron też
+0.32.6 BETA — Spotify (ADR 0132; konto i dźwięk sprawdzi tylko laptop):
+  [ ] Sklep → Spotify → „Zainstaluj” → „Otwórz”: ekran startu pokazuje „Pobieram: Spotify… N %”, potem ekran logowania z kodem
+  [ ] zeskanuj kod telefonem: Spotify loguje się i gra; dźwięk bez przerw, głośność z paska K1 działa
+  [ ] zamknij okno i otwórz Spotify jeszcze raz: dalej zalogowany, bez ponownego pobierania
+  [ ] płynność przewijania i ile pamięci zajmuje po godzinie (Zasoby) — na każdym laptopie
+  [ ] Discord po aktualizacji K1 startuje jak dotąd (paczka idzie teraz przez dysk)
 
-0.32.3 BETA — karty na USB i starszy sprzęt (prawdziwych kart Wi-Fi na USB i starych Radeonów QEMU nie udaje):
+Sprzęt, którego dotyczą 0.32.2 i 0.32.3 — do sprawdzenia przy okazji (QEMU go nie udaje):
   [ ] telefon z Androidem kablem, w telefonie „Tethering przez USB”: okienko „Podłączono nową kartę sieciową”, „Pozwól” — strona się otwiera, a Ustawienia →
       Sieć → Karty sieciowe mówią „Telefon: internet przez USB”
-  [ ] karta Wi-Fi na USB, jeśli jest pod ręką: okienko ze zgodą, lista sieci, połączenie; po wyjęciu wraca karta wbudowana. Gdy na liście kart jest
+  [ ] karta Wi-Fi na USB: okienko ze zgodą, lista sieci, połączenie; po wyjęciu wraca karta wbudowana. Gdy na liście kart jest
       „Brak sterownika” — zdjęcie z identyfikatorem
-  [ ] wszystkie laptopy: Wi-Fi, obraz i start jak w 0.32.2; Zephyrus — druga karta dalej śpi (Zasoby)
   [ ] ktoś z komputerem sprzed 2015 (np. Celeron J1800): Wi-Fi i internet z telefonu
+  [ ] karta SD w czytniku X230 i IdeaPada: „Karta SD” w Plikach, kopia w obie strony, „Wysuń”
+  [ ] raport na pendrive — dział „Energia” mówi, ile wątków procesora, jakie turbo i profil laptopa ustawił plan
 
-0.32.2 BETA — zgodność (żadnego z trzech laptopów nie powinna zepsuć; QEMU nie ma sterowników laptopów):
-  [ ] X230: Fn+F4 usypia; głośność, wyciszenie mikrofonu i jasność działają jak dotąd; przełącznik radia z boku; karta SD w czytniku —
-      „Karta SD” w Plikach, kopia w obie strony, „Wysuń”; gładzik i czerwony wodzik
-  [ ] IdeaPad: klawisze Fn (jasność, głośność, radio, gładzik) jak dotąd, Wi-Fi włącza się samo; karta SD w czytniku
-  [ ] Zephyrus: Fn+F11 usypia (dotąd bez działania); plan zasilania i wentylatory jak w 0.32.0
-  [ ] Sklep: na dole okna skąd są aplikacje, przy wersji „open source” (LibreOffice) i „zamknięty kod” (Discord)
-  [ ] wszystkie: Ustawienia → Bateria → Zasilanie, każdy plan po kolei na baterii i z zasilaczem; raport na pendrive — dział „Energia” mówi,
-      ile wątków procesora, jakie turbo i profil laptopa ustawił plan; start nie jest wyraźnie dłuższy
-
-0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA i 0.32.0 BETA (z nią 0.31.5 BETA) właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
+0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA, 0.32.0 BETA (z nią 0.31.5 BETA) i 0.32.4 BETA (z nią 0.32.2 i 0.32.3 BETA) właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
   [ ] VirtualBox, nowa maszyna z ISO bez zmieniania kart: ekran powitalny z wyborem języka, sieć, dźwięk próby; Przeglądarka mówi, że
       nie ma jej na płycie. Do sprawdzenia przy okazji: obraz USB jako dysk maszyny z „Enable Nested VT-x/AMD-V” i przeglądarka w niej
   [ ] raport na pendrive: „W+X mappings: passed” i wiersz „microcode: … revision …”

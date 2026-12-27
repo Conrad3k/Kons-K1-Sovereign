@@ -129,11 +129,11 @@ static int z_paczki(const struct apl_strefy *a, int ster, int test, char *sciezk
 
 #define ENV_MAKS 24
 
-/* The program's environment: no D-Bus in the zone (GSettings not in dconf), the relay as the proxy, PulseAudio when it
- * runs. LANG: LibreOffice takes its language, the measures and the page from it (its layer has these two).
+/* The program's environment: GSettings not in dconf (it needs D-Bus), the relay as the proxy, PulseAudio and the session
+ * bus when they run. LANG: LibreOffice takes its language, the measures and the page from it (its layer has these two).
  * przekaznik/http.c serves the relay's HTTP CONNECT: Discord's updater knows no SOCKS5; Chromium and curl take the same
  * from the environment. */
-static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS])
+static void srodowisko(const struct apl_strefy *a, int pulse, int szyna, char *env[ENV_MAKS])
 {
     static char *const wspolne[] = {
         "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config", "XDG_RUNTIME_DIR=/run/k1",
@@ -160,6 +160,8 @@ static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS
         env[n++] = z_pulse[0];
         env[n++] = z_pulse[1];
     }
+    if (szyna)
+        env[n++] = "DBUS_SESSION_BUS_ADDRESS=" SZYNA_ADRES;
     env[n] = NULL;
 }
 
@@ -234,7 +236,7 @@ void aplikacja(int ster, int test)
         return;
     }
     ustawienia(a);
-    srodowisko(a, pulse_serwer(ster), env);
+    srodowisko(a, pulse_serwer(ster), szyna_start(), env);
     apl_pliki_program(program, env);
     uruchamiaj(&s, a, program, wersja, env);
     sesja_koniec(&s);
