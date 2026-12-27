@@ -11,6 +11,52 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.6] — 2026-12-27
+
+**Spotify comes to the Store: your music and podcasts in a window of their own, with sign-in from your phone.**
+
+### Added
+- **Spotify** in the Store. On its first start K1 downloads it from Spotify itself (about 180 MB) and shows the progress. It runs in its own micro-machine: it may use the internet and the speakers, and sees neither your files nor your microphone.
+- **Sign in with your phone:** scan the code on Spotify's first screen. Nothing to type.
+- Spotify speaks the language of K1, Polish or English, and closing its window ends it.
+
+### Changed
+- **Updates of apps always find room.** Every time you open Spotify, K1 looks for a newer version and puts it beside the old one; the app's disk grows from 2 GB up to 4 GB for that. If even that is not enough, the old version makes room, but only after the whole new one has been downloaded and checked. A broken download never costs you the app you have. The same now holds for Discord.
+- **Packages of Discord and Spotify go straight to the disk** instead of the memory, so a download no longer takes hundreds of megabytes of RAM.
+
+### Good to know
+- The button “Log in” on Spotify's screen only says that a browser is opening; Spotify's micro-machine has none. The code beside it keeps working.
+- Spotify is not open source; the Store says so on its card.
+
+### Under the hood
+- K1 reads the package list of Spotify's own Debian repository, takes the newest version and checks its size and SHA-256. From the package it takes only the program's folder; installation scripts are never read or run (ADR 0132).
+- Spotify opens no window without a D-Bus session bus, so its layer has one. It exists only in Spotify's micro-machine; no other app gets it.
+- The reader of packages works in pieces of 64 KB and goes through a package twice: first it checks everything, then it writes. New host tests and fuzzing cover the list and the `.deb` format, and `scripts/test-spotify.sh` fills the disk to its end and updates the app on it.
+
+### Po polsku
+
+**Spotify jest w Sklepie: muzyka i podcasty we własnym oknie, z logowaniem telefonem.**
+
+Opis w K1: Spotify w Sklepie: muzyka i podcasty we własnym oknie. Zalogujesz się telefonem, skanując kod z ekranu. Aktualizacje Spotify i Discorda zawsze znajdą miejsce na dysku.
+
+### Dodane
+- **Spotify** w Sklepie. Przy pierwszym uruchomieniu K1 pobiera go od samego Spotify (ok. 180 MB) i pokazuje postęp. Działa we własnej mikro-maszynie: ma dostęp do internetu i głośników, a nie widzi plików w K1 ani mikrofonu.
+- **Logowanie telefonem:** zeskanuj kod z pierwszego ekranu Spotify. Niczego nie wpisujesz.
+- Spotify mówi w języku K1, po polsku albo po angielsku, a zamknięcie okna kończy program.
+
+### Zmienione
+- **Aktualizacje aplikacji zawsze znajdą miejsce.** Przy każdym otwarciu Spotify K1 sprawdza, czy jest nowsza wersja, i kładzie ją obok starej; dysk aplikacji rośnie po to od 2 do 4 GB. Gdy i to nie wystarczy, stara wersja robi miejsce, ale dopiero wtedy, gdy cała nowa jest pobrana i sprawdzona. Zepsute pobieranie nigdy nie zabierze działającej aplikacji. Od teraz tak samo jest z Discordem.
+- **Paczki Discorda i Spotify trafiają od razu na dysk**, a nie do pamięci, więc pobieranie nie zajmuje już setek megabajtów RAM-u.
+
+### Warto wiedzieć
+- Przycisk „Zaloguj się” na ekranie Spotify mówi tylko, że otwiera przeglądarkę, a mikro-maszyna Spotify jej nie ma. Kod obok dalej działa.
+- Spotify ma zamknięty kod; mówi o tym jego karta w Sklepie.
+
+### Technika
+- K1 czyta spis pakietów z repozytorium Spotify dla Debiana, bierze najnowszą wersję i sprawdza jej rozmiar i SHA-256. Z pakietu bierze tylko folder programu; skryptów instalacyjnych nikt nie czyta ani nie uruchamia (ADR 0132).
+- Bez szyny sesji D-Bus Spotify nie otwiera okna, więc jego warstwa ją ma. Istnieje tylko w mikro-maszynie Spotify; inne aplikacje jej nie dostają.
+- Czytnik paczek pracuje kawałkami po 64 KB i przechodzi paczkę dwa razy: najpierw wszystko sprawdza, potem zapisuje. Nowe testy na hoście i fuzzing obejmują spis i format `.deb`, a `scripts/test-spotify.sh` zapełnia dysk do końca i aktualizuje na nim aplikację.
+
 ## [0.32.5] — 2026-12-27
 
 **K1 runs on many more computers, Discord updates again and shows its messages: everything from the last three Betas, now on the Main branch.**
