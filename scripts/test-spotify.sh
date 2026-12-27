@@ -16,7 +16,7 @@
 #   7. NEGATYWNE: na pełnym dysku zły pakiet 1.0.3 — stara wersja zostaje, bo znika dopiero po sprawdzeniu nowej (kod 52)
 #   8. na pełnym dysku dobry pakiet 1.0.4 — mimo braku miejsca na dwie wersje aktualizacja się udaje (kod 51)
 #   9. bez odpowiedzi producenta — wersja z dysku 1.0.4 (kod 51)
-#  10. Menu Start i Ustawienia → Aplikacje: Spotify z ikoną, bez przełącznika „Mikrofon” (zrzuty)
+#  10. Menu Start i Ustawienia → Aplikacje: Spotify z ikoną, bez przełącznika „Mikrofon”; Sklep po polsku i angielsku (zrzuty)
 #   + w logu K1 żadnego adresu serwera (niezmiennik 8), K1 żyje.
 # Poza pełnym kompletem (scripts/testy.sh, CI): uruchamia go czat, który pracuje nad tą aplikacją (decyzja właściciela
 # 2026-12-02). Bez KVM ok. 15 min. Dowody: build/testy/spotify.log i spotify-*.png.
@@ -48,6 +48,7 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj 
 cat > "$K1_BUDOWA/spotify.py" <<'PY'
 import hashlib, http.server, io, os, re, ssl, subprocess, sys, tarfile, threading
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
+import k1jezyk
 from k1qemu import Maszyna
 repo, out, limit, cmdline, znak, dane_img, obraz, katalog, probny, galaz = sys.argv[1:11]
 limit = float(limit)
@@ -214,6 +215,26 @@ def nazwy():
 sprawdz("Ustawienia → Aplikacje: karta Spotify, bez przełącznika „Mikrofon”",
         q.czekaj_na(lambda: any(n.endswith(" 9") for n in nazwy()), 60) and "Mikrofon 9" not in nazwy(), str(nazwy()))
 q.zrzut("spotify-ustawienia")
+
+
+def okno_sklepu(jezyk):  # the card of Spotify in the Sklep
+    q.klik_w("Pasek", "Start", "ikona", czas=60)
+    q.czekaj_na_element("Menu Start", "Wyłącz", czas=60)
+    q.przewin_do("Menu Start", "Sklep")
+    q.klik_w("Menu Start", "Sklep", "wiersz")
+    ok = q.czekaj_na_element("Sklep", "Spotify", czas=120) and q.klik_w("Sklep", "Spotify") and \
+        q.czekaj_na_element("Sklep", "Otwórz", czas=60)
+    q.zrzut(f"spotify-sklep-{jezyk}")
+    return ok
+
+
+sprawdz("Sklep: Spotify na liście i jego karta, po polsku", okno_sklepu("pl"))
+n = q.ile(r"K1-NADZORCA: język: angielski")
+q.klik_w("Pasek", "Ustawienia", czas=60)
+q.klik_w("Ustawienia", "Wygląd", "zakladka", czas=60)
+q.klik_w("Ustawienia", "English", czas=60)
+q.angielski = k1jezyk.tabela()
+sprawdz("…i po angielsku", czekaj(r"K1-NADZORCA: język: angielski", od=n, czas=60) and okno_sklepu("en"))
 t = q.tekst()
 sprawdz("K1 żyje: bez paniki jądra, zabronionych wywołań i awarii usług", "Kernel panic" not in t and
         "zabronione wywołanie" not in t and "K1-TEST: spotify: koniec scenariusza" in t)
