@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.0 (Beta) — powiadomienia; Główna: 0.31.1.
+Stan: 0.32.1 (Główna i Beta) — Bluetooth i powiadomienia.
 Następny temat: do ustalenia przez właściciela.
 Data: 2026-12-27.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -14,8 +14,6 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
   
 0. TERAZ
 -----------------------------------------------
-    [x] 0.32.0 (Beta): powiadomienia w prawym górnym rogu, pod dzwonkiem i w Ustawieniach: nowa wersja K1 i strony z Przeglądarki (ADR 0128)
-    [ ] gdy właściciel sprawdzi Betę na laptopach i da słowo: jedno wydanie na Główną z najnowszej Bety (Bluetooth, rodziny kart, powiadomienia; decyzja właściciela 2026-12-26)
     [~] zgłoszenie #179: transmisje na żywo z YouTube — brakowało dźwięku AAC; poprawka w 0.32.0, właściciel sprawdza na Zephyrusie
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
@@ -153,21 +151,7 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.32.0 BETA — powiadomienia i transmisje na żywo:
-  [ ] Przeglądarka, sesja Ogólna: strona, która pyta o powiadomienia (np. poczta albo komunikator w przeglądarce) — zgoda w Firefoksie, potem
-      pigułka w prawym górnym rogu, karta pod kursorem, kliknięcie wraca do okna sesji; druga karta albo inne okno na wierzchu
-  [ ] „Nie przeszkadzać” i wyłączenie sesji w Ustawienia → Powiadomienia; film na pełnym ekranie — nic się na nim nie pokazuje
-  [ ] nowa wersja K1: przy następnej Becie pigułka „Jest nowa wersja K1”, „Zainstaluj” i „Później”
-  [ ] Zephyrus, Szybka grafika: transmisja na żywo z YouTube rusza i gra z dźwiękiem (#179)
-
-0.31.5 BETA — Bluetooth i rodziny kart (QEMU nie ma ani prawdziwej karty Bluetooth, ani karty graficznej):
-  [ ] IdeaPad (Qualcomm) i Zephyrus (MediaTek): znak Bluetooth na górnym pasku, mysz, klawiatura i słuchawki — parowanie, ponowny
-      start (łączą się same), „Rozłącz”, „Zapomnij”. X230: czy jego karta w ogóle się pokazuje i czy klawisz radia ją wyłącza
-  [ ] słuchawki: film z YouTube w sesji (obraz zgodny z dźwiękiem), pół godziny muzyki bez przerw, także przy pobieraniu przez Wi-Fi
-  [ ] uśpienie i pobudka z połączoną myszą i słuchawkami; mysz bez ruchu przez kwadrans (śpi i wraca)
-  [ ] szybka grafika i filmy na IdeaPadzie i Zephyrusie działają jak w 0.31.1 (Ustawienia → Przeglądarka)
-
-0.30.0 BETA, 0.30.2 BETA i 0.31.0 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej (2026-12-26). Zostaje:
+0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA i 0.32.0 BETA (z nią 0.31.5 BETA) właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
   [ ] VirtualBox, nowa maszyna z ISO bez zmieniania kart: ekran powitalny z wyborem języka, sieć, dźwięk próby; Przeglądarka mówi, że
       nie ma jej na płycie. Do sprawdzenia przy okazji: obraz USB jako dysk maszyny z „Enable Nested VT-x/AMD-V” i przeglądarka w niej
   [ ] raport na pendrive: „W+X mappings: passed” i wiersz „microcode: … revision …”
