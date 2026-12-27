@@ -1,8 +1,9 @@
 #!/bin/sh
-# FFmpeg dla strefy przeglądarki — filmy H.264 (0.13.2 krok 2, ADR 0049 pkt 8, ADR 0063 pkt 7): Firefox w strefie
-# rozpakowuje H.264 tylko systemowym FFmpeg (wbudowane ffvpx ma VP8, VP9, AV1) — bez niego filmy H.264 nie grały wcale.
+# FFmpeg dla strefy przeglądarki — filmy H.264 i dźwięk AAC (ADR 0049 pkt 8, ADR 0063 pkt 7): Firefox w strefie
+# rozpakowuje je tylko systemowym FFmpeg (wbudowane ffvpx ma VP8, VP9, AV1, a z dźwięku Opus, Vorbis, MP3, FLAC) — bez niego
+# filmy H.264 nie grają wcale, a bez AAC nie ruszają transmisje na żywo (mają dźwięk tylko w AAC) i zwykłe pliki .mp4 z dźwiękiem.
 # Mała własna budowa zamiast pakietu Debiana (ten ciągnie kilkadziesiąt bibliotek): tylko libavcodec i libavutil,
-# dekoder i parser H.264, VA-API (h264_vaapi — w sesji z filmami kartą, krok 4), LGPL (bez --enable-gpl), bez
+# dekoder i parser H.264, dekoder AAC, VA-API (h264_vaapi — w sesji z filmami kartą, krok 4), LGPL (bez --enable-gpl), bez
 # programów, z --enable-small (ADR 0049 pkt 8) i asemblerem x86 (nasm — szybkie rozpakowanie procesorem).
 # Linkowana z bibliotekami komputera budowy (Ubuntu 24.04, glibc 2.39; nagłówki libva z libva-dev), w strefie działa
 # z bibliotekami Debiana 13 (glibc 2.41, libva2 i libva-drm2 z tabeli strefy) — jak nasza Mesa.
@@ -42,15 +43,16 @@ done <"$TABELA"
 ZR=$(find "$B/zr" -mindepth 1 -maxdepth 1 -type d -name 'ffmpeg-*')
 [ -d "$ZR" ] || blad "brak źródeł FFmpeg"
 
-info "ffmpeg: konfiguracja (libavcodec + libavutil, H.264 i VA-API, LGPL)"
+info "ffmpeg: konfiguracja (libavcodec + libavutil, H.264, AAC i VA-API, LGPL)"
 # --disable-autodetect: nothing from the build computer gets in by itself (X11, libdrm, zlib…); VA-API named explicitly.
 (cd "$ZR" && ./configure --prefix=/usr --libdir=/usr/lib/x86_64-linux-gnu --shlibdir=/usr/lib/x86_64-linux-gnu \
     --enable-shared --disable-static --disable-programs --disable-doc --disable-debug --disable-autodetect \
     --disable-everything --disable-network --disable-avformat --disable-avdevice --disable-avfilter --disable-swscale \
-    --disable-swresample --enable-small --enable-vaapi --enable-decoder=h264 --enable-parser=h264 \
+    --disable-swresample --enable-small --enable-vaapi --enable-decoder=h264,aac --enable-parser=h264 \
     --enable-hwaccel=h264_vaapi) >"$B/konfiguracja.log" 2>&1 ||
     { tail -20 "$B/konfiguracja.log"; tail -30 "$ZR/ffbuild/config.log"; blad "ffmpeg: konfiguracja nieudana"; }
 grep -q "^#define CONFIG_H264_VAAPI_HWACCEL 1" "$ZR/config_components.h" || blad "ffmpeg: bez h264_vaapi (libva?)"
+grep -q "^#define CONFIG_AAC_DECODER 1" "$ZR/config_components.h" || blad "ffmpeg: bez dekodera AAC"
 grep -q '^#define CONFIG_GPL 0' "$ZR/config.h" || blad "ffmpeg: włączone części GPL"
 info "ffmpeg: budowa"
 make -C "$ZR" -j"$(nproc)" >"$B/budowa.log" 2>&1 || { tail -20 "$B/budowa.log"; blad "ffmpeg: budowa nieudana"; }

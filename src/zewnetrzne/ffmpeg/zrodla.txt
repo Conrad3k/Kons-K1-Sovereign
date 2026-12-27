@@ -1,6 +1,6 @@
-# FFmpeg dla strefy przeglądarki — filmy H.264 (0.13.2 krok 2, ADR 0049 pkt 8, ADR 0063 pkt 7; docs/ZALEZNOSCI.md) — jedna
+# FFmpeg dla strefy przeglądarki — filmy H.264 i dźwięk AAC (0.13.2 krok 2, ADR 0049 pkt 8, ADR 0063 pkt 7; docs/ZALEZNOSCI.md) — jedna
 # tabela. scripts/zbuduj-ffmpeg.sh pobiera archiwum raz z deb.debian.org (wersja z Debiana 13 „trixie” — ta, którą Debian
-# łata w poprawkach bezpieczeństwa), sprawdza sumę i buduje tylko libavcodec + libavutil: dekoder i parser H.264 oraz
+# łata w poprawkach bezpieczeństwa), sprawdza sumę i buduje tylko libavcodec + libavutil: dekoder i parser H.264, dekoder AAC oraz
 # VA-API (h264_vaapi), LGPL (bez części GPL), bez programów. Suma jak w pliku .dsc Debiana (ffmpeg_7.1.5-0+deb13u1).
 # Firefox ESR 153 ładuje libavcodec.so.62 … .53 (dom/media/platforms/ffmpeg/FFmpegRuntimeLinker.cpp) — FFmpeg 7.1 daje 61.
 # Kolumny: adres | SHA-256. Nowa wersja: nowy wiersz (stary usunąć), nowa suma z .dsc, zbuduj-ffmpeg.sh (opcje, nazwy
