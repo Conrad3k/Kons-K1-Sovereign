@@ -8,6 +8,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "k1_log.h"
 #include "k1_memfd.h"
 #include "k1_powiad.h"
 #include "k1_test_host.h"
@@ -217,6 +218,32 @@ static void wycofane(void)
     EXPECT(n_ramek == 0);
 }
 
+static int wpisy;
+static void policz(const char *linia, size_t dl)
+{
+    (void)linia, (void)dl;
+    wpisy++;
+}
+
+/* A hostile zone that says a thousand: one line in nadzorca's log, one more at the zone's end. */
+static void zalew(void)
+{
+    struct k1_komunikat o, k = k1_komunikat_nowy(K1_KOM_STREFA_POWIAD, 70, 3, 0, 0, 0, 0);
+    int fd;
+    k1_log_kopia = policz;
+    strefa_powiad_koniec(Z);
+    wpisy = 0;
+    for (int i = 0; i < 1000; i++) {
+        strefa_powiad(Z, &k, -1); /* no text at all */
+        while (odbierz(FD_VMM, K1_KIER_OD_NADZORCY, &o, &fd))
+            EXPECT(o.typ == K1_KOM_STREFA_POWIAD_ODP && o.a == K1_POWIAD_ZAMKNIETE && fd < 0);
+    }
+    EXPECT(wpisy == 1 && gui_nic());
+    strefa_powiad_koniec(Z);
+    EXPECT(wpisy == 2);
+    k1_log_kopia = NULL;
+}
+
 int main(void)
 {
     int p[2], v[2];
@@ -230,5 +257,6 @@ int main(void)
     zly_tekst();
     odmowy();
     wycofane();
+    zalew();
     return K1_TEST_KONIEC("test_strefa_powiad");
 }

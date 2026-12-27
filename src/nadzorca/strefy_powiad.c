@@ -88,8 +88,8 @@ void strefa_powiad(int strefa, const struct k1_komunikat *k, int fd)
     if (kopia >= 0)
         close(kopia);
     if (czemu != NULL) {
-        if (strefy[strefa].odmowy++ % 64 == 0)
-            k1_log(TAG, "strefa %d: powiadomienie pominięte — %s (%lu)", strefa, czemu, strefy[strefa].odmowy);
+        if (strefy[strefa].odmowy++ == 0) /* once a zone: a hostile one must not fill the log (the rest: at its end) */
+            k1_log(TAG, "strefa %d: powiadomienie pominięte — %s", strefa, czemu);
         odpowiedz(strefa, k->obiekt, K1_POWIAD_ZAMKNIETE);
         return;
     }
@@ -111,5 +111,7 @@ void strefa_powiad_odp(const struct k1_komunikat *k)
 
 void strefa_powiad_koniec(int strefa)
 {
+    if (strefy[strefa].wszystkie + strefy[strefa].odmowy > 0)
+        k1_log(TAG, "strefa %d: powiadomienia %lu, pominięte %lu", strefa, strefy[strefa].wszystkie, strefy[strefa].odmowy);
     memset(&strefy[strefa], 0, sizeof strefy[strefa]);
 }
