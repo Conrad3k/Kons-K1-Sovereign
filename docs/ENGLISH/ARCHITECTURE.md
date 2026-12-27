@@ -1,6 +1,6 @@
 [Polski](../ARCHITEKTURA.md) | **English**
 
-# K1 Architecture — How It Is Built
+# K1 Architecture - How It Is Built
 
 Specification (what and why): [`SPEC.md`](../SPEC.md). Decisions: [`adr/`](../adr/README.md).
 This file describes the **current state**: repository map, build and boot flow, and conventions.
