@@ -53,7 +53,7 @@ NIE_DLA_UZYTKOWNIKA = re.compile(
 BEZ = re.compile(r"k1: (bez tłumaczenia|napis do logu|opis ekranu)")
 # The same in both languages: units, names of products and standards.
 WSPOLNE = set("""B KB MB GB TB KiB MiB GiB W Wh mWh mW V Hz kHz MHz GHz dB ms px min Mb kb OK Kons K1 KONS Wi Fi WiFi USB UEFI BIOS TPM
- NTFS FAT exFAT Windows Linux macOS BitLocker Secure Boot Discord Discorda Firefox GitHub Intel AMD NVIDIA Radeon GeForce Esc Enter Tab Shift
+ NTFS FAT exFAT Windows Linux macOS BitLocker Secure Boot Discord Discorda Spotify Firefox GitHub Intel AMD NVIDIA Radeon GeForce Esc Enter Tab Shift
  Ctrl Alt Del Backspace Delete Home End PDF PNG JPG JPEG GIF BMP TXT MP FLAC WAV Ogg Vorbis IPv DHCP DNS WPA PSK SAE SSID
  IBM Plex Sans Serif Mono CPU GPU RAM SSD HDD NVMe KVM x86 fps CSV M L R T AZERTY QWERTY MAC HDR UTC Raptor Bridge Spatial Audio
  github com https www releases Centrino Advanced Ultimate Realtek Qualcomm Atheros MediaTek Broadcom Virtio virtio PCnet FAST III QEMU Standard VGA

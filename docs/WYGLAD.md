@@ -585,6 +585,12 @@ Zainstalowana aplikacja pojawia się **w menu Start i na dolnym pasku** (da się
   Discorda nie mieścił się w jednym wierszu); „Mikrofon” z przełącznikiem pod „Szybka grafika i filmy” (y + 40, jak na
   kartach sesji przeglądarki) — tylko aplikacja ze zgodą na mikrofon; przyciski i „Pamięta | Zapomina” na y + 94.
 
+## Spotify (ADR 0132)
+- **Ikona:** logo Spotify — koło z trzema falami, `K1_IK_SPOTIFY`, trzy wielokąty (`k1_ikony.c`, tabela `znaki`). W logo fale leżą na zielonym
+  kole, więc na kole w kolorze strefy K1 rysuje same białe fale, dokładnie tam, gdzie ma je logo.
+- **Kolor strefy:** #1DB954 (zielony Spotify).
+- **Bez ukrytego paska:** Spotify nie rysuje własnych przycisków okna; ma je ramka K1.
+
 ## LibreOffice (ADR 0104)
 - **Ikona:** znak LibreOffice — kartka z zagiętym rogiem z Simple Icons („libreoffice”, licencja CC0), trzy wielokąty wypełniane
   regułą parzystości (`k1_ikony.c`, tabela `znaki`), `K1_IK_LIBREOFFICE`; biały na kole w kolorze strefy, jak każda aplikacja ze Sklepu.

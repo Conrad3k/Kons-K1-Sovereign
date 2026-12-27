@@ -34,12 +34,16 @@ def korzen_strefy():  # 0.20.17 (K1_PIASKOWNICA): in the child — ROOT as / by 
     os.setuid(1000)
 
 
+# 0.14.0 step 3: K1_DISCORD=<Discord/ from its package>; 0.32.6: K1_SPOTIFY=<usr/share/spotify from its .deb>
+PACZKA = os.environ.get("K1_DISCORD") or os.environ.get("K1_SPOTIFY")
+szyna = None  # the session bus (Spotify only)
+
 # the zone's root: the image read-only with tmpfs where gosc puts them (gosc/przegladarka.c)
 os.makedirs(ROOT, exist_ok=True)
 sh("mount", "--bind", "-o", "ro", obraz, ROOT)
 for d in ("tmp", "run", "home", "dev"):
     # /home as the session's disk (gosc/dysk.c): nothing runs from it, except in a zone of a maker's package (Discord)
-    opcje = "mode=1777" if d == "tmp" else "mode=0755,noexec" if d == "home" and not os.environ.get("K1_DISCORD") else "mode=0755"
+    opcje = "mode=1777" if d == "tmp" else "mode=0755,noexec" if d == "home" and not PACZKA else "mode=0755"
     sh("mount", "-t", "tmpfs", "-o", opcje, "tmpfs", f"{ROOT}/{d}")
 for n in ("null", "zero", "urandom", "random"):
     open(f"{ROOT}/dev/{n}", "w").close()
@@ -130,25 +134,35 @@ if ELECTRON:
              "LANG": "C.UTF-8", "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client", "LD_LIBRARY_PATH": "/usr/lib/k1"}
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/electron/electron", "--no-sandbox",
                            "--ozone-platform=wayland", "--disable-gpu", "/tmp/app"], stdout=log_f, stderr=log_f, env=env_e)
-elif os.environ.get("K1_DISCORD"):
-    # Discord's package from discord.com (its launcher and updater, unpacked — what gosc/aplikacja.c runs), with no
-    # network on the stand: its own setup window
-    sh("cp", "-a", os.environ["K1_DISCORD"], f"{ROOT}/tmp/Discord")
-    os.makedirs(f"{ROOT}/home/k1/.config", exist_ok=True)
-    # Discord installs itself into ~/.config/discord (~5 min): kept between runs of the stand
-    os.makedirs(f"{praca}/../stanowisko-discord-config", exist_ok=True)
-    sh("mount", "--bind", f"{praca}/../stanowisko-discord-config", f"{ROOT}/home/k1/.config")
+elif PACZKA:
+    # The package of its maker, unpacked — what gosc/aplikacja.c runs: Discord's (its launcher and updater, from
+    # discord.com; with no network on the stand: its own setup window), Spotify's (the whole application)
+    SPOTIFY = not os.environ.get("K1_DISCORD")
+    PROGRAM = "/tmp/paczka/" + ("spotify" if SPOTIFY else "discord")
+    if SPOTIFY:  # nearly 400 MB: not copied into the memory
+        os.makedirs(f"{ROOT}/tmp/paczka")
+        sh("mount", "--bind", "-o", "ro", PACZKA, f"{ROOT}/tmp/paczka")
+        os.makedirs(f"{ROOT}/home/k1/.config/spotify", exist_ok=True)
+        with open(f"{ROOT}/home/k1/.config/spotify/prefs", "w") as f:  # as gosc: K1_SPOTIFY_PREFS (gosc/aplikacja.h)
+            f.write(os.environ.get("K1_SPOTIFY_PREFS") or "ui.minimize_to_tray=false\nstorage.size=1024\n")
+    else:
+        sh("cp", "-a", PACZKA, f"{ROOT}/tmp/paczka")
+        os.makedirs(f"{ROOT}/home/k1/.config", exist_ok=True)
+        # Discord installs itself into ~/.config/discord (~5 min): kept between runs of the stand
+        os.makedirs(f"{praca}/../stanowisko-discord-config", exist_ok=True)
+        sh("mount", "--bind", f"{praca}/../stanowisko-discord-config", f"{ROOT}/home/k1/.config")
     sh("chown", "-R", "1000:1000", f"{ROOT}/home/k1/.config")
     env_d = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_CONFIG_HOME": "/home/k1/.config", "XDG_RUNTIME_DIR": "/run/k1",
              "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "LANG": "C.UTF-8", "LANGUAGE": JEZYK,
-             "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client"}
+             "GSETTINGS_BACKEND": "memory", "WAYLAND_DEBUG": "client", "LD_LIBRARY_PATH": "/usr/lib/k1",
+             "ELECTRON_OZONE_PLATFORM_HINT": "wayland"}
     jezyk_d = ["--lang=en-US" if JEZYK == "en" else "--lang=pl"]  # 0.28.0 (ADR 0103): as gosc/aplikacja.c
     if os.environ.get("K1_PROXY"):  # the stand's own HTTP proxy in place of the zone's relay (HTTP CONNECT, port 1081)
         p = os.environ["K1_PROXY"]
         env_d.update({"HTTPS_PROXY": p, "HTTP_PROXY": p, "https_proxy": p, "http_proxy": p})
         if os.environ.get("K1_CA"):  # a proxy that reads TLS: its certificate for curl/reqwest and for Chromium's NSS
             sh("cp", os.environ["K1_CA"], f"{ROOT}/tmp/ca.crt")
-            env_d["SSL_CERT_FILE"] = "/tmp/ca.crt"
+            env_d["SSL_CERT_FILE"] = env_d["SPOTIFY_SSL_CERT_FILE"] = "/tmp/ca.crt"
             os.makedirs(f"{ROOT}/home/k1/.pki/nssdb")
             sh("certutil", "-N", "-d", f"sql:{ROOT}/home/k1/.pki/nssdb", "--empty-password")
             pem = open(os.environ["K1_CA"]).read().split("-----END CERTIFICATE-----")
@@ -186,18 +200,36 @@ elif os.environ.get("K1_DISCORD"):
             time.sleep(0.1)
         env_d.update({"PULSE_SERVER": "unix:/run/k1/pulse/native", "PULSE_AUTOSPAWN": "no"})
     env_d.update({k: v for k, v in env_p.items() if k == "GTK_MODULES"})  # 0.28.5: K1_OKNO_PLIKOW=1, as in the zone
+    if SPOTIFY:  # 0.32.6: the session bus of its layer, as gosc/szyna.c starts it — without it no window comes
+        os.makedirs(f"{ROOT}/run/k1/szyna")
+        with open(f"{ROOT}/run/k1/szyna/ustawienia", "w") as f:
+            f.write('<busconfig><type>session</type><listen>unix:path=/run/k1/szyna/gniazdo</listen><auth>EXTERNAL</auth>'
+                    '<policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/>'
+                    '<allow own="*"/></policy></busconfig>')
+        sh("chown", "-R", "1000:1000", f"{ROOT}/run/k1/szyna")
+        szyna = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/usr/bin/dbus-daemon", "--nofork",
+                                  "--nopidfile", "--nosyslog", "--config-file=/run/k1/szyna/ustawienia"],
+                                 stdout=log_k, stderr=log_k, env={"PATH": "/usr/bin", "HOME": "/home/k1"})
+        for _ in range(100):
+            if os.path.exists(f"{ROOT}/run/k1/szyna/gniazdo"):
+                break
+            time.sleep(0.1)
+        env_d["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/run/k1/szyna/gniazdo"
+    for z in os.environ.get("K1_PACZKA_ENV", "").split():  # 0.32.6: "NAZWA=wartość", "NAZWA=" — without it
+        env_d.pop(z.split("=", 1)[0], None) if z.endswith("=") else env_d.update([z.split("=", 1)])
     # --no-sandbox only on the stand: in a chroot the kernel gives no user namespace (in the zone gosc moves the root as
     # switch_root does, which is not a chroot to the kernel — Chromium's sandbox works there)
     # 0.20.17: K1_PIASKOWNICA=1 — the root moved with pivot_root (as gosc does) and Chromium's sandbox on, as in the zone
     if os.environ.get("K1_PIASKOWNICA"):
         os.makedirs(f"{ROOT}/tmp/.stary")
-        ff = subprocess.Popen(["/tmp/Discord/discord", "--ozone-platform=wayland"] + jezyk_d + ["--disable-gpu"] +
+        ff = subprocess.Popen([PROGRAM, "--ozone-platform=wayland"] + jezyk_d + ["--disable-gpu"] +
                               os.environ.get("K1_DISCORD_ARGS", "").split(), stdout=log_f, stderr=log_f, env=env_d,
                               preexec_fn=korzen_strefy)
     else:
-        ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/tmp/Discord/discord",
-                               "--ozone-platform=wayland"] + jezyk_d + ["--disable-gpu", "--no-sandbox"], stdout=log_f,
-                              stderr=log_f, env=env_d)
+        sledz = os.environ.get("K1_STRACE", "").split()  # 0.32.6: "strace -f -o PLIK …" around the program
+        opcje = os.environ.get("K1_PACZKA_ARGS") or "--disable-gpu --no-sandbox"
+        ff = subprocess.Popen(sledz + ["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, PROGRAM, "--ozone-platform=wayland"] +
+                              jezyk_d + opcje.split(), stdout=log_f, stderr=log_f, env=env_d)
 elif os.environ.get("K1_LIBREOFFICE"):  # 0.28.5: LibreOffice as gosc/aplikacja.c starts it (DOKUMENTY)
     env_l = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_CONFIG_HOME": "/home/k1/.config", "XDG_RUNTIME_DIR": "/run/k1",
              "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "LANGUAGE": JEZYK,
@@ -331,7 +363,7 @@ def sprawdz(opis, ok):
 
 
 try:
-    time.sleep(25)  # Firefox's first window
+    time.sleep(float(os.environ.get("K1_NA_START", "25")))  # Firefox's first window
     idz(*SRODEK)
     exec(open(scenariusz).read())
 finally:
@@ -340,6 +372,8 @@ finally:
         ff.wait(10)
     except subprocess.TimeoutExpired:
         ff.kill()
+    if szyna:
+        szyna.terminate()
     komp.terminate()
     komp.wait()
 bledy_asan = [l for l in open(f"{praca}/kompozytor.log", errors="replace") if "ERROR: AddressSanitizer" in l or

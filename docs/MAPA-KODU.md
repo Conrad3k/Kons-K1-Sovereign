@@ -257,9 +257,11 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `main.c` | start maszyny, wybór trybu, koniec |
 | `sesja.c`, `sesja_petla.c`, `od_nowa.c`, `przegladarka.c`, `przegladarka_env.c` | sesja z oknem: przygotowanie i pętla; program, który po aktualizacji uruchomił się sam od nowa; Firefox; jego zmienne środowiska |
 | `jezyk.c`, `motyw.c`, `czas.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103); zegar gościa od K1 po śnie komputera |
-| `aplikacja.c`, `aplikacja_pliki.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); pliki z Plików dla programu dokumentów; paczka producenta, jej rozpakowanie |
+| `aplikacja.c`, `aplikacja_pliki.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); pliki z Plików dla programu dokumentów |
+| `aplikacja_zrodlo.c`, `aplikacja_spis.c`, `aplikacja_paczka.c` | skąd jest paczka producenta: przekierowanie albo spis jego repozytorium; pobranie i zamiana wersji na dysku |
+| `rozpakuj.c`, `gzip.c`, `rozpakuj_deb.c` | czytnik paczki producenta: tar, gzip i pakiet `.deb` |
 | `warstwa.c`, `dysk.c`, `dysk_rosnie.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; jego powiększanie, gdy brakuje miejsca; pamięć i zram |
-| `kms.c`, `pulse.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku aplikacji; karta rozmów |
+| `kms.c`, `pulse.c`, `szyna.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku i szyna sesji aplikacji; karta rozmów |
 | `pobieranie.c` | strefa pobierania: aktualizacje i Sklep |
 | **Strefa próbna** | |
 | `obraz.c`, `grafika.c`, `filmy.c`, `dzwiek.c`, `mikrofon.c` | wzór na ekranie, szybka grafika, filmy, ton, mikrofon |
