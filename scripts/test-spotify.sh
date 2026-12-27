@@ -186,7 +186,8 @@ sprawdz("NEGATYWNE: start 5 — spis, który wskazuje plik poza repozytorium, od
         start(5, 51, APL + "spis repozytorium producenta bez dobrej paczki",
               APL + r"bez odpowiedzi producenta — wersja z dysku 1\.0\.1"))
 sprawdz("start 6: nowa wersja 1.0.2; program zajmuje cały dysk sesji, a dysk rośnie do 4 GiB",
-        start(6, 52, APL + r"wersja 1\.0\.2\.100\.gabcdef0 gotowa", r"mało miejsca — powiększony do 4 GiB"))
+        start(6, 52, APL + r"wersja 1\.0\.2\.100\.gabcdef0 gotowa",
+              r"EXT4-fs \(vdb\): resized filesystem to 1048576"))  # the program ends at once: no line of gosc's own then
 sprawdz("NEGATYWNE: start 7 — zły pakiet na pełnym dysku: działająca wersja 1.0.2 zostaje",
         start(7, 52, r"odrzucona \(błąd 4\)", ZOSTAJE.format(2)) and q.ile("stara usunięta przed zapisem nowej") == 0)
 sprawdz("start 8: dobry pakiet na pełnym dysku — aktualizacja do 1.0.4 mimo braku miejsca na dwie wersje",
@@ -198,7 +199,8 @@ sprawdz("serwer: warstwa raz, pakiety tylko wtedy, gdy trzeba", dane["obrazy"] =
         dane["paczki"] == [W[n] for n in (1, 3, 3, 2, 3, 4)], f"{dane}")
 czekaj(r"K1-TEST: spotify: koniec scenariusza", czas=600)
 q.klik_w("Pasek", "Start", "ikona", czas=60)
-sprawdz("Menu Start: wiersz Spotify", q.przewin_do("Menu Start", "Spotify") is not None)
+sprawdz("Menu Start: wiersz Spotify", q.czekaj_na_element("Menu Start", "Wyłącz", czas=60) and
+        q.przewin_do("Menu Start", "Spotify") is not None)
 q.zrzut("spotify-menu")
 q.klik_w("Pasek", "Ustawienia", czas=60)
 for _ in range(3):
