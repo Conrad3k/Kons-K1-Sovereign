@@ -38,3 +38,7 @@
 "teraz: %s" = "now: %s"
 "Możesz to potem zmienić w Ustawieniach → Aplikacje." = "You can change this later in Settings → Apps."
 "Każda aplikacja w swojej strefie" = "Every app in its own zone"
+"Aplikacje pochodzą z publicznego repozytorium K1 na GitHubie. K1 i Sklep są open source."
+    = "Apps come from K1's public repository on GitHub. K1 and the Store are open source."
+"open source" = "open source"
+"zamknięty kod" = "closed source"
