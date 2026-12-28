@@ -95,6 +95,10 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms); /* until t
 void sesja_koniec(struct sesja *s);     /* every process killed, the session's disk unmounted */
 void katalog_tmpfs(const char *gdzie, const char *opcje, uid_t wlasciciel); /* a tmpfs mounted there */
 void petla_zwrotna(void);               /* the loopback up (the relay listens on 127.0.0.1) */
+/* id_maszyny.c (0.32.10): /run/machine-id (/etc/machine-id) — kept on the session's disk when it remembers, new when it
+ * forgets; id_maszyny_ustaw (also for the host test): 1 read from disk, 0 new, -1 failed */
+void sesja_id_maszyny(int dysk);
+int id_maszyny_ustaw(const char *dysk_plik, const char *cel);
 /* rozmowy.c (0.14.0 step 4, ADR 0071): the card k1udp of a zone with voice calls (" k1.rozmowy=1"): its TUN
  * descriptor for the relay, -1 without (logged when it fails) */
 int rozmowy_jest(void);                 /* 1: such a zone */

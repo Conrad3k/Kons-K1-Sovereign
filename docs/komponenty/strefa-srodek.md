@@ -15,7 +15,8 @@ sterownikiem filmów, który jest biblioteką na glibc strefy.
 ## Start sesji z oknem (`sesja.c`, `sesja_petla.c`)
 1. `warstwa.c`: warstwa aplikacji na obrazie bazowym, overlayfs tylko do odczytu; u aplikacji z linkami między nimi warstwa przeglądarki.
 2. tmpfs na `/tmp`, `/run`, `/dev/shm`; dom użytkownika 1000 na dysku sesji (`dysk.c`: `/dev/vdb`, ext4 z dziennikiem) albo,
-   gdy sesja zapomina, w pamięci; nowy `machine-id`; pętla zwrotna; węzły karty graficznej i dźwiękowej dla użytkownika.
+   gdy sesja zapomina, w pamięci; `machine-id` (`id_maszyny.c`: sesja pamiętająca trzyma własny losowy w `/home/.k1-machine-id`,
+   poza domem użytkownika, a sesja bez dysku dostaje nowy przy każdym starcie); pętla zwrotna; węzły karty graficznej i dźwiękowej dla użytkownika.
    Dysk, na którym jest mało wolnego — mniej niż 1 GiB, gdy program sam się w nim instaluje, inaczej mniej niż 256 MiB — rośnie
    o 1 GiB, najwyżej do 4 GiB (`dysk_rosnie.c`, ADR 0131): przed startem programu i w trakcie, sprawdzany co 30 s. Ten sam osobny
    proces oddaje K1 miejsce po usuniętych plikach (`FITRIM`): 90 s po starcie i co godzinę.
@@ -220,6 +221,7 @@ W trybach złośliwych gość steruje urządzeniem sam, przez `/dev/mem`, z pomi
 | Test | Co sprawdza |
 |---|---|
 | `test_linki` | linki aplikacji: port powrotu w adresie, połączenia w `/proc/net/tcp`; NEGATYWNE: adres inny niż `https`, spacje, za długi |
+| `test_id_maszyny` | `machine-id` strefy: zapis i odczyt na dysku sesji, osobne dyski i czyszczenie, sesja bez dysku; NEGATYWNE: uszkodzony plik, zera, dowiązanie, brak zapisu |
 | `test_aplikacja_ustawienia` | stałe wiersze ustawień aplikacji pilnowane przy każdym starcie: dopisanie, przywrócenie po zmianie i powtórzeniu, zachowanie reszty pliku |
 | `test_aplikacja_spis`, `fuzz_aplikacja_spis` | spis repozytorium producenta: porządek wersji Debiana, adres i suma pakietu; NEGATYWNE: ścieżki poza repozytorium, ucięte i podwójne pola |
 | `test_rozpakuj`, `fuzz_rozpakuj` | paczka producenta (`.tar.gz`, `.deb`): `..`, dowiązania, urządzenia, zła suma, ucięta, powtórzenia — nic nie zostaje zapisane |

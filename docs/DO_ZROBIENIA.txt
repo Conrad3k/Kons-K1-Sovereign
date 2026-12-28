@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.9 (Główna i Beta) — Spotify w Sklepie z logowaniem kodem i w przeglądarce, aktualizacje aplikacji zawsze znajdują miejsce.
+Stan: 0.32.10 (Beta), 0.32.9 (Główna) — Spotify pamięta logowanie po zamknięciu (stały machine-id na dysku sesji).
 Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
 Data: 2026-12-28.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -159,6 +159,9 @@ Dźwięk:
 -----------------------------------------------------------------------------------------------------------
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
+
+0.32.10 BETA — pamiętanie logowania w Spotify:
+  [ ] po zalogowaniu w Spotify, zamknięciu aplikacji i ponownym otwarciu (oraz po restarcie laptopa) Spotify otwiera się już zalogowane, bez ekranu logowania
 
 Sprzęt, którego dotyczą 0.32.2 i 0.32.3 — do sprawdzenia przy okazji (QEMU go nie udaje):
   [ ] telefon z Androidem kablem, w telefonie „Tethering przez USB”: okienko „Podłączono nową kartę sieciową”, „Pozwól” — strona się otwiera, a Ustawienia →

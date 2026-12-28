@@ -295,3 +295,7 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   `make programy-strefy`. Wszystko, co `scripts/zbuduj-strefe.sh` bierze z budowy, stoi w `PROGRAMY_STREFY` (`Makefile`);
   bez tego wydanie K1 jest dobre, a katalog Sklepu zostaje stary (tak nie wszedł LibreOffice przy 0.28.5). Pilnuje
   `test_aplikacje_sklepu.sh`.
+- *Spotify zapomina logowanie po zamknięciu:* Spotify szyfruje zapisane dane logowania (`autologin` w `prefs` i plik `dbrts`)
+  kluczem wyliczonym z `/etc/machine-id`. Nowy `machine-id` przy każdym starcie sprawiał, że po ponownym otwarciu nie umiał ich
+  odszyfrować i wracał do ekranu logowania. Sesja pamiętająca trzyma własny losowy `machine-id` na swoim dysku (`gosc/id_maszyny.c`,
+  `/home/.k1-machine-id`), więc każda strefa ma osobny i stały, a wyczyszczenie jej danych daje nowy.

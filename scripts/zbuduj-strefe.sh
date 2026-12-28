@@ -167,7 +167,7 @@ install -m 0444 "$K1_REPO/strefy/przegladarka/gtk-settings.ini" "$B/etc/gtk-3.0/
 printf 'root:x:0:0::/:/nonexistent\nk1:x:1000:1000::/home/k1:/nonexistent\nlinki:x:1001:1001::/run/linki:/nonexistent\n' > "$B/etc/passwd"
 printf 'root:x:0:\nk1:x:1000:\nlinki:x:1001:\n' > "$B/etc/group"
 chmod 0444 "$B/etc/passwd" "$B/etc/group"
-ln -sfn /run/machine-id "$B/etc/machine-id" # gosc writes a new one for every machine
+ln -sfn /run/machine-id "$B/etc/machine-id" # gosc sets it: kept on the session's disk, or new when it forgets
 # 0.10.9 step 6: our Mesa — the card through the graphics broker in a session with fast graphics (Debian has no Mesa
 # with intel-virtio, and its own pulls in LLVM); without the broker iris finds no card and the application draws with the
 # processor

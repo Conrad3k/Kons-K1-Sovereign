@@ -4,7 +4,8 @@
  * no PulseAudio; 55 — no session bus, without which Spotify's window never opens (gosc/szyna.c); 56 — not K1's settings;
  * 57 — no network card, without which Chromium says it is offline (gosc/karta.c). In the first start also the browser of
  * its links (gosc/linki.c), as in a login: an address with the port the program listens on, then the answer there — 58: no
- * browser came to the compositor, 59: it did not close after the answer, 60: the program can read the browser's memory.
+ * browser came to the compositor, 59: it did not close after the answer, 60: the program can read the browser's memory;
+ * 61: /etc/machine-id is invalid, changed between restarts, or /home/.k1-machine-id is accessible to user 1000.
  * Version 1 then ends (51). Version 2 first takes the whole session's disk, which K1 lets grow meanwhile (dysk_rosnie.c),
  * to its end (52; 53: the disk did not grow) — the next version has to fit on it all the same. Static, built like gosc. */
 #include <dirent.h>
@@ -214,6 +215,43 @@ static int zajmij_dysk(void)
 }
 #endif
 
+/* 0.32.10: /etc/machine-id stays the same across restarts of a persistent session (Spotify encrypts its saved login with
+ * it), and the root-only backing file /home/.k1-machine-id is not readable or removable by the application (UID 1000). */
+static int id_maszyny_ok(void)
+{
+    char b[34], zapisane[34];
+    int fd = open("/etc/machine-id", O_RDONLY | O_CLOEXEC), niezero = 0;
+    ssize_t n = fd >= 0 ? read(fd, b, sizeof b) : -1;
+    if (fd >= 0)
+        close(fd);
+    if (n != 33 || b[32] != '\n')
+        return 0;
+    for (int i = 0; i < 32; i++) {
+        if (!((b[i] >= '0' && b[i] <= '9') || (b[i] >= 'a' && b[i] <= 'f')))
+            return 0;
+        niezero |= b[i] != '0';
+    }
+    if (!niezero)
+        return 0;
+    if ((fd = open("/home/.k1-machine-id", O_RDONLY | O_CLOEXEC)) >= 0) {
+        close(fd);
+        return 0;
+    }
+    if (errno != EACCES || unlink("/home/.k1-machine-id") == 0 || errno != EACCES)
+        return 0;
+    fd = open("/home/k1/id-maszyny", O_RDONLY | O_CLOEXEC);
+    if (fd >= 0) {
+        n = read(fd, zapisane, sizeof zapisane);
+        close(fd);
+        return n == 33 && memcmp(b, zapisane, 33) == 0;
+    }
+    if (errno != ENOENT)
+        return 0;
+    fd = open("/home/k1/id-maszyny", O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    n = fd >= 0 ? write(fd, b, 33) : -1;
+    return fd >= 0 && close(fd) == 0 && n == 33;
+}
+
 int main(int argc, char **argv)
 {
     int wayland = 0, jezyk = 0, fd;
@@ -232,6 +270,8 @@ int main(int argc, char **argv)
         return 56;
     if (!karta_jest())
         return 57;
+    if (!id_maszyny_ok())
+        return 61;
 #if WERSJA == 1
     return (fd = linki_raz()) != 0 ? fd : 51;
 #else
