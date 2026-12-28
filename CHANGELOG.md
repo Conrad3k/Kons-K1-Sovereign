@@ -11,6 +11,32 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.8] BETA — 2026-12-28
+
+**Signing in to Spotify goes all the way through: no “accesspoint:31” error, and no false warning that Spotify draws with the processor.**
+
+### Fixed
+- **Spotify no longer ends sign-in with “accesspoint:31”** — both with the phone code and with a password. After sign-in Spotify connects to its own servers using code that reads a proxy only from its settings file, not from the environment, so without it it tried DNS directly, which a micro-machine does not have. K1 now keeps its relay in Spotify's settings at every start, so sessions from earlier versions get it as well.
+- **No false “Spotify draws with the processor” warning during sign-in.** The browser that opens inside Spotify's window for “Log in” draws with the processor on purpose. K1 counted its frames as Spotify's own, so signing in with a password triggered the warning. Those frames are now left out of the measurement.
+
+### Under the hood
+- `K1_APL_STREFY` gains a column of settings lines enforced at every start (`src/strefa/gosc/aplikacja_ustawienia.c`, host test `test_aplikacja_ustawienia`): `network.proxy.mode=2` and `network.proxy.addr="127.0.0.1:1081@http"` are added or restored in `.config/spotify/prefs` while keeping the rest of the file untouched.
+- The zone's compositor marks connections from the link-browser user (`SO_PEERCRED`, UID 1001) as excluded from the session's card and memory buffer counters (`zawartosc.c`, host test `test_zawartosc`).
+
+### Po polsku
+
+**Logowanie do Spotify przechodzi do końca: znika błąd „accesspoint:31” i fałszywe okienko, że Spotify rysuje procesorem.**
+
+Opis w K1: Logowanie do Spotify działa bez błędu „accesspoint:31” (kodem z telefonu i hasłem). Zniknęło też fałszywe ostrzeżenie, że Spotify rysuje procesorem podczas logowania w przeglądarce.
+
+### Naprawione
+- **Logowanie do Spotify nie kończy się już błędem „accesspoint:31”** — ani przy kodzie z telefonu, ani przy haśle. Po zalogowaniu Spotify łączy się ze swoimi serwerami własnym kodem, który czyta proxy tylko ze swojego pliku ustawień, a nie ze środowiska, więc bez niego pytał wprost o DNS, którego w mikro-maszynie nie ma. K1 pilnuje teraz wpisu przekaźnika w ustawieniach Spotify przy każdym uruchomieniu, dzięki czemu dostają go także sesje z wcześniejszych wersji.
+- **Koniec fałszywego ostrzeżenia „Spotify rysuje procesorem” podczas logowania.** Przeglądarka otwierana w oknie Spotify po kliknięciu „Zaloguj się” celowo rysuje procesorem. K1 wliczał jej klatki do pomiaru samego Spotify, więc wpisywanie hasła wywoływało ostrzeżenie. Jej klatki nie liczą się już do tego pomiaru.
+
+### Technika
+- `K1_APL_STREFY` dostaje kolumnę wierszy ustawień pilnowanych przy każdym starcie (`src/strefa/gosc/aplikacja_ustawienia.c`, test na hoście `test_aplikacja_ustawienia`): `network.proxy.mode=2` i `network.proxy.addr="127.0.0.1:1081@http"` są dopisywane albo przywracane w `.config/spotify/prefs` bez ruszania reszty pliku.
+- Kompozytor strefy oznacza połączenia użytkownika przeglądarki linków (`SO_PEERCRED`, UID 1001) jako wyłączone z liczników buforów karty i pamięci sesji (`zawartosc.c`, test na hoście `test_zawartosc`).
+
 ## [0.32.7] — 2026-12-28
 
 **Signing in to Spotify works, both ways: with the code on your phone, and with the “Log in” button, which now opens a browser right there.**

@@ -24,7 +24,7 @@ static int z_kluczem(const char *p, const char *koniec, const char *l, size_t n,
         size_t k, m = wiersz(p, koniec, &k);
         if (k == klucz && memcmp(p, l, k) == 0)
             ile++, *rowne += m == n && memcmp(p, l, n) == 0;
-        p += m + 1;
+        p += m + (p + m < koniec);
     }
     return ile;
 }
@@ -38,7 +38,7 @@ static int sa_wszystkie(const char *plik, const char *koniec, const char *zawsze
         int rowne;
         if (z_kluczem(plik, koniec, p, m, klucz, &rowne) != 1 || rowne != 1)
             return 0;
-        p += m + 1;
+        p += m + (p + m < koniec_z);
     }
     return 1;
 }
@@ -59,7 +59,7 @@ int apl_ustawienia_zawsze(const char *plik, size_t n, const char *zawsze, char *
             o += m;
             w[o++] = '\n';
         }
-        p += m + 1;
+        p += m + (p + m < koniec);
     }
     if (o + z > maks)
         return -1;
