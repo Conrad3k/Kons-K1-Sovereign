@@ -62,7 +62,7 @@ K1 is the first release of the Kons system. It is covered by full update support
   <tr>
     <td width="50%" valign="top">
       <h3>A store with applications</h3>
-      LibreOffice and Discord, each in its own micro-machine and only with the access the Store shows before the installation.
+      LibreOffice, Discord and Spotify, each in its own micro-machine and only with the access the Store shows before the installation.
     </td>
     <td width="50%" valign="top">
       <h3>Built-in applications</h3>
