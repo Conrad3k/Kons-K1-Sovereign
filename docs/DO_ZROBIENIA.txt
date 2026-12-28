@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.8 (Beta), 0.32.5 (Główna) — Spotify w Sklepie: poprawki logowania przez przekaźnik (bez „accesspoint:31”) i pomiaru szybkiej grafiki.
+Stan: 0.32.9 (Główna i Beta) — Spotify w Sklepie z logowaniem kodem i w przeglądarce, aktualizacje aplikacji zawsze znajdują miejsce.
 Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
 Data: 2026-12-28.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -160,23 +160,6 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.32.8 BETA — logowanie do Spotify i szybka grafika:
-  [ ] logowanie kodem QR z telefonu i hasłem („Zaloguj się”) przechodzi bez błędu „accesspoint:31” — także w sesji z 0.32.6/0.32.7
-  [ ] podczas wpisywania hasła w przeglądarce nie wyskakuje okienko „Spotify rysuje procesorem” (IdeaPad, Zephyrus); po zalogowaniu Zasoby → Karta graficzna pokazują, czym rysuje Spotify (gdyby dalej pokazywało procesor — raport na pendrive)
-
-0.32.7 BETA — logowanie do Spotify (ADR 0133; konto i dźwięk sprawdzi tylko laptop):
-  [ ] ekran logowania bez czerwonego paska „Brak połączenia z internetem” (accounts:4)
-  [ ] „Zaloguj się”: w oknie Spotify otwiera się przeglądarka ze stroną logowania; po zalogowaniu sama się zamyka, a Spotify jest zalogowane
-  [ ] to samo przez Google albo Facebooka, jeśli konto jest tak założone
-  [ ] „Zaloguj się” i zamknięcie karty: wraca ekran Spotify, a drugie kliknięcie znowu otwiera przeglądarkę
-
-0.32.6 BETA — Spotify (ADR 0132):
-  [ ] Sklep → Spotify → „Zainstaluj” → „Otwórz”: ekran startu pokazuje „Pobieram: Spotify… N %”, potem ekran logowania z kodem
-  [ ] zeskanuj kod telefonem: Spotify loguje się i gra; dźwięk bez przerw, głośność z paska K1 działa
-  [ ] zamknij okno i otwórz Spotify jeszcze raz: dalej zalogowany, bez ponownego pobierania
-  [ ] płynność przewijania i ile pamięci zajmuje po godzinie (Zasoby) — na każdym laptopie
-  [ ] Discord po aktualizacji K1 startuje jak dotąd (paczka idzie teraz przez dysk)
-
 Sprzęt, którego dotyczą 0.32.2 i 0.32.3 — do sprawdzenia przy okazji (QEMU go nie udaje):
   [ ] telefon z Androidem kablem, w telefonie „Tethering przez USB”: okienko „Podłączono nową kartę sieciową”, „Pozwól” — strona się otwiera, a Ustawienia →
       Sieć → Karty sieciowe mówią „Telefon: internet przez USB”
@@ -186,7 +169,7 @@ Sprzęt, którego dotyczą 0.32.2 i 0.32.3 — do sprawdzenia przy okazji (QEMU 
   [ ] karta SD w czytniku X230 i IdeaPada: „Karta SD” w Plikach, kopia w obie strony, „Wysuń”
   [ ] raport na pendrive — dział „Energia” mówi, ile wątków procesora, jakie turbo i profil laptopa ustawił plan
 
-0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA, 0.32.0 BETA (z nią 0.31.5 BETA) i 0.32.4 BETA (z nią 0.32.2 i 0.32.3 BETA) właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
+0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA, 0.32.0 BETA (z nią 0.31.5 BETA), 0.32.4 BETA (z nią 0.32.2 i 0.32.3 BETA) i 0.32.8 BETA (z nią 0.32.6 i 0.32.7 BETA) właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
   [ ] VirtualBox, nowa maszyna z ISO bez zmieniania kart: ekran powitalny z wyborem języka, sieć, dźwięk próby; Przeglądarka mówi, że
       nie ma jej na płycie. Do sprawdzenia przy okazji: obraz USB jako dysk maszyny z „Enable Nested VT-x/AMD-V” i przeglądarka w niej
   [ ] raport na pendrive: „W+X mappings: passed” i wiersz „microcode: … revision …”
