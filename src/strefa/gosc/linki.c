@@ -7,7 +7,8 @@
  * - as another user than the application (1001), so what is typed into it — a password — is not in the reach of the
  *   application's processes; its connections go through the relay as the browser's do, only 127.0.0.1 is the zone's own;
  * - with a profile in memory, gone when it closes: it remembers no logins, and they are not on the session's disk;
- * - drawn by the processor: the card's nodes are the application's.
+ * - drawn by the processor: the card's nodes are the application's. The compositor leaves its pictures out of the
+ *   measurement of what the session draws with (kompozytor/main.c; 0.32.8 — a login made K1 say "Spotify rysuje procesorem").
  * It covers the application's window (the compositor shows the newest one) and closes by itself LINKI_POWROT_MS after the
  * application got its answer, or when the user closes its last tab. One at a time: a new link ends the one before. */
 #include <errno.h>
@@ -24,7 +25,6 @@
 #include "linki.h"
 
 #define FIREFOX "/usr/lib/firefox-esr/firefox-esr"
-#define UZYTKOWNIK 1001
 #define DOM "/run/linki"
 #define PROFIL DOM "/profil"
 /* Firefox's settings that differ from the browser's (strefy/przegladarka/k1-linki.js) over the file they are in there */
@@ -104,8 +104,8 @@ static int profil(void)
 {
     int skala = sesja_skala(), fd;
     umount2(DOM, MNT_DETACH); /* of the one before */
-    katalog_tmpfs(DOM, "mode=0700", UZYTKOWNIK);
-    if (mkdir(PROFIL, 0700) != 0 || chown(PROFIL, UZYTKOWNIK, UZYTKOWNIK) != 0)
+    katalog_tmpfs(DOM, "mode=0700", LINKI_UZYTKOWNIK);
+    if (mkdir(PROFIL, 0700) != 0 || chown(PROFIL, LINKI_UZYTKOWNIK, LINKI_UZYTKOWNIK) != 0)
         return -1;
     fd = open(PROFIL "/user.js", O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0444);
     if (fd < 0)
@@ -132,7 +132,7 @@ static void otworz(char *adres)
     l.port = linki_adres_portu(adres);
     l.n_starych = polaczenia(l.stare);
     l.zamknij_o = l.zabij_o = 0;
-    p = sesja_uruchom(FIREFOX, argv, env, UZYTKOWNIK, -1);
+    p = sesja_uruchom(FIREFOX, argv, env, LINKI_UZYTKOWNIK, -1);
     if (p <= 0) {
         umount2(DOM, MNT_DETACH);
         return;

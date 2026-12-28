@@ -10,7 +10,7 @@
 #   1. NEGATYWNE: pierwszy start bez odpowiedzi producenta; potem spis z dwiema wersjami — pobrana nowsza, 1.0.1 (kod 51);
 #      linki jak przy logowaniu (ADR 0133): Firefox z warstwy przeglądarki otwiera adres jako inny użytkownik, a po odpowiedzi
 #      na 127.0.0.1 sam się zamyka; NEGATYWNE: adres, który nie jest https, odrzucony
-#   2. ta sama wersja — bez pobierania (kod 51)
+#   2. ta sama wersja — bez pobierania (kod 51), przywrócone stałe ustawienia proxy po ich zmianie w starcie 1
 #   3. NEGATYWNE: pakiet 1.0.3 z inną sumą niż w spisie — odrzucony, zostaje 1.0.1
 #   4. NEGATYWNE: pakiet 1.0.3 z „..” w nazwie — odrzucony, zostaje 1.0.1
 #   5. NEGATYWNE: spis, który wskazuje plik poza repozytorium — odrzucony, zostaje 1.0.1
@@ -177,7 +177,8 @@ sprawdz("NEGATYWNE: pierwszy start bez odpowiedzi producenta — czeka na intern
         czekaj(APL + "pierwszy start bez sieci — czekam", czas=900))
 sprawdz("start 1: ze spisu dwóch wersji nowsza, 1.0.1; dźwięk, szyna sesji, język, proxy i ustawienia K1 jak dla Spotify",
         start(1, 51, APL + r"wersja 1\.0\.1\.100\.gabcdef0 gotowa", r"K1-GOSC: szyna sesji gotowa",
-              r"serwer PulseAudio gotowy", APL + r"ustawienia K1 zapisane \(pierwszy start\)"))
+              r"serwer PulseAudio gotowy", APL + r"ustawienia K1 zapisane \(pierwszy start\)",
+              APL + r"stałe ustawienia K1 zapisane"))
 sprawdz("karta sieciowa bez drogi na zewnątrz (bez niej Spotify mówi „accounts:4”)",
         q.ile(r"K1-GOSC: karta k1siec gotowa \(bez drogi na zewnątrz\)") >= 1)
 LINKI = (r"warstwa aplikacji nałożona na obraz bazowy, pod nią przeglądarka", r"linki: adres odrzucony",
@@ -186,8 +187,9 @@ LINKI = (r"warstwa aplikacji nałożona na obraz bazowy, pod nią przeglądarka"
 sprawdz("linki: adres logowania otwarty w przeglądarce tej strefy, po odpowiedzi zamknięta; NEGATYWNE: plik zamiast https",
         all(q.ile("K1-GOSC: " + w) == (1 if w.startswith("linki") else q.ile("K1-GOSC: warstwa aplikacji")) for w in LINKI),
         str([q.ile("K1-GOSC: " + w) for w in LINKI]))
-sprawdz("start 2: ta sama wersja — bez pobierania",
-        start(2, 51, APL + r"wersja 1\.0\.1\.100\.gabcdef0 na dysku jest najnowsza — bez pobierania"))
+sprawdz("start 2: ta sama wersja — bez pobierania; przywrócone stałe ustawienia proxy",
+        start(2, 51, APL + r"wersja 1\.0\.1\.100\.gabcdef0 na dysku jest najnowsza — bez pobierania",
+              APL + r"stałe ustawienia K1 zapisane"))
 ZOSTAJE = APL + r"zostaje wersja z dysku 1\.0\.{}\.100\.gabcdef0"
 sprawdz("NEGATYWNE: start 3 — pakiet z inną sumą niż w spisie odrzucony, zostaje 1.0.1",
         start(3, 51, APL + r"paczka wersji 1\.0\.3\.100\.gabcdef0 odrzucona \(błąd 4\)", ZOSTAJE.format(1)))
@@ -206,6 +208,8 @@ sprawdz("start 8: dobry pakiet na pełnym dysku — aktualizacja do 1.0.4 mimo b
               APL + r"wersja 1\.0\.4\.100\.gabcdef0 gotowa"))
 sprawdz("start 9: bez odpowiedzi producenta — wersja z dysku 1.0.4",
         start(9, 51, APL + r"bez odpowiedzi producenta — wersja z dysku 1\.0\.4"))
+sprawdz("stałe ustawienia K1 zapisane tylko przy pierwszym starcie i po zmianie (nie przy każdym otwarciu)",
+        q.ile(APL + r"stałe ustawienia K1 zapisane") == 2, str(q.ile(APL + r"stałe ustawienia K1 zapisane")))
 sprawdz("serwer: warstwa raz, pakiety tylko wtedy, gdy trzeba", dane["obrazy"] == 1 and
         dane["paczki"] == [W[n] for n in (1, 3, 3, 2, 3, 4)], f"{dane}")
 czekaj(r"K1-TEST: spotify: koniec scenariusza", czas=600)

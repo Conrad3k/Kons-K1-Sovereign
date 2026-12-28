@@ -1,7 +1,7 @@
 /* K1 gosc — the program that starts an application from the Sklep in its zone (0.14.0 step 3, ADR 0070; aplikacja.h).
  * The zone's image is the base image with the application's layer; k1.aplikacja=<obraz> on the command line (the VMM,
  * from the row of K1_STREFY) names its row of K1_APL_STREFY. Every start is a session as the browser's (sesja.c — the home
- * on the session's disk, the relay, the agent, the compositor), then the settings K1 needs written once and the program
+ * on the session's disk, the relay, the agent, the compositor), then the settings K1 needs and the program
  * as user 1000 until it ends or the VMM closes the machine (sesja_petla).
  * WARSTWA (0.26.0, ADR 0097) — the program is a file of the layer (Debian's packages), checked by K1 block by block like
  * the rest of it: nothing to download, a home from which nothing runs.
@@ -25,7 +25,7 @@
 
 #define BEZ_SIECI_S 10
 
-#define X_WIERSZ(o, skad, pr, silnik, ust, tr, ms, pa) { o, APL_##skad, pr, APL_##silnik, ust, tr, ms, pa },
+#define X_WIERSZ(o, skad, pr, silnik, ust, tr, za, ms, pa) { o, APL_##skad, pr, APL_##silnik, ust, tr, za, ms, pa },
 static const struct apl_strefy apl_strefy[] = { K1_APL_STREFY(X_WIERSZ) };
 
 /* The row named by k1.aplikacja=<obraz> on the kernel's command line, or NULL. */
@@ -60,14 +60,42 @@ int aplikacja_jest(void)
     return wiersz() != NULL && sesja_kompozytor_jest();
 }
 
-/* The settings file of the row under the home, written once (the user's own changes then stay): its folders too. */
-static void ustawienia(const struct apl_strefy *a)
+#define USTAWIENIA_MAKS 262144
+
+/* The lines of the row that hold at every start, back in the settings file p: a new file in its place, or none at all. */
+static void ustawienia_zawsze(const char *p, const char *zawsze)
 {
-    char p[200], *k;
-    int fd;
-    if (a->ustawienia[0] == '\0')
+    static char b[USTAWIENIA_MAKS], w[USTAWIENIA_MAKS];
+    char nowy[220];
+    size_t n = 0;
+    ssize_t r = -1;
+    int dl, ok, fd = open(p, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    while (fd >= 0 && n < sizeof b && (r = read(fd, b + n, sizeof b - n)) > 0)
+        n += (size_t)r;
+    if (fd >= 0)
+        close(fd);
+    dl = r == 0 ? apl_ustawienia_zawsze(b, n, zawsze, w, sizeof w) : -1;
+    if (dl == 0)
         return;
-    snprintf(p, sizeof p, SESJA_DOM "/%s", a->ustawienia);
+    snprintf(nowy, sizeof nowy, "%s.k1", p);
+    unlink(nowy);
+    fd = dl > 0 ? open(nowy, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600) : -1;
+    ok = fd >= 0 && write(fd, w, (size_t)dl) == dl && fchown(fd, SESJA_UZYTKOWNIK, SESJA_UZYTKOWNIK) == 0;
+    if (fd >= 0 && close(fd) != 0)
+        ok = 0;
+    if (ok && rename(nowy, p) == 0) {
+        loguj("aplikacja: stałe ustawienia K1 zapisane");
+        return;
+    }
+    loguj("aplikacja: stałe ustawienia K1 nieudane");
+    unlink(nowy);
+}
+
+/* The settings file of the row under the home, written once (the user's own changes then stay): its folders too. */
+static void ustawienia_raz(const struct apl_strefy *a, char *p)
+{
+    char *k;
+    int fd;
     for (k = strchr(p + strlen(SESJA_DOM) + 1, '/'); k != NULL; k = strchr(k + 1, '/')) {
         *k = '\0';
         sesja_katalog(p);
@@ -84,6 +112,17 @@ static void ustawienia(const struct apl_strefy *a)
         loguj("aplikacja: ustawienia: %s", strerror(errno));
     close(fd);
     loguj("aplikacja: ustawienia K1 zapisane (pierwszy start)");
+}
+
+static void ustawienia(const struct apl_strefy *a)
+{
+    char p[200];
+    if (a->ustawienia[0] == '\0')
+        return;
+    snprintf(p, sizeof p, SESJA_DOM "/%s", a->ustawienia);
+    ustawienia_raz(a, p);
+    if (a->ustawienia_zawsze[0] != '\0')
+        ustawienia_zawsze(p, a->ustawienia_zawsze);
 }
 
 /* No package and no answer: "etap bez-sieci" once, then again every BEZ_SIECI_S s until there is one — APL_JEST — or

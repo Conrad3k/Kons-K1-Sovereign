@@ -75,7 +75,7 @@ Muzyka i podcasty (ADR 0132). Zgody: internet i głośniki — bez mikrofonu, pl
 - **Logowanie:** kodem QR z telefonu albo przyciskiem „Zaloguj się” (ADR 0133). Przycisk otwiera stronę Spotify w Firefoksie, w tym samym oknie, a po
   zalogowaniu Firefox sam się zamyka. To warstwa przeglądarki z K1, więc niczego się nie pobiera; hasła nie zapamiętuje. Tak samo otwierają się
   inne linki `https`. Powrót bez logowania — zamknięcie karty; krzyżyk w ramce zamyka całe Spotify.
-- **Ustawienia K1** (raz, przy pierwszym starcie): zamknięcie okna kończy program, muzyka w pamięci podręcznej zajmuje do 1 GiB.
+- **Ustawienia K1:** raz, przy pierwszym starcie — zamknięcie okna kończy program, muzyka w pamięci podręcznej zajmuje do 1 GiB; przy każdym starcie — przekaźnik strefy (`network.proxy.*`), bo połączenie z serwerami Spotify po logowaniu czyta go tylko z pliku ustawień.
 - **Miejsce:** dysk sesji rośnie od 2 do 4 GiB, a 1 GiB czeka na następną wersję (ADR 0131).
 - **Test:** `scripts/test-spotify.sh` z programem próbnym; prawdziwy Spotify — `testy/stanowisko/spotify.py` i `spotify_logowanie.py` (`docs/TESTY.md`).
 
@@ -204,6 +204,6 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
 | przy budowie | numery i UID-y stref, dekoderów i pośredników bez powtórzeń (`k1_uslugi.c`) |
 | QEMU `scripts/test-sklep.sh` | katalog z serwera testowego (NEGATYWNE: zepsuty, wpis nieznanej strefy, brak katalogu angielskiego), instalacja, okno programu z warstwy i kliknięcie w nie, aktualizacja w tle, zmiana języka K1 — katalog i obraz angielski, powrót do polskiego; NEGATYWNE: nowy obraz ze złym drzewem — powrót do starego; usunięcie z danymi, Ustawienia po nazwach |
 | QEMU `scripts/test-discord.sh` (poza kompletem) | droga `PACZKA` z serwera testowego; prawdziwy Discord — stanowisko (`docs/TESTY.md`) |
-| QEMU `scripts/test-spotify.sh` (poza kompletem) | ta sama droga ze spisu repozytorium: wersje, zła suma i zły pakiet, pełny dysk sesji i nowa wersja na nim, szyna sesji, karta sieciowa, link logowania w Firefoksie |
+| QEMU `scripts/test-spotify.sh` (poza kompletem) | ta sama droga ze spisu repozytorium: wersje, zła suma i zły pakiet, pełny dysk sesji i nowa wersja na nim, szyna sesji, karta sieciowa, stałe ustawienia proxy i link logowania w Firefoksie |
 | QEMU `scripts/test-libreoffice.sh` (poza kompletem) | prawdziwy LibreOffice z budowy: instalacja ze Sklepu, okno zapisu K1, Ctrl+S w oryginale, dwuklik w dokument, jedna wersja sprzed otwarcia w Koszu; NEGATYWNE: nazwy pliku nie ma w logu |
 | stanowisko `libreoffice.py`, `okno_plikow.py`, `dokumenty.py` | to samo okno bez maszyny, w kilka minut (`docs/TESTY.md`) |

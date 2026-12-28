@@ -236,8 +236,9 @@ elif PACZKA:
         os.makedirs(f"{ROOT}/tmp/paczka")
         sh("mount", "--bind", "-o", "ro", PACZKA, f"{ROOT}/tmp/paczka")
         os.makedirs(f"{ROOT}/home/k1/.config/spotify", exist_ok=True)
-        with open(f"{ROOT}/home/k1/.config/spotify/prefs", "w") as f:  # as gosc: K1_SPOTIFY_PREFS (gosc/aplikacja.h)
-            f.write(os.environ.get("K1_SPOTIFY_PREFS") or "ui.minimize_to_tray=false\nstorage.size=1024\n")
+        with open(f"{ROOT}/home/k1/.config/spotify/prefs", "w") as f:  # as gosc: K1_SPOTIFY_PREFS + K1_SPOTIFY_ZAWSZE
+            f.write(os.environ.get("K1_SPOTIFY_PREFS") or
+                    'ui.minimize_to_tray=false\nstorage.size=1024\nnetwork.proxy.mode=2\nnetwork.proxy.addr="127.0.0.1:1081@http"\n')
     else:
         sh("cp", "-a", PACZKA, f"{ROOT}/tmp/paczka")
         os.makedirs(f"{ROOT}/home/k1/.config", exist_ok=True)

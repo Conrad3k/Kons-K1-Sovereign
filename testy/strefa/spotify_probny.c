@@ -59,7 +59,7 @@ static int szyna_dziala(void)
 
 static int ustawienia_k1(void)
 {
-    char b[256];
+    char b[512];
     int fd = open("/home/k1/.config/spotify/prefs", O_RDONLY | O_CLOEXEC);
     ssize_t n = fd >= 0 ? read(fd, b, sizeof b - 1) : -1;
     if (fd >= 0)
@@ -67,7 +67,9 @@ static int ustawienia_k1(void)
     if (n <= 0)
         return 0;
     b[n] = '\0';
-    return strstr(b, "ui.minimize_to_tray=false\n") != NULL;
+    return strstr(b, "ui.minimize_to_tray=false\n") != NULL && strstr(b, "network.proxy.mode=2\n") != NULL &&
+           strstr(b, "network.proxy.addr=\"127.0.0.1:1081@http\"\n") != NULL &&
+           (access("/home/k1/linki-sprawdzone", F_OK) != 0 || strstr(b, "moja=1\n") != NULL);
 }
 
 /* A card other than the loopback, up, with a carrier and an address — what Chromium looks for */
@@ -172,12 +174,18 @@ static int linki(void)
 
 static int linki_raz(void)
 {
+    static const char zmiana[] = "ui.minimize_to_tray=false\nnetwork.proxy.mode=0\nmoja=1\n";
     int w, fd;
     if (access(SPRAWDZONE, F_OK) == 0)
         return 0;
-    if ((w = linki()) == 0 && (fd = open(SPRAWDZONE, O_WRONLY | O_CREAT | O_CLOEXEC, 0600)) >= 0)
+    if ((w = linki()) != 0)
+        return w;
+    fd = open("/home/k1/.config/spotify/prefs", O_WRONLY | O_TRUNC | O_CLOEXEC);
+    if (fd < 0 || write(fd, zmiana, sizeof zmiana - 1) != (ssize_t)(sizeof zmiana - 1) || close(fd) != 0)
+        return 56;
+    if ((fd = open(SPRAWDZONE, O_WRONLY | O_CREAT | O_CLOEXEC, 0600)) >= 0)
         close(fd);
-    return w;
+    return 0;
 }
 #else
 #define KAWALEK (16 << 20)

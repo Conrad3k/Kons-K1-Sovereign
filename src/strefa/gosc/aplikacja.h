@@ -16,7 +16,8 @@
  * fast graphics is a try; DOKUMENTY (0.28.5, ADR 0104): a program of documents — a file from Pliki is its argument
  * (aplikacja_pliki.c), it is asked before its window closes and may answer with its own question about what is not saved,
  * and it may ask to be started again (LibreOffice's exit codes); ZWYKLY: no options at all, — the settings file written once under the home ("" none) and its
- * content (what K1 needs of the application), the time the application has to quit after its windows were closed, ms, the
+ * content (what K1 needs of the application), the lines of it that hold at every start (0.32.8; "" none — only in a file of
+ * lines "key=value"), the time the application has to quit after its windows were closed, ms, the
  * height of the application's own top bar that K1 hides — px, 0: none; 0.15.0, the owner's decision B: K1's frame has
  * minimise, maximise and close, the application's copies are never shown — kompozytor/xdg.c).
  * Discord — MINIMIZE_TO_TRAY: without it closing the window would leave Discord running with no window (the zone has no
@@ -24,17 +25,21 @@
  * the 2025 redesign about 32 px at the default UI density (not published by Discord: the owner checks it on the laptop; a
  * wrong number shows a strip of the bar or hides a strip of the page — then only this number changes).
  * spotify — ui.minimize_to_tray: as Discord's; storage.size: MiB of music it may keep on the session's disk (without it a
- * tenth of the free space). It takes the settings as its own and writes the rest itself.
+ * tenth of the free space). It takes the settings as its own and writes the rest itself. network.proxy.*: the relay
+ * (przekaznik/http.c). Its pages and curl take it from the environment, but the connection to Spotify's own server
+ * (ap-….spotify.com, right after the login) only from here; without it "accesspoint:31" — its name for "no DNS". At every
+ * start: the zone has no other way out, and a session from before 0.32.8 has the file without it.
  * libreoffice — whole in its layer, its settings too (strefy/libreoffice/k1.xcd); soffice.bin itself: `soffice` is a
  * script and the zone has no shell.
  * aplikacja-probna — the test application (testy/strefa/okno_probne.c in its layer; the test catalog only). */
 #define K1_SPOTIFY_PREFS "ui.minimize_to_tray=false\nstorage.size=1024\n"
+#define K1_SPOTIFY_ZAWSZE "network.proxy.mode=2\nnetwork.proxy.addr=\"127.0.0.1:1081@http\"\n"
 #define K1_APL_STREFY(X)                                                                                                \
     X("discord", PACZKA, "discord", CHROMIUM, ".config/discord/settings.json",                                         \
-      "{\n  \"MINIMIZE_TO_TRAY\": false,\n  \"OPEN_ON_STARTUP\": false\n}\n", 5000, 32)                                 \
-    X("libreoffice", WARSTWA, "/usr/lib/libreoffice/program/soffice.bin", DOKUMENTY, "", "", 15000, 0)                   \
-    X("spotify", PACZKA, "spotify", CHROMIUM, ".config/spotify/prefs", K1_SPOTIFY_PREFS, 5000, 0)                         \
-    X("aplikacja-probna", WARSTWA, "/k1-proba/okno", ZWYKLY, "", "", 5000, 0)
+      "{\n  \"MINIMIZE_TO_TRAY\": false,\n  \"OPEN_ON_STARTUP\": false\n}\n", "", 5000, 32)                                 \
+    X("libreoffice", WARSTWA, "/usr/lib/libreoffice/program/soffice.bin", DOKUMENTY, "", "", "", 15000, 0)               \
+    X("spotify", PACZKA, "spotify", CHROMIUM, ".config/spotify/prefs", K1_SPOTIFY_PREFS, K1_SPOTIFY_ZAWSZE, 5000, 0)      \
+    X("aplikacja-probna", WARSTWA, "/k1-proba/okno", ZWYKLY, "", "", "", 5000, 0)
 
 /* The packages of the PACZKA rows (ADR 0064 pkt 5: we do not spread their files): X(image, HOW ITS MAKER GIVES IT, an
  * address, the hosts that may give it (a host or a subdomain of it), a name, the folder with the program inside the
@@ -62,7 +67,7 @@ struct apl_strefy {
     enum apl_skad skad;
     const char *program;
     enum apl_silnik silnik;
-    const char *ustawienia, *ustawienia_tresc;
+    const char *ustawienia, *ustawienia_tresc, *ustawienia_zawsze;
     int zamknij_ms, pasek;
 };
 enum apl_zrodlo { APL_PRZEKIEROWANIE, APL_SPIS_APT };
@@ -99,6 +104,10 @@ enum { APL_JEST = 0, APL_BRAK = -1, APL_ZAMKNIJ = -2 };
  * without the network), APL_BRAK (none), APL_ZAMKNIJ (the VMM closed the machine meanwhile). */
 int apl_odswiez(struct apl_pobieranie *p);
 const char *apl_katalog(const struct apl_paczka *z); /* where its package is unpacked: <home>/.k1/<obraz>/obecna */
+
+/* aplikacja_ustawienia.c: the file `plik` (n bytes) with the lines `zawsze` in place of its own with the same keys, into
+ * w[maks]: its new length; 0: they are there already, -1: it does not fit */
+int apl_ustawienia_zawsze(const char *plik, size_t n, const char *zawsze, char *w, size_t maks);
 
 /* aplikacja_zrodlo.c */
 struct apl_nowa { /* what the maker has */

@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.7 (Beta), 0.32.5 (Główna) — Spotify w Sklepie z logowaniem w przeglądarce, aktualizacje aplikacji zawsze znajdują miejsce.
+Stan: 0.32.8 (Beta), 0.32.5 (Główna) — Spotify w Sklepie: poprawki logowania przez przekaźnik (bez „accesspoint:31”) i pomiaru szybkiej grafiki.
 Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
 Data: 2026-12-28.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -159,6 +159,10 @@ Dźwięk:
 -----------------------------------------------------------------------------------------------------------
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
+
+0.32.8 BETA — logowanie do Spotify i szybka grafika:
+  [ ] logowanie kodem QR z telefonu i hasłem („Zaloguj się”) przechodzi bez błędu „accesspoint:31” — także w sesji z 0.32.6/0.32.7
+  [ ] podczas wpisywania hasła w przeglądarce nie wyskakuje okienko „Spotify rysuje procesorem” (IdeaPad, Zephyrus); po zalogowaniu Zasoby → Karta graficzna pokazują, czym rysuje Spotify (gdyby dalej pokazywało procesor — raport na pendrive)
 
 0.32.7 BETA — logowanie do Spotify (ADR 0133; konto i dźwięk sprawdzi tylko laptop):
   [ ] ekran logowania bez czerwonego paska „Brak połączenia z internetem” (accounts:4)

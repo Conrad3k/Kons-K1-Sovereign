@@ -71,7 +71,7 @@ VMM podaje `k1.aplikacja=<obraz>`, a wiersz `K1_APL_STREFY` mówi resztę (ADR 0
 | skąd | `WARSTWA` — program z pakietów Debiana, od razu w warstwie, dom z `noexec`; `PACZKA` — od producenta, pobierana w strefie |
 | program | cała ścieżka w obrazie (`WARSTWA`) albo plik w folderze paczki (`PACZKA`) |
 | silnik | `CHROMIUM` — argumenty Waylanda i karty, start z szybką grafiką jest próbą; `ZWYKLY` — bez argumentów |
-| ustawienia | plik zapisywany raz w domu i jego treść |
+| ustawienia | plik zapisywany raz w domu, jego treść oraz wiersze pilnowane przy każdym starcie (`aplikacja_ustawienia.c`, np. proxy Spotify) |
 | czas na zamknięcie | ile program ma po zamknięciu okien, zanim dostanie SIGTERM |
 | pasek | wysokość własnego paska aplikacji, który K1 ukrywa |
 
@@ -99,7 +99,7 @@ VMM podaje `k1.aplikacja=<obraz>`, a wiersz `K1_APL_STREFY` mówi resztę (ADR 0
   trasy). Chromium, które widzi samą pętlę zwrotną, mówi stronom „brak internetu” (Spotify: `accounts:4`). Ruch idzie przez przekaźnik.
 - **Linki** (`linki.c`, `linki_adres.c`, `src/strefa/link/`; ADR 0133): strefa, która dostała warstwę przeglądarki (`k1_strefa_z_przegladarka`), otwiera linki
   `https` swojej aplikacji w Firefoksie. Biblioteki aplikacji znajdują `otworz-link` jako program do linków, ten pisze adres do kolejki `/run/k1/link`,
-  a `gosc` uruchamia Firefoksa jako użytkownika 1001, z profilem w pamięci i bez karty graficznej. Jego okno zasłania okno aplikacji.
+  a `gosc` uruchamia Firefoksa jako użytkownika 1001, z profilem w pamięci i bez karty graficznej; kompozytor pomija jego obrazy w pomiarze rysowania sesji. Jego okno zasłania okno aplikacji.
   Gdy w adresie jest miejsce powrotu na `127.0.0.1` (logowanie), `gosc` patrzy w `/proc/net/tcp`, czy ktoś się tam połączył, i 4 s później
   zamyka przeglądarkę. Naraz działa jedna; nowy link zamyka poprzednią. Przy braku pamięci
   kończy się przed aplikacją. Do logu trafia tylko, że się otworzyła i zamknęła.
@@ -220,6 +220,7 @@ W trybach złośliwych gość steruje urządzeniem sam, przez `/dev/mem`, z pomi
 | Test | Co sprawdza |
 |---|---|
 | `test_linki` | linki aplikacji: port powrotu w adresie, połączenia w `/proc/net/tcp`; NEGATYWNE: adres inny niż `https`, spacje, za długi |
+| `test_aplikacja_ustawienia` | stałe wiersze ustawień aplikacji pilnowane przy każdym starcie: dopisanie, przywrócenie po zmianie i powtórzeniu, zachowanie reszty pliku |
 | `test_aplikacja_spis`, `fuzz_aplikacja_spis` | spis repozytorium producenta: porządek wersji Debiana, adres i suma pakietu; NEGATYWNE: ścieżki poza repozytorium, ucięte i podwójne pola |
 | `test_rozpakuj`, `fuzz_rozpakuj` | paczka producenta (`.tar.gz`, `.deb`): `..`, dowiązania, urządzenia, zła suma, ucięta, powtórzenia — nic nie zostaje zapisane |
 | `test_agent_foldery`, `test_palce` | co agent zgłasza i kiedy; gest palców |
