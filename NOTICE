@@ -1,0 +1,40 @@
+Kons K1 "Sovereign"
+Copyright 2026 Konrad Wieczorek (Conrad3k)
+
+This product is developed as part of the Kons K1 Sovereign project
+(https://github.com/Conrad3k/Kons-K1-Sovereign) and licensed under the
+Apache License, Version 2.0 (see the LICENSE file).
+
+Scope and Third-Party Components
+--------------------------------
+
+The Apache License, Version 2.0 applies to the original source code,
+scripts, tools, and documentation authored for Kons K1 Sovereign.
+
+Third-party components vendored in this repository remain under their
+respective licenses and copyright notices:
+
+- Monocypher (src/zewnetrzne/monocypher/): BSD-2-Clause or CC0-1.0
+  Copyright (c) 2017-2023 Loup Vaillant, Michael Savage, Fabio Scotoni
+- Wuffs (src/zewnetrzne/wuffs/): Apache-2.0 or MIT
+  Copyright 2023 The Wuffs Authors
+- fortify-headers (src/zewnetrzne/fortify-headers/): 0BSD
+  Copyright (C) 2015-2019 Dimitris Papastamos
+- dr_libs (dr_mp3, dr_flac, dr_wav in src/zewnetrzne/muzyka/): Public Domain or MIT-0
+  David Reid
+- stb_vorbis (src/zewnetrzne/muzyka/): Public Domain or MIT
+  Sean Barrett
+- GPU PCI ID tables (src/zewnetrzne/karty/: amdgpu.ids from libdrm;
+  iris_pci_ids.h and crocus_pci_ids.h from Mesa): MIT
+- Polish XKB keymap (strefy/klawiatura-pl.xkb), generated from
+  xkeyboard-config (Debian xkb-data): MIT
+
+Separate third-party software downloaded during the build and included in
+system or zone images (including the Linux kernel under GPL-2.0, musl libc
+under MIT, GRUB under GPL-3.0, shim and MokManager under BSD-2-Clause, fonts
+under SIL OFL 1.1, libva/intel-vaapi-driver/libdrm and Mesa under MIT, FFmpeg
+under LGPL-2.1+, Firefox ESR under MPL-2.0 and Debian zone packages, Intel
+processor microcode under jadro/LICENCJA-mikrokod-intela.txt, hardware
+firmware, and wireless-regdb under ISC) is governed by its own respective
+licenses; see docs/ZALEZNOSCI.md for the complete list, versions, and
+provenance.
