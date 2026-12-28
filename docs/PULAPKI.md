@@ -153,8 +153,12 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   były dobre — ramkę sprawdza `test_pasek_strefy` na oknach wszystkich stref. Menu Start jest półprzezroczyste: zrzut wzorcowy menu
   bez okien za nim.
 - *Czas lokalny:* `localtime_r`, `mktime`, `strftime` z musl czytają strefę z `/etc/localtime` (`open`) —
-  w klatce to kod 159 (Ustawienia → Aktualizacje padały dopiero w widoku „Sprawdzono o …”); czas polski tylko
-  `k1_czas_warszawa` (`src/wspolne/k1_czas.h`), pilnuje `sprawdz-czytelnosc` (punkt 12).
+  w klatce to kod 159 (Ustawienia → Aktualizacje padały dopiero w widoku „Sprawdzono o …”); czas lokalny tylko
+  `k1_czas_lokalny` (`src/wspolne/k1_czas.h`), pilnuje `sprawdz-czytelnosc` (punkt 12).
+- *Strefa czasowa w strefach bez `tzdata`:* V8/ICU (Chromium, Electron, SpiderMonkey/Firefox) przy `TZ` w postaci reguły POSIX
+  (`CET-1CEST,...`, `EST5EDT,...`, `IST-5:30`) wraca po cichu do UTC, ale rozpoznaje nazwy IANA (np. `America/Sao_Paulo`), bo ma
+  własne dane stref; odwrotnie glibc (LibreOffice i zwykłe programy Linuksa) — bez `/usr/share/zoneinfo` działa tylko z zapisem
+  POSIX `TZ`. Stąd każda pozycja `K1_MIASTA` trzyma oba napisy (`iana` i `posix`).
 - *Jądro i procesy:* `/proc/cmdline` nie istnieje dla usług (`subset=pid`) — o nośniku czytaj z sysfs;
   `hidepid` daje ENOENT zamiast EACCES; rodzicem usług jest nadzorca, nie init; filtr seccomp działa od
   `execve`, więc obejmuje start musl; `RLIMIT_FSIZE` ogranicza też `ftruncate` memfd (SIGXFSZ = 25).

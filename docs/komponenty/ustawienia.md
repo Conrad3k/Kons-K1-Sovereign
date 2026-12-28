@@ -14,7 +14,7 @@ tak trafiają tu przyciski z pulpitu („Ustawienia baterii”, „Korektor”, 
 | Ekran | `ekran.c` | ekran |
 | Bateria (bez baterii: Zasilanie) | `bateria.c`, `bateria_zasilanie.c` | nadzorca |
 | Mysz | `mysz.c` | ekran |
-| Data i czas | `main.c` | ekran |
+| Data i czas | `czas.c` | ekran |
 | Hasło | `haslo.c` | skarbiec |
 | Powiadomienia | `powiadomienia.c` | ekran |
 | Aplikacje | `aplikacje.c`, `aplikacje_sklep.c` | ekran, nadzorca |
@@ -57,6 +57,12 @@ Szybkość myszy, a pod nią **„Gładzik”**: jego własna szybkość i czter
 „Przewijanie z rozpędem”, „Gesty trzema palcami” (wszystkie domyślnie włączone). To jedno ustawienie `K1_UST_GLADZIK` (ADR 0115), działa
 od razu. „Wolno”, „Średnio” i „Szybko” mnożą ruch palca przez 0,8, 1,6 i 2,5 (ruch myszy: przez 0,5, 1 i 2; `predkosc.h` w ekranie).
 Część „Gładzik” jest zawsze: ekran nie mówi oknom, czy komputer go ma.
+
+## Data i czas
+Przełącznik sekund na górnym pasku (`K1_UST_SEKUNDY`) oraz lista rozwijana **„Strefa czasowa”** (`czas.c`, `k1_lista`, 34 strefy z
+`K1_MIASTA` — od zachodu na wschód, domyślnie Warszawa = 0; `K1_UST_STREFA_CZASU` w `K1_OB_USTAWIENIA_RESZTA`). Przy nazwach miast
+pokazywane są stałe zakresy względem UTC (np. „UTC+1 / +2” albo „UTC−3”), niezależne od pory roku. Wybór zmienia od razu czas w
+całym K1; przeglądarka i aplikacje ze Sklepu dostają nową strefę przy otwarciu. Log „strefa czasowa: <klucz> (<nr>)”.
 
 ## Bateria i zasilanie
 - Zakładka **„Stan”**: procent, stan, wykres naładowania od uruchomienia z paskiem „zasilacz podłączony”, najniższy poziom, a pod nim

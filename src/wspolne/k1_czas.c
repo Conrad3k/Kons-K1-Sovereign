@@ -96,10 +96,49 @@ void k1_czas_warszawa(int64_t utc, struct k1_data *d)
     czas_w(utc, 60, K1_LETNI_UE, d);
 }
 
-#define X_MIASTO(k, n, o, l) { k, n, o, K1_LETNI_##l },
+#define X_MIASTO(k, n, nr, o, l, iana, posix) { k, n, nr, o, K1_LETNI_##l, iana, posix },
 const struct k1_miasto k1_miasta[] = { K1_MIASTA(X_MIASTO) };
 #undef X_MIASTO
 const int k1_miasta_n = (int)(sizeof k1_miasta / sizeof k1_miasta[0]);
+_Static_assert((int)(sizeof k1_miasta / sizeof k1_miasta[0]) == K1_STREFY_CZASU_MAKS + 1, "k1_czas: K1_STREFY_CZASU_MAKS");
+
+static int strefa_nr;
+static int strefa_indeks = -1;
+
+int k1_strefa_czasu_indeks(int nr)
+{
+    int domyslny = 0;
+    for (int i = 0; i < k1_miasta_n; i++) {
+        if (k1_miasta[i].nr == nr)
+            return i;
+        if (k1_miasta[i].nr == 0)
+            domyslny = i;
+    }
+    return domyslny;
+}
+
+static int indeks_teraz(void)
+{
+    if (strefa_indeks < 0)
+        strefa_indeks = k1_strefa_czasu_indeks(strefa_nr);
+    return strefa_indeks;
+}
+
+void k1_strefa_czasu_ustaw(int nr)
+{
+    strefa_nr = k1_strefa_czasu_jest(nr) ? nr : 0;
+    strefa_indeks = k1_strefa_czasu_indeks(strefa_nr);
+}
+
+int k1_strefa_czasu(void)
+{
+    return strefa_nr;
+}
+
+const struct k1_miasto *k1_strefa_czasu_opis(void)
+{
+    return &k1_miasta[indeks_teraz()];
+}
 
 int k1_czas_miasta(int m, int64_t utc, struct k1_data *d)
 {
@@ -108,12 +147,76 @@ int k1_czas_miasta(int m, int64_t utc, struct k1_data *d)
     return czas_w(utc, k1_miasta[m].odstep, k1_miasta[m].letni, d);
 }
 
+int k1_czas_lokalny(int64_t utc, struct k1_data *d)
+{
+    return k1_czas_miasta(indeks_teraz(), utc, d);
+}
+
+int64_t k1_czas_na_utc(int64_t lokalny)
+{
+    const struct k1_miasto *st = k1_strefa_czasu_opis();
+    struct k1_data d;
+    int64_t u;
+    int odstep;
+    if (lokalny <= 0)
+        return 0;
+    odstep = k1_czas_lokalny(lokalny - (int64_t)st->odstep * 60, &d);
+    u = lokalny - (int64_t)odstep * 60;
+    return u < 0 ? 0 : u;
+}
+
 int k1_miasto_klucz(const char *k, size_t n)
 {
     for (int i = 0; i < k1_miasta_n; i++)
         if (strlen(k1_miasta[i].klucz) == n && memcmp(k1_miasta[i].klucz, k, n) == 0)
             return i;
     return -1;
+}
+
+/* Signed hour[:min] delta without "UTC" prefix, using Unicode minus U+2212. */
+static void odstep_tekst(int odstep, char *buf, size_t n)
+{
+    int a = odstep < 0 ? -odstep : odstep;
+    if (a % 60 != 0)
+        snprintf(buf, n, "%s%d:%02d", odstep < 0 ? "−" : "+", a / 60, a % 60);
+    else
+        snprintf(buf, n, "%s%d", odstep < 0 ? "−" : "+", a / 60);
+}
+
+void k1_strefa_utc_tekst(int odstep, char *buf, size_t n)
+{
+    char delta[16];
+    if (odstep == 0) {
+        snprintf(buf, n, "UTC");
+        return;
+    }
+    odstep_tekst(odstep, delta, sizeof delta);
+    snprintf(buf, n, "UTC%s", delta);
+}
+
+void k1_strefa_zakres_tekst(int m, char *buf, size_t n)
+{
+    char zima[20], lato[16];
+    if (m < 0 || m >= k1_miasta_n || n == 0) {
+        if (n > 0)
+            buf[0] = '\0';
+        return;
+    }
+    if (strcmp(k1_miasta[m].klucz, "utc") == 0) {
+        buf[0] = '\0';
+        return;
+    }
+    if (k1_miasta[m].letni == K1_LETNI_BRAK) {
+        k1_strefa_utc_tekst(k1_miasta[m].odstep, buf, n);
+        return;
+    }
+    k1_strefa_utc_tekst(k1_miasta[m].odstep, zima, sizeof zima);
+    if (k1_miasta[m].odstep + 60 == 0)
+        snprintf(buf, n, "%s / UTC", zima);
+    else {
+        odstep_tekst(k1_miasta[m].odstep + 60, lato, sizeof lato);
+        snprintf(buf, n, "%s / %s", zima, lato);
+    }
 }
 
 const char *k1_dzien_tygodnia(int dt)

@@ -75,15 +75,19 @@ pid_t sesja_uruchom(const char *program, char *const argv[], char *const env[], 
 pid_t sesja_uruchom_z(const char *program, char *const argv[], char *const env[], uid_t uid, const int fd[2]); /* on 3, 4 */
 void sesja_dzwiek_dla_uzytkownika(void); /* the card's nodes (/dev/snd) for user 1000 — again when they came late */
 int sesja_katalog(const char *sciezka); /* a folder of the user (0700): 0, -1 (logged) */
+int sesja_linia(char *b, size_t n);     /* the kernel's command line into b (n bytes); 0, or -1 */
 int sesja_z_linii(const char *opcja);   /* 1: `opcja` (" k1.grafika=1") is on the kernel's command line */
 /* 0.21.0 step 7 (ADR 0089 pkt 9): K1's scale for the session's program, from " k1.skala=N" (the VMM: ekran's scale at the
  * zone's start) — one of K1_SKALE (75, 100, 125, 150); none or anything else: 100 */
 int sesja_skala(void);
-/* jezyk.c (0.28.0, ADR 0103): K1's language in the session, " k1.jezyk=pl|en" from the VMM at the zone's start */
+/* jezyk.c (0.28.0, ADR 0103): K1's language in the session, " k1.jezyk=pl|en" from the VMM at the zone's start;
+ * 0.32.12: K1's time zone, " k1.czas=<klucz>" (IANA for Chromium/Firefox ICU, POSIX for glibc apps) */
 enum sesja_folder { SESJA_POBRANE, /* the downloads the agent watches (the browser's: przegladarka.c) — "Pobrane", "Downloads" */
                     SESJA_Z_K1,    /* 0.11.0 step 3: files from Pliki ("Wyślij do…", "Otwórz w…") — "Z K1", "From K1" */
                     SESJA_FOLDEROW };
 int sesja_angielski(void);              /* 1: English */
+const char *sesja_tz_z_linii(const char *linia, int iana); /* "TZ=..." for cmdline `linia` (pure, host test) */
+const char *sesja_tz(int iana);         /* cached "TZ=..." from the kernel cmdline (1: IANA, 0: POSIX) */
 char *sesja_folder(enum sesja_folder f); /* its whole path, in the session's language */
 void sesja_foldery(void);               /* both folders there; those of the other language renamed */
 int jezyk_przenies(const char *dom, enum sesja_folder f, int angielski); /* the renaming (1) — also for the host test */
@@ -110,8 +114,8 @@ void karta_bez_drogi(void);             /* 0.32.7: k1siec, for Chromium: a card,
 /* przegladarka.c — the browser zone (0.10.0 step 2): the image has the compositor and the browser */
 int przegladarka_jest(void);
 void przegladarka(int ster);            /* returns when the machine should end */
-#define PRZEGLADARKA_ENV 16
-void przegladarka_srodowisko(int grafika, int filmy, char *env[PRZEGLADARKA_ENV]); /* przegladarka_env.c: Firefox's environment */
+#define PRZEGLADARKA_ENV 20
+void przegladarka_srodowisko(int grafika, int filmy, const char *tz, char *env[PRZEGLADARKA_ENV]); /* przegladarka_env.c */
 
 /* aplikacja.c — the program that starts an application from the Sklep (0.14.0 step 3, ADR 0070): k1.aplikacja=<obraz>
  * from the VMM names its row of K1_APL_STREFY; the application's package from its maker's site (rozpakuj.h), then the

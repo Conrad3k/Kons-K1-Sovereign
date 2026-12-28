@@ -11,6 +11,78 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.12] BETA — 2026-12-28
+
+**You can now pick your time zone in Settings → Date and time, and K1 updates clocks, dates, and apps to match.**
+
+Addresses the time zone request from issue #199.
+
+### Added
+- **Time zone selector in Settings → Date and time.** Choose from 34 time zones arranged west to east (default: Warsaw), with clear season-independent UTC labels (for example `UTC+1 / +2` or `UTC−3`). The selected zone is saved in the encrypted vault and applies immediately across K1's top bar, lock screen, Clock (and its second clock comparison), file dates, notifications, and Settings timestamps.
+- **Time zone support for the browser and Store apps.** Newly opened micro-VM sessions (Firefox, Discord, Spotify, LibreOffice) now start in the chosen time zone without needing a system `tzdata` package inside the base image.
+
+### Changed
+- The Clock app now displays the active time zone name and offset (with automatic daylight saving / standard time switching where applicable) instead of always showing Poland.
+- On a cold boot with a password set, the initial password screen shows the default time zone until the vault is unlocked; the lock screen after sleep already uses the selected zone.
+
+### Under the hood
+- Expanded `K1_MIASTA` in `src/wspolne/k1_czas.h` from 18 to 34 zones with permanent numeric IDs (`0..33`, `0 = warszawa`), IANA names, and POSIX `TZ` strings. Added process-wide active zone helpers (`k1_strefa_czasu_ustaw`, `k1_czas_lokalny`, `k1_czas_na_utc`, `k1_strefa_utc_tekst`, `k1_strefa_zakres_tekst`).
+- Added `K1_UST_STREFA_CZASU` (restricted to `Ustawienia`), persisted in slot 3 of `K1_OB_USTAWIENIA_RESZTA` (`K1R1`) with zero one-way doors for `main`, and propagated to windowed clients via `k1_klient.c`.
+- Added `src/aplikacje/ustawienia/czas.c`, raised `K1_LISTA_MAKS` from 20 to 48, and switched all native UI callers, `k1_data.c`, `k1_wolumin.c`, and `k1_zapis.c` (signed 15-minute exFAT offset) from `k1_czas_warszawa` to `k1_czas_lokalny`.
+- Passed `k1.czas=<key>` from the VMM (`src/strefa/main.c`) to `gosc`: Firefox (`przegladarka_env.c`, `linki.c`) and `APL_CHROMIUM` apps (`aplikacja.c`) receive IANA `TZ` names for ICU, while glibc apps (LibreOffice and others) receive POSIX `TZ` strings.
+- Added host test `test_strefa_czasu` plus assertions in `test_komunikat_powiad.c`, `test_klient_start.c`, `test_jezyk_strefy.c`, `test_zapis.c`, and `scripts/test-m4.sh`.
+
+### Po polsku
+
+**Można już wybrać strefę czasową w Ustawienia → Data i czas — K1 przestawia zegary, daty i otwierane aplikacje.**
+
+Rozwiązuje prośbę o strefę czasową ze zgłoszenia #199.
+
+Opis w K1: Wybór strefy czasowej (34 strefy) w Ustawieniach (Data i czas); działa w K1, przeglądarce i aplikacjach.
+
+### Dodane
+- **Wybór strefy czasowej w Ustawienia → Data i czas.** Dostępne są 34 strefy od zachodu na wschód (domyślnie Warszawa) ze stałymi oznaczeniami względem UTC (np. `UTC+1 / +2` albo `UTC−3`). Wybór zapisuje się w zaszyfrowanym skarbcu i od razu przestawia górny pasek, ekran blokady, Zegar (oraz porównanie w drugim zegarze), daty plików, powiadomienia i godziny w Ustawieniach.
+- **Strefa czasowa w przeglądarce i aplikacjach ze Sklepu.** Nowo otwarte sesje w mikro-maszynach (Firefox, Discord, Spotify, LibreOffice) startują w wybranej strefie czasowej bez dokładania pakietu `tzdata` do obrazu bazowego.
+
+### Zmienione
+- Aplikacja Zegar pokazuje teraz nazwę aktywnej strefy czasowej i jej odstęp od UTC (z automatycznym czasem letnim i zimowym tam, gdzie obowiązuje), zamiast zawsze pokazywać Polskę.
+- Przy zimnym starcie z włączonym hasłem ekran hasła pokazuje domyślną strefę aż do odblokowania skarbca; ekran blokady po uśpieniu używa już wybranej strefy.
+
+### Technika
+- Rozszerzono `K1_MIASTA` w `src/wspolne/k1_czas.h` z 18 do 34 stref ze stałymi numerami (`0..33`, `0 = warszawa`), nazwami IANA i zapisami POSIX `TZ`. Dodano funkcje aktywnej strefy procesu (`k1_strefa_czasu_ustaw`, `k1_czas_lokalny`, `k1_czas_na_utc`, `k1_strefa_utc_tekst`, `k1_strefa_zakres_tekst`).
+- Dodano ustawienie `K1_UST_STREFA_CZASU` (tylko dla `Ustawienia`), zapisywane na miejscu 3 w `K1_OB_USTAWIENIA_RESZTA` (`K1R1`) bez drzwi w jedną stronę dla gałęzi `main` i rozsyłane do klientów z oknem w `k1_klient.c`.
+- Dodano `src/aplikacje/ustawienia/czas.c`, zwiększono `K1_LISTA_MAKS` z 20 do 48 oraz przestawiono wszystkie miejsca w interfejsie, `k1_data.c`, `k1_wolumin.c` i `k1_zapis.c` (15-minutowy znakowany odstęp exFAT) z `k1_czas_warszawa` na `k1_czas_lokalny`.
+- VMM (`src/strefa/main.c`) przekazuje `k1.czas=<klucz>` do `gosc`: Firefox (`przegladarka_env.c`, `linki.c`) i aplikacje `APL_CHROMIUM` (`aplikacja.c`) dostają nazwy IANA `TZ` dla ICU, a programy glibc (LibreOffice i inne) — zapisy POSIX `TZ`.
+- Dodano test na hoście `test_strefa_czasu` oraz sprawdzenia w `test_komunikat_powiad.c`, `test_klient_start.c`, `test_jezyk_strefy.c`, `test_zapis.c` i `scripts/test-m4.sh`.
+
+## [0.32.11] — 2026-12-28
+
+**Spotify stays signed in after you close it: no more signing in again every time you open the app.**
+
+This is the newest Beta (0.32.10) on the Main branch, checked on laptops.
+
+### Fixed
+- **Spotify remembers your login across restarts.** Spotify encrypts its saved login credentials using the micro-machine's `/etc/machine-id`. Until now K1 generated a brand-new random `machine-id` on every launch, so Spotify could not decrypt its own credentials after closing and reset back to the login screen. Sessions that remember now keep their own random `machine-id` on their session disk, while ephemeral sessions (such as Private browsing) still get a fresh one every time, and clearing a session's data generates a new one.
+
+### Under the hood
+- New module `src/strefa/gosc/id_maszyny.c` (`sesja_id_maszyny`, host test `test_id_maszyny`): when a session has its own disk (`s->dysk`), `gosc` keeps the 32-hex `machine-id` at `/home/.k1-machine-id` (root-only `0600`, outside the user's home `/home/k1`, written atomically with `fsync` + `rename` and validated strictly on read without following symlinks) and copies it to `/run/machine-id` (`0444`). Sessions without a disk always get a fresh random `/run/machine-id`. Each persistent zone has its own disk in `skarbiec`, so zones never share a `machine-id`.
+- `testy/strefa/spotify_probny.c` and `scripts/test-spotify.sh` verify that `/etc/machine-id` stays identical across all restarts and package updates while `/home/.k1-machine-id` stays inaccessible to the application (UID 1000).
+
+### Po polsku
+
+**Spotify pamięta logowanie po zamknięciu: po ponownym otwarciu nie trzeba już logować się od nowa.**
+
+To najnowsza Beta (0.32.10) na gałęzi Głównej, sprawdzona na laptopach.
+
+Opis w K1: Spotify pamięta logowanie po zamknięciu i nie prosi już o ponowne zalogowanie przy każdym uruchomieniu.
+
+### Naprawione
+- **Spotify nie zeruje już logowania po zamknięciu.** Spotify szyfruje zapisane dane logowania kluczem wyliczonym z identyfikatora maszyny (`/etc/machine-id`). Dotąd K1 losował nowy `machine-id` przy każdym otwarciu strefy, więc po zamknięciu Spotify nie mogło odszyfrować własnych danych logowania i wracało do ekranu logowania. Pamiętające sesje trzymają teraz własny losowy `machine-id` na swoim dysku sesji, sesje jednorazowe (jak Prywatna) dalej dostają nowy przy każdym starcie, a wyczyszczenie danych sesji tworzy nowy.
+
+### Technika
+- Nowy moduł `src/strefa/gosc/id_maszyny.c` (`sesja_id_maszyny`, test na hoście `test_id_maszyny`): gdy sesja ma własny dysk (`s->dysk`), `gosc` przechowuje 32-znakowy `machine-id` w `/home/.k1-machine-id` (tylko dla roota, `0600`, poza katalogiem użytkownika `/home/k1`, zapis atomowy z `fsync` + `rename`, ścisła walidacja przy odczycie z `O_NOFOLLOW`) i wpisuje go do `/run/machine-id` (`0444`). Sesje bez dysku zawsze dostają nowy losowy `/run/machine-id`. Każda stała strefa ma osobny dysk w skarbcu, więc strefy nigdy nie dzielą tego samego `machine-id`.
+- `testy/strefa/spotify_probny.c` i `scripts/test-spotify.sh` sprawdzają, że `/etc/machine-id` pozostaje taki sam we wszystkich kolejnych uruchomieniach i po aktualizacjach paczki, a `/home/.k1-machine-id` pozostaje niedostępny dla aplikacji (UID 1000).
+
 ## [0.32.10] BETA — 2026-12-28
 
 **Spotify stays signed in after you close it: no more signing in again every time you open the app.**

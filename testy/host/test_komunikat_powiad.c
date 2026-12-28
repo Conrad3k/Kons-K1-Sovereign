@@ -1,6 +1,7 @@
 /* K1 — host test of the service protocol: the notifications of a zone's programs and their switches (0.32.0, ADR 0128;
  * test_komunikat.h). */
 #define K1_TEST_CZESC
+#include "k1_czas.h"
 #include "k1_powiad.h"
 #include "test_komunikat.h"
 
@@ -50,6 +51,14 @@ static void ustawienia(void)
     EXPECT((k1_powiad_strefy(1 << (K1_STREFA_BANK - 1)) >> (K1_STREFA_BANK - 1) & 1) &&
            !(k1_powiad_strefy(1 << (K1_STREFA_OGOLNA - 1)) >> (K1_STREFA_OGOLNA - 1) & 1));
     EXPECT(k1_powiad_strefy(-1) == (K1_STREFY_Z_POWIADOMIENIAMI & ~K1_STREFY_POWIAD_OD_RAZU));
+    /* time zone setting (0.32.12) */
+    EXPECT(ok(K(K1_KOM_USTAW, 0, K1_UST_STREFA_CZASU, 0, 0, 0, 0), e) &&
+           ok(K(K1_KOM_USTAW, 0, K1_UST_STREFA_CZASU, 6, 0, 0, 0), e) &&
+           ok(K(K1_KOM_USTAW, 0, K1_UST_STREFA_CZASU, K1_STREFY_CZASU_MAKS, 0, 0, 0), e));
+    EXPECT(zle(K(K1_KOM_USTAW, 0, K1_UST_STREFA_CZASU, -1, 0, 0, 0), e) &&
+           zle(K(K1_KOM_USTAW, 0, K1_UST_STREFA_CZASU, K1_STREFY_CZASU_MAKS + 1, 0, 0, 0), e));
+    EXPECT(ok(K(K1_KOM_USTAWIENIE, 0, K1_UST_STREFA_CZASU, K1_STREFY_CZASU_MAKS, 0, 0, 0), K1_KIER_OD_EKRANU) &&
+           zle(K(K1_KOM_USTAWIENIE, 0, K1_UST_STREFA_CZASU, K1_STREFY_CZASU_MAKS + 1, 0, 0, 0), K1_KIER_OD_EKRANU));
 }
 
 void powiad(void)

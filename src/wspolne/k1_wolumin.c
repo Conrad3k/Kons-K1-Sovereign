@@ -5,17 +5,7 @@
 
 #include "k1_czas.h"
 
-/* The stick keeps local time; K1 keeps UTC and shows Polish time (k1_czas): the time that shows as written. */
-static int64_t na_utc(int64_t lokalny)
-{
-    struct k1_data d;
-    int64_t u;
-    if (lokalny <= 0)
-        return 0;
-    k1_czas_warszawa(lokalny - 3600, &d);
-    u = lokalny - (d.letni ? 7200 : 3600);
-    return u < 0 ? 0 : u;
-}
+/* The stick keeps local time; K1 keeps UTC and shows the active time zone (k1_czas): k1_czas_na_utc. */
 
 struct szukanie {
     struct k1_wolumin *v;
@@ -69,7 +59,7 @@ struct przekaz {
 static int z_fat(void *ctx, const struct fat_wpis *f)
 {
     const struct przekaz *p = ctx;
-    struct k1_wol_wpis w = { f->polozenie, f->folder, { f->klaster, f->rozmiar, f->rozmiar, 0 }, na_utc(f->czas), "" };
+    struct k1_wol_wpis w = { f->polozenie, f->folder, { f->klaster, f->rozmiar, f->rozmiar, 0 }, k1_czas_na_utc(f->czas), "" };
     memcpy(w.nazwa, f->nazwa, sizeof w.nazwa);
     return p->kazdy(p->ctx, &w);
 }
@@ -78,7 +68,7 @@ static int z_exfat(void *ctx, const struct exfat_wpis *f)
 {
     const struct przekaz *p = ctx;
     struct k1_wol_wpis w = { f->polozenie, f->folder, { f->plik.klaster, f->plik.rozmiar, f->plik.zapisane, f->plik.ciagly },
-                             f->czas_utc ? (f->czas > 0 ? f->czas : 0) : na_utc(f->czas), "" };
+                             f->czas_utc ? (f->czas > 0 ? f->czas : 0) : k1_czas_na_utc(f->czas), "" };
     memcpy(w.nazwa, f->nazwa, sizeof w.nazwa);
     return p->kazdy(p->ctx, &w);
 }

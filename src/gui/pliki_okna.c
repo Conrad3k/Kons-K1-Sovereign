@@ -241,7 +241,7 @@ static void opis(const struct plik_okna *f, char *b, size_t n)
         snprintf(b, n, "%s", f->zapisuje ? T("Zapisuję…") : T("Jest tylko w programie"));
         return;
     }
-    k1_czas_warszawa(f->czas, &d);
+    k1_czas_lokalny(f->czas, &d);
     snprintf(b, n, T("%s · zapisano o %d:%02d"), k1_t(gdzie[f->gdzie]), d.godzina, d.minuta);
 }
 

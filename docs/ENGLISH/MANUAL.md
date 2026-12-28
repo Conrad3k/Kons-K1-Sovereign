@@ -4,9 +4,9 @@
 
 How to run K1 in a virtual machine and on a laptop, install it, update it, turn on Secure Boot with K1's key, build it and test it. Project overview and security policy: [`README.md`](../../README.md) (Polish: [`README.pl.md`](../../README.pl.md)), [`SECURITY`](../../SECURITY). Roadmap and hardware tests (in Polish): [`DO_ZROBIENIA.txt`](../DO_ZROBIENIA.txt).
 
-## What Is Already Here (0.32.10)
+## What Is Already Here (0.32.12)
 - **Where it runs:** virtual machine, USB stick and laptop disk. Verified laptops: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG Zephyrus G14 (2022). Installer can use the whole disk or free space **beside Windows**; Windows stays untouched.
-- **Language and appearance:** Polish or English, light or dark theme, built-in wallpaper or your own photo, interface scale 75–150% (K1 picks it automatically for the screen). Chinese, Japanese and Korean text and emoji in K1 windows and on web pages. Desktop with icons, bottom taskbar, Start menu and top bar: network, battery, brightness, sound and clock.
+- **Language and appearance:** Polish or English, selectable time zone (34 zones in Settings → Date and time, also applied to the browser and Store apps), light or dark theme, built-in wallpaper or your own photo, interface scale 75–150% (K1 picks it automatically for the screen). Chinese, Japanese and Korean text and emoji in K1 windows and on web pages. Desktop with icons, bottom taskbar, Start menu and top bar: network, battery, brightness, sound and clock.
 - **Built-in K1 apps:** Files, Notes, Viewer (PNG, JPEG, GIF, BMP, WebP), Music (MP3, FLAC, WAV, Ogg Vorbis, including Hi-Res), Clock with a second world city, Calculator, Resources, Settings, Store and Installer.
 - **Files:** Windows-style folders, Trash, drag-and-drop (also onto the windows of Notes, Viewer and Music), “Open with”. Everything is stored encrypted on the `K1-DANE` partition.
 - **USB sticks and SD cards:** up to four at once, under their own names. K1 reads FAT, exFAT and NTFS, opens files straight from the stick and saves to FAT and exFAT.

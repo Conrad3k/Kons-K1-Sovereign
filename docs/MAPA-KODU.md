@@ -401,7 +401,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c`, `instalacja/ocena.c` | okno, ekrany, układ, mapa dysku, obok innego systemu, co da się zrobić z każdym dyskiem |
 | **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c`, `sklep/pytania.c` | okno, lista, karta aplikacji, pytania („Usunąć aplikację…?”, „Co ma otwierać…?”) |
 | **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |
-| `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Informacje, Miejsce, Hasło |
+| `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/czas.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Data i czas, Informacje, Miejsce, Hasło |
 | `ustawienia/mysz.c` | Mysz: szybkość myszy, gładzik |
 | `ustawienia/bateria.c`, `ustawienia/bateria_sen.c`, `ustawienia/bateria_zasilanie.c` | Bateria: Stan, ostatni sen, Zasilanie |
 | `ustawienia/siec.c`, `ustawienia/siec_brak.c`, `ustawienia/wifi.c`, `ustawienia/wifi_haslo.c` | Sieć: karty, karta bez odpowiedzi, Wi-Fi, hasło sieci |
@@ -437,7 +437,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_klatka.c`, `k1_filtr.c`, `k1_uprawnienia.c` | klatka procesu; filtry wywołań jądra (seccomp), też suma wielu; capabilities i Landlock — wspólne dla klatek usług, nadzorcy i PID 1 |
 | `k1_kanal.c`, `k1_odbior.c`, `k1_memfd.c`, `k1_log.c` | kanał, odbiór sprawdzonego komunikatu, dane w memfd z pieczęciami, log |
 | `k1_jezyk.c` | polski albo angielski tekst dla użytkownika: `T`, `TS`, odmiana, liczby (ADR 0100; tabela z budowy: `jezyki/angielski/`) |
-| `k1_zdarzenie.c`, `k1_cmdline.c`, `k1_czas.c`, `k1_indeks.c` | zdarzenia jądra; linia jądra; czas w Polsce; indeks po kluczu |
+| `k1_zdarzenie.c`, `k1_cmdline.c`, `k1_czas.c`, `k1_indeks.c` | zdarzenia jądra; linia jądra; strefy czasowe i czas lokalny; indeks po kluczu |
 | **Komunikaty** | |
 | `k1_komunikat.c` | komunikat 32 B: budowa i sprawdzanie; dalej — plik na grupę: |
 | `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_sen.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; uśpienie i blokada; skarbiec; pendrive i dekoder; pliki stref |

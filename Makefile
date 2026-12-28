@@ -299,7 +299,7 @@ $(BIN)/bluetooth: $(BLUETOOTH) $(wildcard src/bluetooth/*.h) $(WSPOLNE) $(USLUGI
 # the machine, not in K1; our flags all the same)
 STREFA := $(sort $(wildcard src/strefa/*.c)) src/wspolne/k1_pomiar.c src/wspolne/k1_dzwiek.c \
           src/wspolne/k1_sha256.c src/wspolne/k1_udp_strefy.c # 0.14.0 step 1b: warstwa_skarb.c; step 4: udp.c
-STREFA_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_tekst.c src/przybornik/k1_znaki.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_klient.c src/przybornik/k1_opis_klient.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
+STREFA_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_tekst.c src/przybornik/k1_znaki.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_klient.c src/przybornik/k1_opis_klient.c src/wspolne/k1_czas.c src/grafika/k1_grafika.c src/grafika/k1_skala.c \
                 $(JEZYK) $(GEN)/k1_czcionki_dane.c
 $(BIN)/strefa: $(STREFA) $(wildcard src/strefa/*.h) $(STREFA_PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(STREFA) $(STREFA_PRZYB) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
@@ -310,7 +310,7 @@ $(BIN)/lacznik: $(LACZNIK) $(wildcard src/lacznik/*.h) $(WSPOLNE) $(USLUGI) $(NA
 GOSC := $(sort $(wildcard src/strefa/gosc/*.c)) src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c src/wspolne/k1_stopka.c \
         src/wspolne/k1_udp_strefy.c src/wspolne/k1_siec.c src/wspolne/k1_sha256.c # 0.14.0 step 4: the UDP port in the test of the bridge
 # 0.14.0 step 3 (ADR 0070): gosc reads an application's package (gosc/rozpakuj.c) — gzip with Wuffs (gosc/gzip.c); its SHA-256
-$(BIN)/gosc: $(GOSC) $(wildcard src/strefa/gosc/*.h) src/strefa/okno_gniazdo.h src/strefa/powiad_gniazdo.h src/grafika/k1_skala.h src/wspolne/k1_pliki_strefy.h src/wspolne/k1_stopka.h src/wspolne/k1_udp_strefy.h src/wspolne/k1_wydania.h $(WUFFS) | $(BIN)
+$(BIN)/gosc: $(GOSC) $(wildcard src/strefa/gosc/*.h) src/strefa/okno_gniazdo.h src/strefa/powiad_gniazdo.h src/grafika/k1_skala.h src/wspolne/k1_czas.h src/wspolne/k1_pliki_strefy.h src/wspolne/k1_stopka.h src/wspolne/k1_udp_strefy.h src/wspolne/k1_wydania.h $(WUFFS) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/wuffs -Isrc/strefa -o $@ $(GOSC) $(LDFLAGS_K1)
 # 0.10.0 step 2 (ADR 0043): the browser zone's own programs — the Wayland compositor (with gosc's display, kms.c) and
 # the relay of the browser's connections; they run inside the machine, built like gosc
@@ -928,8 +928,11 @@ $(OBJ)/test_notatki: testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK) $(wildca
 		-Isrc/zewnetrzne/monocypher -o $@ testy/host/test_notatki.c $(NOTATKI_TEST) $(JEZYK)
 
 # 0.28.0 (ADR 0100): the two languages, over the table of this build
-$(OBJ)/test_jezyk_strefy: testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c src/strefa/gosc/przegladarka_env.c src/strefa/gosc/gosc.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+$(OBJ)/test_jezyk_strefy: testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c src/strefa/gosc/przegladarka_env.c src/strefa/gosc/gosc.h src/wspolne/k1_czas.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_jezyk_strefy.c src/strefa/gosc/jezyk.c src/strefa/gosc/przegladarka_env.c
+
+$(OBJ)/test_strefa_czasu: testy/host/test_strefa_czasu.c src/wspolne/k1_czas.c src/wspolne/k1_czas.h src/wspolne/k1_jezyk.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_strefa_czasu.c src/wspolne/k1_czas.c
 
 # 0.28.5 (ADR 0104): the files from Pliki for a program of documents in a zone
 $(OBJ)/test_aplikacja_pliki: testy/host/test_aplikacja_pliki.c src/strefa/gosc/aplikacja_pliki.c $(wildcard src/strefa/gosc/*.h) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
@@ -969,7 +972,7 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
 TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_udp_port test_pakiety test_rozpakuj test_aplikacja_spis test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
-	test_strefa_start test_bluetooth_formaty test_bluetooth_hid test_bluetooth_dzwiek test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_predkosc test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
+	test_strefa_start test_strefa_czasu test_bluetooth_formaty test_bluetooth_hid test_bluetooth_dzwiek test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_predkosc test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_znaki test_pasek_strefy test_klient_start test_menu test_lista \
 	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_id_maszyny test_od_nowa test_linki test_aplikacja_ustawienia test_dysk_rosnie test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_powiad test_powiad_lista test_strefa_powiad test_libnotify test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \

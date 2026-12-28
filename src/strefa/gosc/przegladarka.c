@@ -130,7 +130,7 @@ void przegladarka(int ster)
     sesja_przygotuj(&s, ster, 0); /* its home noexec: what it downloads never runs */
     sesja_katalog(SESJA_DOM "/profil");
     int filmy = !s.grafika ? 0 : sesja_z_linii(" k1.filmy=1") ? 1 : sesja_z_linii(" k1.filmy=2") ? 2 : 0;
-    przegladarka_srodowisko(s.grafika, filmy, env_p);
+    przegladarka_srodowisko(s.grafika, filmy, sesja_tz(1), env_p);
     prefy(s.grafika, filmy, sesja_skala());
     s.pliki = apl_pliki_kolejka(); /* before the agent, which writes to it */
     sesja_kompozytor(&s);

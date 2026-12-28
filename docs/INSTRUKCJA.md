@@ -4,10 +4,10 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
 (po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.32.10)
+## Co już jest (0.32.12)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
-- **Język i wygląd:** polski albo angielski, motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
+- **Język i wygląd:** polski albo angielski, strefa czasowa (34 strefy w Ustawienia → Data i czas, także dla przeglądarki i aplikacji ze Sklepu), motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
   (K1 dobiera ją do ekranu sam). Pismo chińskie, japońskie i koreańskie oraz emoji w oknach K1 i na stronach. Pulpit z ikonami, paskiem na dole, menu Start i paskiem na górze: sieć, bateria, jasność, dźwięk, zegar.
 - **Aplikacje K1:** Pliki, Notatki, Podgląd zdjęć (PNG, JPEG, GIF, BMP, WebP), Muzyka (MP3, FLAC, WAV, Ogg Vorbis, także Hi-Res),
   Zegar z drugim miastem świata, Kalkulator, Zasoby, Ustawienia, Sklep, Instalator.

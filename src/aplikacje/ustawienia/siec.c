@@ -124,7 +124,7 @@ static void godzina(int mono, char *buf, size_t n)
     struct timespec t;
     struct k1_data d;
     clock_gettime(CLOCK_REALTIME, &t);
-    k1_czas_warszawa((int64_t)t.tv_sec - (int64_t)(k1_teraz() - mono), &d);
+    k1_czas_lokalny((int64_t)t.tv_sec - (int64_t)(k1_teraz() - mono), &d);
     snprintf(buf, n, "%d:%02d", d.godzina, d.minuta);
 }
 

@@ -131,6 +131,8 @@ if tryb == "ponownie":
                r"skala 0, odświeżanie (\d+), język 0\)", czas=30)
     sprawdz("ustawienia wróciły: tapeta „Zmierzch”, ciemny motyw, skala automatyczna (0.21.0: zapis K1U5)", u,
             u.group(0) if u else "brak")
+    sprawdz("strefa czasowa wróciła ze skarbca: Rio de Janeiro (6)",
+            czekaj(r"K1-EKRAN: strefa czasowa ze skarbca: 6\n", czas=30))
     # 0.25.12: the refresh rate chosen in „pulpit” (the slowest one, when the card gives more than one) holds again
     hz_ = lambda: [int(v) for v in re.findall(r"K1-EKRAN: tryb \d+x\d+ @ (\d+) Hz", tekst())]
     sprawdz("odświeżanie ekranu wróciło ze skarbca: nie więcej niż wybrane", u and
@@ -781,6 +783,16 @@ if u and l:
             czekaj(r"K1-EKRAN: okna stref: najwyżej 60 klatek na sekundę \(plan zasilania\)", czas=30) and
             czekaj(r"K1-USTAWIENIA: zasilanie: plan 1, w mocy 1, ", czas=30))
     q.zrzut_okna("zasilanie", "Ustawienia")
+    # Ustawienia → Data i czas (0.32.12): choose Rio de Janeiro (6); verified again after reboot in „ponownie”
+    q.klik_w("Ustawienia", "Data i czas", "zakladka")
+    sprawdz("Ustawienia → Data i czas: domyślna strefa to Warszawa (0)",
+            czekaj(r"K1-USTAWIENIA: strefa czasowa: warszawa \(0\)", czas=30) and
+            q.czekaj_na_element("Ustawienia", "Strefa czasowa", "pole", czas=20))
+    e = q.wybierz_z_listy("Ustawienia", "Strefa czasowa", "Rio de Janeiro", zabkow=20)
+    sprawdz("strefa czasowa „Rio de Janeiro”: Ustawienia i ekran przyjmują wybór (6)",
+            e and czekaj(r"K1-USTAWIENIA: strefa czasowa: rio \(6\)", czas=30) and
+            czekaj(r"K1-EKRAN: ustawienie \d+=6\n", czas=30))
+    q.zrzut_okna("czas-strefa", "Ustawienia")
     # Ustawienia → Ekran (0.21.0 step 8): the resolution and the interface scale, each from a dropdown list
     q.klik_w("Ustawienia", "Ekran", "zakladka")
     tr = czekaj(r"tryby ekranu: ([\dx ]+) \(wiersze listy")

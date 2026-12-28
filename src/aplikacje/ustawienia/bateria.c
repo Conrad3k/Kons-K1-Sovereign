@@ -200,7 +200,7 @@ static void poprzednie(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, 
         return;
     }
     s = &arch.s[arch.n - 1];
-    k1_czas_warszawa((int64_t)s->start_min * 60, &d);
+    k1_czas_lokalny((int64_t)s->start_min * 60, &d);
     k1_minuty(a, sizeof a, (long)(s->n - 1) * s->interwal / 60);
     snprintf(buf, sizeof buf, T("Poprzednio: %s %d:%02d · %s · %d %% → %d %%%s"), k1_t(k1_dzien_skrot(d.dzien_tygodnia)), d.godzina,
              d.minuta, a, arch.p[s->od] & 0x7f, arch.p[s->od + s->n - 1] & 0x7f, arch.n > 1 ? T(" · i starsze") : "");
@@ -268,7 +268,7 @@ void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         struct timespec t;
         struct k1_data d;
         clock_gettime(CLOCK_REALTIME, &t);
-        k1_czas_warszawa((int64_t)t.tv_sec - trwa, &d);
+        k1_czas_lokalny((int64_t)t.tv_sec - trwa, &d);
         snprintf(buf, sizeof buf, "%d:%02d", d.godzina, d.minuta);
         k1_tekst(o, K1_CZ_MALA, x, y + h + 24, buf, k1_kolor(m->tekst3, 255), 0);
         k1_tekst(o, K1_CZ_MALA, x + w - k1_tekst_szer(K1_CZ_MALA, T("teraz")), y + h + 24, T("teraz"), k1_kolor(m->tekst3, 255), 0);
