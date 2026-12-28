@@ -45,6 +45,13 @@ static int klucz_dobry(uint32_t klucz)
     return na_pasek(klucz) || klucz == ROZM_KOSZ || rozm_plik(klucz);
 }
 
+/* the key of an application or a zone this K1 does not have (or not in its Start menu): another version of K1 saved it */
+static int klucz_innej_k1(uint32_t klucz)
+{
+    uint32_t nr = klucz > ROZM_STREFA ? klucz - ROZM_STREFA : klucz;
+    return nr >= 1 && nr <= ROZM_NUMER_MAKS && !na_pasek(klucz);
+}
+
 void rozm_domyslne(struct rozmieszczenie *r, const int *domyslne, int wierszy)
 {
     memset(r, 0, sizeof *r);
@@ -360,33 +367,52 @@ static int wersja(const uint8_t *buf)
                                                                                 : 0;
 }
 
+/* 1: `ile` bytes at `od` of the entry `w` (one of entries of `dl` bytes) are the same in one of the `n` before it. Compared
+ * in the saved bytes: an entry K1 skips counts too. */
+static int powtorzone(const uint8_t *w, int n, size_t dl, size_t od, size_t ile)
+{
+    for (int i = 1; i <= n; i++)
+        if (memcmp(w + od - (size_t)i * dl, w + od, ile) == 0)
+            return 1;
+    return 0;
+}
+
 int rozm_czytaj(const uint8_t *buf, size_t n, struct rozmieszczenie *r)
 {
     struct rozmieszczenie t;
     size_t p = 5, dl, kp;
-    int i, v = n >= 6 ? wersja(buf) : 0;
+    int i, ile, pominiete = 0, v = n >= 6 ? wersja(buf) : 0;
     memset(&t, 0, sizeof t);
     kp = v == 3 ? 4 : 1; /* bytes per key on the bar */
-    if (v == 0 || buf[4] > (v == 3 ? ROZM_PASEK_MAKS : K1_APL_MAKS) || n < 6u + kp * buf[4])
+    if (v == 0 || (v < 3 && buf[4] > K1_APL_MAKS) || n < 6u + kp * buf[4])
         return -1;
     dl = v == 1 ? 3 : 6;
-    for (i = buf[4]; i > 0; i--, p += kp) {
+    for (i = 0; i < buf[4]; i++, p += kp) { /* `t` has room: each key K1 knows is there once */
         uint32_t kl = v == 3 ? k1_c32(buf + p) : buf[p];
-        if (!(v == 3 ? na_pasek(kl) : rozm_aplikacja(kl) != 0) || rozm_na_pasku(&t, kl) >= 0)
+        int obcy = v == 3 && klucz_innej_k1(kl);
+        if (!(v == 3 ? na_pasek(kl) || obcy : rozm_aplikacja(kl) != 0) || powtorzone(buf + p, i, kp, 0, kp))
             return -1;
-        t.pasek[t.n_pasek++] = kl;
+        if (obcy)
+            pominiete++;
+        else
+            t.pasek[t.n_pasek++] = kl;
     }
     if (buf[p] > (v == 1 ? K1_APL_MAKS : ROZM_IKON_MAKS) || n != p + 1 + dl * buf[p])
         return -1;
-    for (i = buf[p++]; i > 0; i--, p += dl) {
+    for (i = 0, ile = buf[p++]; i < ile; i++, p += dl) {
         struct rozm_ikona ik = { v == 1 ? buf[p] : k1_c32(buf + p), buf[p + dl - 2], buf[p + dl - 1] };
-        if ((v == 1 ? !rozm_aplikacja(ik.klucz) : !klucz_dobry(ik.klucz)) || ik.kol > ROZM_KOMORKA_MAKS ||
-            ik.wiersz > ROZM_KOMORKA_MAKS || rozm_ikona(&t, ik.klucz) >= 0 || rozm_w_komorce(&t, ik.kol, ik.wiersz) != 0)
+        int obcy = v == 3 && klucz_innej_k1(ik.klucz);
+        if (!(v == 1 ? rozm_aplikacja(ik.klucz) != 0 : klucz_dobry(ik.klucz) || obcy) || ik.kol > ROZM_KOMORKA_MAKS ||
+            ik.wiersz > ROZM_KOMORKA_MAKS || powtorzone(buf + p, i, dl, 0, dl - 2) || powtorzone(buf + p, i, dl, dl - 2, 2))
             return -1;
+        if (obcy) {
+            pominiete++;
+            continue;
+        }
         t.ikony[t.n_ikon].klucz = ik.klucz; /* field by field: the padding of `t` stays zero (compared in fuzzing) */
         t.ikony[t.n_ikon].kol = ik.kol;
         t.ikony[t.n_ikon++].wiersz = ik.wiersz;
     }
     *r = t;
-    return 0;
+    return pominiete;
 }

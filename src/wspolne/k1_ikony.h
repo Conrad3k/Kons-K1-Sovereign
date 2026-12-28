@@ -62,6 +62,7 @@ enum k1_ikona {
     K1_IK_SLUCHAWKI,         /* … headphones (the mouse and the speaker were here) */
     K1_IK_DZWONEK,           /* 0.32.0 (ADR 0128): a bell — the notifications */
     K1_IK_DZWONEK_CISZA,     /* the bell crossed out: "Nie przeszkadzać" */
+    K1_IK_SPOTIFY,           /* 0.32.6: Spotify's own mark: its three waves (the green circle is the application's) */
 };
 
 #endif

@@ -4,14 +4,12 @@
 // Język interfejsu (polski z pakietu firefox-esr-l10n-pl, angielski wbudowany) i nazwę folderu pobranych plików wpisuje
 // user.js profilu przy każdym starcie, w języku K1 (src/strefa/gosc/przegladarka.c, ADR 0103).
 // Każde połączenie przez przekaźnik w strefie (SOCKS5 na 127.0.0.1:1080) do łącznika K1; nazwy stron zamienia na
-// adresy K1 (socks_remote_dns), także dla adresów lokalnych (allow_hijacking_localhost) — strefa nie ma DNS ani sieci.
+// adresy K1 (socks_remote_dns) — strefa nie ma DNS ani sieci. Adresy lokalne: k1-sesja.js.
 pref("network.proxy.type", 1, locked);
 pref("network.proxy.socks", "127.0.0.1", locked);
 pref("network.proxy.socks_port", 1080, locked);
 pref("network.proxy.socks_version", 5, locked);
 pref("network.proxy.socks_remote_dns", true, locked);
-pref("network.proxy.no_proxies_on", "", locked);
-pref("network.proxy.allow_hijacking_localhost", true, locked);
 pref("network.proxy.share_proxy_settings", false, locked);
 pref("network.trr.mode", 5, locked);
 pref("network.dns.disableIPv6", true, locked);
@@ -59,10 +57,8 @@ pref("browser.uitour.enabled", false);
 // (krok 4: user.js od gosc).
 // Pamięć strefy (0.10.0 krok 3, S26): „dysk” przeglądarki w strefie to pamięć (katalog domowy na tmpfs), więc pamięć
 // podręczna stron na dysku zajmowała do kilkuset MB pamięci strefy na stałe — zostaje tylko pamięć podręczna w pamięci
-// (sama się zmniejsza). Zamknięcie ostatniej karty nie zamyka przeglądarki (koniec przeglądarki = koniec strefy);
-// przy braku pamięci przeglądarka sama zwalnia nieużywane karty.
+// (sama się zmniejsza); przy braku pamięci przeglądarka sama zwalnia nieużywane karty.
 pref("browser.cache.disk.enable", false, locked);
-pref("browser.tabs.closeWindowWithLastTab", false);
 // Zamknięcie strefy (0.10.0 krok 5): K1 zamyka okno przeglądarki jak ręcznie — bez pytania „Zamknąć karty?”, żeby
 // przeglądarka skończyła się sama i zapisała dane sesji (ciasteczka, logowania).
 pref("browser.tabs.warnOnClose", false, locked);

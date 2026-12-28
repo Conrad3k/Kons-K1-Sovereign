@@ -1,12 +1,14 @@
-/* K1 — host test of the reader of an application's package (src/strefa/gosc/rozpakuj.c, gzip.c; 0.14.0 step 3, ADR 0070
- * T7): packages built here, header by header — good ones (GNU and POSIX ustar, the prefix field, long names of GNU and
- * pax) and NEGATIVE ones (every rule: ".." and absolute names, another folder, links and devices, the checksum, cut
- * short, no end, bytes after the end, repeats, a file without its folder, limits); the gzip part with stored blocks
- * (a bad CRC, bytes after the member, two members, too big). A bad package calls the callback not even once. */
+/* K1 — host test of the reader of an application's package (src/strefa/gosc/rozpakuj.c, gzip.c, rozpakuj_deb.c; 0.14.0
+ * step 3, ADR 0070 T7; 0.32.6, ADR 0132): packages built here, header by header — good ones (GNU and POSIX ustar, the
+ * prefix field, long names of GNU and pax, a Debian package, files longer than a piece) and NEGATIVE ones (every rule: ".."
+ * and absolute names, another folder, links and devices, the checksum, cut short, no end, bytes after the end, repeats, a
+ * file without its folder, limits; the gzip part: a bad CRC, bytes after the member, two members, too big; the ar part:
+ * every field of its headers). A bad package calls the receiver not even once. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "gzip_proby.h"
 #include "k1_test_host.h"
 #include "rozpakuj.h"
 
@@ -71,30 +73,61 @@ static void dobra_paczka(int gnu)
 }
 
 struct zebrane {
-    int ile, wykonywalne, katalogi, przerwij;
+    int ile, wykonywalne, katalogi, przerwij, odmow, pytane;
     char nazwy[16][300];
     size_t bajty;
+    uint64_t miejsce, poz; /* what the receiver was told; the place in the file that comes */
+    uint8_t tresc[300000]; /* the bytes of the last file */
 };
 static int zbierz(void *u, const struct rozp_wpis *w)
 {
     struct zebrane *z = u;
-    if (z->ile < 16)
-        snprintf(z->nazwy[z->ile], 300, "%s", w->nazwa);
-    z->ile++;
-    z->wykonywalne += w->wykonywalny;
-    z->katalogi += w->katalog;
+    EXPECT(z->pytane == 1 && w->poz == (w->poz ? z->poz : 0) && w->poz + w->dl <= w->rozmiar);
+    if (w->poz == 0) {
+        if (z->ile < 16)
+            snprintf(z->nazwy[z->ile], 300, "%s", w->nazwa);
+        z->ile++;
+        z->wykonywalne += w->wykonywalny;
+        z->katalogi += w->katalog;
+    }
+    if (w->poz + w->dl <= sizeof z->tresc && w->dl > 0)
+        memcpy(z->tresc + w->poz, w->dane, w->dl);
+    z->poz = w->poz + w->dl;
     z->bajty += w->dl;
     return z->przerwij && z->ile == z->przerwij;
+}
+static int miejsce(void *u, uint64_t bajty)
+{
+    struct zebrane *z = u;
+    z->pytane++;
+    z->miejsce = bajty;
+    return z->odmow;
+}
+
+static uint8_t paczka[GZIP_PROBY_DODATEK(sizeof tar) + sizeof tar + 4096];
+static size_t pn;
+static int czytaj_paczke(struct zebrane *z, enum rozp_rodzaj rodzaj, const char *katalog, uint64_t maks)
+{
+    struct pamiec_proby m = { paczka, pn, 1000 };
+    struct rozp_paczka p = { { z_pamieci, &m, pn }, rodzaj, katalog, maks };
+    struct rozp_odbior o = { miejsce, zbierz, z };
+    return rozpakuj(&p, z != NULL ? &o : NULL);
+}
+/* the first n bytes of `tar`, packed */
+static int czytaj_n(struct zebrane *z, size_t n, const char *katalog)
+{
+    pn = gzip_proby(tar, n, paczka);
+    return czytaj_paczke(z, ROZP_TAR_GZ, katalog, 4 << 20);
 }
 static int czytaj(struct zebrane *z)
 {
     memset(z, 0, sizeof *z);
-    return rozpakuj_tar(tar, tn, "Discord", zbierz, z);
+    return czytaj_n(z, tn, "Discord");
 }
 
 static void dobre(void)
 {
-    struct zebrane z;
+    static struct zebrane z;
     for (int gnu = 0; gnu < 2; gnu++) {
         dobra_paczka(gnu);
         EXPECT(czytaj(&z) == ROZP_OK);
@@ -128,14 +161,31 @@ static void dobre(void)
     dobra_paczka(1);
     memset(&z, 0, sizeof z);
     z.przerwij = 2;
-    EXPECT(rozpakuj_tar(tar, tn, "Discord", zbierz, &z) == ROZP_ODMOWA && z.ile == 2);
-    EXPECT(rozpakuj_tar(tar, tn, "Discord", NULL, NULL) == ROZP_OK); /* only the rules */
+    EXPECT(czytaj_n(&z, tn, "Discord") == ROZP_ODMOWA && z.ile == 2);
+    memset(&z, 0, sizeof z);
+    z.odmow = 1; /* no room for its files: nothing of it */
+    EXPECT(czytaj_n(&z, tn, "Discord") == ROZP_ODMOWA && z.ile == 0 && z.pytane == 1 && z.miejsce == 3 * 4096);
+    EXPECT(czytaj_n(NULL, tn, "Discord") == ROZP_OK); /* only the rules */
+    /* a file of many pieces, and an empty one */
+    tn = 0;
+    naglowek("Discord/", '5', 0, 0, NULL);
+    naglowek("Discord/duzy", '0', 200001, 0, NULL);
+    for (size_t i = 0; i < 200001; i++)
+        tar[tn + i] = (uint8_t)(i * 7 >> 3);
+    memset(tar + tn + 200001, 0, 511);
+    tn += (200001 + 511) / 512 * 512;
+    koniec();
+    EXPECT(czytaj(&z) == ROZP_OK && z.ile == 2 && z.bajty == 200001 && memcmp(z.tresc, tar + 1024, 200001) == 0);
+    tn -= 1024;
+    naglowek("Discord/pusty", '0', 0, 0, NULL);
+    koniec();
+    EXPECT(czytaj(&z) == ROZP_OK && z.ile == 3 && strcmp(z.nazwy[2], "pusty") == 0 && z.poz == 0);
 }
 
 /* One bad entry at the end of a good package: the result `kod`, and nothing called back. */
 static void zla(const char *nazwa, char typ, int kod, int linia)
 {
-    struct zebrane z;
+    static struct zebrane z;
     int r;
     dobra_paczka(1);
     tn -= 1024;
@@ -152,7 +202,7 @@ static void zla(const char *nazwa, char typ, int kod, int linia)
 
 static void zle(void)
 {
-    struct zebrane z;
+    static struct zebrane z;
     ZLA("Discord/../etc/passwd", '0', ROZP_NAZWA);
     ZLA("Discord/./x", '0', ROZP_NAZWA);
     ZLA("Discord//x", '0', ROZP_NAZWA);
@@ -181,10 +231,10 @@ static void zle(void)
     EXPECT(czytaj(&z) == ROZP_SUMA || z.ile == 0);
     /* cut short: not whole blocks, data past the end, no end block */
     dobra_paczka(1);
-    EXPECT(rozpakuj_tar(tar, tn - 100, "Discord", zbierz, &z) == ROZP_OBCIETA);
-    EXPECT(rozpakuj_tar(tar, 512 * 2, "Discord", NULL, NULL) == ROZP_OBCIETA);
-    EXPECT(rozpakuj_tar(tar, tn - 1024, "Discord", NULL, NULL) == ROZP_OBCIETA);
-    EXPECT(rozpakuj_tar(tar, 0, "Discord", NULL, NULL) == ROZP_OBCIETA);
+    EXPECT(czytaj_n(&z, tn - 100, "Discord") == ROZP_OBCIETA);
+    EXPECT(czytaj_n(NULL, 512 * 2, "Discord") == ROZP_OBCIETA);
+    EXPECT(czytaj_n(NULL, tn - 1024, "Discord") == ROZP_OBCIETA);
+    EXPECT(czytaj_n(NULL, 0, "Discord") == ROZP_OBCIETA);
     /* bytes after the end */
     dobra_paczka(1);
     tar[tn - 3] = 1;
@@ -214,71 +264,152 @@ static void zle(void)
     EXPECT(czytaj(&z) == ROZP_LIMIT && z.ile == 0);
     /* a bad top folder asked for */
     dobra_paczka(1);
-    EXPECT(rozpakuj_tar(tar, tn, "..", NULL, NULL) == ROZP_NAZWA);
-    EXPECT(rozpakuj_tar(tar, tn, "a/b", NULL, NULL) == ROZP_NAZWA);
+    EXPECT(czytaj_n(NULL, tn, "..") == ROZP_NAZWA);
+    EXPECT(czytaj_n(NULL, tn, "/Discord") == ROZP_NAZWA);
     EXPECT(rozpakuj_nazwa_dobra("a/b.c/d") && !rozpakuj_nazwa_dobra("a/") && !rozpakuj_nazwa_dobra("") &&
            !rozpakuj_nazwa_dobra("..") && rozpakuj_nazwa_dobra("...") && rozpakuj_nazwa_dobra(".a"));
 }
 
-/* gzip with stored deflate blocks (no compression): the header, blocks of at most 65535 B, CRC-32, the length */
-static uint32_t crc32(const uint8_t *p, size_t n)
-{
-    uint32_t c = 0xffffffffu;
-    for (size_t i = 0; i < n; i++) {
-        c ^= p[i];
-        for (int k = 0; k < 8; k++)
-            c = (c >> 1) ^ (0xedb88320u & (0u - (c & 1)));
-    }
-    return ~c;
-}
-static size_t gzip(const uint8_t *d, size_t n, uint8_t *w)
-{
-    size_t p = 0, i = 0;
-    uint32_t c = crc32(d, n);
-    static const uint8_t nag[10] = { 0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3 };
-    memcpy(w, nag, 10);
-    p = 10;
-    do {
-        size_t k = n - i > 65535 ? 65535 : n - i;
-        w[p++] = (uint8_t)(i + k == n);
-        w[p++] = (uint8_t)k, w[p++] = (uint8_t)(k >> 8), w[p++] = (uint8_t)~k, w[p++] = (uint8_t)(~k >> 8);
-        memcpy(w + p, d + i, k);
-        p += k, i += k;
-    } while (i < n);
-    for (int k = 0; k < 4; k++)
-        w[p++] = (uint8_t)(c >> (8 * k));
-    for (int k = 0; k < 4; k++)
-        w[p++] = (uint8_t)(n >> (8 * k));
-    return p;
-}
-
 static void gzipy(void)
 {
-    static uint8_t gz[(1 << 20) + 4096], dwa[2 * ((1 << 20) + 4096)];
-    uint8_t *w;
-    size_t dl, n;
-    struct zebrane z;
+    static struct zebrane z;
+    size_t n;
     dobra_paczka(1);
-    n = gzip(tar, tn, gz);
-    EXPECT(rozpakuj_gzip(gz, n, ROZP_TAR_MAKS, &w, &dl) == ROZP_OK && dl == tn && memcmp(w, tar, tn) == 0);
-    if (w != NULL) {
-        memset(&z, 0, sizeof z);
-        EXPECT(rozpakuj_tar(w, dl, "Discord", zbierz, &z) == ROZP_OK && z.ile == 5);
-        free(w);
+    EXPECT(czytaj(&z) == ROZP_OK && z.ile == 5);
+    n = pn;
+#define PONOWNIE(maks) (memset(&z, 0, sizeof z), czytaj_paczke(&z, ROZP_TAR_GZ, "Discord", maks))
+    EXPECT(PONOWNIE(tn) == ROZP_OK);
+    EXPECT(PONOWNIE(tn - 1) == ROZP_ZA_DUZA && z.ile == 0); /* more than allowed */
+    paczka[n - 6] ^= 1;                                     /* the CRC */
+    EXPECT(PONOWNIE(4 << 20) == ROZP_GZIP && z.ile == 0);
+    paczka[n - 6] ^= 1;
+    paczka[n - 1] ^= 1; /* the length */
+    EXPECT(PONOWNIE(4 << 20) == ROZP_GZIP && z.ile == 0);
+    paczka[n - 1] ^= 1;
+    paczka[n] = 0;
+    pn = n + 1;
+    EXPECT(PONOWNIE(4 << 20) == ROZP_GZIP && z.ile == 0); /* a byte after the member */
+    memcpy(paczka + n, paczka, n);
+    pn = 2 * n;
+    EXPECT(PONOWNIE(4 << 20) == ROZP_GZIP && z.ile == 0); /* two members */
+    for (pn = 0; pn < n; pn += pn < 40 || pn + 40 > n ? 1 : 97) /* cut anywhere */
+        EXPECT(PONOWNIE(4 << 20) == ROZP_GZIP && z.ile == 0);
+    pn = n;
+    paczka[0] = 0;
+    EXPECT(PONOWNIE(4 << 20) == ROZP_GZIP && z.ile == 0); /* not gzip */
+    {
+        struct pamiec_proby m = { paczka, 100, 1000 }; /* a file shorter than it said */
+        struct rozp_paczka p = { { z_pamieci, &m, n }, ROZP_TAR_GZ, "Discord", 4 << 20 };
+        paczka[0] = 0x1f;
+        EXPECT(rozpakuj(&p, NULL) == ROZP_ODCZYT);
     }
-    EXPECT(rozpakuj_gzip(gz, n, tn - 1, &w, &dl) == ROZP_ZA_DUZA && w == NULL); /* more than allowed */
-    gz[n - 6] ^= 1;                                                           /* the CRC */
-    EXPECT(rozpakuj_gzip(gz, n, ROZP_TAR_MAKS, &w, &dl) == ROZP_GZIP && w == NULL);
-    gz[n - 6] ^= 1;
-    gz[n] = 0;
-    EXPECT(rozpakuj_gzip(gz, n + 1, ROZP_TAR_MAKS, &w, &dl) != ROZP_OK && w == NULL); /* a byte after the member */
-    memcpy(dwa, gz, n);
-    memcpy(dwa + n, gz, n);
-    EXPECT(rozpakuj_gzip(dwa, 2 * n, ROZP_TAR_MAKS, &w, &dl) != ROZP_OK && w == NULL); /* two members */
-    EXPECT(rozpakuj_gzip(gz, n - 1, ROZP_TAR_MAKS, &w, &dl) == ROZP_GZIP);  /* cut */
-    EXPECT(rozpakuj_gzip(gz, 0, ROZP_TAR_MAKS, &w, &dl) == ROZP_GZIP);
-    gz[0] = 0;
-    EXPECT(rozpakuj_gzip(gz, n, ROZP_TAR_MAKS, &w, &dl) == ROZP_GZIP); /* not gzip */
+}
+
+/* --- a Debian package --- */
+
+static void czlonek(const char *nazwa, const void *d, size_t n)
+{
+    char h[61];
+    snprintf(h, sizeof h, "%-16s%-12d%-6d%-6d%-8s%-10zu`\n", nazwa, 0, 0, 0, "100644", n);
+    memcpy(paczka + pn, h, 60);
+    memmove(paczka + pn + 60, d, n);
+    pn += 60 + n;
+    if (n & 1)
+        paczka[pn++] = '\n';
+}
+/* The members of a good package around `tar`; `dane`: the name of the last one. */
+static void deb(const char *pierwszy, const char *wersja, const char *drugi, const char *dane_)
+{
+    static uint8_t gz[sizeof paczka];
+    size_t n = gzip_proby(tar, tn, gz);
+    memcpy(paczka, "!<arch>\n", 8);
+    pn = 8;
+    czlonek(pierwszy, wersja, strlen(wersja));
+    czlonek(drugi, "xyz", 3);
+    czlonek(dane_, gz, n);
+}
+static void deb_tar(const char *przed)
+{
+    char n[100];
+    tn = 0;
+#define N(x) (snprintf(n, sizeof n, "%s%s", przed, x), n)
+    if (przed[0])
+        naglowek(przed, '5', 0, 1, NULL);
+    naglowek(N("usr/"), '5', 0, 1, NULL);
+    naglowek(N("usr/bin/"), '5', 0, 1, NULL);
+    naglowek(N("usr/bin/spotify"), '2', 0, 1, NULL); /* a link, outside the program's folder: skipped */
+    naglowek(N("usr/share/"), '5', 0, 1, NULL);
+    plik(N("usr/share/spotify.png"), "poza folderem", 1);
+    naglowek(N("usr/share/spotify/"), '5', 0, 1, NULL);
+    plik(N("usr/share/spotify/spotify"), "program", 1);
+    naglowek(N("usr/share/spotify/Apps/"), '5', 0, 1, NULL);
+    plik(N("usr/share/spotify/Apps/xpui.spa"), "strona", 1);
+    koniec();
+}
+static int czytaj_deb(struct zebrane *z)
+{
+    memset(z, 0, sizeof *z);
+    return czytaj_paczke(z, ROZP_DEB, "usr/share/spotify", 4 << 20);
+}
+
+static void deby(void)
+{
+    static struct zebrane z;
+    size_t n;
+    for (int i = 0; i < 2; i++) {
+        deb_tar(i ? "./" : "");
+        deb("debian-binary", "2.0\n", i ? "control.tar.xz" : "control.tar.gz", i ? "data.tar.gz/" : "data.tar.gz");
+        EXPECT(czytaj_deb(&z) == ROZP_OK && z.ile == 4 && z.katalogi == 2 && z.bajty == 7 + 6);
+        EXPECT(strcmp(z.nazwy[0], "") == 0 && strcmp(z.nazwy[1], "spotify") == 0 && strcmp(z.nazwy[3], "Apps/xpui.spa") == 0);
+    }
+    n = pn;
+    czlonek("_gpgorigin", "podpis", 6); /* after the data: nothing to K1 (deb(5)) */
+    EXPECT(czytaj_deb(&z) == ROZP_OK && z.ile == 4);
+    pn = n - 100; /* cut in the data */
+    EXPECT(czytaj_deb(&z) == ROZP_OBCIETA && z.ile == 0);
+    for (pn = 0; pn < 8 + 64 + 64 + 60; pn++) /* … and in every header */
+        EXPECT(czytaj_deb(&z) != ROZP_OK && z.ile == 0);
+    /* the same tar.gz alone: not a Debian package; and a Debian package is not a tar.gz */
+    pn = gzip_proby(tar, tn, paczka);
+    EXPECT(czytaj_deb(&z) == ROZP_NAGLOWEK);
+    deb("debian-binary", "2.0\n", "control.tar.gz", "data.tar.gz");
+    EXPECT(czytaj_paczke(NULL, ROZP_TAR_GZ, "usr/share/spotify", 4 << 20) == ROZP_GZIP);
+    /* the names and the version of the members */
+    deb("debian-binar", "2.0\n", "control.tar.gz", "data.tar.gz");
+    EXPECT(czytaj_deb(&z) == ROZP_NAGLOWEK);
+    deb("debian-binary", "3.0\n", "control.tar.gz", "data.tar.gz");
+    EXPECT(czytaj_deb(&z) == ROZP_NAGLOWEK);
+    deb("debian-binary", "2.0\n", "inny", "data.tar.gz");
+    EXPECT(czytaj_deb(&z) == ROZP_NAGLOWEK);
+    deb("debian-binary", "2.0\n", "control.tar.gz", "data.tar.xz"); /* a packing K1 does not read */
+    EXPECT(czytaj_deb(&z) == ROZP_NAGLOWEK && z.ile == 0);
+    deb("debian-binary", "2.0\n", "control.tar.gz", "data.tar.gz2");
+    EXPECT(czytaj_deb(&z) == ROZP_NAGLOWEK);
+    /* the numbers of the header of the data: longer than the file, not a number, the end of the header */
+    deb("debian-binary", "2.0\n", "control.tar.gz", "data.tar.gz");
+    n = 8 + 64 + 64; /* its header */
+    memcpy(paczka + n + 48, "9999999999", 10);
+    EXPECT(czytaj_deb(&z) == ROZP_OBCIETA);
+    memcpy(paczka + n + 48, "-1        ", 10);
+    EXPECT(czytaj_deb(&z) == ROZP_NAGLOWEK);
+    memcpy(paczka + n + 48, "12x       ", 10);
+    EXPECT(czytaj_deb(&z) == ROZP_NAGLOWEK);
+    deb("debian-binary", "2.0\n", "control.tar.gz", "data.tar.gz");
+    paczka[n + 58] = 'x';
+    EXPECT(czytaj_deb(&z) == ROZP_NAGLOWEK);
+    /* in the program's folder the rules are as strict as ever */
+    deb_tar("");
+    tn -= 1024;
+    naglowek("usr/share/spotify/dowiazanie", '2', 0, 1, NULL);
+    koniec();
+    deb("debian-binary", "2.0\n", "control.tar.gz", "data.tar.gz");
+    EXPECT(czytaj_deb(&z) == ROZP_TYP && z.ile == 0);
+    deb_tar("");
+    tn -= 1024;
+    plik("usr/share/spotify/../../bin/x", "x", 1);
+    koniec();
+    deb("debian-binary", "2.0\n", "control.tar.gz", "data.tar.gz");
+    EXPECT(czytaj_deb(&z) == ROZP_NAZWA && z.ile == 0);
 }
 
 int main(void)
@@ -286,5 +417,6 @@ int main(void)
     dobre();
     zle();
     gzipy();
+    deby();
     return K1_TEST_KONIEC("test_rozpakuj");
 }

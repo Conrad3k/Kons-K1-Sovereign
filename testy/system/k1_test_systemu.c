@@ -33,7 +33,9 @@ int main(int argc, char **argv)
     if (znak_dysku("k1-test-powrot")) /* 0.22.0 step 8 (ADR 0090 Z1): return from Beta, scripts/test-powrot.sh */
         return t_powrot_scenariusz();
     if (znak_dysku("k1-test-discord")) /* 0.14.0 step 3: Discord's starting program, scripts/test-discord.sh */
-        return t_discord_scenariusz();
+        return t_paczka_scenariusz("discord", K1_STREFA_DISCORD, 8);
+    if (znak_dysku("k1-test-spotify")) /* 0.32.6: Spotify's, scripts/test-spotify.sh */
+        return t_paczka_scenariusz("spotify", K1_STREFA_SPOTIFY, 9);
     if (znak_dysku("k1-test-okna-sklepu")) /* 0.28.5: an application of the Sklep by its windows (test-libreoffice.sh) — */
         return t_opis_scenariusz();        /* with "k1-test-sklep" (the test server), the script clicks from the start */
     if (znak_dysku("k1-test-sklep")) /* 0.14.0 step 1b: the test application, the scenario of scripts/test-sklep.sh */

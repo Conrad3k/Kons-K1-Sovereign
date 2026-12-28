@@ -379,8 +379,9 @@ i gdzie to dopisać (woła go też `sprawdz-czytelnosc.py`); cały przepis przec
    język systemu sama (`LANGUAGE`, w Chromium też `--lang`). Gdy angielska wersja to inne pakiety — druga lista korzeni
    w `APLIKACJE_EN` i tabela `strefy/<obraz>-en.txt`; numer wersji jeden, K1 pobiera warstwę swojego języka.
 4. Program — wiersz `K1_APL_STREFY` (`src/strefa/gosc/aplikacja.h`): skąd jest (`WARSTWA` — z pakietów Debiana, cała ścieżka
-   w obrazie, wzór: aplikacja próbna; `PACZKA` — od producenta, gdy Debian go nie ma, wzór: Discord, z drugim wierszem
-   w `K1_APL_PACZKI`: adres paczki, hosty, plik, katalog), silnik (`CHROMIUM` z jego argumentami albo `ZWYKLY`), plik
+   w obrazie, wzór: aplikacja próbna; `PACZKA` — od producenta, gdy Debian go nie ma, z drugim wierszem
+   w `K1_APL_PACZKI`: skąd wiadomo, która jest najnowsza — `PRZEKIEROWANIE`, wzór: Discord, albo `SPIS_APT`, jego repozytorium Debiana,
+   wzór: Spotify — adres, hosty, nazwa, folder, limity), silnik (`CHROMIUM` z jego argumentami albo `ZWYKLY`), plik
    ustawień K1, czas na zamknięcie, ukryty pasek.
 5. Test `scripts/test-<obraz>.sh` (poza kompletem; wzór: `test-discord.sh`, katalog testowy `sklep-test-<obraz>.bin` robi
    budowa), opis w `docs/komponenty/sklep.md`, wygląd w `docs/WYGLAD.md`, słownik; opis w Sklepie w obu językach.

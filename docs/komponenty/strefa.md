@@ -43,7 +43,7 @@ stróż: …`). Tylko patrzy.
 | | |
 |---|---|
 | UID | z wiersza strefy (3xx), bez grup i capabilities, `NoNewPrivs`, Landlock bez ścieżek |
-| deskryptory od nadzorcy | 3 — ekran (rola `STREFA`), 4 — `/dev/kvm`, 5 — jądro strefy, 6 — obraz bazowy, 7 — kanał do nadzorcy (sieć, dźwięk, pamięć, pliki), 8 — skarbiec i 9 — pusty dysk strefy (tylko sesja, która pamięta), 10 — pośrednik grafiki, 11 — warstwa aplikacji (urządzenie albo kanał do skarbca), 12 — linia obrazu ze Sklepu od K1; miejsce, którego strefa nie ma, to `/dev/null` |
+| deskryptory od nadzorcy | 3 — ekran (rola `STREFA`), 4 — `/dev/kvm`, 5 — jądro strefy, 6 — obraz bazowy, 7 — kanał do nadzorcy (sieć, dźwięk, pamięć, pliki), 8 — skarbiec i 9 — pusty dysk strefy (tylko sesja, która pamięta), 10 — pośrednik grafiki, 11 — warstwa aplikacji (urządzenie albo kanał do skarbca), 12 — linia obrazu ze Sklepu od K1, 13 — warstwa przeglądarki pod warstwą aplikacji, której linki otwiera Firefox (ADR 0133); miejsce, którego strefa nie ma, to `/dev/null` |
 | seccomp (poza bazą) | `ioctl` tylko typu KVM, `memfd_create`, `ftruncate`, `eventfd2`, `futex`, `getrandom`, `pread64`, `clone` tylko wątków, `shutdown`, `getsockopt` tylko `SO_ERROR`, `fallocate` tylko `PUNCH_HOLE \| KEEP_SIZE`; bez `open` i `socket` — gniazda otwiera nadzorca |
 | cgroup | pamięć: górna granica gościa + 184 MiB (z pośrednikiem grafiki jeszcze limit pamięci karty strefy: ćwierć pamięci komputera, 768 MiB–4 GiB); zadania: 1 + procesory + 4 czytelników obrazu + 6 (stróż, dysk, warstwa ze skarbca, powiadomienia, most grafiki, zadanie KVM) |
 | `RLIMIT_FSIZE` | górna granica pamięci gościa (memfd) |
@@ -131,7 +131,7 @@ na ekranie). Każdy inny wiersz od gościa — tylko licznik.
 
 ## Obrazy strefy
 - **Obraz bazowy i warstwa** (ADR 0066, kolumna `baza`): `/dev/vda` to obraz bazowy (biblioteki wspólne dla aplikacji
-  i nasze programy), `k1-strefa-warstwa` — warstwa aplikacji; gość składa je overlayfs-em tylko do odczytu. Obie leżą
+  i nasze programy), `k1-strefa-warstwa` — warstwa aplikacji, `k1-strefa-przegl` — warstwa przeglądarki w strefie aplikacji z linkami; gość składa je overlayfs-em tylko do odczytu. Bazowy i przeglądarki leżą
   w miejscu A/B wydania pod dm-verity, a skrót jest w rdzeniu; nadzorca daje urządzenia jako deskryptory
   (`obraz_strefy.c`, ADR 0050).
 - **Warstwa ze Sklepu** (kolumna `zrodlo` = `SKLEP`): kawałki po 1 MiB w skarbcu (`K1_OB_OBRAZ`), pisze je tylko nadzorca.

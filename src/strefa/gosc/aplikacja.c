@@ -1,7 +1,7 @@
 /* K1 gosc — the program that starts an application from the Sklep in its zone (0.14.0 step 3, ADR 0070; aplikacja.h).
  * The zone's image is the base image with the application's layer; k1.aplikacja=<obraz> on the command line (the VMM,
  * from the row of K1_STREFY) names its row of K1_APL_STREFY. Every start is a session as the browser's (sesja.c — the home
- * on the session's disk, the relay, the agent, the compositor), then the settings K1 needs written once and the program
+ * on the session's disk, the relay, the agent, the compositor), then the settings K1 needs and the program
  * as user 1000 until it ends or the VMM closes the machine (sesja_petla).
  * WARSTWA (0.26.0, ADR 0097) — the program is a file of the layer (Debian's packages), checked by K1 block by block like
  * the rest of it: nothing to download, a home from which nothing runs.
@@ -21,10 +21,11 @@
 
 #include "aplikacja.h"
 #include "gosc.h"
+#include "linki.h"
 
 #define BEZ_SIECI_S 10
 
-#define X_WIERSZ(o, skad, pr, silnik, ust, tr, ms, pa) { o, APL_##skad, pr, APL_##silnik, ust, tr, ms, pa },
+#define X_WIERSZ(o, skad, pr, silnik, ust, tr, za, ms, pa) { o, APL_##skad, pr, APL_##silnik, ust, tr, za, ms, pa },
 static const struct apl_strefy apl_strefy[] = { K1_APL_STREFY(X_WIERSZ) };
 
 /* The row named by k1.aplikacja=<obraz> on the kernel's command line, or NULL. */
@@ -59,14 +60,42 @@ int aplikacja_jest(void)
     return wiersz() != NULL && sesja_kompozytor_jest();
 }
 
-/* The settings file of the row under the home, written once (the user's own changes then stay): its folders too. */
-static void ustawienia(const struct apl_strefy *a)
+#define USTAWIENIA_MAKS 262144
+
+/* The lines of the row that hold at every start, back in the settings file p: a new file in its place, or none at all. */
+static void ustawienia_zawsze(const char *p, const char *zawsze)
 {
-    char p[200], *k;
-    int fd;
-    if (a->ustawienia[0] == '\0')
+    static char b[USTAWIENIA_MAKS], w[USTAWIENIA_MAKS];
+    char nowy[220];
+    size_t n = 0;
+    ssize_t r = -1;
+    int dl, ok, fd = open(p, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    while (fd >= 0 && n < sizeof b && (r = read(fd, b + n, sizeof b - n)) > 0)
+        n += (size_t)r;
+    if (fd >= 0)
+        close(fd);
+    dl = r == 0 ? apl_ustawienia_zawsze(b, n, zawsze, w, sizeof w) : -1;
+    if (dl == 0)
         return;
-    snprintf(p, sizeof p, SESJA_DOM "/%s", a->ustawienia);
+    snprintf(nowy, sizeof nowy, "%s.k1", p);
+    unlink(nowy);
+    fd = dl > 0 ? open(nowy, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600) : -1;
+    ok = fd >= 0 && write(fd, w, (size_t)dl) == dl && fchown(fd, SESJA_UZYTKOWNIK, SESJA_UZYTKOWNIK) == 0;
+    if (fd >= 0 && close(fd) != 0)
+        ok = 0;
+    if (ok && rename(nowy, p) == 0) {
+        loguj("aplikacja: stałe ustawienia K1 zapisane");
+        return;
+    }
+    loguj("aplikacja: stałe ustawienia K1 nieudane");
+    unlink(nowy);
+}
+
+/* The settings file of the row under the home, written once (the user's own changes then stay): its folders too. */
+static void ustawienia_raz(const struct apl_strefy *a, char *p)
+{
+    char *k;
+    int fd;
     for (k = strchr(p + strlen(SESJA_DOM) + 1, '/'); k != NULL; k = strchr(k + 1, '/')) {
         *k = '\0';
         sesja_katalog(p);
@@ -83,6 +112,17 @@ static void ustawienia(const struct apl_strefy *a)
         loguj("aplikacja: ustawienia: %s", strerror(errno));
     close(fd);
     loguj("aplikacja: ustawienia K1 zapisane (pierwszy start)");
+}
+
+static void ustawienia(const struct apl_strefy *a)
+{
+    char p[200];
+    if (a->ustawienia[0] == '\0')
+        return;
+    snprintf(p, sizeof p, SESJA_DOM "/%s", a->ustawienia);
+    ustawienia_raz(a, p);
+    if (a->ustawienia_zawsze[0] != '\0')
+        ustawienia_zawsze(p, a->ustawienia_zawsze);
 }
 
 /* No package and no answer: "etap bez-sieci" once, then again every BEZ_SIECI_S s until there is one — APL_JEST — or
@@ -129,11 +169,14 @@ static int z_paczki(const struct apl_strefy *a, int ster, int test, char *sciezk
 
 #define ENV_MAKS 24
 
-/* The program's environment: no D-Bus in the zone (GSettings not in dconf), the relay as the proxy, PulseAudio when it
- * runs. LANG: LibreOffice takes its language, the measures and the page from it (its layer has these two).
+/* The paths of the program: with a browser for its links (linki.c) also where its libraries learn of otworz-link. */
+#define SCIEZKI_LINKOW "XDG_DATA_DIRS=" LINKI_KAT ":/usr/local/share:/usr/share"
+
+/* The program's environment: GSettings not in dconf (it needs D-Bus), the relay as the proxy, PulseAudio and the session
+ * bus when they run. LANG: LibreOffice takes its language, the measures and the page from it (its layer has these two).
  * przekaznik/http.c serves the relay's HTTP CONNECT: Discord's updater knows no SOCKS5; Chromium and curl take the same
  * from the environment. */
-static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS])
+static void srodowisko(const struct apl_strefy *a, int pulse, int szyna, int linki, char *env[ENV_MAKS])
 {
     static char *const wspolne[] = {
         "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config", "XDG_RUNTIME_DIR=/run/k1",
@@ -142,7 +185,7 @@ static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS
         "http_proxy=http://127.0.0.1:1081", "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost" };
     static char *const z_pulse[] = { "PULSE_SERVER=unix:" PULSE_GNIAZDO, "PULSE_AUTOSPAWN=no" };
     size_t n = sizeof wspolne / sizeof wspolne[0];
-    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 9 <= ENV_MAKS, "miejsce na środowisko programu");
+    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 10 <= ENV_MAKS, "miejsce na środowisko programu");
     memcpy(env, wspolne, sizeof wspolne);
     env[n++] = sesja_angielski() ? "LANGUAGE=en" : "LANGUAGE=pl"; /* 0.28.0 (ADR 0103): K1's language */
     env[n++] = a->silnik != APL_DOKUMENTY ? "LANG=C.UTF-8" : sesja_angielski() ? "LANG=en_GB.UTF-8" : "LANG=pl_PL.UTF-8";
@@ -159,6 +202,12 @@ static void srodowisko(const struct apl_strefy *a, int pulse, char *env[ENV_MAKS
     if (pulse) {
         env[n++] = z_pulse[0];
         env[n++] = z_pulse[1];
+    }
+    if (szyna)
+        env[n++] = "DBUS_SESSION_BUS_ADDRESS=" SZYNA_ADRES;
+    if (linki) {
+        env[0] = "PATH=/usr/bin:" LINKI_KAT; /* xdg-open there is otworz-link too */
+        env[n++] = SCIEZKI_LINKOW;
     }
     env[n] = NULL;
 }
@@ -225,6 +274,9 @@ void aplikacja(int ster, int test)
         if (ster >= 0 && write(ster, "pyta\n", 5) != 5)
             loguj("kanał sterujący: zapis nieudany");
     }
+    if (a->silnik == APL_CHROMIUM && !rozmowy_jest())
+        karta_bez_drogi();
+    s.linki = linki_start(); /* 0.32.7: before the relay and the program */
     sesja_kompozytor(&s); /* the relay first: the package comes through it */
     if (a->skad == APL_WARSTWA)
         snprintf(program, sizeof program, "%s", a->program);
@@ -234,7 +286,7 @@ void aplikacja(int ster, int test)
         return;
     }
     ustawienia(a);
-    srodowisko(a, pulse_serwer(ster), env);
+    srodowisko(a, pulse_serwer(ster), szyna_start(), s.linki >= 0, env);
     apl_pliki_program(program, env);
     uruchamiaj(&s, a, program, wersja, env);
     sesja_koniec(&s);

@@ -37,6 +37,8 @@
                        * 0.14.0 step 1b (ADR 0066 pkt 4): an application from the Sklep — a channel to skarbiec, its
                        * layer's pieces (warstwa_skarb.c) */
 #define FD_LINIA_OBRAZU 12 /* 0.14.0 step 1b: …and the line of its image K1 vouches for (a sealed memfd) */
+#define FD_PRZEGLADARKA 13 /* 0.32.7 (ADR 0133): the browser's layer of this K1, read only, under the application's — a zone
+                            * whose program opens links (k1_strefa_z_przegladarka); else none */
 
 /* The devices of every zone: one row each (readability rule 5) — its MMIO window is MMIO_BAZA + i × MMIO_ROZMIAR and
  * its interrupt line PRZERWANIE_PIERWSZE + i, in this order; the command line of the guest names them in this order
@@ -52,7 +54,8 @@
     X(DANE, dane_ops)     \
     X(BALON, balon_ops)   \
     X(DZWIEK, dzwiek_ops) /* 0.12.0 step 3: virtio-snd (dzwiek.c) */ \
-    X(WARSTWA, warstwa_ops) /* 0.14.0 step 1: the application's layer (blk.c) — only when there is one */
+    X(WARSTWA, warstwa_ops) /* 0.14.0 step 1: the application's layer (blk.c) — only when there is one */ \
+    X(PRZEGLADARKA, przegladarka_ops) /* 0.32.7: the browser's layer in an application's zone — the same */
 #define X_URZ(n, ops) URZ_##n,
 enum { K1_URZADZENIA(X_URZ) URZ_LICZBA };
 #undef X_URZ
@@ -86,6 +89,7 @@ struct maszyna {
     int budzik;                          /* eventfd: wakes the main thread (the end, a picture, a message) */
     uint64_t obraz_sektory;              /* the zone image (FD_OBRAZ) in 512-byte sectors */
     uint64_t warstwa_sektory;            /* 0.14.0 step 1: its layer (FD_WARSTWA), 0: none */
+    uint64_t przegladarka_sektory;       /* 0.32.7: the browser's layer (FD_PRZEGLADARKA), 0: none */
     volatile int obraz_zly;              /* 0.14.0 step 1b: its layer from skarbiec did not match the tree (exit code
                                           * K1_STREFA_KONIEC_OBRAZ: nadzorca deletes the image) */
     int mikrofon;                        /* 0.13.5 step 2 (argv[5]): the guest may hear the microphone — its card has an input */
@@ -222,7 +226,7 @@ int skarb_przerwij(void); /* 1: K1 powers off and the key is gone — no answer 
 int dane_start(void);   /* dane.c: the disk (fd 8, 9 — or none) and its thread; 0, or -1 */
 void dane_koniec(void); /* its thread ends, the dirty pieces are saved (at most 20 s), the numbers to the log */
 extern const struct mmio_ops blk_ops, konsola_ops, rng_ops, klawiatura_ops, mysz_ops, gpu_ops, vsock_ops, dane_ops,
-    balon_ops, dzwiek_ops, warstwa_ops;
+    balon_ops, dzwiek_ops, warstwa_ops, przegladarka_ops;
 /* blk.c: the images read past K1's page cache where they can (T3), by threads of their own (0.26.0) — before the
  * guest starts: 0, or -1 (logged); at the end how many requests they did */
 int blk_start(void);

@@ -11,6 +11,182 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.9] — 2026-12-28
+
+**Spotify comes to the Store on the Main branch: your music and podcasts in a window of their own, with sign-in from your phone or in a browser.**
+
+This is the newest Beta (0.32.8, with 0.32.6 and 0.32.7) on the Main branch, checked on laptops.
+
+### Added
+- **Spotify** in the Store. On its first start K1 downloads it from Spotify itself (about 180 MB) and shows the progress. It runs in its own micro-machine: it may use the internet and the speakers, and sees neither your files nor your microphone.
+- **Sign in both ways:** scan the QR code on Spotify's first screen with your phone, or click “Log in” to open a browser right inside Spotify's window (password, Google, Facebook or Apple). Once signed in, the browser closes by itself and Spotify carries on; “Sign up” and Spotify's other links open the same way.
+- Spotify speaks the language of K1, Polish or English, and closing its window ends it.
+
+### Changed
+- **Updates of Store apps always find room.** Before Spotify or Discord starts, K1 checks for a newer version and places it beside the old one; the app's disk grows from 2 GB up to 4 GB for that. If even that is not enough, the old version makes room, but only after the whole new one has been downloaded and checked. A broken download never costs you the app you have.
+- **Packages of Discord and Spotify go straight to the disk** instead of memory, so a download no longer takes hundreds of megabytes of RAM.
+
+### Fixed
+- **The bar and the desktop keep their layout when you go back to an older K1.** Until now one pinned app that the older version does not know, such as a new one from the Store, brought back the default layout. From this version on only that app is missing. Versions before this one still show the default layout.
+
+### Good to know
+- Signing in with “Log in” uses the same Firefox that K1 already has — nothing extra to download. That browser remembers nothing and disappears when it closes, while Spotify itself stays signed in.
+- To go back without signing in, close the browser's tab. The cross in the window's frame closes all of Spotify.
+- Spotify is not open source; the Store says so on its card.
+
+### Under the hood
+- K1 reads the package list of Spotify's Debian repository, takes the newest version, checks its size and SHA-256, and extracts only the program's folder; installation scripts are never read or run (ADR 0132). The reader works in 64 KB pieces in two passes (verify first, then write) and has new host tests and fuzzing.
+- Spotify's layer includes a D-Bus session bus (only inside Spotify's micro-machine), Chromium apps without voice calls get a dummy TUN card so pages see a network interface while traffic stays on the relay, and `K1_APL_STREFY` enforces `network.proxy.*` in `.config/spotify/prefs` at every start (`aplikacja_ustawienia.c`).
+- For `https` links, Spotify's zone gets K1's browser layer as a third read-only disk (ADR 0133); Firefox runs as another user (UID 1001) with a profile in memory, closes once Spotify gets its answer on `127.0.0.1`, and its frames are excluded from the session's drawing counters in the compositor (`SO_PEERCRED`, 64 clients).
+
+### Po polsku
+
+**Spotify trafia do Sklepu na gałęzi Głównej: muzyka i podcasty we własnym oknie, z logowaniem telefonem albo w przeglądarce.**
+
+To najnowsza Beta (0.32.8, a z nią 0.32.6 i 0.32.7) na gałęzi Głównej, sprawdzona na laptopach.
+
+Opis w K1: Spotify w Sklepie: muzyka i podcasty we własnym oknie, z logowaniem kodem z telefonu albo przyciskiem „Zaloguj się” w przeglądarce. Aktualizacje Spotify i Discorda zawsze znajdą miejsce na dysku.
+
+### Dodane
+- **Spotify** w Sklepie. Przy pierwszym uruchomieniu K1 pobiera go od samego Spotify (ok. 180 MB) i pokazuje postęp. Działa we własnej mikro-maszynie: ma dostęp do internetu i głośników, a nie widzi plików w K1 ani mikrofonu.
+- **Logowanie na oba sposoby:** zeskanuj kod QR telefonem z pierwszego ekranu Spotify albo kliknij „Zaloguj się”, żeby otworzyć przeglądarkę w tym samym oknie (hasło, Google, Facebook lub Apple). Po zalogowaniu przeglądarka sama się zamyka, a Spotify działa dalej; tak samo otwiera się „Zarejestruj się” i inne linki.
+- Spotify mówi w języku K1, po polsku albo po angielsku, a zamknięcie okna kończy program.
+
+### Zmienione
+- **Aktualizacje aplikacji ze Sklepu zawsze znajdą miejsce.** Przy każdym otwarciu Spotify albo Discorda K1 sprawdza, czy jest nowsza wersja, i kładzie ją obok starej; dysk aplikacji rośnie po to od 2 do 4 GB. Gdy i to nie wystarczy, stara wersja robi miejsce, ale dopiero wtedy, gdy cała nowa jest pobrana i sprawdzona. Zepsute pobieranie nigdy nie zabierze działającej aplikacji.
+- **Paczki Discorda i Spotify trafiają od razu na dysk**, a nie do pamięci, więc pobieranie nie zajmuje już setek megabajtów RAM-u.
+
+### Naprawione
+- **Pasek i pulpit zachowują układ po powrocie do starszej K1.** Dotąd wystarczyła jedna przypięta aplikacja, której starsza wersja nie zna, np. nowa ze Sklepu, a wracał układ domyślny. Od tej wersji brakuje tylko tej aplikacji. Wersje sprzed tej dalej pokazują układ domyślny.
+
+### Warto wiedzieć
+- Logowanie przyciskiem „Zaloguj się” korzysta z tego samego Firefoksa, którego K1 już ma — niczego nie trzeba dodatkowo pobierać. Ta przeglądarka niczego nie zapamiętuje i znika po zamknięciu, a samo Spotify pozostaje zalogowane.
+- Żeby wrócić bez logowania, zamknij kartę przeglądarki. Krzyżyk w ramce okna zamyka całe Spotify.
+- Spotify ma zamknięty kod; mówi o tym jego karta w Sklepie.
+
+### Technika
+- K1 czyta spis pakietów z repozytorium Spotify dla Debiana, bierze najnowszą wersję, sprawdza rozmiar i SHA-256 oraz wypakowuje tylko folder programu; skryptów instalacyjnych nikt nie czyta ani nie uruchamia (ADR 0132). Czytnik pracuje kawałkami po 64 KB w dwóch przejściach (najpierw sprawdzenie, potem zapis) i ma nowe testy na hoście oraz fuzzing.
+- Warstwa Spotify zawiera szynę sesji D-Bus (tylko w mikro-maszynie Spotify), aplikacje na Chromium bez zgody na rozmowy dostają kartę TUN bez trasy (ruch zostaje na przekaźniku), a `K1_APL_STREFY` pilnuje wierszy `network.proxy.*` w `.config/spotify/prefs` przy każdym starcie (`aplikacja_ustawienia.c`).
+- Dla linków `https` strefa Spotify dostaje warstwę przeglądarki K1 jako trzeci dysk tylko do odczytu (ADR 0133); Firefox działa jako inny użytkownik (UID 1001) z profilem w pamięci, zamyka się po odpowiedzi dla Spotify na `127.0.0.1`, a jego klatki są wyłączone z liczników rysowania sesji w kompozytorze (`SO_PEERCRED`, 64 klientów).
+
+## [0.32.8] BETA — 2026-12-28
+
+**Signing in to Spotify goes all the way through: no “accesspoint:31” error, and no false warning that Spotify draws with the processor.**
+
+### Fixed
+- **Spotify no longer ends sign-in with “accesspoint:31”** — both with the phone code and with a password. After sign-in Spotify connects to its own servers using code that reads a proxy only from its settings file, not from the environment, so without it it tried DNS directly, which a micro-machine does not have. K1 now keeps its relay in Spotify's settings at every start, so sessions from earlier versions get it as well.
+- **No false “Spotify draws with the processor” warning during sign-in.** The browser that opens inside Spotify's window for “Log in” draws with the processor on purpose. K1 counted its frames as Spotify's own, so signing in with a password triggered the warning. Those frames are now left out of the measurement.
+
+### Under the hood
+- `K1_APL_STREFY` gains a column of settings lines enforced at every start (`src/strefa/gosc/aplikacja_ustawienia.c`, host test `test_aplikacja_ustawienia`): `network.proxy.mode=2` and `network.proxy.addr="127.0.0.1:1081@http"` are added or restored in `.config/spotify/prefs` while keeping the rest of the file untouched.
+- The zone's compositor marks connections from the link-browser user (`SO_PEERCRED`, UID 1001) as excluded from the session's card and memory buffer counters (`zawartosc.c`, host test `test_zawartosc`).
+
+### Po polsku
+
+**Logowanie do Spotify przechodzi do końca: znika błąd „accesspoint:31” i fałszywe okienko, że Spotify rysuje procesorem.**
+
+Opis w K1: Logowanie do Spotify działa bez błędu „accesspoint:31” (kodem z telefonu i hasłem). Zniknęło też fałszywe ostrzeżenie, że Spotify rysuje procesorem podczas logowania w przeglądarce.
+
+### Naprawione
+- **Logowanie do Spotify nie kończy się już błędem „accesspoint:31”** — ani przy kodzie z telefonu, ani przy haśle. Po zalogowaniu Spotify łączy się ze swoimi serwerami własnym kodem, który czyta proxy tylko ze swojego pliku ustawień, a nie ze środowiska, więc bez niego pytał wprost o DNS, którego w mikro-maszynie nie ma. K1 pilnuje teraz wpisu przekaźnika w ustawieniach Spotify przy każdym uruchomieniu, dzięki czemu dostają go także sesje z wcześniejszych wersji.
+- **Koniec fałszywego ostrzeżenia „Spotify rysuje procesorem” podczas logowania.** Przeglądarka otwierana w oknie Spotify po kliknięciu „Zaloguj się” celowo rysuje procesorem. K1 wliczał jej klatki do pomiaru samego Spotify, więc wpisywanie hasła wywoływało ostrzeżenie. Jej klatki nie liczą się już do tego pomiaru.
+
+### Technika
+- `K1_APL_STREFY` dostaje kolumnę wierszy ustawień pilnowanych przy każdym starcie (`src/strefa/gosc/aplikacja_ustawienia.c`, test na hoście `test_aplikacja_ustawienia`): `network.proxy.mode=2` i `network.proxy.addr="127.0.0.1:1081@http"` są dopisywane albo przywracane w `.config/spotify/prefs` bez ruszania reszty pliku.
+- Kompozytor strefy oznacza połączenia użytkownika przeglądarki linków (`SO_PEERCRED`, UID 1001) jako wyłączone z liczników buforów karty i pamięci sesji (`zawartosc.c`, test na hoście `test_zawartosc`).
+
+## [0.32.7] BETA — 2026-12-28
+
+**Signing in to Spotify works, both ways: with the code on your phone, and with the “Log in” button, which now opens a browser right there.**
+
+### Fixed
+- **Spotify no longer claims there is no internet** (“accounts:4”). It had internet all along, but looked for a network card, and its micro-machine had none to show.
+- **The “Log in” button works.** It opens a browser in Spotify's own window. Sign in with your password, or with Google, Facebook or Apple; then the browser closes by itself and Spotify carries on. “Sign up” and Spotify's other links open the same way.
+
+### Good to know
+- There is nothing new to download and nothing to install again: it is the same Firefox that K1 already has.
+- That browser remembers nothing and disappears when it closes. Spotify itself stays signed in.
+- To go back without signing in, close the browser's tab. The cross in the window's frame closes all of Spotify.
+
+### Under the hood
+- A zone sees no other zone, and Spotify waits for the answer on 127.0.0.1 of its own computer, so the page has to open in Spotify's zone. The zone gets K1's browser layer as one more read-only disk (ADR 0133).
+- The browser runs as another user than Spotify, so Spotify's processes cannot reach what is typed into it. Only `https` links open, and an address never reaches K1's log.
+- Zones of apps built on Chromium get a network card with no way out of it; their traffic goes through the relay, as before.
+- The zone's compositor takes up to 64 programs at a time instead of 8, because every process of Firefox and Spotify counts as one.
+
+### Po polsku
+
+**Logowanie do Spotify działa na oba sposoby: kodem z telefonu i przyciskiem „Zaloguj się”, który teraz od razu otwiera przeglądarkę.**
+
+Opis w K1: Logowanie do Spotify działa: kodem z telefonu albo przyciskiem „Zaloguj się”, który otwiera przeglądarkę w tym samym oknie. Zniknął błąd „Brak połączenia z internetem”.
+
+### Naprawione
+- **Spotify nie mówi już, że nie ma internetu** („accounts:4”). Internet miał cały czas, ale szukał karty sieciowej, a jego mikro-maszyna nie miała żadnej do pokazania.
+- **Przycisk „Zaloguj się” działa.** Otwiera przeglądarkę w oknie Spotify. Zaloguj się hasłem albo przez Google, Facebooka lub Apple; potem przeglądarka sama się zamyka, a Spotify działa dalej. Tak samo otwiera się „Zarejestruj się” i inne linki ze Spotify.
+
+### Warto wiedzieć
+- Niczego nie trzeba dodatkowo pobierać ani instalować od nowa: to ten sam Firefox, którego K1 już ma.
+- Ta przeglądarka niczego nie zapamiętuje i znika po zamknięciu. Samo Spotify pozostaje zalogowane.
+- Żeby wrócić bez logowania, zamknij kartę przeglądarki. Krzyżyk w ramce okna zamyka całe Spotify.
+
+### Technika
+- Strefy się nie widzą, a Spotify czeka na odpowiedź pod adresem 127.0.0.1 własnego komputera, więc strona musi otworzyć się w strefie Spotify. Strefa dostaje warstwę przeglądarki K1 jako jeszcze jeden dysk tylko do odczytu (ADR 0133).
+- Przeglądarka działa jako inny użytkownik niż Spotify, więc jego procesy nie sięgną do tego, co się w niej wpisuje. Otwierają się tylko linki `https`, a adres nigdy nie trafia do dziennika K1.
+- Strefy aplikacji zbudowanych na Chromium dostają kartę sieciową, z której nie ma wyjścia; ruch idzie jak dotąd przez przekaźnik.
+- Kompozytor strefy przyjmuje naraz do 64 programów zamiast 8, bo liczy się każdy proces Firefoksa i Spotify.
+
+## [0.32.6] BETA — 2026-12-27
+
+**Spotify comes to the Store: your music and podcasts in a window of their own, with sign-in from your phone.**
+
+### Added
+- **Spotify** in the Store. On its first start K1 downloads it from Spotify itself (about 180 MB) and shows the progress. It runs in its own micro-machine: it may use the internet and the speakers, and sees neither your files nor your microphone.
+- **Sign in with your phone:** scan the code on Spotify's first screen. Nothing to type.
+- Spotify speaks the language of K1, Polish or English, and closing its window ends it.
+
+### Changed
+- **Updates of apps always find room.** Every time you open Spotify, K1 looks for a newer version and puts it beside the old one; the app's disk grows from 2 GB up to 4 GB for that. If even that is not enough, the old version makes room, but only after the whole new one has been downloaded and checked. A broken download never costs you the app you have. The same now holds for Discord.
+- **Packages of Discord and Spotify go straight to the disk** instead of the memory, so a download no longer takes hundreds of megabytes of RAM.
+
+### Fixed
+- **The bar and the desktop keep their layout when you go back to an older K1.** Until now one pinned app that the older version does not know, such as a new one from the Store, brought back the default layout. From this version on only that app is missing. Versions before this one still show the default layout.
+
+### Good to know
+- The button “Log in” on Spotify's screen only says that a browser is opening; Spotify's micro-machine has none. The code beside it keeps working.
+- Spotify is not open source; the Store says so on its card.
+
+### Under the hood
+- K1 reads the package list of Spotify's own Debian repository, takes the newest version and checks its size and SHA-256. From the package it takes only the program's folder; installation scripts are never read or run (ADR 0132).
+- Spotify opens no window without a D-Bus session bus, so its layer has one. It exists only in Spotify's micro-machine; no other app gets it.
+- The reader of packages works in pieces of 64 KB and goes through a package twice: first it checks everything, then it writes. New host tests and fuzzing cover the list and the `.deb` format, and `scripts/test-spotify.sh` fills the disk to its end and updates the app on it.
+
+### Po polsku
+
+**Spotify jest w Sklepie: muzyka i podcasty we własnym oknie, z logowaniem telefonem.**
+
+Opis w K1: Spotify w Sklepie: muzyka i podcasty we własnym oknie. Zalogujesz się telefonem, skanując kod z ekranu. Aktualizacje Spotify i Discorda zawsze znajdą miejsce na dysku.
+
+### Dodane
+- **Spotify** w Sklepie. Przy pierwszym uruchomieniu K1 pobiera go od samego Spotify (ok. 180 MB) i pokazuje postęp. Działa we własnej mikro-maszynie: ma dostęp do internetu i głośników, a nie widzi plików w K1 ani mikrofonu.
+- **Logowanie telefonem:** zeskanuj kod z pierwszego ekranu Spotify. Niczego nie wpisujesz.
+- Spotify mówi w języku K1, po polsku albo po angielsku, a zamknięcie okna kończy program.
+
+### Zmienione
+- **Aktualizacje aplikacji zawsze znajdą miejsce.** Przy każdym otwarciu Spotify K1 sprawdza, czy jest nowsza wersja, i kładzie ją obok starej; dysk aplikacji rośnie po to od 2 do 4 GB. Gdy i to nie wystarczy, stara wersja robi miejsce, ale dopiero wtedy, gdy cała nowa jest pobrana i sprawdzona. Zepsute pobieranie nigdy nie zabierze działającej aplikacji. Od teraz tak samo jest z Discordem.
+- **Paczki Discorda i Spotify trafiają od razu na dysk**, a nie do pamięci, więc pobieranie nie zajmuje już setek megabajtów RAM-u.
+
+### Naprawione
+- **Pasek i pulpit zachowują układ po powrocie do starszej K1.** Dotąd wystarczyła jedna przypięta aplikacja, której starsza wersja nie zna, np. nowa ze Sklepu, a wracał układ domyślny. Od tej wersji brakuje tylko tej aplikacji. Wersje sprzed tej dalej pokazują układ domyślny.
+
+### Warto wiedzieć
+- Przycisk „Zaloguj się” na ekranie Spotify mówi tylko, że otwiera przeglądarkę, a mikro-maszyna Spotify jej nie ma. Kod obok dalej działa.
+- Spotify ma zamknięty kod; mówi o tym jego karta w Sklepie.
+
+### Technika
+- K1 czyta spis pakietów z repozytorium Spotify dla Debiana, bierze najnowszą wersję i sprawdza jej rozmiar i SHA-256. Z pakietu bierze tylko folder programu; skryptów instalacyjnych nikt nie czyta ani nie uruchamia (ADR 0132).
+- Bez szyny sesji D-Bus Spotify nie otwiera okna, więc jego warstwa ją ma. Istnieje tylko w mikro-maszynie Spotify; inne aplikacje jej nie dostają.
+- Czytnik paczek pracuje kawałkami po 64 KB i przechodzi paczkę dwa razy: najpierw wszystko sprawdza, potem zapisuje. Nowe testy na hoście i fuzzing obejmują spis i format `.deb`, a `scripts/test-spotify.sh` zapełnia dysk do końca i aktualizuje na nim aplikację.
+
 ## [0.32.5] — 2026-12-27
 
 **K1 runs on many more computers, Discord updates again and shows its messages: everything from the last three Betas, now on the Main branch.**

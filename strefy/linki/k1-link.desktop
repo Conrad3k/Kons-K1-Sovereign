@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=K1
+Exec=/usr/lib/k1/otworz-link %u
+NoDisplay=true
+MimeType=x-scheme-handler/https;

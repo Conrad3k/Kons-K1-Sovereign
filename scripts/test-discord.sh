@@ -1,7 +1,7 @@
 #!/bin/sh
 # Test programu startowego Discorda (0.14.0 krok 3, ADR 0070; powtarzalny): obraz testowy z dyskami „k1-test-sklep” (test
 # Sklepu w nadzorcy: serwer testowy, krótkie czekanie) i „k1-test-discord” (scenariusz programu testowego:
-# testy/system/t_discord.c), pustą K1-DANE i kartą w sieci QEMU (router 10.0.2.2 = ten komputer). Serwer HTTPS na „routerze”
+# testy/system/t_paczka.c), pustą K1-DANE i kartą w sieci QEMU (router 10.0.2.2 = ten komputer). Serwer HTTPS na „routerze”
 # udaje Sklep (katalog z warstwą Discorda, jak ją buduje wydanie — build/wynik/k1-sklep-discord.img) i discord.com: adres
 # najnowszej paczki przekierowuje na …/<wersja>/Discord.tar.gz, a w paczce zamiast Discorda jest mały program
 # (testy/strefa/discord_probny.c), który mówi kodem wyjścia, czy dostał argumenty i proxy jak Discord, i — wersja 2 —
@@ -160,7 +160,7 @@ def start(n, kod):  # start n ended; the "Discord" of its package said `kod`
     return s is not None and q.ile(KOD.format(kod)) >= 1
 
 
-sprawdz("obraz testowy w trybie testu Discorda, K1 ma sieć", czekaj(r"K1-TEST: discord: tryb testu Discorda, sieć jest", czas=900))
+sprawdz("obraz testowy w trybie testu Discorda, K1 ma sieć", czekaj(r"K1-TEST: discord: test paczki producenta, sieć jest", czas=900))
 sprawdz("instalacja Discorda ze Sklepu: katalog, warstwa w skarbcu",
         czekaj(r"K1-NADZORCA: sklep: Discord — obraz gotowy do instalacji", czas=900) and
         czekaj(r"K1-TEST: discord: instalacja: zainstalowana", czas=limit * 0.3) and

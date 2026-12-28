@@ -51,6 +51,7 @@ struct sesja {
     int dokumenty;           /* 0.28.5: a program of documents — asked before its window closes ("pyta", "popros"), and may
                               * be started again: ponownie — the exit code it asked for that with, od_nowa 1 from then on */
     int ponownie, od_nowa;
+    int linki;               /* 0.32.7: the FIFO of the application's links (linki.c); -1: none */
 };
 #define SESJA_PROBA_MS 90000
 /* LibreOffice's exit codes for "start me again" (its oosplash does it, desktop/unx/source/start.c): after its first start
@@ -96,7 +97,11 @@ void katalog_tmpfs(const char *gdzie, const char *opcje, uid_t wlasciciel); /* a
 void petla_zwrotna(void);               /* the loopback up (the relay listens on 127.0.0.1) */
 /* rozmowy.c (0.14.0 step 4, ADR 0071): the card k1udp of a zone with voice calls (" k1.rozmowy=1"): its TUN
  * descriptor for the relay, -1 without (logged when it fails) */
+int rozmowy_jest(void);                 /* 1: such a zone */
 int rozmowy_karta(void);
+/* karta.c — a TUN card with the zone's address: its descriptor, -1 (logged) */
+int karta_zaloz(const char *nazwa, int z_trasa); /* z_trasa: the zone's default route goes through it */
+void karta_bez_drogi(void);             /* 0.32.7: k1siec, for Chromium: a card, so it does not think it is offline */
 
 /* przegladarka.c — the browser zone (0.10.0 step 2): the image has the compositor and the browser */
 int przegladarka_jest(void);
@@ -120,6 +125,7 @@ unsigned long pamiec_zabite(void);      /* the guest kernel's count of OOM kills
 void pamiec_liczniki(int ster);         /* "liczniki …" to the VMM (0.10.1 step 1): memory, zram, OOM kills */
 void pamiec_chron(pid_t glowny);        /* the browser's main process goes last */
 void pamiec_kolejnosc(uid_t uid, pid_t glowny); /* every other process of uid goes first */
+void pamiec_pierwszy(pid_t p); /* the browser of the links (linki.c) and what it starts: before all of them */
 
 /* dysk.c — the disk of a zone that remembers (0.10.0 step 5): the virtio disk "k1-strefa-dane" (0.14.0 step 1: by its
  * id, not as /dev/vdb — a layer is another disk), ext4 */

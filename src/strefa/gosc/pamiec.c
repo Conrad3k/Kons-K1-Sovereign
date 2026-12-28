@@ -26,6 +26,7 @@
 #define STRONA 4096u
 #define CHRONIONY "-900"
 #define NAJPIERW 300
+#define PIERWSZY "600" /* before the pages and an application's own processes */
 
 static int zapisz(const char *plik, const char *tekst)
 {
@@ -125,6 +126,14 @@ void pamiec_chron(pid_t glowny)
     snprintf(p, sizeof p, "/proc/%d/oom_score_adj", (int)glowny);
     if (zapisz(p, CHRONIONY) != 0)
         loguj("ochrona przeglądarki: %s", strerror(errno));
+}
+
+void pamiec_pierwszy(pid_t p)
+{
+    char s[48];
+    snprintf(s, sizeof s, "/proc/%d/oom_score_adj", (int)p);
+    if (zapisz(s, PIERWSZY) != 0)
+        loguj("kolejność przy braku pamięci: %s", strerror(errno));
 }
 
 /* Every process of user `uid` but `glowny` (they inherit its protection at fork) goes first when memory runs out. */

@@ -257,9 +257,13 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `main.c` | start maszyny, wybór trybu, koniec |
 | `sesja.c`, `sesja_petla.c`, `od_nowa.c`, `przegladarka.c`, `przegladarka_env.c` | sesja z oknem: przygotowanie i pętla; program, który po aktualizacji uruchomił się sam od nowa; Firefox; jego zmienne środowiska |
 | `jezyk.c`, `motyw.c`, `czas.c` | język i motyw K1 w sesji: foldery sesji, GTK (ADR 0103); zegar gościa od K1 po śnie komputera |
-| `aplikacja.c`, `aplikacja_pliki.c`, `aplikacja_paczka.c`, `rozpakuj.c`, `gzip.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); pliki z Plików dla programu dokumentów; paczka producenta, jej rozpakowanie |
+| `aplikacja.c`, `aplikacja_ustawienia.c`, `aplikacja_pliki.c` | aplikacja ze Sklepu (tabela `aplikacja.h`); wiersze jej ustawień, które obowiązują przy każdym starcie (czyste); pliki z Plików dla programu dokumentów |
+| `aplikacja_zrodlo.c`, `aplikacja_spis.c`, `aplikacja_paczka.c` | skąd jest paczka producenta: przekierowanie albo spis jego repozytorium; pobranie i zamiana wersji na dysku |
+| `rozpakuj.c`, `gzip.c`, `rozpakuj_deb.c` | czytnik paczki producenta: tar, gzip i pakiet `.deb` |
 | `warstwa.c`, `dysk.c`, `dysk_rosnie.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; jego powiększanie, gdy brakuje miejsca; pamięć i zram |
-| `kms.c`, `pulse.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku aplikacji; karta rozmów |
+| `kms.c`, `pulse.c`, `szyna.c` | wyświetlacz gościa; serwer dźwięku i szyna sesji aplikacji |
+| `karta.c`, `rozmowy.c` | karta sieciowa strefy (z trasą albo bez drogi na zewnątrz); rozmowy |
+| `linki.c`, `linki_adres.c` | przeglądarka linków aplikacji (ADR 0133); który adres się otwiera i czy wróciła odpowiedź (czyste) |
 | `pobieranie.c` | strefa pobierania: aktualizacje i Sklep |
 | **Strefa próbna** | |
 | `obraz.c`, `grafika.c`, `filmy.c`, `dzwiek.c`, `mikrofon.c` | wzór na ekranie, szybka grafika, filmy, ton, mikrofon |
@@ -296,6 +300,11 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 |---|---|
 | `main.c`, `gtk.c` | okno „Otwórz” / „Zapisz jako” programu GTK → okno K1 (ADR 0105); sprawdzenie i podmiana funkcji GTK |
 | `fokus.c` | klawiatura dla strony, gdy znika okno startowe LibreOffice |
+
+## `src/strefa/link/` → `otworz-link` w obrazie bazowym
+| Moduł | Co robi |
+|---|---|
+| `main.c` | program do linków aplikacji: oddaje adres programowi startowemu (ADR 0133) |
 
 ## `src/strefa/powiad/` → `libnotify.so.4` w obrazie bazowym
 | Moduł | Co robi |

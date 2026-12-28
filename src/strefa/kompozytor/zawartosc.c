@@ -312,6 +312,13 @@ static void trzymaj(struct powierzchnia *p, struct obiekt *bo, const struct bufo
         scena_zmiana(sx + x0, sy + y0, x1 - x0, y1 - y0);
 }
 
+/* 0.25.1: what the session draws with (rysowanie.c in the VMM) — its program's windows only: a cursor is always in memory,
+ * and the browser of its links draws with the processor on purpose. */
+static unsigned w_pomiarze(const struct powierzchnia *p, const struct obiekt *bo)
+{
+    return p->rola != ROLA_KURSOR && !bo->klient->poza_pomiarem;
+}
+
 int zawartosc_pokaz(struct powierzchnia *p, struct obiekt *bo, int32_t ux0, int32_t uy0, int32_t ux1, int32_t uy1)
 {
     const struct bufor *b = bo->dane;
@@ -321,7 +328,7 @@ int zawartosc_pokaz(struct powierzchnia *p, struct obiekt *bo, int32_t ux0, int3
         return 0;
     if (b->uchwyt != 0 && b->przes % 4 == 0 && b->krok % 4 == 0) { /* dmabuf.c checked it lies inside its buffer */
         trzymaj(p, bo, b, ux0, uy0, ux1, uy1);
-        pomiar_bufory_karty += p->rola != ROLA_KURSOR; /* 0.25.1: the windows' pictures only (rysowanie.c in the VMM) */
+        pomiar_bufory_karty += w_pomiarze(p, bo);
         return 1;
     }
     if (p->obraz != NULL && p->obraz != p->piksele) { /* it showed a held buffer: the copy of this one starts whole */
@@ -335,6 +342,6 @@ int zawartosc_pokaz(struct powierzchnia *p, struct obiekt *bo, int32_t ux0, int3
     t0 = k1_pomiar_teraz_us();
     r = kopiuj(p, b, ux0, uy0, ux1, uy1);
     k1_pomiar_dodaj(&pomiar_kopia, k1_pomiar_teraz_us() - t0);
-    pomiar_bufory_pamieci += b->uchwyt == 0 && p->rola != ROLA_KURSOR; /* a cursor is always in memory */
+    pomiar_bufory_pamieci += b->uchwyt == 0 && w_pomiarze(p, bo);
     return r;
 }

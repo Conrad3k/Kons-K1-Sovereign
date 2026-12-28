@@ -23,6 +23,7 @@
 #include <unistd.h>
 
 #include "kms.h"
+#include "linki.h"
 #include "kompozytor.h"
 
 /* A frame of the display at its refresh in microseconds (e.g. 6944 us at 144 Hz, 16666 us at 60 Hz). */
@@ -98,13 +99,17 @@ static int gniazdo(const char *sciezka)
 static void przyjmij(int g)
 {
     int fd = accept4(g, NULL, NULL, SOCK_NONBLOCK | SOCK_CLOEXEC);
+    struct ucred kto = { 0, 0, 0 };
+    socklen_t dl = sizeof kto;
+    struct klient *k;
     if (fd < 0)
         return;
-    if (klient_nowy(fd) == NULL) {
+    if ((k = klient_nowy(fd)) == NULL) {
         kloguj("za dużo klientów");
         close(fd);
         return;
     }
+    k->poza_pomiarem = getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &kto, &dl) == 0 && kto.uid == LINKI_UZYTKOWNIK;
     kloguj("klient połączony");
 }
 

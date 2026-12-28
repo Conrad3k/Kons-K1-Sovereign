@@ -4,7 +4,9 @@
  * (the VMM's blk.c). Here, before anything else runs: that disk on /warstwa (SquashFS), the two together as one
  * read-only tree (overlayfs: the layer over the base — no upper layer, nothing can be written) on /korzen, /proc, /sys
  * and /dev moved there, and that tree becomes the root (as switch_root). No such disk: the base alone (the download
- * zone, the test zone). The layer is checked by K1 block by block (dm-verity in nadzorca) before the guest reads it. */
+ * zone, the test zone). The layer is checked by K1 block by block (dm-verity in nadzorca) before the guest reads it.
+ * 0.32.7 (ADR 0133): an application of the Sklep that opens links has a third disk, "k1-strefa-przegl" — the browser's layer of
+ * this K1, between the two (linki.c); where the application's layer has the same file, the application's stays. */
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -16,6 +18,7 @@
 #include "gosc.h"
 
 #define ID "k1-strefa-warstwa"
+#define ID_PRZEGLADARKI "k1-strefa-przegl"
 
 int dysk_o_id(const char *id, char *urz, size_t n)
 {
@@ -43,18 +46,29 @@ int dysk_o_id(const char *id, char *urz, size_t n)
     return jest;
 }
 
-int warstwa_naloz(void)
+/* The disk with that id on `cel` (SquashFS): 1, 0 there is none, -1 (logged). */
+static int zamontuj(const char *id, const char *cel)
 {
-    static const char *const przenies[] = { "/proc", "/sys", "/dev" };
     char urz[32];
-    if (!dysk_o_id(ID, urz, sizeof urz))
+    if (!dysk_o_id(id, urz, sizeof urz))
         return 0;
-    if (mount(urz, "/warstwa", "squashfs", MS_RDONLY | MS_NOSUID | MS_NODEV, NULL) != 0) {
+    if (mount(urz, cel, "squashfs", MS_RDONLY | MS_NOSUID | MS_NODEV, NULL) != 0) {
         loguj("warstwa: montowanie nieudane: %s", strerror(errno));
         return -1;
     }
+    return 1;
+}
+
+int warstwa_naloz(void)
+{
+    static const char *const przenies[] = { "/proc", "/sys", "/dev" };
+    int przegladarka, jest = zamontuj(ID, "/warstwa");
+    if (jest <= 0)
+        return jest;
+    przegladarka = zamontuj(ID_PRZEGLADARKI, "/przegladarka") > 0; /* the application works without it */
     /* the leftmost lower layer is on top: the application's files over the base's */
-    if (mount("overlay", "/korzen", "overlay", MS_RDONLY | MS_NOSUID | MS_NODEV, "lowerdir=/warstwa:/") != 0) {
+    if (mount("overlay", "/korzen", "overlay", MS_RDONLY | MS_NOSUID | MS_NODEV,
+              przegladarka ? "lowerdir=/warstwa:/przegladarka:/" : "lowerdir=/warstwa:/") != 0) {
         loguj("warstwa: złożenie z obrazem bazowym nieudane: %s", strerror(errno));
         return -1;
     }
@@ -70,6 +84,6 @@ int warstwa_naloz(void)
         loguj("warstwa: nowy korzeń nieudany: %s", strerror(errno));
         return -1;
     }
-    loguj("warstwa aplikacji nałożona na obraz bazowy");
+    loguj("warstwa aplikacji nałożona na obraz bazowy%s", przegladarka ? ", pod nią przeglądarka" : "");
     return 0;
 }
