@@ -21,6 +21,7 @@
 
 #include "aplikacja.h"
 #include "gosc.h"
+#include "linki.h"
 
 #define BEZ_SIECI_S 10
 
@@ -129,11 +130,14 @@ static int z_paczki(const struct apl_strefy *a, int ster, int test, char *sciezk
 
 #define ENV_MAKS 24
 
+/* The paths of the program: with a browser for its links (linki.c) also where its libraries learn of otworz-link. */
+#define SCIEZKI_LINKOW "XDG_DATA_DIRS=" LINKI_KAT ":/usr/local/share:/usr/share"
+
 /* The program's environment: GSettings not in dconf (it needs D-Bus), the relay as the proxy, PulseAudio and the session
  * bus when they run. LANG: LibreOffice takes its language, the measures and the page from it (its layer has these two).
  * przekaznik/http.c serves the relay's HTTP CONNECT: Discord's updater knows no SOCKS5; Chromium and curl take the same
  * from the environment. */
-static void srodowisko(const struct apl_strefy *a, int pulse, int szyna, char *env[ENV_MAKS])
+static void srodowisko(const struct apl_strefy *a, int pulse, int szyna, int linki, char *env[ENV_MAKS])
 {
     static char *const wspolne[] = {
         "PATH=/usr/bin", "HOME=" SESJA_DOM, "XDG_CONFIG_HOME=" SESJA_DOM "/.config", "XDG_RUNTIME_DIR=/run/k1",
@@ -142,7 +146,7 @@ static void srodowisko(const struct apl_strefy *a, int pulse, int szyna, char *e
         "http_proxy=http://127.0.0.1:1081", "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost" };
     static char *const z_pulse[] = { "PULSE_SERVER=unix:" PULSE_GNIAZDO, "PULSE_AUTOSPAWN=no" };
     size_t n = sizeof wspolne / sizeof wspolne[0];
-    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 9 <= ENV_MAKS, "miejsce na środowisko programu");
+    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 10 <= ENV_MAKS, "miejsce na środowisko programu");
     memcpy(env, wspolne, sizeof wspolne);
     env[n++] = sesja_angielski() ? "LANGUAGE=en" : "LANGUAGE=pl"; /* 0.28.0 (ADR 0103): K1's language */
     env[n++] = a->silnik != APL_DOKUMENTY ? "LANG=C.UTF-8" : sesja_angielski() ? "LANG=en_GB.UTF-8" : "LANG=pl_PL.UTF-8";
@@ -162,6 +166,10 @@ static void srodowisko(const struct apl_strefy *a, int pulse, int szyna, char *e
     }
     if (szyna)
         env[n++] = "DBUS_SESSION_BUS_ADDRESS=" SZYNA_ADRES;
+    if (linki) {
+        env[0] = "PATH=/usr/bin:" LINKI_KAT; /* xdg-open there is otworz-link too */
+        env[n++] = SCIEZKI_LINKOW;
+    }
     env[n] = NULL;
 }
 
@@ -227,6 +235,9 @@ void aplikacja(int ster, int test)
         if (ster >= 0 && write(ster, "pyta\n", 5) != 5)
             loguj("kanał sterujący: zapis nieudany");
     }
+    if (a->silnik == APL_CHROMIUM && !rozmowy_jest())
+        karta_bez_drogi();
+    s.linki = linki_start(); /* 0.32.7: before the relay and the program */
     sesja_kompozytor(&s); /* the relay first: the package comes through it */
     if (a->skad == APL_WARSTWA)
         snprintf(program, sizeof program, "%s", a->program);
@@ -236,7 +247,7 @@ void aplikacja(int ster, int test)
         return;
     }
     ustawienia(a);
-    srodowisko(a, pulse_serwer(ster), szyna_start(), env);
+    srodowisko(a, pulse_serwer(ster), szyna_start(), s.linki >= 0, env);
     apl_pliki_program(program, env);
     uruchamiaj(&s, a, program, wersja, env);
     sesja_koniec(&s);

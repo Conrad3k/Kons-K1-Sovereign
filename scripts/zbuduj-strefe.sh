@@ -28,7 +28,7 @@ PAKIETY=$K1_BUDOWA/strefa-pakiety
 B=$K1_BUDOWA/strefa-obraz-baza
 W=$K1_BUDOWA/strefa-obraz-przegladarka
 D=$K1_BUDOWA/strefa-przegladarka
-for p in kompozytor przekaznik agent gosc; do [ -x "$K1_BUDOWA/bin/$p" ] || blad "brak $p — najpierw make"; done
+for p in kompozytor przekaznik agent gosc otworz-link; do [ -x "$K1_BUDOWA/bin/$p" ] || blad "brak $p — najpierw make"; done
 [ -f "$K1_BUDOWA/mesa/gotowe" ] || blad "brak Mesy — najpierw scripts/zbuduj-mese.sh"
 [ -f "$K1_BUDOWA/ffmpeg/gotowe" ] || blad "brak FFmpeg — najpierw scripts/zbuduj-ffmpeg.sh"
 VA=$K1_BUDOWA/strefa-va/virtio_gpu_drv_video.so
@@ -150,17 +150,22 @@ rm -f "$K1_WYNIK/znaki"
 mv "$K1_WYNIK/znaki.nowe" "$K1_WYNIK/znaki"
 # Ours — /warstwa and /korzen: where gosc mounts an application's layer and the two together (0.14.0 step 1)
 mkdir -p "$B/usr/lib/k1" "$B/usr/share/k1" "$B/etc/gtk-3.0" "$B/dev" "$B/proc" "$B/sys" "$B/tmp" "$B/run" "$B/home" \
-    "$B/warstwa" "$B/korzen"
+    "$B/warstwa" "$B/przegladarka" "$B/korzen"
 install -m 0555 "$K1_BUDOWA/bin/gosc" "$B/init"
 install -m 0555 "$K1_BUDOWA/bin/kompozytor" "$K1_BUDOWA/bin/przekaznik" "$K1_BUDOWA/bin/agent" "$B/usr/lib/k1/" # 0.11.0: agent
+# 0.32.7 (ADR 0133): the program for an application's links and what tells its libraries of it (gosc/linki.c, LINKI_KAT)
+mkdir -p "$B/usr/lib/k1/linki/applications"
+install -m 0555 "$K1_BUDOWA/bin/otworz-link" "$B/usr/lib/k1/"
+ln -s ../otworz-link "$B/usr/lib/k1/linki/xdg-open"
+install -m 0444 "$K1_REPO/strefy/linki/k1-link.desktop" "$K1_REPO/strefy/linki/mimeapps.list" "$B/usr/lib/k1/linki/applications/"
 install -m 0444 "$MODUL" "$B/usr/lib/k1/" # 0.28.5 (ADR 0105): K1's window of files in the programs that use GTK
 # 0.32.4 (ADR 0128): K1's libnotify — what a program tells the user goes to K1. In K1's own folder: Discord's layer has
 # Debian's under the usual name, so gosc/aplikacja.c shows Discord this folder first
 install -m 0444 "$POWIAD" "$B/usr/lib/k1/libnotify.so.4"
 install -m 0444 "$K1_REPO/strefy/klawiatura-pl.xkb" "$B/usr/share/k1/klawiatura.xkb"
 install -m 0444 "$K1_REPO/strefy/przegladarka/gtk-settings.ini" "$B/etc/gtk-3.0/settings.ini" # S28: no window buttons
-printf 'root:x:0:0::/:/nonexistent\nk1:x:1000:1000::/home/k1:/nonexistent\n' > "$B/etc/passwd"
-printf 'root:x:0:\nk1:x:1000:\n' > "$B/etc/group"
+printf 'root:x:0:0::/:/nonexistent\nk1:x:1000:1000::/home/k1:/nonexistent\nlinki:x:1001:1001::/run/linki:/nonexistent\n' > "$B/etc/passwd"
+printf 'root:x:0:\nk1:x:1000:\nlinki:x:1001:\n' > "$B/etc/group"
 chmod 0444 "$B/etc/passwd" "$B/etc/group"
 ln -sfn /run/machine-id "$B/etc/machine-id" # gosc writes a new one for every machine
 # 0.10.9 step 6: our Mesa — the card through the graphics broker in a session with fast graphics (Debian has no Mesa
@@ -184,7 +189,8 @@ info "drzewo warstwy przeglądarki"
 rozpakuj "$K1_REPO/strefy/przegladarka.txt" "$W"
 WLIB=$W/usr/lib/x86_64-linux-gnu
 mkdir -p "$W/etc/firefox-esr" "$W/usr/share/firefox-esr/distribution" "$WLIB"
-install -m 0444 "$K1_REPO/strefy/przegladarka/k1.js" "$W/etc/firefox-esr/k1.js"
+install -m 0444 "$K1_REPO/strefy/przegladarka/k1.js" "$K1_REPO/strefy/przegladarka/k1-sesja.js" "$W/etc/firefox-esr/"
+install -D -m 0444 "$K1_REPO/strefy/przegladarka/k1-linki.js" "$W/usr/share/k1/k1-linki.js" # 0.32.7: gosc/linki.c
 install -m 0444 "$K1_REPO/strefy/przegladarka/policies.json" "$W/usr/share/firefox-esr/distribution/policies.json"
 # 0.28.0 (ADR 0103): K1's theme for Firefox (src/strefa/gosc/motyw.c) — the two keys GTK reads and the dark theme. Only in
 # the browser's layer and in a folder of its own (GSETTINGS_SCHEMA_DIR of Firefox): Chromium reads other keys of the same

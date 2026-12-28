@@ -171,7 +171,7 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
       "Dokumenty, arkusze i prezentacje, także z Worda, Excela i PowerPointa. Działa bez internetu: widzi tylko pliki, które w nim otworzysz.", 0) \
     X(SPOTIFY, 9, 34, 308, "spotify", "Spotify", "", 768, 4, 0x1DB954, STALA, SPOTIFY, 0,                               \
       "Muzyka i podcasty", 1, 1, "ze Spotify", "baza", K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI, SKLEP,                    \
-      "Muzyka i podcasty ze Spotify. Przy pierwszym uruchomieniu K1 pobiera Spotify od jego twórców (ok. 180 MB). Zalogujesz się telefonem: zeskanuj kod z ekranu.", 180)
+      "Muzyka i podcasty ze Spotify. Przy pierwszym uruchomieniu K1 pobiera Spotify od jego twórców (ok. 180 MB). Zalogujesz się telefonem (kod z ekranu) albo w przeglądarce.", 180)
 
 /* 0.10.9 step 2 (ADR 0049 pkt 2): the film decoder of each zone — derived from the zone's row: its own UID
  * (K1_UID_FILMY_STREF + the zone's number) and profile (K1_PROFIL_FILMY + the number: its sandbox KLATKA_FILMY, its own
@@ -277,6 +277,12 @@ static inline int k1_strefa_ze_sklepu(int nr)
 static inline int k1_strefa_z_plikami(int nr)
 {
     return 0 K1_STREFY(K1_X_Z_PLIKAMI);
+}
+/* 1: zone `nr` also gets the browser's layer of this K1 (0.32.7, ADR 0133): its application opens links — Spotify logs in in a
+ * browser of the same computer, which answers it on 127.0.0.1 — and nothing outside the zone can open them for it. */
+static inline int k1_strefa_z_przegladarka(int nr)
+{
+    return nr == K1_STREFA_SPOTIFY;
 }
 /* 0.32.0 (ADR 0128): the zones (bit nr - 1) whose program may notify, by their rows; those whose notifications show from the
  * start — the others (Bank, Prywatna: whoever looks at the screen reads them; a new row) wait for the user's switch —; and

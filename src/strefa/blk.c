@@ -1,8 +1,9 @@
-/* K1 strefa — virtio-blk (virtio 1.2, section 5.2): the zone's images, READ ONLY (VIRTIO_BLK_F_RO). Two devices, each a
+/* K1 strefa — virtio-blk (virtio 1.2, section 5.2): the zone's images, READ ONLY (VIRTIO_BLK_F_RO). Up to three devices, each a
  * file nadzorca opened for us (read only): OBRAZ — the base image (0.14.0 step 1, ADR 0066: "baza") or the whole image
  * (the test zone), FD_OBRAZ; WARSTWA — the application's own layer on the base (the browser's), FD_WARSTWA, only when
  * the zone has one (the guest finds it by its id "k1-strefa-warstwa" and lays it over the base: gosc/warstwa.c); the
- * layer of an application from the Sklep comes from skarbiec instead (warstwa_skarb.c serves it).
+ * layer of an application from the Sklep comes from skarbiec instead (warstwa_skarb.c serves it). Such a zone may get a
+ * third one (0.32.7, ADR 0133): PRZEGLADARKA — the browser's layer of this K1, FD_PRZEGLADARKA, for the application's links.
  *
  * T3 (ADR 0066): a read goes past K1's page cache (O_DIRECT, through an aligned buffer; the dm-verity device's loop
  * reads its partition directly too — nadzorca's obraz_strefy.c), so a block of an image is in memory once: in the
@@ -40,8 +41,12 @@ struct dysk_ro {
     int bezposrednio;     /* 1: O_DIRECT is on (blk_start) */
     unsigned long odczyty; /* requests done (the log at the end); under mz.zamek */
 };
-static struct dysk_ro dyski[2] = { { .fd = FD_OBRAZ, .sektory = &mz.obraz_sektory, .id = "k1-strefa-obraz" },
-                                   { .fd = FD_WARSTWA, .sektory = &mz.warstwa_sektory, .id = "k1-strefa-warstwa" } };
+enum { D_OBRAZ, D_WARSTWA, D_PRZEGLADARKA, D_LICZBA };
+static struct dysk_ro dyski[D_LICZBA] = {
+    [D_OBRAZ] = { .fd = FD_OBRAZ, .sektory = &mz.obraz_sektory, .id = "k1-strefa-obraz" },
+    [D_WARSTWA] = { .fd = FD_WARSTWA, .sektory = &mz.warstwa_sektory, .id = "k1-strefa-warstwa" },
+    [D_PRZEGLADARKA] = { .fd = FD_PRZEGLADARKA, .sektory = &mz.przegladarka_sektory, .id = "k1-strefa-przegl" },
+};
 
 static unsigned resety[URZ_LICZBA]; /* of each device: a chain taken before one is not given back; under mz.zamek */
 
@@ -97,8 +102,10 @@ static int czytaj(void *ctx, const struct vq_lancuch *l, uint64_t sektor, uint64
 static struct dysk_ro *dysk(const struct mmio_urz *u)
 {
     if (u->ops == &blk_ops)
-        return &dyski[0];
-    return u->ops == &warstwa_ops && !warstwa_skarb() ? &dyski[1] : NULL;
+        return &dyski[D_OBRAZ];
+    if (u->ops == &przegladarka_ops)
+        return &dyski[D_PRZEGLADARKA];
+    return u->ops == &warstwa_ops && !warstwa_skarb() ? &dyski[D_WARSTWA] : NULL;
 }
 
 /* The next waiting chain of any image into c: 1, 0 none, -1 refused (*powod). */
@@ -171,8 +178,10 @@ int blk_start(void)
         k1_log(TAG, "wątki obrazu: eventfd: %s", strerror(errno));
         return -1;
     }
-    for (int i = 0; i < 2 - warstwa_skarb(); i++) { /* 0.14.0 step 1b: a layer from skarbiec is not a file */
+    for (int i = 0; i < D_LICZBA; i++) {
         struct dysk_ro *d = &dyski[i];
+        if (i == D_WARSTWA && warstwa_skarb()) /* 0.14.0 step 1b: a layer from skarbiec is not a file */
+            continue;
         int fl = *d->sektory ? fcntl(d->fd, F_GETFL) : -1;
         d->bezposrednio = fl >= 0 && fcntl(d->fd, F_SETFL, fl | O_DIRECT) == 0;
         if (*d->sektory)
@@ -193,14 +202,16 @@ int blk_start(void)
 
 void blk_podsumowanie(void)
 {
-    k1_log(TAG, "obrazy strefy: odczyty %lu z obrazu, %lu z warstwy", dyski[0].odczyty, dyski[1].odczyty);
+    k1_log(TAG, "obrazy strefy: odczyty %lu z obrazu, %lu z warstwy, %lu z przeglądarki", dyski[D_OBRAZ].odczyty,
+           dyski[D_WARSTWA].odczyty, dyski[D_PRZEGLADARKA].odczyty);
 }
 
 static void konfig(struct mmio_urz *u, uint32_t od, uint8_t *dst, uint32_t n)
 {
     struct virtio_blk_config c;
     memset(&c, 0, sizeof c);
-    c.capacity = u->ops == &warstwa_ops ? mz.warstwa_sektory : mz.obraz_sektory;
+    c.capacity = u->ops == &warstwa_ops ? mz.warstwa_sektory
+                 : u->ops == &przegladarka_ops ? mz.przegladarka_sektory : mz.obraz_sektory;
     c.seg_max = VQ_MAKS - 2; /* the header and the status take two descriptors */
     c.blk_size = BLOK;
     memcpy(dst, (const uint8_t *)&c + od, n);
@@ -240,3 +251,4 @@ static void reset(struct mmio_urz *u)
     }
 const struct mmio_ops blk_ops = URZADZENIE;
 const struct mmio_ops warstwa_ops = URZADZENIE;
+const struct mmio_ops przegladarka_ops = URZADZENIE;

@@ -21,6 +21,7 @@
 #include "aplikacja.h"
 #include "czas.h"
 #include "gosc.h"
+#include "linki.h"
 #include "od_nowa.h"
 
 #define PILNUJ_PIERWSZY_MS 2000u
@@ -105,7 +106,7 @@ static void sprzataj(struct petla *p, int ster)
     pid_t q;
     int st;
     while ((q = waitpid(-1, &st, WNOHANG)) > 0)
-        if (q == p->glowny && uruchomil_sie_od_nowa(p, st)) {
+        if (linki_zakonczona(q) || (q == p->glowny && uruchomil_sie_od_nowa(p, st))) {
             continue;
         } else if (q == p->glowny && p->s->proba && !p->okno && !p->zamyka) { /* 0.20.17 (#19): only the try ended */
             kill(-q, SIGKILL); /* what is left of its group (the GPU process of a Chromium) */
@@ -265,7 +266,7 @@ static int pliki_za_ms(const struct petla *p)
 static int czekaj_ms(const struct petla *p, int zamknij_okna_ms, int sfd)
 {
     uint64_t t = teraz_ms();
-    int czas = sfd < 0 ? 200 : -1, za = pliki_za_ms(p);
+    int czas = sfd < 0 ? 200 : -1, za = pliki_za_ms(p), linki = linki_za_ms();
     if (!p->zamyka)
         skroc_termin(&czas, t, p->nast_pilnuj);
     else {
@@ -277,6 +278,8 @@ static int czekaj_ms(const struct petla *p, int zamknij_okna_ms, int sfd)
         skroc_termin(&czas, t, p->od + SESJA_PROBA_MS);
     if (za > 0)
         skroc_termin(&czas, t, t + (uint64_t)za); /* files that wait for the program */
+    if (linki >= 0)
+        skroc_termin(&czas, t, t + (uint64_t)linki); /* 0.32.7: the browser of its links */
     return czas;
 }
 
@@ -296,10 +299,14 @@ void sesja_petla(struct sesja *s, pid_t glowny, int zamknij_okna_ms)
     sprzataj(&p, s->ster);
     while (!p.koniec) {
         int pliki = pliki_za_ms(&p) == 0 ? s->pliki : -1;
-        struct pollfd f[4] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 }, { sfd, POLLIN, 0 }, { pliki, POLLIN, 0 } };
-        int r = poll(f, 4, czekaj_ms(&p, zamknij_okna_ms, sfd)), ster = p.zamyka ? -1 : s->ster;
+        struct pollfd f[5] = { { s->ster, POLLIN, 0 }, { s->okno[0], POLLIN, 0 }, { sfd, POLLIN, 0 }, { pliki, POLLIN, 0 },
+                               { p.zamyka ? -1 : s->linki, POLLIN, 0 } };
+        int r = poll(f, 5, czekaj_ms(&p, zamknij_okna_ms, sfd)), ster = p.zamyka ? -1 : s->ster;
         if (r > 0 && (f[3].revents & POLLIN) && !p.zamyka)
             apl_pliki_czytaj(s->pliki);
+        if (r > 0 && (f[4].revents & POLLIN))
+            linki_czytaj(s->linki);
+        linki_krok();
         if (r > 0 && (f[1].revents & (POLLIN | POLLHUP)))
             od_kompozytora(&p, ster);
         if (sfd < 0 || (r > 0 && (f[2].revents & POLLIN))) {

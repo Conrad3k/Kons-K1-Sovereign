@@ -590,6 +590,8 @@ Zainstalowana aplikacja pojawia się **w menu Start i na dolnym pasku** (da się
   kole, więc na kole w kolorze strefy K1 rysuje same białe fale, dokładnie tam, gdzie ma je logo.
 - **Kolor strefy:** #1DB954 (zielony Spotify).
 - **Bez ukrytego paska:** Spotify nie rysuje własnych przycisków okna; ma je ramka K1.
+- **Logowanie w przeglądarce** (ADR 0133): Firefox zasłania całe okno Spotify, z kartą i paskiem adresu, żeby było widać, komu podaje się hasło. Motyw, język
+  i skala jak w K1.
 
 ## LibreOffice (ADR 0104)
 - **Ikona:** znak LibreOffice — kartka z zagiętym rogiem z Simple Icons („libreoffice”, licencja CC0), trzy wielokąty wypełniane

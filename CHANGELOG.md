@@ -11,6 +11,46 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.7] — 2026-12-28
+
+**Signing in to Spotify works, both ways: with the code on your phone, and with the “Log in” button, which now opens a browser right there.**
+
+### Fixed
+- **Spotify no longer claims there is no internet** (“accounts:4”). It had internet all along, but looked for a network card, and its micro-machine had none to show.
+- **The “Log in” button works.** It opens a browser in Spotify's own window. Sign in with your password, or with Google, Facebook or Apple; then the browser closes by itself and Spotify carries on. “Sign up” and Spotify's other links open the same way.
+
+### Good to know
+- There is nothing new to download and nothing to install again: it is the same Firefox that K1 already has.
+- That browser remembers nothing and disappears when it closes. Spotify itself stays signed in.
+- To go back without signing in, close the browser's tab. The cross in the window's frame closes all of Spotify.
+
+### Under the hood
+- A zone sees no other zone, and Spotify waits for the answer on 127.0.0.1 of its own computer, so the page has to open in Spotify's zone. The zone gets K1's browser layer as one more read-only disk (ADR 0133).
+- The browser runs as another user than Spotify, so Spotify's processes cannot reach what is typed into it. Only `https` links open, and an address never reaches K1's log.
+- Zones of apps built on Chromium get a network card with no way out of it; their traffic goes through the relay, as before.
+- The zone's compositor takes up to 64 programs at a time instead of 8, because every process of Firefox and Spotify counts as one.
+
+### Po polsku
+
+**Logowanie do Spotify działa na oba sposoby: kodem z telefonu i przyciskiem „Zaloguj się”, który teraz od razu otwiera przeglądarkę.**
+
+Opis w K1: Logowanie do Spotify działa: kodem z telefonu albo przyciskiem „Zaloguj się”, który otwiera przeglądarkę w tym samym oknie. Zniknął błąd „Brak połączenia z internetem”.
+
+### Naprawione
+- **Spotify nie mówi już, że nie ma internetu** („accounts:4”). Internet miał cały czas, ale szukał karty sieciowej, a jego mikro-maszyna nie miała żadnej do pokazania.
+- **Przycisk „Zaloguj się” działa.** Otwiera przeglądarkę w oknie Spotify. Zaloguj się hasłem albo przez Google, Facebooka lub Apple; potem przeglądarka sama się zamyka, a Spotify działa dalej. Tak samo otwiera się „Zarejestruj się” i inne linki ze Spotify.
+
+### Warto wiedzieć
+- Niczego nie trzeba dodatkowo pobierać ani instalować od nowa: to ten sam Firefox, którego K1 już ma.
+- Ta przeglądarka niczego nie zapamiętuje i znika po zamknięciu. Samo Spotify pozostaje zalogowane.
+- Żeby wrócić bez logowania, zamknij kartę przeglądarki. Krzyżyk w ramce okna zamyka całe Spotify.
+
+### Technika
+- Strefy się nie widzą, a Spotify czeka na odpowiedź pod adresem 127.0.0.1 własnego komputera, więc strona musi otworzyć się w strefie Spotify. Strefa dostaje warstwę przeglądarki K1 jako jeszcze jeden dysk tylko do odczytu (ADR 0133).
+- Przeglądarka działa jako inny użytkownik niż Spotify, więc jego procesy nie sięgną do tego, co się w niej wpisuje. Otwierają się tylko linki `https`, a adres nigdy nie trafia do dziennika K1.
+- Strefy aplikacji zbudowanych na Chromium dostają kartę sieciową, z której nie ma wyjścia; ruch idzie jak dotąd przez przekaźnik.
+- Kompozytor strefy przyjmuje naraz do 64 programów zamiast 8, bo liczy się każdy proces Firefoksa i Spotify.
+
 ## [0.32.6] — 2026-12-27
 
 **Spotify comes to the Store: your music and podcasts in a window of their own, with sign-in from your phone.**

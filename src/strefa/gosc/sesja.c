@@ -207,7 +207,7 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
     s->komp = s->agent = -1;
     s->pasek = 0;
     s->proba = s->bez_okna = s->okno_bylo = s->wznowienia = s->ponownie = s->od_nowa = 0;
-    s->pliki = -1;
+    s->pliki = s->linki = -1;
     s->dokumenty = 0;
     s->okno[0] = s->okno[1] = -1;
     if (ster >= 0 && write(ster, "etap start\n", 11) != 11) /* 0.10.2 step 1: the start screen until "etap okno" */

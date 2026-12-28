@@ -261,7 +261,9 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 | `aplikacja_zrodlo.c`, `aplikacja_spis.c`, `aplikacja_paczka.c` | skąd jest paczka producenta: przekierowanie albo spis jego repozytorium; pobranie i zamiana wersji na dysku |
 | `rozpakuj.c`, `gzip.c`, `rozpakuj_deb.c` | czytnik paczki producenta: tar, gzip i pakiet `.deb` |
 | `warstwa.c`, `dysk.c`, `dysk_rosnie.c`, `pamiec.c` | warstwa aplikacji; dysk sesji; jego powiększanie, gdy brakuje miejsca; pamięć i zram |
-| `kms.c`, `pulse.c`, `szyna.c`, `rozmowy.c` | wyświetlacz gościa; serwer dźwięku i szyna sesji aplikacji; karta rozmów |
+| `kms.c`, `pulse.c`, `szyna.c` | wyświetlacz gościa; serwer dźwięku i szyna sesji aplikacji |
+| `karta.c`, `rozmowy.c` | karta sieciowa strefy (z trasą albo bez drogi na zewnątrz); rozmowy |
+| `linki.c`, `linki_adres.c` | przeglądarka linków aplikacji (ADR 0133); który adres się otwiera i czy wróciła odpowiedź (czyste) |
 | `pobieranie.c` | strefa pobierania: aktualizacje i Sklep |
 | **Strefa próbna** | |
 | `obraz.c`, `grafika.c`, `filmy.c`, `dzwiek.c`, `mikrofon.c` | wzór na ekranie, szybka grafika, filmy, ton, mikrofon |
@@ -298,6 +300,11 @@ Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
 |---|---|
 | `main.c`, `gtk.c` | okno „Otwórz” / „Zapisz jako” programu GTK → okno K1 (ADR 0105); sprawdzenie i podmiana funkcji GTK |
 | `fokus.c` | klawiatura dla strony, gdy znika okno startowe LibreOffice |
+
+## `src/strefa/link/` → `otworz-link` w obrazie bazowym
+| Moduł | Co robi |
+|---|---|
+| `main.c` | program do linków aplikacji: oddaje adres programowi startowemu (ADR 0133) |
 
 ## `src/strefa/powiad/` → `libnotify.so.4` w obrazie bazowym
 | Moduł | Co robi |

@@ -94,7 +94,7 @@ ifneq ($(.SHELLSTATUS),0)
 $(error K1_SYSTEM (src/wspolne/k1_uslugi.h): scripts/uslugi-systemu.sh nie rozumie wiersza)
 endif
 PROGRAMY := $(BIN)/k1-initramfs $(BIN)/init $(BIN)/nadzorca $(addprefix $(BIN)/,$(USLUGI_SYSTEMU)) $(APLIKACJE) \
-            $(BIN)/strefa $(BIN)/lacznik $(BIN)/gosc $(BIN)/kompozytor $(BIN)/przekaznik $(BIN)/agent $(BIN)/k1-test-systemu
+            $(BIN)/strefa $(BIN)/lacznik $(BIN)/gosc $(BIN)/kompozytor $(BIN)/przekaznik $(BIN)/agent $(BIN)/otworz-link $(BIN)/k1-test-systemu
 
 # 0.13.2 step 4: the zone's VA driver (its rule below, with the zone's programs)
 VA_STREFY := $(sort $(wildcard src/strefa/gosc/va/*.c))
@@ -107,7 +107,7 @@ POWIAD_STREFY := $(sort $(wildcard src/strefa/powiad/*.c))
 POWIAD_STREFY_SO := $(BUDOWA)/strefa-powiad/libnotify.so.4
 # What scripts/zbuduj-strefe.sh puts into the zones' images — the only list: `all` and scripts/zbuduj-aplikacje.sh (the
 # Sklep's workflow builds nothing else) take it; testy/host/test_aplikacje_sklepu.sh checks that nothing is missing.
-PROGRAMY_STREFY := $(BIN)/gosc $(BIN)/kompozytor $(BIN)/przekaznik $(BIN)/agent $(VA_STREFY_SO) $(MODUL_PLIKOW_SO) $(POWIAD_STREFY_SO)
+PROGRAMY_STREFY := $(BIN)/gosc $(BIN)/kompozytor $(BIN)/przekaznik $(BIN)/agent $(BIN)/otworz-link $(VA_STREFY_SO) $(MODUL_PLIKOW_SO) $(POWIAD_STREFY_SO)
 
 # 0.14.0 step 3: the program that plays Discord in scripts/test-discord.sh (versions 1 and 2; never in an image of K1)
 DISCORD_PROBNY := $(foreach w,1 2 3 4,$(OBJ)/discord-probny-$(w))
@@ -324,6 +324,9 @@ $(BIN)/przekaznik: $(PRZEKAZNIK) $(wildcard src/strefa/przekaznik/*.h) src/wspol
 AGENT := $(sort $(wildcard src/strefa/agent/*.c)) src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c src/wspolne/k1_powiad.c src/wspolne/k1_napis.c
 $(BIN)/agent: $(AGENT) $(wildcard src/strefa/agent/*.h) src/wspolne/k1_pliki_strefy.h src/wspolne/k1_powiad.h src/strefa/okno_gniazdo.h src/strefa/powiad_gniazdo.h | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -Isrc/strefa/agent -Isrc/strefa -o $@ $(AGENT) $(LDFLAGS_K1)
+# 0.32.7 (ADR 0133): the program for an application's links (it hands them to gosc)
+$(BIN)/otworz-link: src/strefa/link/main.c src/strefa/gosc/linki.h | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/strefa/gosc -o $@ $< $(LDFLAGS_K1)
 
 # 0.13.2 step 4 (ADR 0063 pkt 2): the VA driver of the browser zone — a library for the zone's glibc (Firefox's RDD
 # process loads it through libva: virtio_gpu_drv_video.so), built with the build computer's compiler and libva's headers
@@ -423,6 +426,8 @@ $(OBJ)/test_inst_prawa: testy/host/test_inst_prawa.c src/nadzorca/inst_prawa.c s
 # 0.30.2 (#168): an application of a zone that started itself again (a Discord that updated itself)
 $(OBJ)/test_dysk_rosnie: testy/host/test_dysk_rosnie.c src/strefa/gosc/dysk_rosnie.c src/strefa/gosc/gosc.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_dysk_rosnie.c src/strefa/gosc/dysk_rosnie.c
+$(OBJ)/test_linki: testy/host/test_linki.c src/strefa/gosc/linki_adres.c src/strefa/gosc/linki.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_linki.c src/strefa/gosc/linki_adres.c
 $(OBJ)/test_od_nowa: testy/host/test_od_nowa.c src/strefa/gosc/od_nowa.c src/strefa/gosc/od_nowa.h src/strefa/gosc/gosc.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/strefa/gosc -o $@ testy/host/test_od_nowa.c src/strefa/gosc/od_nowa.c
 $(OBJ)/test_czas_goscia: testy/host/test_czas_goscia.c src/strefa/gosc/czas.c src/strefa/gosc/czas.h testy/host/k1_test_host.h | $(OBJ)
@@ -963,7 +968,7 @@ TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy 
 	test_strefa_start test_bluetooth_formaty test_bluetooth_hid test_bluetooth_dzwiek test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_predkosc test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_znaki test_pasek_strefy test_klient_start test_menu test_lista \
-	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_od_nowa test_dysk_rosnie test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_powiad test_powiad_lista test_strefa_powiad test_libnotify test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
+	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_od_nowa test_linki test_dysk_rosnie test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_powiad test_powiad_lista test_strefa_powiad test_libnotify test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_usb_siec test_karty test_modele test_posrednik_i915 test_posrednik_amdgpu test_rodziny_kart test_plot test_ramka test_energia test_energia_plan test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis test_zwiad podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_wolumin test_zapis test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania podglad_powitania podglad_startu test_harness test_wydania test_synchronizacja test_latki_jadra test_katalog_sklepu test_aplikacje_sklepu

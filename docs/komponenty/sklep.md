@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | ZAIMPLEMENTOWANE; PRZETESTOWANE: `scripts/test-sklep.sh`, `test_sklep`, `fuzz_sklep`, `test_katalog_sklepu`, `test_aplikacje_sklepu`, `test_komunikat`, `test_sesje` |
-| **Decyzje** | ADR 0064 (aplikacje ze Sklepu), 0066 (obraz w skarbcu, katalog, aktualizacje w tle), 0070 (Discord), 0073 (zgodność bazy), 0074 (bez zwłoki), 0094 (własne wersje aplikacji), 0097 (gotowość na nowe aplikacje), 0103 (wersje językowe), 0132 (Spotify) |
+| **Decyzje** | ADR 0064 (aplikacje ze Sklepu), 0066 (obraz w skarbcu, katalog, aktualizacje w tle), 0070 (Discord), 0073 (zgodność bazy), 0074 (bez zwłoki), 0094 (własne wersje aplikacji), 0097 (gotowość na nowe aplikacje), 0103 (wersje językowe), 0132 (Spotify), 0133 (linki aplikacji) |
 
 | Kod | Co robi |
 |---|---|
@@ -72,10 +72,12 @@ Muzyka i podcasty (ADR 0132). Zgody: internet i głośniki — bez mikrofonu, pl
 - **Warstwa:** `strefy/spotify.txt` — biblioteki z Debiana, serwer dźwięku i szyna sesji (`dbus-daemon`), bez której okno Spotify się nie otwiera.
 - **Program** pobiera strefa z `repository.spotify.com`: spis pakietów podaje najnowszą wersję, rozmiar i SHA-256, a K1 bierze z pakietu `.deb`
   tylko folder `usr/share/spotify`. Pierwsze pobranie to ok. 180 MB, na dysku ok. 390 MB. O nową wersję strefa pyta przy każdym otwarciu.
-- **Logowanie:** kodem QR z telefonu. Przycisk „Zaloguj się” mówi tylko „Przekierowanie do przeglądarki”: strefa jej nie ma. Kod obok działa dalej.
+- **Logowanie:** kodem QR z telefonu albo przyciskiem „Zaloguj się” (ADR 0133). Przycisk otwiera stronę Spotify w Firefoksie, w tym samym oknie, a po
+  zalogowaniu Firefox sam się zamyka. To warstwa przeglądarki z K1, więc niczego się nie pobiera; hasła nie zapamiętuje. Tak samo otwierają się
+  inne linki `https`. Powrót bez logowania — zamknięcie karty; krzyżyk w ramce zamyka całe Spotify.
 - **Ustawienia K1** (raz, przy pierwszym starcie): zamknięcie okna kończy program, muzyka w pamięci podręcznej zajmuje do 1 GiB.
 - **Miejsce:** dysk sesji rośnie od 2 do 4 GiB, a 1 GiB czeka na następną wersję (ADR 0131).
-- **Test:** `scripts/test-spotify.sh` z programem próbnym; prawdziwy Spotify — `testy/stanowisko/spotify.py` (`docs/TESTY.md`).
+- **Test:** `scripts/test-spotify.sh` z programem próbnym; prawdziwy Spotify — `testy/stanowisko/spotify.py` i `spotify_logowanie.py` (`docs/TESTY.md`).
 
 ## Pytanie przed instalacją (ADR 0107)
 Aplikacja, która otwiera pliki otwierane dziś przez inny program, po „Zainstaluj” pyta: „Co ma otwierać LibreOffice?”
@@ -202,6 +204,6 @@ Jedna naraz; prośba w trakcie innej pracy czeka na jej koniec.
 | przy budowie | numery i UID-y stref, dekoderów i pośredników bez powtórzeń (`k1_uslugi.c`) |
 | QEMU `scripts/test-sklep.sh` | katalog z serwera testowego (NEGATYWNE: zepsuty, wpis nieznanej strefy, brak katalogu angielskiego), instalacja, okno programu z warstwy i kliknięcie w nie, aktualizacja w tle, zmiana języka K1 — katalog i obraz angielski, powrót do polskiego; NEGATYWNE: nowy obraz ze złym drzewem — powrót do starego; usunięcie z danymi, Ustawienia po nazwach |
 | QEMU `scripts/test-discord.sh` (poza kompletem) | droga `PACZKA` z serwera testowego; prawdziwy Discord — stanowisko (`docs/TESTY.md`) |
-| QEMU `scripts/test-spotify.sh` (poza kompletem) | ta sama droga ze spisu repozytorium: wersje, zła suma i zły pakiet, pełny dysk sesji i nowa wersja na nim, szyna sesji |
+| QEMU `scripts/test-spotify.sh` (poza kompletem) | ta sama droga ze spisu repozytorium: wersje, zła suma i zły pakiet, pełny dysk sesji i nowa wersja na nim, szyna sesji, karta sieciowa, link logowania w Firefoksie |
 | QEMU `scripts/test-libreoffice.sh` (poza kompletem) | prawdziwy LibreOffice z budowy: instalacja ze Sklepu, okno zapisu K1, Ctrl+S w oryginale, dwuklik w dokument, jedna wersja sprzed otwarcia w Koszu; NEGATYWNE: nazwy pliku nie ma w logu |
 | stanowisko `libreoffice.py`, `okno_plikow.py`, `dokumenty.py` | to samo okno bez maszyny, w kilka minut (`docs/TESTY.md`) |

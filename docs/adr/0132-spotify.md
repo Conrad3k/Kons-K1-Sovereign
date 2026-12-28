@@ -40,6 +40,7 @@ paczce i na stanowisku (2026-12-27, Spotify 1.3.4.258 dla Linuksa):
   Zostaje HTTPS i jeden stały host; suma ze spisu chroni przed uciętym albo pomylonym plikiem.
 - **Własna mała szyna zamiast `dbus-daemon`**: 34 pakiety warstwy zamiast 29 to 0,2 MiB, a własny kod protokołu trzeba by utrzymywać.
 - **Otwieranie linków logowania w Przeglądarce K1**: logowanie wraca do programu przez adres na tym samym komputerze, a strefy się nie widzą. Kod QR działa bez tego.
+  [korekta: ADR 0133 — link otwiera przeglądarka w strefie Spotify]
 
 ## Skutki
 - Drzwi w jedną stronę: dysk sesji Spotify, który urósł (jak w ADR 0131). K1 bez tego wiersza nie pokazuje Spotify, a jego dane czekają w skarbcu.

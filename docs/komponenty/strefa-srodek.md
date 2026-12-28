@@ -13,7 +13,7 @@ sterownikiem filmów, który jest biblioteką na glibc strefy.
 | sterownik VA | `src/strefa/gosc/va/` | w procesie Firefoksa | filmy kartą na kartach Intela |
 
 ## Start sesji z oknem (`sesja.c`, `sesja_petla.c`)
-1. `warstwa.c`: warstwa aplikacji na obrazie bazowym, overlayfs tylko do odczytu.
+1. `warstwa.c`: warstwa aplikacji na obrazie bazowym, overlayfs tylko do odczytu; u aplikacji z linkami między nimi warstwa przeglądarki.
 2. tmpfs na `/tmp`, `/run`, `/dev/shm`; dom użytkownika 1000 na dysku sesji (`dysk.c`: `/dev/vdb`, ext4 z dziennikiem) albo,
    gdy sesja zapomina, w pamięci; nowy `machine-id`; pętla zwrotna; węzły karty graficznej i dźwiękowej dla użytkownika.
    Dysk, na którym jest mało wolnego — mniej niż 1 GiB, gdy program sam się w nim instaluje, inaczej mniej niż 256 MiB — rośnie
@@ -95,6 +95,14 @@ VMM podaje `k1.aplikacja=<obraz>`, a wiersz `K1_APL_STREFY` mówi resztę (ADR 0
   oknie sesji żaden start nie jest już próbą.
 - **Rozmowy** (`rozmowy.c`, zgoda `ROZMOWY`): karta `k1udp` (TUN), której datagramy przekaźnik oddaje VMM-owi; TCP obok
   przekaźnika kończy się odmową.
+- **Karta bez drogi na zewnątrz** (`karta.c`): aplikacja na silniku `CHROMIUM` bez zgody `ROZMOWY` dostaje kartę `k1siec` (TUN z adresem, bez
+  trasy). Chromium, które widzi samą pętlę zwrotną, mówi stronom „brak internetu” (Spotify: `accounts:4`). Ruch idzie przez przekaźnik.
+- **Linki** (`linki.c`, `linki_adres.c`, `src/strefa/link/`; ADR 0133): strefa, która dostała warstwę przeglądarki (`k1_strefa_z_przegladarka`), otwiera linki
+  `https` swojej aplikacji w Firefoksie. Biblioteki aplikacji znajdują `otworz-link` jako program do linków, ten pisze adres do kolejki `/run/k1/link`,
+  a `gosc` uruchamia Firefoksa jako użytkownika 1001, z profilem w pamięci i bez karty graficznej. Jego okno zasłania okno aplikacji.
+  Gdy w adresie jest miejsce powrotu na `127.0.0.1` (logowanie), `gosc` patrzy w `/proc/net/tcp`, czy ktoś się tam połączył, i 4 s później
+  zamyka przeglądarkę. Naraz działa jedna; nowy link zamyka poprzednią. Przy braku pamięci
+  kończy się przed aplikacją. Do logu trafia tylko, że się otworzyła i zamknęła.
 - **Szyna sesji** (`szyna.c`): aplikacja, której warstwa ma `dbus-daemon` (tylko Spotify), dostaje szynę D-Bus. Zna ją tylko ta sesja, a szyna nie
   uruchamia żadnych programów na życzenie. Spotify pyta ją o swoją nazwę, zanim otworzy okno; bez szyny czekałby bez końca.
 - **Spotify**: paczka to cały program (`usr/share/spotify` z pakietu `.deb`); sam się nie aktualizuje. Własnego paska nie ma.
@@ -211,6 +219,7 @@ W trybach złośliwych gość steruje urządzeniem sam, przez `/dev/mem`, z pomi
 ## Testy
 | Test | Co sprawdza |
 |---|---|
+| `test_linki` | linki aplikacji: port powrotu w adresie, połączenia w `/proc/net/tcp`; NEGATYWNE: adres inny niż `https`, spacje, za długi |
 | `test_aplikacja_spis`, `fuzz_aplikacja_spis` | spis repozytorium producenta: porządek wersji Debiana, adres i suma pakietu; NEGATYWNE: ścieżki poza repozytorium, ucięte i podwójne pola |
 | `test_rozpakuj`, `fuzz_rozpakuj` | paczka producenta (`.tar.gz`, `.deb`): `..`, dowiązania, urządzenia, zła suma, ucięta, powtórzenia — nic nie zostaje zapisane |
 | `test_agent_foldery`, `test_palce` | co agent zgłasza i kiedy; gest palców |

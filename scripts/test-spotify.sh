@@ -4,10 +4,12 @@
 # QEMU. Serwer HTTPS na „routerze” udaje Sklep (katalog z warstwą Spotify, jak ją buduje wydanie) i repozytorium Spotify dla
 # Debiana: spis „Packages” z wersją, rozmiarem i SHA-256 oraz pakiety .deb. W pakiecie zamiast Spotify jest mały program
 # (testy/strefa/spotify_probny.c), który mówi kodem wyjścia, czy dostał argumenty, język, proxy, dźwięk, szynę sesji
-# (bez niej okno prawdziwego Spotify nie powstaje) i ustawienia K1. Prawdziwego Spotify CI nie uruchamia (konto, internet —
+# (bez niej okno prawdziwego Spotify nie powstaje), kartę sieciową i ustawienia K1. Prawdziwego Spotify CI nie uruchamia (konto, internet —
 # ADR 0064); sprawdza go stanowisko (testy/stanowisko/spotify.py) i właściciel na laptopie.
 #   0. instalacja Spotify ze Sklepu
-#   1. NEGATYWNE: pierwszy start bez odpowiedzi producenta; potem spis z dwiema wersjami — pobrana nowsza, 1.0.1 (kod 51)
+#   1. NEGATYWNE: pierwszy start bez odpowiedzi producenta; potem spis z dwiema wersjami — pobrana nowsza, 1.0.1 (kod 51);
+#      linki jak przy logowaniu (ADR 0133): Firefox z warstwy przeglądarki otwiera adres jako inny użytkownik, a po odpowiedzi
+#      na 127.0.0.1 sam się zamyka; NEGATYWNE: adres, który nie jest https, odrzucony
 #   2. ta sama wersja — bez pobierania (kod 51)
 #   3. NEGATYWNE: pakiet 1.0.3 z inną sumą niż w spisie — odrzucony, zostaje 1.0.1
 #   4. NEGATYWNE: pakiet 1.0.3 z „..” w nazwie — odrzucony, zostaje 1.0.1
@@ -28,7 +30,7 @@ mkdir -p "$TESTY"; rm -f "$TESTY"/spotify*
 CMDLINE="$(cat "$K1_REPO/jadro/cmdline")"
 OBRAZ=$K1_WYNIK/k1-sklep-spotify.img
 KATALOG=$K1_WYNIK/sklep-test-spotify.bin
-for f in "$OBRAZ" "$OBRAZ.linia" "$KATALOG" "$K1_WYNIK/rdzen-test.squashfs" "$K1_WYNIK/strefa-baza.img" \
+for f in "$OBRAZ" "$OBRAZ.linia" "$KATALOG" "$K1_WYNIK/rdzen-test.squashfs" "$K1_WYNIK/strefa-baza.img" "$K1_WYNIK/strefa-przegladarka.img" \
     "$K1_BUDOWA/obj/spotify-probny-1" "$K1_BUDOWA/obj/spotify-probny-2"; do
     [ -f "$f" ] || blad "brak $f — najpierw scripts/zbuduj.sh"
 done
@@ -142,17 +144,17 @@ serwer.socket = kontekst.wrap_socket(serwer.socket, server_side=True)
 threading.Thread(target=serwer.serve_forever, daemon=True).start()
 
 
-def dysk(nr, serial):
+def dysk(nr, serial):  # 0x1b and 0x1c are the zones' images (uruchom-qemu.sh)
     return (f"-drive if=none,id=znak{nr},file={znak},format=raw,readonly=on "
-            f"-device virtio-blk-pci,drive=znak{nr},serial={serial},addr={0x1c + nr:#x} ")
+            f"-device virtio-blk-pci,drive=znak{nr},serial={serial},addr={(0x1a, 0x1d, 0x1e)[nr]:#x} ")
 
 
 SPRZET = ("-netdev user,id=n0 -device e1000e,netdev=n0 " + dysk(0, "k1-test-opis") + dysk(1, "k1-test-spotify") +
           dysk(2, "k1-test-sklep") + f"-drive if=none,id=dane,file={dane_img},format=raw -device ide-hd,drive=dane,bus=ide.0")
 log, mon = f"{out}/spotify.log", f"{out}/spotify.sock"
 qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/build/wynik/rdzen-test.squashfs",
-                         "--obraz-strefy", f"{repo}/build/wynik/strefa-baza.img", "--cmdline", cmdline, "--log", log,
-                         "--monitor", mon, "--czas", str(int(limit)), "--pamiec", "2048", "--qemu", SPRZET] + emulacja)
+                         "--obraz-strefy", f"{repo}/build/wynik/strefa-baza.img,{repo}/build/wynik/strefa-przegladarka.img",
+                         "--cmdline", cmdline, "--log", log, "--monitor", mon, "--czas", str(int(limit)), "--pamiec", "2048", "--qemu", SPRZET] + emulacja)
 q = Maszyna(log, mon, out, limit, "spotify")
 czekaj, sprawdz = q.czekaj, q.sprawdz
 APL = r"K1-GOSC: aplikacja: "
@@ -176,6 +178,14 @@ sprawdz("NEGATYWNE: pierwszy start bez odpowiedzi producenta — czeka na intern
 sprawdz("start 1: ze spisu dwóch wersji nowsza, 1.0.1; dźwięk, szyna sesji, język, proxy i ustawienia K1 jak dla Spotify",
         start(1, 51, APL + r"wersja 1\.0\.1\.100\.gabcdef0 gotowa", r"K1-GOSC: szyna sesji gotowa",
               r"serwer PulseAudio gotowy", APL + r"ustawienia K1 zapisane \(pierwszy start\)"))
+sprawdz("karta sieciowa bez drogi na zewnątrz (bez niej Spotify mówi „accounts:4”)",
+        q.ile(r"K1-GOSC: karta k1siec gotowa \(bez drogi na zewnątrz\)") >= 1)
+LINKI = (r"warstwa aplikacji nałożona na obraz bazowy, pod nią przeglądarka", r"linki: adres odrzucony",
+         r"linki: przeglądarka uruchomiona \(logowanie — aplikacja czeka na odpowiedź\)",
+         r"linki: aplikacja ma odpowiedź — przeglądarka zaraz się zamknie", r"linki: przeglądarka zamknięta")
+sprawdz("linki: adres logowania otwarty w przeglądarce tej strefy, po odpowiedzi zamknięta; NEGATYWNE: plik zamiast https",
+        all(q.ile("K1-GOSC: " + w) == (1 if w.startswith("linki") else q.ile("K1-GOSC: warstwa aplikacji")) for w in LINKI),
+        str([q.ile("K1-GOSC: " + w) for w in LINKI]))
 sprawdz("start 2: ta sama wersja — bez pobierania",
         start(2, 51, APL + r"wersja 1\.0\.1\.100\.gabcdef0 na dysku jest najnowsza — bez pobierania"))
 ZOSTAJE = APL + r"zostaje wersja z dysku 1\.0\.{}\.100\.gabcdef0"
@@ -238,14 +248,14 @@ sprawdz("…i po angielsku", czekaj(r"K1-NADZORCA: język: angielski", od=n, cza
 t = q.tekst()
 sprawdz("K1 żyje: bez paniki jądra, zabronionych wywołań i awarii usług", "Kernel panic" not in t and
         "zabronione wywołanie" not in t and "K1-TEST: spotify: koniec scenariusza" in t)
-sprawdz("w logu K1 żadnego adresu serwera (niezmiennik 8)", "10.0.2.2" not in t and "spotify.com" not in t and
+sprawdz("w logu K1 żadnego adresu serwera ani linku (niezmiennik 8)", "10.0.2.2" not in t and "spotify.com" not in t and "k1.test" not in t and
         re.search(r"(?<![\d.])8443(?!\d)", t) is None)
 q.monitor("quit")
 qemu.wait()
 q.koniec(wylacz=False)
 PY
 
-echo "[k1] test Spotify ze Sklepu (0.32.6): repozytorium producenta, wersje, złe pakiety, pełny dysk"
+echo "[k1] test Spotify ze Sklepu (0.32.6): repozytorium producenta, wersje, złe pakiety, pełny dysk, linki"
 r=0
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I "$K1_BUDOWA/spotify.py" "$K1_REPO" "$TESTY" "$CZAS" "$CMDLINE" "$ZNAK" "$DANE" \
     "$OBRAZ" "$KATALOG" "$K1_BUDOWA/obj/spotify-probny-" "$K1_GALAZ" $EMULACJA || r=1
