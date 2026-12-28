@@ -22,7 +22,6 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mount.h>
-#include <sys/random.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -110,26 +109,6 @@ void petla_zwrotna(void)
         loguj("lo: %s", strerror(errno));
     if (s >= 0)
         close(s);
-}
-
-/* GLib (D-Bus) wants a machine id: /etc/machine-id in the image points here — a new one for every machine. */
-static void id_maszyny(void)
-{
-    unsigned char b[16];
-    char h[34];
-    int i, fd;
-    if (getrandom(b, sizeof b, 0) != (ssize_t)sizeof b)
-        return;
-    for (i = 0; i < 16; i++) {
-        h[2 * i] = "0123456789abcdef"[b[i] >> 4];
-        h[2 * i + 1] = "0123456789abcdef"[b[i] & 15];
-    }
-    h[32] = '\n';
-    fd = open("/run/machine-id", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0444);
-    if (fd < 0 || write(fd, h, 33) != 33)
-        loguj("machine-id: %s", strerror(errno));
-    if (fd >= 0)
-        close(fd);
 }
 
 pid_t sesja_uruchom(const char *program, char *const argv[], char *const env[], uid_t uid, int fd3)
@@ -224,7 +203,7 @@ void sesja_przygotuj(struct sesja *s, int ster, int wykonywalny)
     /* XDG_RUNTIME_DIR of the program: root's, so only the compositor makes its socket there. */
     if (mkdir("/run/k1", 0755) != 0)
         loguj("/run/k1: %s", strerror(errno));
-    id_maszyny();
+    sesja_id_maszyny(s->dysk);
     sesja_katalog(SESJA_DOM);
     sesja_foldery();
     motyw_start();
