@@ -76,7 +76,7 @@ brakuje "testu scripts/test-edytor.sh" "aplikacja bez testu niezauważona"
 brakuje "opisu w docs/komponenty/sklep.md" "aplikacja bez opisu niezauważona"
 
 # the recipe, in its order: the program, the icon, the packages, the version, the test, the documents
-sed -i 's|^#define K1_APL_STREFY(X).*|&\n    X("edytor", WARSTWA, "/usr/bin/edytor", ZWYKLY, "", "", 5000, 0) \\|' "$D/src/strefa/gosc/aplikacja.h"
+sed -i 's|^#define K1_APL_STREFY(X).*|&\n    X("edytor", WARSTWA, "/usr/bin/edytor", ZWYKLY, "", "", "", 5000, 0) \\|' "$D/src/strefa/gosc/aplikacja.h"
 sed -i 's|K1_IK_DISCORD,|& K1_IK_EDYTOR,|' "$D/src/wspolne/k1_ikony.h"
 sed -i 's|\[K1_IK_DISCORD\] = IK(ik_discord),|& [K1_IK_EDYTOR] = IK(ik_discord),|' "$D/src/przybornik/k1_ikony.c"
 sed -i 's|^APLIKACJE = \[|&("edytor", ["edytor"], "warstwy Edytora"), |' "$D/scripts/odswiez-strefe.py"

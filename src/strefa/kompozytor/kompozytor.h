@@ -183,6 +183,8 @@ struct obiekt {
 struct klient {
     int fd;
     int zly;                 /* 1: it broke the protocol — it ends after this round */
+    int poza_pomiarem;       /* 0.32.8: the browser of the application's links (gosc/linki.c) — drawn by the processor on
+                              * purpose: its pictures do not say what the session's program draws with (pomiar.c) */
     struct obiekt obiekty[OBIEKTY_MAKS];
     uint8_t we[WIADOMOSC_MAKS * 2];
     size_t we_n;

@@ -6,6 +6,7 @@
 #include <sys/types.h>
 
 #define LINKI_KOLEJKA "/run/k1/link" /* the FIFO: one address a line, written by /usr/lib/k1/otworz-link (src/strefa/link) */
+#define LINKI_UZYTKOWNIK 1001        /* the browser's user (the application's is SESJA_UZYTKOWNIK) */
 #define LINKI_ADRES_MAKS 3900        /* a line fits in one write to a FIFO (PIPE_BUF) */
 #define LINKI_KAT "/usr/lib/k1/linki" /* what tells the application's libraries that links open with otworz-link */
 

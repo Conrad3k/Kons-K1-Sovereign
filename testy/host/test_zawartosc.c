@@ -104,6 +104,30 @@ static int zwolniony(const struct obiekt *o)
     return 0;
 }
 
+/* 11 (0.32.8). What the session draws with: its program's windows, of the card and of memory — not a cursor, and not the
+ * browser of the application's links, which draws with the processor on purpose. */
+static void pomiar_okien(struct klient *k, struct powierzchnia *p, struct obiekt **bo)
+{
+    struct bufor *b = bo[1]->dane;
+    unsigned char *pamiec = calloc(480, 640 * 4);
+    b->uchwyt = b->pula->uchwyt = 0; /* bo[1]: of memory, bo[0]: of the card */
+    b->pula->mapa = pamiec;
+    b->pula->rozmiar = 480 * 640 * 4;
+    pomiar_bufory_karty = pomiar_bufory_pamieci = 0;
+    EXPECT(zawartosc_pokaz(p, bo[0], 0, 0, 640, 480) == 1 && zawartosc_pokaz(p, bo[1], 0, 0, 640, 480) == 0);
+    EXPECT(pomiar_bufory_karty == 1 && pomiar_bufory_pamieci == 1);
+    k->poza_pomiarem = 1;
+    EXPECT(zawartosc_pokaz(p, bo[0], 0, 0, 640, 480) == 1 && zawartosc_pokaz(p, bo[1], 0, 0, 640, 480) == 0);
+    EXPECT(pomiar_bufory_karty == 1 && pomiar_bufory_pamieci == 1);
+    k->poza_pomiarem = 0;
+    p->rola = ROLA_KURSOR;
+    EXPECT(zawartosc_pokaz(p, bo[1], 0, 0, 640, 480) == 0);
+    EXPECT(pomiar_bufory_karty == 1 && pomiar_bufory_pamieci == 1);
+    zawartosc_pusc(p, 1);
+    free(p->piksele);
+    free(pamiec);
+}
+
 int main(void)
 {
     struct klient *k = calloc(1, sizeof *k);
@@ -198,6 +222,7 @@ int main(void)
         EXPECT(pul[i].odwolania == 1);
     EXPECT(p.trzymany == NULL && p.n_czeka == 0 && p.pokazany == ZAW_NIE);
 
+    pomiar_okien(k, &p, bo);
     klienci[0] = NULL;
     free(k);
     return K1_TEST_KONIEC("test_zawartosc");
