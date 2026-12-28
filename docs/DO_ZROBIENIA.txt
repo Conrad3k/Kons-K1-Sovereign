@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.11 (Główna i Beta) — Spotify pamięta logowanie po zamknięciu (stały machine-id na dysku sesji).
+Stan: 0.32.12 BETA (Główna: 0.32.11) — wybór strefy czasowej w Ustawienia → Data i czas (34 strefy, także dla stref).
 Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
 Data: 2026-12-28.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione

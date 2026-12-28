@@ -1,9 +1,10 @@
-/* K1 Zegar — native application: an analog dial and the time and date for Poland (ADR 0008); under it (0.20.5) the
- * second clock — the time in a city the user chooses, information only (drugi.c).
+/* K1 Zegar — native application: an analog dial and the time and date in the active time zone (ADR 0008); under it
+ * (0.20.5) the second clock — the time in a city the user chooses, information only (drugi.c).
  * Sandbox: UID 200, seccomp (base + memfd_create, ftruncate), Landlock without any path; its channel to skarbiec
  * (fd 4) keeps only the city of the second clock. Documentation: docs/komponenty/aplikacje.md. */
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 
 #include "k1_czas.h"
@@ -24,13 +25,14 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     struct timespec t;
     struct k1_data d;
-    char buf[64];
+    const struct k1_miasto *st = k1_strefa_czasu_opis();
+    char buf[64], utc_t[16], strefa[96];
     const float cx = 140, cy = 44 + 128, r = 92, pi = 3.14159265f;
-    int i;
+    int i, odstep;
     int32_t x = 272;
 
     clock_gettime(CLOCK_REALTIME, &t);
-    k1_czas_warszawa((int64_t)t.tv_sec, &d);
+    odstep = k1_czas_lokalny((int64_t)t.tv_sec, &d);
     /* dial: the one rich element of the window */
     k1_kolo(o, cx, cy, r, k1_kolor(m->pole, 255));
     k1_okrag(o, cx, cy, r, 1.0f, k1_kolor(m->tekst, 30));
@@ -52,8 +54,14 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     snprintf(buf, sizeof buf, "%s, %d %s %d", k1_t(k1_dzien_tygodnia(d.dzien_tygodnia)), d.dzien, k1_t(k1_miesiac_dopelniacz(d.miesiac)),
              d.rok);
     k1_tekst(o, K1_CZ_TEKST, 274, 44 + 156, buf, k1_kolor(m->tekst2, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, 274, 44 + 180, d.letni ? T("Polska, czas letni (UTC+2)") : T("Polska, czas zimowy (UTC+1)"),
-             k1_kolor(m->tekst3, 255), 0);
+    k1_strefa_utc_tekst(odstep, utc_t, sizeof utc_t);
+    if (st->letni != K1_LETNI_BRAK)
+        snprintf(strefa, sizeof strefa, d.letni ? T("%s, czas letni (%s)") : T("%s, czas zimowy (%s)"), k1_t(st->nazwa), utc_t);
+    else if (strcmp(st->klucz, "utc") == 0)
+        snprintf(strefa, sizeof strefa, "%s", k1_t(st->nazwa));
+    else
+        snprintf(strefa, sizeof strefa, "%s (%s)", k1_t(st->nazwa), utc_t);
+    k1_tekst(o, K1_CZ_MALA, 274, 44 + 180, strefa, k1_kolor(m->tekst3, 255), apl.szer - 274 - 20);
     drugi_rysuj(o, m, (int64_t)t.tv_sec);
 }
 

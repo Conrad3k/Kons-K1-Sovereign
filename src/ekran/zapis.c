@@ -66,7 +66,7 @@ struct zapis_reszty {
     int32_t wartosci[15];
 };
 _Static_assert(sizeof(struct zapis_reszty) == 64, "zapis reszty ustawień: unexpected size");
-static const int klucze_reszty[] = { K1_UST_GLADZIK, K1_UST_POWIADOMIENIA, K1_UST_POWIAD_STREFY }; /* whose place is which */
+static const int klucze_reszty[] = { K1_UST_GLADZIK, K1_UST_POWIADOMIENIA, K1_UST_POWIAD_STREFY, K1_UST_STREFA_CZASU }; /* whose place is which */
 #define N_RESZTY ((int)(sizeof klucze_reszty / sizeof klucze_reszty[0]))
 
 /* K1U5 and K1U4 are read (0.21.0: K1U4 has no scale — "automatic"; saved again as K1U5 at the next change). 0.11.0: the
@@ -108,6 +108,8 @@ static void reszta_wczytaj(int ust[K1_UST_MAKS + 1])
         for (int i = 0; i < N_RESZTY; i++)
             if (k1_ustawienie_poprawne(klucze_reszty[i], r.wartosci[i]))
                 ust[klucze_reszty[i]] = r.wartosci[i];
+        if (ust[K1_UST_STREFA_CZASU] != 0)
+            k1_log(TAG, "strefa czasowa ze skarbca: %d", ust[K1_UST_STREFA_CZASU]);
     } else {
         ust[K1_UST_GLADZIK] = gladzik_jak_mysz(ust[K1_UST_MYSZ]);
         k1_log(TAG, "gładzik bez swojego zapisu: szybkość jak mysz (%d)", ust[K1_UST_GLADZIK] & K1_GLADZIK_PREDKOSC);

@@ -91,7 +91,7 @@ static void rysuj(void)
     k1_rysuj_znak(o, 40, 38, 22);
     k1_tekst(o, K1_CZ_MALA_MOCNA, 60, 43, "Kons K1", k1_kolor(K1_KREM, 230), 0);
     clock_gettime(CLOCK_REALTIME, &t);
-    k1_czas_warszawa((int64_t)t.tv_sec, &d);
+    k1_czas_lokalny((int64_t)t.tv_sec, &d);
     snprintf(buf, sizeof buf, "%d:%02d", d.godzina, d.minuta);
     k1_tekst(o, K1_CZ_ZEGAR, 64, H / 2 - 20, buf, k1_kolor(K1_KREM, 255), 0);
     snprintf(buf, sizeof buf, "%s, %d %s", k1_t(k1_dzien_tygodnia(d.dzien_tygodnia)), d.dzien,
@@ -291,7 +291,7 @@ int main(int argc, char **argv)
             }
         }
         clock_gettime(CLOCK_REALTIME, &t);
-        k1_czas_warszawa((int64_t)t.tv_sec, &d);
+        k1_czas_lokalny((int64_t)t.tv_sec, &d);
         if (d.minuta != minuta) {
             minuta = d.minuta;
             ekran_pow.brudna = 1;

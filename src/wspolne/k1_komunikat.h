@@ -1338,8 +1338,9 @@ enum k1_ustawienie {
     K1_UST_GLADZIK,      /* 0.30.0 (ADR 0115): the touchpad: K1_GLADZIK_* — its speed 1..3 and what is switched off */
     K1_UST_POWIADOMIENIA, /* 0.32.0 (ADR 0128): the notifications, K1_POWIAD_* — 0 as at first; Ustawienia and the shell */
     K1_UST_POWIAD_STREFY, /* 0.32.0: the zones, bit nr - 1, whose switch is not as at first (k1_powiad_strefy) — Ustawienia */
+    K1_UST_STREFA_CZASU,  /* 0.32.12: the system time zone, nr in K1_MIASTA (0..K1_STREFY_CZASU_MAKS; 0 = Warsaw) — Ustawienia only */
 };
-#define K1_UST_MAKS K1_UST_POWIAD_STREFY
+#define K1_UST_MAKS K1_UST_STREFA_CZASU
 enum { K1_POWIAD_WYL = 1,        /* none at all */
        K1_POWIAD_CISZA = 2,      /* "Nie przeszkadzać": they wait under the bell */
        K1_POWIAD_BEZ_WERSJI = 4, /* none of a new version of K1 */

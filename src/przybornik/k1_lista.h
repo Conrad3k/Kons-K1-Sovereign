@@ -14,7 +14,7 @@
 #include "k1_grafika.h"
 #include "k1_okno.h"
 
-#define K1_LISTA_MAKS 20     /* rows at most (the screen modes: K1_TRYBY_MAKS) */
+#define K1_LISTA_MAKS 48     /* rows at most (time zones: 34, screen modes: K1_TRYBY_MAKS) */
 #define K1_LISTA_POLE_H 36   /* the field's height */
 #define K1_LISTA_WIERSZ 36   /* a row of the panel */
 #define K1_LISTA_MARG 6      /* the panel's padding around its rows */

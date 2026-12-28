@@ -149,7 +149,7 @@ int sesja_katalog(const char *sciezka)
 }
 
 /* The kernel's command line into b (n bytes); 0, or -1 when it cannot be read. */
-static int linia_jadra(char *b, size_t n)
+int sesja_linia(char *b, size_t n)
 {
     ssize_t r;
     int fd = open("/proc/cmdline", O_RDONLY | O_CLOEXEC);
@@ -166,7 +166,7 @@ static int linia_jadra(char *b, size_t n)
 int sesja_z_linii(const char *opcja)
 {
     char b[2048];
-    return linia_jadra(b, sizeof b) == 0 && strstr(b, opcja) != NULL;
+    return sesja_linia(b, sizeof b) == 0 && strstr(b, opcja) != NULL;
 }
 
 int sesja_skala(void)
@@ -174,7 +174,7 @@ int sesja_skala(void)
     char b[2048];
     const char *p;
     long v;
-    if (linia_jadra(b, sizeof b) != 0 || (p = strstr(b, " k1.skala=")) == NULL)
+    if (sesja_linia(b, sizeof b) != 0 || (p = strstr(b, " k1.skala=")) == NULL)
         return 100;
     v = strtol(p + strlen(" k1.skala="), NULL, 10);
     return v >= 0 && v <= 1000 && k1_skala_jest((int32_t)v) ? (int)v : 100;

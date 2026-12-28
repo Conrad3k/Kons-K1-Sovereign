@@ -317,7 +317,7 @@ myszy; `predkosc.h`), czy stuknięcie klika, czy treść idzie za palcami, czy p
 - **Szczypanie** idzie do okna, nad którym się zaczęło; ramka okna strefy go nie dostaje.
 - **Trzy palce** — tylko do powłoki (`GEST`).
 
-Ustawienie stoi w obiekcie `K1_OB_USTAWIENIA_RESZTA` („K1R1”: po jednym miejscu na ustawienie, 0 = domyślne), którego starsza K1 nie czyta.
+Ustawienie stoi w obiekcie `K1_OB_USTAWIENIA_RESZTA` („K1R1”: po jednym miejscu na ustawienie, 0 = domyślne — w tym `K1_UST_POWIADOMIENIA`, `K1_UST_POWIAD_STREFY` i `K1_UST_STREFA_CZASU`, gdzie 0 oznacza Warszawę), którego starsza K1 nie czyta.
 Magazyn bez tego obiektu pochodzi z K1 sprzed 0.30.0, gdzie jedna szybkość była dla myszy i gładzika. Gładzik bierze z niego szybkość myszy.
 
 ## Kurtyna (ADR 0110)

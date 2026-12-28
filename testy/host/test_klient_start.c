@@ -7,6 +7,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "k1_czas.h"
 #include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_klient.h"
@@ -28,8 +29,10 @@ static int32_t wartosc(int klucz)
         return 3;
     case K1_UST_JEZYK:
         return K1_JEZYK_ANGIELSKI;
-    case K1_UST_GLADZIK: /* the last key: the program waits for it */
+    case K1_UST_GLADZIK:
         return K1_GLADZIK_DOMYSLNY;
+    case K1_UST_STREFA_CZASU: /* the last key: the program waits for it */
+        return 6;
     case K1_UST_SKALA_EKRANU:
     case K1_UST_SKALA_AUTO:
         return 100;
@@ -58,6 +61,7 @@ static void t_start(int co)
     int p[2], stan = -1;
     pid_t pid;
     k1_jezyk_ustaw(K1_JEZYK_POLSKI);
+    k1_strefa_czasu_ustaw(0);
     EXPECT(socketpair(AF_UNIX, SOCK_SEQPACKET, 0, p) == 0);
     if ((pid = fork()) == 0) {
         close(p[0]);
@@ -72,6 +76,7 @@ static void t_start(int co)
     EXPECT(k.szer_ekranu == 1280 && k.wys_ekranu == 800);
     EXPECT(k.ustawienia[K1_UST_MOTYW] == 1 && k.ustawienia[K1_UST_MYSZ] == 3);
     EXPECT(k.ustawienia[K1_UST_JEZYK] == K1_JEZYK_ANGIELSKI && k1_jezyk() == K1_JEZYK_ANGIELSKI);
+    EXPECT(k.ustawienia[K1_UST_STREFA_CZASU] == 6 && k1_strefa_czasu() == 6);
     EXPECT(waitpid(pid, &stan, 0) == pid && stan == 0);
     EXPECT(k1_odbierz(&k, NULL, 0, &m) && m.typ == K1_KOM_OKNO && m.obiekt == 7); /* not lost at the start */
     close(K1_FD_EKRAN);

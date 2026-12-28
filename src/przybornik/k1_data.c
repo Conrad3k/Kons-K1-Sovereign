@@ -8,7 +8,7 @@
 void k1_data_tekst(int64_t utc, char *buf, size_t n)
 {
     struct k1_data d;
-    k1_czas_warszawa(utc, &d);
+    k1_czas_lokalny(utc, &d);
     if (k1_jezyk() == K1_JEZYK_POLSKI)
         snprintf(buf, n, "%02d.%02d.%04d %02d:%02d", d.dzien, d.miesiac, d.rok, d.godzina, d.minuta);
     else

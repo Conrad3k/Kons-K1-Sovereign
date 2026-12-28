@@ -1,6 +1,7 @@
 /* K1 — checking messages of ekran and its clients: windows, input, settings (ADR 0008; the split: k1_kom_wew.h). */
 #include "k1_kom_wew.h"
 
+#include "k1_czas.h"
 #include "k1_dzwiek.h"
 #include "k1_jezyk.h"
 #include "k1_opis.h"
@@ -74,6 +75,8 @@ int k1_ustawienie_poprawne(int32_t klucz, int32_t wartosc)
         return w(wartosc, 0, K1_POWIAD_MASKA);
     case K1_UST_POWIAD_STREFY:
         return (wartosc & ~K1_STREFY_Z_POWIADOMIENIAMI) == 0;
+    case K1_UST_STREFA_CZASU: /* 0.32.12 */
+        return k1_strefa_czasu_jest(wartosc);
     default: /* the default program of a file type: one that opens it */
         return w(klucz, K1_UST_OTWIERANIE, K1_UST_OPIS - 1) && k1_dok_otwiera(wartosc, klucz - K1_UST_OTWIERANIE + 1);
     }

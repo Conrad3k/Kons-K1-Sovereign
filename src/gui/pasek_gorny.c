@@ -25,7 +25,7 @@ static void tekst_zegara(void)
     struct timespec t;
     struct k1_data d;
     clock_gettime(CLOCK_REALTIME, &t);
-    k1_czas_warszawa((int64_t)t.tv_sec, &d);
+    k1_czas_lokalny((int64_t)t.tv_sec, &d);
     snprintf(zegar_data, sizeof zegar_data, "%s %d %s", k1_t(k1_dzien_skrot(d.dzien_tygodnia)), d.dzien,
              k1_t(k1_miesiac_skrot(d.miesiac)));
     if (k.ustawienia[K1_UST_SEKUNDY])

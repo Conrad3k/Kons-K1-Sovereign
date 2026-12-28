@@ -1,5 +1,4 @@
-/* K1 Ustawienia — state shared by the modules (0.7.5 split): main.c (sections, Wygląd, Ekran, Mysz,
- * Data i czas), wyglad.c (Wygląd: the wallpapers — 0.13.0 step 4), ekran.c (Ekran: the
+/* K1 Ustawienia — state shared by the modules (0.7.5 split): main.c (sections, Wygląd), czas.c (Data i czas — 0.32.12), wyglad.c (Wygląd: the wallpapers — 0.13.0 step 4), ekran.c (Ekran: the
  * resolution and the scale — 0.21.0 step 8), bateria.c (Bateria: from nadzorca, fd 4), haslo.c (Hasło: through skarbiec, fd 5),
  * aplikacje.c (Aplikacje: the default application of a file type, 0.8.0; aplikacje_sklep.c — the applications from
  * the Sklep, 0.14.0 step 2b), miejsce.c (Miejsce: the room for files and
@@ -77,6 +76,15 @@ void naglowek(struct k1_obraz *o, const struct k1_motyw *m, const char *tytul);
 void mysz_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
 int mysz_najechanie(int32_t x, int32_t y);
 int mysz_klik(int32_t x, int32_t y);
+
+/* czas.c (0.32.12): Data i czas — seconds toggle and system time zone dropdown */
+void czas_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
+void czas_loguj(void);
+int czas_otwarta(void);
+int czas_najechanie(int32_t x, int32_t y);
+int czas_klik(int32_t x, int32_t y);
+int czas_przewin(int32_t x, int32_t y, int wiersze);
+int czas_zamknij(void);
 /* bateria.c & bateria_zasilanie.c (0.25.12, #123: tabs Stan | Zasilanie, power plans, GPU sleep) */
 int bateria_odbierz(void); /* what nadzorca sent (Sieć's messages too: siec_odbierz); 1 = redraw */
 void bateria_rysuj(struct k1_obraz *o, const struct k1_motyw *m);

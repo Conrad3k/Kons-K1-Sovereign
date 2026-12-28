@@ -6,7 +6,7 @@
 
 #include "gosc.h"
 
-void przegladarka_srodowisko(int grafika, int filmy, char *env[PRZEGLADARKA_ENV])
+void przegladarka_srodowisko(int grafika, int filmy, const char *tz, char *env[PRZEGLADARKA_ENV])
 {
     /* Firefox's own Wayland proxy (a socket of its own in XDG_RUNTIME_DIR) stays off — with it Firefox never reached the
      * compositor in the zone. */
@@ -17,9 +17,11 @@ void przegladarka_srodowisko(int grafika, int filmy, char *env[PRZEGLADARKA_ENV]
                                     "GSETTINGS_BACKEND=keyfile", /* no D-Bus in the zone: GSettings not in dconf (motyw.c) */
                                     "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy" }; /* K1's theme: only Firefox has its schema */
     size_t n = 0;
-    _Static_assert(sizeof zawsze / sizeof zawsze[0] + 3 < PRZEGLADARKA_ENV, "przeglądarka: room for its environment");
+    _Static_assert(sizeof zawsze / sizeof zawsze[0] + 4 < PRZEGLADARKA_ENV, "przeglądarka: room for its environment");
     for (; n < sizeof zawsze / sizeof zawsze[0]; n++)
         env[n] = zawsze[n];
+    if (tz != NULL && tz[0] != '\0')
+        env[n++] = (char *)tz;
     if (grafika) { /* reinforce user.js before profile load */
         env[n++] = "MOZ_WEBRENDER=1";
         env[n++] = "MOZ_ACCELERATED=1";

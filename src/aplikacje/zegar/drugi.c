@@ -1,7 +1,7 @@
 /* K1 Zegar — the second clock (0.20.5, the owner's request): under the dial, a card with the time in a city the user
  * chooses from K1_MIASTA (k1_czas.h: a fixed offset and a summer time rule each — K1 has no time zone database), its
- * offset from UTC, the difference to Poland and whether it is already tomorrow there. Information only: K1 itself (the
- * bar, the dates of files) keeps the time of Poland. The city changes with the two arrows of the card, ← and → on the
+ * offset from UTC, the difference to K1's active time zone and whether it is already tomorrow there. Information only: K1
+ * itself keeps the zone chosen in Ustawienia. The city changes with the two arrows of the card, ← and → on the
  * keyboard, the wheel over the card; skarbiec keeps it (object K1_OB_MIASTO: the city's key) ZAPIS_S after the last
  * change and when the window closes. The log names the city's key — K1's own text, never the user's. */
 #include <stdio.h>
@@ -50,25 +50,13 @@ void drugi_wczytaj(void)
     k1_log(TAG, "drugi zegar: %s (%s)", k1_miasta[miasto].klucz, i >= 0 ? "ze skarbca" : "domyślne miasto");
 }
 
-/* "UTC−5", "UTC+5:30", "UTC" — the offset in minutes. */
-static void utc_tekst(char *b, size_t n, int odstep)
-{
-    int a = odstep < 0 ? -odstep : odstep;
-    if (odstep == 0)
-        snprintf(b, n, "UTC");
-    else if (a % 60 != 0)
-        snprintf(b, n, "UTC%s%d:%02d", odstep < 0 ? "−" : "+", a / 60, a % 60);
-    else
-        snprintf(b, n, "UTC%s%d", odstep < 0 ? "−" : "+", a / 60);
-}
-
-/* "6 godz. wcześniej", "4 godz. 30 min później", "ten sam czas co w Polsce" — the city's offset minus Poland's. */
+/* "6 godz. wcześniej", "4 godz. 30 min później", "ten sam czas" — the city's offset minus the active zone's. */
 static void roznica_tekst(char *b, size_t n, int min)
 {
     int a = min < 0 ? -min : min;
     const char *kiedy = min < 0 ? T("wcześniej") : T("później");
     if (min == 0)
-        snprintf(b, n, T("ten sam czas co w Polsce"));
+        snprintf(b, n, T("ten sam czas"));
     else if (a < 60)
         snprintf(b, n, "%d min %s", a, kiedy);
     else if (a % 60 != 0)
@@ -97,13 +85,10 @@ static void strzalka(struct k1_obraz *o, const struct k1_motyw *m, int i)
 
 void drugi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int64_t utc)
 {
-    struct k1_data d, pl;
+    struct k1_data d, lok;
     char czas[16], utc_t[16], roz[48], linia[80];
-    int odstep = k1_czas_miasta(miasto, utc, &d), odstep_pl = 60, w;
-    int64_t dni;
-    k1_czas_warszawa(utc, &pl);
-    odstep_pl += pl.letni ? 60 : 0;
-    dni = dzien(utc, odstep) - dzien(utc, odstep_pl);
+    int odstep = k1_czas_miasta(miasto, utc, &d), odstep_lok = k1_czas_lokalny(utc, &lok), w;
+    int64_t dni = dzien(utc, odstep) - dzien(utc, odstep_lok);
     k1_tekst(o, K1_CZ_MALA, KARTA_X, ETYKIETA_Y, T("Drugi zegar"), k1_kolor(m->tekst3, 255), 0);
     k1_zaokraglony(o, KARTA_X, KARTA_Y, KARTA_W, KARTA_H, 12, k1_kolor(m->pole, 255));
     for (int i = 0; i < 2; i++)
@@ -116,8 +101,8 @@ void drugi_rysuj(struct k1_obraz *o, const struct k1_motyw *m, int64_t utc)
              KARTA_Y + 58, dni > 0 ? T("jutro") : dni < 0 ? T("wczoraj") : T("dziś"), k1_kolor(m->tekst3, 255), 0);
     k1_tekst(o, K1_CZ_TEKST_MOCNA, TEKST_X, KARTA_Y + 30, k1_t(k1_miasta[miasto].nazwa), k1_kolor(m->tekst, 255),
              CZAS_P - w - 16 - TEKST_X);
-    utc_tekst(utc_t, sizeof utc_t, odstep);
-    roznica_tekst(roz, sizeof roz, odstep - odstep_pl);
+    k1_strefa_utc_tekst(odstep, utc_t, sizeof utc_t);
+    roznica_tekst(roz, sizeof roz, odstep - odstep_lok);
     snprintf(linia, sizeof linia, "%s · %s", utc_t, roz);
     k1_tekst(o, K1_CZ_MALA, TEKST_X, KARTA_Y + 52, linia, k1_kolor(m->tekst3, 255), CZAS_P - w - 16 - TEKST_X);
     k1_el(K1_EL_ZMIENNE, "drugi zegar", TEKST_X, KARTA_Y, CZAS_P - TEKST_X, KARTA_H, 0); /* the time moves on */
