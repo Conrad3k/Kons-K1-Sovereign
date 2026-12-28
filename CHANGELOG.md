@@ -11,6 +11,58 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.32.11] — 2026-12-28
+
+**Spotify stays signed in after you close it: no more signing in again every time you open the app.**
+
+This is the newest Beta (0.32.10) on the Main branch, checked on laptops.
+
+### Fixed
+- **Spotify remembers your login across restarts.** Spotify encrypts its saved login credentials using the micro-machine's `/etc/machine-id`. Until now K1 generated a brand-new random `machine-id` on every launch, so Spotify could not decrypt its own credentials after closing and reset back to the login screen. Sessions that remember now keep their own random `machine-id` on their session disk, while ephemeral sessions (such as Private browsing) still get a fresh one every time, and clearing a session's data generates a new one.
+
+### Under the hood
+- New module `src/strefa/gosc/id_maszyny.c` (`sesja_id_maszyny`, host test `test_id_maszyny`): when a session has its own disk (`s->dysk`), `gosc` keeps the 32-hex `machine-id` at `/home/.k1-machine-id` (root-only `0600`, outside the user's home `/home/k1`, written atomically with `fsync` + `rename` and validated strictly on read without following symlinks) and copies it to `/run/machine-id` (`0444`). Sessions without a disk always get a fresh random `/run/machine-id`. Each persistent zone has its own disk in `skarbiec`, so zones never share a `machine-id`.
+- `testy/strefa/spotify_probny.c` and `scripts/test-spotify.sh` verify that `/etc/machine-id` stays identical across all restarts and package updates while `/home/.k1-machine-id` stays inaccessible to the application (UID 1000).
+
+### Po polsku
+
+**Spotify pamięta logowanie po zamknięciu: po ponownym otwarciu nie trzeba już logować się od nowa.**
+
+To najnowsza Beta (0.32.10) na gałęzi Głównej, sprawdzona na laptopach.
+
+Opis w K1: Spotify pamięta logowanie po zamknięciu i nie prosi już o ponowne zalogowanie przy każdym uruchomieniu.
+
+### Naprawione
+- **Spotify nie zeruje już logowania po zamknięciu.** Spotify szyfruje zapisane dane logowania kluczem wyliczonym z identyfikatora maszyny (`/etc/machine-id`). Dotąd K1 losował nowy `machine-id` przy każdym otwarciu strefy, więc po zamknięciu Spotify nie mogło odszyfrować własnych danych logowania i wracało do ekranu logowania. Pamiętające sesje trzymają teraz własny losowy `machine-id` na swoim dysku sesji, sesje jednorazowe (jak Prywatna) dalej dostają nowy przy każdym starcie, a wyczyszczenie danych sesji tworzy nowy.
+
+### Technika
+- Nowy moduł `src/strefa/gosc/id_maszyny.c` (`sesja_id_maszyny`, test na hoście `test_id_maszyny`): gdy sesja ma własny dysk (`s->dysk`), `gosc` przechowuje 32-znakowy `machine-id` w `/home/.k1-machine-id` (tylko dla roota, `0600`, poza katalogiem użytkownika `/home/k1`, zapis atomowy z `fsync` + `rename`, ścisła walidacja przy odczycie z `O_NOFOLLOW`) i wpisuje go do `/run/machine-id` (`0444`). Sesje bez dysku zawsze dostają nowy losowy `/run/machine-id`. Każda stała strefa ma osobny dysk w skarbcu, więc strefy nigdy nie dzielą tego samego `machine-id`.
+- `testy/strefa/spotify_probny.c` i `scripts/test-spotify.sh` sprawdzają, że `/etc/machine-id` pozostaje taki sam we wszystkich kolejnych uruchomieniach i po aktualizacjach paczki, a `/home/.k1-machine-id` pozostaje niedostępny dla aplikacji (UID 1000).
+
+## [0.32.10] BETA — 2026-12-28
+
+**Spotify stays signed in after you close it: no more signing in again every time you open the app.**
+
+### Fixed
+- **Spotify remembers your login across restarts.** Spotify encrypts its saved login credentials using the micro-machine's `/etc/machine-id`. Until now K1 generated a brand-new random `machine-id` on every launch, so Spotify could not decrypt its own credentials after closing and reset back to the login screen. Sessions that remember now keep their own random `machine-id` on their session disk, while ephemeral sessions (such as Private browsing) still get a fresh one every time, and clearing a session's data generates a new one.
+
+### Under the hood
+- New module `src/strefa/gosc/id_maszyny.c` (`sesja_id_maszyny`, host test `test_id_maszyny`): when a session has its own disk (`s->dysk`), `gosc` keeps the 32-hex `machine-id` at `/home/.k1-machine-id` (root-only `0600`, outside the user's home `/home/k1`, written atomically with `fsync` + `rename` and validated strictly on read without following symlinks) and copies it to `/run/machine-id` (`0444`). Sessions without a disk always get a fresh random `/run/machine-id`. Each persistent zone has its own disk in `skarbiec`, so zones never share a `machine-id`.
+- `testy/strefa/spotify_probny.c` and `scripts/test-spotify.sh` verify that `/etc/machine-id` stays identical across all restarts and package updates while `/home/.k1-machine-id` stays inaccessible to the application (UID 1000).
+
+### Po polsku
+
+**Spotify pamięta logowanie po zamknięciu: po ponownym otwarciu nie trzeba już logować się od nowa.**
+
+Opis w K1: Spotify pamięta logowanie po zamknięciu i nie prosi już o ponowne zalogowanie przy każdym uruchomieniu.
+
+### Naprawione
+- **Spotify nie zeruje już logowania po zamknięciu.** Spotify szyfruje zapisane dane logowania kluczem wyliczonym z identyfikatora maszyny (`/etc/machine-id`). Dotąd K1 losował nowy `machine-id` przy każdym otwarciu strefy, więc po zamknięciu Spotify nie mogło odszyfrować własnych danych logowania i wracało do ekranu logowania. Pamiętające sesje trzymają teraz własny losowy `machine-id` na swoim dysku sesji, sesje jednorazowe (jak Prywatna) dalej dostają nowy przy każdym starcie, a wyczyszczenie danych sesji tworzy nowy.
+
+### Technika
+- Nowy moduł `src/strefa/gosc/id_maszyny.c` (`sesja_id_maszyny`, test na hoście `test_id_maszyny`): gdy sesja ma własny dysk (`s->dysk`), `gosc` przechowuje 32-znakowy `machine-id` w `/home/.k1-machine-id` (tylko dla roota, `0600`, poza katalogiem użytkownika `/home/k1`, zapis atomowy z `fsync` + `rename`, ścisła walidacja przy odczycie z `O_NOFOLLOW`) i wpisuje go do `/run/machine-id` (`0444`). Sesje bez dysku zawsze dostają nowy losowy `/run/machine-id`. Każda stała strefa ma osobny dysk w skarbcu, więc strefy nigdy nie dzielą tego samego `machine-id`.
+- `testy/strefa/spotify_probny.c` i `scripts/test-spotify.sh` sprawdzają, że `/etc/machine-id` pozostaje taki sam we wszystkich kolejnych uruchomieniach i po aktualizacjach paczki, a `/home/.k1-machine-id` pozostaje niedostępny dla aplikacji (UID 1000).
+
 ## [0.32.9] — 2026-12-28
 
 **Spotify comes to the Store on the Main branch: your music and podcasts in a window of their own, with sign-in from your phone or in a browser.**

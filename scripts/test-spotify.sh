@@ -210,6 +210,10 @@ sprawdz("start 9: bez odpowiedzi producenta — wersja z dysku 1.0.4",
         start(9, 51, APL + r"bez odpowiedzi producenta — wersja z dysku 1\.0\.4"))
 sprawdz("stałe ustawienia K1 zapisane tylko przy pierwszym starcie i po zmianie (nie przy każdym otwarciu)",
         q.ile(APL + r"stałe ustawienia K1 zapisane") == 2, str(q.ile(APL + r"stałe ustawienia K1 zapisane")))
+sprawdz("machine-id sesji: zapisany przy pierwszym starcie, wczytany z dysku przy kolejnych 8 uruchomieniach",
+        q.ile(r"K1-GOSC: machine-id: nowy, zapisany na dysku sesji") == 1 and
+        q.ile(r"K1-GOSC: machine-id: wczytany z dysku sesji") == 8,
+        f"nowy={q.ile(r'K1-GOSC: machine-id: nowy, zapisany na dysku sesji')} wczytany={q.ile(r'K1-GOSC: machine-id: wczytany z dysku sesji')}")
 sprawdz("serwer: warstwa raz, pakiety tylko wtedy, gdy trzeba", dane["obrazy"] == 1 and
         dane["paczki"] == [W[n] for n in (1, 3, 3, 2, 3, 4)], f"{dane}")
 czekaj(r"K1-TEST: spotify: koniec scenariusza", czas=600)
