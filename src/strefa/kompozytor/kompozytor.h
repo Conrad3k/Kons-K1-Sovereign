@@ -20,7 +20,8 @@
 
 #define KTAG "K1-KOMPOZYTOR"
 
-#define KLIENCI_MAKS 8
+#define KLIENCI_MAKS 64           /* 0.32.7: each process of Firefox and Chromium is one (8 were too few for Spotify and the
+                                   * browser of its links); one that is not there costs a pointer */
 #define OBIEKTY_MAKS 8192         /* client object ids 1..OBIEKTY_MAKS-1 (libwayland reuses the lowest free id) */
 #define WIADOMOSC_MAKS 4096       /* the wire's limit for one message (libwayland: 4096) */
 #define FD_KOLEJKA 64             /* descriptors waiting for their message (libwayland: MAX_FDS_OUT 28; 0.20.0, G5: more — a

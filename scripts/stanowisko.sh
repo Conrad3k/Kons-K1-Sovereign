@@ -23,7 +23,7 @@ OBRAZ=$K1_BUDOWA/strefa-przegladarka
 # scenariusz testy/stanowisko/spotify.py. Dla obu paczek producentów: K1_PACZKA_ENV="NAZWA=wartość NAZWA=" — zmienna dodana
 # albo zabrana, K1_PACZKA_ARGS — argumenty zamiast „--disable-gpu --no-sandbox”, K1_STRACE="strace -f -o PLIK" — program pod
 # strace; K1_NA_START — ile sekund do początku scenariusza (25)
-[ -z "${K1_SPOTIFY:-}" ] || OBRAZ=$K1_BUDOWA/strefa-spotify
+[ -z "${K1_SPOTIFY:-}" ] || { OBRAZ=$K1_BUDOWA/strefa-spotify; export K1_WARSTWA_PRZEGLADARKI="$K1_BUDOWA/strefa-obraz-przegladarka"; }
 # 0.28.5: K1_LIBREOFFICE=1 — LibreOffice z jego warstwy (build/strefa-libreoffice); scenariusz testy/stanowisko/libreoffice.py
 [ -z "${K1_LIBREOFFICE:-}" ] || OBRAZ=$K1_BUDOWA/strefa-libreoffice
 [ -x "$OBRAZ/usr/bin/firefox-esr" ] || [ -n "${K1_ELECTRON:-}${K1_DISCORD:-}${K1_SPOTIFY:-}${K1_LIBREOFFICE:-}" ] || { echo "[k1] brak obrazu strefy: najpierw scripts/zbuduj.sh"; exit 1; }

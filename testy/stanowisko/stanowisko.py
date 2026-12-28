@@ -18,6 +18,7 @@ def sh(*a):
 
 def korzen_strefy():  # 0.20.17 (K1_PIASKOWNICA): in the child — ROOT as / by pivot_root (not chroot), then user 1000
     import ctypes
+    w_sieci_strefy()
     libc = ctypes.CDLL(None, use_errno=True)
     os.setpgid(0, 0)  # as sesja_uruchom (0.20.17): its own process group
     os.unshare(os.CLONE_NEWNS)
@@ -34,13 +35,105 @@ def korzen_strefy():  # 0.20.17 (K1_PIASKOWNICA): in the child — ROOT as / by 
     os.setuid(1000)
 
 
+siec_strefy = None  # 0.32.7: the network namespace of the program (its descriptor), when it has one
+
+
+def siec_jak_w_strefie(proxy, karta):
+    """0.32.7: the program's network as in the zone — no card of a real network, only the loopback, where 127.0.0.1:1081
+    (HTTP CONNECT) and :1080 (SOCKS5) lead to `proxy` (in the zone: the relay). Chromium asks the kernel for the cards and says "offline" without one, which
+    the container's own card hid. karta: the card gosc makes for it (gosc/karta.c). The descriptor of the namespace."""
+    import fcntl, socket, threading, urllib.parse
+    gora = urllib.parse.urlsplit(proxy)
+    wynik = []
+
+    def w_srodku():  # a thread of its own: the namespace of the rest of this process does not change
+        os.unshare(os.CLONE_NEWNET)
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+        def karta_ioctl(co, nazwa, dane):
+            fcntl.ioctl(s, co, struct.pack("16s", nazwa) + dane.ljust(24, b"\0"))
+        karta_ioctl(0x8914, b"lo", struct.pack("h", 0x41))  # SIOCSIFFLAGS: UP | RUNNING
+        if karta:
+            tun = os.open("/dev/net/tun", os.O_RDWR)
+            fcntl.ioctl(tun, 0x400454CA, struct.pack("16sH22x", b"k1siec", 0x1001))  # TUNSETIFF: TUN | NO_PI
+            for co, a in ((0x8916, "100.64.0.2"), (0x891C, "255.255.255.255")):  # SIOCSIFADDR, SIOCSIFNETMASK
+                karta_ioctl(co, b"k1siec", struct.pack("HH", socket.AF_INET, 0) + socket.inet_aton(a))
+            karta_ioctl(0x8914, b"k1siec", struct.pack("h", 0x41))
+            wynik.append(tun)
+        wynik.append(os.open(f"/proc/self/task/{threading.get_native_id()}/ns/net", os.O_RDONLY))
+        wynik.extend(socket.create_server(("127.0.0.1", port), backlog=64) for port in (1081, 1080))
+
+    def rura(a, b):
+        try:
+            while (d := a.recv(65536)):
+                b.sendall(d)
+        except OSError:
+            pass
+        for g in (a, b):
+            try:
+                g.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def dokladnie(g, n):
+        b = g.recv(n, socket.MSG_WAITALL)
+        if len(b) != n:
+            raise OSError("koniec")
+        return b
+
+    def z_socks(c, g):  # SOCKS5 without a password, a host's name or an IPv4 address, as HTTP CONNECT to the proxy
+        dokladnie(c, dokladnie(c, 2)[1])
+        c.sendall(b"\x05\x00")
+        typ = dokladnie(c, 4)[3]
+        cel = dokladnie(c, dokladnie(c, 1)[0]).decode() if typ == 3 else socket.inet_ntoa(dokladnie(c, 4))
+        cel += ":%d" % struct.unpack(">H", dokladnie(c, 2))
+        g.sendall(f"CONNECT {cel} HTTP/1.1\r\nHost: {cel}\r\n\r\n".encode())
+        o = b""
+        while b"\r\n\r\n" not in o:
+            o += dokladnie(g, 1)
+        dobrze = o.split()[1] == b"200"
+        c.sendall(bytes([5, 0 if dobrze else 2, 0, 1]) + bytes(6))
+        if not dobrze:
+            raise OSError("odmowa")
+
+    def polacz(c, socks):
+        try:
+            g = socket.create_connection((gora.hostname, gora.port))
+            if socks:
+                z_socks(c, g)
+        except OSError:
+            return c.close()
+        threading.Thread(target=rura, args=(c, g), daemon=True).start()
+        rura(g, c)
+
+    def przyjmuj(nasluch, socks):
+        while True:
+            c, _ = nasluch.accept()
+            threading.Thread(target=polacz, args=(c, socks), daemon=True).start()
+    w = threading.Thread(target=w_srodku)
+    w.start()
+    w.join()
+    for i in (1, 2):
+        threading.Thread(target=przyjmuj, args=(wynik[-i], i == 1), daemon=True).start()
+    return wynik[-3]
+
+
+def w_sieci_strefy():  # in the child
+    if siec_strefy is not None:
+        os.setns(siec_strefy, os.CLONE_NEWNET)
+
+
 # 0.14.0 step 3: K1_DISCORD=<Discord/ from its package>; 0.32.6: K1_SPOTIFY=<usr/share/spotify from its .deb>
 PACZKA = os.environ.get("K1_DISCORD") or os.environ.get("K1_SPOTIFY")
 szyna = None  # the session bus (Spotify only)
 
 # the zone's root: the image read-only with tmpfs where gosc puts them (gosc/przegladarka.c)
 os.makedirs(ROOT, exist_ok=True)
-sh("mount", "--bind", "-o", "ro", obraz, ROOT)
+PRZEGLADARKA = os.environ.get("K1_WARSTWA_PRZEGLADARKI")  # 0.32.7: …with the browser's layer under it (gosc/warstwa.c)
+if PRZEGLADARKA:
+    sh("mount", "-t", "overlay", "-o", f"ro,lowerdir={obraz}:{PRZEGLADARKA}", "overlay", ROOT)
+else:
+    sh("mount", "--bind", "-o", "ro", obraz, ROOT)
 for d in ("tmp", "run", "home", "dev"):
     # /home as the session's disk (gosc/dysk.c): nothing runs from it, except in a zone of a maker's package (Discord)
     opcje = "mode=1777" if d == "tmp" else "mode=0755,noexec" if d == "home" and not PACZKA else "mode=0755"
@@ -159,7 +252,11 @@ elif PACZKA:
     jezyk_d = ["--lang=en-US" if JEZYK == "en" else "--lang=pl"]  # 0.28.0 (ADR 0103): as gosc/aplikacja.c
     if os.environ.get("K1_PROXY"):  # the stand's own HTTP proxy in place of the zone's relay (HTTP CONNECT, port 1081)
         p = os.environ["K1_PROXY"]
-        env_d.update({"HTTPS_PROXY": p, "HTTP_PROXY": p, "https_proxy": p, "http_proxy": p})
+        if os.environ.get("K1_SIEC") != "kontener":  # K1_SIEC=kontener: the container's network, "bez-karty": only lo
+            siec_strefy = siec_jak_w_strefie(p, os.environ.get("K1_SIEC") != "bez-karty")
+            p = "http://127.0.0.1:1081"
+        env_d.update({"HTTPS_PROXY": p, "HTTP_PROXY": p, "https_proxy": p, "http_proxy": p,
+                      "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"})
         if os.environ.get("K1_CA"):  # a proxy that reads TLS: its certificate for curl/reqwest and for Chromium's NSS
             sh("cp", os.environ["K1_CA"], f"{ROOT}/tmp/ca.crt")
             env_d["SSL_CERT_FILE"] = env_d["SPOTIFY_SSL_CERT_FILE"] = "/tmp/ca.crt"
@@ -215,6 +312,12 @@ elif PACZKA:
                 break
             time.sleep(0.1)
         env_d["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/run/k1/szyna/gniazdo"
+    if PRZEGLADARKA:  # 0.32.7 (ADR 0133): the application's links, as gosc/linki.c — linki() below plays gosc
+        os.mkfifo(f"{ROOT}/run/k1/link", 0o620)
+        os.chown(f"{ROOT}/run/k1/link", 0, 1000)
+        os.chmod(f"{ROOT}/run/k1/link", 0o620)
+        env_d.update({"PATH": "/usr/bin:/usr/lib/k1/linki", "XDG_DATA_DIRS": "/usr/lib/k1/linki:/usr/local/share:/usr/share"})
+        sh("mount", "--bind", f"{ROOT}/usr/share/k1/k1-linki.js", f"{ROOT}/etc/firefox-esr/k1-sesja.js")
     for z in os.environ.get("K1_PACZKA_ENV", "").split():  # 0.32.6: "NAZWA=wartość", "NAZWA=" — without it
         env_d.pop(z.split("=", 1)[0], None) if z.endswith("=") else env_d.update([z.split("=", 1)])
     # --no-sandbox only on the stand: in a chroot the kernel gives no user namespace (in the zone gosc moves the root as
@@ -229,7 +332,7 @@ elif PACZKA:
         sledz = os.environ.get("K1_STRACE", "").split()  # 0.32.6: "strace -f -o PLIK …" around the program
         opcje = os.environ.get("K1_PACZKA_ARGS") or "--disable-gpu --no-sandbox"
         ff = subprocess.Popen(sledz + ["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, PROGRAM, "--ozone-platform=wayland"] +
-                              jezyk_d + opcje.split(), stdout=log_f, stderr=log_f, env=env_d)
+                              jezyk_d + opcje.split(), stdout=log_f, stderr=log_f, env=env_d, preexec_fn=w_sieci_strefy)
 elif os.environ.get("K1_LIBREOFFICE"):  # 0.28.5: LibreOffice as gosc/aplikacja.c starts it (DOKUMENTY)
     env_l = {"PATH": "/usr/bin", "HOME": "/home/k1", "XDG_CONFIG_HOME": "/home/k1/.config", "XDG_RUNTIME_DIR": "/run/k1",
              "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland", "LANGUAGE": JEZYK,
@@ -256,6 +359,26 @@ elif os.environ.get("K1_LIBREOFFICE"):  # 0.28.5: LibreOffice as gosc/aplikacja.
 else:
     ff = subprocess.Popen(["/usr/sbin/chroot", "--userspec=1000:1000", ROOT, "/usr/bin/firefox-esr", "--no-remote",
                            "--profile", "/home/k1/profil", "file:///tmp/d.html"], stdout=log_f, stderr=log_f, env=env_p)
+
+
+def link(adres, dom="linki"):  # 0.32.7: the browser of the application's links, as gosc/linki.c starts it — the process
+    d = f"{ROOT}/run/{dom}"
+    os.makedirs(f"{d}/profil")
+    with open(f"{d}/profil/user.js", "w") as f:
+        f.write('user_pref("intl.locale.requested", "%s");\nuser_pref("ui.systemUsesDarkTheme", %d);\n'
+                'user_pref("layout.css.devPixelsPerPx", "%d.%02d");\n' %
+                ("en-US" if JEZYK == "en" else "pl", os.environ.get("K1_MOTYW") == "ciemny", SKALA // 100, SKALA % 100))
+    if os.environ.get("K1_CA"):  # the stand's proxy reads TLS: its certificate for this profile (as for Chromium above)
+        sh("cp", "-r", f"{ROOT}/home/k1/.pki/nssdb/.", f"{d}/profil/")
+    sh("chown", "-R", "1001:1001", d)
+    env = {"PATH": "/usr/bin", "HOME": f"/run/{dom}", "XDG_RUNTIME_DIR": "/run/k1", "WAYLAND_DISPLAY": "wayland-0",
+           "MOZ_ENABLE_WAYLAND": "1", "LANG": "C.UTF-8", "MOZ_CRASHREPORTER_DISABLE": "1", "MOZ_DISABLE_WAYLAND_PROXY": "1",
+           "GSETTINGS_BACKEND": "memory", "GSETTINGS_SCHEMA_DIR": "/usr/share/k1/schematy", "MOZ_DISABLE_CONTENT_SANDBOX": "1"}
+    log_l = open(f"{praca}/{dom}.log", "w")
+    return subprocess.Popen(["/usr/sbin/chroot", "--userspec=1001:1001", ROOT, "/usr/lib/firefox-esr/firefox-esr",
+                             "--no-remote", "--profile", f"/run/{dom}/profil", adres], stdout=log_l, stderr=log_l, env=env,
+                            preexec_fn=w_sieci_strefy)
+
 
 EV_SYN, EV_KEY, EV_REL, EV_ABS = 0, 1, 2, 3
 BTN_LEFT, BTN_TOOL_FINGER, REL_WHEEL, REL_WHEEL_HI_RES = 0x110, 0x145, 8, 11

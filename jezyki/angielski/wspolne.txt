@@ -322,8 +322,8 @@
 "Spotify" = "Spotify"
 "Muzyka i podcasty" = "Music and podcasts"
 "ze Spotify" = "from Spotify"
-"Muzyka i podcasty ze Spotify. Przy pierwszym uruchomieniu K1 pobiera Spotify od jego twórców (ok. 180 MB). Zalogujesz się telefonem: zeskanuj kod z ekranu."
-    = "Music and podcasts from Spotify. At the first start K1 downloads Spotify from its makers (about 180 MB). You log in with your phone: scan the code on the screen."
+"Muzyka i podcasty ze Spotify. Przy pierwszym uruchomieniu K1 pobiera Spotify od jego twórców (ok. 180 MB). Zalogujesz się telefonem (kod z ekranu) albo w przeglądarce."
+    = "Music and podcasts from Spotify. At the first start K1 downloads Spotify from its makers (about 180 MB). You log in with your phone (the code on the screen) or in a browser."
 "utworzony w K1" = "created in K1"
 "z pendrive'a" = "from a USB stick"
 # --- Foldery i typy plików

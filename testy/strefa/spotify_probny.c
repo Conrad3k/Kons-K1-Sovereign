@@ -1,16 +1,25 @@
 /* K1 — the program that plays Spotify in scripts/test-spotify.sh (0.32.6, ADR 0132): the test server packs it as
  * usr/share/spotify/spotify in a .deb; gosc/aplikacja.c in the zone unpacks it and runs it as Spotify. It tells the test
  * what it found by its exit code (the VMM logs it): 50 — not the arguments, the proxy or the language Spotify gets; 54 —
- * no PulseAudio; 55 — no session bus, without which Spotify's window never opens (gosc/szyna.c); 56 — not K1's settings.
+ * no PulseAudio; 55 — no session bus, without which Spotify's window never opens (gosc/szyna.c); 56 — not K1's settings;
+ * 57 — no network card, without which Chromium says it is offline (gosc/karta.c). In the first start also the browser of
+ * its links (gosc/linki.c), as in a login: an address with the port the program listens on, then the answer there — 58: no
+ * browser came to the compositor, 59: it did not close after the answer, 60: the program can read the browser's memory.
  * Version 1 then ends (51). Version 2 first takes the whole session's disk, which K1 lets grow meanwhile (dysk_rosnie.c),
  * to its end (52; 53: the disk did not grow) — the next version has to fit on it all the same. Static, built like gosc. */
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <netinet/in.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/statvfs.h>
 #include <sys/un.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -61,7 +70,116 @@ static int ustawienia_k1(void)
     return strstr(b, "ui.minimize_to_tray=false\n") != NULL;
 }
 
-#if WERSJA == 2
+/* A card other than the loopback, up, with a carrier and an address — what Chromium looks for */
+static int karta_jest(void)
+{
+    struct ifaddrs *a, *i;
+    const unsigned chce = IFF_UP | IFF_RUNNING;
+    int jest = 0;
+    if (getifaddrs(&a) != 0)
+        return 0;
+    for (i = a; i != NULL; i = i->ifa_next)
+        jest |= i->ifa_addr != NULL && i->ifa_addr->sa_family == AF_INET && (i->ifa_flags & IFF_LOOPBACK) == 0 &&
+                (i->ifa_flags & chce) == chce;
+    freeifaddrs(a);
+    return jest;
+}
+
+#if WERSJA == 1
+#define PORT 4381
+#define SPRAWDZONE "/home/k1/linki-sprawdzone"
+#define ADRES "https://logowanie.k1.test/?redirect_uri=http%3A%2F%2F127.0.0.1%3A4381%2Flogin"
+#define PRZEGLADARKA_S 240 /* in the emulation */
+
+static int otworz(const char *program, const char *adres) /* its exit code */
+{
+    int st = -1;
+    pid_t p = fork();
+    if (p == 0) {
+        execlp(program, program, adres, (char *)NULL); /* by PATH, as Chromium does */
+        _exit(127);
+    }
+    return p > 0 && waitpid(p, &st, 0) == p && WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
+/* The oldest process of Firefox, 0: none */
+static int firefox(void)
+{
+    DIR *d = opendir("/proc");
+    struct dirent *e;
+    int pid = 0;
+    while (d != NULL && (e = readdir(d)) != NULL) {
+        char p[64], b[16] = "";
+        int nr = atoi(e->d_name), fd;
+        snprintf(p, sizeof p, "/proc/%d/comm", nr);
+        if (nr <= 0 || (fd = open(p, O_RDONLY | O_CLOEXEC)) < 0)
+            continue;
+        if (read(fd, b, 11) == 11 && strcmp(b, "firefox-esr") == 0 && (pid == 0 || nr < pid))
+            pid = nr;
+        close(fd);
+    }
+    if (d != NULL)
+        closedir(d);
+    return pid;
+}
+
+static int czekaj_na_firefoksa(int jest, int sekund)
+{
+    const struct timespec t = { 1, 0 };
+    for (int i = 0; i < sekund && (firefox() != 0) != jest; i++)
+        nanosleep(&t, NULL);
+    return (firefox() != 0) == jest;
+}
+
+/* 1: a client is connected to the zone's compositor — this program is none, so it is Firefox. A line of /proc/net/unix:
+ * "0000: 00000003 00000000 00000000 0001 03 1234 /run/k1/wayland-0", 03: connected, 01: the one that listens. */
+static int okno_firefoksa(void)
+{
+    char w[256];
+    int jest = 0;
+    FILE *f = fopen("/proc/net/unix", "re");
+    while (f != NULL && fgets(w, sizeof w, f) != NULL)
+        jest |= strstr(w, "/wayland-0") != NULL && strstr(w, " 0001 03 ") != NULL;
+    if (f != NULL)
+        fclose(f);
+    return jest;
+}
+
+/* A login's way: 0, or the exit code */
+static int linki(void)
+{
+    struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(PORT), .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
+    const struct timespec t = { 1, 0 };
+    char p[64];
+    int s = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0), k = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0), pid;
+    if (bind(s, (struct sockaddr *)&a, sizeof a) != 0 || listen(s, 4) != 0)
+        return 58;
+    if (otworz("xdg-open", "file:///home/k1/.config/spotify/prefs") != 0 || czekaj_na_firefoksa(1, 5)) /* K1 refuses it */
+        return 58;
+    if (otworz("xdg-open", ADRES) != 0 || !czekaj_na_firefoksa(1, PRZEGLADARKA_S))
+        return 58;
+    for (int i = 0; i < PRZEGLADARKA_S && !okno_firefoksa(); i++)
+        nanosleep(&t, NULL);
+    if ((pid = firefox()) == 0 || !okno_firefoksa())
+        return 58;
+    snprintf(p, sizeof p, "/proc/%d/mem", pid);
+    if (open(p, O_RDONLY | O_CLOEXEC) >= 0) /* another user's */
+        return 60;
+    if (connect(k, (struct sockaddr *)&a, sizeof a) != 0) /* the page's answer */
+        return 58;
+    return czekaj_na_firefoksa(0, 60) ? 0 : 59;
+}
+
+static int linki_raz(void)
+{
+    int w, fd;
+    if (access(SPRAWDZONE, F_OK) == 0)
+        return 0;
+    if ((w = linki()) == 0 && (fd = open(SPRAWDZONE, O_WRONLY | O_CREAT | O_CLOEXEC, 0600)) >= 0)
+        close(fd);
+    return w;
+}
+#else
 #define KAWALEK (16 << 20)
 #define ZOSTAJE (8 << 20) /* less than K1 keeps free beside a new version (gosc/aplikacja_paczka.c: ZAPAS_MIB) */
 #define CALY_MIB 3800     /* of the 4 GiB the disk may have */
@@ -104,9 +222,11 @@ int main(int argc, char **argv)
         return 55;
     if (!ustawienia_k1())
         return 56;
-#if WERSJA == 2
-    return zajmij_dysk() ? 52 : 53;
+    if (!karta_jest())
+        return 57;
+#if WERSJA == 1
+    return (fd = linki_raz()) != 0 ? fd : 51;
 #else
-    return 51;
+    return zajmij_dysk() ? 52 : 53;
 #endif
 }

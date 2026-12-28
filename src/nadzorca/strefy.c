@@ -12,7 +12,8 @@
  *   fd 11 = 0.14.0 step 1 (ADR 0066): a row with a base image and its own layer (the browser) — fd 6 is then the base
  *   image, fd 11 the layer (both under dm-verity from the slot); the places before it get /dev/null;
  *   0.14.0 step 1b (ADR 0066 pkt 4): an application from the Sklep — fd 11 a channel to skarbiec (its layer's pieces,
- *   read only) and fd 12 the line of its image K1 vouches for (sklep.c).
+ *   read only) and fd 12 the line of its image K1 vouches for (sklep.c); 0.32.7 (ADR 0133): fd 13 the browser's layer of
+ *   this K1 (from the slot, as fd 11 of the browser), when its application opens links (k1_strefa_z_przegladarka).
  * One machine per row at a time (one that is closing: strefy_zamyk.c). Without virtualization (no /dev/kvm: the processor has none, or it is off in the
  * BIOS), without the zone's image or without enough free memory gui is told why (STREFA_STAN) and nothing starts.
  * The VMM's end is an ordinary end of a service started on request (uslugi.c): no restart. When the user did not
@@ -105,6 +106,8 @@ static int otworz(const struct k1_strefa_opis *z, int *fd)
             k1_log(TAG, "strefa %d: aplikacja nie jest zainstalowana (albo skarbiec nie działa)", z->nr);
             return K1_STREFA_BRAK_OBRAZU;
         }
+        if (k1_strefa_z_przegladarka(z->nr)) /* without it the application works, only its links open nothing */
+            fd[10] = obraz_strefy_otworz("przegladarka");
     } else if (z->baza[0] && z->obraz[0]) {
         fd[8] = obraz_strefy_otworz(z->obraz);
     }
@@ -232,7 +235,7 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
 {
     const struct k1_strefa_opis *z = k1_strefa(nr);
     struct usluga *u = z != NULL ? usluga_profilu(z->profil) : NULL;
-    int fd[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, powod, i, d, n, test_grafiki, test_filmow, grafika;
+    int fd[11] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, powod, i, d, n, test_grafiki, test_filmow, grafika;
     struct k1_profil p;
     uint32_t granica;
     if (u == NULL)
@@ -275,9 +278,9 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
                         K1_KF_PAMIEC_VMM; /* 0.13.2 step 3: + the film contexts (k1_filmy.h); 0.20.0: G2 */
         if (z->zrodlo == K1_OBRAZ_SKLEP)
             p.pamiec += 16u << 20; /* 0.14.0 step 1b: its layer's tree (up to 8 MiB) and pieces (warstwa_skarb.c) */
-        /* the last descriptor it gets: the line of its image, the layer, the broker, the disk */
+        /* the last descriptor it gets: the browser's layer, the line of its image, the layer, the broker, the disk */
         grafika = fd[7] >= 0; /* before the places are filled with /dev/null (the log said so for every layer) */
-        n = fd[9] >= 0 ? 10 : fd[8] >= 0 ? 9 : fd[7] >= 0 ? 8 : 5 + d;
+        n = fd[10] >= 0 ? 11 : fd[9] >= 0 ? 10 : fd[8] >= 0 ? 9 : fd[7] >= 0 ? 8 : 5 + d;
         for (i = 5; i < n; i++)
             if (fd[i] < 0)
                 fd[i] = dup(zero); /* the places before it: none (dane.c, gpu_lacze.c see /dev/null) */
@@ -303,7 +306,7 @@ void strefa_uruchom(int nr, int tryb, int z_testu)
     } else {
         zglos(nr, powod);
     }
-    for (i = 0; i < 10; i++)
+    for (i = 0; i < 11; i++)
         if (fd[i] >= 0)
             close(fd[i]);
 }

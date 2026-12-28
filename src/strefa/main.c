@@ -90,20 +90,25 @@ static uint8_t *wczytaj_jadro(size_t *dl)
     return b;
 }
 
-/* 0.14.0 step 1 (ADR 0066): the layer on FD_WARSTWA — a file or a device of whole blocks; a placeholder (/dev/null, a
- * character device) or nothing: no layer. A zone whose row has a layer and none came: -1 (it would start without its
- * application). */
-static int warstwa(void)
+/* The sectors of an image on `fd` — a file or a device of whole blocks; 0: a placeholder (/dev/null, a character device)
+ * or nothing. */
+static uint64_t sektory(int fd)
 {
     struct stat st;
-    if (warstwa_skarb()) /* 0.14.0 step 1b: from skarbiec — checked before (warstwa_skarb_start) */
+    off_t n = fstat(fd, &st) == 0 && (S_ISREG(st.st_mode) || S_ISBLK(st.st_mode)) ? lseek(fd, 0, SEEK_END) : -1;
+    return n >= 4096 && n % 4096 == 0 ? (uint64_t)n / 512 : 0;
+}
+
+/* 0.14.0 step 1 (ADR 0066): the layer on FD_WARSTWA, when there is one. A zone whose row has a layer and none came: -1
+ * (it would start without its application). */
+static int warstwa(void)
+{
+    if (warstwa_skarb()) { /* 0.14.0 step 1b: from skarbiec — checked before (warstwa_skarb_start) */
+        mz.przegladarka_sektory = sektory(FD_PRZEGLADARKA); /* 0.32.7: none — its links open nothing, the rest works */
         return warstwa_skarb_watek();
-    off_t n = fstat(FD_WARSTWA, &st) == 0 && (S_ISREG(st.st_mode) || S_ISBLK(st.st_mode)) ? lseek(FD_WARSTWA, 0, SEEK_END)
-                                                                                         : -1;
-    if (n >= 4096 && n % 4096 == 0) {
-        mz.warstwa_sektory = (uint64_t)n / 512;
-        return 0;
     }
+    if ((mz.warstwa_sektory = sektory(FD_WARSTWA)) > 0)
+        return 0;
     if (mz.opis->baza[0] && mz.opis->obraz[0]) {
         k1_log(TAG, "brak warstwy aplikacji (%s)", mz.opis->obraz);
         return -1;

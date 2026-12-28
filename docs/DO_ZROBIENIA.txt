@@ -6,9 +6,9 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.6 (Beta), 0.32.5 (Główna) — Spotify w Sklepie, aktualizacje aplikacji zawsze znajdują miejsce.
+Stan: 0.32.7 (Beta), 0.32.5 (Główna) — Spotify w Sklepie z logowaniem w przeglądarce, aktualizacje aplikacji zawsze znajdują miejsce.
 Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
-Data: 2026-12-27.
+Data: 2026-12-28.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
   
@@ -83,8 +83,8 @@ Laptop i zasilanie:
     [ ] K1 na stare laptopy 32-bit / BIOS jako boczna wersja, po 1.0 (Kons-OS#99)
 
 Aplikacje ze Sklepu:
-    [ ] linki z aplikacji otwierane w Przeglądarce K1 (Spotify: „Zaloguj się”; Discord: linki z rozmów) — za zgodą użytkownika, bez
-        drogi z powrotem do strefy
+    [ ] linki z rozmów Discorda otwierane w Przeglądarce K1 — za zgodą użytkownika, bez drogi z powrotem do strefy (linki Spotify otwiera
+        przeglądarka w jego strefie, ADR 0133)
 
 Wygląd i okna:
     [ ] skale ponad 150 % i kroki drobniejsze niż 25 % (4K na małym ekranie); skala w strefie bez ponownego otwarcia
@@ -160,7 +160,13 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.32.6 BETA — Spotify (ADR 0132; konto i dźwięk sprawdzi tylko laptop):
+0.32.7 BETA — logowanie do Spotify (ADR 0133; konto i dźwięk sprawdzi tylko laptop):
+  [ ] ekran logowania bez czerwonego paska „Brak połączenia z internetem” (accounts:4)
+  [ ] „Zaloguj się”: w oknie Spotify otwiera się przeglądarka ze stroną logowania; po zalogowaniu sama się zamyka, a Spotify jest zalogowane
+  [ ] to samo przez Google albo Facebooka, jeśli konto jest tak założone
+  [ ] „Zaloguj się” i zamknięcie karty: wraca ekran Spotify, a drugie kliknięcie znowu otwiera przeglądarkę
+
+0.32.6 BETA — Spotify (ADR 0132):
   [ ] Sklep → Spotify → „Zainstaluj” → „Otwórz”: ekran startu pokazuje „Pobieram: Spotify… N %”, potem ekran logowania z kodem
   [ ] zeskanuj kod telefonem: Spotify loguje się i gra; dźwięk bez przerw, głośność z paska K1 działa
   [ ] zamknij okno i otwórz Spotify jeszcze raz: dalej zalogowany, bez ponownego pobierania
