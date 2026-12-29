@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | PRZETESTOWANE (0.1) — start w QEMU, testy `scripts/test-m1.sh` |
 | **Wersja** | 7.3.5 — najnowsza linia stabilna, nie długoterminowa (`jadro/wersja.env`; od 0.10.5 krok 7, D14, T20 — wcześniej 6.18 LTS), decyzje: ADR 0003 |
-| **Pliki** | `jadro/k1.config` (fragment Kconfig), `jadro/cmdline` (testy), `jadro/cmdline-wydanie` (`k1.efi`, 0.13.0), `jadro/klucze/`, `scripts/zbuduj-jadro.sh`; zamknięte jądro: `jadro/k1-zamkniete.config`, `scripts/zbuduj-k1efi.sh`, klucz Secure Boot: `narzedzia/klucz_sb.py` (ADR 0022) |
+| **Pliki** | `jadro/k1.config` (fragment Kconfig), `jadro/cmdline` (testy), `jadro/cmdline-wydanie` (`k1.efi`, 0.13.0), `jadro/klucze/`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-sterowniki.sh`, `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py` (moduły i `sterowniki.img`, ADR 0134); zamknięte jądro: `jadro/k1-zamkniete.config`, `scripts/zbuduj-k1efi.sh`, klucz Secure Boot: `narzedzia/klucz_sb.py` (ADR 0022) |
 
 ## Cel
 Jedyny kod działający z pełnymi uprawnieniami sprzętowymi. Wspólna granica zaufania całego świata
@@ -119,7 +119,7 @@ Wymuszone przez architekturę mimo naszego wyboru: `PERF_EVENTS` (x86 `select PE
   Marvell (`SKY2`, `SKGE`), NVIDIA (`FORCEDETH`), JMicron (`JME`), VIA (`VIA_RHINE`), maszyny wirtualne (`VIRTIO_NET`,
   `VMXNET3`), przejściówki USB (`USB_RTL8152`, `USB_NET_AX8817X`, `USB_NET_AX88179_178A`, `USB_NET_CDCETHER`,
   `USB_NET_CDC_NCM`). `IGC` wymaga `ETHTOOL_NETLINK`; `IGB` wybiera `I2C`; `R8169` wybiera `FW_LOADER` (poprawki
-  układu od Realteka są wbudowane — `rtl_nic/*`, ADR 0130; karta działa i bez nich). Nie dają się wyłączyć (`def_bool`): `NET_DEVMEM`, `NET_SELFTESTS`.
+  układu od Realteka leżą w `sterowniki.img` — `firmware/rtl_nic/*`, ADR 0134; karta działa i bez nich). Nie dają się wyłączyć (`def_bool`): `NET_DEVMEM`, `NET_SELFTESTS`.
   Jądro: bzImage 5,0 → 6,3 MiB, `k1.efi` 7,1 → 8,4 MiB. ICMP i ARP ograniczają sysctl w init (`init.md`).
   Brak VT, IPv6.
 
@@ -249,7 +249,7 @@ podłączania (ACPI, SHPC, Compaq, IBM, CompactPCI) zostają wyłączone; urząd
 DMA tylko w swojej domenie IOMMU (`IOMMU_DEFAULT_DMA_STRICT`; `docs/RYZYKA.md`).
 
 ### Strefy (0.10.0, ADR 0042)
-`VIRTUALIZATION`, `KVM` (wbudowany), `KVM_INTEL`, `KVM_AMD`, `KVM_IOAPIC` (kontroler przerwań i PIT w jądrze — „default y”,
+`VIRTUALIZATION`, `KVM`, `KVM_INTEL`, `KVM_AMD` (moduły ładowane na podstawie sprzętu procesora, ADR 0134), `KVM_IOAPIC` (kontroler przerwań i PIT w jądrze — „default y”,
 który allnoconfig wyłącza) i z powrotem `MITIGATION_VMSCAPE`. Bez `KVM_SMM`, `KVM_HYPERV`, `KVM_XEN`, `X86_SGX_KVM`,
 `KVM_AMD_SEV`, `KVM_INTEL_TDX`, `KVM_SW_PROTECTED_VM`. KVM wybiera sam `VHOST_TASK`, `KVM_VFIO`, `KVM_GUEST_MEMFD`,
 `KVM_MMIO` (nic z tego nie jest używane poza tym, co trzeba maszynom stref). `/dev/kvm` tylko przy wirtualizacji

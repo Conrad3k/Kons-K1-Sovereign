@@ -216,7 +216,7 @@ static int zaladuj_jeden(uint32_t m, const char *param, int32_t *nowe, int32_t *
         wyczysc_bledne();
         return 0;
     }
-    if (e == ENODEV) {
+    if (e == ENODEV || e == EOPNOTSUPP) {
         probowane[m] = 1;
         return -1;
     }
@@ -346,7 +346,6 @@ int main(void)
     }
     if (zamontuj_obraz(&k, fd) != 0) {
         zablokuj_moduly();
-        wyslij_wynik(-1, 0, 0);
         return 1;
     }
     zamknij_klatke(ster_dir);

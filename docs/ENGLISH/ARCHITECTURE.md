@@ -158,6 +158,9 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, virtio disk = rdzen.squashfs) — 
      └─ nadzorca (root in its own sandbox; ADR 0007, 0112) — every service sandboxed: UID, 0 capabilities, NO_NEW_PRIVS,
         │  Landlock with no paths, seccomp, cgroup; fd 0/1 = /dev/null, fd 2 = log pipe → nadzorca → console;
         │  fd 3 = channel from nadzorca (display client: to ekran), next fds = channels from the service row (k1_uslugi.h)
+          ├─ ladowacz (uid 116; ADR 0134) — spawned before nadzorca's sandbox closes: mounts sterowniki.img (dm-verity) on
+          │  /rdzen/jadro/sterowniki, locks its own sandbox (only CAP_SYS_MODULE), and loads signed kernel modules;
+          │  in rescue mode, on ISO, or without the image it writes kernel.modules_disabled=1 and exits
           ├─ skarbiec (uid 103) — K1-DANE partition (encrypted data; nadzorca waits up to 3 s, up to 15 s with a USB stick), then
           ├─ ekran (101; graphics card, window compositing) → wejscie (100; keyboard, mouse)
           ├─ gui (102; desktop) or logowanie (104), when a password is set
@@ -190,6 +193,7 @@ Components start in parallel, and the kernel adds devices whenever it detects th
 | `k1-initramfs` (`k1_czekaj_na_wezel`) | block device with the core and its dm-verity | every 0.1 s | 10 s | crash screen |
 | `nadzorca`, before services (`ratunek.c`) | boot medium from which K1 started (rescue mode flag) | every 0.2 s | 3 s, UEFI only | normal boot |
 | `nadzorca`, before services (`tpm.c`) | TPM reply | reply | 5 s | boot without TPM |
+| `nadzorca`, before services (`ladowacz.c`) | mounting `sterowniki.img` and `modalias` scan (or `modules_disabled=1` log without the image) | `ladowacz` reply / uevent (50 ms quiet between passes) | up to 6 passes, 20 s per batch (without image: 2 s for log) | boot on built-in drivers |
 | `skarbiec` (`czekaj_na_dane`) | K1-DANE partition | disk event, every 0.25 s | 3 s since kernel boot; 15 s if a USB stick is present without its block device yet | data in memory; a partition found within 120 s restarts `skarbiec` |
 | `ekran` (`start_ekran`) | stage after `skarbiec` | stage change | — (`skarbiec` has its own bound) | — |
 | `ekran` (`otworz_karte`) | graphics card with the display or the boot framebuffer | card event | 1.5 s, then any card | log entry after 5 s and retry every 4 s |
@@ -207,7 +211,7 @@ Components start in parallel, and the kernel adds devices whenever it detects th
 ## Conventions
 - **Language:** system UI supports Polish and English; the default `README.md` is in English (Polish: `README.pl.md`), while primary documentation and PRs are in Polish (with English translations in `docs/ENGLISH/`); code identifiers follow the Polish glossary, while code comments and commit messages are in English.
 - **C code:** small modules, explicit length limits, every error checked, no `strcpy/strcat/sprintf` (only bounded `snprintf`/`strncat`). Flags in `Makefile` are changed only via ADR.
-- **Log prefixes:** `K1-INITRAMFS:`, `K1:` (init), `K1-NADZORCA:`, `K1-KLATKA:`, then `K1-<NAME>:` for every service (`K1-SKARBIEC:`, `K1-EKRAN:`, `K1-GUI:`…) and application (tag from `K1_APLIKACJE`, e.g. `K1-PLIKI:`), `K1-TEST:`, `K1-PROBA:`; PID 1 fatal errors use `BŁĄD KRYTYCZNY:` (`k1_awaria` — shutdown), service errors use `BŁĄD:` (`k1_koniec` — exit with code 1).
+- **Log prefixes:** `K1-INITRAMFS:`, `K1:` (init), `K1-NADZORCA:`, `K1-LADOWACZ:`, `K1-KLATKA:`, then `K1-<NAME>:` for every service (`K1-SKARBIEC:`, `K1-EKRAN:`, `K1-GUI:`…) and application (tag from `K1_APLIKACJE`, e.g. `K1-PLIKI:`), `K1-TEST:`, `K1-PROBA:`; PID 1 fatal errors use `BŁĄD KRYTYCZNY:` (`k1_awaria` — shutdown), service errors use `BŁĄD:` (`k1_koniec` — exit with code 1).
 - **Service channels:** the channel from `nadzorca` is always fd 3. Messages have a fixed size, version, type, length, reserved field = 0, and the receiver validates every field (SPEC §12).
 - **Screen dimensions** (ADR 0089): layout of K1 windows, the shell and the password screen is expressed in **interface pixels** — numbers as at 100%, 4 px grid; the toolkit and `ekran` scale them to display pixels at the active scale (75–150%). Display pixels are used for the window protocol, surfaces, photos and thumbnails, zone frames and the test screen description.
 - **In-system paths** are in Polish (`/rdzen`, `/dane_uzytkownika`, `/rdzen/system/…`).
@@ -238,7 +242,7 @@ Details of flows that cross multiple parts of the system (summary: `AGENTS.md` �
 
 | Image | Source | Verified by |
 |---|---|---|
-| **base image** — Debian without apps, Mesa, our programs (`strefy/baza.txt`) | slot A/B, right after `k1.efi` | `nadzorca` via dm-verity, hash in the core |
+| **base image** — Debian without apps, Mesa, our programs (`strefy/baza.txt`) | slot A/B, after `k1.efi` and `sterowniki.img` | `nadzorca` via dm-verity, hash in the core |
 | **browser layer** (`strefy/przegladarka.txt`) | slot A/B | same as above |
 | **Store application layer** (`strefy/<obraz>.txt`) | `k1-sklep` release → vault | zone VMM: hash tree verified block by block; root hash from signed catalogue |
 
@@ -260,6 +264,6 @@ Details of flows that cross multiple parts of the system (summary: `AGENTS.md` �
 **Release chain (ADR 0056):** over the network K1 reads `k1-ogloszenie2.bin` (format 2 with signing timestamp, valid for 7 days; format-1 `k1-ogloszenie.bin` stays byte-for-byte compatible for older K1 builds — verified by a frozen reader in `testy/host/zgodnosc/`, never change format 1); the “Daily announcement” (`ogloszenie.yml`) workflow re-signs it daily; the download zone appends a **footer** containing the HTTPS server's `Date` header (`k1_stopka.h`), which is used to calculate expiry and delays; a downloaded version waits **20 minutes** (release delay, owner decision D1) and is confirmed only when an announcement for the same release is still present after the delay (staging marker format 2) — an older one withdraws it; “Install now” in Settings → Updates skips the remaining delay at the user's choice (`K1_AKT_P_ZAINSTALUJ_TERAZ` → `K1_INST_SIEC_TERAZ`, ADR 0074). GitHub Actions are pinned by full commit hash (Dependabot).
 
 **Release image (ADR 0059):** `k1.efi` uses `jadro/cmdline-wydanie` (`console=ttynull panic=60`) — nothing is written to the serial port; `scripts/zbuduj-k1efi.sh` also builds a **release test copy** `k1-test.efi` (same command line + `console=ttyS0 panic=-1`) and from it `k1-<wersja>-test.iso` and `-test-usb.img` (`zbuduj-iso.sh --test`, `zbuduj-usb.sh --test`) — QEMU ISO/USB tests (`test-m4`, `-m5`, `-m5f`, `-m6`, `test-ratunek`) use these, while releases and PR artefacts do not. The release image is verified by `test-wydanie.sh` (screenshots, empty serial port). Test-only modules (`mac80211_hwsim`, `hci_vhci`) exist only in `sterowniki-test.img` (`k1-zamkniete.config` disables them in releases).
-“Save a report to a USB stick” works from rescue mode and from Settings → About (`src/nadzorca/raport.c`, `INST_START` `a` = `K1_INST_RAPORT`; “Sprzęt” hardware section in `raport_sprzet.c`: DMI, CPUID, PCI, USB, ACPI, I2C, input, sound, disk map; the report first requests the disk map).
+“Save a report to a USB stick” works from rescue mode and from Settings → About (`src/nadzorca/raport.c`, `INST_START` `a` = `K1_INST_RAPORT`; “Sprzęt” hardware section in `raport_sprzet.c`: DMI, CPUID, PCI, USB, ACPI, I2C, input, sound, kernel modules, disk map; the report first requests the disk map).
 
 **Disk map and boot entry (ADR 0072, correcting ADR 0018):** foreign partition tables are read by the disk writer in `K1_INST_MAPA` mode (disks opened `O_RDONLY`, memfd `k1_mapa.h`, parser `src/instalator/gpt_czytaj.c`, types in `K1_RODZAJE_CZESCI`); `nadzorca` (`inst_mapa.c`) validates the map (`k1_mapa_sprawdz`) and sends `INST_MAPA`/`INST_CZESC` to the window — raw partition names from the disk never leave the sandbox; the window shows a bar + legend (`mapa_dysku.c`), and “Erase all and install” is never the default. After installation `nadzorca` (`efi_wpis.c`, in `inst_koniec` after `BLKRRPART`) writes `Boot####` “Kons K1” → `HD(GUID K1-EFI)`/shim in `EFI/BOOT`, placing it first in `BootOrder` (pure bytes: `k1_efi_wpis.c`, `test_efi_wpis` verified against `efibootmgr`); on confirmed boot from disk, a missing entry is restored at the end of `BootOrder`. Tested by `scripts/test-obok.sh` (OVMF with persistent variables, `uruchom-qemu.sh --kolejnosc-uefi` without bootindex, checked with `virt-fw-vars --print -v` on the host).

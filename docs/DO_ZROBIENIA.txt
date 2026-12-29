@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.33.2 (Główna i Beta) — modularność jądra (podpisane moduły sterowników, obraz sterowniki.img i izolowany ładowacz, ADR 0134).
+Stan: 0.33.3 BETA (Beta), 0.33.2 (Główna) — modularność jądra (podpisane moduły sterowników, obraz sterowniki.img, izolowany ładowacz, poprawki softdep i nośnika startowego, ADR 0134).
 Temat: modularność jądra i zgodność ze sprzętem (ADR 0134).
 Data: 2026-12-29.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -160,10 +160,11 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.33.1 BETA (modularność jądra — ADR 0134) sprawdzona na Zephyrusie G14 przed przeniesieniem do Głównej; przy okazji zostaje:
-  [ ] laptop z kartą Intela (X230 lub IdeaPad 110): `i915`, dźwięk, Wi-Fi, gładzik i czytnik kart SD po aktualizacji
+0.33.1 BETA (modularność jądra — ADR 0134) sprawdzona na Zephyrusie G14 przed przeniesieniem do Głównej; w 0.33.3 BETA i przy okazji zostaje:
+  [ ] laptop z kartą Intela (X230 lub IdeaPad 110): `i915`, dźwięk (w tym diody wyciszenia dźwięku/mikrofonu po załadowaniu `snd_ctl_led`), Wi-Fi, gładzik i czytnik kart SD po aktualizacji
   [ ] podłączenie nowej karty sieciowej USB lub telefonu Android na odblokowanym pulpicie ładuje sterownik i pyta o zgodę; podłączenie na ekranie
-      blokady albo ekranie hasła czeka z załadowaniem sterownika aż do odblokowania / wejścia na pulpit
+      blokady albo ekranie hasła czeka z załadowaniem sterownika aż do odblokowania / wejścia na pulpit (w QEMU sprawdza `test-moduly.sh`)
+  [ ] start z pendrive'a K1 tej samej wersji co na dysku komputera: `sterowniki.img` otwierany z pendrive'a (log nadzorcy), a ponowna instalacja lub usunięcie K1 na dysku nie zamyka ładowacza
 
 Sprzęt, którego dotyczą 0.32.2 i 0.32.3 — do sprawdzenia przy okazji (QEMU go nie udaje):
   [ ] telefon z Androidem kablem, w telefonie „Tethering przez USB”: okienko „Podłączono nową kartę sieciową”, „Pozwól” — strona się otwiera, a Ustawienia →

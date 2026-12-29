@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | ZAIMPLEMENTOWANE — testy na hoście (`test_moduly`, `fuzz_moduly`, `test_filtr`, `test_komunikat`), w systemie (`t_moduly`) i QEMU (`test-m1.sh`, `test-wifi.sh`, `test-bluetooth.sh`, `test-zgodnosc.sh`, `test-ratunek.sh`) |
+| **Status** | PRZETESTOWANE (0.33) — testy na hoście (`test_moduly`, `fuzz_moduly`, `test_filtr`, `test_komunikat`), w systemie (`t_moduly`) i QEMU (`test-m1.sh`, `test-moduly.sh`, `test-wifi.sh`, `test-bluetooth.sh`, `test-zgodnosc.sh`, `test-ratunek.sh`) |
 | **Pliki** | `src/ladowacz/main.c` (proces), `src/ladowacz/wywolania.h` (wywołania jądra), `src/wspolne/k1_moduly.{c,h}` (indeks `K1M1`, wzorce, plan zależności), `src/wspolne/k1_kom_ladowacz.c` (komunikaty), `src/nadzorca/ladowacz.c` (uruchamianie, skanowanie, gorące podłączanie), `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py`, `scripts/zbuduj-sterowniki.sh` |
 | **Decyzje** | ADR 0134 (modularność jądra), ADR 0112 (klatka nadzorcy) |
 
@@ -12,8 +12,11 @@ na podstawie `modalias` sprzętu. Dzięki wydzieleniu go poza nadzorcę sam nadz
 `mount` ani `finit_module`.
 
 ## Granica zaufania
-- Nadzorca otwiera `sterowniki.img` z miejsca A/B (albo dysku w QEMU), sprawdza go przez `dm-verity` ze skrótem
-  w `/rdzen/jadro/sterowniki.skrot` i podaje ładowaczowi deskryptor urządzenia blokowego (`/rdzen/jadro/dev/dm-N`).
+- Nadzorca otwiera `sterowniki.img` z miejsca A/B (preferując nośnik, z którego nastąpił start — `efi_dysk_startu` /
+  `efi_start_usb`, żeby start z pendrive'a nie wiązał montowania z dyskiem komputera — albo z dysku testowego w QEMU),
+  sprawdza go przez `dm-verity` ze skrótem w `/rdzen/jadro/sterowniki.skrot` i podaje ładowaczowi deskryptor urządzenia
+  blokowego (`/rdzen/jadro/dev/dm-N`). Przed zapisem na dysk, z którego pochodzi `sterowniki.img` (instalacja od nowa,
+  usuwanie K1), nadzorca zamyka kanał ładowacza (`ladowacz_zwolnij_dysk()`).
 - Ładowacz uruchamia się przed zamknięciem klatki nadzorcy (`ladowacz_przygotuj()`), czeka na jeden komunikat
   `K1_KOM_LAD_ZAMONTUJ` od UID 0 (albo czyste zamknięcie kanału w trybie ratunkowym, na ISO lub przy odrzuconym
   obrazie — wtedy przed zakończeniem zapisuje `1` do `kernel.modules_disabled` przez prywatne montowanie `proc`
@@ -51,9 +54,10 @@ na podstawie `modalias` sprzętu. Dzięki wydzieleniu go poza nadzorcę sam nadz
    nowych modułów), najpierw wysyłając karty graficzne PCI (`bc03`), potem pozostałe szyny i urządzenia, a na końcu
    karty dźwiękowe PCI (`bc04`, żeby `i915`/`amdgpu` zdążyły zarejestrować składnik audio przed `snd_hda_intel`).
 2. Dla `video.ko` ładowacz przekazuje parametr `brightness_switch_enabled=0` (sterowanie jasnością zostaje w K1).
-3. Jeśli moduł zwróci `ENODEV` (brak pasującego sprzętu), nie jest już próbowany ponownie. Inne błędy (w tym `ENOENT`
-   przy brakującym symbolu) są logowane, a moduł z niezaładowaną zależnością twardą jest pomijany i może zostać ponowiony,
-   gdy pojawi się nowy moduł.
+3. Jeśli moduł zwróci `ENODEV` albo `EOPNOTSUPP` (brak pasującego sprzętu lub wyłączona funkcja w BIOS-ie, np.
+   wirtualizacja dla `kvm_intel`/`kvm_amd`), nie jest już próbowany ponownie. Inne błędy (w tym `ENOENT` przy brakującym
+   symbolu) są logowane, a moduł z niezaładowaną zależnością twardą jest pomijany i może zostać ponowiony, gdy pojawi
+   się nowy moduł.
 4. Jeśli `sterowniki.img` nie istnieje (np. na ISO), w trybie ratunkowym albo przy zmienionym bajcie (odrzuconym przez
    `dm-verity`), ładowacz blokuje ładowanie modułów (`modules_disabled=1`) i kończy pracę, a K1 uruchamia się dalej na
    sterownikach wbudowanych w `k1.efi`.
@@ -68,6 +72,7 @@ na podstawie `modalias` sprzętu. Dzięki wydzieleniu go poza nadzorcę sam nadz
   `CAP_SYS_MODULE`, `Seccomp`, cgroup), NEGATYWNE: niepodpisany `.ko` i podpisany `.ko` ze zmienionym bajtem odrzucone
   przez jądro (`EKEYREJECTED`), brak ciężkich sterowników obcego sprzętu w `/proc/modules`.
 - QEMU: `test-m1.sh` (w tym `neg-sterowniki-zmienione`: uszkodzony `sterowniki.img` odrzucony, `modules_disabled=1`,
-  pulpit startuje na wbudowanych), `test-ratunek.sh` i `test-wydanie.sh` (tryb ratunkowy blokuje `modules_disabled=1`,
-  w raporcie „Moduły jądra (0)” oraz lista modułów przy zwykłym starcie), `test-wifi.sh`, `test-bluetooth.sh`,
-  `test-zgodnosc.sh`.
+  pulpit startuje na wbudowanych), `test-moduly.sh` (gorące podłączenie `usb-net` na odblokowanym pulpicie ładuje
+  `usbnet` + `cdc_ether`, a na ekranie hasła i przy zablokowanej sesji jest wstrzymywane do odblokowania),
+  `test-ratunek.sh` i `test-wydanie.sh` (tryb ratunkowy blokuje `modules_disabled=1`, w raporcie „Moduły jądra (0)”
+  oraz lista modułów przy zwykłym starcie), `test-wifi.sh`, `test-bluetooth.sh`, `test-zgodnosc.sh`.

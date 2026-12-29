@@ -285,7 +285,7 @@ const struct k1_mapa_dysk *inst_mapa_dysku(int nr, const char *nazwa); /* disk n
 int inst_mapa_komunikaty(const struct k1_mapa *m, int i, struct k1_komunikat *k, int maks); /* INST_MAPA, INST_CZESC */
 void inst_odmowa(int okno, int tryb, int r);        /* a refused job: its result to the window */
 /* od_nowa.c (0.10.10 step 1): the Instalator installs anew on the disk of the data in use */
-int od_nowa_start(int okno, int nr, int tryb, int mib, int domyslnie);
+int od_nowa_start(int okno, int nr, int tryb, int mib, int domyslnie, const char *dysk);
 void od_nowa_zwolnione(void); /* skarbiec's SKARB_ZWOLNIONO */
 void od_nowa_krok(double t);  /* from the main loop */
 int od_nowa_bez_danych(void); /* 1: no K1-DANE for skarbiec any more */
@@ -753,6 +753,7 @@ size_t raport_sprzet(char *b, size_t n, size_t p); /* raport_sprzet.c (0.14.8 st
  * this build under dm-verity; -1 when there is none that verifies */
 int obraz_strefy_otworz(const char *nazwa);
 int obraz_sterownikow_otworz(int *dm_minor, char *nazwa_dm, size_t nazwa_dm_n); /* 0.33.0 (ADR 0134) */
+int obraz_sterownikow_na_dysku(const char *dysk); /* 1: sterowniki.img was opened from this disk */
 void obrazy_stref_po_starcie(void);
 void obrazy_stref_zwolnij(void); /* 0.10.10 step 1: the devices let go (od_nowa.c) */
 
@@ -765,6 +766,7 @@ void ladowacz_okresowe(void);
 void ladowacz_odblokowano(void);
 int ladowacz_koniec(pid_t pid, int status);
 void ladowacz_zamknij(void);
+void ladowacz_zwolnij_dysk(const char *dysk);
 
 /* klatka_nadzorcy.c — nadzorca's own sandbox (0.29.5, ADR 0112), and what it opens before it closes */
 extern int sysfs_zapis; /* the root of a writable clone of sysfs, -1: none (nothing written) */

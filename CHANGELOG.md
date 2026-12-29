@@ -11,6 +11,46 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.3] BETA — 2026-12-29
+
+**Modular kernel polish and verification: laptop mute LEDs now load with HD Audio, booting from a USB stick prefers its own `sterowniki.img` during disk reinstalls, hotplug and lock-screen module pausing are covered by a dedicated QEMU test, and documentation is brought up to date.**
+
+Follow-up Beta release to 0.33.2 (ADR 0134).
+
+### Added
+- **QEMU test for kernel module hotplug and lock/password-screen pausing (`scripts/test-moduly.sh`).** Verifies that hot-plugging a USB Ethernet adapter (`usb-net` → `usbnet` + `cdc_ether`) loads its signed modules immediately on an unlocked desktop, stays paused on both the boot password screen (`etap_startu() != E_PULPIT`, release `sterowniki.img`) and the locked session screen (`Start → Lock`, `blokada_trwa()`), and loads the pending modules as soon as the session is unlocked.
+
+### Fixed
+- **Audio mute / mic-mute LEDs on HD Audio laptops.** Added `snd_ctl_led` as an explicit pre-softdep of `snd_hda_intel` in `narzedzia/indeks_modulow.py` so the kernel LED trigger module (`snd-ctl-led.ko`) is loaded alongside HD Audio codecs instead of remaining unused in `sterowniki.img`, and removed dead `dell_smbios_wmi` softdep entries (compiled into `dell-smbios.ko`).
+- **Preferring the boot medium for `sterowniki.img` and keeping hotplug alive during reinstalls from USB.** `obraz_sterownikow_otworz()` now checks the booted disk (`efi_dysk_startu()`) or USB medium (`efi_start_usb()`) before internal disks, and `nadzorca` closes `ladowacz` before wiping/reinstalling a disk (`ladowacz_zwolnij_dysk()`) only when `sterowniki.img` actually came from that target disk.
+- **Cleaner `ladowacz` error handling.** `EOPNOTSUPP` (e.g., `kvm_intel`/`kvm_amd` when virtualization is disabled in BIOS) is treated as a permanent skip alongside `ENODEV` instead of retrying after every subsequent module load, and pre-sandbox mount failures exit cleanly without sending an IPC reply as UID 0.
+- **Modular kernel documentation and config comments.** Updated `AGENTS.md`, `docs/ARCHITEKTURA.md`, `docs/ENGLISH/{ARCHITECTURE,RISKS,MANUAL}.md`, `docs/RYZYKA.md`, `docs/TESTY.md`, `docs/INSTRUKCJA.md`, `docs/komponenty/{ladowacz,jadro,nadzorca,ratunek,bluetooth}.md`, `docs/adr/0134-modularnosc-jadra.md`, `docs/adr/README.md`, and `jadro/k1.config` comments to match the shipped modular kernel implementation.
+
+### Under the hood
+- Updated `narzedzia/indeks_modulow.py`, `src/ladowacz/main.c`, and `src/nadzorca/{obraz_strefy.c,ladowacz.c,od_nowa.c,instalacja.c,inst_okno.c,nadzorca.h}`. No new syscalls or ioctls in `nadzorca` or `ladowacz`.
+- Added `scripts/test-moduly.sh` and registered it in `scripts/testy.sh`.
+
+### Po polsku
+
+**Dopracowanie i testy modularnego jądra: diody wyciszenia dźwięku na laptopach ładują się razem z HD Audio, start z pendrive'a korzysta z własnego `sterowniki.img` przy ponownej instalacji na dysku, gorące podłączanie i pauza przy blokadzie mają własny test QEMU, a dokumentacja została ujednolicona ze stanem kodu.**
+
+Wydanie Beta po 0.33.2 (ADR 0134).
+
+Opis w K1: Dopracowanie modularnego jądra — diody wyciszenia dźwięku, bezpieczniejszy start z pendrive'a i test gorącego podłączania.
+
+### Dodane
+- **Test QEMU gorącego podłączania modułów i pauzy na ekranie hasła oraz blokady (`scripts/test-moduly.sh`).** Sprawdza, że podłączenie karty sieciowej USB (`usb-net` → `usbnet` + `cdc_ether`) na odblokowanym pulpicie od razu ładuje podpisane moduły, na ekranie hasła przy starcie (`etap_startu() != E_PULPIT`, wydaniowy `sterowniki.img`) oraz przy zablokowanej sesji (`Start → Zablokuj`, `blokada_trwa()`) ładowanie jest wstrzymane, a po wpisaniu hasła doskanowanie ładuje zaległe moduły.
+
+### Naprawione
+- **Diody wyciszenia dźwięku i mikrofonu na laptopach z HD Audio.** Dodano `snd_ctl_led` jako jawny pre-softdep `snd_hda_intel` w `narzedzia/indeks_modulow.py`, dzięki czemu moduł `snd-ctl-led.ko` ładuje się razem z kodekami HD Audio zamiast zostawać nieużywany w `sterowniki.img`, oraz usunięto martwe wpisy `dell_smbios_wmi` (wkompilowany w `dell-smbios.ko`).
+- **Preferowanie nośnika startowego dla `sterowniki.img` i utrzymanie `ladowacz` przy instalacji z pendrive'a.** `obraz_sterownikow_otworz()` sprawdza teraz w pierwszej kolejności nośnik, z którego nastąpił start (`efi_dysk_startu()` / `efi_start_usb()`), a przed zapisem na dysk (instalacja od nowa, usuwanie K1) `nadzorca` zamyka `ladowacz` (`ladowacz_zwolnij_dysk()`) tylko wtedy, gdy `sterowniki.img` pochodził z zapisywanego dysku.
+- **Czystsza obsługa błędów w `ladowacz`.** Błąd `EOPNOTSUPP` (np. `kvm_intel`/`kvm_amd` przy wyłączonej wirtualizacji w BIOS-ie) jest traktowany jako trwałe pominięcie na równi z `ENODEV`, a błąd montowania przed zamknięciem klatki kończy proces czysto bez wysyłania odpowiedzi jako UID 0.
+- **Uzupełnienie dokumentacji modularnego jądra i komentarzy konfiguracji.** Zaktualizowano `AGENTS.md`, `docs/ARCHITEKTURA.md`, `docs/ENGLISH/{ARCHITECTURE,RISKS,MANUAL}.md`, `docs/RYZYKA.md`, `docs/TESTY.md`, `docs/INSTRUKCJA.md`, `docs/komponenty/{ladowacz,jadro,nadzorca,ratunek,bluetooth}.md`, `docs/adr/0134-modularnosc-jadra.md`, `docs/adr/README.md` oraz komentarz przy `CONFIG_MAC80211_HWSIM` w `jadro/k1.config`.
+
+### Technika
+- Zmieniono `narzedzia/indeks_modulow.py`, `src/ladowacz/main.c` oraz `src/nadzorca/{obraz_strefy.c,ladowacz.c,od_nowa.c,instalacja.c,inst_okno.c,nadzorca.h}`. Bez nowych wywołań jądra ani `ioctl` w `nadzorca` i `ladowacz`.
+- Dodano `scripts/test-moduly.sh` i dopisano go do `scripts/testy.sh`.
+
 ## [0.33.2] — 2026-12-29
 
 **K1 now loads hardware drivers and vendor card firmware on demand from a signed, `dm-verity`-verified `sterowniki.img` image instead of packing every driver and every vendor firmware blob into `k1.efi` and every laptop's RAM.**
