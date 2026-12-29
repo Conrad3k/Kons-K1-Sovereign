@@ -114,9 +114,13 @@ mkdir -p "$MOD_OUT"
 n_mod=0
 while IFS= read -r rel; do
     [ -n "$rel" ] || continue
+    case "$rel" in
+        *.o) rel=${rel%.o}.ko ;;
+    esac
     zr=$K1_JADRO_OBJ/$rel
     [ -f "$zr" ] || blad "brak zbudowanego modułu: $zr"
     b=$(basename "$rel")
+    [ "${b%.ko}" != "$b" ] || blad "nieoczekiwany wpis w modules.order: $rel"
     cel=$MOD_OUT/$b
     [ ! -e "$cel" ] || blad "powtórzona nazwa modułu: $b"
     if [ "$b" = "hci_vhci.ko" ] && [ ! -f "$K1_BUDOWA/modul-bez-podpisu.ko" ]; then

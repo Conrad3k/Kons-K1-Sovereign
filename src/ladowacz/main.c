@@ -205,15 +205,9 @@ static void obsluz_aliasy(int fd, size_t len)
     uint32_t cele[K1_MOD_MAKS], plan[K1_MOD_MAKS];
     unsigned n_celow = 0, n_plan;
     int32_t nowe = 0, bledy = 0;
-    ssize_t n;
-    if (k1_memfd_sprawdz(fd, len) != 0) {
-        close(fd);
-        wyslij_wynik(-1, 0, 0);
-        return;
-    }
-    n = read(fd, buf, len);
+    int r = k1_memfd_czytaj(fd, buf, len);
     close(fd);
-    if (n != (ssize_t)len) {
+    if (r != 0) {
         wyslij_wynik(-1, 0, 0);
         return;
     }
@@ -296,7 +290,11 @@ int main(void)
         return 1;
     }
     wyslij_wynik(0, 0, 0);
-    while ((r = czekaj_komunikat(&k, &fd)) > 0) {
+    for (;;) {
+        fd = -1;
+        r = czekaj_komunikat(&k, &fd);
+        if (r <= 0)
+            break;
         if (k.typ == K1_KOM_LAD_ALIAS) {
             obsluz_aliasy(fd, (size_t)k.a);
         } else if (k.typ == K1_KOM_LAD_MODUL) {
