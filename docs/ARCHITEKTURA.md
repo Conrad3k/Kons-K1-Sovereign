@@ -284,7 +284,7 @@ jądro K1 nie obsługuje napędu CD.
 **Aktualizacje (ADR 0021, 0022, 0046):** wydanie ma manifest z podpisem EdDSA (`narzedzia/podpisz.c`, sekret CI
 `K1_KLUCZ_PODPISU`, dostępny tylko przebiegom z `main` i `beta` — ADR 0125; PR ma klucz na jeden przebieg; bez sekretu = wersja deweloperska, `K1_KLUCZ_JEST 0`). K1-EFI (format 2, `k1_uklad.h`):
 FAT32 1600 MiB, blok układu, grubenv (`k1_slot/k1_nowy/k1_start/k1_proba`), `/k1/a.img` i `/k1/b.img`
-(768 MiB — rozmiar w bloku układu: k1.efi + obraz przeglądarki + manifest
+(768 MiB — rozmiar w bloku układu: `k1.efi` + `sterowniki.img` + obrazy stref + manifest
 z identyfikatorem wydania w ostatnim MiB; partycja na dysku 3 GiB z poczekalnią; inny rozmiar dysku i wydania →
 `K1_INST_BLAD_UKLAD`, instalacja od nowa). Aktualizacja idzie do wolnego miejsca, nowa wersja
 startuje raz na próbę, `rozruch.c` w nadzorcy zatwierdza ją po 15 s albo zgłasza wycofanie. Instalator

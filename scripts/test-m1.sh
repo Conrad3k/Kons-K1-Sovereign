@@ -219,7 +219,7 @@ neg neg-zmieniony-obraz awaria "$TESTY/zmieniony.squashfs" "$CMDLINE" \
 STEROWNIKI="$TESTY/sterowniki-zmienione.img"
 neg neg-sterowniki-zmienione czekaj "$K1_WYNIK/rdzen.squashfs" "$CMDLINE" \
     "jest zmieniony albo uszkodzony — pominięty" "obraz sterowników niedostępny — działają sterowniki wbudowane" \
-    "K1-GUI: pulpit gotowy"
+    "K1-LADOWACZ: ładowanie modułów zablokowane (modules_disabled=1)" "K1-GUI: pulpit gotowy"
 STEROWNIKI=
 wait
 for n in $NEG; do

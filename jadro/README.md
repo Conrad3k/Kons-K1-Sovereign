@@ -6,12 +6,15 @@
 | `k1.config` | konfiguracja: fragment nakładany na `make allnoconfig` (wszystko spoza fragmentu wyłączone) |
 | `cmdline` | linia poleceń jądra testów (`bzImage` w QEMU; z `console=ttyS0` — log na porcie szeregowym) |
 | `cmdline-wydanie` | linia poleceń wydania, wbudowana w podpisany `k1.efi` (ADR 0022; od 0.13.0 krok 4, ADR 0059: `console=ttynull` — nic na port szeregowy; testowa kopia `k1-test.efi` dostaje na końcu `console=ttyS0 panic=-1`) |
-| `k1-zamkniete.config` | to, czym `k1.efi` różni się od jądra testów: wbudowana linia poleceń i rdzeń, SBAT, bez `mac80211_hwsim` |
+| `k1-zamkniete.config` | to, czym `k1.efi` różni się od jądra testów: wbudowana linia poleceń i rdzeń, SBAT, bez `mac80211_hwsim` i `hci_vhci` |
+| `oprogramowanie-kart.txt` | tabela plików od producentów (SHA-256): mikrokod AMD w jądrze, pliki kart w `sterowniki.img` |
 | `klucze/` | publiczne klucze PGP do sprawdzania podpisów kernel.org |
 
 Budowa: `scripts/zbuduj-jadro.sh` (pobiera, sprawdza sumę i podpis, konfiguruje, sprawdza fragment,
-kompiluje). Decyzje i uzasadnienia: `docs/adr/0003-jadro-wersja-i-konfiguracja.md`,
-`docs/komponenty/jadro.md`.
+kompiluje jądro oraz moduły `.ko` i podpisuje ich kopie kluczem z `narzedzia/klucz_modulow.py`), potem
+`scripts/zbuduj-sterowniki.sh` (indeks `K1M1` przez `narzedzia/indeks_modulow.py` + `firmware/` → `sterowniki.img`).
+Decyzje i uzasadnienia: `docs/adr/0003-jadro-wersja-i-konfiguracja.md`, `docs/adr/0134-modularnosc-jadra.md`,
+`docs/komponenty/jadro.md`, `docs/komponenty/ladowacz.md`.
 
 ## Robot (od 0.10.5, ADR 0047)
 Kroki 1–2 i 6 poniżej robi codziennie **robot** (`scripts/robot.sh` w `.github/workflows/robot.yml`; opis

@@ -11,6 +11,48 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.1] BETA — 2026-12-29
+
+**Follow-up fixes to kernel modularity: fallback boots now genuinely lock `kernel.modules_disabled=1`, hotplug driver loading stays paused on the boot/logout password screen, module dependency handling is stricter, and the diagnostic report lists loaded kernel modules.**
+
+Follow-up to 0.33.0 BETA (ADR 0134, issue #209).
+
+### Added
+- **Loaded kernel modules in the diagnostic report.** The pendrive diagnostic report (`K1RAPORT.TXT`) now includes a `Moduły jądra` section listing dynamically loaded modules and their sizes from `sysfs` (`/sys/module/*/initstate` and `coresize`), or `Moduły jądra (0): brak` in rescue mode / without `sterowniki.img`.
+
+### Fixed
+- **Actual `kernel.modules_disabled=1` lock on fallback boots.** When K1 boots into rescue mode, from an ISO without `sterowniki.img`, or when `sterowniki.img` fails `dm-verity` verification, `ladowacz` now mounts a private detached `proc` instance before exiting and writes `1` to `sys/kernel/modules_disabled`, while `nadzorca` waits for `ladowacz` to finish and flush its log before starting services.
+- **Hotplug module loading paused on the boot/logout password screen.** Previously only the lock screen (`blokada_trwa()`) paused hotplug loading; now `nadzorca` pauses it whenever `etap_startu() != E_PULPIT` as well, and rescans connected devices immediately once the desktop starts.
+- **Stricter module dependency checks and error logging in `ladowacz`.** `ladowacz` verifies that all hard dependencies are already loaded before invoking `finit_module`, logs `ENOENT` (missing symbol or firmware) instead of silently skipping it, and distinguishes permanent `ENODEV` skips from retryable errors cleared whenever another module finishes loading.
+- **Documentation and config comment accuracy.** Removed stale references to built-in GPU/Wi-Fi/Bluetooth firmware and `KLATKA_LADOWACZ` across `docs/komponenty/{jadro,ladowacz,siec,instalator}.md`, `docs/ARCHITEKTURA.md`, `docs/ENGLISH/{ARCHITECTURE,RISKS}.md`, `docs/RYZYKA.md`, `docs/ZALEZNOSCI.md`, `jadro/README.md`, and comments in `jadro/k1.config`.
+
+### Under the hood
+- Added startup-only `SYS_fsopen`, `SYS_fsconfig`, and `SYS_fsmount` to `sc_ladowacz_przed` in `src/ladowacz/wywolania.h` (blocked by seccomp after lockdown, verified by `ladowacz_filtr` in `testy/host/test_filtr.c`); `nadzorca` gains zero new syscalls or ioctls.
+- Updated `src/ladowacz/main.c`, `src/nadzorca/ladowacz.c`, `src/nadzorca/skarb.c`, and `src/nadzorca/raport_sprzet.c`.
+- Extended `scripts/test-m1.sh` (`neg-sterowniki-zmienione`), `scripts/test-ratunek.sh`, and `scripts/test-wydanie.sh` to verify the `modules_disabled=1` log line and the `Moduły jądra` report section.
+
+### Po polsku
+
+**Poprawki do modularnego jądra: starty zapasowe naprawdę blokują `kernel.modules_disabled=1`, ładowanie sterowników po podłączeniu sprzętu jest wstrzymane także na ekranie hasła, sprawdzanie zależności modułów jest dokładniejsze, a raport diagnostyczny pokazuje załadowane moduły jądra.**
+
+Poprawka do 0.33.0 BETA (ADR 0134, zgłoszenie #209).
+
+Opis w K1: Poprawki modularnego jądra — blokada ładowania w trybie zapasowym, pauza na ekranie hasła i lista modułów w raporcie.
+
+### Dodane
+- **Załadowane moduły jądra w raporcie diagnostycznym.** Raport na pendrive (`K1RAPORT.TXT`) ma teraz sekcję `Moduły jądra` z listą dynamicznie załadowanych modułów i ich rozmiarem z `sysfs` (`/sys/module/*/initstate` i `coresize`), albo `Moduły jądra (0): brak` w trybie ratunkowym i bez `sterowniki.img`.
+
+### Naprawione
+- **Rzeczywista blokada `kernel.modules_disabled=1` przy starcie zapasowym.** W trybie ratunkowym, przy starcie z ISO bez `sterowniki.img` albo gdy `sterowniki.img` nie przejdzie sprawdzenia `dm-verity`, `ladowacz` montuje prywatną instancję `proc` przed zakończeniem pracy i zapisuje `1` do `sys/kernel/modules_disabled`, a `nadzorca` czeka na zakończenie ładowacza i zapis jego logu przed uruchomieniem usług.
+- **Wstrzymanie ładowania modułów także na ekranie hasła przy starcie i po wylogowaniu.** Wcześniej ładowanie po podłączeniu sprzętu zatrzymywał tylko ekran blokady (`blokada_trwa()`); teraz `nadzorca` wstrzymuje je także przed wejściem na pulpit (`etap_startu() != E_PULPIT`) i skanuje urządzenia od razu po przejściu na pulpit.
+- **Dokładniejsze sprawdzanie zależności i logowanie błędów w `ladowacz`.** Ładowacz sprawdza przed wywołaniem `finit_module`, czy wszystkie twarde zależności są już załadowane, loguje `ENOENT` (brakujący symbol albo plik producenta) zamiast po cichu go pomijać i rozróżnia trwałe pominięcie przy `ENODEV` od błędów tymczasowych, które można ponowić po załadowaniu innego modułu.
+- **Porządki w dokumentacji i komentarzach konfiguracji jądra.** Usunięto nieaktualne opisy wbudowanych plików kart graficznych/Wi-Fi/Bluetooth i nieistniejącej stałej `KLATKA_LADOWACZ` w `docs/komponenty/{jadro,ladowacz,siec,instalator}.md`, `docs/ARCHITEKTURA.md`, `docs/ENGLISH/{ARCHITECTURE,RISKS}.md`, `docs/RYZYKA.md`, `docs/ZALEZNOSCI.md`, `jadro/README.md` oraz komentarzach `jadro/k1.config`.
+
+### Technika
+- Dodano startowe `SYS_fsopen`, `SYS_fsconfig` i `SYS_fsmount` do `sc_ladowacz_przed` w `src/ladowacz/wywolania.h` (zablokowane po nałożeniu seccompa, sprawdzone w `ladowacz_filtr` w `testy/host/test_filtr.c`); `nadzorca` nie dostał żadnych nowych wywołań jądra ani `ioctl`.
+- Zmieniono `src/ladowacz/main.c`, `src/nadzorca/ladowacz.c`, `src/nadzorca/skarb.c` i `src/nadzorca/raport_sprzet.c`.
+- Rozszerzono `scripts/test-m1.sh` (`neg-sterowniki-zmienione`), `scripts/test-ratunek.sh` i `scripts/test-wydanie.sh` o sprawdzenie wpisu `modules_disabled=1` w logu i sekcji `Moduły jądra` w raporcie.
+
 ## [0.33.0] BETA — 2026-12-29
 
 **K1 now loads hardware drivers and card firmware on demand from a signed, dm-verity-verified `sterowniki.img` image instead of packing every driver and every vendor firmware blob into `k1.efi` and every laptop's RAM.**

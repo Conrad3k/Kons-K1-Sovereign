@@ -23,10 +23,11 @@ static const struct k1_warunek wa_ladowacz[] = {
     { SYS_finit_module, 2, 0xffffffffu, 0 },
 };
 
-/* Startup (mount + self-sandbox) only; refused once the filter is loaded. */
+/* Startup (mount / modules_disabled lock + self-sandbox) only; refused once the filter is loaded. */
 static const long sc_ladowacz_przed[] = {
-    SYS_stat, SYS_mount, SYS_setrlimit, SYS_prlimit64, SYS_setgroups, SYS_setresgid, SYS_setresuid, SYS_kill, SYS_tkill,
-    SYS_capget, SYS_capset, SYS_landlock_create_ruleset, SYS_landlock_add_rule, SYS_landlock_restrict_self,
+    SYS_stat, SYS_mount, SYS_fsopen, SYS_fsconfig, SYS_fsmount, SYS_setrlimit, SYS_prlimit64, SYS_setgroups,
+    SYS_setresgid, SYS_setresuid, SYS_kill, SYS_tkill, SYS_capget, SYS_capset, SYS_landlock_create_ruleset,
+    SYS_landlock_add_rule, SYS_landlock_restrict_self,
 };
 
 /* Code linked from musl / k1_kanal / k1_memfd / k1_uprawnienia / k1_log that is never reached after lockdown. */

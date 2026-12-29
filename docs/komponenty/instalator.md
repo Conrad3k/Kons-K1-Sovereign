@@ -209,7 +209,7 @@ głównym, data i czas zapisu (UTC) z zegara; kolejność: dane → łańcuch w 
 
 ## Manifesty i podpis (0.6.2, ADR 0021; od 0.9.0 ADR 0038)
 Przed zapisem program zapisujący czyta dwa manifesty z miejsca A pendrive'a (`k1_manifest.h`): **manifest miejsca**
-(ostatni MiB miejsca: BLAKE2b-256 obrazu miejsca — FAT z `k1.efi` i obraz przeglądarki) i **manifest plików startowych** (zaraz za nim: skrót drzewa plików
+(ostatni MiB miejsca: BLAKE2b-256 obrazu miejsca — FAT z `k1.efi`, obraz sterowników `sterowniki.img` i obrazy stref) i **manifest plików startowych** (zaraz za nim: skrót drzewa plików
 K1-EFI bez grubenv i miejsc, `k1_fat32_skrot`); oba z tą samą wersją i identyfikatorem wydania. Gdy K1 ma wbudowany
 klucz (`build/gen/k1_klucz.h` z sekretu CI) — wymaga ważnych podpisów EdDSA. Przy aktualizacji czyta manifest
 działającego miejsca na dysku i odmawia starszej wersji (dysk bez bloku układu = 0). Manifest formatu 1 (47 MiB, dla
@@ -220,11 +220,11 @@ wersja; przy tej samej — „Zapisz K1 na dysku jeszcze raz”.
 ## A/B i Secure Boot (0.7.0, ADR 0022)
 K1-EFI w formacie 2 (`k1_uklad.h`): FAT32 1600 MiB, blok układu w zarezerwowanych sektorach,
 grubenv, miejsca `/k1/a.img` i `/k1/b.img` (768 MiB, rozmiar w bloku układu: wewnętrzny FAT
-z `k1.efi`, od 0.10.9 zaraz za nim obraz przeglądarki z drzewem dm-verity — kończy się z końcem obrazu miejsca, ADR 0050 —
+z `k1.efi`, zaraz za nim obraz sterowników `sterowniki.img` i obrazy stref z drzewami dm-verity — kończą się z końcem obrazu miejsca, ADR 0050, 0134 —
 + manifest formatu 2 w ostatnim MiB miejsca). **Inny rozmiar miejsc na dysku niż w wydaniu** (K1 zainstalowany 0.10.7
 lub starszym): aktualizacja z pendrive'a i przez sieć odmawia przed zapisem (`K1_INST_BLAD_UKLAD`, „zainstaluj od
 nowa”; test `test_siec_instalatora`). Dysk do instalacji: co najmniej 4 GB (partycja K1-EFI 3 GiB + K1-DANE ≥ 256 MiB). Manifest obejmuje cały obraz
-miejsca, więc instalacja, aktualizacja z pendrive'a i przez sieć kopiują obraz przeglądarki razem z systemem — bez zmian
+miejsca, więc instalacja, aktualizacja z pendrive'a i przez sieć kopiują obraz sterowników i obrazy stref razem z systemem — bez zmian
 w programie zapisującym (także w starszym, który instaluje nową wersję).
 - **Instalacja:** sprawdza manifesty miejsca A i plików startowych, kopiuje FAT pendrive'a bez miejsca B, sprawdza
   skrót plików startowych na dysku, GPT na końcu.
