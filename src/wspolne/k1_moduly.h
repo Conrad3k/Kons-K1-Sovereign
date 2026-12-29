@@ -14,7 +14,7 @@
 #define K1_MOD_WZORCE_MAKS 65536u
 #define K1_MOD_TEKST_MAKS (2u * 1024u * 1024u)
 #define K1_MOD_INDEKS_MAKS (4u * 1024u * 1024u)
-#define K1_MOD_ALIAS_MAKS 256u
+#define K1_MOD_ALIAS_MAKS 2048u
 #define K1_LAD_PACZKA_MAKS 65536u /* max bytes of NUL-separated modalias batch in K1_KOM_LAD_ALIAS */
 #define K1_LAD_DM_MAKS 1023
 #define K1_LAD_HWSIM_MAKS 16

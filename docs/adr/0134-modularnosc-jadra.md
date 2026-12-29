@@ -68,7 +68,7 @@ bezpieczeństwa K1 i bez drzwi w jedną stronę przy przejściu z 0.32.
    - Nadzorca nadal nie ma `CAP_SYS_MODULE`, `mount` ani `finit_module` — jego klatka i lista wywołań (ADR 0112) nie dostają
      żadnych nowych uprawnień.
    - Przed zamknięciem własnej klatki (`klatka_nadzorcy`) nadzorca uruchamia potomka `/rdzen/system/ladowacz` (grupa `ladowacz`,
-     limit pamięci 32 MiB, `pids.max=1`, `PR_SET_PDEATHSIG=SIGKILL`, kanał `SOCK_SEQPACKET` z `SO_PASSCRED`).
+     limit pamięci 128 MiB, `pids.max=1`, `PR_SET_PDEATHSIG=SIGKILL`, kanał `SOCK_SEQPACKET` z `SO_PASSCRED`).
    - W trybie ratunkowym albo przy starcie z obrazu ISO bez `sterowniki.img` nadzorca zamyka kanał, `ladowacz` kończy się czysto,
      a system działa wyłącznie na sterownikach wbudowanych.
    - W zwykłym starcie nadzorca znajduje `sterowniki.img` przez zwiadowcę (ADR 0122), zakłada dm-verity `k1-sterowniki` i

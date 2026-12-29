@@ -33,7 +33,7 @@ na podstawie `modalias` sprzętu. Dzięki wydzieleniu go poza nadzorcę sam nadz
 | Capabilities | wyłącznie `CAP_SYS_MODULE` (także w zbiorze granicznym `CapBnd`); `CapInh = CapAmb = 0`, `NO_NEW_PRIVS`, `SECBIT_NOROOT` zablokowane |
 | Landlock | wyłącznie odczyt katalogu `/rdzen/jadro/sterowniki`; zakaz sieci TCP, sygnałów i abstrakcyjnych gniazd UNIX |
 | seccomp | baza bez `execve`/`execveat` + warunkowo `openat` (tylko `O_RDONLY`, bez `O_CREAT`/`O_TRUNC`/`O_APPEND`) i `finit_module` (`flags == 0`). Zgodność z kodem pilnuje `scripts/sprawdz-wywolania.py` |
-| cgroup i limity | `/ladowacz`: 32 MiB pamięci, `pids.max = 1`, `RLIMIT_CORE = 0`, `RLIMIT_FSIZE = 0`, `RLIMIT_NOFILE = 16`, `PR_SET_DUMPABLE = 0` |
+| cgroup i limity | `/ladowacz`: 128 MiB pamięci, `pids.max = 1`, `RLIMIT_CORE = 0`, `RLIMIT_FSIZE = 0`, `RLIMIT_NOFILE = 16`, `PR_SET_DUMPABLE = 0` |
 
 ## Kanał (`K1_KIER_DO_LADOWACZA` / `K1_KIER_OD_LADOWACZA`, fd 3)
 

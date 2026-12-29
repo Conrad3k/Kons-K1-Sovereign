@@ -98,9 +98,10 @@ static int czy_gpu_pci(const char *alias)
 
 static void skanuj_kat(const char *sciezka, int glebokosc, struct paczka *gpu, struct paczka *reszta, struct paczka *audio)
 {
+    static char b[K1_MOD_ALIAS_MAKS + 4];
     DIR *d;
     struct dirent *de;
-    char p[512], b[K1_MOD_ALIAS_MAKS + 4];
+    char p[512];
     if (glebokosc > 12 || (d = opendir(sciezka)) == NULL)
         return;
     while ((de = readdir(d)) != NULL) {
@@ -187,7 +188,7 @@ static void zaladuj_testowe(int *razem)
 /* Spawned before klatka_nadzorcy() closes (ADR 0112, 0134). */
 void ladowacz_przygotuj(void)
 {
-    static const struct k1_profil grupa = { .nazwa = "ladowacz", .pamiec = 32u * 1024u * 1024u, .watki = 0 };
+    static const struct k1_profil grupa = { .nazwa = "ladowacz", .pamiec = 128u * 1024u * 1024u, .watki = 0 };
     int para[2], logp[2];
     pid_t pid;
     if (access(LADOWACZ_PROG, X_OK) != 0)
