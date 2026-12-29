@@ -6,9 +6,9 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.12 BETA (Główna: 0.32.11) — wybór strefy czasowej w Ustawienia → Data i czas (34 strefy, także dla stref).
+Stan: 0.32.13 (Główna i Beta) — wybór strefy czasowej w Ustawienia → Data i czas (34 strefy, także dla stref).
 Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
-Data: 2026-12-28.
+Data: 2026-12-29.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
   
@@ -169,7 +169,7 @@ Sprzęt, którego dotyczą 0.32.2 i 0.32.3 — do sprawdzenia przy okazji (QEMU 
   [ ] karta SD w czytniku X230 i IdeaPada: „Karta SD” w Plikach, kopia w obie strony, „Wysuń”
   [ ] raport na pendrive — dział „Energia” mówi, ile wątków procesora, jakie turbo i profil laptopa ustawił plan
 
-0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA, 0.32.0 BETA (z nią 0.31.5 BETA), 0.32.4 BETA (z nią 0.32.2 i 0.32.3 BETA), 0.32.8 BETA (z nią 0.32.6 i 0.32.7 BETA) i 0.32.10 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
+0.30.0 BETA, 0.30.2 BETA, 0.31.0 BETA, 0.32.0 BETA (z nią 0.31.5 BETA), 0.32.4 BETA (z nią 0.32.2 i 0.32.3 BETA), 0.32.8 BETA (z nią 0.32.6 i 0.32.7 BETA), 0.32.10 BETA i 0.32.12 BETA właściciel sprawdził na laptopach przed przeniesieniem do Głównej. Zostaje:
   [ ] VirtualBox, nowa maszyna z ISO bez zmieniania kart: ekran powitalny z wyborem języka, sieć, dźwięk próby; Przeglądarka mówi, że
       nie ma jej na płycie. Do sprawdzenia przy okazji: obraz USB jako dysk maszyny z „Enable Nested VT-x/AMD-V” i przeglądarka w niej
   [ ] raport na pendrive: „W+X mappings: passed” i wiersz „microcode: … revision …”
