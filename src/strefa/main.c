@@ -29,6 +29,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "k1_czas.h"
 #include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_klatka.h"
@@ -165,8 +166,9 @@ static int przygotuj(void)
     /* 0.28.0 (ADR 0103): K1's language (ekran's setting, taken by k1_klient) — the browser's and the application's words,
      * the names of the session's folders (gosc/jezyk.c); a new language reaches the session when it opens again */
     p = strlen(linia);
-    snprintf(linia + p, sizeof linia - p, " k1.jezyk=%s k1.motyw=%s", k1_jezyk() == K1_JEZYK_ANGIELSKI ? "en" : "pl",
-             okno_motyw() ? "ciemny" : "jasny"); /* a new theme: at once ("motyw …", okno.c) */
+    snprintf(linia + p, sizeof linia - p, " k1.jezyk=%s k1.motyw=%s k1.czas=%s",
+             k1_jezyk() == K1_JEZYK_ANGIELSKI ? "en" : "pl",
+             okno_motyw() ? "ciemny" : "jasny", k1_strefa_czasu_opis()->klucz); /* a new theme: at once ("motyw …", okno.c) */
     p = strlen(linia);
     if (mz.plik_czeka) /* 0.28.7: the session was opened for a file — its program starts with it (gosc/aplikacja_pliki.c) */
         snprintf(linia + p, sizeof linia - p, " k1.otworz=1");

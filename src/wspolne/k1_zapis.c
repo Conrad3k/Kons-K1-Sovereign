@@ -10,11 +10,18 @@
 struct k1_zap_czas k1_zap_czas_z(int64_t utc)
 {
     struct k1_data d;
-    k1_czas_warszawa(utc < 315532800 ? 315532800 : utc, &d); /* 1980: neither knows an earlier time */
+    int odstep = k1_czas_lokalny(utc < 315532800 ? 315532800 : utc, &d); /* 1980: neither knows an earlier time */
+    if (d.rok < 1980) { /* negative UTC offset near 1980-01-01 00:00 UTC */
+        d.rok = 1980;
+        d.miesiac = 1;
+        d.dzien = 1;
+        d.godzina = d.minuta = d.sekunda = 0;
+    }
     if (d.rok > 2107)
         d.rok = 2107;
     return (struct k1_zap_czas){ (uint16_t)(d.godzina << 11 | d.minuta << 5 | d.sekunda / 2),
-                                 (uint16_t)((d.rok - 1980) << 9 | d.miesiac << 5 | d.dzien), (uint8_t)(0x80 | (d.letni ? 8 : 4)) };
+                                 (uint16_t)((d.rok - 1980) << 9 | d.miesiac << 5 | d.dzien),
+                                 (uint8_t)(0x80u | ((unsigned)(odstep / 15) & 0x7fu)) };
 }
 
 /* ---- opening ---- */

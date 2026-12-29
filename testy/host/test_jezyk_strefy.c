@@ -19,6 +19,12 @@ void loguj(const char *fmt, ...)
     (void)fmt;
 }
 
+int sesja_linia(char *b, size_t n)
+{
+    snprintf(b, n, " k1.jezyk=en k1.czas=rio");
+    return 0;
+}
+
 int sesja_z_linii(const char *opcja) /* the kernel's command line " … k1.jezyk=en" */
 {
     return strcmp(opcja, " k1.jezyk=en") == 0;
@@ -61,16 +67,28 @@ static int ma(char *const *env, const char *co)
     return n;
 }
 
-/* The schema of the theme (motyw.c) and its backend stay whatever the session draws and plays films with. */
+/* The schema of the theme (motyw.c), its backend and TZ stay whatever the session draws and plays films with. */
 static void srodowisko(void)
 {
+    EXPECT(strcmp(sesja_tz_z_linii("a k1.czas=rio k1.motyw=jasny", 1), "TZ=America/Sao_Paulo") == 0);
+    EXPECT(strcmp(sesja_tz_z_linii("a k1.czas=rio k1.motyw=jasny", 0), "TZ=BRT3") == 0);
+    EXPECT(strcmp(sesja_tz_z_linii("a k1.czas=nowy-jork", 1), "TZ=America/New_York") == 0);
+    EXPECT(strcmp(sesja_tz_z_linii("a k1.czas=nowy-jork", 0), "TZ=EST5EDT,M3.2.0,M11.1.0") == 0);
+    EXPECT(strcmp(sesja_tz_z_linii("a k1.czas=warszawa", 1), "TZ=Europe/Warsaw") == 0);
+    EXPECT(strcmp(sesja_tz_z_linii("a k1.motyw=jasny", 1), "TZ=Europe/Warsaw") == 0);
+    EXPECT(strcmp(sesja_tz_z_linii("a k1.czas=nieznana", 0), "TZ=CET-1CEST,M3.5.0,M10.5.0/3") == 0);
+    EXPECT(strcmp(sesja_tz_z_linii("a k1.czas=rio-extra", 1), "TZ=Europe/Warsaw") == 0);
+    EXPECT(strcmp(sesja_tz_z_linii(NULL, 1), "TZ=Europe/Warsaw") == 0);
+    EXPECT(strcmp(sesja_tz(1), "TZ=America/Sao_Paulo") == 0 && strcmp(sesja_tz(0), "TZ=BRT3") == 0);
+
     for (int grafika = 0; grafika <= 1; grafika++)
         for (int filmy = 0; filmy <= 2; filmy++) {
             char *env[PRZEGLADARKA_ENV];
             memset(env, 0xff, sizeof env);
-            przegladarka_srodowisko(grafika, filmy, env);
+            przegladarka_srodowisko(grafika, filmy, "TZ=America/Sao_Paulo", env);
             EXPECT(ma(env, "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy") == 1 && ma(env, "GSETTINGS_BACKEND=keyfile") == 1);
             EXPECT(ma(env, "WAYLAND_DISPLAY=wayland-0") == 1 && ma(env, "HOME=/home/k1") == 1);
+            EXPECT(ma(env, "TZ=America/Sao_Paulo") == 1);
             EXPECT(ma(env, "MOZ_WEBRENDER=1") == grafika && ma(env, "MOZ_ACCELERATED=1") == grafika);
             EXPECT(ma(env, "LIBVA_DRIVER_NAME=radeonsi") == (filmy == 2));
         }

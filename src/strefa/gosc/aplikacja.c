@@ -167,7 +167,7 @@ static int z_paczki(const struct apl_strefy *a, int ster, int test, char *sciezk
     return 0;
 }
 
-#define ENV_MAKS 24
+#define ENV_MAKS 28
 
 /* The paths of the program: with a browser for its links (linki.c) also where its libraries learn of otworz-link. */
 #define SCIEZKI_LINKOW "XDG_DATA_DIRS=" LINKI_KAT ":/usr/local/share:/usr/share"
@@ -185,8 +185,9 @@ static void srodowisko(const struct apl_strefy *a, int pulse, int szyna, int lin
         "http_proxy=http://127.0.0.1:1081", "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost" };
     static char *const z_pulse[] = { "PULSE_SERVER=unix:" PULSE_GNIAZDO, "PULSE_AUTOSPAWN=no" };
     size_t n = sizeof wspolne / sizeof wspolne[0];
-    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 10 <= ENV_MAKS, "miejsce na środowisko programu");
+    _Static_assert(sizeof wspolne / sizeof wspolne[0] + 11 <= ENV_MAKS, "miejsce na środowisko programu");
     memcpy(env, wspolne, sizeof wspolne);
+    env[n++] = (char *)sesja_tz(a->silnik == APL_CHROMIUM); /* 0.32.12: IANA for Chromium ICU, POSIX for glibc */
     env[n++] = sesja_angielski() ? "LANGUAGE=en" : "LANGUAGE=pl"; /* 0.28.0 (ADR 0103): K1's language */
     env[n++] = a->silnik != APL_DOKUMENTY ? "LANG=C.UTF-8" : sesja_angielski() ? "LANG=en_GB.UTF-8" : "LANG=pl_PL.UTF-8";
     if (a->silnik == APL_CHROMIUM) {

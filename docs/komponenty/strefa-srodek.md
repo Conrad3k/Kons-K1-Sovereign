@@ -31,10 +31,14 @@ sterownikiem filmów, który jest biblioteką na glibc strefy.
 swoje dane. SIGTERM dopiero po czasie z tabeli (przeglądarka 15 s, aplikacje — kolumna `zamknij_ms`), koniec 5 s później,
 potem `sync` dysku. Jak się skończył, mówi „zamykanie gotowe|sygnal|po czasie”.
 
-## Język i motyw K1 w sesji (`jezyk.c`, `motyw.c`; ADR 0103)
-VMM podaje przy starcie `k1.jezyk=pl|en` i `k1.motyw=jasny|ciemny`. Bez nich — polski i jasny.
+## Język, motyw i strefa czasowa K1 w sesji (`jezyk.c`, `motyw.c`; ADR 0103)
+VMM podaje przy starcie `k1.jezyk=pl|en`, `k1.motyw=jasny|ciemny` i `k1.czas=<klucz>`. Bez nich — polski, jasny i `warszawa`.
 - **Język** obowiązuje całą sesję, następny — od następnego otwarcia. Firefox: `intl.locale.requested` w `user.js` (angielski jest
   w nim samym, polski z pakietu `firefox-esr-l10n-pl`). Aplikacje: `LANGUAGE` w środowisku, a silnik `CHROMIUM` także `--lang`.
+- **Strefa czasowa** obowiązuje od startu sesji (`sesja_tz()`, tabela z `K1_MIASTA`, bez pakietu `tzdata` w obrazie bazowym).
+  Silniki z własną bazą ICU (Firefox, `linki.c` i aplikacje `APL_CHROMIUM` — Discord, Spotify) dostają nazwę IANA (np.
+  `TZ=America/Sao_Paulo`), bo ICU nie rozpoznaje samych reguł POSIX bez `tzdata`; aplikacje glibc (np. LibreOffice) dostają
+  zapis POSIX `TZ` (np. `TZ=BRT3`, `TZ=CET-1CEST,M3.5.0,M10.5.0/3`).
 - **Foldery sesji** to „Pobrane” i „Z K1” albo „Downloads” i „From K1” (`sesja_folder()` — jedno miejsce, z którego nazwy bierze
   też agent). Po zmianie języka `jezyk_przenies()` zmienia nazwę istniejącego folderu, więc pliki zostają; gdy pliki są w obu,
   oba zostają.

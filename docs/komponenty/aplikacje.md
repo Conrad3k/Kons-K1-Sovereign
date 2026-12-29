@@ -58,10 +58,10 @@ Tekst trzyma ekran. Ctrl+C, Ctrl+X, Ctrl+V działają w Notatkach; wklejać moż
 ## Aplikacje
 
 ### Zegar
-(UID 200) — tarcza analogowa, godzina, data po polsku, czas letni albo zimowy.
-**Drugi zegar** (`drugi.c`): godzina w wybranym mieście, odstęp od UTC i od Polski, „dziś / jutro / wczoraj”. Miasto zmieniają strzałki na
-karcie, ← → i kółko. Miasta to wiersze `K1_MIASTA` (`src/wspolne/k1_czas.h`): klucz, nazwa, odstęp i jedna z czterech reguł czasu
-letniego. Wybór pamięta skarbiec (`K1_OB_MIASTO`, fd 4); bez niego — Londyn. Log „drugi zegar: <klucz> (ze skarbca | domyślne miasto |
+(UID 200) — tarcza analogowa, godzina, data, nazwa aktywnej strefy czasowej i czas letni albo zimowy (`k1_czas_lokalny`).
+**Drugi zegar** (`drugi.c`): godzina w wybranym mieście, odstęp od UTC i od aktywnej strefy czasowej, „dziś / jutro / wczoraj”. Miasto zmieniają strzałki na
+karcie, ← → i kółko. Miasta i strefy to wiersze `K1_MIASTA` (`src/wspolne/k1_czas.h`): klucz, nazwa, numer, odstęp, reguła czasu
+letniego, nazwa IANA i zapis POSIX `TZ`. Wybór pamięta skarbiec (`K1_OB_MIASTO`, fd 4); bez niego — Londyn. Log „drugi zegar: <klucz> (ze skarbca | domyślne miasto |
 zapisano)”.
 
 ### Notatki

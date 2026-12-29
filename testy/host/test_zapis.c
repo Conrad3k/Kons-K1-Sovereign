@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "k1_bajty.h"
+#include "k1_czas.h"
 #include "k1_test_host.h"
 #include "k1_wolumin.h"
 #include "k1_zapis.h"
@@ -405,6 +406,14 @@ int main(int argc, char **argv)
         return 1;
     EXPECT(c.d == (46 << 9 | 12 << 5 | 25) && c.t == 13 << 11 && c.strefa == (0x80 | 4) && lato.strefa == (0x80 | 8));
     EXPECT(dawno.d == (1 << 5 | 1));
+    k1_strefa_czasu_ustaw(6); /* Rio de Janeiro: UTC-3 (-12 * 15 min) */
+    EXPECT(k1_zap_czas_z(CZAS).strefa == (uint8_t)(0x80u | ((unsigned)(-12) & 0x7fu)));
+    k1_strefa_czasu_ustaw(13); /* New Delhi: UTC+5:30 (22 * 15 min) */
+    EXPECT(k1_zap_czas_z(CZAS).strefa == (0x80 | 22));
+    k1_strefa_czasu_ustaw(19); /* Pago Pago: UTC-11 clamps 1980-01-01 00:00 UTC to 1980-01-01 00:00 */
+    dawno = k1_zap_czas_z(0);
+    EXPECT(dawno.d == (1 << 5 | 1) && dawno.t == 0 && dawno.strefa == (uint8_t)(0x80u | ((unsigned)(-44) & 0x7fu)));
+    k1_strefa_czasu_ustaw(0);
     obraz(argv[1], "fat32.img", 32);
     obraz(argv[1], "fat16.img", 16);
     obraz(argv[1], "exfat.img", K1_WOL_EXFAT);

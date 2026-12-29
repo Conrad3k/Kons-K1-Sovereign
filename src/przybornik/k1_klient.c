@@ -10,6 +10,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include "k1_czas.h"
 #include "k1_jezyk.h"
 #include "k1_kanal.h"
 #include "k1_log.h"
@@ -111,6 +112,12 @@ static void ustaw(struct k1_klient *k, const struct k1_komunikat *m, struct k1_p
         k->ustawienia[m->a] = m->b;
     if (m->a == K1_UST_JEZYK && m->b != k1_jezyk()) { /* 0.28.0 (ADR 0100): every text in the new language */
         k1_jezyk_ustaw(m->b);
+        for (int i = 0; i < n; i++)
+            if (pow[i] != NULL)
+                pow[i]->brudna = 1;
+    }
+    if (m->a == K1_UST_STREFA_CZASU && m->b != k1_strefa_czasu()) { /* 0.32.12: clocks and dates in the new zone */
+        k1_strefa_czasu_ustaw(m->b);
         for (int i = 0; i < n; i++)
             if (pow[i] != NULL)
                 pow[i]->brudna = 1;

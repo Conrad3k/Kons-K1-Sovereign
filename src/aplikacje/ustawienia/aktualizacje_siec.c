@@ -214,8 +214,8 @@ static int32_t zdania(struct k1_obraz *o, const struct k1_motyw *m, int32_t y, i
     case W_INSTALUJE: snprintf(t, sizeof t, T("Zapisuję… %d %%. Potem komputer uruchomi się ponownie."), (int)et.b); break;
     case W_GOTOWA: snprintf(t, sizeof t, T("K1 %s%s jest gotowa do instalacji."), w, dop); break;
     case W_WROC: snprintf(t, sizeof t, T("Wrócić do K1 %s? Komputer uruchomi się ponownie."), d); break;
-    case W_NAJNOWSZA: /* 0.10.7 step 5: K1's own Polish time — musl's localtime_r opened /etc/localtime (code 159) */
-        k1_czas_warszawa(et.d, &kiedy);
+    case W_NAJNOWSZA: /* 0.10.7 step 5: K1's own local time — musl's localtime_r opened /etc/localtime (code 159) */
+        k1_czas_lokalny(et.d, &kiedy);
         snprintf(t, sizeof t, T("Sprawdzono o %02d:%02d. Masz najnowszą wersję."), kiedy.godzina, kiedy.minuta);
         break;
     case W_BRAK_SIECI: snprintf(t, sizeof t, T("Nie udało się sprawdzić (brak połączenia).")); break;

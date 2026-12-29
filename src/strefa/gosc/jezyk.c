@@ -7,6 +7,13 @@
 #include <unistd.h>
 
 #include "gosc.h"
+#include "k1_czas.h"
+
+#define X_TZ(k, n, nr, o, l, iana, posix) { k, "TZ=" iana, "TZ=" posix },
+static const struct {
+    const char *klucz, *iana, *posix;
+} strefy_tz[] = { K1_MIASTA(X_TZ) };
+#undef X_TZ
 
 static const char *const nazwy[SESJA_FOLDEROW][2] = { [SESJA_POBRANE] = { "Pobrane", "Downloads" },
                                                       [SESJA_Z_K1] = { "Z K1", "From K1" } };
@@ -17,6 +24,32 @@ int sesja_angielski(void)
     if (angielski < 0)
         angielski = sesja_z_linii(" k1.jezyk=en");
     return angielski;
+}
+
+const char *sesja_tz_z_linii(const char *linia, int iana)
+{
+    const char *p = linia != NULL ? strstr(linia, " k1.czas=") : NULL;
+    if (p != NULL) {
+        size_t n;
+        p += 9;
+        n = strcspn(p, " \t\r\n");
+        for (size_t i = 0; i < sizeof strefy_tz / sizeof strefy_tz[0]; i++)
+            if (strlen(strefy_tz[i].klucz) == n && memcmp(strefy_tz[i].klucz, p, n) == 0)
+                return iana ? strefy_tz[i].iana : strefy_tz[i].posix;
+    }
+    return iana ? "TZ=Europe/Warsaw" : "TZ=CET-1CEST,M3.5.0,M10.5.0/3";
+}
+
+const char *sesja_tz(int iana)
+{
+    static const char *cache[2];
+    if (cache[0] == NULL) {
+        char b[2048];
+        const char *linia = sesja_linia(b, sizeof b) == 0 ? b : NULL;
+        cache[0] = sesja_tz_z_linii(linia, 0);
+        cache[1] = sesja_tz_z_linii(linia, 1);
+    }
+    return cache[iana != 0];
 }
 
 /* A folder of the other language goes under this one's name with all it has; when both have files (the user made one by

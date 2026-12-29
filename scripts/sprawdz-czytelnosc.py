@@ -28,7 +28,7 @@
      src/gui/, src/przybornik/, src/logowanie/, src/ekran/ i w tekstach Instalatora (src/wspolne/k1_inst_teksty.h);
      bez komentarzy i bez napisów do logu (instrukcja z wywołaniem *log*( ); napis budowany dla logu poza nią —
      komentarz `/* k1: napis do logu */` w jego wierszu);
- 12. (0.10.7 krok 5) czas lokalny tylko przez k1_czas_warszawa (src/wspolne/k1_czas.h): localtime, mktime, tzset,
+ 12. (0.10.7 krok 5) czas lokalny tylko przez k1_czas_lokalny (src/wspolne/k1_czas.h): localtime, mktime, tzset,
      ctime, strftime z musl w kodzie src/ (bez src/zewnetrzne/) = błąd — musl czyta wtedy strefę czasową z
      /etc/localtime, a klatki nie mają open (Ustawienia → Aktualizacje kończyły się kodem 159);
  13. (0.17.0, ADR 0083; ADR 0095) jeden przewodnik: AGENTS.md ma rozdziały 1–10 („## 1. Na start sesji”),
@@ -296,7 +296,7 @@ def sprawdz_czas_musl(repo, bledy):
             with open(sciezka, encoding="utf-8") as f:
                 for nr in czas_musl(f.read()):
                     bledy.append(f"{os.path.relpath(sciezka, repo)}:{nr}: czas lokalny z musl (czyta /etc/localtime, "
-                                 "w klatce zabronione) — użyj k1_czas_warszawa")
+                                 "w klatce zabronione) — użyj k1_czas_lokalny")
 
 
 def sprawdz_adr(repo, bledy):

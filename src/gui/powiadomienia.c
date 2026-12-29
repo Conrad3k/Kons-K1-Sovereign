@@ -182,8 +182,8 @@ static void kiedy(int64_t czas, char *b, size_t n)
 {
     int64_t t = (int64_t)time(NULL);
     struct k1_data d, dzis;
-    k1_czas_warszawa(czas, &d);
-    k1_czas_warszawa(t, &dzis);
+    k1_czas_lokalny(czas, &d);
+    k1_czas_lokalny(t, &dzis);
     if (t >= czas && t - czas < 60)
         snprintf(b, n, "%s", T("teraz"));
     else if (d.dzien == dzis.dzien && d.miesiac == dzis.miesiac)

@@ -119,10 +119,10 @@ static int profil(void)
 
 static void otworz(char *adres)
 {
-    static char *const env[] = { "PATH=/usr/bin", "HOME=" DOM, "XDG_RUNTIME_DIR=/run/k1", "WAYLAND_DISPLAY=wayland-0",
-                                 "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8", "MOZ_CRASHREPORTER_DISABLE=1",
-                                 "MOZ_DISABLE_WAYLAND_PROXY=1", "GSETTINGS_BACKEND=memory",
-                                 "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy", NULL };
+    char *env[] = { "PATH=/usr/bin", "HOME=" DOM, "XDG_RUNTIME_DIR=/run/k1", "WAYLAND_DISPLAY=wayland-0",
+                    "MOZ_ENABLE_WAYLAND=1", "LANG=C.UTF-8", "MOZ_CRASHREPORTER_DISABLE=1",
+                    "MOZ_DISABLE_WAYLAND_PROXY=1", "GSETTINGS_BACKEND=memory",
+                    "GSETTINGS_SCHEMA_DIR=/usr/share/k1/schematy", (char *)sesja_tz(1), NULL };
     char *argv[] = { "firefox-esr", "--no-remote", "--profile", PROFIL, adres, NULL };
     pid_t p;
     if (profil() != 0) {

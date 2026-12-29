@@ -94,6 +94,8 @@ static void klawisz(unsigned kod, int wartosc, unsigned mody)
 {
     if (sekcja == S_EKRAN && kod == KEY_ESC && wartosc == 1 && ekran_zamknij()) /* 0.21.0 step 8: an open list */
         k1_apl_odswiez(&apl);
+    else if (sekcja == S_CZAS && kod == KEY_ESC && wartosc == 1 && czas_zamknij())
+        k1_apl_odswiez(&apl);
     else if (sekcja == S_BATERIA && kod == KEY_ESC && wartosc == 1 && bateria_zamknij())
         k1_apl_odswiez(&apl);
     else if (sekcja == S_APLIKACJE && kod == KEY_ESC && wartosc == 1 && aplikacje_zamknij())
@@ -161,8 +163,6 @@ static void lista_rysuj(struct k1_obraz *o, const struct k1_motyw *m) /* the sec
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     static const char *const motywy[] = { TS("Jasny"), TS("Ciemny") };
-    static const char *const tak_nie[] = { TS("Bez sekund"), TS("Z sekundami") };
-    char zegar[96];
 
     k1_prostokat(o, BOK, K1_OKNO_TYTUL, 1, apl.wys - K1_OKNO_TYTUL - 12, k1_kolor(m->tekst, 20));
     lista_rysuj(o, m);
@@ -183,13 +183,7 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         mysz_rysuj(o, m);
         break;
     case S_CZAS:
-        naglowek(o, m, T("Data i czas"));
-        k1_segment(o, m, TRESC_X, seg_y(), SEG_W + 40, SEG_H, tak_nie, 2, apl.k.ustawienia[K1_UST_SEKUNDY], hover_seg);
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, seg_y() + 64, T("Strefa czasowa: Polska (czas letni ustawia się sam)"),
-                 k1_kolor(m->tekst3, 255), 0);
-        siec_zegar_tekst(zegar, sizeof zegar);
-        k1_tekst(o, K1_CZ_MALA, TRESC_X, seg_y() + 86, zegar, k1_kolor(m->tekst3, 255), 0);
-        zmienne("Zegar", seg_y() + 70, 24);
+        czas_rysuj(o, m);
         break;
     case S_HASLO:
         haslo_rysuj(o, m);
@@ -234,6 +228,7 @@ void ustawienia_pokaz(int s)
         aplikacje_od_gory();
         aktualizacje_zamknij();
         bateria_zamknij();
+        czas_zamknij();
         (void)bluetooth_kod_zamknij();
     }
     bluetooth_pokazany(s == S_BLUETOOTH);
@@ -255,6 +250,8 @@ void ustawienia_pokaz(int s)
     k1_apl_odswiez(&apl);
     if (sekcja == S_EKRAN)
         ekran_loguj();
+    if (sekcja == S_CZAS)
+        czas_loguj();
     if (sekcja == S_BATERIA)
         bateria_loguj();
     if (sekcja == S_APLIKACJE)
@@ -279,11 +276,11 @@ void ustawienia_miejsce(int miejsce)
 
 static int segmenty(int32_t *w)
 {
-    *w = sekcja == S_CZAS ? SEG_W + 40 : SEG_W;
-    return sekcja == S_WYGLAD || sekcja == S_CZAS ? 2 : 0;
+    *w = SEG_W;
+    return sekcja == S_WYGLAD ? 2 : 0;
 }
 
-/* 0.21.0 step 8: the wheel scrolls an open list of Ekran or Bateria */
+/* 0.21.0 step 8: the wheel scrolls an open list of Ekran, Data i czas, Bateria or Aplikacje */
 static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
 {
     static int32_t reszta;
@@ -293,7 +290,8 @@ static void przewin(int32_t x, int32_t y, int32_t dx, int32_t dy)
         k1_apl_odswiez(&apl);
     if (bluetooth_przewin(x, y, dy))
         k1_apl_odswiez(&apl);
-    if (wiersze != 0 && (ekran_przewin(x, y, wiersze) || bateria_przewin(x, y, wiersze) || aplikacje_przewin(x, y, wiersze)))
+    if (wiersze != 0 && (ekran_przewin(x, y, wiersze) || czas_przewin(x, y, wiersze) || bateria_przewin(x, y, wiersze) ||
+                         aplikacje_przewin(x, y, wiersze)))
         k1_apl_odswiez(&apl);
 }
 
@@ -302,7 +300,8 @@ static int nakladka(int rodzaj, int32_t x, int32_t y, int przycisk)
 {
     static const struct {
         int (*otwarta)(void), (*najechanie)(int32_t, int32_t), (*klik)(int32_t, int32_t);
-    } listy[] = { { ekran_otwarta, ekran_najechanie, ekran_klik }, { bateria_otwarta, bateria_najechanie, bateria_klik },
+    } listy[] = { { ekran_otwarta, ekran_najechanie, ekran_klik }, { czas_otwarta, czas_najechanie, czas_klik },
+                  { bateria_otwarta, bateria_najechanie, bateria_klik },
                   { aktualizacje_otwarta, aktualizacje_najechanie, aktualizacje_klik },
                   { aplikacje_otwarta, aplikacje_najechanie, aplikacje_klik },
                   { bluetooth_kod_otwarte, bluetooth_kod_najechanie, bluetooth_kod_klik } };
@@ -352,6 +351,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         k1_apl_odswiez(&apl);
     if (ekran_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
         k1_apl_odswiez(&apl);
+    if (czas_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
+        k1_apl_odswiez(&apl);
     if (bateria_najechanie(rodzaj == K1_WSK_WYJSCIE || nav >= 0 ? -1 : x, y))
         k1_apl_odswiez(&apl);
     if (nav != hover_nav || seg != hover_seg) {
@@ -375,6 +376,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
         return;
     if (sekcja == S_EKRAN && nav < 0 && ekran_klik(x, y))
         return;
+    if (sekcja == S_CZAS && nav < 0 && czas_klik(x, y))
+        return;
     if (sekcja == S_BATERIA && nav < 0 && bateria_klik(x, y))
         return;
     if (sekcja == S_MYSZ && nav < 0 && mysz_klik(x, y))
@@ -388,9 +391,8 @@ static void wskaznik(int rodzaj, int32_t x, int32_t y, int przycisk)
     } else if (wyglad_klik(x, y)) {
         return;
     } else if (seg >= 0) {
-        int klucz = sekcja == S_WYGLAD ? K1_UST_MOTYW : K1_UST_SEKUNDY;
-        k1_log(TAG, "zmiana ustawienia %d → %d", klucz, seg);
-        k1_wyslij(&apl.k, k1_komunikat_nowy(K1_KOM_USTAW, 0, klucz, seg, 0, 0, 0));
+        k1_log(TAG, "zmiana ustawienia %d → %d", K1_UST_MOTYW, seg);
+        k1_wyslij(&apl.k, k1_komunikat_nowy(K1_KOM_USTAW, 0, K1_UST_MOTYW, seg, 0, 0, 0));
     }
 }
 
