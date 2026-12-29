@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.33.0 BETA — modularność jądra (podpisane moduły sterowników, obraz sterowniki.img i izolowany ładowacz, ADR 0134).
+Stan: 0.33.1 BETA — poprawki modularności jądra (rzeczywiste modules_disabled=1, ekran hasła, zależności modułów, sekcja raportu i spójność dokumentacji, ADR 0134).
 Temat: modularność jądra i zgodność ze sprzętem (zgłoszenie #209, ADR 0134).
 Data: 2026-12-29.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione

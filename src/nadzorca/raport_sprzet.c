@@ -341,6 +341,34 @@ static size_t komunikaty_jadra(char *b, size_t n, size_t p)
     return ile ? p : raport_dopisz(b, n, p, "  brak\r\n");
 }
 
+/* Dynamically loaded kernel modules (/sys/module/<name>/initstate present, ADR 0134; /proc has subset=pid). */
+static size_t moduly(char *b, size_t n, size_t p)
+{
+    static unsigned long long rozm[512];
+    int i, m = wpisy(SYS "/module", nazwy, 512), ile = 0;
+    unsigned long long razem = 0;
+    for (i = 0; i < m; i++) {
+        char kat[160], st[32], r[32];
+        snprintf(kat, sizeof kat, SYS "/module/%s", nazwy[i]);
+        if (!atrybut(kat, "initstate", st, sizeof st)[0])
+            continue; /* built-in parameters directory, not a loaded .ko module */
+        unsigned long long bajty = atrybut(kat, "coresize", r, sizeof r)[0] ? strtoull(r, NULL, 10) : 0;
+        if (ile != i)
+            strcpy(nazwy[ile], nazwy[i]);
+        rozm[ile] = (bajty + 1023) / 1024;
+        razem += rozm[ile];
+        ile++;
+    }
+    if (ile == 0)
+        return raport_dopisz(b, n, p, "\r\nModuły jądra (0):\r\n  brak\r\n");
+    p = razem > 0 ? raport_dopisz(b, n, p, "\r\nModuły jądra (%d, razem %llu KiB):\r\n", ile, razem)
+                  : raport_dopisz(b, n, p, "\r\nModuły jądra (%d):\r\n", ile);
+    for (i = 0; i < ile; i++)
+        p = rozm[i] > 0 ? raport_dopisz(b, n, p, "  %s (%llu KiB)\r\n", nazwy[i], rozm[i])
+                        : raport_dopisz(b, n, p, "  %s\r\n", nazwy[i]);
+    return p;
+}
+
 size_t raport_sprzet(char *b, size_t n, size_t p)
 {
     p = raport_dopisz(b, n, p, "\r\nSprzęt\r\n------\r\n");
@@ -352,6 +380,7 @@ size_t raport_sprzet(char *b, size_t n, size_t p)
     p = wejscie_dzwiek(b, n, p);
     p = rfkill(b, n, p);
     p = ekrany(b, n, p);
+    p = moduly(b, n, p);
     p = mapa(b, n, p);
     return komunikaty_jadra(b, n, p);
 }

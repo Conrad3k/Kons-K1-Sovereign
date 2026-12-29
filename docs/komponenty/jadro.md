@@ -174,10 +174,10 @@ i Mesy 26.2.6 oraz testy na hoście i w CI.
 `DRM_AMDGPU` z Display Core (`DRM_AMD_DC`, `DRM_AMD_DC_DCE` — wprost, „domyślnie tak”): przejmuje obraz od simpledrm jak
 i915. Z `DRM_AMDGPU_SI`, `_CIK` i `DRM_AMD_DC_SI` obsługuje też karty GCN 1 i 2 (ADR 0130; szybkiej grafiki tam nie ma — `posrednik.md`).
 Wyłączone wprost: `DRM_AMDGPU_USERPTR` (jak w i915), `HSA_AMD` (obliczenia, `/dev/kfd`), `DRM_AMD_ISP` (kamera w procesorze).
-Węzeł card dostaje tylko ekran (karta ekranu — niżej), węzła render karty AMD nikt (szybka grafika na Radeonie — krok 5
-planu 0.14.8). Pliki od producenta: wiersze w `jadro/oprogramowanie-kart.txt` (463 pliki, 62 MiB). Pliki leżą w pamięci jądra przez cały czas pracy — na każdym komputerze: jądro zajmuje o ok. 70 MiB więcej pamięci (CI,
-QEMU 1 GiB: kod +8 MiB, `.rodata` +62 MiB; RYZYKA R125). Pliki kart Bluetooth (ADR 0127) zajmują tak samo kolejne ok. 23 MiB, a pliki
-starszych kart i kart na USB (ADR 0130) ok. 14 MiB.
+Węzeł card dostaje tylko ekran (karta ekranu — niżej), a węzeł render — pośrednik grafiki strefy z szybką grafiką (`posrednik.md`).
+Pliki od producenta (`jadro/oprogramowanie-kart.txt`) dla kart graficznych AMD, kart Bluetooth i starszych kart/USB leżą
+w obrazie `sterowniki.img` (`firmware/`, ADR 0134) i jądro wczytuje z niego wyłącznie pliki obecnego sprzętu (nie zajmują już pamięci
+na komputerach bez tych kart; RYZYKA R125).
 
 **Reguła z kodu sterownika:** od Vegi / Ravena (gfx9) amdgpu prosi o pliki w `amdgpu_device_ip_early_init`, przed
 przejęciem obrazu (`aperture_remove_conflicting_pci_devices`) — karta bez swoich plików zostaje na obrazie z firmware.
@@ -209,9 +209,7 @@ procesorów AMD (`MITIGATION_UNRET_ENTRY`, `_IBPB_ENTRY`, `_SRSO`, `_TSA`, `_RET
 (Zasoby nie pokazują temperatury). **Planista a budowa procesora (0.20.10, zdjęte z listy odrzuconych):** `SCHED_MC`
 (rdzenie dzielące pamięć podręczną ostatniego poziomu — do 0.20.9 planista widział tylko pary wątków SMT), `SCHED_MC_PRIO`
 (ranking rdzeni od firmware: najszybsze rdzenie Ryzena — amd-pstate „prefcore”, `sched_set_itmt_core_prio`; Intel Turbo
-Boost Max 3.0 i rdzenie P przed E w procesorach hybrydowych) i `SCHED_CLUSTER` (grupy rdzeni E Intela ze wspólną L2). **Mikrokod** procesorów AMD wbudowany: `amd-ucode/microcode_amd_fam{15h,16h,17h,19h,1ah}.bin`
-w tej samej tabeli (0,3 MiB) — jądro wgrywa go przy starcie (`get_builtin_microcode`). Mikrokod Intela — „Później”, z robotem
-(nie ma go w linux-firmware).
+Boost Max 3.0 i rdzenie P przed E w procesorach hybrydowych) i `SCHED_CLUSTER` (grupy rdzeni E Intela ze wspólną L2). **Mikrokod** procesorów AMD (`amd-ucode/microcode_amd_fam{15h,16h,17h,19h,1ah}.bin`, 0,3 MiB z `jadro/oprogramowanie-kart.txt`) oraz procesorów Intela (`jadro/mikrokod-intela.txt`, aktualizowany przez robota — sekcja „Łatki K1 i mikrokod” wyżej) jest wbudowany w jądro (`EXTRA_FIRMWARE`) i wgrywany przy starcie (`get_builtin_microcode`).
 
 **Uśpienie całego komputera (`SUSPEND`, ADR 0109).** Prosi o nie tylko nadzorca (`/sys/power/state`), a jądro wybiera drogę według
 tablic firmware: S3 („deep”) albo — w laptopach bez S3 — s2idle, w którym procesor sam schodzi do S0ix. Do tego potrzebne są
@@ -438,7 +436,7 @@ sprzętowe procesora w logu) oraz sterowniki sprzętu: `X86_PM_TIMER`, `USB_EHCI
 `ACPI_FAN`. Powód każdej opcji — komentarz przy niej w `jadro/k1.config`.
 
 ## Moduły jądra i obraz sterowników (ADR 0134)
-Sterowniki zależne od konkretnego sprzętu (karty graficzne `i915`/`amdgpu`/`vmwgfx`/`virtio-gpu`, sieciowe, Wi-Fi, Bluetooth, dźwięk, gładziki I2C, kontrolery ACPI/WMI laptopów, KVM) są budowane jako podpisane moduły `.ko` i wraz z plikami od producentów kart (`firmware/`) oraz bazą `regulatory.db` trafiają do obrazu `sterowniki.img` (SquashFS + `dm-verity`) w miejscu A/B. W samym `k1.efi` zostają wyłącznie sterowniki rozruchowe (`simpledrm`, `bochs`, SATA/NVMe/USB/HID/PS2/SD, GPT, SquashFS, `dm-verity`, TPM) i mikrokod procesorów. Jądro wymusza podpis RSA-2048 + SHA-512 kluczem z `K1_KLUCZ_PODPISU` (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_STRICT_MODULE_RWX=y`, `CONFIG_MODULE_UNLOAD=n`), a moduły ładuje wyłącznie izolowany `/rdzen/system/ladowacz` (`docs/komponenty/ladowacz.md`).
+Sterowniki zależne od konkretnego sprzętu (karty graficzne `i915`/`amdgpu`, sieciowe poza kartami maszyn wirtualnych, Wi-Fi, Bluetooth, dźwięk HD Audio i AMD ACP, gładziki I2C, kontrolery ACPI/WMI laptopów, KVM) są budowane jako podpisane moduły `.ko` i wraz z plikami od producentów kart (`firmware/`) oraz bazą `regulatory.db` trafiają do obrazu `sterowniki.img` (SquashFS + `dm-verity`) w miejscu A/B. W samym `k1.efi` zostają wyłącznie sterowniki rozruchowe i maszyn wirtualnych (`simpledrm`, `bochs`, `vmwgfx`, cztery karty sieciowe VM, `snd_intel8x0`, SATA/NVMe/USB/HID/PS2/SD, GPT, SquashFS, `dm-verity`, TPM) oraz mikrokod procesorów. Jądro wymusza podpis RSA-2048 + SHA-512 kluczem z `K1_KLUCZ_PODPISU` (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_STRICT_MODULE_RWX=y`, `CONFIG_MODULE_UNLOAD=n`), a moduły ładuje wyłącznie izolowany `/rdzen/system/ladowacz` (`docs/komponenty/ladowacz.md`).
 
 ## Wywołania systemowe usunięte z jądra (test: `t_syscalls`)
 `delete_module`, `kexec_load`, `kexec_file_load`, `io_uring_setup`, `bpf`,

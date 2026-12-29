@@ -279,6 +279,9 @@ static void ladowacz_filtr(void)
     NIE_WOLNO(&f, SYS_delete_module, 0, 0, 0);
     NIE_WOLNO(&f, SYS_mount, 0, 0, 0);
     NIE_WOLNO(&f, SYS_umount2, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_fsopen, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_fsconfig, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_fsmount, 0, 0, 0);
     NIE_WOLNO(&f, SYS_capset, 0, 0, 0);
     NIE_WOLNO(&f, SYS_socket, AF_INET, 0, 0);
     NIE_WOLNO(&f, SYS_ioctl, 5, 0, 0);

@@ -2,7 +2,8 @@
  *
  * Started by nadzorca before nadzorca's own sandbox closes (ladowacz.c) so nadzorca keeps zero CAP_SYS_MODULE and zero
  * mount/finit_module calls (ADR 0112). Lifecycle:
- *   1. Waits on fd 3 for K1_KOM_LAD_ZAMONTUJ from UID 0 (or clean EOF in rescue / ISO mode → exit 0).
+ *   1. Waits on fd 3 for K1_KOM_LAD_ZAMONTUJ from UID 0 (or clean EOF in rescue / ISO mode → locks
+ *      kernel.modules_disabled=1 via a private detached proc mount and exits 0).
  *   2. Verifies the block fd matches /rdzen/jadro/dev/dm-N, mounts SquashFS RO/NOSUID/NODEV/NOEXEC on
  *      /rdzen/jadro/sterowniki, opens a directory fd to it, and closes the block fd.
  *   3. Locks itself down irreversibly: UID/GID 116 (K1_UID_LADOWACZ), CAP_SYS_MODULE alone (all other capabilities
@@ -161,20 +162,42 @@ static int wczytaj_indeks(void)
     return 0;
 }
 
+static int zaleznosci_gotowe(uint32_t m)
+{
+    const struct k1_mod_wpis *w = &indeks.moduly[m];
+    for (uint16_t k = 0; k < w->dep_ile; k++)
+        if (!zaladowane[indeks.zal[w->dep_od + k]])
+            return 0;
+    return 1;
+}
+
+static void wyczysc_bledne(void)
+{
+    for (uint32_t i = 0; i < indeks.n_modulow; i++)
+        if (probowane[i] == 2)
+            probowane[i] = 0;
+}
+
 static int zaladuj_jeden(uint32_t m, const char *param, int32_t *nowe, int32_t *bledy)
 {
     const char *nazwa = k1_moduly_nazwa(&indeks, m);
     const char *sciezka = k1_moduly_sciezka(&indeks, m);
     int fd;
     long r;
-    if (zaladowane[m] || probowane[m])
+    if (zaladowane[m] || probowane[m] != 0)
         return 0;
+    if (!zaleznosci_gotowe(m)) {
+        k1_log(TAG, "moduł %s: pominięty (brak załadowanej zależności)", nazwa);
+        probowane[m] = 2;
+        (*bledy)++;
+        return -1;
+    }
     if (param == NULL)
         param = strcmp(nazwa, "video") == 0 ? "brightness_switch_enabled=0" : "";
     fd = openat(ster_dir, sciezka, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
     if (fd < 0) {
         k1_log(TAG, "moduł %s (%s): %s", nazwa, sciezka, strerror(errno));
-        probowane[m] = 1;
+        probowane[m] = 2;
         (*bledy)++;
         return -1;
     }
@@ -185,17 +208,21 @@ static int zaladuj_jeden(uint32_t m, const char *param, int32_t *nowe, int32_t *
         zaladowane[m] = 1;
         razem_zaladowanych++;
         (*nowe)++;
+        wyczysc_bledne();
         return 0;
     }
     if (e == EEXIST) {
         zaladowane[m] = 1;
+        wyczysc_bledne();
         return 0;
     }
-    probowane[m] = 1;
-    if (e != ENODEV && e != ENOENT) {
-        k1_log(TAG, "moduł %s: %s", nazwa, strerror(e));
-        (*bledy)++;
+    if (e == ENODEV) {
+        probowane[m] = 1;
+        return -1;
     }
+    probowane[m] = 2;
+    k1_log(TAG, "moduł %s: %s", nazwa, strerror(e));
+    (*bledy)++;
     return -1;
 }
 
@@ -269,18 +296,56 @@ static int zamontuj_obraz(const struct k1_komunikat *k, int fd)
     return 0;
 }
 
+/* Irreversibly locks kernel module loading (rescue mode, ISO, or failed sterowniki.img mount; ADR 0134).
+ * Uses a private detached proc mount since /rdzen/jadro/proc has subset=pid. Only callable before zamknij_klatke(). */
+static void zablokuj_moduly(void)
+{
+    int fs = (int)syscall(SYS_fsopen, "proc", 1u /* FSOPEN_CLOEXEC */);
+    int m = -1, fd = -1, err = 0;
+    ssize_t w = -1;
+    if (fs < 0)
+        err = errno;
+    else if (syscall(SYS_fsconfig, fs, 6u /* FSCONFIG_CMD_CREATE */, NULL, NULL, 0) != 0 ||
+             (m = (int)syscall(SYS_fsmount, fs, 1u /* FSMOUNT_CLOEXEC */, 0x2u | 0x4u | 0x8u)) < 0)
+        err = errno;
+    if (fs >= 0)
+        close(fs);
+    if (m >= 0) {
+        fd = openat(m, "sys/kernel/modules_disabled", O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
+        if (fd < 0) {
+            err = errno;
+        } else {
+            do {
+                w = write(fd, "1", 1);
+            } while (w < 0 && errno == EINTR);
+            if (w != 1)
+                err = w < 0 ? errno : EIO;
+            close(fd);
+        }
+        close(m);
+    }
+    if (w == 1)
+        k1_log(TAG, "ładowanie modułów zablokowane (modules_disabled=1)");
+    else
+        k1_log(TAG, "modules_disabled=1: %s", strerror(err));
+}
+
 int main(void)
 {
     struct k1_komunikat k;
     int fd = -1, r = czekaj_komunikat(&k, &fd);
-    if (r == 0)
+    if (r == 0) {
+        zablokuj_moduly();
         return 0; /* clean exit: rescue mode or ISO without sterowniki.img */
+    }
     if (r < 0 || k.typ != K1_KOM_LAD_ZAMONTUJ) {
         if (fd >= 0)
             close(fd);
+        zablokuj_moduly();
         return 1;
     }
     if (zamontuj_obraz(&k, fd) != 0) {
+        zablokuj_moduly();
         wyslij_wynik(-1, 0, 0);
         return 1;
     }

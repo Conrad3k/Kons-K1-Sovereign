@@ -17,7 +17,7 @@
 
 struct usluga ladowacz_usluga = { .nazwa = "ladowacz", .program = LADOWACZ_PROG, .tag = "K1-LADOWACZ", .log = -1 };
 static int lad_kanal = -1;
-static int lad_zalegle; /* 1: hotplug modalias arrived while screen was locked — rescan on unlock */
+static int lad_zalegle; /* 1: hotplug modalias arrived while locked or on login screen — rescan on unlock/login */
 static char hot_buf[K1_LAD_PACZKA_MAKS];
 static size_t hot_dl;
 
@@ -220,6 +220,26 @@ void ladowacz_przygotuj(void)
     lad_kanal = para[0];
     ladowacz_usluga.pid = pid;
     ladowacz_usluga.log = logp[0];
+    ladowacz_usluga.zetony = LOG_NARAZ;
+    ladowacz_usluga.ost_zeton = k1_teraz();
+}
+
+/* Waits briefly after closing the channel on fallback startup so ladowacz sets modules_disabled=1 and flushes its log
+ * before services start (no race with rescue mode or negative QEMU checks). */
+static void czekaj_koniec_logu(void)
+{
+    double koniec = k1_teraz() + 2.0;
+    while (ladowacz_usluga.log >= 0 && k1_teraz() < koniec) {
+        struct pollfd p = { ladowacz_usluga.log, POLLIN, 0 };
+        int ms = (int)((koniec - k1_teraz()) * 1000.0);
+        if (ms <= 0)
+            break;
+        int r = poll(&p, 1, ms > 100 ? 100 : ms);
+        if (r < 0 && errno == EINTR)
+            continue;
+        if (r > 0)
+            czytaj_log(&ladowacz_usluga);
+    }
 }
 
 void ladowacz_start(void)
@@ -232,12 +252,14 @@ void ladowacz_start(void)
     if (tryb_ratunkowy) {
         k1_log(TAG, "tryb ratunkowy — bez obrazu sterowników");
         zamknij_kanal();
+        czekaj_koniec_logu();
         return;
     }
     fd = obraz_sterownikow_otworz(&dm_minor, nazwa_dm, sizeof nazwa_dm);
     if (fd < 0) {
         k1_log(TAG, "obraz sterowników niedostępny — działają sterowniki wbudowane");
         zamknij_kanal();
+        czekaj_koniec_logu();
         return;
     }
     k = k1_komunikat_nowy(K1_KOM_LAD_ZAMONTUJ, 0, dm_minor, 0, 0, 0, 0);
@@ -249,6 +271,7 @@ void ladowacz_start(void)
     if (!ok) {
         k1_log(TAG, "montowanie obrazu sterowników nie powiodło się — działają sterowniki wbudowane");
         zamknij_kanal();
+        czekaj_koniec_logu();
         return;
     }
     for (int p = 0; p < LAD_PRZEBIEGI && lad_kanal >= 0; p++) {
@@ -258,15 +281,21 @@ void ladowacz_start(void)
         czekaj_na_zdarzenia();
     }
     hot_dl = 0; /* any uevents drained during cold-plug were already scanned */
+    lad_zalegle = 0;
     zaladuj_testowe(&razem);
     k1_log(TAG, "sterowniki: załadowano %d modułów", razem);
+}
+
+static int ladowacz_wstrzymane(void)
+{
+    return blokada_trwa() || etap_startu() != E_PULPIT;
 }
 
 void ladowacz_modalias(const char *alias)
 {
     if (lad_kanal < 0 || alias == NULL || alias[0] == '\0')
         return;
-    if (blokada_trwa()) {
+    if (ladowacz_wstrzymane()) {
         lad_zalegle = 1;
         return;
     }
@@ -278,7 +307,7 @@ void ladowacz_modalias(const char *alias)
 void ladowacz_okresowe(void)
 {
     struct k1_komunikat odp;
-    if (lad_kanal < 0 || hot_dl == 0 || blokada_trwa())
+    if (lad_kanal < 0 || hot_dl == 0 || ladowacz_wstrzymane())
         return;
     size_t dl = hot_dl;
     hot_dl = 0;
@@ -295,7 +324,7 @@ void ladowacz_okresowe(void)
 void ladowacz_odblokowano(void)
 {
     int razem = 0, dodano = 0;
-    if (lad_kanal < 0 || !lad_zalegle)
+    if (lad_kanal < 0 || !lad_zalegle || ladowacz_wstrzymane())
         return;
     lad_zalegle = 0;
     for (int p = 0; p < 3 && lad_kanal >= 0; p++) {

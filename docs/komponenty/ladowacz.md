@@ -15,15 +15,17 @@ na podstawie `modalias` sprzętu. Dzięki wydzieleniu go poza nadzorcę sam nadz
 - Nadzorca otwiera `sterowniki.img` z miejsca A/B (albo dysku w QEMU), sprawdza go przez `dm-verity` ze skrótem
   w `/rdzen/jadro/sterowniki.skrot` i podaje ładowaczowi deskryptor urządzenia blokowego (`/rdzen/jadro/dev/dm-N`).
 - Ładowacz uruchamia się przed zamknięciem klatki nadzorcy (`ladowacz_przygotuj()`), czeka na jeden komunikat
-  `K1_KOM_LAD_ZAMONTUJ` od UID 0 (albo czyste zamknięcie kanału w trybie ratunkowym i na ISO — wtedy kończy się
-  z kodem 0 bez montowania niczego).
+  `K1_KOM_LAD_ZAMONTUJ` od UID 0 (albo czyste zamknięcie kanału w trybie ratunkowym, na ISO lub przy odrzuconym
+  obrazie — wtedy przed zakończeniem zapisuje `1` do `kernel.modules_disabled` przez prywatne montowanie `proc`
+  (`fsopen`/`fsconfig`/`fsmount`, niedostępne po zamknięciu klatki) i wychodzi z kodem 0 bez montowania niczego).
 - Po zamontowaniu SquashFS (`ro,nosuid,nodev,noexec`) w `/rdzen/jadro/sterowniki` nieodwracalnie zamyka swoją
   klatkę, wczytuje binarny indeks `indeks.bin` (`K1M1`, sprawdzany ściśle w `k1_moduly.c`) i przyjmuje wyłącznie
   prośby od nadzorcy (UID 0).
 - Jądro wymusza podpis kryptograficzny każdego modułu (`CONFIG_MODULE_SIG_FORCE=y`, RSA-2048 + SHA-512 kluczem
   pochodzącym z `K1_KLUCZ_PODPISU`) i nie pozwala na wyładowywanie modułów (`CONFIG_MODULE_UNLOAD=n`).
-- Podczas blokady ekranu (`blokada_trwa()`) nadzorca wstrzymuje ładowanie modułów dla gorąco podłączanych
-  urządzeń USB i wykonuje ponowne skanowanie dopiero po odblokowaniu (`ladowacz_odblokowano()`).
+- Podczas blokady ekranu (`blokada_trwa()`) oraz na ekranie hasła przy starcie i po wylogowaniu (`etap_startu() != E_PULPIT`)
+  nadzorca wstrzymuje ładowanie modułów dla gorąco podłączanych urządzeń i wykonuje ponowne skanowanie dopiero po
+  odblokowaniu albo wejściu na pulpit (`ladowacz_odblokowano()`).
 
 ## Uprawnienia (po zamontowaniu obrazu)
 
@@ -44,20 +46,28 @@ na podstawie `modalias` sprzętu. Dzięki wydzieleniu go poza nadzorcę sam nadz
 | `K1_KOM_LAD_MODUL` | nadzorca → ładowacz | `a` = rodzaj (`K1_LAD_TEST_HWSIM` albo `K1_LAD_TEST_VHCI`), `b` = liczba kart (1…16 dla `hwsim`, 0 dla `vhci`) | wyłącznie obraz testowy: załaduj wirtualny sterownik testowy (`mac80211_hwsim` albo `hci_vhci`) |
 | `K1_KOM_LAD_WYNIK` | ładowacz → nadzorca | `a` = status (0 albo −1), `b` = nowe moduły, `c` = błędy, `d` = łącznie załadowanych | odpowiedź na każdą prośbę (wysyłana dopiero jako UID 116) |
 
-## Kolejność przy starcie
+## Kolejność przy starcie i diagnostyka
 1. Nadzorca skanuje `/rdzen/jadro/sys/devices/**/modalias` w maksymalnie 6 przebiegach (aż przebieg nie załaduje
    nowych modułów), najpierw wysyłając karty graficzne PCI (`bc03`), potem pozostałe szyny i urządzenia, a na końcu
    karty dźwiękowe PCI (`bc04`, żeby `i915`/`amdgpu` zdążyły zarejestrować składnik audio przed `snd_hda_intel`).
 2. Dla `video.ko` ładowacz przekazuje parametr `brightness_switch_enabled=0` (sterowanie jasnością zostaje w K1).
-3. Jeśli `sterowniki.img` nie istnieje (np. na ISO) albo ma zmieniony bajt (odrzucony przez `dm-verity`), K1
-   uruchamia się dalej na sterownikach wbudowanych w `k1.efi`.
+3. Jeśli moduł zwróci `ENODEV` (brak pasującego sprzętu), nie jest już próbowany ponownie. Inne błędy (w tym `ENOENT`
+   przy brakującym symbolu) są logowane, a moduł z niezaładowaną zależnością twardą jest pomijany i może zostać ponowiony,
+   gdy pojawi się nowy moduł.
+4. Jeśli `sterowniki.img` nie istnieje (np. na ISO), w trybie ratunkowym albo przy zmienionym bajcie (odrzuconym przez
+   `dm-verity`), ładowacz blokuje ładowanie modułów (`modules_disabled=1`) i kończy pracę, a K1 uruchamia się dalej na
+   sterownikach wbudowanych w `k1.efi`.
+5. Raport diagnostyczny na pendrive (`raport_sprzet.c`) wypisuje sekcję „Moduły jądra” z listą i rozmiarem wszystkich
+   dynamicznie załadowanych modułów (z `/rdzen/jadro/sys/module/*/initstate` i `coresize`).
 
 ## Testy
 - Na hoście: `test_moduly` (parser `K1M1`, wzorce glob, kolejność zależności i softdepów, cykle, wejścia złośliwe),
-  `fuzz_moduly`, `test_komunikat` (`test_komunikat_ladowacz.c`), `test_uevent` (`MODALIAS=`), `test_filtr` (`wa_ladowacz`).
+  `fuzz_moduly`, `test_komunikat` (`test_komunikat_ladowacz.c`), `test_uevent` (`MODALIAS=`), `test_filtr` (`wa_ladowacz`,
+  w tym zakaz `fsopen`/`fsconfig`/`fsmount` po zamknięciu klatki).
 - W systemie (`testy/system/t_moduly.c`): montowanie `ro,nosuid,nodev,noexec`, klatka `ladowacz` (UID 116, tylko
   `CAP_SYS_MODULE`, `Seccomp`, cgroup), NEGATYWNE: niepodpisany `.ko` i podpisany `.ko` ze zmienionym bajtem odrzucone
   przez jądro (`EKEYREJECTED`), brak ciężkich sterowników obcego sprzętu w `/proc/modules`.
-- QEMU: `test-m1.sh` (w tym `neg-sterowniki-zmienione`: uszkodzony `sterowniki.img` odrzucony, pulpit startuje na
-  wbudowanych), `test-ratunek.sh` (tryb ratunkowy nie montuje obrazu sterowników), `test-wifi.sh`, `test-bluetooth.sh`,
+- QEMU: `test-m1.sh` (w tym `neg-sterowniki-zmienione`: uszkodzony `sterowniki.img` odrzucony, `modules_disabled=1`,
+  pulpit startuje na wbudowanych), `test-ratunek.sh` i `test-wydanie.sh` (tryb ratunkowy blokuje `modules_disabled=1`,
+  w raporcie „Moduły jądra (0)” oraz lista modułów przy zwykłym starcie), `test-wifi.sh`, `test-bluetooth.sh`,
   `test-zgodnosc.sh`.
