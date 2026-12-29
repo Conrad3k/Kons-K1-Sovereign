@@ -182,6 +182,7 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
  * brokers (0.26.0, ADR 0097: a hundred each, so that no zone's number reaches the next group; k1_uslugi.c checks it).
  * 0.31.0 (ADR 0124): the connector of each zone — 6xx, profile K1_PROFIL_LACZNIK + the number (KLATKA_LACZNIK, cgroup
  * lacznik-<nr>), program lacznik; nadzorca starts it when the zone's VMM asks (laczniki.c). */
+#define K1_UID_LADOWACZ 116 /* 0.33.0 (ADR 0134): standalone module loader (not in K1_SYSTEM: nadzorca has no CAP_SYS_MODULE) */
 #define K1_UID_FILMY_STREF 400
 #define K1_UID_POSREDNIK_STREF 500
 #define K1_UID_LACZNIK_STREF 600

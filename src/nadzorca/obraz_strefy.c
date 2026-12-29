@@ -38,40 +38,58 @@ static int pierwszy_blok(int fd)
     return pread(fd, b, sizeof b, 0) == (ssize_t)sizeof b ? 0 : -1;
 }
 
+struct obraz_cel {
+    const char *nazwa;
+    const char *prefiks_dm;
+    int bez_pamieci;
+    int zostaw_dm;
+    int *dm_minor;
+    char *nazwa_dm;
+    size_t nazwa_dm_n;
+};
+
 /* The image `o` from byte `od` of the block device `urz` under dm-verity; its fd, or -1 (logged by the caller). */
-static int ustaw(const char *nazwa, const struct k1_obraz_strefy *o, const char *urz, uint64_t od)
+static int ustaw(const struct obraz_cel *cel, const struct k1_obraz_strefy *o, const char *urz, uint64_t od)
 {
     char sciezka[96], petla[64], dm[64], nazwa_dm[48];
+    const char *pref = DEV "/dm-";
     int fd, loop, wynik;
     snprintf(sciezka, sizeof sciezka, DEV "/%s", urz);
     fd = open(sciezka, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
     if (fd < 0)
         return -1;
-    loop = k1_loop_podlacz(DEV, fd, od, o->bajty, 1, petla, sizeof petla); /* T3: past the page cache */
+    loop = k1_loop_podlacz(DEV, fd, od, o->bajty, cel->bez_pamieci, petla, sizeof petla);
     close(fd);
     if (loop < 0) {
-        k1_log(TAG, "obraz strefy %s: urządzenie loop nieudane (%s)", nazwa, strerror(errno));
+        k1_log(TAG, "obraz %s: urządzenie loop nieudane (%s)", cel->nazwa, strerror(errno));
         return -1;
     }
-    snprintf(nazwa_dm, sizeof nazwa_dm, "k1-strefa-%s-%u", nazwa, licznik++);
+    snprintf(nazwa_dm, sizeof nazwa_dm, "%s-%u", cel->prefiks_dm, licznik++);
     wynik = k1_verity_utworz(DEV, nazwa_dm, petla, o->bloki, o->skrot, dm, sizeof dm);
     close(loop); /* dm-verity holds it now — or nobody, and it goes */
     if (wynik != 0) {
-        k1_log(TAG, "obraz strefy %s: dm-verity nieudane (%s)", nazwa, strerror(errno));
+        k1_log(TAG, "obraz %s: dm-verity nieudane (%s)", cel->nazwa, strerror(errno));
         return -1;
     }
     fd = open(dm, O_RDONLY | O_CLOEXEC);
-    k1_verity_usun(DEV, nazwa_dm); /* deferred: it lives while fd (and the VMMs' copies) do */
-    if (fd >= 0 && pierwszy_blok(fd) != 0) {
-        close(fd);
-        fd = -1;
+    if (!cel->zostaw_dm)
+        k1_verity_usun(DEV, nazwa_dm); /* deferred: it lives while fd (and the VMMs' copies) do */
+    if (fd < 0 || pierwszy_blok(fd) != 0 || strncmp(dm, pref, strlen(pref)) != 0) {
+        if (cel->zostaw_dm)
+            k1_verity_usun(DEV, nazwa_dm);
+        if (fd >= 0)
+            close(fd);
+        return -1;
     }
+    if (cel->dm_minor != NULL)
+        *cel->dm_minor = atoi(dm + strlen(pref));
+    if (cel->nazwa_dm != NULL && cel->nazwa_dm_n > 0)
+        snprintf(cel->nazwa_dm, cel->nazwa_dm_n, "%s", nazwa_dm);
     return fd;
 }
 
-
 /* 1: K1-EFI partition `czesc` holds a slot of this build with the image verified in it (*fd set). */
-static int z_k1_efi(const char *nazwa, const struct k1_obraz_strefy *o, const char *czesc, int *fd)
+static int z_k1_efi(const struct obraz_cel *cel, const struct k1_obraz_strefy *o, const char *czesc, int *fd)
 {
     struct k1_efi e;
     int kolejnosc[2] = { 0, 1 };
@@ -83,21 +101,32 @@ static int z_k1_efi(const char *nazwa, const struct k1_obraz_strefy *o, const ch
         int i = kolejnosc[k];
         const struct k1_manifest *m = &e.slot[i];
         int64_t od = rozruch_to_wydanie(m) ? k1_obraz_strefy_w_miejscu(o, m->fat_bajty, e.uklad.slot_bajty) : -1;
+        const char *urz = czesc;
+        uint64_t off;
+        struct k1_czesc c;
         if (od < 0)
             continue;
-        *fd = ustaw(nazwa, o, czesc, e.uklad.slot_off[i] + (uint64_t)od);
+        off = e.uklad.slot_off[i] + (uint64_t)od;
+        /* A persistent mount (sterowniki.img) opens the whole parent disk read-only at the partition's byte offset so
+         * disk->open_partitions stays 0 and BLKRRPART during reinstall / removal (od_nowa.c) never gets EBUSY. */
+        if (cel->zostaw_dm && k1_czesc_opis(SYS, czesc, &c) == 0 && c.od_512 <= UINT64_MAX / 512 &&
+            c.dl_512 <= UINT64_MAX / 512 && off <= c.dl_512 * 512 && o->bajty <= c.dl_512 * 512 - off) {
+            urz = c.dysk;
+            off += c.od_512 * 512;
+        }
+        *fd = ustaw(cel, o, urz, off);
         if (*fd >= 0) {
-            k1_log(TAG, "obraz strefy %s: miejsce %c na %s (%llu MiB), sprawdzony (dm-verity)", nazwa, "ab"[i], czesc,
+            k1_log(TAG, "obraz %s: miejsce %c na %s (%llu MiB), sprawdzony (dm-verity)", cel->nazwa, "ab"[i], czesc,
                    (unsigned long long)(o->bajty >> 20));
             return 1;
         }
-        k1_log(TAG, "obraz strefy %s w miejscu %c na %s jest zmieniony albo uszkodzony — pominięty", nazwa, "ab"[i], czesc);
+        k1_log(TAG, "obraz %s w miejscu %c na %s jest zmieniony albo uszkodzony — pominięty", cel->nazwa, "ab"[i], czesc);
     }
     return 0;
 }
 
 /* 1: the whole virtio disk `dysk` has exactly the image's size and the image verifies (*fd set). */
-static int z_dysku(const char *nazwa, const struct k1_obraz_strefy *o, const char *dysk, int *fd)
+static int z_dysku(const struct obraz_cel *cel, const struct k1_obraz_strefy *o, const char *dysk, int *fd)
 {
     int urz = otworz_urzadzenie(dysk, O_RDONLY);
     off_t rozm = urz < 0 ? -1 : lseek(urz, 0, SEEK_END);
@@ -105,22 +134,22 @@ static int z_dysku(const char *nazwa, const struct k1_obraz_strefy *o, const cha
         close(urz);
     if (rozm != (off_t)o->bajty)
         return 0;
-    *fd = ustaw(nazwa, o, dysk, 0);
+    *fd = ustaw(cel, o, dysk, 0);
     if (*fd < 0) {
-        k1_log(TAG, "obraz strefy %s na dysku %s jest zmieniony albo uszkodzony — pominięty", nazwa, dysk);
+        k1_log(TAG, "obraz %s na dysku %s jest zmieniony albo uszkodzony — pominięty", cel->nazwa, dysk);
         return 0;
     }
-    k1_log(TAG, "obraz strefy %s: dysk %s (%llu MiB), sprawdzony (dm-verity)", nazwa, dysk,
+    k1_log(TAG, "obraz %s: dysk %s (%llu MiB), sprawdzony (dm-verity)", cel->nazwa, dysk,
            (unsigned long long)(o->bajty >> 20));
     return 1;
 }
 
 /* Looks through SYS/class/block: pass 0 internal K1-EFI, 1 K1-EFI on USB, 2 whole virtio disks. */
-static int znajdz(const char *nazwa, const struct k1_obraz_strefy *o)
+static int znajdz_cel(const struct obraz_cel *cel, const struct k1_obraz_strefy *o)
 {
     int fd = -1;
     if (!rozruch_wydanie_jest()) {
-        k1_log(TAG, "obraz strefy %s: brak identyfikatora wydania", nazwa);
+        k1_log(TAG, "obraz %s: brak identyfikatora wydania", cel->nazwa);
         return -1;
     }
     for (int przebieg = 0; przebieg < 3; przebieg++) {
@@ -133,7 +162,7 @@ static int znajdz(const char *nazwa, const struct k1_obraz_strefy *o)
                 continue;
             if (przebieg == 2) {
                 snprintf(sciezka, sizeof sciezka, SYS "/class/block/%s/partition", n);
-                if (strncmp(n, "vd", 2) == 0 && access(sciezka, F_OK) != 0 && z_dysku(nazwa, o, n, &fd))
+                if (strncmp(n, "vd", 2) == 0 && access(sciezka, F_OK) != 0 && z_dysku(cel, o, n, &fd))
                     break;
                 continue;
             }
@@ -141,7 +170,7 @@ static int znajdz(const char *nazwa, const struct k1_obraz_strefy *o)
             if (k1_czytaj_plik(AT_FDCWD, sciezka, buf, sizeof buf) < 0 || strstr(buf, "\nPARTNAME=K1-EFI\n") == NULL ||
                 k1_dysk_wymienny(SYS, n) != (przebieg == 1))
                 continue;
-            if (z_k1_efi(nazwa, o, n, &fd))
+            if (z_k1_efi(cel, o, n, &fd))
                 break;
         }
         if (d != NULL)
@@ -150,6 +179,29 @@ static int znajdz(const char *nazwa, const struct k1_obraz_strefy *o)
             return fd;
     }
     return -1;
+}
+
+static int znajdz(const char *nazwa, const struct k1_obraz_strefy *o)
+{
+    char opis[48], pref[48];
+    snprintf(opis, sizeof opis, "strefy %s", nazwa);
+    snprintf(pref, sizeof pref, "k1-strefa-%s", nazwa);
+    struct obraz_cel cel = { .nazwa = opis, .prefiks_dm = pref, .bez_pamieci = 1 };
+    return znajdz_cel(&cel, o);
+}
+
+/* 0.33.0 (ADR 0134): sterowniki.img from the active K1-EFI slot or a QEMU virtio disk, verified by dm-verity.
+ * Leaves the dm-verity device alive until ladowacz mounts it (caller then calls k1_verity_usun). */
+int obraz_sterownikow_otworz(int *dm_minor, char *nazwa_dm, size_t nazwa_dm_n)
+{
+    char t[160];
+    struct k1_obraz_strefy o;
+    ssize_t n = k1_czytaj_plik(AT_FDCWD, "/rdzen/jadro/sterowniki.skrot", t, sizeof t);
+    struct obraz_cel cel = { .nazwa = "sterowników", .prefiks_dm = "k1-sterowniki", .bez_pamieci = 0,
+                             .zostaw_dm = 1, .dm_minor = dm_minor, .nazwa_dm = nazwa_dm, .nazwa_dm_n = nazwa_dm_n };
+    if (n <= 0 || k1_obraz_strefy_czytaj(t, (size_t)n, &o) != 0)
+        return -1;
+    return znajdz_cel(&cel, &o);
 }
 
 int obraz_strefy_otworz(const char *nazwa)

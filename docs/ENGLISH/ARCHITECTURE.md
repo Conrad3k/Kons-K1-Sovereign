@@ -18,7 +18,7 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 | `VERSION`, `CHANGELOG.md` | K1 version (SemVer) and change history (each entry has an “Opis w K1:” line, shown in Settings → Updates) |
 | `Makefile` | builds K1 programs (musl) and host tests; lists of tests `TESTY_HOST` and fuzzers `FUZZ` |
 | `src/wspolne/` | shared code: **`k1_uslugi.h` — the single source of truth for services `K1_SYSTEM`, applications `K1_APLIKACJE` and zones `K1_STREFY`** (a new service or app = one row), service protocol `k1_komunikat` (validation per channel in `k1_kom_<kanał>.c`), channels, sandbox, logging, fixed-layout formats (K1-EFI, manifest, announcement, update package, screen description), vault client, file types `K1_TYPY`, SHA-256, AES, SHA-1 |
-| `src/initramfs/`, `src/init/` | `/init` in initramfs (mounts the core via dm-verity, switches root) and `/rdzen/init` — PID 1 (`docs/komponenty/initramfs.md`, `init.md`) |
+| `src/initramfs/`, `src/init/`, `src/ladowacz/` | `/init` in initramfs (mounts the core via dm-verity, switches root), `/rdzen/init` — PID 1 (`docs/komponenty/initramfs.md`, `init.md`), and `/rdzen/system/ladowacz` — isolated loader of signed kernel modules (`ladowacz.md`, ADR 0134) |
 | `src/nadzorca/` | `/rdzen/system/nadzorca` — supervisor: runs services and applications in sandboxes (`KLATKA_<NAZWA>` in `profile.c`), channels (`kanaly.h`), devices, networking, zones, updates (`docs/komponenty/nadzorca.md`) |
 | `src/ekran/`, `src/grafika/`, `src/wejscie/` | the only process with DRM/KMS (window compositing, cursor, zone frames, screen description for tests), renderer and `K1_*` palette, keyboard/mouse/touchpad (`ekran.md`, `wejscie.md`) |
 | `src/gui/`, `src/logowanie/` | desktop: bars, Start menu, icons, pop-ups, window switcher (`gui.md`); password screen (`logowanie.md`) |
@@ -39,7 +39,7 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 | `jadro/` | kernel version (`wersja.env`, also updated by the robot), configuration fragments (`k1.config`, `k1-zamkniete.config`, `strefa.config`), lists of deliberately rejected options, hardware firmware files, PGP keys (`jadro/README.md`, `docs/komponenty/jadro.md`) |
 | `musl/` | C library for K1 programs: version and checksum, PGP key, patches (`musl/README.md`) |
 | `strefy/` | zone images: Debian package tables with checksums — base image (`baza.txt`), browser layer (`przegladarka.txt`) and Store application layers (`discord.txt`, `spotify.txt`, `libreoffice.txt`; ADR 0066 — also updated by the robot), Firefox settings, archive keys (`strefy/README.md`) |
-| `narzedzia/` | host build tools: fonts → bitmaps, the file of spare characters, GRUB boot splash and key card, signing manifests and release announcements, Secure Boot key |
+| `narzedzia/` | host build tools: fonts → bitmaps, the file of spare characters, GRUB boot splash and key card, signing manifests and release announcements, Secure Boot key, module signing key (`klucz_modulow.py`) and `K1M1` module index (`indeks_modulow.py`) |
 | `testy/host/`, `testy/system/`, `testy/qemu/` | host tests and fuzzing; in-system test runner (test image); QEMU test library `k1qemu.py` (`docs/TESTY.md`) |
 | `testy/wzorce/`, `testy/stanowisko/`, `testy/acpi/` | reference screenshots of K1 windows (updated by `scripts/przyjmij-wzorce.sh` after the owner's “OK”); host workbench (Firefox with the zone compositor); simulated battery for QEMU |
 | `scripts/` | build, QEMU, tests, checks, robot (below) |
@@ -54,12 +54,13 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 | Script | What it does |
 |---|---|
 | `przygotuj-srodowisko.sh` | installs Ubuntu packages needed for building and testing |
-| `zbuduj.sh` | everything: `zbuduj-jadro.sh`, `zbuduj-musl.sh`, `zbuduj-obraz.sh` (which calls `zbuduj-mese.sh`, `zbuduj-ffmpeg.sh` and `zbuduj-strefe.sh`), `zbuduj-k1efi.sh`, `zbuduj-iso.sh`, `zbuduj-usb.sh`, as well as `zbuduj-iso.sh --test` and `zbuduj-usb.sh --test` (release test build: images with `k1-test.efi`) |
+| `zbuduj.sh` | everything: `zbuduj-jadro.sh`, `zbuduj-musl.sh`, `zbuduj-obraz.sh` (which calls `zbuduj-mese.sh`, `zbuduj-ffmpeg.sh`, `zbuduj-strefe.sh` and `zbuduj-sterowniki.sh`), `zbuduj-k1efi.sh`, `zbuduj-iso.sh`, `zbuduj-usb.sh`, as well as `zbuduj-iso.sh --test` and `zbuduj-usb.sh --test` (release test build: images with `k1-test.efi`) |
 | `zbuduj-musl.sh` | musl for K1 programs: download (checksum, PGP signature), patches, build → `build/musl` |
 | `zbuduj-mese.sh` | Mesa for the browser zone (fast graphics): sources and meson with checksums in `src/zewnetrzne/mesa/zrodla.txt`; stage 1 — `mesa_clc` with LLVM 18 (build-time only), stage 2 — static libdrm_amdgpu 2.4.134, stage 3 — iris with `intel-virtio-experimental` and radeonsi with `amdgpu-virtio` (ADR 0079), EGL, GBM, without LLVM → `build/mesa/inst`; skips rebuilding when the stamp matches (cached in PR CI) |
 | `zbuduj-ffmpeg.sh` | FFmpeg for the browser zone (ADR 0063 item 7): sources with checksum in `src/zewnetrzne/ffmpeg/zrodla.txt`; only `libavcodec.so.61` and `libavutil.so.59` (H.264, AAC, VA-API, LGPL, no executables) → `build/ffmpeg/inst`; ~1–2 min, skips rebuilding when the stamp matches |
 | `zbuduj-va.sh` | video decoder libraries: libdrm, libva, i965 from Debian packages (checksums in `src/zewnetrzne/va/zrodla.txt`), built statically with our musl → `build/va`; called by `make` |
 | `zbuduj-strefe.sh` | zone base image and browser layer from Debian packages in `strefy/baza.txt` and `strefy/przegladarka.txt` (with checksums) |
+| `zbuduj-sterowniki.sh` | (ADR 0134) builds `sterowniki.img` (and `sterowniki-test.img` with test-only `mac80211_hwsim` and `hci_vhci`): signed `.ko` modules, binary `K1M1` `indeks.bin`, and card firmware (`firmware/`) in SquashFS + `dm-verity` |
 | `odswiez-strefe.py` | refreshes zone package tables (`strefy/baza.txt`, `strefy/przegladarka.txt`, Store application layers — `strefy/discord.txt` and others) with the latest versions from Debian; `--tylko-aplikacje` refreshes only application layers against the current base (versioned dependencies checked against the base versions); used by both robots |
 | `aplikacje-sklepu.py` | Store applications with a layer to build: zone number and image from `K1_STREFY` (`SKLEP` rows with a `strefy/<obraz>.txt` table; `--warstwy` also includes English `<obraz>-en`, ADR 0103) — used by `zbuduj-strefe.sh`, `zbuduj-aplikacje.sh`, `wersje-aplikacji.py` and `katalog-sklepu.py` |
 | `zgodnosc-bazy.py` | (ADR 0073) **base compatibility**: SHA-256 of the Debian release and package names in `strefy/baza.txt` — used by `zbuduj-obraz.sh` (core `/rdzen/strefy/baza.zgodnosc`, test catalogues), `zbuduj-aplikacje.sh` and `robot.sh` |
@@ -71,9 +72,9 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 | `zbuduj-k1efi.sh` | sealed kernel `k1.efi` (command line from `jadro/cmdline-wydanie` and core embedded inside), Secure Boot signature (ADR 0022); ADR 0059: also builds `k1-test.efi` with `console=ttyS0` — only for release test builds |
 | `zbuduj-usb.sh` | USB stick image: K1-EFI in format 2 (A/B, grubenv, layout block) + K1-DANE (ADR 0016, 0022); `--test`: `k1-<wersja>-test-usb.img` with `k1-test.efi` (without update package or announcements) |
 | `zbuduj-iso.sh` | ISO image for virtual machines (GRUB UEFI/BIOS → `k1.efi`; ADR 0010); `--test`: `k1-<wersja>-test.iso` with `k1-test.efi` |
-| `zbuduj-jadro.sh` | downloads the kernel (checksum + PGP signature), configures it, verifies the fragment, compiles it |
-| `zbuduj-obraz.sh` | compiles programs, checks binaries, assembles `initramfs.cpio` and SquashFS images |
-| `uruchom-qemu.sh` | runs K1 in QEMU (serial log to file, monitor to socket); `--iso FILE [--uefi] [--vga virtio]` — boot from ISO |
+| `zbuduj-jadro.sh` | downloads the kernel (checksum + PGP signature), configures it, verifies the fragment, compiles `bzImage` and `.ko` modules, and signs them with K1's key |
+| `zbuduj-obraz.sh` | compiles programs, checks binaries, assembles `initramfs.cpio`, SquashFS images and `sterowniki.img` |
+| `uruchom-qemu.sh` | runs K1 in QEMU (serial log to file, monitor to socket); `--iso FILE [--uefi] [--vga virtio]` — boot from ISO; `--sterowniki FILE\|-` — drivers image on virtio disk (`0x18`) |
 | `zrzut-ekranu.sh` | captures a screenshot of a running VM (PNG) |
 | `testy.sh`, `test-*.sh` (including `test-ratunek.sh`, `test-tpm.sh`, `test-wydanie.sh`, `test-obok.sh`, `test-powrot.sh`, `test-powitanie.sh`, `test-jezyk.sh`), `stanowisko.sh`, `arkusz-wzorcow.py`, `przyjmij-wzorce.sh` | tests (what CI runs) — what each script verifies: [`docs/TESTY.md`](../TESTY.md) |
 | `robot.sh`, `porownaj-jadro.sh` | update robot (ADR 0047): new kernel and zone packages, configuration comparison for a new kernel series (`docs/komponenty/robot.md`) |
@@ -84,14 +85,14 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 | `nastepna-wersja.sh` | (ADR 0090) next free number in the current MINOR — shared counter across both channels: tags `k1-v<MINOR>.*` and `VERSION` on `main` and `beta` |
 | `pliki-wydania.sh`, `notatki-wydania.py` | release files, title and GitHub release notes for `k1.yml` (English first, Polish below) — Main and Beta (title with “BETA”, without format-1 announcement; Beta announcement and catalogue also go to `k1-galaz-beta`) |
 | `synchronizuj-bete.sh`, `scal-galezie.py`, `beta-rowna-glownej.sh` | (ADR 0090, D6) start of a Beta session: creates a working branch from `origin/beta` + merges `origin/main` while resolving `VERSION` (higher version) and `CHANGELOG.md` (ordered by version number) conflicts; checks for the robot whether Beta has any changes ahead of Main |
-| `oprogramowanie-kart.sh` | Wi-Fi hardware firmware files and wireless regulatory database for the kernel (table `jadro/oprogramowanie-kart.txt`, SHA-256 checksums) |
+| `oprogramowanie-kart.sh` | hardware firmware files and wireless regulatory database (table `jadro/oprogramowanie-kart.txt`, SHA-256 checksums): CPU microcode into the kernel, card firmware into `sterowniki.img` |
 | `mikrokod-intela.sh` | Intel processor microcode for the kernel from Debian's package (table `jadro/mikrokod-intela.txt`, version and checksum in `jadro/wersja.env`; ADR 0119) |
 | `latki-jadra.sh` | applies K1's patches from `jadro/latki/` to the kernel sources; leaves out one that does not fit, with a warning for the robot (ADR 0119) |
 | `uslugi-systemu.sh` | list of system service names from `K1_SYSTEM` (for `Makefile` and `zbuduj-obraz.sh` — single list) |
 | `ppm-na-png.py` | host graphics preview: PPM → PNG |
 | `sprawdz-binaria.sh`, `sprawdz-konfiguracje-jadra.sh`, `sprawdz-kspp.sh` | security checks |
 | `sprawdz-ioctle.py` | compares GPU `ioctl` whitelists in sandboxes (`src/nadzorca/ioctle_karty.h`) against what `ekran`, `filmy` and `posrednik` actually call in code — on every image build (ADR 0097) |
-| `sprawdz-wywolania.py` | compares syscall and `ioctl` lists of `nadzorca` and PID 1 (`wywolania.h`) against what their code actually uses — on every image build (ADR 0112) |
+| `sprawdz-wywolania.py` | compares syscall and `ioctl` lists of `nadzorca`, `ladowacz` and PID 1 (`wywolania.h`) against what their code actually uses — on every image build (ADR 0112, 0134) |
 | `sprawdz-powtarzalnosc.sh` | runs a second build in a separate directory and compares checksums (reproducibility) |
 | `sprawdz-czytelnosc.py` | readability rules (`AGENTS.md`): file and function size limits, docs for every service, app and message, “Temporary” entries, ADR index, existing paths in docs, every script/test/fuzzer documented, version state in the manual (`docs/INSTRUKCJA.md`) and roadmap, `AGENTS.md` guide aligned with the skill, impersonal documentation — first step of `test-m1.sh` |
 | `wspolne.sh` | shared script helpers: `make_jadra` (make in kernel dir), `grub_poczatek` (header of every `grub.cfg`), `verity`, `obraz_fat`, `efi_podpisane`, `bateria_aml`, `zamknij_qemu` (shuts down test VM), `log_k1` (log stripped of kernel messages interleaved mid-line) |
@@ -99,31 +100,32 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 ## How the Image Is Built
 
 ```
-jadro/wersja.env ──► download + SHA-256 + PGP signature ──► allnoconfig + jadro/k1.config ──► bzImage
+jadro/wersja.env ──► download + SHA-256 + PGP signature ──► allnoconfig + jadro/k1.config ──► bzImage + signed .ko
                                                           └► allnoconfig + jadro/strefa.config ──► strefa-jadro ──► /rdzen/strefy/jadro
                                                             (verifies every option)        └► UAPI headers, gen_init_cpio
 IBM Plex (fonts-ibm-plex) ──► narzedzia/czcionki.c (FreeType, host; styles × scales, ADR 0089) ──► build/gen/k1_czcionki_dane.c
 IBM Plex + strefy/czcionki.txt (Noto Sans CJK, Noto Color Emoji) ──► narzedzia/znaki.c (host, ADR 0123) ──► /rdzen/czcionki/znaki
 musl/wersja.env ──► download + SHA-256 + PGP signature + musl/latki ──► build/musl (libc.a, musl-gcc)
 src/ ──► build/musl/bin/musl-gcc (static-pie, SPEC §11 flags, _FORTIFY_SOURCE=3 from src/zewnetrzne/fortify-headers)
-         ──► k1-initramfs, init, nadzorca, services from K1_SYSTEM, apps from K1_APLIKACJE, k1-test-systemu
+         ──► k1-initramfs, init, ladowacz, nadzorca, services from K1_SYSTEM, apps from K1_APLIKACJE, k1-test-systemu
          ──► ELF and fortify trap checks (sprawdz-binaria.sh)
                      initramfs.cpio  ◄── /init (k1-initramfs)
-                     rdzen.squashfs  ◄── init, system/{nadzorca + services from K1_SYSTEM}, aplikacje/{from K1_APLIKACJE},
-                                         directories jadro/{dev,proc,sys}, strefy/{jadro, baza.skrot, baza.zgodnosc,
-                                         przegladarka.skrot (ADR 0050, 0066, 0073), dysk.img — empty zone disk, mke2fs at build time}
+                     sterowniki.img  ◄── signed .ko + indeks.bin (K1M1) + firmware/ (SquashFS zstd + dm-verity, ADR 0134)
+                     rdzen.squashfs  ◄── init, system/{nadzorca, ladowacz + services from K1_SYSTEM}, aplikacje/{from K1_APLIKACJE},
+                                         directories jadro/{dev,proc,sys,sterowniki} + jadro/sterowniki.skrot, strefy/{jadro, baza.skrot,
+                                         baza.zgodnosc, przegladarka.skrot (ADR 0050, 0066, 0073), dysk.img — empty zone disk, mke2fs at build time}
                      strefa-baza.img, strefa-przegladarka.img, strefa-<aplikacja>.img ◄── Debian packages + gosc,
                                          kompozytor, przekaznik, agent + our Mesa and FFmpeg (SquashFS zstd, 128 KiB blocks)
-                                         + dm-verity tree; base and browser in slot A/B after k1.efi, Store apps
+                                         + dm-verity tree; drivers, base and browser in slot A/B after k1.efi, Store apps
                                          in releases and in the vault
-                     rdzen-test.squashfs ◄── + system/test-systemu (+ file with “#!” for negative test)
+                     rdzen-test.squashfs ◄── + system/test-systemu (+ file with “#!” and unsigned .ko for negative tests)
                      k1.efi ◄── same kernel + built-in command line (noinitrd) + initramfs with rdzen.squashfs,
                                 Secure Boot signature (key from K1_KLUCZ_PODPISU; without it — developer key)
-                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + k1.efi; without browser image (K1 kernel has no
-                                         CD driver; ADR 0050)
+                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + k1.efi; without sterowniki.img or browser image (K1 kernel has no
+                                         CD driver; ADR 0050, 0134)
                      k1-<wersja>-usb.img ◄── GPT: K1-EFI 1600 MiB (shim, GRUB, MokManager, grubenv, /k1/a.img = FAT with k1.efi
-                                                  + browser image with dm-verity tree; /k1/b.img; 768 MiB slots
-                                                  since step 4b) + K1-DANE; on disk K1-EFI is 3 GiB (with staging area)
+                                                  + sterowniki.img + base image + browser layer with dm-verity trees; /k1/b.img;
+                                                  768 MiB slots) + K1-DANE; on disk K1-EFI is 3 GiB (with staging area)
                                                   + K1-DANE
                      k1-<wersja>-test.iso, k1-<wersja>-test-usb.img ◄── same with k1-test.efi (serial port log;
                                                   ADR 0059) — QEMU tests only, never released
@@ -257,7 +259,7 @@ Details of flows that cross multiple parts of the system (summary: `AGENTS.md` �
 
 **Release chain (ADR 0056):** over the network K1 reads `k1-ogloszenie2.bin` (format 2 with signing timestamp, valid for 7 days; format-1 `k1-ogloszenie.bin` stays byte-for-byte compatible for older K1 builds — verified by a frozen reader in `testy/host/zgodnosc/`, never change format 1); the “Daily announcement” (`ogloszenie.yml`) workflow re-signs it daily; the download zone appends a **footer** containing the HTTPS server's `Date` header (`k1_stopka.h`), which is used to calculate expiry and delays; a downloaded version waits **20 minutes** (release delay, owner decision D1) and is confirmed only when an announcement for the same release is still present after the delay (staging marker format 2) — an older one withdraws it; “Install now” in Settings → Updates skips the remaining delay at the user's choice (`K1_AKT_P_ZAINSTALUJ_TERAZ` → `K1_INST_SIEC_TERAZ`, ADR 0074). GitHub Actions are pinned by full commit hash (Dependabot).
 
-**Release image (ADR 0059):** `k1.efi` uses `jadro/cmdline-wydanie` (`console=ttynull panic=60`) — nothing is written to the serial port; `scripts/zbuduj-k1efi.sh` also builds a **release test copy** `k1-test.efi` (same command line + `console=ttyS0 panic=-1`) and from it `k1-<wersja>-test.iso` and `-test-usb.img` (`zbuduj-iso.sh --test`, `zbuduj-usb.sh --test`) — QEMU ISO/USB tests (`test-m4`, `-m5`, `-m5f`, `-m6`, `test-ratunek`) use these, while releases and PR artefacts do not. The release image is verified by `test-wydanie.sh` (screenshots, empty serial port). `mac80211_hwsim` exists only in `bzImage` (`k1-zamkniete.config`).
+**Release image (ADR 0059):** `k1.efi` uses `jadro/cmdline-wydanie` (`console=ttynull panic=60`) — nothing is written to the serial port; `scripts/zbuduj-k1efi.sh` also builds a **release test copy** `k1-test.efi` (same command line + `console=ttyS0 panic=-1`) and from it `k1-<wersja>-test.iso` and `-test-usb.img` (`zbuduj-iso.sh --test`, `zbuduj-usb.sh --test`) — QEMU ISO/USB tests (`test-m4`, `-m5`, `-m5f`, `-m6`, `test-ratunek`) use these, while releases and PR artefacts do not. The release image is verified by `test-wydanie.sh` (screenshots, empty serial port). Test-only modules (`mac80211_hwsim`, `hci_vhci`) exist only in `sterowniki-test.img` (`k1-zamkniete.config` disables them in releases).
 “Save a report to a USB stick” works from rescue mode and from Settings → About (`src/nadzorca/raport.c`, `INST_START` `a` = `K1_INST_RAPORT`; “Sprzęt” hardware section in `raport_sprzet.c`: DMI, CPUID, PCI, USB, ACPI, I2C, input, sound, disk map; the report first requests the disk map).
 
 **Disk map and boot entry (ADR 0072, correcting ADR 0018):** foreign partition tables are read by the disk writer in `K1_INST_MAPA` mode (disks opened `O_RDONLY`, memfd `k1_mapa.h`, parser `src/instalator/gpt_czytaj.c`, types in `K1_RODZAJE_CZESCI`); `nadzorca` (`inst_mapa.c`) validates the map (`k1_mapa_sprawdz`) and sends `INST_MAPA`/`INST_CZESC` to the window — raw partition names from the disk never leave the sandbox; the window shows a bar + legend (`mapa_dysku.c`), and “Erase all and install” is never the default. After installation `nadzorca` (`efi_wpis.c`, in `inst_koniec` after `BLKRRPART`) writes `Boot####` “Kons K1” → `HD(GUID K1-EFI)`/shim in `EFI/BOOT`, placing it first in `BootOrder` (pure bytes: `k1_efi_wpis.c`, `test_efi_wpis` verified against `efibootmgr`); on confirmed boot from disk, a missing entry is restored at the end of `BootOrder`. Tested by `scripts/test-obok.sh` (OVMF with persistent variables, `uruchom-qemu.sh --kolejnosc-uefi` without bootindex, checked with `virt-fw-vars --print -v` on the host).

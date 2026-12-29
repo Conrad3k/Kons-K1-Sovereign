@@ -1,0 +1,63 @@
+# Komponent: ładowacz (`/rdzen/system/ladowacz`)
+
+| | |
+|---|---|
+| **Status** | ZAIMPLEMENTOWANE — testy na hoście (`test_moduly`, `fuzz_moduly`, `test_filtr`, `test_komunikat`), w systemie (`t_moduly`) i QEMU (`test-m1.sh`, `test-wifi.sh`, `test-bluetooth.sh`, `test-zgodnosc.sh`, `test-ratunek.sh`) |
+| **Pliki** | `src/ladowacz/main.c` (proces), `src/ladowacz/wywolania.h` (wywołania jądra), `src/wspolne/k1_moduly.{c,h}` (indeks `K1M1`, wzorce, plan zależności), `src/wspolne/k1_kom_ladowacz.c` (komunikaty), `src/nadzorca/ladowacz.c` (uruchamianie, skanowanie, gorące podłączanie), `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py`, `scripts/zbuduj-sterowniki.sh` |
+| **Decyzje** | ADR 0134 (modularność jądra), ADR 0112 (klatka nadzorcy) |
+
+## Cel
+Jedyny proces w systemie, który montuje obraz sterowników (`sterowniki.img`) i ładuje podpisane moduły jądra (`.ko`)
+na podstawie `modalias` sprzętu. Dzięki wydzieleniu go poza nadzorcę sam nadzorca nadal nie ma `CAP_SYS_MODULE`,
+`mount` ani `finit_module`.
+
+## Granica zaufania
+- Nadzorca otwiera `sterowniki.img` z miejsca A/B (albo dysku w QEMU), sprawdza go przez `dm-verity` ze skrótem
+  w `/rdzen/jadro/sterowniki.skrot` i podaje ładowaczowi deskryptor urządzenia blokowego (`/rdzen/jadro/dev/dm-N`).
+- Ładowacz uruchamia się przed zamknięciem klatki nadzorcy (`ladowacz_przygotuj()`), czeka na jeden komunikat
+  `K1_KOM_LAD_ZAMONTUJ` od UID 0 (albo czyste zamknięcie kanału w trybie ratunkowym i na ISO — wtedy kończy się
+  z kodem 0 bez montowania niczego).
+- Po zamontowaniu SquashFS (`ro,nosuid,nodev,noexec`) w `/rdzen/jadro/sterowniki` nieodwracalnie zamyka swoją
+  klatkę, wczytuje binarny indeks `indeks.bin` (`K1M1`, sprawdzany ściśle w `k1_moduly.c`) i przyjmuje wyłącznie
+  prośby od nadzorcy (UID 0).
+- Jądro wymusza podpis kryptograficzny każdego modułu (`CONFIG_MODULE_SIG_FORCE=y`, RSA-2048 + SHA-512 kluczem
+  pochodzącym z `K1_KLUCZ_PODPISU`) i nie pozwala na wyładowywanie modułów (`CONFIG_MODULE_UNLOAD=n`).
+- Podczas blokady ekranu (`blokada_trwa()`) nadzorca wstrzymuje ładowanie modułów dla gorąco podłączanych
+  urządzeń USB i wykonuje ponowne skanowanie dopiero po odblokowaniu (`ladowacz_odblokowano()`).
+
+## Uprawnienia (po zamontowaniu obrazu)
+
+| Warstwa | Co zostaje |
+|---|---|
+| UID / GID | `116` (`K1_UID_LADOWACZ`), bez grup dodatkowych |
+| Capabilities | wyłącznie `CAP_SYS_MODULE` (także w zbiorze granicznym `CapBnd`); `CapInh = CapAmb = 0`, `NO_NEW_PRIVS`, `SECBIT_NOROOT` zablokowane |
+| Landlock | wyłącznie odczyt katalogu `/rdzen/jadro/sterowniki`; zakaz sieci TCP, sygnałów i abstrakcyjnych gniazd UNIX |
+| seccomp | baza bez `execve`/`execveat` + warunkowo `openat` (tylko `O_RDONLY`, bez `O_CREAT`/`O_TRUNC`/`O_APPEND`) i `finit_module` (`flags == 0`). Zgodność z kodem pilnuje `scripts/sprawdz-wywolania.py` |
+| cgroup i limity | `/ladowacz`: 32 MiB pamięci, `pids.max = 1`, `RLIMIT_CORE = 0`, `RLIMIT_FSIZE = 0`, `RLIMIT_NOFILE = 16`, `PR_SET_DUMPABLE = 0` |
+
+## Kanał (`K1_KIER_DO_LADOWACZA` / `K1_KIER_OD_LADOWACZA`, fd 3)
+
+| Komunikat | Kierunek | Pola i deskryptor | Znaczenie |
+|---|---|---|---|
+| `K1_KOM_LAD_ZAMONTUJ` | nadzorca → ładowacz | `a` = numer `dm-N` (0…1023), deskryptor urządzenia blokowego | raz przy starcie: zamontuj obraz sterowników, zamknij klatkę, wczytaj `indeks.bin` |
+| `K1_KOM_LAD_ALIAS` | nadzorca → ładowacz | `a` = długość paczki w bajtach (1…65536), zapieczętowany `memfd` z napisami `modalias` rozdzielonymi zerami | dopasuj moduły i załaduj w kolejności zależności (hard deps → pre-softdeps → moduł → post-softdeps) |
+| `K1_KOM_LAD_MODUL` | nadzorca → ładowacz | `a` = rodzaj (`K1_LAD_TEST_HWSIM` albo `K1_LAD_TEST_VHCI`), `b` = liczba kart (1…16 dla `hwsim`, 0 dla `vhci`) | wyłącznie obraz testowy: załaduj wirtualny sterownik testowy (`mac80211_hwsim` albo `hci_vhci`) |
+| `K1_KOM_LAD_WYNIK` | ładowacz → nadzorca | `a` = status (0 albo −1), `b` = nowe moduły, `c` = błędy, `d` = łącznie załadowanych | odpowiedź na każdą prośbę (wysyłana dopiero jako UID 116) |
+
+## Kolejność przy starcie
+1. Nadzorca skanuje `/rdzen/jadro/sys/devices/**/modalias` w maksymalnie 6 przebiegach (aż przebieg nie załaduje
+   nowych modułów), najpierw wysyłając karty graficzne PCI (`bc03`), potem pozostałe szyny i urządzenia, a na końcu
+   karty dźwiękowe PCI (`bc04`, żeby `i915`/`amdgpu` zdążyły zarejestrować składnik audio przed `snd_hda_intel`).
+2. Dla `video.ko` ładowacz przekazuje parametr `brightness_switch_enabled=0` (sterowanie jasnością zostaje w K1).
+3. Jeśli `sterowniki.img` nie istnieje (np. na ISO) albo ma zmieniony bajt (odrzucony przez `dm-verity`), K1
+   uruchamia się dalej na sterownikach wbudowanych w `k1.efi`.
+
+## Testy
+- Na hoście: `test_moduly` (parser `K1M1`, wzorce glob, kolejność zależności i softdepów, cykle, wejścia złośliwe),
+  `fuzz_moduly`, `test_komunikat` (`test_komunikat_ladowacz.c`), `test_uevent` (`MODALIAS=`), `test_filtr` (`wa_ladowacz`).
+- W systemie (`testy/system/t_moduly.c`): montowanie `ro,nosuid,nodev,noexec`, klatka `ladowacz` (UID 116, tylko
+  `CAP_SYS_MODULE`, `Seccomp`, cgroup), NEGATYWNE: niepodpisany `.ko` i podpisany `.ko` ze zmienionym bajtem odrzucone
+  przez jądro (`EKEYREJECTED`), brak ciężkich sterowników obcego sprzętu w `/proc/modules`.
+- QEMU: `test-m1.sh` (w tym `neg-sterowniki-zmienione`: uszkodzony `sterowniki.img` odrzucony, pulpit startuje na
+  wbudowanych), `test-ratunek.sh` (tryb ratunkowy nie montuje obrazu sterowników), `test-wifi.sh`, `test-bluetooth.sh`,
+  `test-zgodnosc.sh`.

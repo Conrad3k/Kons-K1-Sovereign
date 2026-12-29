@@ -57,7 +57,7 @@ KOMUNIKAT := src/wspolne/k1_komunikat.c src/wspolne/k1_kom_ekran.c src/wspolne/k
              src/wspolne/k1_kom_wifi.c src/wspolne/k1_wifi.c src/wspolne/k1_kom_strefa.c src/wspolne/k1_opis.c \
              src/wspolne/k1_kom_filmy.c src/wspolne/k1_filmy.c src/wspolne/k1_kom_posrednik.c src/wspolne/k1_posrednik.c src/wspolne/k1_rodziny_kart.c src/wspolne/k1_kom_pobrane.c src/wspolne/k1_pliki_strefy.c src/wspolne/k1_schowek.c \
              src/wspolne/k1_kom_dzwiek.c src/wspolne/k1_kom_muzyka.c src/wspolne/k1_kom_sen.c src/wspolne/k1_kom_lacznik.c \
-             src/wspolne/k1_kom_bluetooth.c src/wspolne/k1_bt.c src/wspolne/k1_kom_powiad.c src/wspolne/k1_napis.c
+             src/wspolne/k1_kom_bluetooth.c src/wspolne/k1_bt.c src/wspolne/k1_kom_powiad.c src/wspolne/k1_kom_ladowacz.c src/wspolne/k1_napis.c
 # 0.29.5 (ADR 0112): what a process gives up for good — the services' sandbox, nadzorca's and PID 1's
 KLATKA  := src/wspolne/k1_uprawnienia.c src/wspolne/k1_filtr.c
 # Services (M3): protocol, channels, sandbox.
@@ -93,7 +93,7 @@ USLUGI_SYSTEMU := $(shell sh scripts/uslugi-systemu.sh)
 ifneq ($(.SHELLSTATUS),0)
 $(error K1_SYSTEM (src/wspolne/k1_uslugi.h): scripts/uslugi-systemu.sh nie rozumie wiersza)
 endif
-PROGRAMY := $(BIN)/k1-initramfs $(BIN)/init $(BIN)/nadzorca $(addprefix $(BIN)/,$(USLUGI_SYSTEMU)) $(APLIKACJE) \
+PROGRAMY := $(BIN)/k1-initramfs $(BIN)/init $(BIN)/nadzorca $(BIN)/ladowacz $(addprefix $(BIN)/,$(USLUGI_SYSTEMU)) $(APLIKACJE) \
             $(BIN)/strefa $(BIN)/lacznik $(BIN)/gosc $(BIN)/kompozytor $(BIN)/przekaznik $(BIN)/agent $(BIN)/otworz-link $(BIN)/k1-test-systemu
 
 # 0.13.2 step 4: the zone's VA driver (its rule below, with the zone's programs)
@@ -130,7 +130,7 @@ $(OKNO_PROBNE): testy/strefa/okno_probne.c | $(OBJ) $(MUSL)
 # Our musl (0.9.0 step 4): built when musl/ changes; every program is built again with a new one.
 $(MUSL): musl/wersja.env $(wildcard musl/latki/*.patch) scripts/zbuduj-musl.sh
 	K1_BUDOWA=$(abspath $(BUDOWA)) sh scripts/zbuduj-musl.sh
-$(PROGRAMY) $(OBJ)/init-symbole $(OBJ)/nadzorca-symbole $(OBJ)/proba_fortify: $(MUSL) $(wildcard src/zewnetrzne/fortify-headers/include/*.h src/zewnetrzne/fortify-headers/include/*/*.h)
+$(PROGRAMY) $(OBJ)/init-symbole $(OBJ)/nadzorca-symbole $(OBJ)/ladowacz-symbole $(OBJ)/proba_fortify: $(MUSL) $(wildcard src/zewnetrzne/fortify-headers/include/*.h src/zewnetrzne/fortify-headers/include/*/*.h)
 # the probe of _FORTIFY_SOURCE with the flags of the K1 programs (scripts/sprawdz-binaria.sh runs it)
 $(OBJ)/proba_fortify: testy/host/proba_fortify.c | $(OBJ)
 	$(CC_K1) $(CFLAGS_K1) -o $@ testy/host/proba_fortify.c $(LDFLAGS_K1)
@@ -188,14 +188,19 @@ $(GEN)/start/tryby.txt: $(OBJ)/ekran_startowy $(OBJ)/ekran_klucza | $(GEN)
 $(BIN)/k1-initramfs: src/initramfs/main.c src/wspolne/k1_verity.c src/wspolne/k1_verity.h $(WSPOLNE) $(NAGL) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ src/initramfs/main.c src/wspolne/k1_verity.c $(WSPOLNE) $(LDFLAGS_K1)
 
-# 0.29.5 (ADR 0112): init and nadzorca with their symbols first — scripts/sprawdz-wywolania.py reads the numbers of their
+# 0.29.5 (ADR 0112): init, nadzorca and ladowacz with their symbols first — scripts/sprawdz-wywolania.py reads the numbers of their
 # system calls (scripts/zbuduj-obraz.sh); the program itself without them, as every other
 Z_SYMBOLAMI := $(filter-out -s,$(LDFLAGS_K1))
-$(BIN)/init $(BIN)/nadzorca: $(BIN)/%: $(OBJ)/%-symbole | $(BIN)
+$(BIN)/init $(BIN)/nadzorca $(BIN)/ladowacz: $(BIN)/%: $(OBJ)/%-symbole | $(BIN)
 	strip -s -o $@ $<
 
 $(OBJ)/init-symbole: src/init/main.c src/init/wywolania.h $(KLATKA) $(WSPOLNE) $(NAGL) | $(OBJ)
 	$(CC_K1) $(CFLAGS_K1) -o $@ src/init/main.c $(KLATKA) $(WSPOLNE) $(Z_SYMBOLAMI)
+
+$(OBJ)/ladowacz-symbole: src/ladowacz/main.c src/ladowacz/wywolania.h src/wspolne/k1_moduly.c $(KLATKA) $(WSPOLNE) \
+		src/wspolne/k1_kanal.c src/wspolne/k1_odbior.c src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_uslugi.c $(NAGL) | $(OBJ)
+	$(CC_K1) $(CFLAGS_K1) -o $@ src/ladowacz/main.c src/wspolne/k1_moduly.c $(KLATKA) $(WSPOLNE) \
+		src/wspolne/k1_kanal.c src/wspolne/k1_odbior.c src/wspolne/k1_memfd.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_uslugi.c $(Z_SYMBOLAMI)
 
 # nadzorca in modules (0.6.0, ADR 0019): main.c (loop), uslugi, profile, urzadzenia, skarb, instalacja, zasoby,
 # test; pure parts with host tests: bateria, dyski, uevent.
@@ -404,8 +409,8 @@ $(GEN)/k1_jezyk_dane.c: scripts/jezyki.py $(wildcard jezyki/angielski/*.txt src/
 	python3 -I scripts/jezyki.py generuj . > $@.tmp && mv $@.tmp $@
 
 TEST_SYS := $(sort $(wildcard testy/system/*.c))
-$(BIN)/k1-test-systemu: $(TEST_SYS) testy/system/k1_test.h testy/system/t_bt.h testy/udawane_hid.h src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -o $@ $(TEST_SYS) src/wspolne/k1_nl.c src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+$(BIN)/k1-test-systemu: $(TEST_SYS) testy/system/k1_test.h testy/system/t_bt.h testy/udawane_hid.h src/wspolne/k1_moduly.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -o $@ $(TEST_SYS) src/wspolne/k1_moduly.c src/wspolne/k1_nl.c src/wspolne/k1_sha1.c src/wspolne/k1_aes.c src/wspolne/k1_dzwiek.c src/wspolne/k1_korektor.c src/wspolne/k1_przestrzen.c src/wspolne/k1_prz_licz.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 $(BIN) $(OBJ) $(GEN):
 	mkdir -p $@
@@ -413,6 +418,9 @@ $(BIN) $(OBJ) $(GEN):
 # --- testy na hoście ---
 $(OBJ)/test_cmdline: testy/host/test_cmdline.c src/wspolne/k1_cmdline.c src/wspolne/k1_cmdline.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_cmdline.c src/wspolne/k1_cmdline.c
+
+$(OBJ)/test_moduly: testy/host/test_moduly.c src/wspolne/k1_moduly.c src/wspolne/k1_moduly.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_moduly.c src/wspolne/k1_moduly.c
 
 $(OBJ)/test_zdarzenie: testy/host/test_zdarzenie.c src/wspolne/k1_zdarzenie.c src/wspolne/k1_zdarzenie.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_zdarzenie.c src/wspolne/k1_zdarzenie.c
@@ -517,7 +525,7 @@ $(OBJ)/test_posrednik: testy/host/test_posrednik.c $(KOMUNIKAT) $(NAGL) testy/ho
 # 0.16.5 (the GPU report K2, S3): the broker's fences — in order per timeline, moved, never ending the broker
 # 0.26.0 (ADR 0097): the seccomp filters of the sandbox, run by an interpreter; the graphics card's ioctls of each service
 # 0.29.5 (ADR 0112): and nadzorca's filter with every profile in it (src/nadzorca/profile.c)
-$(OBJ)/test_filtr: testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/profile.c src/wspolne/k1_rodziny_kart.c $(wildcard src/nadzorca/*.h) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+$(OBJ)/test_filtr: testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/profile.c src/wspolne/k1_rodziny_kart.c $(wildcard src/nadzorca/*.h) src/ladowacz/wywolania.h $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -Isrc/nadzorca -o $@ testy/host/test_filtr.c src/wspolne/k1_filtr.c src/nadzorca/profile.c src/wspolne/k1_rodziny_kart.c
 # the same lists as numbers: scripts/sprawdz-ioctle.py compares them with the built programs (scripts/zbuduj-obraz.sh)
 $(OBJ)/wypisz_ioctle: testy/host/wypisz_ioctle.c src/nadzorca/ioctle_karty.h $(NAGL) | $(OBJ)
@@ -525,8 +533,8 @@ $(OBJ)/wypisz_ioctle: testy/host/wypisz_ioctle.c src/nadzorca/ioctle_karty.h $(N
 # 0.29.5: the walk over netlink's messages (nadzorca: addresses, Wi-Fi)
 $(OBJ)/test_nl: testy/host/test_nl.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_nl.c src/wspolne/k1_nl.c
-# the calls of nadzorca and of PID 1, for scripts/sprawdz-wywolania.py
-$(OBJ)/wypisz_wywolania: testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c src/nadzorca/wywolania.h src/init/wywolania.h $(NAGL) | $(OBJ)
+# the calls of nadzorca, ladowacz and PID 1, for scripts/sprawdz-wywolania.py
+$(OBJ)/wypisz_wywolania: testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c src/nadzorca/wywolania.h src/init/wywolania.h src/ladowacz/wywolania.h $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -isystem $(NAGLOWKI) -o $@ testy/host/wypisz_wywolania.c src/wspolne/k1_filtr.c
 $(OBJ)/test_plot: testy/host/test_plot.c src/posrednik/plot.c src/posrednik/posrednik.h $(KOMUNIKAT) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_plot.c src/posrednik/plot.c $(KOMUNIKAT) $(DOK_C)
@@ -547,8 +555,8 @@ $(OBJ)/test_touchpad: testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejs
 	src/wspolne/k1_zdarzenie.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wejscie -o $@ testy/host/test_touchpad.c src/wejscie/touchpad.c src/wejscie/gesty.c src/wspolne/k1_zdarzenie.c -lm
 
-$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_gladzik.c testy/host/test_komunikat_powiad.c testy/host/test_komunikat_pisarz.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_gladzik.c testy/host/test_komunikat_powiad.c testy/host/test_komunikat_pisarz.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
+$(OBJ)/test_komunikat: testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_gladzik.c testy/host/test_komunikat_powiad.c testy/host/test_komunikat_ladowacz.c testy/host/test_komunikat_pisarz.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c testy/host/test_komunikat.h $(KOMUNIKAT) src/wspolne/k1_kanal.c src/wspolne/k1_komunikat.h src/wspolne/k1_kanal.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_komunikat.c testy/host/test_komunikat_pliki.c testy/host/test_komunikat_strefy.c testy/host/test_komunikat_pobrane.c testy/host/test_komunikat_ochrona.c testy/host/test_komunikat_muzyka.c testy/host/test_komunikat_skala.c testy/host/test_komunikat_jasnosc.c testy/host/test_komunikat_gladzik.c testy/host/test_komunikat_powiad.c testy/host/test_komunikat_ladowacz.c testy/host/test_komunikat_pisarz.c testy/host/test_komunikat_zasoby.c testy/host/test_komunikat_jezyk.c testy/host/test_komunikat_sen.c $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c
 
 $(OBJ)/test_pomiar: testy/host/test_pomiar.c src/wspolne/k1_pomiar.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_pomiar.c src/wspolne/k1_pomiar.c
@@ -974,7 +982,7 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_udp_port test_pakiety test_rozpakuj test_aplikacja_spis test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
 	test_strefa_start test_strefa_czasu test_bluetooth_formaty test_bluetooth_hid test_bluetooth_dzwiek test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_predkosc test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
-	test_uevent test_linia_jadra test_cmdline test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_znaki test_pasek_strefy test_klient_start test_menu test_lista \
+	test_uevent test_linia_jadra test_cmdline test_moduly test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_znaki test_pasek_strefy test_klient_start test_menu test_lista \
 	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_id_maszyny test_od_nowa test_linki test_aplikacja_ustawienia test_dysk_rosnie test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_powiad test_powiad_lista test_strefa_powiad test_libnotify test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_usb_siec test_karty test_modele test_posrednik_i915 test_posrednik_amdgpu test_rodziny_kart test_plot test_ramka test_energia test_energia_plan test_tryby
 TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis test_zwiad podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_wolumin test_zapis test_raport test_start test_uklad test_instalator podglad_grafiki \
@@ -1125,7 +1133,7 @@ host-podglad_grafiki: $(OBJ)/podglad_grafiki
 # Fuzzing (libFuzzer): one program per parser of untrusted bytes, testy/host/fuzz_<name>.c with the sources
 # in FUZZ_ZR_<name> (FUZZ_I_<name>: its own flags, e.g. where its headers are first, when a name repeats); its corpus in build/fuzz-korpus-<name> (plus testy/host/korpus-<name> when there is one),
 # inputs up to FUZZ_DL_<name> bytes. A new one: its .c file and these two lines.
-FUZZ := cmdline zdarzenie komunikat magazyn uevent bat_arch manifest uklad rozmieszczenie dokument fat pendrive dekoder fat32 dhcp sntp wifi eapol virtq \
+FUZZ := cmdline moduly zdarzenie komunikat magazyn uevent bat_arch manifest uklad rozmieszczenie dokument fat pendrive dekoder fat32 dhcp sntp wifi eapol virtq \
         lacznik balon opis ogloszenie paczka vsock filmy posrednik_i915 posrednik_amdgpu gpu_most pliki_strefy schowek powiad dzwiek mikrofon virtio_dzwiek korektor przestrzen stopka tpm raport \
         va_strefy drzewo sklep rozpakuj aplikacja_spis przekaznik_http udp_strefy pakiety gpt efi_wpis muzyka wolumin zapis zwiad bluetooth
 FUZZ_ZR_bluetooth := $(BT_FORMATY) src/wspolne/k1_wifi.c
@@ -1133,6 +1141,8 @@ FUZZ_DL_bluetooth := 6000
 FUZZ_I_bluetooth  := -Isrc/bluetooth
 FUZZ_ZR_cmdline   := src/wspolne/k1_cmdline.c
 FUZZ_DL_cmdline   := 8192
+FUZZ_ZR_moduly    := src/wspolne/k1_moduly.c
+FUZZ_DL_moduly    := 16384
 FUZZ_ZR_zdarzenie := src/wspolne/k1_zdarzenie.c
 FUZZ_DL_zdarzenie := 64
 FUZZ_ZR_komunikat := $(KOMUNIKAT) $(DOK_C)

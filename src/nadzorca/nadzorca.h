@@ -752,8 +752,19 @@ size_t raport_sprzet(char *b, size_t n, size_t p); /* raport_sprzet.c (0.14.8 st
 /* obraz_strefy.c (0.10.9 step 4, ADR 0050): a zone image for the VMM (fd, read only), from the core or from the slot of
  * this build under dm-verity; -1 when there is none that verifies */
 int obraz_strefy_otworz(const char *nazwa);
+int obraz_sterownikow_otworz(int *dm_minor, char *nazwa_dm, size_t nazwa_dm_n); /* 0.33.0 (ADR 0134) */
 void obrazy_stref_po_starcie(void);
 void obrazy_stref_zwolnij(void); /* 0.10.10 step 1: the devices let go (od_nowa.c) */
+
+/* ladowacz.c — isolated kernel module loader (0.33.0, ADR 0134) */
+extern struct usluga ladowacz_usluga;
+void ladowacz_przygotuj(void);
+void ladowacz_start(void);
+void ladowacz_modalias(const char *alias);
+void ladowacz_okresowe(void);
+void ladowacz_odblokowano(void);
+int ladowacz_koniec(pid_t pid, int status);
+void ladowacz_zamknij(void);
 
 /* klatka_nadzorcy.c — nadzorca's own sandbox (0.29.5, ADR 0112), and what it opens before it closes */
 extern int sysfs_zapis; /* the root of a writable clone of sysfs, -1: none (nothing written) */

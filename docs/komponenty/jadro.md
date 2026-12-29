@@ -18,10 +18,10 @@ osobne jądro dla przeglądarki (0.10, strefy).
 
 ## Wejścia i wyjścia
 - Wejście: linia poleceń — testy (`jadro/cmdline`: `console=ttyS0 panic=-1 oops=panic k1.rdzen=/dev/vda
-  mac80211_hwsim.radios=0 video.brightness_switch_enabled=0`), wydanie (`jadro/cmdline-wydanie`, wbudowana w `k1.efi`:
-  `console=ttynull 8250.nr_uarts=0 panic=60 oops=panic k1.rdzen=wbudowany video.brightness_switch_enabled=0`), initramfs, urządzenie blokowe
+  video.brightness_switch_enabled=0 firmware_class.path=/rdzen/jadro/sterowniki/firmware`), wydanie (`jadro/cmdline-wydanie`, wbudowana w `k1.efi`:
+  `console=ttynull 8250.nr_uarts=0 panic=60 oops=panic k1.rdzen=wbudowany video.brightness_switch_enabled=0 firmware_class.path=/rdzen/jadro/sterowniki/firmware`), initramfs, urządzenie blokowe
   z obrazem rdzenia, wywołania systemowe procesów.
-- `video.brightness_switch_enabled=0` (0.23.0, ADR 0092): sterownik ACPI „video” przy klawiszach jasności tylko zgłasza klawisz
+- `video.brightness_switch_enabled=0` (0.23.0, ADR 0092; dla modułu `video.ko` parametr przekazuje `ladowacz`, ADR 0134): sterownik ACPI „video” przy klawiszach jasności tylko zgłasza klawisz
   (urządzenie wejścia „Video Bus”), sam jasności nie zmienia — zmienia ją ekran K1 (inaczej każdy klawisz zmieniałby jasność
   dwa razy, a późniejsza zmiana jądra nadpisywałaby wybór K1).
 - Wyjście: konsola na porcie szeregowym `ttyS0` tylko w testach (`bzImage`, `k1-test.efi`); wydanie od 0.13.0 krok 4
@@ -48,7 +48,7 @@ Lista KSPP: `scripts/sprawdz-kspp.sh` (dane z kernel-hardening-checker v0.6.17.1
 | `STRICT_DEVMEM`, `IO_STRICT_DEVMEM` | nie dotyczy — `/dev/mem` w ogóle nie istnieje (`DEVMEM=n`) |
 | `SYN_COOKIES` | brak TCP/IP do 0.9 |
 | `DEFAULT_MMAP_MIN_ADDR=32768` | mamy 65536 (silniej) |
-| `MODULE_SIG*` | nie dotyczy — brak modułów (`MODULES=n`) |
+| `MODULES=n`, `MODULE_SIG_ALL=y` | K1 używa podpisanych modułów sterowników sprzętu (`MODULES=y`, `MODULE_SIG=y`, `MODULE_SIG_FORCE=y`, `MODULE_SIG_SHA512=y`, `STRICT_MODULE_RWX=y`, `MODULE_UNLOAD=n`, ADR 0134). `MODULE_SIG_ALL` jest wyłączone, żeby katalog budowy `build/jadro-obj` (pamięć podręczna CI) nigdy nie zawierał klucza prywatnego — `scripts/zbuduj-jadro.sh` podpisuje kopie `.ko` poza nim narzędziem `sign-file` z jądra i natychmiast usuwa klucz |
 | `CFI_CLANG` (w 7.x `CFI`), `UBSAN_LOCAL_BOUNDS` | wymagają Clanga do budowy jądra (budujemy GCC; ADR 0002/0003); Clang 18 zabrałby `KSTACK_ERASE` i `LATENT_ENTROPY` — kCFI w audycie 0.16 (ADR 0069 pkt 5), najpierw `CFI_PERMISSIVE` na laptopach (ADR 0062) |
 | `RANDSTRUCT_FULL`, `GCC_PLUGIN_RANDSTRUCT` | **nie** (ADR 0062): wydanie jest publiczne i powtarzalne — układ struktur zna każdy, kto ma `k1.efi` (z jawnego ziarna albo z samej binarki), a tajne ziarno zabrałoby sprawdzalną powtarzalność |
 | `HW_RANDOM_TPM` | TPM — 0.13 |
@@ -366,14 +366,14 @@ MediaTek `MT76x0E`, `MT76x2E`, `MT7615E`, Realtek 8821AE–8814AE w rtw88. **Kar
 `RT2800USB`, MediaTek `MT7601U`, `MT76x0U`, `MT76x2U`, `MT7921U`, `MT7925U`, Realtek `RTL8XXXU` i rtw88 (8821AU, 8812AU, 8814AU, 8821CU, 8822BU, 8822CU,
 8723DU), rtw89 (8851BU, 8852AU, 8852BU, 8852CU, 8922AU). Bez ath11k / ath12k (MHI, QRTR, QMI — ADR 0078, „Później”)
 i brcmfmac; `MAC80211_HWSIM` do testów
-— od 0.13.0 krok 4 (Kons-OS#234 p. 3, ADR 0059) tylko w jądrze testów `bzImage` (`mac80211_hwsim.radios=0` w `jadro/cmdline`);
-`k1.efi` go nie ma (`jadro/k1-zamkniete.config`). **Pliki od producentów** kart są wbudowane (`EXTRA_FIRMWARE`, tabela
-`jadro/oprogramowanie-kart.txt`, z linux-firmware 20261019) — `scripts/zbuduj-jadro.sh` dokłada
-`CONFIG_EXTRA_FIRMWARE` i `CONFIG_EXTRA_FIRMWARE_DIR` do fragmentu (`build/jadro-fragment.config`), więc sprawdzenie
-konfiguracji obejmuje i je. **Baza przepisów radiowych** (`regulatory.db` z wireless-regdb 2026.09.03) wbudowana
-i sprawdzana podpisem (`CFG80211_REQUIRE_SIGNED_REGDB`, `CFG80211_USE_KERNEL_REGDB_KEYS` — „default y” za pytaniem
+— tylko jako moduł w jądrze testów i obrazie `sterowniki-test.img` (włączany w `test-wifi.sh` znacznikiem dysku `k1-test-wifi`);
+`k1.efi` i `sterowniki.img` go nie mają (`jadro/k1-zamkniete.config`). **Pliki od producentów** kart (`jadro/oprogramowanie-kart.txt`,
+z linux-firmware 20261019) i **baza przepisów radiowych** (`regulatory.db` z wireless-regdb 2026.09.03) leżą w obrazie
+`sterowniki.img` pod `firmware/` (`firmware_class.path=/rdzen/jadro/sterowniki/firmware`, ADR 0134); w samym jądrze
+(`CONFIG_EXTRA_FIRMWARE`, `build/pliki-kart/`) zostaje wyłącznie mikrokod procesorów (Intel i AMD). Baza przepisów radiowych
+nadal jest sprawdzana podpisem (`CFG80211_REQUIRE_SIGNED_REGDB`, `CFG80211_USE_KERNEL_REGDB_KEYS` — „default y” za pytaniem
 ukrytym bez `CFG80211_CERTIFICATION_ONUS`). **Odstępstwo:** to wybiera `SYSTEM_DATA_VERIFICATION` — w jądrze jest kod
-podpisów (RSA, X.509, PKCS#7, `KEYS`, `SYSTEM_TRUSTED_KEYRING`) — tylko do sprawdzania bazy; wywołania `add_key`/`keyctl`
+podpisów (RSA, X.509, PKCS#7, `KEYS`, `SYSTEM_TRUSTED_KEYRING`) — używany także do podpisów modułów (ADR 0134); wywołania `add_key`/`keyctl`
 są w każdej klatce zablokowane (seccomp), używa ich tylko jądro. **Kompresja jądra: zstd** (od 0.9.1; bzImage
 6 595 584 B → 12 530 688 B, `k1.efi` 8 923 792 B → 14 899 856 B; z gzip byłoby 20 MB).
 
@@ -437,9 +437,12 @@ przerwania), **`MQ_IOSCHED_DEADLINE`** (dyski SATA i pendrive'y: odczyt przed za
 sprzętowe procesora w logu) oraz sterowniki sprzętu: `X86_PM_TIMER`, `USB_EHCI_TT_NEWSCHED`, `USB_PCI_AMD`, `MOUSE_PS2_TRACKPOINT`,
 `ACPI_FAN`. Powód każdej opcji — komentarz przy niej w `jadro/k1.config`.
 
+## Moduły jądra i obraz sterowników (ADR 0134)
+Sterowniki zależne od konkretnego sprzętu (karty graficzne `i915`/`amdgpu`/`vmwgfx`/`virtio-gpu`, sieciowe, Wi-Fi, Bluetooth, dźwięk, gładziki I2C, kontrolery ACPI/WMI laptopów, KVM) są budowane jako podpisane moduły `.ko` i wraz z plikami od producentów kart (`firmware/`) oraz bazą `regulatory.db` trafiają do obrazu `sterowniki.img` (SquashFS + `dm-verity`) w miejscu A/B. W samym `k1.efi` zostają wyłącznie sterowniki rozruchowe (`simpledrm`, `bochs`, SATA/NVMe/USB/HID/PS2/SD, GPT, SquashFS, `dm-verity`, TPM) i mikrokod procesorów. Jądro wymusza podpis RSA-2048 + SHA-512 kluczem z `K1_KLUCZ_PODPISU` (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_STRICT_MODULE_RWX=y`, `CONFIG_MODULE_UNLOAD=n`), a moduły ładuje wyłącznie izolowany `/rdzen/system/ladowacz` (`docs/komponenty/ladowacz.md`).
+
 ## Wywołania systemowe usunięte z jądra (test: `t_syscalls`)
-`init_module`, `finit_module`, `kexec_load`, `kexec_file_load`, `io_uring_setup`, `bpf`,
-`userfaultfd`, `modify_ldt`, `iopl`, `ioperm` → `ENOSYS`. Gniazda `AF_INET6` → `EAFNOSUPPORT`; `AF_INET` (od 0.9.0) i UNIX
+`delete_module`, `kexec_load`, `kexec_file_load`, `io_uring_setup`, `bpf`,
+`userfaultfd`, `modify_ldt`, `iopl`, `ioperm` → `ENOSYS`. `init_module` i `finit_module` wymagają ważnego podpisu K1 (`CONFIG_MODULE_SIG_FORCE=y`; niepodpisany albo zmieniony moduł → `EKEYREJECTED`, test `t_moduly`) i są zablokowane w seccomp wszędzie poza `ladowacz` (który ma wyłącznie `finit_module` z `flags == 0`). Gniazda `AF_INET6` → `EAFNOSUPPORT`; `AF_INET` (od 0.9.0) i UNIX
 są (UNIX od 0.3 — kanały między usługami, ADR 0007), a `socket` i `socketpair` blokuje seccomp każdej klatki (`t_proby`:
 `AF_INET`, `AF_PACKET`, `AF_NETLINK`) — gniazdo sieciowe otwiera tylko nadzorca (ADR 0039).
 
@@ -452,11 +455,11 @@ Parser SquashFS (od 0.6.3 obraz sprawdzany przez dm-verity), wywołania systemow
 od 0.5.2: urządzenia USB podłączane z zewnątrz (deskryptory USB, raporty HID, komendy mass storage)
 i parser GPT obcych nośników (RYZYKA R33–R34); od 0.9.1: stos 802.11 (cfg80211, mac80211), sterowniki kart Wi-Fi
 i pliki producentów działające w karcie (RYZYKA R70–R72); od 0.9.0: stos IPv4 i sterowniki kart sieciowych — pakiety od każdego
-w tej samej sieci, przejściówki USB–Ethernet (RYZYKA R66, R67; test z zewnątrz `scripts/test-siec.sh`).
+w tej samej sieci, przejściówki USB–Ethernet (RYZYKA R66, R67; test z zewnątrz `scripts/test-siec.sh`). Dzięki modularności (ADR 0134) na danym komputerze do jądra ładują się tylko sterowniki wykrytego w nim sprzętu.
 
 ## Testy
 `scripts/sprawdz-konfiguracje-jadra.sh` (każdy build), `scripts/sprawdz-kspp.sh` (przy zmianie
-wersji), w systemie: `testy/system/t_system.c` (LSM, lockdown, Landlock, usunięte syscalle, sysctl).
+wersji), w systemie: `testy/system/t_system.c` (LSM, lockdown, Landlock, usunięte syscalle, sysctl) i `testy/system/t_moduly.c` (podpisy modułów, klatka `ladowacz`, `sterowniki.img`).
 
 ## Zamknięte jądro `k1.efi` (0.7.0, ADR 0022)
 Wydania (pendrive, dysk, ISO) uruchamiają `k1.efi`: to samo jądro z `k1.config` plus `jadro/k1-zamkniete.config`
@@ -472,7 +475,7 @@ Od 0.13.0 krok 2 (ADR 0057) `k1-zamkniete.config` dodaje `EFI_SBAT_FILE`: sekcja
 `SbatLevel` nie ma — odwołanie starszych wersji robi więc TPM (nadzorca); sekcja czeka na własny shim.
 Od 0.13.0 krok 4 (ADR 0059) `scripts/zbuduj-k1efi.sh` składa dwa pliki z tej samej konfiguracji: `k1.efi` (wydanie,
 `console=ttynull`) i `k1-test.efi` (ta sama linia z dopiskiem `console=ttyS0 panic=-1` — kopia testowa wydania, tylko do obrazów
-`k1-<wersja>-test.iso` i `-test-usb.img`, nigdy w wydaniu); `k1-zamkniete.config` wyłącza też `MAC80211_HWSIM`.
+`k1-<wersja>-test.iso` i `-test-usb.img`, nigdy w wydaniu); moduły testowe (`mac80211_hwsim`, `hci_vhci`) trafiają wyłącznie do `sterowniki-test.img`, nie do produkcyjnego `sterowniki.img`.
 
 ## TPM (0.13.0 krok 2, ADR 0057)
 `TCG_TPM`, `TCG_TIS` (TPM 2.0 przez FIFO, ACPI `MSFT0101`; w testach QEMU `tpm-tis` z swtpm), `TCG_CRB` (TPM w firmware

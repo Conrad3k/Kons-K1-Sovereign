@@ -35,11 +35,10 @@ for n in apt-get dpkg-deb mformat mmd mcopy mshowfat sfdisk xz truncate od; do c
 info "obraz USB $WYJSCIE"
 rm -rf "$USB"; mkdir -p "$USB"
 
-# Slot A: an inner FAT with /k1.efi (GRUB opens it with loopback), right after it the zone images with their dm-verity
-# trees (0.10.9 step 4, ADR 0050: they end where the slot's image ends — k1_obraz_strefy.h; since 0.14.0 step 1, ADR
-# 0066: the base image, then the browser's layer — K1_OBRAZY_STREF), its manifest in the slot's last MiB. The manifest's
-# digest covers all: an update copies them together.
-STREFA=
+# Slot A: an inner FAT with /k1.efi (GRUB opens it with loopback), right after it sterowniki.img (0.33.0, ADR 0134)
+# and the zone images with their dm-verity trees (ADR 0050, 0066), ending at the slot manifest's fat_bajty.
+[ -f "$K1_WYNIK/sterowniki.img" ] || blad "brak obrazu sterowników $K1_WYNIK/sterowniki.img (scripts/zbuduj-obraz.sh)"
+STREFA="$K1_WYNIK/sterowniki.img"
 for n in $K1_OBRAZY_STREF; do
     [ -f "$K1_WYNIK/strefa-$n.img" ] || blad "brak obrazu strefy $K1_WYNIK/strefa-$n.img (scripts/zbuduj-strefe.sh)"
     STREFA="$STREFA $K1_WYNIK/strefa-$n.img"
@@ -51,8 +50,9 @@ cat "$USB/slot-a.fat" $STREFA > "$USB/a.img"
 SLOT_BAJTY=$(stat -c %s "$USB/a.img")
 MIEJSCE=$(( (SLOT_MIB - 1) * 1048576 )) # up to the manifests in the slot's last MiB
 [ "$SLOT_BAJTY" -le "$MIEJSCE" ] ||
-    blad "k1.efi i obraz strefy nie mieszczą się w miejscu A/B: brakuje $(( (SLOT_BAJTY - MIEJSCE + 1023) / 1024 )) KiB"
-info "miejsce A ($SLOT_MIB MiB): k1.efi $((EFI_MIB)) MiB + obrazy stref $(( (SLOT_BAJTY >> 20) - EFI_MIB )) MiB, zapas $(( (MIEJSCE - SLOT_BAJTY) >> 20 )) MiB"
+    blad "k1.efi, sterowniki i obrazy stref nie mieszczą się w miejscu A/B: brakuje $(( (SLOT_BAJTY - MIEJSCE + 1023) / 1024 )) KiB"
+STER_MIB=$(( ($(stat -c %s "$K1_WYNIK/sterowniki.img") + 524288) >> 20 ))
+info "miejsce A ($SLOT_MIB MiB): k1.efi $((EFI_MIB)) MiB + sterowniki $((STER_MIB)) MiB + obrazy stref $(( (SLOT_BAJTY >> 20) - EFI_MIB - STER_MIB )) MiB, zapas $(( (MIEJSCE - SLOT_BAJTY) >> 20 )) MiB"
 truncate -s ${SLOT_MIB}M "$USB/a.img"
 "$PODPISZ" slot "$USB/a.img" "$K1_WERSJA" "$(cat "$K1_WYNIK/wydanie")" "$SLOT_BAJTY" || blad "manifest slotu A"
 truncate -s ${SLOT_MIB}M "$USB/b.img" # slot B: empty until the first update

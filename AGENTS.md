@@ -258,6 +258,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/initramfs/` | `/init` | montuje rdzeń (SquashFS + dm-verity), przełącza korzeń | `initramfs.md` |
 | `src/init/` | `/rdzen/init` | PID 1: sysctl, montowania, sieroty, sygnały, wyłączanie | `init.md` |
 | `src/nadzorca/` | `system/nadzorca` | usługi i aplikacje z tabel `K1_SYSTEM`/`K1_APLIKACJE` (`uslugi.c`), klatki (`profile.c`), kanały (`kanaly.h`), urządzenia, sieć i Wi-Fi, aktualizacje, rozruch A/B, tryb ratunkowy, TPM, uśpienie, strefy, Sklep, raport — jeden moduł na sprawę | `nadzorca.md` (tabela modułów) |
+| `src/ladowacz/` | `system/ladowacz` | montuje `sterowniki.img` (dm-verity) i ładuje podpisane moduły jądra na zlecenie nadzorcy (UID 116, tylko `CAP_SYS_MODULE`, Landlock, seccomp; ADR 0134) | `ladowacz.md` |
 | `src/wejscie/` | `system/wejscie` | klawiatura, mysz, kółko, touchpad (`touchpad.c`) | `wejscie.md` |
 | `src/ekran/`, `src/grafika/` | `system/ekran` | DRM/KMS, składanie okien, kursor, skala (`skala.c`, `k1_skala.c`), Ctrl+Alt+Del, opis ekranu dla testów, rozmiar i pełny ekran okien stref, przeciąganie, schowek | `ekran.md` |
 | `src/gui/` | `system/gui` | pulpit: ikony, paski, menu Start, menu kontekstowe, okienka (sesje, hasło, „Mało pamięci”, „rysuje procesorem”), Alt+Tab | `gui.md` |
@@ -271,7 +272,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/posrednik/` | `system/posrednik` | pośrednik grafiki: native context i915 i amdgpu dla stref | `posrednik.md` |
 | `src/dzwiek/` | `system/dzwiek` | jedyny proces z kartą dźwiękową: mieszanie, głośność, mikrofon, korektor, dźwięk przestrzenny | `dzwiek.md` |
 | `src/bluetooth/` | `system/bluetooth` | parowanie i urządzenia Bluetooth: klawiatury, myszy, dźwięk SBC do słuchawek | `bluetooth.md` |
-| `src/czytnik/`, `src/pisarz/` | `system/czytnik`, `system/pisarz` | pendrive: odczyt (FAT, exFAT, NTFS); zapis po geście użytkownika (FAT16, FAT32, exFAT) | `czytnik.md`, `pisarz.md` |
+| `src/czytnik/`, `src/pisarz/` | `system/czytnik`, `src/pisarz` | pendrive: odczyt (FAT, exFAT, NTFS); zapis po geście użytkownika (FAT16, FAT32, exFAT) | `czytnik.md`, `pisarz.md` |
 | `src/zwiadowca/` | `system/zwiadowca` | czyta za nadzorcę K1-EFI, tablice partycji i wpisy UEFI; jeden proces na pytanie | `zwiadowca.md` |
 | `src/dekoder/`, `src/dekoder_muzyki/` | `system/dekoder…` | jednorazowe procesy: obraz → piksele, plik muzyki → opis albo próbki | `dekoder.md`, `dekoder_muzyki.md` |
 | `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Muzyka, Sklep | `aplikacje.md` (wspólne i małe okna), `ustawienia.md`, `zasoby.md`, `pliki.md`, `sklep.md` |
@@ -281,7 +282,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/zewnetrzne/` | (linkowane) | jedyne obce biblioteki (Monocypher, Wuffs, fortify-headers, libva + i965 + libdrm, dekodery muzyki) | `docs/ZALEZNOSCI.md` |
 | `jadro/`, `musl/` | `k1.efi`, każdy program | fragmenty konfiguracji jądra K1 i strefy, listy odrzuconych opcji, pliki kart; musl z łatkami | `jadro.md`, `jadro/README.md`, `musl/README.md` |
 | `strefy/` | obrazy stref | tabele pakietów stref, wersje aplikacji ze Sklepu (`sklep.txt`) | `strefa.md`, `sklep.md`, `strefy/README.md` |
-| `narzedzia/` | (host) | czcionki, ekran startowy GRUB-a, podpis, klucz Secure Boot, narzędzie wydania | `docs/ARCHITEKTURA.md` |
+| `narzedzia/` | (host) | czcionki, ekran startowy GRUB-a, podpis, klucz Secure Boot, klucz i indeks modułów, narzędzie wydania | `docs/ARCHITEKTURA.md` |
 | `testy/` | — | host i fuzzing, program testowy w systemie, `qemu/k1qemu.py`, stanowisko, zrzuty wzorcowe | `docs/TESTY.md` |
 | `scripts/`, `.github/workflows/` | — | budowa, testy, sprawdzenia, roboci, wydania, Sklep | `docs/ARCHITEKTURA.md`, `robot.md` |
 
@@ -294,9 +295,11 @@ Każdego pilnuje test. Zmiana któregokolwiek = zmiana architektury → ADR i de
 2. **Brak powłoki, terminali i interpreterów:** bez `/bin/sh`, getty, VT, pty/devpts, SysRq. Log tylko
    jednokierunkowo na port szeregowy — i tylko w testach (`jadro/cmdline`, `k1-test.efi`); wydanie
    (ADR 0059) ma `console=ttynull` (`jadro/cmdline-wydanie`): log w pamięci nadzorcy, raport na pendrive.
-3. **Jądro tylko przez fragment** `jadro/k1.config` na `allnoconfig`, każda linia z komentarzem. Bez modułów,
-   swapu, hibernacji, io_uring, BPF, userfaultfd, kexec, 32-bit, IPv6 i zapory (ADR 0039: tylko IPv4, gniazdo
-   sieciowe otwiera tylko nadzorca, jądro nie wysyła ICMP — sysctl w init); lockdown confidentiality,
+3. **Jądro tylko przez fragment** `jadro/k1.config` na `allnoconfig`, każda linia z komentarzem. Moduły tylko
+   podpisane kluczem wydania (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_STRICT_MODULE_RWX=y`, `CONFIG_MODULE_UNLOAD=n`,
+   ADR 0134), z obrazu `sterowniki.img` (dm-verity), ładowane wyłącznie przez izolowany proces `ladowacz` (nadzorca
+   bez `CAP_SYS_MODULE`). Bez swapu, hibernacji, io_uring, BPF, userfaultfd, kexec, 32-bit, IPv6 i zapory (ADR 0039:
+   tylko IPv4, gniazdo sieciowe otwiera tylko nadzorca, jądro nie wysyła ICMP — sysctl w init); lockdown confidentiality,
    Landlock, Yama.
 4. **Programy: statyczne PIE z flagami SPEC §11** (`-Werror`), sprawdzane przez `scripts/sprawdz-binaria.sh`.
    Nasz musl 1.2.5 (`musl/`: suma, podpis PGP, łatki; `scripts/zbuduj-musl.sh` → `build/musl`) i

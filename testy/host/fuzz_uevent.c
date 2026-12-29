@@ -24,10 +24,17 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     struct k1_uevent u;
     if (k1_uevent_parsuj((const char *)data, size, &u) == 0) {
+        size_t i, m;
         sprawdz_nazwe(u.devname, sizeof u.devname);
         sprawdz_nazwe(u.partname, sizeof u.partname);
         if (strchr(u.partname, '/') != NULL)
             abort();
+        m = strnlen(u.modalias, sizeof u.modalias);
+        if (m >= sizeof u.modalias)
+            abort();
+        for (i = 0; i < m; i++)
+            if ((unsigned char)u.modalias[i] <= 0x20 || (unsigned char)u.modalias[i] >= 0x7f)
+                abort();
     }
     return 0;
 }

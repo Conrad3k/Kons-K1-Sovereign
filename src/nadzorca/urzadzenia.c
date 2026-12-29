@@ -422,6 +422,8 @@ void obsluz_uevent(void)
         if (m.msg_namelen != sizeof od || od.nl_family != AF_NETLINK || od.nl_pid != 0 || (m.msg_flags & MSG_TRUNC) ||
             k1_uevent_parsuj(buf, (size_t)n, &u) != 0)
             continue;
+        if (u.akcja == K1_UE_DODANE && u.modalias[0] != '\0')
+            ladowacz_modalias(u.modalias);
         if (u.rodzaj == K1_UE_WEJSCIE && strncmp(u.devname, "input/event", 11) == 0 &&
             (u.akcja == K1_UE_DODANE || u.akcja == K1_UE_USUNIETE))
             uevent_wejscie = 1;

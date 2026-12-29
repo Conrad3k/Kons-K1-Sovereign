@@ -25,6 +25,7 @@ make -s -j"$K1_CPU" -C "$K1_REPO" BUDOWA="$K1_BUDOWA" NAGLOWKI="$K1_NAGLOWKI/inc
 "$K1_REPO/scripts/zbuduj-mese.sh"
 "$K1_REPO/scripts/zbuduj-ffmpeg.sh"
 "$K1_REPO/scripts/zbuduj-strefe.sh"
+"$K1_REPO/scripts/zbuduj-sterowniki.sh"
 
 info "initramfs.cpio"
 cat > "$K1_BUDOWA/initramfs.lista" <<LISTA
@@ -53,11 +54,12 @@ pusty_dysk_strefy "$K1_WYNIK/strefa-dysk.img"
 # Drzewo /rdzen: tylko to, co potrzebne. Uprawnienia ustawiane jawnie, właściciel root (-all-root).
 # ADR 0073: the base image's compatibility (Debian's release, the base's package names) — in the core and in every catalog
 python3 -I "$K1_REPO/scripts/zgodnosc-bazy.py" > "$K1_WYNIK/strefa-baza.zgodnosc" || blad "zgodność obrazu bazowego"
-przygotuj_rdzen() { # $1 = katalog docelowy
-    rm -rf "$1"; mkdir -p "$1/jadro/dev" "$1/jadro/proc" "$1/jadro/sys" "$1/system" "$1/aplikacje" "$1/strefy"
+przygotuj_rdzen() { # $1 = katalog docelowy, $2 = plik skrótu obrazu sterowników
+    rm -rf "$1"; mkdir -p "$1/jadro/dev" "$1/jadro/proc" "$1/jadro/sys" "$1/jadro/sterowniki" "$1/system" "$1/aplikacje" "$1/strefy"
     install -m 0555 "$K1_BUDOWA/bin/init" "$1/init"
     uslugi=$(sh "$K1_REPO/scripts/uslugi-systemu.sh") || blad "spis usług systemu (K1_SYSTEM)"
-    for p in nadzorca strefa lacznik $uslugi; do install -m 0555 "$K1_BUDOWA/bin/$p" "$1/system/$p"; done
+    for p in nadzorca ladowacz strefa lacznik $uslugi; do install -m 0555 "$K1_BUDOWA/bin/$p" "$1/system/$p"; done
+    install -m 0444 "$2" "$1/jadro/sterowniki.skrot"
     # 0.10.0 (ADR 0042 T5): the zone kernel — data for the VMM (read, never executed by K1); since 0.10.9 step 4 (ADR 0050)
     # only the browser image's line (root hash, sizes): the image itself lies in the system slot, nadzorca finds it;
     # since 0.14.0 step 1 (ADR 0066) the lines of the base image and of the browser's layer
@@ -68,7 +70,7 @@ przygotuj_rdzen() { # $1 = katalog docelowy
     install -d -m 0755 "$1/czcionki" && install -m 0444 "$K1_WYNIK/znaki" "$1/czcionki/znaki" # 0.31.0 (ADR 0123)
     # Built-in native applications; signed application images come with M10 (/aplikacje).
     for d in "$K1_REPO"/src/aplikacje/*/; do p=$(basename "$d"); install -m 0555 "$K1_BUDOWA/bin/$p" "$1/aplikacje/$p"; done
-    chmod 0755 "$1" "$1/jadro" "$1/jadro/dev" "$1/jadro/proc" "$1/jadro/sys" "$1/system" "$1/aplikacje" "$1/strefy"
+    chmod 0755 "$1" "$1/jadro" "$1/jadro/dev" "$1/jadro/proc" "$1/jadro/sys" "$1/jadro/sterowniki" "$1/system" "$1/aplikacje" "$1/strefy"
 }
 # The image of the test zone (0.10.0 step 1): gosc as /init and the mount points it uses (and the relay, 0.10.5 step 5);
 # SquashFS like the core.
@@ -123,13 +125,14 @@ squashfs() { # $1 = katalog, $2 = plik wynikowy
 }
 
 info "rdzen.squashfs"
-przygotuj_rdzen "$K1_BUDOWA/rdzen"
+przygotuj_rdzen "$K1_BUDOWA/rdzen" "$K1_WYNIK/sterowniki.skrot"
 squashfs "$K1_BUDOWA/rdzen" "$K1_WYNIK/rdzen.squashfs"
 cp "$K1_BUDOWA/rdzen/system/wydanie" "$K1_WYNIK/wydanie"
 
 info "rdzen-test.squashfs (z programem testowym)"
-przygotuj_rdzen "$K1_BUDOWA/rdzen-test"
+przygotuj_rdzen "$K1_BUDOWA/rdzen-test" "$K1_WYNIK/sterowniki-test.skrot"
 install -m 0555 "$K1_BUDOWA/bin/k1-test-systemu" "$K1_BUDOWA/rdzen-test/system/test-systemu"
+install -m 0444 "$K1_BUDOWA/modul-bez-podpisu.ko" "$K1_BUDOWA/rdzen-test/system/modul-bez-podpisu.ko"
 # Plik ze „#!” — test sprawdza, że jądro NIE uruchamia skryptów (brak CONFIG_BINFMT_SCRIPT).
 printf '#!/rdzen/system/test-systemu --echo\n' > "$K1_BUDOWA/rdzen-test/system/skrypt-testowy"
 chmod 0555 "$K1_BUDOWA/rdzen-test/system/skrypt-testowy"
@@ -168,7 +171,7 @@ done || exit 1
 squashfs "$K1_BUDOWA/rdzen-test" "$K1_WYNIK/rdzen-test.squashfs"
 
 cp "$K1_REPO/jadro/cmdline" "$K1_WYNIK/cmdline"
-(cd "$K1_WYNIK" && sha256sum bzImage initramfs.cpio rdzen.squashfs rdzen-test.squashfs rdzen.squashfs.skrot wydanie cmdline > SHA256SUMS)
+(cd "$K1_WYNIK" && sha256sum bzImage initramfs.cpio rdzen.squashfs rdzen-test.squashfs rdzen.squashfs.skrot sterowniki.img sterowniki-test.img wydanie cmdline > SHA256SUMS)
 {
     . "$K1_REPO/musl/wersja.env"
     echo "K1 $K1_WERSJA, jądro $K1_JADRO_WERSJA, musl $K1_MUSL_WERSJA + $(ls "$K1_REPO"/musl/latki | wc -l) łatki, fortify-headers 3.0.1, SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"

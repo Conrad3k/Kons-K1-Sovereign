@@ -6,8 +6,8 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.32.13 (Główna i Beta) — wybór strefy czasowej w Ustawienia → Data i czas (34 strefy, także dla stref).
-Temat: zgodność ze sprzętem (decyzja właściciela 2026-12-27, po głosach osób, które K1 wypróbowały).
+Stan: 0.33.0 BETA — modularność jądra (podpisane moduły sterowników, obraz sterowniki.img i izolowany ładowacz, ADR 0134).
+Temat: modularność jądra i zgodność ze sprzętem (zgłoszenie #209, ADR 0134).
 Data: 2026-12-29.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
@@ -159,6 +159,14 @@ Dźwięk:
 -----------------------------------------------------------------------------------------------------------
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
+
+0.33.0 BETA (modularność jądra — ADR 0134) — do sprawdzenia na laptopach (X230, IdeaPad 110, Zephyrus G14):
+  [ ] aktualizacja przez sieć z 0.32.13 (lub nowy pendrive): ekran w natywnej rozdzielczości (i915 / amdgpu), dźwięk z głośników i
+      słuchawek, Wi-Fi, Bluetooth, gładzik (w tym I2C na G14), czytnik kart SD, klawisze laptopa i jasność — wszystko działa jak dotąd
+  [ ] pamięć RAM w Zasobach po starcie (powinna być wyraźnie niższa niż w 0.32.13) oraz raport na pendrive: widać tylko moduły obecnego sprzętu
+  [ ] podłączenie nowej karty sieciowej USB lub telefonu Android na odblokowanym pulpicie ładuje sterownik i pyta o zgodę; podłączenie na ekranie
+      blokady czeka z załadowaniem sterownika aż do wpisania hasła
+  [ ] szybka grafika w Przeglądarce (IdeaPad / G14) i uśpienie + pobudka działają bez zmian
 
 Sprzęt, którego dotyczą 0.32.2 i 0.32.3 — do sprawdzenia przy okazji (QEMU go nie udaje):
   [ ] telefon z Androidem kablem, w telefonie „Tethering przez USB”: okienko „Podłączono nową kartę sieciową”, „Pozwól” — strona się otwiera, a Ustawienia →

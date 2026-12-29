@@ -50,11 +50,21 @@ if [ "${1:-}" = --naglowki ]; then
 fi
 
 
-# Wi-Fi (0.9.1, ADR 0041): the vendor files and the radio rules built into the kernel — the fragment gets
-# CONFIG_EXTRA_FIRMWARE and its directory from the table jadro/oprogramowanie-kart.txt.
+# Firmware (ADR 0041, 0119, 0134): CPU microcode stays in the kernel (CONFIG_EXTRA_FIRMWARE); card firmware and
+# regulatory.db go into build/pliki-kart-zewn/ for sterowniki.img. Module signing key is derived in build/gen/mod/
+# (never inside build/jadro-obj cached by CI), and k1-mod.key is removed right after signing or on exit.
 "$K1_REPO/scripts/oprogramowanie-kart.sh"
+MOD_KLUCZ=$K1_BUDOWA/gen/mod
+trap 'rm -f "$MOD_KLUCZ/k1-mod.key" "$MOD_KLUCZ.nowy/k1-mod.key"; rm -rf "$MOD_KLUCZ.nowy"' EXIT
+mkdir -p "$MOD_KLUCZ"
+python3 -I "$K1_REPO/narzedzia/klucz_modulow.py" "$MOD_KLUCZ.nowy"
+mv -f "$MOD_KLUCZ.nowy/k1-mod.key" "$MOD_KLUCZ/k1-mod.key"
+cmp -s "$MOD_KLUCZ.nowy/k1-mod.crt" "$MOD_KLUCZ/k1-mod.crt" 2>/dev/null || mv -f "$MOD_KLUCZ.nowy/k1-mod.crt" "$MOD_KLUCZ/k1-mod.crt"
+rm -rf "$MOD_KLUCZ.nowy"
+
 FRAGMENT=$K1_BUDOWA/jadro-fragment.config
-cat "$K1_REPO/jadro/k1.config" "$K1_BUDOWA/pliki-kart.config" >"$FRAGMENT"
+{ cat "$K1_REPO/jadro/k1.config" "$K1_BUDOWA/pliki-kart.config"
+  printf 'CONFIG_SYSTEM_TRUSTED_KEYS="%s/k1-mod.crt"\n' "$MOD_KLUCZ"; } >"$FRAGMENT"
 
 # Another kernel version in the same build directories: they start from zero. make compares times, and the sources of a
 # new version (dates from the tarball) are older than files generated for the old one — 0.10.5 step 7: 7.3.5 over
@@ -67,7 +77,7 @@ for d in "$K1_JADRO_OBJ" "$K1_STREFA_OBJ"; do
     mkdir -p "$d" && echo "$K1_JADRO_WERSJA" > "$d/.k1-wersja"
 done
 
-info "konfiguracja: allnoconfig + jadro/k1.config + pliki od producentów kart"
+info "konfiguracja: allnoconfig + jadro/k1.config + mikrokod + klucz modułów"
 mkdir -p "$K1_JADRO_OBJ"
 make_jadra KCONFIG_ALLCONFIG="$FRAGMENT" allnoconfig >/dev/null
 "$K1_REPO/scripts/sprawdz-konfiguracje-jadra.sh" "$FRAGMENT" "$K1_JADRO_OBJ/.config"
@@ -81,8 +91,8 @@ make_jadra_w "$K1_STREFA_OBJ" KCONFIG_ALLCONFIG="$K1_REPO/jadro/strefa.config" a
 # Both kernels. K1's patches never stop a new Linux (the owner's decision, 2026-12-26, ADR 0119): when a kernel does not
 # build with them, both are built again without them, and robot.yml opens an Issue.
 kompiluj() {
-    info "kompilacja jądra ($K1_CPU wątków)"
-    make_jadra -j"$K1_CPU" bzImage || return 1
+    info "kompilacja jądra i modułów ($K1_CPU wątków)"
+    make_jadra -j"$K1_CPU" bzImage modules || return 1
     info "kompilacja jądra strefy ($K1_CPU wątków)"
     make_jadra_w "$K1_STREFA_OBJ" -j"$K1_CPU" bzImage
 }
@@ -94,6 +104,34 @@ fi
 cp "$K1_JADRO_ZRODLA/.k1-latki" "$K1_WYNIK/latki-jadra.txt"
 make_jadra headers_install INSTALL_HDR_PATH="$K1_NAGLOWKI" >/dev/null
 [ -x "$K1_JADRO_OBJ/usr/gen_init_cpio" ] || make_jadra usr/gen_init_cpio >/dev/null
+
+# Copy and sign modules outside build/jadro-obj (so the CI cache never holds private keys or signed artefacts from a key).
+SIGN_FILE=$K1_JADRO_OBJ/scripts/sign-file
+[ -x "$SIGN_FILE" ] || blad "brak $SIGN_FILE"
+MOD_OUT=$K1_BUDOWA/moduly
+rm -rf "$MOD_OUT" "$K1_BUDOWA/modul-bez-podpisu.ko"
+mkdir -p "$MOD_OUT"
+n_mod=0
+while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    zr=$K1_JADRO_OBJ/$rel
+    [ -f "$zr" ] || blad "brak zbudowanego modułu: $zr"
+    b=$(basename "$rel")
+    cel=$MOD_OUT/$b
+    [ ! -e "$cel" ] || blad "powtórzona nazwa modułu: $b"
+    if [ "$b" = "hci_vhci.ko" ] && [ ! -f "$K1_BUDOWA/modul-bez-podpisu.ko" ]; then
+        install -m 0444 "$zr" "$K1_BUDOWA/modul-bez-podpisu.ko"
+        touch -d "@$SOURCE_DATE_EPOCH" "$K1_BUDOWA/modul-bez-podpisu.ko"
+    fi
+    "$SIGN_FILE" sha512 "$MOD_KLUCZ/k1-mod.key" "$MOD_KLUCZ/k1-mod.crt" "$zr" "$cel"
+    chmod 0444 "$cel"
+    touch -d "@$SOURCE_DATE_EPOCH" "$cel"
+    n_mod=$((n_mod + 1))
+done < "$K1_JADRO_OBJ/modules.order"
+rm -f "$MOD_KLUCZ/k1-mod.key"
+[ "$n_mod" -gt 0 ] || blad "brak modułów w modules.order"
+[ -f "$K1_BUDOWA/modul-bez-podpisu.ko" ] || blad "brak próbki niepodpisanego modułu (hci_vhci.ko)"
+info "podpisano $n_mod modułów jądra (SHA-512, $(du -sk "$MOD_OUT" | cut -f1) KiB)"
 
 cp "$K1_JADRO_OBJ/arch/x86/boot/bzImage" "$K1_WYNIK/bzImage"
 cp "$K1_JADRO_OBJ/.config" "$K1_WYNIK/jadro.config"

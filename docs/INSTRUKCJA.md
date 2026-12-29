@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
 (po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.32.13)
+## Co już jest (0.33.0)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, strefa czasowa (34 strefy w Ustawienia → Data i czas, także dla przeglądarki i aplikacji ze Sklepu), motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
@@ -23,8 +23,8 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl
 - **Powiadomienia:** nowa wersja K1, strony z Przeglądarki i Discord w prawym górnym rogu; lista pod dzwonkiem, „Nie przeszkadzać”, wybór źródeł w
   Ustawienia → Powiadomienia.
 - **Sieć:** kabel, Wi-Fi (Intel, Qualcomm Atheros, MediaTek, Realtek, Ralink; także karty na USB) i internet z telefonu z Androidem po kablu USB.
-- **Laptop:** gładzik z powiększaniem dwoma palcami i gestami trzema palcami, plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii.
-- **Bezpieczeństwo:** Secure Boot z kluczem K1, hasło tylko na ekranie zabezpieczeń (Ctrl+Alt+Del) i przy włączaniu, zgoda na nową
+- **Laptop:** gładzik z powiększaniem dwoma palcami i gestami trzema palcami, plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii; sterowniki kart i ich pliki ładują się z podpisanego obrazu `sterowniki.img` dopiero pod wykryty sprzęt.
+- **Bezpieczeństwo:** Secure Boot z kluczem K1, podpisane moduły jądra ładowane wyłącznie przez izolowany proces `ladowacz`, hasło tylko na ekranie zabezpieczeń (Ctrl+Alt+Del) i przy włączaniu, zgoda na nową
   klawiaturę i kartę sieciową z USB, klucz do danych poza pamięcią na czas snu, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
 
 **Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI, USB
@@ -32,8 +32,9 @@ i mikrofonu słuchawek Bluetooth, większości kart Wi-Fi Broadcom i nowszych Qu
 bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
 
 ## Uruchom w maszynie wirtualnej
-1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (ok. 64 MB; bez przeglądarki — K1 nie ma
-   napędu CD; przeglądarka jest na pendrive'ie i dysku).
+1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (bez przeglądarki i bez dodatkowego obrazu
+   sterowników sprzętowych — K1 nie ma napędu CD; maszyny wirtualne działają na sterownikach wbudowanych, a przeglądarka
+   i `sterowniki.img` są na pendrive'ie i dysku).
    (Albo Actions → „K1 build and tests” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
 2. **VirtualBox** (zalecany): Nowa maszyna → typ *Other Linux (64-bit)*, bez dysku twardego.
    - Pamięć: **1024 MB**, procesory: **2**.
@@ -47,8 +48,9 @@ bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_
      `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "NAZWA MASZYNY" VBoxInternal2/EfiGraphicsResolution 1920x1080`).
    - Pamięć masowa: napęd optyczny → wybierz pobrany plik ISO. Sieć i dźwięk działają
      na domyślnych kartach VirtualBoksa (także przy typie *Other/Unknown*); można je wyłączyć.
-   - Przeglądarki ani aplikacji ze Sklepu z ISO nie ma: ich obrazy leżą obok systemu na pendrive'ie albo dysku, a K1 nie czyta
-     płyt. Wtedy K1 pokaże okienko, że jej tu nie ma.
+   - Przeglądarki, aplikacji ze Sklepu ani obrazu dodatkowych sterowników sprzętu z ISO nie ma: ich obrazy leżą obok systemu
+     na pendrive'ie albo dysku, a K1 nie czyta płyt. Wtedy K1 działa na sterownikach wbudowanych (wystarczających maszynom
+     wirtualnym), a przy Przeglądarce pokaże okienko, że jej tu nie ma.
    - **Przeglądarka w maszynie wirtualnej** wymaga obrazu na pendrive'a zamiast ISO: rozpakuj `k1-X.Y.Z-usb.img.xz`, zamień
      go na dysk (`VBoxManage convertfromraw k1-X.Y.Z-usb.img k1.vdi`) i podłącz jako dysk SATA. K1 startuje wtedy po polsku
      od razu na pulpit, a język zmienisz w Ustawieniach. Włącz też wirtualizację w samej maszynie: System → Procesor →

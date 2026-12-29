@@ -26,8 +26,9 @@ enum k1_ue_rodzaj {
 struct k1_uevent {
     enum k1_ue_akcja akcja;
     enum k1_ue_rodzaj rodzaj;
-    char devname[48];  /* DEVNAME (e.g. "input/event3", "sdb2"), "" if none */
-    char partname[40]; /* PARTNAME of a partition, "" if none */
+    char devname[48];   /* DEVNAME (e.g. "input/event3", "sdb2"), "" if none */
+    char partname[40];  /* PARTNAME of a partition, "" if none */
+    char modalias[256]; /* 0.33.0 (ADR 0134): MODALIAS for hotplug module loading, "" if none */
 };
 
 /* Parses one netlink packet of `n` bytes. 0 = a kernel uevent (fields set), -1 = not one

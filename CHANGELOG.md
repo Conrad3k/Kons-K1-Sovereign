@@ -11,6 +11,50 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.0] BETA — 2026-12-29
+
+**K1 now loads hardware drivers and card firmware on demand from a signed, dm-verity-verified `sterowniki.img` image instead of packing every driver and every vendor firmware blob into `k1.efi` and every laptop's RAM.**
+
+Addresses kernel modularity from issue #209 (ADR 0134).
+
+### Added
+- **Signed kernel modules and external `sterowniki.img` image.** Hardware-specific drivers (Intel/AMD GPUs, Wi-Fi, Bluetooth, wired Ethernet, USB network/tethering, audio codecs, laptop ACPI/WMI, I2C touchpads, SD card readers) and card firmware (plus signed `regulatory.db`) now live in `sterowniki.img` inside slot A/B, protected by `dm-verity` (root hash embedded in the signed `rdzen` image) and mandatory RSA-2048/SHA-512 kernel module signatures (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`).
+- **Isolated driver loader (`ladowacz`, UID 116).** A dedicated sandboxed process (`KLATKA_LADOWACZ`) holds `CAP_SYS_MODULE`, reads only `/rdzen/jadro/sterowniki` (read-only Landlock), and is limited by seccomp to `openat` (`O_RDONLY`) and `finit_module(flags == 0)`. `nadzorca` matches hardware `modalias` entries from `sysfs` and kernel `uevent` messages against the binary `K1M1` index (`indeks.bin`) and asks `ladowacz` to load only the drivers for hardware actually present — both at startup and on hotplug while unlocked (paused while the screen is locked, rescanned upon unlock).
+
+### Changed
+- **Much smaller `k1.efi` and less RAM used at startup.** Only CPU microcode (Intel and AMD) and the core boot/storage/input/VM drivers remain built into the kernel; drivers and firmware for other brands of GPUs, Wi-Fi cards, or laptops are no longer loaded into RAM.
+- **Zero-change updates and clean fallback.** Existing K1 installations receive `sterowniki.img` automatically inside slot A/B during a normal update with no one-way doors. Rescue mode and ISO boots skip `sterowniki.img`, run on built-in drivers, and lock kernel module loading (`modules_disabled=1`).
+- **Deterministic builds preserved.** The module signing key is derived deterministically from `K1_KLUCZ_PODPISU` during the build and wiped immediately after signing, keeping `k1.efi` and `sterowniki.img` bit-for-bit reproducible.
+
+### Under the hood
+- Added ADR 0134 (`docs/adr/0134-modularnosc-jadra.md`), `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py`, and `scripts/zbuduj-sterowniki.sh`; updated `scripts/oprogramowanie-kart.sh`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-obraz.sh`, `scripts/zbuduj-usb.sh`, `scripts/uruchom-qemu.sh`, `scripts/sprawdz-powtarzalnosc.sh`, and `.github/workflows/k1.yml`.
+- Updated `jadro/k1.config` (188 drivers switched to `=m`, `CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`), `jadro/k1-odrzucone.txt`, `jadro/cmdline`, and `jadro/cmdline-wydanie` (`firmware_class.path=/rdzen/jadro/sterowniki/firmware`).
+- Added `src/wspolne/k1_moduly.{h,c}`, `src/wspolne/k1_kom_ladowacz.c`, `src/ladowacz/{main.c,wywolania.h}`, and `src/nadzorca/ladowacz.c`; extended `src/nadzorca/{uevent.{h,c},obraz_strefy.c,urzadzenia.c,haslo_ekran.c,main.c}`. `nadzorca` gains zero new syscalls or ioctls.
+- Added host tests and fuzzers (`test_moduly`, `fuzz_moduly`, `test_komunikat_ladowacz`, `ladowacz_filtr`), in-system checks (`testy/system/t_moduly.c`, `t_system.c`), and QEMU negative/integration coverage (`neg-sterowniki-zmienione` in `test-m1.sh`, `k1-test-wifi` marker disk in `test-wifi.sh`, rescue mode check in `test-ratunek.sh`).
+
+### Po polsku
+
+**K1 ładuje teraz sterowniki sprzętu i pliki od producentów kart na żądanie z podpisanego obrazu `sterowniki.img` pod `dm-verity`, zamiast trzymać wszystkie sterowniki i pliki wszystkich kart w `k1.efi` oraz w pamięci RAM każdego laptopa.**
+
+Realizuje modularność jądra ze zgłoszenia #209 (ADR 0134).
+
+Opis w K1: Modularne jądro — sterowniki kart i ich pliki ładują się z obrazu sterowniki.img dopiero pod wykryty sprzęt.
+
+### Dodane
+- **Podpisane moduły jądra i osobny obraz `sterowniki.img`.** Sterowniki konkretnego sprzętu (karty graficzne Intel/AMD, Wi-Fi, Bluetooth, karty sieciowe, tethering USB, kodeki dźwięku, sterowniki laptopów ACPI/WMI, gładziki I2C, czytniki kart SD) oraz pliki od producentów kart (wraz z podpisaną bazą `regulatory.db`) leżą teraz w obrazie `sterowniki.img` w miejscu A/B, chronionym przez `dm-verity` (skrót w podpisanym `rdzen`) i obowiązkowe podpisy modułów RSA-2048/SHA-512 (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`).
+- **Izolowany ładowacz modułów (`ladowacz`, UID 116).** Osobny proces w klatce (`KLATKA_LADOWACZ`) ma jako jedyny `CAP_SYS_MODULE`, widzi wyłącznie katalog `/rdzen/jadro/sterowniki` tylko do odczytu (Landlock) i w seccomp ma poza bazą wyłącznie `openat` (`O_RDONLY`) oraz `finit_module(flags == 0)`. `nadzorca` dobiera sterowniki po `modalias` z `sysfs` i zdarzeń `uevent` jądra na podstawie binarnego indeksu `K1M1` (`indeks.bin`) i prosi `ladowacz` wyłącznie o sterowniki wykrytego sprzętu — przy starcie oraz po podłączeniu urządzenia na odblokowanym pulpicie (na ekranie blokady ładowanie jest wstrzymane i wznawiane po odblokowaniu).
+
+### Zmienione
+- **Znacznie mniejsze `k1.efi` i mniejsze zużycie RAM-u po starcie.** W samym jądrze zostaje mikrokod procesorów (Intel i AMD) oraz sterowniki potrzebne do startu, dysków, wejścia i maszyn wirtualnych; sterowniki i pliki nieobecnych marek kart graficznych, Wi-Fi czy laptopów nie zajmują już pamięci.
+- **Zwykła aktualizacja bez drzwi w jedną stronę i bezpieczny start zapasowy.** Istniejące instalacje dostają `sterowniki.img` automatycznie w miejscu A/B podczas normalnej aktualizacji. Tryb ratunkowy i start z ISO pomijają `sterowniki.img`, działają na sterownikach wbudowanych i blokują ładowanie modułów (`modules_disabled=1`).
+- **Zachowana powtarzalność budowy.** Klucz podpisu modułów powstaje deterministycznie z `K1_KLUCZ_PODPISU` w czasie budowy i jest kasowany zaraz po podpisaniu, dzięki czemu `k1.efi` i `sterowniki.img` pozostają powtarzalne bit w bit.
+
+### Technika
+- Dodano ADR 0134 (`docs/adr/0134-modularnosc-jadra.md`), `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py` oraz `scripts/zbuduj-sterowniki.sh`; zaktualizowano `scripts/oprogramowanie-kart.sh`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-obraz.sh`, `scripts/zbuduj-usb.sh`, `scripts/uruchom-qemu.sh`, `scripts/sprawdz-powtarzalnosc.sh` i `.github/workflows/k1.yml`.
+- Zaktualizowano `jadro/k1.config` (188 sterowników przeniesionych na `=m`, `CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`), `jadro/k1-odrzucone.txt`, `jadro/cmdline` i `jadro/cmdline-wydanie` (`firmware_class.path=/rdzen/jadro/sterowniki/firmware`).
+- Dodano `src/wspolne/k1_moduly.{h,c}`, `src/wspolne/k1_kom_ladowacz.c`, `src/ladowacz/{main.c,wywolania.h}` i `src/nadzorca/ladowacz.c`; rozszerzono `src/nadzorca/{uevent.{h,c},obraz_strefy.c,urzadzenia.c,haslo_ekran.c,main.c}`. `nadzorca` nie dostał ani jednego nowego wywołania jądra ani `ioctl`.
+- Dodano testy na hoście i fuzzing (`test_moduly`, `fuzz_moduly`, `test_komunikat_ladowacz`, `ladowacz_filtr`), sprawdzenia w systemie (`testy/system/t_moduly.c`, `t_system.c`) oraz testy QEMU (`neg-sterowniki-zmienione` w `test-m1.sh`, znacznik dysku `k1-test-wifi` w `test-wifi.sh`, sprawdzenie trybu ratunkowego w `test-ratunek.sh`).
+
 ## [0.32.13] — 2026-12-29
 
 **You can now pick your time zone in Settings → Date and time, and K1 updates clocks, dates, and apps to match.**

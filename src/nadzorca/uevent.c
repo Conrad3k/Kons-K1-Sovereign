@@ -20,6 +20,21 @@ static int kopiuj(char *cel, size_t rozmiar, const char *wartosc, size_t n, int 
     return 0;
 }
 
+/* Copies printable ASCII modalias (0x21..0x7E) if it fits. */
+static int kopiuj_alias(char *cel, size_t rozmiar, const char *wartosc, size_t n)
+{
+    if (n == 0 || n >= rozmiar)
+        return -1;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)wartosc[i];
+        if (c < 0x21 || c > 0x7e)
+            return -1;
+    }
+    memcpy(cel, wartosc, n);
+    cel[n] = '\0';
+    return 0;
+}
+
 int k1_uevent_parsuj(const char *buf, size_t n, struct k1_uevent *u)
 {
     size_t i = 0, l;
@@ -66,6 +81,9 @@ int k1_uevent_parsuj(const char *buf, size_t n, struct k1_uevent *u)
             } else if (kl == 8 && memcmp(p, "PARTNAME", 8) == 0) {
                 if (kopiuj(u->partname, sizeof u->partname, v, vl, 0) != 0)
                     u->partname[0] = '\0';
+            } else if (kl == 8 && memcmp(p, "MODALIAS", 8) == 0) {
+                if (kopiuj_alias(u->modalias, sizeof u->modalias, v, vl) != 0)
+                    u->modalias[0] = '\0';
             }
         }
         i += l + 1;
