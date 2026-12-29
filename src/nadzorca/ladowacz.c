@@ -193,7 +193,7 @@ void ladowacz_przygotuj(void)
     pid_t pid;
     if (access(LADOWACZ_PROG, X_OK) != 0)
         return;
-    if (k1_klatka_grupa(&grupa) != 0 || k1_kanal_utworz(para) != 0 || pipe2(logp, O_CLOEXEC | O_NONBLOCK) != 0)
+    if (k1_klatka_grupa(&grupa) != 0 || k1_kanal_utworz_obie(para) != 0 || pipe2(logp, O_CLOEXEC | O_NONBLOCK) != 0)
         k1_koniec(TAG, "ladowacz: przygotowanie: %s", strerror(errno));
     pid = fork();
     if (pid < 0)
@@ -209,7 +209,8 @@ void ladowacz_przygotuj(void)
             _exit(126);
         sigemptyset(&none);
         sigprocmask(SIG_SETMASK, &none, NULL);
-        if (dup2(zero, 0) < 0 || dup2(logp[1], 1) < 0 || dup2(logp[1], 2) < 0 || dup2(para[1], 3) < 0)
+        if (dup2(zero, 0) < 0 || dup2(logp[1], 1) < 0 || dup2(logp[1], 2) < 0 ||
+            (para[1] == 3 ? fcntl(3, F_SETFD, 0) != 0 : dup2(para[1], 3) < 0))
             _exit(126);
         execve(LADOWACZ_PROG, argv, envp);
         _exit(127);

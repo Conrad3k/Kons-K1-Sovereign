@@ -145,6 +145,7 @@ python3 -I -c 'import sys; f=open(sys.argv[1],"r+b"); f.seek(200000); b=f.read(1
     "$TESTY/zmieniony.squashfs"
 # 0.33.0 (ADR 0134): sterowniki.img with one changed byte in the superblock — dm-verity refuses mount, K1 boots on built-in drivers
 cp "$K1_WYNIK/sterowniki.img" "$TESTY/sterowniki-zmienione.img"
+chmod 0644 "$TESTY/sterowniki-zmienione.img"
 python3 -I -c 'import sys; f=open(sys.argv[1],"r+b"); f.seek(0); b=f.read(1); f.seek(0); f.write(bytes([b[0]^1])); f.close()' \
     "$TESTY/sterowniki-zmienione.img"
 # Extra hardware for the in-system test — SATA disk (q35's built-in AHCI) with a GPT partition
