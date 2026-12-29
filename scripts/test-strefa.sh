@@ -68,12 +68,12 @@ repo, out, limit, cmdline, znak, emulacja = sys.argv[1], sys.argv[2], float(sys.
 ZNAK = (f"-drive if=none,id=znak,file={znak},format=raw,readonly=on -device virtio-blk-pci,drive=znak,serial=k1-test-strefy,"
         f"addr=0x1e -drive if=none,id=dane,file={znak.replace('-znak', '-dane')},format=raw -device ide-hd,drive=dane,bus=ide.0")
 log, mon = f"{out}/strefa.log", f"{out}/strefa.sock"
-# 1 GiB as K1 saw it before 0.14.8 step 3: the AMD card files (ADR 0077) take ~70 MiB of the kernel's memory and the
-# Bluetooth ones (0.31.5) ~23 MiB, those of older and USB cards (0.32.3) ~14 MiB, so +104 MiB keeps the balloon's limit
-# above its start (BALON) and K1 below its reserve (ROZDZIELACZ)
+# ~940 MiB visible to K1: with drivers and card firmware moved out of the kernel into sterowniki.img (0.33.0, ADR 0134),
+# the kernel takes ~51 MiB instead of ~185 MiB, so 992 MiB keeps the zone's limit (~172 MiB) both above its 128 MiB start
+# (BALON) and small enough for ROZDZIELACZ to reclaim the guest's 64 MiB page cache by balloon
 qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/build/wynik/rdzen-test.squashfs",
                          "--cmdline", cmdline, "--log", log, "--monitor", mon, "--czas", str(int(limit)),
-                         "--pamiec", "1128", "--qemu", ZNAK] + emulacja)
+                         "--pamiec", "992", "--qemu", ZNAK] + emulacja)
 q = Maszyna(log, mon, out, limit, "strefa")
 czekaj, sprawdz = q.czekaj, q.sprawdz
 PIASEK = (0xA8, 0x83, 0x4A)   # K1_STREFY: the test zone's colour (0.17.0, ADR 0082: only the dot before the session)
