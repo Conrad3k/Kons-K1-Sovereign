@@ -79,8 +79,10 @@ if tryb == "ratunek":
         q.koniec()
     q.kursor[:] = [int(k0.group(1)), int(k0.group(2))]
     q.zrzut("ekran")
-    sprawdz("ratunek: NEGATYWNE — bez skarbca, pulpitu i sieci (dane nieotwierane)",
-            ile(r"K1-SKARBIEC:") == 0 and ile(r"K1-GUI:") == 0 and ile(r"K1-SIEC:") == 0 and ile(r"K1-STREFA") == 0)
+    sprawdz("ratunek: NEGATYWNE — bez skarbca, pulpitu, sieci i obrazu sterowników (dane i moduły nieotwierane, modules_disabled=1)",
+            ile(r"K1-SKARBIEC:") == 0 and ile(r"K1-GUI:") == 0 and ile(r"K1-SIEC:") == 0 and ile(r"K1-STREFA") == 0 and
+            ile(r"tryb ratunkowy — bez obrazu sterowników") == 1 and ile(r"K1-LADOWACZ: klatka zamknięta") == 0 and
+            ile(r"K1-LADOWACZ: ładowanie modułów zablokowane \(modules_disabled=1\)") == 1)
     n = ile(r"ekran ratunkowy: raport zapisany")
     q.klik(int(m.group(6)), int(m.group(7)))
     sprawdz("ratunek: „Zapisz raport na pendrive” — raport zapisany (program zapisujący w klatce)",
@@ -136,6 +138,7 @@ sprawdz_raport "energia: plan zasilania" "^Plan zasilania: automatyczny, w mocy:
 sprawdz_raport "energia: ustawienia procesora i sen" "^Sen procesora od startu:"
 sprawdz_raport "energia: łącza PCI" "^Łącza PCI: zasada "
 sprawdz_raport "przełączniki radia" "^Przełączniki radia \(rfkill\):"
+sprawdz_raport "moduły jądra: brak w trybie ratunkowym" "^Moduły jądra \(0\):"
 sprawdz_raport "komunikaty jądra o kartach, bez adresów kart sieciowych" "^Komunikaty jądra o kartach"
 if printf '%s' "$R" | sed -n '/^Komunikaty jądra o kartach/,/^Ostatnie wpisy/p' | grep -qiE '([0-9a-f]{2}:){5}[0-9a-f]{2}'; then
     echo "  [BŁĄD]  raport: adres karty sieciowej w komunikatach jądra"; r=1

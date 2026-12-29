@@ -62,5 +62,7 @@ void zasoby_siec(void);
 void sen(void);
 /* test_komunikat_powiad.c (0.32.0) */
 void powiad(void);
+/* test_komunikat_ladowacz.c (0.33.0) */
+void ladowacz(void);
 
 #endif

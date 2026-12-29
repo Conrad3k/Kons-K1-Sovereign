@@ -253,11 +253,48 @@ static void suma(void)
     EXPECT(k1_filtr_suma(&mala, &wlasny, &duzy, 1) == -1);
 }
 
+#include "../ladowacz/wywolania.h"
+
+static void ladowacz_filtr(void)
+{
+    static const struct k1_profil p = { .nazwa = "ladowacz", .wywolania = sc_ladowacz, .n_wywolan = K1_LAD_N_WYWOLAN,
+                                        .warunki = wa_ladowacz, .n_warunkow = N(wa_ladowacz) };
+    struct k1_filtr f, bez;
+    EXPECT(k1_filtr_profilu(&f, &p) == 0);
+    k1_filtr_bez_execve(&bez);
+    WOLNO(&f, SYS_read, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_mmap, 0, 4096, PROT_READ | PROT_EXEC);
+    NIE_WOLNO(&f, SYS_mprotect, 0, 4096, PROT_EXEC);
+    NIE_WOLNO(&f, 0x40000000 | SYS_read, 0, 0, 0);
+    WOLNO(&f, SYS_openat, 5, 0, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    NIE_WOLNO(&f, SYS_openat, 5, 0, O_WRONLY | O_CLOEXEC);
+    NIE_WOLNO(&f, SYS_openat, 5, 0, O_RDWR | O_CLOEXEC);
+    NIE_WOLNO(&f, SYS_openat, 5, 0, O_RDONLY | O_CREAT);
+    NIE_WOLNO(&f, SYS_openat, 5, 0, O_RDONLY | O_TRUNC);
+    NIE_WOLNO(&f, SYS_openat, 5, 0, O_RDONLY | O_APPEND);
+    WOLNO(&f, SYS_finit_module, 5, 0, 0);
+    NIE_WOLNO(&f, SYS_finit_module, 5, 0, 1); /* MODULE_INIT_IGNORE_MODVERSIONS */
+    NIE_WOLNO(&f, SYS_finit_module, 5, 0, 2); /* MODULE_INIT_IGNORE_VERMAGIC */
+    NIE_WOLNO(&f, SYS_init_module, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_delete_module, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_mount, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_umount2, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_fsopen, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_fsconfig, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_fsmount, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_capset, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_socket, AF_INET, 0, 0);
+    NIE_WOLNO(&f, SYS_ioctl, 5, 0, 0);
+    NIE_WOLNO(&bez, SYS_execve, 0, 0, 0);
+    NIE_WOLNO(&bez, SYS_execveat, 0, 0, 0);
+}
+
 int main(void)
 {
     karty();
     mieszany();
     brzegi();
     suma();
+    ladowacz_filtr();
     return K1_TEST_KONIEC("test_filtr");
 }

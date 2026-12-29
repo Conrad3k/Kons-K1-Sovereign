@@ -7,7 +7,7 @@ umknął, sprawdza `scripts/sprawdz-czytelnosc.py`.
 **Jak szukać:** aplikacja albo usługa ma katalog o swojej nazwie. „Czyste” znaczy: bez wywołań systemowych i bez stanu — taki
 moduł ma test na hoście (`testy/host/test_<nazwa>.c`).
 
-- Start systemu: `src/initramfs/`, `src/init/`, `src/nadzorca/`
+- Start systemu: `src/initramfs/`, `src/init/`, `src/ladowacz/`, `src/nadzorca/`
 - Ekran i pulpit: `src/ekran/`, `src/grafika/`, `src/gui/`, `src/logowanie/`, `src/wejscie/`
 - Dane: `src/skarbiec/`, `src/czytnik/`, `src/pisarz/`, `src/zwiadowca/`, `src/dekoder/`, `src/dekoder_muzyki/`, `src/instalator/`
 - Strefy: `src/strefa/` z programami w strefie, `src/filmy/`, `src/posrednik/`
@@ -27,6 +27,13 @@ moduł ma test na hoście (`testy/host/test_<nazwa>.c`).
 |---|---|
 | `main.c` | PID 1: montowania, sysctl, start nadzorcy, własna klatka (ADR 0112; lista wywołań: `wywolania.h`), sieroty, sygnały, wyłączanie |
 
+## `src/ladowacz/` → `system/ladowacz`
+Izolowany ładowacz podpisanych modułów jądra (ADR 0134). Opis: `docs/komponenty/ladowacz.md`.
+
+| Moduł | Co robi |
+|---|---|
+| `main.c` | montuje `sterowniki.img` w `/rdzen/jadro/sterowniki`, zamyka klatkę (UID 116, tylko `CAP_SYS_MODULE`, Landlock RO, seccomp `wywolania.h`), czyta `indeks.bin` i ładuje moduły przez `finit_module` |
+
 ## `src/nadzorca/` → `system/nadzorca`
 Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 
@@ -36,6 +43,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `uslugi.c` | usługi i aplikacje z tabel (`k1_uslugi.h`): start, kanały, restarty, koniec |
 | `profile.c` | klatki (`KLATKA_<NAZWA>`): dozwolone wywołania i limity; numery `ioctl` karty w `ioctle_karty.h` |
 | `klatka_nadzorcy.c` | klatka samego nadzorcy (ADR 0112): uprawnienia, Landlock, seccomp; lista wywołań w `wywolania.h` |
+| `ladowacz.c` | cykl życia `ladowacz`, skanowanie `modalias` przy starcie (cold-plug), gorące podłączanie (wstrzymane podczas blokady ekranu; ADR 0134) |
 | `prosby_pulpitu.c` | prośby pulpitu i ekranu hasła: aplikacja, wyłączenie, „Zablokuj” |
 | `dziecko.c` | praca, która może stać w jądrze, w procesie potomnym |
 | `logi.c` | wiersze z usług: sprawdzone, oznaczone, z limitem |
@@ -437,11 +445,11 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_klatka.c`, `k1_filtr.c`, `k1_uprawnienia.c` | klatka procesu; filtry wywołań jądra (seccomp), też suma wielu; capabilities i Landlock — wspólne dla klatek usług, nadzorcy i PID 1 |
 | `k1_kanal.c`, `k1_odbior.c`, `k1_memfd.c`, `k1_log.c` | kanał, odbiór sprawdzonego komunikatu, dane w memfd z pieczęciami, log |
 | `k1_jezyk.c` | polski albo angielski tekst dla użytkownika: `T`, `TS`, odmiana, liczby (ADR 0100; tabela z budowy: `jezyki/angielski/`) |
-| `k1_zdarzenie.c`, `k1_cmdline.c`, `k1_czas.c`, `k1_indeks.c` | zdarzenia jądra; linia jądra; strefy czasowe i czas lokalny; indeks po kluczu |
+| `k1_zdarzenie.c`, `k1_cmdline.c`, `k1_czas.c`, `k1_indeks.c`, `k1_moduly.c` | zdarzenia jądra; linia jądra; strefy czasowe i czas lokalny; indeks po kluczu; binarny indeks modułów jądra `K1M1`, wzorce `modalias` i plan zależności (ADR 0134) |
 | **Komunikaty** | |
 | `k1_komunikat.c` | komunikat 32 B: budowa i sprawdzanie; dalej — plik na grupę: |
 | `k1_kom_ekran.c`, `k1_kom_nadzorca.c`, `k1_kom_sen.c`, `k1_kom_skarb.c`, `k1_kom_pliki.c`, `k1_kom_pobrane.c` | okna i wejście; nadzorca; uśpienie i blokada; skarbiec; pendrive i dekoder; pliki stref |
-| `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c`, `k1_kom_bluetooth.c`, `k1_kom_lacznik.c`, `k1_kom_powiad.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi; Bluetooth; łącznik; powiadomienia |
+| `k1_kom_strefa.c`, `k1_kom_posrednik.c`, `k1_kom_filmy.c`, `k1_kom_dzwiek.c`, `k1_kom_muzyka.c`, `k1_kom_siec.c`, `k1_kom_wifi.c`, `k1_kom_bluetooth.c`, `k1_kom_lacznik.c`, `k1_kom_powiad.c`, `k1_kom_ladowacz.c` | strefy; pośrednik; filmy; dźwięk; muzyka; sieć; Wi-Fi; Bluetooth; łącznik; powiadomienia; ładowacz modułów |
 | **Pliki i dyski** | |
 | `k1_dokument.c`, `k1_dok_typ.c`, `k1_dok_biuro.c`, `k1_dok_tekst.c`, `k1_tekst_kod.c`, `k1_otwieranie.c`, `k1_nazwy.c`, `k1_skarb_klient.c` | wpis pliku i tabele typów; typ pliku z jego zawartości (obrazy, muzyka, filmy; dokumenty i rysunki programów biurowych; formaty zapisane tekstem); kodowanie tekstu; czym otworzyć plik (aplikacja K1 albo program strefy); zasady nazw; klient skarbca |
 | `k1_wolumin.c`, `k1_partycje.c`, `k1_fat.c`, `k1_exfat.c`, `k1_ntfs.c`, `k1_ntfs_rekord.c` | system plików pendrive'a, jaki by nie był: jedna droga do niego, partycje MBR i GPT, FAT, exFAT, NTFS i jego rekordy |

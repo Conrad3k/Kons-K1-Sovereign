@@ -19,7 +19,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `VERSION`, `CHANGELOG.md` | wersja K1 (SemVer) i historia zmian (każdy wpis ma „Opis w K1:” — pokazuje go Ustawienia → Aktualizacje) |
 | `Makefile` | kompilacja programów K1 (musl) i testów na hoście; listy testów `TESTY_HOST` i fuzzerów `FUZZ` |
 | `src/wspolne/` | kod wspólny: **`k1_uslugi.h` — jedyne listy usług `K1_SYSTEM`, aplikacji `K1_APLIKACJE` i stref `K1_STREFY`** (nowa usługa albo aplikacja = jeden wiersz), protokół usług `k1_komunikat` (sprawdzanie według kanałów w `k1_kom_<kanał>.c`), kanały, klatka, log, formaty z ustalonym układem (K1-EFI, manifest, ogłoszenie, paczka, opis ekranu), klient skarbca, typy plików `K1_TYPY`, SHA-256, AES, SHA-1 |
-| `src/initramfs/`, `src/init/` | `/init` w initramfs (rdzeń przez dm-verity, przełączenie korzenia) i `/rdzen/init` — PID 1 (`docs/komponenty/initramfs.md`, `init.md`) |
+| `src/initramfs/`, `src/init/`, `src/ladowacz/` | `/init` w initramfs (rdzeń przez dm-verity, przełączenie korzenia), `/rdzen/init` — PID 1 (`docs/komponenty/initramfs.md`, `init.md`) i `/rdzen/system/ladowacz` — ładowacz podpisanych modułów jądra (`ladowacz.md`, ADR 0134) |
 | `src/nadzorca/` | `/rdzen/system/nadzorca` — usługi i aplikacje w klatkach (`KLATKA_<NAZWA>` w `profile.c`), kanały (`kanaly.h`), urządzenia, sieć, strefy, aktualizacje (`docs/komponenty/nadzorca.md`) |
 | `src/ekran/`, `src/grafika/`, `src/wejscie/` | jedyny proces z DRM/KMS (składanie okien, kursor, ramka strefy, opis ekranu dla testów), renderer i paleta `K1_*`, klawiatura/mysz/touchpad (`ekran.md`, `wejscie.md`) |
 | `src/gui/`, `src/logowanie/` | pulpit: paski, menu Start, ikony, okienka, przełącznik okien (`gui.md`); ekran hasła (`logowanie.md`) |
@@ -40,7 +40,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `jadro/` | wersja jądra (`wersja.env`, zmienia ją też robot), fragmenty konfiguracji (`k1.config`, `k1-zamkniete.config`, `strefa.config`), listy opcji świadomie odrzuconych, pliki od producentów kart, klucze PGP (`jadro/README.md`, `docs/komponenty/jadro.md`) |
 | `musl/` | biblioteka C programów K1: wersja i suma, klucz PGP, łatki (`musl/README.md`) |
 | `strefy/` | obrazy stref: tabele pakietów Debiana z sumami — obraz bazowy (`baza.txt`), warstwa przeglądarki (`przegladarka.txt`) i warstwy aplikacji ze Sklepu (`discord.txt`, `spotify.txt`, `libreoffice.txt`; ADR 0066 — zmienia je też robot), ustawienia Firefoksa, klucze archiwum (`strefy/README.md`) |
-| `narzedzia/` | narzędzia budowy na hoście: czcionki → bitmapy, plik zapasowych znaków, ekran startowy i karta klucza GRUB-a, podpis manifestów i ogłoszenia wydania, klucz Secure Boot |
+| `narzedzia/` | narzędzia budowy na hoście: czcionki → bitmapy, plik zapasowych znaków, ekran startowy i karta klucza GRUB-a, podpis manifestów i ogłoszenia wydania, klucz Secure Boot, klucz podpisu modułów (`klucz_modulow.py`) i indeks modułów `K1M1` (`indeks_modulow.py`) |
 | `testy/host/`, `testy/system/`, `testy/qemu/` | testy na hoście i fuzzing; program testowy w systemie (obraz testowy); biblioteka testów QEMU `k1qemu.py` (`docs/TESTY.md`) |
 | `testy/wzorce/`, `testy/stanowisko/`, `testy/acpi/` | zrzuty wzorcowe okien K1 (zmienia je `scripts/przyjmij-wzorce.sh` po „OK” właściciela); stanowisko na hoście (Firefox z kompozytorem strefy); sztuczna bateria dla QEMU |
 | `scripts/` | budowa, QEMU, testy, kontrole, robot (niżej) |
@@ -55,12 +55,13 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | Skrypt | Co robi |
 |---|---|
 | `przygotuj-srodowisko.sh` | instaluje pakiety Ubuntu potrzebne do budowy i testów |
-| `zbuduj.sh` | wszystko: `zbuduj-jadro.sh`, `zbuduj-musl.sh`, `zbuduj-obraz.sh` (z nim `zbuduj-mese.sh`, `zbuduj-ffmpeg.sh` i `zbuduj-strefe.sh`), `zbuduj-k1efi.sh`, `zbuduj-iso.sh`, `zbuduj-usb.sh`, także `zbuduj-iso.sh --test` i `zbuduj-usb.sh --test` (kopia testowa wydania: obrazy z `k1-test.efi`) |
+| `zbuduj.sh` | wszystko: `zbuduj-jadro.sh`, `zbuduj-musl.sh`, `zbuduj-obraz.sh` (z nim `zbuduj-mese.sh`, `zbuduj-ffmpeg.sh`, `zbuduj-strefe.sh` i `zbuduj-sterowniki.sh`), `zbuduj-k1efi.sh`, `zbuduj-iso.sh`, `zbuduj-usb.sh`, także `zbuduj-iso.sh --test` i `zbuduj-usb.sh --test` (kopia testowa wydania: obrazy z `k1-test.efi`) |
 | `zbuduj-musl.sh` | musl dla programów K1: pobranie (suma, podpis PGP), łatki, budowa → `build/musl` |
 | `zbuduj-mese.sh` | Mesa dla strefy przeglądarki (szybka grafika): źródła i meson z sumami w `src/zewnetrzne/mesa/zrodla.txt`; etap 1 — `mesa_clc` z LLVM 18 (tylko budowa), etap 2 — libdrm_amdgpu 2.4.134 statycznie, etap 3 — iris z `intel-virtio-experimental` i radeonsi z `amdgpu-virtio` (ADR 0079), EGL, GBM, bez LLVM → `build/mesa/inst`; pomija budowę przy tym samym znaku (CI na PR-ze: pamięć podręczna) |
 | `zbuduj-ffmpeg.sh` | FFmpeg dla strefy przeglądarki (ADR 0063 pkt 7): źródła z sumą w `src/zewnetrzne/ffmpeg/zrodla.txt`; tylko `libavcodec.so.61` i `libavutil.so.59` (H.264, AAC, VA-API, LGPL, bez programów) → `build/ffmpeg/inst`; ok. 1–2 min, pomija budowę przy tym samym znaku |
 | `zbuduj-va.sh` | biblioteki dekodera filmów: libdrm, libva, i965 z pakietów Debiana (sumy w `src/zewnetrzne/va/zrodla.txt`), statycznie z naszym musl → `build/va`; woła go `make` |
 | `zbuduj-strefe.sh` | obraz bazowy stref i warstwa przeglądarki z pakietów Debiana z `strefy/baza.txt` i `strefy/przegladarka.txt` (sumy) |
+| `zbuduj-sterowniki.sh` | (ADR 0134) buduje `sterowniki.img` (i `sterowniki-test.img` z modułami testowymi `mac80211_hwsim` i `hci_vhci`): podpisane `.ko`, binarny indeks `indeks.bin` (`K1M1`) i pliki kart (`firmware/`) w SquashFS + `dm-verity` |
 | `odswiez-strefe.py` | odświeża tabele pakietów stref (`strefy/baza.txt`, `strefy/przegladarka.txt`, warstwy aplikacji ze Sklepu — `strefy/discord.txt` i inne) — najnowsze wersje z Debiana; `--tylko-aplikacje` — same warstwy aplikacji na obecnej bazie (zależność z warunkiem wersji sprawdzana na wersji z bazy); używają go oba roboty |
 | `aplikacje-sklepu.py` | aplikacje ze Sklepu z warstwą do zbudowania: numer strefy i obraz z `K1_STREFY` (wiersze `SKLEP` z tabelą `strefy/<obraz>.txt`; `--warstwy` — też angielskie `<obraz>-en`, ADR 0103) — dla `zbuduj-strefe.sh`, `zbuduj-aplikacje.sh`, `wersje-aplikacji.py` i `katalog-sklepu.py` |
 | `zgodnosc-bazy.py` | (ADR 0073) **zgodność bazy**: SHA-256 wydania Debiana i nazw pakietów `strefy/baza.txt` — dla `zbuduj-obraz.sh` (rdzeń `/rdzen/strefy/baza.zgodnosc`, katalogi testów), `zbuduj-aplikacje.sh` i `robot.sh` |
@@ -72,9 +73,9 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `zbuduj-k1efi.sh` | zamknięte jądro `k1.efi` (linia poleceń z `jadro/cmdline-wydanie` i rdzeń w środku), podpis Secure Boot (ADR 0022); ADR 0059: także `k1-test.efi` z `console=ttyS0` — tylko do kopii testowej wydania |
 | `zbuduj-usb.sh` | obraz na pendrive: K1-EFI w formacie 2 (A/B, grubenv, blok układu) + K1-DANE (ADR 0016, 0022); `--test`: `k1-<wersja>-test-usb.img` z `k1-test.efi` (bez paczki i ogłoszeń) |
 | `zbuduj-iso.sh` | obraz ISO do maszyn wirtualnych (GRUB UEFI/BIOS → `k1.efi`; ADR 0010); `--test`: `k1-<wersja>-test.iso` z `k1-test.efi` |
-| `zbuduj-jadro.sh` | pobiera jądro (suma + podpis PGP), konfiguruje, sprawdza fragment, kompiluje |
-| `zbuduj-obraz.sh` | kompiluje programy, sprawdza binaria, składa `initramfs.cpio` i obrazy SquashFS |
-| `uruchom-qemu.sh` | uruchamia K1 w QEMU (log szeregowy do pliku, monitor do gniazda); `--iso PLIK [--uefi] [--vga virtio]` — start z ISO |
+| `zbuduj-jadro.sh` | pobiera jądro (suma + podpis PGP), konfiguruje, sprawdza fragment, kompiluje `bzImage` i moduły `.ko`, podpisuje je kluczem K1 |
+| `zbuduj-obraz.sh` | kompiluje programy, sprawdza binaria, składa `initramfs.cpio`, obrazy SquashFS i `sterowniki.img` |
+| `uruchom-qemu.sh` | uruchamia K1 w QEMU (log szeregowy do pliku, monitor do gniazda); `--iso PLIK [--uefi] [--vga virtio]` — start z ISO; `--sterowniki PLIK\|-` — obraz sterowników na dysku virtio (`0x18`) |
 | `zrzut-ekranu.sh` | zrzut ekranu działającej maszyny (PNG) |
 | `testy.sh`, `test-*.sh` (także `test-ratunek.sh`, `test-tpm.sh`, `test-wydanie.sh`, `test-obok.sh`, `test-powrot.sh`, `test-powitanie.sh`, `test-jezyk.sh`), `stanowisko.sh`, `arkusz-wzorcow.py`, `przyjmij-wzorce.sh` | testy (to uruchamia CI) — co sprawdza każdy skrypt: [`docs/TESTY.md`](TESTY.md) |
 | `robot.sh`, `porownaj-jadro.sh` | robot aktualizacji (ADR 0047): nowe jądro i pakiety strefy, porównanie konfiguracji przy nowej linii jądra (`docs/komponenty/robot.md`) |
@@ -85,14 +86,14 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `nastepna-wersja.sh` | (ADR 0090) następny wolny numer w MINOR — wspólny licznik obu gałęzi: tagi `k1-v<MINOR>.*` i `VERSION` gałęzi `main` i `beta` |
 | `pliki-wydania.sh`, `notatki-wydania.py` | pliki, tytuł i notatki wydania na GitHubie dla `k1.yml` (najpierw po angielsku, niżej po polsku) — Głównego i Beta (tytuł z „BETA”, bez ogłoszenia formatu 1; ogłoszenie i katalog Bety także w `k1-galaz-beta`) |
 | `synchronizuj-bete.sh`, `scal-galezie.py`, `beta-rowna-glownej.sh` | (ADR 0090, D6) start sesji na gałęzi Beta: gałąź robocza od `origin/beta` + scalenie `origin/main` z rozstrzyganiem konfliktów `VERSION` (większy) i `CHANGELOG.md` (kolejność numerów); sprawdzenie dla robota, czy Beta ma jakieś zmiany ponad Główną |
-| `oprogramowanie-kart.sh` | pliki od producentów kart Wi-Fi i baza przepisów radiowych dla jądra (tabela `jadro/oprogramowanie-kart.txt`, sumy SHA-256) |
+| `oprogramowanie-kart.sh` | pliki od producentów kart i baza przepisów radiowych (tabela `jadro/oprogramowanie-kart.txt`, sumy SHA-256): mikrokod procesorów do jądra, pliki kart do `sterowniki.img` |
 | `mikrokod-intela.sh` | mikrokod procesorów Intela dla jądra z pakietu Debiana (tabela `jadro/mikrokod-intela.txt`, wersja i suma w `jadro/wersja.env`; ADR 0119) |
 | `latki-jadra.sh` | nakłada łatki K1 z `jadro/latki/` na źródła jądra; niepasującą pomija i zostawia ostrzeżenie dla robota (ADR 0119) |
 | `uslugi-systemu.sh` | nazwy usług systemu z `K1_SYSTEM` (dla `Makefile` i `zbuduj-obraz.sh` — jedna lista) |
 | `ppm-na-png.py` | podgląd grafiki na hoście: PPM → PNG |
 | `sprawdz-binaria.sh`, `sprawdz-konfiguracje-jadra.sh`, `sprawdz-kspp.sh` | kontrole bezpieczeństwa |
 | `sprawdz-ioctle.py` | listy ioctl karty graficznej w klatkach (`src/nadzorca/ioctle_karty.h`) porównane z tym, co naprawdę mają w kodzie `ekran`, `filmy` i `posrednik` — przy każdej budowie obrazu (ADR 0097) |
-| `sprawdz-wywolania.py` | listy wywołań jądra i `ioctl` nadzorcy i PID 1 (`wywolania.h`) porównane z tym, co naprawdę mają w kodzie — przy każdej budowie obrazu (ADR 0112) |
+| `sprawdz-wywolania.py` | listy wywołań jądra i `ioctl` nadzorcy, ładowacza i PID 1 (`wywolania.h`) porównane z tym, co naprawdę mają w kodzie — przy każdej budowie obrazu (ADR 0112, 0134) |
 | `sprawdz-powtarzalnosc.sh` | drugi build w osobnym katalogu i porównanie sum (powtarzalność) |
 | `sprawdz-czytelnosc.py` | zasady czytelności (`AGENTS.md`): limity wielkości plików i funkcji, opis każdej usługi, aplikacji i komunikatu, wpisy „Tymczasowe”, spis ADR, istniejące ścieżki w dokumentach, każdy skrypt, test i fuzzer opisany, stan wersji w instrukcji (`docs/INSTRUKCJA.md`) i planie, przewodnik `AGENTS.md` zgodny ze skillem, dokumenty bez drugiej osoby — pierwszy krok `test-m1.sh` |
 | `wspolne.sh` | wspólne funkcje skryptów: `make_jadra` (make w katalogu jądra), `grub_poczatek` (początek każdego grub.cfg), `verity`, `obraz_fat`, `efi_podpisane`, `bateria_aml`, `zamknij_qemu` (koniec maszyny testowej), `log_k1` (log bez komunikatów jądra wpisanych w środek wiersza K1) |
@@ -100,31 +101,32 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 ## Jak powstaje obraz
 
 ```
-jadro/wersja.env ──► pobranie + SHA-256 + podpis PGP ──► allnoconfig + jadro/k1.config ──► bzImage
+jadro/wersja.env ──► pobranie + SHA-256 + podpis PGP ──► allnoconfig + jadro/k1.config ──► bzImage + podpisane .ko
                                                        └► allnoconfig + jadro/strefa.config ──► strefa-jadro ──► /rdzen/strefy/jadro
                                                          (sprawdzenie każdej opcji)    └► nagłówki UAPI, gen_init_cpio
 IBM Plex (fonts-ibm-plex) ──► narzedzia/czcionki.c (FreeType, host; style × skale, ADR 0089) ──► build/gen/k1_czcionki_dane.c
 IBM Plex + strefy/czcionki.txt (Noto Sans CJK, Noto Color Emoji) ──► narzedzia/znaki.c (host, ADR 0123) ──► /rdzen/czcionki/znaki
 musl/wersja.env ──► pobranie + SHA-256 + podpis PGP + musl/latki ──► build/musl (libc.a, musl-gcc)
 src/ ──► build/musl/bin/musl-gcc (static-pie, flagi SPEC §11, _FORTIFY_SOURCE=3 z src/zewnetrzne/fortify-headers)
-         ──► k1-initramfs, init, nadzorca, usługi z K1_SYSTEM, aplikacje z K1_APLIKACJE, k1-test-systemu
+         ──► k1-initramfs, init, ladowacz, nadzorca, usługi z K1_SYSTEM, aplikacje z K1_APLIKACJE, k1-test-systemu
          ──► sprawdzenie ELF i pułapek fortify (sprawdz-binaria.sh)
                      initramfs.cpio  ◄── /init (k1-initramfs)
-                     rdzen.squashfs  ◄── init, system/{nadzorca + usługi z K1_SYSTEM}, aplikacje/{z K1_APLIKACJE},
-                                         katalogi jadro/{dev,proc,sys}, strefy/{jadro, baza.skrot, baza.zgodnosc,
-                                         przegladarka.skrot (ADR 0050, 0066, 0073), dysk.img — pusty dysk strefy, mke2fs przy budowie}
+                     sterowniki.img  ◄── podpisane .ko + indeks.bin (K1M1) + firmware/ (SquashFS zstd + dm-verity, ADR 0134)
+                     rdzen.squashfs  ◄── init, system/{nadzorca, ladowacz + usługi z K1_SYSTEM}, aplikacje/{z K1_APLIKACJE},
+                                         katalogi jadro/{dev,proc,sys,sterowniki} + plik sterowniki.skrot, strefy/{jadro, baza.skrot,
+                                         baza.zgodnosc, przegladarka.skrot (ADR 0050, 0066, 0073), dysk.img — pusty dysk strefy, mke2fs przy budowie}
                      strefa-baza.img, strefa-przegladarka.img, strefa-<aplikacja>.img ◄── pakiety Debiana + gosc,
                                          kompozytor, przekaznik, agent + nasza Mesa i FFmpeg (SquashFS zstd, bloki 128 KiB)
-                                         + drzewo dm-verity; baza i przeglądarka w miejscu A/B za k1.efi, aplikacje ze Sklepu
+                                         + drzewo dm-verity; sterowniki, baza i przeglądarka w miejscu A/B za k1.efi, aplikacje ze Sklepu
                                          w wydaniu i w skarbcu
-                     rdzen-test.squashfs ◄── + system/test-systemu (+ plik ze „#!” do testu negatywnego)
+                     rdzen-test.squashfs ◄── + system/test-systemu (+ plik ze „#!” i niepodpisany .ko do testów negatywnych)
                      k1.efi ◄── to samo jądro + wbudowana linia poleceń (noinitrd) + initramfs z rdzen.squashfs,
                                 podpis Secure Boot (klucz z K1_KLUCZ_PODPISU; bez niego — deweloperski)
-                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + k1.efi; bez obrazu przeglądarki (jądro K1 nie ma
-                                         napędu CD; ADR 0050)
+                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + k1.efi; bez sterowniki.img i obrazu przeglądarki (jądro K1 nie ma
+                                         napędu CD; ADR 0050, 0134)
                      k1-<wersja>-usb.img ◄── GPT: K1-EFI 1600 MiB (shim, GRUB, MokManager, grubenv, /k1/a.img = FAT z k1.efi
-                                                  + obraz przeglądarki z drzewem dm-verity; /k1/b.img; miejsca
-                                                  po 768 MiB od kroku 4b) + K1-DANE; na dysku K1-EFI 3 GiB (z poczekalnią)
+                                                  + sterowniki.img + obraz bazowy + warstwa przeglądarki z drzewami dm-verity; /k1/b.img;
+                                                  miejsca po 768 MiB) + K1-DANE; na dysku K1-EFI 3 GiB (z poczekalnią)
                                                   + K1-DANE
                      k1-<wersja>-test.iso, k1-<wersja>-test-usb.img ◄── to samo z k1-test.efi (log na porcie
                                                   szeregowym; ADR 0059) — tylko testy QEMU, nie wydanie
@@ -282,7 +284,7 @@ jądro K1 nie obsługuje napędu CD.
 **Aktualizacje (ADR 0021, 0022, 0046):** wydanie ma manifest z podpisem EdDSA (`narzedzia/podpisz.c`, sekret CI
 `K1_KLUCZ_PODPISU`, dostępny tylko przebiegom z `main` i `beta` — ADR 0125; PR ma klucz na jeden przebieg; bez sekretu = wersja deweloperska, `K1_KLUCZ_JEST 0`). K1-EFI (format 2, `k1_uklad.h`):
 FAT32 1600 MiB, blok układu, grubenv (`k1_slot/k1_nowy/k1_start/k1_proba`), `/k1/a.img` i `/k1/b.img`
-(768 MiB — rozmiar w bloku układu: k1.efi + obraz przeglądarki + manifest
+(768 MiB — rozmiar w bloku układu: `k1.efi` + `sterowniki.img` + obrazy stref + manifest
 z identyfikatorem wydania w ostatnim MiB; partycja na dysku 3 GiB z poczekalnią; inny rozmiar dysku i wydania →
 `K1_INST_BLAD_UKLAD`, instalacja od nowa). Aktualizacja idzie do wolnego miejsca, nowa wersja
 startuje raz na próbę, `rozruch.c` w nadzorcy zatwierdza ją po 15 s albo zgłasza wycofanie. Instalator
@@ -310,7 +312,7 @@ pomija resztę zwłoki na wybór użytkownika (`K1_AKT_P_ZAINSTALUJ_TERAZ` → `
 szeregowy; `scripts/zbuduj-k1efi.sh` składa też **kopię testową wydania** `k1-test.efi` (ta sama linia + `console=ttyS0
 panic=-1`) i z niej obrazy `k1-<wersja>-test.iso`, `-test-usb.img` (`zbuduj-iso.sh --test`, `zbuduj-usb.sh --test`) —
 testy QEMU z ISO/USB (`test-m4`, `-m5`, `-m5f`, `-m6`, `test-ratunek`) biorą je, wydanie i artefakt PR-a nie. Obraz
-wydania sprawdza `test-wydanie.sh` (zrzuty, port pusty). `mac80211_hwsim` tylko w `bzImage` (`k1-zamkniete.config`).
+wydania sprawdza `test-wydanie.sh` (zrzuty, port pusty). Moduły testowe (`mac80211_hwsim`, `hci_vhci`) trafiają tylko do `sterowniki-test.img` (`k1-zamkniete.config` je wyłącza w wydaniu).
 „Zapisz raport na pendrive”: tryb ratunkowy i Ustawienia → Informacje (`src/nadzorca/raport.c`, `INST_START` a =
 `K1_INST_RAPORT`; dział „Sprzęt” — `raport_sprzet.c`: DMI, CPUID, PCI, USB, ACPI, I2C, wejście, dźwięk, mapa dysków;
 raport najpierw prosi o mapę dysków). **Mapa dysku i wpis startowy (ADR 0072, korekta ADR 0018):** obce tablice partycji czyta

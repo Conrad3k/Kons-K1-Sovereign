@@ -24,6 +24,7 @@
 int wifi_nl = -1;          /* the "scan" group: the kernel's notices (main.c) */
 static int prosby = -1;    /* requests */
 static uint16_t rodzina;   /* nl80211 */
+static int bez_nl80211;    /* cfg80211 is a module: log ENOENT once when no Wi-Fi card is present */
 
 int wifi_nl_otworz(void)
 {
@@ -43,12 +44,17 @@ int wifi_nl_otworz(void)
     if (r == 0 && fcntl(wifi_nl, F_SETFL, O_NONBLOCK) != 0)
         r = -errno;
     if (r != 0) {
-        k1_log(TAG, "wifi: interfejs jądra nl80211 niedostępny: %s", strerror(-r));
+        if (r != -ENOENT || !bez_nl80211)
+            k1_log(TAG, "wifi: interfejs jądra nl80211 niedostępny: %s", strerror(-r));
+        if (r == -ENOENT)
+            bez_nl80211 = 1;
         if (prosby >= 0)
             close(prosby);
         if (wifi_nl >= 0)
             close(wifi_nl);
         prosby = wifi_nl = -1;
+    } else {
+        bez_nl80211 = 0;
     }
     return r;
 }

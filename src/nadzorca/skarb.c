@@ -29,6 +29,8 @@ void przejdz(enum etap_startu nowy, const char *powod)
     etap = nowy;
     etap_od = k1_teraz();
     uslugi_obudz(); /* ekran, gui wait for their stage */
+    if (nowy == E_PULPIT)
+        ladowacz_odblokowano();
 }
 
 enum etap_startu etap_startu(void)

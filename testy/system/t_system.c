@@ -214,7 +214,7 @@ void t_sysctl(void)
         { "net/ipv4/conf/all/arp_ignore", "1" }, { "net/ipv4/conf/default/arp_ignore", "1" },
         { "net/ipv4/conf/all/arp_announce", "2" }, { "net/ipv4/conf/default/arp_announce", "2" },
     };
-    static const char *const gone[] = { "kernel/modules_disabled", "kernel/kexec_load_disabled",
+    static const char *const gone[] = { "kernel/kexec_load_disabled",
                                         "kernel/unprivileged_bpf_disabled", "kernel/io_uring_disabled",
                                         "kernel/sysrq", "vm/unprivileged_userfaultfd" };
     const char *mnt = SCRATCH "/proc-test";
@@ -242,10 +242,10 @@ void t_sysctl(void)
             strncat(bad, " ", sizeof bad - strlen(bad) - 1);
         }
     }
-    check(bad[0] == '\0', "brak w jądrze: moduły, kexec, BPF, io_uring, SysRq, userfaultfd (sysctl)", "są: %s",
+    check(bad[0] == '\0', "brak w jądrze: kexec, BPF, io_uring, SysRq, userfaultfd (sysctl)", "są: %s",
           bad[0] ? bad : "(nic)");
-    check(absent(SCRATCH "/proc-test/modules") && absent(SCRATCH "/proc-test/kcore"), "brak /proc/modules i /proc/kcore",
-          "%s", "");
+    check(absent(SCRATCH "/proc-test/kcore") && absent("/rdzen/jadro/proc/modules"),
+          "brak /proc/kcore oraz /rdzen/jadro/proc/modules (subset=pid)", "%s", "");
     umount2(mnt, 0);
     rmdir(mnt);
 }
@@ -284,7 +284,7 @@ struct gone_syscall {
 void t_syscalls(void)
 {
     static const struct gone_syscall calls[] = {
-        { SYS_init_module, "init_module" },   { SYS_finit_module, "finit_module" },
+        { SYS_delete_module, "delete_module" },
         { SYS_kexec_load, "kexec_load" },     { SYS_kexec_file_load, "kexec_file_load" },
         { SYS_io_uring_setup, "io_uring_setup" }, { SYS_bpf, "bpf" },
         { SYS_userfaultfd, "userfaultfd" },   { SYS_modify_ldt, "modify_ldt" },
@@ -301,7 +301,7 @@ void t_syscalls(void)
             strncat(bad, " ", sizeof bad - strlen(bad) - 1);
         }
     }
-    check(bad[0] == '\0', "NEGATYWNY: wywołania jądra usunięte (moduły, kexec, io_uring, bpf, userfaultfd, ldt, iopl)",
+    check(bad[0] == '\0', "NEGATYWNY: wywołania jądra usunięte (delete_module, kexec, io_uring, bpf, userfaultfd, ldt, iopl)",
           "dostępne: %s", bad[0] ? bad : "(nic)");
     errno = 0;
     {
@@ -382,9 +382,11 @@ static int inventory_cb(const char *path, const struct stat *st, int type, struc
  * the zones' empty disk; since 0.14.4 (ADR 0073) the base image's compatibility baza.zgodnosc. */
 static size_t oczekiwane_pliki(char (*p)[64], size_t maks)
 {
-    static const char *const stale[] = { "/rdzen/init", "/rdzen/system/nadzorca", "/rdzen/system/wydanie",
-                                         "/rdzen/system/test-systemu", "/rdzen/system/skrypt-testowy",
-                                         "/rdzen/system/strefa", "/rdzen/system/lacznik", "/rdzen/strefy/jadro", "/rdzen/strefy/dysk.img",
+    static const char *const stale[] = { "/rdzen/init", "/rdzen/system/nadzorca", "/rdzen/system/ladowacz",
+                                         "/rdzen/system/wydanie", "/rdzen/system/test-systemu",
+                                         "/rdzen/system/skrypt-testowy", "/rdzen/system/modul-bez-podpisu.ko",
+                                         "/rdzen/jadro/sterowniki.skrot", "/rdzen/system/strefa",
+                                         "/rdzen/system/lacznik", "/rdzen/strefy/jadro", "/rdzen/strefy/dysk.img",
                                          "/rdzen/strefy/baza.zgodnosc" /* 0.14.4, ADR 0073 */,
                                          "/rdzen/czcionki/znaki" /* 0.31.0, ADR 0123 */ };
     size_t n = 0, i;

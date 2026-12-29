@@ -145,8 +145,9 @@ if tryb == "ratunek":
     t = raport(120)
     sprawdz("ratunek: ↓, Enter — K1RAPORT.TXT na pendrivie", t is not None)
     t = t or ""
-    sprawdz("ratunek: w raporcie tryb ratunkowy, ta wersja i log tego startu z pamięci (D4: A — port szeregowy milczy)",
+    sprawdz("ratunek: w raporcie tryb ratunkowy, ta wersja, brak modułów i log tego startu z pamięci (D4: A — port szeregowy milczy)",
             f"Wersja: {wersja}" in t and "Tryb: ratunkowy" in t and "K1-NADZORCA: TRYB RATUNKOWY" in t and
+            "Moduły jądra (0):" in t and "K1-LADOWACZ: ładowanie modułów zablokowane (modules_disabled=1)" in t and
             "K1-EKRAN: pierwsza klatka" in t, t[:400])  # the memory keeps nadzorca's and the services' lines (logi.c)
     cicho("ratunek")
     q.koniec()
@@ -177,8 +178,9 @@ if tryb == "ustawienia":
             zapisany and q.ile(r"K1-INSTALATOR: raport: zapisany") == 1)
     q.zrzut("ustawienia-zapisany")
     t = raport(30) or ""
-    sprawdz("ustawienia: K1RAPORT.TXT — zwykły start, ta wersja, log tego startu",
-            "Tryb: zwykły start" in t and f"Wersja: {wersja}" in t and "K1-USTAWIENIA: informacje: zapisz raport" in t, t[:400])
+    sprawdz("ustawienia: K1RAPORT.TXT — zwykły start, ta wersja, dział modułów i log tego startu",
+            "Tryb: zwykły start" in t and f"Wersja: {wersja}" in t and "Moduły jądra (" in t and
+            "K1-USTAWIENIA: informacje: zapisz raport" in t, t[:400])
     q.czysty_log()
     q.koniec()
 sys.exit(1)

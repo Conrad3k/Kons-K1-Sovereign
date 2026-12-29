@@ -61,6 +61,16 @@ int main(void)
     n = pakiet(b, sizeof b, "add@/devices/virtual/misc/null|ACTION=add|SUBSYSTEM=misc");
     EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.akcja == K1_UE_DODANE && u.rodzaj == K1_UE_NIEISTOTNE);
 
+    /* 0.33.0 (ADR 0134): MODALIAS for modular kernel driver loading */
+    n = pakiet(b, sizeof b, "add@/devices/pci0000:00/0000:00:14.0/usb1/1-2/1-2:1.0|ACTION=add|SUBSYSTEM=usb|"
+                            "MODALIAS=usb:v0BDAp8153d3000dc00dsc00dp00icFFiscFFip00in00");
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.akcja == K1_UE_DODANE &&
+           strcmp(u.modalias, "usb:v0BDAp8153d3000dc00dsc00dp00icFFiscFFip00in00") == 0);
+    n = pakiet(b, sizeof b, "add@/devices/pci0000:00/0000:00:02.0|ACTION=add|SUBSYSTEM=pci|"
+                            "MODALIAS=pci:v00008086d00000166sv000017AAsd000021FAbc03sc00i00");
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.rodzaj == K1_UE_PCI &&
+           strcmp(u.modalias, "pci:v00008086d00000166sv000017AAsd000021FAbc03sc00i00") == 0);
+
     /* rejected */
     n = pakiet(b, sizeof b, "libudev|ACTION=add|SUBSYSTEM=input");
     EXPECT(k1_uevent_parsuj(b, n, &u) == -1);                   /* udev's packet */
@@ -77,5 +87,9 @@ int main(void)
     EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.devname[0] == 0 && u.partname[0] == 0); /* bad characters dropped */
     n = pakiet(b, sizeof b, "add@/x|ACTION=add|SUBSYSTEM=block|DEVNAME=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
     EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.devname[0] == 0); /* too long */
+    n = pakiet(b, sizeof b, "add@/x|ACTION=add|SUBSYSTEM=usb|MODALIAS=usb:bad space");
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.modalias[0] == 0); /* control/space in modalias dropped */
+    n = pakiet(b, sizeof b, "add@/x|ACTION=add|SUBSYSTEM=usb|MODALIAS=usb:bad\x01" "ctrl");
+    EXPECT(k1_uevent_parsuj(b, n, &u) == 0 && u.modalias[0] == 0);
     return K1_TEST_KONIEC("test_uevent");
 }

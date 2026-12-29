@@ -29,6 +29,7 @@
 
 OBRAZ=$K1_WYNIK/rdzen.squashfs
 OBRAZ_STREFY=$(for n in $K1_OBRAZY_STREF; do printf '%s,' "$K1_WYNIK/strefa-$n.img"; done)
+STEROWNIKI=
 CMDLINE=$(cat "$K1_REPO/jadro/cmdline")
 LOG=$K1_BUDOWA/qemu/serial.log
 MONITOR=$K1_BUDOWA/qemu/monitor.sock
@@ -39,6 +40,7 @@ while [ $# -gt 0 ]; do
         --obraz) OBRAZ=$2; shift 2 ;;
         --bez-dysku) OBRAZ=; shift ;;
         --obraz-strefy) OBRAZ_STREFY=$2; shift 2 ;;
+        --sterowniki) STEROWNIKI=$2; shift 2 ;;
         --cmdline) CMDLINE=$2; shift 2 ;;
         --log) LOG=$2; shift 2 ;;
         --monitor) MONITOR=$2; shift 2 ;;
@@ -58,6 +60,12 @@ while [ $# -gt 0 ]; do
         *) blad "nieznana opcja: $1" ;;
     esac
 done
+if [ -z "$STEROWNIKI" ] && [ -n "$OBRAZ" ]; then
+    case $(basename "$OBRAZ") in
+        rdzen-test.squashfs) STEROWNIKI=$K1_WYNIK/sterowniki-test.img ;;
+        *) STEROWNIKI=$K1_WYNIK/sterowniki.img ;;
+    esac
+fi
 mkdir -p "$(dirname "$LOG")" "$(dirname "$MONITOR")"
 rm -f "$LOG" "$MONITOR" "$MONITOR.qmp"
 
@@ -69,12 +77,13 @@ if [ -w /dev/kvm ] && [ -z "$EMULACJA" ]; then AKCEL="-accel kvm -cpu host"; els
 # a z nim cały K1, albo QEMU gaśnie po cichu (docs/PULAPKI.md)
 PROCESORY=2
 [ -n "$EMULACJA" ] && PROCESORY=1
-# The memory of the machine: 1 GiB from firmware (k1.efi carries the core in memory — with the browser zone's image
-# 121 MiB since 0.10.0 step 2; 512 MiB no longer boots it), 320 MiB without (bzImage + initramfs — 256 MiB until 0.14.8:
-# the kernel keeps the files of the Wi-Fi and graphics cards in memory, 116 MiB since step 4); --pamiec for the zones.
+# The memory of the machine: 1 GiB from firmware, 320 MiB without; --pamiec for the zones.
 P512=${PAMIEC:-1024}M PBZ=${PAMIEC:-320}M
 DYSK=
 [ -n "$OBRAZ" ] && DYSK="-drive file=$OBRAZ,if=virtio,format=raw,readonly=on"
+if [ -n "$OBRAZ" ] && [ "$STEROWNIKI" != - ] && [ -f "$STEROWNIKI" ]; then
+    DYSK="$DYSK -drive if=none,id=sterowniki,file=$STEROWNIKI,format=raw,readonly=on -device virtio-blk-pci,drive=sterowniki,addr=0x18"
+fi
 if [ -n "$OBRAZ" ] && [ "$OBRAZ_STREFY" != - ]; then
     ADRES=27 # 0x1b, 0x1c …
     for plik in $(echo "$OBRAZ_STREFY" | tr ',' ' '); do

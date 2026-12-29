@@ -44,6 +44,7 @@ static int przygotuj(void)
     if (k1_klatka_cgroupy() != 0)
         k1_koniec(TAG, "cgroup: nie można włączyć kontrolerów memory i pids: %s", strerror(errno));
     test_przygotuj(); /* test image: outside our sandbox */
+    ladowacz_przygotuj(); /* 0.33.0 (ADR 0134): outside our sandbox so nadzorca stays without CAP_SYS_MODULE */
     klatka_nadzorcy(); /* 0.29.5 (ADR 0112): from here on nadzorca can do only what it needs */
 
     uevent_otworz(); /* before the first look at any device: nothing that comes in between is missed */
@@ -52,6 +53,7 @@ static int przygotuj(void)
     tpm_start(); /* 0.13.0 step 2: before skarbiec (an older K1 does not open the data) */
     k1_log_kopia = logi_zapamietaj; /* 0.13.0 step 3: the last lines for the rescue mode's report */
     ratunek_sprawdz(); /* 0.13.0 step 3: the rescue mode — only ekran, wejscie and the rescue screen */
+    ladowacz_start(); /* 0.33.0 (ADR 0134): mount sterowniki.img and load hardware drivers before starting services */
     if (!tryb_ratunkowy)
         energia_start(); /* 0.25.10 (#45): runtime PM ("auto") for safe PCI controllers */
     for (i = 0; i < N_USLUG; i++) /* PRZY_STARCIE in k1_uslugi.h; applications start on request of gui */
@@ -73,6 +75,7 @@ static int sygnaly(int sfd)
         if (si.ssi_signo == SIGTERM || si.ssi_signo == SIGINT) {
             k1_log(TAG, "zatrzymywanie usług");
             bateria_archiwum_koniec();
+            ladowacz_zamknij();
             for (i = N_USLUG; i-- > 0;)
                 if (uslugi[i].pid > 0)
                     kill(uslugi[i].pid, SIGTERM);
@@ -96,7 +99,7 @@ static int sygnaly(int sfd)
                 odpowiedz_testowi(WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status), -1);
             continue;
         }
-        if (karta_ratunek_koniec(pid) || dzwiek_karta_koniec(pid, status)) /* our own children (dziecko.c) */
+        if (ladowacz_koniec(pid, status) || karta_ratunek_koniec(pid) || dzwiek_karta_koniec(pid, status))
             continue;
         for (i = 0; i < N_USLUG; i++)
             if (uslugi[i].pid == pid)
@@ -127,6 +130,7 @@ static void okresowe(void)
 {
     double t = k1_teraz();
     size_t i;
+    ladowacz_okresowe(); /* 0.33.0 (ADR 0134): load drivers for newly plugged devices before re-scanning them */
     for (i = 0; i < N_USLUG; i++)
         if (uslugi[i].pid == 0 && !uslugi[i].wylaczona && uslugi[i].nastepny > 0 && uslugi[i].nastepny <= t)
             start(&uslugi[i]);
@@ -234,42 +238,43 @@ static double wczesniej(double a, double b)
     return b > 0 && (a < 0 || b < a) ? b : a;
 }
 
+/* The channels nadzorca reads: each fd number may change while it is handled (restarts). */
+static const struct {
+    int *fd;
+    void (*obsluz)(void);
+} kanaly[] = {
+    { &test_kanal, obsluz_test },     { &gui_kanal, obsluz_gui }, { &dzwiek_kanal, obsluz_dzwiek },
+    { &haslo_kanal, obsluz_haslo },   { &przyciski_ep, obsluz_przyciski }, /* 0.29.0 (ADR 0109) */
+    { &skarb_ster, obsluz_skarbiec }, /* skarbiec ending is seen by waitpid */
+    { &inst_kanal, obsluz_instalacje }, { &inst_ster, obsluz_zapis },
+    { &akt_kanal, obsluz_aktualizacje }, /* 0.10.5 step 1: Ustawienia → Aktualizacje */
+    { &uevent_fd, obsluz_uevent }, { &pen_kanal, obsluz_pendrive }, { &podglad_kanal, obsluz_podglad },
+    { &siec_kanal, obsluz_siec }, { &siec_rt, obsluz_rt }, { &wifi_nl, obsluz_wifi_nl },
+    { &bt_kanal, obsluz_bluetooth }, { &ustaw_kanal, obsluz_ustawienia }, /* 0.31.5 (ADR 0127); 0.9.1: Wi-Fi on/off */
+    { &filmy_kanal, obsluz_filmy }, { &posrednik_kanal, obsluz_posrednika }, /* 0.10.9: films, fast graphics by the card */
+    { &sterowanie, obsluz_ekran },       /* 0.10.9 step 2 (S3): ekran's picture is on the screen */
+    { &pob_skarb, obsluz_pobrania_skarb }, /* 0.11.0 step 2: files from the zones into Pobrane */
+    { &do_skarb, obsluz_do_skarb },        /* step 3: files to the zones, their changed versions */
+    { &sklep_czytaj, obsluz_sklep_pobrane }, /* 0.14.0 step 1b: an application's image from the download zone */
+    { &sklep_skarb, obsluz_sklep_skarb },    /* …written into skarbiec */
+    { &sklep_kanal, obsluz_sklep_okno }, { &muzyka_kanal, obsluz_muzyke }, /* the Sklep window; 0.17.5 */
+#define X_KANAL_STREFY(n, nr, ...) { &strefa_kanal[nr], obsluz_strefe_##n },
+    K1_STREFY(X_KANAL_STREFY) /* 0.10.0 step 2: each zone's connections (strefy_siec.c) */
+#undef X_KANAL_STREFY
+#define X_KANAL_PEN(nr) { &pen_ster[nr], obsluz_czytniki }, { &pen_tresc[nr], obsluz_pen_tresc },
+    X_KANAL_PEN(1) X_KANAL_PEN(2) X_KANAL_PEN(3) X_KANAL_PEN(4) /* 0.30.0: the sticks (pendrive.c, strefy_do.c) */
+#undef X_KANAL_PEN
+};
+#define N_KANALOW (sizeof kanaly / sizeof kanaly[0])
+
 int main(void)
 {
     int sfd = przygotuj(), kod;
     size_t i;
 
     for (;;) {
-        /* The channels nadzorca reads: its fd number may change while it is handled (restarts). */
-        static const struct {
-            int *fd;
-            void (*obsluz)(void);
-        } kanaly[] = {
-            { &test_kanal, obsluz_test },     { &gui_kanal, obsluz_gui }, { &dzwiek_kanal, obsluz_dzwiek },
-            { &haslo_kanal, obsluz_haslo },   { &przyciski_ep, obsluz_przyciski }, /* 0.29.0 (ADR 0109) */
-            { &skarb_ster, obsluz_skarbiec }, /* skarbiec ending is seen by waitpid */
-            { &inst_kanal, obsluz_instalacje }, { &inst_ster, obsluz_zapis },
-            { &akt_kanal, obsluz_aktualizacje }, /* 0.10.5 step 1: Ustawienia → Aktualizacje */
-            { &uevent_fd, obsluz_uevent }, { &pen_kanal, obsluz_pendrive }, { &podglad_kanal, obsluz_podglad },
-            { &siec_kanal, obsluz_siec }, { &siec_rt, obsluz_rt }, { &wifi_nl, obsluz_wifi_nl },
-            { &bt_kanal, obsluz_bluetooth }, { &ustaw_kanal, obsluz_ustawienia }, /* 0.31.5 (ADR 0127); 0.9.1: Wi-Fi on/off */
-            { &filmy_kanal, obsluz_filmy }, { &posrednik_kanal, obsluz_posrednika }, /* 0.10.9: films, fast graphics by the card */
-            { &sterowanie, obsluz_ekran },       /* 0.10.9 step 2 (S3): ekran's picture is on the screen */
-            { &pob_skarb, obsluz_pobrania_skarb }, /* 0.11.0 step 2: files from the zones into Pobrane */
-            { &do_skarb, obsluz_do_skarb },        /* step 3: files to the zones, their changed versions */
-            { &sklep_czytaj, obsluz_sklep_pobrane }, /* 0.14.0 step 1b: an application's image from the download zone */
-            { &sklep_skarb, obsluz_sklep_skarb },    /* …written into skarbiec */
-            { &sklep_kanal, obsluz_sklep_okno }, { &muzyka_kanal, obsluz_muzyke }, /* the Sklep window; 0.17.5 */
-#define X_KANAL_STREFY(n, nr, ...) { &strefa_kanal[nr], obsluz_strefe_##n },
-            K1_STREFY(X_KANAL_STREFY) /* 0.10.0 step 2: each zone's connections (strefy_siec.c) */
-#undef X_KANAL_STREFY
-#define X_KANAL_PEN(nr) { &pen_ster[nr], obsluz_czytniki }, { &pen_tresc[nr], obsluz_pen_tresc },
-            X_KANAL_PEN(1) X_KANAL_PEN(2) X_KANAL_PEN(3) X_KANAL_PEN(4) /* 0.30.0: the sticks (pendrive.c, strefy_do.c) */
-#undef X_KANAL_PEN
-        };
-#define N_KANALOW (sizeof kanaly / sizeof kanaly[0])
-        struct pollfd pfd[1 + N_KANALOW + N_USLUG + 1];
-        struct usluga *zrodla[1 + N_KANALOW + N_USLUG + 1];
+        struct pollfd pfd[1 + N_KANALOW + N_USLUG + 2];
+        struct usluga *zrodla[1 + N_KANALOW + N_USLUG + 2];
         nfds_t n = 0;
         double t = k1_teraz(), najblizszy = -1;
 
@@ -292,6 +297,9 @@ int main(void)
         pfd[n].fd = proba.log;
         pfd[n].events = POLLIN;
         zrodla[n++] = &proba;
+        pfd[n].fd = ladowacz_usluga.log;
+        pfd[n].events = POLLIN;
+        zrodla[n++] = &ladowacz_usluga;
         najblizszy = wczesniej(najblizszy, zasoby_kanal >= 0 ? nastepny_raport : -1);
         najblizszy = wczesniej(najblizszy, strefy_wylaczanie_kiedy()); /* right after the screen "Wyłączanie" was shown */
         najblizszy = wczesniej(najblizszy, sen_kiedy());

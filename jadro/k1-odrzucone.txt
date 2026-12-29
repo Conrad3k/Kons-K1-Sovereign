@@ -39,7 +39,6 @@ CONFIG_EFI_HANDOVER_PROTOCOL  pierwsze wypełnienie: allnoconfig — K1 tego nie
 CONFIG_EPROBE_EVENTS  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_FILE_LOCKING  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_FIRMWARE_MEMMAP  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
-CONFIG_FW_CACHE  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_HWMON  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_HW_RANDOM  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_HW_RANDOM_AMD  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
