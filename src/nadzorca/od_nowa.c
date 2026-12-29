@@ -53,6 +53,7 @@ int od_nowa_start(int okno, int nr, int tryb, int mib, int domyslnie)
     k1_log(TAG, "instalator: instalacja od nowa na dysku z danymi (%s) — zamykam sesje i dane", skarb_dane);
     strefy_koniec_wszystkie();
     obrazy_stref_zwolnij();
+    ladowacz_zamknij();
     if (skarb_ster < 0 || k1_kanal_wyslij(skarb_ster, &k, sizeof k, -1) != 0)
         od_nowa_zwolnione(); /* no skarbiec: nothing holds the partition */
     return 0;

@@ -175,7 +175,7 @@ def main():
     bledy = 0
     for program, l in sorted(listy.items()):
         ma, ioctle, nieznane = przeczytaj(os.path.join(sys.argv[2], program + "-symbole"))
-        baza, wlasne = l["baza"], l["wywolanie"] | l.get("warunek", set())
+        baza, wlasne = l["baza"], l.get("wywolanie", set()) | l.get("warunek", set())
         poza = l.get("przed", set()) | l.get("nigdy", set())
         for m in nieznane:
             print(f"  {program}: nie da się odczytać numeru wywołania ({m})")

@@ -32,7 +32,7 @@ static int sprawdz_typ(const struct k1_komunikat *k, enum k1_kanal_kierunek kier
            k1_kom_sprawdz_strefa(k, kier) || k1_kom_sprawdz_filmy(k, kier) ||
            k1_kom_sprawdz_posrednik(k, kier) || k1_kom_sprawdz_pobrane(k, kier) || k1_kom_sprawdz_dzwiek(k, kier) ||
            k1_kom_sprawdz_muzyka(k, kier) || k1_kom_sprawdz_sen(k, kier) || k1_kom_sprawdz_lacznik(k, kier) ||
-           k1_kom_sprawdz_bluetooth(k, kier) || k1_kom_sprawdz_powiad(k, kier);
+           k1_kom_sprawdz_bluetooth(k, kier) || k1_kom_sprawdz_powiad(k, kier) || k1_kom_sprawdz_ladowacz(k, kier);
 }
 
 int k1_komunikat_sprawdz(const void *buf, size_t len, enum k1_kanal_kierunek kierunek, struct k1_komunikat *out)
@@ -102,6 +102,7 @@ int k1_komunikat_z_deskryptorem(uint16_t typ, enum k1_kanal_kierunek kierunek)
             kierunek == K1_KIER_OD_NADZORCY) ||
            ((typ == K1_KOM_PISZ_FOLDER || typ == K1_KOM_PISZ_PLIK || typ == K1_KOM_PISZ_KAWALEK || typ == K1_KOM_PISZ_NAZWA ||
              typ == K1_KOM_PISZ_USUN) && kierunek == K1_KIER_DO_PISARZA) ||
+           ((typ == K1_KOM_LAD_ZAMONTUJ || typ == K1_KOM_LAD_ALIAS) && kierunek == K1_KIER_DO_LADOWACZA) || /* 0.33.0 */
            ((typ == K1_KOM_SIEC_KABEL || typ == K1_KOM_SIEC_GNIAZDO || typ == K1_KOM_SIEC_WIFI_WYNIKI ||
              typ == K1_KOM_SIEC_WIFI_EAPOL || typ == K1_KOM_SIEC_USTAWIENIA || /* 0.9.1 step 2: EAPOL, Ustawienia */
              typ == K1_KOM_STREFA_GNIAZDO) && /* 0.10.0 step 2: a socket for a zone's connection */

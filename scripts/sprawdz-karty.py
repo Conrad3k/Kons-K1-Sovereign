@@ -82,8 +82,8 @@ def braki(repo, nazwa, ster):
     """What a family with the bridge does not have yet."""
     makefile = czytaj(repo, "Makefile")
     b = []
-    if not re.search(rf"^CONFIG_DRM_{ster.upper()}=y$", czytaj(repo, "jadro/k1.config"), re.M):
-        b.append(f"brak sterownika w jądrze: CONFIG_DRM_{ster.upper()}=y w jadro/k1.config")
+    if not re.search(rf"^CONFIG_DRM_{ster.upper()}=[ym]$", czytaj(repo, "jadro/k1.config"), re.M):
+        b.append(f"brak sterownika w jądrze: CONFIG_DRM_{ster.upper()}=y/m w jadro/k1.config")
     for p in (f"src/wspolne/k1_posr_{ster}.h", f"src/wspolne/k1_posr_{ster}.c", f"src/posrednik/{ster}.c",
               f"testy/host/test_posrednik_{ster}.c", f"testy/host/fuzz_posrednik_{ster}.c"):
         if not czytaj(repo, p):

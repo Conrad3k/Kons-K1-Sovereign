@@ -21,6 +21,7 @@ uruchamia program testowy i kończy się jego kodem wyjścia (init wyłącza wte
 | uśpienie, przyciski, blokada sesji | `sen.c`, `sen_zasady.c`, `sen_zrodla.c`, `przyciski.c`, `haslo_ekran.c`, `klucz_sen.c` | niżej, `logowanie.md`, `ekran.md` |
 | dane, których K1 nie wytworzył | `zwiad.c` (pyta zwiadowcę) | `zwiadowca.md` |
 | urządzenia i zdarzenia jądra | `urzadzenia.c`, `wejscia.c`, `uevent.c`, `dyski.c` | niżej |
+| ładowanie sterowników jądra | `ladowacz.c`, `obraz_strefy.c` | `ladowacz.md` |
 | skarbiec i etapy startu | `skarb.c`, `powieksz.c`, `od_nowa.c` | niżej, `skarbiec.md` |
 | rozruch A/B, Secure Boot, TPM | `rozruch.c`, `efi.c`, `efi_wpis.c`, `tpm.c` | niżej, `instalator.md` |
 | instalacja i aktualizacje | `instalacja.c`, `inst_*.c`, `aktualizacja*.c` | niżej, `instalator.md`, `aktualizacja.md` |
@@ -74,7 +75,7 @@ urządzeniem, plikiem i komunikatem; nieudany krok zatrzymuje start.
 | seccomp | `wywolania.h` i to, co mają klatki z `profile.c` (`k1_filtr_suma`): każdy proces nadzorcy dziedziczy ten filtr. Inne wywołanie — kod 159 i wyłączenie komputera |
 
 Nowe wywołanie jądra albo `ioctl` w nadzorcy to wiersz w `wywolania.h`: `scripts/sprawdz-wywolania.py` porównuje listę z gotowym
-programem przy każdej budowie. Program testowy (tylko obraz testowy) stoi poza klatką: jego proces powstaje przed jej zamknięciem.
+programem przy każdej budowie. Proces `ladowacz` (`ladowacz.md`, ADR 0134) i program testowy (tylko obraz testowy) powstają przed jej zamknięciem, dzięki czemu nadzorca pozostaje bez `CAP_SYS_MODULE`, `mount` i `finit_module`.
 
 ### Usługi
 

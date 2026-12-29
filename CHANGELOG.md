@@ -11,6 +11,94 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.0] BETA — 2026-12-29
+
+**K1 now loads hardware drivers and card firmware on demand from a signed, dm-verity-verified `sterowniki.img` image instead of packing every driver and every vendor firmware blob into `k1.efi` and every laptop's RAM.**
+
+Addresses kernel modularity from issue #209 (ADR 0134).
+
+### Added
+- **Signed kernel modules and external `sterowniki.img` image.** Hardware-specific drivers (Intel/AMD GPUs, Wi-Fi, Bluetooth, wired Ethernet, USB network/tethering, audio codecs, laptop ACPI/WMI, I2C touchpads, SD card readers) and card firmware (plus signed `regulatory.db`) now live in `sterowniki.img` inside slot A/B, protected by `dm-verity` (root hash embedded in the signed `rdzen` image) and mandatory RSA-2048/SHA-512 kernel module signatures (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`).
+- **Isolated driver loader (`ladowacz`, UID 116).** A dedicated sandboxed process (`KLATKA_LADOWACZ`) holds `CAP_SYS_MODULE`, reads only `/rdzen/jadro/sterowniki` (read-only Landlock), and is limited by seccomp to `openat` (`O_RDONLY`) and `finit_module(flags == 0)`. `nadzorca` matches hardware `modalias` entries from `sysfs` and kernel `uevent` messages against the binary `K1M1` index (`indeks.bin`) and asks `ladowacz` to load only the drivers for hardware actually present — both at startup and on hotplug while unlocked (paused while the screen is locked, rescanned upon unlock).
+
+### Changed
+- **Much smaller `k1.efi` and less RAM used at startup.** Only CPU microcode (Intel and AMD) and the core boot/storage/input/VM drivers remain built into the kernel; drivers and firmware for other brands of GPUs, Wi-Fi cards, or laptops are no longer loaded into RAM.
+- **Zero-change updates and clean fallback.** Existing K1 installations receive `sterowniki.img` automatically inside slot A/B during a normal update with no one-way doors. Rescue mode and ISO boots skip `sterowniki.img`, run on built-in drivers, and lock kernel module loading (`modules_disabled=1`).
+- **Deterministic builds preserved.** The module signing key is derived deterministically from `K1_KLUCZ_PODPISU` during the build and wiped immediately after signing, keeping `k1.efi` and `sterowniki.img` bit-for-bit reproducible.
+
+### Under the hood
+- Added ADR 0134 (`docs/adr/0134-modularnosc-jadra.md`), `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py`, and `scripts/zbuduj-sterowniki.sh`; updated `scripts/oprogramowanie-kart.sh`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-obraz.sh`, `scripts/zbuduj-usb.sh`, `scripts/uruchom-qemu.sh`, `scripts/sprawdz-powtarzalnosc.sh`, and `.github/workflows/k1.yml`.
+- Updated `jadro/k1.config` (188 drivers switched to `=m`, `CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`), `jadro/k1-odrzucone.txt`, `jadro/cmdline`, and `jadro/cmdline-wydanie` (`firmware_class.path=/rdzen/jadro/sterowniki/firmware`).
+- Added `src/wspolne/k1_moduly.{h,c}`, `src/wspolne/k1_kom_ladowacz.c`, `src/ladowacz/{main.c,wywolania.h}`, and `src/nadzorca/ladowacz.c`; extended `src/nadzorca/{uevent.{h,c},obraz_strefy.c,urzadzenia.c,haslo_ekran.c,main.c}`. `nadzorca` gains zero new syscalls or ioctls.
+- Added host tests and fuzzers (`test_moduly`, `fuzz_moduly`, `test_komunikat_ladowacz`, `ladowacz_filtr`), in-system checks (`testy/system/t_moduly.c`, `t_system.c`), and QEMU negative/integration coverage (`neg-sterowniki-zmienione` in `test-m1.sh`, `k1-test-wifi` marker disk in `test-wifi.sh`, rescue mode check in `test-ratunek.sh`).
+
+### Po polsku
+
+**K1 ładuje teraz sterowniki sprzętu i pliki od producentów kart na żądanie z podpisanego obrazu `sterowniki.img` pod `dm-verity`, zamiast trzymać wszystkie sterowniki i pliki wszystkich kart w `k1.efi` oraz w pamięci RAM każdego laptopa.**
+
+Realizuje modularność jądra ze zgłoszenia #209 (ADR 0134).
+
+Opis w K1: Modularne jądro — sterowniki kart i ich pliki ładują się z obrazu sterowniki.img dopiero pod wykryty sprzęt.
+
+### Dodane
+- **Podpisane moduły jądra i osobny obraz `sterowniki.img`.** Sterowniki konkretnego sprzętu (karty graficzne Intel/AMD, Wi-Fi, Bluetooth, karty sieciowe, tethering USB, kodeki dźwięku, sterowniki laptopów ACPI/WMI, gładziki I2C, czytniki kart SD) oraz pliki od producentów kart (wraz z podpisaną bazą `regulatory.db`) leżą teraz w obrazie `sterowniki.img` w miejscu A/B, chronionym przez `dm-verity` (skrót w podpisanym `rdzen`) i obowiązkowe podpisy modułów RSA-2048/SHA-512 (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`).
+- **Izolowany ładowacz modułów (`ladowacz`, UID 116).** Osobny proces w klatce (`KLATKA_LADOWACZ`) ma jako jedyny `CAP_SYS_MODULE`, widzi wyłącznie katalog `/rdzen/jadro/sterowniki` tylko do odczytu (Landlock) i w seccomp ma poza bazą wyłącznie `openat` (`O_RDONLY`) oraz `finit_module(flags == 0)`. `nadzorca` dobiera sterowniki po `modalias` z `sysfs` i zdarzeń `uevent` jądra na podstawie binarnego indeksu `K1M1` (`indeks.bin`) i prosi `ladowacz` wyłącznie o sterowniki wykrytego sprzętu — przy starcie oraz po podłączeniu urządzenia na odblokowanym pulpicie (na ekranie blokady ładowanie jest wstrzymane i wznawiane po odblokowaniu).
+
+### Zmienione
+- **Znacznie mniejsze `k1.efi` i mniejsze zużycie RAM-u po starcie.** W samym jądrze zostaje mikrokod procesorów (Intel i AMD) oraz sterowniki potrzebne do startu, dysków, wejścia i maszyn wirtualnych; sterowniki i pliki nieobecnych marek kart graficznych, Wi-Fi czy laptopów nie zajmują już pamięci.
+- **Zwykła aktualizacja bez drzwi w jedną stronę i bezpieczny start zapasowy.** Istniejące instalacje dostają `sterowniki.img` automatycznie w miejscu A/B podczas normalnej aktualizacji. Tryb ratunkowy i start z ISO pomijają `sterowniki.img`, działają na sterownikach wbudowanych i blokują ładowanie modułów (`modules_disabled=1`).
+- **Zachowana powtarzalność budowy.** Klucz podpisu modułów powstaje deterministycznie z `K1_KLUCZ_PODPISU` w czasie budowy i jest kasowany zaraz po podpisaniu, dzięki czemu `k1.efi` i `sterowniki.img` pozostają powtarzalne bit w bit.
+
+### Technika
+- Dodano ADR 0134 (`docs/adr/0134-modularnosc-jadra.md`), `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py` oraz `scripts/zbuduj-sterowniki.sh`; zaktualizowano `scripts/oprogramowanie-kart.sh`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-obraz.sh`, `scripts/zbuduj-usb.sh`, `scripts/uruchom-qemu.sh`, `scripts/sprawdz-powtarzalnosc.sh` i `.github/workflows/k1.yml`.
+- Zaktualizowano `jadro/k1.config` (188 sterowników przeniesionych na `=m`, `CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`), `jadro/k1-odrzucone.txt`, `jadro/cmdline` i `jadro/cmdline-wydanie` (`firmware_class.path=/rdzen/jadro/sterowniki/firmware`).
+- Dodano `src/wspolne/k1_moduly.{h,c}`, `src/wspolne/k1_kom_ladowacz.c`, `src/ladowacz/{main.c,wywolania.h}` i `src/nadzorca/ladowacz.c`; rozszerzono `src/nadzorca/{uevent.{h,c},obraz_strefy.c,urzadzenia.c,haslo_ekran.c,main.c}`. `nadzorca` nie dostał ani jednego nowego wywołania jądra ani `ioctl`.
+- Dodano testy na hoście i fuzzing (`test_moduly`, `fuzz_moduly`, `test_komunikat_ladowacz`, `ladowacz_filtr`), sprawdzenia w systemie (`testy/system/t_moduly.c`, `t_system.c`) oraz testy QEMU (`neg-sterowniki-zmienione` w `test-m1.sh`, znacznik dysku `k1-test-wifi` w `test-wifi.sh`, sprawdzenie trybu ratunkowego w `test-ratunek.sh`).
+
+## [0.32.13] — 2026-12-29
+
+**You can now pick your time zone in Settings → Date and time, and K1 updates clocks, dates, and apps to match.**
+
+This is the newest Beta (0.32.12) on the Main branch, checked on laptops. Addresses the time zone request from issue #199.
+
+### Added
+- **Time zone selector in Settings → Date and time.** Choose from 34 time zones arranged west to east (default: Warsaw), with clear season-independent UTC labels (for example `UTC+1 / +2` or `UTC−3`). The selected zone is saved in the encrypted vault and applies immediately across K1's top bar, lock screen, Clock (and its second clock comparison), file dates, notifications, and Settings timestamps.
+- **Time zone support for the browser and Store apps.** Newly opened micro-VM sessions (Firefox, Discord, Spotify, LibreOffice) now start in the chosen time zone without needing a system `tzdata` package inside the base image.
+
+### Changed
+- The Clock app now displays the active time zone name and offset (with automatic daylight saving / standard time switching where applicable) instead of always showing Poland.
+- On a cold boot with a password set, the initial password screen shows the default time zone until the vault is unlocked; the lock screen after sleep already uses the selected zone.
+
+### Under the hood
+- Expanded `K1_MIASTA` in `src/wspolne/k1_czas.h` from 18 to 34 zones with permanent numeric IDs (`0..33`, `0 = warszawa`), IANA names, and POSIX `TZ` strings. Added process-wide active zone helpers (`k1_strefa_czasu_ustaw`, `k1_czas_lokalny`, `k1_czas_na_utc`, `k1_strefa_utc_tekst`, `k1_strefa_zakres_tekst`).
+- Added `K1_UST_STREFA_CZASU` (restricted to `Ustawienia`), persisted in slot 3 of `K1_OB_USTAWIENIA_RESZTA` (`K1R1`), and propagated to windowed clients via `k1_klient.c`.
+- Added `src/aplikacje/ustawienia/czas.c`, raised `K1_LISTA_MAKS` from 20 to 48, and switched all native UI callers, `k1_data.c`, `k1_wolumin.c`, and `k1_zapis.c` (signed 15-minute exFAT offset) from `k1_czas_warszawa` to `k1_czas_lokalny`.
+- Passed `k1.czas=<key>` from the VMM (`src/strefa/main.c`) to `gosc`: Firefox (`przegladarka_env.c`, `linki.c`) and `APL_CHROMIUM` apps (`aplikacja.c`) receive IANA `TZ` names for ICU, while glibc apps (LibreOffice and others) receive POSIX `TZ` strings.
+- Added host test `test_strefa_czasu` plus assertions in `test_komunikat_powiad.c`, `test_klient_start.c`, `test_jezyk_strefy.c`, `test_zapis.c`, and `scripts/test-m4.sh`.
+
+### Po polsku
+
+**Można już wybrać strefę czasową w Ustawienia → Data i czas — K1 przestawia zegary, daty i otwierane aplikacje.**
+
+To najnowsza Beta (0.32.12) na gałęzi Głównej, sprawdzona na laptopach. Rozwiązuje prośbę o strefę czasową ze zgłoszenia #199.
+
+Opis w K1: Wybór strefy czasowej (34 strefy) w Ustawieniach (Data i czas); działa w K1, przeglądarce i aplikacjach.
+
+### Dodane
+- **Wybór strefy czasowej w Ustawienia → Data i czas.** Dostępne są 34 strefy od zachodu na wschód (domyślnie Warszawa) ze stałymi oznaczeniami względem UTC (np. `UTC+1 / +2` albo `UTC−3`). Wybór zapisuje się w zaszyfrowanym skarbcu i od razu przestawia górny pasek, ekran blokady, Zegar (oraz porównanie w drugim zegarze), daty plików, powiadomienia i godziny w Ustawieniach.
+- **Strefa czasowa w przeglądarce i aplikacjach ze Sklepu.** Nowo otwarte sesje w mikro-maszynach (Firefox, Discord, Spotify, LibreOffice) startują w wybranej strefie czasowej bez dokładania pakietu `tzdata` do obrazu bazowego.
+
+### Zmienione
+- Aplikacja Zegar pokazuje teraz nazwę aktywnej strefy czasowej i jej odstęp od UTC (z automatycznym czasem letnim i zimowym tam, gdzie obowiązuje), zamiast zawsze pokazywać Polskę.
+- Przy zimnym starcie z włączonym hasłem ekran hasła pokazuje domyślną strefę aż do odblokowania skarbca; ekran blokady po uśpieniu używa już wybranej strefy.
+
+### Technika
+- Rozszerzono `K1_MIASTA` w `src/wspolne/k1_czas.h` z 18 do 34 stref ze stałymi numerami (`0..33`, `0 = warszawa`), nazwami IANA i zapisami POSIX `TZ`. Dodano funkcje aktywnej strefy procesu (`k1_strefa_czasu_ustaw`, `k1_czas_lokalny`, `k1_czas_na_utc`, `k1_strefa_utc_tekst`, `k1_strefa_zakres_tekst`).
+- Dodano ustawienie `K1_UST_STREFA_CZASU` (tylko dla `Ustawienia`), zapisywane na miejscu 3 w `K1_OB_USTAWIENIA_RESZTA` (`K1R1`) i rozsyłane do klientów z oknem w `k1_klient.c`.
+- Dodano `src/aplikacje/ustawienia/czas.c`, zwiększono `K1_LISTA_MAKS` z 20 do 48 oraz przestawiono wszystkie miejsca w interfejsie, `k1_data.c`, `k1_wolumin.c` i `k1_zapis.c` (15-minutowy znakowany odstęp exFAT) z `k1_czas_warszawa` na `k1_czas_lokalny`.
+- VMM (`src/strefa/main.c`) przekazuje `k1.czas=<klucz>` do `gosc`: Firefox (`przegladarka_env.c`, `linki.c`) i aplikacje `APL_CHROMIUM` (`aplikacja.c`) dostają nazwy IANA `TZ` dla ICU, a programy glibc (LibreOffice i inne) — zapisy POSIX `TZ`.
+- Dodano test na hoście `test_strefa_czasu` oraz sprawdzenia w `test_komunikat_powiad.c`, `test_klient_start.c`, `test_jezyk_strefy.c`, `test_zapis.c` i `scripts/test-m4.sh`.
+
 ## [0.32.12] BETA — 2026-12-28
 
 **You can now pick your time zone in Settings → Date and time, and K1 updates clocks, dates, and apps to match.**

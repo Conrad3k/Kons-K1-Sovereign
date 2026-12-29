@@ -81,6 +81,7 @@ int main(int argc, char **argv)
     t_kvm();
     t_klatki_roota();
     t_klatki();
+    t_moduly();
     t_strefa_klatka();
     t_malicious_ipc();
     t_proby();

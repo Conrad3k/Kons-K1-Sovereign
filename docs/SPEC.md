@@ -139,7 +139,7 @@ UEFI + Secure Boot → podpisany UKI (jądro + initramfs + cmdline) → jądro L
 ## 10. Jądro
 - Aktualna linia LTS, własna minimalna konfiguracja.
 - KASLR i lockdown.
-- Brak modułów (CONFIG_MODULES=n) albo podpisane moduły (decyzja w ADR). **[korekta: ADR 0003 — `CONFIG_MODULES=n`]**
+- Brak modułów (CONFIG_MODULES=n) albo podpisane moduły (decyzja w ADR). **[korekta: ADR 0003 — `CONFIG_MODULES=n`]** **[korekta: ADR 0134 — podpisane moduły (`CONFIG_MODULES=y`, `CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`) z obrazu `sterowniki.img` (dm-verity) ładowane wyłącznie przez izolowany proces `ladowacz`]**
 - Wyłączone zbędne sterowniki i protokoły, ograniczony /proc i /sys.
 - Wzmocnienia według zaleceń Kernel Self Protection Project (sprawdź aktualną listę dla wybranej wersji).
 - Szybkie aktualizacje bezpieczeństwa jądra mają najwyższy priorytet.

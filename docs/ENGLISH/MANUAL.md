@@ -4,7 +4,7 @@
 
 How to run K1 in a virtual machine and on a laptop, install it, update it, turn on Secure Boot with K1's key, build it and test it. Project overview and security policy: [`README.md`](../../README.md) (Polish: [`README.pl.md`](../../README.pl.md)), [`SECURITY`](../../SECURITY). Roadmap and hardware tests (in Polish): [`DO_ZROBIENIA.txt`](../DO_ZROBIENIA.txt).
 
-## What Is Already Here (0.32.12)
+## What Is Already Here (0.33.0)
 - **Where it runs:** virtual machine, USB stick and laptop disk. Verified laptops: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG Zephyrus G14 (2022). Installer can use the whole disk or free space **beside Windows**; Windows stays untouched.
 - **Language and appearance:** Polish or English, selectable time zone (34 zones in Settings → Date and time, also applied to the browser and Store apps), light or dark theme, built-in wallpaper or your own photo, interface scale 75–150% (K1 picks it automatically for the screen). Chinese, Japanese and Korean text and emoji in K1 windows and on web pages. Desktop with icons, bottom taskbar, Start menu and top bar: network, battery, brightness, sound and clock.
 - **Built-in K1 apps:** Files, Notes, Viewer (PNG, JPEG, GIF, BMP, WebP), Music (MP3, FLAC, WAV, Ogg Vorbis, including Hi-Res), Clock with a second world city, Calculator, Resources, Settings, Store and Installer.
@@ -16,13 +16,13 @@ How to run K1 in a virtual machine and on a laptop, install it, update it, turn 
 - **Bluetooth:** keyboards, mice, headphones and speakers; a sign on the top bar, pairing in Settings → Bluetooth.
 - **Notifications:** a new version of K1, pages from the Browser and Discord at the top right; the list under the bell, “Do not disturb”, sources in Settings → Notifications.
 - **Network:** cable, Wi-Fi (Intel, Qualcomm Atheros, MediaTek, Realtek, Ralink; USB cards too) and the internet of an Android phone over a USB cable.
-- **Laptop:** a touchpad with two-finger zoom and three-finger gestures, power plans, screen brightness, **sleep** (Start menu, lid, power button) with battery monitoring.
-- **Security:** Secure Boot with K1's key, password entered only on the security screen (Ctrl+Alt+Del) and at startup, explicit consent for a new USB keyboard or network card, the data key out of memory during sleep, signed updates with automatic rollback, rescue mode.
+- **Laptop:** a touchpad with two-finger zoom and three-finger gestures, power plans, screen brightness, **sleep** (Start menu, lid, power button) with battery monitoring; hardware drivers and card firmware load on demand from the signed `sterowniki.img` image only for hardware present in the computer.
+- **Security:** Secure Boot with K1's key, signed kernel modules loaded solely by the isolated `ladowacz` process, password entered only on the security screen (Ctrl+Alt+Del) and at startup, explicit consent for a new USB keyboard or network card, the data key out of memory during sleep, signed updates with automatic rollback, rescue mode.
 
 **What is not here yet:** voice calls in web pages (Meet, Teams), webcam, audio over HDMI or USB, the microphone of Bluetooth headphones, Broadcom and newer Qualcomm Wi-Fi cards (WCN6855, WCN7850), the internet of an iPhone over a cable, laptop speakers with Cirrus amplifiers, hibernation, automatic sleep on idle, writing to NTFS sticks. Full list (in Polish): [`DO_ZROBIENIA.txt`](../DO_ZROBIENIA.txt), section 3. Visual design (in Polish): [`WYGLAD.md`](../WYGLAD.md).
 
 ## Running in a Virtual Machine
-1. Download the image: **Releases** → latest `k1-vX.Y.Z` → `k1-X.Y.Z.iso` (about 64 MB; without the browser — K1 has no CD driver; the browser is included in the USB and disk images).
+1. Download the image: **Releases** → latest `k1-vX.Y.Z` → `k1-X.Y.Z.iso` (without the browser or the external hardware-driver image — K1 has no CD driver; virtual machines run on built-in drivers, while the browser and `sterowniki.img` are included in the USB and disk images).
    (Or Actions → “K1 build and tests” → latest green run → Artifacts → `k1-<version>-obraz`.)
 2. **VirtualBox** (recommended): New machine → type *Other Linux (64-bit)*, without a hard disk.
    - Memory: **1024 MB**, processors: **2**.
@@ -31,7 +31,7 @@ How to run K1 in a virtual machine and on a laptop, install it, update it, turn 
    - Display: graphics controller **VMSVGA**, video memory **64 MB or more** (higher resolutions need more video memory). Choose the resolution inside K1 under **Settings → Display** (interface size — “Scale” — is there too; in a VM K1 normally picks 100%). If VMSVGA shows no picture at all, switch the controller to **VBoxSVGA** — K1 will then use the firmware framebuffer (under EFI this defaults to 1024×768; for a larger mode, run:
      `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "VM NAME" VBoxInternal2/EfiGraphicsResolution 1920x1080`).
    - Storage: optical drive → select the downloaded ISO file. Network and sound work with VirtualBox's default cards (also with the type *Other/Unknown*); both may be turned off.
-   - The browser and the apps from the Store are not on the ISO: their images sit beside the system on a USB stick or disk, and K1 does not read optical discs. K1 then shows a message that it is not here.
+   - The browser, Store apps and the external hardware-driver image are not on the ISO: their images sit beside the system on a USB stick or disk, and K1 does not read optical discs. K1 runs on its built-in drivers (sufficient for virtual machines), and opening the Browser shows a message that it is not here.
    - **The browser in a virtual machine** needs the image for a USB stick instead of the ISO: unpack `k1-X.Y.Z-usb.img.xz`, turn it into a disk (`VBoxManage convertfromraw k1-X.Y.Z-usb.img k1.vdi`) and attach it as a SATA disk. K1 then starts in Polish, straight to the desktop; change the language in Settings (Ustawienia). Also turn on virtualization in the machine itself: System → Processor → “Enable Nested VT-x/AMD-V” (when the box is grey: `VBoxManage modifyvm "VM NAME" --nested-hw-virt on`). We have not yet tried the browser in VirtualBox itself; a real computer is the surest way.
 3. Start the VM. After a few seconds the welcome screen appears (the language first), then the desktop. With a PS/2 mouse, click inside the VM window to capture it (Right Ctrl releases it). Polish diacritics: Right Alt + letter (e.g. Right Alt + a = ą).
 4. Shutting down: K1 icon on the bottom taskbar → **Shut down**.

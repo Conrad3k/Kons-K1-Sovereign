@@ -59,7 +59,7 @@ odpal() {
     # 512 MiB (0.10.0): the in-system test starts the test zone (its 128 MiB and nadzorca's margin must be free)
     # shellcheck disable=SC2086
     "$K1_REPO/scripts/uruchom-qemu.sh" $dysk --cmdline "$cmd" --log "$log" --monitor "$mon" --czas "$CZAS" --pamiec 512 \
-        ${SPRZET:+--qemu "$SPRZET"} &
+        ${STEROWNIKI:+--sterowniki "$STEROWNIKI"} ${SPRZET:+--qemu "$SPRZET"} &
     qpid=$!
     sam=0; t=0; stoi=0; rozm=-1; cicho=0
     while [ $t -lt "$CZAS" ]; do
@@ -143,6 +143,11 @@ cp "$K1_WYNIK/rdzen.squashfs" "$TESTY/zmieniony.squashfs"
 cp "$K1_WYNIK/rdzen.squashfs.skrot" "$TESTY/zmieniony.squashfs.skrot"
 python3 -I -c 'import sys; f=open(sys.argv[1],"r+b"); f.seek(200000); b=f.read(1); f.seek(200000); f.write(bytes([b[0]^1])); f.close()' \
     "$TESTY/zmieniony.squashfs"
+# 0.33.0 (ADR 0134): sterowniki.img with one changed byte in the superblock — dm-verity refuses mount, K1 boots on built-in drivers
+cp "$K1_WYNIK/sterowniki.img" "$TESTY/sterowniki-zmienione.img"
+chmod 0644 "$TESTY/sterowniki-zmienione.img"
+python3 -I -c 'import sys; f=open(sys.argv[1],"r+b"); f.seek(0); b=f.read(1); f.seek(0); f.write(bytes([b[0]^1])); f.close()' \
+    "$TESTY/sterowniki-zmienione.img"
 # Extra hardware for the in-system test — SATA disk (q35's built-in AHCI) with a GPT partition
 # "K1-DANE", NVMe disk with an old MBR table, USB stick on EHCI, USB keyboard on xHCI, mouse on OHCI.
 for d in sata:16 nvme:8 usb:4; do
@@ -158,6 +163,7 @@ SPRZET_TEST="-drive if=none,id=sata,file=$TESTY/sata.img,format=raw -device ide-
  -device pci-ohci,id=ohci -device usb-mouse,bus=ohci.0
  -acpitable file=$TESTY/bateria-rozladowanie.aml"
 SPRZET=
+STEROWNIKI=
 
 echo "[k1] uruchomienia w QEMU ($( [ -w /dev/kvm ] && echo KVM || echo 'emulacja TCG'))"
 scenariusz start czekaj "$K1_WYNIK/rdzen.squashfs" "$CMDLINE" \
@@ -210,6 +216,11 @@ neg neg-zly-skrot awaria "$K1_WYNIK/rdzen.squashfs" "$CMDLINE k1.rdzen_skrot=$(e
     "obraz rdzenia jest zmieniony albo uszkodzony"
 neg neg-zmieniony-obraz awaria "$TESTY/zmieniony.squashfs" "$CMDLINE" \
     "obraz rdzenia jest zmieniony albo uszkodzony"
+STEROWNIKI="$TESTY/sterowniki-zmienione.img"
+neg neg-sterowniki-zmienione czekaj "$K1_WYNIK/rdzen.squashfs" "$CMDLINE" \
+    "jest zmieniony albo uszkodzony — pominięty" "obraz sterowników niedostępny — działają sterowniki wbudowane" \
+    "K1-GUI: pulpit gotowy"
+STEROWNIKI=
 wait
 for n in $NEG; do
     cat "$TESTY/$n.wynik"

@@ -113,4 +113,5 @@ void blokada_zdejmij(const char *powod)
         ekran()->bez_liczenia = 1;
         kill(ekran()->pid, SIGTERM);
     }
+    ladowacz_odblokowano();
 }

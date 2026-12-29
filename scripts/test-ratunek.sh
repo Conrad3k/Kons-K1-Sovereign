@@ -79,8 +79,9 @@ if tryb == "ratunek":
         q.koniec()
     q.kursor[:] = [int(k0.group(1)), int(k0.group(2))]
     q.zrzut("ekran")
-    sprawdz("ratunek: NEGATYWNE — bez skarbca, pulpitu i sieci (dane nieotwierane)",
-            ile(r"K1-SKARBIEC:") == 0 and ile(r"K1-GUI:") == 0 and ile(r"K1-SIEC:") == 0 and ile(r"K1-STREFA") == 0)
+    sprawdz("ratunek: NEGATYWNE — bez skarbca, pulpitu, sieci i obrazu sterowników (dane i moduły nieotwierane)",
+            ile(r"K1-SKARBIEC:") == 0 and ile(r"K1-GUI:") == 0 and ile(r"K1-SIEC:") == 0 and ile(r"K1-STREFA") == 0 and
+            ile(r"tryb ratunkowy — bez obrazu sterowników") == 1 and ile(r"K1-LADOWACZ: klatka zamknięta") == 0)
     n = ile(r"ekran ratunkowy: raport zapisany")
     q.klik(int(m.group(6)), int(m.group(7)))
     sprawdz("ratunek: „Zapisz raport na pendrive” — raport zapisany (program zapisujący w klatce)",

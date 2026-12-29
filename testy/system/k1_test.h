@@ -97,6 +97,7 @@ void t_bateria(void);
 void t_malicious_ipc(void);
 void t_klatki_roota(void);
 void t_klatki(void);
+void t_moduly(void);
 void t_proby(void);
 void t_screen_crash(void);
 void t_restart_limit(void);

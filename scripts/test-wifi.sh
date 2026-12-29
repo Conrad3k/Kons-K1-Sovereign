@@ -30,8 +30,9 @@ mkdir -p "$TESTY"; rm -f "$TESTY"/wifi*
 DANE=$TESTY/wifi-dane.img  # 0.9.1 step 2: K1-DANE, so that the remembered network survives a restart
 dd if=/dev/zero of="$DANE" bs=1M count=16 status=none
 printf 'label: gpt\nstart=2048, size=30000, name="K1-DANE"\n' | sfdisk -q "$DANE" >/dev/null
-CMDLINE="$(sed 's/mac80211_hwsim\.radios=0/mac80211_hwsim.radios=7/' "$K1_REPO/jadro/cmdline")"
-echo "$CMDLINE" | grep -q 'radios=7' || blad "jadro/cmdline: brak mac80211_hwsim.radios=0"
+ZNAK=$TESTY/wifi-znak.img  # 0.33.0 (ADR 0134): marker disk telling nadzorca to load test module mac80211_hwsim (radios=7)
+dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
+CMDLINE=$(cat "$K1_REPO/jadro/cmdline")
 
 cat > "$K1_BUDOWA/wifi.py" <<'PY'
 import os, re, subprocess, sys
@@ -39,7 +40,9 @@ sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
 repo, out, limit, cmdline, dane = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4], sys.argv[5]
 log, mon = f"{out}/wifi.log", f"{out}/wifi.sock"
-DYSK = f"-drive if=none,id=dane,file={dane},format=raw -device ide-hd,drive=dane,bus=ide.0"
+DYSK = (f"-drive if=none,id=dane,file={dane},format=raw -device ide-hd,drive=dane,bus=ide.0 "
+        f"-drive if=none,id=wifi,file={out}/wifi-znak.img,format=raw,readonly=on "
+        f"-device virtio-blk-pci,drive=wifi,serial=k1-test-wifi,addr=0x1d")
 qemu = subprocess.Popen([f"{repo}/scripts/uruchom-qemu.sh", "--obraz", f"{repo}/build/wynik/rdzen-test.squashfs",
                          "--cmdline", cmdline, "--log", log, "--monitor", mon, "--czas", str(int(limit)), "--qemu", DYSK])
 q = Maszyna(log, mon, out, limit, "wifi")
