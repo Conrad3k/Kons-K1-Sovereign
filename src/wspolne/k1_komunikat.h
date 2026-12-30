@@ -1560,7 +1560,8 @@ enum { K1_INST_ETAP_CZYSZCZENIE = 1, K1_INST_ETAP_KOPIA = 2, K1_INST_ETAP_SPRAWD
 #define K1_INST_BLAD_FAT (-14)    /* 0.13.0 step 3: no FAT16/FAT32 on the stick for the report */
 #define K1_INST_BLAD_TABLICA (-15) /* 0.14.8 step 2: the disk's partition table is not one K1 may change now (changed since
                                     * the list, damaged, its copies differ) — nothing written */
-#define K1_INST_BLAD_MIN (-15)
+#define K1_INST_BLAD_ODCZYT (-16)  /* reading the source USB stick failed */
+#define K1_INST_BLAD_MIN (-16)
 #define K1_AB_FL_NOWY 1        /* INST_AB d: a new slot waits to be tried on the next start */
 #define K1_AB_FL_NIEUDANA 2    /* INST_AB d: the last new slot did not start (GRUB went back) */
 enum { K1_SB_WYL = 0, K1_SB_WL = 1, K1_SB_NIEZNANY = 2 };            /* Secure Boot off / on / no UEFI variables */

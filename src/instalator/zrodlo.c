@@ -111,8 +111,10 @@ int sprawdz_zrodlo(const struct k1_uklad *u, struct k1_manifest *m)
         k1_log(TAG, "źródło %s: manifest plików startowych z innego wydania", m->tekst);
         return K1_INST_BLAD_PODPIS;
     }
-    if (skrot(FD_ZRODLO, u->slot_off[0], m->fat_bajty, s, 0, 2) != 0)
-        return K1_INST_BLAD_ZAPIS;
+    if (skrot(FD_ZRODLO, u->slot_off[0], m->fat_bajty, s, 0, 2) != 0) {
+        k1_log(TAG, "źródło %s: odczyt systemu z pendrive'a nieudany: %s", m->tekst, strerror(errno));
+        return K1_INST_BLAD_ODCZYT;
+    }
     if (crypto_verify32(s, m->skrot) != 0) {
         k1_log(TAG, "źródło %s: skrót nie zgadza się z manifestem (uszkodzone albo zmienione)", m->tekst);
         return K1_INST_BLAD_PODPIS;

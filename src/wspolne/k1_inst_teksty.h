@@ -37,6 +37,7 @@ static inline const char *k1_inst_blad_tekst(int blad)
                               "(Instalator). Dane z tego dysku przepadną.") },
         { K1_INST_BLAD_TABLICA, TS("Tablica partycji tego dysku zmieniła się albo jest uszkodzona. Nic nie zapisano. "
                                 "Uruchom ponownie komputer z pendrive'a i spróbuj jeszcze raz.") },
+        { K1_INST_BLAD_ODCZYT, TS("Odczyt z pendrive'a z K1 się nie udał. Sprawdź pendrive albo użyj innego portu USB.") },
     };
     unsigned i;
     for (i = 0; i < sizeof bledy / sizeof bledy[0]; i++)

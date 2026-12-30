@@ -184,6 +184,7 @@
     = "The disk has an older K1 layout (less room for the system). Install K1 again from a USB stick (Installer). The data on this disk will be lost."
 "Tablica partycji tego dysku zmieniła się albo jest uszkodzona. Nic nie zapisano. Uruchom ponownie komputer z pendrive'a i spróbuj jeszcze raz."
     = "The partition table of this disk changed or is damaged. Nothing was written. Restart the computer from the USB stick and try again."
+"Odczyt z pendrive'a z K1 się nie udał. Sprawdź pendrive albo użyj innego portu USB." = "Reading from the K1 USB stick failed. Check the stick or try another USB port."
 "Dysk zniknął albo się zmienił. Sprawdź jeszcze raz." = "The disk is gone or has changed. Check again."
 "partycja startowa EFI" = "EFI boot partition"
 "zastrzeżona Microsoft" = "Microsoft reserved"

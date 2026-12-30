@@ -167,7 +167,8 @@ static int kopiuj(uint64_t od, uint64_t n, uint64_t cel, int p_od, int p_do)
     uint64_t i;
     for (i = 0; i < n; i += KAWALEK) {
         size_t ile = n - i < KAWALEK ? (size_t)(n - i) : KAWALEK;
-        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0 || k1_pisz_calosc(FD_CEL, bufor, ile, cel + i) != 0)
+        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0 || k1_pisz_calosc(FD_CEL, bufor, ile, cel + i) != 0 ||
+            ((i + ile) % (16u * KAWALEK) == 0 && fdatasync(FD_CEL) != 0))
             return K1_INST_BLAD_ZAPIS;
         etap(p_od + (int)((uint64_t)(p_do - p_od) * (i + ile) / n / 2), K1_INST_ETAP_KOPIA);
     }
