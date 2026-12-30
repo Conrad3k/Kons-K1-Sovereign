@@ -200,6 +200,9 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
 → /init = k1-initramfs: rdzeń (SquashFS + dm-verity, skrót z linii poleceń) → switch_root
 → /rdzen/init (PID 1): sysctl, montowania, sieroty, sygnały, wyłączanie
 → /rdzen/system/nadzorca (root): usługi i aplikacje w klatkach, kanały, logi, restarty
+     ladowacz (116, przed usługami; ADR 0134): startowany przed klatką nadzorcy, montuje sterowniki.img (dm-verity)
+       w /rdzen/jadro/sterowniki i ładuje podpisane moduły jądra; w trybie ratunkowym, na ISO albo bez obrazu blokuje
+       kernel.modules_disabled=1 i kończy pracę
      skarbiec (103) → ekran (101) → wejscie (100) → gui (102) albo logowanie (104, gdy jest hasło)
      aplikacje (200+) na prośbę gui; instalator (105) na prośbę okna Instalatora; czytnik (106) na prośbę Plików, pisarz (113) po geście w Plikach (zapis na pendrive, ADR 0116), dekoder (107) na prośbę Plików i Podglądu;
        dekoder_muzyki (112) na prośbę Muzyki (ADR 0084: jeden plik muzyki → opis albo próbki F32 48 kHz)
@@ -223,6 +226,9 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
        nadzorcy, jądro strefy (jadro/strefa.config) startuje bez firmware, urządzenia virtio-mmio, okno w ramce ekranu
 ```
 Szczegóły dróg przez cały system (pełny tekst: `docs/ARCHITEKTURA.md`, „Najważniejsze mechanizmy”):
+- **Modularne jądro i `sterowniki.img`** (ADR 0134): podpisane moduły sterowników sprzętu (`.ko`) i `firmware/` w miejscu
+  A/B pod dm-verity, izolowany `ladowacz` (UID 116), hotplug wstrzymany przy blokadzie i na ekranie hasła —
+  `docs/komponenty/ladowacz.md`, `jadro.md`.
 - **Strefy i obraz przeglądarki** (ADR 0042, 0050): obraz bazowy + warstwa aplikacji poza rdzeniem, w miejscu A/B, pod
   dm-verity; VMM dostaje je od nadzorcy jako deskryptory — `docs/komponenty/strefa.md`.
 - **Aplikacje ze Sklepu** (ADR 0064, 0066, 0094): wiersz `K1_STREFY` z `zrodlo` = `SKLEP`, warstwa w skarbcu, własna wersja
@@ -237,8 +243,8 @@ Szczegóły dróg przez cały system (pełny tekst: `docs/ARCHITEKTURA.md`, „N
   `k1-test.efi`), **mapa dysku i wpis startowy** (ADR 0072) — `docs/komponenty/ratunek.md`, `instalator.md`.
 
 **System plików po starcie** (ADR 0004): `/` — tmpfs tylko do odczytu z trzema katalogami: `rdzen`
-(SquashFS ro, nosuid, nodev; w nim `init`, `system/`, `aplikacje/`, `jadro/{dev,proc,sys}`), `aplikacje`
-(pusty; ADR 0064), `dane_uzytkownika` (tmpfs noexec — dane tymczasowe). Trwałe dane są w **skarbcu**
+(SquashFS ro, nosuid, nodev; w nim `init`, `system/`, `aplikacje/`, `jadro/{dev,proc,sys,sterowniki}` oraz
+`/rdzen/jadro/sterowniki.skrot`), `aplikacje` (pusty; ADR 0064), `dane_uzytkownika` (tmpfs noexec — dane tymczasowe). Trwałe dane są w **skarbcu**
 (partycja GPT „K1-DANE”, własny format, Monocypher; ADR 0015), nie w systemie plików. `/proc` ma
 `hidepid=invisible,subset=pid`. Nie używaj ścieżek `/dev`, `/proc`, `/sys`, `/tmp`, `/etc`.
 

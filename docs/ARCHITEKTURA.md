@@ -164,6 +164,9 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, dysk virtio = rdzen.squashfs) — 
      └─ nadzorca (root we własnej klatce; ADR 0007, 0112) — każda usługa w klatce: UID, 0 capabilities, NO_NEW_PRIVS,
         │  Landlock bez ścieżek, seccomp, cgroup; fd 0/1 = /dev/null, fd 2 = pipe logu → nadzorca → konsola;
         │  fd 3 = kanał od nadzorcy (klient ekranu: do ekranu), kolejne — kanały z wiersza usługi (k1_uslugi.h)
+          ├─ ladowacz (uid 116; ADR 0134) — startowany przed klatką nadzorcy: montuje sterowniki.img (dm-verity) w
+          │  /rdzen/jadro/sterowniki, zamyka własną klatkę (tylko CAP_SYS_MODULE) i ładuje podpisane moduły jądra;
+          │  w trybie ratunkowym, na ISO albo bez obrazu zapisuje kernel.modules_disabled=1 i kończy pracę
           ├─ skarbiec (uid 103) — partycja K1-DANE (dane zaszyfrowane; nadzorca czeka na nią do 3 s, z pendrive'em do 15 s), potem
           ├─ ekran (101; karta graficzna, składanie okien) → wejscie (100; klawiatura, mysz)
           ├─ gui (102; pulpit) albo logowanie (104), gdy jest hasło
@@ -198,6 +201,7 @@ pierwszy raz spojrzy na urządzenia i zanim uruchomi usługi; usługę, która c
 | `k1-initramfs` (`k1_czekaj_na_wezel`) | urządzenie z rdzeniem i jego dm-verity | co 0,1 s | 10 s | ekran awarii |
 | nadzorca, przed usługami (`ratunek.c`) | nośnik, z którego K1 wystartował (wybór trybu ratunkowego) | co 0,2 s | 3 s, tylko UEFI | zwykły start |
 | nadzorca, przed usługami (`tpm.c`) | odpowiedź TPM | odpowiedź | 5 s | start bez TPM |
+| nadzorca, przed usługami (`ladowacz.c`) | zamontowanie `sterowniki.img` i skanowanie `modalias` (albo log `modules_disabled=1` bez obrazu) | odpowiedź `ladowacz` / uevent (50 ms ciszy między przebiegami) | do 6 przebiegów, po 20 s na paczkę (bez obrazu: 2 s na log) | start na sterownikach wbudowanych |
 | skarbiec (`czekaj_na_dane`) | partycja K1-DANE | zdarzenie dysku, co 0,25 s | 3 s od startu jądra; 15 s, gdy pendrive jest, a jego dysku jeszcze nie ma | dane w pamięci; partycja znaleziona do 120 s uruchamia skarbiec od nowa |
 | ekran (`start_ekran`) | etap po skarbcu | zmiana etapu | — (skarbiec ma swoją granicę) | — |
 | ekran (`otworz_karte`) | karta graficzna z ekranem albo z obrazem startu | zdarzenie karty | 1,5 s, potem każda karta | po 5 s wpis w logu i próba co 4 s |
@@ -217,7 +221,7 @@ pierwszy raz spojrzy na urządzenia i zanim uruchomi usługi; usługę, która c
   w kodzie oraz commity — po angielsku.
 - **Kod C:** małe moduły, jawne limity długości, sprawdzanie każdego błędu, bez `strcpy/strcat/sprintf`
   (tylko `snprintf`/`strncat` z limitem). Flagi w `Makefile` — zmiana tylko przez ADR.
-- **Prefiksy logów:** `K1-INITRAMFS:`, `K1:` (init), `K1-NADZORCA:`, `K1-KLATKA:`, a dalej `K1-<NAZWA>:` każdej usługi
+- **Prefiksy logów:** `K1-INITRAMFS:`, `K1:` (init), `K1-NADZORCA:`, `K1-LADOWACZ:`, `K1-KLATKA:`, a dalej `K1-<NAZWA>:` każdej usługi
   (`K1-SKARBIEC:`, `K1-EKRAN:`, `K1-GUI:`…) i aplikacji (tag z `K1_APLIKACJE`, np. `K1-PLIKI:`), `K1-TEST:`, `K1-PROBA:`;
   błędy krytyczne PID 1 `BŁĄD KRYTYCZNY:` (`k1_awaria` — wyłączenie), błędy usług `BŁĄD:` (`k1_koniec` — wyjście z kodem 1).
 - **Kanały usług:** kanał od nadzorcy to zawsze fd 3. Komunikaty: stały rozmiar, wersja, typ, długość,
@@ -265,7 +269,7 @@ Szczegóły dróg, które przecinają wiele części systemu (skrót: `AGENTS.md
 
 | Obraz | Skąd | Kto sprawdza |
 |---|---|---|
-| **obraz bazowy** — Debian bez aplikacji, Mesa, nasze programy (`strefy/baza.txt`) | miejsce A/B, zaraz za `k1.efi` | dm-verity nadzorcy, skrót w rdzeniu |
+| **obraz bazowy** — Debian bez aplikacji, Mesa, nasze programy (`strefy/baza.txt`) | miejsce A/B, za `k1.efi` i `sterowniki.img` | dm-verity nadzorcy, skrót w rdzeniu |
 | **warstwa przeglądarki** (`strefy/przegladarka.txt`) | miejsce A/B | jak wyżej |
 | **warstwa aplikacji ze Sklepu** (`strefy/<obraz>.txt`) | wydanie `k1-sklep` → skarbiec | VMM strefy: drzewo skrótów blok po bloku; skrót z podpisanego katalogu |
 
@@ -314,7 +318,7 @@ panic=-1`) i z niej obrazy `k1-<wersja>-test.iso`, `-test-usb.img` (`zbuduj-iso.
 testy QEMU z ISO/USB (`test-m4`, `-m5`, `-m5f`, `-m6`, `test-ratunek`) biorą je, wydanie i artefakt PR-a nie. Obraz
 wydania sprawdza `test-wydanie.sh` (zrzuty, port pusty). Moduły testowe (`mac80211_hwsim`, `hci_vhci`) trafiają tylko do `sterowniki-test.img` (`k1-zamkniete.config` je wyłącza w wydaniu).
 „Zapisz raport na pendrive”: tryb ratunkowy i Ustawienia → Informacje (`src/nadzorca/raport.c`, `INST_START` a =
-`K1_INST_RAPORT`; dział „Sprzęt” — `raport_sprzet.c`: DMI, CPUID, PCI, USB, ACPI, I2C, wejście, dźwięk, mapa dysków;
+`K1_INST_RAPORT`; dział „Sprzęt” — `raport_sprzet.c`: DMI, CPUID, PCI, USB, ACPI, I2C, wejście, dźwięk, moduły jądra, mapa dysków;
 raport najpierw prosi o mapę dysków). **Mapa dysku i wpis startowy (ADR 0072, korekta ADR 0018):** obce tablice partycji czyta
 program zapisujący w trybie `K1_INST_MAPA` (dyski `O_RDONLY`, memfd `k1_mapa.h`, czytnik `src/instalator/gpt_czytaj.c`,
 rodzaje — tabela `K1_RODZAJE_CZESCI`), nadzorca `inst_mapa.c` sprawdza (`k1_mapa_sprawdz`) i wysyła oknu `INST_MAPA`/`INST_CZESC`

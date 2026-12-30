@@ -358,10 +358,11 @@ static void rysuj_sb(struct k1_obraz *o, const struct k1_motyw *m)
 
 static void rysuj_blad(struct k1_obraz *o, const struct k1_motyw *m)
 {
+    int pusty = cel == CEL_CALY && (wynik == K1_INST_BLAD_ZAPIS || wynik == K1_INST_BLAD_SPRAWDZ ||
+                                    wynik == K1_INST_BLAD_PRZERWANE || wynik == K1_INST_BLAD_ODCZYT);
     k1_tekst(o, K1_CZ_TYTUL, LEWO, GORA + 26, T("Nie udało się"), k1_kolor(m->tekst, 255), 0);
     k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 64, k1_inst_blad_tekst(wynik), k1_kolor(m->tekst, 255), apl.szer - 2 * LEWO);
-    if (wynik != K1_INST_BLAD_ZAJETY && wynik != K1_INST_BLAD_MALY && wynik != K1_INST_BLAD_ARG &&
-        wynik != K1_INST_BLAD_ZRODLO && wynik != K1_INST_BLAD_TRWA)
+    if (pusty)
         k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 92, T("Dysk może być teraz pusty. Spróbuj jeszcze raz."),
                  k1_kolor(m->tekst3, 255), 0);
 }

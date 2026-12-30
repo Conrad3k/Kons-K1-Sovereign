@@ -360,7 +360,7 @@ static int strumien(const struct siec_dysk *d, const struct k1_paczka *p, const 
                     uint8_t slot[32], uint64_t *https)
 {
     uint64_t razem = k1_paczka_bajty(p), off = K1_PACZKA_NAGLOWEK, cel = d->pocz + K1_POCZ_PACZKA_OFF;
-    uint64_t slot_do = k1_paczka_slot_od() + p->slot_bajty;
+    uint64_t slot_do = k1_paczka_slot_od() + p->slot_bajty, niesync = K1_PACZKA_NAGLOWEK;
     struct k1_sha256 c;
     crypto_blake2b_ctx s;
     k1_sha256_init(&c);
@@ -381,6 +381,12 @@ static int strumien(const struct siec_dysk *d, const struct k1_paczka *p, const 
         if (k1_pisz_calosc(FD_CEL, bufor, ile, cel + off) != 0)
             return K1_INST_BLAD_ZAPIS;
         off += ile;
+        niesync += ile;
+        if (niesync >= 16u * KAWALEK) {
+            if (fdatasync(FD_CEL) != 0)
+                return K1_INST_BLAD_ZAPIS;
+            niesync = 0;
+        }
         etap((int)(2 + 88 * off / razem), K1_INST_ETAP_KOPIA);
     }
     /* 0.13.0: then the zone's footer (the server's time), and the end */

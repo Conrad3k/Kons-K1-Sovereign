@@ -133,7 +133,7 @@ int inst_okno(int okno, int nr, int tryb, int mib, int domyslnie)
     if ((r = okno_zadania(t, md, tryb, mib, &o)) != 0)
         return r;
     if (t->dane[0] && skarb_dane[0] && strcmp(t->dane, skarb_dane) == 0) /* skarbiec has its K1-DANE: closed first */
-        return od_nowa_start(okno, nr, tryb, mib, domyslnie);
+        return od_nowa_start(okno, nr, tryb, mib, domyslnie, t->nazwa);
     memset(&okno_zap, 0, sizeof okno_zap);
     okno_zap.guid_jest = tryb == K1_INST_USUN && t->efi[0] && efi_wpis_guid(t->efi, okno_zap.guid) == 0;
     if (utworz(t->nazwa, t->bajty / 512, &o, wezel, sizeof wezel) != 0) {
@@ -143,6 +143,8 @@ int inst_okno(int okno, int nr, int tryb, int mib, int domyslnie)
     okno_zap.jest = 1;
     fds[0] = tryb == K1_INST_OBOK ? otworz_urzadzenie(teraz.zrodlo, O_RDONLY) : zero;
     fds[1] = open(wezel, O_RDWR | O_EXCL | O_CLOEXEC | O_NOFOLLOW);
+    if (fds[0] >= 0 && fds[1] >= 0)
+        ladowacz_zwolnij_dysk(t->nazwa);
     r = fds[0] < 0 ? K1_INST_BLAD_ZRODLO : fds[1] < 0 ? K1_INST_BLAD_ZAPIS : inst_uruchom(fds, 2, tryb, okno, t->sektor, mib);
     if (fds[0] >= 0 && fds[0] != zero)
         close(fds[0]);

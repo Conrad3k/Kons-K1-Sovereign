@@ -162,7 +162,7 @@ int inst_zapis(int okno, int nr, int tryb)
     if (tryb == K1_INST_AKTUALIZUJ && !(teraz_l.d[i].efi[0] && teraz_l.d[i].dane[0]))
         return K1_INST_BLAD_ARG;
     if (tryb == K1_INST_INSTALUJ && teraz_l.d[i].dane[0] && skarb_dane[0] && strcmp(teraz_l.d[i].dane, skarb_dane) == 0)
-        return od_nowa_start(okno, nr, K1_INST_INSTALUJ, 0, 0); /* 0.10.10 step 1: its data first closed (od_nowa.c) */
+        return od_nowa_start(okno, nr, K1_INST_INSTALUJ, 0, 0, d->nazwa); /* 0.10.10 step 1: its data first closed (od_nowa.c) */
     snprintf(cel, sizeof cel, "%s", tryb == K1_INST_INSTALUJ ? d->nazwa : teraz_l.d[i].efi);
     snprintf(inst_cel, sizeof inst_cel, "%s", cel);
     fds[1] = otworz_urzadzenie(teraz_l.zrodlo, O_RDONLY);
@@ -175,6 +175,8 @@ int inst_zapis(int okno, int nr, int tryb)
         k1_log(TAG, "instalator: %s niedostępny: %s", cel, strerror(e));
         return e == EBUSY ? K1_INST_BLAD_ZAJETY : K1_INST_BLAD_ARG;
     }
+    if (tryb == K1_INST_INSTALUJ)
+        ladowacz_zwolnij_dysk(d->nazwa);
     sukces[okno] = 0;
     r = inst_uruchom(fds + 1, 2, tryb, okno, d->sektor, 0);
     close(fds[1]);
@@ -322,19 +324,20 @@ void obsluz_aktualizacje(void)
     obsluz_okno(OKNO_USTAWIENIA);
 }
 
-/* Progress and result from the writing program (UID 105), passed on to the window of the job. */
-void obsluz_zapis(void)
+/* Progress and result from the writing program (UID 105), passed on to the window of the job. Returns 1 when `maks`
+ * messages were read and more may still wait on `inst_ster`. */
+static int obsluz_zapis_do(int maks)
 {
     int i;
-    for (i = 0; i < 16 && inst_ster >= 0; i++) {
+    for (i = 0; i < maks && inst_ster >= 0; i++) {
         struct k1_komunikat k;
         enum k1_odbior_wynik w = k1_odbierz_komunikat(inst_ster, K1_UID_INSTALATOR, K1_KIER_DO_NADZORCY, &k, NULL);
         if (w == K1_ODB_PUSTO)
-            return;
+            return 0;
         if (w == K1_ODB_KONIEC) {
             close(inst_ster);
             inst_ster = -1;
-            return;
+            return 0;
         }
         if (w != K1_ODB_JEST ||
             (k.typ != K1_KOM_INST_ETAP && k.typ != K1_KOM_INST_GOTOWE &&
@@ -379,11 +382,19 @@ void obsluz_zapis(void)
                                                                         : "zakończono pomyślnie");
         }
     }
+    return inst_ster >= 0 && i == maks;
 }
 
-/* The writing program ended (uslugi.c po_koncu): without a result — the window learns it. */
+void obsluz_zapis(void)
+{
+    (void)obsluz_zapis_do(16);
+}
+
+/* The writing program ended (uslugi.c po_koncu): drain any queued INST_GOTOWE before closing; without one, tell the window. */
 void inst_koniec(void)
 {
+    while (inst_ster >= 0 && !inst_wynik_wyslany && obsluz_zapis_do(64))
+        ;
     if (inst_ster >= 0)
         close(inst_ster);
     inst_ster = -1;

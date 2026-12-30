@@ -23,7 +23,7 @@ a dysk musi mieć ten sam rozmiar; zapis naraz najwyżej jeden (drugie okno: `K1
 | Program | UID | seccomp (poza bazą) | Landlock | cgroup | urządzenia |
 |---|---|---|---|---|---|
 | okno `instalacja` | 204 | `memfd_create`, `ftruncate` | brak ścieżek | 32 MiB, 1 proces | żadne |
-| `instalator` | 105 | `pread64`, `pwrite64`, `fdatasync`, `getrandom` | brak ścieżek | 64 MiB, 1 proces, pliki do 16 KiB (memfd ogłoszenia) | fd 4: K1-EFI pendrive'a (odczyt) albo potok ze strefy pobierania (0.10.5), fd 5: cały dysk (instalacja) albo jego K1-EFI (aktualizacja), a przy instalacji obok innego systemu i „Usuń K1” — tylko urządzenie okna zapisu `k1-okno` (0.14.8), fd 6: memfd ogłoszenia (aktualizacja przez sieć) |
+| `instalator` | 105 | `pread64`, `pwrite64`, `fdatasync`, `getrandom` | brak ścieżek | 128 MiB, 1 proces, pliki do 16 KiB (memfd ogłoszenia) | fd 4: K1-EFI pendrive'a (odczyt) albo potok ze strefy pobierania (0.10.5), fd 5: cały dysk (instalacja) albo jego K1-EFI (aktualizacja), a przy instalacji obok innego systemu i „Usuń K1” — tylko urządzenie okna zapisu `k1-okno` (0.14.8), fd 6: memfd ogłoszenia (aktualizacja przez sieć) |
 
 ## Przebieg
 1. Okno → `INST_DYSKI`; nadzorca skanuje sysfs (`dyski.c`: dyski komputera — bez USB i kart SD — ≥ 1 GiB, sektor 512/4096;
@@ -48,11 +48,11 @@ a dysk musi mieć ten sam rozmiar; zapis naraz najwyżej jeden (drugie okno: `K1
    uruchomionym z tego dysku.
 4. Nadzorca otwiera urządzenia (`O_EXCL` — zajęty dysk = odmowa), uruchamia `instalator`, wysyła
    `INST_ZADANIE(tryb, sektor)`. Postęp `INST_ETAP` → `INST_POSTEP` do okna; wynik `INST_GOTOWE` →
-   `INST_WYNIK`. Koniec programu bez wyniku → „przerwane”. Raport na pendrive (`K1_INST_RAPORT`, 0.13.0 krok 3 — tryb
+   `INST_WYNIK` (przy końcu procesu `inst_koniec()` doczytuje zaległe komunikaty z kanału przed jego zamknięciem). Koniec programu bez wyniku → „przerwane”. Raport na pendrive (`K1_INST_RAPORT`, 0.13.0 krok 3 — tryb
    ratunkowy; od kroku 4 także Ustawienia → Informacje, ADR 0059): log „raport: zapisany / nie zapisany”.
 5. Najpierw pendrive: manifest miejsca A (system) i manifest plików startowych (0.9.0), podpisy, skróty — przed
-   jakimkolwiek zapisem. Instalacja: zera w pierwszym i ostatnim MiB dysku i w pierwszym MiB „K1-DANE” → kopia K1-EFI
-   bez miejsca B (1 MiB na raz) → `fdatasync` → odczyt i porównanie → grubenv od nowa, manifesty miejsca B zerami →
+   jakimkolwiek zapisem (błąd odczytu pendrive'a: `K1_INST_BLAD_ODCZYT`). Instalacja: zera w pierwszym i ostatnim MiB dysku i w pierwszym MiB „K1-DANE” → kopia K1-EFI
+   bez miejsca B (1 MiB na raz, z `fdatasync` co 16 MiB, żeby brudne strony nie przepełniły cgroupy na wolniejszych dyskach) → `fdatasync` → odczyt i porównanie → grubenv od nowa, manifesty miejsca B zerami →
    skrót drzewa plików na dysku = manifest → GPT (wpisy zapasowe, nagłówek zapasowy, wpisy, nagłówek główny, ochronny
    MBR) → `fdatasync`. Aktualizacja: pliki startowe (gdy się różnią), potem miejsce A/B (niżej).
 6. Po instalacji: „Wyłącz komputer”; po aktualizacji (Ustawienia): „Uruchom ponownie” — jedyne prośby o zasilanie,
