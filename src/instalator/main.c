@@ -52,6 +52,7 @@
 
 #define TAG "K1-INSTALATOR"
 #define KAWALEK K1_GPT_MIB
+#define SYNC_CO (16u * KAWALEK) /* flush dirty pages before they fill the cgroup */
 
 static uint8_t bufor[KAWALEK], bufor2[KAWALEK];
 static int ostatni_procent = -1;
@@ -107,8 +108,8 @@ static int zadanie(int *tryb, int *sektor, int *test)
     return 0;
 }
 
-/* Copies `n` bytes from `zr_off` of the source to `cel_off` of the target, then reads both back and
- * compares. Progress: copying od..srodek %, comparing srodek..do %. */
+/* Copies `n` bytes from `zr_off` of the source to `cel_off` of the target, syncing every SYNC_CO bytes so dirty pages
+ * do not fill the cgroup on slow disks, then reads both back and compares. Progress: od..srodek %, srodek..do_ %. */
 static int kopiuj(uint64_t zr_off, uint64_t n, uint64_t cel_off, int od, int srodek, int do_)
 {
     uint64_t off;
@@ -117,20 +118,30 @@ static int kopiuj(uint64_t zr_off, uint64_t n, uint64_t cel_off, int od, int sro
         if (k1_czytaj_calosc(FD_ZRODLO, bufor, ile, zr_off + off) != 0) {
             k1_log(TAG, "odczyt systemu z pendrive'a nieudany (%llu MiB): %s", (unsigned long long)(off >> 20),
                    strerror(errno));
-            return K1_INST_BLAD_ZAPIS;
+            return K1_INST_BLAD_ODCZYT;
         }
-        if (pisz_cel(bufor, ile, cel_off + off) != 0) {
+        if (pisz_cel(bufor, ile, cel_off + off) != 0 || ((off + ile) % SYNC_CO == 0 && fdatasync(FD_CEL) != 0)) {
             k1_log(TAG, "zapis na dysk nieudany (%llu MiB): %s", (unsigned long long)(off >> 20), strerror(errno));
             return K1_INST_BLAD_ZAPIS;
         }
         etap(od + (int)((uint64_t)(srodek - od) * (off + ile) / n), K1_INST_ETAP_KOPIA);
     }
-    if (fdatasync(FD_CEL) != 0)
+    if (fdatasync(FD_CEL) != 0) {
+        k1_log(TAG, "zapis na dysk nieudany (synchronizacja): %s", strerror(errno));
         return K1_INST_BLAD_ZAPIS;
+    }
     for (off = 0; off < n; off += KAWALEK) {
         size_t ile = n - off < KAWALEK ? (size_t)(n - off) : KAWALEK;
-        if (k1_czytaj_calosc(FD_ZRODLO, bufor, ile, zr_off + off) != 0 || k1_czytaj_calosc(FD_CEL, bufor2, ile, cel_off + off) != 0)
+        if (k1_czytaj_calosc(FD_ZRODLO, bufor, ile, zr_off + off) != 0) {
+            k1_log(TAG, "sprawdzenie: odczyt z pendrive'a nieudany (%llu MiB): %s", (unsigned long long)(off >> 20),
+                   strerror(errno));
+            return K1_INST_BLAD_ODCZYT;
+        }
+        if (k1_czytaj_calosc(FD_CEL, bufor2, ile, cel_off + off) != 0) {
+            k1_log(TAG, "sprawdzenie: odczyt z dysku nieudany (%llu MiB): %s", (unsigned long long)(off >> 20),
+                   strerror(errno));
             return K1_INST_BLAD_ZAPIS;
+        }
         if (memcmp(bufor, bufor2, ile) != 0) {
             k1_log(TAG, "sprawdzenie: dysk zwraca inne dane niż zapisane (%llu MiB)", (unsigned long long)(off >> 20));
             return K1_INST_BLAD_SPRAWDZ;

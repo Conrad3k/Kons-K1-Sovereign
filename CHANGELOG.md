@@ -11,6 +11,39 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.4] BETA — 2026-12-30
+
+**More reliable installation and updates on real SATA SSDs and USB sticks: periodic flushing prevents the installer's memory sandbox from filling with dirty pages during large writes, finished results are always drained before closing the channel, USB read errors are clearly separated from disk write errors, and the error screen warns that the disk may be empty only when a whole-disk wipe could have started.**
+
+Follow-up Beta release to 0.33.3 (investigates #215).
+
+### Fixed
+- **Preventing installer sandbox memory pressure on real disks.** `instalator` now flushes target writes with `fdatasync()` every 16 MiB during installation, A/B slot updates, and network update downloads (`src/instalator/{main,siec,siec_instaluj}.c`), and its cgroup memory limit (`KLATKA_INSTALATOR`) is raised from 64 MiB to 128 MiB so dirty pages and read cache cannot exhaust `memory.max` on slower SSDs.
+- **Draining the installer control channel on exit.** `inst_koniec()` in `src/nadzorca/instalacja.c` now drains all remaining messages from `inst_ster` before closing it, ensuring a queued `INST_GOTOWE` result is never dropped behind `INST_ETAP` progress updates.
+- **Distinguishing USB source read errors from target disk errors.** Added `K1_INST_BLAD_ODCZYT` (`-16`) so a failing read from the K1 USB stick during verification or copying reports a dedicated USB stick read error instead of blaming the target disk, with separate diagnostic logs for source vs target reads.
+- **Accurate empty-disk warning on the Installer error screen.** `rysuj_blad()` in `src/aplikacje/instalacja/ekrany.c` now shows “The disk may be empty now. Try again.” only for whole-disk installs (`CEL_CALY`) and error codes that can occur after wiping begins, instead of also showing it for pre-write refusals (`PODPIS`, `STARSZA`, `UKLAD`, `TABLICA`) or dual-boot installs.
+
+### Under the hood
+- Updated `src/instalator/{main,zrodlo,siec,siec_instaluj}.c`, `src/nadzorca/{instalacja,profile}.c`, `src/aplikacje/instalacja/ekrany.c`, `src/wspolne/{k1_komunikat,k1_inst_teksty}.h`, `jezyki/angielski/wspolne.txt`, `testy/host/test_komunikat_pliki.c`, and `docs/komponenty/{instalator,nadzorca}.md`. No new syscalls or on-disk format changes.
+
+### Po polsku
+
+**Stabilniejsza instalacja i aktualizacje na prawdziwych dyskach SATA SSD i pendrive'ach: okresowa synchronizacja zapobiega zapełnianiu limitu pamięci instalatora brudnymi stronami podczas długiego zapisu, kanał wyników jest zawsze doczytywany do końca, błędy odczytu pendrive'a są oddzielone od błędów dysku, a ostrzeżenie o pustym dysku pojawia się tylko wtedy, gdy czyszczenie całego dysku mogło się rozpocząć.**
+
+Wydanie Beta po 0.33.3 (zgłoszenie #215).
+
+Opis w K1: Stabilniejszy instalator na prawdziwych dyskach SSD — okresowy zapis co 16 MiB, większy zapas pamięci i dokładniejsze komunikaty błędów.
+
+### Naprawione
+- **Ochrona klatki instalatora przed zapełnieniem pamięci brudnymi stronami.** Program `instalator` wywołuje `fdatasync()` co 16 MiB podczas instalacji, aktualizacji A/B oraz pobierania aktualizacji przez sieć (`src/instalator/{main,siec,siec_instaluj}.c`), a jego limit pamięci cgroup (`KLATKA_INSTALATOR`) podniesiono z 64 MiB do 128 MiB, dzięki czemu bufor zapisu na wolniejszych dyskach SSD nie przekracza `memory.max`.
+- **Doczytywanie kanału instalatora przed zamknięciem.** `inst_koniec()` w `src/nadzorca/instalacja.c` odbiera wszystkie zaległe komunikaty z `inst_ster` przed zamknięciem gniazda, więc wynik `INST_GOTOWE` nie ginie za kolejką komunikatów postępu `INST_ETAP`.
+- **Osobny kod błędu dla odczytu z pendrive'a (`K1_INST_BLAD_ODCZYT`).** Błąd odczytu nośnika źródłowego w trakcie sprawdzania lub kopiowania zgłasza teraz osobny komunikat o problemie z pendrive'em zamiast błędnie wskazywać uszkodzenie dysku docelowego, z rozdzielonymi wpisami w logu.
+- **Poprawny warunek ostrzeżenia o pustym dysku na ekranie błędu Instalatora.** `rysuj_blad()` w `src/aplikacje/instalacja/ekrany.c` pokazuje „Dysk może być teraz pusty. Spróbuj jeszcze raz.” wyłącznie przy instalacji na cały dysk (`CEL_CALY`) i błędach mogących wystąpić po wyczyszczeniu tablicy partycji, a nie przy odmowach przed zapisem (`PODPIS`, `STARSZA`, `UKLAD`, `TABLICA`) ani przy instalacji obok innego systemu.
+
+### Od środka
+- Zmieniono `src/instalator/{main,zrodlo,siec,siec_instaluj}.c`, `src/nadzorca/{instalacja,profile}.c`, `src/aplikacje/instalacja/ekrany.c`, `src/wspolne/{k1_komunikat,k1_inst_teksty}.h`, `jezyki/angielski/wspolne.txt`, `testy/host/test_komunikat_pliki.c` oraz `docs/komponenty/{instalator,nadzorca}.md`. Bez nowych wywołań systemowych ani zmian formatu na dysku.
+
+
 ## [0.33.3] BETA — 2026-12-29
 
 **Modular kernel polish and verification: laptop mute LEDs now load with HD Audio, booting from a USB stick prefers its own `sterowniki.img` during disk reinstalls, hotplug and lock-screen module pausing are covered by a dedicated QEMU test, and documentation is brought up to date.**

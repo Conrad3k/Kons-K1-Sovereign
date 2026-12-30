@@ -324,19 +324,20 @@ void obsluz_aktualizacje(void)
     obsluz_okno(OKNO_USTAWIENIA);
 }
 
-/* Progress and result from the writing program (UID 105), passed on to the window of the job. */
-void obsluz_zapis(void)
+/* Progress and result from the writing program (UID 105), passed on to the window of the job. Returns 1 when `maks`
+ * messages were read and more may still wait on `inst_ster`. */
+static int obsluz_zapis_do(int maks)
 {
     int i;
-    for (i = 0; i < 16 && inst_ster >= 0; i++) {
+    for (i = 0; i < maks && inst_ster >= 0; i++) {
         struct k1_komunikat k;
         enum k1_odbior_wynik w = k1_odbierz_komunikat(inst_ster, K1_UID_INSTALATOR, K1_KIER_DO_NADZORCY, &k, NULL);
         if (w == K1_ODB_PUSTO)
-            return;
+            return 0;
         if (w == K1_ODB_KONIEC) {
             close(inst_ster);
             inst_ster = -1;
-            return;
+            return 0;
         }
         if (w != K1_ODB_JEST ||
             (k.typ != K1_KOM_INST_ETAP && k.typ != K1_KOM_INST_GOTOWE &&
@@ -381,11 +382,19 @@ void obsluz_zapis(void)
                                                                         : "zakończono pomyślnie");
         }
     }
+    return inst_ster >= 0 && i == maks;
 }
 
-/* The writing program ended (uslugi.c po_koncu): without a result — the window learns it. */
+void obsluz_zapis(void)
+{
+    (void)obsluz_zapis_do(16);
+}
+
+/* The writing program ended (uslugi.c po_koncu): drain any queued INST_GOTOWE before closing; without one, tell the window. */
 void inst_koniec(void)
 {
+    while (inst_ster >= 0 && !inst_wynik_wyslany && obsluz_zapis_do(64))
+        ;
     if (inst_ster >= 0)
         close(inst_ster);
     inst_ster = -1;
