@@ -11,6 +11,92 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.3] BETA — 2026-12-29
+
+**Modular kernel polish and verification: laptop mute LEDs now load with HD Audio, booting from a USB stick prefers its own `sterowniki.img` during disk reinstalls, hotplug and lock-screen module pausing are covered by a dedicated QEMU test, and documentation is brought up to date.**
+
+Follow-up Beta release to 0.33.2 (ADR 0134).
+
+### Added
+- **QEMU test for kernel module hotplug and lock/password-screen pausing (`scripts/test-moduly.sh`).** Verifies that hot-plugging a USB Ethernet adapter (`usb-net` → `usbnet` + `cdc_ether`) loads its signed modules immediately on an unlocked desktop, stays paused on both the boot password screen (`etap_startu() != E_PULPIT`, release `sterowniki.img`) and the locked session screen (`Start → Lock`, `blokada_trwa()`), and loads the pending modules as soon as the session is unlocked.
+
+### Fixed
+- **Audio mute / mic-mute LEDs on HD Audio laptops.** Added `snd_ctl_led` as an explicit pre-softdep of `snd_hda_intel` in `narzedzia/indeks_modulow.py` so the kernel LED trigger module (`snd-ctl-led.ko`) is loaded alongside HD Audio codecs instead of remaining unused in `sterowniki.img`, and removed dead `dell_smbios_wmi` softdep entries (compiled into `dell-smbios.ko`).
+- **Preferring the boot medium for `sterowniki.img` and keeping hotplug alive during reinstalls from USB.** `obraz_sterownikow_otworz()` now checks the booted disk (`efi_dysk_startu()`) or USB medium (`efi_start_usb()`) before internal disks, and `nadzorca` closes `ladowacz` before wiping/reinstalling a disk (`ladowacz_zwolnij_dysk()`) only when `sterowniki.img` actually came from that target disk.
+- **Cleaner `ladowacz` error handling.** `EOPNOTSUPP` (e.g., `kvm_intel`/`kvm_amd` when virtualization is disabled in BIOS) is treated as a permanent skip alongside `ENODEV` instead of retrying after every subsequent module load, and pre-sandbox mount failures exit cleanly without sending an IPC reply as UID 0.
+- **Modular kernel documentation and config comments.** Updated `AGENTS.md`, `docs/ARCHITEKTURA.md`, `docs/ENGLISH/{ARCHITECTURE,RISKS,MANUAL}.md`, `docs/RYZYKA.md`, `docs/TESTY.md`, `docs/INSTRUKCJA.md`, `docs/komponenty/{ladowacz,jadro,nadzorca,ratunek,bluetooth}.md`, `docs/adr/0134-modularnosc-jadra.md`, `docs/adr/README.md`, and `jadro/k1.config` comments to match the shipped modular kernel implementation.
+
+### Under the hood
+- Updated `narzedzia/indeks_modulow.py`, `src/ladowacz/main.c`, and `src/nadzorca/{obraz_strefy.c,ladowacz.c,od_nowa.c,instalacja.c,inst_okno.c,nadzorca.h}`. No new syscalls or ioctls in `nadzorca` or `ladowacz`.
+- Added `scripts/test-moduly.sh` and registered it in `scripts/testy.sh`.
+
+### Po polsku
+
+**Dopracowanie i testy modularnego jądra: diody wyciszenia dźwięku na laptopach ładują się razem z HD Audio, start z pendrive'a korzysta z własnego `sterowniki.img` przy ponownej instalacji na dysku, gorące podłączanie i pauza przy blokadzie mają własny test QEMU, a dokumentacja została ujednolicona ze stanem kodu.**
+
+Wydanie Beta po 0.33.2 (ADR 0134).
+
+Opis w K1: Dopracowanie modularnego jądra — diody wyciszenia dźwięku, bezpieczniejszy start z pendrive'a i test gorącego podłączania.
+
+### Dodane
+- **Test QEMU gorącego podłączania modułów i pauzy na ekranie hasła oraz blokady (`scripts/test-moduly.sh`).** Sprawdza, że podłączenie karty sieciowej USB (`usb-net` → `usbnet` + `cdc_ether`) na odblokowanym pulpicie od razu ładuje podpisane moduły, na ekranie hasła przy starcie (`etap_startu() != E_PULPIT`, wydaniowy `sterowniki.img`) oraz przy zablokowanej sesji (`Start → Zablokuj`, `blokada_trwa()`) ładowanie jest wstrzymane, a po wpisaniu hasła doskanowanie ładuje zaległe moduły.
+
+### Naprawione
+- **Diody wyciszenia dźwięku i mikrofonu na laptopach z HD Audio.** Dodano `snd_ctl_led` jako jawny pre-softdep `snd_hda_intel` w `narzedzia/indeks_modulow.py`, dzięki czemu moduł `snd-ctl-led.ko` ładuje się razem z kodekami HD Audio zamiast zostawać nieużywany w `sterowniki.img`, oraz usunięto martwe wpisy `dell_smbios_wmi` (wkompilowany w `dell-smbios.ko`).
+- **Preferowanie nośnika startowego dla `sterowniki.img` i utrzymanie `ladowacz` przy instalacji z pendrive'a.** `obraz_sterownikow_otworz()` sprawdza teraz w pierwszej kolejności nośnik, z którego nastąpił start (`efi_dysk_startu()` / `efi_start_usb()`), a przed zapisem na dysk (instalacja od nowa, usuwanie K1) `nadzorca` zamyka `ladowacz` (`ladowacz_zwolnij_dysk()`) tylko wtedy, gdy `sterowniki.img` pochodził z zapisywanego dysku.
+- **Czystsza obsługa błędów w `ladowacz`.** Błąd `EOPNOTSUPP` (np. `kvm_intel`/`kvm_amd` przy wyłączonej wirtualizacji w BIOS-ie) jest traktowany jako trwałe pominięcie na równi z `ENODEV`, a błąd montowania przed zamknięciem klatki kończy proces czysto bez wysyłania odpowiedzi jako UID 0.
+- **Uzupełnienie dokumentacji modularnego jądra i komentarzy konfiguracji.** Zaktualizowano `AGENTS.md`, `docs/ARCHITEKTURA.md`, `docs/ENGLISH/{ARCHITECTURE,RISKS,MANUAL}.md`, `docs/RYZYKA.md`, `docs/TESTY.md`, `docs/INSTRUKCJA.md`, `docs/komponenty/{ladowacz,jadro,nadzorca,ratunek,bluetooth}.md`, `docs/adr/0134-modularnosc-jadra.md`, `docs/adr/README.md` oraz komentarz przy `CONFIG_MAC80211_HWSIM` w `jadro/k1.config`.
+
+### Technika
+- Zmieniono `narzedzia/indeks_modulow.py`, `src/ladowacz/main.c` oraz `src/nadzorca/{obraz_strefy.c,ladowacz.c,od_nowa.c,instalacja.c,inst_okno.c,nadzorca.h}`. Bez nowych wywołań jądra ani `ioctl` w `nadzorca` i `ladowacz`.
+- Dodano `scripts/test-moduly.sh` i dopisano go do `scripts/testy.sh`.
+
+## [0.33.2] — 2026-12-29
+
+**K1 now loads hardware drivers and vendor card firmware on demand from a signed, `dm-verity`-verified `sterowniki.img` image instead of packing every driver and every vendor firmware blob into `k1.efi` and every laptop's RAM.**
+
+This is the newest Beta (0.33.1 BETA, collecting 0.33.0 BETA and 0.33.1 BETA) on the Main branch, verified on real hardware. Addresses kernel modularity from issue #209 (ADR 0134).
+
+### Added
+- **Signed kernel modules and external `sterowniki.img` image.** Hardware-specific drivers (Intel/AMD GPUs, Wi-Fi, Bluetooth, wired Ethernet, USB network/tethering, audio codecs, laptop ACPI/WMI, I2C touchpads, KVM) and vendor card firmware (plus signed `regulatory.db`) now live in `sterowniki.img` inside slot A/B, protected by `dm-verity` (root hash embedded in the signed `rdzen` image) and mandatory RSA-2048/SHA-512 kernel module signatures (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`).
+- **Isolated driver loader (`ladowacz`, UID 116).** A dedicated self-sandboxed process holds `CAP_SYS_MODULE` alone, reads only `/rdzen/jadro/sterowniki` (read-only Landlock), runs in its own cgroup (`128 MiB`, `pids.max=1`), and is limited by seccomp to `openat` (`O_RDONLY`) and `finit_module(flags == 0)`. `nadzorca` matches hardware `modalias` entries from `sysfs` and kernel `uevent` messages against the binary `K1M1` index (`indeks.bin`) and loads only the drivers for hardware actually present — both at startup and on hotplug once on the unlocked desktop (paused on the lock screen and boot/logout password screen, rescanned on unlock/login).
+- **Loaded kernel modules in the diagnostic report.** The pendrive diagnostic report (`K1RAPORT.TXT`) now includes a `Moduły jądra` section listing every dynamically loaded module and its size from `sysfs` (`/sys/module/*/initstate` and `coresize`), or `Moduły jądra (0): brak` in rescue mode / without `sterowniki.img`.
+
+### Changed
+- **Much smaller `k1.efi` and more available RAM after startup.** Only CPU microcode (Intel and AMD) and core boot/storage/input/VM drivers remain built into the kernel (shrinking the ISO from ~76 MB to ~42 MB and freeing ~100–120 MiB of RAM previously reserved by unused drivers and card firmware).
+- **Seamless updates and locked fallback.** Existing K1 installations receive `sterowniki.img` automatically inside slot A/B during a normal update with no one-way doors. Rescue mode, ISO boots, and tampered `sterowniki.img` images fall back to built-in drivers and irreversibly lock `kernel.modules_disabled=1` before services start.
+- **Deterministic builds preserved.** The module signing key is derived deterministically from `K1_KLUCZ_PODPISU` during the build and wiped immediately after signing, keeping `k1.efi` and `sterowniki.img` bit-for-bit reproducible.
+
+### Under the hood
+- Added ADR 0134 (`docs/adr/0134-modularnosc-jadra.md`), `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py`, and `scripts/zbuduj-sterowniki.sh`; updated `scripts/oprogramowanie-kart.sh`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-obraz.sh`, `scripts/zbuduj-usb.sh`, `scripts/uruchom-qemu.sh`, `scripts/sprawdz-powtarzalnosc.sh`, and `.github/workflows/k1.yml`.
+- Updated `jadro/k1.config` (188 drivers switched to `=m`, `CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`), `jadro/k1-odrzucone.txt`, `jadro/cmdline`, and `jadro/cmdline-wydanie` (`firmware_class.path=/rdzen/jadro/sterowniki/firmware`).
+- Added `src/wspolne/k1_moduly.{h,c}`, `src/wspolne/k1_kom_ladowacz.c`, `src/ladowacz/{main.c,wywolania.h}`, and `src/nadzorca/ladowacz.c`; extended `src/nadzorca/{uevent.{h,c},obraz_strefy.c,urzadzenia.c,haslo_ekran.c,skarb.c,raport_sprzet.c,main.c}`. `nadzorca` gains zero new syscalls or ioctls.
+- Added host tests and fuzzers (`test_moduly`, `fuzz_moduly`, `test_komunikat_ladowacz`, `ladowacz_filtr`), in-system checks (`testy/system/t_moduly.c`, `t_system.c`), and QEMU negative/integration coverage (`neg-sterowniki-zmienione` in `test-m1.sh`, `test-ratunek.sh`, `test-wydanie.sh`, `test-wifi.sh`, `test-bluetooth.sh`, `test-zgodnosc.sh`).
+
+### Po polsku
+
+**K1 ładuje teraz sterowniki sprzętu i pliki od producentów kart na żądanie z podpisanego obrazu `sterowniki.img` pod `dm-verity`, zamiast trzymać wszystkie sterowniki i pliki wszystkich kart w `k1.efi` oraz w pamięci RAM każdego laptopa.**
+
+To najnowsza Beta (0.33.1 BETA, zbierająca 0.33.0 BETA i 0.33.1 BETA) na gałęzi Głównej, sprawdzona na prawdziwym sprzęcie. Realizuje modularność jądra ze zgłoszenia #209 (ADR 0134).
+
+Opis w K1: Modularne jądro — sterowniki kart i ich pliki ładują się z obrazu sterowniki.img dopiero pod wykryty sprzęt.
+
+### Dodane
+- **Podpisane moduły jądra i osobny obraz `sterowniki.img`.** Sterowniki konkretnego sprzętu (karty graficzne Intel/AMD, Wi-Fi, Bluetooth, karty sieciowe, tethering USB, kodeki dźwięku, sterowniki laptopów ACPI/WMI, gładziki I2C, KVM) oraz pliki od producentów kart (wraz z podpisaną bazą `regulatory.db`) leżą teraz w obrazie `sterowniki.img` w miejscu A/B, chronionym przez `dm-verity` (skrót w podpisanym `rdzen`) i obowiązkowe podpisy modułów RSA-2048/SHA-512 (`CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`).
+- **Izolowany ładowacz modułów (`ladowacz`, UID 116).** Osobny proces we własnej klatce ma jako jedyny `CAP_SYS_MODULE`, widzi wyłącznie katalog `/rdzen/jadro/sterowniki` tylko do odczytu (Landlock), działa w swojej cgroupie (`128 MiB`, `pids.max=1`) i w seccomp ma poza bazą wyłącznie `openat` (`O_RDONLY`) oraz `finit_module(flags == 0)`. `nadzorca` dobiera sterowniki po `modalias` z `sysfs` i zdarzeń `uevent` jądra na podstawie binarnego indeksu `K1M1` (`indeks.bin`) i ładuje wyłącznie sterowniki obecnego sprzętu — przy starcie oraz po podłączeniu urządzenia na odblokowanym pulpicie (na ekranie blokady oraz ekranie hasła ładowanie jest wstrzymane i wznawiane po odblokowaniu lub wejściu na pulpit).
+- **Załadowane moduły jądra w raporcie diagnostycznym.** Raport na pendrive (`K1RAPORT.TXT`) ma teraz sekcję `Moduły jądra` z listą i rozmiarem wszystkich dynamicznie załadowanych modułów z `sysfs` (`/sys/module/*/initstate` i `coresize`), albo `Moduły jądra (0): brak` w trybie ratunkowym i bez `sterowniki.img`.
+
+### Zmienione
+- **Znacznie mniejsze `k1.efi` i więcej dostępnego RAM-u po starcie.** W samym jądrze zostaje mikrokod procesorów (Intel i AMD) oraz sterowniki potrzebne do startu, dysków, wejścia i maszyn wirtualnych (ISO schudło z ok. 76 MB do ok. 42 MB, a ok. 100–120 MiB RAM-u nie jest już zajmowane przez nieużywane sterowniki i pliki obcych kart).
+- **Zwykła aktualizacja bez drzwi w jedną stronę i zablokowany start zapasowy.** Istniejące instalacje dostają `sterowniki.img` automatycznie w miejscu A/B podczas normalnej aktualizacji. Tryb ratunkowy, start z ISO oraz uszkodzony `sterowniki.img` działają na sterownikach wbudowanych i przed startem usług nieodwracalnie blokują `kernel.modules_disabled=1`.
+- **Zachowana powtarzalność budowy.** Klucz podpisu modułów powstaje deterministycznie z `K1_KLUCZ_PODPISU` w czasie budowy i jest kasowany zaraz po podpisaniu, dzięki czemu `k1.efi` i `sterowniki.img` pozostają powtarzalne bit w bit.
+
+### Technika
+- Dodano ADR 0134 (`docs/adr/0134-modularnosc-jadra.md`), `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py` oraz `scripts/zbuduj-sterowniki.sh`; zaktualizowano `scripts/oprogramowanie-kart.sh`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-obraz.sh`, `scripts/zbuduj-usb.sh`, `scripts/uruchom-qemu.sh`, `scripts/sprawdz-powtarzalnosc.sh` i `.github/workflows/k1.yml`.
+- Zaktualizowano `jadro/k1.config` (188 sterowników przeniesionych na `=m`, `CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_UNLOAD=n`), `jadro/k1-odrzucone.txt`, `jadro/cmdline` i `jadro/cmdline-wydanie` (`firmware_class.path=/rdzen/jadro/sterowniki/firmware`).
+- Dodano `src/wspolne/k1_moduly.{h,c}`, `src/wspolne/k1_kom_ladowacz.c`, `src/ladowacz/{main.c,wywolania.h}` i `src/nadzorca/ladowacz.c`; rozszerzono `src/nadzorca/{uevent.{h,c},obraz_strefy.c,urzadzenia.c,haslo_ekran.c,skarb.c,raport_sprzet.c,main.c}`. `nadzorca` nie dostał ani jednego nowego wywołania jądra ani `ioctl`.
+- Dodano testy na hoście i fuzzing (`test_moduly`, `fuzz_moduly`, `test_komunikat_ladowacz`, `ladowacz_filtr`), sprawdzenia w systemie (`testy/system/t_moduly.c`, `t_system.c`) oraz testy QEMU (`neg-sterowniki-zmienione` w `test-m1.sh`, `test-ratunek.sh`, `test-wydanie.sh`, `test-wifi.sh`, `test-bluetooth.sh`, `test-zgodnosc.sh`).
+
 ## [0.33.1] BETA — 2026-12-29
 
 **Follow-up fixes to kernel modularity: fallback boots now genuinely lock `kernel.modules_disabled=1`, hotplug driver loading stays paused on the boot/logout password screen, module dependency handling is stricter, and the diagnostic report lists loaded kernel modules.**

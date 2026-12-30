@@ -1,6 +1,6 @@
 # 0134. Modularność jądra i obraz sterowników
 
-- Status: Przyjęty; wdrażany w 0.33.0
+- Status: Przyjęty; wdrożony w 0.33.0 (Beta) i 0.33.2 (Główna)
 - Data: 2026-12-29
 - Dotyczy: ADR 0003 (jądro i konfiguracja), ADR 0004 (układ plików), ADR 0021 (dm-verity i A/B), ADR 0050 (obrazy w miejscu A/B),
   ADR 0090 (gałąź Beta, Z1 — brak drzwi w jedną stronę), ADR 0112 (klatka nadzorcy); SPEC §5, §10; RYZYKA R125; zgłoszenie #209
@@ -69,13 +69,14 @@ bezpieczeństwa K1 i bez drzwi w jedną stronę przy przejściu z 0.32.
      żadnych nowych uprawnień.
    - Przed zamknięciem własnej klatki (`klatka_nadzorcy`) nadzorca uruchamia potomka `/rdzen/system/ladowacz` (grupa `ladowacz`,
      limit pamięci 128 MiB, `pids.max=1`, `PR_SET_PDEATHSIG=SIGKILL`, kanał `SOCK_SEQPACKET` z `SO_PASSCRED`).
-   - W trybie ratunkowym albo przy starcie z obrazu ISO bez `sterowniki.img` nadzorca zamyka kanał, `ladowacz` kończy się czysto,
-     a system działa wyłącznie na sterownikach wbudowanych.
-   - W zwykłym starcie nadzorca znajduje `sterowniki.img` przez zwiadowcę (ADR 0122), zakłada dm-verity `k1-sterowniki` i
-     przekazuje `ladowacz`-owi deskryptor urządzenia blokowego (`K1_KOM_LAD_ZAMONTUJ`). `ladowacz` sprawdza zgodność deskryptora
-     z węzłem `/rdzen/jadro/dev/dm-N`, montuje obraz tylko do odczytu (`MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC`) w pustym
-     katalogu `/rdzen/jadro/sterowniki`, zamyka deskryptor (nadzorca natychmiast odłącza odwzorowanie dm-verity z opóźnionym
-     usunięciem) i natychmiast zamyka własną klatkę:
+   - W trybie ratunkowym, przy starcie z obrazu ISO bez `sterowniki.img` albo przy uszkodzonym obrazie nadzorca zamyka kanał;
+     `ladowacz` przed wyjściem nieodwracalnie blokuje ładowanie modułów (`kernel.modules_disabled=1` przez prywatne montowanie
+     `proc`) i kończy się czysto, a system działa wyłącznie na sterownikach wbudowanych.
+   - W zwykłym starcie nadzorca znajduje `sterowniki.img` przez zwiadowcę (ADR 0122; preferując nośnik, z którego nastąpił start),
+     zakłada dm-verity `k1-sterowniki` i przekazuje `ladowacz`-owi deskryptor urządzenia blokowego (`K1_KOM_LAD_ZAMONTUJ`).
+     `ladowacz` sprawdza zgodność deskryptora z węzłem `/rdzen/jadro/dev/dm-N`, montuje obraz tylko do odczytu
+     (`MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC`) w pustym katalogu `/rdzen/jadro/sterowniki`, zamyka deskryptor (nadzorca
+     natychmiast odłącza odwzorowanie dm-verity z opóźnionym usunięciem) i natychmiast zamyka własną klatkę:
      - stały UID/GID `116` (`K1_UID_LADOWACZ`) z jednym jedynym uprawnieniem `CAP_SYS_MODULE` (`SECBIT_NOROOT` i pozostałe bity
        zablokowane, wszystkie inne capabilities zdjęte z `CapBnd`), `PR_SET_DUMPABLE=0`, `PR_SET_NO_NEW_PRIVS=1`;
      - Landlock: wyłącznie odczyt w `/rdzen/jadro/sterowniki` (bez wykonania, bez zapisu, bez sieci i gniazd);
@@ -91,10 +92,11 @@ bezpieczeństwa K1 i bez drzwi w jedną stronę przy przejściu z 0.32.
      odbierając zdarzenia `uevent` między przebiegami), aż kolejny przebieg nie załaduje żadnego nowego modułu. Dzięki temu
      kaskady magistral (np. `wmi`, `intel-lpss` → `i2c-designware` → `i2c-hid` → `hid-multitouch`, `pci-acp6x` → `acp6x-mach`)
      domykają się przed startem usług.
-   - Po starcie, gdy ekran nie jest zablokowany (`!blokada_trwa()`), nadzorca przekazuje `MODALIAS=` ze zdarzeń `uevent`
-     (`ACTION=add`) do `ladowacz`-a, dzięki czemu karty Wi-Fi USB, przejściówki USB–Ethernet, tethering Android RNDIS, czytniki
-     kart SD USB i gładziki USB działają od razu po podłączeniu. Gdy ekran jest zablokowany, ładowanie modułów jest wstrzymane
-     (jak w polityce urządzeń z ADR 0120) i wznawiane skanowaniem po odblokowaniu.
+   - Po starcie, gdy ekran nie jest zablokowany i działa już pulpit (`!blokada_trwa() && etap_startu() == E_PULPIT`), nadzorca
+     przekazuje `MODALIAS=` ze zdarzeń `uevent` (`ACTION=add`) do `ladowacz`-a, dzięki czemu karty Wi-Fi USB, przejściówki
+     USB–Ethernet, tethering Android RNDIS, czytniki kart SD USB i gładziki USB działają od razu po podłączeniu. Podczas blokady
+     ekranu oraz na ekranie hasła przy starcie i po wylogowaniu ładowanie modułów jest wstrzymane (jak w polityce urządzeń z
+     ADR 0120) i wznawiane skanowaniem po odblokowaniu lub wejściu na pulpit.
 
 ## Czego to nie daje
 - Podpisany moduł nie eliminuje błędów w samym sterowniku, jeśli sprzęt jest podłączony; ogranicza jednak powierzchnię ataku do

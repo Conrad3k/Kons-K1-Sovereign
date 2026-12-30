@@ -28,6 +28,7 @@ static struct {
     char nazwa[32];
     int fd; /* the dm-verity device, -1: none */
 } obrazy[OBRAZY_MAKS];
+static char sterowniki_dysk[32]; /* parent disk backing /rdzen/jadro/sterowniki, "" if none */
 static unsigned licznik; /* device names are never reused: a removed one may still be held by a VMM */
 
 /* Aligned: the VMMs read the device with O_DIRECT (0.14.0 step 1, T3 — src/strefa/blk.c), and the flag is the open
@@ -43,9 +44,11 @@ struct obraz_cel {
     const char *prefiks_dm;
     int bez_pamieci;
     int zostaw_dm;
+    int nosnik_startu; /* 1: prefer the boot medium (sterowniki.img) */
     int *dm_minor;
     char *nazwa_dm;
     size_t nazwa_dm_n;
+    char *dysk_out; /* optional: parent disk name (size 32) */
 };
 
 /* The image `o` from byte `od` of the block device `urz` under dm-verity; its fd, or -1 (logged by the caller). */
@@ -116,6 +119,8 @@ static int z_k1_efi(const struct obraz_cel *cel, const struct k1_obraz_strefy *o
         }
         *fd = ustaw(cel, o, urz, off);
         if (*fd >= 0) {
+            if (cel->dysk_out != NULL)
+                snprintf(cel->dysk_out, 32, "%s", urz);
             k1_log(TAG, "obraz %s: miejsce %c na %s (%llu MiB), sprawdzony (dm-verity)", cel->nazwa, "ab"[i], czesc,
                    (unsigned long long)(o->bajty >> 20));
             return 1;
@@ -139,46 +144,87 @@ static int z_dysku(const struct obraz_cel *cel, const struct k1_obraz_strefy *o,
         k1_log(TAG, "obraz %s na dysku %s jest zmieniony albo uszkodzony — pominięty", cel->nazwa, dysk);
         return 0;
     }
+    if (cel->dysk_out != NULL)
+        snprintf(cel->dysk_out, 32, "%s", dysk);
     k1_log(TAG, "obraz %s: dysk %s (%llu MiB), sprawdzony (dm-verity)", cel->nazwa, dysk,
            (unsigned long long)(o->bajty >> 20));
     return 1;
 }
 
-/* Looks through SYS/class/block: pass 0 internal K1-EFI, 1 K1-EFI on USB, 2 whole virtio disks. */
+static int szukaj_efi(const struct obraz_cel *cel, const struct k1_obraz_strefy *o, int wymienny,
+                      const char *dysk_tak, const char *dysk_nie)
+{
+    DIR *d = opendir(SYS "/class/block");
+    struct dirent *de;
+    int fd = -1;
+    while (d != NULL && (de = readdir(d)) != NULL) {
+        char sciezka[320], buf[512];
+        struct k1_czesc c;
+        const char *n = de->d_name;
+        if (n[0] == '.' || strlen(n) >= 32)
+            continue;
+        snprintf(sciezka, sizeof sciezka, SYS "/class/block/%s/uevent", n);
+        if (k1_czytaj_plik(AT_FDCWD, sciezka, buf, sizeof buf) < 0 || strstr(buf, "\nPARTNAME=K1-EFI\n") == NULL)
+            continue;
+        if (dysk_tak != NULL) {
+            if (k1_czesc_opis(SYS, n, &c) != 0 || strcmp(c.dysk, dysk_tak) != 0)
+                continue;
+        } else {
+            if (k1_dysk_wymienny(SYS, n) != wymienny)
+                continue;
+            if (dysk_nie != NULL && k1_czesc_opis(SYS, n, &c) == 0 && strcmp(c.dysk, dysk_nie) == 0)
+                continue;
+        }
+        if (z_k1_efi(cel, o, n, &fd))
+            break;
+    }
+    if (d != NULL)
+        closedir(d);
+    return fd;
+}
+
+static int szukaj_virtio(const struct obraz_cel *cel, const struct k1_obraz_strefy *o)
+{
+    DIR *d = opendir(SYS "/class/block");
+    struct dirent *de;
+    int fd = -1;
+    while (d != NULL && (de = readdir(d)) != NULL) {
+        char sciezka[320];
+        const char *n = de->d_name;
+        if (n[0] == '.' || strlen(n) >= 32 || strncmp(n, "vd", 2) != 0)
+            continue;
+        snprintf(sciezka, sizeof sciezka, SYS "/class/block/%s/partition", n);
+        if (access(sciezka, F_OK) != 0 && z_dysku(cel, o, n, &fd))
+            break;
+    }
+    if (d != NULL)
+        closedir(d);
+    return fd;
+}
+
+/* Looks through SYS/class/block: K1-EFI (boot medium first for sterowniki.img, else internal then USB), then whole virtio disks. */
 static int znajdz_cel(const struct obraz_cel *cel, const struct k1_obraz_strefy *o)
 {
-    int fd = -1;
+    char dysk[32];
+    const char *pomin = NULL;
+    int fd = -1, pierwszy = 0;
     if (!rozruch_wydanie_jest()) {
         k1_log(TAG, "obraz %s: brak identyfikatora wydania", cel->nazwa);
         return -1;
     }
-    for (int przebieg = 0; przebieg < 3; przebieg++) {
-        DIR *d = opendir(SYS "/class/block");
-        struct dirent *de;
-        while (d != NULL && (de = readdir(d)) != NULL) {
-            char sciezka[320], buf[512];
-            const char *n = de->d_name;
-            if (n[0] == '.' || strlen(n) >= 32)
-                continue;
-            if (przebieg == 2) {
-                snprintf(sciezka, sizeof sciezka, SYS "/class/block/%s/partition", n);
-                if (strncmp(n, "vd", 2) == 0 && access(sciezka, F_OK) != 0 && z_dysku(cel, o, n, &fd))
-                    break;
-                continue;
-            }
-            snprintf(sciezka, sizeof sciezka, SYS "/class/block/%s/uevent", n);
-            if (k1_czytaj_plik(AT_FDCWD, sciezka, buf, sizeof buf) < 0 || strstr(buf, "\nPARTNAME=K1-EFI\n") == NULL ||
-                k1_dysk_wymienny(SYS, n) != (przebieg == 1))
-                continue;
-            if (z_k1_efi(cel, o, n, &fd))
-                break;
+    if (cel->nosnik_startu) {
+        if (efi_dysk_startu(dysk) == 0) {
+            if ((fd = szukaj_efi(cel, o, 0, dysk, NULL)) >= 0)
+                return fd;
+            pomin = dysk;
         }
-        if (d != NULL)
-            closedir(d);
-        if (fd >= 0)
-            return fd;
+        pierwszy = efi_start_usb() ? 1 : 0;
     }
-    return -1;
+    if ((fd = szukaj_efi(cel, o, pierwszy, NULL, pomin)) >= 0)
+        return fd;
+    if ((fd = szukaj_efi(cel, o, 1 - pierwszy, NULL, pomin)) >= 0)
+        return fd;
+    return szukaj_virtio(cel, o);
 }
 
 static int znajdz(const char *nazwa, const struct k1_obraz_strefy *o)
@@ -190,18 +236,25 @@ static int znajdz(const char *nazwa, const struct k1_obraz_strefy *o)
     return znajdz_cel(&cel, o);
 }
 
-/* 0.33.0 (ADR 0134): sterowniki.img from the active K1-EFI slot or a QEMU virtio disk, verified by dm-verity.
- * Leaves the dm-verity device alive until ladowacz mounts it (caller then calls k1_verity_usun). */
+/* 0.33.0 (ADR 0134): sterowniki.img from the active K1-EFI slot (boot medium first) or a QEMU virtio disk, verified by
+ * dm-verity. Leaves the dm-verity device alive until ladowacz mounts it (caller then calls k1_verity_usun). */
 int obraz_sterownikow_otworz(int *dm_minor, char *nazwa_dm, size_t nazwa_dm_n)
 {
     char t[160];
     struct k1_obraz_strefy o;
     ssize_t n = k1_czytaj_plik(AT_FDCWD, "/rdzen/jadro/sterowniki.skrot", t, sizeof t);
     struct obraz_cel cel = { .nazwa = "sterowników", .prefiks_dm = "k1-sterowniki", .bez_pamieci = 0,
-                             .zostaw_dm = 1, .dm_minor = dm_minor, .nazwa_dm = nazwa_dm, .nazwa_dm_n = nazwa_dm_n };
+                             .zostaw_dm = 1, .nosnik_startu = 1, .dm_minor = dm_minor,
+                             .nazwa_dm = nazwa_dm, .nazwa_dm_n = nazwa_dm_n, .dysk_out = sterowniki_dysk };
+    sterowniki_dysk[0] = '\0';
     if (n <= 0 || k1_obraz_strefy_czytaj(t, (size_t)n, &o) != 0)
         return -1;
     return znajdz_cel(&cel, &o);
+}
+
+int obraz_sterownikow_na_dysku(const char *dysk)
+{
+    return sterowniki_dysk[0] != '\0' && dysk != NULL && strcmp(sterowniki_dysk, dysk) == 0;
 }
 
 int obraz_strefy_otworz(const char *nazwa)

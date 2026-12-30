@@ -5,7 +5,7 @@
 | **Status** | PRZETESTOWANE — testy w systemie (`scripts/test-m1.sh`, scenariusz `testy-w-systemie`) i scenariusze QEMU każdej części (`docs/TESTY.md`) |
 | **Kod** | `src/nadzorca/` — jeden moduł na sprawę (ADR 0019): tabela niżej, każdy plik w jednym wierszu — `docs/MAPA-KODU.md` |
 | **Tabele** | usługi `K1_SYSTEM`, aplikacje `K1_APLIKACJE`, strefy `K1_STREFY` (`src/wspolne/k1_uslugi.h`); klatki `KLATKA_<NAZWA>` (`profile.c`); kanały `KANAL_*` (`kanaly.h`); wywołania karty (`ioctle_karty.h`) |
-| **Decyzje** | ADR 0006, 0007 (klatki), 0112 (klatka nadzorcy), 0008 (pulpit i aplikacje), 0013 (dyski i USB), 0019 (moduły, zdarzenia jądra), 0022 (A/B, Secure Boot), 0030–0033 (pliki, pendrive, dekoder), 0039 (sieć), 0042 (strefy), 0044 (rozdzielacz), 0057–0060 (TPM, tryb ratunkowy, raport, zgoda na USB), 0072 (mapa dysku, wpis startowy), 0096 (energia) |
+| **Decyzje** | ADR 0006, 0007 (klatki), 0112 (klatka nadzorcy), 0008 (pulpit i aplikacje), 0013 (dyski i USB), 0019 (moduły, zdarzenia jądra), 0022 (A/B, Secure Boot), 0030–0033 (pliki, pendrive, dekoder), 0039 (sieć), 0042 (strefy), 0044 (rozdzielacz), 0057–0060 (TPM, tryb ratunkowy, raport, zgoda na USB), 0072 (mapa dysku, wpis startowy), 0096 (energia), 0134 (modularność jądra, `ladowacz`) |
 
 ## Cel
 Jedyny proces, który zna cały system. Uruchamia usługi, aplikacje i strefy — każdą w osobnej klatce — łączy je kanałami,
@@ -81,6 +81,7 @@ programem przy każdej budowie. Proces `ladowacz` (`ladowacz.md`, ADR 0134) i pr
 
 | Usługa | UID | Deskryptory od fd 3 | seccomp poza bazą | Pamięć | Pliki | `RLIMIT_FSIZE` |
 |---|---|---|---|---|---|---|
+| `ladowacz` (poza `K1_SYSTEM`, startowany przed klatką nadzorcy; `ladowacz.md`) | 116 | kanał `K1_KIER_*_LADOWACZA`; przy starcie deskryptor `dm-N` obrazu `sterowniki.img`, potem `memfd` z `modalias` | `openat` (tylko `O_RDONLY`), `finit_module` (`flags == 0`) | 128 MiB | 16 | 0 |
 | `skarbiec` | 103 | sterowanie, partycja K1-DANE; kanały klientów w komunikatach | `pread64`, `pwrite64`, `fdatasync`, `getrandom`, `memfd_create`, `sysinfo` | 320 MiB | 8 + 2 × klienci | 24 MiB |
 | `ekran` | 101 | sterowanie, karta (DRM master), skarbiec | `memfd_create`, 23 numery `ioctl` karty | 176 MiB | 80 + bufory okien stref | 2 MiB |
 | `wejscie` | 100 | ekran, urządzenia `event*` | `ioctl` typu `'E'` | 8 MiB | 48 | 0 |
@@ -268,7 +269,8 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - **Obok innego systemu i „Usuń K1 z tego dysku”** (`inst_okno.c`, ADR 0076): program zapisujący dostaje urządzenie device-mapper
   `k1-okno` — `linear` nad częściami okna, `error` poza nimi. Zapis poza oknem odrzuca jądro. Okno jest najpierw sprawdzane
   z partycjami, które widzi jądro. K1-DANE tego dysku u skarbca → najpierw `od_nowa.c`: strefy kończone, obrazy puszczone, skarbiec
-  oddaje partycję (`SKARB_ZWOLNIJ`).
+  oddaje partycję (`SKARB_ZWOLNIJ`), a gdy `sterowniki.img` pochodził z zapisywanego dysku — kanał `ladowacz` zostaje zamknięty
+  (`ladowacz_zwolnij_dysk()`, tak samo przed zapisem w `instalacja.c` i `inst_okno.c`).
 - **Wpis startowy UEFI** (`efi_wpis.c`): po instalacji `Boot####` „Kons K1” i miejsce w `BootOrder`, wynik w `INST_WYNIK` d. Przy
   starcie z dysku zgubiony wpis wraca na koniec `BootOrder`, ale nie na dysku, z którego K1 usunięto w tym starcie. Szczegóły:
   `instalator.md`.
@@ -299,7 +301,7 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
   licznik nieudanych startów (`k1_licznik`).
 - Prośby ekranu ratunkowego (`OCHRONA`, tylko w tym trybie): `NORMALNIE`, `POPRZEDNIA` (drugie miejsce), `RAPORT`.
 - `raport.c`: tekst „Kons K1: raport” na pierwszy pendrive bez K1, zapisany przez program zapisujący. Dział „Sprzęt”
-  (`raport_sprzet.c`): model, procesor, PCI ze stanem zasilania, USB, ACPI, I2C, wejście, dźwięk, ekrany ze skalą, mapa dysków, rfkill
+  (`raport_sprzet.c`): model, procesor, PCI ze stanem zasilania, USB, ACPI, I2C, wejście, dźwięk, moduły jądra, ekrany ze skalą, mapa dysków, rfkill
   i 70 ostatnich wierszy jądra o kartach (adresy MAC i IP zamienione na „[mac]”, „[ip]”). Bez numerów seryjnych i UUID; tekst ze
   sprzętu tylko w drukowalnym ASCII, najwyżej 64 znaki. Dział „Energia” (`raport_energia.c`): plan, ustawienia i sen procesora,
   próbki poboru mocy z ostatnich 5 minut.
@@ -361,7 +363,8 @@ do każdej strefy (jej zegar stał), po śnie dłuższym niż minuta nowe pytani
 to nim obudzono komputer.
 
 **Blokada** otwiera się tylko po `BLOKADA` a = 0 od skarbca, który sprawdził hasło (ten sam limit prób co przy starcie). Nowy ekran dostaje `BLOKADA`
-przed pierwszym klientem; koniec skarbca zostawia sesję zablokowaną.
+przed pierwszym klientem; koniec skarbca zostawia sesję zablokowaną. Podczas blokady oraz na ekranie hasła (`etap_startu() != E_PULPIT`) nadzorca
+wstrzymuje ładowanie modułów jądra dla gorąco podłączanych urządzeń i doskanowuje je dopiero po odblokowaniu (`ladowacz_odblokowano()`).
 
 ## Bateria
 - Co 15 s (i po zdarzeniu jądra) `bateria.c` czyta `class/power_supply` i przy zmianie wysyła `BATERIA` do gui; `BATERIA_POMIAR` —

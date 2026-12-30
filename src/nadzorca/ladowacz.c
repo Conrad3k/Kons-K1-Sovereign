@@ -356,3 +356,11 @@ void ladowacz_zamknij(void)
 {
     zamknij_kanal();
 }
+
+void ladowacz_zwolnij_dysk(const char *dysk)
+{
+    if (lad_kanal < 0 || !obraz_sterownikow_na_dysku(dysk))
+        return;
+    k1_log(TAG, "sterowniki: zamykam ładowacz przed zapisem na %s", dysk);
+    zamknij_kanal();
+}

@@ -58,6 +58,6 @@ Dźwięk idzie komunikatami usługi dźwięku z kierunkiem „wyjście” (`dzwi
 - `test_bluetooth_hid`: opis klawiatury, lista usług, cała rozmowa z udawanym urządzeniem Low Energy (`testy/udawane_hid.h`).
 - `test_bluetooth_dzwiek`: rozmowa ze słuchawkami i koder SBC, który sprawdza niezależny dekoder.
 - `fuzz_bluetooth`: każdy z czytników na losowych bajtach.
-- `test-bluetooth.sh`: udawana karta w jądrze testów, a wokół niej klawiatura, mysz, słuchawki i obcy telefon (`testy/system/t_bt_*.c`). Parowanie,
+- `test-bluetooth.sh`: udawana karta (`hci_vhci.ko` z `sterowniki-test.img`, ładowany przez `ladowacz` na znak `k1-test-bluetooth`), a wokół niej klawiatura, mysz, słuchawki i obcy telefon (`testy/system/t_bt_*.c`). Parowanie,
   pisanie, ruch, dźwięk, rozłączanie z okienka, ponowny start; NEGATYWNE: „Nie paruj”, telefon poza listą, brak nazw i numerów w logu.
 - `test-m1.sh`: klatka i próba w klatce, klient bez prawa do parowania.

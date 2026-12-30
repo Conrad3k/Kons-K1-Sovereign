@@ -2,7 +2,7 @@
 
 Reads every signed `.ko` under KATALOG_MODULOW (relative paths `moduly/...ko`), extracts ELF `.modinfo`
 (depends, softdep, alias) deterministically, adds K1's explicit softdeps for drivers that call request_module()
-without MODULE_SOFTDEP (iwlwifi op_modes, HDA codecs before snd_hda_intel, USB Ethernet PHYs, dell_smbios_wmi),
+without MODULE_SOFTDEP (iwlwifi op_modes, HDA codecs and audio LED trigger before snd_hda_intel, USB Ethernet PHYs),
 and writes a flat, aligned little-endian binary table validated at runtime by src/wspolne/k1_moduly.c.
 
 Usage:
@@ -16,12 +16,10 @@ import sys
 # Key: normalized module name (underscores). Value: (pre_list, post_list) of module names or prefixes ending with '*'.
 DODATKOWE_SOFTDEP = {
     "iwlwifi": ([], ["iwldvm", "iwlmvm", "iwlmld"]),
-    "snd_hda_intel": (["snd_hda_codec_*"], []),
+    "snd_hda_intel": (["snd_hda_codec_*", "snd_ctl_led"], []),
     "lan78xx": (["microchip"], []),
     "asix": (["ax88796b"], []),
     "smsc95xx": (["smsc"], []),
-    "dell_laptop": (["dell_smbios_wmi"], []),
-    "dell_pc": (["dell_smbios_wmi"], []),
 }
 
 
