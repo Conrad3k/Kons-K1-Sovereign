@@ -24,14 +24,14 @@ static unsigned long przerwy;
 
 /* The formats K1 tries, the best first (rule 5: a row each). bity 0: the card's msbits (at most 24). */
 static const struct {
-    unsigned format, podformat;
+    struct alsa_format f;
     int bajty, bity;
 } formaty[] = {
-    { SNDRV_PCM_FORMAT_S32_LE, SNDRV_PCM_SUBFORMAT_MSBITS_24, 4, 24 }, /* HDA with a 24-bit converter */
-    { SNDRV_PCM_FORMAT_S32_LE, SNDRV_PCM_SUBFORMAT_MSBITS_20, 4, 20 }, /* HDA with a 20-bit one */
-    { SNDRV_PCM_FORMAT_S32_LE, SNDRV_PCM_SUBFORMAT_STD, 4, 0 },
-    { SNDRV_PCM_FORMAT_S24_3LE, SNDRV_PCM_SUBFORMAT_STD, 3, 24 },
-    { SNDRV_PCM_FORMAT_S16_LE, SNDRV_PCM_SUBFORMAT_STD, 2, 16 },      /* every card: as in 0.12.0 */
+    { { SNDRV_PCM_FORMAT_S32_LE, SNDRV_PCM_SUBFORMAT_MSBITS_24 }, 4, 24 }, /* HDA with a 24-bit converter */
+    { { SNDRV_PCM_FORMAT_S32_LE, SNDRV_PCM_SUBFORMAT_MSBITS_20 }, 4, 20 }, /* HDA with a 20-bit one */
+    { { SNDRV_PCM_FORMAT_S32_LE, SNDRV_PCM_SUBFORMAT_STD }, 4, 0 },
+    { { SNDRV_PCM_FORMAT_S24_3LE, SNDRV_PCM_SUBFORMAT_STD }, 3, 24 },
+    { { SNDRV_PCM_FORMAT_S16_LE, SNDRV_PCM_SUBFORMAT_STD }, 2, 16 },      /* every card of a computer */
 };
 #define FORMATY ((int)(sizeof formaty / sizeof formaty[0]))
 
@@ -86,52 +86,25 @@ int karta_przyjmij(int fd, int nr, int urzadzenie)
     return 0;
 }
 
-static void maska(struct snd_pcm_hw_params *p, int param, unsigned bit)
-{
-    struct snd_mask *m = &p->masks[param - SNDRV_PCM_HW_PARAM_FIRST_MASK];
-    memset(m, 0, sizeof *m);
-    m->bits[bit / 32] = 1u << (bit % 32);
-}
-
-static void przedzial(struct snd_pcm_hw_params *p, int param, unsigned od, unsigned do_)
-{
-    struct snd_interval *i = &p->intervals[param - SNDRV_PCM_HW_PARAM_FIRST_INTERVAL];
-    memset(i, 0, sizeof *i);
-    i->min = od;
-    i->max = do_;
-    i->integer = 1;
-}
-
-/* Every parameter open, then ours fixed (format row `f`): the kernel refines the rest (the sizes in bytes, the times). */
-static int hw_parametry(int f, unsigned *msbits)
-{
-    struct snd_pcm_hw_params p;
-    memset(&p, 0, sizeof p);
-    for (int i = 0; i <= SNDRV_PCM_HW_PARAM_LAST_MASK - SNDRV_PCM_HW_PARAM_FIRST_MASK; i++)
-        memset(&p.masks[i], 0xff, sizeof p.masks[i]);
-    for (int i = 0; i <= SNDRV_PCM_HW_PARAM_LAST_INTERVAL - SNDRV_PCM_HW_PARAM_FIRST_INTERVAL; i++)
-        p.intervals[i].max = ~0u;
-    p.rmask = ~0u;
-    maska(&p, SNDRV_PCM_HW_PARAM_ACCESS, SNDRV_PCM_ACCESS_RW_INTERLEAVED);
-    maska(&p, SNDRV_PCM_HW_PARAM_FORMAT, formaty[f].format);
-    maska(&p, SNDRV_PCM_HW_PARAM_SUBFORMAT, formaty[f].podformat);
-    przedzial(&p, SNDRV_PCM_HW_PARAM_CHANNELS, K1_DZW_KANALY, K1_DZW_KANALY);
-    przedzial(&p, SNDRV_PCM_HW_PARAM_RATE, (unsigned)hz, (unsigned)hz);
-    przedzial(&p, SNDRV_PCM_HW_PARAM_PERIOD_SIZE, k1_dzw_okres(hz), k1_dzw_okres(hz));
-    przedzial(&p, SNDRV_PCM_HW_PARAM_PERIODS, K1_DZW_OKRESY, K1_DZW_OKRESY);
-    if (ioctl(pcm, (int)SNDRV_PCM_IOCTL_HW_PARAMS, &p) != 0)
-        return -1;
-    *msbits = p.msbits;
-    return 0;
-}
-
 /* The row of `formaty` the card takes at the rate of now — FORMATY: none. */
 static int format_karty(unsigned *msbits)
 {
     int f = 0;
-    while (f < FORMATY && hw_parametry(f, msbits) != 0)
+    while (f < FORMATY && alsa_parametry(pcm, &formaty[f].f, K1_DZW_KANALY, (unsigned)hz, k1_dzw_okres(hz), msbits) != 0)
         f++;
     return f;
+}
+
+/* A card from USB, right after it came: does it play as K1 plays (48 kHz, stereo)? -1: it refuses. Another error (it is not
+ * ready yet) is not that: kodek.c tries again. */
+int karta_pasuje(void)
+{
+    unsigned msbits;
+    int f = format_karty(&msbits);
+    if (f == FORMATY)
+        return errno == EINVAL ? -1 : 0;
+    ioctl(pcm, (int)SNDRV_PCM_IOCTL_HW_FREE);
+    return 0;
 }
 
 /* The first format of the table the card takes; the log says it when it differs from the last time. A rate above 48 kHz

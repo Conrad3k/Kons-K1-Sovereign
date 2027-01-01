@@ -3,7 +3,7 @@
  * nadzorca (komputer.c; checked by the receiver) → struct pw_komputer → pixels. The names of the cards are the tables of
  * Zasoby (modele.c), the processor's is its own.
  *
- * On top what matters most, in one sentence: a start from the ISO (no browser on it) or virtualization that is off (then
+ * On top what matters most, in one sentence: a start from a disc K1 no longer sees (no browser then) or virtualization that is off (then
  * no browser and no application from the Sklep starts), else fast graphics — yes, no, not known yet. Under it the computer, a line for each part. */
 #include <stdio.h>
 #include <string.h>

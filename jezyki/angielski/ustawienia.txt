@@ -148,6 +148,8 @@
 "Ten komputer nie ma karty dźwiękowej." = "This computer has no sound card."
 "Wyjście" = "Output"
 "Słuchawki przejmują dźwięk same po podłączeniu." = "Headphones take over the sound when you plug them in."
+"Urządzenie USB nie gra w 48 kHz, stereo. K1 go nie używa." = "The USB device does not play 48 kHz stereo. K1 does not use it."
+"Mikrofon USB nie nagrywa w 48 kHz. K1 go nie używa." = "The USB microphone does not record in 48 kHz. K1 does not use it."
 "Zeruj" = "Reset"
 "Gra teraz: %s" = "Playing now: %s"
 "Zatrzymaj" = "Stop"

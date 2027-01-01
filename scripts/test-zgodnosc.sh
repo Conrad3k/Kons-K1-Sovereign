@@ -9,7 +9,8 @@
 #     4. NEGATYWNY: urządzenie o innym numerze nie dostaje od K1 żadnej komendy
 #   przebieg „sluchawki” (0.33.6, ADR 0138; karta dźwiękowa na USB obok wbudowanej, każda nagrywa do swojego pliku WAV): czeka na
 #     zgodę; NEGATYWNY: „Nie pozwalaj” — wyłączona; inne słuchawki, „Pozwól” — próba gra w nich, w karcie komputera cisza; wyjęte —
-#     gra znowu karta komputera
+#     gra znowu karta komputera. Słuchawki bez mikrofonu: K1 słucha dalej mikrofonu komputera (0.33.7)
+#     NEGATYWNY (0.33.7): głośnik USB, który gra tylko mono w 44,1 kHz — K1 mówi o tym w okienku i gra dalej kartą komputera
 #   przebieg „starszy” (komputer sprzed ok. 2010 r.): dysk za kontrolerem IDE (ata_piix) z danymi K1, mysz i klawiatura na USB 1.1
 #     (uhci_hcd), bez PS/2: pulpit, otwarcie okna myszą i pisanie na klawiaturze
 # Same wybrane przebiegi: K1_PRZEBIEGI="sluchawki" scripts/test-zgodnosc.sh (CI — zawsze wszystkie).
@@ -113,15 +114,18 @@ fi
 
 if chce sluchawki; then
 echo "[k1] test zgodność (0.33.6): słuchawki na USB — zgoda, granie przez nie, wyjęcie"
-WAV=$TESTY/zgodnosc-sluchawki
+WAV=$TESTY/zgodnosc-sluchawki UDAWANE=$TESTY/zgodnosc-g.sock
+rm -f "$UDAWANE"
 maszyna sluchawki "-device qemu-xhci,id=xhci -audiodev wav,id=wbud,path=$WAV-wbudowana.wav,out.frequency=48000,out.channels=2,out.format=s16
-                   -device ich9-intel-hda,id=hda -device hda-output,audiodev=wbud,bus=hda.0
-                   -audiodev wav,id=usb,path=$WAV-usb.wav,out.frequency=48000,out.channels=2,out.format=s16"
-K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I - "$LOG" "$MON" "$TESTY" "$CZAS" "$WAV" <<'PY' || r=1
+                   -device ich9-intel-hda,id=hda -device hda-duplex,audiodev=wbud,bus=hda.0
+                   -audiodev wav,id=usb,path=$WAV-usb.wav,out.frequency=48000,out.channels=2,out.format=s16
+                   -chardev socket,id=udawane,path=$UDAWANE,server=on,wait=off -device usb-redir,chardev=udawane,bus=xhci.0"
+K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I - "$LOG" "$MON" "$TESTY" "$CZAS" "$WAV" "$UDAWANE" <<'PY' || r=1
 import array, os, sys
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
-log, mon, out, limit, wav = sys.argv[1:6]
+from k1usb import Glosnik
+log, mon, out, limit, wav, udawane = sys.argv[1:7]
 q = Maszyna(log, mon, out, float(limit), "zgodnosc-sluchawki")
 czekaj, sprawdz = q.czekaj, q.sprawdz
 OK, DLA_USLUGI = "Okienko paska", r"K1-NADZORCA: dźwięk: karta (\d+), urządzenie \d+ dla usługi dźwięku"
@@ -157,7 +161,7 @@ sprawdz("NEGATYWNY: „Nie pozwalaj” — karta zostaje wyłączona", czekaj(r"
         q.cisza(DLA_USLUGI + r" \(USB\)", 5))
 q.monitor("device_del obca")
 czekaj(r"usb \d-\d: USB disconnect", czas=20)
-n = q.ile(r"K1-GUI: okienko \(nowa karta dźwiękowa\): Pozwól")
+n = q.ile(r"K1-GUI: okienko \(nowa karta dźwiękowa\): Pozwól \d")
 q.monitor("device_add usb-audio,id=moje,bus=xhci.0,audiodev=usb,serial=k1-moje")
 o = okienko(n)
 sprawdz("inne słuchawki: pytanie jeszcze raz", o)
@@ -165,6 +169,10 @@ if o:
     q.klik(int(o.group(1)), int(o.group(2)))
 sprawdz("„Pozwól”: K1 gra przez słuchawki", czekaj(DLA_USLUGI + r" \(USB\)", czas=60) and
         czekaj(r"K1-DZWIEK: karta \d+, urządzenie \d+: odtwarzanie „USB Audio", czas=30))
+sprawdz("(0.33.7) słuchawki bez mikrofonu: K1 słucha dalej mikrofonu komputera, jego nagrywanie włączone",
+        (m := czekaj(r"K1-NADZORCA: dźwięk: karta (\d+), urządzenie \d+ dla usługi dźwięku \(USB\)\n(?:.*\n)*?"
+                     r".*K1-NADZORCA: dźwięk: mikrofon — karta (\d+), urządzenie \d+\n", czas=30)) and m.group(1) != m.group(2) and
+        czekaj(r"K1-DZWIEK: karta \d+ \(mikrofon\): „", czas=30) and czekaj(r"K1-DZWIEK: kontrolka „Capture Switch”: włączona", czas=10))
 q.klik_w("Pasek górny", "Dźwięk")
 q.czekaj_na_element(OK, "Odtwórz próbę", czas=30)
 q.klik_w(OK, "Odtwórz próbę")
@@ -173,6 +181,30 @@ sprawdz("próba zagrana w słuchawkach (plik WAV), w karcie komputera cisza", cz
 n = q.ile(DLA_USLUGI + r"(?! \(USB\))")
 q.monitor("device_del moje")
 sprawdz("słuchawki wyjęte: gra znowu karta komputera", czekaj(DLA_USLUGI + r"(?! \(USB\))", od=n, czas=60))
+# 0.33.7: a speaker that does not take the sound of K1
+n, zgody = q.ile(DLA_USLUGI + r"(?! \(USB\))"), q.ile(r"K1-GUI: okienko \(nowa karta dźwiękowa\): Pozwól \d")
+mono = Glosnik(udawane)
+o = okienko(zgody)
+if o:
+    q.klik(int(o.group(1)), int(o.group(2)))
+sprawdz("NEGATYWNY: głośnik USB gra tylko mono w 44,1 kHz — usługa dźwięku mówi to nadzorcy, K1 gra dalej kartą komputera",
+        czekaj(r"K1-DZWIEK: karta z USB nie gra w 48 kHz, stereo — mówię nadzorcy", czas=60) and
+        czekaj(r"K1-NADZORCA: dźwięk: karta \d+ \(USB\) nie gra w 48 kHz, stereo — zostaje ta, co przedtem", czas=30) and
+        czekaj(DLA_USLUGI + r"(?! \(USB\))", od=n, czas=60))
+o = czekaj(r"K1-GUI: okienko \(nie zagra\): Rozumiem (\d+),(\d+)", czas=30)
+q.zrzut("nie-zagra", gdy=lambda w, h, px: True)
+q.cisza(DLA_USLUGI + r" \(USB\)", 2)
+if o:
+    q.klik(int(o.group(1)), int(o.group(2)))
+sprawdz("…i mówi to w okienku", o and czekaj(r"K1-GUI: okienko \(nie zagra\): Rozumiem\n", czas=20))
+if not q.element(OK, "Odtwórz próbę"):  # still open from the headphones: a click on the bar would close it
+    q.klik_w("Pasek górny", "Dźwięk")
+q.czekaj_na_element(OK, "Odtwórz próbę", czas=30)
+proby = q.ile(r"K1-GUI: próba: zagrana")
+q.klik_w(OK, "Odtwórz próbę")
+sprawdz("próba słychać z karty komputera", czekaj(r"K1-GUI: próba: zagrana", od=proby, czas=60) and
+        q.czekaj_na(lambda: szczyt("wbudowana") > 300, czas=30), str(szczyt("wbudowana")))
+mono.wypnij()
 q.czysty_log()
 q.koniec()
 PY

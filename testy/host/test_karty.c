@@ -140,7 +140,7 @@ static void t_mikrofon(void)
     /* X230 / IdeaPad: the codec card alone records (its built-in microphone on the codec): devices 2 and 0 — the lower */
     struct k1_wezel_dzwieku odtw_intel[] = { { 0, 0, 0 }, { 0, 3, 0 } };
     struct k1_wezel_dzwieku nagr_intel[] = { { 0, 2, 0 }, { 0, 0, 0 } };
-    /* recording only on another card that plays too (a USB headset): not ours */
+    /* recording only on another card of the computer that plays too: better than no microphone */
     struct k1_wezel_dzwieku odtw_usb[] = { { 0, 0, 0 }, { 1, 0, 0 } };
     struct k1_wezel_dzwieku nagr_usb[] = { { 1, 0, 0 } };
     /* ADR 0138: a headset plays (card 4) — its own microphone, not the laptop's nor the one on the desk (card 5) */
@@ -153,7 +153,10 @@ static void t_mikrofon(void)
     EXPECT(k1_mikrofon_dzwieku(nagr, 2, odtw, 3, 1) == 1);
     EXPECT(k1_mikrofon_dzwieku(nagr, 1, odtw, 3, 1) == 0); /* without the ACP: the jack, as before */
     EXPECT(k1_mikrofon_dzwieku(nagr_intel, 2, odtw_intel, 2, 0) == 1);
+    EXPECT(k1_mikrofon_dzwieku(nagr_usb, 1, odtw_usb, 2, 0) == 0);
+    nagr_usb[0].usb = 1; /* …but never a headset from USB that K1 does not play in */
     EXPECT(k1_mikrofon_dzwieku(nagr_usb, 1, odtw_usb, 2, 0) == -1);
+    EXPECT(k1_mikrofon_dzwieku(nagr_zest, 1, odtw_zest, 2, 4) == 0); /* USB headphones without one on an X230: the laptop's */
     EXPECT(k1_mikrofon_dzwieku(nagr, 0, odtw, 3, 1) == -1);
     EXPECT(k1_mikrofon_dzwieku(NULL, 2, odtw, 3, 1) == -1);
     EXPECT(k1_mikrofon_dzwieku(nagr + 1, 1, NULL, 0, 1) == 0); /* no playback known: a recording-only card */

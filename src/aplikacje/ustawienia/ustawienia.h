@@ -207,6 +207,7 @@ int akt_galaz_klik(int32_t x, int32_t y, int beta, int *nowa);
 int akt_galaz_zamknij(void);
 
 /* dzwiek.c (0.12.0 step 2): Ustawienia → Dźwięk, a client of the sound service (its channel: kanaly[3]) */
+void dzwiek_usb(int32_t bity); /* DZWIEK_USB: what the cards from USB do not do (K1_DZW_USB_*) */
 void dzwiek_kanal(int fd);  /* DZWIEK_KANAL from nadzorca (fd 4): the caller closes `fd` */
 void dzwiek_dane(void);     /* what the sound service said */
 void dzwiek_rysuj(struct k1_obraz *o, const struct k1_motyw *m);

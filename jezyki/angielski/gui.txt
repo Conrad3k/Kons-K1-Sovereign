@@ -239,6 +239,13 @@
 
 # 0.31.0
 "Podłączono słuchawki albo mikrofon" = "Headphones or a microphone connected"
+"To urządzenie nie zagra w K1" = "This device does not play in K1"
+"K1 gra w 48 kHz, stereo. To urządzenie USB nie przyjmuje" = "K1 plays in 48 kHz stereo. This USB device does not take"
+"takiego dźwięku." = "that kind of sound."
+"Dźwięk zostaje tam, gdzie był." = "The sound stays where it was."
+"Ten mikrofon nie nagra w K1" = "This microphone does not record in K1"
+"K1 nagrywa w 48 kHz. Ten mikrofon USB tego nie potrafi." = "K1 records in 48 kHz. This USB microphone cannot do that."
+"K1 słucha tego mikrofonu, co przedtem." = "K1 listens to the same microphone as before."
 "Urządzenie z gniazda USB podaje się za kartę dźwiękową." = "A USB device says it is a sound card."
 "Bez Twojej zgody K1 nie odda mu dźwięku ani mikrofonu." = "K1 will not use it for sound without your permission."
 "Nie podłączasz teraz słuchawek, mikrofonu ani głośników?" = "Not connecting headphones, a mic or speakers right now?"

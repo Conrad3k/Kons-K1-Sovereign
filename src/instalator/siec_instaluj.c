@@ -22,6 +22,7 @@
 #include "start.h"
 #include "system.h"
 #include "urzadzenia.h"
+#include "zrodlo.h"
 
 #define TAG "K1-INSTALATOR"
 #define KAWALEK (1u << 20)
@@ -45,23 +46,8 @@ static int czytaj_w(void *ctx, uint64_t od, void *buf, uint32_t n)
     return 0;
 }
 
-static int czytaj_d(void *ctx, uint64_t od, void *buf, uint32_t n)
-{
-    (void)ctx;
-    return k1_czytaj_calosc(FD_CEL, buf, n, od);
-}
-
-static int pisz_d(void *ctx, uint64_t od, const void *buf, uint32_t n)
-{
-    (void)ctx;
-    return k1_pisz_calosc(FD_CEL, buf, n, od);
-}
-
-static int synchronizuj_d(void *ctx)
-{
-    (void)ctx;
-    return fdatasync(FD_CEL);
-}
+/* The disk's own commands, tried again when it fails (ADR 0135: zrodlo.c). */
+static struct urzadzenie dysk = { FD_CEL, 0 };
 
 static void etap_startu(int procent)
 {
@@ -76,7 +62,7 @@ static int blake_dysku(uint64_t od, uint64_t n, uint8_t out[32])
     crypto_blake2b_init(&c, 32);
     for (i = 0; i < n; i += KAWALEK) {
         size_t ile = n - i < KAWALEK ? (size_t)(n - i) : KAWALEK;
-        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0)
+        if (czytaj_urz(&dysk, od + i, bufor, (uint32_t)ile) != 0)
             return -1;
         crypto_blake2b_update(&c, bufor, ile);
     }
@@ -107,7 +93,7 @@ static int sprawdz_paczke(const struct siec_dysk *d, int test, int teraz, struct
     k1_sha256_init(&c);
     for (i = 0; i < bajty; i += KAWALEK) {
         size_t ile = bajty - i < KAWALEK ? (size_t)(bajty - i) : KAWALEK;
-        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0)
+        if (czytaj_urz(&dysk, od + i, bufor, (uint32_t)ile) != 0)
             return K1_INST_BLAD_ZAPIS;
         k1_sha256_dodaj(&c, bufor, ile);
         etap((int)(1 + 19 * (i + ile) / bajty), K1_INST_ETAP_SPRAWDZANIE);
@@ -128,20 +114,20 @@ static int pliki_startowe(const struct siec_dysk *d, const struct k1_paczka *p)
     static struct k1_fat32 f;
     static struct k1_fat32_drzewo t;
     static uint8_t zajete[K1_FAT32_MAPA];
-    uint64_t od = d->pocz + K1_POCZ_PACZKA_OFF, bez[3];
+    uint64_t od = d->pocz + K1_POCZ_PACZKA_OFF, pomin[3];
     uint8_t *przod = malloc((size_t)p->przod_bajty), *tyl = malloc(p->tyl_bajty ? (size_t)p->tyl_bajty : 1), s[32];
     struct wirtualna w = { przod, tyl, p->przod_bajty, p->tyl_od, p->tyl_bajty };
     struct k1_fat32_we we = { czytaj_w, &w, p->efi_bajty };
-    struct start_cel cel = { { czytaj_d, NULL, d->e.uklad.fat_bajty }, pisz_d, synchronizuj_d };
+    struct start_cel cel = { { czytaj_urz, &dysk, d->e.uklad.fat_bajty }, pisz_urz, synchronizuj_urz };
     struct k1_uklad u;
     enum start_wynik r = START_BLAD_ZRODLO;
     if (przod == NULL || tyl == NULL || k1_czytaj_calosc(FD_CEL, przod, (size_t)p->przod_bajty, od + k1_paczka_przod_od(p)) != 0 ||
         k1_czytaj_calosc(FD_CEL, tyl, (size_t)p->tyl_bajty, od + k1_paczka_tyl_od(p)) != 0 || k1_paczka_uklad(p, przod, &u) != 0)
         goto koniec;
-    bez[0] = u.grubenv_off;
-    bez[1] = u.slot_off[0];
-    bez[2] = u.slot_off[1];
-    if (k1_fat32_otworz(&f, &we) != 0 || k1_fat32_drzewo(&f, &t, zajete) != 0 || k1_fat32_skrot(&f, &t, bez, 3, s) != 0 ||
+    pomin[0] = u.grubenv_off;
+    pomin[1] = u.slot_off[0];
+    pomin[2] = u.slot_off[1];
+    if (k1_fat32_otworz(&f, &we) != 0 || k1_fat32_drzewo(&f, &t, zajete) != 0 || k1_fat32_skrot(&f, &t, pomin, 3, s) != 0 ||
         crypto_verify32(s, p->start.skrot) != 0) {
         k1_log(TAG, "zainstaluj: pliki startowe paczki niezgodne z manifestem — nic nie zmieniono");
         r = START_BLAD_SPRAWDZ;
@@ -151,7 +137,7 @@ static int pliki_startowe(const struct siec_dysk *d, const struct k1_paczka *p)
         u.slot_off[0] != d->e.uklad.slot_off[0] || u.slot_off[1] != d->e.uklad.slot_off[1])
         r = START_INNY_UKLAD;
     else
-        r = start_wymien(&we, &cel, bez, p->start.skrot, etap_startu);
+        r = start_wymien(&we, &cel, pomin, p->start.skrot, etap_startu);
     k1_log(TAG, "pliki startowe: %s", r == START_WYMIENIONE ? "wymienione" : r == START_AKTUALNE ? "aktualne"
                                       : r == START_INNY_UKLAD ? "zostają stare (inny układ K1-EFI)"
                                       : r == START_BLAD_MIEJSCE ? "zostają stare (za mało miejsca)" : "błąd");

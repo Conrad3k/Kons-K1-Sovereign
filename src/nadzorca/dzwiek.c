@@ -62,6 +62,8 @@ void obsluz_dzwiek(void)
             dzwiek_kanal = -1;
         } else if (w == K1_ODB_JEST && k.typ == K1_KOM_DZWIEK_OBUDZ) {
             dzwiek_karta_prosba(k.a);
+        } else if (w == K1_ODB_JEST && k.typ == K1_KOM_DZWIEK_ODMOWA) {
+            dzwiek_karta_odmowa(k.a);
         } else {
             k1_log(TAG, "dźwięk: odrzucono prośbę usługi");
         }

@@ -15,6 +15,14 @@
                        * DZWIEK_OBUDZ (kodek.c) */
 #define KLIENCI_MAKS K1_DZW_NARAZ /* channels at once (gui, Ustawienia, Muzyka, the test program, a VMM per zone) */
 
+/* parametry.c — HW_PARAMS of a node of ALSA (a format and its subformat, -1 any; a rate; periods of `okres` frames): 0 (the
+ * card's significant bits in *msbits), or -1 and errno (EINVAL: the card cannot do it). */
+struct alsa_format {
+    unsigned format;
+    int podformat;
+};
+int alsa_parametry(int pcm, const struct alsa_format *f, unsigned kanaly, unsigned hz, unsigned okres, unsigned *msbits);
+
 struct pollfd;
 extern int stan_karty;  /* K1_DZW_KARTA_* (main.c) */
 extern double cisza_od; /* CLOCK_MONOTONIC when the last stream ended (klienci.c) */
@@ -59,6 +67,7 @@ uint32_t strumien_okres(struct strumien *s, float *suma, uint32_t ramki, int hz,
  * the microphone; 48 kHz, S32_LE or S16_LE, two channels or one, periods of K1_DZW_OKRES frames. */
 int nagr_przyjmij(int fd, int nr, int urzadzenie); /* 0, or -1: not a recording node we can use (fd closed) */
 int nagr_jest(void);
+int nagr_pasuje(void);                             /* a card from USB, just came: 0, or -1 — it does not record so */
 int nagr_otworz(void);                             /* someone hears: the card records; 0 or -1 */
 void nagr_zamknij(void);                           /* nobody hears: DROP, HW_FREE */
 int nagr_fd(void);                                 /* for poll while it records (POLLIN: a period waits), else -1 */
@@ -85,6 +94,7 @@ int mikrofon_slucha(void);                         /* 0.18.1: someone hears (kod
  * else 16 as before; plain writes (SNDRV_PCM_IOCTL_WRITEI_FRAMES), no mapped status pages. */
 #define KARTA_PROBKA_MAKS 4 /* bytes of one sample of the card at most (S32_LE) */
 int karta_przyjmij(int fd, int nr, int urzadzenie); /* 0, or -1: not a playback node we can use (fd closed) */
+int karta_pasuje(void);                             /* a card from USB, just came: 0, or -1 — it does not play as K1 does */
 int karta_fd(void);                                 /* for poll while it plays (POLLOUT: room for a period), else -1 */
 int karta_obudz(void);                              /* parameters and PREPARE before the first period: 0 or -1 */
 int karta_bajty(void);                              /* bytes of one sample in the format the card took (2, 3, 4) */
@@ -114,6 +124,8 @@ unsigned long karta_przerwy(void);                  /* underruns since the start
 /* kontrolki.c — the card's controls (controlC<k>): the outputs on, their hardware volume at 0 dB (T3: the volume is the
  * service's own); the card's name for the log; the headphone jacks and their events. */
 void kontrolki_przyjmij(int fd);
+void kontrolki_mikrofonu(int fd); /* another card's that records: its recording on, at 0 dB — then closed */
+int kontrolki_usb(int mikrofonu);  /* 1: the card that plays (1: that records) is from USB */
 void kontrolki_test_sluchawki(int sa); /* the test program (DZWIEK_TEST): as if headphones were in the jack */
 void kontrolki_sprawdz(void);   /* the card wakes: every value of ours again */
 void kontrolki_zapomnij(void);  /* the card is gone: its node closed (the kernel waits for that) */
