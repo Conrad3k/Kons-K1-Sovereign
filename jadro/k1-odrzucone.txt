@@ -232,3 +232,12 @@ CONFIG_SERIAL_8250_MOXA_PCIE  nowy sterownik kart szeregowych Moxa PCIe — K1 l
 CONFIG_SYSCALL_USER_DISPATCH  przechwytywanie własnych wywołań systemowych (emulatory Windows) — K1 tego nie potrzebuje, mniej powierzchni ataku
 CONFIG_WLAN_VENDOR_MORSEMICRO  menu kart Wi-Fi Morse Micro — laptopy właściciela ich nie mają (karty: jadro/oprogramowanie-kart.txt)
 CONFIG_WLAN_VENDOR_NXP  menu kart Wi-Fi NXP — laptopy właściciela ich nie mają
+CONFIG_ARCH_CPUIDLE_HALTPOLL  0.33.6: za PARAVIRT (Hyper-V) — czekanie procesora bez snu w maszynie wirtualnej; w komputerze zostaje zwykły wybór stanów snu
+CONFIG_CPU_IDLE_GOV_HALTPOLL  0.33.6: jak ARCH_CPUIDLE_HALTPOLL
+CONFIG_HALTPOLL_CPUIDLE  0.33.6: jak ARCH_CPUIDLE_HALTPOLL
+CONFIG_KVM_GUEST  0.33.6: za PARAVIRT (Hyper-V) — K1 jako gość KVM działa bez tego (ADR 0012)
+CONFIG_PTP_1588_CLOCK_KVM  0.33.6: zegar PTP hosta KVM — K1 bierze czas z internetu i RTC
+CONFIG_PTP_1588_CLOCK_VMCLOCK  0.33.6: jak PTP_1588_CLOCK_KVM
+CONFIG_BRCMFMAC_SDIO  0.33.6: karty Wi-Fi na SDIO są w tabletach, nie w laptopach i komputerach stacjonarnych
+CONFIG_NET_VENDOR_ADI  0.33.6: za SPI — przemysłowe karty sieciowe na SPI
+CONFIG_SND_SPI  0.33.6: za SPI — karty dźwiękowe AT73C213; wzmacniacze głośników są w SND_HDA_SCODEC_*

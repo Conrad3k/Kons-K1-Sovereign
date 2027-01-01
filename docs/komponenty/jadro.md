@@ -88,7 +88,7 @@ Wymuszone przez architekturę mimo naszego wyboru: `PERF_EVENTS` (x86 `select PE
   `HID_MAGICMOUSE` — Magic Trackpad na kablu; oba podają palce jak touchpad; bez `hid-apple` i bez gładzików SPI; od
   0.14.8 krok 4 gładziki na I2C — niżej, „Gładziki I2C”); od 0.4: `simpledrm` (obraz z firmware), loop, CMOS RTC (od 0.9.0
   krok 8 z `/dev/rtc0` — tylko nadzorca zapisuje tam czas z internetu);
-  od 0.5.0: `vmwgfx` (VirtualBox VMSVGA, VMware) z `HYPERVISOR_GUEST` — bez PARAVIRT, KVM_GUEST, Xen
+  od 0.5.0: `vmwgfx` (VirtualBox VMSVGA, VMware) z `HYPERVISOR_GUEST` — bez KVM_GUEST i Xen; `PARAVIRT` tylko dlatego, że wybiera go Hyper-V
   (ADR 0012); od 0.5.2 (ADR 0013): dyski SATA (AHCI) i NVMe, dyski SCSI (`sd`: SATA i pamięci USB),
   tablice partycji tylko GPT, USB (xHCI, EHCI, OHCI), HID generic (klawiatury, myszy USB), mass
   storage, napęd CD/DVD (`BLK_DEV_SR`) i `DM_ZERO` — tylko do startu i instalacji z płyty (ADR 0136) — bez `sg`/bsg,
@@ -423,7 +423,8 @@ Węzły `/dev/snd` otwiera tylko nadzorca i daje tylko usłudze dźwięku (`docs
 w rozdzielczości ekranu, drugie ekrany i jasność, ale bez szybkiej grafiki w strefach. Ładowacz daje je tylko karcie, z której komputer pokazał ekran startowy
 (`boot_vga`): druga karta w laptopie zostaje bez sterownika i z odciętym prądem, zamiast grzać się na darmo (`ladowacz.md`). `HWMON` wybiera
 radeon; czujników nikt nie czyta. Maszyny wirtualne: Hyper-V (`HYPERV_STORAGE`, `HYPERV_KEYBOARD`, `HID_HYPERV_MOUSE` w jądrze, bo generacja 2 nie ma
-innego dysku i klawiatury; `HYPERV_NET`, `DRM_HYPERV` jako moduły), dyski PVSCSI i LSI Logic (`VMWARE_PVSCSI`, `FUSION_SPI`).
+innego dysku i klawiatury; `HYPERV_NET`, `DRM_HYPERV` jako moduły; `HYPERV` wybiera `PARAVIRT` — na prawdziwym sprzęcie jądro przy starcie podmienia te
+miejsca na zwykłe instrukcje), dyski PVSCSI i LSI Logic (`VMWARE_PVSCSI`, `FUSION_SPI`).
 
 ### Nacisk na pamięć (0.33.6, ADR 0137)
 `PSI` w jądrze K1 i w jądrze strefy: ile czasu programy czekają na pamięć. Nadzorca ustawia w `/proc/pressure/memory` próg, który go budzi; jądro
