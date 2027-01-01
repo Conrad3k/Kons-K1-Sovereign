@@ -45,7 +45,7 @@ if tryb == "zapas":
     koniec()
 czekaj(r"K1-WEJSCIE: gotowe", czas=60)
 q.klik(int(g.group(1)), int(g.group(2)))
-m = czekaj(r"K1-GUI: menu Start: pozycje od (\d+),(\d+) co (\d+)", czas=15)
+m = czekaj(r"menu Start otwarte \(pierwszy wiersz (\d+),(\d+) co (\d+)", czas=20)
 if not m: sprawdz(f"{tryb}: menu Start", False); koniec()
 q.klik(int(m.group(1)), int(m.group(2)) + 4 * int(m.group(3)))
 o = czekaj(r"K1-EKRAN: okno (\d+) \(instalacja\) (\d+)x(\d+) w (\d+),(\d+)", czas=30)
