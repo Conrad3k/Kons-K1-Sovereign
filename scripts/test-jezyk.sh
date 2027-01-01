@@ -161,6 +161,13 @@ if sprawdz("ekran zabezpieczeń", q.czekaj_na_element("Ekran zabezpieczeń", "Ha
 if q.element("Menu Start"):
     q.klik(*puste())
 
+# 0.33.6: the question about a sound card from USB (more than 30 s after the start: a card there from the start is not asked about)
+q.monitor("device_add usb-audio,id=sluchawki,bus=xhci.0,audiodev=dz")
+if sprawdz("okienko „Podłączono nową kartę dźwiękową”", czekaj(r"K1-GUI: okienko \(nowa karta dźwiękowa\)", czas=60)):
+    widok("okienko-karta-dzwiekowa", "Okienko")
+    q.klik_w("Okienko", "Nie pozwalaj", "przycisk")
+    q.czekaj_na(lambda: q.element("Okienko") is None, czas=30)
+
 # every other application, each tab of it
 for apl in ("Zegar", "Notatki", "Zasoby", "Kalkulator", "Pliki", "Muzyka", "Sklep", "Instalator"):
     if not sprawdz(f"{apl}: okno otwarte z menu Start", otworz_z_menu(apl)):
@@ -208,7 +215,7 @@ DYSKI="$DYSKI -drive if=none,id=znak,file=$ZNAK,format=raw,readonly=on -device v
 ZNAK_BT=$TESTY/jezyk-znak-bt.img # the pretend Bluetooth adapter (testy/system/t_bt_karta.c)
 cp "$ZNAK" "$ZNAK_BT"
 DYSKI="$DYSKI -drive if=none,id=bt,file=$ZNAK_BT,format=raw,readonly=on -device virtio-blk-pci,drive=bt,serial=k1-test-bluetooth,addr=0x1d"
-KARTA="-audiodev none,id=dz -device ich9-intel-hda,id=hda -device hda-output,audiodev=dz,bus=hda.0 -device hda-micro,audiodev=dz,bus=hda.0"
+KARTA="-audiodev none,id=dz -device ich9-intel-hda,id=hda -device hda-output,audiodev=dz,bus=hda.0 -device hda-micro,audiodev=dz,bus=hda.0 -device qemu-xhci,id=xhci"
 "$K1_REPO/scripts/uruchom-qemu.sh" --log "$TESTY/jezyk.log" --monitor "$TESTY/jezyk.sock" --czas "$CZAS" \
     --obraz "$K1_WYNIK/rdzen-test.squashfs" --qemu "$DYSKI $KARTA" &
 QPID=$!
