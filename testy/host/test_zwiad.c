@@ -35,6 +35,26 @@ static int partycja(void)
     return fd;
 }
 
+/* 0.33.6 (ADR 0136): the block of K1's disc; its own rules — test_plyta */
+static void t_plyta(void)
+{
+    struct k1_zwiad_nagl p = pytanie(K1_ZWIAD_PLYTA);
+    struct k1_zwiad_plyta o = { .p = { .bajty = 1600ull << 20, .n = 1, .c = { { 0, 32768, 1ull << 20 } } } };
+    p.rozmiar = 300ull << 20;
+    o.g = p;
+    EXPECT(!k1_zwiad_plyta_dobra(&o, &p)); /* NEGATIVE: nobody answered */
+    o.g.wynik = 0;
+    EXPECT(k1_zwiad_plyta_dobra(&o, &p));
+    o.p.c[0].poz = 300ull << 20; /* a part past the medium */
+    EXPECT(!k1_zwiad_plyta_dobra(&o, &p));
+    o.g.wynik = -1; /* "an ordinary disc": the rest is not looked at */
+    EXPECT(k1_zwiad_plyta_dobra(&o, &p));
+    o.g.rozmiar++; /* about another medium */
+    EXPECT(!k1_zwiad_plyta_dobra(&o, &p));
+    p.tryb = K1_ZWIAD_EFI;
+    EXPECT(!k1_zwiad_plyta_dobra(&o, &p));
+}
+
 static void t_efi(void)
 {
     struct k1_zwiad_nagl p = pytanie(K1_ZWIAD_EFI);
@@ -150,6 +170,7 @@ static void t_wpisy(void)
 int main(void)
 {
     t_efi();
+    t_plyta();
     t_tablica();
     t_wpisy();
     return K1_TEST_KONIEC("test_zwiad");

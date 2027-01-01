@@ -15,7 +15,7 @@ as well as those experienced in software development, free of political or other
 
 ## Our Standards
 
-We do not use any vulgar language in both the repository and anything related to it. Any Issues created must comply with our pledge in order to be reviewed.
+We do not use any vulgar or discriminatory language in both the repository and anything related to it. Any Issues created must comply with our pledge in order to be reviewed.
 
 
 

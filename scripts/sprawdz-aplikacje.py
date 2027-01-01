@@ -75,8 +75,8 @@ def strefy_sklepu(repo):
     """The rows of K1_STREFY from the Sklep: obraz → name, title, icon, menu, description, MB of the maker's package."""
     wynik = {}
     for k in wiersze_x(czytaj(repo, "src", "wspolne", "k1_uslugi.h"), "K1_STREFY"):
-        if k[-3] == "SKLEP":
-            wynik[k[4]] = {"nazwa": k[0], "tytul": k[5], "ikona": k[11], "menu": k[13], "opis": k[-2], "mib": int(k[-1])}
+        if k[-4] == "SKLEP":
+            wynik[k[4]] = {"nazwa": k[0], "tytul": k[5], "ikona": k[11], "menu": k[13], "opis": k[-3], "mib": int(k[-2])}
     return wynik
 
 
@@ -88,9 +88,9 @@ def program(o, w, programy, paczki, brak):
     if skad == "PACZKA" and o not in paczki:
         brak("wiersza K1_APL_PACZKI (src/strefa/gosc/aplikacja.h) — skąd pobrać paczkę producenta")
     if skad == "PACZKA" and w["mib"] == 0:
-        brak("liczby MB paczki producenta w K1_STREFY (ostatnia kolumna) — Sklep nie powie, ile jeszcze pobierze")
+        brak("liczby MB paczki producenta w K1_STREFY (przedostatnia kolumna) — Sklep nie powie, ile jeszcze pobierze")
     if skad == "WARSTWA" and (o in paczki or w["mib"] != 0):
-        brak("zgodności: program z warstwy nie ma paczki producenta (K1_APL_PACZKI, ostatnia kolumna K1_STREFY = 0)")
+        brak("zgodności: program z warstwy nie ma paczki producenta (K1_APL_PACZKI, przedostatnia kolumna K1_STREFY = 0)")
     if skad == "WARSTWA" and not sciezka.startswith("/"):
         brak("całej ścieżki programu w K1_APL_STREFY (WARSTWA: od „/”)")
 

@@ -2,6 +2,7 @@
  * One of the groups of k1_komunikat_sprawdz (k1_kom_wew.h). */
 #include "k1_kom_wew.h"
 
+#include "k1_bez_ster.h"
 #include "k1_moduly.h"
 
 int k1_kom_sprawdz_ladowacz(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
@@ -21,6 +22,9 @@ int k1_kom_sprawdz_ladowacz(const struct k1_komunikat *k, enum k1_kanal_kierunek
         return kier == K1_KIER_OD_LADOWACZA && k->obiekt == 0 && (k->a == 0 || k->a == -1) &&
                w(k->b, 0, (int32_t)K1_MOD_MAKS) && w(k->c, 0, (int32_t)K1_MOD_MAKS) &&
                w(k->d, 0, (int32_t)K1_MOD_MAKS) && k->e == 0;
+    case K1_KOM_SPRZET_BRAK:
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_BRAK_WSZYSTKO) &&
+               w(k->b, k->a != 0, k->a != 0 ? K1_BRAK_MAKS : 0) && zera(k, 2);
     default:
         return 0;
     }

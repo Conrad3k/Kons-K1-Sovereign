@@ -20,6 +20,11 @@ int synchronizuj_urz(void *ctx);
  * content the digest leaves out (grubenv, slots A and B) — set by sprawdz_zrodlo. */
 extern struct k1_manifest man_startu;
 extern uint64_t bez[3];
+/* The two manifests of the source's slot A as they are on it (the system's, the boot files'), checked. */
+extern uint8_t man_zrodla[2 * K1_MANIFEST_BAJTY];
+
+/* BLAKE2b-256 of [off, off + n) of `fd`; progress od..do_ %. 0 or -1. */
+int skrot_urz(int fd, uint64_t off, uint64_t n, uint8_t out[32], int od, int do_);
 
 /* The digest of the boot files of the K1-EFI at byte `od` of `fd` (`n` bytes): 0 when it is the manifest's. */
 int pliki_startowe_zgodne(int fd, uint64_t od, uint64_t n);

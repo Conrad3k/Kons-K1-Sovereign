@@ -48,6 +48,7 @@ static int przygotuj(void)
     klatka_nadzorcy(); /* 0.29.5 (ADR 0112): from here on nadzorca can do only what it needs */
 
     uevent_otworz(); /* before the first look at any device: nothing that comes in between is missed */
+    nacisk_start(); /* ADR 0137: before the cage closes (the kernel asks for a capability) */
     k1_bat_hist_init(&bat_hist, BATERIA_PROBKA);
     rozruch_wydanie();
     tpm_start(); /* 0.13.0 step 2: before skarbiec (an older K1 does not open the data) */
@@ -258,6 +259,7 @@ static const struct {
     { &sklep_czytaj, obsluz_sklep_pobrane }, /* 0.14.0 step 1b: an application's image from the download zone */
     { &sklep_skarb, obsluz_sklep_skarb },    /* …written into skarbiec */
     { &sklep_kanal, obsluz_sklep_okno }, { &muzyka_kanal, obsluz_muzyke }, /* the Sklep window; 0.17.5 */
+    { &lad_kanal, obsluz_ladowacz }, { &nacisk_fd, obsluz_nacisk }, /* ADR 0137: programs wait for memory (strefy_balon.c) */
 #define X_KANAL_STREFY(n, nr, ...) { &strefa_kanal[nr], obsluz_strefe_##n },
     K1_STREFY(X_KANAL_STREFY) /* 0.10.0 step 2: each zone's connections (strefy_siec.c) */
 #undef X_KANAL_STREFY
@@ -283,7 +285,7 @@ int main(void)
         zrodla[n++] = NULL;
         for (i = 0; i < N_KANALOW; i++) {
             pfd[n].fd = *kanaly[i].fd;
-            pfd[n].events = POLLIN;
+            pfd[n].events = kanaly[i].fd == &nacisk_fd ? POLLPRI : POLLIN; /* PSI: always "ready to read" */
             zrodla[n++] = NULL;
         }
         for (i = 0; i < N_USLUG; i++) {
@@ -303,6 +305,8 @@ int main(void)
         najblizszy = wczesniej(najblizszy, zasoby_kanal >= 0 ? nastepny_raport : -1);
         najblizszy = wczesniej(najblizszy, strefy_wylaczanie_kiedy()); /* right after the screen "Wyłączanie" was shown */
         najblizszy = wczesniej(najblizszy, sen_kiedy());
+        najblizszy = wczesniej(najblizszy, strefy_rozdziel_kiedy());
+        najblizszy = wczesniej(najblizszy, ladowacz_kiedy());
         najblizszy = wczesniej(najblizszy, dzwiek_karta_kiedy(t));
         if (poll(pfd, n, czas_czekania(t, najblizszy)) < 0 && errno != EINTR)
             k1_koniec(TAG, "poll: %s", strerror(errno));
@@ -312,7 +316,7 @@ int main(void)
                 czytaj_log(zrodla[i]);
         for (i = 0; i < N_KANALOW; i++) {
             struct pollfd *p = &pfd[1 + i];
-            short z = kanaly[i].fd != &skarb_ster ? (POLLIN | POLLHUP | POLLERR) : POLLIN;
+            short z = kanaly[i].fd == &nacisk_fd ? POLLPRI : kanaly[i].fd != &skarb_ster ? (POLLIN | POLLHUP | POLLERR) : POLLIN;
             if (*kanaly[i].fd >= 0 && p->fd == *kanaly[i].fd && (p->revents & z))
                 kanaly[i].obsluz();
         }

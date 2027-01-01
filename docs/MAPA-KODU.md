@@ -64,12 +64,14 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `zasoby.c`, `zasoby_siec.c` | liczby dla Zasobów: procesor, pamięć, bateria; sieć |
 | **Sieć** | |
 | `siec.c`, `siec_jadro.c`, `siec_stan.c` | karty i adresy (ADR 0039); ustawienia przez rtnetlink; stan dla pulpitu |
-| `siec_zgoda.c` | zgoda na nową kartę sieciową z USB (ADR 0120) |
+| `zgoda_usb.c` | zgoda na nową kartę sieciową albo dźwiękową z USB (ADR 0120, 0138) |
 | `siec_usb.c` | karty USB bez sterownika na liście; „płyta ze sterownikami” wysunięta (ADR 0130) |
+| `sprzet_brak.c` | urządzenia bez sterownika dla Ustawienia → Informacje (ADR 0138) |
 | `siec_zegar.c` | gniazda do serwerów czasu, ustawienie zegara, porównanie z czasem serwera HTTPS |
 | `wifi.c`, `wifi_karty.c`, `wifi_radio.c`, `wifi_nl.c`, `wifi_polacz.c` | karta i sieci wokół (ADR 0041); która karta Wi-Fi i zgoda na nią (ADR 0130); radio; nl80211; łączenie |
 | **Start, aktualizacje, ratunek** | |
 | `zwiad.c` | pytania do zwiadowcy: co jest na nośniku (ADR 0122) |
+| `plyta.c` | płyta z K1: który nośnik nią jest, partycja K1-EFI z płyty jako urządzenie tylko do odczytu (ADR 0136) |
 | `rozruch.c`, `efi.c`, `efi_wpis.c` | miejsca A/B po starcie (ADR 0022); zmienne UEFI; wpis startowy „Kons K1” |
 | `aktualizacja.c`, `aktualizacja_ust.c` | aktualizacje przez sieć (ADR 0046); „Sprawdzaj sam” i gałąź |
 | `instalacja.c`, `inst_okno.c`, `inst_prawa.c`, `inst_zadania.c`, `od_nowa.c` | Instalator: lista dysków i postęp; okno zapisu na dysku z innym systemem; co wolno któremu oknu; prace bez okna; instalacja od nowa |
@@ -86,7 +88,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `strefy.c`, `strefy_zamyk.c`, `strefy_powod.c` | uruchamianie, zamykanie w tle, powód końca |
 | `strefy_ust.c`, `sesje.c` | ustawienia sesji; ich zapis w skarbcu (czyste) |
 | `strefy_siec.c` | połączenia stref na zewnątrz, także UDP (ADR 0043) |
-| `strefy_balon.c`, `pamiec_stref.c` | pamięć stref i całego komputera (ADR 0044) |
+| `strefy_balon.c`, `pamiec_stref.c` | rozdzielacz: pamięć stref i całego komputera według ważności stref (ADR 0044, 0137) |
 | `strefy_pliki.c`, `strefy_do.c`, `strefy_okno.c` | plik ze strefy do Plików; plik z Plików do strefy (ADR 0052); okno plików K1 dla programu strefy (ADR 0105) |
 | `strefy_powiad.c` | powiadomienia programów stref: zgoda, sprawdzenie tekstu, limit (ADR 0128) |
 | `obraz_strefy.c` | obrazy stref z miejsca A/B |
@@ -221,6 +223,8 @@ Zapis K1 na dysk. Opis: `docs/komponenty/instalator.md`, `aktualizacja.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c`, `zrodlo.c`, `start.c` | instalacja na cały dysk; sprawdzenie nośnika; pliki startowe |
+| `zapis.c`, `urzadzenia.c` | pewna kopia na dysk: kawałki, ponawianie, odczyt i porównanie (czyste); oba urządzenia bez pamięci podręcznej, próba dysku (ADR 0135) |
+| `system.c` | system do miejsc A i B, aktualizacja z pendrive'a, naprawa grubenv |
 | `mapa.c`, `gpt_czytaj.c` | mapa dysków dla okna Instalatora (ADR 0072) |
 | `obok.c`, `gpt_obok.c` | K1 obok innego systemu, usunięcie K1 (ADR 0076) |
 | `siec.c`, `siec_instaluj.c` | aktualizacje i katalog Sklepu przez sieć: podpis, zapis, zmiana miejsca A/B |
@@ -255,7 +259,8 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 | `vsock.c`, `sterowanie.c`, `linia.c`, `sygnal.c` | gniazda gościa; kanał sterujący i jego wiersze; który program padł |
 | `polaczenia.c`, `lacznik_lacze.c`, `udp.c` | Raptor Bridge: połączenia, pytania do łącznika, rozmowy przez UDP |
 | `pliki.c`, `pliki_do.c`, `pliki_okno.c`, `pliki_powiad.c` | pliki ze strefy i do strefy; okno plików K1 dla programu; powiadomienia programów |
-| `balon.c`, `strony.c` | pamięć oddawana komputerowi |
+| `balon.c`, `strony.c` | pamięć oddawana komputerowi (własny wątek balonu) |
+| `waznosc.c` | co strefa mówi o sobie nadzorcy: ile ma pamięci, czy ktoś ją widzi albo słyszy, jak długo jej programy czekają na pamięć |
 
 ## `src/strefa/gosc/` → `/init` strefy
 Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.
@@ -406,7 +411,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | `muzyka/biblioteka.c`, `muzyka/dekoder.c`, `muzyka/granie.c`, `muzyka/kolejnosc.c` | pliki ze skarbca, dekoder muzyki, granie, kolejność i nazwy (czyste) |
 | **Zasoby** `zasoby/main.c`, `zasoby/plakietki.c`, `zasoby/wykres.c`, `zasoby/urzadzenia.c`, `zasoby/modele.c` | okno, plakietki, wykresy, które urządzenia, ich nazwy |
 | `zasoby/system.c`, `zasoby/siec.c`, `zasoby/karta.c` | procesor, pamięć i bateria; sieć; karty graficzne |
-| **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c`, `instalacja/ocena.c` | okno, ekrany, układ, mapa dysku, obok innego systemu, co da się zrobić z każdym dyskiem |
+| **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c`, `instalacja/ocena.c`, `instalacja/awaria.c` | okno, ekrany, układ, mapa dysku, obok innego systemu, co da się zrobić z każdym dyskiem, co powiedzieć po nieudanym zapisie |
 | **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c`, `sklep/pytania.c` | okno, lista, karta aplikacji, pytania („Usunąć aplikację…?”, „Co ma otwierać…?”) |
 | **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |
 | `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/czas.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Data i czas, Informacje, Miejsce, Hasło |
@@ -456,6 +461,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_zapis.c`, `k1_fat_zapis.c`, `k1_exfat_zapis.c`, `k1_pisak.c` | zapis na pendrivie: jedna droga do niego, FAT16 i FAT32, exFAT, nośnik do pisania ze sprawdzaniem granic |
 | `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | nazwy z pendrive'a, lista folderu; FAT32 partycji K1-EFI |
 | `k1_zwiad.c` | pytania do zwiadowcy i sprawdzanie jego odpowiedzi |
+| `k1_plyta.c` | opis płyty z K1: gdzie na niej leżą części partycji K1-EFI (ADR 0136) |
 | `k1_gpt.c`, `k1_mapa.c`, `k1_okno_zapisu.c`, `k1_verity.c` | tablica GPT; mapa dysków; okno zapisu; dm-verity |
 | **Aktualizacje, start, Sklep** | |
 | `k1_uklad.c`, `k1_efi.c`, `k1_efi_wpis.c`, `k1_manifest.c`, `k1_paczka.c` | miejsca w K1-EFI, co w nich jest, wpis startowy, manifest obrazu, paczka aktualizacji |
@@ -468,7 +474,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_posrednik.c`, `k1_posr_i915.c`, `k1_posr_amdgpu.c`, `k1_filmy.c` | sprawdzanie próśb: część wspólna, i915, amdgpu; filmy |
 | `k1_skala_auto.c`, `k1_skaluj.c`, `k1_ramka.c`, `k1_jasnosc.c`, `k1_opis.c`, `k1_schowek.c`, `k1_powiad.c`, `k1_napis.c` | skala automatyczna; zmiana wielkości obrazu; kolor ramki; jasność; opis ekranu; tekst schowka; tekst powiadomienia; napis z zewnątrz, który K1 pokazuje |
 | **Sieć, wejście, energia** | |
-| `k1_siec.c`, `k1_usb_siec.c`, `k1_wifi.c`, `k1_bt.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; karty sieciowe na USB (bez sterownika, „płyta”, wybór karty Wi-Fi); Wi-Fi; klienci usługi `bluetooth` i słowa logu; netlink; ramki UDP i plików strefy |
+| `k1_siec.c`, `k1_usb_siec.c`, `k1_bez_ster.c`, `k1_wifi.c`, `k1_bt.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; karty sieciowe na USB (bez sterownika, „płyta”, wybór karty Wi-Fi); czego użytkownikowi brakuje w urządzeniach bez sterownika; Wi-Fi; klienci usługi `bluetooth` i słowa logu; netlink; ramki UDP i plików strefy |
 | `k1_urz_wejscia.c`, `k1_energia.c`, `k1_bat_arch.c`, `k1_pomiar.c` | urządzenie wejścia; plany zasilania; historia baterii; pomiar drogi obrazu |
 | **Dźwięk** | |
 | `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_przelicz.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci, pierścienie i częstotliwości; tor dźwięku; zmiana częstotliwości; korektor; mikrofon; opis utworu |

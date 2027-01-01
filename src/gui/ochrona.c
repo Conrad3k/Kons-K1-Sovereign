@@ -23,7 +23,7 @@
 #define PRZ_Y (WYS - 48)
 _Static_assert(SZER <= KONT_SZER && WYS <= KONT_WYS, "okienko w panelu");
 
-enum { O_STARSZA, O_COFNIETE, O_USB_KLAWIATURA, O_USB_MYSZ, O_USB_INNE, O_USB_SIEC, O_HASLO, O_N };
+enum { O_STARSZA, O_COFNIETE, O_USB_KLAWIATURA, O_USB_MYSZ, O_USB_INNE, O_USB_SIEC, O_USB_DZWIEK, O_HASLO, O_N };
 enum { A_NIC, A_AKTUALIZACJE, A_MOJE_DANE, A_POZWOL, A_NIE_POZWALAJ, A_USTAW_HASLO };
 
 /* linie: the text (up to two lines), male: under it, smaller; przyciski/akcje: [0] the main one at the right, [1] the other */
@@ -55,6 +55,10 @@ static const struct {
       { TS("Urządzenie z gniazda USB podaje się za kartę sieciową."), TS("Bez Twojej zgody K1 jej nie włączy.") },
       { TS("Nie podłączasz teraz karty ani stacji dokującej? Nie"), TS("pozwalaj: mogłaby podsłuchiwać Twoje połączenia.") },
       { TS("Pozwól"), TS("Nie pozwalaj") }, "nowa karta sieciowa", { A_POZWOL, A_NIE_POZWALAJ } }, /* k1: napis do logu */
+    { TS("Podłączono słuchawki albo mikrofon"),
+      { TS("Urządzenie z gniazda USB podaje się za kartę dźwiękową."), TS("Bez Twojej zgody K1 nie odda mu dźwięku ani mikrofonu.") },
+      { TS("Nie podłączasz teraz słuchawek, mikrofonu ani głośników?"), TS("Nie pozwalaj: takie urządzenie mogłoby podsłuchiwać.") },
+      { TS("Pozwól"), TS("Nie pozwalaj") }, "nowa karta dźwiękowa", { A_POZWOL, A_NIE_POZWALAJ } }, /* k1: napis do logu */
     { TS("Ustaw hasło"),
       { TS("Twoje pliki nie mają hasła. Bez niego każdy, kto weźmie"), TS("ten komputer albo pendrive, przeczyta Twoje pliki.") },
       { TS("Hasło ustawisz też później: Ctrl+Alt+Del, potem „Hasło”."), NULL },
@@ -167,7 +171,7 @@ static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL, 1 }
 
 static void pokaz(int r)
 {
-    if (powitanie_trwa() && (r < O_USB_KLAWIATURA || r > O_USB_SIEC)) { /* 0.28.0: after the welcome screen */
+    if (powitanie_trwa() && (r < O_USB_KLAWIATURA || r > O_USB_DZWIEK)) { /* 0.28.0: after the welcome screen */
         czeka |= 1 << r;
         return;
     }
@@ -182,7 +186,7 @@ static void pokaz(int r)
 /* Whether a row of the USB question is on screen. */
 static int pokazuje_usb(void)
 {
-    return kontekst_pokazuje(&okienko) && rodzaj >= O_USB_KLAWIATURA && rodzaj <= O_USB_SIEC;
+    return kontekst_pokazuje(&okienko) && rodzaj >= O_USB_KLAWIATURA && rodzaj <= O_USB_DZWIEK;
 }
 
 /* OCHRONA from nadzorca: STAN — the TPM's windows, each once per gui (nadzorca sends the state again when it changes);
@@ -200,7 +204,7 @@ void ochrona_stan(const struct k1_komunikat *m)
             return; /* the same question again (nadzorca repeats it): on screen already */
         usb_pytanie = m->d;
         pokaz(m->b & K1_URZ_KLAWIATURA ? O_USB_KLAWIATURA : m->b & K1_URZ_MYSZ ? O_USB_MYSZ :
-              m->b & K1_URZ_KARTA_SIECI ? O_USB_SIEC : O_USB_INNE);
+              m->b & K1_URZ_KARTA_SIECI ? O_USB_SIEC : m->b & K1_URZ_DZWIEK ? O_USB_DZWIEK : O_USB_INNE);
         return;
     }
     r = m->c & K1_OCHR_FL_STARSZA ? O_STARSZA : m->c & K1_OCHR_FL_COFNIETE ? O_COFNIETE : -1;

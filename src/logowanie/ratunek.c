@@ -3,8 +3,8 @@
  * The program of the password screen started by nadzorca with "--ratunek" when GRUB started K1 in the rescue mode: the
  * same full-screen panel (role LOGOWANIE: ekran gives it every key), no skarbiec. A dark screen with the K1 mark, "Tryb
  * ratunkowy", the version, and four buttons in a column — "Uruchom K1 normalnie", "Uruchom poprzednią wersję (X)" (only when
- * the other slot holds a system), "Zapisz raport na pendrive", "Wyłącz komputer" — under them what the report did. Keys:
- * up/down (Tab) choose, Enter presses; the mouse too.
+ * the other slot holds a system; "Uruchom zapasową kopię (X)" when it is the same one), "Zapisz raport na pendrive",
+ * "Wyłącz komputer" — under them what the report did. Keys: up/down (Tab) choose, Enter presses; the mouse too.
  * fd 4: requests to nadzorca (OCHRONA NORMALNIE / POPRZEDNIA / RAPORT, WYLACZ), fd 5: its state (OCHRONA RATUNEK). */
 #include <errno.h>
 #include <poll.h>
@@ -52,7 +52,8 @@ static int przyciski(struct k1_przycisk p[P_LICZBA], int nr[P_LICZBA])
     char w[16];
     int i, n = 0;
     k1_wersja_tekst(stan.typ == K1_KOM_OCHRONA ? (uint32_t)stan.c : 0, w, sizeof w);
-    snprintf(poprzednia, sizeof poprzednia, T("Uruchom poprzednią wersję (%s)"), w);
+    /* 0.33.6 (ADR 0135): after an install both slots hold the same system */
+    snprintf(poprzednia, sizeof poprzednia, stan.b == stan.c ? T("Uruchom zapasową kopię (%s)") : T("Uruchom poprzednią wersję (%s)"), w);
     for (i = 0; i < P_LICZBA; i++) {
         if (!widoczny(i))
             continue;

@@ -49,7 +49,7 @@ od = t.index("#define K1_STREFY(X)")
 do = t.index("\n\n", od)
 nr = 1 + max(int(n) for n in re.findall(r"X\(\w+, *(\d+),", t[od:do]))
 wiersz = (f' \\\n    X(EDYTOR, {nr}, {sys.argv[3]}, {sys.argv[4]}, "edytor", "Edytor", "", 256, 2, 0x4A6FA5, STALA, EDYTOR, 0, '
-          f'"Teksty", 1, 0, "z Edytora", "baza", 0, SKLEP, "Edytor tekstu.", {sys.argv[5]})')
+          f'"Teksty", 1, 0, "z Edytora", "baza", 0, SKLEP, "Edytor tekstu.", {sys.argv[5]}, 0)')
 open(sys.argv[2], "w", encoding="utf-8").write(t[:do] + wiersz + t[do:])
 PY
 }

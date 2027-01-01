@@ -94,17 +94,20 @@ static void t_start(void)
 static void t_dzwiek(void)
 {
     /* Zephyrus: card0 the Radeon's HDMI (D3), card1 the integrated card's HDMI (D3), card2 the analog codec (D0) */
-    struct k1_wezel_dzwieku amd[] = { { 0, 3 }, { 1, 3 }, { 1, 7 }, { 2, 0 } };
+    struct k1_wezel_dzwieku amd[] = { { 0, 3, 0 }, { 1, 3, 0 }, { 1, 7, 0 }, { 2, 0, 0 } };
     /* X230: one card, analog and HDMI */
-    struct k1_wezel_dzwieku intel[] = { { 0, 3 }, { 0, 0 } };
+    struct k1_wezel_dzwieku intel[] = { { 0, 3, 0 }, { 0, 0, 0 } };
     /* only the HDMI so far (the analog codec still probing) */
-    struct k1_wezel_dzwieku hdmi[] = { { 1, 7 }, { 0, 8 }, { 0, 3 } };
-    struct k1_wezel_dzwieku dwie_analog[] = { { 2, 0 }, { 1, 2 }, { 1, 0 } };
+    struct k1_wezel_dzwieku hdmi[] = { { 1, 7, 0 }, { 0, 8, 0 }, { 0, 3, 0 } };
+    struct k1_wezel_dzwieku dwie_analog[] = { { 2, 0, 0 }, { 1, 2, 0 }, { 1, 0, 0 } };
     EXPECT(k1_karta_dzwieku(amd, 4, 0) == 3);
     EXPECT(k1_karta_dzwieku(intel, 2, 0) == 1);
     EXPECT(k1_karta_dzwieku(hdmi, 3, 0) == -1);
     EXPECT(k1_karta_dzwieku(hdmi, 3, 1) == 2);
     EXPECT(k1_karta_dzwieku(dwie_analog, 3, 0) == 2);
+    /* ADR 0138: a USB headset (card 3) and USB speakers put in later (card 4): the newest; its device 1 is a second output */
+    struct k1_wezel_dzwieku usb[] = { { 0, 0, 0 }, { 3, 0, 1 }, { 4, 1, 1 }, { 4, 0, 1 } };
+    EXPECT(k1_karta_dzwieku(usb, 1, 0) == 0 && k1_karta_dzwieku(usb, 2, 0) == 1 && k1_karta_dzwieku(usb, 4, 0) == 3);
     EXPECT(k1_karta_dzwieku(amd, 0, 1) == -1);
     EXPECT(k1_karta_dzwieku(NULL, 3, 1) == -1);
 }
@@ -112,14 +115,14 @@ static void t_dzwiek(void)
 /* A card counts only with its controls (the last node ALSA registers). */
 static void t_dzwiek_gotowe(void)
 {
-    struct k1_wezel_dzwieku w[] = { { 0, 3 }, { 2, 0 }, { 1, 0 }, { 31, 0 } };
-    struct k1_wezel_dzwieku zle[] = { { -1, 0 }, { 32, 0 } };
+    struct k1_wezel_dzwieku w[] = { { 0, 3, 0 }, { 2, 0, 0 }, { 1, 0, 0 }, { 31, 0, 0 } };
+    struct k1_wezel_dzwieku zle[] = { { -1, 0, 0 }, { 32, 0, 0 } };
     EXPECT(k1_dzwiek_gotowe(w, 4, 0) == 0); /* PCM nodes only: nobody could switch the outputs on yet */
     EXPECT(k1_karta_dzwieku(w, 0, 1) == -1);
     EXPECT(k1_dzwiek_gotowe(w, 4, 1u << 0 | 1u << 2) == 2); /* the monitor's card and the speakers' */
     EXPECT(w[0].karta == 0 && w[0].urz == 3 && w[1].karta == 2 && w[1].urz == 0);
     EXPECT(k1_karta_dzwieku(w, 2, 0) == 1);
-    w[0] = (struct k1_wezel_dzwieku){ 31, 0 };
+    w[0] = (struct k1_wezel_dzwieku){ 31, 0, 0 };
     EXPECT(k1_dzwiek_gotowe(w, 1, 1u << 31) == 1);
     EXPECT(k1_dzwiek_gotowe(zle, 2, ~0u) == 0);
     EXPECT(k1_dzwiek_gotowe(NULL, 3, ~0u) == 0);
@@ -132,14 +135,21 @@ static void t_mikrofon(void)
 {
     /* Zephyrus G14 2022: card 0 the 680M's HDMI, 1 the ALC289 (playback 0, the headset jack records on 0), 2 the RX 6700S's
      * HDMI, 3 the ACP's digital microphone (records only) — the built-in microphone wins */
-    struct k1_wezel_dzwieku odtw[] = { { 0, 3 }, { 1, 0 }, { 2, 3 } };
-    struct k1_wezel_dzwieku nagr[] = { { 1, 0 }, { 3, 0 } };
+    struct k1_wezel_dzwieku odtw[] = { { 0, 3, 0 }, { 1, 0, 0 }, { 2, 3, 0 } };
+    struct k1_wezel_dzwieku nagr[] = { { 1, 0, 0 }, { 3, 0, 0 } };
     /* X230 / IdeaPad: the codec card alone records (its built-in microphone on the codec): devices 2 and 0 — the lower */
-    struct k1_wezel_dzwieku odtw_intel[] = { { 0, 0 }, { 0, 3 } };
-    struct k1_wezel_dzwieku nagr_intel[] = { { 0, 2 }, { 0, 0 } };
+    struct k1_wezel_dzwieku odtw_intel[] = { { 0, 0, 0 }, { 0, 3, 0 } };
+    struct k1_wezel_dzwieku nagr_intel[] = { { 0, 2, 0 }, { 0, 0, 0 } };
     /* recording only on another card that plays too (a USB headset): not ours */
-    struct k1_wezel_dzwieku odtw_usb[] = { { 0, 0 }, { 1, 0 } };
-    struct k1_wezel_dzwieku nagr_usb[] = { { 1, 0 } };
+    struct k1_wezel_dzwieku odtw_usb[] = { { 0, 0, 0 }, { 1, 0, 0 } };
+    struct k1_wezel_dzwieku nagr_usb[] = { { 1, 0, 0 } };
+    /* ADR 0138: a headset plays (card 4) — its own microphone, not the laptop's nor the one on the desk (card 5) */
+    struct k1_wezel_dzwieku odtw_zest[] = { { 1, 0, 0 }, { 4, 0, 1 } };
+    struct k1_wezel_dzwieku nagr_zest[] = { { 1, 0, 0 }, { 3, 0, 0 }, { 5, 0, 1 }, { 4, 0, 1 } };
+    EXPECT(k1_mikrofon_dzwieku(nagr_zest, 4, odtw_zest, 2, 4) == 3);
+    EXPECT(k1_mikrofon_dzwieku(nagr_zest, 3, odtw_zest, 2, 4) == 2); /* USB headphones without a microphone */
+    EXPECT(k1_mikrofon_dzwieku(nagr_zest, 3, odtw_zest, 1, 1) == 2); /* the desk's before the laptop's */
+    EXPECT(k1_mikrofon_dzwieku(nagr_zest, 2, odtw_zest, 1, 1) == 1);
     EXPECT(k1_mikrofon_dzwieku(nagr, 2, odtw, 3, 1) == 1);
     EXPECT(k1_mikrofon_dzwieku(nagr, 1, odtw, 3, 1) == 0); /* without the ACP: the jack, as before */
     EXPECT(k1_mikrofon_dzwieku(nagr_intel, 2, odtw_intel, 2, 0) == 1);

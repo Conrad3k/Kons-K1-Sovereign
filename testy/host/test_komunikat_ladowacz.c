@@ -1,5 +1,6 @@
 /* K1 — host test of the service protocol: kernel module loader channel (0.33.0, ADR 0134; test_komunikat.h). */
 #define K1_TEST_CZESC
+#include "k1_bez_ster.h"
 #include "k1_moduly.h"
 #include "test_komunikat.h"
 
@@ -51,6 +52,16 @@ void ladowacz(void)
     EXPECT(zle(K(K1_KOM_LAD_WYNIK, 0, 0, 0, 0, 0, 1), o));
     EXPECT(zle(K(K1_KOM_LAD_WYNIK, 1, 0, 0, 0, 0, 0), o));
     EXPECT(zle(K(K1_KOM_LAD_WYNIK, 0, 0, 0, 0, 0, 0), d));
+
+    /* K1_KOM_SPRZET_BRAK: kinds of devices without a driver, how many; to Ustawienia only */
+    EXPECT(ok(K(K1_KOM_SPRZET_BRAK, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(ok(K(K1_KOM_SPRZET_BRAK, 0, K1_BRAK_WSZYSTKO, K1_BRAK_MAKS, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SPRZET_BRAK, 0, K1_BRAK_KAMERA, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SPRZET_BRAK, 0, 0, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SPRZET_BRAK, 0, K1_BRAK_WSZYSTKO + 1, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SPRZET_BRAK, 0, 1, K1_BRAK_MAKS + 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SPRZET_BRAK, 1, 1, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_SPRZET_BRAK, 0, 1, 1, 0, 0, 0), K1_KIER_DO_NADZORCY));
 
     /* descriptors: only ZAMONTUJ and ALIAS carry one */
     EXPECT(k1_komunikat_z_deskryptorem(K1_KOM_LAD_ZAMONTUJ, d));

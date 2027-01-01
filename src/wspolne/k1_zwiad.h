@@ -11,6 +11,7 @@
 #include "k1_efi.h"
 #include "k1_efi_wpis.h"
 #include "k1_gpt.h"
+#include "k1_plyta.h"
 
 #define K1_ZWIAD_ZNAK 0x5a57314bu /* "K1WZ" */
 #define K1_ZWIAD_PYTANIE INT32_MIN /* wynik of a question: nobody has answered yet */
@@ -18,6 +19,7 @@ enum k1_zwiad_tryb {
     K1_ZWIAD_EFI = 1,     /* the K1-EFI partition on fd 4 → struct k1_zwiad_efi */
     K1_ZWIAD_TABLICA = 2, /* the partition table of the disk on fd 4 with K1-DANE to its end → struct k1_zwiad_tablica */
     K1_ZWIAD_WPISY = 3,   /* boot entries (their bytes in the question) → struct k1_zwiad_wpisy */
+    K1_ZWIAD_PLYTA = 4,   /* K1's disc on fd 4 (0.33.6, ADR 0136): where its K1-EFI lies → struct k1_zwiad_plyta */
 };
 
 /* The head of a question; the answer repeats it with its `wynik`. */
@@ -27,13 +29,18 @@ struct k1_zwiad_nagl {
     uint32_t n;       /* WPISY: entries 1..K1_ZWIAD_WPISOW; others 0 */
     uint32_t sektor;  /* TABLICA: 512 or 4096; others 0 */
     uint32_t zero;
-    uint64_t rozmiar; /* EFI: the partition's bytes; TABLICA: the disk's sectors; WPISY: 0 */
+    uint64_t rozmiar; /* EFI, PLYTA: the bytes of the partition, the medium; TABLICA: the disk's sectors; WPISY: 0 */
     uint64_t od;      /* TABLICA: the first sector of K1-DANE; others 0 */
 };
 
 struct k1_zwiad_efi {
     struct k1_zwiad_nagl g;
     struct k1_efi e;
+};
+
+struct k1_zwiad_plyta {
+    struct k1_zwiad_nagl g;
+    struct k1_plyta p;
 };
 
 struct k1_zwiad_tablica {
@@ -61,6 +68,7 @@ struct k1_zwiad_wpisy {
 
 /* The answer to question `p`, every field in its range: 1, or 0 (then nadzorca takes none of it). `o` need not be answered. */
 int k1_zwiad_efi_dobra(const struct k1_zwiad_efi *o, const struct k1_zwiad_nagl *p);
+int k1_zwiad_plyta_dobra(const struct k1_zwiad_plyta *o, const struct k1_zwiad_nagl *p);
 int k1_zwiad_tablica_dobra(const struct k1_zwiad_tablica *o, const struct k1_zwiad_nagl *p);
 int k1_zwiad_wpisy_dobra(const struct k1_zwiad_wpisy *o, const struct k1_zwiad_nagl *p);
 

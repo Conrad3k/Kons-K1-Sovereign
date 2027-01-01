@@ -423,3 +423,13 @@
 "Wyłączone na start: treść widać na ekranie" = "Off at first: the text shows on the screen"
 "Gdy ta aplikacja jest otwarta" = "While this app is open"
 "K1 zawsze pokazuje, skąd jest powiadomienie, a treści nigdzie nie zapisuje." = "K1 always shows where a notification is from and never saves its text."
+"działa z płyty" = "running from a disc"
+", bez płyty" = ", without the disc"
+
+# Informacje: the devices K1 has no driver for
+"kamera" = "camera"
+"dźwięk" = "sound"
+"karta sieciowa" = "network card"
+"Bluetooth" = "Bluetooth"
+"kontroler dysków" = "disk controller"
+"czytnik kart" = "card reader"

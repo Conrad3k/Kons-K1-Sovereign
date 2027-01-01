@@ -214,7 +214,8 @@ struct balon_stan {
     uint32_t balon_mib, cel_mib, oddane_mib; /* in the balloon, what K1 asks, handed back to K1 since the start */
 };
 void balon_cel(uint32_t mib);                /* K1 wants mib MiB in the balloon (STREFA_BALON from nadzorca) */
-int balon_pracuje(void);                     /* 1 while balloon target != actual */
+int balon_pracuje(void);                     /* 1 while its target is not reached, and a few seconds after it moved */
+int balon_start(void);                       /* its thread (ADR 0137), before powiadomienia_start; 0, or -1 (logged) */
 void balon_krok(double staty_co_s);          /* requests fresh guest stats every staty_co_s seconds */
 void balon_stan(struct balon_stan *s);       /* current memory and balloon state */
 /* 0.31.0 (ADR 0121): nadzorca's STREFA_KLUCZ — the vault's key goes for the time of sleep (the disk is saved at once) or is
@@ -240,6 +241,11 @@ void warstwa_skarb_powiadom(struct mmio_urz *u);
 void warstwa_skarb_reset(struct mmio_urz *u);
 void warstwa_skarb_koniec(void); /* its thread ends, the numbers to the log */
 
+/* waznosc.c (ADR 0137): the zone's memory and how much it matters now, for nadzorca */
+void waznosc_nacisk(uint32_t ms); /* the guest: its programs waited for memory so long in the last second (mz.zamek held) */
+int waznosc_cicho(void);          /* 1: nobody sees the window and nothing happens — wake up rarely */
+void waznosc_krok(void);          /* every loop: what changed at once, the numbers once a second */
+
 /* dzwiek.c (0.12.0 step 3, ADR 0054 T5): the guest's sound card and the channel to K1's sound service (from nadzorca on
  * fd 7: DZWIEK_KANAL; the main thread) */
 void dzwiek_kanal(int fd);   /* a new channel (the caller holds mz.zamek and closes `fd`; it is duplicated) */
@@ -248,6 +254,7 @@ void dzwiek_odbierz(void);   /* what the service said */
 int dzwiek_czas_ms(void);    /* without the service the device keeps its own clock: how soon to come back (-1: no need) */
 void dzwiek_zegar(void);     /* every loop: the transfers the own clock allows */
 void dzwiek_podsumowanie(void);
+int dzwiek_gra(void);        /* 1: the guest plays or records now (mz.zamek held) */
 void dzwiek_wyslij(struct k1_komunikat m, int fd); /* to the sound service (if there is a channel) */
 /* dzwiek_mikrofon.c (0.13.5 step 2, ADR 0065 T5): the card's input — the microphone — only with mz.mikrofon (mz.zamek held) */
 struct dzw_strumien;

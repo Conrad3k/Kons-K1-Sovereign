@@ -68,7 +68,7 @@ static int blad(const char *co, int krok, int32_t W, int32_t H)
 /* Every step at one screen size: the layout inside the screen, hit-testing, the same picture in parts. */
 static int sprawdz(int32_t W, int32_t H, int na_dysku)
 {
-    struct pw_widok w = { .hover = PW_NIC, .wejscie = 1, .tresc = 1, .zmiana = 1, .nosnik = K1_POWIT_PENDRIVE, .trwale = 1,
+    struct pw_widok w = { .hover = PW_NIC, .wejscie = 1, .tresc = 1, .zmiana = 1, .nosnik = K1_POWIT_PENDRIVE, .instaluje = 1, .trwale = 1,
                           .na_dysku = na_dysku, .wybor[PW_KROK_SPOSOB] = na_dysku };
     uint32_t sw = (uint32_t)k1_na_ekran(W), sh = (uint32_t)k1_na_ekran(H);
     uint32_t *a = calloc((size_t)sw * sh, 4), *b = calloc((size_t)sw * sh, 4), *t = tapeta();
@@ -135,6 +135,7 @@ int main(int argc, char **argv)
     w.wejscie = (float)a[4] / 100.0f;
     w.tresc = (float)a[5] / 100.0f;
     w.nosnik = a[6];
+    w.instaluje = w.nosnik == K1_POWIT_PENDRIVE;
     w.na_dysku = a[7];
     komputer(&w, a[8]);
     w.trwale = a[6] == K1_POWIT_PENDRIVE;

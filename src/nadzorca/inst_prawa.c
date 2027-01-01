@@ -10,7 +10,7 @@ int inst_dozwolone(int okno, const struct k1_komunikat *k, int sukces, int sb_cz
         return 1;
     case K1_KOM_INST_START:
         return k->a == (okno == OKNO_INSTALATOR ? K1_INST_INSTALUJ : K1_INST_AKTUALIZUJ) ||
-               (k->a == K1_INST_RAPORT && okno == OKNO_USTAWIENIA) || /* 0.13.0 step 4: Informacje's report */
+               k->a == K1_INST_RAPORT || /* 0.13.0 step 4: Informacje's report; 0.33.6: the Instalator's, after a failure */
                ((k->a == K1_INST_OBOK || k->a == K1_INST_USUN) && okno == OKNO_INSTALATOR);
     case K1_KOM_WYLACZ:
         if (k->a == 1)

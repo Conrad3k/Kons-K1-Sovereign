@@ -1,11 +1,11 @@
 #!/bin/sh
 # Test 0.13.0 krok 3 (ADR 0058): tryb ratunkowy. Obraz USB wydania jako dysk SATA (K1 „zainstalowany”, start przez UEFI:
-# shim → GRUB → k1.efi), w miejscu B kopia miejsca A (jest „poprzednia wersja”), pendrive FAT32 na USB na raport.
+# shim → GRUB → k1.efi), w miejscu B kopia miejsca A (jak po instalacji: „zapasowa kopia”), pendrive FAT32 na USB na raport.
 #   1–2. „nieudany-1”, „nieudany-2”: maszyna bez karty graficznej (K1 nie pokaże obrazu), wyłączona po starcie nadzorcy —
 #      GRUB liczy starty (k1_licznik 1, 2)
 #   3. „ratunek”: trzeci start — menu GRUB-a z trybem ratunkowym jako domyślnym (10 s) → tryb ratunkowy: ekran
 #      ratunkowy (zrzut), cztery przyciski; NEGATYWNE: bez skarbca, pulpitu, sieci; „Zapisz raport na pendrive” →
-#      raport zapisany; „Uruchom poprzednią wersję” → grubenv k1_nowy=b, ponowne uruchomienie
+#      raport zapisany; „Uruchom zapasową kopię” → grubenv k1_nowy=b, ponowne uruchomienie
 #   4. „poprzednia”: GRUB próbuje miejsca B, K1 wstaje (pulpit), licznik wyzerowany przy pierwszym obrazie, po 15 s
 #      miejsce B potwierdzone
 # Na hoście: K1RAPORT.TXT na pendrivie (mtools) z wersją, grubenv (k1_licznik=2, k1_tryb=r), dyskami i logiem, od 0.14.8
@@ -71,9 +71,9 @@ if tryb.startswith("nieudany"):
 if tryb == "ratunek":
     sprawdz("ratunek: po dwóch nieudanych startach GRUB uruchamia tryb ratunkowy",
             czekaj(N + r"TRYB RATUNKOWY", czas=limit * 0.7))
-    m = czekaj(r"K1-LOGOWANIE: ekran ratunkowy: Uruchom K1 normalnie (\d+),(\d+); Uruchom poprzednią wersję \(([\d.]+)\) "
+    m = czekaj(r"K1-LOGOWANIE: ekran ratunkowy: Uruchom K1 normalnie (\d+),(\d+); Uruchom zapasową kopię \(([\d.]+)\) "
                r"(\d+),(\d+); Zapisz raport na pendrive (\d+),(\d+); Wyłącz komputer (\d+),(\d+)", czas=90)
-    sprawdz("ratunek: ekran ratunkowy z czterema przyciskami (poprzednia wersja z miejsca B)", m)
+    sprawdz("ratunek: ekran ratunkowy z czterema przyciskami (0.33.6: w miejscu B ta sama wersja — „zapasowa kopia”)", m)
     k0 = czekaj(r"K1-EKRAN: kursor (\d+),(\d+) ", czas=30)
     if not (m and k0):
         q.koniec()
@@ -90,7 +90,7 @@ if tryb == "ratunek":
             ile(r"K1-INSTALATOR: raport: zapisany") == 1)
     q.zrzut("raport")
     q.klik(int(m.group(4)), int(m.group(5)))
-    sprawdz("ratunek: „Uruchom poprzednią wersję” — miejsce B przy następnym starcie",
+    sprawdz("ratunek: „Uruchom zapasową kopię” — miejsce B przy następnym starcie",
             czekaj(N + r"tryb ratunkowy: poprzednia wersja \(miejsce b\)", czas=30))
     sprawdz("ratunek: ponowne uruchomienie", czekaj(N + r"zatrzymywanie usług", czas=60))
     sprawdz("ratunek: licznik nieudanych startów nie zerowany przez sam tryb ratunkowy (raport go widzi)",
@@ -151,7 +151,7 @@ if "$(command -v fsck.fat || echo /usr/sbin/fsck.fat)" -n "$STICK" >/dev/null 2>
 else
     echo "  [BŁĄD]  pendrive: fsck.fat znalazł błędy"; r=1
 fi
-# grubenv of the disk now: slot B confirmed, the counter empty (cleared by "Uruchom poprzednią wersję"), no rescue mode
+# grubenv of the disk now: slot B confirmed, the counter empty (cleared by "Uruchom zapasową kopię"), no rescue mode
 ENV=$(python3 -I -c 'import sys; f=open(sys.argv[1],"rb"); f.seek(1048576+1024+16); o=int.from_bytes(f.read(8),"little"); f.seek(1048576+o); print(" ".join(l.decode() for l in f.read(1024).split(b"\n") if l.startswith(b"k1_")))' "$DYSK")
 case " $ENV " in
     *" k1_slot=b "*" k1_licznik=2 "*) echo "  [BŁĄD]  grubenv po wszystkim: $ENV"; r=1 ;;

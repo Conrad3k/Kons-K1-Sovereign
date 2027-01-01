@@ -14,9 +14,10 @@
 #define ZNAK_TESTU "k1-test-powitanie"
 #define ZNAK_PLYTY "k1-test-plyta"
 
-/* K1_POWIT_*: a stick; else a medium with this very K1; else the disc — K1 has no driver of CD drives (jadro/k1.config), so
- * the ISO (a virtual machine) is what is left: the system runs, and neither its K1-EFI nor the disk the firmware started
- * from is anywhere. */
+static int z_systemem; /* the disc: its whole system is at hand (plyta.c) — the Instalator, the drivers and the zones have it */
+
+/* K1_POWIT_*: a stick (also one with the ISO written onto it); else a medium with this very K1; else the disc — what is left:
+ * the system runs, and neither its K1-EFI nor the disk the firmware started from is anywhere. */
 static int nosnik_startu(void)
 {
     struct k1_efi e;
@@ -24,7 +25,13 @@ static int nosnik_startu(void)
     char dysk[32];
     if (start_z_pendrive())
         return K1_POWIT_PENDRIVE;
-    return ratunek_nosnik(0, &e, &nazwa) < 0 && efi_dysk_startu(dysk) < 0 ? K1_POWIT_PLYTA : K1_POWIT_NIE;
+    if (ratunek_nosnik(0, &e, &nazwa) >= 0 || efi_dysk_startu(dysk) >= 0)
+        return K1_POWIT_NIE;
+    nazwa = plyta_wezel();
+    if (nazwa != NULL && !plyta_to_naped(nazwa))
+        return K1_POWIT_PENDRIVE;
+    z_systemem = nazwa != NULL;
+    return K1_POWIT_PLYTA;
 }
 
 static int k1_na_dysku; /* this start is the stick's first one and the disk's vault is closed */
@@ -67,15 +74,17 @@ void powitanie_nowy_gui(void)
         return;
     if (nosnik < 0) {
         nosnik = nosnik_startu();
-        k1_log(TAG, "K1 wystartował z: %s", nosnik == K1_POWIT_PENDRIVE ? "pendrive'a" : nosnik == K1_POWIT_PLYTA ? "płyty"
-                                                                                                                   : "dysku");
+        k1_log(TAG, "K1 wystartował z: %s", nosnik == K1_POWIT_PENDRIVE ? "pendrive'a"
+                                            : nosnik != K1_POWIT_PLYTA  ? "dysku"
+                                            : z_systemem                ? "płyty (z całym systemem)"
+                                                                        : "płyty");
         if (kopia_testowa() && !dysk_ze_znakiem(ZNAK_PLYTY))
             nosnik = wolno() ? K1_POWIT_PENDRIVE : K1_POWIT_NIE;
     }
     if (start_z_pendrive() && dane_na_dysku()) /* the computer's own K1, also when its desktop was never changed */
         nosnik = K1_POWIT_NIE;
     k = k1_komunikat_nowy(K1_KOM_POWITANIE, 0, nosnik, nosnik != K1_POWIT_NIE && stan_skarbca == K1_SKARB_TRWALY,
-                          nosnik == K1_POWIT_PENDRIVE && k1_na_dysku, 0, 0);
+                          nosnik == K1_POWIT_PENDRIVE && k1_na_dysku, nosnik == K1_POWIT_PLYTA && z_systemem, 0);
     if (k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1) != 0)
         k1_log(TAG, "powitanie: gui nie przyjęło wiadomości");
 }

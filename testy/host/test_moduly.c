@@ -235,11 +235,40 @@ static void test_negatywne(void)
     }
 }
 
+/* A second graphics card does not bring radeon or nouveau, its other drivers and the first card do. */
+static void test_druga_karta(void)
+{
+    static struct bud b;
+    static uint8_t _Alignas(8) buf[16384];
+    struct k1_mod_indeks idx;
+    uint32_t cele[16];
+    uint32_t amd = dodaj_mod(&b, "amdgpu", "moduly/amdgpu.ko"), rad = dodaj_mod(&b, "radeon", "moduly/radeon.ko");
+    uint32_t nou = dodaj_mod(&b, "nouveau", "moduly/nouveau.ko");
+    const char *stara = "pci:v00001002d00006840sv0000103Csd000017F1bc03sc00i00";
+    const char *nvidia = "pci:v000010DEd00002520sv00001043sd0000168Fbc03sc00i00";
+    char druga[128];
+    size_t n;
+    dodaj_wz(&b, "pci:v00001002d00001681sv*sd*bc*sc*i*", amd);
+    dodaj_wz(&b, "pci:v00001002d00006840sv*sd*bc*sc*i*", rad);
+    dodaj_wz(&b, "pci:v000010DEd*sv*sd*bc03sc*i*", nou);
+    n = zloz(&b, buf, sizeof buf);
+    EXPECT(k1_moduly_otworz(buf, n, &idx) == 0);
+    EXPECT(k1_moduly_dopasuj(&idx, stara, cele, 0, 16) == 1 && cele[0] == rad);
+    EXPECT(k1_moduly_dopasuj(&idx, nvidia, cele, 0, 16) == 1 && cele[0] == nou);
+    snprintf(druga, sizeof druga, "%c%s", K1_LAD_DRUGA, stara);
+    EXPECT(k1_moduly_dopasuj(&idx, druga, cele, 0, 16) == 0);
+    snprintf(druga, sizeof druga, "%c%s", K1_LAD_DRUGA, nvidia);
+    EXPECT(k1_moduly_dopasuj(&idx, druga, cele, 0, 16) == 0);
+    EXPECT(k1_moduly_dopasuj(&idx, "-pci:v00001002d00001681sv00001043sd0000168Fbc03sc80i00", cele, 0, 16) == 1 && cele[0] == amd);
+    EXPECT(k1_moduly_dopasuj(&idx, "-", cele, 0, 16) == 0 && k1_moduly_dopasuj(&idx, "", cele, 0, 16) == 0);
+}
+
 int main(void)
 {
     test_wzorzec();
     test_poprawny_i_plan();
     test_cykl();
     test_negatywne();
+    test_druga_karta();
     return K1_TEST_KONIEC("test_moduly");
 }

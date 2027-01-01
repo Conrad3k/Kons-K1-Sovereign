@@ -7,6 +7,8 @@
  *                                                     slots' size since 0.10.9 step 4b — 768 MiB, 128 MiB before)
  *   podpisz start PLIK                                the manifest of the boot files (format 3, ADR 0038) of the
  *                                                     K1-EFI image PLIK into its slot A, beside the slot manifest
+ *   podpisz plyta ISO EFI_BAJTY OD:POZ:DLUGOSC…       the block of K1's disc (k1_plyta.h, ADR 0136) into the finished ISO:
+ *                                                     the parts of its K1-EFI, in order
  *
  * The key: environment variable K1_KLUCZ_PODPISU = 32 random bytes in base64 (the GitHub Actions
  * secret of the same name; never in the repository). Without it the build is a developer build:
@@ -21,6 +23,7 @@
 #include "k1_fat32.h"
 #include "klucz.h"
 #include "k1_manifest.h"
+#include "k1_plyta.h"
 #include "k1_uklad.h"
 #include "monocypher.h"
 
@@ -214,8 +217,37 @@ static int start(const char *plik)
     return 0;
 }
 
+static int plyta(const char *iso, const char *bajty, char **czesci, int n)
+{
+    struct k1_plyta p = { .bajty = strtoull(bajty, NULL, 10), .n = (uint32_t)n }, r;
+    uint8_t b[K1_PLYTA_BAJTY], stary[K1_PLYTA_BAJTY];
+    int fd = open(iso, O_RDWR), i;
+    off_t rozm = fd < 0 ? -1 : lseek(fd, 0, SEEK_END);
+    for (i = 0; i < n && i < K1_PLYTA_CZESCI; i++) {
+        unsigned long long od, poz, dl;
+        if (sscanf(czesci[i], "%llu:%llu:%llu", &od, &poz, &dl) != 3)
+            return 1;
+        p.c[i] = (struct k1_plyta_czesc){ od, poz, dl };
+    }
+    k1_plyta_zbuduj(&p, b);
+    if (rozm <= 0 || n > K1_PLYTA_CZESCI || k1_plyta_czytaj(b, (uint64_t)rozm, &r) != 0) {
+        fprintf(stderr, "podpisz plyta: niepoprawny opis (%d części, najwyżej %d)\n", n, K1_PLYTA_CZESCI);
+        return 1;
+    }
+    if (pread(fd, stary, sizeof stary, K1_PLYTA_OFF) != (ssize_t)sizeof stary)
+        return 1;
+    for (i = 0; i < (int)sizeof stary; i++)
+        if (stary[i] != 0) {
+            fprintf(stderr, "podpisz plyta: miejsce na opis w obszarze systemowym ISO jest zajęte\n");
+            return 1;
+        }
+    return pwrite(fd, b, sizeof b, K1_PLYTA_OFF) == (ssize_t)sizeof b && close(fd) == 0 ? 0 : 1;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc >= 5 && strcmp(argv[1], "plyta") == 0)
+        return plyta(argv[2], argv[3], argv + 4, argc - 4);
     if (argc == 2 && strcmp(argv[1], "klucz-publiczny") == 0)
         return klucz_publiczny();
     if (argc == 3 && strcmp(argv[1], "start") == 0)
@@ -227,6 +259,6 @@ int main(int argc, char **argv)
     if (argc == 7 && strcmp(argv[1], "uklad") == 0)
         return uklad(argv[2], argv[3], argv[4], argv[5], argv[6]);
     fprintf(stderr, "użycie: podpisz klucz-publiczny | slot PLIK WERSJA WYDANIE FAT_BAJTY | "
-                    "grubenv PLIK | uklad PLIK GRUBENV_OFF A_OFF B_OFF | start PLIK\n");
+                    "grubenv PLIK | uklad PLIK GRUBENV_OFF A_OFF B_OFF | start PLIK | plyta ISO EFI_BAJTY OD:POZ:DLUGOSC…\n");
     return 2;
 }

@@ -6,8 +6,8 @@
 "$K1_REPO/scripts/zbuduj-musl.sh"
 "$K1_REPO/scripts/zbuduj-obraz.sh"
 "$K1_REPO/scripts/zbuduj-k1efi.sh"
-"$K1_REPO/scripts/zbuduj-iso.sh"
 "$K1_REPO/scripts/zbuduj-usb.sh"
+"$K1_REPO/scripts/zbuduj-iso.sh" # the same K1-EFI as on the stick (0.33.6, ADR 0136), so after it
 # 0.13.0 step 4 (ADR 0059): the same images with k1-test.efi (the log on the serial port) for the tests in QEMU
-"$K1_REPO/scripts/zbuduj-iso.sh" --test
 "$K1_REPO/scripts/zbuduj-usb.sh" --test
+"$K1_REPO/scripts/zbuduj-iso.sh" --test

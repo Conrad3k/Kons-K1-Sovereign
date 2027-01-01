@@ -1,7 +1,7 @@
 /* K1 — host test of what the windows of the writing program may ask nadzorca for (src/nadzorca/inst_prawa.c; 0.10.5
  * step 1, T1). NEGATIVE: Ustawienia never installs (wipes a disk), never turns on Secure Boot, never powers off and
  * restarts only after its finished update (0.13.0 step 4: a report is no such job — instalacja.c); Instalator never
- * updates nor writes the report; nobody else is a window; unknown types refused. */
+ * updates; nobody else is a window; unknown types refused. */
 #include "k1_test_host.h"
 #include "inst_prawa.h"
 
@@ -24,9 +24,10 @@ int main(void)
     EXPECT(!moze(OKNO_USTAWIENIA, K1_KOM_INST_START, K1_INST_OBOK, 0, 0)); /* NEGATIVE: Ustawienia never change a table */
     EXPECT(!moze(OKNO_USTAWIENIA, K1_KOM_INST_START, K1_INST_USUN, 0, 0));
     EXPECT(!moze(OKNO_USTAWIENIA, K1_KOM_INST_START, K1_INST_INSTALUJ, 1, 1));
-    /* 0.13.0 step 4: the report onto a USB stick — Ustawienia → Informacje only (the rescue mode asks by OCHRONA) */
+    /* 0.13.0 step 4: the report onto a USB stick — Ustawienia → Informacje and, 0.33.6, Instalator after a failure (the
+     * rescue mode asks by OCHRONA) */
     EXPECT(moze(OKNO_USTAWIENIA, K1_KOM_INST_START, K1_INST_RAPORT, 0, 0));
-    EXPECT(!moze(OKNO_INSTALATOR, K1_KOM_INST_START, K1_INST_RAPORT, 0, 0));
+    EXPECT(moze(OKNO_INSTALATOR, K1_KOM_INST_START, K1_INST_RAPORT, 0, 0) && !moze(OKIEN, K1_KOM_INST_START, K1_INST_RAPORT, 0, 0));
     EXPECT(!moze(OKNO_USTAWIENIA, K1_KOM_INST_START, K1_INST_SIEC_ZAINSTALUJ, 0, 0)); /* NEGATIVE: nadzorca's own jobs */
     /* restart: after a finished job; Instalator also for MokManager */
     EXPECT(!moze(OKNO_USTAWIENIA, K1_KOM_WYLACZ, 1, 0, 0));

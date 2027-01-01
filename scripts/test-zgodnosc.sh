@@ -5,9 +5,14 @@
 #     2. karta Wi-Fi, która udaje płytę ze sterownikami (0bda:1a2b, testy/qemu/k1usb.py): K1 wysyła dwie komendy „wysuń płytę”
 #        (co do bajtu) i nic więcej, karta wraca pod innym numerem
 #     3. karta Wi-Fi bez sterownika: na liście kart „Brak sterownika” z identyfikatorem; wyjęta znika
+#        (0.33.6, ADR 0138: Ustawienia → Informacje też o niej mówią, „Bez sterownika”)
 #     4. NEGATYWNY: urządzenie o innym numerze nie dostaje od K1 żadnej komendy
+#   przebieg „sluchawki” (0.33.6, ADR 0138; karta dźwiękowa na USB obok wbudowanej, każda nagrywa do swojego pliku WAV): czeka na
+#     zgodę; NEGATYWNY: „Nie pozwalaj” — wyłączona; inne słuchawki, „Pozwól” — próba gra w nich, w karcie komputera cisza; wyjęte —
+#     gra znowu karta komputera
 #   przebieg „starszy” (komputer sprzed ok. 2010 r.): dysk za kontrolerem IDE (ata_piix) z danymi K1, mysz i klawiatura na USB 1.1
 #     (uhci_hcd), bez PS/2: pulpit, otwarcie okna myszą i pisanie na klawiaturze
+# Same wybrane przebiegi: K1_PRZEBIEGI="sluchawki" scripts/test-zgodnosc.sh (CI — zawsze wszystkie).
 # Dowody: build/testy/zgodnosc-*.log, zrzuty build/testy/zgodnosc-*.png. Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
@@ -19,6 +24,7 @@ ZNAK=$OBR/znak.img
 dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
 r=0
 
+chce() { case " ${K1_PRZEBIEGI:-usb sluchawki starszy} " in *" $1 "*) return 0 ;; esac; return 1; }
 maszyna() { # NAZWA DODATKI [OPCJE uruchom-qemu.sh] — in the background; QPID, LOG, MON
     LOG=$TESTY/zgodnosc-$1.log MON=$TESTY/zgodnosc-$1.sock
     d=$2; shift 2
@@ -28,6 +34,7 @@ maszyna() { # NAZWA DODATKI [OPCJE uruchom-qemu.sh] — in the background; QPID,
     QPID=$!
 }
 
+if chce usb; then
 echo "[k1] test zgodność (0.32.3): karty sieciowe na USB — telefon, „płyta ze sterownikami”, brak sterownika"
 UDAWANE=$TESTY/zgodnosc-u.sock TELEFON=$TESTY/zgodnosc-t.sock
 rm -f "$UDAWANE" "$TELEFON"
@@ -35,7 +42,7 @@ maszyna usb "-device qemu-xhci,id=xhci
              -chardev socket,id=telefon,path=$TELEFON,server=on,wait=off -device usb-redir,chardev=telefon,bus=xhci.0
              -chardev socket,id=udawane,path=$UDAWANE,server=on,wait=off -device usb-redir,chardev=udawane,bus=xhci.0"
 K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I - "$LOG" "$MON" "$TESTY" "$CZAS" "$UDAWANE" "$TELEFON" <<'PY' || r=1
-import os, sys
+import os, re, sys
 sys.path.insert(0, os.environ["K1_TESTY_PY"])
 from k1qemu import Maszyna
 from k1siec import Router
@@ -91,6 +98,8 @@ u = Usb(udawane, 0x0bda, 0xffe1, "802.11ax NIC", (0xff, 0xff, 0xff))
 sprawdz("karta Wi-Fi bez sterownika na liście: „Brak sterownika” i identyfikator",
         czekaj(r"K1-USTAWIENIA: sieć: .*Karta Wi-Fi USB 0bda:ffe1: Brak sterownika", czas=60))
 q.zrzut("bez-sterownika", gdy=lambda w, h, px: True)
+sprawdz("(0.33.6) Ustawienia → Informacje: „Bez sterownika” z kartą sieciową", q.czekaj_na(lambda: any(
+    int(m) & 8 for m in re.findall(r"K1-USTAWIENIA: informacje: \d+ urządzeń bez sterownika \(rodzaje (\d+)\)", q.tekst())), czas=30))
 BEZ_NIEJ = r"K1-USTAWIENIA: sieć: Telefon: internet przez USB 18d1:4ee3: Połączono; szczegóły"
 n = q.ile(BEZ_NIEJ)
 u.wypnij()
@@ -100,7 +109,77 @@ q.czysty_log()
 q.koniec()
 PY
 zamknij_qemu "$MON" $QPID
+fi
 
+if chce sluchawki; then
+echo "[k1] test zgodność (0.33.6): słuchawki na USB — zgoda, granie przez nie, wyjęcie"
+WAV=$TESTY/zgodnosc-sluchawki
+maszyna sluchawki "-device qemu-xhci,id=xhci -audiodev wav,id=wbud,path=$WAV-wbudowana.wav,out.frequency=48000,out.channels=2,out.format=s16
+                   -device ich9-intel-hda,id=hda -device hda-output,audiodev=wbud,bus=hda.0
+                   -audiodev wav,id=usb,path=$WAV-usb.wav,out.frequency=48000,out.channels=2,out.format=s16"
+K1_TESTY_PY="$K1_REPO/testy/qemu" python3 -I - "$LOG" "$MON" "$TESTY" "$CZAS" "$WAV" <<'PY' || r=1
+import array, os, sys
+sys.path.insert(0, os.environ["K1_TESTY_PY"])
+from k1qemu import Maszyna
+log, mon, out, limit, wav = sys.argv[1:6]
+q = Maszyna(log, mon, out, float(limit), "zgodnosc-sluchawki")
+czekaj, sprawdz = q.czekaj, q.sprawdz
+OK, DLA_USLUGI = "Okienko paska", r"K1-NADZORCA: dźwięk: karta (\d+), urządzenie \d+ dla usługi dźwięku"
+
+
+def szczyt(ktora):
+    """The loudest sample of a card's file (QEMU writes it as it plays)."""
+    with open(f"{wav}-{ktora}.wav", "rb") as f:
+        d = f.read()[44:]
+    return max(array.array("h", d[:len(d) // 2 * 2]), default=0)
+
+
+if not sprawdz("pulpit gotowy, opis ekranu", czekaj(r"K1-GUI: pulpit gotowy", czas=300) and
+               q.czekaj_na_element("Pasek", "Start", czas=120)):
+    q.koniec()
+sprawdz("karta wbudowana w komputer", czekaj(DLA_USLUGI + r"(?! \(USB\))", czas=60))
+q.cisza(r"K1-NADZORCA: dźwięk: nowa karta", 32)  # a card of K1's first 30 s was in the computer: no question
+
+
+def okienko(n):
+    o = czekaj(r"K1-GUI: okienko \(nowa karta dźwiękowa\): Pozwól (\d+),(\d+); Nie pozwalaj (\d+),(\d+)", od=n, czas=60)
+    q.cisza(r"K1-NADZORCA: dźwięk: nowe karty USB", 1)  # a click in the window's first moments does not count (gui)
+    return o
+
+
+q.monitor("device_add usb-audio,id=obca,bus=xhci.0,audiodev=usb,serial=k1-obca")
+o = okienko(0)
+sprawdz("słuchawki na USB: nowa karta dźwiękowa czeka na zgodę", o and " (USB)" not in q.tekst())
+q.zrzut("zgoda", gdy=lambda w, h, px: True)
+if o:
+    q.klik(int(o.group(3)), int(o.group(4)))
+sprawdz("NEGATYWNY: „Nie pozwalaj” — karta zostaje wyłączona", czekaj(r"K1-NADZORCA: dźwięk: nowe karty USB \(1\): Nie pozwalaj", czas=20) and
+        q.cisza(DLA_USLUGI + r" \(USB\)", 5))
+q.monitor("device_del obca")
+czekaj(r"usb \d-\d: USB disconnect", czas=20)
+n = q.ile(r"K1-GUI: okienko \(nowa karta dźwiękowa\): Pozwól")
+q.monitor("device_add usb-audio,id=moje,bus=xhci.0,audiodev=usb,serial=k1-moje")
+o = okienko(n)
+sprawdz("inne słuchawki: pytanie jeszcze raz", o)
+if o:
+    q.klik(int(o.group(1)), int(o.group(2)))
+sprawdz("„Pozwól”: K1 gra przez słuchawki", czekaj(DLA_USLUGI + r" \(USB\)", czas=60) and
+        czekaj(r"K1-DZWIEK: karta \d+, urządzenie \d+: odtwarzanie „USB Audio", czas=30))
+q.klik_w("Pasek górny", "Dźwięk")
+q.czekaj_na_element(OK, "Odtwórz próbę", czas=30)
+q.klik_w(OK, "Odtwórz próbę")
+sprawdz("próba zagrana w słuchawkach (plik WAV), w karcie komputera cisza", czekaj(r"K1-GUI: próba: zagrana", czas=60) and
+        q.czekaj_na(lambda: szczyt("usb") > 300, czas=30) and szczyt("wbudowana") == 0, f"{szczyt('usb')}, {szczyt('wbudowana')}")
+n = q.ile(DLA_USLUGI + r"(?! \(USB\))")
+q.monitor("device_del moje")
+sprawdz("słuchawki wyjęte: gra znowu karta komputera", czekaj(DLA_USLUGI + r"(?! \(USB\))", od=n, czas=60))
+q.czysty_log()
+q.koniec()
+PY
+zamknij_qemu "$MON" $QPID
+fi
+
+if chce starszy; then
 echo "[k1] test zgodność (0.32.3): starszy komputer — dysk IDE, mysz i klawiatura na USB 1.1, bez PS/2"
 DANE=$OBR/dane.img
 rm -f "$DANE"; truncate -s 2G "$DANE"
@@ -132,5 +211,6 @@ q.czysty_log()
 q.koniec()
 PY
 zamknij_qemu "$MON" $QPID
+fi
 if [ $r -eq 0 ]; then info "zgodność: OK"; else echo "[k1] zgodność: BŁĄD (logi: $TESTY/zgodnosc-*.log)"; fi
 exit $r

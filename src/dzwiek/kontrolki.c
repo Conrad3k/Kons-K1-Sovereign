@@ -41,6 +41,7 @@ static struct {
 } gniazda[GNIAZDA_MAKS];
 static unsigned n_gniazd;
 static int sluchawki, mikrofon;           /* something is in a headphone jack; in a microphone jack (0.13.5) */
+static int usb;                           /* a card from USB (sound/usb): headphones, as far as K1 knows */
 static int test_sluchawki;                /* the test program said so (QEMU's codec has no jacks) */
 
 /* The outputs: "<name> Playback Switch" / "<name> Playback Volume" (sound/hda/codecs/generic.c, the vmaster "Master"). */
@@ -59,6 +60,8 @@ static void drukowalne(unsigned char *s, size_t n)
 static int wyjscie(const unsigned char *nazwa, int rodzaj)
 {
     const char *koniec = rodzaj ? " Playback Volume" : " Playback Switch";
+    if (usb)
+        return k1_dzw_kontrolka_usb((const char *)nazwa, rodzaj);
     if (strcmp((const char *)nazwa, rodzaj ? "Capture Volume" : "Capture Switch") == 0)
         return 1;
     for (size_t i = 0; i < sizeof wyjscia / sizeof wyjscia[0]; i++) {
@@ -69,7 +72,8 @@ static int wyjscie(const unsigned char *nazwa, int rodzaj)
     return 0;
 }
 
-/* The value of 0 dB from its dB scale (TLV DB_SCALE: min and step in 1/100 dB), within min..max; without one: max. */
+/* The value of 0 dB from its dB scale (TLV DB_SCALE: min and step in 1/100 dB; DB_MINMAX of a USB card: both ends, a straight
+ * line between them), within min..max; without one: max. */
 static long zero_db(int fd, const struct snd_ctl_elem_info *in)
 {
     unsigned bufor[2 + 8];
@@ -80,9 +84,16 @@ static long zero_db(int fd, const struct snd_ctl_elem_info *in)
     t->numid = in->id.numid;
     t->length = sizeof bufor - sizeof *t;
     if (!(in->access & SNDRV_CTL_ELEM_ACCESS_TLV_READ) || ioctl(fd, (int)SNDRV_CTL_IOCTL_TLV_READ, t) != 0 ||
-        t->tlv[0] != SNDRV_CTL_TLVT_DB_SCALE || t->tlv[1] < 8)
+        t->tlv[1] < 8)
         return max;
     min_db = (int)t->tlv[2];
+    if (t->tlv[0] == SNDRV_CTL_TLVT_DB_MINMAX || t->tlv[0] == SNDRV_CTL_TLVT_DB_MINMAX_MUTE) {
+        int max_db = (int)t->tlv[3];
+        return max_db <= 0 || max <= min ? max : min_db >= 0 ? min
+               : min + (long)((long long)(max - min) * -(long long)min_db / ((long long)max_db - min_db));
+    }
+    if (t->tlv[0] != SNDRV_CTL_TLVT_DB_SCALE)
+        return max;
     krok = (int)(t->tlv[3] & SNDRV_CTL_TLVD_DB_SCALE_MASK);
     if (krok <= 0 || min_db >= 0)
         return min_db >= 0 ? min : max;
@@ -178,7 +189,7 @@ int kontrolki_fd(void)
 
 int kontrolki_wyjscie(void)
 {
-    return sluchawki || test_sluchawki ? K1_DZW_WYJSCIE_SLUCHAWKI : K1_DZW_WYJSCIE_GLOSNIKI;
+    return sluchawki || test_sluchawki || (usb && kfd >= 0) ? K1_DZW_WYJSCIE_SLUCHAWKI : K1_DZW_WYJSCIE_GLOSNIKI;
 }
 
 void kontrolki_test_sluchawki(int sa)
@@ -232,7 +243,8 @@ void kontrolki_przyjmij(int fd)
     kontrolki_zapomnij(); /* nadzorca sends them with a card the service does not have yet */
     memset(&karta, 0, sizeof karta);
     memset(&lista, 0, sizeof lista);
-    if (ioctl(fd, (int)SNDRV_CTL_IOCTL_CARD_INFO, &karta) == 0) {
+    usb = ioctl(fd, (int)SNDRV_CTL_IOCTL_CARD_INFO, &karta) == 0 && strcmp((const char *)karta.driver, "USB-Audio") == 0;
+    if (karta.name[0] != '\0') {
         drukowalne(karta.name, sizeof karta.name);
         drukowalne(karta.mixername, sizeof karta.mixername);
         k1_log(TAG, "karta %d: „%s”, kodek „%s”", karta.card, (const char *)karta.name, (const char *)karta.mixername);

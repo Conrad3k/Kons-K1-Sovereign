@@ -10,6 +10,7 @@ int stan = S_SZUKAM;
 struct dysk dyski[K1_INST_DYSKI_MAKS];
 int32_t sb = -1, sbk, sb_prawdziwy, sb_wynik;
 int raid;
+int z_plyty;
 int n_dyskow, zrodlo, wybrany = -1, procent, etap, wynik, wpis;
 char pole[64];
 size_t pole_dl;
@@ -119,6 +120,7 @@ void przyciski(struct k1_przycisk p[2])
         break;
     case S_BLAD:
         e1 = T("Wróć");
+        e2 = T("Zapisz raport na pendrive"); /* 0.33.6 (ADR 0135) */
         break;
     default:
         break;

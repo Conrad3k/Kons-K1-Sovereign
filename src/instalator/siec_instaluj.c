@@ -20,11 +20,13 @@
 #include "monocypher.h"
 #include "siec.h"
 #include "start.h"
+#include "system.h"
+#include "urzadzenia.h"
 
 #define TAG "K1-INSTALATOR"
 #define KAWALEK (1u << 20)
 
-static uint8_t bufor[KAWALEK], bufor2[KAWALEK];
+static uint8_t bufor[KAWALEK];
 
 /* The release's K1-EFI as the package holds it: the front and the back in memory, zeros elsewhere (the slots and
  * grubenv: start.c never reads them — they stay where they are on the disk). */
@@ -161,49 +163,22 @@ koniec:
                                                                                                               : K1_INST_BLAD_ZAPIS;
 }
 
-/* `n` bytes from `od` to `cel` on the disk, read back and compared. Progress p_od..p_do %. */
-static int kopiuj(uint64_t od, uint64_t n, uint64_t cel, int p_od, int p_do)
-{
-    uint64_t i;
-    for (i = 0; i < n; i += KAWALEK) {
-        size_t ile = n - i < KAWALEK ? (size_t)(n - i) : KAWALEK;
-        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0 || k1_pisz_calosc(FD_CEL, bufor, ile, cel + i) != 0 ||
-            ((i + ile) % (16u * KAWALEK) == 0 && fdatasync(FD_CEL) != 0))
-            return K1_INST_BLAD_ZAPIS;
-        etap(p_od + (int)((uint64_t)(p_do - p_od) * (i + ile) / n / 2), K1_INST_ETAP_KOPIA);
-    }
-    if (fdatasync(FD_CEL) != 0)
-        return K1_INST_BLAD_ZAPIS;
-    for (i = 0; i < n; i += KAWALEK) {
-        size_t ile = n - i < KAWALEK ? (size_t)(n - i) : KAWALEK;
-        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0 || k1_czytaj_calosc(FD_CEL, bufor2, ile, cel + i) != 0)
-            return K1_INST_BLAD_ZAPIS;
-        if (memcmp(bufor, bufor2, ile) != 0)
-            return K1_INST_BLAD_SPRAWDZ;
-        etap(p_od + (int)((uint64_t)(p_do - p_od) * (n + i + ile) / n / 2), K1_INST_ETAP_SPRAWDZANIE);
-    }
-    return 0;
-}
-
 /* grubenv: try slot `slot` once on the next start (written, read back). */
 static int sprobuj(const struct siec_dysk *d, int slot)
 {
-    uint8_t env[K1_GRUBENV_BAJTY], env2[K1_GRUBENV_BAJTY];
+    uint8_t env[K1_GRUBENV_BAJTY];
     struct k1_grubenv g = d->e.env;
     g.nowy = "ab"[slot];
     g.proba = 0;
     if (g.slot != 'b')
         g.slot = 'a';
     k1_grubenv_zbuduj(&g, env);
-    if (k1_pisz_calosc(FD_CEL, env, sizeof env, d->e.uklad.grubenv_off) != 0 || fdatasync(FD_CEL) != 0 ||
-        k1_czytaj_calosc(FD_CEL, env2, sizeof env2, d->e.uklad.grubenv_off) != 0 || memcmp(env, env2, sizeof env) != 0)
-        return K1_INST_BLAD_ZAPIS;
-    return 0;
+    return zapisz_maly(env, sizeof env, d->e.uklad.grubenv_off, "zapis grubenv");
 }
 
 int siec_zainstaluj(const struct siec_dysk *d, int test, int teraz)
 {
-    static uint8_t man[2 * K1_MANIFEST_BAJTY];
+    static uint8_t man[SYSTEM_MANIFESTY];
     uint64_t slot = d->e.uklad.slot_off[d->wolne], od = d->pocz + K1_POCZ_PACZKA_OFF;
     uint8_t s[32], zera[K1_POCZ_ZNAK];
     struct k1_paczka p;
@@ -224,16 +199,11 @@ int siec_zainstaluj(const struct siec_dysk *d, int test, int teraz)
     if (r != 0)
         return r;
     k1_log(TAG, "zainstaluj: system %s do miejsca %c; działający system i dane nietknięte", p.slot.tekst, "ab"[d->wolne]);
-    memset(man, 0, sizeof man); /* the slot names no system while it is written */
-    if (k1_pisz_calosc(FD_CEL, man, sizeof man, slot + k1_slot_man_off(d->e.uklad.slot_bajty)) != 0)
-        return K1_INST_BLAD_ZAPIS;
-    r = kopiuj(od + k1_paczka_slot_od(), p.slot_bajty, slot, 40, 94);
-    if (r != 0)
-        return r;
     memcpy(man, p.man_slot, K1_MANIFEST_BAJTY);
     memcpy(man + K1_MANIFEST_BAJTY, p.man_start, K1_MANIFEST_BAJTY);
-    if (k1_pisz_calosc(FD_CEL, man, sizeof man, slot + k1_slot_man_off(d->e.uklad.slot_bajty)) != 0 || fdatasync(FD_CEL) != 0)
-        return K1_INST_BLAD_ZAPIS;
+    r = system_do_slotu(FD_CEL, od + k1_paczka_slot_od(), &p.slot, man, slot, d->e.uklad.slot_bajty, 40, 96);
+    if (r != 0)
+        return r;
     r = sprobuj(d, d->wolne);
     if (r != 0)
         return r;

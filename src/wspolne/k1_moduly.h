@@ -16,6 +16,7 @@
 #define K1_MOD_INDEKS_MAKS (4u * 1024u * 1024u)
 #define K1_MOD_ALIAS_MAKS 2048u
 #define K1_LAD_PACZKA_MAKS 65536u /* max bytes of NUL-separated modalias batch in K1_KOM_LAD_ALIAS */
+#define K1_LAD_DRUGA '-'          /* before the alias of a graphics card the computer did not start its screen on (ADR 0138) */
 #define K1_LAD_DM_MAKS 1023
 #define K1_LAD_HWSIM_MAKS 16
 
@@ -78,7 +79,9 @@ int k1_moduly_wzorzec(const char *wzorzec, const char *tekst);
 /* Finds a module by normalized name (underscores); returns index 0..n_modulow-1, or -1 if absent. */
 int k1_moduly_znajdz_nazwe(const struct k1_mod_indeks *idx, const char *nazwa);
 
-/* Appends all distinct module indices matching `alias` to `out` (up to `maks`). Returns new count. */
+/* Appends all distinct module indices matching `alias` to `out` (up to `maks`). Returns new count. An alias after K1_LAD_DRUGA
+ * (a second graphics card) brings no driver without a bridge to the zones (K1_RODZINY_KART: BEZ — nouveau, radeon, xe): such a
+ * card in a laptop would draw nothing for K1, and waking it up is where those drivers hang. */
 unsigned k1_moduly_dopasuj(const struct k1_mod_indeks *idx, const char *alias, uint32_t *out, unsigned ile, unsigned maks);
 
 /* Computes load order for `cele[0..n_celow-1]`: hard deps, pre-softdeps, module itself, post-softdeps.

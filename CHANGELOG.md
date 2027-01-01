@@ -11,6 +11,108 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.6] BETA — 2027-01-01
+
+**An installer that does not give up on a weak disk, memory that follows the window you are looking at, and a lot more hardware. K1 tries the disk before it wipes anything, repeats failed writes, goes on after an interruption and keeps a second copy of the system. The ISO image now holds everything: you can install from it, with the drivers and the Browser. Sessions get memory at once, by importance. New: USB headphones and sound cards, more Wi-Fi cards, touchpads, laptop speakers and virtual machines.**
+
+The last big step before 0.34.0 (#218). Many of the new drivers have not been tried on real hardware yet (RYZYKA R153): reports are welcome, and Settings → About now says which devices have no driver.
+
+### Added
+- **The full ISO (#205, ADR 0136).** The disc holds the same K1-EFI partition as the USB image: K1 can be installed from it, in a virtual machine too, and has all its drivers and the Browser. The same ISO written to a USB stick works the same way.
+- **A spare copy of the system (ADR 0135).** Installing writes K1 to both A/B slots. When one of them cannot be read, GRUB starts the other, and the rescue screen offers “Start the spare copy”.
+- **USB headphones, microphones and speakers (ADR 0138).** They work after your consent, like a new keyboard; the last one plugged in plays, and when it is gone the computer's own card plays again.
+- **More hardware (ADR 0138).** Wi-Fi: Qualcomm 6/6E/7 (ath11k, ath12k), Broadcom (brcmfmac), Marvell. Touchpads: Elan, Synaptics over SMBus, Alps. Speaker amplifiers of laptops from about 2021: Cirrus CS35L41 and CS35L56, TI TAS2781. Older USB–Ethernet adapters. The picture, without fast graphics, on Intel Lunar Lake and Arc Battlemage, Radeons older than GCN and NVIDIA up to RTX 30. Virtual machines: Hyper-V, PVSCSI and LSI Logic disks.
+- **“No driver” in Settings → About:** the devices of this computer K1 cannot use yet.
+
+### Changed
+- **Installing and updating a disk (ADR 0135).** The disk is tried before it is wiped: one that refuses writes is turned down with its data untouched. Writes go straight to the disk, are repeated up to four times and compared at the end; an interrupted installation goes on where it stopped. Only the used part of the system is copied. When something fails, the window says what, where and why, whether the disk is empty now, and saves a report to a USB stick. A disk that stays silent is named while K1 waits for it.
+- **Memory of sessions (ADR 0137).** The session in front has priority, then those you can see, those that play sound, and hidden ones. K1 divides memory the moment you change windows or programs start waiting for it, not once a second. A hidden session packs its memory before K1 closes anything, and is asked to close before it is ended. One balloon that does not answer no longer holds up the others.
+- **Driver loading (ADR 0138).** A driver that hangs or fails no longer stops the rest, and the desktop waits for drivers 30 seconds at most. I2C touchpads are built into the kernel, so they also work on the rescue screen.
+
+### Fixed
+- A damaged `grubenv` no longer stops an update from a USB stick; it is written anew.
+- Settings → Updates shows the whole reason of a failed write instead of cutting it.
+
+### Under the hood
+- New modules `src/instalator/zapis.c`, `src/nadzorca/plyta.c`, `zgoda_usb.c`, `sprzet_brak.c`, `src/strefa/waznosc.c`; new messages `STREFA_WAZNOSC` and `SPRZET_BRAK`; PSI in both kernels; the disc's “K1P1” block with fuzzing. A new test installs K1 on a disk that refuses writes, breaks in one place, loses power or stays silent (`scripts/test-awaria-zapisu.sh`).
+- `jadro/pliki-wzmacniaczy.txt`: the amplifiers' files, separate for each laptop model, written by `scripts/pliki-wzmacniaczy.py`.
+- Not in this version: internet from an iPhone and from LTE modems (they need their own pairing and login programs), Intel SOF sound, cameras.
+
+### Po polsku
+
+**Instalator, który nie poddaje się na słabym dysku, pamięć, która idzie za oknem, na które patrzysz, i dużo więcej sprzętu. K1 próbuje dysk, zanim cokolwiek z niego zniknie, powtarza nieudane zapisy, po przerwaniu idzie dalej i trzyma drugą kopię systemu. Obraz ISO ma teraz wszystko: można z niego instalować, ze sterownikami i Przeglądarką. Sesje dostają pamięć od razu, według ważności. Nowe: słuchawki i karty dźwiękowe na USB, więcej kart Wi-Fi, gładzików, głośników laptopów i maszyn wirtualnych.**
+
+Ostatni duży krok przed 0.34.0 (#218). Wielu nowych sterowników nikt jeszcze nie sprawdził na prawdziwym sprzęcie (RYZYKA R153): zgłoszenia mile widziane, a Ustawienia → Informacje mówią teraz, które urządzenia nie mają sterownika.
+
+Opis w K1: Pewniejszy instalator z zapasową kopią systemu, instalacja z obrazu ISO, pamięć sesji według ważności okien, słuchawki na USB i sterowniki do wielu nowych kart Wi-Fi, gładzików i głośników.
+
+### Dodane
+- **Pełne ISO (#205, ADR 0136).** Płyta ma tę samą partycję K1-EFI co obraz USB: można z niej zainstalować K1, także w maszynie wirtualnej, i ma wszystkie sterowniki oraz Przeglądarkę. To samo ISO nagrane na pendrive działa tak samo.
+- **Zapasowa kopia systemu (ADR 0135).** Instalacja zapisuje K1 w obu miejscach A/B. Gdy jednego nie da się odczytać, GRUB uruchamia drugie, a ekran ratunkowy ma „Uruchom zapasową kopię”.
+- **Słuchawki, mikrofony i głośniki na USB (ADR 0138).** Działają po zgodzie, jak nowa klawiatura; gra to, co podłączono ostatnio, a po wyjęciu znów karta komputera.
+- **Więcej sprzętu (ADR 0138).** Wi-Fi: Qualcomm 6/6E/7 (ath11k, ath12k), Broadcom (brcmfmac), Marvell. Gładziki: Elan, Synaptics przez SMBus, Alps. Wzmacniacze głośników laptopów od ok. 2021 r.: Cirrus CS35L41 i CS35L56, TI TAS2781. Starsze przejściówki USB–Ethernet. Sam obraz, bez szybkiej grafiki: Intel Lunar Lake i Arc Battlemage, Radeony sprzed GCN, NVIDIA do RTX 30. Maszyny wirtualne: Hyper-V, dyski PVSCSI i LSI Logic.
+- **„Bez sterownika” w Ustawieniach → Informacje:** urządzenia tego komputera, których K1 jeszcze nie umie użyć.
+
+### Zmienione
+- **Instalacja i aktualizacja dysku (ADR 0135).** Dysk jest próbowany przed czyszczeniem: taki, który odmawia zapisu, odpada z nietkniętymi danymi. Zapis idzie prosto na dysk, powtarza się do czterech razy i jest na końcu porównywany; przerwana instalacja idzie dalej od miejsca, w którym stanęła. Kopiuje się tylko zajęta część systemu. Gdy coś zawiedzie, okno mówi co, gdzie i dlaczego, czy dysk jest teraz pusty, i zapisuje raport na pendrive. O dysku, który milczy, mówi już w trakcie.
+- **Pamięć sesji (ADR 0137).** Pierwszeństwo ma sesja z przodu, potem te, które widać, te, które grają, i schowane. K1 dzieli pamięć w chwili zmiany okna albo gdy programy zaczynają na nią czekać, a nie raz na sekundę. Schowana sesja pakuje swoją pamięć, zanim K1 cokolwiek zamknie, i dostaje prośbę o zamknięcie, zanim zostanie zakończona. Jeden balon, który nie odpowiada, nie wstrzymuje już pozostałych.
+- **Ładowanie sterowników (ADR 0138).** Sterownik, który się zawiesi albo padnie, nie zatrzymuje reszty, a pulpit czeka na sterowniki najwyżej 30 sekund. Gładziki I2C są w jądrze, więc działają też na ekranie ratunkowym.
+
+### Naprawione
+- Uszkodzony `grubenv` nie zatrzymuje już aktualizacji z pendrive'a; zapisuje się od nowa.
+- Ustawienia → Aktualizacje pokazują cały powód nieudanego zapisu zamiast uciętego.
+
+### Od środka
+- Nowe moduły `src/instalator/zapis.c`, `src/nadzorca/plyta.c`, `zgoda_usb.c`, `sprzet_brak.c`, `src/strefa/waznosc.c`; nowe komunikaty `STREFA_WAZNOSC` i `SPRZET_BRAK`; PSI w obu jądrach; blok „K1P1” płyty z fuzzingiem. Nowy test instaluje K1 na dysku, który odmawia zapisu, psuje się w jednym miejscu, traci prąd albo milczy (`scripts/test-awaria-zapisu.sh`).
+- `jadro/pliki-wzmacniaczy.txt`: pliki wzmacniaczy, osobne dla każdego modelu laptopa; pisze je `scripts/pliki-wzmacniaczy.py`.
+- Nie w tej wersji: internet z iPhone'a i z modemów LTE (potrzebują własnych programów do parowania i logowania), dźwięk Intel SOF, kamery.
+
+
+## [0.33.5] — 2026-12-30
+
+**More reliable installation and updates on real SATA SSDs and USB sticks, plus modular kernel polish: periodic flushing prevents installer memory-limit stalls during large writes, USB read errors are clearly separated from disk write errors, laptop mute LEDs load with HD Audio, and booting from a USB stick keeps using its own `sterowniki.img` during disk reinstalls.**
+
+This is the newest Beta (0.33.4 BETA, collecting 0.33.3 BETA and 0.33.4 BETA) on the Main branch, verified on real hardware (fixes #215, ADR 0134).
+
+### Added
+- **QEMU test for kernel module hotplug and lock/password-screen pausing (`scripts/test-moduly.sh`).** Verifies that hot-plugging a USB Ethernet adapter loads its signed modules immediately on an unlocked desktop, stays paused on both the boot password screen and the locked session screen, and loads pending modules as soon as the session is unlocked.
+
+### Fixed
+- **Preventing installer sandbox memory pressure on real disks (#215).** `instalator` now flushes target writes with `fdatasync()` every 16 MiB during installation, A/B slot updates, and network update downloads (`src/instalator/{main,siec,siec_instaluj}.c`), and its cgroup memory limit (`KLATKA_INSTALATOR`) is raised from 64 MiB to 128 MiB so dirty pages and read cache cannot exhaust `memory.max` on slower SSDs.
+- **Draining the installer control channel on exit.** `inst_koniec()` in `src/nadzorca/instalacja.c` drains all remaining messages from `inst_ster` before closing it, ensuring a queued `INST_GOTOWE` result is never dropped behind `INST_ETAP` progress updates.
+- **Distinguishing USB source read errors from target disk errors.** Added `K1_INST_BLAD_ODCZYT` (`-16`) so a failing read from the K1 USB stick during verification or copying reports a dedicated USB stick read error instead of blaming the target disk.
+- **Accurate empty-disk warning on the Installer error screen.** `rysuj_blad()` in `src/aplikacje/instalacja/ekrany.c` now warns that the disk may be empty only for whole-disk installs (`CEL_CALY`) and error codes that can occur after wiping begins.
+- **Audio mute / mic-mute LEDs on HD Audio laptops.** Added `snd_ctl_led` as an explicit pre-softdep of `snd_hda_intel` in `narzedzia/indeks_modulow.py` and removed dead `dell_smbios_wmi` softdep entries.
+- **Preferring the boot medium for `sterowniki.img` and keeping hotplug alive during reinstalls from USB.** `obraz_sterownikow_otworz()` prefers the booted disk or USB stick over internal disks, and `nadzorca` closes `ladowacz` before wiping a disk only when `sterowniki.img` actually came from that target disk.
+- **Cleaner `ladowacz` error handling and updated modular kernel documentation.** `EOPNOTSUPP` is treated as a permanent skip alongside `ENODEV`, pre-sandbox mount failures exit cleanly without sending an IPC reply as UID 0, and modular kernel docs and config comments match the shipped implementation.
+
+### Under the hood
+- Combines Beta PRs #214 (`0.33.3 BETA`) and #216 (`0.33.4 BETA`) with no new syscalls, ioctls, or on-disk format changes.
+
+### Po polsku
+
+**Stabilniejsza instalacja i aktualizacje na prawdziwych dyskach SATA SSD i pendrive'ach oraz dopracowanie modularnego jądra: okresowy zapis co 16 MiB zapobiega zapełnianiu limitu pamięci instalatora, błędy odczytu pendrive'a są oddzielone od błędów dysku, diody wyciszenia dźwięku ładują się razem z HD Audio, a start z pendrive'a korzysta z własnego `sterowniki.img` przy ponownej instalacji na dysku.**
+
+To najnowsza Beta (0.33.4 BETA, zbierająca 0.33.3 BETA i 0.33.4 BETA) na gałęzi Głównej, sprawdzona na prawdziwym sprzęcie (naprawia #215, ADR 0134).
+
+Opis w K1: Stabilniejszy instalator na dyskach SSD i dopracowane modularne jądro — okresowy zapis co 16 MiB, większy zapas pamięci, diody wyciszenia dźwięku i bezpieczniejszy start z pendrive'a.
+
+### Dodane
+- **Test QEMU gorącego podłączania modułów i pauzy na ekranie hasła oraz blokady (`scripts/test-moduly.sh`).** Sprawdza, że podłączenie karty sieciowej USB na odblokowanym pulpicie od razu ładuje podpisane moduły, na ekranie hasła przy starcie oraz przy zablokowanej sesji ładowanie jest wstrzymane, a po wpisaniu hasła doskanowanie ładuje zaległe moduły.
+
+### Naprawione
+- **Ochrona klatki instalatora przed zapełnieniem pamięci brudnymi stronami (#215).** Program `instalator` wywołuje `fdatasync()` co 16 MiB podczas instalacji, aktualizacji A/B oraz pobierania aktualizacji przez sieć (`src/instalator/{main,siec,siec_instaluj}.c`), a jego limit pamięci cgroup (`KLATKA_INSTALATOR`) podniesiono z 64 MiB do 128 MiB, dzięki czemu bufor zapisu na wolniejszych dyskach SSD nie przekracza `memory.max`.
+- **Doczytywanie kanału instalatora przed zamknięciem.** `inst_koniec()` w `src/nadzorca/instalacja.c` odbiera wszystkie zaległe komunikaty z `inst_ster` przed zamknięciem gniazda, więc wynik `INST_GOTOWE` nie ginie za kolejką komunikatów postępu `INST_ETAP`.
+- **Osobny kod błędu dla odczytu z pendrive'a (`K1_INST_BLAD_ODCZYT`).** Błąd odczytu nośnika źródłowego w trakcie sprawdzania lub kopiowania zgłasza teraz osobny komunikat o problemie z pendrive'em zamiast błędnie wskazywać uszkodzenie dysku docelowego.
+- **Poprawny warunek ostrzeżenia o pustym dysku na ekranie błędu Instalatora.** `rysuj_blad()` w `src/aplikacje/instalacja/ekrany.c` ostrzega, że dysk może być pusty, wyłącznie przy instalacji na cały dysk (`CEL_CALY`) i błędach mogących wystąpić po wyczyszczeniu tablicy partycji.
+- **Diody wyciszenia dźwięku i mikrofonu na laptopach z HD Audio.** Dodano `snd_ctl_led` jako jawny pre-softdep `snd_hda_intel` w `narzedzia/indeks_modulow.py` i usunięto martwe wpisy `dell_smbios_wmi`.
+- **Preferowanie nośnika startowego dla `sterowniki.img` i utrzymanie `ladowacz` przy instalacji z pendrive'a.** `obraz_sterownikow_otworz()` sprawdza najpierw nośnik startowy, a przed zapisem na dysk `nadzorca` zamyka `ladowacz` tylko wtedy, gdy `sterowniki.img` pochodził z zapisywanego dysku.
+- **Czystsza obsługa błędów w `ladowacz` i ujednolicona dokumentacja modularnego jądra.** Błąd `EOPNOTSUPP` jest traktowany jako trwałe pominięcie na równi z `ENODEV`, błąd montowania przed zamknięciem klatki kończy proces czysto bez wysyłania odpowiedzi jako UID 0, a dokumentacja i komentarze konfiguracji odpowiadają stanowi kodu.
+
+### Od środka
+- Łączy PR-y Bety #214 (`0.33.3 BETA`) i #216 (`0.33.4 BETA`) bez nowych wywołań systemowych, `ioctl` ani zmian formatu na dysku.
+
+
 ## [0.33.4] BETA — 2026-12-30
 
 **More reliable installation and updates on real SATA SSDs and USB sticks: periodic flushing prevents the installer's memory sandbox from filling with dirty pages during large writes, finished results are always drained before closing the channel, USB read errors are clearly separated from disk write errors, and the error screen warns that the disk may be empty only when a whole-disk wipe could have started.**

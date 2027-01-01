@@ -106,6 +106,7 @@ void ustawienia_nowy_kanal(void)
     ustaw_hist_wyslane = 0;
     ustaw_arch_wyslane = 0;
     siec_stan_nowy_kanal_ustawien();
+    sprzet_brak_wyslij(1); /* ADR 0138 */
     sesje_nowy_kanal(1);
     filmy_nowy_kanal_ustawien(); /* 0.10.9 step 2: what the card decodes */
     posrednik_nowy_kanal_ustawien(); /* step 5: whether it serves fast graphics */

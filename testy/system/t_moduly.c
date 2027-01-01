@@ -72,8 +72,8 @@ static void t_klatka_ladowacza(void)
     read_file(path, grupa, sizeof grupa);
     read_file("/rdzen/jadro/sys/fs/cgroup/ladowacz/pids.max", pids, sizeof pids);
     read_file("/rdzen/jadro/sys/fs/cgroup/ladowacz/memory.max", v, sizeof v);
-    ok_cg = strcmp(grupa, "0::/ladowacz") == 0 && strtoul(pids, NULL, 10) == 1 && strtoull(v, NULL, 10) > 0;
-    check(ok_cg, "ladowacz: własna cgroup z limitem pamięci i procesów (pids.max=1)", "%s pids.max=%s memory.max=%s", grupa,
+    ok_cg = strcmp(grupa, "0::/ladowacz") == 0 && strtoul(pids, NULL, 10) == 7 && strtoull(v, NULL, 10) > 0;
+    check(ok_cg, "ladowacz: własna cgroup z limitem pamięci i procesów (pids.max=7: ten, który pilnuje, i jego pracownicy)", "%s pids.max=%s memory.max=%s", grupa,
           pids, v);
 }
 

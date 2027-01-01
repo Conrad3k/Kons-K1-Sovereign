@@ -19,7 +19,8 @@
  *              src/wspolne/k1_posr_<driver>.c
  *   maker      whose cards (for the log), and its PCI vendor id: a card of this maker without a driver in K1 (a card on
  *              the bus alone) is "not yet" too
- *   bridge     MOST: the broker serves it; BEZ: not yet — the columns after it wait for the bridge
+ *   bridge     MOST: the broker serves it; BEZ: not yet — the columns after it wait for the bridge, and a second card of
+ *              the computer does not get the driver at all: K1 draws on the first one (k1_moduly_dopasuj)
  *   strength   of two cards, neither with the screen, the zones get the stronger one
  *   files      WSPOLNY: one file of the card for the whole zone; NA_GOSCIA: one more for every guest context (the guest's
  *              driver gives out the card's addresses itself, so each process needs an address space of its own)
@@ -36,7 +37,8 @@
     X(I915, 1, "i915", "Intel", 0x8086, MOST, 1, WSPOLNY, 3, 0, K1_DROGA_DEKODER, 1, K1_ODCZYT_SYNC, K1_POMIAR_SEN)    \
     X(AMDGPU, 2, "amdgpu", "AMD", 0x1002, MOST, 2, NA_GOSCIA, 2, 1, K1_DROGA_MOST, 1, K1_ODCZYT_PLOT, K1_POMIAR_PRACA) \
     X(XE, 3, "xe", "Intel", 0x8086, BEZ, 1, NA_GOSCIA, 0, 0, K1_DROGA_PROCESOR, 0, K1_ODCZYT_SYNC, K1_POMIAR_BRAK)     \
-    X(NOUVEAU, 4, "nouveau", "NVIDIA", 0x10de, BEZ, 2, NA_GOSCIA, 0, 0, K1_DROGA_PROCESOR, 0, K1_ODCZYT_SYNC, K1_POMIAR_BRAK)
+    X(NOUVEAU, 4, "nouveau", "NVIDIA", 0x10de, BEZ, 2, NA_GOSCIA, 0, 0, K1_DROGA_PROCESOR, 0, K1_ODCZYT_SYNC, K1_POMIAR_BRAK) \
+    X(RADEON, 5, "radeon", "AMD", 0x1002, BEZ, 1, NA_GOSCIA, 0, 0, K1_DROGA_PROCESOR, 0, K1_ODCZYT_SYNC, K1_POMIAR_BRAK)
 
 #define K1_X_RODZINA_NR(n, nr, ...) K1_POSR_RODZINA_##n = nr,
 enum k1_posr_rodzina { K1_RODZINY_KART(K1_X_RODZINA_NR) };

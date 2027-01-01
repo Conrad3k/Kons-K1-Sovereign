@@ -289,8 +289,8 @@ void strefa_stan(const struct k1_komunikat *m)
     if (m->b == K1_STREFA_BRAK_OBRAZU && k1_strefa(m->a)->zrodlo == K1_OBRAZ_SKLEP)
         powod = T("Ta aplikacja nie jest zainstalowana. Zainstaluj ją ponownie.");
     else if (m->b == K1_STREFA_BRAK_OBRAZU && powitanie_z_plyty())
-        powod = T("K1 uruchomiony z płyty (ISO) jej nie ma. Jest w obrazie na pendrive'a (plik „-usb.img.xz”) i w K1 "
-                  "zainstalowanym na dysku.");
+        powod = T("K1 nie widzi nośnika, z którego wystartował, a na nim leży ta aplikacja. Uruchom go z pendrive'a (plik "
+                  "„-usb.img.xz”) albo zainstaluj na dysku.");
     else if (m->b == K1_STREFA_BEZ_WIRTUALIZACJI && k1_maszyna_wirtualna())
         powod = T("K1 działa w maszynie wirtualnej, która nie daje mu wirtualizacji. Włącz ją w ustawieniach tej maszyny. "
                   "VirtualBox: System → Procesor → „Enable Nested VT-x/AMD-V”.");

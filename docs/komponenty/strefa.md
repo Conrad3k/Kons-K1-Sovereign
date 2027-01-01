@@ -55,10 +55,12 @@ stróż: …`). Tylko patrzy.
 - **Pamięć**: memfd z `MFD_NOEXEC_SEAL`, nigdy wykonywana przez K1. Od adresu 0 do 3 GiB, reszta od 4 GiB
   (`gosc_pamiec.dol`; `gp_wsk` nie przepuszcza zakresu przez dziurę), do 256 GiB. W dużych stronach po 2 MiB, gdy jądro
   K1 je złoży (`MADV_HUGEPAGE`).
-- **Granica i balon** (ADR 0044): gość dostaje górną granicę — pamięć komputera minus rezerwa K1 (`pamiec_stref.c`), ale
+- **Granica i balon** (ADR 0044, 0137): gość dostaje górną granicę — pamięć komputera minus rezerwa K1, najwyżej tyle, ile mówi
+  ostatnia kolumna `K1_STREFY` (`pamiec_stref.c`) — ale
   K1 trzyma tylko strony, których dotknął. Wolne oddaje balon (`balon.c`, czyste `strony.c`): zgłoszone bloki
   i strony w balonie wracają do K1 przez `fallocate(PUNCH_HOLE)`. Ile ma być w balonie, mówi nadzorca (`STREFA_BALON`),
-  a VMM raz na sekundę mówi mu, ile strefa zużywa (`STREFA_PAMIEC`).
+  a VMM raz na sekundę mówi mu, ile strefa zużywa (`STREFA_PAMIEC`), a przy każdej zmianie — czy ktoś ją widzi albo słyszy i jak długo
+  jej programy czekają na pamięć (`STREFA_WAZNOSC`, `waznosc.c`; ADR 0137).
 - **Procesory**: wątek na procesor; tyle, ile mówi wiersz strefy, nigdy więcej, niż ma komputer (przeglądarka 8,
   Discord 4). Bezczynny procesor od razu zasypia (`KVM_CAP_HALT_POLL` = 0) — bez czekania czynnego, które grzeje laptop.
   W emulacji QEMU: jeden procesor, a gość z `highres=off`.
@@ -98,7 +100,7 @@ Zasada (ADR 0099): w zwykłej pracy żaden odczyt i żadne powiadomienie nie wyc
 | klawiatura, wskaźnik | `wejscie.c` | klawisze, położenie bezwzględne, kółko (`*_HI_RES` — z touchpada bez pełnych ząbków), szczypanie (`EV_MSC`/`MSC_GESTURE`: faza i skala, ADR 0115) | — |
 | ekran (gpu) | `gpu.c`, `tlo.c`, `edid.c` | 2D: zasoby ≤ 4096 × 4096 (razem ≤ 96 MiB), obraz z pamięci gościa → okno; EDID z trybem dokładnie w rozmiarze okna; z pośrednikiem grafiki także 3D (niżej) | polecenie krótsze niż jego struktura, brak miejsca na odpowiedź, strumień dłuższy niż polecenie |
 | vsock | `vsock.c`, `sterowanie.c`, `polaczenia.c`, `pliki*.c`, `schowek.c`, `udp.c` | port 1 — kanał sterujący, 2 — połączenia przeglądarki, 3 — pliki i schowek, 4 — datagramy rozmów; inny port — RST | zły adres albo typ, przekroczony kredyt, za mały bufor gościa |
-| balon | `balon.c`, `strony.c` | zgłaszanie wolnych stron, cel od nadzorcy, statystyki co 5 s | strona poza pamięcią, lista dłuższa niż 256, złe statystyki |
+| balon | `balon.c`, `strony.c` | zgłaszanie wolnych stron, cel od nadzorcy, statystyki co 5 s (co sekundę, gdy balon się rusza); własny wątek — oddawanie stron nie trzyma obrazu ani dźwięku | strona poza pamięcią, lista dłuższa niż 256, złe statystyki |
 | dźwięk (snd) | `dzwiek.c`, `dzwiek_prosby.c`, `dzwiek_mikrofon.c` | strumień wyjścia 48 kHz stereo (S16, S32 albo FLOAT) do pierścienia usługi dźwięku; drugi strumień — mikrofon, tylko z przełącznikiem sesji | prośba bez miejsca na odpowiedź |
 
 Wspólne (`virtq.c`, `mmio.c`, czyste — `test_virtio`, `fuzz_virtq`): deskryptor poza pamięcią, pętla deskryptorów,
@@ -220,7 +222,7 @@ tylko nazwy z `K1_HOSTY_POBIERANIA` na porcie 443. Cała droga: [`aktualizacja.m
 | `test_blk`, `test_blk_watki` | prośba dysku: nagłówek, zakres, zapis do obrazu, za długi odczyt; cztery wątki na raz z resetem urządzenia |
 | `test_dysk_strefy` | pamięć podręczna i paczki dysku: losowe zapisy, `FLUSH`, błędy źródła, pełna pamięć |
 | `test_strefa_start` | strona zerowa, e820, tablice stron, GDT, tablica MP; złe jądra i pamięci |
-| `test_balon`, `fuzz_balon`, `test_pamiec_stref` | listy stron, bloki, statystyki, górna granica |
+| `test_balon`, `fuzz_balon`, `test_pamiec_stref`, `test_pamiec_przebieg` | listy stron, bloki, statystyki, górna granica, podział pamięci między kilka stref |
 | `test_tlo`, `test_edid`, `test_sygnal`, `test_sesje`, `test_obraz_strefy` | obraz z pamięci gościa, EDID, wiersz sygnału, format sesji, linia i miejsce obrazu |
 | `test_gpu_most`, `fuzz_gpu_most`, `test_rysowanie` | polecenia 3D i filmów, mapowania; czym rysuje sesja |
 | `test_virtio_dzwiek`, `fuzz_virtio_dzwiek` | prośby karty dźwiękowej gościa |

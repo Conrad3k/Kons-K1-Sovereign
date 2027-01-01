@@ -38,7 +38,8 @@ struct pw_widok {
     int wybor[4]; /* the card chosen on each of the first steps (0 / 1); PW_KROK_KOMPUTER has none */
     struct pw_komputer komputer;
     int hover;
-    int nosnik;       /* K1_POWIT_*: a stick (the Instalator can copy it) or a disc */
+    int nosnik;       /* K1_POWIT_*: a stick or a disc */
+    int instaluje;    /* the Instalator can copy it: a stick, or a disc with the whole system (0.33.6, ADR 0136) */
     int trwale;       /* the medium keeps files and settings */
     int na_dysku;     /* 0.28.5 (ADR 0106): this computer has a K1 already — anew, or that one */
     float wejscie;    /* 0..1: the sign from the middle of the screen to the card, the card coming in */

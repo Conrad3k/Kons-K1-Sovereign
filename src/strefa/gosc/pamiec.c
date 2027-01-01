@@ -5,12 +5,17 @@
  *     used pages take a third of the room or less (the guest still never uses more than its row says);
  *   - the browser's main process is protected (oom_score_adj -900) and every other process of the browser (its pages)
  *     goes first (+300): out of memory, a page ends ("Karta uległa awarii" in the browser), not the browser;
- *   - the kernel's count of OOM kills (/proc/vmstat oom_kill) tells gosc why the browser ended.
+ *   - the kernel's count of OOM kills (/proc/vmstat oom_kill) tells gosc why the browser ended;
+ *   - how long the programs wait for memory (the kernel's PSI) goes to the VMM at once, so that K1 gives the zone memory —
+ *     or stops squeezing it — without waiting for the next numbers (ADR 0137).
  * Everything here is the guest's own (paths of the zone image), never K1's. */
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
+#include <pthread.h>
 #include <sched.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +31,9 @@
 #define STRONA 4096u
 #define CHRONIONY "-900"
 #define NAJPIERW 300
+#define ZRAM_MAKS (4ull << 30) /* the kernel keeps a table for all of it, used or not (16 B a page) */
+#define NACISK_OD_MS 150   /* the programs waited this long in a second: say it */
+#define NACISK_DO_MS 20    /* …and no longer: over */
 #define PIERWSZY "600" /* before the pages and an application's own processes */
 
 static int zapisz(const char *plik, const char *tekst)
@@ -64,6 +72,7 @@ void pamiec_zram(void)
     if (sysinfo(&si) != 0)
         return;
     ram = (uint64_t)si.totalram * si.mem_unit / STRONA * STRONA; /* as much as the guest's RAM (compressed: less) */
+    ram = ram < ZRAM_MAKS ? ram : ZRAM_MAKS;
     snprintf(b, sizeof b, "%llu", (unsigned long long)ram);
     if (zapisz("/sys/block/zram0/disksize", b) != 0 || naglowek("/dev/zram0", ram) != 0 || swapon("/dev/zram0", 0) != 0) {
         loguj("pamięć kompresowana: nieudana (%s)", strerror(errno));
@@ -118,6 +127,57 @@ void pamiec_liczniki(int ster)
     n = snprintf(l, sizeof l, "liczniki %lu %lu %lu\n", dostepna, zram, pamiec_zabite());
     if (n > 0 && n < (int)sizeof l && write(ster, l, (size_t)n) != n)
         loguj("kanał sterujący: zapis nieudany");
+}
+
+/* PSI: µs in which some program waited for memory, since the start. */
+static unsigned long long czekanie_us(void)
+{
+    char b[256];
+    const char *p = czytaj("/proc/pressure/memory", b, sizeof b) > 0 ? strstr(b, "total=") : NULL;
+    return p != NULL ? strtoull(p + 6, NULL, 10) : 0;
+}
+
+/* Sleeps until the kernel says that the programs waited NACISK_OD_MS of a second; then a line a second until it is over. */
+static void *nacisk(void *arg)
+{
+    int ster = *(int *)arg, fd = open("/proc/pressure/memory", O_RDWR | O_NONBLOCK | O_CLOEXEC);
+    char b[48];
+    int n = snprintf(b, sizeof b, "some %d 1000000", NACISK_OD_MS * 1000);
+    struct pollfd p = { fd, POLLPRI, 0 };
+    if (fd < 0 || write(fd, b, (size_t)n + 1) != n + 1) {
+        loguj("nacisk na pamięć: jądro go nie liczy (%s)", strerror(errno));
+        return NULL;
+    }
+    while (poll(&p, 1, -1) >= 0 || errno == EINTR) {
+        unsigned long long byl = czekanie_us(), jest, ms = NACISK_OD_MS;
+        if (p.revents & POLLERR)
+            return NULL;
+        do {
+            ms = ms > 1000 ? 1000 : ms < NACISK_DO_MS ? 0 : ms;
+            n = snprintf(b, sizeof b, "nacisk %llu\n", ms);
+            if (write(ster, b, (size_t)n) != n)
+                return NULL;
+            if (ms == 0)
+                break;
+            poll(NULL, 0, 1000);
+            jest = czekanie_us();
+            ms = (jest - byl) / 1000, byl = jest;
+        } while (1);
+    }
+    return NULL;
+}
+
+void pamiec_nacisk(int ster)
+{
+    static int kanal;
+    sigset_t wszystkie, stara;
+    pthread_t w;
+    kanal = ster;
+    sigfillset(&wszystkie); /* the signals stay the main thread's (its signalfd) */
+    pthread_sigmask(SIG_SETMASK, &wszystkie, &stara);
+    if (pthread_create(&w, NULL, nacisk, &kanal) == 0)
+        pthread_detach(w);
+    pthread_sigmask(SIG_SETMASK, &stara, NULL);
 }
 
 void pamiec_chron(pid_t glowny)

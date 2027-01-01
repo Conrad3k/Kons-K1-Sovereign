@@ -6,6 +6,7 @@
 
 #include "k1_siec.h"
 #include "k1_test_host.h"
+#include "k1_bez_ster.h"
 #include "k1_usb_siec.h"
 
 #define I(k, p, pr, ster, s) { .klasa = (k), .podklasa = (p), .protokol = (pr), .sterownik = (ster), .siec = (s) }
@@ -74,8 +75,33 @@ static void wybor(void)
     EXPECT(k1_wifi_wybor(&(const struct k1_wifi_kandydat){ 0, 1, 1 }, 1) == -1); /* no number: not a card */
 }
 
+/* What the owner could miss among the devices without a driver (k1_bez_ster.c). */
+static void co_bez_sterownika(void)
+{
+    struct k1_usb_urzadzenie u = { 0xef, NULL, 2, { { 0x0e, 1, 0, 0, 0 }, { 0x0e, 2, 0, 0, 0 } } };
+    EXPECT(k1_brak_usb(&u) == K1_BRAK_KAMERA);
+    u.i[1].sterownik = 1; /* one interface works: the device does */
+    EXPECT(k1_brak_usb(&u) == 0);
+    u = (struct k1_usb_urzadzenie){ 0, NULL, 2, { { 0x01, 1, 0, 0, 0 }, { 0x03, 0, 0, 0, 0 } } };
+    EXPECT(k1_brak_usb(&u) == K1_BRAK_DZWIEK);
+    u = (struct k1_usb_urzadzenie){ 0xe0, NULL, 1, { { 0xe0, 1, 1, 0, 0 } } };
+    EXPECT(k1_brak_usb(&u) == K1_BRAK_BLUETOOTH);
+    u = (struct k1_usb_urzadzenie){ 0, "802.11ac WLAN Adapter", 1, { { 0xff, 0xff, 0xff, 0, 0 } } };
+    EXPECT(k1_brak_usb(&u) == K1_BRAK_SIEC);
+    u = (struct k1_usb_urzadzenie){ 0, "Fingerprint", 1, { { 0xff, 0, 0, 0, 0 } } }; /* nobody knows what it is: the report only */
+    EXPECT(k1_brak_usb(&u) == 0 && k1_brak_usb(NULL) == 0);
+    EXPECT(k1_brak_pci(0x030000, 0x10de, 1) == K1_BRAK_GRAFIKA && k1_brak_pci(0x030200, 0x10de, 0) == 0);
+    EXPECT(k1_brak_pci(0x040300, 0x8086, 0) == K1_BRAK_DZWIEK && k1_brak_pci(0x028000, 0x14c3, 0) == K1_BRAK_SIEC);
+    EXPECT(k1_brak_pci(0x048000, 0x8086, 0) == K1_BRAK_KAMERA && k1_brak_pci(0x048000, 0x1022, 0) == 0);
+    EXPECT(k1_brak_pci(0x010400, 0x8086, 0) == K1_BRAK_DYSK && k1_brak_pci(0xff0000, 0x10ec, 0) == K1_BRAK_KARTY_PAMIECI);
+    EXPECT(k1_brak_pci(0x060400, 0x8086, 0) == 0 && k1_brak_pci(0x0c0500, 0x8086, 0) == 0);
+    for (uint32_t k = 0; k <= 0xffff; k++)
+        EXPECT((k1_brak_pci(k << 8, 0x8086, 1) & ~K1_BRAK_WSZYSTKO) == 0);
+}
+
 int main(void)
 {
+    co_bez_sterownika();
     bez_sterownika();
     nie_karta();
     plyty();

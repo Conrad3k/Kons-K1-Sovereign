@@ -64,7 +64,7 @@ static uint32_t granica_strefy(const struct k1_strefa_opis *z, struct k1_profil 
 {
     struct sysinfo si;
     uint64_t ram = sysinfo(&si) == 0 ? ((uint64_t)si.totalram * si.mem_unit) >> 20 : 0;
-    uint32_t g = pamiec_granica(ram, z->pamiec_mib);
+    uint32_t g = pamiec_granica(ram, z->pamiec_mib, z->pamiec_maks_mib);
     long komputer = sysconf(_SC_NPROCESSORS_ONLN);
     uint64_t procesory = komputer >= 1 && (uint64_t)komputer < z->procesory ? (uint64_t)komputer : z->procesory;
     p->pamiec = ((uint64_t)g << 20) + VMM_ZAPAS + ((uint64_t)g << 20) / 512 + (procesory << 20);
