@@ -128,7 +128,9 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
  *   0.14.0 step 1b (ADR 0066 pkt 4): WHERE ITS IMAGE COMES FROM (WYDANIE: with the release of K1 — the A/B slot, the core;
  *   SKLEP: an application from the Sklep — its layer in skarbiec, installed by nadzorca: sklep.c) and its description in
  *   the Sklep ("" for the zones of the release)), the MB of its maker's package it downloads itself at its first opening
- *   (ADR 0070; 0: none — the Sklep window says it beside "Zainstaluj").
+ *   (ADR 0070; 0: none — the Sklep window says it beside "Zainstaluj"), its OWN UPPER LIMIT of memory in MiB (ADR 0137;
+ *   0: only the computer's memory): the kernel of a zone keeps tables for all it may get, about 4 % — an application that
+ *   never needs 7 GB does not pay for them.
  * The numbers never change (a STALA zone's disk in skarbiec belongs to its profile). The test zone's image is only in
  * the test image: the production image has no file for it, nadzorca refuses to start it. 0.10.0 step 2 (ADR 0043, D2):
  * the browser's sessions — each its own zone (machine, colour, UID); since step 5 Ogólna and Bank remember, Prywatna
@@ -147,31 +149,31 @@ enum k1_zgoda { K1_ZGODY(K1_X_ZGODA) };
 #define K1_STREFY(X)                                                                                                    \
     X(PROBNA, 1, 19, 300, "probna", "Strefa próbna", "", 128, 1, 0xA8834A, STALA, EKRAN, 1, "", 1, 0,                \
       "ze strefy próbnej", "", K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI | \
-      K1_ZGODA_ROUTER | K1_ZGODA_POWIADOMIENIA, WYDANIE, "", 0)                                                          \
+      K1_ZGODA_ROUTER | K1_ZGODA_POWIADOMIENIA, WYDANIE, "", 0, 0)                                                          \
     X(OGOLNA, 2, 20, 301, "przegladarka", "Przeglądarka", "Ogólna", 1536, 8, 0x5F8A6A, STALA,                           \
       PRZEGLADARKA, 0, "Strony internetowe", 1, 1, "z przeglądarki", "baza",                 \
       K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_ROUTER | K1_ZGODA_POWIADOMIENIA, \
-      WYDANIE, "", 0)                                                                                                   \
+      WYDANIE, "", 0, 16384)                                                                                                   \
     X(BANK, 3, 21, 302, "przegladarka", "Przeglądarka", "Bank", 1536, 8, 0x4A6FA5, STALA,                               \
       PRZEGLADARKA, 0, "", 1, 0, "z przeglądarki", "baza",                             \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_POWIADOMIENIA, WYDANIE, "", 0) \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_POWIADOMIENIA, WYDANIE, "", 0, 16384) \
     X(PRYWATNA, 4, 22, 303, "przegladarka", "Przeglądarka", "Prywatna", 1536, 8, 0x8B6AA8,                              \
       JEDNORAZOWA, PRZEGLADARKA, 0, "", 1, 0, "z przeglądarki", "baza",                                         \
-      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_POWIADOMIENIA, WYDANIE, "", 0) \
+      K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_PLIKI | K1_ZGODA_POWIADOMIENIA, WYDANIE, "", 0, 16384) \
     X(POBIERANIE, 5, 23, 304, "", "Pobieranie aktualizacji", "", 384, 1, 0x8D8A84, JEDNORAZOWA, AKTUALIZACJE, 0, "", \
-      0, 0, "ze strefy pobierania", "baza", K1_ZGODA_HOSTY, WYDANIE, "", 0)                                     \
+      0, 0, "ze strefy pobierania", "baza", K1_ZGODA_HOSTY, WYDANIE, "", 0, 1024)                                     \
     X(APLIKACJA_PROBNA, 6, 25, 305, "aplikacja-probna", "Aplikacja próbna", "", 128, 1, 0x6A8D8A, JEDNORAZOWA, EKRAN, \
-      1, "Aplikacja ze Sklepu do testów", 1, 0, "z aplikacji próbnej", "baza", K1_ZGODA_PLIKI, SKLEP, "Strefa próbna jako aplikacja ze Sklepu (tylko testy)", 0) \
+      1, "Aplikacja ze Sklepu do testów", 1, 0, "z aplikacji próbnej", "baza", K1_ZGODA_PLIKI, SKLEP, "Strefa próbna jako aplikacja ze Sklepu (tylko testy)", 0, 0) \
     X(DISCORD, 7, 27, 306, "discord", "Discord", "", 768, 4, 0x5865F2, STALA, DISCORD, 0,                               \
       "Czat i serwery", 1, 1, "z Discorda", "baza",                                     \
       K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI | K1_ZGODA_MIKROFON | K1_ZGODA_ROZMOWY | K1_ZGODA_PLIKI | K1_ZGODA_POWIADOMIENIA, SKLEP, \
-      "Czat i serwery Discorda. Przy pierwszym uruchomieniu K1 pobiera Discorda od jego twórców (ok. 100 MB), potem każdą nową wersję.", 100) \
+      "Czat i serwery Discorda. Przy pierwszym uruchomieniu K1 pobiera Discorda od jego twórców (ok. 100 MB), potem każdą nową wersję.", 100, 4096) \
     X(LIBREOFFICE, 8, 30, 307, "libreoffice", "LibreOffice", "", 1024, 4, 0x18A303, STALA, LIBREOFFICE, 0,              \
       "Dokumenty, arkusze, prezentacje", 1, 0, "z LibreOffice", "baza", K1_ZGODA_PLIKI, SKLEP,                       \
-      "Dokumenty, arkusze i prezentacje, także z Worda, Excela i PowerPointa. Działa bez internetu: widzi tylko pliki, które w nim otworzysz.", 0) \
+      "Dokumenty, arkusze i prezentacje, także z Worda, Excela i PowerPointa. Działa bez internetu: widzi tylko pliki, które w nim otworzysz.", 0, 4096) \
     X(SPOTIFY, 9, 34, 308, "spotify", "Spotify", "", 768, 4, 0x1DB954, STALA, SPOTIFY, 0,                               \
       "Muzyka i podcasty", 1, 1, "ze Spotify", "baza", K1_ZGODA_INTERNET | K1_ZGODA_GLOSNIKI, SKLEP,                    \
-      "Muzyka i podcasty ze Spotify. Przy pierwszym uruchomieniu K1 pobiera Spotify od jego twórców (ok. 180 MB). Zalogujesz się telefonem (kod z ekranu) albo w przeglądarce.", 180)
+      "Muzyka i podcasty ze Spotify. Przy pierwszym uruchomieniu K1 pobiera Spotify od jego twórców (ok. 180 MB). Zalogujesz się telefonem (kod z ekranu) albo w przeglądarce.", 180, 3072)
 
 /* 0.10.9 step 2 (ADR 0049 pkt 2): the film decoder of each zone — derived from the zone's row: its own UID
  * (K1_UID_FILMY_STREF + the zone's number) and profile (K1_PROFIL_FILMY + the number: its sandbox KLATKA_FILMY, its own
@@ -247,6 +249,7 @@ struct k1_strefa_opis {
     const char *menu;        /* its line in the Start menu ("": none) — the Sklep shows it under the name */
     unsigned paczka_mib;     /* the Sklep: about how many MB it downloads itself at its first opening (its maker's package,
                               * ADR 0070; 0: nothing) — the Sklep says it beside "Zainstaluj" */
+    unsigned pamiec_maks_mib; /* ADR 0137: the most memory it may get; 0: as much as the computer has */
 };
 /* 0.14.0 step 1b (ADR 0066 pkt 4): where a zone's image comes from — its row's column */
 enum k1_zrodlo_obrazu { K1_OBRAZ_WYDANIE = 0, K1_OBRAZ_SKLEP = 1 };
@@ -264,7 +267,7 @@ static inline int k1_strefa_do_routera(const struct k1_strefa_opis *z, int kopia
 }
 /* 1: zone `nr`'s image comes from the Sklep (0.14.0 step 1b; inline: the checks of messages link no table). */
 #define K1_X_ZE_SKLEPU(n_, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, kolor_, trwalosc_, ikona_, \
-                       log_, menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, opis_, paczka_)          \
+                       log_, menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, opis_, paczka_, pamiec_maks_)          \
     || (nr == (nr_) && K1_OBRAZ_##zrodlo_ == K1_OBRAZ_SKLEP)
 static inline int k1_strefa_ze_sklepu(int nr)
 {
@@ -273,7 +276,7 @@ static inline int k1_strefa_ze_sklepu(int nr)
 /* 1: zone `nr` can be offered for a file (0.28.5, ADR 0104): its row takes files, and it is a session of the browser or an
  * application from the Sklep — whether that one is installed only gui knows (K1_UST_PROGRAMY). */
 #define K1_X_Z_PLIKAMI(n_, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, kolor_, trwalosc_, ikona_, \
-                       log_, menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, opis_, paczka_)          \
+                       log_, menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, opis_, paczka_, pamiec_maks_)          \
     || (nr == (nr_) && ((zgody_) & K1_ZGODA_PLIKI) != 0 && (sizeof(sesja_) > 1 || K1_OBRAZ_##zrodlo_ == K1_OBRAZ_SKLEP))
 static inline int k1_strefa_z_plikami(int nr)
 {
@@ -289,7 +292,7 @@ static inline int k1_strefa_z_przegladarka(int nr)
  * start — the others (Bank, Prywatna: whoever looks at the screen reads them; a new row) wait for the user's switch —; and
  * those that show now, with the switches the user moved (K1_UST_POWIAD_STREFY). */
 #define K1_X_Z_POWIADOMIENIAMI(n_, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, kolor_, trwalosc_, ikona_, \
-                               log_, menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, opis_, paczka_)          \
+                               log_, menu_, okno_, grafika_, poch_, baza_, zgody_, zrodlo_, opis_, paczka_, pamiec_maks_)          \
     | (((zgody_) & K1_ZGODA_POWIADOMIENIA) != 0 ? (int32_t)(1u << ((nr_) - 1)) : 0)
 #define K1_STREFY_Z_POWIADOMIENIAMI (0 K1_STREFY(K1_X_Z_POWIADOMIENIAMI))
 #define K1_STREFY_POWIAD_OD_RAZU \

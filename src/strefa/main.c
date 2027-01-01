@@ -191,35 +191,6 @@ static int przygotuj(void)
 #define ZAMKNIJ_S 40.0
 static double zamknij_do;
 
-static int strefa_cicha(void)
-{
-    return mz.tryb == 0 && zamknij_do == 0 && okno_niewidoczne() && !balon_pracuje();
-}
-
-/* Once a second (or every 5 s while nobody sees the window and nothing happens): a new copy of the guest's statistics, and to nadzorca what K1
- * holds of the guest's memory now (STREFA_PAMIEC) — the numbers nadzorca will share the computer's memory by (step 3). */
-static void pamiec_krok(void)
-{
-    static double t;
-    struct balon_stan b;
-    struct k1_komunikat k;
-    int cicho = strefa_cicha();
-    double co = cicho ? 5.0 : 1.0;
-    if (k1_teraz() - t < co)
-        return;
-    t = k1_teraz();
-    zamek_wez("balon: krok");
-    balon_krok(cicho ? 15.0 : 5.0);
-    balon_stan(&b);
-    vsock_liczniki();
-    zamek_oddaj();
-    pomiar_loguj(); /* 0.10.11 step 1: the picture's way, every 10 s (its own lock) */
-    k = k1_komunikat_nowy(K1_KOM_STREFA_PAMIEC, 0, (int32_t)b.w_k1_mib, (int32_t)b.dostepna_mib, (int32_t)b.balon_mib,
-                          (int32_t)b.cel_mib, (int32_t)(b.oddane_mib > INT32_MAX ? INT32_MAX : b.oddane_mib));
-    if (k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) != 0)
-        mz.nieznane++;
-}
-
 /* "close" from ekran (the user) or nadzorca (K1 powers off): the window goes now, nadzorca hears that the zone is
  * closing (gui: "zamyka się…"), the guest is asked to end. Once. */
 static void zamknij(const char *kto)
@@ -254,7 +225,7 @@ static void petla(void)
     while (!mz.koniec) {
         struct pollfd p[3 + 2 + K1_STREFA_POLACZENIA_MAKS + K1_STREFA_UDP_MAKS] = { { mz.budzik, POLLIN, 0 }, { okno_fd(), POLLIN, 0 },
                                                                 { dzwiek_fd(), POLLIN, 0 } };
-        int czas = zamknij_do > 0 ? 500 : (strefa_cicha() ? 5000 : 1000), n;
+        int czas = zamknij_do > 0 ? 500 : (waznosc_cicho() ? 5000 : 1000), n;
         if (okno_czas_ms() >= 0 && okno_czas_ms() < czas)
             czas = okno_czas_ms(); /* the start screen's bar moves */
         if (schowek_czeka_ms() >= 0 && schowek_czeka_ms() < czas)
@@ -289,7 +260,7 @@ static void petla(void)
         petla_krok("obraz okna");
         okno_obraz();
         petla_krok("balon");
-        pamiec_krok();
+        waznosc_krok();
         if (zamknij_do > 0 && k1_teraz() >= zamknij_do)
             koniec("gość nie zamknął się w 40 s — wyłączony");
     }
@@ -356,7 +327,7 @@ int main(int argc, char **argv)
     okno_start();
     if (mz.opis->zgody & (K1_ZGODA_INTERNET | K1_ZGODA_HOSTY))
         lacznik_potrzebny(); /* 0.31.0 (ADR 0124): ready before the first page; no processor runs yet, no lock */
-    if (powiadomienia_start() != 0 || kvm_uruchom() != 0 || stroz_start() != 0)
+    if (balon_start() != 0 || powiadomienia_start() != 0 || kvm_uruchom() != 0 || stroz_start() != 0)
         k1_koniec(TAG, "nie można uruchomić procesorów");
     k1_log(TAG, "strefa %d (%s): maszyna działa — %u MiB, procesory %d, urządzenia %d (%.1f s)", nr, mz.opis->tytul,
            mz.pamiec_mib, mz.n_cpu, URZ_LICZBA, k1_teraz() - od);

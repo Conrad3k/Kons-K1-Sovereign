@@ -16,6 +16,7 @@
 #include <termios.h>
 
 #include <linux/blkpg.h>
+#include <linux/cdrom.h>
 #include <linux/dm-ioctl.h>
 #include <linux/fs.h>
 #include <linux/input.h>
@@ -76,6 +77,8 @@ static const struct k1_warunek wa_nadzorca[] = {
     K1_IOCTL_N(EVIOCGSW(sizeof(long))),
     /* a USB Wi-Fi card that says it is a CD of drivers: "eject" (siec_usb.c, ADR 0130) */
     K1_IOCTL_N(USBDEVFS_DISCONNECT_CLAIM), K1_IOCTL_N(USBDEVFS_BULK),
+    /* whether a disc lies in the drive (plyta.c, ADR 0136) */
+    K1_IOCTL_N(CDROM_DRIVE_STATUS),
 };
 
 #endif

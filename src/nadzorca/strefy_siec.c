@@ -110,6 +110,33 @@ static int gniazdo(int nr, const struct k1_komunikat *k, int *fd)
     return 0;
 }
 
+/* What the VMM says of its zone, no answer. 1: it was that. */
+static int o_sobie(int nr, const struct k1_komunikat *k)
+{
+    switch (k->typ) {
+    case K1_KOM_STREFA_PAMIEC: /* strefy_balon.c */
+        strefa_pamiec(nr, k);
+        return 1;
+    case K1_KOM_STREFA_WAZNOSC:
+        strefa_waznosc(nr, k);
+        return 1;
+    case K1_KOM_STREFA_OBRAZ_W_OKNIE: /* sklep_obrazy.c */
+        sklep_obraz_w_oknie(nr);
+        return 1;
+    case K1_KOM_STREFA_PROCESOR: /* strefy.c */
+        strefa_procesor(nr, k);
+        return 1;
+    case K1_KOM_STREFA_KARTA: /* karta_pomiar.c (Zasoby) */
+        strefa_karta(nr, k);
+        return 1;
+    case K1_KOM_STREFA_ZAMYKA: /* strefy_zamyk.c */
+        strefa_zamyka(nr);
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 static void obsluz(int nr)
 {
     const struct k1_strefa_opis *z = k1_strefa(nr);
@@ -145,26 +172,8 @@ static void obsluz(int nr)
             strefa_kanal_koniec(nr);
             return;
         }
-        if (w == K1_ODB_JEST && k.typ == K1_KOM_STREFA_PAMIEC) { /* 0.10.1 step 2: strefy_balon.c */
-            strefa_pamiec(nr, &k);
+        if (w == K1_ODB_JEST && o_sobie(nr, &k))
             continue;
-        }
-        if (w == K1_ODB_JEST && k.typ == K1_KOM_STREFA_OBRAZ_W_OKNIE) { /* 0.14.0 step 2b: sklep_obrazy.c */
-            sklep_obraz_w_oknie(nr);
-            continue;
-        }
-        if (w == K1_ODB_JEST && k.typ == K1_KOM_STREFA_PROCESOR) { /* 0.25.1: strefy.c */
-            strefa_procesor(nr, &k);
-            continue;
-        }
-        if (w == K1_ODB_JEST && k.typ == K1_KOM_STREFA_KARTA) { /* 0.25.5: karta_pomiar.c (Zasoby) */
-            strefa_karta(nr, &k);
-            continue;
-        }
-        if (w == K1_ODB_JEST && k.typ == K1_KOM_STREFA_ZAMYKA) { /* 0.10.2 step 1: strefy_zamyk.c */
-            strefa_zamyka(nr);
-            continue;
-        }
         if (w != K1_ODB_JEST || k.typ != K1_KOM_STREFA_POLACZ) {
             k1_log(TAG, "strefa %d: odrzucono prośbę VMM", nr);
             continue;

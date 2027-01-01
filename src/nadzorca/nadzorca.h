@@ -441,7 +441,12 @@ void strefa_balon(int nr, int32_t mib);       /* the test program's target: the 
 void strefa_fokus(int nr);                    /* gui: the zone whose window has the focus (0: none) */
 int64_t strefy_moga_oddac(void);              /* MiB the running sessions' balloons may still give */
 void strefy_przydzial(int fd);                /* every running zone's share (STREFA_PRZYDZIAL) */
-void strefy_rozdziel(void);                   /* every loop; works once a second while a zone runs */
+void strefy_rozdziel(void);                   /* every loop; works once a second while a zone runs, sooner after a change */
+double strefy_rozdziel_kiedy(void);           /* when it wants to work next, -1: no zone */
+void strefa_waznosc(int nr, const struct k1_komunikat *k); /* STREFA_WAZNOSC: how much its VMM says the zone matters now */
+extern int nacisk_fd;                         /* the kernel's PSI (POLLPRI): programs wait for memory (ADR 0137) */
+void nacisk_start(void);
+void obsluz_nacisk(void);
 int sesja_od_razu(int nr); /* strefy_ust.c (0.28.5, ADR 0104): its downloads go to Pobrane without a question */
 /* strefy_pliki.c (0.11.0 step 2, ADR 0052): a file from a zone into Pliki — the VMM, gui's window, skarbiec */
 extern int pob_skarb; /* our channel to skarbiec for them (owner K1_WL_POBRANIA), -1 until the first */
@@ -774,6 +779,9 @@ void ladowacz_przygotuj(void);
 void ladowacz_start(void);
 void ladowacz_modalias(const char *alias);
 void ladowacz_okresowe(void);
+extern int lad_kanal;             /* ladowacz's answers (ADR 0138): */
+void obsluz_ladowacz(void);
+double ladowacz_kiedy(void);      /* when it looks at the devices again; <= 0: no need */
 void ladowacz_odblokowano(void);
 int ladowacz_koniec(pid_t pid, int status);
 void ladowacz_zamknij(void);

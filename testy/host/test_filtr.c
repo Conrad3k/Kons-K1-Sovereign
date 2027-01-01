@@ -285,6 +285,11 @@ static void ladowacz_filtr(void)
     NIE_WOLNO(&f, SYS_capset, 0, 0, 0);
     NIE_WOLNO(&f, SYS_socket, AF_INET, 0, 0);
     NIE_WOLNO(&f, SYS_ioctl, 5, 0, 0);
+    WOLNO(&f, SYS_fork, 0, 0, 0); /* ADR 0138: a worker and the one that watches it */
+    WOLNO(&f, SYS_prctl, PR_SET_PDEATHSIG, 0, 0);
+    NIE_WOLNO(&f, SYS_prctl, PR_SET_SECUREBITS, 0, 0);
+    NIE_WOLNO(&f, SYS_clone, 0, 0, 0);
+    NIE_WOLNO(&f, SYS_ptrace, 0, 0, 0);
     NIE_WOLNO(&bez, SYS_execve, 0, 0, 0);
     NIE_WOLNO(&bez, SYS_execveat, 0, 0, 0);
 }

@@ -87,7 +87,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `strefy.c`, `strefy_zamyk.c`, `strefy_powod.c` | uruchamianie, zamykanie w tle, powód końca |
 | `strefy_ust.c`, `sesje.c` | ustawienia sesji; ich zapis w skarbcu (czyste) |
 | `strefy_siec.c` | połączenia stref na zewnątrz, także UDP (ADR 0043) |
-| `strefy_balon.c`, `pamiec_stref.c` | pamięć stref i całego komputera (ADR 0044) |
+| `strefy_balon.c`, `pamiec_stref.c` | rozdzielacz: pamięć stref i całego komputera według ważności stref (ADR 0044, 0137) |
 | `strefy_pliki.c`, `strefy_do.c`, `strefy_okno.c` | plik ze strefy do Plików; plik z Plików do strefy (ADR 0052); okno plików K1 dla programu strefy (ADR 0105) |
 | `strefy_powiad.c` | powiadomienia programów stref: zgoda, sprawdzenie tekstu, limit (ADR 0128) |
 | `obraz_strefy.c` | obrazy stref z miejsca A/B |
@@ -258,7 +258,8 @@ VMM jednej mikro-maszyny. Opis: `docs/komponenty/strefa.md`.
 | `vsock.c`, `sterowanie.c`, `linia.c`, `sygnal.c` | gniazda gościa; kanał sterujący i jego wiersze; który program padł |
 | `polaczenia.c`, `lacznik_lacze.c`, `udp.c` | Raptor Bridge: połączenia, pytania do łącznika, rozmowy przez UDP |
 | `pliki.c`, `pliki_do.c`, `pliki_okno.c`, `pliki_powiad.c` | pliki ze strefy i do strefy; okno plików K1 dla programu; powiadomienia programów |
-| `balon.c`, `strony.c` | pamięć oddawana komputerowi |
+| `balon.c`, `strony.c` | pamięć oddawana komputerowi (własny wątek balonu) |
+| `waznosc.c` | co strefa mówi o sobie nadzorcy: ile ma pamięci, czy ktoś ją widzi albo słyszy, jak długo jej programy czekają na pamięć |
 
 ## `src/strefa/gosc/` → `/init` strefy
 Opis programów w strefie: `docs/komponenty/strefa-srodek.md`.

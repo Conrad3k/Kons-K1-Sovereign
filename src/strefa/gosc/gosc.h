@@ -131,6 +131,7 @@ void pobieranie(const char *cel, int test); /* returns when the download ended (
 void pamiec_zram(void);                 /* logged either way */
 unsigned long pamiec_zabite(void);      /* the guest kernel's count of OOM kills */
 void pamiec_liczniki(int ster);         /* "liczniki …" to the VMM (0.10.1 step 1): memory, zram, OOM kills */
+void pamiec_nacisk(int ster);           /* "nacisk <ms>" to the VMM while the programs wait for memory (ADR 0137) */
 void pamiec_chron(pid_t glowny);        /* the browser's main process goes last */
 void pamiec_kolejnosc(uid_t uid, pid_t glowny); /* every other process of uid goes first */
 void pamiec_pierwszy(pid_t p); /* the browser of the links (linki.c) and what it starts: before all of them */

@@ -423,27 +423,35 @@ wyłączone, profil laptopa quiet, strefy najwyżej 60 klatek/s”. Czego komput
 - **Do Ustawień** co 2 s, tylko zmiany: `ENERGIA_STAN`, `ZASOBY_KARTY`, `ZASOBY_KARTA_STAN`; od nich `ENERGIA_USTAW`
   i `SIEC_SZUKAJ` (`ustawienia.md`). Do Zasobów `ZASOBY_KARTA_STAN` co sekundę.
 
-## Rozdzielacz — pamięć komputera dla K1 i stref (ADR 0044 T6)
-Raz na sekundę, gdy działa strefa, którą rządzi rozdzielacz (każda uruchomiona przez gui; z programu testowego tylko
-w trybie 10), `strefy_balon.c` liczy, ile K1 ma wolnej pamięci (wolna + pamięć podręczna plików, którą jądro może
-zrzucić; tmpfs i pamięć stref — zajęta; to samo co Zasoby: `pamiec_uzyta`), i daje to czystej funkcji
-`pamiec_rozdziel` (`pamiec_stref.c`, test na hoście `test_pamiec_stref`) razem z tym, co każda strefa powiedziała
-o sobie (`STREFA_PAMIEC` — podpowiedź, nie prawda; twarda granica to `memory.max` klatki VMM). Progi w jednej tabeli
-(`PROGI`): **rezerwa K1** (768 MiB do 6 GiB pamięci, 1 GiB od 6 GiB — tabela `REZERWA`), zapas wolnej pamięci gościa
-(256 MiB, najwyżej ćwierć jego granicy — na nagły skok), krok balonu (256 MiB na sekundę), histereza (128 MiB).
-- K1 poniżej rezerwy → balony rosną: najpierw sesje w tle (ta, która może oddać najwięcej, pierwsza), sesja z fokusem
-  na końcu i nigdy poniżej swojej pamięci na start (D3: „do jej minimum”); żadna nigdy w zapas gościa. Balon daje K1
-  tylko pamięć, którą gość trzyma, a której nie potrzebuje (jego pamięć podręczna) — wolne strony gość oddał już sam
-  (zgłaszanie), więc cel balonu to „gość tak duży, ile K1 ma go trzymać”: granica − (pamięć w K1 − to, co ma wrócić).
-  To, o co już poproszono, a gość jeszcze nie oddał, się liczy; gość zawsze zostaje z co najmniej dwoma zapasami (sufit
-  celu — statystyki gościa przychodzą co kilka sekund, VMM odejmuje od nich to, co balon wziął od tamtej pory). K1 ma rezerwę i 128 MiB więcej → balony maleją (najpierw
-  sesja z fokusem).
+## Rozdzielacz — pamięć komputera dla K1 i stref (ADR 0044, 0137)
+Gdy działa strefa, którą rządzi rozdzielacz (każda uruchomiona przez gui; z programu testowego tylko w trybie 10),
+`strefy_balon.c` liczy, ile K1 ma wolnej pamięci (wolna + pamięć podręczna plików, którą jądro może zrzucić; tmpfs i pamięć
+stref — zajęta; to samo co Zasoby: `pamiec_uzyta`), i daje to czystej funkcji `pamiec_rozdziel` (`pamiec_stref.c`, testy na
+hoście `test_pamiec_stref` i `test_pamiec_przebieg` — minuta pracy kilku stref naraz) razem z tym, co każda strefa powiedziała
+o sobie (`STREFA_PAMIEC`, `STREFA_WAZNOSC` — podpowiedź, nie prawda; twarda granica to `memory.max` klatki VMM).
+- **Kiedy:** raz na sekundę i od razu (najczęściej co 0,2 s), gdy zmieni się okno z fokusem albo ważność strefy, gdy jądro K1
+  zgłosi, że programy czekają na pamięć (**nacisk**, PSI: wyzwalacz w `memory.pressure` korzenia cgroup), albo gdy czekają
+  programy ważnej strefy.
+- **Klasy ważności** (tabela `KLASY`): okno z fokusem (mówi gui: `STREFA_FOKUS`), widoczne, grające (słychać je albo pobiera dla
+  K1), schowane (mówi VMM: `STREFA_WAZNOSC`). Klasa ustala zapas wolnej pamięci gościa, od kiedy dostaje pamięć z powrotem i krok
+  balonu na sekundę.
+- **Rezerwa K1** (768 MiB do 6 GiB pamięci, 1 GiB od 6 GiB — tabela `REZERWA`; przez 5 s po nacisku o 256 MiB większa).
+- **Górna granica strefy:** pamięć komputera bez rezerwy, ale nie więcej niż ostatnia kolumna jej wiersza `K1_STREFY`.
+- Kolejność jednego kroku: (1) ważnej strefie, której programy czekają albo której brakuje wolnego, balon maleje od razu; (2) gdy K1
+  ma mniej niż rezerwę — albo schowane mają co oddać, zanim do niej dojdzie — balony rosną: najpierw schowane, okno z fokusem na
+  końcu i nigdy poniżej pamięci na start; (3) gdy wolna pamięć gości się skończyła, schowane są **ściskane** (192 MiB na sekundę ponad
+  wolną pamięć — gość pakuje nieużywane strony w zram), póki ich programy nie czekają na pamięć; (4) gdy K1 ma nadmiar, balony maleją.
+  Balon daje K1 tylko pamięć, którą gość trzyma, a której nie potrzebuje — wolne strony gość oddał już sam (zgłaszanie), więc cel
+  to „gość tak duży, ile K1 ma go trzymać”: granica − (pamięć w K1 − to, co ma wrócić).
+- **Obietnica z terminem:** to, o co już poproszono, liczy się 5 s od ostatniego ruchu balonu; potem K1 bierze od następnej strefy,
+  a tej pyta znów po 10 s (log „strefa N: balon stoi na A z B MiB — nie liczę na resztę”).
 - Żaden balon nie może wziąć więcej, a K1 dalej poniżej rezerwy (2 s z rzędu) → gui dostaje przydział każdej sesji
   (`STREFA_PRZYDZIAL`) i `MALO_PAMIECI`: okienko „Mało pamięci” (D3 (2); najwyżej raz na 2 min), log „mało pamięci: K1 ma
   N MiB (rezerwa R), balony nie mogą wziąć więcej — okienko”.
-- Do tego K1 ma mniej niż ćwierć rezerwy (3 s z rzędu) → nadzorca zamyka sesję w tle z największą pamięcią (SIGKILL VMM;
-  D3 (3), nigdy sesji z fokusem) i gui mówi „<tytuł> zamknęła się — Komputerowi zabrakło pamięci…” (`STREFA_STAN`
-  `_PAMIEC_K1`); log „brak pamięci: K1 ma N MiB — zamykam strefę S (w tle, M MiB)”.
+- Do tego K1 ma mniej niż ćwierć rezerwy (3 s z rzędu) → nadzorca **prosi** najmniej ważną sesję z największą pamięcią
+  o zamknięcie (jak „X” okna; nigdy sesji z fokusem) i daje jej 15 s na zapisanie swoich rzeczy; SIGKILL dostaje, gdy nie zdąży
+  albo K1 ma mniej niż ósmą część rezerwy. Gui mówi „<tytuł> zamknęła się — Komputerowi zabrakło pamięci…” (`STREFA_STAN`
+  `_PAMIEC_K1`); log „brak pamięci: K1 ma N MiB — proszę strefę S o zamknięcie (…)” albo „— zamykam strefę S (…)”.
 - Fokus: gui wysyła `STREFA_FOKUS`, gdy zmienia się aktywne okno (log „fokus: strefa N” / „żadna strefa”).
 - `oom_score_adj` VMM: 800 w tle (wpisuje je sobie sam proces przy starcie, `.oom` w `profile.c`), 500 z fokusem (usługi K1: 0) — gdy cały komputer naprawdę nie ma pamięci, jądro
   wybiera VMM, nie usługę K1.

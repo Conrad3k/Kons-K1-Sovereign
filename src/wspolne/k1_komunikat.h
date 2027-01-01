@@ -1106,6 +1106,10 @@ enum k1_komunikat_typ {
     K1_KOM_LAD_ALIAS = 359,         /* nadzorca → ladowacz: obiekt=0, a=len (1..K1_LAD_PACZKA_MAKS), b..e=0; + 1 sealed memfd of NUL-separated modalias strings */
     K1_KOM_LAD_MODUL = 360,         /* nadzorca → ladowacz (test image only): obiekt=0, a=K1_LAD_TEST_*, b=radios (1..16 for HWSIM, 0 for VHCI), c..e=0 */
     K1_KOM_LAD_WYNIK = 361,         /* ladowacz → nadzorca: obiekt=0, a=0 ok / -1 err, b=newly loaded, c=failed, d=total loaded, e=0 */
+    /* ADR 0137: how much a zone matters now — on the zone's channel (VMM's fd 7) */
+    K1_KOM_STREFA_WAZNOSC = 362,    /* from the VMM, when it changes: obiekt=0, a=K1_WAZNOSC_* (a hint: it orders the zones in
+                                     * the rozdzielacz), b=ms of the last second the guest's programs waited for memory
+                                     * 0..K1_STREFA_NACISK_MAKS, c..e=0 */
 };
 #define K1_HTTPS_CZAS_MIN 1577836800u /* 2020-01-01 */
 #define K1_HTTPS_CZAS_MAKS 4102444800u /* 2100-01-01 */
@@ -1126,7 +1130,10 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_LAD_WYNIK /* the highest type in use (the checks: test_komunikat) */
+/* STREFA_WAZNOSC a: nobody sees or hears the zone; nobody sees it, but it plays, records or works for K1; its window is seen */
+enum { K1_WAZNOSC_UKRYTA = 0, K1_WAZNOSC_GRA = 1, K1_WAZNOSC_WIDOCZNA = 2, K1_WAZNOSC_MAKS = K1_WAZNOSC_WIDOCZNA };
+#define K1_STREFA_NACISK_MAKS 1000
+#define K1_KOM_TYP_MAKS K1_KOM_STREFA_WAZNOSC /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

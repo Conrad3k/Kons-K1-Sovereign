@@ -247,12 +247,13 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
      * arch/x86/kvm/mmu/mmu.c — counted by the pids controller); the guest's memory + 184 MiB (the resources of
      * virtio-gpu, up to 96 MiB, the window, the VMM itself, KVM's structures; the disk's cache of 16 MiB and its
      * buffer of 4 MiB), RLIMIT_FSIZE = the guest's memory (its memfd; a piece of the disk to skarbiec: 64 KiB);
+     * ADR 0137: + the balloon's thread (strefa/balon.c);
      * 0.14.0 step 1b: + the thread of a layer from skarbiec (strefa/warstwa_skarb.c; its tree and pieces: strefy.c adds
      * their memory for a row from the Sklep) */
 #define X_Z(n, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, ...)                                 \
     [profil_] = { .nazwa = "strefa-" #nr_, .uid = uid_, .wywolania = sc_strefa, .n_wywolan = N(sc_strefa),          \
                   .warunki = wa_strefa, .n_warunkow = N(wa_strefa), .pamiec = ((uint64_t)(pamiec_) + 184u) << 20,     \
-                  .watki = (procesory_) + 6 + K1_STREFA_WATKI_OBRAZU,                                                  \
+                  .watki = (procesory_) + 7 + K1_STREFA_WATKI_OBRAZU,                                                  \
                   .pliki = 64 + K1_STREFA_POLACZENIA_MAKS + 8 + 36 + 512,                                             \
                   .rozmiar_pliku = (uint64_t)(pamiec_) << 20, .pierwszenstwo = PIERWSZENSTWO_STREFY,              \
                   .oom = OOM_TLO },

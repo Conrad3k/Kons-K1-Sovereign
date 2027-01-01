@@ -157,7 +157,9 @@ int sterowanie_linia(const char *l)
     } else if (linia_liczby(l, "liczniki", w, 3, 1u << 24)) {
         memcpy(lz.g, w, sizeof lz.g);
         lz.sa = 1;
-    } else if (linia_liczby(l, "kto", w, 3, 999))
+    } else if (linia_liczby(l, "nacisk", w, 1, K1_STREFA_NACISK_MAKS)) /* ADR 0137: its programs wait for memory */
+        waznosc_nacisk(w[0]);
+    else if (linia_liczby(l, "kto", w, 3, 999))
         kto(w);
     else if (linia_liczby(l, "etap pobieranie", w, 1, 100)) /* 0.14.0 step 3: an application's package (ADR 0070) */
         okno_pobieranie((int)w[0]);

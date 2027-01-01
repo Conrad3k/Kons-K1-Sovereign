@@ -4,6 +4,8 @@
 
 #include "k1_karty.h"
 
+#include <sys/sysmacros.h>
+
 int karta_ekranu_nr = -1; /* N of drm/cardN given to ekran (fast graphics prefers it: karta.c, ADR 0080), -1 none */
 static unsigned long long bez_monitora; /* 0.22.6: cards on which ekran found no monitor (bit = N of drm/cardN) */
 
