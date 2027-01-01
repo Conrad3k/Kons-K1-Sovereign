@@ -136,7 +136,8 @@ Ustawienia są klientem sterującym usługi dźwięku, jak gui (`k1_dzwiek_klien
 usługi; głośność zapamiętuje gui.
 - **„Głośność”:** wyjście, które gra (Głośniki albo Słuchawki — wybiera się samo), „Wycisz”, suwak, „Odtwórz próbę”. Pod kreską
   **mikrofon** (`mikrofon.c`, ADR 0065): źródło, „Wycisz mikrofon”, „Poziom mikrofonu” i „Powiedz coś” z paskiem poziomu — sam
-  poziom, nigdy dźwięk; próba kończy się drugim kliknięciem, zmianą sekcji albo zamknięciem okna.
+  poziom, nigdy dźwięk; próba kończy się drugim kliknięciem, zmianą sekcji albo zamknięciem okna. Pod wyjściem zdanie „Słuchawki przejmują
+  dźwięk same…”; gdy podłączona karta USB nie przyjmuje dźwięku K1, zamiast niego stoi powód (`DZWIEK_USB`).
 - **„Korektor”** (`korektor.c`): osobno głośniki i słuchawki, gotowe ustawienia jako kafelki, dziesięć pasm 31 Hz–16 kHz po 0,5 dB
   (`DZWIEK_KOREKTOR`).
 - **„Kons Spatial Audio”** (`przestrzen.c`, `scena.c`): scena z góry — głowa w środku, pasma jako łuki do przeciągania (kierunek,

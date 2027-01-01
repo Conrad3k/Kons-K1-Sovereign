@@ -13,12 +13,13 @@ na podstawie `modalias` sprzętu. Dzięki wydzieleniu go poza nadzorcę sam nadz
 
 ## Granica zaufania
 - Nadzorca otwiera `sterowniki.img` z miejsca A/B (preferując nośnik, z którego nastąpił start — `efi_dysk_startu` /
-  `efi_start_usb`, żeby start z pendrive'a nie wiązał montowania z dyskiem komputera — albo z dysku testowego w QEMU),
+  `efi_start_usb`, żeby start z pendrive'a nie wiązał montowania z dyskiem komputera; przy starcie z ISO z partycji złożonej z płyty, `plyta.c`,
+  ADR 0136 — albo z dysku testowego w QEMU),
   sprawdza go przez `dm-verity` ze skrótem w `/rdzen/jadro/sterowniki.skrot` i podaje ładowaczowi deskryptor urządzenia
   blokowego (`/rdzen/jadro/dev/dm-N`). Przed zapisem na dysk, z którego pochodzi `sterowniki.img` (instalacja od nowa,
   usuwanie K1), nadzorca zamyka kanał ładowacza (`ladowacz_zwolnij_dysk()`).
 - Ładowacz uruchamia się przed zamknięciem klatki nadzorcy (`ladowacz_przygotuj()`), czeka na jeden komunikat
-  `K1_KOM_LAD_ZAMONTUJ` od UID 0 (albo czyste zamknięcie kanału w trybie ratunkowym, na ISO lub przy odrzuconym
+  `K1_KOM_LAD_ZAMONTUJ` od UID 0 (albo czyste zamknięcie kanału w trybie ratunkowym, bez obrazu lub przy odrzuconym
   obrazie — wtedy przed zakończeniem zapisuje `1` do `kernel.modules_disabled` przez prywatne montowanie `proc`
   (`fsopen`/`fsconfig`/`fsmount`, niedostępne po zamknięciu klatki) i wychodzi z kodem 0 bez montowania niczego).
 - Po zamontowaniu SquashFS (`ro,nosuid,nodev,noexec`) w `/rdzen/jadro/sterowniki` nieodwracalnie zamyka swoją
@@ -68,7 +69,7 @@ najwyżej sześciu. Lista załadowanych modułów jest we wspólnej pamięci obu
    wirtualizacja dla `kvm_intel`/`kvm_amd`), nie jest już próbowany ponownie. Inne błędy (w tym `ENOENT` przy brakującym
    symbolu) są logowane, a moduł z niezaładowaną zależnością twardą jest pomijany i może zostać ponowiony, gdy pojawi
    się nowy moduł.
-4. Jeśli `sterowniki.img` nie istnieje (np. na ISO), w trybie ratunkowym albo przy zmienionym bajcie (odrzuconym przez
+4. Jeśli `sterowniki.img` nie istnieje (np. nośnik wyjęto przy starcie), w trybie ratunkowym albo przy zmienionym bajcie (odrzuconym przez
    `dm-verity`), ładowacz blokuje ładowanie modułów (`modules_disabled=1`) i kończy pracę, a K1 uruchamia się dalej na
    sterownikach wbudowanych w `k1.efi`.
 5. Po każdej turze ładowania nadzorca liczy **urządzenia, których nie wziął żaden sterownik** (`sprzet_brak.c`) i mówi o nich oknu

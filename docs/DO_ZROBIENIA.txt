@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.33.6 (Beta; Główna 0.33.5) — pewny zapis na dysk i pełne ISO, pamięć stref według ważności, więcej sprzętu (ADR 0135–0138).
+Stan: 0.33.7 (Beta; Główna 0.33.5) — pewny zapis na dysk i pełne ISO, podział pamięci z planem, więcej sprzętu (ADR 0135–0139).
 Temat: ostatnie kroki przed 0.34.0 (zgłoszenie #218).
 Data: 2027-01-01.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -18,11 +18,12 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
     [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
 
-Zgłoszenie #218 — w 0.33.6 BETA; 0.34.0 (Główna) na słowo właściciela, po sprawdzeniu na sprzęcie (punkt 4):
+Zgłoszenie #218 — w 0.33.6 i 0.33.7 BETA; 0.34.0 (Główna) na słowo właściciela, po sprawdzeniu na sprzęcie (punkt 4):
     [x] instalator: próba dysku przed kasowaniem, pewny zapis, zapasowa kopia systemu, czytelna awaria (ADR 0135)
     [x] pełne ISO: instalacja, sterowniki i Przeglądarka z płyty (zgłoszenie #205, ADR 0136)
-    [x] pamięć stref: rozdzielacz 2 (ADR 0137)
+    [x] pamięć: podział z planem, alarm jądra o braku pamięci, Zasoby mówią, kto ją zajmuje (ADR 0137, 0139)
     [x] sterowniki: ładowacz, który się podnosi, i nowy sprzęt (ADR 0138)
+    [x] audyt 0.33.6: poprawki i dokumentacja (0.33.7)
 
 
 1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
@@ -155,6 +156,8 @@ Grafika i filmy:
         karty AMD stacjonarne
 
 Dźwięk:
+    [ ] wybór wyjścia i mikrofonu w Ustawieniach (dziś wybiera K1: USB, potem słuchawki, potem głośniki); inne częstotliwości niż 48 kHz
+        dla kart USB, które jej nie mają
     [ ] dźwięk przez HDMI; mikrofon cyfrowy AMD (ACP)
     [ ] tłumienie echa i szumu, automatyczny poziom mikrofonu; wyrównywanie głośności, kompresor; korektor i scena dla każdej sesji
         osobno; dźwięk 5.1 z filmów; śledzenie ruchu głowy, zbiory HRTF z pomiarów; kształtowanie szumu
@@ -165,12 +168,17 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
+0.33.7 BETA (ADR 0139), najważniejsze na IdeaPadzie (4 GB):
+  [ ] od razu po starcie otworzyć Discorda i Przeglądarkę jedno po drugim: kursor i pasek cały czas reagują, oba okna wstają, żadne się nie zamyka
+  [ ] Zasoby → Pamięć przy obu oknach: pasek „Kto zajmuje pamięć” zgadza się z „W użyciu”; po schowaniu Discorda jego część maleje
+  [ ] kilka ciężkich kart i Discord w tle: okno, w którym się pracuje, nie zacina się; gdy się zacina, raport na pendrive zaraz po tym
+  [ ] słuchawki albo przejściówka USB, która nie gra 48 kHz stereo (rzadkie): okienko „To urządzenie nie zagra w K1”, dźwięk zostaje w laptopie
+
 0.33.6 BETA (ADR 0135–0138):
   [ ] aktualizacja laptopa z Bety przez sieć; potem gładzik, dźwięk z głośników, Wi-Fi i Bluetooth działają jak przedtem (każdy z trzech laptopów)
   [ ] instalacja z pendrive'a na dysk SATA SSD i NVMe; w trakcie wyłączyć komputer i zacząć jeszcze raz: druga próba jest krótsza
   [ ] ISO: nowa maszyna w VirtualBoxie — „Zainstaluj K1” z ekranu powitalnego; to samo ISO nagrane na pendrive — start i instalacja na laptopie
   [ ] słuchawki albo przejściówka USB-C: pytanie o zgodę, dźwięk i mikrofon, po wyjęciu gra laptop
-  [ ] dwie sesje Przeglądarki z wieloma kartami i Discord: przełączanie okien bez zacięć; schowana sesja po powrocie działa dalej
   [ ] Ustawienia → Informacje: wiersz „Bez sterownika” — czy to prawda (kamera powinna tam być)
   [ ] Zephyrus: druga karta śpi jak przedtem (pobór prądu na baterii)
   [ ] przy okazji cudzy sprzęt: laptop z kartą NVIDIA, z Wi-Fi Qualcomma / Broadcoma, z milczącymi głośnikami (wzmacniacze), Hyper-V

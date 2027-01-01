@@ -20,7 +20,7 @@ sterownikiem filmów, który jest biblioteką na glibc strefy.
    Dysk, na którym jest mało wolnego — mniej niż 1 GiB, gdy program sam się w nim instaluje, inaczej mniej niż 256 MiB — rośnie
    o 1 GiB, najwyżej do 4 GiB (`dysk_rosnie.c`, ADR 0131): przed startem programu i w trakcie, sprawdzany co 30 s. Ten sam osobny
    proces oddaje K1 miejsce po usuniętych plikach (`FITRIM`): 90 s po starcie i co godzinę.
-3. Pamięć (`pamiec.c`): zram wielkości pamięci gościa (najwyżej 4 GiB) jako wymiana; wątek nacisku mówi przez port sterowania, ile ms na sekundę programy
+3. Pamięć (`pamiec.c`): zram wielkości pamięci gościa (najwyżej 4 GiB) jako wymiana, `swappiness` 150 i `page-cluster` 0 (powody: `pamiec.md`); wątek nacisku mówi przez port sterowania, ile ms na sekundę programy
    czekają na pamięć („nacisk N”, z `/proc/pressure/memory`; ADR 0137); główny proces programu chroniony, każdy inny proces
    użytkownika idzie pierwszy — przy braku pamięci kończy się karta przeglądarki, nie przeglądarka.
 4. Przekaźnik, agent, kompozytor, potem program sesji jako użytkownik 1000.

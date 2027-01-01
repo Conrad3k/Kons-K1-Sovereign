@@ -49,7 +49,7 @@ okna (`WIDOCZNOSC`) opisuje [`ekran.md`](ekran.md), pośrednika grafiki (`POSR_*
 | `STREFA_WAZNOSC` | VMM → nadzorca, przy zmianie, najwyżej co 0,25 s | obiekt 0, a = `K1_WAZNOSC_*` (ukryta, gra, widoczna), b = ile ms ostatniej sekundy programy strefy czekały na pamięć 0…`K1_STREFA_NACISK_MAKS`, c = d = e = 0; podpowiedź dla rozdzielacza (ADR 0137) |
 | `STREFA_BALON` | nadzorca → VMM; program testowy → nadzorca | obiekt = strefa, a = cel balonu 0…`K1_STREFA_PAMIEC_MAKS` MiB, reszta 0; cel ustawia rozdzielacz nadzorcy (`nadzorca.md`); strefa programu testowego (tryby 1…9) — tylko jego prośby |
 | `STREFA_FOKUS` | gui → nadzorca (fd 4) | obiekt 0, a = strefa, której okno ma fokus 0…`K1_STREFY_MAKS` (0: żadna), reszta 0; tylko od gui (UID), podpowiedź dla rozdzielacza i `oom_score_adj` |
-| `STREFA_PRZYDZIAL` | nadzorca → Zasoby (fd 4, co sekundę), gui (fd 5, tuż przed `MALO_PAMIECI`) | obiekt = działająca strefa, a = ile używa (pamięć gościa w K1), b = ile może dostać (górna granica minus cel balonu), MiB 0…`K1_STREFA_PAMIEC_MAKS`; c = 1 jej okno ma fokus; d = e = 0 |
+| `STREFA_PRZYDZIAL` | nadzorca → Zasoby (fd 4, co sekundę), gui (fd 5, tuż przed `MALO_PAMIECI`) | obiekt = działająca strefa, a = ile zajmuje razem z VMM-em, dekoderem filmów i pośrednikiem, b = przydział (górna granica minus cel balonu), MiB 0…`K1_STREFA_PAMIEC_MAKS`; c = 1 jej okno ma fokus; d = pliki pod ręką, które K1 odzyska (część a), 0…a; e = 0 |
 | `MALO_PAMIECI` | nadzorca → gui (fd 5) | obiekt 0, a = ile K1 ma wolnej pamięci (MiB, 0…`K1_PAMIEC_MAKS_MIB`), b = bit nr−1: strefa nr w okienku (tylko bity stref, nie 0), reszta 0 |
 
 ## Szybka grafika

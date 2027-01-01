@@ -303,3 +303,13 @@ Zasady testów: `docs/TESTY.md` i `AGENTS.md` §7.
   kluczem wyliczonym z `/etc/machine-id`. Nowy `machine-id` przy każdym starcie sprawiał, że po ponownym otwarciu nie umiał ich
   odszyfrować i wracał do ekranu logowania. Sesja pamiętająca trzyma własny losowy `machine-id` na swoim dysku (`gosc/id_maszyny.c`,
   `/home/.k1-machine-id`), więc każda strefa ma osobny i stały, a wyczyszczenie jej danych daje nowy.
+- *Jądro odmawia wyzwalacza PSI („Invalid argument”):* okno krótsze niż 2 s wolno założyć tylko procesowi z `CAP_SYS_RESOURCE`. Nadzorca
+  po zamknięciu klatki już go nie ma — dlatego `nacisk_start()` jest przed `klatka_nadzorcy()`. W 0.33.6 odmowa była tylko wierszem w
+  logu i nikt jej nie zauważył; teraz `t_nacisk` sprawdza, że alarm naprawdę przychodzi. Tak samo limity: podnieść twardy `RLIMIT_*` ponad odziedziczony może tylko
+  proces z tym prawem („setrlimit: Operation not permitted”, strefa nie wstaje) — robi to `klatka_nadzorcy()`, zanim je odda.
+- *Klik w nowe okienko pulpitu nic nie robi:* gui nie przyjmuje kliknięć przez pierwsze 0,4 s od pokazania okienka (żeby nikt nie zgodził się
+  przypadkiem). Test czeka na element opisu i klika dopiero potem.
+- *„Drive 'd2' is already in use” przy podłączaniu pendrive'a w teście:* QEMU puszcza plik dysku chwilę po `device_del`. Następne podłączenie
+  czeka na zdarzenie `DEVICE_DELETED`, a nie na samą odpowiedź polecenia.
+- *Dwa goście naraz zajmują cały komputer, choć ich programy są małe:* jądro strefy trzyma w wolnej pamięci każdy przeczytany plik. Ile gość ma
+  widzieć, mówi przydział (`pamiec.md`), nie sama górna granica.

@@ -343,9 +343,10 @@ Okno strefy ma ramkę jak każde okno K1 (ADR 0048, 0082):
   `tekst2` „Komputerowi kończy się pamięć. Zamknij kartę albo / całą sesję, której nie potrzebujesz.”; wiersz co 44 px na
   sesję: kropka 5 px w kolorze sesji, nazwa (Medium 15), pamięć (Plex Sans 13 `tekst2`, x 150), „w oknie” (`tekst3`, x 214)
   przy sesji z fokusem, po prawej przycisk obrysowany „Zamknij” 92 × 28; kreska i ciche „Później” na dole.
-- **Zasoby → Sesje przeglądarki:** część nad „Usługi i aplikacje”: tytuł
-  „Sesje przeglądarki” (Medium 15), wiersz co 46 px — kropka 4 px w kolorze sesji, nazwa (Medium 13), po prawej „1,1 GB
-  z 2,8 GB” (13, `tekst2`), pod nimi tor 10 px (zaokrąglenie 5, `tekst` 22/255) z wypełnieniem w kolorze sesji.
+- **Zasoby → „Kto zajmuje pamięć”** (gdy działa sesja): część nad „Usługi i aplikacje”. Tytuł Medium 15; jeden pasek 12 px na całą pamięć
+  komputera: K1 `tekst` 120/255, sesje w swoich kolorach, ich pliki do odzyskania tym samym kolorem 105/255, wolne — tor `tekst` 22/255. Pod nim
+  wiersze co 24 px: kropka 4 px, nazwa (Medium 13), „w tym 120 MB do odzyskania” (13, `tekst3`), po prawej pamięć (13, `tekst2`); na końcu „K1 i jego
+  aplikacje” i „Wolne”.
 - **Menu sesji (zostaje obok okienka sesji):** prawy przycisk na „Przeglądarce” w menu Start — „Otwórz”
   (pogrubione; od 0.10.1 otwiera okienko sesji), kreska, napis „Sesje” i wiersz na sesję (jej nazwa), potem jak u aplikacji
   („Dodaj do pulpitu”). Okienka i menu paska: „Przeglądarka · <sesja>”.
@@ -432,6 +433,12 @@ Wygląd idzie za ustalonym wyglądem Sieci i Wi-Fi; bez karty Bluetooth nie ma a
 - **Okienko „Nowa wersja K1 nie uruchomiła się”** (pulpit, S5) —
   440 × 196 na panelu menu kontekstowego, ikona aktualizacji w `akcent_tekst`, tytuł Medium 15, zdanie, dwie małe linie,
   kreska, „Pokaż w Ustawieniach” (cichy) i „Rozumiem” (główny).
+- **Instalator, gdy coś się nie uda** (ADR 0135): zdanie, co się stało, i co teraz zrobić (Medium 15 i 13), pod nim małym drukiem „Szczegóły dla
+  pomocy: kod …, dysk, … MB od początku” i zwykły przycisk „Zapisz raport na pendrive”. Dysk, który milczy: pod paskiem postępu „Dysk długo nie
+  odpowiada (30 s). K1 próbuje dalej…”. Ekran ratunkowy po instalacji ma „Uruchom zapasową kopię (wersja)”.
+- **Ustawienia → Informacje, „Bez sterownika”:** wiersz jak inne, z rodzajami urządzeń („kamera, czytnik kart”); nie ma go, gdy nic nie brakuje.
+- **Karta z USB, która nie zagra:** okienko ochrony z jednym przyciskiem „Rozumiem” (główny); w Ustawieniach → Dźwięk powód zamiast zdania
+  o słuchawkach, `tekst2`.
 - **Instalator:** przy dysku z K1 karta `pole` 92 px — ikona aktualizacji, „Aktualizacja jest teraz w Ustawieniach.”, mała
   linia i link „Otwórz Ustawienia → Aktualizacje” (Medium 13, `akcent_tekst`); „Zainstaluj od nowa” zwykłym przyciskiem.
 - „Jest nowa wersja K1” to powiadomienie (niżej); do tego kropka w kolorze akcentu przy przycisku Start, dopóki wersja czeka, i

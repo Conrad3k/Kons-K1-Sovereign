@@ -121,7 +121,8 @@ Wszystkie rysuje panel menu kontekstowego (`kontekst.c`; okienko innego modułu 
 | „<sesja> · nie zapisano pliku” | `POBRANIE_WYNIK` z błędem | „OK”; okienko mówi, dlaczego |
 | „Nowa wersja K1 nie uruchomiła się” | `AB_NIEUDANA` | „Pokaż w Ustawieniach” (`OTWORZ_AKTUALIZACJE`) albo „Rozumiem” |
 | „Ta wersja K1 jest za stara”, „Dane na dysku są starsze niż ostatnio” | `OCHRONA` (TPM, ADR 0057) | „Pokaż w Ustawieniach”; „To moje dane” |
-| „Podłączono nową klawiaturę / mysz” | `OCHRONA` a = `K1_OCHR_USB` (ADR 0060) | „Pozwól” / „Nie pozwalaj” |
+| „Podłączono nową klawiaturę / mysz / kartę sieciową”, „Podłączono słuchawki albo mikrofon” | `OCHRONA` a = `K1_OCHR_USB` (ADR 0060, 0120, 0138) | „Pozwól” / „Nie pozwalaj” |
+| „To urządzenie nie zagra w K1”, „Ten mikrofon nie nagra w K1” | `DZWIEK_USB` b = 1: karta z USB nie przyjmuje dźwięku K1 (`dzwiek.md`) | „Rozumiem”; okienko tylko mówi, dźwięk zostaje tam, gdzie był |
 | „Ustaw hasło” | `SESJA` b = 1 przy pierwszym starcie | formularz na ekranie zabezpieczeń albo „Później” |
 
 Okienka ochrony to jedna tabela w `ochrona.c` (tytuł, tekst, przyciski, akcje).

@@ -27,7 +27,7 @@ a dysk musi mieć ten sam rozmiar; zapis naraz najwyżej jeden (drugie okno: `K1
 
 ## Przebieg
 1. Okno → `INST_DYSKI`; nadzorca skanuje sysfs (`dyski.c`: dyski komputera — bez USB i kart SD — ≥ 1 GiB, sektor 512/4096;
-   partycje „K1-EFI”/„K1-DANE”; źródło = „K1-EFI” na USB, z której K1 wystartował) → `INST_DYSK` × n + `INST_LISTA`. Od 0.14.4 (krok 1 planu 0.14.8,
+   partycje „K1-EFI”/„K1-DANE”; źródło = „K1-EFI” na USB, z której K1 wystartował, albo partycja złożona z płyty — ADR 0136) → `INST_DYSK` × n + `INST_LISTA`. Od 0.14.4 (krok 1 planu 0.14.8,
    ADR 0072) przed listą dla okna Instalatora nadzorca prosi program zapisujący o **mapę dysków** (niżej) i za każdym
    `INST_DYSK` wysyła `INST_MAPA` (a = tabela `K1_MAPA_*`, b = liczba części, c = flagi: `KOPIA` — jedna kopia tabeli
    zła, `WIECEJ` — więcej niż 32 części) i części po kolei — `INST_CZESC` (a = rodzaj `K1_CZ_*`, b = początek w MiB,
@@ -250,8 +250,8 @@ lub starszym): aktualizacja z pendrive'a i przez sieć odmawia przed zapisem (`K
 nowa”; test `test_siec_instalatora`). Dysk do instalacji: co najmniej 4 GB (partycja K1-EFI 3 GiB + K1-DANE ≥ 256 MiB). Manifest obejmuje cały obraz
 miejsca, więc instalacja, aktualizacja z pendrive'a i przez sieć kopiują obraz sterowników i obrazy stref razem z systemem — bez zmian
 w programie zapisującym (także w starszym, który instaluje nową wersję).
-- **Instalacja:** sprawdza manifesty miejsca A i plików startowych, kopiuje FAT pendrive'a bez miejsca B, sprawdza
-  skrót plików startowych na dysku, GPT na końcu.
+- **Instalacja:** sprawdza manifesty miejsca A i plików startowych, kopiuje FAT nośnika z systemem w **obu** miejscach A i B (zapasowa kopia, ADR
+  0135), czyta zapisane i sprawdza skróty na dysku, GPT na końcu.
 - **Aktualizacja (dysk w formacie 2):** grubenv dysku → działające miejsce; najpierw **wymiana plików startowych**
   (0.9.0, niżej), potem system z miejsca A pendrive'a (wewnętrzny FAT + oba manifesty) do drugiego, odczyt
   i porównanie, potem grubenv `k1_nowy` (GRUB spróbuje raz).

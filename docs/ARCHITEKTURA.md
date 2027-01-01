@@ -281,6 +281,10 @@ aktualizacje w tle i powrót do starego obrazu: `docs/komponenty/sklep.md`; prze
 **Sieć strefy** idzie tylko przez VMM (Raptor Bridge, `docs/komponenty/raptor-bridge.md`); rozmowy przez UDP — tylko ze zgodą
 `ROZMOWY` w wierszu. **Karta graficzna** — przez pośrednika strefy (`docs/komponenty/szybka-grafika.md`).
 
+**Pamięć komputera (ADR 0044, 0137, 0139):** nadzorca co sekundę dzieli ją między sesje według planu — najpierw to, czego każda potrzebuje,
+potem więcej temu, co widać — i przez balon zostawia każdej jej przydział. Przydziały razem nigdy nie są większe niż to, co komputer ma
+(`docs/komponenty/pamiec.md`).
+
 **W testach** QEMU startuje `bzImage` + `initramfs.cpio` z rdzeniem na `/dev/vda` (`test-m1` i część scenariuszy), a obrazy
 stref dostaje jako dyski virtio od 0x1b (`uruchom-qemu.sh --obraz-strefy PLIK[,PLIK…]`). Z ISO obrazy
 stref i sterowników bierze K1 z partycji K1-EFI złożonej z części na płycie (ADR 0136).
