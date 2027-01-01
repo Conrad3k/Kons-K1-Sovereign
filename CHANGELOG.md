@@ -11,6 +11,63 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.6] BETA — 2027-01-01
+
+**An installer that does not give up on a weak disk, memory that follows the window you are looking at, and a lot more hardware. K1 tries the disk before it wipes anything, repeats failed writes, goes on after an interruption and keeps a second copy of the system. The ISO image now holds everything: you can install from it, with the drivers and the Browser. Sessions get memory at once, by importance. New: USB headphones and sound cards, more Wi-Fi cards, touchpads, laptop speakers and virtual machines.**
+
+The last big step before 0.34.0 (#218). Many of the new drivers have not been tried on real hardware yet (RYZYKA R153): reports are welcome, and Settings → About now says which devices have no driver.
+
+### Added
+- **The full ISO (#205, ADR 0136).** The disc holds the same K1-EFI partition as the USB image: K1 can be installed from it, in a virtual machine too, and has all its drivers and the Browser. The same ISO written to a USB stick works the same way.
+- **A spare copy of the system (ADR 0135).** Installing writes K1 to both A/B slots. When one of them cannot be read, GRUB starts the other, and the rescue screen offers “Start the spare copy”.
+- **USB headphones, microphones and speakers (ADR 0138).** They work after your consent, like a new keyboard; the last one plugged in plays, and when it is gone the computer's own card plays again.
+- **More hardware (ADR 0138).** Wi-Fi: Qualcomm 6/6E/7 (ath11k, ath12k), Broadcom (brcmfmac), Marvell. Touchpads: Elan, Synaptics over SMBus, Alps. Speaker amplifiers of laptops from about 2021: Cirrus CS35L41 and CS35L56, TI TAS2781. Older USB–Ethernet adapters. The picture, without fast graphics, on Intel Lunar Lake and Arc Battlemage, Radeons older than GCN and NVIDIA up to RTX 30. Virtual machines: Hyper-V, PVSCSI and LSI Logic disks.
+- **“No driver” in Settings → About:** the devices of this computer K1 cannot use yet.
+
+### Changed
+- **Installing and updating a disk (ADR 0135).** The disk is tried before it is wiped: one that refuses writes is turned down with its data untouched. Writes go straight to the disk, are repeated up to four times and compared at the end; an interrupted installation goes on where it stopped. Only the used part of the system is copied. When something fails, the window says what, where and why, whether the disk is empty now, and saves a report to a USB stick. A disk that stays silent is named while K1 waits for it.
+- **Memory of sessions (ADR 0137).** The session in front has priority, then those you can see, those that play sound, and hidden ones. K1 divides memory the moment you change windows or programs start waiting for it, not once a second. A hidden session packs its memory before K1 closes anything, and is asked to close before it is ended. One balloon that does not answer no longer holds up the others.
+- **Driver loading (ADR 0138).** A driver that hangs or fails no longer stops the rest, and the desktop waits for drivers 30 seconds at most. I2C touchpads are built into the kernel, so they also work on the rescue screen.
+
+### Fixed
+- A damaged `grubenv` no longer stops an update; it is written anew.
+- Settings → Updates shows the whole reason of a failed write instead of cutting it.
+
+### Under the hood
+- New modules `src/instalator/zapis.c`, `src/nadzorca/plyta.c`, `zgoda_usb.c`, `sprzet_brak.c`, `src/strefa/waznosc.c`; new messages `STREFA_WAZNOSC` and `SPRZET_BRAK`; PSI in both kernels; the disc's “K1P1” block with fuzzing. A new test installs K1 on a disk that refuses writes, breaks in one place, loses power or stays silent (`scripts/test-awaria-zapisu.sh`).
+- `jadro/pliki-wzmacniaczy.txt`: the amplifiers' files, separate for each laptop model, written by `scripts/pliki-wzmacniaczy.py`.
+- Not in this version: internet from an iPhone and from LTE modems (they need their own pairing and login programs), Intel SOF sound, cameras.
+
+### Po polsku
+
+**Instalator, który nie poddaje się na słabym dysku, pamięć, która idzie za oknem, na które patrzysz, i dużo więcej sprzętu. K1 próbuje dysk, zanim cokolwiek z niego zniknie, powtarza nieudane zapisy, po przerwaniu idzie dalej i trzyma drugą kopię systemu. Obraz ISO ma teraz wszystko: można z niego instalować, ze sterownikami i Przeglądarką. Sesje dostają pamięć od razu, według ważności. Nowe: słuchawki i karty dźwiękowe na USB, więcej kart Wi-Fi, gładzików, głośników laptopów i maszyn wirtualnych.**
+
+Ostatni duży krok przed 0.34.0 (#218). Wielu nowych sterowników nikt jeszcze nie sprawdził na prawdziwym sprzęcie (RYZYKA R153): zgłoszenia mile widziane, a Ustawienia → Informacje mówią teraz, które urządzenia nie mają sterownika.
+
+Opis w K1: Pewniejszy instalator z zapasową kopią systemu, instalacja z obrazu ISO, pamięć sesji według ważności okien, słuchawki na USB i sterowniki do wielu nowych kart Wi-Fi, gładzików i głośników.
+
+### Dodane
+- **Pełne ISO (#205, ADR 0136).** Płyta ma tę samą partycję K1-EFI co obraz USB: można z niej zainstalować K1, także w maszynie wirtualnej, i ma wszystkie sterowniki oraz Przeglądarkę. To samo ISO nagrane na pendrive działa tak samo.
+- **Zapasowa kopia systemu (ADR 0135).** Instalacja zapisuje K1 w obu miejscach A/B. Gdy jednego nie da się odczytać, GRUB uruchamia drugie, a ekran ratunkowy ma „Uruchom zapasową kopię”.
+- **Słuchawki, mikrofony i głośniki na USB (ADR 0138).** Działają po zgodzie, jak nowa klawiatura; gra to, co podłączono ostatnio, a po wyjęciu znów karta komputera.
+- **Więcej sprzętu (ADR 0138).** Wi-Fi: Qualcomm 6/6E/7 (ath11k, ath12k), Broadcom (brcmfmac), Marvell. Gładziki: Elan, Synaptics przez SMBus, Alps. Wzmacniacze głośników laptopów od ok. 2021 r.: Cirrus CS35L41 i CS35L56, TI TAS2781. Starsze przejściówki USB–Ethernet. Sam obraz, bez szybkiej grafiki: Intel Lunar Lake i Arc Battlemage, Radeony sprzed GCN, NVIDIA do RTX 30. Maszyny wirtualne: Hyper-V, dyski PVSCSI i LSI Logic.
+- **„Bez sterownika” w Ustawieniach → Informacje:** urządzenia tego komputera, których K1 jeszcze nie umie użyć.
+
+### Zmienione
+- **Instalacja i aktualizacja dysku (ADR 0135).** Dysk jest próbowany przed czyszczeniem: taki, który odmawia zapisu, odpada z nietkniętymi danymi. Zapis idzie prosto na dysk, powtarza się do czterech razy i jest na końcu porównywany; przerwana instalacja idzie dalej od miejsca, w którym stanęła. Kopiuje się tylko zajęta część systemu. Gdy coś zawiedzie, okno mówi co, gdzie i dlaczego, czy dysk jest teraz pusty, i zapisuje raport na pendrive. O dysku, który milczy, mówi już w trakcie.
+- **Pamięć sesji (ADR 0137).** Pierwszeństwo ma sesja z przodu, potem te, które widać, te, które grają, i schowane. K1 dzieli pamięć w chwili zmiany okna albo gdy programy zaczynają na nią czekać, a nie raz na sekundę. Schowana sesja pakuje swoją pamięć, zanim K1 cokolwiek zamknie, i dostaje prośbę o zamknięcie, zanim zostanie zakończona. Jeden balon, który nie odpowiada, nie wstrzymuje już pozostałych.
+- **Ładowanie sterowników (ADR 0138).** Sterownik, który się zawiesi albo padnie, nie zatrzymuje reszty, a pulpit czeka na sterowniki najwyżej 30 sekund. Gładziki I2C są w jądrze, więc działają też na ekranie ratunkowym.
+
+### Naprawione
+- Uszkodzony `grubenv` nie zatrzymuje już aktualizacji; zapisuje się od nowa.
+- Ustawienia → Aktualizacje pokazują cały powód nieudanego zapisu zamiast uciętego.
+
+### Od środka
+- Nowe moduły `src/instalator/zapis.c`, `src/nadzorca/plyta.c`, `zgoda_usb.c`, `sprzet_brak.c`, `src/strefa/waznosc.c`; nowe komunikaty `STREFA_WAZNOSC` i `SPRZET_BRAK`; PSI w obu jądrach; blok „K1P1” płyty z fuzzingiem. Nowy test instaluje K1 na dysku, który odmawia zapisu, psuje się w jednym miejscu, traci prąd albo milczy (`scripts/test-awaria-zapisu.sh`).
+- `jadro/pliki-wzmacniaczy.txt`: pliki wzmacniaczy, osobne dla każdego modelu laptopa; pisze je `scripts/pliki-wzmacniaczy.py`.
+- Nie w tej wersji: internet z iPhone'a i z modemów LTE (potrzebują własnych programów do parowania i logowania), dźwięk Intel SOF, kamery.
+
+
 ## [0.33.5] — 2026-12-30
 
 **More reliable installation and updates on real SATA SSDs and USB sticks, plus modular kernel polish: periodic flushing prevents installer memory-limit stalls during large writes, USB read errors are clearly separated from disk write errors, laptop mute LEDs load with HD Audio, and booting from a USB stick keeps using its own `sterowniki.img` during disk reinstalls.**
