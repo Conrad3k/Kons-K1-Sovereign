@@ -170,7 +170,7 @@ q.czekaj_na_element(OK, "Odtwórz próbę", czas=30)
 q.klik_w(OK, "Odtwórz próbę")
 sprawdz("próba zagrana w słuchawkach (plik WAV), w karcie komputera cisza", czekaj(r"K1-GUI: próba: zagrana", czas=60) and
         q.czekaj_na(lambda: szczyt("usb") > 300, czas=30) and szczyt("wbudowana") == 0, f"{szczyt('usb')}, {szczyt('wbudowana')}")
-n = q.ile(DLA_USLUGI)
+n = q.ile(DLA_USLUGI + r"(?! \(USB\))")
 q.monitor("device_del moje")
 sprawdz("słuchawki wyjęte: gra znowu karta komputera", czekaj(DLA_USLUGI + r"(?! \(USB\))", od=n, czas=60))
 q.czysty_log()
