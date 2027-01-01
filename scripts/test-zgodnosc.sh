@@ -12,6 +12,7 @@
 #     gra znowu karta komputera
 #   przebieg „starszy” (komputer sprzed ok. 2010 r.): dysk za kontrolerem IDE (ata_piix) z danymi K1, mysz i klawiatura na USB 1.1
 #     (uhci_hcd), bez PS/2: pulpit, otwarcie okna myszą i pisanie na klawiaturze
+# Same wybrane przebiegi: K1_PRZEBIEGI="sluchawki" scripts/test-zgodnosc.sh (CI — zawsze wszystkie).
 # Dowody: build/testy/zgodnosc-*.log, zrzuty build/testy/zgodnosc-*.png. Wymaga: scripts/zbuduj.sh.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
@@ -23,6 +24,7 @@ ZNAK=$OBR/znak.img
 dd if=/dev/zero of="$ZNAK" bs=1M count=1 status=none
 r=0
 
+chce() { case " ${K1_PRZEBIEGI:-usb sluchawki starszy} " in *" $1 "*) return 0 ;; esac; return 1; }
 maszyna() { # NAZWA DODATKI [OPCJE uruchom-qemu.sh] — in the background; QPID, LOG, MON
     LOG=$TESTY/zgodnosc-$1.log MON=$TESTY/zgodnosc-$1.sock
     d=$2; shift 2
@@ -32,6 +34,7 @@ maszyna() { # NAZWA DODATKI [OPCJE uruchom-qemu.sh] — in the background; QPID,
     QPID=$!
 }
 
+if chce usb; then
 echo "[k1] test zgodność (0.32.3): karty sieciowe na USB — telefon, „płyta ze sterownikami”, brak sterownika"
 UDAWANE=$TESTY/zgodnosc-u.sock TELEFON=$TESTY/zgodnosc-t.sock
 rm -f "$UDAWANE" "$TELEFON"
@@ -106,7 +109,9 @@ q.czysty_log()
 q.koniec()
 PY
 zamknij_qemu "$MON" $QPID
+fi
 
+if chce sluchawki; then
 echo "[k1] test zgodność (0.33.6): słuchawki na USB — zgoda, granie przez nie, wyjęcie"
 WAV=$TESTY/zgodnosc-sluchawki
 maszyna sluchawki "-device qemu-xhci,id=xhci -audiodev wav,id=wbud,path=$WAV-wbudowana.wav,out.frequency=48000,out.channels=2,out.format=s16
@@ -172,7 +177,9 @@ q.czysty_log()
 q.koniec()
 PY
 zamknij_qemu "$MON" $QPID
+fi
 
+if chce starszy; then
 echo "[k1] test zgodność (0.32.3): starszy komputer — dysk IDE, mysz i klawiatura na USB 1.1, bez PS/2"
 DANE=$OBR/dane.img
 rm -f "$DANE"; truncate -s 2G "$DANE"
@@ -204,5 +211,6 @@ q.czysty_log()
 q.koniec()
 PY
 zamknij_qemu "$MON" $QPID
+fi
 if [ $r -eq 0 ]; then info "zgodność: OK"; else echo "[k1] zgodność: BŁĄD (logi: $TESTY/zgodnosc-*.log)"; fi
 exit $r
