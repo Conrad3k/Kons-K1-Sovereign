@@ -18,6 +18,12 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
     [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
 
+Zgłoszenie #218 — przed 0.34.0, najpierw jako Beta 0.33.x [w toku: Claude, gałąź agent/nifty-hamilton-s2ootk]:
+    [ ] instalator: próba dysku przed kasowaniem, pewny zapis, zapasowa kopia systemu, czytelna awaria (ADR 0135)
+    [ ] pełne ISO: instalacja, sterowniki i Przeglądarka z płyty (zgłoszenie #205, ADR 0136)
+    [ ] pamięć stref: rozdzielacz 2 (ADR 0137)
+    [ ] sterowniki: ładowacz, który się podnosi, i nowy sprzęt (ADR 0138)
+
 
 1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
 -----------------------------------------------

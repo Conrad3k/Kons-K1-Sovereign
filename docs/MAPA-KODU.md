@@ -70,6 +70,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `wifi.c`, `wifi_karty.c`, `wifi_radio.c`, `wifi_nl.c`, `wifi_polacz.c` | karta i sieci wokół (ADR 0041); która karta Wi-Fi i zgoda na nią (ADR 0130); radio; nl80211; łączenie |
 | **Start, aktualizacje, ratunek** | |
 | `zwiad.c` | pytania do zwiadowcy: co jest na nośniku (ADR 0122) |
+| `plyta.c` | płyta z K1: który nośnik nią jest, partycja K1-EFI z płyty jako urządzenie tylko do odczytu (ADR 0136) |
 | `rozruch.c`, `efi.c`, `efi_wpis.c` | miejsca A/B po starcie (ADR 0022); zmienne UEFI; wpis startowy „Kons K1” |
 | `aktualizacja.c`, `aktualizacja_ust.c` | aktualizacje przez sieć (ADR 0046); „Sprawdzaj sam” i gałąź |
 | `instalacja.c`, `inst_okno.c`, `inst_prawa.c`, `inst_zadania.c`, `od_nowa.c` | Instalator: lista dysków i postęp; okno zapisu na dysku z innym systemem; co wolno któremu oknu; prace bez okna; instalacja od nowa |
@@ -221,6 +222,8 @@ Zapis K1 na dysk. Opis: `docs/komponenty/instalator.md`, `aktualizacja.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c`, `zrodlo.c`, `start.c` | instalacja na cały dysk; sprawdzenie nośnika; pliki startowe |
+| `zapis.c`, `urzadzenia.c` | pewna kopia na dysk: kawałki, ponawianie, odczyt i porównanie (czyste); oba urządzenia bez pamięci podręcznej, próba dysku (ADR 0135) |
+| `system.c` | system do miejsc A i B, aktualizacja z pendrive'a, naprawa grubenv |
 | `mapa.c`, `gpt_czytaj.c` | mapa dysków dla okna Instalatora (ADR 0072) |
 | `obok.c`, `gpt_obok.c` | K1 obok innego systemu, usunięcie K1 (ADR 0076) |
 | `siec.c`, `siec_instaluj.c` | aktualizacje i katalog Sklepu przez sieć: podpis, zapis, zmiana miejsca A/B |
@@ -406,7 +409,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | `muzyka/biblioteka.c`, `muzyka/dekoder.c`, `muzyka/granie.c`, `muzyka/kolejnosc.c` | pliki ze skarbca, dekoder muzyki, granie, kolejność i nazwy (czyste) |
 | **Zasoby** `zasoby/main.c`, `zasoby/plakietki.c`, `zasoby/wykres.c`, `zasoby/urzadzenia.c`, `zasoby/modele.c` | okno, plakietki, wykresy, które urządzenia, ich nazwy |
 | `zasoby/system.c`, `zasoby/siec.c`, `zasoby/karta.c` | procesor, pamięć i bateria; sieć; karty graficzne |
-| **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c`, `instalacja/ocena.c` | okno, ekrany, układ, mapa dysku, obok innego systemu, co da się zrobić z każdym dyskiem |
+| **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c`, `instalacja/ocena.c`, `instalacja/awaria.c` | okno, ekrany, układ, mapa dysku, obok innego systemu, co da się zrobić z każdym dyskiem, co powiedzieć po nieudanym zapisie |
 | **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c`, `sklep/pytania.c` | okno, lista, karta aplikacji, pytania („Usunąć aplikację…?”, „Co ma otwierać…?”) |
 | **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |
 | `ustawienia/ekran.c`, `ustawienia/wyglad.c`, `ustawienia/czas.c`, `ustawienia/informacje.c`, `ustawienia/miejsce.c`, `ustawienia/haslo.c` | Ekran, Wygląd, Data i czas, Informacje, Miejsce, Hasło |
@@ -456,6 +459,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_zapis.c`, `k1_fat_zapis.c`, `k1_exfat_zapis.c`, `k1_pisak.c` | zapis na pendrivie: jedna droga do niego, FAT16 i FAT32, exFAT, nośnik do pisania ze sprawdzaniem granic |
 | `k1_fat_nazwy.c`, `k1_pendrive.c`, `k1_fat32.c` | nazwy z pendrive'a, lista folderu; FAT32 partycji K1-EFI |
 | `k1_zwiad.c` | pytania do zwiadowcy i sprawdzanie jego odpowiedzi |
+| `k1_plyta.c` | opis płyty z K1: gdzie na niej leżą części partycji K1-EFI (ADR 0136) |
 | `k1_gpt.c`, `k1_mapa.c`, `k1_okno_zapisu.c`, `k1_verity.c` | tablica GPT; mapa dysków; okno zapisu; dm-verity |
 | **Aktualizacje, start, Sklep** | |
 | `k1_uklad.c`, `k1_efi.c`, `k1_efi_wpis.c`, `k1_manifest.c`, `k1_paczka.c` | miejsca w K1-EFI, co w nich jest, wpis startowy, manifest obrazu, paczka aktualizacji |

@@ -103,8 +103,8 @@ static int zapisz(int okno)
 int raport_zapisz(int okno)
 {
     struct k1_dyski l;
-    char dysk[32];
-    if (k1_pendrive_znajdz(SYS, dysk) && k1_dyski_skanuj(SYS, &l) == 0 && inst_mapa_start(&l) == 0) {
+    struct k1_pendrive p;
+    if (pendrive_spis(&p, 1) > 0 && k1_dyski_skanuj(SYS, &l) == 0 && inst_mapa_start(&l) == 0) {
         po_mapie = 1, po_mapie_okno = okno;
         k1_log(TAG, "raport: najpierw mapa dysków");
         return 0;

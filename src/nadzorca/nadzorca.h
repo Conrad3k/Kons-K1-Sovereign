@@ -204,6 +204,8 @@ int zwiad_efi(const char *nazwa, struct k1_efi *e); /* partition `nazwa` (sysfs)
  * NULL: no answer. */
 const struct k1_zwiad_tablica *zwiad_tablica(const char *dysk, uint32_t sektor, uint64_t sektory, uint64_t od);
 int zwiad_wpisy(struct zwiad_wpis *w, int n); /* reads the `n` named entries: 0 or -1 */
+struct k1_plyta;
+const struct k1_plyta *zwiad_plyta(const char *dysk); /* the block of K1's disc in medium `dysk` (ADR 0136), NULL: none */
 int dane_puste(const char *dev); /* powieksz.c: 1 K1-DANE `dev` was never used (its first MiB is zeros) */
 int otworz_dane(int *ile); /* powieksz.c: the same, K1-DANE first grown to the end of a USB stick when still empty */
 int zapas_danych_mib(void);    /* powieksz.c: MiB the stick has after K1-DANE (0: not a stick, under 16 MiB) */
@@ -212,6 +214,7 @@ int czekaj_na_dane(double od_startu);
 double od_startu_systemu(void);
 int dysk_ze_znakiem(const char *znak); /* a disk-mark of the QEMU tests (serial "k1-test-…") */
 int dane_na_dysku(void);               /* 1: skarbiec has the K1-DANE of an internal disk */
+int rdzen_wbudowany(void);             /* 1: started from k1.efi, a K1 as released (urzadzenia.c) */
 int start_z_pendrive(void);            /* 1: K1 started from a K1 stick (urzadzenia.c) */
 int kopia_testowa(void);               /* 1: the kernel's console on the serial port (the test copy, ADR 0059) */
 extern int uevent_fd;
@@ -756,6 +759,14 @@ int obraz_sterownikow_otworz(int *dm_minor, char *nazwa_dm, size_t nazwa_dm_n); 
 int obraz_sterownikow_na_dysku(const char *dysk); /* 1: sterowniki.img was opened from this disk */
 void obrazy_stref_po_starcie(void);
 void obrazy_stref_zwolnij(void); /* 0.10.10 step 1: the devices let go (od_nowa.c) */
+
+/* plyta.c — K1's disc (the ISO, in a drive or written onto a stick) as a source like a K1 stick (0.33.6, ADR 0136) */
+struct k1_pendrive;
+const char *plyta_wezel(void); /* its K1-EFI, a name in DEV like a partition's; NULL: no such medium (looked for now) */
+void plyta_zwolnij(void);
+int plyta_to_naped(const char *wezel); /* 1: `wezel` is the K1-EFI of a disc in a drive (not of the ISO on a stick) */
+int plyta_na_dysku(const char *dysk);  /* 1: the disc in use is this medium */
+int pendrive_spis(struct k1_pendrive *w, int maks); /* k1_pendrive_spis without the stick with K1's ISO */
 
 /* ladowacz.c — isolated kernel module loader (0.33.0, ADR 0134) */
 extern struct usluga ladowacz_usluga;

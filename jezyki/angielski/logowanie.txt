@@ -8,6 +8,7 @@
 "Nie udało się odblokować. Spróbuj jeszcze raz" = "Unlocking failed. Try again"
 "Uruchom K1 normalnie" = "Start K1 normally"
 "Uruchom poprzednią wersję (%s)" = "Start the previous version (%s)"
+"Uruchom zapasową kopię (%s)" = "Start the spare copy (%s)"
 "Raport pomoże znaleźć przyczynę: zabierz go do innego komputera." = "The report helps to find the cause: take it to another computer."
 "Tryb ratunkowy" = "Rescue mode"
 "K1 %s%s uruchomił się bez pulpitu, żeby pomóc Ci go naprawić." = "K1 %s%s started without the desktop to help you repair it."

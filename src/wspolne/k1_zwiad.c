@@ -14,6 +14,11 @@ int k1_zwiad_efi_dobra(const struct k1_zwiad_efi *o, const struct k1_zwiad_nagl 
     return p->tryb == K1_ZWIAD_EFI && naglowek_dobry(&o->g, p, 0) && (o->g.wynik != 0 || k1_efi_dobre(&o->e, p->rozmiar));
 }
 
+int k1_zwiad_plyta_dobra(const struct k1_zwiad_plyta *o, const struct k1_zwiad_nagl *p)
+{
+    return p->tryb == K1_ZWIAD_PLYTA && naglowek_dobry(&o->g, p, 0) && (o->g.wynik != 0 || k1_plyta_dobra(&o->p, p->rozmiar));
+}
+
 int k1_zwiad_tablica_dobra(const struct k1_zwiad_tablica *o, const struct k1_zwiad_nagl *p)
 {
     uint64_t wpisy;

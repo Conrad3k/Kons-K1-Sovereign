@@ -53,8 +53,8 @@ static void werdykt(struct k1_obraz *o, const struct k1_motyw *m, const struct p
         [PW_W_NIE] = { TS("Szybka grafika: nie"), TS("K1 działa tu normalnie, ale strony i filmy rysuje procesor. Będą wolniejsze.") },
         [PW_W_WIRTUALIZACJA] = { TS("Wirtualizacja jest wyłączona"),
                                  TS("Przeglądarka i aplikacje ze Sklepu się nie uruchomią. Włącz ją w BIOS-ie.") },
-        [PW_W_PLYTA] = { TS("K1 z płyty nie ma przeglądarki"),
-                         TS("Jest w obrazie na pendrive'a i w K1 zainstalowanym na dysku.") },
+        [PW_W_PLYTA] = { TS("Ten start nie ma przeglądarki"),
+                         TS("K1 nie widzi nośnika, z którego wystartował. Pomoże obraz na pendrive'a (plik „-usb.img.xz”).") },
     };
     int jaki = pw_komputer_werdykt(k), tak = jaki == PW_W_TAK;
     const char *opis = jaki == PW_W_WIRTUALIZACJA && k1_maszyna_wirtualna()

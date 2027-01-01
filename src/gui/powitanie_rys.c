@@ -107,7 +107,7 @@ int pw_z_kartami(int krok)
 
 int pw_dostepna(const struct pw_widok *w, int karta)
 {
-    return w->krok != PW_KROK_SPOSOB || karta != PW_INSTALUJ || w->nosnik == K1_POWIT_PENDRIVE;
+    return w->krok != PW_KROK_SPOSOB || karta != PW_INSTALUJ || w->instaluje;
 }
 
 void pw_karta(int32_t szer, int32_t wys, int i, int32_t *x, int32_t *y, int32_t *w, int32_t *h)
@@ -308,8 +308,8 @@ static const char *sposob(const struct pw_widok *w, int i, const char **t)
         return i == PW_INSTALUJ ? T("Zainstaluj od nowa") : T("Użyj K1 z tego komputera");
     }
     *t = i != PW_INSTALUJ ? T("Dysk tego komputera zostaje nietknięty.")
-         : pendrive       ? T("Na dysku tego komputera, także obok Windowsa. Zanim coś zniknie z dysku, K1 zapyta.")
-                          : T("Z tej płyty się nie da. Potrzebny jest pendrive z K1.");
+         : w->instaluje   ? T("Na dysku tego komputera, także obok Windowsa. Zanim coś zniknie z dysku, K1 zapyta.")
+                          : T("K1 nie widzi nośnika, z którego wystartował. Potrzebny jest pendrive z K1.");
     return i == PW_INSTALUJ ? T("Zainstaluj K1") : pendrive ? T("Używaj z pendrive'a") : T("Wypróbuj bez instalowania");
 }
 

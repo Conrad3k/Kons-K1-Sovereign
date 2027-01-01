@@ -25,6 +25,8 @@
 #include "k1_mapa.h"
 #include "obok.h"
 #include "siec.h"
+#include "system.h"
+#include "urzadzenia.h"
 
 #define TAG "K1-INSTALATOR"
 
@@ -97,27 +99,56 @@ static int wczytaj(int sektor)
     return 0;
 }
 
-/* The table with the change made in memory: the copy (entries, header), sync, the main one, sync. */
+/* 0.33.6: what was written is read back from the disk. */
+static int zgodne(const void *b, uint32_t n, uint64_t bajt)
+{
+    uint64_t od, dl;
+    if (czytaj_sektory(bajt, n, &od, &dl) != 0)
+        return -1;
+    if (memcmp(odbicie, b, n) != 0) {
+        errno = EIO;
+        return -1;
+    }
+    return 0;
+}
+
+static int tablica_raz(const struct k1_gpt_tablica *t, uint64_t s)
+{
+    return fdatasync(FD_CEL) != 0 || pisz_tablice(t->wpisy, t->wpisy_dl, t->z.wpisy_lba * s) != 0 ||
+                   pisz_tablice(t->zapasowy, (uint32_t)s, t->g.drugi * s) != 0 || fdatasync(FD_CEL) != 0 ||
+                   zgodne(t->wpisy, t->wpisy_dl, t->z.wpisy_lba * s) != 0 ||
+                   zgodne(t->zapasowy, (uint32_t)s, t->g.drugi * s) != 0 ||
+                   pisz_tablice(t->wpisy, t->wpisy_dl, t->g.wpisy_lba * s) != 0 ||
+                   pisz_tablice(t->glowny, (uint32_t)s, s) != 0 || fdatasync(FD_CEL) != 0 ||
+                   zgodne(t->wpisy, t->wpisy_dl, t->g.wpisy_lba * s) != 0 || zgodne(t->glowny, (uint32_t)s, s) != 0
+               ? -1
+               : 0;
+}
+
+/* The table with the change made in memory: the copy (entries, header), sync, read back, the main one the same way; again
+ * when the disk fails (0.33.6, ADR 0135). */
 static int zapisz_tablice(void)
 {
-    const struct k1_gpt_tablica *t = &tablica;
-    uint64_t s = t->sektor;
     etap(96, K1_INST_ETAP_PARTYCJE);
-    if (fdatasync(FD_CEL) != 0 || bezposrednio(1) != 0 || pisz_tablice(t->wpisy, t->wpisy_dl, t->z.wpisy_lba * s) != 0 ||
-        pisz_tablice(t->zapasowy, (uint32_t)s, t->g.drugi * s) != 0 || fdatasync(FD_CEL) != 0 ||
-        pisz_tablice(t->wpisy, t->wpisy_dl, t->g.wpisy_lba * s) != 0 || pisz_tablice(t->glowny, (uint32_t)s, s) != 0 ||
-        fdatasync(FD_CEL) != 0) {
-        k1_log(TAG, "zapis tablicy partycji nieudany: %s", strerror(errno));
+    if (bezposrednio(1) != 0)
         return K1_INST_BLAD_ZAPIS;
+    for (int proba = 2; tablica_raz(&tablica, tablica.sektor) != 0; proba++) {
+        if (proba > ZAPIS_PROBY) {
+            k1_log(TAG, "zapis tablicy partycji nieudany: %s", strerror(errno));
+            awaria(ZAPIS_CEL, tablica.sektor, errno);
+            return K1_INST_BLAD_ZAPIS;
+        }
+        urz_kopia(FD_ZRODLO)->pauza(NULL, proba);
     }
     etap(100, K1_INST_ETAP_PARTYCJE);
     return 0;
 }
 
-int obok_instaluj(int sektor, uint64_t mib, const struct k1_uklad *zr)
+int obok_instaluj(int sektor, uint64_t mib, const struct k1_uklad *zr, const struct k1_manifest *m)
 {
     struct k1_gpt_uklad u;
     uint8_t losowe[32];
+    uint64_t gdzie[4];
     uint32_t usun[2] = { 0, 0 };
     int a, b, p = -1, zastap, r = wczytaj(sektor);
     if (r != 0)
@@ -148,15 +179,25 @@ int obok_instaluj(int sektor, uint64_t mib, const struct k1_uklad *zr)
                          : "",
            (unsigned long long)k1_mapa_mib(mapa.sektory, mapa.sektor), sektor,
            (unsigned long long)mib, K1_GPT_EFI_MIB, (unsigned long long)k1_mapa_mib(u.dane_do - u.dane_od + 1, u.sektor), mapa.n);
-    /* 1. the start of K1-DANE (skarbiec formats it; on K1 anew: the old vault's keys go) */
-    etap(1, K1_INST_ETAP_CZYSZCZENIE);
-    if (zeruj(u.dane_od * u.sektor, K1_GPT_MIB) != 0 || (p >= 0 && zeruj(mapa.c[p].od * mapa.sektor, K1_GPT_MIB) != 0) ||
-        fdatasync(FD_CEL) != 0) { /* the partition taken: its start too — no old file system recognised there */
-        k1_log(TAG, "czyszczenie nieudane: %s", strerror(errno));
-        return K1_INST_BLAD_ZAPIS;
+    /* 0.33.6: K1's place tried while what was there is still whole */
+    etap(K1_INST_PRZED_ZAPISEM, K1_INST_ETAP_CZYSZCZENIE);
+    gdzie[0] = u.efi_od * u.sektor;
+    gdzie[1] = gdzie[0] + zr->slot_off[0] / K1_GPT_MIB * K1_GPT_MIB;
+    gdzie[2] = u.dane_od * u.sektor;
+    gdzie[3] = (u.dane_do + 1) * u.sektor - K1_GPT_MIB;
+    r = proba_dysku(gdzie, 4);
+    /* 1. the start of K1-DANE (skarbiec formats it; on K1 anew: the old vault's keys go); the partition taken: its start too —
+     * no old file system recognised there */
+    if (r == 0) {
+        etap(K1_INST_PRZED_ZAPISEM + 1, K1_INST_ETAP_CZYSZCZENIE);
+        r = zapisz_maly(NULL, K1_GPT_MIB, gdzie[2], "czyszczenie");
     }
+    if (r == 0 && p >= 0)
+        r = zapisz_maly(NULL, K1_GPT_MIB, mapa.c[p].od * mapa.sektor, "czyszczenie");
+    if (r != 0)
+        return r;
     /* 2. + 3. the system, read back and compared, the boot files checked */
-    r = zapisz_efi(zr, u.efi_od * u.sektor, 3, 95);
+    r = zapisz_efi(zr, m, gdzie[0], K1_INST_PRZED_ZAPISEM + 1, 95);
     if (r != 0)
         return r;
     /* 4. the table, last: K1's entries (the old ones away on K1 anew), every other byte as it was */
@@ -188,12 +229,8 @@ int obok_usun(int sektor)
     /* 1. the starts of K1's partitions: the vault's header with its wrapped key, the FAT of K1-EFI */
     etap(1, K1_INST_ETAP_CZYSZCZENIE);
     for (i = a; i <= b; i++)
-        if (mapa.c[i].rodzaj != K1_CZ_WOLNE && zeruj(mapa.c[i].od * mapa.sektor, K1_GPT_MIB) != 0) {
-            k1_log(TAG, "czyszczenie nieudane: %s", strerror(errno));
-            return K1_INST_BLAD_ZAPIS;
-        }
-    if (fdatasync(FD_CEL) != 0)
-        return K1_INST_BLAD_ZAPIS;
+        if (mapa.c[i].rodzaj != K1_CZ_WOLNE && (r = zapisz_maly(NULL, K1_GPT_MIB, mapa.c[i].od * mapa.sektor, "czyszczenie")) != 0)
+            return r;
     /* 2. the table: K1's two entries away */
     if (k1_gpt_zmien(&tablica, usun, NULL, (const uint8_t[32]){ 0 }) != 0)
         return K1_INST_BLAD_TABLICA;

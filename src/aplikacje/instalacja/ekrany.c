@@ -40,7 +40,7 @@ static void rysuj_bez_zrodla(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int i;
     static const char *const kroki_iso[] = {
-        TS("K1 działa teraz z obrazu .iso. W nim nie ma kopii systemu do instalacji."),
+        TS("K1 nie widzi nośnika, z którego wystartował, więc nie ma skąd skopiować systemu."),
         TS("1. Pobierz plik k1-…-usb.img.xz (Releases, obok .iso)."),
         TS("2. Nagraj go na pendrive (Rufus albo balenaEtcher)."),
         TS("3. Uruchom komputer z tego pendrive'a (F12) i otwórz Instalator."),
@@ -271,8 +271,9 @@ static void rysuj_postep(struct k1_obraz *o, const struct k1_motyw *m)
     if (procent > 0)
         k1_zaokraglony(o, LEWO, GORA + 104, (float)(w * procent / 100 < 8 ? 8 : w * procent / 100), 8, 4,
                        k1_kolor(m->akcent, 255));
-    k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 140, T("Nie wyłączaj komputera ani nie wyjmuj pendrive'a."),
+    k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 140, z_plyty ? T("Nie wyłączaj komputera ani nie wyjmuj płyty.") : T("Nie wyłączaj komputera ani nie wyjmuj pendrive'a."),
              k1_kolor(m->tekst3, 255), 0);
+    rysuj_milczenie(o, m, GORA + 168);
 }
 
 static void rysuj_gotowe(struct k1_obraz *o, const struct k1_motyw *m)
@@ -288,7 +289,9 @@ static void rysuj_gotowe(struct k1_obraz *o, const struct k1_motyw *m)
         return;
     }
     k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 64, T("Kons K1 jest na dysku tego komputera."), k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 88, T("Wyłącz komputer, wyjmij pendrive i włącz go ponownie."), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 88, z_plyty ? T("Wyłącz komputer, wyjmij płytę i włącz go ponownie.")
+                                                     : T("Wyłącz komputer, wyjmij pendrive i włącz go ponownie."),
+             k1_kolor(m->tekst, 255), 0);
     /* 0.14.8 step 1 (ADR 0072): the boot entry "Kons K1" — or, when the firmware took none, its boot menu; step 2: beside
      * another system first only with the switch D1 */
     if (wpis != K1_WPIS_ZAPISANY)
@@ -356,17 +359,6 @@ static void rysuj_sb(struct k1_obraz *o, const struct k1_motyw *m)
     }
 }
 
-static void rysuj_blad(struct k1_obraz *o, const struct k1_motyw *m)
-{
-    int pusty = cel == CEL_CALY && (wynik == K1_INST_BLAD_ZAPIS || wynik == K1_INST_BLAD_SPRAWDZ ||
-                                    wynik == K1_INST_BLAD_PRZERWANE || wynik == K1_INST_BLAD_ODCZYT);
-    k1_tekst(o, K1_CZ_TYTUL, LEWO, GORA + 26, T("Nie udało się"), k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 64, k1_inst_blad_tekst(wynik), k1_kolor(m->tekst, 255), apl.szer - 2 * LEWO);
-    if (pusty)
-        k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 92, T("Dysk może być teraz pusty. Spróbuj jeszcze raz."),
-                 k1_kolor(m->tekst3, 255), 0);
-}
-
 void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     struct k1_przycisk p[2];
@@ -405,5 +397,5 @@ void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     if (p[0].etykieta != NULL)
         k1_przycisk(o, m, &p[0], K1_CZ_TEKST_MOCNA, hover == 10, !(stan == S_LISTA && wybrany < 0) && !(stan == S_GDZIE && opcja < 0));
     if (p[1].etykieta != NULL) /* 0.14.8 step 1: the wiping button is the second one, active after "USUŃ" */
-        k1_przycisk(o, m, &p[1], K1_CZ_TEKST_MOCNA, hover == 11, !(stan == S_POTWIERDZ && !potwierdzone()));
+        k1_przycisk(o, m, &p[1], K1_CZ_TEKST_MOCNA, hover == 11, !(stan == S_POTWIERDZ && !potwierdzone()) && !(stan == S_BLAD && !awaria_raport_mozna()));
 }

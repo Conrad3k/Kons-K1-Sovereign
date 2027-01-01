@@ -17,6 +17,15 @@
 #include "k1_komunikat.h"
 #include "k1_test_host.h"
 
+/* The first stick of the list (what the report takes): 1 and its name, or 0. */
+static int pierwszy_pendrive(const char *s, char out[32])
+{
+    struct k1_pendrive p = { "", 0, 0 };
+    int n = k1_pendrive_spis(s, &p, 1);
+    memcpy(out, p.nazwa, sizeof p.nazwa);
+    return n;
+}
+
 static uint64_t c64(const uint8_t *p)
 {
     uint64_t v = 0;
@@ -252,15 +261,15 @@ static void dyski(void)
      * a partition (sdd1) are skipped; the first by name */
     {
         char pen[32];
-        EXPECT(!k1_pendrive_znajdz(sys, pen) && pen[0] == 0);
+        EXPECT(pierwszy_pendrive(sys, pen) == 0 && pen[0] == 0);
         blok("pci0/usb3/3-2/3-2:1.0/host8/target8:0:0/8:0:0:0/block", "sde", "0\n", NULL);
-        EXPECT(!k1_pendrive_znajdz(sys, pen));
+        EXPECT(!pierwszy_pendrive(sys, pen));
         blok("pci0/usb3/3-3/3-3:1.0/host9/target9:0:0/9:0:0:0/block", "sdd", "15000000\n", NULL);
         blok("pci0/usb3/3-3/3-3:1.0/host9/target9:0:0/9:0:0:0/block/sdd", "sdd1", "14000000\n", "Zdjecia");
-        EXPECT(k1_pendrive_znajdz(sys, pen) && strcmp(pen, "sdd") == 0);
+        EXPECT(pierwszy_pendrive(sys, pen) && strcmp(pen, "sdd") == 0);
         blok("pci0/usb3/3-4/3-4:1.0/host10/target10:0:0/10:0:0:0/block", "sdf", "15000000\n", NULL);
-        EXPECT(k1_pendrive_znajdz(sys, pen) && strcmp(pen, "sdd") == 0);
-        EXPECT(!k1_pendrive_znajdz("/nie/ma/takiego", pen));
+        EXPECT(pierwszy_pendrive(sys, pen) && strcmp(pen, "sdd") == 0);
+        EXPECT(!pierwszy_pendrive("/nie/ma/takiego", pen));
         /* 0.30.0 (ADR 0116): all of them, by name, with their size and the kernel's number of the medium */
         struct k1_pendrive s[3];
         plik("devices/pci0/usb3/3-3/3-3:1.0/host9/target9:0:0/9:0:0:0/block/sdd/diskseq", "17\n");

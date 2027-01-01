@@ -42,11 +42,12 @@ int inst_sklep(int zrodlo, int wynik, int c)
  * 0, K1_INST_BLAD_ZRODLO (no stick), K1_INST_BLAD_ZAJETY, K1_INST_BLAD_TRWA, K1_INST_BLAD_ARG. */
 int inst_raport(int fd_raport, uint32_t dl, int okno)
 {
-    char dysk[32];
+    struct k1_pendrive p;
+    const char *dysk = p.nazwa;
     int fds[2], r;
     if (instalator()->pid > 0)
         return K1_INST_BLAD_TRWA;
-    if (!k1_pendrive_znajdz(SYS, dysk))
+    if (pendrive_spis(&p, 1) <= 0)
         return K1_INST_BLAD_ZRODLO;
     fds[0] = fd_raport;
     fds[1] = otworz_urzadzenie(dysk, O_RDWR | O_EXCL);

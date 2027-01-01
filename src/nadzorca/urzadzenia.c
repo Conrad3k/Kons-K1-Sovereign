@@ -367,6 +367,26 @@ int kopia_testowa(void)
     return wynik;
 }
 
+/* 1: K1 as it is released — one file, k1.efi, with the core inside (not the kernel of the tests with the core on a disk): the
+ * built-in core lies on a loop device under its dm-verity. The command line says it too, but /proc shows only processes here. */
+int rdzen_wbudowany(void)
+{
+    char p[96];
+    struct stat st;
+    struct dirent *e;
+    DIR *d;
+    int jest = 0;
+    if (stat("/rdzen", &st) != 0)
+        return 0;
+    snprintf(p, sizeof p, SYS "/dev/block/%u:%u/slaves", major(st.st_dev), minor(st.st_dev));
+    d = opendir(p);
+    while (d != NULL && (e = readdir(d)) != NULL)
+        jest |= strncmp(e->d_name, "loop", 4) == 0;
+    if (d != NULL)
+        closedir(d);
+    return jest;
+}
+
 /* ---- kernel device events (0.6.0, ADR 0019) ---- */
 
 int uevent_fd = -1;

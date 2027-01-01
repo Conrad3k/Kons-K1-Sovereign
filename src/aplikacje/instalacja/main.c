@@ -90,7 +90,8 @@ static void mapa_komunikat(struct dysk *d, const struct k1_komunikat *k)
 static void lista_gotowa(const struct k1_komunikat *k)
 {
     int i;
-    zrodlo = k->b;
+    z_plyty = k->b == 3;
+    zrodlo = z_plyty ? 1 : k->b;
     raid = k->e;
     stan = S_LISTA;
     wybrany = najlepszy_dysk(); /* 0.28.0 (ADR 0102): where K1 takes nothing away */
@@ -100,7 +101,7 @@ static void lista_gotowa(const struct k1_komunikat *k)
     byl.mib = 0;
     /* the tests click by this line (the main button: its right end, whatever its label) */
     k1_log(TAG, "dyski: %d (system do skopiowania: %s%s); dysk 1 %d,%d co %d; przycisk %d,%d", n_dyskow,
-           zrodlo == 1 ? "jest" : zrodlo == 2 ? "dwa pendrive'y K1" : "brak",
+           z_plyty ? "jest, na płycie" : zrodlo == 1 ? "jest" : zrodlo == 2 ? "dwa pendrive'y K1" : "brak",
            zainstalowany() ? "; K1 działa z dysku" : "", apl.szer / 2, dysk_y(0) + dysk_h(0) / 2, dysk_h(0) + 8, apl.szer - LEWO - 24,
            przyciski_y() + PRZ_H / 2);
     for (i = 0; i < n_dyskow; i++) {
@@ -163,20 +164,23 @@ static void komunikat(const struct k1_komunikat *k)
                 k1_log(TAG, "postęp: %d%% (etap %d)", (int)k->a, (int)k->b);
             procent = k->a;
             etap = k->b;
+            postep_ruch();
         }
         break;
     case K1_KOM_INST_WYNIK:
-        if (stan != S_POSTEP)
+        if (k->b == K1_INST_RAPORT && stan == S_BLAD) /* 0.33.6: the report about what went wrong */
+            awaria_raport_wynik(k);
+        if (stan != S_POSTEP || k->b == K1_INST_RAPORT)
             break;
         wynik = k->a;
-        wpis = k->d;
+        wpis = k->a == 0 ? k->d : K1_WPIS_NIC;
         stan = k->a == 0 ? S_GOTOWE : S_BLAD;
         k1_ramka_przyciski(apl.w_powitaniu ? K1_RAMKA_ZAMKNIJ : K1_RAMKA_WSZYSTKO);
         k1_log(TAG, "%s", k->a != 0 ? "błąd instalacji" : k->b == K1_INST_USUN ? "usunięto K1 z dysku" : "zainstalowano");
         if (k->a == 0 && k->b != K1_INST_USUN)
             k1_log(TAG, "wpis startowy „Kons K1”: %s", wpis == K1_WPIS_ZAPISANY ? "zapisany" : "brak — menu startowe");
         if (k->a != 0)
-            k1_log(TAG, "kod %d", (int)k->a);
+            awaria_wynik(k);
         break;
     default:
         break;
@@ -215,6 +219,11 @@ static void szukaj(void)
 
 static int zegar(void)
 {
+    if (stan == S_POSTEP) { /* 0.33.6: a disk that stays silent */
+        if (postep_milczy())
+            k1_apl_odswiez(&apl);
+        return 5000;
+    }
     if (szukaj_o > 0 && stan == S_LISTA && k1_teraz() >= szukaj_o) {
         k1_log(TAG, "dyski się zmieniły — szukam od nowa");
         szukaj();
@@ -246,6 +255,7 @@ static void instaluj(void)
     procent = 0;
     etap = 0;
     stan = S_POSTEP;
+    postep_ruch();
     if (apl.w_powitaniu) /* the welcome screen comes back only when the disk is done */
         k1_ramka_przyciski(0);
     wyslij(k1_komunikat_nowy(K1_KOM_INST_START, (uint32_t)wybrany + 1, tryby[cel], cel == CEL_USUN ? 0 : od,
@@ -350,6 +360,11 @@ static void drugi(void)
 {
     if (stan == S_LISTA && apl.w_powitaniu)
         k1_apl_zamknij(&apl);
+    if (stan == S_BLAD && awaria_raport_mozna()) {
+        k1_log(TAG, "zapisz raport na pendrive");
+        awaria_raport();
+        wyslij(k1_komunikat_nowy(K1_KOM_INST_START, 0, K1_INST_RAPORT, 0, 0, 0, 0));
+    }
     if (stan == S_POTWIERDZ)
         instaluj();
     else if (stan == S_SB || stan == S_GDZIE)

@@ -4,7 +4,8 @@
  * GRUB (scripts/zbuduj-usb.sh) starts the same k1.efi and writes in grubenv k1_tryb=r (the menu after Esc, or
  * k1_licznik = 2: two starts of the confirmed slot without a picture); it counts k1_licznik itself. Here:
  *  - ratunek_sprawdz(), before any service: the K1-EFI K1 started from (its started slot holds this very build — as in
- *    rozruch.c; a USB stick too) — up to 3 s for it when the computer started through UEFI. k1_tryb=r → the rescue mode:
+ *    rozruch.c; a USB stick too) — up to 3 s for it when the computer started through UEFI, or K1's disc (plyta.c: also through
+ *    the old BIOS, the only medium of K1 which starts that way). k1_tryb=r → the rescue mode:
  *    of the services only ekran, wejscie and the rescue screen (the program of the password screen with "--ratunek",
  *    src/logowanie/ratunek.c); no skarbiec (the data is not touched), no gui, no network, no zones, no sound.
  *  - ratunek_obraz(): ekran shows its first picture — the start succeeded, k1_licznik on those media back to empty (not in
@@ -104,10 +105,12 @@ static int nosnik_w_drodze(void)
 void ratunek_sprawdz(void)
 {
     struct stat st;
-    int i, efi = stat(SYS "/firmware/efi", &st) == 0;
-    for (i = 0; i < (efi ? 60 : 1); i++) { /* at most 12 s, 3 s when nothing is on its way */
+    int i, efi = stat(SYS "/firmware/efi", &st) == 0, czekamy = efi || rdzen_wbudowany();
+    for (i = 0; i < (czekamy ? 60 : 1); i++) { /* at most 12 s, 3 s when nothing is on its way */
         struct timespec t = { 0, 200 * 1000 * 1000 };
         szukaj();
+        if (n_nosnikow == 0 && czekamy && plyta_wezel() != NULL) /* 0.33.6 (ADR 0136): K1 runs from its disc */
+            break;
         if (!nosnik_w_drodze() && (n_nosnikow > 0 || i >= 14))
             break;
         nanosleep(&t, NULL);

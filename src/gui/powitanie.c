@@ -42,7 +42,7 @@ int powitanie_trwa(void)
 
 int powitanie_z_plyty(void)
 {
-    return w.nosnik == K1_POWIT_PLYTA;
+    return w.nosnik == K1_POWIT_PLYTA && !w.instaluje;
 }
 
 /* The first message on nadzorca's channel (it was sent before gui started). */
@@ -56,7 +56,8 @@ void powitanie_start(void)
         return;
     }
     w.nosnik = m.a;
-    w.komputer.z_plyty = m.a == K1_POWIT_PLYTA;
+    w.instaluje = m.a == K1_POWIT_PENDRIVE || m.d;
+    w.komputer.z_plyty = m.a == K1_POWIT_PLYTA && !m.d;
     if (m.a == K1_POWIT_NIE || !rozm_pierwszy_start)
         return;
     trwa = 1;
@@ -65,7 +66,7 @@ void powitanie_start(void)
     w.krok = w.poprzedni = PW_KROK_JEZYK;
     w.wybor[PW_KROK_JEZYK] = k.ustawienia[K1_UST_JEZYK] == K1_JEZYK_ANGIELSKI;
     w.wybor[PW_KROK_MOTYW] = k.ustawienia[K1_UST_MOTYW] != 0;
-    w.wybor[PW_KROK_SPOSOB] = m.a == K1_POWIT_PENDRIVE && !m.c ? PW_INSTALUJ : PW_BEZ_INSTALACJI;
+    w.wybor[PW_KROK_SPOSOB] = w.instaluje && !m.c ? PW_INSTALUJ : PW_BEZ_INSTALACJI;
     w.wejscie = 0;
     t_wejscie = k1_teraz();
     do_nadzorcy(k1_komunikat_nowy(K1_KOM_KOMPUTER, 0, 1, 0, 0, 0, 0)); /* the answer comes long before its step */
