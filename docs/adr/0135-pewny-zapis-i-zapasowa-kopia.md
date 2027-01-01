@@ -28,7 +28,7 @@ Instalacja na większości komputerów działała, ale gdy coś szło nie tak, n
 6. **Awaria, z którą można coś zrobić:** `INST_GOTOWE` i `INST_WYNIK` mówią, co zawiodło (pendrive czy dysk), przy którym etapie,
    na którym MiB i z jakim błędem jądra. Okno mówi po ludzku, co to znaczy dla dysku, pokazuje szczegóły i zapisuje raport na
    pendrive. Dysk, który milczy dłużej niż 20 s, ma własny wiersz.
-7. **Uszkodzony sam `grubenv`** jest odtwarzany, zamiast zatrzymywać aktualizację.
+7. **Uszkodzony sam `grubenv`** jest odtwarzany przy aktualizacji z pendrive'a, zamiast ją zatrzymywać.
 
 Odrzucone teraz: instalacja na dysk zewnętrzny USB (osobna decyzja: nośnik, który wychodzi z komputera, zmienia model danych
 i blokady); wybór innego systemu plików dla miejsc A/B (bez zysku dla użytkownika).

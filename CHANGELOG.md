@@ -30,7 +30,7 @@ The last big step before 0.34.0 (#218). Many of the new drivers have not been tr
 - **Driver loading (ADR 0138).** A driver that hangs or fails no longer stops the rest, and the desktop waits for drivers 30 seconds at most. I2C touchpads are built into the kernel, so they also work on the rescue screen.
 
 ### Fixed
-- A damaged `grubenv` no longer stops an update; it is written anew.
+- A damaged `grubenv` no longer stops an update from a USB stick; it is written anew.
 - Settings → Updates shows the whole reason of a failed write instead of cutting it.
 
 ### Under the hood
@@ -59,7 +59,7 @@ Opis w K1: Pewniejszy instalator z zapasową kopią systemu, instalacja z obrazu
 - **Ładowanie sterowników (ADR 0138).** Sterownik, który się zawiesi albo padnie, nie zatrzymuje reszty, a pulpit czeka na sterowniki najwyżej 30 sekund. Gładziki I2C są w jądrze, więc działają też na ekranie ratunkowym.
 
 ### Naprawione
-- Uszkodzony `grubenv` nie zatrzymuje już aktualizacji; zapisuje się od nowa.
+- Uszkodzony `grubenv` nie zatrzymuje już aktualizacji z pendrive'a; zapisuje się od nowa.
 - Ustawienia → Aktualizacje pokazują cały powód nieudanego zapisu zamiast uciętego.
 
 ### Od środka

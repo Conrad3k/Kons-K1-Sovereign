@@ -7,9 +7,10 @@
 #   3. „prad”: komputer wyłączony w połowie kopiowania;
 #   4. „dalej”: ten sam dysk, a do tego kilka błędów zapisu z rzędu i bardzo wolny początek — okno mówi, że dysk milczy; instalacja
 #      idzie dalej od miejsca przerwania, powtarza nieudane zapisy i się udaje;
-#   5. „zapas”: miejsce A tego dysku zniszczone, grubenv też — GRUB uruchamia kopię z miejsca B.
+#   5. „zapas”: miejsce A tego dysku zniszczone — GRUB uruchamia kopię z miejsca B, K1 ją potwierdza;
+#   6. „bez-env”: do tego zniszczony grubenv — K1 też wstaje.
 # Same wybrane przebiegi: K1_PRZEBIEGI="proba staly" scripts/test-awaria-zapisu.sh (CI — zawsze wszystkie; „dalej” wymaga „prad”,
-# „zapas” — „dalej”). Dowody: build/testy/awaria-*.log, zrzuty build/testy/awaria-*.png. Wymaga: scripts/zbuduj.sh, sfdisk.
+# „zapas” i „bez-env” — „dalej”). Dowody: build/testy/awaria-*.log, zrzuty build/testy/awaria-*.png. Wymaga: scripts/zbuduj.sh, sfdisk.
 . "$(dirname "$0")/wspolne.sh"
 TESTY=$K1_BUDOWA/testy
 CZAS=${K1_TEST_CZAS:-500}
@@ -40,8 +41,9 @@ g = czekaj(r"K1-GUI: pulpit gotowy: Start (\d+),(\d+), aplikacje od (\d+),(\d+) 
 sprawdz(f"{tryb}: pulpit gotowy", g)
 if not g: koniec()
 if tryb == "zapas":
-    sprawdz("zapas: K1 wystartował z kopii w miejscu B",
-            czekaj(r"K1-NADZORCA: obraz strefy przegladarka: miejsce b na sda1 \(\d+ MiB\), sprawdzony", czas=60))
+    sprawdz("zapas: K1 wystartował z kopii w miejscu B i ją potwierdził",
+            czekaj(r"K1-NADZORCA: A/B: nowa wersja [0-9.]+ wystartowała — potwierdzona \(sda1, miejsce b\)", czas=90))
+if tryb in ("zapas", "bez-env"):  # slot A has no file system any more: a desktop is K1 from slot B
     koniec()
 czekaj(r"K1-WEJSCIE: gotowe", czas=60)
 q.klik(int(g.group(1)), int(g.group(2)))
@@ -94,7 +96,7 @@ koniec()
 PY
     zamknij_qemu "$MON" $QPID
 }
-chce() { case " ${K1_PRZEBIEGI:-proba staly prad dalej zapas} " in *" $1 "*) return 0 ;; esac; return 1; }
+chce() { case " ${K1_PRZEBIEGI:-proba staly prad dalej zapas bez-env} " in *" $1 "*) return 0 ;; esac; return 1; }
 # a SATA disk in front of which blkdebug breaks writes: $1 = image, $2 = rules of blkdebug; $3 = more of -drive
 dysk_zly() {
     echo "-drive if=none,id=dysk,format=raw,werror=report,rerror=report,file.driver=blkdebug,file.image.driver=file,file.image.filename=$1$2$3 -device ide-hd,bus=ide.0,drive=dysk"
@@ -134,16 +136,19 @@ if chce dalej; then
     if sfdisk --verify "$DYSK" >/dev/null 2>&1; then echo "  [OK]    dalej: poprawna tablica partycji"
     else echo "  [BŁĄD]  dalej: brak poprawnej tablicy partycji"; r=1; fi
 fi
+zniszcz() { # $1 = where its offset stands in K1-EFI's layout block (16: grubenv, 32: slot A), $2 = bytes zeroed from there
+    python3 -I -c 'import sys
+f = open(sys.argv[1], "r+b"); f.seek(1048576 + 1024 + int(sys.argv[2])); od = int.from_bytes(f.read(8), "little")
+f.seek(1048576 + od); f.write(bytes(int(sys.argv[3]))); f.close()' "$DYSK" "$1" "$2"
+}
 if chce zapas; then
-    python3 -I - "$DYSK" <<'PY'
-import sys
-f = open(sys.argv[1], "r+b"); U = 1048576 + 1024
-l = lambda o: (f.seek(U + o), int.from_bytes(f.read(8), "little"))[1]
-env, a = 1048576 + l(16), 1048576 + l(32)
-f.seek(a); f.write(bytes(65536))
-f.seek(env); f.write(bytes(1024)); f.close()
-PY
+    zniszcz 32 65536
     uruchom zapas --dysk-uefi "$DYSK"
+fi
+if chce bez-env; then
+    zniszcz 32 65536
+    zniszcz 16 1024
+    uruchom bez-env --dysk-uefi "$DYSK"
 fi
 rm -f "$DYSK" "$PEN"
 if [ $r -eq 0 ]; then info "awaria zapisu: wszystko zaliczone (zrzuty: $TESTY/awaria-*.png)"; else echo "[k1] awaria zapisu: BŁĄD (logi: $TESTY/awaria-*.log)"; fi
