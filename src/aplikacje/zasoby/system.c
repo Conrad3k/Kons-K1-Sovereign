@@ -1,7 +1,6 @@
-/* K1 Zasoby — the processor, memory and battery panels (0.24.0: each its own badge; before, one tab "Procesor
- * i pamięć"): the use of the whole system over the last minute and of every service; every running session's memory —
- * what it uses of what it may get (0.10.1 step 3, the owner's D3: sketch B "paski sesji"); the battery with the power
- * draw and the time left (0.6.3). From nadzorca once a second: ZASOBY_SYSTEM, ZASOBY_USLUGA, BATERIA_POMIAR,
+/* K1 Zasoby — the processor and battery panels (0.24.0: each its own badge; before, one tab "Procesor i pamięć"; the memory:
+ * pamiec.c): the use of the whole system over the last minute and of every service; the battery with the power draw and the time
+ * left (0.6.3). From nadzorca once a second: ZASOBY_SYSTEM, ZASOBY_USLUGA, BATERIA_POMIAR,
  * STREFA_PRZYDZIAL, STREFA_NAZWA (all checked field by field before main.c hands them here). Part of Zasoby (zasoby.h). */
 #include <stdio.h>
 #include <string.h>
@@ -14,11 +13,11 @@
 #define WIERSZ 22
 /* rows of services at most (0.8.2: with Podgląd a row for each would not fit 1024 × 768) */
 #define WIERSZE_MAKS 10
-#define SESJA_H 46
 
-static int32_t cpu[PROBKI], pam[PROBKI]; /* ‰ of all CPUs, ‰ of the memory */
+static int32_t cpu[PROBKI]; /* ‰ of all CPUs */
 static int probek;                        /* how many are valid (≤ PROBKI) */
-static int32_t pam_uzyta, pam_calk, procesory, czas_pracy;
+static int32_t procesory, czas_pracy;
+struct pamiec_teraz pamiec;
 static struct {
     int32_t cpu, kib, dziala;
 } uslugi[K1_PROFIL_MAKS + 1];
@@ -35,7 +34,7 @@ static void probka(int32_t *tab, int32_t v)
 }
 
 int32_t procesor_promile(void) { return probek ? cpu[PROBKI - 1] : -1; }
-int32_t pamiec_promile(void) { return probek ? pam[PROBKI - 1] : -1; }
+int32_t pamiec_promile(void) { return probek ? pamiec.promile[PROBKI - 1] : -1; }
 int bateria_jest(void) { return bat.znana && bat.obecna; }
 int32_t bateria_promile(void) { return bateria_jest() && bat.procent >= 0 ? bat.procent * 10 : -1; }
 int32_t bateria_laptop_mw(void) { return bat.obecna && bat.stan == K1_BAT_ROZLADOWANIE ? bat.moc_mw : -1; }
@@ -54,16 +53,16 @@ void procesor_opis(char *buf, size_t n)
 void pamiec_opis(char *buf, size_t n)
 {
     char a[24], b[24];
-    k1_pamiec_tekst(a, sizeof a, pam_uzyta);
-    k1_pamiec_tekst(b, sizeof b, pam_calk);
+    k1_pamiec_tekst(a, sizeof a, pamiec.uzyta);
+    k1_pamiec_tekst(b, sizeof b, pamiec.calk);
     snprintf(buf, n, T("%s z %s"), a, b);
 }
 
 void pamiec_model(char *buf, size_t n)
 {
     buf[0] = '\0';
-    if (pam_calk > 0)
-        k1_pamiec_tekst(buf, n, pam_calk);
+    if (pamiec.calk > 0)
+        k1_pamiec_tekst(buf, n, pamiec.calk);
 }
 
 void bateria_model(char *buf, size_t n)
@@ -93,7 +92,7 @@ void bateria_opis(char *buf, size_t n)
 }
 
 /* The running zones nadzorca told us about (their VMM's profile runs). */
-static int sesje(int *nr)
+int sesje_teraz(int *nr)
 {
     int n = 0;
     for (int z = 1; z <= K1_STREFY_MAKS; z++)
@@ -102,38 +101,8 @@ static int sesje(int *nr)
     return n;
 }
 
-/* The sessions: a bar each in its colour — what it uses of what it may get; returns the new y. */
-static int32_t rysuj_sesje(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
-{
-    int nr[K1_STREFY_MAKS], n = sesje(nr), przegladarka = 1;
-    int32_t x = PANEL_X, w = PANEL_W;
-    char a[24], b[24], buf[64];
-    for (int i = 0; i < n; i++)
-        przegladarka &= strefy[nr[i]].nazwa[0] != '\0';
-    if (n == 0)
-        return y;
-    zmienna(x, y, w, 28 + n * SESJA_H + 24, "Sesje teraz"); /* which run and how much memory each uses */
-    k1_tekst(o, K1_CZ_TEKST_MOCNA, x, y + 16, przegladarka ? T("Sesje przeglądarki") : T("Strefy"), k1_kolor(m->tekst, 255), 0);
-    y += 28;
-    for (int i = 0; i < n; i++, y += SESJA_H) {
-        const struct k1_strefa_opis *z = k1_strefa(nr[i]);
-        int32_t moze = strefy[nr[i]].moze > 0 ? strefy[nr[i]].moze : 1, u = strefy[nr[i]].uzywa;
-        k1_kolo(o, (float)x + 5, (float)y + 8, 4, k1_kolor(z->kolor, 255));
-        k1_tekst(o, K1_CZ_MALA_MOCNA, x + 16, y + 13, strefy[nr[i]].nazwa[0] ? k1_t_nazwa(strefy[nr[i]].nazwa, z->sesja) : k1_t(z->tytul),
-                 k1_kolor(m->tekst, 255), w / 2);
-        k1_pamiec_tekst(a, sizeof a, u);
-        k1_pamiec_tekst(b, sizeof b, strefy[nr[i]].moze);
-        snprintf(buf, sizeof buf, T("%s z %s"), a, b);
-        k1_tekst(o, K1_CZ_MALA, x + w - k1_tekst_szer(K1_CZ_MALA, buf), y + 13, buf, k1_kolor(m->tekst2, 255), 0);
-        k1_zaokraglony(o, (float)x, (float)y + 22, (float)w, 10, 5, k1_kolor(m->tekst, 22));
-        k1_zaokraglony(o, (float)x, (float)y + 22, (float)w * (float)(u < moze ? u : moze) / (float)moze, 10, 5,
-                       k1_kolor(z->kolor, 255));
-    }
-    return y + 24;
-}
-
 /* Services: name, processor, memory — as many rows as fit above the window's bottom. */
-static void rysuj_uslugi(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
+void rysuj_uslugi(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
     char a[40], buf[96];
     int32_t x = PANEL_X, w = PANEL_W, p, dzialaja, wiersz, maks = (apl.wys - 20 - y - 24) / WIERSZ;
@@ -183,19 +152,6 @@ void rysuj_procesor(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
     rysuj_uslugi(o, m, y + 26 + WYKRES_H + 20);
 }
 
-void rysuj_pamiec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
-{
-    char buf[64];
-    pamiec_opis(buf, sizeof buf);
-    naglowek(o, m, y, T("W użyciu"), pam_calk > 0 ? buf : "");
-    k1_tekst(o, K1_CZ_MALA, PANEL_X + k1_tekst_szer(K1_CZ_TEKST_MOCNA, T("W użyciu")) + 10, y + 16, T("ostatnia minuta"),
-             k1_kolor(m->tekst3, 255), 0);
-    wykres(o, m, PANEL_X, y + 26, PANEL_W, WYKRES_H, pam, probek);
-    zmienna(PANEL_X + 200, y, PANEL_W - 200, 22, "Pamięć teraz");
-    zmienna(PANEL_X, y + 24, PANEL_W, WYKRES_H + 4, "Wykres pamięci");
-    rysuj_uslugi(o, m, rysuj_sesje(o, m, y + 26 + WYKRES_H + 20)); /* 0.10.1 step 3: the sessions above the services */
-}
-
 /* The battery (0.6.3): how full, a bar, what it does now, the power draw and the time left at that rate. */
 void rysuj_baterie(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 {
@@ -225,11 +181,11 @@ void rysuj_baterie(struct k1_obraz *o, const struct k1_motyw *m, int32_t y)
 void system_dane(const struct k1_komunikat *k)
 {
     if (k->typ == K1_KOM_ZASOBY_SYSTEM) {
-        pam_uzyta = k->b, pam_calk = k->c, procesory = k->d, czas_pracy = k->e;
+        pamiec.uzyta = k->b, pamiec.calk = k->c, procesory = k->d, czas_pracy = k->e;
         probka(cpu, k->a);
-        probka(pam, (int32_t)((long long)k->b * 1000 / k->c));
+        probka(pamiec.promile, (int32_t)((long long)k->b * 1000 / k->c));
         if (probek < PROBKI)
-            probek++;
+            pamiec.probek = ++probek;
         if (pierwsze) {
             pierwsze = 0;
             k1_log(TAG, "dane od nadzorcy: procesor %d‰, pamięć %d z %d MiB, %d CPU", (int)k->a, (int)k->b, (int)k->c,
@@ -242,10 +198,11 @@ void system_dane(const struct k1_komunikat *k)
         bateria_opis(opis, sizeof opis);
         if (nowa) /* once per state, not every second */
             k1_log(TAG, "bateria: %s", opis);
-    } else if (k->typ == K1_KOM_STREFA_PRZYDZIAL) { /* 0.10.1 step 3: a running zone's share */
+    } else if (k->typ == K1_KOM_STREFA_PRZYDZIAL) { /* 0.10.1 step 3: a running zone's memory (pamiec.c) */
         if (!strefy[k->obiekt].znana) /* once a zone: the tests read it */
-            k1_log(TAG, "strefa %u: używa %d MiB z %d MiB", k->obiekt, (int)k->a, (int)k->b);
-        strefy[k->obiekt].uzywa = k->a, strefy[k->obiekt].moze = k->b, strefy[k->obiekt].znana = 1;
+            k1_log(TAG, "strefa %u: zajmuje %d MiB, z tego pliki %d MiB (przydział %d MiB)", k->obiekt, (int)k->a, (int)k->d,
+                   (int)k->b);
+        strefy[k->obiekt].zajmuje = k->a, strefy[k->obiekt].pliki = k->d, strefy[k->obiekt].znana = 1;
     } else if (k->typ == K1_KOM_STREFA_NAZWA) {
         const int32_t n[5] = { k->a, k->b, k->c, k->d, k->e }; /* checked: k1_strefa_nazwa_dobra */
         memcpy(strefy[k->obiekt].nazwa, n, K1_STREFA_NAZWA_MAKS);

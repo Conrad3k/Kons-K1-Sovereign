@@ -59,6 +59,10 @@ int k1_klatka_grupa(const struct k1_profil *p)
     snprintf(wartosc, sizeof wartosc, "%llu", (unsigned long long)p->pamiec);
     if (zapisz_plik(sciezka, wartosc) != 0)
         return -1;
+    snprintf(sciezka, sizeof sciezka, CGROUP "/%s/memory.min", p->nazwa);
+    snprintf(wartosc, sizeof wartosc, "%llu", (unsigned long long)p->chronione);
+    if (zapisz_plik(sciezka, wartosc) != 0)
+        return -1;
     snprintf(sciezka, sizeof sciezka, CGROUP "/%s/memory.oom.group", p->nazwa);
     if (zapisz_plik(sciezka, "1") != 0)
         return -1;
@@ -171,6 +175,7 @@ void k1_klatka_uruchom(const struct k1_profil *p, const char *program, char *con
     limit(RLIMIT_NOFILE, p->pliki, p->nazwa);
     limit(RLIMIT_CORE, 0, p->nazwa);
     limit(RLIMIT_MEMLOCK, 0, p->nazwa);
+    limit(RLIMIT_NICE, p->wraca ? 20 : 0, p->nazwa); /* 20: the ordinary nice 0 (can_nice, kernel/sched/syscalls.c) */
     limit(RLIMIT_FSIZE, (rlim_t)p->rozmiar_pliku, p->nazwa);
     if (p->czas_cpu > 0)
         limit(RLIMIT_CPU, (rlim_t)p->czas_cpu, p->nazwa);

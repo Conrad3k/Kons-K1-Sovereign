@@ -1,8 +1,9 @@
-/* K1 nadzorca — the memory of the zones (pamiec_stref.h). Part of nadzorca. A zone has a balloon (ADR 0044): its guest has its
- * whole upper limit from the start, but K1 holds only what it really uses — the rest goes back (src/strefa/balon.c). The VMM's
- * sandbox gets the limit plus the VMM's own room (strefy.c) — fixed for the zone's whole life (T4).
- * The rozdzielacz (T6, the owner's D3; ADR 0137: by classes, at once) gets from strefy_balon.c what K1 has free and what each zone
- * said of itself; it answers the balloons' targets and whether memory is short. Pure: no system calls. */
+/* K1 nadzorca — the memory of the zones (pamiec_stref.h; docs/komponenty/pamiec.md). Part of nadzorca. A zone has a balloon (ADR
+ * 0044): its guest has its whole upper limit from the start, but its balloon leaves it only its share (przydział), and K1 holds
+ * only what it really uses — the rest goes back (src/strefa/balon.c). The VMM's sandbox gets the limit plus the VMM's own room
+ * (strefy.c) — fixed for the zone's whole life (T4).
+ * The rozdzielacz (T6, the owner's D3; ADR 0137: by classes, at once; ADR 0139: by a plan) gets from strefy_balon.c what K1 has
+ * free and what each zone said of itself; it answers the balloons' targets and whether memory is short. Pure: no system calls. */
 #include "pamiec_stref.h"
 
 /* K1's reserve: from `od_mib` of the computer's memory on (the last row that fits counts). */
@@ -16,25 +17,32 @@ static const struct {
 
 /* What each class gets (one table, AGENTS.md rule 5; MiB). */
 static const struct {
-    int32_t zapas;   /* free memory its guest keeps when K1 takes, at most a quarter of its limit */
-    int32_t chce;    /* under a balloon: with less free than this it gets some back */
-    int32_t krok;    /* a balloon grows at most this much a second */
-    int32_t wczesniej; /* K1 takes already when it has less than its reserve and this */
+    int32_t zapas;  /* free memory its guest keeps when K1 is short, at most a quarter of its limit */
+    int32_t wygoda; /* …and when it is not: everybody has it before anybody gets more */
+    int32_t krok;   /* at most this much of what it holds goes back in a second */
+    int32_t waga;   /* its part of what is left then */
+    int32_t scisk;  /* too little for what everybody needs: squeezed at most this much a second */
 } KLASY[] = {
-    [PAMIEC_UKRYTA] = { 128, 128, 1024, 512 },
-    [PAMIEC_GRA] = { 256, 256, 512, 0 },
-    [PAMIEC_WIDOCZNA] = { 256, 384, 256, 0 },
-    [PAMIEC_FOKUS] = { 256, 768, 256, 0 },
+    [PAMIEC_UKRYTA] = { 128, 192, 1024, 1, 192 },
+    [PAMIEC_GRA] = { 256, 320, 512, 2, 64 },
+    [PAMIEC_WIDOCZNA] = { 256, 512, 256, 4, 64 },
+    [PAMIEC_FOKUS] = { 256, 768, 256, 6, 0 },
 };
 
 static const struct {
-    int32_t oddaj;       /* a balloon shrinks at most this much a second when K1 has plenty; at least this at once for a guest that waits */
-    int32_t histereza;   /* plenty: K1 has this much more than its reserve (and, for the hidden ones, than `wczesniej`) */
-    int32_t krytyczna_z; /* critical: K1 has less than this part of its reserve (1/krytyczna_z) */
-    int32_t scisk;       /* a hidden guest is squeezed at most this much a second */
-    int32_t boli;        /* ms of a second its programs wait: a hidden guest is squeezed no more; an important one gets memory */
+    int32_t drobne;      /* a target moves by at least this much: no balloon back and forth */
+    int32_t wolne_k1;    /* K1 keeps this much above its reserve before anybody gets more than its comfort */
+    int32_t naraz_z, naraz_min; /* never more than 1/naraz_z of what a guest holds at a time (but at least naraz_min) */
+    int32_t luz;         /* this much above its comfort: no balloon at all */
+    int32_t czeka;       /* programs that wait: their guest gets this much more at once */
+    int32_t naprzod_s, naprzod_maks; /* the plan looks this far ahead on a zone's trend, at most this much */
+    int32_t malo_z, krytyczna_z; /* short, critical: K1 has less than this part of its reserve — which is there to be used */
+    int32_t boli;        /* ms of a second its programs wait: squeezed no more, more memory at once */
+    double spokoj_s;     /* …and not squeezed again for so long */
     double termin_s, przerwa_s; /* a balloon that does not move this long broke its word; asked again after this */
-} PROGI = { 256, 128, 4, 192, 150, 5.0, 10.0 };
+} PROGI = { .drobne = 64, .wolne_k1 = 128, .naraz_z = 4, .naraz_min = 128, .luz = 2048, .czeka = 256, .naprzod_s = 3,
+            .naprzod_maks = 512, .malo_z = 2, .krytyczna_z = 4, .boli = 150, .spokoj_s = 30.0,
+            .termin_s = 5.0, .przerwa_s = 10.0 };
 
 uint32_t pamiec_rezerwa_k1(uint64_t ram_mib)
 {
@@ -61,141 +69,159 @@ static int32_t mniej(int64_t a, int64_t b)
     return (int32_t)(a < b ? a : b);
 }
 
+static int32_t wiecej(int64_t a, int64_t b)
+{
+    return (int32_t)(a > b ? a : b);
+}
+
 static int32_t zapas(const struct pamiec_strefy *z)
 {
     return mniej(z->granica / 4, KLASY[z->klasa].zapas);
 }
 
-/* What K1 gets back when the balloon reaches `cel`: the guest is then granica - cel big, and K1 can hold no more of it
- * than that. The free pages the guest already reported are not in w_k1 — a balloon over them gives K1 nothing (it takes
- * them first): only the memory the guest holds and does not need (its page cache) comes back. */
-static int32_t oddaje(const struct pamiec_strefy *z, int32_t cel)
+int32_t pamiec_potrzeba(const struct pamiec_strefy *z)
 {
-    int32_t r = z->w_k1 - ((int32_t)z->granica - cel);
-    return r > 0 ? r : 0;
+    return z->dostepna < 0 ? -1 : wiecej((int64_t)z->granica - z->balon - z->dostepna, 0);
 }
 
-/* The target that gives K1 `d` MiB more than the one it has. */
-static int32_t cel_po(const struct pamiec_strefy *z, int32_t d)
+/* How big its guest may be now: its share. */
+static int32_t przydzial(const struct pamiec_strefy *z)
 {
-    return (int32_t)z->granica - (z->w_k1 - oddaje(z, z->cel) - d);
+    return (int32_t)z->granica - z->cel;
 }
 
-/* The largest target: the guest keeps the free memory of its class; the focused one never gets below its memory at the
- * start either (D3: "the focused session's balloon to its minimum" — the others give all they can). */
-static int32_t cel_maks(const struct pamiec_strefy *z)
+/* What K1 holds of it once its balloon is where it was asked to be: the free pages the guest already reported are not in
+ * w_k1 — a balloon over them gives K1 nothing but the certainty that the guest does not take them. */
+static int32_t trzyma(const struct pamiec_strefy *z)
 {
-    int32_t a = z->balon + z->dostepna - zapas(z), b = (int32_t)z->granica - (int32_t)z->start;
-    int32_t m = z->klasa == PAMIEC_FOKUS ? mniej(a, b) : a;
-    m = mniej(m, (int32_t)z->granica - 2 * zapas(z)); /* whatever the guest says, it keeps at least two zapasy */
-    return m > z->cel ? m : z->cel;
+    return mniej(z->w_k1, przydzial(z));
 }
 
-/* Asked of the balloon, not given yet — while it keeps its word. */
-static int32_t w_drodze(const struct pamiec_strefy *z)
+/* The least it may be: what it needs and the free memory of its class. The focused one and one that opens — not below its memory
+ * at the start (D3: "the focused session's balloon to its minimum" — the others give all they can). */
+static int32_t podloga(const struct pamiec_strefy *z)
 {
-    return z->cel > z->balon && !z->nie_oddaje ? oddaje(z, z->cel) : 0;
+    int32_t p = z->dostepna < 0 ? (int32_t)z->start
+                                : wiecej(pamiec_potrzeba(z) + zapas(z), 2 * zapas(z)); /* whatever the guest says */
+    if (z->klasa == PAMIEC_FOKUS || z->startuje)
+        p = wiecej(p, z->start);
+    return mniej(p, z->granica);
+}
+
+/* What it should have: also what its programs will need in a few seconds; programs that wait get a whole step at once. */
+static int32_t wygoda(const struct pamiec_strefy *z)
+{
+    int32_t p = podloga(z), chce = mniej(z->granica / 4, KLASY[z->klasa].wygoda);
+    if (z->dostepna >= 0)
+        p = wiecej(p, pamiec_potrzeba(z) + mniej((int64_t)z->przyrost * PROGI.naprzod_s, PROGI.naprzod_maks) + chce);
+    if (z->nacisk >= PROGI.boli)
+        p = wiecej(p, przydzial(z) + PROGI.czeka);
+    return mniej(p, z->granica);
 }
 
 int32_t pamiec_moze_oddac(const struct pamiec_strefy *z)
 {
     if (z->dostepna < 0 || z->nie_oddaje)
         return 0;
-    return oddaje(z, cel_maks(z)) - oddaje(z, z->cel);
+    return wiecej(trzyma(z) - podloga(z), 0);
 }
 
-/* How much a hidden guest may still be squeezed: down to half of its memory at the start, above what its kernel needs for a
- * guest this big; not while it hurts. Its programs' memory goes to its zram — a third of its size or less. */
+int64_t pamiec_na_nowa(int64_t dostepna_mib, const struct pamiec_strefy *s, int n)
+{
+    for (int i = 0; i < n; i++) {
+        dostepna_mib += pamiec_moze_oddac(&s[i]);
+        if (s[i].startuje)
+            dostepna_mib -= wiecej(mniej(s[i].start, przydzial(&s[i])) - s[i].w_k1, 0);
+    }
+    return dostepna_mib;
+}
+
+/* How much a guest may still be squeezed: down to half of its memory at the start, above what its kernel needs for a guest this
+ * big; never the one with the focus nor one that opens, not while it hurts. The memory its programs do not touch goes to its
+ * zram — a third of its size or less. */
 static int32_t moze_scisnac(const struct pamiec_strefy *z)
 {
-    int32_t dno = (int32_t)(z->start / 2 + z->granica / 32), r;
-    if (z->klasa != PAMIEC_UKRYTA || z->dostepna < 0 || z->nie_oddaje || z->nacisk >= PROGI.boli)
+    int32_t dno = (int32_t)(z->start / 2 + z->granica / 32);
+    if (KLASY[z->klasa].scisk == 0 || z->dostepna < 0 || z->nie_oddaje || z->startuje || z->boli)
         return 0;
-    r = z->w_k1 - oddaje(z, z->cel) - dno;
-    return r > 0 ? r : 0;
+    return wiecej(trzyma(z) - dno, 0);
 }
 
-/* Zone a goes before zone b. Growing the balloons: the less important first, among equals the one with the most to
- * give. Shrinking: the most important first, then the one with the least free memory. */
-static int przed(const struct pamiec_strefy *a, const struct pamiec_strefy *b, int rosnie)
-{
-    if (a->klasa != b->klasa)
-        return rosnie ? a->klasa < b->klasa : a->klasa > b->klasa;
-    return rosnie ? pamiec_moze_oddac(a) > pamiec_moze_oddac(b) : a->dostepna < b->dostepna;
-}
-
-/* The next zone in that order not taken yet (bit i of *wziete); -1: none left. */
-static int nastepna(const struct pamiec_strefy *s, int n, unsigned *wziete, int rosnie)
+/* The next zone not taken yet (bit i of *wziete): the most important, then the one with the least free memory; -1: none left. */
+static int nastepna(const struct pamiec_strefy *s, int n, unsigned *wziete)
 {
     int b = -1;
     for (int i = 0; i < n; i++)
-        if (!(*wziete & 1u << i) && (b < 0 || przed(&s[i], &s[b], rosnie)))
+        if (!(*wziete & 1u << i) &&
+            (b < 0 || s[i].klasa > s[b].klasa || (s[i].klasa == s[b].klasa && s[i].dostepna < s[b].dostepna)))
             b = i;
     if (b >= 0)
         *wziete |= 1u << b;
     return b;
 }
 
-/* Step 1: the zones without room under their balloons. What they get is free memory in the guest — K1 pays when its programs
- * use it, so K1 must have as much above its reserve, or the less important ones must be able to give it. *dostaly: bits of these
- * zones. Returns how much K1 must have beyond its reserve. */
-static int32_t oddaj_waznym(int64_t ma, uint32_t rezerwa, struct pamiec_strefy *s, int n, unsigned *dostaly)
+/* What is left when everybody has its comfort: by the classes' weights, to each up to its limit. */
+static void rozdaj_reszte(int64_t reszta, const struct pamiec_strefy *s, int n, int32_t *plan)
+{
+    for (int runda = 0; runda < n && reszta > 0; runda++) {
+        int64_t dane = 0;
+        int32_t wagi = 0;
+        for (int i = 0; i < n; i++)
+            wagi += !s[i].nie_oddaje && plan[i] < (int32_t)s[i].granica ? KLASY[s[i].klasa].waga : 0;
+        for (int i = 0; i < n && wagi > 0; i++) {
+            int32_t d = s[i].nie_oddaje ? 0 : mniej(reszta * KLASY[s[i].klasa].waga / wagi, (int64_t)s[i].granica - plan[i]);
+            plan[i] += d, dane += d;
+        }
+        reszta -= dane;
+    }
+    for (int i = 0; i < n; i++) /* so much that the guest would never fill it: no balloon to move about */
+        if (!s[i].nie_oddaje && plan[i] - wygoda(&s[i]) >= PROGI.luz)
+            plan[i] = (int32_t)s[i].granica;
+}
+
+/* Steps 1 and 2: how big every guest should be; `pula`: what the computer has for all of them. */
+static void zaplanuj(int64_t pula, const struct pamiec_strefy *s, int n, int32_t *plan)
 {
     unsigned wziete = 0;
-    int32_t razem = 0;
     int i;
-    while ((i = nastepna(s, n, &wziete, 0)) >= 0) {
+    for (i = 0; i < n; i++) { /* a balloon that broke its word: as it is */
+        plan[i] = s[i].nie_oddaje ? przydzial(&s[i]) : podloga(&s[i]);
+        pula -= s[i].nie_oddaje ? trzyma(&s[i]) : plan[i];
+    }
+    for (int k = PAMIEC_UKRYTA; k < PAMIEC_FOKUS; k++) /* the least important first */
+        for (i = 0; i < n && pula < 0; i++) {
+            int32_t p = wiecej(trzyma(&s[i]) - mniej(moze_scisnac(&s[i]), KLASY[k].scisk), plan[i] + pula);
+            if (s[i].klasa == k && moze_scisnac(&s[i]) > 0 && p < plan[i])
+                pula += plan[i] - p, plan[i] = p;
+        }
+    while (pula > 0 && (i = nastepna(s, n, &wziete)) >= 0) {
+        int32_t d = s[i].nie_oddaje ? 0 : mniej(wygoda(&s[i]) - plan[i], pula);
+        plan[i] += d, pula -= d;
+    }
+    rozdaj_reszte(pula - PROGI.wolne_k1, s, n, plan);
+}
+
+/* Step 3. Memory K1 promised and a guest does not hold yet is no longer K1's to give: `wolne` counts it. */
+static void cele(int64_t dostepna, uint32_t rezerwa, struct pamiec_strefy *s, int n, const int32_t *plan)
+{
+    int64_t wolne = dostepna - rezerwa / 2;
+    unsigned wziete = 0;
+    int i;
+    for (i = 0; i < n; i++) {
         struct pamiec_strefy *z = &s[i];
-        int32_t wraca = z->cel < z->balon ? z->balon - z->cel : 0, d = KLASY[z->klasa].chce - z->dostepna - wraca;
-        int64_t budzet = ma - rezerwa - razem;
-        if (z->nacisk >= PROGI.boli && d < PROGI.oddaj)
-            d = PROGI.oddaj;
-        if (z->cel <= 0 || z->dostepna < 0 || d <= 0)
-            continue;
-        for (int j = 0; j < n; j++)
-            if (s[j].klasa < z->klasa)
-                budzet += pamiec_moze_oddac(&s[j]) + moze_scisnac(&s[j]);
-        d = mniej(mniej(d, z->cel), budzet);
-        if (d <= 0)
-            continue;
-        z->cel -= d, razem += d;
-        *dostaly |= 1u << i;
+        int32_t krok = mniej(KLASY[z->klasa].krok, wiecej(z->w_k1 / PROGI.naraz_z, PROGI.naraz_min));
+        int32_t nowy = wiecej(plan[i], trzyma(z) - krok);
+        if (przydzial(z) - nowy >= (dostepna < rezerwa ? 1 : PROGI.drobne))
+            z->cel = (int32_t)z->granica - nowy;
+        wolne -= wiecej(przydzial(z) - z->w_k1, 0);
     }
-    return razem;
-}
-
-/* Steps 2 and 3: takes what K1 misses; returns what is on its way with what it had. */
-static int64_t wez(int64_t ma, int64_t ile_trzeba, struct pamiec_strefy *s, int n, unsigned dostaly)
-{
-    unsigned wziete = dostaly;
-    int i;
-    while ((i = nastepna(s, n, &wziete, 1)) >= 0) {
-        int64_t brak = ile_trzeba + KLASY[s[i].klasa].wczesniej - ma;
-        int32_t d = mniej(mniej(pamiec_moze_oddac(&s[i]), KLASY[s[i].klasa].krok), brak);
-        if (d <= 0)
+    while ((i = nastepna(s, n, &wziete)) >= 0) {
+        struct pamiec_strefy *z = &s[i];
+        int32_t jest = przydzial(z), za_darmo = wiecej(z->w_k1 - jest, 0); /* it holds more still: that costs nothing */
+        int32_t d = mniej(plan[i] - jest, wiecej(wolne, 0) + za_darmo);
+        if (d <= 0 || (d < PROGI.drobne && jest >= podloga(z) && plan[i] < (int32_t)z->granica))
             continue;
-        s[i].cel = cel_po(&s[i], d);
-        ma += d;
-    }
-    for (i = 0; i < n && ma < ile_trzeba; i++) {
-        int32_t d = mniej(mniej(moze_scisnac(&s[i]), PROGI.scisk), ile_trzeba - ma);
-        if ((dostaly & 1u << i) || d <= 0 || pamiec_moze_oddac(&s[i]) > 0)
-            continue;
-        s[i].cel = cel_po(&s[i], d);
-        ma += d;
-    }
-    return ma;
-}
-
-/* Step 4: enough memory — the balloons shrink. */
-static void zwolnij(int64_t nadmiar, struct pamiec_strefy *s, int n)
-{
-    unsigned wziete = 0;
-    int i;
-    while ((i = nastepna(s, n, &wziete, 0)) >= 0) {
-        int32_t d = mniej(mniej(s[i].cel, PROGI.oddaj), nadmiar - KLASY[s[i].klasa].wczesniej);
-        if (d > 0)
-            s[i].cel -= d, nadmiar -= d;
+        z->cel -= d, wolne -= wiecej(d - za_darmo, 0);
     }
 }
 
@@ -212,22 +238,22 @@ static int do_zamkniecia(const struct pamiec_strefy *s, int n)
 
 int pamiec_rozdziel(int64_t dostepna_mib, uint32_t rezerwa_mib, struct pamiec_strefy *s, int n, int *zamknij)
 {
-    int64_t ma = dostepna_mib, reszta = 0, trzeba;
-    unsigned dostaly = 0;
+    int64_t pula = dostepna_mib - rezerwa_mib, ma = dostepna_mib, reszta = 0;
+    int32_t plan[PAMIEC_STREF_MAKS];
+    int glodna = 0; /* one that is seen or heard has less than it needs */
     *zamknij = -1;
     if (n <= 0 || n > PAMIEC_STREF_MAKS)
         return PAMIEC_DOBRZE;
     for (int i = 0; i < n; i++)
-        ma += w_drodze(&s[i]);
-    trzeba = (int64_t)rezerwa_mib + oddaj_waznym(ma, rezerwa_mib, s, n, &dostaly);
-    if (ma > trzeba + PROGI.histereza)
-        zwolnij(ma - trzeba - PROGI.histereza, s, n);
-    ma = wez(ma, trzeba, s, n, dostaly);
-    if (ma >= rezerwa_mib)
-        return PAMIEC_DOBRZE;
-    for (int i = 0; i < n; i++)
+        pula += s[i].w_k1;
+    zaplanuj(pula, s, n, plan);
+    cele(dostepna_mib, rezerwa_mib, s, n, plan);
+    for (int i = 0; i < n; i++) {
+        ma += s[i].nie_oddaje ? 0 : s[i].w_k1 - trzyma(&s[i]); /* asked of the balloon, not given yet */
         reszta += pamiec_moze_oddac(&s[i]) + moze_scisnac(&s[i]);
-    if (reszta > 0) /* more next second */
+        glodna |= s[i].klasa > PAMIEC_UKRYTA && podloga(&s[i]) - przydzial(&s[i]) >= PROGI.drobne;
+    }
+    if ((ma >= (int64_t)rezerwa_mib / PROGI.malo_z && !glodna) || reszta > 0) /* reszta: more next second */
         return PAMIEC_DOBRZE;
     if (dostepna_mib >= (int64_t)rezerwa_mib / PROGI.krytyczna_z)
         return PAMIEC_MALO;
@@ -251,4 +277,29 @@ int pamiec_obietnica(struct pamiec_obietnica *o, int32_t cel, int32_t balon, dou
         return 0;
     *o = (struct pamiec_obietnica){ 0, t + PROGI.przerwa_s, balon };
     return 1;
+}
+
+int pamiec_boli(double *kiedy, int32_t nacisk, double t)
+{
+    if (nacisk >= PROGI.boli)
+        *kiedy = t;
+    return *kiedy > 0 && t - *kiedy < PROGI.spokoj_s;
+}
+
+int32_t pamiec_trend(struct pamiec_trend *w, int32_t potrzeba, double t)
+{
+    enum { ILE = sizeof w->t / sizeof w->t[0] };
+    double dt;
+    if (potrzeba < 0)
+        w->ile = 0;
+    if (potrzeba < 0 || (w->ile > 0 && t - w->t[w->ile - 1] < 0.5))
+        return 0;
+    if (w->ile == ILE) {
+        for (int i = 1; i < ILE; i++)
+            w->t[i - 1] = w->t[i], w->potrzeba[i - 1] = w->potrzeba[i];
+        w->ile--;
+    }
+    w->t[w->ile] = t, w->potrzeba[w->ile++] = potrzeba;
+    dt = t - w->t[0];
+    return dt < 0.5 ? 0 : wiecej((int64_t)((potrzeba - w->potrzeba[0]) / dt), 0);
 }

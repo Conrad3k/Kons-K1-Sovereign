@@ -127,8 +127,13 @@ static int seccomp_nadzorcy(void)
 void klatka_nadzorcy(void)
 {
     static const struct rlimit zero_core = { 0, 0 };
+    /* ADR 0139: the most a zone's VMM may keep (k1_klatka.c: `wraca`; 20 is the ordinary nice 0). Raised here, while nadzorca has
+     * CAP_SYS_RESOURCE: afterwards nobody can, and every other service gets 0. */
+    static const struct rlimit wraca = { 20, 20 };
     otworz_sysfs();
     otworz_efivarfs();
+    if (setrlimit(RLIMIT_NICE, &wraca) != 0)
+        k1_koniec(TAG, "klatka nadzorcy: RLIMIT_NICE: %s", strerror(errno));
     if (k1_uprawnienia_zostaw(ZOSTAJA) != 0)
         k1_koniec(TAG, "klatka nadzorcy: uprawnienia: %s", strerror(errno));
     if (setrlimit(RLIMIT_CORE, &zero_core) != 0 || prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0 ||

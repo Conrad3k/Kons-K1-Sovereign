@@ -254,7 +254,7 @@ static void balon(void)
  * The test program takes K1's memory as a heavy program would, until K1 has ROZ_ZOSTAW MiB free — below its reserve
  * (768): nadzorca takes the guest's free memory by its balloon, and when no more can be taken gui shows "Mało pamięci";
  * Zasoby shows the zone's share. The script closes the zone from that window; then the memory is given back. */
-#define ROZ_ZOSTAW 420
+#define ROZ_ZOSTAW 240 /* with the page cache K1 can drop: under half of the reserve (384), above a quarter */
 static void rozdzielacz(void)
 {
     struct sysinfo si;

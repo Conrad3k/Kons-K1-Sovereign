@@ -78,8 +78,11 @@ void pamiec_zram(void)
         loguj("pamięć kompresowana: nieudana (%s)", strerror(errno));
         return;
     }
-    if (zapisz("/proc/sys/vm/swappiness", "100") != 0) /* zram is cheap to reach: use it as eagerly as page cache */
-        loguj("swappiness: %s", strerror(errno));
+    /* ADR 0139: a page from zram is a page unpacked; a file's page — read from K1, checked, unpacked from the image's compression:
+     * the memory the programs do not touch goes before the files they run from. No read-ahead: the neighbours of a page in zram
+     * are not its neighbours in the program (Documentation/admin-guide/sysctl/vm.rst: swappiness, page-cluster) */
+    if (zapisz("/proc/sys/vm/swappiness", "150") != 0 || zapisz("/proc/sys/vm/page-cluster", "0") != 0)
+        loguj("pamięć kompresowana: ustawienia: %s", strerror(errno));
     loguj("pamięć kompresowana: %llu MiB", (unsigned long long)(ram >> 20));
 }
 
@@ -148,6 +151,7 @@ static void *nacisk(void *arg)
         loguj("nacisk na pamięć: jądro go nie liczy (%s)", strerror(errno));
         return NULL;
     }
+    loguj("nacisk na pamięć: jądro da znać");
     while (poll(&p, 1, -1) >= 0 || errno == EINTR) {
         unsigned long long byl = czekanie_us(), jest, ms = NACISK_OD_MS;
         if (p.revents & POLLERR)

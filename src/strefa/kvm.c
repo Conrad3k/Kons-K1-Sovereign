@@ -409,6 +409,17 @@ static int ponow(struct procesor *c, struct ponowienia *p)
     return 1;
 }
 
+/* The main thread (waznosc.c): nobody sees or hears the zone — its processors step back behind the programs in front; seen again:
+ * as every program's. */
+void kvm_pierwszenstwo(int ukryta)
+{
+    for (int i = 0; i < mz.n_cpu; i++)
+        if (mz.cpu[i].tid > 0 && setpriority(PRIO_PROCESS, (id_t)mz.cpu[i].tid, ukryta ? K1_STREFA_NICE_UKRYTA : 0) != 0) {
+            k1_log(TAG, "procesor gościa: setpriority: %s", strerror(errno));
+            return;
+        }
+}
+
 static void *petla(void *arg)
 {
     struct procesor *c = arg;
@@ -417,6 +428,7 @@ static void *petla(void *arg)
     /* the guest's own work as every program's: only the VMM's threads keep the priority of its profile (profile.c) */
     if (setpriority(PRIO_PROCESS, 0, 0) != 0)
         k1_log(TAG, "procesor gościa: setpriority: %s", strerror(errno));
+    c->tid = (int)gettid();
     while (!mz.koniec) {
         c->gdzie = ST_W_GOSCIU;
         if (ioctl(c->fd, (int)KVM_RUN, 0) != 0) {

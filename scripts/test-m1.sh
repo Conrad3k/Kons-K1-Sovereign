@@ -168,7 +168,7 @@ STEROWNIKI=
 echo "[k1] uruchomienia w QEMU ($( [ -w /dev/kvm ] && echo KVM || echo 'emulacja TCG'))"
 scenariusz start czekaj "$K1_WYNIK/rdzen.squashfs" "$CMDLINE" \
     "K1-INITRAMFS: start" "K1-INITRAMFS: obraz rdzenia sprawdzony (dm-verity" "K1: init OK" "uruchomiono nadzorcę" "K1-EKRAN: pierwsza klatka" "K1-GUI: pulpit gotowy" \
-    "K1-GUI: brak baterii"
+    "K1-GUI: brak baterii" "K1-NADZORCA: nacisk na pamięć: jądro da znać"
 SPRZET=$SPRZET_TEST
 scenariusz testy-w-systemie wylaczenie "$K1_WYNIK/rdzen-test.squashfs" "$CMDLINE" \
     "K1: init OK" "K1-TEST: WYNIK: OK" "odrzucone 5)" "komunikat od obcego nadawcy (uid 0, oczekiwano 100)" \
@@ -180,7 +180,7 @@ scenariusz testy-w-systemie wylaczenie "$K1_WYNIK/rdzen-test.squashfs" "$CMDLINE
     "pulpit tylko dla powłoki" "rozmiar inny niż ten, o który prosił ekran" \
     "tego ustawienia ten klient nie zmienia" "zarządzanie cudzymi oknami tylko dla powłoki" \
     "ekran zakończony sygnałem 11" "ponowne uruchomienie ekran" "wejscie wyłączony: 6 zakończeń" \
-    "K1: wyłączanie zasilania" "reboot: Power down"
+    "K1-NADZORCA: programy czekają na pamięć" "K1: wyłączanie zasilania" "reboot: Power down"
 SPRZET=
 # The negative starts are independent of each other (own logs, sockets and images): with KVM side by side, as many at once
 # as there are processors, without it (emulation takes the whole processor) one after another — like scripts/testy.sh.

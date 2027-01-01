@@ -2,7 +2,7 @@
  *
  * Started by nadzorca before nadzorca's own sandbox closes (ladowacz.c) so nadzorca keeps zero CAP_SYS_MODULE and zero
  * mount/finit_module calls (ADR 0112). Lifecycle:
- *   1. Waits on fd 3 for K1_KOM_LAD_ZAMONTUJ from UID 0 (or clean EOF in rescue / ISO mode → locks
+ *   1. Waits on fd 3 for K1_KOM_LAD_ZAMONTUJ from UID 0 (or clean EOF: rescue mode, no image → locks
  *      kernel.modules_disabled=1 via a private detached proc mount and exits 0).
  *   2. Verifies the block fd matches /rdzen/jadro/dev/dm-N, mounts SquashFS RO/NOSUID/NODEV/NOEXEC on
  *      /rdzen/jadro/sterowniki, opens a directory fd to it, and closes the block fd.
@@ -313,7 +313,7 @@ static int zamontuj_obraz(const struct k1_komunikat *k, int fd)
     return 0;
 }
 
-/* Irreversibly locks kernel module loading (rescue mode, ISO, or failed sterowniki.img mount; ADR 0134).
+/* Irreversibly locks kernel module loading (rescue mode, no sterowniki.img or one that did not pass; ADR 0134).
  * Uses a private detached proc mount since /rdzen/jadro/proc has subset=pid. Only callable before zamknij_klatke(). */
 static void zablokuj_moduly(void)
 {
@@ -454,7 +454,7 @@ int main(void)
     int fd = -1, r = czekaj_komunikat(&k, &fd);
     if (r == 0) {
         zablokuj_moduly();
-        return 0; /* clean exit: rescue mode or ISO without sterowniki.img */
+        return 0; /* clean exit: rescue mode, or no sterowniki.img */
     }
     if (r < 0 || k.typ != K1_KOM_LAD_ZAMONTUJ) {
         if (fd >= 0)

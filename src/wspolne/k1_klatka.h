@@ -33,6 +33,8 @@ struct k1_profil {
     const struct k1_warunek *warunki; /* allowed only with argument conditions */
     unsigned n_warunkow;
     uint64_t pamiec;                 /* cgroup memory.max in bytes */
+    uint64_t chronione;              /* cgroup memory.min in bytes (ADR 0139): memory the kernel never takes from it, its own
+                                      * program's pages too — the desktop answers when the computer runs short; 0: none */
     unsigned watki;                  /* threads besides the main one (pids.max = 1 + watki; no service forks; 0.10.0: the
                                       * VMM of a zone, one per processor of its machine) */
     unsigned pliki;                  /* RLIMIT_NOFILE */
@@ -42,8 +44,9 @@ struct k1_profil {
     /* the processor (ADR 0099): its nice value (0: as every program; negative: a larger share, and sooner) and the slice
      * it asks the scheduler for (µs; 0: the kernel's) — woken with a slice shorter than the running program's it does not
      * wait for that one to end (kernel/sched/features.h: PREEMPT_SHORT). Set while still root; the service has no
-     * capability and RLIMIT_NICE 0, so it can only give the priority up, never take more. */
-    int pierwszenstwo;
+     * capability and RLIMIT_NICE 0, so it can only give the priority up, never take more. `wraca` (ADR 0139): what it gave up it
+     * may take back as far as the ordinary 0 (RLIMIT_NICE 20) — the processors of a zone nobody sees step back while it is so. */
+    int pierwszenstwo, wraca;
     unsigned odcinek_us;
     int oom; /* oom_score_adj (0: as every K1 service): above 0 the kernel takes it first when the computer runs out */
 };

@@ -72,6 +72,7 @@ struct procesor {
     volatile int gdzie;                  /* ST_* */
     volatile unsigned wyjscie;           /* its last exit (KVM_EXIT_*) */
     volatile int urz;                    /* the device of its last MMIO exit (-1: none) */
+    volatile int tid;                    /* its thread's number in the kernel, 0: not running yet */
 };
 
 struct maszyna {
@@ -153,6 +154,7 @@ uint32_t kvm_pamiec_w_granicach(uint32_t mib);      /* 0.11.3: memory that fits 
 uint64_t strefa_koniec_pamieci(void);               /* 0.11.3: the guest address where its memory ends */
 int kvm_urzadzenia(void);                            /* the devices of K1_URZADZENIA with their interrupts */
 int kvm_procesory(const struct st_wejscie *w);
+void kvm_pierwszenstwo(int ukryta); /* ADR 0139: the guest's processors behind the others' while nobody sees the zone */
 int kvm_uruchom(void);
 void kvm_linia_urzadzen(char *buf, size_t n);        /* "virtio_mmio.device=4K@0x…:5 …" */
 
