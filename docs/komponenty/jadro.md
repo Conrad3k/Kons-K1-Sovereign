@@ -421,7 +421,7 @@ Węzły `/dev/snd` otwiera tylko nadzorca i daje tylko usłudze dźwięku (`docs
 ### Karty z samym obrazem i maszyny wirtualne (0.33.6, ADR 0138)
 `DRM_XE` (Intel od Lunar Lake, Arc Battlemage), `DRM_RADEON` (Radeony sprzed GCN), `DRM_NOUVEAU` (NVIDIA do RTX 30; bez plików producenta) dają pulpit
 w rozdzielczości ekranu, drugie ekrany i jasność, ale bez szybkiej grafiki w strefach. Ładowacz daje je tylko karcie, z której komputer pokazał ekran startowy
-(`boot_vga`): druga karta w laptopie zostaje bez sterownika i z odciętym prądem, zamiast grzać się na darmo (`ladowacz.md`). `HWMON` wybiera
+(`boot_vga`; `VGA_ARB` — jądro porównuje adres obrazu z UEFI z pamięcią kart): druga karta w laptopie zostaje bez sterownika i z odciętym prądem, zamiast grzać się na darmo (`ladowacz.md`). `HWMON` wybiera
 radeon; czujników nikt nie czyta. Maszyny wirtualne: Hyper-V (`HYPERV_STORAGE`, `HYPERV_KEYBOARD`, `HID_HYPERV_MOUSE` w jądrze, bo generacja 2 nie ma
 innego dysku i klawiatury; `HYPERV_NET`, `DRM_HYPERV` jako moduły; `HYPERV` wybiera `PARAVIRT` — na prawdziwym sprzęcie jądro przy starcie podmienia te
 miejsca na zwykłe instrukcje), dyski PVSCSI i LSI Logic (`VMWARE_PVSCSI`, `FUSION_SPI`).

@@ -186,7 +186,6 @@ CONFIG_USB_NET_CDC_SUBSET  pierwsze wypełnienie: allnoconfig — K1 tego nie u�
 CONFIG_USB_NET_NET1080  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_USB_NET_ZAURUS  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_UTS_NS  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
-CONFIG_VGA_ARB  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_VGA_CONSOLE  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_VHOST_ENABLE_FORK_OWNER_CONTROL  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
 CONFIG_VHOST_MENU  pierwsze wypełnienie: allnoconfig — K1 tego nie używa (ADR 0003)
