@@ -66,6 +66,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `siec.c`, `siec_jadro.c`, `siec_stan.c` | karty i adresy (ADR 0039); ustawienia przez rtnetlink; stan dla pulpitu |
 | `zgoda_usb.c` | zgoda na nową kartę sieciową albo dźwiękową z USB (ADR 0120, 0138) |
 | `siec_usb.c` | karty USB bez sterownika na liście; „płyta ze sterownikami” wysunięta (ADR 0130) |
+| `sprzet_brak.c` | urządzenia bez sterownika dla Ustawienia → Informacje (ADR 0138) |
 | `siec_zegar.c` | gniazda do serwerów czasu, ustawienie zegara, porównanie z czasem serwera HTTPS |
 | `wifi.c`, `wifi_karty.c`, `wifi_radio.c`, `wifi_nl.c`, `wifi_polacz.c` | karta i sieci wokół (ADR 0041); która karta Wi-Fi i zgoda na nią (ADR 0130); radio; nl80211; łączenie |
 | **Start, aktualizacje, ratunek** | |
@@ -473,7 +474,7 @@ Tabele, formaty i ich sprawdzanie. Prawie wszystko tu jest czyste i ma test na h
 | `k1_posrednik.c`, `k1_posr_i915.c`, `k1_posr_amdgpu.c`, `k1_filmy.c` | sprawdzanie próśb: część wspólna, i915, amdgpu; filmy |
 | `k1_skala_auto.c`, `k1_skaluj.c`, `k1_ramka.c`, `k1_jasnosc.c`, `k1_opis.c`, `k1_schowek.c`, `k1_powiad.c`, `k1_napis.c` | skala automatyczna; zmiana wielkości obrazu; kolor ramki; jasność; opis ekranu; tekst schowka; tekst powiadomienia; napis z zewnątrz, który K1 pokazuje |
 | **Sieć, wejście, energia** | |
-| `k1_siec.c`, `k1_usb_siec.c`, `k1_wifi.c`, `k1_bt.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; karty sieciowe na USB (bez sterownika, „płyta”, wybór karty Wi-Fi); Wi-Fi; klienci usługi `bluetooth` i słowa logu; netlink; ramki UDP i plików strefy |
+| `k1_siec.c`, `k1_usb_siec.c`, `k1_bez_ster.c`, `k1_wifi.c`, `k1_bt.c`, `k1_nl.c`, `k1_udp_strefy.c`, `k1_pliki_strefy.c` | adresy; karty sieciowe na USB (bez sterownika, „płyta”, wybór karty Wi-Fi); czego użytkownikowi brakuje w urządzeniach bez sterownika; Wi-Fi; klienci usługi `bluetooth` i słowa logu; netlink; ramki UDP i plików strefy |
 | `k1_urz_wejscia.c`, `k1_energia.c`, `k1_bat_arch.c`, `k1_pomiar.c` | urządzenie wejścia; plany zasilania; historia baterii; pomiar drogi obrazu |
 | **Dźwięk** | |
 | `k1_dzwiek.c`, `k1_dzw_tor.c`, `k1_przelicz.c`, `k1_korektor.c`, `k1_mikrofon.c`, `k1_muzyka.c` | klienci, pierścienie i częstotliwości; tor dźwięku; zmiana częstotliwości; korektor; mikrofon; opis utworu |

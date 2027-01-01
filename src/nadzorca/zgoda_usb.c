@@ -1,4 +1,4 @@
-/* K1 nadzorca — the consent to a new network or sound card from USB (RYZYKA R66, R150; like ADR 0060 for keyboards and mice).
+/* K1 nadzorca — the consent to a new network or sound card from USB (RYZYKA R66, R152; like ADR 0060 for keyboards and mice).
  * Part of nadzorca (see main.c).
  *
  * A "pendrive" that says it is a network card with a cable in would become K1's way to the internet: it could listen to

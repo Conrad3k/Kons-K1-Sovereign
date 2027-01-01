@@ -44,6 +44,11 @@ ADR 0054 pkt 1); swoje kopie zamyka od razu. Bez `open`, `socket`, `memfd_create
      Samo wyjście monitora — dopiero gdy minęło 5 s od startu systemu i żadna karta komputera nie jest już w drodze.
      W tej samej chwili bez żadnej karty: `DZWIEK_BEZ_KARTY` → stan „brak karty” (log nadzorcy: „brak karty dźwiękowej
      (w jądrze: kart N, gotowych M, węzłów odtwarzania W)”; raport na pendrive wypisuje karty, węzły i kodeki).
+   - **Karta z USB** (słuchawki, głośniki, mikrofon; ADR 0138): po zgodzie użytkownika (`zgoda_usb.c`) ma pierwszeństwo przed kartą
+     komputera, a z kilku — ta podłączona ostatnio. Mikrofon: własny mikrofon tej karty, potem inny z USB, potem wbudowany
+     (`k1_mikrofon_dzwieku`). Podłączenie i wyjęcie uruchamia usługę od nowa; po wyjęciu gra znów karta komputera. Kontrolki takiej
+     karty nazywa producent: usługa włącza wszystkie przełączniki odtwarzania, a wyjście liczy jako „Słuchawki” (`k1_dzw_kontrolka_usb`).
+   - **Wzmacniacze głośników** nowszych laptopów (Cirrus CS35L41/56, TI TAS2781) obsługuje jądro razem z kodekiem; usługa ich nie widzi.
    - **Węzły otwiera proces potomny** nadzorcy (`dziecko.c`), jeden naraz: otwarcie budzi kodek (ok. 0,1–0,2 s, zepsuty
      potrafi trzymać je minutami), a nadzorca ma w tym czasie obsługiwać resztę systemu.
    - **Karta, która milczy** (kontroler jest, kodek nie odpowiedział): ratunek jak dla karty sieciowej

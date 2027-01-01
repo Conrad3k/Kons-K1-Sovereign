@@ -94,6 +94,11 @@ int bateria_odbierz(void)
             zmiana = 1;
             continue;
         }
+        if (w == K1_ODB_JEST && k.typ == K1_KOM_SPRZET_BRAK) {
+            informacje_brak(k.a, k.b);
+            zmiana = 1;
+            continue;
+        }
         if (w == K1_ODB_JEST && k.typ == K1_KOM_SEN_STAN) { /* 0.29.0 (bateria_sen.c) */
             sen_ust_odbierz(&k);
             zmiana = 1;

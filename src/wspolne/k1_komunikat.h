@@ -1110,6 +1110,9 @@ enum k1_komunikat_typ {
     K1_KOM_STREFA_WAZNOSC = 362,    /* from the VMM, when it changes: obiekt=0, a=K1_WAZNOSC_* (a hint: it orders the zones in
                                      * the rozdzielacz), b=ms of the last second the guest's programs waited for memory
                                      * 0..K1_STREFA_NACISK_MAKS, c..e=0 */
+    K1_KOM_SPRZET_BRAK = 363,       /* nadzorca → Ustawienia (fd 3): the devices no driver took (ADR 0138, k1_bez_ster.h,
+                                     * k1_kom_ladowacz.c):
+                                     * obiekt=0, a=their kinds, bits K1_BRAK_* (0: none), b=how many 0..K1_BRAK_MAKS, c..e=0 */
 };
 #define K1_HTTPS_CZAS_MIN 1577836800u /* 2020-01-01 */
 #define K1_HTTPS_CZAS_MAKS 4102444800u /* 2100-01-01 */
@@ -1133,7 +1136,7 @@ enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 /* STREFA_WAZNOSC a: nobody sees or hears the zone; nobody sees it, but it plays, records or works for K1; its window is seen */
 enum { K1_WAZNOSC_UKRYTA = 0, K1_WAZNOSC_GRA = 1, K1_WAZNOSC_WIDOCZNA = 2, K1_WAZNOSC_MAKS = K1_WAZNOSC_WIDOCZNA };
 #define K1_STREFA_NACISK_MAKS 1000
-#define K1_KOM_TYP_MAKS K1_KOM_STREFA_WAZNOSC /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_SPRZET_BRAK /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */

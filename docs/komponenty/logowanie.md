@@ -36,7 +36,7 @@ fd 6: skarbiec (`SKARB_ODBLOKUJ` + memfd z hasłem). Log: „ekran hasła gotowy
 
 ## Ekran ratunkowy (ADR 0058)
 Ten sam program z argumentem `--ratunek` (nadzorca w trybie ratunkowym): bez skarbca; ciemny ekran „Tryb ratunkowy” z wersją i czterema przyciskami
-w kolumnie — „Uruchom K1 normalnie”, „Uruchom poprzednią wersję (X)” (gdy drugie miejsce ma system), „Zapisz raport na pendrive”, „Wyłącz komputer” —
+w kolumnie — „Uruchom K1 normalnie”, „Uruchom poprzednią wersję (X)” (gdy drugie miejsce ma system; tę samą wersję nazywa „Uruchom zapasową kopię (X)”), „Zapisz raport na pendrive”, „Wyłącz komputer” —
 i zdaniem o raporcie. fd 4: `OCHRONA` a = `NORMALNIE`, `POPRZEDNIA`, `RAPORT` i `WYLACZ`; fd 5: `OCHRONA` a = `RATUNEK` (stan). Opis:
 `docs/komponenty/ratunek.md`.
 

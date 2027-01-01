@@ -518,6 +518,10 @@ struct siec_karta {
 };
 int siec_przewodowe(struct siec_karta *t, int maks); /* the wired cards nadzorca uses */
 int siec_usb_karty(struct siec_karta *t, int maks);  /* siec_usb.c: USB cards without a driver; a "driver CD" switched */
+int usb_urzadzenie(const char *n); /* siec_usb.c: an entry of /bus/usb/devices that is a device */
+struct k1_usb_urzadzenie;
+void usb_opis(int kat, const char *urz, struct k1_usb_urzadzenie *u, char *produkt, size_t n); /* k1_usb_siec.h */
+void sprzet_brak_wyslij(int nowy); /* sprzet_brak.c: the devices without a driver, to Ustawienia */
 /* zgoda_usb.c — a new network or sound card from USB asks first (rodzaj: K1_URZ_KARTA_SIECI, K1_URZ_DZWIEK) */
 int zgoda_usb(int rodzaj, const char *nazwa, uint32_t id, const uint8_t znak[6]); /* 1: it may work */
 void zgoda_usb_koniec_przegladu(int rodzaj);

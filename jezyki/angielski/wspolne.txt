@@ -156,6 +156,7 @@
 "Sklep" = "Store"
 "Stan" = "Status"
 "Karta graficzna" = "Graphics card"
+"Bez sterownika" = "No driver"
 "Strefy" = "Zones"
 "Własne" = "Custom"
 "Głośniki" = "Speakers"

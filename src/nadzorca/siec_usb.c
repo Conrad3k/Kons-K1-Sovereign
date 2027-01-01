@@ -44,7 +44,7 @@ static uint32_t identyfikator(int kat, const char *urz)
 }
 
 /* A device ("1-6", "2-1.4") — not a controller's own hub ("usb1"), not an interface ("1-6:1.0"). */
-static int urzadzenie(const char *n)
+int usb_urzadzenie(const char *n)
 {
     return n[0] >= '1' && n[0] <= '9' && strchr(n, ':') == NULL && strchr(n, '-') != NULL && strlen(n) <= 24;
 }
@@ -57,7 +57,7 @@ static int jest(int kat, const char *interfejs, const char *co)
     return fstatat(kat, p, &st, 0) == 0;
 }
 
-static void opisz_urzadzenie(int kat, const char *urz, struct k1_usb_urzadzenie *u, char *produkt, size_t n)
+void usb_opis(int kat, const char *urz, struct k1_usb_urzadzenie *u, char *produkt, size_t n)
 {
     char p[128];
     long ust = liczba(kat, urz, "bConfigurationValue", 10), ile = liczba(kat, urz, "bNumInterfaces", 10);
@@ -164,9 +164,9 @@ int siec_usb_karty(struct siec_karta *t, int maks)
         char produkt[128];
         uint32_t id;
         int rodzaj;
-        if (!urzadzenie(e->d_name) || (id = identyfikator(kat, e->d_name)) == 0 || plyta(kat, e->d_name, id))
+        if (!usb_urzadzenie(e->d_name) || (id = identyfikator(kat, e->d_name)) == 0 || plyta(kat, e->d_name, id))
             continue;
-        opisz_urzadzenie(kat, e->d_name, &u, produkt, sizeof produkt);
+        usb_opis(kat, e->d_name, &u, produkt, sizeof produkt);
         rodzaj = k1_usb_plyta(id) ? K1_SIEC_WIFI : k1_usb_siec_bez_sterownika(&u);
         if (rodzaj == 0)
             continue;

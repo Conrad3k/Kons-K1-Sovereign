@@ -1,6 +1,5 @@
 "karta śpi" = "card asleep"
 "Śpi" = "Asleep"
-"Bez sterownika" = "No driver"
 "Zbieram dane…" = "Collecting data…"
 "Taktowanie nieznane" = "Clock unknown"
 "karta " = "card "

@@ -200,8 +200,12 @@ Reszta systemu pyta tabelę i nie zna nazw sterowników (pilnuje `scripts/sprawd
 |---|---|---|---|---|
 | `i915` | Intel od ok. 9. generacji (Skylake) do Meteor / Arrow Lake | jest | dekoder filmów K1 (i965, do ok. 9. generacji), nowsze procesorem | jeden plik karty na strefę; starsze (X230) nie oddzielają stref |
 | `amdgpu` | Radeon od GCN 3, także w procesorach Ryzen | jest | silniki wideo karty przez most | osobny plik karty na każdy program strefy; bufory czytane bez `DMA_BUF_IOCTL_SYNC` |
-| `xe` | Intel od Lunar Lake, Arc Battlemage | nie ma — brak w Mesie | procesor | sterownika nie ma w jądrze K1 |
-| `nouveau` | NVIDIA | nie ma — brak w Mesie | procesor | sterownika nie ma w jądrze K1 |
+| `xe` | Intel od Lunar Lake, Arc Battlemage | nie ma — brak w Mesie | procesor | sam obraz K1; strefy rysuje procesor |
+| `nouveau` | NVIDIA do RTX 30 | nie ma — brak w Mesie | procesor | sam obraz K1, bez plików producenta; nowsze zostają na obrazie z UEFI |
+| `radeon` | Radeon sprzed GCN (R100 – HD 6000, układy A z lat 2011–2013) | nie ma — brak w Mesie | procesor | sam obraz K1 |
+
+Sterownik bez mostu dostaje tylko karta, na której jest ekran startowy (sysfs `boot_vga`): na drugiej karcie laptopa K1 nic by nie
+narysował, a jej budzenie to miejsce, w którym te sterowniki się zawieszają (`k1_moduly_dopasuj`, ADR 0138).
 
 ### Jak dodać nową rodzinę kart
 **Nowa karta rodziny z mostem** nie wymaga zmian w kodzie: zna ją sterownik jądra i Mesa. Potrzebuje najwyżej plików producenta

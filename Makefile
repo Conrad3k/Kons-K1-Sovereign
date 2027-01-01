@@ -211,7 +211,7 @@ OBRAZ_STREFY := src/wspolne/k1_obraz_strefy.h src/wspolne/k1_verity.c src/wspoln
 $(OBJ)/nadzorca-symbole: $(NADZORCA) $(wildcard src/nadzorca/*.h) $(OBRAZ_STREFY) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_zwiad.c $(PLYTA) src/wspolne/k1_sklep_podpis.c $(EFI) $(GEN)/sb/k1_sb_cert.h $(GEN)/k1_klucz.h src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h src/wspolne/k1_usb_siec.c src/wspolne/k1_usb_siec.h src/wspolne/k1_karty.c src/wspolne/k1_karty.h src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_jasnosc.h src/wspolne/k1_energia.c src/wspolne/k1_energia.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(OBJ)
 	$(CC_K1) $(CFLAGS_K1) -DK1_CZAS_BUDOWY=$(CZAS_BUDOWY) -Isrc/zewnetrzne/monocypher -I$(GEN) -I$(GEN)/sb -o $@ $(NADZORCA) src/wspolne/k1_zwiad.c $(PLYTA) src/wspolne/k1_sklep_podpis.c $(EFI) \
 		$(filter %.c,$(OBRAZ_STREFY)) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_nl.c \
-		src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_usb_siec.c src/wspolne/k1_karty.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_energia.c $(WSPOLNE) $(USLUGI) $(Z_SYMBOLAMI)
+		src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_usb_siec.c src/wspolne/k1_bez_ster.c src/wspolne/k1_karty.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_energia.c $(WSPOLNE) $(USLUGI) $(Z_SYMBOLAMI)
 
 # M5f (ADR 0018): the program that writes the disk, and its partition table (host test: test_gpt)
 # 0.9.0 step 3 (ADR 0038): start.c — the boot files swapped beside the old ones (host test: test_start)
@@ -420,8 +420,8 @@ $(BIN) $(OBJ) $(GEN):
 $(OBJ)/test_cmdline: testy/host/test_cmdline.c src/wspolne/k1_cmdline.c src/wspolne/k1_cmdline.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_cmdline.c src/wspolne/k1_cmdline.c
 
-$(OBJ)/test_moduly: testy/host/test_moduly.c src/wspolne/k1_moduly.c src/wspolne/k1_moduly.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_moduly.c src/wspolne/k1_moduly.c
+$(OBJ)/test_moduly: testy/host/test_moduly.c src/wspolne/k1_moduly.c src/wspolne/k1_rodziny_kart.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_moduly.c src/wspolne/k1_moduly.c src/wspolne/k1_rodziny_kart.c
 
 $(OBJ)/test_zdarzenie: testy/host/test_zdarzenie.c src/wspolne/k1_zdarzenie.c src/wspolne/k1_zdarzenie.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_zdarzenie.c src/wspolne/k1_zdarzenie.c
@@ -505,8 +505,8 @@ $(OBJ)/test_przestrzen: testy/host/test_przestrzen.c src/wspolne/k1_korektor.c s
 $(OBJ)/test_raport: testy/host/test_raport.c src/instalator/raport.c src/instalator/raport.h $(CZYTNIK_FAT) $(DOK_C) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/instalator -o $@ testy/host/test_raport.c src/instalator/raport.c $(CZYTNIK_FAT) $(DOK_C)
 # 0.32.3 (ADR 0130): network cards on USB — without a driver, a "driver CD", which Wi-Fi card K1 uses
-$(OBJ)/test_usb_siec: testy/host/test_usb_siec.c src/wspolne/k1_usb_siec.c src/wspolne/k1_usb_siec.h src/wspolne/k1_siec.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_usb_siec.c src/wspolne/k1_usb_siec.c
+$(OBJ)/test_usb_siec: testy/host/test_usb_siec.c src/wspolne/k1_usb_siec.c src/wspolne/k1_bez_ster.c src/wspolne/k1_bez_ster.h src/wspolne/k1_usb_siec.h src/wspolne/k1_siec.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_usb_siec.c src/wspolne/k1_usb_siec.c src/wspolne/k1_bez_ster.c
 # 0.13.0 step 5 (ADR 0060): an input device in sysfs — what it is, on USB, its mark
 $(OBJ)/test_urz_wejscia: testy/host/test_urz_wejscia.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_urz_wejscia.c src/wspolne/k1_urz_wejscia.c
@@ -1153,7 +1153,7 @@ FUZZ_DL_bluetooth := 6000
 FUZZ_I_bluetooth  := -Isrc/bluetooth
 FUZZ_ZR_cmdline   := src/wspolne/k1_cmdline.c
 FUZZ_DL_cmdline   := 8192
-FUZZ_ZR_moduly    := src/wspolne/k1_moduly.c
+FUZZ_ZR_moduly    := src/wspolne/k1_moduly.c src/wspolne/k1_rodziny_kart.c
 FUZZ_DL_moduly    := 16384
 FUZZ_ZR_zdarzenie := src/wspolne/k1_zdarzenie.c
 FUZZ_DL_zdarzenie := 64

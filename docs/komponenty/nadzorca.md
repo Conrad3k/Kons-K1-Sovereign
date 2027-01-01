@@ -206,6 +206,9 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
   wchodzi wcale.
 - `OCHRONA` a = `K1_OCHR_USB` do gui: b — rodzaje czekających, c — ile (0: okienko znika), d — numer pytania. Odpowiedź
   `K1_OCHR_USB_ZGODA` ze starszym numerem jest pomijana. „Nie pozwalaj” działa do wyłączenia, także po ponownym podłączeniu.
+- **Karta sieciowa i dźwiękowa z USB** (`zgoda_usb.c`, ADR 0120, 0138) czekają tak samo, każda w swoim okienku (`K1_URZ_KARTA_SIECI`,
+  `K1_URZ_DZWIEK`): karta sieciowa nie dostaje adresu, dźwiękowa — nie trafia do usługi dźwięku. Przyciski słuchawek (głośność,
+  odtwarzanie) należą do pytania o dźwięk — drugiego okienka nie ma.
 - `SESJA` b = `zacheta_hasla()`: magazyn trwały bez hasła — gui pokazuje „Ustaw hasło” przy pierwszym starcie.
 
 ## Pliki, pendrive, dekodery

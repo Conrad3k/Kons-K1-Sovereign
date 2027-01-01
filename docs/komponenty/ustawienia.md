@@ -156,6 +156,8 @@ usługi; głośność zapamiętuje gui.
 - Log „aktualizacje: <stan> (dysk: X, pendrive: Y); przycisk x,y”.
 
 ## Informacje
-Wizytówka: wersja, ekran, jądro (`K1_JADRO`), gdzie są dane, „Strefy”. Przycisk **„Zapisz raport na pendrive”** (ADR 0059) daje ten sam
+Wizytówka: wersja, ekran, jądro (`K1_JADRO`), gdzie są dane, „Strefy”. Wiersz **„Bez sterownika”** jest tylko wtedy, gdy K1 nie ma
+sterownika do urządzenia, którego użytkownik mógłby szukać (kamera, dźwięk, karta sieciowa…; `SPRZET_BRAK` a — rodzaje `K1_BRAK_*`, b — ile;
+`sprzet_brak.c`, ADR 0138); numery urządzeń są w raporcie. Przycisk **„Zapisz raport na pendrive”** (ADR 0059) daje ten sam
 raport co tryb ratunkowy: `INST_START` a = `K1_INST_RAPORT`, wynik słowami z `k1_raport_opis`. Wydanie nic nie pisze na port
 szeregowy, więc raport to sposób na zgłoszenie błędu.

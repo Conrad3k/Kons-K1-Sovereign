@@ -13,6 +13,7 @@ Przeczytać za nadzorcę to, czego K1 nie wytworzył. Nadzorca jest rootem, wię
 |---|---|---|
 | `K1_ZWIAD_EFI` | partycja K1-EFI: układ, `grubenv`, manifesty miejsc A i B | start, wybór nośnika, aktualizacja, obraz bazowy stref |
 | `K1_ZWIAD_TABLICA` | tablica partycji dysku; oddaje gotową nową, w której K1-DANE sięga końca dysku | powiększanie K1-DANE |
+| `K1_ZWIAD_PLYTA` | blok „K1P1” płyty albo pendrive'a z nagranym ISO: gdzie leżą części partycji K1-EFI (ADR 0136) | start, źródło dla Instalatora, obrazy stref i sterowników |
 | `K1_ZWIAD_WPISY` | wpisy startowe UEFI (`Boot####`), do 64 naraz | wpis „Kons K1”, dwa systemy na jednym komputerze, raport |
 
 ## Granica zaufania

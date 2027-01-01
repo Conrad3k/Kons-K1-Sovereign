@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Status** | PRZETESTOWANE (w QEMU: instalacja na dysk SATA, start z dysku przez UEFI, aktualizacja z zachowaniem danych — 0.5.9; A/B, potwierdzenie i wycofanie, Secure Boot — 0.7.0; wymiana plików startowych — 0.9.0; aktualizacja z Ustawień → Aktualizacje — 0.10.5 krok 1, test-m5f) |
-| **Pliki** | `src/aplikacje/instalacja/` (okno: `main.c` stan i komunikaty, `ekrany.c` rysowanie), `src/aplikacje/ustawienia/aktualizacje.c` (sekcja Aktualizacje, 0.10.5), `src/wspolne/k1_inst_teksty.h` (etapy i błędy — wspólne dla obu okien), `src/nadzorca/instalacja.c`, `inst_zadania.c`, `inst_prawa.c` (co które okno może), `src/instalator/main.c` (zapis), `src/instalator/zrodlo.c` (sprawdzenie pendrive'a źródłowego przed zapisem), `src/instalator/start.{c,h}` (wymiana plików startowych, 0.9.0), `src/wspolne/k1_gpt.{c,h}` (tablica partycji), `src/wspolne/k1_fat32.{c,h}` (drzewo plików K1-EFI i jego skrót), `src/nadzorca/dyski.{c,h}` (lista dysków); od 0.14.8 krok 2: `src/aplikacje/instalacja/obok.c` (ekrany „Gdzie zainstalować K1?”, „K1 obok innych systemów”), `src/instalator/obok.{c,h}` i `gpt_obok.{c,h}` (dopisanie i usunięcie wpisów K1), `src/wspolne/k1_okno_zapisu.{c,h}` (okno zapisu, wybór miejsca), `src/nadzorca/inst_okno.c` (urządzenie okna zapisu) |
-| **Decyzje** | ADR 0018, 0021, 0022, 0038, 0072, 0076, 0101 (ekran powitalny), 0102 (ocena dysków) |
+| **Pliki** | `src/aplikacje/instalacja/` (okno: `main.c` stan i komunikaty, `ekrany.c` rysowanie), `src/aplikacje/ustawienia/aktualizacje.c` (sekcja Aktualizacje, 0.10.5), `src/wspolne/k1_inst_teksty.h` (etapy i błędy — wspólne dla obu okien), `src/nadzorca/instalacja.c`, `inst_zadania.c`, `inst_prawa.c` (co które okno może), `src/instalator/main.c` (zadania), `zapis.{c,h}` (pewny zapis: próba, powtarzanie, sprawdzenie), `urzadzenia.{c,h}` (oba urządzenia i co zawiodło), `system.{c,h}` (system na K1-EFI i do miejsca A/B), `src/aplikacje/instalacja/awaria.c` (ekran awarii), `src/nadzorca/plyta.c` i `src/wspolne/k1_plyta.{c,h}` (K1 z płyty), `src/instalator/zrodlo.c` (sprawdzenie pendrive'a źródłowego przed zapisem), `src/instalator/start.{c,h}` (wymiana plików startowych, 0.9.0), `src/wspolne/k1_gpt.{c,h}` (tablica partycji), `src/wspolne/k1_fat32.{c,h}` (drzewo plików K1-EFI i jego skrót), `src/nadzorca/dyski.{c,h}` (lista dysków); od 0.14.8 krok 2: `src/aplikacje/instalacja/obok.c` (ekrany „Gdzie zainstalować K1?”, „K1 obok innych systemów”), `src/instalator/obok.{c,h}` i `gpt_obok.{c,h}` (dopisanie i usunięcie wpisów K1), `src/wspolne/k1_okno_zapisu.{c,h}` (okno zapisu, wybór miejsca), `src/nadzorca/inst_okno.c` (urządzenie okna zapisu) |
+| **Decyzje** | ADR 0018, 0021, 0022, 0038, 0072, 0076, 0101 (ekran powitalny), 0102 (ocena dysków), 0135 (pewny zapis, zapasowa kopia), 0136 (pełne ISO) |
 
 ## Cel
-Zainstalować Kons K1 z pendrive'a na dysk komputera (system + zaszyfrowane dane na całym dysku)
+Zainstalować Kons K1 z pendrive'a albo z płyty (ISO) na dysk komputera (system + zaszyfrowane dane na całym dysku)
 i aktualizować go później z nowszego pendrive'a bez ruszania danych. Od 0.10.5 (krok 1, decyzja właściciela D3) okno
 „Instalator” tylko instaluje (i włącza Secure Boot); aktualizacja K1 na dysku jest w **Ustawieniach → Aktualizacje**
 (`docs/komponenty/ustawienia.md`) — ten sam program zapisujący, osobny kanał do nadzorcy.
@@ -50,17 +50,40 @@ a dysk musi mieć ten sam rozmiar; zapis naraz najwyżej jeden (drugie okno: `K1
    `INST_ZADANIE(tryb, sektor)`. Postęp `INST_ETAP` → `INST_POSTEP` do okna; wynik `INST_GOTOWE` →
    `INST_WYNIK` (przy końcu procesu `inst_koniec()` doczytuje zaległe komunikaty z kanału przed jego zamknięciem). Koniec programu bez wyniku → „przerwane”. Raport na pendrive (`K1_INST_RAPORT`, 0.13.0 krok 3 — tryb
    ratunkowy; od kroku 4 także Ustawienia → Informacje, ADR 0059): log „raport: zapisany / nie zapisany”.
-5. Najpierw pendrive: manifest miejsca A (system) i manifest plików startowych (0.9.0), podpisy, skróty — przed
-   jakimkolwiek zapisem (błąd odczytu pendrive'a: `K1_INST_BLAD_ODCZYT`). Instalacja: zera w pierwszym i ostatnim MiB dysku i w pierwszym MiB „K1-DANE” → kopia K1-EFI
-   bez miejsca B (1 MiB na raz, z `fdatasync` co 16 MiB, żeby brudne strony nie przepełniły cgroupy na wolniejszych dyskach) → `fdatasync` → odczyt i porównanie → grubenv od nowa, manifesty miejsca B zerami →
-   skrót drzewa plików na dysku = manifest → GPT (wpisy zapasowe, nagłówek zapasowy, wpisy, nagłówek główny, ochronny
-   MBR) → `fdatasync`. Aktualizacja: pliki startowe (gdy się różnią), potem miejsce A/B (niżej).
+5. Najpierw źródło: manifest miejsca A (system) i manifest plików startowych (0.9.0), podpisy, skróty — przed jakimkolwiek
+   zapisem (błąd odczytu: `K1_INST_BLAD_ODCZYT`). Potem **próba dysku** (niżej). Instalacja: zera w pierwszym i ostatnim MiB dysku
+   i w pierwszym MiB „K1-DANE” → K1-EFI bez pustych części, z systemem w **obu** miejscach A i B → grubenv od nowa → skrót drzewa
+   plików na dysku = manifest → GPT (wpisy zapasowe, nagłówek zapasowy, wpisy, nagłówek główny, ochronny MBR) → `fdatasync`.
+   Aktualizacja: pliki startowe (gdy się różnią), potem miejsce A/B (niżej).
 6. Po instalacji: „Wyłącz komputer”; po aktualizacji (Ustawienia): „Uruchom ponownie” — jedyne prośby o zasilanie,
    jakie nadzorca przyjmie od tych okien.
 
-Bez pendrive'a K1 Instalator nie ma przycisku, tylko tekst: start z ISO — jak przygotować pendrive; dwa
+Bez nośnika K1 Instalator nie ma przycisku, tylko tekst: start z nośnika, którego K1 nie widzi — jak przygotować pendrive; dwa
 pendrive'y K1, z których żaden nie ma działającego wydania — który odłączyć; K1 zainstalowany na dysku — karta z linkiem
 do Ustawień → Aktualizacje.
+
+## Pewny zapis (ADR 0135)
+Wszystkie zadania (instalacja, aktualizacja z pendrive'a i przez sieć) kopiuje jedna droga — `zapis.c`, czyste funkcje nad dwoma
+urządzeniami (`urzadzenia.c`):
+- **Próba przed czyszczeniem** (`zapis_proba`): wzór w czterech miejscach dysku, odczyt z samego dysku, stare bajty z powrotem.
+  Dysk, który odmawia zapisu, gubi go albo jest mniejszy, niż mówi, odpada z `K1_INST_BLAD_PROBA` — nic nie zginęło.
+- **Zapis z pominięciem pamięci podręcznej** (`O_DIRECT`), po 1 MiB, każdy kawałek ze skrótem. Błąd powtarza się do czterech razy
+  z przerwą, w kawałkach po 64 KiB. Na końcu wszystko czyta się z dysku; MiB, który się różni, zapisuje się jeszcze raz.
+- **Przerwana praca idzie dalej:** co na dysku jest i się zgadza od początku, nie jest zapisywane drugi raz.
+- **Tylko zajęta część miejsca** (rozmiar z manifestu); podpisany skrót liczy się z bajtów dysku docelowego.
+- **Zapasowa kopia:** po instalacji miejsce B ma ten sam system. GRUB, który nie może wczytać `k1.efi` z wybranego miejsca, próbuje
+  drugiego; tryb ratunkowy ma „Uruchom zapasową kopię”.
+- Uszkodzony sam `grubenv` odtwarza się przy aktualizacji (`system.c`), zamiast ją zatrzymywać.
+
+**Gdy się nie uda** (`awaria.c`): powód słowami, co stało się z danymi na dysku, szczegóły (pendrive czy dysk, etap, MiB, błąd jądra —
+`INST_GOTOWE` i `INST_WYNIK` c, d, e) i „Zapisz raport na pendrive”. Dysk, który milczy dłużej niż 20 s, ma własny wiersz pod postępem.
+
+## K1 z płyty (ADR 0136)
+ISO niesie tę samą partycję K1-EFI co obraz USB, bez pustych miejsc, a blok „K1P1” (bajt 28672; `k1_plyta.h`) mówi, gdzie leżą
+jej części. Zwiadowca czyta blok w swojej klatce (`K1_ZWIAD_PLYTA`), `plyta.c` sprawdza go pole po polu i składa z części jedno urządzenie
+tylko do odczytu (device-mapper: `linear` i `zero`). Od tej chwili to zwykła K1-EFI: źródło dla Instalatora, `sterowniki.img` i obrazy
+stref — każde ze swoim sprawdzeniem. Działa z napędu, napędu wirtualnego i z ISO nagranego na pendrive. Jądro nie zna systemu
+plików płyt.
 
 ## Aktualizacja przez sieć (0.10.5 krok 2, ADR 0046)
 Tryby `K1_INST_SIEC_*` (`INST_ZADANIE` a = 3…6; o każdy prosi tylko nadzorca, żadne okno — c = 1: test aktualizacji;
@@ -276,8 +299,8 @@ aktualizacja systemu idzie dalej. Zanik prądu w trakcie: stare albo nowe pliki 
 przed każdym zapisem w `test_start`).
 
 ## Obsługa błędów
-Za mały dysk, zajęty dysk, brak pendrive'a K1 (start z ISO), błąd zapisu/odczytu, różnica przy
-porównaniu — kod `K1_INST_BLAD_*`, opis w oknie, wpis w logu. Przerwanie przed zapisem tablicy
+Za mały dysk, zajęty dysk, brak nośnika K1, nieudana próba dysku, błąd zapisu/odczytu, różnica przy
+porównaniu — kod `K1_INST_BLAD_*`, opis w oknie z miejscem i powodem, wpis w logu. Przerwanie przed zapisem tablicy
 zostawia dysk bez tablicy partycji (nie startuje, instalację można powtórzyć). Obok innego systemu: przerwanie przed
 nagłówkiem głównym zostawia główną tablicę jak dawniej (inny system startuje, K1 niewidoczny; firmware może naprawić kopię
 z głównej), po nim — obie kopie nowe; instalację można powtórzyć.
@@ -292,6 +315,8 @@ i dysku (`k1_fat32.c`: każda liczba sprawdzana, łańcuchy klastrów z granicą
 | Test | Rodzaj |
 |---|---|
 | `test_instalator` (host, ASan/UBSan): GPT dla 512 i 4096 B, dyski 4 GiB … 3 TiB, sumy CRC, obie kopie, ochronny MBR; za mały dysk; obraz odczytany przez `sfdisk --verify`; lista dysków na sztucznym sysfs (SATA z K1, NVMe, pendrive K1, loop, dwa pendrive'y = brak źródła) | funkcjonalny + negatywny |
+| `test_zapis_dysku` (host): próba dysku, powtarzanie błędów, kopia do obu miejsc, przerwana praca, dysk, który gubi zapisy albo oddaje inne bajty, sektory 4096 B | funkcjonalny + negatywny |
+| `test_plyta`, `fuzz_plyta` (host): blok „K1P1” — zakresy, kolejność, nakładanie, uszkodzenia | negatywny + fuzzing |
 | `test_komunikat`: komunikaty `INST_*` (zakresy, kierunki) | negatywny |
 | `podglad_instalatora` (host): oceny dysków, kolejność i dysk wybrany z góry, długa lista, oba języki | funkcjonalny |
 | `test-powitanie.sh` (QEMU): Instalator w ekranie powitalnym — instalacja, język i motyw na dysku, start z dysku | funkcjonalny |

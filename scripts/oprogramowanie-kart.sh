@@ -8,7 +8,11 @@
 # Wywołuje go scripts/zbuduj-jadro.sh.
 . "$(dirname "$0")/wspolne.sh"
 
-TABELA=$K1_REPO/jadro/oprogramowanie-kart.txt
+TABELE="$K1_REPO/jadro/oprogramowanie-kart.txt $K1_REPO/jadro/pliki-wzmacniaczy.txt"
+TABELA=$(mktemp) # both in one
+trap 'rm -f "$TABELA"' EXIT
+cat $TABELE >"$TABELA"
+NARAZ=40 # more missing files than this: the whole release at once — the servers refuse a downloader that asks for each
 POBRANE=$K1_BUDOWA/pobrane/pliki-kart/$K1_PLIKI_KART_WERSJA
 KATALOG=$K1_BUDOWA/pliki-kart
 ZEWN=$K1_BUDOWA/pliki-kart-zewn
@@ -58,12 +62,15 @@ pobierz() { # <name> <path in linux-firmware> <sha256> <dest_dir>
     touch -d "@$SOURCE_DATE_EPOCH" "$4/$1"
 }
 
+brakuje=$(awk '$1 !~ /^#/ && NF == 3 { print $1 }' "$TABELA" | while read -r f; do [ -f "$POBRANE/$f" ] || echo "$f"; done | wc -l)
+[ "$brakuje" -le "$NARAZ" ] || z_wydania
+
 NAZWY=
 n_wbud=0
 n_zewn=0
 while read -r nazwa sciezka suma reszta; do
     case $nazwa in '' | '#'*) continue ;; esac
-    [ -n "$suma" ] && [ -z "$reszta" ] || blad "jadro/oprogramowanie-kart.txt: zły wiersz „$nazwa”"
+    [ -n "$suma" ] && [ -z "$reszta" ] || blad "jadro/oprogramowanie-kart.txt, jadro/pliki-wzmacniaczy.txt: zły wiersz „$nazwa”"
     case $nazwa in
         amd-ucode/*)
             pobierz "$nazwa" "$sciezka" "$suma" "$KATALOG"

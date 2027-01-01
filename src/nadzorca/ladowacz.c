@@ -42,6 +42,7 @@ static struct {
     double skanuj_o;    /* the next look, 0: none */
     int nowe, swieze;   /* modules since the last look; since the last line in the log */
     int zgloszone;      /* of `swieze`: those who look for devices know about them */
+    int runda;          /* 1: a round of loading goes on: after it — the devices still without a driver */
     int poczatek;       /* 1: still the devices found at the start of K1 — they do not wait for the desktop */
     int status;         /* the last answer: 0, -1 */
     int razem, bledy, pominiete;
@@ -125,9 +126,16 @@ static int czy_gpu_pci(const char *alias)
     return strncmp(alias, "pci:", 4) == 0 && strstr(alias, "bc03") != NULL;
 }
 
+/* 1: the firmware's screen is on this card (sysfs `boot_vga`). A card without the attribute has no screen of its own. */
+static int karta_startowa(const char *kat)
+{
+    char p[520], w[8] = "";
+    return snprintf(p, sizeof p, "%s/boot_vga", kat) < (int)sizeof p && k1_czytaj_plik(AT_FDCWD, p, w, sizeof w) > 0 && w[0] == '1';
+}
+
 static void skanuj_kat(const char *sciezka, int glebokosc, struct paczka *gpu, struct paczka *reszta, struct paczka *audio)
 {
-    static char b[K1_MOD_ALIAS_MAKS + 4];
+    static char b[K1_MOD_ALIAS_MAKS + 4]; /* from [1]: [0] is for K1_LAD_DRUGA */
     DIR *d;
     struct dirent *de;
     char p[512];
@@ -139,13 +147,15 @@ static void skanuj_kat(const char *sciezka, int glebokosc, struct paczka *gpu, s
         if (snprintf(p, sizeof p, "%s/%s", sciezka, de->d_name) >= (int)sizeof p)
             continue;
         if (strcmp(de->d_name, "modalias") == 0) {
-            ssize_t n = k1_czytaj_plik(AT_FDCWD, p, b, sizeof b - 1);
-            while (n > 0 && (b[n - 1] == '\n' || b[n - 1] == '\r'))
+            ssize_t n = k1_czytaj_plik(AT_FDCWD, p, b + 1, sizeof b - 2);
+            while (n > 0 && (b[n] == '\n' || b[n] == '\r'))
                 n--;
-            if (n > 0 && (size_t)n < K1_MOD_ALIAS_MAKS) {
-                b[n] = '\0';
-                struct paczka *cel = czy_gpu_pci(b) ? gpu : czy_audio_pci(b) ? audio : reszta;
-                paczka_dodaj(cel, b, (size_t)n);
+            if (n > 0 && (size_t)n < K1_MOD_ALIAS_MAKS - 1) {
+                b[n + 1] = '\0';
+                int druga = czy_gpu_pci(b + 1) && !karta_startowa(sciezka);
+                struct paczka *cel = czy_gpu_pci(b + 1) ? gpu : czy_audio_pci(b + 1) ? audio : reszta;
+                b[0] = K1_LAD_DRUGA;
+                paczka_dodaj(cel, b + !druga, (size_t)n + (size_t)druga);
             }
             continue;
         }
@@ -382,6 +392,7 @@ static int ladowacz_wstrzymane(void)
 
 void ladowacz_modalias(const char *alias)
 {
+    static char druga[K1_MOD_ALIAS_MAKS];
     if (lad_kanal < 0 || alias == NULL || alias[0] == '\0')
         return;
     if (ladowacz_wstrzymane()) {
@@ -390,6 +401,8 @@ void ladowacz_modalias(const char *alias)
     }
     if (!pracuje())
         kol.powod = "gorące podłączenie", kol.przebiegi = 2;
+    if (czy_gpu_pci(alias)) /* plugged in while K1 works: never the card of the screen it started on */
+        snprintf(druga, sizeof druga, "%c%s", K1_LAD_DRUGA, alias), alias = druga;
     paczka_dodaj(&kol.p, alias, strlen(alias));
 }
 
@@ -412,11 +425,15 @@ void ladowacz_okresowe(void)
         kol.zgloszone = kol.swieze;
         uevent_wejscie = uevent_dysk = uevent_siec = uevent_dzwiek = uevent_drm = 1;
     }
-    if (pracuje())
+    if (pracuje()) {
+        kol.runda = 1;
         return;
+    }
+    if (kol.runda)
+        sprzet_brak_wyslij(0);
     if (kol.swieze > 0)
         k1_log(TAG, "sterowniki: %s — załadowano %d modułów (razem %d)", kol.powod, kol.swieze, kol.razem);
-    kol.swieze = kol.zgloszone = kol.nowe = kol.poczatek = 0;
+    kol.swieze = kol.zgloszone = kol.nowe = kol.poczatek = kol.runda = 0;
 }
 
 double ladowacz_kiedy(void)
