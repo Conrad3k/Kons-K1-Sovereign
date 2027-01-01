@@ -275,6 +275,9 @@ if tryb == "z-iso":
             czekaj(r"K1-INSTALATOR: źródło: wersja [0-9.]+, .*, pliki startowe zgodne z manifestem", czas=120))
     sprawdz("(0.33.6) instalacja z płyty: gotowe", czekaj(r"K1-INSTALATOR: gotowe: K1 zainstalowany", czas=240)
             and czekaj(r"K1-INSTALACJA: zainstalowano", czas=20))
+    OD_NOWA = r"K1-NADZORCA: partycja K1-DANE pojawiła się po starcie|K1-NADZORCA: instalacja zako"
+    sprawdz("(0.33.6) NEGATYWNY: nowa K1-DANE dysku nie zaczyna sesji od nowa — okno „Gotowe” zostaje",
+            q.cisza(OD_NOWA, 8) and q.ile(OD_NOWA) == 0)
     zrzut("0-z-iso-gotowe")
     koniec()
 

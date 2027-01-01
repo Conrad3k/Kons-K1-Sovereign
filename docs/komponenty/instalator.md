@@ -83,7 +83,8 @@ ISO niesie tę samą partycję K1-EFI co obraz USB, bez pustych miejsc, a blok �
 jej części. Zwiadowca czyta blok w swojej klatce (`K1_ZWIAD_PLYTA`), `plyta.c` sprawdza go pole po polu i składa z części jedno urządzenie
 tylko do odczytu (device-mapper: `linear` i `zero`). Od tej chwili to zwykła K1-EFI: źródło dla Instalatora, `sterowniki.img` i obrazy
 stref — każde ze swoim sprawdzeniem. Działa z napędu, napędu wirtualnego i z ISO nagranego na pendrive. Jądro nie zna systemu
-plików płyt.
+plików płyt. Z płyty nie ma K1-DANE, więc nadzorca szuka spóźnionej (wolny pendrive) przez 2 minuty od startu — ale tylko do
+początku instalacji: partycja, którą robi Instalator, jest na następny start, a sesja z oknem „Gotowe” trwa dalej.
 
 ## Aktualizacja przez sieć (0.10.5 krok 2, ADR 0046)
 Tryby `K1_INST_SIEC_*` (`INST_ZADANIE` a = 3…6; o każdy prosi tylko nadzorca, żadne okno — c = 1: test aktualizacji;

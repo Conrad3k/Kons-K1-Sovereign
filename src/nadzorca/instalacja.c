@@ -221,6 +221,8 @@ int inst_uruchom(const int *fds, int n, int tryb, int zad, int sektor, int c)
         close(inst_ster);
     inst_ster = para[1];
     zadanie = zad;
+    if (tryb == K1_INST_INSTALUJ || tryb == K1_INST_OBOK)
+        skarb_bez_dysku = 0; /* from a disc: a K1-DANE that shows up now is the one being made, not a late stick (szukaj_pozno) */
     k = k1_komunikat_nowy(K1_KOM_INST_ZADANIE, 0, tryb, sektor, c, 0, 0);
     k1_kanal_wyslij(inst_ster, &k, sizeof k, -1);
     return 0;

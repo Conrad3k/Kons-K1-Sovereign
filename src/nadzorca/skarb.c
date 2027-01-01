@@ -100,7 +100,8 @@ int kanal_do_skarbca_obrazu(int profil)
 /* A K1-DANE that shows up after skarbiec started without one (0.5.8): a slow USB stick, or one
  * re-connected by the USB 3 controller taking the port over (Intel 7 series, ThinkPad X230). In the
  * first 2 minutes: restart skarbiec with it, and with skarbiec ekran (the saved settings, the password
- * screen). What was kept only in memory until then is lost — a few seconds after boot. */
+ * screen). What was kept only in memory until then is lost — a few seconds after boot. Not once an install began
+ * (instalacja.c): its new K1-DANE is for the next start, and the window that says "Gotowe" must stay. */
 void szukaj_pozno(void)
 {
     int ile, dysk;
