@@ -152,7 +152,7 @@ sprawdz("NEGATYWNY: „Nie pozwalaj” — karta zostaje wyłączona", czekaj(r"
         q.cisza(DLA_USLUGI + r" \(USB\)", 5))
 q.monitor("device_del obca")
 czekaj(r"usb \d-\d: USB disconnect", czas=20)
-n = q.ile(r"K1-GUI: okienko \(nowa karta dźwiękowa\)")
+n = q.ile(r"K1-GUI: okienko \(nowa karta dźwiękowa\): Pozwól")
 q.monitor("device_add usb-audio,id=moje,bus=xhci.0,audiodev=usb,serial=k1-moje")
 o = okienko(n)
 sprawdz("inne słuchawki: pytanie jeszcze raz", o)
