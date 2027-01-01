@@ -137,7 +137,9 @@ q.cisza(r"K1-NADZORCA: dźwięk: nowa karta", 32)  # a card of K1's first 30 s w
 
 
 def okienko(n):
-    return czekaj(r"K1-GUI: okienko \(nowa karta dźwiękowa\): Pozwól (\d+),(\d+); Nie pozwalaj (\d+),(\d+)", od=n, czas=60)
+    o = czekaj(r"K1-GUI: okienko \(nowa karta dźwiękowa\): Pozwól (\d+),(\d+); Nie pozwalaj (\d+),(\d+)", od=n, czas=60)
+    q.cisza(r"K1-NADZORCA: dźwięk: nowe karty USB", 1)  # a click in the window's first moments does not count (gui)
+    return o
 
 
 q.monitor("device_add usb-audio,id=obca,bus=xhci.0,audiodev=usb,serial=k1-obca")
