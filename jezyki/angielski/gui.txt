@@ -238,6 +238,11 @@
 "Ochrona" = "Protection"
 
 # 0.31.0
+"Podłączono słuchawki albo mikrofon" = "Headphones or a microphone connected"
+"Urządzenie z gniazda USB podaje się za kartę dźwiękową." = "A USB device says it is a sound card."
+"Bez Twojej zgody K1 nie odda mu dźwięku ani mikrofonu." = "K1 will not use it for sound without your permission."
+"Nie podłączasz teraz słuchawek, mikrofonu ani głośników?" = "Not connecting headphones, a mic or speakers right now?"
+"Nie pozwalaj: takie urządzenie mogłoby podsłuchiwać." = "Don't allow it: such a device could listen in."
 "Podłączono nową kartę sieciową" = "New network card connected"
 "Urządzenie z gniazda USB podaje się za kartę sieciową." = "A USB device says it is a network card."
 "Bez Twojej zgody K1 jej nie włączy." = "K1 will not switch it on without your permission."

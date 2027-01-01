@@ -5,7 +5,7 @@
  * 2. Many Wi-Fi cards first say they are a CD with their Windows drivers and become a Wi-Fi card when that CD is ejected.
  *    K1 has no CD driver and nobody would click "eject", so nadzorca does it: only for the ids of k1_usb_plyta(), once per
  *    plugging in, two fixed commands of USB Mass Storage through the device's node; nothing the device answers is used.
- *    The Wi-Fi card that comes then waits for the owner's consent like any other (siec_zgoda.c).
+ *    The Wi-Fi card that comes then waits for the owner's consent like any other (zgoda_usb.c).
  * What a card is — k1_usb_siec.c. The device's own texts never go to the log or to a window. */
 #include "nadzorca.h"
 

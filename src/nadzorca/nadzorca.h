@@ -230,7 +230,7 @@ void sprawdz_nowe_wejscia(void);
 void wejscia_zgoda(int pozwol, int32_t nr_pytania); /* gui's OCHRONA USB_ZGODA */
 void wejscia_nowy_gui(void);
 int wejscia_po_pulpicie(void);        /* 0.31.0: the first desktop was on screen: new USB devices ask */
-void wejscia_pytanie_zmienione(void); /* siec_zgoda.c: what waits for the owner's consent changed */
+void wejscia_pytanie_zmienione(void); /* zgoda_usb.c: what waits for the owner's consent changed */
 void wejscia_okresowe(void); /* OCHRONA USB to gui when what waits changed */
 
 /* skarb.c */
@@ -518,11 +518,11 @@ struct siec_karta {
 };
 int siec_przewodowe(struct siec_karta *t, int maks); /* the wired cards nadzorca uses */
 int siec_usb_karty(struct siec_karta *t, int maks);  /* siec_usb.c: USB cards without a driver; a "driver CD" switched */
-/* siec_zgoda.c — a new network card from USB asks first (0.31.0) */
-int siec_zgoda(const char *nazwa, uint32_t id, const uint8_t mac[6]); /* 1: it may work */
-void siec_zgoda_koniec_przegladu(void);
-int siec_zgoda_czeka(void);           /* how many wait */
-void siec_zgoda_odpowiedz(int pozwol);
+/* zgoda_usb.c — a new network or sound card from USB asks first (rodzaj: K1_URZ_KARTA_SIECI, K1_URZ_DZWIEK) */
+int zgoda_usb(int rodzaj, const char *nazwa, uint32_t id, const uint8_t znak[6]); /* 1: it may work */
+void zgoda_usb_koniec_przegladu(int rodzaj);
+int zgoda_usb_czeka(int rodzaj);      /* how many wait */
+void zgoda_usb_odpowiedz(int rodzaj, int pozwol);
 int siec_przez_kabel(void);                          /* 0.31.0: 1 when a cable works (it has an address) */
 int siec_stan(double *od);                           /* K1_SIEC_*; *od: connected since (k1_teraz) or 0 */
 int siec_lacze(int *wifi); /* 0.24.0 (Zasoby): Mb/s of the link K1 is connected through: 0 none, -1 unknown */

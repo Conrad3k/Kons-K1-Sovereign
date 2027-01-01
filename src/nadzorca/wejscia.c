@@ -248,7 +248,7 @@ void sprawdz_nowe_wejscia(void)
         }
 }
 
-/* 0.31.0: the first desktop was on screen; and: a network card came, or went, that waits as well (siec_zgoda.c). */
+/* 0.31.0: the first desktop was on screen; and: a network or sound card came, or went, that waits as well (zgoda_usb.c). */
 int wejscia_po_pulpicie(void)
 {
     return po_pulpicie;
@@ -259,12 +259,32 @@ void wejscia_pytanie_zmienione(void)
     pytanie = (pytanie + 1) & K1_OCHR_PYTANIE_MAKS;
 }
 
+/* What waits for an answer now: K1_URZ_* (0: nothing) and how many. Input devices first, then the cards, one kind at a time —
+ * but the buttons of a headset (INNE) go with its sound: one question for it, not two. */
+static int o_czym(int *ile)
+{
+    int i, rodzaj = 0, n = 0, dzwiek = zgoda_usb_czeka(K1_URZ_DZWIEK);
+    for (i = 0; i < 32; i++)
+        if (w[i].stan == W_CZEKA) {
+            rodzaj |= w[i].rodzaj;
+            n++;
+        }
+    if (rodzaj == K1_URZ_INNE && dzwiek > 0)
+        rodzaj = K1_URZ_DZWIEK, n += dzwiek;
+    if (n == 0 && (n = zgoda_usb_czeka(K1_URZ_KARTA_SIECI)) > 0)
+        rodzaj = K1_URZ_KARTA_SIECI;
+    if (n == 0 && (n = dzwiek) > 0)
+        rodzaj = K1_URZ_DZWIEK;
+    *ile = n > 32 ? 32 : n;
+    return rodzaj;
+}
+
 /* gui's answer (OCHRONA USB_ZGODA b, c): for the question it showed — a newer one means a device came or went since,
  * and gui shows that one. */
 void wejscia_zgoda(int pozwol, int32_t nr_pytania)
 {
     struct usluga *u = usluga_profilu(K1_PROFIL_WEJSCIE);
-    int i, ile = 0, pierwszy = -1;
+    int i, ile = 0, pierwszy = -1, rodzaj = o_czym(&i);
     if (nr_pytania != pytanie) {
         k1_log(TAG, "zgoda na urządzenie USB do starego pytania — pomijam");
         return;
@@ -278,10 +298,10 @@ void wejscia_zgoda(int pozwol, int32_t nr_pytania)
         pierwszy = pierwszy < 0 ? i : pierwszy;
     }
     pytanie = (pytanie + 1) & K1_OCHR_PYTANIE_MAKS;
-    if (ile == 0) { /* 0.31.0: the question was about a network card (asked when no other device waits) */
-        siec_zgoda_odpowiedz(pozwol);
+    if (rodzaj & (K1_URZ_KARTA_SIECI | K1_URZ_DZWIEK))
+        zgoda_usb_odpowiedz(rodzaj, pozwol);
+    if (ile == 0)
         return;
-    }
     k1_log(TAG, "urządzenia USB (%d): %s", ile, pozwol ? "Pozwól — dostają dostęp" : "Nie pozwalaj — bez dostępu");
     if (pozwol && pierwszy >= 0 && u->pid > 0 && !u->wylaczona)
         restart_wejscia(u, pierwszy);
@@ -297,16 +317,10 @@ void wejscia_okresowe(void)
 {
     static double wyslano;
     struct k1_komunikat k;
-    int i, rodzaj = 0, ile = 0;
+    int rodzaj, ile;
     if (bateria_kanal < 0)
         return;
-    for (i = 0; i < 32; i++)
-        if (w[i].stan == W_CZEKA) {
-            rodzaj |= w[i].rodzaj;
-            ile++;
-        }
-    if (ile == 0 && (ile = siec_zgoda_czeka()) > 0) /* 0.31.0: then the network cards */
-        rodzaj = K1_URZ_KARTA_SIECI;
+    rodzaj = o_czym(&ile);
     /* asked already: again after a while while a device still waits — the window may have closed without an answer
      * (a click beside it, Ctrl+Alt+Del; audit 0.16.0, B3); gui does not show it twice */
     if (wyslane_pytanie == pytanie && (ile == 0 || k1_teraz() - wyslano < 30.0))

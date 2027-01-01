@@ -64,7 +64,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `zasoby.c`, `zasoby_siec.c` | liczby dla Zasobów: procesor, pamięć, bateria; sieć |
 | **Sieć** | |
 | `siec.c`, `siec_jadro.c`, `siec_stan.c` | karty i adresy (ADR 0039); ustawienia przez rtnetlink; stan dla pulpitu |
-| `siec_zgoda.c` | zgoda na nową kartę sieciową z USB (ADR 0120) |
+| `zgoda_usb.c` | zgoda na nową kartę sieciową albo dźwiękową z USB (ADR 0120, 0138) |
 | `siec_usb.c` | karty USB bez sterownika na liście; „płyta ze sterownikami” wysunięta (ADR 0130) |
 | `siec_zegar.c` | gniazda do serwerów czasu, ustawienie zegara, porównanie z czasem serwera HTTPS |
 | `wifi.c`, `wifi_karty.c`, `wifi_radio.c`, `wifi_nl.c`, `wifi_polacz.c` | karta i sieci wokół (ADR 0041); która karta Wi-Fi i zgoda na nią (ADR 0130); radio; nl80211; łączenie |

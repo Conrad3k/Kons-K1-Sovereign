@@ -5,6 +5,8 @@
  *  - Which: the analog output (pcmC<k>D0p) of the lowest card; only HDMI — once no other card is on its way: 5 s after
  *    the start of the system and no sound card that K1 still starts again (karta_ratunek.c). The same moment without any
  *    card: DZWIEK_BEZ_KARTY. The microphone: a card that only records, else the playback card's (k1_mikrofon_dzwieku).
+ *  - From USB (ADR 0138): headphones, a microphone or speakers with the owner's consent (zgoda_usb.c) play and record instead
+ *    of the computer's own card while they are in — the service starts again with them, and again when they are gone.
  *  - The nodes are opened and sent by a child process (dziecko.c): opening them wakes the codec. One at a time.
  *  - DZWIEK_OBUDZ: the service closed its playback and recording nodes and needs them again — with a = 1 only after the
  *    codec slept (the kernel sets it up anew when it wakes): we look at its state in sysfs instead of counting seconds.
@@ -16,6 +18,7 @@
 
 #include "k1_dzwiek.h"
 #include "k1_karty.h"
+#include "k1_urz_wejscia.h"
 
 #define PO_STARCIE_S 5.0  /* since the start of the system: HDMI alone, or no card at all */
 #define SZUKA_S 0.5       /* a look without a kernel event while the service waits for its first card, */
@@ -30,7 +33,9 @@ struct wezly {
     int karta, urz;         /* the playback device */
     int mik, mik_urz;       /* the recording one, mik -1 none */
     int kontrolki;          /* the controls too: a service that does not have this card yet */
-    unsigned long long znak; /* the controls node this card had */
+    unsigned long long znak; /* the controls node this card had, */
+    unsigned long long znak_mik; /* …the microphone's card */
+    int usb;
 };
 
 static struct wezly ma = { .karta = -1, .mik = -1 }; /* what the service has */
@@ -87,13 +92,70 @@ struct karty {
     int n, m;
 };
 
+/* The controls node of card `karta`: another number when the kernel made it anew (devtmpfs), 0 when it is gone. */
+static unsigned long long znak_karty(int karta)
+{
+    char p[64];
+    struct stat st;
+    snprintf(p, sizeof p, DEV "/snd/controlC%d", karta);
+    if (karta < 0 || lstat(p, &st) != 0)
+        return 0;
+    return ((unsigned long long)st.st_ino << 32 ^ (unsigned long long)st.st_ctim.tv_sec << 20 ^
+            (unsigned long long)st.st_ctim.tv_nsec) | 1;
+}
+
+/* 0: a card of the computer, 1: one from USB that may work, -1: from USB, without the consent. */
+static int karta_usb(int nr)
+{
+    static unsigned long long zgodne[K1_DZW_KARTA_NR_MAKS + 1]; /* the card (its controls node) that got it, also without asking */
+    char p[96], cel[256], v[64];
+    uint8_t znak[6] = { 0 };
+    unsigned id[2] = { 0, 0 };
+    ssize_t n;
+    char *k;
+    snprintf(p, sizeof p, SYS "/class/sound/card%d", nr); /* -> ../../devices/pci…/usb1/1-2/1-2:1.0/sound/card1 */
+    n = readlink(p, cel, sizeof cel - 1);
+    cel[n > 0 ? n : 0] = '\0';
+    if (!k1_urz_na_usb(cel))
+        return 0;
+    if (zgodne[nr] != 0 && zgodne[nr] == znak_karty(nr))
+        return 1;
+    for (int i = 0; i < 2; i++) { /* the interface's parent: the device */
+        snprintf(p, sizeof p, SYS "/class/sound/card%d/device/../%s", nr, i == 0 ? "idVendor" : "idProduct");
+        if (energia_czytaj_sys(p, v, sizeof v) == 0)
+            id[i] = (unsigned)strtoul(v, &k, 16) & 0xffff;
+    }
+    snprintf(p, sizeof p, SYS "/class/sound/card%d/device/../serial", nr);
+    if (energia_czytaj_sys(p, v, sizeof v) == 0)
+        for (size_t i = 0; v[i] != '\0'; i++)
+            znak[i % sizeof znak] = (uint8_t)(znak[i % sizeof znak] * 31 + (uint8_t)v[i]);
+    snprintf(p, sizeof p, "%04x:%04x", id[0], id[1]);
+    if (!zgoda_usb(K1_URZ_DZWIEK, p, id[0] << 16 | id[1], znak))
+        return -1;
+    zgodne[nr] = znak_karty(nr);
+    return 1;
+}
+
+/* Without the cards that have no consent; the others marked. */
+static int za_zgoda(struct k1_wezel_dzwieku *w, int n, const int *usb)
+{
+    int ile = 0;
+    for (int i = 0; i < n; i++)
+        if (usb[w[i].karta] >= 0) {
+            w[ile] = w[i];
+            w[ile++].usb = usb[w[i].karta];
+        }
+    return ile;
+}
+
 /* The devices of the ready cards. The controls first: once they are there, so is every other node of that card. */
 static void zbierz(struct karty *k)
 {
     DIR *d = opendir(SYS "/class/sound");
     struct dirent *e;
     unsigned gotowe = 0;
-    int nr;
+    int nr, usb[K1_DZW_KARTA_NR_MAKS + 1];
+    memset(k, 0, sizeof *k);
     k->n = k->m = 0;
     while (d != NULL && (e = readdir(d)) != NULL) {
         const char *s = e->d_name + 8;
@@ -109,20 +171,11 @@ static void zbierz(struct karty *k)
             k->m++;
     if (d != NULL)
         closedir(d);
-    k->n = k1_dzwiek_gotowe(k->odtw, k->n, gotowe);
-    k->m = k1_dzwiek_gotowe(k->nagr, k->m, gotowe);
-}
-
-/* The controls node of card `karta`: another number when the kernel made it anew (devtmpfs), 0 when it is gone. */
-static unsigned long long znak_karty(int karta)
-{
-    char p[64];
-    struct stat st;
-    snprintf(p, sizeof p, DEV "/snd/controlC%d", karta);
-    if (karta < 0 || lstat(p, &st) != 0)
-        return 0;
-    return ((unsigned long long)st.st_ino << 32 ^ (unsigned long long)st.st_ctim.tv_sec << 20 ^
-            (unsigned long long)st.st_ctim.tv_nsec) | 1;
+    for (nr = 0; nr < (int)N(usb); nr++)
+        usb[nr] = gotowe >> nr & 1u ? karta_usb(nr) : 0;
+    zgoda_usb_koniec_przegladu(K1_URZ_DZWIEK);
+    k->n = za_zgoda(k->odtw, k1_dzwiek_gotowe(k->odtw, k->n, gotowe), usb);
+    k->m = za_zgoda(k->nagr, k1_dzwiek_gotowe(k->nagr, k->m, gotowe), usb);
 }
 
 /* No other card is on its way: HDMI alone will do, or there is no card. */
@@ -141,7 +194,8 @@ static int wybierz(struct wezly *w)
         return -1;
     j = k1_mikrofon_dzwieku(k.nagr, k.m, k.odtw, k.n, k.odtw[i].karta);
     *w = (struct wezly){ .karta = k.odtw[i].karta, .urz = k.odtw[i].urz, .mik = j >= 0 ? k.nagr[j].karta : -1,
-                         .mik_urz = j >= 0 ? k.nagr[j].urz : 0, .znak = znak_karty(k.odtw[i].karta) };
+                         .mik_urz = j >= 0 ? k.nagr[j].urz : 0, .znak = znak_karty(k.odtw[i].karta), .usb = k.odtw[i].usb,
+                         .znak_mik = j >= 0 ? znak_karty(k.nagr[j].karta) : 0 };
     return w->znak != 0 ? 0 : -1;
 }
 
@@ -149,8 +203,12 @@ static int wybierz(struct wezly *w)
 int dzwiek_karta_analogowa(void)
 {
     struct karty k;
+    int i, n = 0;
     zbierz(&k);
-    return k1_karta_dzwieku(k.odtw, k.n, 0) >= 0;
+    for (i = 0; i < k.n; i++)
+        if (!k.odtw[i].usb)
+            k.odtw[n++] = k.odtw[i];
+    return k1_karta_dzwieku(k.odtw, n, 0) >= 0;
 }
 
 /* Every codec of the card sleeps (runtime PM), or none can: a device whose power saving is off never does. */
@@ -251,11 +309,11 @@ static void udane(void)
     int pierwszy = w->kontrolki;
     nieudane = 0;
     if (pierwszy) {
-        k1_log(TAG, "dźwięk: karta %d, urządzenie %d dla usługi dźwięku%s", w->karta, w->urz,
+        k1_log(TAG, "dźwięk: karta %d, urządzenie %d dla usługi dźwięku%s", w->karta, w->urz, w->usb ? " (USB)" :
                w->urz != 0 ? " (bez wyjścia analogowego — czekamy dalej na głośniki)" : "");
         if (w->mik >= 0)
             k1_log(TAG, "dźwięk: mikrofon — karta %d, urządzenie %d%s", w->mik, w->mik_urz,
-                   w->mik != w->karta ? " (sam mikrofon — wbudowany)" : "");
+                   w->mik != w->karta ? " (sam mikrofon)" : "");
         else
             k1_log(TAG, "dźwięk: karta %d nie ma mikrofonu", w->karta);
         if (praca.wynik->mik != 0)
@@ -325,19 +383,24 @@ static void inna_karta(void)
     if (znak_karty(ma.karta) == 0 && zniknela != ma.znak) {
         zniknela = ma.znak;
         k1_log(TAG, "dźwięk: karta %d zniknęła", ma.karta);
-        karta_ratunek_dzwiek_zniknal();
+        if (!ma.usb) /* somebody pulled it out */
+            karta_ratunek_dzwiek_zniknal();
     }
     if (wybierz(&w) != 0)
         return; /* not back yet */
     nr = w.karta;
     if (w.karta == ma.karta && w.znak != ma.znak)
         co = "wróciła";
-    else if (w.urz == 0 && ma.urz != 0)
+    else if (w.usb && w.karta != ma.karta)
+        co = "z USB gra i nagrywa";
+    else if (w.urz == 0 && ma.urz != 0 && !ma.usb)
         co = "z wyjściem analogowym pojawiła się później";
     else if (w.karta != ma.karta && znak_karty(ma.karta) != ma.znak)
         co = "zastępuje kartę, której już nie ma";
     else if (w.mik >= 0 && w.mik != ma.karta && w.mik != ma.mik && w.mik != sam_mikrofon)
         co = "z samym mikrofonem pojawiła się później", nr = sam_mikrofon = w.mik;
+    else if (ma.mik >= 0 && ma.mik != ma.karta && znak_karty(ma.mik) != ma.znak_mik)
+        co = "z samym mikrofonem zniknęła", nr = ma.mik, sam_mikrofon = -1;
     if (co == NULL)
         return;
     k1_log(TAG, "dźwięk: karta %d %s — usługa dźwięku od nowa", nr, co);

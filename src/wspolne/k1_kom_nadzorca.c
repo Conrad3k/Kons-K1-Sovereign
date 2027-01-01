@@ -153,7 +153,7 @@ static int ochrona(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
                (k->d == K1_RAP_ZAPISANY ? w(k->e, 0, 9) : k->d == K1_RAP_BLAD ? w(k->e, K1_INST_BLAD_MIN, -1) : k->e == 0);
     if (kier == K1_KIER_OD_NADZORCY && k->a == K1_OCHR_USB)
         return w(k->c, 0, 32) && (k->c == 0 ? k->b == 0 : (w(k->b, 1, K1_URZ_MAKS) &&
-                (!(k->b & K1_URZ_KARTA_SIECI) || k->b == K1_URZ_KARTA_SIECI))) && w(k->d, 0, K1_OCHR_PYTANIE_MAKS) &&
+                (!(k->b & (K1_URZ_KARTA_SIECI | K1_URZ_DZWIEK)) || k->b == K1_URZ_KARTA_SIECI || k->b == K1_URZ_DZWIEK))) && w(k->d, 0, K1_OCHR_PYTANIE_MAKS) &&
                k->e == 0;
     if (kier == K1_KIER_OD_NADZORCY)
         return k->a == K1_OCHR_STAN && w(k->b, K1_TPM_BRAK, K1_TPM_ZAJETY) && w(k->c, 0, K1_OCHR_FL_MAKS) &&
