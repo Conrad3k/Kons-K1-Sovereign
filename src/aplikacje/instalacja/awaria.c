@@ -50,8 +50,15 @@ void postep_ruch(void)
 
 int postep_milczy(void)
 {
+    static double powiedziane; /* the last sign of life the log has a line about */
     double s = k1_teraz() - ruch;
-    return stan == S_POSTEP && s >= MILCZY_PO_S ? (int)s : 0;
+    if (stan != S_POSTEP || s < MILCZY_PO_S)
+        return 0;
+    if (powiedziane < ruch) {
+        powiedziane = ruch;
+        k1_log(TAG, "zapis: nośnik nie odpowiada od %d s (%d %%)", (int)s, procent);
+    }
+    return (int)s;
 }
 
 struct linie {

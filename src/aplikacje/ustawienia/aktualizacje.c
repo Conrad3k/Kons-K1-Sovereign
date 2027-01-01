@@ -14,6 +14,7 @@
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_manifest.h"
+#include "k1_menu.h"
 #include "k1_odbior.h"
 #include "k1_wydania.h"
 #include "ustawienia.h"
@@ -134,13 +135,30 @@ static const char *etykieta(char *buf, size_t n)
     }
 }
 
+struct powod {
+    struct k1_obraz *o;
+    uint32_t kolor;
+};
+
+static void powod_wiersz(const char *t, int nr, void *kontekst)
+{
+    const struct powod *p = kontekst;
+    k1_tekst(p->o, K1_CZ_MALA, TRESC_X, ZDANIE_Y + 22 + nr * 18, t, p->kolor, 0);
+}
+
+/* Why a write failed, in as many lines as it takes (it was cut with "…" before); how many. p == NULL: only counts. */
+static int powod(struct powod *p)
+{
+    return k1_zawin(k1_inst_blad_tekst(wynik), apl.szer - TRESC_X - 28, K1_CZ_MALA, p ? powod_wiersz : NULL, p);
+}
+
 static int przycisk(struct k1_przycisk *p)
 {
     static char buf[64];
     enum stan s = stan();
     p->etykieta = etykieta(buf, sizeof buf);
     p->x = TRESC_X;
-    p->y = PRZ_Y + (s == A_GOTOWE ? 18 : 0);
+    p->y = PRZ_Y + (s == A_GOTOWE ? 18 : s == A_BLAD ? 18 * powod(NULL) : 0);
     p->h = PRZ_H;
     p->w = p->etykieta ? k1_tekst_szer(K1_CZ_TEKST_MOCNA, p->etykieta) + 40 : 0;
     p->styl = s == A_STARSZA || s == A_GOTOWE ? K1_PRZ_GLOWNY : K1_PRZ_ZWYKLY; /* the same version: not urged */
@@ -320,6 +338,14 @@ static void zdanie(struct k1_obraz *o, const struct k1_motyw *m, const char *t, 
         k1_tekst(o, K1_CZ_MALA, TRESC_X, ZDANIE_Y + 40, d2, k1_kolor(m->tekst2, 255), szer);
 }
 
+/* A write that failed: the reason, then what is left. */
+static void nieudana(struct k1_obraz *o, const struct k1_motyw *m)
+{
+    struct powod p = { o, k1_kolor(m->tekst2, 255) };
+    zdanie(o, m, T("Nie udało się zaktualizować K1 na dysku."), NULL, NULL, 1);
+    powod_wiersz(T("Dane na dysku są nietknięte."), powod(&p), &p);
+}
+
 static void postep(struct k1_obraz *o, const struct k1_motyw *m)
 {
     char buf[96];
@@ -423,7 +449,7 @@ void aktualizacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
         zdanie(o, m, t, t2, nowe_miejsce ? T("Gdyby nowa wersja nie wystartowała, K1 sam wróci do obecnej.") : NULL, 0);
         break;
     default:
-        zdanie(o, m, T("Nie udało się zaktualizować K1 na dysku."), k1_inst_blad_tekst(wynik), T("Dane na dysku są nietknięte."), 1);
+        nieudana(o, m);
         break;
     }
     if (przycisk(&p))

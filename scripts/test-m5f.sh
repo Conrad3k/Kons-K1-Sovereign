@@ -1,5 +1,7 @@
 #!/bin/sh
 # Test etapu (ADR 0018): instalator — K1 z pendrive'a na pusty dysk SATA i start z dysku.
+# 0. płyta (obraz ISO, UEFI; 0.33.6, ADR 0136) + pusty dysk: sterowniki i Przeglądarka z płyty, instalacja z niej, w miejscach
+#    A i B ten sam system (ADR 0135); lista dysków odświeża się sama; pendrive ze zmienionym bajtem systemu — odmowa;
 # 1. pendrive (obraz USB) + pusty dysk 4 GiB: Instalator z menu Start → dysk → „USUŃ” → instalacja;
 #    na dysku GPT z „K1-EFI” i „K1-DANE” (sfdisk), program zapisujący w klatce (UID 105);
 # 2. start z samego dysku (UEFI, bez pendrive'a): pulpit, nowy magazyn na K1-DANE dysku;
@@ -216,7 +218,7 @@ sprawdz("menu Start otwarte", m)
 if not m: koniec()
 klik(int(m.group(1)), int(m.group(2)) + 4 * int(m.group(3)))
 o = czekaj(r"K1-EKRAN: okno (\d+) \(instalacja\) (\d+)x(\d+) w (\d+),(\d+)", czas=30)
-d = czekaj(r"K1-INSTALACJA: dyski: (\d+) \(system do skopiowania: ([\w' ]+)(?:; K1 działa z dysku)?\); dysk 1 (\d+),(\d+) co (\d+); przycisk (\d+),(\d+)", czas=30)
+d = czekaj(r"K1-INSTALACJA: dyski: (\d+) \(system do skopiowania: ([\w' ]+)(?:, na płycie)?(?:; K1 działa z dysku)?\); dysk 1 (\d+),(\d+) co (\d+); przycisk (\d+),(\d+)", czas=30)
 bez_zrodla = tryb == "z-dysku"
 POTW = r"K1-INSTALACJA: potwierdzenie: dysk \d+; usuń i zainstaluj (\d+),(\d+), anuluj (\d+),(\d+)"
 sprawdz("Instalator: okno z listą dysków (1 dysk" + (")" if bez_zrodla else ", system do skopiowania z pendrive'a)"),
@@ -259,7 +261,7 @@ if tryb == "z-iso":
     monitor(f"drive_add 0 if=none,id=nowy,file={q.out}/m5f-nowy.img,format=raw", "device_add usb-storage,id=nowy,drive=nowy,bus=xhci-n.0")
     d = None
     if czekaj(ZMIANA, od=n_z, czas=30):
-        d = czekaj(r"K1-INSTALACJA: dyski: (\d+) \(system do skopiowania: ([\w' ]+)\); dysk 1 (\d+),(\d+) co (\d+); przycisk (\d+),(\d+)", od=n_d, czas=30)
+        d = czekaj(r"K1-INSTALACJA: dyski: (\d+) \(system do skopiowania: ([\w' ]+), na płycie\); dysk 1 (\d+),(\d+) co (\d+); przycisk (\d+),(\d+)", od=n_d, czas=30)
     sprawdz("(0.28.0) podłączony pendrive: Instalator sam szuka jeszcze raz i pokazuje listę", d and d.group(2) == "jest")
     if not d: koniec()
     klik(ox + int(d.group(3)), oy + int(d.group(4)))
@@ -363,6 +365,8 @@ import sys
 f = open(sys.argv[1], "rb"); U = 1048576 + 1024
 l = lambda o: (f.seek(U + o), int.from_bytes(f.read(8), "little"))[1]
 n, a, b = l(24), 1048576 + l(32), 1048576 + l(40)
+if n == 0:
+    sys.exit("na dysku nie ma K1-EFI")
 f.seek(a + n - 1048576 + 16); fat = int.from_bytes(f.read(8), "little")  # the manifest: bytes of the system
 for od in [*range(0, fat, 1048576), n - 1048576]:  # the rest of a slot is nobody's
     f.seek(a + od); x = f.read(1048576); f.seek(b + od)

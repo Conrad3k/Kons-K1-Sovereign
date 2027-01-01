@@ -15,9 +15,9 @@
 #      i motywem, bez drugiego powitania.
 #   6. „na-k1-drugi” (ten sam pendrive): NEGATYWNY — nie jest już świeży: od razu K1 z dysku.
 #   7. „plyta” (0.31.0; obraz ISO przez UEFI, pusty dysk, jak w maszynie wirtualnej): powitanie „płyta”, dane tylko w pamięci,
-#      „Zainstaluj K1” nie do wyboru; „Wypróbuj bez instalowania” → pulpit. Karty jak w VirtualBoksie dla typu „Other”
-#      (sieć PCnet, dźwięk AC'97, bez wirtualizacji): adres z DHCP, próba dźwięku w pliku WAV, a przeglądarka mówi, że nie ma
-#      jej na płycie (nie radzi o BIOS-ie).
+#      „Zainstaluj K1” wybrane z góry (0.33.6, ADR 0136; sama instalacja z płyty: test-m5f); „Wypróbuj bez instalowania” →
+#      pulpit. Karty jak w VirtualBoksie dla typu „Other” (sieć PCnet, dźwięk AC'97, bez wirtualizacji): adres z DHCP, próba
+#      dźwięku w pliku WAV, a przeglądarka mówi o wyłączonej wirtualizacji.
 # Same wybrane przebiegi przy pracy nad ekranem: K1_PRZEBIEGI="ekran drugi" scripts/test-powitanie.sh (CI — zawsze wszystkie).
 # Dowody: build/testy/powitanie-*.log, zrzuty build/testy/powitanie-*.png. Wymaga: scripts/zbuduj.sh, sfdisk, mtools.
 . "$(dirname "$0")/wspolne.sh"
@@ -163,13 +163,16 @@ if tryb == "plyta":
     krok("motyw")
     pisz("ret")
     krok("komputer")
-    sprawdz("„Twój komputer”: z płyty nie ma przeglądarki (nie „wirtualizacja wyłączona”)",
-            czekaj(r"K1-GUI: powitanie: ten komputer: werdykt 4,", czas=20))  # PW_W_PLYTA (src/gui/powitanie.h)
+    sprawdz("(0.33.6) „Twój komputer”: płyta ma wszystko, brakuje tylko wirtualizacji tej maszyny",
+            czekaj(r"K1-GUI: powitanie: ten komputer: werdykt 3,", czas=20))  # PW_W_WIRTUALIZACJA (src/gui/powitanie.h)
     q.zrzut("0-komputer")
     pisz("ret")
-    m = krok("sposób", 2)
-    sprawdz("z płyty: wybrane „Wypróbuj bez instalowania”", m)
+    m = krok("sposób", 1)
+    sprawdz("(0.33.6, ADR 0136) z płyty: wybrane „Zainstaluj K1”", m)
     q.zrzut("1-sposob")
+    n = q.ile(r"K1-GUI: powitanie: sposób")
+    pisz("right")
+    sprawdz("z płyty: „Wypróbuj bez instalowania” też do wyboru", krok("sposób", 2, od=n))
     pisz("ret")
     krok("koniec")
     pisz("ret")
@@ -203,8 +206,8 @@ if tryb == "plyta":
     kaf = czekaj(r"K1-GUI: okienko \(sesje\): sesja 2 (\d+),(\d+)", czas=30)
     if kaf:
         q.klik(int(kaf.group(1)), int(kaf.group(2)))
-    sprawdz("NEGATYWNY: przeglądarka z płyty — okienko mówi, że jej tu nie ma (powód 3), a nie „włącz wirtualizację”",
-            kaf and czekaj(r"K1-GUI: strefa 2 nie ruszyła \(powód 3\): okienko", czas=30))
+    sprawdz("NEGATYWNY: przeglądarka bez wirtualizacji — okienko mówi o niej (powód 1), a nie że przeglądarki tu nie ma",
+            kaf and czekaj(r"K1-GUI: strefa 2 nie ruszyła \(powód 1\): okienko", czas=30))
     q.zrzut("3-bez-przegladarki")
 
 if tryb == "drugi":
@@ -231,7 +234,7 @@ if tryb == "instaluj":
     m = krok("sposób", 1)
     q.klik(*miejsce(m, "dalej"))
     o, ok = instalator()
-    d = czekaj(r"K1-INSTALACJA: dyski: (\d+) \(system do skopiowania: jest\); dysk 1 (\d+),(\d+) co (\d+); przycisk (\d+),(\d+)", czas=60)
+    d = czekaj(r"K1-INSTALACJA: dyski: (\d+) \(system do skopiowania: jest(?:, na płycie)?\); dysk 1 (\d+),(\d+) co (\d+); przycisk (\d+),(\d+)", czas=60)
     sprawdz("Instalator w ekranie powitalnym: pusty dysk, system z pendrive'a", ok and d and d.group(1) == "1",
             f"{o and o.group(0)}; {d and d.group(0)}")
     if not (o and d):

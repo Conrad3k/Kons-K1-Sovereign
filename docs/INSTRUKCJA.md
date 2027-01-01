@@ -25,7 +25,7 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl
 - **Sieć:** kabel, Wi-Fi (Intel, Qualcomm do Wi-Fi 7, MediaTek, Realtek, Broadcom, Marvell, Ralink; także karty na USB) i internet z telefonu z Androidem po kablu USB.
 - **Laptop:** gładzik z powiększaniem dwoma palcami i gestami trzema palcami, plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii; sterowniki kart i ich pliki ładują się z podpisanego obrazu `sterowniki.img` dopiero pod wykryty sprzęt.
 - **Bezpieczeństwo:** Secure Boot z kluczem K1, podpisane moduły jądra ładowane wyłącznie przez izolowany proces `ladowacz`, hasło tylko na ekranie zabezpieczeń (Ctrl+Alt+Del) i przy włączaniu, zgoda na nową
-  klawiaturę i kartę sieciową z USB, klucz do danych poza pamięcią na czas snu, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
+  klawiaturę, kartę sieciową i kartę dźwiękową z USB, klucz do danych poza pamięcią na czas snu, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
 
 **Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI
 i mikrofonu słuchawek Bluetooth, internetu z iPhone'a po kablu, modemów LTE, dźwięku najnowszych laptopów Intela (SoundWire),
