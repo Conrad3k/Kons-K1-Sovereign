@@ -8,7 +8,7 @@
 "Zainstaluj Kons K1" = "Install Kons K1"
 "Wybierz dysk. Na dysku z innym systemem K1 może zająć samo wolne miejsce," = "Choose a disk. On a disk with another system K1 can take only the free space,"
 "a tamten system zostanie nietknięty (najmniej 16 GB wolnego miejsca)." = "and that system stays untouched (at least 16 GB of free space)."
-"K1 nie widzi nośnika, z którego wystartował, więc nie ma skąd skopiować systemu." = "K1 cannot see the medium it started from, so there is nothing to copy the system from."
+"K1 nie widzi nośnika, z którego wystartował, więc nie ma skąd skopiować systemu." = "K1 cannot see the medium it started from: there is nothing to copy."
 "1. Pobierz plik k1-…-usb.img.xz (Releases, obok .iso)." = "1. Download the file k1-…-usb.img.xz (Releases, next to the .iso)."
 "2. Nagraj go na pendrive (Rufus albo balenaEtcher)." = "2. Write it to a USB stick (Rufus or balenaEtcher)."
 "3. Uruchom komputer z tego pendrive'a (F12) i otwórz Instalator." = "3. Start the computer from that stick (F12) and open Installer."
