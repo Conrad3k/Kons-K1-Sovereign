@@ -218,7 +218,8 @@ sprawdz("NEGATYWNY: nie wraca sam, dopóki tkwi w porcie", q.cisza(r"K1-PLIKI: p
 n = ile(r"K1-PLIKI: pendrive 2: czytnik gotowy")
 q.monitor("device_del pen2")
 sprawdz("wyjęty i włożony: jest znowu, z tym, co K1 zapisał", czekaj(r"K1-NADZORCA: pendrive 2: odłączony", czas=30) and
-        q.czekaj_na(lambda: "id=\"pen2\"" not in q.monitor_tekst("info usb"), czas=30) and
+        # QEMU lets go of the stick's file a moment after the device: until then it refuses a new one ("already in use")
+        q.czekaj_na(lambda: not re.search(r"^d2 ", q.monitor_tekst("info block"), re.M), czas=30) and
         wloz(2, f"{obr}/exfat.img") and widok(lambda: q.klik_w("Pliki", "Pendrive 2"), "Pendrive", 5))
 q.klik_w("Pliki", "Wysuń 2")
 czekaj(r"K1-PLIKI: pendrive 2: brak", od=n + 1, czas=30)
