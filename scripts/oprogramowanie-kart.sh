@@ -26,7 +26,7 @@ mkdir -p "$KATALOG" "$ZEWN"
 z_wydania() {
     info "pliki kart z całego wydania linux-firmware (cdn.kernel.org) — kilkaset MB, raz"
     TMP=$(mktemp -d)
-    awk -v w="linux-firmware-$K1_PLIKI_KART_WERSJA" '$1 !~ /^#/ && NF == 3 { print w "/" $2 }' "$TABELA" >"$TMP/lista"
+    awk -v w="linux-firmware-$K1_PLIKI_KART_WERSJA" '$1 !~ /^#/ && NF == 3 { print w "/" $2 }' "$TABELA" | sort -u >"$TMP/lista" # tar takes a path asked for twice as missing
     curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 2048 --speed-time 60 --max-time 1800 \
         "$K1_PLIKI_KART_WYDANIE/linux-firmware-$K1_PLIKI_KART_WERSJA.tar.xz" |
         tar -xJ -C "$TMP" --strip-components=1 -T "$TMP/lista" || { rm -rf "$TMP"; blad "nie pobrano plików kart"; }
