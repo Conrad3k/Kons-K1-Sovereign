@@ -29,6 +29,7 @@ The fixes from the audit of 0.33.6 BETA and from the owner's stress test on an I
 - The cursor, the bar and the sound keep a part of memory the kernel never takes, so the desktop answers even on a full computer.
 - **USB headphones that do not play 48 kHz stereo** no longer silence the computer: the sound stays where it was, and K1 says why, on the desktop and in Settings → Sound.
 - An update over the network repeats failed writes of the boot files, as updates from a stick already do.
+- Resources: the list of services no longer counts files K1 can drop at any moment, so a session shows the same number there, under the bar and in the “Low memory” window.
 - The log no longer says that a zone “reports its memory too often” when it does not.
 
 ### Under the hood
@@ -57,6 +58,7 @@ Opis w K1: Spokojniejszy start kilku aplikacji naraz, pamięć dzielona z planem
 - Kursor, pasek i dźwięk mają część pamięci, której jądro nie zabiera, więc pulpit odpowiada także na pełnym komputerze.
 - **Słuchawki USB, które nie grają 48 kHz stereo,** nie wyciszają już komputera: dźwięk zostaje tam, gdzie był, a K1 mówi dlaczego, na pulpicie i w Ustawieniach → Dźwięk.
 - Aktualizacja przez sieć powtarza nieudane zapisy plików startowych, tak jak ta z pendrive'a.
+- Zasoby: lista usług nie liczy już plików, które K1 może w każdej chwili zrzucić, więc sesja ma tę samą liczbę tam, pod paskiem i w okienku „Mało pamięci”.
 - Log nie twierdzi już, że strefa „podaje pamięć za często”, gdy tak nie jest.
 
 ### Od środka
