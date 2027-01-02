@@ -6,7 +6,7 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.33.7 (Beta; Główna 0.33.5) — pewny zapis na dysk i pełne ISO, podział pamięci z planem, więcej sprzętu (ADR 0135–0139).
+Stan: 0.33.8 (Beta; Główna 0.33.5) — pewny zapis na dysk i pełne ISO, podział pamięci z planem, więcej sprzętu (ADR 0135–0139).
 Temat: ostatnie kroki przed 0.34.0 (zgłoszenie #218).
 Data: 2027-01-01.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
@@ -18,12 +18,13 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
     [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
 
-Zgłoszenie #218 — w 0.33.6 i 0.33.7 BETA; 0.34.0 (Główna) na słowo właściciela, po sprawdzeniu na sprzęcie (punkt 4):
+Zgłoszenie #218 — w 0.33.6, 0.33.7 i 0.33.8 BETA; 0.34.0 (Główna) na słowo właściciela, po sprawdzeniu na sprzęcie (punkt 4):
     [x] instalator: próba dysku przed kasowaniem, pewny zapis, zapasowa kopia systemu, czytelna awaria (ADR 0135)
     [x] pełne ISO: instalacja, sterowniki i Przeglądarka z płyty (zgłoszenie #205, ADR 0136)
     [x] pamięć: podział z planem, alarm jądra o braku pamięci, Zasoby mówią, kto ją zajmuje (ADR 0137, 0139)
     [x] sterowniki: ładowacz, który się podnosi, i nowy sprzęt (ADR 0138)
     [x] audyt 0.33.6: poprawki i dokumentacja (0.33.7)
+    [x] drugi audyt: kod 0.33.6 i 0.33.7, szybsze rysowanie, dokumentacja (0.33.8)
 
 
 1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
@@ -32,8 +33,6 @@ Zgłoszenie #218 — w 0.33.6 i 0.33.7 BETA; 0.34.0 (Główna) na słowo właśc
     [ ] z audytu 0.16.0 — średnie i niskie: V3, V4, W4, C3, reszta B6 i N5 (gładzik I2C) — Kons-OS#310
     [ ] Kons-OS#272 CI: niewyjaśniony błąd stref „zła ramka” na porcie plików (gość z mikrofonem — wyjaśniony i naprawiony w 0.29.5)
     [ ] Kons-OS#208 jądro strefy: awaria gościa przy 48 połączeniach naraz (test-most)
-    [ ] testy QEMU: `Maszyna.dwuklik` czeka 10 s na wpis w logu, który nie przychodzi (ekran zapisuje tylko zmianę) — ruch o
-        1 piksel po kliknięciach wystarczy; testy w CI skrócą się o kilka minut
     [ ] strefa próbna skończyła się sama raz w CI (2026-12-23, `test-most`, „potrójny błąd” po 7 s, KVM; 1 z 12 przebiegów): gdy
         się powtórzy, najpierw zapis rejestrów gościa w logu VMM-a (`src/strefa/kvm.c`)
 
@@ -71,6 +70,10 @@ Bezpieczeństwo — audyty przed 1.0 (ADR 0075):
     [ ] ochrona jądra „piętro niżej” (mały hiperwizor pod jądrem, jak VBS/HVCI, pKVM; ADR 0062 pkt 3) — po 1.0; wymaga przebudowy
         stref (ADR 0042)
     [ ] własny shim podpisany przez Microsoft — start z Secure Boot bez dopisywania klucza (ADR 0108; przy 1.0)
+
+Wydajność:
+    [ ] pierwszeństwo na dysku SATA dla sesji, którą widać (klasy `ioprio` w `MQ_IOSCHED_DEADLINE`): klasa „po innych” może czekać do 10 s, więc
+        schowany Discord mógłby zadzwonić z opóźnieniem — najpierw `prio_aging_expire` i pomiar na laptopie z dyskiem talerzowym
 
 Laptop i zasilanie:
     [ ] usypianie po bezczynności, wybór działania pokrywy i przycisku zasilania, wyłączenie po długim śnie (ADR 0109);
@@ -167,6 +170,12 @@ Dźwięk:
 -----------------------------------------------------------------------------------------------------------
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
+
+0.33.8 BETA:
+  [ ] przesuwanie okien, otwieranie menu Start i przejście z ekranu hasła na pulpit: płynniejsze, a wygląd ten sam co przedtem
+  [ ] VirtualBox z domyślnymi ustawieniami (bez EFI, 512 MB): „Twój komputer” i Instalator mówią, co zmienić; po włączeniu EFI i 2 GB pamięci
+      instalacja i start z dysku, także z płytą w napędzie; maszyna z K1 zainstalowanym kiedyś bez EFI: „Użyj K1 z tego komputera”
+  [ ] kilka zimnych startów z rzędu: Bluetooth, Wi-Fi i czytnik kart są za każdym razem
 
 0.33.7 BETA (ADR 0139), najważniejsze na IdeaPadzie (4 GB):
   [ ] od razu po starcie otworzyć Discorda i Przeglądarkę jedno po drugim: kursor i pasek cały czas reagują, oba okna wstają, żadne się nie zamyka

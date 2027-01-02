@@ -266,8 +266,7 @@ static void naloz_obraz(const uint32_t *px, struct prost o, const struct prost *
         for (int32_t x = k.x, n; x < k.x + k.w; x += n) { /* a piece of a row at a time, weakened */
             const uint32_t *z = px + (size_t)(y - o.y) * (size_t)o.w + (size_t)(x - o.x);
             n = k.x + k.w - x < 256 ? k.x + k.w - x : 256;
-            for (int32_t i = 0; i < n; i++)
-                w[i] = ((((z[i] & 0xff00ffu) * a) >> 8) & 0xff00ffu) | ((((z[i] >> 8) & 0xff00ffu) * a) & 0xff00ff00u);
+            ruch_oslab(w, z, n, a);
             struct k1_obraz kawalek = { w, (uint32_t)n, 1, (uint32_t)n };
             k1_skladaj(&s.scena, &kawalek, x, y, x, y, n, 1);
         }
@@ -299,8 +298,7 @@ void kurtyna_ciemnosc_rysuj(const struct prost *r)
     uint32_t a = (uint32_t)teraz(&ciemnosc), b = PELNA - a;
     for (int32_t y = r->y; a > 0 && y < r->y + r->h; y++) {
         uint32_t *d = s.scena.px + (size_t)y * s.scena.krok + (size_t)r->x;
-        for (int32_t x = 0; x < r->w; x++)
-            d[x] = ((((d[x] & 0xff00ffu) * b) >> 8) & 0xff00ffu) | ((((d[x] >> 8) & 0xff00ffu) * b) & 0xff00ff00u);
+        ruch_oslab(d, d, r->w, b);
     }
 }
 

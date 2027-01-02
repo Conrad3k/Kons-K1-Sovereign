@@ -6,10 +6,13 @@
  * computer's disk. A computer with K1 on its disk (0.28.5, ADR 0106): on the stick's first start — its K1-DANE was never
  * used — skarbiec gets the stick's partition and not the disk's, so the welcome screen comes at once, without the password
  * of the disk's vault; it says that there is a K1 here, and "Użyj K1 z tego komputera" closes the session and opens it
- * again on the disk's vault, as every later start of the stick does.
+ * again on the disk's vault, as every later start of the stick does. The disc (0.33.8): K1 just installed on the disk and the
+ * disc still in the drive — the same words, and "Użyj K1 z tego komputera" starts the computer again, from the disk.
  * Never on the test copy (its tests click the desktop at once), unless the test asks with the disk-mark
  * "k1-test-powitanie" (as a stick) or "k1-test-plyta" (what it really started from). */
 #include "nadzorca.h"
+
+#include "dyski.h"
 
 #define ZNAK_TESTU "k1-test-powitanie"
 #define ZNAK_PLYTY "k1-test-plyta"
@@ -35,6 +38,38 @@ static int nosnik_startu(void)
 }
 
 static int k1_na_dysku; /* this start is the stick's first one and the disk's vault is closed */
+static char k1_obok_plyty[32]; /* started from the disc: the K1-EFI of the K1 on the disk, whose vault is open; "" none */
+static int sam_na_dysku;       /* …and nothing else is on that disk */
+
+/* How many partitions the kernel knows on `dysk`. */
+static int ile_partycji(const char *dysk)
+{
+    char p[96];
+    struct dirent *e;
+    struct k1_czesc c;
+    DIR *d;
+    int n = 0;
+    snprintf(p, sizeof p, SYS "/class/block/%s", dysk);
+    d = opendir(p);
+    while (d != NULL && (e = readdir(d)) != NULL)
+        n += e->d_name[0] != '.' && strlen(e->d_name) < 32 && k1_czesc_opis(SYS, e->d_name, &c) == 0;
+    if (d != NULL)
+        closedir(d);
+    return n;
+}
+
+/* The disc and a K1 on the computer's disk. Without UEFI that one cannot start: the Instalator says so (inst_bez_uefi). */
+static void k1_na_dysku_przy_plycie(void)
+{
+    struct k1_dyski l;
+    if (inst_bez_uefi() || !dane_na_dysku() || k1_dyski_skanuj(SYS, &l) != 0)
+        return;
+    for (int i = 0; i < l.n && !k1_obok_plyty[0]; i++)
+        if (l.d[i].efi[0] && strcmp(l.d[i].dane, skarb_dane) == 0) {
+            snprintf(k1_obok_plyty, sizeof k1_obok_plyty, "%s", l.d[i].efi);
+            sam_na_dysku = ile_partycji(l.d[i].nazwa) == 2; /* K1-EFI and K1-DANE: as after an install on a whole disk */
+        }
+}
 
 static int wolno(void)
 {
@@ -54,6 +89,13 @@ int powitanie_na_k1(const char *usb)
 /* POWITANIE_DYSK from gui (prosby_pulpitu.c). */
 void powitanie_dysk(void)
 {
+    if (k1_obok_plyty[0]) {
+        k1_log(TAG, "powitanie: K1 z tego komputera — uruchamiam komputer ponownie, z dysku");
+        if (efi_wpis_nastepny(k1_obok_plyty, sam_na_dysku) != 0) /* the card says that the disc may be taken out */
+            k1_log(TAG, "powitanie: firmware nie przyjął startu z dysku (%s)", strerror(errno));
+        wylacz(1);
+        return;
+    }
     if (!k1_na_dysku) {
         k1_log(TAG, "powitanie: odrzucono prośbę o K1 z dysku");
         return;
@@ -80,11 +122,13 @@ void powitanie_nowy_gui(void)
                                                                         : "płyty");
         if (kopia_testowa() && !dysk_ze_znakiem(ZNAK_PLYTY))
             nosnik = wolno() ? K1_POWIT_PENDRIVE : K1_POWIT_NIE;
+        if (nosnik == K1_POWIT_PLYTA)
+            k1_na_dysku_przy_plycie();
     }
     if (start_z_pendrive() && dane_na_dysku()) /* the computer's own K1, also when its desktop was never changed */
         nosnik = K1_POWIT_NIE;
     k = k1_komunikat_nowy(K1_KOM_POWITANIE, 0, nosnik, nosnik != K1_POWIT_NIE && stan_skarbca == K1_SKARB_TRWALY,
-                          nosnik == K1_POWIT_PENDRIVE && k1_na_dysku, nosnik == K1_POWIT_PLYTA && z_systemem, 0);
+                          nosnik == K1_POWIT_PENDRIVE ? k1_na_dysku : k1_obok_plyty[0] != 0, nosnik == K1_POWIT_PLYTA && z_systemem, 0);
     if (k1_kanal_wyslij(bateria_kanal, &k, sizeof k, -1) != 0)
         k1_log(TAG, "powitanie: gui nie przyjęło wiadomości");
 }

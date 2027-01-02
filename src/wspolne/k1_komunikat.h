@@ -388,8 +388,10 @@ enum k1_komunikat_typ {
                                * d=logical sector size, e=1 in use (its data partition is open now) */
     K1_KOM_INST_LISTA = 67,   /* obiekt=0, a=number of disks sent, b=the system to copy: 1 found (one K1 stick),
                                * 0 none, 2 two K1 sticks, 3 found on K1's disc in a drive (0.33.6, ADR 0136);
-                               * c=its version (M6a manifest; 0 = none), d=1 signed; e=1 (0.28.0) no disk, but a storage
-                               * controller in RAID mode (Intel RST, VMD) that may hide one */
+                               * c=its version (M6a manifest; 0 = none), d=1 signed; e=K1_INST_LISTA_* bits: RAID
+                               * (0.28.0) no disk, but a storage controller in RAID mode (Intel RST, VMD) that may
+                               * hide one; BEZ_UEFI (0.33.8) this start came without UEFI — K1 on a disk starts only
+                               * through it, so nothing is installed */
     K1_KOM_INST_POSTEP = 68,  /* obiekt=0, a=percent 0..100, b=K1_INST_ETAP_* */
     K1_KOM_INST_WYNIK = 69,   /* obiekt=0, a=result (0 or K1_INST_BLAD_* < 0), b=K1_INST_* mode, c=1 new slot (A/B);
                                * b=K1_INST_RAPORT (0.13.0 step 4): c=the report's file 0..9 (as INST_GOTOWE b);
@@ -936,7 +938,8 @@ enum k1_komunikat_typ {
     /* 0.28.0 (#114, ADR 0101): the welcome screen of a start from a K1 stick */
     K1_KOM_POWITANIE = 288,         /* nadzorca → gui, the first message on its fd 5, always: obiekt=0, a=K1_POWIT_* — the
                                      * medium K1 started from, b=1 its vault lasts (files and settings stay), c=1 the
-                                     * computer's disk has a K1 of its own (0.28.5, ADR 0106: its vault stays closed), d=1 the
+                                     * computer's disk has a K1 of its own (0.28.5, ADR 0106: a stick — that one's vault stays
+                                     * closed; 0.33.8: the disc — that one was never used), d=1 the
                                      * disc carries the whole system: the Instalator can copy it (0.33.6, ADR 0136), e=0 */
     K1_KOM_KLAWISZE_PULPITU = 289,  /* the shell → ekran: obiekt=its desktop layer, a=1 the keys come to it while no window
                                      * has the keyboard / 0 no more (the arrows move the pointer again), b..e=0 */
@@ -1129,8 +1132,9 @@ enum { K1_SZCZYP_START = 1, K1_SZCZYP_ZMIANA = 2, K1_SZCZYP_KONIEC = 3 }; /* as 
 #define K1_SZCZYP_MIN 50
 #define K1_SZCZYP_MAKS 20000
 enum { K1_GEST_GORA = 1, K1_GEST_DOL = 2, K1_GEST_LEWO = 3, K1_GEST_PRAWO = 4 };
-/* KOMPUTER b: virtualization is on (without it no zone starts), Secure Boot is on, a TPM 2.0 is there */
-enum { K1_KOMP_WIRTUALIZACJA = 1, K1_KOMP_SECURE_BOOT = 2, K1_KOMP_TPM = 4, K1_KOMP_BITY = 7 };
+/* KOMPUTER b: virtualization is on (without it no zone starts), Secure Boot is on, a TPM 2.0 is there; 0.33.8: K1 installed
+ * here would start (this start came through UEFI) */
+enum { K1_KOMP_WIRTUALIZACJA = 1, K1_KOMP_SECURE_BOOT = 2, K1_KOMP_TPM = 4, K1_KOMP_UEFI = 8, K1_KOMP_BITY = 15 };
 #define K1_KOMP_MIB_MAKS (64 << 20)
 #define K1_KOMP_DYSKI_MAKS 8
 #define K1_KOMP_GB_MAKS 10000000
@@ -1584,7 +1588,10 @@ enum { K1_INST_ETAP_CZYSZCZENIE = 1, K1_INST_ETAP_KOPIA = 2, K1_INST_ETAP_SPRAWD
                                     * the list, damaged, its copies differ) — nothing written */
 #define K1_INST_BLAD_ODCZYT (-16)  /* reading the source USB stick failed */
 #define K1_INST_BLAD_PROBA (-17)   /* 0.33.6: the disk does not take writes (tried before anything was wiped: nothing lost) */
-#define K1_INST_BLAD_MIN (-17)
+#define K1_INST_BLAD_UEFI (-18)    /* 0.33.8: this start came without UEFI, K1 from the disk would not start: nothing written */
+#define K1_INST_BLAD_MIN (-18)
+/* INST_LISTA e */
+enum { K1_INST_LISTA_RAID = 1, K1_INST_LISTA_BEZ_UEFI = 2, K1_INST_LISTA_BITY = 3 };
 /* INST_GOTOWE c, INST_WYNIK c with a < 0 (0.33.6, ADR 0135): where the writing program failed */
 enum { K1_INST_NOSNIK_NIC = 0, K1_INST_NOSNIK_ZRODLO = 1, K1_INST_NOSNIK_DYSK = 2 };
 #define K1_INST_ERRNO_MAKS 4095 /* the kernel's MAX_ERRNO */

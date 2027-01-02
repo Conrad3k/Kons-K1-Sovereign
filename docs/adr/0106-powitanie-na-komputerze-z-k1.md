@@ -24,5 +24,7 @@ Właściciel chce powitania przy każdym pierwszym starcie pendrive'a, z informa
 - Czy K1 wystartował z pendrive'a, mówi firmware (wpis, z którego ruszył). Gdy firmware tego nie mówi, a na dysku jest ta sama wersja
   K1, start przebiega jak dotąd: nie wiadomo, z czego wystartował komputer.
 - Język i motyw wybrane w powitaniu zostają na pendrivie. K1 na dysku ma dalej swoje.
-- Płyta nie ma partycji danych — na komputerze z K1 startuje jak dotąd.
+- Płyta nie ma partycji danych — na komputerze z K1 startuje jak dotąd. **Uzupełnienie (0.33.8):** gdy magazyn na dysku nie był jeszcze
+  używany (świeża instalacja, płyta została w napędzie), powitanie z płyty mówi to samo co pkt 3, a „Użyj K1 z tego komputera”
+  uruchamia komputer ponownie z dysku.
 - Drzwi w jedną stronę: brak.

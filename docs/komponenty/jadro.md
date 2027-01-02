@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | PRZETESTOWANE (0.1) — start w QEMU, testy `scripts/test-m1.sh` |
-| **Wersja** | 7.3.5 — najnowsza linia stabilna, nie długoterminowa (`jadro/wersja.env`; od 0.10.5 krok 7, D14, T20 — wcześniej 6.18 LTS), decyzje: ADR 0003 |
+| **Wersja** | najnowsza linia stabilna, nie długoterminowa; numer w `jadro/wersja.env` podnosi robot (ADR 0047), decyzje: ADR 0003 |
 | **Pliki** | `jadro/k1.config` (fragment Kconfig), `jadro/cmdline` (testy), `jadro/cmdline-wydanie` (`k1.efi`, 0.13.0), `jadro/klucze/`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-sterowniki.sh`, `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py` (moduły i `sterowniki.img`, ADR 0134); zamknięte jądro: `jadro/k1-zamkniete.config`, `scripts/zbuduj-k1efi.sh`, klucz Secure Boot: `narzedzia/klucz_sb.py` (ADR 0022) |
 
 ## Cel
@@ -41,7 +41,7 @@ przejmuje obraz BIOS-u) — lista „co sprawdzić”.
 
 ## Zabezpieczenia i odstępstwa od KSPP
 Lista KSPP: `scripts/sprawdz-kspp.sh` (dane z kernel-hardening-checker v0.6.17.1). Wynik dla
-7.3.5 (0.10.5 krok 7 — ten sam co dla 6.18.60 poza jedną nową nazwą, niżej) i powód każdej różnicy:
+linii 7.3 i powód każdej różnicy:
 
 | Opcja wg KSPP | Dlaczego u nas inaczej |
 |---|---|
@@ -427,9 +427,8 @@ innego dysku i klawiatury; `HYPERV_NET`, `DRM_HYPERV` jako moduły; `HYPERV` wyb
 miejsca na zwykłe instrukcje), dyski PVSCSI i LSI Logic (`VMWARE_PVSCSI`, `FUSION_SPI`).
 
 ### Nacisk na pamięć (0.33.6, ADR 0137)
-`PSI` w jądrze K1 i w jądrze strefy: ile czasu programy czekają na pamięć. Nadzorca ustawia w pliku `memory.pressure` korzenia cgroup próg, który go budzi (150 ms w ciągu 1 s; takie okno wolno założyć tylko
-procesowi z `CAP_SYS_RESOURCE`, więc robi to przed swoją klatką); jądro
-strefy podaje swój nacisk VMM-owi (`pamiec.md`). Poza nimi nikt tych liczb nie czyta.
+`PSI` w jądrze K1 i w jądrze strefy: ile czasu programy czekają na pamięć. Nadzorca ustawia w pliku `memory.pressure` korzenia cgroup próg, który go budzi (100 ms
+w ciągu 1 s; takie okno wolno założyć tylko procesowi z `CAP_SYS_RESOURCE`, więc robi to przed swoją klatką); jądro strefy podaje swój nacisk VMM-owi (`pamiec.md`). Poza nimi nikt tych liczb nie czyta.
 
 DMI (0.14.8 krok 1, ADR 0072): `DMI` i `DMIID` — model komputera z firmware w `/sys/class/dmi/id` (producent, model, płyta,
 BIOS; numery seryjne i UUID czyta tylko root, raport ich nie bierze) dla działu „Sprzęt” w raporcie i poprawki jądra dla

@@ -38,6 +38,7 @@ struct dysk {
 extern struct dysk dyski[K1_INST_DYSKI_MAKS];
 extern int32_t sb, sbk, sb_prawdziwy, sb_wynik; /* Secure Boot (SB_STAN); sb = -1: not known yet */
 extern int raid; /* 0.28.0: no disk, but a storage controller in RAID mode (INST_LISTA e) */
+#define ZRODLO_BEZ_UEFI 3 /* zrodlo (0.33.8): K1 would not start from the disk, so no list: what to switch on instead */
 extern int z_plyty; /* the system to copy is K1's disc in a drive, not a stick (0.33.6, ADR 0136) */
 extern int n_dyskow, zrodlo, wybrany, procent, etap, wynik, wpis; /* wpis: K1_WPIS_* (0.14.8 step 1) */
 extern char pole[64];                           /* the "USUŃ" field */

@@ -150,6 +150,17 @@ Karta dysku na liście mówi to jednym zdaniem, zanim użytkownik go wybierze (`
 - **Brak dysku przez RAID:** `INST_LISTA` e = 1 — jądro nie widzi dysków, ale jest kontroler w trybie RAID (Intel RST, VMD). Okno mówi
   wtedy, co przestawić w ustawieniach komputera (AHCI) i że Windowsa trzeba na to przygotować.
 
+## Start bez UEFI
+Zainstalowany K1 uruchamia się tylko przez UEFI (ADR 0018), a płyta także przez zwykły BIOS, np. w maszynie VirtualBoksa z wyłączonym
+EFI. Nadzorca rozpoznaje taki start (`inst_bez_uefi()`: nie ma `/sys/firmware/efi`, a K1 działa z `k1.efi`; jądro testów, uruchamiane
+bezpośrednio, się nie liczy) i mówi o nim w `INST_LISTA` e (`K1_INST_LISTA_BEZ_UEFI`) oraz w `KOMPUTER` b. Okno zamiast listy dysków
+pokazuje, co włączyć: inaczej w maszynie, inaczej w komputerze, a gdy K1 jest już na dysku, mówi, że wystarczy wyjąć płytę. Prośbę
+o instalację nadzorca i tak odrzuca (`K1_INST_BLAD_UEFI`), zanim cokolwiek zapisze. Aktualizacja K1, który jest na dysku, działa.
+
+Gdy K1 jest już na dysku, a komputer startuje z płyty przez UEFI, ekran powitalny mówi „Na tym komputerze jest już K1” (`gui.md`). Wybór
+„Użyj K1 z tego komputera” ustawia następny start na jego wpis (`BootNext`), a na dysku tylko z K1 także wpis na początek kolejności, jak
+po zwykłej instalacji na cały dysk, więc płyta w napędzie już nie przeszkadza.
+
 ## W ekranie powitalnym (ADR 0101)
 Pierwszy start z pendrive'a może otworzyć Instalator w miejscu karty powitalnej (`gui.md`). To ten sam program w tej samej klatce;
 argument od nadzorcy mówi mu tylko, że ma stanąć na środku (`K1_POW_SRODEK`), nie mieć „Minimalizuj” i mieć „Wróć”. Zamknięcie wraca

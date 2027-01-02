@@ -264,6 +264,7 @@ int inst_efi_k1(char *efi, size_t n, int *pendrive); /* the K1-EFI K1 runs from 
 int inst_zapis(int okno, int nr, int tryb);         /* the writing program for disk nr of the window's list */
 int inst_skanuj(struct k1_dyski *l); /* k1_dyski_skanuj, and with two K1 sticks the one with this release (inst_dyski.c) */
 int inst_kontroler_raid(void);       /* 1: a storage controller in RAID mode (Intel RST, VMD) — it may hide the disk */
+int inst_bez_uefi(void);             /* 1: K1 started without UEFI, and from a disk it starts only through it (0.33.8) */
 void inst_dyski_znane(void);         /* the Instalator window asks for the list now: INST_ZMIANA only after another change */
 void inst_dyski_zmiana(double t);    /* a disk may have come or gone: INST_ZMIANA to the window in a moment, if one did */
 void inst_dyski_okresowe(double t);
@@ -821,6 +822,8 @@ int efi_wpis_usun(const char *dysk, const uint8_t guid[16]); /* 0.14.8 step 2: K
 /* The disk of the partition this start came from (BootCurrent → its HD node): 0; 1 that partition is not here (yet); -1
  * the firmware does not say. */
 int efi_dysk_startu(char dysk[32]);
+/* The next start is that of the K1 whose K1-EFI is `efi` (BootNext: once; `pierwszy`: its entry also goes first): 0 or -1 */
+int efi_wpis_nastepny(const char *efi, int pierwszy);
 int efi_start_usb(void); /* 1: BootCurrent's entry is a USB one (also without an HD node: a stick from the boot menu) */
 void efi_wpis_przy_starcie(void);
 
@@ -906,7 +909,8 @@ void powitanie_nowy_gui(void);          /* the first message on gui's fd 5 */
 void komputer_prosba(int a);            /* KOMPUTER from gui: 1 it shows, 0 no more */
 void komputer_okresowe(double t);
 int powitanie_na_k1(const char *usb);   /* K1 on the computer too: this is the first start of the stick with K1-DANE `usb` */
-void powitanie_dysk(void);              /* gui: "Użyj K1 z tego komputera" — the session closes, the disk's vault opens */
+void powitanie_dysk(void);              /* gui: "Użyj K1 z tego komputera" — the session closes, the disk's vault opens;
+                                         * from the disc: a restart, from the disk this time */
 void powitanie_instalator(int w_powitaniu); /* before the Instalator starts: in the welcome screen's place or not */
 void ustawienia_nowy_kanal(void);
 void wyslij_ustawieniom(void);

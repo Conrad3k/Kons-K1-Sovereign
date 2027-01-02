@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
 (po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.33.7)
+## Co już jest (0.33.8)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, strefa czasowa (34 strefy w Ustawienia → Data i czas, także dla przeglądarki i aplikacji ze Sklepu), motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
@@ -36,10 +36,11 @@ szybkiej grafiki na kartach NVIDIA i Intel Arc, hibernacji, usypiania po bezczyn
    Przeglądarkę i instaluje się na dysku maszyny.
    (Albo Actions → „K1 build and tests” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
 2. **VirtualBox** (zalecany): Nowa maszyna → typ *Other Linux (64-bit)*. Dysk twardy jest potrzebny tylko do instalacji (co najmniej 8 GB).
-   - Pamięć: **1024 MB** wystarcza na sam pulpit, z Przeglądarką **4096 MB**; procesory: **2**.
+   - Pamięć: co najmniej **2048 MB**, z Przeglądarką **4096 MB**; procesory: **2**.
    - Mysz i klawiatura działają od razu. Urządzenie wskazujące może być myszą PS/2 albo tabletem USB (System → Płyta główna);
      z tabletem kursora nie trzeba „łapać”.
-   - „Włącz EFI” może być włączone albo nie.
+   - **Włącz EFI** (System → Płyta główna), jeśli chcesz zainstalować K1 na dysku maszyny: zainstalowany K1 uruchamia się tylko przez
+     UEFI. Z samej płyty K1 działa też bez niego, a Instalator powie, gdy go brakuje.
    - Ekran: kontroler **VMSVGA**, pamięć wideo **64 MB lub więcej** (większe rozdzielczości
      potrzebują więcej pamięci karty). Rozdzielczość wybiera się w K1:
      **Ustawienia → Ekran** (tam też wielkość interfejsu — „Skala”; w maszynie wirtualnej K1 dobiera zwykle 100 %). Gdyby przy VMSVGA obraz w ogóle się nie pojawił, zmień kontroler na
@@ -56,8 +57,8 @@ szybkiej grafiki na kartach NVIDIA i Intel Arc, hibernacji, usypiania po bezczyn
    (prawy Ctrl ją uwalnia). Polskie znaki: prawy Alt + litera (np. prawy Alt + a = ą).
 4. Wyłączenie: znak K1 na dolnym pasku → **Wyłącz**.
 
-Działa też w VMware (UEFI lub BIOS) i QEMU/virt-manager (karta `std` lub `virtio`; nie `vmware` —
-sterownik VMware nie działa z tą kartą QEMU); Hyper-V (generacja 1 i 2) ma swoje sterowniki od 0.33.6, ale nikt go jeszcze nie sprawdził.
+Działa też w VMware (UEFI lub BIOS; do instalacji na dysku UEFI) i QEMU/virt-manager (karta `std` lub `virtio`; nie `vmware` —
+sterownik VMware nie działa z tą kartą QEMU); Hyper-V (generacja 1 tylko z płyty, generacja 2 także z dysku) ma swoje sterowniki od 0.33.6, ale nikt go jeszcze nie sprawdził.
 
 ## Uruchom na laptopie; z pendrive'a, z zapisem danych
 Na pendrive jest osobny obraz: **`k1-X.Y.Z-usb.img.xz`** (Releases). Ma miejsce na dane użytkownika
@@ -67,7 +68,7 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    (Rufus sam rozpakuje .xz; jeśli zapyta — tryb obrazu DD) → Start. Albo balenaEtcher.
    (Obraz `.iso` też zadziała z pendrive'a — także instalacja — ale bez zapisu danych: po wyłączeniu wszystko znika,
    a Ustawienia → Hasło piszą „Nie znaleziono miejsca na dane”. Sprawdzisz w Ustawieniach → Informacje:
-   „Dane: zaszyfrowane na nośniku K1”.)
+   „Dane: zaszyfrowane na pendrivie K1 (partycja K1-DANE)”.)
    Pendrive od pierwszego startu ma na dane całą swoją pojemność (ile zajęte, ile zostało: Ustawienia → Miejsce).
 2. Włącz laptop, wciskaj **F12** (inne laptopy: Esc, F8, F9 albo F11) i wybierz pendrive (USB HDD). Laptop startuje przez UEFI
    (ThinkPad: Startup → **UEFI/Legacy Boot**: *Both* albo *UEFI Only*).

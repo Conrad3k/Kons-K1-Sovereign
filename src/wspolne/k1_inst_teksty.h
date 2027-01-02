@@ -41,6 +41,7 @@ static inline const char *k1_inst_blad_tekst(int blad)
         { K1_INST_BLAD_ODCZYT, TS("Odczyt z pendrive'a z K1 się nie udał. Sprawdź pendrive albo użyj innego portu USB.") },
         { K1_INST_BLAD_PROBA, TS("Ten dysk nie przyjmuje zapisu. Niczego na nim nie zmieniono. Dysk może być uszkodzony, "
                                "zabezpieczony przed zapisem albo mniejszy, niż podaje.") },
+        { K1_INST_BLAD_UEFI, TS("Ten start jest bez UEFI, a K1 z dysku uruchamia się tylko przez UEFI. Nic nie zapisano.") },
     };
     unsigned i;
     for (i = 0; i < sizeof bledy / sizeof bledy[0]; i++)

@@ -186,7 +186,8 @@ static void dalej(void)
         czekam_od = k1_teraz();
         k1_log(TAG, "powitanie: otwieram Instalator");
         do_nadzorcy(k1_komunikat_nowy(K1_KOM_URUCHOM, 0, K1_APL_INSTALACJA, 1, 0, 0, 0));
-    } else if (w.krok == PW_KROK_SPOSOB && w.na_dysku) { /* nadzorca closes this session: the disk's vault (ADR 0106) */
+    } else if (w.krok == PW_KROK_SPOSOB && w.na_dysku) { /* nadzorca closes this session: the disk's vault (ADR 0106),
+                                                          * or starts the computer again (the disc) */
         if (czekam_od > 0)
             return;
         czekam_od = k1_teraz();
@@ -317,7 +318,7 @@ static void elementy(void)
     }
     if (w.krok == PW_KROK_KOMPUTER) { /* what the computer is differs between the computers of the tests */
         static const char *const nazwy[] = { "Sprawdzam", "Szybka grafika", "Bez szybkiej grafiki", "Bez wirtualizacji",
-                                             "Bez przeglądarki" };
+                                             "Bez przeglądarki", "Bez UEFI" };
         pw_karta(k.szer_ekranu, k.wys_ekranu, 0, &x, &y, &kw, &kh); /* k1: opis ekranu */
         k1_el(K1_EL_ZMIENNE, nazwy[pw_komputer_werdykt(&w.komputer)], x, y, 2 * kw + 16, 264, 0);
     }

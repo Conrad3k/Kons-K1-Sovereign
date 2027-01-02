@@ -33,8 +33,10 @@ rozmieszczenia ikon.
 - **Na komputerze, który ma już K1** (ADR 0106; `POWITANIE` c = 1 przy pierwszym starcie pendrive'a), krok wyboru mówi „Na tym
   komputerze jest już K1”: „Zainstaluj od nowa” albo — zaznaczone — „Użyj K1 z tego komputera”. To drugie wysyła `POWITANIE_DYSK`:
   nadzorca zamyka sesję i otwiera ją z magazynem na dysku (z hasłem, jeśli jest), bez drugiego powitania.
-- **„Twój komputer”** (`powitanie_komp.c`, ADR 0111): najpierw jedno zdanie — wyłączona wirtualizacja albo szybka grafika: tak, nie, „sprawdzam” —
-  potem spis: procesor, pamięć, karty graficzne, dyski, sieć, Secure Boot i TPM. gui prosi o niego `KOMPUTER` a = 1 (koniec powitania: 0), nadzorca
+  Tak samo mówi płyta, gdy K1 na dysku nie był jeszcze używany (zwykle: świeża instalacja, a płyta została w napędzie); „Użyj K1
+  z tego komputera” uruchamia wtedy komputer ponownie, już z dysku (`efi_wpis_nastepny`).
+- **„Twój komputer”** (`powitanie_komp.c`, ADR 0111): najpierw jedno zdanie — start bez UEFI (K1 zainstalowany na dysku by nie wystartował),
+  wyłączona wirtualizacja albo szybka grafika: tak, nie, „sprawdzam” — potem spis: procesor, pamięć (poniżej 2 GB z dopiskiem „za mało”), karty graficzne, dyski, sieć, Secure Boot i TPM. gui prosi o niego `KOMPUTER` a = 1 (koniec powitania: 0), nadzorca
   odpowiada liczbami (`ZASOBY_KARTY`, `ZASOBY_SPRZET`, `KOMPUTER`), nazwy są z tabeli Zasobów (`modele.c`), a procesor mówi swoją sam.
 - **Instalator w miejscu karty:** `URUCHOM` z b = 1. Okno Instalatora staje na środku i nie da się go przesunąć ani zminimalizować;
   jego zamknięcie albo „Wróć” oddaje kartę. gui samo nic nie zapisuje na dysk.

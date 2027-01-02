@@ -42,11 +42,15 @@ static const struct k1_komunikat komputery[][4] = {
     { { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x8086, .c = 0x0166, .d = 9, .e = 1 }, /* the X230, a second disk */
       { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x8086, .c = 0x0166, .d = 9, .e = 1 },
       { .typ = K1_KOM_ZASOBY_SPRZET, .c = 0x8086, .d = 0x1502 },
-      { .typ = K1_KOM_KOMPUTER, .a = 7650, .b = K1_KOMP_WIRTUALIZACJA, .c = K1_POSR_KARTA_NIE, .d = 2, .e = 256 } },
+      { .typ = K1_KOM_KOMPUTER, .a = 7650, .b = K1_KOMP_WIRTUALIZACJA | K1_KOMP_UEFI, .c = K1_POSR_KARTA_NIE, .d = 2, .e = 256 } },
     { { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x10de, .c = 0x2684, .d = 0xa1, .e = 1 }, /* nothing K1 knows, no disk */
       { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x10de, .c = 0x2684, .d = 0xa1, .e = 1 },
       { .typ = K1_KOM_ZASOBY_SPRZET },
-      { .typ = K1_KOM_KOMPUTER, .a = 900, .c = K1_POSR_KARTA_BRAK } },
+      { .typ = K1_KOM_KOMPUTER, .a = 900, .b = K1_KOMP_UEFI, .c = K1_POSR_KARTA_BRAK } },
+    { { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x15ad, .c = 0x0405, .e = 1 }, /* a virtual machine without EFI (0.33.8) */
+      { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x15ad, .c = 0x0405, .e = 1 },
+      { .typ = K1_KOM_ZASOBY_SPRZET, .c = 0x1022, .d = 0x2000 },
+      { .typ = K1_KOM_KOMPUTER, .a = 470, .c = K1_POSR_KARTA_BRAK, .d = 1, .e = 9 } },
 };
 #define KOMPUTERY (int)(sizeof komputery / sizeof komputery[0])
 

@@ -87,10 +87,10 @@ Wybór: **Ustawienia → Wygląd → Tapeta** (miniatury z tego samego kodu).
   suwak 180 px, z prawej procenty (Medium 13, 18 px od brzegu); wyciszona — suwak szary, procenty bledsze; bez karty —
   głośnik blady, przekreślony, „Brak karty dźwiękowej”.
 - **Ustawienia → Dźwięk** (sekcja przed Informacjami, ikona głośnika): pod tytułem „Wyjście” (Sans 13, tekst
-  drugi) i nazwa wyjścia (Medium 15) z podpowiedzią obok (tekst trzeci); niżej okrągły przycisk „Wycisz” 36 px jak
-  w okienku, suwak 280 px i procenty (Medium 15); przycisk „Odtwórz próbę” (zwykły, 180 × 36); pod nim dopisek „K1 pamięta
-  głośność głośników i słuchawek osobno.” Od 0.12.3 krok 2 pod tytułem zakładki „Głośność | Korektor” (260 × 32, jak w Sieci),
-  treść „Głośność” 50 px niżej; od kroku 3 trzy zakładki (450 × 32, z „Kons Spatial Audio”).
+  drugi) i nazwa wyjścia (Medium 15) z podpowiedzią obok (tekst trzeci): „Słuchawki przejmują dźwięk same po podłączeniu.”; gdy K1 nie
+  używa urządzenia USB, które nie gra jego dźwięku — zdanie o nim (tekst drugi). Niżej okrągły przycisk „Wycisz” 36 px jak
+  w okienku, suwak 280 px i procenty (Medium 15); przycisk „Odtwórz próbę” (zwykły, 180 × 36), pod nim mikrofon. Pod tytułem trzy
+  zakładki „Głośność | Korektor | Kons Spatial Audio” (450 × 32, jak w Sieci).
 - **Korektor**: pod zakładkami przełącznik „Głośniki | Słuchawki” (230 × 32) z „Gra teraz: …” obok (tekst trzeci)
   i „Zeruj” z prawej (zwykły, 84 × 32); niżej gotowe ustawienia jako kafelki 28 px (pełne zaokrąglenie, Medium 13, pole
   z cienką obwódką; wybrane — akcent i tekst „na akcencie”; przy innym położeniu suwaków dodatkowy kafelek „Własne”
@@ -205,7 +205,7 @@ Wybór: **Ustawienia → Wygląd → Tapeta** (miniatury z tego samego kodu).
   w dół od czubka kursora; z Ctrl „Kopiuj do „…”” (zielony).
 - **Schowek:** zaznaczenie w Notatkach — tło `zaznaczenie` pod zaznaczonym tekstem (wiersz po wierszu,
   przy końcu wiersza 6 px na znak nowego wiersza); tekst wklejony w oknie sesji z innej sesji — na pasku tytułu ramki
-  przez 3 s dopisek „· Wklejono z: Bank” (ten sam krój i kolor co tytuł; do 0.14 zamiast „· osobna maszyna”).
+  przez 3 s dopisek „· Wklejono z: Bank” (ten sam krój i kolor co tytuł).
 - **Okienko pytania:** panel menu (`k1_menu`) 300 px przy miejscu upuszczenia: pytanie Plex Sans Medium 15
   (zawijane, wiersz 21 px), pod nim zdanie Plex Sans 13 (`tekst2`), kreska, wiersze odpowiedzi — pierwszy Medium
   („Przenieś do Kosza”, „Zachowaj oba”, „OK”), „Anuluj” zwykły.
@@ -393,7 +393,7 @@ Okno strefy ma ramkę jak każde okno K1 (ADR 0048, 0082):
   kłódka 14 px (`tekst3`) przy sieci z hasłem, po prawej uwaga `tekst3` 13 px („niezabezpieczona”, „logowanie loginem”,
   „stare zabezpieczenie”); kreska między wierszami od 42 px; najwyżej 6 wierszy, reszta „…i jeszcze n”. Bez listy: dwie
   linijki (Plex Sans 15 i 13): „Szukam sieci…”, „Nie znaleziono sieci w pobliżu.”, „Wi-Fi wyłączone.”, „Wi-Fi wyłączone
-  przełącznikiem w komputerze.”, „Nie znaleziono karty Wi-Fi.”, „<karta> — K1 nie potrafi jej jeszcze uruchomić.”
+  przełącznikiem w komputerze.”, „Nie znaleziono karty Wi-Fi.”, „<karta>: K1 nie potrafi jej jeszcze uruchomić.”
   Karta, która nie odpowiada (#123): tytuł (Sans 15), linie pomocy co 20 px (Sans 13, tekst drugi) i zwykły przycisk
   „Uruchom kartę ponownie” (36 px).
   W kroku 2 kliknięcie sieci rozwija jej wiersz (tło `zaznaczenie`): „Hasło sieci”, pole 230 px, „Połącz” (przycisk
@@ -401,9 +401,9 @@ Okno strefy ma ramkę jak każde okno K1 (ADR 0048, 0082):
   połączona sieć — plakietka „Połączono” z kropką w szałwii.
   **Wykonanie w kroku 2 (0.9.1):** rozwinięty wiersz 96 px na tle `zaznaczenie`; pole hasła 230 × 36 (tło `tlo`, obrys
   akcentem, gdy aktywne albo po złym haśle), kropki zamiast znaków; „Połącz” (`k1_przycisk`, główny, 104 px; nieaktywny,
-  dopóki hasło ma < 8 znaków) na prawo od pola; pod nimi jedna linijka 13 px: „Hasło wpisujesz raz — K1 je zapamięta.”,
+  dopóki hasło ma < 8 znaków) na prawo od pola; pod nimi jedna linijka 13 px: „Hasło wpisujesz raz. K1 je zapamięta.”,
   „Złe hasło. Spróbuj jeszcze raz.” (pogrubiona, `akcent_tekst`), „Nie udało się połączyć. Spróbuj jeszcze raz.”. Sieć
-  otwarta: sam „Połącz” i „Sieć niezabezpieczona — inni w pobliżu mogą widzieć, co przesyłasz.”; zapamiętana: „Połącz”
+  otwarta: sam „Połącz” i „Sieć niezabezpieczona: inni w pobliżu mogą widzieć, co przesyłasz.”; zapamiętana: „Połącz”
   i „Zapomnij tę sieć” (zwykły, 160 px); połączona: „Zapomnij tę sieć”. Przy wierszu po prawej: „Połączono” (pogrubiony
   `tekst2` z kropką w szałwii `#8A9A7B`), „Łączę…” albo „zapamiętana” (`tekst3`). Z otwartym wierszem widać 4 wiersze
   listy. Ikona: łączę — przygaszony wachlarz z kropką w terakocie (jak „łączę” wtyczki); połączono — wypełnienie 70/255 tła
@@ -460,15 +460,17 @@ Wygląd idzie za ustalonym wyglądem Sieci i Wi-Fi; bez karty Bluetooth nie ma a
 - „Zapisano w Pobranych” zostaje na dole po prawej: to odpowiedź na to, co użytkownik właśnie zrobił.
 
 ## Okienko pobranego pliku
-- Na środku ekranu, panel 440 × 212, cień, obrys: kropka w kolorze sesji i
+- Pobranie, o które użytkownik sam prosił (kliknięcie albo klawisz w tym oknie w ostatnich 10 minutach), zapisuje się od razu — mówi
+  o nim krótka wiadomość („Pliki w oknie strefy” niżej). Okienko pyta tylko o pozostałe i mówi, gdy pliku nie da się zapisać.
+- Na środku ekranu, panel od 440 × 212 (szerszy, gdy tego chcą przyciski), cień, obrys: kropka w kolorze sesji i
   „Przeglądarka · Ogólna pobrała plik” (pogrubione), nazwa pliku, rozmiar (mała, drugi kolor tekstu), „Zapisać go
-  w Plikach → Pobrane?”, linia, przyciski „Zostaw w przeglądarce” (cichy) i „Zapisz w Pobranych” (główny, terakota).
-  Plik za duży (> 4 GB): „Jest za duży dla Plików (najwyżej 4 GB).” / „Plik zostaje w przeglądarce.”, tylko „OK”.
+  w Plikach → Pobrane?”, linia, przyciski od prawej: „Zapisz w Pobranych” (główny, terakota), „Zapisz i otwórz w…” (zwykły),
+  „Zostaw w przeglądarce” (cichy; w aplikacji ze Sklepu „Zostaw w programie”).
+  Plik za duży (> 4 GB): „Jest za duży dla Plików (najwyżej 4 GB).” / „Plik zostaje tylko w programie.”, tylko „OK”.
   Nie zapisano: „… · nie zapisano pliku”, powód („Za mało miejsca na dysku.”, „Zapis się nie udał.”), „OK”.
 - D3 „A”: w Plikach pochodzenie tylko w szczegółach pliku („z przeglądarki · Ogólna”), bez znaku na ikonie.
-- Krok 3 (D4 „A”): to samo okienko dla zmienionej wersji — „<sesja> zmieniła plik”, nazwa oryginału, „Zapisać zmiany
-  w oryginale?”, „„Zapisz”: poprzednia wersja trafi do Kosza.”, trzy przyciski: „Zapisz” (główny), „Zapisz jako nowy plik”,
-  „Nie” (ciche). Menu pliku: „Wyślij do” ze strzałką podmenu (sesje „Przeglądarka · Ogólna”…), w „Otwórz za pomocą” sesje
+- Zmieniona wersja pliku otwartego z Plików trafia od razu do oryginału, bez pytania (ADR 0104); gdy oryginał zmienił się tymczasem w K1
+  albo go nie ma — krótka wiadomość „Zapisano jako osobny plik”. Menu pliku: „Wyślij do” ze strzałką podmenu (sesje „Przeglądarka · Ogólna”…), w „Otwórz za pomocą” sesje
   pod kreską po aplikacjach K1.
 
 ## Ustawienia → Ekran
@@ -584,9 +586,8 @@ Zainstalowana aplikacja pojawia się **w menu Start i na dolnym pasku** (da się
 - **Bez własnego paska Discorda:** przyciski okna (minimalizuj, maksymalizuj,
   zamknij) są tylko na ramce K1 — pasek, który Discord rysuje u góry swojej strony (tytuł, skrzynka, pomoc, trzy przyciski),
   K1 chowa nad górną krawędzią okna (32 px); skrzynka i pomoc Discorda znikają razem z nim. W pełnym ekranie okno całe.
-- **Ekran startu strefy** przy pobieraniu paczki producenta: „Pobieram: Discord… N %” (Sans 13, `tekst`), pod nim pasek
-  160 × 4 z pobraną częścią w kolorze strefy (zamiast przesuwającego się odcinka); pierwszy start bez sieci: „Discord
-  potrzebuje internetu przy pierwszym uruchomieniu”, sam pusty pasek.
+- **Ekran startu** przy pobieraniu paczki producenta: „Pobieranie: N %”, a pierścień wokół znaku wypełnia się pobraną częścią w kolorze
+  strefy (zamiast krążyć); pierwszy start bez sieci: „Pierwsze uruchomienie potrzebuje internetu”, sam pusty pierścień.
 - **Ustawienia → Aplikacje, karta aplikacji (ADR 0071):** karta 128 px wysokości (co 134 px; było 108 / 114):
   opis w dwóch wierszach Sans 13 `tekst2` — „Zajmuje ok. N MB.” (linia 50) i „Ma dostęp do: …” (linia 72; z czterema zgodami
   Discorda nie mieścił się w jednym wierszu); „Mikrofon” z przełącznikiem pod „Szybka grafika i filmy” (y + 40, jak na
@@ -617,7 +618,8 @@ Zainstalowana aplikacja pojawia się **w menu Start i na dolnym pasku** (da się
 - **Panel pod przyciskiem:** 420 px, wygląd menu pod prawym przyciskiem. Tytuł, najwyżej pięć wierszy po 46 px (ikona typu, nazwa,
   „tylko w tym oknie” albo miejsce i czas), przy niezapisanych „Zapisz w Plikach”; na dole linia i „Otwórz plik z Plików…”
   (w programie bez swoich typów, jak Discord: „Dodaj plik z Plików…”).
-- **Krótka wiadomość** w prawym dolnym rogu pulpitu zamiast okienka z pytaniem: „Zapisano w Pobranych”, nazwa pliku i „Otwórz w…”. Znika sama.
+- **Krótka wiadomość** w prawym dolnym rogu pulpitu zamiast okienka z pytaniem: „Zapisano w Pobranych”, nazwa pliku, „Otwórz w…”
+  i „Pokaż w Plikach”. Znika sama po 8 s.
 - **„Zapisz jako” i „Otwórz” programu** to okno K1 „Wybór pliku” z tytułem „Zapisz z LibreOffice w Plikach”: miejsca z lewej,
   foldery i pliki z prawej, na dole pole nazwy (zaznaczona część przed końcówką) i „Zapisz”; zajęta nazwa — pytanie w miejscu pola.
 - **Ikony plików:** dokument (kartka z tekstem), arkusz (kartka z tabelą), prezentacja (tablica), rysunek (kartka z figurami), film, archiwum (pudełko).
@@ -660,8 +662,8 @@ Serif), dwa zdania, siedem kroków: numer w terakotowym kole, wiersz MokManagera
 ramce, Plex Mono) i klawisze jako klawisze. Pod kreską to, co działa na karcie: Enter, L, B, W.
 
 ## „Twój komputer” (0.29.0, ADR 0111)
-Krok karty powitalnej (640 × 520, jak reszta): u góry ramka z ikoną i jednym zdaniem — „Szybka grafika: tak / nie”, „Włącz
-wirtualizację w BIOS-ie” — pod nią tabelka: etykieta (`tekst3`) i wartość (Sans 15). Gdy K1 jeszcze pyta kartę: „Sprawdzam…”.
+Krok karty powitalnej (640 × 520, jak reszta): u góry ramka z ikoną i jednym zdaniem — „Szybka grafika: tak / nie”, „Wirtualizacja
+jest wyłączona”, „K1 wystartował bez UEFI” — pod nią tabelka: etykieta (`tekst3`) i wartość (Sans 15). Gdy K1 jeszcze pyta kartę: „Sprawdzam…”.
 
 ## Ekran ratunkowy (ADR 0058)
 Pełny ekran w tle `K1_NOC` (bez tapety — tryb ratunkowy nie czyta ustawień ze skarbca): znak K1 i „Kons K1” w lewym górnym

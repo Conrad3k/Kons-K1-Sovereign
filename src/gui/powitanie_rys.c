@@ -304,10 +304,13 @@ static const char *sposob(const struct pw_widok *w, int i, const char **t)
     int pendrive = w->nosnik == K1_POWIT_PENDRIVE;
     if (w->na_dysku) { /* 0.28.5 (ADR 0106): this computer has a K1 already */
         *t = i == PW_INSTALUJ ? T("Dotychczasowe K1 zniknie razem z plikami. Zanim to się stanie, K1 zapyta.")
-                              : T("Z plikami i ustawieniami, które już tu są.");
+             : pendrive          ? T("Z plikami i ustawieniami, które już tu są.")
+                                 : T("K1 uruchomi się ponownie, już z dysku. Płytę możesz wyjąć.");
         return i == PW_INSTALUJ ? T("Zainstaluj od nowa") : T("Użyj K1 z tego komputera");
     }
     *t = i != PW_INSTALUJ ? T("Dysk tego komputera zostaje nietknięty.")
+         : w->komputer.znany && !(w->komputer.bity & K1_KOMP_UEFI)
+             ? T("Najpierw włącz UEFI. Bez niego K1 z dysku się nie uruchomi.")
          : w->instaluje   ? T("Na dysku tego komputera, także obok Windowsa. Zanim coś zniknie z dysku, K1 zapyta.")
                           : T("K1 nie widzi nośnika, z którego wystartował. Potrzebny jest pendrive z K1.");
     return i == PW_INSTALUJ ? T("Zainstaluj K1") : pendrive ? T("Używaj z pendrive'a") : T("Wypróbuj bez instalowania");
