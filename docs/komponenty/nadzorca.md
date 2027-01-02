@@ -84,7 +84,7 @@ programem przy każdej budowie. Proces `ladowacz` (`ladowacz.md`, ADR 0134) i pr
 |---|---|---|---|---|---|---|
 | `ladowacz` (poza `K1_SYSTEM`, startowany przed klatką nadzorcy; `ladowacz.md`) | 116 | kanał `K1_KIER_*_LADOWACZA`; przy starcie deskryptor `dm-N` obrazu `sterowniki.img`, potem `memfd` z `modalias` | `openat` (tylko `O_RDONLY`), `finit_module` (`flags == 0`) | 128 MiB | 16 | 0 |
 | `skarbiec` | 103 | sterowanie, partycja K1-DANE; kanały klientów w komunikatach | `pread64`, `pwrite64`, `fdatasync`, `getrandom`, `memfd_create`, `sysinfo` | 320 MiB | 8 + 2 × klienci | 24 MiB |
-| `ekran` | 101 | sterowanie, karta (DRM master), skarbiec | `memfd_create`, 23 numery `ioctl` karty | 176 MiB | 80 + bufory okien stref | 2 MiB |
+| `ekran` | 101 | sterowanie, karta (DRM master), skarbiec | `memfd_create`, 23 numery `ioctl` karty | 256 MiB | 80 + bufory okien stref | 2 MiB |
 | `wejscie` | 100 | ekran, urządzenia `event*` | `ioctl` typu `'E'` | 8 MiB | 48 | 0 |
 | `gui` | 102 | ekran, prośby do nadzorcy, bateria, skarbiec | `memfd_create`, `ftruncate` | 128 MiB | 32 | 72 MiB |
 | `logowanie` (zamiast gui, gdy jest hasło) | 104 | jak gui, ale prośby tylko `WYLACZ` | jw. | 96 MiB | 32 | 72 MiB |

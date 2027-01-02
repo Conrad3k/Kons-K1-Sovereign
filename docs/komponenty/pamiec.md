@@ -97,7 +97,7 @@ brakowało pamięci programom Discorda):
 
 ## Nacisk na pamięć (PSI)
 Jądro mierzy, jak długo programy stoją, bo czekają na pamięć.
-- **K1:** wyzwalacz w `memory.pressure` korzenia cgroup budzi nadzorcę, gdy programy czekały 150 ms w ciągu sekundy. Zakłada go
+- **K1:** wyzwalacz w `memory.pressure` korzenia cgroup budzi nadzorcę, gdy programy czekały 100 ms w ciągu sekundy. Zakłada go
   `nacisk_start()` — **przed** klatką nadzorcy, bo okno krótsze niż 2 s jądro daje tylko procesowi z `CAP_SYS_RESOURCE`. Przez 5 s rezerwa
   jest o 256 MiB większa, a podział liczy się od razu.
 - **Strefa:** `gosc` czyta `/proc/pressure/memory` i mówi VMM-owi („nacisk N”), VMM nadzorcy (`STREFA_WAZNOSC`).

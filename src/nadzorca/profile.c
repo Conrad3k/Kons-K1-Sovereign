@@ -231,7 +231,7 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
     K1_SYSTEM(X_S)
 #undef X_S
     /* applications (k1_uslugi.h): windows only — what else an application gets comes from us on its
-     * channels (k1_uslugi.h, kanaly.h). 32 MiB each; Podgląd 96 MiB (0.8.2, ADR 0037): the picture from dekoder (up to 1600 × 1600,
+     * channels (k1_uslugi.h, kanaly.h). 32 MiB each; Podgląd 128 MiB (0.8.2, ADR 0037): the picture from dekoder (up to 1600 × 1600,
      * 10 MiB) and the same turned, so that zooming in has pixels to show — two times what fits in 32 MiB with the list
      * of files and the window. Muzyka 64 MiB (0.17.5): the descriptions of its library and the ring; the samples it plays
      * are counted in the music decoder's cgroup (KLATKA_DEKODER_MUZYKI). */

@@ -67,7 +67,7 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    (Rufus sam rozpakuje .xz; jeśli zapyta — tryb obrazu DD) → Start. Albo balenaEtcher.
    (Obraz `.iso` też zadziała z pendrive'a — także instalacja — ale bez zapisu danych: po wyłączeniu wszystko znika,
    a Ustawienia → Hasło piszą „Nie znaleziono miejsca na dane”. Sprawdzisz w Ustawieniach → Informacje:
-   „Dane: zaszyfrowane na nośniku K1”.)
+   „Dane: zaszyfrowane na pendrivie K1 (partycja K1-DANE)”.)
    Pendrive od pierwszego startu ma na dane całą swoją pojemność (ile zajęte, ile zostało: Ustawienia → Miejsce).
 2. Włącz laptop, wciskaj **F12** (inne laptopy: Esc, F8, F9 albo F11) i wybierz pendrive (USB HDD). Laptop startuje przez UEFI
    (ThinkPad: Startup → **UEFI/Legacy Boot**: *Both* albo *UEFI Only*).

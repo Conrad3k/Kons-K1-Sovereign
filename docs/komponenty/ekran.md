@@ -197,7 +197,7 @@ wyłączony, klienci nic nie wysyłają. Pełny kanał klienta testowego przy od
 
 **Rola `STREFA` (0.10.0, ADR 0042; `strefy.c`).** VMM strefy jest klientem z jednym oknem (bez paneli, ustawień,
 tapety). Ekran rysuje mu **ramkę** (0.10.0 krok 3, zmiana D1: szkic A — `docs/WYGLAD.md`): **pasek tytułu** 40 px
-(`K1_STREFA_TYTUL`, `k1_okno.h`) nad obrazem strefy — ikona, „<tytuł> · ● <sesja>” (do 0.14 z dopiskiem „· osobna maszyna”), minimalizuj,
+(`K1_STREFA_TYTUL`, `k1_okno.h`) nad obrazem strefy — ikona, „<tytuł> · ● <sesja>”, minimalizuj,
 maksymalizuj, zamknij — i obwódkę 3 px wokół paska i obrazu. Od 0.10.7 (krok 4, ADR 0048, D1: szkic A) ramka jest
 w kolorach okna K1 (tło, obrys, napis w kolorze tekstu), a kolor strefy z `K1_STREFY` jest tylko w kropce przed nazwą
 sesji (od 0.17.0 bez linii pod paskiem — ADR 0082). Od 0.20.0 (ADR 0086, `strefy_kolor.c`) tło paska ma **kolor aplikacji**:
@@ -250,7 +250,7 @@ zmaksymalizowane); pełny ekran nigdy nie trafia do skarbca. Zmiana rozdzielczo�
 ekranu. Log: `pełny ekran: okno N — wejście (W×H)`, `… — koniec (powód)`, `pigułka schowana po S s`, `pasek K1 (zakończ
 X,Y)` (testy klikają według niego).
 Od 0.10.0 krok 5 nazwa sesji na pasku to nazwa od nadzorcy (`STREFA_NAZWA` — użytkownik może ją zmienić; do pierwszej
-wiadomości — z `K1_STREFY`), a „· zapomina po zamknięciu” i jasny pasek — według tego, czy strefa dostała dysk, gdy
+wiadomości — z `K1_STREFY`), a „· zapomina” i jasny pasek — według tego, czy strefa dostała dysk, gdy
 ruszyła (`STREFY_STAN` a w chwili `KLIENT`; zmiana w Ustawieniach działa od następnego otwarcia, więc otwarte okno jej nie
 pokazuje). Od 0.10.9 krok 6 (D7 właściciela: szkic „układ scalony”) tuż za nazwą sesji mały znak — ikona `K1_IK_KARTA`,
 16 px, w kolorze drugiego tekstu — póki strefa działa ze swoim pośrednikiem grafiki (`STREFY_GRAFIKA` b: szybka grafika,

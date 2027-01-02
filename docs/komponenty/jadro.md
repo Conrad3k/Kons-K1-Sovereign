@@ -427,9 +427,8 @@ innego dysku i klawiatury; `HYPERV_NET`, `DRM_HYPERV` jako moduły; `HYPERV` wyb
 miejsca na zwykłe instrukcje), dyski PVSCSI i LSI Logic (`VMWARE_PVSCSI`, `FUSION_SPI`).
 
 ### Nacisk na pamięć (0.33.6, ADR 0137)
-`PSI` w jądrze K1 i w jądrze strefy: ile czasu programy czekają na pamięć. Nadzorca ustawia w pliku `memory.pressure` korzenia cgroup próg, który go budzi (150 ms w ciągu 1 s; takie okno wolno założyć tylko
-procesowi z `CAP_SYS_RESOURCE`, więc robi to przed swoją klatką); jądro
-strefy podaje swój nacisk VMM-owi (`pamiec.md`). Poza nimi nikt tych liczb nie czyta.
+`PSI` w jądrze K1 i w jądrze strefy: ile czasu programy czekają na pamięć. Nadzorca ustawia w pliku `memory.pressure` korzenia cgroup próg, który go budzi (100 ms
+w ciągu 1 s; takie okno wolno założyć tylko procesowi z `CAP_SYS_RESOURCE`, więc robi to przed swoją klatką); jądro strefy podaje swój nacisk VMM-owi (`pamiec.md`). Poza nimi nikt tych liczb nie czyta.
 
 DMI (0.14.8 krok 1, ADR 0072): `DMI` i `DMIID` — model komputera z firmware w `/sys/class/dmi/id` (producent, model, płyta,
 BIOS; numery seryjne i UUID czyta tylko root, raport ich nie bierze) dla działu „Sprzęt” w raporcie i poprawki jądra dla
