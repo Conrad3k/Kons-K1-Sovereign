@@ -938,7 +938,8 @@ enum k1_komunikat_typ {
     /* 0.28.0 (#114, ADR 0101): the welcome screen of a start from a K1 stick */
     K1_KOM_POWITANIE = 288,         /* nadzorca → gui, the first message on its fd 5, always: obiekt=0, a=K1_POWIT_* — the
                                      * medium K1 started from, b=1 its vault lasts (files and settings stay), c=1 the
-                                     * computer's disk has a K1 of its own (0.28.5, ADR 0106: its vault stays closed), d=1 the
+                                     * computer's disk has a K1 of its own (0.28.5, ADR 0106: a stick — that one's vault stays
+                                     * closed; 0.33.8: the disc — that one was never used), d=1 the
                                      * disc carries the whole system: the Instalator can copy it (0.33.6, ADR 0136), e=0 */
     K1_KOM_KLAWISZE_PULPITU = 289,  /* the shell → ekran: obiekt=its desktop layer, a=1 the keys come to it while no window
                                      * has the keyboard / 0 no more (the arrows move the pointer again), b..e=0 */

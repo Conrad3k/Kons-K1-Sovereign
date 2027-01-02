@@ -822,6 +822,8 @@ int efi_wpis_usun(const char *dysk, const uint8_t guid[16]); /* 0.14.8 step 2: K
 /* The disk of the partition this start came from (BootCurrent → its HD node): 0; 1 that partition is not here (yet); -1
  * the firmware does not say. */
 int efi_dysk_startu(char dysk[32]);
+/* The next start is that of the K1 whose K1-EFI is `efi` (BootNext: once; `pierwszy`: its entry also goes first): 0 or -1 */
+int efi_wpis_nastepny(const char *efi, int pierwszy);
 int efi_start_usb(void); /* 1: BootCurrent's entry is a USB one (also without an HD node: a stick from the boot menu) */
 void efi_wpis_przy_starcie(void);
 
@@ -907,7 +909,8 @@ void powitanie_nowy_gui(void);          /* the first message on gui's fd 5 */
 void komputer_prosba(int a);            /* KOMPUTER from gui: 1 it shows, 0 no more */
 void komputer_okresowe(double t);
 int powitanie_na_k1(const char *usb);   /* K1 on the computer too: this is the first start of the stick with K1-DANE `usb` */
-void powitanie_dysk(void);              /* gui: "Użyj K1 z tego komputera" — the session closes, the disk's vault opens */
+void powitanie_dysk(void);              /* gui: "Użyj K1 z tego komputera" — the session closes, the disk's vault opens;
+                                         * from the disc: a restart, from the disk this time */
 void powitanie_instalator(int w_powitaniu); /* before the Instalator starts: in the welcome screen's place or not */
 void ustawienia_nowy_kanal(void);
 void wyslij_ustawieniom(void);

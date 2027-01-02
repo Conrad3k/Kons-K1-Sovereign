@@ -186,7 +186,8 @@ static void dalej(void)
         czekam_od = k1_teraz();
         k1_log(TAG, "powitanie: otwieram Instalator");
         do_nadzorcy(k1_komunikat_nowy(K1_KOM_URUCHOM, 0, K1_APL_INSTALACJA, 1, 0, 0, 0));
-    } else if (w.krok == PW_KROK_SPOSOB && w.na_dysku) { /* nadzorca closes this session: the disk's vault (ADR 0106) */
+    } else if (w.krok == PW_KROK_SPOSOB && w.na_dysku) { /* nadzorca closes this session: the disk's vault (ADR 0106),
+                                                          * or starts the computer again (the disc) */
         if (czekam_od > 0)
             return;
         czekam_od = k1_teraz();

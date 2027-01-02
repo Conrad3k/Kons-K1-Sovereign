@@ -21,6 +21,9 @@
 #   8. „bez-uefi” (0.33.8; ta sama płyta przez zwykły BIOS, 512 MB — domyślna maszyna VirtualBoksa): „Twój komputer” mówi, że
 #      brakuje UEFI, a Instalator zamiast listy dysków — co włączyć; NEGATYWNY: przycisku instalacji nie ma, dysk nietknięty
 #      (zainstalowany tak K1 by nie wystartował: z dysku uruchamia się tylko przez UEFI, ADR 0018).
+#   9. „plyta-k1” (0.33.8; płyta została w napędzie, a K1 jest już na dysku i nikt go jeszcze nie używał): „Na tym komputerze jest
+#      już K1”, zaznaczone „Użyj K1 z tego komputera” → ponowne uruchomienie; „plyta-k1-po” (te same zmienne UEFI, płyta dalej
+#      w napędzie, choć przedtem startowała pierwsza): K1 startuje z dysku.
 # Same wybrane przebiegi przy pracy nad ekranem: K1_PRZEBIEGI="ekran drugi" scripts/test-powitanie.sh (CI — zawsze wszystkie).
 # Dowody: build/testy/powitanie-*.log, zrzuty build/testy/powitanie-*.png. Wymaga: scripts/zbuduj.sh, sfdisk, mtools.
 . "$(dirname "$0")/wspolne.sh"
@@ -240,6 +243,31 @@ if tryb == "bez-uefi":
         sprawdz("NEGATYWNY: ani kliknięcie w miejscu dysku, ani Enter nie zaczynają instalacji",
                 q.cisza(r"K1-INSTALACJA: (potwierdz|gdzie)|K1-INSTALATOR: ", 4))
 
+if tryb == "plyta-k1":
+    p = czekaj(r"K1-GUI: ekran powitalny \(płyta, dane zostają\); K1 jest już na tym komputerze", czas=limit * 0.5)
+    sprawdz("płyta i nieużywany jeszcze K1 na dysku: ekran powitalny wie o nim", p)
+    if not p:
+        q.koniec()
+    czekaj(r"K1-WEJSCIE: gotowe", czas=60)
+    for k_ in ("język", "motyw", "komputer"):
+        krok(k_)
+        pisz("ret")
+    sprawdz("krok „Na tym komputerze jest już K1”: zaznaczone „Użyj K1 z tego komputera”", krok("sposób", 2))
+    q.zrzut("1-sposob")
+    pisz("ret")
+    sprawdz("„Użyj K1 z tego komputera”: następny start z dysku, na stałe przed płytą",
+            czekaj(r"K1-NADZORCA: wpis startowy: następny start z Boot\w{4} „Kons K1” \(sda1\), pierwszy w kolejności", czas=20))
+    sprawdz("…i ponowne uruchomienie", czekaj(r"K1: ponowne uruchamianie|reboot: Restarting system", czas=60))
+    q.czysty_log()
+    q.koniec(wylacz=False)
+
+if tryb == "plyta-k1-po":
+    sprawdz("płyta dalej w napędzie, a K1 startuje z dysku, bez ekranu powitalnego",
+            czekaj(r"K1-NADZORCA: K1 wystartował z: dysku", czas=limit * 0.6) and
+            czekaj(r"K1-GUI: pulpit gotowy", czas=60) and "ekran powitalny" not in q.tekst())
+    sprawdz("…i na stałe: jego wpis jest pierwszy, nie tylko raz",
+            czekaj(r"K1-NADZORCA: wpis startowy: Boot\w{4} „Kons K1” jest", czas=60))
+
 if tryb == "drugi":
     sprawdz("pulpit gotowy", czekaj(r"K1-GUI: pulpit gotowy", czas=limit * 0.5) and
             q.czekaj_na_element("Pasek", "Start", "ikona", czas=60))
@@ -355,7 +383,7 @@ q.czysty_log()
 q.koniec()
 PY
 
-PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku na-k1 na-k1-drugi plyta bez-uefi}
+PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku na-k1 na-k1-drugi plyta bez-uefi plyta-k1 plyta-k1-po}
 przebieg() { # NAZWA [opcje uruchom-qemu.sh]
     n=$1; shift
     case " $PRZEBIEGI " in *" $n "*) ;; *) return 0 ;; esac
@@ -384,6 +412,9 @@ else
     echo "  [BŁĄD]    grubenv dysku: $(printf '%s' "$ENV" | tr '\n' ' ')"; r=1
 fi ;;
 esac
+case " $PRZEBIEGI " in *" plyta-k1 "*) # the same K1, before anybody used it
+    cp --sparse=always "$DYSK" "$TESTY/powitanie-dysk2.img"; cp /usr/share/OVMF/OVMF_VARS_4M.fd "$TESTY/powitanie-zmienne.fd" ;;
+esac
 przebieg z-dysku --dysk-uefi "$DYSK" # without the mark disk: it would ask for the welcome screen
 case " $PRZEBIEGI " in *" na-k1 "*) cp --sparse=always "$USBIMG" "$PEN" ;; esac # a stick that was never used
 przebieg na-k1 --pendrive "$PEN" --qemu "$ZNAKI $SATA"
@@ -399,6 +430,14 @@ case " $PRZEBIEGI " in *" bez-uefi "*)
 if sfdisk -d "$DYSK" >/dev/null 2>&1; then echo "  [BŁĄD]    start bez UEFI: na dysku jest tablica partycji"; r=1
 else echo "  [OK]    start bez UEFI: dysk nietknięty"; fi ;;
 esac
-rm -f "$DANE" "$ZNAK" "$PEN" "$DYSK"
+# The disc first in the firmware's order, as in VirtualBox; then the same variables again
+plyta_k1() {
+    przebieg "$1" --iso "$K1_WYNIK/k1-$K1_WERSJA-test.iso" --zmienne-uefi "$TESTY/powitanie-zmienne.fd" --vga virtio --qemu "
+ -drive if=none,id=dysk,file=$TESTY/powitanie-dysk2.img,format=raw -device ide-hd,bus=ide.0,drive=dysk
+ -drive if=none,id=z4,file=$ZNAK,format=raw,readonly=on -device virtio-blk-pci,drive=z4,serial=k1-test-plyta,addr=0x1d"
+}
+plyta_k1 plyta-k1
+plyta_k1 plyta-k1-po
+rm -f "$DANE" "$ZNAK" "$PEN" "$DYSK" "$TESTY/powitanie-dysk2.img" "$TESTY/powitanie-zmienne.fd"
 if [ $r -eq 0 ]; then info "ekran powitalny: wszystko zaliczone (zrzuty: $TESTY/powitanie-*.png)"; else echo "[k1] ekran powitalny: BŁĄD (logi: $TESTY/powitanie-*.log)"; fi
 exit $r

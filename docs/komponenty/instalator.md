@@ -157,6 +157,10 @@ bezpośrednio, się nie liczy) i mówi o nim w `INST_LISTA` e (`K1_INST_LISTA_BE
 pokazuje, co włączyć: inaczej w maszynie, inaczej w komputerze, a gdy K1 jest już na dysku, mówi, że wystarczy wyjąć płytę. Prośbę
 o instalację nadzorca i tak odrzuca (`K1_INST_BLAD_UEFI`), zanim cokolwiek zapisze. Aktualizacja K1, który jest na dysku, działa.
 
+Gdy K1 jest już na dysku, a komputer startuje z płyty przez UEFI, ekran powitalny mówi „Na tym komputerze jest już K1” (`gui.md`). Wybór
+„Użyj K1 z tego komputera” ustawia następny start na jego wpis (`BootNext`), a na dysku tylko z K1 także wpis na początek kolejności, jak
+po zwykłej instalacji na cały dysk, więc płyta w napędzie już nie przeszkadza.
+
 ## W ekranie powitalnym (ADR 0101)
 Pierwszy start z pendrive'a może otworzyć Instalator w miejscu karty powitalnej (`gui.md`). To ten sam program w tej samej klatce;
 argument od nadzorcy mówi mu tylko, że ma stanąć na środku (`K1_POW_SRODEK`), nie mieć „Minimalizuj” i mieć „Wróć”. Zamknięcie wraca

@@ -211,6 +211,20 @@ int efi_wpis_po_instalacji(const char *dysk, int na_poczatek)
     return K1_WPIS_ZAPISANY;
 }
 
+int efi_wpis_nastepny(const char *efi, int pierwszy)
+{
+    struct k1_efi_hd p;
+    uint8_t b[2];
+    int nr, nowy = 0;
+    if (efi_katalog < 0 || partycja(efi, &p) != 0 || (nr = zapisz_wpis(&p, pierwszy, &nowy)) < 0)
+        return -1;
+    b[0] = (uint8_t)nr, b[1] = (uint8_t)(nr >> 8);
+    if (efi_zapisz("BootNext-" GLOBALNA, b, sizeof b) != 0)
+        return -1;
+    k1_log(TAG, "wpis startowy: następny start z Boot%04X „Kons K1” (%s)%s", (unsigned)nr, efi, pierwszy ? ", pierwszy w kolejności" : "");
+    return 0;
+}
+
 int efi_wpis_guid(const char *efi, uint8_t guid[16])
 {
     struct k1_efi_hd p;

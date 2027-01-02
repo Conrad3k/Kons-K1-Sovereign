@@ -361,7 +361,7 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
                zera(k, 3);
     case K1_KOM_POWITANIE:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_POWIT_MAKS) &&
-               w(k->b, 0, k->a != K1_POWIT_NIE) && w(k->c, 0, k->a == K1_POWIT_PENDRIVE) &&
+               w(k->b, 0, k->a != K1_POWIT_NIE) && w(k->c, 0, k->a != K1_POWIT_NIE) &&
                w(k->d, 0, k->a == K1_POWIT_PLYTA) && k->e == 0;
     case K1_KOM_KOMPUTER:
         return komputer(k, kier);
